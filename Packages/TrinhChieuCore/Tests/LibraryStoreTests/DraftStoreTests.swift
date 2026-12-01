@@ -191,7 +191,8 @@ struct DraftStoreTests {
     @Test("Dấu vân tay chốt cứng: giống nhau trên Linux và macOS")
     func fingerprintIsStableAcrossPlatforms() {
         let text = TextElement(
-            id: UUID(uuidString: "00000000-0000-4000-8000-000000000002")!, slot: .body, text: "Chúa là Đấng chăn giữ tôi")
+            id: UUID(uuidString: "00000000-0000-4000-8000-000000000002")!, slot: .body,
+            text: "Chúa là Đấng chăn giữ tôi")
         let group = SlideGroup(
             id: UUID(uuidString: "00000000-0000-4000-8000-000000000010")!, label: GroupLabel(kind: .verse, number: 1),
             slides: [
