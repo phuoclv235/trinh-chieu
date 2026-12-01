@@ -6,20 +6,11 @@
 <title>Cài đặt đầu ra · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["identify", "Hiện số trên màn"], ["unplugged", "Màn bị rút"]];</script>
+<script>window.MOCK_STATES = [["identify", "Hiện số trên màn"], ["unplugged", "Màn bị rút"], ["broadcast-off", "Cửa sổ phát tắt"], ["zoom-help", "Cách chia sẻ trong Zoom"]];</script>
 <script src="ui.js"></script>
 <style>
-/* Cửa sổ Cài đặt có kích thước cố định như Cài đặt của macOS, đặt giữa nền mẫu */
+/* Cửa sổ Cài đặt đặt giữa nền mẫu; khung cửa sổ ở ui.css (.settings) */
 body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
-.settings { width: min(780px, 100%); height: min(720px, calc(100vh - 48px)); border-radius: var(--r-pop); border: 1px solid var(--line-strong); box-shadow: var(--shadow-pop); }
-.settings .toolbar { height: auto; flex-direction: column; align-items: stretch; gap: 0; padding: 10px 14px 0; }
-.settings__top { display: flex; align-items: center; }
-.settings__top .toolbar__title { flex: 1; text-align: center; margin-right: 52px; }
-.settings__tabs { display: flex; justify-content: center; gap: 4px; padding: 8px 0 10px; }
-.settings__tabs button { width: 92px; display: grid; justify-items: center; gap: 3px; padding: 6px 0; border: 1px solid transparent; border-radius: var(--r); background: none; color: var(--text-2); font-size: var(--fs-12); font-weight: var(--fw-semibold); }
-.settings__tabs button:hover { color: var(--text); background: var(--bg-hover); }
-.settings__tabs .is-selected { color: var(--accent); border-color: var(--line-strong); background: var(--bg-raised); }
-.settings__body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-5) var(--sp-6) var(--sp-6); display: grid; gap: var(--sp-5); align-content: start; }
 .map { position: relative; height: 210px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-stage); overflow: hidden;
   background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 16px 16px; }
 .disp { position: absolute; display: grid; place-items: center; align-content: center; gap: 2px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-raised); text-align: center; font-size: var(--fs-11); color: var(--text-2); }
@@ -34,6 +25,9 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
 .disp-row__n { width: 22px; height: 22px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); display: grid; place-items: center; font: var(--fw-semibold) var(--fs-11) var(--font-num); color: var(--text-2); }
 .note { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-12); color: var(--text-3); padding: 0 var(--sp-1); }
 .note svg { flex: none; margin-top: 1px; }
+.form-row.is-off .form-row__control .select, .form-row.is-off .form-row__control .btn { opacity: 0.45; pointer-events: none; }
+.steps { margin: 0; padding-left: 20px; display: grid; gap: var(--sp-2); color: var(--text-2); }
+.steps b { color: var(--text); font-weight: var(--fw-semibold); }
 .path { font-family: var(--font-num); font-size: var(--fs-12); color: var(--text-2); }
 </style>
 </head>
@@ -69,7 +63,7 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
         <span class="form-row__label"><b>MacBook Pro, màn tích hợp</b><span>1512 × 982 · 120 Hz · đang chứa cửa sổ Hệ thống</span></span>
         <span class="form-row__control"><span class="pill pill--neutral" data-tip="Kéo cửa sổ Hệ thống sang màn khác nếu muốn dùng màn này làm đầu ra" data-tip-pos="left"><svg class="i i--sm" aria-hidden="true"><use href="#i-lock"/></svg>Không gán được</span></span></div>
       <div class="form-row disp-row"><span class="disp-row__n">2</span>
-        <span class="form-row__label"><b>Bộ xử lý LED (HDMI)</b><span>1920 × 1080 · 60 Hz</span></span>
+        <span class="form-row__label"><b>Bộ xử lý LED (HDMI)</b><span>3840 × 2160 · 60 Hz</span></span>
         <span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Vai của màn 2"><button class="is-selected">Đầu ra chính</button><button>Màn hình nhắc</button><button>Không dùng</button></div></span></div>
       <div class="form-row disp-row"><span class="disp-row__n">3</span>
         <span class="form-row__label"><b>Màn bục giảng (DisplayPort)</b><span>1920 × 1080 · 60 Hz</span></span>
@@ -83,6 +77,49 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
       <span class="note">Mỗi màn hiện số lớn trong 3 giây để bạn biết màn nào là màn nào.</span>
     </div>
     <p class="note"><svg class="i i--sm" aria-hidden="true"><use href="#i-display"/></svg>Chọn "Đầu ra chính" cho màn khác thì màn đang giữ vai đó tự chuyển sang "Không dùng".</p>
+
+    <section aria-labelledby="look-title">
+      <h2 class="form-title" id="look-title">Cảnh đầu ra</h2>
+      <div class="form-group">
+        <div class="form-row">
+          <span class="form-row__label"><b>Đầu ra chính · màn LED</b><span>Thành phần nào hiện ở đâu: trang chiếu, nền, Nguồn Zoom, phụ đề.</span></span>
+          <span class="form-row__control"><select class="select" style="width:230px" aria-label="Cảnh đầu ra của màn LED"><option>Chúa Nhật · Zoom bên trái</option><option>Toàn màn</option><option>Nguồn bên trái, chữ bên phải</option><option>Nguồn toàn màn, chữ dải dưới</option><option>Chữ toàn màn, phụ đề dải dưới</option><option>Giáng Sinh · chữ lớn</option></select></span>
+        </div>
+        <div class="form-row">
+          <span class="form-row__label"><b>Khung vẽ của màn LED</b><span>Theo màn đang gắn. Màn LED dị hình thì nhập số điểm ảnh thật.</span></span>
+          <span class="form-row__control"><input class="input input--num" style="width:76px" value="3840" aria-label="Rộng khung vẽ"><span class="faint">×</span><input class="input input--num" style="width:76px" value="2160" aria-label="Cao khung vẽ"><span class="faint" style="font-size:var(--fs-12)">px</span></span>
+        </div>
+        <div class="form-row">
+          <span class="form-row__label"><b>Cửa sổ phát</b><span>Bố cục riêng cho hình gửi vào Zoom.</span></span>
+          <span class="form-row__control"><select class="select" style="width:230px" aria-label="Cảnh đầu ra của cửa sổ phát"><option>Toàn màn</option><option>Chữ toàn màn, phụ đề dải dưới</option></select></span>
+        </div>
+      </div>
+      <div style="display:flex;gap:var(--sp-3);align-items:center;flex-wrap:wrap;margin-top:var(--sp-3)">
+        <a class="btn" href="looks.html" data-icon="look">Mở trình soạn Cảnh đầu ra</a>
+        <span class="note">Kéo thả vùng trên khung vẽ đúng tỉ lệ màn, sửa trên bản nháp rồi mới Áp dụng.</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="bc-title">
+      <h2 class="form-title" id="bc-title">Phát cho Zoom và phần mềm họp</h2>
+      <div class="form-group">
+        <div class="form-row" id="bc-row">
+          <span class="form-row__label"><b style="display:flex;align-items:center;gap:var(--sp-2)">Cửa sổ phát<i class="lamp is-ok" id="bc-lamp" aria-label="Đang mở"></i></b><span>Mở một cửa sổ mang hình đầu ra chính để bạn chia sẻ trong Zoom.</span></span>
+          <span class="form-row__control">
+            <select class="select" style="width:128px" aria-label="Cỡ hình của cửa sổ phát"><option>1920 × 1080</option><option>1280 × 720</option></select>
+            <label class="switch"><input type="checkbox" id="bc-switch" checked aria-label="Bật cửa sổ phát"><span></span></label>
+          </span>
+        </div>
+        <div class="form-row">
+          <span class="form-row__label"><b>Cách chia sẻ</b><span>Zoom, Chia sẻ, thẻ Cửa sổ, chọn "Hệ thống: Cửa sổ phát". Tiếng đi qua bàn trộn, không cần chia sẻ âm thanh.</span></span>
+          <span class="form-row__control"><button class="btn btn--sm" id="zoom-help">Xem cách chia sẻ trong Zoom</button></span>
+        </div>
+        <div class="form-row is-off">
+          <span class="form-row__label"><b>Camera ảo</b><span>Zoom thấy Hệ thống như một webcam, không cần chia sẻ màn hình. Có ở bản sau.</span></span>
+          <span class="form-row__control"><span class="pill pill--neutral">Chưa cài</span><button class="btn btn--sm" disabled>Cài camera ảo…</button></span>
+        </div>
+      </div>
+    </section>
 
     <section>
       <h2 class="form-title">Âm thanh của media</h2>
@@ -102,6 +139,21 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
       </div>
     </section>
   </div>
+  <div class="scrim" id="zoom-dialog" hidden>
+    <div class="dialog" role="dialog" aria-labelledby="zd-title" style="width:min(460px, calc(100% - 32px))">
+      <h3 class="dialog__title" id="zd-title">Chia sẻ Cửa sổ phát trong Zoom</h3>
+      <ol class="steps">
+        <li>Bật <b>Cửa sổ phát</b> ở trang này.</li>
+        <li>Trong cuộc họp Zoom, bấm <b>Chia sẻ</b>.</li>
+        <li>Chọn thẻ <b>Cửa sổ</b>.</li>
+        <li>Chọn <b>Hệ thống: Cửa sổ phát</b>.</li>
+        <li>Không cần đánh dấu <b>Chia sẻ âm thanh</b>: tiếng đi qua bàn trộn.</li>
+        <li>Khi chiếu video, đánh dấu <b>Tối ưu cho video</b>.</li>
+      </ol>
+      <p class="dialog__body" style="font-size:var(--fs-12)">Đừng ẩn Hệ thống bằng ⌘H khi đang chia sẻ: Zoom có thể mất hình.</p>
+      <div class="dialog__actions"><button class="btn btn--primary" id="zd-close">Đóng</button></div>
+    </div>
+  </div>
 </div>
 <script>
 (function () {
@@ -113,7 +165,18 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
     $("#unplugged").hidden = st !== "unplugged";
     const led = document.querySelector(".disp.is-main");
     if (led) led.style.opacity = st === "unplugged" ? "0.4" : "";
+    setBroadcast(st !== "broadcast-off");
+    $("#zoom-dialog").hidden = st !== "zoom-help";
   }
+  function setBroadcast(on) {
+    $("#bc-switch").checked = on;
+    $("#bc-row").classList.toggle("is-off", !on);
+    $("#bc-lamp").hidden = !on;
+  }
+  $("#bc-switch").onchange = (e) => setBroadcast(e.target.checked);
+  $("#zoom-help").onclick = () => { $("#zoom-dialog").hidden = false; };
+  $("#zd-close").onclick = () => { $("#zoom-dialog").hidden = true; };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#zoom-dialog").hidden = true; });
   document.addEventListener("mockstate", apply);
   $("#identify").onclick = () => { root.setAttribute("data-state", "identify"); apply(); setTimeout(() => { root.removeAttribute("data-state"); apply(); }, 3000); };
   apply();

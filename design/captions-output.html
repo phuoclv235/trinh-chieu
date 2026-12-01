@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phụ đề trên đầu ra · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script src="ui.js"></script>
+<style>
+/* Hình ra đầu ra 1920x1080 (không phải giao diện điều khiển). Phụ đề và thẻ QR lấy từ ui.css (.cap, .qr-card).
+   Tham số: ?style=a|b|c  &bg=slide|video|lower  &lang=vi|en  &qr=1  &guides=1 */
+html, body { background: #000; }
+.out-wrap { height: 100%; display: grid; place-items: center; background: #000; }
+.out-wrap > .slide-render { width: min(100vw, calc(100vh * 16 / 9)); }
+/* Nền video giả lập: bình minh trên đồi (chỉ để thử độ đọc trên nền sáng tối lẫn lộn) */
+.bg-video { background:
+  radial-gradient(60% 40% at 72% 58%, rgb(255 214 150 / 0.95), rgb(255 170 90 / 0.55) 35%, transparent 70%),
+  radial-gradient(120% 60% at 20% 100%, #24301f 0 45%, transparent 46%),
+  radial-gradient(140% 70% at 85% 105%, #33402a 0 48%, transparent 49%),
+  linear-gradient(#1d2b44 0%, #6a6f8c 38%, #e7b07a 62%, #f3d7a6 70%, #3c4a2f 71%, #1a2214 100%); }
+/* Mẫu trình bày có ô chữ ở nửa dưới (kiểu câu Kinh Thánh chân trang) */
+.slide-render--lower { align-content: end; justify-items: start; padding-bottom: 7%; }
+.slide-render--lower .slide-render__text { text-align: left; font-size: 3.2cqw; padding: 0 8cqw; }
+.slide-render--lower .slide-render__ref { bottom: auto; top: 5cqw; }
+/* Đường dẫn vùng (chỉ khi ?guides=1): vùng phụ đề và vùng chữ của trang */
+.guide { position: absolute; z-index: 6; border: 0.12cqw dashed rgb(255 255 255 / 0.75); pointer-events: none; }
+.guide span { position: absolute; left: 0.6cqw; top: -2cqw; font: var(--fw-semibold) 1.1cqw/1 var(--font-ui); color: #fff; background: rgb(0 0 0 / 0.6); padding: 0.3cqw 0.5cqw; border-radius: 0.3cqw; }
+.guide--cap { left: 5cqw; right: 5cqw; bottom: 2.8125cqw; height: 10.125cqw; border-color: rgb(143 212 244 / 0.9); }
+.guide--text { left: 5cqw; right: 5cqw; top: 2.8125cqw; bottom: 13.5cqw; }
+.mock-panel { left: auto; right: 12px; bottom: auto; top: 12px; }
+</style>
+</head>
+<body>
+<div class="out-wrap"><div class="slide-render" id="out" role="img" aria-label="Đầu ra chính có phụ đề"></div></div>
+<nav class="mockbar mock-panel" id="panel" aria-label="Chọn kiểu phụ đề (chỉ trong mẫu)"></nav>
+<script src="data.js"></script>
+<script>
+(function () {
+  const C = window.TC_DATA.captions, S = window.TC_DATA.scripture;
+  const q = new URLSearchParams(location.search);
+  const st = { style: q.get("style") || "a", bg: q.get("bg") || "slide", lang: q.get("lang") || "vi", qr: q.get("qr") === "1", guides: q.get("guides") === "1" };
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  // Mã QR giả lập 25x25 (ba ô định vị thật, phần giữa là mẫu ngẫu nhiên cố định). Ứng dụng thật sinh mã bằng CIQRCodeGenerator.
+  function qr() {
+    const n = 25, cells = [];
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const finder = (x, y) => [[x, y, 7], [x + 1, y + 1, 5, true], [x + 2, y + 2, 3]];
+    const inFinder = (x, y) => (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!inFinder(x, y) && rnd() > 0.52) cells.push(`<rect x="${x}" y="${y}" width="1" height="1"/>`);
+    const f = [[0, 0], [n - 7, 0], [0, n - 7]].map(([x, y]) =>
+      `<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`).join("");
+    return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" aria-hidden="true" shape-rendering="crispEdges"><g fill="#121318">${f}${cells.join("")}</g></svg>`;
+  }
+
+  function render() {
+    const out = document.getElementById("out");
+    out.className = "slide-render has-cap" + (st.qr ? " has-qr" : "") + (st.bg === "video" ? " bg-video" : st.bg === "lower" ? " slide-render--lower" : "");
+    const text = st.lang === "en" ? C.longEn : C.longVi;
+    const body = st.bg === "video" ? "" :
+      st.bg === "lower" ? `<span class="slide-render__ref">Giăng 3:16 · Truyền Thống 1925</span><span class="slide-render__text">${esc(S.verses[2][1])}</span>`
+      : `<span class="slide-render__text">Dù qua trũng bóng tối tăm\nTôi chẳng sợ điều chi</span>`;
+    out.innerHTML = body +
+      `<div class="cap cap--${st.style}"><p class="cap__text"><span class="cap__run">${esc(text)}</span></p></div>` +
+      (st.qr ? `<div class="qr-card">${qr()}<span>Quét để xem phụ đề</span></div>` : "") +
+      (st.guides ? `<div class="guide guide--text"><span>Vùng chữ của trang (lùi lên khi có phụ đề)</span></div><div class="guide guide--cap"><span>Vùng phụ đề · cao tối đa 18%</span></div>` : "");
+    const opt = (k, v, l) => `<button type="button" class="${st[k] === v ? "is-current" : ""}" data-k="${k}" data-v="${v}">${l}</button>`;
+    document.getElementById("panel").innerHTML =
+      `<span class="mockbar__tag">Kiểu</span>${opt("style", "a", "A · dải theo chữ")}${opt("style", "b", "B · dải suốt ngang")}${opt("style", "c", "C · viền chữ")}<span class="mockbar__sep"></span>` +
+      `<span class="mockbar__tag">Nền</span>${opt("bg", "slide", "Trang")}${opt("bg", "video", "Video")}${opt("bg", "lower", "Chữ ở nửa dưới")}<span class="mockbar__sep"></span>` +
+      `${opt("lang", "vi", "Việt")}${opt("lang", "en", "Anh")}<span class="mockbar__sep"></span>` +
+      `${opt("qr", true, "Thẻ QR")}${opt("guides", true, "Vùng")}`;
+  }
+  document.getElementById("panel").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-k]"); if (!b) return;
+    const k = b.dataset.k;
+    if (k === "qr" || k === "guides") st[k] = !st[k]; else st[k] = b.dataset.v;
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

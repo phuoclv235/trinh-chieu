@@ -15,11 +15,88 @@ Mở trực tiếp bằng trình duyệt, không cần máy chủ, không tải 
 | `settings-outputs.html` | Cài đặt đầu ra, âm thanh media, thư mục thư viện |
 | `stage.html` | Màn hình nhắc (hình ra đầu ra, luôn nền đen) |
 | `tokens.css`, `ui.css`, `ui.js`, `data.js` | Biến thiết kế, thành phần, biểu tượng và thanh duyệt, dữ liệu mẫu |
+| `translation.html` | Bảng Phiên dịch: mọi trạng thái cạnh nhau, đúng bề rộng cột phải (TP.1m) |
+| `settings-translation.html` | Cài đặt, tab Phiên dịch (TP.1m) |
+| `captions-output.html` | Phụ đề trên đầu ra 1920×1080, ba kiểu A/B/C, thẻ mã QR (TP.1m). Tham số `?style=a|b|c&bg=slide|video|lower&lang=vi|en&qr=1&guides=1` |
+| `captions-phone.html` | Trang phụ đề trên điện thoại, máy tính bảng (TP.1m, làm thật ở TP.7) |
+| `translation.js` | Dựng khối Phiên dịch, dùng chung cho `live.html` và `translation.html` |
 | `huong/` | Năm hướng thẩm mỹ đã đưa Phuoc chọn ở bước 1 (lưu để tham khảo) |
-| `tools/screenshots.cjs`, `tools/contrast.cjs` | Chụp 30 ảnh và kiểm tràn, lỗi console, chữ bị cắt; kiểm tương phản |
-| `screenshots/` | `<màn>-<rộng>-<sang|toi>.png`, 1280×800, 1512×945, 1920×1080, `deviceScaleFactor: 2` |
+| `tools/screenshots.cjs`, `tools/contrast.cjs` | Chụp ảnh mọi màn (danh sách `SHOTS`) và kiểm tràn, lỗi console, chữ bị cắt; kiểm tương phản |
+| `screenshots/` | `<màn>-<rộng>-toi.png`, 1280×800, 1512×945, 1920×1080, `deviceScaleFactor: 2`. Chỉ giao diện tối (Phuoc bỏ giao diện sáng 2026-11-28); ảnh sáng cũ đã xoá |
 
 Chạy lại: `node design/tools/screenshots.cjs` và `node design/tools/contrast.cjs` (cần Playwright, có sẵn trong container).
+
+## TZ.1 Cửa sổ phát (mẫu, PR 1)
+
+Theo `plans/giai-doan-1b/TZ.1-cua-so-phat.md`. Ảnh: `settings-outputs-phat-*.png`, `live-phat-nho-*.png`, cùng `live-*.png` (đèn Phát ở trạng thái đang mở).
+
+- **Cài đặt, Đầu ra:** nhóm mới "Phát cho Zoom và phần mềm họp" dưới danh sách màn. Dòng "Cửa sổ phát" có đèn xanh lá khi đang mở, chọn cỡ hình (1920 × 1080 mặc định, 1280 × 720) và công tắc; tắt công tắc thì chọn cỡ mờ đi. Dòng "Cách chia sẻ" tóm một câu và nút "Xem cách chia sẻ trong Zoom" mở hộp 6 bước (nội dung bài trợ giúp `phat-len-zoom.md` của PR 2). Dòng "Camera ảo" để sẵn ở trạng thái "Chưa cài" cho TZ.2.
+- **Thanh công cụ Trực tiếp:** chỉ báo "Phát" cạnh chỉ báo khung hình. Tắt thì không hiện; đang mở thì đèn `--ok` thở; có vấn đề thì đèn, viền và chữ `--late`, chú giải nêu lý do ("Cửa sổ phát nhỏ hơn 1280×720, chữ trên Zoom sẽ mờ", "Hệ thống đang bị ẩn, Zoom có thể mất hình"). Khi Hệ thống bị ẩn còn có thanh cảnh báo với nút "Hiện lại Hệ thống".
+- Không dùng cam đất cho chỉ báo này (cam đất là "đang lên màn"). Thêm vào `ui.css` hai lớp nhỏ dùng biến sẵn có: `.lamp.is-late` và `.meter--text`. Không thêm màu, cỡ chữ, bo góc mới.
+- Thanh duyệt mẫu có thêm trạng thái: "Cửa sổ phát tắt", "Cửa sổ phát nhỏ", "Hệ thống bị ẩn" (Trực tiếp); "Cửa sổ phát tắt", "Cách chia sẻ trong Zoom" (Cài đặt).
+
+## TP.1m Phiên dịch trực tiếp (mẫu)
+
+Theo `plans/giai-doan-1b/TP.1m-mau-giao-dien-phien-dich.md`. Không có biểu tượng lấp lánh, không gradient, không chữ "AI": tên tính năng là "Phiên dịch".
+
+### Các màn
+
+| Màn | Ở đâu | Ảnh |
+| --- | --- | --- |
+| Bảng Phiên dịch ở cột phải màn Trực tiếp | `live.html` (trạng thái "Phiên dịch: …" trên thanh duyệt mẫu; `⌥T`, `⌥P`, `⌥⌫` chạy được) và `translation.html` (8 trạng thái cạnh nhau) | `live-*-toi.png`, `live-phien-dich-*-toi.png`, `translation-*-toi.png` |
+| Cài đặt, tab Phiên dịch | `settings-translation.html` (trạng thái: nghe thử, khoá sai, sửa một mục, hỏi trước khi xoá, Hoàn tác) | `settings-translation-*-toi.png` |
+| Phụ đề trên đầu ra | `captions-output.html` | `captions-output-{a,b,c}-{trang-vi,video-en,chu-duoi-vi}-1920.png`, `captions-output-vung-1920.png`, `captions-output-qr-1920.png` |
+| Phụ đề trên màn hình nhắc | `stage.html`, trạng thái "Phụ đề thay ghi chú" | `stage-phu-de-*-toi.png` |
+| Trang phụ đề trên điện thoại | `captions-phone.html` (chờ buổi nhóm, tạm dừng, mất kết nối, đã dừng cuộn) | `captions-phone-{390,820,1280}.png`, `captions-phone-*-390.png` |
+
+### Cách đọc bảng Phiên dịch
+
+- Đèn trạng thái: xanh lá thở là **đang nghe** (tiếng vào, chưa phải "đang lên màn" nên không dùng cam đất); xám là tạm dừng hoặc đang hát; vàng chanh là mất kết nối; vòng rỗng là chưa thiết lập.
+- Lời gốc ở trên, bản dịch ở dưới, nhãn `EN`, `VI` ở dòng đầu mỗi nhóm. Dòng nháp mờ hơn. Dòng lấy nguyên văn Kinh Thánh có dấu sách kèm địa chỉ và bản dịch. Dòng nghe chưa rõ mờ, ghi "không lên màn".
+- Dòng đang giữ lại có thanh đếm mảnh và "Lên màn sau 1,2 giây"; bấm Chặn dòng (`⌥⌫`) thì dòng bị gạch và ghi "Đã chặn, không lên màn".
+- "Phụ đề lên": mỗi nơi một nút bật tắt kèm ngôn ngữ đích (Đầu ra chính, Cửa sổ phát, Zoom, Màn hình nhắc, Điện thoại kèm số người đang xem). Bật là nền cam đất nhạt: phụ đề đang lên nơi đó. Công tắc "Thẻ mã QR trên đầu ra" ở cuối.
+- Thu gọn: bấm mũi tên đầu khối, còn một dòng gồm đèn, "Phiên dịch", mức âm và nút Tạm dừng (hoặc Bật, Tiếp tục).
+- Xem trước Đầu ra chính trên màn Trực tiếp hiện luôn dải phụ đề (kiểu A) khi phụ đề đang lên đầu ra chính; Tập dượt thì không hiện, theo TP.1.
+
+### Phụ đề trên đầu ra
+
+Toạ độ theo TP.1: ngang cách mép 5%, đáy cách mép dưới 5%, cao tối đa 18%, chữ 4,2% chiều cao khung (45 px ở 1080), phông của mẫu trình bày, căn giữa, tối đa 2 dòng.
+
+- **Kiểu A, dải theo chữ:** mỗi dòng một dải than chì 70% ôm sát chữ, bo nhẹ. Gọn, ít che hình nhất. *Ưu:* đọc tốt trên mọi nền, che ít. *Khuyết:* hai dòng dài ngắn khác nhau thì mép dải so le.
+- **Kiểu B, dải suốt ngang:** một dải than chì 70% suốt chiều rộng, cao cố định. *Ưu:* vững, giống phụ đề truyền hình, mép luôn thẳng. *Khuyết:* che nhiều hình nhất, kể cả khi chỉ có một dòng ngắn.
+- **Kiểu C, viền chữ:** không dải, chữ có viền đen và bóng. *Ưu:* thoáng nhất, hợp video. *Khuyết:* trên nền sáng nhiều chi tiết (video bình minh) vẫn kém rõ hơn A và B; viền làm chữ dày.
+- **Khuyến nghị: A.** Đọc chắc như B nhưng che ít hơn, hợp màn LED lớn. TP.1 đặt A làm mặc định cho tới khi bạn chọn.
+- **Trang có chữ ở nửa dưới:** khi phụ đề đang hiện, vùng chữ của trang lùi lên trên vùng phụ đề (thêm lề dưới 14% bề rộng), nên phụ đề không bao giờ đè chữ bài. Xem `captions-output-vung-1920.png` (đường gạch: vùng chữ của trang và vùng phụ đề).
+- **Thẻ mã QR:** góc dưới phải, cùng hàng với phụ đề; khi có thẻ, phụ đề chừa lề hai bên 14% để vẫn căn giữa và không chạm thẻ. Mã trong mẫu là mã giả (ba ô định vị thật, phần giữa ngẫu nhiên); ứng dụng sinh mã thật.
+
+### Điểm lệch và điều cần bạn quyết
+
+1. **Cỡ chữ mới trên trang điện thoại:** phụ đề cần chữ lớn hơn thang hiện có. Dùng 16, 20, 26, 32 px (A− A+), trong đó **20 và 32 là cỡ mới**, chỉ cho trang phụ đề điện thoại. Mặc định 20.
+2. **Màu dải phụ đề** là than chì `rgb(18 19 24 / 0.7)` (chính `--bg-panel` với độ mờ 70%, như TP.1 ghi) và chữ trắng: là hình ra đầu ra, không phải màu giao diện, giống nền mẫu trình bày. Tương phản chữ trắng trên dải này tối thiểu **6,9:1** kể cả khi nền phía sau trắng hoàn toàn (kiểu A và B). Kiểu C không có dải nên không bảo đảm được con số này.
+3. **Tên dịch vụ** "Google Cloud" trong Cài đặt chỉ là ví dụ; dịch vụ thật chốt ở TP.0.
+4. **Ngôn ngữ của màn hình nhắc** để Tiếng Việt như mặc định ở TP.1; ảnh mẫu `stage-phu-de` cho thấy trường hợp người giảng nói tiếng Anh, đổi sang Tiếng Anh.
+5. Thêm vào `ui.css` các lớp `.tr*`, `.level`, `.cap-row`, `.lang`, `.cap-ref`, `.hold`, `.tog`, `.cap*`, `.qr-card`, `.stage-render__cap`, và chuyển khung cửa sổ Cài đặt (`.settings*`) từ `settings-outputs.html` vào `ui.css` để hai tab dùng chung. Không thêm màu hay bo góc mới.
+
+## TP.1m bổ sung: trình soạn Cảnh đầu ra (mẫu cho TB.2)
+
+Phuoc (2026-12-01) muốn tự dàn vị trí các thành phần trên màn LED, tham khảo OBS, và đã chọn phương án A (`plans/giai-doan-1b/README.md` mục 10). Màn LED của hội trường là 4K (3840 × 2160). Mẫu này là cơ sở để viết đặc tả TB.2.
+
+- `looks.html`: cửa sổ riêng **Cảnh đầu ra**. Bên trái là danh sách bố cục, gồm 4 bố cục dựng sẵn có khoá và các bố cục của Hội Thánh, cùng danh sách thành phần theo thứ tự trên dưới, có nút ẩn hiện và khoá chỗ. Ở giữa là khung vẽ đúng tỉ lệ đầu ra, có thước đo theo điểm ảnh thật và vùng an toàn 3%. Bên phải là ô X, Y, Rộng, Cao theo điểm ảnh, nút căn, cách nội dung lấp vùng, phần Kiểm tra bố cục và khung vẽ.
+- Kéo thả chạy thật trong mẫu: kéo để dời, kéo tay nắm để đổi cỡ (giữ ⇧ để giữ tỉ lệ), hút vào mép, tâm, vùng an toàn và mép vùng khác với ngưỡng 1%; giữ ⌘ để tắt hút tạm; phím mũi tên dời 1 điểm ảnh, thêm ⇧ để dời 10.
+- **Sửa mà hội chúng không thấy:** mọi chỉnh sửa nằm trên bản nháp. Thanh trên cùng ghi "Trên màn: …" (đèn cam) và "Bản nháp · n thay đổi". Bấm "Áp dụng lên màn" (⌘↵) thì hoà tan sang bố cục mới, và có Hoàn tác trong 4 giây.
+- Mỗi vùng hiện **nội dung thật**: hình Zoom, chữ Kinh Thánh co vào vùng kèm hệ số ("co 0,60×"), dải phụ đề kiểu A. "Chỉ khung" ẩn nội dung để dễ canh.
+- Phần Kiểm tra cảnh báo (vàng chanh) khi phụ đề đè lên ô chữ của trang chiếu, và có nút sửa một lần bấm. Vùng sát mép màn chỉ được báo trung tính, vì được phép.
+- Cửa sổ phát có bố cục riêng. Vùng Nguồn Zoom ở đó luôn trống để không gửi ngược hình Zoom vào Zoom.
+- `settings-outputs.html` thêm mục "Cảnh đầu ra": menu chọn bố cục cho màn LED và cho Cửa sổ phát, ô Khung vẽ (rộng × cao), nút mở trình soạn. Đây là điều khiển tạm của TB.1. Màn LED đổi sang 3840 × 2160.
+- Trạng thái mẫu: Bố cục dựng sẵn (chỉ xem, nút Nhân bản), Phụ đề đè chữ, Đã áp dụng, Dải LED dài (3840 × 1152), Cửa sổ phát.
+
+| Câu hỏi cho bạn | Đề xuất | Ưu | Khuyết |
+| --- | --- | --- | --- |
+| Trình soạn đặt ở đâu | **Cửa sổ riêng** (mẫu này), mở từ Cài đặt, Đầu ra và từ ⌘K | Khung vẽ đủ lớn để canh 4K; mở song song với màn Trực tiếp trên màn điều khiển | Thêm một cửa sổ phải quản lý |
+| | Thẻ trong Cài đặt, Đầu ra | Gọn, ít cửa sổ | Cửa sổ Cài đặt rộng 780 px, khung vẽ chỉ còn khoảng 600 px, khó kéo chính xác |
+| Chữ trang chiếu trong cột hẹp | Co đều (hệ số như mẫu), chữ dựng lại ở cỡ thật | Đúng thiết kế của mẫu trình bày, không vỡ dòng | Cột 30% màn 4K cho hệ số 0,6, chữ nhỏ; mẫu trình bày riêng cho cột là việc sau |
+
+Điểm lệch: thước, tay nắm, đường hút dùng lại kiểu của màn Soạn thảo. Màn hình nhắc chưa có bố cục ở bản này (TB.1), nên nút của nó bị tắt kèm chú giải. Độ mờ của vùng hiện nhưng bị tắt ("Có ở bản sau"). Không có cắt vùng và xoay (TB.1 mục "Không làm").
 
 ## Hướng 5 · Bàn trộn
 
@@ -48,28 +125,29 @@ Chạy lại: `node design/tools/screenshots.cjs` và `node design/tools/contras
 
 ## Tương phản WCAG AA
 
-Tính từ `tokens.css` bằng `tools/contrast.cjs`. Chữ thường cần 4,5:1. Dòng cuối là mục tiêu riêng cho viền điều khiển.
+Tính từ `tokens.css` bằng `tools/contrast.cjs`, chỉ giao diện tối. Chữ thường cần 4,5:1. Dòng cuối là mục tiêu riêng cho viền điều khiển.
 
-| Cặp | Tối | Sáng | Tối thiểu | Kết quả |
-| --- | --- | --- | --- | --- |
-| `--text` trên `--bg-panel` | 15.57 | 16.82 | 4.5 | Đạt |
-| `--text-2` trên `--bg-panel` | 7.67 | 7.66 | 4.5 | Đạt |
-| `--text-3` trên `--bg-panel` | 5.71 | 5.67 | 4.5 | Đạt |
-| `--text-3` trên `--bg-window` | 5.90 | 5.19 | 4.5 | Đạt |
-| `--text-3` trên `--bg-stage` | 6.13 | 4.70 | 4.5 | Đạt |
-| `--text-3` trên `--bg-raised` | 5.24 | 6.07 | 4.5 | Đạt |
-| `--text-2` trên `--bg-raised` | 7.04 | 8.20 | 4.5 | Đạt |
-| `--accent` trên `--bg-panel` | 7.02 | 6.00 | 4.5 | Đạt |
-| `--accent` trên `--bg-stage` | 7.54 | 4.98 | 4.5 | Đạt |
-| `--on-accent` trên `--accent-fill` | 7.13 | 6.42 | 4.5 | Đạt |
-| `--warn` trên `--bg-panel` | 6.07 | 5.47 | 4.5 | Đạt |
-| `--late` trên `--bg-panel` | 11.91 | 4.60 | 4.5 | Đạt |
-| `--late-ink` trên `--late` | 11.64 | 4.92 | 4.5 | Đạt |
-| `--freeze` trên `--bg-panel` | 11.39 | 4.60 | 4.5 | Đạt |
-| `--ok` trên `--bg-panel` | 9.67 | 4.70 | 4.5 | Đạt |
-| `--danger` trên `--bg-overlay` | 6.28 | 5.61 | 4.5 | Đạt |
-| `--on-danger` trên `--danger-fill` | 5.06 | 5.61 | 4.5 | Đạt |
-| `--line-strong` trên `--bg-panel` | 1.61 | 1.62 | 1.5 | Đạt |
+| Cặp | Tỉ lệ | Tối thiểu | Kết quả |
+| --- | --- | --- | --- |
+| `--text` trên `--bg-panel` | 15.57 | 4.5 | Đạt |
+| `--text-2` trên `--bg-panel` | 7.67 | 4.5 | Đạt |
+| `--text-3` trên `--bg-panel` | 5.71 | 4.5 | Đạt |
+| `--text-3` trên `--bg-window` | 5.90 | 4.5 | Đạt |
+| `--text-3` trên `--bg-stage` | 6.13 | 4.5 | Đạt |
+| `--text-3` trên `--bg-raised` | 5.24 | 4.5 | Đạt |
+| `--text-2` trên `--bg-raised` | 7.04 | 4.5 | Đạt |
+| `--accent` trên `--bg-panel` | 7.02 | 4.5 | Đạt |
+| `--accent` trên `--bg-stage` | 7.54 | 4.5 | Đạt |
+| `--on-accent` trên `--accent-fill` | 7.13 | 4.5 | Đạt |
+| `--warn` trên `--bg-panel` | 6.07 | 4.5 | Đạt |
+| `--late` trên `--bg-panel` | 11.91 | 4.5 | Đạt |
+| `--late` trên `--bg-window` | 12.30 | 4.5 | Đạt |
+| `--late-ink` trên `--late` | 11.64 | 4.5 | Đạt |
+| `--freeze` trên `--bg-panel` | 11.39 | 4.5 | Đạt |
+| `--ok` trên `--bg-panel` | 9.67 | 4.5 | Đạt |
+| `--danger` trên `--bg-overlay` | 6.28 | 4.5 | Đạt |
+| `--on-danger` trên `--danger-fill` | 5.06 | 4.5 | Đạt |
+| `--line-strong` trên `--bg-panel` | 1.61 | 1.5 | Đạt |
 
 Chữ của điều khiển bị tắt (`--text-disabled`) không tính, theo miễn trừ của WCAG.
 
