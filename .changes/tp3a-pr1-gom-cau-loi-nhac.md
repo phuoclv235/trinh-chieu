@@ -1,0 +1,2 @@
+minor
+Phiên phụ đề, phần 1 (TP.3a PR 1): bộ gom câu `SentenceAssembler` gom các đoạn lời gốc đã chốt thành câu để dịch (không tách ở số có dấu chấm, chữ viết tắt hay giữa địa chỉ Kinh Thánh; cắt câu quá dài ở ranh giới cụm, không xé mục bảng thuật ngữ); lời nhắc dịch chung `TranslationPrompt` dùng danh xưng Tin Lành và coi chữ nguồn là dữ liệu, không phải chỉ dẫn; bộ lọc `TranslationOutput` làm sạch kết quả và loại bản dịch rỗng, quá dài, trùng nguồn hay sai ngôn ngữ. Chưa gọi bộ dịch thật (TP.3b).
