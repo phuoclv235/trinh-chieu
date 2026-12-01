@@ -2,9 +2,9 @@
 
 **Lập kế hoạch:** Fable 5.2 · **Code:** Opus 5.5 · **Ngày:** 2026-12-01 · **Trạng thái:** đề xuất, đã xếp vào `plans/CHECKLIST.md` mục 4.1 (nền tảng).
 
-Lời Phuoc (2026-12-01): "Lưu ý tôi cần app này chạy mượt, chống treo, crash". Rồi: "Chạy thử sau. tôi nhắc để khi code phải lưu ý. Ngay cả khi play một file video bị lỗi thì app cũng ko bị treo,lỗi theo".
+Lời Phuoc (2026-12-01): "Lưu ý tôi cần app này chạy mượt, chống treo, crash". Rồi: "Chạy thử sau. tôi nhắc để khi code phải lưu ý. Ngay cả khi play một file video bị lỗi thì app cũng ko bị treo,lỗi theo". Rồi: "Hoăc rớt thiết bị ngoại vi thì gắn vào chạy tiếp liền".
 
-Đọc hai lời trên: việc cần ngay là **quy tắc khi code** (mục 5, đã ghi vào `CLAUDE.md`). Chạy thử dài (TR.5) để sau. Các task TR còn lại là đề xuất của tôi, xếp chỗ ở mục 4.
+Đọc các lời trên: việc cần ngay là **quy tắc khi code** (mục 5, đã ghi vào `CLAUDE.md`). Chạy thử dài (TR.5) để sau. Các task TR còn lại là đề xuất của tôi, xếp chỗ ở mục 4.
 
 ## 1. Hiện trạng (rà `docs/kien-truc.md` mục 1, 4, 4.1 và mã hiện có)
 
@@ -36,7 +36,7 @@ Lời Phuoc (2026-12-01): "Lưu ý tôi cần app này chạy mượt, chống t
 | TR.3 | **Màn chắn và tự mở lại:** tiến trình phụ nhận ảnh khung cuối của mỗi đầu ra mỗi lần đổi cảnh, giữ một cửa sổ nằm ngay dưới cửa sổ đầu ra; Hệ thống chết thì Màn chắn vẫn còn hình và mở lại Hệ thống; không mở lại quá 3 lần liên tiếp | Mac | 4 ngày | Giết tiến trình bằng tay giữa bài hát: màn LED không lộ màn nền; trang đúng trở lại dưới 5 giây |
 | TR.4 | **Giám sát treo và nhật ký sự cố:** đo nhịp luồng chính; nghẽn trên 100 ms ghi cảnh báo kèm ngăn xếp (bản dựng thử), trên 2 giây ghi sự cố; thu chẩn đoán crash và treo bằng MetricKit; lưu cục bộ, **không gửi đi đâu**; lần mở kế tiếp báo ngắn ở màn điều khiển. Phím chiếu khẩn (sang trang, F1) xử lý được khi giao diện nghẽn: xét trong đặc tả | Mac | 3 ngày | Cố ý chặn luồng chính 3 giây: đầu ra không rớt khung, sự cố được ghi |
 | TR.5 | **Chạy thử dài:** kịch bản tự bấm 3 đến 4 giờ dưới tải chuẩn (Zoom đang họp, Chrome mở), có video nền, phụ đề, nhạc; ghi bộ nhớ, khung rớt, số texture, nhiệt | Mac, rồi Mac mini ở hội trường. **Để sau theo lời Phuoc** | 3 ngày | Không crash, không treo; bộ nhớ sau giờ đầu tăng dưới 50 MB; khung rớt giờ cuối không xấu hơn giờ đầu |
-| TR.6 | **Chịu lỗi tệp và thiết bị:** bộ tệp hỏng chuẩn (video lỗi, cụt, 0 byte, codec lạ, ảnh quá lớn) dùng chung cho test media; rút và cắm lại màn LED, màn nhắc, thiết bị âm thanh USB; mất mạng khi đang phiên dịch; tệp media hỏng; đĩa đầy khi lưu | Mac | 2 ngày | Không crash, không treo; đầu ra tự về đúng màn khi cắm lại; cảnh báo ở màn điều khiển |
+| TR.6 | **Chịu lỗi tệp và thiết bị, cắm lại là chạy tiếp:** rà mã hiện có theo quy tắc 0b (đầu ra gắn theo định danh màn, thiết bị phát theo `uniqueID`, ổ NAS nối lại); kịch bản thử rút và cắm từng loại thiết bị; bộ tệp hỏng chuẩn (video lỗi, cụt, 0 byte, codec lạ, ảnh quá lớn) dùng chung cho test media; rút và cắm lại màn LED, màn nhắc, thiết bị âm thanh USB; mất mạng khi đang phiên dịch; tệp media hỏng; đĩa đầy khi lưu | Mac | 3 ngày | Không crash, không treo; đầu ra tự về đúng màn khi cắm lại; cảnh báo ở màn điều khiển |
 | T1.16 | **Tối ưu CPU lúc đứng yên** (đã có trong lộ trình, nay thuộc mảng này) | Mac | 2 đến 3 ngày | Tiêu chí đã duyệt: cảnh tĩnh gần 0 |
 | TR.7 | **Mượt khi Zoom đang họp:** theo số đo TZ.1 ở mục 1. Thử theo thứ tự: Cửa sổ phát 1280×720; không vẽ Cửa sổ phát khi Zoom không chia sẻ; **ưu tiên camera ảo (TZ.2) thay cho chia sẻ cửa sổ** vì không qua WindowServer; đo lại trên Mac mini M4 ở T1.11a rồi mới kết luận | Mac, hội trường | 2 ngày đo và thử | Tiêu chí hai mức ở `docs/kien-truc.md` mục 4.1, không đổi |
 
@@ -55,6 +55,7 @@ Tổng: khoảng 19 ngày công cộng T1.16. Không thêm thư viện ngoài (T
 
 0. **Cô lập lỗi.** Một tệp media, nguồn vào hay dịch vụ hỏng (video lỗi, tệp thiếu, định dạng lạ, mất mạng, khoá API sai) chỉ làm hỏng đúng lớp của nó: lớp đó giữ khung cuối hoặc để trống, các lớp khác và mọi phím điều khiển chạy như thường, màn điều khiển hiện một cảnh báo nhẹ. Mở, giải mã, tải đều chạy ở nền và có thời hạn (mặc định 5 giây cho mở tệp, rồi coi là hỏng); không bao giờ chặn luồng chính hay vòng dựng hình. Mỗi task đọc tệp hoặc nguồn ngoài phải có test với tệp hỏng, tệp cụt giữa chừng, tệp 0 byte, tệp thiếu và định dạng lạ.
 
+0b. **Thiết bị rớt thì cắm lại là chạy tiếp.** Áp cho màn hình và đường HDMI, thiết bị âm thanh (Wing qua USB), camera, thẻ thu hình, bàn phím và remote, ổ media trên NAS. Khi rớt: chỉ phần dùng thiết bị đó dừng, các đầu ra và lớp khác không đổi, màn điều khiển báo rõ thiết bị nào mất. Khi cắm lại: Hệ thống tự nhận, gắn lại **đúng vai cũ** (đầu ra nào, thiết bị phát nào, nguồn vào nào) theo định danh bền của thiết bị chứ không theo thứ tự cắm, và tiếp tục từ trạng thái đang có trong vòng 2 giây, không phải bấm gì, không khởi động lại. Không tự chuyển vai sang thiết bị khác khi thiết bị gốc vắng (ví dụ không tự đẩy đầu ra LED sang màn điều khiển). Mỗi task thêm một loại thiết bị phải có bước rút và cắm lại trong danh sách thử tay.
 1. Không đọc ghi đĩa, giải mã, gọi mạng hay chờ khoá trên luồng chính trong đường trình chiếu; việc đồng bộ trên luồng chính không quá một khung (16 ms).
 2. Không `try!`, `fatalError`, ép mở trong mã chạy khi trình chiếu. Lỗi đi về `WarningCenter`; đầu ra giữ khung cuối.
 3. Lệnh và trường trạng thái mới phải có mặt trong bộ thử lệnh ngẫu nhiên và trong Sổ trạng thái (hoặc ghi rõ vì sao không cần khôi phục).

@@ -32,7 +32,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-01 | "Cho khung media với khung slide (nền và element) song song với nhau để tiện thao tác, nhớ là đứng ở khía cạnh là chuyên gia UX UI để thiết kế giao diện thông minh, thao tác nhanh nhất khi trình chiếu" | Task T1.17: mẫu hai bố trí (cạnh nhau, trên dưới) trước, Phuoc duyệt rồi mới code |
 | 2026-12-01 | "ý là có layer, foreground, background..." (trả lời câu hỏi về khung Media) | T1.17 mục 1a: ba lớp Lớp phủ, Trang chiếu, Nền; công tắc đích trong khung Media; TB.3 thêm vùng `foreground` |
 | 2026-12-01 | "Mở bài hát audio thì sao?", rồi "ok" với đề xuất lớp Âm thanh riêng (độc lập với hình; phát, dừng, mờ dần, lặp, hàng chờ; ra thiết bị đã chọn như Wing qua USB; gắn nhạc vào bài hát trong chương trình; F4 tắt lớp này) | Task T1.18 Lớp Âm thanh cơ bản, kéo một lát của giai đoạn 3 lên chặng 1b; ô Âm thanh trong mẫu T1.17 |
-| 2026-12-01 | "Lưu ý tôi cần app này chạy mượt, chống treo, crash"; "Chạy thử sau. tôi nhắc để khi code phải lưu ý. Ngay cả khi play một file video bị lỗi thì app cũng ko bị treo,lỗi theo" | Quy tắc độ bền khi code: `CLAUDE.md` mục 1 và `plans/do-ben/README.md` mục 5. Mảng TR (đề xuất) ở mục 4.1; chạy thử dài để sau |
+| 2026-12-01 | "Lưu ý tôi cần app này chạy mượt, chống treo, crash"; "Chạy thử sau. tôi nhắc để khi code phải lưu ý. Ngay cả khi play một file video bị lỗi thì app cũng ko bị treo,lỗi theo"; "Hoăc rớt thiết bị ngoại vi thì gắn vào chạy tiếp liền" | Quy tắc độ bền khi code: `CLAUDE.md` mục 1 và `plans/do-ben/README.md` mục 5. Mảng TR (đề xuất) ở mục 4.1; chạy thử dài để sau |
 | 2026-12-01 | "Ghi nhớ: Mõi khi tôi nhắn yêu cầu gì thì hãy phân tích, hiểu bối cảnh rộng với các điều liên quan, phối hợp chúng và đề xuất luôn chứ đừng chỉ làm theo đúng chính xác những gì tôi yêu cầu. Hãy luôn hỏi rõ, và luôn đề xuất những phương án tốt, thông minh nhất." | Mục 2 (cách làm việc); `CLAUDE.md` mục 1 |
 | 2026-12-01 | "Đồng ý 3 khung" (ngưỡng bấm thẻ lên màn) | Tiêu chí 2 của `plans/giai-doan-0-1/T1.8-dieu-khien-truc-tiep.md` đã sửa thành dưới 3 khung |
 
@@ -90,7 +90,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
   - [ ] TR.2 Sổ trạng thái buổi nhóm, khôi phục đúng trang sau crash dưới 3 giây, chế độ an toàn. Lõi Linux, ghép Mac. 3 ngày. *Chờ đặc tả*
   - [ ] TR.3 Màn chắn giữ khung cuối và tự mở lại. Mac, 4 ngày. *Đề xuất, chờ Phuoc chọn phương án (mục 7)*
   - [ ] TR.4 Giám sát treo và nhật ký sự cố cục bộ. Mac, 3 ngày. *Chờ đặc tả*
-  - [ ] TR.6 Chịu lỗi tệp và thiết bị: bộ tệp hỏng chuẩn, rút cắm màn và thiết bị âm thanh, mất mạng. Mac, 2 ngày. *Chờ đặc tả*
+  - [ ] TR.6 Chịu lỗi tệp và thiết bị, cắm lại là chạy tiếp: bộ tệp hỏng chuẩn; rút cắm màn, thiết bị âm thanh, ổ NAS; mất mạng. Mac, 3 ngày. *Chờ đặc tả*
   - [ ] TR.7 Mượt khi Zoom đang họp (đo TZ.1: rớt 94 đến 127 khung mỗi phút khi Zoom chia sẻ Cửa sổ phát): thử 1280×720, ưu tiên camera ảo TZ.2, đo lại trên Mac mini M4. Mac, hội trường
   - [ ] TR.5 Chạy thử dài 3 đến 4 giờ dưới tải Zoom và Chrome. *Để sau theo lời Phuoc*
 - [ ] **T1.16 Tối ưu CPU lúc đứng yên** (thuộc mảng TR) (đo được 12,8 đến 16,1%, ngân sách 3%). Mac. *Chờ đặc tả*
