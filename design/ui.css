@@ -45,6 +45,7 @@ svg.i--xl { width: 28px; height: 28px; stroke-width: 1.25; }
 .lamp.is-ok { background: var(--ok); --glow: var(--ok-glow); animation: breath var(--breath) ease-in-out infinite; }
 .lamp.is-warn { background: var(--warn); }
 .lamp.is-freeze { background: var(--freeze); }
+.lamp.is-late { background: var(--late); }
 
 /* ---------- Cửa sổ ---------- */
 .win { height: 100%; display: flex; flex-direction: column; background: var(--bg-window); overflow: hidden; position: relative; }
@@ -146,6 +147,9 @@ svg.i--xl { width: 28px; height: 28px; stroke-width: 1.25; }
 .state-btn--freeze.is-on { border-color: var(--freeze); color: var(--freeze); background: var(--freeze-soft); }
 .state-btn--freeze.is-on .lamp { background: var(--freeze); opacity: 1; }
 .meter { height: var(--control-h); display: inline-flex; align-items: center; gap: var(--sp-2); padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r); color: var(--text-2); font-family: var(--font-num); font-size: var(--fs-11); white-space: nowrap; }
+/* Chỉ báo có chữ (đèn Phát của cửa sổ phát): phông giao diện thay vì phông số */
+.meter--text { font-family: var(--font-ui); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text); }
+.meter--text.is-late { border-color: var(--late); color: var(--late); }
 
 /* ---------- Chú giải ---------- */
 [data-tip] { position: relative; }

@@ -16,10 +16,19 @@ Mở trực tiếp bằng trình duyệt, không cần máy chủ, không tải 
 | `stage.html` | Màn hình nhắc (hình ra đầu ra, luôn nền đen) |
 | `tokens.css`, `ui.css`, `ui.js`, `data.js` | Biến thiết kế, thành phần, biểu tượng và thanh duyệt, dữ liệu mẫu |
 | `huong/` | Năm hướng thẩm mỹ đã đưa Phuoc chọn ở bước 1 (lưu để tham khảo) |
-| `tools/screenshots.cjs`, `tools/contrast.cjs` | Chụp 30 ảnh và kiểm tràn, lỗi console, chữ bị cắt; kiểm tương phản |
-| `screenshots/` | `<màn>-<rộng>-<sang|toi>.png`, 1280×800, 1512×945, 1920×1080, `deviceScaleFactor: 2` |
+| `tools/screenshots.cjs`, `tools/contrast.cjs` | Chụp ảnh mọi màn (danh sách `SHOTS`) và kiểm tràn, lỗi console, chữ bị cắt; kiểm tương phản |
+| `screenshots/` | `<màn>-<rộng>-toi.png`, 1280×800, 1512×945, 1920×1080, `deviceScaleFactor: 2`. Chỉ giao diện tối (Phuoc bỏ giao diện sáng 2026-11-28); ảnh sáng cũ đã xoá |
 
 Chạy lại: `node design/tools/screenshots.cjs` và `node design/tools/contrast.cjs` (cần Playwright, có sẵn trong container).
+
+## TZ.1 Cửa sổ phát (mẫu, PR 1)
+
+Theo `plans/giai-doan-1b/TZ.1-cua-so-phat.md`. Ảnh: `settings-outputs-phat-*.png`, `live-phat-nho-*.png`, cùng `live-*.png` (đèn Phát ở trạng thái đang mở).
+
+- **Cài đặt, Đầu ra:** nhóm mới "Phát cho Zoom và phần mềm họp" dưới danh sách màn. Dòng "Cửa sổ phát" có đèn xanh lá khi đang mở, chọn cỡ hình (1920 × 1080 mặc định, 1280 × 720) và công tắc; tắt công tắc thì chọn cỡ mờ đi. Dòng "Cách chia sẻ" tóm một câu và nút "Xem cách chia sẻ trong Zoom" mở hộp 6 bước (nội dung bài trợ giúp `phat-len-zoom.md` của PR 2). Dòng "Camera ảo" để sẵn ở trạng thái "Chưa cài" cho TZ.2.
+- **Thanh công cụ Trực tiếp:** chỉ báo "Phát" cạnh chỉ báo khung hình. Tắt thì không hiện; đang mở thì đèn `--ok` thở; có vấn đề thì đèn, viền và chữ `--late`, chú giải nêu lý do ("Cửa sổ phát nhỏ hơn 1280×720, chữ trên Zoom sẽ mờ", "Hệ thống đang bị ẩn, Zoom có thể mất hình"). Khi Hệ thống bị ẩn còn có thanh cảnh báo với nút "Hiện lại Hệ thống".
+- Không dùng cam đất cho chỉ báo này (cam đất là "đang lên màn"). Thêm vào `ui.css` hai lớp nhỏ dùng biến sẵn có: `.lamp.is-late` và `.meter--text`. Không thêm màu, cỡ chữ, bo góc mới.
+- Thanh duyệt mẫu có thêm trạng thái: "Cửa sổ phát tắt", "Cửa sổ phát nhỏ", "Hệ thống bị ẩn" (Trực tiếp); "Cửa sổ phát tắt", "Cách chia sẻ trong Zoom" (Cài đặt).
 
 ## Hướng 5 · Bàn trộn
 

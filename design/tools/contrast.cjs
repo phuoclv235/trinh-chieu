@@ -8,7 +8,7 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
 const PAIRS = [
   ["text", "bg-panel", 4.5], ["text-2", "bg-panel", 4.5], ["text-3", "bg-panel", 4.5], ["text-3", "bg-window", 4.5], ["text-3", "bg-stage", 4.5], ["text-3", "bg-raised", 4.5],
   ["text-2", "bg-raised", 4.5], ["accent", "bg-panel", 4.5], ["accent", "bg-stage", 4.5], ["on-accent", "accent-fill", 4.5],
-  ["warn", "bg-panel", 4.5], ["late", "bg-panel", 4.5], ["late-ink", "late", 4.5], ["freeze", "bg-panel", 4.5], ["ok", "bg-panel", 4.5], ["danger", "bg-overlay", 4.5], ["on-danger", "danger-fill", 4.5],
+  ["warn", "bg-panel", 4.5], ["late", "bg-panel", 4.5], ["late", "bg-window", 4.5], ["late-ink", "late", 4.5], ["freeze", "bg-panel", 4.5], ["ok", "bg-panel", 4.5], ["danger", "bg-overlay", 4.5], ["on-danger", "danger-fill", 4.5],
   ["line-strong", "bg-panel", 1.5],
 ];
 let fail = 0; const rows = [];
