@@ -82,7 +82,7 @@
 @container slides (max-width: 520px) { .grid-foot .slider, .grid-foot .kbd, .grid-foot > span:nth-child(3) { display: none; } }
 .mquick + .mlabel, .mgrid + .mlabel { margin-top: var(--sp-5); }
 .mquick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-2); }
-@container media (min-width: 560px) { .mquick { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+@container media (min-width: 560px) { .mquick { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); } }
 .mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--sp-4) var(--sp-3); }
 /* B: một hàng cuộn ngang */
 [data-layout="b"] .mbody { flex: none; overflow-x: auto; overflow-y: hidden; padding: 10px var(--sp-4) var(--sp-3); }
