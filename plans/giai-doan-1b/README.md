@@ -193,7 +193,7 @@ Mã: `T1.x` nối tiếp giai đoạn 1; `TZ` là Zoom; `TP` là phiên dịch. 
 | --- | --- | --- | --- | --- | --- |
 | TZ.1 | **Cửa sổ phát.** Đầu ra dạng cửa sổ 16:9 lấy cảnh của đầu ra chính; bật tắt trong Cài đặt, Đầu ra; không cho thu nhỏ; đèn trạng thái trên thanh công cụ; bài hướng dẫn 6 bước chia sẻ trong Zoom. Đo: CPU của Zoom và khung rớt của đầu ra chính khi đang chia sẻ, theo tiêu chí hai mức | T1.12 | Opus 5.5 | Mac | 3 ngày |
 | TZ.2 | **Camera ảo.** Tiện ích Camera Extension nhận khung từ bộ trộn qua IOSurface; cài và gỡ trong Cài đặt; hướng dẫn cho phép từng bước; ký Developer ID bằng tài khoản của Phuoc (cần chứng chỉ Developer ID và mã nhóm trong Xcode trên Mac của Phuoc) | TZ.1 | Opus 5.5 | Mac | 6 ngày |
-| TZ.3 | **Nguồn Zoom.** Chụp cửa sổ Zoom (ScreenCaptureKit), chọn và cắt vùng hình, đưa lên đầu ra như một lớp video trực tiếp bật tắt bằng một phím và thêm được vào chương trình như một mục; xin quyền "Ghi màn hình" có hướng dẫn; mất cửa sổ thì giữ khung cuối, không đen màn; đo trễ hình và khung rớt dưới tải. Thêm loại `RenderItem` cho nguồn trực tiếp (tệp nguy hiểm) | TZ.1 | Opus 5.5 | Mac | 6 ngày |
+| TZ.3 | **Nguồn Zoom.** Chụp cửa sổ Zoom (ScreenCaptureKit), chọn và cắt vùng hình, đưa lên đầu ra làm lớp nền bật tắt bằng một phím (thêm vào chương trình như một mục: đề xuất 22, để giai đoạn 3 vì đổi định dạng tệp); xin quyền "Ghi màn hình" có hướng dẫn; mất cửa sổ thì giữ khung cuối, không đen màn; đo trễ hình và khung rớt dưới tải. Thêm loại `RenderItem` cho nguồn trực tiếp (tệp nguy hiểm) | TZ.1 | Opus 5.5 | Mac | 6 ngày |
 
 Mẫu giao diện cho "Cửa sổ phát", "Camera ảo" trong `design/settings-outputs.html` và nút, mục "Nguồn Zoom" trong `design/live.html` làm trong TZ.1, trước khi code giao diện. Bài hướng dẫn nối tiếng hai chiều qua Wing (mục 3.3) viết cùng TZ.3, sau khi đối chiếu sách hướng dẫn của Wing.
 
@@ -286,7 +286,7 @@ Còn cần Phuoc:
 
 ## 9. Đề xuất thêm
 
-Đã ghi vào `docs/de-xuat.md` (số 17 đến 21): lưu lời gốc và bản dịch của buổi nhóm kèm Nhật ký buổi nhóm; nghe lời giảng và gợi ý câu Kinh Thánh lên màn điều khiển (dùng lại gần hết TP.1 và TP.2); phụ đề song ngữ soạn sẵn cho bài hát; bộ máy phiên dịch dự phòng trên máy khi mất mạng.
+Đã ghi vào `docs/de-xuat.md` (số 17 đến 22): lưu lời gốc và bản dịch của buổi nhóm kèm Nhật ký buổi nhóm; nghe lời giảng và gợi ý câu Kinh Thánh lên màn điều khiển (dùng lại gần hết TP.1 và TP.2); phụ đề song ngữ soạn sẵn cho bài hát; bộ máy phiên dịch dự phòng trên máy khi mất mạng.
 
 ## Trạng thái
 
@@ -297,8 +297,8 @@ Còn cần Phuoc:
 | T1.11a | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 2 | Chờ T1.12 | |
 | T1.11b | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 1 | Chờ TP.5 | |
 | TZ.1 | [TZ.1-cua-so-phat.md](TZ.1-cua-so-phat.md) | Sẵn sàng mở (PR 1 mẫu làm được ngay, PR 2 sau T1.12) | |
-| TZ.2 | Chưa viết (Fable 5.2, trước khi TZ.1 xong) | | |
-| TZ.3 | Chưa viết (Fable 5.2, trước khi TZ.1 xong) | | |
+| TZ.2 | [TZ.2-camera-ao.md](TZ.2-camera-ao.md) | Chờ TZ.1 | |
+| TZ.3 | [TZ.3-nguon-zoom.md](TZ.3-nguon-zoom.md) | Chờ TZ.1; không chạy cùng lúc với TP.1 PR 2 | |
 | TP.0 | [TP.0-ban-thu-phien-dich.md](TP.0-ban-thu-phien-dich.md) | Chờ bản ghi âm và khoá API | |
 | TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Sẵn sàng mở | |
 | TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | Sẵn sàng mở | |
