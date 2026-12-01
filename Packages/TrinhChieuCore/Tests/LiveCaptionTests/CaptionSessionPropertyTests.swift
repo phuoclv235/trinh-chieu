@@ -35,7 +35,11 @@ actor RandomTranslator: TextTranslating {
         switch roll {
         case 0: throw ScriptedTranslator.Failure()
         case 1: return ""
-        case 2: return String(repeating: "garbage ", count: 40)
+        case 2:
+            // Quá dài so với câu ngắn thì bị loại; câu dài thì vẫn hợp lệ nên ghi lại như mọi kết quả khác.
+            let text = "[\(request.target.rawValue)] " + String(repeating: "garbage ", count: 40)
+            outputs.append(text)
+            return text
         case 3..<10:
             let text = EchoTranslator.echo(request)
             outputs.append(text)

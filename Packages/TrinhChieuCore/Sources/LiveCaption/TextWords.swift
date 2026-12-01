@@ -14,7 +14,9 @@ struct TextWord: Sendable, Hashable {
 
 enum TextWords {
     static func key(_ word: some StringProtocol) -> String {
-        VietText.foldLoose(String(word)).replacingOccurrences(of: " ", with: "")
+        let folded = VietText.foldLoose(String(word))
+        guard folded.utf8.contains(0x20) else { return folded }
+        return String(String.UnicodeScalarView(folded.unicodeScalars.filter { $0 != " " }))
     }
 
     /// Các từ của `text` (bỏ khoảng trắng), theo thứ tự.
@@ -40,8 +42,35 @@ enum TextWords {
     }
 
     /// Khoá của các từ trong một cụm cố định (mục bảng thuật ngữ, tên sách), bỏ từ rỗng.
+    ///
+    /// Nhớ kết quả theo cụm: bảng thuật ngữ khoảng 100 mục được so với mỗi câu, mỗi dòng phụ đề.
     static func keys(of phrase: String) -> [String] {
-        split(phrase).map(\.key).filter { !$0.isEmpty }
+        if let cached = phraseKeys.value(for: phrase) { return cached }
+        let keys = split(phrase).map(\.key).filter { !$0.isEmpty }
+        phraseKeys.store(keys, for: phrase)
+        return keys
+    }
+
+    private static let phraseKeys = PhraseKeyCache()
+
+    /// Bộ nhớ khoá của cụm cố định, an toàn giữa các luồng; quá `limit` cụm thì xoá hết làm lại.
+    private final class PhraseKeyCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var storage: [String: [String]] = [:]
+        private let limit = 4_096
+
+        func value(for phrase: String) -> [String]? {
+            lock.lock()
+            defer { lock.unlock() }
+            return storage[phrase]
+        }
+
+        func store(_ keys: [String], for phrase: String) {
+            lock.lock()
+            defer { lock.unlock() }
+            if storage.count >= limit { storage.removeAll(keepingCapacity: true) }
+            storage[phrase] = keys
+        }
     }
 
     private static func word(_ text: String, _ range: Range<String.Index>) -> TextWord {
