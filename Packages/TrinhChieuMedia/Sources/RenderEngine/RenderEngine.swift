@@ -28,10 +28,14 @@ public final class RenderEngine {
     private let previewMailboxes: [OutputRole: SceneMailbox<RenderScene>]
 
     private struct DisplayOutput {
-        let window: OutputWindow
+        let window: any OutputSurface
         let loop: RenderLoop
+        /// Màn chứa đầu ra; `nil` với cửa sổ phát (không gỡ khi rút màn).
         let screenNumber: UInt32?
     }
+
+    /// Tần số của cửa sổ phát: phần mềm họp gửi tối đa 30 khung/giây.
+    public static let broadcastFrameRate: Float = 30
 
     private var displays: [OutputID: DisplayOutput] = [:]
     private var previews: [OutputRole: (layer: CAMetalLayer, loop: RenderLoop)] = [:]
@@ -103,6 +107,39 @@ public final class RenderEngine {
         displays[id] = DisplayOutput(window: window, loop: loop, screenNumber: Self.screenNumber(screen))
         window.show()
         loop.start()
+    }
+
+    /// Gắn một cửa sổ phát (TZ.1): cửa sổ 16:9 có thanh tiêu đề, drawable cố định `pixelSize`, 30 khung/giây,
+    /// không phát tiếng (tiếng media chỉ phát một lần, từ đầu ra thật). Mã đã gắn thì gỡ bản cũ trước.
+    ///
+    /// - Parameters:
+    ///   - frame: khung đã lưu; `nil` thì đặt góc dưới phải của `screen`.
+    ///   - screen: màn điều khiển (để tính cỡ mặc định theo `backingScaleFactor`).
+    @discardableResult
+    public func attachWindowOutput(
+        id: OutputID, role: OutputRole, title: String, pixelSize: PixelSize, frame: CGRect?, screen: NSScreen?
+    ) throws -> BroadcastWindow {
+        detachOutput(id)
+        let window = BroadcastWindow(
+            title: title, pixelSize: pixelSize, frame: frame, screen: screen, device: gpu.device)
+        guard let mailbox = mailboxes[role] else { return window }
+        let loop = try RenderLoop(
+            label: "\(role.rawValue).\(id.rawValue)",
+            role: role,
+            layer: window.metalLayer,
+            gpu: gpu,
+            pipelines: pipelines,
+            cache: cache,
+            video: videoPool,
+            mailbox: mailbox,
+            frameRate: Self.broadcastFrameRate,
+            audible: false,
+            onDemand: true
+        )
+        displays[id] = DisplayOutput(window: window, loop: loop, screenNumber: nil)
+        window.show()
+        loop.start()
+        return window
     }
 
     /// Gỡ một đầu ra: dừng vòng vẽ, đóng cửa sổ.

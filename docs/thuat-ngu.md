@@ -20,6 +20,7 @@
 | Một ô trong Cảnh đầu ra dành cho một thành phần | Vùng | `LookRegion` | Source, khung |
 | Thứ được đặt vào một vùng (Trang chiếu, Nền, Phụ đề, Nguồn vào) | Thành phần | `LookComponent` | Nguồn (dễ lẫn Nguồn vào) |
 | Đầu ra chính, Cửa sổ phát hay Màn hình nhắc, khi một lệnh hay thiết lập nhắm tới | Đầu ra đích | `OutputTarget` | Target |
+| Đầu ra dạng cửa sổ 16:9 để phần mềm họp (Zoom) chia sẻ | Cửa sổ phát | `BroadcastWindow` | Cửa sổ Zoom |
 | Màn cho người trên bục | Màn hình nhắc | `StageDisplay` | Stage display |
 | Camera, NDI, cửa sổ chụp | Nguồn vào | `InputSource` | Input |
 | Tầng hình trong bộ trộn | Lớp | `Layer` | Layer |

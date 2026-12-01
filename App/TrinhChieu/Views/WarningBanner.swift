@@ -62,6 +62,8 @@ struct WarningBanner: View {
             openSettings()
         case .revealInFinder(let url):
             FilePicker.revealInFinder(url)
+        case .unhideApp:
+            NSApp.unhide(nil)
         }
     }
 
@@ -74,6 +76,7 @@ func remedyTitle(_ remedy: AppWarning.Remedy) -> LocalizedStringKey {
     switch remedy {
     case .chooseScreens: return "Choose screens again"
     case .revealInFinder: return "Show file in Finder"
+    case .unhideApp: return "Show the app again"
     }
 }
 

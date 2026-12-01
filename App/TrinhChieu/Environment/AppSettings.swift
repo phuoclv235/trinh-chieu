@@ -1,3 +1,4 @@
+import CoreGraphics
 import CoreModel
 import Foundation
 import LibraryStore
@@ -36,12 +37,15 @@ struct AppSettings: Codable, Equatable, Sendable {
     var outputLooks: [String: UUID]
     /// Khung vẽ bạn nhập cho từng đầu ra, theo `OutputTarget.rawValue`. Thiếu khoá là theo màn đang gắn.
     var outputCanvases: [String: PixelSize]
+    /// Cửa sổ phát cho Zoom và phần mềm họp (TZ.1).
+    var broadcastWindow: BroadcastWindowSettings
 
     init(
         libraryPath: String? = nil, outputAssignments: [OutputAssignment] = [], audioOutputDeviceID: String? = nil,
         defaultTranslation: String? = nil, advanceToNextItem: Bool = true, welcomeDismissed: Bool = false,
         paletteRecents: [PaletteItem] = [], paletteCommandUsage: [String: Int] = [:],
-        outputLooks: [String: UUID] = [:], outputCanvases: [String: PixelSize] = [:]
+        outputLooks: [String: UUID] = [:], outputCanvases: [String: PixelSize] = [:],
+        broadcastWindow: BroadcastWindowSettings = BroadcastWindowSettings()
     ) {
         self.libraryPath = libraryPath
         self.outputAssignments = outputAssignments
@@ -53,6 +57,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.paletteCommandUsage = paletteCommandUsage
         self.outputLooks = outputLooks
         self.outputCanvases = outputCanvases
+        self.broadcastWindow = broadcastWindow
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -72,6 +77,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         paletteCommandUsage = field(.paletteCommandUsage, defaults.paletteCommandUsage)
         outputLooks = field(.outputLooks, defaults.outputLooks)
         outputCanvases = field(.outputCanvases, defaults.outputCanvases)
+        broadcastWindow = field(.broadcastWindow, defaults.broadcastWindow)
     }
 
     /// Thư mục thư viện mặc định.
@@ -108,7 +114,39 @@ extension OutputRole {
         switch self {
         case .program: return 0
         case .stage: return 1
+        case .broadcast: return 2
         }
+    }
+}
+
+/// Cài đặt cửa sổ phát (TZ.1). Đọc khoan dung: trường thiếu về mặc định.
+struct BroadcastWindowSettings: Codable, Equatable, Sendable {
+    /// Hai cỡ hình cho phép (chiều cao, điểm ảnh): 1080 là 1920×1080, 720 là 1280×720.
+    static let allowedHeights = [1080, 720]
+
+    var enabled = false
+    /// Chiều cao hình (1080 hoặc 720); giá trị khác coi như 1080.
+    var pixelHeight = 1080
+    /// Khung cửa sổ lần cuối (toạ độ màn hình); `nil` là chưa mở lần nào.
+    var frame: CGRect?
+
+    init(enabled: Bool = false, pixelHeight: Int = 1080, frame: CGRect? = nil) {
+        self.enabled = enabled
+        self.pixelHeight = pixelHeight
+        self.frame = frame
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = ((try? container.decodeIfPresent(Bool.self, forKey: .enabled)) ?? nil) ?? false
+        pixelHeight = ((try? container.decodeIfPresent(Int.self, forKey: .pixelHeight)) ?? nil) ?? 1080
+        frame = (try? container.decodeIfPresent(CGRect.self, forKey: .frame)) ?? nil
+    }
+
+    /// Cỡ hình 16:9 của drawable.
+    var pixelSize: PixelSize {
+        let height = Self.allowedHeights.contains(pixelHeight) ? pixelHeight : 1080
+        return PixelSize(width: Double(height * 16 / 9), height: Double(height))
     }
 }
 

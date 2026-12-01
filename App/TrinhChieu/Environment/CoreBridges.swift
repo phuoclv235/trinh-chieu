@@ -59,6 +59,7 @@ final class LibraryMediaLocator: MediaLocator {
 
     func publishToOutputs(_ publication: ScenePublication) {
         engine.setScene(publication.program, for: .program)
+        engine.setScene(publication.broadcast, for: .broadcast)
         engine.setScene(publication.stage, for: .stage)
     }
 

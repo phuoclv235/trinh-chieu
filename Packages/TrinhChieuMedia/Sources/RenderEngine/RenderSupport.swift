@@ -30,6 +30,8 @@ public enum OutputRole: String, Sendable, Codable, CaseIterable {
     case program
     /// Màn hình nhắc trên sân khấu.
     case stage
+    /// Hình phát cho phần mềm họp (cửa sổ phát, TZ.1). Cùng cảnh với đầu ra chính.
+    case broadcast
 }
 
 /// Không tìm được tệp media nào. Dùng khi dựng cảnh không có ảnh hay video.
