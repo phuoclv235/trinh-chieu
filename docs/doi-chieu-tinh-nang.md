@@ -1,5 +1,7 @@
 # Đối chiếu tính năng với phần mềm cùng loại
 
+> **Cập nhật 2026-12-01:** Phuoc yêu cầu "gộp luôn các cải tiến từ các phần mềm sân khấu khác đã phân tích" vào lộ trình. ĐC1 đến ĐC19 đã được xếp chỗ ở `plans/CHECKLIST.md` (ĐC1 đến ĐC8 thành task TD.1 đến TD.8; ĐC9 đến ĐC19 vào các giai đoạn 2 đến 7; ĐC18 ngoài lộ trình). Bốn câu hỏi ở mục 8 đang dùng giả định ghi tại mục 6 của tệp đó. Mỗi mục vẫn cần tệp đặc tả trong `plans/` trước khi code.
+
 Lập ngày 2026-11-28 theo câu hỏi của Phuoc. Đây là tài liệu **phân tích và đề xuất**, không phải đặc tả. Không mục nào ở đây được code cho tới khi Phuoc duyệt và có tệp task trong `plans/`. Kế hoạch các task đang chạy (giai đoạn 0, 1) không đổi.
 
 Nguyên tắc: chỉ học **chức năng** và cách giải quyết vấn đề. Không chép giao diện, bố cục màn hình, tên gọi tính năng hay nhận diện của bất kỳ phần mềm nào. Tên các đề xuất bên dưới là tên tạm bằng tiếng Việt; tên chính thức phải qua `docs/thuat-ngu.md`.
