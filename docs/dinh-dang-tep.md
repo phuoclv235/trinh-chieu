@@ -244,6 +244,8 @@ Gói `plan` mang theo mọi Cảnh đầu ra tự tạo của thư viện (`look
 
 `mediaMuted` (T1.15): tắt (`enabled: true`) hoặc bật lại (`enabled: false`) tiếng media đang phát; hình không đổi.
 
+`lock` (TD.2): bật (`enabled: true`) hoặc tắt (`enabled: false`) Khoá khi đang nhóm. Chỉ ghi khi trạng thái đổi.
+
 Ghi theo lô mỗi 5 giây và khi đóng ứng dụng. Giai đoạn 1 chỉ ghi, chưa có màn xem lại.
 
 ## 9. Bảng thuật ngữ dịch (`glossary.json`)

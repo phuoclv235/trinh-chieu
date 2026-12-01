@@ -26,13 +26,16 @@ public struct ShowState: Sendable, Equatable {
     /// Tiếng media đang bị tắt bằng lệnh (T1.15): video nền và video trong trang phát im lặng, hình không đổi. Tự về
     /// `false` khi một video mới bắt đầu phát, khi xoá lớp nền và khi xoá tất cả.
     public var mediaMuted: Bool
+    /// Khoá khi đang nhóm (TD.2): chặn sửa chương trình đang chạy (``ShowState/verdict(for:provider:)``) và đổi
+    /// chương trình. Mặc định tắt, không nhớ qua lần khởi động.
+    public var isLocked: Bool
 
     public init(
         activePlanID: UUID? = nil, selected: LiveSource? = nil, live: LivePosition? = nil,
         layers: [LayerKind: LayerState] = [:], isFrozen: Bool = false, isRehearsal: Bool = false,
         settings: ShowSettings = ShowSettings(), looks: [OutputTarget: UUID] = [:],
         captions: CaptionState = CaptionState(), pinnedInput: InputRef? = nil,
-        backgroundUnderInput: LayerState? = nil, mediaMuted: Bool = false
+        backgroundUnderInput: LayerState? = nil, mediaMuted: Bool = false, isLocked: Bool = false
     ) {
         self.activePlanID = activePlanID
         self.selected = selected
@@ -46,6 +49,7 @@ public struct ShowState: Sendable, Equatable {
         self.pinnedInput = pinnedInput
         self.backgroundUnderInput = backgroundUnderInput
         self.mediaMuted = mediaMuted
+        self.isLocked = isLocked
     }
 }
 

@@ -19,6 +19,8 @@ public enum ServiceLogEventType: String, Sendable, Hashable, Codable, CaseIterab
     case inputLive
     /// Tắt (`enabled` = `true`) hoặc bật lại (`false`) tiếng media (T1.15).
     case mediaMuted
+    /// Bật (`enabled` = `true`) hoặc tắt Khoá khi đang nhóm (TD.2).
+    case lock
 }
 
 /// Một sự kiện trong nhật ký buổi nhóm (xem `docs/dinh-dang-tep.md` mục 8).
@@ -29,7 +31,7 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
     public var presentationID: UUID?
     public var slideID: UUID?
     public var layer: LayerKind?
-    /// Bật hay tắt, với `freeze`, `rehearsal`, `captionsPause`, `inputLive` và `mediaMuted`.
+    /// Bật hay tắt, với `freeze`, `rehearsal`, `captionsPause`, `inputLive`, `mediaMuted` và `lock`.
     public var enabled: Bool?
     /// Đầu ra đích, với `setLook`.
     public var target: OutputTarget?

@@ -106,6 +106,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     case setInputLive(InputSourceID, Bool)
     /// Tắt hoặc bật lại tiếng của media đang phát (video nền và video trong trang). Hình không đổi (T1.15).
     case setMediaMuted(Bool)
+    /// Bật, tắt Khoá khi đang nhóm (TD.2): chặn sửa chương trình đang chạy và đổi chương trình; lệnh chiếu vẫn chạy.
+    case setLocked(Bool)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -144,6 +146,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case clearCaptions
         case setInputLive
         case setMediaMuted
+        case setLocked
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -202,6 +205,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .setInputLive(input, try container.decode(Bool.self, forKey: .enabled))
         case .setMediaMuted:
             self = .setMediaMuted(try container.decode(Bool.self, forKey: .enabled))
+        case .setLocked:
+            self = .setLocked(try container.decode(Bool.self, forKey: .enabled))
         }
     }
 
@@ -270,6 +275,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             try container.encode(enabled, forKey: .enabled)
         case .setMediaMuted(let enabled):
             try container.encode(Kind.setMediaMuted, forKey: .type)
+            try container.encode(enabled, forKey: .enabled)
+        case .setLocked(let enabled):
+            try container.encode(Kind.setLocked, forKey: .type)
             try container.encode(enabled, forKey: .enabled)
         }
     }

@@ -66,6 +66,8 @@ struct ShowCommandCodingTests {
         (.setInputLive(InputSourceID("cam-1"), false), #"{"enabled":false,"input":"cam-1","type":"setInputLive"}"#),
         (.setMediaMuted(true), #"{"enabled":true,"type":"setMediaMuted"}"#),
         (.setMediaMuted(false), #"{"enabled":false,"type":"setMediaMuted"}"#),
+        (.setLocked(true), #"{"enabled":true,"type":"setLocked"}"#),
+        (.setLocked(false), #"{"enabled":false,"type":"setLocked"}"#),
     ]
 
     @Test("Mỗi case mã hoá đúng chuỗi JSON cố định", arguments: 0..<cases.count)
@@ -93,7 +95,7 @@ struct ShowCommandCodingTests {
             "loadPlan", "selectItem", "goLive", "next", "previous", "clearLayer", "clearAll", "setFreeze",
             "setRehearsal", "contentDidChange", "setLook", "setCaptionsRunning", "setCaptionsPaused",
             "setCaptionsVisible", "setCaptionLanguage", "setCaptionStyle", "updateCaptions", "clearCaptions",
-            "setInputLive", "setMediaMuted",
+            "setInputLive", "setMediaMuted", "setLocked",
         ]
         #expect(types == expected)
     }
