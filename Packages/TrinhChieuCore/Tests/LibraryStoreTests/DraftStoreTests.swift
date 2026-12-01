@@ -210,7 +210,7 @@ struct DraftStoreTests {
     }
 
     /// Ghi từ lần chạy CI Linux đầu tiên; CI macOS phải ra đúng chuỗi này (điểm dừng của đặc tả nếu lệch).
-    static let pinnedFingerprint = "PENDING"
+    static let pinnedFingerprint = "994-B3FA8253-1BC3-8771-AE75-3F933561569C"
 }
 
 /// `.cache/` không phải tài liệu: trình theo dõi tệp bỏ qua, gói mang đi không mang theo.
