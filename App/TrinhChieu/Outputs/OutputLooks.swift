@@ -17,9 +17,13 @@ extension AppEnvironment {
             + custom.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    /// Cảnh đang áp cho `target`: trạng thái của lõi, chưa mở thư viện thì theo cài đặt.
+    /// Cảnh đang áp cho `target`: trạng thái của lõi (cảnh đã chọn không có trong thư viện đang mở thì là
+    /// "Toàn màn"), chưa mở thư viện thì theo cài đặt.
     func currentLookID(for target: OutputTarget) -> UUID {
-        show?.state.looks[target] ?? settings.value.outputLooks[target.rawValue] ?? OutputLook.fullScreenID
+        if let show {
+            return show.state.looks[target] ?? OutputLook.fullScreenID
+        }
+        return settings.value.outputLooks[target.rawValue] ?? OutputLook.fullScreenID
     }
 
     /// Áp và ghi nhớ một Cảnh đầu ra. Trả `false` khi lõi bỏ qua (cảnh không còn).
@@ -67,7 +71,8 @@ extension AppEnvironment {
         }
     }
 
-    /// Lúc mở thư viện: khung vẽ rồi các cảnh đã chọn. Cảnh đã bị xoá thì bỏ khỏi cài đặt (về "Toàn màn").
+    /// Lúc mở thư viện: khung vẽ rồi các cảnh đã chọn. Cảnh không có trong thư viện này thì đầu ra là "Toàn màn"
+    /// nhưng cài đặt vẫn giữ lựa chọn, để mở lại thư viện có cảnh đó thì cảnh trở lại.
     func restoreOutputLooks() {
         guard let content else { return }
         for target in Self.lookTargets {
@@ -75,9 +80,7 @@ extension AppEnvironment {
         }
         for target in Self.lookTargets {
             guard let id = settings.value.outputLooks[target.rawValue] else { continue }
-            if send(.setLook(target, lookID: id)) != .applied {
-                settings.value.outputLooks[target.rawValue] = nil
-            }
+            send(.setLook(target, lookID: id))
         }
     }
 
