@@ -181,3 +181,11 @@ Chữ của điều khiển bị tắt (`--text-disabled`) không tính, theo mi
 - Ảnh chụp trên Linux nên phông A hiện thành Inter; trên Mac là San Francisco.
 - Ảnh chụp là khung tĩnh (tắt hiệu ứng); mở tệp HTML để thấy đèn thở và dòng chảy trên dây.
 - Lời "Đấng Chăn Giữ Tôi" là văn bản mẫu phỏng theo Thi Thiên 23, không trích sách Thánh Ca. Câu Kinh Thánh trích Bản Truyền Thống 1925. Số thánh ca là số mẫu, chưa đối chiếu sách Thánh Ca. Bản Hiệu Đính 2010 chỉ xuất hiện tên, không có chữ.
+
+## TZ.3 Nguồn Zoom (mẫu, PR 2)
+
+Theo `plans/giai-doan-1b/TZ.3-nguon-zoom.md`. Ảnh: `live-nguon-zoom-*.png` (3 cỡ), `live-nguon-zoom-mat-hinh-1280-toi.png`, `zoom-source-{chon,cat,quyen,tu-choi,chua-mo}-1280-toi.png`. Ảnh lần này chụp bằng Chrome không giao diện trên Mac (máy không có Playwright), cùng cỡ và `deviceScaleFactor` 2.
+
+- **Luồng tín hiệu:** thêm nút lớp thứ tư "Nguồn Zoom" với phím `F5` (không trùng `F1` đến `F4`). Tắt: đèn rỗng, dòng phụ "Sẵn sàng · Cuộc họp Zoom". Đang lên màn: đèn cam đất như các lớp khác, dây chảy tới Đầu ra chính, nút Nền tắt (nguồn thay nền). Mất hình: đèn và dòng phụ màu muộn "Mất hình · giữ hình cuối", thanh cảnh báo "Mất hình từ Zoom, đang giữ hình cuối" kèm nút "Chọn lại cửa sổ". Rê chuột lên nút: ảnh xem trước nhỏ 16:9 bên trái nút, có cả khi chưa lên màn.
+- Khối Luồng tín hiệu cao thêm một hàng (`.flow` 200 px, bốn hàng 44 px) trong `ui.css`; thêm `.node__peek` và `.node.is-late`. Không thêm màu, cỡ chữ, bo góc mới.
+- **`zoom-source.html`:** hộp chọn cửa sổ Zoom (ảnh thu nhỏ, tiêu đề, cỡ, mô tả lưới), khung cắt (bốn cạnh kéo được, nút "Bỏ thanh trên và dưới của Zoom" đặt sẵn 8% trên, 10% dưới, "Toàn cửa sổ", nút khoá tỉ lệ 16:9), xin quyền Ghi màn hình (một câu giải thích trước khi macOS hỏi), quyền bị từ chối (nút mở Cài đặt hệ thống), Zoom chưa mở.

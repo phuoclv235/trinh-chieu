@@ -56,6 +56,14 @@ const SHOTS = [
   { file: "editor", name: "editor-dong-cua-so", state: "win-close", sizes: [MAC[0]] },
   { file: "editor", name: "editor-cua-so-hep", state: "win-drawer", sizes: [[960, 600]] },
   { file: "live", name: "live-dang-sua-rieng", state: "editing" },
+  // TZ.3: Nguồn Zoom
+  { file: "live", name: "live-nguon-zoom", state: "zoom-live" },
+  { file: "live", name: "live-nguon-zoom-mat-hinh", state: "zoom-lost", sizes: [MAC[0]] },
+  { file: "zoom-source", name: "zoom-source-chon", sizes: [MAC[0]] },
+  { file: "zoom-source", name: "zoom-source-cat", state: "crop", sizes: [MAC[0]] },
+  { file: "zoom-source", name: "zoom-source-quyen", state: "permission", sizes: [MAC[0]] },
+  { file: "zoom-source", name: "zoom-source-tu-choi", state: "denied", sizes: [MAC[0]] },
+  { file: "zoom-source", name: "zoom-source-chua-mo", state: "no-zoom", sizes: [MAC[0]] },
 ];
 const only = process.argv.slice(2);
 (async () => {

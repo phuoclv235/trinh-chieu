@@ -112,6 +112,13 @@ struct MainWindowView: View {
     /// Đang dựng thử Bảng lệnh (trong suốt) để làm ấm.
     @State private var warmsUpPalette = false
 
+    private var zoomSetupBinding: Binding<Bool> {
+        Binding(
+            get: { environment.zoomSource.isPresentingSetup },
+            set: { environment.zoomSource.isPresentingSetup = $0 }
+        )
+    }
+
     var body: some View {
         let mode = WorkspaceMode(rawValue: modeRaw) ?? .live
         VStack(spacing: 0) {
@@ -137,6 +144,9 @@ struct MainWindowView: View {
             }
         }
         .ignoresSafeArea(.container, edges: .top)
+        .sheet(isPresented: zoomSetupBinding) {
+            ZoomSourceSheet()
+        }
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsRightRail)
         .overlay {
             if environment.show?.state.isRehearsal == true {

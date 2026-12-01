@@ -6,7 +6,7 @@
 <title>Trực tiếp · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"], ["editing", "Đang sửa ở cửa sổ riêng"]];</script>
+<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"], ["editing", "Đang sửa ở cửa sổ riêng"], ["zoom-live", "Nguồn Zoom lên màn"], ["zoom-lost", "Mất hình Zoom"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Dàn trang riêng của màn Trực tiếp: ba cột, cột phải cố định 320 px */
@@ -35,6 +35,14 @@
 .plan-head h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-bold); letter-spacing: -0.01em; }
 .plan-head p { margin: 2px 0 0; font: var(--fs-11) var(--font-num); color: var(--text-3); }
 .layer-actions { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); }
+/* TZ.3: hình người nói trên Zoom (mẫu) làm nền của xem trước đầu ra chính */
+.zoom-mini { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(160deg, #2a2c33, #1b1c21); }
+.zoom-mini i { width: 26%; aspect-ratio: 1; border-radius: 50%; background: #3a3d46; display: grid; place-items: center; font: var(--fw-semibold) var(--fs-12)/1 var(--font-ui); color: #c9c8cc; font-style: normal; }
+.zoom-mini span { position: absolute; left: 6px; bottom: 6px; padding: 1px 5px; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.55); color: #fff; font-size: var(--fs-11); white-space: nowrap; }
+.slide-render.has-zoom { background: none; }
+.slide-render.has-zoom > .zoom-mini { z-index: 0; }
+.slide-render > .zoom-mini span { top: 6px; bottom: auto; }
+.slide-render.has-zoom > .slide-render__text { position: relative; z-index: 1; }
 </style>
 </head>
 <body>
@@ -130,12 +138,14 @@
             <button class="node is-on" data-layer="text" data-tip="Xoá lớp Chữ" data-kbd="F2" data-tip-pos="right"><i class="lamp is-on"></i><span class="node__main"><b>Chữ</b><span id="node-text"></span></span><span class="kbd kbd--bare">F2</span><i class="port port--out"></i></button>
             <button class="node is-on" data-layer="bg" data-tip="Xoá lớp Nền" data-kbd="F3" data-tip-pos="right"><i class="lamp is-on"></i><span class="node__main"><b>Nền</b><span>Mẫu Đêm sâu · ảnh tĩnh</span></span><span class="kbd kbd--bare">F3</span><i class="port port--out"></i></button>
             <button class="node" data-layer="audio" data-tip="Tắt tiếng media đang phát" data-kbd="F4" data-tip-pos="right"><i class="lamp is-idle"></i><span class="node__main"><b>Âm thanh</b><span>Không phát</span></span><span class="kbd kbd--bare">F4</span><i class="port port--out"></i></button>
+            <button class="node" data-layer="zoom" id="node-zoom" data-tip="Bật hoặc tắt Nguồn Zoom làm nền" data-kbd="F5" data-tip-pos="right"><i class="lamp is-idle"></i><span class="node__main"><b>Nguồn Zoom</b><span id="zoom-detail">Sẵn sàng · Cuộc họp Zoom</span></span><span class="kbd kbd--bare">F5</span><i class="port port--out"></i><span class="node__peek" aria-hidden="true"><span class="zoom-mini"><i>MS</i><span>Mục sư Quân · đang nói</span></span></span></button>
           </div>
-          <svg class="wires" viewBox="0 0 46 148" preserveAspectRatio="none" aria-hidden="true">
+          <svg class="wires" viewBox="0 0 46 200" preserveAspectRatio="none" aria-hidden="true">
             <path class="wire is-on" data-from="text" d="M0 22 C 26 22, 20 40, 46 40"/>
             <path class="wire is-on" data-from="bg" d="M0 74 C 26 74, 20 40, 46 40"/>
             <path class="wire is-on" data-from="text" d="M0 22 C 26 22, 20 108, 46 108"/>
             <path class="wire is-off" d="M0 126 C 14 126, 18 126, 24 126"/>
+            <path class="wire is-off" data-from="zoom" d="M0 178 C 26 178, 20 40, 46 40"/>
           </svg>
           <div class="flow__col flow__col--out">
             <div class="out-node is-on" id="out-main"><i class="port port--in is-on"></i><i class="lamp is-on"></i><b>Đầu ra chính</b><span>LED · HDMI</span></div>
@@ -304,6 +314,19 @@
     $("#banner").hidden = st !== "warning" && st !== "broadcast-hidden";
     $(".banner__text").textContent = st === "broadcast-hidden" ? "Hệ thống đang bị ẩn, Zoom có thể mất hình của Cửa sổ phát." : 'Màn "Máy chiếu phụ" vừa bị rút ra. Đầu ra chính vẫn chạy trên bộ xử lý LED.';
     $("#banner-action").textContent = st === "broadcast-hidden" ? "Hiện lại Hệ thống" : "Chọn lại màn hình";
+    // TZ.3 Nguồn Zoom: tắt (mặc định), đang lên màn, mất hình (giữ hình cuối, thanh cảnh báo)
+    const zOn = st === "zoom-live" || st === "zoom-lost", zLost = st === "zoom-lost";
+    const zn = $("#node-zoom");
+    zn.classList.toggle("is-on", zOn); zn.classList.toggle("is-late", zLost);
+    zn.querySelector(".lamp").className = "lamp " + (zLost ? "is-late" : zOn ? "is-on" : "is-idle");
+    $("#zoom-detail").textContent = zLost ? "Mất hình · giữ hình cuối" : zOn ? "Trên màn · Mục sư Quân" : "Sẵn sàng · Cuộc họp Zoom";
+    document.querySelectorAll('.wire[data-from="zoom"]').forEach((w) => w.setAttribute("class", "wire " + (zOn ? "is-on" : "is-off")));
+    const pvf = document.querySelector("#pv-main .slide-render");
+    pvf.classList.toggle("has-zoom", zOn);
+    pvf.querySelector(".zoom-mini")?.remove();
+    if (zOn) pvf.insertAdjacentHTML("afterbegin", '<span class="zoom-mini"><i>MS</i><span>Mục sư Quân</span></span>');
+    if (zOn) setLayer("bg", false);
+    if (zLost) { $("#banner").hidden = false; $(".banner__text").textContent = "Mất hình từ Zoom, đang giữ hình cuối. Mở lại cửa sổ họp thì hình tự trở lại."; $("#banner-action").textContent = "Chọn lại cửa sổ"; }
     renderLib(st === "scripture" ? "scripture" : "songs");
     renderPlan();
     trState = st.startsWith("tr-") ? st.slice(3) : "listening";
@@ -333,7 +356,8 @@
     if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); live = Math.max(0, live - 1); render(); }
     if (e.key === "F1") { e.preventDefault(); clear("all"); }
     if (e.key === "F2") { e.preventDefault(); clear("text"); }
-    if (e.key === "F3") { e.preventDefault(); clear("bg"); }
+    if (e.key === "F3") { e.preventDefault(); clear("bg"); if (root.getAttribute("data-state")?.startsWith("zoom")) setState(""); }
+    if (e.key === "F5") { e.preventDefault(); setState(root.getAttribute("data-state") === "zoom-live" ? "" : "zoom-live"); }
   });
 
   render();
