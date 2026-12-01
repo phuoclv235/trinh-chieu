@@ -288,6 +288,43 @@ Còn cần Phuoc:
 
 Đã ghi vào `docs/de-xuat.md` (số 17 đến 22): lưu lời gốc và bản dịch của buổi nhóm kèm Nhật ký buổi nhóm; nghe lời giảng và gợi ý câu Kinh Thánh lên màn điều khiển (dùng lại gần hết TP.1 và TP.2); phụ đề song ngữ soạn sẵn cho bài hát; bộ máy phiên dịch dự phòng trên máy khi mất mạng.
 
+## 10. Bổ sung 2026-12-01: tự dàn vị trí các thành phần trên màn LED
+
+Phuoc (2026-12-01): "tôi có thể custom vị trí các thành phần trên màn LED, tham khảo OBS". **Phần này chưa duyệt**; chờ Phuoc chọn phương án ở mục 10.4.
+
+### 10.1 Cách hiểu
+
+Người dùng tự đặt **chỗ và cỡ** của từng thành phần trên một đầu ra: Trang chiếu (chữ bài hát, Kinh Thánh), Nền, Nguồn Zoom, Phụ đề, và sau này camera, đồng hồ, logo. Ví dụ: Nguồn Zoom chiếm hai phần ba bên trái, chữ Kinh Thánh ở cột phải, phụ đề thành dải dưới cùng. Lưu thành nhiều bố cục và đổi bằng một lần bấm. Đây chính là khái niệm **Cảnh đầu ra** (`OutputLook`) đã có trong `docs/thuat-ngu.md` và nằm ở giai đoạn 2 của kế hoạch gốc; yêu cầu này kéo một lát của giai đoạn 2 lên sớm và mở rộng định nghĩa: Cảnh đầu ra không chỉ chọn lớp nào ra đầu ra nào mà còn giữ **vùng** của từng lớp.
+
+### 10.2 Đối chiếu OBS (học chức năng, không chép giao diện hay tên gọi)
+
+| | Nội dung |
+| --- | --- |
+| Lấy | Kéo để dời, kéo tay nắm để đổi cỡ, giữ phím để cắt; hút vào mép, tâm và thành phần khác; danh sách thành phần có thứ tự trên dưới, ẩn hiện, khoá; nhập số chính xác; nhiều bố cục đổi nhanh |
+| Bỏ | Bố cục lồng trong bố cục, chuỗi bộ lọc trên từng nguồn, xoay tự do, chế độ hai màn "xem trước và phát" của OBS (ta đã có Tập dượt) |
+| Làm khác | Thành phần là **vai** chứ không phải tệp: vùng "Trang chiếu" nhận bất cứ bài nào đang chiếu và chữ tự co theo vùng. Mỗi đầu ra một bố cục riêng (LED, cửa sổ phát cho Zoom, màn hình nhắc). **Sửa mà hội chúng không thấy**: chỉnh trên bản nháp, bấm "Áp dụng" mới lên màn. Vùng an toàn và cảnh báo khi phụ đề đè lên chữ |
+
+### 10.3 Phương án
+
+| Phương án | Ưu | Khuyết | Công thêm |
+| --- | --- | --- | --- |
+| **A. Lõi bố cục làm ngay, trình soạn kéo thả làm liền sau.** TB.1: mô hình Cảnh đầu ra có vùng, 4 bố cục dựng sẵn, đổi bố cục bằng lệnh, `SceneResolver` dàn theo vùng. TB.2: trình soạn kéo thả (mẫu `design/` trước) | TP.1 (phụ đề) và TZ.3 (Nguồn Zoom) cắm thẳng vào vùng, không phải làm lại. Có bố cục dùng được sớm, trình soạn đến sau vài ngày | Chặng này dài thêm; `SceneResolver` phức tạp hơn; thêm một loại tệp trong thư viện | TB.1 5 ngày, TB.2 3 ngày mẫu và 6 ngày code: khoảng 14 ngày công, ước thêm 1,5 đến 2 tuần lịch |
+| B. Chỉ bố cục dựng sẵn ở chặng này, trình soạn để giai đoạn 2 | Thêm ít công (5 ngày) | Chưa "tự dàn" được như yêu cầu; chỉ chọn trong 4 đến 6 kiểu có sẵn | 5 ngày |
+| C. Giữ nguyên, làm cả ở giai đoạn 2 | Không đổi lộ trình | Phụ đề và Nguồn Zoom làm với vị trí cố định rồi phải sửa lại khi có bố cục; trái yêu cầu vừa nêu | 0 bây giờ, khoảng 4 ngày làm lại về sau |
+
+**Khuyến nghị: A.** Phụ đề và Nguồn Zoom là hai thành phần đầu tiên cần đặt chỗ, nên làm lõi bố cục trước chúng là rẻ nhất. `RenderEngine` và hợp đồng `RenderScene` không phải đổi: `SceneResolver` đã là nơi tính toạ độ mọi mục, chỉ cần tính theo vùng.
+
+### 10.4 Thiết kế dự kiến (phương án A)
+
+- **Mô hình** (`CoreModel`, tệp mới trong `Document/`, thuộc nhóm tệp nguy hiểm vì là định dạng tệp): `OutputLook { id, name, canvasSize, regions }`; `LookRegion { component, frame (toạ độ chuẩn hoá 0...1), order, visible, locked, fit, opacity }`; `component`: `slide`, `background`, `captions`, `input(InputSourceID)`. Lưu `looks/<id>.json` trong thư viện, `schemaVersion` 1 (tệp mới, không cần migration; ghi vào `docs/dinh-dang-tep.md`).
+- **Khung vẽ theo đầu ra:** `canvasSize` của Cảnh đầu ra là cỡ điểm ảnh thật của đầu ra đó (LED dị hình thì nhập số). Việc này đóng luôn đề xuất 4 ("khung vẽ kích thước tuỳ ý").
+- **Dàn trang chiếu vào vùng:** trang soạn trên khung vẽ của mẫu (ví dụ 1920×1080) được co đều vào vùng "Trang chiếu" (giữ tỉ lệ, căn giữa), cỡ chữ co theo cùng hệ số; nền của trang phủ vùng "Nền".
+- **Lệnh:** `setLook(CaptionTarget..., lookID)` cho từng đầu ra (tên kiểu đích sẽ đổi thành tên chung cho cả phụ đề lẫn bố cục khi viết đặc tả). Đổi bố cục khi đang chiếu: hoà tan theo thời lượng của mẫu.
+- **Bố cục dựng sẵn:** Toàn màn; Nguồn bên trái, chữ bên phải; Nguồn toàn màn, chữ dải dưới; Chữ toàn màn, phụ đề dải dưới.
+- **Trình soạn (TB.2):** một thẻ mới trong Cài đặt, Đầu ra (hoặc màn riêng, quyết ở mẫu): khung vẽ đúng tỉ lệ đầu ra, kéo, đổi cỡ, hút (dùng lại `CanvasSnapping` của trình soạn trang T1.9), danh sách thành phần có ẩn hiện và khoá, ô số X, Y, Rộng, Cao theo điểm ảnh, hình đang chiếu thật làm nền để nhìn, "Áp dụng" và "Hoàn tác".
+- **Ảnh hưởng tới task đã có đặc tả:** TP.1 PR 2 lấy vùng phụ đề từ Cảnh đầu ra thay cho `CaptionRegion` cố định; TZ.3 PR 1 vẽ Nguồn Zoom vào vùng `input` của Cảnh đầu ra (không có vùng thì phủ kín như đặc tả hiện tại). Hai đặc tả đã ghi sẵn điểm nối này để làm trước hay sau TB.1 đều không phải viết lại. TP.1m thêm một màn mẫu cho trình soạn bố cục.
+- **Thứ tự mới của chuỗi Linux:** TP.1m, TP.1 PR 1, **TB.1**, TP.1 PR 2, TZ.3 PR 1, TP.3... Chuỗi Mac: sau TZ.3 PR 2 là **TB.2**.
+
 ## Trạng thái
 
 | Mã | Đặc tả | Trạng thái | PR |
@@ -302,6 +339,7 @@ Còn cần Phuoc:
 | TP.0 | [TP.0-ban-thu-phien-dich.md](TP.0-ban-thu-phien-dich.md) | Chờ bản ghi âm và khoá API | |
 | TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Sẵn sàng mở | |
 | TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | Sẵn sàng mở | |
+| TB.1, TB.2 | Chưa viết; chờ Phuoc chọn phương án ở mục 10 | Chưa duyệt | |
 | TP.2 đến TP.7 | Chưa viết (Fable 5.2, sau kết luận TP.0 và mẫu TP.1m) | | |
 
 Mỗi task xong: cập nhật bảng này trong cùng PR.
