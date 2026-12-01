@@ -329,7 +329,7 @@ Hệ quả của màn 4K: các số đo trễ và khung hình ở T1.12 và T1.1
 - **Ảnh hưởng tới task đã có đặc tả:** TP.1 PR 2 lấy vùng phụ đề từ Cảnh đầu ra thay cho `CaptionRegion` cố định; TZ.3 PR 1 vẽ Nguồn Zoom vào vùng `input` của Cảnh đầu ra (không có vùng thì phủ kín như đặc tả hiện tại). Hai đặc tả đã ghi sẵn điểm nối này để làm trước hay sau TB.1 đều không phải viết lại. TP.1m thêm một màn mẫu cho trình soạn bố cục.
 - **Thứ tự mới của chuỗi Linux:** TP.1m, TP.1 PR 1, **TB.1**, TP.1 PR 2, TZ.3 PR 1, TP.3... Chuỗi Mac: sau TZ.3 PR 2 là **TB.2**.
 
-## 11. Sửa nội dung ở cửa sổ riêng khi đang chiếu (Phuoc yêu cầu 2026-12-01, chờ chọn phương án)
+## 11. Sửa nội dung ở cửa sổ riêng khi đang chiếu (Phuoc yêu cầu và chọn phương án A 2026-12-01)
 
 Lời Phuoc: "Phần sửa lời, nội dung slide... cũng nên bật cửa sổ riêng để tiện edit khi đang chiếu".
 
@@ -345,7 +345,7 @@ Trình soạn (T1.9) là một **chế độ** của cửa sổ chính: bấm sa
 | B. Bảng "Sửa nhanh" nổi, chỉ sửa chữ của trang đang chọn | Nhẹ, nhanh làm; đủ cho sửa lỗi chính tả | Không đổi được bố cục, kiểu chữ, thứ tự hát; vẫn phải sang chế độ Soạn thảo cho việc lớn | Mẫu 0,5 ngày, code 2 ngày |
 | C. Giữ chế độ như hiện nay | Không tốn công | Không đáp ứng yêu cầu | 0 |
 
-**Khuyến nghị: A**, làm ngay sau T1.12 (lúc đó trình soạn vừa được kiểm gộp trên Mac) và trước buổi nhóm thật T1.11a. Chuỗi Mac dài thêm khoảng 1 tuần lịch; chuỗi Linux (phụ đề, bố cục) không bị ảnh hưởng.
+**Phuoc chọn A (2026-12-01).** Khuyến nghị ban đầu: A, làm ngay sau T1.12 (lúc đó trình soạn vừa được kiểm gộp trên Mac) và trước buổi nhóm thật T1.11a. Chuỗi Mac dài thêm khoảng 1 tuần lịch; chuỗi Linux (phụ đề, bố cục) không bị ảnh hưởng.
 
 ### 11.3 Thiết kế dự kiến (phương án A, mã task T1.14)
 
@@ -370,7 +370,7 @@ Trình soạn (T1.9) là một **chế độ** của cửa sổ chính: bấm sa
 | TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Đã merge (mẫu Phiên dịch và mẫu trình soạn Cảnh đầu ra); chờ Phuoc chọn kiểu phụ đề | #37, #39 |
 | TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | PR 1 đang mở; PR 2 chờ TB.1 | #40 |
 | TB.1 | [TB.1-loi-bo-cuc-dau-ra.md](TB.1-loi-bo-cuc-dau-ra.md) | Đã duyệt phương án A; mở sau TP.1 PR 1, trước TP.1 PR 2 và TZ.3 PR 1 | |
-| T1.14 | Chưa viết; chờ Phuoc chọn phương án ở mục 11 | Chưa duyệt | |
+| T1.14 | [T1.14-cua-so-soan-thao.md](T1.14-cua-so-soan-thao.md) | PR 1 (mẫu, Linux) sẵn sàng mở; PR 2, PR 3 chờ T1.12 | |
 | TB.2 | Chưa viết (Fable 5.2; mẫu trình soạn đã có ở #39, chờ Phuoc duyệt mẫu) | Chờ TB.1 và TZ.3 PR 2 | |
 | TP.2 đến TP.7 | Chưa viết (Fable 5.2, sau kết luận TP.0 và mẫu TP.1m) | | |
 
