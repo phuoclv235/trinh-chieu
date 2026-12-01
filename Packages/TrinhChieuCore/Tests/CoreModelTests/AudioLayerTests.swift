@@ -88,6 +88,33 @@ struct AudioLayerTests {
         #expect(harness.audio == nil && harness.audioSink.deliveries.isEmpty)
     }
 
+    @Test("Định dạng lạ, không phần mở rộng, tệp thiếu trong hàng chờ: bỏ qua, lớp khác không đổi")
+    func oddFilesAreIsolated() {
+        let harness = AudioHarness()
+        harness.library.provider.mediaURLs["dddddddddddd"] = URL(fileURLWithPath: "/tmp/dddddddddddd.xyz")
+        harness.library.provider.mediaURLs["eeeeeeeeeeee"] = URL(fileURLWithPath: "/tmp/eeeeeeeeeeee")
+        harness.send(.goLive(harness.library.songSource, slideIndex: 0))
+        let layers = harness.state.layers
+        #expect(harness.send(.playAudio("dddddddddddd", loop: false)) == .ignored(.notLiveable))
+        #expect(harness.send(.playAudio("eeeeeeeeeeee", loop: false)) == .ignored(.notLiveable))
+        #expect(harness.audio == nil && harness.state.layers == layers)
+        harness.send(.playAudio(AudioHarness.hymn, loop: false))
+        harness.send(.setAudioQueue(["ffffffffffff"]))
+        #expect(harness.state.audioQueue.isEmpty)
+    }
+
+    @Test("Bộ phát báo tệp hỏng giữa chừng (như hết bản): sang bản kế, hình không đổi")
+    func brokenFileAdvances() throws {
+        let harness = AudioHarness()
+        harness.send(.goLive(harness.library.songSource, slideIndex: 0))
+        harness.send(.playAudio(AudioHarness.hymn, loop: false))
+        harness.send(.setAudioQueue([AudioHarness.prelude]))
+        let pictures = harness.sink.callCount
+        harness.send(.advanceAudio(playbackID: try #require(harness.audio).playbackID))
+        #expect(harness.audio?.mediaID == AudioHarness.prelude)
+        #expect(harness.sink.callCount == pictures && harness.state.layers[.slide] != nil)
+    }
+
     @Test("Tạm dừng rồi phát tiếp giữ đúng vị trí")
     func pauseResumeKeepsPosition() throws {
         let harness = AudioHarness()
@@ -352,6 +379,15 @@ struct PlanItemAudioTests {
         harness.send(.playAudio(AudioHarness.prelude, loop: true))
         harness.send(.goLive(harness.library.planItem(206), slideIndex: 0))
         #expect(harness.audio?.mediaID == AudioHarness.prelude && harness.audio?.fadeOutUntil == nil)
+    }
+
+    @Test("Nhạc của mục trỏ tới tệp đã mất hoặc không phải âm thanh: không phát, trang vẫn lên màn")
+    func autoPlayMissingMedia() {
+        for media: MediaID in ["ffffffffffff", AudioHarness.video] {
+            let harness = AudioHarness(itemAudio: PlanItemAudio(mediaID: media, autoPlay: true))
+            #expect(harness.send(.goLive(harness.library.planItem(202), slideIndex: 0)) == .applied)
+            #expect(harness.audio == nil && harness.state.live != nil)
+        }
     }
 
     @Test("Mục có nhạc nhưng tắt tự phát (mặc định): không phát")
