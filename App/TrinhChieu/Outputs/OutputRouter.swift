@@ -1,5 +1,6 @@
 import AppKit
 import CoreGraphics
+import CoreModel
 import Observation
 import RenderEngine
 import os
@@ -18,6 +19,12 @@ import os
     private(set) var controlDisplayUUID: String?
     /// Gọi khi màn mang một vai đổi (gắn, gỡ, đổi độ phân giải), để khung vẽ theo màn được tính lại.
     @ObservationIgnored var onAttachedChange: (@MainActor () -> Void)?
+    /// Tình trạng cửa sổ phát (TZ.1), cho đèn "Phát" trên thanh công cụ.
+    private(set) var broadcast: BroadcastStatus = .off
+    /// Gọi khi cửa sổ phát dời hoặc đổi cỡ (đã gộp 0,5 giây), để lưu khung.
+    @ObservationIgnored var onBroadcastFrameChange: (@MainActor (CGRect) -> Void)?
+    /// Mã đầu ra cố định của cửa sổ phát.
+    static let broadcastID = OutputID("window-broadcast")
 
     @ObservationIgnored private weak var engine: RenderEngine?
     @ObservationIgnored private var assignments: @MainActor () -> [OutputAssignment] = { [] }
@@ -26,14 +33,24 @@ import os
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
     @ObservationIgnored private weak var mainWindow: NSWindow?
     @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "Outputs")
+    @ObservationIgnored private var broadcastSettings: @MainActor () -> BroadcastWindowSettings = {
+        BroadcastWindowSettings()
+    }
+    @ObservationIgnored private var broadcastWindow: BroadcastWindow?
+    @ObservationIgnored private var pendingFrame: CGRect?
+    @ObservationIgnored private var frameSaveTask: Task<Void, Never>?
 
     init() {
         readScreens()
     }
 
     /// Bắt đầu gắn đầu ra. `assignments` đọc cài đặt mới nhất mỗi lần tính lại.
-    func start(engine: RenderEngine, assignments: @escaping @MainActor () -> [OutputAssignment]) {
+    func start(
+        engine: RenderEngine, assignments: @escaping @MainActor () -> [OutputAssignment],
+        broadcast: @escaping @MainActor () -> BroadcastWindowSettings = { BroadcastWindowSettings() }
+    ) {
         self.assignments = assignments
+        broadcastSettings = broadcast
         guard self.engine == nil else {
             refresh()
             return
@@ -100,6 +117,7 @@ import os
             }
         }
         attachFailures = failures
+        refreshBroadcast(engine: engine)
         missing = plan.missing
         blocked = plan.blocked
         var roles: [OutputRole: DisplayDescriptor] = [:]
@@ -116,12 +134,75 @@ import os
         for id in current.keys {
             engine?.detachOutput(id)
         }
+        closeBroadcast()
         current.removeAll()
         attached.removeAll()
         for observer in observers {
             NotificationCenter.default.removeObserver(observer)
         }
         observers.removeAll()
+    }
+
+    // MARK: - Cửa sổ phát
+
+    /// Mở, đóng hoặc mở lại cửa sổ phát cho khớp cài đặt.
+    private func refreshBroadcast(engine: RenderEngine) {
+        let config = broadcastSettings()
+        guard config.enabled else {
+            closeBroadcast()
+            return
+        }
+        if let window = broadcastWindow, window.pixelSize == config.pixelSize {
+            return
+        }
+        let frame = broadcastWindow?.window.frame ?? config.frame
+        closeBroadcast()
+        do {
+            let window = try engine.attachWindowOutput(
+                id: Self.broadcastID, role: .broadcast, title: String(localized: "System: Broadcast window"),
+                pixelSize: config.pixelSize, frame: frame, screen: mainWindow?.screen)
+            window.onHealthChange = { [weak self] health in
+                self?.broadcast = BroadcastStatus(health)
+            }
+            window.onFrameChange = { [weak self] frame in
+                self?.scheduleFrameSave(frame)
+            }
+            broadcastWindow = window
+            broadcast = BroadcastStatus(window.health)
+            logger.info("Mở cửa sổ phát \(Int(config.pixelSize.height))p")
+        } catch {
+            broadcast = .failed(String(describing: error))
+            logger.error("Mở cửa sổ phát lỗi: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    private func closeBroadcast() {
+        guard let window = broadcastWindow else {
+            broadcast = .off
+            return
+        }
+        flushFrameSave(window.window.frame)
+        engine?.detachOutput(Self.broadcastID)
+        broadcastWindow = nil
+        broadcast = .off
+    }
+
+    /// Lưu khung sau 0,5 giây không dời nữa (kéo cửa sổ gọi nhiều lần mỗi giây).
+    private func scheduleFrameSave(_ frame: CGRect) {
+        pendingFrame = frame
+        frameSaveTask?.cancel()
+        frameSaveTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, let self, let frame = self.pendingFrame else { return }
+            self.flushFrameSave(frame)
+        }
+    }
+
+    private func flushFrameSave(_ frame: CGRect) {
+        frameSaveTask?.cancel()
+        frameSaveTask = nil
+        pendingFrame = nil
+        onBroadcastFrameChange?(frame)
     }
 
     // MARK: - Bên trong
