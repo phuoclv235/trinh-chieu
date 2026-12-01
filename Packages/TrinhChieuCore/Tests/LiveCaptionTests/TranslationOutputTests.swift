@@ -25,8 +25,8 @@ struct TranslationOutputTests {
 
     @Test("Kết quả sạch giữ nguyên")
     func cleanPassesThrough() throws {
-        #expect(try TranslationOutput.validated("For God so loved the world.", for: Self.toEnglish)
-            == "For God so loved the world.")
+        let result = try TranslationOutput.validated("For God so loved the world.", for: Self.toEnglish)
+        #expect(result == "For God so loved the world.")
     }
 
     @Test("Gộp khoảng trắng và xuống dòng thành một dấu cách")
@@ -109,8 +109,8 @@ struct TranslationOutputTests {
 
     @Test("Đích tiếng Anh, lẫn vài từ tiếng Việt dưới 20%: chấp nhận")
     func fewVietnameseWordsAllowed() {
-        #expect(error("We sing the hymn số 12 together with the whole church today and give thanks", Self.toEnglish)
-            == nil)
+        let raw = "We sing the hymn số 12 together with the whole church today and give thanks"
+        #expect(error(raw, Self.toEnglish) == nil)
     }
 
     @Test("Đích tiếng Việt mà ra tiếng Anh: wrongLanguage")
@@ -147,8 +147,8 @@ struct TranslationOutputTests {
 
     @Test("Câu tiếng Anh chỉ gồm tên riêng tiếng Việt: hợp lệ")
     func englishOnlyNames() throws {
-        #expect(try TranslationOutput.validated("Đà Nẵng, Huế, Sài Gòn.", for: Self.toEnglish)
-            == "Đà Nẵng, Huế, Sài Gòn.")
+        let result = try TranslationOutput.validated("Đà Nẵng, Huế, Sài Gòn.", for: Self.toEnglish)
+        #expect(result == "Đà Nẵng, Huế, Sài Gòn.")
     }
 
     @Test("Câu tiếng Anh có từ mượn có dấu: hợp lệ")
