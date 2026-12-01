@@ -256,6 +256,8 @@ Gói `plan` mang theo mọi Cảnh đầu ra tự tạo của thư viện (`look
 
 `audioPlay` (T1.18): bắt đầu phát một bản ở lớp Âm thanh; `mediaID` là bản, `itemID` là mục chương trình khi nhạc của mục tự phát. Bản tự lên từ hàng chờ cũng ghi. `audioStop`: người điều khiển dừng lớp Âm thanh (F4, `⇧F4`); `mediaID` là bản đang phát. Xoá tất cả (F1) ghi `clearAll` như trước.
 
+`layerMedia` (T1.17): ghim media vào lớp từ khung Media; `layer` là `background` hoặc `overlay`, `mediaID` là media, thiếu `mediaID` là bỏ ghim. Nền ghim tự nhả khi sang mục có nền riêng cũng ghi `layerMedia` không `mediaID`.
+
 Ghi theo lô mỗi 5 giây và khi đóng ứng dụng. Giai đoạn 1 chỉ ghi, chưa có màn xem lại.
 
 ## 9. Bảng thuật ngữ dịch (`glossary.json`)

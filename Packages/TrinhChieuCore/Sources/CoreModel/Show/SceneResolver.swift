@@ -12,6 +12,8 @@ import Foundation
 /// - Lớp nền phủ vùng `background` (theo `fit` của vùng, mặc định `fill`; riêng trang media đơn thì `fit`). Video
 ///   nền giữ `playbackID` chừng nào lớp nền còn cùng nguồn (`origin`) và cùng media, nên đổi trang chữ cùng nền
 ///   không làm video chạy lại từ đầu.
+/// - Media ghim từ khung Media (T1.17): ghim ở lớp nền thì thay nền theo trang, video chạy từ lúc ghim; ghim ở lớp
+///   phủ thì thêm lớp `overlay` trên lớp trang, dưới phụ đề.
 /// - Lớp trang: phần tử theo thứ tự; chữ có ô mẫu lấy khung và kiểu của ô rồi áp phần đè; chữ không ô mẫu lấy khung
 ///   của phần tử và kiểu `body` của mẫu áp phần đè. Media không còn trên đĩa thì bỏ phần tử và ghi log một lần.
 /// - Chuyển cảnh là của mẫu.
@@ -116,16 +118,17 @@ import Foundation
             let frame = region.frame.pixelRect(in: canvas)
             switch region.component {
             case .background:
-                guard case .background(let pageBackground, let origin)? = background else {
+                guard let source = Self.backgroundSource(background, state: state, now: now) else {
                     continue
                 }
+                let (pageBackground, origin, startedAt) = source
                 if let inputFrame, inputFrame == PixelRect(size: canvas) {
                     // Nguồn phủ kín: không cần vẽ nền trang bên dưới.
                     continue
                 }
                 let layer = backgroundLayer(
-                    pageBackground, origin: origin, frame: frame, fit: region.fit,
-                    startedAt: state.live?.wentLiveAt ?? now, muted: state.mediaMuted, provider: provider)
+                    pageBackground, origin: origin, frame: frame, fit: region.fit, startedAt: startedAt,
+                    muted: state.mediaMuted, provider: provider)
                 guard var layer else {
                     continue
                 }
@@ -178,12 +181,54 @@ import Foundation
                 layers.insert(RenderLayer(kind: .background, contentID: inputContentID, items: [item]), at: 0)
             }
         }
+        if let overlay = overlayLayer(state: state, look: look, provider: provider) {
+            layers.append(overlay)
+        }
         guard !layers.isEmpty else {
             var scene = RenderScene.empty(canvas: canvas)
             scene.transition = theme.transition
             return scene
         }
         return RenderScene(canvasSize: canvas, layers: layers, transition: theme.transition)
+    }
+
+    /// Nền cần vẽ ở vùng `background`: nền theo trang (video tính từ lúc trang lên màn), hoặc media ghim từ khung Media
+    /// (T1.17; mã gốc riêng cho mỗi lần ghim, video tính từ lúc ghim nên đổi trang không phát lại).
+    static func backgroundSource(
+        _ layer: LayerState?, state: ShowState, now: Date
+    ) -> (SlideBackground, origin: UUID, startedAt: Date)? {
+        switch layer {
+        case .background(let value, let origin)?:
+            return (value, origin, state.live?.wentLiveAt ?? now)
+        case .media(let id, let since)?:
+            return (.media(id), pinnedOrigin(id, since: since, layer: .background), since)
+        default:
+            return nil
+        }
+    }
+
+    /// Mã gốc của một lần ghim media vào lớp: làm `contentID` của lớp và `playbackID` của video.
+    static func pinnedOrigin(_ id: MediaID, since: Date, layer: LayerKind) -> UUID {
+        UUID(hashing: "pin:\(layer.rawValue):\(id.rawValue):\(stamp(since))")
+    }
+
+    /// Lớp phủ (T1.17): media ghim nằm trên lớp chữ, dưới phụ đề; phủ kín khung vẽ theo kiểu "vừa khung" (giữ tỉ lệ,
+    /// giữ trong suốt). Vùng `foreground` của Cảnh đầu ra thuộc TB.3. Media không còn trên đĩa thì bỏ lớp và ghi log.
+    private func overlayLayer(state: ShowState, look: OutputLook, provider: any ShowContentProvider) -> RenderLayer? {
+        guard case .media(let id, let since)? = state.layers[.overlay], let url = locate(id, provider: provider) else {
+            return nil
+        }
+        let frame = PixelRect(size: look.canvasSize)
+        let origin = Self.pinnedOrigin(id, since: since, layer: .overlay)
+        let item: RenderItem
+        if Self.isVideo(url) {
+            let video = VideoRef(
+                media: MediaRef(id: id), loop: true, muted: state.mediaMuted, playbackID: origin, startedAt: since)
+            item = .video(video, frame: frame, fit: .fit)
+        } else {
+            item = .image(MediaRef(id: id), frame: frame, fit: .fit)
+        }
+        return RenderLayer(kind: .overlay, contentID: Self.contentID(origin, in: look), items: [item])
     }
 
     /// Cảnh đầu ra đang áp cho `target`. Bố cục dựng sẵn dùng khung vẽ đặt cho đầu ra, không đặt thì khung vẽ của

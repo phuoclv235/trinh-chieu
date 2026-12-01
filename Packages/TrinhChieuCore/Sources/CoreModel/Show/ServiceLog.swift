@@ -25,6 +25,9 @@ public enum ServiceLogEventType: String, Sendable, Hashable, Codable, CaseIterab
     case audioPlay
     /// Dừng lớp Âm thanh bằng lệnh; `mediaID` là bản đang phát (nếu có).
     case audioStop
+    /// Ghim media vào lớp (T1.17): `layer` là `background` hoặc `overlay`, `mediaID` là media; thiếu `mediaID` là bỏ
+    /// ghim. Nền tự nhả khi sang mục có nền riêng cũng ghi (không `mediaID`).
+    case layerMedia
 }
 
 /// Một sự kiện trong nhật ký buổi nhóm (xem `docs/dinh-dang-tep.md` mục 8).
@@ -45,7 +48,7 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
     public var lookName: String?
     /// Mã nguồn vào, với `inputLive`.
     public var inputID: InputSourceID?
-    /// Mã bản nhạc, với `audioPlay` và `audioStop`.
+    /// Mã bản nhạc, với `audioPlay` và `audioStop`; mã media, với `layerMedia`.
     public var mediaID: MediaID?
 
     public init(

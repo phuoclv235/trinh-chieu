@@ -119,6 +119,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     case setAudioQueue([MediaID])
     /// Bộ phát báo bản có `playbackID` đã hết: lõi lấy bản kế trong hàng chờ. `playbackID` cũ thì bỏ qua.
     case advanceAudio(playbackID: UUID)
+    /// Ghim một media vào một lớp, độc lập với trang đang chiếu (T1.17, khung Media). `layer` chỉ nhận `.background`
+    /// hoặc `.overlay` (lớp khác: `.ignored(.notLiveable)`). `nil`: bỏ ghim; nền trở về theo trang, lớp phủ trống.
+    case setLayerMedia(LayerKind, MediaID?)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -140,6 +143,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case position
         case queue
         case playbackID
+        case media
     }
 
     private enum Kind: String, Codable {
@@ -170,6 +174,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case seekAudio
         case setAudioQueue
         case advanceAudio
+        case setLayerMedia
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -243,6 +248,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .setAudioQueue(try container.decode([MediaID].self, forKey: .queue))
         case .advanceAudio:
             self = .advanceAudio(playbackID: try container.decode(UUID.self, forKey: .playbackID))
+        case .setLayerMedia:
+            let layer = try container.decode(LayerKind.self, forKey: .layer)
+            self = .setLayerMedia(layer, try container.decodeIfPresent(MediaID.self, forKey: .media))
         }
     }
 
@@ -334,6 +342,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .advanceAudio(let playbackID):
             try container.encode(Kind.advanceAudio, forKey: .type)
             try container.encode(playbackID, forKey: .playbackID)
+        case .setLayerMedia(let layer, let media):
+            try container.encode(Kind.setLayerMedia, forKey: .type)
+            try container.encode(layer, forKey: .layer)
+            try container.encodeIfPresent(media, forKey: .media)
         }
     }
 }
