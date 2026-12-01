@@ -27,6 +27,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-01 | "Đồng bộ lại để khớp, gộp luôn các cải tiến từ các phần mềm sân khấu khác đã phân tích. Luôn update lộ trình và code liên tục để hoàn thành app sớm nhất, đừng để chờ đợi các phản hồi của tôi nếu không liên quan hoặc chưa cần thiết" | Tệp này; chặng 1c (ĐC1 đến ĐC8); mục 2 |
 | 2026-12-01 | "Ghi nhớ luôn cập nhật tiến độ, yêu cầu... ra file checklist để không phụ thuộc vào trí nhớ của bạn" | Tệp này |
 | 2026-12-01 | "Lộ trình ưu tiên các chức năng nền tảng và AI, thường sử dụng trước các chức năng nâng cao." | Mục 2, thứ tự ở mục 3 và 4 |
+| 2026-12-01 | "Đồng ý 3 khung" (ngưỡng bấm thẻ lên màn) | Tiêu chí 2 của `plans/giai-doan-0-1/T1.8-dieu-khien-truc-tiep.md` đã sửa thành dưới 3 khung |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -73,7 +74,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] Giai đoạn 1 phần code: T1.1 đến T1.10
 - [x] T1.12 Phiên kiểm gộp trên Mac, nhập Bản Truyền Thống 1925 (PR #54, #55)
 - [ ] Biên bản T1.12 `docs/nghiem-thu-mvp.md`, `plans/feedback-queue.md` (PR #56 đang mở)
-- [ ] **T1.15 Sửa sau nghiệm thu:** lệnh tắt tiếng nền để F4 không xoá hình video; lệnh xoá bài hát, bộ trình chiếu trong ứng dụng; chỉ báo khung hình không báo vàng, đỏ khi đứng yên; tên sách USFM đầy đủ; các mục mức thấp của hàng đợi góp ý. Linux phần lõi, Mac phần giao diện. *Chờ đặc tả*
+- [ ] **T1.15 Sửa sau nghiệm thu:** lệnh tắt tiếng nền để F4 không xoá hình video; lệnh xoá bài hát, bộ trình chiếu trong ứng dụng; chỉ báo khung hình không báo vàng, đỏ khi đứng yên; tên sách USFM đầy đủ; các mục mức thấp của hàng đợi góp ý. Linux phần lõi (PR 1), Mac phần giao diện (PR 2). *Sẵn sàng:* [đặc tả](giai-doan-1b/T1.15-sua-sau-nghiem-thu.md)
 - [ ] **T1.16 Tối ưu CPU lúc đứng yên** (đo được 12,8 đến 16,1%, ngân sách 3%). Mac. *Chờ đặc tả*
 - [ ] T1.11a Nghiệm thu MVP trên Mac mini M4, 3 màn, đầu ra 4K, có Zoom và Chrome; một buổi nhóm thật. *Chờ Phuoc ở hội trường*
 - [ ] T1.13 Nhập Bản Hiệu Đính 2010. *Chờ tệp của Phuoc*
@@ -96,8 +97,8 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 
 Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` được Phuoc duyệt rồi vào đợt Mac.
 
-- [ ] **TD.1 Chương trình mẫu** (ĐC4): lưu khung một buổi (Chúa Nhật thường, Tiệc Thánh, Giáng Sinh), mỗi tuần tạo chương trình từ khung. 2 ngày. *Chờ đặc tả*
-- [ ] **TD.2 Khoá khi đang nhóm** (ĐC6): một công tắc chặn xoá, kéo lệch, sửa chương trình. 1 đến 2 ngày. *Chờ đặc tả*
+- [ ] **TD.1 Chương trình mẫu** (ĐC4): lưu khung một buổi (Chúa Nhật thường, Tiệc Thánh, Giáng Sinh), mỗi tuần tạo chương trình từ khung. 2 ngày. *Sẵn sàng:* [đặc tả](giai-doan-1c/TD.1-chuong-trinh-mau.md)
+- [ ] **TD.2 Khoá khi đang nhóm** (ĐC6): một công tắc chặn xoá, kéo lệch, sửa chương trình đang chạy; thêm mục vẫn được. 1 đến 2 ngày. Sau T1.15 PR 1. *Sẵn sàng:* [đặc tả](giai-doan-1c/TD.2-khoa-khi-dang-nhom.md)
 - [ ] **TD.3 Mờ dần khi xoá lớp** (ĐC7, phần hình và hạ âm lượng); F1 vẫn cắt tức thì. 2 ngày. Sau T1.15. *Chờ đặc tả*
 - [ ] **TD.8 Kiểm tra trước buổi nhóm** (ĐC8 và đề xuất 13): quét chương trình báo media thiếu, phông thiếu, bản dịch chưa nhập, đầu ra chưa gắn; cảnh báo tải máy. 3 ngày. *Chờ đặc tả*
 - [ ] **TD.5 Chữ động và bộ đồng hồ** (ĐC5): giờ hiện tại, đếm ngược, đếm lên, thời gian video còn lại, tên mục kế. 4 ngày. *Chờ đặc tả*
@@ -157,7 +158,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 | 2 | Thêm Nguồn bắt hình chung (TZ.4) | Có, ngay sau Nguồn Zoom; camera và card thu hình giữ ở giai đoạn 3 | Giả định, theo câu hỏi của Phuoc về "capture chiếu lên" |
 | 3 | Hội Thánh có phát trực tiếp YouTube, Facebook không | Giả định chỉ dùng Zoom; ĐC18 ngoài lộ trình | Giả định. Nếu có: thêm task ở giai đoạn 3, khoảng 5 ngày |
 | 4 | Có bàn trộn hình rời, camera quay quét, máy chiếu điều khiển qua mạng không | Giả định không; ĐC14 chỉ làm khung chung và OSC | Giả định. Có thiết bị nào thì thêm giao thức đó |
-| 5 | Ngưỡng "bấm thẻ lên màn dưới 2 khung" (đo được 43 ms, tức 2,6 khung; đường ống cửa sổ vốn 2 đến 3 chu kỳ theo `docs/kien-truc.md` mục 4.1) | **Đề xuất** đổi thành dưới 3 khung. Tiêu chí trong `plans/giai-doan-0-1/T1.8-dieu-khien-truc-tiep.md` **chưa sửa** | Chờ Phuoc xác nhận (tiêu chí nghiệm thu đã duyệt) |
+| 5 | Ngưỡng "bấm thẻ lên màn dưới 2 khung" (đo được 43 ms, tức 2,6 khung; đường ống cửa sổ vốn 2 đến 3 chu kỳ theo `docs/kien-truc.md` mục 4.1) | Dưới 3 khung (50 ms ở 60 Hz). Tiêu chí T1.8 đã sửa; số đo 43 ms của T1.12 đạt | **Phuoc đồng ý 2026-12-01** |
 | 6 | Trễ dưới tải khi Zoom chia sẻ màn hình vượt ngưỡng khoảng 1 khung, hình vẫn mượt | Chưa đổi ngưỡng; đo lại trên Mac mini M4 ở 4K trong T1.11a rồi trình Phuoc | Chờ số đo |
 | 7 | CPU cảnh tĩnh 3% | Giữ ngưỡng, mở T1.16 | Đang làm theo tiêu chí đã duyệt |
 | 8 | Cỡ chữ trang phụ đề điện thoại | 20 px mặc định, 32 px cỡ lớn, người xem tự đổi | Giả định, đổi một hằng số |
@@ -169,7 +170,6 @@ Không việc nào chặn chuỗi Linux.
 - [ ] Xem và duyệt mẫu trình soạn bố cục LED `design/looks.html` (chặn TB.2)
 - [ ] Xem và duyệt mẫu Cửa sổ Soạn thảo (PR #45), nếu chưa (chặn T1.14 PR 2)
 - [ ] Bật Mac cho đợt 1 và bấm cho phép "Ghi màn hình"
-- [ ] Xác nhận ngưỡng bấm thẻ dưới 3 khung (mục 6, dòng 5)
 - [ ] Chứng chỉ Developer ID trong Xcode (chặn TZ.2)
 - [ ] Một buổi ở hội trường với Mac mini M4 và màn LED (chặn T1.11a, T1.16)
 - [ ] Ba bản ghi âm 10 đến 15 phút và khoá API dùng thử (chặn TP.0 và nửa sau phiên dịch)

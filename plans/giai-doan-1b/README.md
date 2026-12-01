@@ -366,7 +366,7 @@ Trình soạn (T1.9) là một **chế độ** của cửa sổ chính: bấm sa
 | Mã | Đặc tả | Trạng thái | PR |
 | --- | --- | --- | --- |
 | T1.12 | [T1.12-phien-kiem-gop-tren-mac.md](T1.12-phien-kiem-gop-tren-mac.md) | Đã chạy; biên bản ở PR #56 | #54, #55 |
-| T1.15 | Chưa viết (Fable 5.2): sửa sau nghiệm thu | Chờ đặc tả | |
+| T1.15 | [T1.15-sua-sau-nghiem-thu.md](T1.15-sua-sau-nghiem-thu.md) | Sẵn sàng (PR 1 Linux, PR 2 đợt Mac 1) | |
 | T1.16 | Chưa viết (Fable 5.2): tối ưu CPU lúc đứng yên | Chờ đặc tả | |
 | T1.13 | Viết khi có tệp của Phuoc | Chờ tệp Bản Hiệu Đính 2010 | |
 | T1.11a | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 2 | Chờ T1.12 | |
