@@ -177,7 +177,71 @@ public enum IgnoreReason: Sendable, Equatable {
             return .applied
         case .playAudio, .setAudioPaused, .stopAudio, .seekAudio, .setAudioQueue, .advanceAudio:
             return applyAudio(command)
+        case .setLayerMedia(let layer, let media):
+            return setLayerMedia(layer, media: media)
         }
+    }
+
+    // MARK: - Ghim media (khung Media)
+
+    /// Ghim media vào lớp nền hoặc lớp phủ, hoặc bỏ ghim (`media` là `nil`). Ghim lại đúng media đang ghim thì giữ lần
+    /// phát. Ghim media thay nguồn vào đang ghim và ngược lại; nền theo trang vẫn tính bên dưới để trả lại khi bỏ ghim.
+    private func setLayerMedia(_ layer: LayerKind, media: MediaID?) -> CommandResult {
+        guard layer == .background || layer == .overlay else {
+            return .ignored(.notLiveable)
+        }
+        if let media {
+            guard let url = provider.mediaURL(media) else {
+                return .ignored(.notFound)
+            }
+            guard let kind = MediaKind(fileExtension: url.pathExtension), kind != .audio else {
+                return .ignored(.notLiveable)
+            }
+        }
+        let now = clock.now
+        let current = state.layers[layer]
+        if let media {
+            if case .media(media, _)? = current {
+                state.releasedBackgroundOverride = nil
+                return .applied
+            }
+            if layer == .background {
+                if !state.isBackgroundPinned {
+                    state.backgroundUnderInput = current
+                }
+                state.pinnedInput = nil
+            }
+            state.layers[layer] = .media(media, startedAt: now)
+        } else {
+            guard case .media? = current else {
+                return .ignored(.nothingLive)
+            }
+            if layer == .background {
+                state.layers[.background] = state.backgroundUnderInput
+                state.backgroundUnderInput = nil
+            } else {
+                state.layers[.overlay] = nil
+            }
+        }
+        state.releasedBackgroundOverride = nil
+        log.record(ServiceLogEvent(at: now, type: .layerMedia, layer: layer, mediaID: media))
+        return .applied
+    }
+
+    /// Sang mục khác mà trang lên màn có nền riêng: nhả nền ghim để trang hiện đúng nền của nó; giao diện mời "Ghim
+    /// lại" (``ShowState/releasedBackgroundOverride``).
+    private func releasePinnedBackground(for slide: Slide, sourceChanged: Bool) {
+        guard sourceChanged else {
+            return
+        }
+        state.releasedBackgroundOverride = nil
+        guard case .media(let media, _)? = state.layers[.background], slide.background.kind != .none else {
+            return
+        }
+        state.layers[.background] = state.backgroundUnderInput
+        state.backgroundUnderInput = nil
+        state.releasedBackgroundOverride = media
+        log.record(ServiceLogEvent(at: clock.now, type: .layerMedia, layer: .background))
     }
 
     // MARK: - Lớp Âm thanh
@@ -357,6 +421,14 @@ public enum IgnoreReason: Sendable, Equatable {
         {
             keys.insert("background:\(origin.uuidString):\(mediaID.rawValue)")
         }
+        for kind in [LayerKind.background, .overlay] {
+            guard case .media(let mediaID, let since)? = state.layers[kind], let url = provider.mediaURL(mediaID),
+                SceneResolver.isVideo(url)
+            else {
+                continue
+            }
+            keys.insert("\(kind.rawValue):\(mediaID.rawValue):\(SceneResolver.stamp(since))")
+        }
         guard case .slide(let slideID)? = state.layers[.slide], let live = state.live,
             let sequence = provider.sequence(for: live.source), let index = sequence.index(of: live),
             sequence.slides[index].slide.id == slideID
@@ -381,7 +453,7 @@ public enum IgnoreReason: Sendable, Equatable {
             guard let ref = provider.inputRef(for: id) else {
                 return .ignored(.notFound)
             }
-            if state.pinnedInput == nil {
+            if !state.isBackgroundPinned {
                 state.backgroundUnderInput = state.layers[.background]
             }
             state.pinnedInput = ref
@@ -398,9 +470,9 @@ public enum IgnoreReason: Sendable, Equatable {
         return .applied
     }
 
-    /// Sửa nền theo trang: đang ghim nguồn vào thì sửa nền nằm dưới nguồn, không thì sửa lớp nền.
+    /// Sửa nền theo trang: đang ghim (nguồn vào hoặc media) thì sửa nền nằm dưới, không thì sửa lớp nền.
     private func updatePageBackground(_ body: (inout LayerState?) -> Void) {
-        if state.pinnedInput == nil {
+        if !state.isBackgroundPinned {
             body(&state.layers[.background])
         } else {
             body(&state.backgroundUnderInput)
@@ -474,9 +546,11 @@ public enum IgnoreReason: Sendable, Equatable {
         if case .planItem(_, let id)? = state.live?.source {
             previousItemID = id
         }
+        let sourceChanged = state.live?.source != sequence.source
         state.live = LivePosition(source: sequence.source, slideIndex: index, slideID: entry.slide.id, wentLiveAt: now)
         state.layers[.slide] = .slide(slideID: entry.slide.id)
         updateBackground(for: entry.slide, themeID: sequence.themeID)
+        releasePinnedBackground(for: entry.slide, sourceChanged: sourceChanged)
         var itemID: UUID?
         var planID: UUID?
         if case .planItem(let plan, let id) = sequence.source {
@@ -565,6 +639,7 @@ public enum IgnoreReason: Sendable, Equatable {
             // Xoá nền cũng bỏ ghim nguồn vào; lớp nền để trống như trước. Tiếng media trở lại mặc định.
             state.pinnedInput = nil
             state.backgroundUnderInput = nil
+            state.releasedBackgroundOverride = nil
             state.mediaMuted = false
         }
         if layer == .message {
@@ -587,6 +662,7 @@ public enum IgnoreReason: Sendable, Equatable {
         state.live = nil
         state.pinnedInput = nil
         state.backgroundUnderInput = nil
+        state.releasedBackgroundOverride = nil
         state.mediaMuted = false
         // Xoá cả chữ phụ đề, không tắt phiên dịch.
         state.captions.frame = CaptionFrameSnapshot()

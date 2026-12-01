@@ -20,8 +20,8 @@ public struct ShowState: Sendable, Equatable {
     /// Nguồn vào đang ghim làm lớp nền (TZ.3). Khác `nil` thì `layers[.background]` là `.input` và lệnh đổi trang
     /// không thay lớp nền.
     public var pinnedInput: InputRef?
-    /// Nền theo trang nằm dưới nguồn vào đang ghim: vẫn đổi theo trang như khi không ghim, bố cục có vùng nguồn vẽ
-    /// nó dưới nguồn, và lớp nền trở lại nó khi bỏ ghim. `nil` khi không ghim.
+    /// Nền theo trang nằm dưới thứ đang ghim ở lớp nền (nguồn vào, TZ.3, hoặc media, T1.17): vẫn đổi theo trang như
+    /// khi không ghim, bố cục có vùng nguồn vẽ nó dưới nguồn, và lớp nền trở lại nó khi bỏ ghim. `nil` khi không ghim.
     public var backgroundUnderInput: LayerState?
     /// Tiếng media đang bị tắt bằng lệnh (T1.15): video nền và video trong trang phát im lặng, hình không đổi. Tự về
     /// `false` khi một video mới bắt đầu phát, khi xoá lớp nền và khi xoá tất cả.
@@ -33,6 +33,36 @@ public struct ShowState: Sendable, Equatable {
     public var audio: AudioLayerState?
     /// Bản chờ phát sau bản đang phát, theo thứ tự. Rỗng là không có bản chờ. Tối đa ``ShowState/maxAudioQueue``.
     public var audioQueue: [MediaID]
+
+    /// Media vừa bị tự nhả khỏi lớp nền khi sang mục có nền riêng (T1.17): giao diện mời "Ghim lại" bằng
+    /// `setLayerMedia(.background, mã)`. Về `nil` khi ghim, bỏ ghim, xoá nền hoặc sang mục khác.
+    public var releasedBackgroundOverride: MediaID?
+
+    /// Media đang ghim làm nền (T1.17). Khác `nil` thì lệnh đổi trang không thay lớp nền.
+    public var backgroundOverride: MediaID? {
+        if case .media(let id, _)? = layers[.background] {
+            return id
+        }
+        return nil
+    }
+
+    /// Media đang ở lớp phủ (T1.17), trên lớp chữ.
+    public var overlayMedia: MediaID? {
+        if case .media(let id, _)? = layers[.overlay] {
+            return id
+        }
+        return nil
+    }
+
+    /// Lớp nền đang ghim (nguồn vào hoặc media): nền theo trang nằm ở ``backgroundUnderInput``.
+    public var isBackgroundPinned: Bool {
+        switch layers[.background] {
+        case .input?, .media?:
+            return true
+        default:
+            return false
+        }
+    }
 
     /// Số bản tối đa trong hàng chờ.
     public static let maxAudioQueue = 50
@@ -130,6 +160,9 @@ public enum LayerState: Sendable, Equatable {
     case slide(slideID: UUID)
     /// Nguồn vào ghim làm nền (TZ.3). Chỉ dùng ở khoá `.background`.
     case input(InputRef)
+    /// Media ghim vào lớp nền hoặc lớp phủ bằng khung Media (T1.17), độc lập với trang. `startedAt` là lúc ghim: video
+    /// chạy từ đó và không phát lại khi đổi trang.
+    case media(MediaID, startedAt: Date)
 }
 
 /// Thiết lập trình chiếu.

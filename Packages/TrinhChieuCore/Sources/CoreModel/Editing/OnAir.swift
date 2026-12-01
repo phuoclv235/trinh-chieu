@@ -26,7 +26,7 @@ extension ShowState {
                 origins.append(slideID)
             case .background(_, let origin):
                 origins.append(origin)
-            case .input:
+            case .input, .media:
                 break
             }
         }

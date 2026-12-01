@@ -79,6 +79,11 @@ struct ShowCommandCodingTests {
         ),
         (.setAudioQueue([]), #"{"queue":[],"type":"setAudioQueue"}"#),
         (.advanceAudio(playbackID: fixedID(1)), #"{"playbackID":"\#(plan)","type":"advanceAudio"}"#),
+        (
+            .setLayerMedia(.overlay, "a1b2c3d4e5f6"),
+            #"{"layer":"overlay","media":"a1b2c3d4e5f6","type":"setLayerMedia"}"#
+        ),
+        (.setLayerMedia(.background, nil), #"{"layer":"background","type":"setLayerMedia"}"#),
     ]
 
     @Test("Mỗi case mã hoá đúng chuỗi JSON cố định", arguments: 0..<cases.count)
@@ -107,7 +112,7 @@ struct ShowCommandCodingTests {
             "setRehearsal", "contentDidChange", "setLook", "setCaptionsRunning", "setCaptionsPaused",
             "setCaptionsVisible", "setCaptionLanguage", "setCaptionStyle", "updateCaptions", "clearCaptions",
             "setInputLive", "setMediaMuted", "setLocked", "playAudio", "setAudioPaused", "stopAudio", "seekAudio",
-            "setAudioQueue", "advanceAudio",
+            "setAudioQueue", "advanceAudio", "setLayerMedia",
         ]
         #expect(types == expected)
     }
