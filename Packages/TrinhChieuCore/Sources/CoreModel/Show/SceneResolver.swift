@@ -52,11 +52,14 @@ import Foundation
         let live = LiveContext(state: state, provider: provider)
         let theme = provider.theme(live.sequence?.themeID)
         let programLook = activeLook(for: .program, state: state, provider: provider, theme: theme)
-        let base = outputScene(look: programLook, state: state, live: live, theme: theme, provider: provider, now: now)
+        let base = outputScene(
+            look: programLook, state: state, live: live, theme: theme, provider: provider, now: now, showsInputs: true)
         var broadcast = base
         if !Self.broadcastSharesLook(state: state, provider: provider) {
+            // Cửa sổ phát không mang nguồn vào (hình Zoom không quay lại Zoom): dựng riêng, nền theo trang.
             let look = activeLook(for: .broadcast, state: state, provider: provider, theme: theme)
-            broadcast = outputScene(look: look, state: state, live: live, theme: theme, provider: provider, now: now)
+            broadcast = outputScene(
+                look: look, state: state, live: live, theme: theme, provider: provider, now: now, showsInputs: false)
         }
         var program = base
         addCaptions(to: &program, target: .program, state: state, provider: provider, theme: theme)
@@ -67,36 +70,87 @@ import Foundation
 
     // MARK: - Đầu ra chính và cửa sổ phát
 
-    /// Cửa sổ phát cùng Cảnh đầu ra và cùng khung vẽ đặt với đầu ra chính: dùng lại cảnh đã dựng.
+    /// Cửa sổ phát cùng Cảnh đầu ra và cùng khung vẽ đặt với đầu ra chính, không ghim nguồn vào: dùng lại cảnh đã
+    /// dựng.
     static func broadcastSharesLook(state: ShowState, provider: any ShowContentProvider) -> Bool {
+        if case .input? = state.layers[.background] {
+            return false
+        }
         guard state.looks[.broadcast] == state.looks[.program] else {
             return false
         }
         return provider.outputCanvas(for: .broadcast) == provider.outputCanvas(for: .program)
     }
 
+    /// Cảnh theo Cảnh đầu ra `look`.
+    ///
+    /// Nguồn vào ghim làm nền (`showsInputs`, TZ.3): một lớp `background` gồm nền của trang (khi khung nguồn không phủ
+    /// kín khung vẽ) rồi mục `.input` ở ``OutputLook/inputFrame(for:canvas:)``. Bố cục có vùng nguồn đang ẩn thì không
+    /// vẽ nguồn. Không `showsInputs` (cửa sổ phát): bỏ nguồn, nền theo trang đang chiếu.
     private func outputScene(
         look: OutputLook, state: ShowState, live: LiveContext, theme: Theme, provider: any ShowContentProvider,
-        now: Date
+        now: Date, showsInputs: Bool
     ) -> RenderScene {
         let canvas = look.canvasSize
-        if state.layers[.background] == nil {
+        var background = state.layers[.background]
+        var input: InputRef?
+        if case .input(let ref)? = background {
+            // Vùng của nguồn đang ẩn trong bố cục thì như không ghim: nền theo trang.
+            let hidden = look.region(for: .input(ref.id))?.visible == false
+            input = showsInputs && !hidden ? ref : nil
+            background = state.backgroundUnderInput
+        }
+        if background == nil {
             backgroundPlayback = nil
         }
+        var inputFrame: PixelRect?
+        var inputContentID: UUID?
+        if let input {
+            inputFrame = look.inputFrame(for: input.id, canvas: canvas)
+            inputContentID = Self.contentID(Self.inputContentID(input.id), in: look)
+        }
         var layers: [RenderLayer] = []
+        // Chỗ của lớp `background` mang nguồn vào trong `layers`.
+        var inputLayerIndex: Int?
         for region in look.regions where region.visible {
             let frame = region.frame.pixelRect(in: canvas)
             switch region.component {
             case .background:
-                guard case .background(let background, let origin)? = state.layers[.background] else {
+                guard case .background(let pageBackground, let origin)? = background else {
+                    continue
+                }
+                if let inputFrame, inputFrame == PixelRect(size: canvas) {
+                    // Nguồn phủ kín: không cần vẽ nền trang bên dưới.
                     continue
                 }
                 let layer = backgroundLayer(
-                    background, origin: origin, frame: frame, fit: region.fit,
+                    pageBackground, origin: origin, frame: frame, fit: region.fit,
                     startedAt: state.live?.wentLiveAt ?? now, provider: provider)
-                if var layer {
+                guard var layer else {
+                    continue
+                }
+                if let inputContentID {
+                    // Nền trang nằm dưới nguồn, cùng một lớp nền.
+                    if let index = inputLayerIndex {
+                        layers[index].items.insert(contentsOf: layer.items, at: 0)
+                        continue
+                    }
+                    layer.contentID = inputContentID
+                    inputLayerIndex = layers.count
+                } else {
                     layer.contentID = Self.contentID(origin, in: look)
-                    layers.append(layer)
+                }
+                layers.append(layer)
+            case .input(let id):
+                guard let input, let inputFrame, let inputContentID, input.id == id else {
+                    continue
+                }
+                let item = RenderItem.input(input, frame: inputFrame, fit: region.fit)
+                if let index = inputLayerIndex {
+                    layers[index].items.append(item)
+                } else {
+                    inputLayerIndex = layers.count
+                    layers.append(RenderLayer(kind: .background, contentID: inputContentID, items: [item]))
                 }
             case .slide:
                 guard case .slide(let slideID)? = state.layers[.slide], let position = state.live,
@@ -108,9 +162,18 @@ import Foundation
                 let items = slideItems(entry.slide, theme: theme, wentLiveAt: position.wentLiveAt, provider: provider)
                 let placed = items.map { $0.transformed(by: transform) }
                 layers.append(RenderLayer(kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed))
-            case .captions, .input:
-                // Phụ đề thêm sau cùng (`addCaptions`), nguồn vào (TZ.3) chưa có nội dung ở bản này.
+            case .captions:
+                // Phụ đề thêm sau cùng (`addCaptions`).
                 continue
+            }
+        }
+        if let input, let inputFrame, let inputContentID, look.region(for: .input(input.id)) == nil {
+            // Bố cục không có vùng cho nguồn này: nguồn phủ kín khung, dưới mọi lớp khác.
+            let item = RenderItem.input(input, frame: inputFrame, fit: .fill)
+            if let index = inputLayerIndex {
+                layers[index].items.append(item)
+            } else {
+                layers.insert(RenderLayer(kind: .background, contentID: inputContentID, items: [item]), at: 0)
             }
         }
         guard !layers.isEmpty else {
@@ -290,6 +353,9 @@ import Foundation
             if let label = entry.groupLabel {
                 title += " · " + label.displayName
             }
+            if let input = state.pinnedInput {
+                title = Self.inputLabel(input.id) + " · " + title
+            }
             items.append(StageLayout.text(title, .title))
             items.append(StageLayout.text(Self.plainText(of: entry.slide), .current))
             if let upcoming = upcomingText(sequence: sequence, index: index, provider: provider) {
@@ -301,6 +367,9 @@ import Foundation
             }
         } else {
             contentID = StageLayout.idleContentID
+            if let input = state.pinnedInput {
+                items.append(StageLayout.text(Self.inputLabel(input.id), .title))
+            }
             if let selected = state.selected, let title = provider.sequence(for: selected)?.title {
                 items.append(StageLayout.text(Self.upNext(title), .next, above: captionRegion))
             }
@@ -372,6 +441,18 @@ import Foundation
             lines, style: state.captions.style(for: target), frame: frame, canvas: scene.canvasSize, theme: theme,
             contentID: Self.contentID(Self.captionContentID(target), in: look))
         scene.layers.append(layer)
+    }
+
+    /// `contentID` của lớp nền mang nguồn vào: cố định theo mã nguồn, nên đổi vùng cắt hay đổi trang bên dưới thì
+    /// lớp dựng lại tại chỗ.
+    static func inputContentID(_ id: InputSourceID) -> UUID {
+        UUID(hashing: "input:\(id.rawValue)")
+    }
+
+    /// Dòng màn hình nhắc báo nguồn vào đang làm nền.
+    static func inputLabel(_ id: InputSourceID) -> String {
+        let name = id == .zoomWindow ? "Nguồn Zoom" : "Nguồn vào \(id.rawValue)"
+        return "Đang chiếu: " + name
     }
 
     /// `contentID` cố định của lớp phụ đề trên một nơi: chữ đổi thì lớp dựng lại tại chỗ, không hoà tan (cắt), vì

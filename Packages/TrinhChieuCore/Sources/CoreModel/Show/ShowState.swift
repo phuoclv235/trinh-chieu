@@ -17,12 +17,19 @@ public struct ShowState: Sendable, Equatable {
     public var looks: [OutputTarget: UUID]
     /// Phụ đề trực tiếp (TP.1). Mặc định: tắt, không nơi nào hiện.
     public var captions: CaptionState
+    /// Nguồn vào đang ghim làm lớp nền (TZ.3). Khác `nil` thì `layers[.background]` là `.input` và lệnh đổi trang
+    /// không thay lớp nền.
+    public var pinnedInput: InputRef?
+    /// Nền theo trang nằm dưới nguồn vào đang ghim: vẫn đổi theo trang như khi không ghim, bố cục có vùng nguồn vẽ
+    /// nó dưới nguồn, và lớp nền trở lại nó khi bỏ ghim. `nil` khi không ghim.
+    public var backgroundUnderInput: LayerState?
 
     public init(
         activePlanID: UUID? = nil, selected: LiveSource? = nil, live: LivePosition? = nil,
         layers: [LayerKind: LayerState] = [:], isFrozen: Bool = false, isRehearsal: Bool = false,
         settings: ShowSettings = ShowSettings(), looks: [OutputTarget: UUID] = [:],
-        captions: CaptionState = CaptionState()
+        captions: CaptionState = CaptionState(), pinnedInput: InputRef? = nil,
+        backgroundUnderInput: LayerState? = nil
     ) {
         self.activePlanID = activePlanID
         self.selected = selected
@@ -33,6 +40,8 @@ public struct ShowState: Sendable, Equatable {
         self.settings = settings
         self.looks = looks
         self.captions = captions
+        self.pinnedInput = pinnedInput
+        self.backgroundUnderInput = backgroundUnderInput
     }
 }
 
@@ -56,6 +65,8 @@ public enum LayerState: Sendable, Equatable {
     /// `origin` là `slideID` hoặc `id` của mẫu, hoặc mã media băm thành UUID; dùng làm `contentID`.
     case background(SlideBackground, origin: UUID)
     case slide(slideID: UUID)
+    /// Nguồn vào ghim làm nền (TZ.3). Chỉ dùng ở khoá `.background`.
+    case input(InputRef)
 }
 
 /// Thiết lập trình chiếu.

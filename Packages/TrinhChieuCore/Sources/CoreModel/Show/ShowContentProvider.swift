@@ -16,6 +16,8 @@ import Foundation
     func look(_ id: UUID) -> OutputLook?
     /// Khung vẽ đặt cho đầu ra (Cài đặt, Đầu ra), áp cho bố cục dựng sẵn. `nil` là khung vẽ của mẫu trình bày.
     func outputCanvas(for target: OutputTarget) -> PixelSize?
+    /// Nguồn vào có mã `id` cùng vùng cắt do ứng dụng giữ (TZ.3). `nil` là không có nguồn đó.
+    func inputRef(for id: InputSourceID) -> InputRef?
 }
 
 extension ShowContentProvider {
@@ -28,6 +30,10 @@ extension ShowContentProvider {
     }
 
     public func outputCanvas(for target: OutputTarget) -> PixelSize? {
+        nil
+    }
+
+    public func inputRef(for id: InputSourceID) -> InputRef? {
         nil
     }
 }
@@ -45,6 +51,8 @@ extension ShowContentProvider {
     public var looks: [UUID: OutputLook]
     /// Khung vẽ theo đầu ra.
     public var outputCanvases: [OutputTarget: PixelSize]
+    /// Nguồn vào đang có trên máy.
+    public var inputs: [InputSourceID: InputRef] = [:]
 
     public init(
         presentations: [Presentation] = [], plans: [ServicePlan] = [], themes: [Theme] = [],
@@ -68,6 +76,10 @@ extension ShowContentProvider {
 
     public func outputCanvas(for target: OutputTarget) -> PixelSize? {
         outputCanvases[target]
+    }
+
+    public func inputRef(for id: InputSourceID) -> InputRef? {
+        inputs[id]
     }
 
     public func plan(_ id: UUID) -> ServicePlan? {
