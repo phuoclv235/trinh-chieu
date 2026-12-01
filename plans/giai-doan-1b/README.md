@@ -350,7 +350,7 @@ Trình soạn (T1.9) là một **chế độ** của cửa sổ chính: bấm sa
 ### 11.3 Thiết kế dự kiến (phương án A, mã task T1.14)
 
 - Mỗi cửa sổ Soạn thảo sửa **một** bộ trình chiếu; mở lại bài đang mở thì đưa cửa sổ đó lên trước. Tối đa 3 cửa sổ cùng lúc. Chế độ Soạn thảo trong cửa sổ chính vẫn còn cho lúc chuẩn bị trước buổi nhóm.
-- Trạng thái `PresentationEditing` và `UndoManager` tách theo cửa sổ. Phím điều khiển buổi nhóm (`LiveKeyMonitor`) chỉ nhận khi cửa sổ chính là cửa sổ nhận phím; riêng phím khẩn (Xoá tất cả, Màn đen) nhận ở mọi cửa sổ của Hệ thống.
+- Trạng thái `PresentationEditing` và `UndoManager` tách theo cửa sổ. Phím điều khiển buổi nhóm (`LiveKeyMonitor`) chỉ nhận khi cửa sổ chính là cửa sổ nhận phím; riêng các phím Xoá lớp nhận ở mọi cửa sổ của Hệ thống (danh sách phím chốt ở đặc tả).
 - **Sửa nháp:** khi bộ trình chiếu đang lên màn hoặc nằm trong chương trình đang chạy, cửa sổ hiện dải "Đang lên màn: sửa trên bản nháp" với nút "Áp dụng" và "Bỏ nháp". Bản nháp tự lưu ra `.cache/drafts/` để không mất khi sập. Áp dụng thì lớp chữ hoà tan, nền không nháy, trang đang chiếu giữ nguyên vị trí (theo mã trang; nếu trang đó bị xoá thì giữ trang gần nhất phía trước). Bài không lên màn thì lưu thẳng như cũ.
 - Không đổi định dạng tệp, không đổi `ShowCommand` (dùng `contentDidChange` đã có). Có tuỳ chọn Cài đặt "Sửa bài đang lên màn: Áp dụng thủ công (mặc định) hoặc Cập nhật ngay".
 - Mẫu HTML trong `design/` phải được Phuoc duyệt trước khi code (dải nháp, nút mở cửa sổ ở lưới trang).
