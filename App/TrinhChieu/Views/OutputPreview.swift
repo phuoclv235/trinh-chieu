@@ -28,6 +28,16 @@ struct OutputPreview: NSViewRepresentable {
 final class PreviewHostView: NSView {
     private var hosted: CALayer?
 
+    /// Các chỗ đang muốn giữ từng lớp xem trước, theo thứ tự gắn: chỗ gắn sau cùng giữ lớp. Khi chỗ đó bị huỷ, lớp
+    /// về lại chỗ còn sống gắn ngay trước nó. Cần vì SwiftUI có thể gọi `updateNSView` của chỗ cũ (đang rời màn hình)
+    /// sau khi chỗ mới đã nhận lớp: nếu chỗ cũ giật lại lớp rồi bị huỷ, lớp rơi khỏi cây và ô xem trước đen
+    /// (T1.12: qua Soạn thảo rồi về Trực tiếp, ô Đầu ra chính đen dù đầu ra vẫn chiếu).
+    private static var claims: [ObjectIdentifier: [WeakHost]] = [:]
+
+    private struct WeakHost {
+        weak var view: PreviewHostView?
+    }
+
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
@@ -40,21 +50,35 @@ final class PreviewHostView: NSView {
     }
 
     func host(_ preview: CALayer) {
-        guard hosted !== preview || preview.superlayer !== layer else { return }
-        if let previous = hosted, previous !== preview, previous.superlayer === layer {
-            previous.removeFromSuperlayer()
+        if let previous = hosted, previous !== preview {
+            releaseHostedLayer()
         }
         hosted = preview
+        let key = ObjectIdentifier(preview)
+        var hosts = Self.claims[key, default: []].filter { $0.view != nil }
+        if !hosts.contains(where: { $0.view === self }) {
+            hosts.append(WeakHost(view: self))
+        }
+        Self.claims[key] = hosts
+        // Chỉ chỗ gắn sau cùng giữ lớp; lần gọi lại từ chỗ cũ không giật lớp về.
+        guard hosts.last?.view === self, preview.superlayer !== layer else { return }
         layer?.addSublayer(preview)
         needsLayout = true
     }
 
-    /// Chỉ gỡ khi lớp còn nằm ở đây (chỗ mới có thể đã nhận lớp trước khi chỗ cũ bị huỷ).
+    /// Rời lớp. Nếu lớp đang nằm ở đây thì trả về chỗ còn sống gắn gần nhất.
     func releaseHostedLayer() {
-        if let hosted, hosted.superlayer === layer {
-            hosted.removeFromSuperlayer()
+        guard let hosted else { return }
+        self.hosted = nil
+        let key = ObjectIdentifier(hosted)
+        let hosts = Self.claims[key, default: []].filter { $0.view != nil && $0.view !== self }
+        Self.claims[key] = hosts.isEmpty ? nil : hosts
+        guard hosted.superlayer === layer else { return }
+        hosted.removeFromSuperlayer()
+        if let next = hosts.last?.view, let nextLayer = next.layer {
+            nextLayer.addSublayer(hosted)
+            next.needsLayout = true
         }
-        hosted = nil
     }
 
     override func layout() {
