@@ -127,6 +127,7 @@ struct CaptionComposerTests {
         var composer = CaptionComposer(layout: CaptionLayout(maxLines: 1, minimumLineDuration: 3))
         composer.add(captionLine("Một"), language: .vietnamese, at: Clock.at(0))
         composer.add(captionLine("Hai"), language: .vietnamese, at: Clock.at(0))
+        #expect(texts(composer.frame(at: Clock.at(0))) == ["Một"])
         #expect(texts(composer.frame(at: Clock.at(2.9))) == ["Một"])
         #expect(texts(composer.frame(at: Clock.at(3))) == ["Hai"])
     }
