@@ -89,7 +89,7 @@ Quy tắc điều phối:
 | T1.3 | Xong | #8 |
 | T1.4 | Xong phần không phụ thuộc dữ liệu thật. Bản 1925 đã xác minh phạm vi công cộng và nhập thử trên Mac (T1.12); còn chờ tệp Bản Hiệu Đính 2010 và Phuoc duyệt đóng gói 1925 | #10 |
 | T1.5 | Xong | #9 |
-| T1.6 | Xong. T1.12: ảnh chuẩn đạt 3 lần; đầu ra 4K máy lặng đạt tiêu chí 2 (0,90 khung/phút, CPU 19%, GPU 0,95 ms, RAM 411 MB); cảnh tĩnh CPU 13–16% (ngưỡng 3%) chưa đạt; đo dưới tải, tiêu chí 3, 4 còn lại (`docs/nghiem-thu-mvp.md`) | #12, #16 |
+| T1.6 | Xong. T1.12: ảnh chuẩn đạt 3 lần; đầu ra 4K máy lặng đạt tiêu chí 2 (0,90 khung/phút, CPU 19%, GPU 0,95 ms, RAM 411 MB); dưới tải Zoom: 0,20 khung/phút đạt, nhưng đường ống 3 chu kỳ nên 2a, 2b không đạt; cảnh tĩnh CPU 13–16% (ngưỡng 3%) chưa đạt; tiêu chí 3, 4, 5 chuyển T1.11a (`docs/nghiem-thu-mvp.md`) | #12, #16 |
 | T1.7 | Xong. Ảnh cửa sổ 3 cỡ ở `docs/anh-nghiem-thu/` (T1.12); sửa ô xem trước đen ở #54 | #17, #54 |
 | T1.8 | Xong. Kịch bản MVP đạt sau #55 (trừ `F4`, hàng đợi #3); tiêu chí 2 đo 2,6 khung, không đạt "dưới 2 khung" vì đường ống 2 khung (hàng đợi #4) | #18, #55 |
 | T1.9 | Xong. Ảnh 3 cỡ và thử ⌘Z của PR #33 đạt (T1.12) | #23, #33 |

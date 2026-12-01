@@ -45,7 +45,7 @@ Bản thử `ProbeApp --engine-loop --fps 60 --interval 1 --queue-per-screen` (F
 | Lặng 1 (10:40) | MacBook / LG 2560×1080 | 230,7 / 210,9 | 33,4 / 38,2 ms | 48,9 / 91,9; 48,9 / 219,0 ms | 14,8% | 1,0 ms | 357 MB | Không: Screen Sharing đang xem máy, Docker chạy, RAM trống 0,4 GB |
 | Lặng 2 (12:19) | MacBook / LG 2560×1080 | 0,00 / 0,10 | 32,9 / 32,8 ms | 47,5 / 48,9; 46,7 / 49,0 ms | 17,7% | 1,0 / 0,5 ms | 337 MB | Có |
 | Lặng 4K (20:30) | MacBook / **SAMSUNG 3840×2160** | 106,3 (*) / **0,90** | 24,5 (*) / **32,9 ms** | 31,9 / 65,0 (*); **47,9 / 48,9 ms** | **19,0%** | 1,1 / **0,95 ms** | **411 MB** | Có (màn SAMSUNG) |
-| Dưới tải 4K | | | | | | | | Chờ Phuoc mở Zoom và Chrome |
+| Dưới tải 4K (20:58) | MacBook / **SAMSUNG 3840×2160** | 75,1 (*) / **0,20** | 24,9 (*) / **49,9 ms** | 45,4 / 57,8 (*); **66,1 / 66,4 ms** | **17,2%** | 1,9 / **1,61 ms** (p99 4,89) | **491 MB** | Có. Zoom đang họp, bật camera, chia sẻ màn (zoom.us 29 đến 45% CPU, WindowServer 32 đến 40%); Chrome mở ứng dụng web |
 
 (*) Màn tích hợp chạy 120 Hz gốc trong lần này (đích trình chiếu nhảy nửa chu kỳ như ở T0.6 lần chạy 7), không đại diện cho màn ngoài 60 Hz của buổi nhóm.
 
@@ -54,11 +54,11 @@ Chấm theo tiêu chí 2 của T1.6, đầu ra 4K (chu kỳ 16,67 ms):
 | Tiêu chí | Kết quả |
 | --- | --- |
 | Máy lặng: dưới 1 khung rớt/phút mỗi màn | **Đạt, sát** (0,90 trên màn 4K; 0,00 và 0,10 ở lần 1080p) |
-| Dưới tải chuẩn: không khựng từ 3 khung, dưới 6 khung/phút | Chưa đo (chờ Zoom và Chrome) |
-| CPU dưới 25% một nhân, GPU dưới 3 ms, RAM dưới 500 MB | **Đạt** (19,0%, 0,95 ms, 411 MB) |
+| Dưới tải chuẩn: không khựng từ 3 khung, dưới 6 khung/phút | **Đạt** (0,20 khung/phút; cả 10 phút chỉ 2 khung muộn, nên không có lần khựng từ 3 khung) |
+| CPU dưới 25% một nhân, GPU dưới 3 ms, RAM dưới 500 MB | **Đạt** ở máy lặng (19,0%, 0,95 ms, 411 MB) và dưới tải (17,2%, 1,61 ms, 491 MB). Dưới tải RAM sát ngưỡng và GPU p99 lên 4,89 ms |
 | Cảnh tĩnh CPU dưới 3% | **Không đạt.** Ứng dụng thật, một trang Kinh Thánh đứng yên trên đầu ra 4K, 60 giây: 12,8% CPU khi cửa sổ ở trước, 16,1% khi ở sau; RAM 416 MB. Gồm cả giao diện (đồng hồ, hai ô xem trước 15 khung/giây) và nhịp giữ ấm của đầu ra. Đã biết từ T0.6 (L4k 5,6%); cần một task tối ưu riêng |
-| Trễ đường ống p99 không quá 2 chu kỳ + 2 ms (35,3 ms) | **Đạt** (32,9 ms) |
-| Trễ đổi cảnh p95 không quá 3 chu kỳ + 1 ms (51,0 ms) | **Đạt** (47,9 ms) |
+| Trễ đường ống p99 không quá 2 chu kỳ + 2 ms (35,3 ms) | Máy lặng **đạt** (32,9 ms). Dưới tải **không đạt** (49,9 ms): display link chuyển sang đường ống 3 chu kỳ khi Zoom chia sẻ màn, giống T0.6 lần chạy 7 (L6 ở 2,5 chu kỳ). Hình vẫn mượt (0,20 khung rớt/phút) nhưng chữ lên màn trễ thêm 1 khung |
+| Trễ đổi cảnh p95 không quá 3 chu kỳ + 1 ms (51,0 ms) | Máy lặng **đạt** (47,9 ms). Dưới tải **không đạt** (66,1 ms, cùng nguyên nhân) |
 | 3. Xoá tệp video nền khi đang chạy | Chưa làm (cần chạy riêng, xoá một bản sao video) |
 | 4. Rút cáp màn hình nhắc khi đang chạy | Chưa làm: cần Phuoc rút cáp tay, và máy chỉ có một màn ngoài. Thay thế đã thấy: màn SAMSUNG rút ra lúc chiều, ứng dụng báo "đã bị rút ra" và tự gắn lại khi cắm, không crash |
 | 5. Đổi chữ trên cùng nền video: video không khởi động lại | Chưa kiểm riêng: ở kịch bản MVP chữ đổi trên nền video thử không nháy, nhưng chưa đối chiếu bộ đếm giờ trong video qua các lần đổi |
@@ -78,7 +78,7 @@ Chấm theo tiêu chí 2 của T1.6, đầu ra 4K (chu kỳ 16,67 ms):
 
 | Tiêu chí | Kết quả |
 | --- | --- |
-| 1. Cả 9 việc có kết quả ghi ở đây; việc không làm được ghi rõ vì sao | Đạt; còn chờ: đo dưới tải (Zoom), Phuoc xem clip Dissolve, T1.6 tiêu chí 3, 4, 5 |
+| 1. Cả 9 việc có kết quả ghi ở đây; việc không làm được ghi rõ vì sao | Đạt; còn chờ: Phuoc xem clip Dissolve, T1.6 tiêu chí 3, 4, 5 (cần rút cáp tay và màn thứ hai, chuyển T1.11a) |
 | 2. Kịch bản MVP 16 bước không lỗi chặn | Đạt sau PR #54, #55 |
 | 3. Giăng 3:16 chiếu được từ `vi1925` thật bằng ⌘K | Đạt (ảnh đầu ra: "¹⁶ Vì Đức Chúa Trời yêu thương thế gian…", nhãn "Giăng 3:16 (TT1925)") |
 | 4. `scripts/check.sh --full` xanh ở commit cuối | Đạt ở commit của PR #55; chạy lại ở commit của PR tài liệu này |
