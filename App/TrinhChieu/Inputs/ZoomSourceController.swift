@@ -283,8 +283,27 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
 
     // MARK: - ScreenCaptureKit
 
+    /// Hộp không kiểm Sendable: SDK macOS 15 chưa đánh dấu `SCShareableContent` là Sendable, nên kết quả từ luồng
+    /// của ScreenCaptureKit đi qua hộp này về luồng chính (chỉ đọc).
+    private struct ShareableBox: @unchecked Sendable {
+        let content: SCShareableContent
+    }
+
+    private static func shareableContent() async throws -> SCShareableContent {
+        let box: ShareableBox = try await withCheckedThrowingContinuation { continuation in
+            SCShareableContent.getExcludingDesktopWindows(true, onScreenWindowsOnly: true) { content, error in
+                if let content {
+                    continuation.resume(returning: ShareableBox(content: content))
+                } else {
+                    continuation.resume(throwing: error ?? CancellationError())
+                }
+            }
+        }
+        return box.content
+    }
+
     private static func zoomWindows() async throws -> [SCWindow] {
-        let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
+        let content = try await shareableContent()
         return content.windows.filter { window in
             window.owningApplication?.bundleIdentifier == zoomBundleID
                 && window.frame.width >= minimumWindowSize.width && window.frame.height >= minimumWindowSize.height
