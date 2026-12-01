@@ -40,7 +40,9 @@ struct USFMParser {
     private var skipping: String?
     /// Đang trong dấu ký tự (`\w`): phần sau `|` là thuộc tính, bỏ.
     private var cutsAttributes = false
-    /// Mức ưu tiên của tên sách đang giữ: `toc2` (2) > `h` (1) > `toc1` (0).
+    /// Mức ưu tiên của tên sách đang giữ: `toc1` (2) > `h` (1) > `toc2` (0). `toc2` là tên ngắn ("Sáng", "Gi"), chỉ
+    /// dùng khi tệp không có gì khác. Tên trong tệp chỉ lên màn khi không xác định được ngôn ngữ của bản dịch
+    /// (xem ``BibleCollector``).
     private var bookNamePriority: [String: Int] = [:]
     private var bookNamesFound: [String: String] = [:]
 
@@ -96,7 +98,7 @@ struct USFMParser {
             return
         case "h", "toc1", "toc2":
             if let book {
-                let priority = marker == "toc2" ? 2 : (marker == "h" ? 1 : 0)
+                let priority = marker == "toc1" ? 2 : (marker == "h" ? 1 : 0)
                 if priority > bookNamePriority[book, default: -1], !rest.isEmpty {
                     bookNamePriority[book] = priority
                     bookNamesFound[book] = rest
