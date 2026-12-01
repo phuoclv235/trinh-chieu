@@ -237,6 +237,8 @@ Gói `plan` mang theo mọi Cảnh đầu ra tự tạo của thư viện (`look
 
 `captionsStart`, `captionsStop`, `captionsPause` (TP.1): bật, tắt, tạm dừng (`enabled: true`) hoặc tiếp tục (`enabled: false`) phiên dịch. Chỉ ghi khi trạng thái thật sự đổi. Nhật ký **không** ghi nội dung phụ đề.
 
+`inputLive` (TZ.3): bật (`enabled: true`) hoặc tắt nguồn vào làm nền; trường `inputID` là mã nguồn, ví dụ `"zoom-window"`.
+
 Ghi theo lô mỗi 5 giây và khi đóng ứng dụng. Giai đoạn 1 chỉ ghi, chưa có màn xem lại.
 
 ## 9. Bảng thuật ngữ dịch (`glossary.json`)

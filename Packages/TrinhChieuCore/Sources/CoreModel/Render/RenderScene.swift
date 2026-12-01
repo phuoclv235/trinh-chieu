@@ -61,6 +61,9 @@ public enum RenderItem: Sendable, Equatable, Codable {
     case image(MediaRef, frame: PixelRect, fit: ContentFit)
     case video(VideoRef, frame: PixelRect, fit: ContentFit)
     case text(TextBlock, frame: PixelRect)
+    /// Nguồn vào trực tiếp (cửa sổ Zoom, sau này camera, NDI), TZ.3. Bộ giải mã cũ gặp `"type": "input"` sẽ lỗi:
+    /// đây là thay đổi hợp đồng có thêm case.
+    case input(InputRef, frame: PixelRect, fit: ContentFit)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -68,6 +71,7 @@ public enum RenderItem: Sendable, Equatable, Codable {
         case media
         case video
         case text
+        case input
         case frame
         case fit
     }
@@ -77,6 +81,7 @@ public enum RenderItem: Sendable, Equatable, Codable {
         case image
         case video
         case text
+        case input
     }
 
     public init(from decoder: any Decoder) throws {
@@ -93,6 +98,9 @@ public enum RenderItem: Sendable, Equatable, Codable {
             self = .video(video, frame: frame, fit: try container.decode(ContentFit.self, forKey: .fit))
         case .text:
             self = .text(try container.decode(TextBlock.self, forKey: .text), frame: frame)
+        case .input:
+            let input = try container.decode(InputRef.self, forKey: .input)
+            self = .input(input, frame: frame, fit: try container.decode(ContentFit.self, forKey: .fit))
         }
     }
 
@@ -117,7 +125,25 @@ public enum RenderItem: Sendable, Equatable, Codable {
             try container.encode(Kind.text, forKey: .type)
             try container.encode(text, forKey: .text)
             try container.encode(frame, forKey: .frame)
+        case .input(let input, let frame, let fit):
+            try container.encode(Kind.input, forKey: .type)
+            try container.encode(input, forKey: .input)
+            try container.encode(frame, forKey: .frame)
+            try container.encode(fit, forKey: .fit)
         }
+    }
+}
+
+/// Tham chiếu một nguồn vào trực tiếp. Chỉ có nghĩa trên máy đang có nguồn đó; nút trình chiếu không có nguồn thì
+/// giữ khung cuối của lớp (truyền hình sang nút là việc của 2b).
+public struct InputRef: Sendable, Hashable, Codable {
+    public var id: InputSourceID
+    /// Vùng cắt trên hình nguồn, toạ độ chuẩn hoá 0...1. Mặc định toàn hình.
+    public var crop: UnitRect
+
+    public init(id: InputSourceID, crop: UnitRect = .full) {
+        self.id = id
+        self.crop = crop.clamped
     }
 }
 

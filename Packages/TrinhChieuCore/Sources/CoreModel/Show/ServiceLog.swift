@@ -15,6 +15,8 @@ public enum ServiceLogEventType: String, Sendable, Hashable, Codable, CaseIterab
     case captionsStop
     /// Tạm dừng (`enabled` = `true`) hoặc tiếp tục (`false`) phiên dịch.
     case captionsPause
+    /// Bật (`enabled` = `true`) hoặc tắt nguồn vào làm nền (TZ.3); `inputID` là mã nguồn.
+    case inputLive
 }
 
 /// Một sự kiện trong nhật ký buổi nhóm (xem `docs/dinh-dang-tep.md` mục 8).
@@ -25,7 +27,7 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
     public var presentationID: UUID?
     public var slideID: UUID?
     public var layer: LayerKind?
-    /// Bật hay tắt, với `freeze`, `rehearsal` và `captionsPause`.
+    /// Bật hay tắt, với `freeze`, `rehearsal`, `captionsPause` và `inputLive`.
     public var enabled: Bool?
     /// Đầu ra đích, với `setLook`.
     public var target: OutputTarget?
@@ -33,11 +35,13 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
     public var lookID: UUID?
     /// Tên Cảnh đầu ra lúc đổi, với `setLook`.
     public var lookName: String?
+    /// Mã nguồn vào, với `inputLive`.
+    public var inputID: InputSourceID?
 
     public init(
         at: Date, type: ServiceLogEventType, itemID: UUID? = nil, presentationID: UUID? = nil, slideID: UUID? = nil,
         layer: LayerKind? = nil, enabled: Bool? = nil, target: OutputTarget? = nil, lookID: UUID? = nil,
-        lookName: String? = nil
+        lookName: String? = nil, inputID: InputSourceID? = nil
     ) {
         self.at = at
         self.type = type
@@ -49,6 +53,7 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
         self.target = target
         self.lookID = lookID
         self.lookName = lookName
+        self.inputID = inputID
     }
 }
 

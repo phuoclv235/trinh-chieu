@@ -102,6 +102,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     case updateCaptions(CaptionFrameSnapshot)
     /// Xoá chữ phụ đề đang hiện, phiên dịch vẫn chạy.
     case clearCaptions
+    /// Bật: ghim nguồn vào làm lớp nền. Tắt: bỏ ghim, nền trở về theo trang đang chiếu (TZ.3).
+    case setInputLive(InputSourceID, Bool)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -116,6 +118,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case language
         case style
         case frame
+        case input
     }
 
     private enum Kind: String, Codable {
@@ -137,6 +140,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case setCaptionStyle
         case updateCaptions
         case clearCaptions
+        case setInputLive
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -190,6 +194,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .updateCaptions(try container.decode(CaptionFrameSnapshot.self, forKey: .frame))
         case .clearCaptions:
             self = .clearCaptions
+        case .setInputLive:
+            let input = try container.decode(InputSourceID.self, forKey: .input)
+            self = .setInputLive(input, try container.decode(Bool.self, forKey: .enabled))
         }
     }
 
@@ -252,6 +259,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             try container.encode(frame, forKey: .frame)
         case .clearCaptions:
             try container.encode(Kind.clearCaptions, forKey: .type)
+        case .setInputLive(let input, let enabled):
+            try container.encode(Kind.setInputLive, forKey: .type)
+            try container.encode(input, forKey: .input)
+            try container.encode(enabled, forKey: .enabled)
         }
     }
 }

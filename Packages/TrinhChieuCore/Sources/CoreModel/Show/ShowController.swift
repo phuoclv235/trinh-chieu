@@ -136,7 +136,41 @@ public enum IgnoreReason: Sendable, Equatable {
         case .setCaptionsRunning, .setCaptionsPaused, .setCaptionsVisible, .setCaptionLanguage, .setCaptionStyle,
             .updateCaptions, .clearCaptions:
             return applyCaptions(command)
+        case .setInputLive(let id, let enabled):
+            return setInputLive(id, enabled: enabled)
         }
+    }
+
+    // MARK: - Nguồn vào
+
+    /// Bật: ghim nguồn làm lớp nền (vùng cắt lấy từ `provider`). Tắt: bỏ ghim, nền dựng lại theo trang đang chiếu
+    /// như lúc `goLive`; không có trang thì lớp nền trống.
+    private func setInputLive(_ id: InputSourceID, enabled: Bool) -> CommandResult {
+        if enabled {
+            guard let ref = provider.inputRef(for: id) else {
+                return .ignored(.notFound)
+            }
+            state.pinnedInput = ref
+            state.layers[.background] = .input(ref)
+        } else {
+            guard state.pinnedInput?.id == id else {
+                return .ignored(.nothingLive)
+            }
+            state.pinnedInput = nil
+            state.layers[.background] = pageBackground()
+        }
+        log.record(ServiceLogEvent(at: clock.now, type: .inputLive, enabled: enabled, inputID: id))
+        return .applied
+    }
+
+    /// Nền theo trang đang chiếu: nền riêng của trang, không thì nền của mẫu. Không có trang thì `nil`.
+    private func pageBackground() -> LayerState? {
+        guard let live = state.live, let sequence = provider.sequence(for: live.source),
+            let index = sequence.index(of: live)
+        else {
+            return nil
+        }
+        return LayerState.pageBackground(of: sequence.slides[index].slide, theme: provider.theme(sequence.themeID))
     }
 
     // MARK: - Phụ đề
@@ -216,7 +250,11 @@ public enum IgnoreReason: Sendable, Equatable {
     }
 
     /// Trang có nền riêng thì thay lớp nền; không thì giữ nền đang có, lớp nền trống thì dùng nền của mẫu.
+    /// Đang ghim nguồn vào thì không thay lớp nền.
     private func updateBackground(for slide: Slide, themeID: UUID?) {
+        guard state.pinnedInput == nil else {
+            return
+        }
         if slide.background.kind != .none {
             state.layers[.background] = .background(slide.background, origin: slide.id)
         } else if state.layers[.background] == nil {
@@ -283,6 +321,10 @@ public enum IgnoreReason: Sendable, Equatable {
         if layer == .slide {
             state.live = nil
         }
+        if layer == .background {
+            // Xoá nền cũng bỏ ghim nguồn vào; lớp nền để trống như trước.
+            state.pinnedInput = nil
+        }
         if layer == .message {
             // Lớp thông báo mang phụ đề: xoá chữ, phiên dịch vẫn chạy.
             state.captions.frame = CaptionFrameSnapshot()
@@ -297,6 +339,7 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         state.layers = [:]
         state.live = nil
+        state.pinnedInput = nil
         // Xoá cả chữ phụ đề, không tắt phiên dịch.
         state.captions.frame = CaptionFrameSnapshot()
         log.record(ServiceLogEvent(at: clock.now, type: .clearAll))
@@ -328,7 +371,9 @@ public enum IgnoreReason: Sendable, Equatable {
         state.live?.slideIndex = index
         state.live?.slideID = slide.id
         state.layers[.slide] = .slide(slideID: slide.id)
-        if slide.background.kind != .none {
+        if state.pinnedInput != nil {
+            // Đang ghim nguồn vào: lớp nền không đổi theo nội dung.
+        } else if slide.background.kind != .none {
             state.layers[.background] = .background(slide.background, origin: slide.id)
         } else if case .background(_, let origin) = state.layers[.background] {
             // Nền đang lấy từ mẫu thì lấy lại, phòng khi chính mẫu vừa đổi.
@@ -423,5 +468,15 @@ public enum IgnoreReason: Sendable, Equatable {
         var scene = RenderScene.empty(canvas: canvas)
         scene.revision = revision
         return scene
+    }
+}
+
+extension LayerState {
+    /// Nền theo một trang: nền riêng của trang (`origin` là mã trang), không thì nền của mẫu (`origin` là mã mẫu).
+    static func pageBackground(of slide: Slide, theme: Theme) -> LayerState {
+        if slide.background.kind != .none {
+            return .background(slide.background, origin: slide.id)
+        }
+        return .background(theme.background, origin: theme.id)
     }
 }

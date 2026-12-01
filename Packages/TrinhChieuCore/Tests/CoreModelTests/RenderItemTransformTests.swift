@@ -36,11 +36,14 @@ struct RenderItemTransformTests {
                 media: media, loop: true, muted: false, playbackID: fixedID(1),
                 startedAt: Date(timeIntervalSince1970: 0)), frame: frame, fit: .fill),
         textItem(),
+        .input(
+            InputRef(id: .zoomWindow, crop: UnitRect(x: 0, y: 0.08, width: 1, height: 0.82)), frame: frame, fit: .fill),
     ]
 
     func frame(of item: RenderItem) -> PixelRect {
         switch item {
-        case .color(_, let frame), .image(_, let frame, _), .video(_, let frame, _), .text(_, let frame):
+        case .color(_, let frame), .image(_, let frame, _), .video(_, let frame, _), .text(_, let frame),
+            .input(_, let frame, _):
             return frame
         }
     }
@@ -54,7 +57,7 @@ struct RenderItemTransformTests {
 
     // MARK: - Đồng nhất
 
-    @Test("k = 1, không dời: trả đúng mục cũ cho mọi loại mục", arguments: 0..<4)
+    @Test("k = 1, không dời: trả đúng mục cũ cho mọi loại mục", arguments: 0..<5)
     func identityKeepsItem(index: Int) {
         let item = Self.allKinds[index]
         #expect(item.transformed(scale: 1, offset: .zero) == item)
@@ -82,7 +85,7 @@ struct RenderItemTransformTests {
 
     // MARK: - Khung
 
-    @Test("Co 2 lần (1080p lên LED 4K): khung nhân đôi cho mọi loại mục", arguments: 0..<4)
+    @Test("Co 2 lần (1080p lên LED 4K): khung nhân đôi cho mọi loại mục", arguments: 0..<5)
     func doublesFrame(index: Int) {
         let result = Self.allKinds[index].transformed(scale: 2, offset: .zero)
         #expect(frame(of: result) == PixelRect(x: 240, y: 280, width: 3360, height: 1600))

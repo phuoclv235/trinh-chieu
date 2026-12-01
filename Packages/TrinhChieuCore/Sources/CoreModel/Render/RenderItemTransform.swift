@@ -102,6 +102,8 @@ extension RenderItem {
             return .video(video, frame: frame.transformed(scale: scale, offset: offset), fit: fit)
         case .text(let block, let frame):
             return .text(block.scaled(by: scale), frame: frame.transformed(scale: scale, offset: offset))
+        case .input(let input, let frame, let fit):
+            return .input(input, frame: frame.transformed(scale: scale, offset: offset), fit: fit)
         }
     }
 

@@ -283,6 +283,9 @@ final class LayerCompositor {
                 case .failed:
                     continue
                 }
+            case .input:
+                // Nguồn vào (TZ.3): PR 2 mới chụp và vẽ hình. Chưa có khung thì bỏ qua mục, lớp dưới lộ ra.
+                continue
             }
         }
         return ResolvedLayer(commands: commands, letterbox: Self.coveringColor(target.layer, canvas: canvas))
