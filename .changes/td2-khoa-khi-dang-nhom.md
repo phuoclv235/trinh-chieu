@@ -1,0 +1,2 @@
+minor
+Khoá khi đang nhóm (TD.2, phần lõi): lệnh `setLocked` bật hoặc tắt khoá, ghi vào nhật ký buổi nhóm. Khi khoá, Hệ thống không cho đổi sang chương trình khác, không cho xoá, đổi thứ tự, sửa mục hay đổi tên chương trình đang chạy, và không cho chuyển vào thùng rác chương trình đó cùng các bộ trình chiếu, mẫu trình bày mà nó dùng. Thêm mục vẫn được. Điều khiển trực tiếp không bị ảnh hưởng. Có thêm quy tắc nhắc bật khoá trong 10 phút đầu sau giờ bắt đầu dự kiến.

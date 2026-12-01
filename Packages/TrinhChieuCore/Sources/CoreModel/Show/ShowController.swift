@@ -15,6 +15,8 @@ public enum IgnoreReason: Sendable, Equatable {
     case atStart
     case frozen
     case nothingLive
+    /// Đang Khoá khi đang nhóm (TD.2).
+    case locked
 }
 
 /// Lõi điều phối: nhận `ShowCommand`, đổi `ShowState`, dựng cảnh và giao cho đầu ra.
@@ -65,6 +67,9 @@ public enum IgnoreReason: Sendable, Equatable {
         case .loadPlan, .selectItem:
             // Không đụng đầu ra: chỉ ô xem trước cập nhật.
             publishPreviewOnly()
+        case .setLocked:
+            // Khoá không đổi hình nào.
+            break
         default:
             publish()
         }
@@ -103,6 +108,9 @@ public enum IgnoreReason: Sendable, Equatable {
     private func apply(_ command: ShowCommand) -> CommandResult {
         switch command {
         case .loadPlan(let planID):
+            guard !state.isLocked || planID == state.activePlanID else {
+                return .ignored(.locked)
+            }
             state.activePlanID = planID
             state.selected = nil
             return .applied
@@ -145,6 +153,12 @@ public enum IgnoreReason: Sendable, Equatable {
             return setInputLive(id, enabled: enabled)
         case .setMediaMuted(let enabled):
             return setMediaMuted(enabled)
+        case .setLocked(let enabled):
+            if state.isLocked != enabled {
+                log.record(ServiceLogEvent(at: clock.now, type: .lock, enabled: enabled))
+            }
+            state.isLocked = enabled
+            return .applied
         }
     }
 
