@@ -118,6 +118,19 @@ struct DraftStoreTests {
         #expect(fileExists(store.url(for: song.id)))
     }
 
+    @Test("Bản nháp mới hơn có cấu trúc lạ: vẫn bỏ qua và giữ nguyên tệp, không coi là hỏng")
+    func newerSchemaWithNewShape() throws {
+        let dir = try TemporaryDirectory()
+        let store = DraftStore(libraryURL: dir.url)
+        let id = fixedID(9)
+        try FileManager.default.createDirectory(at: store.directory, withIntermediateDirectories: true)
+        let text = #"{"schemaVersion": 2, "presentationID": "\#(id.uuidString)", "content": {"kind": "future"}}"#
+        try Data(text.utf8).write(to: store.url(for: id))
+        #expect(store.load(id) == nil)
+        #expect(fileExists(store.url(for: id)))
+        #expect(!fileExists(store.url(for: id).appendingPathExtension("corrupt")))
+    }
+
     @Test("Trạng thái: bản thư viện chưa đổi thì khôi phục được")
     func statusRestorable() throws {
         let dir = try TemporaryDirectory()
@@ -268,6 +281,16 @@ struct DraftStoreLibraryTests {
         provider.libraryDidChange(LibraryChange(reason: .saved, documentIDs: [second.id]))
         #expect(!provider.hasSlideOwners)
         #expect(provider.presentationID(containingSlide: second.groups[0].slides[0].id) == second.id)
+
+        // Trang chuyển sang bộ khác, bảng chưa bị bỏ (thay đổi chưa đến): không trả về chủ cũ.
+        var moved = first
+        let movedSlide = moved.groups[0].slides.removeLast()
+        var receiver = second
+        receiver.groups[0].slides.append(movedSlide)
+        store.save(moved)
+        store.save(receiver)
+        #expect(provider.hasSlideOwners)
+        #expect(provider.presentationID(containingSlide: movedSlide.id) == second.id)
         await store.close()
     }
 

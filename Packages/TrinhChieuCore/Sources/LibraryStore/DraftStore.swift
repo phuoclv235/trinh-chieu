@@ -28,6 +28,11 @@ public struct EditingDraft: Sendable, Hashable, Codable {
     }
 }
 
+/// Phần đầu của tệp nháp, đọc được với mọi phiên bản định dạng.
+private struct DraftHeader: Decodable {
+    var schemaVersion: Int
+}
+
 /// Bản nháp so với bản thư viện hiện tại.
 public enum DraftStatus: Sendable, Hashable {
     case none
@@ -72,17 +77,20 @@ public struct DraftStore: Sendable {
     public func load(_ presentationID: UUID) -> EditingDraft? {
         let file = url(for: presentationID)
         guard let data = try? Data(contentsOf: file) else { return nil }
+        // Đọc số phiên bản trước: bản mới hơn có thể đổi cấu trúc, không được coi là hỏng.
+        if let header = try? DocumentCoding.decode(DraftHeader.self, from: data),
+            header.schemaVersion > EditingDraft.currentSchemaVersion
+        {
+            // Bản mới hơn: để nguyên cho bản Hệ thống mới đọc.
+            log.log(
+                .warning, "Bỏ qua bản nháp \(file.lastPathComponent): định dạng mới hơn bản này.",
+                category: Self.logCategory)
+            return nil
+        }
         do {
             let draft = try DocumentCoding.decode(EditingDraft.self, from: data)
             guard draft.presentationID == presentationID else {
                 throw CocoaError(.fileReadCorruptFile)
-            }
-            guard draft.schemaVersion <= EditingDraft.currentSchemaVersion else {
-                // Bản mới hơn: để nguyên cho bản Hệ thống mới đọc.
-                log.log(
-                    .warning, "Bỏ qua bản nháp \(file.lastPathComponent): định dạng mới hơn bản này.",
-                    category: Self.logCategory)
-                return nil
             }
             return draft
         } catch {

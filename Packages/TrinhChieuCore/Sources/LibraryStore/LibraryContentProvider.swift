@@ -120,10 +120,16 @@ import Scripture
         store.presentations[id]
     }
 
-    /// Tra qua bảng ngược dựng một lần cho cả thư viện; ``libraryDidChange(_:)`` bỏ bảng để dựng lại.
+    /// Tra qua bảng ngược dựng một lần cho cả thư viện; ``libraryDidChange(_:)`` bỏ bảng để dựng lại. Kết quả trong
+    /// bảng được kiểm lại với bản đang có trong kho, nên một lần lưu chưa kịp báo thay đổi không làm trả về chủ cũ.
     public func presentationID(containingSlide slideID: UUID) -> UUID? {
         if let slideOwners {
-            return slideOwners[slideID]
+            guard let owner = slideOwners[slideID] else {
+                return nil
+            }
+            if store.presentations[owner]?.location(ofSlide: slideID) != nil {
+                return owner
+            }
         }
         var owners: [UUID: UUID] = [:]
         // Duyệt theo mã cho kết quả tất định khi hai bộ (hiếm) có cùng mã trang.
