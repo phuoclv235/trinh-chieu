@@ -363,20 +363,22 @@ Trình soạn (T1.9) là một **chế độ** của cửa sổ chính: bấm sa
 
 | Mã | Đặc tả | Trạng thái | PR |
 | --- | --- | --- | --- |
-| T1.12 | [T1.12-phien-kiem-gop-tren-mac.md](T1.12-phien-kiem-gop-tren-mac.md) | Sẵn sàng mở | |
-| T1.13 | Viết khi có tệp của Phuoc | Chờ tệp | |
+| T1.12 | [T1.12-phien-kiem-gop-tren-mac.md](T1.12-phien-kiem-gop-tren-mac.md) | Sẵn sàng mở (Mac) | |
+| T1.13 | Viết khi có tệp của Phuoc | Chờ tệp Bản Hiệu Đính 2010 | |
 | T1.11a | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 2 | Chờ T1.12 | |
 | T1.11b | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 1 | Chờ TP.5 | |
-| TZ.1 | [TZ.1-cua-so-phat.md](TZ.1-cua-so-phat.md) | PR 1 (mẫu) đã merge; PR 2 chờ T1.12 | #36 |
-| TZ.2 | [TZ.2-camera-ao.md](TZ.2-camera-ao.md) | Chờ TZ.1 | |
-| TZ.3 | [TZ.3-nguon-zoom.md](TZ.3-nguon-zoom.md) | Chờ TZ.1; không chạy cùng lúc với TP.1 PR 2 | |
+| T1.14 | [T1.14-cua-so-soan-thao.md](T1.14-cua-so-soan-thao.md) | PR 1 (mẫu) đã merge; PR 2, PR 3 chờ T1.12 (Mac) | #45 |
+| T1.14a | [T1.14a-loi-ban-nhap.md](T1.14a-loi-ban-nhap.md) | Sẵn sàng mở (Linux) | |
+| TZ.1 | [TZ.1-cua-so-phat.md](TZ.1-cua-so-phat.md) | PR 1 (mẫu) đã merge; PR 2 chờ T1.12 (Mac) | #36 |
+| TZ.2 | [TZ.2-camera-ao.md](TZ.2-camera-ao.md) | Chờ TZ.1 PR 2 (Mac) | |
+| TZ.3 | [TZ.3-nguon-zoom.md](TZ.3-nguon-zoom.md) | PR 1 (lõi) đã merge; PR 2 chờ TZ.1 PR 2 (Mac) | #47 |
+| TB.1 | [TB.1-loi-bo-cuc-dau-ra.md](TB.1-loi-bo-cuc-dau-ra.md) | Đã merge | #41, #44 |
+| TB.2a | [TB.2a-loi-soan-canh-dau-ra.md](TB.2a-loi-soan-canh-dau-ra.md) | Sẵn sàng mở (Linux) | |
+| TB.2 | Chưa viết (Fable 5.2; mẫu trình soạn đã có ở #39, chờ Phuoc duyệt mẫu) | Chờ TB.2a và TZ.3 PR 2 (Mac) | |
 | TP.0 | [TP.0-ban-thu-phien-dich.md](TP.0-ban-thu-phien-dich.md) | Chờ bản ghi âm và khoá API | |
-| TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Đã merge (mẫu Phiên dịch và mẫu trình soạn Cảnh đầu ra); chờ Phuoc chọn kiểu phụ đề | #37, #39 |
-| TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | PR 1 đang mở; PR 2 chờ TB.1 | #40 |
-| TB.1 | [TB.1-loi-bo-cuc-dau-ra.md](TB.1-loi-bo-cuc-dau-ra.md) | Đã duyệt phương án A; mở sau TP.1 PR 1, trước TP.1 PR 2 và TZ.3 PR 1 | |
-| T1.14 | [T1.14-cua-so-soan-thao.md](T1.14-cua-so-soan-thao.md) | PR 1 (mẫu, Linux) sẵn sàng mở; PR 2, PR 3 chờ T1.12 | |
-| TB.2 | Chưa viết (Fable 5.2; mẫu trình soạn đã có ở #39, chờ Phuoc duyệt mẫu) | Chờ TB.1 và TZ.3 PR 2 | |
-| TP.3a | [TP.3a-phien-phu-de.md](TP.3a-phien-phu-de.md) (phần của TP.3 không phụ thuộc nhà cung cấp, tách ra 2026-12-01 để làm trong lúc chờ TP.0) | Sẵn sàng mở (Linux) | |
+| TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Đã merge; Phuoc chốt ba kiểu phụ đề (mục 10.5) | #37, #39 |
+| TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | Đã merge | #40, #46 |
+| TP.3a | [TP.3a-phien-phu-de.md](TP.3a-phien-phu-de.md) | Đã merge | #49, #50 |
 | TP.2, TP.3b, TP.4 đến TP.7 | Chưa viết (Fable 5.2, sau kết luận TP.0) | | |
 
 Mỗi task xong: cập nhật bảng này trong cùng PR.
