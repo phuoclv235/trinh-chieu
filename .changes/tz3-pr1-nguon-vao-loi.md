@@ -1,0 +1,2 @@
+minor
+Nguồn Zoom, phần lõi (TZ.3 PR 1): hợp đồng nguồn vào (`InputRef`, mục cảnh `input`), lệnh `setInputLive` ghim nguồn làm lớp nền (đổi trang không thay nền, bỏ ghim thì nền trở về theo trang), vùng nguồn theo Cảnh đầu ra (nền trang vẽ dưới khi nguồn không phủ kín), cửa sổ phát không mang nguồn vào, màn hình nhắc báo "Đang chiếu: Nguồn Zoom", nhật ký ghi bật tắt nguồn. Chưa chụp cửa sổ và chưa vẽ hình (PR 2, trên Mac).

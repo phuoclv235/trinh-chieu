@@ -48,7 +48,7 @@ Quy tắc bắt buộc:
 | | `LibraryIndex` | Linux, Mac | Chỉ mục SQLite FTS5, tìm kiếm |
 | | `LibraryStore` | Linux, Mac | Đọc ghi thư mục thư viện, theo dõi thay đổi, sao lưu, gói mang đi |
 | | `Importers` | Linux, Mac | Văn bản lời bài hát, OpenLyrics, OSIS, USFM, Zefania |
-| | `LiveCaption` | Linux, Mac | Phiên dịch trực tiếp, phần thuần: mô hình lời gốc và phụ đề, ghép và tách dòng phụ đề (`CaptionComposer`), bảng thuật ngữ dịch, nhận địa chỉ câu trong lời nói, định tuyến dịch máy hay lấy Kinh Thánh, giao thức cho bộ nhận dạng và bộ dịch |
+| | `LiveCaption` | Linux, Mac | Phiên dịch trực tiếp, phần thuần: mô hình lời gốc và phụ đề, ghép và tách dòng phụ đề (`CaptionComposer`), gom đoạn lời gốc thành câu để dịch (`SentenceAssembler`), lời nhắc chung cho bộ dịch (`TranslationPrompt`) và làm sạch, kiểm kết quả dịch (`TranslationOutput`), bảng thuật ngữ dịch, nhận địa chỉ câu trong lời nói, định tuyến dịch máy hay lấy Kinh Thánh, giao thức cho bộ nhận dạng và bộ dịch |
 | `Packages/TrinhChieuMedia` | `RenderEngine` | Mac | Thiết bị Metal, bộ trộn, dựng chữ, ảnh, video, chuyển cảnh, cửa sổ đầu ra, dựng ngoài màn hình để test |
 | | `MediaImport` | Mac | Nhập PDF (PDFKit), tạo ảnh thu nhỏ, đọc thông tin video |
 | `App` | `TrinhChieu` (ứng dụng) | Mac | Giao diện, cài đặt, bảng lệnh, nối `ShowController` với `RenderEngine` |
@@ -135,8 +135,18 @@ public enum RenderItem: Sendable, Equatable, Codable {
     case image(MediaRef, frame: PixelRect, fit: ContentFit)
     case video(VideoRef, frame: PixelRect, fit: ContentFit)
     case text(TextBlock, frame: PixelRect)
+    case input(InputRef, frame: PixelRect, fit: ContentFit)   // "type": "input" (TZ.3)
+}
+
+/// Mã một nguồn vào trực tiếp (cửa sổ chụp, sau này camera, NDI). Chỉ có nghĩa trên máy đang có nguồn đó.
+public struct InputSourceID: RawRepresentable, Sendable, Hashable, Codable { public var rawValue: String }
+public struct InputRef: Sendable, Hashable, Codable {
+    public var id: InputSourceID
+    public var crop: UnitRect                 // vùng cắt trên hình nguồn, 0...1; mặc định toàn hình
 }
 ```
+
+`RenderItem.input` (TZ.3) là **thay đổi hợp đồng có thêm case**: cảnh cũ giải mã như trước, nhưng bộ giải mã cũ gặp `"type": "input"` sẽ lỗi. Máy và nút trình chiếu phải cùng bản khi dùng nguồn vào.
 
 `MediaRef` và `VideoRef` chỉ mang `MediaID`, **không** mang đường dẫn: mỗi máy tự tìm tệp qua `MediaLocator`. Cảnh vì vậy gửi được sang máy khác nguyên vẹn (mục 7). `TextBlock` mang chuỗi đã chuẩn hoá NFC, kiểu chữ đã giải xong (không còn tham chiếu tới mẫu), căn lề, quy tắc co chữ. `RenderEngine` chịu trách nhiệm đo và co chữ thật bằng Core Text. Đầy đủ các trường ở đặc tả task T0.5.
 
@@ -172,6 +182,7 @@ Thiết kế dự kiến (phương án lai, khuyến nghị):
   - `404`, `410`: liên kết bị thu hồi, hết hạn hoặc không còn cho link trực tiếp. Giữ bản đã tải trong `.cache/media/` nếu có, màn hình điều khiển báo "Liên kết Slate không còn dùng được" để bạn chọn lại.
   - Điều kiện phía Slate: liên kết chia sẻ một tệp, bật "Cho phép link trực tiếp" và "Cho tải" (để nhận tệp gốc, không phải bản xem nén), không đặt mã mở, không giới hạn lượt xem, nên không đặt hạn hoặc đặt hạn sau ngày nhóm. Video có watermark không có link trực tiếp.
   - Kiểm tra tệp: so `Content-Length` và lưu `ETag` để lần sau chỉ tải lại khi tệp trên Slate đổi.
+- **Nguồn vào trực tiếp (TZ.3):** `RenderItem.input` chỉ có nghĩa trên máy có nguồn đó. Nút trình chiếu không có nguồn thì giữ khung cuối của lớp đó (chưa từng có khung thì bỏ qua mục, lớp dưới lộ ra); truyền hình nguồn sang nút là việc của 2b.
 - **Media đồng bộ trước:** trước buổi nhóm, nút tải các media mà chương trình cần (theo `MediaID`) vào bộ đệm cục bộ. Khi lên màn mà media chưa có thì nút giữ khung cũ và báo về máy chủ, không bao giờ hiện màn đen.
 - **Đồng hồ chung:** nút đo lệch đồng hồ với máy chủ liên tục (kiểu NTP, nhiều mẫu, lấy trung vị). Cảnh mang thời điểm áp dụng theo đồng hồ máy chủ, cộng độ trễ an toàn (mặc định 100 ms trong mạng nội bộ) để mọi nút đổi cùng một khung. Video dùng `VideoRef.startedAt` để khớp vị trí phát.
 - **Đường phụ, truyền hình:** nguồn chỉ máy chủ có (camera cắm vào máy chủ, cửa sổ Zoom, lớp web) thì máy chủ mã hoá và gửi dạng video: NDI trong mạng nội bộ, SRT hoặc WebRTC qua Internet.

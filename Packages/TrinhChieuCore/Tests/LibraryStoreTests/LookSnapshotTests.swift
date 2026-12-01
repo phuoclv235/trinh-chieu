@@ -53,7 +53,8 @@ struct LookSnapshotTests {
 
     static func frame(of item: RenderItem) -> PixelRect {
         switch item {
-        case .color(_, let frame), .image(_, let frame, _), .video(_, let frame, _), .text(_, let frame):
+        case .color(_, let frame), .image(_, let frame, _), .video(_, let frame, _), .text(_, let frame),
+            .input(_, let frame, _):
             return frame
         }
     }

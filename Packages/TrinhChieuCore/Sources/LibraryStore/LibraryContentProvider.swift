@@ -49,6 +49,13 @@ import Scripture
         store.looks[id]
     }
 
+    /// Nguồn vào đang có trên máy cùng vùng cắt, do ứng dụng đặt (TZ.3).
+    public var inputs: [InputSourceID: InputRef] = [:]
+
+    public func inputRef(for id: InputSourceID) -> InputRef? {
+        inputs[id]
+    }
+
     // MARK: - Bản dịch
 
     /// Thêm hoặc thay một bản dịch; xoá đệm Kinh Thánh của mã đó.

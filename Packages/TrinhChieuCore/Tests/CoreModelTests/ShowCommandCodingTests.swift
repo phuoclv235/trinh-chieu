@@ -62,6 +62,8 @@ struct ShowCommandCodingTests {
             #"{"frame":{"en":["Grace of the Lord"],"vi":["Ân điển của Chúa"]},"type":"updateCaptions"}"#
         ),
         (.clearCaptions, #"{"type":"clearCaptions"}"#),
+        (.setInputLive(.zoomWindow, true), #"{"enabled":true,"input":"zoom-window","type":"setInputLive"}"#),
+        (.setInputLive(InputSourceID("cam-1"), false), #"{"enabled":false,"input":"cam-1","type":"setInputLive"}"#),
     ]
 
     @Test("Mỗi case mã hoá đúng chuỗi JSON cố định", arguments: 0..<cases.count)
@@ -89,6 +91,7 @@ struct ShowCommandCodingTests {
             "loadPlan", "selectItem", "goLive", "next", "previous", "clearLayer", "clearAll", "setFreeze",
             "setRehearsal", "contentDidChange", "setLook", "setCaptionsRunning", "setCaptionsPaused",
             "setCaptionsVisible", "setCaptionLanguage", "setCaptionStyle", "updateCaptions", "clearCaptions",
+            "setInputLive",
         ]
         #expect(types == expected)
     }

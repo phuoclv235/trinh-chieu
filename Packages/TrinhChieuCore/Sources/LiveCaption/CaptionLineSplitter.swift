@@ -34,11 +34,7 @@ struct CaptionLineSplitter: Sendable {
         let words = TextWords.split(trimmed)
         guard budget > 0, trimmed.count > budget, words.count > 1 else { return trimmed.isEmpty ? [] : [trimmed] }
 
-        var blocked = Set<Int>()
-        for span in glossary.spans(in: words, language: language) where span.words.count > 1 {
-            for position in (span.words.lowerBound + 1)..<span.words.upperBound { blocked.insert(position) }
-        }
-        let breaks = (1..<words.count).filter { !blocked.contains($0) }
+        let breaks = allowedBreaks(in: words, language: language)
         // Chỗ có thể bắt đầu hoặc kết thúc một dòng, tăng dần.
         let stops = [0] + breaks + [words.count]
         var prefix = [0]
@@ -61,6 +57,17 @@ struct CaptionLineSplitter: Sendable {
             }
         }
         return [trimmed]
+    }
+
+    /// Các chỗ ngắt được phép, tăng dần: vị trí `p` là ngắt trước từ thứ `p`, không bao giờ nằm trong một mục bảng
+    /// thuật ngữ nhiều từ. Bộ gom câu (``SentenceAssembler``) dùng chung để cắt câu quá dài.
+    func allowedBreaks(in words: [TextWord], language: CaptionLanguage) -> [Int] {
+        guard words.count > 1 else { return [] }
+        var blocked = Set<Int>()
+        for span in glossary.spans(in: words, language: language) where span.words.count > 1 {
+            for position in (span.words.lowerBound + 1)..<span.words.upperBound { blocked.insert(position) }
+        }
+        return (1..<words.count).filter { !blocked.contains($0) }
     }
 
     /// Các chỗ ngắt (kể cả 0 và cuối câu) cho đúng `lines` dòng, cực tiểu tổng bình phương độ lệch trừ điểm thưởng.
@@ -95,8 +102,9 @@ struct CaptionLineSplitter: Sendable {
         return cuts.reversed()
     }
 
-    /// Điểm thưởng cho chỗ ngắt trước từ `position`.
-    private func bonus(before position: Int, words: [TextWord], language: CaptionLanguage) -> Double {
+    /// Điểm thưởng cho chỗ ngắt trước từ `position`: lớn hơn 0 là ranh giới cụm (sau dấu câu, trước từ nối hay
+    /// giới từ).
+    func bonus(before position: Int, words: [TextWord], language: CaptionLanguage) -> Double {
         if let last = words[position - 1].text.last, Self.sentencePunctuation.contains(last) {
             return Self.punctuationBonus
         }

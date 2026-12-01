@@ -59,6 +59,8 @@ struct FakeResolver: SceneResolving {
                 layers.append(RenderLayer(kind: kind, contentID: origin, items: []))
             case .slide(let slideID):
                 layers.append(RenderLayer(kind: kind, contentID: slideID, items: []))
+            case .input(let ref):
+                layers.append(RenderLayer(kind: kind, contentID: UUID(hashing: "input:\(ref.id.rawValue)"), items: []))
             case nil:
                 break
             }
