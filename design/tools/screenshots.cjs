@@ -29,19 +29,22 @@ const SHOTS = [
   { file: "captions-phone", name: "captions-phone-tam-dung", state: "paused", sizes: [PHONE[0]] },
   { file: "captions-phone", name: "captions-phone-mat-ket-noi", state: "offline", sizes: [PHONE[0]] },
   { file: "captions-phone", name: "captions-phone-dung-cuon", state: "scrolled", sizes: [PHONE[0]] },
-  ...["a", "b", "c"].flatMap((k) => [
-    { file: "captions-output", name: `captions-output-${k}-trang-vi`, query: `style=${k}&bg=slide&lang=vi`, sizes: OUTPUT },
-    { file: "captions-output", name: `captions-output-${k}-video-en`, query: `style=${k}&bg=video&lang=en`, sizes: OUTPUT },
-    { file: "captions-output", name: `captions-output-${k}-chu-duoi-vi`, query: `style=${k}&bg=lower&lang=vi`, sizes: OUTPUT },
+  ...["b", "c", "khoi"].flatMap((k) => [
+    { file: "captions-output", name: `captions-output-${k}-trang-vi`, query: `style=${k}&pos=duoi&bg=slide&lang=vi`, sizes: OUTPUT },
+    { file: "captions-output", name: `captions-output-${k}-video-en`, query: `style=${k}&pos=duoi&bg=video&lang=en`, sizes: OUTPUT },
+    { file: "captions-output", name: `captions-output-${k}-chu-duoi-vi`, query: `style=${k}&pos=duoi&bg=lower&lang=vi`, sizes: OUTPUT },
   ]),
-  { file: "captions-output", name: "captions-output-vung", query: "style=a&bg=lower&lang=vi&guides=1", sizes: OUTPUT },
-  { file: "captions-output", name: "captions-output-qr", query: "style=a&bg=slide&lang=vi&qr=1", sizes: OUTPUT },
+  { file: "captions-output", name: "captions-output-khoi-mo-dun-vi", query: "style=khoi&pos=phai&bg=module&lang=vi", sizes: OUTPUT },
+  { file: "captions-output", name: "captions-output-khoi-mo-dun-en", query: "style=khoi&pos=phai&bg=module&lang=en&guides=1", sizes: OUTPUT },
+  { file: "captions-output", name: "captions-output-vung", query: "style=b&bg=lower&lang=vi&guides=1", sizes: OUTPUT },
+  { file: "captions-output", name: "captions-output-qr", query: "style=b&bg=slide&lang=vi&qr=1", sizes: OUTPUT },
   // TP.1m bổ sung (TB.2): trình soạn Cảnh đầu ra
   { file: "looks" },
   { file: "looks", name: "looks-dung-san", state: "builtin" },
   { file: "looks", name: "looks-de-chu", state: "overlap" },
   { file: "looks", name: "looks-da-ap-dung", state: "applied", sizes: [MAC[1]] },
   { file: "looks", name: "looks-dai-led", state: "strip" },
+  { file: "looks", name: "looks-khoi-phu-de", state: "khoi" },
   { file: "looks", name: "looks-cua-so-phat", state: "broadcast", sizes: [MAC[1]] },
   { file: "settings-outputs", name: "settings-outputs-canh", scroll: "#look-title" },
 ];
