@@ -36,6 +36,14 @@ const SHOTS = [
   ]),
   { file: "captions-output", name: "captions-output-vung", query: "style=a&bg=lower&lang=vi&guides=1", sizes: OUTPUT },
   { file: "captions-output", name: "captions-output-qr", query: "style=a&bg=slide&lang=vi&qr=1", sizes: OUTPUT },
+  // TP.1m bổ sung (TB.2): trình soạn Cảnh đầu ra
+  { file: "looks" },
+  { file: "looks", name: "looks-dung-san", state: "builtin" },
+  { file: "looks", name: "looks-de-chu", state: "overlap" },
+  { file: "looks", name: "looks-da-ap-dung", state: "applied", sizes: [MAC[1]] },
+  { file: "looks", name: "looks-dai-led", state: "strip" },
+  { file: "looks", name: "looks-cua-so-phat", state: "broadcast", sizes: [MAC[1]] },
+  { file: "settings-outputs", name: "settings-outputs-canh", scroll: "#look-title" },
 ];
 const only = process.argv.slice(2);
 (async () => {
@@ -62,7 +70,7 @@ const only = process.argv.slice(2);
       });
       if (r.overflow) problems.push(`${tag}: tràn ngang`);
       if (r.clipped.length) problems.push(`${tag}: chữ bị cắt không chú giải: ${r.clipped.slice(0, 4).join(" | ")}${r.clipped.length > 4 ? ` (+${r.clipped.length - 4})` : ""}`);
-      await page.screenshot({ path: `${dir}/screenshots/${name}-${w}${(shot.sizes || MAC) === MAC ? "-toi" : ""}.png` });
+      await page.screenshot({ path: `${dir}/screenshots/${name}-${w}${(shot.sizes || MAC).every((s) => MAC.includes(s)) ? "-toi" : ""}.png` });
       await page.close();
     }
   }

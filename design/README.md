@@ -77,6 +77,27 @@ Toạ độ theo TP.1: ngang cách mép 5%, đáy cách mép dưới 5%, cao t�
 4. **Ngôn ngữ của màn hình nhắc** để Tiếng Việt như mặc định ở TP.1; ảnh mẫu `stage-phu-de` cho thấy trường hợp người giảng nói tiếng Anh, đổi sang Tiếng Anh.
 5. Thêm vào `ui.css` các lớp `.tr*`, `.level`, `.cap-row`, `.lang`, `.cap-ref`, `.hold`, `.tog`, `.cap*`, `.qr-card`, `.stage-render__cap`, và chuyển khung cửa sổ Cài đặt (`.settings*`) từ `settings-outputs.html` vào `ui.css` để hai tab dùng chung. Không thêm màu hay bo góc mới.
 
+## TP.1m bổ sung: trình soạn Cảnh đầu ra (mẫu cho TB.2)
+
+Phuoc (2026-12-01) muốn tự dàn vị trí các thành phần trên màn LED, tham khảo OBS, và đã chọn phương án A (`plans/giai-doan-1b/README.md` mục 10). Màn LED của hội trường là 4K (3840 × 2160). Mẫu này là cơ sở để viết đặc tả TB.2.
+
+- `looks.html`: cửa sổ riêng **Cảnh đầu ra**. Bên trái là danh sách bố cục, gồm 4 bố cục dựng sẵn có khoá và các bố cục của Hội Thánh, cùng danh sách thành phần theo thứ tự trên dưới, có nút ẩn hiện và khoá chỗ. Ở giữa là khung vẽ đúng tỉ lệ đầu ra, có thước đo theo điểm ảnh thật và vùng an toàn 3%. Bên phải là ô X, Y, Rộng, Cao theo điểm ảnh, nút căn, cách nội dung lấp vùng, phần Kiểm tra bố cục và khung vẽ.
+- Kéo thả chạy thật trong mẫu: kéo để dời, kéo tay nắm để đổi cỡ (giữ ⇧ để giữ tỉ lệ), hút vào mép, tâm, vùng an toàn và mép vùng khác với ngưỡng 1%; giữ ⌘ để tắt hút tạm; phím mũi tên dời 1 điểm ảnh, thêm ⇧ để dời 10.
+- **Sửa mà hội chúng không thấy:** mọi chỉnh sửa nằm trên bản nháp. Thanh trên cùng ghi "Trên màn: …" (đèn cam) và "Bản nháp · n thay đổi". Bấm "Áp dụng lên màn" (⌘↵) thì hoà tan sang bố cục mới, và có Hoàn tác trong 4 giây.
+- Mỗi vùng hiện **nội dung thật**: hình Zoom, chữ Kinh Thánh co vào vùng kèm hệ số ("co 0,60×"), dải phụ đề kiểu A. "Chỉ khung" ẩn nội dung để dễ canh.
+- Phần Kiểm tra cảnh báo (vàng chanh) khi phụ đề đè lên ô chữ của trang chiếu, và có nút sửa một lần bấm. Vùng sát mép màn chỉ được báo trung tính, vì được phép.
+- Cửa sổ phát có bố cục riêng. Vùng Nguồn Zoom ở đó luôn trống để không gửi ngược hình Zoom vào Zoom.
+- `settings-outputs.html` thêm mục "Cảnh đầu ra": menu chọn bố cục cho màn LED và cho Cửa sổ phát, ô Khung vẽ (rộng × cao), nút mở trình soạn. Đây là điều khiển tạm của TB.1. Màn LED đổi sang 3840 × 2160.
+- Trạng thái mẫu: Bố cục dựng sẵn (chỉ xem, nút Nhân bản), Phụ đề đè chữ, Đã áp dụng, Dải LED dài (3840 × 1152), Cửa sổ phát.
+
+| Câu hỏi cho bạn | Đề xuất | Ưu | Khuyết |
+| --- | --- | --- | --- |
+| Trình soạn đặt ở đâu | **Cửa sổ riêng** (mẫu này), mở từ Cài đặt, Đầu ra và từ ⌘K | Khung vẽ đủ lớn để canh 4K; mở song song với màn Trực tiếp trên màn điều khiển | Thêm một cửa sổ phải quản lý |
+| | Thẻ trong Cài đặt, Đầu ra | Gọn, ít cửa sổ | Cửa sổ Cài đặt rộng 780 px, khung vẽ chỉ còn khoảng 600 px, khó kéo chính xác |
+| Chữ trang chiếu trong cột hẹp | Co đều (hệ số như mẫu), chữ dựng lại ở cỡ thật | Đúng thiết kế của mẫu trình bày, không vỡ dòng | Cột 30% màn 4K cho hệ số 0,6, chữ nhỏ; mẫu trình bày riêng cho cột là việc sau |
+
+Điểm lệch: thước, tay nắm, đường hút dùng lại kiểu của màn Soạn thảo. Màn hình nhắc chưa có bố cục ở bản này (TB.1), nên nút của nó bị tắt kèm chú giải. Độ mờ của vùng hiện nhưng bị tắt ("Có ở bản sau"). Không có cắt vùng và xoay (TB.1 mục "Không làm").
+
 ## Hướng 5 · Bàn trộn
 
 - Tối chuyên nghiệp, nút là khối rõ ràng, viền mọi điều khiển 1 px cùng một màu, bo 6 px.

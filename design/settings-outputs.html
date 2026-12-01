@@ -63,7 +63,7 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
         <span class="form-row__label"><b>MacBook Pro, màn tích hợp</b><span>1512 × 982 · 120 Hz · đang chứa cửa sổ Hệ thống</span></span>
         <span class="form-row__control"><span class="pill pill--neutral" data-tip="Kéo cửa sổ Hệ thống sang màn khác nếu muốn dùng màn này làm đầu ra" data-tip-pos="left"><svg class="i i--sm" aria-hidden="true"><use href="#i-lock"/></svg>Không gán được</span></span></div>
       <div class="form-row disp-row"><span class="disp-row__n">2</span>
-        <span class="form-row__label"><b>Bộ xử lý LED (HDMI)</b><span>1920 × 1080 · 60 Hz</span></span>
+        <span class="form-row__label"><b>Bộ xử lý LED (HDMI)</b><span>3840 × 2160 · 60 Hz</span></span>
         <span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Vai của màn 2"><button class="is-selected">Đầu ra chính</button><button>Màn hình nhắc</button><button>Không dùng</button></div></span></div>
       <div class="form-row disp-row"><span class="disp-row__n">3</span>
         <span class="form-row__label"><b>Màn bục giảng (DisplayPort)</b><span>1920 × 1080 · 60 Hz</span></span>
@@ -77,6 +77,28 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
       <span class="note">Mỗi màn hiện số lớn trong 3 giây để bạn biết màn nào là màn nào.</span>
     </div>
     <p class="note"><svg class="i i--sm" aria-hidden="true"><use href="#i-display"/></svg>Chọn "Đầu ra chính" cho màn khác thì màn đang giữ vai đó tự chuyển sang "Không dùng".</p>
+
+    <section aria-labelledby="look-title">
+      <h2 class="form-title" id="look-title">Cảnh đầu ra</h2>
+      <div class="form-group">
+        <div class="form-row">
+          <span class="form-row__label"><b>Đầu ra chính · màn LED</b><span>Thành phần nào hiện ở đâu: trang chiếu, nền, Nguồn Zoom, phụ đề.</span></span>
+          <span class="form-row__control"><select class="select" style="width:230px" aria-label="Cảnh đầu ra của màn LED"><option>Chúa Nhật · Zoom bên trái</option><option>Toàn màn</option><option>Nguồn bên trái, chữ bên phải</option><option>Nguồn toàn màn, chữ dải dưới</option><option>Chữ toàn màn, phụ đề dải dưới</option><option>Giáng Sinh · chữ lớn</option></select></span>
+        </div>
+        <div class="form-row">
+          <span class="form-row__label"><b>Khung vẽ của màn LED</b><span>Theo màn đang gắn. Màn LED dị hình thì nhập số điểm ảnh thật.</span></span>
+          <span class="form-row__control"><input class="input input--num" style="width:76px" value="3840" aria-label="Rộng khung vẽ"><span class="faint">×</span><input class="input input--num" style="width:76px" value="2160" aria-label="Cao khung vẽ"><span class="faint" style="font-size:var(--fs-12)">px</span></span>
+        </div>
+        <div class="form-row">
+          <span class="form-row__label"><b>Cửa sổ phát</b><span>Bố cục riêng cho hình gửi vào Zoom.</span></span>
+          <span class="form-row__control"><select class="select" style="width:230px" aria-label="Cảnh đầu ra của cửa sổ phát"><option>Toàn màn</option><option>Chữ toàn màn, phụ đề dải dưới</option></select></span>
+        </div>
+      </div>
+      <div style="display:flex;gap:var(--sp-3);align-items:center;flex-wrap:wrap;margin-top:var(--sp-3)">
+        <a class="btn" href="looks.html" data-icon="look">Mở trình soạn Cảnh đầu ra</a>
+        <span class="note">Kéo thả vùng trên khung vẽ đúng tỉ lệ màn, sửa trên bản nháp rồi mới Áp dụng.</span>
+      </div>
+    </section>
 
     <section aria-labelledby="bc-title">
       <h2 class="form-title" id="bc-title">Phát cho Zoom và phần mềm họp</h2>
