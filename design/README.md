@@ -15,6 +15,11 @@ Mở trực tiếp bằng trình duyệt, không cần máy chủ, không tải 
 | `settings-outputs.html` | Cài đặt đầu ra, âm thanh media, thư mục thư viện |
 | `stage.html` | Màn hình nhắc (hình ra đầu ra, luôn nền đen) |
 | `tokens.css`, `ui.css`, `ui.js`, `data.js` | Biến thiết kế, thành phần, biểu tượng và thanh duyệt, dữ liệu mẫu |
+| `translation.html` | Bảng Phiên dịch: mọi trạng thái cạnh nhau, đúng bề rộng cột phải (TP.1m) |
+| `settings-translation.html` | Cài đặt, tab Phiên dịch (TP.1m) |
+| `captions-output.html` | Phụ đề trên đầu ra 1920×1080, ba kiểu A/B/C, thẻ mã QR (TP.1m). Tham số `?style=a|b|c&bg=slide|video|lower&lang=vi|en&qr=1&guides=1` |
+| `captions-phone.html` | Trang phụ đề trên điện thoại, máy tính bảng (TP.1m, làm thật ở TP.7) |
+| `translation.js` | Dựng khối Phiên dịch, dùng chung cho `live.html` và `translation.html` |
 | `huong/` | Năm hướng thẩm mỹ đã đưa Phuoc chọn ở bước 1 (lưu để tham khảo) |
 | `tools/screenshots.cjs`, `tools/contrast.cjs` | Chụp ảnh mọi màn (danh sách `SHOTS`) và kiểm tràn, lỗi console, chữ bị cắt; kiểm tương phản |
 | `screenshots/` | `<màn>-<rộng>-toi.png`, 1280×800, 1512×945, 1920×1080, `deviceScaleFactor: 2`. Chỉ giao diện tối (Phuoc bỏ giao diện sáng 2026-11-28); ảnh sáng cũ đã xoá |
@@ -29,6 +34,48 @@ Theo `plans/giai-doan-1b/TZ.1-cua-so-phat.md`. Ảnh: `settings-outputs-phat-*.p
 - **Thanh công cụ Trực tiếp:** chỉ báo "Phát" cạnh chỉ báo khung hình. Tắt thì không hiện; đang mở thì đèn `--ok` thở; có vấn đề thì đèn, viền và chữ `--late`, chú giải nêu lý do ("Cửa sổ phát nhỏ hơn 1280×720, chữ trên Zoom sẽ mờ", "Hệ thống đang bị ẩn, Zoom có thể mất hình"). Khi Hệ thống bị ẩn còn có thanh cảnh báo với nút "Hiện lại Hệ thống".
 - Không dùng cam đất cho chỉ báo này (cam đất là "đang lên màn"). Thêm vào `ui.css` hai lớp nhỏ dùng biến sẵn có: `.lamp.is-late` và `.meter--text`. Không thêm màu, cỡ chữ, bo góc mới.
 - Thanh duyệt mẫu có thêm trạng thái: "Cửa sổ phát tắt", "Cửa sổ phát nhỏ", "Hệ thống bị ẩn" (Trực tiếp); "Cửa sổ phát tắt", "Cách chia sẻ trong Zoom" (Cài đặt).
+
+## TP.1m Phiên dịch trực tiếp (mẫu)
+
+Theo `plans/giai-doan-1b/TP.1m-mau-giao-dien-phien-dich.md`. Không có biểu tượng lấp lánh, không gradient, không chữ "AI": tên tính năng là "Phiên dịch".
+
+### Các màn
+
+| Màn | Ở đâu | Ảnh |
+| --- | --- | --- |
+| Bảng Phiên dịch ở cột phải màn Trực tiếp | `live.html` (trạng thái "Phiên dịch: …" trên thanh duyệt mẫu; `⌥T`, `⌥P`, `⌥⌫` chạy được) và `translation.html` (8 trạng thái cạnh nhau) | `live-*-toi.png`, `live-phien-dich-*-toi.png`, `translation-*-toi.png` |
+| Cài đặt, tab Phiên dịch | `settings-translation.html` (trạng thái: nghe thử, khoá sai, sửa một mục, hỏi trước khi xoá, Hoàn tác) | `settings-translation-*-toi.png` |
+| Phụ đề trên đầu ra | `captions-output.html` | `captions-output-{a,b,c}-{trang-vi,video-en,chu-duoi-vi}-1920.png`, `captions-output-vung-1920.png`, `captions-output-qr-1920.png` |
+| Phụ đề trên màn hình nhắc | `stage.html`, trạng thái "Phụ đề thay ghi chú" | `stage-phu-de-*-toi.png` |
+| Trang phụ đề trên điện thoại | `captions-phone.html` (chờ buổi nhóm, tạm dừng, mất kết nối, đã dừng cuộn) | `captions-phone-{390,820,1280}.png`, `captions-phone-*-390.png` |
+
+### Cách đọc bảng Phiên dịch
+
+- Đèn trạng thái: xanh lá thở là **đang nghe** (tiếng vào, chưa phải "đang lên màn" nên không dùng cam đất); xám là tạm dừng hoặc đang hát; vàng chanh là mất kết nối; vòng rỗng là chưa thiết lập.
+- Lời gốc ở trên, bản dịch ở dưới, nhãn `EN`, `VI` ở dòng đầu mỗi nhóm. Dòng nháp mờ hơn. Dòng lấy nguyên văn Kinh Thánh có dấu sách kèm địa chỉ và bản dịch. Dòng nghe chưa rõ mờ, ghi "không lên màn".
+- Dòng đang giữ lại có thanh đếm mảnh và "Lên màn sau 1,2 giây"; bấm Chặn dòng (`⌥⌫`) thì dòng bị gạch và ghi "Đã chặn, không lên màn".
+- "Phụ đề lên": mỗi nơi một nút bật tắt kèm ngôn ngữ đích (Đầu ra chính, Cửa sổ phát, Zoom, Màn hình nhắc, Điện thoại kèm số người đang xem). Bật là nền cam đất nhạt: phụ đề đang lên nơi đó. Công tắc "Thẻ mã QR trên đầu ra" ở cuối.
+- Thu gọn: bấm mũi tên đầu khối, còn một dòng gồm đèn, "Phiên dịch", mức âm và nút Tạm dừng (hoặc Bật, Tiếp tục).
+- Xem trước Đầu ra chính trên màn Trực tiếp hiện luôn dải phụ đề (kiểu A) khi phụ đề đang lên đầu ra chính; Tập dượt thì không hiện, theo TP.1.
+
+### Phụ đề trên đầu ra
+
+Toạ độ theo TP.1: ngang cách mép 5%, đáy cách mép dưới 5%, cao tối đa 18%, chữ 4,2% chiều cao khung (45 px ở 1080), phông của mẫu trình bày, căn giữa, tối đa 2 dòng.
+
+- **Kiểu A, dải theo chữ:** mỗi dòng một dải than chì 70% ôm sát chữ, bo nhẹ. Gọn, ít che hình nhất. *Ưu:* đọc tốt trên mọi nền, che ít. *Khuyết:* hai dòng dài ngắn khác nhau thì mép dải so le.
+- **Kiểu B, dải suốt ngang:** một dải than chì 70% suốt chiều rộng, cao cố định. *Ưu:* vững, giống phụ đề truyền hình, mép luôn thẳng. *Khuyết:* che nhiều hình nhất, kể cả khi chỉ có một dòng ngắn.
+- **Kiểu C, viền chữ:** không dải, chữ có viền đen và bóng. *Ưu:* thoáng nhất, hợp video. *Khuyết:* trên nền sáng nhiều chi tiết (video bình minh) vẫn kém rõ hơn A và B; viền làm chữ dày.
+- **Khuyến nghị: A.** Đọc chắc như B nhưng che ít hơn, hợp màn LED lớn. TP.1 đặt A làm mặc định cho tới khi bạn chọn.
+- **Trang có chữ ở nửa dưới:** khi phụ đề đang hiện, vùng chữ của trang lùi lên trên vùng phụ đề (thêm lề dưới 14% bề rộng), nên phụ đề không bao giờ đè chữ bài. Xem `captions-output-vung-1920.png` (đường gạch: vùng chữ của trang và vùng phụ đề).
+- **Thẻ mã QR:** góc dưới phải, cùng hàng với phụ đề; khi có thẻ, phụ đề chừa lề hai bên 14% để vẫn căn giữa và không chạm thẻ. Mã trong mẫu là mã giả (ba ô định vị thật, phần giữa ngẫu nhiên); ứng dụng sinh mã thật.
+
+### Điểm lệch và điều cần bạn quyết
+
+1. **Cỡ chữ mới trên trang điện thoại:** phụ đề cần chữ lớn hơn thang hiện có. Dùng 16, 20, 26, 32 px (A− A+), trong đó **20 và 32 là cỡ mới**, chỉ cho trang phụ đề điện thoại. Mặc định 20.
+2. **Màu dải phụ đề** là than chì `rgb(18 19 24 / 0.7)` (chính `--bg-panel` với độ mờ 70%, như TP.1 ghi) và chữ trắng: là hình ra đầu ra, không phải màu giao diện, giống nền mẫu trình bày. Tương phản chữ trắng trên dải này tối thiểu **6,9:1** kể cả khi nền phía sau trắng hoàn toàn (kiểu A và B). Kiểu C không có dải nên không bảo đảm được con số này.
+3. **Tên dịch vụ** "Google Cloud" trong Cài đặt chỉ là ví dụ; dịch vụ thật chốt ở TP.0.
+4. **Ngôn ngữ của màn hình nhắc** để Tiếng Việt như mặc định ở TP.1; ảnh mẫu `stage-phu-de` cho thấy trường hợp người giảng nói tiếng Anh, đổi sang Tiếng Anh.
+5. Thêm vào `ui.css` các lớp `.tr*`, `.level`, `.cap-row`, `.lang`, `.cap-ref`, `.hold`, `.tog`, `.cap*`, `.qr-card`, `.stage-render__cap`, và chuyển khung cửa sổ Cài đặt (`.settings*`) từ `settings-outputs.html` vào `ui.css` để hai tab dùng chung. Không thêm màu hay bo góc mới.
 
 ## Hướng 5 · Bàn trộn
 

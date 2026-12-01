@@ -17,6 +17,25 @@ const SHOTS = [
   // TZ.1: cửa sổ phát
   { file: "settings-outputs", name: "settings-outputs-phat", scroll: "#bc-title" },
   { file: "live", name: "live-phat-nho", state: "broadcast-small" },
+  // TP.1m: phiên dịch
+  { file: "translation" },
+  { file: "live", name: "live-phien-dich", state: "tr-holding", scroll: "#tr-host" },
+  { file: "settings-translation" },
+  { file: "settings-translation", name: "settings-translation-an-toan", scroll: "#g-safe" },
+  { file: "settings-translation", name: "settings-translation-xoa", state: "confirm" },
+  { file: "stage", name: "stage-phu-de", state: "captions" },
+  { file: "captions-phone", sizes: PHONE },
+  { file: "captions-phone", name: "captions-phone-cho", state: "waiting", sizes: [PHONE[0]] },
+  { file: "captions-phone", name: "captions-phone-tam-dung", state: "paused", sizes: [PHONE[0]] },
+  { file: "captions-phone", name: "captions-phone-mat-ket-noi", state: "offline", sizes: [PHONE[0]] },
+  { file: "captions-phone", name: "captions-phone-dung-cuon", state: "scrolled", sizes: [PHONE[0]] },
+  ...["a", "b", "c"].flatMap((k) => [
+    { file: "captions-output", name: `captions-output-${k}-trang-vi`, query: `style=${k}&bg=slide&lang=vi`, sizes: OUTPUT },
+    { file: "captions-output", name: `captions-output-${k}-video-en`, query: `style=${k}&bg=video&lang=en`, sizes: OUTPUT },
+    { file: "captions-output", name: `captions-output-${k}-chu-duoi-vi`, query: `style=${k}&bg=lower&lang=vi`, sizes: OUTPUT },
+  ]),
+  { file: "captions-output", name: "captions-output-vung", query: "style=a&bg=lower&lang=vi&guides=1", sizes: OUTPUT },
+  { file: "captions-output", name: "captions-output-qr", query: "style=a&bg=slide&lang=vi&qr=1", sizes: OUTPUT },
 ];
 const only = process.argv.slice(2);
 (async () => {
@@ -30,7 +49,7 @@ const only = process.argv.slice(2);
       const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
       page.on("console", (m) => m.type() === "error" && problems.push(`${tag}: console ${m.text()}`));
       page.on("pageerror", (e) => problems.push(`${tag}: ${e.message}`));
-      await page.goto(`file://${dir}/${shot.file}.html?theme=dark&shot=1${shot.state ? `&state=${shot.state}` : ""}`);
+      await page.goto(`file://${dir}/${shot.file}.html?theme=dark&shot=1${shot.state ? `&state=${shot.state}` : ""}${shot.query ? `&${shot.query}` : ""}`);
       await page.evaluate(() => document.fonts.ready);
       if (shot.scroll) await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "start" }), shot.scroll);
       await page.waitForTimeout(150);

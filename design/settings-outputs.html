@@ -9,17 +9,8 @@
 <script>window.MOCK_STATES = [["identify", "Hiện số trên màn"], ["unplugged", "Màn bị rút"], ["broadcast-off", "Cửa sổ phát tắt"], ["zoom-help", "Cách chia sẻ trong Zoom"]];</script>
 <script src="ui.js"></script>
 <style>
-/* Cửa sổ Cài đặt có kích thước cố định như Cài đặt của macOS, đặt giữa nền mẫu */
+/* Cửa sổ Cài đặt đặt giữa nền mẫu; khung cửa sổ ở ui.css (.settings) */
 body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
-.settings { width: min(780px, 100%); height: min(720px, calc(100vh - 48px)); border-radius: var(--r-pop); border: 1px solid var(--line-strong); box-shadow: var(--shadow-pop); }
-.settings .toolbar { height: auto; flex-direction: column; align-items: stretch; gap: 0; padding: 10px 14px 0; }
-.settings__top { display: flex; align-items: center; }
-.settings__top .toolbar__title { flex: 1; text-align: center; margin-right: 52px; }
-.settings__tabs { display: flex; justify-content: center; gap: 4px; padding: 8px 0 10px; }
-.settings__tabs button { width: 92px; display: grid; justify-items: center; gap: 3px; padding: 6px 0; border: 1px solid transparent; border-radius: var(--r); background: none; color: var(--text-2); font-size: var(--fs-12); font-weight: var(--fw-semibold); }
-.settings__tabs button:hover { color: var(--text); background: var(--bg-hover); }
-.settings__tabs .is-selected { color: var(--accent); border-color: var(--line-strong); background: var(--bg-raised); }
-.settings__body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-5) var(--sp-6) var(--sp-6); display: grid; gap: var(--sp-5); align-content: start; }
 .map { position: relative; height: 210px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-stage); overflow: hidden;
   background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 16px 16px; }
 .disp { position: absolute; display: grid; place-items: center; align-content: center; gap: 2px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-raised); text-align: center; font-size: var(--fs-11); color: var(--text-2); }

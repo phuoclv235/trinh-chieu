@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f13">
+<title>Phụ đề buổi nhóm · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["waiting", "Chờ buổi nhóm"], ["paused", "Đang tạm dừng"], ["offline", "Mất kết nối"], ["scrolled", "Đã dừng cuộn"]];</script>
+<script src="ui.js"></script>
+<style>
+/* Trang web do Hệ thống phục vụ trong mạng nội bộ (TP.7). Hội chúng quét mã QR, không đăng nhập, không quảng cáo.
+   Kiểm 390, 820, 1280 px. Cỡ chữ phụ đề: 16, 20, 26, 32 px (20 và 32 là cỡ mới, xem README). */
+html, body { background: var(--bg-window); }
+body { --cap-size: 20px; display: flex; flex-direction: column; min-height: 100%; height: auto; }
+.ph-head { position: sticky; top: 0; z-index: 10; display: grid; gap: var(--sp-3); padding: calc(var(--sp-3) + env(safe-area-inset-top)) var(--sp-4) var(--sp-3); background: var(--bg-panel); border-bottom: 1px solid var(--line); }
+.ph-head__top { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.ph-head__name { min-width: 0; display: grid; }
+.ph-head__name b { font-size: var(--fs-15); font-weight: var(--fw-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-head__name span { font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-live { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; }
+.ph-live.is-late { color: var(--late); }
+.ph-controls { display: flex; gap: var(--sp-2); }
+.ph-controls .seg { flex: 1 1 auto; height: 36px; }
+.ph-controls .seg button { flex: 1 1 0; justify-content: center; font-size: var(--fs-13); padding: 0 var(--sp-2); }
+.ph-size { display: flex; flex: none; }
+.ph-size button { width: 44px; height: 36px; border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--text); font-weight: var(--fw-semibold); font-size: var(--fs-13); }
+.ph-size button:first-child { border-radius: var(--r) 0 0 var(--r); }
+.ph-size button:last-child { border-radius: 0 var(--r) var(--r) 0; border-left: 0; }
+.ph-size button:disabled { color: var(--text-disabled); }
+.ph-stream { flex: 1 1 auto; width: 100%; max-width: 760px; margin: 0 auto; padding: var(--sp-5) var(--sp-4) 120px; display: flex; flex-direction: column; gap: 0.7em; font-size: var(--cap-size); }
+.ph-line { margin: 0; font-size: 1em; line-height: 1.5; color: var(--text-3); transition: color var(--dur-slow) var(--ease); text-wrap: pretty; }
+.ph-line.is-recent { color: var(--text-2); }
+.ph-line.is-latest { color: var(--text); }
+.ph-line .cap-ref { font-size: var(--fs-12); height: 20px; margin-left: 6px; vertical-align: 2px; }
+.ph-time { font: var(--fs-11) var(--font-num); color: var(--text-3); margin-top: var(--sp-2); }
+.ph-note { margin: auto; display: grid; gap: var(--sp-2); justify-items: center; text-align: center; color: var(--text-2); font-size: var(--fs-15); max-width: 340px; padding: var(--sp-8) 0; }
+.ph-note b { font-size: var(--fs-16); color: var(--text); }
+.ph-status { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-panel); font-size: var(--fs-13); color: var(--text-2); }
+.ph-status.is-late { border-color: var(--late); color: var(--late); }
+.ph-jump { position: fixed; left: 50%; bottom: calc(var(--sp-6) + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; height: 40px; padding: 0 var(--sp-4); border-radius: 20px; box-shadow: var(--shadow-pop); font-size: var(--fs-13); }
+.ph-foot { padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); font-size: var(--fs-11); color: var(--text-3); text-align: center; }
+@media (min-width: 700px) {
+  .ph-head { padding-left: var(--sp-6); padding-right: var(--sp-6); }
+  .ph-head { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .ph-controls .seg { flex: none; }
+  .ph-controls .seg button { flex: none; padding: 0 var(--sp-4); }
+}
+</style>
+</head>
+<body>
+<header class="ph-head">
+  <div class="ph-head__top">
+    <div class="ph-head__name"><b id="ph-church"></b><span id="ph-service"></span></div>
+    <span class="ph-live" id="ph-live" role="status"><i class="lamp is-ok"></i><span>Trực tiếp</span></span>
+  </div>
+  <div class="ph-controls">
+    <div class="seg" role="radiogroup" aria-label="Ngôn ngữ phụ đề" id="ph-lang">
+      <button class="is-selected" data-lang="vi" role="radio" aria-checked="true">Tiếng Việt</button>
+      <button data-lang="en" role="radio" aria-checked="false">English</button>
+      <button data-lang="src" role="radio" aria-checked="false">Lời gốc</button>
+    </div>
+    <div class="ph-size"><button id="ph-smaller" aria-label="Chữ nhỏ hơn">A−</button><button id="ph-bigger" aria-label="Chữ lớn hơn">A+</button></div>
+  </div>
+</header>
+<main class="ph-stream" id="ph-stream" aria-live="polite" aria-label="Phụ đề"></main>
+<button class="btn btn--primary ph-jump" id="ph-jump" hidden>Về dòng mới nhất</button>
+<footer class="ph-foot">Phụ đề dịch tự động, có thể chưa chính xác. Câu Kinh Thánh lấy nguyên văn từ bản dịch.</footer>
+<script src="data.js"></script>
+<script>
+(function () {
+  const C = window.TC_DATA.captions, root = document.documentElement, $ = (s) => document.querySelector(s);
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const SIZES = [16, 20, 26, 32];
+  let lang = "vi", size = 1, shown = C.segments.length, follow = true;
+  $("#ph-church").textContent = C.church;
+  $("#ph-service").textContent = C.service;
+  // Lời gốc là tiếng người đang nói: đoạn mẫu do diễn giả nói tiếng Anh
+  const textOf = (s) => (lang === "vi" ? s.vi : s.en);
+  const refOf = (s) => (s.ref && lang === "vi" ? `<span class="cap-ref"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>${esc(s.ref)}</span>` : s.ref ? `<span class="cap-ref"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>John 3:16 · KJV</span>` : "");
+
+  function render() {
+    const st = root.getAttribute("data-state") || "";
+    const stream = $("#ph-stream");
+    const live = $("#ph-live");
+    live.className = "ph-live" + (st === "offline" ? " is-late" : "");
+    live.innerHTML = st === "waiting" ? '<i class="lamp is-idle"></i><span>Chưa bắt đầu</span>' : st === "paused" ? '<i class="lamp"></i><span>Tạm dừng</span>' : st === "offline" ? '<i class="lamp is-late"></i><span>Mất kết nối</span>' : '<i class="lamp is-ok"></i><span>Trực tiếp</span>';
+    if (st === "waiting") {
+      stream.innerHTML = `<div class="ph-note"><b>Buổi nhóm chưa bắt đầu</b><span>Phụ đề sẽ hiện ở đây khi ban truyền thông bật phiên dịch. Bạn cứ để trang này mở.</span></div>`;
+      $("#ph-jump").hidden = true;
+      return;
+    }
+    const segs = C.segments.slice(0, shown);
+    const n = segs.length;
+    stream.innerHTML = `<div class="ph-time">${esc(segs[0].at)}</div>` + segs.map((s, i) => {
+      const cls = i === n - 1 ? "is-latest" : i >= n - 3 ? "is-recent" : "";
+      return `<p class="ph-line ${cls}">${esc(textOf(s))}${refOf(s)}</p>`;
+    }).join("") +
+      (st === "paused" ? `<div class="ph-status"><i class="lamp"></i>Phiên dịch đang tạm dừng. Phụ đề sẽ tiếp tục ngay khi được bật lại.</div>` : "") +
+      (st === "offline" ? `<div class="ph-status is-late"><i class="lamp is-late"></i>Mất kết nối với Hệ thống, đang nối lại. Kiểm tra bạn vẫn dùng Wi-Fi của Hội Thánh.</div>` : "");
+    TC.fill(stream);
+    $("#ph-jump").hidden = st !== "scrolled" && follow;
+    if (st === "scrolled") { follow = false; window.scrollTo(0, 0); }
+    else if (follow) window.scrollTo(0, document.body.scrollHeight);
+  }
+  function setSize(d) {
+    size = Math.max(0, Math.min(SIZES.length - 1, size + d));
+    document.body.style.setProperty("--cap-size", SIZES[size] + "px");
+    $("#ph-smaller").disabled = size === 0; $("#ph-bigger").disabled = size === SIZES.length - 1;
+  }
+  $("#ph-lang").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    lang = b.dataset.lang;
+    document.querySelectorAll("#ph-lang button").forEach((x) => { x.classList.toggle("is-selected", x === b); x.setAttribute("aria-checked", x === b); });
+    render();
+  });
+  $("#ph-smaller").onclick = () => setSize(-1);
+  $("#ph-bigger").onclick = () => setSize(1);
+  // Chạm vào dòng chảy để dừng cuộn; cuộn tới cuối thì tự theo lại
+  $("#ph-stream").addEventListener("click", () => { follow = false; $("#ph-jump").hidden = false; });
+  window.addEventListener("scroll", () => {
+    const atEnd = innerHeight + scrollY >= document.body.scrollHeight - 4;
+    if (atEnd && !follow) { follow = true; $("#ph-jump").hidden = true; }
+  }, { passive: true });
+  $("#ph-jump").onclick = () => { follow = true; root.removeAttribute("data-state"); render(); };
+  document.addEventListener("mockstate", () => { follow = root.getAttribute("data-state") !== "scrolled"; render(); });
+  setSize(0);
+  render();
+  // Mô phỏng dòng mới đến (không chạy khi chụp ảnh)
+  if (!root.hasAttribute("data-shot")) {
+    shown = 3; render();
+    setInterval(() => { if (!root.getAttribute("data-state") && shown < C.segments.length) { shown++; render(); } }, 3000);
+  }
+})();
+</script>
+</body>
+</html>

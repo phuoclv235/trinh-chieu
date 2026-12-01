@@ -6,7 +6,7 @@
 <title>Trực tiếp · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"]];</script>
+<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Dàn trang riêng của màn Trực tiếp: ba cột, cột phải cố định 320 px */
@@ -144,6 +144,7 @@
         </div>
         <div class="layer-actions"><button class="btn btn--block" id="clear-all">Xoá tất cả<span class="kbd">F1</span></button></div>
       </div>
+      <div id="tr-host"></div>
       <div class="block" style="border-bottom:0">
         <div class="block__label">Giờ thật<span>Chúa Nhật 30/11/2026</span></div>
         <div class="clock__time" id="clock">9:12:48</div>
@@ -174,6 +175,7 @@
 </div>
 
 <script src="data.js"></script>
+<script src="translation.js"></script>
 <script>
 (function () {
   const D = window.TC_DATA, $ = (s) => document.querySelector(s), root = document.documentElement;
@@ -222,10 +224,12 @@
     }).join("");
     const cur = slides[live], nxt = slides[live + 1];
     $("#pv-text").textContent = textOn ? cur.text : "";
+    renderCaption();
     $("#node-text").textContent = textOn ? cur.text.split("\n")[0] : "Trống";
     $("#count").textContent = `Trang ${String(live + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
     $("#pv-stage").innerHTML = `<div class="stage-render"><p class="stage-render__item">${D.song.title} · ${cur.label}</p><p class="stage-render__clock">09:12:48</p>` +
-      `<p class="stage-render__cur">${esc(cur.text)}</p><p class="stage-render__next">${nxt ? esc(nxt.text) : "Tiếp theo: Thi Thiên 23:1-6"}</p><p class="stage-render__note">${D.song.notes[live] || ""}</p></div>`;
+      `<p class="stage-render__cur">${esc(cur.text)}</p><p class="stage-render__next">${nxt ? esc(nxt.text) : "Tiếp theo: Thi Thiên 23:1-6"}</p>` +
+      (root.getAttribute("data-state") === "stage-captions" ? stageCaption() : `<p class="stage-render__note">${D.song.notes[live] || ""}</p>`) + `</div>`;
   }
   $("#grid").addEventListener("click", (e) => { const c = e.target.closest(".slide-card"); if (c) { live = +c.dataset.i; textOn = true; setLayer("text", true); render(); } });
 
@@ -249,6 +253,31 @@
     clearTimeout(toast.t); toast.t = setTimeout(() => ($("#toast-host").innerHTML = ""), 4000);
   }
 
+  // Phiên dịch: khối ở cột phải, phụ đề trên xem trước đầu ra chính (kiểu A, chờ Phuoc chọn)
+  const C = D.captions;
+  let trState = "listening", programCaption = true;
+  function renderTr() {
+    $("#tr-host").innerHTML = TC_TR.panel(trState, { qr: false });
+    TC.fill($("#tr-host"));
+    renderCaption();
+  }
+  function renderCaption() {
+    const fr = document.querySelector("#pv-main .slide-render");
+    fr.querySelector(".cap")?.remove();
+    const show = programCaption && (trState === "listening" || trState === "holding") && root.getAttribute("data-state") !== "rehearsal";
+    fr.classList.toggle("has-cap", show);
+    if (show) fr.insertAdjacentHTML("beforeend", `<div class="cap cap--a"><p class="cap__text"><span class="cap__run">${esc(trState === "holding" ? C.segments[5].vi : C.segments[2].vi + "\n" + C.segments[3].vi)}</span></p></div>`);
+  }
+  function stageCaption() {
+    return `<div class="stage-render__cap"><span>Phụ đề · Tiếng Anh</span>${esc(C.held.en)}</div>`;
+  }
+  TC_TR.wire($("#tr-host"), (act, out, on) => {
+    if (act === "out" && out === "program") { programCaption = on; renderCaption(); }
+    if (act === "pause") { trState = trState === "paused" ? "listening" : "paused"; renderTr(); }
+    if (act === "start" || act === "resume") { trState = "listening"; renderTr(); }
+    if (act === "block") toast("Đã chặn dòng, không lên màn");
+  });
+
   // Trạng thái
   function applyState() {
     const st = root.getAttribute("data-state") || "";
@@ -270,6 +299,8 @@
     $(".banner__text").textContent = st === "broadcast-hidden" ? "Hệ thống đang bị ẩn, Zoom có thể mất hình của Cửa sổ phát." : 'Màn "Máy chiếu phụ" vừa bị rút ra. Đầu ra chính vẫn chạy trên bộ xử lý LED.';
     $("#banner-action").textContent = st === "broadcast-hidden" ? "Hiện lại Hệ thống" : "Chọn lại màn hình";
     renderLib(st === "scripture" ? "scripture" : "songs");
+    trState = st.startsWith("tr-") ? st.slice(3) : "listening";
+    renderTr(); render();
     TC.fill();
   }
   const setState = (v) => { if (v) root.setAttribute("data-state", v); else root.removeAttribute("data-state"); applyState(); };
@@ -286,6 +317,9 @@
     if (e.key === "Escape") { if (!$("#palette").hidden) setState(""); return; }
     if (!$("#palette").hidden && e.key === "Enter") { live = 0; render(); setState(""); toast("Giăng 3:16 đã lên màn (mẫu)"); return; }
     if (TC.isTyping(e)) return;
+    if (e.altKey && e.code === "KeyT") { e.preventDefault(); trState = trState === "off" ? "listening" : "off"; renderTr(); return; }
+    if (e.altKey && e.code === "KeyP") { e.preventDefault(); trState = trState === "paused" ? "listening" : "paused"; renderTr(); return; }
+    if (e.altKey && e.key === "Backspace") { e.preventDefault(); if (TC_TR.blockHeld($("#tr-host"))) toast("Đã chặn dòng, không lên màn"); return; }
     if (meta && e.key.toLowerCase() === "r") { e.preventDefault(); $("#btn-rehearsal").click(); return; }
     if (meta && e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); $("#btn-freeze").click(); return; }
     if (["ArrowRight", "ArrowDown", " ", "PageDown"].includes(e.key)) { e.preventDefault(); live = Math.min(slides.length - 1, live + 1); textOn = true; setLayer("text", true); render(); }

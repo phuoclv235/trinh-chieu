@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phiên dịch · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script src="ui.js"></script>
+<style>
+/* Trang trình bày mọi trạng thái của bảng Phiên dịch, mỗi bảng đúng bề rộng cột phải (320 px). Chỉ dàn trang. */
+body { background: var(--bg-window); height: auto; }
+.page { max-width: 1880px; margin: 0 auto; padding: var(--sp-8) var(--sp-6) 96px; display: grid; gap: var(--sp-6); }
+.page > header h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-26); font-weight: var(--fw-bold); letter-spacing: -0.025em; }
+.page > header p { margin: 6px 0 0; color: var(--text-2); max-width: 760px; }
+.states { display: grid; grid-template-columns: repeat(auto-fill, var(--rail-right)); gap: var(--sp-6) var(--sp-5); align-items: start; justify-content: start; }
+.state { display: grid; gap: var(--sp-2); }
+.state__name { font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.state__name span { font-weight: var(--fw-regular); color: var(--text-3); }
+.state__frame { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-panel); overflow: hidden; }
+.state__frame > .block { border-bottom: 0; }
+.keys { display: flex; gap: var(--sp-5); flex-wrap: wrap; font-size: var(--fs-12); color: var(--text-3); }
+.keys span { display: inline-flex; gap: 6px; align-items: center; }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>Bảng Phiên dịch</h1>
+    <p>Khối ở cột phải màn Trực tiếp, dưới Luồng tín hiệu. Mỗi ô dưới đây là một trạng thái, đúng bề rộng cột (320 px). Bấm mũi tên ở đầu khối để thu gọn thành một dòng; bấm các nơi trong "Phụ đề lên" để bật tắt; ở trạng thái "Dòng đang giữ lại", bấm Chặn dòng để chặn dòng chờ.</p>
+  </header>
+  <div class="keys" aria-label="Phím tắt đề nghị, chốt ở TP.4">
+    <span><span class="kbd">⌥T</span> bật, tắt phiên dịch</span>
+    <span><span class="kbd">⌥P</span> tạm dừng</span>
+    <span><span class="kbd">⌥⌫</span> chặn dòng đang giữ</span>
+  </div>
+  <div class="states" id="states"></div>
+</main>
+<script src="data.js"></script>
+<script src="translation.js"></script>
+<script>
+(function () {
+  const STATES = [
+    ["listening", "Đang nghe", "đèn xanh lá thở, dòng nháp mờ"],
+    ["holding", "Dòng đang giữ lại", "giữ 2 giây trước khi lên màn"],
+    ["paused", "Tạm dừng", "không nghe, không gửi tiếng"],
+    ["resting", "Tự nghỉ vì đang hát", "mục đang chiếu là bài hát"],
+    ["offline", "Mất kết nối", "đang nối lại"],
+    ["off", "Tắt", ""],
+    ["setup", "Chưa thiết lập", "lần đầu dùng"],
+    ["listening-folded", "Thu gọn", "một dòng"],
+  ];
+  const host = document.getElementById("states");
+  host.innerHTML = STATES.map(([k, name, sub]) => {
+    const folded = k.endsWith("-folded"), st = folded ? k.replace("-folded", "") : k;
+    return `<div class="state"><div class="state__name">${name}${sub ? ` <span>· ${sub}</span>` : ""}</div><div class="state__frame">${TC_TR.panel(st, { folded, qr: st === "listening" })}</div></div>`;
+  }).join("");
+  host.querySelectorAll(".state__frame").forEach((f) => TC_TR.wire(f));
+  TC.fill();
+})();
+</script>
+</body>
+</html>

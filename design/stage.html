@@ -6,7 +6,7 @@
 <title>Màn hình nhắc · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["last", "Trang cuối mục"], ["idle", "Không có gì đang chiếu"]];</script>
+<script>window.MOCK_STATES = [["last", "Trang cuối mục"], ["idle", "Không có gì đang chiếu"], ["captions", "Phụ đề thay ghi chú"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Màn hình nhắc là hình ra đầu ra (khung 1920x1080, nền đen), không phải giao diện điều khiển.
@@ -31,7 +31,9 @@ html, body { background: #000; }
       : `<p class="stage-render__item">${D.song.title} · ${cur.label}</p><p class="stage-render__clock">09:12:48</p>` +
         `<p class="stage-render__cur">${esc(cur.text)}</p>` +
         `<p class="stage-render__next">${nxt ? esc(nxt.text) : "Tiếp theo: Thi Thiên 23:1-6"}</p>` +
-        `<p class="stage-render__note">${D.song.notes[i] || ""}</p>`;
+        (st === "captions"
+          ? `<div class="stage-render__cap"><span>Phụ đề · Tiếng Anh · câu hỏi từ hội chúng</span>Pastor, how should we pray for our family members who have not yet believed?</div>`
+          : `<p class="stage-render__note">${D.song.notes[i] || ""}</p>`);
   }
   document.addEventListener("mockstate", render);
   render();
