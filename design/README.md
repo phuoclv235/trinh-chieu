@@ -99,6 +99,50 @@ Phuoc (2026-12-01) muốn tự dàn vị trí các thành phần trên màn LED,
 
 Điểm lệch: thước, tay nắm, đường hút dùng lại kiểu của màn Soạn thảo. Màn hình nhắc chưa có bố cục ở bản này (TB.1), nên nút của nó bị tắt kèm chú giải. Độ mờ của vùng hiện nhưng bị tắt ("Có ở bản sau"). Không có cắt vùng và xoay (TB.1 mục "Không làm").
 
+## T1.17 Khung Media song song khung Trang chiếu, dải lớp (mẫu, PR 1)
+
+Đặc tả `plans/giai-doan-1b/T1.17-khung-media-song-song.md` (mục 1a ba lớp) và ô Âm thanh của `T1.18-lop-am-thanh.md`. Mở `live.html`; thêm `?layout=a` hoặc `?layout=b` để ép bố trí; các trạng thái "Media: …" ở thanh mẫu.
+
+### Bố cục vùng giữa
+
+- **Dải lớp** ngay dưới thanh công cụ: Lớp phủ, Trang chiếu, Nền xếp đúng thứ tự trên dưới của hình ra (trái là trên cùng; hình ba vạch cạnh tên cho biết vị trí trong chồng hình), rồi một vạch, rồi Âm thanh. Mỗi ô: thứ đang lên màn, đèn thở khi có nội dung, nút xoá kèm phím (`F6`, `F2`, `F3`, `F4`). Video và nhạc có thanh tiến độ mảnh ở đáy ô. Ô Nền có nút ghim: sáng là đang ghim, bấm (hoặc `⇧F3`) để nền trở về theo trang. Ô Âm thanh có tạm dừng (`⌥Space`), lặp, và "Kế tiếp" của hàng chờ.
+- **A, hai khung cạnh nhau** (mặc định khi cửa sổ từ 1512): Trang chiếu trái, Media phải, vạch chia kéo được. Ở cửa sổ hẹp hơn 1500, cột Đầu ra thu còn 232 px (xem trước đầu ra, màn hình nhắc, giờ); khối Luồng tín hiệu ẩn vì dải lớp đã làm đúng việc đó.
+- **B, Trang chiếu trên, dải Media dưới** (mặc định dưới 1512): dải Media một hàng cuộn ngang, bộ lọc mặc định "Hay dùng".
+- Nút đổi bố trí và nút ẩn khung (`⌥⌘M`) ở đầu khung Media; Hệ thống nhớ bố trí theo từng cỡ cửa sổ. Ẩn khung thì thẻ Media trở lại Thư viện ở cột trái.
+
+### Khung Media
+
+- **Công tắc đích "Nền | Lớp phủ"** (`B`, `O` khi khung Media nhận phím). Bật Lớp phủ thì có dải nhắc màu cam nhạt; sau một lần lên Lớp phủ công tắc tự về Nền. `⇧` bấm là lên lớp còn lại.
+- **Hàng Hay dùng** `⌃1` đến `⌃8`: media của chương trình hôm nay rồi mục gắn sao. Mỗi ô nhớ lớp đích của nó (ô ghi "Phủ" luôn lên Lớp phủ, ô âm thanh luôn lên lớp Âm thanh), không phụ thuộc công tắc. Nguồn Zoom và Máy quay giữa là thẻ trong khung này (bộ lọc "Nguồn vào").
+- **Thẻ media:** "Trên nền", "Trên lớp phủ", "Đang phát" là nhãn cam như "Trên màn" của thẻ trang; video có thanh thời gian và "còn 1:42"; rê chuột hiện nút lặp và tắt tiếng; tệp thiếu bị gạch và có nhãn "Thiếu tệp", bấm vào thì màn không đổi.
+- **`⌥` bấm:** ô Xem trước ghép đúng chữ của trang đang chiếu trên media đó (kiểm chữ có dễ đọc không), có "Lên Nền ↩" và "Lên Lớp phủ ⇧↩". `⌥` bấm tệp âm thanh thì xếp vào hàng chờ (T1.18).
+- **Kéo thả:** thả lên thẻ trang là đặt nền riêng của trang đó (đi qua bản nháp); thả lên ô Nền hoặc Lớp phủ của dải lớp là lên lớp đó. Khi đang kéo, hai ô này có viền đứt.
+- **Nền ghim hiện trên hình thu nhỏ** của mọi thẻ trang; trang có nền riêng có góc nhỏ biểu tượng ảnh (mờ đi khi nền ghim đang thay nó).
+- **Phím:** `Tab` chuyển khung nhận phím (vạch cam ở đầu khung). Trong khung Media, mũi tên chỉ dời ô chọn, `↩` mới lên màn. `Space`, `PageDown`, `PageUp` luôn đổi trang dù khung nào nhận phím.
+- Lớp phủ trên xem trước đầu ra nằm dưới phụ đề; khung tên diễn giả tự lùi lên khi phụ đề đang hiện.
+
+### Co giãn bề rộng (Phuoc duyệt A 2026-12-02, "giao diện có thể co giãn bề rộng các khung")
+
+- Ba vạch kéo được: giữa hai khung (A: mỗi khung tối thiểu 340, hút về 50%; B: chiều cao dải Media 190 đến 460, từ 340 hiện hai hàng), mép cột Chương trình (240 đến 400), mép cột Đầu ra (260 đến 440).
+- Đang kéo thì vạch thành cam và có số đo nhỏ; bấm đúp về mặc định; nhớ theo bố trí và cỡ cửa sổ. Trạng thái mẫu "Media: đang kéo vạch chia", ảnh `live-media-co-gian-{a-1920,b-1280}-toi.png`.
+
+### Đề xuất thêm so với đặc tả (làm theo khuyến nghị, Phuoc không phản đối)
+
+| # | Đề xuất | Ưu | Khuyết |
+| --- | --- | --- | --- |
+| 1 | **Tệp có nền trong suốt (PNG) mặc định lên Lớp phủ**, thẻ có nhãn "Phủ"; `⇧` để lên Nền. Mẫu đang làm theo cách này | Khung tên, biểu trưng, "Xin tắt chuông" gần như luôn là lớp phủ: bớt một lần bật công tắc mỗi lần | Thêm một ngoại lệ cho quy tắc "công tắc quyết lớp"; nhãn "Phủ" phải luôn thấy |
+| 2 | **Dải lớp thay khối Luồng tín hiệu khi cột phải hẹp** (đã làm ở A 1280) | Không lặp thông tin, nhường chỗ cho hai khung | Mất hình dây nối tới từng đầu ra ở cỡ đó |
+| 3 | **Nền ghim tự nhả khi sang mục có nền riêng** (bài giảng, thông báo, video), kèm thông báo "Ghim lại" một lần bấm. Chưa dựng trong mẫu | Không lỡ để nền sóng biển đè lên trang bài giảng | Khó đoán hơn "ghim tới khi bỏ"; cần quyết trước PR 2 lõi |
+
+### Điểm lệch
+
+- Đặc tả mục 3 điểm 9 ghi "`→` luôn là sang trang"; nhưng cũng ghi "trong khung Media mũi tên chỉ dời ô chọn". Mẫu chọn: khi khung Media nhận phím thì mũi tên dời ô chọn, còn `Space`, `PageDown` vẫn sang trang.
+- Thêm vào `ui.css`: `.layerbar`, `.lcell`, `.lvl`, `.mcard*`, `.art-*` (hình thu nhỏ vẽ bằng CSS, là hình ra nên không tính là màu giao diện), `.ov-*` (lớp phủ trên hình ra), `.slide-card__bg`, `.slide-card__drop`, `.peek`, `.drag-ghost`. Thêm biểu tượng `pin`, `star`, `mute`, `cols`, `rows`, `fade`, `people`. Không thêm màu, cỡ chữ hay bo góc mới.
+- Lưới trang tính số cột theo bề rộng khung (container query) thay vì theo cửa sổ, nên ảnh `live-*.png` cũ được chụp lại.
+- Tên diễn giả, biểu trưng Mùa Vọng, tên tệp media là dữ liệu mẫu.
+
+Ảnh: `live-media-{a,b}-{1280,1512,1920}-toi.png` và các trạng thái `live-media-*-toi.png`.
+
 ## T1.14 Cửa sổ Soạn thảo riêng và bản nháp (mẫu, PR 1)
 
 Đặc tả `plans/giai-doan-1b/T1.14-cua-so-soan-thao.md`. Mở `editor.html` rồi chọn các trạng thái "Cửa sổ riêng" ở thanh mẫu.

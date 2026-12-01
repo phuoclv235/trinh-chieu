@@ -2,6 +2,8 @@
 
 Lập ngày 2026-12-01 (Fable 5.2) theo lời Phuoc: "Ưu tiên làm các chức năng chính trước, với Zoom và chức năng tích hợp phiên dịch trực tiếp AI".
 
+> **Thứ tự việc và tiến độ hiện hành nằm ở [`plans/CHECKLIST.md`](../CHECKLIST.md)** (2026-12-01: thêm T1.15, T1.16, TZ.4, chặng 1c từ ĐC1 đến ĐC8; xếp theo nguyên tắc nền tảng, dùng thường xuyên và AI trước, nâng cao sau). Tệp này giữ lập luận và thiết kế của chặng 1b.
+
 **Trạng thái: Phuoc đã duyệt ngày 2026-12-01.** Phuoc cũng đã trả lời bốn câu hỏi và xác nhận phần âm thanh (mục 8). Đặc tả từng task nằm cùng thư mục này; task chưa có tệp đặc tả thì chưa được code.
 
 ## 1. Tóm tắt
@@ -49,7 +51,7 @@ Tổng công ước lượng: chốt lõi 6 đến 8 ngày, Zoom 15 ngày, phiê
 | Việc | Xếp vào |
 | --- | --- |
 | 9 bài hướng dẫn trong ứng dụng (phần 1 của T1.11) | Sau chặng phiên dịch, vì giao diện còn thêm bảng mới; viết sớm phải viết lại. Sonnet 5.5 |
-| ĐC1 đến ĐC19 (`docs/doi-chieu-tinh-nang.md`) | Giữ nguyên trạng thái "chờ duyệt", xếp sau chặng phiên dịch. Hai câu hỏi 1 và 2 của tài liệu đó vì vậy chưa cần trả lời. Câu 3 (phát YouTube, Facebook) và câu 4 (bàn trộn hình, camera quay quét) không chặn việc nào ở đây |
+| ĐC1 đến ĐC19 (`docs/doi-chieu-tinh-nang.md`) | **Cập nhật 2026-12-01: đã gộp vào lộ trình theo lời Phuoc, xem `plans/CHECKLIST.md` mục 4.3 đến 4.5.** Nội dung cũ: giữ nguyên trạng thái "chờ duyệt", xếp sau chặng phiên dịch. Hai câu hỏi 1 và 2 của tài liệu đó vì vậy chưa cần trả lời. Câu 3 (phát YouTube, Facebook) và câu 4 (bàn trộn hình, camera quay quét) không chặn việc nào ở đây |
 | Ký số, notarize, tự cập nhật | Giữ ở giai đoạn 8. Riêng camera ảo cần ký sớm (mục 3) |
 | Đa đầu ra LED (2), đồng bộ nhiều máy (2b), trộn nguồn vào và lõi âm thanh (3), remote (5), nhập nâng cao (6) | Sau chặng phiên dịch, thứ tự cũ |
 
@@ -363,18 +365,24 @@ Trình soạn (T1.9) là một **chế độ** của cửa sổ chính: bấm sa
 
 | Mã | Đặc tả | Trạng thái | PR |
 | --- | --- | --- | --- |
-| T1.12 | [T1.12-phien-kiem-gop-tren-mac.md](T1.12-phien-kiem-gop-tren-mac.md) | Xong (`docs/nghiem-thu-mvp.md`); chờ Phuoc nhận xét clip Dissolve | #54, #55, (PR này) |
+| T1.12 | [T1.12-phien-kiem-gop-tren-mac.md](T1.12-phien-kiem-gop-tren-mac.md) | Xong (`docs/nghiem-thu-mvp.md`); Phuoc duyệt clip Dissolve 2026-12-01 | #54, #55, #56 |
+| T1.15 | [T1.15-sua-sau-nghiem-thu.md](T1.15-sua-sau-nghiem-thu.md) | PR 1 (lõi) đã merge; PR 2 đợt Mac 1 | #58 |
+| T1.16 | Chưa viết (Fable 5.2): tối ưu CPU lúc đứng yên | Chờ đặc tả | |
+| T1.17 | [T1.17-khung-media-song-song.md](T1.17-khung-media-song-song.md) | PR 1 (mẫu) sẵn sàng; PR 2, PR 3 chờ Phuoc duyệt mẫu | |
+| T1.18 | [T1.18-lop-am-thanh.md](T1.18-lop-am-thanh.md) | PR 1 (lõi) sẵn sàng, chạy sau T1.17 PR 1; PR 2 chờ Phuoc duyệt mẫu T1.17 | |
 | T1.13 | Viết khi có tệp của Phuoc | Chờ tệp Bản Hiệu Đính 2010 | |
 | T1.11a | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 2 | Chờ T1.12 | |
 | T1.11b | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 1 | Chờ TP.5 | |
-| T1.14 | [T1.14-cua-so-soan-thao.md](T1.14-cua-so-soan-thao.md) | PR 1 (mẫu) đã merge; PR 2, PR 3 chờ T1.12 (Mac) | #45 |
+| T1.14 | [T1.14-cua-so-soan-thao.md](T1.14-cua-so-soan-thao.md) | PR 1 (mẫu) đã merge; PR 2, PR 3 sẵn sàng (đợt Mac 2) | #45 |
 | T1.14a | [T1.14a-loi-ban-nhap.md](T1.14a-loi-ban-nhap.md) | Đã merge | #53 |
-| TZ.1 | [TZ.1-cua-so-phat.md](TZ.1-cua-so-phat.md) | PR 1 (mẫu) đã merge; PR 2 chờ T1.12 (Mac) | #36 |
+| TZ.1 | [TZ.1-cua-so-phat.md](TZ.1-cua-so-phat.md) | PR 1 (mẫu) đã merge; PR 2 sẵn sàng (đợt Mac 1) | #36 |
 | TZ.2 | [TZ.2-camera-ao.md](TZ.2-camera-ao.md) | Chờ TZ.1 PR 2 (Mac) | |
 | TZ.3 | [TZ.3-nguon-zoom.md](TZ.3-nguon-zoom.md) | PR 1 (lõi) đã merge; PR 2 chờ TZ.1 PR 2 (Mac) | #47 |
+| TZ.4 | Chưa viết (Fable 5.2): Nguồn bắt hình chung, đề xuất 25 | Chờ đặc tả | |
 | TB.1 | [TB.1-loi-bo-cuc-dau-ra.md](TB.1-loi-bo-cuc-dau-ra.md) | Đã merge | #41, #44 |
 | TB.2a | [TB.2a-loi-soan-canh-dau-ra.md](TB.2a-loi-soan-canh-dau-ra.md) | Đã merge | #52 |
-| TB.2 | Chưa viết (Fable 5.2; mẫu trình soạn đã có ở #39, chờ Phuoc duyệt mẫu) | Chờ TZ.3 PR 2 (Mac) | |
+| TB.2 | [TB.2-trinh-soan-canh-dau-ra.md](TB.2-trinh-soan-canh-dau-ra.md) | Sẵn sàng (đợt Mac 2); Phuoc duyệt mẫu 2026-12-01 | |
+| TB.3 | [TB.3-nhieu-lop-va-bo-loc.md](TB.3-nhieu-lop-va-bo-loc.md) | Sẵn sàng (PR 1, PR 2 Linux; PR 3 Mac) | |
 | TP.0 | [TP.0-ban-thu-phien-dich.md](TP.0-ban-thu-phien-dich.md) | Chờ bản ghi âm và khoá API | |
 | TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Đã merge; Phuoc chốt ba kiểu phụ đề (mục 10.5) | #37, #39 |
 | TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | Đã merge | #40, #46 |

@@ -6,6 +6,8 @@
 
 - Giao tiếp tiếng Việt, gọi chủ dự án là "bạn". Chữ trên giao diện tiếng Việt, xưng "Hệ thống" và "bạn".
 - Phuoc là người Tin Lành: dùng thuật ngữ Tin Lành (Hội Thánh, buổi nhóm, Chúa Nhật, Mục sư, thánh ca). Không dùng Giáo hội, Thánh lễ, Linh mục.
+- **Đọc `plans/CHECKLIST.md` ngay sau tệp này:** yêu cầu Phuoc đã nêu, thứ tự việc, tiến độ, việc đang chờ. Mỗi PR xong, mở mới hoặc đổi thứ tự task phải cập nhật tệp đó; mỗi yêu cầu mới của Phuoc chép nguyên văn kèm ngày vào mục 1 của tệp đó.
+- **Với mỗi yêu cầu của Phuoc (Phuoc dặn 2026-12-01):** phân tích bối cảnh rộng và các phần liên quan, phối hợp chúng, chủ động đề xuất phương án tốt và thông minh nhất kèm ưu, khuyết, không chỉ làm đúng nguyên văn. Chưa chắc ý thì hỏi rõ.
 - Chỉ code khi task đã được duyệt. Kế hoạch tổng và đặc tả task nằm ở `plans/`. Không tự suy luận lại kiến trúc: nếu đặc tả thiếu hoặc mâu thuẫn, dừng và hỏi coordinator.
 - Không thêm thư viện ngoài danh sách đã duyệt ở `docs/kien-truc.md` mục "Thư viện ngoài".
 - Thuật ngữ theo `docs/thuat-ngu.md`. Một khái niệm một tên, trong code (tên kiểu tiếng Anh theo cột "Tên trong code") và trên giao diện.
@@ -48,6 +50,6 @@ Tối đa 2 chuỗi code song song (xem `plans/giai-doan-0-1/README.md`).
 | Thiết bị Phuoc dùng để thử | Phát triển và đo: MacBook Pro M1 Pro 32 GB (tối đa 2 màn ngoài). Buổi nhóm thật: Mac mini M4 base, 3 màn (màn điều khiển, LED qua bộ xử lý nhận HDMI, màn hình nhắc); máy chiếu phụ lặp màn LED bằng bộ chia HDMI |
 | Bản đồ mã nguồn | `docs/kien-truc.md` mục "Bản đồ module"; Graphify khi repo đã được lập chỉ mục |
 | Tệp nguy hiểm | `Packages/TrinhChieuCore/Sources/CoreModel/ShowCommand.swift`, `ShowState.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Document/*` (định dạng tệp), `Packages/TrinhChieuCore/Sources/CoreModel/RenderScene.swift` (hợp đồng giữa lõi và lõi dựng hình), `docs/thuat-ngu.md` |
-| Nơi lưu kế hoạch, mẫu, hàng đợi góp ý | `plans/`, `design/`, `plans/feedback-queue.md` |
+| Nơi lưu kế hoạch, mẫu, hàng đợi góp ý | `plans/CHECKLIST.md` (checklist tổng), `plans/`, `design/`, `plans/feedback-queue.md` |
 | Quy ước ghi chú thay đổi | Mỗi PR thêm một tệp `.changes/<chủ-đề>.md` có dòng đầu `minor` hoặc `patch` và mô tả tiếng Việt. Không sửa `CHANGELOG.md` hay số phiên bản trong PR |
 | Danh sách đề xuất chưa làm | `docs/de-xuat.md` |

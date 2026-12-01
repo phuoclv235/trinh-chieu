@@ -1,0 +1,194 @@
+# Checklist dự án: yêu cầu của Phuoc, lộ trình, việc đang chờ
+
+Cập nhật: 2026-12-01. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
+
+**Quy tắc cập nhật:** mỗi PR làm xong, mở mới hoặc đổi thứ tự một task phải sửa tệp này trong cùng PR. Mỗi yêu cầu mới của Phuoc được chép **nguyên văn kèm ngày** vào mục 1 ngay trong lượt nhận. Phần lập luận và đặc tả vẫn ở `plans/giai-doan-0-1/`, `plans/giai-doan-1b/`, `docs/doi-chieu-tinh-nang.md`; khi lệch nhau về thứ tự hoặc trạng thái thì tệp này đúng.
+
+## 1. Yêu cầu và quy tắc Phuoc đã nêu
+
+Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực hiện.
+
+| Ngày | Lời Phuoc | Đã đưa vào |
+| --- | --- | --- |
+| 2026-11-26 | Duyệt kế hoạch kiến trúc; phân vai model: kế hoạch Fable 5.2, code Opus 5.5, việc nhỏ Sonnet 5.5 | `CLAUDE.md` mục 2 |
+| 2026-11-26 | Trình chiếu đồng bộ nhiều máy, cùng mạng nội bộ, media từ NAS qua link trực tiếp của Slate | Giai đoạn 2b |
+| 2026-11-26 | Cần hai bản dịch: Truyền Thống 1925 và Hiệu Đính 2010 (bản 2010 không đưa vào repo, không đóng gói) | T1.12 (1925 xong), T1.13 |
+| 2026-11-27 | "Xong thì tự duyệt làm tiếp" | Task xong và CI xanh thì mở task kế tiếp, không chờ |
+| 2026-11-27 | Máy chạy buổi nhóm thật là Mac mini M4 bản base; khi chiếu máy còn chạy ứng dụng web và Zoom, phải nhẹ máy | Tiêu chí hai mức; T1.11a, T1.16 |
+| 2026-11-27 | Không muốn giao diện kiểu AI; thẩm mỹ cao, độc nhất | `docs/ui-rules.md`, hướng "Bàn trộn" |
+| 2026-11-28 | Bỏ giao diện sáng, chỉ giao diện tối | `CLAUDE.md` mục 3 |
+| 2026-12-01 | "Ưu tiên làm các chức năng chính trước, với Zoom và chức năng tích hợp phiên dịch trực tiếp AI" | Chặng 1b |
+| 2026-12-01 | "Dịch Anh Việt qua lại, nên dùng API, đã có acc Apple Dev, Zoom 2 chiều"; bàn trộn Behringer Wing 48; Zoom bản họp thường | TP.0 đến TP.7, TZ.2, TZ.3 |
+| 2026-12-01 | "tôi có thể custom vị trí các thành phần trên màn LED, tham khảo OBS" (chọn phương án A); màn LED "4k, 16:9" | TB.1, TB.2a, TB.2 |
+| 2026-12-01 | Kiểu phụ đề: "B&C, thêm option là 1 block để tôi sắp xếp trên LED theo kiểu module" | TP.1 (ba kiểu: Dải ngang, Chữ viền, Khối) |
+| 2026-12-01 | "Phần sửa lời, nội dung slide... cũng nên bật cửa sổ riêng để tiện edit khi đang chiếu" (chọn phương án A) | T1.14, T1.14a |
+| 2026-12-01 | Duyệt clip chuyển cảnh: "Dissolve ổn" | T1.11a ghi "Đạt" |
+| 2026-12-01 | "Rồi lộ trình tổng quát thì sao? Chức năng capture chiếu lên, lấy luồng Zoom... Thì sao" | TZ.3 PR 2, TZ.4 (đề xuất 25) |
+| 2026-12-01 | "Đồng bộ lại để khớp, gộp luôn các cải tiến từ các phần mềm sân khấu khác đã phân tích. Luôn update lộ trình và code liên tục để hoàn thành app sớm nhất, đừng để chờ đợi các phản hồi của tôi nếu không liên quan hoặc chưa cần thiết" | Tệp này; chặng 1c (ĐC1 đến ĐC8); mục 2 |
+| 2026-12-01 | "Ghi nhớ luôn cập nhật tiến độ, yêu cầu... ra file checklist để không phụ thuộc vào trí nhớ của bạn" | Tệp này |
+| 2026-12-01 | "Lộ trình ưu tiên các chức năng nền tảng và AI, thường sử dụng trước các chức năng nâng cao." | Mục 2, thứ tự ở mục 3 và 4 |
+| 2026-12-01 | "Đẩy các việc khác trước đi" (khi được nhắc việc duyệt mẫu trình soạn bố cục LED) | Cách hiểu: việc đang chờ Phuoc lùi lại, việc không phải chờ làm trước. TB.2 chuyển xuống cuối chặng 1b, không chặn task nào (mục 4.2, mục 5) |
+| 2026-12-01 | "duyệt look, cho phép thêm nhiều layer và thêm filter cho layer..." | Mẫu `design/looks.html` đã duyệt: TB.2 có đặc tả và trở lại hàng đợi. Nhiều lớp và bộ lọc: task TB.3 |
+| 2026-12-01 | "Cho khung media với khung slide (nền và element) song song với nhau để tiện thao tác, nhớ là đứng ở khía cạnh là chuyên gia UX UI để thiết kế giao diện thông minh, thao tác nhanh nhất khi trình chiếu" | Task T1.17: mẫu hai bố trí (cạnh nhau, trên dưới) trước, Phuoc duyệt rồi mới code |
+| 2026-12-01 | "ý là có layer, foreground, background..." (trả lời câu hỏi về khung Media) | T1.17 mục 1a: ba lớp Lớp phủ, Trang chiếu, Nền; công tắc đích trong khung Media; TB.3 thêm vùng `foreground` |
+| 2026-12-01 | "Mở bài hát audio thì sao?", rồi "ok" với đề xuất lớp Âm thanh riêng (độc lập với hình; phát, dừng, mờ dần, lặp, hàng chờ; ra thiết bị đã chọn như Wing qua USB; gắn nhạc vào bài hát trong chương trình; F4 tắt lớp này) | Task T1.18 Lớp Âm thanh cơ bản, kéo một lát của giai đoạn 3 lên chặng 1b; ô Âm thanh trong mẫu T1.17 |
+| 2026-12-01 | "Ghi nhớ: Mõi khi tôi nhắn yêu cầu gì thì hãy phân tích, hiểu bối cảnh rộng với các điều liên quan, phối hợp chúng và đề xuất luôn chứ đừng chỉ làm theo đúng chính xác những gì tôi yêu cầu. Hãy luôn hỏi rõ, và luôn đề xuất những phương án tốt, thông minh nhất." | Mục 2 (cách làm việc); `CLAUDE.md` mục 1 |
+| 2026-12-01 | "Đồng ý 3 khung" (ngưỡng bấm thẻ lên màn) | Tiêu chí 2 của `plans/giai-doan-0-1/T1.8-dieu-khien-truc-tiep.md` đã sửa thành dưới 3 khung |
+| 2026-12-02 | "1920" (màn điều khiển), "Duyệt A, giao diện có thể co giãn bề rộng các khung" | Mẫu T1.17 duyệt bố trí A (hai khung cạnh nhau) cho màn điều khiển 1920; B là dự phòng khi cửa sổ hẹp. Vạch co giãn giữa hai khung và mép hai cột bên (thêm vào mẫu và đặc tả T1.17 mục 3b). T1.17 PR 2, PR 3 và T1.18 PR 2 mở |
+
+## 2. Nguyên tắc xếp thứ tự và cách làm việc
+
+**Nguyên tắc xếp thứ tự (Phuoc, 2026-12-01):** nền tảng trước, rồi AI và các chức năng dùng mỗi Chúa Nhật, chức năng nâng cao sau cùng. Áp dụng:
+
+1. Nền tảng: mọi thứ để chiếu trọn một buổi nhóm ổn định (giai đoạn 1, sửa sau nghiệm thu, nhẹ máy).
+2. Dùng thường xuyên: Zoom hai chiều, bố cục LED, sửa khi đang chiếu, chương trình mẫu, khoá khi đang nhóm, mờ dần khi xoá, đồng hồ, kiểm tra trước buổi nhóm.
+3. AI: phiên dịch trực tiếp, rồi gợi ý câu Kinh Thánh, trợ lý soạn (chia trang, dựng chương trình).
+4. Nâng cao: hành động theo trang, bảng bấm nhanh, kéo góc và mặt nạ, đồng bộ nhiều máy, camera và trộn hình, remote, nhập từ phần mềm khác, phát hành.
+
+**Cách làm việc:**
+
+- **Với mỗi yêu cầu của Phuoc (2026-12-01):** không chỉ làm đúng nguyên văn. Phân tích bối cảnh rộng, rà các task và đề xuất liên quan trong tệp này, phối hợp chúng, rồi đề xuất phương án tốt nhất kèm ưu, khuyết. Chỗ chưa chắc ý thì hỏi rõ, hỏi gọn một lần, và vẫn làm tiếp phần không phụ thuộc câu trả lời.
+
+- Không để việc đứng chờ khi câu trả lời của Phuoc chưa cần cho việc đó. Chuỗi Linux luôn có task; việc cần Mac gom thành đợt (mục 5).
+- Câu hỏi thiết kế đổi được về sau: làm theo phương án khuyến nghị và ghi vào mục 6 để Phuoc xem lại bất cứ lúc nào.
+- **Vẫn phải chờ Phuoc** (không đổi): duyệt mẫu giao diện trong `design/` trước khi code giao diện (`CLAUDE.md` mục 1); "Deploy"; thay đổi tiêu chí nghiệm thu đã duyệt; mọi thứ cần tệp, khoá, chứng chỉ, quyền hệ thống hoặc máy của Phuoc.
+- Giữ nguyên: thuật ngữ `docs/thuat-ngu.md`, không thêm thư viện ngoài danh sách đã duyệt, tệp nguy hiểm phải có migration.
+
+## 3. Mức hoàn thành theo giai đoạn của kế hoạch gốc
+
+Phần trăm là ước lượng theo số task đã merge so với phạm vi, không phải số đo.
+
+| Giai đoạn | Phạm vi gốc | Mức | Đã kéo sớm hoặc gộp thêm |
+| --- | --- | --- | --- |
+| 0. Nền móng | Khung repo, CI, mẫu giao diện, bản thử Metal, lõi lệnh | 100% | |
+| 1. MVP | Thư viện, Kinh Thánh, chương trình buổi nhóm, trình soạn, lưới trực tiếp, đầu ra chính và màn hình nhắc | 90% | Thêm T1.14 cửa sổ soạn riêng, T1.15, T1.16 |
+| 2. Đa đầu ra và LED | Khung vẽ tuỳ ý, trình soạn bố cục, kéo góc, mặt nạ, cảnh đầu ra, màn hình nhắc tuỳ biến, đồng hồ, thông báo, lớp phủ | 25% | Kéo sớm: Cảnh đầu ra có vùng (TB.1, TB.2a, TB.2), nhiều lớp và bộ lọc (TB.3), đồng hồ (TD.5). Gộp ĐC1 đến ĐC9 |
+| 2b. Đồng bộ nhiều máy | Máy chủ và các nút trình chiếu | 5% | Gộp ĐC12 (sau 2b) |
+| 3. Nguồn vào và âm thanh | Camera, chụp màn hình, NDI, card thu hình, khoá màu, lõi âm thanh, ghi hình | 10% | Kéo sớm: Nguồn Zoom (TZ.3), Nguồn bắt hình chung (TZ.4). Gộp ĐC10, ĐC11, ĐC15, ĐC16 |
+| 4. Zoom và tương tác | Camera ảo, âm thanh ảo, mix-minus, nhận người từ Zoom, trang tương tác | 30% | Kéo cả chặng lên 1b (TZ.1, TZ.2, TZ.3) |
+| 5. Remote | API, remote web, MIDI, OSC, Stream Deck | 0% | Kéo sớm: trang phụ đề điện thoại (TP.7). Gộp ĐC13, ĐC14 |
+| 6. Nhập nâng cao | PPTX, ProPresenter, EasyWorship, SongSelect, ChordPro | 0% | Gộp ĐC19 |
+| 7. AI | Chia trang, tìm theo nghĩa, dựng chương trình, gợi ý câu Kinh Thánh, dò lời hát, phụ đề | 15% | Kéo sớm: phiên dịch trực tiếp (TP.0 đến TP.7); theo nguyên tắc mới, phần AI còn lại làm trước các phần nâng cao của giai đoạn 2, 2b, 3. Gộp ĐC17 |
+| 8. Mở rộng và phát hành | Lớp web, kịch bản, tách tiến trình, ký, notarize, tự cập nhật | 0% | Ký Developer ID làm sớm ở TZ.2 |
+
+Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, camera và lõi âm thanh (3), remote (5), nhập nâng cao (6). Thứ tự giữa chúng không đổi.
+
+## 4. Lộ trình theo thứ tự làm
+
+`[x]` xong và đã merge. `[ ]` chưa. Sau mỗi dòng: nơi chạy, trạng thái, PR.
+
+### 4.1 Nền tảng: chốt giai đoạn 0 và 1
+
+- [x] Giai đoạn 0: T0.1, T0.3, T0.4, T0.5, T0.6
+- [x] Giai đoạn 1 phần code: T1.1 đến T1.10
+- [x] T1.12 Phiên kiểm gộp trên Mac, nhập Bản Truyền Thống 1925 (PR #54, #55)
+- [x] Biên bản T1.12 `docs/nghiem-thu-mvp.md`, `plans/feedback-queue.md` (#56)
+- [x] T1.15 PR 1 (lõi): lệnh tắt tiếng media cho F4, tên sách đầy đủ khi nhập Kinh Thánh (#58). [Đặc tả](giai-doan-1b/T1.15-sua-sau-nghiem-thu.md)
+- [ ] T1.15 PR 2 (Mac, đợt 1): F4 và dòng Âm thanh, xoá bài hát trong ứng dụng, chỉ báo khung hình khi đứng yên, các mục giao diện mức thấp
+- [ ] **T1.16 Tối ưu CPU lúc đứng yên** (đo được 12,8 đến 16,1%, ngân sách 3%). Mac. *Chờ đặc tả*
+- [ ] T1.11a Nghiệm thu MVP trên Mac mini M4, 3 màn, đầu ra 4K, có Zoom và Chrome; một buổi nhóm thật. *Chờ Phuoc ở hội trường*
+- [ ] T1.13 Nhập Bản Hiệu Đính 2010. *Chờ tệp của Phuoc*
+
+### 4.2 Dùng thường xuyên: Zoom hai chiều, bố cục LED, sửa khi đang chiếu (chặng 1b)
+
+- [ ] **T1.17 Khung Media song song với khung Trang chiếu** ở chế độ Trực tiếp: ba lớp Lớp phủ, Trang chiếu, Nền; bấm media là lên lớp đang chọn (Nền hoặc Lớp phủ), chữ giữ nguyên; ghim qua các trang; hàng Hay dùng với phím `⌃1` đến `⌃9`. PR 1 mẫu (Linux) **xong, Phuoc duyệt bố trí A 2026-12-02** (PR #64; `design/live.html`, ảnh `design/screenshots/live-media-*`, ghi chú ở `design/README.md` mục T1.17); [đặc tả](giai-doan-1b/T1.17-khung-media-song-song.md). PR 2 lõi (Linux), PR 3 Mac: *Sẵn sàng*
+- [ ] **T1.18 Lớp Âm thanh cơ bản**: lớp thứ tư không có hình; bấm tệp âm thanh là phát, hình không đổi; F4 mờ dần rồi dừng, `⇧F4` cắt ngay; lặp, hàng chờ đơn giản; gắn nhạc vào mục chương trình, tự phát là tuỳ chọn mặc định tắt. PR 1 lõi (Linux) *Sẵn sàng:* [đặc tả](giai-doan-1b/T1.18-lop-am-thanh.md). PR 2 phát tiếng và giao diện (Mac): *Sẵn sàng sau PR 1 (mẫu T1.17 đã duyệt)*. Bộ trộn, EQ, chọn cặp kênh vẫn ở giai đoạn 3
+- [x] TZ.1 PR 1 Mẫu Cửa sổ phát (#36)
+- [x] TZ.1 PR 2 Cửa sổ phát cho Zoom (#59)
+- [x] TZ.3 PR 1 Lõi Nguồn Zoom (#47)
+- [ ] TZ.3 PR 2 Chụp cửa sổ Zoom đưa lên đầu ra. Mac. *Sẵn sàng sau TZ.1 PR 2; cần bấm cho phép "Ghi màn hình"*
+- [ ] **TZ.4 Nguồn bắt hình chung:** chọn bất kỳ cửa sổ hoặc màn hình nào làm Nguồn vào (đề xuất 25). Mac. *Chờ đặc tả*
+- [x] TB.1 Lõi Cảnh đầu ra có vùng (#41, #44)
+- [x] TB.2a Lõi soạn Cảnh đầu ra (#52)
+- [ ] TB.2 Trình soạn Cảnh đầu ra (kéo thả bố cục LED). Mac, đợt 2. Mẫu Phuoc duyệt 2026-12-01. *Sẵn sàng:* [đặc tả](giai-doan-1b/TB.2-trinh-soan-canh-dau-ra.md)
+- [ ] **TB.3 Nhiều lớp và bộ lọc cho từng lớp** (ảnh, logo, mảng màu, nhiều nguồn vào; cắt, chỉnh màu, làm mờ, bo góc, lật). PR 1, PR 2 Linux; PR 3 Mac sau TB.2 PR 1. Gộp ĐC11. *Sẵn sàng:* [đặc tả](giai-doan-1b/TB.3-nhieu-lop-va-bo-loc.md). Phần giao diện bộ lọc chờ Phuoc xem mẫu bổ sung
+- [x] T1.14 PR 1 Mẫu Cửa sổ Soạn thảo (#45); T1.14a Lõi bản nháp (#53)
+- [ ] T1.14 PR 2, PR 3 Cửa sổ Soạn thảo riêng, sửa nháp rồi Áp dụng. Mac. *Chờ Phuoc duyệt mẫu ở #45 nếu chưa; đặc tả đã có*
+- [ ] TZ.2 Camera ảo. Mac. *Chờ chứng chỉ Developer ID trong Xcode*
+
+### 4.3 Dùng thường xuyên: dòng chảy buổi nhóm (chặng 1c, từ đối chiếu tính năng)
+
+Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` được Phuoc duyệt rồi vào đợt Mac.
+
+- [x] TD.1 PR 1 (lõi) Chương trình mẫu (ĐC4) (#60). [Đặc tả](giai-doan-1c/TD.1-chuong-trinh-mau.md)
+- [ ] TD.1 PR 2 (Mac): giao diện tạo chương trình từ mẫu, "Lưu thành mẫu". *Cần mẫu `design/` được Phuoc duyệt*
+- [x] TD.2 PR 1 (lõi) Khoá khi đang nhóm (ĐC6) (#62). [Đặc tả](giai-doan-1c/TD.2-khoa-khi-dang-nhom.md)
+- [ ] TD.2 PR 2 (Mac): công tắc, phím `⌘L`, lời nhắc bật khoá. *Cần mẫu `design/` được Phuoc duyệt*
+- [ ] **TD.3 Mờ dần khi xoá lớp** (ĐC7, phần hình và hạ âm lượng); F1 vẫn cắt tức thì. 2 ngày. Sau T1.15. *Chờ đặc tả*
+- [ ] **TD.8 Kiểm tra trước buổi nhóm** (ĐC8 và đề xuất 13): quét chương trình báo media thiếu, phông thiếu, bản dịch chưa nhập, đầu ra chưa gắn; cảnh báo tải máy. 3 ngày. *Chờ đặc tả*
+- [ ] **TD.5 Chữ động và bộ đồng hồ** (ĐC5): giờ hiện tại, đếm ngược, đếm lên, thời gian video còn lại, tên mục kế. 4 ngày. *Chờ đặc tả*
+
+### 4.4 AI
+
+- [x] TP.1m Mẫu giao diện phiên dịch (#37, #39); TP.1 Lõi phụ đề (#40, #46); TP.3a Phiên phụ đề và công cụ chạy lại (#49, #50)
+- [ ] TP.0 Bản thử đo chọn nhà cung cấp. Mac. *Chờ 3 bản ghi âm và khoá API dùng thử*
+- [ ] TP.7 Trang phụ đề trên điện thoại: phần máy chủ web và trang không phụ thuộc nhà cung cấp, làm trước trên Linux. *Chờ đặc tả*
+- [ ] TP.2 Thu tiếng và nhận dạng. Mac. *Sau TP.0*
+- [ ] TP.3b Bộ chuyển đổi dịch. Linux. *Sau TP.0*
+- [ ] TP.4 Giao diện phiên dịch. Mac. *Sau TP.2, TP.3b*
+- [ ] TP.5 Phụ đề lên đầu ra. Mac. *Sau TP.4, TZ.1 PR 2*
+- [ ] TP.6 Phụ đề gốc của Zoom. Linux. *Sau TP.3b*
+- [ ] TA.1 Gợi ý câu Kinh Thánh khi nghe lời giảng (đề xuất 18; dùng lại TP.1, TP.2). *Sau TP.2*
+- [ ] TA.2 Trợ lý soạn: chia trang lời bài hát, dựng chương trình từ văn bản (giai đoạn 7 gốc). *Chờ đặc tả; làm sau phiên dịch*
+- [ ] Phần AI còn lại của giai đoạn 7: tìm theo nghĩa, dò theo lời hát, ĐC17 ghi nhịp chuyển trang
+
+### 4.5 Nâng cao (sau các mục trên, thứ tự gốc)
+
+- [ ] TD.4 Hành động theo trang và Thao tác nhanh (ĐC1). Đổi định dạng tệp và `ShowCommand` (tệp nguy hiểm, có migration). 4 đến 5 ngày
+- [ ] TD.6 Vòng trước giờ nhóm (ĐC3). Sau TD.4, TD.5. 3 ngày
+- [ ] TD.7 Bảng bấm nhanh (ĐC2). Sau TD.4. 3 ngày. *Đề xuất gộp vào hàng "Hay dùng" của khung Media (T1.17) thay vì thêm một lưới riêng; quyết khi Phuoc duyệt mẫu T1.17*
+- [ ] T1.11b 9 bài hướng dẫn trong ứng dụng (sau khi giao diện ổn định)
+- [ ] Giai đoạn 2 phần còn lại: ĐC9 nền sinh bằng shader (làm đầu vì nhẹ máy hơn video), nhiều đầu ra cùng lúc, kéo góc, mặt nạ, ảnh thử, màn hình nhắc tuỳ biến (đề xuất 15), lời nhắn, lớp phủ nhiều kênh
+- [ ] Giai đoạn 2b: đồng bộ nhiều máy; rồi ĐC12 máy dự phòng nóng
+- [ ] Giai đoạn 3: camera, NDI, card thu hình, lõi âm thanh, ghi hình; ĐC10 mốc trên video; ĐC11 chỉnh hình từng nguồn; ĐC7 phần tiếng; đề xuất 21, 22; ĐC15, ĐC16 (thấp)
+- [ ] Giai đoạn 4 phần còn lại: âm thanh ảo, mix-minus bằng phần mềm, trang tương tác hội chúng
+- [ ] Giai đoạn 5: API, remote web, MIDI, OSC, Stream Deck; ĐC13 phím gán được; ĐC14 phát sự kiện và gửi lệnh ra thiết bị
+- [ ] Giai đoạn 6: nhập PPTX, ProPresenter, EasyWorship, SongSelect, ChordPro; ĐC19 xuất ảnh, PDF
+- [ ] Giai đoạn 8: lớp web, kịch bản, tách tiến trình, ký và notarize, tự cập nhật
+- Ngoài lộ trình: ĐC18 phát trực tiếp YouTube, Facebook (xem mục 6, dòng 3)
+
+## 5. Hai chuỗi và các đợt Mac
+
+```
+Chuỗi Linux:  T1.17 PR 1 (mẫu) ► T1.18 PR 1 ► TB.3 PR 1, PR 2 ► TD.3 ► TP.7 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
+Chuỗi Mac:    đợt 1 ► đợt 2 ► đợt 3 ► đợt 4 (đợt nào đủ điều kiện trước thì chạy trước)
+```
+
+T1.15, T1.18, TD.2, TD.3, TD.4 đều sửa `ShowCommand.swift` hoặc `ShowState.swift`; TB.3, T1.18, TD.1 và TD.4 sửa `CoreModel/Document/*`; TB.3 PR 2 sửa `RenderScene.swift`. Các task này chạy nối tiếp, không song song.
+
+| Đợt Mac | Gồm | Cần từ Phuoc |
+| --- | --- | --- |
+| 1 | TZ.3 PR 2, TZ.4, phần giao diện của T1.15 | Mac bật; bấm cho phép "Ghi màn hình" một lần; Zoom đã đăng nhập |
+| 2 | TB.2, TB.3 PR 3, T1.17 PR 3, T1.18 PR 2, T1.14 PR 2 và PR 3, phần giao diện của TD.1, TD.2, TD.3 | Mac bật; mẫu đã duyệt |
+| 3 (hội trường) | TZ.2, T1.16, T1.11a, một buổi nhóm thật | Chứng chỉ Developer ID; Mac mini và 3 màn; bấm cho phép phần mở rộng hệ thống |
+| 4 | TP.0, TP.2, TP.4, TP.5; phần giao diện của TD.5, TD.8 | 3 bản ghi âm; khoá API dùng thử |
+
+## 6. Giả định đang dùng và đề xuất chờ Phuoc xác nhận
+
+Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dòng đó và task liên quan.
+
+| # | Câu hỏi | Đang làm theo | Trạng thái |
+| --- | --- | --- | --- |
+| 1 | Gộp ĐC1 đến ĐC8 vào lộ trình | Có, thành TD.1 đến TD.8; năm mục dùng thường xuyên làm trước, ba mục nâng cao làm sau | Theo lời Phuoc 2026-12-01 |
+| 2 | Thêm Nguồn bắt hình chung (TZ.4) | Có, ngay sau Nguồn Zoom; camera và card thu hình giữ ở giai đoạn 3 | Giả định, theo câu hỏi của Phuoc về "capture chiếu lên" |
+| 3 | Hội Thánh có phát trực tiếp YouTube, Facebook không | Giả định chỉ dùng Zoom; ĐC18 ngoài lộ trình | Giả định. Nếu có: thêm task ở giai đoạn 3, khoảng 5 ngày |
+| 4 | Có bàn trộn hình rời, camera quay quét, máy chiếu điều khiển qua mạng không | Giả định không; ĐC14 chỉ làm khung chung và OSC | Giả định. Có thiết bị nào thì thêm giao thức đó |
+| 5 | Ngưỡng "bấm thẻ lên màn dưới 2 khung" (đo được 43 ms, tức 2,6 khung; đường ống cửa sổ vốn 2 đến 3 chu kỳ theo `docs/kien-truc.md` mục 4.1) | Dưới 3 khung (50 ms ở 60 Hz). Tiêu chí T1.8 đã sửa; số đo 43 ms của T1.12 đạt | **Phuoc đồng ý 2026-12-01** |
+| 6 | Trễ dưới tải khi Zoom chia sẻ màn hình vượt ngưỡng khoảng 1 khung, hình vẫn mượt | Chưa đổi ngưỡng; đo lại trên Mac mini M4 ở 4K trong T1.11a rồi trình Phuoc | Chờ số đo |
+| 7 | CPU cảnh tĩnh 3% | Giữ ngưỡng, mở T1.16 | Đang làm theo tiêu chí đã duyệt |
+| 9 | Nhiều lớp và bộ lọc gồm những gì | Lớp thêm được: ảnh, mảng màu, nhiều nguồn vào. Bộ lọc: cắt, chỉnh màu (sáng, tương phản, bão hoà), làm mờ, bo góc, lật ngang, độ mờ. Tối đa 16 lớp, 2 lớp mờ. Chưa làm: khoá màu (giai đoạn 3), LUT, làm nét | Giả định theo lời Phuoc 2026-12-01; thêm bộ lọc sau không đổi định dạng tệp |
+| 10 | Lớp Âm thanh: những chỗ tôi tự chọn | F4 mờ dần 1,5 giây, `⇧F4` cắt ngay; "Tự phát khi lên màn" mặc định tắt; nhạc phát tiếp khi sang mục khác; một bản một lúc, bản mới mờ chéo 1 giây; hàng chờ đơn giản, danh sách phát có tên để TD.6; chọn cặp kênh trên Wing để giai đoạn 3 | Giả định, đổi được bằng hằng số hoặc Cài đặt |
+| 8 | Cỡ chữ trang phụ đề điện thoại | 20 px mặc định, 32 px cỡ lớn, người xem tự đổi | Giả định, đổi một hằng số |
+
+## 7. Việc đang chờ Phuoc
+
+Không việc nào chặn chuỗi Linux.
+
+- [x] Chọn bố trí khung Media: **A** (Phuoc 2026-12-02), kèm co giãn bề rộng các khung. Ba đề xuất thêm của mẫu (PNG trong suốt mặc định lên Lớp phủ; dải lớp thay Luồng tín hiệu khi cột phải hẹp; nền ghim tự nhả khi sang mục có nền riêng) Phuoc không phản đối: làm theo khuyến nghị, đổi được nếu Phuoc nói khác
+- [ ] Xem mẫu bổ sung cho nút "Thêm lớp" và mục "Bộ lọc" khi có (chỉ chặn phần giao diện của TB.3 PR 3)
+- [ ] Xem và duyệt mẫu Cửa sổ Soạn thảo (PR #45), nếu chưa (chặn T1.14 PR 2)
+- [ ] Bật Mac cho đợt 1 và bấm cho phép "Ghi màn hình"
+- [ ] Chứng chỉ Developer ID trong Xcode (chặn TZ.2)
+- [ ] Một buổi ở hội trường với Mac mini M4 và màn LED (chặn T1.11a, T1.16)
+- [ ] Ba bản ghi âm 10 đến 15 phút và khoá API dùng thử (chặn TP.0 và nửa sau phiên dịch)
+- [ ] Tệp Bản Hiệu Đính 2010 (chặn T1.13)

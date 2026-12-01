@@ -87,6 +87,13 @@
     cam: '<rect x="1.75" y="4" width="9" height="8" rx="1.5"/><path d="m10.75 7 3.5-2v6l-3.5-2"/>',
     look: '<rect x="1.75" y="2.5" width="12.5" height="11" rx="1.5"/><path d="M8.5 2.5v8M1.75 10.5h12.5"/>',
     bring: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.25"/><path d="M2.5 10.5v-7a1 1 0 0 1 1-1h7"/>',
+    pin: '<path d="M6 2.25h4M6.75 2.25v4L4.5 9h7L9.25 6.25v-4M8 9v4.75"/>',
+    star: '<path d="m8 2 1.8 3.7 4 .6-2.9 2.8.7 4L8 11.2 4.4 13.1l.7-4L2.2 6.3l4-.6z"/>',
+    mute: '<path d="M2.5 6v4H5l3.5 3V3L5 6z"/><path d="m11 6 3 4M14 6l-3 4"/>',
+    cols: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M8.75 2.75v10.5"/>',
+    rows: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M1.75 9.5h12.5"/>',
+    fade: '<path d="M2 12.5C6 12.5 9 3.5 14 3.5"/><path d="M2 3.5h2M2 6.5h2" stroke-dasharray="1 1.5"/>',
+    people: '<circle cx="5.5" cy="5.5" r="2"/><circle cx="11" cy="5.5" r="2"/><path d="M1.75 13c.5-2.2 2-3.5 3.75-3.5S8.75 10.8 9.25 13M8.9 10.2c.6-.5 1.3-.7 2.1-.7 1.75 0 3.25 1.3 3.75 3.5"/>',
     window: '<path d="M7 2.75H3.25a1.5 1.5 0 0 0-1.5 1.5v8.5a1.5 1.5 0 0 0 1.5 1.5h8.5a1.5 1.5 0 0 0 1.5-1.5V9"/><path d="M9.75 1.75h4.5v4.5M14.25 1.75 7.5 8.5"/>',
   };
   const sprite = '<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">' +
