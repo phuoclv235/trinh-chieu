@@ -87,11 +87,11 @@ Quy tắc điều phối:
 | T1.1 | Xong | #6 |
 | T1.2 | Xong | #7 |
 | T1.3 | Xong | #8 |
-| T1.4 | Xong phần không phụ thuộc dữ liệu thật; chờ tệp Bản Hiệu Đính 2010 và xác minh nguồn 1925 (`docs/nguon-kinh-thanh.md`) | #10 |
+| T1.4 | Xong phần không phụ thuộc dữ liệu thật. Bản 1925 đã xác minh phạm vi công cộng và nhập thử trên Mac (T1.12); còn chờ tệp Bản Hiệu Đính 2010 và Phuoc duyệt đóng gói 1925 | #10 |
 | T1.5 | Xong | #9 |
-| T1.6 | Xong (ảnh chuẩn và số đo tiêu chí 2–6 chuyển T1.11) | #12, #16 |
-| T1.7 | Xong phần code; ảnh chụp cửa sổ cạnh mẫu và thử tay chờ chạy trên Mac | #17 |
-| T1.8 | Xong phần code; số đo tiêu chí 2, ảnh chụp và kịch bản thử (`docs/kich-ban-thu-mvp.md`) chờ chạy trên Mac | #18, (PR này) |
-| T1.9 | Code xong: PR #23 (đoạn và trang, ô soạn lời, thứ tự hát, tạo mới, nhập), PR 2 (khung vẽ, bảng thuộc tính); chờ chụp hình 3 cỡ và thử tay trên Mac | #23, (PR này) |
-| T1.10 | Code xong: bộ xếp hạng (30 test Linux), Bảng lệnh trong ứng dụng; chờ đo tiêu chí 1, 4 và thử tay trên Mac | (PR này) |
+| T1.6 | Xong. T1.12: ảnh chuẩn đạt 3 lần; đầu ra 4K máy lặng đạt tiêu chí 2 (0,90 khung/phút, CPU 19%, GPU 0,95 ms, RAM 411 MB); dưới tải Zoom: 0,20 khung/phút đạt, nhưng đường ống 3 chu kỳ nên 2a, 2b không đạt; cảnh tĩnh CPU 13–16% (ngưỡng 3%) chưa đạt; tiêu chí 3, 4, 5 chuyển T1.11a (`docs/nghiem-thu-mvp.md`) | #12, #16 |
+| T1.7 | Xong. Ảnh cửa sổ 3 cỡ ở `docs/anh-nghiem-thu/` (T1.12); sửa ô xem trước đen ở #54 | #17, #54 |
+| T1.8 | Xong. Kịch bản MVP đạt sau #55 (trừ `F4`, hàng đợi #3); tiêu chí 2 đo 2,6 khung, không đạt "dưới 2 khung" vì đường ống 2 khung (hàng đợi #4) | #18, #55 |
+| T1.9 | Xong. Ảnh 3 cỡ và thử ⌘Z của PR #33 đạt (T1.12) | #23, #33 |
+| T1.10 | Xong. Tiêu chí 1 đạt (khoảng 50 ms); tiêu chí 4 sát ngưỡng (lần mở đầu 49,7–50,8 ms, hàng đợi #2); xoá mục bằng ⌫ đạt (T1.12) | #25, #27, #29, #32 |
 | T1.11 | Chưa bắt đầu | |
