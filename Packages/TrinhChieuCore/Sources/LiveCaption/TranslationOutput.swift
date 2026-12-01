@@ -87,15 +87,16 @@ public enum TranslationOutput {
         return text
     }
 
-    /// Đích tiếng Anh: trên 20% từ viết thường có dấu tiếng Việt (từ viết hoa là tên riêng, không tính). Đích tiếng
-    /// Việt: từ 6 từ trở lên mà không từ nào có dấu. Tiếng khác không kiểm.
+    /// Đích tiếng Anh: trên 20% từ viết thường mang dấu chỉ tiếng Việt mới có (từ viết hoa là tên riêng, không tính;
+    /// "café", "résumé", "señor" không tính). Đích tiếng Việt: từ 6 từ trở lên mà không từ nào có dấu. Tiếng khác
+    /// không kiểm.
     static func isWrongLanguage(_ text: String, target: CaptionLanguage) -> Bool {
         let words = TextWords.split(text).map(\.text)
         switch target {
         case .english:
             let lowercase = words.filter { $0.first(where: \.isLetter)?.isLowercase == true }
             guard !lowercase.isEmpty else { return false }
-            let marked = lowercase.filter(hasVietnameseMarks).count
+            let marked = lowercase.filter(isDistinctlyVietnamese).count
             return Double(marked) > 0.2 * Double(lowercase.count)
         case .vietnamese:
             return words.count >= 6 && !words.contains(where: hasVietnameseMarks)
@@ -113,6 +114,25 @@ public enum TranslationOutput {
         word.decomposedStringWithCanonicalMapping.unicodeScalars.contains {
             vietnameseMarks.contains($0) || $0 == "đ" || $0 == "Đ"
         }
+    }
+
+    /// Dấu chỉ tiếng Việt dùng: móc, nặng, móc râu (ơ, ư), trăng (ă).
+    static let distinctlyVietnameseMarks: Set<Unicode.Scalar> = ["\u{0309}", "\u{0323}", "\u{031B}", "\u{0306}"]
+
+    /// Từ chắc là tiếng Việt: có chữ đ, có dấu chỉ tiếng Việt dùng, hoặc một chữ cái mang hai dấu (mũ kèm thanh: "ế").
+    /// Dấu sắc, huyền, ngã đơn lẻ như trong từ mượn tiếng Anh ("café", "señor") không đủ.
+    static func isDistinctlyVietnamese(_ word: String) -> Bool {
+        var marksOnLetter = 0
+        for scalar in word.decomposedStringWithCanonicalMapping.unicodeScalars {
+            if scalar == "đ" || scalar == "Đ" || distinctlyVietnameseMarks.contains(scalar) { return true }
+            if vietnameseMarks.contains(scalar) {
+                marksOnLetter += 1
+                if marksOnLetter >= 2 { return true }
+            } else {
+                marksOnLetter = 0
+            }
+        }
+        return false
     }
 
     static func contains(_ keys: [String], _ phrase: [String]) -> Bool {

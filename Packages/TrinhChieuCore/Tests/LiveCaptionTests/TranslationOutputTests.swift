@@ -157,6 +157,19 @@ struct TranslationOutputTests {
         #expect(try TranslationOutput.validated(raw, for: Self.toEnglish) == raw)
     }
 
+    @Test("Câu tiếng Anh nhiều từ mượn có dấu sắc, huyền, ngã: hợp lệ")
+    func englishWithManyLoanWords() throws {
+        let raw = "café résumé señor fiancée naïve à la carte entrée"
+        let request = TranslationRequest(
+            text: "Một câu đủ dài để nhận bản dịch này.", source: .vietnamese, target: .english)
+        #expect(try TranslationOutput.validated(raw, for: request) == raw)
+    }
+
+    @Test("Tiếng Việt chỉ có dấu mũ hoặc thanh đơn vẫn bị nhận khi đủ từ đặc trưng")
+    func vietnameseDetectedByDistinctMarks() {
+        #expect(error("chúng tôi được ở trong nhà của Chúa mãi mãi", Self.toEnglish) == .wrongLanguage)
+    }
+
     @Test("Câu tiếng Việt có tên riêng tiếng Anh: hợp lệ")
     func vietnameseWithEnglishNames() throws {
         let raw = "Mục sư John Smith từ Texas sẽ giảng Lời Chúa sáng nay."
