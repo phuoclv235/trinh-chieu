@@ -162,7 +162,8 @@ extension SceneResolver {
             }
         }
         // Phụ đề: vùng của lớp là vùng các mục (dải ngang tràn bề rộng khung vẽ), không phải khung vùng.
-        var clip = region.component == .captions ? bounds(of: layer.items) ?? frame : frame
+        let area = region.component == .captions ? bounds(of: layer.items) ?? frame : frame
+        var clip = area
         let crop = filters.crop
         if hasPlainItems && crop != .zero {
             // Mảng màu, chữ: cắt bằng vùng cắt của lớp, vì không có vùng nguồn.
@@ -176,7 +177,7 @@ extension SceneResolver {
         let colorAdjust = adjust == ColorAdjust() ? nil : adjust
         let blur = filters.blurRadius * canvas.height / 1080
         let corner = filters.cornerRadius * min(clip.width, clip.height)
-        guard opacity < 1 || colorAdjust != nil || blur > 0 || corner > 0 || clip != frame else {
+        guard opacity < 1 || colorAdjust != nil || blur > 0 || corner > 0 || clip != area else {
             return layer
         }
         layer.effects = LayerEffects(

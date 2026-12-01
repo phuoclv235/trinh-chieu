@@ -1,0 +1,450 @@
+{
+  "program" : {
+    "canvasSize" : [
+      3840,
+      2160
+    ],
+    "layers" : [
+      {
+        "contentID" : "24CAAB77-E86C-80BD-AEB1-75D35BD30CB8",
+        "items" : [
+          {
+            "color" : "#000000FF",
+            "frame" : [
+              0,
+              0,
+              3840,
+              2160
+            ],
+            "type" : "color"
+          }
+        ],
+        "key" : "0487303A-EF9F-8689-864B-93D55872053A",
+        "kind" : "background"
+      },
+      {
+        "contentID" : "93E02D0C-94EE-8C16-996A-E753F6C0101B",
+        "effects" : {
+          "blurRadius" : 0,
+          "clip" : [
+            115.19999999999999,
+            172.8,
+            1766.4,
+            1296
+          ],
+          "cornerRadius" : 64.8,
+          "opacity" : 1
+        },
+        "items" : [
+          {
+            "fit" : "fill",
+            "frame" : [
+              115.19999999999999,
+              172.8,
+              1766.4,
+              1296
+            ],
+            "input" : {
+              "crop" : [
+                0,
+                0.08,
+                1,
+                0.82
+              ],
+              "id" : "zoom-window"
+            },
+            "type" : "input"
+          }
+        ],
+        "key" : "04872D3A-EF9F-8170-864B-92D558720387",
+        "kind" : "background"
+      },
+      {
+        "contentID" : "7F82BF0A-7097-899A-AE77-4CE2BF11FFCF",
+        "effects" : {
+          "blurRadius" : 0,
+          "clip" : [
+            1958.4,
+            172.8,
+            1766.4,
+            1296
+          ],
+          "cornerRadius" : 64.8,
+          "opacity" : 1
+        },
+        "items" : [
+          {
+            "fit" : "fill",
+            "frame" : [
+              1958.4,
+              172.8,
+              1766.4,
+              1296
+            ],
+            "input" : {
+              "crop" : [
+                0,
+                0.08,
+                1,
+                0.82
+              ],
+              "id" : "zoom-window",
+              "source" : [
+                0.2,
+                0,
+                0.8,
+                1
+              ]
+            },
+            "type" : "input"
+          }
+        ],
+        "key" : "04872E3A-EF9F-8323-864B-91D5587201D4",
+        "kind" : "background"
+      },
+      {
+        "contentID" : "8AA2A88F-8121-8F33-BCFD-33E2D56CF2D6",
+        "items" : [
+          {
+            "frame" : [
+              1449.6,
+              1622.4,
+              940.8,
+              470.4
+            ],
+            "text" : {
+              "autoFit" : {
+                "minScale" : 0.6,
+                "mode" : "shrink"
+              },
+              "string" : "Chúa là đá muôn đời\nCon nương náu nơi Ngài",
+              "style" : {
+                "alignment" : "center",
+                "box" : {
+                  "color" : "#00000000",
+                  "cornerRadius" : 0,
+                  "padding" : [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "color" : "#FFFFFFFF",
+                "fontFamily" : "system",
+                "fontSize" : 42.56,
+                "fontWeight" : 600,
+                "letterSpacing" : 0,
+                "lineHeight" : 1.2,
+                "shadow" : {
+                  "color" : "#00000080",
+                  "offset" : [
+                    0,
+                    1.12
+                  ],
+                  "radius" : 4.48
+                },
+                "stroke" : {
+                  "color" : "#000000FF",
+                  "width" : 0
+                },
+                "verticalAlignment" : "middle"
+              }
+            },
+            "type" : "text"
+          }
+        ],
+        "key" : "0487333A-EF9F-8BA2-864B-90D558720021",
+        "kind" : "slide"
+      }
+    ],
+    "revision" : 0,
+    "transition" : {
+      "duration" : 0.35,
+      "kind" : "dissolve"
+    }
+  },
+  "stage" : {
+    "canvasSize" : [
+      1920,
+      1080
+    ],
+    "layers" : [
+      {
+        "contentID" : "D17D8C87-A4AA-872D-88C6-056334B1732C",
+        "items" : [
+          {
+            "color" : "#000000FF",
+            "frame" : [
+              0,
+              0,
+              1920,
+              1080
+            ],
+            "type" : "color"
+          }
+        ],
+        "kind" : "background"
+      },
+      {
+        "contentID" : "00000000-0000-4000-8000-000000000001",
+        "items" : [
+          {
+            "frame" : [
+              48,
+              32,
+              1200,
+              56
+            ],
+            "text" : {
+              "autoFit" : {
+                "minScale" : 1,
+                "mode" : "none"
+              },
+              "maxLines" : 1,
+              "string" : "Đang chiếu: Nguồn Zoom · Chúa Là Đá Muôn Đời · Câu 1",
+              "style" : {
+                "alignment" : "left",
+                "box" : {
+                  "color" : "#00000000",
+                  "cornerRadius" : 0,
+                  "padding" : [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "color" : "#FFFFFFB3",
+                "fontFamily" : "system",
+                "fontSize" : 40,
+                "fontWeight" : 500,
+                "letterSpacing" : 0,
+                "lineHeight" : 1.15,
+                "shadow" : {
+                  "color" : "#00000000",
+                  "offset" : [
+                    0,
+                    0
+                  ],
+                  "radius" : 0
+                },
+                "stroke" : {
+                  "color" : "#000000FF",
+                  "width" : 0
+                },
+                "verticalAlignment" : "middle"
+              }
+            },
+            "type" : "text"
+          },
+          {
+            "frame" : [
+              48,
+              120,
+              1824,
+              560
+            ],
+            "text" : {
+              "autoFit" : {
+                "minScale" : 0.5,
+                "mode" : "shrink"
+              },
+              "string" : "Chúa là đá muôn đời\nCon nương náu nơi Ngài",
+              "style" : {
+                "alignment" : "left",
+                "box" : {
+                  "color" : "#00000000",
+                  "cornerRadius" : 0,
+                  "padding" : [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "color" : "#FFFFFFFF",
+                "fontFamily" : "system",
+                "fontSize" : 64,
+                "fontWeight" : 600,
+                "letterSpacing" : 0,
+                "lineHeight" : 1.15,
+                "shadow" : {
+                  "color" : "#00000000",
+                  "offset" : [
+                    0,
+                    0
+                  ],
+                  "radius" : 0
+                },
+                "stroke" : {
+                  "color" : "#000000FF",
+                  "width" : 0
+                },
+                "verticalAlignment" : "top"
+              }
+            },
+            "type" : "text"
+          },
+          {
+            "frame" : [
+              48,
+              712,
+              1824,
+              240
+            ],
+            "text" : {
+              "autoFit" : {
+                "minScale" : 0.5,
+                "mode" : "shrink"
+              },
+              "string" : "Ngợi khen Chúa đời đời",
+              "style" : {
+                "alignment" : "left",
+                "box" : {
+                  "color" : "#00000000",
+                  "cornerRadius" : 0,
+                  "padding" : [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "color" : "#FFFFFF8C",
+                "fontFamily" : "system",
+                "fontSize" : 44,
+                "fontWeight" : 500,
+                "letterSpacing" : 0,
+                "lineHeight" : 1.15,
+                "shadow" : {
+                  "color" : "#00000000",
+                  "offset" : [
+                    0,
+                    0
+                  ],
+                  "radius" : 0
+                },
+                "stroke" : {
+                  "color" : "#000000FF",
+                  "width" : 0
+                },
+                "verticalAlignment" : "top"
+              }
+            },
+            "type" : "text"
+          },
+          {
+            "frame" : [
+              48,
+              984,
+              1824,
+              64
+            ],
+            "text" : {
+              "autoFit" : {
+                "minScale" : 0.5,
+                "mode" : "shrink"
+              },
+              "string" : "Hát chậm",
+              "style" : {
+                "alignment" : "left",
+                "box" : {
+                  "color" : "#00000000",
+                  "cornerRadius" : 0,
+                  "padding" : [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "color" : "#FFBF00FF",
+                "fontFamily" : "system",
+                "fontSize" : 36,
+                "fontWeight" : 500,
+                "letterSpacing" : 0,
+                "lineHeight" : 1.15,
+                "shadow" : {
+                  "color" : "#00000000",
+                  "offset" : [
+                    0,
+                    0
+                  ],
+                  "radius" : 0
+                },
+                "stroke" : {
+                  "color" : "#000000FF",
+                  "width" : 0
+                },
+                "verticalAlignment" : "middle"
+              }
+            },
+            "type" : "text"
+          }
+        ],
+        "kind" : "slide"
+      },
+      {
+        "contentID" : "C6AAE06F-F1FF-8EAD-93C9-7D3BAEC2F70E",
+        "items" : [
+          {
+            "frame" : [
+              1392,
+              32,
+              480,
+              56
+            ],
+            "text" : {
+              "autoFit" : {
+                "minScale" : 1,
+                "mode" : "none"
+              },
+              "maxLines" : 1,
+              "string" : "15:00:00",
+              "style" : {
+                "alignment" : "right",
+                "box" : {
+                  "color" : "#00000000",
+                  "cornerRadius" : 0,
+                  "padding" : [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "color" : "#FFFFFFFF",
+                "fontFamily" : "system-monospaced-digits",
+                "fontSize" : 48,
+                "fontWeight" : 600,
+                "letterSpacing" : 0,
+                "lineHeight" : 1.15,
+                "shadow" : {
+                  "color" : "#00000000",
+                  "offset" : [
+                    0,
+                    0
+                  ],
+                  "radius" : 0
+                },
+                "stroke" : {
+                  "color" : "#000000FF",
+                  "width" : 0
+                },
+                "verticalAlignment" : "middle"
+              }
+            },
+            "type" : "text"
+          }
+        ],
+        "kind" : "overlay"
+      }
+    ],
+    "revision" : 0,
+    "transition" : {
+      "duration" : 0,
+      "kind" : "cut"
+    }
+  }
+}
