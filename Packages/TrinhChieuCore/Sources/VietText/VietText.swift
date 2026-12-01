@@ -79,7 +79,7 @@ public enum VietText {
         for range in [UInt32(0x00C0)...0x024F, 0x1E00...0x1EFF] {
             for value in range {
                 guard let scalar = Unicode.Scalar(value) else { continue }
-                let folded = Array(fold(String(scalar), dropsPunctuation: false).unicodeScalars)
+                let folded = Array(slowFold(String(scalar), dropsPunctuation: false).unicodeScalars)
                 if folded.count == 1, folded[0].isASCII {
                     table[value] = UInt8(folded[0].value)
                 }
@@ -139,6 +139,51 @@ public enum VietText {
     private static let lowercaseDStroke: Unicode.Scalar = "\u{0111}"  // đ
 
     private static func fold(_ s: String, dropsPunctuation: Bool) -> String {
+        fastFold(s, dropsPunctuation: dropsPunctuation) ?? slowFold(s, dropsPunctuation: dropsPunctuation)
+    }
+
+    /// Đường nhanh của `fold` khi chuỗi chỉ gồm ASCII, chữ Latin có dấu trong ``latinFoldTable`` và dấu kết hợp: cho
+    /// đúng kết quả như ``slowFold(_:dropsPunctuation:)`` mà không qua `lowercased()` và tách dấu của Foundation (chậm
+    /// trên Linux). Gặp ký tự khác thì trả `nil`.
+    private static func fastFold(_ s: String, dropsPunctuation: Bool) -> String? {
+        var out: [UInt8] = []
+        out.reserveCapacity(s.utf8.count)
+        var pendingSpace = false
+        for scalar in s.unicodeScalars {
+            let value = scalar.value
+            if combiningMarks.contains(value) { continue }
+            let unit: UInt8
+            if value < 0x80 {
+                if value == 0x20 || (0x09...0x0D).contains(value) {
+                    pendingSpace = !out.isEmpty
+                    continue
+                }
+                if value < 0x20 || value == 0x7F { return nil }
+                unit = (0x41...0x5A).contains(value) ? UInt8(value + 0x20) : UInt8(value)
+                // Mọi ký tự ASCII in được không phải chữ hay số đều là dấu câu hoặc ký hiệu.
+                if dropsPunctuation && !isASCIIAlphanumeric(unit) {
+                    pendingSpace = !out.isEmpty
+                    continue
+                }
+            } else if let mapped = latinFoldTable[value], isASCIIAlphanumeric(mapped) {
+                unit = mapped
+            } else {
+                return nil
+            }
+            if pendingSpace {
+                out.append(0x20)
+                pendingSpace = false
+            }
+            out.append(unit)
+        }
+        return String(decoding: out, as: UTF8.self)
+    }
+
+    private static func isASCIIAlphanumeric(_ unit: UInt8) -> Bool {
+        (0x61...0x7A).contains(unit) || (0x30...0x39).contains(unit)
+    }
+
+    private static func slowFold(_ s: String, dropsPunctuation: Bool) -> String {
         // Viết thường trước khi tách dấu: vài chữ hoa (như "İ") khi viết thường sinh thêm dấu kết hợp,
         // làm theo thứ tự này thì dấu đó cũng bị bỏ.
         let decomposed = s.lowercased().decomposedStringWithCanonicalMapping

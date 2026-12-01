@@ -23,23 +23,29 @@ public struct SpokenReference: Sendable, Hashable {
 public struct SpokenReferenceDetector: Sendable {
     public let parser: ReferenceParser
     private let names: [CaptionLanguage: [BookName]]
+    /// Cùng các cách gọi đó, nhóm theo khoá từ đầu (giữ thứ tự tên dài trước): mỗi mẩu chỉ so với vài tên.
+    private let namesByFirstKey: [CaptionLanguage: [String: [BookName]]]
 
     public init(parser: ReferenceParser = ReferenceParser()) {
         self.parser = parser
-        self.names = [
+        let names: [CaptionLanguage: [BookName]] = [
             .vietnamese: Self.bookNames(parser.catalog, language: .vietnamese),
             .english: Self.bookNames(parser.catalog, language: .english),
         ]
+        self.names = names
+        self.namesByFirstKey = names.mapValues { list in Dictionary(grouping: list) { $0.keys[0] } }
     }
 
     public func detect(in text: String, language: CaptionLanguage) -> [SpokenReference] {
         let words = Vocabulary(language)
         let tokens = SpokenTokenizer.tokenize(text, language: language)
-        let names = self.names[language == .english ? .english : .vietnamese] ?? []
+        let nameLanguage: CaptionLanguage = language == .english ? .english : .vietnamese
+        let names = self.names[nameLanguage] ?? []
+        let byFirstKey = namesByFirstKey[nameLanguage] ?? [:]
         var result: [SpokenReference] = []
         var index = 0
         while index < tokens.count {
-            if let found = match(at: index, tokens: tokens, names: names, words: words) {
+            if let found = match(at: index, tokens: tokens, names: names, byFirstKey: byFirstKey, words: words) {
                 let range = tokens[found.first].range.lowerBound..<tokens[found.last].range.upperBound
                 result.append(SpokenReference(range: range, reference: found.reference))
                 index = found.last + 1
@@ -135,9 +141,11 @@ public struct SpokenReferenceDetector: Sendable {
         var reference: ScriptureReference
     }
 
-    private func match(at index: Int, tokens: [SpokenToken], names: [BookName], words: Vocabulary) -> Found? {
-        guard tokens[index].folded != nil else { return nil }
-        for name in names {
+    private func match(
+        at index: Int, tokens: [SpokenToken], names: [BookName], byFirstKey: [String: [BookName]], words: Vocabulary
+    ) -> Found? {
+        guard let folded = tokens[index].folded, let candidates = byFirstKey[folded] else { return nil }
+        for name in candidates {
             let end = index + name.keys.count
             guard end <= tokens.count,
                 zip(tokens[index..<end], name.keys).allSatisfy({ $0.folded == $1 })

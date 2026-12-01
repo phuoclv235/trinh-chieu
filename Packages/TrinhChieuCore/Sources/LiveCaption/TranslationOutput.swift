@@ -37,7 +37,7 @@ public enum TranslationOutput {
         if text.count > max(3 * request.text.count, 80) {
             throw TranslationOutputError.tooLong
         }
-        if TextWords.split(request.text).count >= 4, VietText.fold(text) == VietText.fold(request.text) {
+        if TextWords.pieces(request.text).count >= 4, VietText.fold(text) == VietText.fold(request.text) {
             throw TranslationOutputError.unchanged
         }
         if isWrongLanguage(text, target: request.target) {
@@ -91,7 +91,7 @@ public enum TranslationOutput {
     /// "café", "résumé", "señor" không tính). Đích tiếng Việt: từ 6 từ trở lên mà không từ nào có dấu. Tiếng khác
     /// không kiểm.
     static func isWrongLanguage(_ text: String, target: CaptionLanguage) -> Bool {
-        let words = TextWords.split(text).map(\.text)
+        let words = TextWords.pieces(text)
         switch target {
         case .english:
             let lowercase = words.filter { $0.first(where: \.isLetter)?.isLowercase == true }
@@ -111,7 +111,8 @@ public enum TranslationOutput {
     ]
 
     static func hasVietnameseMarks(_ word: String) -> Bool {
-        word.decomposedStringWithCanonicalMapping.unicodeScalars.contains {
+        guard word.utf8.contains(where: { $0 >= 0x80 }) else { return false }
+        return word.decomposedStringWithCanonicalMapping.unicodeScalars.contains {
             vietnameseMarks.contains($0) || $0 == "đ" || $0 == "Đ"
         }
     }
@@ -122,6 +123,7 @@ public enum TranslationOutput {
     /// Từ chắc là tiếng Việt: có chữ đ, có dấu chỉ tiếng Việt dùng, hoặc một chữ cái mang hai dấu (mũ kèm thanh: "ế").
     /// Dấu sắc, huyền, ngã đơn lẻ như trong từ mượn tiếng Anh ("café", "señor") không đủ.
     static func isDistinctlyVietnamese(_ word: String) -> Bool {
+        guard word.utf8.contains(where: { $0 >= 0x80 }) else { return false }
         var marksOnLetter = 0
         for scalar in word.decomposedStringWithCanonicalMapping.unicodeScalars {
             if scalar == "đ" || scalar == "Đ" || distinctlyVietnameseMarks.contains(scalar) { return true }
