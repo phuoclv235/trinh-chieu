@@ -15,11 +15,14 @@ public struct ShowState: Sendable, Equatable {
     public var settings: ShowSettings
     /// Cảnh đầu ra đang áp cho từng đầu ra. Thiếu khoá là bố cục "Toàn màn".
     public var looks: [OutputTarget: UUID]
+    /// Phụ đề trực tiếp (TP.1). Mặc định: tắt, không nơi nào hiện.
+    public var captions: CaptionState
 
     public init(
         activePlanID: UUID? = nil, selected: LiveSource? = nil, live: LivePosition? = nil,
         layers: [LayerKind: LayerState] = [:], isFrozen: Bool = false, isRehearsal: Bool = false,
-        settings: ShowSettings = ShowSettings(), looks: [OutputTarget: UUID] = [:]
+        settings: ShowSettings = ShowSettings(), looks: [OutputTarget: UUID] = [:],
+        captions: CaptionState = CaptionState()
     ) {
         self.activePlanID = activePlanID
         self.selected = selected
@@ -29,6 +32,7 @@ public struct ShowState: Sendable, Equatable {
         self.isRehearsal = isRehearsal
         self.settings = settings
         self.looks = looks
+        self.captions = captions
     }
 }
 

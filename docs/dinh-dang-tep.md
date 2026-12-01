@@ -227,11 +227,15 @@ Gói `plan` mang theo mọi Cảnh đầu ra tự tạo của thư viện (`look
 { "schemaVersion": 1, "planID": "UUID hoặc null", "startedAt": "...", "events": [
   { "at": "2026-11-30T09:01:12.120Z", "type": "goLive", "itemID": "UUID", "presentationID": "UUID", "slideID": "UUID" },
   { "at": "...", "type": "clearLayer", "layer": "slide" },
-  { "at": "...", "type": "setLook", "target": "program", "lookID": "UUID", "lookName": "Chữ toàn màn, phụ đề dải dưới" }
+  { "at": "...", "type": "setLook", "target": "program", "lookID": "UUID", "lookName": "Chữ toàn màn, phụ đề dải dưới" },
+  { "at": "...", "type": "captionsStart" },
+  { "at": "...", "type": "captionsPause", "enabled": true }
 ] }
 ```
 
 `setLook` (TB.1): đổi Cảnh đầu ra của một đầu ra; `target` là `program` hoặc `broadcast`. Trường thêm vào đều tuỳ chọn, nên tệp cũ đọc như trước.
+
+`captionsStart`, `captionsStop`, `captionsPause` (TP.1): bật, tắt, tạm dừng (`enabled: true`) hoặc tiếp tục (`enabled: false`) phiên dịch. Chỉ ghi khi trạng thái thật sự đổi. Nhật ký **không** ghi nội dung phụ đề.
 
 Ghi theo lô mỗi 5 giây và khi đóng ứng dụng. Giai đoạn 1 chỉ ghi, chưa có màn xem lại.
 

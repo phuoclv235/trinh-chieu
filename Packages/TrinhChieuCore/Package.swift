@@ -72,7 +72,7 @@ let package = Package(
             swiftSettings: commonSettings
         ),
         .testTarget(
-            name: "LiveCaptionTests", dependencies: ["LiveCaption", "Scripture", "VietText"],
+            name: "LiveCaptionTests", dependencies: ["LiveCaption", "CoreModel", "Scripture", "VietText"],
             resources: [.copy("Fixtures")], swiftSettings: commonSettings
         ),
     ]
