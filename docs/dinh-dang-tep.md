@@ -18,6 +18,7 @@ TrinhChieu/
   logs/<yyyy-mm-dd>-<uuid>.json Nhật ký buổi nhóm
   glossary.json                Bảng thuật ngữ dịch, xem mục 9
   looks/<uuid>.json            Mỗi Cảnh đầu ra tự tạo một tệp, xem mục 10
+  plan-templates/<uuid>.json   Mỗi Chương trình mẫu một tệp, xem mục 11
   .cache/index.sqlite          Chỉ mục tìm kiếm; xoá được, tự dựng lại
   .cache/thumbs/               Ảnh thu nhỏ; xoá được
   .cache/drafts/<uuid>.json    Bản nháp của bộ trình chiếu đang sửa khi đang lên màn (T1.14a); xoá được
@@ -281,3 +282,20 @@ Tệp mới từ TB.1, `schemaVersion` 1, không cần migration (loại tài li
 - Tệp mang `builtIn: true`: thư viện bỏ cờ dựng sẵn khi đọc. Lưu, hoặc nhập từ gói, một cảnh mang mã của bố cục dựng sẵn thì bị bỏ qua. Bản đã sửa chỉ ghi xuống đĩa khi bạn lưu lại cảnh đó.
 - Ràng buộc khi đọc (sửa và ghi log, không từ chối tệp): mỗi thành phần tối đa một vùng (nguồn vào khác `source` thì được), vùng trùng sau bị bỏ; `frame` kẹp trong 0...1, rộng và cao tối thiểu 0,02; `opacity` kẹp trong 0...1; khung vẽ nhỏ hơn 16 điểm ảnh thì thành 1920x1080; mã vùng trùng thì cấp mã mới.
 - Dựng cảnh: trang soạn trên khung vẽ của mẫu được co theo `k = min(rộng vùng / rộng mẫu, cao vùng / cao mẫu)` (`fill` dùng `max`) và căn giữa trong vùng; chữ dựng lại ở cỡ điểm ảnh đích (cỡ chữ, giãn chữ, viền, bóng, nền chữ nhân `k`), toạ độ làm tròn tới 1/1000 điểm ảnh.
+
+## 11. Chương trình mẫu (`plan-templates/<uuid>.json`)
+
+Tệp mới từ TD.1, `schemaVersion` 1, không cần migration (loại tài liệu `planTemplate` đã đăng ký với `DocumentMigration`). Ba mẫu dựng sẵn ("Chúa Nhật thường", "Tiệc Thánh", "Giáng Sinh") nằm trong mã (`PlanTemplate.builtIns`, mã cố định băm từ `plan-template:builtin:<tên>`), không ghi ra đĩa; lưu một mẫu mang mã dựng sẵn thì bị bỏ qua. `LibraryStore` đọc, ghi, theo dõi, xoá vào thùng rác như `looks/`; mẫu không vào chỉ mục tìm kiếm và **không** đi theo gói mang đi (mẫu là của thư viện, không phải của một buổi; gói có thư mục `plan-templates/` thì bỏ qua).
+
+```json
+{ "schemaVersion": 1, "id": "UUID", "name": "Chúa Nhật thường", "plannedStart": "09:00",
+  "items": [
+    { "type": "header", "id": "UUID", "title": "Ca ngợi và thờ phượng", "plannedDuration": 1200 },
+    { "type": "note", "id": "UUID", "text": "Bài hát", "plannedDuration": 300 },
+    { "type": "presentation", "id": "UUID", "presentationID": "UUID" }
+  ] }
+```
+
+- `items`: cùng dạng mục của `ServicePlan` (mục 4). Không có `date`.
+- "Lưu thành mẫu" không giữ nội dung: bài hát, Kinh Thánh, media thành ghi chú giữ chỗ "Bài hát", "Kinh Thánh", "Video" mang cùng thời lượng.
+- Tạo chương trình từ mẫu: mọi mục nhận mã mới, giữ thứ tự và thời lượng; `plannedStart` chép sang. Tên mặc định `"<tên mẫu> <dd/MM/yyyy>"`, ngày mặc định là Chúa Nhật gần nhất tính từ hôm nay (hôm nay là Chúa Nhật thì là hôm nay).

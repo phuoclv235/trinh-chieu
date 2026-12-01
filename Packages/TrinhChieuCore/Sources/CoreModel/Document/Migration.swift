@@ -10,6 +10,8 @@ public enum DocumentKind: String, Sendable, Hashable, Codable, CaseIterable {
     case serviceLog
     /// Cảnh đầu ra (`looks/<uuid>.json`, TB.1).
     case look
+    /// Chương trình mẫu (`plan-templates/<uuid>.json`, TD.1).
+    case planTemplate
 }
 
 /// Chuyển đổi tài liệu từ định dạng cũ sang định dạng hiện tại.

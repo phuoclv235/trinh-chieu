@@ -59,6 +59,8 @@ extension LibraryStore {
             plans[key.id] = nil
         case .look:
             looks[key.id] = nil
+        case .planTemplate:
+            planTemplates[key.id] = nil
         }
         return TrashTicket.Entry(id: key.id, kind: key.kind, trashFileName: name, deletedAt: deletedAt)
     }
@@ -119,6 +121,10 @@ extension LibraryStore {
             let decoded = try DocumentDecoding.decode(OutputLook.self, from: data, kind: kind, migrate: migrate)
             try moveBack(trashURL, decoded.data, to: url, path: path)
             looks[entry.id] = Self.libraryLook(decoded.value).look
+        case .planTemplate:
+            let decoded = try DocumentDecoding.decode(PlanTemplate.self, from: data, kind: kind, migrate: migrate)
+            try moveBack(trashURL, decoded.data, to: url, path: path)
+            planTemplates[entry.id] = decoded.value
         }
     }
 
