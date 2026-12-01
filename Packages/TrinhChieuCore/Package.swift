@@ -16,6 +16,7 @@ let package = Package(
         .library(name: "LibraryIndex", targets: ["LibraryIndex"]),
         .library(name: "LibraryStore", targets: ["LibraryStore"]),
         .library(name: "Importers", targets: ["Importers"]),
+        .library(name: "LiveCaption", targets: ["LiveCaption"]),
     ],
     dependencies: [
         // Thư viện ngoài đã duyệt (docs/kien-truc.md mục 6).
@@ -61,6 +62,17 @@ let package = Package(
         ),
         .testTarget(
             name: "ImportersTests", dependencies: ["Importers", "CoreModel", "Scripture", "VietText"],
+            resources: [.copy("Fixtures")], swiftSettings: commonSettings
+        ),
+        // Phiên dịch trực tiếp (TP.1): phần thuần, không gọi mạng, không thu tiếng.
+        .target(
+            name: "LiveCaption",
+            dependencies: ["CoreModel", "Scripture", "VietText"],
+            resources: [.process("Resources")],
+            swiftSettings: commonSettings
+        ),
+        .testTarget(
+            name: "LiveCaptionTests", dependencies: ["LiveCaption", "Scripture", "VietText"],
             resources: [.copy("Fixtures")], swiftSettings: commonSettings
         ),
     ]

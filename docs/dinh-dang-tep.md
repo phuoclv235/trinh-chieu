@@ -16,6 +16,7 @@ TrinhChieu/
   media/<sha256-12>.json       Thông tin media: tên gốc, kích thước, thời lượng, thẻ
   bibles/<code>.sqlite         Mỗi bản dịch Kinh Thánh một tệp, xem mục 5
   logs/<yyyy-mm-dd>-<uuid>.json Nhật ký buổi nhóm
+  glossary.json                Bảng thuật ngữ dịch, xem mục 9
   .cache/index.sqlite          Chỉ mục tìm kiếm; xoá được, tự dựng lại
   .cache/thumbs/               Ảnh thu nhỏ; xoá được
   .trash/                      Tệp đã xoá, giữ 30 ngày để hoàn tác
@@ -227,3 +228,19 @@ Chi tiết (T1.3): JSON nén deflate, media lưu nguyên. Chỉ đọc đường
 ```
 
 Ghi theo lô mỗi 5 giây và khi đóng ứng dụng. Giai đoạn 1 chỉ ghi, chưa có màn xem lại.
+
+## 9. Bảng thuật ngữ dịch (`glossary.json`)
+
+Tệp mới từ TP.1, `schemaVersion` 1, không cần migration. Không có tệp thì dùng bảng mặc định trong gói (`LiveCaption/Resources/glossary-default.json`, 102 mục theo Bản Truyền Thống 1925 và thuật ngữ Tin Lành). Đọc ghi tệp làm ở TP.3.
+
+```json
+{ "schemaVersion": 1, "entries": [
+  { "id": "8F477E46-F614-59E0-8CF4-55DED860CBD7", "vi": "Jêsus Christ", "en": "Jesus Christ" },
+  { "id": "BE237CA2-1959-5C9B-A7DF-49259BDA43B8", "vi": "Đức Giê-hô-va", "en": "the LORD", "note": "Cựu Ước" }
+] }
+```
+
+- `id`: UUID của mục. Mục mặc định có `id` cố định (UUID phiên bản 5 băm từ chữ tiếng Việt), để bản của Hội Thánh ghi đè đúng mục.
+- `vi`, `en`: cách viết cố định ở hai tiếng; `note` không bắt buộc.
+- Tên 66 sách không chép vào tệp: danh sách từ riêng gửi bộ nhận dạng tự lấy từ danh mục sách.
+- So khớp: tiếng Việt bỏ dấu, theo ranh giới âm tiết; tiếng Anh không phân biệt hoa thường, theo ranh giới từ; mục dài khớp trước mục ngắn.
