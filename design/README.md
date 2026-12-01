@@ -72,7 +72,7 @@ Toạ độ theo TP.1: ngang cách mép 5%, đáy cách mép dưới 5%, cao t�
 ### Điểm lệch và điều cần bạn quyết
 
 1. **Cỡ chữ mới trên trang điện thoại:** phụ đề cần chữ lớn hơn thang hiện có. Dùng 16, 20, 26, 32 px (A− A+), trong đó **20 và 32 là cỡ mới**, chỉ cho trang phụ đề điện thoại. Mặc định 20.
-2. **Màu dải phụ đề** là than chì `rgb(18 19 24 / 0.7)` (chính `--bg-panel` với độ mờ 70%, như TP.1 ghi) và chữ trắng: là hình ra đầu ra, không phải màu giao diện, giống nền mẫu trình bày.
+2. **Màu dải phụ đề** là than chì `rgb(18 19 24 / 0.7)` (chính `--bg-panel` với độ mờ 70%, như TP.1 ghi) và chữ trắng: là hình ra đầu ra, không phải màu giao diện, giống nền mẫu trình bày. Tương phản chữ trắng trên dải này tối thiểu **6,9:1** kể cả khi nền phía sau trắng hoàn toàn (kiểu A và B). Kiểu C không có dải nên không bảo đảm được con số này.
 3. **Tên dịch vụ** "Google Cloud" trong Cài đặt chỉ là ví dụ; dịch vụ thật chốt ở TP.0.
 4. **Ngôn ngữ của màn hình nhắc** để Tiếng Việt như mặc định ở TP.1; ảnh mẫu `stage-phu-de` cho thấy trường hợp người giảng nói tiếng Anh, đổi sang Tiếng Anh.
 5. Thêm vào `ui.css` các lớp `.tr*`, `.level`, `.cap-row`, `.lang`, `.cap-ref`, `.hold`, `.tog`, `.cap*`, `.qr-card`, `.stage-render__cap`, và chuyển khung cửa sổ Cài đặt (`.settings*`) từ `settings-outputs.html` vào `ui.css` để hai tab dùng chung. Không thêm màu hay bo góc mới.
