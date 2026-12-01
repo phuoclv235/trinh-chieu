@@ -74,6 +74,14 @@
     gauge: '<path d="M2.5 11.5a5.5 5.5 0 1 1 11 0M8 11.5l2.5-3.5"/>',
     hymnal: '<rect x="3" y="1.75" width="10" height="12.5" rx="1.25"/><path d="M8 4.5v4M6 6.25h4"/>',
     split: '<path d="M2.5 8h11M8 2.5v3M8 10.5v3"/>',
+    caption: '<rect x="1.75" y="3" width="12.5" height="10" rx="2"/><path d="M4.5 7h1.5M7.5 7h4M4.5 9.75h4M10 9.75h1.5"/>',
+    mic: '<rect x="5.75" y="1.75" width="4.5" height="8" rx="2.25"/><path d="M3.5 7.75a4.5 4.5 0 0 0 9 0M8 12.25v2"/>',
+    pause: '<path d="M5.5 3.5v9M10.5 3.5v9"/>',
+    block: '<circle cx="8" cy="8" r="6"/><path d="m3.8 12.2 8.4-8.4"/>',
+    phone: '<rect x="4.25" y="1.75" width="7.5" height="12.5" rx="1.75"/><path d="M7 12h2"/>',
+    qr: '<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><path d="M9.5 9.5h1.5v1.5M13.5 9.5v.01M9.5 13.5h4M12 12v.01"/>',
+    key: '<circle cx="5.5" cy="10.5" r="3"/><path d="m7.6 8.4 5.9-5.9M11.5 4.5l1.5 1.5M10 6l1.2 1.2"/>',
+    headphones: '<path d="M2.5 11V8.5a5.5 5.5 0 0 1 11 0V11"/><rect x="2.5" y="10" width="2.5" height="4" rx="1"/><rect x="11" y="10" width="2.5" height="4" rx="1"/>',
     bring: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.25"/><path d="M2.5 10.5v-7a1 1 0 0 1 1-1h7"/>',
   };
   const sprite = '<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">' +
@@ -88,6 +96,10 @@
     ["library.html", "Thư viện"],
     ["settings-outputs.html", "Cài đặt đầu ra"],
     ["stage.html", "Màn hình nhắc"],
+    ["translation.html", "Phiên dịch"],
+    ["settings-translation.html", "Cài đặt phiên dịch"],
+    ["captions-output.html", "Phụ đề trên đầu ra"],
+    ["captions-phone.html", "Phụ đề điện thoại"],
   ];
 
   // Gọi sau khi PAGES đã khai báo, để vẫn chạy đúng khi tệp được nạp sau lúc trang dựng xong

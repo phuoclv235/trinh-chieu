@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cài đặt phiên dịch · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["testing", "Đang nghe thử"], ["key-fail", "Khoá không đúng"], ["editing", "Sửa một mục"], ["confirm", "Hỏi trước khi xoá"], ["deleted", "Đã xoá, Hoàn tác"]];</script>
+<script src="ui.js"></script>
+<style>
+/* Cửa sổ Cài đặt đặt giữa nền mẫu; khung cửa sổ ở ui.css (.settings). Chỉ dàn trang riêng của tab Phiên dịch. */
+body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
+.settings__tabs button { width: 88px; }
+.meter-row { display: flex; align-items: center; gap: var(--sp-3); }
+.gl-tools { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); }
+.gl-tools .search { flex: 1 1 auto; }
+.gl { max-height: 252px; overflow: auto; scrollbar-width: thin; }
+.gl .table td { height: 36px; }
+.gl .table td:last-child { width: 72px; text-align: right; padding-right: var(--sp-2); }
+.gl .table tr .ibtn { opacity: 0; }
+.gl .table tr:hover .ibtn, .gl .table tr.is-editing .ibtn { opacity: 1; }
+.gl .table tr.is-editing td { background: var(--accent-soft); }
+.gl .table .input { height: 26px; font-size: var(--fs-125); }
+.gl-foot { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-3); }
+.gl-foot .btn:last-child { margin-left: auto; }
+.result { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; }
+.result.is-late { color: var(--late); }
+.key { font-family: var(--font-num); letter-spacing: 0.06em; }
+.hold-val { width: 46px; text-align: right; font-family: var(--font-num); font-size: var(--fs-12); color: var(--text-2); }
+</style>
+</head>
+<body>
+<div class="win settings">
+  <header class="toolbar">
+    <div class="settings__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="toolbar__title">Phiên dịch</span></div>
+    <nav class="settings__tabs" aria-label="Nhóm cài đặt">
+      <button data-icon="display" data-icon-class="i--lg">Đầu ra</button>
+      <button data-icon="speaker" data-icon-class="i--lg">Âm thanh</button>
+      <button data-icon="folder" data-icon-class="i--lg">Thư viện</button>
+      <button data-icon="live" data-icon-class="i--lg">Trực tiếp</button>
+      <button class="is-selected" data-icon="caption" data-icon-class="i--lg">Phiên dịch</button>
+    </nav>
+  </header>
+
+  <div class="settings__body">
+    <section aria-labelledby="g-src">
+      <h2 class="form-title" id="g-src">Nguồn tiếng</h2>
+      <div class="form-group">
+        <div class="form-row"><span class="form-row__label"><b>Thiết bị</b><span>Nên lấy tiếng lời nói khô từ bàn trộn, không lẫn nhạc</span></span>
+          <span class="form-row__control"><select class="select" style="width:250px" aria-label="Thiết bị thu tiếng"><option>Bàn trộn Wing · USB</option><option>Tiếng của Zoom</option><option>Micro của MacBook Pro</option></select></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Kênh</b><span>Thiết bị nhiều kênh: chọn kênh mang bus "Lời nói"</span></span>
+          <span class="form-row__control"><select class="select" style="width:250px" aria-label="Kênh của thiết bị"><option>Kênh 3 · Lời nói</option><option>Kênh 1–2 · Gửi Zoom</option><option>Kênh 4</option></select></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Mức âm</b><span id="test-note">Nói thử vào micro bục giảng, vạch phải lên tới giữa</span></span>
+          <span class="form-row__control meter-row"><span id="lvl"></span><button class="btn btn--sm" id="test" data-icon="headphones">Nghe thử 5 giây</button></span></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="g-lang">
+      <h2 class="form-title" id="g-lang">Ngôn ngữ</h2>
+      <div class="form-group">
+        <div class="form-row"><span class="form-row__label"><b>Cặp ngôn ngữ</b><span>Hệ thống tự nhận người đang nói tiếng nào và dịch sang tiếng kia</span></span>
+          <span class="form-row__control"><span class="pill pill--neutral" style="height:24px;font-size:var(--fs-12)">Tiếng Anh ⇄ Tiếng Việt</span></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Đầu ra chính</b><span>Hội chúng đọc trên màn LED</span></span>
+          <span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Ngôn ngữ phụ đề của đầu ra chính"><button class="is-selected">Tiếng Việt</button><button>Tiếng Anh</button></div></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Cửa sổ phát và Zoom</b><span>Người dự họp từ xa</span></span>
+          <span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Ngôn ngữ phụ đề của cửa sổ phát và Zoom"><button>Tiếng Việt</button><button class="is-selected">Tiếng Anh</button></div></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Màn hình nhắc</b><span>Người giảng đọc bản dịch câu hỏi từ hội chúng</span></span>
+          <span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Ngôn ngữ phụ đề của màn hình nhắc"><button class="is-selected">Tiếng Việt</button><button>Tiếng Anh</button></div></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Khi lời gốc đã đúng ngôn ngữ của nơi hiện</b><span>Ví dụ Mục sư giảng tiếng Việt, đầu ra chính cũng tiếng Việt</span></span>
+          <span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Khi lời gốc đã đúng ngôn ngữ"><button class="is-selected">Hiện lời gốc</button><button>Để trống</button></div></span></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="g-svc">
+      <h2 class="form-title" id="g-svc">Dịch vụ</h2>
+      <div class="form-group">
+        <div class="form-row"><span class="form-row__label"><b>Dịch vụ nhận dạng và dịch</b><span>Tiếng được gửi lên dịch vụ đám mây chỉ khi phiên dịch đang bật</span></span>
+          <span class="form-row__control"><select class="select" style="width:250px" aria-label="Dịch vụ"><option>Google Cloud · nhận dạng và dịch</option><option>Dịch vụ khác…</option></select></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Khoá API</b><span>Lưu trong Chuỗi khoá của macOS, không lưu trong thư viện</span></span>
+          <span class="form-row__control"><span class="search" style="width:250px"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><input class="key" type="password" value="sk-live-0000000000003f9a" aria-label="Khoá API"></span></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Kết nối</b><span id="svc-note">Ước chi phí: khoảng 1,40 USD cho mỗi giờ phiên dịch hai chiều</span></span>
+          <span class="form-row__control"><span class="result" id="svc-result"><i class="lamp is-ok"></i>Đã kết nối · trễ <span class="num">420 ms</span></span><button class="btn btn--sm" id="check">Kiểm tra kết nối</button></span></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="g-safe">
+      <h2 class="form-title" id="g-safe">An toàn</h2>
+      <div class="form-group">
+        <div class="form-row"><span class="form-row__label"><b>Tự nghỉ khi đang chiếu bài hát</b><span>Không dịch lời hát; nghe lại khi sang mục kế</span></span>
+          <span class="form-row__control"><label class="switch"><input type="checkbox" checked aria-label="Tự nghỉ khi đang chiếu bài hát"><span></span></label></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Giữ dòng lại trước khi lên màn</b><span>Cho người trực kịp bấm Chặn dòng (⌥⌫). 0 giây là lên ngay</span></span>
+          <span class="form-row__control"><input class="slider" id="hold" type="range" min="0" max="5" step="0.5" value="2" style="width:150px;--v:40%" aria-label="Số giây giữ dòng lại"><span class="hold-val" id="hold-val">2 giây</span></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Câu Kinh Thánh lấy từ bản dịch</b><span>Khi người giảng đọc một câu vừa nêu, phụ đề dùng nguyên văn bản dịch thay vì dịch máy</span></span>
+          <span class="form-row__control"><label class="switch"><input type="checkbox" checked aria-label="Câu Kinh Thánh lấy từ bản dịch"><span></span></label></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Bản dịch dùng cho phụ đề</b><span>Tiếng Việt và tiếng Anh</span></span>
+          <span class="form-row__control"><select class="select" style="width:170px" aria-label="Bản dịch tiếng Việt"><option>Truyền Thống 1925</option><option>Hiệu Đính 2010</option></select><select class="select" style="width:150px" aria-label="Bản dịch tiếng Anh"><option>King James (KJV)</option><option>World English Bible</option></select></span></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="g-gl">
+      <h2 class="form-title" id="g-gl">Bảng thuật ngữ dịch</h2>
+      <div class="form-group" style="overflow:hidden">
+        <div class="gl-tools">
+          <div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input placeholder="Tìm không cần dấu" aria-label="Tìm trong bảng thuật ngữ dịch"></div>
+          <button class="btn btn--sm" id="add" data-icon="plus">Thêm mục</button>
+        </div>
+        <div class="gl"><table class="table" aria-label="Bảng thuật ngữ dịch">
+          <thead><tr><th>Tiếng Việt</th><th>Tiếng Anh</th><th>Ghi chú</th><th><span class="sr" style="position:absolute;clip-path:inset(50%)">Thao tác</span></th></tr></thead>
+          <tbody id="gl-body"></tbody>
+        </table></div>
+        <div class="gl-foot"><span class="num" id="gl-count"></span><span>· Tên 66 sách Kinh Thánh tự có, không cần thêm</span><button class="btn btn--sm btn--quiet" id="reset">Khôi phục mặc định</button></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="scrim" id="confirm" hidden>
+    <div class="dialog" role="alertdialog" aria-labelledby="cf-title" aria-describedby="cf-body">
+      <h3 class="dialog__title" id="cf-title">Xoá "Tiệc Thánh" khỏi bảng thuật ngữ dịch?</h3>
+      <p class="dialog__body" id="cf-body">Hệ thống sẽ không còn ép dịch "Tiệc Thánh" thành "the Lord's Supper". Bạn có thể Hoàn tác ngay sau khi xoá.</p>
+      <div class="dialog__actions"><button class="btn" id="cf-cancel">Giữ lại</button><button class="btn btn--danger" id="cf-ok">Xoá mục</button></div>
+    </div>
+  </div>
+  <div class="toast-host" id="toast-host"></div>
+</div>
+<script src="data.js"></script>
+<script src="translation.js"></script>
+<script>
+(function () {
+  const root = document.documentElement, $ = (s) => document.querySelector(s);
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  // Mẫu vài mục của glossary-default.json (TP.1 có ít nhất 80 mục). Danh xưng theo Bản Truyền Thống 1925.
+  const GL = [
+    ["Đức Chúa Trời", "God", ""], ["Đức Giê-hô-va", "the LORD", "Cựu Ước"], ["Đức Chúa Jêsus Christ", "the Lord Jesus Christ", ""],
+    ["Đức Thánh Linh", "the Holy Spirit", ""], ["Hội Thánh", "the church", "không dịch là \"giáo hội\""], ["buổi nhóm", "service", ""],
+    ["Mục sư", "Pastor", "danh xưng đứng trước tên"], ["Chúa Nhật", "the Lord's Day", "Sunday khi nói lịch"], ["Tiệc Thánh", "the Lord's Supper", ""],
+    ["thánh ca", "hymn", ""], ["Phao-lô", "Paul", ""], ["Giê-ru-sa-lem", "Jerusalem", ""],
+  ];
+  let rows = GL.slice(), deleted = null;
+  function renderGl(st) {
+    $("#gl-body").innerHTML = rows.map(([vi, en, note], i) => {
+      const editing = st === "editing" && i === 4;
+      if (editing) return `<tr class="is-editing"><td><input class="input" value="${esc(vi)}" aria-label="Tiếng Việt"></td><td><input class="input" value="${esc(en)}" aria-label="Tiếng Anh"></td><td><input class="input" value="${esc(note)}" aria-label="Ghi chú"></td>` +
+        `<td><button class="ibtn ibtn--sm" aria-label="Lưu mục" data-tip="Lưu mục" data-kbd="↵" data-tip-pos="left" data-icon="check"></button></td></tr>`;
+      return `<tr><td title="${esc(vi)}">${esc(vi)}</td><td title="${esc(en)}">${esc(en)}</td><td class="faint" style="font-size:var(--fs-12)" title="${esc(note)}">${esc(note)}</td>` +
+        `<td><button class="ibtn ibtn--sm ibtn--bare" aria-label="Sửa ${esc(vi)}" data-tip="Sửa" data-tip-pos="left" data-icon="pencil" data-edit="${i}"></button><button class="ibtn ibtn--sm ibtn--bare" aria-label="Xoá ${esc(vi)}" data-tip="Xoá" data-tip-pos="left" data-icon="trash" data-del="${i}"></button></td></tr>`;
+    }).join("");
+    $("#gl-count").textContent = `${rows.length + 72} mục`;
+    TC.fill($("#gl-body"));
+  }
+  function apply() {
+    const st = root.getAttribute("data-state") || "";
+    rows = st === "deleted" ? GL.filter((r) => r[0] !== "Tiệc Thánh") : GL.slice();
+    renderGl(st);
+    $("#lvl").innerHTML = TC_TR.level(st === "testing" ? "speech" : "quiet", "level--wide");
+    $("#test").innerHTML = st === "testing" ? '<span class="num">Còn 3 giây</span>' : 'Nghe thử 5 giây';
+    TC.fill($("#test").parentNode);
+    $("#test-note").textContent = st === "testing" ? "Đang nghe thử: tiếng được phát lại ra tai nghe, không gửi đi đâu" : "Nói thử vào micro bục giảng, vạch phải lên tới giữa";
+    const fail = st === "key-fail";
+    $("#svc-result").className = "result" + (fail ? " is-late" : "");
+    $("#svc-result").innerHTML = fail ? '<i class="lamp is-late"></i>Khoá không đúng, dịch vụ từ chối' : '<i class="lamp is-ok"></i>Đã kết nối · trễ <span class="num">420 ms</span>';
+    $("#svc-note").textContent = fail ? "Kiểm tra lại khoá trong trang quản lý của dịch vụ rồi dán lại" : "Ước chi phí: khoảng 1,40 USD cho mỗi giờ phiên dịch hai chiều";
+    $("#confirm").hidden = st !== "confirm";
+    $("#toast-host").innerHTML = st === "deleted" ? `<div class="toast" role="status">Đã xoá "Tiệc Thánh"<button class="btn btn--sm" id="undo">Hoàn tác<span class="kbd kbd--bare">⌘Z</span></button></div>` : "";
+    if (st === "deleted") $("#undo").onclick = () => setState("");
+    if (st === "editing" || st === "deleted" || st === "confirm") document.querySelector(".gl").scrollIntoView({ block: "center" });
+  }
+  const setState = (v) => { if (v) root.setAttribute("data-state", v); else root.removeAttribute("data-state"); apply(); };
+  document.addEventListener("mockstate", apply);
+  $("#gl-body").addEventListener("click", (e) => {
+    if (e.target.closest("[data-edit]")) setState("editing");
+    else if (e.target.closest("[data-del]")) setState("confirm");
+    else if (e.target.closest(".is-editing .ibtn")) setState("");
+  });
+  $("#cf-cancel").onclick = () => setState("");
+  $("#cf-ok").onclick = () => setState("deleted");
+  $("#test").onclick = () => { setState("testing"); setTimeout(() => setState(""), 5000); };
+  $("#check").onclick = () => setState("");
+  $("#hold").oninput = (e) => { const v = +e.target.value; e.target.style.setProperty("--v", (v / 5) * 100 + "%"); $("#hold-val").textContent = v === 0 ? "Lên ngay" : `${String(v).replace(".", ",")} giây`; };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setState(""); });
+  apply();
+})();
+</script>
+</body>
+</html>

@@ -55,6 +55,28 @@ window.TC_DATA = {
       [18, "Ai tin Con ấy thì chẳng bị đoán xét đâu; ai không tin thì đã bị đoán xét rồi, vì không tin đến danh Con một Đức Chúa Trời."],
     ],
   },
+  // Phiên dịch (TP.1m). Lời giảng do Hệ thống soạn làm mẫu: diễn giả khách giảng tiếng Anh, Hội Thánh đọc phụ đề tiếng Việt.
+  // Câu Kinh Thánh: tiếng Anh theo King James (phạm vi công cộng), tiếng Việt theo Bản Truyền Thống 1925.
+  captions: {
+    service: "Chúa Nhật 30/11/2026 · Buổi nhóm sáng",
+    church: "Hội Thánh Tin Lành",
+    source: "Bàn trộn · USB 3 (Lời nói)",
+    // Mỗi đoạn: lời gốc (en) và bản dịch (vi). ref: đoạn đọc nguyên văn Kinh Thánh.
+    segments: [
+      { at: "9:31:02", en: "Good morning, church. It is a joy to worship with you this Lord's Day.", vi: "Chào buổi sáng Hội Thánh. Thật vui được thờ phượng cùng anh chị em trong ngày Chúa Nhật này." },
+      { at: "9:31:10", en: "Would you open your Bibles with me to the Gospel of John, chapter three.", vi: "Xin anh chị em cùng tôi mở Kinh Thánh ra sách Giăng, đoạn ba." },
+      { at: "9:31:19", en: "For God so loved the world, that he gave his only begotten Son,", vi: "Vì Đức Chúa Trời yêu thương thế gian, đến nỗi đã ban Con một của Ngài,", ref: "Giăng 3:16 · TT1925" },
+      { at: "9:31:25", en: "that whosoever believeth in him should not perish, but have everlasting life.", vi: "hầu cho hễ ai tin Con ấy không bị hư mất mà được sự sống đời đời.", ref: "Giăng 3:16 · TT1925" },
+      { at: "9:31:34", en: "Notice that the love of God comes first. Before we ever loved him, he loved us.", vi: "Hãy để ý rằng tình yêu của Đức Chúa Trời đến trước. Trước khi chúng ta yêu Ngài, Ngài đã yêu chúng ta." },
+      { at: "9:31:43", en: "This is not a reward for the faithful. It is a gift to the whole world.", vi: "Đây không phải phần thưởng cho người trung tín. Đây là món quà cho cả thế gian." },
+    ],
+    draft: { en: "And the apostle Paul says the same thing in Romans five, verse eight…" },
+    held: { vi: "Và sứ đồ Phao-lô cũng nói như vậy trong Rô-ma đoạn năm, câu tám.", en: "And the apostle Paul says the same thing in Romans five, verse eight." },
+    unsure: { en: "…which is why the, uh, the church in Jerusalem…" },
+    // Câu dài để kiểm vùng phụ đề: dấu chồng ễ, ặ, ỗ, ẫ
+    longVi: "Dẫu đường đời có lắm lúc mỏi mệt và lặng lẽ, Đức Chúa Trời vẫn giữ lời hứa của Ngài với mỗi người tin cậy Ngài.",
+    longEn: "Even when the road is long and our strength is gone, the Lord who called us is faithful, and He will surely do it.",
+  },
   songs: [
     { title: "Thánh! Thánh! Thánh!", no: 1, author: "Reginald Heber", tags: ["Ngợi khen"], edited: "28/11/2026" },
     { title: "Lớn Bấy Duy Ngài", no: 15, author: "Carl Boberg", tags: ["Ngợi khen", "Thờ phượng"], edited: "21/11/2026" },
