@@ -93,12 +93,7 @@ public struct ProbeSummary: Sendable {
             translationFailures = records.count - good.count
             glossaryMisses = good.reduce(0) { $0 + $1.glossaryMisses.count }
         }
-        hallucinations = finals.filter { event in
-            guard let start = event.audioStart, let end = event.audioEnd else {
-                return false
-            }
-            return activity.isInSilence(start: start, end: end)
-        }.count
+        hallucinations = finals.filter { Self.isInSilence($0, activity: activity) }.count
         finalCount = finals.count
         partialCount = events.filter { $0.kind == .partial }.count
         languages = finals.reduce(into: [:]) { $0[$1.language ?? "?", default: 0] += 1 }
@@ -106,6 +101,14 @@ public struct ProbeSummary: Sendable {
             [event.detail, event.text].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ": ")
         }
         usage = records.reduce(TokenUsage()) { $0 + $1.usage }
+    }
+
+    /// Đoạn chốt có mốc âm thanh nằm trọn trong khoảng lặng.
+    static func isInSilence(_ event: ProbeEvent, activity: SpeechActivity) -> Bool {
+        guard let start = event.audioStart, let end = event.audioEnd else {
+            return false
+        }
+        return activity.isInSilence(start: start, end: end)
     }
 
     /// Chi phí dịch quy ra USD mỗi giờ âm thanh: (có lưu đệm, không lưu đệm).

@@ -95,8 +95,10 @@ struct ProbeAudioTests {
     @Test("Bản đồ lặng: khoảng lặng từ 1 giây, chữ trong lặng, mốc kết thúc tiếng nói gần nhất")
     func activity() {
         // 0–1 s tiếng, 1–2,5 s lặng, 2,5–3 s tiếng, 3–3,5 s lặng (ngắn, không tính).
-        let levels = [Double](repeating: -20, count: 10) + [Double](repeating: -60, count: 15)
-            + [Double](repeating: -20, count: 5) + [Double](repeating: -60, count: 5)
+        var levels = [Double](repeating: -20, count: 10)
+        levels += [Double](repeating: -60, count: 15)
+        levels += [Double](repeating: -20, count: 5)
+        levels += [Double](repeating: -60, count: 5)
         let activity = SpeechActivity(levels: levels)
         #expect(activity.silences.count == 1)
         #expect(activity.isInSilence(start: 1.2, end: 2.0))

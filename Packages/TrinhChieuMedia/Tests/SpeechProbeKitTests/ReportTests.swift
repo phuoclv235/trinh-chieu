@@ -20,8 +20,9 @@ struct ReportTests {
     @Test("Số đo: sai chữ, nhớ thuật ngữ, trễ, chữ bịa, nhãn ngôn ngữ, chi phí")
     func summary() throws {
         // 0–2 s tiếng, 2–4 s lặng, 4–5 s tiếng.
-        let levels = [Double](repeating: -20, count: 20) + [Double](repeating: -70, count: 20)
-            + [Double](repeating: -20, count: 10)
+        var levels = [Double](repeating: -20, count: 20)
+        levels += [Double](repeating: -70, count: 20)
+        levels += [Double](repeating: -20, count: 10)
         let events = [
             ProbeEvent(kind: .partial, at: 1, text: "Hội"),
             ProbeEvent(
