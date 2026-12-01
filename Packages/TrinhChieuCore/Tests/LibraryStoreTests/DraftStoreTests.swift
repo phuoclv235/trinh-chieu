@@ -190,12 +190,14 @@ struct DraftStoreTests {
 
     @Test("Dấu vân tay chốt cứng: giống nhau trên Linux và macOS")
     func fingerprintIsStableAcrossPlatforms() {
+        let text = TextElement(
+            id: UUID(uuidString: "00000000-0000-4000-8000-000000000002")!, slot: .body, text: "Chúa là Đấng chăn giữ tôi")
         let group = SlideGroup(
             id: UUID(uuidString: "00000000-0000-4000-8000-000000000010")!, label: GroupLabel(kind: .verse, number: 1),
             slides: [
                 Slide(
                     id: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!,
-                    elements: [.text(TextElement(slot: .body, text: "Chúa là Đấng chăn giữ tôi"))])
+                    elements: [.text(text)])
             ])
         let date = Date(timeIntervalSince1970: 1_790_000_000)
         let presentation = Presentation(
