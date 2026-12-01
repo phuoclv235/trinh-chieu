@@ -52,12 +52,7 @@ public struct Glossary: Sendable, Hashable, Codable {
     /// hoa thường, theo ranh giới từ. Mục dài khớp trước mục ngắn ("Đức Chúa Jêsus Christ" trước "Đức Chúa Jêsus"),
     /// và hai lần khớp không chồng lên nhau.
     public func matches(in text: String, language: CaptionLanguage) -> [GlossaryEntry] {
-        var seen = Set<UUID>()
-        var result: [GlossaryEntry] = []
-        for match in spans(in: TextWords.split(text), language: language) where seen.insert(match.entry.id).inserted {
-            result.append(match.entry)
-        }
-        return result
+        GlossaryMatcher(self, language: language).matches(in: text)
     }
 
     /// Danh sách từ riêng gửi cho bộ nhận dạng: mọi mục (hai tiếng) và tên 66 sách (`nameVi`, `nameEn`), không trùng.
@@ -83,19 +78,56 @@ public struct Glossary: Sendable, Hashable, Codable {
 
     /// Các đoạn từ khớp một mục, không chồng nhau, mục dài trước.
     func spans(in words: [TextWord], language: CaptionLanguage) -> [Span] {
-        let keyed = entries.map { (keys: TextWords.keys(of: $0.text(in: language)), entry: $0) }
-        let candidates = keyed.filter { !$0.keys.isEmpty }.sorted { $0.keys.count > $1.keys.count }
-        guard !candidates.isEmpty else { return [] }
-        var result: [Span] = []
+        GlossaryMatcher(self, language: language).spans(in: words)
+    }
+}
+
+/// Bảng thuật ngữ đã tính sẵn khoá cho một ngôn ngữ, nhóm theo khoá của từ đầu: mỗi từ của câu chỉ so với vài mục
+/// thay vì cả bảng. Phiên phụ đề, bộ gom câu và bộ tách dòng giữ sẵn một bộ cho mỗi ngôn ngữ.
+struct GlossaryMatcher: Sendable {
+    struct Candidate: Sendable {
+        var keys: [String]
+        var entry: GlossaryEntry
+    }
+
+    /// Mục theo khoá từ đầu; trong mỗi nhóm mục nhiều từ trước, cùng số từ thì theo thứ tự trong bảng.
+    private let byFirstKey: [String: [Candidate]]
+
+    init(_ glossary: Glossary, language: CaptionLanguage) {
+        var keyed: [(offset: Int, candidate: Candidate)] = []
+        for (offset, entry) in glossary.entries.enumerated() {
+            let keys = TextWords.keys(of: entry.text(in: language))
+            if !keys.isEmpty { keyed.append((offset, Candidate(keys: keys, entry: entry))) }
+        }
+        let ordered = keyed.sorted { ($0.candidate.keys.count, $1.offset) > ($1.candidate.keys.count, $0.offset) }
+        byFirstKey = Dictionary(grouping: ordered.map(\.candidate)) { $0.keys[0] }
+    }
+
+    /// Các mục xuất hiện trong `text`, theo thứ tự xuất hiện, mỗi mục một lần (như ``Glossary/matches(in:language:)``).
+    func matches(in text: String) -> [GlossaryEntry] {
+        var seen = Set<UUID>()
+        var result: [GlossaryEntry] = []
+        for match in spans(in: TextWords.split(text)) where seen.insert(match.entry.id).inserted {
+            result.append(match.entry)
+        }
+        return result
+    }
+
+    func spans(in words: [TextWord]) -> [Glossary.Span] {
+        guard !byFirstKey.isEmpty else { return [] }
+        var result: [Glossary.Span] = []
         var index = 0
         while index < words.count {
-            let match = candidates.first { candidate in
-                let end = index + candidate.keys.count
-                guard end <= words.count else { return false }
-                return zip(words[index..<end], candidate.keys).allSatisfy { $0.key == $1 }
+            let match = byFirstKey[words[index].key]?.first { candidate in
+                let count = candidate.keys.count
+                guard index + count <= words.count else { return false }
+                for offset in 1..<max(1, count) where words[index + offset].key != candidate.keys[offset] {
+                    return false
+                }
+                return true
             }
             if let match {
-                result.append(Span(words: index..<(index + match.keys.count), entry: match.entry))
+                result.append(Glossary.Span(words: index..<(index + match.keys.count), entry: match.entry))
                 index += match.keys.count
             } else {
                 index += 1

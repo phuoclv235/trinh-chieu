@@ -46,6 +46,13 @@ enum SpokenTokenizer {
         SpokenNumbers.normalize(scan(text), language: language)
     }
 
+    /// NFC rồi viết thường. Chữ chỉ gồm Latin dưới U+0300 và Latin mở rộng U+1E00–U+1EFF (mọi chữ tiếng Việt dựng
+    /// sẵn) đã ở dạng NFC nên bỏ qua bước chuẩn hoá của Foundation (chậm trên Linux).
+    static func normalizedLowercase(_ piece: String) -> String {
+        let composed = piece.unicodeScalars.allSatisfy { $0.value < 0x0300 || (0x1E00...0x1EFF).contains($0.value) }
+        return (composed ? piece : piece.precomposedStringWithCanonicalMapping).lowercased()
+    }
+
     /// Tách thô: chuỗi chữ cái liền nhau là một từ (gạch nối, dấu nháy, dấu câu đều tách từ), chuỗi chữ số là một số.
     static func scan(_ text: String) -> [SpokenToken] {
         var tokens: [SpokenToken] = []
@@ -56,7 +63,7 @@ enum SpokenTokenizer {
                 var end = text.index(after: index)
                 while end < text.endIndex, text[end].isLetter { end = text.index(after: end) }
                 let piece = String(text[index..<end])
-                let lower = piece.precomposedStringWithCanonicalMapping.lowercased()
+                let lower = normalizedLowercase(piece)
                 tokens.append(SpokenToken(kind: .word(lower: lower, folded: VietText.fold(piece)), range: index..<end))
                 index = end
             } else if isDigit(character) {
