@@ -7,6 +7,8 @@ public enum ServiceLogEventType: String, Sendable, Hashable, Codable, CaseIterab
     case clearAll
     case freeze
     case rehearsal
+    /// Đổi Cảnh đầu ra của một đầu ra (TB.1).
+    case setLook
 }
 
 /// Một sự kiện trong nhật ký buổi nhóm (xem `docs/dinh-dang-tep.md` mục 8).
@@ -19,10 +21,17 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
     public var layer: LayerKind?
     /// Bật hay tắt, với `freeze` và `rehearsal`.
     public var enabled: Bool?
+    /// Đầu ra đích, với `setLook`.
+    public var target: OutputTarget?
+    /// Mã Cảnh đầu ra, với `setLook`.
+    public var lookID: UUID?
+    /// Tên Cảnh đầu ra lúc đổi, với `setLook`.
+    public var lookName: String?
 
     public init(
         at: Date, type: ServiceLogEventType, itemID: UUID? = nil, presentationID: UUID? = nil, slideID: UUID? = nil,
-        layer: LayerKind? = nil, enabled: Bool? = nil
+        layer: LayerKind? = nil, enabled: Bool? = nil, target: OutputTarget? = nil, lookID: UUID? = nil,
+        lookName: String? = nil
     ) {
         self.at = at
         self.type = type
@@ -31,6 +40,9 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
         self.slideID = slideID
         self.layer = layer
         self.enabled = enabled
+        self.target = target
+        self.lookID = lookID
+        self.lookName = lookName
     }
 }
 

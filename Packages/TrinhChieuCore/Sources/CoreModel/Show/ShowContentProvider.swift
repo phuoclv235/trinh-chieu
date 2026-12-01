@@ -10,6 +10,20 @@ import Foundation
     func theme(_ id: UUID?) -> Theme
     /// `nil` là media không còn trên đĩa.
     func mediaURL(_ id: MediaID) -> URL?
+    /// Cảnh đầu ra tự tạo trong thư viện (`looks/`). Bố cục dựng sẵn không qua đây (`OutputLook.builtIn`).
+    func look(_ id: UUID) -> OutputLook?
+    /// Khung vẽ đặt cho đầu ra (Cài đặt, Đầu ra), áp cho bố cục dựng sẵn. `nil` là khung vẽ của mẫu trình bày.
+    func outputCanvas(for target: OutputTarget) -> PixelSize?
+}
+
+extension ShowContentProvider {
+    public func look(_ id: UUID) -> OutputLook? {
+        nil
+    }
+
+    public func outputCanvas(for target: OutputTarget) -> PixelSize? {
+        nil
+    }
 }
 
 /// Nguồn nội dung giữ trong bộ nhớ, dùng cho test và bản xem thử.
@@ -21,11 +35,16 @@ import Foundation
     public var mediaURLs: [MediaID: URL]
     /// Chuỗi Kinh Thánh dựng sẵn, khoá theo `(translation, reference)` qua `LiveSource.scripture`.
     public var scriptureSequences: [LiveSource: SlideSequence]
+    /// Cảnh đầu ra tự tạo.
+    public var looks: [UUID: OutputLook]
+    /// Khung vẽ theo đầu ra.
+    public var outputCanvases: [OutputTarget: PixelSize]
 
     public init(
         presentations: [Presentation] = [], plans: [ServicePlan] = [], themes: [Theme] = [],
         defaultTheme: Theme = .fallback(), mediaURLs: [MediaID: URL] = [:],
-        scriptureSequences: [LiveSource: SlideSequence] = [:]
+        scriptureSequences: [LiveSource: SlideSequence] = [:], looks: [OutputLook] = [],
+        outputCanvases: [OutputTarget: PixelSize] = [:]
     ) {
         self.presentations = Dictionary(uniqueKeysWithValues: presentations.map { ($0.id, $0) })
         self.plans = Dictionary(uniqueKeysWithValues: plans.map { ($0.id, $0) })
@@ -33,6 +52,16 @@ import Foundation
         self.defaultTheme = defaultTheme
         self.mediaURLs = mediaURLs
         self.scriptureSequences = scriptureSequences
+        self.looks = Dictionary(uniqueKeysWithValues: looks.map { ($0.id, $0) })
+        self.outputCanvases = outputCanvases
+    }
+
+    public func look(_ id: UUID) -> OutputLook? {
+        looks[id]
+    }
+
+    public func outputCanvas(for target: OutputTarget) -> PixelSize? {
+        outputCanvases[target]
     }
 
     public func plan(_ id: UUID) -> ServicePlan? {

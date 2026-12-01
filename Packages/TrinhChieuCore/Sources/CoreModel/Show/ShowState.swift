@@ -13,11 +13,13 @@ public struct ShowState: Sendable, Equatable {
     public var isFrozen: Bool
     public var isRehearsal: Bool
     public var settings: ShowSettings
+    /// Cảnh đầu ra đang áp cho từng đầu ra. Thiếu khoá là bố cục "Toàn màn".
+    public var looks: [OutputTarget: UUID]
 
     public init(
         activePlanID: UUID? = nil, selected: LiveSource? = nil, live: LivePosition? = nil,
         layers: [LayerKind: LayerState] = [:], isFrozen: Bool = false, isRehearsal: Bool = false,
-        settings: ShowSettings = ShowSettings()
+        settings: ShowSettings = ShowSettings(), looks: [OutputTarget: UUID] = [:]
     ) {
         self.activePlanID = activePlanID
         self.selected = selected
@@ -26,6 +28,7 @@ public struct ShowState: Sendable, Equatable {
         self.isFrozen = isFrozen
         self.isRehearsal = isRehearsal
         self.settings = settings
+        self.looks = looks
     }
 }
 

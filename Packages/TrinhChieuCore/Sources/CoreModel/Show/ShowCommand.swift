@@ -86,6 +86,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     case setRehearsal(Bool)
     /// Thư viện báo nội dung đổi; dựng lại cảnh nếu đang chiếu nội dung đó.
     case contentDidChange(ids: Set<UUID>)
+    /// Áp Cảnh đầu ra cho một đầu ra. Màn hình nhắc chưa dùng Cảnh đầu ra (`.ignored(.notLiveable)`).
+    case setLook(OutputTarget, lookID: UUID)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -95,6 +97,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case layer
         case enabled
         case ids
+        case target
+        case lookID
     }
 
     private enum Kind: String, Codable {
@@ -108,6 +112,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case setFreeze
         case setRehearsal
         case contentDidChange
+        case setLook
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -141,6 +146,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .setRehearsal(try container.decode(Bool.self, forKey: .enabled))
         case .contentDidChange:
             self = .contentDidChange(ids: Set(try container.decode([UUID].self, forKey: .ids)))
+        case .setLook:
+            let target = try container.decode(OutputTarget.self, forKey: .target)
+            self = .setLook(target, lookID: try container.decode(UUID.self, forKey: .lookID))
         }
     }
 
@@ -176,6 +184,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             try container.encode(Kind.contentDidChange, forKey: .type)
             // Sắp xếp để chuỗi JSON ổn định giữa các lần chạy.
             try container.encode(ids.sorted { $0.uuidString < $1.uuidString }, forKey: .ids)
+        case .setLook(let target, let lookID):
+            try container.encode(Kind.setLook, forKey: .type)
+            try container.encode(target, forKey: .target)
+            try container.encode(lookID, forKey: .lookID)
         }
     }
 }

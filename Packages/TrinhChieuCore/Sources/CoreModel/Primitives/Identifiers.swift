@@ -69,3 +69,35 @@ extension UUID {
         return hash
     }
 }
+
+/// Mã một nguồn vào trực tiếp (cửa sổ Zoom, sau này camera). Mã hoá JSON thành chuỗi.
+public struct InputSourceID: RawRepresentable, Sendable, Hashable, Codable, Comparable, CustomStringConvertible {
+    public var rawValue: String
+
+    public init(rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    public init(_ rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    /// Nguồn cửa sổ Zoom (TZ.3).
+    public static let zoomWindow = InputSourceID("zoom-window")
+
+    public var description: String { rawValue }
+
+    public static func < (lhs: InputSourceID, rhs: InputSourceID) -> Bool {
+        lhs.rawValue < rhs.rawValue
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        self.rawValue = try container.decode(String.self)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
