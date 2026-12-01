@@ -13,6 +13,20 @@ public struct PlanHeaderItem: Sendable, Hashable, Codable, Identifiable {
     }
 }
 
+/// Nhạc gắn với một mục chương trình (T1.18): nhạc đệm hoặc bài thu sẵn.
+public struct PlanItemAudio: Sendable, Hashable, Codable {
+    public var mediaID: MediaID
+    /// Tự phát khi mục lên màn, mờ dần khi rời mục. Mặc định tắt: tiếng bật bất ngờ giữa buổi nhóm tệ hơn phải bấm.
+    public var autoPlay: Bool
+    public var loop: Bool
+
+    public init(mediaID: MediaID, autoPlay: Bool = false, loop: Bool = false) {
+        self.mediaID = mediaID
+        self.autoPlay = autoPlay
+        self.loop = loop
+    }
+}
+
 /// Mục bộ trình chiếu. `themeID` đè mẫu của bộ chỉ trong chương trình này.
 public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
     public var id: UUID
@@ -20,16 +34,19 @@ public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
     public var arrangementID: UUID?
     public var themeID: UUID?
     public var plannedDuration: Double?
+    /// Nhạc của mục (T1.18). Thiếu là không có nhạc.
+    public var audio: PlanItemAudio?
 
     public init(
         id: UUID = UUID(), presentationID: UUID, arrangementID: UUID? = nil, themeID: UUID? = nil,
-        plannedDuration: Double? = nil
+        plannedDuration: Double? = nil, audio: PlanItemAudio? = nil
     ) {
         self.id = id
         self.presentationID = presentationID
         self.arrangementID = arrangementID
         self.themeID = themeID
         self.plannedDuration = plannedDuration
+        self.audio = audio
     }
 }
 
@@ -42,16 +59,19 @@ public struct PlanScriptureItem: Sendable, Hashable, Codable, Identifiable {
     public var translation: String
     public var themeID: UUID?
     public var plannedDuration: Double?
+    /// Nhạc của mục (T1.18). Thiếu là không có nhạc.
+    public var audio: PlanItemAudio?
 
     public init(
         id: UUID = UUID(), reference: String, translation: String, themeID: UUID? = nil,
-        plannedDuration: Double? = nil
+        plannedDuration: Double? = nil, audio: PlanItemAudio? = nil
     ) {
         self.id = id
         self.reference = reference
         self.translation = translation
         self.themeID = themeID
         self.plannedDuration = plannedDuration
+        self.audio = audio
     }
 }
 
@@ -60,11 +80,14 @@ public struct PlanMediaItem: Sendable, Hashable, Codable, Identifiable {
     public var id: UUID
     public var mediaID: MediaID
     public var plannedDuration: Double?
+    /// Nhạc của mục (T1.18). Thiếu là không có nhạc.
+    public var audio: PlanItemAudio?
 
-    public init(id: UUID = UUID(), mediaID: MediaID, plannedDuration: Double? = nil) {
+    public init(id: UUID = UUID(), mediaID: MediaID, plannedDuration: Double? = nil, audio: PlanItemAudio? = nil) {
         self.id = id
         self.mediaID = mediaID
         self.plannedDuration = plannedDuration
+        self.audio = audio
     }
 }
 
@@ -117,6 +140,20 @@ public enum ServicePlanItem: Sendable, Hashable, Codable, Identifiable {
             return item.plannedDuration
         case .note(let item):
             return item.plannedDuration
+        }
+    }
+
+    /// Nhạc của mục. `header` và `note` không mang nhạc.
+    public var audio: PlanItemAudio? {
+        switch self {
+        case .presentation(let item):
+            return item.audio
+        case .scripture(let item):
+            return item.audio
+        case .media(let item):
+            return item.audio
+        case .header, .note:
+            return nil
         }
     }
 
