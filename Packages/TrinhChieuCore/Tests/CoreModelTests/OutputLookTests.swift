@@ -18,7 +18,7 @@ struct OutputLookTests {
                 "Toàn màn", "Nguồn bên trái, chữ bên phải", "Nguồn toàn màn, chữ dải dưới",
                 "Chữ toàn màn, phụ đề dải dưới",
             ])
-        #expect(looks.allSatisfy(\.builtIn))
+        #expect(looks.allSatisfy { $0.builtIn })
         #expect(Set(looks.map(\.id)).count == 4)
         #expect(OutputLook.fullScreenID == UUID(hashing: "look:builtin:full-screen"))
         #expect(OutputLook.builtIns(canvas: .fullHD) == looks)
@@ -35,7 +35,7 @@ struct OutputLookTests {
     @Test("Không vùng nào ra ngoài khung, mỗi thành phần một vùng", arguments: canvases)
     func builtInsStayInside(canvas: PixelSize) {
         for look in OutputLook.builtIns(canvas: canvas) {
-            #expect(look.regions.allSatisfy(\.frame.isClamped), "\(look.name)")
+            #expect(look.regions.allSatisfy { $0.frame.isClamped }, "\(look.name)")
             #expect(Set(look.regions.map(\.component)).count == look.regions.count)
             #expect(Set(look.regions.map(\.id)).count == look.regions.count)
             #expect(look.repaired().fixes.isEmpty)
@@ -159,7 +159,7 @@ struct OutputLookTests {
         #expect(fixes.count == 2)
         #expect(repaired.regions[0].frame == UnitRect(x: 0.5, y: 0, width: 0.5, height: 0.02))
         #expect(repaired.regions[1].frame == UnitRect(x: 0, y: 0.5, width: 1, height: 0.3))
-        #expect(repaired.regions.allSatisfy(\.frame.isClamped))
+        #expect(repaired.regions.allSatisfy { $0.frame.isClamped })
     }
 
     @Test("Thành phần trùng: giữ vùng đầu; nguồn vào khác mã thì được")
