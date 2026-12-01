@@ -47,6 +47,15 @@ const SHOTS = [
   { file: "looks", name: "looks-khoi-phu-de", state: "khoi" },
   { file: "looks", name: "looks-cua-so-phat", state: "broadcast", sizes: [MAC[1]] },
   { file: "settings-outputs", name: "settings-outputs-canh", scroll: "#look-title" },
+  // T1.14 PR 1: Cửa sổ Soạn thảo riêng và bản nháp
+  { file: "editor", name: "editor-cua-so-rieng", state: "win" },
+  { file: "editor", name: "editor-ban-nhap", state: "win-draft" },
+  { file: "editor", name: "editor-sua-noi-khac", state: "win-conflict", sizes: [MAC[0]] },
+  { file: "editor", name: "editor-khoi-phuc-nhap", state: "win-restored", sizes: [MAC[1]] },
+  { file: "editor", name: "editor-bo-nhap", state: "win-discard", sizes: [MAC[0]] },
+  { file: "editor", name: "editor-dong-cua-so", state: "win-close", sizes: [MAC[0]] },
+  { file: "editor", name: "editor-cua-so-hep", state: "win-drawer", sizes: [[960, 600]] },
+  { file: "live", name: "live-dang-sua-rieng", state: "editing" },
 ];
 const only = process.argv.slice(2);
 (async () => {

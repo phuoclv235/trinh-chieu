@@ -6,7 +6,10 @@
 <title>Soạn thảo · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["menu", "Menu ngữ cảnh"], ["confirm", "Hộp xoá đoạn"], ["lyrics-closed", "Thu gọn ô lời"]];</script>
+<script>window.MOCK_STATES = [["menu", "Menu ngữ cảnh"], ["confirm", "Hộp xoá đoạn"], ["lyrics-closed", "Thu gọn ô lời"],
+  ["win", "Cửa sổ riêng: đang lên màn"], ["win-draft", "Cửa sổ riêng: bản nháp"], ["win-conflict", "Cửa sổ riêng: sửa ở nơi khác"],
+  ["win-restored", "Cửa sổ riêng: khôi phục nháp"], ["win-discard", "Hộp bỏ nháp"], ["win-close", "Hộp đóng cửa sổ"],
+  ["win-drawer", "Cửa sổ hẹp: ngăn thuộc tính"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Dàn trang riêng của màn Soạn thảo */
@@ -76,34 +79,65 @@ html[data-state="lyrics-closed"] .canvas-box { width: min(100%, calc((100vh - 25
 .insp__group { display: grid; gap: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
 .insp__title { font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); display: flex; justify-content: space-between; align-items: center; }
 .ctx { position: absolute; left: 160px; top: 230px; z-index: 30; }
+/* T1.14: Cửa sổ Soạn thảo riêng (html.is-win) và dải nháp */
+.wintitle { display: none; align-items: baseline; gap: var(--sp-2); min-width: 120px; flex: 0 1 auto; }
+.wintitle b { font-family: var(--font-display); font-size: var(--fs-15); font-weight: var(--fw-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wintitle span { font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; }
+html.is-win .mode-seg { display: none; }
+html.is-win .wintitle { display: flex; }
+.insp-toggle { display: none; }
+.draftbar { flex: none; height: 36px; display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-3) 0 var(--sp-5); border-bottom: 1px solid var(--line); background: var(--bg-panel); font-size: var(--fs-125); min-width: 0; }
+.draftbar[hidden] { display: none; }
+.draftbar__text { flex: 1 1 auto; min-width: 0; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.draftbar__text b { color: var(--text); font-weight: var(--fw-semibold); }
+.draftbar__onair { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: var(--fw-semibold); white-space: nowrap; flex: none; }
+.draftbar__sep { width: 1px; height: 16px; background: var(--line-strong); flex: none; }
+.draftbar__count { font-family: var(--font-num); color: var(--text); }
+.draftbar.is-conflict { box-shadow: inset 2px 0 0 var(--late); }
+.draftbar.is-conflict > svg { color: var(--late); flex: none; }
+.draft-tag { position: absolute; right: 8px; top: 26px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: var(--r); border: 1px dashed var(--text-3); background: rgb(18 19 24 / 0.78); color: var(--text); font-size: var(--fs-11); font-weight: var(--fw-semibold); }
+.draft-tag[hidden] { display: none; }
+.cols { position: relative; }
+@media (max-width: 1099px) {
+  html.is-win .cols { grid-template-columns: 248px minmax(0, 1fr); }
+  html.is-win .right { display: none; }
+  html.is-win .insp-toggle { display: inline-flex; }
+  html.is-win .wintitle span, html.is-win #save-meter { display: none; }
+  html.is-win .add-group .btn { font-size: 0; gap: 0; width: var(--control-h); padding: 0; justify-content: center; }
+  html.is-win[data-state="win-drawer"] .right { display: flex; position: absolute; top: 0; right: 0; bottom: 0; width: var(--rail-right); z-index: 20; background: var(--bg-panel); box-shadow: var(--shadow-pop); }
+  html.is-win[data-state="win-drawer"] .insp-toggle { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+}
 </style>
 </head>
 <body>
 <div class="win">
   <header class="toolbar">
     <div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>
-    <div class="seg" role="tablist" aria-label="Chế độ">
+    <div class="seg mode-seg" role="tablist" aria-label="Chế độ">
       <a href="live.html" role="tab" aria-selected="false">Trực tiếp</a>
       <a class="is-selected" href="editor.html" role="tab" aria-selected="true">Soạn thảo</a>
     </div>
+    <div class="wintitle"><b>Đấng Chăn Giữ Tôi</b><span>Cửa sổ Soạn thảo</span></div>
     <div class="toolbar__group" style="margin-left:var(--sp-3)">
       <button class="ibtn" aria-label="Hoàn tác" data-tip="Hoàn tác" data-kbd="⌘Z" data-icon="undo"></button>
       <button class="ibtn" aria-label="Làm lại" data-tip="Làm lại" data-kbd="⇧⌘Z" data-icon="redo"></button>
     </div>
     <div class="toolbar__spacer"></div>
-    <div class="toolbar__group" role="group" aria-label="Thêm phần tử">
-      <button class="btn" data-icon="text" data-tip="Thêm ô chữ" data-kbd="T">Chữ</button>
-      <button class="btn" data-icon="photo" data-tip="Thêm ảnh từ Media hoặc kéo tệp vào">Ảnh</button>
-      <button class="btn" data-icon="film" data-tip="Thêm video">Video</button>
-      <button class="btn" data-icon="shape" data-tip="Thêm hình chữ nhật">Hình</button>
+    <div class="toolbar__group add-group" role="group" aria-label="Thêm phần tử">
+      <button class="btn" data-icon="text" data-tip="Thêm ô chữ" data-kbd="T" aria-label="Chữ">Chữ</button>
+      <button class="btn" data-icon="photo" data-tip="Thêm ảnh từ Media hoặc kéo tệp vào" aria-label="Ảnh">Ảnh</button>
+      <button class="btn" data-icon="film" data-tip="Thêm video" aria-label="Video">Video</button>
+      <button class="btn" data-icon="shape" data-tip="Thêm hình chữ nhật" aria-label="Hình">Hình</button>
     </div>
     <div class="toolbar__spacer"></div>
     <div class="toolbar__group">
-      <span class="meter"><i class="lamp is-ok"></i>Đã lưu 9:41</span>
+      <span class="meter" id="save-meter"><i class="lamp is-ok"></i>Đã lưu 9:41</span>
       <button class="btn" data-icon="import" data-tip="Nhập OpenLyrics, PDF, văn bản lời" data-kbd="⌘I" data-tip-pos="left">Nhập</button>
-      <a class="btn btn--primary" href="live.html" data-icon="live">Lên màn<span class="kbd">⌘↵</span></a>
+      <a class="btn btn--primary" href="live.html" data-icon="live" id="go-live">Lên màn<span class="kbd" id="go-live-kbd">⌘↵</span></a>
+      <button class="ibtn insp-toggle" aria-label="Thuộc tính" data-tip="Mở ngăn thuộc tính" data-kbd="⌥⌘I" data-tip-pos="left" data-icon="sliders" id="insp-toggle"></button>
     </div>
   </header>
+  <div class="draftbar" id="draftbar" role="status" hidden></div>
 
   <div class="cols">
     <aside class="left panel" aria-label="Đoạn và trang">
@@ -125,6 +159,7 @@ html[data-state="lyrics-closed"] .canvas-box { width: min(100%, calc((100vh - 25
       </div>
       <div class="stage-area">
         <div class="canvas-box">
+          <span class="draft-tag" id="draft-tag" hidden><svg class="i i--sm" aria-hidden="true"><use href="#i-pencil"/></svg>Bản nháp</span>
           <div class="ruler-x" aria-hidden="true"><span style="left:0">0</span><span style="left:25%">480</span><span style="left:50%">960</span><span style="left:75%">1440</span><i class="ruler-mark" style="left:10%;width:80%;bottom:0;height:2px"></i></div>
           <div class="ruler-y" aria-hidden="true"><span style="top:2px">0</span><span style="top:50%">540</span><i class="ruler-mark" style="top:31.5%;height:37%;right:0;width:2px"></i></div>
           <div class="canvas slide-render" style="display:block">
@@ -221,6 +256,20 @@ html[data-state="lyrics-closed"] .canvas-box { width: min(100%, calc((100vh - 25
       <button class="is-danger">Xoá đoạn "Điệp khúc"…<span class="kbd">⌫</span></button>
     </div>
   </div>
+  <div class="scrim" id="discard" hidden>
+    <div class="dialog" role="alertdialog" aria-labelledby="discard-t">
+      <h2 class="dialog__title" id="discard-t">Bỏ 3 thay đổi chưa lên màn?</h2>
+      <p class="dialog__body">Bài "Đấng Chăn Giữ Tôi" trở về bản đang chiếu. Không hoàn tác được sau khi bỏ.</p>
+      <div class="dialog__actions"><button class="btn" data-close>Bỏ nháp</button><button class="btn btn--primary" data-close>Giữ lại</button></div>
+    </div>
+  </div>
+  <div class="scrim" id="close" hidden>
+    <div class="dialog" role="alertdialog" aria-labelledby="close-t" style="width:min(440px, calc(100% - 32px))">
+      <h2 class="dialog__title" id="close-t">Đóng cửa sổ khi còn 3 thay đổi chưa lên màn?</h2>
+      <p class="dialog__body">Giữ bản nháp thì lần mở bài này sau, Hệ thống khôi phục đúng chỗ bạn đang sửa. Hội chúng vẫn thấy bản đang chiếu.</p>
+      <div class="dialog__actions"><button class="btn btn--quiet" data-close>Bỏ nháp</button><span style="flex:1"></span><button class="btn" data-close>Áp dụng</button><button class="btn btn--primary" data-close>Giữ bản nháp</button></div>
+    </div>
+  </div>
   <div class="scrim" id="confirm" hidden>
     <div class="dialog" role="alertdialog" aria-labelledby="dlg-t">
       <h2 class="dialog__title" id="dlg-t">Xoá đoạn "Điệp khúc" và 2 trang?</h2>
@@ -243,11 +292,41 @@ html[data-state="lyrics-closed"] .canvas-box { width: min(100%, calc((100vh - 25
   $("#arr").innerHTML = S.arrangement.map((g, i) => `<span class="chip chip--group${i === 1 ? " is-selected" : ""}" style="--c:${S.groups[g].c}" draggable="true" title="Kéo để đổi thứ tự">${S.groups[g].label}</span>`).join("");
   $("#lyrics").innerHTML = Object.entries(S.groups).map(([k, g]) =>
     `<span class="tag" style="--c:${g.c}">[${g.label}]</span>\n` + g.slides.map((t, i) => k === "ch" && i === 0 ? `<span class="cur">${esc(t)}</span>` : esc(t)).join("\n\n")).join("\n\n");
+  // Dải nháp: 1 đang lên màn chưa sửa; 2 có bản nháp; 3 bản thư viện đổi từ nơi khác (T1.14)
+  const ONAIR = `<span class="draftbar__onair"><i class="lamp is-on" aria-hidden="true"></i>Đang lên màn</span><span class="draftbar__sep" aria-hidden="true"></span>`;
+  const BARS = {
+    win: `${ONAIR}<span class="draftbar__text">Thay đổi của bạn nằm ở bản nháp cho tới khi bấm Áp dụng.</span>`,
+    draft: `${ONAIR}<span class="draftbar__text" title="Bản nháp: 3 thay đổi chưa lên màn"><b>Bản nháp:</b> <span class="draftbar__count">3</span> thay đổi chưa lên màn</span>` +
+      `<button class="btn btn--sm btn--quiet" id="discard-btn">Bỏ nháp</button><button class="btn btn--sm btn--primary" data-tip="Đưa bản nháp lên màn, chữ hoà tan, giữ trang đang chiếu" data-kbd="⌘↩" data-tip-pos="left">Áp dụng<span class="kbd">⌘↩</span></button>`,
+    restored: `${ONAIR}<span class="draftbar__text" title="Khôi phục từ bản nháp lúc 9:41"><b>Bản nháp:</b> <span class="draftbar__count">3</span> thay đổi chưa lên màn · khôi phục từ bản nháp lúc <span class="num">9:41</span></span>` +
+      `<button class="btn btn--sm btn--quiet" id="discard-btn">Bỏ nháp</button><button class="btn btn--sm btn--primary" data-kbd="⌘↩">Áp dụng<span class="kbd">⌘↩</span></button>`,
+    conflict: `<svg class="i" aria-hidden="true"><use href="#i-warning"/></svg><span class="draftbar__text"><b>Bài này vừa được sửa ở nơi khác.</b> Bản nháp của bạn vẫn còn, chưa lên màn.</span>` +
+      `<button class="btn btn--sm">Lấy bản mới</button><button class="btn btn--sm btn--primary">Giữ bản nháp của tôi</button>`,
+  };
   function apply() {
-    const st = root.getAttribute("data-state");
+    const st = root.getAttribute("data-state") || "";
+    const win = st.startsWith("win");
+    root.classList.toggle("is-win", win);
     $("#ctx").hidden = st !== "menu";
     $("#confirm").hidden = st !== "confirm";
+    $("#discard").hidden = st !== "win-discard";
+    $("#close").hidden = st !== "win-close";
+    const bar = st === "win" ? "win" : st === "win-conflict" ? "conflict" : st === "win-restored" ? "restored" : win ? "draft" : "";
+    $("#draftbar").hidden = !bar;
+    $("#draftbar").className = "draftbar" + (bar === "conflict" ? " is-conflict" : "");
+    $("#draftbar").innerHTML = BARS[bar] || "";
+    const drafting = win && bar !== "win";
+    $("#draft-tag").hidden = !drafting;
+    $("#save-meter").innerHTML = drafting ? '<i class="lamp is-idle"></i>Bản nháp lúc 9:41' : '<i class="lamp is-ok"></i>Đã lưu 9:41';
+    // Có bản nháp thì "Áp dụng" là nút chính duy nhất; "Lên màn" áp dụng rồi mới lên màn
+    $("#go-live").classList.toggle("btn--primary", !drafting);
+    $("#go-live-kbd").textContent = win ? "⇧⌘↩" : "⌘↵";
+    if (window.TC) TC.fill($("#draftbar"));
+    const d = $("#discard-btn");
+    if (d) d.onclick = () => { root.setAttribute("data-state", "win-discard"); apply(); };
   }
+  document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => { root.setAttribute("data-state", "win-draft"); apply(); }));
+  $("#insp-toggle").onclick = () => { const o = root.getAttribute("data-state") === "win-drawer"; root.setAttribute("data-state", o ? "win-draft" : "win-drawer"); apply(); };
   document.addEventListener("mockstate", apply);
   $("#dlg-cancel").onclick = () => { root.removeAttribute("data-state"); apply(); };
   $("#toggle-lyrics").onclick = () => { const c = root.getAttribute("data-state") === "lyrics-closed"; if (c) root.removeAttribute("data-state"); else root.setAttribute("data-state", "lyrics-closed"); apply(); };
