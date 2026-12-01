@@ -149,7 +149,7 @@ Quy tắc:
 ### `CaptionRouting`
 
 ```swift
-public enum CaptionTarget: String, Sendable, Hashable, Codable, CaseIterable { case program, broadcast, stage }
+// `OutputTarget` của PR 1 thay bằng `OutputTarget` (CoreModel, TB.1) ở PR 2: cùng ba case program, broadcast, stage.
 public enum SameLanguagePolicy: String, Sendable, Codable { case showOriginal, hide }
 /// Với một đoạn lời gốc và ngôn ngữ đích: dịch máy, lấy Kinh Thánh, giữ nguyên, hay bỏ.
 public enum CaptionPlan: Sendable, Hashable { case translate, scripture(ScriptureReference), passthrough, skip }
@@ -166,13 +166,13 @@ public func plan(for segment: TranscriptSegment, target: CaptionLanguage, policy
 ```swift
 case setCaptionsRunning(Bool)                    // bật, tắt phiên dịch
 case setCaptionsPaused(Bool)                     // tạm dừng: không thu, không gửi tiếng
-case setCaptionsVisible(CaptionTarget, Bool)     // phụ đề có lên nơi này không
-case setCaptionLanguage(CaptionTarget, String)   // ngôn ngữ đích của nơi này ("vi", "en")
+case setCaptionsVisible(OutputTarget, Bool)     // phụ đề có lên nơi này không
+case setCaptionLanguage(OutputTarget, String)   // ngôn ngữ đích của nơi này ("vi", "en")
 case updateCaptions(CaptionFrameSnapshot)        // dịch vụ phiên dịch đẩy khung mới
 case clearCaptions
 ```
 
-`CaptionTarget` và `CaptionFrameSnapshot` (`[String: [String]]`: mã ngôn ngữ tới các dòng chữ, cũ trước) đặt trong `CoreModel` để `CoreModel` không phụ thuộc `LiveCaption`; `LiveCaption` có hàm chuyển `CaptionFrame` thành snapshot. Mã hoá JSON theo đúng kiểu các case đang có (khoá `"type"` bằng tên case). Ghi "thêm 6 case, không phá vỡ" trong mô tả PR.
+`CaptionFrameSnapshot` (`[String: [String]]`: mã ngôn ngữ tới các dòng chữ, cũ trước) đặt trong `CoreModel` (đầu ra đích dùng `OutputTarget` đã có từ TB.1) để `CoreModel` không phụ thuộc `LiveCaption`; `LiveCaption` có hàm chuyển `CaptionFrame` thành snapshot. Mã hoá JSON theo đúng kiểu các case đang có (khoá `"type"` bằng tên case). Ghi "thêm 6 case, không phá vỡ" trong mô tả PR.
 
 ### `ShowState.swift`
 
@@ -181,8 +181,8 @@ public var captions: CaptionState   // mặc định: tắt, không nơi nào hi
 public struct CaptionState: Sendable, Equatable {
     public var isRunning = false
     public var isPaused = false
-    public var visible: Set<CaptionTarget> = []                 // mặc định rỗng: phải bật có chủ ý
-    public var language: [CaptionTarget: String] = [.program: "vi", .broadcast: "en", .stage: "vi"]
+    public var visible: Set<OutputTarget> = []                 // mặc định rỗng: phải bật có chủ ý
+    public var language: [OutputTarget: String] = [.program: "vi", .broadcast: "en", .stage: "vi"]
     public var frame = CaptionFrameSnapshot()
 }
 ```
@@ -200,7 +200,7 @@ public struct CaptionState: Sendable, Equatable {
 
 - `ScenePublication` thêm `public var broadcast: RenderScene` (hình cho cửa sổ phát và camera ảo). Khi giải mã bản cũ thiếu trường này: lấy bằng `program`. `AppSceneSink` (TZ.1 đang gửi `program` cho vai `.broadcast`) đổi sang gửi `broadcast`.
 - `SceneResolver`: với mỗi nơi trong `state.captions.visible` có dòng cho ngôn ngữ của nơi đó, thêm vào cuối `layers` một `RenderLayer(kind: .message, contentID: <UUID băm ổn định từ các dòng>, items: [...])`:
-  - một `RenderItem.color` làm dải nền và một `RenderItem.text` cho các dòng (nối bằng xuống dòng), trong vùng `CaptionRegion`: ngang cách mép 5% (vùng an toàn), đáy cách mép dưới 5%, cao tối đa 18% khung vẽ. Vùng này phải được lấy qua **một hàm duy nhất** `captionFrame(for target: CaptionTarget, canvas: PixelSize) -> PixelRect` trong `SceneResolver`, hiện trả giá trị cố định trên: khi có Cảnh đầu ra có vùng (`README.md` mục 10, task TB.1) hàm này đọc vùng `captions` của bố cục, phần còn lại không đổi.
+  - một `RenderItem.color` làm dải nền và một `RenderItem.text` cho các dòng (nối bằng xuống dòng), trong vùng `CaptionRegion`: ngang cách mép 5% (vùng an toàn), đáy cách mép dưới 5%, cao tối đa 18% khung vẽ. Vùng này phải được lấy qua **một hàm duy nhất** `captionFrame(for target: OutputTarget, canvas: PixelSize) -> PixelRect` trong `SceneResolver`. Từ TB.1 PR 1 (#41), hàm này gọi `activeLook(for:state:provider:theme:)` rồi `OutputLook.captionFrame(canvas:)`: đọc vùng `captions` của bố cục đang áp, bố cục không có vùng đó thì trả dải mặc định trên.
   - Kiểu chữ mặc định ("kiểu A" ở TP.1m, đổi được sau khi Phuoc chọn): phông và màu chữ của ô thân trong mẫu trình bày đang dùng, cỡ 4,2% chiều cao khung, căn giữa, co chữ tối thiểu 70%; nền `RGBA` than chì alpha 70%.
   - `transition` của lớp phụ đề: cắt (không hoà tan) để chữ không nhoè khi cuộn.
 - `RenderScene.swift` **không đổi**. Kiểm lại rằng `RenderEngine` vẽ đúng lớp `message` nằm trên `slide` và đổi `contentID` của lớp này không kích hoạt chuyển cảnh của lớp `slide` (nếu không đúng: dừng, báo coordinator, không tự sửa hợp đồng).

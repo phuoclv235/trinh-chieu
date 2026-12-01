@@ -4,9 +4,13 @@ import Foundation
 /// ra sao"; `RenderEngine` chỉ vẽ. Chỉ đọc dữ liệu qua `ShowContentProvider` (`sequence`, `theme`, `mediaURL`, `plan`).
 ///
 /// Đầu ra chính:
-/// - Khung vẽ là `canvasSize` của mẫu áp cho trang đang chiếu (không có trang thì của mẫu mặc định).
-/// - Lớp nền phủ cả khung vẽ (`fill`; riêng trang media đơn thì `fit`). Video nền giữ `playbackID` chừng nào lớp nền
-///   còn cùng nguồn (`origin`) và cùng media, nên đổi trang chữ cùng nền không làm video chạy lại từ đầu.
+/// - Cảnh đầu ra (`OutputLook`) đang áp quyết định khung vẽ, vùng và thứ tự lớp. Chưa chọn thì là "Toàn màn" trên
+///   khung vẽ đặt cho đầu ra, không đặt thì `canvasSize` của mẫu áp cho trang đang chiếu (không có trang thì của mẫu
+///   mặc định): cảnh giống hệt trước khi có Cảnh đầu ra.
+/// - Lớp trang soạn trên khung vẽ của mẫu được co (`RegionTransform`) và căn giữa vào vùng `slide`.
+/// - Lớp nền phủ vùng `background` (theo `fit` của vùng, mặc định `fill`; riêng trang media đơn thì `fit`). Video
+///   nền giữ `playbackID` chừng nào lớp nền còn cùng nguồn (`origin`) và cùng media, nên đổi trang chữ cùng nền
+///   không làm video chạy lại từ đầu.
 /// - Lớp trang: phần tử theo thứ tự; chữ có ô mẫu lấy khung và kiểu của ô rồi áp phần đè; chữ không ô mẫu lấy khung
 ///   của phần tử và kiểu `body` của mẫu áp phần đè. Media không còn trên đĩa thì bỏ phần tử và ghi log một lần.
 /// - Chuyển cảnh là của mẫu.
@@ -50,23 +54,40 @@ import Foundation
         state: ShowState, live: LiveContext, provider: any ShowContentProvider, now: Date
     ) -> RenderScene {
         let theme = provider.theme(live.sequence?.themeID)
-        let canvas = theme.canvasSize
-        var layers: [RenderLayer] = []
-        if case .background(let background, let origin)? = state.layers[.background] {
-            let layer = backgroundLayer(
-                background, origin: origin, canvas: canvas, startedAt: state.live?.wentLiveAt ?? now,
-                provider: provider)
-            if let layer {
-                layers.append(layer)
-            }
-        } else {
+        let look = activeLook(for: .program, state: state, provider: provider, theme: theme)
+        let canvas = look.canvasSize
+        if state.layers[.background] == nil {
             backgroundPlayback = nil
         }
-        if case .slide(let slideID)? = state.layers[.slide], let position = state.live,
-            let entry = live.entry, entry.slide.id == slideID
-        {
-            let items = slideItems(entry.slide, theme: theme, wentLiveAt: position.wentLiveAt, provider: provider)
-            layers.append(RenderLayer(kind: .slide, contentID: slideID, items: items))
+        var layers: [RenderLayer] = []
+        for region in look.regions where region.visible {
+            let frame = region.frame.pixelRect(in: canvas)
+            switch region.component {
+            case .background:
+                guard case .background(let background, let origin)? = state.layers[.background] else {
+                    continue
+                }
+                let layer = backgroundLayer(
+                    background, origin: origin, frame: frame, fit: region.fit,
+                    startedAt: state.live?.wentLiveAt ?? now, provider: provider)
+                if var layer {
+                    layer.contentID = Self.contentID(origin, in: look)
+                    layers.append(layer)
+                }
+            case .slide:
+                guard case .slide(let slideID)? = state.layers[.slide], let position = state.live,
+                    let entry = live.entry, entry.slide.id == slideID
+                else {
+                    continue
+                }
+                let transform = RegionTransform(content: theme.canvasSize, region: frame, fit: region.fit)
+                let items = slideItems(entry.slide, theme: theme, wentLiveAt: position.wentLiveAt, provider: provider)
+                let placed = items.map { $0.transformed(by: transform) }
+                layers.append(RenderLayer(kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed))
+            case .captions, .input:
+                // Phụ đề (TP.1 PR 2) và nguồn vào (TZ.3) chưa có nội dung ở bản này.
+                continue
+            }
         }
         guard !layers.isEmpty else {
             var scene = RenderScene.empty(canvas: canvas)
@@ -76,11 +97,46 @@ import Foundation
         return RenderScene(canvasSize: canvas, layers: layers, transition: theme.transition)
     }
 
+    /// Cảnh đầu ra đang áp cho `target`. Bố cục dựng sẵn dùng khung vẽ đặt cho đầu ra, không đặt thì khung vẽ của
+    /// mẫu trình bày; bố cục tự tạo dùng khung vẽ của chính nó. Mã không còn thì về "Toàn màn".
+    func activeLook(
+        for target: OutputTarget, state: ShowState, provider: any ShowContentProvider, theme: Theme
+    ) -> OutputLook {
+        let canvas = Self.validCanvas(provider.outputCanvas(for: target)) ?? theme.canvasSize
+        guard let id = state.looks[target] else {
+            return .fullScreen(canvas: canvas)
+        }
+        if let builtIn = OutputLook.builtIn(id: id, canvas: canvas) {
+            return builtIn
+        }
+        guard let custom = provider.look(id) else {
+            return .fullScreen(canvas: canvas)
+        }
+        return custom
+    }
+
+    static func validCanvas(_ size: PixelSize?) -> PixelSize? {
+        guard let size, size.width.isFinite, size.height.isFinite,
+            size.width >= OutputLook.minimumCanvasSide, size.height >= OutputLook.minimumCanvasSide
+        else {
+            return nil
+        }
+        return size
+    }
+
+    /// `contentID` của lớp trong một Cảnh đầu ra. "Toàn màn" giữ nguyên mã gốc (cảnh giống hệt trước TB.1); bố cục
+    /// khác băm thêm mã bố cục, nên đổi bố cục thì lớp đổi mã và hoà tan theo chuyển cảnh của mẫu.
+    static func contentID(_ origin: UUID, in look: OutputLook) -> UUID {
+        guard look.id != OutputLook.fullScreenID else {
+            return origin
+        }
+        return UUID(hashing: "look:\(look.id.uuidString):\(origin.uuidString)")
+    }
+
     private func backgroundLayer(
-        _ background: SlideBackground, origin: UUID, canvas: PixelSize, startedAt: Date,
+        _ background: SlideBackground, origin: UUID, frame: PixelRect, fit regionFit: ContentFit, startedAt: Date,
         provider: any ShowContentProvider
     ) -> RenderLayer? {
-        let frame = PixelRect(size: canvas)
         switch background.kind {
         case .none:
             backgroundPlayback = nil
@@ -95,7 +151,7 @@ import Foundation
                 return nil
             }
             // Trang của nguồn media đơn có id là `contentUUID` của media: giữ nguyên tỉ lệ, không cắt.
-            let fit: ContentFit = origin == mediaID.contentUUID ? .fit : .fill
+            let fit: ContentFit = origin == mediaID.contentUUID ? .fit : regionFit
             let item: RenderItem
             if Self.isVideo(url) {
                 let run = playback(origin: origin, mediaID: mediaID, startedAt: startedAt)

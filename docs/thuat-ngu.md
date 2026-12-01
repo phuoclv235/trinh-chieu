@@ -16,7 +16,10 @@
 | Ô chữ có vai trò trong mẫu (thân, tiêu đề, địa chỉ câu) | Ô mẫu | `ThemeSlot` | Placeholder |
 | Đích nhận hình (màn hình, NDI, camera ảo) | Đầu ra | `Output` | Màn hình (khi nói chung) |
 | Mặt phẳng điểm ảnh để dàn nội dung | Khung vẽ | `Canvas` | Canvas |
-| Bộ thiết lập lớp nào ra đầu ra nào | Cảnh đầu ra | `OutputLook` | Look |
+| Bộ thiết lập thành phần nào hiện ở đâu, lớn bao nhiêu, trên dưới thế nào trên một đầu ra | Cảnh đầu ra | `OutputLook` | Look, scene, layout |
+| Một ô trong Cảnh đầu ra dành cho một thành phần | Vùng | `LookRegion` | Source, khung |
+| Thứ được đặt vào một vùng (Trang chiếu, Nền, Phụ đề, Nguồn vào) | Thành phần | `LookComponent` | Nguồn (dễ lẫn Nguồn vào) |
+| Đầu ra chính, Cửa sổ phát hay Màn hình nhắc, khi một lệnh hay thiết lập nhắm tới | Đầu ra đích | `OutputTarget` | Target |
 | Màn cho người trên bục | Màn hình nhắc | `StageDisplay` | Stage display |
 | Camera, NDI, cửa sổ chụp | Nguồn vào | `InputSource` | Input |
 | Tầng hình trong bộ trộn | Lớp | `Layer` | Layer |
