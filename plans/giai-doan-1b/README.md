@@ -363,7 +363,7 @@ Trình soạn (T1.9) là một **chế độ** của cửa sổ chính: bấm sa
 
 | Mã | Đặc tả | Trạng thái | PR |
 | --- | --- | --- | --- |
-| T1.12 | [T1.12-phien-kiem-gop-tren-mac.md](T1.12-phien-kiem-gop-tren-mac.md) | Sẵn sàng mở (Mac) | |
+| T1.12 | [T1.12-phien-kiem-gop-tren-mac.md](T1.12-phien-kiem-gop-tren-mac.md) | Xong phần lớn (`docs/nghiem-thu-mvp.md`); còn đo dưới tải Zoom và Phuoc xem clip Dissolve | #54, #55, (PR này) |
 | T1.13 | Viết khi có tệp của Phuoc | Chờ tệp Bản Hiệu Đính 2010 | |
 | T1.11a | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 2 | Chờ T1.12 | |
 | T1.11b | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 1 | Chờ TP.5 | |

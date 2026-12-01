@@ -277,3 +277,15 @@ Nhận xét:
 | Đầu ra 60 khung/giây | **Giữ làm mặc định** | Vòng 120 Hz: đường ống 4 đến 5 chu kỳ, rớt 0.3 đến 145/phút | Khớp HDMI tới LED và máy chiếu, nửa tải GPU và CPU |
 
 **Còn treo cho lần chấm trên Mac mini (T1.11):** rớt khung khi đầu ra ở màn ngoài (lỗi của lần chạy 5, 6), hai đầu ra cùng lúc (LED và màn nhắc), tiêu chí 2a, 2b trên đầu ra 60 Hz thật, và ngân sách CPU 3% cho cảnh tĩnh.
+
+### Lần chạy 8 (2026-12-01, T1.12): FrameLoop của RenderEngine, đầu ra 4K
+
+Phiên kiểm gộp T1.12 trên MacBook Pro M1 Pro, macOS 27.0.1. `ProbeApp --engine-loop --fps 60 --interval 1 --queue-per-screen`, 10 phút mỗi lần, nền video 1080p H.264 và khung phụ 4K HEVC, đổi chữ mỗi giây. Biên bản đầy đủ và cách chấm: `docs/nghiem-thu-mvp.md`, mục "Phiên kiểm gộp 2026-12".
+
+| Lần | Màn | Rớt/phút | Đường ống p99 | Đổi cảnh p95 / lớn nhất | CPU TB | GPU TB | RAM lớn nhất | Ghi chú |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Lặng 1 | MacBook / LG 2560×1080 | 230,7 / 210,9 | 33,4 / 38,2 ms | 48,9 / 91,9 ms | 14,8% | 1,0 ms | 357 MB | Không hợp lệ: Screen Sharing đang xem máy, Docker chạy, RAM trống 0,4 GB |
+| Lặng 2 | MacBook / LG 2560×1080 | 0,00 / 0,10 | 32,9 / 32,8 ms | 47,5 / 48,9 ms | 17,7% | 1,0 / 0,5 ms | 337 MB | Sau khi tắt Screen Sharing và Docker |
+| Lặng 4K | MacBook 120 Hz / SAMSUNG 3840×2160 60 Hz | 106,3 / **0,90** | 24,5 / **32,9 ms** | 31,9 / **47,9 ms** | **19,0%** | 1,1 / **0,95 ms** | **411 MB** | Màn tích hợp chạy 120 Hz gốc nên lệch pha nửa chu kỳ như lần chạy 7; màn 4K là số chấm |
+
+Nhận xét: ở đầu ra 3840×2160, GPU vẫn dưới 1 ms mỗi khung và CPU 19%, nên kích thước 4K của màn LED không phải điểm nghẽn. Khi macOS vẽ màn ở 6400×3600 (cài đặt "trông như 3200 × 1800"), GPU lên 4,0 ms và đường ống lên 4 khung: phải đặt màn LED đúng 3840×2160 (hoặc 1920×1080 kiểu Retina). Chưa đo dưới tải Zoom và Chrome ở 4K.
