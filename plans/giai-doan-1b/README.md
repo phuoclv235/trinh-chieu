@@ -376,7 +376,8 @@ Trình soạn (T1.9) là một **chế độ** của cửa sổ chính: bấm sa
 | TB.1 | [TB.1-loi-bo-cuc-dau-ra.md](TB.1-loi-bo-cuc-dau-ra.md) | Đã duyệt phương án A; mở sau TP.1 PR 1, trước TP.1 PR 2 và TZ.3 PR 1 | |
 | T1.14 | [T1.14-cua-so-soan-thao.md](T1.14-cua-so-soan-thao.md) | PR 1 (mẫu, Linux) sẵn sàng mở; PR 2, PR 3 chờ T1.12 | |
 | TB.2 | Chưa viết (Fable 5.2; mẫu trình soạn đã có ở #39, chờ Phuoc duyệt mẫu) | Chờ TB.1 và TZ.3 PR 2 | |
-| TP.2 đến TP.7 | Chưa viết (Fable 5.2, sau kết luận TP.0 và mẫu TP.1m) | | |
+| TP.3a | [TP.3a-phien-phu-de.md](TP.3a-phien-phu-de.md) (phần của TP.3 không phụ thuộc nhà cung cấp, tách ra 2026-12-01 để làm trong lúc chờ TP.0) | Sẵn sàng mở (Linux) | |
+| TP.2, TP.3b, TP.4 đến TP.7 | Chưa viết (Fable 5.2, sau kết luận TP.0) | | |
 
 Mỗi task xong: cập nhật bảng này trong cùng PR.
 
