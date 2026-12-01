@@ -2,6 +2,8 @@
 
 Phuoc duyệt kế hoạch ngày 2026-11-26 và giữ nguyên các giả định tạm cho 7 câu hỏi nền (xem mục "Giả định đang dùng"). Thư mục này là đặc tả để thread code (Opus 5.5) làm **không cần suy luận lại kiến trúc**. Đọc theo thứ tự: `CLAUDE.md`, `docs/kien-truc.md`, `docs/dinh-dang-tep.md`, `docs/thuat-ngu.md`, rồi tệp task của mình.
 
+> **Ưu tiên lại (2026-12-01, chờ Phuoc duyệt):** việc còn lại của giai đoạn 1 (T1.11 tách thành T1.11a, T1.11b; thêm T1.12, T1.13) và chặng Zoom, phiên dịch trực tiếp nằm ở [`plans/giai-doan-1b/README.md`](../giai-doan-1b/README.md).
+
 ## Mục tiêu
 
 - **Giai đoạn 0 (Nền móng, 2 đến 3 tuần):** khung repo, CI, mẫu giao diện được duyệt, bản thử Metal đạt 60 khung mỗi giây trên 2 màn, lõi lệnh và trạng thái.
