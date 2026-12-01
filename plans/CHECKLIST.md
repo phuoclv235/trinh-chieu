@@ -90,7 +90,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 
 ### 4.2 Dùng thường xuyên: Zoom hai chiều, bố cục LED, sửa khi đang chiếu (chặng 1b)
 
-- [ ] **T1.17 Khung Media song song với khung Trang chiếu** ở chế độ Trực tiếp: ba lớp Lớp phủ, Trang chiếu, Nền; bấm media là lên lớp đang chọn (Nền hoặc Lớp phủ), chữ giữ nguyên; ghim qua các trang; hàng Hay dùng với phím `⌃1` đến `⌃9`. PR 1 mẫu (Linux) *Sẵn sàng:* [đặc tả](giai-doan-1b/T1.17-khung-media-song-song.md). PR 2 lõi, PR 3 Mac: *sau khi Phuoc duyệt mẫu*
+- [ ] **T1.17 Khung Media song song với khung Trang chiếu** ở chế độ Trực tiếp: ba lớp Lớp phủ, Trang chiếu, Nền; bấm media là lên lớp đang chọn (Nền hoặc Lớp phủ), chữ giữ nguyên; ghim qua các trang; hàng Hay dùng với phím `⌃1` đến `⌃9`. PR 1 mẫu (Linux) **xong, chờ Phuoc chọn A hoặc B và duyệt** (`design/live.html`, ảnh `design/screenshots/live-media-*`, ghi chú và 3 đề xuất thêm ở `design/README.md` mục T1.17); [đặc tả](giai-doan-1b/T1.17-khung-media-song-song.md). PR 2 lõi, PR 3 Mac: *sau khi Phuoc duyệt mẫu*
 - [ ] **T1.18 Lớp Âm thanh cơ bản**: lớp thứ tư không có hình; bấm tệp âm thanh là phát, hình không đổi; F4 mờ dần rồi dừng, `⇧F4` cắt ngay; lặp, hàng chờ đơn giản; gắn nhạc vào mục chương trình, tự phát là tuỳ chọn mặc định tắt. PR 1 lõi (Linux) *Sẵn sàng:* [đặc tả](giai-doan-1b/T1.18-lop-am-thanh.md). PR 2 phát tiếng và giao diện (Mac): *sau khi Phuoc duyệt mẫu T1.17*. Bộ trộn, EQ, chọn cặp kênh vẫn ở giai đoạn 3
 - [x] TZ.1 PR 1 Mẫu Cửa sổ phát (#36)
 - [x] TZ.1 PR 2 Cửa sổ phát cho Zoom (#59)
@@ -183,7 +183,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 
 Không việc nào chặn chuỗi Linux.
 
-- [ ] Chọn bố trí khung Media (cạnh nhau hoặc trên dưới) và duyệt mẫu T1.17 khi có (chặn T1.17 PR 2, PR 3)
+- [ ] Chọn bố trí khung Media (A cạnh nhau hoặc B trên dưới) và duyệt mẫu T1.17 đã có (`design/README.md` mục T1.17), kèm 3 đề xuất thêm: PNG trong suốt mặc định lên Lớp phủ; dải lớp thay Luồng tín hiệu khi cột phải hẹp; nền ghim tự nhả khi sang mục có nền riêng (chặn T1.17 PR 2, PR 3 và T1.18 PR 2)
 - [ ] Xem mẫu bổ sung cho nút "Thêm lớp" và mục "Bộ lọc" khi có (chỉ chặn phần giao diện của TB.3 PR 3)
 - [ ] Xem và duyệt mẫu Cửa sổ Soạn thảo (PR #45), nếu chưa (chặn T1.14 PR 2)
 - [ ] Bật Mac cho đợt 1 và bấm cho phép "Ghi màn hình"

@@ -56,6 +56,20 @@ const SHOTS = [
   { file: "editor", name: "editor-dong-cua-so", state: "win-close", sizes: [MAC[0]] },
   { file: "editor", name: "editor-cua-so-hep", state: "win-drawer", sizes: [[960, 600]] },
   { file: "live", name: "live-dang-sua-rieng", state: "editing" },
+  // T1.17 PR 1: khung Media song song, dải lớp; A cạnh nhau, B dải dưới
+  { file: "live", name: "live-media-a", query: "layout=a" },
+  { file: "live", name: "live-media-b", query: "layout=b" },
+  { file: "live", name: "live-media-lop-phu-a", state: "m-overlay", query: "layout=a", sizes: [MAC[1], MAC[2]] },
+  { file: "live", name: "live-media-lop-phu-b", state: "m-overlay", query: "layout=b", sizes: [MAC[0]] },
+  { file: "live", name: "live-media-cong-tac-a", state: "m-dest-ov", query: "layout=a", sizes: [MAC[1]] },
+  { file: "live", name: "live-media-zoom-b", state: "m-zoom", query: "layout=b", sizes: [MAC[0]] },
+  { file: "live", name: "live-media-nhan-phim-a", state: "m-focus", query: "layout=a", sizes: [MAC[2]] },
+  { file: "live", name: "live-media-xem-truoc-a", state: "m-peek", query: "layout=a", sizes: [MAC[1]] },
+  { file: "live", name: "live-media-xem-truoc-b", state: "m-peek", query: "layout=b", sizes: [MAC[0]] },
+  { file: "live", name: "live-media-keo-a", state: "m-drag", query: "layout=a", sizes: [MAC[1]] },
+  { file: "live", name: "live-media-am-thanh-b", state: "m-audio", query: "layout=b", sizes: [MAC[0], MAC[1]] },
+  { file: "live", name: "live-media-theo-trang-a", state: "m-follow", query: "layout=a", sizes: [MAC[1]] },
+  { file: "live", name: "live-media-an", state: "m-hidden", sizes: [MAC[0]] },
 ];
 const only = process.argv.slice(2);
 (async () => {

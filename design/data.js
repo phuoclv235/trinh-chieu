@@ -77,6 +77,31 @@ window.TC_DATA = {
     longVi: "Dẫu đường đời có lắm lúc mỏi mệt và lặng lẽ, Đức Chúa Trời vẫn giữ lời hứa của Ngài với mỗi người tin cậy Ngài.",
     longEn: "Even when the road is long and our strength is gone, the Lord who called us is faithful, and He will surely do it.",
   },
+  // T1.17: khung Media. kind: image | video | input | audio. alpha: tệp có nền trong suốt (mặc định lên Lớp phủ).
+  // art: lớp vẽ hình thu nhỏ trong ui.css (.art-*). plan: có trong chương trình hôm nay. Tên tệp là dữ liệu mẫu.
+  media: [
+    { id: "m1", kind: "video", name: "Sóng biển êm", art: "sea", dur: "2:30", loop: true, star: true },
+    { id: "m2", kind: "video", name: "Ánh sáng ấm", art: "warm", dur: "3:00", loop: true, star: true },
+    { id: "m3", kind: "video", name: "Mây trời buổi sáng", art: "cloud", dur: "1:45", loop: true },
+    { id: "m4", kind: "video", name: "Hạt sáng chậm", art: "dust", dur: "4:10", loop: true },
+    { id: "m6", kind: "video", name: "Đếm ngược 2 phút", art: "count", dur: "2:00", plan: true },
+    { id: "m5", kind: "image", name: "Thập tự lúc bình minh", art: "cross" },
+    { id: "m7", kind: "image", name: "Thông báo tuần này", art: "announce", plan: true },
+    { id: "m8", kind: "image", name: "Đồng cỏ xanh", art: "meadow" },
+    { id: "m9", kind: "image", name: "Mặt nước tĩnh", art: "water" },
+    { id: "m10", kind: "image", name: "Gỗ ấm", art: "wood" },
+    { id: "m11", kind: "image", name: "Khung tên diễn giả", art: "lower", alpha: true, star: true },
+    { id: "m12", kind: "image", name: "Biểu trưng Mùa Vọng 2026", art: "logo", alpha: true },
+    { id: "m13", kind: "image", name: "Xin tắt chuông điện thoại", art: "phone", alpha: true, star: true },
+    { id: "m14", kind: "video", name: "Trại hè thiếu nhi 2026", art: "dark", dur: "2:00", missing: true, plan: true },
+    { id: "i1", kind: "input", name: "Nguồn Zoom", art: "zoom", sub: "Cửa sổ Zoom · 5 khung/giây", star: true },
+    { id: "i2", kind: "input", name: "Máy quay giữa", art: "cam", sub: "Bộ bắt hình USB · HDMI" },
+    { id: "a1", kind: "audio", name: "Nhạc dạo piano", art: "audio", dur: "6:20", star: true },
+    { id: "a2", kind: "audio", name: "Thánh ca hoà tấu", art: "audio", dur: "12:05" },
+  ],
+  // Hàng Hay dùng: media của chương trình hôm nay theo thứ tự, rồi mục gắn sao; mỗi ô nhớ lớp đích. ⌃1 đến ⌃9.
+  quick: [["m6", "bg"], ["m7", "bg"], ["m1", "bg"], ["m2", "bg"], ["m11", "ov"], ["m13", "ov"], ["i1", "bg"], ["a1", "audio"]],
+  speaker: { name: "Mục sư Trần Minh Đức", role: "Diễn giả khách · Hội Thánh Tin Lành Đà Lạt" },
   songs: [
     { title: "Thánh! Thánh! Thánh!", no: 1, author: "Reginald Heber", tags: ["Ngợi khen"], edited: "28/11/2026" },
     { title: "Lớn Bấy Duy Ngài", no: 15, author: "Carl Boberg", tags: ["Ngợi khen", "Thờ phượng"], edited: "21/11/2026" },
