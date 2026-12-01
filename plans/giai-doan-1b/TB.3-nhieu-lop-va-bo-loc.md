@@ -30,6 +30,7 @@ Các giới hạn và danh sách bộ lọc là giả định của tôi, ghi �
 public enum LookComponent {
     case background, slide, captions
     case input(InputSourceID)
+    case foreground                     // mới: nơi Lớp phủ của chế độ Trực tiếp hiện ra (T1.17). Chỉ có một, như slide
     case image(MediaID)                 // mới. JSON: {"type":"image","media":"<mã>"}
     case color(RGBA)                    // mới. JSON: {"type":"color","color":"#RRGGBBAA"}
 }
@@ -57,7 +58,8 @@ public struct LookRegion {
 - Mọi trường mới là tuỳ chọn khi giải mã: tệp `looks/*.json` cũ đọc được nguyên vẹn, ghi lại không sinh khoá mới khi không dùng. Có test khứ hồi trên tệp mẫu của TB.1.
 - Tệp có lớp `image` hoặc `color` không đọc được bằng bản dựng cũ: ghi rõ ở `docs/dinh-dang-tep.md` mục 10. Làm đúng quy ước của `DocumentMigration` cho thay đổi cộng thêm (nếu quy ước đòi tăng `schemaVersion` thì tăng và thêm bước chuyển đổi không đổi nội dung, giữ `.bak`).
 - `region(for:)`, `captionFrame`, `inputFrame`: giữ hành vi (lấy vùng đầu tiên khớp). Thêm `regions(for:)` trả mọi vùng khớp cho nguồn vào xuất hiện nhiều lần.
-- Bốn bố cục dựng sẵn không đổi.
+- Bốn bố cục dựng sẵn không đổi. Bố cục không có vùng `foreground` thì lớp phủ phủ kín khung vẽ, kiểu vừa khung (T1.17).
+- Vùng `foreground` mặc định phủ kín, nằm trên vùng Trang chiếu và dưới vùng Phụ đề; làm mờ và lật áp được.
 
 ### 2.2 `LookEditing.swift` (mở rộng)
 
