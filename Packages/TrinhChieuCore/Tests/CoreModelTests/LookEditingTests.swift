@@ -724,9 +724,10 @@ struct LookEditingTests {
     func randomOperationsKeepInvariants() {
         var random = LookRandom(state: 0x7B2A)
         let components: [LookComponent] = [.background, .slide, .captions, .input(.zoomWindow), Self.camera]
-        let sizes: [PixelSize] = Self.canvases + [
+        let odd = [
             PixelSize(width: 100, height: 40), PixelSize(width: 1080, height: 1920), PixelSize(width: 5, height: 5),
         ]
+        let sizes = Self.canvases + odd
         let wild: [Double] = [-500, -1, 0, 0.4, 1, 17.5, 960, 1919.6, 4000, 1e9, .nan, .infinity, -.infinity]
         func value(_ limit: Double) -> Double {
             Bool.random(using: &random)
