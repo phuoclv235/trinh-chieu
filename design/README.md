@@ -17,7 +17,7 @@ Mở trực tiếp bằng trình duyệt, không cần máy chủ, không tải 
 | `tokens.css`, `ui.css`, `ui.js`, `data.js` | Biến thiết kế, thành phần, biểu tượng và thanh duyệt, dữ liệu mẫu |
 | `translation.html` | Bảng Phiên dịch: mọi trạng thái cạnh nhau, đúng bề rộng cột phải (TP.1m) |
 | `settings-translation.html` | Cài đặt, tab Phiên dịch (TP.1m) |
-| `captions-output.html` | Phụ đề trên đầu ra 1920×1080, ba kiểu A/B/C, thẻ mã QR (TP.1m). Tham số `?style=a|b|c&bg=slide|video|lower&lang=vi|en&qr=1&guides=1` |
+| `captions-output.html` | Phụ đề trên đầu ra 1920×1080, ba kiểu Dải ngang, Chữ viền, Khối, thẻ mã QR (TP.1m). Tham số `?style=b|c|khoi&pos=phai|duoi&bg=slide|video|lower|module&lang=vi|en&qr=1&guides=1` |
 | `captions-phone.html` | Trang phụ đề trên điện thoại, máy tính bảng (TP.1m, làm thật ở TP.7) |
 | `translation.js` | Dựng khối Phiên dịch, dùng chung cho `live.html` và `translation.html` |
 | `huong/` | Năm hướng thẩm mỹ đã đưa Phuoc chọn ở bước 1 (lưu để tham khảo) |
@@ -56,23 +56,24 @@ Theo `plans/giai-doan-1b/TP.1m-mau-giao-dien-phien-dich.md`. Không có biểu t
 - Dòng đang giữ lại có thanh đếm mảnh và "Lên màn sau 1,2 giây"; bấm Chặn dòng (`⌥⌫`) thì dòng bị gạch và ghi "Đã chặn, không lên màn".
 - "Phụ đề lên": mỗi nơi một nút bật tắt kèm ngôn ngữ đích (Đầu ra chính, Cửa sổ phát, Zoom, Màn hình nhắc, Điện thoại kèm số người đang xem). Bật là nền cam đất nhạt: phụ đề đang lên nơi đó. Công tắc "Thẻ mã QR trên đầu ra" ở cuối.
 - Thu gọn: bấm mũi tên đầu khối, còn một dòng gồm đèn, "Phiên dịch", mức âm và nút Tạm dừng (hoặc Bật, Tiếp tục).
-- Xem trước Đầu ra chính trên màn Trực tiếp hiện luôn dải phụ đề (kiểu A) khi phụ đề đang lên đầu ra chính; Tập dượt thì không hiện, theo TP.1.
+- Xem trước Đầu ra chính trên màn Trực tiếp hiện luôn dải phụ đề (kiểu Dải ngang) khi phụ đề đang lên đầu ra chính; Tập dượt thì không hiện, theo TP.1.
 
 ### Phụ đề trên đầu ra
 
 Toạ độ theo TP.1: ngang cách mép 5%, đáy cách mép dưới 5%, cao tối đa 18%, chữ 4,2% chiều cao khung (45 px ở 1080), phông của mẫu trình bày, căn giữa, tối đa 2 dòng.
 
-- **Kiểu A, dải theo chữ:** mỗi dòng một dải than chì 70% ôm sát chữ, bo nhẹ. Gọn, ít che hình nhất. *Ưu:* đọc tốt trên mọi nền, che ít. *Khuyết:* hai dòng dài ngắn khác nhau thì mép dải so le.
-- **Kiểu B, dải suốt ngang:** một dải than chì 70% suốt chiều rộng, cao cố định. *Ưu:* vững, giống phụ đề truyền hình, mép luôn thẳng. *Khuyết:* che nhiều hình nhất, kể cả khi chỉ có một dòng ngắn.
-- **Kiểu C, viền chữ:** không dải, chữ có viền đen và bóng. *Ưu:* thoáng nhất, hợp video. *Khuyết:* trên nền sáng nhiều chi tiết (video bình minh) vẫn kém rõ hơn A và B; viền làm chữ dày.
-- **Khuyến nghị: A.** Đọc chắc như B nhưng che ít hơn, hợp màn LED lớn. TP.1 đặt A làm mặc định cho tới khi bạn chọn.
+**Phuoc chốt 2026-12-01:** làm B và C, thêm kiểu Khối; bỏ A. Kiểu chọn riêng cho từng đầu ra (ô "Kiểu phụ đề trên đầu ra này" trong trình soạn Cảnh đầu ra, trạng thái mẫu "Phụ đề dạng khối"). Cả ba nằm trong vùng Phụ đề của Cảnh đầu ra (TB.1).
+
+- **Dải ngang (B, mặc định):** dải than chì 70% suốt bề rộng khung vẽ, cao bằng vùng Phụ đề, chữ căn giữa. Vững, mép luôn thẳng, giống phụ đề truyền hình; che nhiều hình nhất.
+- **Chữ viền (C):** không dải, chữ viền đen và bóng. Thoáng nhất, hợp video; trên nền sáng nhiều chi tiết kém rõ hơn B.
+- **Khối:** một ô nền than chì 85% phủ đúng vùng Phụ đề, lề 4%, chữ căn giữa, dòng mới nhất ở đáy, dòng cũ trôi lên và khuất mềm ở mép trên. Kéo thả, đổi cỡ trong Cảnh đầu ra để ghép trên LED như một mô-đun (ví dụ cột phải cạnh hình Zoom). Chữ 4,2% chiều cao khung, nhỏ lại cho vừa bề ngang khối, tối thiểu 70%. Mẫu: `captions-output.html?style=khoi&bg=module`.
 - **Trang có chữ ở nửa dưới:** khi phụ đề đang hiện, vùng chữ của trang lùi lên trên vùng phụ đề (thêm lề dưới 14% bề rộng), nên phụ đề không bao giờ đè chữ bài. Xem `captions-output-vung-1920.png` (đường gạch: vùng chữ của trang và vùng phụ đề).
 - **Thẻ mã QR:** góc dưới phải, cùng hàng với phụ đề; khi có thẻ, phụ đề chừa lề hai bên 14% để vẫn căn giữa và không chạm thẻ. Mã trong mẫu là mã giả (ba ô định vị thật, phần giữa ngẫu nhiên); ứng dụng sinh mã thật.
 
 ### Điểm lệch và điều cần bạn quyết
 
 1. **Cỡ chữ mới trên trang điện thoại:** phụ đề cần chữ lớn hơn thang hiện có. Dùng 16, 20, 26, 32 px (A− A+), trong đó **20 và 32 là cỡ mới**, chỉ cho trang phụ đề điện thoại. Mặc định 20.
-2. **Màu dải phụ đề** là than chì `rgb(18 19 24 / 0.7)` (chính `--bg-panel` với độ mờ 70%, như TP.1 ghi) và chữ trắng: là hình ra đầu ra, không phải màu giao diện, giống nền mẫu trình bày. Tương phản chữ trắng trên dải này tối thiểu **6,9:1** kể cả khi nền phía sau trắng hoàn toàn (kiểu A và B). Kiểu C không có dải nên không bảo đảm được con số này.
+2. **Màu dải phụ đề** là than chì `rgb(18 19 24 / 0.7)` (chính `--bg-panel` với độ mờ 70%, như TP.1 ghi) và chữ trắng: là hình ra đầu ra, không phải màu giao diện, giống nền mẫu trình bày. Tương phản chữ trắng trên dải này tối thiểu **6,9:1** kể cả khi nền phía sau trắng hoàn toàn (Dải ngang; Khối 85% còn cao hơn). Kiểu C không có dải nên không bảo đảm được con số này.
 3. **Tên dịch vụ** "Google Cloud" trong Cài đặt chỉ là ví dụ; dịch vụ thật chốt ở TP.0.
 4. **Ngôn ngữ của màn hình nhắc** để Tiếng Việt như mặc định ở TP.1; ảnh mẫu `stage-phu-de` cho thấy trường hợp người giảng nói tiếng Anh, đổi sang Tiếng Anh.
 5. Thêm vào `ui.css` các lớp `.tr*`, `.level`, `.cap-row`, `.lang`, `.cap-ref`, `.hold`, `.tog`, `.cap*`, `.qr-card`, `.stage-render__cap`, và chuyển khung cửa sổ Cài đặt (`.settings*`) từ `settings-outputs.html` vào `ui.css` để hai tab dùng chung. Không thêm màu hay bo góc mới.
@@ -84,7 +85,7 @@ Phuoc (2026-12-01) muốn tự dàn vị trí các thành phần trên màn LED,
 - `looks.html`: cửa sổ riêng **Cảnh đầu ra**. Bên trái là danh sách bố cục, gồm 4 bố cục dựng sẵn có khoá và các bố cục của Hội Thánh, cùng danh sách thành phần theo thứ tự trên dưới, có nút ẩn hiện và khoá chỗ. Ở giữa là khung vẽ đúng tỉ lệ đầu ra, có thước đo theo điểm ảnh thật và vùng an toàn 3%. Bên phải là ô X, Y, Rộng, Cao theo điểm ảnh, nút căn, cách nội dung lấp vùng, phần Kiểm tra bố cục và khung vẽ.
 - Kéo thả chạy thật trong mẫu: kéo để dời, kéo tay nắm để đổi cỡ (giữ ⇧ để giữ tỉ lệ), hút vào mép, tâm, vùng an toàn và mép vùng khác với ngưỡng 1%; giữ ⌘ để tắt hút tạm; phím mũi tên dời 1 điểm ảnh, thêm ⇧ để dời 10.
 - **Sửa mà hội chúng không thấy:** mọi chỉnh sửa nằm trên bản nháp. Thanh trên cùng ghi "Trên màn: …" (đèn cam) và "Bản nháp · n thay đổi". Bấm "Áp dụng lên màn" (⌘↵) thì hoà tan sang bố cục mới, và có Hoàn tác trong 4 giây.
-- Mỗi vùng hiện **nội dung thật**: hình Zoom, chữ Kinh Thánh co vào vùng kèm hệ số ("co 0,60×"), dải phụ đề kiểu A. "Chỉ khung" ẩn nội dung để dễ canh.
+- Mỗi vùng hiện **nội dung thật**: hình Zoom, chữ Kinh Thánh co vào vùng kèm hệ số ("co 0,60×"), phụ đề theo kiểu của đầu ra. "Chỉ khung" ẩn nội dung để dễ canh.
 - Phần Kiểm tra cảnh báo (vàng chanh) khi phụ đề đè lên ô chữ của trang chiếu, và có nút sửa một lần bấm. Vùng sát mép màn chỉ được báo trung tính, vì được phép.
 - Cửa sổ phát có bố cục riêng. Vùng Nguồn Zoom ở đó luôn trống để không gửi ngược hình Zoom vào Zoom.
 - `settings-outputs.html` thêm mục "Cảnh đầu ra": menu chọn bố cục cho màn LED và cho Cửa sổ phát, ô Khung vẽ (rộng × cao), nút mở trình soạn. Đây là điều khiển tạm của TB.1. Màn LED đổi sang 3840 × 2160.
