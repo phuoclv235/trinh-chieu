@@ -17,6 +17,7 @@ let package = Package(
         .library(name: "LibraryStore", targets: ["LibraryStore"]),
         .library(name: "Importers", targets: ["Importers"]),
         .library(name: "LiveCaption", targets: ["LiveCaption"]),
+        .executable(name: "caption-replay", targets: ["CaptionReplay"]),
     ],
     dependencies: [
         // Thư viện ngoài đã duyệt (docs/kien-truc.md mục 6).
@@ -70,6 +71,10 @@ let package = Package(
             dependencies: ["CoreModel", "Scripture", "VietText"],
             resources: [.process("Resources")],
             swiftSettings: commonSettings
+        ),
+        // Công cụ phát lại bản chép lời qua CaptionSession (TP.3a), chạy trên Linux.
+        .executableTarget(
+            name: "CaptionReplay", dependencies: ["LiveCaption", "Scripture"], swiftSettings: commonSettings
         ),
         .testTarget(
             name: "LiveCaptionTests", dependencies: ["LiveCaption", "CoreModel", "Scripture", "VietText"],

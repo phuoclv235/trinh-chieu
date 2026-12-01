@@ -1,0 +1,602 @@
+import Foundation
+import Scripture
+
+/// Nguồn nguyên văn Kinh Thánh cho phiên phụ đề (TP.3b nối `BibleStore`).
+public protocol ScriptureTextProviding: Sendable {
+    /// Nguyên văn của `reference` trong bản dịch Kinh Thánh dùng cho `language`; `nil` khi không có bản dịch hay không
+    /// có câu.
+    func text(for reference: ScriptureReference, language: CaptionLanguage) async -> String?
+    /// Mã bản dịch dùng cho `language`, ghi vào ``CaptionOrigin/scripture(translation:reference:)``. Mặc định là mã
+    /// ngôn ngữ.
+    func translationCode(for language: CaptionLanguage) -> String
+}
+
+extension ScriptureTextProviding {
+    public func translationCode(for language: CaptionLanguage) -> String { language.rawValue }
+}
+
+/// Đồng hồ của phiên phụ đề: test và công cụ phát lại dùng đồng hồ giả.
+public protocol CaptionClock: Sendable {
+    var now: Date { get }
+    func sleep(for seconds: TimeInterval) async throws
+}
+
+/// Đồng hồ thật.
+public struct SystemCaptionClock: CaptionClock {
+    public init() {}
+    public var now: Date { Date() }
+    public func sleep(for seconds: TimeInterval) async throws {
+        try await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+    }
+}
+
+/// Cách buổi nhóm dùng ngôn ngữ.
+public enum InterpretationMode: String, Sendable, Codable {
+    /// Một người nói; mọi ngôn ngữ đích khác lời gốc đều do máy dịch.
+    case machine
+    /// Có người thông dịch nói xen kẽ: mỗi ngôn ngữ chỉ hiện lời gốc được nói bằng chính ngôn ngữ đó.
+    case interleaved
+}
+
+public struct CaptionSessionConfiguration: Sendable, Hashable, Codable {
+    /// Các ngôn ngữ cần có phụ đề.
+    public var targets: Set<CaptionLanguage>
+    public var mode: InterpretationMode
+    public var sameLanguagePolicy: SameLanguagePolicy
+    public var layout: CaptionLayout
+    public var limits: SentenceAssembler.Limits
+    public var translationTimeout: TimeInterval
+    /// Tính từ `endTime` của câu tới lúc có bản dịch.
+    public var maxLateness: TimeInterval
+    public var maxConcurrentTranslations: Int
+    /// Số câu đang chờ dịch (chưa gửi) của một ngôn ngữ đích thì gộp.
+    public var backlogMergeThreshold: Int
+    public var backlogMergeWords: Int
+
+    public init(
+        targets: Set<CaptionLanguage>, mode: InterpretationMode = .machine,
+        sameLanguagePolicy: SameLanguagePolicy = .showOriginal, layout: CaptionLayout = CaptionLayout(),
+        limits: SentenceAssembler.Limits = .init(), translationTimeout: TimeInterval = 4, maxLateness: TimeInterval = 8,
+        maxConcurrentTranslations: Int = 2, backlogMergeThreshold: Int = 3, backlogMergeWords: Int = 60
+    ) {
+        self.targets = targets
+        self.mode = mode
+        self.sameLanguagePolicy = sameLanguagePolicy
+        self.layout = layout
+        self.limits = limits
+        self.translationTimeout = translationTimeout
+        self.maxLateness = maxLateness
+        self.maxConcurrentTranslations = maxConcurrentTranslations
+        self.backlogMergeThreshold = backlogMergeThreshold
+        self.backlogMergeWords = backlogMergeWords
+    }
+}
+
+public struct CaptionSessionStats: Sendable, Hashable, Codable {
+    public var units = 0
+    public var translated = 0
+    public var scripture = 0
+    public var passthrough = 0
+    public var failed = 0
+    public var timedOut = 0
+    public var droppedLate = 0
+    public var droppedInvalid = 0
+    public var merged = 0
+    public var glossaryMisses = 0
+    /// Từ `endTime` của câu tới lúc dòng sẵn sàng; giữ ``maxLatencies`` số gần nhất.
+    public var latencies: [TimeInterval] = []
+
+    public static let maxLatencies = 500
+
+    public init() {}
+}
+
+public enum CaptionSessionHealth: String, Sendable, Codable {
+    case ok, slow, failing
+}
+
+public enum CaptionSessionEvent: Sendable, Hashable {
+    /// Lời đang nhận dạng, chỉ cho bảng của người trực.
+    case partial(TranscriptSegment)
+    case unit(SourceUnit)
+    case scriptureDetected(ScriptureReference, at: TimeInterval)
+    case health(CaptionSessionHealth)
+}
+
+/// Một lần chạy phiên dịch, từ lúc Bật tới lúc Tắt: nhận lời gốc, cho ra ``CaptionFrame`` cho mọi ngôn ngữ đích.
+///
+/// Mỗi câu (``SourceUnit`` của ``SentenceAssembler``), với mỗi ngôn ngữ đích: nhận địa chỉ Kinh Thánh, chọn cách
+/// làm (giữ nguyên, nguyên văn Kinh Thánh, dịch máy, bỏ), rồi xếp vào hàng của ngôn ngữ đích đó. Dòng lên
+/// ``CaptionComposer`` đúng thứ tự câu; bộ dịch chậm, lỗi hay trả sai chỉ làm mất dòng của câu đó, không bao giờ đưa
+/// chữ sai ngôn ngữ hay quá trễ lên màn, không làm kẹt các câu sau. Phiên không bao giờ ném lỗi ra ngoài.
+///
+/// Hết giờ dịch được kiểm ở ``tick()`` (gọi 4 lần mỗi giây), nên sai số tối đa một nhịp.
+public actor CaptionSession {
+    public nonisolated let events: AsyncStream<CaptionSessionEvent>
+    private let continuation: AsyncStream<CaptionSessionEvent>.Continuation
+
+    private var configuration: CaptionSessionConfiguration
+    private let translator: any TextTranslating
+    private let scripture: any ScriptureTextProviding
+    private var glossary: Glossary
+    private let detector: SpokenReferenceDetector
+    private let clock: any CaptionClock
+    /// Mốc của thang giây trong ``TranscriptSegment`` (giây 0 của bộ nhận dạng).
+    private let origin: Date
+
+    private var assembler: SentenceAssembler
+    private var composer: CaptionComposer
+    private var tracks: [CaptionLanguage: [Job]] = [:]
+    private var calls: [Int: Task<Void, Never>] = [:]
+    private var nextCall = 0
+    private var incoming: [SourceUnit] = []
+    private var isProcessing = false
+    private var candidates: [ScriptureCandidate] = []
+    private var history: [CaptionLanguage: [SourceUnit]] = [:]
+    private var resting = false
+    /// Tăng mỗi lần đặt lại hay nghỉ: việc đang dở của lần trước bỏ kết quả.
+    private var generation = 0
+
+    public private(set) var stats = CaptionSessionStats()
+    private var health = CaptionSessionHealth.ok
+    private var consecutiveFailures = 0
+    private var consecutiveSuccesses = 0
+    private var recentTranslationLatencies: [TimeInterval] = []
+
+    /// Số lời gọi bộ dịch đang chạy (cho test).
+    var runningCalls: Int { calls.count }
+
+    /// Câu cũ hơn chừng này (từ `endTime` của nó tới đầu câu mới) không vào ngữ cảnh.
+    static let contextWindow: TimeInterval = 60
+    static let maxCandidates = 5
+    static let healthWindow = 10
+    static let slowMedian: TimeInterval = 3
+    static let healthStreak = 3
+
+    /// - Parameter origin: thời điểm ứng với giây 0 của bộ nhận dạng; mặc định là lúc tạo phiên.
+    public init(
+        configuration: CaptionSessionConfiguration, translator: any TextTranslating,
+        scripture: any ScriptureTextProviding, glossary: Glossary, detector: SpokenReferenceDetector = .init(),
+        clock: any CaptionClock, origin: Date? = nil
+    ) {
+        self.configuration = configuration
+        self.translator = translator
+        self.scripture = scripture
+        self.glossary = glossary
+        self.detector = detector
+        self.clock = clock
+        self.origin = origin ?? clock.now
+        self.assembler = SentenceAssembler(limits: configuration.limits, glossary: glossary, detector: detector)
+        self.composer = CaptionComposer(layout: configuration.layout, glossary: glossary)
+        (events, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(256))
+    }
+
+    // MARK: - Lệnh
+
+    public func ingest(_ segment: TranscriptSegment) async {
+        guard !resting else { return }
+        guard segment.isFinal else {
+            continuation.yield(.partial(segment))
+            return
+        }
+        incoming += assembler.add(segment)
+        await processIncoming()
+    }
+
+    /// Gọi 4 lần mỗi giây: cắt câu đang mở khi lặng (`flush`), huỷ lời gọi quá giờ, đưa dòng đã xong lên.
+    public func tick() async {
+        guard !resting else { return }
+        incoming += assembler.flush(at: seconds(clock.now))
+        expireCalls()
+        await processIncoming()
+        advance()
+    }
+
+    /// Khung tại `clock.now`.
+    public func frame() -> CaptionFrame {
+        composer.frame(at: clock.now)
+    }
+
+    /// Dòng đang giữ lại hoặc tin cậy thấp, cho màn điều khiển.
+    public func pending() -> [CaptionLanguage: [CaptionLine]] {
+        composer.pending(at: clock.now)
+    }
+
+    public func block(lineID: UUID) {
+        composer.block(lineID: lineID)
+    }
+
+    /// Đang chiếu bài hát: bỏ mọi đoạn tới, huỷ lời gọi đang chạy, xoá hàng chờ, giữ ngữ cảnh. Khung tự trống theo
+    /// `clearAfterSilence`.
+    public func setResting(_ resting: Bool) {
+        guard resting != self.resting else { return }
+        self.resting = resting
+        if resting {
+            dropWork()
+        }
+    }
+
+    public func update(_ configuration: CaptionSessionConfiguration) {
+        let old = self.configuration
+        self.configuration = configuration
+        assembler.update(configuration.limits)
+        if configuration.layout != old.layout {
+            composer = CaptionComposer(layout: configuration.layout, glossary: glossary)
+        }
+        for target in old.targets.subtracting(configuration.targets) {
+            for job in tracks[target] ?? [] {
+                if case .running(_, _, let call) = job.state { cancel(call) }
+            }
+            tracks[target] = nil
+        }
+        advance()
+    }
+
+    /// Bảng thuật ngữ mới dùng cho các yêu cầu dịch từ câu sau; cách tách dòng đổi theo sau ``reset()``.
+    public func update(glossary: Glossary) {
+        self.glossary = glossary
+    }
+
+    /// Xoá khung, hàng chờ, ngữ cảnh; huỷ lời gọi dịch đang chạy. Số liệu thống kê giữ nguyên.
+    public func reset() {
+        dropWork()
+        composer = CaptionComposer(layout: configuration.layout, glossary: glossary)
+        assembler = SentenceAssembler(limits: configuration.limits, glossary: glossary, detector: detector)
+        history = [:]
+        candidates = []
+        consecutiveFailures = 0
+        consecutiveSuccesses = 0
+        recentTranslationLatencies = []
+        setHealth(.ok)
+    }
+
+    /// Kết thúc phiên: huỷ mọi lời gọi và đóng dòng sự kiện.
+    public func finish() {
+        dropWork()
+        continuation.finish()
+    }
+
+    // MARK: - Câu
+
+    struct Job: Sendable {
+        enum State: Sendable {
+            case waiting(TranslationRequest)
+            case running(TranslationRequest, startedAt: Date, call: Int)
+            case done(CaptionLine?)
+        }
+        /// Các câu của việc này (nhiều câu khi gộp dồn ứ), theo thứ tự.
+        var units: [SourceUnit]
+        var state: State
+
+        var first: SourceUnit { units[0] }
+        var endTime: TimeInterval { units[units.count - 1].endTime }
+
+        var isWaiting: Bool {
+            if case .waiting = state { return true }
+            return false
+        }
+    }
+
+    /// Xử lý lần lượt các câu mới; lời gọi lồng (khi đang chờ nguồn Kinh Thánh) chỉ thêm vào hàng.
+    private func processIncoming() async {
+        guard !isProcessing else { return }
+        isProcessing = true
+        defer { isProcessing = false }
+        while !incoming.isEmpty {
+            let unit = incoming.removeFirst()
+            await process(unit)
+            advance()
+        }
+    }
+
+    private func process(_ unit: SourceUnit) async {
+        let generation = self.generation
+        stats.units += 1
+        continuation.yield(.unit(unit))
+
+        // 1. Địa chỉ Kinh Thánh trong câu: nguyên văn bằng ngôn ngữ nguồn thành ứng viên cho các câu sau.
+        let references = detector.detect(in: unit.text, language: unit.language)
+        for reference in references {
+            let text = await scripture.text(for: reference.reference, language: unit.language)
+            guard generation == self.generation else { return }
+            guard let text else { continue }
+            candidates.append(
+                ScriptureCandidate(reference: reference.reference, spokenAt: unit.startTime, sourceText: text))
+            continuation.yield(.scriptureDetected(reference.reference, at: unit.startTime))
+        }
+        candidates.removeAll { unit.startTime - $0.spokenAt > CaptionRouting.readingWindow }
+        candidates = Array(candidates.suffix(Self.maxCandidates))
+
+        let context = (history[unit.language] ?? [])
+            .filter { unit.startTime - $0.endTime <= Self.contextWindow }
+            .suffix(TranslationRequest.maxContext).map(\.text)
+        history[unit.language, default: []].append(unit)
+        history[unit.language] = Array((history[unit.language] ?? []).suffix(TranslationRequest.maxContext))
+
+        let segment = TranscriptSegment(
+            id: unit.id, language: unit.language, text: unit.text, isFinal: true, startTime: unit.startTime,
+            endTime: unit.endTime, confidence: unit.confidence)
+        let targets = configuration.targets.sorted { $0.rawValue < $1.rawValue }
+        for target in targets {
+            // 2. Chọn cách làm.
+            let action: CaptionPlan
+            switch configuration.mode {
+            case .interleaved:
+                action = target == unit.language ? .passthrough : .skip
+            case .machine:
+                action = plan(
+                    for: segment, target: target, policy: configuration.sameLanguagePolicy, references: references,
+                    candidates: candidates)
+            }
+            let request = TranslationRequest(
+                text: unit.text, source: unit.language, target: target, context: Array(context),
+                glossary: glossary.matches(in: unit.text, language: unit.language))
+            switch action {
+            case .skip:
+                continue
+            case .passthrough:
+                // 3. Lời gốc đã đúng ngôn ngữ đích.
+                stats.passthrough += 1
+                append(Job(units: [unit], state: .done(line(unit, text: unit.text, origin: .passthrough))), to: target)
+            case .scripture(let reference):
+                // 4. Nguyên văn bằng ngôn ngữ đích; thiếu bản dịch đích thì dịch máy.
+                let text = await scripture.text(for: reference, language: target)
+                guard generation == self.generation else { return }
+                if let text, !text.isEmpty, configuration.targets.contains(target) {
+                    stats.scripture += 1
+                    let origin = CaptionOrigin.scripture(
+                        translation: scripture.translationCode(for: target), reference: reference.canonical)
+                    append(Job(units: [unit], state: .done(line(unit, text: text, origin: origin))), to: target)
+                } else {
+                    append(Job(units: [unit], state: .waiting(request)), to: target)
+                }
+            case .translate:
+                // 5. Dịch máy.
+                append(Job(units: [unit], state: .waiting(request)), to: target)
+            }
+        }
+    }
+
+    private func append(_ job: Job, to target: CaptionLanguage) {
+        guard configuration.targets.contains(target) else { return }
+        tracks[target, default: []].append(job)
+    }
+
+    private func line(_ unit: SourceUnit, text: String, origin: CaptionOrigin) -> CaptionLine {
+        CaptionLine(id: unit.id, text: text, origin: origin, readyAt: clock.now, confidence: unit.confidence)
+    }
+
+    // MARK: - Hàng chờ dịch
+
+    /// Đưa dòng đã xong lên bộ ghép dòng đúng thứ tự (6), rồi gửi thêm yêu cầu nếu còn chỗ.
+    private func advance() {
+        let now = clock.now
+        for target in Array(tracks.keys) {
+            guard var jobs = tracks[target] else { continue }
+            while let first = jobs.first, case .done(let line) = first.state {
+                jobs.removeFirst()
+                if let line {
+                    composer.add(line, language: target, at: now)
+                    record(latency: now.timeIntervalSince(origin) - first.endTime)
+                }
+            }
+            tracks[target] = jobs
+        }
+        startCalls()
+    }
+
+    /// Gửi các yêu cầu đang chờ, câu cũ trước, trong giới hạn `maxConcurrentTranslations` chung.
+    private func startCalls() {
+        let now = clock.now
+        while calls.count < max(1, configuration.maxConcurrentTranslations) {
+            var next: (target: CaptionLanguage, index: Int, sequence: Int)?
+            for (target, jobs) in tracks {
+                guard let index = jobs.firstIndex(where: \.isWaiting) else { continue }
+                let sequence = jobs[index].first.sequence
+                let earlier = next.map { (sequence, target.rawValue) < ($0.sequence, $0.target.rawValue) } ?? true
+                if earlier {
+                    next = (target, index, sequence)
+                }
+            }
+            guard let (target, index, _) = next, var jobs = tracks[target] else { return }
+            mergeBacklog(&jobs, from: index)
+            var job = jobs[index]
+            guard case .waiting(let request) = job.state else { return }
+            if now.timeIntervalSince(origin) - job.endTime > configuration.maxLateness {
+                // 8. Đã quá trễ trước khi kịp gửi: không gọi bộ dịch.
+                stats.droppedLate += 1
+                job.state = .done(nil)
+                jobs[index] = job
+                tracks[target] = jobs
+                continue
+            }
+            let call = nextCall
+            nextCall += 1
+            job.state = .running(request, startedAt: now, call: call)
+            jobs[index] = job
+            tracks[target] = jobs
+            let translator = self.translator
+            calls[call] = Task {
+                let result: Result<String, any Error>
+                do {
+                    result = .success(try await translator.translate(request))
+                } catch {
+                    result = .failure(error)
+                }
+                await self.complete(call: call, result: result)
+            }
+        }
+    }
+
+    /// 10. Dồn ứ: từ `backlogMergeThreshold` câu chưa gửi thì gộp các câu chưa gửi liền nhau cùng ngôn ngữ nguồn.
+    private func mergeBacklog(_ jobs: inout [Job], from index: Int) {
+        guard jobs.filter(\.isWaiting).count >= configuration.backlogMergeThreshold,
+            case .waiting(let request) = jobs[index].state
+        else { return }
+        var units = jobs[index].units
+        var words = TextWords.split(request.text).count
+        var end = index + 1
+        while end < jobs.count, jobs[end].isWaiting, jobs[end].first.language == request.source {
+            let count = jobs[end].units.reduce(0) { $0 + TextWords.split($1.text).count }
+            guard words + count <= configuration.backlogMergeWords else { break }
+            units += jobs[end].units
+            words += count
+            end += 1
+        }
+        guard end > index + 1 else { return }
+        stats.merged += end - index - 1
+        let text = units.map(\.text).joined(separator: " ")
+        let merged = TranslationRequest(
+            text: text, source: request.source, target: request.target, context: request.context,
+            glossary: glossary.matches(in: text, language: request.source))
+        jobs.replaceSubrange(index..<end, with: [Job(units: units, state: .waiting(merged))])
+    }
+
+    /// Kết quả của một lời gọi. Lời gọi đã bị huỷ (hết giờ, đặt lại, nghỉ) thì bỏ qua.
+    private func complete(call: Int, result: Result<String, any Error>) {
+        guard calls.removeValue(forKey: call) != nil else { return }
+        guard let (target, index) = locate(call: call), var jobs = tracks[target],
+            case .running(let request, let startedAt, _) = jobs[index].state
+        else {
+            advance()
+            return
+        }
+        let now = clock.now
+        var job = jobs[index]
+        switch result {
+        case .failure:
+            // 14. Lỗi bất kỳ của bộ dịch: như hết giờ.
+            stats.failed += 1
+            job.state = .done(nil)
+            noteFailure()
+        case .success(let raw):
+            noteSuccess(latency: now.timeIntervalSince(startedAt))
+            if now.timeIntervalSince(origin) - job.endTime > configuration.maxLateness {
+                // 8. Quá trễ.
+                stats.droppedLate += 1
+                job.state = .done(nil)
+            } else {
+                do {
+                    let text = try TranslationOutput.validated(raw, for: request)
+                    stats.translated += 1
+                    stats.glossaryMisses += TranslationOutput.glossaryMisses(in: text, for: request).count
+                    job.state = .done(
+                        CaptionLine(
+                            id: job.first.id, text: text, origin: .machine, readyAt: now,
+                            confidence: job.units.compactMap(\.confidence).min()))
+                } catch TranslationOutputError.empty {
+                    job.state = .done(nil)
+                } catch {
+                    // 9. Không bao giờ đưa chữ nguồn vào chỗ của ngôn ngữ đích.
+                    stats.droppedInvalid += 1
+                    job.state = .done(nil)
+                }
+            }
+        }
+        jobs[index] = job
+        tracks[target] = jobs
+        advance()
+    }
+
+    /// 7. Hết giờ: huỷ lời gọi, câu đó không có dòng ở ngôn ngữ đích này. Không thử lại.
+    private func expireCalls() {
+        let now = clock.now
+        for target in Array(tracks.keys) {
+            guard var jobs = tracks[target] else { continue }
+            for index in jobs.indices {
+                guard case .running(_, let startedAt, let call) = jobs[index].state,
+                    now.timeIntervalSince(startedAt) >= configuration.translationTimeout
+                else { continue }
+                cancel(call)
+                stats.timedOut += 1
+                jobs[index].state = .done(nil)
+                noteFailure()
+            }
+            tracks[target] = jobs
+        }
+    }
+
+    private func locate(call: Int) -> (CaptionLanguage, Int)? {
+        for (target, jobs) in tracks {
+            if let index = jobs.firstIndex(where: {
+                if case .running(_, _, let id) = $0.state { return id == call }
+                return false
+            }) {
+                return (target, index)
+            }
+        }
+        return nil
+    }
+
+    private func cancel(_ call: Int) {
+        calls.removeValue(forKey: call)?.cancel()
+    }
+
+    /// Huỷ mọi lời gọi, xoá hàng chờ và câu đang gom; việc đang dở của lần trước bỏ kết quả.
+    private func dropWork() {
+        generation += 1
+        for task in calls.values { task.cancel() }
+        calls = [:]
+        tracks = [:]
+        incoming = []
+        assembler.reset()
+    }
+
+    // MARK: - Sức khoẻ
+
+    private func record(latency: TimeInterval) {
+        stats.latencies.append(latency)
+        if stats.latencies.count > CaptionSessionStats.maxLatencies {
+            stats.latencies.removeFirst(stats.latencies.count - CaptionSessionStats.maxLatencies)
+        }
+    }
+
+    private func noteFailure() {
+        consecutiveFailures += 1
+        consecutiveSuccesses = 0
+        updateHealth()
+    }
+
+    private func noteSuccess(latency: TimeInterval) {
+        consecutiveSuccesses += 1
+        consecutiveFailures = 0
+        recentTranslationLatencies.append(latency)
+        if recentTranslationLatencies.count > Self.healthWindow {
+            recentTranslationLatencies.removeFirst(recentTranslationLatencies.count - Self.healthWindow)
+        }
+        updateHealth()
+    }
+
+    /// 12. `failing` sau 3 câu liên tiếp lỗi hoặc hết giờ, về sau 3 câu liên tiếp thành công; `slow` khi trung vị
+    /// 10 độ trễ dịch gần nhất (từ lúc gửi tới lúc có kết quả) vượt 3 giây.
+    private func updateHealth() {
+        let next: CaptionSessionHealth
+        if consecutiveFailures >= Self.healthStreak
+            || (health == .failing && consecutiveSuccesses < Self.healthStreak)
+        {
+            next = .failing
+        } else if Self.median(recentTranslationLatencies) > Self.slowMedian {
+            next = .slow
+        } else {
+            next = .ok
+        }
+        setHealth(next)
+    }
+
+    private func setHealth(_ next: CaptionSessionHealth) {
+        guard next != health else { return }
+        health = next
+        continuation.yield(.health(next))
+    }
+
+    static func median(_ values: [TimeInterval]) -> TimeInterval {
+        guard !values.isEmpty else { return 0 }
+        let sorted = values.sorted()
+        let middle = sorted.count / 2
+        return sorted.count.isMultiple(of: 2) ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
+    }
+
+    private func seconds(_ date: Date) -> TimeInterval {
+        date.timeIntervalSince(origin)
+    }
+}

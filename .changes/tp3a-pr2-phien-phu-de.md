@@ -1,0 +1,2 @@
+minor
+Phiên phụ đề, phần 2 (TP.3a PR 2): `CaptionSession` nối lời gốc tới khung phụ đề cho mọi ngôn ngữ đích. Phiên chọn giữ nguyên, lấy nguyên văn Kinh Thánh hay dịch máy, đưa dòng lên đúng thứ tự câu, bỏ bản dịch quá giờ, quá trễ hay không hợp lệ mà không làm kẹt câu sau, gộp câu khi dồn ứ, báo sức khoẻ bộ dịch, nghỉ khi đang hát. Chế độ thông dịch xen kẽ không gọi bộ dịch. Thêm công cụ `caption-replay` để phát lại bản chép lời mà không cần giao diện, với bộ dịch giả `echo`, `table` hay `delay`.
