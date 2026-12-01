@@ -6,7 +6,7 @@
 <title>Trực tiếp · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"]];</script>
+<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Dàn trang riêng của màn Trực tiếp: ba cột, cột phải cố định 320 px */
@@ -52,6 +52,7 @@
     <div class="toolbar__spacer"></div>
     <div class="toolbar__group">
       <span class="meter" data-tip="Khung hình đều, không rớt khung" data-tip-pos="left"><i class="lamp is-ok"></i>60 khung/giây</span>
+      <span class="meter meter--text" id="bc-meter" role="status" data-tip="Cửa sổ phát đang mở, Zoom chia sẻ được" data-tip-pos="left"><i class="lamp is-ok"></i>Phát</span>
       <button class="state-btn state-btn--rehearsal" id="btn-rehearsal" aria-pressed="false" data-tip="Chạy thật nhưng đầu ra chính không đổi" data-kbd="⌘R" data-tip-pos="left"><i class="lamp"></i><span id="reh-label">Tập dượt</span><span class="kbd kbd--bare">⌘R</span></button>
       <button class="state-btn state-btn--freeze" id="btn-freeze" aria-pressed="false" data-tip="Giữ nguyên hình đang chiếu" data-kbd="⌘⇧F" data-tip-pos="left"><i class="lamp"></i>Đóng băng<span class="kbd kbd--bare">⌘⇧F</span></button>
       <button class="ibtn" id="btn-right" aria-label="Ẩn hoặc hiện cột phải" data-tip="Ẩn hoặc hiện cột phải" data-kbd="⌥⌘0" data-tip-pos="left" data-icon="sidebar"></button>
@@ -60,7 +61,7 @@
   <div class="banner" id="banner" hidden>
     <svg class="i" aria-hidden="true"><use href="#i-warning"/></svg>
     <span class="banner__text">Màn "Máy chiếu phụ" vừa bị rút ra. Đầu ra chính vẫn chạy trên bộ xử lý LED.</span>
-    <a class="btn btn--sm" href="settings-outputs.html">Chọn lại màn hình</a>
+    <a class="btn btn--sm" href="settings-outputs.html" id="banner-action">Chọn lại màn hình</a>
     <button class="ibtn ibtn--sm ibtn--bare" aria-label="Ẩn cảnh báo" data-icon="x"></button>
   </div>
 
@@ -259,7 +260,15 @@
     $("#pv-main").classList.toggle("is-rehearsal", reh); $("#pv-main").classList.toggle("is-frozen", frz);
     $("#pv-badge").innerHTML = reh ? '<span class="pill pill--warn">Đang tập dượt, đầu ra không đổi</span>' : frz ? '<span class="pill pill--freeze">Đang đóng băng</span>' : "";
     $("#palette").hidden = st !== "palette";
-    $("#banner").hidden = st !== "warning";
+    // Cửa sổ phát: mặc định trong mẫu là đang mở. Tắt thì không hiện chỉ báo.
+    const bc = $("#bc-meter"), bcIssue = { "broadcast-small": "Cửa sổ phát nhỏ hơn 1280×720, chữ trên Zoom sẽ mờ", "broadcast-hidden": "Hệ thống đang bị ẩn, Zoom có thể mất hình" }[st];
+    bc.hidden = st === "broadcast-off";
+    bc.classList.toggle("is-late", !!bcIssue);
+    bc.querySelector(".lamp").className = "lamp " + (bcIssue ? "is-late" : "is-ok");
+    bc.dataset.tip = bcIssue || "Cửa sổ phát đang mở, Zoom chia sẻ được";
+    $("#banner").hidden = st !== "warning" && st !== "broadcast-hidden";
+    $(".banner__text").textContent = st === "broadcast-hidden" ? "Hệ thống đang bị ẩn, Zoom có thể mất hình của Cửa sổ phát." : 'Màn "Máy chiếu phụ" vừa bị rút ra. Đầu ra chính vẫn chạy trên bộ xử lý LED.';
+    $("#banner-action").textContent = st === "broadcast-hidden" ? "Hiện lại Hệ thống" : "Chọn lại màn hình";
     renderLib(st === "scripture" ? "scripture" : "songs");
     TC.fill();
   }
