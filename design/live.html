@@ -6,7 +6,7 @@
 <title>Trực tiếp · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"]];</script>
+<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"], ["editing", "Đang sửa ở cửa sổ riêng"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Dàn trang riêng của màn Trực tiếp: ba cột, cột phải cố định 320 px */
@@ -96,7 +96,7 @@
           <span class="faint">Thứ tự hát</span>
           <span id="arr" style="display:contents"></span>
           <select class="select" style="width:auto;height:24px;font-size:12px" aria-label="Chọn thứ tự hát"><option>Mặc định</option><option>Rút gọn</option></select>
-          <a class="ibtn ibtn--sm" href="editor.html" aria-label="Soạn bộ trình chiếu này" data-tip="Soạn bộ trình chiếu này" data-kbd="⌘E" data-tip-pos="left" data-icon="pencil"></a>
+          <a class="ibtn ibtn--sm" href="editor.html?state=win" aria-label="Soạn ở cửa sổ riêng" data-tip="Soạn ở cửa sổ riêng (⌥⌘E: soạn ở cửa sổ chính)" data-kbd="⌘E" data-tip-pos="left" data-icon="window"></a>
         </div>
       </div>
       <div class="grid" id="grid" role="listbox" aria-label="Trang chiếu"></div>
@@ -186,14 +186,20 @@
   // Chương trình buổi nhóm
   $("#plan-title").textContent = D.plan.title;
   $("#plan-sub").textContent = D.plan.sub;
+  // T1.14: bộ đang mở ở Cửa sổ Soạn thảo có chấm nhỏ cạnh tên; có bản nháp chưa áp dụng thì có nhãn
+  const EDIT_DOT = '<i class="edit-dot" title="Đang mở ở Cửa sổ Soạn thảo" aria-label="Đang mở ở Cửa sổ Soạn thảo"></i>';
+  const DRAFT_PILL = '<span class="pill pill--draft">Có bản nháp</span>';
+  function renderPlan() {
+  const editing = root.getAttribute("data-state") === "editing";
   $("#plan").innerHTML = D.plan.items.map((it) => {
     if (it.heading) return `<div class="row row--heading">${it.heading}</div>`;
     const now = it.now ? `<div class="now-line" aria-label="Bây giờ ${D.plan.now}"><span>${D.plan.now}</span></div>` : "";
     const cls = ["row", it.selected && "is-selected", it.missing && "is-missing"].filter(Boolean).join(" ");
     return now + `<div class="${cls}" tabindex="0"><span class="row__time">${it.at}</span><span class="row__icon" data-icon="${it.icon}"></span>` +
-      `<span class="row__main"><span class="row__title" title="${esc(it.title)}">${esc(it.title)}</span><span class="row__sub">${esc(it.sub)}</span></span>` +
+      `<span class="row__main"><span class="row__title" title="${esc(it.title)}">${editing && it.live ? EDIT_DOT : ""}${esc(it.title)}</span><span class="row__sub">${editing && it.live ? DRAFT_PILL : ""}${esc(it.sub)}</span></span>` +
       `<span class="row__trail">${it.live ? '<i class="lamp is-on" aria-label="Đang lên màn"></i>' : ""}${it.dur}</span></div>`;
   }).join("");
+  }
 
   // Thư viện thu gọn
   function renderLib(tab) {
@@ -205,7 +211,7 @@
     } else {
       $("#lib-search").innerHTML = `<div class="search"><svg class="i"><use href="#i-search"/></svg><input placeholder="Tìm không cần dấu" aria-label="Tìm trong thư viện"><span class="kbd">⌘F</span></div>`;
       $("#lib").innerHTML = D.songs.slice(0, 9).map((s, i) => `<div class="row lib-row${i === 2 ? " is-selected" : ""}" tabindex="0" title="Bấm đúp để thêm vào chương trình"><span class="row__time">${s.no ?? "–"}</span>` +
-        `<span class="row__main"><span class="row__title">${esc(s.title)}</span><span class="row__sub">${esc(s.author)}</span></span></div>`).join("");
+        `<span class="row__main"><span class="row__title">${root.getAttribute("data-state") === "editing" && i === 2 ? EDIT_DOT : ""}${esc(s.title)}</span><span class="row__sub">${root.getAttribute("data-state") === "editing" && i === 2 ? DRAFT_PILL : ""}${esc(s.author)}</span></span></div>`).join("");
     }
   }
   $("#lib-tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) renderLib(b.dataset.tab); });
@@ -299,6 +305,7 @@
     $(".banner__text").textContent = st === "broadcast-hidden" ? "Hệ thống đang bị ẩn, Zoom có thể mất hình của Cửa sổ phát." : 'Màn "Máy chiếu phụ" vừa bị rút ra. Đầu ra chính vẫn chạy trên bộ xử lý LED.';
     $("#banner-action").textContent = st === "broadcast-hidden" ? "Hiện lại Hệ thống" : "Chọn lại màn hình";
     renderLib(st === "scripture" ? "scripture" : "songs");
+    renderPlan();
     trState = st.startsWith("tr-") ? st.slice(3) : "listening";
     renderTr(); render();
     TC.fill();
