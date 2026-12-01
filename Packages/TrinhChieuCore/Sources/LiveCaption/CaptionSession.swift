@@ -118,7 +118,10 @@ public actor CaptionSession {
     private var configuration: CaptionSessionConfiguration
     private let translator: any TextTranslating
     private let scripture: any ScriptureTextProviding
-    private var glossary: Glossary
+    private var glossary: Glossary {
+        didSet { glossaryMatchers = CaptionLineSplitter.matchers(for: glossary) }
+    }
+    private var glossaryMatchers: [CaptionLanguage: GlossaryMatcher]
     private let detector: SpokenReferenceDetector
     private let clock: any CaptionClock
     /// Mốc của thang giây trong ``TranscriptSegment`` (giây 0 của bộ nhận dạng).
@@ -163,6 +166,7 @@ public actor CaptionSession {
         self.translator = translator
         self.scripture = scripture
         self.glossary = glossary
+        self.glossaryMatchers = CaptionLineSplitter.matchers(for: glossary)
         self.detector = detector
         self.clock = clock
         self.origin = origin ?? clock.now
@@ -230,6 +234,10 @@ public actor CaptionSession {
             tracks[target] = nil
         }
         advance()
+    }
+
+    private func glossaryMatches(in text: String, language: CaptionLanguage) -> [GlossaryEntry] {
+        (glossaryMatchers[language] ?? GlossaryMatcher(glossary, language: language)).matches(in: text)
     }
 
     /// Bảng thuật ngữ mới dùng cho các yêu cầu dịch từ câu sau; cách tách dòng đổi theo sau ``reset()``.
@@ -330,7 +338,7 @@ public actor CaptionSession {
             }
             let request = TranslationRequest(
                 text: unit.text, source: unit.language, target: target, context: Array(context),
-                glossary: glossary.matches(in: unit.text, language: unit.language))
+                glossary: glossaryMatches(in: unit.text, language: unit.language))
             switch action {
             case .skip:
                 continue
@@ -448,7 +456,7 @@ public actor CaptionSession {
         let text = units.map(\.text).joined(separator: " ")
         let merged = TranslationRequest(
             text: text, source: request.source, target: request.target, context: request.context,
-            glossary: glossary.matches(in: text, language: request.source))
+            glossary: glossaryMatches(in: text, language: request.source))
         jobs.replaceSubrange(index..<end, with: [Job(units: units, state: .waiting(merged))])
     }
 

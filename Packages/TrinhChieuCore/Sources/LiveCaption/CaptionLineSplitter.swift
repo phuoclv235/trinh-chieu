@@ -11,7 +11,28 @@ import Foundation
 ///   riêng một dòng, dài hơn ngân sách.
 struct CaptionLineSplitter: Sendable {
     var budget: Int
-    var glossary: Glossary
+    var glossary: Glossary {
+        didSet { matchers = Self.matchers(for: glossary) }
+    }
+    /// Bảng thuật ngữ đã tính sẵn cho tiếng Việt và tiếng Anh; tiếng khác tính mỗi lần.
+    private var matchers: [CaptionLanguage: GlossaryMatcher]
+
+    init(budget: Int, glossary: Glossary) {
+        self.budget = budget
+        self.glossary = glossary
+        self.matchers = Self.matchers(for: glossary)
+    }
+
+    static func matchers(for glossary: Glossary) -> [CaptionLanguage: GlossaryMatcher] {
+        [
+            .vietnamese: GlossaryMatcher(glossary, language: .vietnamese),
+            .english: GlossaryMatcher(glossary, language: .english),
+        ]
+    }
+
+    func matcher(_ language: CaptionLanguage) -> GlossaryMatcher {
+        matchers[language] ?? GlossaryMatcher(glossary, language: language)
+    }
 
     /// Từ nối: ngắt trước các từ này tự nhiên nhất.
     static let vietnameseConnectives: Set<String> = [
@@ -64,7 +85,7 @@ struct CaptionLineSplitter: Sendable {
     func allowedBreaks(in words: [TextWord], language: CaptionLanguage) -> [Int] {
         guard words.count > 1 else { return [] }
         var blocked = Set<Int>()
-        for span in glossary.spans(in: words, language: language) where span.words.count > 1 {
+        for span in matcher(language).spans(in: words) where span.words.count > 1 {
             for position in (span.words.lowerBound + 1)..<span.words.upperBound { blocked.insert(position) }
         }
         return (1..<words.count).filter { !blocked.contains($0) }
