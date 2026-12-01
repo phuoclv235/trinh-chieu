@@ -73,6 +73,7 @@ actor ScriptedTranslator: TextTranslating {
     }
 
     var heldCount: Int { held.count }
+    var allFinished: Bool { finished == started }
     var heldTexts: [String] { held.map(\.request.text) }
 
     func translate(_ request: TranslationRequest) async throws -> String {
@@ -183,7 +184,9 @@ struct SessionHarness {
     /// Chờ mọi lời gọi đã xong được phiên xử lý (còn đúng `held` lời gọi đang giữ).
     func settle(held: Int = 0) async {
         let done = await eventually {
-            await session.runningCalls == held && translator.heldCount == held
+            let running = await session.runningCalls
+            let holding = await translator.heldCount
+            return running == held && holding == held
         }
         #expect(done, "Phiên không về trạng thái chờ \(held) lời gọi")
     }

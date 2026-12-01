@@ -272,7 +272,7 @@ struct CaptionSessionTests {
         #expect(await harness.texts() == ["[en] Cau hai."])
         #expect(await harness.session.stats.timedOut == 1)
         #expect(await harness.translator.requests.filter { $0.text == "Câu một." }.count == 1)
-        #expect(await eventually { await harness.translator.finished == harness.translator.started })
+        #expect(await eventually { await harness.translator.allFinished })
     }
 
     @Test("Chưa tới giờ: lời gọi vẫn chạy")
@@ -288,7 +288,7 @@ struct CaptionSessionTests {
 
     @Test("Bản dịch về quá trễ: bỏ, không lên khung")
     func lateReplyDropped() async {
-        let harness = SessionHarness() { $0.translationTimeout = 30 }
+        let harness = SessionHarness { $0.translationTimeout = 30 }
         await harness.translator.set(.hold, for: "Câu một")
         await harness.say("Câu một.", at: 0, 1)
         await harness.settle(held: 1)
@@ -347,7 +347,7 @@ struct CaptionSessionTests {
 
     @Test("Dồn ứ: từ 3 câu chưa gửi thì gộp thành một yêu cầu, dòng mang id câu đầu")
     func backlogMerged() async throws {
-        let harness = SessionHarness() { $0.maxConcurrentTranslations = 1 }
+        let harness = SessionHarness { $0.maxConcurrentTranslations = 1 }
         await harness.translator.set(.hold, for: "Câu một")
         let ids = (0..<4).map { _ in UUID() }
         for (index, text) in ["Câu một.", "Câu hai.", "Câu ba.", "Câu bốn."].enumerated() {
@@ -367,7 +367,7 @@ struct CaptionSessionTests {
 
     @Test("Dồn ứ dưới ngưỡng: không gộp")
     func backlogBelowThreshold() async {
-        let harness = SessionHarness() { $0.maxConcurrentTranslations = 1 }
+        let harness = SessionHarness { $0.maxConcurrentTranslations = 1 }
         await harness.translator.set(.hold, for: "Câu một")
         await harness.say("Câu một.", at: 0)
         await harness.say("Câu hai.", at: 1)
@@ -381,7 +381,7 @@ struct CaptionSessionTests {
 
     @Test("Dồn ứ không gộp quá backlogMergeWords từ")
     func backlogWordLimit() async {
-        let harness = SessionHarness() {
+        let harness = SessionHarness {
             $0.maxConcurrentTranslations = 1
             $0.backlogMergeWords = 4
         }
@@ -432,7 +432,7 @@ struct CaptionSessionTests {
 
     @Test("Hết giờ cũng tính là lỗi cho sức khoẻ")
     func healthCountsTimeouts() async {
-        let harness = SessionHarness() { $0.maxLateness = 100 }
+        let harness = SessionHarness { $0.maxLateness = 100 }
         await harness.translator.setDefault(.hold)
         for index in 0..<3 { await harness.say("Treo \(index).", at: Double(index)) }
         await harness.settle(held: 2)
@@ -448,7 +448,7 @@ struct CaptionSessionTests {
 
     @Test("Trung vị độ trễ dịch vượt 3 giây: slow")
     func healthSlow() async {
-        let harness = SessionHarness() { $0.maxLateness = 100 }
+        let harness = SessionHarness { $0.maxLateness = 100 }
         await harness.translator.setDefault(.hold)
         await harness.say("Chậm.", at: 0)
         await harness.settle(held: 1)
@@ -480,7 +480,7 @@ struct CaptionSessionTests {
         await harness.settle(held: 1)
         await harness.session.setResting(true)
         await harness.settle()
-        #expect(await eventually { await harness.translator.finished == harness.translator.started })
+        #expect(await eventually { await harness.translator.allFinished })
         await harness.session.setResting(false)
         await harness.say("Câu sau.", at: 10)
         await harness.settle()
@@ -500,7 +500,7 @@ struct CaptionSessionTests {
 
     @Test("Giữ dòng lại trước khi hiện: dòng nằm trong pending")
     func pendingWhileHeld() async {
-        let harness = SessionHarness() { $0.layout = CaptionLayout(holdBeforeShow: 2) }
+        let harness = SessionHarness { $0.layout = CaptionLayout(holdBeforeShow: 2) }
         await harness.say("Câu chờ.", at: 0)
         await harness.settle()
         #expect(await harness.session.pending()[.english]?.map(\.text) == ["[en] Cau cho."])
@@ -518,7 +518,7 @@ struct CaptionSessionTests {
         await harness.session.reset()
         await harness.settle()
         #expect(await harness.session.frame().isEmpty)
-        #expect(await eventually { await harness.translator.finished == harness.translator.started })
+        #expect(await eventually { await harness.translator.allFinished })
         await harness.say("Câu mới.", at: 2)
         await harness.settle()
         #expect(await harness.translator.requests.last?.context == [])

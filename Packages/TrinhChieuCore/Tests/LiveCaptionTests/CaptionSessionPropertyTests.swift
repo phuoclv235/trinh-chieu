@@ -41,7 +41,7 @@ actor RandomTranslator: TextTranslating {
             let id = nextID
             nextID += 1
             let text = try await withTaskCancellationHandler {
-                try await withCheckedThrowingContinuation { continuation in
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, any Error>) in
                     if cancelledEarly.remove(id) != nil {
                         continuation.resume(throwing: CancellationError())
                     } else {
@@ -72,6 +72,7 @@ actor RandomTranslator: TextTranslating {
     }
 
     var waitingCount: Int { waiting.count }
+    var allFinished: Bool { finished == started }
 }
 
 @Suite("Phiên phụ đề: tính chất")
@@ -184,7 +185,7 @@ struct CaptionSessionPropertyTests {
             }
             #expect(violations.isEmpty, "Kịch bản \(scenario): \(violations.prefix(3))")
             let finishedAll = await eventually {
-                await translator.finished == translator.started
+                await translator.allFinished
             }
             #expect(finishedAll, "Kịch bản \(scenario): còn lời gọi bộ dịch chưa kết thúc")
         }

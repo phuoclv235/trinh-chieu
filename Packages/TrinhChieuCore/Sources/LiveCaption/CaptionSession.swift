@@ -423,7 +423,7 @@ public actor CaptionSession {
                 } catch {
                     result = .failure(error)
                 }
-                await self.complete(call: call, result: result)
+                self.complete(call: call, result: result)
             }
         }
     }
