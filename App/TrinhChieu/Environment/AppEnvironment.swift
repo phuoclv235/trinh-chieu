@@ -58,6 +58,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     var isCommandPalettePresented = false
     /// Lúc bấm `⌘K` (hoặc bấm ô tìm), để đo thời gian mở Bảng lệnh (tiêu chí 4 của T1.10).
     @ObservationIgnored var commandPaletteRequestedAt: ContinuousClock.Instant?
+    /// Trang chiếu gần nhất (giữ lại sau khi xoá chữ F2 hoặc xoá tất cả F1), để `→` đi tiếp trang kế thay vì về trang đầu.
+    @ObservationIgnored var lastLivePosition: LivePosition?
 
     @ObservationIgnored private let mediaLocator: LibraryMediaLocator
     @ObservationIgnored private var sink: AppSceneSink?
