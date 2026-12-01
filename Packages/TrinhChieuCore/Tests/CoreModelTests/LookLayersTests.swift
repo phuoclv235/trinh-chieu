@@ -72,7 +72,7 @@ struct LookLayersTests {
     func decodesLayeredFile() throws {
         let json = """
             {"schemaVersion": 1, "id": "00000000-0000-4000-8000-000000000020", "name": "Chúa Nhật · logo",
-             "canvasSize": [3840, 2160], "regions": [
+             "canvasSize": [3840, 2160], "builtIn": false, "regions": [
               {"id": "00000000-0000-4000-8000-000000000021", "component": {"type": "background"},
                "frame": [0, 0, 1, 1], "filters": {"blurRadius": 20}},
               {"id": "00000000-0000-4000-8000-000000000022", "component": {"type": "input", "source": "zoom-window"},
