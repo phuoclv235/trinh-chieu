@@ -12,6 +12,8 @@ import Scripture
 /// Bản dịch Kinh Thánh mở bất đồng bộ qua `BibleStore`, rồi đăng ký bằng ``register(_:)`` để tra đồng bộ (dưới 1 ms).
 @MainActor public final class LibraryContentProvider: ShowContentProvider {
     public let store: LibraryStore
+    /// Khung vẽ đặt cho từng đầu ra (Cài đặt, Đầu ra), áp cho bố cục dựng sẵn. Thiếu khoá là khung vẽ của mẫu.
+    public var outputCanvases: [OutputTarget: PixelSize] = [:]
 
     /// Mẫu dùng khi thư viện không còn mẫu nào. Mã cố định để lớp nền lấy từ mẫu này không đổi `contentID`.
     static let fallbackTheme = Theme.fallback(id: UUID(hashing: "theme:fallback"))
@@ -37,6 +39,10 @@ import Scripture
         for translation in translations {
             self.translations[Self.key(translation.info.code)] = translation
         }
+    }
+
+    public func outputCanvas(for target: OutputTarget) -> PixelSize? {
+        outputCanvases[target]
     }
 
     // MARK: - Bản dịch

@@ -119,7 +119,23 @@ public enum IgnoreReason: Sendable, Equatable {
             return .applied
         case .contentDidChange(let ids):
             return contentDidChange(ids)
+        case .setLook(let target, let lookID):
+            return setLook(target, lookID: lookID)
         }
+    }
+
+    /// Đổi Cảnh đầu ra. Đang Đóng băng thì trạng thái đổi, đầu ra giữ hình tới khi bỏ Đóng băng; xem trước đổi ngay.
+    private func setLook(_ target: OutputTarget, lookID: UUID) -> CommandResult {
+        guard target != .stage else {
+            return .ignored(.notLiveable)
+        }
+        guard let look = OutputLook.builtIn(id: lookID, canvas: .fullHD) ?? provider.look(lookID) else {
+            return .ignored(.notFound)
+        }
+        state.looks[target] = lookID
+        let event = ServiceLogEvent(at: clock.now, type: .setLook, target: target, lookID: lookID, lookName: look.name)
+        log.record(event)
+        return .applied
     }
 
     private func goLive(_ sequence: SlideSequence, at index: Int) {

@@ -17,6 +17,7 @@ TrinhChieu/
   bibles/<code>.sqlite         Mỗi bản dịch Kinh Thánh một tệp, xem mục 5
   logs/<yyyy-mm-dd>-<uuid>.json Nhật ký buổi nhóm
   glossary.json                Bảng thuật ngữ dịch, xem mục 9
+  looks/<uuid>.json            Mỗi Cảnh đầu ra tự tạo một tệp, xem mục 10
   .cache/index.sqlite          Chỉ mục tìm kiếm; xoá được, tự dựng lại
   .cache/thumbs/               Ảnh thu nhỏ; xoá được
   .trash/                      Tệp đã xoá, giữ 30 ngày để hoàn tác
@@ -223,9 +224,12 @@ Chi tiết (T1.3): JSON nén deflate, media lưu nguyên. Chỉ đọc đường
 ```json
 { "schemaVersion": 1, "planID": "UUID hoặc null", "startedAt": "...", "events": [
   { "at": "2026-11-30T09:01:12.120Z", "type": "goLive", "itemID": "UUID", "presentationID": "UUID", "slideID": "UUID" },
-  { "at": "...", "type": "clearLayer", "layer": "slide" }
+  { "at": "...", "type": "clearLayer", "layer": "slide" },
+  { "at": "...", "type": "setLook", "target": "program", "lookID": "UUID", "lookName": "Chữ toàn màn, phụ đề dải dưới" }
 ] }
 ```
+
+`setLook` (TB.1): đổi Cảnh đầu ra của một đầu ra; `target` là `program` hoặc `broadcast`. Trường thêm vào đều tuỳ chọn, nên tệp cũ đọc như trước.
 
 Ghi theo lô mỗi 5 giây và khi đóng ứng dụng. Giai đoạn 1 chỉ ghi, chưa có màn xem lại.
 
@@ -244,3 +248,23 @@ Tệp mới từ TP.1, `schemaVersion` 1, không cần migration. Không có t�
 - `vi`, `en`: cách viết cố định ở hai tiếng; `note` không bắt buộc.
 - Tên 66 sách không chép vào tệp: danh sách từ riêng gửi bộ nhận dạng tự lấy từ danh mục sách.
 - So khớp: tiếng Việt bỏ dấu, theo ranh giới âm tiết; tiếng Anh không phân biệt hoa thường, theo ranh giới từ; mục dài khớp trước mục ngắn.
+
+## 10. Cảnh đầu ra (`looks/<uuid>.json`)
+
+Tệp mới từ TB.1, `schemaVersion` 1, không cần migration (loại tài liệu `look` đã đăng ký với `DocumentMigration`). Bốn bố cục dựng sẵn nằm trong mã (`OutputLook.builtIns(canvas:)`, mã cố định băm từ `look:builtin:<tên>`), không ghi ra đĩa. `LibraryStore` đọc, ghi, theo dõi và đưa `looks/` vào gói mang đi từ TB.1 PR 2.
+
+```json
+{ "schemaVersion": 1, "id": "UUID", "name": "Chúa Nhật · Zoom bên trái", "canvasSize": [3840, 2160], "builtIn": false,
+  "regions": [
+    { "id": "UUID", "component": { "type": "background" }, "frame": [0, 0, 1, 1], "locked": true },
+    { "id": "UUID", "component": { "type": "input", "source": "zoom-window" }, "frame": [0.03, 0.05, 0.62, 0.62] },
+    { "id": "UUID", "component": { "type": "slide" }, "frame": [0.67, 0.05, 0.3, 0.62], "fit": "fit" },
+    { "id": "UUID", "component": { "type": "captions" }, "frame": [0.03, 0.74, 0.94, 0.18], "visible": false }
+  ] }
+```
+
+- `canvasSize`: điểm ảnh thật của đầu ra, `[rộng, cao]`.
+- `regions`: thứ tự mảng là thứ tự vẽ, dưới lên trên. `component.type` là `background`, `slide`, `captions` hoặc `input` (kèm `source`, mã nguồn vào). `frame` là `[x, y, rộng, cao]` theo tỉ lệ khung vẽ (0...1).
+- Trường tuỳ chọn của vùng: `visible` (mặc định `true`), `locked` (`false`, chỉ trình soạn dùng), `fit` (`fit` cho `slide` và `captions`, `fill` cho `background` và `input`), `opacity` (1; bản này chỉ lưu, chưa vẽ). Hệ thống luôn ghi đủ các trường.
+- Ràng buộc khi đọc (sửa và ghi log, không từ chối tệp): mỗi thành phần tối đa một vùng (nguồn vào khác `source` thì được), vùng trùng sau bị bỏ; `frame` kẹp trong 0...1, rộng và cao tối thiểu 0,02; `opacity` kẹp trong 0...1; khung vẽ nhỏ hơn 16 điểm ảnh thì thành 1920x1080; mã vùng trùng thì cấp mã mới.
+- Dựng cảnh: trang soạn trên khung vẽ của mẫu được co theo `k = min(rộng vùng / rộng mẫu, cao vùng / cao mẫu)` (`fill` dùng `max`) và căn giữa trong vùng; chữ dựng lại ở cỡ điểm ảnh đích (cỡ chữ, giãn chữ, viền, bóng, nền chữ nhân `k`), toạ độ làm tròn tới 1/1000 điểm ảnh.

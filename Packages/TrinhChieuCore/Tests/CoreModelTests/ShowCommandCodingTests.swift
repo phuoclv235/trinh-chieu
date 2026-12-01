@@ -44,6 +44,14 @@ struct ShowCommandCodingTests {
             .contentDidChange(ids: [fixedID(3), fixedID(1)]),
             #"{"ids":["\#(plan)","\#(presentation)"],"type":"contentDidChange"}"#
         ),
+        (
+            .setLook(.program, lookID: fixedID(3)),
+            #"{"lookID":"\#(presentation)","target":"program","type":"setLook"}"#
+        ),
+        (
+            .setLook(.broadcast, lookID: fixedID(1)),
+            #"{"lookID":"\#(plan)","target":"broadcast","type":"setLook"}"#
+        ),
     ]
 
     @Test("Mỗi case mã hoá đúng chuỗi JSON cố định", arguments: 0..<cases.count)
@@ -69,7 +77,7 @@ struct ShowCommandCodingTests {
         }
         let expected: Set<String> = [
             "loadPlan", "selectItem", "goLive", "next", "previous", "clearLayer", "clearAll", "setFreeze",
-            "setRehearsal", "contentDidChange",
+            "setRehearsal", "contentDidChange", "setLook",
         ]
         #expect(types == expected)
     }
