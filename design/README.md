@@ -121,7 +121,12 @@ Phuoc (2026-12-01) muốn tự dàn vị trí các thành phần trên màn LED,
 - **Phím:** `Tab` chuyển khung nhận phím (vạch cam ở đầu khung). Trong khung Media, mũi tên chỉ dời ô chọn, `↩` mới lên màn. `Space`, `PageDown`, `PageUp` luôn đổi trang dù khung nào nhận phím.
 - Lớp phủ trên xem trước đầu ra nằm dưới phụ đề; khung tên diễn giả tự lùi lên khi phụ đề đang hiện.
 
-### Đề xuất thêm so với đặc tả (chờ bạn duyệt)
+### Co giãn bề rộng (Phuoc duyệt A 2026-12-02, "giao diện có thể co giãn bề rộng các khung")
+
+- Ba vạch kéo được: giữa hai khung (A: mỗi khung tối thiểu 340, hút về 50%; B: chiều cao dải Media 190 đến 460, từ 340 hiện hai hàng), mép cột Chương trình (240 đến 400), mép cột Đầu ra (260 đến 440).
+- Đang kéo thì vạch thành cam và có số đo nhỏ; bấm đúp về mặc định; nhớ theo bố trí và cỡ cửa sổ. Trạng thái mẫu "Media: đang kéo vạch chia", ảnh `live-media-co-gian-{a-1920,b-1280}-toi.png`.
+
+### Đề xuất thêm so với đặc tả (làm theo khuyến nghị, Phuoc không phản đối)
 
 | # | Đề xuất | Ưu | Khuyết |
 | --- | --- | --- | --- |

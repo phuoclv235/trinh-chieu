@@ -34,6 +34,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-01 | "Mở bài hát audio thì sao?", rồi "ok" với đề xuất lớp Âm thanh riêng (độc lập với hình; phát, dừng, mờ dần, lặp, hàng chờ; ra thiết bị đã chọn như Wing qua USB; gắn nhạc vào bài hát trong chương trình; F4 tắt lớp này) | Task T1.18 Lớp Âm thanh cơ bản, kéo một lát của giai đoạn 3 lên chặng 1b; ô Âm thanh trong mẫu T1.17 |
 | 2026-12-01 | "Ghi nhớ: Mõi khi tôi nhắn yêu cầu gì thì hãy phân tích, hiểu bối cảnh rộng với các điều liên quan, phối hợp chúng và đề xuất luôn chứ đừng chỉ làm theo đúng chính xác những gì tôi yêu cầu. Hãy luôn hỏi rõ, và luôn đề xuất những phương án tốt, thông minh nhất." | Mục 2 (cách làm việc); `CLAUDE.md` mục 1 |
 | 2026-12-01 | "Đồng ý 3 khung" (ngưỡng bấm thẻ lên màn) | Tiêu chí 2 của `plans/giai-doan-0-1/T1.8-dieu-khien-truc-tiep.md` đã sửa thành dưới 3 khung |
+| 2026-12-02 | "1920" (màn điều khiển), "Duyệt A, giao diện có thể co giãn bề rộng các khung" | Mẫu T1.17 duyệt bố trí A (hai khung cạnh nhau) cho màn điều khiển 1920; B là dự phòng khi cửa sổ hẹp. Vạch co giãn giữa hai khung và mép hai cột bên (thêm vào mẫu và đặc tả T1.17 mục 3b). T1.17 PR 2, PR 3 và T1.18 PR 2 mở |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -90,8 +91,8 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 
 ### 4.2 Dùng thường xuyên: Zoom hai chiều, bố cục LED, sửa khi đang chiếu (chặng 1b)
 
-- [ ] **T1.17 Khung Media song song với khung Trang chiếu** ở chế độ Trực tiếp: ba lớp Lớp phủ, Trang chiếu, Nền; bấm media là lên lớp đang chọn (Nền hoặc Lớp phủ), chữ giữ nguyên; ghim qua các trang; hàng Hay dùng với phím `⌃1` đến `⌃9`. PR 1 mẫu (Linux) **xong, chờ Phuoc chọn A hoặc B và duyệt** (`design/live.html`, ảnh `design/screenshots/live-media-*`, ghi chú và 3 đề xuất thêm ở `design/README.md` mục T1.17); [đặc tả](giai-doan-1b/T1.17-khung-media-song-song.md). PR 2 lõi, PR 3 Mac: *sau khi Phuoc duyệt mẫu*
-- [ ] **T1.18 Lớp Âm thanh cơ bản**: lớp thứ tư không có hình; bấm tệp âm thanh là phát, hình không đổi; F4 mờ dần rồi dừng, `⇧F4` cắt ngay; lặp, hàng chờ đơn giản; gắn nhạc vào mục chương trình, tự phát là tuỳ chọn mặc định tắt. PR 1 lõi (Linux) *Sẵn sàng:* [đặc tả](giai-doan-1b/T1.18-lop-am-thanh.md). PR 2 phát tiếng và giao diện (Mac): *sau khi Phuoc duyệt mẫu T1.17*. Bộ trộn, EQ, chọn cặp kênh vẫn ở giai đoạn 3
+- [ ] **T1.17 Khung Media song song với khung Trang chiếu** ở chế độ Trực tiếp: ba lớp Lớp phủ, Trang chiếu, Nền; bấm media là lên lớp đang chọn (Nền hoặc Lớp phủ), chữ giữ nguyên; ghim qua các trang; hàng Hay dùng với phím `⌃1` đến `⌃9`. PR 1 mẫu (Linux) **xong, Phuoc duyệt bố trí A 2026-12-02** (PR #64; `design/live.html`, ảnh `design/screenshots/live-media-*`, ghi chú ở `design/README.md` mục T1.17); [đặc tả](giai-doan-1b/T1.17-khung-media-song-song.md). PR 2 lõi (Linux), PR 3 Mac: *Sẵn sàng*
+- [ ] **T1.18 Lớp Âm thanh cơ bản**: lớp thứ tư không có hình; bấm tệp âm thanh là phát, hình không đổi; F4 mờ dần rồi dừng, `⇧F4` cắt ngay; lặp, hàng chờ đơn giản; gắn nhạc vào mục chương trình, tự phát là tuỳ chọn mặc định tắt. PR 1 lõi (Linux) *Sẵn sàng:* [đặc tả](giai-doan-1b/T1.18-lop-am-thanh.md). PR 2 phát tiếng và giao diện (Mac): *Sẵn sàng sau PR 1 (mẫu T1.17 đã duyệt)*. Bộ trộn, EQ, chọn cặp kênh vẫn ở giai đoạn 3
 - [x] TZ.1 PR 1 Mẫu Cửa sổ phát (#36)
 - [x] TZ.1 PR 2 Cửa sổ phát cho Zoom (#59)
 - [x] TZ.3 PR 1 Lõi Nguồn Zoom (#47)
@@ -183,7 +184,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 
 Không việc nào chặn chuỗi Linux.
 
-- [ ] Chọn bố trí khung Media (A cạnh nhau hoặc B trên dưới) và duyệt mẫu T1.17 đã có (`design/README.md` mục T1.17), kèm 3 đề xuất thêm: PNG trong suốt mặc định lên Lớp phủ; dải lớp thay Luồng tín hiệu khi cột phải hẹp; nền ghim tự nhả khi sang mục có nền riêng (chặn T1.17 PR 2, PR 3 và T1.18 PR 2)
+- [x] Chọn bố trí khung Media: **A** (Phuoc 2026-12-02), kèm co giãn bề rộng các khung. Ba đề xuất thêm của mẫu (PNG trong suốt mặc định lên Lớp phủ; dải lớp thay Luồng tín hiệu khi cột phải hẹp; nền ghim tự nhả khi sang mục có nền riêng) Phuoc không phản đối: làm theo khuyến nghị, đổi được nếu Phuoc nói khác
 - [ ] Xem mẫu bổ sung cho nút "Thêm lớp" và mục "Bộ lọc" khi có (chỉ chặn phần giao diện của TB.3 PR 3)
 - [ ] Xem và duyệt mẫu Cửa sổ Soạn thảo (PR #45), nếu chưa (chặn T1.14 PR 2)
 - [ ] Bật Mac cho đợt 1 và bấm cho phép "Ghi màn hình"

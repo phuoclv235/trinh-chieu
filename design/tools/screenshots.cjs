@@ -69,6 +69,8 @@ const SHOTS = [
   { file: "live", name: "live-media-keo-a", state: "m-drag", query: "layout=a", sizes: [MAC[1]] },
   { file: "live", name: "live-media-am-thanh-b", state: "m-audio", query: "layout=b", sizes: [MAC[0], MAC[1]] },
   { file: "live", name: "live-media-theo-trang-a", state: "m-follow", query: "layout=a", sizes: [MAC[1]] },
+  { file: "live", name: "live-media-co-gian-a", state: "m-resize", query: "layout=a", sizes: [MAC[2]] },
+  { file: "live", name: "live-media-co-gian-b", state: "m-resize", query: "layout=b", sizes: [MAC[0]] },
   { file: "live", name: "live-media-an", state: "m-hidden", sizes: [MAC[0]] },
 ];
 const only = process.argv.slice(2);

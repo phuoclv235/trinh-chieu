@@ -6,11 +6,11 @@
 <title>Trực tiếp · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"], ["editing", "Đang sửa ở cửa sổ riêng"], ["m-follow", "Media: nền theo trang"], ["m-overlay", "Media: có lớp phủ"], ["m-dest-ov", "Media: công tắc Lớp phủ"], ["m-zoom", "Media: Nguồn Zoom trên nền"], ["m-focus", "Media: nhận phím"], ["m-peek", "Media: ⌥ xem trước"], ["m-drag", "Media: kéo lên thẻ trang"], ["m-audio", "Media: nhạc đang phát"], ["m-hidden", "Media: ẩn khung"]];</script>
+<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"], ["editing", "Đang sửa ở cửa sổ riêng"], ["m-follow", "Media: nền theo trang"], ["m-overlay", "Media: có lớp phủ"], ["m-dest-ov", "Media: công tắc Lớp phủ"], ["m-zoom", "Media: Nguồn Zoom trên nền"], ["m-focus", "Media: nhận phím"], ["m-peek", "Media: ⌥ xem trước"], ["m-drag", "Media: kéo lên thẻ trang"], ["m-audio", "Media: nhạc đang phát"], ["m-hidden", "Media: ẩn khung"], ["m-resize", "Media: đang kéo vạch chia"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Dàn trang riêng của màn Trực tiếp: ba cột, cột phải cố định 320 px */
-.cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: var(--rail-left) minmax(0, 1fr) var(--rail-right); }
+.cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: var(--rail-left) minmax(0, 1fr) var(--rail-right); position: relative; }
 .cols.is-right-collapsed { grid-template-columns: var(--rail-left) minmax(0, 1fr) 0; }
 .left { display: grid; grid-template-rows: minmax(0, 1.2fr) auto minmax(0, 1fr); border-right: 1px solid var(--line); }
 .right { border-left: 1px solid var(--line); overflow: auto; scrollbar-width: none; }
@@ -52,7 +52,22 @@
 [data-layout="b"] .vsplit { left: 0; right: 0; top: -5px; bottom: auto; width: auto; height: 9px; cursor: row-resize; }
 .vsplit::after { content: ""; position: absolute; left: 3px; top: 50%; width: 3px; height: 28px; margin-top: -14px; border-radius: 2px; background: var(--line-strong); opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
 [data-layout="b"] .vsplit::after { left: 50%; top: 3px; width: 28px; height: 3px; margin: 0 0 0 -14px; }
-.vsplit:hover::after { opacity: 1; }
+.vsplit:hover::after, .vsplit.is-dragging::after { opacity: 1; }
+.vsplit.is-dragging::after { background: var(--accent); }
+/* Vạch co giãn của hai cột bên: nằm ở mép trong của cột */
+.left, .right { position: relative; }
+.vsplit--left { left: auto; right: -5px; }
+.vsplit--right { left: -5px; }
+[data-layout="b"] .vsplit--left, [data-layout="b"] .vsplit--right { top: 0; bottom: 0; width: 9px; height: auto; cursor: col-resize; }
+[data-layout="b"] .vsplit--left { left: auto; right: -5px; }
+[data-layout="b"] .vsplit--right { left: -5px; right: auto; }
+[data-layout="b"] .vsplit--left::after, [data-layout="b"] .vsplit--right::after { left: 3px; top: 50%; width: 3px; height: 28px; margin: -14px 0 0; }
+/* Số đo khi đang kéo: tỉ lệ hai khung hoặc bề rộng cột */
+.size-tip { position: absolute; z-index: 40; transform: translate(-50%, 0); padding: 3px 8px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); background: var(--bg-overlay); box-shadow: var(--shadow-pop); font: var(--fs-11)/1.4 var(--font-num); color: var(--text); white-space: nowrap; pointer-events: none; }
+.size-tip b { color: var(--accent); font-weight: var(--fw-medium); }
+[data-layout="b"] .pane--media { height: var(--media-h, auto); }
+[data-layout="b"] .pane--media .mbody { flex: 1 1 auto; }
+[data-layout="b"] .mrow { grid-template-rows: repeat(var(--mrows, 1), auto); align-content: start; }
 /* Khung đang nhận phím: vạch cam trên đầu khung (như thẻ đang chọn) */
 .pane.is-focus > .pane-head { box-shadow: inset 0 2px 0 var(--accent); }
 .src-head { box-shadow: none; }
@@ -96,7 +111,7 @@
 .flow__col--out { padding-top: 36px; }
 .wires { height: 200px; }
 /* Bố trí A ở cửa sổ hẹp: cột Đầu ra thu gọn; dải lớp đã thay khối Luồng tín hiệu nên ẩn khối đó */
-.cols.is-compact { grid-template-columns: var(--rail-left) minmax(0, 1fr) 232px; }
+.cols.is-compact { --rail-right: 232px; }
 .cols.is-compact .right .block--flow, .cols.is-compact .right #tr-host, .cols.is-compact .right .clock__row { display: none; }
 .cols.is-compact .right .clock__time { font-size: var(--fs-26); }
 .slide-render--black > .art, .slide-render--black > .ov { display: none; }
@@ -133,6 +148,7 @@
   <div class="cols" id="cols">
     <!-- Cột trái: chương trình buổi nhóm + thư viện thu gọn -->
     <aside class="left panel">
+      <div class="vsplit vsplit--left" data-rsz="left" role="separator" aria-label="Kéo để đổi bề rộng cột Chương trình" title="Kéo để đổi bề rộng, bấm đúp để về mặc định"></div>
       <section class="panel" aria-label="Chương trình buổi nhóm" style="min-height:0">
         <div class="plan-head">
           <div><h2 id="plan-title"></h2><p id="plan-sub"></p></div>
@@ -178,7 +194,7 @@
           </div>
         </section>
         <section class="pane pane--media" id="pane-media" aria-label="Khung Media">
-          <div class="vsplit" role="separator" aria-label="Kéo để chia lại hai khung"></div>
+          <div class="vsplit" data-rsz="mix" role="separator" aria-label="Kéo để chia lại hai khung" title="Kéo để chia lại, bấm đúp để chia như mặc định"></div>
           <div class="mhead pane-head">
             <div class="mhead__row">
               <h2>Media</h2>
@@ -209,6 +225,7 @@
 
     <!-- Phải: đầu ra, luồng tín hiệu, đồng hồ -->
     <aside class="right panel" aria-label="Đầu ra">
+      <div class="vsplit vsplit--right" data-rsz="right" role="separator" aria-label="Kéo để đổi bề rộng cột Đầu ra" title="Kéo để đổi bề rộng, bấm đúp để về mặc định"></div>
       <div class="block">
         <div class="preview" id="pv-main">
           <div class="preview__head"><i class="lamp is-on"></i><span class="preview__name">Đầu ra chính</span><span class="preview__screen">Bộ xử lý LED · HDMI 1920×1080</span></div>
@@ -309,9 +326,63 @@
     root.setAttribute("data-layout", l);
     document.querySelectorAll("#layout-seg button").forEach((b) => b.classList.toggle("is-selected", b.dataset.layout === l));
     $("#cols").classList.toggle("is-compact", l === "a" && innerWidth < 1500 && root.getAttribute("data-media") !== "hidden");
+    if (typeof applySizes === "function") applySizes();
   }
   $("#layout-seg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; store.set("tc-mau-layout-" + sizeKey(), b.dataset.layout); params.delete("layout"); applyLayout(); renderMedia(); });
   addEventListener("resize", () => { applyLayout(); renderMedia(); });
+
+
+  // ---------- Co giãn: vạch giữa hai khung, mép cột trái, mép cột phải ----------
+  // Kéo để đổi; hút về 50% khi gần; bấm đúp về mặc định; Hệ thống nhớ theo bố trí và cỡ cửa sổ.
+  const SIZE = { left: [240, 400, 288], right: [260, 440, 320], mediaH: [190, 460, 0] };
+  const sizeStoreKey = (k) => `tc-mau-size-${k}-${root.getAttribute("data-layout")}-${sizeKey()}`;
+  function applySizes() {
+    const cols = $("#cols"), mix = $("#mix");
+    const l = store.get(sizeStoreKey("left")), r = store.get(sizeStoreKey("right")), sp = store.get(sizeStoreKey("split")), h = store.get(sizeStoreKey("mediaH"));
+    cols.style.setProperty("--rail-left", (l || SIZE.left[2]) + "px");
+    if (!cols.classList.contains("is-compact")) cols.style.setProperty("--rail-right", (r || SIZE.right[2]) + "px"); else cols.style.removeProperty("--rail-right");
+    if (sp) mix.style.setProperty("--split", sp); else mix.style.removeProperty("--split");
+    if (h) $("#pane-media").style.setProperty("--media-h", h + "px"); else $("#pane-media").style.removeProperty("--media-h");
+    $("#pane-media").style.setProperty("--mrows", h && +h >= 340 ? 2 : 1);
+  }
+  function sizeTip(handle, text) {
+    document.querySelector(".size-tip")?.remove();
+    if (!text) return;
+    const w = $("#win").getBoundingClientRect(), r = handle.getBoundingClientRect();
+    const b = root.getAttribute("data-layout") === "b" && handle.dataset.rsz === "mix";
+    const x = b ? r.left + r.width / 2 : r.left + r.width / 2, y = b ? r.top - 30 : r.top + r.height / 2 - 60;
+    $("#win").insertAdjacentHTML("beforeend", `<div class="size-tip" style="left:${x - w.left}px;top:${y - w.top}px">${text}</div>`);
+  }
+  function mixText(f) { return `Trang chiếu <b>${Math.round(f * 100)}%</b> · Media <b>${100 - Math.round(f * 100)}%</b>`; }
+  function dragTo(kind, e, handle) {
+    const cols = $("#cols").getBoundingClientRect(), mix = $("#mix").getBoundingClientRect();
+    if (kind === "left") { const v = Math.round(Math.max(SIZE.left[0], Math.min(SIZE.left[1], e.clientX - cols.left))); store.set(sizeStoreKey("left"), v); applySizes(); sizeTip(handle, `Chương trình <b>${v}</b> điểm`); }
+    if (kind === "right") { const v = Math.round(Math.max(SIZE.right[0], Math.min(SIZE.right[1], cols.right - e.clientX))); store.set(sizeStoreKey("right"), v); applySizes(); sizeTip(handle, `Đầu ra <b>${v}</b> điểm`); }
+    if (kind === "mix" && root.getAttribute("data-layout") === "a") {
+      // Mỗi khung tối thiểu 340 điểm; hút về 50% trong khoảng 12 điểm
+      let x = Math.max(340, Math.min(mix.width - 340, e.clientX - mix.left));
+      if (Math.abs(x - mix.width / 2) < 12) x = mix.width / 2;
+      const f = x / mix.width;
+      store.set(sizeStoreKey("split"), `${(f / (1 - f)).toFixed(3)}fr`); applySizes(); sizeTip(handle, mixText(f));
+    }
+    if (kind === "mix" && root.getAttribute("data-layout") === "b") {
+      const v = Math.round(Math.max(SIZE.mediaH[0], Math.min(SIZE.mediaH[1], mix.bottom - e.clientY)));
+      store.set(sizeStoreKey("mediaH"), v); applySizes(); sizeTip(handle, `Dải Media <b>${v}</b> điểm · ${v >= 340 ? "hai hàng" : "một hàng"}`);
+    }
+  }
+  document.querySelectorAll("[data-rsz]").forEach((h) => {
+    h.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add("is-dragging");
+      const move = (ev) => dragTo(h.dataset.rsz, ev, h);
+      const up = () => { h.classList.remove("is-dragging"); sizeTip(h, ""); h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); renderMedia(); };
+      h.addEventListener("pointermove", move); h.addEventListener("pointerup", up);
+    });
+    h.addEventListener("dblclick", () => {
+      const k = h.dataset.rsz === "mix" ? (root.getAttribute("data-layout") === "a" ? "split" : "mediaH") : h.dataset.rsz;
+      try { localStorage.removeItem(sizeStoreKey(k)); } catch (e) { /* bỏ qua */ }
+      applySizes(); renderMedia(); toast("Đã về bề rộng mặc định");
+    });
+  });
 
   // ---------- Chương trình buổi nhóm ----------
   $("#plan-title").textContent = D.plan.title;
@@ -647,6 +718,14 @@
     trState = st.startsWith("tr-") ? st.slice(3) : "listening";
     renderTr(); render(); renderMedia();
     TC.fill();
+    document.querySelectorAll(".vsplit.is-dragging").forEach((h) => h.classList.remove("is-dragging"));
+    document.querySelector(".size-tip")?.remove();
+    if (st === "m-resize") requestAnimationFrame(() => {
+      const h = document.querySelector('[data-rsz="mix"]'), b = root.getAttribute("data-layout") === "b";
+      h.classList.add("is-dragging");
+      if (b) { $("#pane-media").style.setProperty("--media-h", "360px"); $("#pane-media").style.setProperty("--mrows", 2); } else $("#mix").style.setProperty("--split", "1.381fr");
+      sizeTip(h, b ? "Dải Media <b>360</b> điểm · hai hàng" : mixText(0.58));
+    });
     requestAnimationFrame(renderDragGhost);
   }
   const setState = (v) => { if (v) root.setAttribute("data-state", v); else root.removeAttribute("data-state"); applyState(); };
