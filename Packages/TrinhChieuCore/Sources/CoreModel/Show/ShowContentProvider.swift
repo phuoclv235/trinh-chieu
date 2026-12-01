@@ -18,9 +18,17 @@ import Foundation
     func outputCanvas(for target: OutputTarget) -> PixelSize?
     /// Nguồn vào có mã `id` cùng vùng cắt do ứng dụng giữ (TZ.3). `nil` là không có nguồn đó.
     func inputRef(for id: InputSourceID) -> InputRef?
+    /// Bộ trình chiếu chứa trang `slideID`, để biết lớp nền hay lớp chữ đang lấy từ bộ nào (T1.14a). Chỉ
+    /// ``ShowState/presentationsOnAir(provider:)`` dùng, khi trạng thái đổi; đường xử lý lệnh và `SceneResolver` không
+    /// gọi. `nil` là không thuộc bộ nào (mẫu, media, Kinh Thánh) hoặc nguồn không tra được.
+    func presentationID(containingSlide slideID: UUID) -> UUID?
 }
 
 extension ShowContentProvider {
+    public func presentationID(containingSlide slideID: UUID) -> UUID? {
+        nil
+    }
+
     public func presentation(_ id: UUID) -> Presentation? {
         nil
     }
@@ -88,6 +96,11 @@ extension ShowContentProvider {
 
     public func presentation(_ id: UUID) -> Presentation? {
         presentations[id]
+    }
+
+    /// Dò mọi bộ (nguồn trong bộ nhớ chỉ dùng cho test và bản xem thử).
+    public func presentationID(containingSlide slideID: UUID) -> UUID? {
+        presentations.values.first { $0.location(ofSlide: slideID) != nil }?.id
     }
 
     public func theme(_ id: UUID?) -> Theme {
