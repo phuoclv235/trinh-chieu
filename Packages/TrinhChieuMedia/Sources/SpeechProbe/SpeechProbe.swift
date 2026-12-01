@@ -47,7 +47,7 @@ enum SpeechProbeTool {
             let anthropic = try Keychain.key(for: "anthropic")
             let translator = ClaudeTranslator(key: anthropic, mode: options.translation, fallbacks: options.fallbacks)
             pipeline = TranslationPipeline(
-                translator: translator, defaultLanguage: options.language == .en ? "en" : "vi", glossary: glossary,
+                translator: translator, defaultLanguage: Self.defaultLanguage(options.language), glossary: glossary,
                 clock: { clock.now() })
         }
         let recorder = EventRecorder(pipeline: pipeline)
@@ -69,6 +69,26 @@ enum SpeechProbeTool {
         Console.out(summary.markdown())
     }
 
+    /// Ngôn ngữ của chữ chốt không mang nhãn: theo ngôn ngữ đặt; tự nhận thì để đường ống đoán theo chữ cái.
+    static func defaultLanguage(_ language: ProbeLanguage) -> String? {
+        switch language {
+        case .vi: "vi"
+        case .en: "en"
+        case .auto: nil
+        }
+    }
+
+    /// Dịch vụ đóng kết nối trước khi nhận hết âm thanh: báo lỗi thay vì viết báo cáo cho một phần tệp.
+    static func requireComplete(_ outcome: StreamRunner.Outcome, total: Int, vendor: ASRVendor) throws {
+        guard outcome.closedEarly else {
+            return
+        }
+        let sent = String(format: "%.1f", Double(outcome.sentChunks) * ProbeAudio.chunkDuration)
+        let all = String(format: "%.1f", Double(total) * ProbeAudio.chunkDuration)
+        let message = "\(vendor.rawValue) đóng kết nối sau \(sent)/\(all) giây âm thanh; không viết báo cáo."
+        throw ProbeError.service(message)
+    }
+
     // MARK: - Kết nối từng dịch vụ
 
     static func stream(
@@ -86,7 +106,8 @@ enum SpeechProbeTool {
                 encode: { .binary($0) }, end: { _ in .text("") }, drain: 30,
                 parser: MessageParser { try box.parser.parse($0, at: $1) }, clock: clock, recorder: recorder,
                 pipeline: pipeline)
-            _ = try await runner.run(chunks: chunks, from: 0)
+            let outcome = try await runner.run(chunks: chunks, from: 0)
+            try requireComplete(outcome, total: chunks.count, vendor: config.vendor)
         case .deepgram:
             var request = URLRequest(url: try DeepgramProtocol.url(config))
             request.setValue("Token \(key)", forHTTPHeaderField: "Authorization")
@@ -96,7 +117,8 @@ enum SpeechProbeTool {
                 end: { _ in .text(DeepgramProtocol.closeMessage) }, drain: 30,
                 parser: MessageParser { try DeepgramProtocol.parse($0, at: $1, language: language) }, clock: clock,
                 recorder: recorder, pipeline: pipeline)
-            _ = try await runner.run(chunks: chunks, from: 0)
+            let outcome = try await runner.run(chunks: chunks, from: 0)
+            try requireComplete(outcome, total: chunks.count, vendor: config.vendor)
         case .speechmatics:
             var request = URLRequest(url: config.endpoint ?? SpeechmaticsProtocol.endpoint)
             request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
@@ -111,6 +133,7 @@ enum SpeechProbeTool {
             if !outcome.setupComplete {
                 throw ProbeError.service("Speechmatics không báo RecognitionStarted trong 15 giây.")
             }
+            try requireComplete(outcome, total: chunks.count, vendor: config.vendor)
         case .gemini:
             try await streamGemini(
                 chunks, config: config, key: key, clock: clock, recorder: recorder, pipeline: pipeline)

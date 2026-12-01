@@ -133,4 +133,25 @@ struct TranslationTests {
         let records = await pipeline.records
         #expect(records.map(\.translation) == ["Hello, church"])
     }
+
+    @Test("Đoán ngôn ngữ chữ không nhãn: dấu tiếng Việt là vi, còn lại là en")
+    func guessesLanguage() {
+        #expect(TranslationPipeline.guessLanguage("Xin chào Hội Thánh") == "vi")
+        #expect(TranslationPipeline.guessLanguage("Đức") == "vi")
+        #expect(TranslationPipeline.guessLanguage("Amen") == "en")
+        #expect(TranslationPipeline.guessLanguage("Welcome to church") == "en")
+    }
+
+    @Test("Ngôn ngữ tự nhận: chữ tiếng Anh không nhãn được dịch sang tiếng Việt")
+    func autoLanguageUnlabeledEnglish() async {
+        let reply = TranslatorReply(text: "Chào mừng đến Hội Thánh.")
+        let translator = FakeTranslator(replies: ["Welcome to church.": reply])
+        let pipeline = TranslationPipeline(translator: translator, defaultLanguage: nil, clock: { 0 })
+        await pipeline.add(ProbeEvent(kind: .final, at: 1, text: "Welcome to church.", audioStart: 0, audioEnd: 1))
+        await pipeline.finish()
+        let records = await pipeline.records
+        #expect(records.count == 1)
+        #expect(records.first?.sourceLanguage == "en" && records.first?.targetLanguage == "vi")
+        #expect(records.first?.translation == "Chào mừng đến Hội Thánh.")
+    }
 }

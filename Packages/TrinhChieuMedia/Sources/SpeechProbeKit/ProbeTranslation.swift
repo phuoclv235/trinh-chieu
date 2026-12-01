@@ -179,15 +179,16 @@ public actor TranslationPipeline {
     private let translator: any ProbeTranslator
     private let clock: @Sendable () -> TimeInterval
     private let glossary: Glossary
-    private let defaultLanguage: String
+    private let defaultLanguage: String?
     private var assembler: SentenceAssembler
     private var context: [String: [String]] = [:]
     private var pending: [Task<Void, Never>] = []
     public private(set) var records: [TranslationRecord] = []
 
-    /// - Parameter defaultLanguage: ngôn ngữ của chữ chốt không mang nhãn.
+    /// - Parameter defaultLanguage: ngôn ngữ của chữ chốt không mang nhãn; `nil` (đặt ngôn ngữ tự nhận) là đoán theo
+    ///   chữ cái (``TranslationPipeline/guessLanguage(_:)``).
     public init(
-        translator: any ProbeTranslator, defaultLanguage: String, glossary: Glossary = .standard,
+        translator: any ProbeTranslator, defaultLanguage: String?, glossary: Glossary = .standard,
         clock: @escaping @Sendable () -> TimeInterval
     ) {
         self.translator = translator
@@ -203,11 +204,27 @@ public actor TranslationPipeline {
             return
         }
         let end = event.audioEnd ?? event.at
+        let language = event.language ?? defaultLanguage ?? Self.guessLanguage(event.text)
         let segment = TranscriptSegment(
-            language: CaptionLanguage(rawValue: event.language ?? defaultLanguage), text: event.text, isFinal: true,
+            language: CaptionLanguage(rawValue: language), text: event.text, isFinal: true,
             startTime: event.audioStart ?? end, endTime: end, confidence: event.confidence)
         start(assembler.add(segment))
     }
+
+    /// Đoán ngôn ngữ của chữ không mang nhãn: có chữ cái riêng của tiếng Việt (đ, ă, â, ê, ô, ơ, ư hoặc dấu thanh) là
+    /// "vi", không thì "en".
+    public static func guessLanguage(_ text: String) -> String {
+        for scalar in text.lowercased().decomposedStringWithCanonicalMapping.unicodeScalars
+        where scalar == "đ" || vietnameseMarks.contains(scalar) {
+            return "vi"
+        }
+        return "en"
+    }
+
+    /// Dấu thanh (huyền, sắc, ngã, hỏi, nặng) và dấu mũ, trăng, móc ở dạng tách.
+    private static let vietnameseMarks: Set<Unicode.Scalar> = [
+        "\u{300}", "\u{301}", "\u{303}", "\u{309}", "\u{323}", "\u{302}", "\u{306}", "\u{31B}",
+    ]
 
     /// Gọi theo nhịp với giây âm thanh hiện tại: cắt câu đang mở khi đã lặng đủ lâu.
     public func tick(at audioTime: TimeInterval) {
