@@ -312,6 +312,10 @@ Người dùng tự đặt **chỗ và cỡ** của từng thành phần trên m
 | B. Chỉ bố cục dựng sẵn ở chặng này, trình soạn để giai đoạn 2 | Thêm ít công (5 ngày) | Chưa "tự dàn" được như yêu cầu; chỉ chọn trong 4 đến 6 kiểu có sẵn | 5 ngày |
 | C. Giữ nguyên, làm cả ở giai đoạn 2 | Không đổi lộ trình | Phụ đề và Nguồn Zoom làm với vị trí cố định rồi phải sửa lại khi có bố cục; trái yêu cầu vừa nêu | 0 bây giờ, khoảng 4 ngày làm lại về sau |
 
+**Phuoc chọn A (2026-12-01).** Màn LED của hội trường: **4K (3840×2160), 16:9** (Phuoc cho biết 2026-12-01).
+
+Hệ quả của màn 4K: các số đo trễ và khung hình ở T1.12 và T1.11a phải đo ở đầu ra 3840×2160 trên Mac mini M4 (trước giờ đo ở 1080p); nếu bộ xử lý LED chỉ nhận 4K 30 Hz qua HDMI thì ghi lại để chỉnh tiêu chí. Chưa đo, chưa biết kết quả.
+
 **Khuyến nghị: A.** Phụ đề và Nguồn Zoom là hai thành phần đầu tiên cần đặt chỗ, nên làm lõi bố cục trước chúng là rẻ nhất. `RenderEngine` và hợp đồng `RenderScene` không phải đổi: `SceneResolver` đã là nơi tính toạ độ mọi mục, chỉ cần tính theo vùng.
 
 ### 10.4 Thiết kế dự kiến (phương án A)
@@ -339,7 +343,8 @@ Người dùng tự đặt **chỗ và cỡ** của từng thành phần trên m
 | TP.0 | [TP.0-ban-thu-phien-dich.md](TP.0-ban-thu-phien-dich.md) | Chờ bản ghi âm và khoá API | |
 | TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Sẵn sàng mở | |
 | TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | Sẵn sàng mở | |
-| TB.1, TB.2 | Chưa viết; chờ Phuoc chọn phương án ở mục 10 | Chưa duyệt | |
+| TB.1 | [TB.1-loi-bo-cuc-dau-ra.md](TB.1-loi-bo-cuc-dau-ra.md) | Đã duyệt phương án A; mở sau TP.1 PR 1, trước TP.1 PR 2 và TZ.3 PR 1 | |
+| TB.2 | Chưa viết (Fable 5.2, sau khi mẫu trình soạn bố cục ở TP.1m được duyệt) | Chờ TB.1 và TZ.3 PR 2 | |
 | TP.2 đến TP.7 | Chưa viết (Fable 5.2, sau kết luận TP.0 và mẫu TP.1m) | | |
 
 Mỗi task xong: cập nhật bảng này trong cùng PR.
