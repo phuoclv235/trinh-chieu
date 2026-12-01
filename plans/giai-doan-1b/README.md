@@ -368,6 +368,7 @@ Trình soạn (T1.9) là một **chế độ** của cửa sổ chính: bấm sa
 | T1.12 | [T1.12-phien-kiem-gop-tren-mac.md](T1.12-phien-kiem-gop-tren-mac.md) | Xong (`docs/nghiem-thu-mvp.md`); Phuoc duyệt clip Dissolve 2026-12-01 | #54, #55, #56 |
 | T1.15 | [T1.15-sua-sau-nghiem-thu.md](T1.15-sua-sau-nghiem-thu.md) | PR 1 (lõi) đã merge; PR 2 đợt Mac 1 | #58 |
 | T1.16 | Chưa viết (Fable 5.2): tối ưu CPU lúc đứng yên | Chờ đặc tả | |
+| T1.17 | [T1.17-khung-media-song-song.md](T1.17-khung-media-song-song.md) | PR 1 (mẫu) sẵn sàng; PR 2, PR 3 chờ Phuoc duyệt mẫu | |
 | T1.13 | Viết khi có tệp của Phuoc | Chờ tệp Bản Hiệu Đính 2010 | |
 | T1.11a | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 2 | Chờ T1.12 | |
 | T1.11b | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 1 | Chờ TP.5 | |

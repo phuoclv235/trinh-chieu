@@ -29,6 +29,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-01 | "Lộ trình ưu tiên các chức năng nền tảng và AI, thường sử dụng trước các chức năng nâng cao." | Mục 2, thứ tự ở mục 3 và 4 |
 | 2026-12-01 | "Đẩy các việc khác trước đi" (khi được nhắc việc duyệt mẫu trình soạn bố cục LED) | Cách hiểu: việc đang chờ Phuoc lùi lại, việc không phải chờ làm trước. TB.2 chuyển xuống cuối chặng 1b, không chặn task nào (mục 4.2, mục 5) |
 | 2026-12-01 | "duyệt look, cho phép thêm nhiều layer và thêm filter cho layer..." | Mẫu `design/looks.html` đã duyệt: TB.2 có đặc tả và trở lại hàng đợi. Nhiều lớp và bộ lọc: task TB.3 |
+| 2026-12-01 | "Cho khung media với khung slide (nền và element) song song với nhau để tiện thao tác, nhớ là đứng ở khía cạnh là chuyên gia UX UI để thiết kế giao diện thông minh, thao tác nhanh nhất khi trình chiếu" | Task T1.17: mẫu hai bố trí (cạnh nhau, trên dưới) trước, Phuoc duyệt rồi mới code |
 | 2026-12-01 | "Đồng ý 3 khung" (ngưỡng bấm thẻ lên màn) | Tiêu chí 2 của `plans/giai-doan-0-1/T1.8-dieu-khien-truc-tiep.md` đã sửa thành dưới 3 khung |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
@@ -84,6 +85,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 
 ### 4.2 Dùng thường xuyên: Zoom hai chiều, bố cục LED, sửa khi đang chiếu (chặng 1b)
 
+- [ ] **T1.17 Khung Media song song với khung Trang chiếu** ở chế độ Trực tiếp: bấm media là lên lớp nền, chữ giữ nguyên; nền ghim; hàng Hay dùng với phím `⌃1` đến `⌃9`. PR 1 mẫu (Linux) *Sẵn sàng:* [đặc tả](giai-doan-1b/T1.17-khung-media-song-song.md). PR 2 lõi, PR 3 Mac: *sau khi Phuoc duyệt mẫu*
 - [x] TZ.1 PR 1 Mẫu Cửa sổ phát (#36)
 - [x] TZ.1 PR 2 Cửa sổ phát cho Zoom (#59)
 - [x] TZ.3 PR 1 Lõi Nguồn Zoom (#47)
@@ -141,7 +143,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  TB.3 PR 1, PR 2 ► TD.3 ► TP.7 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
+Chuỗi Linux:  T1.17 PR 1 (mẫu) ► TB.3 PR 1, PR 2 ► TD.3 ► TP.7 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
 Chuỗi Mac:    đợt 1 ► đợt 2 ► đợt 3 ► đợt 4 (đợt nào đủ điều kiện trước thì chạy trước)
 ```
 
@@ -174,6 +176,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 
 Không việc nào chặn chuỗi Linux.
 
+- [ ] Chọn bố trí khung Media (cạnh nhau hoặc trên dưới) và duyệt mẫu T1.17 khi có (chặn T1.17 PR 2, PR 3)
 - [ ] Xem mẫu bổ sung cho nút "Thêm lớp" và mục "Bộ lọc" khi có (chỉ chặn phần giao diện của TB.3 PR 3)
 - [ ] Xem và duyệt mẫu Cửa sổ Soạn thảo (PR #45), nếu chưa (chặn T1.14 PR 2)
 - [ ] Bật Mac cho đợt 1 và bấm cho phép "Ghi màn hình"
