@@ -384,6 +384,11 @@ svg.i--xl { width: 28px; height: 28px; stroke-width: 1.25; }
 .pill--warn { background: var(--warn-soft); color: var(--warn); }
 .pill--freeze { background: var(--freeze-soft); color: var(--freeze); }
 .pill--neutral { background: var(--bg-pressed); color: var(--text-2); }
+/* Bản nháp chưa lên màn (T1.14): viền đứt, không dùng màu trạng thái */
+.pill--draft { background: transparent; color: var(--text-2); border: 1px dashed var(--text-3); height: 18px; padding: 0 6px; font-family: var(--font-ui); }
+.row__sub .pill--draft { height: 15px; padding: 0 4px; margin-right: 6px; vertical-align: 1px; display: inline-flex; }
+/* Đang mở ở Cửa sổ Soạn thảo (T1.14): chấm nhỏ trung tính cạnh tên */
+.edit-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--text-2); margin-right: 6px; vertical-align: 1px; }
 
 /* ---------- Trang chiếu: hình dựng (thẻ, xem trước, khung vẽ) ---------- */
 .slide-render {

@@ -45,6 +45,10 @@ import Scripture
         outputCanvases[target]
     }
 
+    public func look(_ id: UUID) -> OutputLook? {
+        store.looks[id]
+    }
+
     // MARK: - Bản dịch
 
     /// Thêm hoặc thay một bản dịch; xoá đệm Kinh Thánh của mã đó.
@@ -100,6 +104,10 @@ import Scripture
 
     public func plan(_ id: UUID) -> ServicePlan? {
         store.plans[id]
+    }
+
+    public func presentation(_ id: UUID) -> Presentation? {
+        store.presentations[id]
     }
 
     public func theme(_ id: UUID?) -> Theme {

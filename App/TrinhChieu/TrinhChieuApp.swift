@@ -18,6 +18,9 @@ struct TrinhChieuApp: App {
         .defaultSize(width: 1512, height: 945)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            #if DEBUG
+                DebugCaptionCommands(environment: environment)
+            #endif
         }
 
         Settings {

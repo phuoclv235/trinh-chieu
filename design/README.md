@@ -99,6 +99,20 @@ Phuoc (2026-12-01) muốn tự dàn vị trí các thành phần trên màn LED,
 
 Điểm lệch: thước, tay nắm, đường hút dùng lại kiểu của màn Soạn thảo. Màn hình nhắc chưa có bố cục ở bản này (TB.1), nên nút của nó bị tắt kèm chú giải. Độ mờ của vùng hiện nhưng bị tắt ("Có ở bản sau"). Không có cắt vùng và xoay (TB.1 mục "Không làm").
 
+## T1.14 Cửa sổ Soạn thảo riêng và bản nháp (mẫu, PR 1)
+
+Đặc tả `plans/giai-doan-1b/T1.14-cua-so-soan-thao.md`. Mở `editor.html` rồi chọn các trạng thái "Cửa sổ riêng" ở thanh mẫu.
+
+- **Cửa sổ Soạn thảo** (`editor.html?state=win`): cùng bố cục trình soạn, bỏ nút Trực tiếp/Soạn thảo, thanh công cụ mang tên bài và chữ "Cửa sổ Soạn thảo". Lên màn trong cửa sổ là `⇧⌘↩`.
+- **Dải nháp** cao 36 px dưới thanh công cụ, ba trạng thái: đang lên màn chưa sửa (`win`); có bản nháp kèm "Bỏ nháp" và "Áp dụng ⌘↩" (`win-draft`, `win-restored` thêm dòng khôi phục lúc 9:41); bài vừa được sửa ở nơi khác kèm "Lấy bản mới" và "Giữ bản nháp của tôi" (`win-conflict`).
+- Có bản nháp thì "Áp dụng" là nút chính duy nhất; "Lên màn" thành nút thường (áp dụng rồi mới lên màn). Khung vẽ có nhãn viền đứt "Bản nháp" ở góc trên phải.
+- Hộp "Bỏ 3 thay đổi chưa lên màn?" (nút mặc định Giữ lại) và hộp đóng cửa sổ ba nút (mặc định Giữ bản nháp).
+- Cửa sổ hẹp dưới 1100 px (nhỏ nhất 960×600): bảng thuộc tính thu thành nút ở góc phải thanh công cụ, bấm thì mở ngăn (`win-drawer`); nút thêm phần tử chỉ còn biểu tượng.
+- `live.html`: nút Soạn ở lưới trang thành biểu tượng tách cửa sổ, chú giải "Soạn ở cửa sổ riêng ⌘E"; trạng thái `editing` hiện chấm nhỏ cạnh tên bài đang mở ở cửa sổ riêng và nhãn viền đứt "Có bản nháp" (chương trình và thư viện).
+- Cài đặt, thẻ Trực tiếp: dòng "Sửa bài đang lên màn" (Áp dụng thủ công, Cập nhật ngay từng thay đổi), xem ở cuối `components.html`.
+
+Lệch đặc tả: đặc tả ghi "chấm đỏ đang chiếu"; `docs/ui-rules.md` quy định đang lên màn là màu cam đất `--accent`, nên dải nháp dùng đèn cam đất thở như ở mọi chỗ khác. Màu đỏ chỉ dành cho Xoá.
+
 ## Hướng 5 · Bàn trộn
 
 - Tối chuyên nghiệp, nút là khối rõ ràng, viền mọi điều khiển 1 px cùng một màu, bo 6 px.

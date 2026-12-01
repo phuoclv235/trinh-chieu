@@ -6,6 +6,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
     case presentation
     case theme
     case plan
+    /// Cảnh đầu ra tự tạo (`looks/<uuid>.json`, TB.1). Bố cục dựng sẵn nằm trong mã, không có tệp.
+    case look
 
     /// Thư mục chứa loại tài liệu này, tính từ gốc thư viện.
     public var directoryName: String {
@@ -16,6 +18,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
             return "themes"
         case .plan:
             return "plans"
+        case .look:
+            return "looks"
         }
     }
 
@@ -27,6 +31,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
             return .theme
         case .plan:
             return .plan
+        case .look:
+            return .look
         }
     }
 }
@@ -83,7 +89,7 @@ public struct LibraryChange: Sendable, Hashable {
     }
 
     public var reason: Reason
-    /// Mã các bộ trình chiếu, mẫu trình bày, chương trình bị ảnh hưởng.
+    /// Mã các bộ trình chiếu, mẫu trình bày, chương trình, cảnh đầu ra bị ảnh hưởng.
     public var documentIDs: Set<UUID>
     public var mediaIDs: Set<MediaID>
 
@@ -164,6 +170,8 @@ public struct BundleInspection: Sendable, Hashable {
     public var plans: [ServicePlan]
     public var presentations: [Presentation]
     public var themes: [Theme]
+    /// Cảnh đầu ra tự tạo đi kèm gói chương trình.
+    public var looks: [OutputLook]
     public var media: [MediaAssetInfo]
     /// Trùng mã, nội dung khác: cần chọn cách xử lý.
     public var conflicts: [BundleConflict]

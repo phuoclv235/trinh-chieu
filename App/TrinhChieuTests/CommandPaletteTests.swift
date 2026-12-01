@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import LibraryStore
 import Testing
@@ -20,8 +21,21 @@ struct CommandPaletteTests {
     @Test("Đủ 11 lệnh của đặc tả, mỗi lệnh một lần, có tên tìm được bằng tiếng Anh")
     func commandsAreComplete() {
         let commands = AppEnvironment.paletteCommands()
-        #expect(commands.map(\.id) == PaletteCommandID.allCases)
+        // "Đổi cảnh đầu ra" là một dòng cho mỗi cảnh, thêm lúc xếp hạng (TB.1), không nằm trong danh sách cố định.
+        #expect(commands.map(\.id) == PaletteCommandID.allCases.filter { $0 != .setLook })
         #expect(commands.allSatisfy { !$0.title.isEmpty && !$0.keywords.isEmpty })
+    }
+
+    @Test("Đổi cảnh đầu ra: một dòng cho mỗi bố cục dựng sẵn; chưa mở thư viện thì không áp được")
+    func lookCommands() throws {
+        let (environment, defaults, suite) = try makeEnvironment()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let looks = environment.paletteLookCommands()
+        #expect(looks.map(\.lookID) == OutputLook.BuiltIn.allCases.map { Optional($0.id) })
+        #expect(looks.allSatisfy { $0.id == .setLook && $0.target == .look(id: $0.lookID ?? UUID()) })
+        let row = PaletteRow(group: .commands, target: .look(id: OutputLook.fullScreenID), title: "Toàn màn")
+        #expect(environment.performPalette(row, secondary: false, host: host) == .unavailable)
+        #expect(environment.settings.value.outputLooks.isEmpty)
     }
 
     @Test("Chọn tên sách: điền vào ô, không đóng")

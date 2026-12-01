@@ -4,6 +4,8 @@ import Foundation
 /// thư viện giữ toàn bộ tài liệu trong bộ nhớ (T1.3) và tra Kinh Thánh dưới 1 ms (T1.2).
 @MainActor public protocol ShowContentProvider: AnyObject {
     func plan(_ id: UUID) -> ServicePlan?
+    /// Bộ trình chiếu theo mã, để biết loại (bài hát hay không). `nil` là không tìm thấy.
+    func presentation(_ id: UUID) -> Presentation?
     /// `nil` là không tìm thấy hoặc không chiếu được (mục `header`, `note`).
     func sequence(for source: LiveSource) -> SlideSequence?
     /// `nil` hoặc không tìm thấy là mẫu mặc định của thư viện.
@@ -17,6 +19,10 @@ import Foundation
 }
 
 extension ShowContentProvider {
+    public func presentation(_ id: UUID) -> Presentation? {
+        nil
+    }
+
     public func look(_ id: UUID) -> OutputLook? {
         nil
     }
@@ -66,6 +72,10 @@ extension ShowContentProvider {
 
     public func plan(_ id: UUID) -> ServicePlan? {
         plans[id]
+    }
+
+    public func presentation(_ id: UUID) -> Presentation? {
+        presentations[id]
     }
 
     public func theme(_ id: UUID?) -> Theme {

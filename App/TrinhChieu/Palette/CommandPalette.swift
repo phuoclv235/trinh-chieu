@@ -239,7 +239,8 @@ struct CommandPalette: View {
         let settings = environment.settings.value
         return Self.ranker.rank(
             query: text, scriptureParse: parse, scripture: environment.paletteScriptureContext(for: parse),
-            hits: hits, presentationKind: { kinds[$0] }, commands: Self.commands, planItems: planItems,
+            hits: hits, presentationKind: { kinds[$0] },
+            commands: Self.commands + environment.paletteLookCommands(), planItems: planItems,
             recents: settings.paletteRecents, commandUsage: settings.paletteCommandUsage)
     }
 
@@ -299,6 +300,7 @@ struct CommandPalette: View {
             }
         case .planItem: return "list.bullet"
         case .command: return "command"
+        case .look: return "rectangle.3.group"
         }
     }
 
@@ -322,6 +324,7 @@ struct CommandPalette: View {
         case .media: return "Show as background"
         case .planItem: return "Select item"
         case .command: return "Run"
+        case .look: return "Apply"
         }
     }
 

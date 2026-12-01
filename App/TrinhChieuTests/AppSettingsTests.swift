@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import RenderEngine
 import Testing
@@ -29,6 +30,8 @@ struct AppSettingsTests {
             libraryPath: "/Volumes/NAS/TrinhChieu", audioOutputDeviceID: "BuiltInSpeakerDevice",
             defaultTranslation: "tt1925", advanceToNextItem: false, welcomeDismissed: true)
         settings.assign(.program, toDisplay: "37D8832A-2D66-02CA-B9F7-8F30A301B230", name: "LED")
+        settings.outputLooks["program"] = OutputLook.BuiltIn.textCaptions.id
+        settings.outputCanvases["program"] = PixelSize(width: 3840, height: 1152)
         let data = try JSONEncoder().encode(settings)
         #expect(try JSONDecoder().decode(AppSettings.self, from: data) == settings)
     }
@@ -41,6 +44,8 @@ struct AppSettingsTests {
         #expect(settings.libraryPath == "/tmp/thu-vien")
         #expect(settings.advanceToNextItem)
         #expect(!settings.welcomeDismissed)
+        #expect(settings.outputLooks.isEmpty)
+        #expect(settings.outputCanvases.isEmpty)
     }
 
     @Test("Một trường sai kiểu chỉ trường đó về mặc định, không mất các trường khác")

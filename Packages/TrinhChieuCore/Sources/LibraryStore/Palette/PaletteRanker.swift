@@ -116,7 +116,8 @@ public struct PaletteRanker: Sendable {
         if !recentRows.isEmpty {
             sections.append(PaletteSection(group: .recent, rows: Array(recentRows)))
         }
-        let available = Dictionary(commands.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let fixed = commands.filter { $0.lookID == nil }
+        let available = Dictionary(fixed.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let frequent = PaletteHistory.frequent(commandUsage, count: PaletteCommandID.allCases.count)
             .compactMap { available[$0] }
             .prefix(Self.frequentCommandCount)
@@ -257,7 +258,7 @@ public struct PaletteRanker: Sendable {
     }
 
     private static func row(for command: PaletteCommand) -> PaletteRow {
-        PaletteRow(group: .commands, target: .command(command.id), title: command.title, shortcut: command.shortcut)
+        PaletteRow(group: .commands, target: command.target, title: command.title, shortcut: command.shortcut)
     }
 
     // MARK: - So khớp

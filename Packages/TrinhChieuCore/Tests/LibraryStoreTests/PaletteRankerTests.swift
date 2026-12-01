@@ -282,6 +282,27 @@ struct PaletteHistoryTests {
             sections[1].rows.map(\.target) == PaletteCommandID.defaultFrequent.map { PaletteTarget.command($0) })
     }
 
+    @Test("Lệnh đổi Cảnh đầu ra: tìm theo tên cảnh, đích là cảnh; không vào lệnh hay dùng khi ô trống")
+    func lookCommands() throws {
+        let lookID = UUID()
+        let look = PaletteCommand(
+            id: .setLook, title: "Đổi cảnh đầu ra: Chữ toàn màn, phụ đề dải dưới", keywords: ["output look"],
+            lookID: lookID)
+        let ranker = PaletteRanker()
+        func ranked(_ query: String, usage: [String: Int] = [:]) -> [PaletteSection] {
+            let parse = query.isEmpty ? nil : ReferenceParser().parse(query)
+            return ranker.rank(
+                query: query, scriptureParse: parse, scripture: tt1925, hits: [], presentationKind: { _ in nil },
+                commands: commands + [look], planItems: [], recents: [], commandUsage: usage)
+        }
+        let group = try #require(section(.commands, in: ranked("doi canh")))
+        #expect(group.rows.map(\.target) == [.look(id: lookID)])
+        #expect(!PaletteTarget.look(id: lookID).hasSecondaryAction)
+        #expect(!PaletteTarget.look(id: lookID).isRecordable)
+        let empty = try #require(section(.commands, in: ranked("", usage: ["setLook": 50])))
+        #expect(!empty.rows.contains { $0.target == .look(id: lookID) })
+    }
+
     @Test("Ô chỉ có khoảng trắng coi như trống; chưa dùng gì thì chỉ có lệnh")
     func whitespaceIsEmpty() {
         let sections = rank("   ")

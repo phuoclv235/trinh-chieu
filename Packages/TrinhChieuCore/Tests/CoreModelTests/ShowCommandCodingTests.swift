@@ -52,6 +52,16 @@ struct ShowCommandCodingTests {
             .setLook(.broadcast, lookID: fixedID(1)),
             #"{"lookID":"\#(plan)","target":"broadcast","type":"setLook"}"#
         ),
+        (.setCaptionsRunning(true), #"{"enabled":true,"type":"setCaptionsRunning"}"#),
+        (.setCaptionsPaused(false), #"{"enabled":false,"type":"setCaptionsPaused"}"#),
+        (.setCaptionsVisible(.broadcast, true), #"{"enabled":true,"target":"broadcast","type":"setCaptionsVisible"}"#),
+        (.setCaptionLanguage(.stage, "en"), #"{"language":"en","target":"stage","type":"setCaptionLanguage"}"#),
+        (.setCaptionStyle(.program, .block), #"{"style":"block","target":"program","type":"setCaptionStyle"}"#),
+        (
+            .updateCaptions(CaptionFrameSnapshot(lines: ["vi": ["Ân điển của Chúa"], "en": ["Grace of the Lord"]])),
+            #"{"frame":{"en":["Grace of the Lord"],"vi":["Ân điển của Chúa"]},"type":"updateCaptions"}"#
+        ),
+        (.clearCaptions, #"{"type":"clearCaptions"}"#),
     ]
 
     @Test("Mỗi case mã hoá đúng chuỗi JSON cố định", arguments: 0..<cases.count)
@@ -77,9 +87,15 @@ struct ShowCommandCodingTests {
         }
         let expected: Set<String> = [
             "loadPlan", "selectItem", "goLive", "next", "previous", "clearLayer", "clearAll", "setFreeze",
-            "setRehearsal", "contentDidChange", "setLook",
+            "setRehearsal", "contentDidChange", "setLook", "setCaptionsRunning", "setCaptionsPaused",
+            "setCaptionsVisible", "setCaptionLanguage", "setCaptionStyle", "updateCaptions", "clearCaptions",
         ]
         #expect(types == expected)
+    }
+
+    @Test("Ba kiểu phụ đề giữ đúng chuỗi JSON (hợp đồng của lệnh)")
+    func captionStyleRawValues() {
+        #expect(CaptionStyle.allCases.map(\.rawValue) == ["band", "outline", "block"])
     }
 
     @Test("Loại lệnh lạ thì báo lỗi")

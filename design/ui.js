@@ -87,6 +87,7 @@
     cam: '<rect x="1.75" y="4" width="9" height="8" rx="1.5"/><path d="m10.75 7 3.5-2v6l-3.5-2"/>',
     look: '<rect x="1.75" y="2.5" width="12.5" height="11" rx="1.5"/><path d="M8.5 2.5v8M1.75 10.5h12.5"/>',
     bring: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.25"/><path d="M2.5 10.5v-7a1 1 0 0 1 1-1h7"/>',
+    window: '<path d="M7 2.75H3.25a1.5 1.5 0 0 0-1.5 1.5v8.5a1.5 1.5 0 0 0 1.5 1.5h8.5a1.5 1.5 0 0 0 1.5-1.5V9"/><path d="M9.75 1.75h4.5v4.5M14.25 1.75 7.5 8.5"/>',
   };
   const sprite = '<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">' +
     Object.entries(ICONS).map(([k, v]) => `<symbol id="i-${k}" viewBox="0 0 16 16">${v}</symbol>`).join("") + "</svg>";

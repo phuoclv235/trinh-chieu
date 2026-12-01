@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import Scripture
 import Testing
@@ -136,8 +137,23 @@ struct CaptionRoutingTests {
         #expect(syllableOverlap("một hai ba bốn", with: "") == 0)
     }
 
-    @Test("Các nơi phụ đề có thể hiện")
+    @Test("Các nơi phụ đề có thể hiện là đầu ra đích của lõi")
     func captionTargets() {
-        #expect(CaptionTarget.allCases.map(\.rawValue) == ["program", "broadcast", "stage"])
+        #expect(OutputTarget.allCases.map(\.rawValue) == ["program", "broadcast", "stage"])
+    }
+
+    @Test("Khung phụ đề chuyển sang dạng của lõi: mã ngôn ngữ tới chữ các dòng, giữ thứ tự cũ trước")
+    func frameSnapshot() {
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        let frame = CaptionFrame(lines: [
+            .vietnamese: [
+                CaptionLine(id: UUID(), text: "Chúa ở cùng anh em", readyAt: at),
+                CaptionLine(id: UUID(), text: "Hãy vui mừng", readyAt: at),
+            ],
+            .english: [CaptionLine(id: UUID(), text: "The Lord be with you", readyAt: at)],
+        ])
+        let snapshot = frame.snapshot
+        #expect(snapshot.lines == ["vi": ["Chúa ở cùng anh em", "Hãy vui mừng"], "en": ["The Lord be with you"]])
+        #expect(CaptionFrame().snapshot.isEmpty)
     }
 }

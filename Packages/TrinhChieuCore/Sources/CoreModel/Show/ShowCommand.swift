@@ -88,6 +88,20 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     case contentDidChange(ids: Set<UUID>)
     /// Áp Cảnh đầu ra cho một đầu ra. Màn hình nhắc chưa dùng Cảnh đầu ra (`.ignored(.notLiveable)`).
     case setLook(OutputTarget, lookID: UUID)
+    /// Bật, tắt phiên dịch. Tắt thì xoá khung phụ đề.
+    case setCaptionsRunning(Bool)
+    /// Tạm dừng phiên dịch: không thu, không gửi tiếng; xoá khung phụ đề.
+    case setCaptionsPaused(Bool)
+    /// Phụ đề có lên nơi này không.
+    case setCaptionsVisible(OutputTarget, Bool)
+    /// Ngôn ngữ đích của nơi này ("vi", "en").
+    case setCaptionLanguage(OutputTarget, String)
+    /// Kiểu phụ đề của nơi này.
+    case setCaptionStyle(OutputTarget, CaptionStyle)
+    /// Dịch vụ phiên dịch đẩy khung mới. Bỏ qua khi phiên dịch tắt hoặc đang tạm dừng.
+    case updateCaptions(CaptionFrameSnapshot)
+    /// Xoá chữ phụ đề đang hiện, phiên dịch vẫn chạy.
+    case clearCaptions
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -99,6 +113,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case ids
         case target
         case lookID
+        case language
+        case style
+        case frame
     }
 
     private enum Kind: String, Codable {
@@ -113,6 +130,13 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case setRehearsal
         case contentDidChange
         case setLook
+        case setCaptionsRunning
+        case setCaptionsPaused
+        case setCaptionsVisible
+        case setCaptionLanguage
+        case setCaptionStyle
+        case updateCaptions
+        case clearCaptions
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -149,6 +173,23 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .setLook:
             let target = try container.decode(OutputTarget.self, forKey: .target)
             self = .setLook(target, lookID: try container.decode(UUID.self, forKey: .lookID))
+        case .setCaptionsRunning:
+            self = .setCaptionsRunning(try container.decode(Bool.self, forKey: .enabled))
+        case .setCaptionsPaused:
+            self = .setCaptionsPaused(try container.decode(Bool.self, forKey: .enabled))
+        case .setCaptionsVisible:
+            let target = try container.decode(OutputTarget.self, forKey: .target)
+            self = .setCaptionsVisible(target, try container.decode(Bool.self, forKey: .enabled))
+        case .setCaptionLanguage:
+            let target = try container.decode(OutputTarget.self, forKey: .target)
+            self = .setCaptionLanguage(target, try container.decode(String.self, forKey: .language))
+        case .setCaptionStyle:
+            let target = try container.decode(OutputTarget.self, forKey: .target)
+            self = .setCaptionStyle(target, try container.decode(CaptionStyle.self, forKey: .style))
+        case .updateCaptions:
+            self = .updateCaptions(try container.decode(CaptionFrameSnapshot.self, forKey: .frame))
+        case .clearCaptions:
+            self = .clearCaptions
         }
     }
 
@@ -188,6 +229,29 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             try container.encode(Kind.setLook, forKey: .type)
             try container.encode(target, forKey: .target)
             try container.encode(lookID, forKey: .lookID)
+        case .setCaptionsRunning(let enabled):
+            try container.encode(Kind.setCaptionsRunning, forKey: .type)
+            try container.encode(enabled, forKey: .enabled)
+        case .setCaptionsPaused(let enabled):
+            try container.encode(Kind.setCaptionsPaused, forKey: .type)
+            try container.encode(enabled, forKey: .enabled)
+        case .setCaptionsVisible(let target, let enabled):
+            try container.encode(Kind.setCaptionsVisible, forKey: .type)
+            try container.encode(target, forKey: .target)
+            try container.encode(enabled, forKey: .enabled)
+        case .setCaptionLanguage(let target, let language):
+            try container.encode(Kind.setCaptionLanguage, forKey: .type)
+            try container.encode(target, forKey: .target)
+            try container.encode(language, forKey: .language)
+        case .setCaptionStyle(let target, let style):
+            try container.encode(Kind.setCaptionStyle, forKey: .type)
+            try container.encode(target, forKey: .target)
+            try container.encode(style, forKey: .style)
+        case .updateCaptions(let frame):
+            try container.encode(Kind.updateCaptions, forKey: .type)
+            try container.encode(frame, forKey: .frame)
+        case .clearCaptions:
+            try container.encode(Kind.clearCaptions, forKey: .type)
         }
     }
 }
