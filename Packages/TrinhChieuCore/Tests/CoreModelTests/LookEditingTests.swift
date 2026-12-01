@@ -380,13 +380,14 @@ struct LookEditingTests {
         #expect(look.regions.last?.frame == .full)
     }
 
-    @Test("Thành phần đã có vùng thì không thêm (cả khi vùng đang ẩn)")
+    @Test("Vai chỉ có một đã có vùng thì không thêm (cả khi vùng đang ẩn)")
     func addExisting() {
         var look = Self.editable()
         look.setVisible(false, of: Self.id(look, .captions))
         let before = look
         #expect(look.addRegion(.captions) == nil)
-        #expect(look.addRegion(.input(.zoomWindow)) == nil)
+        #expect(look.addRegion(.slide) == nil)
+        #expect(look.addRegion(.background) == nil)
         #expect(look == before)
     }
 
