@@ -1,7 +1,8 @@
 import Foundation
 
-/// Biến `ShowState` thành hai cảnh: đầu ra chính và màn hình nhắc. Đây là nơi duy nhất quyết định "nội dung trông
-/// ra sao"; `RenderEngine` chỉ vẽ. Chỉ đọc dữ liệu qua `ShowContentProvider` (`sequence`, `theme`, `mediaURL`, `plan`).
+/// Biến `ShowState` thành ba cảnh: đầu ra chính, cửa sổ phát và màn hình nhắc. Đây là nơi duy nhất quyết định
+/// "nội dung trông ra sao"; `RenderEngine` chỉ vẽ. Chỉ đọc dữ liệu qua `ShowContentProvider` (`sequence`, `theme`,
+/// `mediaURL`, `plan`).
 ///
 /// Đầu ra chính:
 /// - Cảnh đầu ra (`OutputLook`) đang áp quyết định khung vẽ, vùng và thứ tự lớp. Chưa chọn thì là "Toàn màn" trên
@@ -15,7 +16,13 @@ import Foundation
 ///   của phần tử và kiểu `body` của mẫu áp phần đè. Media không còn trên đĩa thì bỏ phần tử và ghi log một lần.
 /// - Chuyển cảnh là của mẫu.
 ///
-/// Màn hình nhắc: bố cục cố định 1920x1080 nền đen (xem ``StageLayout``).
+/// Cửa sổ phát: dựng như đầu ra chính với Cảnh đầu ra và khung vẽ của chính nó; cùng bố cục, cùng khung vẽ thì dùng
+/// lại cảnh của đầu ra chính.
+///
+/// Phụ đề (TP.1): mỗi nơi trong `state.captions.visible` có dòng cho ngôn ngữ của nó thì thêm một lớp `message` ở
+/// cuối cảnh, trong vùng của ``captionFrame(for:state:provider:theme:)``, theo kiểu của nơi đó (``CaptionStyle``).
+///
+/// Màn hình nhắc: bố cục cố định 1920x1080 nền đen (xem ``StageLayout``); có phụ đề thì vùng ghi chú nhường chỗ.
 ///
 /// Bộ dựng nhớ lần phát video nền gần nhất để giữ `playbackID`, nên mỗi `ShowController` dùng một bộ dựng riêng.
 /// Đóng băng và tập dượt không ảnh hưởng bộ dựng (controller lo).
@@ -43,18 +50,35 @@ import Foundation
 
     public func resolve(state: ShowState, provider: any ShowContentProvider, now: Date) -> ScenePublication {
         let live = LiveContext(state: state, provider: provider)
-        let program = programScene(state: state, live: live, provider: provider, now: now)
-        let stage = stageScene(state: state, live: live, provider: provider, now: now)
-        return ScenePublication(program: program, stage: stage)
+        let theme = provider.theme(live.sequence?.themeID)
+        let programLook = activeLook(for: .program, state: state, provider: provider, theme: theme)
+        let base = outputScene(look: programLook, state: state, live: live, theme: theme, provider: provider, now: now)
+        var broadcast = base
+        if !Self.broadcastSharesLook(state: state, provider: provider) {
+            let look = activeLook(for: .broadcast, state: state, provider: provider, theme: theme)
+            broadcast = outputScene(look: look, state: state, live: live, theme: theme, provider: provider, now: now)
+        }
+        var program = base
+        addCaptions(to: &program, target: .program, state: state, provider: provider, theme: theme)
+        addCaptions(to: &broadcast, target: .broadcast, state: state, provider: provider, theme: theme)
+        let stage = stageScene(state: state, live: live, theme: theme, provider: provider, now: now)
+        return ScenePublication(program: program, broadcast: broadcast, stage: stage)
     }
 
-    // MARK: - Đầu ra chính
+    // MARK: - Đầu ra chính và cửa sổ phát
 
-    private func programScene(
-        state: ShowState, live: LiveContext, provider: any ShowContentProvider, now: Date
+    /// Cửa sổ phát cùng Cảnh đầu ra và cùng khung vẽ đặt với đầu ra chính: dùng lại cảnh đã dựng.
+    static func broadcastSharesLook(state: ShowState, provider: any ShowContentProvider) -> Bool {
+        guard state.looks[.broadcast] == state.looks[.program] else {
+            return false
+        }
+        return provider.outputCanvas(for: .broadcast) == provider.outputCanvas(for: .program)
+    }
+
+    private func outputScene(
+        look: OutputLook, state: ShowState, live: LiveContext, theme: Theme, provider: any ShowContentProvider,
+        now: Date
     ) -> RenderScene {
-        let theme = provider.theme(live.sequence?.themeID)
-        let look = activeLook(for: .program, state: state, provider: provider, theme: theme)
         let canvas = look.canvasSize
         if state.layers[.background] == nil {
             backgroundPlayback = nil
@@ -85,7 +109,7 @@ import Foundation
                 let placed = items.map { $0.transformed(by: transform) }
                 layers.append(RenderLayer(kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed))
             case .captions, .input:
-                // Phụ đề (TP.1 PR 2) và nguồn vào (TZ.3) chưa có nội dung ở bản này.
+                // Phụ đề thêm sau cùng (`addCaptions`), nguồn vào (TZ.3) chưa có nội dung ở bản này.
                 continue
             }
         }
@@ -246,8 +270,13 @@ import Foundation
     // MARK: - Màn hình nhắc
 
     private func stageScene(
-        state: ShowState, live: LiveContext, provider: any ShowContentProvider, now: Date
+        state: ShowState, live: LiveContext, theme: Theme, provider: any ShowContentProvider, now: Date
     ) -> RenderScene {
+        let captionLines = state.captions.lines(for: .stage)
+        var captionRegion: PixelRect?
+        if !captionLines.isEmpty {
+            captionRegion = captionFrame(for: .stage, state: state, provider: provider, theme: theme)
+        }
         let canvas = StageLayout.canvas
         let background = RenderLayer(
             kind: .background, contentID: StageLayout.backgroundContentID,
@@ -264,13 +293,16 @@ import Foundation
             items.append(StageLayout.text(title, .title))
             items.append(StageLayout.text(Self.plainText(of: entry.slide), .current))
             if let upcoming = upcomingText(sequence: sequence, index: index, provider: provider) {
-                items.append(StageLayout.text(upcoming, .next))
+                items.append(StageLayout.text(upcoming, .next, above: captionRegion))
             }
-            items.append(StageLayout.text(entry.slide.notes, .notes))
+            if captionRegion == nil {
+                // Có phụ đề trên màn hình nhắc thì vùng ghi chú nhường chỗ.
+                items.append(StageLayout.text(entry.slide.notes, .notes))
+            }
         } else {
             contentID = StageLayout.idleContentID
             if let selected = state.selected, let title = provider.sequence(for: selected)?.title {
-                items.append(StageLayout.text(Self.upNext(title), .next))
+                items.append(StageLayout.text(Self.upNext(title), .next, above: captionRegion))
             }
         }
         items = items.filter { item in
@@ -283,7 +315,107 @@ import Foundation
         let clock = RenderLayer(
             kind: .overlay, contentID: StageLayout.clockContentID,
             items: [StageLayout.text(clockText(now), .clock)])
-        return RenderScene(canvasSize: canvas, layers: [background, content, clock])
+        var layers = [background, content, clock]
+        if let captionRegion {
+            let layer = Self.captionLayer(
+                captionLines, style: state.captions.style(for: .stage), frame: captionRegion, canvas: canvas,
+                theme: theme, contentID: Self.captionContentID(.stage))
+            layers.append(layer)
+        }
+        return RenderScene(canvasSize: canvas, layers: layers)
+    }
+
+    // MARK: - Phụ đề
+
+    /// Dải ngang: than chì (`--bg-panel` của giao diện, `rgb(18 19 24)`) mờ 70%.
+    nonisolated static let captionBandColor = RGBA(red: 18, green: 19, blue: 24, alpha: 179)
+    /// Khối: cùng than chì, mờ 85%.
+    nonisolated static let captionBlockColor = RGBA(red: 18, green: 19, blue: 24, alpha: 217)
+    /// Bóng của kiểu Chữ viền: đen 60%.
+    nonisolated static let captionShadowColor = RGBA(red: 0, green: 0, blue: 0, alpha: 153)
+    /// Cỡ chữ phụ đề so với chiều cao khung vẽ.
+    nonisolated static let captionFontRatio = 0.042
+
+    /// Vùng phụ đề của `target`: vùng `captions` của Cảnh đầu ra đang áp, bố cục không có vùng đó thì dải dưới mặc
+    /// định (``OutputLook/defaultCaptionFrame``). Màn hình nhắc chưa dùng Cảnh đầu ra nên luôn là dải mặc định trên
+    /// khung 1920x1080. `nil` khi bố cục có vùng phụ đề nhưng đang ẩn: nơi đó không hiện phụ đề.
+    /// Mọi chỗ cần vùng phụ đề đều đi qua hàm này.
+    func captionFrame(
+        for target: OutputTarget, state: ShowState, provider: any ShowContentProvider, theme: Theme
+    ) -> PixelRect? {
+        let look: OutputLook
+        if target == .stage {
+            look = .fullScreen(canvas: StageLayout.canvas)
+        } else {
+            look = activeLook(for: target, state: state, provider: provider, theme: theme)
+        }
+        if look.region(for: .captions)?.visible == false {
+            return nil
+        }
+        return look.captionFrame(canvas: look.canvasSize)
+    }
+
+    /// Thêm lớp phụ đề vào cuối cảnh của `target` nếu nơi đó bật phụ đề và có dòng cho ngôn ngữ của nó.
+    private func addCaptions(
+        to scene: inout RenderScene, target: OutputTarget, state: ShowState, provider: any ShowContentProvider,
+        theme: Theme
+    ) {
+        let lines = state.captions.lines(for: target)
+        guard !lines.isEmpty else {
+            return
+        }
+        guard let frame = captionFrame(for: target, state: state, provider: provider, theme: theme) else {
+            return
+        }
+        let look = activeLook(for: target, state: state, provider: provider, theme: theme)
+        let layer = Self.captionLayer(
+            lines, style: state.captions.style(for: target), frame: frame, canvas: scene.canvasSize, theme: theme,
+            contentID: Self.contentID(Self.captionContentID(target), in: look))
+        scene.layers.append(layer)
+    }
+
+    /// `contentID` cố định của lớp phụ đề trên một nơi: chữ đổi thì lớp dựng lại tại chỗ, không hoà tan (cắt), vì
+    /// `RenderEngine` chỉ chuyển cảnh một lớp khi `contentID` của lớp đó đổi.
+    static func captionContentID(_ target: OutputTarget) -> UUID {
+        UUID(hashing: "captions:\(target.rawValue)")
+    }
+
+    /// Lớp `message` của phụ đề. `frame` là vùng phụ đề (`r`).
+    /// - Dải ngang: dải than chì 70% suốt bề rộng khung vẽ, cao đúng `r`; chữ căn giữa trong `r`.
+    /// - Chữ viền: không dải; viền đen 6% cỡ chữ, bóng đen 60% bán kính 8% cỡ chữ.
+    /// - Khối: ô than chì 85% phủ đúng `r`, chữ trong `r` trừ lề 4% mỗi cạnh, dòng mới nhất ở đáy, chữ co tới 70%.
+    /// Chung: phông, độ đậm, màu, giãn dòng của ô thân trong mẫu; cỡ 4,2% chiều cao khung; căn giữa.
+    static func captionLayer(
+        _ lines: [String], style: CaptionStyle, frame r: PixelRect, canvas: PixelSize, theme: Theme, contentID: UUID
+    ) -> RenderLayer {
+        let body = theme.slots.body.style
+        let size = canvas.height * captionFontRatio
+        var text = ResolvedTextStyle(
+            fontFamily: body.fontFamily, fontWeight: body.fontWeight, fontSize: size, color: body.color,
+            alignment: .center, verticalAlignment: .middle, lineHeight: body.lineHeight,
+            letterSpacing: body.letterSpacing, stroke: .none, shadow: .none, box: .none)
+        let string = lines.map { $0.precomposedStringWithCanonicalMapping }.joined(separator: "\n")
+        var items: [RenderItem] = []
+        var textFrame = r
+        var autoFit = AutoFit.none
+        switch style {
+        case .band:
+            let band = PixelRect(x: 0, y: r.y, width: canvas.width, height: r.height)
+            items.append(.color(captionBandColor, frame: band))
+        case .outline:
+            text.stroke = TextStroke(color: .black, width: size * 0.06)
+            text.shadow = TextShadow(color: captionShadowColor, radius: size * 0.08, offset: .zero)
+        case .block:
+            items.append(.color(captionBlockColor, frame: r))
+            let insetX = r.width * 0.04
+            let insetY = r.height * 0.04
+            textFrame = PixelRect(
+                x: r.x + insetX, y: r.y + insetY, width: r.width - 2 * insetX, height: r.height - 2 * insetY)
+            text.verticalAlignment = .bottom
+            autoFit = AutoFit(mode: .shrink, minScale: 0.7)
+        }
+        items.append(.text(TextBlock(string: string, style: text, autoFit: autoFit), frame: textFrame))
+        return RenderLayer(kind: .message, contentID: contentID, items: items)
     }
 
     /// Chữ trang kế; ở trang cuối của mục thì "Tiếp theo: <tiêu đề mục kế>" của chương trình.
@@ -473,8 +605,16 @@ public enum StageLayout {
             verticalAlignment: vertical, lineHeight: 1.15, letterSpacing: 0, stroke: .none, shadow: .none, box: .none)
     }
 
-    static func text(_ string: String, _ region: Region) -> RenderItem {
+    /// Khoảng hở giữa vùng chữ trang kế và vùng phụ đề trên màn hình nhắc.
+    static let captionGap: Double = 16
+
+    /// Khối chữ của một vùng. `above` là vùng phụ đề: vùng chữ bị cắt đáy để nằm trên nó (nhường chỗ cho phụ đề).
+    static func text(_ string: String, _ region: Region, above caption: PixelRect? = nil) -> RenderItem {
         let block = TextBlock(string: string, style: region.style, autoFit: region.autoFit, maxLines: region.maxLines)
-        return .text(block, frame: region.frame)
+        var frame = region.frame
+        if let caption {
+            frame.height = min(frame.height, max(0, caption.y - captionGap - frame.y))
+        }
+        return .text(block, frame: frame)
     }
 }

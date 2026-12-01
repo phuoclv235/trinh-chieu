@@ -106,6 +106,10 @@ import Scripture
         store.plans[id]
     }
 
+    public func presentation(_ id: UUID) -> Presentation? {
+        store.presentations[id]
+    }
+
     public func theme(_ id: UUID?) -> Theme {
         if let id, let theme = store.themes[id] {
             return theme

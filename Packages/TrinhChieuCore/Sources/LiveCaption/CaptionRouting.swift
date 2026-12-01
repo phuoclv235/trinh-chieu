@@ -1,9 +1,18 @@
+import CoreModel
 import Foundation
 import Scripture
 
-/// Nơi phụ đề có thể hiện. PR 2 chuyển kiểu này vào `CoreModel` để `ShowState` dùng.
-public enum CaptionTarget: String, Sendable, Hashable, Codable, CaseIterable {
-    case program, broadcast, stage
+// Nơi phụ đề hiện là `OutputTarget` của `CoreModel` (TB.1): `program`, `broadcast`, `stage`.
+
+extension CaptionFrame {
+    /// Khung phụ đề dạng `CoreModel` để đẩy vào lõi bằng `ShowCommand.updateCaptions`: mã ngôn ngữ tới chữ các dòng.
+    public var snapshot: CaptionFrameSnapshot {
+        var lines: [String: [String]] = [:]
+        for (language, captionLines) in self.lines {
+            lines[language.rawValue] = captionLines.map(\.text)
+        }
+        return CaptionFrameSnapshot(lines: lines)
+    }
 }
 
 /// Khi lời gốc đã đúng ngôn ngữ đích: hiện lời gốc hay để trống.

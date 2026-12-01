@@ -121,12 +121,20 @@ import Testing
 ///
 /// Chưa có tệp hoặc khác: test hỏng và in JSON thật ra luồng lỗi chuẩn giữa hai dòng "SNAPSHOT <tên> BẮT ĐẦU/KẾT THÚC"
 /// để xem lại và chép vào tệp. Đặt biến môi trường `UPDATE_SNAPSHOTS=1` để ghi thẳng tệp (trên máy của bạn).
+///
+/// Ảnh chụp chỉ so cửa sổ phát khi `includesBroadcast` (test phụ đề, TP.1); test khác coi cửa sổ phát bằng đầu ra
+/// chính, nên ảnh chụp có từ trước TP.1 không đổi.
 func expectSnapshot(
-    _ publication: ScenePublication, named name: String, sourceLocation: SourceLocation = #_sourceLocation
+    _ publication: ScenePublication, named name: String, includesBroadcast: Bool = false,
+    sourceLocation: SourceLocation = #_sourceLocation
 ) throws {
     var actual = publication
     actual.program.revision = 0
+    actual.broadcast.revision = 0
     actual.stage.revision = 0
+    if !includesBroadcast {
+        actual.broadcast = actual.program
+    }
     let data = try DocumentCoding.encode(actual)
     let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .appendingPathComponent("Fixtures/scenes/\(name).json")

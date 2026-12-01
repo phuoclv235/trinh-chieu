@@ -9,6 +9,12 @@ public enum ServiceLogEventType: String, Sendable, Hashable, Codable, CaseIterab
     case rehearsal
     /// Đổi Cảnh đầu ra của một đầu ra (TB.1).
     case setLook
+    /// Bật phiên dịch (TP.1). Nhật ký không ghi nội dung phụ đề.
+    case captionsStart
+    /// Tắt phiên dịch.
+    case captionsStop
+    /// Tạm dừng (`enabled` = `true`) hoặc tiếp tục (`false`) phiên dịch.
+    case captionsPause
 }
 
 /// Một sự kiện trong nhật ký buổi nhóm (xem `docs/dinh-dang-tep.md` mục 8).
@@ -19,7 +25,7 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
     public var presentationID: UUID?
     public var slideID: UUID?
     public var layer: LayerKind?
-    /// Bật hay tắt, với `freeze` và `rehearsal`.
+    /// Bật hay tắt, với `freeze`, `rehearsal` và `captionsPause`.
     public var enabled: Bool?
     /// Đầu ra đích, với `setLook`.
     public var target: OutputTarget?

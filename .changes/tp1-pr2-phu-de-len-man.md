@@ -1,0 +1,2 @@
+minor
+Phụ đề trực tiếp lên màn (TP.1 PR 2): bảy lệnh phụ đề mới (bật, tạm dừng, nơi hiện, ngôn ngữ, kiểu, khung mới, xoá chữ), trạng thái phụ đề trong lõi, cửa sổ phát có cảnh riêng, lớp phụ đề ba kiểu (Dải ngang, Chữ viền, Khối) theo vùng phụ đề của Cảnh đầu ra; màn hình nhắc nhường vùng ghi chú cho phụ đề. Mặc định không nơi nào hiện phụ đề, cảnh giống hệt trước. Bản Debug có menu Gỡ lỗi để đẩy phụ đề thử.

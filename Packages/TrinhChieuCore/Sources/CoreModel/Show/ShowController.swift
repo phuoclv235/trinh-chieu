@@ -29,6 +29,8 @@ public enum IgnoreReason: Sendable, Equatable {
 
     /// Cảnh đầu ra chính của lần xuất cuối ra đầu ra (giữ khi đóng băng hoặc tập dượt).
     @ObservationIgnored public private(set) var lastProgramPublished: RenderScene?
+    /// Cảnh cửa sổ phát của lần xuất cuối ra đầu ra (giữ khi đóng băng hoặc tập dượt).
+    @ObservationIgnored public private(set) var lastBroadcastPublished: RenderScene?
     /// Cảnh màn hình nhắc của lần dựng cuối, chưa đóng số `revision`; dùng để biết nhịp đồng hồ có đổi gì không.
     @ObservationIgnored private var lastResolvedStage: RenderScene?
     @ObservationIgnored private var revision: UInt64 = 0
@@ -70,6 +72,16 @@ public enum IgnoreReason: Sendable, Equatable {
             return
         }
         state.settings = settings
+    }
+
+    /// Phụ đề nên nghỉ: mục đang chiếu là bài hát. Dịch vụ phiên dịch (TP.2) đọc cờ này để tự nghỉ; lõi không tắt gì.
+    public var captionsShouldRest: Bool {
+        guard let live = state.live, let sequence = provider.sequence(for: live.source),
+            let index = sequence.index(of: live), let id = sequence.slides[index].presentationID
+        else {
+            return false
+        }
+        return provider.presentation(id)?.kind == .song
     }
 
     /// Nhịp mỗi giây: dựng lại cảnh và chỉ xuất khi màn hình nhắc đổi (ví dụ đồng hồ).
@@ -121,7 +133,56 @@ public enum IgnoreReason: Sendable, Equatable {
             return contentDidChange(ids)
         case .setLook(let target, let lookID):
             return setLook(target, lookID: lookID)
+        case .setCaptionsRunning, .setCaptionsPaused, .setCaptionsVisible, .setCaptionLanguage, .setCaptionStyle,
+            .updateCaptions, .clearCaptions:
+            return applyCaptions(command)
         }
+    }
+
+    // MARK: - Phụ đề
+
+    /// Lệnh phụ đề. Bật, tắt, tạm dừng ghi nhật ký khi trạng thái thật sự đổi (không ghi nội dung phụ đề).
+    private func applyCaptions(_ command: ShowCommand) -> CommandResult {
+        switch command {
+        case .setCaptionsRunning(let enabled):
+            if state.captions.isRunning != enabled {
+                log.record(ServiceLogEvent(at: clock.now, type: enabled ? .captionsStart : .captionsStop))
+            }
+            state.captions.isRunning = enabled
+            if !enabled {
+                // Tắt phiên dịch thì cũng bỏ tạm dừng, để lần bật sau nhận khung ngay.
+                state.captions.isPaused = false
+                state.captions.frame = CaptionFrameSnapshot()
+            }
+        case .setCaptionsPaused(let enabled):
+            if state.captions.isPaused != enabled {
+                log.record(ServiceLogEvent(at: clock.now, type: .captionsPause, enabled: enabled))
+            }
+            state.captions.isPaused = enabled
+            if enabled {
+                state.captions.frame = CaptionFrameSnapshot()
+            }
+        case .setCaptionsVisible(let target, let visible):
+            if visible {
+                state.captions.visible.insert(target)
+            } else {
+                state.captions.visible.remove(target)
+            }
+        case .setCaptionLanguage(let target, let language):
+            state.captions.language[target] = language
+        case .setCaptionStyle(let target, let style):
+            state.captions.style[target] = style
+        case .updateCaptions(let frame):
+            guard state.captions.isRunning, !state.captions.isPaused else {
+                return .ignored(.notLiveable)
+            }
+            state.captions.frame = frame
+        case .clearCaptions:
+            state.captions.frame = CaptionFrameSnapshot()
+        default:
+            return .ignored(.notLiveable)
+        }
+        return .applied
     }
 
     /// Đổi Cảnh đầu ra. Đang Đóng băng thì trạng thái đổi, đầu ra giữ hình tới khi bỏ Đóng băng; xem trước đổi ngay.
@@ -213,7 +274,8 @@ public enum IgnoreReason: Sendable, Equatable {
     }
 
     private func clearLayer(_ layer: LayerKind) -> CommandResult {
-        let hadContent = state.layers[layer] != nil || (layer == .slide && state.live != nil)
+        let hadCaptions = layer == .message && !state.captions.frame.isEmpty
+        let hadContent = state.layers[layer] != nil || (layer == .slide && state.live != nil) || hadCaptions
         guard hadContent else {
             return .ignored(.nothingLive)
         }
@@ -221,16 +283,22 @@ public enum IgnoreReason: Sendable, Equatable {
         if layer == .slide {
             state.live = nil
         }
+        if layer == .message {
+            // Lớp thông báo mang phụ đề: xoá chữ, phiên dịch vẫn chạy.
+            state.captions.frame = CaptionFrameSnapshot()
+        }
         log.record(ServiceLogEvent(at: clock.now, type: .clearLayer, layer: layer))
         return .applied
     }
 
     private func clearAll() -> CommandResult {
-        guard !state.layers.isEmpty || state.live != nil else {
+        guard !state.layers.isEmpty || state.live != nil || !state.captions.frame.isEmpty else {
             return .ignored(.nothingLive)
         }
         state.layers = [:]
         state.live = nil
+        // Xoá cả chữ phụ đề, không tắt phiên dịch.
+        state.captions.frame = CaptionFrameSnapshot()
         log.record(ServiceLogEvent(at: clock.now, type: .clearAll))
         return .applied
     }
@@ -318,16 +386,20 @@ public enum IgnoreReason: Sendable, Equatable {
         deliver(publication)
     }
 
-    /// Đóng băng hoặc tập dượt: đầu ra giữ `program` của lần xuất cuối, màn hình nhắc và xem trước vẫn cập nhật.
+    /// Đóng băng hoặc tập dượt: đầu ra chính và cửa sổ phát giữ cảnh của lần xuất cuối (cả phụ đề), màn hình nhắc
+    /// và xem trước vẫn cập nhật.
     private func deliver(_ resolved: ScenePublication) {
         lastResolvedStage = resolved.stage
         let publication = stamped(resolved)
         if state.isFrozen || state.isRehearsal {
-            let held = lastProgramPublished ?? heldEmptyProgram(canvas: publication.program.canvasSize)
-            lastProgramPublished = held
-            sink.publishToOutputs(ScenePublication(program: held, stage: publication.stage))
+            let program = lastProgramPublished ?? heldEmptyProgram(canvas: publication.program.canvasSize)
+            let broadcast = lastBroadcastPublished ?? heldEmptyProgram(canvas: publication.broadcast.canvasSize)
+            lastProgramPublished = program
+            lastBroadcastPublished = broadcast
+            sink.publishToOutputs(ScenePublication(program: program, broadcast: broadcast, stage: publication.stage))
         } else {
             lastProgramPublished = publication.program
+            lastBroadcastPublished = publication.broadcast
             sink.publishToOutputs(publication)
         }
         sink.publishToPreview(publication)
@@ -342,6 +414,7 @@ public enum IgnoreReason: Sendable, Equatable {
         revision += 1
         var result = publication
         result.program.revision = revision
+        result.broadcast.revision = revision
         result.stage.revision = revision
         return result
     }
