@@ -45,7 +45,7 @@ struct BibleImportTests {
         #expect(outcome.language == "vi")
         #expect(
             outcome.books == [
-                BookInfo(osis: "Gen", ordinal: 1, name: "Sáng-thế Ký (tệp)", chapters: 1),
+                BookInfo(osis: "Gen", ordinal: 1, name: "Sáng-thế Ký", chapters: 1),
                 BookInfo(osis: "John", ordinal: 43, name: "Giăng", chapters: 3),
             ])
         let messages = outcome.warnings.map(\.message)
@@ -69,7 +69,7 @@ struct BibleImportTests {
             ])
         #expect(
             outcome.books == [
-                BookInfo(osis: "Gen", ordinal: 1, name: "Sáng-thế", chapters: 2),
+                BookInfo(osis: "Gen", ordinal: 1, name: "Sáng-thế Ký", chapters: 2),
                 BookInfo(osis: "John", ordinal: 43, name: "Giăng", chapters: 3),
             ])
         #expect(outcome.name == nil)
@@ -90,7 +90,7 @@ struct BibleImportTests {
                 "John 3:17 Câu gộp mười bảy và mười tám.",
             ])
         #expect(outcome.name == "Bản thử Zefania")
-        #expect(outcome.books.map(\.name) == ["Sáng Thế Ký", "Giăng"])
+        #expect(outcome.books.map(\.name) == ["Sáng-thế Ký", "Giăng"])
         let info = outcome.translationInfo(code: "thu-zef", license: BibleLicense.internalUseOnly, now: fixedDate)
         #expect(info.language == "vi")
         #expect(info.name == "Bản thử Zefania")
@@ -152,13 +152,57 @@ struct BibleImportTests {
         #expect(BibleBookCodes.osis(osisID: "JOHN") == "John")
     }
 
+    @Test("Tên sách: tệp ghi tên ngắn, bản dịch tiếng Việt thì lấy tên đầy đủ của danh mục")
+    func catalogNamesForVietnamese() throws {
+        let lines = [
+            "\\id GEN", "\\toc2 Sáng", "\\h Sáng", "\\c 1", "\\v 1 Ban đầu Đức Chúa Trời dựng nên trời đất.",
+            "\\id 1SA", "\\toc2 I Sam", "\\c 1", "\\v 1 Có một người.",
+            "\\id JHN", "\\toc2 Gi", "\\c 1", "\\v 1 Ban đầu có Ngôi Lời.",
+        ]
+        let data = Data(lines.joined(separator: "\n").utf8)
+        let outcome = try USFMImporter().importBible(from: data, filename: "1925.usfm")
+        #expect(outcome.books.map(\.name) == ["Sáng-thế Ký", "I Sa-mu-ên", "Giăng"])
+        #expect(outcome.fileBookNames["Gen"] == "Sáng")
+    }
+
+    @Test("Tên sách: ngôn ngữ tiếng Anh ghi trong tệp thì lấy tên tiếng Anh của danh mục")
+    func catalogNamesForEnglish() throws {
+        var english = BibleCollector(filename: "en.xml")
+        english.language = "eng"
+        english.setBookName("Gen", for: "Gen")
+        english.add(book: "Gen", chapter: 1, verse: 1, text: "In the beginning God created the heaven and the earth.")
+        #expect(try english.finish().books.map(\.name) == ["Genesis"])
+    }
+
+    static let languageTags = [("vi-VN", "Sáng-thế Ký"), ("en_US", "Genesis"), ("VIE", "Sáng-thế Ký")]
+
+    @Test("Tên sách: thẻ ngôn ngữ có vùng (vi-VN, en_US) vẫn nhận đúng ngôn ngữ", arguments: languageTags)
+    func regionTaggedLanguage(language: String, expected: String) throws {
+        var collector = BibleCollector(filename: "a.xml")
+        collector.language = language
+        collector.add(book: "Gen", chapter: 1, verse: 1, text: "In the beginning.")
+        #expect(try collector.finish().books.map(\.name) == [expected])
+    }
+
+    @Test("Tên sách: không xác định được ngôn ngữ thì theo tệp, ưu tiên toc1, rồi h, rồi toc2")
+    func unknownLanguageUsesFileNames() throws {
+        let names = "\\toc2 Gen\n\\h Genesis\n\\toc1 The First Book of Moses"
+        let full = Data("\\id GEN\n\(names)\n\\c 1\n\\v 1 In the beginning.\n".utf8)
+        let outcome = try USFMImporter().importBible(from: full, filename: "a.usfm")
+        #expect(outcome.books.map(\.name) == ["The First Book of Moses"])
+        let header = Data("\\id GEN\n\\toc2 Gen\n\\h Genesis\n\\c 1\n\\v 1 In the beginning.\n".utf8)
+        #expect(try USFMImporter().importBible(from: header, filename: "b.usfm").books.map(\.name) == ["Genesis"])
+        let short = Data("\\id GEN\n\\toc2 Gen\n\\c 1\n\\v 1 In the beginning.\n".utf8)
+        #expect(try USFMImporter().importBible(from: short, filename: "c.usfm").books.map(\.name) == ["Gen"])
+    }
+
     @Test("Đối chiếu tên sách trong tệp với danh mục chuẩn")
     func bookNameDifferences() throws {
         let outcome = try importBible("Bible/mau.usfm")
         let differences = outcome.bookNameDifferences()
         #expect(differences.map(\.osis) == ["Gen"])
         #expect(differences.first?.catalogName == "Sáng-thế Ký")
-        #expect(differences.first?.fileName == "Sáng-thế")
+        #expect(differences.first?.fileName == "Sách Sáng-thế Ký")
         #expect(differences.first?.sameWhenFolded == false)
     }
 

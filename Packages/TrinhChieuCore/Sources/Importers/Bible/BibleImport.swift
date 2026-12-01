@@ -28,7 +28,8 @@ public struct BibleImportOutcome: Sendable {
     public var name: String?
     /// Mã ngôn ngữ ghi trong tệp (nếu có): `vi`, `en`.
     public var language: String?
-    /// Các sách có câu, theo thứ tự quy điển. Tên sách lấy từ tệp; tệp không ghi thì lấy từ danh mục chuẩn.
+    /// Các sách có câu, theo thứ tự quy điển. Tên sách là tên đầy đủ của danh mục chuẩn theo ngôn ngữ của bản dịch;
+    /// không xác định được ngôn ngữ thì lấy tên trong tệp.
     public var books: [BookInfo]
     /// Các câu theo thứ tự quy điển, chương, câu. Chữ đã chuẩn hoá NFC, đã bỏ chú thích và thẻ.
     public var verses: [Verse]
@@ -259,13 +260,25 @@ struct BibleCollector {
         }
         var books: [BookInfo] = []
         var missing: [String] = []
+        // Sách thuộc danh mục: tên đầy đủ của danh mục theo ngôn ngữ, bỏ tên trong tệp (tệp hay ghi tên ngắn như
+        // "Gi", "I Sam"). Tên trong tệp vẫn giữ ở `fileBookNames` để đối chiếu.
+        let naming = Self.namingLanguage(language, verses: verses)
         for book in catalog.books {
             guard let count = chapters[book.osis] else {
                 missing.append(book.nameVi)
                 continue
             }
-            let fallback = (language ?? "vi").hasPrefix("vi") ? book.nameVi : book.nameEn
-            let name = bookNames[book.osis] ?? fallback
+            let name: String
+            switch naming {
+            case "vi":
+                name = book.nameVi
+            case "en":
+                name = book.nameEn
+            case nil:
+                name = bookNames[book.osis] ?? book.nameVi
+            default:
+                name = bookNames[book.osis] ?? book.nameEn
+            }
             books.append(BookInfo(osis: book.osis, ordinal: book.ordinal, name: name, chapters: count))
         }
         if !missing.isEmpty {
@@ -301,6 +314,27 @@ struct BibleCollector {
             }
         }
         return try collector.finish()
+    }
+
+    /// Ngôn ngữ để đặt tên sách: theo tệp nếu có; tệp không ghi (USFM) thì chữ của câu có chữ cái riêng của tiếng
+    /// Việt (ă, đ, ơ, ư, các chữ có dấu thanh) là "vi"; không thì `nil` (dùng tên trong tệp).
+    static func namingLanguage(_ language: String?, verses: [Verse]) -> String? {
+        if let language, !language.trimmingCharacters(in: .whitespaces).isEmpty {
+            // Bỏ phần vùng của thẻ ngôn ngữ: "vi-VN", "en_US".
+            let base = language.split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init) ?? language
+            return BibleImportOutcome.languageCode(base)
+        }
+        let vietnamese = verses.prefix(500).contains { verse in
+            verse.text.unicodeScalars.contains { scalar in
+                switch scalar.value {
+                case 0x0102, 0x0103, 0x0110, 0x0111, 0x01A0, 0x01A1, 0x01AF, 0x01B0, 0x1EA0...0x1EF9:
+                    return true
+                default:
+                    return false
+                }
+            }
+        }
+        return vietnamese ? "vi" : nil
     }
 
     /// Vài mục đầu, thêm "…" khi còn nữa.

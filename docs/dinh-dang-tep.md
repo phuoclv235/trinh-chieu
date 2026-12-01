@@ -241,6 +241,8 @@ Gói `plan` mang theo mọi Cảnh đầu ra tự tạo của thư viện (`look
 
 `inputLive` (TZ.3): bật (`enabled: true`) hoặc tắt nguồn vào làm nền; trường `inputID` là mã nguồn, ví dụ `"zoom-window"`.
 
+`mediaMuted` (T1.15): tắt (`enabled: true`) hoặc bật lại (`enabled: false`) tiếng media đang phát; hình không đổi.
+
 Ghi theo lô mỗi 5 giây và khi đóng ứng dụng. Giai đoạn 1 chỉ ghi, chưa có màn xem lại.
 
 ## 9. Bảng thuật ngữ dịch (`glossary.json`)

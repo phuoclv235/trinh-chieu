@@ -125,7 +125,7 @@ import Foundation
                 }
                 let layer = backgroundLayer(
                     pageBackground, origin: origin, frame: frame, fit: region.fit,
-                    startedAt: state.live?.wentLiveAt ?? now, provider: provider)
+                    startedAt: state.live?.wentLiveAt ?? now, muted: state.mediaMuted, provider: provider)
                 guard var layer else {
                     continue
                 }
@@ -159,7 +159,9 @@ import Foundation
                     continue
                 }
                 let transform = RegionTransform(content: theme.canvasSize, region: frame, fit: region.fit)
-                let items = slideItems(entry.slide, theme: theme, wentLiveAt: position.wentLiveAt, provider: provider)
+                let items = slideItems(
+                    entry.slide, theme: theme, wentLiveAt: position.wentLiveAt, muted: state.mediaMuted,
+                    provider: provider)
                 let placed = items.map { $0.transformed(by: transform) }
                 layers.append(RenderLayer(kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed))
             case .captions:
@@ -222,7 +224,7 @@ import Foundation
 
     private func backgroundLayer(
         _ background: SlideBackground, origin: UUID, frame: PixelRect, fit regionFit: ContentFit, startedAt: Date,
-        provider: any ShowContentProvider
+        muted forceMuted: Bool, provider: any ShowContentProvider
     ) -> RenderLayer? {
         switch background.kind {
         case .none:
@@ -242,8 +244,9 @@ import Foundation
             let item: RenderItem
             if Self.isVideo(url) {
                 let run = playback(origin: origin, mediaID: mediaID, startedAt: startedAt)
+                let muted = (background.muted ?? false) || forceMuted
                 let video = VideoRef(
-                    media: MediaRef(id: mediaID), loop: background.loop ?? true, muted: background.muted ?? false,
+                    media: MediaRef(id: mediaID), loop: background.loop ?? true, muted: muted,
                     playbackID: run.playbackID, startedAt: run.startedAt)
                 item = .video(video, frame: frame, fit: fit)
             } else {
@@ -267,7 +270,7 @@ import Foundation
     }
 
     private func slideItems(
-        _ slide: Slide, theme: Theme, wentLiveAt: Date, provider: any ShowContentProvider
+        _ slide: Slide, theme: Theme, wentLiveAt: Date, muted forceMuted: Bool, provider: any ShowContentProvider
     ) -> [RenderItem] {
         var items: [RenderItem] = []
         for element in slide.elements {
@@ -287,7 +290,7 @@ import Foundation
                 }
                 let key = "video:\(video.id.uuidString):\(Self.stamp(wentLiveAt))"
                 let reference = VideoRef(
-                    media: MediaRef(id: video.mediaID), loop: video.loop, muted: video.muted,
+                    media: MediaRef(id: video.mediaID), loop: video.loop, muted: video.muted || forceMuted,
                     playbackID: UUID(hashing: key), startedAt: wentLiveAt)
                 items.append(.video(reference, frame: video.frame, fit: video.fit))
             case .shape(let shape):
