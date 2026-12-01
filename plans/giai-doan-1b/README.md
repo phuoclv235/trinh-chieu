@@ -193,7 +193,7 @@ Mã: `T1.x` nối tiếp giai đoạn 1; `TZ` là Zoom; `TP` là phiên dịch. 
 | --- | --- | --- | --- | --- | --- |
 | TZ.1 | **Cửa sổ phát.** Đầu ra dạng cửa sổ 16:9 lấy cảnh của đầu ra chính; bật tắt trong Cài đặt, Đầu ra; không cho thu nhỏ; đèn trạng thái trên thanh công cụ; bài hướng dẫn 6 bước chia sẻ trong Zoom. Đo: CPU của Zoom và khung rớt của đầu ra chính khi đang chia sẻ, theo tiêu chí hai mức | T1.12 | Opus 5.5 | Mac | 3 ngày |
 | TZ.2 | **Camera ảo.** Tiện ích Camera Extension nhận khung từ bộ trộn qua IOSurface; cài và gỡ trong Cài đặt; hướng dẫn cho phép từng bước; ký Developer ID bằng tài khoản của Phuoc (cần chứng chỉ Developer ID và mã nhóm trong Xcode trên Mac của Phuoc) | TZ.1 | Opus 5.5 | Mac | 6 ngày |
-| TZ.3 | **Nguồn Zoom.** Chụp cửa sổ Zoom (ScreenCaptureKit), chọn và cắt vùng hình, đưa lên đầu ra như một lớp video trực tiếp bật tắt bằng một phím và thêm được vào chương trình như một mục; xin quyền "Ghi màn hình" có hướng dẫn; mất cửa sổ thì giữ khung cuối, không đen màn; đo trễ hình và khung rớt dưới tải. Thêm loại `RenderItem` cho nguồn trực tiếp (tệp nguy hiểm) | TZ.1 | Opus 5.5 | Mac | 6 ngày |
+| TZ.3 | **Nguồn Zoom.** Chụp cửa sổ Zoom (ScreenCaptureKit), chọn và cắt vùng hình, đưa lên đầu ra làm lớp nền bật tắt bằng một phím (thêm vào chương trình như một mục: đề xuất 22, để giai đoạn 3 vì đổi định dạng tệp); xin quyền "Ghi màn hình" có hướng dẫn; mất cửa sổ thì giữ khung cuối, không đen màn; đo trễ hình và khung rớt dưới tải. Thêm loại `RenderItem` cho nguồn trực tiếp (tệp nguy hiểm) | TZ.1 | Opus 5.5 | Mac | 6 ngày |
 
 Mẫu giao diện cho "Cửa sổ phát", "Camera ảo" trong `design/settings-outputs.html` và nút, mục "Nguồn Zoom" trong `design/live.html` làm trong TZ.1, trước khi code giao diện. Bài hướng dẫn nối tiếng hai chiều qua Wing (mục 3.3) viết cùng TZ.3, sau khi đối chiếu sách hướng dẫn của Wing.
 
@@ -286,7 +286,74 @@ Còn cần Phuoc:
 
 ## 9. Đề xuất thêm
 
-Đã ghi vào `docs/de-xuat.md` (số 17 đến 21): lưu lời gốc và bản dịch của buổi nhóm kèm Nhật ký buổi nhóm; nghe lời giảng và gợi ý câu Kinh Thánh lên màn điều khiển (dùng lại gần hết TP.1 và TP.2); phụ đề song ngữ soạn sẵn cho bài hát; bộ máy phiên dịch dự phòng trên máy khi mất mạng.
+Đã ghi vào `docs/de-xuat.md` (số 17 đến 22): lưu lời gốc và bản dịch của buổi nhóm kèm Nhật ký buổi nhóm; nghe lời giảng và gợi ý câu Kinh Thánh lên màn điều khiển (dùng lại gần hết TP.1 và TP.2); phụ đề song ngữ soạn sẵn cho bài hát; bộ máy phiên dịch dự phòng trên máy khi mất mạng.
+
+## 10. Bổ sung 2026-12-01: tự dàn vị trí các thành phần trên màn LED
+
+Phuoc (2026-12-01): "tôi có thể custom vị trí các thành phần trên màn LED, tham khảo OBS". **Phần này chưa duyệt**; chờ Phuoc chọn phương án ở mục 10.4.
+
+### 10.1 Cách hiểu
+
+Người dùng tự đặt **chỗ và cỡ** của từng thành phần trên một đầu ra: Trang chiếu (chữ bài hát, Kinh Thánh), Nền, Nguồn Zoom, Phụ đề, và sau này camera, đồng hồ, logo. Ví dụ: Nguồn Zoom chiếm hai phần ba bên trái, chữ Kinh Thánh ở cột phải, phụ đề thành dải dưới cùng. Lưu thành nhiều bố cục và đổi bằng một lần bấm. Đây chính là khái niệm **Cảnh đầu ra** (`OutputLook`) đã có trong `docs/thuat-ngu.md` và nằm ở giai đoạn 2 của kế hoạch gốc; yêu cầu này kéo một lát của giai đoạn 2 lên sớm và mở rộng định nghĩa: Cảnh đầu ra không chỉ chọn lớp nào ra đầu ra nào mà còn giữ **vùng** của từng lớp.
+
+### 10.2 Đối chiếu OBS (học chức năng, không chép giao diện hay tên gọi)
+
+| | Nội dung |
+| --- | --- |
+| Lấy | Kéo để dời, kéo tay nắm để đổi cỡ, giữ phím để cắt; hút vào mép, tâm và thành phần khác; danh sách thành phần có thứ tự trên dưới, ẩn hiện, khoá; nhập số chính xác; nhiều bố cục đổi nhanh |
+| Bỏ | Bố cục lồng trong bố cục, chuỗi bộ lọc trên từng nguồn, xoay tự do, chế độ hai màn "xem trước và phát" của OBS (ta đã có Tập dượt) |
+| Làm khác | Thành phần là **vai** chứ không phải tệp: vùng "Trang chiếu" nhận bất cứ bài nào đang chiếu và chữ tự co theo vùng. Mỗi đầu ra một bố cục riêng (LED, cửa sổ phát cho Zoom, màn hình nhắc). **Sửa mà hội chúng không thấy**: chỉnh trên bản nháp, bấm "Áp dụng" mới lên màn. Vùng an toàn và cảnh báo khi phụ đề đè lên chữ |
+
+### 10.3 Phương án
+
+| Phương án | Ưu | Khuyết | Công thêm |
+| --- | --- | --- | --- |
+| **A. Lõi bố cục làm ngay, trình soạn kéo thả làm liền sau.** TB.1: mô hình Cảnh đầu ra có vùng, 4 bố cục dựng sẵn, đổi bố cục bằng lệnh, `SceneResolver` dàn theo vùng. TB.2: trình soạn kéo thả (mẫu `design/` trước) | TP.1 (phụ đề) và TZ.3 (Nguồn Zoom) cắm thẳng vào vùng, không phải làm lại. Có bố cục dùng được sớm, trình soạn đến sau vài ngày | Chặng này dài thêm; `SceneResolver` phức tạp hơn; thêm một loại tệp trong thư viện | TB.1 5 ngày, TB.2 3 ngày mẫu và 6 ngày code: khoảng 14 ngày công, ước thêm 1,5 đến 2 tuần lịch |
+| B. Chỉ bố cục dựng sẵn ở chặng này, trình soạn để giai đoạn 2 | Thêm ít công (5 ngày) | Chưa "tự dàn" được như yêu cầu; chỉ chọn trong 4 đến 6 kiểu có sẵn | 5 ngày |
+| C. Giữ nguyên, làm cả ở giai đoạn 2 | Không đổi lộ trình | Phụ đề và Nguồn Zoom làm với vị trí cố định rồi phải sửa lại khi có bố cục; trái yêu cầu vừa nêu | 0 bây giờ, khoảng 4 ngày làm lại về sau |
+
+**Phuoc chọn A (2026-12-01).** Màn LED của hội trường: **4K (3840×2160), 16:9** (Phuoc cho biết 2026-12-01).
+
+Hệ quả của màn 4K: các số đo trễ và khung hình ở T1.12 và T1.11a phải đo ở đầu ra 3840×2160 trên Mac mini M4 (trước giờ đo ở 1080p); nếu bộ xử lý LED chỉ nhận 4K 30 Hz qua HDMI thì ghi lại để chỉnh tiêu chí. Chưa đo, chưa biết kết quả.
+
+**Khuyến nghị: A.** Phụ đề và Nguồn Zoom là hai thành phần đầu tiên cần đặt chỗ, nên làm lõi bố cục trước chúng là rẻ nhất. `RenderEngine` và hợp đồng `RenderScene` không phải đổi: `SceneResolver` đã là nơi tính toạ độ mọi mục, chỉ cần tính theo vùng.
+
+### 10.4 Thiết kế dự kiến (phương án A)
+
+- **Mô hình** (`CoreModel`, tệp mới trong `Document/`, thuộc nhóm tệp nguy hiểm vì là định dạng tệp): `OutputLook { id, name, canvasSize, regions }`; `LookRegion { component, frame (toạ độ chuẩn hoá 0...1), order, visible, locked, fit, opacity }`; `component`: `slide`, `background`, `captions`, `input(InputSourceID)`. Lưu `looks/<id>.json` trong thư viện, `schemaVersion` 1 (tệp mới, không cần migration; ghi vào `docs/dinh-dang-tep.md`).
+- **Khung vẽ theo đầu ra:** `canvasSize` của Cảnh đầu ra là cỡ điểm ảnh thật của đầu ra đó (LED dị hình thì nhập số). Việc này đóng luôn đề xuất 4 ("khung vẽ kích thước tuỳ ý").
+- **Dàn trang chiếu vào vùng:** trang soạn trên khung vẽ của mẫu (ví dụ 1920×1080) được co đều vào vùng "Trang chiếu" (giữ tỉ lệ, căn giữa), cỡ chữ co theo cùng hệ số; nền của trang phủ vùng "Nền".
+- **Lệnh:** `setLook(CaptionTarget..., lookID)` cho từng đầu ra (tên kiểu đích sẽ đổi thành tên chung cho cả phụ đề lẫn bố cục khi viết đặc tả). Đổi bố cục khi đang chiếu: hoà tan theo thời lượng của mẫu.
+- **Bố cục dựng sẵn:** Toàn màn; Nguồn bên trái, chữ bên phải; Nguồn toàn màn, chữ dải dưới; Chữ toàn màn, phụ đề dải dưới.
+- **Trình soạn (TB.2):** một thẻ mới trong Cài đặt, Đầu ra (hoặc màn riêng, quyết ở mẫu): khung vẽ đúng tỉ lệ đầu ra, kéo, đổi cỡ, hút (dùng lại `CanvasSnapping` của trình soạn trang T1.9), danh sách thành phần có ẩn hiện và khoá, ô số X, Y, Rộng, Cao theo điểm ảnh, hình đang chiếu thật làm nền để nhìn, "Áp dụng" và "Hoàn tác".
+- **Ảnh hưởng tới task đã có đặc tả:** TP.1 PR 2 lấy vùng phụ đề từ Cảnh đầu ra thay cho `CaptionRegion` cố định; TZ.3 PR 1 vẽ Nguồn Zoom vào vùng `input` của Cảnh đầu ra (không có vùng thì phủ kín như đặc tả hiện tại). Hai đặc tả đã ghi sẵn điểm nối này để làm trước hay sau TB.1 đều không phải viết lại. TP.1m thêm một màn mẫu cho trình soạn bố cục.
+- **Thứ tự mới của chuỗi Linux:** TP.1m, TP.1 PR 1, **TB.1**, TP.1 PR 2, TZ.3 PR 1, TP.3... Chuỗi Mac: sau TZ.3 PR 2 là **TB.2**.
+
+## 11. Sửa nội dung ở cửa sổ riêng khi đang chiếu (Phuoc yêu cầu và chọn phương án A 2026-12-01)
+
+Lời Phuoc: "Phần sửa lời, nội dung slide... cũng nên bật cửa sổ riêng để tiện edit khi đang chiếu".
+
+### 11.1 Hiện trạng
+
+Trình soạn (T1.9) là một **chế độ** của cửa sổ chính: bấm sang Soạn thảo thì lưới trang, chương trình và xem trước của chế độ Trực tiếp biến mất. Người điều khiển không thể vừa sửa vừa theo dõi buổi nhóm. Thêm nữa, sửa bài đang lên màn thì đầu ra đổi theo **ngay từng chữ** (đặc tả T1.9), nên hội chúng thấy cả lúc gõ dở.
+
+### 11.2 Phương án
+
+| Phương án | Ưu | Khuyết | Công thêm |
+| --- | --- | --- | --- |
+| **A. Cửa sổ Soạn thảo riêng, đủ tính năng, kèm "sửa nháp rồi Áp dụng" cho bài đang lên màn.** Mở bằng nút trên trang, mục chương trình hoặc `⌘E`; cửa sổ chính giữ nguyên chế độ Trực tiếp. Bài đang lên màn thì sửa trên bản nháp, bấm "Áp dụng" (`⌘↩`) mới lên màn, có "Bỏ nháp" | Vừa sửa vừa điều khiển; hội chúng không thấy chữ gõ dở; dùng lại toàn bộ trình soạn T1.9; cùng cách làm với trình soạn Cảnh đầu ra | Phải tách trạng thái trình soạn theo từng cửa sổ, phân phím giữa hai cửa sổ (phím `→`, `Space` chỉ điều khiển khi cửa sổ chính đang nhận phím); đổi hành vi "sửa là lên ngay" đã duyệt ở T1.9 | Mẫu 1 ngày, code 5 ngày (Mac) |
+| B. Bảng "Sửa nhanh" nổi, chỉ sửa chữ của trang đang chọn | Nhẹ, nhanh làm; đủ cho sửa lỗi chính tả | Không đổi được bố cục, kiểu chữ, thứ tự hát; vẫn phải sang chế độ Soạn thảo cho việc lớn | Mẫu 0,5 ngày, code 2 ngày |
+| C. Giữ chế độ như hiện nay | Không tốn công | Không đáp ứng yêu cầu | 0 |
+
+**Phuoc chọn A (2026-12-01).** Khuyến nghị ban đầu: A, làm ngay sau T1.12 (lúc đó trình soạn vừa được kiểm gộp trên Mac) và trước buổi nhóm thật T1.11a. Chuỗi Mac dài thêm khoảng 1 tuần lịch; chuỗi Linux (phụ đề, bố cục) không bị ảnh hưởng.
+
+### 11.3 Thiết kế dự kiến (phương án A, mã task T1.14)
+
+- Mỗi cửa sổ Soạn thảo sửa **một** bộ trình chiếu; mở lại bài đang mở thì đưa cửa sổ đó lên trước. Tối đa 3 cửa sổ cùng lúc. Chế độ Soạn thảo trong cửa sổ chính vẫn còn cho lúc chuẩn bị trước buổi nhóm.
+- Trạng thái `PresentationEditing` và `UndoManager` tách theo cửa sổ. Phím điều khiển buổi nhóm (`LiveKeyMonitor`) chỉ nhận khi cửa sổ chính là cửa sổ nhận phím; riêng các phím Xoá lớp nhận ở mọi cửa sổ của Hệ thống (danh sách phím chốt ở đặc tả).
+- **Sửa nháp:** khi bộ trình chiếu đang lên màn hoặc nằm trong chương trình đang chạy, cửa sổ hiện dải "Đang lên màn: sửa trên bản nháp" với nút "Áp dụng" và "Bỏ nháp". Bản nháp tự lưu ra `.cache/drafts/` để không mất khi sập. Áp dụng thì lớp chữ hoà tan, nền không nháy, trang đang chiếu giữ nguyên vị trí (theo mã trang; nếu trang đó bị xoá thì giữ trang gần nhất phía trước). Bài không lên màn thì lưu thẳng như cũ.
+- Không đổi định dạng tệp, không đổi `ShowCommand` (dùng `contentDidChange` đã có). Có tuỳ chọn Cài đặt "Sửa bài đang lên màn: Áp dụng thủ công (mặc định) hoặc Cập nhật ngay".
+- Mẫu HTML trong `design/` phải được Phuoc duyệt trước khi code (dải nháp, nút mở cửa sổ ở lưới trang).
 
 ## Trạng thái
 
@@ -296,12 +363,15 @@ Còn cần Phuoc:
 | T1.13 | Viết khi có tệp của Phuoc | Chờ tệp | |
 | T1.11a | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 2 | Chờ T1.12 | |
 | T1.11b | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 1 | Chờ TP.5 | |
-| TZ.1 | [TZ.1-cua-so-phat.md](TZ.1-cua-so-phat.md) | Sẵn sàng mở (PR 1 mẫu làm được ngay, PR 2 sau T1.12) | |
-| TZ.2 | Chưa viết (Fable 5.2, trước khi TZ.1 xong) | | |
-| TZ.3 | Chưa viết (Fable 5.2, trước khi TZ.1 xong) | | |
+| TZ.1 | [TZ.1-cua-so-phat.md](TZ.1-cua-so-phat.md) | PR 1 (mẫu) đã merge; PR 2 chờ T1.12 | #36 |
+| TZ.2 | [TZ.2-camera-ao.md](TZ.2-camera-ao.md) | Chờ TZ.1 | |
+| TZ.3 | [TZ.3-nguon-zoom.md](TZ.3-nguon-zoom.md) | Chờ TZ.1; không chạy cùng lúc với TP.1 PR 2 | |
 | TP.0 | [TP.0-ban-thu-phien-dich.md](TP.0-ban-thu-phien-dich.md) | Chờ bản ghi âm và khoá API | |
-| TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Sẵn sàng mở | |
-| TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | Sẵn sàng mở | |
+| TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Đã merge (mẫu Phiên dịch và mẫu trình soạn Cảnh đầu ra); chờ Phuoc chọn kiểu phụ đề | #37, #39 |
+| TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | PR 1 đang mở; PR 2 chờ TB.1 | #40 |
+| TB.1 | [TB.1-loi-bo-cuc-dau-ra.md](TB.1-loi-bo-cuc-dau-ra.md) | Đã duyệt phương án A; mở sau TP.1 PR 1, trước TP.1 PR 2 và TZ.3 PR 1 | |
+| T1.14 | [T1.14-cua-so-soan-thao.md](T1.14-cua-so-soan-thao.md) | PR 1 (mẫu, Linux) sẵn sàng mở; PR 2, PR 3 chờ T1.12 | |
+| TB.2 | Chưa viết (Fable 5.2; mẫu trình soạn đã có ở #39, chờ Phuoc duyệt mẫu) | Chờ TB.1 và TZ.3 PR 2 | |
 | TP.2 đến TP.7 | Chưa viết (Fable 5.2, sau kết luận TP.0 và mẫu TP.1m) | | |
 
 Mỗi task xong: cập nhật bảng này trong cùng PR.
