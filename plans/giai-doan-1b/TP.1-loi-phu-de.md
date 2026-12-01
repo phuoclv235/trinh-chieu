@@ -200,7 +200,7 @@ public struct CaptionState: Sendable, Equatable {
 
 - `ScenePublication` thêm `public var broadcast: RenderScene` (hình cho cửa sổ phát và camera ảo). Khi giải mã bản cũ thiếu trường này: lấy bằng `program`. `AppSceneSink` (TZ.1 đang gửi `program` cho vai `.broadcast`) đổi sang gửi `broadcast`.
 - `SceneResolver`: với mỗi nơi trong `state.captions.visible` có dòng cho ngôn ngữ của nơi đó, thêm vào cuối `layers` một `RenderLayer(kind: .message, contentID: <UUID băm ổn định từ các dòng>, items: [...])`:
-  - một `RenderItem.color` làm dải nền và một `RenderItem.text` cho các dòng (nối bằng xuống dòng), trong vùng `CaptionRegion`: ngang cách mép 5% (vùng an toàn), đáy cách mép dưới 5%, cao tối đa 18% khung vẽ.
+  - một `RenderItem.color` làm dải nền và một `RenderItem.text` cho các dòng (nối bằng xuống dòng), trong vùng `CaptionRegion`: ngang cách mép 5% (vùng an toàn), đáy cách mép dưới 5%, cao tối đa 18% khung vẽ. Vùng này phải được lấy qua **một hàm duy nhất** `captionFrame(for target: CaptionTarget, canvas: PixelSize) -> PixelRect` trong `SceneResolver`, hiện trả giá trị cố định trên: khi có Cảnh đầu ra có vùng (`README.md` mục 10, task TB.1) hàm này đọc vùng `captions` của bố cục, phần còn lại không đổi.
   - Kiểu chữ mặc định ("kiểu A" ở TP.1m, đổi được sau khi Phuoc chọn): phông và màu chữ của ô thân trong mẫu trình bày đang dùng, cỡ 4,2% chiều cao khung, căn giữa, co chữ tối thiểu 70%; nền `RGBA` than chì alpha 70%.
   - `transition` của lớp phụ đề: cắt (không hoà tan) để chữ không nhoè khi cuộn.
 - `RenderScene.swift` **không đổi**. Kiểm lại rằng `RenderEngine` vẽ đúng lớp `message` nằm trên `slide` và đổi `contentID` của lớp này không kích hoạt chuyển cảnh của lớp `slide` (nếu không đúng: dừng, báo coordinator, không tự sửa hợp đồng).
