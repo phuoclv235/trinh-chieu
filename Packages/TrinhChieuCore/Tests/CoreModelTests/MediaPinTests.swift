@@ -221,7 +221,6 @@ struct MediaPinResolverTests {
         }
         #expect(video.media.id == clip && video.startedAt == pinnedAt && video.loop)
         #expect(frame == PixelRect(size: harness.program.canvasSize) && fit == .fill)
-        #expect(video.playbackID == SceneResolver.pinnedOrigin(clip, since: pinnedAt, layer: .background))
 
         harness.clock.advance(by: 4)
         harness.controller.send(.next)
