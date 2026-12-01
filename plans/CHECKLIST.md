@@ -92,7 +92,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 ### 4.2 Dùng thường xuyên: Zoom hai chiều, bố cục LED, sửa khi đang chiếu (chặng 1b)
 
 - [ ] **T1.17 Khung Media song song với khung Trang chiếu** ở chế độ Trực tiếp: ba lớp Lớp phủ, Trang chiếu, Nền; bấm media là lên lớp đang chọn (Nền hoặc Lớp phủ), chữ giữ nguyên; ghim qua các trang; hàng Hay dùng với phím `⌃1` đến `⌃9`. PR 1 mẫu (Linux) **xong, Phuoc duyệt bố trí A 2026-12-02** (PR #64; `design/live.html`, ảnh `design/screenshots/live-media-*`, ghi chú ở `design/README.md` mục T1.17); [đặc tả](giai-doan-1b/T1.17-khung-media-song-song.md). PR 2 lõi (Linux), PR 3 Mac: *Sẵn sàng*
-- [ ] **T1.18 Lớp Âm thanh cơ bản**: lớp thứ tư không có hình; bấm tệp âm thanh là phát, hình không đổi; F4 mờ dần rồi dừng, `⇧F4` cắt ngay; lặp, hàng chờ đơn giản; gắn nhạc vào mục chương trình, tự phát là tuỳ chọn mặc định tắt. PR 1 lõi (Linux) *Sẵn sàng:* [đặc tả](giai-doan-1b/T1.18-lop-am-thanh.md). PR 2 phát tiếng và giao diện (Mac): *Sẵn sàng sau PR 1 (mẫu T1.17 đã duyệt)*. Bộ trộn, EQ, chọn cặp kênh vẫn ở giai đoạn 3
+- [ ] **T1.18 Lớp Âm thanh cơ bản**: lớp thứ tư không có hình; bấm tệp âm thanh là phát, hình không đổi; F4 mờ dần rồi dừng, `⇧F4` cắt ngay; lặp, hàng chờ đơn giản; gắn nhạc vào mục chương trình, tự phát là tuỳ chọn mặc định tắt. PR 1 lõi (Linux) **xong (#65)**: sáu lệnh, `AudioLayerState`, hàng chờ, nhạc của mục, `audioClearAction` cho F4, `AudioSink`; Tập dượt bỏ qua lệnh phát (không giữ rồi xả); [đặc tả](giai-doan-1b/T1.18-lop-am-thanh.md). PR 2 phát tiếng và giao diện (Mac): *Sẵn sàng*. Bộ trộn, EQ, chọn cặp kênh vẫn ở giai đoạn 3
 - [x] TZ.1 PR 1 Mẫu Cửa sổ phát (#36)
 - [x] TZ.1 PR 2 Cửa sổ phát cho Zoom (#59)
 - [x] TZ.3 PR 1 Lõi Nguồn Zoom (#47)
@@ -121,7 +121,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ### 4.4 AI
 
 - [x] TP.1m Mẫu giao diện phiên dịch (#37, #39); TP.1 Lõi phụ đề (#40, #46); TP.3a Phiên phụ đề và công cụ chạy lại (#49, #50)
-- [ ] TP.0 Bản thử đo chọn nhà cung cấp. Mac. *Chờ 3 bản ghi âm và khoá API dùng thử*
+- [ ] TP.0 Bản thử đo chọn nhà cung cấp. Công cụ `SpeechProbe` **xong (#63)**: Soniox, Deepgram, Speechmatics (thay Google Chirp vì chỉ có gRPC), Gemini Live; dịch bằng Claude Haiku, Sonnet. Phuoc đã gửi 2 bản ghi (Anh 53 s, Việt 51 s) và lưu khoá Gemini, Anthropic. *Đang chờ phiên Mac chạy đo*; kết quả vào `docs/ket-qua-ban-thu-phien-dich.md`
 - [ ] TP.7 Trang phụ đề trên điện thoại: phần máy chủ web và trang không phụ thuộc nhà cung cấp, làm trước trên Linux. *Chờ đặc tả*
 - [ ] TP.2 Thu tiếng và nhận dạng. Mac. *Sau TP.0*
 - [ ] TP.3b Bộ chuyển đổi dịch. Linux. *Sau TP.0*
@@ -150,7 +150,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  T1.17 PR 1 (mẫu) ► T1.18 PR 1 ► TB.3 PR 1, PR 2 ► TD.3 ► TP.7 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
+Chuỗi Linux:  T1.17 PR 1 (mẫu) ► T1.18 PR 1 ► TR.1, TR.2 lõi ► T1.17 PR 2 ► TB.3 PR 1, PR 2 ► TD.3 ► TP.7 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
 Chuỗi Mac:    đợt 1 ► đợt 2 ► đợt 3 ► đợt 4 (đợt nào đủ điều kiện trước thì chạy trước)
 ```
 
@@ -190,5 +190,5 @@ Không việc nào chặn chuỗi Linux.
 - [ ] Bật Mac cho đợt 1 và bấm cho phép "Ghi màn hình"
 - [ ] Chứng chỉ Developer ID trong Xcode (chặn TZ.2)
 - [ ] Một buổi ở hội trường với Mac mini M4 và màn LED (chặn T1.11a, T1.16)
-- [ ] Ba bản ghi âm 10 đến 15 phút và khoá API dùng thử (chặn TP.0 và nửa sau phiên dịch)
+- [ ] Ba bản ghi âm 10 đến 15 phút và khoá API dùng thử (chặn TP.0 và nửa sau phiên dịch). Đã có 2 bản ngắn và khoá Gemini, Anthropic (2026-12-01); đủ để đo bước đầu
 - [ ] Tệp Bản Hiệu Đính 2010 (chặn T1.13)
