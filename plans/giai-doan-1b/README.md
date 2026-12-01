@@ -2,7 +2,7 @@
 
 Lập ngày 2026-12-01 (Fable 5.2) theo lời Phuoc: "Ưu tiên làm các chức năng chính trước, với Zoom và chức năng tích hợp phiên dịch trực tiếp AI".
 
-**Trạng thái: chờ Phuoc duyệt.** Phuoc đã trả lời bốn câu hỏi ngày 2026-12-01 (mục 8); bản này đã cập nhật theo các trả lời đó. Đây là bản kế hoạch, chưa phải đặc tả để code. Không task nào ở đây được code cho tới khi Phuoc ghi "Duyệt". Sau khi duyệt, mỗi task Zoom và phiên dịch được viết thành một tệp đặc tả riêng trong thư mục này (Fable 5.2 viết, Opus 5.5 code), giống cách làm ở `plans/giai-doan-0-1/`.
+**Trạng thái: Phuoc đã duyệt ngày 2026-12-01.** Phuoc cũng đã trả lời bốn câu hỏi và xác nhận phần âm thanh (mục 8). Đặc tả từng task nằm cùng thư mục này; task chưa có tệp đặc tả thì chưa được code.
 
 ## 1. Tóm tắt
 
@@ -85,7 +85,18 @@ Cả B và C lấy chung texture của bộ trộn, đúng thiết kế "một h
 | Thiết bị âm thanh ảo có sẵn (BlackHole) | Miễn phí, không cần bàn trộn | Cài thêm phần mềm ngoài; người trực phải hiểu định tuyến |
 | Tự viết thiết bị âm thanh ảo | Trọn vẹn | Chạy trong dịch vụ âm thanh của hệ thống, lỗi là ảnh hưởng cả máy; công lớn |
 
-**Khuyến nghị:** dùng đường bàn trộn ở chặng này (giả định hội trường có bàn trộn âm). Thiết bị âm thanh ảo và mix-minus giữ ở giai đoạn 3 và 4 như kế hoạch gốc.
+**Khuyến nghị:** dùng đường bàn trộn ở chặng này. Thiết bị âm thanh ảo và mix-minus bằng phần mềm giữ ở giai đoạn 3 và 4 như kế hoạch gốc.
+
+**Phuoc xác nhận (2026-12-01): bàn trộn là Behringer Wing 48 kênh.** Theo hiểu biết của tôi (chưa đối chiếu sách hướng dẫn, kiểm lại ở TZ.3), Wing có sẵn giao tiếp âm thanh USB 48 vào 48 ra, nên một sợi USB từ Wing vào Mac mini là đủ, không cần mua thêm thiết bị. Sơ đồ đề nghị:
+
+| Đường | Từ | Tới | Ghi chú |
+| --- | --- | --- | --- |
+| Tiếng buổi nhóm lên Zoom | Wing: một bus riêng "Gửi Zoom" gồm mọi thứ **trừ** kênh tiếng Zoom về | Wing USB ra 1 và 2, Zoom chọn Wing làm micro | Mix-minus làm ngay trên Wing. Zoom chỉ đọc hai kênh đầu của thiết bị |
+| Tiếng media của Hệ thống | Hệ thống phát ra thiết bị Wing (USB vào Wing 1 và 2) | Một cặp kênh trên Wing | Dùng cài đặt thiết bị âm thanh đã có ở T1.7 |
+| Tiếng người trên Zoom về hội trường | Zoom chọn loa là **cổng tai nghe 3,5 mm của Mac mini** | Cổng Aux của Wing, thành một kênh riêng | Phải tách khỏi tiếng media: Zoom và Hệ thống đều phát vào hai kênh đầu của một thiết bị, nếu cùng chọn Wing thì hai tiếng trộn vào nhau và không làm mix-minus được |
+| Tiếng cho phiên dịch | Wing: một bus "Lời nói" chỉ gồm micro người giảng và người thông dịch, không nhạc, không vang | Wing USB ra 3 | Tiếng khô, sạch nhạc là yếu tố cải thiện nhận dạng nhiều nhất. Vì vậy TP.2 phải cho chọn **kênh** của thiết bị nhiều kênh, không chỉ chọn thiết bị |
+
+Ưu: không thêm phần cứng, không viết thiết bị âm thanh ảo, tiếng phiên dịch sạch. Khuyết: cần người phụ trách âm thanh cài hai bus trên Wing một lần và lưu vào cảnh của bàn; tiếng Zoom về đi đường analog. Cho Hệ thống chọn cặp kênh phát (để Zoom và media cùng đi USB) là đề xuất 21 ở `docs/de-xuat.md`.
 
 ### 3.4 Đưa người trên Zoom lên màn hội trường (Phuoc chốt cần, 2026-12-01)
 
@@ -98,7 +109,7 @@ Cả B và C lấy chung texture của bộ trộn, đúng thiết kế "một h
 
 **Khuyến nghị: chụp cửa sổ Zoom** (task TZ.3). Đây là lát đầu tiên của hạ tầng "nguồn vào" giai đoạn 3, làm đúng hợp đồng để camera và NDI sau này dùng lại. Cần thêm một loại `RenderItem` cho nguồn trực tiếp (tệp nguy hiểm `RenderScene.swift`): nguồn chỉ có trên máy chủ, đúng "đường phụ" đã ghi ở `docs/kien-truc.md` mục 7.
 
-Tiếng hai chiều: tiếng Zoom ra loa hội trường qua bàn trộn; đường trả về Zoom là một đường phụ của bàn trộn **không chứa tiếng Zoom** (mix-minus làm trên bàn trộn) để người trên Zoom không nghe vọng. Mix-minus bằng phần mềm giữ ở giai đoạn 3 và 4. Trễ hình của nguồn Zoom lên màn (ước 3 đến 5 khung) phải đo ở TZ.3 để khớp miệng với tiếng.
+Tiếng hai chiều: theo sơ đồ Wing ở mục 3.3 (tiếng Zoom về qua cổng tai nghe vào Aux của Wing; bus "Gửi Zoom" không chứa kênh đó nên người trên Zoom không nghe vọng). Mix-minus bằng phần mềm giữ ở giai đoạn 3 và 4. Trễ hình của nguồn Zoom lên màn (ước 3 đến 5 khung) phải đo ở TZ.3 để khớp miệng với tiếng.
 
 ## 4. Phiên dịch trực tiếp bằng AI
 
@@ -184,7 +195,7 @@ Mã: `T1.x` nối tiếp giai đoạn 1; `TZ` là Zoom; `TP` là phiên dịch. 
 | TZ.2 | **Camera ảo.** Tiện ích Camera Extension nhận khung từ bộ trộn qua IOSurface; cài và gỡ trong Cài đặt; hướng dẫn cho phép từng bước; ký Developer ID bằng tài khoản của Phuoc (cần chứng chỉ Developer ID và mã nhóm trong Xcode trên Mac của Phuoc) | TZ.1 | Opus 5.5 | Mac | 6 ngày |
 | TZ.3 | **Nguồn Zoom.** Chụp cửa sổ Zoom (ScreenCaptureKit), chọn và cắt vùng hình, đưa lên đầu ra như một lớp video trực tiếp bật tắt bằng một phím và thêm được vào chương trình như một mục; xin quyền "Ghi màn hình" có hướng dẫn; mất cửa sổ thì giữ khung cuối, không đen màn; đo trễ hình và khung rớt dưới tải. Thêm loại `RenderItem` cho nguồn trực tiếp (tệp nguy hiểm) | TZ.1 | Opus 5.5 | Mac | 6 ngày |
 
-Mẫu giao diện cho "Cửa sổ phát", "Camera ảo" trong `design/settings-outputs.html` và nút, mục "Nguồn Zoom" trong `design/live.html` làm trong TZ.1, trước khi code giao diện. Bài hướng dẫn nối tiếng hai chiều qua bàn trộn (mục 3.4) viết cùng TZ.3.
+Mẫu giao diện cho "Cửa sổ phát", "Camera ảo" trong `design/settings-outputs.html` và nút, mục "Nguồn Zoom" trong `design/live.html` làm trong TZ.1, trước khi code giao diện. Bài hướng dẫn nối tiếng hai chiều qua Wing (mục 3.3) viết cùng TZ.3, sau khi đối chiếu sách hướng dẫn của Wing.
 
 ### 5.3 Chặng 3: phiên dịch trực tiếp Anh và Việt
 
@@ -193,7 +204,7 @@ Mẫu giao diện cho "Cửa sổ phát", "Camera ảo" trong `design/settings-o
 | TP.0 | **Bản thử đo.** Công cụ dòng lệnh trong `ProbeApp` chạy các bản ghi âm (Việt, Anh, xen kẽ) qua 3 dịch vụ nhận dạng và 2 đến 3 cách dịch ở mục 4.2, 4.3; đo dưới tải chuẩn (Zoom và Chrome). Kết quả và khuyến nghị chọn nhà cung cấp: `docs/ket-qua-ban-thu-phien-dich.md` | Bản ghi âm và khoá API dùng thử | Opus 5.5 đo, Fable 5.2 kết luận | Mac | 4 ngày |
 | TP.1m | **Mẫu giao diện** trong `design/`: bảng Phiên dịch ở cột phải chế độ Trực tiếp (mức âm, nguồn tiếng, lời gốc kèm nhãn ngôn ngữ, bản dịch, Bật, Tạm dừng, chặn dòng), tab Cài đặt "Phiên dịch", kiểu vùng phụ đề trên đầu ra, trang phụ đề điện thoại. Gửi Phuoc xem | Không | Opus 5.5 | Linux | 3 ngày |
 | TP.1 | **Lõi phụ đề** (target mới `LiveCaption` trong `TrinhChieuCore`, test trên Linux): mô hình đoạn phụ đề có nhãn ngôn ngữ, định tuyến ngôn ngữ đích theo từng nơi hiển thị, bộ ghép dòng (2 dòng, ngắt theo cụm từ tiếng Việt bằng `VietText`, theo từ với tiếng Anh, quy tắc "đã lên thì không sửa"), bảng thuật ngữ hai chiều, nhận địa chỉ câu Kinh Thánh trong lời nói tiếng Việt và tiếng Anh (dùng lại `Scripture`), hai giao thức bộ máy, lệnh và trạng thái mới trong `ShowCommand`, `ShowState` (tệp nguy hiểm), lớp phụ đề trong `SceneResolver` (dùng `LayerKind.message` đã có) | Duyệt kế hoạch | Opus 5.5 | Linux | 6 ngày |
-| TP.2 | **Thu tiếng và nhận dạng** (target mới phía Mac): chọn nguồn tiếng (thiết bị vào, hoặc tiếng của ứng dụng Zoom qua ScreenCaptureKit), đồng hồ mức âm, phát hiện có tiếng nói, bộ chuyển đổi cho dịch vụ đã chọn ở TP.0, nối lại khi rớt mạng, báo trạng thái | TP.0, TP.1 | Opus 5.5 | Mac | 4 ngày |
+| TP.2 | **Thu tiếng và nhận dạng** (target mới phía Mac): chọn nguồn tiếng (thiết bị vào **và kênh** của thiết bị nhiều kênh như Wing USB, hoặc tiếng của ứng dụng Zoom qua ScreenCaptureKit), đồng hồ mức âm, phát hiện có tiếng nói, bộ chuyển đổi cho dịch vụ đã chọn ở TP.0, nối lại khi rớt mạng, báo trạng thái | TP.0, TP.1 | Opus 5.5 | Mac | 4 ngày |
 | TP.3 | **Dịch hai chiều:** bộ chuyển đổi cho bộ dịch đã chọn, bảng thuật ngữ Tin Lành Anh và Việt mặc định, cửa sổ ngữ cảnh, khoá API trong Keychain, thay nguyên văn câu Kinh Thánh | TP.0, TP.1 | Opus 5.5 | Linux phần lớn | 4 ngày |
 | TP.4 | **Giao diện phiên dịch** theo mẫu TP.1m: bảng ở chế độ Trực tiếp, tab Cài đặt, phím bật tắt, tự nghỉ khi chiếu bài hát | TP.1m đã xem, TP.2, TP.3 | Opus 5.5 | Mac | 5 ngày |
 | TP.5 | **Phụ đề lên đầu ra:** bật theo từng đầu ra (chính, cửa sổ phát và camera ảo, màn hình nhắc), mỗi đầu ra một ngôn ngữ đích, đo dựng lại chữ mỗi giây không ăn ngân sách khung dưới tải | TP.4, TZ.1 | Opus 5.5 | Mac | 3 ngày |
@@ -264,18 +275,36 @@ Phuoc trả lời ngày 2026-12-01: "Dịch Anh Việt qua lại, nên dùng API
 | Tài khoản Apple Developer | Đã có | TZ.2 hết bị chặn, làm ngay sau TZ.1 |
 | Zoom một hay hai chiều | Hai chiều | Mục 3.4, task TZ.3 |
 
+Phuoc xác nhận thêm cùng ngày: hội trường có bàn trộn âm **Behringer Wing 48 kênh**; Zoom là **bản họp thường**; và ghi **"duyệt"** cho kế hoạch.
+
 Còn cần Phuoc:
 
-1. **Ghi "Duyệt"** để tôi viết đặc tả từng task và mở code.
-2. Gửi: tệp Bản Hiệu Đính 2010; bản ghi âm để đo (10 đến 15 phút giảng tiếng Việt, và nếu có, một đoạn tiếng Anh hoặc có thông dịch).
-3. Trước TP.0: tạo khoá API dùng thử của các dịch vụ được đo (tôi gửi danh sách và hướng dẫn từng bước khi tới task; khoá do bạn giữ, lưu trong Keychain trên Mac của bạn, không vào repo).
-4. Trước TZ.2: Xcode trên Mac đã đăng nhập tài khoản Apple Developer và có chứng chỉ Developer ID.
-
-Giả định tôi dùng, sửa nếu sai: hội trường có bàn trộn âm với một đường ra phụ về Mac; gói Zoom đang dùng là bản họp thường (không phải Zoom Rooms).
+1. Gửi tệp Bản Hiệu Đính 2010 (cho T1.13).
+2. Cho TP.0: ba bản ghi âm 10 đến 15 phút (giảng tiếng Việt, giảng tiếng Anh, có thông dịch xen kẽ), tốt nhất thu từ Wing qua USB; sửa giúp bản chép chuẩn 3 phút mỗi bản; tạo khoá API dùng thử theo hướng dẫn thread code gửi.
+3. Trước TZ.2: Xcode trên Mac đã đăng nhập tài khoản Apple Developer và có chứng chỉ Developer ID.
+4. Xem mẫu giao diện phiên dịch (TP.1m) và chọn kiểu phụ đề.
 
 ## 9. Đề xuất thêm
 
-Đã ghi vào `docs/de-xuat.md` (số 17 đến 20): lưu lời gốc và bản dịch của buổi nhóm kèm Nhật ký buổi nhóm; nghe lời giảng và gợi ý câu Kinh Thánh lên màn điều khiển (dùng lại gần hết TP.1 và TP.2); phụ đề song ngữ soạn sẵn cho bài hát; bộ máy phiên dịch dự phòng trên máy khi mất mạng.
+Đã ghi vào `docs/de-xuat.md` (số 17 đến 21): lưu lời gốc và bản dịch của buổi nhóm kèm Nhật ký buổi nhóm; nghe lời giảng và gợi ý câu Kinh Thánh lên màn điều khiển (dùng lại gần hết TP.1 và TP.2); phụ đề song ngữ soạn sẵn cho bài hát; bộ máy phiên dịch dự phòng trên máy khi mất mạng.
+
+## Trạng thái
+
+| Mã | Đặc tả | Trạng thái | PR |
+| --- | --- | --- | --- |
+| T1.12 | [T1.12-phien-kiem-gop-tren-mac.md](T1.12-phien-kiem-gop-tren-mac.md) | Sẵn sàng mở | |
+| T1.13 | Viết khi có tệp của Phuoc | Chờ tệp | |
+| T1.11a | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 2 | Chờ T1.12 | |
+| T1.11b | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 1 | Chờ TP.5 | |
+| TZ.1 | [TZ.1-cua-so-phat.md](TZ.1-cua-so-phat.md) | Sẵn sàng mở (PR 1 mẫu làm được ngay, PR 2 sau T1.12) | |
+| TZ.2 | Chưa viết (Fable 5.2, trước khi TZ.1 xong) | | |
+| TZ.3 | Chưa viết (Fable 5.2, trước khi TZ.1 xong) | | |
+| TP.0 | [TP.0-ban-thu-phien-dich.md](TP.0-ban-thu-phien-dich.md) | Chờ bản ghi âm và khoá API | |
+| TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Sẵn sàng mở | |
+| TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | Sẵn sàng mở | |
+| TP.2 đến TP.7 | Chưa viết (Fable 5.2, sau kết luận TP.0 và mẫu TP.1m) | | |
+
+Mỗi task xong: cập nhật bảng này trong cùng PR.
 
 ## Nguồn đã đọc (2026-12-01)
 
