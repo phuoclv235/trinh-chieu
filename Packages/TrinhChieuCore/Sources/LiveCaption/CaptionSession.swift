@@ -442,10 +442,10 @@ public actor CaptionSession {
             case .waiting(let request) = jobs[index].state
         else { return }
         var units = jobs[index].units
-        var words = TextWords.split(request.text).count
+        var words = TextWords.pieces(request.text).count
         var end = index + 1
         while end < jobs.count, jobs[end].isWaiting, jobs[end].first.language == request.source {
-            let count = jobs[end].units.reduce(0) { $0 + TextWords.split($1.text).count }
+            let count = jobs[end].units.reduce(0) { $0 + TextWords.pieces($1.text).count }
             guard words + count <= configuration.backlogMergeWords else { break }
             units += jobs[end].units
             words += count

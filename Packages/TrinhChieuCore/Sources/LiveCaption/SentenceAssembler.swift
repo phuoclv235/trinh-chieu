@@ -93,7 +93,7 @@ public struct SentenceAssembler: Sendable {
     /// Đưa một đoạn `isFinal` vào; trả các câu vừa hoàn tất (0, 1 hoặc nhiều).
     public mutating func add(_ segment: TranscriptSegment) -> [SourceUnit] {
         guard segment.isFinal else { return [] }
-        let pieces = TextWords.split(segment.text).map(\.text)
+        let pieces = TextWords.pieces(segment.text)
         guard !pieces.isEmpty else { return [] }
 
         var units: [SourceUnit] = []

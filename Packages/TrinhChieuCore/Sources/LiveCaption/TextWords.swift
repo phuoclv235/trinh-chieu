@@ -41,6 +41,11 @@ enum TextWords {
         return words
     }
 
+    /// Chữ các từ của `text` (tách như ``split(_:)``), không tính khoá.
+    static func pieces(_ text: String) -> [String] {
+        text.split(whereSeparator: \.isWhitespace).map(String.init)
+    }
+
     /// Khoá của các từ trong một cụm cố định (mục bảng thuật ngữ, tên sách), bỏ từ rỗng.
     ///
     /// Nhớ kết quả theo cụm: bảng thuật ngữ khoảng 100 mục được so với mỗi câu, mỗi dòng phụ đề.

@@ -64,7 +64,8 @@ struct CaptionSessionPerformanceTests {
         let detector = SpokenReferenceDetector()
         measure("dò địa chỉ") { for unit in units { _ = detector.detect(in: unit.text, language: .vietnamese) } }
         measure("thuật ngữ") {
-            for unit in units { _ = Glossary.standard.matches(in: unit.text, language: .vietnamese) }
+            let matcher = GlossaryMatcher(.standard, language: .vietnamese)
+            for unit in units { _ = matcher.matches(in: unit.text) }
         }
         let requests = units.map { unit in
             TranslationRequest(text: unit.text, source: .vietnamese, target: .english, context: [], glossary: [])

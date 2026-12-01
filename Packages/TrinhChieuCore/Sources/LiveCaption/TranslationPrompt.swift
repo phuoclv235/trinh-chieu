@@ -122,6 +122,6 @@ public struct TranslationPrompt: Sendable, Hashable {
 
     /// Gộp mọi khoảng trắng và xuống dòng thành một dấu cách, bỏ đầu cuối.
     static func flatten(_ text: String) -> String {
-        TextWords.split(text).map(\.text).joined(separator: " ")
+        TextWords.pieces(text).joined(separator: " ")
     }
 }
