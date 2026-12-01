@@ -145,7 +145,10 @@ import Foundation
                 }
                 layers.append(layer)
             case .input(let id):
-                guard let input, let inputFrame, let inputContentID, input.id == id else {
+                // Nguồn đặt ở nhiều vùng (TB.3): bản này chỉ vẽ vùng đầu tiên; vùng sau vẽ từ TB.3 PR 2.
+                guard let input, let inputFrame, let inputContentID, input.id == id,
+                    look.region(for: region.component)?.id == region.id
+                else {
                     continue
                 }
                 let item = RenderItem.input(input, frame: inputFrame, fit: region.fit)
@@ -169,6 +172,9 @@ import Foundation
                 layers.append(RenderLayer(kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed))
             case .captions:
                 // Phụ đề thêm sau cùng (`addCaptions`).
+                continue
+            case .foreground, .image, .color:
+                // Lớp phủ theo vùng, lớp ảnh, mảng màu: vẽ từ TB.3 PR 2.
                 continue
             }
         }

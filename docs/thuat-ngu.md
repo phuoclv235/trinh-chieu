@@ -18,7 +18,9 @@
 | Mặt phẳng điểm ảnh để dàn nội dung | Khung vẽ | `Canvas` | Canvas |
 | Bộ thiết lập thành phần nào hiện ở đâu, lớn bao nhiêu, trên dưới thế nào trên một đầu ra | Cảnh đầu ra | `OutputLook` | Look, scene, layout |
 | Một ô trong Cảnh đầu ra dành cho một thành phần | Vùng | `LookRegion` | Source, khung |
-| Thứ được đặt vào một vùng (Trang chiếu, Nền, Phụ đề, Nguồn vào) | Thành phần | `LookComponent` | Nguồn (dễ lẫn Nguồn vào) |
+| Thứ được đặt vào một vùng (Trang chiếu, Nền, Phụ đề, Nguồn vào, Lớp phủ, ảnh, Mảng màu) | Thành phần | `LookComponent` | Nguồn (dễ lẫn Nguồn vào) |
+| Tấm màu đặc hoặc trong suốt đặt làm một vùng, ví dụ tấm nền sau phụ đề | Mảng màu | `LookComponent.color` | Color source, solid |
+| Phép chỉnh hình của một vùng: cắt, chỉnh màu, làm mờ, bo góc, lật ngang | Bộ lọc | `LookFilters` | Filter, hiệu ứng |
 | Đầu ra chính, Cửa sổ phát hay Màn hình nhắc, khi một lệnh hay thiết lập nhắm tới | Đầu ra đích | `OutputTarget` | Target |
 | Đầu ra dạng cửa sổ 16:9 để phần mềm họp (Zoom) chia sẻ | Cửa sổ phát | `BroadcastWindow` | Cửa sổ Zoom |
 | Màn cho người trên bục | Màn hình nhắc | `StageDisplay` | Stage display |
