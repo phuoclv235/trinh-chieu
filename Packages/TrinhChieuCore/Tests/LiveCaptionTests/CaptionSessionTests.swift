@@ -159,7 +159,9 @@ struct CaptionSessionTests {
 
     @Test("Đọc câu Kinh Thánh vừa nêu: lấy nguyên văn bản dịch đích, không gọi bộ dịch cho câu đó")
     func scriptureReading() async throws {
-        let harness = SessionHarness(scripture: Self.scripture)
+        let harness = SessionHarness(scripture: Self.scripture) {
+            $0.layout = CaptionLayout(maxCharactersPerLine: 200)
+        }
         await harness.say("Chúng ta cùng đọc Giăng 3:16.", at: 0, 2)
         await harness.say(Self.john316vi + ".", at: 3, 8)
         await harness.settle()

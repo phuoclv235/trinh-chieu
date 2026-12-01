@@ -20,6 +20,8 @@ actor RandomTranslator: TextTranslating {
     let clock: FakeCaptionClock
     private(set) var started = 0
     private(set) var finished = 0
+    /// Mọi kết quả đã trả (để kiểm dòng dịch máy là một phần chữ của bộ dịch, kể cả khi bị tách dòng).
+    private(set) var outputs: [String] = []
 
     init(seed: UInt64, clock: FakeCaptionClock) {
         generator = SeededGenerator(state: seed)
@@ -34,7 +36,10 @@ actor RandomTranslator: TextTranslating {
         case 0: throw ScriptedTranslator.Failure()
         case 1: return ""
         case 2: return String(repeating: "garbage ", count: 40)
-        case 3..<10: return EchoTranslator.echo(request)
+        case 3..<10:
+            let text = EchoTranslator.echo(request)
+            outputs.append(text)
+            return text
         default:
             let delay = Double.random(in: 0.2...6, using: &generator)
             let due = clock.now.addingTimeInterval(delay)
@@ -68,7 +73,11 @@ actor RandomTranslator: TextTranslating {
         let now = clock.now
         let due = waiting.filter { $0.due <= now }
         waiting.removeAll { $0.due <= now }
-        for item in due { item.continuation.resume(returning: EchoTranslator.echo(item.request)) }
+        for item in due {
+            let text = EchoTranslator.echo(item.request)
+            outputs.append(text)
+            item.continuation.resume(returning: text)
+        }
     }
 
     var waitingCount: Int { waiting.count }
@@ -158,6 +167,7 @@ struct CaptionSessionPropertyTests {
             }
             // Bảng id dòng tới câu sinh ra nó lấy từ sự kiện.
             await session.finish()
+            let outputs = await translator.outputs
             var units: [UUID: SourceUnit] = [:]
             for unit in await eventsTask.value {
                 for index in 0..<12 { units[CaptionComposer.partID(unit.id, index: index)] = unit }
@@ -175,7 +185,10 @@ struct CaptionSessionPropertyTests {
                     case .passthrough:
                         if unit.language != language { violations.append("giữ nguyên sai tiếng") }
                     case .machine:
-                        if !line.text.hasPrefix("[\(language.rawValue)]") {
+                        let fromTranslator = outputs.contains { output in
+                            output.hasPrefix("[\(language.rawValue)]") && output.contains(line.text)
+                        }
+                        if !fromTranslator {
                             violations.append("dòng dịch máy không phải chữ của bộ dịch: \(line.text)")
                         }
                     case .scripture:
