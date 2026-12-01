@@ -31,6 +31,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-01 | "duyệt look, cho phép thêm nhiều layer và thêm filter cho layer..." | Mẫu `design/looks.html` đã duyệt: TB.2 có đặc tả và trở lại hàng đợi. Nhiều lớp và bộ lọc: task TB.3 |
 | 2026-12-01 | "Cho khung media với khung slide (nền và element) song song với nhau để tiện thao tác, nhớ là đứng ở khía cạnh là chuyên gia UX UI để thiết kế giao diện thông minh, thao tác nhanh nhất khi trình chiếu" | Task T1.17: mẫu hai bố trí (cạnh nhau, trên dưới) trước, Phuoc duyệt rồi mới code |
 | 2026-12-01 | "ý là có layer, foreground, background..." (trả lời câu hỏi về khung Media) | T1.17 mục 1a: ba lớp Lớp phủ, Trang chiếu, Nền; công tắc đích trong khung Media; TB.3 thêm vùng `foreground` |
+| 2026-12-01 | "Mở bài hát audio thì sao?", rồi "ok" với đề xuất lớp Âm thanh riêng (độc lập với hình; phát, dừng, mờ dần, lặp, hàng chờ; ra thiết bị đã chọn như Wing qua USB; gắn nhạc vào bài hát trong chương trình; F4 tắt lớp này) | Task T1.18 Lớp Âm thanh cơ bản, kéo một lát của giai đoạn 3 lên chặng 1b; ô Âm thanh trong mẫu T1.17 |
 | 2026-12-01 | "Ghi nhớ: Mõi khi tôi nhắn yêu cầu gì thì hãy phân tích, hiểu bối cảnh rộng với các điều liên quan, phối hợp chúng và đề xuất luôn chứ đừng chỉ làm theo đúng chính xác những gì tôi yêu cầu. Hãy luôn hỏi rõ, và luôn đề xuất những phương án tốt, thông minh nhất." | Mục 2 (cách làm việc); `CLAUDE.md` mục 1 |
 | 2026-12-01 | "Đồng ý 3 khung" (ngưỡng bấm thẻ lên màn) | Tiêu chí 2 của `plans/giai-doan-0-1/T1.8-dieu-khien-truc-tiep.md` đã sửa thành dưới 3 khung |
 
@@ -90,6 +91,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 ### 4.2 Dùng thường xuyên: Zoom hai chiều, bố cục LED, sửa khi đang chiếu (chặng 1b)
 
 - [ ] **T1.17 Khung Media song song với khung Trang chiếu** ở chế độ Trực tiếp: ba lớp Lớp phủ, Trang chiếu, Nền; bấm media là lên lớp đang chọn (Nền hoặc Lớp phủ), chữ giữ nguyên; ghim qua các trang; hàng Hay dùng với phím `⌃1` đến `⌃9`. PR 1 mẫu (Linux) *Sẵn sàng:* [đặc tả](giai-doan-1b/T1.17-khung-media-song-song.md). PR 2 lõi, PR 3 Mac: *sau khi Phuoc duyệt mẫu*
+- [ ] **T1.18 Lớp Âm thanh cơ bản**: lớp thứ tư không có hình; bấm tệp âm thanh là phát, hình không đổi; F4 mờ dần rồi dừng, `⇧F4` cắt ngay; lặp, hàng chờ đơn giản; gắn nhạc vào mục chương trình, tự phát là tuỳ chọn mặc định tắt. PR 1 lõi (Linux) *Sẵn sàng:* [đặc tả](giai-doan-1b/T1.18-lop-am-thanh.md). PR 2 phát tiếng và giao diện (Mac): *sau khi Phuoc duyệt mẫu T1.17*. Bộ trộn, EQ, chọn cặp kênh vẫn ở giai đoạn 3
 - [x] TZ.1 PR 1 Mẫu Cửa sổ phát (#36)
 - [x] TZ.1 PR 2 Cửa sổ phát cho Zoom (#59)
 - [x] TZ.3 PR 1 Lõi Nguồn Zoom (#47)
@@ -147,16 +149,16 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  T1.17 PR 1 (mẫu) ► TB.3 PR 1, PR 2 ► TD.3 ► TP.7 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
+Chuỗi Linux:  T1.17 PR 1 (mẫu) ► T1.18 PR 1 ► TB.3 PR 1, PR 2 ► TD.3 ► TP.7 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
 Chuỗi Mac:    đợt 1 ► đợt 2 ► đợt 3 ► đợt 4 (đợt nào đủ điều kiện trước thì chạy trước)
 ```
 
-T1.15, TD.2, TD.3, TD.4 đều sửa `ShowCommand.swift` hoặc `ShowState.swift`; TB.3, TD.1 và TD.4 sửa `CoreModel/Document/*`; TB.3 PR 2 sửa `RenderScene.swift`. Các task này chạy nối tiếp, không song song.
+T1.15, T1.18, TD.2, TD.3, TD.4 đều sửa `ShowCommand.swift` hoặc `ShowState.swift`; TB.3, T1.18, TD.1 và TD.4 sửa `CoreModel/Document/*`; TB.3 PR 2 sửa `RenderScene.swift`. Các task này chạy nối tiếp, không song song.
 
 | Đợt Mac | Gồm | Cần từ Phuoc |
 | --- | --- | --- |
 | 1 | TZ.3 PR 2, TZ.4, phần giao diện của T1.15 | Mac bật; bấm cho phép "Ghi màn hình" một lần; Zoom đã đăng nhập |
-| 2 | TB.2, TB.3 PR 3, T1.14 PR 2 và PR 3, phần giao diện của TD.1, TD.2, TD.3 | Mac bật; mẫu đã duyệt |
+| 2 | TB.2, TB.3 PR 3, T1.17 PR 3, T1.18 PR 2, T1.14 PR 2 và PR 3, phần giao diện của TD.1, TD.2, TD.3 | Mac bật; mẫu đã duyệt |
 | 3 (hội trường) | TZ.2, T1.16, T1.11a, một buổi nhóm thật | Chứng chỉ Developer ID; Mac mini và 3 màn; bấm cho phép phần mở rộng hệ thống |
 | 4 | TP.0, TP.2, TP.4, TP.5; phần giao diện của TD.5, TD.8 | 3 bản ghi âm; khoá API dùng thử |
 
@@ -174,6 +176,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 | 6 | Trễ dưới tải khi Zoom chia sẻ màn hình vượt ngưỡng khoảng 1 khung, hình vẫn mượt | Chưa đổi ngưỡng; đo lại trên Mac mini M4 ở 4K trong T1.11a rồi trình Phuoc | Chờ số đo |
 | 7 | CPU cảnh tĩnh 3% | Giữ ngưỡng, mở T1.16 | Đang làm theo tiêu chí đã duyệt |
 | 9 | Nhiều lớp và bộ lọc gồm những gì | Lớp thêm được: ảnh, mảng màu, nhiều nguồn vào. Bộ lọc: cắt, chỉnh màu (sáng, tương phản, bão hoà), làm mờ, bo góc, lật ngang, độ mờ. Tối đa 16 lớp, 2 lớp mờ. Chưa làm: khoá màu (giai đoạn 3), LUT, làm nét | Giả định theo lời Phuoc 2026-12-01; thêm bộ lọc sau không đổi định dạng tệp |
+| 10 | Lớp Âm thanh: những chỗ tôi tự chọn | F4 mờ dần 1,5 giây, `⇧F4` cắt ngay; "Tự phát khi lên màn" mặc định tắt; nhạc phát tiếp khi sang mục khác; một bản một lúc, bản mới mờ chéo 1 giây; hàng chờ đơn giản, danh sách phát có tên để TD.6; chọn cặp kênh trên Wing để giai đoạn 3 | Giả định, đổi được bằng hằng số hoặc Cài đặt |
 | 8 | Cỡ chữ trang phụ đề điện thoại | 20 px mặc định, 32 px cỡ lớn, người xem tự đổi | Giả định, đổi một hằng số |
 
 ## 7. Việc đang chờ Phuoc
