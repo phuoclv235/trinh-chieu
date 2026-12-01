@@ -28,6 +28,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-01 | "Ghi nhớ luôn cập nhật tiến độ, yêu cầu... ra file checklist để không phụ thuộc vào trí nhớ của bạn" | Tệp này |
 | 2026-12-01 | "Lộ trình ưu tiên các chức năng nền tảng và AI, thường sử dụng trước các chức năng nâng cao." | Mục 2, thứ tự ở mục 3 và 4 |
 | 2026-12-01 | "Đẩy các việc khác trước đi" (khi được nhắc việc duyệt mẫu trình soạn bố cục LED) | Cách hiểu: việc đang chờ Phuoc lùi lại, việc không phải chờ làm trước. TB.2 chuyển xuống cuối chặng 1b, không chặn task nào (mục 4.2, mục 5) |
+| 2026-12-01 | "duyệt look, cho phép thêm nhiều layer và thêm filter cho layer..." | Mẫu `design/looks.html` đã duyệt: TB.2 có đặc tả và trở lại hàng đợi. Nhiều lớp và bộ lọc: task TB.3 |
 | 2026-12-01 | "Đồng ý 3 khung" (ngưỡng bấm thẻ lên màn) | Tiêu chí 2 của `plans/giai-doan-0-1/T1.8-dieu-khien-truc-tiep.md` đã sửa thành dưới 3 khung |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
@@ -54,7 +55,7 @@ Phần trăm là ước lượng theo số task đã merge so với phạm vi, k
 | --- | --- | --- | --- |
 | 0. Nền móng | Khung repo, CI, mẫu giao diện, bản thử Metal, lõi lệnh | 100% | |
 | 1. MVP | Thư viện, Kinh Thánh, chương trình buổi nhóm, trình soạn, lưới trực tiếp, đầu ra chính và màn hình nhắc | 90% | Thêm T1.14 cửa sổ soạn riêng, T1.15, T1.16 |
-| 2. Đa đầu ra và LED | Khung vẽ tuỳ ý, trình soạn bố cục, kéo góc, mặt nạ, cảnh đầu ra, màn hình nhắc tuỳ biến, đồng hồ, thông báo, lớp phủ | 25% | Kéo sớm: Cảnh đầu ra có vùng (TB.1, TB.2a, TB.2), đồng hồ (TD.5). Gộp ĐC1 đến ĐC9 |
+| 2. Đa đầu ra và LED | Khung vẽ tuỳ ý, trình soạn bố cục, kéo góc, mặt nạ, cảnh đầu ra, màn hình nhắc tuỳ biến, đồng hồ, thông báo, lớp phủ | 25% | Kéo sớm: Cảnh đầu ra có vùng (TB.1, TB.2a, TB.2), nhiều lớp và bộ lọc (TB.3), đồng hồ (TD.5). Gộp ĐC1 đến ĐC9 |
 | 2b. Đồng bộ nhiều máy | Máy chủ và các nút trình chiếu | 5% | Gộp ĐC12 (sau 2b) |
 | 3. Nguồn vào và âm thanh | Camera, chụp màn hình, NDI, card thu hình, khoá màu, lõi âm thanh, ghi hình | 10% | Kéo sớm: Nguồn Zoom (TZ.3), Nguồn bắt hình chung (TZ.4). Gộp ĐC10, ĐC11, ĐC15, ĐC16 |
 | 4. Zoom và tương tác | Camera ảo, âm thanh ảo, mix-minus, nhận người từ Zoom, trang tương tác | 30% | Kéo cả chặng lên 1b (TZ.1, TZ.2, TZ.3) |
@@ -89,10 +90,11 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [ ] **TZ.4 Nguồn bắt hình chung:** chọn bất kỳ cửa sổ hoặc màn hình nào làm Nguồn vào (đề xuất 25). Mac. *Chờ đặc tả*
 - [x] TB.1 Lõi Cảnh đầu ra có vùng (#41, #44)
 - [x] TB.2a Lõi soạn Cảnh đầu ra (#52)
+- [ ] TB.2 Trình soạn Cảnh đầu ra (kéo thả bố cục LED). Mac, đợt 2. Mẫu Phuoc duyệt 2026-12-01. *Sẵn sàng:* [đặc tả](giai-doan-1b/TB.2-trinh-soan-canh-dau-ra.md)
+- [ ] **TB.3 Nhiều lớp và bộ lọc cho từng lớp** (ảnh, logo, mảng màu, nhiều nguồn vào; cắt, chỉnh màu, làm mờ, bo góc, lật). PR 1, PR 2 Linux; PR 3 Mac sau TB.2 PR 1. Gộp ĐC11. *Sẵn sàng:* [đặc tả](giai-doan-1b/TB.3-nhieu-lop-va-bo-loc.md). Phần giao diện bộ lọc chờ Phuoc xem mẫu bổ sung
 - [x] T1.14 PR 1 Mẫu Cửa sổ Soạn thảo (#45); T1.14a Lõi bản nháp (#53)
 - [ ] T1.14 PR 2, PR 3 Cửa sổ Soạn thảo riêng, sửa nháp rồi Áp dụng. Mac. *Chờ Phuoc duyệt mẫu ở #45 nếu chưa; đặc tả đã có*
 - [ ] TZ.2 Camera ảo. Mac. *Chờ chứng chỉ Developer ID trong Xcode*
-- [ ] TB.2 Trình soạn Cảnh đầu ra (kéo thả bố cục LED). Mac. *Lùi xuống cuối chặng theo lời Phuoc 2026-12-01; làm khi Phuoc duyệt mẫu `design/looks.html`. Trong lúc chờ, bốn bố cục dựng sẵn của TB.1 vẫn dùng được*
 
 ### 4.3 Dùng thường xuyên: dòng chảy buổi nhóm (chặng 1c, từ đối chiếu tính năng)
 
@@ -136,16 +138,16 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  T1.15 lõi ► TD.1 ► TD.2 ► TD.3 ► TP.7 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
+Chuỗi Linux:  T1.15 lõi ► TB.3 PR 1, PR 2 ► TD.1 ► TD.2 ► TD.3 ► TP.7 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
 Chuỗi Mac:    đợt 1 ► đợt 2 ► đợt 3 ► đợt 4 (đợt nào đủ điều kiện trước thì chạy trước)
 ```
 
-T1.15, TD.2, TD.3, TD.4 đều sửa `ShowCommand.swift` hoặc `ShowState.swift`; TD.1 và TD.4 sửa `CoreModel/Document/*`. Các task này chạy nối tiếp, không song song.
+T1.15, TD.2, TD.3, TD.4 đều sửa `ShowCommand.swift` hoặc `ShowState.swift`; TB.3, TD.1 và TD.4 sửa `CoreModel/Document/*`; TB.3 PR 2 sửa `RenderScene.swift`. Các task này chạy nối tiếp, không song song.
 
 | Đợt Mac | Gồm | Cần từ Phuoc |
 | --- | --- | --- |
 | 1 | TZ.1 PR 2, TZ.3 PR 2, TZ.4, phần giao diện của T1.15 | Mac bật; bấm cho phép "Ghi màn hình" một lần; Zoom đã đăng nhập |
-| 2 | T1.14 PR 2 và PR 3, phần giao diện của TD.1, TD.2, TD.3 (TB.2 vào đợt nào có mẫu đã duyệt) | Mac bật; mẫu đã duyệt |
+| 2 | TB.2, TB.3 PR 3, T1.14 PR 2 và PR 3, phần giao diện của TD.1, TD.2, TD.3 | Mac bật; mẫu đã duyệt |
 | 3 (hội trường) | TZ.2, T1.16, T1.11a, một buổi nhóm thật | Chứng chỉ Developer ID; Mac mini và 3 màn; bấm cho phép phần mở rộng hệ thống |
 | 4 | TP.0, TP.2, TP.4, TP.5; phần giao diện của TD.5, TD.8 | 3 bản ghi âm; khoá API dùng thử |
 
@@ -162,13 +164,14 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 | 5 | Ngưỡng "bấm thẻ lên màn dưới 2 khung" (đo được 43 ms, tức 2,6 khung; đường ống cửa sổ vốn 2 đến 3 chu kỳ theo `docs/kien-truc.md` mục 4.1) | Dưới 3 khung (50 ms ở 60 Hz). Tiêu chí T1.8 đã sửa; số đo 43 ms của T1.12 đạt | **Phuoc đồng ý 2026-12-01** |
 | 6 | Trễ dưới tải khi Zoom chia sẻ màn hình vượt ngưỡng khoảng 1 khung, hình vẫn mượt | Chưa đổi ngưỡng; đo lại trên Mac mini M4 ở 4K trong T1.11a rồi trình Phuoc | Chờ số đo |
 | 7 | CPU cảnh tĩnh 3% | Giữ ngưỡng, mở T1.16 | Đang làm theo tiêu chí đã duyệt |
+| 9 | Nhiều lớp và bộ lọc gồm những gì | Lớp thêm được: ảnh, mảng màu, nhiều nguồn vào. Bộ lọc: cắt, chỉnh màu (sáng, tương phản, bão hoà), làm mờ, bo góc, lật ngang, độ mờ. Tối đa 16 lớp, 2 lớp mờ. Chưa làm: khoá màu (giai đoạn 3), LUT, làm nét | Giả định theo lời Phuoc 2026-12-01; thêm bộ lọc sau không đổi định dạng tệp |
 | 8 | Cỡ chữ trang phụ đề điện thoại | 20 px mặc định, 32 px cỡ lớn, người xem tự đổi | Giả định, đổi một hằng số |
 
 ## 7. Việc đang chờ Phuoc
 
 Không việc nào chặn chuỗi Linux.
 
-- [ ] Xem và duyệt mẫu trình soạn bố cục LED `design/looks.html` (chặn TB.2)
+- [ ] Xem mẫu bổ sung cho nút "Thêm lớp" và mục "Bộ lọc" khi có (chỉ chặn phần giao diện của TB.3 PR 3)
 - [ ] Xem và duyệt mẫu Cửa sổ Soạn thảo (PR #45), nếu chưa (chặn T1.14 PR 2)
 - [ ] Bật Mac cho đợt 1 và bấm cho phép "Ghi màn hình"
 - [ ] Chứng chỉ Developer ID trong Xcode (chặn TZ.2)

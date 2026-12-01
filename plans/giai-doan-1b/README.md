@@ -379,7 +379,8 @@ Trình soạn (T1.9) là một **chế độ** của cửa sổ chính: bấm sa
 | TZ.4 | Chưa viết (Fable 5.2): Nguồn bắt hình chung, đề xuất 25 | Chờ đặc tả | |
 | TB.1 | [TB.1-loi-bo-cuc-dau-ra.md](TB.1-loi-bo-cuc-dau-ra.md) | Đã merge | #41, #44 |
 | TB.2a | [TB.2a-loi-soan-canh-dau-ra.md](TB.2a-loi-soan-canh-dau-ra.md) | Đã merge | #52 |
-| TB.2 | Chưa viết (Fable 5.2; mẫu trình soạn đã có ở #39, chờ Phuoc duyệt mẫu) | Chờ TZ.3 PR 2 (Mac) | |
+| TB.2 | [TB.2-trinh-soan-canh-dau-ra.md](TB.2-trinh-soan-canh-dau-ra.md) | Sẵn sàng (đợt Mac 2); Phuoc duyệt mẫu 2026-12-01 | |
+| TB.3 | [TB.3-nhieu-lop-va-bo-loc.md](TB.3-nhieu-lop-va-bo-loc.md) | Sẵn sàng (PR 1, PR 2 Linux; PR 3 Mac) | |
 | TP.0 | [TP.0-ban-thu-phien-dich.md](TP.0-ban-thu-phien-dich.md) | Chờ bản ghi âm và khoá API | |
 | TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Đã merge; Phuoc chốt ba kiểu phụ đề (mục 10.5) | #37, #39 |
 | TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | Đã merge | #40, #46 |
