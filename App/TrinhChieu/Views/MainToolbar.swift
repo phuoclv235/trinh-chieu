@@ -170,7 +170,8 @@ struct RehearsalToggle: View {
     var body: some View {
         let isOn = environment.show?.state.isRehearsal ?? false
         Button {
-            environment.send(.setRehearsal(!isOn))
+            // Đọc trạng thái lúc bấm: phím tắt có thể giữ hành động của lần dựng giao diện trước.
+            environment.send(.setRehearsal(!(environment.show?.state.isRehearsal ?? false)))
         } label: {
             StateToggleLabel(
                 title: isOn ? "Rehearsing" : "Rehearsal", keys: "⌘R", isOn: isOn, tint: Palette.warn,
@@ -192,7 +193,9 @@ struct FreezeToggle: View {
     var body: some View {
         let isOn = environment.show?.state.isFrozen ?? false
         Button {
-            environment.send(.setFreeze(!isOn))
+            // Đọc trạng thái lúc bấm: `⌘⇧F` giữ hành động của lần dựng giao diện trước (nhãn không đổi chữ nên nút
+            // không dựng lại), nên lần bấm thứ hai vẫn gửi "bật" và không tắt được đóng băng (T1.12).
+            environment.send(.setFreeze(!(environment.show?.state.isFrozen ?? false)))
         } label: {
             StateToggleLabel(
                 title: "Freeze", keys: "⌘⇧F", isOn: isOn, tint: Palette.freeze, soft: Palette.freezeSoft,

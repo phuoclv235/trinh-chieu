@@ -258,10 +258,26 @@ extension AppEnvironment {
             return
         }
         guard itemID != planEditing.lastLiveItemID else { return }
+        let previousLive = planEditing.lastLiveItemID
         planEditing.lastLiveItemID = itemID
+        // Hết trang tự sang mục kế: nếu lưới đang xem đúng mục vừa chiếu xong thì lưới theo sang mục mới. Đang xem
+        // mục khác (người điều khiển chuẩn bị trước) thì giữ nguyên.
+        if Self.gridFollowsLive(selected: show?.state.selected, planID: planID, previousLiveItemID: previousLive) {
+            // Dòng chọn trong chương trình theo cùng, để ⌫ bỏ đúng mục đang xem.
+            if planEditing.selectedItemID == previousLive {
+                planEditing.selectedItemID = itemID
+            }
+            send(.selectItem(.planItem(planID: planID, itemID: itemID)))
+        }
         if planEditing.itemStartedAt[itemID] == nil {
             planEditing.itemStartedAt[itemID] = live.wentLiveAt
         }
+    }
+
+    /// Lưới có theo mục mới lên màn không: chỉ khi lưới đang xem đúng mục vừa chiếu trước đó.
+    nonisolated static func gridFollowsLive(selected: LiveSource?, planID: UUID, previousLiveItemID: UUID?) -> Bool {
+        guard let previousLiveItemID else { return false }
+        return selected == .planItem(planID: planID, itemID: previousLiveItemID)
     }
 
     /// Mục chương trình đang chiếu.
