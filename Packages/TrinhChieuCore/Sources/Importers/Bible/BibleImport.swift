@@ -320,7 +320,9 @@ struct BibleCollector {
     /// Việt (ă, đ, ơ, ư, các chữ có dấu thanh) là "vi"; không thì `nil` (dùng tên trong tệp).
     static func namingLanguage(_ language: String?, verses: [Verse]) -> String? {
         if let language, !language.trimmingCharacters(in: .whitespaces).isEmpty {
-            return BibleImportOutcome.languageCode(language)
+            // Bỏ phần vùng của thẻ ngôn ngữ: "vi-VN", "en_US".
+            let base = language.split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init) ?? language
+            return BibleImportOutcome.languageCode(base)
         }
         let vietnamese = verses.prefix(500).contains { verse in
             verse.text.unicodeScalars.contains { scalar in

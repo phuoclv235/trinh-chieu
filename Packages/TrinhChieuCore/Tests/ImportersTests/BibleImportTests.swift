@@ -174,6 +174,16 @@ struct BibleImportTests {
         #expect(try english.finish().books.map(\.name) == ["Genesis"])
     }
 
+    static let languageTags = [("vi-VN", "Sáng-thế Ký"), ("en_US", "Genesis"), ("VIE", "Sáng-thế Ký")]
+
+    @Test("Tên sách: thẻ ngôn ngữ có vùng (vi-VN, en_US) vẫn nhận đúng ngôn ngữ", arguments: languageTags)
+    func regionTaggedLanguage(language: String, expected: String) throws {
+        var collector = BibleCollector(filename: "a.xml")
+        collector.language = language
+        collector.add(book: "Gen", chapter: 1, verse: 1, text: "In the beginning.")
+        #expect(try collector.finish().books.map(\.name) == [expected])
+    }
+
     @Test("Tên sách: không xác định được ngôn ngữ thì theo tệp, ưu tiên toc1, rồi h, rồi toc2")
     func unknownLanguageUsesFileNames() throws {
         let names = "\\toc2 Gen\n\\h Genesis\n\\toc1 The First Book of Moses"
