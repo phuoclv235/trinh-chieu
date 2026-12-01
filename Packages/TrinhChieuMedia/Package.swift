@@ -7,6 +7,7 @@ let commonSettings: [SwiftSetting] = [
 ]
 
 let coreModel: Target.Dependency = .product(name: "CoreModel", package: "TrinhChieuCore")
+let liveCaption: Target.Dependency = .product(name: "LiveCaption", package: "TrinhChieuCore")
 
 let package = Package(
     name: "TrinhChieuMedia",
@@ -15,6 +16,7 @@ let package = Package(
         .library(name: "RenderEngine", targets: ["RenderEngine"]),
         .library(name: "MediaImport", targets: ["MediaImport"]),
         .executable(name: "ProbeApp", targets: ["ProbeApp"]),
+        .executable(name: "SpeechProbe", targets: ["SpeechProbe"]),
     ],
     dependencies: [
         .package(path: "../TrinhChieuCore")
@@ -36,5 +38,13 @@ let package = Package(
         .testTarget(name: "MediaImportTests", dependencies: ["MediaImport"], swiftSettings: commonSettings),
         // Bản thử Metal (T0.4): `swift run -c release ProbeApp --help`.
         .executableTarget(name: "ProbeApp", dependencies: ["RenderEngine"], swiftSettings: commonSettings),
+        // Công cụ đo phiên dịch (TP.0): `swift run -c release SpeechProbe --help`. Không đi vào ứng dụng.
+        .target(name: "SpeechProbeKit", dependencies: [liveCaption], swiftSettings: commonSettings),
+        .testTarget(
+            name: "SpeechProbeKitTests", dependencies: ["SpeechProbeKit", liveCaption], swiftSettings: commonSettings
+        ),
+        .executableTarget(
+            name: "SpeechProbe", dependencies: ["SpeechProbeKit", liveCaption], swiftSettings: commonSettings
+        ),
     ]
 )
