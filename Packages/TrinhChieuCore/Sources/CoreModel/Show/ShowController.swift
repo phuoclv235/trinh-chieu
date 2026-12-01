@@ -187,10 +187,10 @@ public enum IgnoreReason: Sendable, Equatable {
         let now = clock.now
         switch command {
         case .playAudio(let mediaID, let loop):
-            guard let url = provider.mediaURL(mediaID) else {
+            guard provider.mediaURL(mediaID) != nil else {
                 return .ignored(.notFound)
             }
-            guard MediaKind(fileExtension: url.pathExtension) == .audio else {
+            guard isAudio(mediaID) else {
                 return .ignored(.notLiveable)
             }
             guard !state.isRehearsal else {
@@ -227,7 +227,7 @@ public enum IgnoreReason: Sendable, Equatable {
             audio.startedAt = now
             state.audio = audio
         case .setAudioQueue(let queue):
-            let playable = queue.filter { provider.mediaURL($0) != nil }
+            let playable = queue.filter { isAudio($0) }
             state.audioQueue = Array(playable.prefix(ShowState.maxAudioQueue))
         case .advanceAudio(let playbackID):
             guard let audio = state.audio, audio.playbackID == playbackID else {
@@ -284,6 +284,14 @@ public enum IgnoreReason: Sendable, Equatable {
         state.audio = audio
     }
 
+    /// Media có trong thư viện và là tệp âm thanh (theo phần mở rộng).
+    private func isAudio(_ mediaID: MediaID) -> Bool {
+        guard let url = provider.mediaURL(mediaID) else {
+            return false
+        }
+        return MediaKind(fileExtension: url.pathExtension) == .audio
+    }
+
     /// Mờ dần đã xong: lớp trống.
     private func expireAudioFade() {
         guard let until = state.audio?.fadeOutUntil, until <= clock.now else {
@@ -303,7 +311,7 @@ public enum IgnoreReason: Sendable, Equatable {
             return
         }
         guard let audio = provider.plan(planID)?.items.first(where: { $0.id == itemID })?.audio, audio.autoPlay,
-            let url = provider.mediaURL(audio.mediaID), MediaKind(fileExtension: url.pathExtension) == .audio
+            isAudio(audio.mediaID)
         else {
             return
         }

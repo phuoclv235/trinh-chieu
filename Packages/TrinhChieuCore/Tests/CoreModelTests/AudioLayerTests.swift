@@ -321,10 +321,14 @@ struct AudioQueueTests {
         #expect(harness.state.audioQueue == [AudioHarness.prelude])
     }
 
-    @Test("Hàng chờ bỏ tệp không có và giữ tối đa 50 bản")
+    @Test("Hàng chờ bỏ tệp không có, video, ảnh và giữ tối đa 50 bản")
     func queueFiltersAndCaps() {
         let harness = AudioHarness()
-        harness.send(.setAudioQueue([AudioHarness.prelude, "ffffffffffff", AudioHarness.offering]))
+        harness.library.provider.mediaURLs["dddddddddddd"] = URL(fileURLWithPath: "/tmp/dddddddddddd.png")
+        let mixed: [MediaID] = [
+            AudioHarness.prelude, "ffffffffffff", AudioHarness.video, "dddddddddddd", AudioHarness.offering,
+        ]
+        harness.send(.setAudioQueue(mixed))
         #expect(harness.state.audioQueue == [AudioHarness.prelude, AudioHarness.offering])
         harness.send(.setAudioQueue(Array(repeating: AudioHarness.hymn, count: 60)))
         #expect(harness.state.audioQueue.count == ShowState.maxAudioQueue)
