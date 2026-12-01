@@ -43,7 +43,7 @@ Quy tắc bắt buộc:
 | Đường dẫn | Target | Chạy trên | Nội dung |
 | --- | --- | --- | --- |
 | `Packages/TrinhChieuCore` | `VietText` | Linux, Mac | Gộp dấu tiếng Việt, chuẩn hoá Unicode, so khớp không dấu |
-| | `CoreModel` | Linux, Mac | Mô hình dữ liệu (`Presentation`, `Theme`, `ServicePlan`...), `ShowCommand`, `ShowState`, `ShowController`, `SceneResolver`, `RenderScene`, mã hoá tệp và migration |
+| | `CoreModel` | Linux, Mac | Mô hình dữ liệu (`Presentation`, `Theme`, `ServicePlan`...), `ShowCommand`, `ShowState`, `ShowController`, `SceneResolver`, `RenderScene`, mã hoá tệp và migration; phép soạn thuần trong `Editing/`: khung vẽ trang (`CanvasSnapping`), sửa bài trình chiếu, soạn Cảnh đầu ra (`LookEditing`: dời, đổi cỡ, hút, căn, thứ tự, nhân bản, kiểm tra bố cục `LookIssue`) |
 | | `Scripture` | Linux, Mac | Danh mục sách, phân tích địa chỉ câu, kho bản dịch (SQLite), chia câu thành trang |
 | | `LibraryIndex` | Linux, Mac | Chỉ mục SQLite FTS5, tìm kiếm |
 | | `LibraryStore` | Linux, Mac | Đọc ghi thư mục thư viện, theo dõi thay đổi, sao lưu, gói mang đi |
