@@ -197,18 +197,15 @@ public struct ProbeSummary: Sendable {
 
     /// Một dòng của bảng tổng hợp.
     public func summaryRow() -> String {
-        let cells = [
-            Self.date(info.date),
-            info.audioName,
-            "\(info.vendor.rawValue) `\(info.model)`",
-            info.translation.rawValue,
-            info.language.rawValue,
-            errorRate.map { Self.percent($0.rate) } ?? "—",
-            termRecall?.rate.map(Self.percent) ?? "—",
-            finalLatency.map { "\(Self.seconds($0.median)) / \(Self.seconds($0.p95))" } ?? "—",
-            translationLatency.map { "\(Self.seconds($0.median)) / \(Self.seconds($0.p95))" } ?? "—",
-            String(hallucinations),
-            translationUSDPerHour.map { Self.usd($0.cached) } ?? "—",
+        let errorCell: String = errorRate.map { Self.percent($0.rate) } ?? "—"
+        let recallCell: String = termRecall?.rate.map(Self.percent) ?? "—"
+        let finalCell: String = finalLatency.map(Self.pair) ?? "—"
+        let translationCell: String = translationLatency.map(Self.pair) ?? "—"
+        let costCell: String = translationUSDPerHour.map { Self.usd($0.cached) } ?? "—"
+        let vendorCell = "\(info.vendor.rawValue) `\(info.model)`"
+        let cells: [String] = [
+            Self.date(info.date), info.audioName, vendorCell, info.translation.rawValue, info.language.rawValue,
+            errorCell, recallCell, finalCell, translationCell, String(hallucinations), costCell,
         ]
         return "| " + cells.joined(separator: " | ") + " |"
     }
@@ -233,6 +230,11 @@ public struct ProbeSummary: Sendable {
 
     static func usd(_ value: Double) -> String {
         String(format: "%.3f USD", value)
+    }
+
+    /// "trung vị / p95".
+    static func pair(_ summary: LatencySummary) -> String {
+        "\(seconds(summary.median)) / \(seconds(summary.p95))"
     }
 
     static func latency(_ summary: LatencySummary?) -> String {
