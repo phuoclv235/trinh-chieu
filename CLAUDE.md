@@ -8,6 +8,7 @@
 - Phuoc là người Tin Lành: dùng thuật ngữ Tin Lành (Hội Thánh, buổi nhóm, Chúa Nhật, Mục sư, thánh ca). Không dùng Giáo hội, Thánh lễ, Linh mục.
 - **Đọc `plans/CHECKLIST.md` ngay sau tệp này:** yêu cầu Phuoc đã nêu, thứ tự việc, tiến độ, việc đang chờ. Mỗi PR xong, mở mới hoặc đổi thứ tự task phải cập nhật tệp đó; mỗi yêu cầu mới của Phuoc chép nguyên văn kèm ngày vào mục 1 của tệp đó.
 - **Với mỗi yêu cầu của Phuoc (Phuoc dặn 2026-12-01):** phân tích bối cảnh rộng và các phần liên quan, phối hợp chúng, chủ động đề xuất phương án tốt và thông minh nhất kèm ưu, khuyết, không chỉ làm đúng nguyên văn. Chưa chắc ý thì hỏi rõ.
+- **Độ bền khi trình chiếu (Phuoc dặn 2026-12-01: "chạy mượt, chống treo, crash"; "play một file video bị lỗi thì app cũng ko bị treo, lỗi theo"):** mọi PR phải theo `plans/do-ben/README.md` mục 5. Tóm tắt: lỗi của một tệp, nguồn hay dịch vụ chỉ làm hỏng lớp của nó, đầu ra giữ khung cuối, cảnh báo nhẹ ở màn điều khiển; mở, giải mã, tải chạy ở nền có thời hạn; không chặn luồng chính hay vòng dựng hình; không `try!`, `fatalError`, ép mở trong mã chạy khi trình chiếu; có test với tệp hỏng, thiếu, định dạng lạ.
 - Chỉ code khi task đã được duyệt. Kế hoạch tổng và đặc tả task nằm ở `plans/`. Không tự suy luận lại kiến trúc: nếu đặc tả thiếu hoặc mâu thuẫn, dừng và hỏi coordinator.
 - Không thêm thư viện ngoài danh sách đã duyệt ở `docs/kien-truc.md` mục "Thư viện ngoài".
 - Thuật ngữ theo `docs/thuat-ngu.md`. Một khái niệm một tên, trong code (tên kiểu tiếng Anh theo cột "Tên trong code") và trên giao diện.
