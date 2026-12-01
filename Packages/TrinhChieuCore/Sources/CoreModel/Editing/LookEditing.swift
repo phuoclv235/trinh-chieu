@@ -330,10 +330,9 @@ extension OutputLook {
         copy.id = UUID()
         copy.locked = false
         let offset = LookEditing.duplicateOffset
-        copy.frame = UnitRect(
-            x: original.frame.x + offset, y: original.frame.y + offset, width: original.frame.width,
-            height: original.frame.height
-        ).clamped
+        let source = original.frame
+        let moved = UnitRect(x: source.x + offset, y: source.y + offset, width: source.width, height: source.height)
+        copy.frame = moved.clamped
         if copy.filters.blurs && blurredCount >= LookEditing.maximumBlurredRegions {
             copy.filters.blurRadius = 0
         }

@@ -24,7 +24,7 @@ struct LookLayersTests {
     func newComponentsJSON() throws {
         #expect(try Self.json(LookComponent.foreground) == #"{"type":"foreground"}"#)
         #expect(try Self.json(LookComponent.image(Self.logo)) == #"{"media":"logo-hoi-thanh","type":"image"}"#)
-        #expect(try Self.json(Self.plate) == #"{"color":"#00000099","type":"color"}"#)
+        #expect(try Self.json(Self.plate) == ##"{"color":"#00000099","type":"color"}"##)
         for component in [LookComponent.foreground, .image(Self.logo), Self.plate] {
             let data = try ShowCommand.makeEncoder().encode(component)
             #expect(try JSONDecoder().decode(LookComponent.self, from: data) == component)
@@ -155,7 +155,8 @@ struct LookLayersTests {
     @Test("Thêm ảnh: ô rộng 20% ở góc trên phải trong vùng an toàn, vuông theo điểm ảnh khi chưa biết tỉ lệ")
     func addImageDefaultFrame() throws {
         var look = Self.editable()
-        let id = try #require(look.addRegion(.image(Self.logo)))
+        let idAdded = look.addRegion(.image(Self.logo))
+        let id = try #require(idAdded)
         #expect(look.regions.last?.id == id)
         #expect(look.regions.last?.fit == .fit)
         let frame = try #require(look.pixelFrame(of: id))
@@ -168,7 +169,8 @@ struct LookLayersTests {
     @Test("Thêm ảnh có tỉ lệ 2:1: giữ tỉ lệ ảnh")
     func addImageKeepsAspect() throws {
         var look = Self.editable()
-        let id = try #require(look.addRegion(.image(Self.logo), aspect: 2))
+        let idAdded = look.addRegion(.image(Self.logo), aspect: 2)
+        let id = try #require(idAdded)
         let frame = try #require(look.pixelFrame(of: id))
         #expect(abs(frame.width / frame.height - 2) < 1e-6)
     }
@@ -176,8 +178,10 @@ struct LookLayersTests {
     @Test("Thêm mảng màu: dải dưới cùng cao 20%, thêm được nhiều lần")
     func addColorRepeatable() throws {
         var look = Self.editable()
-        let first = try #require(look.addRegion(Self.plate))
-        let second = try #require(look.addRegion(Self.plate))
+        let firstAdded = look.addRegion(Self.plate)
+        let first = try #require(firstAdded)
+        let secondAdded = look.addRegion(Self.plate)
+        let second = try #require(secondAdded)
         #expect(first != second)
         #expect(look.regions.first { $0.id == first }?.frame == UnitRect(x: 0, y: 0.8, width: 1, height: 0.2))
         #expect(look.regions(for: Self.plate).count == 2)
@@ -193,7 +197,8 @@ struct LookLayersTests {
     @Test("Thêm lớp phủ: phủ kín, ngay dưới phụ đề; chỉ một")
     func addForeground() throws {
         var look = Self.editable()
-        let id = try #require(look.addRegion(.foreground))
+        let idAdded = look.addRegion(.foreground)
+        let id = try #require(idAdded)
         let components = look.regions.map(\.component)
         #expect(components == [.background, .input(.zoomWindow), .slide, .foreground, .captions])
         #expect(look.regions.first { $0.id == id }?.frame == .full)
@@ -218,12 +223,14 @@ struct LookLayersTests {
     @Test("Nhân bản: cùng thành phần, tên, bộ lọc; dời 2%; nằm ngay trên vùng gốc; mở khoá")
     func duplicate() throws {
         var look = Self.editable()
-        let id = try #require(look.addRegion(.image(Self.logo)))
+        let idAdded = look.addRegion(.image(Self.logo))
+        let id = try #require(idAdded)
         look.rename(id, to: "Logo")
         look.setFilters(LookFilters(cornerRadius: 0.2), of: id)
         look.setLocked(true, of: id)
         look.move(regionAt: look.regions.count - 1, to: 1)
-        let copyID = try #require(look.duplicateRegion(id))
+        let copyIDAdded = look.duplicateRegion(id)
+        let copyID = try #require(copyIDAdded)
         #expect(look.regions[2].id == copyID)
         let original = look.regions[1]
         let copy = look.regions[2]
@@ -249,11 +256,14 @@ struct LookLayersTests {
     @Test("Nhân bản vùng mờ khi đã đủ hai vùng mờ: bản sao bỏ làm mờ")
     func duplicateDropsBlurOverLimit() throws {
         var look = Self.editable()
-        let a = try #require(look.addRegion(.image(Self.logo)))
-        let b = try #require(look.addRegion(Self.plate))
+        let aAdded = look.addRegion(.image(Self.logo))
+        let a = try #require(aAdded)
+        let bAdded = look.addRegion(Self.plate)
+        let b = try #require(bAdded)
         look.setFilters(LookFilters(blurRadius: 10), of: a)
         look.setFilters(LookFilters(blurRadius: 10), of: b)
-        let copy = try #require(look.duplicateRegion(a))
+        let copyAdded = look.duplicateRegion(a)
+        let copy = try #require(copyAdded)
         #expect(look.regions.first { $0.id == copy }?.filters.blurRadius == 0)
     }
 
@@ -288,7 +298,8 @@ struct LookLayersTests {
         var look = Self.editable()
         let background = look.region(for: .background)!.id
         let input = look.region(for: .input(.zoomWindow))!.id
-        let logo = try #require(look.addRegion(.image(Self.logo)))
+        let logoAdded = look.addRegion(.image(Self.logo))
+        let logo = try #require(logoAdded)
         look.setFilters(LookFilters(blurRadius: 20), of: background)
         look.setFilters(LookFilters(blurRadius: 8), of: input)
         #expect(!look.canBlur(logo))
@@ -349,7 +360,8 @@ struct LookLayersTests {
     @Test("Ảnh không còn trong thư viện: cảnh báo thiếu ảnh")
     func missingMedia() throws {
         var look = Self.editable()
-        let id = try #require(look.addRegion(.image(Self.logo)))
+        let idAdded = look.addRegion(.image(Self.logo))
+        let id = try #require(idAdded)
         #expect(!LookEditing.check(look).contains { $0.kind == .missingMedia })
         let issues = LookEditing.check(look) { $0 != Self.logo }
         #expect(issues.contains(LookIssue(kind: .missingMedia, severity: .warning, regionIDs: [id])))
@@ -358,7 +370,8 @@ struct LookLayersTests {
     @Test("Vùng đang hiện mà độ mờ 0 hoặc cắt hết: ghi chú; đang ẩn thì không báo")
     func invisibleLayer() throws {
         var look = Self.editable()
-        let logo = try #require(look.addRegion(.image(Self.logo)))
+        let logoAdded = look.addRegion(.image(Self.logo))
+        let logo = try #require(logoAdded)
         look.setOpacity(0, of: logo)
         #expect(LookEditing.check(look).contains(LookIssue(kind: .invisibleLayer, severity: .note, regionIDs: [logo])))
         look.setVisible(false, of: logo)
@@ -399,8 +412,10 @@ struct LookLayersTests {
     @Test("Mảng màu tràn mép không bị báo ra ngoài vùng an toàn; ảnh sát mép thì báo")
     func colorBleedsEdges() throws {
         var look = Self.editable()
-        let plate = try #require(look.addRegion(Self.plate))
-        let logo = try #require(look.addRegion(.image(Self.logo)))
+        let plateAdded = look.addRegion(Self.plate)
+        let plate = try #require(plateAdded)
+        let logoAdded = look.addRegion(.image(Self.logo))
+        let logo = try #require(logoAdded)
         look.align(logo, to: .right, safeInset: 0)
         let outside = LookEditing.check(look).filter { $0.kind == .outsideSafeArea }.flatMap(\.regionIDs)
         #expect(!outside.contains(plate))
