@@ -42,6 +42,11 @@ struct LiveWorkspace: View {
         .background {
             LiveKeyMonitor { key in environment.perform(key) }
         }
-        .onChange(of: environment.show?.state.live) { _, _ in environment.noteLiveChange() }
+        .onChange(of: environment.show?.state.live) { _, live in
+            if let live {
+                environment.lastLivePosition = live
+            }
+            environment.noteLiveChange()
+        }
     }
 }

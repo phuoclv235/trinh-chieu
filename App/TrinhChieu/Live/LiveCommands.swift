@@ -67,13 +67,28 @@ extension AppEnvironment {
         send(.goLive(source, slideIndex: slideIndex))
     }
 
-    /// Trang kế. Chưa có gì trên màn thì trang bật đầu tiên của nguồn đang xem lên màn.
+    /// Trang kế. Chưa có gì trên màn: nếu vừa xoá chữ (F2, F1) của chính nguồn đang xem thì trang sau trang vừa xoá
+    /// lên màn; không thì trang bật đầu tiên của nguồn đang xem.
     @discardableResult func advance() -> Bool {
         guard let show else { return false }
         if show.state.live == nil {
+            if let source = browsedSource, let sequence = sequence(for: source),
+                let index = Self.resumeIndex(after: lastLivePosition, source: source, in: sequence)
+            {
+                return send(.goLive(source, slideIndex: index)) == .applied
+            }
             return goToFirst()
         }
         return show.send(.next) == .applied
+    }
+
+    /// Trang bật kế sau trang vừa xoá, khi trang đó thuộc `source`; `nil` khi không có (về trang đầu).
+    nonisolated static func resumeIndex(after last: LivePosition?, source: LiveSource, in sequence: SlideSequence)
+        -> Int?
+    {
+        guard let last, last.source == source else { return nil }
+        let current = sequence.index(of: last) ?? last.slideIndex
+        return sequence.slides.indices.first { $0 > current && sequence.slides[$0].slide.enabled }
     }
 
     /// Trang đầu (trang bật đầu tiên) của nguồn đang xem.
