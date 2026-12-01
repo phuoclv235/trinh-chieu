@@ -110,6 +110,7 @@ struct StreamRunner: Sendable {
         }
         let closedEarly = sent < chunks.count
         if !closedEarly {
+            await state.markEndSent()
             try? await task.send(end(sent).message)
             let deadline = ContinuousClock.now + .seconds(drain)
             while await !state.finished, await !state.closed, ContinuousClock.now < deadline {
@@ -150,7 +151,7 @@ struct StreamRunner: Sendable {
                 let output = try parser.parse(data, at: clock.now())
                 await recorder.record(output.events)
                 await state.update(output)
-                if output.finished {
+                if await state.finished {
                     return
                 }
             } catch {
@@ -166,17 +167,23 @@ actor ReceiveState {
     private(set) var setupComplete = false
     private(set) var finished = false
     private(set) var closed = false
+    /// Thông báo kết thúc chỉ tính sau khi đã gửi khung kết thúc: Deepgram có thể gửi `Metadata` sớm.
+    private var endSent = false
     private(set) var resumptionHandle: String?
     private(set) var error: (any Error)?
 
     func update(_ output: ParseOutput) {
         setupComplete = setupComplete || output.setupComplete
-        finished = finished || output.finished
+        finished = finished || (endSent && output.finished)
         resumptionHandle = output.resumptionHandle ?? resumptionHandle
     }
 
     func close() {
         closed = true
+    }
+
+    func markEndSent() {
+        endSent = true
     }
 
     func fail(_ error: any Error) {
