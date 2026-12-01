@@ -48,47 +48,4 @@ struct CaptionSessionPerformanceTests {
         #expect(stats.units > 1_000)
         #expect(elapsed < .seconds(3))
     }
-
-    // TẠM: đo từng phần để tìm chỗ chậm; bỏ trước khi merge.
-    @Test("TẠM: đo từng phần")
-    func breakdown() {
-        let segments = Self.transcript()
-        func measure(_ name: String, _ body: () -> Void) {
-            let started = ContinuousClock.now
-            body()
-            print("Đo \(name): \(ContinuousClock.now - started)")
-        }
-        var assembler = SentenceAssembler()
-        var units: [SourceUnit] = []
-        measure("gom câu") { for segment in segments { units += assembler.add(segment) } }
-        let detector = SpokenReferenceDetector()
-        measure("dò địa chỉ") { for unit in units { _ = detector.detect(in: unit.text, language: .vietnamese) } }
-        measure("thuật ngữ") {
-            let matcher = GlossaryMatcher(.standard, language: .vietnamese)
-            for unit in units { _ = matcher.matches(in: unit.text) }
-        }
-        let requests = units.map { unit in
-            TranslationRequest(text: unit.text, source: .vietnamese, target: .english, context: [], glossary: [])
-        }
-        var outputs: [String] = []
-        measure("echo") { outputs = requests.map(EchoTranslator.echo) }
-        measure("kiểm kết quả") {
-            for (request, output) in zip(requests, outputs) {
-                _ = try? TranslationOutput.validated(output, for: request)
-            }
-        }
-        measure("thiếu thuật ngữ") {
-            for (request, output) in zip(requests, outputs) {
-                _ = TranslationOutput.glossaryMisses(in: output, for: request)
-            }
-        }
-        var composer = CaptionComposer(layout: CaptionLayout(), glossary: .standard)
-        measure("ghép dòng") {
-            for (index, output) in outputs.enumerated() {
-                let now = Clock.at(Double(index))
-                composer.add(CaptionLine(id: UUID(), text: output, readyAt: now), language: .english, at: now)
-                _ = composer.frame(at: now)
-            }
-        }
-    }
 }
