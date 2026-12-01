@@ -1,0 +1,87 @@
+import Foundation
+import Scripture
+
+/// Nơi phụ đề có thể hiện. PR 2 chuyển kiểu này vào `CoreModel` để `ShowState` dùng.
+public enum CaptionTarget: String, Sendable, Hashable, Codable, CaseIterable {
+    case program, broadcast, stage
+}
+
+/// Khi lời gốc đã đúng ngôn ngữ đích: hiện lời gốc hay để trống.
+public enum SameLanguagePolicy: String, Sendable, Codable {
+    case showOriginal, hide
+}
+
+/// Với một đoạn lời gốc và ngôn ngữ đích: dịch máy, lấy Kinh Thánh, giữ nguyên, hay bỏ.
+public enum CaptionPlan: Sendable, Hashable {
+    case translate
+    case scripture(ScriptureReference)
+    case passthrough
+    case skip
+}
+
+/// Một câu Kinh Thánh vừa được nêu, kèm nguyên văn trong bản dịch của ngôn ngữ nguồn (TP.3 lấy từ `BibleStore`).
+public struct ScriptureCandidate: Sendable, Hashable {
+    public var reference: ScriptureReference
+    /// Giây tính từ đầu phiên, cùng thang với ``TranscriptSegment/startTime``.
+    public var spokenAt: TimeInterval
+    /// Nguyên văn câu (hoặc đoạn) trong bản dịch nguồn.
+    public var sourceText: String
+
+    public init(reference: ScriptureReference, spokenAt: TimeInterval, sourceText: String) {
+        self.reference = reference
+        self.spokenAt = spokenAt
+        self.sourceText = sourceText
+    }
+}
+
+public enum CaptionRouting {
+    /// Đoạn đọc câu Kinh Thánh phải bắt đầu trong khoảng này sau khi địa chỉ được nêu.
+    public static let readingWindow: TimeInterval = 20
+    /// Độ trùng âm tiết tối thiểu để coi đoạn là lời đọc nguyên văn.
+    public static let readingOverlap = 0.7
+    /// Đoạn quá ngắn ("A-men") không đủ để nhận là lời đọc Kinh Thánh.
+    public static let minimumReadingWords = 4
+}
+
+/// Chọn cách làm phụ đề cho một đoạn lời gốc và một ngôn ngữ đích.
+///
+/// - Lời gốc đã đúng ngôn ngữ đích: theo `policy` (giữ nguyên hoặc bỏ).
+/// - Đoạn có nêu địa chỉ (`references` khác rỗng, "chúng ta mở Giăng 3:16"): dịch máy.
+/// - Đoạn bắt đầu trong 20 giây sau khi một câu trong `candidates` được nêu và trùng âm tiết với nguyên văn câu đó
+///   từ 70% trở lên: lấy nguyên văn Kinh Thánh.
+/// - Còn lại: dịch máy.
+public func plan(
+    for segment: TranscriptSegment, target: CaptionLanguage, policy: SameLanguagePolicy,
+    references: [SpokenReference], candidates: [ScriptureCandidate] = []
+) -> CaptionPlan {
+    if segment.language == target {
+        return policy == .showOriginal ? .passthrough : .skip
+    }
+    guard references.isEmpty else { return .translate }
+    let reading = candidates
+        .filter { segment.startTime >= $0.spokenAt && segment.startTime - $0.spokenAt <= CaptionRouting.readingWindow }
+        .sorted { $0.spokenAt > $1.spokenAt }
+        .first { syllableOverlap(segment.text, with: $0.sourceText) >= CaptionRouting.readingOverlap }
+    if let reading { return .scripture(reading.reference) }
+    return .translate
+}
+
+/// Tỉ lệ âm tiết (từ, đã gộp dấu và bỏ dấu câu) của `text` có mặt trong `source`, tính cả số lần lặp.
+///
+/// Trả 0 khi `text` ít hơn ``CaptionRouting/minimumReadingWords`` từ.
+public func syllableOverlap(_ text: String, with source: String) -> Double {
+    let words = TextWords.split(text).map(\.key).filter { !$0.isEmpty }
+    guard words.count >= CaptionRouting.minimumReadingWords else { return 0 }
+    var available: [String: Int] = [:]
+    for key in TextWords.split(source).map(\.key) where !key.isEmpty {
+        available[key, default: 0] += 1
+    }
+    var matched = 0
+    for word in words {
+        if let count = available[word], count > 0 {
+            available[word] = count - 1
+            matched += 1
+        }
+    }
+    return Double(matched) / Double(words.count)
+}

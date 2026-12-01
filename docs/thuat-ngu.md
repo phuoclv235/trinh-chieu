@@ -33,6 +33,10 @@
 | Ô tìm mọi thứ bằng ⌘K | Bảng lệnh | `CommandPalette` | Spotlight |
 | Gói xuất kèm media để mang sang máy khác | Gói mang đi | `PortableBundle` | Export, archive |
 | Ghi mốc giờ từng mục, từng lần lên màn | Nhật ký buổi nhóm | `ServiceLog` | Log |
+| Tính năng nghe, chép và dịch lời nói khi đang nhóm | Phiên dịch trực tiếp | `LiveTranslation` | Dịch thuật, thông dịch AI |
+| Dòng chữ lời nói hiện theo thời gian | Phụ đề | `Caption` | Sub, caption |
+| Chữ nhận dạng được bằng ngôn ngữ người nói | Lời gốc | `Transcript` | Transcript, bản ghi |
+| Danh sách cách dịch cố định cho thuật ngữ | Bảng thuật ngữ dịch | `Glossary` | Từ điển |
 
 ## Phân biệt các từ dễ nhầm
 

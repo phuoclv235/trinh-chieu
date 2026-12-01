@@ -1,0 +1,523 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "id": "D676EBF8-6CDF-5344-8E9F-D0CE6CEA1443",
+      "vi": "Đức Chúa Trời",
+      "en": "God"
+    },
+    {
+      "id": "BE237CA2-1959-5C9B-A7DF-49259BDA43B8",
+      "vi": "Đức Giê-hô-va",
+      "en": "the LORD",
+      "note": "Cựu Ước"
+    },
+    {
+      "id": "212E9BF0-6E70-5AFB-9085-8542274DA61F",
+      "vi": "Đức Chúa Jêsus Christ",
+      "en": "the Lord Jesus Christ"
+    },
+    {
+      "id": "077ABB9A-14B6-5458-B13E-45E23075436D",
+      "vi": "Đức Chúa Jêsus",
+      "en": "the Lord Jesus"
+    },
+    {
+      "id": "8F477E46-F614-59E0-8CF4-55DED860CBD7",
+      "vi": "Jêsus Christ",
+      "en": "Jesus Christ"
+    },
+    {
+      "id": "A1C50243-CFEC-588E-A3DB-6E3562049860",
+      "vi": "Đức Thánh Linh",
+      "en": "the Holy Spirit"
+    },
+    {
+      "id": "BC86C004-D3D1-56E4-9739-9B54ECD0E534",
+      "vi": "Thánh Linh",
+      "en": "the Holy Spirit"
+    },
+    {
+      "id": "BAB10EEF-4263-54B1-A531-8C1AB8ABD3F2",
+      "vi": "Đức Chúa Cha",
+      "en": "God the Father"
+    },
+    {
+      "id": "BA6DF64F-003E-5D71-BBC4-465F1DA9CF89",
+      "vi": "Đức Chúa Con",
+      "en": "God the Son"
+    },
+    {
+      "id": "789E092F-5EC1-553C-898B-19A6DF432669",
+      "vi": "Ba Ngôi",
+      "en": "the Trinity"
+    },
+    {
+      "id": "FDC40F46-FBA7-5370-974A-C0F7E3FDA0EB",
+      "vi": "Đấng Christ",
+      "en": "Christ"
+    },
+    {
+      "id": "E09BD48C-133B-5BB6-8EB1-28AE412AB53A",
+      "vi": "Đấng Mê-si",
+      "en": "the Messiah"
+    },
+    {
+      "id": "74463DDD-C165-54B0-83BB-23B3178611B2",
+      "vi": "Con Người",
+      "en": "the Son of Man",
+      "note": "danh xưng của Đức Chúa Jêsus"
+    },
+    {
+      "id": "95181806-BAC9-5501-BDE4-E81BA80302E1",
+      "vi": "Con Đức Chúa Trời",
+      "en": "the Son of God"
+    },
+    {
+      "id": "1C2087C8-BD33-5FB8-ABB8-5517353E345F",
+      "vi": "Chiên Con",
+      "en": "the Lamb"
+    },
+    {
+      "id": "A5E33889-6824-5992-A52B-A40487DE225C",
+      "vi": "Đấng Tạo Hóa",
+      "en": "the Creator"
+    },
+    {
+      "id": "33B5D32A-75BA-5806-B3FC-FDACB2B58DB1",
+      "vi": "Đức Chúa Trời Toàn Năng",
+      "en": "God Almighty"
+    },
+    {
+      "id": "E8DA31CA-D17E-5E1B-AB0D-4B796705048D",
+      "vi": "Đức Chúa Jêsus Christ chúng ta",
+      "en": "our Lord Jesus Christ"
+    },
+    {
+      "id": "45D4F5AF-646C-5E58-88D5-CB8D08C581FF",
+      "vi": "Hội Thánh",
+      "en": "the church",
+      "note": "không dịch là \"giáo hội\""
+    },
+    {
+      "id": "A491C0B1-8B40-56E9-8E5D-D4F5584F55B5",
+      "vi": "Hội Thánh Tin Lành",
+      "en": "the Evangelical Church"
+    },
+    {
+      "id": "3AF3DFBD-8C6E-5941-A1DB-8C378D80FCDF",
+      "vi": "Hội Thánh Tin Lành Việt Nam",
+      "en": "the Evangelical Church of Vietnam"
+    },
+    {
+      "id": "0B89CCAF-4724-5814-B915-7855DC13475B",
+      "vi": "buổi nhóm",
+      "en": "service",
+      "note": "buổi thờ phượng"
+    },
+    {
+      "id": "7730794C-6CDB-5059-A69C-618C96C1BCA9",
+      "vi": "buổi nhóm cầu nguyện",
+      "en": "prayer meeting"
+    },
+    {
+      "id": "AAFF2F17-0E8A-5ED9-9707-BCAD535A8BFD",
+      "vi": "Mục sư",
+      "en": "Pastor",
+      "note": "danh xưng đứng trước tên"
+    },
+    {
+      "id": "49F7A579-C6BF-53B1-B731-11CC446208E8",
+      "vi": "Mục sư Quản nhiệm",
+      "en": "Senior Pastor"
+    },
+    {
+      "id": "4A67AE70-EE88-5F2E-9547-B1C205ADA77A",
+      "vi": "Truyền đạo",
+      "en": "Evangelist",
+      "note": "chức vụ"
+    },
+    {
+      "id": "92192925-8501-59CC-9889-7E1D17A4110B",
+      "vi": "Chấp sự",
+      "en": "Deacon"
+    },
+    {
+      "id": "B2A7A7D9-AEF3-563E-9992-8F11E4F8B3EF",
+      "vi": "Ban Chấp sự",
+      "en": "the Board of Deacons"
+    },
+    {
+      "id": "D7652B66-85F1-533D-9814-8ECBFE6F0389",
+      "vi": "Trưởng lão",
+      "en": "Elder"
+    },
+    {
+      "id": "6991E7C8-40F1-50DA-98A7-45FA7EB71B74",
+      "vi": "tín hữu",
+      "en": "believers"
+    },
+    {
+      "id": "07B6F9B2-B502-50BC-99B4-6E7905C1D9CC",
+      "vi": "anh chị em",
+      "en": "brothers and sisters"
+    },
+    {
+      "id": "F8944932-5755-581C-8E90-34C3739D2E2D",
+      "vi": "Chúa Nhật",
+      "en": "Sunday",
+      "note": "\"the Lord's Day\" khi nói về ngày của Chúa"
+    },
+    {
+      "id": "905B3612-CB78-5EA6-8809-3FE8111D6CBE",
+      "vi": "thánh ca",
+      "en": "hymn"
+    },
+    {
+      "id": "6281E50E-BBD6-57E2-BC91-DAEEDA8DD211",
+      "vi": "Tiệc Thánh",
+      "en": "the Lord's Supper"
+    },
+    {
+      "id": "E38981C6-330E-505A-985F-B3DAF15523FC",
+      "vi": "Báp-têm",
+      "en": "baptism"
+    },
+    {
+      "id": "08C0F34A-59FD-543B-AD22-A788F4FE5753",
+      "vi": "lễ Báp-têm",
+      "en": "baptism service"
+    },
+    {
+      "id": "98C5732F-D133-5A61-8136-88C83BFD5AC9",
+      "vi": "dâng hiến",
+      "en": "offering"
+    },
+    {
+      "id": "45249EFB-3168-58AD-A890-303C610535A6",
+      "vi": "phần mười",
+      "en": "tithe"
+    },
+    {
+      "id": "DCEA11CF-C007-5A61-8395-68946EC69EB6",
+      "vi": "cầu nguyện",
+      "en": "pray"
+    },
+    {
+      "id": "8C044A7C-1F3B-5F68-8B7F-10D9B2DC016F",
+      "vi": "thờ phượng",
+      "en": "worship"
+    },
+    {
+      "id": "35C7B158-D7B6-56F4-B883-7361A3EE91AE",
+      "vi": "ngợi khen",
+      "en": "praise"
+    },
+    {
+      "id": "4D632757-3FAB-5403-B6DD-011A999DC048",
+      "vi": "Lời Chúa",
+      "en": "the Word of God"
+    },
+    {
+      "id": "089777CC-3FFD-52B3-B00C-FEB79D9F60D1",
+      "vi": "Lời Đức Chúa Trời",
+      "en": "the Word of God"
+    },
+    {
+      "id": "0C0CDB40-CCB0-52B8-A1A5-50DBA39781D0",
+      "vi": "Kinh Thánh",
+      "en": "the Bible"
+    },
+    {
+      "id": "68D83F3B-E556-5EF8-B8FA-647F5007EBBB",
+      "vi": "Cựu Ước",
+      "en": "the Old Testament"
+    },
+    {
+      "id": "34C86CE8-A694-59E6-BF75-3461485FB436",
+      "vi": "Tân Ước",
+      "en": "the New Testament"
+    },
+    {
+      "id": "472668B3-D949-5F5B-AC3B-56D533C030E1",
+      "vi": "Phúc Âm",
+      "en": "the Gospel"
+    },
+    {
+      "id": "EC8212A1-15D2-533D-A144-CBF056DDE31C",
+      "vi": "Tin Lành",
+      "en": "the Gospel",
+      "note": "\"Evangelical\" khi là tên Hội Thánh"
+    },
+    {
+      "id": "1C3289AF-9EEA-526A-8F0B-F9CD7A052F64",
+      "vi": "sự cứu rỗi",
+      "en": "salvation"
+    },
+    {
+      "id": "388C5DD8-1EB4-55A2-9E23-4F2319F22036",
+      "vi": "ân điển",
+      "en": "grace"
+    },
+    {
+      "id": "6366BAAF-D010-5022-A5DD-77A49B05A3A0",
+      "vi": "đức tin",
+      "en": "faith"
+    },
+    {
+      "id": "AD907FF5-7912-5B6E-BC78-049EDDC04F8A",
+      "vi": "sự ăn năn",
+      "en": "repentance"
+    },
+    {
+      "id": "118606D4-7475-5D39-A7E4-C00445F23692",
+      "vi": "tội lỗi",
+      "en": "sin"
+    },
+    {
+      "id": "7FB8B1D6-FF21-53FB-8496-358BD55B1663",
+      "vi": "sự tha thứ",
+      "en": "forgiveness"
+    },
+    {
+      "id": "F020931D-E9E8-5D9B-BD23-E5E61EF1183C",
+      "vi": "sự sống đời đời",
+      "en": "eternal life"
+    },
+    {
+      "id": "587D8239-8085-5191-BAE7-BE9A0911094A",
+      "vi": "Nước Đức Chúa Trời",
+      "en": "the kingdom of God"
+    },
+    {
+      "id": "89BF5A26-693A-5DB4-88D4-E1D7A90F25ED",
+      "vi": "Nước Thiên Đàng",
+      "en": "the kingdom of heaven"
+    },
+    {
+      "id": "F501545B-9084-51D2-8061-6B032387423A",
+      "vi": "thập tự giá",
+      "en": "the cross"
+    },
+    {
+      "id": "174EC74B-9AA9-586E-AD35-A0AD968818DB",
+      "vi": "sự phục sinh",
+      "en": "the resurrection"
+    },
+    {
+      "id": "97F43664-E4E0-5D73-AC4F-192C6F1D9D77",
+      "vi": "sự tái lâm",
+      "en": "the Second Coming"
+    },
+    {
+      "id": "9320CE3F-2D78-595A-88DC-AA273598810B",
+      "vi": "làm chứng",
+      "en": "testify"
+    },
+    {
+      "id": "72D90038-B041-5958-9FC3-9C410594F36B",
+      "vi": "môn đồ",
+      "en": "disciple"
+    },
+    {
+      "id": "531FB289-CD61-5F40-89F3-6E90C3C52F1C",
+      "vi": "sứ đồ",
+      "en": "apostle"
+    },
+    {
+      "id": "752997C4-7FD3-52F0-A456-8FAD4D945BC6",
+      "vi": "tiên tri",
+      "en": "prophet"
+    },
+    {
+      "id": "6BB845B8-35D9-5FBB-98DE-638D4F47AE9D",
+      "vi": "Giáng Sinh",
+      "en": "Christmas"
+    },
+    {
+      "id": "FB11F588-48F6-518B-A11E-1041920F9793",
+      "vi": "Lễ Phục Sinh",
+      "en": "Easter"
+    },
+    {
+      "id": "B8A31F4E-BC4B-5C8E-ACA5-5EF61D83E8C0",
+      "vi": "Thứ Sáu Thánh",
+      "en": "Good Friday"
+    },
+    {
+      "id": "FF53525D-C82B-5CC3-9F98-0F7063468957",
+      "vi": "chúc phước",
+      "en": "benediction"
+    },
+    {
+      "id": "D9D9FFD9-0495-53F2-9EE3-0B8271D48E80",
+      "vi": "A-men",
+      "en": "Amen"
+    },
+    {
+      "id": "1EEFB159-8104-5630-A3C9-B2278A2F26E3",
+      "vi": "Ha-lê-lu-gia",
+      "en": "Hallelujah"
+    },
+    {
+      "id": "11E26E41-3981-5F15-93E1-59E2A68F6FDF",
+      "vi": "Sa-tan",
+      "en": "Satan"
+    },
+    {
+      "id": "29C2739F-3613-54D7-A21E-12022963F103",
+      "vi": "ma quỷ",
+      "en": "the devil"
+    },
+    {
+      "id": "59CE880B-3992-597A-803C-22DC66316C75",
+      "vi": "Phao-lô",
+      "en": "Paul"
+    },
+    {
+      "id": "F4888655-E464-5363-A851-0A950EFCBBBB",
+      "vi": "Phi-e-rơ",
+      "en": "Peter"
+    },
+    {
+      "id": "3B148462-62B4-54C7-9638-1F904A8E6935",
+      "vi": "Môi-se",
+      "en": "Moses"
+    },
+    {
+      "id": "1FDCE813-A0A1-5671-8897-FDECB4B1FD83",
+      "vi": "Áp-ra-ham",
+      "en": "Abraham"
+    },
+    {
+      "id": "9C8C765C-7DC8-56EF-8E7B-B15A4241D0F4",
+      "vi": "Y-sác",
+      "en": "Isaac"
+    },
+    {
+      "id": "61E50FF2-7C34-583C-B04C-B50703ABB427",
+      "vi": "Gia-cốp",
+      "en": "Jacob"
+    },
+    {
+      "id": "BAB692B2-44DD-536A-8F75-9A9671726312",
+      "vi": "Giê-ru-sa-lem",
+      "en": "Jerusalem"
+    },
+    {
+      "id": "96CE1C0F-8E84-56CE-AA75-1456B049849B",
+      "vi": "Đa-vít",
+      "en": "David"
+    },
+    {
+      "id": "10A1C1D3-584E-56C3-B7FE-5FF2F2A6772E",
+      "vi": "Ê-li",
+      "en": "Elijah"
+    },
+    {
+      "id": "C060CD3A-5FD9-5A48-82CD-D8A11B3EE1D2",
+      "vi": "Ê-li-sê",
+      "en": "Elisha"
+    },
+    {
+      "id": "1925CFEC-77EE-574A-817C-A3253B46450F",
+      "vi": "Y-sơ-ra-ên",
+      "en": "Israel"
+    },
+    {
+      "id": "26D2517B-84F6-5E06-874D-9C9C1B00AB49",
+      "vi": "Ma-ri",
+      "en": "Mary"
+    },
+    {
+      "id": "677BD958-5E86-57A6-A66F-0807B411FF04",
+      "vi": "Giô-sép",
+      "en": "Joseph"
+    },
+    {
+      "id": "9A1E3A2D-60F3-59B7-B1DF-167C1BA79671",
+      "vi": "Giăng Báp-tít",
+      "en": "John the Baptist"
+    },
+    {
+      "id": "B4B0D17E-771C-507D-B138-19D7FCADC6E0",
+      "vi": "Ba-by-lôn",
+      "en": "Babylon"
+    },
+    {
+      "id": "10B8C38F-54BE-58A4-905E-3CEA89FD9845",
+      "vi": "Ê-díp-tô",
+      "en": "Egypt"
+    },
+    {
+      "id": "C80C908D-5800-5182-8749-1E453D88F008",
+      "vi": "Bết-lê-hem",
+      "en": "Bethlehem"
+    },
+    {
+      "id": "B0A3CE91-833C-5CAB-91AA-3635E2D45638",
+      "vi": "Na-xa-rét",
+      "en": "Nazareth"
+    },
+    {
+      "id": "515A4275-CB44-5B40-91A8-DF2FC7EE82D4",
+      "vi": "Ga-li-lê",
+      "en": "Galilee"
+    },
+    {
+      "id": "D8C261A2-4B53-54B3-A1A9-9F9E1C4AAD09",
+      "vi": "A-đam",
+      "en": "Adam"
+    },
+    {
+      "id": "8EAEB9D4-ECFE-59D9-B5BD-6814331DC944",
+      "vi": "Ê-va",
+      "en": "Eve"
+    },
+    {
+      "id": "C275B8D6-610C-5019-90C4-3BD65BF18539",
+      "vi": "Nô-ê",
+      "en": "Noah"
+    },
+    {
+      "id": "92A78C0D-59DA-54EA-9ECA-CBB73A10ED3F",
+      "vi": "Sa-lô-môn",
+      "en": "Solomon"
+    },
+    {
+      "id": "936F634B-731C-5146-A382-333586ED407C",
+      "vi": "Si-ôn",
+      "en": "Zion"
+    },
+    {
+      "id": "D419C00D-6EA9-5D1F-AC44-793416DF30EE",
+      "vi": "người Pha-ri-si",
+      "en": "the Pharisees"
+    },
+    {
+      "id": "5C1A7B22-DC7F-55F8-9D40-5EE35AF3E190",
+      "vi": "Ma-ri Ma-đơ-len",
+      "en": "Mary Magdalene"
+    },
+    {
+      "id": "9A036292-4C3A-527A-9C61-5CA15E11A8EB",
+      "vi": "La-xa-rơ",
+      "en": "Lazarus"
+    },
+    {
+      "id": "9707399D-40E3-5860-8988-1E2BA7348BB0",
+      "vi": "Ni-cô-đem",
+      "en": "Nicodemus"
+    },
+    {
+      "id": "8374385E-845C-5B0B-BA1F-49A6A52E8767",
+      "vi": "Si-môn Phi-e-rơ",
+      "en": "Simon Peter"
+    },
+    {
+      "id": "C114C1DA-739D-5D68-A216-ECAE3AE7E0EF",
+      "vi": "Ti-mô-thê",
+      "en": "Timothy"
+    }
+  ]
+}
