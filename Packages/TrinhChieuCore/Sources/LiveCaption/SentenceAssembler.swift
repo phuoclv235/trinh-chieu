@@ -176,7 +176,6 @@ public struct SentenceAssembler: Sendable {
     private func firstSentenceEnd() -> Int? {
         let language = open[0].language
         let text = open.map(\.text).joined(separator: " ")
-        let words = TextWords.split(text)
         var references: [SpokenReference]?
         for index in open.indices {
             let stripped = Self.stripClosing(open[index].text)
@@ -189,7 +188,7 @@ public struct SentenceAssembler: Sendable {
             }
             let found = references ?? detector.detect(in: text, language: language)
             references = found
-            let wordRange = words[index].range
+            let wordRange = range(ofWord: index, in: text)
             if found.contains(where: { $0.range.contains(Self.markIndex(in: text, word: wordRange)) }) { continue }
             let isLast = index == open.count - 1
             if isLast,
@@ -203,6 +202,14 @@ public struct SentenceAssembler: Sendable {
             return index
         }
         return nil
+    }
+
+    /// Vị trí từ thứ `index` của câu đang mở trong `text` (các từ nối bằng một khoảng trắng; từ không chứa khoảng
+    /// trắng), tính theo byte UTF-8 thay vì tách lại cả câu.
+    private func range(ofWord index: Int, in text: String) -> Range<String.Index> {
+        let start = open[..<index].reduce(0) { $0 + $1.text.utf8.count + 1 }
+        let lower = text.utf8.index(text.startIndex, offsetBy: start)
+        return lower..<text.utf8.index(lower, offsetBy: open[index].text.utf8.count)
     }
 
     /// Số từ của câu thứ nhất khi câu đang mở đạt `maxWords` (quy tắc 5).
