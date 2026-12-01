@@ -53,8 +53,9 @@ public struct ResizeHandle: OptionSet, Sendable, Hashable {
     ]
 }
 
-/// Hút và đường gióng thông minh của khung vẽ (đặc tả T1.9 mục 2): mép và tâm của khung vẽ, mép vùng an toàn (5% mỗi
-/// cạnh), mép và tâm của phần tử khác; hút khi cách dưới `threshold` điểm ảnh khung vẽ.
+/// Hút và đường gióng thông minh của khung vẽ (đặc tả T1.9 mục 2): mép và tâm của khung vẽ, mép vùng an toàn (mặc định
+/// 5% mỗi cạnh; trình soạn Cảnh đầu ra dùng 3%), mép và tâm của phần tử khác; hút khi cách dưới `threshold` điểm ảnh
+/// khung vẽ.
 public enum CanvasSnapping {
     /// Vùng an toàn: 5% mỗi cạnh.
     public static let safeInset = 0.05
@@ -67,7 +68,9 @@ public enum CanvasSnapping {
     }
 
     /// Các đích hút theo trục x (đường dọc) và y (đường ngang).
-    static func targets(canvas: PixelSize, others: [PixelRect]) -> (x: [Target], y: [Target]) {
+    static func targets(
+        canvas: PixelSize, others: [PixelRect], safeInset: Double = CanvasSnapping.safeInset
+    ) -> (x: [Target], y: [Target]) {
         var x: [Target] = [
             Target(position: 0, source: .canvasEdge), Target(position: canvas.width, source: .canvasEdge),
             Target(position: canvas.width / 2, source: .canvasCenter),
@@ -108,9 +111,10 @@ public enum CanvasSnapping {
 
     /// Hút khi di chuyển: mép trái, tâm, mép phải (và trên, tâm, dưới) của `rect` hút vào đích gần nhất.
     public static func snapMove(
-        _ rect: PixelRect, canvas: PixelSize, others: [PixelRect], threshold: Double = defaultThreshold
+        _ rect: PixelRect, canvas: PixelSize, others: [PixelRect], threshold: Double = defaultThreshold,
+        safeInset: Double = CanvasSnapping.safeInset
     ) -> (rect: PixelRect, guides: [CanvasGuide]) {
-        let all = targets(canvas: canvas, others: others)
+        let all = targets(canvas: canvas, others: others, safeInset: safeInset)
         var result = rect
         var guides: [CanvasGuide] = []
         let xs = [rect.x, rect.x + rect.width / 2, rect.x + rect.width]
@@ -129,9 +133,9 @@ public enum CanvasSnapping {
     /// Hút khi đổi cỡ: chỉ mép đang kéo hút vào đích. Không áp khi giữ tỉ lệ (tỉ lệ được ưu tiên).
     public static func snapResize(
         _ rect: PixelRect, handle: ResizeHandle, canvas: PixelSize, others: [PixelRect],
-        threshold: Double = defaultThreshold
+        threshold: Double = defaultThreshold, safeInset: Double = CanvasSnapping.safeInset
     ) -> (rect: PixelRect, guides: [CanvasGuide]) {
-        let all = targets(canvas: canvas, others: others)
+        let all = targets(canvas: canvas, others: others, safeInset: safeInset)
         var result = rect
         var guides: [CanvasGuide] = []
         if handle.contains(.left), let hit = nearest([rect.x], targets: all.x, threshold: threshold) {
