@@ -12,6 +12,8 @@ struct AppWarning: Identifiable, Equatable {
         case outputMissing(String)
         case outputBlocked(String)
         case outputFailed(String)
+        /// Cửa sổ phát không còn trên màn khi đang bật (TZ.1).
+        case broadcastHidden
     }
 
     enum Remedy: Equatable {
@@ -19,6 +21,8 @@ struct AppWarning: Identifiable, Equatable {
         case chooseScreens
         /// "Mở tệp lỗi trong Finder".
         case revealInFinder(URL)
+        /// "Hiện lại Hệ thống": bỏ ẩn ứng dụng.
+        case unhideApp
     }
 
     let id: Source
@@ -81,6 +85,13 @@ struct AppWarning: Identifiable, Equatable {
             let format = String(localized: "Cannot show output on screen \"%@\".")
             result.append(AppWarning(id: source, message: String(format: format, name), remedy: .chooseScreens))
         }
+        if outputs.broadcast == .hidden {
+            result.append(
+                AppWarning(
+                    id: .broadcastHidden,
+                    message: String(localized: "The broadcast window is not on screen; Zoom may lose the picture."),
+                    remedy: .unhideApp))
+        }
         if let library {
             for problem in library.loadProblems {
                 let url = library.root.appendingPathComponent(problem.relativePath)
@@ -112,7 +123,7 @@ struct AppWarning: Identifiable, Equatable {
             library?.dismissProblem(id)
         case .render(let issue):
             renderWarnings.removeAll { $0.issue == issue }
-        case .outputMissing, .outputBlocked, .outputFailed:
+        case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden:
             dismissedOutputs.insert(warning.id)
         }
     }
@@ -133,6 +144,7 @@ extension OutputRole {
         switch self {
         case .program: return String(localized: "Main output")
         case .stage: return String(localized: "Stage display")
+        case .broadcast: return String(localized: "Broadcast window")
         }
     }
 }

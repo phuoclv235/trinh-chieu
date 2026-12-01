@@ -20,6 +20,7 @@
 | Một ô trong Cảnh đầu ra dành cho một thành phần | Vùng | `LookRegion` | Source, khung |
 | Thứ được đặt vào một vùng (Trang chiếu, Nền, Phụ đề, Nguồn vào) | Thành phần | `LookComponent` | Nguồn (dễ lẫn Nguồn vào) |
 | Đầu ra chính, Cửa sổ phát hay Màn hình nhắc, khi một lệnh hay thiết lập nhắm tới | Đầu ra đích | `OutputTarget` | Target |
+| Đầu ra dạng cửa sổ 16:9 để phần mềm họp (Zoom) chia sẻ | Cửa sổ phát | `BroadcastWindow` | Cửa sổ Zoom |
 | Màn cho người trên bục | Màn hình nhắc | `StageDisplay` | Stage display |
 | Camera, NDI, cửa sổ chụp | Nguồn vào | `InputSource` | Input |
 | Tầng hình trong bộ trộn | Lớp | `Layer` | Layer |
@@ -29,6 +30,8 @@
 | Bỏ nội dung khỏi một lớp | Xoá lớp | `clearLayer` | Clear |
 | Giữ nguyên hình đang chiếu, không nhận thay đổi | Đóng băng | `freeze` | Freeze |
 | Chạy thật nhưng không đưa ra đầu ra chính | Tập dượt | `rehearsal` | Rehearsal |
+| Tắt tiếng media đang phát, hình vẫn chạy | Tắt tiếng | `setMediaMuted` | Mute |
+| Chặn sửa chương trình đang chạy trong buổi nhóm | Khoá khi đang nhóm | `isLocked`, `setLocked` | Lock, Show mode |
 | Ảnh, video, âm thanh trong thư viện | Media | `MediaAsset` | Tài nguyên, asset |
 | Toàn bộ dữ liệu người dùng trên đĩa | Thư viện | `Library` | Kho, database |
 | Một bản Kinh Thánh | Bản dịch | `BibleTranslation` | Phiên bản (dễ nhầm) |
@@ -36,6 +39,7 @@
 | Ô tìm mọi thứ bằng ⌘K | Bảng lệnh | `CommandPalette` | Spotlight |
 | Gói xuất kèm media để mang sang máy khác | Gói mang đi | `PortableBundle` | Export, archive |
 | Ghi mốc giờ từng mục, từng lần lên màn | Nhật ký buổi nhóm | `ServiceLog` | Log |
+| Khung của một buổi nhóm để tạo chương trình mới | Chương trình mẫu | `PlanTemplate` | Template, bản mẫu (không nhầm với Mẫu trình bày) |
 | Tính năng nghe, chép và dịch lời nói khi đang nhóm | Phiên dịch trực tiếp | `LiveTranslation` | Dịch thuật, thông dịch AI |
 | Dòng chữ lời nói hiện theo thời gian | Phụ đề | `Caption` | Sub, caption |
 | Chữ nhận dạng được bằng ngôn ngữ người nói | Lời gốc | `Transcript` | Transcript, bản ghi |

@@ -173,6 +173,14 @@ extension LibraryStore {
                     looks[key.id] = decoded
                     changed = true
                 }
+            case .planTemplate:
+                let decoded = try decode(PlanTemplate.self, data, kind: key.kind)
+                guard decoded.id == key.id else { return }
+                if planTemplates[key.id] != decoded {
+                    guard !hasUnsavedChanges(key) else { return keepConflict(key, data: data, now: now) }
+                    planTemplates[key.id] = decoded
+                    changed = true
+                }
             }
         } catch {
             clearProblems(at: path, kinds: [.unreadable, .newerSchema])
@@ -238,6 +246,8 @@ extension LibraryStore {
             plans[key.id] = nil
         case .look:
             looks[key.id] = nil
+        case .planTemplate:
+            planTemplates[key.id] = nil
         }
         indexRemove([key.id.uuidString])
         emit(LibraryChange(reason: .removedExternally, documentIDs: [key.id]))
@@ -295,6 +305,8 @@ extension LibraryStore {
                 ids.formUnion(plans.keys)
             case .look:
                 ids.formUnion(looks.keys)
+            case .planTemplate:
+                ids.formUnion(planTemplates.keys)
             }
             for id in ids.sorted(by: { $0.uuidString < $1.uuidString }) {
                 await refreshDocument(DocumentKey(kind, id))

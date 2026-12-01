@@ -15,6 +15,8 @@ public enum IgnoreReason: Sendable, Equatable {
     case atStart
     case frozen
     case nothingLive
+    /// Đang Khoá khi đang nhóm (TD.2).
+    case locked
 }
 
 /// Lõi điều phối: nhận `ShowCommand`, đổi `ShowState`, dựng cảnh và giao cho đầu ra.
@@ -52,14 +54,22 @@ public enum IgnoreReason: Sendable, Equatable {
 
     /// Xử lý một lệnh. Lệnh `applied` dựng cảnh và giao cho `sink`; lệnh `ignored` không gọi `sink`.
     @discardableResult public func send(_ command: ShowCommand) -> CommandResult {
+        let videosBefore = state.mediaMuted ? liveVideos() : []
         let result = apply(command)
         guard result == .applied else {
             return result
+        }
+        if state.mediaMuted, !command.isMediaMute, !liveVideos().isSubset(of: videosBefore) {
+            // Video mới bắt đầu phát: không để nó im lặng mà người điều khiển không biết.
+            state.mediaMuted = false
         }
         switch command {
         case .loadPlan, .selectItem:
             // Không đụng đầu ra: chỉ ô xem trước cập nhật.
             publishPreviewOnly()
+        case .setLocked:
+            // Khoá không đổi hình nào.
+            break
         default:
             publish()
         }
@@ -98,6 +108,9 @@ public enum IgnoreReason: Sendable, Equatable {
     private func apply(_ command: ShowCommand) -> CommandResult {
         switch command {
         case .loadPlan(let planID):
+            guard !state.isLocked || planID == state.activePlanID else {
+                return .ignored(.locked)
+            }
             state.activePlanID = planID
             state.selected = nil
             return .applied
@@ -138,7 +151,58 @@ public enum IgnoreReason: Sendable, Equatable {
             return applyCaptions(command)
         case .setInputLive(let id, let enabled):
             return setInputLive(id, enabled: enabled)
+        case .setMediaMuted(let enabled):
+            return setMediaMuted(enabled)
+        case .setLocked(let enabled):
+            if state.isLocked != enabled {
+                log.record(ServiceLogEvent(at: clock.now, type: .lock, enabled: enabled))
+            }
+            state.isLocked = enabled
+            return .applied
         }
+    }
+
+    // MARK: - Tiếng media
+
+    /// Tắt hoặc bật lại tiếng media. Không có video nào đang lên màn thì bỏ qua; đang đóng băng thì bỏ qua.
+    private func setMediaMuted(_ enabled: Bool) -> CommandResult {
+        guard !state.isFrozen else {
+            return .ignored(.frozen)
+        }
+        guard !liveVideos().isEmpty else {
+            return .ignored(.nothingLive)
+        }
+        state.mediaMuted = enabled
+        log.record(ServiceLogEvent(at: clock.now, type: .mediaMuted, enabled: enabled))
+        return .applied
+    }
+
+    /// Các lần phát video đang lên màn, mỗi lần một khoá: video nền theo nguồn và media (như cách `SceneResolver` giữ
+    /// `playbackID`), video trong trang theo phần tử và lúc trang lên màn. Khoá mới xuất hiện là video mới bắt đầu.
+    private func liveVideos() -> Set<String> {
+        var keys: Set<String> = []
+        var background = state.layers[.background]
+        if case .input? = background {
+            background = state.backgroundUnderInput
+        }
+        if case .background(let value, let origin)? = background, value.kind == .media, let mediaID = value.mediaID,
+            let url = provider.mediaURL(mediaID), SceneResolver.isVideo(url)
+        {
+            keys.insert("background:\(origin.uuidString):\(mediaID.rawValue)")
+        }
+        guard case .slide(let slideID)? = state.layers[.slide], let live = state.live,
+            let sequence = provider.sequence(for: live.source), let index = sequence.index(of: live),
+            sequence.slides[index].slide.id == slideID
+        else {
+            return keys
+        }
+        for case .video(let video) in sequence.slides[index].slide.elements {
+            guard provider.mediaURL(video.mediaID) != nil else {
+                continue
+            }
+            keys.insert("video:\(video.id.uuidString):\(SceneResolver.stamp(live.wentLiveAt))")
+        }
+        return keys
     }
 
     // MARK: - Nguồn vào
@@ -324,9 +388,10 @@ public enum IgnoreReason: Sendable, Equatable {
             state.live = nil
         }
         if layer == .background {
-            // Xoá nền cũng bỏ ghim nguồn vào; lớp nền để trống như trước.
+            // Xoá nền cũng bỏ ghim nguồn vào; lớp nền để trống như trước. Tiếng media trở lại mặc định.
             state.pinnedInput = nil
             state.backgroundUnderInput = nil
+            state.mediaMuted = false
         }
         if layer == .message {
             // Lớp thông báo mang phụ đề: xoá chữ, phiên dịch vẫn chạy.
@@ -344,6 +409,7 @@ public enum IgnoreReason: Sendable, Equatable {
         state.live = nil
         state.pinnedInput = nil
         state.backgroundUnderInput = nil
+        state.mediaMuted = false
         // Xoá cả chữ phụ đề, không tắt phiên dịch.
         state.captions.frame = CaptionFrameSnapshot()
         log.record(ServiceLogEvent(at: clock.now, type: .clearAll))
@@ -442,5 +508,14 @@ public enum IgnoreReason: Sendable, Equatable {
         var scene = RenderScene.empty(canvas: canvas)
         scene.revision = revision
         return scene
+    }
+}
+
+extension ShowCommand {
+    fileprivate var isMediaMute: Bool {
+        if case .setMediaMuted = self {
+            return true
+        }
+        return false
     }
 }

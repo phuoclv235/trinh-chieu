@@ -42,9 +42,13 @@ import Scripture
 extension AppEnvironment {
     var activePlan: ServicePlan? { planEditing.plan }
 
-    /// Mở chương trình (hoặc đóng khi `nil`) và báo lõi điều phối.
+    /// Mở chương trình (hoặc đóng khi `nil`) và báo lõi điều phối. Đang Khoá khi đang nhóm thì không đổi sang
+    /// chương trình khác (lõi cũng bỏ qua `loadPlan` đó), để trình sửa không lệch với chương trình đang chạy.
     func openPlan(_ id: UUID?) {
         guard let library else { return }
+        if let state = show?.state, state.isLocked, id != state.activePlanID {
+            return
+        }
         planEditing.selectedItemID = nil
         planEditing.itemStartedAt = [:]
         planEditing.lastLiveItemID = nil

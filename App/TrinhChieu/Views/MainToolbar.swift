@@ -36,6 +36,7 @@ struct MainToolbar: View {
         Spacer(minLength: 12)
         HStack(spacing: 8) {
             FrameMeter()
+            BroadcastMeter()
             RehearsalToggle()
             FreezeToggle()
             IconButton(

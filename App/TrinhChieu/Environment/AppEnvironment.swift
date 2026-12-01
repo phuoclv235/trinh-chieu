@@ -137,7 +137,13 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             phase = .ready
             warmUpCommandPalette()
             outputs.onAttachedChange = { [weak self] in self?.syncOutputCanvases() }
-            outputs.start(engine: engine) { [weak self] in self?.settings.value.outputAssignments ?? [] }
+            outputs.onBroadcastFrameChange = { [weak self] frame in
+                self?.settings.value.broadcastWindow.frame = frame
+            }
+            outputs.start(
+                engine: engine,
+                assignments: { [weak self] in self?.settings.value.outputAssignments ?? [] },
+                broadcast: { [weak self] in self?.settings.value.broadcastWindow ?? BroadcastWindowSettings() })
             logger.info("Đã mở thư viện \(url.path, privacy: .private)")
         } catch {
             logger.error("Mở thư viện lỗi: \(String(describing: error), privacy: .public)")
@@ -214,6 +220,18 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     }
 
     /// Đổi cài đặt "Hết trang thì sang mục kế".
+    /// Bật, tắt cửa sổ phát (TZ.1) rồi gắn lại đầu ra.
+    func setBroadcastEnabled(_ enabled: Bool) {
+        settings.value.broadcastWindow.enabled = enabled
+        outputs.refresh()
+    }
+
+    /// Đổi cỡ hình của cửa sổ phát (1080 hoặc 720) rồi mở lại cửa sổ.
+    func setBroadcastHeight(_ height: Int) {
+        settings.value.broadcastWindow.pixelHeight = height
+        outputs.refresh()
+    }
+
     func setAdvanceToNextItem(_ enabled: Bool) {
         settings.value.advanceToNextItem = enabled
         show?.updateSettings(ShowSettings(advanceToNextItem: enabled))

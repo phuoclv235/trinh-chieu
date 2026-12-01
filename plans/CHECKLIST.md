@@ -75,8 +75,9 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] Giai đoạn 0: T0.1, T0.3, T0.4, T0.5, T0.6
 - [x] Giai đoạn 1 phần code: T1.1 đến T1.10
 - [x] T1.12 Phiên kiểm gộp trên Mac, nhập Bản Truyền Thống 1925 (PR #54, #55)
-- [ ] Biên bản T1.12 `docs/nghiem-thu-mvp.md`, `plans/feedback-queue.md` (PR #56 đang mở)
-- [ ] **T1.15 Sửa sau nghiệm thu:** lệnh tắt tiếng nền để F4 không xoá hình video; lệnh xoá bài hát, bộ trình chiếu trong ứng dụng; chỉ báo khung hình không báo vàng, đỏ khi đứng yên; tên sách USFM đầy đủ; các mục mức thấp của hàng đợi góp ý. Linux phần lõi (PR 1), Mac phần giao diện (PR 2). *Sẵn sàng:* [đặc tả](giai-doan-1b/T1.15-sua-sau-nghiem-thu.md)
+- [x] Biên bản T1.12 `docs/nghiem-thu-mvp.md`, `plans/feedback-queue.md` (#56)
+- [x] T1.15 PR 1 (lõi): lệnh tắt tiếng media cho F4, tên sách đầy đủ khi nhập Kinh Thánh (#58). [Đặc tả](giai-doan-1b/T1.15-sua-sau-nghiem-thu.md)
+- [ ] T1.15 PR 2 (Mac, đợt 1): F4 và dòng Âm thanh, xoá bài hát trong ứng dụng, chỉ báo khung hình khi đứng yên, các mục giao diện mức thấp
 - [ ] **T1.16 Tối ưu CPU lúc đứng yên** (đo được 12,8 đến 16,1%, ngân sách 3%). Mac. *Chờ đặc tả*
 - [ ] T1.11a Nghiệm thu MVP trên Mac mini M4, 3 màn, đầu ra 4K, có Zoom và Chrome; một buổi nhóm thật. *Chờ Phuoc ở hội trường*
 - [ ] T1.13 Nhập Bản Hiệu Đính 2010. *Chờ tệp của Phuoc*
@@ -84,7 +85,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 ### 4.2 Dùng thường xuyên: Zoom hai chiều, bố cục LED, sửa khi đang chiếu (chặng 1b)
 
 - [x] TZ.1 PR 1 Mẫu Cửa sổ phát (#36)
-- [ ] TZ.1 PR 2 Cửa sổ phát cho Zoom. Mac. *Sẵn sàng*
+- [x] TZ.1 PR 2 Cửa sổ phát cho Zoom (#59)
 - [x] TZ.3 PR 1 Lõi Nguồn Zoom (#47)
 - [ ] TZ.3 PR 2 Chụp cửa sổ Zoom đưa lên đầu ra. Mac. *Sẵn sàng sau TZ.1 PR 2; cần bấm cho phép "Ghi màn hình"*
 - [ ] **TZ.4 Nguồn bắt hình chung:** chọn bất kỳ cửa sổ hoặc màn hình nào làm Nguồn vào (đề xuất 25). Mac. *Chờ đặc tả*
@@ -100,8 +101,10 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 
 Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` được Phuoc duyệt rồi vào đợt Mac.
 
-- [ ] **TD.1 Chương trình mẫu** (ĐC4): lưu khung một buổi (Chúa Nhật thường, Tiệc Thánh, Giáng Sinh), mỗi tuần tạo chương trình từ khung. 2 ngày. *Sẵn sàng:* [đặc tả](giai-doan-1c/TD.1-chuong-trinh-mau.md)
-- [ ] **TD.2 Khoá khi đang nhóm** (ĐC6): một công tắc chặn xoá, kéo lệch, sửa chương trình đang chạy; thêm mục vẫn được. 1 đến 2 ngày. Sau T1.15 PR 1. *Sẵn sàng:* [đặc tả](giai-doan-1c/TD.2-khoa-khi-dang-nhom.md)
+- [x] TD.1 PR 1 (lõi) Chương trình mẫu (ĐC4) (#60). [Đặc tả](giai-doan-1c/TD.1-chuong-trinh-mau.md)
+- [ ] TD.1 PR 2 (Mac): giao diện tạo chương trình từ mẫu, "Lưu thành mẫu". *Cần mẫu `design/` được Phuoc duyệt*
+- [x] TD.2 PR 1 (lõi) Khoá khi đang nhóm (ĐC6) (#62). [Đặc tả](giai-doan-1c/TD.2-khoa-khi-dang-nhom.md)
+- [ ] TD.2 PR 2 (Mac): công tắc, phím `⌘L`, lời nhắc bật khoá. *Cần mẫu `design/` được Phuoc duyệt*
 - [ ] **TD.3 Mờ dần khi xoá lớp** (ĐC7, phần hình và hạ âm lượng); F1 vẫn cắt tức thì. 2 ngày. Sau T1.15. *Chờ đặc tả*
 - [ ] **TD.8 Kiểm tra trước buổi nhóm** (ĐC8 và đề xuất 13): quét chương trình báo media thiếu, phông thiếu, bản dịch chưa nhập, đầu ra chưa gắn; cảnh báo tải máy. 3 ngày. *Chờ đặc tả*
 - [ ] **TD.5 Chữ động và bộ đồng hồ** (ĐC5): giờ hiện tại, đếm ngược, đếm lên, thời gian video còn lại, tên mục kế. 4 ngày. *Chờ đặc tả*
@@ -138,7 +141,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  T1.15 lõi ► TB.3 PR 1, PR 2 ► TD.1 ► TD.2 ► TD.3 ► TP.7 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
+Chuỗi Linux:  TB.3 PR 1, PR 2 ► TD.3 ► TP.7 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
 Chuỗi Mac:    đợt 1 ► đợt 2 ► đợt 3 ► đợt 4 (đợt nào đủ điều kiện trước thì chạy trước)
 ```
 
@@ -146,7 +149,7 @@ T1.15, TD.2, TD.3, TD.4 đều sửa `ShowCommand.swift` hoặc `ShowState.swift
 
 | Đợt Mac | Gồm | Cần từ Phuoc |
 | --- | --- | --- |
-| 1 | TZ.1 PR 2, TZ.3 PR 2, TZ.4, phần giao diện của T1.15 | Mac bật; bấm cho phép "Ghi màn hình" một lần; Zoom đã đăng nhập |
+| 1 | TZ.3 PR 2, TZ.4, phần giao diện của T1.15 | Mac bật; bấm cho phép "Ghi màn hình" một lần; Zoom đã đăng nhập |
 | 2 | TB.2, TB.3 PR 3, T1.14 PR 2 và PR 3, phần giao diện của TD.1, TD.2, TD.3 | Mac bật; mẫu đã duyệt |
 | 3 (hội trường) | TZ.2, T1.16, T1.11a, một buổi nhóm thật | Chứng chỉ Developer ID; Mac mini và 3 màn; bấm cho phép phần mở rộng hệ thống |
 | 4 | TP.0, TP.2, TP.4, TP.5; phần giao diện của TD.5, TD.8 | 3 bản ghi âm; khoá API dùng thử |
