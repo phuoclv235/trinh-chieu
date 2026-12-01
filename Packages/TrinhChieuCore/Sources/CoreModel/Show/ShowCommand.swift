@@ -108,6 +108,17 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     case setMediaMuted(Bool)
     /// Bật, tắt Khoá khi đang nhóm (TD.2): chặn sửa chương trình đang chạy và đổi chương trình; lệnh chiếu vẫn chạy.
     case setLocked(Bool)
+    /// Phát một tệp ở lớp Âm thanh (T1.18), thay bản đang phát bằng mờ chéo. Hình trên màn không đổi.
+    case playAudio(MediaID, loop: Bool)
+    case setAudioPaused(Bool)
+    /// Dừng lớp Âm thanh và xoá hàng chờ. `fade` tính bằng giây; 0 là cắt ngay.
+    case stopAudio(fade: Double)
+    /// Tua tới `to` giây từ đầu bản.
+    case seekAudio(to: Double)
+    /// Đặt lại cả hàng chờ (xếp thêm, bỏ bớt, đổi thứ tự đều gửi cả hàng).
+    case setAudioQueue([MediaID])
+    /// Bộ phát báo bản có `playbackID` đã hết: lõi lấy bản kế trong hàng chờ. `playbackID` cũ thì bỏ qua.
+    case advanceAudio(playbackID: UUID)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -123,6 +134,12 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case style
         case frame
         case input
+        case mediaID
+        case loop
+        case fade
+        case position
+        case queue
+        case playbackID
     }
 
     private enum Kind: String, Codable {
@@ -147,6 +164,12 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case setInputLive
         case setMediaMuted
         case setLocked
+        case playAudio
+        case setAudioPaused
+        case stopAudio
+        case seekAudio
+        case setAudioQueue
+        case advanceAudio
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -207,6 +230,19 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .setMediaMuted(try container.decode(Bool.self, forKey: .enabled))
         case .setLocked:
             self = .setLocked(try container.decode(Bool.self, forKey: .enabled))
+        case .playAudio:
+            let mediaID = try container.decode(MediaID.self, forKey: .mediaID)
+            self = .playAudio(mediaID, loop: try container.decodeIfPresent(Bool.self, forKey: .loop) ?? false)
+        case .setAudioPaused:
+            self = .setAudioPaused(try container.decode(Bool.self, forKey: .enabled))
+        case .stopAudio:
+            self = .stopAudio(fade: try container.decode(Double.self, forKey: .fade))
+        case .seekAudio:
+            self = .seekAudio(to: try container.decode(Double.self, forKey: .position))
+        case .setAudioQueue:
+            self = .setAudioQueue(try container.decode([MediaID].self, forKey: .queue))
+        case .advanceAudio:
+            self = .advanceAudio(playbackID: try container.decode(UUID.self, forKey: .playbackID))
         }
     }
 
@@ -279,6 +315,25 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .setLocked(let enabled):
             try container.encode(Kind.setLocked, forKey: .type)
             try container.encode(enabled, forKey: .enabled)
+        case .playAudio(let mediaID, let loop):
+            try container.encode(Kind.playAudio, forKey: .type)
+            try container.encode(mediaID, forKey: .mediaID)
+            try container.encode(loop, forKey: .loop)
+        case .setAudioPaused(let enabled):
+            try container.encode(Kind.setAudioPaused, forKey: .type)
+            try container.encode(enabled, forKey: .enabled)
+        case .stopAudio(let fade):
+            try container.encode(Kind.stopAudio, forKey: .type)
+            try container.encode(fade, forKey: .fade)
+        case .seekAudio(let position):
+            try container.encode(Kind.seekAudio, forKey: .type)
+            try container.encode(position, forKey: .position)
+        case .setAudioQueue(let queue):
+            try container.encode(Kind.setAudioQueue, forKey: .type)
+            try container.encode(queue, forKey: .queue)
+        case .advanceAudio(let playbackID):
+            try container.encode(Kind.advanceAudio, forKey: .type)
+            try container.encode(playbackID, forKey: .playbackID)
         }
     }
 }

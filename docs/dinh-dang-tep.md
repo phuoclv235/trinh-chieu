@@ -166,6 +166,14 @@ Thư viện mới tạo có sẵn 3 mẫu: "Lời bài hát giữa màn", "Lời
 
 `plannedDuration` tính bằng giây. `themeID` ở mục đè mẫu của bộ trình chiếu chỉ trong chương trình này.
 
+Nhạc của mục (T1.18): mục `presentation`, `scripture`, `media` có thể mang trường tuỳ chọn `audio`:
+
+```json
+{ "id": "UUID", "type": "presentation", "presentationID": "UUID", "audio": { "mediaID": "sha256-12", "autoPlay": false, "loop": false } }
+```
+
+`autoPlay` (mặc định `false`): tự phát khi mục lên màn, mờ dần khi rời mục. Trường thiếu là mục không có nhạc; Hệ thống không ghi trường khi không có nhạc, nên tệp cũ đọc và ghi lại không đổi (cùng `schemaVersion` 1, không cần bước chuyển đổi).
+
 ## 5. Bản dịch Kinh Thánh (`bibles/<code>.sqlite`)
 
 Nhập từ OSIS, USFM hoặc Zefania một lần, sau đó chỉ đọc.
@@ -245,6 +253,8 @@ Gói `plan` mang theo mọi Cảnh đầu ra tự tạo của thư viện (`look
 `mediaMuted` (T1.15): tắt (`enabled: true`) hoặc bật lại (`enabled: false`) tiếng media đang phát; hình không đổi.
 
 `lock` (TD.2): bật (`enabled: true`) hoặc tắt (`enabled: false`) Khoá khi đang nhóm. Chỉ ghi khi trạng thái đổi.
+
+`audioPlay` (T1.18): bắt đầu phát một bản ở lớp Âm thanh; `mediaID` là bản, `itemID` là mục chương trình khi nhạc của mục tự phát. Bản tự lên từ hàng chờ cũng ghi. `audioStop`: người điều khiển dừng lớp Âm thanh (F4, `⇧F4`); `mediaID` là bản đang phát. Xoá tất cả (F1) ghi `clearAll` như trước.
 
 Ghi theo lô mỗi 5 giây và khi đóng ứng dụng. Giai đoạn 1 chỉ ghi, chưa có màn xem lại.
 

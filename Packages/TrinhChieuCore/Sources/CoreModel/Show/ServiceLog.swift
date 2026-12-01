@@ -21,6 +21,10 @@ public enum ServiceLogEventType: String, Sendable, Hashable, Codable, CaseIterab
     case mediaMuted
     /// Bật (`enabled` = `true`) hoặc tắt Khoá khi đang nhóm (TD.2).
     case lock
+    /// Bắt đầu phát một bản ở lớp Âm thanh (T1.18); `mediaID` là bản, `itemID` là mục khi nhạc của mục tự phát.
+    case audioPlay
+    /// Dừng lớp Âm thanh bằng lệnh; `mediaID` là bản đang phát (nếu có).
+    case audioStop
 }
 
 /// Một sự kiện trong nhật ký buổi nhóm (xem `docs/dinh-dang-tep.md` mục 8).
@@ -41,11 +45,13 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
     public var lookName: String?
     /// Mã nguồn vào, với `inputLive`.
     public var inputID: InputSourceID?
+    /// Mã bản nhạc, với `audioPlay` và `audioStop`.
+    public var mediaID: MediaID?
 
     public init(
         at: Date, type: ServiceLogEventType, itemID: UUID? = nil, presentationID: UUID? = nil, slideID: UUID? = nil,
         layer: LayerKind? = nil, enabled: Bool? = nil, target: OutputTarget? = nil, lookID: UUID? = nil,
-        lookName: String? = nil, inputID: InputSourceID? = nil
+        lookName: String? = nil, inputID: InputSourceID? = nil, mediaID: MediaID? = nil
     ) {
         self.at = at
         self.type = type
@@ -58,6 +64,7 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
         self.lookID = lookID
         self.lookName = lookName
         self.inputID = inputID
+        self.mediaID = mediaID
     }
 }
 
