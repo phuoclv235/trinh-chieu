@@ -17,7 +17,7 @@ struct ScoringTests {
     func identical() {
         let words = ScoringText.words("Đức Chúa Trời yêu thương thế gian")
         let result = ErrorRate.compute(reference: words, hypothesis: words)
-        #expect(result.errors == 0 && result.rate == 0 && result.referenceCount == 6)
+        #expect(result.errors == 0 && result.rate == 0 && result.referenceCount == 7)
     }
 
     @Test("Tỉ lệ sai chữ: đếm thay, thiếu, thừa")
