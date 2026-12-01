@@ -20,6 +20,7 @@ TrinhChieu/
   looks/<uuid>.json            Mỗi Cảnh đầu ra tự tạo một tệp, xem mục 10
   .cache/index.sqlite          Chỉ mục tìm kiếm; xoá được, tự dựng lại
   .cache/thumbs/               Ảnh thu nhỏ; xoá được
+  .cache/drafts/<uuid>.json    Bản nháp của bộ trình chiếu đang sửa khi đang lên màn (T1.14a); xoá được
   .trash/                      Tệp đã xoá, giữ 30 ngày để hoàn tác
 ```
 
@@ -29,6 +30,7 @@ Quy tắc ghi:
 - JSON mã hoá với `.prettyPrinted, .sortedKeys`, ngày giờ ISO 8601 UTC, để diff được và đồng bộ ít xung đột.
 - Xoá = chuyển vào `.trash/` kèm thời điểm xoá trong tên. Dọn sau 30 ngày khi mở ứng dụng.
 - Media trùng nội dung chỉ lưu một bản (theo SHA-256).
+- Bản nháp `.cache/drafts/<uuid>.json` (T1.14a, `DraftStore`) **không phải định dạng tài liệu của thư viện**: không vào gói mang đi, trình theo dõi tệp bỏ qua, không có migration (bản `schemaVersion` mới hơn thì bỏ qua). Nội dung là `EditingDraft`: `schemaVersion` (1), `presentationID`, `baseFingerprint` (dấu vân tay nội dung của bản thư viện lúc bắt đầu nháp: `"<số byte>-<uuid>"`, `uuid` là `UUID(hashing:)` của JSON mã hoá như trên), `savedAt`, `changeCount`, `presentation`. Tệp hỏng được đổi tên thành `<uuid>.json.corrupt`.
 - Tên tệp phụ (T1.3): ghi dở là `<tên>.json.tmp`, dọn khi mở thư viện; bản sao trước khi chuyển đổi định dạng là `<tên>.json.bak` (đã có thì `<tên>.json.<thời điểm>.bak`); thùng rác là `.trash/<uuid>.<thời điểm>.json` (trùng thì thêm `-<n>` sau thời điểm); bản trên đĩa bị đổi ngoài Hệ thống khi còn thay đổi chưa ghi là `<thư mục loại>/<uuid>.conflict-<thời điểm>.json`. `<thời điểm>` là `yyyyMMdd'T'HHmmss'Z'` theo UTC. Chỉ tệp tên đúng `<uuid>.json` (hoặc `<mã media>.json` trong `media/`) được nạp làm tài liệu.
 - `modifiedAt` và `createdAt` của bộ trình chiếu được làm tròn xuống giây khi lưu, để đọc lại so bằng nhau chính xác và khớp cột `modifiedAt` của chỉ mục.
 - **Media liên kết** (NAS, Phuoc yêu cầu 2026-11-26): không có tệp trong `media/`, chỉ có `media/<id>.json` với `"origin": {"kind": "linked", "url": "https://...", "provider": "slate", "etag": "..."}` (`provider` và `etag` không bắt buộc; với Slate, `url` là đường dẫn `/d/...`, không phải URL ký sẵn); `id` là `l-` + 10 ký tự hex đầu của SHA-256 của URL. Bản tải về nằm ở `.cache/media/<id>.<ext>`, xoá được. Media chép vào thư viện có `"origin": {"kind": "copied"}`. Trường `origin` có từ schemaVersion 1 (giai đoạn 1 chỉ cần đọc ghi trường này; chức năng liên kết làm ở giai đoạn 2b).

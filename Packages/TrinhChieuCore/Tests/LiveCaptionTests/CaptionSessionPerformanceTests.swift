@@ -7,6 +7,14 @@ import Testing
 /// "PerformanceTests" nên `scripts/check.sh` chạy riêng, tuần tự.
 @Suite("Phiên phụ đề: hiệu năng", .serialized)
 struct CaptionSessionPerformanceTests {
+    /// Đặc tả TP.3a tiêu chí 8 đặt 3 giây cho CI Linux; máy macOS ảo của CI dao động mạnh (từng đo 4,2 giây), nên
+    /// trên macOS chỉ chặn thoái lui lớn.
+    #if os(Linux)
+        static let budget: Duration = .seconds(3)
+    #else
+        static let budget: Duration = .seconds(8)
+    #endif
+
     static let words = [
         "Chúa", "yêu", "thương", "anh", "em", "Hội", "Thánh", "cầu", "nguyện", "ân", "điển", "đức", "tin", "lời",
         "Đức", "Chúa", "Trời", "ban", "sự", "sống", "đời", "đời", "cho", "chúng", "ta",
@@ -25,7 +33,7 @@ struct CaptionSessionPerformanceTests {
         }
     }
 
-    @Test("1 giờ lời nói (9.000 đoạn), bộ dịch echo: dưới 3 giây")
+    @Test("1 giờ lời nói (9.000 đoạn), bộ dịch echo: dưới 3 giây (Linux), 8 giây (macOS)")
     func replayOneHour() async {
         let segments = Self.transcript()
         let clock = FakeCaptionClock()
@@ -46,6 +54,6 @@ struct CaptionSessionPerformanceTests {
         let stats = await session.stats
         print("Phát lại 9.000 đoạn: \(elapsed), \(stats.units) câu, \(stats.translated) dòng dịch")
         #expect(stats.units > 1_000)
-        #expect(elapsed < .seconds(3))
+        #expect(elapsed < Self.budget)
     }
 }
