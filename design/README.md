@@ -57,28 +57,29 @@ Theo `plans/giai-doan-1b/TZ.1-cua-so-phat.md`. Ảnh: `settings-outputs-phat-*.p
 
 ## Tương phản WCAG AA
 
-Tính từ `tokens.css` bằng `tools/contrast.cjs`. Chữ thường cần 4,5:1. Dòng cuối là mục tiêu riêng cho viền điều khiển.
+Tính từ `tokens.css` bằng `tools/contrast.cjs`, chỉ giao diện tối. Chữ thường cần 4,5:1. Dòng cuối là mục tiêu riêng cho viền điều khiển.
 
-| Cặp | Tối | Sáng | Tối thiểu | Kết quả |
-| --- | --- | --- | --- | --- |
-| `--text` trên `--bg-panel` | 15.57 | 16.82 | 4.5 | Đạt |
-| `--text-2` trên `--bg-panel` | 7.67 | 7.66 | 4.5 | Đạt |
-| `--text-3` trên `--bg-panel` | 5.71 | 5.67 | 4.5 | Đạt |
-| `--text-3` trên `--bg-window` | 5.90 | 5.19 | 4.5 | Đạt |
-| `--text-3` trên `--bg-stage` | 6.13 | 4.70 | 4.5 | Đạt |
-| `--text-3` trên `--bg-raised` | 5.24 | 6.07 | 4.5 | Đạt |
-| `--text-2` trên `--bg-raised` | 7.04 | 8.20 | 4.5 | Đạt |
-| `--accent` trên `--bg-panel` | 7.02 | 6.00 | 4.5 | Đạt |
-| `--accent` trên `--bg-stage` | 7.54 | 4.98 | 4.5 | Đạt |
-| `--on-accent` trên `--accent-fill` | 7.13 | 6.42 | 4.5 | Đạt |
-| `--warn` trên `--bg-panel` | 6.07 | 5.47 | 4.5 | Đạt |
-| `--late` trên `--bg-panel` | 11.91 | 4.60 | 4.5 | Đạt |
-| `--late-ink` trên `--late` | 11.64 | 4.92 | 4.5 | Đạt |
-| `--freeze` trên `--bg-panel` | 11.39 | 4.60 | 4.5 | Đạt |
-| `--ok` trên `--bg-panel` | 9.67 | 4.70 | 4.5 | Đạt |
-| `--danger` trên `--bg-overlay` | 6.28 | 5.61 | 4.5 | Đạt |
-| `--on-danger` trên `--danger-fill` | 5.06 | 5.61 | 4.5 | Đạt |
-| `--line-strong` trên `--bg-panel` | 1.61 | 1.62 | 1.5 | Đạt |
+| Cặp | Tỉ lệ | Tối thiểu | Kết quả |
+| --- | --- | --- | --- |
+| `--text` trên `--bg-panel` | 15.57 | 4.5 | Đạt |
+| `--text-2` trên `--bg-panel` | 7.67 | 4.5 | Đạt |
+| `--text-3` trên `--bg-panel` | 5.71 | 4.5 | Đạt |
+| `--text-3` trên `--bg-window` | 5.90 | 4.5 | Đạt |
+| `--text-3` trên `--bg-stage` | 6.13 | 4.5 | Đạt |
+| `--text-3` trên `--bg-raised` | 5.24 | 4.5 | Đạt |
+| `--text-2` trên `--bg-raised` | 7.04 | 4.5 | Đạt |
+| `--accent` trên `--bg-panel` | 7.02 | 4.5 | Đạt |
+| `--accent` trên `--bg-stage` | 7.54 | 4.5 | Đạt |
+| `--on-accent` trên `--accent-fill` | 7.13 | 4.5 | Đạt |
+| `--warn` trên `--bg-panel` | 6.07 | 4.5 | Đạt |
+| `--late` trên `--bg-panel` | 11.91 | 4.5 | Đạt |
+| `--late` trên `--bg-window` | 12.30 | 4.5 | Đạt |
+| `--late-ink` trên `--late` | 11.64 | 4.5 | Đạt |
+| `--freeze` trên `--bg-panel` | 11.39 | 4.5 | Đạt |
+| `--ok` trên `--bg-panel` | 9.67 | 4.5 | Đạt |
+| `--danger` trên `--bg-overlay` | 6.28 | 4.5 | Đạt |
+| `--on-danger` trên `--danger-fill` | 5.06 | 4.5 | Đạt |
+| `--line-strong` trên `--bg-panel` | 1.61 | 1.5 | Đạt |
 
 Chữ của điều khiển bị tắt (`--text-disabled`) không tính, theo miễn trừ của WCAG.
 
