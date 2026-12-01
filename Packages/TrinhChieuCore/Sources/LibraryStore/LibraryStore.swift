@@ -15,6 +15,8 @@ import Observation
     public internal(set) var presentations: [UUID: Presentation]
     public internal(set) var themes: [UUID: Theme]
     public internal(set) var plans: [UUID: ServicePlan]
+    /// Cảnh đầu ra tự tạo (`looks/`), đã sửa cho đúng ràng buộc khi đọc. Bố cục dựng sẵn không nằm ở đây.
+    public internal(set) var looks: [UUID: OutputLook]
     public internal(set) var media: [MediaID: MediaAssetInfo]
     /// Tệp hỏng, tệp từ phiên bản mới hơn, xung đột đồng bộ, lỗi ghi. Hiện trên giao diện.
     public internal(set) var loadProblems: [LoadProblem]
@@ -62,6 +64,7 @@ import Observation
         self.presentations = snapshot.presentations
         self.themes = snapshot.themes
         self.plans = snapshot.plans
+        self.looks = snapshot.looks
         self.media = snapshot.media
         self.loadProblems = snapshot.problems
         self.fingerprints = snapshot.fingerprints
@@ -111,6 +114,32 @@ import Observation
     public func save(_ plan: ServicePlan) {
         plans[plan.id] = plan
         didChange(DocumentKey(.plan, plan.id), entry: IndexEntries.entry(for: plan))
+    }
+
+    /// Lưu cảnh đầu ra tự tạo: sửa cho đúng ràng buộc, cập nhật bộ nhớ ngay, ghi đĩa sau 1 giây. Cảnh đầu ra không
+    /// vào chỉ mục tìm kiếm. Mã trùng bố cục dựng sẵn thì bỏ qua (bố cục dựng sẵn không sửa, chỉ nhân bản).
+    public func save(_ look: OutputLook) {
+        guard OutputLook.BuiltIn.allCases.allSatisfy({ $0.id != look.id }) else { return }
+        let repaired = Self.libraryLook(look).look
+        looks[repaired.id] = repaired
+        scheduleWrite(DocumentKey(.look, repaired.id))
+        emit(LibraryChange(reason: .saved, documentIDs: [repaired.id]))
+    }
+
+    /// Cảnh đầu ra như thư viện giữ: đã sửa ràng buộc (``OutputLook/repaired()``) và không mang cờ dựng sẵn.
+    nonisolated static func libraryLook(_ look: OutputLook) -> (look: OutputLook, fixes: [String]) {
+        var (repaired, fixes) = look.repaired()
+        if repaired.builtIn {
+            repaired.builtIn = false
+            fixes.append("Cảnh trong thư viện không thể là bố cục dựng sẵn, đã bỏ cờ dựng sẵn.")
+        }
+        return (repaired, fixes)
+    }
+
+    /// Ghi log những điều đã sửa khi đọc một cảnh đầu ra (không từ chối tệp).
+    nonisolated static func logLookFixes(_ fixes: [String], path: String, log: any LogSink) {
+        guard !fixes.isEmpty else { return }
+        log.log(.warning, "Đã sửa \(path) khi đọc: \(fixes.joined(separator: " "))", category: "LibraryStore")
     }
 
     private func didChange(_ key: DocumentKey, entry: IndexEntry) {
@@ -227,6 +256,8 @@ import Observation
             return try themes[key.id].map { try DocumentCoding.encode($0) }
         case .plan:
             return try plans[key.id].map { try DocumentCoding.encode($0) }
+        case .look:
+            return try looks[key.id].map { try DocumentCoding.encode($0) }
         }
     }
 
@@ -304,6 +335,9 @@ import Observation
         }
         if plans[id] != nil {
             return .plan
+        }
+        if looks[id] != nil {
+            return .look
         }
         return nil
     }

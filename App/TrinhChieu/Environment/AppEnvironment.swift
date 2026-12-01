@@ -129,10 +129,12 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             mediaLocator.update(from: store)
             settings.value.libraryPath = url == AppSettings.defaultLibraryURL ? nil : url.path
             await loadTranslations()
+            restoreOutputLooks()
             // Giao cảnh đầu tiên (nền đen của mẫu) để đầu ra vừa gắn có hình ngay.
             show.tick()
             phase = .ready
             warmUpCommandPalette()
+            outputs.onAttachedChange = { [weak self] in self?.syncOutputCanvases() }
             outputs.start(engine: engine) { [weak self] in self?.settings.value.outputAssignments ?? [] }
             logger.info("Đã mở thư viện \(url.path, privacy: .private)")
         } catch {

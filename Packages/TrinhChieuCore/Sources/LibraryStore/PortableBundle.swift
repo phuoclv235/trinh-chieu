@@ -61,6 +61,8 @@ enum PortableBundleArchive {
         var plans: [ServicePlan] = []
         var presentations: [Presentation] = []
         var themes: [Theme] = []
+        /// Cảnh đầu ra, đã sửa cho đúng ràng buộc.
+        var looks: [OutputLook] = []
         var media: [MediaAssetInfo] = []
         /// Đường dẫn tệp nội dung media trong gói, theo mã.
         var mediaEntries: [MediaID: String] = [:]
@@ -114,6 +116,11 @@ enum PortableBundleArchive {
                         let value = try decode(ServicePlan.self, data, kind, migrate)
                         guard value.id == id else { throw LibraryStoreError.invalidBundle("\(path) sai mã.") }
                         contents.plans.append(value)
+                    case .look:
+                        let value = try decode(OutputLook.self, data, kind, migrate)
+                        guard value.id == id else { throw LibraryStoreError.invalidBundle("\(path) sai mã.") }
+                        guard OutputLook.BuiltIn.allCases.allSatisfy({ $0.id != id }) else { continue }
+                        contents.looks.append(LibraryStore.libraryLook(value).look)
                     }
                 } catch let error as LibraryStoreError {
                     throw error
@@ -153,6 +160,7 @@ enum PortableBundleArchive {
         contents.plans.sort { $0.id.uuidString < $1.id.uuidString }
         contents.presentations.sort { $0.id.uuidString < $1.id.uuidString }
         contents.themes.sort { $0.id.uuidString < $1.id.uuidString }
+        contents.looks.sort { $0.id.uuidString < $1.id.uuidString }
         contents.media.sort { $0.id < $1.id }
         return contents
     }

@@ -381,6 +381,16 @@
         }
       }
     },
+    "Apply": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Áp dụng"
+          }
+        }
+      }
+    },
     "Arrangement": {
       "localizations": {
         "vi": {
@@ -651,6 +661,16 @@
         }
       }
     },
+    "Change output look: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đổi cảnh đầu ra: %@"
+          }
+        }
+      }
+    },
     "Change section color": {
       "localizations": {
         "vi": {
@@ -707,6 +727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đổi kiểu chữ"
+          }
+        }
+      }
+    },
+    "Changing the look while showing dissolves to the new layout.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đổi cảnh khi đang chiếu thì hoà tan sang bố cục mới."
           }
         }
       }
@@ -1571,12 +1601,32 @@
         }
       }
     },
+    "Follow screen": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo màn"
+          }
+        }
+      }
+    },
     "Follow system": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Theo hệ thống"
+          }
+        }
+      }
+    },
+    "Follows the attached screen. For an irregular LED screen, type its real pixel size.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo màn đang gắn. Màn LED dị hình thì nhập số điểm ảnh thật."
           }
         }
       }
@@ -2797,6 +2847,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thiết bị ra"
+          }
+        }
+      }
+    },
+    "Output look": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cảnh đầu ra"
           }
         }
       }
@@ -4181,6 +4241,16 @@
         }
       }
     },
+    "Typed by you. Clear it to follow the attached screen again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đã nhập. Xoá trống để theo màn đang gắn."
+          }
+        }
+      }
+    },
     "Undo": {
       "localizations": {
         "vi": {
@@ -4297,6 +4367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chào bạn"
+          }
+        }
+      }
+    },
+    "Which parts show where: slides, background, Zoom source, captions.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thành phần nào hiện ở đâu: trang chiếu, nền, Nguồn Zoom, phụ đề."
           }
         }
       }

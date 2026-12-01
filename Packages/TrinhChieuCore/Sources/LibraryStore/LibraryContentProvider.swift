@@ -45,6 +45,10 @@ import Scripture
         outputCanvases[target]
     }
 
+    public func look(_ id: UUID) -> OutputLook? {
+        store.looks[id]
+    }
+
     // MARK: - Bản dịch
 
     /// Thêm hoặc thay một bản dịch; xoá đệm Kinh Thánh của mã đó.

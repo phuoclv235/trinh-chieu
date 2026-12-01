@@ -141,6 +141,8 @@ extension AppEnvironment {
             outcome = performMedia(id, secondary: secondary)
         case .planItem(let id):
             outcome = performPlanItem(id, secondary: secondary)
+        case .look(let id):
+            return setOutputLook(.program, lookID: id) ? .close : .unavailable
         }
         if outcome == .close {
             host.setMode(.live)
@@ -224,6 +226,8 @@ extension AppEnvironment {
             }
         case .openSettings: host.openSettings()
         case .identifyScreens: outputs.identifyScreens()
+        // Mỗi cảnh một dòng, đích `.look(id:)`; không có dòng nào mang đích `.command(.setLook)`.
+        case .setLook: break
         }
     }
 }

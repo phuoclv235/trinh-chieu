@@ -8,6 +8,7 @@ enum LibraryLoader {
         var presentations: [UUID: Presentation] = [:]
         var themes: [UUID: Theme] = [:]
         var plans: [UUID: ServicePlan] = [:]
+        var looks: [UUID: OutputLook] = [:]
         var media: [MediaID: MediaAssetInfo] = [:]
         var fingerprints: [String: FileFingerprint] = [:]
         var problems: [LoadProblem] = []
@@ -17,6 +18,7 @@ enum LibraryLoader {
         case presentation(Presentation, String, FileFingerprint)
         case theme(Theme, String, FileFingerprint)
         case plan(ServicePlan, String, FileFingerprint)
+        case look(OutputLook, String, FileFingerprint)
         case media(MediaAssetInfo, String, FileFingerprint)
         case problem(LoadProblem)
     }
@@ -66,6 +68,9 @@ enum LibraryLoader {
                 snapshot.fingerprints[path] = fingerprint
             case .plan(let value, let path, let fingerprint):
                 snapshot.plans[value.id] = value
+                snapshot.fingerprints[path] = fingerprint
+            case .look(let value, let path, let fingerprint):
+                snapshot.looks[value.id] = value
                 snapshot.fingerprints[path] = fingerprint
             case .media(let value, let path, let fingerprint):
                 snapshot.media[value.id] = value
@@ -129,6 +134,13 @@ enum LibraryLoader {
                     let loaded = try readDocument(ServicePlan.self, path, kind, layout, configuration)
                     guard loaded.value.id == id else { return idMismatch(path, now: now) }
                     return .plan(loaded.value, path, loaded.fingerprint)
+                case .look:
+                    let loaded = try readDocument(OutputLook.self, path, kind, layout, configuration)
+                    guard loaded.value.id == id else { return idMismatch(path, now: now) }
+                    // Dấu vân tay giữ của bản trên đĩa: bản sửa chỉ ghi lại khi bạn lưu cảnh này.
+                    let repaired = LibraryStore.libraryLook(loaded.value)
+                    LibraryStore.logLookFixes(repaired.fixes, path: path, log: configuration.log)
+                    return .look(repaired.look, path, loaded.fingerprint)
                 }
             case .media(let id):
                 let loaded = try readFile(MediaAssetInfo.self, path, .media, layout, configuration)
