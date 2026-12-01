@@ -58,10 +58,14 @@ public func plan(
         return policy == .showOriginal ? .passthrough : .skip
     }
     guard references.isEmpty else { return .translate }
-    let reading = candidates
-        .filter { segment.startTime >= $0.spokenAt && segment.startTime - $0.spokenAt <= CaptionRouting.readingWindow }
-        .sorted { $0.spokenAt > $1.spokenAt }
-        .first { syllableOverlap(segment.text, with: $0.sourceText) >= CaptionRouting.readingOverlap }
+    let recent = candidates.filter { candidate in
+        let elapsed = segment.startTime - candidate.spokenAt
+        return elapsed >= 0 && elapsed <= CaptionRouting.readingWindow
+    }
+    let newestFirst = recent.sorted { $0.spokenAt > $1.spokenAt }
+    let reading = newestFirst.first { candidate in
+        syllableOverlap(segment.text, with: candidate.sourceText) >= CaptionRouting.readingOverlap
+    }
     if let reading { return .scripture(reading.reference) }
     return .translate
 }

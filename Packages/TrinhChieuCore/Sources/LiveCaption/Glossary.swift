@@ -83,10 +83,8 @@ public struct Glossary: Sendable, Hashable, Codable {
 
     /// Các đoạn từ khớp một mục, không chồng nhau, mục dài trước.
     func spans(in words: [TextWord], language: CaptionLanguage) -> [Span] {
-        let candidates = entries
-            .map { (keys: TextWords.keys(of: $0.text(in: language)), entry: $0) }
-            .filter { !$0.keys.isEmpty }
-            .sorted { $0.keys.count > $1.keys.count }
+        let keyed = entries.map { (keys: TextWords.keys(of: $0.text(in: language)), entry: $0) }
+        let candidates = keyed.filter { !$0.keys.isEmpty }.sorted { $0.keys.count > $1.keys.count }
         guard !candidates.isEmpty else { return [] }
         var result: [Span] = []
         var index = 0

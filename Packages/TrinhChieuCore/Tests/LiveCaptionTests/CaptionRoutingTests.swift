@@ -30,9 +30,9 @@ struct CaptionRoutingTests {
         ScriptureCandidate(reference: try reference(ref), spokenAt: time, sourceText: text)
     }
 
-    @Test("Lời gốc đã đúng ngôn ngữ đích: theo chính sách", arguments: [
-        (SameLanguagePolicy.showOriginal, CaptionPlan.passthrough), (.hide, .skip),
-    ])
+    static let policies: [(SameLanguagePolicy, CaptionPlan)] = [(.showOriginal, .passthrough), (.hide, .skip)]
+
+    @Test("Lời gốc đã đúng ngôn ngữ đích: theo chính sách", arguments: policies)
     func sameLanguage(_ item: (SameLanguagePolicy, CaptionPlan)) {
         let result = plan(for: segment("Xin chào", at: 0), target: .vietnamese, policy: item.0, references: [])
         #expect(result == item.1)

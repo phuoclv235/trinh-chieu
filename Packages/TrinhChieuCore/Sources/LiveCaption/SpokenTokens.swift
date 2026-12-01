@@ -68,7 +68,7 @@ enum SpokenTokenizer {
             } else {
                 let next = text.index(after: index)
                 let previousIsNumber = tokens.last?.number != nil
-                if (character == ":" || character == "."), previousIsNumber, next < text.endIndex, isDigit(text[next]) {
+                if character == ":" || character == ".", previousIsNumber, next < text.endIndex, isDigit(text[next]) {
                     tokens.append(SpokenToken(kind: .colon, range: index..<next))
                 } else if dashes.contains(character), previousIsNumber {
                     tokens.append(SpokenToken(kind: .dash, range: index..<next))

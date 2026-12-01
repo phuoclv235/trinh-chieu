@@ -97,19 +97,23 @@ func detectsTwoReferences() {
     #expect(found.map(\.reference.canonical) == ["Giăng 3:16", "Rô-ma 5:8"])
 }
 
-@Test("Số đọc bằng chữ tiếng Việt", arguments: [
+let vietnameseNumbers: [(String, Int)] = [
     ("ba", 3), ("mười sáu", 16), ("hai mươi ba", 23), ("một trăm mười chín", 119), ("mười lăm", 15),
     ("hăm mốt", 21), ("tư", 4), ("hai mươi mốt", 21), ("một trăm lẻ năm", 105), ("chín mươi chín", 99),
-])
+]
+
+@Test("Số đọc bằng chữ tiếng Việt", arguments: vietnameseNumbers)
 func parsesVietnameseNumbers(_ item: (String, Int)) {
     let tokens = SpokenTokenizer.tokenize(item.0, language: .vietnamese)
     #expect(tokens.map(\.number) == [item.1])
 }
 
-@Test("Số đọc bằng chữ tiếng Anh", arguments: [
+let englishNumbers: [(String, Int)] = [
     ("three", 3), ("sixteen", 16), ("twenty-three", 23), ("one hundred nineteen", 119),
     ("a hundred and five", 105), ("ninety", 90),
-])
+]
+
+@Test("Số đọc bằng chữ tiếng Anh", arguments: englishNumbers)
 func parsesEnglishNumbers(_ item: (String, Int)) {
     let tokens = SpokenTokenizer.tokenize(item.0, language: .english)
     #expect(tokens.map(\.number) == [item.1])

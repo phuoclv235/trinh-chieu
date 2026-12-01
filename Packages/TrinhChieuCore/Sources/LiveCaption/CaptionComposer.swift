@@ -129,7 +129,7 @@ public struct CaptionComposer: Sendable {
         var result: [CaptionLanguage: [CaptionLine]] = [:]
         for (language, track) in tracks {
             let held = track.held.filter { $0.time > now }
-            let unsure = track.unsure.filter { now.timeIntervalSince($0.time) < layout.clearAfterSilence }
+            let unsure = track.unsure.filter { Self.elapsed(from: $0.time, to: now) < layout.clearAfterSilence }
             let lines = (held + unsure).map(\.line)
             if !lines.isEmpty { result[language] = lines }
         }
@@ -142,7 +142,7 @@ public struct CaptionComposer: Sendable {
         while let first = track.held.first, first.time <= now {
             track.queue.append(track.held.removeFirst())
         }
-        track.unsure.removeAll { now.timeIntervalSince($0.time) >= layout.clearAfterSilence }
+        track.unsure.removeAll { Self.elapsed(from: $0.time, to: now) >= layout.clearAfterSilence }
 
         if track.queue.count > CaptionLayout.backlogThreshold {
             track.isCatchingUp = true
@@ -154,7 +154,7 @@ public struct CaptionComposer: Sendable {
 
         while !track.queue.isEmpty {
             if track.shown.count >= max(layout.maxLines, 1) {
-                guard let oldest = track.shown.first, now.timeIntervalSince(oldest.time) >= minimum else { break }
+                guard let oldest = track.shown.first, Self.elapsed(from: oldest.time, to: now) >= minimum else { break }
                 track.shown.removeFirst()
             }
             var entry = track.queue.removeFirst()
@@ -164,10 +164,16 @@ public struct CaptionComposer: Sendable {
         }
 
         if track.queue.isEmpty, track.held.isEmpty, let last = track.lastShownAt,
-            now.timeIntervalSince(last) >= layout.clearAfterSilence
+            Self.elapsed(from: last, to: now) >= layout.clearAfterSilence
         {
             track.shown.removeAll()
         }
+    }
+
+    /// Thời gian đã trôi, cộng 1 micro giây: `Date` ở mốc thời gian thật chỉ chính xác tới khoảng 0,1 micro giây, nên
+    /// "đã hiện đủ 0,8 giây" không được hụt vì sai số làm tròn.
+    static func elapsed(from start: Date, to now: Date) -> TimeInterval {
+        now.timeIntervalSince(start) + 0.000_001
     }
 
     /// `id` của phần thứ `index` khi tách dòng: phần 0 giữ nguyên, phần sau suy ra tất định.
