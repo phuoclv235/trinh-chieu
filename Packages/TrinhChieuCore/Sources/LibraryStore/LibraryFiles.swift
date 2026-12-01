@@ -236,6 +236,7 @@ protocol VersionedDocument: Codable, Sendable {
 extension Presentation: VersionedDocument {}
 extension Theme: VersionedDocument {}
 extension ServicePlan: VersionedDocument {}
+extension OutputLook: VersionedDocument {}
 extension MediaAssetInfo: VersionedDocument {}
 extension LibraryInfo: VersionedDocument {}
 extension PortableBundleManifest: VersionedDocument {}

@@ -7,6 +7,7 @@ extension LibraryStore {
         var plans: [ServicePlan] = []
         var presentations: [Presentation] = []
         var themes: [Theme] = []
+        var looks: [OutputLook] = []
         var media: [MediaAssetInfo] = []
         var translations: Set<String> = []
     }
@@ -14,7 +15,8 @@ extension LibraryStore {
     // MARK: - Xuất
 
     /// Xuất gói mang đi cho một chương trình: chương trình, mọi bộ trình chiếu nó dùng, mọi mẫu trình bày và media
-    /// được tham chiếu. Không gói bản dịch Kinh Thánh (chỉ ghi mã bản dịch vào `manifest.json`).
+    /// được tham chiếu, cùng mọi cảnh đầu ra tự tạo của thư viện (để máy nhận dựng màn LED như máy này). Không gói
+    /// bản dịch Kinh Thánh (chỉ ghi mã bản dịch vào `manifest.json`).
     public func exportBundle(planID: UUID, to destination: URL) async throws {
         guard let plan = plans[planID] else { throw LibraryStoreError.documentNotFound(planID) }
         var presentationIDs: [UUID] = []
@@ -37,6 +39,7 @@ extension LibraryStore {
         }
         var selection = collect(presentationIDs: presentationIDs, themeIDs: themeIDs, mediaIDs: mediaIDs)
         selection.plans = [plan]
+        selection.looks = looks.values.sorted { $0.id.uuidString < $1.id.uuidString }
         selection.translations = translations
         try await writeBundle(selection, kind: .plan, rootIDs: [planID], to: destination)
     }
@@ -115,6 +118,9 @@ extension LibraryStore {
         for theme in selection.themes {
             documents[LibraryLayout.documentPath(.theme, theme.id)] = try DocumentCoding.encode(theme)
         }
+        for look in selection.looks {
+            documents[LibraryLayout.documentPath(.look, look.id)] = try DocumentCoding.encode(look)
+        }
         var mediaFiles: [PortableBundleArchive.MediaFile] = []
         for info in selection.media {
             if info.origin.kind == .copied {
@@ -179,6 +185,12 @@ extension LibraryStore {
                 theme.id, kind: .theme, same: existing.map { $0 == theme }, bundleTitle: theme.name,
                 libraryTitle: existing?.name)
         }
+        for look in contents.looks {
+            let existing = looks[look.id]
+            compare(
+                look.id, kind: .look, same: existing.map { $0 == look }, bundleTitle: look.name,
+                libraryTitle: existing?.name)
+        }
         let existingMedia = Set(contents.media.map(\.id).filter { id in media[id].map { mediaIsUsable($0) } ?? false })
         let missing = contents.manifest.bibleTranslations.filter { code in
             !LibraryLayout.isValidTranslationCode(code)
@@ -186,8 +198,8 @@ extension LibraryStore {
         }
         return BundleInspection(
             manifest: contents.manifest, plans: contents.plans, presentations: contents.presentations,
-            themes: contents.themes, media: contents.media, conflicts: conflicts, unchangedIDs: unchanged,
-            existingMediaIDs: existingMedia, missingTranslations: missing)
+            themes: contents.themes, looks: contents.looks, media: contents.media, conflicts: conflicts,
+            unchangedIDs: unchanged, existingMediaIDs: existingMedia, missingTranslations: missing)
     }
 
     private func mediaIsUsable(_ info: MediaAssetInfo) -> Bool {
@@ -237,6 +249,15 @@ extension LibraryStore {
             themes[theme.id] = theme
             indexUpsert([IndexEntries.entry(for: theme)])
             imported.insert(theme.id)
+        }
+        for var look in contents.looks where !skipped.contains(look.id) {
+            if let newID = remap[look.id] {
+                look.id = newID
+                look.name += copySuffix
+            }
+            try await importDocument(DocumentKey(.look, look.id), data: DocumentCoding.encode(look))
+            looks[look.id] = look
+            imported.insert(look.id)
         }
         for var presentation in contents.presentations where !skipped.contains(presentation.id) {
             if let newID = remap[presentation.id] {

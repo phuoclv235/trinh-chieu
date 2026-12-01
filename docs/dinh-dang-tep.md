@@ -219,6 +219,8 @@ Tệp ZIP chứa `manifest.json` (loại: `plan` hoặc `presentation`, `schemaV
 
 Chi tiết (T1.3): JSON nén deflate, media lưu nguyên. Chỉ đọc đường dẫn liệt kê trong `files` và đúng cấu trúc thư viện; vị trí ghi tính từ mã đã kiểm, không từ đường dẫn trong ZIP. Media nhập từ gói được kiểm lại SHA-256 khớp mã. Trùng `id` mà nội dung giống hệt thì bỏ qua, không hỏi. "Giữ cả hai" cấp mã mới cho bản trong gói, thêm " (bản sao)" vào tên, và sửa tham chiếu tới nó trong các tài liệu cùng gói; "Thay bản trong thư viện" chuyển bản cũ vào thùng rác trước.
 
+Gói `plan` mang theo mọi Cảnh đầu ra tự tạo của thư viện (`looks/`, TB.1), để máy nhận dựng màn LED giống máy gửi; trùng mã khác nội dung thì hỏi như tài liệu khác. Gói `presentation` không chứa `looks/`.
+
 ## 8. Nhật ký buổi nhóm (`logs/*.json`)
 
 ```json
@@ -251,7 +253,7 @@ Tệp mới từ TP.1, `schemaVersion` 1, không cần migration. Không có t�
 
 ## 10. Cảnh đầu ra (`looks/<uuid>.json`)
 
-Tệp mới từ TB.1, `schemaVersion` 1, không cần migration (loại tài liệu `look` đã đăng ký với `DocumentMigration`). Bốn bố cục dựng sẵn nằm trong mã (`OutputLook.builtIns(canvas:)`, mã cố định băm từ `look:builtin:<tên>`), không ghi ra đĩa. `LibraryStore` đọc, ghi, theo dõi và đưa `looks/` vào gói mang đi từ TB.1 PR 2.
+Tệp mới từ TB.1, `schemaVersion` 1, không cần migration (loại tài liệu `look` đã đăng ký với `DocumentMigration`). Bốn bố cục dựng sẵn nằm trong mã (`OutputLook.builtIns(canvas:)`, mã cố định băm từ `look:builtin:<tên>`), không ghi ra đĩa. `LibraryStore` đọc, ghi, theo dõi, xoá vào thùng rác như `themes/` (TB.1 PR 2); cảnh đầu ra không vào chỉ mục tìm kiếm.
 
 ```json
 { "schemaVersion": 1, "id": "UUID", "name": "Chúa Nhật · Zoom bên trái", "canvasSize": [3840, 2160], "builtIn": false,
@@ -266,5 +268,6 @@ Tệp mới từ TB.1, `schemaVersion` 1, không cần migration (loại tài li
 - `canvasSize`: điểm ảnh thật của đầu ra, `[rộng, cao]`.
 - `regions`: thứ tự mảng là thứ tự vẽ, dưới lên trên. `component.type` là `background`, `slide`, `captions` hoặc `input` (kèm `source`, mã nguồn vào). `frame` là `[x, y, rộng, cao]` theo tỉ lệ khung vẽ (0...1).
 - Trường tuỳ chọn của vùng: `visible` (mặc định `true`), `locked` (`false`, chỉ trình soạn dùng), `fit` (`fit` cho `slide` và `captions`, `fill` cho `background` và `input`), `opacity` (1; bản này chỉ lưu, chưa vẽ). Hệ thống luôn ghi đủ các trường.
+- Tệp mang `builtIn: true`: thư viện bỏ cờ dựng sẵn khi đọc. Lưu, hoặc nhập từ gói, một cảnh mang mã của bố cục dựng sẵn thì bị bỏ qua. Bản đã sửa chỉ ghi xuống đĩa khi bạn lưu lại cảnh đó.
 - Ràng buộc khi đọc (sửa và ghi log, không từ chối tệp): mỗi thành phần tối đa một vùng (nguồn vào khác `source` thì được), vùng trùng sau bị bỏ; `frame` kẹp trong 0...1, rộng và cao tối thiểu 0,02; `opacity` kẹp trong 0...1; khung vẽ nhỏ hơn 16 điểm ảnh thì thành 1920x1080; mã vùng trùng thì cấp mã mới.
 - Dựng cảnh: trang soạn trên khung vẽ của mẫu được co theo `k = min(rộng vùng / rộng mẫu, cao vùng / cao mẫu)` (`fill` dùng `max`) và căn giữa trong vùng; chữ dựng lại ở cỡ điểm ảnh đích (cỡ chữ, giãn chữ, viền, bóng, nền chữ nhân `k`), toạ độ làm tròn tới 1/1000 điểm ảnh.

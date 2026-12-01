@@ -16,6 +16,8 @@ import os
     private(set) var attachFailures: [String: String] = [:]
     /// Màn đang chứa cửa sổ chính.
     private(set) var controlDisplayUUID: String?
+    /// Gọi khi màn mang một vai đổi (gắn, gỡ, đổi độ phân giải), để khung vẽ theo màn được tính lại.
+    @ObservationIgnored var onAttachedChange: (@MainActor () -> Void)?
 
     @ObservationIgnored private weak var engine: RenderEngine?
     @ObservationIgnored private var assignments: @MainActor () -> [OutputAssignment] = { [] }
@@ -104,7 +106,9 @@ import os
         for target in current.values {
             roles[target.role] = target.display
         }
+        guard roles != attached else { return }
         attached = roles
+        onAttachedChange?()
     }
 
     /// Gỡ mọi đầu ra (khi thoát).

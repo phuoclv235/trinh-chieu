@@ -28,6 +28,9 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case importFiles
     case openSettings
     case identifyScreens
+    /// "Đổi cảnh đầu ra: <tên>" (TB.1): một dòng cho mỗi Cảnh đầu ra, đích là ``PaletteTarget/look(id:)``. Không đếm
+    /// vào lệnh hay dùng.
+    case setLook
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]
@@ -43,13 +46,15 @@ public enum PaletteTarget: Sendable, Hashable, Codable {
     case media(MediaID)
     case planItem(id: UUID)
     case command(PaletteCommandID)
+    /// Áp một Cảnh đầu ra cho đầu ra chính.
+    case look(id: UUID)
 
     /// Có hành động phụ (`⌘Enter`) không.
     public var hasSecondaryAction: Bool {
         switch self {
         case .scripture(let translation, _): return translation != nil
         case .presentation, .media, .planItem: return true
-        case .bookCompletion, .command: return false
+        case .bookCompletion, .command, .look: return false
         }
     }
 
@@ -58,7 +63,7 @@ public enum PaletteTarget: Sendable, Hashable, Codable {
         switch self {
         case .scripture(let translation, _): return translation != nil
         case .presentation, .media, .planItem: return true
-        case .bookCompletion, .command: return false
+        case .bookCompletion, .command, .look: return false
         }
     }
 
@@ -71,6 +76,7 @@ public enum PaletteTarget: Sendable, Hashable, Codable {
         case .media(let id): return "media:\(id.rawValue)"
         case .planItem(let id): return "plan:\(id.uuidString)"
         case .command(let id): return "command:\(id.rawValue)"
+        case .look(let id): return "look:\(id.uuidString)"
         }
     }
 }
@@ -83,12 +89,22 @@ public struct PaletteCommand: Sendable, Hashable {
     public var keywords: [String]
     /// Phím tắt hiện ở bên phải, ví dụ "F2".
     public var shortcut: String?
+    /// Cảnh đầu ra lệnh ``PaletteCommandID/setLook`` áp.
+    public var lookID: UUID?
 
-    public init(id: PaletteCommandID, title: String, keywords: [String] = [], shortcut: String? = nil) {
+    public init(
+        id: PaletteCommandID, title: String, keywords: [String] = [], shortcut: String? = nil, lookID: UUID? = nil
+    ) {
         self.id = id
         self.title = title
         self.keywords = keywords
         self.shortcut = shortcut
+        self.lookID = lookID
+    }
+
+    /// Đích của dòng lệnh này.
+    public var target: PaletteTarget {
+        lookID.map { .look(id: $0) } ?? .command(id)
     }
 }
 

@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import LibraryStore
 import Observation
@@ -31,11 +32,16 @@ struct AppSettings: Codable, Equatable, Sendable {
     var paletteRecents: [PaletteItem]
     /// Số lần chạy mỗi lệnh từ Bảng lệnh, theo `PaletteCommandID.rawValue`.
     var paletteCommandUsage: [String: Int]
+    /// Cảnh đầu ra đã chọn cho từng đầu ra, theo `OutputTarget.rawValue` (TB.1). Thiếu khoá là "Toàn màn".
+    var outputLooks: [String: UUID]
+    /// Khung vẽ bạn nhập cho từng đầu ra, theo `OutputTarget.rawValue`. Thiếu khoá là theo màn đang gắn.
+    var outputCanvases: [String: PixelSize]
 
     init(
         libraryPath: String? = nil, outputAssignments: [OutputAssignment] = [], audioOutputDeviceID: String? = nil,
         defaultTranslation: String? = nil, advanceToNextItem: Bool = true, welcomeDismissed: Bool = false,
-        paletteRecents: [PaletteItem] = [], paletteCommandUsage: [String: Int] = [:]
+        paletteRecents: [PaletteItem] = [], paletteCommandUsage: [String: Int] = [:],
+        outputLooks: [String: UUID] = [:], outputCanvases: [String: PixelSize] = [:]
     ) {
         self.libraryPath = libraryPath
         self.outputAssignments = outputAssignments
@@ -45,6 +51,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.welcomeDismissed = welcomeDismissed
         self.paletteRecents = paletteRecents
         self.paletteCommandUsage = paletteCommandUsage
+        self.outputLooks = outputLooks
+        self.outputCanvases = outputCanvases
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -62,6 +70,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         welcomeDismissed = field(.welcomeDismissed, defaults.welcomeDismissed)
         paletteRecents = Array(field(.paletteRecents, defaults.paletteRecents).prefix(PaletteHistory.recentLimit))
         paletteCommandUsage = field(.paletteCommandUsage, defaults.paletteCommandUsage)
+        outputLooks = field(.outputLooks, defaults.outputLooks)
+        outputCanvases = field(.outputCanvases, defaults.outputCanvases)
     }
 
     /// Thư mục thư viện mặc định.

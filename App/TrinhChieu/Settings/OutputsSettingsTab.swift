@@ -39,6 +39,7 @@ struct OutputsSettingsTab: View {
             )
             .font(Typography.caption)
             .foregroundStyle(Palette.text3)
+            OutputLookSettings()
         }
     }
 
