@@ -7,6 +7,7 @@
 - Giao tiếp tiếng Việt, gọi chủ dự án là "bạn". Chữ trên giao diện tiếng Việt, xưng "Hệ thống" và "bạn".
 - Phuoc là người Tin Lành: dùng thuật ngữ Tin Lành (Hội Thánh, buổi nhóm, Chúa Nhật, Mục sư, thánh ca). Không dùng Giáo hội, Thánh lễ, Linh mục.
 - **Đọc `plans/CHECKLIST.md` ngay sau tệp này:** yêu cầu Phuoc đã nêu, thứ tự việc, tiến độ, việc đang chờ. Mỗi PR xong, mở mới hoặc đổi thứ tự task phải cập nhật tệp đó; mỗi yêu cầu mới của Phuoc chép nguyên văn kèm ngày vào mục 1 của tệp đó.
+- **Với mỗi yêu cầu của Phuoc (Phuoc dặn 2026-12-01):** phân tích bối cảnh rộng và các phần liên quan, phối hợp chúng, chủ động đề xuất phương án tốt và thông minh nhất kèm ưu, khuyết, không chỉ làm đúng nguyên văn. Chưa chắc ý thì hỏi rõ.
 - Chỉ code khi task đã được duyệt. Kế hoạch tổng và đặc tả task nằm ở `plans/`. Không tự suy luận lại kiến trúc: nếu đặc tả thiếu hoặc mâu thuẫn, dừng và hỏi coordinator.
 - Không thêm thư viện ngoài danh sách đã duyệt ở `docs/kien-truc.md` mục "Thư viện ngoài".
 - Thuật ngữ theo `docs/thuat-ngu.md`. Một khái niệm một tên, trong code (tên kiểu tiếng Anh theo cột "Tên trong code") và trên giao diện.

@@ -30,6 +30,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-01 | "Đẩy các việc khác trước đi" (khi được nhắc việc duyệt mẫu trình soạn bố cục LED) | Cách hiểu: việc đang chờ Phuoc lùi lại, việc không phải chờ làm trước. TB.2 chuyển xuống cuối chặng 1b, không chặn task nào (mục 4.2, mục 5) |
 | 2026-12-01 | "duyệt look, cho phép thêm nhiều layer và thêm filter cho layer..." | Mẫu `design/looks.html` đã duyệt: TB.2 có đặc tả và trở lại hàng đợi. Nhiều lớp và bộ lọc: task TB.3 |
 | 2026-12-01 | "Cho khung media với khung slide (nền và element) song song với nhau để tiện thao tác, nhớ là đứng ở khía cạnh là chuyên gia UX UI để thiết kế giao diện thông minh, thao tác nhanh nhất khi trình chiếu" | Task T1.17: mẫu hai bố trí (cạnh nhau, trên dưới) trước, Phuoc duyệt rồi mới code |
+| 2026-12-01 | "Ghi nhớ: Mõi khi tôi nhắn yêu cầu gì thì hãy phân tích, hiểu bối cảnh rộng với các điều liên quan, phối hợp chúng và đề xuất luôn chứ đừng chỉ làm theo đúng chính xác những gì tôi yêu cầu. Hãy luôn hỏi rõ, và luôn đề xuất những phương án tốt, thông minh nhất." | Mục 2 (cách làm việc); `CLAUDE.md` mục 1 |
 | 2026-12-01 | "Đồng ý 3 khung" (ngưỡng bấm thẻ lên màn) | Tiêu chí 2 của `plans/giai-doan-0-1/T1.8-dieu-khien-truc-tiep.md` đã sửa thành dưới 3 khung |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
@@ -42,6 +43,8 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 4. Nâng cao: hành động theo trang, bảng bấm nhanh, kéo góc và mặt nạ, đồng bộ nhiều máy, camera và trộn hình, remote, nhập từ phần mềm khác, phát hành.
 
 **Cách làm việc:**
+
+- **Với mỗi yêu cầu của Phuoc (2026-12-01):** không chỉ làm đúng nguyên văn. Phân tích bối cảnh rộng, rà các task và đề xuất liên quan trong tệp này, phối hợp chúng, rồi đề xuất phương án tốt nhất kèm ưu, khuyết. Chỗ chưa chắc ý thì hỏi rõ, hỏi gọn một lần, và vẫn làm tiếp phần không phụ thuộc câu trả lời.
 
 - Không để việc đứng chờ khi câu trả lời của Phuoc chưa cần cho việc đó. Chuỗi Linux luôn có task; việc cần Mac gom thành đợt (mục 5).
 - Câu hỏi thiết kế đổi được về sau: làm theo phương án khuyến nghị và ghi vào mục 6 để Phuoc xem lại bất cứ lúc nào.
@@ -129,7 +132,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 
 - [ ] TD.4 Hành động theo trang và Thao tác nhanh (ĐC1). Đổi định dạng tệp và `ShowCommand` (tệp nguy hiểm, có migration). 4 đến 5 ngày
 - [ ] TD.6 Vòng trước giờ nhóm (ĐC3). Sau TD.4, TD.5. 3 ngày
-- [ ] TD.7 Bảng bấm nhanh (ĐC2). Sau TD.4. 3 ngày
+- [ ] TD.7 Bảng bấm nhanh (ĐC2). Sau TD.4. 3 ngày. *Đề xuất gộp vào hàng "Hay dùng" của khung Media (T1.17) thay vì thêm một lưới riêng; quyết khi Phuoc duyệt mẫu T1.17*
 - [ ] T1.11b 9 bài hướng dẫn trong ứng dụng (sau khi giao diện ổn định)
 - [ ] Giai đoạn 2 phần còn lại: ĐC9 nền sinh bằng shader (làm đầu vì nhẹ máy hơn video), nhiều đầu ra cùng lúc, kéo góc, mặt nạ, ảnh thử, màn hình nhắc tuỳ biến (đề xuất 15), lời nhắn, lớp phủ nhiều kênh
 - [ ] Giai đoạn 2b: đồng bộ nhiều máy; rồi ĐC12 máy dự phòng nóng
