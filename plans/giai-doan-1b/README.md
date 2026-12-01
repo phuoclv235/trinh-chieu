@@ -329,6 +329,10 @@ Hệ quả của màn 4K: các số đo trễ và khung hình ở T1.12 và T1.1
 - **Ảnh hưởng tới task đã có đặc tả:** TP.1 PR 2 lấy vùng phụ đề từ Cảnh đầu ra thay cho `CaptionRegion` cố định; TZ.3 PR 1 vẽ Nguồn Zoom vào vùng `input` của Cảnh đầu ra (không có vùng thì phủ kín như đặc tả hiện tại). Hai đặc tả đã ghi sẵn điểm nối này để làm trước hay sau TB.1 đều không phải viết lại. TP.1m thêm một màn mẫu cho trình soạn bố cục.
 - **Thứ tự mới của chuỗi Linux:** TP.1m, TP.1 PR 1, **TB.1**, TP.1 PR 2, TZ.3 PR 1, TP.3... Chuỗi Mac: sau TZ.3 PR 2 là **TB.2**.
 
+### 10.5 Kiểu phụ đề (Phuoc chốt 2026-12-01)
+
+Lời Phuoc: "B&C, thêm option là 1 block để tôi sắp xếp trên LED theo kiểu module". Ba kiểu, chọn riêng cho từng đầu ra: **Dải ngang** (B, mặc định), **Chữ viền** (C), **Khối** (một khối có nền riêng, đặt và đổi cỡ tự do như các thành phần khác của Cảnh đầu ra). Kiểu A của mẫu bỏ. Chi tiết dựng hình ở `TP.1-loi-phu-de.md` (PR 2); nơi chọn kiểu là bảng Phiên dịch và Cài đặt (TP.4), kéo đặt khối ở trình soạn Cảnh đầu ra (TB.2). Không thêm ngày công đáng kể: kiểu Khối dùng lại vùng `captions` của TB.1 (ước thêm 0,5 ngày ở TP.1 PR 2 cho ngân sách dòng theo cỡ khối).
+
 ## 11. Sửa nội dung ở cửa sổ riêng khi đang chiếu (Phuoc yêu cầu và chọn phương án A 2026-12-01)
 
 Lời Phuoc: "Phần sửa lời, nội dung slide... cũng nên bật cửa sổ riêng để tiện edit khi đang chiếu".
