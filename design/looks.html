@@ -6,7 +6,7 @@
 <title>Cảnh đầu ra · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["builtin", "Bố cục dựng sẵn"], ["overlap", "Phụ đề đè chữ"], ["applied", "Đã áp dụng"], ["strip", "Dải LED dài"], ["broadcast", "Cửa sổ phát"]];</script>
+<script>window.MOCK_STATES = [["builtin", "Bố cục dựng sẵn"], ["overlap", "Phụ đề đè chữ"], ["applied", "Đã áp dụng"], ["strip", "Dải LED dài"], ["khoi", "Phụ đề dạng khối"], ["broadcast", "Cửa sổ phát"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Trình soạn Cảnh đầu ra: cột bố cục và thành phần, khung vẽ đúng tỉ lệ đầu ra, cột thuộc tính vùng */
@@ -47,6 +47,7 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
 .rg__frame { position: absolute; inset: 0; border: 1px dashed rgb(255 255 255 / 0.38); pointer-events: none; z-index: 20; }
 .rg--background .rg__frame { border-color: transparent; }
 .rg__content { position: absolute; inset: 0; overflow: hidden; }
+.rg--captions .rg__content { overflow: visible; }  /* Dải ngang tràn suốt bề rộng khung vẽ */
 .rg__tag { position: absolute; left: 6px; top: 6px; z-index: 22; display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: var(--r-xs); background: rgb(14 15 19 / 0.86); color: var(--text-2); font: var(--fw-semibold) var(--fs-11)/1 var(--font-ui); white-space: nowrap; pointer-events: none; }
 .rg__tag svg { width: 12px; height: 12px; }
 .rg--background .rg__tag { left: auto; right: 6px; top: auto; bottom: 6px; }
@@ -82,9 +83,13 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
 .fitbox__text { margin: 0; font-family: var(--font-display); font-weight: var(--fw-medium); font-size: 3.5cqw; line-height: 1.36; text-wrap: pretty; text-shadow: 0 0.3cqw 1.2cqw rgb(0 0 0 / 0.5); }
 .fitbox__ref { display: block; margin-top: 1.6cqw; font-family: var(--font-ui); font-size: 3cqw; font-weight: var(--fw-semibold); opacity: 0.75; }
 .scale-tag { position: absolute; right: 6px; bottom: 6px; z-index: 22; pointer-events: none; }
-.capband { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4%; }
-.capband p { margin: 0; text-align: center; font-family: var(--font-display); font-weight: var(--fw-semibold); line-height: 1.5; color: #fff; white-space: pre-line; text-wrap: balance; }
-.capband .run { padding: 0.12em 0.45em; border-radius: 0.17em; background: rgb(18 19 24 / 0.7); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.capband { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.capband p { position: relative; margin: 0; text-align: center; font-family: var(--font-display); font-weight: var(--fw-semibold); line-height: 1.3; color: #fff; white-space: pre-line; text-wrap: balance; }
+/* Ba kiểu phụ đề (Phuoc chốt 2026-12-01, TP.1): Dải ngang suốt bề rộng khung vẽ theo chiều cao của vùng; Chữ viền không
+   có nền; Khối có nền phủ đúng vùng, lề 4%, để ghép trên LED như một mô-đun. */
+.capband__strip { position: absolute; top: 0; bottom: 0; background: rgb(18 19 24 / 0.7); }
+.capband--outline p { -webkit-text-stroke: 0.06em rgb(0 0 0 / 0.85); paint-order: stroke fill; text-shadow: 0 0.06em 0.3em rgb(0 0 0 / 0.6); }
+.capband--block { padding: 4%; border-radius: 0.5cqw; background: rgb(18 19 24 / 0.85); align-items: flex-end; overflow: hidden; }
 /* Hướng dẫn hút và chỗ đè */
 .guide { position: absolute; z-index: 26; pointer-events: none; }
 .guide--v { top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--accent); }
@@ -258,23 +263,28 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     text: { name: "Chữ toàn màn, phụ đề dải dưới", builtIn: true, regions: [R("background", 0, 0, 1, 1), R("slide", 0, 0, 1, 0.78), R("captions", 0.05, 0.79, 0.9, 0.18)] },
     sunday: { name: "Chúa Nhật · Zoom bên trái", regions: [R("background", 0, 0, 1, 1, { locked: true }), R("input", 0.03, 0.05, 0.62, 0.62), R("slide", 0.67, 0.05, 0.3, 0.62), R("captions", 0.03, 0.74, 0.94, 0.18)] },
     christmas: { name: "Giáng Sinh · chữ lớn", regions: [R("background", 0, 0, 1, 1), R("slide", 0.04, 0.04, 0.92, 0.7), R("captions", 0.1, 0.78, 0.8, 0.16, { visible: false })] },
+    module: { name: "Chúa Nhật · khối phụ đề", regions: [R("background", 0, 0, 1, 1), R("input", 0.03, 0.05, 0.62, 0.9), R("slide", 0.67, 0.05, 0.3, 0.5), R("captions", 0.67, 0.6, 0.3, 0.35)] },
     strip: { name: "Dải LED · ba cột", regions: [R("background", 0, 0, 1, 1), R("input", 0.03, 0.125, 0.4, 0.75), R("slide", 0.45, 0.08, 0.52, 0.56), R("captions", 0.45, 0.68, 0.52, 0.22)] },
   };
   const ORDER_BUILT = ["full", "left", "lower", "text"], ORDER_OWN = ["sunday", "christmas"];
 
   let st = {}, look, canvasSize, selected, onAir, dirty, target;
+  // Kiểu phụ đề của từng đầu ra (thiết lập của đầu ra, không thuộc bố cục): band | outline | block
+  const CAP_STYLES = [["band", "Dải ngang"], ["outline", "Chữ viền"], ["block", "Khối"]];
+  let capStyle = "band";
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
   function reset() {
     const s = root.getAttribute("data-state") || "";
     target = s === "broadcast" ? "broadcast" : "led";
-    const key = s === "builtin" ? "left" : s === "strip" ? "strip" : s === "broadcast" ? "full" : "sunday";
+    const key = s === "builtin" ? "left" : s === "strip" ? "strip" : s === "khoi" ? "module" : s === "broadcast" ? "full" : "sunday";
+    capStyle = s === "strip" || s === "khoi" ? "block" : "band";
     st = { key, s };
     look = clone(LOOKS[key]);
     canvasSize = s === "strip" ? STRIP : s === "broadcast" ? FHD : UHD;
-    selected = s === "overlap" ? "captions" : s === "broadcast" ? "captions" : s === "builtin" ? "slide" : "input";
-    onAir = s === "broadcast" ? "full" : s === "strip" ? "strip" : "sunday";
-    dirty = s === "applied" || s === "builtin" || s === "broadcast" ? 0 : 2;
+    selected = s === "overlap" || s === "broadcast" || s === "khoi" ? "captions" : s === "builtin" ? "slide" : "input";
+    onAir = s === "broadcast" ? "full" : s === "strip" ? "strip" : s === "khoi" ? "module" : "sunday";
+    dirty = s === "applied" || s === "builtin" || s === "broadcast" || s === "khoi" ? 0 : 2;
     if (s === "overlap") { const c = reg("captions"); Object.assign(c, { x: 0.62, y: 0.34, w: 0.36, h: 0.18 }); dirty = 3; }
     document.querySelectorAll("#targets button[data-target]").forEach((b) => b.classList.toggle("is-selected", b.dataset.target === target));
     render();
@@ -315,7 +325,16 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     // Cỡ chữ phụ đề: 4,2% chiều cao khung vẽ, đổi ra phần trăm bề rộng (cqw của khung vẽ)
     const fs = (0.042 * canvasSize[1] / canvasSize[0]) * 100;
     const text = target === "broadcast" ? "Dear brothers and sisters, that love does not wait\nuntil we are worthy before it is given." : "Anh chị em thân mến, tình yêu ấy không chờ\nchúng ta xứng đáng rồi mới ban cho.";
-    return `<div class="capband"><p style="font-size:${fs.toFixed(3)}cqw">${text.split("\n").map((l) => `<span class="run">${esc(l)}</span>`).join("<br>")}</p></div>`;
+    const lines = esc(text).split("\n").join("<br>");
+    if (capStyle === "block") {
+      // Khối: cỡ 4,2% chiều cao khung, hoặc nhỏ hơn cho vừa bề ngang vùng (tối thiểu 70%)
+      const fit = Math.max(0.7, Math.min(1, (r.w * 0.92) / 0.5));
+      return `<div class="capband capband--block"><p style="font-size:${(fs * fit).toFixed(3)}cqw">${lines}</p></div>`;
+    }
+    if (capStyle === "outline") return `<div class="capband capband--outline"><p style="font-size:${fs.toFixed(3)}cqw">${lines}</p></div>`;
+    // Dải ngang: nền suốt bề rộng khung vẽ, cao bằng vùng
+    const strip = `left:${pct(-r.x / r.w)};width:${pct(1 / r.w)}`;
+    return `<div class="capband"><span class="capband__strip" style="${strip}"></span><p style="font-size:${fs.toFixed(3)}cqw">${lines}</p></div>`;
   }
 
   function render() {
@@ -380,7 +399,7 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
         `<span class="lk__trail">${air ? `<i class="lamp is-on" title="Đang trên màn"></i>` : ""}${l.builtIn ? icon("lock") : ""}</span></div>`;
     };
     $("#builtins").innerHTML = ORDER_BUILT.map(row).join("");
-    const owns = st.s === "strip" ? ["strip", ...ORDER_OWN] : ORDER_OWN;
+    const owns = st.s === "strip" ? ["strip", ...ORDER_OWN] : st.s === "khoi" ? ["module", ...ORDER_OWN] : ORDER_OWN;
     $("#owns").innerHTML = owns.map(row).join("");
     $("#own-count").textContent = owns.length;
     const ed = editable();
@@ -420,8 +439,8 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
       `<div class="seg seg--sm seg--icon" role="group" aria-label="Căn dọc"><button aria-label="Sát trên" data-icon="valign-top" data-tip="Sát trên"></button><button aria-label="Giữa dọc" data-icon="valign-middle" data-tip="Giữa dọc"></button><button aria-label="Sát dưới" data-icon="valign-bottom" data-tip="Sát dưới"></button></div>` +
       `</div></div>` +
       (r.k === "captions" ? "" : `<div class="field"><span class="field__label">Nội dung trong vùng</span><div class="seg seg--sm seg--block" role="radiogroup" aria-label="Nội dung trong vùng"><button class="${r.fit === "fit" ? "is-selected" : ""}">Vừa khung</button><button class="${r.fit === "fill" ? "is-selected" : ""}" ${r.k === "slide" ? 'disabled style="color:var(--text-disabled)" data-tip="Chữ trang chiếu luôn vừa khung để không mất chữ"' : ""}>Phủ kín</button></div><span class="field__hint">${fitHint}</span></div>`) +
-      (r.k === "captions" ? `<div class="field"><span class="field__hint">${fitHint}</span></div>` : "") +
       `</fieldset>` +
+      (r.k === "captions" ? `<div class="field"><span class="field__label">Kiểu phụ đề trên đầu ra này</span><div class="seg seg--sm seg--block" role="radiogroup" aria-label="Kiểu phụ đề" id="capstyle">${CAP_STYLES.map(([v, l]) => `<button type="button" role="radio" aria-checked="${capStyle === v}" class="${capStyle === v ? "is-selected" : ""}" data-capstyle="${v}">${l}</button>`).join("")}</div><span class="field__hint">${capStyle === "block" ? "Khối có nền riêng phủ đúng vùng: kéo, đổi cỡ để ghép trên LED như một mô-đun." : capStyle === "outline" ? "Không có nền, chữ viền đen và bóng. Hợp nền video." : "Dải nền suốt bề ngang màn, cao bằng vùng."} ${fitHint}</span></div>` : "") +
       `<div class="insp__group">` +
       `<div class="insp__line"><span>${icon("eye")}Hiện trên màn</span><label class="switch"><input type="checkbox" ${r.visible ? "checked" : ""} ${editable() ? "" : "disabled"} aria-label="Hiện ${c.name}" data-sw="visible"><span></span></label></div>` +
       `<div class="insp__line"><span>${icon("lock")}Khoá chỗ</span><label class="switch"><input type="checkbox" ${r.locked ? "checked" : ""} ${editable() ? "" : "disabled"} aria-label="Khoá chỗ ${c.name}" data-sw="locked"><span></span></label></div>` +
@@ -499,6 +518,10 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     r.x = Math.min(Math.max(r.x + map[0] * step / canvasSize[0], 0), 1 - r.w);
     r.y = Math.min(Math.max(r.y + map[1] * step / canvasSize[1], 0), 1 - r.h);
     dirty++; render();
+  });
+  $("#insp").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-capstyle]"); if (!b || b.dataset.capstyle === capStyle) return;
+    capStyle = b.dataset.capstyle; dirty++; render();
   });
   $("#components").addEventListener("click", (e) => {
     const row = e.target.closest(".cp"); if (!row) return;

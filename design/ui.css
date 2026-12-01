@@ -626,15 +626,21 @@ svg.i--xl { width: 28px; height: 28px; stroke-width: 1.25; }
 .tog--wide { grid-column: 1 / -1; }
 
 /* Phụ đề trên đầu ra: toạ độ theo TP.1 (ngang cách mép 5%, đáy cách mép dưới 5%, cao tối đa 18%, chữ 4,2% chiều cao).
-   Đơn vị cqw của khung 16:9: 1% chiều cao = 0,5625cqw. Ba kiểu A/B/C để Phuoc chọn. */
+   Đơn vị cqw của khung 16:9: 1% chiều cao = 0,5625cqw. Phuoc chọn 2026-12-01: B (dải ngang), C (viền chữ) và Khối,
+   bỏ A. Cả ba nằm trong vùng Phụ đề của Cảnh đầu ra. */
 .cap { position: absolute; left: 5cqw; right: 5cqw; bottom: 2.8125cqw; max-height: 10.125cqw; z-index: 4; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 .cap__text { margin: 0; max-width: 100%; font-family: var(--font-display); font-weight: var(--fw-semibold); font-size: 2.3625cqw; line-height: 1.3; color: #fff; text-align: center; white-space: pre-line; text-wrap: balance; }
-/* A: nền ôm theo từng dòng chữ (mỗi dòng một dải, bo nhẹ) */
-.cap--a .cap__text { line-height: 1.5; }
-.cap--a .cap__run { padding: 0.3cqw 1.1cqw; border-radius: 0.4cqw; background: rgb(18 19 24 / 0.7); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .cap--b { left: 0; right: 0; height: 8.6cqw; max-height: none; align-items: center; background: rgb(18 19 24 / 0.7); }
 .cap--b .cap__text { padding: 0 5cqw; }
+/* B: một dải suốt bề ngang vùng, cao cố định. C: không dải, chữ viền đen và bóng. */
 .cap--c .cap__text { -webkit-text-stroke: 0.2cqw rgb(0 0 0 / 0.85); paint-order: stroke fill; text-shadow: 0 0.2cqw 0.9cqw rgb(0 0 0 / 0.8), 0 0 0.3cqw rgb(0 0 0 / 0.9); }
+/* Khối: một ô đặt tự do trên màn (vị trí, cỡ theo vùng Phụ đề của Cảnh đầu ra), nền phủ kín ô kể cả khi ít chữ, để
+   ghép trên LED như một mô-đun (TP.1: than chì 85%, lề 4% mỗi cạnh, chữ căn giữa). Dòng mới nhất ở đáy, dòng cũ trôi
+   lên rồi khuất mềm ở mép trên. */
+.cap--khoi { right: auto; bottom: auto; max-height: none; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; padding: 1.2cqw 4%; border-radius: 0.6cqw; background: rgb(18 19 24 / 0.85); overflow: hidden; }
+.cap--khoi .cap__text { max-height: 100%; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; text-wrap: balance; white-space: normal; -webkit-mask-image: linear-gradient(transparent 0, #000 1.2cqw); mask-image: linear-gradient(transparent 0, #000 1.2cqw); }
+.cap--khoi .cap__line { display: block; }
+.cap--khoi .cap__line + .cap__line { margin-top: 0.5cqw; }
 /* Khi phụ đề đang hiện, vùng chữ của trang lùi lên trên vùng phụ đề (vùng an toàn), không bị đè */
 .slide-render.has-cap { padding-bottom: 14%; }   /* % theo bề rộng khung: cqw ở đây sẽ tính theo khung cha */
 .slide-render.has-cap .slide-render__ref { bottom: 15.5cqw; }
@@ -642,7 +648,7 @@ svg.i--xl { width: 28px; height: 28px; stroke-width: 1.25; }
 .qr-card { position: absolute; right: 2.5cqw; bottom: 2.8125cqw; z-index: 5; display: grid; justify-items: center; gap: 0.5cqw; padding: 0.7cqw 0.7cqw 0.6cqw; border-radius: 0.6cqw; background: rgb(18 19 24 / 0.82); color: #fff; font: var(--fw-semibold) 0.95cqw/1.2 var(--font-ui); }
 .qr-card svg { width: 7.2cqw; height: 7.2cqw; display: block; border-radius: 0.3cqw; background: #fff; }
 /* Có thẻ QR: phụ đề chừa chỗ hai bên để vẫn căn giữa, thẻ nằm cùng hàng với phụ đề nên không lấn vùng chữ của trang */
-.has-qr > .cap:not(.cap--b) { left: 14cqw; right: 14cqw; }
+.has-qr > .cap:not(.cap--b):not(.cap--khoi) { left: 14cqw; right: 14cqw; }
 .has-qr > .cap--b .cap__text { padding: 0 14cqw; }
 
 /* ---------- Thanh duyệt mẫu (không thuộc ứng dụng) ---------- */

@@ -9,7 +9,7 @@
 <script src="ui.js"></script>
 <style>
 /* Hình ra đầu ra 1920x1080 (không phải giao diện điều khiển). Phụ đề và thẻ QR lấy từ ui.css (.cap, .qr-card).
-   Tham số: ?style=a|b|c  &bg=slide|video|lower  &lang=vi|en  &qr=1  &guides=1 */
+   Tham số: ?style=b|c|khoi  &bg=slide|video|lower|module  &pos=phai|duoi (chỉ với khoi)  &lang=vi|en  &qr=1  &guides=1 */
 html, body { background: #000; }
 .out-wrap { height: 100%; display: grid; place-items: center; background: #000; }
 .out-wrap > .slide-render { width: min(100vw, calc(100vh * 16 / 9)); }
@@ -28,6 +28,15 @@ html, body { background: #000; }
 .guide span { position: absolute; left: 0.6cqw; top: -2cqw; font: var(--fw-semibold) 1.1cqw/1 var(--font-ui); color: #fff; background: rgb(0 0 0 / 0.6); padding: 0.3cqw 0.5cqw; border-radius: 0.3cqw; }
 .guide--cap { left: 5cqw; right: 5cqw; bottom: 2.8125cqw; height: 10.125cqw; border-color: rgb(143 212 244 / 0.9); }
 .guide--text { left: 5cqw; right: 5cqw; top: 2.8125cqw; bottom: 13.5cqw; }
+/* Nền "mô-đun": nguồn vào (hình Zoom giả lập) chiếm 62% bên trái, phần còn lại để ghép Khối phụ đề, như bố cục
+   "Nguồn bên trái, chữ bên phải" của Cảnh đầu ra. */
+.slide-render--module { background: radial-gradient(80% 90% at 85% 20%, #3b4a6b 0, transparent 60%), linear-gradient(150deg, #1c2536 0%, #2e2440 55%, #141722 100%); }
+.mod-input { position: absolute; left: 3%; top: 5.333%; width: 62%; height: 62%; border-radius: 0.4cqw; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 0.3cqw; background: #000; }
+.mod-input i { background: radial-gradient(40% 50% at 50% 42%, #c9a58a 0 30%, transparent 31%), radial-gradient(70% 45% at 50% 100%, #3a4256 0 60%, transparent 61%), #1e2330; }
+.mod-input i:nth-child(2) { background: radial-gradient(40% 50% at 50% 42%, #8d6a55 0 30%, transparent 31%), radial-gradient(70% 45% at 50% 100%, #5a3d3d 0 60%, transparent 61%), #2a2622; }
+.mod-input i:nth-child(3) { background: radial-gradient(40% 50% at 50% 42%, #e0c3a8 0 30%, transparent 31%), radial-gradient(70% 45% at 50% 100%, #2f4a3a 0 60%, transparent 61%), #1b2620; }
+.mod-input i:nth-child(4) { background: radial-gradient(40% 50% at 50% 42%, #b48d70 0 30%, transparent 31%), radial-gradient(70% 45% at 50% 100%, #44405e 0 60%, transparent 61%), #24222f; }
+.mod-input b { position: absolute; left: 0.8cqw; bottom: 0.8cqw; font: var(--fw-semibold) 0.9cqw/1 var(--font-ui); color: #fff; background: rgb(0 0 0 / 0.55); padding: 0.3cqw 0.5cqw; border-radius: 0.25cqw; }
 .mock-panel { left: auto; right: 12px; bottom: auto; top: 12px; }
 </style>
 </head>
@@ -39,7 +48,7 @@ html, body { background: #000; }
 (function () {
   const C = window.TC_DATA.captions, S = window.TC_DATA.scripture;
   const q = new URLSearchParams(location.search);
-  const st = { style: q.get("style") || "a", bg: q.get("bg") || "slide", lang: q.get("lang") || "vi", qr: q.get("qr") === "1", guides: q.get("guides") === "1" };
+  const st = { style: q.get("style") || "b", pos: q.get("pos") || "phai", bg: q.get("bg") || "slide", lang: q.get("lang") || "vi", qr: q.get("qr") === "1", guides: q.get("guides") === "1" };
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
   // Mã QR giả lập 25x25 (ba ô định vị thật, phần giữa là mẫu ngẫu nhiên cố định). Ứng dụng thật sinh mã bằng CIQRCodeGenerator.
@@ -57,19 +66,31 @@ html, body { background: #000; }
 
   function render() {
     const out = document.getElementById("out");
-    out.className = "slide-render has-cap" + (st.qr ? " has-qr" : "") + (st.bg === "video" ? " bg-video" : st.bg === "lower" ? " slide-render--lower" : "");
+    const block = st.style === "khoi";
+    out.className = "slide-render" + (block && st.pos === "phai" ? "" : " has-cap") + (st.qr ? " has-qr" : "") + (st.bg === "video" ? " bg-video" : st.bg === "lower" ? " slide-render--lower" : st.bg === "module" ? " slide-render--module" : "");
     const text = st.lang === "en" ? C.longEn : C.longVi;
-    const body = st.bg === "video" ? "" :
+    // Khối: vùng Phụ đề đặt tự do (toạ độ theo tỉ lệ khung, như LookRegion); dòng cũ ở trên, mới nhất ở đáy.
+    const REGION = { phai: [0.67, 0.0533, 0.3, 0.62], duoi: [0.05, 0.77, 0.9, 0.18] }[st.pos] || [0.67, 0.0533, 0.3, 0.62];
+    const pct = (r) => `left:${r[0] * 100}%;top:${r[1] * 100}%;width:${r[2] * 100}%;height:${r[3] * 100}%`;
+    const history = C.segments.slice(st.pos === "duoi" ? 5 : 3).map((x) => (st.lang === "en" ? x.en : x.vi));
+    // Cỡ chữ 4,2% chiều cao khung, nhỏ lại cho vừa bề ngang khối, tối thiểu 70% (TP.1)
+    const shrink = Math.max(0.7, Math.min(1, (REGION[2] * 0.92) / 0.5));
+    const cap = block
+      ? `<div class="cap cap--khoi" style="${pct(REGION)}"><p class="cap__text" style="font-size:${(2.3625 * shrink).toFixed(3)}cqw">${history.map((t, i) => `<span class="cap__line">${esc(t)}</span>`).join("")}</p></div>`
+      : `<div class="cap cap--${st.style}"><p class="cap__text"><span class="cap__run">${esc(text)}</span></p></div>`;
+    const body = st.bg === "module" ? `<div class="mod-input"><i></i><i></i><i></i><i></i><b>Zoom · Thư viện</b></div>` : st.bg === "video" ? "" :
       st.bg === "lower" ? `<span class="slide-render__ref">Giăng 3:16 · Truyền Thống 1925</span><span class="slide-render__text">${esc(S.verses[2][1])}</span>`
       : `<span class="slide-render__text">Dù qua trũng bóng tối tăm\nTôi chẳng sợ điều chi</span>`;
     out.innerHTML = body +
-      `<div class="cap cap--${st.style}"><p class="cap__text"><span class="cap__run">${esc(text)}</span></p></div>` +
+      cap +
       (st.qr ? `<div class="qr-card">${qr()}<span>Quét để xem phụ đề</span></div>` : "") +
-      (st.guides ? `<div class="guide guide--text"><span>Vùng chữ của trang (lùi lên khi có phụ đề)</span></div><div class="guide guide--cap"><span>Vùng phụ đề · cao tối đa 18%</span></div>` : "");
+      (st.guides && !block ? `<div class="guide guide--text"><span>Vùng chữ của trang (lùi lên khi có phụ đề)</span></div><div class="guide guide--cap"><span>Vùng phụ đề · cao tối đa 18%</span></div>` : "") +
+      (st.guides && block ? `<div class="guide" style="${pct(REGION)}"><span>Vùng Phụ đề · kéo thả trong Cảnh đầu ra</span></div>` : "");
     const opt = (k, v, l) => `<button type="button" class="${st[k] === v ? "is-current" : ""}" data-k="${k}" data-v="${v}">${l}</button>`;
     document.getElementById("panel").innerHTML =
-      `<span class="mockbar__tag">Kiểu</span>${opt("style", "a", "A · dải theo chữ")}${opt("style", "b", "B · dải suốt ngang")}${opt("style", "c", "C · viền chữ")}<span class="mockbar__sep"></span>` +
-      `<span class="mockbar__tag">Nền</span>${opt("bg", "slide", "Trang")}${opt("bg", "video", "Video")}${opt("bg", "lower", "Chữ ở nửa dưới")}<span class="mockbar__sep"></span>` +
+      `<span class="mockbar__tag">Kiểu</span>${opt("style", "b", "Dải ngang")}${opt("style", "c", "Viền chữ")}${opt("style", "khoi", "Khối")}<span class="mockbar__sep"></span>` +
+      (block ? `<span class="mockbar__tag">Vị trí khối</span>${opt("pos", "phai", "Cột phải")}${opt("pos", "duoi", "Dải dưới")}<span class="mockbar__sep"></span>` : "") +
+      `<span class="mockbar__tag">Nền</span>${opt("bg", "slide", "Trang")}${opt("bg", "video", "Video")}${opt("bg", "lower", "Chữ ở nửa dưới")}${opt("bg", "module", "Mô-đun LED")}<span class="mockbar__sep"></span>` +
       `${opt("lang", "vi", "Việt")}${opt("lang", "en", "Anh")}<span class="mockbar__sep"></span>` +
       `${opt("qr", true, "Thẻ QR")}${opt("guides", true, "Vùng")}`;
   }

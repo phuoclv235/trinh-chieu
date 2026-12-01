@@ -253,7 +253,7 @@
     clearTimeout(toast.t); toast.t = setTimeout(() => ($("#toast-host").innerHTML = ""), 4000);
   }
 
-  // Phiên dịch: khối ở cột phải, phụ đề trên xem trước đầu ra chính (kiểu A, chờ Phuoc chọn)
+  // Phiên dịch: khối ở cột phải, phụ đề trên xem trước đầu ra chính (kiểu Dải ngang mặc định, Phuoc chốt 2026-12-01)
   const C = D.captions;
   let trState = "listening", programCaption = true;
   function renderTr() {
@@ -266,7 +266,7 @@
     fr.querySelector(".cap")?.remove();
     const show = programCaption && (trState === "listening" || trState === "holding") && root.getAttribute("data-state") !== "rehearsal";
     fr.classList.toggle("has-cap", show);
-    if (show) fr.insertAdjacentHTML("beforeend", `<div class="cap cap--a"><p class="cap__text"><span class="cap__run">${esc(trState === "holding" ? C.segments[5].vi : C.segments[2].vi + "\n" + C.segments[3].vi)}</span></p></div>`);
+    if (show) fr.insertAdjacentHTML("beforeend", `<div class="cap cap--b"><p class="cap__text"><span class="cap__run">${esc(trState === "holding" ? C.segments[5].vi : C.segments[2].vi + "\n" + C.segments[3].vi)}</span></p></div>`);
   }
   function stageCaption() {
     return `<div class="stage-render__cap"><span>Phụ đề · Tiếng Anh</span>${esc(C.held.en)}</div>`;
