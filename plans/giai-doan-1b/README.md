@@ -329,6 +329,32 @@ Hệ quả của màn 4K: các số đo trễ và khung hình ở T1.12 và T1.1
 - **Ảnh hưởng tới task đã có đặc tả:** TP.1 PR 2 lấy vùng phụ đề từ Cảnh đầu ra thay cho `CaptionRegion` cố định; TZ.3 PR 1 vẽ Nguồn Zoom vào vùng `input` của Cảnh đầu ra (không có vùng thì phủ kín như đặc tả hiện tại). Hai đặc tả đã ghi sẵn điểm nối này để làm trước hay sau TB.1 đều không phải viết lại. TP.1m thêm một màn mẫu cho trình soạn bố cục.
 - **Thứ tự mới của chuỗi Linux:** TP.1m, TP.1 PR 1, **TB.1**, TP.1 PR 2, TZ.3 PR 1, TP.3... Chuỗi Mac: sau TZ.3 PR 2 là **TB.2**.
 
+## 11. Sửa nội dung ở cửa sổ riêng khi đang chiếu (Phuoc yêu cầu 2026-12-01, chờ chọn phương án)
+
+Lời Phuoc: "Phần sửa lời, nội dung slide... cũng nên bật cửa sổ riêng để tiện edit khi đang chiếu".
+
+### 11.1 Hiện trạng
+
+Trình soạn (T1.9) là một **chế độ** của cửa sổ chính: bấm sang Soạn thảo thì lưới trang, chương trình và xem trước của chế độ Trực tiếp biến mất. Người điều khiển không thể vừa sửa vừa theo dõi buổi nhóm. Thêm nữa, sửa bài đang lên màn thì đầu ra đổi theo **ngay từng chữ** (đặc tả T1.9), nên hội chúng thấy cả lúc gõ dở.
+
+### 11.2 Phương án
+
+| Phương án | Ưu | Khuyết | Công thêm |
+| --- | --- | --- | --- |
+| **A. Cửa sổ Soạn thảo riêng, đủ tính năng, kèm "sửa nháp rồi Áp dụng" cho bài đang lên màn.** Mở bằng nút trên trang, mục chương trình hoặc `⌘E`; cửa sổ chính giữ nguyên chế độ Trực tiếp. Bài đang lên màn thì sửa trên bản nháp, bấm "Áp dụng" (`⌘↩`) mới lên màn, có "Bỏ nháp" | Vừa sửa vừa điều khiển; hội chúng không thấy chữ gõ dở; dùng lại toàn bộ trình soạn T1.9; cùng cách làm với trình soạn Cảnh đầu ra | Phải tách trạng thái trình soạn theo từng cửa sổ, phân phím giữa hai cửa sổ (phím `→`, `Space` chỉ điều khiển khi cửa sổ chính đang nhận phím); đổi hành vi "sửa là lên ngay" đã duyệt ở T1.9 | Mẫu 1 ngày, code 5 ngày (Mac) |
+| B. Bảng "Sửa nhanh" nổi, chỉ sửa chữ của trang đang chọn | Nhẹ, nhanh làm; đủ cho sửa lỗi chính tả | Không đổi được bố cục, kiểu chữ, thứ tự hát; vẫn phải sang chế độ Soạn thảo cho việc lớn | Mẫu 0,5 ngày, code 2 ngày |
+| C. Giữ chế độ như hiện nay | Không tốn công | Không đáp ứng yêu cầu | 0 |
+
+**Khuyến nghị: A**, làm ngay sau T1.12 (lúc đó trình soạn vừa được kiểm gộp trên Mac) và trước buổi nhóm thật T1.11a. Chuỗi Mac dài thêm khoảng 1 tuần lịch; chuỗi Linux (phụ đề, bố cục) không bị ảnh hưởng.
+
+### 11.3 Thiết kế dự kiến (phương án A, mã task T1.14)
+
+- Mỗi cửa sổ Soạn thảo sửa **một** bộ trình chiếu; mở lại bài đang mở thì đưa cửa sổ đó lên trước. Tối đa 3 cửa sổ cùng lúc. Chế độ Soạn thảo trong cửa sổ chính vẫn còn cho lúc chuẩn bị trước buổi nhóm.
+- Trạng thái `PresentationEditing` và `UndoManager` tách theo cửa sổ. Phím điều khiển buổi nhóm (`LiveKeyMonitor`) chỉ nhận khi cửa sổ chính là cửa sổ nhận phím; riêng phím khẩn (Xoá tất cả, Màn đen) nhận ở mọi cửa sổ của Hệ thống.
+- **Sửa nháp:** khi bộ trình chiếu đang lên màn hoặc nằm trong chương trình đang chạy, cửa sổ hiện dải "Đang lên màn: sửa trên bản nháp" với nút "Áp dụng" và "Bỏ nháp". Bản nháp tự lưu ra `.cache/drafts/` để không mất khi sập. Áp dụng thì lớp chữ hoà tan, nền không nháy, trang đang chiếu giữ nguyên vị trí (theo mã trang; nếu trang đó bị xoá thì giữ trang gần nhất phía trước). Bài không lên màn thì lưu thẳng như cũ.
+- Không đổi định dạng tệp, không đổi `ShowCommand` (dùng `contentDidChange` đã có). Có tuỳ chọn Cài đặt "Sửa bài đang lên màn: Áp dụng thủ công (mặc định) hoặc Cập nhật ngay".
+- Mẫu HTML trong `design/` phải được Phuoc duyệt trước khi code (dải nháp, nút mở cửa sổ ở lưới trang).
+
 ## Trạng thái
 
 | Mã | Đặc tả | Trạng thái | PR |
@@ -344,6 +370,7 @@ Hệ quả của màn 4K: các số đo trễ và khung hình ở T1.12 và T1.1
 | TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Đã merge (mẫu Phiên dịch và mẫu trình soạn Cảnh đầu ra); chờ Phuoc chọn kiểu phụ đề | #37, #39 |
 | TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | PR 1 đang mở; PR 2 chờ TB.1 | #40 |
 | TB.1 | [TB.1-loi-bo-cuc-dau-ra.md](TB.1-loi-bo-cuc-dau-ra.md) | Đã duyệt phương án A; mở sau TP.1 PR 1, trước TP.1 PR 2 và TZ.3 PR 1 | |
+| T1.14 | Chưa viết; chờ Phuoc chọn phương án ở mục 11 | Chưa duyệt | |
 | TB.2 | Chưa viết (Fable 5.2; mẫu trình soạn đã có ở #39, chờ Phuoc duyệt mẫu) | Chờ TB.1 và TZ.3 PR 2 | |
 | TP.2 đến TP.7 | Chưa viết (Fable 5.2, sau kết luận TP.0 và mẫu TP.1m) | | |
 
