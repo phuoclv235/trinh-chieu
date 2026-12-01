@@ -98,7 +98,7 @@ import Foundation
             // Vùng của nguồn đang ẩn trong bố cục thì như không ghim: nền theo trang.
             let hidden = look.region(for: .input(ref.id))?.visible == false
             input = showsInputs && !hidden ? ref : nil
-            background = live.entry.map { LayerState.pageBackground(of: $0.slide, theme: theme) }
+            background = state.backgroundUnderInput
         }
         if background == nil {
             backgroundPlayback = nil

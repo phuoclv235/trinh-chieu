@@ -80,6 +80,27 @@ struct InputControllerTests {
         #expect(harness.state.layers[.background] == .background(red, origin: fixedID(5)))
     }
 
+    @Test("Bỏ ghim trả lại nền riêng còn giữ từ trang trước, như khi chưa từng ghim")
+    func unpinKeepsRetainedBackground() {
+        let harness = makeHarness()
+        let red = LayerState.background(.color(SampleLibrary.red), origin: fixedID(5))
+        harness.controller.send(.goLive(harness.library.songSource, slideIndex: 4))
+        harness.controller.send(.previous)
+        #expect(harness.state.layers[.background] == red)
+        harness.controller.send(.setInputLive(.zoomWindow, true))
+        #expect(harness.state.backgroundUnderInput == red)
+        harness.controller.send(.setInputLive(.zoomWindow, false))
+        #expect(harness.state.layers[.background] == red)
+        #expect(harness.state.backgroundUnderInput == nil)
+
+        // Đổi trang khi đang ghim: nền dưới nguồn theo đúng quy tắc giữ nền như khi không ghim.
+        harness.controller.send(.setInputLive(.zoomWindow, true))
+        harness.controller.send(.goLive(harness.library.songSource, slideIndex: 0))
+        #expect(harness.state.backgroundUnderInput == red)
+        harness.controller.send(.setInputLive(.zoomWindow, false))
+        #expect(harness.state.layers[.background] == red)
+    }
+
     @Test("Bỏ ghim khi không có trang: lớp nền trống")
     func unpinWithNothingLive() {
         let harness = makeHarness()
