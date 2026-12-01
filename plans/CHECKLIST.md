@@ -113,7 +113,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [ ] TD.1 PR 2 (Mac): giao diện tạo chương trình từ mẫu, "Lưu thành mẫu". *Cần mẫu `design/` được Phuoc duyệt*
 - [x] TD.2 PR 1 (lõi) Khoá khi đang nhóm (ĐC6) (#62). [Đặc tả](giai-doan-1c/TD.2-khoa-khi-dang-nhom.md)
 - [ ] TD.2 PR 2 (Mac): công tắc, phím `⌘L`, lời nhắc bật khoá. *Cần mẫu `design/` được Phuoc duyệt*
-- [ ] **TD.3 Mờ dần khi xoá lớp** (ĐC7, phần hình và hạ âm lượng); F1 vẫn cắt tức thì. 2 ngày. Sau T1.15. *Chờ đặc tả*
+- [ ] **TD.3 Mờ dần khi xoá lớp** (ĐC7, phần hình và hạ âm lượng); F1 vẫn cắt tức thì; `⇧` cùng phím xoá là cắt ngay. 2 ngày. Sau T1.18 PR 1 và TB.3 PR 2. *Sẵn sàng:* [đặc tả](giai-doan-1c/TD.3-mo-dan-khi-xoa-lop.md)
 - [ ] **TD.8 Kiểm tra trước buổi nhóm** (ĐC8 và đề xuất 13): quét chương trình báo media thiếu, phông thiếu, bản dịch chưa nhập, đầu ra chưa gắn; cảnh báo tải máy. 3 ngày. *Chờ đặc tả*
 - [ ] **TD.5 Chữ động và bộ đồng hồ** (ĐC5): giờ hiện tại, đếm ngược, đếm lên, thời gian video còn lại, tên mục kế. 4 ngày. *Chờ đặc tả*
 
