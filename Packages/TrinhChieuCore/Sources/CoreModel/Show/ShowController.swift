@@ -390,36 +390,7 @@ public enum IgnoreReason: Sendable, Equatable {
 
     /// Các id mà một thay đổi nội dung cần chạm vào để ảnh hưởng tới nội dung đang chiếu.
     private func affectedIDs(of live: LivePosition, sequence: SlideSequence?) -> Set<UUID> {
-        var ids: Set<UUID> = [live.slideID]
-        switch live.source {
-        case .planItem(let planID, let itemID):
-            ids.formUnion([planID, itemID])
-            switch provider.plan(planID)?.items.first(where: { $0.id == itemID }) {
-            case .presentation(let entry):
-                ids.insert(entry.presentationID)
-            case .media(let entry):
-                ids.insert(entry.mediaID.contentUUID)
-            default:
-                break
-            }
-        case .presentation(let id, _):
-            ids.insert(id)
-        case .media(let mediaID):
-            ids.insert(mediaID.contentUUID)
-        case .scripture:
-            break
-        }
-        if let sequence {
-            if let themeID = sequence.themeID {
-                ids.insert(themeID)
-            }
-            for entry in sequence.slides {
-                if let presentationID = entry.presentationID {
-                    ids.insert(presentationID)
-                }
-            }
-        }
-        return ids
+        LiveReferences(live: live, sequence: sequence, provider: provider).all
     }
 
     private func removeLiveSlide() {

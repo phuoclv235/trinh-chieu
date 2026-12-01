@@ -27,6 +27,8 @@ import Scripture
     private var observation: Task<Void, Never>?
     /// Lỗi đã ghi log, để nhịp mỗi giây của màn hình nhắc không ghi lặp lại.
     private var reportedProblems: Set<String> = []
+    /// Bảng tra ngược mã trang sang mã bộ trình chiếu, dựng lười ở lần tra đầu, bỏ khi thư viện đổi.
+    private var slideOwners: [UUID: UUID]?
 
     public init(
         store: LibraryStore, translations: [BibleTranslation] = [], catalog: BookCatalog = .standard,
@@ -78,6 +80,7 @@ import Scripture
 
     /// Xoá đệm của mọi nguồn dựa vào id trong `change`.
     public func libraryDidChange(_ change: LibraryChange) {
+        slideOwners = nil
         cache = cache.filter { _, entry in
             entry.documentIDs.isDisjoint(with: change.documentIDs) && entry.mediaIDs.isDisjoint(with: change.mediaIDs)
         }
@@ -116,6 +119,33 @@ import Scripture
     public func presentation(_ id: UUID) -> Presentation? {
         store.presentations[id]
     }
+
+    /// Tra qua bảng ngược dựng một lần cho cả thư viện; ``libraryDidChange(_:)`` bỏ bảng để dựng lại. Kết quả trong
+    /// bảng được kiểm lại với bản đang có trong kho, nên một lần lưu chưa kịp báo thay đổi không làm trả về chủ cũ.
+    public func presentationID(containingSlide slideID: UUID) -> UUID? {
+        if let slideOwners {
+            guard let owner = slideOwners[slideID] else {
+                return nil
+            }
+            if store.presentations[owner]?.location(ofSlide: slideID) != nil {
+                return owner
+            }
+        }
+        var owners: [UUID: UUID] = [:]
+        // Duyệt theo mã cho kết quả tất định khi hai bộ (hiếm) có cùng mã trang.
+        for presentation in store.presentations.values.sorted(by: { $0.id.uuidString < $1.id.uuidString }) {
+            for group in presentation.groups {
+                for slide in group.slides where owners[slide.id] == nil {
+                    owners[slide.id] = presentation.id
+                }
+            }
+        }
+        slideOwners = owners
+        return owners[slideID]
+    }
+
+    /// Bảng tra ngược đang có. Dùng cho test.
+    var hasSlideOwners: Bool { slideOwners != nil }
 
     public func theme(_ id: UUID?) -> Theme {
         if let id, let theme = store.themes[id] {
