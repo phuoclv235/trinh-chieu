@@ -129,6 +129,17 @@ public struct RenderLayer: Sendable, Equatable, Codable {
     public var kind: LayerKind
     public var contentID: UUID                // đổi khi nội dung đổi; dùng để quyết định chuyển cảnh theo lớp
     public var items: [RenderItem]
+    public var key: UUID?                     // TB.3: khe riêng trong bộ trộn (mã vùng); nil là khe theo kind
+    public var effects: LayerEffects?         // TB.3: bộ lọc áp lên cả lớp; nil là không lọc
+}
+
+/// TB.3. Tính sẵn theo điểm ảnh của khung vẽ thật.
+public struct LayerEffects: Sendable, Equatable, Codable {
+    public var opacity: Double                // 0...1
+    public var colorAdjust: ColorAdjust?      // sáng -1...1 cộng thêm; tương phản, bão hoà 0...2 nhân
+    public var blurRadius: Double             // điểm ảnh; 0 là không mờ
+    public var cornerRadius: Double           // điểm ảnh, bo góc của clip
+    public var clip: PixelRect?               // vùng của lớp: bo góc, giới hạn làm mờ, cắt phần ngoài; nil là cả khung
 }
 
 public enum RenderItem: Sendable, Equatable, Codable {
@@ -144,10 +155,14 @@ public struct InputSourceID: RawRepresentable, Sendable, Hashable, Codable { pub
 public struct InputRef: Sendable, Hashable, Codable {
     public var id: InputSourceID
     public var crop: UnitRect                 // vùng cắt trên hình nguồn, 0...1; mặc định toàn hình
+    public var source: UnitRect?              // TB.3: vùng nguồn sau crop; bề rộng âm là lật ngang; nil là toàn phần
 }
+// MediaRef cũng có `source: UnitRect?` (TB.3), cùng nghĩa, áp cho ảnh và khung video.
 ```
 
 `RenderItem.input` (TZ.3) là **thay đổi hợp đồng có thêm case**: cảnh cũ giải mã như trước, nhưng bộ giải mã cũ gặp `"type": "input"` sẽ lỗi. Máy và nút trình chiếu phải cùng bản khi dùng nguồn vào.
+
+**Nhiều lớp và bộ lọc (TB.3 PR 2)** là thay đổi cộng thêm: `key`, `effects`, `source` bỏ khỏi JSON khi `nil`, nên cảnh không dùng chúng giống hệt trước và bộ giải mã cũ vẫn đọc được (bỏ qua khoá lạ). `SceneResolver` chỉ đặt chúng khi Cảnh đầu ra có lớp thêm (ảnh, mảng màu, lớp phủ, một nguồn vào ở nhiều vùng) hoặc có vùng lọc, mờ; khi đó mọi lớp vùng mang `key` là mã vùng. Bộ trộn lấy khe theo `key ?? kind`: khe có `key` biến mất khỏi cảnh thì hoà tan ra rồi giải phóng; lớp cùng `key` ở hai cảnh mà `contentID` không đổi thì chỉ đổi thông số (kéo thanh trượt bộ lọc không gây hoà tan). Cắt và lật không nằm trong `effects`: chúng là `source` của mục ảnh, video, nguồn vào; lớp chỉ có màu hay chữ thì cắt bằng `clip`. Thứ tự vẽ vẫn là thứ tự `layers`; phụ đề luôn là lớp cuối để không bao giờ bị che. Ảnh của lớp ảnh mất thì `SceneResolver` bỏ lớp, không vẽ ô trống.
 
 `MediaRef` và `VideoRef` chỉ mang `MediaID`, **không** mang đường dẫn: mỗi máy tự tìm tệp qua `MediaLocator`. Cảnh vì vậy gửi được sang máy khác nguyên vẹn (mục 7). `TextBlock` mang chuỗi đã chuẩn hoá NFC, kiểu chữ đã giải xong (không còn tham chiếu tới mẫu), căn lề, quy tắc co chữ. `RenderEngine` chịu trách nhiệm đo và co chữ thật bằng Core Text. Đầy đủ các trường ở đặc tả task T0.5.
 
