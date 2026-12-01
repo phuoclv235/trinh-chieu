@@ -27,6 +27,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-01 | "Đồng bộ lại để khớp, gộp luôn các cải tiến từ các phần mềm sân khấu khác đã phân tích. Luôn update lộ trình và code liên tục để hoàn thành app sớm nhất, đừng để chờ đợi các phản hồi của tôi nếu không liên quan hoặc chưa cần thiết" | Tệp này; chặng 1c (ĐC1 đến ĐC8); mục 2 |
 | 2026-12-01 | "Ghi nhớ luôn cập nhật tiến độ, yêu cầu... ra file checklist để không phụ thuộc vào trí nhớ của bạn" | Tệp này |
 | 2026-12-01 | "Lộ trình ưu tiên các chức năng nền tảng và AI, thường sử dụng trước các chức năng nâng cao." | Mục 2, thứ tự ở mục 3 và 4 |
+| 2026-12-01 | "Đẩy các việc khác trước đi" (khi được nhắc việc duyệt mẫu trình soạn bố cục LED) | Cách hiểu: việc đang chờ Phuoc lùi lại, việc không phải chờ làm trước. TB.2 chuyển xuống cuối chặng 1b, không chặn task nào (mục 4.2, mục 5) |
 | 2026-12-01 | "Đồng ý 3 khung" (ngưỡng bấm thẻ lên màn) | Tiêu chí 2 của `plans/giai-doan-0-1/T1.8-dieu-khien-truc-tiep.md` đã sửa thành dưới 3 khung |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
@@ -88,10 +89,10 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [ ] **TZ.4 Nguồn bắt hình chung:** chọn bất kỳ cửa sổ hoặc màn hình nào làm Nguồn vào (đề xuất 25). Mac. *Chờ đặc tả*
 - [x] TB.1 Lõi Cảnh đầu ra có vùng (#41, #44)
 - [x] TB.2a Lõi soạn Cảnh đầu ra (#52)
-- [ ] TB.2 Trình soạn Cảnh đầu ra (kéo thả bố cục LED). Mac. *Chờ Phuoc duyệt mẫu `design/looks.html`, rồi viết đặc tả*
 - [x] T1.14 PR 1 Mẫu Cửa sổ Soạn thảo (#45); T1.14a Lõi bản nháp (#53)
 - [ ] T1.14 PR 2, PR 3 Cửa sổ Soạn thảo riêng, sửa nháp rồi Áp dụng. Mac. *Chờ Phuoc duyệt mẫu ở #45 nếu chưa; đặc tả đã có*
 - [ ] TZ.2 Camera ảo. Mac. *Chờ chứng chỉ Developer ID trong Xcode*
+- [ ] TB.2 Trình soạn Cảnh đầu ra (kéo thả bố cục LED). Mac. *Lùi xuống cuối chặng theo lời Phuoc 2026-12-01; làm khi Phuoc duyệt mẫu `design/looks.html`. Trong lúc chờ, bốn bố cục dựng sẵn của TB.1 vẫn dùng được*
 
 ### 4.3 Dùng thường xuyên: dòng chảy buổi nhóm (chặng 1c, từ đối chiếu tính năng)
 
@@ -144,7 +145,7 @@ T1.15, TD.2, TD.3, TD.4 đều sửa `ShowCommand.swift` hoặc `ShowState.swift
 | Đợt Mac | Gồm | Cần từ Phuoc |
 | --- | --- | --- |
 | 1 | TZ.1 PR 2, TZ.3 PR 2, TZ.4, phần giao diện của T1.15 | Mac bật; bấm cho phép "Ghi màn hình" một lần; Zoom đã đăng nhập |
-| 2 | TB.2, T1.14 PR 2 và PR 3, phần giao diện của TD.1, TD.2, TD.3 | Mac bật; mẫu đã duyệt |
+| 2 | T1.14 PR 2 và PR 3, phần giao diện của TD.1, TD.2, TD.3 (TB.2 vào đợt nào có mẫu đã duyệt) | Mac bật; mẫu đã duyệt |
 | 3 (hội trường) | TZ.2, T1.16, T1.11a, một buổi nhóm thật | Chứng chỉ Developer ID; Mac mini và 3 màn; bấm cho phép phần mở rộng hệ thống |
 | 4 | TP.0, TP.2, TP.4, TP.5; phần giao diện của TD.5, TD.8 | 3 bản ghi âm; khoá API dùng thử |
 
