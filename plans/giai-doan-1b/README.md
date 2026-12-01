@@ -337,14 +337,14 @@ Hệ quả của màn 4K: các số đo trễ và khung hình ở T1.12 và T1.1
 | T1.13 | Viết khi có tệp của Phuoc | Chờ tệp | |
 | T1.11a | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 2 | Chờ T1.12 | |
 | T1.11b | `../giai-doan-0-1/T1.11-tro-giup-nghiem-thu.md` mục 1 | Chờ TP.5 | |
-| TZ.1 | [TZ.1-cua-so-phat.md](TZ.1-cua-so-phat.md) | Sẵn sàng mở (PR 1 mẫu làm được ngay, PR 2 sau T1.12) | |
+| TZ.1 | [TZ.1-cua-so-phat.md](TZ.1-cua-so-phat.md) | PR 1 (mẫu) đã merge; PR 2 chờ T1.12 | #36 |
 | TZ.2 | [TZ.2-camera-ao.md](TZ.2-camera-ao.md) | Chờ TZ.1 | |
 | TZ.3 | [TZ.3-nguon-zoom.md](TZ.3-nguon-zoom.md) | Chờ TZ.1; không chạy cùng lúc với TP.1 PR 2 | |
 | TP.0 | [TP.0-ban-thu-phien-dich.md](TP.0-ban-thu-phien-dich.md) | Chờ bản ghi âm và khoá API | |
-| TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Sẵn sàng mở | |
-| TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | Sẵn sàng mở | |
+| TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Đã merge (mẫu Phiên dịch và mẫu trình soạn Cảnh đầu ra); chờ Phuoc chọn kiểu phụ đề | #37, #39 |
+| TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | PR 1 đang mở; PR 2 chờ TB.1 | #40 |
 | TB.1 | [TB.1-loi-bo-cuc-dau-ra.md](TB.1-loi-bo-cuc-dau-ra.md) | Đã duyệt phương án A; mở sau TP.1 PR 1, trước TP.1 PR 2 và TZ.3 PR 1 | |
-| TB.2 | Chưa viết (Fable 5.2, sau khi mẫu trình soạn bố cục ở TP.1m được duyệt) | Chờ TB.1 và TZ.3 PR 2 | |
+| TB.2 | Chưa viết (Fable 5.2; mẫu trình soạn đã có ở #39, chờ Phuoc duyệt mẫu) | Chờ TB.1 và TZ.3 PR 2 | |
 | TP.2 đến TP.7 | Chưa viết (Fable 5.2, sau kết luận TP.0 và mẫu TP.1m) | | |
 
 Mỗi task xong: cập nhật bảng này trong cùng PR.

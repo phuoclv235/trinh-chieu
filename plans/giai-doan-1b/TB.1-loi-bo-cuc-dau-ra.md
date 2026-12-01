@@ -51,7 +51,7 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
 ```
 
 - `UnitRect` dùng chung với TZ.3 (ai tới trước thì thêm vào `Primitives/`).
-- Lưu `looks/<uuid>.json` trong thư viện; bố cục dựng sẵn nằm trong mã (`OutputLook.builtIns(canvas:)`), không ghi ra đĩa. Thêm mục "9. Cảnh đầu ra" vào `docs/dinh-dang-tep.md`, thêm `looks/` vào sơ đồ thư mục và vào gói mang đi. Tệp mới nên không cần migration; đăng ký `schemaVersion` với `DocumentMigration` theo cách các tệp khác đang làm.
+- Lưu `looks/<uuid>.json` trong thư viện; bố cục dựng sẵn nằm trong mã (`OutputLook.builtIns(canvas:)`), không ghi ra đĩa. Thêm mục "10. Cảnh đầu ra" vào `docs/dinh-dang-tep.md` (mục 9 đã dành cho `glossary.json` của TP.1 PR 1), thêm `looks/` vào sơ đồ thư mục và vào gói mang đi. Tệp mới nên không cần migration; đăng ký `schemaVersion` với `DocumentMigration` theo cách các tệp khác đang làm.
 - `LibraryStore`: đọc, ghi, xoá (vào thùng rác), theo dõi thay đổi cho `looks/` như `themes/`. `ShowContentProvider` thêm `look(_ id: UUID) -> OutputLook?`.
 - Ràng buộc khi nạp: mỗi `component` xuất hiện tối đa một lần trong một bố cục (trừ `input` với mã khác nhau); `frame` kẹp trong 0...1, rộng và cao tối thiểu 0,02. Vi phạm: sửa khi đọc và ghi log, không từ chối tệp.
 
