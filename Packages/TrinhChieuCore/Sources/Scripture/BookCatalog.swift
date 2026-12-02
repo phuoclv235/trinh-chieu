@@ -80,7 +80,9 @@ public struct BookCatalog: Sendable, Hashable {
         do {
             return try BookCatalog.loadBundled()
         } catch {
-            preconditionFailure("Không đọc được danh mục sách books-vi.json: \(error)")
+            // Cô lập lỗi (TR.1): thiếu tài nguyên thì danh mục rỗng (tra Kinh Thánh báo không tìm thấy), không làm
+            // sập app. Test của danh mục kiểm tệp đóng gói đọc được.
+            return BookCatalog(books: [])
         }
     }()
 

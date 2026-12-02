@@ -256,7 +256,7 @@ private final class WireCanvas: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) không dùng")
+        return nil
     }
 
     override var isFlipped: Bool { true }

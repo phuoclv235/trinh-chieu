@@ -1,0 +1,2 @@
+patch
+TR.1 hàng rào độ bền trong CI: bộ thử lệnh ngẫu nhiên có hạt giống cho bộ điều khiển trình chiếu (20 hạt × 5.000 lệnh mỗi lần đẩy, 200 hạt mỗi đêm), thử tệp tài liệu và tệp phụ đề hỏng, job Thread Sanitizer, kịch bản cấm `try!`, `fatalError`, ép mở `!` trong mã chạy thật. Bảng thuật ngữ dịch và danh mục sách thiếu tài nguyên thì rơi về bảng rỗng thay vì làm sập app; các khung nhìn AppKit không còn `fatalError` trong `init(coder:)`.

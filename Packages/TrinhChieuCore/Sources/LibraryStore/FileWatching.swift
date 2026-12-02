@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 
 /// Một lô thay đổi trên đĩa trong thư mục thư viện.
 public struct FileChangeEvent: Sendable, Hashable {
@@ -34,7 +33,7 @@ public struct NoFileWatching: FileWatching {
 
 /// Bộ theo dõi gửi sự kiện bằng tay: dùng cho test và trên Linux.
 public final class ManualFileWatcher: FileWatching {
-    private let continuations = Mutex<[UUID: AsyncStream<FileChangeEvent>.Continuation]>([:])
+    private let continuations = LockedValue<[UUID: AsyncStream<FileChangeEvent>.Continuation]>([:])
 
     public init() {}
 

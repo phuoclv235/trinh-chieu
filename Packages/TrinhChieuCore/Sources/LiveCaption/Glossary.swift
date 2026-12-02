@@ -42,7 +42,9 @@ public struct Glossary: Sendable, Hashable, Codable {
             }
             return try JSONDecoder().decode(Glossary.self, from: Data(contentsOf: url))
         } catch {
-            preconditionFailure("Không đọc được bảng thuật ngữ dịch mặc định glossary-default.json: \(error)")
+            // Cô lập lỗi (TR.1): thiếu tài nguyên thì dịch không có bảng thuật ngữ, không làm sập app. Test
+            // `GlossaryTests` kiểm bảng đóng gói đọc được.
+            return Glossary()
         }
     }()
 
