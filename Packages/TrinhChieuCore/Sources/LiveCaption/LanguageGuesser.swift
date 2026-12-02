@@ -55,7 +55,9 @@ public enum LanguageGuesser {
             guard !word.isEmpty else { continue }
             score.words += 1
             let lower = word.lowercased()
-            if hasVietnameseMark(lower) {
+            // Tên có gạch nối ("Áp-ra-ham"): xét từng âm tiết.
+            let syllables = piece.split(separator: "-").map { letters(of: $0).lowercased() }
+            if syllables.contains(where: hasVietnameseMark) {
                 score.vietnamese += 2
                 if vietnameseFunctionWords.contains(lower) { score.vietnamese += 1 }
                 continue
@@ -79,9 +81,26 @@ public enum LanguageGuesser {
         String(String.UnicodeScalarView(piece.unicodeScalars.filter { CharacterSet.letters.contains($0) }))
     }
 
-    /// Có chữ Latin mở rộng (dấu tiếng Việt, "đ").
+    /// Chữ chỉ tiếng Việt có: đ, ă, â, ê, ô, ơ, ư (và chữ hoa), cùng khối dấu tiếng Việt U+1EA0...U+1EF9.
+    static let vietnameseOnlyScalars: Set<UInt32> = [
+        0x0110, 0x0111, 0x0102, 0x0103, 0x00C2, 0x00E2, 0x00CA, 0x00EA, 0x00D4, 0x00F4, 0x01A0, 0x01A1, 0x01AF, 0x01B0,
+    ]
+
+    /// Từ mang dấu tiếng Việt. Chữ riêng của tiếng Việt luôn tính; dấu chung với tiếng khác (é, à, ã...) chỉ tính khi
+    /// bỏ dấu đi từ vẫn là một âm tiết tiếng Việt được ("là" có, "café" không).
     static func hasVietnameseMark(_ word: String) -> Bool {
-        word.unicodeScalars.contains { (0x00C0...0x1EFF).contains($0.value) }
+        let scalars = word.unicodeScalars
+        let vietnameseOnly = scalars.contains { scalar in
+            vietnameseOnlyScalars.contains(scalar.value) || (0x1EA0...0x1EF9).contains(scalar.value)
+        }
+        if vietnameseOnly {
+            return true
+        }
+        guard scalars.contains(where: { (0x00C0...0x024F).contains($0.value) }) else {
+            return false
+        }
+        let bare = word.folding(options: .diacriticInsensitive, locale: nil)
+        return isPossibleVietnameseSyllable(bare)
     }
 
     static let vietnameseInitials: [String] = [

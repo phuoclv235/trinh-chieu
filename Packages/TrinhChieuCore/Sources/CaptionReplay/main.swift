@@ -201,8 +201,11 @@ for (number, line) in String(decoding: inputData, as: UTF8.self).split(separator
     guard !trimmed.isEmpty else { continue }
     do {
         let segment = try decoder.decode(TranscriptSegment.self, from: Data(trimmed.utf8))
+        // Không chốt sớm thì giữ thứ tự theo giờ trong bản chép (`endTime`) như trước; `receivedAt` chỉ có nghĩa với
+        // bản nháp.
         let received = (try? decoder.decode(Arrival.self, from: Data(trimmed.utf8)))?.receivedAt
-        let at = received.flatMap { $0.isFinite ? $0 : nil } ?? segment.endTime
+        let arrival = options.stabilize ? received.flatMap { $0.isFinite ? $0 : nil } : nil
+        let at = arrival ?? segment.endTime
         arrivals.append((segment, at.isFinite ? at : 0))
     } catch {
         fail("Dòng \(number + 1) không phải TranscriptSegment: \(error)")

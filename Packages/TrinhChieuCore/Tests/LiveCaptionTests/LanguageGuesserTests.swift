@@ -123,4 +123,17 @@ struct LanguageTrackerTests {
         _ = tracker.label("Chúng ta cùng cầu nguyện")
         #expect(tracker.label("Amen") == .vietnamese)
     }
+
+    @Test("Dấu chung với tiếng khác (café, José) không phải bằng chứng tiếng Việt; tên Việt hoá vẫn tính")
+    func genericAccents() {
+        #expect(!LanguageGuesser.hasVietnameseMark("café"))
+        #expect(!LanguageGuesser.hasVietnameseMark("josé"))
+        #expect(LanguageGuesser.hasVietnameseMark("là"))
+        #expect(LanguageGuesser.hasVietnameseMark("đi"))
+        #expect(LanguageGuesser.hasVietnameseMark("người"))
+        let english = LanguageGuesser.score("we met José at the café")
+        #expect(english.vietnamese == 0)
+        #expect(LanguageGuesser.guess("we met at the café", among: [.vietnamese, .english], previous: nil) == .english)
+        #expect(LanguageGuesser.score("Áp-ra-ham").vietnamese == 2)
+    }
 }
