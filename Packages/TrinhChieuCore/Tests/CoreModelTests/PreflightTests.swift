@@ -225,7 +225,9 @@ struct PreflightTests {
             let report = await preflight.run(content, now: Date())
             return (report, start.duration(to: clock.now))
         }.value
-        #expect(elapsed < .milliseconds(1_300))
+        // Phép kiểm treo không bao giờ xong: báo cáo về được là đã cắt đúng hạn. Ngưỡng rộng vì dưới Thread Sanitizer,
+        // cùng hơn 1.000 test song song, lịch chạy của nhiệm vụ trễ hơn nhiều so với 300 ms.
+        #expect(elapsed < .seconds(5))
         #expect(kinds(report) == [.missingDocument, .checkIncomplete, .checkIncomplete])
         #expect(Set(report.findings.dropFirst().map(\.subject)) == ["hang", "throw"])
     }
