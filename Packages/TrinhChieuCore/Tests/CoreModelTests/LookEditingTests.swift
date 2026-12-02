@@ -620,6 +620,7 @@ struct LookEditingTests {
         // bị che.
         #expect(issues[OutputLook.BuiltIn.textLeft.id] == [])
         #expect(issues[OutputLook.BuiltIn.captionBlock.id] == [])
+        #expect(issues[OutputLook.BuiltIn.captionsTop.id] == [])
     }
 
     @Test("Bố cục dựng sẵn: mã cố định, không trùng, thứ tự cũ giữ nguyên")

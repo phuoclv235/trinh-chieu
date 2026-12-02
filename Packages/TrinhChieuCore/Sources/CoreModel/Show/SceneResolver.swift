@@ -358,9 +358,7 @@ import Foundation
         for element in slide.elements {
             switch element {
             case .text(let text):
-                if let item = textItem(text, theme: theme) {
-                    items.append(item)
-                }
+                items.append(contentsOf: textItems(text, theme: theme))
             case .image(let image):
                 guard locate(image.mediaID, provider: provider) != nil else {
                     continue
@@ -382,8 +380,9 @@ import Foundation
         return items
     }
 
-    /// Khối chữ của phần tử; chữ rỗng (chỉ có khoảng trắng) thì không vẽ, kể cả hộp nền.
-    private func textItem(_ element: TextElement, theme: Theme) -> RenderItem? {
+    /// Khối chữ của phần tử; chữ rỗng (chỉ có khoảng trắng) thì không vẽ, kể cả hộp nền. Lời song ngữ
+    /// (``BilingualLyrics``) thành hai khối: lời chính ở trên, lời dịch ở dưới.
+    private func textItems(_ element: TextElement, theme: Theme) -> [RenderItem] {
         let base: ThemeSlot
         let frame: PixelRect
         if let slot = element.slot {
@@ -396,14 +395,30 @@ import Foundation
         let style = element.style.map { base.style.applying($0) } ?? base.style
         let text = dynamic(element.text)
         guard !text.allSatisfy(\.isWhitespace) else {
-            return nil
+            return []
         }
-        let string = Self.transformed(text, style.transform)
         var resolved = ResolvedTextStyle(style)
         // Ô chữ có thẻ thời gian: chữ số đều để chữ không nhảy ngang mỗi giây.
         resolved.tabularDigits = DynamicText.hasTimeTags(element.text)
+        if let parts = BilingualLyrics.split(text) {
+            let frames = BilingualLyrics.frames(in: frame)
+            let styles = BilingualLyrics.styles(resolved)
+            return [
+                .text(
+                    TextBlock(
+                        string: Self.transformed(parts.main, style.transform), style: styles.main,
+                        autoFit: style.autoFit, maxLines: style.maxLines),
+                    frame: frames.main),
+                .text(
+                    TextBlock(
+                        string: Self.transformed(parts.translation, style.transform), style: styles.translation,
+                        autoFit: style.autoFit, maxLines: style.maxLines),
+                    frame: frames.translation),
+            ]
+        }
+        let string = Self.transformed(text, style.transform)
         let block = TextBlock(string: string, style: resolved, autoFit: style.autoFit, maxLines: style.maxLines)
-        return .text(block, frame: frame)
+        return [.text(block, frame: frame)]
     }
 
     /// Đường dẫn của media, hoặc `nil` và ghi log (một lần cho tới khi media có lại).
