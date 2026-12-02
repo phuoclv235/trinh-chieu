@@ -43,6 +43,7 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
         pipelines: Compositor,
         cache: TextureCache,
         video: any VideoFrameProvider,
+        inputs: any InputFrameProvider = NoInputFrames(),
         mailbox: SceneMailbox<RenderScene>,
         frameRate: Float,
         audible: Bool,
@@ -62,7 +63,8 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
             cache: cache,
             blocking: false,
             video: video,
-            consumer: VideoConsumer(role: role, audible: audible)
+            consumer: VideoConsumer(role: role, audible: audible),
+            inputs: inputs
         )
         self.mailbox = mailbox
         self.frameRate = max(1, frameRate)

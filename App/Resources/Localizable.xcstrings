@@ -51,6 +51,16 @@
         }
       }
     },
+    "%lld Zoom windows are open. Choose the one showing the speaker; next time the app picks it again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có %lld cửa sổ Zoom đang mở. Chọn cửa sổ có hình người nói; lần sau Hệ thống tự chọn lại."
+          }
+        }
+      }
+    },
     "%lld fps": {
       "localizations": {
         "vi": {
@@ -127,6 +137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld trang"
+          }
+        }
+      }
+    },
+    "16:9 ratio": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tỉ lệ 16:9"
           }
         }
       }
@@ -321,6 +341,16 @@
         }
       }
     },
+    "Adjust crop": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉnh khung cắt"
+          }
+        }
+      }
+    },
     "Align bottom": {
       "localizations": {
         "vi": {
@@ -377,6 +407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Căn trên"
+          }
+        }
+      }
+    },
+    "Allow the app to take the Zoom window picture": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép lấy hình cửa sổ Zoom"
           }
         }
       }
@@ -447,6 +487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tác giả"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quay lại"
           }
         }
       }
@@ -831,6 +881,16 @@
         }
       }
     },
+    "Choose a Zoom window": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn cửa sổ Zoom"
+          }
+        }
+      }
+    },
     "Choose a presentation in the library to edit its slides and lyrics.": {
       "localizations": {
         "vi": {
@@ -1051,6 +1111,16 @@
         }
       }
     },
+    "Choose the window again": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn lại cửa sổ"
+          }
+        }
+      }
+    },
     "Choosing \"Main output\" for another screen moves the screen that had it to \"Not used\".": {
       "localizations": {
         "vi": {
@@ -1117,6 +1187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Xoá lớp Chữ"
+          }
+        }
+      }
+    },
+    "Click Continue and macOS asks once. Choose Allow, then reopen the app if macOS asks.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bấm Tiếp, macOS sẽ hỏi một lần. Chọn Cho phép rồi mở lại Hệ thống nếu macOS yêu cầu."
           }
         }
       }
@@ -1207,6 +1287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không tìm thấy nội dung"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiếp"
           }
         }
       }
@@ -1477,6 +1567,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bấm đúp một bài hát hay media ở thư viện bên dưới, hoặc kéo thả vào đây."
+          }
+        }
+      }
+    },
+    "Drag the four edges to remove Zoom's buttons. Set it once; the app remembers for later services.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kéo bốn cạnh để bỏ thanh nút của Zoom. Chỉnh một lần, Hệ thống nhớ cho các buổi sau."
           }
         }
       }
@@ -2171,6 +2271,16 @@
         }
       }
     },
+    "Later": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để sau"
+          }
+        }
+      }
+    },
     "Layer": {
       "localizations": {
         "vi": {
@@ -2307,6 +2417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lặp lại"
+          }
+        }
+      }
+    },
+    "Lost the picture from Zoom; holding the last frame.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mất hình từ Zoom, đang giữ hình cuối."
           }
         }
       }
@@ -2531,6 +2651,16 @@
         }
       }
     },
+    "Needs screen recording permission": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần quyền Ghi màn hình"
+          }
+        }
+      }
+    },
     "New": {
       "localizations": {
         "vi": {
@@ -2621,6 +2751,16 @@
         }
       }
     },
+    "No Zoom window found": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa thấy cửa sổ Zoom"
+          }
+        }
+      }
+    },
     "No duration": {
       "localizations": {
         "vi": {
@@ -2667,6 +2807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa gắn đầu ra nào"
+          }
+        }
+      }
+    },
+    "No permission to take the Zoom picture yet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có quyền lấy hình Zoom"
           }
         }
       }
@@ -2921,6 +3071,16 @@
         }
       }
     },
+    "On screen · %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên màn · %@"
+          }
+        }
+      }
+    },
     "On time": {
       "localizations": {
         "vi": {
@@ -2957,6 +3117,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mở Cài đặt"
+          }
+        }
+      }
+    },
+    "Open System Settings": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Cài đặt hệ thống"
+          }
+        }
+      }
+    },
+    "Open System Settings, turn the app on in the list, then reopen the app.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Cài đặt hệ thống, bật Hệ thống trong danh sách, rồi mở lại Hệ thống."
+          }
+        }
+      }
+    },
+    "Open Zoom and join the meeting; the app finds the window in a few seconds.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Zoom và vào cuộc họp, Hệ thống tự tìm cửa sổ trong vài giây."
           }
         }
       }
@@ -3057,6 +3247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ảnh"
+          }
+        }
+      }
+    },
+    "Picture lost · holding last frame": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mất hình · giữ hình cuối"
           }
         }
       }
@@ -3181,6 +3381,16 @@
         }
       }
     },
+    "Ready · %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sẵn sàng · %@"
+          }
+        }
+      }
+    },
     "Real time": {
       "localizations": {
         "vi": {
@@ -3297,6 +3507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang tập dượt, đầu ra không đổi"
+          }
+        }
+      }
+    },
+    "Remove Zoom's top and bottom bars": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ thanh trên và dưới của Zoom"
           }
         }
       }
@@ -3481,6 +3701,16 @@
         }
       }
     },
+    "Save crop": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu khung cắt"
+          }
+        }
+      }
+    },
     "Saved": {
       "localizations": {
         "vi": {
@@ -3537,6 +3767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Màn đã bị rút ra"
+          }
+        }
+      }
+    },
+    "Search again": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm lại"
           }
         }
       }
@@ -4171,6 +4411,16 @@
         }
       }
     },
+    "The app needs **Screen & System Audio Recording** permission to take the Zoom window picture. The app does not record your screen.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hệ thống cần quyền **Ghi màn hình và âm thanh hệ thống** để lấy hình cửa sổ Zoom. Hệ thống không ghi lại màn hình của bạn."
+          }
+        }
+      }
+    },
     "The broadcast window is not on screen; Zoom may lose the picture": {
       "localizations": {
         "vi": {
@@ -4381,6 +4631,16 @@
         }
       }
     },
+    "Top %lld%% · Bottom %lld%%": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên %lld%% · Dưới %lld%%"
+          }
+        }
+      }
+    },
     "Translation": {
       "localizations": {
         "vi": {
@@ -4431,6 +4691,16 @@
         }
       }
     },
+    "Turn Zoom source on or off": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật hoặc tắt Nguồn Zoom"
+          }
+        }
+      }
+    },
     "Turn on **Broadcast window** in Settings, Outputs.": {
       "localizations": {
         "vi": {
@@ -4447,6 +4717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bật cửa sổ phát"
+          }
+        }
+      }
+    },
+    "Turn the Zoom source on or off as the background": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật hoặc tắt Nguồn Zoom làm nền"
           }
         }
       }
@@ -4517,6 +4797,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoàn tác"
+          }
+        }
+      }
+    },
+    "Unlock to crop at any ratio": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ khoá để cắt theo tỉ lệ bất kỳ"
           }
         }
       }
@@ -4661,6 +4951,16 @@
         }
       }
     },
+    "Whole window": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toàn cửa sổ"
+          }
+        }
+      }
+    },
     "Width": {
       "localizations": {
         "vi": {
@@ -4701,12 +5001,72 @@
         }
       }
     },
+    "Zoom is not open": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom chưa mở"
+          }
+        }
+      }
+    },
+    "Zoom is not open or not in a meeting": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom chưa mở hoặc chưa vào cuộc họp"
+          }
+        }
+      }
+    },
+    "Zoom meeting": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuộc họp Zoom"
+          }
+        }
+      }
+    },
     "Zoom sees the app as a webcam, no screen sharing needed. Coming later.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Zoom thấy Hệ thống như một webcam, không cần chia sẻ màn hình. Có ở bản sau."
+          }
+        }
+      }
+    },
+    "Zoom source": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nguồn Zoom"
+          }
+        }
+      }
+    },
+    "Zoom source crop": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khung cắt Nguồn Zoom"
+          }
+        }
+      }
+    },
+    "Zoom source is ready": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nguồn Zoom đã sẵn"
           }
         }
       }
@@ -4747,6 +5107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "đang chứa cửa sổ Hệ thống"
+          }
+        }
+      }
+    },
+    "macOS is blocking **Screen & System Audio Recording** for the app, so the Zoom picture is not available.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS đang chặn quyền **Ghi màn hình và âm thanh hệ thống** của Hệ thống, nên chưa lấy được hình Zoom."
           }
         }
       }

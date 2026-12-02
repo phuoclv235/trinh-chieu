@@ -14,6 +14,8 @@ struct AppWarning: Identifiable, Equatable {
         case outputFailed(String)
         /// Cửa sổ phát không còn trên màn khi đang bật (TZ.1).
         case broadcastHidden
+        /// Nguồn Zoom mất hình khi đang lên màn (TZ.3).
+        case zoomLost
     }
 
     enum Remedy: Equatable {
@@ -23,6 +25,8 @@ struct AppWarning: Identifiable, Equatable {
         case revealInFinder(URL)
         /// "Hiện lại Hệ thống": bỏ ẩn ứng dụng.
         case unhideApp
+        /// "Chọn lại cửa sổ": mở hộp chọn cửa sổ Zoom.
+        case chooseZoomWindow
     }
 
     let id: Source
@@ -56,8 +60,14 @@ struct AppWarning: Identifiable, Equatable {
     }
 
     /// Mọi cảnh báo đang có, đầu ra trước (khẩn nhất), rồi thư viện, rồi nguồn.
-    func warnings(library: LibraryStore?, outputs: OutputRouter) -> [AppWarning] {
+    func warnings(library: LibraryStore?, outputs: OutputRouter, zoomLostWhileLive: Bool = false) -> [AppWarning] {
         var result: [AppWarning] = []
+        if zoomLostWhileLive, !dismissedOutputs.contains(.zoomLost) {
+            result.append(
+                AppWarning(
+                    id: .zoomLost, message: String(localized: "Lost the picture from Zoom; holding the last frame."),
+                    remedy: .chooseZoomWindow))
+        }
         for assignment in outputs.missing {
             let source = Source.outputMissing(assignment.displayUUID)
             guard !dismissedOutputs.contains(source) else { continue }
@@ -123,7 +133,7 @@ struct AppWarning: Identifiable, Equatable {
             library?.dismissProblem(id)
         case .render(let issue):
             renderWarnings.removeAll { $0.issue == issue }
-        case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden:
+        case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:
             dismissedOutputs.insert(warning.id)
         }
     }

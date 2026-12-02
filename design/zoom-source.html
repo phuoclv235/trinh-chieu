@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nguồn Zoom · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["crop", "Khung cắt"], ["permission", "Xin quyền Ghi màn hình"], ["denied", "Quyền bị từ chối"], ["no-zoom", "Zoom chưa mở"]];</script>
+<script src="ui.js"></script>
+<style>
+/* TZ.3: hộp chọn cửa sổ Zoom, khung cắt, xin quyền. Mở từ nút lớp "Nguồn Zoom" lần đầu hoặc khi có nhiều cửa sổ Zoom. */
+body { display: grid; place-items: center; padding: 24px; min-height: 100%; background: var(--bg-stage); }
+.zs { width: min(640px, 100%); padding: var(--sp-5); border-radius: var(--r-pop); border: 1px solid var(--line-strong); background: var(--bg-overlay); box-shadow: var(--shadow-pop); display: grid; gap: var(--sp-4); }
+.zs__head { display: grid; gap: var(--sp-1); }
+.zs__title { margin: 0; font-size: var(--fs-15); font-weight: var(--fw-bold); }
+.zs__sub { margin: 0; color: var(--text-2); font-size: var(--fs-12); }
+.wins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.win { display: grid; gap: var(--sp-2); padding: var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-raised); text-align: left; color: var(--text); }
+.win:hover { border-color: var(--text-3); }
+.win.is-selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.win__thumb { position: relative; aspect-ratio: 16 / 10; border-radius: var(--r); overflow: hidden; background: #111215; }
+.win__name { font-size: var(--fs-12); font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win__meta { font-size: var(--fs-11); color: var(--text-3); }
+/* Ảnh cửa sổ Zoom giả: thanh trên, lưới người, thanh dưới */
+.zw { position: absolute; inset: 0; display: grid; grid-template-rows: 8% 1fr 10%; background: #111215; }
+.zw__bar { background: #1f2025; }
+.zw__grid { display: grid; grid-template-columns: repeat(var(--n, 1), 1fr); gap: 2px; padding: 2px; }
+.zw__tile { position: relative; border-radius: 3px; background: linear-gradient(160deg, #2a2c33, #1b1c21); display: grid; place-items: center; }
+.zw__tile i { width: 30%; max-width: 64px; aspect-ratio: 1; border-radius: 50%; background: #3a3d46; display: grid; place-items: center; color: #c9c8cc; font: var(--fw-semibold) var(--fs-12)/1 var(--font-ui); font-style: normal; }
+.zw__tile.is-talk { box-shadow: inset 0 0 0 2px #6fcf86; }
+.crop { position: relative; aspect-ratio: 16 / 10; border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line-strong); }
+.crop__shade { position: absolute; background: rgb(0 0 0 / 0.62); }
+.crop__box { position: absolute; border: 2px solid var(--accent); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4); }
+.crop__h { position: absolute; width: 12px; height: 12px; border-radius: 3px; background: var(--accent); border: 2px solid var(--bg-overlay); translate: -50% -50%; }
+.crop__label { position: absolute; left: 8px; top: 8px; padding: 2px 6px; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.6); color: #fff; font: var(--fw-medium) var(--fs-11)/1.4 var(--font-num); }
+.crop-tools { display: flex; justify-content: space-between; gap: var(--sp-3); align-items: center; min-width: 0; }
+.crop-tools__btns { display: flex; gap: var(--sp-2); min-width: 0; }
+.check { display: inline-flex; flex: none; white-space: nowrap; gap: var(--sp-2); align-items: center; font-size: var(--fs-12); color: var(--text-2); }
+.perm { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--sp-3); align-items: start; }
+.perm__icon { width: 40px; height: 40px; border-radius: var(--r-lg); display: grid; place-items: center; background: var(--bg-raised); border: 1px solid var(--line-strong); color: var(--text-2); }
+.perm p { margin: 0; color: var(--text-2); }
+.perm b { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="zs" role="dialog" aria-labelledby="zs-title">
+  <div class="zs__head">
+    <h2 class="zs__title" id="zs-title">Chọn cửa sổ Zoom</h2>
+    <p class="zs__sub" id="zs-sub">Có 2 cửa sổ Zoom đang mở. Chọn cửa sổ có hình người nói; lần sau Hệ thống tự chọn lại.</p>
+  </div>
+  <div id="zs-body"></div>
+  <div class="dialog__actions" id="zs-actions"></div>
+</div>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s), root = document.documentElement;
+  const zoomShot = (n, talk) => `<span class="zw" style="--n:${n}"><span class="zw__bar"></span><span class="zw__grid">${["MS", "TH", "AN", "LP"].slice(0, n).map((x, i) => `<span class="zw__tile${i === talk ? " is-talk" : ""}"><i>${x}</i></span>`).join("")}</span><span class="zw__bar"></span></span>`;
+  const views = {
+    choose: {
+      title: "Chọn cửa sổ Zoom", sub: "Có 2 cửa sổ Zoom đang mở. Chọn cửa sổ có hình người nói; lần sau Hệ thống tự chọn lại.",
+      body: `<div class="wins" role="listbox" aria-label="Cửa sổ Zoom">
+        <button class="win is-selected" role="option" aria-selected="true"><span class="win__thumb">${zoomShot(1, 0)}</span><span class="win__name" title="Cuộc họp Zoom">Cuộc họp Zoom</span><span class="win__meta">1440 × 900 · Người nói</span></button>
+        <button class="win" role="option" aria-selected="false"><span class="win__thumb">${zoomShot(4, 1)}</span><span class="win__name" title="Zoom · Thư viện người tham gia">Zoom · Thư viện người tham gia</span><span class="win__meta">1280 × 800 · Lưới 4 người</span></button>
+      </div>`,
+      actions: '<button class="btn">Huỷ</button><button class="btn btn--primary">Tiếp: chỉnh khung cắt</button>',
+    },
+    crop: {
+      title: "Khung cắt Nguồn Zoom", sub: "Kéo bốn cạnh để bỏ thanh nút của Zoom. Chỉnh một lần, Hệ thống nhớ cho các buổi sau.",
+      body: `<div class="crop"><span class="win__thumb" style="position:absolute;inset:0;aspect-ratio:auto">${zoomShot(1, 0)}</span>
+          <span class="crop__shade" style="left:0;top:0;right:0;height:8%"></span><span class="crop__shade" style="left:0;bottom:0;right:0;height:10%"></span>
+          <span class="crop__box" style="left:0;top:8%;width:100%;height:82%"></span>
+          ${[[0, 8], [100, 8], [0, 90], [100, 90], [50, 8], [50, 90], [0, 49], [100, 49]].map(([x, y]) => `<span class="crop__h" style="left:${x}%;top:${y}%"></span>`).join("")}
+          <span class="crop__label" style="top:calc(8% + 8px)">Trên 8% · Dưới 10%</span></div>
+        <div class="crop-tools"><span class="crop-tools__btns"><button class="btn btn--sm">Bỏ thanh trên và dưới của Zoom</button><button class="btn btn--sm">Toàn cửa sổ</button></span><button class="btn btn--sm" aria-pressed="true" data-tip="Bỏ khoá để cắt theo tỉ lệ bất kỳ"><svg class="i"><use href="#i-lock"/></svg>Tỉ lệ 16:9</button></div>`,
+      actions: '<button class="btn">Quay lại</button><button class="btn btn--primary">Lưu khung cắt</button>',
+    },
+    permission: {
+      title: "Cho phép lấy hình cửa sổ Zoom", sub: "",
+      body: `<div class="perm"><span class="perm__icon"><svg class="i"><use href="#i-display"/></svg></span><div style="display:grid;gap:var(--sp-2)"><p>Hệ thống cần quyền <b>Ghi màn hình và âm thanh hệ thống</b> để lấy hình cửa sổ Zoom. Hệ thống không ghi lại màn hình của bạn.</p><p style="font-size:var(--fs-12)">Bấm Tiếp, macOS sẽ hỏi một lần. Chọn Cho phép rồi mở lại Hệ thống nếu macOS yêu cầu.</p></div></div>`,
+      actions: '<button class="btn">Để sau</button><button class="btn btn--primary">Tiếp</button>',
+    },
+    denied: {
+      title: "Chưa có quyền lấy hình Zoom", sub: "",
+      body: `<div class="perm"><span class="perm__icon"><svg class="i"><use href="#i-display"/></svg></span><div style="display:grid;gap:var(--sp-2)"><p>macOS đang chặn quyền <b>Ghi màn hình và âm thanh hệ thống</b> của Hệ thống, nên chưa lấy được hình Zoom.</p><p style="font-size:var(--fs-12)">Mở Cài đặt hệ thống, bật Hệ thống trong danh sách, rồi mở lại Hệ thống.</p></div></div>`,
+      actions: '<button class="btn">Đóng</button><button class="btn btn--primary">Mở Cài đặt hệ thống</button>',
+    },
+    "no-zoom": {
+      title: "Chưa thấy cửa sổ Zoom", sub: "",
+      body: `<div class="empty" style="padding:var(--sp-5) var(--sp-4)"><div class="empty__icon"><svg class="i i--xl"><use href="#i-display"/></svg></div><h3 class="empty__title">Zoom chưa mở hoặc chưa vào cuộc họp</h3><p class="empty__body">Mở Zoom và vào cuộc họp, Hệ thống tự tìm cửa sổ trong vài giây.</p></div>`,
+      actions: '<button class="btn">Đóng</button><button class="btn btn--primary">Tìm lại</button>',
+    },
+  };
+  function apply() {
+    const v = views[root.getAttribute("data-state") || "choose"] || views.choose;
+    $("#zs-title").textContent = v.title;
+    $("#zs-sub").textContent = v.sub; $("#zs-sub").hidden = !v.sub;
+    $("#zs-body").innerHTML = v.body; $("#zs-actions").innerHTML = v.actions;
+    document.querySelectorAll(".win").forEach((w) => w.addEventListener("click", () => { document.querySelectorAll(".win").forEach((x) => { x.classList.toggle("is-selected", x === w); x.setAttribute("aria-selected", x === w); }); }));
+  }
+  document.addEventListener("mockstate", apply);
+  apply();
+})();
+</script>
+</body>
+</html>
