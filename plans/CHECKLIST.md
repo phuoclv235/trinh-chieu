@@ -145,7 +145,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 
 ### 4.5 Nâng cao (sau các mục trên, thứ tự gốc)
 
-- [ ] TD.4 Hành động theo trang và Thao tác nhanh (ĐC1). Đổi định dạng tệp và `ShowCommand` (tệp nguy hiểm, có migration). 4 đến 5 ngày
+- [ ] TD.4 Hành động theo trang và Thao tác nhanh (ĐC1). Thêm trường tuỳ chọn vào tệp và lệnh mới (tệp nguy hiểm). PR 1 lõi (Linux), sau TD.5 PR 1 và TR.2 PR 1. *Sẵn sàng:* [đặc tả](giai-doan-1c/TD.4-hanh-dong-theo-trang.md). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
 - [ ] TD.6 Vòng trước giờ nhóm (ĐC3). Sau TD.4, TD.5. 3 ngày
 - [ ] TD.7 Bảng bấm nhanh (ĐC2). Sau TD.4. 3 ngày. *Đề xuất gộp vào hàng "Hay dùng" của khung Media (T1.17) thay vì thêm một lưới riêng; quyết khi Phuoc duyệt mẫu T1.17*
 - [ ] T1.11b 9 bài hướng dẫn trong ứng dụng (sau khi giao diện ổn định)
