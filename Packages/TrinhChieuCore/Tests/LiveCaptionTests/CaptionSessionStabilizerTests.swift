@@ -76,7 +76,12 @@ struct CaptionSessionStabilizerTests {
         let id = UUID()
         await harness.draftThenTick("Chúng ta hãy cầu nguyện cho Hội Thánh.", id: id, at: 1, until: 2)
         await harness.settle()
+        // Dòng lên màn ở nhịp kế tiếp, rồi tự tắt sau `clearAfterSilence` không có dòng mới.
+        harness.clock.set(2.5)
+        await harness.session.tick()
+        #expect(await harness.texts().count == 1)
         harness.clock.set(15)
+        await harness.session.tick()
         #expect(await harness.texts().isEmpty)
         await harness.draftThenTick("Chúng ta hãy cầu xin cho đất nước.", id: id, at: 20, until: 20.2, final: true)
         await harness.settle()
