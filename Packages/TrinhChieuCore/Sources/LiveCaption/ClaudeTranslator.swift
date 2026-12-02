@@ -160,10 +160,11 @@ public actor ClaudeTranslator: TextTranslating {
 
     public func translate(_ request: TranslationRequest) async throws -> String {
         let deadline = clock.now.addingTimeInterval(configuration.timeout)
-        if keyRejected { throw ClaudeTranslatorError.invalidKey }
-        if let until = offlineUntil, clock.now < until { throw ClaudeTranslatorError.offline }
-        try await acquire()
+        try checkAvailable()
+        try await acquire(deadline: deadline)
         defer { release() }
+        // Trong lúc chờ hàng, cụm khác có thể đã gặp khoá sai hay mất mạng: không gửi tiếp bằng khoá đã bị từ chối.
+        try checkAvailable()
         do {
             return try await perform(request, deadline: deadline)
         } catch {
@@ -172,15 +173,30 @@ public actor ClaudeTranslator: TextTranslating {
         }
     }
 
+    private func checkAvailable() throws {
+        if keyRejected { throw ClaudeTranslatorError.invalidKey }
+        if let until = offlineUntil, clock.now < until { throw ClaudeTranslatorError.offline }
+    }
+
     // MARK: - Hàng chờ
 
-    private func acquire() async throws {
+    /// Chờ tới lượt, không quá `deadline`: quá hạn thì ném ``ClaudeTranslatorError/timedOut`` và rời hàng.
+    private func acquire(deadline: Date) async throws {
         if running < max(1, configuration.maxConcurrent) {
             running += 1
             return
         }
         let id = nextWaiter
         nextWaiter += 1
+        let clock = self.clock
+        let wait = max(0, deadline.timeIntervalSince(clock.now))
+        // Hẹn giờ chỉ chạy sau khi cụm đã vào hàng (actor đang bận tới lúc đó).
+        let timer = Task { [weak self] in
+            try? await clock.sleep(for: wait)
+            guard !Task.isCancelled else { return }
+            await self?.expireWaiter(id)
+        }
+        defer { timer.cancel() }
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
                 waiters.append((id, continuation))
@@ -193,6 +209,12 @@ public actor ClaudeTranslator: TextTranslating {
         } onCancel: {
             Task { await self.cancelWaiter(id) }
         }
+    }
+
+    private func expireWaiter(_ id: Int) {
+        guard let index = waiters.firstIndex(where: { $0.id == id }) else { return }
+        let waiter = waiters.remove(at: index)
+        waiter.continuation.resume(throwing: ClaudeTranslatorError.timedOut)
     }
 
     private func cancelWaiter(_ id: Int) {
@@ -281,20 +303,80 @@ public actor ClaudeTranslator: TextTranslating {
     }
 
     /// Gửi với thời hạn: đua với đồng hồ, hết hạn thì huỷ lời gọi.
+    /// Gửi, trả về muộn nhất sau `seconds` dù đường gửi có chịu huỷ hay không (đường gửi treo không giữ cụm quá hạn).
     private func send(_ request: URLRequest, within seconds: TimeInterval) async throws -> HTTPResponse {
         let transport = self.transport
         let clock = self.clock
-        return try await withThrowingTaskGroup(of: HTTPResponse?.self) { group in
-            group.addTask { try await transport.send(request) }
-            group.addTask {
-                try await clock.sleep(for: seconds)
-                return nil
+        let race = Race()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<HTTPResponse, any Error>) in
+                race.install(continuation)
+                let work = Task {
+                    do {
+                        race.finish(.success(try await transport.send(request)))
+                    } catch {
+                        race.finish(.failure(error))
+                    }
+                }
+                let timer = Task {
+                    try? await clock.sleep(for: seconds)
+                    race.finish(.failure(ClaudeTranslatorError.timedOut))
+                }
+                race.onFinish {
+                    work.cancel()
+                    timer.cancel()
+                }
             }
-            defer { group.cancelAll() }
-            guard let first = try await group.next(), let response = first else {
-                throw ClaudeTranslatorError.timedOut
+        } onCancel: {
+            race.finish(.failure(CancellationError()))
+        }
+    }
+
+    /// Kết quả đầu tiên thắng; continuation được trả đúng một lần.
+    private final class Race: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<HTTPResponse, any Error>?
+        private var result: Result<HTTPResponse, any Error>?
+        private var cleanup: (@Sendable () -> Void)?
+        private var done = false
+
+        func install(_ continuation: CheckedContinuation<HTTPResponse, any Error>) {
+            lock.lock()
+            if let result {
+                lock.unlock()
+                continuation.resume(with: result)
+                return
             }
-            return response
+            self.continuation = continuation
+            lock.unlock()
+        }
+
+        func onFinish(_ action: @escaping @Sendable () -> Void) {
+            lock.lock()
+            if done {
+                lock.unlock()
+                action()
+                return
+            }
+            cleanup = action
+            lock.unlock()
+        }
+
+        func finish(_ outcome: Result<HTTPResponse, any Error>) {
+            lock.lock()
+            guard !done else {
+                lock.unlock()
+                return
+            }
+            done = true
+            let continuation = self.continuation
+            self.continuation = nil
+            if continuation == nil { result = outcome }
+            let cleanup = self.cleanup
+            self.cleanup = nil
+            lock.unlock()
+            continuation?.resume(with: outcome)
+            cleanup?()
         }
     }
 

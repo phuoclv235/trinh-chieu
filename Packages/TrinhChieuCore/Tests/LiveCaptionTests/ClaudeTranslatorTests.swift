@@ -13,6 +13,8 @@ final class FakeTransport: HTTPTransport, @unchecked Sendable {
         case response(HTTPResponse)
         case delayed(TimeInterval, HTTPResponse)
         case failure(URLError.Code)
+        /// Đường gửi treo, không chịu huỷ (trả lời sau `seconds` dù đã bị huỷ).
+        case stubborn(TimeInterval, HTTPResponse)
     }
 
     private let lock = NSLock()
@@ -31,11 +33,15 @@ final class FakeTransport: HTTPTransport, @unchecked Sendable {
         return recorded
     }
 
-    func send(_ request: URLRequest) async throws -> HTTPResponse {
+    private func take(_ request: URLRequest) -> Reply {
         lock.lock()
+        defer { lock.unlock() }
         recorded.append(request)
-        let reply = replies.isEmpty ? fallback : replies.removeFirst()
-        lock.unlock()
+        return replies.isEmpty ? fallback : replies.removeFirst()
+    }
+
+    func send(_ request: URLRequest) async throws -> HTTPResponse {
+        let reply = take(request)
         switch reply {
         case .response(let response):
             return response
@@ -44,6 +50,11 @@ final class FakeTransport: HTTPTransport, @unchecked Sendable {
             return response
         case .failure(let code):
             throw URLError(code)
+        case .stubborn(let seconds, let response):
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { continuation.resume() }
+            }
+            return response
         }
     }
 
@@ -304,6 +315,36 @@ struct ClaudeTranslatorTests {
         #expect(results[4] == .success("Ok."))
         #expect(await translator.usage.dropped == 2)
         #expect(transport.requests.count == 3)
+    }
+
+    @Test("Khoá bị từ chối khi cụm khác đang chờ hàng: cụm chờ không gửi bằng khoá đó")
+    func queuedCallsStopAfterInvalidKey() async throws {
+        let transport = FakeTransport([.delayed(0.3, FakeTransport.status(401))])
+        let translator = makeTranslator(transport, timeout: 5, maxConcurrent: 1)
+        let first = Task { try await translator.translate(viRequest) }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        let second = Task { try await translator.translate(viRequest) }
+        _ = await first.result
+        let error = await errorOf { try await second.value }
+        #expect(error as? ClaudeTranslatorError == .invalidKey)
+        #expect(transport.requests.count == 1)
+    }
+
+    @Test("Đường gửi treo không chịu huỷ: cụm đang gửi và cụm đang chờ hàng đều thôi đúng thời hạn")
+    func stubbornTransportHonoursDeadline() async throws {
+        let transport = FakeTransport(
+            [.stubborn(2, FakeTransport.ok("late")), .stubborn(2, FakeTransport.ok("late"))],
+            fallback: .response(FakeTransport.ok("Ok.")))
+        let translator = makeTranslator(transport, timeout: 0.3, maxConcurrent: 1, retryDelays: [])
+        let start = Date()
+        let first = Task { try await translator.translate(viRequest) }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        let second = Task { try await translator.translate(viRequest) }
+        let firstError = await errorOf { try await first.value }
+        let secondError = await errorOf { try await second.value }
+        #expect(firstError as? ClaudeTranslatorError == .timedOut)
+        #expect(secondError as? ClaudeTranslatorError == .timedOut)
+        #expect(Date().timeIntervalSince(start) < 1.2)
     }
 
     @Test("Phiên huỷ cụm đang chờ hàng: cụm đó thôi chờ, các cụm khác vẫn chạy")
