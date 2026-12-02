@@ -384,7 +384,9 @@ public enum IgnoreReason: Sendable, Equatable {
         let previous = lastTickAt
         lastTickAt = now
         if var event = state.plannedStartEvent, event.outcome == .deferred {
-            if now.timeIntervalSince(event.at) > Self.plannedStartFreezeLimit {
+            // Quá hạn, hoặc người trực đã bấm sang nguồn khác trong lúc Đóng băng: bỏ, không giành lại màn.
+            let stillLive = state.live?.source == .planItem(planID: event.planID, itemID: event.itemID)
+            if !stillLive || now.timeIntervalSince(event.at) > Self.plannedStartFreezeLimit {
                 event.outcome = .expired
                 state.plannedStartEvent = event
                 journal?.record(state)

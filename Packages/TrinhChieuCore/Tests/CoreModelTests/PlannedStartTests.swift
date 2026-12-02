@@ -191,6 +191,23 @@ struct PlannedStartTests {
         #expect(world.state.live?.slideIndex == 0)
     }
 
+    @Test("Đang hoãn mà người trực bấm sang mục khác: bỏ, bỏ Đóng băng không giành lại màn")
+    func leftWhileDeferred() {
+        let world = PlannedStartWorld(.goNext)
+        world.showLoop()
+        world.controller.tick()
+        world.controller.send(.setFreeze(true))
+        world.run(65)
+        #expect(world.state.plannedStartEvent?.outcome == .deferred)
+        world.controller.send(.goLive(.planItem(planID: world.plan.id, itemID: world.songItem), slideIndex: 1))
+        world.run(1)
+        #expect(world.state.plannedStartEvent?.outcome == .expired)
+        world.controller.send(.setFreeze(false))
+        world.run(5)
+        #expect(world.liveItem == world.songItem)
+        #expect(world.state.live?.slideIndex == 1)
+    }
+
     @Test("Đóng băng quá 60 giây sau giờ bắt đầu: bỏ, không sang mục")
     func frozenTooLong() {
         let world = PlannedStartWorld(.goNext)
