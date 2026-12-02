@@ -32,6 +32,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     private(set) var phase: Phase = .starting
     let settings: SettingsStore
     let outputs = OutputRouter()
+    /// Nguồn Zoom: chụp cửa sổ Zoom làm nguồn vào (TZ.3).
+    let zoomSource = ZoomSourceController()
     let warnings = WarningCenter()
     private(set) var frameHealth = FrameHealth()
 
@@ -83,7 +85,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         guard phase == .starting, engine == nil, !Self.isRunningTests else { return }
         applyAppearance()
         do {
-            let engine = try RenderEngine(mediaLocator: mediaLocator)
+            zoomSource.configure(
+                settings: { [weak self] in self?.settings.value.zoomSource ?? ZoomSourceSettings() },
+                save: { [weak self] in self?.settings.value.zoomSource = $0 })
+            let engine = try RenderEngine(mediaLocator: mediaLocator, inputs: zoomSource.hub)
             engine.setAudioOutputDevice(settings.value.audioOutputDeviceID)
             self.engine = engine
             listen(to: engine)

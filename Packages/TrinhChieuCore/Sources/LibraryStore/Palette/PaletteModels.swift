@@ -31,6 +31,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     /// "Đổi cảnh đầu ra: <tên>" (TB.1): một dòng cho mỗi Cảnh đầu ra, đích là ``PaletteTarget/look(id:)``. Không đếm
     /// vào lệnh hay dùng.
     case setLook
+    /// Bật hoặc tắt Nguồn Zoom làm nền (TZ.3).
+    case toggleZoomSource
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]
