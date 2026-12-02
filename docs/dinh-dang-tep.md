@@ -19,6 +19,7 @@ TrinhChieu/
   glossary.json                Bảng thuật ngữ dịch, xem mục 9
   looks/<uuid>.json            Mỗi Cảnh đầu ra tự tạo một tệp, xem mục 10
   plan-templates/<uuid>.json   Mỗi Chương trình mẫu một tệp, xem mục 11
+  macros/<uuid>.json           Mỗi Thao tác nhanh một tệp, xem mục 14
   .cache/index.sqlite          Chỉ mục tìm kiếm; xoá được, tự dựng lại
   .cache/thumbs/               Ảnh thu nhỏ; xoá được
   .cache/drafts/<uuid>.json    Bản nháp của bộ trình chiếu đang sửa khi đang lên màn (T1.14a); xoá được
@@ -81,11 +82,14 @@ Quy tắc ghi:
   "enabled": true,
   "notes": "Ghi chú cho màn hình nhắc",
   "background": { "kind": "none | color | media", "color": "#000000FF", "mediaID": "sha256-12", "loop": true, "muted": false },
-  "elements": [ { "...Element..." } ]
+  "elements": [ { "...Element..." } ],
+  "actions": [ { "type": "setLook", "target": "program", "look": "UUID" } ]
 }
 ```
 
 `background.kind = none` nghĩa là dùng nền của mẫu trình bày. Khi lên màn, trang chỉ thay lớp nền nếu nó có nền riêng.
+
+`actions` (TD.4, tuỳ chọn): việc làm khi trang lên màn, xem mục 14. Thiếu là rỗng; rỗng thì không ghi ra, nên tệp cũ đọc và ghi lại y nguyên.
 
 ### `Element`
 
@@ -373,3 +377,34 @@ Từ TD.5. **Không phải tệp mới và không đổi lược đồ:** thẻ 
 - Giá trị chưa có (không có video, chương trình không có giờ bắt đầu, đồng hồ chưa đặt): chuỗi rỗng, không hiện tên thẻ.
 - Thẻ lạ, sai hoa thường, có khoảng trắng, tên dài quá 32 ký tự hay hở ngoặc: giữ nguyên văn. `\{{` là hai dấu ngoặc thật.
 - Giờ và ngày theo múi giờ của máy chạy Hệ thống.
+
+## 14. Hành động theo trang (`Slide.actions`) và Thao tác nhanh (`macros/<uuid>.json`)
+
+Từ TD.4. **Thay đổi cộng thêm, không tăng `schemaVersion`, không có bước chuyển đổi:** `actions` là trường tuỳ chọn của trang (thiếu là rỗng), `macros/` là thư mục mới. Bản Hệ thống cũ đọc tệp mới vẫn chạy (bỏ qua trường lạ); chỉ khi bản cũ lưu lại bài thì hành động bị mất, như mọi trường tương lai.
+
+Mỗi hành động là một đối tượng có `type`. Danh sách đóng, **không có lệnh điều hướng** (lên trang, trang sau, trang trước, đổi chương trình), nên hành động không tạo được vòng lặp:
+
+| `type` | Trường | Việc làm |
+| --- | --- | --- |
+| `setLook` | `target` (`program`, `broadcast`, `stage`), `look` (UUID) | Áp Cảnh đầu ra cho một đầu ra |
+| `clearLayer` | `layer` | Xoá một lớp |
+| `setLayerMedia` | `layer` (`background`, `overlay`), `media` (vắng: bỏ ghim) | Ghim media vào nền hoặc lớp phủ |
+| `playAudio` | `media`, `loop` | Phát ở lớp Âm thanh |
+| `stopAudio` | `fade` (giây, kẹp 0...30) | Dừng lớp Âm thanh |
+| `setTimer` | `slot` (1...4), `setup` (như `TimerSetup`, mục 12) | Đặt Đồng hồ |
+| `startTimer`, `pauseTimer`, `resetTimer` | `slot` | Chạy, dừng, đặt lại Đồng hồ |
+| `runMacro` | `macro` (UUID) | Chạy một Thao tác nhanh |
+| `autoAdvance` | `after` (giây, kẹp 1...3600), `then` (`next` hoặc `firstSlideOfItem`; vắng là `next`) | Tự sang trang sau thời gian đó |
+
+- Đọc khoan dung: phần tử có `type` lạ (bản Hệ thống mới hơn ghi) hoặc hỏng bị bỏ từng cái, phần còn lại vẫn đọc. Giá trị không hữu hạn bị bỏ.
+- Mỗi trang tối đa 16 hành động và một `autoAdvance` (giữ cái đầu tiên); phần thừa bị bỏ khi đọc.
+
+```json
+{ "schemaVersion": 1, "id": "UUID", "name": "Bắt đầu giảng",
+  "steps": [ { "type": "setLook", "target": "program", "look": "UUID" },
+             { "type": "setTimer", "slot": 1, "setup": { "type": "countdown", "duration": 1800 } },
+             { "type": "startTimer", "slot": 1 } ] }
+```
+
+- Thao tác nhanh: tối đa 32 bước; bước `runMacro` (không lồng nhau) và `autoAdvance` bị bỏ khi đọc.
+- Là của thư viện: không đi theo gói mang đi, không vào chỉ mục tìm kiếm; xoá vào thùng rác như tài liệu khác.

@@ -10,6 +10,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
     case look
     /// Chương trình mẫu (`plan-templates/<uuid>.json`, TD.1). Mẫu dựng sẵn nằm trong mã, không có tệp.
     case planTemplate
+    /// Thao tác nhanh (`macros/<uuid>.json`, TD.4).
+    case macro
 
     /// Thư mục chứa loại tài liệu này, tính từ gốc thư viện.
     public var directoryName: String {
@@ -24,6 +26,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
             return "looks"
         case .planTemplate:
             return "plan-templates"
+        case .macro:
+            return "macros"
         }
     }
 
@@ -39,6 +43,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
             return .look
         case .planTemplate:
             return .planTemplate
+        case .macro:
+            return .macro
         }
     }
 }

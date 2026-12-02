@@ -10,6 +10,7 @@ enum LibraryLoader {
         var plans: [UUID: ServicePlan] = [:]
         var looks: [UUID: OutputLook] = [:]
         var planTemplates: [UUID: PlanTemplate] = [:]
+        var macros: [UUID: Macro] = [:]
         var media: [MediaID: MediaAssetInfo] = [:]
         var fingerprints: [String: FileFingerprint] = [:]
         var problems: [LoadProblem] = []
@@ -21,6 +22,7 @@ enum LibraryLoader {
         case plan(ServicePlan, String, FileFingerprint)
         case look(OutputLook, String, FileFingerprint)
         case planTemplate(PlanTemplate, String, FileFingerprint)
+        case macro(Macro, String, FileFingerprint)
         case media(MediaAssetInfo, String, FileFingerprint)
         case problem(LoadProblem)
     }
@@ -76,6 +78,9 @@ enum LibraryLoader {
                 snapshot.fingerprints[path] = fingerprint
             case .planTemplate(let value, let path, let fingerprint):
                 snapshot.planTemplates[value.id] = value
+                snapshot.fingerprints[path] = fingerprint
+            case .macro(let value, let path, let fingerprint):
+                snapshot.macros[value.id] = value
                 snapshot.fingerprints[path] = fingerprint
             case .media(let value, let path, let fingerprint):
                 snapshot.media[value.id] = value
@@ -150,6 +155,10 @@ enum LibraryLoader {
                     let loaded = try readDocument(PlanTemplate.self, path, kind, layout, configuration)
                     guard loaded.value.id == id else { return idMismatch(path, now: now) }
                     return .planTemplate(loaded.value, path, loaded.fingerprint)
+                case .macro:
+                    let loaded = try readDocument(Macro.self, path, kind, layout, configuration)
+                    guard loaded.value.id == id else { return idMismatch(path, now: now) }
+                    return .macro(loaded.value, path, loaded.fingerprint)
                 }
             case .media(let id):
                 let loaded = try readFile(MediaAssetInfo.self, path, .media, layout, configuration)

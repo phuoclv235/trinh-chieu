@@ -1,0 +1,313 @@
+import Foundation
+
+// Tệp nguy hiểm: định dạng tệp (trường `actions` của trang, tệp `macros/<uuid>.json`; docs/dinh-dang-tep.md mục 14).
+
+/// Sau khi tự sang trang hết giờ thì đi đâu (TD.4).
+public enum AdvanceTarget: String, Sendable, Hashable, Codable, CaseIterable {
+    /// Trang bật kế tiếp, như bấm Trang sau.
+    case next
+    /// Trang bật đầu tiên của mục đang chiếu: vòng lặp thông báo.
+    case firstSlideOfItem
+}
+
+/// Một việc trang chiếu làm khi nó lên màn (TD.4). Danh sách đóng: không có lệnh điều hướng (`goLive`, `next`,
+/// `previous`, `loadPlan`, `selectItem`), nên hành động không tạo được vòng lặp. Tự sang trang là hẹn giờ riêng.
+/// Mã hoá JSON với khoá phân biệt `"type"`.
+public enum SlideAction: Sendable, Hashable, Codable {
+    case setLook(OutputTarget, lookID: UUID)
+    case clearLayer(LayerKind)
+    /// Ghim media vào nền hoặc lớp phủ (T1.17); `nil` bỏ ghim.
+    case setLayerMedia(LayerKind, MediaID?)
+    /// Phát ở lớp Âm thanh (T1.18).
+    case playAudio(MediaID, loop: Bool)
+    case stopAudio(fade: Double)
+    /// Đồng hồ (TD.5).
+    case setTimer(Int, TimerSetup)
+    case startTimer(Int)
+    case pauseTimer(Int)
+    case resetTimer(Int)
+    /// Chạy một Thao tác nhanh. Không có trong bước của Thao tác nhanh (không lồng nhau).
+    case runMacro(UUID)
+    /// Tự sang trang sau `after` giây (kẹp ``autoAdvanceRange``). Tối đa một cái mỗi trang; không có trong Thao tác
+    /// nhanh.
+    case autoAdvance(after: Double, then: AdvanceTarget)
+
+    /// Khoảng nhận của thời gian tự sang trang, giây.
+    public static let autoAdvanceRange: ClosedRange<Double> = 1...3_600
+    /// Thời gian mờ dần tối đa khi dừng nhạc, giây.
+    public static let maxFade: Double = 30
+
+    /// Lệnh bộ điều khiển tương ứng. `runMacro`, `autoAdvance` do bộ điều khiển tự xử lý: `nil`.
+    public func command() -> ShowCommand? {
+        switch self {
+        case .setLook(let target, let lookID):
+            return .setLook(target, lookID: lookID)
+        case .clearLayer(let layer):
+            return .clearLayer(layer)
+        case .setLayerMedia(let layer, let media):
+            return .setLayerMedia(layer, media)
+        case .playAudio(let media, let loop):
+            return .playAudio(media, loop: loop)
+        case .stopAudio(let fade):
+            return .stopAudio(fade: fade)
+        case .setTimer(let slot, let setup):
+            return .setTimer(slot, setup)
+        case .startTimer(let slot):
+            return .startTimer(slot)
+        case .pauseTimer(let slot):
+            return .pauseTimer(slot)
+        case .resetTimer(let slot):
+            return .resetTimer(slot)
+        case .runMacro, .autoAdvance:
+            return nil
+        }
+    }
+
+    /// Bản dùng được: thời gian tự sang trang và mờ dần kẹp vào khoảng nhận, thiết lập Đồng hồ kẹp như lệnh. `nil` khi
+    /// giá trị không hữu hạn, khe Đồng hồ ngoài 1...4, hay ghim media vào lớp không phải nền hoặc lớp phủ: bỏ ngay khi
+    /// đọc để không chiếm chỗ trong giới hạn 16 của việc dùng được.
+    public var validated: SlideAction? {
+        switch self {
+        case .setTimer(let slot, let setup):
+            guard TimerState.slots.contains(slot), let valid = setup.validated else {
+                return nil
+            }
+            return .setTimer(slot, valid)
+        case .startTimer(let slot), .pauseTimer(let slot), .resetTimer(let slot):
+            return TimerState.slots.contains(slot) ? self : nil
+        case .setLayerMedia(let layer, _):
+            return layer == .background || layer == .overlay ? self : nil
+        case .autoAdvance(let after, let then):
+            guard after.isFinite else {
+                return nil
+            }
+            let range = Self.autoAdvanceRange
+            return .autoAdvance(after: min(max(after, range.lowerBound), range.upperBound), then: then)
+        case .stopAudio(let fade):
+            guard fade.isFinite else {
+                return nil
+            }
+            return .stopAudio(fade: min(max(fade, 0), Self.maxFade))
+        default:
+            return self
+        }
+    }
+
+    var isAutoAdvance: Bool {
+        if case .autoAdvance = self {
+            return true
+        }
+        return false
+    }
+
+    var isMacro: Bool {
+        if case .runMacro = self {
+            return true
+        }
+        return false
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case type
+        case target
+        case look
+        case layer
+        case media
+        case loop
+        case fade
+        case slot
+        case setup
+        case macro
+        case after
+        case then
+    }
+
+    private enum Kind: String, Codable {
+        case setLook
+        case clearLayer
+        case setLayerMedia
+        case playAudio
+        case stopAudio
+        case setTimer
+        case startTimer
+        case pauseTimer
+        case resetTimer
+        case runMacro
+        case autoAdvance
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        switch try container.decode(Kind.self, forKey: .type) {
+        case .setLook:
+            let target = try container.decode(OutputTarget.self, forKey: .target)
+            self = .setLook(target, lookID: try container.decode(UUID.self, forKey: .look))
+        case .clearLayer:
+            self = .clearLayer(try container.decode(LayerKind.self, forKey: .layer))
+        case .setLayerMedia:
+            let layer = try container.decode(LayerKind.self, forKey: .layer)
+            self = .setLayerMedia(layer, try container.decodeIfPresent(MediaID.self, forKey: .media))
+        case .playAudio:
+            let media = try container.decode(MediaID.self, forKey: .media)
+            self = .playAudio(media, loop: try container.decodeIfPresent(Bool.self, forKey: .loop) ?? false)
+        case .stopAudio:
+            self = .stopAudio(fade: try container.decodeIfPresent(Double.self, forKey: .fade) ?? 0)
+        case .setTimer:
+            let slot = try container.decode(Int.self, forKey: .slot)
+            self = .setTimer(slot, try container.decode(TimerSetup.self, forKey: .setup))
+        case .startTimer:
+            self = .startTimer(try container.decode(Int.self, forKey: .slot))
+        case .pauseTimer:
+            self = .pauseTimer(try container.decode(Int.self, forKey: .slot))
+        case .resetTimer:
+            self = .resetTimer(try container.decode(Int.self, forKey: .slot))
+        case .runMacro:
+            self = .runMacro(try container.decode(UUID.self, forKey: .macro))
+        case .autoAdvance:
+            let after = try container.decode(Double.self, forKey: .after)
+            let then = try container.decodeIfPresent(AdvanceTarget.self, forKey: .then) ?? .next
+            self = .autoAdvance(after: after, then: then)
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .setLook(let target, let lookID):
+            try container.encode(Kind.setLook, forKey: .type)
+            try container.encode(target, forKey: .target)
+            try container.encode(lookID, forKey: .look)
+        case .clearLayer(let layer):
+            try container.encode(Kind.clearLayer, forKey: .type)
+            try container.encode(layer, forKey: .layer)
+        case .setLayerMedia(let layer, let media):
+            try container.encode(Kind.setLayerMedia, forKey: .type)
+            try container.encode(layer, forKey: .layer)
+            try container.encodeIfPresent(media, forKey: .media)
+        case .playAudio(let media, let loop):
+            try container.encode(Kind.playAudio, forKey: .type)
+            try container.encode(media, forKey: .media)
+            try container.encode(loop, forKey: .loop)
+        case .stopAudio(let fade):
+            try container.encode(Kind.stopAudio, forKey: .type)
+            try container.encode(fade, forKey: .fade)
+        case .setTimer(let slot, let setup):
+            try container.encode(Kind.setTimer, forKey: .type)
+            try container.encode(slot, forKey: .slot)
+            try container.encode(setup, forKey: .setup)
+        case .startTimer(let slot):
+            try container.encode(Kind.startTimer, forKey: .type)
+            try container.encode(slot, forKey: .slot)
+        case .pauseTimer(let slot):
+            try container.encode(Kind.pauseTimer, forKey: .type)
+            try container.encode(slot, forKey: .slot)
+        case .resetTimer(let slot):
+            try container.encode(Kind.resetTimer, forKey: .type)
+            try container.encode(slot, forKey: .slot)
+        case .runMacro(let id):
+            try container.encode(Kind.runMacro, forKey: .type)
+            try container.encode(id, forKey: .macro)
+        case .autoAdvance(let after, let then):
+            try container.encode(Kind.autoAdvance, forKey: .type)
+            try container.encode(after, forKey: .after)
+            try container.encode(then, forKey: .then)
+        }
+    }
+}
+
+extension SlideAction {
+    /// Tối đa hành động mỗi trang.
+    public static let maxPerSlide = 16
+
+    /// Danh sách hành động của trang như Hệ thống dùng: bỏ phần tử không dùng được, giữ một tự sang trang đầu tiên,
+    /// cắt còn ``maxPerSlide``. `dropped` là số phần tử bị bỏ, để cảnh báo.
+    public static func normalizedForSlide(_ actions: [SlideAction]) -> (actions: [SlideAction], dropped: Int) {
+        var kept: [SlideAction] = []
+        var hasAdvance = false
+        for action in actions {
+            guard let valid = action.validated else {
+                continue
+            }
+            if valid.isAutoAdvance {
+                guard !hasAdvance else {
+                    continue
+                }
+                hasAdvance = true
+            }
+            kept.append(valid)
+        }
+        let capped = Array(kept.prefix(maxPerSlide))
+        return (capped, actions.count - capped.count)
+    }
+}
+
+/// Phần tử hỏng hoặc loại lạ (bản Hệ thống mới hơn ghi) thì bỏ, phần còn lại vẫn đọc.
+struct LossyAction: Decodable {
+    var value: SlideAction?
+
+    init(from decoder: any Decoder) throws {
+        value = try? SlideAction(from: decoder)
+    }
+}
+
+/// Thao tác nhanh (TD.4): chuỗi hành động có tên, dùng lại được ở hành động theo trang, Bảng lệnh, Bảng bấm nhanh.
+/// Tệp `macros/<uuid>.json`. Bước không lồng Thao tác nhanh khác và không tự sang trang (bị bỏ khi đọc).
+public struct Macro: Sendable, Hashable, Codable, Identifiable {
+    /// Tối đa bước mỗi Thao tác nhanh.
+    public static let maxSteps = 32
+
+    public var schemaVersion: Int
+    public var id: UUID
+    public var name: String
+    public private(set) var steps: [SlideAction]
+
+    public init(
+        schemaVersion: Int = DocumentMigration.currentSchemaVersion, id: UUID = UUID(), name: String,
+        steps: [SlideAction] = []
+    ) {
+        self.schemaVersion = schemaVersion
+        self.id = id
+        self.name = name
+        self.steps = Self.normalized(steps).steps
+    }
+
+    /// Đặt lại các bước (bỏ bước không cho phép, cắt còn ``maxSteps``). Trả số bước bị bỏ.
+    @discardableResult
+    public mutating func setSteps(_ steps: [SlideAction]) -> Int {
+        let result = Self.normalized(steps)
+        self.steps = result.steps
+        return result.dropped
+    }
+
+    /// Bỏ `runMacro`, `autoAdvance`, bước không dùng được; cắt còn ``maxSteps``.
+    public static func normalized(_ steps: [SlideAction]) -> (steps: [SlideAction], dropped: Int) {
+        let allowed = steps.compactMap { $0.validated }.filter { !$0.isMacro && !$0.isAutoAdvance }
+        let capped = Array(allowed.prefix(maxSteps))
+        return (capped, steps.count - capped.count)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion
+        case id
+        case name
+        case steps
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let raw = try container.decodeIfPresent([LossyAction].self, forKey: .steps) ?? []
+        self.init(
+            schemaVersion: try container.decode(Int.self, forKey: .schemaVersion),
+            id: try container.decode(UUID.self, forKey: .id),
+            name: try container.decodeIfPresent(String.self, forKey: .name) ?? "",
+            steps: raw.compactMap(\.value))
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(schemaVersion, forKey: .schemaVersion)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(steps, forKey: .steps)
+    }
+}

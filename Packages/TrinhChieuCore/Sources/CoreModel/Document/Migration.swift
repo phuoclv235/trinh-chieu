@@ -12,6 +12,8 @@ public enum DocumentKind: String, Sendable, Hashable, Codable, CaseIterable {
     case look
     /// Chương trình mẫu (`plan-templates/<uuid>.json`, TD.1).
     case planTemplate
+    /// Thao tác nhanh (`macros/<uuid>.json`, TD.4).
+    case macro
 }
 
 /// Chuyển đổi tài liệu từ định dạng cũ sang định dạng hiện tại.
