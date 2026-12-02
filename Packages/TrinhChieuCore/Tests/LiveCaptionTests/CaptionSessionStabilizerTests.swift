@@ -215,4 +215,70 @@ struct CaptionSessionStabilizerUpdateTests {
         #expect(await harness.texts() == [expected])
         #expect(await harness.session.stats.revised == 2)
     }
+
+    @Test("Nhắc lại trọn địa chỉ Kinh Thánh ở cụm ngay sau: vẫn nhận là lần nhắc mới")
+    func repeatedReferenceDetected() async {
+        let scripture = FakeScripture(texts: ["Giăng 3:16": [.vietnamese: "Vì Đức Chúa Trời yêu thương thế gian."]])
+        let harness = SessionHarness(targets: [.english], scripture: scripture) { $0.stabilizer = .init() }
+        await harness.draftThenTick("Mở Kinh Thánh Giăng 3:16.", id: UUID(), at: 1, until: 1.2, final: true)
+        await harness.draftThenTick("Giăng 3:16 chép rằng.", id: UUID(), at: 2, until: 2.2, final: true)
+        await harness.settle()
+        let detected = await harness.events().filter { event in
+            if case .scriptureDetected(let reference, _) = event { return reference.canonical == "Giăng 3:16" }
+            return false
+        }
+        #expect(detected.count == 2)
+    }
+
+    @Test("Sự kiện sửa tới khi câu còn chờ nguồn Kinh Thánh: giữ lại, áp sau khi câu xử lý xong")
+    func revisionDuringScriptureLookup() async throws {
+        let scripture = GatedScripture()
+        let clock = FakeCaptionClock()
+        let session = CaptionSession(
+            configuration: CaptionSessionConfiguration(targets: [.vietnamese], stabilizer: .init()),
+            translator: ScriptedTranslator(), scripture: scripture, glossary: .standard, clock: clock,
+            origin: Clock.origin)
+        let id = UUID()
+        clock.set(1)
+        let first = Task {
+            await session.ingest(
+                TranscriptSegment(
+                    id: id, language: .vietnamese, text: "Hôm nay đọc Giăng 3:16 với nhau.", isFinal: true,
+                    startTime: 0, endTime: 1))
+        }
+        let waiting = await eventually { await scripture.waiting > 0 }
+        #expect(waiting)
+        let chunk = DraftStabilizer.chunkID(utterance: id, firstWord: 0)
+        await session.revise(id: chunk, text: "Hôm nay đọc Giăng 3:17 với nhau.")
+        await scripture.open()
+        await first.value
+        clock.set(1.5)
+        await session.tick()
+        let texts = (await session.frame().lines[.vietnamese] ?? []).map(\.text)
+        #expect(texts == ["Hôm nay đọc Giăng 3:17 với nhau."])
+        #expect(await session.stats.revised == 1)
+        #expect(await session.stats.revisionsSkipped == 0)
+    }
+}
+
+/// Nguồn Kinh Thánh giữ mọi lời hỏi tới khi mở (giả lập tra cứu chậm).
+actor GatedScripture: ScriptureTextProviding {
+    private var continuations: [CheckedContinuation<Void, Never>] = []
+    private var isOpen = false
+    var waiting: Int { continuations.count }
+
+    func text(for reference: ScriptureReference, language: CaptionLanguage) async -> String? {
+        if !isOpen {
+            await withCheckedContinuation { continuations.append($0) }
+        }
+        return nil
+    }
+
+    nonisolated func translationCode(for language: CaptionLanguage) -> String { "vi1925" }
+
+    func open() {
+        isOpen = true
+        for continuation in continuations { continuation.resume() }
+        continuations = []
+    }
 }

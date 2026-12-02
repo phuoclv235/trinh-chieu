@@ -154,6 +154,8 @@ public actor CaptionSession {
     private var nextCall = 0
     private var incoming: [SourceUnit] = []
     private var isProcessing = false
+    /// Câu đang xử lý (có thể đang chờ nguồn Kinh Thánh): sự kiện sửa cho nó chờ tới khi xong.
+    private var processingUnitID: UUID?
     private var candidates: [ScriptureCandidate] = []
     private var history: [CaptionLanguage: [SourceUnit]] = [:]
     private var resting = false
@@ -269,6 +271,11 @@ public actor CaptionSession {
         let queued = revisions.enumerated().filter { latest[$0.element.id] == $0.offset }.map(\.element)
         revisions = []
         for (id, text) in queued {
+            // Cụm còn chờ xử lý hoặc đang xử lý (chờ nguồn Kinh Thánh): giữ lại, áp sau khi xử lý xong.
+            if processingUnitID == id || incoming.contains(where: { $0.segmentIDs.contains(id) }) {
+                revisions.append((id, text))
+                continue
+            }
             guard let unit = recentUnits[id], unit.segmentIDs == [id] else {
                 stats.revisionsSkipped += 1
                 continue
@@ -380,8 +387,9 @@ public actor CaptionSession {
         var found: [SpokenReference] = []
         for reference in detector.detect(in: combined, language: unit.language) {
             let end = combined.distance(from: combined.startIndex, to: reference.range.upperBound)
-            guard end > prefixCount, !earlier.contains(reference.reference) else { continue }
             let offset = combined.distance(from: combined.startIndex, to: reference.range.lowerBound)
+            // Bắt đầu trong phần nối và đã có trong riêng phần nối: lần nhắc cũ. Nằm trọn trong câu này: lần nhắc mới.
+            guard end > prefixCount, offset >= prefixCount || !earlier.contains(reference.reference) else { continue }
             let start = max(offset - prefixCount, 0)
             let lower = unit.text.index(unit.text.startIndex, offsetBy: min(start, unit.text.count))
             let upper = unit.text.index(unit.text.startIndex, offsetBy: min(end - prefixCount, unit.text.count))
@@ -511,6 +519,8 @@ public actor CaptionSession {
 
     private func process(_ unit: SourceUnit) async {
         let generation = self.generation
+        processingUnitID = unit.id
+        defer { processingUnitID = nil }
         stats.units += 1
         remember(unit)
         continuation.yield(.unit(unit))
