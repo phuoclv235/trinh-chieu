@@ -144,4 +144,29 @@ struct CaptionSessionStabilizerTests {
         #expect(await harness.session.stats.revisionsSkipped == 1)
         #expect(await harness.session.stats.revised == 1)
     }
+
+    @Test("Sửa tới khi bản dịch đầu còn đang chạy: chờ dòng vào khung rồi mới dịch lại, chỉ áp bản sửa sau cùng")
+    func revisionWhileFirstTranslationRunning() async throws {
+        let harness = SessionHarness(targets: [.english]) { $0.stabilizer = .init() }
+        await harness.translator.setDefault(.hold)
+        let id = UUID()
+        await harness.draftThenTick("Chúng ta hãy cầu nguyện cho Hội Thánh.", id: id, at: 1, until: 2)
+        await harness.session.revise(id: id, text: "Chúng ta hãy cầu xin cho đất nước.")
+        await harness.session.revise(id: id, text: "Chúng ta hãy cầu xin cho Hội Thánh.")
+        #expect(await harness.session.stats.revisionsSkipped == 0)
+        await harness.translator.setDefault(.echo)
+        await harness.translator.release("Chúng ta hãy cầu nguyện cho Hội Thánh.")
+        await harness.settle()
+        harness.clock.set(2.5)
+        await harness.session.tick()
+        await harness.settle()
+        harness.clock.set(3)
+        await harness.session.tick()
+        let expected = EchoTranslator.echo(
+            TranslationRequest(text: "Chúng ta hãy cầu xin cho Hội Thánh.", source: .vietnamese, target: .english))
+        let replaced = await eventually { await harness.texts() == [expected] }
+        #expect(replaced)
+        #expect(await harness.session.stats.revised == 1)
+        #expect(await harness.translator.requests.count == 2)
+    }
 }

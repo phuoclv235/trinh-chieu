@@ -261,11 +261,23 @@ public actor CaptionSession {
     /// Sự kiện sửa của lớp chốt sớm: dòng còn trên màn (hoặc đang chờ) thì thay tại chỗ: lời gốc đúng ngôn ngữ thay
     /// ngay, bản dịch máy dịch lại một lần; dòng đã trôi khỏi màn, dòng Kinh Thánh nguyên văn thì giữ.
     private func applyRevisions() {
-        let pending = revisions
+        // Nhiều sự kiện sửa cho cùng một cụm: chỉ cái sau cùng có nghĩa.
+        var latest: [UUID: Int] = [:]
+        for (index, revision) in revisions.enumerated() { latest[revision.id] = index }
+        let queued = revisions.enumerated().filter { latest[$0.element.id] == $0.offset }.map(\.element)
         revisions = []
-        for (id, text) in pending {
+        for (id, text) in queued {
             guard let unit = recentUnits[id], unit.segmentIDs == [id] else {
                 stats.revisionsSkipped += 1
+                continue
+            }
+            // Bản dịch đầu còn đang chạy hoặc chưa lên khung ở một ngôn ngữ: chờ, áp khi dòng đã vào khung (dòng không
+            // bao giờ tới thì việc dịch hết giờ hoặc lỗi, rồi sự kiện bị bỏ ở lượt sau).
+            let pending = configuration.targets.contains { target in
+                (tracks[target] ?? []).contains { job in job.units.contains { $0.id == id } }
+            }
+            if pending {
+                revisions.append((id, text))
                 continue
             }
             let targets = configuration.targets.filter { composer.contains(lineID: id, language: $0) }
