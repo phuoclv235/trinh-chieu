@@ -38,8 +38,12 @@ private final class CorruptRenderCorpus: Sendable {
         let png = directory.appendingPathComponent("mau.png")
         try PNG.write(
             PNG.makeSplitImage(width: 640, height: 360, left: SceneKit.red, right: SceneKit.blue), to: png)
+        // Dùng chung tệp video mẫu của `TestVideo` (tạo một lần cho cả tiến trình): bộ mã hoá H.264 của máy ảo CI
+        // từ chối nhiều phiên ghi cùng lúc (lỗi -12905 dưới Thread Sanitizer khi ba test cùng tạo video).
+        let sharedLocator = try await TestVideo.locator()
+        let shared = try #require(sharedLocator.url(for: TestVideo.id))
         goodVideo = directory.appendingPathComponent("mau.mov")
-        try await TestVideo.write(to: goodVideo)
+        try FileManager.default.copyItem(at: shared, to: goodVideo)
         images = try Self.write(Data(contentsOf: png), fileExtension: "png", into: directory)
         videos = try Self.write(Data(contentsOf: goodVideo), fileExtension: "mov", into: directory)
     }
