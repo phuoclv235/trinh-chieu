@@ -1,0 +1,232 @@
+import Foundation
+
+// Cảnh đầu ra nhiều lớp và bộ lọc (TB.3 PR 2).
+//
+// Bố cục có lớp thêm (ảnh, mảng màu, lớp phủ, một nguồn vào ở nhiều vùng) hoặc có vùng lọc, mờ đi theo đường này:
+// mỗi vùng đang hiện một lớp, mang `key` là mã vùng và `effects` khi có bộ lọc. Bố cục khác đi đường cũ, nên mọi cảnh
+// hiện có không đổi một byte.
+
+extension SceneResolver {
+    /// `true` khi bố cục cần đường nhiều lớp: có vùng ảnh, mảng màu, lớp phủ, một nguồn vào ở hơn một vùng, hoặc một
+    /// vùng có bộ lọc hay độ mờ dưới 1.
+    nonisolated static func usesLayers(_ look: OutputLook) -> Bool {
+        var inputs: Set<InputSourceID> = []
+        for region in look.regions {
+            if !region.filters.isNone || region.opacity < 1 {
+                return true
+            }
+            switch region.component {
+            case .foreground, .image, .color:
+                return true
+            case .input(let id):
+                if !inputs.insert(id).inserted {
+                    return true
+                }
+            case .background, .slide, .captions:
+                continue
+            }
+        }
+        return false
+    }
+
+    /// Các lớp của bố cục nhiều lớp, theo thứ tự vùng. Phụ đề thêm sau cùng (`addCaptions`), luôn trên mọi lớp để
+    /// không bao giờ bị che. Bố cục không có vùng `foreground` thì lớp phủ phủ kín khung vẽ, trên mọi lớp vùng.
+    func layeredLayers(
+        look: OutputLook, state: ShowState, live: LiveContext, theme: Theme, provider: any ShowContentProvider,
+        now: Date, showsInputs: Bool
+    ) -> [RenderLayer] {
+        let canvas = look.canvasSize
+        var background = state.layers[.background]
+        var input: InputRef?
+        if case .input(let ref)? = background {
+            // Mọi vùng của nguồn đang ẩn thì như không ghim: nền theo trang.
+            let regions = look.regions(for: .input(ref.id))
+            let hidden = !regions.isEmpty && regions.allSatisfy { !$0.visible }
+            input = showsInputs && !hidden ? ref : nil
+            background = state.backgroundUnderInput
+        }
+        if background == nil {
+            backgroundPlayback = nil
+        }
+        let skipsBackground = input.map { Self.inputCoversBackground($0.id, in: look) } ?? false
+        var layers: [RenderLayer] = []
+        var placedOverlay = false
+        for region in look.regions where region.visible {
+            let frame = region.frame.pixelRect(in: canvas)
+            var layer: RenderLayer?
+            switch region.component {
+            case .background:
+                guard !skipsBackground, let source = Self.backgroundSource(background, state: state, now: now) else {
+                    continue
+                }
+                let (pageBackground, origin, startedAt) = source
+                layer = backgroundLayer(
+                    pageBackground, origin: origin, frame: frame, fit: region.fit, startedAt: startedAt,
+                    muted: state.mediaMuted, provider: provider)
+                layer?.contentID = Self.contentID(origin, in: look)
+            case .input(let id):
+                guard let input, input.id == id else {
+                    continue
+                }
+                var origin = Self.inputContentID(id)
+                if look.region(for: region.component)?.id != region.id {
+                    origin = UUID(hashing: "input:\(id.rawValue):region:\(region.id.uuidString)")
+                }
+                let item = RenderItem.input(input, frame: frame, fit: region.fit)
+                layer = RenderLayer(kind: .background, contentID: Self.contentID(origin, in: look), items: [item])
+            case .slide:
+                guard case .slide(let slideID)? = state.layers[.slide], let position = state.live,
+                    let entry = live.entry, entry.slide.id == slideID
+                else {
+                    continue
+                }
+                let transform = RegionTransform(content: theme.canvasSize, region: frame, fit: region.fit)
+                let items = slideItems(
+                    entry.slide, theme: theme, wentLiveAt: position.wentLiveAt, muted: state.mediaMuted,
+                    provider: provider)
+                let placed = items.map { $0.transformed(by: transform) }
+                layer = RenderLayer(kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed)
+            case .captions:
+                continue
+            case .foreground:
+                placedOverlay = true
+                layer = overlayLayer(state: state, look: look, provider: provider, frame: frame, fit: region.fit)
+            case .image(let media):
+                // Ảnh mất: bỏ lớp, không vẽ ô trống lên đầu ra. Video làm lớp riêng chưa có (giai đoạn 3).
+                guard let url = locate(media, provider: provider), !Self.isVideo(url) else {
+                    continue
+                }
+                let item = RenderItem.image(MediaRef(id: media), frame: frame, fit: region.fit)
+                let origin = UUID(hashing: "look-image:\(region.id.uuidString):\(media.rawValue)")
+                layer = RenderLayer(kind: .overlay, contentID: Self.contentID(origin, in: look), items: [item])
+            case .color(let color):
+                let origin = UUID(hashing: "look-color:\(region.id.uuidString):\(color.hexString)")
+                let item = RenderItem.color(color, frame: frame)
+                layer = RenderLayer(kind: .overlay, contentID: Self.contentID(origin, in: look), items: [item])
+            }
+            if let layer {
+                layers.append(Self.styled(layer, region: region, frame: frame, canvas: canvas))
+            }
+        }
+        if let input, look.regions(for: .input(input.id)).isEmpty {
+            // Bố cục không có vùng cho nguồn này: nguồn phủ kín khung, dưới mọi lớp khác (như đường cũ).
+            let item = RenderItem.input(input, frame: PixelRect(size: canvas), fit: .fill)
+            let contentID = Self.contentID(Self.inputContentID(input.id), in: look)
+            layers.insert(RenderLayer(kind: .background, contentID: contentID, items: [item]), at: 0)
+        }
+        if !placedOverlay, let overlay = overlayLayer(state: state, look: look, provider: provider) {
+            layers.append(overlay)
+        }
+        return layers
+    }
+
+    /// `true` khi một vùng đặc của nguồn `id` phủ kín khung vẽ, nằm trên vùng nền: không cần vẽ nền trang bên dưới.
+    nonisolated static func inputCoversBackground(_ id: InputSourceID, in look: OutputLook) -> Bool {
+        guard let backgroundIndex = look.regions.firstIndex(where: { $0.component == .background }) else {
+            return false
+        }
+        return look.regions.enumerated().contains { index, region in
+            index > backgroundIndex && region.visible && region.component == .input(id)
+                && LookEditing.isFullCanvas(region.frame) && LookEditing.isOpaque(region)
+                && region.filters.crop == .zero
+        }
+    }
+
+    // MARK: - Bộ lọc
+
+    /// Gắn `key` (mã vùng), vùng nguồn của mục ảnh, video, nguồn vào (cắt, lật) và `effects` (độ mờ, chỉnh màu, làm
+    /// mờ, bo góc, vùng cắt) theo vùng `region` có khung điểm ảnh `frame`. Bộ lọc kẹp lại trước khi dùng; trang chiếu
+    /// và phụ đề không bao giờ mờ hay lật. Chỉ thông số bộ lọc đổi thì `contentID` giữ nguyên (không hoà tan lại).
+    nonisolated static func styled(
+        _ layer: RenderLayer, region: LookRegion, frame: PixelRect, canvas: PixelSize
+    ) -> RenderLayer {
+        var layer = layer
+        layer.key = region.id
+        let filters = region.filters.clamped(for: region.component)
+        let source = sourceRect(filters)
+        var hasPlainItems = false
+        layer.items = layer.items.map { item in
+            switch item {
+            case .image(var media, let itemFrame, let fit):
+                media.source = source
+                return .image(media, frame: itemFrame, fit: fit)
+            case .video(var video, let itemFrame, let fit):
+                video.media.source = source
+                return .video(video, frame: itemFrame, fit: fit)
+            case .input(var input, let itemFrame, let fit):
+                input.source = source
+                return .input(input, frame: itemFrame, fit: fit)
+            case .color, .text:
+                hasPlainItems = true
+                return item
+            }
+        }
+        // Phụ đề: vùng của lớp là vùng các mục (dải ngang tràn bề rộng khung vẽ), không phải khung vùng.
+        let area = region.component == .captions ? bounds(of: layer.items) ?? frame : frame
+        var clip = area
+        let crop = filters.crop
+        if hasPlainItems && crop != .zero {
+            // Mảng màu, chữ: cắt bằng vùng cắt của lớp, vì không có vùng nguồn.
+            clip = PixelRect(
+                x: clip.x + clip.width * crop.left, y: clip.y + clip.height * crop.top,
+                width: clip.width * (1 - crop.left - crop.right), height: clip.height * (1 - crop.top - crop.bottom))
+        }
+        let opacity = region.opacity.isFinite ? min(max(region.opacity, 0), 1) : 1
+        let adjust = ColorAdjust(
+            brightness: filters.brightness, contrast: filters.contrast, saturation: filters.saturation)
+        let colorAdjust = adjust == ColorAdjust() ? nil : adjust
+        let blur = filters.blurRadius * canvas.height / 1080
+        let corner = filters.cornerRadius * min(clip.width, clip.height)
+        guard opacity < 1 || colorAdjust != nil || blur > 0 || corner > 0 || clip != area else {
+            return layer
+        }
+        layer.effects = LayerEffects(
+            opacity: opacity, colorAdjust: colorAdjust, blurRadius: blur, cornerRadius: corner, clip: clip)
+        return layer
+    }
+
+    /// Vùng nguồn theo phần cắt bốn cạnh, lật ngang là bề rộng âm (mép trái của vùng nằm ở mép phải). `nil` khi không
+    /// cắt, không lật.
+    nonisolated static func sourceRect(_ filters: LookFilters) -> UnitRect? {
+        let crop = filters.crop
+        guard crop != .zero || filters.flipHorizontal else {
+            return nil
+        }
+        let width = 1 - crop.left - crop.right
+        let height = 1 - crop.top - crop.bottom
+        if filters.flipHorizontal {
+            return UnitRect(x: crop.left + width, y: crop.top, width: -width, height: height)
+        }
+        return UnitRect(x: crop.left, y: crop.top, width: width, height: height)
+    }
+
+    /// Hình chữ nhật bao các mục, hoặc `nil` khi không có mục.
+    nonisolated static func bounds(of items: [RenderItem]) -> PixelRect? {
+        let frames = items.map(\.frame)
+        guard let first = frames.first else {
+            return nil
+        }
+        var left = first.x
+        var top = first.y
+        var right = first.x + first.width
+        var bottom = first.y + first.height
+        for frame in frames.dropFirst() {
+            left = min(left, frame.x)
+            top = min(top, frame.y)
+            right = max(right, frame.x + frame.width)
+            bottom = max(bottom, frame.y + frame.height)
+        }
+        return PixelRect(x: left, y: top, width: right - left, height: bottom - top)
+    }
+}
+
+extension RenderItem {
+    /// Khung điểm ảnh của mục.
+    var frame: PixelRect {
+        switch self {
+        case .color(_, let frame), .image(_, let frame, _), .video(_, let frame, _), .text(_, let frame),
+            .input(_, let frame, _):
+            return frame
+        }
+    }
+}

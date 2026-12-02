@@ -1,0 +1,335 @@
+import Foundation
+import Testing
+
+@testable import CoreModel
+
+/// Cảnh đầu ra nhiều lớp và bộ lọc trong `SceneResolver` (TB.3 PR 2). Thư viện `ResolverLibrary`: mẫu 1280x720,
+/// nền video; `photo` là ảnh PNG, `clip` là video, `missing` không có tệp.
+@MainActor @Suite("SceneResolver: nhiều lớp và bộ lọc")
+struct SceneResolverLayerTests {
+    static let canvas = PixelSize.fullHD
+    static let zoom = InputRef(id: .zoomWindow, crop: UnitRect(x: 0, y: 0.08, width: 1, height: 0.82))
+    static let logoFrame = UnitRect(x: 0.77, y: 0.03, width: 0.2, height: 0.2)
+
+    static func look(_ regions: [LookRegion], id: Int = 950) -> OutputLook {
+        OutputLook(id: fixedID(id), name: "Nhiều lớp", canvasSize: canvas, regions: regions)
+    }
+
+    static func region(_ number: Int, _ component: LookComponent, _ frame: UnitRect = .full) -> LookRegion {
+        LookRegion(id: fixedID(number), component: component, frame: frame)
+    }
+
+    /// Đang chiếu trang đầu bài hát với bố cục `look`; `pinZoom` thì ghim Nguồn Zoom.
+    static func harness(_ look: OutputLook, pinZoom: Bool = false) -> ResolverHarness {
+        let harness = ResolverHarness()
+        harness.library.provider.inputs[.zoomWindow] = zoom
+        harness.library.provider.looks = [look.id: look]
+        harness.controller.send(.setLook(.program, lookID: look.id))
+        harness.controller.send(.goLive(harness.library.songSource, slideIndex: 0))
+        if pinZoom {
+            harness.controller.send(.setInputLive(.zoomWindow, true))
+        }
+        return harness
+    }
+
+    static func layer(_ key: Int, in scene: RenderScene) -> RenderLayer? {
+        scene.layers.first { $0.key == fixedID(key) }
+    }
+
+    // MARK: - Chọn đường
+
+    @Test("Bố cục dựng sẵn và bố cục không có lớp thêm, không lọc: đường cũ")
+    func plainLooksUseOldPath() {
+        for look in OutputLook.builtIns(canvas: Self.canvas) {
+            #expect(!SceneResolver.usesLayers(look))
+        }
+        let plain = Self.look([Self.region(1, .background), Self.region(2, .slide)])
+        #expect(!SceneResolver.usesLayers(plain))
+        var filtered = plain
+        filtered.regions[0].filters.saturation = 0
+        #expect(SceneResolver.usesLayers(filtered))
+        var faded = plain
+        faded.regions[1].opacity = 0.5
+        #expect(SceneResolver.usesLayers(faded))
+        for extra in [LookComponent.foreground, .image("x"), .color(.black)] {
+            #expect(SceneResolver.usesLayers(Self.look(plain.regions + [Self.region(3, extra)])))
+        }
+        let twoInputs = Self.look([
+            Self.region(1, .input(.zoomWindow)), Self.region(2, .input(.zoomWindow)),
+        ])
+        #expect(SceneResolver.usesLayers(twoInputs))
+    }
+
+    // MARK: - Lớp ảnh, mảng màu
+
+    @Test("Logo góc phải trên nền video: ba lớp theo thứ tự vùng, mỗi lớp mang mã vùng")
+    func logoOverBackground() throws {
+        let look = Self.look([
+            Self.region(1, .background), Self.region(2, .slide),
+            Self.region(3, .image(ResolverLibrary().photo), Self.logoFrame),
+        ])
+        let scene = Self.harness(look).program
+        #expect(scene.layers.map(\.kind) == [.background, .slide, .overlay])
+        #expect(scene.layers.map(\.key) == [fixedID(1), fixedID(2), fixedID(3)])
+        #expect(scene.layers.allSatisfy { $0.effects == nil })
+        let logo = try #require(Self.layer(3, in: scene))
+        let frame = Self.logoFrame.pixelRect(in: Self.canvas)
+        #expect(logo.items == [.image(MediaRef(id: ResolverLibrary().photo), frame: frame, fit: .fit)])
+    }
+
+    @Test("Ảnh mất hoặc là video: bỏ lớp, không vẽ ô trống")
+    func missingImageDropped() {
+        let library = ResolverLibrary()
+        let look = Self.look([
+            Self.region(1, .background), Self.region(2, .image(library.missing), Self.logoFrame),
+            Self.region(3, .image(library.clip), Self.logoFrame), Self.region(4, .slide),
+        ])
+        let harness = Self.harness(look)
+        #expect(harness.program.layers.map(\.key) == [fixedID(1), fixedID(4)])
+        #expect(harness.logSink.entries.contains { $0.message.contains(library.missing.rawValue) })
+    }
+
+    @Test("Mảng màu đặt giữa nền và trang chiếu, phụ đề vẫn trên cùng")
+    func colorPlateBelowSlide() throws {
+        let plate = UnitRect(x: 0, y: 0.8, width: 1, height: 0.2)
+        let look = Self.look([
+            Self.region(1, .background), Self.region(2, .color(LookComponent.defaultColor), plate),
+            Self.region(3, .slide), Self.region(4, .captions, OutputLook.defaultCaptionFrame),
+        ])
+        let harness = Self.harness(look)
+        harness.controller.send(.setCaptionsRunning(true))
+        harness.controller.send(.setCaptionsVisible(.program, true))
+        harness.controller.send(.updateCaptions(CaptionFrameSnapshot(lines: ["vi": ["A-men"]])))
+        let scene = harness.program
+        #expect(scene.layers.map(\.kind) == [.background, .overlay, .slide, .message])
+        #expect(scene.layers.map(\.key) == [1, 2, 3, 4].map(fixedID))
+        let color = try #require(Self.layer(2, in: scene))
+        #expect(color.items == [.color(LookComponent.defaultColor, frame: plate.pixelRect(in: Self.canvas))])
+    }
+
+    // MARK: - Bộ lọc
+
+    @Test("Bộ lọc thành effects: độ mờ, chỉnh màu, bán kính mờ theo khung cao 1080, bo góc theo cạnh ngắn")
+    func effectsFromFilters() throws {
+        var background = Self.region(1, .background)
+        background.filters = LookFilters(brightness: 0.1, saturation: 0, blurRadius: 20)
+        var logo = Self.region(2, .image(ResolverLibrary().photo), Self.logoFrame)
+        logo.opacity = 0.8
+        logo.filters = LookFilters(cornerRadius: 0.2)
+        let look = Self.look([background, Self.region(3, .slide), logo])
+        let scene = Self.harness(look).program
+        let back = try #require(Self.layer(1, in: scene)?.effects)
+        #expect(back.colorAdjust == ColorAdjust(brightness: 0.1, contrast: 1, saturation: 0))
+        #expect(back.blurRadius == 20)
+        #expect(back.clip == PixelRect(size: Self.canvas))
+        #expect(back.opacity == 1)
+        let front = try #require(Self.layer(2, in: scene)?.effects)
+        let frame = Self.logoFrame.pixelRect(in: Self.canvas)
+        #expect(front.opacity == 0.8)
+        #expect(front.colorAdjust == nil)
+        #expect(front.blurRadius == 0)
+        #expect(abs(front.cornerRadius - 0.2 * min(frame.width, frame.height)) < 1e-9)
+        #expect(front.clip == frame)
+        #expect(Self.layer(3, in: scene)?.effects == nil)
+    }
+
+    @Test("Bán kính mờ nhân theo khung vẽ: 4K gấp đôi 1080")
+    func blurScalesWithCanvas() throws {
+        var background = Self.region(1, .background)
+        background.filters.blurRadius = 10
+        var look = Self.look([background, Self.region(2, .slide)])
+        look.canvasSize = PixelSize(width: 3840, height: 2160)
+        let effects = try #require(Self.layer(1, in: Self.harness(look).program)?.effects)
+        #expect(effects.blurRadius == 20)
+    }
+
+    @Test("Chỉ đổi thông số bộ lọc: contentID và key giữ nguyên (không hoà tan lại)")
+    func filterChangeKeepsContentID() {
+        var logo = Self.region(2, .image(ResolverLibrary().photo), Self.logoFrame)
+        let before = Self.look([Self.region(1, .background), logo])
+        logo.filters = LookFilters(saturation: 0.3, cornerRadius: 0.1)
+        let after = Self.look([Self.region(1, .background), logo])
+        let first = Self.harness(before).program
+        let second = Self.harness(after).program
+        #expect(first.layers.map(\.contentID) == second.layers.map(\.contentID))
+        #expect(first.layers.map(\.key) == second.layers.map(\.key))
+        #expect(first.layers.map(\.effects) != second.layers.map(\.effects))
+    }
+
+    @Test("Trang chiếu: tệp sửa tay có làm mờ, lật thì vẫn không mờ, không lật")
+    func slideNeverBlurs() throws {
+        var slide = Self.region(2, .slide)
+        slide.filters = LookFilters(blurRadius: 30, flipHorizontal: true)
+        let look = Self.look([Self.region(1, .background), slide])
+        let scene = Self.harness(look).program
+        #expect(Self.layer(2, in: scene)?.effects == nil)
+        #expect(Self.layer(2, in: scene)?.items.isEmpty == false)
+    }
+
+    @Test("Cắt và lật ngang: vùng nguồn của mục ảnh; lật là bề rộng âm")
+    func cropAndFlipAsSource() throws {
+        var logo = Self.region(2, .image(ResolverLibrary().photo), Self.logoFrame)
+        logo.filters = LookFilters(crop: EdgeInsets(top: 0.1, right: 0.2, bottom: 0, left: 0.1), flipHorizontal: true)
+        let scene = Self.harness(Self.look([Self.region(1, .background), logo])).program
+        let item = try #require(Self.layer(2, in: scene)?.items.first)
+        guard case .image(let media, _, _) = item else {
+            Issue.record("Thiếu mục ảnh")
+            return
+        }
+        let source = try #require(media.source)
+        #expect(abs(source.x - 0.8) < 1e-9)
+        #expect(abs(source.width + 0.7) < 1e-9)
+        #expect(abs(source.y - 0.1) < 1e-9)
+        #expect(abs(source.height - 0.9) < 1e-9)
+        // Cắt, lật không làm thành effects khi không có bộ lọc khác.
+        #expect(Self.layer(2, in: scene)?.effects == nil)
+        #expect(SceneResolver.sourceRect(.none) == nil)
+    }
+
+    @Test("Cắt mảng màu: thu vùng cắt của lớp, vì màu không có vùng nguồn")
+    func cropColorClips() throws {
+        var plate = Self.region(2, .color(.black), UnitRect(x: 0, y: 0.5, width: 1, height: 0.5))
+        plate.filters.crop = EdgeInsets(top: 0, right: 0.25, bottom: 0, left: 0.25)
+        let scene = Self.harness(Self.look([Self.region(1, .background), plate])).program
+        let effects = try #require(Self.layer(2, in: scene)?.effects)
+        #expect(effects.clip == PixelRect(x: 480, y: 540, width: 960, height: 540))
+    }
+
+    // MARK: - Nguồn vào nhiều vùng
+
+    @Test("Hai vùng cùng Nguồn Zoom cạnh nhau, bo góc: hai lớp riêng, mã vùng khác nhau")
+    func twoInputsSideBySide() throws {
+        var left = Self.region(2, .input(.zoomWindow), UnitRect(x: 0.03, y: 0.1, width: 0.45, height: 0.6))
+        var right = Self.region(3, .input(.zoomWindow), UnitRect(x: 0.52, y: 0.1, width: 0.45, height: 0.6))
+        left.filters.cornerRadius = 0.05
+        right.filters.cornerRadius = 0.05
+        let look = Self.look([Self.region(1, .background), left, right, Self.region(4, .slide)])
+        let scene = Self.harness(look, pinZoom: true).program
+        #expect(scene.layers.map(\.key) == [1, 2, 3, 4].map(fixedID))
+        let first = try #require(Self.layer(2, in: scene))
+        let second = try #require(Self.layer(3, in: scene))
+        #expect(first.contentID != second.contentID)
+        #expect(first.contentID == SceneResolver.contentID(SceneResolver.inputContentID(.zoomWindow), in: look))
+        #expect(first.items == [.input(Self.zoom, frame: left.frame.pixelRect(in: Self.canvas), fit: .fill)])
+        #expect(second.items == [.input(Self.zoom, frame: right.frame.pixelRect(in: Self.canvas), fit: .fill)])
+        #expect(first.effects?.cornerRadius ?? 0 > 0)
+    }
+
+    @Test("Nguồn chưa bật: bỏ lớp nguồn, nền theo trang vẫn vẽ")
+    func inputOffDropsLayers() {
+        let look = Self.look([
+            Self.region(1, .background),
+            Self.region(2, .input(.zoomWindow), UnitRect(x: 0, y: 0, width: 0.5, height: 1)),
+            Self.region(3, .input(.zoomWindow), UnitRect(x: 0.5, y: 0, width: 0.5, height: 1)),
+        ])
+        let scene = Self.harness(look).program
+        #expect(scene.layers.map(\.key) == [fixedID(1)])
+    }
+
+    @Test("Nguồn phủ kín, đặc, nằm trên nền: không vẽ nền trang bên dưới")
+    func fullInputSkipsBackground() {
+        let look = Self.look([
+            Self.region(1, .background), Self.region(2, .input(.zoomWindow)), Self.region(3, .slide),
+            Self.region(4, .color(.black), UnitRect(x: 0, y: 0.8, width: 1, height: 0.2)),
+        ])
+        let scene = Self.harness(look, pinZoom: true).program
+        #expect(scene.layers.map(\.key) == [2, 3, 4].map(fixedID))
+    }
+
+    @Test("Mọi vùng của nguồn đang ẩn: như không ghim, nền theo trang")
+    func hiddenInputRegions() {
+        var left = Self.region(2, .input(.zoomWindow), UnitRect(x: 0, y: 0, width: 0.5, height: 1))
+        var right = Self.region(3, .input(.zoomWindow), UnitRect(x: 0.5, y: 0, width: 0.5, height: 1))
+        left.visible = false
+        right.visible = false
+        let look = Self.look([Self.region(1, .background), left, right, Self.region(4, .slide)])
+        let scene = Self.harness(look, pinZoom: true).program
+        #expect(scene.layers.map(\.key) == [fixedID(1), fixedID(4)])
+    }
+
+    // MARK: - Lớp phủ
+
+    @Test("Vùng lớp phủ: media ghim ở Lớp phủ nằm đúng vùng và thứ tự của vùng")
+    func foregroundRegionPlacesOverlay() throws {
+        let library = ResolverLibrary()
+        let frame = UnitRect(x: 0.6, y: 0.6, width: 0.35, height: 0.35)
+        let look = Self.look([
+            Self.region(1, .background), Self.region(2, .foreground, frame), Self.region(3, .slide),
+        ])
+        let harness = Self.harness(look)
+        #expect(harness.controller.send(.setLayerMedia(.overlay, library.photo)) == .applied)
+        let scene = harness.program
+        #expect(scene.layers.map(\.kind) == [.background, .overlay, .slide])
+        let overlay = try #require(Self.layer(2, in: scene))
+        #expect(overlay.items.map(\.frame) == [frame.pixelRect(in: Self.canvas)])
+    }
+
+    @Test("Bố cục nhiều lớp không có vùng lớp phủ: lớp phủ phủ kín khung, trên mọi lớp vùng, không mang mã")
+    func overlayWithoutRegion() throws {
+        let library = ResolverLibrary()
+        let look = Self.look([Self.region(1, .background), Self.region(2, .color(.black)), Self.region(3, .slide)])
+        let harness = Self.harness(look)
+        harness.controller.send(.setLayerMedia(.overlay, library.photo))
+        let overlay = try #require(harness.program.layers.last)
+        #expect(overlay.kind == .overlay)
+        #expect(overlay.key == nil)
+        #expect(overlay.items.map(\.frame) == [PixelRect(size: Self.canvas)])
+    }
+
+    // MARK: - Phụ đề
+
+    @Test("Phụ đề trong bố cục nhiều lớp: mang mã vùng; độ mờ của vùng thành effects, vùng là dải phụ đề")
+    func captionsStyled() throws {
+        var captions = Self.region(4, .captions, OutputLook.defaultCaptionFrame)
+        captions.opacity = 0.9
+        let look = Self.look([Self.region(1, .background), Self.region(2, .color(.black)), captions])
+        let harness = Self.harness(look)
+        harness.controller.send(.setCaptionsRunning(true))
+        harness.controller.send(.setCaptionsVisible(.program, true))
+        harness.controller.send(.updateCaptions(CaptionFrameSnapshot(lines: ["vi": ["A-men"]])))
+        let layer = try #require(harness.program.layers.last)
+        #expect(layer.kind == .message)
+        #expect(layer.key == fixedID(4))
+        #expect(layer.effects?.opacity == 0.9)
+        #expect(layer.effects?.clip == SceneResolver.bounds(of: layer.items))
+    }
+}
+
+/// Hợp đồng `RenderScene` cộng thêm của TB.3: trường mới bỏ khỏi JSON khi `nil`.
+@Suite("RenderScene: key, effects, vùng nguồn")
+struct RenderLayerContractTests {
+    static func json(_ value: some Encodable) throws -> String {
+        String(decoding: try ShowCommand.makeEncoder().encode(value), as: UTF8.self)
+    }
+
+    @Test("Lớp không mã, không lọc; media, nguồn vào không vùng nguồn: JSON như trước TB.3")
+    func unchangedJSON() throws {
+        let layer = RenderLayer(
+            kind: .overlay, contentID: fixedID(1), items: [.image(MediaRef(id: "a"), frame: .zero, fit: .fit)])
+        let text = try Self.json(layer)
+        #expect(!text.contains("key"))
+        #expect(!text.contains("effects"))
+        #expect(!text.contains("source"))
+        #expect(try !Self.json(InputRef(id: .zoomWindow)).contains("source"))
+    }
+
+    @Test("Mã khe, bộ lọc, vùng nguồn lật khứ hồi qua JSON")
+    func roundTrip() throws {
+        let flipped = UnitRect(x: 0.8, y: 0.1, width: -0.7, height: 0.9)
+        let effects = LayerEffects(
+            opacity: 0.8, colorAdjust: ColorAdjust(saturation: 0), blurRadius: 12, cornerRadius: 24,
+            clip: PixelRect(x: 10, y: 20, width: 300, height: 200))
+        let layer = RenderLayer(
+            kind: .overlay, contentID: fixedID(2),
+            items: [
+                .image(MediaRef(id: "a", source: flipped), frame: .zero, fit: .fit),
+                .input(InputRef(id: .zoomWindow, source: flipped), frame: .zero, fit: .fill),
+            ],
+            key: fixedID(3), effects: effects)
+        let data = try ShowCommand.makeEncoder().encode(layer)
+        #expect(try JSONDecoder().decode(RenderLayer.self, from: data) == layer)
+        let old = #"{"contentID":"00000000-0000-4000-8000-000000000002","items":[],"kind":"slide"}"#
+        let decoded = try JSONDecoder().decode(RenderLayer.self, from: Data(old.utf8))
+        #expect(decoded.key == nil && decoded.effects == nil)
+    }
+}

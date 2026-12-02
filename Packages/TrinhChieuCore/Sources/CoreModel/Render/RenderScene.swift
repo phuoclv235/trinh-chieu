@@ -42,16 +42,66 @@ public enum LayerKind: String, Sendable, Hashable, Codable, CaseIterable {
 }
 
 /// Một lớp của cảnh.
+///
+/// `key` và `effects` có từ TB.3, cộng thêm: `nil` thì không ghi ra JSON, nên cảnh không dùng chúng giống hệt trước.
 public struct RenderLayer: Sendable, Equatable, Codable {
     public var kind: LayerKind
     /// Đổi khi nội dung đổi; dùng để quyết định chuyển cảnh theo lớp.
     public var contentID: UUID
     public var items: [RenderItem]
+    /// Mã khe của lớp trong bộ trộn. `nil`: khe theo `kind` như trước. Khác `nil`: khe riêng (mã vùng của Cảnh đầu
+    /// ra), để một cảnh có nhiều lớp cùng `kind` và mỗi lớp tự hoà tan khi `contentID` của nó đổi.
+    public var key: UUID?
+    /// Bộ lọc áp lên cả lớp sau khi vẽ các mục của nó. `nil`: không lọc.
+    public var effects: LayerEffects?
 
-    public init(kind: LayerKind, contentID: UUID, items: [RenderItem]) {
+    public init(
+        kind: LayerKind, contentID: UUID, items: [RenderItem], key: UUID? = nil, effects: LayerEffects? = nil
+    ) {
         self.kind = kind
         self.contentID = contentID
         self.items = items
+        self.key = key
+        self.effects = effects
+    }
+}
+
+/// Bộ lọc của một lớp (TB.3), tính sẵn theo điểm ảnh của khung vẽ thật. Cắt và lật không nằm ở đây: chúng là vùng
+/// nguồn (`source`) của từng mục ảnh, video, nguồn vào.
+public struct LayerEffects: Sendable, Equatable, Codable {
+    /// 0...1.
+    public var opacity: Double
+    /// Chỉnh màu; `nil` là giữ nguyên.
+    public var colorAdjust: ColorAdjust?
+    /// Bán kính làm mờ Gauss, điểm ảnh của khung vẽ thật; 0 là không mờ.
+    public var blurRadius: Double
+    /// Bán kính bo góc của `clip`, điểm ảnh; 0 là góc vuông.
+    public var cornerRadius: Double
+    /// Vùng của lớp: bo góc theo vùng này, làm mờ không lan ra ngoài, phần ngoài vùng bị cắt. `nil`: cả khung vẽ.
+    public var clip: PixelRect?
+
+    public init(
+        opacity: Double = 1, colorAdjust: ColorAdjust? = nil, blurRadius: Double = 0, cornerRadius: Double = 0,
+        clip: PixelRect? = nil
+    ) {
+        self.opacity = opacity
+        self.colorAdjust = colorAdjust
+        self.blurRadius = blurRadius
+        self.cornerRadius = cornerRadius
+        self.clip = clip
+    }
+}
+
+/// Chỉnh màu của một lớp: sáng cộng thêm (-1...1), tương phản và bão hoà nhân (0...2, 1 là giữ nguyên).
+public struct ColorAdjust: Sendable, Hashable, Codable {
+    public var brightness: Double
+    public var contrast: Double
+    public var saturation: Double
+
+    public init(brightness: Double = 0, contrast: Double = 1, saturation: Double = 1) {
+        self.brightness = brightness
+        self.contrast = contrast
+        self.saturation = saturation
     }
 }
 
@@ -141,9 +191,14 @@ public struct InputRef: Sendable, Hashable, Codable {
     /// Vùng cắt trên hình nguồn, toạ độ chuẩn hoá 0...1. Mặc định toàn hình.
     public var crop: UnitRect
 
-    public init(id: InputSourceID, crop: UnitRect = .full) {
+    /// Vùng nguồn của lớp (TB.3): phần hình lấy ra sau `crop`, theo tỉ lệ 0...1 của phần đã cắt; bề rộng âm là lật
+    /// ngang. `nil`: toàn phần, không lật. Không ghi ra JSON khi `nil`.
+    public var source: UnitRect?
+
+    public init(id: InputSourceID, crop: UnitRect = .full, source: UnitRect? = nil) {
         self.id = id
         self.crop = crop.clamped
+        self.source = source
     }
 }
 
@@ -208,9 +263,13 @@ public struct TextBlock: Sendable, Equatable, Codable {
 /// Tham chiếu media. **Không** chứa đường dẫn: mỗi máy tự tìm tệp qua `MediaLocator`.
 public struct MediaRef: Sendable, Hashable, Codable {
     public var id: MediaID
+    /// Vùng nguồn (TB.3): phần ảnh hoặc khung video lấy ra, theo tỉ lệ 0...1; bề rộng âm là lật ngang. `nil`: toàn
+    /// hình, không lật. Không ghi ra JSON khi `nil`. Bộ dựng hình nạp ảnh theo `id`, rồi lấy vùng này khi vẽ.
+    public var source: UnitRect?
 
-    public init(id: MediaID) {
+    public init(id: MediaID, source: UnitRect? = nil) {
         self.id = id
+        self.source = source
     }
 }
 

@@ -10,22 +10,49 @@ public enum LookComponent: Sendable, Hashable, Codable {
     case slide
     /// Phụ đề phiên dịch trực tiếp (TP.1 PR 2).
     case captions
-    /// Nguồn vào trực tiếp (TZ.3).
+    /// Nguồn vào trực tiếp (TZ.3). Một nguồn đặt được ở nhiều vùng (TB.3).
     case input(InputSourceID)
+    /// Nơi Lớp phủ của chế độ Trực tiếp hiện ra (T1.17, TB.3). Bố cục không có vùng này thì lớp phủ phủ kín khung vẽ.
+    case foreground
+    /// Ảnh cố định trong thư viện: logo, khung trang trí, ảnh PNG nền trong suốt (TB.3).
+    case image(MediaID)
+    /// Mảng màu: tấm nền sau chữ hoặc phụ đề (TB.3).
+    case color(RGBA)
 
-    /// Cách đặt mặc định: trang chiếu nằm trọn trong vùng, nền và nguồn vào phủ kín vùng.
+    /// Màu mặc định khi thêm mảng màu: đen, độ đục 60%.
+    public static let defaultColor = RGBA(red: 0, green: 0, blue: 0, alpha: 153)
+
+    /// Cách đặt mặc định: trang chiếu, lớp phủ, ảnh nằm trọn trong vùng; nền, nguồn vào, mảng màu phủ kín vùng.
     public var defaultFit: ContentFit {
         switch self {
-        case .slide, .captions:
+        case .slide, .captions, .foreground, .image:
             return .fit
-        case .background, .input:
+        case .background, .input, .color:
             return .fill
         }
+    }
+
+    /// Vai chỉ có một vùng trong một bố cục: nền, trang chiếu, phụ đề, lớp phủ. Ảnh, mảng màu, nguồn vào thêm được
+    /// nhiều lần.
+    public var isSingleRole: Bool {
+        switch self {
+        case .background, .slide, .captions, .foreground:
+            return true
+        case .input, .image, .color:
+            return false
+        }
+    }
+
+    /// Vai mang chữ (trang chiếu, phụ đề): không nhận làm mờ và lật ngang, để chữ lên màn không bao giờ nhoè hay ngược.
+    public var carriesText: Bool {
+        self == .slide || self == .captions
     }
 
     private enum CodingKeys: String, CodingKey {
         case type
         case source
+        case media
+        case color
     }
 
     private enum Kind: String, Codable {
@@ -33,6 +60,9 @@ public enum LookComponent: Sendable, Hashable, Codable {
         case slide
         case captions
         case input
+        case foreground
+        case image
+        case color
     }
 
     public init(from decoder: any Decoder) throws {
@@ -46,6 +76,12 @@ public enum LookComponent: Sendable, Hashable, Codable {
             self = .captions
         case .input:
             self = .input(try container.decode(InputSourceID.self, forKey: .source))
+        case .foreground:
+            self = .foreground
+        case .image:
+            self = .image(try container.decode(MediaID.self, forKey: .media))
+        case .color:
+            self = .color(try container.decode(RGBA.self, forKey: .color))
         }
     }
 
@@ -61,6 +97,143 @@ public enum LookComponent: Sendable, Hashable, Codable {
         case .input(let source):
             try container.encode(Kind.input, forKey: .type)
             try container.encode(source, forKey: .source)
+        case .foreground:
+            try container.encode(Kind.foreground, forKey: .type)
+        case .image(let media):
+            try container.encode(Kind.image, forKey: .type)
+            try container.encode(media, forKey: .media)
+        case .color(let color):
+            try container.encode(Kind.color, forKey: .type)
+            try container.encode(color, forKey: .color)
+        }
+    }
+}
+
+/// Bộ lọc của một vùng (TB.3): cắt, chỉnh màu, làm mờ, bo góc, lật ngang. Độ mờ (`opacity`) nằm riêng ở vùng.
+///
+/// Mã hoá JSON thành đối tượng; khoá thiếu lấy mặc định. Vùng không lọc gì thì không ghi khoá `filters`.
+public struct LookFilters: Sendable, Hashable, Codable {
+    /// Phần cắt bỏ ở mỗi cạnh của nội dung, theo tỉ lệ cạnh tương ứng, 0...0,45 (`[trên, phải, dưới, trái]`).
+    public var crop: EdgeInsets
+    /// -1...1, mặc định 0.
+    public var brightness: Double
+    /// 0...2, mặc định 1.
+    public var contrast: Double
+    /// 0...2, mặc định 1 (0 là đen trắng).
+    public var saturation: Double
+    /// 0...40, điểm ảnh ở khung vẽ cao 1080; mặc định 0.
+    public var blurRadius: Double
+    /// 0...0,5, tỉ lệ theo cạnh ngắn của vùng; mặc định 0.
+    public var cornerRadius: Double
+    public var flipHorizontal: Bool
+
+    public init(
+        crop: EdgeInsets = .zero, brightness: Double = 0, contrast: Double = 1, saturation: Double = 1,
+        blurRadius: Double = 0, cornerRadius: Double = 0, flipHorizontal: Bool = false
+    ) {
+        self.crop = crop
+        self.brightness = brightness
+        self.contrast = contrast
+        self.saturation = saturation
+        self.blurRadius = blurRadius
+        self.cornerRadius = cornerRadius
+        self.flipHorizontal = flipHorizontal
+    }
+
+    /// Không lọc gì.
+    public static let none = LookFilters()
+
+    public static let maximumCrop = 0.45
+    public static let brightnessRange: ClosedRange<Double> = -1...1
+    public static let contrastRange: ClosedRange<Double> = 0...2
+    public static let saturationRange: ClosedRange<Double> = 0...2
+    public static let blurRange: ClosedRange<Double> = 0...40
+    public static let cornerRange: ClosedRange<Double> = 0...0.5
+
+    public var isNone: Bool {
+        self == .none
+    }
+
+    /// `true` khi đang làm mờ (tốn GPU nhất, giới hạn số lớp).
+    public var blurs: Bool {
+        blurRadius > 0
+    }
+
+    /// Mỗi thông số kẹp trong khoảng của nó; giá trị không phải số thành mặc định.
+    public func clamped() -> LookFilters {
+        func clamp(_ value: Double, _ range: ClosedRange<Double>, _ fallback: Double) -> Double {
+            value.isFinite ? min(max(value, range.lowerBound), range.upperBound) : fallback
+        }
+        let cropRange = 0...Self.maximumCrop
+        return LookFilters(
+            crop: EdgeInsets(
+                top: clamp(crop.top, cropRange, 0), right: clamp(crop.right, cropRange, 0),
+                bottom: clamp(crop.bottom, cropRange, 0), left: clamp(crop.left, cropRange, 0)),
+            brightness: clamp(brightness, Self.brightnessRange, 0),
+            contrast: clamp(contrast, Self.contrastRange, 1),
+            saturation: clamp(saturation, Self.saturationRange, 1),
+            blurRadius: clamp(blurRadius, Self.blurRange, 0),
+            cornerRadius: clamp(cornerRadius, Self.cornerRange, 0),
+            flipHorizontal: flipHorizontal)
+    }
+
+    /// Bản kẹp và bỏ bộ lọc `component` không nhận: trang chiếu và phụ đề không làm mờ, không lật.
+    public func clamped(for component: LookComponent) -> LookFilters {
+        var filters = clamped()
+        if component.carriesText {
+            filters.blurRadius = 0
+            filters.flipHorizontal = false
+        }
+        return filters
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case crop
+        case brightness
+        case contrast
+        case saturation
+        case blurRadius
+        case cornerRadius
+        case flipHorizontal
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let none = Self.none
+        self.init(
+            crop: try container.decodeIfPresent(EdgeInsets.self, forKey: .crop) ?? none.crop,
+            brightness: try container.decodeIfPresent(Double.self, forKey: .brightness) ?? none.brightness,
+            contrast: try container.decodeIfPresent(Double.self, forKey: .contrast) ?? none.contrast,
+            saturation: try container.decodeIfPresent(Double.self, forKey: .saturation) ?? none.saturation,
+            blurRadius: try container.decodeIfPresent(Double.self, forKey: .blurRadius) ?? none.blurRadius,
+            cornerRadius: try container.decodeIfPresent(Double.self, forKey: .cornerRadius) ?? none.cornerRadius,
+            flipHorizontal: try container.decodeIfPresent(Bool.self, forKey: .flipHorizontal) ?? none.flipHorizontal)
+    }
+
+    /// Chỉ ghi thông số khác mặc định, để tệp gọn và dễ đọc.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        let none = Self.none
+        if crop != none.crop {
+            try container.encode(crop, forKey: .crop)
+        }
+        if brightness != none.brightness {
+            try container.encode(brightness, forKey: .brightness)
+        }
+        if contrast != none.contrast {
+            try container.encode(contrast, forKey: .contrast)
+        }
+        if saturation != none.saturation {
+            try container.encode(saturation, forKey: .saturation)
+        }
+        if blurRadius != none.blurRadius {
+            try container.encode(blurRadius, forKey: .blurRadius)
+        }
+        if cornerRadius != none.cornerRadius {
+            try container.encode(cornerRadius, forKey: .cornerRadius)
+        }
+        if flipHorizontal {
+            try container.encode(flipHorizontal, forKey: .flipHorizontal)
         }
     }
 }
@@ -76,12 +249,17 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
     public var locked: Bool
     /// Trang chiếu: `.fit` (trình soạn không cho `.fill`). Nền, nguồn vào: `.fill`.
     public var fit: ContentFit
-    /// 0...1. Bản này chỉ lưu, chưa vẽ.
+    /// 0...1. Vẽ từ TB.3 PR 2.
     public var opacity: Double
+    /// Tên người dùng đặt ("Logo góc phải"). `nil`: giao diện dùng tên theo loại.
+    public var name: String?
+    /// Bộ lọc của vùng (TB.3). Vẽ từ TB.3 PR 2.
+    public var filters: LookFilters
 
     public init(
         id: UUID = UUID(), component: LookComponent, frame: UnitRect = .full, visible: Bool = true,
-        locked: Bool = false, fit: ContentFit? = nil, opacity: Double = 1
+        locked: Bool = false, fit: ContentFit? = nil, opacity: Double = 1, name: String? = nil,
+        filters: LookFilters = .none
     ) {
         self.id = id
         self.component = component
@@ -90,6 +268,8 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         self.locked = locked
         self.fit = fit ?? component.defaultFit
         self.opacity = opacity
+        self.name = name
+        self.filters = filters
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -100,6 +280,8 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         case locked
         case fit
         case opacity
+        case name
+        case filters
     }
 
     /// Trường tuỳ chọn thiếu thì lấy mặc định, để tệp viết tay ngắn gọn vẫn đọc được.
@@ -112,7 +294,9 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
             visible: try container.decodeIfPresent(Bool.self, forKey: .visible) ?? true,
             locked: try container.decodeIfPresent(Bool.self, forKey: .locked) ?? false,
             fit: try container.decodeIfPresent(ContentFit.self, forKey: .fit),
-            opacity: try container.decodeIfPresent(Double.self, forKey: .opacity) ?? 1)
+            opacity: try container.decodeIfPresent(Double.self, forKey: .opacity) ?? 1,
+            name: try container.decodeIfPresent(String.self, forKey: .name),
+            filters: try container.decodeIfPresent(LookFilters.self, forKey: .filters) ?? .none)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -124,6 +308,10 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         try container.encode(locked, forKey: .locked)
         try container.encode(fit, forKey: .fit)
         try container.encode(opacity, forKey: .opacity)
+        try container.encodeIfPresent(name, forKey: .name)
+        if !filters.isNone {
+            try container.encode(filters, forKey: .filters)
+        }
     }
 }
 
@@ -156,6 +344,11 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
         regions.first { $0.component == component }
     }
 
+    /// Mọi vùng của thành phần theo thứ tự vẽ, kể cả vùng đang ẩn (một nguồn vào đặt ở nhiều chỗ, TB.3).
+    public func regions(for component: LookComponent) -> [LookRegion] {
+        regions.filter { $0.component == component }
+    }
+
     /// Khung điểm ảnh của vùng phụ đề trong `canvas`. Bố cục không có vùng phụ đề thì dải dưới mặc định của TP.1:
     /// ngang cách mép 5%, đáy cách mép dưới 5%, cao 18%.
     public func captionFrame(canvas: PixelSize) -> PixelRect {
@@ -177,9 +370,10 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
 
     /// Bản đã sửa cho đúng ràng buộc, cùng danh sách điều đã sửa (tiếng Việt, để ghi log). Không từ chối tệp:
     /// - khung vẽ không hợp lệ (nhỏ hơn 16 điểm ảnh, không phải số) thành 1920x1080;
-    /// - mỗi thành phần tối đa một vùng (nguồn vào khác mã thì được), vùng trùng sau bị bỏ;
+    /// - nền, trang chiếu, phụ đề, lớp phủ tối đa một vùng, vùng trùng sau bị bỏ (ảnh, mảng màu, nguồn vào thì được);
     /// - mã vùng trùng thì cấp mã mới tất định;
-    /// - khung vùng kẹp trong 0...1, rộng và cao tối thiểu 0,02; độ mờ kẹp trong 0...1.
+    /// - khung vùng kẹp trong 0...1, rộng và cao tối thiểu 0,02; độ mờ kẹp trong 0...1;
+    /// - bộ lọc kẹp theo ``LookFilters/clamped(for:)``.
     public func repaired() -> (look: OutputLook, fixes: [String]) {
         var look = self
         var fixes: [String] = []
@@ -195,7 +389,7 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
         var kept: [LookRegion] = []
         for (index, original) in regions.enumerated() {
             var region = original
-            guard seenComponents.insert(region.component).inserted else {
+            guard !region.component.isSingleRole || seenComponents.insert(region.component).inserted else {
                 fixes.append("Bỏ vùng thứ \(index + 1): thành phần đã có vùng khác.")
                 continue
             }
@@ -212,6 +406,11 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
             if opacity != region.opacity {
                 region.opacity = opacity
                 fixes.append("Độ mờ của vùng thứ \(index + 1) ngoài 0...1, đã kẹp lại.")
+            }
+            let filters = region.filters.clamped(for: region.component)
+            if filters != region.filters {
+                region.filters = filters
+                fixes.append("Bộ lọc của vùng thứ \(index + 1) ngoài khoảng cho phép, đã kẹp lại.")
             }
             kept.append(region)
         }
