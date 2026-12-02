@@ -130,7 +130,41 @@ extension AppEnvironment {
         case .undo: return undoPlan()
         case .redo: return redoPlan()
         case .delete: return deleteSelectedPlanItem()
+        case .toggleZoomSource: Task { await toggleZoomSource() }
         }
         return true
+    }
+
+    // MARK: - Nguồn Zoom (TZ.3)
+
+    /// Nguồn Zoom đang ghim làm nền.
+    var isZoomSourceLive: Bool { show?.state.pinnedInput?.id == .zoomWindow }
+
+    /// `F5`, nút lớp, Bảng lệnh: bật thì ghim cửa sổ Zoom làm nền (lần đầu mở hộp chọn cửa sổ), tắt thì trả nền về
+    /// theo trang đang chiếu.
+    func toggleZoomSource() async {
+        if isZoomSourceLive {
+            send(.setInputLive(.zoomWindow, false))
+            return
+        }
+        guard await zoomSource.prepare() else { return }
+        content?.inputs[.zoomWindow] = zoomSource.inputRef
+        send(.setInputLive(.zoomWindow, true))
+    }
+
+    /// Sau lần thiết lập đầu (chọn cửa sổ, cắt khung): lên màn luôn như lần bấm `F5` đã định.
+    func toggleZoomSourceOnIfNeeded() async {
+        guard !isZoomSourceLive, zoomSource.isReady else { return }
+        content?.inputs[.zoomWindow] = zoomSource.inputRef
+        send(.setInputLive(.zoomWindow, true))
+    }
+
+    /// Lưu vùng cắt; đang lên màn thì ghim lại để có hiệu lực ngay.
+    func applyZoomCrop(_ crop: UnitRect) {
+        zoomSource.saveCrop(crop)
+        content?.inputs[.zoomWindow] = zoomSource.inputRef
+        if isZoomSourceLive {
+            send(.setInputLive(.zoomWindow, true))
+        }
     }
 }

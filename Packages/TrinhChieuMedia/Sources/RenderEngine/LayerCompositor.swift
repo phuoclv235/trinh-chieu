@@ -19,6 +19,8 @@ struct DrawCommand {
         case texture(any MTLTexture)
         /// Video: lấy khung mới mỗi lần vẽ; `rect` là khung của phần tử, cách đặt tính theo cỡ khung video.
         case video(VideoRef, fit: ContentFit)
+        /// Nguồn vào (TZ.3): lấy khung mới nhất mỗi lần vẽ, cắt theo `crop` rồi đặt theo `fit`.
+        case input(InputRef, fit: ContentFit)
     }
 
     let source: Source
@@ -37,9 +39,18 @@ struct DrawCommand {
         self.fit = .stretch
     }
 
+    init(input: InputRef, rect: CGRect, fit: ContentFit) {
+        source = .input(input, fit: fit)
+        self.rect = rect
+        self.fit = .stretch
+    }
+
+    /// Nội dung động (video, nguồn vào): phải vẽ lại mỗi khung.
     var hasVideo: Bool {
-        if case .video = source { return true }
-        return false
+        switch source {
+        case .video, .input: return true
+        case .texture: return false
+        }
     }
 }
 
@@ -66,6 +77,7 @@ final class LayerCompositor {
     private let blocking: Bool
     private let video: any VideoFrameProvider
     private let consumer: VideoConsumer
+    private let inputs: any InputFrameProvider
     /// Tài nguyên khung video của lần `encode` đang ghi, giữ tới khi GPU dựng xong.
     private var retainedFrames: [AnyObject] = []
 
@@ -80,8 +92,10 @@ final class LayerCompositor {
         cache: TextureCache,
         blocking: Bool,
         video: any VideoFrameProvider = StillVideoProvider.empty,
-        consumer: VideoConsumer = VideoConsumer(role: .program)
+        consumer: VideoConsumer = VideoConsumer(role: .program),
+        inputs: any InputFrameProvider = NoInputFrames()
     ) {
+        self.inputs = inputs
         self.gpu = gpu
         self.pipelines = pipelines
         self.cache = cache
@@ -283,9 +297,10 @@ final class LayerCompositor {
                 case .failed:
                     continue
                 }
-            case .input:
-                // Nguồn vào (TZ.3): PR 2 mới chụp và vẽ hình. Chưa có khung thì bỏ qua mục, lớp dưới lộ ra.
-                continue
+            case .input(let ref, let frame, let fit):
+                // Chưa từng có khung: bỏ qua mục, lớp dưới lộ ra (không tô đen). Mất hình sau đó: nguồn giữ khung cuối.
+                guard inputs.latestTexture(for: ref.id, consumer: consumer.role) != nil else { continue }
+                commands.append(DrawCommand(input: ref, rect: Self.scaled(frame, scale), fit: fit))
             }
         }
         return ResolvedLayer(commands: commands, letterbox: Self.coveringColor(target.layer, canvas: canvas))
@@ -330,6 +345,9 @@ final class LayerCompositor {
                 guard let frame = video.frame(of: ref, for: consumer, at: time) else { continue }
                 if let retain = frame.retain { retainedFrames.append(retain) }
                 resolved = Self.imageCommand(frame.texture, rect: command.rect, fit: fit)
+            case .input(let ref, let fit):
+                drawInput(ref, fit: fit, rect: command.rect, encoder: encoder, origin: origin, targetSize: targetSize)
+                continue
             }
             guard case .texture(let texture) = resolved.source else { continue }
             pipelines.drawQuad(
@@ -340,6 +358,29 @@ final class LayerCompositor {
                 fit: resolved.fit
             )
         }
+    }
+
+    /// Vẽ khung nguồn vào có vùng cắt: kéo giãn cả texture rồi giới hạn vùng vẽ bằng scissor đúng phần cắt.
+    private func drawInput(
+        _ ref: InputRef, fit: ContentFit, rect: CGRect, encoder: any MTLRenderCommandEncoder, origin: CGPoint,
+        targetSize: CGSize
+    ) {
+        guard let frame = inputs.latestTexture(for: ref.id, consumer: consumer.role) else { return }
+        if let retain = frame.retain { retainedFrames.append(retain) }
+        let size = CGSize(width: frame.texture.width, height: frame.texture.height)
+        guard
+            let placement = CroppedPlacement.make(
+                textureSize: size, crop: ref.crop, rect: rect.offsetBy(dx: origin.x, dy: origin.y), fit: fit)
+        else { return }
+        let bounds = CGRect(origin: .zero, size: targetSize)
+        let clip = placement.visibleRect.intersection(bounds).integral.intersection(bounds)
+        guard !clip.isNull, clip.width >= 1, clip.height >= 1 else { return }
+        encoder.setScissorRect(
+            MTLScissorRect(x: Int(clip.minX), y: Int(clip.minY), width: Int(clip.width), height: Int(clip.height)))
+        pipelines.drawQuad(
+            encoder, texture: frame.texture, rect: placement.textureRect, targetSize: targetSize, fit: .stretch)
+        encoder.setScissorRect(
+            MTLScissorRect(x: 0, y: 0, width: Int(targetSize.width), height: Int(targetSize.height)))
     }
 
     private func drawLayerOffscreen(

@@ -33,6 +33,11 @@ struct SignalFlowBlock: View {
         let layers = LayerSummary(environment: environment)
         let programOn = environment.outputs.attached[.program] != nil
         let stageOn = environment.outputs.attached[.stage] != nil
+        let zoomLive = environment.isZoomSourceLive
+        let zoomLost: Bool = {
+            if case .lost = environment.zoomSource.phase { return true }
+            return false
+        }()
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Signal flow").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
@@ -59,6 +64,16 @@ struct SignalFlowBlock: View {
                     ) {
                         environment.clearAudio()
                     }
+                    LayerNode(
+                        title: "Zoom source", detail: environment.zoomSource.detail(isLive: zoomLive), keys: "F5",
+                        isOn: zoomLive, help: "Turn the Zoom source on or off as the background",
+                        enabledWhenOff: true, isProblem: zoomLost, peek: environment.zoomSource.previewImage,
+                        onHoverChange: { hovering in
+                            if hovering { Task { await environment.zoomSource.refreshPreview() } }
+                        }
+                    ) {
+                        Task { await environment.toggleZoomSource() }
+                    }
                 }
                 .frame(width: 136)
                 FlowWires(
@@ -66,6 +81,7 @@ struct SignalFlowBlock: View {
                         .init(fromRow: 0, toOutput: 0, isOn: layers.text != nil && programOn),
                         .init(fromRow: 1, toOutput: 0, isOn: layers.background != nil && programOn),
                         .init(fromRow: 0, toOutput: 1, isOn: layers.text != nil && stageOn),
+                        .init(fromRow: 3, toOutput: 0, isOn: zoomLive && programOn),
                     ],
                     stubRow: 2
                 )
@@ -78,7 +94,7 @@ struct SignalFlowBlock: View {
                 .padding(.top, 10)
                 .frame(width: 112, alignment: .top)
             }
-            .frame(height: 148, alignment: .top)
+            .frame(height: 200, alignment: .top)
             Button {
                 environment.send(.clearAll)
             } label: {
@@ -140,18 +156,27 @@ private struct LayerNode: View {
     let keys: String
     let isOn: Bool
     let help: LocalizedStringKey
+    /// Bấm được cả khi lớp đang tắt (Nguồn Zoom: bấm để bật).
+    var enabledWhenOff = false
+    /// Có vấn đề (mất hình): đèn và dòng phụ màu muộn.
+    var isProblem = false
+    /// Ảnh xem trước nhỏ khi rê chuột (Nguồn Zoom), có cả khi chưa lên màn.
+    var peek: CGImage?
+    var onHoverChange: ((Bool) -> Void)?
     let action: () -> Void
     @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                Lamp(style: isOn ? .breathing(Palette.accent) : .idle)
+                Lamp(style: isProblem ? .steady(Palette.late) : isOn ? .breathing(Palette.accent) : .idle)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title).font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(isOn ? Palette.text : Palette.text3)
-                    Text(verbatim: detail).font(Typography.small).foregroundStyle(Palette.text3)
-                        .lineLimit(1).truncationMode(.tail)
+                    Text(verbatim: detail).font(Typography.small).foregroundStyle(
+                        isProblem ? Palette.late : Palette.text3
+                    )
+                    .lineLimit(1).truncationMode(.tail)
                 }
                 Spacer(minLength: 0)
                 KeyCap(keys: keys, bare: true)
@@ -168,8 +193,27 @@ private struct LayerNode: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!isOn)
-        .onHover { isHovered = $0 }
+        .disabled(!isOn && !enabledWhenOff)
+        .onHover { hovering in
+            isHovered = hovering
+            onHoverChange?(hovering)
+        }
+        .overlay(alignment: .trailing) {
+            if isHovered, let peek {
+                Image(decorative: peek, scale: 1)
+                    .resizable()
+                    .aspectRatio(16 / 9, contentMode: .fill)
+                    .frame(width: 176, height: 99)
+                    .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1)
+                    )
+                    .shadow(radius: 12)
+                    .offset(x: -(136 + 8))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
         .help(Text(help) + Text(verbatim: " (\(keys))"))
         .accessibilityLabel(Text(help))
         .accessibilityValue(Text(verbatim: detail))

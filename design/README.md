@@ -242,3 +242,7 @@ Chữ của điều khiển bị tắt (`--text-disabled`) không tính, theo mi
 - Ảnh chụp trên Linux nên phông A hiện thành Inter; trên Mac là San Francisco.
 - Ảnh chụp là khung tĩnh (tắt hiệu ứng); mở tệp HTML để thấy đèn thở và dòng chảy trên dây.
 - Lời "Đấng Chăn Giữ Tôi" là văn bản mẫu phỏng theo Thi Thiên 23, không trích sách Thánh Ca. Câu Kinh Thánh trích Bản Truyền Thống 1925. Số thánh ca là số mẫu, chưa đối chiếu sách Thánh Ca. Bản Hiệu Đính 2010 chỉ xuất hiện tên, không có chữ.
+
+## TZ.3 Nguồn Zoom (mẫu, PR 2)
+
+Theo `plans/giai-doan-1b/TZ.3-nguon-zoom.md`. `zoom-source.html`: hộp chọn cửa sổ Zoom, khung cắt (bốn cạnh kéo được, "Bỏ thanh trên và dưới của Zoom" đặt sẵn 8% trên, 10% dưới, khoá 16:9), xin quyền Ghi màn hình, quyền bị từ chối, Zoom chưa mở. Ảnh `zoom-source-{chon,cat,quyen,tu-choi,chua-mo}-1280-toi.png` chụp bằng Chrome không giao diện trên Mac. Nút lớp "Nguồn Zoom" trong Luồng tín hiệu theo mẫu `live.html` của T1.17 (Nguồn Zoom là một mục trong khung Media, trạng thái "Media: Nguồn Zoom trên nền").

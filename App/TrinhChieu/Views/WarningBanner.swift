@@ -8,7 +8,12 @@ struct WarningBanner: View {
     @State private var showsAll = false
 
     var body: some View {
-        let warnings = environment.warnings.warnings(library: environment.library, outputs: environment.outputs)
+        let zoomLost: Bool = {
+            guard environment.isZoomSourceLive, case .lost = environment.zoomSource.phase else { return false }
+            return true
+        }()
+        let warnings = environment.warnings.warnings(
+            library: environment.library, outputs: environment.outputs, zoomLostWhileLive: zoomLost)
         if let first = warnings.first {
             HStack(spacing: 12) {
                 Image(systemName: "exclamationmark.triangle")
@@ -64,6 +69,11 @@ struct WarningBanner: View {
             FilePicker.revealInFinder(url)
         case .unhideApp:
             NSApp.unhide(nil)
+        case .chooseZoomWindow:
+            Task {
+                await environment.zoomSource.refreshWindows(autoSelect: false)
+                environment.zoomSource.isPresentingSetup = true
+            }
         }
     }
 
@@ -77,6 +87,7 @@ func remedyTitle(_ remedy: AppWarning.Remedy) -> LocalizedStringKey {
     case .chooseScreens: return "Choose screens again"
     case .revealInFinder: return "Show file in Finder"
     case .unhideApp: return "Show the app again"
+    case .chooseZoomWindow: return "Choose the window again"
     }
 }
 

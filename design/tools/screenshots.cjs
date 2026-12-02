@@ -78,6 +78,12 @@ const SHOTS = [
   { file: "live", name: "live-media-co-gian-a", state: "m-resize", query: "layout=a", sizes: [MAC[2]] },
   { file: "live", name: "live-media-co-gian-b", state: "m-resize", query: "layout=b", sizes: [MAC[0]] },
   { file: "live", name: "live-media-an", state: "m-hidden", sizes: [MAC[0]] },
+  // TZ.3: Nguồn Zoom
+  { file: "zoom-source", name: "zoom-source-chon", sizes: [MAC[0]] },
+  { file: "zoom-source", name: "zoom-source-cat", state: "crop", sizes: [MAC[0]] },
+  { file: "zoom-source", name: "zoom-source-quyen", state: "permission", sizes: [MAC[0]] },
+  { file: "zoom-source", name: "zoom-source-tu-choi", state: "denied", sizes: [MAC[0]] },
+  { file: "zoom-source", name: "zoom-source-chua-mo", state: "no-zoom", sizes: [MAC[0]] },
 ];
 const only = process.argv.slice(2);
 (async () => {
