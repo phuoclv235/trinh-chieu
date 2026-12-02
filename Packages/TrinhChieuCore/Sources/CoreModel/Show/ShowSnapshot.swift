@@ -4,9 +4,10 @@ import Foundation
 /// trường vào `ShowState` thì phải quyết có khôi phục hay không (test `ShowSnapshotCoverageTests` đỏ nếu quên).
 ///
 /// Khôi phục: chương trình, mục đang chọn, vị trí đang chiếu, các lớp, nguồn vào ghim, Cảnh đầu ra, cài đặt phụ đề
-/// (nơi hiện, ngôn ngữ, kiểu), Khoá khi đang nhóm, tắt tiếng media, lớp Âm thanh và hàng chờ, thiết lập trình chiếu.
+/// (nơi hiện, ngôn ngữ, kiểu), Khoá khi đang nhóm, tắt tiếng media, lớp Âm thanh và hàng chờ, thiết lập trình chiếu,
+/// hẹn giờ tự sang trang (ở trạng thái tạm dừng).
 /// Không khôi phục (``ShowSnapshot/notRestoredFields``): Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy, mốc
-/// xoá có mờ, media vừa tự nhả.
+/// xoá có mờ, media vừa tự nhả, cảnh báo hành động lỗi.
 public struct ShowSnapshot: Sendable, Equatable {
     public static let currentVersion = 1
 
@@ -32,15 +33,17 @@ public struct ShowSnapshot: Sendable, Equatable {
     public var audioQueue: [MediaID]
     /// Đồng hồ (TD.5): chỉ lưu mốc, nên khôi phục là chạy tiếp đúng giờ.
     public var timers: [Int: TimerState]
+    /// Hẹn giờ tự sang trang (TD.4). Khôi phục ở trạng thái tạm dừng: không tự chạy khi chưa ai nhìn.
+    public var autoAdvance: AutoAdvanceState?
 
     /// Trường của ``ShowState`` được khôi phục.
     public static let restoredFields: Set<String> = [
         "activePlanID", "selected", "live", "layers", "settings", "looks", "captions", "pinnedInput",
-        "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers",
+        "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers", "autoAdvance",
     ]
     /// Trường của ``ShowState`` cố ý không khôi phục: mở lại luôn về mặc định.
     public static let notRestoredFields: Set<String> = [
-        "isFrozen", "isRehearsal", "releasedBackgroundOverride", "lastClear",
+        "isFrozen", "isRehearsal", "releasedBackgroundOverride", "lastClear", "failedActions",
     ]
     /// Trường của ``CaptionState`` được khôi phục; `isRunning`, `isPaused`, `frame` về mặc định (phiên dịch tốn tiền
     /// và cần micro, người trực bật lại).
@@ -67,6 +70,7 @@ public struct ShowSnapshot: Sendable, Equatable {
         audio = state.audio
         audioQueue = state.audioQueue
         timers = state.timers
+        autoAdvance = state.autoAdvance
     }
 
     /// Hai ảnh chụp cùng nội dung, bỏ qua lúc ghi: sổ trạng thái dùng để không ghi lại khi không có gì đổi.
@@ -230,6 +234,7 @@ extension ShowSnapshot: Codable {
         case audio
         case audioQueue
         case timers
+        case autoAdvance
     }
 
     /// Phần tử hỏng hoặc loại lạ (bản sau thêm) thì bỏ, phần còn lại vẫn đọc.
@@ -278,6 +283,12 @@ extension ShowSnapshot: Codable {
         timers = Self.keyed(validTimers) { name in
             Int(name).flatMap { TimerState.slots.contains($0) ? $0 : nil }
         }
+        // Số giây còn lại ngoài khoảng nhận (tệp bị sửa tay): bỏ hẹn giờ.
+        let auto = try container.decodeIfPresent(Lossy<AutoAdvanceState>.self, forKey: .autoAdvance)?.value
+        autoAdvance = auto.flatMap { value in
+            value.remaining.isFinite && value.remaining >= 0
+                && value.remaining <= SlideAction.autoAdvanceRange.upperBound ? value : nil
+        }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -302,6 +313,7 @@ extension ShowSnapshot: Codable {
         try container.encode(audioQueue, forKey: .audioQueue)
         let rawTimers = Dictionary(uniqueKeysWithValues: timers.map { (String($0.key), $0.value) })
         try container.encode(rawTimers, forKey: .timers)
+        try container.encodeIfPresent(autoAdvance, forKey: .autoAdvance)
     }
 
     private static func keyed<Key: Hashable, Value>(_ raw: [String: Value], _ key: (String) -> Key?) -> [Key: Value] {
@@ -421,7 +433,22 @@ extension ShowSnapshot {
             }
         }
         state.timers = timers
+        state.autoAdvance = restoredAutoAdvance(live: state.live)
         return (state, dropped)
+    }
+
+    /// Hẹn giờ tự sang trang khi mở lại: chỉ khi đúng trang đó vẫn đang chiếu; tạm dừng với phần còn lại tính tới
+    /// ``savedAt``, người trực bấm chạy tiếp.
+    private func restoredAutoAdvance(live: LivePosition?) -> AutoAdvanceState? {
+        guard var auto = autoAdvance, let live, live.slideID == auto.slideID else {
+            return nil
+        }
+        let left = auto.remaining(at: savedAt)
+        let range = SlideAction.autoAdvanceRange
+        auto.remaining = left.isFinite ? min(max(left, 0), range.upperBound) : 0
+        auto.dueAt = nil
+        auto.isPausedByUser = true
+        return auto
     }
 
     /// Lớp nền đang ghim (nguồn vào hoặc media): giữ nền theo trang nằm dưới; media ghim không còn thì lớp nền trở lại

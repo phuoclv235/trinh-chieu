@@ -54,6 +54,10 @@ struct FuzzRandom: RandomNumberGenerator {
     let audio: MediaID = "fedcba987654"
     let image: MediaID = "0123456789ab"
     let missing: MediaID = "999999999999"
+    /// Bộ ba trang mang hành động và hẹn giờ 1 giây (TD.4): trang cuối về trang đầu, nên tự chạy vòng mãi.
+    let loop: Presentation
+    let macro: Macro
+    let missingMacro = UUID(hashing: "fuzz:macro:missing")
     /// Bài hát và media đang bị xoá khỏi thư viện (giả lập người dùng xoá giữa buổi).
     var removed = false
 
@@ -62,6 +66,33 @@ struct FuzzRandom: RandomNumberGenerator {
         library.provider.mediaURLs[image] = URL(fileURLWithPath: "/tmp/0123456789ab.png")
         let crop = UnitRect(x: 0, y: 0.1, width: 1, height: 0.8)
         library.provider.inputs[.zoomWindow] = InputRef(id: .zoomWindow, crop: crop)
+        let look = OutputLook.BuiltIn.allCases.map(\.id).first ?? UUID()
+        macro = Macro(
+            id: UUID(hashing: "fuzz:macro"), name: "Mở đầu",
+            steps: [.setTimer(1, .countUp), .startTimer(1), .playAudio(missing, loop: false), .clearLayer(.overlay)])
+        library.provider.macros[macro.id] = macro
+        let first = Slide(
+            id: UUID(hashing: "fuzz:loop:1"),
+            actions: [
+                .playAudio(audio, loop: true), .setLook(.program, lookID: look), .autoAdvance(after: 1, then: .next),
+            ])
+        let second = Slide(
+            id: UUID(hashing: "fuzz:loop:2"),
+            actions: [
+                .runMacro(macro.id), .runMacro(missingMacro), .setLayerMedia(.background, missing),
+                .autoAdvance(after: 1, then: .next),
+            ])
+        let third = Slide(
+            id: UUID(hashing: "fuzz:loop:3"),
+            actions: [.setLayerMedia(.overlay, image), .autoAdvance(after: 1, then: .firstSlideOfItem)])
+        let group = SlideGroup(
+            id: UUID(hashing: "fuzz:loop:group"), label: GroupLabel(kind: .custom, custom: "Thông báo"),
+            slides: [first, second, third])
+        let created = Date(timeIntervalSince1970: 1_700_000_000)
+        loop = Presentation(
+            id: UUID(hashing: "fuzz:loop"), kind: .generic, title: "Thông báo", createdAt: created,
+            modifiedAt: created, groups: [group])
+        library.provider.presentations[loop.id] = loop
         controller = ShowController(
             provider: library.provider, sink: sink, resolver: SceneResolver(), log: InMemoryServiceLog(),
             clock: clock)
@@ -84,7 +115,7 @@ struct FuzzRandom: RandomNumberGenerator {
 /// Bộ sinh lệnh: mọi case của `ShowCommand`, tham số trộn hợp lệ, không tồn tại và biên.
 @MainActor enum FuzzCommands {
     /// Số loại lệnh. Thêm case vào `ShowCommand` mà quên ở đây thì `kind(of:)` không biên dịch.
-    static let kindCount = 32
+    static let kindCount = 35
 
     /// Chỉ số loại của lệnh. `switch` vét cạn: trình biên dịch báo khi có case mới.
     static func kind(of command: ShowCommand) -> Int {
@@ -121,6 +152,9 @@ struct FuzzRandom: RandomNumberGenerator {
         case .startTimer: return 29
         case .pauseTimer: return 30
         case .resetTimer: return 31
+        case .runMacro: return 32
+        case .setAutoAdvancePaused: return 33
+        case .cancelAutoAdvance: return 34
         }
     }
 
@@ -137,7 +171,7 @@ struct FuzzRandom: RandomNumberGenerator {
         case 1:
             return .selectItem(source(&rng, world))
         case 2:
-            return .goLive(source(&rng, world), slideIndex: rng.pick(indexes))
+            return .goLive(source(&rng, world), slideIndex: rng.pick(indexes), runActions: rng.chance(80))
         case 3:
             return .next
         case 4:
@@ -214,8 +248,14 @@ struct FuzzRandom: RandomNumberGenerator {
             return .startTimer(rng.pick(timerSlots))
         case 30:
             return .pauseTimer(rng.pick(timerSlots))
-        default:
+        case 31:
             return .resetTimer(rng.pick(timerSlots))
+        case 32:
+            return .runMacro(rng.pick([world.macro.id, world.missingMacro]))
+        case 33:
+            return .setAutoAdvancePaused(bool)
+        default:
+            return .cancelAutoAdvance
         }
     }
 
@@ -233,6 +273,7 @@ struct FuzzRandom: RandomNumberGenerator {
             .planItem(planID: UUID(hashing: "fuzz:plan"), itemID: fixedID(202)),
             .scripture(translation: "vi1925", reference: "Giăng 3:16"), .scripture(translation: "", reference: ""),
             .media(library.media), .media(world.image), .media(world.audio), .media(world.missing),
+            .presentation(id: world.loop.id, arrangementID: nil), .presentation(id: world.loop.id, arrangementID: nil),
         ]
         return rng.pick(items + others)
     }
@@ -400,6 +441,21 @@ struct FuzzFailure: CustomStringConvertible {
             if let until = audio.fadeOutUntil, !until.timeIntervalSinceReferenceDate.isFinite {
                 return "mốc mờ dần âm thanh không hữu hạn"
             }
+        }
+        if let auto = state.autoAdvance {
+            let range = 0...SlideAction.autoAdvanceRange.upperBound
+            guard auto.remaining.isFinite, range.contains(auto.remaining) else {
+                return "hẹn giờ tự sang trang còn \(auto.remaining) giây"
+            }
+            if auto.isPausedByUser, !auto.isPaused {
+                return "hẹn giờ bị người trực tạm dừng mà vẫn chạy"
+            }
+            if state.isFrozen, !auto.isPaused {
+                return "đang Đóng băng mà hẹn giờ vẫn chạy"
+            }
+        }
+        if state.failedActions.count > ShowController.maxActionCommands + SlideAction.maxPerSlide {
+            return "\(state.failedActions.count) cảnh báo hành động"
         }
         if let clear = state.lastClear, !clear.duration.isFinite || clear.duration < 0 {
             return "thời lượng mờ khi xoá \(clear.duration)"

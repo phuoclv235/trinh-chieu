@@ -76,8 +76,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     case loadPlan(planID: UUID?)
     /// Hiện lưới trang của nguồn, không lên màn.
     case selectItem(LiveSource)
-    /// `slideIndex` là chỉ số trong `SlideSequence` của nguồn.
-    case goLive(LiveSource, slideIndex: Int)
+    /// `slideIndex` là chỉ số trong `SlideSequence` của nguồn. `runActions` (TD.4): `false` là chiếu "trần" (`⌥` bấm
+    /// thẻ trang), hành động theo trang không chạy. JSON thiếu `runActions` là `true`.
+    case goLive(LiveSource, slideIndex: Int, runActions: Bool = true)
     case next
     case previous
     /// Xoá một lớp (TD.3): lớp mờ dần trong `fade` giây; `nil` là theo ``ShowSettings/clearFadeDuration``, 0 là cắt
@@ -132,6 +133,13 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     case pauseTimer(Int)
     /// Về đầu và dừng, giữ kiểu đã đặt.
     case resetTimer(Int)
+    /// Chạy một Thao tác nhanh (TD.4): các bước chạy lần lượt, một lần xuất cảnh. Không tìm thấy:
+    /// `.ignored(.notFound)`.
+    case runMacro(UUID)
+    /// Tạm dừng (`true`) hoặc chạy tiếp hẹn giờ tự sang trang đang chờ. Không có hẹn giờ: `.ignored(.nothingLive)`.
+    case setAutoAdvancePaused(Bool)
+    /// Huỷ hẹn giờ tự sang trang đang chờ; trang vẫn trên màn.
+    case cancelAutoAdvance
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -156,6 +164,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case media
         case slot
         case setup
+        case runActions
+        case macroID
     }
 
     private enum Kind: String, Codable {
@@ -191,6 +201,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case startTimer
         case pauseTimer
         case resetTimer
+        case runMacro
+        case setAutoAdvancePaused
+        case cancelAutoAdvance
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -209,7 +222,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .selectItem(try container.decode(LiveSource.self, forKey: .source))
         case .goLive:
             let source = try container.decode(LiveSource.self, forKey: .source)
-            self = .goLive(source, slideIndex: try container.decode(Int.self, forKey: .slideIndex))
+            let slideIndex = try container.decode(Int.self, forKey: .slideIndex)
+            let runActions = try container.decodeIfPresent(Bool.self, forKey: .runActions) ?? true
+            self = .goLive(source, slideIndex: slideIndex, runActions: runActions)
         case .next:
             self = .next
         case .previous:
@@ -277,6 +292,12 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .pauseTimer(try container.decode(Int.self, forKey: .slot))
         case .resetTimer:
             self = .resetTimer(try container.decode(Int.self, forKey: .slot))
+        case .runMacro:
+            self = .runMacro(try container.decode(UUID.self, forKey: .macroID))
+        case .setAutoAdvancePaused:
+            self = .setAutoAdvancePaused(try container.decode(Bool.self, forKey: .enabled))
+        case .cancelAutoAdvance:
+            self = .cancelAutoAdvance
         }
     }
 
@@ -289,10 +310,14 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .selectItem(let source):
             try container.encode(Kind.selectItem, forKey: .type)
             try container.encode(source, forKey: .source)
-        case .goLive(let source, let slideIndex):
+        case .goLive(let source, let slideIndex, let runActions):
             try container.encode(Kind.goLive, forKey: .type)
             try container.encode(source, forKey: .source)
             try container.encode(slideIndex, forKey: .slideIndex)
+            if !runActions {
+                // Chỉ ghi khi khác mặc định: JSON của lệnh thường giữ y như trước TD.4.
+                try container.encode(runActions, forKey: .runActions)
+            }
         case .next:
             try container.encode(Kind.next, forKey: .type)
         case .previous:
@@ -386,6 +411,14 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .resetTimer(let slot):
             try container.encode(Kind.resetTimer, forKey: .type)
             try container.encode(slot, forKey: .slot)
+        case .runMacro(let id):
+            try container.encode(Kind.runMacro, forKey: .type)
+            try container.encode(id, forKey: .macroID)
+        case .setAutoAdvancePaused(let enabled):
+            try container.encode(Kind.setAutoAdvancePaused, forKey: .type)
+            try container.encode(enabled, forKey: .enabled)
+        case .cancelAutoAdvance:
+            try container.encode(Kind.cancelAutoAdvance, forKey: .type)
         }
     }
 }
