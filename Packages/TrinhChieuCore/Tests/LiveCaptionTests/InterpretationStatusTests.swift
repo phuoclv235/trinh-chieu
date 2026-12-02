@@ -132,7 +132,7 @@ struct InterpretationSettingsTests {
         let text = """
             {"holdSeconds": 99, "spokenLanguages": ["fr", "en", "en"], "mode": "unknown",
              "outputLanguages": {"program": "en", "moon": "vi", "stage": "xx"},
-             "channels": {"single": {"_0": 900}}, "autoRest": "yes", "translationModel": "   ",
+             "channels": {"single": {"_0": 5000}}, "autoRest": "yes", "translationModel": "   ",
              "scriptureTranslations": {"vi": "  vi1925 ", "fr": "lsg", "en": ""},
              "inputDeviceID": "", "stabilizer": {"stableFor": -1}}
             """
@@ -148,6 +148,8 @@ struct InterpretationSettingsTests {
         #expect(settings.scriptureTranslations == [.vietnamese: "vi1925"])
         #expect(settings.inputDeviceID == nil)
         #expect(settings.stabilizer == defaults.stabilizer)
+        // Kênh lớn của card tiếng nhiều kênh (Dante, MADI) vẫn hợp lệ.
+        #expect(InterpretationSettings(channels: .pair(100, 101)).channels == .pair(100, 101))
         #expect(InterpretationSettings(holdSeconds: -3).holdSeconds == 0)
         #expect(InterpretationSettings(holdSeconds: .nan).holdSeconds == 0)
         #expect(InterpretationSettings(spokenLanguages: []).spokenLanguages == InterpretationSettings.defaultLanguages)

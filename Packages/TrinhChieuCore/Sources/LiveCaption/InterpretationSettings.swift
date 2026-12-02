@@ -151,7 +151,7 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
     }
 
     static func valid(_ channels: ChannelSelection) -> Bool {
-        channels.channels.allSatisfy { (0..<64).contains($0) }
+        channels.channels.allSatisfy { (0..<AudioFormatConverter.maxChannels).contains($0) }
     }
 
     static func clean(_ text: String?) -> String? {
