@@ -1,0 +1,453 @@
+import Foundation
+import Testing
+
+@testable import CoreModel
+
+// TR.1 mục 1: bộ thử lệnh ngẫu nhiên cho `ShowController` với bộ dựng cảnh thật. Cùng hạt giống thì cùng chuỗi lệnh
+// trên mọi máy. Chạy dài: TRINHCHIEU_FUZZ_SEEDS (số hạt giống ngẫu nhiên), TRINHCHIEU_FUZZ_STEPS (số lệnh mỗi hạt).
+// Tái hiện một lỗi: `ShowFuzz.replay(seed:steps:)` với hạt giống in trong log.
+
+/// SplitMix64: bộ sinh số có hạt giống, giống nhau trên mọi máy.
+struct FuzzRandom: RandomNumberGenerator {
+    var state: UInt64
+
+    init(seed: UInt64) {
+        state = seed
+    }
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+
+    mutating func chance(_ percent: Int) -> Bool {
+        Int.random(in: 0..<100, using: &self) < percent
+    }
+
+    mutating func pick<T>(_ values: [T]) -> T {
+        values[Int.random(in: 0..<values.count, using: &self)]
+    }
+}
+
+/// Nơi nhận cảnh chỉ giữ lần giao cuối, để chạy hàng nghìn lệnh không tốn bộ nhớ.
+@MainActor final class FuzzSink: SceneSink {
+    var lastOutput: ScenePublication?
+    var outputCount = 0
+
+    func publishToOutputs(_ publication: ScenePublication) {
+        lastOutput = publication
+        outputCount += 1
+    }
+
+    func publishToPreview(_ publication: ScenePublication) {}
+}
+
+/// Thư viện mẫu, bộ dựng cảnh thật, đồng hồ giả, thêm một tệp âm thanh, một ảnh và Nguồn Zoom.
+@MainActor final class FuzzWorld {
+    let library = SampleLibrary()
+    let sink = FuzzSink()
+    let clock = FakeClock()
+    let controller: ShowController
+    let audio: MediaID = "fedcba987654"
+    let image: MediaID = "0123456789ab"
+    let missing: MediaID = "999999999999"
+    /// Bài hát và media đang bị xoá khỏi thư viện (giả lập người dùng xoá giữa buổi).
+    var removed = false
+
+    init() {
+        library.provider.mediaURLs[audio] = URL(fileURLWithPath: "/tmp/fedcba987654.mp3")
+        library.provider.mediaURLs[image] = URL(fileURLWithPath: "/tmp/0123456789ab.png")
+        let crop = UnitRect(x: 0, y: 0.1, width: 1, height: 0.8)
+        library.provider.inputs[.zoomWindow] = InputRef(id: .zoomWindow, crop: crop)
+        controller = ShowController(
+            provider: library.provider, sink: sink, resolver: SceneResolver(), log: InMemoryServiceLog(),
+            clock: clock)
+    }
+
+    /// Xoá hoặc trả lại bài hát và video mẫu, rồi báo bộ điều khiển.
+    func toggleLibrary() {
+        removed.toggle()
+        if removed {
+            library.provider.presentations[library.song.id] = nil
+            library.provider.mediaURLs[library.media] = nil
+        } else {
+            library.provider.presentations[library.song.id] = library.song
+            library.provider.mediaURLs[library.media] = URL(fileURLWithPath: "/tmp/abcdef012345.mp4")
+        }
+        controller.send(.contentDidChange(ids: [library.song.id, library.media.contentUUID]))
+    }
+}
+
+/// Bộ sinh lệnh: mọi case của `ShowCommand`, tham số trộn hợp lệ, không tồn tại và biên.
+@MainActor enum FuzzCommands {
+    /// Số loại lệnh. Thêm case vào `ShowCommand` mà quên ở đây thì `kind(of:)` không biên dịch.
+    static let kindCount = 28
+
+    /// Chỉ số loại của lệnh. `switch` vét cạn: trình biên dịch báo khi có case mới.
+    static func kind(of command: ShowCommand) -> Int {
+        switch command {
+        case .loadPlan: return 0
+        case .selectItem: return 1
+        case .goLive: return 2
+        case .next: return 3
+        case .previous: return 4
+        case .clearLayer: return 5
+        case .clearAll: return 6
+        case .setFreeze: return 7
+        case .setRehearsal: return 8
+        case .contentDidChange: return 9
+        case .setLook: return 10
+        case .setCaptionsRunning: return 11
+        case .setCaptionsPaused: return 12
+        case .setCaptionsVisible: return 13
+        case .setCaptionLanguage: return 14
+        case .setCaptionStyle: return 15
+        case .updateCaptions: return 16
+        case .clearCaptions: return 17
+        case .setInputLive: return 18
+        case .setMediaMuted: return 19
+        case .setLocked: return 20
+        case .playAudio: return 21
+        case .setAudioPaused: return 22
+        case .stopAudio: return 23
+        case .seekAudio: return 24
+        case .setAudioQueue: return 25
+        case .advanceAudio: return 26
+        case .setLayerMedia: return 27
+        }
+    }
+
+    static let doubles: [Double] = [0, 0.3, 0.5, 1, 2.5, 3, 100, -1, -0.0, .nan, .infinity, -.infinity, 1e300]
+    static let indexes: [Int] = [-1, 0, 1, 2, 3, 4, 5, 10_000, Int.min, Int.max]
+
+    static func command(_ kind: Int, rng: inout FuzzRandom, world: FuzzWorld) -> ShowCommand {
+        let library = world.library
+        let bool = rng.chance(50)
+        switch kind {
+        case 0:
+            return .loadPlan(planID: rng.pick([library.plan.id, UUID(hashing: "fuzz:\(rng.next())"), nil]))
+        case 1:
+            return .selectItem(source(&rng, world))
+        case 2:
+            return .goLive(source(&rng, world), slideIndex: rng.pick(indexes))
+        case 3:
+            return .next
+        case 4:
+            return .previous
+        case 5:
+            return .clearLayer(rng.pick(LayerKind.allCases), fade: rng.pick([nil] + doubles.map { $0 }))
+        case 6:
+            return .clearAll
+        case 7:
+            return .setFreeze(bool)
+        case 8:
+            return .setRehearsal(bool)
+        case 9:
+            let many = Set((0..<200).map { UUID(hashing: "fuzz:id:\($0)") })
+            let ids: Set<UUID> = rng.pick([[], [library.song.id], [library.short.id, library.theme.id], many])
+            return .contentDidChange(ids: ids)
+        case 10:
+            let looks = OutputLook.BuiltIn.allCases.map(\.id) + [UUID(hashing: "fuzz:look")]
+            return .setLook(rng.pick(OutputTarget.allCases), lookID: rng.pick(looks))
+        case 11:
+            return .setCaptionsRunning(bool)
+        case 12:
+            return .setCaptionsPaused(bool)
+        case 13:
+            return .setCaptionsVisible(rng.pick(OutputTarget.allCases), bool)
+        case 14:
+            let language = rng.pick(["vi", "en", "", String(repeating: "x", count: 1_000)])
+            return .setCaptionLanguage(rng.pick(OutputTarget.allCases), language)
+        case 15:
+            return .setCaptionStyle(rng.pick(OutputTarget.allCases), rng.pick(CaptionStyle.allCases))
+        case 16:
+            let long = Array(repeating: "Ha-lê-lu-gia", count: 1_000)
+            let lines: [String: [String]] = rng.pick([
+                [:], ["vi": ["A-men"]], ["vi": ["Dòng một", "Dòng hai"], "en": ["Amen"]], ["vi": [""]],
+                ["vi": long],
+            ])
+            return .updateCaptions(CaptionFrameSnapshot(lines: lines))
+        case 17:
+            return .clearCaptions
+        case 18:
+            return .setInputLive(rng.pick([.zoomWindow, InputSourceID(rawValue: "camera-khong-co")]), bool)
+        case 19:
+            return .setMediaMuted(bool)
+        case 20:
+            return .setLocked(bool)
+        case 21:
+            return .playAudio(media(&rng, world), loop: bool)
+        case 22:
+            return .setAudioPaused(bool)
+        case 23:
+            return .stopAudio(fade: rng.pick(doubles))
+        case 24:
+            return .seekAudio(to: rng.pick(doubles))
+        case 25:
+            let queue: [MediaID] = rng.pick([
+                [], [world.audio], Array(repeating: world.audio, count: 1_000),
+                [world.audio, world.missing, library.media, world.image],
+            ])
+            return .setAudioQueue(queue)
+        case 26:
+            let current = world.controller.state.audio?.playbackID
+            return .advanceAudio(playbackID: rng.chance(70) ? current ?? UUID() : UUID(hashing: "fuzz:play"))
+        default:
+            let layer = rng.pick([LayerKind.background, .overlay, .slide, .message])
+            let id: MediaID? = rng.chance(20) ? nil : media(&rng, world)
+            return .setLayerMedia(layer, id)
+        }
+    }
+
+    static func media(_ rng: inout FuzzRandom, _ world: FuzzWorld) -> MediaID {
+        rng.pick([world.audio, world.image, world.library.media, world.missing, ""])
+    }
+
+    static func source(_ rng: inout FuzzRandom, _ world: FuzzWorld) -> LiveSource {
+        let library = world.library
+        let items = (201...207).map { library.planItem($0) }
+        let others: [LiveSource] = [
+            library.songSource, .presentation(id: library.short.id, arrangementID: nil),
+            .presentation(id: library.song.id, arrangementID: UUID(hashing: "fuzz:arrangement")),
+            .presentation(id: UUID(hashing: "fuzz:missing"), arrangementID: nil),
+            .planItem(planID: UUID(hashing: "fuzz:plan"), itemID: fixedID(202)),
+            .scripture(translation: "vi1925", reference: "Giăng 3:16"), .scripture(translation: "", reference: ""),
+            .media(library.media), .media(world.image), .media(world.audio), .media(world.missing),
+        ]
+        return rng.pick(items + others)
+    }
+}
+
+/// Lỗi bất biến tìm được: đủ để dán vào một test tái hiện.
+struct FuzzFailure: CustomStringConvertible {
+    var seed: UInt64
+    var step: Int
+    var message: String
+    var recent: [ShowCommand]
+
+    var description: String {
+        let encoder = ShowCommand.makeEncoder()
+        let lines = recent.map { command in
+            (try? encoder.encode(command)).map { String(decoding: $0, as: UTF8.self) } ?? "\(command)"
+        }
+        return "Hạt giống \(seed), lệnh thứ \(step): \(message)\n20 lệnh cuối:\n" + lines.joined(separator: "\n")
+    }
+}
+
+@MainActor enum ShowFuzz {
+    /// Chạy `steps` lệnh với hạt giống `seed`; `nil` khi mọi bất biến đúng.
+    static func replay(seed: UInt64, steps: Int) -> FuzzFailure? {
+        var rng = FuzzRandom(seed: seed)
+        let world = FuzzWorld()
+        var recent: [ShowCommand] = []
+        for step in 0..<steps {
+            if rng.chance(10) {
+                world.clock.advance(by: Double(Int.random(in: 0...50, using: &rng)) / 10)
+            }
+            if rng.chance(10) {
+                let before = snapshot(world)
+                world.controller.tick()
+                if let problem = checkOutputs(world, before: before, command: nil) {
+                    return FuzzFailure(seed: seed, step: step, message: "sau tick: " + problem, recent: recent)
+                }
+            }
+            if rng.chance(2) {
+                world.toggleLibrary()
+            }
+            let kind = Int.random(in: 0..<FuzzCommands.kindCount, using: &rng)
+            let command = FuzzCommands.command(kind, rng: &rng, world: world)
+            recent.append(command)
+            if recent.count > 20 {
+                recent.removeFirst()
+            }
+            let before = snapshot(world)
+            let result = world.controller.send(command)
+            let deep = step % 50 == 0 || step == steps - 1
+            if let problem = check(world, before: before, command: command, result: result, deep: deep) {
+                return FuzzFailure(seed: seed, step: step, message: problem, recent: recent)
+            }
+        }
+        return nil
+    }
+
+    struct Snapshot {
+        var state: ShowState
+        var output: ScenePublication?
+        var outputCount: Int
+    }
+
+    static func snapshot(_ world: FuzzWorld) -> Snapshot {
+        Snapshot(state: world.controller.state, output: world.sink.lastOutput, outputCount: world.sink.outputCount)
+    }
+
+    /// Các bất biến của TR.1 mục 1. Trả mô tả lỗi đầu tiên, hoặc `nil`.
+    static func check(
+        _ world: FuzzWorld, before: Snapshot, command: ShowCommand, result: CommandResult, deep: Bool
+    ) -> String? {
+        let state = world.controller.state
+        if let problem = checkState(state) {
+            return problem
+        }
+        if case .ignored = result {
+            // Ngoại lệ có chủ đích: bấm xoá lần hai khi đang mờ thì bỏ mốc mờ (TD.3).
+            var expected = before.state
+            var actual = state
+            expected.lastClear = nil
+            actual.lastClear = nil
+            if expected != actual {
+                return "lệnh bị bỏ qua (\(result)) nhưng trạng thái đổi"
+            }
+        }
+        if let problem = checkOutputs(world, before: before, command: command) {
+            return problem
+        }
+        if deep, let output = world.sink.lastOutput {
+            do {
+                _ = try JSONEncoder().encode(output)
+            } catch {
+                return "cảnh không mã hoá JSON được: \(error)"
+            }
+        }
+        return nil
+    }
+
+    static func checkState(_ state: ShowState) -> String? {
+        if let live = state.live {
+            guard case .slide(let slideID)? = state.layers[.slide], slideID == live.slideID else {
+                let layer = String(describing: state.layers[.slide])
+                return "đang chiếu trang \(live.slideID) nhưng lớp trang chiếu là \(layer)"
+            }
+        } else if state.layers[.slide] != nil {
+            return "không có trang đang chiếu nhưng lớp trang chiếu không trống"
+        }
+        if state.audioQueue.count > ShowState.maxAudioQueue {
+            return "hàng chờ âm thanh \(state.audioQueue.count) bản"
+        }
+        if let audio = state.audio {
+            if !audio.offset.isFinite || audio.offset < 0 {
+                return "vị trí âm thanh \(audio.offset)"
+            }
+            if !audio.startedAt.timeIntervalSinceReferenceDate.isFinite {
+                return "mốc phát âm thanh không hữu hạn"
+            }
+            if let until = audio.fadeOutUntil, !until.timeIntervalSinceReferenceDate.isFinite {
+                return "mốc mờ dần âm thanh không hữu hạn"
+            }
+        }
+        if let clear = state.lastClear, !clear.duration.isFinite || clear.duration < 0 {
+            return "thời lượng mờ khi xoá \(clear.duration)"
+        }
+        return nil
+    }
+
+    static func checkOutputs(_ world: FuzzWorld, before: Snapshot, command: ShowCommand?) -> String? {
+        let state = world.controller.state
+        guard let output = world.sink.lastOutput else {
+            return nil
+        }
+        if world.sink.outputCount != before.outputCount {
+            for scene in [output.program, output.broadcast, output.stage] {
+                if let problem = checkScene(scene) {
+                    return problem
+                }
+            }
+        }
+        let unfreezes: Bool
+        if case .setFreeze(false)? = command {
+            unfreezes = true
+        } else if case .setRehearsal(false)? = command {
+            unfreezes = true
+        } else {
+            unfreezes = false
+        }
+        let held = (before.state.isFrozen && state.isFrozen) || (before.state.isRehearsal && state.isRehearsal)
+        if held, !unfreezes, let previous = before.output?.program, previous != output.program {
+            return "đang Đóng băng hoặc Tập dượt mà đầu ra chính đổi"
+        }
+        return nil
+    }
+
+    static func checkScene(_ scene: RenderScene) -> String? {
+        if scene.layers.count > LookEditing.maximumRegions {
+            return "cảnh có \(scene.layers.count) lớp"
+        }
+        if !scene.transition.duration.isFinite || scene.transition.duration < 0 {
+            return "chuyển cảnh \(scene.transition.duration) giây"
+        }
+        for layer in scene.layers {
+            for item in layer.items {
+                let frame = item.frame
+                let values = [frame.x, frame.y, frame.width, frame.height]
+                if !values.allSatisfy(\.isFinite) || frame.width < 0 || frame.height < 0 {
+                    return "khung không hợp lệ \(values) ở lớp \(layer.kind)"
+                }
+            }
+            if let effects = layer.effects {
+                let values = [effects.opacity, effects.blurRadius, effects.cornerRadius]
+                if !values.allSatisfy(\.isFinite) {
+                    return "bộ lọc không hữu hạn \(values)"
+                }
+            }
+        }
+        return nil
+    }
+
+    /// Hạt giống cho một lần chạy: 20 hạt cố định (TRINHCHIEU_FUZZ_LIMIT giữ N hạt đầu, dùng khi chạy dưới TSan);
+    /// TRINHCHIEU_FUZZ_SEEDS thì từng ấy hạt ngẫu nhiên.
+    static func seeds() -> [UInt64] {
+        let environment = ProcessInfo.processInfo.environment
+        guard let text = environment["TRINHCHIEU_FUZZ_SEEDS"], let count = Int(text), count > 0 else {
+            let fixed = (1...20).map { UInt64($0) * 7_919 }
+            let limit = environment["TRINHCHIEU_FUZZ_LIMIT"].flatMap { Int($0) } ?? fixed.count
+            return Array(fixed.prefix(max(limit, 1)))
+        }
+        var generator = SystemRandomNumberGenerator()
+        return (0..<count).map { _ in generator.next() }
+    }
+
+    static func steps() -> Int {
+        let text = ProcessInfo.processInfo.environment["TRINHCHIEU_FUZZ_STEPS"] ?? ""
+        return Int(text).flatMap { $0 > 0 ? $0 : nil } ?? 5_000
+    }
+}
+
+@MainActor @Suite("TR.1: bộ thử lệnh ngẫu nhiên cho ShowController")
+struct ShowFuzzTests {
+    @Test("Bộ sinh lệnh sinh được mọi loại lệnh của ShowCommand")
+    func generatorCoversEveryCommand() {
+        var rng = FuzzRandom(seed: 42)
+        let world = FuzzWorld()
+        for kind in 0..<FuzzCommands.kindCount {
+            let command = FuzzCommands.command(kind, rng: &rng, world: world)
+            #expect(FuzzCommands.kind(of: command) == kind)
+        }
+    }
+
+    @Test("Cùng hạt giống thì cùng chuỗi lệnh")
+    func deterministic() {
+        var first = FuzzRandom(seed: 7)
+        var second = FuzzRandom(seed: 7)
+        let world = FuzzWorld()
+        for _ in 0..<200 {
+            let kind = Int.random(in: 0..<FuzzCommands.kindCount, using: &first)
+            #expect(kind == Int.random(in: 0..<FuzzCommands.kindCount, using: &second))
+            let a = FuzzCommands.command(kind, rng: &first, world: world)
+            let b = FuzzCommands.command(kind, rng: &second, world: world)
+            #expect(FuzzCommands.kind(of: a) == FuzzCommands.kind(of: b))
+        }
+    }
+
+    @Test("Mọi hạt giống chạy hết mà không phạm bất biến")
+    func fuzz() {
+        let steps = ShowFuzz.steps()
+        for seed in ShowFuzz.seeds() {
+            FileHandle.standardError.write(Data("THỬ LỆNH NGẪU NHIÊN: hạt giống \(seed), \(steps) lệnh\n".utf8))
+            if let failure = ShowFuzz.replay(seed: seed, steps: steps) {
+                Issue.record("\(failure)")
+            }
+        }
+    }
+}

@@ -46,7 +46,7 @@ final class PreviewHostView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) không dùng")
+        return nil
     }
 
     func host(_ preview: CALayer) {

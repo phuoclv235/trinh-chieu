@@ -95,6 +95,7 @@ struct LibraryLayout: Sendable {
 enum FileTimestamp {
     private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
+        // do-ben: cho phép, múi giờ GMT+0 luôn có
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
         return calendar
     }()

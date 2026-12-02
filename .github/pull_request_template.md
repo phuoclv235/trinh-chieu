@@ -20,6 +20,15 @@
 
 <!-- Ghi "Không" nếu làm đúng đặc tả. -->
 
+## Độ bền
+
+<!-- TR.1, plans/do-ben/README.md mục 5. Đánh dấu ô đúng, hoặc ghi "không áp dụng" kèm lý do ngắn. -->
+
+- [ ] Cô lập lỗi: media, nguồn, dịch vụ hỏng không làm treo hay sập app; đầu ra giữ khung cuối
+- [ ] Không chặn luồng chính (đọc tệp, mạng, giải mã chạy nền)
+- [ ] Có test tệp hỏng hoặc thiếu (nếu task đọc tệp hoặc nguồn ngoài)
+- [ ] Thiết bị cắm lại thì chạy tiếp (nếu task đụng thiết bị)
+
 ## Danh sách thử tay trên Mac
 
 <!-- 5 đến 10 bước nếu đụng macOS; ghi "Không đụng macOS" nếu không. -->

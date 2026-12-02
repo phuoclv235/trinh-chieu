@@ -1,0 +1,44 @@
+name: fuzz-dem
+
+# TR.1: bộ thử lệnh ngẫu nhiên chạy dài mỗi đêm: 200 hạt giống ngẫu nhiên, mỗi hạt 5.000 lệnh (1 triệu lệnh).
+# Hạt giống in ra log (dòng "THỬ LỆNH NGẪU NHIÊN"); tái hiện bằng ShowFuzz.replay(seed:steps:).
+on:
+  schedule:
+    # 19:00 UTC = 2 giờ sáng giờ Việt Nam.
+    - cron: "0 19 * * *"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: Số hạt giống ngẫu nhiên
+        default: "200"
+      steps:
+        description: Số lệnh mỗi hạt giống
+        default: "5000"
+
+concurrency:
+  group: fuzz-dem
+  cancel-in-progress: false
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    container: swift:6.1-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cài SQLite
+        run: apt-get update -qq && apt-get install -y -qq libsqlite3-dev zlib1g-dev
+      - name: Tính khoá cache
+        id: cachekey
+        run: echo "hash=$(find Packages -maxdepth 2 \( -name Package.swift -o -name Package.resolved \) | sort | xargs sha256sum | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: Packages/TrinhChieuCore/.build
+          key: core-build-${{ runner.os }}-${{ steps.cachekey.outputs.hash }}
+          restore-keys: |
+            core-build-${{ runner.os }}-
+      - name: Thử lệnh ngẫu nhiên
+        run: swift test --package-path Packages/TrinhChieuCore --filter ShowFuzzTests
+        env:
+          TRINHCHIEU_FUZZ_SEEDS: ${{ inputs.seeds || '200' }}
+          TRINHCHIEU_FUZZ_STEPS: ${{ inputs.steps || '5000' }}

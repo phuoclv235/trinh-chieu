@@ -185,6 +185,7 @@ public enum DeepgramProtocol {
     static let maxKeyterms = 100
 
     public static func url(_ config: RecognizerConfig) throws -> URL {
+        // do-ben: cho phép, URL wss hợp lệ luôn tách được thành phần; công cụ đo TP.0
         var components = URLComponents(url: config.endpoint ?? endpoint, resolvingAgainstBaseURL: false)!
         var items = [
             URLQueryItem(name: "model", value: config.model),
@@ -325,11 +326,13 @@ public enum SpeechmaticsProtocol {
 public enum GeminiProtocol {
     static let host = "wss://generativelanguage.googleapis.com/ws/"
     static let method = "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
+    // do-ben: cho phép, URL hằng hợp lệ, công cụ đo TP.0
     public static let endpoint = URL(string: host + method)!
     public static let audioEnd = jsonData(["realtimeInput": ["audioStreamEnd": true]])
 
     /// Khoá đi trong tham số `key` của địa chỉ (cách tài liệu chỉ cho WebSocket). Không in địa chỉ này ra nhật ký.
     public static func url(_ config: RecognizerConfig, key: String) throws -> URL {
+        // do-ben: cho phép, URL https hợp lệ luôn tách được thành phần; công cụ đo TP.0
         var components = URLComponents(url: config.endpoint ?? endpoint, resolvingAgainstBaseURL: false)!
         components.queryItems = [URLQueryItem(name: "key", value: key)]
         guard let url = components.url else {
