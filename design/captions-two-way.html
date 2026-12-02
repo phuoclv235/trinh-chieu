@@ -86,25 +86,6 @@ html, body { margin: 0; height: 100%; background: #000; }
     stack.appendChild(p);
     while (stack.children.length > 3) stack.firstElementChild.remove();
   }
-  if (still) document.body.classList.add("still");
-  if (q.get("guides") === "1") document.getElementById("out").insertAdjacentHTML("beforeend", '<div class="guide"><span>Vùng phụ đề (chỉnh vị trí, cỡ trong Cảnh đầu ra)</span></div>');
-  // Người giảng nói tiếng Việt: chỉ cột English nhận lời dịch. Khách mời nói tiếng Anh: chỉ cột Tiếng Việt nhận.
-  const talk = [
-    { to: "en", text: "Today let us open John chapter 3, verse 16." },
-    { to: "en", text: "For God so loved the world that He gave His one and only Son." },
-    { to: "vi", text: "Cảm ơn Mục sư. Tôi rất vui được thờ phượng cùng Hội Thánh hôm nay." },
-    { to: "vi", text: "Ân điển ấy được ban cho mỗi người chúng ta." },
-    { to: "en", text: "Let the church stand together and sing hymn number 12." },
-  ];
-  function add(line) {
-    const stack = document.getElementById(line.to);
-    [...stack.children].forEach((m) => m.classList.add("old"));
-    const p = document.createElement("p");
-    p.className = "msg";
-    p.textContent = line.text;
-    stack.appendChild(p);
-    while (stack.children.length > 4) stack.firstElementChild.remove();
-  }
   if (still) { talk.forEach(add); return; }
   let i = 0;
   add(talk[i++]);
