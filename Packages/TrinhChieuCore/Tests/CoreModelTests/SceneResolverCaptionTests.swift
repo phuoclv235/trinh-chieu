@@ -246,7 +246,13 @@ struct SceneResolverCaptionTests {
         let texts = harness.stageTexts()
         #expect(!texts.values.contains("Chậm lại"))
         let r = OutputLook.defaultCaptionFrame.pixelRect(in: StageLayout.canvas)
-        for (frame, _) in texts where frame.y >= StageLayout.Region.next.frame.y && frame != r {
+        // Các dòng phụ đề (mỗi dòng một khối, TP.5) nằm trọn trong vùng phụ đề; chữ khác dưới vùng trang kế phải ở
+        // trên vùng phụ đề.
+        func isCaptionLine(_ frame: PixelRect) -> Bool {
+            frame.y >= r.y - 1e-6 && frame.y + frame.height <= r.y + r.height + 1e-6 && frame.x >= r.x - 1e-6
+                && frame.x + frame.width <= r.x + r.width + 1e-6
+        }
+        for (frame, _) in texts where frame.y >= StageLayout.Region.next.frame.y && !isCaptionLine(frame) {
             #expect(frame.y + frame.height <= r.y)
         }
         #expect(captionLayer(harness.program) == nil)
