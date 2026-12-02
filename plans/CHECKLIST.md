@@ -46,6 +46,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-02 | "Tự động nhận biết ngôn ngữ để dịch sang ngôn ngữ còn lại, không nhận diện thêm ngôn ngữ khác khi đang chọn cặp ngôn ngữ hiện tại, ví dụ đang chọn Anh Việt 2 chiều thì chỉ giới hạn trong đó để tránh dịch bậy. Phần text khi chế độ dịch 2 chiều thì sẽ layout trái phải thay vì 1 chỗ cho cả 2 ngôn ngữ để tiện theo dõi. Và chữ sẽ trôi push lên, giống giống kiểu tin nhắn messenger"; "Mockup tôi xem thử trc" | Giao thread phiên dịch: làm mẫu trước cho Phuoc duyệt rồi mới code |
 | 2026-12-02 | "Hiện tại đã có chức năng xem bối cảnh slide dịch chưa" | TP.8 PR 1 (lõi) đã có; thread Mac nối vào app trong PR #107 (bộ dịch nhận chữ trang đang chiếu, trang kế, ghi chú) |
 | 2026-12-02 | "Bổ sung tính năng chiếu lời bài hát song ngữ" | Đề xuất 19; giao thread bố cục LED làm mẫu cho Phuoc duyệt rồi code. Cách tạm cho sự kiện: gõ dòng tiếng Anh dưới dòng tiếng Việt |
+| 2026-12-02 | "Có tạo nhiều scene và bố cục co kéo layer, chứ thao tác nhập số liệu ko khả thi" | TB.2 bản tối giản cho sự kiện: cửa sổ "Cảnh đầu ra" (⌥⌘L) kéo dời, kéo tay nắm, hút cạnh, danh sách cảnh tạo, nhân bản, đổi tên, xoá; ô số giữ làm phụ. Chưa có hoàn tác, bản nháp và nút "Áp dụng lên màn" của đặc tả đầy đủ |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 

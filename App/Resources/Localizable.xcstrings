@@ -1681,6 +1681,16 @@
         }
       }
     },
+    "Drag regions on the LED canvas, create and duplicate scenes.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kéo các vùng trên khung LED, tạo và nhân bản cảnh."
+          }
+        }
+      }
+    },
     "Drag the four edges to remove Zoom's buttons. Set it once; the app remembers for later services.": {
       "localizations": {
         "vi": {
@@ -4337,6 +4347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Màn \"%@\" đang chứa cửa sổ chính nên %@ chưa hiện ở đó. Bạn kéo cửa sổ chính sang màn khác."
+          }
+        }
+      }
+    },
+    "Scene editor": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình soạn cảnh"
           }
         }
       }
