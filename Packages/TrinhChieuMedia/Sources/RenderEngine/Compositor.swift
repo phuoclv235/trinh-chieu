@@ -11,6 +11,31 @@ struct QuadParams {
     var mixT: Float
 }
 
+/// Mặt nạ bo góc của một lớp. Bố cục phải khớp struct `MaskParams` trong shader (32 byte).
+public struct MaskParams: Sendable {
+    var rect: SIMD4<Float>
+    var radius: Float
+    var opacity: Float
+    var pad: SIMD2<Float> = .zero
+
+    /// `rect`: vùng của lớp theo điểm ảnh của drawable.
+    public init(rect: CGRect, radius: Double, opacity: Double) {
+        self.rect = SIMD4(Float(rect.minX), Float(rect.minY), Float(rect.width), Float(rect.height))
+        self.radius = Float(radius)
+        self.opacity = Float(opacity)
+    }
+}
+
+/// Hình bo góc cho viền, bóng. Bố cục phải khớp struct `ShapeParams` trong shader (48 byte).
+struct ShapeParams {
+    var rect: SIMD4<Float>
+    var color: SIMD4<Float>
+    var radius: Float
+    var stroke: Float
+    var softness: Float
+    var pad: Float = 0
+}
+
 /// Cách đặt nội dung vào khung.
 public enum QuadFit: Sendable, Equatable {
     /// Giãn cho vừa khung, có thể méo.
@@ -64,10 +89,12 @@ public func fillUVRect(textureSize: CGSize, frameSize: CGSize) -> CGRect {
     return CGRect(x: (1 - width) / 2, y: (1 - height) / 2, width: width, height: height)
 }
 
-/// Hai pipeline của `Compose.metal`: vẽ một texture, và hoà tan hai texture.
+/// Các pipeline của `Compose.metal`: vẽ một texture, hoà tan hai texture, vẽ có mặt nạ bo góc, vẽ viền và bóng.
 public final class Compositor: @unchecked Sendable {
     let quadPipeline: any MTLRenderPipelineState
     let dissolvePipeline: any MTLRenderPipelineState
+    let maskedPipeline: any MTLRenderPipelineState
+    let shapePipeline: any MTLRenderPipelineState
 
     public init(gpu: GPUContext, pixelFormat: MTLPixelFormat = .bgra8Unorm) throws {
         quadPipeline = try Self.makePipeline(
@@ -80,6 +107,8 @@ public final class Compositor: @unchecked Sendable {
             fragment: "dissolve_fragment",
             pixelFormat: pixelFormat
         )
+        maskedPipeline = try Self.makePipeline(gpu: gpu, fragment: "masked_fragment", pixelFormat: pixelFormat)
+        shapePipeline = try Self.makePipeline(gpu: gpu, fragment: "shape_fragment", pixelFormat: pixelFormat)
     }
 
     private static func makePipeline(
@@ -120,7 +149,8 @@ public final class Compositor: @unchecked Sendable {
         rect: CGRect,
         targetSize: CGSize,
         fit: QuadFit = .stretch,
-        opacity: Float = 1
+        opacity: Float = 1,
+        mask: MaskParams? = nil
     ) {
         var params = Self.params(
             textureSize: CGSize(width: texture.width, height: texture.height),
@@ -130,10 +160,33 @@ public final class Compositor: @unchecked Sendable {
             opacity: opacity,
             mixT: 0
         )
-        encoder.setRenderPipelineState(quadPipeline)
+        if var mask {
+            encoder.setRenderPipelineState(maskedPipeline)
+            encoder.setFragmentBytes(&mask, length: MemoryLayout<MaskParams>.stride, index: 1)
+        } else {
+            encoder.setRenderPipelineState(quadPipeline)
+        }
         encoder.setVertexBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
         encoder.setFragmentBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
         encoder.setFragmentTexture(texture, index: 0)
+        encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+    }
+
+    /// Vẽ hình bo góc `shape` (viền hoặc bóng); quad phủ `bounds` (điểm ảnh của drawable), đủ chứa mép nhoè.
+    func drawShape(
+        _ encoder: any MTLRenderCommandEncoder, shape: ShapeParams, bounds: CGRect, targetSize: CGSize
+    ) {
+        var params = QuadParams(
+            rect: SIMD4(Float(bounds.minX), Float(bounds.minY), Float(bounds.width), Float(bounds.height)),
+            uvRect: SIMD4(0, 0, 1, 1),
+            target: SIMD2(Float(targetSize.width), Float(targetSize.height)),
+            opacity: 1,
+            mixT: 0
+        )
+        var shape = shape
+        encoder.setRenderPipelineState(shapePipeline)
+        encoder.setVertexBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
+        encoder.setFragmentBytes(&shape, length: MemoryLayout<ShapeParams>.stride, index: 1)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
     }
 

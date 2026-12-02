@@ -59,6 +59,9 @@ struct ResolvedLayer {
     let commands: [DrawCommand]
     /// Màu phủ kín khung vẽ của lớp (chỉ lớp nền dùng để tô phần thừa ngoài khung vẽ).
     var letterbox: RGBA?
+    /// Bo góc, độ mờ, viền, bóng của lớp (TB.3), theo điểm ảnh của khung vẽ logic; nhân `scale` khi vẽ.
+    var effects: LayerEffects?
+    var scale: CGFloat = 1
 
     var hasVideo: Bool { commands.contains { $0.hasVideo } }
 }
@@ -303,7 +306,9 @@ final class LayerCompositor {
                 commands.append(DrawCommand(input: ref, rect: Self.scaled(frame, scale), fit: fit))
             }
         }
-        return ResolvedLayer(commands: commands, letterbox: Self.coveringColor(target.layer, canvas: canvas))
+        return ResolvedLayer(
+            commands: commands, letterbox: Self.coveringColor(target.layer, canvas: canvas),
+            effects: target.layer.effects, scale: scale)
     }
 
     static func imageCommand(_ texture: any MTLTexture, rect: CGRect, fit: ContentFit) -> DrawCommand {
@@ -336,6 +341,17 @@ final class LayerCompositor {
         targetSize: CGSize,
         time: Double
     ) {
+        // Lớp không còn gì để vẽ (ảnh hỏng, video chưa có khung): không vẽ viền, bóng trơ trọi.
+        let effects = layer.commands.isEmpty ? nil : layer.effects
+        var mask: MaskParams?
+        if let effects {
+            mask = drawUnderlay(effects, scale: layer.scale, encoder: encoder, origin: origin, targetSize: targetSize)
+        }
+        defer {
+            if let effects {
+                drawBorder(effects, scale: layer.scale, encoder: encoder, origin: origin, targetSize: targetSize)
+            }
+        }
         for command in layer.commands {
             let resolved: DrawCommand
             switch command.source {
@@ -346,7 +362,9 @@ final class LayerCompositor {
                 if let retain = frame.retain { retainedFrames.append(retain) }
                 resolved = Self.imageCommand(frame.texture, rect: command.rect, fit: fit)
             case .input(let ref, let fit):
-                drawInput(ref, fit: fit, rect: command.rect, encoder: encoder, origin: origin, targetSize: targetSize)
+                drawInput(
+                    ref, fit: fit, rect: command.rect, encoder: encoder, origin: origin, targetSize: targetSize,
+                    mask: mask)
                 continue
             }
             guard case .texture(let texture) = resolved.source else { continue }
@@ -355,15 +373,71 @@ final class LayerCompositor {
                 texture: texture,
                 rect: resolved.rect.offsetBy(dx: origin.x, dy: origin.y),
                 targetSize: targetSize,
-                fit: resolved.fit
+                fit: resolved.fit,
+                mask: mask
             )
         }
+    }
+
+    /// Vùng của lớp theo điểm ảnh của drawable; lớp không có vùng thì như không cắt.
+    static func layerRect(_ effects: LayerEffects, scale: CGFloat, origin: CGPoint) -> CGRect {
+        guard let clip = effects.clip else {
+            return CGRect(x: -1e6, y: -1e6, width: 2e6, height: 2e6)
+        }
+        return scaled(clip, scale).offsetBy(dx: origin.x, dy: origin.y)
+    }
+
+    /// Vẽ bóng đổ (nếu có) dưới lớp, trả mặt nạ bo góc cho nội dung của lớp.
+    private func drawUnderlay(
+        _ effects: LayerEffects, scale: CGFloat, encoder: any MTLRenderCommandEncoder, origin: CGPoint,
+        targetSize: CGSize
+    ) -> MaskParams {
+        let rect = Self.layerRect(effects, scale: scale, origin: origin)
+        let radius = effects.cornerRadius * Double(scale)
+        let opacity = min(max(effects.opacity, 0), 1)
+        if let shadow = effects.shadow, effects.clip != nil {
+            let softness = max(1, shadow.radius * Double(scale))
+            let shape = rect.offsetBy(dx: 0, dy: shadow.offset * Double(scale))
+            let alpha = Float(min(max(shadow.opacity, 0), 1) * opacity)
+            pipelines.drawShape(
+                encoder,
+                shape: ShapeParams(
+                    rect: Self.vector(shape), color: SIMD4(0, 0, 0, alpha), radius: Float(radius), stroke: 0,
+                    softness: Float(softness)),
+                bounds: shape.insetBy(dx: -softness - 1, dy: -softness - 1),
+                targetSize: targetSize)
+        }
+        return MaskParams(rect: rect, radius: radius, opacity: opacity)
+    }
+
+    /// Vẽ viền (nếu có) trên lớp, nằm trong mép vùng.
+    private func drawBorder(
+        _ effects: LayerEffects, scale: CGFloat, encoder: any MTLRenderCommandEncoder, origin: CGPoint,
+        targetSize: CGSize
+    ) {
+        guard let border = effects.border, effects.clip != nil else { return }
+        let rect = Self.layerRect(effects, scale: scale, origin: origin)
+        let alpha = Float(border.color.alpha) / 255 * Float(min(max(effects.opacity, 0), 1))
+        let color = SIMD4<Float>(
+            Float(border.color.red) / 255 * alpha, Float(border.color.green) / 255 * alpha,
+            Float(border.color.blue) / 255 * alpha, alpha)
+        pipelines.drawShape(
+            encoder,
+            shape: ShapeParams(
+                rect: Self.vector(rect), color: color, radius: Float(effects.cornerRadius * Double(scale)),
+                stroke: Float(max(1, border.width * Double(scale))), softness: 0),
+            bounds: rect.insetBy(dx: -1, dy: -1),
+            targetSize: targetSize)
+    }
+
+    static func vector(_ rect: CGRect) -> SIMD4<Float> {
+        SIMD4(Float(rect.minX), Float(rect.minY), Float(rect.width), Float(rect.height))
     }
 
     /// Vẽ khung nguồn vào có vùng cắt: kéo giãn cả texture rồi giới hạn vùng vẽ bằng scissor đúng phần cắt.
     private func drawInput(
         _ ref: InputRef, fit: ContentFit, rect: CGRect, encoder: any MTLRenderCommandEncoder, origin: CGPoint,
-        targetSize: CGSize
+        targetSize: CGSize, mask: MaskParams?
     ) {
         guard let frame = inputs.latestTexture(for: ref.id, consumer: consumer.role) else { return }
         if let retain = frame.retain { retainedFrames.append(retain) }
@@ -378,7 +452,8 @@ final class LayerCompositor {
         encoder.setScissorRect(
             MTLScissorRect(x: Int(clip.minX), y: Int(clip.minY), width: Int(clip.width), height: Int(clip.height)))
         pipelines.drawQuad(
-            encoder, texture: frame.texture, rect: placement.textureRect, targetSize: targetSize, fit: .stretch)
+            encoder, texture: frame.texture, rect: placement.textureRect, targetSize: targetSize, fit: .stretch,
+            mask: mask)
         encoder.setScissorRect(
             MTLScissorRect(x: 0, y: 0, width: Int(targetSize.width), height: Int(targetSize.height)))
     }
