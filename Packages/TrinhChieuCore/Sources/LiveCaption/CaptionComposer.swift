@@ -37,8 +37,9 @@ public struct CaptionLayout: Sendable, Hashable, Codable {
 /// Biến các dòng đã chốt và bản dịch thành ``CaptionFrame``. Thuần: nhận thời gian qua tham số, không đọc đồng hồ.
 ///
 /// Quy tắc:
-/// 1. Chỉ dòng đã chốt mới vào khung (người gọi không đưa bản nháp vào). Dòng đã vào khung không bao giờ đổi chữ;
-///    chỉ bị đẩy lên rồi rời khung.
+/// 1. Chỉ dòng đã chốt mới vào khung (người gọi không đưa bản nháp vào). Dòng đã vào khung không bao giờ đổi chữ,
+///    trừ khi phiên sửa tại chỗ bằng ``replace(lineID:language:text:)`` (lớp chốt sớm TP.3b báo cụm đã chốt bị bộ
+///    nhận dạng đổi nhiều); chỉ bị đẩy lên rồi rời khung.
 /// 2. Dòng dài hơn ngân sách được tách (``CaptionLineSplitter``). Phần đầu giữ `id` của dòng gốc; các phần sau có
 ///    `id` suy ra tất định từ `id` gốc và số thứ tự phần.
 /// 3. Dòng mới đẩy dòng cũ lên; quá `maxLines` thì dòng cũ nhất rời khung, nhưng không trước khi đã hiện đủ
@@ -107,6 +108,66 @@ public struct CaptionComposer: Sendable {
 
     public mutating func clear() {
         tracks = [:]
+    }
+
+    /// Dòng gốc `lineID` (hoặc một phần của nó) còn trong khung, hàng đợi hay đang giữ lại ở `language`.
+    public func contains(lineID: UUID, language: CaptionLanguage) -> Bool {
+        guard let track = tracks[language] else { return false }
+        return [track.held, track.queue, track.shown, track.unsure].contains { entries in
+            entries.contains { $0.parentID == lineID || $0.line.id == lineID }
+        }
+    }
+
+    /// Nguồn của dòng gốc `lineID` ở `language`, nếu còn.
+    public func origin(of lineID: UUID, language: CaptionLanguage) -> CaptionOrigin? {
+        guard let track = tracks[language] else { return nil }
+        for entries in [track.shown, track.queue, track.held, track.unsure] {
+            if let entry = entries.first(where: { $0.parentID == lineID }) { return entry.line.origin }
+        }
+        return nil
+    }
+
+    /// Thay chữ của dòng gốc `lineID` ở `language` tại chỗ: giữ vị trí, thời điểm và số phần đang chiếm trong khung
+    /// (chữ mới tách lại theo ngân sách; nhiều phần hơn thì phần dư gộp vào phần cuối, ít hơn thì bỏ phần thừa).
+    /// Chữ rỗng: dòng rời khung như bị chặn. Trả `false` khi dòng không còn.
+    @discardableResult
+    public mutating func replace(lineID: UUID, language: CaptionLanguage, text: String) -> Bool {
+        guard var track = tracks[language], contains(lineID: lineID, language: language) else { return false }
+        let parts = splitter.split(text, language: language)
+        guard !parts.isEmpty else {
+            let keep: (Entry) -> Bool = { $0.parentID != lineID }
+            track.held.removeAll { !keep($0) }
+            track.queue.removeAll { !keep($0) }
+            track.shown.removeAll { !keep($0) }
+            track.unsure.removeAll { !keep($0) }
+            tracks[language] = track
+            return true
+        }
+        track.held = Self.replacing(track.held, lineID: lineID, parts: parts)
+        track.queue = Self.replacing(track.queue, lineID: lineID, parts: parts)
+        track.shown = Self.replacing(track.shown, lineID: lineID, parts: parts)
+        track.unsure = Self.replacing(track.unsure, lineID: lineID, parts: [parts.joined(separator: " ")])
+        tracks[language] = track
+        return true
+    }
+
+    /// Thay các phần của `lineID` trong một danh sách, giữ số chỗ đang chiếm.
+    private static func replacing(_ entries: [Entry], lineID: UUID, parts: [String]) -> [Entry] {
+        let indices = entries.indices.filter { entries[$0].parentID == lineID }
+        guard !indices.isEmpty else { return entries }
+        var texts = Array(parts.prefix(indices.count))
+        if parts.count > indices.count, !texts.isEmpty {
+            texts[texts.count - 1] = parts[(indices.count - 1)...].joined(separator: " ")
+        }
+        var result = entries
+        for (offset, index) in indices.enumerated().reversed() {
+            if offset < texts.count {
+                result[index].line.text = texts[offset]
+            } else {
+                result.remove(at: index)
+            }
+        }
+        return result
     }
 
     /// Khung tại `now`. Gọi mỗi nhịp: áp giữ lại, cuộn, xoá khi lặng.

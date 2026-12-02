@@ -320,7 +320,12 @@ var stabilizerStats = StabilizerStats()
 @MainActor func handle(_ outputs: [DraftStabilizer.Output], at seconds: TimeInterval) async {
     for output in outputs {
         stabilizerStats.record(output, at: seconds)
-        if case .commit(let segment) = output { await deliver(segment) }
+        switch output {
+        case .commit(let segment):
+            await deliver(segment)
+        case .revise(let id, let text):
+            await session.revise(id: id, text: text)
+        }
     }
 }
 

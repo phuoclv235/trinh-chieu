@@ -1,0 +1,142 @@
+import Foundation
+import Testing
+
+@testable import LiveCaption
+
+extension SessionHarness {
+    /// Bản nháp của một lời (cùng `id`), đưa vào lúc `time`, rồi `tick` theo nhịp 0,1 giây tới `until`.
+    func draftThenTick(
+        _ text: String, id: UUID, at time: TimeInterval, until: TimeInterval, final: Bool = false,
+        language: CaptionLanguage = .undetermined
+    ) async {
+        clock.set(time)
+        await session.ingest(
+            TranscriptSegment(
+                id: id, language: language, text: text, isFinal: final, startTime: 0, endTime: time))
+        var step = 1
+        while time + Double(step) * 0.1 <= until + 1e-9 {
+            clock.set(time + Double(step) * 0.1)
+            await session.tick()
+            step += 1
+        }
+    }
+}
+
+@Suite("Phiên phụ đề với lớp chốt sớm")
+struct CaptionSessionStabilizerTests {
+    @Test("Bản nháp không nhãn: chốt sớm thành câu tiếng Việt và dịch trước khi bộ nhận dạng chốt câu")
+    func draftsBecomeUnitsEarly() async throws {
+        let harness = SessionHarness(targets: [.english]) { $0.stabilizer = .init() }
+        let id = UUID()
+        await harness.draftThenTick("Chúng ta hãy cùng cầu nguyện.", id: id, at: 1, until: 2)
+        await harness.settle()
+        let request = try #require(await harness.request("Chúng ta hãy cùng cầu nguyện."))
+        #expect(request.source == .vietnamese)
+        #expect(await harness.texts() == [EchoTranslator.echo(request)])
+        // Đoạn chốt thật tới sau, giống hệt: không dịch lại, không thêm dòng.
+        await harness.draftThenTick("Chúng ta hãy cùng cầu nguyện.", id: id, at: 12, until: 12.5, final: true)
+        await harness.settle()
+        #expect(await harness.translator.requests.count == 1)
+        #expect(await harness.session.stats.units == 1)
+    }
+
+    @Test("Lời tiếng Anh không nhãn: nguồn tiếng Anh, dịch sang tiếng Việt")
+    func englishDrafts() async throws {
+        let harness = SessionHarness(targets: [.vietnamese]) { $0.stabilizer = .init() }
+        await harness.draftThenTick("Let us pray for the church today.", id: UUID(), at: 1, until: 2)
+        await harness.settle()
+        let request = try #require(await harness.request("Let us pray for the church today."))
+        #expect(request.source == .english)
+        #expect(request.target == .vietnamese)
+    }
+
+    @Test("Cụm còn trên màn bị bộ nhận dạng đổi nhiều: lời gốc thay tại chỗ, bản dịch dịch lại một lần")
+    func revisionReplacesInPlace() async throws {
+        let harness = SessionHarness(targets: [.vietnamese, .english]) { $0.stabilizer = .init() }
+        let id = UUID()
+        await harness.draftThenTick("Chúng ta hãy cầu nguyện cho Hội Thánh.", id: id, at: 1, until: 2)
+        await harness.settle()
+        #expect(await harness.texts(.vietnamese) == ["Chúng ta hãy cầu nguyện cho Hội Thánh."])
+        let firstLine = try #require(await harness.lines(.english).first)
+        await harness.draftThenTick("Chúng ta hãy cầu xin cho đất nước.", id: id, at: 3, until: 3.2, final: true)
+        await harness.settle()
+        #expect(await harness.texts(.vietnamese) == ["Chúng ta hãy cầu xin cho đất nước."])
+        let expected = EchoTranslator.echo(
+            TranslationRequest(text: "Chúng ta hãy cầu xin cho đất nước.", source: .vietnamese, target: .english))
+        let replaced = await eventually { await harness.texts(.english) == [expected] }
+        #expect(replaced)
+        #expect(await harness.lines(.english).map(\.id) == [firstLine.id])
+        #expect(await harness.session.stats.revised == 1)
+        #expect(await harness.translator.requests.count == 2)
+    }
+
+    @Test("Cụm đã trôi khỏi màn: bỏ sự kiện sửa, không dịch lại")
+    func revisionAfterLineGone() async {
+        let harness = SessionHarness(targets: [.english]) { $0.stabilizer = .init(reviseWindow: 60) }
+        let id = UUID()
+        await harness.draftThenTick("Chúng ta hãy cầu nguyện cho Hội Thánh.", id: id, at: 1, until: 2)
+        await harness.settle()
+        harness.clock.set(15)
+        #expect(await harness.texts().isEmpty)
+        await harness.draftThenTick("Chúng ta hãy cầu xin cho đất nước.", id: id, at: 20, until: 20.2, final: true)
+        await harness.settle()
+        #expect(await harness.session.stats.revisionsSkipped == 1)
+        #expect(await harness.translator.requests.count == 1)
+    }
+
+    @Test("Tắt lớp chốt sớm: bản nháp bị bỏ qua như TP.3a, đoạn chốt không nhãn vẫn được gắn ngôn ngữ")
+    func disabledKeepsOldBehaviour() async throws {
+        let harness = SessionHarness(targets: [.vietnamese])
+        let id = UUID()
+        await harness.draftThenTick("Let us pray for the church.", id: id, at: 1, until: 3)
+        await harness.settle()
+        #expect(await harness.session.stats.units == 0)
+        await harness.draftThenTick("Let us pray for the church.", id: id, at: 4, until: 4.2, final: true)
+        await harness.settle()
+        let request = try #require(await harness.request("Let us pray for the church."))
+        #expect(request.source == .english)
+    }
+
+    @Test("Nghỉ (đang chiếu bài hát) rồi đặt lại: bỏ bản nháp đang dở, không sập")
+    func restingDropsDrafts() async {
+        let harness = SessionHarness(targets: [.english]) { $0.stabilizer = .init() }
+        let id = UUID()
+        await harness.draftThenTick("Chúng ta hãy cùng", id: id, at: 1, until: 1.2)
+        await harness.session.setResting(true)
+        await harness.draftThenTick("Chúng ta hãy cùng cầu nguyện.", id: id, at: 1.3, until: 3)
+        await harness.session.setResting(false)
+        await harness.session.reset()
+        await harness.draftThenTick("Amen.", id: UUID(), at: 4, until: 5)
+        await harness.settle()
+        #expect(await harness.request("Chúng ta hãy cùng cầu nguyện.") == nil)
+    }
+
+    @Test("Địa chỉ Kinh Thánh bị cắt sang cụm sau: vẫn nhận nhờ các từ cuối của cụm trước, phát một lần")
+    func referenceAcrossChunks() async {
+        let scripture = FakeScripture(texts: ["Giăng 3:16": [.vietnamese: "Vì Đức Chúa Trời yêu thương thế gian."]])
+        let harness = SessionHarness(targets: [.english], scripture: scripture) { $0.stabilizer = .init() }
+        await harness.draftThenTick("Chúng ta cùng đọc sách Giăng", id: UUID(), at: 1, until: 1.2, final: true)
+        await harness.draftThenTick("3:16 nhé.", id: UUID(), at: 2, until: 2.2, final: true)
+        await harness.draftThenTick("Amen, cảm tạ Chúa.", id: UUID(), at: 3, until: 3.2, final: true)
+        await harness.settle()
+        let detected = await harness.events().filter { event in
+            if case .scriptureDetected(let reference, _) = event { return reference.canonical == "Giăng 3:16" }
+            return false
+        }
+        #expect(detected.count == 1)
+    }
+
+    @Test("Sự kiện sửa từ bộ chốt sớm chạy ngoài phiên: áp như sự kiện trong phiên; id lạ thì bỏ")
+    func externalRevise() async throws {
+        let harness = SessionHarness(targets: [.vietnamese]) { $0.stabilizer = .init() }
+        let id = UUID()
+        await harness.draftThenTick("Chúng ta hãy cầu nguyện.", id: id, at: 1, until: 1.2, final: true)
+        await harness.settle()
+        #expect(await harness.texts(.vietnamese) == ["Chúng ta hãy cầu nguyện."])
+        await harness.session.revise(id: id, text: "Chúng ta hãy cùng hát.")
+        #expect(await harness.texts(.vietnamese) == ["Chúng ta hãy cùng hát."])
+        await harness.session.revise(id: UUID(), text: "Không có dòng này.")
+        #expect(await harness.session.stats.revisionsSkipped == 1)
+        #expect(await harness.session.stats.revised == 1)
+    }
+}
