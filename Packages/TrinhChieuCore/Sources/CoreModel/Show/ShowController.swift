@@ -768,12 +768,24 @@ public enum IgnoreReason: Sendable, Equatable {
         return .applied
     }
 
-    /// Nội dung lớp Nền hoặc Lớp phủ đổi: đổi ý tại chỗ và cảnh báo "Phát tiếp…" của lớp đó mất.
+    /// Nội dung lớp Nền hoặc Lớp phủ đổi: cảnh báo "Phát tiếp…" của lớp đó mất; đổi ý tại chỗ mất khi media ghim đổi
+    /// (bấm lại clip đã hết để phát lại thì giữ).
     private func forgetEndSettings(layersBefore: [LayerKind: LayerState]) {
         for layer in [LayerKind.background, .overlay] where state.layers[layer] != layersBefore[layer] {
-            state.layerEndOverride[layer] = nil
             state.failedEndCue[layer] = nil
+            if Self.pinnedMedia(state.layers[layer]) != Self.pinnedMedia(layersBefore[layer])
+                || Self.pinnedMedia(state.layers[layer]) == nil
+            {
+                state.layerEndOverride[layer] = nil
+            }
         }
+    }
+
+    private static func pinnedMedia(_ layer: LayerState?) -> MediaID? {
+        if case .media(let id, _)? = layer {
+            return id
+        }
+        return nil
     }
 
     /// Lần phát đã hết mà rời màn thì quên.
