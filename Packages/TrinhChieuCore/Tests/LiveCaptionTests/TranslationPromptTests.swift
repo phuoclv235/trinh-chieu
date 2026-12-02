@@ -114,8 +114,8 @@ struct TranslationPromptTests {
         let block = TranslationPrompt.event("Chủ đề: Ân điển\n\n  Diễn giả:   Mục sư Lee  ")
         #expect(block.hasPrefix("\n\nEVENT ("))
         #expect(block.hasSuffix("Chủ đề: Ân điển\nDiễn giả: Mục sư Lee"))
-        let long = TranslationPrompt.event(String(repeating: "a", count: 5_000))
-        #expect(long.filter { $0 == "a" }.count == TranslationPrompt.eventLimit)
+        let long = TranslationPrompt.event(String(repeating: "ж", count: 5_000))
+        #expect(long.filter { $0 == "ж" }.count == TranslationPrompt.eventLimit)
     }
 
     @Test("Ngữ cảnh chỉ giữ tối đa 8 câu gần nhất")
