@@ -285,6 +285,17 @@ public actor CaptionSession {
         return segment
     }
 
+    /// Tiếng đệm (khoá so khớp: bỏ dấu, hoa thường, dấu câu) của tiếng Việt và tiếng Anh.
+    static let fillerWords: Set<String> = [
+        "a", "o", "u", "e", "um", "uhm", "umm", "uh", "uhh", "ah", "ahh", "oh", "er", "erm", "eh", "hm", "hmm", "mm",
+        "ha", "uhhuh",
+    ]
+
+    /// Mọi từ của `text` đều là tiếng đệm (hoặc không có từ nào).
+    static func isFiller(_ text: String) -> Bool {
+        TextWords.pieces(text).map(TextWords.key).allSatisfy { $0.isEmpty || fillerWords.contains($0) }
+    }
+
     /// Cụm chốt sớm ngắn hơn ngần này từ, chưa hết câu, thì gộp với cụm sau trước khi dịch (thử trên Mac 2026-12-02).
     static let minChunkWords = 4
 
@@ -594,6 +605,8 @@ public actor CaptionSession {
     }
 
     private func process(_ unit: SourceUnit) async {
+        // Câu chỉ có tiếng đệm ("ờ", "à", "um"): không dịch, khỏi ra một câu vô nghĩa (Phuoc 2026-12-02).
+        guard !Self.isFiller(unit.text) else { return }
         let generation = self.generation
         processingUnitID = unit.id
         defer { processingUnitID = nil }
