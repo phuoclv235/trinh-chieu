@@ -87,7 +87,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] T1.15 PR 1 (lõi): lệnh tắt tiếng media cho F4, tên sách đầy đủ khi nhập Kinh Thánh (#58). [Đặc tả](giai-doan-1b/T1.15-sua-sau-nghiem-thu.md)
 - [ ] T1.15 PR 2 (Mac, đợt 1): F4 và dòng Âm thanh, xoá bài hát trong ứng dụng, chỉ báo khung hình khi đứng yên, các mục giao diện mức thấp
 - [ ] **Mảng Độ bền khi trình chiếu (TR)**, [kế hoạch](do-ben/README.md). Quy tắc khi code (mục 5 của kế hoạch) áp cho mọi PR từ 2026-12-01
-  - [ ] TR.1 Hàng rào trong CI: Thread Sanitizer, bộ thử lệnh ngẫu nhiên, cấm `try!` và `fatalError` trong đường trình chiếu. Linux, 2 ngày. *Chờ đặc tả*
+  - [ ] TR.1 Hàng rào trong CI: Thread Sanitizer, bộ thử lệnh ngẫu nhiên, cấm `try!` và `fatalError` trong đường trình chiếu. Linux, 2 ngày. *Sẵn sàng:* [đặc tả](do-ben/TR.1-hang-rao-ci.md)
   - [ ] TR.2 Sổ trạng thái buổi nhóm, khôi phục đúng trang sau crash dưới 3 giây, chế độ an toàn. Lõi Linux, ghép Mac. 3 ngày. *Chờ đặc tả*
   - [ ] TR.3 Màn chắn giữ khung cuối và tự mở lại. Mac, 4 ngày. *Đề xuất, chờ Phuoc chọn phương án (mục 7)*
   - [ ] TR.4 Giám sát treo và nhật ký sự cố cục bộ. Mac, 3 ngày. *Chờ đặc tả*
