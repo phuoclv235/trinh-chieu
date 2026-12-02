@@ -63,7 +63,7 @@ public struct MediaFileCheck: PreflightCheck {
                     findings.append(
                         PreflightFinding(
                             kind: .missingMediaFile, severity: .blocking, planItemID: entry.id,
-                            subject: url.lastPathComponent))
+                            subject: url.path))
                 }
             }
         }

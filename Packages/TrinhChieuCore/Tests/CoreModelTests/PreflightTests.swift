@@ -141,8 +141,23 @@ struct PreflightTests {
             .media(PlanMediaItem(id: fixedID(311), mediaID: "666666666666")),
         ])
         #expect(kinds(report) == [.missingMediaFile, .missingMediaFile])
-        #expect(report.findings.map(\.subject) == ["rong.mp4", "mat.mp4"])
+        let lost = fixture.directory.appendingPathComponent("mat.mp4")
+        #expect(report.findings.map(\.subject) == [empty.path, lost.path])
         #expect(report.grouped().count == 1)
+    }
+
+    @Test("Hai tệp thiếu cùng tên ở hai thư mục trong một mục: hai điểm cần xem")
+    func missingFilesWithSameName() async throws {
+        let fixture = try PreflightFixture()
+        let first = fixture.directory.appendingPathComponent("a/intro.mp4")
+        let second = fixture.directory.appendingPathComponent("b/intro.mp4")
+        fixture.provider.mediaURLs["777777777777"] = first
+        fixture.provider.mediaURLs["666666666666"] = second
+        let audio = PlanItemAudio(mediaID: "666666666666")
+        let report = await fixture.report([
+            .media(PlanMediaItem(id: fixedID(310), mediaID: "777777777777", audio: audio))
+        ])
+        #expect(report.findings.map(\.subject) == [first.path, second.path])
     }
 
     @Test("Kinh Thánh: bản dịch chưa nhập; địa chỉ không phân giải được")
@@ -257,6 +272,23 @@ struct PreflightTests {
         let report = await Preflight().run(
             plan: plan, provider: fixture.provider, translations: ["vi1925"], now: Date())
         #expect(report.findings.isEmpty, "\(report.findings)")
+    }
+
+    @Test("Bản đang soạn khác bản đã lưu: kiểm bản đang soạn")
+    func editedPlanIsChecked() async throws {
+        let fixture = try PreflightFixture()
+        fixture.provider.plans[fixedID(300)] = fixture.plan()
+        // Bản đã lưu trỏ tới bài hát có trang; bản đang soạn đổi mục đó sang một bài không có trang nào.
+        let empty = fixture.presentation(400, groups: [])
+        var edited = fixture.plan()
+        edited.items[1] = .presentation(PlanPresentationItem(id: fixedID(302), presentationID: empty.id))
+        let report = await Preflight().run(
+            plan: edited, provider: fixture.provider, translations: ["vi1925"], now: Date())
+        #expect(report.findings.map(\.kind) == [.emptyPresentation])
+        // Bản đang kiểm đúng là bản đã lưu: vẫn sạch.
+        let saved = await Preflight().run(
+            plan: fixture.plan(), provider: fixture.provider, translations: ["vi1925"], now: Date())
+        #expect(saved.findings.isEmpty, "\(saved.findings)")
     }
 
     @Test("Chương trình sinh ngẫu nhiên: không sập, kết quả đã sắp, id không trùng")

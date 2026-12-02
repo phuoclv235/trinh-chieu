@@ -45,7 +45,7 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
     public var severity: Severity
     /// Mục chương trình, cho nút "Tới mục". `nil` là điểm chung (đầu ra, giờ).
     public var planItemID: UUID?
-    /// Tên bài, tên tệp, mã bản dịch: dữ liệu, không phải câu chữ giao diện.
+    /// Tên bài, đường dẫn tệp (giao diện hiện tên tệp), mã bản dịch: dữ liệu, không phải câu chữ giao diện.
     public var subject: String
 
     public init(kind: Kind, severity: Severity, planItemID: UUID? = nil, subject: String) {
