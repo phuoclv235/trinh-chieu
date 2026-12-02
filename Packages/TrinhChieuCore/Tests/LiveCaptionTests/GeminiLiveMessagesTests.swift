@@ -43,8 +43,9 @@ struct GeminiLiveMessagesTests {
 
         let many = (0..<1_000).map { "từ \($0)" }
         let capped = try object(GeminiLiveMessages.setup(languages: [.vietnamese], hints: many))
-        let vocabulary = ((capped["setup"] as? [String: Any])?["inputAudioTranscription"] as? [String: Any])?[
-            "customVocabulary"] as? [String]
+        let cappedSetup = capped["setup"] as? [String: Any]
+        let cappedTranscription = cappedSetup?["inputAudioTranscription"] as? [String: Any]
+        let vocabulary = cappedTranscription?["customVocabulary"] as? [String]
         #expect(vocabulary?.count == GeminiLiveMessages.maxHints)
     }
 
