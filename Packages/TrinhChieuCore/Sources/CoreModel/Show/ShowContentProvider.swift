@@ -24,10 +24,17 @@ import Foundation
     func presentationID(containingSlide slideID: UUID) -> UUID?
     /// Thao tác nhanh theo mã (TD.4). `nil` là không tìm thấy (đã xoá): hành động gọi nó bị bỏ qua, có cảnh báo.
     func macro(_ id: UUID) -> Macro?
+    /// Thông tin media (T1.19: Khi phát hết, có tiếng, thời lượng). `nil` là không tìm thấy hoặc nguồn không giữ thông
+    /// tin: Hệ thống dùng mặc định gợi ý như media chưa đặt gì.
+    func mediaInfo(_ id: MediaID) -> MediaAssetInfo?
 }
 
 extension ShowContentProvider {
     public func macro(_ id: UUID) -> Macro? {
+        nil
+    }
+
+    public func mediaInfo(_ id: MediaID) -> MediaAssetInfo? {
         nil
     }
 
@@ -69,6 +76,8 @@ extension ShowContentProvider {
     public var inputs: [InputSourceID: InputRef] = [:]
     /// Thao tác nhanh.
     public var macros: [UUID: Macro] = [:]
+    /// Thông tin media (T1.19). Thiếu là mặc định gợi ý.
+    public var mediaInfos: [MediaID: MediaAssetInfo] = [:]
 
     public init(
         presentations: [Presentation] = [], plans: [ServicePlan] = [], themes: [Theme] = [],
@@ -100,6 +109,10 @@ extension ShowContentProvider {
 
     public func macro(_ id: UUID) -> Macro? {
         macros[id]
+    }
+
+    public func mediaInfo(_ id: MediaID) -> MediaAssetInfo? {
+        mediaInfos[id]
     }
 
     public func plan(_ id: UUID) -> ServicePlan? {

@@ -29,8 +29,9 @@ public enum SlideAction: Sendable, Hashable, Codable {
     /// Chạy một Thao tác nhanh. Không có trong bước của Thao tác nhanh (không lồng nhau).
     case runMacro(UUID)
     /// Tự sang trang sau `after` giây (kẹp ``autoAdvanceRange``). Tối đa một cái mỗi trang; không có trong Thao tác
-    /// nhanh.
-    case autoAdvance(after: Double, then: AdvanceTarget)
+    /// nhanh. `onMediaEnd` (T1.19): sang trang khi video của trang phát hết; `after` thành trần chờ (không có tín
+    /// hiệu thì tới `after` giây vẫn sang). JSON chỉ ghi `onMediaEnd` khi là `true`.
+    case autoAdvance(after: Double, then: AdvanceTarget, onMediaEnd: Bool = false)
 
     /// Khoảng nhận của thời gian tự sang trang, giây.
     public static let autoAdvanceRange: ClosedRange<Double> = 1...3_600
@@ -77,12 +78,13 @@ public enum SlideAction: Sendable, Hashable, Codable {
             return TimerState.slots.contains(slot) ? self : nil
         case .setLayerMedia(let layer, _):
             return layer == .background || layer == .overlay ? self : nil
-        case .autoAdvance(let after, let then):
+        case .autoAdvance(let after, let then, let onMediaEnd):
             guard after.isFinite else {
                 return nil
             }
             let range = Self.autoAdvanceRange
-            return .autoAdvance(after: min(max(after, range.lowerBound), range.upperBound), then: then)
+            let seconds = min(max(after, range.lowerBound), range.upperBound)
+            return .autoAdvance(after: seconds, then: then, onMediaEnd: onMediaEnd)
         case .stopAudio(let fade):
             guard fade.isFinite else {
                 return nil
@@ -120,6 +122,7 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case macro
         case after
         case then
+        case onMediaEnd
     }
 
     private enum Kind: String, Codable {
@@ -166,7 +169,8 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case .autoAdvance:
             let after = try container.decode(Double.self, forKey: .after)
             let then = try container.decodeIfPresent(AdvanceTarget.self, forKey: .then) ?? .next
-            self = .autoAdvance(after: after, then: then)
+            let onMediaEnd = (try? container.decodeIfPresent(Bool.self, forKey: .onMediaEnd)) ?? nil
+            self = .autoAdvance(after: after, then: then, onMediaEnd: onMediaEnd ?? false)
         }
     }
 
@@ -207,10 +211,14 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case .runMacro(let id):
             try container.encode(Kind.runMacro, forKey: .type)
             try container.encode(id, forKey: .macro)
-        case .autoAdvance(let after, let then):
+        case .autoAdvance(let after, let then, let onMediaEnd):
             try container.encode(Kind.autoAdvance, forKey: .type)
             try container.encode(after, forKey: .after)
             try container.encode(then, forKey: .then)
+            if onMediaEnd {
+                // Chỉ ghi khi bật: tệp có tự sang trang thường giữ y như trước T1.19.
+                try container.encode(onMediaEnd, forKey: .onMediaEnd)
+            }
         }
     }
 }

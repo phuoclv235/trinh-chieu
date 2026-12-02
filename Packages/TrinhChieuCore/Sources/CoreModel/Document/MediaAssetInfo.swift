@@ -46,11 +46,17 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
     public var tags: [String]
     public var importedAt: Date
     public var origin: MediaOrigin
+    /// Khi phát hết (T1.19). `nil`: theo mặc định gợi ý (``EndAction/suggested(kind:duration:hasAudio:)``). Thiếu
+    /// trong tệp là `nil`, `nil` thì không ghi ra: tệp cũ đọc rồi ghi lại y nguyên.
+    public var endAction: EndAction?
+    /// Video có rãnh tiếng (do `MediaProbe` đo khi nhập). `nil`: chưa biết (media nhập trước T1.19).
+    public var hasAudio: Bool?
 
     public init(
         schemaVersion: Int = DocumentMigration.currentSchemaVersion, id: MediaID, kind: MediaKind,
         originalName: String, fileExtension: String, byteCount: Int? = nil, pixelSize: PixelSize? = nil,
-        duration: Double? = nil, tags: [String] = [], importedAt: Date, origin: MediaOrigin = .copied
+        duration: Double? = nil, tags: [String] = [], importedAt: Date, origin: MediaOrigin = .copied,
+        endAction: EndAction? = nil, hasAudio: Bool? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -63,5 +69,65 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
         self.tags = tags
         self.importedAt = importedAt
         self.origin = origin
+        self.endAction = endAction?.normalized(for: id)
+        self.hasAudio = hasAudio
+    }
+
+    /// Khi phát hết đang có hiệu lực: đặt tay, không thì mặc định gợi ý.
+    public var effectiveEndAction: EndAction {
+        endAction?.normalized(for: id) ?? EndAction.suggested(kind: kind, duration: duration, hasAudio: hasAudio)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion
+        case id
+        case kind
+        case originalName
+        case fileExtension
+        case byteCount
+        case pixelSize
+        case duration
+        case tags
+        case importedAt
+        case origin
+        case endAction
+        case hasAudio
+    }
+
+    /// Như mã hoá tự sinh, trừ `endAction`: giá trị hỏng hoặc `type` lạ (bản Hệ thống mới hơn ghi) thành `nil`, không
+    /// làm hỏng cả tệp media; "Phát tiếp" trỏ về chính nó thành Lặp.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        id = try container.decode(MediaID.self, forKey: .id)
+        kind = try container.decode(MediaKind.self, forKey: .kind)
+        originalName = try container.decode(String.self, forKey: .originalName)
+        fileExtension = try container.decode(String.self, forKey: .fileExtension)
+        byteCount = try container.decodeIfPresent(Int.self, forKey: .byteCount)
+        pixelSize = try container.decodeIfPresent(PixelSize.self, forKey: .pixelSize)
+        duration = try container.decodeIfPresent(Double.self, forKey: .duration)
+        tags = try container.decode([String].self, forKey: .tags)
+        importedAt = try container.decode(Date.self, forKey: .importedAt)
+        origin = try container.decode(MediaOrigin.self, forKey: .origin)
+        let action = (try? container.decodeIfPresent(EndAction.self, forKey: .endAction)) ?? nil
+        endAction = action?.normalized(for: id)
+        hasAudio = (try? container.decodeIfPresent(Bool.self, forKey: .hasAudio)) ?? nil
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(schemaVersion, forKey: .schemaVersion)
+        try container.encode(id, forKey: .id)
+        try container.encode(kind, forKey: .kind)
+        try container.encode(originalName, forKey: .originalName)
+        try container.encode(fileExtension, forKey: .fileExtension)
+        try container.encodeIfPresent(byteCount, forKey: .byteCount)
+        try container.encodeIfPresent(pixelSize, forKey: .pixelSize)
+        try container.encodeIfPresent(duration, forKey: .duration)
+        try container.encode(tags, forKey: .tags)
+        try container.encode(importedAt, forKey: .importedAt)
+        try container.encode(origin, forKey: .origin)
+        try container.encodeIfPresent(endAction, forKey: .endAction)
+        try container.encodeIfPresent(hasAudio, forKey: .hasAudio)
     }
 }

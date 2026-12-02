@@ -166,6 +166,10 @@ import Scripture
         store.mediaURL(id)
     }
 
+    public func mediaInfo(_ id: MediaID) -> MediaAssetInfo? {
+        store.media[id]
+    }
+
     public func sequence(for source: LiveSource) -> SlideSequence? {
         if let entry = cache[source] {
             return entry.sequence

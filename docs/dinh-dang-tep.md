@@ -13,7 +13,7 @@ TrinhChieu/
   themes/<uuid>.json           Mỗi mẫu trình bày một tệp
   plans/<uuid>.json            Mỗi chương trình buổi nhóm một tệp
   media/<sha256-12>.<ext>      Media, đặt tên theo 12 ký tự đầu của SHA-256 nội dung
-  media/<sha256-12>.json       Thông tin media: tên gốc, kích thước, thời lượng, thẻ
+  media/<sha256-12>.json       Thông tin media: tên gốc, kích thước, thời lượng, thẻ, Khi phát hết (mục 16)
   bibles/<code>.sqlite         Mỗi bản dịch Kinh Thánh một tệp, xem mục 5
   logs/<yyyy-mm-dd>-<uuid>.json Nhật ký buổi nhóm
   glossary.json                Bảng thuật ngữ dịch, xem mục 9
@@ -417,7 +417,7 @@ Mỗi hành động là một đối tượng có `type`. Danh sách đóng, **k
 | `setTimer` | `slot` (1...4), `setup` (như `TimerSetup`, mục 12) | Đặt Đồng hồ |
 | `startTimer`, `pauseTimer`, `resetTimer` | `slot` | Chạy, dừng, đặt lại Đồng hồ |
 | `runMacro` | `macro` (UUID) | Chạy một Thao tác nhanh |
-| `autoAdvance` | `after` (giây, kẹp 1...3600), `then` (`next` hoặc `firstSlideOfItem`; vắng là `next`) | Tự sang trang sau thời gian đó |
+| `autoAdvance` | `after` (giây, kẹp 1...3600), `then` (`next` hoặc `firstSlideOfItem`; vắng là `next`), `onMediaEnd` (T1.19; chỉ ghi khi `true`, vắng hay sai kiểu là `false`) | Tự sang trang sau thời gian đó; có `onMediaEnd` thì sang khi video của trang phát hết, `after` thành trần chờ |
 
 - Đọc khoan dung: phần tử có `type` lạ (bản Hệ thống mới hơn ghi) hoặc hỏng bị bỏ từng cái, phần còn lại vẫn đọc. Giá trị không hữu hạn bị bỏ.
 - Mỗi trang tối đa 16 hành động và một `autoAdvance` (giữ cái đầu tiên); phần thừa bị bỏ khi đọc.
@@ -458,3 +458,25 @@ Từ TD.7. **Tệp mới ở gốc thư viện, không tăng `schemaVersion`, kh
 - Tệp đổi ngoài Hệ thống (iCloud Drive, Dropbox) thì nạp lại; khi còn thay đổi chưa ghi thì giữ bản của bạn và ghi bản trên đĩa thành `quick-board.conflict-<thời điểm>.json`.
 - Đích bị xoá khỏi thư viện: ô vẫn ở chỗ cũ, hiện mờ kèm dấu cảnh báo, bấm không làm gì.
 - Là của thư viện: không đi theo gói mang đi, không vào chỉ mục tìm kiếm.
+
+## 16. Khi phát hết (`media/<id>.json`, trường `endAction` và `hasAudio`)
+
+Từ T1.19. **Thay đổi cộng thêm, không tăng `schemaVersion`, không có bước chuyển đổi:** hai trường tuỳ chọn của thông tin media; thiếu là `null`, `null` thì không ghi ra, nên tệp cũ đọc rồi ghi lại y nguyên. Bản Hệ thống cũ đọc tệp mới bỏ qua hai khoá lạ.
+
+```json
+{ "schemaVersion": 1, "id": "0123456789ab", "kind": "video", "originalName": "Dem-nguoc.mp4", "fileExtension": "mp4",
+  "duration": 300, "hasAudio": true, "tags": [], "importedAt": "2026-12-02T10:00:00Z", "origin": { "kind": "copied" },
+  "endAction": { "type": "cue", "mediaID": "fedcba987654" } }
+```
+
+| `endAction.type` | Trường | Khi video ghim ở Nền hoặc Lớp phủ phát hết |
+| --- | --- | --- |
+| `loop` | | Lặp (nền chuyển động) |
+| `hold` | | Dừng ở khung cuối |
+| `clear` | | Trả lớp: lớp mờ dần theo thời lượng xoá lớp; nền về theo trang, lớp phủ trống |
+| `cue` | `mediaID` | Phát tiếp media này trên cùng lớp |
+
+- `endAction` vắng: mặc định gợi ý, tính lúc chạy (không ghi xuống tệp). Video có tiếng hoặc dài hơn 90 giây: `hold`; còn lại (kể cả media nhập trước T1.19, chưa biết có tiếng): `loop`.
+- `hasAudio`: video có rãnh tiếng, do Hệ thống đo khi nhập; vắng là chưa biết.
+- Đọc khoan dung: `type` lạ (bản Hệ thống mới hơn ghi), thiếu `mediaID` hay sai kiểu thì `endAction` là `null`; `hasAudio` sai kiểu là `null`; tệp media vẫn đọc. `cue` trỏ về chính media đó là `loop`.
+- Chỉ áp cho media ghim vào Nền hoặc Lớp phủ. Nền và phần tử video trong trang dùng `loop` sẵn có của chúng.

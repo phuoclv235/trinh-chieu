@@ -77,10 +77,18 @@ public struct Slide: Sendable, Hashable, Codable, Identifiable {
 
     /// Tự sang trang của trang, nếu có.
     public var autoAdvance: (after: Double, then: AdvanceTarget)? {
-        for case .autoAdvance(let after, let then) in actions {
+        for case .autoAdvance(let after, let then, _) in actions {
             return (after, then)
         }
         return nil
+    }
+
+    /// Tự sang trang của trang chờ video của trang phát hết (T1.19).
+    public var advancesOnMediaEnd: Bool {
+        for case .autoAdvance(_, _, let onMediaEnd) in actions {
+            return onMediaEnd
+        }
+        return false
     }
 
     private enum CodingKeys: String, CodingKey {

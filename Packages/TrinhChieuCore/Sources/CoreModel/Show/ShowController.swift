@@ -306,7 +306,7 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         actionBudget -= 1
         switch action {
-        case .autoAdvance(let after, let then):
+        case .autoAdvance(let after, let then, _):
             guard let slideID, after.isFinite else {
                 return
             }
