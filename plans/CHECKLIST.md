@@ -163,7 +163,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi, TD.4 PR 1a, TP.3b PR 1a, TD.4 PR 1b ► TR.6 PR 1 (đang làm) ► TD.6 ► TD.7. Chuỗi TP (thread "Code phiên dịch AI chốt sớm và bộ dịch", từ 2026-12-02): TP.3b PR 1b ► TP.3b PR 2 ► TP.2 PR 1 ► TP.6
+Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi, TD.4 PR 1a, TP.3b PR 1a, TD.4 PR 1b ► TD.6 ► TD.7. Zoom còn lại (TZ.3 PR 2, TZ.4 PR 2, TZ.2) đều cần Mac. Chuỗi TR (thread "Code mảng độ bền chống treo và chịu lỗi", từ 2026-12-02): TR.6 PR 1 và các phần TR. Chuỗi TP (thread "Code phiên dịch AI chốt sớm và bộ dịch", từ 2026-12-02): TP.3b PR 1b ► TP.3b PR 2 ► TP.2 PR 1 ► TP.6
 Chuỗi Mac:    đợt 1 (Zoom) ► đợt 4 (phiên dịch AI) ► đợt 2 (bố cục LED, khung Media) ; đợt 3 khi có hội trường (Phuoc 2026-12-02: Zoom, AI, rồi bố cục)
 ```
 
