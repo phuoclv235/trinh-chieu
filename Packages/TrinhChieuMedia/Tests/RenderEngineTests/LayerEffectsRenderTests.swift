@@ -73,6 +73,20 @@ struct LayerEffectsRenderTests {
         #expect(abs(Int(pixel.green) - Int(pixel.blue)) <= 3)
     }
 
+    @Test("Hai lớp cùng loại mang mã vùng khác nhau: vẽ cả hai, lớp sau đè lớp trước")
+    func sameKindDistinctKeys() async throws {
+        let full = RenderLayer(
+            kind: .background, contentID: SceneKit.id(3),
+            items: [.color(SceneKit.red, frame: PixelRect(size: Self.canvas))], key: SceneKit.id(30))
+        let corner = RenderLayer(
+            kind: .background, contentID: SceneKit.id(4),
+            items: [.color(Self.white, frame: PixelRect(x: 120, y: 60, width: 60, height: 40))], key: SceneKit.id(31))
+        let scene = SceneKit.scene([full, corner], canvas: Self.canvas)
+        let image = PixelImage(try await RenderEngine.renderOffscreen(scene, size: Self.canvas, at: 0))
+        #expect(image.color(20, 20).isClose(to: SceneKit.red))
+        #expect(image.color(150, 80).isClose(to: Self.white))
+    }
+
     @Test("Lớp không hiệu ứng: vẽ như cũ, phủ kín")
     func plainLayer() async throws {
         let layer = RenderLayer(
