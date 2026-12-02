@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phụ đề hai chiều · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* Hình ra đầu ra 16:9 (LED 4K). Phụ đề hai chiều: cột trái tiếng Việt, cột phải tiếng Anh; mỗi lời một hàng, cùng hàng
+   ở hai cột; lời mới vào ở đáy, lời cũ trôi lên rồi mờ ở mép trên (như tin nhắn).
+   Tham số: ?v=dai|khoi  &still=1 (đứng yên để chụp) */
+:root { --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Inter Mau", Inter, system-ui, sans-serif; }
+html, body { margin: 0; height: 100%; background: #000; }
+.out { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; margin: auto; top: 50%; transform: translateY(-50%); container-type: inline-size; overflow: hidden;
+  background: radial-gradient(28% 40% at 18% 12%, rgb(232 150 90 / 0.75), transparent 70%), radial-gradient(30% 45% at 78% 8%, rgb(90 140 230 / 0.8), transparent 70%), radial-gradient(70% 80% at 80% 10%, #3b4a6b 0, transparent 60%), linear-gradient(150deg, #1c2536 0%, #2e2440 55%, #141722 100%); }
+.slide { position: absolute; left: 6cqw; right: 6cqw; top: 6cqw; text-align: center; color: #fff; font: 600 3.6cqw/1.3 var(--font-ui); }
+.slide small { display: block; margin-top: 1.2cqw; font: 500 1.6cqw/1 var(--font-ui); color: rgb(255 255 255 / 0.7); letter-spacing: 0.04em; }
+
+/* Khối phụ đề hai chiều: một mô-đun riêng ở mép trên LED (vị trí, cỡ chỉnh được như vùng Phụ đề của Cảnh đầu ra),
+   trang chiếu và các thành phần khác đặt bên dưới. Cột trái tiếng Việt, cột phải tiếng Anh; mỗi cột CHỈ hiện lời dịch
+   sang ngôn ngữ của cột (không hiện lời gốc của người đang nói). Lời mới vào ở đáy cột, lời cũ bị đẩy lên rồi mờ ở mép
+   trên, như tin nhắn. */
+.cap { position: absolute; left: 1.6cqw; right: 1.6cqw; top: 0.8cqw; height: 14.5%; display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.4cqw; font-family: var(--font-ui); color: #fff; }
+/* Kính mờ (Phuoc 2026-12-02: "bo góc, glass, hiện đại"): nền làm mờ phía sau, viền sáng mảnh, góc bo lớn. */
+.side { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 0.7cqw 0 0.7cqw;
+  border-radius: 1.2cqw; background: linear-gradient(160deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.02) 45%), rgb(16 18 26 / 0.52);
+  -webkit-backdrop-filter: blur(1.6cqw) saturate(150%); backdrop-filter: blur(1.6cqw) saturate(150%);
+  box-shadow: inset 0 0 0 0.07cqw rgb(255 255 255 / 0.22), inset 0 0.08cqw 0 rgb(255 255 255 / 0.28), 0 1.2cqw 3cqw rgb(0 0 0 / 0.35); }
+.side__head { flex: none; align-self: flex-start; margin: 0 0 0.3cqw 1.4cqw; padding: 0.3cqw 0.75cqw; border-radius: 99cqw; background: rgb(255 255 255 / 0.12);
+  font: 600 0.75cqw/1 var(--font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: rgb(255 255 255 / 0.78); }
+.side__head::before { content: ""; display: inline-block; width: 0.5cqw; height: 0.5cqw; margin-right: 0.5cqw; border-radius: 50%; background: #8fd4f4; vertical-align: 0.08cqw; }
+.msg { text-shadow: 0 0.06cqw 0.4cqw rgb(0 0 0 / 0.45); }
+.stack { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.3cqw; min-height: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 45%); mask-image: linear-gradient(to bottom, transparent 0, #000 45%); }
+.msg { margin: 0 1.6cqw; font-weight: 400; font-size: 1.45cqw; line-height: 1.35; letter-spacing: 0.005em; text-wrap: pretty; transition: color 600ms ease; }
+.msg.old { color: rgb(255 255 255 / 0.58); }
+/* Chữ dịch hiện từng từ, mờ rồi rõ dần theo nhịp đọc (khoảng 0,16 giây mỗi từ). */
+.msg .w { opacity: 0; filter: blur(0.25cqw); animation: word 520ms ease-out forwards; }
+@keyframes word { to { opacity: 1; filter: none; } }
+/* Cột của ngôn ngữ đang nói: lời cũ trôi lên rồi tan, cột trống. */
+.stack.leaving .msg { animation: leave 900ms cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes leave { to { transform: translateY(-160%); opacity: 0; } }
+/* Nền sáng (?bg=sang): trang chiếu ảnh trời sáng, chữ trang tối, để thử độ đọc của khối kính. */
+.out.sang { background: radial-gradient(40% 50% at 25% 20%, #fff7e0 0, transparent 70%), radial-gradient(50% 60% at 80% 15%, #cfe8ff 0, transparent 70%), linear-gradient(180deg, #e9f3ff 0%, #fdf3df 55%, #f1e2c2 100%); }
+.out.sang .slide { color: #1d2433; }
+.out.sang .slide small { color: rgb(29 36 51 / 0.65); }
+/* Kính tự đổi theo độ sáng nền phía sau khối: nền sáng thì kính sữa sáng, chữ than chì (giữ tương phản ít nhất 7:1). */
+.out.sang .side { background: linear-gradient(160deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.35) 50%), rgb(250 250 252 / 0.40);
+  box-shadow: inset 0 0 0 0.07cqw rgb(255 255 255 / 0.7), 0 1cqw 2.6cqw rgb(40 50 70 / 0.18); }
+.out.sang .side__head { background: rgb(20 24 36 / 0.08); color: rgb(20 24 36 / 0.7); }
+.out.sang .side__head::before { background: #2f7fd0; }
+.out.sang .msg { color: #151a26; text-shadow: none; }
+.out.sang .msg.old { color: rgb(21 26 38 / 0.55); }
+/* Trang chiếu nằm dưới khối phụ đề. */
+.slide { top: 21%; }
+.guide { position: absolute; left: 1.6cqw; right: 1.6cqw; top: 0.8cqw; height: 14.5%; border: 0.12cqw dashed rgb(143 212 244 / 0.9); border-radius: 0.6cqw; pointer-events: none; }
+.guide span { position: absolute; left: 0.6cqw; bottom: -2.2cqw; font: 600 1cqw/1 var(--font-ui); color: #8fd4f4; }
+.legend { position: fixed; left: 12px; bottom: 12px; font: 500 12px/1.4 var(--font-ui); color: #cfd3dc; background: rgb(0 0 0 / 0.6); padding: 6px 10px; border-radius: 6px; }
+.still .legend { display: none; }
+.still .msg .w { animation: none; opacity: 1; filter: none; }
+</style>
+</head>
+<body>
+<div class="out" id="out">
+  <div class="slide">Ân điển của Đức Chúa Jêsus Christ<small>CHÚA NHẬT · BUỔI NHÓM SÁNG</small></div>
+  <div class="cap"><div class="side"><div class="side__head">Tiếng Việt</div><div class="stack" id="vi"></div></div><div class="side"><div class="side__head">English</div><div class="stack" id="en"></div></div></div>
+</div>
+<div class="legend">Mẫu khối phụ đề hai chiều ở mép trên LED · thêm <a href="?guides=1" style="color:#8fd4f4">?guides=1</a> để xem khung vùng</div>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const still = q.get("still") === "1";
+  if (still) document.body.classList.add("still");
+  if (q.get("bg") === "sang") document.getElementById("out").classList.add("sang");
+  if (q.get("guides") === "1") document.getElementById("out").insertAdjacentHTML("beforeend", '<div class="guide"><span>Vùng phụ đề (chỉnh vị trí, cỡ trong Cảnh đầu ra)</span></div>');
+  // Người giảng nói tiếng Việt: chỉ cột English nhận lời dịch. Khách mời nói tiếng Anh: chỉ cột Tiếng Việt nhận.
+  const talk = [
+    { to: "vi", text: "Cảm ơn Mục sư. Tôi rất vui được thờ phượng cùng Hội Thánh hôm nay." },
+    { to: "vi", text: "Ân điển ấy được ban cho mỗi người chúng ta." },
+    { to: "en", text: "Today let us open John chapter 3, verse 16." },
+    { to: "en", text: "For God so loved the world that He gave His one and only Son." },
+    { to: "en", text: "Let the church stand together and sing hymn number 12." },
+  ];
+  const WORD_MS = 160;
+  function add(line) {
+    const stack = document.getElementById(line.to);
+    const other = document.getElementById(line.to === "en" ? "vi" : "en");
+    // Ngôn ngữ đang nói: lời cũ trôi lên rồi tan, cột để trống.
+    if (other.children.length && !still) {
+      other.classList.add("leaving");
+      setTimeout(() => { other.replaceChildren(); other.classList.remove("leaving"); }, 900);
+    } else if (still) {
+      other.replaceChildren();
+    }
+    [...stack.children].forEach((m) => m.classList.add("old"));
+    const p = document.createElement("p");
+    p.className = "msg";
+    line.text.split(" ").forEach((word, i) => {
+      const w = document.createElement("span");
+      w.className = "w";
+      w.style.animationDelay = `${i * WORD_MS}ms`;
+      w.textContent = word;
+      p.append(w, " ");
+    });
+    // Đẩy mượt (FLIP): ghi vị trí các dòng cũ, thêm dòng mới, rồi cho dòng cũ trượt từ chỗ cũ lên chỗ mới, ease-in-out.
+    const before = [...stack.children].map((m) => m.getBoundingClientRect().top);
+    stack.appendChild(p);
+    while (stack.children.length > 3) stack.firstElementChild.remove();
+    if (!still) {
+      p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: "ease-out" });
+      const olds = [...stack.children].slice(0, -1);
+      const shift = before.slice(-olds.length);
+      olds.forEach((m, k) => {
+        const dy = shift[k] - m.getBoundingClientRect().top;
+        if (dy) m.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 650, easing: "cubic-bezier(.45,0,.25,1)" });
+      });
+    }
+  }
+  if (still) { talk.forEach(add); return; }
+  let i = 0;
+  add(talk[i++]);
+  setInterval(() => add(talk[i++ % talk.length]), 3200);
+})();
+</script>
+</body>
+</html>

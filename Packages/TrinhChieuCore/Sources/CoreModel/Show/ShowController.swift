@@ -276,6 +276,13 @@ public enum IgnoreReason: Sendable, Equatable {
             return setLayerMedia(layer, media: media)
         case .setTimer, .startTimer, .pauseTimer, .resetTimer:
             return applyTimer(command)
+        case .setStageMessage(let text):
+            let trimmed = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: "\n", with: " ")
+            let message = trimmed.isEmpty ? nil : String(trimmed.prefix(ShowState.maxStageMessage))
+            state.stageMessage = message
+            pendingTransition = .cut
+            return .applied
         case .runMacro(let id):
             return runMacro(id)
         case .setAutoAdvancePaused(let paused):

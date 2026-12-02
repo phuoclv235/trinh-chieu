@@ -21,6 +21,7 @@ struct TrinhChieuApp: App {
             CommandGroup(replacing: .newItem) {}
             InterpretationCommands(environment: environment, controller: interpretation)
             OutputLookCommands()
+            StageCommands(environment: environment)
             #if DEBUG
                 DebugCaptionCommands(environment: environment)
             #endif

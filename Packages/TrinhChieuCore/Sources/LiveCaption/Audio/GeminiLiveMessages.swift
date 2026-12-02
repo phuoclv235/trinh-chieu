@@ -24,13 +24,15 @@ public enum GeminiLiveMessages {
         return components.url
     }
 
-    /// Tin cấu hình đầu phiên. Một ngôn ngữ thì gắn mã ngôn ngữ; nhiều ngôn ngữ thì để dịch vụ tự nhận (chế độ này
-    /// không trả nhãn ngôn ngữ, Hệ thống tự đoán ở ``LanguageGuesser``). Luôn bật nối phiên để dịch vụ gửi mã nối.
+    /// Tin cấu hình đầu phiên. Gắn mã của mọi ngôn ngữ trong cặp đang chọn để dịch vụ chỉ nhận trong cặp đó (Phuoc
+    /// 2026-12-02: "chỉ giới hạn trong đó để tránh dịch bậy"); nhãn từng câu Hệ thống tự đoán ở ``LanguageGuesser``.
+    /// `restrictLanguages` false (dịch vụ từ chối nhiều mã) thì nhiều ngôn ngữ để dịch vụ tự nhận. Luôn bật nối phiên.
     public static func setup(
-        model: String = defaultModel, languages: [CaptionLanguage], hints: [String], resumption: String? = nil
+        model: String = defaultModel, languages: [CaptionLanguage], hints: [String], resumption: String? = nil,
+        restrictLanguages: Bool = true
     ) -> Data {
         var transcription: [String: Any] = [:]
-        let codes = languages.count == 1 ? languages.compactMap(languageCode) : []
+        let codes = languages.count == 1 || restrictLanguages ? languages.compactMap(languageCode) : []
         transcription["languageCodes"] = codes
         let cleanHints = hints.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         if resumption == nil, !cleanHints.isEmpty {
@@ -189,6 +191,16 @@ public struct GeminiLiveDecoder: Sendable {
         else {
             return nil
         }
+        // Chỉ nhận tiếng Việt, tiếng Anh: chữ phần lớn không phải chữ Latinh (dịch vụ nghe nhầm sang ngôn ngữ thứ ba)
+        // thì bỏ, không dịch.
+        guard Self.isMostlyLatin(text) else {
+            // Đoạn chốt bị bỏ vẫn kết thúc lời đang nghe, để lời sau lấy `id` mới.
+            if isFinal {
+                utterance += 1
+                utteranceStart = nil
+            }
+            return nil
+        }
         if text.count > Self.maxTextLength {
             text = String(text.suffix(Self.maxTextLength))
         }
@@ -203,6 +215,18 @@ public struct GeminiLiveDecoder: Sendable {
             utteranceStart = nil
         }
         return segment
+    }
+
+    /// Ít nhất một nửa số chữ cái là chữ Latinh (gồm chữ có dấu tiếng Việt); không có chữ cái thì coi là có.
+    static func isMostlyLatin(_ text: String) -> Bool {
+        var letters = 0
+        var latin = 0
+        for scalar in text.unicodeScalars where scalar.properties.isAlphabetic {
+            letters += 1
+            let value = scalar.value
+            if value < 0x0250 || (0x1E00...0x1EFF).contains(value) { latin += 1 }
+        }
+        return letters == 0 || latin * 2 >= letters
     }
 
     /// Thời lượng dạng JSON của protobuf ("1.500s") ra giây.

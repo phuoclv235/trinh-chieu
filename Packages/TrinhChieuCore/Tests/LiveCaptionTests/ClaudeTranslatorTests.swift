@@ -154,6 +154,20 @@ struct ClaudeTranslatorTests {
         }
     }
 
+    @Test("Bối cảnh buổi nhóm nằm cuối khối hệ thống có lưu đệm, không vào khối người dùng")
+    func eventContextInCachedSystem() throws {
+        let configuration = ClaudeTranslatorConfiguration(eventContext: "Diễn giả: Mục sư Lee")
+        let body = try ClaudeTranslator.body(for: viRequest, configuration: configuration)
+        let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+        let system = try #require(json["system"] as? [[String: Any]])
+        let text = try #require(system.first?["text"] as? String)
+        #expect(text.hasPrefix(TranslationPrompt.vietnameseToEnglish))
+        #expect(text.hasSuffix("Diễn giả: Mục sư Lee"))
+        #expect((system.first?["cache_control"] as? [String: Any])?["type"] as? String == "ephemeral")
+        let messages = try #require(json["messages"] as? [[String: Any]])
+        #expect(messages.first?["content"] as? String == TranslationPrompt.make(viRequest).user)
+    }
+
     @Test("429 rồi thành công: thử lại một lần")
     func rateLimitThenSuccess() async throws {
         let transport = FakeTransport([

@@ -14,11 +14,11 @@ struct CaptionModelsTests {
         #expect(segment.text == "Giăng")
     }
 
-    @Test("Yêu cầu dịch giữ tối đa 3 đoạn ngữ cảnh gần nhất")
+    @Test("Yêu cầu dịch giữ tối đa 8 đoạn ngữ cảnh gần nhất")
     func translationContextIsCapped() {
-        let request = TranslationRequest(
-            text: "Năm", source: .vietnamese, target: .english, context: ["Một", "Hai", "Ba", "Bốn"])
-        #expect(request.context == ["Hai", "Ba", "Bốn"])
+        let context = (1...9).map { "Câu \($0)" }
+        let request = TranslationRequest(text: "Mười", source: .vietnamese, target: .english, context: context)
+        #expect(request.context == Array(context.suffix(8)))
     }
 
     @Test("Ngôn ngữ làm khoá từ điển JSON là chuỗi mã")

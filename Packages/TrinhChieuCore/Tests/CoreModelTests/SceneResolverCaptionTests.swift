@@ -95,6 +95,30 @@ struct SceneResolverCaptionTests {
         #expect(harness.stageTexts().values.contains("Chậm lại"))
     }
 
+    @Test("Hai cột: trái tiếng Việt, phải tiếng Anh, mỗi cột một ô chữ căn trái có nền bo góc; cột rỗng thì trống")
+    func columnsOnProgram() throws {
+        let harness = ResolverHarness()
+        Self.running(harness)
+        harness.controller.send(.setCaptionStyle(.program, .columns))
+        let layer = try #require(captionLayer(harness.program))
+        let texts = layer.items.compactMap { item -> (TextBlock, PixelRect)? in
+            if case .text(let block, let frame) = item { return (block, frame) }
+            return nil
+        }
+        let vietnamese = "Vì Đức Chúa Trời yêu thương thế gian\nđến nỗi đã ban Con một của Ngài"
+        #expect(texts.map(\.0.string) == [vietnamese, "For God so loved the world"])
+        let r = OutputLook.defaultCaptionFrame.pixelRect(in: Self.canvas)
+        #expect(texts[0].1.x < r.x + r.width / 2 && texts[1].1.x > r.x + r.width / 2)
+        #expect(texts.allSatisfy { $0.0.style.alignment == .left && $0.0.style.fontWeight == 400 })
+        #expect(texts[0].0.style.box.color == SceneResolver.captionColumnColor)
+        harness.controller.send(.updateCaptions(CaptionFrameSnapshot(lines: ["en": ["A", "B", "C", "D"]])))
+        let only = try #require(captionLayer(harness.program))
+        #expect(only.items.count == 1)
+        if case .text(let block, _) = only.items.first {
+            #expect(block.string == "B\nC\nD")
+        }
+    }
+
     @Test("Chữ viền: không dải; viền đen 6% và bóng đen 60%, bán kính 8% cỡ chữ")
     func outlineOnProgram() throws {
         let harness = ResolverHarness()

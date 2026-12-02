@@ -178,10 +178,34 @@ struct GeminiLiveTranscriberTests {
     func rejected() async throws {
         let connector = FakeConnector()
         let transcriber = transcriber(connector)
+        // Đồng hồ thử lại nhanh chỉ chờ 1 ms rồi nối lại, nên trạng thái Bị từ chối có thể đã qua khi test kịp đọc:
+        // ghi mọi trạng thái thay vì đọc trạng thái hiện tại.
+        let states = StateRecorder()
+        await transcriber.observeState { states.append($0) }
         _ = try await transcriber.start(languages: [.english], hints: [])
         #expect(await eventually { connector.sockets.count == 1 })
         connector.sockets[0].push(#"{"error":{"code":403,"message":"API key not valid"}}"#)
-        #expect(await eventually { await transcriber.state == .rejected(message: "API key not valid") })
+        #expect(await eventually { states.contains(.rejected(message: "API key not valid")) })
+        await transcriber.finish()
+    }
+
+    @Test("Chỉ nhận trong cặp đang chọn: câu ngôn ngữ thứ ba bị bỏ; dịch vụ từ chối nhiều mã thì nối lại không mã")
+    func pairOnly() async throws {
+        let connector = FakeConnector()
+        let transcriber = transcriber(connector)
+        let stream = try await transcriber.start(languages: [.vietnamese, .english], hints: [])
+        #expect(await eventually { connector.sockets.first?.sentTexts.first?.contains("en-US") == true })
+        connector.sockets[0].push(#"{"error":{"code":400,"message":"languageCodes"}}"#)
+        #expect(await eventually { connector.sockets.count == 2 })
+        let socket = connector.sockets[1]
+        #expect(await eventually { socket.sentTexts.first?.contains("\"languageCodes\":[]") == true })
+        socket.push(Self.ready)
+        socket.push(#"{"serverContent":{"inputTranscription":{"text":"我们今天","languageCode":"zh"}}}"#)
+        socket.push(#"{"serverContent":{"inputTranscription":{"text":"Amen.","languageCode":"fr-FR"}}}"#)
+        var iterator = stream.makeAsyncIterator()
+        let segment = try #require(try await iterator.next())
+        #expect(segment.text == "Amen." && segment.language == .undetermined)
+        #expect(GeminiLiveTranscriber.label(.english, among: [.vietnamese]) == .vietnamese)
         await transcriber.finish()
     }
 
@@ -277,5 +301,19 @@ struct InterpretationEngineTests {
         #expect(recorder.frames.last == CaptionFrameSnapshot(lines: [:]))
         #expect(await !engine.isRunning)
         await engine.shutdown()
+    }
+}
+
+/// Ghi các trạng thái bộ nhận dạng đã đi qua.
+final class StateRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var states: [TranscriberState] = []
+
+    func append(_ state: TranscriberState) {
+        lock.withLock { states.append(state) }
+    }
+
+    func contains(_ state: TranscriberState) -> Bool {
+        lock.withLock { states.contains(state) }
     }
 }
