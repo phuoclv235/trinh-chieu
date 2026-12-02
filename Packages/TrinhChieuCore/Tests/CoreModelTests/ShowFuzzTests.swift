@@ -60,6 +60,8 @@ struct FuzzRandom: RandomNumberGenerator {
     let missingMacro = UUID(hashing: "fuzz:macro:missing")
     /// Chương trình có ba mục vòng (chờ, dừng, sang mục kế khi tới giờ) và giờ bắt đầu 60 giây sau lúc chạy (TD.6).
     let loopPlan: ServicePlan
+    /// Bảng bấm nhanh có đủ loại ô, cả ô mất đích (TD.7).
+    let board: QuickBoard
     /// Bài hát và media đang bị xoá khỏi thư viện (giả lập người dùng xoá giữa buổi).
     var removed = false
 
@@ -112,6 +114,17 @@ struct FuzzRandom: RandomNumberGenerator {
             id: UUID(hashing: "fuzz:plan"), title: "Chúa Nhật", date: "2027-01-15", plannedStart: "08:01",
             items: planItems)
         library.provider.plans[loopPlan.id] = loopPlan
+        let missingDocument = UUID(hashing: "fuzz:missing")
+        let targets: [QuickTarget] = [
+            .media(image, layer: .overlay), .media(audio, layer: .audio), .media(image, layer: .background),
+            .media(missing, layer: .overlay), .media(audio, layer: .overlay),
+            .slide(document: loopID, slideID: second.id), .slide(document: missingDocument, slideID: second.id),
+            .document(library.song.id), .document(missingDocument), .macro(macro.id), .macro(missingMacro),
+        ]
+        let quickItems = targets.enumerated().map { index, target in
+            QuickItem(id: UUID(hashing: "fuzz:quick:\(index)"), target: target)
+        }
+        board = QuickBoard(pinned: quickItems)
         controller = ShowController(
             provider: library.provider, sink: sink, resolver: SceneResolver(), log: InMemoryServiceLog(),
             clock: clock)
@@ -342,6 +355,9 @@ struct FuzzFailure: CustomStringConvertible {
             if rng.chance(2) {
                 world.toggleLibrary()
             }
+            if rng.chance(5), let problem = tapQuickBoard(world, rng: &rng, recent: &recent) {
+                return FuzzFailure(seed: seed, step: step, message: "ô bấm nhanh: " + problem, recent: recent)
+            }
             let kind = Int.random(in: 0..<FuzzCommands.kindCount, using: &rng)
             let command = FuzzCommands.command(kind, rng: &rng, world: world)
             recent.append(command)
@@ -356,6 +372,30 @@ struct FuzzFailure: CustomStringConvertible {
             }
             if step % 100 == 99, !world.removed, let problem = checkSnapshot(world) {
                 return FuzzFailure(seed: seed, step: step, message: "ảnh chụp: " + problem, recent: recent)
+            }
+        }
+        return nil
+    }
+
+    /// Bấm một ô ngẫu nhiên của Bảng bấm nhanh (TD.7): lệnh đi qua đúng bộ bất biến của lệnh bấm tay.
+    static func tapQuickBoard(_ world: FuzzWorld, rng: inout FuzzRandom, recent: inout [ShowCommand]) -> String? {
+        let provider = world.library.provider
+        let slots = QuickBoardResolver.slots(
+            board: world.board, plan: world.loopPlan, provider: provider, state: world.controller.state,
+            limit: QuickBoard.maxPinned)
+        guard !slots.isEmpty else {
+            return nil
+        }
+        let slot = rng.pick(slots)
+        for command in QuickBoardResolver.commands(for: slot, state: world.controller.state, provider: provider) {
+            recent.append(command)
+            if recent.count > 20 {
+                recent.removeFirst()
+            }
+            let before = snapshot(world)
+            let result = world.controller.send(command)
+            if let problem = check(world, before: before, command: command, result: result, deep: false) {
+                return problem
             }
         }
         return nil

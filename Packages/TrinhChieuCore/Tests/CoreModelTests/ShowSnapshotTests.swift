@@ -224,6 +224,25 @@ struct ShowSnapshotTests {
         #expect(goneDropped == [.live(library.songSource)])
     }
 
+    @Test("Trang chương trình đang dở (TD.7): mở lại vẫn trở về được; khác chương trình đang chọn thì bỏ")
+    func planResume() throws {
+        let library = SampleLibrary()
+        let resume = LivePosition(
+            source: library.planItem(202), slideIndex: 1, slideID: fixedID(2), wentLiveAt: savedAt)
+        var state = ShowState(activePlanID: library.plan.id)
+        state.live = LivePosition(source: library.songSource, slideIndex: 0, slideID: fixedID(1), wentLiveAt: savedAt)
+        state.layers[.slide] = .slide(slideID: fixedID(1))
+        state.planResume = resume
+        let snapshot = ShowSnapshot(state: state, savedAt: savedAt, appBuild: "")
+        let decoded = try #require(ShowSnapshot.decode(try snapshot.encoded()))
+        #expect(decoded == snapshot)
+        #expect(decoded.restoredState(provider: library.provider, now: now).state.planResume == resume)
+
+        state.activePlanID = fixedID(999)
+        let other = ShowSnapshot(state: state, savedAt: savedAt, appBuild: "")
+        #expect(other.restoredState(provider: library.provider, now: now).state.planResume == nil)
+    }
+
     @Test("Cảnh đầu ra tự tạo bị xoá: đầu ra đó về Toàn màn")
     func deletedLook() {
         let library = SampleLibrary()

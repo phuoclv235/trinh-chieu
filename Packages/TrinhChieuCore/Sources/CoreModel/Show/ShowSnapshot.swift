@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Khôi phục: chương trình, mục đang chọn, vị trí đang chiếu, các lớp, nguồn vào ghim, Cảnh đầu ra, cài đặt phụ đề
 /// (nơi hiện, ngôn ngữ, kiểu), Khoá khi đang nhóm, tắt tiếng media, lớp Âm thanh và hàng chờ, thiết lập trình chiếu,
-/// hẹn giờ tự sang trang (ở trạng thái tạm dừng).
+/// hẹn giờ tự sang trang (ở trạng thái tạm dừng), trang chương trình đang dở (TD.7).
 /// Không khôi phục (``ShowSnapshot/notRestoredFields``): Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy, mốc
 /// xoá có mờ, media vừa tự nhả, cảnh báo hành động lỗi.
 public struct ShowSnapshot: Sendable, Equatable {
@@ -37,12 +37,15 @@ public struct ShowSnapshot: Sendable, Equatable {
     public var autoAdvance: AutoAdvanceState?
     /// Lần tới giờ bắt đầu đã xử lý (TD.6): mở lại không làm lại. Đang hoãn vì Đóng băng thì mở lại thành đã bỏ.
     public var plannedStartEvent: PlannedStartEvent?
+    /// Trang chương trình đang dở khi chiếu nguồn ngoài chương trình (TD.7): mở lại vẫn trở về được. Giữ nguyên, việc
+    /// tìm lại trang khi trang bị sửa nằm ở lúc trở về.
+    public var planResume: Live?
 
     /// Trường của ``ShowState`` được khôi phục.
     public static let restoredFields: Set<String> = [
         "activePlanID", "selected", "live", "layers", "settings", "looks", "captions", "pinnedInput",
         "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers", "autoAdvance",
-        "plannedStartEvent",
+        "plannedStartEvent", "planResume",
     ]
     /// Trường của ``ShowState`` cố ý không khôi phục: mở lại luôn về mặc định.
     public static let notRestoredFields: Set<String> = [
@@ -75,6 +78,7 @@ public struct ShowSnapshot: Sendable, Equatable {
         timers = state.timers
         autoAdvance = state.autoAdvance
         plannedStartEvent = state.plannedStartEvent
+        planResume = state.planResume.map { Live($0) }
     }
 
     /// Hai ảnh chụp cùng nội dung, bỏ qua lúc ghi: sổ trạng thái dùng để không ghi lại khi không có gì đổi.
@@ -240,6 +244,7 @@ extension ShowSnapshot: Codable {
         case timers
         case autoAdvance
         case plannedStartEvent
+        case planResume
     }
 
     /// Phần tử hỏng hoặc loại lạ (bản sau thêm) thì bỏ, phần còn lại vẫn đọc.
@@ -296,6 +301,7 @@ extension ShowSnapshot: Codable {
         }
         let started = try container.decodeIfPresent(Lossy<PlannedStartEvent>.self, forKey: .plannedStartEvent)
         plannedStartEvent = started?.value
+        planResume = try container.decodeIfPresent(Lossy<Live>.self, forKey: .planResume)?.value
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -322,6 +328,7 @@ extension ShowSnapshot: Codable {
         try container.encode(rawTimers, forKey: .timers)
         try container.encodeIfPresent(autoAdvance, forKey: .autoAdvance)
         try container.encodeIfPresent(plannedStartEvent, forKey: .plannedStartEvent)
+        try container.encodeIfPresent(planResume, forKey: .planResume)
     }
 
     private static func keyed<Key: Hashable, Value>(_ raw: [String: Value], _ key: (String) -> Key?) -> [Key: Value] {
@@ -448,6 +455,12 @@ extension ShowSnapshot {
                 event.outcome = .expired
             }
             state.plannedStartEvent = event
+        }
+        // Chỉ khi còn thuộc chương trình đang chọn (tệp bị sửa tay thì bỏ).
+        if let planResume, case .planItem(let planID, _) = planResume.source, planID == activePlanID {
+            state.planResume = LivePosition(
+                source: planResume.source, slideIndex: planResume.slideIndex, slideID: planResume.slideID,
+                wentLiveAt: planResume.wentLiveAt)
         }
         return (state, dropped)
     }

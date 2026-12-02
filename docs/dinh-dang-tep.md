@@ -20,6 +20,7 @@ TrinhChieu/
   looks/<uuid>.json            Mỗi Cảnh đầu ra tự tạo một tệp, xem mục 10
   plan-templates/<uuid>.json   Mỗi Chương trình mẫu một tệp, xem mục 11
   macros/<uuid>.json           Mỗi Thao tác nhanh một tệp, xem mục 14
+  quick-board.json             Bảng bấm nhanh, xem mục 15
   .cache/index.sqlite          Chỉ mục tìm kiếm; xoá được, tự dựng lại
   .cache/thumbs/               Ảnh thu nhỏ; xoá được
   .cache/drafts/<uuid>.json    Bản nháp của bộ trình chiếu đang sửa khi đang lên màn (T1.14a); xoá được
@@ -374,6 +375,7 @@ Tệp mới từ TR.2, **không** nằm trong thư mục thư viện: ứng dụ
 - Đồng hồ (`timers`, từ TD.5): khoá là khe `1` đến `4`; chỉ lưu mốc `startedAt` (vắng là đang dừng) và giây đã chạy `accumulated`, nên mở lại thì đồng hồ đang chạy chạy tiếp đúng giờ, tính cả lúc máy tắt. Khe lạ, kiểu lạ, thời lượng ngoài 1 đến 86.400 giây hay `accumulated` âm: bỏ đồng hồ đó. Tệp cũ không có `timers`: không có đồng hồ.
 - Tự sang trang (`autoAdvance`, từ TD.4): trang đặt hẹn giờ, mốc tới hạn `dueAt` (vắng là đang tạm dừng), giây còn lại lúc tạm dừng `remaining`, đích `then`. Mở lại: chỉ giữ khi đúng trang đó vẫn đang chiếu, ở trạng thái **tạm dừng** với phần còn lại tính tới `savedAt`; người trực bấm chạy tiếp. `remaining` âm, không hữu hạn hay quá 3.600 giây: bỏ. Tệp cũ không có: không có hẹn giờ. `settings.runSlideActions` (công tắc tổng "Chạy hành động theo trang") vắng là `true`.
 - Tới giờ bắt đầu (`plannedStartEvent`, từ TD.6): lần tới giờ đã xử lý (`planID`, `itemID`, `startAt`, `at`, `outcome` là `waiting`, `stopped`, `wentNext`, `deferred`, `expired`, `missed` hoặc `noNextItem`) để mở lại không làm lại; `deferred` (đang hoãn vì Đóng băng) mở lại thành `expired`. Hỏng thì bỏ.
+- Trang chương trình đang dở (`planResume`, từ TD.7): vị trí (`source`, `slideIndex`, `slideID`, `wentLiveAt`) của mục chương trình đang chiếu dở khi người trực bấm ô Bảng bấm nhanh sang trang ngoài chương trình; hết trang thì trở về đây. Chỉ khôi phục khi thuộc chương trình đang chọn. Hỏng thì bỏ.
 - Không lưu: Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy hay tạm dừng, mốc xoá có mờ, media vừa tự nhả, cảnh báo hành động lỗi (`ShowSnapshot.notRestoredFields`).
 - Khi mở (`ShowJournal.loadForRecovery`): lần trước thoát sạch, chưa có `session.json` hoặc ảnh chụp lệch giờ máy quá 12 giờ thì mở màn trống; 2 lần thoát không sạch trong 60 giây thì vào chế độ an toàn (`RecoveryDecision.safeMode`); còn lại thì khôi phục. Khôi phục đối chiếu thư viện: trang tra lại trong bài (đã sửa thì lấy trang cùng chỉ số), media, nhạc hay Cảnh đầu ra không còn thì bỏ và ghi một cảnh báo; nhạc mở lại ở trạng thái tạm dừng đúng vị trí; video nền chạy lại từ đầu.
 
@@ -429,3 +431,30 @@ Mỗi hành động là một đối tượng có `type`. Danh sách đóng, **k
 
 - Thao tác nhanh: tối đa 32 bước; bước `runMacro` (không lồng nhau) và `autoAdvance` bị bỏ khi đọc.
 - Là của thư viện: không đi theo gói mang đi, không vào chỉ mục tìm kiếm; xoá vào thùng rác như tài liệu khác.
+
+## 15. Bảng bấm nhanh (`quick-board.json`)
+
+Từ TD.7. **Tệp mới ở gốc thư viện, không tăng `schemaVersion`, không có bước chuyển đổi.** Thư viện chưa có tệp thì bảng rỗng và Hệ thống không tạo tệp cho tới khi bạn ghim ô đầu tiên. Ghi nguyên tử, hoãn 1 giây như tài liệu khác.
+
+```json
+{ "schemaVersion": 1,
+  "pinned": [ { "id": "UUID", "title": "Logo Hội Thánh", "target": { "type": "media", "media": "0123456789ab", "layer": "overlay" } },
+              { "id": "UUID", "target": { "type": "slide", "document": "UUID", "slide": "UUID" } },
+              { "id": "UUID", "target": { "type": "document", "document": "UUID" } },
+              { "id": "UUID", "title": "Đếm ngược 5 phút", "target": { "type": "macro", "macro": "UUID" } } ] }
+```
+
+| `target.type` | Trường | Bấm ô |
+| --- | --- | --- |
+| `media` | `media`, `layer` (`background`, `overlay`, `audio`) | Ghim lên nền hoặc lớp phủ, hay phát lặp ở lớp Âm thanh. Bấm lần hai ô lớp phủ hoặc ô nhạc đang phát thì tắt |
+| `slide` | `document` (bộ trình chiếu hoặc bài hát), `slide` | Lên đúng trang đó; không đổi chương trình hay mục đang chọn |
+| `document` | `document` | Lên trang đầu (trang bật đầu tiên) của bài |
+| `macro` | `macro` | Chạy Thao tác nhanh (mục 14) |
+
+- `title` tuỳ chọn: vắng là lấy tên của đích.
+- Thứ tự `pinned` là thứ tự ô; 9 ô đầu giữ phím `⌃1` đến `⌃9`. Ô còn trống được lấp bằng media của chương trình đang chạy (không ghi vào tệp).
+- Đọc khoan dung: ô có `type` lạ, thiếu trường hay sai kiểu bị bỏ từng ô; mã ô trùng thì giữ ô đầu; quá 27 ô thì phần thừa bị bỏ; số ô bị bỏ ghi cảnh báo vào log.
+- Tệp hỏng, cụt, 0 byte, hay do phiên bản Hệ thống mới hơn tạo: bảng rỗng, báo trong danh sách vấn đề của thư viện, bản trên đĩa được giữ ở `quick-board.json.bak` (đã có thì `quick-board.json.<thời điểm>.bak`); tệp gốc chỉ bị thay khi bạn lưu bảng.
+- Tệp đổi ngoài Hệ thống (iCloud Drive, Dropbox) thì nạp lại; khi còn thay đổi chưa ghi thì giữ bản của bạn và ghi bản trên đĩa thành `quick-board.conflict-<thời điểm>.json`.
+- Đích bị xoá khỏi thư viện: ô vẫn ở chỗ cũ, hiện mờ kèm dấu cảnh báo, bấm không làm gì.
+- Là của thư viện: không đi theo gói mang đi, không vào chỉ mục tìm kiếm.

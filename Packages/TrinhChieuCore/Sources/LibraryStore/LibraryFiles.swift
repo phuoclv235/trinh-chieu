@@ -10,6 +10,8 @@ import Foundation
 /// Đường dẫn trong thư mục thư viện (`docs/dinh-dang-tep.md` mục 1). Mọi tên tệp chỉ dùng ASCII.
 struct LibraryLayout: Sendable {
     static let libraryFileName = "library.json"
+    /// Bảng bấm nhanh (TD.7), ở gốc thư viện.
+    static let quickBoardFileName = "quick-board.json"
     static let mediaDirectory = "media"
     static let logsDirectory = "logs"
     static let biblesDirectory = "bibles"
@@ -238,6 +240,7 @@ extension Theme: VersionedDocument {}
 extension ServicePlan: VersionedDocument {}
 extension OutputLook: VersionedDocument {}
 extension PlanTemplate: VersionedDocument {}
+extension QuickBoard: VersionedDocument {}
 extension Macro: VersionedDocument {}
 extension MediaAssetInfo: VersionedDocument {}
 extension LibraryInfo: VersionedDocument {}

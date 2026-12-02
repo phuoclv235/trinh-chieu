@@ -1,0 +1,2 @@
+minor
+Bảng bấm nhanh (lõi, TD.7 PR 1): tệp `quick-board.json` mới với ô ghim media (nền, lớp phủ, lớp Âm thanh), trang chiếu, bài và Thao tác nhanh; ô trống tự lấp bằng media của chương trình. Bấm lần hai ô lớp phủ hoặc ô nhạc thì tắt; đích đã xoá thì ô mờ, bấm không sập. Hết trang của nguồn ngoài chương trình (ô trang chiếu, bài từ thư viện) thì phím sang trang trở về đúng trang chương trình đang dở. Tệp hỏng được giữ ở `.bak`, bảng rỗng, không ghi đè im lặng.

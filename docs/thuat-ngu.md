@@ -50,7 +50,7 @@
 | Bản nhạc gắn với một mục chương trình (nhạc đệm, bài thu sẵn), có thể tự phát khi lên màn | Nhạc của mục | `PlanItemAudio` | Slide audio, Item soundtrack |
 | Danh sách bản chờ phát sau bản đang phát ở lớp Âm thanh | Hàng chờ | `audioQueue`, `setAudioQueue` | Playlist, Up next |
 | Giữ một media ở lớp nền hoặc lớp phủ qua mọi trang, độc lập với trang đang chiếu | Ghim (nền ghim) | `setLayerMedia`, `backgroundOverride` | Lock, Pin background |
-| Hàng ô media bấm nhanh ở đầu khung Media, phím `⌃1` đến `⌃9` | Hay dùng | `QuickMedia` | Favorites, Quick bar |
+| Hàng ô bấm nhanh ở đầu khung Media (media, trang chiếu, bài, Thao tác nhanh), phím `⌃1` đến `⌃9` | Bảng bấm nhanh (giao diện còn ghi "Hay dùng" tới TD.7 PR 2) | `QuickBoard`, `QuickItem`, `QuickBoardResolver` (`QuickMedia` là vỏ cũ, gỡ sau TD.7 PR 2) | Quick board, favorites, Quick bar |
 | Ảnh, video, âm thanh trong thư viện | Media | `MediaAsset` | Tài nguyên, asset |
 | Toàn bộ dữ liệu người dùng trên đĩa | Thư viện | `Library` | Kho, database |
 | Một bản Kinh Thánh | Bản dịch | `BibleTranslation` | Phiên bản (dễ nhầm) |

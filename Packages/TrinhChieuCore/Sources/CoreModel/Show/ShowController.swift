@@ -180,6 +180,9 @@ public enum IgnoreReason: Sendable, Equatable {
             guard !state.isLocked || planID == state.activePlanID else {
                 return .ignored(.locked)
             }
+            if planID != state.activePlanID {
+                state.planResume = nil
+            }
             state.activePlanID = planID
             state.selected = nil
             return .applied
@@ -893,6 +896,7 @@ public enum IgnoreReason: Sendable, Equatable {
             previousItemID = id
         }
         let sourceChanged = state.live?.source != sequence.source
+        updatePlanResume(leaving: state.live, entering: sequence.source)
         state.live = LivePosition(source: sequence.source, slideIndex: index, slideID: entry.slide.id, wentLiveAt: now)
         state.layers[.slide] = .slide(slideID: entry.slide.id)
         updateBackground(for: entry.slide, themeID: sequence.themeID)
@@ -941,6 +945,9 @@ public enum IgnoreReason: Sendable, Equatable {
             goLive(sequence, at: index)
             return .applied
         }
+        if let resume = state.planResume, !isPlanItem(live.source) {
+            return returnToPlan(resume)
+        }
         guard state.settings.advanceToNextItem, case .planItem(let planID, let itemID) = live.source else {
             return .ignored(.atEnd)
         }
@@ -959,6 +966,36 @@ public enum IgnoreReason: Sendable, Equatable {
             return .applied
         }
         return .ignored(.atEnd)
+    }
+
+    /// Rời mục chương trình sang nguồn ngoài chương trình: nhớ trang đang dở. Lên lại mục chương trình: quên.
+    private func updatePlanResume(leaving old: LivePosition?, entering source: LiveSource) {
+        if isPlanItem(source) {
+            state.planResume = nil
+        } else if let old, case .planItem(let planID, _) = old.source, planID == state.activePlanID {
+            // Chỉ nhớ trang của chương trình đang chọn: mục của chương trình cũ còn trên màn thì không trở về.
+            state.planResume = old
+        }
+    }
+
+    /// Trở về trang chương trình đang dở (TD.7), không chạy lại hành động của trang. Trang không còn thì về trang
+    /// cùng chỉ số, kẹp trong mục; mục không còn thì `.atEnd` và không đổi gì.
+    private func returnToPlan(_ resume: LivePosition) -> CommandResult {
+        guard let sequence = provider.sequence(for: resume.source), !sequence.slides.isEmpty else {
+            return .ignored(.atEnd)
+        }
+        let index =
+            sequence.slides.firstIndex { $0.slide.id == resume.slideID }
+            ?? min(max(resume.slideIndex, 0), sequence.slides.count - 1)
+        goLive(sequence, at: index, runActions: false)
+        return .applied
+    }
+
+    private func isPlanItem(_ source: LiveSource) -> Bool {
+        if case .planItem = source {
+            return true
+        }
+        return false
     }
 
     private func previous() -> CommandResult {
