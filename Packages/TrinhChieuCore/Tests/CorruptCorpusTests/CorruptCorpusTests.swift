@@ -107,7 +107,8 @@ struct CorruptCorpusTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let content = Data("nội dung".utf8)
         let oddities = try CorruptCorpus.writeFileSystemOddities(in: directory, fileExtension: "txt", content: content)
-        #expect(oddities.map(\.name) == ["ten-la", "ten-255-byte", "lien-ket-vong", "lien-ket-gay", "thu-muc", "thieu"])
+        let expected = ["ten-la", "ten-255-byte", "lien-ket-vong", "lien-ket-gay", "thu-muc", "thieu"]
+        #expect(oddities.map(\.name) == expected)
         for oddity in oddities {
             let read = try? Data(contentsOf: oddity.url)
             if oddity.isReadable {

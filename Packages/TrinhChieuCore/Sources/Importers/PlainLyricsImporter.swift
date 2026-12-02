@@ -5,6 +5,8 @@ import Foundation
 public struct PlainLyricsImporter: DocumentImporter {
     public static let displayName = "Văn bản lời bài hát"
     public static let fileExtensions = ["txt", "text"]
+    /// Cỡ tối đa của một tệp lời bài hát.
+    public static let maxBytes = 1024 * 1024
 
     /// Ngày giờ gán cho bộ trình chiếu mới; test đặt cố định.
     public var now: @Sendable () -> Date
@@ -20,6 +22,11 @@ public struct PlainLyricsImporter: DocumentImporter {
 
     public func importDocuments(from data: Data, filename: String) throws -> ImportOutcome {
         guard !TextDecoding.looksBinary(data) else { throw ImportError.unsupportedFormat(filename: filename) }
+        // Lời bài hát thật chỉ vài KB; tệp lớn hơn mức này gần như chắc chắn không phải lời bài hát, và phân tích nó
+        // làm chậm luồng nhập (TR.6).
+        guard data.count <= Self.maxBytes else {
+            throw ImportError.invalidContent(filename: filename, reason: "Tệp quá lớn để là lời bài hát (trên 1 MB).")
+        }
         let (text, encoding) = TextDecoding.decode(data)
         let parsed = LyricsText.parse(text)
         guard !parsed.sections.isEmpty else { throw ImportError.empty(filename: filename) }
