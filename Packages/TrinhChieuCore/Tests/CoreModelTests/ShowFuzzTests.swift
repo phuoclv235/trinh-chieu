@@ -296,8 +296,9 @@ struct FuzzRandom: RandomNumberGenerator {
             .scripture(translation: "vi1925", reference: "Giăng 3:16"), .scripture(translation: "", reference: ""),
             .media(library.media), .media(world.image), .media(world.audio), .media(world.missing),
             .presentation(id: world.loop.id, arrangementID: nil), .presentation(id: world.loop.id, arrangementID: nil),
-        ] + world.loopPlan.items.map { .planItem(planID: world.loopPlan.id, itemID: $0.id) }
-        return rng.pick(items + others)
+        ]
+        let loopItems = world.loopPlan.items.map { LiveSource.planItem(planID: world.loopPlan.id, itemID: $0.id) }
+        return rng.pick(items + others + loopItems)
     }
 }
 

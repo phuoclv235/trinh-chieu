@@ -20,10 +20,10 @@ import Testing
     init(_ behavior: PlannedStartBehavior?, date: String = "2027-01-15", start: String? = "08:01") {
         library.provider.mediaURLs[audio] = URL(fileURLWithPath: "/tmp/fedcba987654.mp3")
         let entries = (1...3).map { PreServiceLoop.Entry(mediaID: MediaID("a0000000000\($0)"), kind: .image) }
-        loop = PreServiceLoop.build(
+        let built = PreServiceLoop.build(
             title: "Thông báo", entries: entries, canvas: PixelSize(width: 1_920, height: 1_080), id: fixedID(610),
-            at: clock.now
-        ).presentation
+            at: clock.now)
+        loop = built.presentation
         library.provider.presentations[loop.id] = loop
         let music = PlanItemAudio(mediaID: audio, autoPlay: true, loop: true)
         let items: [ServicePlanItem] = [

@@ -76,7 +76,7 @@ struct PreServiceLoopTests {
         #expect(slides.compactMap { $0.autoAdvance?.after } == [12, 12, 12])
         #expect(
             warnings == [
-                .unknownDuration("b00000000001"), .unknownDuration("b00000000002"), .skippedAudio("c00000000001"),
+                .skippedAudio("c00000000001"), .unknownDuration("b00000000001"), .unknownDuration("b00000000002"),
             ])
     }
 
