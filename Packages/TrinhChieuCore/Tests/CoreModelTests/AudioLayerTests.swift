@@ -150,6 +150,21 @@ struct AudioLayerTests {
         #expect(harness.audio?.position(at: harness.clock.now) == 0)
     }
 
+    @Test("TR.1: tua tới vị trí không hữu hạn bị bỏ qua; mờ dần vô cực thì cắt, quá lớn thì tối đa một phút")
+    func nonFiniteAudioValues() throws {
+        let harness = AudioHarness()
+        harness.send(.playAudio(AudioHarness.hymn, loop: false))
+        #expect(harness.send(.seekAudio(to: .infinity)) == .ignored(.notLiveable))
+        #expect(harness.send(.seekAudio(to: .nan)) == .ignored(.notLiveable))
+        #expect(try #require(harness.audio).offset == 0)
+        #expect(harness.send(.stopAudio(fade: 1e300)) == .applied)
+        let until = try #require(harness.audio?.fadeOutUntil)
+        #expect(until == harness.clock.now.addingTimeInterval(ShowController.maxAudioFade))
+        harness.send(.playAudio(AudioHarness.prelude, loop: false))
+        #expect(harness.send(.stopAudio(fade: .infinity)) == .applied)
+        #expect(harness.audio == nil)
+    }
+
     @Test("Lớp trống: tạm dừng, tua, dừng, sang bản kế đều bỏ qua")
     func emptyLayerIgnores() {
         let harness = AudioHarness()

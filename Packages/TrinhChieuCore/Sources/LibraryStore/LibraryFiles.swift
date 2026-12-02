@@ -1,6 +1,5 @@
 import CoreModel
 import Foundation
-import Synchronization
 
 #if canImport(Glibc)
     import Glibc
@@ -200,7 +199,7 @@ private func posixRename(_ source: String, _ destination: String) -> Int32 {
 /// ghi trên đĩa luôn theo thứ tự lưu trong bộ nhớ dù các lần ghi chạy song song ngoài luồng chính. Xoá và khôi
 /// phục cũng đi qua khoá này để không có lần ghi nào dựng lại tệp vừa chuyển vào thùng rác.
 final class WriteGate: Sendable {
-    private let generations = Mutex<[String: UInt64]>([:])
+    private let generations = LockedValue<[String: UInt64]>([:])
 
     /// Cấp thế hệ mới cho đường dẫn; mọi lần ghi đã cấp trước đó trở thành cũ.
     func reserve(_ path: String) -> UInt64 {
