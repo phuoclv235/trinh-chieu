@@ -285,13 +285,16 @@ public actor CaptionSession {
         return segment
     }
 
+    /// Cụm chốt sớm ngắn hơn ngần này từ, chưa hết câu, thì gộp với cụm sau trước khi dịch (thử trên Mac 2026-12-02).
+    static let minChunkWords = 4
+
     /// Đưa kết quả của lớp chốt sớm vào bộ gom câu: mỗi cụm thành một câu ngay (trừ địa chỉ Kinh Thánh còn dở).
     private func absorb(_ outputs: [DraftStabilizer.Output]) {
         for output in outputs {
             switch output {
             case .commit(let segment):
                 incoming += assembler.add(labelled(segment))
-                incoming += assembler.closeChunk()
+                incoming += assembler.closeChunk(minWords: Self.minChunkWords)
             case .revise(let id, let text):
                 revisions.append((id, text))
             }
