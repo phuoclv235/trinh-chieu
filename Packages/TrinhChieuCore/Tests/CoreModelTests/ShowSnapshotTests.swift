@@ -313,7 +313,9 @@ struct ShowSnapshotTests {
         let (state, _) = decoded.restoredState(provider: library.provider, now: now)
         #expect(state.timers == original.timers)
         // Chạy từ savedAt - 90, đã có 30 giây trước đó; lúc now (savedAt + 60) đã chạy 180 giây.
-        #expect(state.timers[1]?.value(at: now) == 1_500 - 180)
+        // Mốc giờ là số thực tính từ 2001: so có sai số.
+        let running = try #require(state.timers[1]?.value(at: now))
+        #expect(abs(running - (1_500 - 180)) < 1e-6)
         #expect(state.timers[3]?.value(at: now) == 12.5)
     }
 
