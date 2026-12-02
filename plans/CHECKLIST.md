@@ -109,7 +109,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] TZ.1 PR 1 Mẫu Cửa sổ phát (#36)
 - [x] TZ.1 PR 2 Cửa sổ phát cho Zoom (#59)
 - [x] TZ.3 PR 1 Lõi Nguồn Zoom (#47)
-- [ ] TZ.3 PR 2 Chụp cửa sổ Zoom đưa lên đầu ra. Mac. *Sẵn sàng sau TZ.1 PR 2; cần bấm cho phép "Ghi màn hình"*
+- [x] TZ.3 PR 2 Chụp cửa sổ Zoom đưa lên đầu ra (#61). Còn thử với Zoom thật (cần bấm cho phép "Ghi màn hình"). **Lệch mẫu:** nút lớp "Nguồn Zoom" (F5) nằm trong Luồng tín hiệu theo đặc tả TZ.3; mẫu T1.17 đưa Nguồn Zoom vào khung Media, nên T1.17 PR sau sẽ chuyển và bỏ nút, giữ F5 và ⌘K (coordinator chốt 2026-12-02)
 - [x] TZ.4 PR 1 (lõi) Nguồn bắt hình chung: danh sách Nguồn vào, chọn cửa sổ khớp, nguồn nào cần chụp (#77). [Đặc tả](giai-doan-1b/TZ.4-nguon-bat-hinh-chung.md). Lệch đặc tả: cửa sổ đúng tiêu đề đang thu nhỏ thì chờ; phép kiểm nguồn vào của TD.8 chỉ xét Cảnh đầu ra tự tạo
 - [ ] TZ.4 PR 2 (Mac, đợt 1): chụp cửa sổ, ứng dụng, màn hình; thẻ trong khung Media. Sau TZ.3 PR 2
 - [x] TB.1 Lõi Cảnh đầu ra có vùng (#41, #44)
@@ -136,7 +136,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ### 4.4 AI
 
 - [x] TP.1m Mẫu giao diện phiên dịch (#37, #39); TP.1 Lõi phụ đề (#40, #46); TP.3a Phiên phụ đề và công cụ chạy lại (#49, #50)
-- [ ] TP.0 Bản thử đo chọn nhà cung cấp. Công cụ `SpeechProbe` **xong (#63)**: Soniox, Deepgram, Speechmatics (thay Google Chirp vì chỉ có gRPC), Gemini Live; dịch bằng Claude Haiku, Sonnet. Phuoc đã gửi 2 bản ghi (Anh 53 s, Việt 51 s) và lưu khoá Gemini, Anthropic. *Đang chờ phiên Mac chạy đo*; kết quả vào `docs/ket-qua-ban-thu-phien-dich.md`
+- [ ] TP.0 Bản thử đo chọn nhà cung cấp. Công cụ `SpeechProbe` **xong (#63)**: Soniox, Deepgram, Speechmatics (thay Google Chirp vì chỉ có gRPC), Gemini Live; dịch bằng Claude Haiku, Sonnet. Phuoc đã gửi 2 bản ghi (Anh 53 s, Việt 51 s) và lưu khoá Gemini, Anthropic. **Đo Gemini + Haiku/Sonnet xong 2026-12-02** (6 lần, `docs/ket-qua-ban-thu-phien-dich.md`); còn Soniox, Deepgram, Speechmatics (cần khoá) và bản chép chuẩn để tính sai chữ
 - [x] TP.7 PR 1 (lõi, Linux) Trang phụ đề trên điện thoại: bộ phát SSE, giao thức, bộ đọc HTTP, trang; không phụ thuộc nhà cung cấp. [Đặc tả](giai-doan-1b/TP.7-trang-phu-de-dien-thoai.md). PR #72 (target `CaptionWeb`, `docs/giao-thuc-phu-de-web.md`, `caption-replay --sse`; HEAD `/events` không mở luồng)
 - [ ] TP.7 PR 2 (Mac, đợt 4): tầng mạng, mã QR, ghép vào phiên dịch
 - [ ] TP.2 Thu tiếng và nhận dạng: Gemini Live sau lớp chốt sớm, bộ chuyển đổi thay được. PR 1 phần thuần (Linux) *Sẵn sàng sau TP.3b PR 1:* [đặc tả](giai-doan-1b/TP.2-thu-tieng-va-nhan-dang.md). PR 2 Mac (đợt 4)
@@ -151,7 +151,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 
 ### 4.5 Nâng cao (sau các mục trên, thứ tự gốc)
 
-- [ ] TD.4 Hành động theo trang và Thao tác nhanh (ĐC1). Đổi định dạng tệp và `ShowCommand` (tệp nguy hiểm; thay đổi cộng thêm, không cần migration). [Đặc tả](giai-doan-1c/TD.4-hanh-dong-theo-trang.md). PR 1 lõi chia hai: **PR 1a dữ liệu xong** PR #78 (`SlideAction`, `Slide.actions`, `Macro`, `macros/` trong thư viện), PR 1b chạy hành động và tự sang trang trong bộ điều khiển (sau TP.3b PR 1). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
+- [ ] TD.4 Hành động theo trang và Thao tác nhanh (ĐC1). Đổi định dạng tệp và `ShowCommand` (tệp nguy hiểm; thay đổi cộng thêm, không cần migration). [Đặc tả](giai-doan-1c/TD.4-hanh-dong-theo-trang.md). PR 1 lõi chia hai: **PR 1a dữ liệu xong** PR #78 (`SlideAction`, `Slide.actions`, `Macro`, `macros/` trong thư viện), **PR 1b chạy hành động, tự sang trang và Thao tác nhanh trong bộ điều khiển xong** PR #85 (`goLive(runActions:)`, `runMacro`, `setAutoAdvancePaused`, `cancelAutoAdvance`, `ShowState.autoAdvance`, `failedActions`, `ShowSettings.runSlideActions`, nhật ký `fromSlide`, ảnh chụp khôi phục hẹn giờ ở trạng thái tạm dừng). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
 - [ ] TD.6 Vòng trước giờ nhóm (ĐC3). [Đặc tả](giai-doan-1c/TD.6-vong-truoc-gio-nhom.md): không thêm loại mục, dựng từ Tự sang trang, nhạc của mục và đếm ngược; trường tuỳ chọn "khi tới giờ". PR 1 lõi (Linux, sau TD.4 PR 1b), PR 2 Mac: **mẫu `design/live.html` (hộp thoại, dấu vòng, cảnh báo Đã tới giờ nhóm) xong, chờ Phuoc duyệt** (PR mẫu TD.6/TD.7)
 - [ ] TD.7 Bảng bấm nhanh (ĐC2). [Đặc tả](giai-doan-1c/TD.7-bang-bam-nhanh.md): mở rộng hàng "Hay dùng" của khung Media (ô ghim là media, trang, bài, Thao tác nhanh; giữ phím `⌃1` đến `⌃9`), không thêm lưới riêng. PR 1 lõi (Linux, sau TD.4 PR 1b), PR 2 Mac: **mẫu hàng Bảng bấm nhanh trong `design/live.html` xong, chờ Phuoc duyệt** (PR mẫu TD.6/TD.7)
 - [ ] T1.11b 9 bài hướng dẫn trong ứng dụng (sau khi giao diện ổn định)
@@ -167,7 +167,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi, TD.4 PR 1a, TP.3b PR 1a, TP.3b PR 2 ► TP.3b PR 1b (đang làm) ► TD.4 PR 1b ► TP.2 PR 1 ► TP.6 ► TR.6 PR 1 ► TD.6 ► TD.7
+Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi, TD.4 PR 1a, TP.3b PR 1a, TP.3b PR 2, TD.4 PR 1b ► TD.6 ► TD.7. Zoom còn lại (TZ.3 PR 2, TZ.4 PR 2, TZ.2) đều cần Mac. Chuỗi TR (thread "Code mảng độ bền chống treo và chịu lỗi", từ 2026-12-02): TR.6 PR 1 và các phần TR. Chuỗi TP (thread "Code phiên dịch AI chốt sớm và bộ dịch", từ 2026-12-02): TP.3b PR 1b ► TP.3b PR 2 ► TP.2 PR 1 ► TP.6
 Chuỗi Mac:    đợt 1 (Zoom) ► đợt 4 (phiên dịch AI) ► đợt 2 (bố cục LED, khung Media) ; đợt 3 khi có hội trường (Phuoc 2026-12-02: Zoom, AI, rồi bố cục)
 ```
 
