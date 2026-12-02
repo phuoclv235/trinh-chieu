@@ -336,7 +336,10 @@ Tệp mới từ TR.2, **không** nằm trong thư mục thư viện: ứng dụ
   "captionStyles": { "broadcast": "block" }, "mediaMuted": false, "isLocked": true,
   "audio": { "mediaID": "fedcba987654", "playbackID": "UUID", "startedAt": 812345640.0, "offset": 12,
              "loop": false, "isPaused": false },
-  "audioQueue": ["0123456789ab"] }
+  "audioQueue": ["0123456789ab"],
+  "timers": { "1": { "setup": { "type": "countdown", "duration": 1500 }, "startedAt": 812345600.0,
+                     "accumulated": 30 },
+              "2": { "setup": { "type": "countdownTo", "hour": 9, "minute": 30 }, "accumulated": 0 } } }
 ```
 
 ```json
@@ -345,5 +348,28 @@ Tệp mới từ TR.2, **không** nằm trong thư mục thư viện: ứng dụ
 
 - Mốc giờ là số giây tính từ 2001-01-01 (mặc định của `JSONEncoder`). Lớp: `type` là `background`, `slide`, `input`, `media`.
 - Giải mã khoan dung: trường lạ, lớp lạ, đầu ra lạ, kiểu phụ đề lạ bỏ qua; trường thiếu lấy mặc định; chỉ `version` và `savedAt` bắt buộc. `version` lớn hơn bản đang chạy hiểu (hiện là 1) hoặc nhỏ hơn 1: không đọc (không đoán), mở màn trống.
+- Đồng hồ (`timers`, từ TD.5): khoá là khe `1` đến `4`; chỉ lưu mốc `startedAt` (vắng là đang dừng) và giây đã chạy `accumulated`, nên mở lại thì đồng hồ đang chạy chạy tiếp đúng giờ, tính cả lúc máy tắt. Khe lạ, kiểu lạ, thời lượng ngoài 1 đến 86.400 giây hay `accumulated` âm: bỏ đồng hồ đó. Tệp cũ không có `timers`: không có đồng hồ.
 - Không lưu: Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy hay tạm dừng, mốc xoá có mờ, media vừa tự nhả (`ShowSnapshot.notRestoredFields`).
 - Khi mở (`ShowJournal.loadForRecovery`): lần trước thoát sạch, chưa có `session.json` hoặc ảnh chụp lệch giờ máy quá 12 giờ thì mở màn trống; 2 lần thoát không sạch trong 60 giây thì vào chế độ an toàn (`RecoveryDecision.safeMode`); còn lại thì khôi phục. Khôi phục đối chiếu thư viện: trang tra lại trong bài (đã sửa thì lấy trang cùng chỉ số), media, nhạc hay Cảnh đầu ra không còn thì bỏ và ghi một cảnh báo; nhạc mở lại ở trạng thái tạm dừng đúng vị trí; video nền chạy lại từ đầu.
+
+## 13. Thẻ chữ động (trong chữ của ô chữ)
+
+Từ TD.5. **Không phải tệp mới và không đổi lược đồ:** thẻ nằm ngay trong chuỗi `text` của `TextElement` (mục 2), ghi chú trang và chữ trên màn hình nhắc. Khi dựng cảnh, Hệ thống thay thẻ bằng giá trị lúc đó. Bản Hệ thống chưa biết thẻ thì hiện nguyên văn. Bảng dưới là **hợp đồng**: tên thẻ ASCII, cố định, không dịch; thêm thẻ mới được, đổi hay bỏ thẻ cũ thì không.
+
+| Thẻ | Giá trị | Ví dụ | Đổi mỗi |
+| --- | --- | --- | --- |
+| `{{clock}}`, `{{clock:HH:mm}}` | Giờ hiện tại, giờ:phút | `09:27` | phút |
+| `{{clock:HH:mm:ss}}` | Giờ hiện tại có giây | `09:27:05` | giây |
+| `{{date}}` | Thứ, ngày/tháng/năm (thứ theo cách Hội Thánh gọi) | `Chúa Nhật, 06/12/2026` | ngày |
+| `{{countdown}}` | Đếm ngược tới giờ bắt đầu (`date` + `plannedStart`) của chương trình đang chạy | `04:12` | giây |
+| `{{timer:1}}` đến `{{timer:4}}` | Đồng hồ 1 đến 4 | `24:59`, `-01:20` | giây |
+| `{{video}}` | Video đang phát còn lại | `01:07` | giây |
+| `{{audio}}` | Nhạc ở lớp Âm thanh còn lại | `02:40` | giây |
+| `{{item}}`, `{{next}}` | Tên mục đang chiếu, mục kế tiếp lên màn được | `Thánh ca 12` | khi đổi mục |
+| `{{ref}}` | Địa chỉ câu Kinh Thánh đang chiếu | `Giăng 3:16` | khi đổi trang |
+| `{{slide}}` | Trang đang chiếu trên tổng số | `3/7` | khi đổi trang |
+
+- Thời lượng: từ 1 giờ trở lên `H:MM:SS`, dưới thì `MM:SS`. Đếm ngược làm tròn lên (còn 0,4 giây vẫn hiện `00:01`), đếm lên làm tròn xuống. `{{countdown}}`, `{{video}}`, `{{audio}}` hết thì dừng ở `00:00`; Đồng hồ đếm ngược quá giờ có dấu trừ (`-01:20`).
+- Giá trị chưa có (không có video, chương trình không có giờ bắt đầu, đồng hồ chưa đặt): chuỗi rỗng, không hiện tên thẻ.
+- Thẻ lạ, sai hoa thường, có khoảng trắng, tên dài quá 32 ký tự hay hở ngoặc: giữ nguyên văn. `\{{` là hai dấu ngoặc thật.
+- Giờ và ngày theo múi giờ của máy chạy Hệ thống.

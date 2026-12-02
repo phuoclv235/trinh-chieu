@@ -63,7 +63,7 @@ public struct MediaFileCheck: PreflightCheck {
                     findings.append(
                         PreflightFinding(
                             kind: .missingMediaFile, severity: .blocking, planItemID: entry.id,
-                            subject: url.lastPathComponent))
+                            subject: url.path))
                 }
             }
         }
@@ -152,6 +152,18 @@ public struct ThemeLookCheck: PreflightCheck {
                     kind: .missingLook, severity: .shouldFix, subject: "\(target.rawValue):\(lookID.uuidString)"))
         }
         return findings
+    }
+}
+
+/// Cảnh đầu ra đang dùng có vùng Nguồn vào mà máy này không có (mức Nên sửa: vùng đó trống trên màn). `subject` là
+/// mã nguồn.
+public struct InputSourceCheck: PreflightCheck {
+    public let name = "input-sources"
+
+    public init() {}
+
+    public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
+        content.missingInputs.map { PreflightFinding(kind: .missingInput, severity: .shouldFix, subject: $0.rawValue) }
     }
 }
 

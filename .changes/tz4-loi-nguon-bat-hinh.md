@@ -1,0 +1,2 @@
+minor
+Nguồn bắt hình (TZ.4, phần lõi): danh sách tối đa 12 nguồn của máy này (cửa sổ, ứng dụng hay cả màn hình), lưu trong cài đặt ứng dụng chứ không theo thư viện. Hệ thống nhận lại đúng cửa sổ sau khi ứng dụng kia đóng mở: đúng tiêu đề trước, đổi tiêu đề thì lấy cửa sổ lớn nhất của ứng dụng, chưa có thì chờ và tự nối. Chỉ chụp nguồn đang có mặt trong một cảnh, tối đa 2 nguồn cùng lúc, đầu ra chính được ưu tiên. Kiểm tra trước buổi nhóm báo Cảnh đầu ra dùng nguồn mà máy không có. Bắt hình thật và giao diện trên Mac làm ở PR sau.

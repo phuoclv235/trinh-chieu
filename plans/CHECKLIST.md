@@ -126,8 +126,8 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [ ] TD.2 PR 2 (Mac): công tắc, phím `⌘L`, lời nhắc bật khoá. *Cần mẫu `design/` được Phuoc duyệt*
 - [x] TD.3 PR 1 (lõi) Mờ dần khi xoá lớp (ĐC7) (#69): `clearLayer(_:fade:)`, `clearFadeDuration` 0,5 giây, F1 cắt, bấm lặp khi đang mờ thì cắt. [Đặc tả](giai-doan-1c/TD.3-mo-dan-khi-xoa-lop.md)
 - [ ] TD.3 PR 2 (Mac, đợt 2): hạ tiếng video, phím `⇧`, Cài đặt. *Sẵn sàng*
-- [ ] **TD.8 Kiểm tra trước buổi nhóm** (ĐC8 và đề xuất 13): quét chương trình báo media thiếu, phông thiếu, bản dịch chưa nhập, đầu ra chưa gắn; cảnh báo tải máy. PR 1 lõi (Linux) **mở PR** (`CoreModel/Preflight`; tràn chữ dời sang PR 2). [Đặc tả](giai-doan-1c/TD.8-kiem-tra-truoc-buoi-nhom.md). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
-- [ ] **TD.5 Chữ động và bộ đồng hồ** (ĐC5): giờ hiện tại, đếm ngược, đếm lên, thời gian video còn lại, tên mục kế; thẻ `{{…}}` trong ô chữ, không đổi định dạng tệp; bốn đồng hồ. PR 1 lõi (Linux) *Sẵn sàng:* [đặc tả](giai-doan-1c/TD.5-chu-dong-va-bo-dong-ho.md). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
+- [ ] **TD.8 Kiểm tra trước buổi nhóm** (ĐC8 và đề xuất 13): quét chương trình báo media thiếu, phông thiếu, bản dịch chưa nhập, đầu ra chưa gắn; cảnh báo tải máy. PR 1 lõi (Linux) **xong** PR #75 (`CoreModel/Preflight`; tràn chữ dời sang PR 2). [Đặc tả](giai-doan-1c/TD.8-kiem-tra-truoc-buoi-nhom.md). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
+- [ ] **TD.5 Chữ động và bộ đồng hồ** (ĐC5): giờ hiện tại, đếm ngược, đếm lên, thời gian video còn lại, tên mục kế; thẻ `{{…}}` trong ô chữ, không đổi định dạng tệp; bốn đồng hồ. PR 1 lõi (Linux) **mở PR** (`DynamicText`, `TimerState`, lệnh Đồng hồ; số còn lại của video, nhạc do bộ phát báo ở PR 2). [Đặc tả](giai-doan-1c/TD.5-chu-dong-va-bo-dong-ho.md). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
 
 ### 4.4 AI
 
@@ -162,7 +162,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi ► TD.8 lõi (mở PR) ► TZ.4 PR 1 ► TD.5 ► (TP.3b, TP.6 lên đầu hàng ngay khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
+Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi ► (TP.3b, TP.6 lên đầu hàng ngay khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
 Chuỗi Mac:    đợt 1 (Zoom) ► đợt 4 (phiên dịch AI) ► đợt 2 (bố cục LED, khung Media) ; đợt 3 khi có hội trường (Phuoc 2026-12-02: Zoom, AI, rồi bố cục)
 ```
 

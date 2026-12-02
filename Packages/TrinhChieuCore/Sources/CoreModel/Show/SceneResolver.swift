@@ -39,6 +39,13 @@ import Foundation
     var backgroundPlayback: BackgroundPlayback?
     /// Media đã báo mất, để không ghi log lặp lại mỗi giây.
     private var reportedMissingMedia: Set<MediaID> = []
+    /// Giây còn lại của video đang phát, do bộ phát báo về (TD.5 PR 2). `nil`: chưa biết, thẻ `{{video}}` rỗng.
+    public var videoRemaining: Double?
+    /// Giây còn lại của bản nhạc ở lớp Âm thanh, do bộ phát báo về. `nil`: chưa biết, thẻ `{{audio}}` rỗng.
+    public var audioRemaining: Double?
+    /// Dữ liệu của lần dựng đang chạy, để tính chữ động. Ngữ cảnh đầy đủ chỉ dựng khi gặp ô chữ có thẻ.
+    private var dynamicInput: (state: ShowState, live: LiveContext, provider: any ShowContentProvider, now: Date)?
+    private var dynamicContext: DynamicContext?
 
     /// - Parameters:
     ///   - log: nơi ghi media bị mất.
@@ -52,6 +59,12 @@ import Foundation
 
     public func resolve(state: ShowState, provider: any ShowContentProvider, now: Date) -> ScenePublication {
         let live = LiveContext(state: state, provider: provider)
+        dynamicInput = (state, live, provider, now)
+        dynamicContext = nil
+        defer {
+            dynamicInput = nil
+            dynamicContext = nil
+        }
         let theme = provider.theme(live.sequence?.themeID)
         let programLook = activeLook(for: .program, state: state, provider: provider, theme: theme)
         let base = outputScene(
@@ -377,12 +390,15 @@ import Foundation
             frame = element.frame
         }
         let style = element.style.map { base.style.applying($0) } ?? base.style
-        guard !element.text.allSatisfy(\.isWhitespace) else {
+        let text = dynamic(element.text)
+        guard !text.allSatisfy(\.isWhitespace) else {
             return nil
         }
-        let string = Self.transformed(element.text, style.transform)
-        let block = TextBlock(
-            string: string, style: ResolvedTextStyle(style), autoFit: style.autoFit, maxLines: style.maxLines)
+        let string = Self.transformed(text, style.transform)
+        var resolved = ResolvedTextStyle(style)
+        // Ô chữ có thẻ thời gian: chữ số đều để chữ không nhảy ngang mỗi giây.
+        resolved.tabularDigits = DynamicText.hasTimeTags(element.text)
+        let block = TextBlock(string: string, style: resolved, autoFit: style.autoFit, maxLines: style.maxLines)
         return .text(block, frame: frame)
     }
 
@@ -425,13 +441,13 @@ import Foundation
                 title = Self.inputLabel(input.id) + " · " + title
             }
             items.append(StageLayout.text(title, .title))
-            items.append(StageLayout.text(Self.plainText(of: entry.slide), .current))
+            items.append(StageLayout.text(dynamic(Self.plainText(of: entry.slide)), .current))
             if let upcoming = upcomingText(sequence: sequence, index: index, provider: provider) {
                 items.append(StageLayout.text(upcoming, .next, above: captionRegion))
             }
             if captionRegion == nil {
                 // Có phụ đề trên màn hình nhắc thì vùng ghi chú nhường chỗ.
-                items.append(StageLayout.text(entry.slide.notes, .notes))
+                items.append(StageLayout.text(dynamic(entry.slide.notes), .notes))
             }
         } else {
             contentID = StageLayout.idleContentID
@@ -451,7 +467,7 @@ import Foundation
         let content = RenderLayer(kind: .slide, contentID: contentID, items: items)
         let clock = RenderLayer(
             kind: .overlay, contentID: StageLayout.clockContentID,
-            items: [StageLayout.text(clockText(now), .clock)])
+            items: [StageLayout.text(dynamic(Self.stageClockTag), .clock)])
         var layers = [background, content, clock]
         if let captionRegion {
             let layer = Self.captionLayer(
@@ -592,9 +608,82 @@ import Foundation
         return nil
     }
 
-    private func clockText(_ date: Date) -> String {
-        let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
-        return [parts.hour, parts.minute, parts.second].map { Self.twoDigits($0 ?? 0) }.joined(separator: ":")
+    /// Đồng hồ màn hình nhắc đi qua cùng đường chữ động với mọi ô chữ.
+    static let stageClockTag = "{{clock:HH:mm:ss}}"
+
+    // MARK: - Chữ động
+
+    /// Chuỗi đã thay thẻ chữ động (TD.5). Chuỗi không có thẻ trả nguyên, không tốn gì thêm.
+    func dynamic(_ text: String) -> String {
+        guard DynamicText.mayContainTags(text) else {
+            return text
+        }
+        guard let context = currentDynamicContext() else {
+            return text
+        }
+        return DynamicText.resolve(text, context: context)
+    }
+
+    private func currentDynamicContext() -> DynamicContext? {
+        if let dynamicContext {
+            return dynamicContext
+        }
+        guard let input = dynamicInput else {
+            return nil
+        }
+        let context = makeDynamicContext(
+            state: input.state, live: input.live, provider: input.provider, now: input.now)
+        dynamicContext = context
+        return context
+    }
+
+    private func makeDynamicContext(
+        state: ShowState, live: LiveContext, provider: any ShowContentProvider, now: Date
+    ) -> DynamicContext {
+        var context = DynamicContext(
+            now: now, calendar: calendar, timers: state.timers, videoRemaining: videoRemaining,
+            audioRemaining: audioRemaining)
+        if let planID = state.activePlanID, let plan = provider.plan(planID) {
+            context.plannedStart = Self.plannedStart(of: plan, calendar: calendar)
+        }
+        guard let sequence = live.sequence, let index = live.index, state.live != nil else {
+            return context
+        }
+        context.itemTitle = sequence.title
+        context.slidePosition = (index, sequence.slides.count)
+        switch sequence.source {
+        case .scripture(_, let reference):
+            context.reference = reference
+        case .planItem(let planID, let itemID):
+            let plan = provider.plan(planID)
+            if case .scripture(let item)? = plan?.items.first(where: { $0.id == itemID }) {
+                context.reference = item.reference
+            }
+            if let plan, let position = plan.items.firstIndex(where: { $0.id == itemID }) {
+                for item in plan.items[(position + 1)...] where item.isLiveable {
+                    let source = LiveSource.planItem(planID: planID, itemID: item.id)
+                    if let upcoming = provider.sequence(for: source) {
+                        context.nextTitle = upcoming.title
+                        break
+                    }
+                }
+            }
+        case .presentation, .media:
+            break
+        }
+        return context
+    }
+
+    /// Giờ bắt đầu của chương trình: ngày `yyyy-MM-dd` cộng giờ `HH:mm`, theo múi giờ của bộ dựng. Sai dạng: `nil`.
+    static func plannedStart(of plan: ServicePlan, calendar: Calendar) -> Date? {
+        let day = plan.date.split(separator: "-").compactMap { Int($0) }
+        guard day.count == 3, let time = plan.plannedStart?.split(separator: ":").compactMap({ Int($0) }),
+            time.count == 2, (0..<24).contains(time[0]), (0..<60).contains(time[1])
+        else {
+            return nil
+        }
+        let components = DateComponents(year: day[0], month: day[1], day: day[2], hour: time[0], minute: time[1])
+        return calendar.date(from: components)
     }
 
     // MARK: - Tiện ích

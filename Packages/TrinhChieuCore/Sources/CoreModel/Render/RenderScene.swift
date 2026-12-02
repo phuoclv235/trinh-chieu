@@ -215,6 +215,9 @@ public struct ResolvedTextStyle: Sendable, Hashable, Codable {
     public var stroke: TextStroke
     public var shadow: TextShadow
     public var box: TextBox
+    /// Chữ số rộng bằng nhau (TD.5): ô chữ có đồng hồ, đếm ngược không nhảy ngang mỗi giây. Mặc định `false`; không ghi
+    /// ra JSON khi `false`, nên cảnh cũ mã hoá giống hệt.
+    public var tabularDigits: Bool = false
 
     public init(
         fontFamily: String, fontWeight: Int, fontSize: Double, color: RGBA, alignment: TextAlignment,
@@ -241,6 +244,55 @@ public struct ResolvedTextStyle: Sendable, Hashable, Codable {
             alignment: style.alignment, verticalAlignment: style.verticalAlignment, lineHeight: style.lineHeight,
             letterSpacing: style.letterSpacing, stroke: style.stroke, shadow: style.shadow, box: style.box
         )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case fontFamily
+        case fontWeight
+        case fontSize
+        case color
+        case alignment
+        case verticalAlignment
+        case lineHeight
+        case letterSpacing
+        case stroke
+        case shadow
+        case box
+        case tabularDigits
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        fontFamily = try container.decode(String.self, forKey: .fontFamily)
+        fontWeight = try container.decode(Int.self, forKey: .fontWeight)
+        fontSize = try container.decode(Double.self, forKey: .fontSize)
+        color = try container.decode(RGBA.self, forKey: .color)
+        alignment = try container.decode(TextAlignment.self, forKey: .alignment)
+        verticalAlignment = try container.decode(VerticalAlignment.self, forKey: .verticalAlignment)
+        lineHeight = try container.decode(Double.self, forKey: .lineHeight)
+        letterSpacing = try container.decode(Double.self, forKey: .letterSpacing)
+        stroke = try container.decode(TextStroke.self, forKey: .stroke)
+        shadow = try container.decode(TextShadow.self, forKey: .shadow)
+        box = try container.decode(TextBox.self, forKey: .box)
+        tabularDigits = try container.decodeIfPresent(Bool.self, forKey: .tabularDigits) ?? false
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(fontFamily, forKey: .fontFamily)
+        try container.encode(fontWeight, forKey: .fontWeight)
+        try container.encode(fontSize, forKey: .fontSize)
+        try container.encode(color, forKey: .color)
+        try container.encode(alignment, forKey: .alignment)
+        try container.encode(verticalAlignment, forKey: .verticalAlignment)
+        try container.encode(lineHeight, forKey: .lineHeight)
+        try container.encode(letterSpacing, forKey: .letterSpacing)
+        try container.encode(stroke, forKey: .stroke)
+        try container.encode(shadow, forKey: .shadow)
+        try container.encode(box, forKey: .box)
+        if tabularDigits {
+            try container.encode(tabularDigits, forKey: .tabularDigits)
+        }
     }
 }
 

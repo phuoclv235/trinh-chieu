@@ -30,11 +30,13 @@ public struct ShowSnapshot: Sendable, Equatable {
     public var isLocked: Bool
     public var audio: AudioLayerState?
     public var audioQueue: [MediaID]
+    /// Đồng hồ (TD.5): chỉ lưu mốc, nên khôi phục là chạy tiếp đúng giờ.
+    public var timers: [Int: TimerState]
 
     /// Trường của ``ShowState`` được khôi phục.
     public static let restoredFields: Set<String> = [
         "activePlanID", "selected", "live", "layers", "settings", "looks", "captions", "pinnedInput",
-        "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue",
+        "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers",
     ]
     /// Trường của ``ShowState`` cố ý không khôi phục: mở lại luôn về mặc định.
     public static let notRestoredFields: Set<String> = [
@@ -64,6 +66,7 @@ public struct ShowSnapshot: Sendable, Equatable {
         isLocked = state.isLocked
         audio = state.audio
         audioQueue = state.audioQueue
+        timers = state.timers
     }
 
     /// Hai ảnh chụp cùng nội dung, bỏ qua lúc ghi: sổ trạng thái dùng để không ghi lại khi không có gì đổi.
@@ -226,6 +229,7 @@ extension ShowSnapshot: Codable {
         case isLocked
         case audio
         case audioQueue
+        case timers
     }
 
     /// Phần tử hỏng hoặc loại lạ (bản sau thêm) thì bỏ, phần còn lại vẫn đọc.
@@ -266,6 +270,14 @@ extension ShowSnapshot: Codable {
         audio = try container.decodeIfPresent(Lossy<AudioLayerState>.self, forKey: .audio)?.value
         let queue = try container.decodeIfPresent([Lossy<MediaID>].self, forKey: .audioQueue) ?? []
         audioQueue = Array(queue.compactMap(\.value).prefix(ShowState.maxAudioQueue))
+        let rawTimers = try container.decodeIfPresent([String: Lossy<TimerState>].self, forKey: .timers) ?? [:]
+        // Thiết lập ngoài khoảng nhận hoặc thời gian đã chạy âm (tệp bị sửa tay): bỏ đồng hồ đó.
+        let validTimers = rawTimers.compactMapValues(\.value).filter { _, timer in
+            timer.setup.validated == timer.setup && timer.accumulated >= 0
+        }
+        timers = Self.keyed(validTimers) { name in
+            Int(name).flatMap { TimerState.slots.contains($0) ? $0 : nil }
+        }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -288,6 +300,8 @@ extension ShowSnapshot: Codable {
         try container.encode(isLocked, forKey: .isLocked)
         try container.encodeIfPresent(audio, forKey: .audio)
         try container.encode(audioQueue, forKey: .audioQueue)
+        let rawTimers = Dictionary(uniqueKeysWithValues: timers.map { (String($0.key), $0.value) })
+        try container.encode(rawTimers, forKey: .timers)
     }
 
     private static func keyed<Key: Hashable, Value>(_ raw: [String: Value], _ key: (String) -> Key?) -> [Key: Value] {
@@ -406,6 +420,7 @@ extension ShowSnapshot {
                 dropped.append(.queued(mediaID))
             }
         }
+        state.timers = timers
         return (state, dropped)
     }
 
