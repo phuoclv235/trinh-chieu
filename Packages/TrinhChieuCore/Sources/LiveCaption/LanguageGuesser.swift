@@ -173,7 +173,7 @@ public enum LanguageGuesser {
     }
 
     /// Từ chức năng tiếng Việt viết không dấu (từ có dấu đã tính riêng).
-    static let vietnameseWords: Set<String> = [
+    static let vietnameseWords: Set<String> = Set([
         "anh", "em", "con", "cho", "khi", "tin", "ta", "ai", "nay", "sao", "xin", "theo", "vui", "mai", "nhau", "hay",
         "hai", "ba", "bao", "nhanh", "lam", "thi", "va", "la", "ma", "nha", "chi", "toi", "minh", "chung", "cung",
         "rang", "nhung", "neu", "hoac", "nen", "trong", "ngoai", "tren", "sau", "truoc", "voi", "tai", "qua", "vao",
@@ -182,7 +182,7 @@ public enum LanguageGuesser {
         "thien", "dang", "duc", "ngai", "nguoi", "gian", "song", "dau", "lai", "vinh", "hien", "thay",
         "trai", "tim", "cha", "linh", "phuoc", "an", "binh", "sach", "doan", "chuong", "the", "xem", "nghe", "noi",
         "tay", "chan", "manh", "phai", "nhin", "tieng", "moi", "luon", "cuoc", "doi", "thoi", "kia", "nao", "gi",
-    ].subtracting(englishOnly)
+    ]).subtracting(englishOnly)
 
     /// Từ chức năng tiếng Anh thường gặp.
     static let englishWords: Set<String> = [
