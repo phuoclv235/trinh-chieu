@@ -61,6 +61,89 @@ import Testing
 }
 
 /// Phép kiểm treo mãi, không nhận huỷ.
+/// Đồng hồ hẹn giờ giả cho `Preflight`: mỗi lần chờ treo tới khi test gọi ``fireAll()`` hoặc tác vụ bị huỷ (phép kiểm
+/// xong trước hạn thì đồng hồ của nó bị huỷ).
+final class ManualSleeper: @unchecked Sendable {
+    private let lock = NSLock()
+    private var registered = 0
+    private var pending: [Int: CheckedContinuation<Void, Never>] = [:]
+    private var cancelled: Set<Int> = []
+    private var waiters: [(registered: Int, active: Int, continuation: CheckedContinuation<Void, Never>)] = []
+
+    func sleep(_ duration: Duration) async {
+        let id = locked {
+            registered += 1
+            return registered
+        }
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                let resumeNow = locked {
+                    if cancelled.contains(id) {
+                        return true
+                    }
+                    pending[id] = continuation
+                    return false
+                }
+                if resumeNow {
+                    continuation.resume()
+                }
+                notify()
+            }
+        } onCancel: {
+            let continuation = locked {
+                cancelled.insert(id)
+                return pending.removeValue(forKey: id)
+            }
+            continuation?.resume()
+            notify()
+        }
+    }
+
+    /// Chờ tới khi đã có `registered` lần chờ và còn đúng `active` lần chưa xong.
+    func wait(registered: Int, active: Int) async {
+        await withCheckedContinuation { continuation in
+            locked {
+                waiters.append((registered, active, continuation))
+            }
+            notify()
+        }
+    }
+
+    /// Cho mọi lần chờ còn treo hết hạn ngay.
+    func fireAll() {
+        let all = locked {
+            let values = Array(pending.values)
+            pending.removeAll()
+            return values
+        }
+        for continuation in all {
+            continuation.resume()
+        }
+    }
+
+    private func locked<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
+    }
+
+    private func notify() {
+        let ready = locked {
+            // Lần chờ chưa huỷ đều đã treo (không còn lần nào đang trên đường vào), đúng `active` lần.
+            let settled = registered - cancelled.count == pending.count
+            let isReady = { (waiter: (registered: Int, active: Int, continuation: CheckedContinuation<Void, Never>)) in
+                settled && waiter.registered <= self.registered && waiter.active == self.pending.count
+            }
+            let matched = waiters.filter(isReady)
+            waiters.removeAll(where: isReady)
+            return matched.map(\.continuation)
+        }
+        for continuation in ready {
+            continuation.resume()
+        }
+    }
+}
+
 struct HangingCheck: PreflightCheck {
     let name = "hang"
     static let parked = ParkedContinuations()
@@ -235,21 +318,19 @@ struct PreflightTests {
     func isolatesFailingChecks() async throws {
         let fixture = try PreflightFixture()
         let checks: [any PreflightCheck] = Preflight.contentChecks + [HangingCheck(), ThrowingCheck()]
-        let preflight = Preflight(checks: checks, perCheckTimeout: .milliseconds(300))
+        let sleeper = ManualSleeper()
+        var preflight = Preflight(checks: checks, perCheckTimeout: .milliseconds(300))
+        preflight.sleep = { await sleeper.sleep($0) }
         let item = ServicePlanItem.presentation(PlanPresentationItem(id: fixedID(310), presentationID: fixedID(999)))
         let content = PreflightContent.capture(
             plan: fixture.plan([item]), provider: fixture.provider, translations: ["vi1925"])
-        // Đo ngoài luồng chính: các test khác chạy trên luồng chính cùng lúc không được tính vào thời hạn.
-        let (report, elapsed) = await Task.detached {
-            let clock = ContinuousClock()
-            let start = clock.now
-            let report = await preflight.run(content, now: Date())
-            return (report, start.duration(to: clock.now))
-        }.value
-        // Phép kiểm treo không bao giờ xong: báo cáo về được là đã cắt đúng hạn. Ngưỡng chỉ chặn trường hợp chờ gần như
-        // mãi; dưới Thread Sanitizer, cùng hơn 1.000 test song song, lịch chạy của nhiệm vụ đã đo tới 7,6 giây (CI
-        // 2026-12-02), nên 5 giây làm test hỏng theo tải máy chứ không theo mã.
-        #expect(elapsed < .seconds(30))
+        let configured = preflight
+        let running = Task.detached { await configured.run(content, now: Date()) }
+        // Đúng hạn theo đồng hồ giả, không theo thời gian tường: mọi phép kiểm đã hẹn giờ, mọi phép xong (kể cả phép
+        // ném lỗi) đã huỷ đồng hồ của mình, chỉ còn đồng hồ của phép treo. Cho nó hết hạn thì báo cáo phải về.
+        await sleeper.wait(registered: checks.count, active: 1)
+        sleeper.fireAll()
+        let report = await running.value
         #expect(kinds(report) == [.missingDocument, .checkIncomplete, .checkIncomplete])
         #expect(Set(report.findings.dropFirst().map(\.subject)) == ["hang", "throw"])
     }
