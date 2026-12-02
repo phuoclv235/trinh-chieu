@@ -28,10 +28,21 @@ fi
 commit="$(git -C "$work" rev-parse --short HEAD)"
 echo "Commit $commit: $(git -C "$work" log -1 --format=%s)"
 
+# Có tệp ký riêng của máy này (TZ.2, không nằm trong repo) thì dùng nó: bản cài ký bằng nhóm của bạn và cài được
+# camera ảo. Không có thì ký cục bộ như trước, mọi thứ khác vẫn chạy.
+signing=()
+if [[ -f "$repo/App/Signing.xcconfig" ]]; then
+  cp "$repo/App/Signing.xcconfig" "$work/App/Signing.xcconfig"
+  signing=(-allowProvisioningUpdates)
+  echo "Ký bằng App/Signing.xcconfig"
+else
+  rm -f "$work/App/Signing.xcconfig"
+fi
+
 echo "=== Dựng bản Release (vài phút) ==="
 (cd "$work" && xcodegen generate --spec App/project.yml --project App >/dev/null)
 xcodebuild -project "$work/App/TrinhChieu.xcodeproj" -scheme TrinhChieu -configuration Release \
-  -destination 'platform=macOS,arch=arm64' -derivedDataPath "$derived" build -quiet
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath "$derived" ${signing[@]+"${signing[@]}"} build -quiet
 
 built="$derived/Build/Products/Release/TrinhChieu.app"
 [[ -d "$built" ]] || { echo "Không thấy bản dựng ở $built" >&2; exit 1; }

@@ -12,6 +12,11 @@ packages:
   TrinhChieuMedia:
     path: ../Packages/TrinhChieuMedia
 
+# Ký: mặc định ký cục bộ; có `App/Signing.xcconfig` (không đưa vào repo) thì ký bằng nhóm trong đó và bật camera ảo.
+configFiles:
+  Debug: Signing.base.xcconfig
+  Release: Signing.base.xcconfig
+
 settings:
   base:
     # Giữ chỗ: đổi ở đây (một chỗ duy nhất) khi có tên thương mại.
@@ -26,9 +31,7 @@ settings:
     ENABLE_APP_SANDBOX: NO
   configs:
     Debug:
-      # "Sign to Run Locally"
-      CODE_SIGN_IDENTITY: "-"
-      CODE_SIGN_STYLE: Automatic
+      # Kiểu ký và danh tính ký nằm ở `Signing.base.xcconfig`.
       # Hardened Runtime bật ở Release. Ở Debug tắt để gói test ký ad hoc nạp được vào ứng dụng.
       ENABLE_HARDENED_RUNTIME: NO
     Release:
@@ -44,14 +47,19 @@ targets:
         excludes:
           - Info.plist
           - TrinhChieu.entitlements
+          - TrinhChieu-Signed.entitlements
       - path: Resources
+      - path: ../Extensions/VirtualCamera/Shared
     settings:
       base:
         PRODUCT_NAME: TrinhChieu
         INFOPLIST_FILE: TrinhChieu/Info.plist
-        CODE_SIGN_ENTITLEMENTS: TrinhChieu/TrinhChieu.entitlements
+        CODE_SIGN_ENTITLEMENTS: $(TC_APP_ENTITLEMENTS)
         GENERATE_INFOPLIST_FILE: NO
     dependencies:
+      - target: TrinhChieuCamera
+        embed: true
+        codeSign: true
       - package: TrinhChieuCore
         product: VietText
       - package: TrinhChieuCore
@@ -71,6 +79,25 @@ targets:
     scheme:
       testTargets:
         - TrinhChieuTests
+
+  # Tiện ích camera ảo (TZ.2): system extension CoreMediaIO, nhúng vào Contents/Library/SystemExtensions.
+  TrinhChieuCamera:
+    type: system-extension
+    platform: macOS
+    sources:
+      - path: ../Extensions/VirtualCamera
+        excludes:
+          - Info.plist
+          - VirtualCamera.entitlements
+    settings:
+      base:
+        PRODUCT_NAME: app.trinhchieu.TrinhChieu.Camera
+        PRODUCT_BUNDLE_IDENTIFIER: app.trinhchieu.TrinhChieu.Camera
+        INFOPLIST_FILE: ../Extensions/VirtualCamera/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ../Extensions/VirtualCamera/VirtualCamera.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_APP_SANDBOX: YES
+        SKIP_INSTALL: YES
 
   TrinhChieuTests:
     type: bundle.unit-test

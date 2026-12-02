@@ -60,12 +60,14 @@ Bên trong `App/TrinhChieu` (T1.7):
 | Thư mục | Nội dung |
 | --- | --- |
 | `Environment` | `AppEnvironment` (tạo lõi theo thứ tự, giữ suốt phiên), `AppSettings` (khoá `app.settings.v1`), `AppSceneSink`, `LibraryMediaLocator`, `FSEventsWatcher`, `OSLogSink`, thiết bị âm thanh |
-| `Outputs` | `OutputPlanner` (thuần: vai nào lên màn nào, theo UUID màn), `OutputRouter` (gắn, gỡ, theo dõi cắm rút và màn chứa cửa sổ chính) |
+| `Outputs` | `OutputPlanner` (thuần: vai nào lên màn nào, theo UUID màn), `OutputRouter` (gắn, gỡ, theo dõi cắm rút và màn chứa cửa sổ chính), `VirtualCameraController` và `VirtualCameraSink` (cài, gỡ camera ảo; đẩy khung của đầu ra bề mặt vào luồng nhận của tiện ích qua API C CoreMediaIO, TZ.2) |
 | `Status` | `FrameHealth` (chỉ báo khung hình), `WarningCenter` (thanh cảnh báo) |
 | `Design` | Màu, cỡ chữ, bo góc chép từ `design/tokens.css`; thành phần dùng chung (nút, đèn trạng thái, điều khiển phân đoạn) |
 | `Views`, `Settings` | Cửa sổ chính, thanh công cụ, xem trước, màn chào; bốn tab Cài đặt |
 | `Live` | Chế độ Trực tiếp (T1.8): lưới trang, phím, chương trình buổi nhóm, thư viện thu gọn, Kinh Thánh |
 | `Editor` | Chế độ Soạn thảo (T1.9): `PresentationEditing` (bản soạn `DocumentEditor<Presentation>`), danh sách đoạn và trang, ô soạn lời, thanh thứ tự hát, nhập |
+
+Tiện ích camera ảo `Extensions/VirtualCamera` (target `TrinhChieuCamera`, system extension CoreMediaIO, TZ.2): một thiết bị "Hệ thống: Camera ảo" có luồng phát (phần mềm họp đọc) và luồng nhận (ứng dụng đẩy khung). Phát đều 30 khung mỗi giây theo nhịp riêng: khung của ứng dụng nếu nhận trong 1 giây qua, không thì khung chờ "Hệ thống chưa phát hình". Hằng và phần thuần dùng chung ở `Extensions/VirtualCamera/Shared`, biên dịch vào cả hai target. Ký: `App/Signing.base.xcconfig` (mặc định ký cục bộ, không có quyền cài tiện ích) nạp `App/Signing.xcconfig` của từng máy nếu có.
 
 Phụ thuộc giữa target (mũi tên là "dùng"):
 

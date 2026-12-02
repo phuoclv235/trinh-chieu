@@ -151,6 +151,16 @@
         }
       }
     },
+    "A meeting app is using the camera. 1920 × 1080, 30 frames per second.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có phần mềm họp đang dùng camera. 1920 × 1080, 30 khung mỗi giây."
+          }
+        }
+      }
+    },
     "Add": {
       "localizations": {
         "vi": {
@@ -867,6 +877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đổi cảnh khi đang chiếu thì hoà tan sang bố cục mới."
+          }
+        }
+      }
+    },
+    "Choose \"%@\" as the camera in Zoom. 1920 × 1080, 30 frames per second.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn camera \"%@\" trong Zoom. 1920 × 1080, 30 khung mỗi giây."
           }
         }
       }
@@ -1761,6 +1781,16 @@
         }
       }
     },
+    "Error": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lỗi"
+          }
+        }
+      }
+    },
     "Expand lyrics": {
       "localizations": {
         "vi": {
@@ -1977,6 +2007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lên màn"
+          }
+        }
+      }
+    },
+    "Go to **General**, **Login Items & Extensions**.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vào **Chung**, **Mục đăng nhập và Phần mở rộng**."
           }
         }
       }
@@ -2211,12 +2251,32 @@
         }
       }
     },
+    "In use": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang dùng"
+          }
+        }
+      }
+    },
     "Install virtual camera…": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Cài camera ảo…"
+          }
+        }
+      }
+    },
+    "Installed": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã cài"
           }
         }
       }
@@ -2617,6 +2677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chuyển trang"
+          }
+        }
+      }
+    },
+    "Move the app to the Applications folder, then open it again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy chuyển Hệ thống vào thư mục Ứng dụng rồi mở lại."
           }
         }
       }
@@ -3107,6 +3177,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Độ đục"
+          }
+        }
+      }
+    },
+    "Open **System Settings**.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở **Cài đặt hệ thống**."
+          }
+        }
+      }
+    },
+    "Open Applications folder": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở thư mục Ứng dụng"
           }
         }
       }
@@ -4471,6 +4561,16 @@
         }
       }
     },
+    "The request was cancelled.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yêu cầu đã bị huỷ."
+          }
+        }
+      }
+    },
     "The system needs Metal to draw the outputs and will quit now.": {
       "localizations": {
         "vi": {
@@ -4547,6 +4647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Máy này không hỗ trợ Metal"
+          }
+        }
+      }
+    },
+    "This build is not signed for the virtual camera. Use a signed build.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản dựng này chưa được ký cho camera ảo. Hãy dùng bản đã ký."
           }
         }
       }
@@ -4721,6 +4831,16 @@
         }
       }
     },
+    "Turn on the app under **Camera Extensions**.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật Hệ thống ở **Phần mở rộng camera**."
+          }
+        }
+      }
+    },
     "Turn the Zoom source on or off as the background": {
       "localizations": {
         "vi": {
@@ -4797,6 +4917,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoàn tác"
+          }
+        }
+      }
+    },
+    "Uninstall \"%@\"?": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ \"%@\"?"
+          }
+        }
+      }
+    },
+    "Uninstall virtual camera": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ camera ảo"
+          }
+        }
+      }
+    },
+    "Uninstall virtual camera…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ camera ảo…"
           }
         }
       }
@@ -4887,6 +5037,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Camera ảo"
+          }
+        }
+      }
+    },
+    "Virtual camera: a meeting app is using it": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera ảo: có phần mềm họp đang dùng"
+          }
+        }
+      }
+    },
+    "Waiting for approval": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chờ duyệt"
           }
         }
       }
@@ -5001,6 +5171,16 @@
         }
       }
     },
+    "Zoom and other meeting apps will no longer see this camera after they reopen. This is a macOS action and cannot be undone; you can install it again later.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom và các phần mềm họp khác sẽ không còn thấy camera này sau khi mở lại. Đây là thao tác của macOS nên không có Hoàn tác; bạn có thể cài lại sau."
+          }
+        }
+      }
+    },
     "Zoom is not open": {
       "localizations": {
         "vi": {
@@ -5031,12 +5211,12 @@
         }
       }
     },
-    "Zoom sees the app as a webcam, no screen sharing needed. Coming later.": {
+    "Zoom sees the app as a webcam, no screen sharing needed.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zoom thấy Hệ thống như một webcam, không cần chia sẻ màn hình. Có ở bản sau."
+            "value": "Zoom thấy Hệ thống như một webcam, không cần chia sẻ màn hình."
           }
         }
       }
@@ -5111,12 +5291,32 @@
         }
       }
     },
+    "macOS did not allow the install. Approve it in System Settings.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS chưa cho cài. Hãy duyệt trong Cài đặt hệ thống."
+          }
+        }
+      }
+    },
     "macOS is blocking **Screen & System Audio Recording** for the app, so the Zoom picture is not available.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "macOS đang chặn quyền **Ghi màn hình và âm thanh hệ thống** của Hệ thống, nên chưa lấy được hình Zoom."
+          }
+        }
+      }
+    },
+    "macOS needs your approval before the camera appears.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS cần bạn duyệt trước khi camera xuất hiện."
           }
         }
       }

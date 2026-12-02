@@ -1,0 +1,8 @@
+// Cấu hình ký chung (TZ.2). Mặc định: ký cục bộ, không có quyền cài tiện ích hệ thống, nên ai cũng dựng được.
+// Muốn ký bằng nhóm của bạn và dùng camera ảo: chép `Signing.sample.xcconfig` thành `Signing.xcconfig` (đã nằm
+// trong .gitignore) rồi điền mã nhóm.
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY[config=Debug] = -
+TC_APP_ENTITLEMENTS = TrinhChieu/TrinhChieu.entitlements
+
+#include? "Signing.xcconfig"
