@@ -422,7 +422,7 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
 // MARK: - Bố cục dựng sẵn
 
 extension OutputLook {
-    /// Sáu bố cục dựng sẵn, mã cố định trên mọi máy. Thêm bố cục mới vào cuối để thứ tự cũ không đổi.
+    /// Các bố cục dựng sẵn, mã cố định trên mọi máy. Thêm bố cục mới vào cuối để thứ tự cũ không đổi.
     public enum BuiltIn: String, Sendable, CaseIterable {
         /// Nền và trang phủ kín, phụ đề dải dưới, nguồn vào phủ kín nằm giữa nền và trang.
         case fullScreen = "full-screen"
@@ -436,6 +436,8 @@ extension OutputLook {
         case textLeft = "text-left"
         /// Trang ở nửa trên, phụ đề là một khung lớn ở nửa dưới (nhiều dòng phụ đề cùng lúc, không đè chữ bài).
         case captionBlock = "caption-block"
+        /// Phụ đề là dải ở mép trên (không bị đầu người hay bục che), trang chiếu ở phần dưới.
+        case captionsTop = "captions-top"
 
         public var id: UUID {
             UUID(hashing: "look:builtin:" + rawValue)
@@ -455,6 +457,8 @@ extension OutputLook {
                 return "Chữ bên trái, nguồn bên phải"
             case .captionBlock:
                 return "Chữ nửa trên, phụ đề khung lớn"
+            case .captionsTop:
+                return "Phụ đề trên, chữ dưới"
             }
         }
 
@@ -493,6 +497,11 @@ extension OutputLook {
                 return [
                     (.background, .full), (.slide, UnitRect(x: 0.03, y: 0.03, width: 0.94, height: 0.44)),
                     (.captions, UnitRect(x: 0.03, y: 0.5, width: 0.94, height: 0.47)),
+                ]
+            case .captionsTop:
+                return [
+                    (.background, .full), (.captions, UnitRect(x: 0.03, y: 0.03, width: 0.94, height: 0.2)),
+                    (.slide, UnitRect(x: 0.03, y: 0.26, width: 0.94, height: 0.71)),
                 ]
             }
         }
