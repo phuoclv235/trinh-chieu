@@ -155,6 +155,18 @@ public struct ThemeLookCheck: PreflightCheck {
     }
 }
 
+/// Cảnh đầu ra đang dùng có vùng Nguồn vào mà máy này không có (mức Nên sửa: vùng đó trống trên màn). `subject` là
+/// mã nguồn.
+public struct InputSourceCheck: PreflightCheck {
+    public let name = "input-sources"
+
+    public init() {}
+
+    public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
+        content.missingInputs.map { PreflightFinding(kind: .missingInput, severity: .shouldFix, subject: $0.rawValue) }
+    }
+}
+
 /// Giờ bắt đầu cộng thời lượng dự kiến các mục vượt giờ kết thúc dự kiến (mức Biết thôi). `subject` là giờ kết thúc
 /// tính được, dạng `HH:mm`.
 public struct PlannedTimeCheck: PreflightCheck {

@@ -33,6 +33,8 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case missingTheme
         /// Cảnh đầu ra mà một đầu ra đang dùng không còn.
         case missingLook
+        /// Cảnh đầu ra đang dùng có vùng Nguồn vào mà máy này không có trong danh sách Nguồn bắt hình (TZ.4).
+        case missingInput
         /// Thời lượng dự kiến cộng lại vượt giờ kết thúc dự kiến.
         case overPlannedTime
         /// Một phép kiểm quá thời hạn hoặc gặp lỗi: chưa kiểm được phần đó.

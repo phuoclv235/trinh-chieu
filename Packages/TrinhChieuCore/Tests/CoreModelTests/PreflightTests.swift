@@ -198,6 +198,27 @@ struct PreflightTests {
         #expect(report.findings.last?.planItemID == nil)
     }
 
+    @Test("Cảnh đầu ra tự tạo có vùng Nguồn vào mà máy không có: Nên sửa; bố cục dựng sẵn không tính")
+    func missingInputSource() async throws {
+        let fixture = try PreflightFixture()
+        let lost = InputSourceID("capture-mat")
+        let regions = [
+            LookRegion(component: .input(lost)), LookRegion(component: .input(.zoomWindow)),
+            LookRegion(component: .input(lost), frame: UnitRect(x: 0, y: 0, width: 0.5, height: 1)),
+            LookRegion(component: .slide),
+        ]
+        let look = OutputLook(id: fixedID(760), name: "Hai nguồn", canvasSize: .fullHD, regions: regions)
+        fixture.provider.looks[look.id] = look
+        fixture.provider.inputs[.zoomWindow] = InputRef(id: .zoomWindow)
+        let builtIn = OutputLook.builtIns(canvas: .fullHD)[0].id
+        let report = await fixture.report(looks: [.program: look.id, .broadcast: look.id, .stage: builtIn])
+        #expect(kinds(report) == [.missingInput])
+        #expect(report.findings.first?.subject == "capture-mat")
+        #expect(report.findings.first?.severity == .shouldFix)
+        fixture.provider.inputs.removeValue(forKey: .zoomWindow)
+        #expect(await fixture.report(looks: [.program: builtIn]).findings.isEmpty)
+    }
+
     @Test("Thời lượng dự kiến vượt giờ kết thúc: Biết thôi, kèm giờ kết thúc tính được")
     func overPlannedTime() async throws {
         let fixture = try PreflightFixture()
