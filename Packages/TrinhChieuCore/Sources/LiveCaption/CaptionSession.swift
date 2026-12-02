@@ -52,15 +52,12 @@ public struct CaptionSessionConfiguration: Sendable, Hashable, Codable {
     /// Số câu đang chờ dịch (chưa gửi) của một ngôn ngữ đích thì gộp.
     public var backlogMergeThreshold: Int
     public var backlogMergeWords: Int
-    /// Lớp chốt sớm bản nháp (TP.3b); `nil`: tắt, chỉ dùng đoạn chốt của bộ nhận dạng như TP.3a.
-    public var stabilizer: DraftStabilizer.Limits?
 
     public init(
         targets: Set<CaptionLanguage>, mode: InterpretationMode = .machine,
         sameLanguagePolicy: SameLanguagePolicy = .showOriginal, layout: CaptionLayout = CaptionLayout(),
         limits: SentenceAssembler.Limits = .init(), translationTimeout: TimeInterval = 4, maxLateness: TimeInterval = 8,
-        maxConcurrentTranslations: Int = 2, backlogMergeThreshold: Int = 3, backlogMergeWords: Int = 60,
-        stabilizer: DraftStabilizer.Limits? = nil
+        maxConcurrentTranslations: Int = 2, backlogMergeThreshold: Int = 3, backlogMergeWords: Int = 60
     ) {
         self.targets = targets
         self.mode = mode
@@ -72,7 +69,6 @@ public struct CaptionSessionConfiguration: Sendable, Hashable, Codable {
         self.maxConcurrentTranslations = maxConcurrentTranslations
         self.backlogMergeThreshold = backlogMergeThreshold
         self.backlogMergeWords = backlogMergeWords
-        self.stabilizer = stabilizer
     }
 }
 
@@ -87,10 +83,6 @@ public struct CaptionSessionStats: Sendable, Hashable, Codable {
     public var droppedInvalid = 0
     public var merged = 0
     public var glossaryMisses = 0
-    /// Dòng đã hiện được sửa tại chỗ vì lớp chốt sớm báo cụm gốc đổi nhiều (TP.3b).
-    public var revised = 0
-    /// Sự kiện sửa bị bỏ: dòng đã trôi khỏi màn, hoặc dịch lại lỗi, hết giờ.
-    public var revisionsSkipped = 0
     /// Từ `endTime` của câu tới lúc dòng sẵn sàng; giữ ``maxLatencies`` số gần nhất.
     public var latencies: [TimeInterval] = []
 
@@ -136,13 +128,6 @@ public actor CaptionSession {
     private let origin: Date
 
     private var assembler: SentenceAssembler
-    private var stabilizer: DraftStabilizer
-    private var languages = LanguageGuesser.Tracker(languages: [.vietnamese, .english])
-    /// Câu gần nhất theo `id` cụm của lớp chốt sớm, để áp sự kiện sửa.
-    private var recentUnits: [UUID: SourceUnit] = [:]
-    private var recentOrder: [UUID] = []
-    private var revisions: [(id: UUID, text: String)] = []
-    private var revisionCalls: [Int: (task: Task<Void, Never>, startedAt: Date)] = [:]
     private var composer: CaptionComposer
     private var tracks: [CaptionLanguage: [Job]] = [:]
     private var calls: [Int: Task<Void, Never>] = [:]
@@ -170,7 +155,6 @@ public actor CaptionSession {
     static let healthWindow = 10
     static let slowMedian: TimeInterval = 3
     static let healthStreak = 3
-    static let maxRecentUnits = 64
 
     /// - Parameter origin: thời điểm ứng với giây 0 của bộ nhận dạng; mặc định là lúc tạo phiên.
     public init(
@@ -187,8 +171,6 @@ public actor CaptionSession {
         self.clock = clock
         self.origin = origin ?? clock.now
         self.assembler = SentenceAssembler(limits: configuration.limits, glossary: glossary, detector: detector)
-        self.stabilizer = DraftStabilizer(
-            limits: configuration.stabilizer ?? .init(), glossary: glossary, detector: detector)
         self.composer = CaptionComposer(layout: configuration.layout, glossary: glossary)
         (events, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(256))
     }
@@ -197,136 +179,21 @@ public actor CaptionSession {
 
     public func ingest(_ segment: TranscriptSegment) async {
         guard !resting else { return }
-        if !segment.isFinal {
+        guard segment.isFinal else {
             continuation.yield(.partial(segment))
+            return
         }
-        if configuration.stabilizer != nil {
-            absorb(stabilizer.ingest(segment, now: seconds(clock.now)))
-        } else if segment.isFinal {
-            incoming += assembler.add(labelled(segment))
-        }
+        incoming += assembler.add(segment)
         await processIncoming()
-        applyRevisions()
     }
 
     /// Gọi 4 lần mỗi giây: cắt câu đang mở khi lặng (`flush`), huỷ lời gọi quá giờ, đưa dòng đã xong lên.
     public func tick() async {
         guard !resting else { return }
-        if configuration.stabilizer != nil {
-            absorb(stabilizer.flush(now: seconds(clock.now)))
-        }
         incoming += assembler.flush(at: seconds(clock.now))
         expireCalls()
         await processIncoming()
-        applyRevisions()
         advance()
-    }
-
-    // MARK: - Lớp chốt sớm và ngôn ngữ
-
-    /// Gắn ngôn ngữ cho đoạn chốt chưa có nhãn (``CaptionLanguage/undetermined``) bằng ``LanguageGuesser``; chưa có
-    /// căn cứ thì tiếng Việt.
-    private func labelled(_ segment: TranscriptSegment) -> TranscriptSegment {
-        guard segment.language == .undetermined else { return segment }
-        var segment = segment
-        segment.language = languages.assign(segment.text) ?? .vietnamese
-        return segment
-    }
-
-    /// Đưa kết quả của lớp chốt sớm vào bộ gom câu: mỗi cụm thành một câu ngay (trừ địa chỉ Kinh Thánh còn dở).
-    private func absorb(_ outputs: [DraftStabilizer.Output]) {
-        for output in outputs {
-            switch output {
-            case .commit(let segment):
-                incoming += assembler.add(labelled(segment))
-                incoming += assembler.closeChunk()
-            case .revise(let id, let text):
-                revisions.append((id, text))
-            }
-        }
-    }
-
-    private func remember(_ unit: SourceUnit) {
-        guard recentUnits[unit.id] == nil else { return }
-        recentUnits[unit.id] = unit
-        recentOrder.append(unit.id)
-        if recentOrder.count > Self.maxRecentUnits {
-            recentUnits[recentOrder.removeFirst()] = nil
-        }
-    }
-
-    /// Sự kiện sửa của lớp chốt sớm: dòng còn trên màn (hoặc đang chờ) thì thay tại chỗ: lời gốc đúng ngôn ngữ thay
-    /// ngay, bản dịch máy dịch lại một lần; dòng đã trôi khỏi màn, dòng Kinh Thánh nguyên văn thì giữ.
-    private func applyRevisions() {
-        let pending = revisions
-        revisions = []
-        for (id, text) in pending {
-            guard let unit = recentUnits[id], unit.segmentIDs == [id] else {
-                stats.revisionsSkipped += 1
-                continue
-            }
-            let targets = configuration.targets.filter { composer.contains(lineID: id, language: $0) }
-            guard !targets.isEmpty else {
-                stats.revisionsSkipped += 1
-                continue
-            }
-            stats.revised += 1
-            var revisedUnit = unit
-            revisedUnit.text = text
-            recentUnits[id] = revisedUnit
-            for target in targets.sorted(by: { $0.rawValue < $1.rawValue }) {
-                switch composer.origin(of: id, language: target) {
-                case .passthrough:
-                    composer.replace(lineID: id, language: target, text: text)
-                case .machine:
-                    retranslate(revisedUnit, target: target)
-                case .scripture, nil:
-                    continue
-                }
-            }
-        }
-    }
-
-    /// Dịch lại một lần chữ đã sửa; lỗi, hết giờ, sai ngôn ngữ thì giữ dòng cũ.
-    private func retranslate(_ unit: SourceUnit, target: CaptionLanguage) {
-        guard !unit.text.isEmpty else {
-            composer.replace(lineID: unit.id, language: target, text: "")
-            return
-        }
-        let context = (history[unit.language] ?? []).filter { $0.id != unit.id }.suffix(TranslationRequest.maxContext)
-        let request = TranslationRequest(
-            text: unit.text, source: unit.language, target: target, context: context.map(\.text),
-            glossary: glossaryMatches(in: unit.text, language: unit.language))
-        let call = nextCall
-        nextCall += 1
-        let translator = self.translator
-        let generation = self.generation
-        let task = Task {
-            let result: Result<String, any Error>
-            do {
-                result = .success(try await translator.translate(request))
-            } catch {
-                result = .failure(error)
-            }
-            self.completeRevision(call: call, generation: generation, request: request, unitID: unit.id, result: result)
-        }
-        revisionCalls[call] = (task, clock.now)
-    }
-
-    private func completeRevision(
-        call: Int, generation: Int, request: TranslationRequest, unitID: UUID, result: Result<String, any Error>
-    ) {
-        guard revisionCalls.removeValue(forKey: call) != nil, generation == self.generation else { return }
-        guard case .success(let raw) = result, let text = try? TranslationOutput.validated(raw, for: request) else {
-            stats.revisionsSkipped += 1
-            return
-        }
-        composer.replace(lineID: unitID, language: request.target, text: text)
-    }
-
-    /// Số đo của lớp chốt sớm (trễ chốt cụm, số cụm, số lần sửa).
-    public func stabilizerStats() -> DraftStabilizer.Stats {
-        stabilizer.stats
     }
 
     /// Khung tại `clock.now`.
@@ -357,7 +224,6 @@ public actor CaptionSession {
         let old = self.configuration
         self.configuration = configuration
         assembler.update(configuration.limits)
-        if let limits = configuration.stabilizer { stabilizer.update(limits) }
         if configuration.layout != old.layout {
             composer = CaptionComposer(layout: configuration.layout, glossary: glossary)
         }
@@ -384,9 +250,6 @@ public actor CaptionSession {
         dropWork()
         composer = CaptionComposer(layout: configuration.layout, glossary: glossary)
         assembler = SentenceAssembler(limits: configuration.limits, glossary: glossary, detector: detector)
-        languages.reset()
-        recentUnits = [:]
-        recentOrder = []
         history = [:]
         candidates = []
         consecutiveFailures = 0
@@ -437,7 +300,6 @@ public actor CaptionSession {
     private func process(_ unit: SourceUnit) async {
         let generation = self.generation
         stats.units += 1
-        remember(unit)
         continuation.yield(.unit(unit))
 
         // 1. Địa chỉ Kinh Thánh trong câu: nguyên văn bằng ngôn ngữ nguồn thành ứng viên cho các câu sau.
@@ -647,12 +509,6 @@ public actor CaptionSession {
     /// 7. Hết giờ: huỷ lời gọi, câu đó không có dòng ở ngôn ngữ đích này. Không thử lại.
     private func expireCalls() {
         let now = clock.now
-        let timeout = configuration.translationTimeout
-        for (call, entry) in revisionCalls where now.timeIntervalSince(entry.startedAt) >= timeout {
-            entry.task.cancel()
-            revisionCalls[call] = nil
-            stats.revisionsSkipped += 1
-        }
         for target in Array(tracks.keys) {
             guard var jobs = tracks[target] else { continue }
             for index in jobs.indices {
@@ -689,10 +545,6 @@ public actor CaptionSession {
         generation += 1
         for task in calls.values { task.cancel() }
         calls = [:]
-        for entry in revisionCalls.values { entry.task.cancel() }
-        revisionCalls = [:]
-        revisions = []
-        stabilizer.reset()
         tracks = [:]
         incoming = []
         assembler.reset()

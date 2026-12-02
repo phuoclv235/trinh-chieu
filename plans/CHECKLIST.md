@@ -36,6 +36,8 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-01 | "Ghi nhớ: Mõi khi tôi nhắn yêu cầu gì thì hãy phân tích, hiểu bối cảnh rộng với các điều liên quan, phối hợp chúng và đề xuất luôn chứ đừng chỉ làm theo đúng chính xác những gì tôi yêu cầu. Hãy luôn hỏi rõ, và luôn đề xuất những phương án tốt, thông minh nhất." | Mục 2 (cách làm việc); `CLAUDE.md` mục 1 |
 | 2026-12-01 | "Đồng ý 3 khung" (ngưỡng bấm thẻ lên màn) | Tiêu chí 2 của `plans/giai-doan-0-1/T1.8-dieu-khien-truc-tiep.md` đã sửa thành dưới 3 khung |
 | 2026-12-02 | "1920" (màn điều khiển), "Duyệt A, giao diện có thể co giãn bề rộng các khung" | Mẫu T1.17 duyệt bố trí A (hai khung cạnh nhau) cho màn điều khiển 1920; B là dự phòng khi cửa sổ hẹp. Vạch co giãn giữa hai khung và mép hai cột bên (thêm vào mẫu và đặc tả T1.17 mục 3b). T1.17 PR 2, PR 3 và T1.18 PR 2 mở |
+| 2026-12-02 | "Tới đâu" (hỏi tiến độ bố cục LED), rồi "Tiến trình zoom, AI, rồi bố cục" | Thứ tự ưu tiên: Zoom, rồi phiên dịch AI, rồi bố cục LED. Mục 5: thứ tự các đợt Mac đổi thành 1, 4, 2; TB.2 không đưa lên trước |
+| 2026-12-02 | "đẩy nhanh tiến độ" | Chuỗi phiên dịch chạy song song: thread chuỗi TP nhận TP.3b PR 1b (nối lớp chốt sớm vào phiên), TP.3b PR 2 (bộ dịch Haiku), TP.2 PR 1 và các phần TP sau; thread Zoom làm TP.3b PR 1a rồi dừng phần TP |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -91,7 +93,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
   - [ ] TR.2 Sổ trạng thái buổi nhóm, khôi phục đúng trang sau crash dưới 3 giây, chế độ an toàn. PR 1 lõi (Linux), PR 2 ghép Mac. 3 đến 4 ngày. [Đặc tả](do-ben/TR.2-so-trang-thai-va-khoi-phuc.md). PR 1 xong #73 (`ShowSnapshot`, `ShowJournal`, `RecoveryDecision`, khứ hồi trong bộ thử lệnh; `record` p99 0,5 µs, 2,6 lần ghi mỗi giây); PR 2 Mac chờ đợt Mac 2
   - [ ] TR.3 Màn chắn giữ khung cuối và tự mở lại. Mac, 4 ngày. *Đề xuất, chờ Phuoc chọn phương án (mục 7)*
   - [ ] TR.4 Giám sát treo và nhật ký sự cố cục bộ. Mac, 3 ngày. *Chờ đặc tả*
-  - [ ] TR.6 Chịu lỗi tệp và thiết bị, cắm lại là chạy tiếp: bộ tệp hỏng chuẩn; rút cắm màn, thiết bị âm thanh, ổ NAS; mất mạng. Mac, 3 ngày. *Chờ đặc tả*
+  - [ ] TR.6 Chịu lỗi tệp và thiết bị, cắm lại là chạy tiếp: PR 1 bộ tệp hỏng chuẩn và test (Linux, CI macOS); PR 2 Mac rà và sửa (thời hạn mở tệp, màn hình, thiết bị âm thanh, ổ thư viện). *Sẵn sàng:* [đặc tả](do-ben/TR.6-chiu-loi-tep-va-thiet-bi.md)
   - [ ] TR.7 Mượt khi Zoom đang họp (đo TZ.1: rớt 94 đến 127 khung mỗi phút khi Zoom chia sẻ Cửa sổ phát): thử 1280×720, ưu tiên camera ảo TZ.2, đo lại trên Mac mini M4. Mac, hội trường
   - [ ] TR.5 Chạy thử dài 3 đến 4 giờ dưới tải Zoom và Chrome. *Để sau theo lời Phuoc*
 - [ ] **T1.16 Tối ưu CPU lúc đứng yên** (thuộc mảng TR) (đo được 12,8 đến 16,1%, ngân sách 3%). Mac. *Chờ đặc tả*
@@ -106,7 +108,8 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] TZ.1 PR 2 Cửa sổ phát cho Zoom (#59)
 - [x] TZ.3 PR 1 Lõi Nguồn Zoom (#47)
 - [ ] TZ.3 PR 2 Chụp cửa sổ Zoom đưa lên đầu ra. Mac. *Sẵn sàng sau TZ.1 PR 2; cần bấm cho phép "Ghi màn hình"*
-- [ ] **TZ.4 Nguồn bắt hình chung:** chọn bất kỳ cửa sổ hoặc màn hình nào làm Nguồn vào (đề xuất 25). Mac. *Chờ đặc tả*
+- [x] TZ.4 PR 1 (lõi) Nguồn bắt hình chung: danh sách Nguồn vào, chọn cửa sổ khớp, nguồn nào cần chụp (#77). [Đặc tả](giai-doan-1b/TZ.4-nguon-bat-hinh-chung.md). Lệch đặc tả: cửa sổ đúng tiêu đề đang thu nhỏ thì chờ; phép kiểm nguồn vào của TD.8 chỉ xét Cảnh đầu ra tự tạo
+- [ ] TZ.4 PR 2 (Mac, đợt 1): chụp cửa sổ, ứng dụng, màn hình; thẻ trong khung Media. Sau TZ.3 PR 2
 - [x] TB.1 Lõi Cảnh đầu ra có vùng (#41, #44)
 - [x] TB.2a Lõi soạn Cảnh đầu ra (#52)
 - [ ] TB.2 Trình soạn Cảnh đầu ra (kéo thả bố cục LED). Mac, đợt 2. Mẫu Phuoc duyệt 2026-12-01. *Sẵn sàng:* [đặc tả](giai-doan-1b/TB.2-trinh-soan-canh-dau-ra.md)
@@ -134,18 +137,18 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [ ] TP.0 Bản thử đo chọn nhà cung cấp. Công cụ `SpeechProbe` **xong (#63)**: Soniox, Deepgram, Speechmatics (thay Google Chirp vì chỉ có gRPC), Gemini Live; dịch bằng Claude Haiku, Sonnet. Phuoc đã gửi 2 bản ghi (Anh 53 s, Việt 51 s) và lưu khoá Gemini, Anthropic. *Đang chờ phiên Mac chạy đo*; kết quả vào `docs/ket-qua-ban-thu-phien-dich.md`
 - [x] TP.7 PR 1 (lõi, Linux) Trang phụ đề trên điện thoại: bộ phát SSE, giao thức, bộ đọc HTTP, trang; không phụ thuộc nhà cung cấp. [Đặc tả](giai-doan-1b/TP.7-trang-phu-de-dien-thoai.md). PR #72 (target `CaptionWeb`, `docs/giao-thuc-phu-de-web.md`, `caption-replay --sse`; HEAD `/events` không mở luồng)
 - [ ] TP.7 PR 2 (Mac, đợt 4): tầng mạng, mã QR, ghép vào phiên dịch
-- [ ] TP.2 Thu tiếng và nhận dạng. Mac. *Sau TP.0*
-- [ ] TP.3b Bộ chuyển đổi dịch. Linux. *Sau TP.0*
+- [ ] TP.2 Thu tiếng và nhận dạng: Gemini Live sau lớp chốt sớm, bộ chuyển đổi thay được. PR 1 phần thuần (Linux) *Sẵn sàng sau TP.3b PR 1:* [đặc tả](giai-doan-1b/TP.2-thu-tieng-va-nhan-dang.md). PR 2 Mac (đợt 4)
+- [ ] **TP.3b Chốt câu sớm, nhận ngôn ngữ và bộ dịch** (theo kết quả TP.0 2026-12-02: Haiku dịch 0,8 đến 1,6 giây; Gemini chốt câu sau 10 đến 30 giây nên phải tự chốt sớm từ bản nháp). Linux, hai PR. PR 1a lõi chốt sớm (PR #80); PR 1b nối vào phiên phụ đề (sau #80); **PR 2 bộ dịch `ClaudeTranslator` (đang làm)**. Lệch đặc tả PR 2: test dùng `HTTPTransport` giả thay `URLProtocol` giả; chi phí nằm ở `ClaudeTranslator.usage` (phiên đã đếm dịch, lỗi, hết giờ). Còn trên Mac: `swift run translate-probe` với khoá thật; đo đầu cuối sau TP.2. *Sẵn sàng, làm ngay:* [đặc tả](giai-doan-1b/TP.3b-chot-som-va-bo-dich.md)
 - [ ] TP.4 Giao diện phiên dịch. Mac. *Sau TP.2, TP.3b*
 - [ ] TP.5 Phụ đề lên đầu ra. Mac. *Sau TP.4, TZ.1 PR 2*
-- [ ] TP.6 Phụ đề gốc của Zoom. Linux. *Sau TP.3b*
+- [ ] TP.6 Phụ đề gốc của Zoom. Linux, 2 ngày. Đặc tả: `plans/giai-doan-1b/TP.6-phu-de-goc-cua-zoom.md`. *Sau TP.3b PR 2*
 - [ ] TA.1 Gợi ý câu Kinh Thánh khi nghe lời giảng (đề xuất 18; dùng lại TP.1, TP.2). *Sau TP.2*
 - [ ] TA.2 Trợ lý soạn: chia trang lời bài hát, dựng chương trình từ văn bản (giai đoạn 7 gốc). *Chờ đặc tả; làm sau phiên dịch*
 - [ ] Phần AI còn lại của giai đoạn 7: tìm theo nghĩa, dò theo lời hát, ĐC17 ghi nhịp chuyển trang
 
 ### 4.5 Nâng cao (sau các mục trên, thứ tự gốc)
 
-- [ ] TD.4 Hành động theo trang và Thao tác nhanh (ĐC1). Đổi định dạng tệp và `ShowCommand` (tệp nguy hiểm; thay đổi cộng thêm, không cần migration). PR 1 lõi chia hai: **PR 1a dữ liệu mở PR** (`SlideAction`, `Slide.actions`, `Macro`, `macros/` trong thư viện), PR 1b chạy hành động và tự sang trang trong bộ điều khiển. TZ.4 PR 1 lõi **xong** PR #77
+- [ ] TD.4 Hành động theo trang và Thao tác nhanh (ĐC1). Đổi định dạng tệp và `ShowCommand` (tệp nguy hiểm; thay đổi cộng thêm, không cần migration). [Đặc tả](giai-doan-1c/TD.4-hanh-dong-theo-trang.md). PR 1 lõi chia hai: **PR 1a dữ liệu xong** PR #78 (`SlideAction`, `Slide.actions`, `Macro`, `macros/` trong thư viện), PR 1b chạy hành động và tự sang trang trong bộ điều khiển (sau TP.3b PR 1). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
 - [ ] TD.6 Vòng trước giờ nhóm (ĐC3). Sau TD.4, TD.5. 3 ngày
 - [ ] TD.7 Bảng bấm nhanh (ĐC2). Sau TD.4. 3 ngày. *Đề xuất gộp vào hàng "Hay dùng" của khung Media (T1.17) thay vì thêm một lưới riêng; quyết khi Phuoc duyệt mẫu T1.17*
 - [ ] T1.11b 9 bài hướng dẫn trong ứng dụng (sau khi giao diện ổn định)
@@ -161,8 +164,8 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi ► TD.4 PR 1a (mở PR) ► TD.4 PR 1b ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.6 ► TD.7
-Chuỗi Mac:    đợt 1 ► đợt 2 ► đợt 3 ► đợt 4 (đợt nào đủ điều kiện trước thì chạy trước)
+Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi, TD.4 PR 1a ► TP.3b PR 1 (đang làm) ► TD.4 PR 1b ► TP.3b PR 2 ► TP.2 PR 1 ► TP.6 ► TR.6 PR 1 ► TD.6 ► TD.7
+Chuỗi Mac:    đợt 1 (Zoom) ► đợt 4 (phiên dịch AI) ► đợt 2 (bố cục LED, khung Media) ; đợt 3 khi có hội trường (Phuoc 2026-12-02: Zoom, AI, rồi bố cục)
 ```
 
 T1.15, T1.18, TD.2, TD.3, TD.4, TD.5 đều sửa `ShowCommand.swift` hoặc `ShowState.swift`; TB.3, T1.18, TD.1 và TD.4 sửa `CoreModel/Document/*`; TB.3 PR 2 sửa `RenderScene.swift`. Các task này chạy nối tiếp, không song song.

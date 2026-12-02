@@ -5,7 +5,6 @@
 // Vào: tệp JSONL, mỗi dòng một TranscriptSegment (không có tệp thì đọc stdin).
 // Ra: JSONL các khung phụ đề trên stdout (mỗi lần khung đổi, kèm giây), bảng thống kê trên stderr.
 // `--sse <vi|en|src>`: thay vào đó in đúng luồng SSE một người xem trang điện thoại nhận (TP.7).
-// `--stabilize`: bật lớp chốt sớm bản nháp (TP.3b), nhịp 0,1 giây; thống kê thêm trễ chốt cụm và số lần sửa.
 // Không đưa bản chép lời của buổi nhóm thật vào repo.
 
 import CaptionWeb
@@ -17,7 +16,6 @@ let usage = """
     Cách dùng: caption-replay [--targets vi,en] [--mode machine|interleaved]
                               [--translator echo|table:<tệp json>|delay:<giây>]
                               [--bible <thư mục bibles>] [--glossary <tệp json>] [--sse vi|en|src]
-                              [--stabilize]
                               [tệp.jsonl]
     """
 
@@ -36,7 +34,6 @@ struct Options {
     var glossary: URL?
     var input: URL?
     var sse: WebLanguage?
-    var stabilize = false
 }
 
 func parseOptions(_ arguments: [String]) -> Options {
@@ -70,8 +67,6 @@ func parseOptions(_ arguments: [String]) -> Options {
                 fail("--sse chỉ nhận vi, en hoặc src.")
             }
             options.sse = language
-        case "--stabilize":
-            options.stabilize = true
         case "-h", "--help":
             print(usage)
             exit(0)
@@ -239,8 +234,7 @@ if let directory = options.bible {
 }
 
 let session = CaptionSession(
-    configuration: CaptionSessionConfiguration(
-        targets: options.targets, mode: options.mode, stabilizer: options.stabilize ? .init() : nil),
+    configuration: CaptionSessionConfiguration(targets: options.targets, mode: options.mode),
     translator: translator, scripture: scripture, glossary: glossary, clock: clock, origin: origin)
 
 let encoder = JSONEncoder()
@@ -284,12 +278,10 @@ if let language = options.sse, case .subscribed(let subscription) = await hub.su
     }
 }
 
-/// Nhịp gọi `tick`: lớp chốt sớm cần nhịp 0,1 giây để đo độ ổn định của bản nháp.
-let cadence = options.stabilize ? 0.1 : 0.25
 var now: TimeInterval = 0
 for segment in segments {
-    while now + cadence < segment.endTime {
-        now += cadence
+    while now + 0.25 < segment.endTime {
+        now += 0.25
         await step(to: now)
     }
     now = max(now, segment.endTime)
@@ -304,8 +296,8 @@ for segment in segments {
     await step(to: now)
 }
 // Chạy thêm 15 giây giả cho câu cuối và các lời gọi còn dở.
-for _ in 0..<Int((15 / cadence).rounded()) {
-    now += cadence
+for _ in 0..<60 {
+    now += 0.25
     await step(to: now)
 }
 
@@ -315,7 +307,6 @@ if viewer != nil {
 }
 
 let stats = await session.stats
-let stabilizerStats = await session.stabilizerStats()
 await session.finish()
 let sortedLatencies = stats.latencies.sorted()
 @MainActor func percentile(_ fraction: Double) -> String {
@@ -332,18 +323,4 @@ let summary = [
 var report = summary.map { "\($0.0.padding(toLength: 20, withPad: " ", startingAt: 0)) \($0.1)" }
 report.append("Độ trễ trung vị      \(percentile(0.5))")
 report.append("Độ trễ p95           \(percentile(0.95))")
-if options.stabilize {
-    let delays = stabilizerStats.commitDelays.sorted()
-    func at(_ fraction: Double) -> String {
-        guard !delays.isEmpty else { return "-" }
-        return String(format: "%.2f s", delays[min(delays.count - 1, Int(Double(delays.count) * fraction))])
-    }
-    report.append("Cụm tự chốt          \(stabilizerStats.commits)")
-    report.append("Đoạn chốt cho qua    \(stabilizerStats.passedThrough)")
-    report.append("Sự kiện sửa          \(stabilizerStats.revisions)")
-    report.append("Dòng sửa tại chỗ     \(stats.revised)")
-    report.append("Sửa bị bỏ            \(stats.revisionsSkipped)")
-    report.append("Trễ chốt trung vị    \(at(0.5))")
-    report.append("Trễ chốt p95         \(at(0.95))")
-}
 FileHandle.standardError.write(Data((report.joined(separator: "\n") + "\n").utf8))
