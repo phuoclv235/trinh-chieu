@@ -32,6 +32,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-01 | "Cho khung media với khung slide (nền và element) song song với nhau để tiện thao tác, nhớ là đứng ở khía cạnh là chuyên gia UX UI để thiết kế giao diện thông minh, thao tác nhanh nhất khi trình chiếu" | Task T1.17: mẫu hai bố trí (cạnh nhau, trên dưới) trước, Phuoc duyệt rồi mới code |
 | 2026-12-01 | "ý là có layer, foreground, background..." (trả lời câu hỏi về khung Media) | T1.17 mục 1a: ba lớp Lớp phủ, Trang chiếu, Nền; công tắc đích trong khung Media; TB.3 thêm vùng `foreground` |
 | 2026-12-01 | "Mở bài hát audio thì sao?", rồi "ok" với đề xuất lớp Âm thanh riêng (độc lập với hình; phát, dừng, mờ dần, lặp, hàng chờ; ra thiết bị đã chọn như Wing qua USB; gắn nhạc vào bài hát trong chương trình; F4 tắt lớp này) | Task T1.18 Lớp Âm thanh cơ bản, kéo một lát của giai đoạn 3 lên chặng 1b; ô Âm thanh trong mẫu T1.17 |
+| 2026-12-01 | "Lưu ý tôi cần app này chạy mượt, chống treo, crash"; "Chạy thử sau. tôi nhắc để khi code phải lưu ý. Ngay cả khi play một file video bị lỗi thì app cũng ko bị treo,lỗi theo"; "Hoăc rớt thiết bị ngoại vi thì gắn vào chạy tiếp liền" | Quy tắc độ bền khi code: `CLAUDE.md` mục 1 và `plans/do-ben/README.md` mục 5. Mảng TR (đề xuất) ở mục 4.1; chạy thử dài để sau |
 | 2026-12-01 | "Ghi nhớ: Mõi khi tôi nhắn yêu cầu gì thì hãy phân tích, hiểu bối cảnh rộng với các điều liên quan, phối hợp chúng và đề xuất luôn chứ đừng chỉ làm theo đúng chính xác những gì tôi yêu cầu. Hãy luôn hỏi rõ, và luôn đề xuất những phương án tốt, thông minh nhất." | Mục 2 (cách làm việc); `CLAUDE.md` mục 1 |
 | 2026-12-01 | "Đồng ý 3 khung" (ngưỡng bấm thẻ lên màn) | Tiêu chí 2 của `plans/giai-doan-0-1/T1.8-dieu-khien-truc-tiep.md` đã sửa thành dưới 3 khung |
 | 2026-12-02 | "1920" (màn điều khiển), "Duyệt A, giao diện có thể co giãn bề rộng các khung" | Mẫu T1.17 duyệt bố trí A (hai khung cạnh nhau) cho màn điều khiển 1920; B là dự phòng khi cửa sổ hẹp. Vạch co giãn giữa hai khung và mép hai cột bên (thêm vào mẫu và đặc tả T1.17 mục 3b). T1.17 PR 2, PR 3 và T1.18 PR 2 mở |
@@ -85,7 +86,15 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] Biên bản T1.12 `docs/nghiem-thu-mvp.md`, `plans/feedback-queue.md` (#56)
 - [x] T1.15 PR 1 (lõi): lệnh tắt tiếng media cho F4, tên sách đầy đủ khi nhập Kinh Thánh (#58). [Đặc tả](giai-doan-1b/T1.15-sua-sau-nghiem-thu.md)
 - [ ] T1.15 PR 2 (Mac, đợt 1): F4 và dòng Âm thanh, xoá bài hát trong ứng dụng, chỉ báo khung hình khi đứng yên, các mục giao diện mức thấp
-- [ ] **T1.16 Tối ưu CPU lúc đứng yên** (đo được 12,8 đến 16,1%, ngân sách 3%). Mac. *Chờ đặc tả*
+- [ ] **Mảng Độ bền khi trình chiếu (TR)**, [kế hoạch](do-ben/README.md). Quy tắc khi code (mục 5 của kế hoạch) áp cho mọi PR từ 2026-12-01
+  - [ ] TR.1 Hàng rào trong CI: Thread Sanitizer, bộ thử lệnh ngẫu nhiên, cấm `try!` và `fatalError` trong đường trình chiếu. Linux, 2 ngày. *Sẵn sàng:* [đặc tả](do-ben/TR.1-hang-rao-ci.md)
+  - [ ] TR.2 Sổ trạng thái buổi nhóm, khôi phục đúng trang sau crash dưới 3 giây, chế độ an toàn. PR 1 lõi (Linux), PR 2 ghép Mac. 3 đến 4 ngày. *Sẵn sàng:* [đặc tả](do-ben/TR.2-so-trang-thai-va-khoi-phuc.md)
+  - [ ] TR.3 Màn chắn giữ khung cuối và tự mở lại. Mac, 4 ngày. *Đề xuất, chờ Phuoc chọn phương án (mục 7)*
+  - [ ] TR.4 Giám sát treo và nhật ký sự cố cục bộ. Mac, 3 ngày. *Chờ đặc tả*
+  - [ ] TR.6 Chịu lỗi tệp và thiết bị, cắm lại là chạy tiếp: bộ tệp hỏng chuẩn; rút cắm màn, thiết bị âm thanh, ổ NAS; mất mạng. Mac, 3 ngày. *Chờ đặc tả*
+  - [ ] TR.7 Mượt khi Zoom đang họp (đo TZ.1: rớt 94 đến 127 khung mỗi phút khi Zoom chia sẻ Cửa sổ phát): thử 1280×720, ưu tiên camera ảo TZ.2, đo lại trên Mac mini M4. Mac, hội trường
+  - [ ] TR.5 Chạy thử dài 3 đến 4 giờ dưới tải Zoom và Chrome. *Để sau theo lời Phuoc*
+- [ ] **T1.16 Tối ưu CPU lúc đứng yên** (thuộc mảng TR) (đo được 12,8 đến 16,1%, ngân sách 3%). Mac. *Chờ đặc tả*
 - [ ] T1.11a Nghiệm thu MVP trên Mac mini M4, 3 màn, đầu ra 4K, có Zoom và Chrome; một buổi nhóm thật. *Chờ Phuoc ở hội trường*
 - [ ] T1.13 Nhập Bản Hiệu Đính 2010. *Chờ tệp của Phuoc*
 
@@ -114,7 +123,8 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [ ] TD.1 PR 2 (Mac): giao diện tạo chương trình từ mẫu, "Lưu thành mẫu". *Cần mẫu `design/` được Phuoc duyệt*
 - [x] TD.2 PR 1 (lõi) Khoá khi đang nhóm (ĐC6) (#62). [Đặc tả](giai-doan-1c/TD.2-khoa-khi-dang-nhom.md)
 - [ ] TD.2 PR 2 (Mac): công tắc, phím `⌘L`, lời nhắc bật khoá. *Cần mẫu `design/` được Phuoc duyệt*
-- [ ] **TD.3 Mờ dần khi xoá lớp** (ĐC7, phần hình và hạ âm lượng); F1 vẫn cắt tức thì. [Đặc tả](giai-doan-1c/TD.3-mo-dan-khi-xoa-lop.md) (từ PR #57). PR 1 lõi (Linux): **mở PR** (`clearLayer(_:fade:)`, `clearFadeDuration` 0,5 giây, F1 cắt, bấm lặp khi đang mờ thì cắt). PR 2 Mac (hạ tiếng video, phím `⇧`, Cài đặt): *Sẵn sàng sau PR 1*
+- [x] TD.3 PR 1 (lõi) Mờ dần khi xoá lớp (ĐC7) (#69): `clearLayer(_:fade:)`, `clearFadeDuration` 0,5 giây, F1 cắt, bấm lặp khi đang mờ thì cắt. [Đặc tả](giai-doan-1c/TD.3-mo-dan-khi-xoa-lop.md)
+- [ ] TD.3 PR 2 (Mac, đợt 2): hạ tiếng video, phím `⇧`, Cài đặt. *Sẵn sàng*
 - [ ] **TD.8 Kiểm tra trước buổi nhóm** (ĐC8 và đề xuất 13): quét chương trình báo media thiếu, phông thiếu, bản dịch chưa nhập, đầu ra chưa gắn; cảnh báo tải máy. 3 ngày. *Chờ đặc tả*
 - [ ] **TD.5 Chữ động và bộ đồng hồ** (ĐC5): giờ hiện tại, đếm ngược, đếm lên, thời gian video còn lại, tên mục kế. 4 ngày. *Chờ đặc tả*
 
@@ -122,7 +132,8 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 
 - [x] TP.1m Mẫu giao diện phiên dịch (#37, #39); TP.1 Lõi phụ đề (#40, #46); TP.3a Phiên phụ đề và công cụ chạy lại (#49, #50)
 - [ ] TP.0 Bản thử đo chọn nhà cung cấp. Công cụ `SpeechProbe` **xong (#63)**: Soniox, Deepgram, Speechmatics (thay Google Chirp vì chỉ có gRPC), Gemini Live; dịch bằng Claude Haiku, Sonnet. Phuoc đã gửi 2 bản ghi (Anh 53 s, Việt 51 s) và lưu khoá Gemini, Anthropic. *Đang chờ phiên Mac chạy đo*; kết quả vào `docs/ket-qua-ban-thu-phien-dich.md`
-- [ ] TP.7 Trang phụ đề trên điện thoại: phần máy chủ web và trang không phụ thuộc nhà cung cấp, làm trước trên Linux. *Chờ đặc tả*
+- [ ] TP.7 PR 1 (lõi, Linux) Trang phụ đề trên điện thoại: bộ phát SSE, giao thức, bộ đọc HTTP, trang; không phụ thuộc nhà cung cấp. *Sẵn sàng:* [đặc tả](giai-doan-1b/TP.7-trang-phu-de-dien-thoai.md)
+- [ ] TP.7 PR 2 (Mac, đợt 4): tầng mạng, mã QR, ghép vào phiên dịch
 - [ ] TP.2 Thu tiếng và nhận dạng. Mac. *Sau TP.0*
 - [ ] TP.3b Bộ chuyển đổi dịch. Linux. *Sau TP.0*
 - [ ] TP.4 Giao diện phiên dịch. Mac. *Sau TP.2, TP.3b*
@@ -150,7 +161,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  T1.17 PR 1 (mẫu) ✓ ► T1.18 PR 1 ✓ ► T1.17 PR 2 ✓ ► TB.3 PR 1, PR 2 ✓ ► TD.3 (TR.1, TR.2 lõi chen vào ngay khi có đặc tả) ► TP.7 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
+Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1 ► TR.1 (đang làm) ► TP.7 lõi ► TR.2 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
 Chuỗi Mac:    đợt 1 ► đợt 2 ► đợt 3 ► đợt 4 (đợt nào đủ điều kiện trước thì chạy trước)
 ```
 
@@ -184,6 +195,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 
 Không việc nào chặn chuỗi Linux.
 
+- [ ] Chọn cách chống crash: A + C (lưu trạng thái, tự mở lại, Màn chắn giữ khung cuối; khuyến nghị) hay B (tách tiến trình dựng hình ngay). Không chặn TR.1, TR.2
 - [x] Chọn bố trí khung Media: **A** (Phuoc 2026-12-02), kèm co giãn bề rộng các khung. Ba đề xuất thêm của mẫu (PNG trong suốt mặc định lên Lớp phủ; dải lớp thay Luồng tín hiệu khi cột phải hẹp; nền ghim tự nhả khi sang mục có nền riêng) Phuoc không phản đối: làm theo khuyến nghị, đổi được nếu Phuoc nói khác
 - [ ] Xem mẫu bổ sung cho nút "Thêm lớp" và mục "Bộ lọc" khi có (chỉ chặn phần giao diện của TB.3 PR 3)
 - [ ] Xem và duyệt mẫu Cửa sổ Soạn thảo (PR #45), nếu chưa (chặn T1.14 PR 2)

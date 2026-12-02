@@ -387,7 +387,8 @@ Trình soạn (T1.9) là một **chế độ** của cửa sổ chính: bấm sa
 | TP.1m | [TP.1m-mau-giao-dien-phien-dich.md](TP.1m-mau-giao-dien-phien-dich.md) | Đã merge; Phuoc chốt ba kiểu phụ đề (mục 10.5) | #37, #39 |
 | TP.1 | [TP.1-loi-phu-de.md](TP.1-loi-phu-de.md) | Đã merge | #40, #46 |
 | TP.3a | [TP.3a-phien-phu-de.md](TP.3a-phien-phu-de.md) | Đã merge | #49, #50 |
-| TP.2, TP.3b, TP.4 đến TP.7 | Chưa viết (Fable 5.2, sau kết luận TP.0) | | |
+| TP.7 | [TP.7-trang-phu-de-dien-thoai.md](TP.7-trang-phu-de-dien-thoai.md) | PR 1 (lõi) sẵn sàng | |
+| TP.2, TP.3b, TP.4 đến TP.6 | Chưa viết (Fable 5.2, sau kết luận TP.0) | | |
 
 Mỗi task xong: cập nhật bảng này trong cùng PR.
 
