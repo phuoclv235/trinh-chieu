@@ -21,6 +21,8 @@ import Observation
     public internal(set) var planTemplates: [UUID: PlanTemplate]
     /// Thao tác nhanh của thư viện (`macros/`, TD.4).
     public internal(set) var macros: [UUID: Macro]
+    /// Bảng bấm nhanh của thư viện (`quick-board.json`, TD.7). Chưa có tệp hoặc tệp hỏng: bảng rỗng.
+    public internal(set) var quickBoard: QuickBoard
     public internal(set) var media: [MediaID: MediaAssetInfo]
     /// Tệp hỏng, tệp từ phiên bản mới hơn, xung đột đồng bộ, lỗi ghi. Hiện trên giao diện.
     public internal(set) var loadProblems: [LoadProblem]
@@ -54,6 +56,9 @@ import Observation
     @ObservationIgnored var fileEventWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
     @ObservationIgnored var serviceLog: ServiceLogState?
     @ObservationIgnored var serviceLogTask: Task<Void, Never>?
+    /// Bảng bấm nhanh có thay đổi chưa ghi.
+    @ObservationIgnored var quickBoardDirty = false
+    @ObservationIgnored var quickBoardWrite: Task<Void, Never>?
 
     private init(
         layout: LibraryLayout, snapshot: LibraryLoader.Snapshot, index: LibraryIndex, fileWatcher: any FileWatching,
@@ -71,6 +76,7 @@ import Observation
         self.looks = snapshot.looks
         self.planTemplates = snapshot.planTemplates
         self.macros = snapshot.macros
+        self.quickBoard = snapshot.quickBoard
         self.media = snapshot.media
         self.loadProblems = snapshot.problems
         self.fingerprints = snapshot.fingerprints
@@ -179,6 +185,7 @@ import Observation
         for key in dirty.sorted(by: { $0.relativePath < $1.relativePath }) {
             writeNow(key)
         }
+        writeQuickBoardNow()
         writeServiceLogNow()
         while let (id, task) = inFlightWrites.first {
             await task.value

@@ -16,6 +16,8 @@ enum WatchedFile: Hashable, Sendable {
     case mediaInfo(MediaID)
     /// Thư mục cần quét lại: một loại tài liệu, hoặc `nil` là thư mục media.
     case directory(LibraryDocumentKind?)
+    /// `quick-board.json` ở gốc thư viện (TD.7).
+    case quickBoard
 }
 
 extension LibraryStore {
@@ -52,7 +54,7 @@ extension LibraryStore {
     func handle(_ event: FileChangeEvent) async {
         var targets: [WatchedFile] = []
         if event.rescanAll {
-            targets = LibraryDocumentKind.allCases.map { WatchedFile.directory($0) } + [WatchedFile.directory(nil)]
+            targets = LibraryDocumentKind.allCases.map { WatchedFile.directory($0) } + [.directory(nil), .quickBoard]
         } else {
             for url in event.urls {
                 if let target = classify(url), !targets.contains(target) {
@@ -68,6 +70,8 @@ extension LibraryStore {
                 await refreshMediaInfo(id)
             case .directory(let kind):
                 await rescan(kind)
+            case .quickBoard:
+                await refreshQuickBoard()
             }
         }
     }
@@ -79,6 +83,9 @@ extension LibraryStore {
         guard components.count > rootComponents.count, Array(components.prefix(rootComponents.count)) == rootComponents
         else { return nil }
         let relative = Array(components.dropFirst(rootComponents.count))
+        if relative == [LibraryLayout.quickBoardFileName] {
+            return .quickBoard
+        }
         let directory = relative[0]
         let kind = LibraryDocumentKind.allCases.first { $0.directoryName == directory }
         guard kind != nil || directory == LibraryLayout.mediaDirectory else { return nil }
@@ -100,7 +107,7 @@ extension LibraryStore {
     }
 
     /// Đọc tệp ngoài luồng chính; `nil` nếu tệp không còn.
-    private func readData(_ path: String) async -> FileRead {
+    func readData(_ path: String) async -> FileRead {
         let url = layout.url(path)
         return await Task.detached { () -> FileRead in
             if let data = try? Data(contentsOf: url) {

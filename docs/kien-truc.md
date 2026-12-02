@@ -210,3 +210,14 @@ Thiết kế dự kiến (phương án lai, khuyến nghị):
 - **Chịu lỗi:** mất kết nối thì nút giữ hình cuối, hiện chấm báo trên màn điều khiển máy chủ; kết nối lại thì nhận ngay trạng thái hiện tại.
 
 Ràng buộc đã áp vào đặc tả giai đoạn 0, 1 để sau này không phải viết lại: `RenderScene` `Codable` có `revision`, `MediaRef` chỉ mang `MediaID`, `RenderEngine` tìm tệp qua `MediaLocator`, `VideoRef` có `startedAt`.
+
+## 8. Chẩn đoán cục bộ (TR.4)
+
+Mục đích: biết lúc nào Hệ thống bị khựng hay đứng, bao lâu, đang làm gì, mà không cần ai nhớ lại. **Mọi thứ nằm trên máy, không có đường mạng nào.**
+
+- **Kiểu lõi** (`CoreModel/Diagnostics/`): `IncidentRecord` (một sự cố), `StallDetector` và `RenderStallDetector` (ngưỡng 100 ms, 2 giây, 500 ms; không đọc đồng hồ thật), `IncidentThrottle` (gộp khựng cùng việc trong 10 giây, tối đa 200 bản ghi mỗi lần chạy), `ActivityMarker` (dấu việc, chỉ nhận `StaticString`), `CommandBreadcrumbs` (20 tên loại lệnh gần nhất, nhận qua `CommandObserving` mà `ShowController` gọi nếu được gắn).
+- **Ghi tệp** (`LibraryStore/IncidentLog`): thư mục `diagnostics/` cạnh thư mục thiết lập của ứng dụng, **không** nằm trong thư viện nên không theo gói mang đi. `incidents.jsonl` mỗi dòng một bản ghi, ghi ở hàng đợi nền, xoay khi quá 1 MB (giữ 3 tệp), bỏ bản ghi quá 60 ngày. Đọc khoan dung: tệp hỏng, không có quyền, đĩa đầy chỉ làm mất bản ghi đó, không ném lỗi, không sập.
+- **Có ghi:** loại sự cố, thời điểm, thời lượng, nhãn việc (chuỗi cố định trong mã), tên loại lệnh (`goLive`, `next`, không có tham số), chế độ, có đang chiếu hay không, phiên bản ứng dụng và macOS, tên tệp MetricKit kèm theo.
+- **Không ghi:** lời bài hát, câu Kinh Thánh, tên bài, tên tệp, đường dẫn, tên Hội Thánh, lời phiên dịch. Có test dò chuỗi đánh dấu để giữ điều này.
+- **Xuất:** `exportBundle(to:)` gom nhật ký và tệp MetricKit thành ZIP để người dùng tự tay gửi khi muốn.
+- **Phần Mac (TR.4 PR 2):** `MainThreadWatchdog` dùng `CFRunLoopObserver` (không đánh thức thêm luồng chính), đọc mốc khung cuối của đầu ra cho `renderStall`, MetricKit, cờ thoát không sạch của `ShowJournal`, cảnh báo nhẹ qua `WarningCenter`.
