@@ -342,7 +342,8 @@ struct CaptionSessionTests {
         await harness.settle()
         #expect(await harness.translator.requests.isEmpty)
         #expect(await harness.session.frame().isEmpty)
-        #expect(CaptionSession.isFiller("Ờ à") && !CaptionSession.isFiller("Amen.") && !CaptionSession.isFiller("A-men"))
+        #expect(CaptionSession.isFiller("Ờ à"))
+        #expect(!CaptionSession.isFiller("Amen.") && !CaptionSession.isFiller("A-men"))
     }
 
     @Test("Bộ dịch ném lỗi liên tục: phiên không dừng, câu sau vẫn dịch khi bộ dịch hết lỗi")
