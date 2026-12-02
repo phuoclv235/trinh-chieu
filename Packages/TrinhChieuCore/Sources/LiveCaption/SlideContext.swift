@@ -102,6 +102,25 @@ public enum SlideContextExtractor {
         return context
     }
 
+    /// Bối cảnh của trang Kinh Thánh `index`: chữ câu đang chiếu (bỏ dòng `//` và phần song ngữ bên dưới), tên đoạn,
+    /// và bản tiếng Anh `english` của đúng các câu đó trong ghi chú, để bộ dịch dùng nguyên văn khi người giảng đọc
+    /// câu này. `nil` khi vị trí sai hoặc trang không có chữ.
+    public static func scripture(
+        sequence: SlideSequence, index: Int, english: (reference: String, text: String)?, revision: Int = 0
+    ) -> SlideContext? {
+        guard sequence.slides.indices.contains(index) else { return nil }
+        let all = lines(of: sequence.slides[index].slide)
+        let current = Array(all.prefix { $0 != "//" })
+        let notes = english.map { english in
+            "Bản KJV của \(english.reference), khi người giảng đọc câu này thì dịch đúng nguyên văn: \(english.text)"
+        }
+        let title = sequence.title.isEmpty ? nil : sequence.title
+        let context = SlideContext(
+            itemTitle: title, current: current, notes: notes, language: .vietnamese, revision: revision)
+        guard !context.current.isEmpty || context.notes != nil else { return nil }
+        return context
+    }
+
     /// Các dòng chữ của trang theo thứ tự đọc: ô chữ trên trước, cùng hàng thì trái trước; thẻ chữ động bị bỏ.
     static func lines(of slide: Slide) -> [String] {
         let texts = slide.elements.compactMap { element -> TextElement? in

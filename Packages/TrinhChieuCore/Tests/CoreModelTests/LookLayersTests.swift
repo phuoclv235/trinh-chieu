@@ -243,14 +243,19 @@ struct LookLayersTests {
         #expect(copy.frame.isClamped)
     }
 
-    @Test("Nhân bản vai chỉ có một: nil")
+    @Test("Nhân bản trang chiếu, phụ đề: nil; nền thì được")
     func duplicateSingleRole() {
         var look = Self.editable()
         let before = look
-        for component in [LookComponent.background, .slide, .captions] {
+        for component in [LookComponent.slide, .captions] {
             #expect(look.duplicateRegion(look.region(for: component)!.id) == nil)
         }
         #expect(look == before)
+        let background = look.region(for: .background)!.id
+        let copy = look.duplicateRegion(background)
+        #expect(copy != nil)
+        #expect(look.regions(for: .background).count == 2)
+        #expect(look.regions.firstIndex { $0.id == copy } == look.regions.firstIndex { $0.id == background }! + 1)
     }
 
     @Test("Nhân bản vùng mờ khi đã đủ hai vùng mờ: bản sao bỏ làm mờ")

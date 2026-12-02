@@ -287,3 +287,23 @@ struct SlideContextTests {
         #expect(decoded.useSlideContext && decoded.relevance == ContextRelevance.Limits())
     }
 }
+
+@Suite("Bối cảnh trang Kinh Thánh cho bộ dịch")
+struct ScriptureContextTests {
+    @Test("Chữ câu đang chiếu bỏ phần song ngữ, bản KJV nằm trong ghi chú kèm địa chỉ")
+    func scriptureWithKJV() throws {
+        let verse = sequence(
+            [Slide(elements: [text("¹⁶ Vì Đức Chúa Trời yêu thương thế gian\n//\n¹⁶ For God so loved the world")])],
+            source: .scripture(translation: "vi1925", reference: "Giăng 3:16"), title: "Giăng 3:16 (TT1925)")
+        let context = try #require(
+            SlideContextExtractor.scripture(
+                sequence: verse, index: 0, english: ("Giăng 3:16", "For God so loved the world, that he gave")))
+        #expect(context.current == ["¹⁶ Vì Đức Chúa Trời yêu thương thế gian"])
+        #expect(context.itemTitle == "Giăng 3:16 (TT1925)")
+        #expect(context.notes?.contains("For God so loved the world, that he gave") == true)
+        #expect(context.notes?.contains("Giăng 3:16") == true)
+        let plain = try #require(SlideContextExtractor.scripture(sequence: verse, index: 0, english: nil))
+        #expect(plain.notes == nil)
+        #expect(SlideContextExtractor.scripture(sequence: verse, index: 3, english: nil) == nil)
+    }
+}

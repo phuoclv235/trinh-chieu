@@ -33,6 +33,46 @@ extension AppEnvironment {
         return true
     }
 
+    /// `⌃⌥1` đến `⌃⌥9` và dải nút Cảnh: đổi đầu ra chính sang cảnh thứ `index` của ``availableLooks(for:)``.
+    @discardableResult func switchLook(at index: Int) -> Bool {
+        let looks = availableLooks(for: .program)
+        guard looks.indices.contains(index) else { return false }
+        return setOutputLook(.program, lookID: looks[index].id)
+    }
+
+    /// Nhân bản một cảnh vào thư viện, không đổi màn đang chiếu. Trả bản sao, `nil` khi chưa mở thư viện.
+    @discardableResult func duplicateLook(_ source: OutputLook) -> OutputLook? {
+        guard let library else { return nil }
+        var copy = source.duplicated(name: source.name + " (bản sao)")
+        copy.setCanvasSize(outputCanvas(for: .program) ?? source.canvasSize)
+        library.save(copy)
+        return copy
+    }
+
+    /// Đổi tên cảnh tự tạo. Cảnh dựng sẵn hay tên rỗng thì bỏ qua.
+    @discardableResult func renameLook(_ look: OutputLook, to name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !look.builtIn, !trimmed.isEmpty, let library else { return false }
+        var updated = look
+        updated.name = trimmed
+        library.save(updated)
+        return true
+    }
+
+    /// Xoá cảnh tự tạo vào thùng rác. Xoá trước, đổi màn sau: xoá lỗi thì LED giữ nguyên cảnh đang chiếu.
+    @discardableResult func deleteLook(_ look: OutputLook) -> Bool {
+        guard !look.builtIn, let library else { return false }
+        do {
+            _ = try library.moveToTrash([look.id])
+        } catch {
+            return false
+        }
+        if currentLookID(for: .program) == look.id {
+            setOutputLook(.program, lookID: OutputLook.fullScreenID)
+        }
+        return true
+    }
+
     /// Khung vẽ bạn nhập cho `target`; `nil` là theo màn đang gắn.
     func customCanvas(for target: OutputTarget) -> PixelSize? {
         settings.value.outputCanvases[target.rawValue]

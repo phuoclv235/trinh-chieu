@@ -64,12 +64,36 @@ struct ScripturePanel: View {
             .labelsHidden()
             .controlSize(.small)
             .accessibilityLabel(Text("Translation"))
+            bilingualPicker(code, available: available)
         } else if let only = available.first {
             Text(verbatim: only.name)
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// Song ngữ: bản thứ hai hiện dưới bản đang chiếu (cùng kiểu lời bài hát song ngữ). "Một bản" là tắt.
+    private func bilingualPicker(_ code: String?, available: [TranslationInfo]) -> some View {
+        let others = available.filter { $0.code != code }
+        let selected = environment.settings.value.bilingualTranslation.flatMap { chosen in
+            others.contains(where: { $0.code == chosen }) ? chosen : nil
+        }
+        return Picker(
+            selection: Binding(
+                get: { selected ?? "" },
+                set: { environment.setBilingualTranslation($0.isEmpty ? nil : $0) })
+        ) {
+            Text(verbatim: "Một bản").tag("")
+            ForEach(others, id: \.code) { info in
+                Text(verbatim: "Song ngữ: \(info.displayAbbreviation)").tag(info.code)
+            }
+        } label: {
+            Text(verbatim: "Song ngữ")
+        }
+        .labelsHidden()
+        .controlSize(.small)
+        .accessibilityLabel(Text(verbatim: "Song ngữ"))
     }
 
     // MARK: - Nội dung

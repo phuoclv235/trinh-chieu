@@ -46,13 +46,29 @@ fragment float4 dissolve_fragment(QuadOut in [[stage_in]],
     return mix(a, b, clamp(p.mixT, 0.0, 1.0)) * p.opacity;
 }
 
-// Mặt nạ bo góc của một lớp (TB.3). Bố cục phải khớp `MaskParams` trong Compositor.swift (32 byte).
+// Mặt nạ bo góc và chỉnh màu của một lớp (TB.3). Bố cục phải khớp `MaskParams` trong Compositor.swift (48 byte).
 struct MaskParams {
     float4 rect;     // vùng của lớp theo điểm ảnh của khung đích
     float radius;    // bán kính bo góc, điểm ảnh
     float opacity;   // độ mờ của cả lớp
     float2 pad;
+    float4 adjust;   // độ sáng (-1...1), tương phản, bão hoà, 1 khi có chỉnh màu
 };
+
+// Chỉnh màu trên màu đã nhân sẵn alpha: độ sáng âm làm tối theo tỉ lệ (giữ chi tiết vùng tối), dương kéo về trắng;
+// tương phản quanh 0,5; bão hoà trộn với độ chói Rec. 709.
+static float4 adjust_color(float4 c, float4 adjust) {
+    if (adjust.w < 0.5 || c.a <= 0.0) {
+        return c;
+    }
+    float3 rgb = c.rgb / c.a;
+    float b = adjust.x;
+    rgb = b < 0.0 ? rgb * (1.0 + b) : rgb + (1.0 - rgb) * b;
+    rgb = (rgb - 0.5) * adjust.y + 0.5;
+    float luma = dot(rgb, float3(0.2126, 0.7152, 0.0722));
+    rgb = mix(float3(luma), rgb, adjust.z);
+    return float4(clamp(rgb, 0.0, 1.0) * c.a, c.a);
+}
 
 // Hình chữ nhật bo góc cho viền và bóng. Bố cục phải khớp `ShapeParams` trong Compositor.swift (48 byte).
 struct ShapeParams {
@@ -72,7 +88,7 @@ static float rounded_box_distance(float2 p, float4 rect, float radius) {
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
-// Như `quad_fragment` nhưng cắt theo hình bo góc của lớp, mép khử răng cưa một điểm ảnh.
+// Như `quad_fragment` nhưng cắt theo hình bo góc của lớp, mép khử răng cưa một điểm ảnh, và chỉnh màu nếu có.
 fragment float4 masked_fragment(QuadOut in [[stage_in]],
                                 constant QuadParams &p [[buffer(0)]],
                                 constant MaskParams &m [[buffer(1)]],
@@ -80,7 +96,7 @@ fragment float4 masked_fragment(QuadOut in [[stage_in]],
     constexpr sampler s(filter::linear, address::clamp_to_edge);
     float d = rounded_box_distance(in.position.xy, m.rect, m.radius);
     float cover = clamp(0.5 - d, 0.0, 1.0);
-    return tex.sample(s, in.uv) * (p.opacity * m.opacity * cover);
+    return adjust_color(tex.sample(s, in.uv), m.adjust) * (p.opacity * m.opacity * cover);
 }
 
 // Viền hoặc bóng mềm của một lớp, không cần texture.

@@ -42,6 +42,24 @@ struct ScriptureSlideBuilderTests {
         )
     }
 
+    @Test("Song ngữ: dòng // rồi câu bản thứ hai cùng số câu; trang chứa ít câu hơn; không có bản hai thì như cũ")
+    func bilingual() throws {
+        let verses = (16...18).map { Verse(book: "John", chapter: 3, verse: $0, text: "Câu tiếng Việt số \($0).") }
+        let english = (16...18).map { Verse(book: "John", chapter: 3, verse: $0, text: "English verse \($0).") }
+        let options = ScriptureLayoutOptions(maxCharactersPerSlide: 60, showReference: true, verseNumbers: .superscript)
+        let slides = builder.slides(
+            for: reference("Giăng 3:16-18"), verses: verses, translationCode: "vi1925", translationName: "TT1925",
+            options: options, secondary: english)
+        #expect(slides.count == 3)
+        let body = try #require(Self.bodyText(slides[0]))
+        #expect(body == "¹⁶\u{202F}Câu tiếng Việt số 16.\n//\n¹⁶\u{202F}English verse 16.")
+        let single = builder.slides(
+            for: reference("Giăng 3:16-18"), verses: verses, translationCode: "vi1925", translationName: "TT1925",
+            options: options)
+        #expect(single.count == 2)
+        #expect(single.allSatisfy { Self.bodyText($0)?.contains("//") == false })
+    }
+
     @Test("Câu dài 600 ký tự, giới hạn 220: ra 3 trang, không cắt giữa từ")
     func longVerseSplitsIntoThreeSlides() throws {
         let verse = Verse(book: "John", chapter: 3, verse: 16, text: Self.longText)

@@ -37,6 +37,8 @@ enum LiveKey: Equatable, Sendable {
     case quickSlot(Int)
     /// `⌥⌘M`: hiện, ẩn khung Media.
     case toggleMediaPanel
+    /// `⌃⌥1` đến `⌃⌥9`: đổi sang cảnh thứ mấy của dải nút Cảnh, 0 là `⌃⌥1`.
+    case look(Int)
 }
 
 enum LiveKeyMap {
@@ -74,6 +76,9 @@ enum LiveKeyMap {
         }
         if relevant == [.command, .option], keyCode == m {
             return .toggleMediaPanel
+        }
+        if relevant == [.control, .option], let index = digits.firstIndex(of: keyCode) {
+            return .look(index)
         }
         if relevant == .control, let index = digits.firstIndex(of: keyCode) {
             return .quickSlot(index)

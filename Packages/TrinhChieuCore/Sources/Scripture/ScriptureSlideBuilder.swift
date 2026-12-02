@@ -47,15 +47,20 @@ public struct ScriptureSlideBuilder: Sendable {
         self.catalog = catalog
     }
 
-    /// Chia trang cho một bản dịch đã mở: lấy mã và tên viết tắt từ `translation`.
+    /// Chia trang cho một bản dịch đã mở: lấy mã và tên viết tắt từ `translation`. `secondary`: câu của bản dịch
+    /// thứ hai (song ngữ), xem ``slides(for:verses:translationCode:translationName:options:secondary:)``.
     public func slides(
-        for ref: ScriptureReference, verses: [Verse], translation: TranslationInfo, options: ScriptureLayoutOptions
+        for ref: ScriptureReference, verses: [Verse], translation: TranslationInfo, options: ScriptureLayoutOptions,
+        secondary: [Verse] = []
     ) -> [Slide] {
         slides(
             for: ref, verses: verses, translationCode: translation.code,
-            translationName: translation.displayAbbreviation, options: options
+            translationName: translation.displayAbbreviation, options: options, secondary: secondary
         )
     }
+
+    /// Phần trang dành cho bản dịch chính khi chiếu song ngữ (bản thứ hai cần chỗ gần bằng).
+    static let bilingualShare = 0.55
 
     /// Chia trang.
     ///
@@ -63,11 +68,19 @@ public struct ScriptureSlideBuilder: Sendable {
     ///   - ref: địa chỉ đã phân tích; `verses` là kết quả tra địa chỉ này, theo đúng thứ tự.
     ///   - translationCode: mã bản dịch, dùng sinh `id` tất định.
     ///   - translationName: tên viết tắt ghi trong ngoặc sau địa chỉ ("TT1925"); rỗng thì không ghi ngoặc.
+    ///   - secondary: câu của bản dịch thứ hai cho cùng địa chỉ (song ngữ, ví dụ KJV). Có thì mỗi trang chứa ít câu
+    ///     hơn, và dưới chữ bản chính có dòng `//` rồi các câu tương ứng của bản thứ hai (cách chia lời song ngữ
+    ///     của bài hát, ``BilingualLyrics``). Câu bản chính bị tách nhiều trang thì câu bản thứ hai nằm ở trang đầu.
     public func slides(
         for ref: ScriptureReference, verses: [Verse], translationCode: String, translationName: String,
-        options: ScriptureLayoutOptions
+        options: ScriptureLayoutOptions, secondary: [Verse] = []
     ) -> [Slide] {
-        let limit = max(1, options.maxCharactersPerSlide)
+        let full = max(1, options.maxCharactersPerSlide)
+        let limit = secondary.isEmpty ? full : max(1, Int(Double(full) * Self.bilingualShare))
+        var parallel: [String: Verse] = [:]
+        for verse in secondary {
+            parallel[Self.place(verse)] = verse
+        }
         var pages: [[Piece]] = []
         var current: [Piece] = []
         var currentLength = 0
@@ -96,7 +109,28 @@ public struct ScriptureSlideBuilder: Sendable {
         }
         if !current.isEmpty { pages.append(current) }
 
-        return pages.map { makeSlide($0, translationCode: translationCode, translationName: translationName, options) }
+        return pages.map { page in
+            makeSlide(
+                page, translationCode: translationCode, translationName: translationName, options,
+                parallel: Self.parallelText(page, in: parallel, options))
+        }
+    }
+
+    static func place(_ verse: Verse) -> String {
+        "\(verse.book).\(verse.chapter).\(verse.verse)"
+    }
+
+    /// Chữ bản thứ hai cho các câu bắt đầu trên trang; `nil` khi không có câu nào.
+    static func parallelText(_ pieces: [Piece], in parallel: [String: Verse], _ options: ScriptureLayoutOptions)
+        -> String?
+    {
+        guard !parallel.isEmpty else { return nil }
+        let texts = pieces.filter { $0.part == 0 }.compactMap { piece -> String? in
+            guard let verse = parallel[place(piece.verse)] else { return nil }
+            let text = clean(verse.text)
+            return text.isEmpty ? nil : numberPrefix(verse.verse, style: options.verseNumbers) + text
+        }
+        return texts.isEmpty ? nil : texts.joined(separator: " ")
     }
 
     // MARK: - Nội bộ
@@ -109,13 +143,15 @@ public struct ScriptureSlideBuilder: Sendable {
     }
 
     private func makeSlide(
-        _ pieces: [Piece], translationCode: String, translationName: String, _ options: ScriptureLayoutOptions
+        _ pieces: [Piece], translationCode: String, translationName: String, _ options: ScriptureLayoutOptions,
+        parallel: String? = nil
     ) -> Slide {
         let first = pieces[0]
         let place = "\(first.verse.book).\(first.verse.chapter).\(first.verse.verse)"
         let key = "scripture:\(translationCode):\(place):\(first.part)"
         let reference = ReferenceFormatter.format(Self.ranges(of: pieces.map(\.verse)), catalog: catalog, dash: "–")
-        let body = pieces.map(\.text).joined(separator: " ")
+        let main = pieces.map(\.text).joined(separator: " ")
+        let body = parallel.map { main + "\n//\n" + $0 } ?? main
         var elements: [Element] = [.text(TextElement(id: UUID(hashing: key + ":body"), slot: .body, text: body))]
         if options.showReference {
             let label = translationName.isEmpty ? reference : "\(reference) (\(translationName))"

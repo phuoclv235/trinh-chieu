@@ -119,6 +119,9 @@ private struct TextFields: View {
 
     @ViewBuilder private var footer: some View {
         InspectorGroup {
+            TextTemplatesSection(text: text, theme: theme)
+        }
+        InspectorGroup {
             if text.slot != nil {
                 Text("The frame follows the theme slot. Detach it to move or resize it freely.")
                     .font(Typography.caption)

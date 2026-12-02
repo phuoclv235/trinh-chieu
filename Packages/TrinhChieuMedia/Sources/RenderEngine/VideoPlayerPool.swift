@@ -157,7 +157,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 let entry = Entry(video: video, now: now)
                 Self.noteUse(&entry.roleLastUse, by: consumer, now: now)
                 let tap = PoolTap(textureCache: gpu.textureCache)
-                tap.want(frame: frame, fit: fit)
+                tap.want(frame: frame, fit: fit, now: now)
                 entry.taps[consumer] = tap
                 entries[video.playbackID] = entry
                 return (.pending, .createPlayer)
@@ -180,11 +180,11 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             if Self.noteUse(&entry.roleLastUse, by: consumer, now: now) { action = .refresh }
             guard let tap = entry.taps[consumer] else {
                 let tap = PoolTap(textureCache: gpu.textureCache)
-                tap.want(frame: frame, fit: fit)
+                tap.want(frame: frame, fit: fit, now: now)
                 entry.taps[consumer] = tap
                 return (.pending, .refresh)
             }
-            if tap.want(frame: frame, fit: fit), action == .none { action = .refresh }
+            if tap.want(frame: frame, fit: fit, now: now), action == .none { action = .refresh }
             if entry.lateOpen {
                 lateBaseline = entry.openBaseline[consumer, default: 0]
                 return (.failed, action)
@@ -506,6 +506,8 @@ final class PoolTap: @unchecked Sendable {
         var frameCount = 0
         /// Khung vẽ (điểm ảnh) và cách đặt mà bên dùng cần; luồng vẽ ghi, luồng chính đọc.
         var wanted: (frame: CGSize, fit: ContentFit)?
+        /// Lúc gần nhất có bên dùng xin đúng `wanted`.
+        var wantedAt: CFTimeInterval = 0
         /// Cỡ giải mã của các output đang gắn (`nil`: cỡ gốc).
         var decodeSize: CGSize?
     }
@@ -526,14 +528,31 @@ final class PoolTap: @unchecked Sendable {
     var frameCount: Int { state.withLockUnchecked { $0.frameCount } }
 
     /// Ghi khung vẽ mà bên dùng cần. Trả `true` khi khác lần trước (cần tính lại cỡ giải mã).
+    ///
+    /// Một video ở nhiều vùng của cùng đầu ra (vùng nhỏ và nền phủ kín, TB.2): các vùng dùng chung một lần giải mã, ở
+    /// cỡ của vùng lớn nhất. Cỡ nhỏ hơn chỉ được nhận khi cỡ lớn không còn ai xin quá ``shrinkDelay`` giây, để hai vùng
+    /// không đổi cỡ giải mã qua lại mỗi khung.
     @discardableResult
-    func want(frame: CGSize, fit: ContentFit) -> Bool {
+    func want(frame: CGSize, fit: ContentFit, now: CFTimeInterval) -> Bool {
         state.withLockUnchecked { state in
-            if let wanted = state.wanted, wanted.frame == frame, wanted.fit == fit { return false }
+            if let wanted = state.wanted {
+                if wanted.frame == frame, wanted.fit == fit {
+                    state.wantedAt = now
+                    return false
+                }
+                let smaller = frame.width * frame.height < wanted.frame.width * wanted.frame.height
+                if smaller, now - state.wantedAt < Self.shrinkDelay {
+                    return false
+                }
+            }
             state.wanted = (frame, fit)
+            state.wantedAt = now
             return true
         }
     }
+
+    /// Giây chờ trước khi thu nhỏ cỡ giải mã theo vùng nhỏ hơn.
+    static let shrinkDelay: CFTimeInterval = 1
 
     /// Gắn output cho các item mới, bỏ output của item đã rời hàng đợi, đổi cỡ giải mã khi cần.
     @MainActor

@@ -42,6 +42,10 @@ struct LiveKeyMapTests {
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.z, modifiers: .command) == .undo)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.z, modifiers: [.command, .shift]) == .redo)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.z, modifiers: []) == nil)
+        // ⌃⌥1 đến ⌃⌥9 đổi cảnh, ⌃1 đến ⌃9 vẫn là Bảng bấm nhanh.
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.digits[0], modifiers: [.control, .option]) == .look(0))
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.digits[8], modifiers: [.control, .option]) == .look(8))
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.digits[0], modifiers: .control) == .quickSlot(0))
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.backspace, modifiers: []) == .delete)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.forwardDelete, modifiers: .function) == .delete)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.backspace, modifiers: .command) == nil)
