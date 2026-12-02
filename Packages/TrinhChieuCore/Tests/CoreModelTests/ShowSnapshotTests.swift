@@ -20,6 +20,7 @@ enum SnapshotExpectation {
             auto.remaining = min(auto.remaining(at: savedAt), SlideAction.autoAdvanceRange.upperBound)
             auto.dueAt = nil
             auto.isPausedByUser = true
+            auto.mediaEnded = false
             expected.autoAdvance = auto
         } else {
             expected.autoAdvance = nil
@@ -35,6 +36,23 @@ enum SnapshotExpectation {
         if case .media(let id, _)? = original.backgroundUnderInput {
             expected.backgroundUnderInput = .media(id, startedAt: now)
         }
+        // T1.19: clip ghim đã phát hết không phát lại; đổi ý tại chỗ chỉ giữ cho lớp còn media ghim.
+        for layer in ShowSnapshot.endedLayers(of: original) {
+            if layer == .background {
+                expected.layers[.background] = expected.backgroundUnderInput
+                expected.backgroundUnderInput = nil
+            } else {
+                expected.layers[layer] = nil
+            }
+        }
+        expected.layerEndOverride = original.layerEndOverride.filter { layer, _ in
+            if case .media? = expected.layers[layer] {
+                return true
+            }
+            return false
+        }
+        expected.endedPlaybacks = []
+        expected.failedEndCue = [:]
         if let audio = original.audio {
             if audio.fadeOutUntil != nil {
                 expected.audio = nil

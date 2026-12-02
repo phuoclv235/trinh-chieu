@@ -140,6 +140,12 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     case setAutoAdvancePaused(Bool)
     /// Huỷ hẹn giờ tự sang trang đang chờ; trang vẫn trên màn.
     case cancelAutoAdvance
+    /// Bộ phát báo video có `playbackID` đã chạy tới cuối (`failed == false`) hoặc hỏng hẳn (`failed == true`), T1.19.
+    /// `playbackID` không còn trên màn: `.ignored(.nothingLive)`. JSON thiếu `failed` là `false`.
+    case mediaDidEnd(playbackID: UUID, failed: Bool = false)
+    /// Đổi ý tại chỗ Khi phát hết cho clip đang ghim ở `layer` (`.background` hoặc `.overlay`), không sửa thư viện.
+    /// `nil`: trở về thiết lập của media. Lớp không có video ghim: `.ignored(.nothingLive)`.
+    case setLayerEndAction(LayerKind, EndAction?)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -166,6 +172,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case setup
         case runActions
         case macroID
+        case failed
+        case endAction
     }
 
     private enum Kind: String, Codable {
@@ -204,6 +212,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case runMacro
         case setAutoAdvancePaused
         case cancelAutoAdvance
+        case mediaDidEnd
+        case setLayerEndAction
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -298,6 +308,13 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .setAutoAdvancePaused(try container.decode(Bool.self, forKey: .enabled))
         case .cancelAutoAdvance:
             self = .cancelAutoAdvance
+        case .mediaDidEnd:
+            let playbackID = try container.decode(UUID.self, forKey: .playbackID)
+            let failed = try container.decodeIfPresent(Bool.self, forKey: .failed) ?? false
+            self = .mediaDidEnd(playbackID: playbackID, failed: failed)
+        case .setLayerEndAction:
+            let layer = try container.decode(LayerKind.self, forKey: .layer)
+            self = .setLayerEndAction(layer, try container.decodeIfPresent(EndAction.self, forKey: .endAction))
         }
     }
 
@@ -419,6 +436,16 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             try container.encode(enabled, forKey: .enabled)
         case .cancelAutoAdvance:
             try container.encode(Kind.cancelAutoAdvance, forKey: .type)
+        case .mediaDidEnd(let playbackID, let failed):
+            try container.encode(Kind.mediaDidEnd, forKey: .type)
+            try container.encode(playbackID, forKey: .playbackID)
+            if failed {
+                try container.encode(failed, forKey: .failed)
+            }
+        case .setLayerEndAction(let layer, let action):
+            try container.encode(Kind.setLayerEndAction, forKey: .type)
+            try container.encode(layer, forKey: .layer)
+            try container.encodeIfPresent(action, forKey: .endAction)
         }
     }
 }

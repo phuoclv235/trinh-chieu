@@ -142,7 +142,8 @@ import Foundation
             let frame = region.frame.pixelRect(in: canvas)
             switch region.component {
             case .background:
-                guard let source = Self.backgroundSource(background, state: state, now: now) else {
+                guard let source = Self.backgroundSource(background, state: state, provider: provider, now: now)
+                else {
                     continue
                 }
                 let (pageBackground, origin, startedAt) = source
@@ -223,22 +224,24 @@ import Foundation
     }
 
     /// Nền cần vẽ ở vùng `background`: nền theo trang (video tính từ lúc trang lên màn), hoặc media ghim từ khung Media
-    /// (T1.17; mã gốc riêng cho mỗi lần ghim, video tính từ lúc ghim nên đổi trang không phát lại).
+    /// (T1.17; mã gốc riêng cho mỗi lần ghim, video tính từ lúc ghim nên đổi trang không phát lại). Video ghim chỉ lặp
+    /// khi Khi phát hết đang có hiệu lực là Lặp (T1.19).
     static func backgroundSource(
-        _ layer: LayerState?, state: ShowState, now: Date
+        _ layer: LayerState?, state: ShowState, provider: any ShowContentProvider, now: Date
     ) -> (SlideBackground, origin: UUID, startedAt: Date)? {
         switch layer {
         case .background(let value, let origin)?:
             return (value, origin, state.live?.wentLiveAt ?? now)
         case .media(let id, let since)?:
-            return (.media(id), pinnedOrigin(id, since: since, layer: .background), since)
+            let loop = pinnedEndAction(.background, media: id, state: state, provider: provider) == .loop
+            return (.media(id, loop: loop), pinnedOrigin(id, since: since, layer: .background), since)
         default:
             return nil
         }
     }
 
     /// Mã gốc của một lần ghim media vào lớp: làm `contentID` của lớp và `playbackID` của video.
-    static func pinnedOrigin(_ id: MediaID, since: Date, layer: LayerKind) -> UUID {
+    nonisolated static func pinnedOrigin(_ id: MediaID, since: Date, layer: LayerKind) -> UUID {
         UUID(hashing: "pin:\(layer.rawValue):\(id.rawValue):\(stamp(since))")
     }
 
@@ -255,8 +258,9 @@ import Foundation
         let origin = Self.pinnedOrigin(id, since: since, layer: .overlay)
         let item: RenderItem
         if Self.isVideo(url) {
+            let loop = Self.pinnedEndAction(.overlay, media: id, state: state, provider: provider) == .loop
             let video = VideoRef(
-                media: MediaRef(id: id), loop: true, muted: state.mediaMuted, playbackID: origin, startedAt: since)
+                media: MediaRef(id: id), loop: loop, muted: state.mediaMuted, playbackID: origin, startedAt: since)
             item = .video(video, frame: frame, fit: fit)
         } else {
             item = .image(MediaRef(id: id), frame: frame, fit: fit)
@@ -340,9 +344,9 @@ import Foundation
         if let current = backgroundPlayback, current.origin == origin, current.mediaID == mediaID {
             return current
         }
-        let key = "background:\(origin.uuidString):\(mediaID.rawValue):\(Self.stamp(startedAt))"
+        let playbackID = Self.backgroundPlaybackID(origin: origin, mediaID: mediaID, startedAt: startedAt)
         let playback = BackgroundPlayback(
-            origin: origin, mediaID: mediaID, playbackID: UUID(hashing: key), startedAt: startedAt)
+            origin: origin, mediaID: mediaID, playbackID: playbackID, startedAt: startedAt)
         backgroundPlayback = playback
         return playback
     }
@@ -366,10 +370,10 @@ import Foundation
                 guard locate(video.mediaID, provider: provider) != nil else {
                     continue
                 }
-                let key = "video:\(video.id.uuidString):\(Self.stamp(wentLiveAt))"
+                let playbackID = Self.slideVideoPlaybackID(elementID: video.id, wentLiveAt: wentLiveAt)
                 let reference = VideoRef(
                     media: MediaRef(id: video.mediaID), loop: video.loop, muted: video.muted || forceMuted,
-                    playbackID: UUID(hashing: key), startedAt: wentLiveAt)
+                    playbackID: playbackID, startedAt: wentLiveAt)
                 items.append(.video(reference, frame: video.frame, fit: video.fit))
             case .shape(let shape):
                 items.append(.color(shape.fill, frame: shape.frame))
@@ -741,7 +745,7 @@ import Foundation
     }
 
     /// Dấu thời gian ổn định trên mọi máy để băm thành `playbackID`.
-    static func stamp(_ date: Date) -> String {
+    nonisolated static func stamp(_ date: Date) -> String {
         String(date.timeIntervalSinceReferenceDate.bitPattern, radix: 16)
     }
 

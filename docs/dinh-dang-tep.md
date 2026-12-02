@@ -13,7 +13,7 @@ TrinhChieu/
   themes/<uuid>.json           Mỗi mẫu trình bày một tệp
   plans/<uuid>.json            Mỗi chương trình buổi nhóm một tệp
   media/<sha256-12>.<ext>      Media, đặt tên theo 12 ký tự đầu của SHA-256 nội dung
-  media/<sha256-12>.json       Thông tin media: tên gốc, kích thước, thời lượng, thẻ
+  media/<sha256-12>.json       Thông tin media: tên gốc, kích thước, thời lượng, thẻ, Khi phát hết (mục 16)
   bibles/<code>.sqlite         Mỗi bản dịch Kinh Thánh một tệp, xem mục 5
   logs/<yyyy-mm-dd>-<uuid>.json Nhật ký buổi nhóm
   glossary.json                Bảng thuật ngữ dịch, xem mục 9
@@ -277,6 +277,8 @@ Gói `plan` mang theo mọi Cảnh đầu ra tự tạo của thư viện (`look
 
 `layerMedia` (T1.17): ghim media vào lớp từ khung Media; `layer` là `background` hoặc `overlay`, `mediaID` là media, thiếu `mediaID` là bỏ ghim. Nền ghim tự nhả khi sang mục có nền riêng cũng ghi `layerMedia` không `mediaID`.
 
+`mediaEnd` (T1.19): một video phát hết hoặc hỏng hẳn. `layer` là nơi chạy (`background`, `overlay`; `slide` là phần tử video trong trang), `mediaID` là video, `endAction` là việc đã làm (như mục 16; "Phát tiếp…" không chạy được ghi `hold`), `failed: true` khi hỏng (khi đó không có `endAction`).
+
 `fromSlide` (TD.4, tuỳ chọn, mọi loại sự kiện): `true` khi sự kiện do hành động theo trang, Thao tác nhanh gắn vào trang hay tự sang trang gây ra (ví dụ `goLive` của lần tự sang trang, `audioPlay` của hành động "Phát nhạc"). Vắng là người điều khiển bấm tay (Thao tác nhanh bấm từ Bảng lệnh cũng vắng). Hành động bị bỏ qua vì lỗi không ghi nhật ký, chỉ cảnh báo ở màn điều khiển.
 
 Ghi theo lô mỗi 5 giây và khi đóng ứng dụng. Giai đoạn 1 chỉ ghi, chưa có màn xem lại.
@@ -376,7 +378,8 @@ Tệp mới từ TR.2, **không** nằm trong thư mục thư viện: ứng dụ
 - Tự sang trang (`autoAdvance`, từ TD.4): trang đặt hẹn giờ, mốc tới hạn `dueAt` (vắng là đang tạm dừng), giây còn lại lúc tạm dừng `remaining`, đích `then`. Mở lại: chỉ giữ khi đúng trang đó vẫn đang chiếu, ở trạng thái **tạm dừng** với phần còn lại tính tới `savedAt`; người trực bấm chạy tiếp. `remaining` âm, không hữu hạn hay quá 3.600 giây: bỏ. Tệp cũ không có: không có hẹn giờ. `settings.runSlideActions` (công tắc tổng "Chạy hành động theo trang") vắng là `true`.
 - Tới giờ bắt đầu (`plannedStartEvent`, từ TD.6): lần tới giờ đã xử lý (`planID`, `itemID`, `startAt`, `at`, `outcome` là `waiting`, `stopped`, `wentNext`, `deferred`, `expired`, `missed` hoặc `noNextItem`) để mở lại không làm lại; `deferred` (đang hoãn vì Đóng băng) mở lại thành `expired`. Hỏng thì bỏ.
 - Trang chương trình đang dở (`planResume`, từ TD.7): vị trí (`source`, `slideIndex`, `slideID`, `wentLiveAt`) của mục chương trình đang chiếu dở khi người trực bấm ô Bảng bấm nhanh sang trang ngoài chương trình; hết trang thì trở về đây. Chỉ khôi phục khi thuộc chương trình đang chọn. Hỏng thì bỏ.
-- Không lưu: Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy hay tạm dừng, mốc xoá có mờ, media vừa tự nhả, cảnh báo hành động lỗi (`ShowSnapshot.notRestoredFields`).
+- Khi phát hết (từ T1.19): `layerEndOverride` (khoá `background`, `overlay`; giá trị như `endAction` ở mục 16) là đổi ý tại chỗ của lớp, chỉ khôi phục cho lớp còn media ghim; `endedLayers` (mảng tên lớp) là lớp có clip ghim đã phát hết lúc ghi: mở lại **không** phát lại clip đó (nền về theo trang, lớp phủ trống). Hai trường chỉ ghi khi khác rỗng. `autoAdvance` thêm `onMediaEnd`, `mediaEnded` (chỉ ghi khi `true`; mở lại thì `mediaEnded` về `false` vì video của trang phát lại từ đầu). Giá trị hỏng bỏ từng cái.
+- Không lưu: Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy hay tạm dừng, mốc xoá có mờ, media vừa tự nhả, cảnh báo hành động lỗi, cảnh báo "Phát tiếp…" không chạy được (`ShowSnapshot.notRestoredFields`).
 - Khi mở (`ShowJournal.loadForRecovery`): lần trước thoát sạch, chưa có `session.json` hoặc ảnh chụp lệch giờ máy quá 12 giờ thì mở màn trống; 2 lần thoát không sạch trong 60 giây thì vào chế độ an toàn (`RecoveryDecision.safeMode`); còn lại thì khôi phục. Khôi phục đối chiếu thư viện: trang tra lại trong bài (đã sửa thì lấy trang cùng chỉ số), media, nhạc hay Cảnh đầu ra không còn thì bỏ và ghi một cảnh báo; nhạc mở lại ở trạng thái tạm dừng đúng vị trí; video nền chạy lại từ đầu.
 
 ## 13. Thẻ chữ động (trong chữ của ô chữ)
@@ -417,7 +420,7 @@ Mỗi hành động là một đối tượng có `type`. Danh sách đóng, **k
 | `setTimer` | `slot` (1...4), `setup` (như `TimerSetup`, mục 12) | Đặt Đồng hồ |
 | `startTimer`, `pauseTimer`, `resetTimer` | `slot` | Chạy, dừng, đặt lại Đồng hồ |
 | `runMacro` | `macro` (UUID) | Chạy một Thao tác nhanh |
-| `autoAdvance` | `after` (giây, kẹp 1...3600), `then` (`next` hoặc `firstSlideOfItem`; vắng là `next`) | Tự sang trang sau thời gian đó |
+| `autoAdvance` | `after` (giây, kẹp 1...3600), `then` (`next` hoặc `firstSlideOfItem`; vắng là `next`), `onMediaEnd` (T1.19; chỉ ghi khi `true`, vắng hay sai kiểu là `false`) | Tự sang trang sau thời gian đó; có `onMediaEnd` thì sang khi video của trang phát hết, `after` thành trần chờ |
 
 - Đọc khoan dung: phần tử có `type` lạ (bản Hệ thống mới hơn ghi) hoặc hỏng bị bỏ từng cái, phần còn lại vẫn đọc. Giá trị không hữu hạn bị bỏ.
 - Mỗi trang tối đa 16 hành động và một `autoAdvance` (giữ cái đầu tiên); phần thừa bị bỏ khi đọc.
@@ -458,3 +461,25 @@ Từ TD.7. **Tệp mới ở gốc thư viện, không tăng `schemaVersion`, kh
 - Tệp đổi ngoài Hệ thống (iCloud Drive, Dropbox) thì nạp lại; khi còn thay đổi chưa ghi thì giữ bản của bạn và ghi bản trên đĩa thành `quick-board.conflict-<thời điểm>.json`.
 - Đích bị xoá khỏi thư viện: ô vẫn ở chỗ cũ, hiện mờ kèm dấu cảnh báo, bấm không làm gì.
 - Là của thư viện: không đi theo gói mang đi, không vào chỉ mục tìm kiếm.
+
+## 16. Khi phát hết (`media/<id>.json`, trường `endAction` và `hasAudio`)
+
+Từ T1.19. **Thay đổi cộng thêm, không tăng `schemaVersion`, không có bước chuyển đổi:** hai trường tuỳ chọn của thông tin media; thiếu là `null`, `null` thì không ghi ra, nên tệp cũ đọc rồi ghi lại y nguyên. Bản Hệ thống cũ đọc tệp mới bỏ qua hai khoá lạ.
+
+```json
+{ "schemaVersion": 1, "id": "0123456789ab", "kind": "video", "originalName": "Dem-nguoc.mp4", "fileExtension": "mp4",
+  "duration": 300, "hasAudio": true, "tags": [], "importedAt": "2026-12-02T10:00:00Z", "origin": { "kind": "copied" },
+  "endAction": { "type": "cue", "mediaID": "fedcba987654" } }
+```
+
+| `endAction.type` | Trường | Khi video ghim ở Nền hoặc Lớp phủ phát hết |
+| --- | --- | --- |
+| `loop` | | Lặp (nền chuyển động) |
+| `hold` | | Dừng ở khung cuối |
+| `clear` | | Trả lớp: lớp mờ dần theo thời lượng xoá lớp; nền về theo trang, lớp phủ trống |
+| `cue` | `mediaID` | Phát tiếp media này trên cùng lớp |
+
+- `endAction` vắng: mặc định gợi ý, tính lúc chạy (không ghi xuống tệp). Video có tiếng hoặc dài hơn 90 giây: `hold`; còn lại (kể cả media nhập trước T1.19, chưa biết có tiếng): `loop`.
+- `hasAudio`: video có rãnh tiếng, do Hệ thống đo khi nhập; vắng là chưa biết.
+- Đọc khoan dung: `type` lạ (bản Hệ thống mới hơn ghi), thiếu `mediaID` hay sai kiểu thì `endAction` là `null`; `hasAudio` sai kiểu là `null`; tệp media vẫn đọc. `cue` trỏ về chính media đó là `loop`.
+- Chỉ áp cho media ghim vào Nền hoặc Lớp phủ. Nền và phần tử video trong trang dùng `loop` sẵn có của chúng.

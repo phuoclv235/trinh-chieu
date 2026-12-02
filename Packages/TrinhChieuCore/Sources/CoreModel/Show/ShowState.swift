@@ -54,6 +54,14 @@ public struct ShowState: Sendable, Equatable {
     /// Kinh Thánh), TD.7: hết trang của nguồn đó thì `next` trở về đúng trang này. `nil` khi đang chiếu mục chương
     /// trình, khi đổi chương trình. Không khôi phục.
     public var planResume: LivePosition?
+    /// Các lần phát video đã chạy tới cuối (hoặc hỏng hẳn) mà còn trên màn, đang giữ khung cuối (T1.19). Tự dọn khi lần
+    /// phát rời màn.
+    public var endedPlaybacks: Set<UUID> = []
+    /// Đổi ý tại chỗ Khi phát hết theo lớp (`.background`, `.overlay`), T1.19. Mất khi nội dung lớp đổi.
+    public var layerEndOverride: [LayerKind: EndAction] = [:]
+    /// Lớp có "Phát tiếp…" vừa không chạy được (đích mất, đích là âm thanh, quay quá nhanh), để màn điều khiển cảnh
+    /// báo. Về rỗng khi lớp đổi nội dung. Không khôi phục.
+    public var failedEndCue: [LayerKind: MediaID] = [:]
 
     /// Media đang ghim làm nền (T1.17). Khác `nil` thì lệnh đổi trang không thay lớp nền.
     public var backgroundOverride: MediaID? {
@@ -140,13 +148,59 @@ public struct AutoAdvanceState: Sendable, Hashable, Codable {
     public var then: AdvanceTarget
     /// Người trực tạm dừng (hoặc vừa khôi phục sau crash): bỏ Đóng băng không tự chạy tiếp.
     public var isPausedByUser: Bool
+    /// Chờ video của trang phát hết (T1.19); `remaining` là trần chờ.
+    public var onMediaEnd: Bool
+    /// Tín hiệu hết đã tới lúc đang tạm dừng hoặc Đóng băng: chạy tiếp là sang ngay.
+    public var mediaEnded: Bool
 
-    public init(slideID: UUID, dueAt: Date?, remaining: Double, then: AdvanceTarget, isPausedByUser: Bool = false) {
+    public init(
+        slideID: UUID, dueAt: Date?, remaining: Double, then: AdvanceTarget, isPausedByUser: Bool = false,
+        onMediaEnd: Bool = false, mediaEnded: Bool = false
+    ) {
         self.slideID = slideID
         self.dueAt = dueAt
         self.remaining = remaining
         self.then = then
         self.isPausedByUser = isPausedByUser
+        self.onMediaEnd = onMediaEnd
+        self.mediaEnded = mediaEnded
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case slideID
+        case dueAt
+        case remaining
+        case then
+        case isPausedByUser
+        case onMediaEnd
+        case mediaEnded
+    }
+
+    /// Ảnh chụp ghi trước T1.19 thiếu `onMediaEnd`, `mediaEnded`: `false`.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        slideID = try container.decode(UUID.self, forKey: .slideID)
+        dueAt = try container.decodeIfPresent(Date.self, forKey: .dueAt)
+        remaining = try container.decode(Double.self, forKey: .remaining)
+        then = try container.decode(AdvanceTarget.self, forKey: .then)
+        isPausedByUser = try container.decode(Bool.self, forKey: .isPausedByUser)
+        onMediaEnd = try container.decodeIfPresent(Bool.self, forKey: .onMediaEnd) ?? false
+        mediaEnded = try container.decodeIfPresent(Bool.self, forKey: .mediaEnded) ?? false
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(slideID, forKey: .slideID)
+        try container.encodeIfPresent(dueAt, forKey: .dueAt)
+        try container.encode(remaining, forKey: .remaining)
+        try container.encode(then, forKey: .then)
+        try container.encode(isPausedByUser, forKey: .isPausedByUser)
+        if onMediaEnd {
+            try container.encode(onMediaEnd, forKey: .onMediaEnd)
+        }
+        if mediaEnded {
+            try container.encode(mediaEnded, forKey: .mediaEnded)
+        }
     }
 
     public var isPaused: Bool { dueAt == nil }
@@ -168,12 +222,12 @@ public struct AutoAdvanceState: Sendable, Hashable, Codable {
         dueAt = nil
     }
 
-    /// Chạy tiếp lúc `now` với phần còn lại.
+    /// Chạy tiếp lúc `now` với phần còn lại; video của trang đã hết trong lúc dừng thì tới hạn ngay.
     mutating func resume(at now: Date) {
         guard dueAt == nil else {
             return
         }
-        dueAt = now.addingTimeInterval(remaining)
+        dueAt = mediaEnded ? now : now.addingTimeInterval(remaining)
     }
 }
 

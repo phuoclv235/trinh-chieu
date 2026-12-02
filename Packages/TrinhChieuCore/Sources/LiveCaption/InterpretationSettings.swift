@@ -25,6 +25,9 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
     /// Mã model dịch.
     public var translationModel: String
     public var stabilizer: DraftStabilizer.Limits
+    /// Gửi chữ của trang đang chiếu kèm yêu cầu dịch (TP.8). Chữ của trang và ghi chú người giảng tới dịch vụ dịch
+    /// khi phiên dịch đang Bật; tắt thì phiên dịch như trước TP.8.
+    public var useSlideContext: Bool
 
     public static let defaultLanguages: [CaptionLanguage] = [.vietnamese, .english]
     public static let maxHoldSeconds: TimeInterval = 5
@@ -38,7 +41,7 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
         autoRest: Bool = true, holdSeconds: TimeInterval = 0,
         scriptureTranslations: [CaptionLanguage: String] = [.vietnamese: "vi1925"],
         translationModel: String = ClaudeTranslatorConfiguration.haiku,
-        stabilizer: DraftStabilizer.Limits = DraftStabilizer.Limits()
+        stabilizer: DraftStabilizer.Limits = DraftStabilizer.Limits(), useSlideContext: Bool = true
     ) {
         self.inputDeviceID = Self.clean(inputDeviceID)
         self.channels = Self.valid(channels) ? channels : .single(0)
@@ -52,6 +55,7 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
             .filter { Self.isKnown($0.key) }
         self.translationModel = Self.clean(translationModel) ?? ClaudeTranslatorConfiguration.haiku
         self.stabilizer = stabilizer.validated
+        self.useSlideContext = useSlideContext
     }
 
     /// Một chỗ duy nhất chuyển thiết lập thành cấu hình phiên phụ đề.
@@ -61,7 +65,8 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
         targets.formUnion(spokenLanguages)
         return CaptionSessionConfiguration(
             targets: targets, mode: mode, sameLanguagePolicy: sameLanguagePolicy,
-            layout: CaptionLayout(holdBeforeShow: holdSeconds), stabilizer: stabilizer)
+            layout: CaptionLayout(holdBeforeShow: holdSeconds), stabilizer: stabilizer,
+            useSlideContext: useSlideContext)
     }
 
     /// Đọc thiết lập đã lưu; dữ liệu hỏng, cụt hay không phải JSON thì trả mặc định.
@@ -79,7 +84,7 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
 
     enum CodingKeys: String, CodingKey {
         case inputDeviceID, channels, spokenLanguages, outputLanguages, mode, sameLanguagePolicy, autoRest
-        case holdSeconds, scriptureTranslations, translationModel, stabilizer
+        case holdSeconds, scriptureTranslations, translationModel, stabilizer, useSlideContext
     }
 
     public init(from decoder: any Decoder) throws {
@@ -114,7 +119,8 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
             holdSeconds: field(.holdSeconds, Double.self) ?? fallback.holdSeconds,
             scriptureTranslations: scripture ?? fallback.scriptureTranslations,
             translationModel: field(.translationModel, String.self) ?? fallback.translationModel,
-            stabilizer: field(.stabilizer, DraftStabilizer.Limits.self) ?? fallback.stabilizer)
+            stabilizer: field(.stabilizer, DraftStabilizer.Limits.self) ?? fallback.stabilizer,
+            useSlideContext: field(.useSlideContext, Bool.self) ?? fallback.useSlideContext)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -134,6 +140,7 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
             forKey: .scriptureTranslations)
         try container.encode(translationModel, forKey: .translationModel)
         try container.encode(stabilizer, forKey: .stabilizer)
+        try container.encode(useSlideContext, forKey: .useSlideContext)
     }
 
     // MARK: - Kiểm giá trị

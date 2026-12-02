@@ -31,7 +31,8 @@
 | Hình đè lên trên (logo, đồng hồ, tên diễn giả) | Lớp phủ | `Overlay`, `LayerKind.overlay`, `overlayMedia` | Overlay, prop |
 | Chuỗi lệnh gộp một nút | Thao tác nhanh | `Macro` | Macro |
 | Việc một trang chiếu làm khi lên màn: đổi Cảnh đầu ra, phát nhạc, chạy đồng hồ | Hành động theo trang | `SlideAction`, `Slide.actions` | Slide action, cue |
-| Trang tự sang trang kế (hoặc về trang đầu của mục) sau một số giây | Tự sang trang | `SlideAction.autoAdvance`, `AutoAdvanceState` | Auto-advance, timer to next |
+| Trang tự sang trang kế (hoặc về trang đầu của mục) sau một số giây, hoặc khi video của trang phát hết | Tự sang trang | `SlideAction.autoAdvance` (`onMediaEnd`), `AutoAdvanceState` | Auto-advance, timer to next |
+| Việc một video làm khi chạy tới cuối: Lặp, Dừng ở khung cuối, Trả lớp, Phát tiếp… | Khi phát hết | `EndAction`, `MediaAssetInfo.endAction` | End action, end behavior |
 | Bộ trình chiếu ảnh, video thông báo tự lặp trước giờ nhóm, có nhạc và đếm ngược | Vòng trước giờ nhóm | `PreServiceLoop`, `PlanPresentationItem.atPlannedStart` | Pre-service loop, walk-in loop |
 | Đưa nội dung ra đầu ra | Lên màn | `goLive` | Go live, phát |
 | Bỏ nội dung khỏi một lớp | Xoá lớp | `clearLayer` | Clear |
@@ -71,6 +72,8 @@
 | Danh sách cách dịch cố định cho thuật ngữ | Bảng thuật ngữ dịch | `Glossary` | Từ điển |
 | Tự chốt phần lời gốc đã ổn định trong bản nháp nhận dạng, không chờ bộ nhận dạng chốt câu | Chốt sớm | `DraftStabilizer` | Ổn định nháp, chốt tạm |
 | Tự đoán lời gốc là tiếng Việt hay tiếng Anh khi bộ nhận dạng không báo | Nhận ngôn ngữ | `LanguageGuesser` | Phát hiện ngôn ngữ, detect |
+| Chữ của trang đang chiếu, trang kế, tên mục và ghi chú người giảng gửi kèm yêu cầu dịch để dịch đúng thuật ngữ | Bối cảnh trang chiếu | `SlideContext` | Ngữ cảnh slide |
+| Bản dịch chuẩn bị trước cho các dòng của trang, dùng khi người giảng đọc đúng dòng đó | Dịch sẵn | `SlidePhraseBook` | Dịch trước, đoán trước |
 
 ## Phân biệt các từ dễ nhầm
 

@@ -43,7 +43,7 @@ public enum PreServiceLoop {
     public enum BuildWarning: Sendable, Hashable {
         /// Không có media nào dùng được: vòng không có trang.
         case empty
-        /// Video không đọc được thời lượng: dùng số giây của ảnh.
+        /// Video không đọc được thời lượng: trần chờ là ``videoSecondsRange`` tối đa (video vẫn sang khi phát hết).
         case unknownDuration(MediaID)
         /// Tệp âm thanh không làm nền trang được: bỏ.
         case skippedAudio(MediaID)
@@ -53,8 +53,10 @@ public enum PreServiceLoop {
 
     /// Khoảng nhận của số giây mỗi ảnh.
     public static let imageSecondsRange: ClosedRange<Double> = 3...120
-    /// Khoảng nhận của thời lượng một video trong vòng.
+    /// Khoảng nhận của trần chờ một video trong vòng.
     public static let videoSecondsRange: ClosedRange<Double> = 3...600
+    /// Trần chờ video dài hơn thời lượng chừng này giây: tín hiệu hết video tới trước, máy chậm không bị cắt đuôi.
+    public static let videoCeilingMargin: Double = 2
     /// Tối đa số trang của một vòng.
     public static let maxSlides = 200
 
@@ -80,15 +82,20 @@ public enum PreServiceLoop {
         var slides: [Slide] = []
         for (index, entry) in usable.enumerated() {
             var seconds = imageSeconds
-            if entry.kind == .video {
+            let isVideo = entry.kind == .video
+            if isVideo {
+                // Video sang trang khi phát hết (T1.19); số giây chỉ là trần chờ khi không có tín hiệu.
                 if let duration = entry.duration, duration.isFinite, duration > 0 {
-                    seconds = clamp(duration, videoSecondsRange, fallback: imageSeconds)
+                    let ceiling = duration + videoCeilingMargin
+                    seconds = clamp(ceiling, videoSecondsRange, fallback: videoSecondsRange.upperBound)
                 } else {
+                    seconds = videoSecondsRange.upperBound
                     warnings.append(.unknownDuration(entry.mediaID))
                 }
             }
             let isLast = index == usable.count - 1
-            let advance = SlideAction.autoAdvance(after: seconds, then: isLast ? .firstSlideOfItem : .next)
+            let then: AdvanceTarget = isLast ? .firstSlideOfItem : .next
+            let advance = SlideAction.autoAdvance(after: seconds, then: then, onMediaEnd: isVideo)
             var elements: [Element] = []
             if options.countdown {
                 elements.append(.text(countdownElement(corner: options.countdownCorner, canvas: canvas)))

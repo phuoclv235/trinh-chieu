@@ -61,6 +61,15 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private var actionBudget = 0
     /// Đang chạy hành động theo trang hoặc tự sang trang: nhật ký ghi sự kiện với `fromSlide`.
     @ObservationIgnored private var runningSlideActions = false
+    /// Video của trang vừa phát hết mà hẹn giờ tự sang trang đang chạy (T1.19): sau lệnh, sang trang ngay qua đúng
+    /// đường của hẹn giờ tới hạn.
+    @ObservationIgnored private var advanceAfterMediaEnd = false
+
+    /// "Phát tiếp…" chỉ chạy khi clip đã ở trên lớp ít nhất chừng này giây (T1.19): chống quay quá nhanh.
+    public static let minimumCueAge: TimeInterval = 1
+    /// Video của trang hỏng hẳn mà trang chờ video hết: trang sang sau tối đa chừng này giây (Vòng trước giờ nhóm vẫn
+    /// quay khi gặp tệp hỏng).
+    public static let failedMediaAdvance: TimeInterval = 8
 
     /// Trần số lệnh nội bộ cho một lần chạy hành động theo trang hoặc Thao tác nhanh (TD.4): 16 hành động, mỗi cái
     /// có thể là Thao tác nhanh 32 bước, nên cần trần chung để một lần bấm luôn kết thúc nhanh. Phần vượt trần bị bỏ,
@@ -107,6 +116,7 @@ public enum IgnoreReason: Sendable, Equatable {
             commandObserver?.willApply(command)
         }
         let videosBefore = state.mediaMuted ? liveVideos() : []
+        let layersBefore = state.layers
         let result = apply(command)
         guard result == .applied else {
             return result
@@ -114,6 +124,15 @@ public enum IgnoreReason: Sendable, Equatable {
         if state.mediaMuted, !command.isMediaMute, !liveVideos().isSubset(of: videosBefore) {
             // Video mới bắt đầu phát: không để nó im lặng mà người điều khiển không biết.
             state.mediaMuted = false
+        }
+        forgetEndSettings(layersBefore: layersBefore)
+        if advanceAfterMediaEnd {
+            advanceAfterMediaEnd = false
+            journal?.record(state)
+            if fireAutoAdvanceIfDue() {
+                // Lệnh sang trang đã dựng, xuất cảnh và ghi sổ.
+                return result
+            }
         }
         switch command {
         case .loadPlan, .selectItem:
@@ -127,6 +146,7 @@ public enum IgnoreReason: Sendable, Equatable {
             publish()
         }
         deliverAudio()
+        pruneEndedPlaybacks()
         if !command.isCaptionText {
             // Chữ phụ đề không vào ảnh chụp: khỏi đưa sổ trạng thái nhiều lần mỗi giây.
             journal?.record(state)
@@ -179,6 +199,7 @@ public enum IgnoreReason: Sendable, Equatable {
             publication.broadcast.transition = .cut
         }
         deliver(publication)
+        pruneEndedPlaybacks()
     }
 
     // MARK: - Xử lý lệnh
@@ -265,6 +286,10 @@ public enum IgnoreReason: Sendable, Equatable {
             }
             state.autoAdvance = nil
             return .applied
+        case .mediaDidEnd(let playbackID, let failed):
+            return mediaDidEnd(playbackID, failed: failed)
+        case .setLayerEndAction(let layer, let action):
+            return setLayerEndAction(layer, action)
         }
     }
 
@@ -306,7 +331,7 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         actionBudget -= 1
         switch action {
-        case .autoAdvance(let after, let then):
+        case .autoAdvance(let after, let then, let onMediaEnd):
             guard let slideID, after.isFinite else {
                 return
             }
@@ -314,7 +339,8 @@ public enum IgnoreReason: Sendable, Equatable {
             let seconds = min(max(after, range.lowerBound), range.upperBound)
             let now = clock.now
             let dueAt: Date? = state.isFrozen ? nil : now.addingTimeInterval(seconds)
-            state.autoAdvance = AutoAdvanceState(slideID: slideID, dueAt: dueAt, remaining: seconds, then: then)
+            state.autoAdvance = AutoAdvanceState(
+                slideID: slideID, dueAt: dueAt, remaining: seconds, then: then, onMediaEnd: onMediaEnd)
         case .runMacro(let id):
             guard let macro = provider.macro(id) else {
                 state.failedActions.append(action)
@@ -550,8 +576,18 @@ public enum IgnoreReason: Sendable, Equatable {
         let now = clock.now
         let current = state.layers[layer]
         if let media {
-            if case .media(media, _)? = current {
+            if case .media(media, let since)? = current {
+                let playbackID = SceneResolver.pinnedPlaybackID(media, since: since, layer: layer)
+                guard state.endedPlaybacks.contains(playbackID) else {
+                    // Clip còn đang chạy: giữ lần phát.
+                    state.releasedBackgroundOverride = nil
+                    return .applied
+                }
+                // Bấm lại clip đã hết: phát lại từ đầu (lần phát mới).
+                state.endedPlaybacks.remove(playbackID)
+                state.layers[layer] = .media(media, startedAt: now)
                 state.releasedBackgroundOverride = nil
+                record(ServiceLogEvent(at: now, type: .layerMedia, layer: layer, mediaID: media))
                 return .applied
             }
             if layer == .background {
@@ -591,6 +627,177 @@ public enum IgnoreReason: Sendable, Equatable {
         state.backgroundUnderInput = nil
         state.releasedBackgroundOverride = media
         record(ServiceLogEvent(at: clock.now, type: .layerMedia, layer: .background))
+    }
+
+    // MARK: - Khi phát hết (T1.19)
+
+    /// Các video đang trên màn, theo trạng thái và cảnh vừa dựng.
+    private func livePlaybacks() -> [LivePlayback] {
+        let scenes = [lastResolvedProgram, lastResolvedBroadcast].compactMap { $0 }
+        return SceneResolver.livePlaybacks(state: state, provider: provider, scenes: scenes)
+    }
+
+    /// Bộ phát báo một lần phát đã hết hoặc hỏng hẳn. Mỗi lần gửi làm tối đa một bước, không đệ quy: bước kế chỉ tới
+    /// khi bộ phát báo lần nữa. Hỏng thì tầng lớp không làm gì (tệp hỏng không kéo theo chuỗi tự chạy); trang đang chờ
+    /// video hết thì sang sau tối đa ``failedMediaAdvance`` giây.
+    private func mediaDidEnd(_ playbackID: UUID, failed: Bool) -> CommandResult {
+        guard !state.endedPlaybacks.contains(playbackID),
+            let playback = livePlaybacks().first(where: { $0.playbackID == playbackID })
+        else {
+            // Tín hiệu cũ, bản xem trước, clip đã bị thay, hoặc báo lần hai.
+            return .ignored(.nothingLive)
+        }
+        let now = clock.now
+        var done = playback.endAction
+        if failed {
+            state.endedPlaybacks.insert(playbackID)
+            if isPageVideo(playback), var auto = state.autoAdvance, auto.onMediaEnd {
+                if let dueAt = auto.dueAt {
+                    auto.dueAt = min(dueAt, now.addingTimeInterval(Self.failedMediaAdvance))
+                } else {
+                    auto.remaining = min(auto.remaining, Self.failedMediaAdvance)
+                }
+                state.autoAdvance = auto
+            }
+            recordMediaEnd(playback, action: nil, failed: true)
+            return .applied
+        }
+        switch playback.place {
+        case .pinned(let layer):
+            switch playback.endAction {
+            case .loop:
+                // Bộ phát không báo hết cho video lặp; nếu tới thì bỏ qua.
+                return .ignored(.nothingLive)
+            case .hold:
+                state.endedPlaybacks.insert(playbackID)
+            case .clear:
+                releasePinned(layer)
+                let duration = state.settings.clearFade(nil)
+                if duration > 0 {
+                    state.lastClear = LayerClear(layer: layer, at: now, duration: duration)
+                    pendingTransition = TransitionSpec(kind: .dissolve, duration: duration)
+                } else {
+                    pendingTransition = .cut
+                }
+            case .cue(let target):
+                if canCue(target, since: playback.startedAt, now: now) {
+                    // Nền ghim vẫn là nền ghim: nền theo trang nằm dưới giữ nguyên.
+                    state.layers[layer] = .media(target, startedAt: now)
+                } else {
+                    // Không phát tiếp được: giữ khung cuối, cảnh báo ở màn điều khiển.
+                    state.endedPlaybacks.insert(playbackID)
+                    state.failedEndCue[layer] = target
+                    done = .hold
+                }
+            }
+        case .pageBackground, .slideElement:
+            state.endedPlaybacks.insert(playbackID)
+            if isPageVideo(playback), var auto = state.autoAdvance, auto.onMediaEnd {
+                if auto.isPaused {
+                    auto.mediaEnded = true
+                } else {
+                    auto.dueAt = now
+                    advanceAfterMediaEnd = true
+                }
+                state.autoAdvance = auto
+            }
+        }
+        recordMediaEnd(playback, action: done, failed: false)
+        return .applied
+    }
+
+    /// "Phát tiếp…" chạy được: đích còn, là ảnh hoặc video, và clip nguồn đã ở trên lớp ít nhất ``minimumCueAge``.
+    private func canCue(_ target: MediaID, since: Date, now: Date) -> Bool {
+        guard let url = provider.mediaURL(target), let kind = MediaKind(fileExtension: url.pathExtension),
+            kind != .audio
+        else {
+            return false
+        }
+        return now.timeIntervalSince(since) >= Self.minimumCueAge
+    }
+
+    /// Bỏ media ghim ở `layer`: nền trở về theo trang, lớp phủ trống.
+    private func releasePinned(_ layer: LayerKind) {
+        if layer == .background {
+            state.layers[.background] = state.backgroundUnderInput
+            state.backgroundUnderInput = nil
+        } else {
+            state.layers[layer] = nil
+        }
+    }
+
+    /// Lần phát là "video của trang" đang chiếu (trang có hẹn giờ chờ video hết).
+    private func isPageVideo(_ playback: LivePlayback) -> Bool {
+        guard let live = state.live, state.autoAdvance?.slideID == live.slideID else {
+            return false
+        }
+        let page = SceneResolver.pageVideo(in: livePlaybacks(), slideID: live.slideID)
+        return page?.playbackID == playback.playbackID
+    }
+
+    private func recordMediaEnd(_ playback: LivePlayback, action: EndAction?, failed: Bool) {
+        var layer: LayerKind?
+        switch playback.place {
+        case .pinned(let kind):
+            layer = kind
+        case .pageBackground:
+            layer = .background
+        case .slideElement:
+            layer = .slide
+        }
+        var event = ServiceLogEvent(at: clock.now, type: .mediaEnd, layer: layer, mediaID: playback.mediaID)
+        event.endAction = action
+        event.failed = failed ? true : nil
+        record(event)
+    }
+
+    /// Đổi ý tại chỗ cho clip đang ghim (dải lớp). Không khởi động lại clip: chỉ cờ lặp của lần phát đổi.
+    private func setLayerEndAction(_ layer: LayerKind, _ action: EndAction?) -> CommandResult {
+        guard layer == .background || layer == .overlay else {
+            return .ignored(.notLiveable)
+        }
+        guard case .media(let id, _)? = state.layers[layer], let url = provider.mediaURL(id), SceneResolver.isVideo(url)
+        else {
+            return .ignored(.nothingLive)
+        }
+        let normalized = action?.normalized(for: id)
+        guard state.layerEndOverride[layer] != normalized else {
+            return .ignored(.nothingLive)
+        }
+        state.layerEndOverride[layer] = normalized
+        return .applied
+    }
+
+    /// Nội dung lớp Nền hoặc Lớp phủ đổi: cảnh báo "Phát tiếp…" của lớp đó mất; đổi ý tại chỗ mất khi media ghim đổi
+    /// (bấm lại clip đã hết để phát lại thì giữ).
+    private func forgetEndSettings(layersBefore: [LayerKind: LayerState]) {
+        for layer in [LayerKind.background, .overlay] where state.layers[layer] != layersBefore[layer] {
+            state.failedEndCue[layer] = nil
+            if Self.pinnedMedia(state.layers[layer]) != Self.pinnedMedia(layersBefore[layer])
+                || Self.pinnedMedia(state.layers[layer]) == nil
+            {
+                state.layerEndOverride[layer] = nil
+            }
+        }
+    }
+
+    private static func pinnedMedia(_ layer: LayerState?) -> MediaID? {
+        if case .media(let id, _)? = layer {
+            return id
+        }
+        return nil
+    }
+
+    /// Lần phát đã hết mà rời màn thì quên.
+    private func pruneEndedPlaybacks() {
+        guard !state.endedPlaybacks.isEmpty else {
+            return
+        }
+        let live = Set(livePlaybacks().map(\.playbackID))
+        let kept = state.endedPlaybacks.intersection(live)
+        if kept != state.endedPlaybacks {
+            state.endedPlaybacks = kept
+        }
     }
 
     // MARK: - Lớp Âm thanh
