@@ -291,7 +291,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
         refresh(playbackID)
         player.play()
-        scheduleOpenCheck(playbackID, playerID: ObjectIdentifier(player), elapsed: 0)
+        let playerID = ObjectIdentifier(player)
+        scheduleOpenCheck(playbackID, playerID: playerID, elapsed: 0)
         Task { @MainActor [weak self] in
             let size = await Self.naturalSize(of: url)
             guard let self, let size else { return }
