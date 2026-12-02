@@ -100,8 +100,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                             return
                         }
                         let result = environment.send(.updateCaptions(frame))
-                        interpretationLog.notice(
-                            "Khung phụ đề: \(String(describing: frame).prefix(300), privacy: .public) → \(String(describing: result), privacy: .public)"
+                        interpretationLog.debug(
+                            "Khung phụ đề: \(frame.lines.mapValues(\.count), privacy: .public) → \(String(describing: result), privacy: .public)"
                         )
                     }
                 }
