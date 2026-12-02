@@ -1,0 +1,298 @@
+import Foundation
+import Testing
+
+@testable import CoreModel
+
+/// Thư viện mẫu thêm một ảnh, một tệp nhạc, một Thao tác nhanh; chương trình mẫu đang chạy.
+@MainActor struct QuickWorld {
+    let harness = ControllerHarness()
+    let audio: MediaID = "fedcba987654"
+    let image: MediaID = "0123456789ab"
+    let missing: MediaID = "999999999999"
+    let macroID = fixedID(810)
+
+    init() {
+        library.provider.mediaURLs[audio] = URL(fileURLWithPath: "/tmp/fedcba987654.mp3")
+        library.provider.mediaURLs[image] = URL(fileURLWithPath: "/tmp/0123456789ab.png")
+        library.provider.macros[macroID] = Macro(id: macroID, name: "Đếm ngược 5 phút", steps: [.startTimer(1)])
+        controller.send(.loadPlan(planID: library.plan.id))
+    }
+
+    var library: SampleLibrary { harness.library }
+    var controller: ShowController { harness.controller }
+    var state: ShowState { harness.state }
+
+    static func item(_ number: Int, _ target: QuickTarget) -> QuickItem {
+        QuickItem(id: fixedID(820 + number), target: target)
+    }
+
+    func slots(_ board: QuickBoard, limit: Int = QuickBoardResolver.rowSize) -> [QuickBoardResolver.Slot] {
+        QuickBoardResolver.slots(
+            board: board, plan: library.plan, provider: library.provider, state: state, limit: limit)
+    }
+
+    func commands(_ target: QuickTarget) -> [ShowCommand] {
+        let slot = QuickBoardResolver.Slot(
+            index: 0, item: QuickItem(target: target), isPinned: true, isAvailable: true, isActive: false)
+        return QuickBoardResolver.commands(for: slot, state: state, provider: library.provider)
+    }
+
+    /// Bấm ô như giao diện: gửi lần lượt các lệnh.
+    @discardableResult
+    func tap(_ target: QuickTarget) -> [ShowCommand] {
+        let commands = commands(target)
+        for command in commands {
+            controller.send(command)
+        }
+        return commands
+    }
+}
+
+@Suite("TD.7: tệp Bảng bấm nhanh")
+struct QuickBoardCodingTests {
+    static let targets: [QuickTarget] = [
+        .media("0123456789ab", layer: .overlay), .media("fedcba987654", layer: .audio),
+        .media("abcdef012345", layer: .background), .slide(document: fixedID(1), slideID: fixedID(2)),
+        .document(fixedID(3)), .macro(fixedID(4)),
+    ]
+
+    @Test("Khứ hồi đủ bốn loại ô và ba lớp media; tên trống không ghi ra")
+    func roundTrip() throws {
+        let items = Self.targets.enumerated().map { QuickItem(id: fixedID(10 + $0.offset), target: $0.element) }
+        var board = QuickBoard(pinned: items)
+        let titled = board.pinned.map { item in
+            var copy = item
+            copy.title = item.id == fixedID(10) ? "Logo Hội Thánh" : nil
+            return copy
+        }
+        board.setPinned(titled)
+        let data = try DocumentCoding.encode(board)
+        #expect(try DocumentCoding.decode(QuickBoard.self, from: data) == board)
+        let text = String(decoding: data, as: UTF8.self)
+        #expect(text.components(separatedBy: "\"title\"").count == 2)
+        #expect(QuickBoard.storedItemCount(in: data) == Self.targets.count)
+    }
+
+    @Test("Ô có đích lạ, thiếu trường, sai kiểu bị bỏ từng ô; tên sai kiểu là nil")
+    func lenient() throws {
+        let good = #"{"id":"00000000-0000-4000-8000-000000000001","target":{"type":"macro","macro":"\#(fixedID(5))"}}"#
+        let document = #"{"type":"document","document":"\#(fixedID(6))"}"#
+        let badTitle = #"{"id":"00000000-0000-4000-8000-000000000002","title":7,"target":\#(document)}"#
+        let broken = [
+            #"{"id":"00000000-0000-4000-8000-000000000003","target":{"type":"dance"}}"#,
+            #"{"id":"00000000-0000-4000-8000-000000000004","target":{"type":"media","media":"0123456789ab"}}"#,
+            #"{"id":"không phải mã","target":\#(document)}"#, #"{"target":\#(document)}"#, "3", "null",
+        ]
+        let json = #"{"schemaVersion":1,"pinned":[\#(([good, badTitle] + broken).joined(separator: ","))]}"#
+        let data = Data(json.utf8)
+        let board = try DocumentCoding.decode(QuickBoard.self, from: data)
+        #expect(board.pinned.map(\.target) == [.macro(fixedID(5)), .document(fixedID(6))])
+        #expect(board.pinned.last?.title == nil)
+        #expect(QuickBoard.storedItemCount(in: data) == 8)
+
+        for pinned in [#""x""#, "{}", "null"] {
+            let odd = try DocumentCoding.decode(
+                QuickBoard.self, from: Data(#"{"schemaVersion":1,"pinned":\#(pinned)}"#.utf8))
+            #expect(odd.pinned.isEmpty)
+        }
+    }
+
+    @Test("Trần 27 ô; mã trùng giữ ô đầu; setPinned trả số ô bị bỏ")
+    func capAndDuplicates() {
+        let items = (0..<30).map { QuickItem(id: fixedID($0), target: .document(fixedID(100 + $0))) }
+        var board = QuickBoard()
+        #expect(board.setPinned(items) == 3)
+        #expect(board.pinned.count == QuickBoard.maxPinned)
+        let duplicate = QuickItem(id: fixedID(0), target: .macro(fixedID(1)))
+        #expect(board.setPinned([items[0], duplicate, items[1]]) == 1)
+        #expect(board.pinned.map(\.id) == [fixedID(0), fixedID(1)])
+        #expect(board.pinned.first?.target == .document(fixedID(100)))
+    }
+
+    @Test("Chuyển từ media gắn sao: đúng thứ tự, bỏ trùng, lên lớp nền")
+    func migrateStarred() {
+        var counter = 0
+        let board = QuickBoard.migrating(starred: ["b00000000001", "b00000000002", "b00000000001", "b00000000003"]) {
+            counter += 1
+            return fixedID(counter)
+        }
+        let expected: [QuickTarget] = [
+            .media("b00000000001", layer: .background), .media("b00000000002", layer: .background),
+            .media("b00000000003", layer: .background),
+        ]
+        #expect(board.pinned.map(\.target) == expected)
+        #expect(board.pinned.map(\.id) == [fixedID(1), fixedID(2), fixedID(3)])
+        #expect(QuickBoard.migrating(starred: []) == QuickBoard())
+    }
+}
+
+@MainActor @Suite("TD.7: giải Bảng bấm nhanh")
+struct QuickBoardResolverTests {
+    @Test("Ô ghim trước đúng thứ tự, kể cả ô mất đích; media của chương trình lấp chỗ trống, không trùng ô ghim")
+    func slotOrder() {
+        let world = QuickWorld()
+        let pinned = [
+            QuickWorld.item(1, .macro(world.macroID)), QuickWorld.item(2, .media(world.missing, layer: .overlay)),
+            QuickWorld.item(3, .media(world.image, layer: .overlay)),
+        ]
+        let slots = world.slots(QuickBoard(pinned: pinned))
+        #expect(slots.map(\.index) == [0, 1, 2, 3])
+        #expect(slots.prefix(3).map(\.item) == pinned)
+        #expect(slots.map(\.isPinned) == [true, true, true, false])
+        #expect(slots.map(\.isAvailable) == [true, false, true, true])
+        #expect(slots.last?.item.target == .media(world.library.media, layer: .background))
+
+        // Media của chương trình đã có ô ghim (dù lớp khác): không lấp lại.
+        let withPlanMedia = pinned + [QuickWorld.item(4, .media(world.library.media, layer: .overlay))]
+        let again = world.slots(QuickBoard(pinned: withPlanMedia))
+        #expect(again.count == 4)
+        #expect(again.allSatisfy(\.isPinned))
+    }
+
+    @Test("Giới hạn ô: ô ghim chiếm trước; giới hạn kẹp 0...27")
+    func limits() {
+        let world = QuickWorld()
+        let pinned = (0..<12).map { QuickWorld.item($0, .document(world.library.song.id)) }
+        let board = QuickBoard(pinned: pinned)
+        #expect(world.slots(board).count == 9)
+        #expect(world.slots(board).allSatisfy(\.isPinned))
+        #expect(world.slots(board, limit: 27).count == 13)
+        #expect(world.slots(board, limit: 1_000).count == 13)
+        #expect(world.slots(board, limit: -5).isEmpty)
+        #expect(world.slots(QuickBoard(), limit: 9).count == 1)
+    }
+
+    @Test("Đích mất hoặc sai loại: ô không khả dụng, bấm không có lệnh")
+    func unavailable() {
+        let world = QuickWorld()
+        let targets: [QuickTarget] = [
+            .media(world.missing, layer: .background), .media(world.audio, layer: .overlay),
+            .media(world.image, layer: .audio), .slide(document: fixedID(999), slideID: fixedID(1)),
+            .slide(document: world.library.song.id, slideID: fixedID(20)), .document(fixedID(999)),
+            .macro(fixedID(999)),
+        ]
+        let board = QuickBoard(pinned: targets.enumerated().map { QuickWorld.item($0.offset, $0.element) })
+        let slots = world.slots(board, limit: 27)
+        #expect(slots.filter(\.isPinned).allSatisfy { !$0.isAvailable })
+        for slot in slots where slot.isPinned {
+            let commands = QuickBoardResolver.commands(for: slot, state: world.state, provider: world.library.provider)
+            #expect(commands.isEmpty)
+        }
+    }
+
+    @Test("Bấm hai lần ô lớp phủ: lên rồi tắt; ô đang lên có dấu")
+    func overlayToggle() {
+        let world = QuickWorld()
+        let target = QuickTarget.media(world.image, layer: .overlay)
+        #expect(world.tap(target) == [.setLayerMedia(.overlay, world.image)])
+        #expect(world.state.overlayMedia == world.image)
+        let slot = world.slots(QuickBoard(pinned: [QuickWorld.item(1, target)])).first
+        #expect(slot?.isActive == true)
+        #expect(world.tap(target) == [.setLayerMedia(.overlay, nil)])
+        #expect(world.state.overlayMedia == nil)
+    }
+
+    @Test("Bấm hai lần ô nhạc: phát lặp rồi mờ dần; đang mờ dần thì bấm lại là phát")
+    func audioToggle() {
+        let world = QuickWorld()
+        let target = QuickTarget.media(world.audio, layer: .audio)
+        #expect(world.tap(target) == [.playAudio(world.audio, loop: true)])
+        #expect(world.state.audio?.mediaID == world.audio)
+        let fade = world.state.settings.audioFadeDuration
+        #expect(world.tap(target) == [.stopAudio(fade: fade)])
+        #expect(world.state.audio?.fadeOutUntil != nil)
+        #expect(world.commands(target) == [.playAudio(world.audio, loop: true)])
+    }
+
+    @Test("Ô nền, ô trang chiếu, ô bài đang lên: bấm lần hai không làm gì")
+    func secondTapNoop() {
+        let world = QuickWorld()
+        let background = QuickTarget.media(world.image, layer: .background)
+        #expect(world.tap(background) == [.setLayerMedia(.background, world.image)])
+        #expect(world.tap(background).isEmpty)
+        let slide = QuickTarget.slide(document: world.library.short.id, slideID: fixedID(20))
+        #expect(world.tap(slide).count == 1)
+        #expect(world.tap(slide).isEmpty)
+        // Bài đang chiếu qua mục chương trình cũng là đang lên.
+        world.controller.send(.goLive(world.library.planItem(202), slideIndex: 0))
+        #expect(world.commands(.document(world.library.song.id)).isEmpty)
+    }
+
+    @Test("Ô Thao tác nhanh: chạy Thao tác nhanh mỗi lần bấm")
+    func macro() {
+        let world = QuickWorld()
+        #expect(world.tap(.macro(world.macroID)) == [.runMacro(world.macroID)])
+        #expect(world.commands(.macro(world.macroID)) == [.runMacro(world.macroID)])
+    }
+
+    @Test("Ô trang chiếu không đổi chương trình hay mục đang chọn; sang trang kế trở về đúng trang đang dở")
+    func slideReturnsToPlan() {
+        let world = QuickWorld()
+        let item = world.library.planItem(202)
+        world.controller.send(.selectItem(item))
+        world.controller.send(.goLive(item, slideIndex: 1))
+        #expect(world.state.live?.slideID == fixedID(2))
+
+        let commands = world.tap(.slide(document: world.library.short.id, slideID: fixedID(20)))
+        #expect(commands == [.goLive(.presentation(id: world.library.short.id, arrangementID: nil), slideIndex: 0)])
+        #expect(world.state.live?.slideID == fixedID(20))
+        #expect(world.state.activePlanID == world.library.plan.id)
+        #expect(world.state.selected == item)
+        #expect(world.state.planResume?.slideID == fixedID(2))
+
+        #expect(world.controller.send(.next) == .applied)
+        #expect(world.state.live?.source == item)
+        #expect(world.state.live?.slideID == fixedID(2))
+        #expect(world.state.planResume == nil)
+    }
+
+    @Test("Ô bài: lên trang đầu, sang trang kế đi trong bài, hết bài thì về trang chương trình đang dở")
+    func songThenReturn() {
+        let world = QuickWorld()
+        let item = world.library.planItem(205)
+        world.controller.send(.goLive(item, slideIndex: 0))
+        world.tap(.document(world.library.song.id))
+        var seen = [world.state.live?.slideID]
+        for _ in 0..<4 {
+            world.controller.send(.next)
+            seen.append(world.state.live?.slideID)
+        }
+        // B2 tắt nên bỏ qua; sau B3 là trang của mục chương trình.
+        let expected: [UUID?] = [fixedID(1), fixedID(2), fixedID(3), fixedID(5), fixedID(20)]
+        #expect(seen == expected)
+        #expect(world.state.live?.source == item)
+    }
+
+    @Test("Mục chương trình đã xoá: sang trang kế ở cuối nguồn ngoài chương trình bị bỏ qua, không đổi gì")
+    func resumeTargetRemoved() {
+        let world = QuickWorld()
+        world.controller.send(.goLive(world.library.planItem(205), slideIndex: 0))
+        world.tap(.slide(document: world.library.song.id, slideID: fixedID(5)))
+        world.library.provider.presentations[world.library.short.id] = nil
+        let before = world.state
+        #expect(world.controller.send(.next) == .ignored(.atEnd))
+        #expect(world.state == before)
+    }
+
+    @Test("Đổi chương trình thì quên trang đang dở")
+    func loadPlanClearsResume() {
+        let world = QuickWorld()
+        world.controller.send(.goLive(world.library.planItem(202), slideIndex: 0))
+        world.tap(.slide(document: world.library.short.id, slideID: fixedID(20)))
+        #expect(world.state.planResume != nil)
+        world.controller.send(.loadPlan(planID: world.library.plan.id))
+        #expect(world.state.planResume != nil)
+        world.controller.send(.loadPlan(planID: nil))
+        #expect(world.state.planResume == nil)
+        #expect(world.controller.send(.next) == .ignored(.atEnd))
+    }
+
+    @Test("Hàm cũ QuickMedia.items vẫn cho media chương trình rồi media gắn sao")
+    func legacyQuickMedia() {
+        let world = QuickWorld()
+        let items = QuickMedia.items(
+            plan: world.library.plan, provider: world.library.provider,
+            starred: [world.image, world.library.media, world.audio, world.missing])
+        #expect(items == [world.library.media, world.image])
+    }
+}

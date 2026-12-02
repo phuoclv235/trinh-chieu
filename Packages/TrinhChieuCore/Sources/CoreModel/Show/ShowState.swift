@@ -50,6 +50,10 @@ public struct ShowState: Sendable, Equatable {
     /// Lần tới giờ bắt đầu của chương trình gần nhất đã xử lý khi mục đang chiếu có hành vi "khi tới giờ" (TD.6):
     /// để không làm lại, và để màn điều khiển báo "Đã tới giờ nhóm". `nil`: chưa có.
     public var plannedStartEvent: PlannedStartEvent?
+    /// Trang của chương trình đang dở khi lên màn một nguồn ngoài chương trình (ô Bảng bấm nhanh, bài từ thư viện,
+    /// Kinh Thánh), TD.7: hết trang của nguồn đó thì `next` trở về đúng trang này. `nil` khi đang chiếu mục chương
+    /// trình, khi đổi chương trình. Không khôi phục.
+    public var planResume: LivePosition?
 
     /// Media đang ghim làm nền (T1.17). Khác `nil` thì lệnh đổi trang không thay lớp nền.
     public var backgroundOverride: MediaID? {
