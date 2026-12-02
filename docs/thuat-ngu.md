@@ -25,11 +25,12 @@
 | Đầu ra dạng cửa sổ 16:9 để phần mềm họp (Zoom) chia sẻ | Cửa sổ phát | `BroadcastWindow` | Cửa sổ Zoom |
 | Màn cho người trên bục | Màn hình nhắc | `StageDisplay` | Stage display |
 | Camera, NDI, cửa sổ chụp | Nguồn vào | `InputSource` | Input |
+| Nguồn vào loại chụp cửa sổ Zoom | Nguồn Zoom | `InputSource` (`kind == .windowCapture`), mã `zoom-window` | Zoom feed |
 | Tầng hình trong bộ trộn | Lớp | `Layer` | Layer |
 | Hình đè lên trên (logo, đồng hồ, tên diễn giả) | Lớp phủ | `Overlay`, `LayerKind.overlay`, `overlayMedia` | Overlay, prop |
 | Chuỗi lệnh gộp một nút | Thao tác nhanh | `Macro` | Macro |
 | Việc một trang chiếu làm khi lên màn: đổi Cảnh đầu ra, phát nhạc, chạy đồng hồ | Hành động theo trang | `SlideAction`, `Slide.actions` | Slide action, cue |
-| Trang tự sang trang kế (hoặc về trang đầu của mục) sau một số giây | Tự sang trang | `SlideAction.autoAdvance` | Auto-advance, timer to next |
+| Trang tự sang trang kế (hoặc về trang đầu của mục) sau một số giây | Tự sang trang | `SlideAction.autoAdvance`, `AutoAdvanceState` | Auto-advance, timer to next |
 | Đưa nội dung ra đầu ra | Lên màn | `goLive` | Go live, phát |
 | Bỏ nội dung khỏi một lớp | Xoá lớp | `clearLayer` | Clear |
 | Lớp bị xoá tan dần thay vì mất cụt; F1 vẫn cắt ngay | Mờ dần khi xoá | `clearLayer(_:fade:)`, `clearFadeDuration` | Fade out, clear fade |

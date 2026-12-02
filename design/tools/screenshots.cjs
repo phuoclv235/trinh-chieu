@@ -23,6 +23,24 @@ const SHOTS = [
   { file: "settings-translation" },
   { file: "settings-translation", name: "settings-translation-an-toan", scroll: "#g-safe" },
   { file: "settings-translation", name: "settings-translation-xoa", state: "confirm" },
+  // TP.4m: bổ sung hai dịch vụ, mã Zoom, dòng sửa, chi phí buổi này, đèn gửi tiếng
+  { file: "settings-translation", name: "settings-translation-dich-vu", scroll: "#g-svc" },
+  { file: "settings-translation", name: "settings-translation-khoa-loi", state: "key-fail", scroll: "#g-svc" },
+  { file: "settings-translation", name: "settings-translation-zoom", state: "zoom-ok", scroll: "#g-zoom" },
+  { file: "settings-translation", name: "settings-translation-zoom-loi", state: "zoom-bad", scroll: "#g-zoom" },
+  { file: "live", name: "live-phien-dich-dang-nghe", state: "tr-listening", scroll: "#tr-host" },
+  // TD.7 Bảng bấm nhanh, TD.6 Vòng trước giờ nhóm (mẫu bổ sung vào live)
+  { file: "live", name: "live-bam-nhanh-a", query: "layout=a" },
+  { file: "live", name: "live-bam-nhanh-b", query: "layout=b", sizes: [MAC[0], MAC[1]] },
+  { file: "live", name: "live-bam-nhanh-dang-len-a", state: "q-active", query: "layout=a" },
+  { file: "live", name: "live-bam-nhanh-mat-dich-a", state: "q-lost", query: "layout=a", sizes: [MAC[1], MAC[2]] },
+  { file: "live", name: "live-bam-nhanh-mo-rong-a", state: "q-expand", query: "layout=a" },
+  { file: "live", name: "live-bam-nhanh-mo-rong-b", state: "q-expand", query: "layout=b", sizes: [MAC[1], MAC[2]] },
+  { file: "live", name: "live-bam-nhanh-menu-a", state: "q-menu", query: "layout=a" },
+  { file: "live", name: "live-bam-nhanh-menu-ghim-a", state: "q-menu-pinned", query: "layout=a", sizes: [MAC[1], MAC[2]] },
+  { file: "live", name: "live-vong-hop-thoai", state: "loop-dialog" },
+  { file: "live", name: "live-vong-dang-chay", state: "loop-plan" },
+  { file: "live", name: "live-vong-toi-gio", state: "loop-due" },
   { file: "stage", name: "stage-phu-de", state: "captions" },
   { file: "captions-phone", sizes: PHONE },
   { file: "captions-phone", name: "captions-phone-cho", state: "waiting", sizes: [PHONE[0]] },
@@ -72,6 +90,12 @@ const SHOTS = [
   { file: "live", name: "live-media-co-gian-a", state: "m-resize", query: "layout=a", sizes: [MAC[2]] },
   { file: "live", name: "live-media-co-gian-b", state: "m-resize", query: "layout=b", sizes: [MAC[0]] },
   { file: "live", name: "live-media-an", state: "m-hidden", sizes: [MAC[0]] },
+  // TZ.3: Nguồn Zoom
+  { file: "zoom-source", name: "zoom-source-chon", sizes: [MAC[0]] },
+  { file: "zoom-source", name: "zoom-source-cat", state: "crop", sizes: [MAC[0]] },
+  { file: "zoom-source", name: "zoom-source-quyen", state: "permission", sizes: [MAC[0]] },
+  { file: "zoom-source", name: "zoom-source-tu-choi", state: "denied", sizes: [MAC[0]] },
+  { file: "zoom-source", name: "zoom-source-chua-mo", state: "no-zoom", sizes: [MAC[0]] },
 ];
 const only = process.argv.slice(2);
 (async () => {

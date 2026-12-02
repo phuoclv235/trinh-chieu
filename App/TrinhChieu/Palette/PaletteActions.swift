@@ -42,6 +42,7 @@ extension AppEnvironment {
             command(.importFiles, "Import files", "import files", "⌘I"),
             command(.openSettings, "Open Settings", "open settings", "⌘,"),
             command(.identifyScreens, "Show numbers on screens", "identify screens", nil),
+            command(.toggleZoomSource, "Turn Zoom source on or off", "zoom source", "F5"),
         ]
     }
 
@@ -228,6 +229,7 @@ extension AppEnvironment {
         case .identifyScreens: outputs.identifyScreens()
         // Mỗi cảnh một dòng, đích `.look(id:)`; không có dòng nào mang đích `.command(.setLook)`.
         case .setLook: break
+        case .toggleZoomSource: Task { await toggleZoomSource() }
         }
     }
 }

@@ -12,6 +12,15 @@ enum SnapshotExpectation {
         expected.isRehearsal = false
         expected.releasedBackgroundOverride = nil
         expected.lastClear = nil
+        expected.failedActions = []
+        if var auto = original.autoAdvance, auto.slideID == original.live?.slideID {
+            auto.remaining = min(auto.remaining(at: savedAt), SlideAction.autoAdvanceRange.upperBound)
+            auto.dueAt = nil
+            auto.isPausedByUser = true
+            expected.autoAdvance = auto
+        } else {
+            expected.autoAdvance = nil
+        }
         let captions = original.captions
         expected.captions = CaptionState(visible: captions.visible, language: captions.language, style: captions.style)
         expected.live?.wentLiveAt = now

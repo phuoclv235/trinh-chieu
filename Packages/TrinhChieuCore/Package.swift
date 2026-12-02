@@ -21,6 +21,7 @@ let package = Package(
         .executable(name: "caption-replay", targets: ["CaptionReplay"]),
         // Bộ tệp hỏng chuẩn (TR.6): chỉ dùng trong test, gói TrinhChieuMedia cũng dùng.
         .library(name: "CorruptCorpus", targets: ["CorruptCorpus"]),
+        .executable(name: "translate-probe", targets: ["TranslateProbe"]),
     ],
     dependencies: [
         // Thư viện ngoài đã duyệt (docs/kien-truc.md mục 6).
@@ -72,7 +73,8 @@ let package = Package(
             name: "ImportersTests", dependencies: ["Importers", "CoreModel", "Scripture", "VietText", "CorruptCorpus"],
             resources: [.copy("Fixtures")], swiftSettings: commonSettings
         ),
-        // Phiên dịch trực tiếp (TP.1): phần thuần, không gọi mạng, không thu tiếng.
+        // Phiên dịch trực tiếp (TP.1): phần thuần, không thu tiếng. Đường mạng ra ngoài duy nhất: ClaudeTranslator
+        // gọi api.anthropic.com qua URLSession (TP.3b).
         .target(
             name: "LiveCaption",
             dependencies: ["CoreModel", "Scripture", "VietText"],
@@ -84,6 +86,8 @@ let package = Package(
             name: "CaptionReplay", dependencies: ["LiveCaption", "Scripture", "CaptionWeb"],
             swiftSettings: commonSettings
         ),
+        // Thử tay bộ dịch Claude với khoá thật (TP.3b); không chạy trong CI.
+        .executableTarget(name: "TranslateProbe", dependencies: ["LiveCaption"], swiftSettings: commonSettings),
         // Trang phụ đề trên điện thoại (TP.7): hub phát SSE, bộ đọc HTTP, bảng đường, trang. Không đụng mạng.
         .target(
             name: "CaptionWeb",

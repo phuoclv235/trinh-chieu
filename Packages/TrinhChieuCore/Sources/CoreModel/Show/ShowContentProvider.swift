@@ -22,9 +22,15 @@ import Foundation
     /// ``ShowState/presentationsOnAir(provider:)`` dùng, khi trạng thái đổi; đường xử lý lệnh và `SceneResolver` không
     /// gọi. `nil` là không thuộc bộ nào (mẫu, media, Kinh Thánh) hoặc nguồn không tra được.
     func presentationID(containingSlide slideID: UUID) -> UUID?
+    /// Thao tác nhanh theo mã (TD.4). `nil` là không tìm thấy (đã xoá): hành động gọi nó bị bỏ qua, có cảnh báo.
+    func macro(_ id: UUID) -> Macro?
 }
 
 extension ShowContentProvider {
+    public func macro(_ id: UUID) -> Macro? {
+        nil
+    }
+
     public func presentationID(containingSlide slideID: UUID) -> UUID? {
         nil
     }
@@ -61,6 +67,8 @@ extension ShowContentProvider {
     public var outputCanvases: [OutputTarget: PixelSize]
     /// Nguồn vào đang có trên máy.
     public var inputs: [InputSourceID: InputRef] = [:]
+    /// Thao tác nhanh.
+    public var macros: [UUID: Macro] = [:]
 
     public init(
         presentations: [Presentation] = [], plans: [ServicePlan] = [], themes: [Theme] = [],
@@ -88,6 +96,10 @@ extension ShowContentProvider {
 
     public func inputRef(for id: InputSourceID) -> InputRef? {
         inputs[id]
+    }
+
+    public func macro(_ id: UUID) -> Macro? {
+        macros[id]
     }
 
     public func plan(_ id: UUID) -> ServicePlan? {
