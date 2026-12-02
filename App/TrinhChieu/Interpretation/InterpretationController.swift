@@ -217,6 +217,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                     await engine.session.update(slideContext: context)
                     interpretationLog.notice("Bối cảnh trang: \(context?.characterCount ?? 0) ký tự")
                 }
+                self?.refreshOverlayIfMoved(environment)
                 try? await Task.sleep(for: .milliseconds(300))
                 if self == nil { return }
             }
@@ -364,10 +365,30 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
         let columns = state.captions.columns(for: .program)
         let placement = SceneResolver().captionPlacement(for: .program, state: state, provider: provider)
+        overlayPlacement = placement.map { OverlayPlacement(frame: $0.frame, canvas: $0.canvas) }
         overlay.update(
             vietnamese: columns.vietnamese, english: columns.english,
             placement: state.captions.visible.contains(.program) ? placement : nil,
             on: engine.overlayHosts(for: .program))
+    }
+
+    /// Vùng phụ đề lần vẽ lớp hiệu ứng gần nhất.
+    private struct OverlayPlacement: Equatable {
+        var frame: PixelRect
+        var canvas: PixelSize
+    }
+
+    @ObservationIgnored private var overlayPlacement: OverlayPlacement?
+
+    /// Đổi cảnh đầu ra hay khung vẽ khi phụ đề đang hiện: vẽ lại lớp hiệu ứng ở vùng mới, không chờ khung phụ đề sau.
+    private func refreshOverlayIfMoved(_ environment: AppEnvironment) {
+        guard isRunning, let show = environment.show, let provider = environment.content,
+            show.state.captions.style(for: .program) == .overlay
+        else { return }
+        let placement = SceneResolver().captionPlacement(for: .program, state: show.state, provider: provider)
+        if placement.map({ OverlayPlacement(frame: $0.frame, canvas: $0.canvas) }) != overlayPlacement {
+            refreshOverlay(environment)
+        }
     }
 
     /// Hỏi khoá qua hộp thoại, lưu vào Keychain.
