@@ -606,7 +606,7 @@ struct LookEditingTests {
 
     // MARK: - Kiểm tra bố cục
 
-    @Test("Bốn bố cục dựng sẵn qua kiểm tra")
+    @Test("Các bố cục dựng sẵn qua kiểm tra")
     func checkBuiltIns() {
         let issues = Dictionary(
             uniqueKeysWithValues: OutputLook.builtIns(canvas: Self.uhd).map { look in
@@ -616,6 +616,24 @@ struct LookEditingTests {
         #expect(issues[OutputLook.BuiltIn.sourceLeft.id] == [.outsideSafeArea])
         #expect(issues[OutputLook.BuiltIn.sourceFull.id] == [.outsideSafeArea])
         #expect(issues[OutputLook.BuiltIn.textCaptions.id] == [.outsideSafeArea])
+        // Hai bố cục thêm cho sự kiện 2026-12-02: nằm gọn trong vùng an toàn, phụ đề không đè chữ, không vùng nào
+        // bị che.
+        #expect(issues[OutputLook.BuiltIn.textLeft.id] == [])
+        #expect(issues[OutputLook.BuiltIn.captionBlock.id] == [])
+    }
+
+    @Test("Bố cục dựng sẵn: mã cố định, không trùng, thứ tự cũ giữ nguyên")
+    func builtInIdentity() {
+        let ids = OutputLook.BuiltIn.allCases.map(\.id)
+        #expect(Set(ids).count == ids.count)
+        #expect(
+            OutputLook.BuiltIn.allCases.prefix(4).map(\.rawValue) == [
+                "full-screen", "source-left", "source-full", "text-captions",
+            ])
+        #expect(OutputLook.BuiltIn.textLeft.id == UUID(hashing: "look:builtin:text-left"))
+        for look in OutputLook.builtIns(canvas: Self.uhd) {
+            #expect(look.builtIn && look.repaired().fixes.isEmpty, "\(look.name)")
+        }
     }
 
     @Test("Chữ toàn màn, phụ đề dải dưới: phụ đề không đè trang chiếu")
