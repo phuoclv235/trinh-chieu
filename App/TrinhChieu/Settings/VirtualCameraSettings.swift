@@ -9,7 +9,8 @@ struct VirtualCameraRow: View {
         let camera = environment.virtualCamera
         let state = camera.state
         VStack(alignment: .leading, spacing: 0) {
-            SettingsRow(title: "Virtual camera", detail: detail(state, inApplications: camera.isInApplicationsFolder),
+            SettingsRow(
+                title: "Virtual camera", detail: detail(state, inApplications: camera.isInApplicationsFolder),
                 showsDivider: false
             ) {
                 HStack(spacing: 8) {

@@ -46,9 +46,11 @@ struct VirtualCameraTests {
         #expect(feed.choice(at: 31 * second) == .latest)
     }
 
-    @Test("Số phần mềm đang dùng: chuỗi lạ, rỗng, âm đều là 0", arguments: [
-        ("1", 1), ("3", 3), (" 2 ", 2), ("0", 0), ("-1", 0), ("abc", 0), ("", 0),
-    ])
+    @Test(
+        "Số phần mềm đang dùng: chuỗi lạ, rỗng, âm đều là 0",
+        arguments: [
+            ("1", 1), ("3", 3), (" 2 ", 2), ("0", 0), ("-1", 0), ("abc", 0), ("", 0),
+        ])
     func clientsParsing(text: String, expected: Int) {
         #expect(VirtualCameraFeed.clients(from: text) == expected)
     }

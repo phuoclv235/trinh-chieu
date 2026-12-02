@@ -37,11 +37,14 @@ final class VirtualCameraSink: @unchecked Sendable {
             disconnect()
             return Probe(devicePresent: false, clients: 0)
         }
-        let clients = VirtualCameraFeed.clients(from: Self.stringProperty(device, VirtualCameraIdentity.clientsSelector))
+        let clients = VirtualCameraFeed.clients(
+            from: Self.stringProperty(device, VirtualCameraIdentity.clientsSelector))
         let now = DispatchTime.now().uptimeNanoseconds
         let (connected, stalled) = lock.withLock {
-            (deviceID == device && queue != nil,
-             Self.isStalled(lastAccepted: lastAccepted, lastFull: lastFull, now: now))
+            (
+                deviceID == device && queue != nil,
+                Self.isStalled(lastAccepted: lastAccepted, lastFull: lastFull, now: now)
+            )
         }
         if stalled {
             logger.error("Camera ảo không lấy khung; mở lại luồng nhận")

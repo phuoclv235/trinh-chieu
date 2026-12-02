@@ -116,15 +116,17 @@ enum VirtualCameraState: Equatable, Sendable {
     // MARK: - Cài, gỡ
 
     func install() {
-        submit(OSSystemExtensionRequest.activationRequest(
-            forExtensionWithIdentifier: Self.extensionID, queue: .main))
+        submit(
+            OSSystemExtensionRequest.activationRequest(
+                forExtensionWithIdentifier: Self.extensionID, queue: .main))
     }
 
     func uninstall() {
         installedThisRun = false
         detachSurface()
-        submit(OSSystemExtensionRequest.deactivationRequest(
-            forExtensionWithIdentifier: Self.extensionID, queue: .main))
+        submit(
+            OSSystemExtensionRequest.deactivationRequest(
+                forExtensionWithIdentifier: Self.extensionID, queue: .main))
     }
 
     /// Mở Cài đặt hệ thống ở trang Phần mở rộng để bạn bật camera.

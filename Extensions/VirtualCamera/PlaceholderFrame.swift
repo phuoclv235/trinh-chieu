@@ -22,7 +22,8 @@ enum PlaceholderFrame {
         context.fill(CGRect(x: 0, y: 0, width: Int(width), height: Int(height)))
 
         let fontSize = CGFloat(height) * 0.04
-        let font = CTFontCreateUIFontForLanguage(.system, fontSize, "vi" as CFString)
+        let font =
+            CTFontCreateUIFontForLanguage(.system, fontSize, "vi" as CFString)
             ?? CTFontCreateWithName("Helvetica" as CFString, fontSize, nil)
         let attributes: [NSAttributedString.Key: Any] = [
             NSAttributedString.Key(kCTFontAttributeName as String): font,
