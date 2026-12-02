@@ -12,6 +12,8 @@ final class TranscriptLog: @unchecked Sendable {
     private let handle: FileHandle
     // Chỉ đọc, ghi trong `queue`.
     private var lastLines: [String: [String]] = [:]
+    /// Các dòng dịch đã ghi gần đây theo ngôn ngữ, để không ghi trùng.
+    private var written: [String: [String]] = [:]
 
     private init(handle: FileHandle) {
         self.handle = handle
@@ -56,20 +58,28 @@ final class TranscriptLog: @unchecked Sendable {
         queue.async { self.write("[\(stamp)] --- \(note) ---\n") }
     }
 
-    /// Khung phụ đề: dòng nào vừa bị đẩy khỏi vị trí cuối là bản dịch đã chốt.
+    /// Khung phụ đề: mọi dòng không còn ở vị trí cuối (đã có dòng mới sau nó) hoặc đã rời khung là bản dịch đã chốt.
+    /// Ghi từng dòng một lần (thử trên Mac 2026-12-03: hai dòng vào cùng một khung thì dòng trước không được ghi).
     func record(_ frame: CaptionFrameSnapshot) {
         let stamp = Self.stamp()
         queue.async {
             for language in Set(frame.lines.keys).union(self.lastLines.keys) {
                 let current = frame.lines(for: language)
-                if let finished = self.lastLines[language]?.last, current.last != finished,
-                    current.isEmpty || current.contains(finished)
-                {
-                    self.writeTranslation(finished, language: language, stamp: stamp)
+                let gone = (self.lastLines[language] ?? []).filter { !current.contains($0) }
+                for line in gone + current.dropLast() {
+                    self.writeOnce(line, language: language, stamp: stamp)
                 }
                 self.lastLines[language] = current
             }
         }
+    }
+
+    private func writeOnce(_ line: String, language: String, stamp: String) {
+        var recent = written[language] ?? []
+        guard !recent.contains(line) else { return }
+        writeTranslation(line, language: language, stamp: stamp)
+        recent.append(line)
+        written[language] = Array(recent.suffix(24))
     }
 
     /// Ghi các dòng cuối còn trên màn rồi đóng tệp.
@@ -92,7 +102,7 @@ final class TranscriptLog: @unchecked Sendable {
 
     private func writeLastLines(stamp: String) {
         for (language, lines) in lastLines {
-            if let last = lines.last { writeTranslation(last, language: language, stamp: stamp) }
+            for line in lines { writeOnce(line, language: language, stamp: stamp) }
         }
         lastLines = [:]
     }
