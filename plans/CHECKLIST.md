@@ -51,6 +51,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-02 | Thử thật trên Mac bản #111 (luồng Mac báo qua coordinator): chế độ Hai chiều ra cụm vụn ("năng của" ra "of"), lặp ("and then in English" rồi "then in English"), thiếu đầu câu | PR #117 (gộp chung với đổi CI): lớp làm liền mạch chữ Gemini (bản nháp bắt đầu lại giữa lời thì nối vào phần đã nghe, bỏ phần lặp đuôi lời trước trong 2 giây, nhãn ngôn ngữ đổi khi hai tin liền nhau), cụm dưới 4 từ chưa hết câu thì gộp với cụm sau. Chờ luồng Mac thử lại |
 | 2026-12-02 | "Loại bỏ lỗi dịch bị vô tri để ra 1 câu tối nghĩa được ko" | Cùng PR #117: lời nhắc dịch bảo trả rỗng khi cụm quá vụn, chỉ tiếng đệm hay nghe nhầm, cấm đoán thêm chữ cho thành câu; câu chỉ có tiếng đệm ("ờ", "à", "um") không gửi đi dịch. Không thêm lượt gọi AI |
 | 2026-12-02 | "Câu rất ngắn mà có nghĩa thì vẫn giữ chứ, phải so sánh trong bối cảnh và nhận biết style nói chuyện của người nói để dịch cho phù hợp" | Cùng PR #117: lời nhắc bắt buộc dịch câu ngắn có nghĩa ("Amen", "Yes", lời chào, tên), đọc cùng các câu trước để hiểu nghĩa; quy tắc 12 giữ giọng và phong cách người nói (giảng, cầu nguyện, chào, làm chứng) theo các câu trước |
+| 2026-12-02 | "Kiểu người hóm hỉnh, nghiêm túc, nói dài lê thê, hay nói gọn cụt..." | Cùng PR #117: quy tắc 12 thêm bốn kiểu: hóm hỉnh giữ nét hài (chuyển câu đùa, chơi chữ cho người nghe vẫn hiểu), nghiêm túc giữ nghiêm, nói dài giữ đủ ý nhưng bỏ lặp lắp bắp và tiếng đệm, nói cụt giữ ngắn gọn không độn chữ |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
