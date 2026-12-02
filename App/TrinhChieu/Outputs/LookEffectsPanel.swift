@@ -7,6 +7,8 @@ import SwiftUI
 struct LookEffectsPanel: View {
     let filters: LookFilters
     let editable: Bool
+    /// Vùng này làm mờ được: không mang chữ và cảnh chưa đủ số vùng mờ (``LookEditing/maximumBlurredRegions``).
+    var canBlur = true
     let change: (LookFilters, _ committed: Bool) -> Void
     /// Thông số lúc đang kéo. `onEditingChanged` của `Slider` giữ closure của lần vẽ khi bắt đầu kéo, nên thả tay mà
     /// lưu `filters` thì lưu số cũ và thanh trượt nhảy về; lưu số này mới đúng.
@@ -145,6 +147,12 @@ struct LookEffectsPanel: View {
         }
         slider("Tương phản", value: \.contrast, in: LookFilters.contrastRange) { "\(Int(($0 * 100).rounded()))%" }
         slider("Bão hoà", value: \.saturation, in: LookFilters.saturationRange) { "\(Int(($0 * 100).rounded()))%" }
+        if canBlur || filters.blurRadius > 0 {
+            slider("Làm mờ", value: \.blurRadius, in: LookFilters.blurRange) { Self.pixels($0) }
+        } else {
+            Text(verbatim: "Làm mờ: mỗi cảnh tối đa \(LookEditing.maximumBlurredRegions) vùng, không áp cho chữ.")
+                .font(Typography.caption).foregroundStyle(Palette.text3)
+        }
     }
 
     /// Kiểu "Nền tối": tối 45%, màu còn 80%.
