@@ -43,6 +43,8 @@ public struct ShowSnapshot: Sendable, Equatable {
     /// Trang chương trình đang dở khi chiếu nguồn ngoài chương trình (TD.7): mở lại vẫn trở về được. Giữ nguyên, việc
     /// tìm lại trang khi trang bị sửa nằm ở lúc trở về.
     public var planResume: Live?
+    /// Thông báo màn hình nhắc đang hiện.
+    public var stageMessage: String?
     /// Đổi ý tại chỗ Khi phát hết theo lớp (T1.19).
     public var layerEndOverride: [LayerKind: EndAction]
     /// Lớp Nền, Lớp phủ có clip ghim đã phát hết lúc ghi (T1.19): mở lại không phát lại clip đó.
@@ -53,6 +55,7 @@ public struct ShowSnapshot: Sendable, Equatable {
         "activePlanID", "selected", "live", "layers", "settings", "looks", "captions", "pinnedInput",
         "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers", "autoAdvance",
         "plannedStartEvent", "planResume", "layerEndOverride", "endedPlaybacks",
+        "stageMessage",
     ]
     /// Trường của ``ShowState`` cố ý không khôi phục: mở lại luôn về mặc định.
     public static let notRestoredFields: Set<String> = [
@@ -86,6 +89,7 @@ public struct ShowSnapshot: Sendable, Equatable {
         autoAdvance = state.autoAdvance
         plannedStartEvent = state.plannedStartEvent
         planResume = state.planResume.map { Live($0) }
+        stageMessage = state.stageMessage
         layerEndOverride = state.layerEndOverride
         endedLayers = Self.endedLayers(of: state)
     }
@@ -270,6 +274,7 @@ extension ShowSnapshot: Codable {
         case planResume
         case layerEndOverride
         case endedLayers
+        case stageMessage
     }
 
     /// Phần tử hỏng hoặc loại lạ (bản sau thêm) thì bỏ, phần còn lại vẫn đọc.
@@ -327,6 +332,7 @@ extension ShowSnapshot: Codable {
         let started = try container.decodeIfPresent(Lossy<PlannedStartEvent>.self, forKey: .plannedStartEvent)
         plannedStartEvent = started?.value
         planResume = try container.decodeIfPresent(Lossy<Live>.self, forKey: .planResume)?.value
+        stageMessage = try? container.decodeIfPresent(String.self, forKey: .stageMessage)
         let rawOverrides = try container.decodeIfPresent([String: Lossy<EndAction>].self, forKey: .layerEndOverride)
         layerEndOverride = Self.keyed((rawOverrides ?? [:]).compactMapValues(\.value), LayerKind.init(rawValue:))
         let ended = try container.decodeIfPresent([String].self, forKey: .endedLayers) ?? []
@@ -358,6 +364,7 @@ extension ShowSnapshot: Codable {
         try container.encodeIfPresent(autoAdvance, forKey: .autoAdvance)
         try container.encodeIfPresent(plannedStartEvent, forKey: .plannedStartEvent)
         try container.encodeIfPresent(planResume, forKey: .planResume)
+        try container.encodeIfPresent(stageMessage, forKey: .stageMessage)
         if !layerEndOverride.isEmpty {
             try container.encode(Self.raw(layerEndOverride), forKey: .layerEndOverride)
         }
@@ -484,6 +491,7 @@ extension ShowSnapshot {
             }
         }
         state.timers = timers
+        state.stageMessage = stageMessage.map { String($0.prefix(ShowState.maxStageMessage)) }
         state.autoAdvance = restoredAutoAdvance(live: state.live)
         if var event = plannedStartEvent {
             // Hoãn vì Đóng băng mà Hệ thống đã thoát: không tự sang mục khi vừa mở lại.

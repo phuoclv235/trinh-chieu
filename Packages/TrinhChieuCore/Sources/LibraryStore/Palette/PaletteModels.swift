@@ -33,6 +33,13 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case setLook
     /// Bật hoặc tắt Nguồn Zoom làm nền (TZ.3).
     case toggleZoomSource
+    /// Đếm ngược trên màn hình nhắc (Đồng hồ khe 1): đặt phút giây, chạy hoặc tạm dừng, đặt lại.
+    case setCountdown
+    case toggleCountdown
+    case resetCountdown
+    /// Thông báo một dòng chỉ trên màn hình nhắc: gửi, xoá.
+    case sendStageMessage
+    case clearStageMessage
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]
