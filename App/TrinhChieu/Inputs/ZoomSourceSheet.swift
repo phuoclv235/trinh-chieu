@@ -292,7 +292,7 @@ struct ZoomCropEditor: View {
     }
 
     /// Thu vùng cắt về đúng 16:9 (theo điểm ảnh của ảnh nguồn), giữ tâm, không vượt khung.
-    static func lockTo16by9(_ crop: UnitRect, imageSize: CGSize) -> UnitRect {
+    nonisolated static func lockTo16by9(_ crop: UnitRect, imageSize: CGSize) -> UnitRect {
         guard imageSize.width > 0, imageSize.height > 0 else { return crop }
         let width = crop.width * imageSize.width
         let height = crop.height * imageSize.height
