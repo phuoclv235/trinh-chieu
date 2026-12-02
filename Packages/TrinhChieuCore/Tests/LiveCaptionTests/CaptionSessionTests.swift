@@ -80,6 +80,19 @@ struct CaptionSessionTests {
         #expect(await harness.request("Mười.")?.context == Array(texts[1..<9]))
     }
 
+    @Test("Người nói mới: câu sau không mang ngữ cảnh, phong cách của người trước")
+    func newSpeakerClearsContext() async {
+        let harness = SessionHarness()
+        await harness.say("Câu của Mục sư.", at: 0)
+        await harness.settle()
+        await harness.session.newSpeaker()
+        await harness.say("Câu của khách.", at: 2)
+        await harness.say("Câu tiếp của khách.", at: 4)
+        await harness.settle()
+        #expect(await harness.request("Câu của khách.")?.context == [])
+        #expect(await harness.request("Câu tiếp của khách.")?.context == ["Câu của khách."])
+    }
+
     @Test("Ngữ cảnh bỏ câu đã cách quá 180 giây")
     func contextDropsOldSentences() async {
         let harness = SessionHarness()
@@ -326,12 +339,24 @@ struct CaptionSessionTests {
     @Test("Kết quả rỗng: bỏ qua lặng lẽ, không tính là không hợp lệ")
     func emptyReplySilent() async {
         let harness = SessionHarness()
-        await harness.translator.set(.text("  "), for: "Ừm")
-        await harness.say("Ừm.", at: 0)
+        await harness.translator.set(.text("  "), for: "Khụ khụ")
+        await harness.say("Khụ khụ.", at: 0)
         await harness.settle()
         #expect(await harness.session.frame().isEmpty)
         let stats = await harness.session.stats
         #expect(stats.droppedInvalid == 0 && stats.failed == 0 && stats.translated == 0)
+    }
+
+    @Test("Câu chỉ có tiếng đệm: không gửi bộ dịch, không lên khung")
+    func fillerNotTranslated() async {
+        let harness = SessionHarness()
+        await harness.say("Ừm, ờ...", at: 0)
+        await harness.say("Uh, um.", at: 1)
+        await harness.settle()
+        #expect(await harness.translator.requests.isEmpty)
+        #expect(await harness.session.frame().isEmpty)
+        #expect(CaptionSession.isFiller("Ờ à"))
+        #expect(!CaptionSession.isFiller("Amen.") && !CaptionSession.isFiller("A-men"))
     }
 
     @Test("Bộ dịch ném lỗi liên tục: phiên không dừng, câu sau vẫn dịch khi bộ dịch hết lỗi")

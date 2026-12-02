@@ -522,8 +522,28 @@ public actor ClaudeTranslator: TextTranslating {
         if text.count > max(4 * source.count, 40) {
             throw ClaudeTranslatorError.malformed
         }
-        return text
+        return Self.isMetaReply(text) ? "" : text
     }
+
+    /// Lời đáp nói về đầu vào thay vì dịch nó (thử trên Mac 2026-12-02: "à ờ ờ" ra dòng "Empty string."): coi như
+    /// trả lời rỗng, không bao giờ lên màn.
+    static func isMetaReply(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let first = trimmed.first, let last = trimmed.last, "([".contains(first), ")]".contains(last) {
+            return true
+        }
+        let key = trimmed.lowercased().filter { $0.isLetter || $0.isNumber || $0 == " " }
+            .split(separator: " ").joined(separator: " ")
+        if key.isEmpty { return true }
+        return metaReplies.contains(key)
+    }
+
+    /// Chỉ những câu rõ là lời ghi chú (không gồm "Nothing", "None": có thể là bản dịch thật của "Không có gì").
+    static let metaReplies: Set<String> = [
+        "empty string", "an empty string", "empty reply", "empty response", "empty output", "no translation",
+        "no translation needed", "nothing to translate", "no output", "na", "null", "chuỗi rỗng",
+        "không có gì để dịch",
+    ]
 
     private func record(_ reported: MessagesResponse.Usage) {
         let input = max(0, reported.inputTokens ?? 0)

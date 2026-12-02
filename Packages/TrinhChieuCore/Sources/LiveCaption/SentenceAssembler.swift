@@ -123,17 +123,27 @@ public struct SentenceAssembler: Sendable {
     }
 
     /// Gọi theo nhịp: cắt câu đang mở nếu đã lặng quá `maxGap` hoặc mở quá `maxAge`. `now` cùng thang với `endTime`.
-    public mutating func flush(at now: TimeInterval) -> [SourceUnit] {
+    ///
+    /// - Parameter gap: `false` thì chỉ xét `maxAge` (lớp chốt sớm ước mốc cuối của cụm, không dùng để đo lặng).
+    public mutating func flush(at now: TimeInterval, gap: Bool = true) -> [SourceUnit] {
         guard let first = open.first, let last = open.last else { return [] }
-        guard now - last.endTime > limits.maxGap || now - first.startTime > limits.maxAge else { return [] }
+        let silent = gap && now - last.endTime > limits.maxGap
+        guard silent || now - first.startTime > limits.maxAge else { return [] }
         return [close(open.count)]
     }
+
+    /// Đang có câu mở (chưa gửi đi dịch).
+    public var isOpen: Bool { !open.isEmpty }
 
     /// Lớp chốt sớm (``DraftStabilizer``) đã cắt sẵn ở ranh giới cụm: đóng câu đang mở ngay thành một đơn vị dịch, trừ
     /// khi nó kết thúc bằng địa chỉ Kinh Thánh chỉ có chương ("Giăng đoạn 3.") mà cụm sau có thể nói tiếp "câu 16";
     /// khi đó chờ cụm sau, hoặc ``flush(at:)`` khi lặng.
-    public mutating func closeChunk() -> [SourceUnit] {
+    ///
+    /// - Parameter minWords: câu đang mở ngắn hơn ngần này từ và chưa có dấu kết câu thì chờ gộp với cụm sau (cụm vụn
+    ///   "năng của" dịch riêng ra "of"); ``flush(at:)`` vẫn đóng khi lặng hoặc mở quá lâu.
+    public mutating func closeChunk(minWords: Int = 1) -> [SourceUnit] {
         guard !open.isEmpty else { return [] }
+        if open.count < minWords, !openEndsSentence { return [] }
         let language = open[0].language
         let text = open.map(\.text).joined(separator: " ")
         let last = range(ofWord: open.count - 1, in: text)
@@ -141,6 +151,12 @@ public struct SentenceAssembler: Sendable {
             $0.range.upperBound > last.lowerBound && !$0.reference.canonical.contains(":")
         }
         return waiting ? [] : [close(open.count)]
+    }
+
+    /// Từ cuối của câu đang mở có dấu kết câu.
+    private var openEndsSentence: Bool {
+        guard let last = open.last, let mark = Self.stripClosing(last.text).last else { return false }
+        return Self.terminators.contains(mark)
     }
 
     /// Bỏ câu đang mở. `sequence` vẫn tăng tiếp, để câu sau không bao giờ trùng số với câu trước.

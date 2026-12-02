@@ -103,8 +103,11 @@ replay_sse() {
 }
 step "Luồng SSE trang phụ đề (caption-replay --sse)" replay_sse
 step "Test TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --skip PerformanceTests
-step "Test hiệu năng TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --filter PerformanceTests \
-  --no-parallel
+# CI chạy test hiệu năng ở bước riêng chỉ cảnh báo (TRINHCHIEU_SKIP_PERF=1): máy CI dùng chung, số đo dao động.
+if [[ "${TRINHCHIEU_SKIP_PERF:-0}" != "1" ]]; then
+  step "Test hiệu năng TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --filter PerformanceTests \
+    --no-parallel
+fi
 
 if [[ "$mode" == "--full" ]]; then
   step "Build TrinhChieuMedia" swift build --package-path Packages/TrinhChieuMedia

@@ -27,11 +27,22 @@ struct InterpretationCommands: Commands {
                     Self.name(target),
                     isOn: Binding(
                         get: { environment.show?.state.captions.visible.contains(target) ?? false },
-                        set: { environment.send(.setCaptionsVisible(target, $0)) }))
+                        set: {
+                            environment.send(.setCaptionsVisible(target, $0))
+                            controller.refreshOverlay(environment)
+                        }))
             }
+            Toggle(
+                "Hiệu ứng phụ đề trên LED (Hai chiều)",
+                isOn: Binding(get: { controller.usesOverlay }, set: { controller.usesOverlay = $0 }))
             Divider()
+            Button("Người nói mới (trao mic)") {
+                controller.newSpeaker()
+            }
+            .keyboardShortcut("n", modifiers: [.command, .option, .control])
+            .disabled(!controller.isRunning)
             Button(controller.eventContext.isEmpty ? "Bối cảnh buổi nhóm…" : "Bối cảnh buổi nhóm (đã có)…") {
-                controller.askEventContext()
+                controller.askEventContext(environment)
             }
             Divider()
             Button("Đặt khoá Gemini…") {

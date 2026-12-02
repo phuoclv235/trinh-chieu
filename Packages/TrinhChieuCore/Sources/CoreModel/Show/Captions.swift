@@ -42,6 +42,10 @@ public enum CaptionStyle: String, Sendable, Hashable, Codable, CaseIterable {
     /// cột chỉ bản dịch sang ngôn ngữ của cột, khối tối bo góc trong vùng phụ đề, dòng mới nhất ở đáy. Bỏ qua ngôn
     /// ngữ riêng của nơi đó.
     case columns
+    /// "Lớp hiệu ứng" (Phuoc chọn 2026-12-02): cảnh không vẽ phụ đề; ứng dụng vẽ hai cột kính có hiệu ứng (trượt
+    /// lên, hiện từng từ) bằng một lớp riêng phủ trên cửa sổ đầu ra, đúng vùng phụ đề
+    /// (``SceneResolver/captionPlacement(for:state:provider:)``). Màn hình nhắc không có lớp này: vẽ như Khối.
+    case overlay
 }
 
 /// Trạng thái phụ đề trực tiếp trong ``ShowState``. Mặc định: tắt, không nơi nào hiện.
