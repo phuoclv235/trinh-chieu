@@ -12,7 +12,7 @@ final class TranscriptLog: @unchecked Sendable {
     private let handle: FileHandle
     // Chỉ đọc, ghi trong `queue`.
     private var lastLines: [String: [String]] = [:]
-    /// Các dòng dịch đã ghi gần đây theo ngôn ngữ, để không ghi trùng.
+    /// Các dòng dịch đã ghi mà còn trên màn, theo ngôn ngữ, để không ghi trùng (câu lặp lại sau đó vẫn được ghi).
     private var written: [String: [String]] = [:]
 
     private init(handle: FileHandle) {
@@ -70,6 +70,7 @@ final class TranscriptLog: @unchecked Sendable {
                     self.writeOnce(line, language: language, stamp: stamp)
                 }
                 self.lastLines[language] = current
+                self.written[language] = self.written[language]?.filter { current.contains($0) }
             }
         }
     }
@@ -79,7 +80,7 @@ final class TranscriptLog: @unchecked Sendable {
         guard !recent.contains(line) else { return }
         writeTranslation(line, language: language, stamp: stamp)
         recent.append(line)
-        written[language] = Array(recent.suffix(24))
+        written[language] = recent
     }
 
     /// Ghi các dòng cuối còn trên màn rồi đóng tệp.
