@@ -28,4 +28,4 @@ Mức độ: **Cao** (sai dữ liệu hoặc khó dùng trong buổi nhóm), **V
 | # | Mức | Nơi | Mô tả | Tái hiện |
 | --- | --- | --- | --- | --- |
 | 1 | Thấp | Chỉ mục tìm kiếm (`LibraryIndex`) | Lúc mở, `PRAGMA quick_check` bắt hỏng cấu trúc trang SQLite và dựng lại chỉ mục, nhưng không bắt hỏng logic bên trong FTS5 (bảng phụ còn đúng cấu trúc mà nội dung lệch). Có thể thêm `INSERT INTO items_fts(items_fts) VALUES('integrity-check')` khi lần chạy trước không thoát sạch (cờ của `ShowJournal`, TR.2) để khỏi tốn thời gian mỗi lần mở; cần đo trên chỉ mục đầy đủ. Góp ý rà soát tự động ở PR #82 | Chưa tái hiện được bằng bộ tệp hỏng |
-| 2 | Thấp | CI `tsan` | `PreflightTests` "Phép kiểm treo vô hạn…" có lúc chạy 5,7 giây so với hạn 5 giây dưới TSan (một lần ở PR #82, chạy lại thì đạt). Nên nhân hạn theo `TRINHCHIEU_TIME_FACTOR` như bộ tệp hỏng | Lần chạy 46813570740 |
+| 2 | Thấp | CI `tsan` | `PreflightTests` "Phép kiểm treo vô hạn…" có lúc chạy 5,7 giây so với hạn 5 giây dưới TSan (một lần ở PR #82, chạy lại thì đạt). Lặp lại ở PR #91 (12,3 giây). **Đã sửa ở PR #91:** hạn nhân theo `TRINHCHIEU_TIME_FACTOR` như bộ tệp hỏng | Lần chạy 46813570740 |

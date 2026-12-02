@@ -1,3 +1,4 @@
+import CorruptCorpus
 import Foundation
 import Testing
 
@@ -247,8 +248,9 @@ struct PreflightTests {
             return (report, start.duration(to: clock.now))
         }.value
         // Phép kiểm treo không bao giờ xong: báo cáo về được là đã cắt đúng hạn. Ngưỡng rộng vì dưới Thread Sanitizer,
-        // cùng hơn 1.000 test song song, lịch chạy của nhiệm vụ trễ hơn nhiều so với 300 ms.
-        #expect(elapsed < .seconds(5))
+        // cùng hơn 1.000 test song song, lịch chạy của nhiệm vụ trễ hơn nhiều so với 300 ms; nhân theo
+        // `TRINHCHIEU_TIME_FACTOR` (10 dưới Thread Sanitizer) như bộ tệp hỏng.
+        #expect(elapsed < .seconds(5 * CorpusBudget.timeFactor))
         #expect(kinds(report) == [.missingDocument, .checkIncomplete, .checkIncomplete])
         #expect(Set(report.findings.dropFirst().map(\.subject)) == ["hang", "throw"])
     }
