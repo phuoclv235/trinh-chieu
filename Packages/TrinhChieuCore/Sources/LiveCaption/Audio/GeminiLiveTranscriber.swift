@@ -236,7 +236,8 @@ public actor GeminiLiveTranscriber: SpeechTranscribing {
                 ready = false
             }
         }
-        let setup = GeminiLiveMessages.setup(model: model, languages: languages, hints: hints, resumption: handle,
+        let setup = GeminiLiveMessages.setup(
+            model: model, languages: languages, hints: hints, resumption: handle,
             restrictLanguages: restrictLanguages)
         do {
             try await connection.send(setup)

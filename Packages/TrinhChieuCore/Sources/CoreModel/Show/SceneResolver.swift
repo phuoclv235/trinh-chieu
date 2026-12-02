@@ -517,16 +517,32 @@ import Foundation
         to scene: inout RenderScene, target: OutputTarget, state: ShowState, provider: any ShowContentProvider,
         theme: Theme
     ) {
+        let style = state.captions.style(for: target)
         let lines = state.captions.lines(for: target)
-        guard !lines.isEmpty else {
-            return
+        let columns = state.captions.columns(for: target)
+        if style == .columns {
+            guard !columns.vietnamese.isEmpty || !columns.english.isEmpty else { return }
+        } else {
+            guard !lines.isEmpty else {
+                return
+            }
         }
         guard let frame = captionFrame(for: target, state: state, provider: provider, theme: theme) else {
             return
         }
         let look = activeLook(for: target, state: state, provider: provider, theme: theme)
+        if style == .columns {
+            var layer = Self.captionColumnsLayer(
+                vietnamese: columns.vietnamese, english: columns.english, frame: frame, canvas: scene.canvasSize,
+                theme: theme, contentID: Self.contentID(Self.captionContentID(target), in: look))
+            if target != .stage, Self.usesLayers(look), let region = look.region(for: .captions) {
+                layer = Self.styled(layer, region: region, frame: frame, canvas: scene.canvasSize)
+            }
+            scene.layers.append(layer)
+            return
+        }
         var layer = Self.captionLayer(
-            lines, style: state.captions.style(for: target), frame: frame, canvas: scene.canvasSize, theme: theme,
+            lines, style: style, frame: frame, canvas: scene.canvasSize, theme: theme,
             contentID: Self.contentID(Self.captionContentID(target), in: look))
         if target != .stage, Self.usesLayers(look), let region = look.region(for: .captions) {
             layer = Self.styled(layer, region: region, frame: frame, canvas: scene.canvasSize)
@@ -577,7 +593,7 @@ import Foundation
         case .outline:
             text.stroke = TextStroke(color: .black, width: size * 0.06)
             text.shadow = TextShadow(color: captionShadowColor, radius: size * 0.08, offset: .zero)
-        case .block:
+        case .block, .columns:
             items.append(.color(captionBlockColor, frame: r))
             let insetX = r.width * 0.04
             let insetY = r.height * 0.04
@@ -586,10 +602,52 @@ import Foundation
             text.verticalAlignment = .bottom
             autoFit = AutoFit(mode: .shrink, minScale: 0.7)
         }
-        if style == .block {
+        if style == .block || style == .columns {
             items.append(.text(TextBlock(string: string, style: text, autoFit: autoFit), frame: textFrame))
         } else {
             items += captionLineItems(lines, style: text, frame: textFrame)
+        }
+        return RenderLayer(kind: .message, contentID: contentID, items: items)
+    }
+
+    /// Hai cột: khoảng giữa hai cột so với bề ngang vùng; cỡ chữ so với chiều cao khung (nhỏ, mảnh hơn phụ đề thường);
+    /// số dòng giữ mỗi cột; khối khói tối 72%.
+    nonisolated static let captionColumnGap = 0.012
+    nonisolated static let captionColumnFontRatio = 0.026
+    nonisolated static let captionColumnLines = 3
+    nonisolated static let captionColumnColor = RGBA(red: 16, green: 18, blue: 26, alpha: 184)
+
+    /// Lớp `message` kiểu Hai cột: vùng `r` chia đôi, trái tiếng Việt, phải tiếng Anh. Mỗi cột có chữ là một ô chữ
+    /// căn trái, dòng mới nhất ở đáy, nền khối bo góc ôm chữ (nền ô chữ của lõi dựng hình); cột không có chữ thì
+    /// trống. Chữ nét thường, co tới 80% khi dài.
+    static func captionColumnsLayer(
+        vietnamese: [String], english: [String], frame r: PixelRect, canvas: PixelSize, theme: Theme,
+        contentID: UUID
+    ) -> RenderLayer {
+        let body = theme.slots.body.style
+        let size = canvas.height * captionColumnFontRatio
+        let pad = size * 0.8
+        let gap = r.width * captionColumnGap
+        let width = max(0, (r.width - gap) / 2)
+        let style = ResolvedTextStyle(
+            fontFamily: body.fontFamily, fontWeight: 400, fontSize: size, color: .white, alignment: .left,
+            verticalAlignment: .bottom, lineHeight: 1.3, letterSpacing: 0, stroke: .none, shadow: .none,
+            box: TextBox(
+                color: captionColumnColor,
+                padding: EdgeInsets(top: pad * 0.7, right: pad, bottom: pad * 0.7, left: pad),
+                cornerRadius: size * 0.9))
+        var items: [RenderItem] = []
+        for (index, lines) in [vietnamese, english].enumerated() {
+            let kept = lines.suffix(captionColumnLines).map { $0.precomposedStringWithCanonicalMapping }
+            guard !kept.isEmpty else { continue }
+            let x = r.x + Double(index) * (width + gap)
+            // Chữ lùi vào trong bằng lề của nền, để nền bo góc nằm trọn trong vùng.
+            let textFrame = PixelRect(
+                x: x + pad, y: r.y + pad * 0.7, width: max(0, width - 2 * pad), height: max(0, r.height - 1.4 * pad))
+            guard textFrame.width > 0, textFrame.height > 0 else { continue }
+            let fit = AutoFit(mode: .shrink, minScale: 0.8)
+            let block = TextBlock(string: kept.joined(separator: "\n"), style: style, autoFit: fit)
+            items.append(.text(block, frame: textFrame))
         }
         return RenderLayer(kind: .message, contentID: contentID, items: items)
     }

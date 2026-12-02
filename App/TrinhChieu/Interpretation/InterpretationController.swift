@@ -58,6 +58,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     @ObservationIgnored private var capture: MicrophoneCapture?
     @ObservationIgnored private var feeder: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var columnFilter = ColumnFilter()
 
     /// Chốt sớm cho buổi nhóm thật (thử trên Mac 2026-12-02: mặc định ra cụm ngắn, có lúc cắt giữa câu): chờ cụm dài
     /// hơn và ổn định lâu hơn một chút, trễ thêm khoảng 0,3 giây, vẫn dưới 2,5 giây.
@@ -80,6 +81,16 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             environment.send(.setCaptionLanguage(target, language))
         }
         environment.send(.setCaptionsRunning(true))
+        columnFilter = ColumnFilter()
+        // Hai chiều: khối Hai cột trên đầu ra chính và cửa sổ phát; một chiều thì trả về kiểu Khối.
+        for target in [OutputTarget.program, .broadcast] {
+            let current = environment.show?.state.captions.style(for: target)
+            if direction == .both {
+                environment.send(.setCaptionStyle(target, .columns))
+            } else if current == .columns {
+                environment.send(.setCaptionStyle(target, .block))
+            }
+        }
 
         let secrets = KeychainSecrets()
         let origin = Date()
@@ -95,11 +106,11 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         let engine = InterpretationEngine(
             configuration: settings.configuration(), transcriber: transcriber, translator: translator,
             scripture: NoScripture(), glossary: .standard, origin: origin,
-            onFrame: { [environment] frame in
+            onFrame: { [environment, self] frame in
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
                         guard environment.show?.state.captions.isRunning == true else { return }
-                        environment.send(.updateCaptions(frame))
+                        environment.send(.updateCaptions(self.columnFilter.apply(frame)))
                     }
                 }
             },
@@ -209,4 +220,26 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
 /// Bản tối giản chưa tra Kinh Thánh khi người giảng đọc câu: để bộ dịch máy dịch như lời thường.
 struct NoScripture: ScriptureTextProviding {
     func text(for reference: ScriptureReference, language: CaptionLanguage) async -> String? { nil }
+}
+
+/// Hai cột: cột của ngôn ngữ đang nói để trống (Phuoc 2026-12-02: "phần ngôn ngữ đang nói sẽ trống"). Cột nào vừa
+/// có dòng mới thì cột kia bị xoá, tới khi chính cột kia có dòng mới.
+struct ColumnFilter {
+    private var last: [String: [String]] = [:]
+    private var active: String?
+
+    mutating func apply(_ frame: CaptionFrameSnapshot) -> CaptionFrameSnapshot {
+        let vietnamese = frame.lines(for: "vi")
+        let english = frame.lines(for: "en")
+        if english.last != nil, english.last != last["en"]?.last { active = "en" }
+        if vietnamese.last != nil, vietnamese.last != last["vi"]?.last { active = "vi" }
+        last = ["vi": vietnamese, "en": english]
+        var lines = frame.lines
+        switch active {
+        case "en": lines["vi"] = []
+        case "vi": lines["en"] = []
+        default: break
+        }
+        return CaptionFrameSnapshot(lines: lines)
+    }
 }
