@@ -129,6 +129,20 @@ public struct SentenceAssembler: Sendable {
         return [close(open.count)]
     }
 
+    /// Lớp chốt sớm (``DraftStabilizer``) đã cắt sẵn ở ranh giới cụm: đóng câu đang mở ngay thành một đơn vị dịch, trừ
+    /// khi nó kết thúc bằng địa chỉ Kinh Thánh chỉ có chương ("Giăng đoạn 3.") mà cụm sau có thể nói tiếp "câu 16";
+    /// khi đó chờ cụm sau, hoặc ``flush(at:)`` khi lặng.
+    public mutating func closeChunk() -> [SourceUnit] {
+        guard !open.isEmpty else { return [] }
+        let language = open[0].language
+        let text = open.map(\.text).joined(separator: " ")
+        let last = range(ofWord: open.count - 1, in: text)
+        let waiting = detector.detect(in: text, language: language).contains {
+            $0.range.upperBound > last.lowerBound && !$0.reference.canonical.contains(":")
+        }
+        return waiting ? [] : [close(open.count)]
+    }
+
     /// Bỏ câu đang mở. `sequence` vẫn tăng tiếp, để câu sau không bao giờ trùng số với câu trước.
     public mutating func reset() {
         open.removeAll()
