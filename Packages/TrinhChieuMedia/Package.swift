@@ -8,6 +8,8 @@ let commonSettings: [SwiftSetting] = [
 
 let coreModel: Target.Dependency = .product(name: "CoreModel", package: "TrinhChieuCore")
 let liveCaption: Target.Dependency = .product(name: "LiveCaption", package: "TrinhChieuCore")
+// Bộ tệp hỏng chuẩn (TR.6), chỉ cho test.
+let corruptCorpus: Target.Dependency = .product(name: "CorruptCorpus", package: "TrinhChieuCore")
 
 let package = Package(
     name: "TrinhChieuMedia",
@@ -30,12 +32,14 @@ let package = Package(
         ),
         .testTarget(
             name: "RenderEngineTests",
-            dependencies: ["RenderEngine"],
+            dependencies: ["RenderEngine", corruptCorpus],
             exclude: ["Fixtures"],
             swiftSettings: commonSettings
         ),
         .target(name: "MediaImport", dependencies: [coreModel], swiftSettings: commonSettings),
-        .testTarget(name: "MediaImportTests", dependencies: ["MediaImport"], swiftSettings: commonSettings),
+        .testTarget(
+            name: "MediaImportTests", dependencies: ["MediaImport", corruptCorpus], swiftSettings: commonSettings
+        ),
         // Bản thử Metal (T0.4): `swift run -c release ProbeApp --help`.
         .executableTarget(name: "ProbeApp", dependencies: ["RenderEngine"], swiftSettings: commonSettings),
         // Công cụ đo phiên dịch (TP.0): `swift run -c release SpeechProbe --help`. Không đi vào ứng dụng.

@@ -84,7 +84,9 @@ struct IncidentLogTests {
         #expect(summary.counts == [.stall: 1])
     }
 
-    @Test("Tệp nhật ký hỏng mọi kiểu: đọc khoan dung, ghi tiếp được, không sập")
+    // Không đặt ngưỡng thời gian tường cho từng tệp: mỗi vòng có ba lần chuyển sang hàng đợi của nhật ký, trên máy CI
+    // đang tải một lần chuyển có thể trễ quá 2 giây dù việc đọc chỉ mất vài mili giây. Treo thật thì `timeLimit` bắt.
+    @Test("Tệp nhật ký hỏng mọi kiểu: đọc khoan dung, ghi tiếp được, không sập", .timeLimit(.minutes(1)))
     func corruptFiles() async throws {
         let sampleDir = try TemporaryDirectory()
         let sampleLog = IncidentLog(directory: sampleDir.url, now: { Self.start })
@@ -106,7 +108,7 @@ struct IncidentLogTests {
             if !after.contains(where: { $0.startedAt == Self.start.addingTimeInterval(10) }) {
                 violations.append("\(variant): bản ghi mới không đọc lại được")
             }
-            if !measurement.isWithin(limitSeconds: CorpusBudget.coreFileSeconds) {
+            if measurement.peakGrowthBytes > CorpusBudget.memoryGrowthBytes {
                 violations.append("\(variant): \(measurement)")
             }
         }
