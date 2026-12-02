@@ -1,0 +1,521 @@
+import Foundation
+
+/// Ảnh chụp trạng thái buổi nhóm để mở lại sau crash (TR.2). Kiểu riêng, ánh xạ tường minh từ ``ShowState``: thêm
+/// trường vào `ShowState` thì phải quyết có khôi phục hay không (test `ShowSnapshotCoverageTests` đỏ nếu quên).
+///
+/// Khôi phục: chương trình, mục đang chọn, vị trí đang chiếu, các lớp, nguồn vào ghim, Cảnh đầu ra, cài đặt phụ đề
+/// (nơi hiện, ngôn ngữ, kiểu), Khoá khi đang nhóm, tắt tiếng media, lớp Âm thanh và hàng chờ, thiết lập trình chiếu.
+/// Không khôi phục (``ShowSnapshot/notRestoredFields``): Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy, mốc
+/// xoá có mờ, media vừa tự nhả.
+public struct ShowSnapshot: Sendable, Equatable {
+    public static let currentVersion = 1
+
+    public var version: Int
+    /// Lúc ghi ảnh chụp. Vị trí nhạc khi mở lại tính tới mốc này.
+    public var savedAt: Date
+    public var appBuild: String
+
+    public var activePlanID: UUID?
+    public var selected: LiveSource?
+    public var live: Live?
+    public var layers: [LayerKind: Layer]
+    public var backgroundUnderInput: Layer?
+    public var pinnedInput: InputRef?
+    public var settings: ShowSettings
+    public var looks: [OutputTarget: UUID]
+    public var captionsVisible: Set<OutputTarget>
+    public var captionLanguages: [OutputTarget: String]
+    public var captionStyles: [OutputTarget: CaptionStyle]
+    public var mediaMuted: Bool
+    public var isLocked: Bool
+    public var audio: AudioLayerState?
+    public var audioQueue: [MediaID]
+    /// Đồng hồ (TD.5): chỉ lưu mốc, nên khôi phục là chạy tiếp đúng giờ.
+    public var timers: [Int: TimerState]
+
+    /// Trường của ``ShowState`` được khôi phục.
+    public static let restoredFields: Set<String> = [
+        "activePlanID", "selected", "live", "layers", "settings", "looks", "captions", "pinnedInput",
+        "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers",
+    ]
+    /// Trường của ``ShowState`` cố ý không khôi phục: mở lại luôn về mặc định.
+    public static let notRestoredFields: Set<String> = [
+        "isFrozen", "isRehearsal", "releasedBackgroundOverride", "lastClear",
+    ]
+    /// Trường của ``CaptionState`` được khôi phục; `isRunning`, `isPaused`, `frame` về mặc định (phiên dịch tốn tiền
+    /// và cần micro, người trực bật lại).
+    public static let restoredCaptionFields: Set<String> = ["visible", "language", "style"]
+    public static let notRestoredCaptionFields: Set<String> = ["isRunning", "isPaused", "frame"]
+
+    public init(state: ShowState, savedAt: Date, appBuild: String) {
+        version = Self.currentVersion
+        self.savedAt = savedAt
+        self.appBuild = appBuild
+        activePlanID = state.activePlanID
+        selected = state.selected
+        live = state.live.map { Live($0) }
+        layers = state.layers.mapValues { Layer($0) }
+        backgroundUnderInput = state.backgroundUnderInput.map { Layer($0) }
+        pinnedInput = state.pinnedInput
+        settings = state.settings
+        looks = state.looks
+        captionsVisible = state.captions.visible
+        captionLanguages = state.captions.language
+        captionStyles = state.captions.style
+        mediaMuted = state.mediaMuted
+        isLocked = state.isLocked
+        audio = state.audio
+        audioQueue = state.audioQueue
+        timers = state.timers
+    }
+
+    /// Hai ảnh chụp cùng nội dung, bỏ qua lúc ghi: sổ trạng thái dùng để không ghi lại khi không có gì đổi.
+    public func sameContent(as other: ShowSnapshot) -> Bool {
+        var copy = other
+        copy.savedAt = savedAt
+        copy.appBuild = appBuild
+        return copy == self
+    }
+
+    /// Nhạc đang phát thật (không tạm dừng, không mờ dần): vị trí khi mở lại tính tới ``savedAt``, nên sổ trạng thái
+    /// ghi lại định kỳ dù nội dung không đổi.
+    public var hasRunningAudio: Bool {
+        guard let audio else {
+            return false
+        }
+        return !audio.isPaused && audio.fadeOutUntil == nil
+    }
+}
+
+// MARK: - Kiểu con
+
+extension ShowSnapshot {
+    /// Vị trí đang chiếu.
+    public struct Live: Sendable, Equatable, Codable {
+        public var source: LiveSource
+        public var slideIndex: Int
+        public var slideID: UUID
+        public var wentLiveAt: Date
+
+        public init(_ position: LivePosition) {
+            source = position.source
+            slideIndex = position.slideIndex
+            slideID = position.slideID
+            wentLiveAt = position.wentLiveAt
+        }
+    }
+
+    /// Nội dung một lớp, theo ``LayerState``.
+    public enum Layer: Sendable, Equatable, Codable {
+        case background(SlideBackground, origin: UUID)
+        case slide(slideID: UUID)
+        case input(InputRef)
+        case media(MediaID, startedAt: Date)
+
+        public init(_ state: LayerState) {
+            switch state {
+            case .background(let background, let origin):
+                self = .background(background, origin: origin)
+            case .slide(let slideID):
+                self = .slide(slideID: slideID)
+            case .input(let ref):
+                self = .input(ref)
+            case .media(let id, let startedAt):
+                self = .media(id, startedAt: startedAt)
+            }
+        }
+
+        public var state: LayerState {
+            switch self {
+            case .background(let background, let origin):
+                return .background(background, origin: origin)
+            case .slide(let slideID):
+                return .slide(slideID: slideID)
+            case .input(let ref):
+                return .input(ref)
+            case .media(let id, let startedAt):
+                return .media(id, startedAt: startedAt)
+            }
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case type
+            case background
+            case origin
+            case slideID
+            case input
+            case mediaID
+            case startedAt
+        }
+
+        private enum Kind: String, Codable {
+            case background
+            case slide
+            case input
+            case media
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            switch try container.decode(Kind.self, forKey: .type) {
+            case .background:
+                let background = try container.decode(SlideBackground.self, forKey: .background)
+                self = .background(background, origin: try container.decode(UUID.self, forKey: .origin))
+            case .slide:
+                self = .slide(slideID: try container.decode(UUID.self, forKey: .slideID))
+            case .input:
+                self = .input(try container.decode(InputRef.self, forKey: .input))
+            case .media:
+                let id = try container.decode(MediaID.self, forKey: .mediaID)
+                self = .media(id, startedAt: try container.decode(Date.self, forKey: .startedAt))
+            }
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            switch self {
+            case .background(let background, let origin):
+                try container.encode(Kind.background, forKey: .type)
+                try container.encode(background, forKey: .background)
+                try container.encode(origin, forKey: .origin)
+            case .slide(let slideID):
+                try container.encode(Kind.slide, forKey: .type)
+                try container.encode(slideID, forKey: .slideID)
+            case .input(let ref):
+                try container.encode(Kind.input, forKey: .type)
+                try container.encode(ref, forKey: .input)
+            case .media(let id, let startedAt):
+                try container.encode(Kind.media, forKey: .type)
+                try container.encode(id, forKey: .mediaID)
+                try container.encode(startedAt, forKey: .startedAt)
+            }
+        }
+    }
+
+    /// Thứ không khôi phục được vì đã bị xoá khỏi thư viện hoặc không còn chiếu được. Giao diện ghi một cảnh báo.
+    public enum DroppedItem: Sendable, Hashable {
+        /// Vị trí đang chiếu: nguồn không còn hoặc trang không còn.
+        case live(LiveSource)
+        /// Lớp trỏ tới media không còn.
+        case layer(LayerKind)
+        /// Cảnh đầu ra tự tạo không còn.
+        case look(OutputTarget)
+        /// Bản nhạc ở lớp Âm thanh không còn.
+        case audio(MediaID)
+        /// Bản trong hàng chờ không còn.
+        case queued(MediaID)
+    }
+}
+
+// MARK: - Mã hoá
+
+extension ShowSnapshot: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case version
+        case savedAt
+        case appBuild
+        case activePlanID
+        case selected
+        case live
+        case layers
+        case backgroundUnderInput
+        case pinnedInput
+        case settings
+        case looks
+        case captionsVisible
+        case captionLanguages
+        case captionStyles
+        case mediaMuted
+        case isLocked
+        case audio
+        case audioQueue
+        case timers
+    }
+
+    /// Phần tử hỏng hoặc loại lạ (bản sau thêm) thì bỏ, phần còn lại vẫn đọc.
+    private struct Lossy<Value: Decodable>: Decodable {
+        var value: Value?
+
+        init(from decoder: any Decoder) throws {
+            value = try? Value(from: decoder)
+        }
+    }
+
+    /// Giải mã khoan dung: trường lạ bỏ qua, trường thiếu lấy mặc định, khoá lớp hoặc đầu ra lạ bỏ qua. Chỉ `version`
+    /// và `savedAt` bắt buộc.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        version = try container.decode(Int.self, forKey: .version)
+        savedAt = try container.decode(Date.self, forKey: .savedAt)
+        appBuild = try container.decodeIfPresent(String.self, forKey: .appBuild) ?? ""
+        activePlanID = try container.decodeIfPresent(UUID.self, forKey: .activePlanID)
+        selected = try container.decodeIfPresent(Lossy<LiveSource>.self, forKey: .selected)?.value
+        live = try container.decodeIfPresent(Lossy<Live>.self, forKey: .live)?.value
+        let rawLayers = try container.decodeIfPresent([String: Lossy<Layer>].self, forKey: .layers) ?? [:]
+        layers = Self.keyed(rawLayers.compactMapValues(\.value), LayerKind.init(rawValue:))
+        backgroundUnderInput = try container.decodeIfPresent(Lossy<Layer>.self, forKey: .backgroundUnderInput)?.value
+        pinnedInput = try container.decodeIfPresent(Lossy<InputRef>.self, forKey: .pinnedInput)?.value
+        settings = try container.decodeIfPresent(ShowSettings.self, forKey: .settings) ?? ShowSettings()
+        let rawLooks = try container.decodeIfPresent([String: UUID].self, forKey: .looks) ?? [:]
+        looks = Self.keyed(rawLooks, OutputTarget.init(rawValue:))
+        let visible = try container.decodeIfPresent([String].self, forKey: .captionsVisible) ?? []
+        captionsVisible = Set(visible.compactMap(OutputTarget.init(rawValue:)))
+        let languages = try container.decodeIfPresent([String: String].self, forKey: .captionLanguages)
+        let defaults = CaptionState.defaultLanguages
+        captionLanguages = languages.map { Self.keyed($0, OutputTarget.init(rawValue:)) } ?? defaults
+        let styles = try container.decodeIfPresent([String: String].self, forKey: .captionStyles) ?? [:]
+        captionStyles = Self.keyed(styles.compactMapValues(CaptionStyle.init(rawValue:)), OutputTarget.init(rawValue:))
+        mediaMuted = try container.decodeIfPresent(Bool.self, forKey: .mediaMuted) ?? false
+        isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
+        audio = try container.decodeIfPresent(Lossy<AudioLayerState>.self, forKey: .audio)?.value
+        let queue = try container.decodeIfPresent([Lossy<MediaID>].self, forKey: .audioQueue) ?? []
+        audioQueue = Array(queue.compactMap(\.value).prefix(ShowState.maxAudioQueue))
+        let rawTimers = try container.decodeIfPresent([String: Lossy<TimerState>].self, forKey: .timers) ?? [:]
+        // Thiết lập ngoài khoảng nhận hoặc thời gian đã chạy âm (tệp bị sửa tay): bỏ đồng hồ đó.
+        let validTimers = rawTimers.compactMapValues(\.value).filter { _, timer in
+            timer.setup.validated == timer.setup && timer.accumulated >= 0
+        }
+        timers = Self.keyed(validTimers) { name in
+            Int(name).flatMap { TimerState.slots.contains($0) ? $0 : nil }
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(version, forKey: .version)
+        try container.encode(savedAt, forKey: .savedAt)
+        try container.encode(appBuild, forKey: .appBuild)
+        try container.encodeIfPresent(activePlanID, forKey: .activePlanID)
+        try container.encodeIfPresent(selected, forKey: .selected)
+        try container.encodeIfPresent(live, forKey: .live)
+        try container.encode(Self.raw(layers), forKey: .layers)
+        try container.encodeIfPresent(backgroundUnderInput, forKey: .backgroundUnderInput)
+        try container.encodeIfPresent(pinnedInput, forKey: .pinnedInput)
+        try container.encode(settings, forKey: .settings)
+        try container.encode(Self.raw(looks), forKey: .looks)
+        try container.encode(captionsVisible.map(\.rawValue).sorted(), forKey: .captionsVisible)
+        try container.encode(Self.raw(captionLanguages), forKey: .captionLanguages)
+        try container.encode(Self.raw(captionStyles.mapValues(\.rawValue)), forKey: .captionStyles)
+        try container.encode(mediaMuted, forKey: .mediaMuted)
+        try container.encode(isLocked, forKey: .isLocked)
+        try container.encodeIfPresent(audio, forKey: .audio)
+        try container.encode(audioQueue, forKey: .audioQueue)
+        let rawTimers = Dictionary(uniqueKeysWithValues: timers.map { (String($0.key), $0.value) })
+        try container.encode(rawTimers, forKey: .timers)
+    }
+
+    private static func keyed<Key: Hashable, Value>(_ raw: [String: Value], _ key: (String) -> Key?) -> [Key: Value] {
+        var result: [Key: Value] = [:]
+        for (name, value) in raw {
+            if let typed = key(name) {
+                result[typed] = value
+            }
+        }
+        return result
+    }
+
+    private static func raw<Key: RawRepresentable, Value>(
+        _ values: [Key: Value]
+    ) -> [String: Value] where Key.RawValue == String {
+        Dictionary(uniqueKeysWithValues: values.map { ($0.key.rawValue, $0.value) })
+    }
+
+    /// Bộ mã hoá cố định: khoá xếp thứ tự, để hai lần ghi cùng nội dung ra cùng byte.
+    public static func makeEncoder() -> JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        return encoder
+    }
+
+    /// Đọc một ảnh chụp từ byte. Byte hỏng, tệp cụt, 0 byte, sai kiểu, hay số phiên bản lớn hơn bản này hiểu (không
+    /// đoán): `nil`. Không ném, không sập.
+    public static func decode(_ data: Data) -> ShowSnapshot? {
+        guard !data.isEmpty, let snapshot = try? JSONDecoder().decode(ShowSnapshot.self, from: data) else {
+            return nil
+        }
+        guard snapshot.version >= 1, snapshot.version <= currentVersion else {
+            return nil
+        }
+        return snapshot
+    }
+
+    public func encoded() throws -> Data {
+        try Self.makeEncoder().encode(self)
+    }
+}
+
+// MARK: - Khôi phục
+
+extension ShowSnapshot {
+    /// Trạng thái để mở lại lúc `now`: áp các quy tắc "không khôi phục" (Đóng băng, Tập dượt, phụ đề về tắt), đối
+    /// chiếu thư viện và bỏ thứ không còn (ghi vào `dropped`).
+    ///
+    /// - Vị trí đang chiếu tra lại trong chuỗi trang hiện có bằng đúng cách của lệnh trang kế và của
+    ///   `contentDidChange` (``SlideSequence/index(of:)``, rồi chỉ số cũ nếu trang đã bị sửa): nguồn hoặc trang không
+    ///   còn thì lớp chữ trống.
+    /// - Video nền và media ghim chạy lại từ đầu (`startedAt = now`); trang lên màn lúc `now`.
+    /// - Nhạc: đúng bản, vị trí tính tới ``savedAt``, ở trạng thái tạm dừng. Nhạc đang mờ dần thì không khôi phục.
+    /// - Nguồn vào ghim giữ nguyên dù thiết bị chưa có: cắm lại là nhận, đúng quy tắc thiết bị ngoại vi.
+    @MainActor public func restoredState(
+        provider: any ShowContentProvider, now: Date
+    ) -> (state: ShowState, dropped: [DroppedItem]) {
+        var dropped: [DroppedItem] = []
+        var state = ShowState(
+            activePlanID: activePlanID, selected: selected, settings: settings, mediaMuted: mediaMuted,
+            isLocked: isLocked)
+        state.captions = CaptionState(visible: captionsVisible, language: captionLanguages, style: captionStyles)
+
+        var slideChanged = false
+        if let live {
+            if let position = Self.relocate(live, provider: provider, now: now) {
+                slideChanged = position.slideID != live.slideID
+                state.live = position
+                state.layers[.slide] = .slide(slideID: position.slideID)
+            } else {
+                dropped.append(.live(live.source))
+            }
+        } else if let slide = layers[.slide] {
+            state.layers[.slide] = slide.state
+        }
+
+        for kind in LayerKind.allCases where kind != .slide {
+            guard let layer = layers[kind] else {
+                continue
+            }
+            if let restored = Self.validated(layer, provider: provider, now: now) {
+                state.layers[kind] = restored
+            } else {
+                dropped.append(.layer(kind))
+            }
+        }
+        restorePinnedBackground(into: &state, provider: provider, now: now, dropped: &dropped)
+        if slideChanged, let position = state.live {
+            refreshPageBackground(of: &state, position: position, provider: provider)
+        }
+
+        for (target, lookID) in looks {
+            if OutputLook.builtIn(id: lookID, canvas: .fullHD) != nil || provider.look(lookID) != nil {
+                state.looks[target] = lookID
+            } else {
+                dropped.append(.look(target))
+            }
+        }
+
+        if let audio, audio.fadeOutUntil == nil {
+            if provider.mediaURL(audio.mediaID) != nil {
+                var paused = audio
+                let position = audio.position(at: savedAt)
+                paused.offset = position.isFinite ? max(0, position) : 0
+                paused.startedAt = now
+                paused.isPaused = true
+                state.audio = paused
+            } else {
+                dropped.append(.audio(audio.mediaID))
+            }
+        }
+        for mediaID in audioQueue {
+            if provider.mediaURL(mediaID) != nil {
+                state.audioQueue.append(mediaID)
+            } else {
+                dropped.append(.queued(mediaID))
+            }
+        }
+        state.timers = timers
+        return (state, dropped)
+    }
+
+    /// Lớp nền đang ghim (nguồn vào hoặc media): giữ nền theo trang nằm dưới; media ghim không còn thì lớp nền trở lại
+    /// nền nằm dưới như khi bỏ ghim.
+    @MainActor private func restorePinnedBackground(
+        into state: inout ShowState, provider: any ShowContentProvider, now: Date, dropped: inout [DroppedItem]
+    ) {
+        let pinned: Bool
+        switch layers[.background] {
+        case .input(let ref)?:
+            state.pinnedInput = pinnedInput ?? ref
+            pinned = true
+        case .media?:
+            pinned = true
+        default:
+            pinned = false
+        }
+        guard pinned, let saved = backgroundUnderInput else {
+            return
+        }
+        let under = Self.validated(saved, provider: provider, now: now)
+        if under == nil, !dropped.contains(.layer(.background)) {
+            dropped.append(.layer(.background))
+        }
+        if state.layers[.background] != nil {
+            state.backgroundUnderInput = under
+        } else {
+            // Media ghim không còn: lớp nền trở lại nền nằm dưới, như khi bỏ ghim.
+            state.layers[.background] = under
+        }
+    }
+
+    /// Trang đang chiếu đã bị sửa (mã trang đổi) mà trang mới có nền riêng: nền theo trang lấy nền đó, như
+    /// `contentDidChange`.
+    @MainActor private func refreshPageBackground(
+        of state: inout ShowState, position: LivePosition, provider: any ShowContentProvider
+    ) {
+        guard let sequence = provider.sequence(for: position.source),
+            sequence.slides.indices.contains(position.slideIndex)
+        else {
+            return
+        }
+        let slide = sequence.slides[position.slideIndex].slide
+        guard slide.background.kind != .none else {
+            return
+        }
+        let background = LayerState.background(slide.background, origin: slide.id)
+        if state.isBackgroundPinned {
+            state.backgroundUnderInput = background
+        } else {
+            state.layers[.background] = background
+        }
+    }
+
+    @MainActor private static func relocate(
+        _ live: Live, provider: any ShowContentProvider, now: Date
+    ) -> LivePosition? {
+        guard let sequence = provider.sequence(for: live.source) else {
+            return nil
+        }
+        let saved = LivePosition(
+            source: live.source, slideIndex: live.slideIndex, slideID: live.slideID, wentLiveAt: live.wentLiveAt)
+        let index: Int
+        if let found = sequence.index(of: saved) {
+            index = found
+        } else if sequence.slides.indices.contains(live.slideIndex) {
+            index = live.slideIndex
+        } else {
+            return nil
+        }
+        return LivePosition(
+            source: live.source, slideIndex: index, slideID: sequence.slides[index].slide.id, wentLiveAt: now)
+    }
+
+    /// Lớp còn chiếu được: media không còn thì `nil`; media ghim chạy lại từ `now`.
+    @MainActor private static func validated(
+        _ layer: Layer, provider: any ShowContentProvider, now: Date
+    ) -> LayerState? {
+        switch layer {
+        case .background(let background, _):
+            if background.kind == .media, let id = background.mediaID, provider.mediaURL(id) == nil {
+                return nil
+            }
+            return layer.state
+        case .slide, .input:
+            return layer.state
+        case .media(let id, _):
+            return provider.mediaURL(id) == nil ? nil : .media(id, startedAt: now)
+        }
+    }
+}
+
+/// Nơi `ShowController` giao trạng thái sau mỗi lệnh có tác dụng (TR.2). `record` gọi trên luồng chính, phải trả về
+/// ngay: không chạm đĩa, không chờ.
+public protocol ShowJournaling: Sendable {
+    func record(_ state: ShowState)
+}

@@ -1,0 +1,55 @@
+id: 0
+event: resync
+data: {"lines":[],"state":"waiting"}
+
+id: 1
+event: status
+data: {"state":"live"}
+
+id: 2
+event: line
+data: {"at":978307203.5,"id":"00000000-0000-0000-0000-00007A3A0000","origin":"passthrough","text":"Chào mừng anh chị em đến với buổi nhóm"}
+
+id: 3
+event: line
+data: {"at":978307203.6,"id":"00000000-0000-0000-0000-00007A3A0001","origin":"passthrough","text":"sáng Chúa Nhật hôm nay."}
+
+id: 4
+event: line
+data: {"at":978307208,"id":"00000000-0000-0000-0000-00007A3A0002","origin":"passthrough","text":"Xin Hội Thánh cùng mở Kinh Thánh"}
+
+id: 5
+event: line
+data: {"at":978307208,"id":"00000000-0000-0000-0000-00007A3A5A03","origin":"passthrough","text":"ra sách Giăng 3:16."}
+
+id: 6
+event: line
+data: {"at":978307212.3,"id":"00000000-0000-0000-0000-00007A3A0003","origin":"passthrough","text":"Vì Đức Chúa Trời yêu thương thế gian,"}
+
+id: 7
+event: line
+data: {"at":978307213.4,"id":"00000000-0000-0000-0000-00007A3A0004","origin":"passthrough","text":"đến nỗi đã ban Con một của Ngài."}
+
+id: 8
+event: line
+data: {"at":978307216.6,"id":"00000000-0000-0000-0000-00007A3A0005","origin":"machine","text":"[vi] dịch: Let us pray together."}
+
+id: 9
+event: line
+data: {"at":978307220.7,"id":"00000000-0000-0000-0000-00007A3A0006","origin":"passthrough","text":"Lạy Cha chúng con ở trên trời,"}
+
+id: 10
+event: line
+data: {"at":978307223.3,"id":"00000000-0000-0000-0000-00007A3A0007","origin":"passthrough","text":"xin cảm tạ Ngài vì ân điển của Ngài"}
+
+id: 11
+event: line
+data: {"at":978307223.5,"id":"00000000-0000-0000-0000-00007A3A0008","origin":"passthrough","text":"dành cho Hội Thánh hôm nay."}
+
+id: 12
+event: line
+data: {"at":978307225,"id":"00000000-0000-0000-0000-00007A3A0009","origin":"passthrough","text":"A-men."}
+
+id: 13
+event: status
+data: {"state":"ended"}

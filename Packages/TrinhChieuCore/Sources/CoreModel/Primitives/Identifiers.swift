@@ -48,16 +48,12 @@ extension UUID {
         }
         bytes[6] = (bytes[6] & 0x0F) | 0x80
         bytes[8] = (bytes[8] & 0x3F) | 0x80
-        let table = Array("0123456789ABCDEF")
-        var text = ""
-        for (index, byte) in bytes.enumerated() {
-            if index == 4 || index == 6 || index == 8 || index == 10 {
-                text.append("-")
-            }
-            text.append(table[Int(byte >> 4)])
-            text.append(table[Int(byte & 0x0F)])
-        }
-        self = UUID(uuidString: text)!
+        // Dựng thẳng từ 16 byte, không qua chuỗi (TR.1: không ép mở `!`); cùng kết quả như trước.
+        let b = bytes
+        let uuid: uuid_t = (
+            b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]
+        )
+        self = UUID(uuid: uuid)
     }
 
     private static func fnv1a(_ bytes: String.UTF8View, seed: UInt64) -> UInt64 {

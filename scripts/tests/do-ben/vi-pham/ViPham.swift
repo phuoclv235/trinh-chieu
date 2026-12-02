@@ -1,0 +1,19 @@
+// Tệp mẫu vi phạm cho scripts/tests/lint-do-ben-test.sh. Mỗi dòng có "VI PHẠM" phải bị báo đúng một lần.
+import Foundation
+
+final class Mau {
+    unowned let owner: AnyObject  // VI PHẠM
+    init(owner: AnyObject) { self.owner = owner }
+
+    func chay(data: Data, items: [String: Int], any: Any) throws -> Int {
+        let value = try! JSONSerialization.jsonObject(with: data)  // VI PHẠM
+        let number = items["a"]!  // VI PHẠM
+        let text = String(describing: value).randomElement()!  // VI PHẠM
+        let cast = any as! Int  // VI PHẠM
+        precondition(number > 0)  // VI PHẠM
+        if cast < 0 { preconditionFailure("âm") }  // VI PHẠM
+        if text == "x" { fatalError("x") }  // VI PHẠM
+        let url = URL(string: "https://" + "a.b")!  // VI PHẠM
+        return number + cast + url.path.count
+    }
+}

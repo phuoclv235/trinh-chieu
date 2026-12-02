@@ -12,6 +12,8 @@ import Foundation
 /// - Lớp nền phủ vùng `background` (theo `fit` của vùng, mặc định `fill`; riêng trang media đơn thì `fit`). Video
 ///   nền giữ `playbackID` chừng nào lớp nền còn cùng nguồn (`origin`) và cùng media, nên đổi trang chữ cùng nền
 ///   không làm video chạy lại từ đầu.
+/// - Media ghim từ khung Media (T1.17): ghim ở lớp nền thì thay nền theo trang, video chạy từ lúc ghim; ghim ở lớp
+///   phủ thì thêm lớp `overlay` trên lớp trang, dưới phụ đề.
 /// - Lớp trang: phần tử theo thứ tự; chữ có ô mẫu lấy khung và kiểu của ô rồi áp phần đè; chữ không ô mẫu lấy khung
 ///   của phần tử và kiểu `body` của mẫu áp phần đè. Media không còn trên đĩa thì bỏ phần tử và ghi log một lần.
 /// - Chuyển cảnh là của mẫu.
@@ -34,9 +36,16 @@ import Foundation
     private let log: any LogSink
     private let calendar: Calendar
     /// Lần phát video nền đang dùng.
-    private var backgroundPlayback: BackgroundPlayback?
+    var backgroundPlayback: BackgroundPlayback?
     /// Media đã báo mất, để không ghi log lặp lại mỗi giây.
     private var reportedMissingMedia: Set<MediaID> = []
+    /// Giây còn lại của video đang phát, do bộ phát báo về (TD.5 PR 2). `nil`: chưa biết, thẻ `{{video}}` rỗng.
+    public var videoRemaining: Double?
+    /// Giây còn lại của bản nhạc ở lớp Âm thanh, do bộ phát báo về. `nil`: chưa biết, thẻ `{{audio}}` rỗng.
+    public var audioRemaining: Double?
+    /// Dữ liệu của lần dựng đang chạy, để tính chữ động. Ngữ cảnh đầy đủ chỉ dựng khi gặp ô chữ có thẻ.
+    private var dynamicInput: (state: ShowState, live: LiveContext, provider: any ShowContentProvider, now: Date)?
+    private var dynamicContext: DynamicContext?
 
     /// - Parameters:
     ///   - log: nơi ghi media bị mất.
@@ -50,6 +59,12 @@ import Foundation
 
     public func resolve(state: ShowState, provider: any ShowContentProvider, now: Date) -> ScenePublication {
         let live = LiveContext(state: state, provider: provider)
+        dynamicInput = (state, live, provider, now)
+        dynamicContext = nil
+        defer {
+            dynamicInput = nil
+            dynamicContext = nil
+        }
         let theme = provider.theme(live.sequence?.themeID)
         let programLook = activeLook(for: .program, state: state, provider: provider, theme: theme)
         let base = outputScene(
@@ -91,6 +106,17 @@ import Foundation
         look: OutputLook, state: ShowState, live: LiveContext, theme: Theme, provider: any ShowContentProvider,
         now: Date, showsInputs: Bool
     ) -> RenderScene {
+        if Self.usesLayers(look) {
+            let layers = layeredLayers(
+                look: look, state: state, live: live, theme: theme, provider: provider, now: now,
+                showsInputs: showsInputs)
+            guard !layers.isEmpty else {
+                var scene = RenderScene.empty(canvas: look.canvasSize)
+                scene.transition = theme.transition
+                return scene
+            }
+            return RenderScene(canvasSize: look.canvasSize, layers: layers, transition: theme.transition)
+        }
         let canvas = look.canvasSize
         var background = state.layers[.background]
         var input: InputRef?
@@ -116,16 +142,17 @@ import Foundation
             let frame = region.frame.pixelRect(in: canvas)
             switch region.component {
             case .background:
-                guard case .background(let pageBackground, let origin)? = background else {
+                guard let source = Self.backgroundSource(background, state: state, now: now) else {
                     continue
                 }
+                let (pageBackground, origin, startedAt) = source
                 if let inputFrame, inputFrame == PixelRect(size: canvas) {
                     // Nguồn phủ kín: không cần vẽ nền trang bên dưới.
                     continue
                 }
                 let layer = backgroundLayer(
-                    pageBackground, origin: origin, frame: frame, fit: region.fit,
-                    startedAt: state.live?.wentLiveAt ?? now, muted: state.mediaMuted, provider: provider)
+                    pageBackground, origin: origin, frame: frame, fit: region.fit, startedAt: startedAt,
+                    muted: state.mediaMuted, provider: provider)
                 guard var layer else {
                     continue
                 }
@@ -142,7 +169,10 @@ import Foundation
                 }
                 layers.append(layer)
             case .input(let id):
-                guard let input, let inputFrame, let inputContentID, input.id == id else {
+                // Nguồn đặt ở nhiều vùng (TB.3): bản này chỉ vẽ vùng đầu tiên; vùng sau vẽ từ TB.3 PR 2.
+                guard let input, let inputFrame, let inputContentID, input.id == id,
+                    look.region(for: region.component)?.id == region.id
+                else {
                     continue
                 }
                 let item = RenderItem.input(input, frame: inputFrame, fit: region.fit)
@@ -167,6 +197,9 @@ import Foundation
             case .captions:
                 // Phụ đề thêm sau cùng (`addCaptions`).
                 continue
+            case .foreground, .image, .color:
+                // Lớp phủ theo vùng, lớp ảnh, mảng màu: vẽ từ TB.3 PR 2.
+                continue
             }
         }
         if let input, let inputFrame, let inputContentID, look.region(for: .input(input.id)) == nil {
@@ -178,12 +211,57 @@ import Foundation
                 layers.insert(RenderLayer(kind: .background, contentID: inputContentID, items: [item]), at: 0)
             }
         }
+        if let overlay = overlayLayer(state: state, look: look, provider: provider) {
+            layers.append(overlay)
+        }
         guard !layers.isEmpty else {
             var scene = RenderScene.empty(canvas: canvas)
             scene.transition = theme.transition
             return scene
         }
         return RenderScene(canvasSize: canvas, layers: layers, transition: theme.transition)
+    }
+
+    /// Nền cần vẽ ở vùng `background`: nền theo trang (video tính từ lúc trang lên màn), hoặc media ghim từ khung Media
+    /// (T1.17; mã gốc riêng cho mỗi lần ghim, video tính từ lúc ghim nên đổi trang không phát lại).
+    static func backgroundSource(
+        _ layer: LayerState?, state: ShowState, now: Date
+    ) -> (SlideBackground, origin: UUID, startedAt: Date)? {
+        switch layer {
+        case .background(let value, let origin)?:
+            return (value, origin, state.live?.wentLiveAt ?? now)
+        case .media(let id, let since)?:
+            return (.media(id), pinnedOrigin(id, since: since, layer: .background), since)
+        default:
+            return nil
+        }
+    }
+
+    /// Mã gốc của một lần ghim media vào lớp: làm `contentID` của lớp và `playbackID` của video.
+    static func pinnedOrigin(_ id: MediaID, since: Date, layer: LayerKind) -> UUID {
+        UUID(hashing: "pin:\(layer.rawValue):\(id.rawValue):\(stamp(since))")
+    }
+
+    /// Lớp phủ (T1.17): media ghim nằm trên lớp chữ, dưới phụ đề; phủ kín khung vẽ theo kiểu "vừa khung" (giữ tỉ lệ,
+    /// giữ trong suốt). Vùng `foreground` của Cảnh đầu ra thuộc TB.3. Media không còn trên đĩa thì bỏ lớp và ghi log.
+    func overlayLayer(
+        state: ShowState, look: OutputLook, provider: any ShowContentProvider, frame: PixelRect? = nil,
+        fit: ContentFit = .fit
+    ) -> RenderLayer? {
+        guard case .media(let id, let since)? = state.layers[.overlay], let url = locate(id, provider: provider) else {
+            return nil
+        }
+        let frame = frame ?? PixelRect(size: look.canvasSize)
+        let origin = Self.pinnedOrigin(id, since: since, layer: .overlay)
+        let item: RenderItem
+        if Self.isVideo(url) {
+            let video = VideoRef(
+                media: MediaRef(id: id), loop: true, muted: state.mediaMuted, playbackID: origin, startedAt: since)
+            item = .video(video, frame: frame, fit: fit)
+        } else {
+            item = .image(MediaRef(id: id), frame: frame, fit: fit)
+        }
+        return RenderLayer(kind: .overlay, contentID: Self.contentID(origin, in: look), items: [item])
     }
 
     /// Cảnh đầu ra đang áp cho `target`. Bố cục dựng sẵn dùng khung vẽ đặt cho đầu ra, không đặt thì khung vẽ của
@@ -222,7 +300,7 @@ import Foundation
         return UUID(hashing: "look:\(look.id.uuidString):\(origin.uuidString)")
     }
 
-    private func backgroundLayer(
+    func backgroundLayer(
         _ background: SlideBackground, origin: UUID, frame: PixelRect, fit regionFit: ContentFit, startedAt: Date,
         muted forceMuted: Bool, provider: any ShowContentProvider
     ) -> RenderLayer? {
@@ -269,7 +347,7 @@ import Foundation
         return playback
     }
 
-    private func slideItems(
+    func slideItems(
         _ slide: Slide, theme: Theme, wentLiveAt: Date, muted forceMuted: Bool, provider: any ShowContentProvider
     ) -> [RenderItem] {
         var items: [RenderItem] = []
@@ -312,17 +390,20 @@ import Foundation
             frame = element.frame
         }
         let style = element.style.map { base.style.applying($0) } ?? base.style
-        guard !element.text.allSatisfy(\.isWhitespace) else {
+        let text = dynamic(element.text)
+        guard !text.allSatisfy(\.isWhitespace) else {
             return nil
         }
-        let string = Self.transformed(element.text, style.transform)
-        let block = TextBlock(
-            string: string, style: ResolvedTextStyle(style), autoFit: style.autoFit, maxLines: style.maxLines)
+        let string = Self.transformed(text, style.transform)
+        var resolved = ResolvedTextStyle(style)
+        // Ô chữ có thẻ thời gian: chữ số đều để chữ không nhảy ngang mỗi giây.
+        resolved.tabularDigits = DynamicText.hasTimeTags(element.text)
+        let block = TextBlock(string: string, style: resolved, autoFit: style.autoFit, maxLines: style.maxLines)
         return .text(block, frame: frame)
     }
 
     /// Đường dẫn của media, hoặc `nil` và ghi log (một lần cho tới khi media có lại).
-    private func locate(_ id: MediaID, provider: any ShowContentProvider) -> URL? {
+    func locate(_ id: MediaID, provider: any ShowContentProvider) -> URL? {
         guard let url = provider.mediaURL(id) else {
             if reportedMissingMedia.insert(id).inserted {
                 log.log(.warning, "Media \(id.rawValue) không còn trên đĩa, bỏ khỏi cảnh.", category: "SceneResolver")
@@ -360,13 +441,13 @@ import Foundation
                 title = Self.inputLabel(input.id) + " · " + title
             }
             items.append(StageLayout.text(title, .title))
-            items.append(StageLayout.text(Self.plainText(of: entry.slide), .current))
+            items.append(StageLayout.text(dynamic(Self.plainText(of: entry.slide)), .current))
             if let upcoming = upcomingText(sequence: sequence, index: index, provider: provider) {
                 items.append(StageLayout.text(upcoming, .next, above: captionRegion))
             }
             if captionRegion == nil {
                 // Có phụ đề trên màn hình nhắc thì vùng ghi chú nhường chỗ.
-                items.append(StageLayout.text(entry.slide.notes, .notes))
+                items.append(StageLayout.text(dynamic(entry.slide.notes), .notes))
             }
         } else {
             contentID = StageLayout.idleContentID
@@ -386,7 +467,7 @@ import Foundation
         let content = RenderLayer(kind: .slide, contentID: contentID, items: items)
         let clock = RenderLayer(
             kind: .overlay, contentID: StageLayout.clockContentID,
-            items: [StageLayout.text(clockText(now), .clock)])
+            items: [StageLayout.text(dynamic(Self.stageClockTag), .clock)])
         var layers = [background, content, clock]
         if let captionRegion {
             let layer = Self.captionLayer(
@@ -440,9 +521,12 @@ import Foundation
             return
         }
         let look = activeLook(for: target, state: state, provider: provider, theme: theme)
-        let layer = Self.captionLayer(
+        var layer = Self.captionLayer(
             lines, style: state.captions.style(for: target), frame: frame, canvas: scene.canvasSize, theme: theme,
             contentID: Self.contentID(Self.captionContentID(target), in: look))
+        if target != .stage, Self.usesLayers(look), let region = look.region(for: .captions) {
+            layer = Self.styled(layer, region: region, frame: frame, canvas: scene.canvasSize)
+        }
         scene.layers.append(layer)
     }
 
@@ -524,9 +608,82 @@ import Foundation
         return nil
     }
 
-    private func clockText(_ date: Date) -> String {
-        let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
-        return [parts.hour, parts.minute, parts.second].map { Self.twoDigits($0 ?? 0) }.joined(separator: ":")
+    /// Đồng hồ màn hình nhắc đi qua cùng đường chữ động với mọi ô chữ.
+    static let stageClockTag = "{{clock:HH:mm:ss}}"
+
+    // MARK: - Chữ động
+
+    /// Chuỗi đã thay thẻ chữ động (TD.5). Chuỗi không có thẻ trả nguyên, không tốn gì thêm.
+    func dynamic(_ text: String) -> String {
+        guard DynamicText.mayContainTags(text) else {
+            return text
+        }
+        guard let context = currentDynamicContext() else {
+            return text
+        }
+        return DynamicText.resolve(text, context: context)
+    }
+
+    private func currentDynamicContext() -> DynamicContext? {
+        if let dynamicContext {
+            return dynamicContext
+        }
+        guard let input = dynamicInput else {
+            return nil
+        }
+        let context = makeDynamicContext(
+            state: input.state, live: input.live, provider: input.provider, now: input.now)
+        dynamicContext = context
+        return context
+    }
+
+    private func makeDynamicContext(
+        state: ShowState, live: LiveContext, provider: any ShowContentProvider, now: Date
+    ) -> DynamicContext {
+        var context = DynamicContext(
+            now: now, calendar: calendar, timers: state.timers, videoRemaining: videoRemaining,
+            audioRemaining: audioRemaining)
+        if let planID = state.activePlanID, let plan = provider.plan(planID) {
+            context.plannedStart = Self.plannedStart(of: plan, calendar: calendar)
+        }
+        guard let sequence = live.sequence, let index = live.index, state.live != nil else {
+            return context
+        }
+        context.itemTitle = sequence.title
+        context.slidePosition = (index, sequence.slides.count)
+        switch sequence.source {
+        case .scripture(_, let reference):
+            context.reference = reference
+        case .planItem(let planID, let itemID):
+            let plan = provider.plan(planID)
+            if case .scripture(let item)? = plan?.items.first(where: { $0.id == itemID }) {
+                context.reference = item.reference
+            }
+            if let plan, let position = plan.items.firstIndex(where: { $0.id == itemID }) {
+                for item in plan.items[(position + 1)...] where item.isLiveable {
+                    let source = LiveSource.planItem(planID: planID, itemID: item.id)
+                    if let upcoming = provider.sequence(for: source) {
+                        context.nextTitle = upcoming.title
+                        break
+                    }
+                }
+            }
+        case .presentation, .media:
+            break
+        }
+        return context
+    }
+
+    /// Giờ bắt đầu của chương trình: ngày `yyyy-MM-dd` cộng giờ `HH:mm`, theo múi giờ của bộ dựng. Sai dạng: `nil`.
+    static func plannedStart(of plan: ServicePlan, calendar: Calendar) -> Date? {
+        let day = plan.date.split(separator: "-").compactMap { Int($0) }
+        guard day.count == 3, let time = plan.plannedStart?.split(separator: ":").compactMap({ Int($0) }),
+            time.count == 2, (0..<24).contains(time[0]), (0..<60).contains(time[1])
+        else {
+            return nil
+        }
+        let components = DateComponents(year: day[0], month: day[1], day: day[2], hour: time[0], minute: time[1])
+        return calendar.date(from: components)
     }
 
     // MARK: - Tiện ích
@@ -572,7 +729,7 @@ import Foundation
 }
 
 /// Lần phát video nền: giữ nguyên khi lớp nền không đổi nguồn và media.
-private struct BackgroundPlayback {
+struct BackgroundPlayback {
     var origin: UUID
     var mediaID: MediaID
     var playbackID: UUID
@@ -580,7 +737,7 @@ private struct BackgroundPlayback {
 }
 
 /// Chuỗi và vị trí của trang đang chiếu, tra một lần cho cả hai cảnh.
-@MainActor private struct LiveContext {
+@MainActor struct LiveContext {
     var sequence: SlideSequence?
     var index: Int?
 

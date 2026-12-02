@@ -1,6 +1,5 @@
 import CoreModel
 import Foundation
-import Synchronization
 
 #if canImport(Glibc)
     import Glibc
@@ -95,6 +94,7 @@ struct LibraryLayout: Sendable {
 enum FileTimestamp {
     private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
+        // do-ben: cho phép, múi giờ GMT+0 luôn có
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
         return calendar
     }()
@@ -199,7 +199,7 @@ private func posixRename(_ source: String, _ destination: String) -> Int32 {
 /// ghi trên đĩa luôn theo thứ tự lưu trong bộ nhớ dù các lần ghi chạy song song ngoài luồng chính. Xoá và khôi
 /// phục cũng đi qua khoá này để không có lần ghi nào dựng lại tệp vừa chuyển vào thùng rác.
 final class WriteGate: Sendable {
-    private let generations = Mutex<[String: UInt64]>([:])
+    private let generations = LockedValue<[String: UInt64]>([:])
 
     /// Cấp thế hệ mới cho đường dẫn; mọi lần ghi đã cấp trước đó trở thành cũ.
     func reserve(_ path: String) -> UInt64 {
@@ -237,6 +237,7 @@ extension Presentation: VersionedDocument {}
 extension Theme: VersionedDocument {}
 extension ServicePlan: VersionedDocument {}
 extension OutputLook: VersionedDocument {}
+extension PlanTemplate: VersionedDocument {}
 extension MediaAssetInfo: VersionedDocument {}
 extension LibraryInfo: VersionedDocument {}
 extension PortableBundleManifest: VersionedDocument {}

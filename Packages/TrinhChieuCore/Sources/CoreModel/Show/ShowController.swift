@@ -15,6 +15,10 @@ public enum IgnoreReason: Sendable, Equatable {
     case atStart
     case frozen
     case nothingLive
+    /// Đang Khoá khi đang nhóm (TD.2).
+    case locked
+    /// Đang Tập dượt: lệnh làm phát ra tiếng bị giữ lại, không ra loa hội trường (T1.18).
+    case rehearsal
 }
 
 /// Lõi điều phối: nhận `ShowCommand`, đổi `ShowState`, dựng cảnh và giao cho đầu ra.
@@ -26,6 +30,17 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private let resolver: any SceneResolving
     @ObservationIgnored private let log: any ServiceLogSink
     @ObservationIgnored private let clock: any ShowClock
+    @ObservationIgnored private let audioSink: (any AudioSink)?
+    /// Sổ trạng thái (TR.2): nhận trạng thái sau mỗi lệnh có tác dụng, ghi ra đĩa ở nền. `nil` là không ghi.
+    @ObservationIgnored private let journal: (any ShowJournaling)?
+
+    /// Giây mờ chéo khi một bản mới thay bản đang phát bằng lệnh (T1.18).
+    public static let audioCrossfade: Double = 1
+
+    /// Lớp Âm thanh của lần giao cuối cho `audioSink`.
+    @ObservationIgnored private var deliveredAudio: AudioLayerState?
+    /// Mờ chéo cho lần giao kế tiếp; đặt khi một bản mới thay bản đang phát.
+    @ObservationIgnored private var pendingCrossfade: Double = 0
 
     /// Cảnh đầu ra chính của lần xuất cuối ra đầu ra (giữ khi đóng băng hoặc tập dượt).
     @ObservationIgnored public private(set) var lastProgramPublished: RenderScene?
@@ -33,11 +48,18 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored public private(set) var lastBroadcastPublished: RenderScene?
     /// Cảnh màn hình nhắc của lần dựng cuối, chưa đóng số `revision`; dùng để biết nhịp đồng hồ có đổi gì không.
     @ObservationIgnored private var lastResolvedStage: RenderScene?
+    /// Cảnh đầu ra chính và cửa sổ phát của lần dựng cuối, bỏ chuyển cảnh: nhịp đồng hồ so để biết chữ động (TD.5)
+    /// có thật sự đổi chữ không.
+    @ObservationIgnored private var lastResolvedProgram: RenderScene?
+    @ObservationIgnored private var lastResolvedBroadcast: RenderScene?
     @ObservationIgnored private var revision: UInt64 = 0
+    /// Chuyển cảnh riêng cho lần xuất ngay sau lệnh xoá (TD.3): mờ chéo theo thời lượng xoá, hoặc cắt. Dùng một lần.
+    @ObservationIgnored private var pendingTransition: TransitionSpec?
 
     public init(
         provider: any ShowContentProvider, sink: any SceneSink, resolver: any SceneResolving,
-        log: any ServiceLogSink, clock: any ShowClock, state: ShowState = ShowState()
+        log: any ServiceLogSink, clock: any ShowClock, state: ShowState = ShowState(),
+        audioSink: (any AudioSink)? = nil, journal: (any ShowJournaling)? = nil
     ) {
         self.provider = provider
         self.sink = sink
@@ -45,6 +67,9 @@ public enum IgnoreReason: Sendable, Equatable {
         self.log = log
         self.clock = clock
         self.state = state
+        self.audioSink = audioSink
+        self.journal = journal
+        deliveredAudio = state.audio
         clock.startTicking { [weak self] in
             self?.tick()
         }
@@ -65,8 +90,16 @@ public enum IgnoreReason: Sendable, Equatable {
         case .loadPlan, .selectItem:
             // Không đụng đầu ra: chỉ ô xem trước cập nhật.
             publishPreviewOnly()
+        case .setLocked, .playAudio, .setAudioPaused, .stopAudio, .seekAudio, .setAudioQueue, .advanceAudio:
+            // Khoá và lớp Âm thanh không đổi hình nào.
+            break
         default:
             publish()
+        }
+        deliverAudio()
+        if !command.isCaptionText {
+            // Chữ phụ đề không vào ảnh chụp: khỏi đưa sổ trạng thái nhiều lần mỗi giây.
+            journal?.record(state)
         }
         return result
     }
@@ -77,6 +110,7 @@ public enum IgnoreReason: Sendable, Equatable {
             return
         }
         state.settings = settings
+        journal?.record(state)
     }
 
     /// Phụ đề nên nghỉ: mục đang chiếu là bài hát. Dịch vụ phiên dịch (TP.2) đọc cờ này để tự nghỉ; lõi không tắt gì.
@@ -91,9 +125,24 @@ public enum IgnoreReason: Sendable, Equatable {
 
     /// Nhịp mỗi giây: dựng lại cảnh và chỉ xuất khi màn hình nhắc đổi (ví dụ đồng hồ).
     public func tick() {
-        let publication = resolver.resolve(state: state, provider: provider, now: clock.now)
-        guard publication.stage != lastResolvedStage else {
+        let audioBefore = state.audio
+        expireAudioFade()
+        if let journal, state.audio != audioBefore || state.audio.map({ !$0.isPaused }) == true {
+            // Nhạc đang phát: sổ ghi lại định kỳ để vị trí khi mở lại sát lúc crash.
+            journal.record(state)
+        }
+        var publication = resolver.resolve(state: state, provider: provider, now: clock.now)
+        // Chữ động (TD.5): chỉ xuất lại khi chuỗi kết quả thật sự đổi; cảnh không có thẻ thì giống hệt lần trước.
+        let outputsChanged =
+            Self.withoutTransition(publication.program) != lastResolvedProgram
+            || Self.withoutTransition(publication.broadcast) != lastResolvedBroadcast
+        guard outputsChanged || publication.stage != lastResolvedStage else {
             return
+        }
+        if outputsChanged {
+            // Đồng hồ nhảy số luôn cắt, không mờ chéo.
+            publication.program.transition = .cut
+            publication.broadcast.transition = .cut
         }
         deliver(publication)
     }
@@ -103,6 +152,9 @@ public enum IgnoreReason: Sendable, Equatable {
     private func apply(_ command: ShowCommand) -> CommandResult {
         switch command {
         case .loadPlan(let planID):
+            guard !state.isLocked || planID == state.activePlanID else {
+                return .ignored(.locked)
+            }
             state.activePlanID = planID
             state.selected = nil
             return .applied
@@ -122,8 +174,8 @@ public enum IgnoreReason: Sendable, Equatable {
             return next()
         case .previous:
             return previous()
-        case .clearLayer(let layer):
-            return clearLayer(layer)
+        case .clearLayer(let layer, let fade):
+            return clearLayer(layer, fade: fade)
         case .clearAll:
             return clearAll()
         case .setFreeze(let enabled):
@@ -145,7 +197,284 @@ public enum IgnoreReason: Sendable, Equatable {
             return setInputLive(id, enabled: enabled)
         case .setMediaMuted(let enabled):
             return setMediaMuted(enabled)
+        case .setLocked(let enabled):
+            if state.isLocked != enabled {
+                log.record(ServiceLogEvent(at: clock.now, type: .lock, enabled: enabled))
+            }
+            state.isLocked = enabled
+            return .applied
+        case .playAudio, .setAudioPaused, .stopAudio, .seekAudio, .setAudioQueue, .advanceAudio:
+            return applyAudio(command)
+        case .setLayerMedia(let layer, let media):
+            return setLayerMedia(layer, media: media)
+        case .setTimer, .startTimer, .pauseTimer, .resetTimer:
+            return applyTimer(command)
         }
+    }
+
+    // MARK: - Đồng hồ
+
+    /// Lệnh Đồng hồ (TD.5). Đóng băng và Tập dượt không chặn: đồng hồ là công cụ của người trực, hình trên đầu ra vẫn
+    /// đứng khi đóng băng. Lần xuất sau lệnh là cắt, không mờ chéo.
+    private func applyTimer(_ command: ShowCommand) -> CommandResult {
+        let now = clock.now
+        switch command {
+        case .setTimer(let slot, let setup):
+            guard TimerState.slots.contains(slot), let valid = setup.validated else {
+                return .ignored(.notFound)
+            }
+            state.timers[slot] = TimerState(setup: valid)
+        case .startTimer(let slot):
+            guard TimerState.slots.contains(slot), var timer = state.timers[slot] else {
+                return .ignored(.notFound)
+            }
+            guard !timer.isRunning else {
+                return .ignored(.nothingLive)
+            }
+            timer.startedAt = now
+            state.timers[slot] = timer
+        case .pauseTimer(let slot):
+            guard TimerState.slots.contains(slot), var timer = state.timers[slot] else {
+                return .ignored(.notFound)
+            }
+            guard timer.isRunning else {
+                return .ignored(.nothingLive)
+            }
+            timer.accumulated = timer.elapsed(at: now)
+            timer.startedAt = nil
+            state.timers[slot] = timer
+        case .resetTimer(let slot):
+            guard TimerState.slots.contains(slot), var timer = state.timers[slot] else {
+                return .ignored(.notFound)
+            }
+            timer.startedAt = nil
+            timer.accumulated = 0
+            state.timers[slot] = timer
+        default:
+            return .ignored(.notLiveable)
+        }
+        pendingTransition = .cut
+        return .applied
+    }
+
+    // MARK: - Ghim media (khung Media)
+
+    /// Ghim media vào lớp nền hoặc lớp phủ, hoặc bỏ ghim (`media` là `nil`). Ghim lại đúng media đang ghim thì giữ lần
+    /// phát. Ghim media thay nguồn vào đang ghim và ngược lại; nền theo trang vẫn tính bên dưới để trả lại khi bỏ ghim.
+    private func setLayerMedia(_ layer: LayerKind, media: MediaID?) -> CommandResult {
+        guard layer == .background || layer == .overlay else {
+            return .ignored(.notLiveable)
+        }
+        if let media {
+            guard let url = provider.mediaURL(media) else {
+                return .ignored(.notFound)
+            }
+            guard let kind = MediaKind(fileExtension: url.pathExtension), kind != .audio else {
+                return .ignored(.notLiveable)
+            }
+        }
+        let now = clock.now
+        let current = state.layers[layer]
+        if let media {
+            if case .media(media, _)? = current {
+                state.releasedBackgroundOverride = nil
+                return .applied
+            }
+            if layer == .background {
+                if !state.isBackgroundPinned {
+                    state.backgroundUnderInput = current
+                }
+                state.pinnedInput = nil
+            }
+            state.layers[layer] = .media(media, startedAt: now)
+        } else {
+            guard case .media? = current else {
+                return .ignored(.nothingLive)
+            }
+            if layer == .background {
+                state.layers[.background] = state.backgroundUnderInput
+                state.backgroundUnderInput = nil
+            } else {
+                state.layers[.overlay] = nil
+            }
+        }
+        state.releasedBackgroundOverride = nil
+        log.record(ServiceLogEvent(at: now, type: .layerMedia, layer: layer, mediaID: media))
+        return .applied
+    }
+
+    /// Sang mục khác mà trang lên màn có nền riêng: nhả nền ghim để trang hiện đúng nền của nó; giao diện mời "Ghim
+    /// lại" (``ShowState/releasedBackgroundOverride``).
+    private func releasePinnedBackground(for slide: Slide, sourceChanged: Bool) {
+        guard sourceChanged else {
+            return
+        }
+        state.releasedBackgroundOverride = nil
+        guard case .media(let media, _)? = state.layers[.background], slide.background.kind != .none else {
+            return
+        }
+        state.layers[.background] = state.backgroundUnderInput
+        state.backgroundUnderInput = nil
+        state.releasedBackgroundOverride = media
+        log.record(ServiceLogEvent(at: clock.now, type: .layerMedia, layer: .background))
+    }
+
+    // MARK: - Lớp Âm thanh
+
+    /// Lệnh lớp Âm thanh. Đóng băng không ảnh hưởng; Tập dượt giữ lại lệnh làm phát ra tiếng (phát, phát tiếp).
+    private func applyAudio(_ command: ShowCommand) -> CommandResult {
+        let now = clock.now
+        switch command {
+        case .playAudio(let mediaID, let loop):
+            guard provider.mediaURL(mediaID) != nil else {
+                return .ignored(.notFound)
+            }
+            guard isAudio(mediaID) else {
+                return .ignored(.notLiveable)
+            }
+            guard !state.isRehearsal else {
+                return .ignored(.rehearsal)
+            }
+            startAudio(mediaID, loop: loop, autoPlayItemID: nil, crossfade: true)
+        case .setAudioPaused(let paused):
+            guard var audio = state.audio else {
+                return .ignored(.nothingLive)
+            }
+            guard paused || !state.isRehearsal else {
+                return .ignored(.rehearsal)
+            }
+            if audio.isPaused != paused {
+                audio.offset = audio.position(at: now)
+                audio.startedAt = now
+                audio.isPaused = paused
+                state.audio = audio
+            }
+        case .stopAudio(let fade):
+            guard state.audio != nil || !state.audioQueue.isEmpty else {
+                return .ignored(.nothingLive)
+            }
+            state.audioQueue = []
+            if let audio = state.audio {
+                log.record(ServiceLogEvent(at: now, type: .audioStop, mediaID: audio.mediaID))
+            }
+            fadeOutAudio(fade)
+        case .seekAudio(let position):
+            guard var audio = state.audio else {
+                return .ignored(.nothingLive)
+            }
+            // TR.1: vị trí không phải số hữu hạn (từ remote hay tệp hỏng) thì bỏ qua, không để mốc phát vô cực.
+            guard position.isFinite else {
+                return .ignored(.notLiveable)
+            }
+            audio.offset = max(0, position)
+            audio.startedAt = now
+            state.audio = audio
+        case .setAudioQueue(let queue):
+            let playable = queue.filter { isAudio($0) }
+            state.audioQueue = Array(playable.prefix(ShowState.maxAudioQueue))
+        case .advanceAudio(let playbackID):
+            guard let audio = state.audio, audio.playbackID == playbackID else {
+                return .ignored(.nothingLive)
+            }
+            advanceAudio(after: audio)
+        default:
+            return .ignored(.notLiveable)
+        }
+        return .applied
+    }
+
+    /// Bản đang phát đã hết: lấy bản đầu hàng chờ (không mờ chéo); bật lặp thì bản vừa hết xuống cuối hàng, hàng
+    /// trống thì phát lại chính nó. Đang mờ dần, hoặc hết hàng mà không lặp: lớp trống.
+    private func advanceAudio(after audio: AudioLayerState) {
+        guard audio.fadeOutUntil == nil else {
+            state.audio = nil
+            return
+        }
+        if !state.audioQueue.isEmpty {
+            let next = state.audioQueue.removeFirst()
+            if audio.loop {
+                state.audioQueue.append(audio.mediaID)
+            }
+            startAudio(next, loop: audio.loop, autoPlayItemID: nil, crossfade: false)
+        } else if audio.loop {
+            startAudio(audio.mediaID, loop: true, autoPlayItemID: audio.autoPlayItemID, crossfade: false)
+        } else {
+            state.audio = nil
+        }
+    }
+
+    /// Bắt đầu một lần phát mới. `crossfade`: thay bản đang phát bằng mờ chéo.
+    private func startAudio(_ mediaID: MediaID, loop: Bool, autoPlayItemID: UUID?, crossfade: Bool) {
+        let now = clock.now
+        if crossfade, state.audio != nil {
+            pendingCrossfade = Self.audioCrossfade
+        }
+        state.audio = AudioLayerState(mediaID: mediaID, startedAt: now, loop: loop, autoPlayItemID: autoPlayItemID)
+        log.record(ServiceLogEvent(at: now, type: .audioPlay, itemID: autoPlayItemID, mediaID: mediaID))
+    }
+
+    /// Thời lượng mờ dần âm thanh tối đa.
+    static let maxAudioFade: TimeInterval = 60
+
+    /// Mờ dần rồi để lớp trống; `fade` không dương, không hữu hạn hoặc đang tạm dừng thì cắt ngay. Không đụng hàng
+    /// chờ.
+    private func fadeOutAudio(_ fade: Double) {
+        guard var audio = state.audio else {
+            return
+        }
+        guard fade.isFinite, fade > 0, !audio.isPaused else {
+            state.audio = nil
+            return
+        }
+        // TR.1: thời lượng mờ quá lớn (remote gửi sai) cũng phải kết thúc trong một phút.
+        let until = clock.now.addingTimeInterval(min(fade, Self.maxAudioFade))
+        audio.fadeOutUntil = min(audio.fadeOutUntil ?? until, until)
+        state.audio = audio
+    }
+
+    /// Media có trong thư viện và là tệp âm thanh (theo phần mở rộng).
+    private func isAudio(_ mediaID: MediaID) -> Bool {
+        guard let url = provider.mediaURL(mediaID) else {
+            return false
+        }
+        return MediaKind(fileExtension: url.pathExtension) == .audio
+    }
+
+    /// Mờ dần đã xong: lớp trống.
+    private func expireAudioFade() {
+        guard let until = state.audio?.fadeOutUntil, until <= clock.now else {
+            return
+        }
+        state.audio = nil
+        deliverAudio()
+    }
+
+    /// Nhạc của mục khi lên màn (gọi trong `goLive`): rời mục đã tự phát nhạc thì nhạc đó mờ dần; vào mục khác có
+    /// nhạc tự phát thì phát nó (thay bản đang phát bằng mờ chéo). Vẫn trong cùng mục thì không làm gì.
+    private func followItemAudio(entering itemID: UUID?, planID: UUID?, previousItemID: UUID?) {
+        if let owner = state.audio?.autoPlayItemID, owner != itemID, state.audio?.fadeOutUntil == nil {
+            fadeOutAudio(state.settings.audioFadeDuration)
+        }
+        guard let itemID, let planID, itemID != previousItemID, !state.isRehearsal else {
+            return
+        }
+        guard let audio = provider.plan(planID)?.items.first(where: { $0.id == itemID })?.audio, audio.autoPlay,
+            isAudio(audio.mediaID)
+        else {
+            return
+        }
+        startAudio(audio.mediaID, loop: audio.loop, autoPlayItemID: itemID, crossfade: true)
+    }
+
+    /// Giao lớp Âm thanh cho bộ phát khi nó đổi.
+    private func deliverAudio() {
+        let crossfade = pendingCrossfade
+        pendingCrossfade = 0
+        guard state.audio != deliveredAudio else {
+            return
+        }
+        deliveredAudio = state.audio
+        audioSink?.audioDidChange(state.audio, crossfade: crossfade)
     }
 
     // MARK: - Tiếng media
@@ -176,6 +505,14 @@ public enum IgnoreReason: Sendable, Equatable {
         {
             keys.insert("background:\(origin.uuidString):\(mediaID.rawValue)")
         }
+        for kind in [LayerKind.background, .overlay] {
+            guard case .media(let mediaID, let since)? = state.layers[kind], let url = provider.mediaURL(mediaID),
+                SceneResolver.isVideo(url)
+            else {
+                continue
+            }
+            keys.insert("\(kind.rawValue):\(mediaID.rawValue):\(SceneResolver.stamp(since))")
+        }
         guard case .slide(let slideID)? = state.layers[.slide], let live = state.live,
             let sequence = provider.sequence(for: live.source), let index = sequence.index(of: live),
             sequence.slides[index].slide.id == slideID
@@ -200,7 +537,7 @@ public enum IgnoreReason: Sendable, Equatable {
             guard let ref = provider.inputRef(for: id) else {
                 return .ignored(.notFound)
             }
-            if state.pinnedInput == nil {
+            if !state.isBackgroundPinned {
                 state.backgroundUnderInput = state.layers[.background]
             }
             state.pinnedInput = ref
@@ -217,9 +554,9 @@ public enum IgnoreReason: Sendable, Equatable {
         return .applied
     }
 
-    /// Sửa nền theo trang: đang ghim nguồn vào thì sửa nền nằm dưới nguồn, không thì sửa lớp nền.
+    /// Sửa nền theo trang: đang ghim (nguồn vào hoặc media) thì sửa nền nằm dưới, không thì sửa lớp nền.
     private func updatePageBackground(_ body: (inout LayerState?) -> Void) {
-        if state.pinnedInput == nil {
+        if !state.isBackgroundPinned {
             body(&state.layers[.background])
         } else {
             body(&state.backgroundUnderInput)
@@ -289,17 +626,26 @@ public enum IgnoreReason: Sendable, Equatable {
     private func goLive(_ sequence: SlideSequence, at index: Int) {
         let entry = sequence.slides[index]
         let now = clock.now
+        var previousItemID: UUID?
+        if case .planItem(_, let id)? = state.live?.source {
+            previousItemID = id
+        }
+        let sourceChanged = state.live?.source != sequence.source
         state.live = LivePosition(source: sequence.source, slideIndex: index, slideID: entry.slide.id, wentLiveAt: now)
         state.layers[.slide] = .slide(slideID: entry.slide.id)
         updateBackground(for: entry.slide, themeID: sequence.themeID)
+        releasePinnedBackground(for: entry.slide, sourceChanged: sourceChanged)
         var itemID: UUID?
-        if case .planItem(_, let id) = sequence.source {
+        var planID: UUID?
+        if case .planItem(let plan, let id) = sequence.source {
+            planID = plan
             itemID = id
         }
         let event = ServiceLogEvent(
             at: now, type: .goLive, itemID: itemID, presentationID: entry.presentationID, slideID: entry.slide.id
         )
         log.record(event)
+        followItemAudio(entering: itemID, planID: planID, previousItemID: previousItemID)
     }
 
     /// Trang có nền riêng thì thay lớp nền; không thì giữ nền đang có, lớp nền trống thì dùng nền của mẫu.
@@ -363,11 +709,27 @@ public enum IgnoreReason: Sendable, Equatable {
         return .applied
     }
 
-    private func clearLayer(_ layer: LayerKind) -> CommandResult {
+    /// Xoá một lớp (TD.3): lớp trống ngay trong trạng thái; lần xuất kế tiếp mờ chéo theo thời lượng hiệu lực
+    /// (``ShowSettings/clearFade(_:)``), 0 là cắt. Bấm xoá lần hai khi lớp đã trống mà còn đang mờ: xuất lại cảnh với
+    /// chuyển cảnh cắt (hình về ngay trạng thái đã xoá) và vẫn trả `.ignored(.nothingLive)`.
+    private func clearLayer(_ layer: LayerKind, fade: Double?) -> CommandResult {
         let hadCaptions = layer == .message && !state.captions.frame.isEmpty
         let hadContent = state.layers[layer] != nil || (layer == .slide && state.live != nil) || hadCaptions
         guard hadContent else {
+            if state.isFadingOut(layer, at: clock.now) {
+                state.lastClear = nil
+                pendingTransition = .cut
+                publish()
+            }
             return .ignored(.nothingLive)
+        }
+        let duration = state.settings.clearFade(fade)
+        if duration > 0 {
+            state.lastClear = LayerClear(layer: layer, at: clock.now, duration: duration)
+            pendingTransition = TransitionSpec(kind: .dissolve, duration: duration)
+        } else {
+            state.lastClear = nil
+            pendingTransition = .cut
         }
         state.layers[layer] = nil
         if layer == .slide {
@@ -377,6 +739,7 @@ public enum IgnoreReason: Sendable, Equatable {
             // Xoá nền cũng bỏ ghim nguồn vào; lớp nền để trống như trước. Tiếng media trở lại mặc định.
             state.pinnedInput = nil
             state.backgroundUnderInput = nil
+            state.releasedBackgroundOverride = nil
             state.mediaMuted = false
         }
         if layer == .message {
@@ -388,13 +751,26 @@ public enum IgnoreReason: Sendable, Equatable {
     }
 
     private func clearAll() -> CommandResult {
-        guard !state.layers.isEmpty || state.live != nil || !state.captions.frame.isEmpty else {
+        let hasAudio = state.audio != nil || !state.audioQueue.isEmpty
+        guard !state.layers.isEmpty || state.live != nil || !state.captions.frame.isEmpty || hasAudio else {
+            // Lớp cuối vừa xoá có mờ dần mà còn đang mờ: F1 vẫn phải cắt ngay (TD.3), dù không còn gì để xoá.
+            if let clear = state.lastClear, state.isFadingOut(clear.layer, at: clock.now) {
+                state.lastClear = nil
+                pendingTransition = .cut
+                publish()
+            }
             return .ignored(.nothingLive)
         }
+        // F1 cắt ngay cả hình (TD.3), tiếng và hàng chờ (T1.18).
+        pendingTransition = .cut
+        state.lastClear = nil
+        state.audio = nil
+        state.audioQueue = []
         state.layers = [:]
         state.live = nil
         state.pinnedInput = nil
         state.backgroundUnderInput = nil
+        state.releasedBackgroundOverride = nil
         state.mediaMuted = false
         // Xoá cả chữ phụ đề, không tắt phiên dịch.
         state.captions.frame = CaptionFrameSnapshot()
@@ -453,7 +829,12 @@ public enum IgnoreReason: Sendable, Equatable {
     // MARK: - Xuất cảnh
 
     private func publish() {
-        let publication = resolver.resolve(state: state, provider: provider, now: clock.now)
+        var publication = resolver.resolve(state: state, provider: provider, now: clock.now)
+        if let transition = pendingTransition {
+            pendingTransition = nil
+            publication.program.transition = transition
+            publication.broadcast.transition = transition
+        }
         deliver(publication)
     }
 
@@ -461,6 +842,8 @@ public enum IgnoreReason: Sendable, Equatable {
     /// và xem trước vẫn cập nhật.
     private func deliver(_ resolved: ScenePublication) {
         lastResolvedStage = resolved.stage
+        lastResolvedProgram = Self.withoutTransition(resolved.program)
+        lastResolvedBroadcast = Self.withoutTransition(resolved.broadcast)
         let publication = stamped(resolved)
         if state.isFrozen || state.isRehearsal {
             let program = lastProgramPublished ?? heldEmptyProgram(canvas: publication.program.canvasSize)
@@ -490,6 +873,14 @@ public enum IgnoreReason: Sendable, Equatable {
         return result
     }
 
+    /// Cảnh để so nội dung: bỏ chuyển cảnh và số `revision`.
+    private static func withoutTransition(_ scene: RenderScene) -> RenderScene {
+        var copy = scene
+        copy.transition = .cut
+        copy.revision = 0
+        return copy
+    }
+
     private func heldEmptyProgram(canvas: PixelSize) -> RenderScene {
         var scene = RenderScene.empty(canvas: canvas)
         scene.revision = revision
@@ -498,6 +889,16 @@ public enum IgnoreReason: Sendable, Equatable {
 }
 
 extension ShowCommand {
+    /// Lệnh chỉ đổi chữ phụ đề, thứ không khôi phục (TR.2).
+    fileprivate var isCaptionText: Bool {
+        switch self {
+        case .updateCaptions, .clearCaptions:
+            return true
+        default:
+            return false
+        }
+    }
+
     fileprivate var isMediaMute: Bool {
         if case .setMediaMuted = self {
             return true

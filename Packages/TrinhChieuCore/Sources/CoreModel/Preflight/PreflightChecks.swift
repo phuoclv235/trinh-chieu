@@ -1,0 +1,205 @@
+import Foundation
+
+/// Mục trỏ tới bài, media, bản dịch Kinh Thánh không còn (mức Chặn).
+public struct MissingContentCheck: PreflightCheck {
+    public let name = "content"
+
+    public init() {}
+
+    public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
+        var findings: [PreflightFinding] = []
+        for entry in content.items {
+            let itemID = entry.id
+            switch entry.item {
+            case .presentation(let item) where entry.sequence == nil:
+                findings.append(
+                    PreflightFinding(
+                        kind: .missingDocument, severity: .blocking, planItemID: itemID,
+                        subject: item.presentationID.uuidString))
+            case .scripture(let item) where entry.sequence == nil:
+                if let translations = content.translations, !translations.contains(item.translation) {
+                    findings.append(
+                        PreflightFinding(
+                            kind: .missingTranslation, severity: .blocking, planItemID: itemID,
+                            subject: item.translation))
+                } else {
+                    findings.append(
+                        PreflightFinding(
+                            kind: .unresolvedReference, severity: .blocking, planItemID: itemID,
+                            subject: item.reference))
+                }
+            default:
+                break
+            }
+            for use in entry.media where use.url == nil {
+                findings.append(
+                    PreflightFinding(
+                        kind: .missingMedia, severity: .blocking, planItemID: itemID, subject: use.mediaID.rawValue))
+            }
+        }
+        return findings
+    }
+}
+
+/// Media có trong thư viện mà tệp trên đĩa thiếu hoặc 0 byte (ổ NAS chưa gắn, tệp bị xoá bằng Finder). Đọc đĩa ở nền,
+/// dừng khi bị huỷ.
+public struct MediaFileCheck: PreflightCheck {
+    public let name = "media-files"
+
+    public init() {}
+
+    public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
+        var findings: [PreflightFinding] = []
+        var sizes: [URL: Int64] = [:]
+        for entry in content.items {
+            for use in entry.media {
+                try Task.checkCancellation()
+                guard let url = use.url else {
+                    continue
+                }
+                let size = sizes[url] ?? Self.fileSize(url)
+                sizes[url] = size
+                if size <= 0 {
+                    findings.append(
+                        PreflightFinding(
+                            kind: .missingMediaFile, severity: .blocking, planItemID: entry.id,
+                            subject: url.path))
+                }
+            }
+        }
+        return findings
+    }
+
+    /// Kích thước tệp; thiếu, không đọc được hoặc là thư mục: 0.
+    static func fileSize(_ url: URL) -> Int64 {
+        // `URL` giữ đệm thuộc tính trên Mac: bỏ đệm để lần kiểm lại thấy tệp vừa xoá hay vừa gắn ổ.
+        var fresh = url
+        fresh.removeAllCachedResourceValues()
+        guard let values = try? fresh.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey]),
+            values.isDirectory != true
+        else {
+            return 0
+        }
+        return Int64(values.fileSize ?? 0)
+    }
+}
+
+/// Bài không có trang; trang có ô chữ mà mọi ô đều rỗng (mức Nên sửa).
+public struct EmptyContentCheck: PreflightCheck {
+    public let name = "empty"
+
+    public init() {}
+
+    public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
+        var findings: [PreflightFinding] = []
+        for entry in content.items {
+            guard case .presentation = entry.item, let sequence = entry.sequence else {
+                continue
+            }
+            if sequence.slides.isEmpty {
+                findings.append(
+                    PreflightFinding(
+                        kind: .emptyPresentation, severity: .shouldFix, planItemID: entry.id, subject: sequence.title))
+                continue
+            }
+            let hasEmptySlide = sequence.slides.contains { Self.hasOnlyEmptyText($0.slide) }
+            if hasEmptySlide {
+                findings.append(
+                    PreflightFinding(
+                        kind: .emptyTextBox, severity: .shouldFix, planItemID: entry.id, subject: sequence.title))
+            }
+        }
+        return findings
+    }
+
+    /// Trang có ít nhất một ô chữ và mọi ô chữ đều chỉ có khoảng trắng. Trang tắt không tính.
+    static func hasOnlyEmptyText(_ slide: Slide) -> Bool {
+        guard slide.enabled else {
+            return false
+        }
+        var texts = 0
+        for case .text(let text) in slide.elements {
+            texts += 1
+            if !text.text.allSatisfy(\.isWhitespace) {
+                return false
+            }
+        }
+        return texts > 0
+    }
+}
+
+/// Mẫu trình bày, Cảnh đầu ra không còn (mức Nên sửa: Hệ thống thay bằng mẫu mặc định, bố cục Toàn màn).
+public struct ThemeLookCheck: PreflightCheck {
+    public let name = "themes-looks"
+
+    public init() {}
+
+    public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
+        var findings: [PreflightFinding] = []
+        for entry in content.items {
+            for themeID in entry.missingThemes {
+                findings.append(
+                    PreflightFinding(
+                        kind: .missingTheme, severity: .shouldFix, planItemID: entry.id, subject: themeID.uuidString))
+            }
+        }
+        for target in OutputTarget.allCases {
+            guard let lookID = content.missingLooks[target] else {
+                continue
+            }
+            findings.append(
+                PreflightFinding(
+                    kind: .missingLook, severity: .shouldFix, subject: "\(target.rawValue):\(lookID.uuidString)"))
+        }
+        return findings
+    }
+}
+
+/// Cảnh đầu ra đang dùng có vùng Nguồn vào mà máy này không có (mức Nên sửa: vùng đó trống trên màn). `subject` là
+/// mã nguồn.
+public struct InputSourceCheck: PreflightCheck {
+    public let name = "input-sources"
+
+    public init() {}
+
+    public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
+        content.missingInputs.map { PreflightFinding(kind: .missingInput, severity: .shouldFix, subject: $0.rawValue) }
+    }
+}
+
+/// Giờ bắt đầu cộng thời lượng dự kiến các mục vượt giờ kết thúc dự kiến (mức Biết thôi). `subject` là giờ kết thúc
+/// tính được, dạng `HH:mm`.
+public struct PlannedTimeCheck: PreflightCheck {
+    public let name = "planned-time"
+
+    public init() {}
+
+    public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
+        guard let start = content.plan.plannedStart.flatMap(Self.minutes),
+            let end = content.plannedEnd.flatMap(Self.minutes)
+        else {
+            return []
+        }
+        let seconds = content.plan.items.compactMap(\.plannedDuration).filter { $0.isFinite && $0 > 0 }.reduce(0, +)
+        let finish = min(Double(start) + seconds / 60, 1_000_000)
+        // Giờ kết thúc trước giờ bắt đầu: buổi nhóm qua nửa đêm.
+        let limit = end >= start ? end : end + 24 * 60
+        guard finish > Double(limit) + 0.5 else {
+            return []
+        }
+        let total = Int(finish.rounded()) % (24 * 60)
+        let subject = String(format: "%02ld:%02ld", total / 60, total % 60)
+        return [PreflightFinding(kind: .overPlannedTime, severity: .info, subject: subject)]
+    }
+
+    /// Phút từ nửa đêm của chuỗi `HH:mm`; sai dạng thì `nil`.
+    static func minutes(_ text: String) -> Int? {
+        let parts = text.split(separator: ":")
+        guard parts.count == 2, let hour = Int(parts[0]), let minute = Int(parts[1]), (0..<24).contains(hour),
+            (0..<60).contains(minute)
+        else {
+            return nil
+        }
+        return hour * 60 + minute
+    }
+}

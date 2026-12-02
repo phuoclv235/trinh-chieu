@@ -66,6 +66,24 @@ struct ShowCommandCodingTests {
         (.setInputLive(InputSourceID("cam-1"), false), #"{"enabled":false,"input":"cam-1","type":"setInputLive"}"#),
         (.setMediaMuted(true), #"{"enabled":true,"type":"setMediaMuted"}"#),
         (.setMediaMuted(false), #"{"enabled":false,"type":"setMediaMuted"}"#),
+        (.setLocked(true), #"{"enabled":true,"type":"setLocked"}"#),
+        (.setLocked(false), #"{"enabled":false,"type":"setLocked"}"#),
+        (.playAudio("a1b2c3d4e5f6", loop: true), #"{"loop":true,"mediaID":"a1b2c3d4e5f6","type":"playAudio"}"#),
+        (.setAudioPaused(true), #"{"enabled":true,"type":"setAudioPaused"}"#),
+        (.stopAudio(fade: 1.5), #"{"fade":1.5,"type":"stopAudio"}"#),
+        (.stopAudio(fade: 0), #"{"fade":0,"type":"stopAudio"}"#),
+        (.seekAudio(to: 42.5), #"{"position":42.5,"type":"seekAudio"}"#),
+        (
+            .setAudioQueue(["a1b2c3d4e5f6", "0f0e0d0c0b0a"]),
+            #"{"queue":["a1b2c3d4e5f6","0f0e0d0c0b0a"],"type":"setAudioQueue"}"#
+        ),
+        (.setAudioQueue([]), #"{"queue":[],"type":"setAudioQueue"}"#),
+        (.advanceAudio(playbackID: fixedID(1)), #"{"playbackID":"\#(plan)","type":"advanceAudio"}"#),
+        (
+            .setLayerMedia(.overlay, "a1b2c3d4e5f6"),
+            #"{"layer":"overlay","media":"a1b2c3d4e5f6","type":"setLayerMedia"}"#
+        ),
+        (.setLayerMedia(.background, nil), #"{"layer":"background","type":"setLayerMedia"}"#),
     ]
 
     @Test("Mỗi case mã hoá đúng chuỗi JSON cố định", arguments: 0..<cases.count)
@@ -93,7 +111,8 @@ struct ShowCommandCodingTests {
             "loadPlan", "selectItem", "goLive", "next", "previous", "clearLayer", "clearAll", "setFreeze",
             "setRehearsal", "contentDidChange", "setLook", "setCaptionsRunning", "setCaptionsPaused",
             "setCaptionsVisible", "setCaptionLanguage", "setCaptionStyle", "updateCaptions", "clearCaptions",
-            "setInputLive", "setMediaMuted",
+            "setInputLive", "setMediaMuted", "setLocked", "playAudio", "setAudioPaused", "stopAudio", "seekAudio",
+            "setAudioQueue", "advanceAudio", "setLayerMedia",
         ]
         #expect(types == expected)
     }
@@ -101,6 +120,13 @@ struct ShowCommandCodingTests {
     @Test("Ba kiểu phụ đề giữ đúng chuỗi JSON (hợp đồng của lệnh)")
     func captionStyleRawValues() {
         #expect(CaptionStyle.allCases.map(\.rawValue) == ["band", "outline", "block"])
+    }
+
+    @Test("playAudio thiếu `loop` thì không lặp")
+    func playAudioDefaultsLoop() throws {
+        let json = #"{"mediaID":"a1b2c3d4e5f6","type":"playAudio"}"#
+        let decoded = try JSONDecoder().decode(ShowCommand.self, from: Data(json.utf8))
+        #expect(decoded == .playAudio("a1b2c3d4e5f6", loop: false))
     }
 
     @Test("Loại lệnh lạ thì báo lỗi")

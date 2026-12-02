@@ -263,7 +263,7 @@ final class SlideCardView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) không dùng")
+        return nil
     }
 
     override var isFlipped: Bool { true }
@@ -509,7 +509,7 @@ final class PaddedLabel: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) không dùng")
+        return nil
     }
 
     override func layout() {

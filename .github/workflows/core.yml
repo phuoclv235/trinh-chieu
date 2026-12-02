@@ -33,3 +33,28 @@ jobs:
       - name: Test lặp 3 lần và độ phủ CoreModel/Show
         if: always()
         run: scripts/coverage.sh Sources/CoreModel/Show 90
+
+  # TR.1: test lõi dưới Thread Sanitizer, song song với job core.
+  tsan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      # TSan không chạy được với vm.mmap_rnd_bits=32 của nhân Ubuntu 24.04 ("unexpected memory mapping"). Hạ về 28
+      # trên máy chạy (container dùng chung nhân) rồi chạy trong container Swift như job core.
+      - name: Hạ mmap_rnd_bits cho TSan
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+      - name: Tính khoá cache
+        id: cachekey
+        run: echo "hash=$(find Packages -maxdepth 2 \( -name Package.swift -o -name Package.resolved \) | sort | xargs sha256sum | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      # Khoá riêng: bản build TSan khác cờ, dùng chung cache với job core thì hai bên build lại lẫn nhau.
+      - uses: actions/cache@v4
+        with:
+          path: Packages/TrinhChieuCore/.build
+          key: core-build-tsan-${{ runner.os }}-${{ steps.cachekey.outputs.hash }}
+          restore-keys: |
+            core-build-tsan-${{ runner.os }}-
+      - name: Test dưới Thread Sanitizer
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w swift:6.1-noble bash -c \
+            "apt-get update -qq && apt-get install -y -qq libsqlite3-dev zlib1g-dev && scripts/check.sh --tsan"

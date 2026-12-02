@@ -315,3 +315,60 @@ struct MigrationTests {
         #expect(!DocumentError.notAnObject.message.isEmpty)
     }
 }
+
+/// TR.1 mục 1: tệp tài liệu hỏng (cắt cụt, đảo byte, 0 byte) phải ném lỗi hoặc đọc được, không làm sập.
+@Suite("Tài liệu hỏng: ném lỗi chứ không sập")
+struct DocumentFuzzTests {
+    /// Đọc như khi mở tệp: migration rồi giải mã đúng kiểu.
+    static func load(_ data: Data, kind: DocumentKind) throws {
+        let (migrated, _) = try DocumentMigration.migrate(data, kind: kind)
+        switch kind {
+        case .presentation:
+            _ = try DocumentCoding.decode(Presentation.self, from: migrated)
+        case .theme:
+            _ = try DocumentCoding.decode(Theme.self, from: migrated)
+        case .plan:
+            _ = try DocumentCoding.decode(ServicePlan.self, from: migrated)
+        default:
+            break
+        }
+    }
+
+    @Test("Tệp 0 byte và tệp cắt cụt ném lỗi", arguments: FixtureRoundTripTests.fixtureKinds)
+    func truncatedThrows(name: String, kind: DocumentKind) throws {
+        let data = try fixture(name)
+        #expect(throws: (any Error).self) { try Self.load(Data(), kind: kind) }
+        // Cắt ở 64 vị trí rải đều, bỏ qua phần khoảng trắng cuối tệp (cắt ở đó JSON vẫn đủ).
+        let body = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        let length = Data(body.utf8).count
+        for index in 0..<64 {
+            let cut = length * index / 64
+            #expect(throws: (any Error).self, "cắt ở byte \(cut)") {
+                try Self.load(Data(data.prefix(cut)), kind: kind)
+            }
+        }
+    }
+
+    @Test(
+        "Đảo byte ngẫu nhiên có hạt giống: ném lỗi hoặc đọc được, không sập",
+        arguments: FixtureRoundTripTests.fixtureKinds)
+    func flippedBytesNeverCrash(name: String, kind: DocumentKind) throws {
+        let data = try fixture(name)
+        var rng = FuzzRandom(seed: 2_026)
+        var failures = 0
+        for _ in 0..<500 {
+            var bytes = [UInt8](data)
+            for _ in 0..<Int.random(in: 1...4, using: &rng) {
+                let index = Int.random(in: 0..<bytes.count, using: &rng)
+                bytes[index] = UInt8.random(in: 0...255, using: &rng)
+            }
+            do {
+                try Self.load(Data(bytes), kind: kind)
+            } catch {
+                failures += 1
+            }
+        }
+        // Đa số bản đảo byte phải bị từ chối; chạy hết vòng lặp là đã đạt mục tiêu chính (không sập).
+        #expect(failures > 0)
+    }
+}

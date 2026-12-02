@@ -18,20 +18,36 @@
 | Mặt phẳng điểm ảnh để dàn nội dung | Khung vẽ | `Canvas` | Canvas |
 | Bộ thiết lập thành phần nào hiện ở đâu, lớn bao nhiêu, trên dưới thế nào trên một đầu ra | Cảnh đầu ra | `OutputLook` | Look, scene, layout |
 | Một ô trong Cảnh đầu ra dành cho một thành phần | Vùng | `LookRegion` | Source, khung |
-| Thứ được đặt vào một vùng (Trang chiếu, Nền, Phụ đề, Nguồn vào) | Thành phần | `LookComponent` | Nguồn (dễ lẫn Nguồn vào) |
+| Thứ được đặt vào một vùng (Trang chiếu, Nền, Phụ đề, Nguồn vào, Lớp phủ, ảnh, Mảng màu) | Thành phần | `LookComponent` | Nguồn (dễ lẫn Nguồn vào) |
+| Tấm màu đặc hoặc trong suốt đặt làm một vùng, ví dụ tấm nền sau phụ đề | Mảng màu | `LookComponent.color` | Color source, solid |
+| Phép chỉnh hình của một vùng: cắt, chỉnh màu, làm mờ, bo góc, lật ngang | Bộ lọc | `LookFilters` | Filter, hiệu ứng |
 | Đầu ra chính, Cửa sổ phát hay Màn hình nhắc, khi một lệnh hay thiết lập nhắm tới | Đầu ra đích | `OutputTarget` | Target |
 | Đầu ra dạng cửa sổ 16:9 để phần mềm họp (Zoom) chia sẻ | Cửa sổ phát | `BroadcastWindow` | Cửa sổ Zoom |
 | Màn cho người trên bục | Màn hình nhắc | `StageDisplay` | Stage display |
 | Camera, NDI, cửa sổ chụp | Nguồn vào | `InputSource` | Input |
 | Nguồn vào loại chụp cửa sổ Zoom | Nguồn Zoom | `InputSource` (`kind == .windowCapture`), mã `zoom-window` | Zoom feed |
 | Tầng hình trong bộ trộn | Lớp | `Layer` | Layer |
-| Hình đè lên trên (logo, đồng hồ, tên diễn giả) | Lớp phủ | `Overlay` | Overlay, prop |
+| Hình đè lên trên (logo, đồng hồ, tên diễn giả) | Lớp phủ | `Overlay`, `LayerKind.overlay`, `overlayMedia` | Overlay, prop |
 | Chuỗi lệnh gộp một nút | Thao tác nhanh | `Macro` | Macro |
 | Đưa nội dung ra đầu ra | Lên màn | `goLive` | Go live, phát |
 | Bỏ nội dung khỏi một lớp | Xoá lớp | `clearLayer` | Clear |
+| Lớp bị xoá tan dần thay vì mất cụt; F1 vẫn cắt ngay | Mờ dần khi xoá | `clearLayer(_:fade:)`, `clearFadeDuration` | Fade out, clear fade |
 | Giữ nguyên hình đang chiếu, không nhận thay đổi | Đóng băng | `freeze` | Freeze |
 | Chạy thật nhưng không đưa ra đầu ra chính | Tập dượt | `rehearsal` | Rehearsal |
 | Tắt tiếng media đang phát, hình vẫn chạy | Tắt tiếng | `setMediaMuted` | Mute |
+| Chặn sửa chương trình đang chạy trong buổi nhóm | Khoá khi đang nhóm | `isLocked`, `setLocked` | Lock, Show mode |
+| Tệp ghi trạng thái buổi nhóm để mở lại đúng chỗ sau khi thoát đột ngột | Sổ trạng thái | `ShowJournal`, `ShowSnapshot` | Show state journal, crash recovery |
+| Mở sau nhiều lần thoát đột ngột liền nhau: không tự khôi phục, người trực tự quyết | Chế độ an toàn | `RecoveryDecision.safeMode` | Safe mode |
+| Quét chương trình và máy trước giờ nhóm, liệt kê thứ sẽ hỏng kèm cách sửa | Kiểm tra trước buổi nhóm | `Preflight`, `PreflightReport` | Preflight, pre-service check |
+| Một dòng trong kết quả kiểm tra trước buổi nhóm (Chặn, Nên sửa, Biết thôi) | Điểm cần xem | `PreflightFinding` | Issue, warning |
+| Giá trị sống đặt vào ô chữ bằng thẻ `{{…}}`: giờ, đếm ngược, đồng hồ, video còn lại, mục kế tiếp | Chữ động | `DynamicText` | Dynamic text, text token |
+| Một trong bốn đồng hồ của người trực: đếm ngược, đếm ngược tới giờ, đếm lên | Đồng hồ | `TimerState`, `TimerSetup` | Timer, stopwatch |
+| Cửa sổ, ứng dụng hay màn hình của máy này đưa lên màn như một Nguồn vào | Nguồn bắt hình | `InputSource` với `kind` `.window`, `.application`, `.display`; `InputSourceList` | Screen capture source, window capture |
+| Lớp không hình phát một bản nhạc, độc lập với các lớp hình | Lớp Âm thanh | `AudioLayerState`, `playAudio`, `stopAudio` | Audio layer, Audio bin |
+| Bản nhạc gắn với một mục chương trình (nhạc đệm, bài thu sẵn), có thể tự phát khi lên màn | Nhạc của mục | `PlanItemAudio` | Slide audio, Item soundtrack |
+| Danh sách bản chờ phát sau bản đang phát ở lớp Âm thanh | Hàng chờ | `audioQueue`, `setAudioQueue` | Playlist, Up next |
+| Giữ một media ở lớp nền hoặc lớp phủ qua mọi trang, độc lập với trang đang chiếu | Ghim (nền ghim) | `setLayerMedia`, `backgroundOverride` | Lock, Pin background |
+| Hàng ô media bấm nhanh ở đầu khung Media, phím `⌃1` đến `⌃9` | Hay dùng | `QuickMedia` | Favorites, Quick bar |
 | Ảnh, video, âm thanh trong thư viện | Media | `MediaAsset` | Tài nguyên, asset |
 | Toàn bộ dữ liệu người dùng trên đĩa | Thư viện | `Library` | Kho, database |
 | Một bản Kinh Thánh | Bản dịch | `BibleTranslation` | Phiên bản (dễ nhầm) |
@@ -39,6 +55,7 @@
 | Ô tìm mọi thứ bằng ⌘K | Bảng lệnh | `CommandPalette` | Spotlight |
 | Gói xuất kèm media để mang sang máy khác | Gói mang đi | `PortableBundle` | Export, archive |
 | Ghi mốc giờ từng mục, từng lần lên màn | Nhật ký buổi nhóm | `ServiceLog` | Log |
+| Khung của một buổi nhóm để tạo chương trình mới | Chương trình mẫu | `PlanTemplate` | Template, bản mẫu (không nhầm với Mẫu trình bày) |
 | Tính năng nghe, chép và dịch lời nói khi đang nhóm | Phiên dịch trực tiếp | `LiveTranslation` | Dịch thuật, thông dịch AI |
 | Dòng chữ lời nói hiện theo thời gian | Phụ đề | `Caption` | Sub, caption |
 | Chữ nhận dạng được bằng ngôn ngữ người nói | Lời gốc | `Transcript` | Transcript, bản ghi |

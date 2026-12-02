@@ -163,7 +163,11 @@ struct BibleStoreTests {
         }
         #expect(counts == 20 * 5 + 36)
     }
+}
 
+/// Đo thời gian: tên có "PerformanceTests" nên `scripts/check.sh` chạy riêng, tuần tự, và bỏ khi chạy dưới TSan.
+@Suite("BibleStore: hiệu năng", .serialized)
+struct BibleStorePerformanceTests {
     @Test("Tra một đoạn 10 câu dưới 1 ms")
     func lookupIsFast() async throws {
         let dir = try TemporaryDirectory()

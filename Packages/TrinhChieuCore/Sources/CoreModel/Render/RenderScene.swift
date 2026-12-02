@@ -42,16 +42,66 @@ public enum LayerKind: String, Sendable, Hashable, Codable, CaseIterable {
 }
 
 /// Một lớp của cảnh.
+///
+/// `key` và `effects` có từ TB.3, cộng thêm: `nil` thì không ghi ra JSON, nên cảnh không dùng chúng giống hệt trước.
 public struct RenderLayer: Sendable, Equatable, Codable {
     public var kind: LayerKind
     /// Đổi khi nội dung đổi; dùng để quyết định chuyển cảnh theo lớp.
     public var contentID: UUID
     public var items: [RenderItem]
+    /// Mã khe của lớp trong bộ trộn. `nil`: khe theo `kind` như trước. Khác `nil`: khe riêng (mã vùng của Cảnh đầu
+    /// ra), để một cảnh có nhiều lớp cùng `kind` và mỗi lớp tự hoà tan khi `contentID` của nó đổi.
+    public var key: UUID?
+    /// Bộ lọc áp lên cả lớp sau khi vẽ các mục của nó. `nil`: không lọc.
+    public var effects: LayerEffects?
 
-    public init(kind: LayerKind, contentID: UUID, items: [RenderItem]) {
+    public init(
+        kind: LayerKind, contentID: UUID, items: [RenderItem], key: UUID? = nil, effects: LayerEffects? = nil
+    ) {
         self.kind = kind
         self.contentID = contentID
         self.items = items
+        self.key = key
+        self.effects = effects
+    }
+}
+
+/// Bộ lọc của một lớp (TB.3), tính sẵn theo điểm ảnh của khung vẽ thật. Cắt và lật không nằm ở đây: chúng là vùng
+/// nguồn (`source`) của từng mục ảnh, video, nguồn vào.
+public struct LayerEffects: Sendable, Equatable, Codable {
+    /// 0...1.
+    public var opacity: Double
+    /// Chỉnh màu; `nil` là giữ nguyên.
+    public var colorAdjust: ColorAdjust?
+    /// Bán kính làm mờ Gauss, điểm ảnh của khung vẽ thật; 0 là không mờ.
+    public var blurRadius: Double
+    /// Bán kính bo góc của `clip`, điểm ảnh; 0 là góc vuông.
+    public var cornerRadius: Double
+    /// Vùng của lớp: bo góc theo vùng này, làm mờ không lan ra ngoài, phần ngoài vùng bị cắt. `nil`: cả khung vẽ.
+    public var clip: PixelRect?
+
+    public init(
+        opacity: Double = 1, colorAdjust: ColorAdjust? = nil, blurRadius: Double = 0, cornerRadius: Double = 0,
+        clip: PixelRect? = nil
+    ) {
+        self.opacity = opacity
+        self.colorAdjust = colorAdjust
+        self.blurRadius = blurRadius
+        self.cornerRadius = cornerRadius
+        self.clip = clip
+    }
+}
+
+/// Chỉnh màu của một lớp: sáng cộng thêm (-1...1), tương phản và bão hoà nhân (0...2, 1 là giữ nguyên).
+public struct ColorAdjust: Sendable, Hashable, Codable {
+    public var brightness: Double
+    public var contrast: Double
+    public var saturation: Double
+
+    public init(brightness: Double = 0, contrast: Double = 1, saturation: Double = 1) {
+        self.brightness = brightness
+        self.contrast = contrast
+        self.saturation = saturation
     }
 }
 
@@ -141,9 +191,14 @@ public struct InputRef: Sendable, Hashable, Codable {
     /// Vùng cắt trên hình nguồn, toạ độ chuẩn hoá 0...1. Mặc định toàn hình.
     public var crop: UnitRect
 
-    public init(id: InputSourceID, crop: UnitRect = .full) {
+    /// Vùng nguồn của lớp (TB.3): phần hình lấy ra sau `crop`, theo tỉ lệ 0...1 của phần đã cắt; bề rộng âm là lật
+    /// ngang. `nil`: toàn phần, không lật. Không ghi ra JSON khi `nil`.
+    public var source: UnitRect?
+
+    public init(id: InputSourceID, crop: UnitRect = .full, source: UnitRect? = nil) {
         self.id = id
         self.crop = crop.clamped
+        self.source = source
     }
 }
 
@@ -160,6 +215,9 @@ public struct ResolvedTextStyle: Sendable, Hashable, Codable {
     public var stroke: TextStroke
     public var shadow: TextShadow
     public var box: TextBox
+    /// Chữ số rộng bằng nhau (TD.5): ô chữ có đồng hồ, đếm ngược không nhảy ngang mỗi giây. Mặc định `false`; không ghi
+    /// ra JSON khi `false`, nên cảnh cũ mã hoá giống hệt.
+    public var tabularDigits: Bool = false
 
     public init(
         fontFamily: String, fontWeight: Int, fontSize: Double, color: RGBA, alignment: TextAlignment,
@@ -187,6 +245,55 @@ public struct ResolvedTextStyle: Sendable, Hashable, Codable {
             letterSpacing: style.letterSpacing, stroke: style.stroke, shadow: style.shadow, box: style.box
         )
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case fontFamily
+        case fontWeight
+        case fontSize
+        case color
+        case alignment
+        case verticalAlignment
+        case lineHeight
+        case letterSpacing
+        case stroke
+        case shadow
+        case box
+        case tabularDigits
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        fontFamily = try container.decode(String.self, forKey: .fontFamily)
+        fontWeight = try container.decode(Int.self, forKey: .fontWeight)
+        fontSize = try container.decode(Double.self, forKey: .fontSize)
+        color = try container.decode(RGBA.self, forKey: .color)
+        alignment = try container.decode(TextAlignment.self, forKey: .alignment)
+        verticalAlignment = try container.decode(VerticalAlignment.self, forKey: .verticalAlignment)
+        lineHeight = try container.decode(Double.self, forKey: .lineHeight)
+        letterSpacing = try container.decode(Double.self, forKey: .letterSpacing)
+        stroke = try container.decode(TextStroke.self, forKey: .stroke)
+        shadow = try container.decode(TextShadow.self, forKey: .shadow)
+        box = try container.decode(TextBox.self, forKey: .box)
+        tabularDigits = try container.decodeIfPresent(Bool.self, forKey: .tabularDigits) ?? false
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(fontFamily, forKey: .fontFamily)
+        try container.encode(fontWeight, forKey: .fontWeight)
+        try container.encode(fontSize, forKey: .fontSize)
+        try container.encode(color, forKey: .color)
+        try container.encode(alignment, forKey: .alignment)
+        try container.encode(verticalAlignment, forKey: .verticalAlignment)
+        try container.encode(lineHeight, forKey: .lineHeight)
+        try container.encode(letterSpacing, forKey: .letterSpacing)
+        try container.encode(stroke, forKey: .stroke)
+        try container.encode(shadow, forKey: .shadow)
+        try container.encode(box, forKey: .box)
+        if tabularDigits {
+            try container.encode(tabularDigits, forKey: .tabularDigits)
+        }
+    }
 }
 
 /// Khối chữ cần vẽ.
@@ -208,9 +315,13 @@ public struct TextBlock: Sendable, Equatable, Codable {
 /// Tham chiếu media. **Không** chứa đường dẫn: mỗi máy tự tìm tệp qua `MediaLocator`.
 public struct MediaRef: Sendable, Hashable, Codable {
     public var id: MediaID
+    /// Vùng nguồn (TB.3): phần ảnh hoặc khung video lấy ra, theo tỉ lệ 0...1; bề rộng âm là lật ngang. `nil`: toàn
+    /// hình, không lật. Không ghi ra JSON khi `nil`. Bộ dựng hình nạp ảnh theo `id`, rồi lấy vùng này khi vẽ.
+    public var source: UnitRect?
 
-    public init(id: MediaID) {
+    public init(id: MediaID, source: UnitRect? = nil) {
         self.id = id
+        self.source = source
     }
 }
 

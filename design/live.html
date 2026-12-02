@@ -6,24 +6,22 @@
 <title>Trực tiếp · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"], ["editing", "Đang sửa ở cửa sổ riêng"], ["zoom-live", "Nguồn Zoom lên màn"], ["zoom-lost", "Mất hình Zoom"]];</script>
+<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"], ["editing", "Đang sửa ở cửa sổ riêng"], ["m-follow", "Media: nền theo trang"], ["m-overlay", "Media: có lớp phủ"], ["m-dest-ov", "Media: công tắc Lớp phủ"], ["m-zoom", "Media: Nguồn Zoom trên nền"], ["m-focus", "Media: nhận phím"], ["m-peek", "Media: ⌥ xem trước"], ["m-drag", "Media: kéo lên thẻ trang"], ["m-audio", "Media: nhạc đang phát"], ["m-hidden", "Media: ẩn khung"], ["m-resize", "Media: đang kéo vạch chia"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Dàn trang riêng của màn Trực tiếp: ba cột, cột phải cố định 320 px */
-.cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: var(--rail-left) minmax(0, 1fr) var(--rail-right); }
+.cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: var(--rail-left) minmax(0, 1fr) var(--rail-right); position: relative; }
 .cols.is-right-collapsed { grid-template-columns: var(--rail-left) minmax(0, 1fr) 0; }
 .left { display: grid; grid-template-rows: minmax(0, 1.2fr) auto minmax(0, 1fr); border-right: 1px solid var(--line); }
 .right { border-left: 1px solid var(--line); overflow: auto; scrollbar-width: none; }
 .center { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-stage); }
-.src-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; padding: var(--sp-4) var(--sp-5) var(--sp-3); border-bottom: 1px solid var(--line); background: var(--bg-panel); }
+.src-head { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; padding: var(--sp-4) var(--sp-5) var(--sp-3); border-bottom: 1px solid var(--line); background: var(--bg-panel); }
 .src-head h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-26); font-weight: var(--fw-bold); letter-spacing: -0.025em; line-height: 1.1; }
 .src-head p { margin: 4px 0 0; font-size: var(--fs-12); color: var(--text-3); }
 .src-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .src-tools .faint { font-size: var(--fs-12); margin-right: 2px; }
-.grid { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-5); display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: var(--sp-5) var(--sp-3); align-content: start; }
-@media (max-width: 1400px) { .grid { --cols: 4; } }
-@media (min-width: 1800px) { .grid { --cols: 6; } }
-.grid-foot { display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-5); height: 36px; border-top: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-3); background: var(--bg-panel); }
+.grid { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-5); display: grid; gap: var(--sp-5) var(--sp-3); align-content: start; }
+.grid-foot { flex: none; display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-5); height: 36px; border-top: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-3); background: var(--bg-panel); }
 .grid-foot .slider { width: 120px; }
 .lib-body { display: flex; flex-direction: column; min-height: 0; }
 .lib-search { padding: var(--sp-2) var(--sp-3); display: grid; gap: var(--sp-2); }
@@ -35,14 +33,88 @@
 .plan-head h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-bold); letter-spacing: -0.01em; }
 .plan-head p { margin: 2px 0 0; font: var(--fs-11) var(--font-num); color: var(--text-3); }
 .layer-actions { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); }
-/* TZ.3: hình người nói trên Zoom (mẫu) làm nền của xem trước đầu ra chính */
-.zoom-mini { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(160deg, #2a2c33, #1b1c21); }
-.zoom-mini i { width: 26%; aspect-ratio: 1; border-radius: 50%; background: #3a3d46; display: grid; place-items: center; font: var(--fw-semibold) var(--fs-12)/1 var(--font-ui); color: #c9c8cc; font-style: normal; }
-.zoom-mini span { position: absolute; left: 6px; bottom: 6px; padding: 1px 5px; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.55); color: #fff; font-size: var(--fs-11); white-space: nowrap; }
-.slide-render.has-zoom { background: none; }
-.slide-render.has-zoom > .zoom-mini { z-index: 0; }
-.slide-render > .zoom-mini span { top: 6px; bottom: auto; }
-.slide-render.has-zoom > .slide-render__text { position: relative; z-index: 1; }
+
+/* T1.17: dải lớp trên cùng vùng giữa; dưới là hai khung Trang chiếu và Media.
+   Bố trí A (data-layout="a"): hai khung cạnh nhau. B: Trang chiếu trên, dải Media dưới. */
+.center { position: relative; container: center / inline-size; }
+@container center (max-width: 780px) { .lcell [data-audio="loop"] { display: none; } .lcell { padding-left: 8px; } .lcell__x { padding: 0 3px; } }
+.mix { flex: 1 1 auto; min-height: 0; display: grid; }
+[data-layout="a"] .mix { grid-template-columns: minmax(0, var(--split, 1.1fr)) minmax(0, 1fr); }
+[data-layout="b"] .mix { grid-template-rows: minmax(0, 1fr) auto; }
+[data-media="hidden"] .mix { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+[data-media="hidden"] .pane--media { display: none; }
+.pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-stage); }
+.pane--slides { container: slides / inline-size; }
+.pane--media { container: media / inline-size; }
+[data-layout="a"] .pane--media { border-left: 1px solid var(--line); }
+[data-layout="b"] .pane--media { border-top: 1px solid var(--line); }
+.vsplit { position: absolute; left: -5px; top: 0; bottom: 0; width: 9px; cursor: col-resize; z-index: 5; }
+[data-layout="b"] .vsplit { left: 0; right: 0; top: -5px; bottom: auto; width: auto; height: 9px; cursor: row-resize; }
+.vsplit::after { content: ""; position: absolute; left: 3px; top: 50%; width: 3px; height: 28px; margin-top: -14px; border-radius: 2px; background: var(--line-strong); opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+[data-layout="b"] .vsplit::after { left: 50%; top: 3px; width: 28px; height: 3px; margin: 0 0 0 -14px; }
+.vsplit:hover::after, .vsplit.is-dragging::after { opacity: 1; }
+.vsplit.is-dragging::after { background: var(--accent); }
+/* Vạch co giãn của hai cột bên: nằm ở mép trong của cột */
+.left, .right { position: relative; }
+.vsplit--left { left: auto; right: -5px; }
+.vsplit--right { left: -5px; }
+[data-layout="b"] .vsplit--left, [data-layout="b"] .vsplit--right { top: 0; bottom: 0; width: 9px; height: auto; cursor: col-resize; }
+[data-layout="b"] .vsplit--left { left: auto; right: -5px; }
+[data-layout="b"] .vsplit--right { left: -5px; right: auto; }
+[data-layout="b"] .vsplit--left::after, [data-layout="b"] .vsplit--right::after { left: 3px; top: 50%; width: 3px; height: 28px; margin: -14px 0 0; }
+/* Số đo khi đang kéo: tỉ lệ hai khung hoặc bề rộng cột */
+.size-tip { position: absolute; z-index: 40; transform: translate(-50%, 0); padding: 3px 8px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); background: var(--bg-overlay); box-shadow: var(--shadow-pop); font: var(--fs-11)/1.4 var(--font-num); color: var(--text); white-space: nowrap; pointer-events: none; }
+.size-tip b { color: var(--accent); font-weight: var(--fw-medium); }
+[data-layout="b"] .pane--media { height: var(--media-h, auto); }
+[data-layout="b"] .pane--media .mbody { flex: 1 1 auto; }
+[data-layout="b"] .mrow { grid-template-rows: repeat(var(--mrows, 1), auto); align-content: start; }
+/* Khung đang nhận phím: vạch cam trên đầu khung (như thẻ đang chọn) */
+.pane.is-focus > .pane-head { box-shadow: inset 0 2px 0 var(--accent); }
+.src-head { box-shadow: none; }
+
+/* Lưới trang: số cột theo bề rộng khung, không theo cửa sổ */
+.grid { grid-template-columns: repeat(auto-fill, minmax(var(--card, 132px), 1fr)); }
+@container slides (min-width: 600px) { .grid { --card: 140px; } }
+@container slides (min-width: 1100px) { .grid { --card: 190px; } }
+
+/* Khung Media */
+.mhead { display: grid; gap: var(--sp-2); padding: 10px var(--sp-4) var(--sp-2); background: var(--bg-panel); border-bottom: 1px solid var(--line); }
+.mhead__row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mhead h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-bold); letter-spacing: -0.01em; }
+.mhead .faint { font-size: var(--fs-12); white-space: nowrap; }
+.mhead .seg--sm button { font-size: var(--fs-125); padding: 0 8px; gap: 5px; }
+.mhead .seg .kbd { height: 16px; min-width: 16px; font-size: 10.5px; }
+.mfilter { overflow-x: auto; scrollbar-width: none; }
+.msearch { width: 168px; height: var(--control-h-sm); flex: none; }
+.msearch-btn { display: none; }
+@container media (max-width: 520px) { .msearch { display: none; } .msearch-btn { display: inline-grid; } .dest-label { display: none; } }
+.mnote { display: flex; align-items: center; gap: var(--sp-2); padding: 4px var(--sp-4); font-size: var(--fs-12); color: var(--text-2); background: var(--accent-soft); border-bottom: 1px solid var(--line); }
+.mbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-3) var(--sp-4) var(--sp-5); scrollbar-width: thin; }
+.mlabel { display: flex; align-items: baseline; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.mlabel { white-space: nowrap; min-width: 0; }
+.mlabel span { font-weight: var(--fw-regular); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.grid-foot { white-space: nowrap; }
+@container slides (max-width: 520px) { .grid-foot .slider, .grid-foot .kbd, .grid-foot > span:nth-child(3) { display: none; } }
+.mquick + .mlabel, .mgrid + .mlabel { margin-top: var(--sp-5); }
+.mquick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-2); }
+@container media (min-width: 560px) { .mquick { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); } }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--sp-4) var(--sp-3); }
+/* B: một hàng cuộn ngang */
+[data-layout="b"] .mbody { flex: none; overflow-x: auto; overflow-y: hidden; padding: 10px var(--sp-4) var(--sp-3); }
+[data-layout="b"] .mhead { padding-top: 8px; gap: 6px; }
+[data-layout="b"] .mrow { display: grid; grid-auto-flow: column; grid-auto-columns: 128px; gap: var(--sp-3); }
+.mempty { padding: var(--sp-4) 0; color: var(--text-3); font-size: var(--fs-12); }
+
+/* Cột phải: thêm nút Lớp phủ vào Luồng tín hiệu (bốn nút lớp) */
+.flow { height: 200px; }
+.flow__col { grid-template-rows: repeat(4, 44px); }
+.flow__col--out { padding-top: 36px; }
+.wires { height: 200px; }
+/* Bố trí A ở cửa sổ hẹp: cột Đầu ra thu gọn; dải lớp đã thay khối Luồng tín hiệu nên ẩn khối đó */
+.cols.is-compact { --rail-right: 232px; }
+.cols.is-compact .right .block--flow, .cols.is-compact .right #tr-host, .cols.is-compact .right .clock__row { display: none; }
+.cols.is-compact .right .clock__time { font-size: var(--fs-26); }
+.slide-render--black > .art, .slide-render--black > .ov { display: none; }
 </style>
 </head>
 <body>
@@ -76,6 +148,7 @@
   <div class="cols" id="cols">
     <!-- Cột trái: chương trình buổi nhóm + thư viện thu gọn -->
     <aside class="left panel">
+      <div class="vsplit vsplit--left" data-rsz="left" role="separator" aria-label="Kéo để đổi bề rộng cột Chương trình" title="Kéo để đổi bề rộng, bấm đúp để về mặc định"></div>
       <section class="panel" aria-label="Chương trình buổi nhóm" style="min-height:0">
         <div class="plan-head">
           <div><h2 id="plan-title"></h2><p id="plan-sub"></p></div>
@@ -88,7 +161,7 @@
         <nav class="tabs" id="lib-tabs" aria-label="Loại trong thư viện">
           <button class="is-selected" data-tab="songs">Bài hát</button>
           <button data-tab="scripture">Kinh Thánh</button>
-          <button data-tab="media">Media</button>
+          <button data-tab="media" id="lib-media-tab" hidden>Media</button>
           <button data-tab="themes">Mẫu</button>
         </nav>
         <div class="lib-search" id="lib-search"></div>
@@ -96,29 +169,63 @@
       </section>
     </aside>
 
-    <!-- Giữa: lưới trang chiếu -->
-    <main class="center" aria-label="Lưới trang chiếu">
-      <div class="src-head">
-        <div style="min-width:0"><h1 id="src-title"></h1><p id="src-meta"></p></div>
-        <div class="src-tools">
-          <span class="faint">Thứ tự hát</span>
-          <span id="arr" style="display:contents"></span>
-          <select class="select" style="width:auto;height:24px;font-size:12px" aria-label="Chọn thứ tự hát"><option>Mặc định</option><option>Rút gọn</option></select>
-          <a class="ibtn ibtn--sm" href="editor.html?state=win" aria-label="Soạn ở cửa sổ riêng" data-tip="Soạn ở cửa sổ riêng (⌥⌘E: soạn ở cửa sổ chính)" data-kbd="⌘E" data-tip-pos="left" data-icon="window"></a>
-        </div>
-      </div>
-      <div class="grid" id="grid" role="listbox" aria-label="Trang chiếu"></div>
-      <div class="grid-foot">
-        <span class="num" id="count"></span>
-        <span style="flex:1"></span>
-        <span>Cỡ thẻ</span>
-        <input class="slider" type="range" min="3" max="8" value="5" style="--v:40%" aria-label="Cỡ thẻ trang chiếu">
-        <span class="kbd">⌘ −</span><span class="kbd">⌘ +</span>
+    <!-- Giữa: dải lớp, rồi hai khung song song: Trang chiếu (lớp Trang chiếu) và Media (lớp Nền, Lớp phủ, Âm thanh) -->
+    <main class="center" aria-label="Trang chiếu và Media">
+      <div class="layerbar" id="layerbar" aria-label="Các lớp đang lên màn, từ trên xuống"></div>
+      <div class="mix" id="mix">
+        <section class="pane pane--slides" id="pane-slides" aria-label="Khung Trang chiếu">
+          <div class="src-head pane-head">
+            <div style="min-width:0"><h1 id="src-title"></h1><p id="src-meta"></p></div>
+            <div class="src-tools">
+              <span class="faint">Thứ tự hát</span>
+              <span id="arr" style="display:contents"></span>
+              <select class="select" style="width:auto;height:24px;font-size:12px" aria-label="Chọn thứ tự hát"><option>Mặc định</option><option>Rút gọn</option></select>
+              <a class="ibtn ibtn--sm" href="editor.html?state=win" aria-label="Soạn ở cửa sổ riêng" data-tip="Soạn ở cửa sổ riêng (⌥⌘E: soạn ở cửa sổ chính)" data-kbd="⌘E" data-tip-pos="left" data-icon="window"></a>
+              <button class="ibtn ibtn--sm" id="show-media" aria-label="Hiện khung Media" data-tip="Hiện khung Media" data-kbd="⌥⌘M" data-tip-pos="left" data-icon="photo" hidden></button>
+            </div>
+          </div>
+          <div class="grid" id="grid" role="listbox" aria-label="Trang chiếu"></div>
+          <div class="grid-foot">
+            <span class="num" id="count"></span>
+            <span style="flex:1"></span>
+            <span>Cỡ thẻ</span>
+            <input class="slider" type="range" min="3" max="8" value="5" style="--v:40%" aria-label="Cỡ thẻ trang chiếu">
+            <span class="kbd">⌘ −</span><span class="kbd">⌘ +</span>
+          </div>
+        </section>
+        <section class="pane pane--media" id="pane-media" aria-label="Khung Media">
+          <div class="vsplit" data-rsz="mix" role="separator" aria-label="Kéo để chia lại hai khung" title="Kéo để chia lại, bấm đúp để chia như mặc định"></div>
+          <div class="mhead pane-head">
+            <div class="mhead__row">
+              <h2>Media</h2>
+              <span style="flex:1"></span>
+              <span class="faint dest-label">Bấm để lên</span>
+              <div class="seg seg--sm dest" id="dest" role="radiogroup" aria-label="Lớp đích khi bấm media">
+                <button data-dest="bg" role="radio" data-tip="Bấm media là lên lớp Nền, dưới chữ" data-kbd="B">Nền<span class="kbd">B</span></button>
+                <button data-dest="ov" role="radio" data-tip="Một lần bấm lên Lớp phủ, trên chữ; xong tự về Nền" data-kbd="O">Lớp phủ<span class="kbd">O</span></button>
+              </div>
+              <div class="seg seg--sm seg--icon" id="layout-seg" aria-label="Bố trí khung">
+                <button data-layout="a" aria-label="Hai khung cạnh nhau" data-tip="Hai khung cạnh nhau" data-tip-pos="left" data-icon="cols"></button>
+                <button data-layout="b" aria-label="Media thành dải dưới" data-tip="Trang chiếu trên, dải Media dưới" data-tip-pos="left" data-icon="rows"></button>
+              </div>
+              <button class="ibtn ibtn--sm" id="hide-media" aria-label="Ẩn khung Media" data-tip="Ẩn khung Media" data-kbd="⌥⌘M" data-tip-pos="left" data-icon="x"></button>
+            </div>
+            <div class="mhead__row">
+              <div class="seg seg--sm mfilter" id="mfilter" role="tablist" aria-label="Lọc media"></div>
+              <span style="flex:1"></span>
+              <div class="search msearch"><svg class="i"><use href="#i-search"/></svg><input placeholder="Tìm không cần dấu" aria-label="Tìm media"><span class="kbd">⌘F</span></div>
+              <button class="ibtn ibtn--sm msearch-btn" aria-label="Tìm media" data-tip="Tìm media" data-kbd="⌘F" data-tip-pos="left" data-icon="search"></button>
+            </div>
+          </div>
+          <div class="mnote" id="mnote" hidden></div>
+          <div class="mbody" id="mbody"></div>
+        </section>
       </div>
     </main>
 
     <!-- Phải: đầu ra, luồng tín hiệu, đồng hồ -->
     <aside class="right panel" aria-label="Đầu ra">
+      <div class="vsplit vsplit--right" data-rsz="right" role="separator" aria-label="Kéo để đổi bề rộng cột Đầu ra" title="Kéo để đổi bề rộng, bấm đúp để về mặc định"></div>
       <div class="block">
         <div class="preview" id="pv-main">
           <div class="preview__head"><i class="lamp is-on"></i><span class="preview__name">Đầu ra chính</span><span class="preview__screen">Bộ xử lý LED · HDMI 1920×1080</span></div>
@@ -131,21 +238,21 @@
           <div class="preview__frame" id="pv-stage"></div>
         </div>
       </div>
-      <div class="block">
+      <div class="block block--flow">
         <div class="block__label">Luồng tín hiệu<span>Bấm một lớp để xoá</span></div>
         <div class="flow">
           <div class="flow__col">
+            <button class="node" data-layer="ov" data-tip="Xoá Lớp phủ" data-kbd="F6" data-tip-pos="right"><i class="lamp is-idle"></i><span class="node__main"><b>Lớp phủ</b><span id="node-ov">Trống</span></span><span class="kbd kbd--bare">F6</span><i class="port port--out"></i></button>
             <button class="node is-on" data-layer="text" data-tip="Xoá lớp Chữ" data-kbd="F2" data-tip-pos="right"><i class="lamp is-on"></i><span class="node__main"><b>Chữ</b><span id="node-text"></span></span><span class="kbd kbd--bare">F2</span><i class="port port--out"></i></button>
-            <button class="node is-on" data-layer="bg" data-tip="Xoá lớp Nền" data-kbd="F3" data-tip-pos="right"><i class="lamp is-on"></i><span class="node__main"><b>Nền</b><span>Mẫu Đêm sâu · ảnh tĩnh</span></span><span class="kbd kbd--bare">F3</span><i class="port port--out"></i></button>
-            <button class="node" data-layer="audio" data-tip="Tắt tiếng media đang phát" data-kbd="F4" data-tip-pos="right"><i class="lamp is-idle"></i><span class="node__main"><b>Âm thanh</b><span>Không phát</span></span><span class="kbd kbd--bare">F4</span><i class="port port--out"></i></button>
-            <button class="node" data-layer="zoom" id="node-zoom" data-tip="Bật hoặc tắt Nguồn Zoom làm nền" data-kbd="F5" data-tip-pos="right"><i class="lamp is-idle"></i><span class="node__main"><b>Nguồn Zoom</b><span id="zoom-detail">Sẵn sàng · Cuộc họp Zoom</span></span><span class="kbd kbd--bare">F5</span><i class="port port--out"></i><span class="node__peek" aria-hidden="true"><span class="zoom-mini"><i>MS</i><span>Mục sư Quân · đang nói</span></span></span></button>
+            <button class="node is-on" data-layer="bg" data-tip="Xoá lớp Nền" data-kbd="F3" data-tip-pos="right"><i class="lamp is-on"></i><span class="node__main"><b>Nền</b><span id="node-bg">Mẫu Đêm sâu · ảnh tĩnh</span></span><span class="kbd kbd--bare">F3</span><i class="port port--out"></i></button>
+            <button class="node" data-layer="audio" data-tip="Mờ dần rồi dừng nhạc (⇧F4: cắt ngay)" data-kbd="F4" data-tip-pos="right"><i class="lamp is-idle"></i><span class="node__main"><b>Âm thanh</b><span id="node-audio">Không phát</span></span><span class="kbd kbd--bare">F4</span><i class="port port--out"></i></button>
           </div>
           <svg class="wires" viewBox="0 0 46 200" preserveAspectRatio="none" aria-hidden="true">
-            <path class="wire is-on" data-from="text" d="M0 22 C 26 22, 20 40, 46 40"/>
-            <path class="wire is-on" data-from="bg" d="M0 74 C 26 74, 20 40, 46 40"/>
-            <path class="wire is-on" data-from="text" d="M0 22 C 26 22, 20 108, 46 108"/>
-            <path class="wire is-off" d="M0 126 C 14 126, 18 126, 24 126"/>
-            <path class="wire is-off" data-from="zoom" d="M0 178 C 26 178, 20 40, 46 40"/>
+            <path class="wire is-off" data-from="ov" d="M0 22 C 26 22, 20 66, 46 66"/>
+            <path class="wire is-on" data-from="text" d="M0 74 C 26 74, 20 66, 46 66"/>
+            <path class="wire is-on" data-from="bg" d="M0 126 C 26 126, 20 66, 46 66"/>
+            <path class="wire is-on" data-from="text" d="M0 74 C 26 74, 20 134, 46 134"/>
+            <path class="wire is-off" data-from="audio" d="M0 178 C 14 178, 18 178, 24 178"/>
           </svg>
           <div class="flow__col flow__col--out">
             <div class="out-node is-on" id="out-main"><i class="port port--in is-on"></i><i class="lamp is-on"></i><b>Đầu ra chính</b><span>LED · HDMI</span></div>
@@ -189,31 +296,115 @@
 <script>
 (function () {
   const D = window.TC_DATA, $ = (s) => document.querySelector(s), root = document.documentElement;
-  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const slides = D.slides();
+  const M = Object.fromEntries(D.media.map((m) => [m.id, m]));
+  const params = new URLSearchParams(location.search);
   let live = 2, textOn = true;
 
-  // Chương trình buổi nhóm
+  // ---------- Mô hình lớp của mẫu ----------
+  // bg: media ghim làm nền (null: nền theo trang). ov: media ở Lớp phủ. audio: bản đang phát ở lớp Âm thanh.
+  // Trang 05 và 09 có nền riêng (theo trang).
+  const OWN_BG = { 4: "water", 8: "cross" };
+  const FRESH = () => ({ bg: "m1", bgOff: false, ov: null, audio: null, queue: [], audioPaused: false, dest: "bg", focus: "slides", cursor: 2, filter: null, peek: null, drag: false, ownBg: { ...OWN_BG } });
+  let S = FRESH();
+  const PROGRESS = { m1: [0.32, "1:42"], m2: [0.18, "2:28"], m3: [0.6, "0:42"], m4: [0.1, "3:45"], m6: [0.05, "1:54"], a1: [0.34, "4:12"], a2: [0.02, "11:50"] };
+  const isVisual = (m) => m.kind !== "audio";
+  const defaultDest = (m, shift) => {
+    if (m.kind === "audio") return "audio";
+    // Tệp có nền trong suốt mặc định lên Lớp phủ (đề xuất, xem README); còn lại theo công tắc. ⇧ đảo lớp.
+    const d = m.alpha ? "ov" : S.dest;
+    return shift ? (d === "ov" ? "bg" : "ov") : d;
+  };
+
+  // Bố trí: A khi cửa sổ từ 1512 trở lên, B khi hẹp hơn; nút trên đầu khung Media đổi được, Hệ thống nhớ theo từng cỡ cửa sổ
+  const sizeKey = () => (innerWidth >= 1800 ? "l" : innerWidth >= 1500 ? "m" : "s");
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* bỏ qua */ } } };
+  function layout() { return params.get("layout") || store.get("tc-mau-layout-" + sizeKey()) || (innerWidth >= 1500 ? "a" : "b"); }
+  function applyLayout() {
+    const l = layout();
+    root.setAttribute("data-layout", l);
+    document.querySelectorAll("#layout-seg button").forEach((b) => b.classList.toggle("is-selected", b.dataset.layout === l));
+    $("#cols").classList.toggle("is-compact", l === "a" && innerWidth < 1500 && root.getAttribute("data-media") !== "hidden");
+    if (typeof applySizes === "function") applySizes();
+  }
+  $("#layout-seg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; store.set("tc-mau-layout-" + sizeKey(), b.dataset.layout); params.delete("layout"); applyLayout(); renderMedia(); });
+  addEventListener("resize", () => { applyLayout(); renderMedia(); });
+
+
+  // ---------- Co giãn: vạch giữa hai khung, mép cột trái, mép cột phải ----------
+  // Kéo để đổi; hút về 50% khi gần; bấm đúp về mặc định; Hệ thống nhớ theo bố trí và cỡ cửa sổ.
+  const SIZE = { left: [240, 400, 288], right: [260, 440, 320], mediaH: [190, 460, 0] };
+  const sizeStoreKey = (k) => `tc-mau-size-${k}-${root.getAttribute("data-layout")}-${sizeKey()}`;
+  function applySizes() {
+    const cols = $("#cols"), mix = $("#mix");
+    const l = store.get(sizeStoreKey("left")), r = store.get(sizeStoreKey("right")), sp = store.get(sizeStoreKey("split")), h = store.get(sizeStoreKey("mediaH"));
+    cols.style.setProperty("--rail-left", (l || SIZE.left[2]) + "px");
+    if (!cols.classList.contains("is-compact")) cols.style.setProperty("--rail-right", (r || SIZE.right[2]) + "px"); else cols.style.removeProperty("--rail-right");
+    if (sp) mix.style.setProperty("--split", sp); else mix.style.removeProperty("--split");
+    if (h) $("#pane-media").style.setProperty("--media-h", h + "px"); else $("#pane-media").style.removeProperty("--media-h");
+    $("#pane-media").style.setProperty("--mrows", h && +h >= 340 ? 2 : 1);
+  }
+  function sizeTip(handle, text) {
+    document.querySelector(".size-tip")?.remove();
+    if (!text) return;
+    const w = $("#win").getBoundingClientRect(), r = handle.getBoundingClientRect();
+    const b = root.getAttribute("data-layout") === "b" && handle.dataset.rsz === "mix";
+    const x = b ? r.left + r.width / 2 : r.left + r.width / 2, y = b ? r.top - 30 : r.top + r.height / 2 - 60;
+    $("#win").insertAdjacentHTML("beforeend", `<div class="size-tip" style="left:${x - w.left}px;top:${y - w.top}px">${text}</div>`);
+  }
+  function mixText(f) { return `Trang chiếu <b>${Math.round(f * 100)}%</b> · Media <b>${100 - Math.round(f * 100)}%</b>`; }
+  function dragTo(kind, e, handle) {
+    const cols = $("#cols").getBoundingClientRect(), mix = $("#mix").getBoundingClientRect();
+    if (kind === "left") { const v = Math.round(Math.max(SIZE.left[0], Math.min(SIZE.left[1], e.clientX - cols.left))); store.set(sizeStoreKey("left"), v); applySizes(); sizeTip(handle, `Chương trình <b>${v}</b> điểm`); }
+    if (kind === "right") { const v = Math.round(Math.max(SIZE.right[0], Math.min(SIZE.right[1], cols.right - e.clientX))); store.set(sizeStoreKey("right"), v); applySizes(); sizeTip(handle, `Đầu ra <b>${v}</b> điểm`); }
+    if (kind === "mix" && root.getAttribute("data-layout") === "a") {
+      // Mỗi khung tối thiểu 340 điểm; hút về 50% trong khoảng 12 điểm
+      let x = Math.max(340, Math.min(mix.width - 340, e.clientX - mix.left));
+      if (Math.abs(x - mix.width / 2) < 12) x = mix.width / 2;
+      const f = x / mix.width;
+      store.set(sizeStoreKey("split"), `${(f / (1 - f)).toFixed(3)}fr`); applySizes(); sizeTip(handle, mixText(f));
+    }
+    if (kind === "mix" && root.getAttribute("data-layout") === "b") {
+      const v = Math.round(Math.max(SIZE.mediaH[0], Math.min(SIZE.mediaH[1], mix.bottom - e.clientY)));
+      store.set(sizeStoreKey("mediaH"), v); applySizes(); sizeTip(handle, `Dải Media <b>${v}</b> điểm · ${v >= 340 ? "hai hàng" : "một hàng"}`);
+    }
+  }
+  document.querySelectorAll("[data-rsz]").forEach((h) => {
+    h.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add("is-dragging");
+      const move = (ev) => dragTo(h.dataset.rsz, ev, h);
+      const up = () => { h.classList.remove("is-dragging"); sizeTip(h, ""); h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); renderMedia(); };
+      h.addEventListener("pointermove", move); h.addEventListener("pointerup", up);
+    });
+    h.addEventListener("dblclick", () => {
+      const k = h.dataset.rsz === "mix" ? (root.getAttribute("data-layout") === "a" ? "split" : "mediaH") : h.dataset.rsz;
+      try { localStorage.removeItem(sizeStoreKey(k)); } catch (e) { /* bỏ qua */ }
+      applySizes(); renderMedia(); toast("Đã về bề rộng mặc định");
+    });
+  });
+
+  // ---------- Chương trình buổi nhóm ----------
   $("#plan-title").textContent = D.plan.title;
   $("#plan-sub").textContent = D.plan.sub;
-  // T1.14: bộ đang mở ở Cửa sổ Soạn thảo có chấm nhỏ cạnh tên; có bản nháp chưa áp dụng thì có nhãn
   const EDIT_DOT = '<i class="edit-dot" title="Đang mở ở Cửa sổ Soạn thảo" aria-label="Đang mở ở Cửa sổ Soạn thảo"></i>';
   const DRAFT_PILL = '<span class="pill pill--draft">Có bản nháp</span>';
   function renderPlan() {
-  const editing = root.getAttribute("data-state") === "editing";
-  $("#plan").innerHTML = D.plan.items.map((it) => {
-    if (it.heading) return `<div class="row row--heading">${it.heading}</div>`;
-    const now = it.now ? `<div class="now-line" aria-label="Bây giờ ${D.plan.now}"><span>${D.plan.now}</span></div>` : "";
-    const cls = ["row", it.selected && "is-selected", it.missing && "is-missing"].filter(Boolean).join(" ");
-    return now + `<div class="${cls}" tabindex="0"><span class="row__time">${it.at}</span><span class="row__icon" data-icon="${it.icon}"></span>` +
-      `<span class="row__main"><span class="row__title" title="${esc(it.title)}">${editing && it.live ? EDIT_DOT : ""}${esc(it.title)}</span><span class="row__sub">${editing && it.live ? DRAFT_PILL : ""}${esc(it.sub)}</span></span>` +
-      `<span class="row__trail">${it.live ? '<i class="lamp is-on" aria-label="Đang lên màn"></i>' : ""}${it.dur}</span></div>`;
-  }).join("");
+    const editing = root.getAttribute("data-state") === "editing";
+    $("#plan").innerHTML = D.plan.items.map((it) => {
+      if (it.heading) return `<div class="row row--heading">${it.heading}</div>`;
+      const now = it.now ? `<div class="now-line" aria-label="Bây giờ ${D.plan.now}"><span>${D.plan.now}</span></div>` : "";
+      const cls = ["row", it.selected && "is-selected", it.missing && "is-missing"].filter(Boolean).join(" ");
+      return now + `<div class="${cls}" tabindex="0"><span class="row__time">${it.at}</span><span class="row__icon" data-icon="${it.icon}"></span>` +
+        `<span class="row__main"><span class="row__title" title="${esc(it.title)}">${editing && it.live ? EDIT_DOT : ""}${esc(it.title)}</span><span class="row__sub">${editing && it.live ? DRAFT_PILL : ""}${esc(it.sub)}</span></span>` +
+        `<span class="row__trail">${it.live ? '<i class="lamp is-on" aria-label="Đang lên màn"></i>' : ""}${it.dur}</span></div>`;
+    }).join("");
   }
 
-  // Thư viện thu gọn
+  // ---------- Thư viện thu gọn (thẻ Media chỉ hiện khi khung Media đang ẩn: một thứ một chỗ) ----------
   function renderLib(tab) {
     document.querySelectorAll("#lib-tabs button").forEach((b) => b.classList.toggle("is-selected", b.dataset.tab === tab));
+    const editing = root.getAttribute("data-state") === "editing";
     if (tab === "scripture") {
       $("#lib-search").innerHTML = `<div class="search"><svg class="i"><use href="#i-book"/></svg><input value="Giăng 3:16" aria-label="Địa chỉ câu"></div>` +
         `<select class="select" aria-label="Bản dịch"><option>Truyền Thống 1925</option><option>Hiệu Đính 2010 (bạn tự nhập)</option></select>`;
@@ -221,62 +412,251 @@
     } else {
       $("#lib-search").innerHTML = `<div class="search"><svg class="i"><use href="#i-search"/></svg><input placeholder="Tìm không cần dấu" aria-label="Tìm trong thư viện"><span class="kbd">⌘F</span></div>`;
       $("#lib").innerHTML = D.songs.slice(0, 9).map((s, i) => `<div class="row lib-row${i === 2 ? " is-selected" : ""}" tabindex="0" title="Bấm đúp để thêm vào chương trình"><span class="row__time">${s.no ?? "–"}</span>` +
-        `<span class="row__main"><span class="row__title">${root.getAttribute("data-state") === "editing" && i === 2 ? EDIT_DOT : ""}${esc(s.title)}</span><span class="row__sub">${root.getAttribute("data-state") === "editing" && i === 2 ? DRAFT_PILL : ""}${esc(s.author)}</span></span></div>`).join("");
+        `<span class="row__main"><span class="row__title">${editing && i === 2 ? EDIT_DOT : ""}${esc(s.title)}</span><span class="row__sub">${editing && i === 2 ? DRAFT_PILL : ""}${esc(s.author)}</span></span></div>`).join("");
     }
   }
   $("#lib-tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) renderLib(b.dataset.tab); });
 
-  // Lưới trang chiếu
+  // ---------- Hình ----------
+  function artHTML(m) {
+    const a = m.art;
+    if (a === "announce") return `<span class="art art-announce"><b>Thông báo</b><i></i><i></i><i></i></span>`;
+    if (a === "count") return `<span class="art art-count">2:00</span>`;
+    if (a === "zoom") return `<span class="art art-zoom">${"<span></span>".repeat(6)}</span>`;
+    if (a === "audio") return `<span class="art art-audio">${[0.3, 0.6, 0.9, 0.5, 0.75, 0.4, 0.85, 0.55, 0.35].map((h) => `<i style="--h:${h}"></i>`).join("")}</span>`;
+    if (a === "lower" || a === "logo" || a === "phone") return `<span class="art art-${a}"></span>${ovHTML(m)}`;
+    return `<span class="art art-${a}"></span>`;
+  }
+  function ovHTML(m) {
+    if (!m) return "";
+    if (m.art === "lower") return `<span class="ov ov-lower"><b>${esc(D.speaker.name)}</b><span>${esc(D.speaker.role)}</span></span>`;
+    if (m.art === "logo") return `<span class="ov ov-logo">Mùa Vọng<br>2026</span>`;
+    if (m.art === "phone") return `<span class="ov ov-phone">Xin tắt chuông điện thoại</span>`;
+    return `<span class="ov" style="left:62%;top:6%;width:33%;aspect-ratio:16/9;border-radius:1cqw;overflow:hidden;box-shadow:0 0 0 0.3cqw #fff">${artHTML(m)}</span>`;
+  }
+  // Nền thật của trang i: nền ghim thắng nền riêng của trang, nền riêng thắng nền của mẫu trình bày
+  const bgArtFor = (i) => (S.bg && !S.bgOff ? M[S.bg].art : S.bgOff ? null : S.ownBg[i] || null);
+
+  // ---------- Lưới trang chiếu ----------
   $("#src-title").textContent = D.song.title;
   $("#src-meta").textContent = D.song.meta + " · " + slides.length + " trang";
   $("#arr").innerHTML = D.song.arrangement.map((g, i) => `<span class="chip${i === 1 ? " is-selected" : ""}" style="--c:${D.song.groups[g].c}">${D.song.groups[g].label}</span>`).join("");
   function render() {
     $("#grid").innerHTML = slides.map((s, i) => {
-      const st = i === live ? "is-live" : i === live + 1 ? "is-next" : "";
+      const st = [i === live ? "is-live" : i === live + 1 ? "is-next" : "", S.drag && i === 4 ? "is-drop" : ""].join(" ");
       const tag = i === live ? '<span class="pill pill--live slide-card__tag">Trên màn</span>' : i === live + 1 ? '<span class="pill pill--next slide-card__tag">Kế tiếp</span>' : "";
+      const art = bgArtFor(i);
+      const own = S.ownBg[i] ? `<span class="slide-card__bg${S.bg ? " is-overridden" : ""}" title="${S.bg ? "Trang có nền riêng; nền ghim đang thay nó" : "Trang có nền riêng"}">${TC.icon("photo")}</span>` : "";
+      const drop = S.drag && i === 4 ? `<span class="slide-card__drop"><b>Nền riêng trang 05</b><span>Đi qua bản nháp</span></span>` : "";
       return `<button class="slide-card ${st}" style="--c:${s.c}" data-i="${i}" role="option" aria-selected="${i === live}">` +
-        `<span class="slide-card__frame"><span class="slide-render"><span class="slide-render__text">${esc(s.text)}</span></span>${tag}</span>` +
+        `<span class="slide-card__frame"><span class="slide-render">${art ? `<span class="art art-${art}"></span>` : ""}<span class="slide-render__text">${esc(s.text)}</span></span>${own}${tag}${drop}</span>` +
         `<span class="slide-card__meta"><span class="slide-card__num">${String(i + 1).padStart(2, "0")}</span><span class="slide-card__label">${s.label}</span></span></button>`;
     }).join("");
     const cur = slides[live], nxt = slides[live + 1];
-    $("#pv-text").textContent = textOn ? cur.text : "";
-    renderCaption();
-    $("#node-text").textContent = textOn ? cur.text.split("\n")[0] : "Trống";
+    renderProgram();
     $("#count").textContent = `Trang ${String(live + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
     $("#pv-stage").innerHTML = `<div class="stage-render"><p class="stage-render__item">${D.song.title} · ${cur.label}</p><p class="stage-render__clock">09:12:48</p>` +
       `<p class="stage-render__cur">${esc(cur.text)}</p><p class="stage-render__next">${nxt ? esc(nxt.text) : "Tiếp theo: Thi Thiên 23:1-6"}</p>` +
       (root.getAttribute("data-state") === "stage-captions" ? stageCaption() : `<p class="stage-render__note">${D.song.notes[live] || ""}</p>`) + `</div>`;
+    renderLayers();
   }
-  $("#grid").addEventListener("click", (e) => { const c = e.target.closest(".slide-card"); if (c) { live = +c.dataset.i; textOn = true; setLayer("text", true); render(); } });
+  function renderProgram() {
+    const fr = document.querySelector("#pv-main .slide-render"), black = fr.classList.contains("slide-render--black");
+    const art = bgArtFor(live);
+    fr.innerHTML = (art ? `<span class="art art-${art}"></span>` : "") + `<div class="slide-render__text" id="pv-text">${textOn ? esc(slides[live].text) : ""}</div>` + (S.ov ? ovHTML(M[S.ov]) : "");
+    fr.classList.toggle("slide-render--black", black);
+    renderCaption();
+  }
+  $("#grid").addEventListener("click", (e) => { const c = e.target.closest(".slide-card"); if (c) { live = +c.dataset.i; textOn = true; S.focus = "slides"; render(); renderFocus(); } });
 
-  function setLayer(layer, on) {
+  // ---------- Dải lớp và Luồng tín hiệu ----------
+  const lvl = (n) => `<span class="lvl" aria-hidden="true">${[0, 1, 2].map((k) => `<i class="${k === n ? "is-me" : ""}"></i>`).join("")}</span>`;
+  const xBtn = (layer, key, tip) => `<button class="lcell__x" data-clear="${layer}" aria-label="${tip}" data-tip="${tip}" data-kbd="${key}" data-tip-pos="bottom">${TC.icon("x", "i--sm")}${key}</button>`;
+  function cell(id, n, name, on, what, tools, extra = "", style = "") {
+    return `<div class="lcell${on ? " is-on" : ""}${S.drag && (id === "bg" || id === "ov") ? " is-drop" : ""}" data-cell="${id}" ${style}><div class="lcell__top">${n === null ? TC.icon("speaker", "i--sm") : lvl(n)}<span>${name}</span><i class="lamp ${on ? "is-on" : "is-idle"}"></i>${extra}</div>` +
+      `<div class="lcell__what" title="${esc(what)}">${esc(what)}</div><div class="lcell__tools">${tools}</div></div>`;
+  }
+  function renderLayers() {
+    const ovM = S.ov && M[S.ov], bgM = S.bg && M[S.bg], au = S.audio && M[S.audio], s = slides[live];
+    const pv = (id) => PROGRESS[id];
+    const bgWhat = S.drag ? "Thả vào đây: lên Nền" : S.bgOff ? "Trống (đã xoá)" : bgM ? bgM.name + (pv(S.bg) ? ` · còn ${pv(S.bg)[1]}` : bgM.kind === "input" ? " · đang nhận hình" : "") : S.ownBg[live] ? `Theo trang · nền riêng trang ${String(live + 1).padStart(2, "0")}` : "Theo trang · Mẫu Đêm sâu";
+    const pinBtn = bgM ? `<button class="ibtn ibtn--sm ibtn--bare is-on" data-unpin aria-label="Trả nền về theo trang" data-tip="Đang ghim: đổi trang nền vẫn giữ. Bấm để trả nền về theo trang" data-kbd="⇧F3" data-tip-pos="bottom" data-icon="pin"></button>` : "";
+    const audioTools = au ? `<button class="ibtn ibtn--sm ibtn--bare" data-audio="pause" aria-label="${S.audioPaused ? "Phát tiếp" : "Tạm dừng"}" data-tip="${S.audioPaused ? "Phát tiếp" : "Tạm dừng"}" data-kbd="⌥Space" data-tip-pos="bottom" data-icon="${S.audioPaused ? "play" : "pause"}"></button>` +
+      `<button class="ibtn ibtn--sm ibtn--bare" data-audio="loop" aria-label="Lặp" data-tip="Lặp cả hàng chờ" data-tip-pos="bottom" data-icon="loop"></button>` : "";
+    const auWhat = S.drag ? "Thả tệp âm thanh: phát ngay" : au ? `${au.name} · còn ${pv(S.audio)[1]}${S.queue.length ? ` · Kế tiếp: ${M[S.queue[0]].name}` : ""}` : "Không phát";
+    $("#layerbar").innerHTML =
+      cell("ov", 0, "Lớp phủ", !!ovM, S.drag ? "Thả vào đây: lên Lớp phủ" : ovM ? ovM.name : "Trống", xBtn("ov", "F6", "Xoá Lớp phủ")) +
+      cell("slide", 1, "Trang chiếu", textOn, textOn ? `${String(live + 1).padStart(2, "0")} · ${s.text.split("\n")[0]} · ${s.label}` : "Trống (đã xoá chữ)", xBtn("text", "F2", "Xoá chữ")) +
+      cell("bg", 2, "Nền", !S.bgOff, bgWhat, pinBtn + xBtn("bg", "F3", "Xoá Nền"), "", bgM && pv(S.bg) ? `style="--p:${pv(S.bg)[0]}"` : "") +
+      `<div class="layerbar__gap">` + cell("audio", null, "Âm thanh", !!au && !S.audioPaused, auWhat, audioTools + xBtn("audio", "F4", "Mờ dần rồi dừng (⇧F4: cắt ngay)"), "", au ? `style="--p:${pv(S.audio)[0]}"` : "") + `</div>`;
+    TC.fill($("#layerbar"));
+    // Luồng tín hiệu
+    setNode("ov", !!ovM, ovM ? ovM.name : "Trống");
+    setNode("text", textOn, textOn ? s.text.split("\n")[0] : "Trống");
+    setNode("bg", !S.bgOff, S.bgOff ? "Trống" : bgM ? bgM.name + " · ghim" : "Theo trang");
+    setNode("audio", !!au && !S.audioPaused, au ? au.name : "Không phát");
+  }
+  // .layerbar__gap bọc ô Âm thanh: ô cuối, tách bằng một vạch vì không phải lớp hình
+  function setNode(layer, on, text) {
     const n = document.querySelector(`.node[data-layer="${layer}"]`);
     n.classList.toggle("is-on", on);
     n.querySelector(".lamp").className = "lamp " + (on ? "is-on" : "is-idle");
-    document.querySelectorAll(`.wire[data-from="${layer}"]`).forEach((w) => w.setAttribute("class", "wire " + (on ? "is-on" : "is-off")));
+    n.querySelector(".node__main span").textContent = text;
+    document.querySelectorAll(`.wire[data-from="${layer}"]`).forEach((w) => w.setAttribute("class", "wire " + (on && layer !== "audio" ? "is-on" : "is-off")));
   }
+  $("#layerbar").addEventListener("click", (e) => {
+    const x = e.target.closest("[data-clear]"); if (x) return clear(x.dataset.clear);
+    if (e.target.closest("[data-unpin]")) return unpin();
+    const a = e.target.closest("[data-audio]");
+    if (a && a.dataset.audio === "pause") { S.audioPaused = !S.audioPaused; renderLayers(); renderMedia(); }
+  });
+
   function clear(layer) {
-    if (layer === "text" || layer === "all") { textOn = false; setLayer("text", false); render(); }
-    if (layer === "bg" || layer === "all") { setLayer("bg", false); document.querySelector("#pv-main .slide-render").classList.add("slide-render--black"); }
-    toast(layer === "all" ? "Đã xoá tất cả lớp" : layer === "text" ? "Đã xoá lớp Chữ" : "Đã xoá lớp Nền");
+    const before = JSON.stringify(S), wasText = textOn;
+    if (layer === "text" || layer === "all") textOn = false;
+    if (layer === "bg" || layer === "all") { S.bgOff = true; S.bg = null; }
+    if (layer === "ov" || layer === "all") S.ov = null;
+    if (layer === "audio" || layer === "all") { S.audio = null; S.queue = []; }
+    render(); renderMedia();
+    const msg = { all: "Đã xoá tất cả lớp", text: "Đã xoá chữ", bg: "Đã xoá lớp Nền", ov: "Đã xoá Lớp phủ", audio: "Nhạc đang mờ dần rồi dừng" }[layer];
+    toast(msg, () => { S = JSON.parse(before); textOn = wasText; render(); renderMedia(); });
   }
+  function unpin() { if (!S.bg) return; const id = S.bg; S.bg = null; S.bgOff = false; render(); renderMedia(); toast("Nền trở về theo trang", () => { S.bg = id; render(); renderMedia(); }); }
   document.querySelectorAll(".node").forEach((n) => n.addEventListener("click", () => n.classList.contains("is-on") && clear(n.dataset.layer)));
   $("#clear-all").addEventListener("click", () => clear("all"));
 
-  function toast(msg) {
-    $("#toast-host").innerHTML = `<div class="toast" role="status">${msg}<button class="btn btn--sm" id="undo">Hoàn tác<span class="kbd kbd--bare">⌘Z</span></button></div>`;
-    $("#undo").onclick = () => { textOn = true; setLayer("text", true); setLayer("bg", true); document.querySelector("#pv-main .slide-render").classList.remove("slide-render--black"); render(); $("#toast-host").innerHTML = ""; };
+  function toast(msg, undo) {
+    $("#toast-host").innerHTML = `<div class="toast" role="status">${msg}${undo ? '<button class="btn btn--sm" id="undo">Hoàn tác<span class="kbd kbd--bare">⌘Z</span></button>' : ""}</div>`;
+    if (undo) $("#undo").onclick = () => { undo(); $("#toast-host").innerHTML = ""; };
     clearTimeout(toast.t); toast.t = setTimeout(() => ($("#toast-host").innerHTML = ""), 4000);
   }
 
-  // Phiên dịch: khối ở cột phải, phụ đề trên xem trước đầu ra chính (kiểu Dải ngang mặc định, Phuoc chốt 2026-12-01)
+  // ---------- Khung Media ----------
+  const FILTERS = [["quick", "Hay dùng"], ["all", "Tất cả"], ["image", "Ảnh"], ["video", "Video"], ["input", "Nguồn vào"], ["audio", "Âm thanh"]];
+  const curFilter = () => S.filter || (root.getAttribute("data-layout") === "b" ? "quick" : "all");
+  function listFor(f) {
+    if (f === "quick") return D.quick.map(([id]) => M[id]);
+    return D.media.filter((m) => f === "all" || m.kind === f);
+  }
+  function card(m, opts = {}) {
+    const onBg = S.bg === m.id && !S.bgOff, onOv = S.ov === m.id, onAu = S.audio === m.id;
+    const isLive = onBg || onOv || (onAu && !S.audioPaused);
+    const pv = PROGRESS[m.id];
+    const tag = onBg ? "Trên nền" : onOv ? "Trên lớp phủ" : onAu ? (S.audioPaused ? "Tạm dừng" : "Đang phát") : m.missing ? "Thiếu tệp" : "";
+    const tagCls = m.missing && !isLive ? "pill--neutral" : "pill--live";
+    const dest = opts.dest || (m.kind === "audio" ? "audio" : m.alpha ? "ov" : null);
+    const destLbl = dest === "ov" ? `<span class="mcard__dest">${lvl(0)}Phủ</span>` : dest === "audio" && opts.key ? `<span class="mcard__dest">${TC.icon("speaker", "i--sm")}</span>` : "";
+    const time = m.missing ? "" : isLive && pv ? "còn " + pv[1] : m.dur || (m.kind === "input" ? "Trực tiếp" : "");
+    const bar = (m.kind === "video" || m.kind === "audio") && !m.missing ? `<span class="mcard__bar"><i style="--p:${isLive || onAu ? pv?.[0] || 0 : 0}"></i></span>` : "";
+    const hover = m.kind === "video" ? `<span class="mcard__hover"><span class="${m.loop ? "is-on" : ""}" title="Lặp">${TC.icon("loop")}</span><span title="Tắt tiếng">${TC.icon("mute")}</span></span>` : "";
+    const icon = { image: "photo", video: "film", input: m.art === "zoom" ? "people" : "cam", audio: "speaker" }[m.kind];
+    const cls = ["mcard", opts.sm && "mcard--sm", isLive && "is-live", m.missing && "is-missing", opts.cursor && "is-cursor", S.peek === m.id && "is-peek"].filter(Boolean).join(" ");
+    const tipName = m.name + (m.sub ? " · " + m.sub : "");
+    return `<button class="${cls}" data-id="${m.id}"${opts.qdest ? ` data-qdest="${opts.qdest}"` : ""} draggable="true" title="${esc(tipName)}">` +
+      `<span class="mcard__frame">${artHTML(m)}${opts.key ? `<span class="mcard__key">⌃${opts.key}</span>` : ""}${tag ? `<span class="pill ${tagCls} mcard__tag">${tag}</span>` : ""}${destLbl}${bar}${hover}</span>` +
+      `<span class="mcard__meta">${TC.icon(icon)}<span class="mcard__name">${esc(m.name)}</span><span class="mcard__time">${time}</span></span></button>`;
+  }
+  function renderMedia() {
+    const b = root.getAttribute("data-layout") === "b", f = curFilter();
+    $("#mfilter").innerHTML = FILTERS.filter(([k]) => b || k !== "quick").map(([k, l]) => `<button class="${k === f ? "is-selected" : ""}" data-f="${k}">${l}</button>`).join("");
+    document.querySelectorAll("#dest button").forEach((x) => { x.classList.toggle("is-selected", x.dataset.dest === S.dest); x.setAttribute("aria-checked", x.dataset.dest === S.dest); });
+    const note = $("#mnote");
+    note.hidden = S.dest !== "ov";
+    note.innerHTML = `${lvl(0)}<span>Lần bấm kế lên <b>Lớp phủ</b>, trên chữ; xong công tắc tự về Nền. <span class="faint">⇧ bấm: lên lớp còn lại.</span></span>`;
+    const focus = S.focus === "media";
+    let k = 0;
+    const cur = () => focus && k++ === S.cursor;
+    if (b) {
+      const list = listFor(f);
+      $("#mbody").innerHTML = `<div class="mrow">${list.map((m, i) => card(m, { key: f === "quick" ? i + 1 : null, qdest: f === "quick" ? D.quick[i][1] : null, dest: f === "quick" ? D.quick[i][1] : null, cursor: cur() })).join("")}</div>`;
+    } else {
+      const list = listFor(f);
+      $("#mbody").innerHTML =
+        `<div class="mlabel">Hay dùng<span title="Chương trình hôm nay và mục gắn sao · ⌃1 đến ⌃9">Chương trình hôm nay và mục gắn sao · ⌃1 đến ⌃9</span></div>` +
+        `<div class="mquick">${D.quick.map(([id, d], i) => card(M[id], { sm: true, key: i + 1, qdest: d, dest: d, cursor: cur() })).join("")}</div>` +
+        `<div class="mlabel">${FILTERS.find(([x]) => x === f)[1]}<span>${list.length} mục</span></div>` +
+        `<div class="mgrid">${list.map((m) => card(m, { cursor: cur() })).join("") || '<div class="mempty">Không có media nào.</div>'}</div>`;
+    }
+    renderPeek();
+    renderFocus();
+  }
+  $("#mfilter").addEventListener("click", (e) => { const x = e.target.closest("button"); if (x) { S.filter = x.dataset.f; renderMedia(); } });
+  $("#dest").addEventListener("click", (e) => { const x = e.target.closest("button"); if (x) { S.dest = x.dataset.dest; renderMedia(); } });
+  $("#mbody").addEventListener("click", (e) => {
+    const c = e.target.closest(".mcard"); if (!c) return;
+    const m = M[c.dataset.id];
+    S.focus = "media";
+    if (e.altKey) { if (m.kind === "audio") { S.queue.push(m.id); renderLayers(); renderMedia(); toast(`Đã xếp “${m.name}” vào hàng chờ`); } else { S.peek = m.id; renderMedia(); } return; }
+    go(m, c.dataset.qdest && !e.shiftKey ? c.dataset.qdest : defaultDest(m, e.shiftKey));
+  });
+
+  // Đưa một media lên lớp. Một lần bấm; có Hoàn tác.
+  function go(m, dest) {
+    if (m.missing) { toast(`Không tìm thấy tệp “${m.name}”. Màn không đổi.`); return; }
+    const before = JSON.stringify(S);
+    if (dest === "audio") { S.audio = m.id; S.audioPaused = false; }
+    else if (dest === "ov") { S.ov = m.id; S.dest = "bg"; }
+    else { S.bg = m.id; S.bgOff = false; }
+    S.peek = null;
+    render(); renderMedia();
+    const where = { audio: "đang phát ở lớp Âm thanh", ov: "lên Lớp phủ", bg: "lên Nền, đã ghim" }[dest];
+    toast(`“${m.name}” ${where}`, () => { S = JSON.parse(before); render(); renderMedia(); });
+  }
+
+  // Ô xem trước (⌥ bấm): hình ghép đúng như sẽ lên màn, chưa lên màn
+  function renderPeek() {
+    document.querySelector(".peek")?.remove();
+    if (!S.peek) return;
+    const m = M[S.peek], d = defaultDest(m, false), b = root.getAttribute("data-layout") === "b";
+    const bgArt = d === "bg" ? m.art : bgArtFor(live);
+    const pos = b ? "right:12px;bottom:calc(100% + 8px)" : "right:12px;bottom:12px";
+    $("#pane-media").insertAdjacentHTML("beforeend", `<div class="peek" style="${pos}" role="dialog" aria-label="Xem trước media">` +
+      `<div class="peek__head"><b>Xem trước</b><span class="faint">chưa lên màn</span><span style="flex:1"></span><span class="kbd">Esc</span></div>` +
+      `<div class="slide-render">${bgArt ? `<span class="art art-${bgArt}"></span>` : ""}<div class="slide-render__text">${textOn ? esc(slides[live].text) : ""}</div>${d === "ov" ? ovHTML(m) : S.ov ? ovHTML(M[S.ov]) : ""}</div>` +
+      `<div class="peek__note">${esc(m.name)} trên ${d === "ov" ? "Lớp phủ" : "Nền"}, cùng chữ trang ${String(live + 1).padStart(2, "0")}: kiểm chữ có dễ đọc không trước khi lên.</div>` +
+      `<div class="peek__actions"><button class="btn btn--sm btn--primary" data-peek="go">Lên ${d === "ov" ? "Lớp phủ" : "Nền"}<span class="kbd kbd--bare">↩</span></button><button class="btn btn--sm" data-peek="other">Lên ${d === "ov" ? "Nền" : "Lớp phủ"}<span class="kbd kbd--bare">⇧↩</span></button></div></div>`);
+    document.querySelector(".peek").addEventListener("click", (e) => {
+      const x = e.target.closest("[data-peek]"); if (!x) return;
+      go(m, x.dataset.peek === "go" ? d : d === "ov" ? "bg" : "ov");
+    });
+  }
+
+  // Kéo media: thả lên thẻ trang là đặt nền riêng (thao tác soạn), thả lên ô Nền hoặc Lớp phủ của dải lớp là lên lớp đó
+  let dragId = null;
+  document.addEventListener("dragstart", (e) => { const c = e.target.closest?.(".mcard"); if (c) { dragId = c.dataset.id; e.dataTransfer.setData("text/plain", dragId); } });
+  document.addEventListener("dragover", (e) => { if (dragId && e.target.closest(".slide-card, .lcell[data-cell=bg], .lcell[data-cell=ov]")) e.preventDefault(); });
+  document.addEventListener("drop", (e) => {
+    if (!dragId) return;
+    const m = M[dragId]; dragId = null;
+    const sc = e.target.closest(".slide-card"), lc = e.target.closest(".lcell");
+    if (lc) { e.preventDefault(); go(m, lc.dataset.cell); return; }
+    if (sc && isVisual(m) && m.kind !== "input") {
+      e.preventDefault();
+      const i = +sc.dataset.i, old = S.ownBg[i];
+      S.ownBg[i] = m.art; render();
+      toast(`Trang ${String(i + 1).padStart(2, "0")} có nền riêng “${m.name}” · bản nháp`, () => { if (old) S.ownBg[i] = old; else delete S.ownBg[i]; render(); });
+    }
+  });
+  function renderDragGhost() {
+    document.querySelector(".drag-ghost")?.remove();
+    if (!S.drag) return;
+    const target = document.querySelector('.slide-card[data-i="4"] .slide-card__frame');
+    if (!target) return;
+    const w = $("#win").getBoundingClientRect(), r = target.getBoundingClientRect();
+    $("#win").insertAdjacentHTML("beforeend", `<div class="drag-ghost" style="left:${r.left - w.left + r.width * 0.55}px;top:${r.top - w.top + r.height * 0.55}px"><span class="mcard__frame">${artHTML(M.m8)}</span></div>`);
+  }
+
+  // Vùng nhận phím: Tab chuyển giữa hai khung
+  function renderFocus() {
+    $("#pane-slides").classList.toggle("is-focus", S.focus === "slides");
+    $("#pane-media").classList.toggle("is-focus", S.focus === "media");
+  }
+  function visibleCards() { return [...document.querySelectorAll("#mbody .mcard")]; }
+
+  // ---------- Phiên dịch (TP.1m) ----------
   const C = D.captions;
   let trState = "listening", programCaption = true;
-  function renderTr() {
-    $("#tr-host").innerHTML = TC_TR.panel(trState, { qr: false });
-    TC.fill($("#tr-host"));
-    renderCaption();
-  }
+  function renderTr() { $("#tr-host").innerHTML = TC_TR.panel(trState, { qr: false }); TC.fill($("#tr-host")); renderCaption(); }
   function renderCaption() {
     const fr = document.querySelector("#pv-main .slide-render");
     fr.querySelector(".cap")?.remove();
@@ -284,9 +664,7 @@
     fr.classList.toggle("has-cap", show);
     if (show) fr.insertAdjacentHTML("beforeend", `<div class="cap cap--b"><p class="cap__text"><span class="cap__run">${esc(trState === "holding" ? C.segments[5].vi : C.segments[2].vi + "\n" + C.segments[3].vi)}</span></p></div>`);
   }
-  function stageCaption() {
-    return `<div class="stage-render__cap"><span>Phụ đề · Tiếng Anh</span>${esc(C.held.en)}</div>`;
-  }
+  function stageCaption() { return `<div class="stage-render__cap"><span>Phụ đề · Tiếng Anh</span>${esc(C.held.en)}</div>`; }
   TC_TR.wire($("#tr-host"), (act, out, on) => {
     if (act === "out" && out === "program") { programCaption = on; renderCaption(); }
     if (act === "pause") { trState = trState === "paused" ? "listening" : "paused"; renderTr(); }
@@ -294,7 +672,17 @@
     if (act === "block") toast("Đã chặn dòng, không lên màn");
   });
 
-  // Trạng thái
+  // ---------- Khung Media ẩn hoặc hiện ----------
+  function setMediaHidden(h) {
+    if (h) root.setAttribute("data-media", "hidden"); else root.removeAttribute("data-media");
+    $("#show-media").hidden = !h;
+    $("#lib-media-tab").hidden = !h;
+    applyLayout();
+  }
+  $("#hide-media").onclick = () => setMediaHidden(true);
+  $("#show-media").onclick = () => setMediaHidden(false);
+
+  // ---------- Trạng thái mẫu ----------
   function applyState() {
     const st = root.getAttribute("data-state") || "";
     const reh = st === "rehearsal", frz = st === "freeze";
@@ -305,7 +693,6 @@
     $("#pv-main").classList.toggle("is-rehearsal", reh); $("#pv-main").classList.toggle("is-frozen", frz);
     $("#pv-badge").innerHTML = reh ? '<span class="pill pill--warn">Đang tập dượt, đầu ra không đổi</span>' : frz ? '<span class="pill pill--freeze">Đang đóng băng</span>' : "";
     $("#palette").hidden = st !== "palette";
-    // Cửa sổ phát: mặc định trong mẫu là đang mở. Tắt thì không hiện chỉ báo.
     const bc = $("#bc-meter"), bcIssue = { "broadcast-small": "Cửa sổ phát nhỏ hơn 1280×720, chữ trên Zoom sẽ mờ", "broadcast-hidden": "Hệ thống đang bị ẩn, Zoom có thể mất hình" }[st];
     bc.hidden = st === "broadcast-off";
     bc.classList.toggle("is-late", !!bcIssue);
@@ -314,24 +701,32 @@
     $("#banner").hidden = st !== "warning" && st !== "broadcast-hidden";
     $(".banner__text").textContent = st === "broadcast-hidden" ? "Hệ thống đang bị ẩn, Zoom có thể mất hình của Cửa sổ phát." : 'Màn "Máy chiếu phụ" vừa bị rút ra. Đầu ra chính vẫn chạy trên bộ xử lý LED.';
     $("#banner-action").textContent = st === "broadcast-hidden" ? "Hiện lại Hệ thống" : "Chọn lại màn hình";
-    // TZ.3 Nguồn Zoom: tắt (mặc định), đang lên màn, mất hình (giữ hình cuối, thanh cảnh báo)
-    const zOn = st === "zoom-live" || st === "zoom-lost", zLost = st === "zoom-lost";
-    const zn = $("#node-zoom");
-    zn.classList.toggle("is-on", zOn); zn.classList.toggle("is-late", zLost);
-    zn.querySelector(".lamp").className = "lamp " + (zLost ? "is-late" : zOn ? "is-on" : "is-idle");
-    $("#zoom-detail").textContent = zLost ? "Mất hình · giữ hình cuối" : zOn ? "Trên màn · Mục sư Quân" : "Sẵn sàng · Cuộc họp Zoom";
-    document.querySelectorAll('.wire[data-from="zoom"]').forEach((w) => w.setAttribute("class", "wire " + (zOn ? "is-on" : "is-off")));
-    const pvf = document.querySelector("#pv-main .slide-render");
-    pvf.classList.toggle("has-zoom", zOn);
-    pvf.querySelector(".zoom-mini")?.remove();
-    if (zOn) pvf.insertAdjacentHTML("afterbegin", '<span class="zoom-mini"><i>MS</i><span>Mục sư Quân</span></span>');
-    if (zOn) setLayer("bg", false);
-    if (zLost) { $("#banner").hidden = false; $(".banner__text").textContent = "Mất hình từ Zoom, đang giữ hình cuối. Mở lại cửa sổ họp thì hình tự trở lại."; $("#banner-action").textContent = "Chọn lại cửa sổ"; }
-    renderLib(st === "scripture" ? "scripture" : "songs");
+    // Khung Media
+    S = FRESH();
+    if (st === "m-follow") S.bg = null;
+    if (st === "m-overlay") { S.ov = "m11"; S.audio = "a1"; }
+    if (st === "m-dest-ov") { S.dest = "ov"; S.focus = "media"; S.cursor = 10; }
+    if (st === "m-zoom") { S.bg = "i1"; S.filter = "input"; }
+    if (st === "m-focus") { S.focus = "media"; S.cursor = 9; }
+    if (st === "m-peek") { S.peek = "m5"; S.focus = "media"; S.cursor = 13; }
+    if (st === "m-drag") S.drag = true;
+    if (st === "m-audio") { S.audio = "a1"; S.queue = ["a2"]; S.filter = "audio"; }
+    setMediaHidden(st === "m-hidden");
+    renderLib(st === "scripture" ? "scripture" : st === "m-hidden" ? "media" : "songs");
+    if (st === "m-hidden") $("#lib").innerHTML = D.media.filter((m) => m.kind !== "audio").slice(0, 9).map((m) => `<div class="row lib-row" tabindex="0"><span class="row__icon" data-icon="${{ image: "photo", video: "film", input: "cam" }[m.kind]}"></span><span class="row__main"><span class="row__title">${esc(m.name)}</span><span class="row__sub">${m.dur || (m.kind === "input" ? "Nguồn vào" : "Ảnh")}</span></span></div>`).join("");
     renderPlan();
     trState = st.startsWith("tr-") ? st.slice(3) : "listening";
-    renderTr(); render();
+    renderTr(); render(); renderMedia();
     TC.fill();
+    document.querySelectorAll(".vsplit.is-dragging").forEach((h) => h.classList.remove("is-dragging"));
+    document.querySelector(".size-tip")?.remove();
+    if (st === "m-resize") requestAnimationFrame(() => {
+      const h = document.querySelector('[data-rsz="mix"]'), b = root.getAttribute("data-layout") === "b";
+      h.classList.add("is-dragging");
+      if (b) { $("#pane-media").style.setProperty("--media-h", "360px"); $("#pane-media").style.setProperty("--mrows", 2); } else $("#mix").style.setProperty("--split", "1.381fr");
+      sizeTip(h, b ? "Dải Media <b>360</b> điểm · hai hàng" : mixText(0.58));
+    });
+    requestAnimationFrame(renderDragGhost);
   }
   const setState = (v) => { if (v) root.setAttribute("data-state", v); else root.removeAttribute("data-state"); applyState(); };
   document.addEventListener("mockstate", applyState);
@@ -341,26 +736,47 @@
   $("#palette").addEventListener("click", (e) => { if (e.target.id === "palette") setState(""); });
   $("#btn-right").onclick = () => $("#cols").classList.toggle("is-right-collapsed");
 
+  // ---------- Phím ----------
   document.addEventListener("keydown", (e) => {
     const meta = e.metaKey || e.ctrlKey;
-    if (meta && e.key.toLowerCase() === "k") { e.preventDefault(); setState("palette"); return; }
-    if (e.key === "Escape") { if (!$("#palette").hidden) setState(""); return; }
+    if (meta && !e.ctrlKey && e.key.toLowerCase() === "k" || e.ctrlKey && e.key.toLowerCase() === "k") { e.preventDefault(); setState("palette"); return; }
+    if (e.key === "Escape") { if (!$("#palette").hidden) setState(""); else if (S.peek) { S.peek = null; renderMedia(); } return; }
     if (!$("#palette").hidden && e.key === "Enter") { live = 0; render(); setState(""); toast("Giăng 3:16 đã lên màn (mẫu)"); return; }
     if (TC.isTyping(e)) return;
+    // ⌃1 đến ⌃9: ô Hay dùng, lên đúng lớp ô đó nhớ, không phụ thuộc công tắc
+    if (e.ctrlKey && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); const q = D.quick[+e.code.slice(5) - 1]; if (q) go(M[q[0]], q[1]); return; }
+    if (e.altKey && e.metaKey && e.code === "KeyM") { e.preventDefault(); setMediaHidden(root.getAttribute("data-media") !== "hidden"); return; }
+    if (e.altKey && e.code === "Space") { e.preventDefault(); if (S.audio) { S.audioPaused = !S.audioPaused; renderLayers(); renderMedia(); } return; }
     if (e.altKey && e.code === "KeyT") { e.preventDefault(); trState = trState === "off" ? "listening" : "off"; renderTr(); return; }
     if (e.altKey && e.code === "KeyP") { e.preventDefault(); trState = trState === "paused" ? "listening" : "paused"; renderTr(); return; }
     if (e.altKey && e.key === "Backspace") { e.preventDefault(); if (TC_TR.blockHeld($("#tr-host"))) toast("Đã chặn dòng, không lên màn"); return; }
     if (meta && e.key.toLowerCase() === "r") { e.preventDefault(); $("#btn-rehearsal").click(); return; }
     if (meta && e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); $("#btn-freeze").click(); return; }
-    if (["ArrowRight", "ArrowDown", " ", "PageDown"].includes(e.key)) { e.preventDefault(); live = Math.min(slides.length - 1, live + 1); textOn = true; setLayer("text", true); render(); }
-    if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); live = Math.max(0, live - 1); render(); }
-    if (e.key === "F1") { e.preventDefault(); clear("all"); }
-    if (e.key === "F2") { e.preventDefault(); clear("text"); }
-    if (e.key === "F3") { e.preventDefault(); clear("bg"); if (root.getAttribute("data-state")?.startsWith("zoom")) setState(""); }
-    if (e.key === "F5") { e.preventDefault(); setState(root.getAttribute("data-state") === "zoom-live" ? "" : "zoom-live"); }
+    if (e.key === "Tab" && root.getAttribute("data-media") !== "hidden") { e.preventDefault(); S.focus = S.focus === "media" ? "slides" : "media"; renderMedia(); return; }
+    if (e.key === "F1") { e.preventDefault(); clear("all"); return; }
+    if (e.key === "F2") { e.preventDefault(); clear("text"); return; }
+    if (e.key === "F3") { e.preventDefault(); if (e.shiftKey) unpin(); else clear("bg"); return; }
+    if (e.key === "F4") { e.preventDefault(); clear("audio"); return; }
+    if (e.key === "F6") { e.preventDefault(); clear("ov"); return; }
+    // Space, PageDown, PageUp luôn là đổi trang, dù khung nào nhận phím
+    if (e.key === " " || e.key === "PageDown") { e.preventDefault(); live = Math.min(slides.length - 1, live + 1); textOn = true; render(); return; }
+    if (e.key === "PageUp") { e.preventDefault(); live = Math.max(0, live - 1); render(); return; }
+    if (S.focus === "media") {
+      // Trong khung Media: mũi tên chỉ dời ô chọn, ↩ mới lên màn (không lỡ tay đổi nền)
+      const cards = visibleCards(), n = cards.length;
+      const cols = Math.max(1, Math.round($("#mbody").clientWidth / (cards[0]?.offsetWidth + 12 || 130)));
+      const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: root.getAttribute("data-layout") === "b" ? 1 : cols, ArrowUp: root.getAttribute("data-layout") === "b" ? -1 : -cols }[e.key];
+      if (step) { e.preventDefault(); S.cursor = Math.max(0, Math.min(n - 1, S.cursor + step)); renderMedia(); visibleCards()[S.cursor]?.scrollIntoView({ block: "nearest", inline: "nearest" }); return; }
+      if (e.key === "Enter") { e.preventDefault(); const c = cards[S.cursor]; if (c) { const m = M[c.dataset.id]; go(m, c.dataset.qdest && !e.shiftKey ? c.dataset.qdest : defaultDest(m, e.shiftKey)); } return; }
+      if (e.code === "KeyB") { S.dest = "bg"; renderMedia(); return; }
+      if (e.code === "KeyO") { S.dest = "ov"; renderMedia(); return; }
+      return;
+    }
+    if (["ArrowRight", "ArrowDown"].includes(e.key)) { e.preventDefault(); live = Math.min(slides.length - 1, live + 1); textOn = true; render(); }
+    if (["ArrowLeft", "ArrowUp"].includes(e.key)) { e.preventDefault(); live = Math.max(0, live - 1); render(); }
   });
 
-  render();
+  applyLayout();
   applyState();
 })();
 </script>

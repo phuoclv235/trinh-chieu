@@ -24,6 +24,13 @@ jobs:
         run: scripts/check.sh --full
         env:
           TRINHCHIEU_GOLDEN_OUTPUT: ${{ runner.temp }}/anh-test-render
+      # TR.1: test gói media dưới Thread Sanitizer. Metal hoặc AVFoundation báo nhầm thì thêm từng dòng có lý do vào
+      # scripts/tsan-suppressions.txt, không tắt cả bước.
+      - name: Test TrinhChieuMedia dưới Thread Sanitizer
+        if: always()
+        run: swift test --package-path Packages/TrinhChieuMedia --sanitize=thread
+        env:
+          TSAN_OPTIONS: suppressions=${{ github.workspace }}/scripts/tsan-suppressions.txt
       # Ảnh thật của test ảnh RenderEngine khi lệch hoặc thiếu ảnh chuẩn, để xem và so.
       - name: Tải ảnh test render
         if: always()

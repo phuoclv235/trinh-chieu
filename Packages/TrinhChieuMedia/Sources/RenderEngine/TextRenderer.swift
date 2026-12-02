@@ -254,6 +254,7 @@ struct TextLayout {
             attributes[kCTStrokeWidthAttributeName] = stroke.percent as CFNumber
         }
         return CFAttributedStringCreate(nil, string as CFString, attributes as CFDictionary)
+            // do-ben: cho phép, CFAttributedStringCreate với chuỗi hằng chỉ nil khi hết bộ nhớ
             ?? CFAttributedStringCreate(nil, "" as CFString, nil)!
     }
 
@@ -448,6 +449,7 @@ struct TextLayout {
             flattened as CFString
         )
         let attributes = CFAttributedStringGetAttributes(source, max(0, min(start, length - 1)), nil)
+        // do-ben: cho phép, CFAttributedStringCreate với chuỗi hằng chỉ nil khi hết bộ nhớ
         let token = CFAttributedStringCreate(nil, "…" as CFString, attributes)!
         let tokenLine = CTLineCreateWithAttributedString(token)
         let full = CTLineCreateWithAttributedString(remainder)

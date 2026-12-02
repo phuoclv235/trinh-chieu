@@ -80,7 +80,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     case goLive(LiveSource, slideIndex: Int)
     case next
     case previous
-    case clearLayer(LayerKind)
+    /// Xoá một lớp (TD.3): lớp mờ dần trong `fade` giây; `nil` là theo ``ShowSettings/clearFadeDuration``, 0 là cắt
+    /// ngay. JSON thiếu `fade` là `nil`.
+    case clearLayer(LayerKind, fade: Double? = nil)
     case clearAll
     case setFreeze(Bool)
     case setRehearsal(Bool)
@@ -106,6 +108,30 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     case setInputLive(InputSourceID, Bool)
     /// Tắt hoặc bật lại tiếng của media đang phát (video nền và video trong trang). Hình không đổi (T1.15).
     case setMediaMuted(Bool)
+    /// Bật, tắt Khoá khi đang nhóm (TD.2): chặn sửa chương trình đang chạy và đổi chương trình; lệnh chiếu vẫn chạy.
+    case setLocked(Bool)
+    /// Phát một tệp ở lớp Âm thanh (T1.18), thay bản đang phát bằng mờ chéo. Hình trên màn không đổi.
+    case playAudio(MediaID, loop: Bool)
+    case setAudioPaused(Bool)
+    /// Dừng lớp Âm thanh và xoá hàng chờ. `fade` tính bằng giây; 0 là cắt ngay.
+    case stopAudio(fade: Double)
+    /// Tua tới `to` giây từ đầu bản.
+    case seekAudio(to: Double)
+    /// Đặt lại cả hàng chờ (xếp thêm, bỏ bớt, đổi thứ tự đều gửi cả hàng).
+    case setAudioQueue([MediaID])
+    /// Bộ phát báo bản có `playbackID` đã hết: lõi lấy bản kế trong hàng chờ. `playbackID` cũ thì bỏ qua.
+    case advanceAudio(playbackID: UUID)
+    /// Ghim một media vào một lớp, độc lập với trang đang chiếu (T1.17, khung Media). `layer` chỉ nhận `.background`
+    /// hoặc `.overlay` (lớp khác: `.ignored(.notLiveable)`). `nil`: bỏ ghim; nền trở về theo trang, lớp phủ trống.
+    case setLayerMedia(LayerKind, MediaID?)
+    /// Đặt Đồng hồ ở khe 1...4 (TD.5): kiểu và thời lượng, về trạng thái dừng ở đầu. Khe ngoài 1...4 hoặc tham số
+    /// không dùng được: `.ignored(.notFound)`.
+    case setTimer(Int, TimerSetup)
+    /// Chạy Đồng hồ (chạy tiếp nếu đang dừng giữa chừng).
+    case startTimer(Int)
+    case pauseTimer(Int)
+    /// Về đầu và dừng, giữ kiểu đã đặt.
+    case resetTimer(Int)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -121,6 +147,15 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case style
         case frame
         case input
+        case mediaID
+        case loop
+        case fade
+        case position
+        case queue
+        case playbackID
+        case media
+        case slot
+        case setup
     }
 
     private enum Kind: String, Codable {
@@ -144,6 +179,18 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case clearCaptions
         case setInputLive
         case setMediaMuted
+        case setLocked
+        case playAudio
+        case setAudioPaused
+        case stopAudio
+        case seekAudio
+        case setAudioQueue
+        case advanceAudio
+        case setLayerMedia
+        case setTimer
+        case startTimer
+        case pauseTimer
+        case resetTimer
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -168,7 +215,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .previous:
             self = .previous
         case .clearLayer:
-            self = .clearLayer(try container.decode(LayerKind.self, forKey: .layer))
+            let layer = try container.decode(LayerKind.self, forKey: .layer)
+            self = .clearLayer(layer, fade: try container.decodeIfPresent(Double.self, forKey: .fade))
         case .clearAll:
             self = .clearAll
         case .setFreeze:
@@ -202,6 +250,33 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .setInputLive(input, try container.decode(Bool.self, forKey: .enabled))
         case .setMediaMuted:
             self = .setMediaMuted(try container.decode(Bool.self, forKey: .enabled))
+        case .setLocked:
+            self = .setLocked(try container.decode(Bool.self, forKey: .enabled))
+        case .playAudio:
+            let mediaID = try container.decode(MediaID.self, forKey: .mediaID)
+            self = .playAudio(mediaID, loop: try container.decodeIfPresent(Bool.self, forKey: .loop) ?? false)
+        case .setAudioPaused:
+            self = .setAudioPaused(try container.decode(Bool.self, forKey: .enabled))
+        case .stopAudio:
+            self = .stopAudio(fade: try container.decode(Double.self, forKey: .fade))
+        case .seekAudio:
+            self = .seekAudio(to: try container.decode(Double.self, forKey: .position))
+        case .setAudioQueue:
+            self = .setAudioQueue(try container.decode([MediaID].self, forKey: .queue))
+        case .advanceAudio:
+            self = .advanceAudio(playbackID: try container.decode(UUID.self, forKey: .playbackID))
+        case .setLayerMedia:
+            let layer = try container.decode(LayerKind.self, forKey: .layer)
+            self = .setLayerMedia(layer, try container.decodeIfPresent(MediaID.self, forKey: .media))
+        case .setTimer:
+            let slot = try container.decode(Int.self, forKey: .slot)
+            self = .setTimer(slot, try container.decode(TimerSetup.self, forKey: .setup))
+        case .startTimer:
+            self = .startTimer(try container.decode(Int.self, forKey: .slot))
+        case .pauseTimer:
+            self = .pauseTimer(try container.decode(Int.self, forKey: .slot))
+        case .resetTimer:
+            self = .resetTimer(try container.decode(Int.self, forKey: .slot))
         }
     }
 
@@ -222,9 +297,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             try container.encode(Kind.next, forKey: .type)
         case .previous:
             try container.encode(Kind.previous, forKey: .type)
-        case .clearLayer(let layer):
+        case .clearLayer(let layer, let fade):
             try container.encode(Kind.clearLayer, forKey: .type)
             try container.encode(layer, forKey: .layer)
+            try container.encodeIfPresent(fade, forKey: .fade)
         case .clearAll:
             try container.encode(Kind.clearAll, forKey: .type)
         case .setFreeze(let enabled):
@@ -271,6 +347,45 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .setMediaMuted(let enabled):
             try container.encode(Kind.setMediaMuted, forKey: .type)
             try container.encode(enabled, forKey: .enabled)
+        case .setLocked(let enabled):
+            try container.encode(Kind.setLocked, forKey: .type)
+            try container.encode(enabled, forKey: .enabled)
+        case .playAudio(let mediaID, let loop):
+            try container.encode(Kind.playAudio, forKey: .type)
+            try container.encode(mediaID, forKey: .mediaID)
+            try container.encode(loop, forKey: .loop)
+        case .setAudioPaused(let enabled):
+            try container.encode(Kind.setAudioPaused, forKey: .type)
+            try container.encode(enabled, forKey: .enabled)
+        case .stopAudio(let fade):
+            try container.encode(Kind.stopAudio, forKey: .type)
+            try container.encode(fade, forKey: .fade)
+        case .seekAudio(let position):
+            try container.encode(Kind.seekAudio, forKey: .type)
+            try container.encode(position, forKey: .position)
+        case .setAudioQueue(let queue):
+            try container.encode(Kind.setAudioQueue, forKey: .type)
+            try container.encode(queue, forKey: .queue)
+        case .advanceAudio(let playbackID):
+            try container.encode(Kind.advanceAudio, forKey: .type)
+            try container.encode(playbackID, forKey: .playbackID)
+        case .setLayerMedia(let layer, let media):
+            try container.encode(Kind.setLayerMedia, forKey: .type)
+            try container.encode(layer, forKey: .layer)
+            try container.encodeIfPresent(media, forKey: .media)
+        case .setTimer(let slot, let setup):
+            try container.encode(Kind.setTimer, forKey: .type)
+            try container.encode(slot, forKey: .slot)
+            try container.encode(setup, forKey: .setup)
+        case .startTimer(let slot):
+            try container.encode(Kind.startTimer, forKey: .type)
+            try container.encode(slot, forKey: .slot)
+        case .pauseTimer(let slot):
+            try container.encode(Kind.pauseTimer, forKey: .type)
+            try container.encode(slot, forKey: .slot)
+        case .resetTimer(let slot):
+            try container.encode(Kind.resetTimer, forKey: .type)
+            try container.encode(slot, forKey: .slot)
         }
     }
 }

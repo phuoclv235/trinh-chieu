@@ -315,7 +315,8 @@ struct SceneResolverProgramTests {
         #expect(harness.program.layers.map(\.kind) == [.background])
         harness.controller.send(.clearAll)
         #expect(harness.program.layers == RenderScene.empty(canvas: canvas).layers)
-        #expect(harness.program.transition == harness.library.defaultTheme.transition)
+        // F1 luôn cắt ngay (TD.3).
+        #expect(harness.program.transition == .cut)
     }
 
     @Test("Trang đang chiếu không còn trong chuỗi: không vẽ lớp trang")

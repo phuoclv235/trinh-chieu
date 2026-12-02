@@ -17,6 +17,8 @@ import Observation
     public internal(set) var plans: [UUID: ServicePlan]
     /// Cảnh đầu ra tự tạo (`looks/`), đã sửa cho đúng ràng buộc khi đọc. Bố cục dựng sẵn không nằm ở đây.
     public internal(set) var looks: [UUID: OutputLook]
+    /// Chương trình mẫu của thư viện (`plan-templates/`, TD.1). Mẫu dựng sẵn (`PlanTemplate.builtIns`) không nằm ở đây.
+    public internal(set) var planTemplates: [UUID: PlanTemplate]
     public internal(set) var media: [MediaID: MediaAssetInfo]
     /// Tệp hỏng, tệp từ phiên bản mới hơn, xung đột đồng bộ, lỗi ghi. Hiện trên giao diện.
     public internal(set) var loadProblems: [LoadProblem]
@@ -65,6 +67,7 @@ import Observation
         self.themes = snapshot.themes
         self.plans = snapshot.plans
         self.looks = snapshot.looks
+        self.planTemplates = snapshot.planTemplates
         self.media = snapshot.media
         self.loadProblems = snapshot.problems
         self.fingerprints = snapshot.fingerprints
@@ -114,6 +117,15 @@ import Observation
     public func save(_ plan: ServicePlan) {
         plans[plan.id] = plan
         didChange(DocumentKey(.plan, plan.id), entry: IndexEntries.entry(for: plan))
+    }
+
+    /// Lưu chương trình mẫu: cập nhật bộ nhớ ngay, ghi đĩa sau 1 giây. Mẫu không vào chỉ mục tìm kiếm. Mã trùng mẫu
+    /// dựng sẵn thì bỏ qua (mẫu dựng sẵn không sửa; "Lưu thành mẫu" tạo mẫu mới).
+    public func save(_ template: PlanTemplate) {
+        guard !PlanTemplate.isBuiltIn(template.id) else { return }
+        planTemplates[template.id] = template
+        scheduleWrite(DocumentKey(.planTemplate, template.id))
+        emit(LibraryChange(reason: .saved, documentIDs: [template.id]))
     }
 
     /// Lưu cảnh đầu ra tự tạo: sửa cho đúng ràng buộc, cập nhật bộ nhớ ngay, ghi đĩa sau 1 giây. Cảnh đầu ra không
@@ -258,6 +270,8 @@ import Observation
             return try plans[key.id].map { try DocumentCoding.encode($0) }
         case .look:
             return try looks[key.id].map { try DocumentCoding.encode($0) }
+        case .planTemplate:
+            return try planTemplates[key.id].map { try DocumentCoding.encode($0) }
         }
     }
 
@@ -338,6 +352,9 @@ import Observation
         }
         if looks[id] != nil {
             return .look
+        }
+        if planTemplates[id] != nil {
+            return .planTemplate
         }
         return nil
     }

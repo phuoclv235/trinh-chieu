@@ -92,7 +92,7 @@ final class EditorCanvasView: NSView, NSTextViewDelegate {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) không dùng")
+        return nil
     }
 
     override var isFlipped: Bool { true }
@@ -733,6 +733,7 @@ private final class ClosureMenuItem: NSMenuItem {
 
     @available(*, unavailable)
     required init(coder: NSCoder) {
+        // do-ben: cho phép, NSMenuItem bắt buộc init(coder:) không trả nil; đã đánh dấu unavailable
         fatalError("init(coder:) không dùng")
     }
 

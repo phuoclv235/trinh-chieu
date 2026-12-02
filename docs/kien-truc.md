@@ -46,10 +46,11 @@ Quy tắc bắt buộc:
 | | `CoreModel` | Linux, Mac | Mô hình dữ liệu (`Presentation`, `Theme`, `ServicePlan`...), `ShowCommand`, `ShowState`, `ShowController`, `SceneResolver`, `RenderScene`, mã hoá tệp và migration; phép soạn thuần trong `Editing/`: khung vẽ trang (`CanvasSnapping`), sửa bài trình chiếu, soạn Cảnh đầu ra (`LookEditing`: dời, đổi cỡ, hút, căn, thứ tự, nhân bản, kiểm tra bố cục `LookIssue`), bộ đang lên màn (`ShowState.presentationsOnAir`), quy tắc một bộ một phiên soạn (`EditorSessions`) |
 | | `Scripture` | Linux, Mac | Danh mục sách, phân tích địa chỉ câu, kho bản dịch (SQLite), chia câu thành trang |
 | | `LibraryIndex` | Linux, Mac | Chỉ mục SQLite FTS5, tìm kiếm |
-| | `LibraryStore` | Linux, Mac | Đọc ghi thư mục thư viện, theo dõi thay đổi, sao lưu, gói mang đi, bản nháp khi sửa bộ đang lên màn (`DraftStore`, `.cache/drafts/`) |
+| | `LibraryStore` | Linux, Mac | Đọc ghi thư mục thư viện, theo dõi thay đổi, sao lưu, gói mang đi, bản nháp khi sửa bộ đang lên màn (`DraftStore`, `.cache/drafts/`), sổ trạng thái buổi nhóm để mở lại sau crash (`ShowJournal`, TR.2) |
 | | `Importers` | Linux, Mac | Văn bản lời bài hát, OpenLyrics, OSIS, USFM, Zefania |
 | | `LiveCaption` | Linux, Mac | Phiên dịch trực tiếp, phần thuần: mô hình lời gốc và phụ đề, ghép và tách dòng phụ đề (`CaptionComposer`), gom đoạn lời gốc thành câu để dịch (`SentenceAssembler`), lời nhắc chung cho bộ dịch (`TranslationPrompt`) và làm sạch, kiểm kết quả dịch (`TranslationOutput`), phiên phụ đề nối mọi thứ từ lời gốc tới khung (`CaptionSession`, hàng dịch giữ thứ tự câu, hết giờ, dồn ứ, sức khoẻ), bảng thuật ngữ dịch, nhận địa chỉ câu trong lời nói, định tuyến dịch máy hay lấy Kinh Thánh, giao thức cho bộ nhận dạng và bộ dịch |
-| | `CaptionReplay` (công cụ `caption-replay`) | Linux, Mac | Phát lại bản chép lời JSONL qua `CaptionSession` với đồng hồ giả: `swift run --package-path Packages/TrinhChieuCore caption-replay --targets vi,en --translator <echo, table:tệp hoặc delay:giây> [--mode interleaved] [--bible <thư mục>] [--glossary <tệp>] <tệp.jsonl>`; khung JSONL ra stdout, thống kê ra stderr. Không đưa bản chép lời buổi nhóm thật vào repo |
+| | `CaptionWeb` | Linux, Mac | Trang phụ đề trên điện thoại (TP.7), phần không đụng mạng: hub phát phụ đề (`CaptionBroadcastHub`: so ảnh chụp khung theo id dòng, sự kiện SSE `line`, `revise`, `status`, `resync`, nối lại bằng `Last-Event-ID`, trần người xem và hàng đợi), bộ đọc yêu cầu HTTP/1.1 nạp dần (`HTTPRequestParser`), bảng đường cố định chỉ đọc (`CaptionWebRouter`), hằng số tầng mạng (`ConnectionPolicy`), chọn địa chỉ cho mã QR (`JoinInfo`), ba tệp trang ở `Resources/phone`. Giao thức: `docs/giao-thuc-phu-de-web.md` |
+| | `CaptionReplay` (công cụ `caption-replay`) | Linux, Mac | Phát lại bản chép lời JSONL qua `CaptionSession` với đồng hồ giả: `swift run --package-path Packages/TrinhChieuCore caption-replay --targets vi,en --translator <echo, table:tệp hoặc delay:giây> [--mode interleaved] [--bible <thư mục>] [--glossary <tệp>] [--sse vi|en|src] <tệp.jsonl>`; khung JSONL ra stdout (hoặc luồng SSE của trang điện thoại khi có `--sse`), thống kê ra stderr. Không đưa bản chép lời buổi nhóm thật vào repo |
 | `Packages/TrinhChieuMedia` | `RenderEngine` | Mac | Thiết bị Metal, bộ trộn, dựng chữ, ảnh, video, chuyển cảnh, cửa sổ đầu ra, dựng ngoài màn hình để test |
 | | `MediaImport` | Mac | Nhập PDF (PDFKit), tạo ảnh thu nhỏ, đọc thông tin video |
 | `App` | `TrinhChieu` (ứng dụng) | Mac | Giao diện, cài đặt, bảng lệnh, nối `ShowController` với `RenderEngine` |
@@ -73,14 +74,14 @@ VietText    ← CoreModel
 CoreModel   ← Scripture
 Scripture   ← LibraryIndex ← LibraryStore
 Scripture   ← Importers
-Scripture   ← LiveCaption
+Scripture   ← LiveCaption ← CaptionWeb
 CoreModel   ← RenderEngine
 Mọi target  ← App
 ```
 
 (Đọc "A ← B" là "B dùng A".)
 
-`Scripture` dùng `CoreModel` vì `ScriptureReference` và chia trang trả về `Slide`. `LibraryIndex` dùng `Scripture` để lập chỉ mục câu. `LiveCaption` dùng `Scripture` để nhận địa chỉ câu trong lời nói (và `CoreModel`, `VietText`). Không có phụ thuộc ngược.
+`Scripture` dùng `CoreModel` vì `ScriptureReference` và chia trang trả về `Slide`. `LibraryIndex` dùng `Scripture` để lập chỉ mục câu. `LiveCaption` dùng `Scripture` để nhận địa chỉ câu trong lời nói (và `CoreModel`, `VietText`). `CaptionWeb` dùng `LiveCaption` (khung và dòng phụ đề) và `CoreModel`; không giữ tham chiếu tới `CaptionSession`. Không có phụ thuộc ngược.
 
 ## 4. Luồng và đồng thời
 
@@ -129,6 +130,17 @@ public struct RenderLayer: Sendable, Equatable, Codable {
     public var kind: LayerKind
     public var contentID: UUID                // đổi khi nội dung đổi; dùng để quyết định chuyển cảnh theo lớp
     public var items: [RenderItem]
+    public var key: UUID?                     // TB.3: khe riêng trong bộ trộn (mã vùng); nil là khe theo kind
+    public var effects: LayerEffects?         // TB.3: bộ lọc áp lên cả lớp; nil là không lọc
+}
+
+/// TB.3. Tính sẵn theo điểm ảnh của khung vẽ thật.
+public struct LayerEffects: Sendable, Equatable, Codable {
+    public var opacity: Double                // 0...1
+    public var colorAdjust: ColorAdjust?      // sáng -1...1 cộng thêm; tương phản, bão hoà 0...2 nhân
+    public var blurRadius: Double             // điểm ảnh; 0 là không mờ
+    public var cornerRadius: Double           // điểm ảnh, bo góc của clip
+    public var clip: PixelRect?               // vùng của lớp: bo góc, giới hạn làm mờ, cắt phần ngoài; nil là cả khung
 }
 
 public enum RenderItem: Sendable, Equatable, Codable {
@@ -144,10 +156,14 @@ public struct InputSourceID: RawRepresentable, Sendable, Hashable, Codable { pub
 public struct InputRef: Sendable, Hashable, Codable {
     public var id: InputSourceID
     public var crop: UnitRect                 // vùng cắt trên hình nguồn, 0...1; mặc định toàn hình
+    public var source: UnitRect?              // TB.3: vùng nguồn sau crop; bề rộng âm là lật ngang; nil là toàn phần
 }
+// MediaRef cũng có `source: UnitRect?` (TB.3), cùng nghĩa, áp cho ảnh và khung video.
 ```
 
 `RenderItem.input` (TZ.3) là **thay đổi hợp đồng có thêm case**: cảnh cũ giải mã như trước, nhưng bộ giải mã cũ gặp `"type": "input"` sẽ lỗi. Máy và nút trình chiếu phải cùng bản khi dùng nguồn vào.
+
+**Nhiều lớp và bộ lọc (TB.3 PR 2)** là thay đổi cộng thêm: `key`, `effects`, `source` bỏ khỏi JSON khi `nil`, nên cảnh không dùng chúng giống hệt trước và bộ giải mã cũ vẫn đọc được (bỏ qua khoá lạ). `SceneResolver` chỉ đặt chúng khi Cảnh đầu ra có lớp thêm (ảnh, mảng màu, lớp phủ, một nguồn vào ở nhiều vùng) hoặc có vùng lọc, mờ; khi đó mọi lớp vùng mang `key` là mã vùng. Bộ trộn lấy khe theo `key ?? kind`: khe có `key` biến mất khỏi cảnh thì hoà tan ra rồi giải phóng; lớp cùng `key` ở hai cảnh mà `contentID` không đổi thì chỉ đổi thông số (kéo thanh trượt bộ lọc không gây hoà tan). Cắt và lật không nằm trong `effects`: chúng là `source` của mục ảnh, video, nguồn vào; lớp chỉ có màu hay chữ thì cắt bằng `clip`. Thứ tự vẽ vẫn là thứ tự `layers`; phụ đề luôn là lớp cuối để không bao giờ bị che. Ảnh của lớp ảnh mất thì `SceneResolver` bỏ lớp, không vẽ ô trống.
 
 `MediaRef` và `VideoRef` chỉ mang `MediaID`, **không** mang đường dẫn: mỗi máy tự tìm tệp qua `MediaLocator`. Cảnh vì vậy gửi được sang máy khác nguyên vẹn (mục 7). `TextBlock` mang chuỗi đã chuẩn hoá NFC, kiểu chữ đã giải xong (không còn tham chiếu tới mẫu), căn lề, quy tắc co chữ. `RenderEngine` chịu trách nhiệm đo và co chữ thật bằng Core Text. Đầy đủ các trường ở đặc tả task T0.5.
 

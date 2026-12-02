@@ -32,6 +32,12 @@ public struct LookIssue: Sendable, Hashable, Identifiable {
         case noSlide
         /// Vùng đang hiện bị một vùng đặc nằm trên che gần hết.
         case coveredRegion
+        /// Hơn ``LookEditing/maximumBlurredRegions`` vùng đang làm mờ (tệp sửa tay; trình soạn không cho thêm).
+        case tooManyBlurs
+        /// Ảnh của lớp ảnh không còn trong thư viện: đầu ra bỏ lớp này.
+        case missingMedia
+        /// Vùng đang hiện mà không thấy gì: độ mờ 0 hoặc cắt hết.
+        case invisibleLayer
     }
 
     public enum Severity: String, Sendable {
@@ -67,6 +73,12 @@ public enum LookEditing {
     public static let minimumFraction = UnitRect.minimumSide
     /// Một vùng bị che từ phần này diện tích trở lên thì báo ``LookIssue/Kind/coveredRegion``.
     public static let coveredShare = 0.95
+    /// Số vùng tối đa của một bố cục (ngân sách GPU dưới 3 ms mỗi khung ở 4K khi Zoom chạy, TB.3).
+    public static let maximumRegions = 16
+    /// Số vùng làm mờ tối đa của một bố cục, tính cả vùng đang ẩn (TB.3).
+    public static let maximumBlurredRegions = 2
+    /// Độ dời của bản nhân bản: 2% khung vẽ sang phải và xuống dưới.
+    public static let duplicateOffset = 0.02
 
     /// Ngưỡng hút của khung vẽ, điểm ảnh.
     public static func snapThreshold(canvas: PixelSize) -> Double {
@@ -109,7 +121,10 @@ public enum LookEditing {
     // MARK: - Kiểm tra bố cục
 
     /// Các điều đáng chú ý của bố cục: cảnh báo trước, ghi chú sau, trong mỗi nhóm theo thứ tự ``LookIssue/Kind``.
-    public static func check(_ look: OutputLook) -> [LookIssue] {
+    /// `mediaExists` trả `false` khi ảnh của một lớp ảnh không còn trong thư viện.
+    public static func check(
+        _ look: OutputLook, mediaExists: (MediaID) -> Bool = { _ in true }
+    ) -> [LookIssue] {
         var issues: [LookIssue] = []
         let slide = look.region(for: .slide)
         let captions = look.region(for: .captions)
@@ -124,7 +139,7 @@ public enum LookEditing {
             }
         }
         for region in look.regions
-        where region.visible && region.component != .background && !isFullCanvas(region.frame)
+        where region.visible && !isBackdrop(region.component) && !isFullCanvas(region.frame)
             && !isInsideSafeArea(region.frame)
         {
             issues.append(LookIssue(kind: .outsideSafeArea, severity: .note, regionIDs: [region.id]))
@@ -139,8 +154,8 @@ public enum LookEditing {
         for (index, region) in look.regions.enumerated() where region.visible && region.component != .background {
             let regionArea = area(region.frame)
             guard regionArea > 0 else { continue }
-            // Chỉ vùng đặc (nền, nguồn vào) mới che; trang chiếu và phụ đề trong suốt ngoài phần chữ.
-            let coverers = look.regions[(index + 1)...].filter { $0.visible && isOpaque($0.component) }
+            // Chỉ vùng đặc mới che; trang chiếu, phụ đề, lớp phủ trong suốt ngoài phần nội dung.
+            let coverers = look.regions[(index + 1)...].filter { $0.visible && isOpaque($0) }
             let best = coverers.map { (id: $0.id, share: area(region.frame.intersection($0.frame)) / regionArea) }
                 .max { $0.share < $1.share }
             if let best, best.share >= coveredShare {
@@ -149,6 +164,18 @@ public enum LookEditing {
                         kind: .coveredRegion, severity: .warning, regionIDs: [region.id, best.id],
                         share: min(1, best.share)))
             }
+        }
+        let blurred = look.regions.filter { $0.filters.blurs }
+        if blurred.count > maximumBlurredRegions {
+            issues.append(LookIssue(kind: .tooManyBlurs, severity: .warning, regionIDs: blurred.map(\.id)))
+        }
+        for region in look.regions {
+            if case .image(let media) = region.component, !mediaExists(media) {
+                issues.append(LookIssue(kind: .missingMedia, severity: .warning, regionIDs: [region.id]))
+            }
+        }
+        for region in look.regions where region.visible && isInvisible(region) {
+            issues.append(LookIssue(kind: .invisibleLayer, severity: .note, regionIDs: [region.id]))
         }
         let kinds = LookIssue.Kind.allCases
         return issues.enumerated().sorted { left, right in
@@ -161,11 +188,28 @@ public enum LookEditing {
         }.map(\.element)
     }
 
-    static func isOpaque(_ component: LookComponent) -> Bool {
-        switch component {
-        case .background, .input: return true
-        case .slide, .captions: return false
+    /// Vùng đặc che được vùng bên dưới: nền, nguồn vào, ảnh, mảng màu không trong suốt; độ mờ 1, không bo góc.
+    static func isOpaque(_ region: LookRegion) -> Bool {
+        guard region.opacity >= 1, region.filters.cornerRadius <= 0 else { return false }
+        switch region.component {
+        case .background, .input, .image: return true
+        case .color(let color): return color.alpha == 255
+        case .slide, .captions, .foreground: return false
         }
+    }
+
+    /// Lớp trang trí được phép tràn mép: nền, mảng màu (không báo ra ngoài vùng an toàn).
+    static func isBackdrop(_ component: LookComponent) -> Bool {
+        switch component {
+        case .background, .color: return true
+        case .slide, .captions, .input, .foreground, .image: return false
+        }
+    }
+
+    /// Vùng không thấy gì: độ mờ 0, hoặc phần cắt hai cạnh đối nhau phủ hết nội dung.
+    static func isInvisible(_ region: LookRegion) -> Bool {
+        let crop = region.filters.crop
+        return region.opacity <= 0 || crop.left + crop.right >= 1 || crop.top + crop.bottom >= 1
     }
 
     static let tolerance = 1e-6
@@ -252,18 +296,91 @@ extension OutputLook {
         regions.insert(region, at: destination)
     }
 
-    /// Thêm vùng cho `component` với khung mặc định: nền và trang chiếu phủ kín, phụ đề dải dưới, nguồn vào nửa trái.
-    /// Vùng mới nằm trên cùng, riêng nền chèn dưới cùng. `nil` khi thành phần đã có vùng hoặc bố cục dựng sẵn.
+    /// Thêm vùng cho `component` với khung mặc định (``defaultFrame(for:canvas:aspect:)``). Vùng mới nằm trên cùng;
+    /// riêng nền chèn dưới cùng, lớp phủ chèn ngay dưới phụ đề. Ảnh, mảng màu, nguồn vào thêm được nhiều lần; nền,
+    /// trang chiếu, phụ đề, lớp phủ chỉ một. `nil` khi vai đã có vùng, đã đủ ``LookEditing/maximumRegions`` vùng,
+    /// hoặc bố cục dựng sẵn. `aspect`: tỉ lệ rộng trên cao của ảnh khi biết.
     @discardableResult
-    public mutating func addRegion(_ component: LookComponent) -> UUID? {
-        guard !builtIn, region(for: component) == nil else { return nil }
-        let region = LookRegion(component: component, frame: Self.defaultFrame(for: component))
-        if component == .background {
+    public mutating func addRegion(_ component: LookComponent, aspect: Double? = nil) -> UUID? {
+        guard !builtIn, regions.count < LookEditing.maximumRegions else { return nil }
+        if component.isSingleRole && region(for: component) != nil { return nil }
+        let region = LookRegion(
+            component: component, frame: Self.defaultFrame(for: component, canvas: canvasSize, aspect: aspect))
+        switch component {
+        case .background:
             regions.insert(region, at: 0)
-        } else {
+        case .foreground:
+            let below = regions.firstIndex { $0.component == .captions } ?? regions.endIndex
+            regions.insert(region, at: below)
+        case .slide, .captions, .input, .image, .color:
             regions.append(region)
         }
         return region.id
+    }
+
+    /// Nhân bản vùng: cùng thành phần, bộ lọc và tên, dời ``LookEditing/duplicateOffset`` sang phải dưới, nằm ngay trên
+    /// vùng gốc. `nil` với vai chỉ có một, khi đã đủ vùng, hoặc bố cục dựng sẵn. Bản sao bỏ làm mờ khi đã đủ số vùng
+    /// làm mờ.
+    @discardableResult
+    public mutating func duplicateRegion(_ regionID: UUID) -> UUID? {
+        guard let index = editableIndex(regionID), regions.count < LookEditing.maximumRegions else { return nil }
+        let original = regions[index]
+        guard !original.component.isSingleRole else { return nil }
+        var copy = original
+        copy.id = UUID()
+        copy.locked = false
+        let offset = LookEditing.duplicateOffset
+        let source = original.frame
+        let moved = UnitRect(x: source.x + offset, y: source.y + offset, width: source.width, height: source.height)
+        copy.frame = moved.clamped
+        if copy.filters.blurs && blurredCount >= LookEditing.maximumBlurredRegions {
+            copy.filters.blurRadius = 0
+        }
+        regions.insert(copy, at: index + 1)
+        return copy.id
+    }
+
+    /// Đặt tên vùng. Chuỗi rỗng hoặc chỉ khoảng trắng thì bỏ tên (giao diện dùng tên theo loại).
+    public mutating func rename(_ regionID: UUID, to name: String?) {
+        guard let index = editableIndex(regionID) else { return }
+        let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        regions[index].name = trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// Đặt bộ lọc: kẹp theo ``LookFilters/clamped(for:)`` (trang chiếu và phụ đề không làm mờ, không lật). Đã đủ
+    /// ``LookEditing/maximumBlurredRegions`` vùng làm mờ khác thì giữ bán kính làm mờ cũ của vùng này; dùng
+    /// ``canBlur(_:)`` để giao diện báo trước.
+    public mutating func setFilters(_ filters: LookFilters, of regionID: UUID) {
+        guard let index = editableIndex(regionID) else { return }
+        var clamped = filters.clamped(for: regions[index].component)
+        if clamped.blurs && !canBlur(regionID) {
+            clamped.blurRadius = regions[index].filters.blurRadius
+        }
+        regions[index].filters = clamped
+    }
+
+    public mutating func resetFilters(of regionID: UUID) {
+        guard let index = editableIndex(regionID) else { return }
+        regions[index].filters = .none
+    }
+
+    /// Đặt độ mờ, kẹp trong 0...1; giá trị không phải số thì không đổi.
+    public mutating func setOpacity(_ opacity: Double, of regionID: UUID) {
+        guard let index = editableIndex(regionID), opacity.isFinite else { return }
+        regions[index].opacity = min(max(opacity, 0), 1)
+    }
+
+    /// `true` khi vùng `regionID` làm mờ được: vai nhận làm mờ, và vùng đã đang mờ hoặc còn chỗ trong giới hạn.
+    public func canBlur(_ regionID: UUID) -> Bool {
+        guard let region = regions.first(where: { $0.id == regionID }), !region.component.carriesText else {
+            return false
+        }
+        return region.filters.blurs || blurredCount < LookEditing.maximumBlurredRegions
+    }
+
+    /// Số vùng đang làm mờ, kể cả vùng đang ẩn.
+    var blurredCount: Int {
+        regions.filter { $0.filters.blurs }.count
     }
 
     public mutating func removeRegion(_ regionID: UUID) {
@@ -325,12 +442,26 @@ extension OutputLook {
 
     // MARK: - Nội bộ
 
-    /// Khung mặc định khi thêm vùng (đặc tả TB.2a quy tắc 5).
-    static func defaultFrame(for component: LookComponent) -> UnitRect {
+    /// Khung mặc định khi thêm vùng (đặc tả TB.2a quy tắc 5, TB.3 mục 2.2): nền, trang chiếu, lớp phủ phủ kín; phụ đề
+    /// dải dưới; nguồn vào nửa trái; ảnh là ô rộng 20% ở góc trên phải trong vùng an toàn (vuông, hoặc theo tỉ lệ
+    /// `aspect` của ảnh); mảng màu là dải dưới cùng cao 20%.
+    static func defaultFrame(for component: LookComponent, canvas: PixelSize, aspect: Double? = nil) -> UnitRect {
         switch component {
-        case .background, .slide: return .full
-        case .captions: return defaultCaptionFrame
-        case .input: return UnitRect(x: 0, y: 0, width: 0.5, height: 1)
+        case .background, .slide, .foreground:
+            return .full
+        case .captions:
+            return defaultCaptionFrame
+        case .input:
+            return UnitRect(x: 0, y: 0, width: 0.5, height: 1)
+        case .image:
+            let inset = LookEditing.safeInset
+            let width = 0.2
+            let ratio = aspect.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 1
+            let canvasRatio = canvas.height > 0 ? canvas.width / canvas.height : 16 / 9
+            let height = min(width * canvasRatio / ratio, 1 - 2 * inset)
+            return UnitRect(x: 1 - inset - width, y: inset, width: width, height: height).clamped
+        case .color:
+            return UnitRect(x: 0, y: 0.8, width: 1, height: 0.2)
         }
     }
 

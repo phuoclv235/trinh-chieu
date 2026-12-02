@@ -1,0 +1,2 @@
+# Báo nhầm của Thread Sanitizer trong framework Apple (TR.1). Mỗi dòng một mẫu, dòng trên ghi lý do và ngày.
+# Cú pháp: race:<tên hàm hoặc thư viện>. Không thêm mẫu cho mã của TrinhChieu: lỗi thật thì sửa.

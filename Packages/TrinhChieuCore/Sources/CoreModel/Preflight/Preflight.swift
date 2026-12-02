@@ -1,0 +1,136 @@
+import Foundation
+
+/// Một phép kiểm trước buổi nhóm. Chạy ở nền trên dữ liệu đã chụp; ném lỗi hay quá hạn thì chỉ phép kiểm này hỏng.
+public protocol PreflightCheck: Sendable {
+    /// Tên ngắn để ghi vào dòng "chưa kiểm được" (dữ liệu, không phải câu chữ giao diện).
+    var name: String { get }
+    func run(_ content: PreflightContent) async throws -> [PreflightFinding]
+}
+
+/// Kiểm tra trước buổi nhóm (TD.8): chạy các phép kiểm song song, mỗi phép có thời hạn, gộp và sắp kết quả. Không bao
+/// giờ ném, không bao giờ chặn chiếu, không tự sửa gì.
+public struct Preflight: Sendable {
+    public var checks: [any PreflightCheck]
+    public var perCheckTimeout: Duration
+
+    /// Các phép kiểm nhóm Nội dung (PR 1). PR 2 thêm nhóm Máy ở tầng Mac.
+    public static let contentChecks: [any PreflightCheck] = [
+        MissingContentCheck(), MediaFileCheck(), EmptyContentCheck(), ThemeLookCheck(), InputSourceCheck(),
+        PlannedTimeCheck(),
+    ]
+
+    public init(checks: [any PreflightCheck] = Preflight.contentChecks, perCheckTimeout: Duration = .seconds(5)) {
+        self.checks = checks
+        self.perCheckTimeout = perCheckTimeout
+    }
+
+    /// Kiểm `content` ở nền. Phép kiểm quá hạn hoặc ném lỗi cho đúng một dòng ``PreflightFinding/Kind/checkIncomplete``
+    /// mức Biết thôi; các phép khác vẫn chạy. Tổng thời gian không quá thời hạn một phép (các phép chạy song song).
+    public func run(_ content: PreflightContent, now: Date) async -> PreflightReport {
+        let timeout = perCheckTimeout
+        let findings = await withTaskGroup(of: [PreflightFinding].self) { group in
+            for check in checks {
+                group.addTask {
+                    await Self.runOne(check, content: content, timeout: timeout)
+                }
+            }
+            var all: [PreflightFinding] = []
+            for await found in group {
+                all.append(contentsOf: found)
+            }
+            return all
+        }
+        var seen: Set<String> = []
+        let unique = findings.filter { seen.insert($0.id).inserted }
+        return PreflightReport(
+            findings: PreflightReport.sorted(unique, itemOrder: content.itemOrder), checkedAt: now,
+            itemCount: content.items.count)
+    }
+
+    /// Chụp dữ liệu của `plan` trên luồng chính rồi kiểm ở nền.
+    @MainActor public func run(
+        plan: ServicePlan, provider: any ShowContentProvider, looks: [OutputTarget: UUID] = [:],
+        translations: Set<String>? = nil, plannedEnd: String? = nil, now: Date
+    ) async -> PreflightReport {
+        let content = PreflightContent.capture(
+            plan: plan, provider: provider, looks: looks, translations: translations, plannedEnd: plannedEnd)
+        return await run(content, now: now)
+    }
+
+    private enum Outcome: Sendable {
+        case found([PreflightFinding])
+        case failed
+    }
+
+    /// Chạy một phép kiểm trong một tác vụ riêng, chạy đua với đồng hồ hẹn giờ. Phép kiểm treo không nhận huỷ thì bị
+    /// bỏ lại (tác vụ riêng, không thuộc nhóm), báo cáo không phải chờ nó.
+    private static func runOne(
+        _ check: any PreflightCheck, content: PreflightContent, timeout: Duration
+    ) async -> [PreflightFinding] {
+        let outcome = await withCheckedContinuation { (continuation: CheckedContinuation<Outcome, Never>) in
+            let once = ResumeOnce(continuation)
+            let work = Task {
+                do {
+                    once.resume(.found(try await check.run(content)))
+                } catch {
+                    once.resume(.failed)
+                }
+            }
+            let timer = Task {
+                try? await Task.sleep(for: timeout)
+                guard !Task.isCancelled else {
+                    return
+                }
+                work.cancel()
+                once.resume(.failed)
+            }
+            // Phép kiểm xong trước hạn thì huỷ đồng hồ, không để tác vụ ngủ thừa.
+            once.onResume { timer.cancel() }
+        }
+        switch outcome {
+        case .found(let findings):
+            return findings
+        case .failed:
+            return [PreflightFinding(kind: .checkIncomplete, severity: .info, subject: check.name)]
+        }
+    }
+}
+
+/// Tiếp tục một lần duy nhất dù hai tác vụ cùng gọi.
+private final class ResumeOnce<Value: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Value, Never>?
+    private var cleanup: (@Sendable () -> Void)?
+    private var resumed = false
+
+    init(_ continuation: CheckedContinuation<Value, Never>) {
+        self.continuation = continuation
+    }
+
+    /// Việc dọn khi đã tiếp tục; đã tiếp tục rồi thì làm ngay.
+    func onResume(_ body: @escaping @Sendable () -> Void) {
+        lock.lock()
+        let done = resumed
+        if !done {
+            cleanup = body
+        }
+        lock.unlock()
+        if done {
+            body()
+        }
+    }
+
+    func resume(_ value: Value) {
+        lock.lock()
+        let pending = continuation
+        let after = cleanup
+        continuation = nil
+        cleanup = nil
+        resumed = true
+        lock.unlock()
+        pending?.resume(returning: value)
+        if pending != nil {
+            after?()
+        }
+    }
+}

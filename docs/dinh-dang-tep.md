@@ -18,6 +18,7 @@ TrinhChieu/
   logs/<yyyy-mm-dd>-<uuid>.json Nhật ký buổi nhóm
   glossary.json                Bảng thuật ngữ dịch, xem mục 9
   looks/<uuid>.json            Mỗi Cảnh đầu ra tự tạo một tệp, xem mục 10
+  plan-templates/<uuid>.json   Mỗi Chương trình mẫu một tệp, xem mục 11
   .cache/index.sqlite          Chỉ mục tìm kiếm; xoá được, tự dựng lại
   .cache/thumbs/               Ảnh thu nhỏ; xoá được
   .cache/drafts/<uuid>.json    Bản nháp của bộ trình chiếu đang sửa khi đang lên màn (T1.14a); xoá được
@@ -165,6 +166,14 @@ Thư viện mới tạo có sẵn 3 mẫu: "Lời bài hát giữa màn", "Lời
 
 `plannedDuration` tính bằng giây. `themeID` ở mục đè mẫu của bộ trình chiếu chỉ trong chương trình này.
 
+Nhạc của mục (T1.18): mục `presentation`, `scripture`, `media` có thể mang trường tuỳ chọn `audio`:
+
+```json
+{ "id": "UUID", "type": "presentation", "presentationID": "UUID", "audio": { "mediaID": "sha256-12", "autoPlay": false, "loop": false } }
+```
+
+`autoPlay` (mặc định `false`): tự phát khi mục lên màn, mờ dần khi rời mục. Trường thiếu là mục không có nhạc; Hệ thống không ghi trường khi không có nhạc, nên tệp cũ đọc và ghi lại không đổi (cùng `schemaVersion` 1, không cần bước chuyển đổi).
+
 ## 5. Bản dịch Kinh Thánh (`bibles/<code>.sqlite`)
 
 Nhập từ OSIS, USFM hoặc Zefania một lần, sau đó chỉ đọc.
@@ -243,6 +252,12 @@ Gói `plan` mang theo mọi Cảnh đầu ra tự tạo của thư viện (`look
 
 `mediaMuted` (T1.15): tắt (`enabled: true`) hoặc bật lại (`enabled: false`) tiếng media đang phát; hình không đổi.
 
+`lock` (TD.2): bật (`enabled: true`) hoặc tắt (`enabled: false`) Khoá khi đang nhóm. Chỉ ghi khi trạng thái đổi.
+
+`audioPlay` (T1.18): bắt đầu phát một bản ở lớp Âm thanh; `mediaID` là bản, `itemID` là mục chương trình khi nhạc của mục tự phát. Bản tự lên từ hàng chờ cũng ghi. `audioStop`: người điều khiển dừng lớp Âm thanh (F4, `⇧F4`); `mediaID` là bản đang phát. Xoá tất cả (F1) ghi `clearAll` như trước.
+
+`layerMedia` (T1.17): ghim media vào lớp từ khung Media; `layer` là `background` hoặc `overlay`, `mediaID` là media, thiếu `mediaID` là bỏ ghim. Nền ghim tự nhả khi sang mục có nền riêng cũng ghi `layerMedia` không `mediaID`.
+
 Ghi theo lô mỗi 5 giây và khi đóng ứng dụng. Giai đoạn 1 chỉ ghi, chưa có màn xem lại.
 
 ## 9. Bảng thuật ngữ dịch (`glossary.json`)
@@ -276,8 +291,85 @@ Tệp mới từ TB.1, `schemaVersion` 1, không cần migration (loại tài li
 ```
 
 - `canvasSize`: điểm ảnh thật của đầu ra, `[rộng, cao]`.
-- `regions`: thứ tự mảng là thứ tự vẽ, dưới lên trên. `component.type` là `background`, `slide`, `captions` hoặc `input` (kèm `source`, mã nguồn vào). `frame` là `[x, y, rộng, cao]` theo tỉ lệ khung vẽ (0...1).
-- Trường tuỳ chọn của vùng: `visible` (mặc định `true`), `locked` (`false`, chỉ trình soạn dùng), `fit` (`fit` cho `slide` và `captions`, `fill` cho `background` và `input`), `opacity` (1; bản này chỉ lưu, chưa vẽ). Hệ thống luôn ghi đủ các trường.
+- `regions`: thứ tự mảng là thứ tự vẽ, dưới lên trên. `component.type` là `background`, `slide`, `captions`, `input` (kèm `source`, mã nguồn vào), và từ TB.3: `foreground` (nơi Lớp phủ của chế độ Trực tiếp hiện ra), `image` (kèm `media`, mã ảnh trong thư viện), `color` (kèm `color`, chuỗi `#RRGGBBAA`). `frame` là `[x, y, rộng, cao]` theo tỉ lệ khung vẽ (0...1).
+- Trường tuỳ chọn của vùng: `visible` (mặc định `true`), `locked` (`false`, chỉ trình soạn dùng), `fit` (`fit` cho `slide`, `captions`, `foreground`, `image`; `fill` cho `background`, `input`, `color`), `opacity` (1; vẽ từ TB.3 PR 2). Hệ thống luôn ghi đủ các trường này.
+- Từ TB.3 (cộng thêm, cùng `schemaVersion` 1, không cần bước chuyển đổi): `name` (tên người dùng đặt; không có thì không ghi) và `filters` (bộ lọc; không lọc gì thì không ghi). `filters` là đối tượng, khoá thiếu lấy mặc định, Hệ thống chỉ ghi khoá khác mặc định: `crop` (`[trên, phải, dưới, trái]`, phần cắt bỏ mỗi cạnh theo tỉ lệ, 0...0,45, mặc định 0), `brightness` (-1...1, 0), `contrast` (0...2, 1), `saturation` (0...2, 1; 0 là đen trắng), `blurRadius` (0...40 điểm ảnh ở khung vẽ cao 1080, 0), `cornerRadius` (0...0,5 theo cạnh ngắn của vùng, 0), `flipHorizontal` (`false`). Tệp cũ đọc và ghi lại không đổi một byte. Tệp có vùng `foreground`, `image` hoặc `color` **không đọc được bằng bản dựng trước TB.3** (thành phần lạ thì báo lỗi), còn `name` và `filters` thì bản cũ bỏ qua.
+- Ví dụ vùng TB.3: `{ "id": "UUID", "component": { "type": "image", "media": "logo-hoi-thanh" }, "frame": [0.77, 0.03, 0.2, 0.2], "name": "Logo góc phải", "filters": { "cornerRadius": 0.2 } }`.
 - Tệp mang `builtIn: true`: thư viện bỏ cờ dựng sẵn khi đọc. Lưu, hoặc nhập từ gói, một cảnh mang mã của bố cục dựng sẵn thì bị bỏ qua. Bản đã sửa chỉ ghi xuống đĩa khi bạn lưu lại cảnh đó.
-- Ràng buộc khi đọc (sửa và ghi log, không từ chối tệp): mỗi thành phần tối đa một vùng (nguồn vào khác `source` thì được), vùng trùng sau bị bỏ; `frame` kẹp trong 0...1, rộng và cao tối thiểu 0,02; `opacity` kẹp trong 0...1; khung vẽ nhỏ hơn 16 điểm ảnh thì thành 1920x1080; mã vùng trùng thì cấp mã mới.
+- Ràng buộc khi đọc (sửa và ghi log, không từ chối tệp): `background`, `slide`, `captions`, `foreground` tối đa một vùng, vùng trùng sau bị bỏ (`input`, `image`, `color` lặp lại thì được, kể cả cùng `source`); `filters` kẹp trong khoảng, `slide` và `captions` bỏ `blurRadius` và `flipHorizontal`; `frame` kẹp trong 0...1, rộng và cao tối thiểu 0,02; `opacity` kẹp trong 0...1; khung vẽ nhỏ hơn 16 điểm ảnh thì thành 1920x1080; mã vùng trùng thì cấp mã mới.
 - Dựng cảnh: trang soạn trên khung vẽ của mẫu được co theo `k = min(rộng vùng / rộng mẫu, cao vùng / cao mẫu)` (`fill` dùng `max`) và căn giữa trong vùng; chữ dựng lại ở cỡ điểm ảnh đích (cỡ chữ, giãn chữ, viền, bóng, nền chữ nhân `k`), toạ độ làm tròn tới 1/1000 điểm ảnh.
+
+## 11. Chương trình mẫu (`plan-templates/<uuid>.json`)
+
+Tệp mới từ TD.1, `schemaVersion` 1, không cần migration (loại tài liệu `planTemplate` đã đăng ký với `DocumentMigration`). Ba mẫu dựng sẵn ("Chúa Nhật thường", "Tiệc Thánh", "Giáng Sinh") nằm trong mã (`PlanTemplate.builtIns`, mã cố định băm từ `plan-template:builtin:<tên>`), không ghi ra đĩa; lưu một mẫu mang mã dựng sẵn thì bị bỏ qua. `LibraryStore` đọc, ghi, theo dõi, xoá vào thùng rác như `looks/`; mẫu không vào chỉ mục tìm kiếm và **không** đi theo gói mang đi (mẫu là của thư viện, không phải của một buổi; gói có thư mục `plan-templates/` thì bỏ qua).
+
+```json
+{ "schemaVersion": 1, "id": "UUID", "name": "Chúa Nhật thường", "plannedStart": "09:00",
+  "items": [
+    { "type": "header", "id": "UUID", "title": "Ca ngợi và thờ phượng", "plannedDuration": 1200 },
+    { "type": "note", "id": "UUID", "text": "Bài hát", "plannedDuration": 300 },
+    { "type": "presentation", "id": "UUID", "presentationID": "UUID" }
+  ] }
+```
+
+- `items`: cùng dạng mục của `ServicePlan` (mục 4). Không có `date`.
+- "Lưu thành mẫu" không giữ nội dung: bài hát, Kinh Thánh, media thành ghi chú giữ chỗ "Bài hát", "Kinh Thánh", "Video" mang cùng thời lượng.
+- Tạo chương trình từ mẫu: mọi mục nhận mã mới, giữ thứ tự và thời lượng; `plannedStart` chép sang. Tên mặc định `"<tên mẫu> <dd/MM/yyyy>"`, ngày mặc định là Chúa Nhật gần nhất tính từ hôm nay (hôm nay là Chúa Nhật thì là hôm nay).
+
+## 12. Sổ trạng thái buổi nhóm (`Journal/show.json`, `Journal/session.json`)
+
+Tệp mới từ TR.2, **không** nằm trong thư mục thư viện: ứng dụng Mac đặt ở `Application Support/TrinhChieu/Journal/`. Dùng để mở lại đúng buổi nhóm sau khi Hệ thống thoát đột ngột (crash, buộc thoát, mất điện). Không đi theo gói mang đi, không vào chỉ mục. Không chứa chữ phụ đề hay âm thanh.
+
+- `show.json`: ảnh chụp mới nhất (`ShowSnapshot`), ghi nguyên tử (tệp tạm, `fsync`, đổi tên đè). Trước mỗi lần ghi, bản cũ đổi tên thành `show.prev.json`; đọc thấy `show.json` hỏng, rỗng hay mất thì lấy `show.prev.json`. Ghi gộp: chậm nhất 100 ms sau thay đổi, cách nhau tối thiểu 400 ms; nhạc đang phát thì ghi lại mỗi 2 giây để vị trí khi mở lại sát lúc crash.
+- `session.json`: dấu thoát. `markLaunched` đặt `cleanExit = false` (lần trước thoát không sạch thì thêm mốc vào `uncleanExits`, giữ 5 mốc gần nhất); thoát bình thường đặt `cleanExit = true`.
+
+```json
+{ "version": 1, "savedAt": 812345678.9, "appBuild": "142",
+  "activePlanID": "UUID", "selected": { "type": "planItem", "planID": "UUID", "itemID": "UUID" },
+  "live": { "source": { "type": "planItem", "planID": "UUID", "itemID": "UUID" }, "slideIndex": 2,
+            "slideID": "UUID", "wentLiveAt": 812345600.0 },
+  "layers": { "background": { "type": "media", "mediaID": "abcdef012345", "startedAt": 812345500.0 },
+              "slide": { "type": "slide", "slideID": "UUID" } },
+  "backgroundUnderInput": { "type": "background", "background": { "kind": "color", "color": "..." }, "origin": "UUID" },
+  "pinnedInput": null, "settings": { "advanceToNextItem": true, "audioFadeDuration": 1.5, "clearFadeDuration": 0.5 },
+  "looks": { "broadcast": "UUID" }, "captionsVisible": ["broadcast"], "captionLanguages": { "broadcast": "en" },
+  "captionStyles": { "broadcast": "block" }, "mediaMuted": false, "isLocked": true,
+  "audio": { "mediaID": "fedcba987654", "playbackID": "UUID", "startedAt": 812345640.0, "offset": 12,
+             "loop": false, "isPaused": false },
+  "audioQueue": ["0123456789ab"],
+  "timers": { "1": { "setup": { "type": "countdown", "duration": 1500 }, "startedAt": 812345600.0,
+                     "accumulated": 30 },
+              "2": { "setup": { "type": "countdownTo", "hour": 9, "minute": 30 }, "accumulated": 0 } } }
+```
+
+```json
+{ "launchedAt": 812345000.0, "cleanExit": false, "uncleanExits": [812344000.0] }
+```
+
+- Mốc giờ là số giây tính từ 2001-01-01 (mặc định của `JSONEncoder`). Lớp: `type` là `background`, `slide`, `input`, `media`.
+- Giải mã khoan dung: trường lạ, lớp lạ, đầu ra lạ, kiểu phụ đề lạ bỏ qua; trường thiếu lấy mặc định; chỉ `version` và `savedAt` bắt buộc. `version` lớn hơn bản đang chạy hiểu (hiện là 1) hoặc nhỏ hơn 1: không đọc (không đoán), mở màn trống.
+- Đồng hồ (`timers`, từ TD.5): khoá là khe `1` đến `4`; chỉ lưu mốc `startedAt` (vắng là đang dừng) và giây đã chạy `accumulated`, nên mở lại thì đồng hồ đang chạy chạy tiếp đúng giờ, tính cả lúc máy tắt. Khe lạ, kiểu lạ, thời lượng ngoài 1 đến 86.400 giây hay `accumulated` âm: bỏ đồng hồ đó. Tệp cũ không có `timers`: không có đồng hồ.
+- Không lưu: Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy hay tạm dừng, mốc xoá có mờ, media vừa tự nhả (`ShowSnapshot.notRestoredFields`).
+- Khi mở (`ShowJournal.loadForRecovery`): lần trước thoát sạch, chưa có `session.json` hoặc ảnh chụp lệch giờ máy quá 12 giờ thì mở màn trống; 2 lần thoát không sạch trong 60 giây thì vào chế độ an toàn (`RecoveryDecision.safeMode`); còn lại thì khôi phục. Khôi phục đối chiếu thư viện: trang tra lại trong bài (đã sửa thì lấy trang cùng chỉ số), media, nhạc hay Cảnh đầu ra không còn thì bỏ và ghi một cảnh báo; nhạc mở lại ở trạng thái tạm dừng đúng vị trí; video nền chạy lại từ đầu.
+
+## 13. Thẻ chữ động (trong chữ của ô chữ)
+
+Từ TD.5. **Không phải tệp mới và không đổi lược đồ:** thẻ nằm ngay trong chuỗi `text` của `TextElement` (mục 2), ghi chú trang và chữ trên màn hình nhắc. Khi dựng cảnh, Hệ thống thay thẻ bằng giá trị lúc đó. Bản Hệ thống chưa biết thẻ thì hiện nguyên văn. Bảng dưới là **hợp đồng**: tên thẻ ASCII, cố định, không dịch; thêm thẻ mới được, đổi hay bỏ thẻ cũ thì không.
+
+| Thẻ | Giá trị | Ví dụ | Đổi mỗi |
+| --- | --- | --- | --- |
+| `{{clock}}`, `{{clock:HH:mm}}` | Giờ hiện tại, giờ:phút | `09:27` | phút |
+| `{{clock:HH:mm:ss}}` | Giờ hiện tại có giây | `09:27:05` | giây |
+| `{{date}}` | Thứ, ngày/tháng/năm (thứ theo cách Hội Thánh gọi) | `Chúa Nhật, 06/12/2026` | ngày |
+| `{{countdown}}` | Đếm ngược tới giờ bắt đầu (`date` + `plannedStart`) của chương trình đang chạy | `04:12` | giây |
+| `{{timer:1}}` đến `{{timer:4}}` | Đồng hồ 1 đến 4 | `24:59`, `-01:20` | giây |
+| `{{video}}` | Video đang phát còn lại | `01:07` | giây |
+| `{{audio}}` | Nhạc ở lớp Âm thanh còn lại | `02:40` | giây |
+| `{{item}}`, `{{next}}` | Tên mục đang chiếu, mục kế tiếp lên màn được | `Thánh ca 12` | khi đổi mục |
+| `{{ref}}` | Địa chỉ câu Kinh Thánh đang chiếu | `Giăng 3:16` | khi đổi trang |
+| `{{slide}}` | Trang đang chiếu trên tổng số | `3/7` | khi đổi trang |
+
+- Thời lượng: từ 1 giờ trở lên `H:MM:SS`, dưới thì `MM:SS`. Đếm ngược làm tròn lên (còn 0,4 giây vẫn hiện `00:01`), đếm lên làm tròn xuống. `{{countdown}}`, `{{video}}`, `{{audio}}` hết thì dừng ở `00:00`; Đồng hồ đếm ngược quá giờ có dấu trừ (`-01:20`).
+- Giá trị chưa có (không có video, chương trình không có giờ bắt đầu, đồng hồ chưa đặt): chuỗi rỗng, không hiện tên thẻ.
+- Thẻ lạ, sai hoa thường, có khoảng trắng, tên dài quá 32 ký tự hay hở ngoặc: giữ nguyên văn. `\{{` là hai dấu ngoặc thật.
+- Giờ và ngày theo múi giờ của máy chạy Hệ thống.
