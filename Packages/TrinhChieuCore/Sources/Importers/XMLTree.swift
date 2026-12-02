@@ -61,12 +61,17 @@ final class XMLTreeNode {
 
     /// Đọc dữ liệu XML thành cây. Lỗi cú pháp thành ``ImportError/invalidXML(filename:line:reason:)``.
     static func parse(_ data: Data, filename: String) throws -> XMLTreeNode {
+        try XMLText.preflight(data, filename: filename)
         let builder = XMLTreeBuilder()
         let parser = XMLParser(data: data)
         parser.shouldProcessNamespaces = false
         parser.shouldResolveExternalEntities = false
         parser.delegate = builder
         guard parser.parse(), let root = builder.root else {
+            if builder.isTooDeep {
+                let reason = "XML lồng quá sâu (hơn \(XMLTreeBuilder.maxDepth) tầng), không phải lời bài hát thật."
+                throw ImportError.invalidContent(filename: filename, reason: reason)
+            }
             throw XMLText.parseError(parser, filename: filename)
         }
         guard builder.isComplete else { throw XMLText.truncatedError(parser, filename: filename) }
@@ -76,6 +81,154 @@ final class XMLTreeNode {
 
 /// Tiện ích chung cho các bộ phân tích XML.
 enum XMLText {
+    /// Số tầng lồng tối đa của mọi tệp XML được nhập (TR.6). Lời bài hát và Kinh Thánh thật chỉ sâu dưới 10 tầng.
+    static let maxDepth = 512
+    /// Độ dài tối đa của một thẻ (tên cộng thuộc tính), byte.
+    static let maxTagBytes = 64 * 1_024
+    /// Khối bỏ qua trọn khi rà: chú thích và CDATA (mở sau `<!`, đóng).
+    private static let skippedBlocks = [("--", "-->"), ("[CDATA[", "]]>")]
+
+    /// Rà nhanh trước khi giao cho `XMLParser` (TR.6): từ chối khai báo thực thể (`<!ENTITY`: nổ thực thể, đọc tệp hệ
+    /// thống), lồng quá ``maxDepth`` tầng, thẻ dài quá ``maxTagBytes``. Bộ phân tích libxml2 của Foundation trên Linux
+    /// đã sập (SIGSEGV) với tệp bệnh lý trong bộ tệp hỏng chuẩn, nên không giao cho nó những tệp này. Lời bài hát,
+    /// OSIS, Zefania thật không cần khai báo thực thể.
+    ///
+    /// Đếm theo byte, gần đúng (chú thích và CDATA chứa `<` có thể làm lệch), chỉ để chặn tệp bệnh lý.
+    static func preflight(_ data: Data, filename: String) throws {
+        let reject = { (reason: String) in ImportError.invalidContent(filename: filename, reason: reason) }
+        // libxml2 2.9 ở chế độ phục hồi chép nguyên byte của tên thẻ khi gặp UTF-8 hỏng, rồi Foundation trên Linux
+        // ép mở chuỗi UTF-8 của tên đó và sập (SIGILL). Tệp khai báo bảng mã khác hoặc UTF-16 được libxml2 chuyển mã
+        // đúng nên không cần kiểm.
+        if !isUTF16(data), declaresUTF8(data), String(bytes: data, encoding: .utf8) == nil {
+            throw reject("tệp không phải UTF-8 hợp lệ.")
+        }
+        try data.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) in
+            let bytes = buffer.bindMemory(to: UInt8.self)
+            let count = bytes.count
+            let open = UInt8(ascii: "<")
+            let close = UInt8(ascii: ">")
+            let slash = UInt8(ascii: "/")
+            var depth = 0
+            var index = 0
+            scan: while index < count {
+                guard bytes[index] == open else {
+                    index += 1
+                    continue
+                }
+                // Byte khác 0 kế tiếp (tệp UTF-16 xen byte 0 giữa các chữ ASCII).
+                var cursor = index + 1
+                while cursor < count, bytes[cursor] == 0 {
+                    cursor += 1
+                }
+                let next = cursor < count ? bytes[cursor] : 0
+                if next == UInt8(ascii: "!") {
+                    // Chú thích và CDATA: bỏ qua trọn khối (chữ `<!ENTITY` trong chú thích không phải khai báo).
+                    for (opening, closing) in Self.skippedBlocks {
+                        guard Self.matches(bytes, at: cursor + 1, opening) else { continue }
+                        // Không có chỗ đóng: tệp cụt, để bộ phân tích báo.
+                        guard let end = Self.find(closing, in: bytes, from: cursor + 1) else { return }
+                        index = end
+                        continue scan
+                    }
+                    // DOCTYPE và khai báo khác: không đếm tầng, chỉ chặn khai báo thực thể.
+                    if Self.matches(bytes, at: cursor + 1, "ENTITY") {
+                        throw reject("tệp khai báo thực thể XML (<!ENTITY>), Hệ thống không nhận để an toàn.")
+                    }
+                    index = cursor + 1
+                    continue
+                }
+                // Tìm `>` đóng thẻ trong giới hạn độ dài thẻ (không quét quá xa: tránh chậm bậc hai).
+                let limit = min(count, index + maxTagBytes)
+                var end = cursor
+                while end < limit, bytes[end] != close {
+                    end += 1
+                }
+                guard end < count, bytes[end] == close else {
+                    if end >= count { return }  // Thẻ cụt ở cuối tệp: để bộ phân tích báo tệp cụt.
+                    throw reject("thẻ XML dài bất thường (hơn \(maxTagBytes / 1_024) KB).")
+                }
+                if next == slash {
+                    depth = max(0, depth - 1)
+                } else if next != UInt8(ascii: "?") {
+                    var before = end - 1
+                    while before > index, bytes[before] == 0 {
+                        before -= 1
+                    }
+                    if bytes[before] != slash {
+                        depth += 1
+                        if depth > maxDepth {
+                            throw reject("XML lồng quá sâu (hơn \(maxDepth) tầng).")
+                        }
+                    }
+                }
+                index = end + 1
+            }
+        }
+    }
+
+    /// Tệp UTF-16: có BOM, hoặc bắt đầu bằng `<` kèm byte 0 (UTF-16 không BOM).
+    static func isUTF16(_ data: Data) -> Bool {
+        guard data.count >= 2 else { return false }
+        let first = data[data.startIndex]
+        let second = data[data.startIndex + 1]
+        let angle = UInt8(ascii: "<")
+        return (first == 0xFF && second == 0xFE) || (first == 0xFE && second == 0xFF)
+            || (first == 0 && second == angle) || (first == angle && second == 0)
+    }
+
+    /// Tệp dùng UTF-8: không khai báo bảng mã, hoặc khai báo UTF-8 trong phần mở đầu `<?xml ... ?>`.
+    static func declaresUTF8(_ data: Data) -> Bool {
+        let head = data.prefix(256)
+        guard head.starts(with: Array("<?xml".utf8)) || head.starts(with: [0xEF, 0xBB, 0xBF] + Array("<?xml".utf8))
+        else { return true }
+        guard let end = head.firstIndex(of: UInt8(ascii: ">")) else { return true }
+        let declaration = String(decoding: head[head.startIndex..<end], as: UTF8.self).lowercased()
+        guard let range = declaration.range(of: "encoding") else { return true }
+        let value = declaration[range.upperBound...]
+            .drop(while: { $0 == " " || $0 == "=" || $0 == "\"" || $0 == "'" })
+            .prefix(while: { $0 != "\"" && $0 != "'" && $0 != " " && $0 != "?" })
+        return value == "utf-8" || value == "utf8"
+    }
+
+    /// Vị trí ngay sau lần xuất hiện đầu tiên của chữ ASCII `word` từ `offset` (bỏ qua byte 0 của UTF-16).
+    private static func find(_ word: String, in bytes: UnsafeBufferPointer<UInt8>, from offset: Int) -> Int? {
+        guard let first = word.utf8.first else { return offset }
+        var position = offset
+        while position < bytes.count {
+            if bytes[position] == first, let end = matchEnd(bytes, at: position, word) {
+                return end
+            }
+            position += 1
+        }
+        return nil
+    }
+
+    /// Như ``matches(_:at:_:)`` nhưng trả vị trí ngay sau chữ khớp.
+    private static func matchEnd(_ bytes: UnsafeBufferPointer<UInt8>, at offset: Int, _ word: String) -> Int? {
+        var position = offset
+        for expected in word.utf8 {
+            while position < bytes.count, bytes[position] == 0 {
+                position += 1
+            }
+            guard position < bytes.count, bytes[position] == expected else { return nil }
+            position += 1
+        }
+        return position
+    }
+
+    /// Các byte bắt đầu từ `offset` là chữ ASCII `word` (bỏ qua byte 0 xen giữa của UTF-16).
+    private static func matches(_ bytes: UnsafeBufferPointer<UInt8>, at offset: Int, _ word: String) -> Bool {
+        var position = offset
+        for expected in word.utf8 {
+            while position < bytes.count, bytes[position] == 0 {
+                position += 1
+            }
+            guard position < bytes.count, bytes[position] == expected else { return false }
+            position += 1
+        }
+        return true
+    }
+
     /// Gộp mọi chuỗi khoảng trắng (kể cả xuống dòng) thành một dấu cách, bỏ khoảng trắng đầu cuối.
     static func collapseWhitespace(_ text: String) -> String {
         text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
@@ -128,8 +281,14 @@ enum XMLText {
 
 /// Dựng ``XMLTreeNode`` từ sự kiện của `XMLParser`.
 private final class XMLTreeBuilder: NSObject, XMLParserDelegate {
+    /// Số tầng lồng tối đa (TR.6). Cây sâu hơn làm các hàm đệ quy trên cây (lấy chữ, giải phóng) tràn ngăn xếp;
+    /// lời bài hát thật chỉ sâu khoảng 6 tầng.
+    static let maxDepth = 512
+
     private(set) var root: XMLTreeNode?
     private var stack: [XMLTreeNode] = []
+    /// Đã dừng vì cây sâu quá ``maxDepth``.
+    private(set) var isTooDeep = false
 
     /// Mọi phần tử đã mở đều đã đóng.
     var isComplete: Bool { stack.isEmpty }
@@ -138,6 +297,11 @@ private final class XMLTreeBuilder: NSObject, XMLParserDelegate {
         _ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?,
         attributes attributeDict: [String: String] = [:]
     ) {
+        guard stack.count < Self.maxDepth else {
+            isTooDeep = true
+            parser.abortParsing()
+            return
+        }
         let node = XMLTreeNode(name: XMLText.localName(elementName), attributes: attributeDict)
         if let parent = stack.last {
             parent.append(.element(node))

@@ -28,10 +28,51 @@ public enum DocumentMigration {
     /// Ví dụ khi có schema 2: `[.presentation: [1: { json in ... }]]`.
     static let steps: [DocumentKind: [Int: Step]] = [:]
 
+    /// Độ sâu lồng tối đa của mảng và đối tượng trong một tài liệu.
+    static let maxDepth = 256
+
+    /// JSON lồng sâu quá `limit` tầng. Quét byte một lượt, bỏ qua ngoặc nằm trong chuỗi.
+    static func exceedsDepth(_ data: Data, limit: Int) -> Bool {
+        data.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) in
+            var depth = 0
+            var inString = false
+            var escaped = false
+            for byte in buffer {
+                if inString {
+                    if escaped {
+                        escaped = false
+                    } else if byte == UInt8(ascii: "\\") {
+                        escaped = true
+                    } else if byte == UInt8(ascii: "\"") {
+                        inString = false
+                    }
+                    continue
+                }
+                switch byte {
+                case UInt8(ascii: "\""):
+                    inString = true
+                case UInt8(ascii: "["), UInt8(ascii: "{"):
+                    depth += 1
+                    if depth > limit { return true }
+                case UInt8(ascii: "]"), UInt8(ascii: "}"):
+                    depth -= 1
+                default:
+                    break
+                }
+            }
+            return false
+        }
+    }
+
     /// Kiểm và chuyển đổi dữ liệu JSON của một tài liệu.
     /// - Returns: dữ liệu ở định dạng hiện tại và phiên bản gốc nếu đã chuyển đổi (`nil` nếu không đổi gì).
     /// - Throws: `DocumentError.newerSchema` nếu tệp do phiên bản Hệ thống mới hơn tạo ra.
     public static func migrate(_ data: Data, kind: DocumentKind) throws -> (Data, migratedFrom: Int?) {
+        // Phân tích đệ quy JSON lồng hàng chục nghìn tầng làm tràn ngăn xếp luồng nền (macOS: SIGBUS) trước khi
+        // bộ phân tích kịp báo lỗi; tài liệu thật chỉ sâu dưới 20 tầng (TR.6).
+        guard !exceedsDepth(data, limit: maxDepth) else {
+            throw DocumentError.notAnObject
+        }
         let json: Any
         do {
             json = try JSONSerialization.jsonObject(with: data)

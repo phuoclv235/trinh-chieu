@@ -5,8 +5,11 @@ import ZIPFoundation
 /// Đọc ghi tệp ZIP của gói mang đi (`.tcbundle`, `docs/dinh-dang-tep.md` mục 7). Chạy ngoài luồng chính.
 enum PortableBundleArchive {
     static let manifestPath = "manifest.json"
-    /// Giới hạn kích thước một tệp JSON trong gói, chặn gói hỏng hoặc gói độc giải nén ra quá lớn.
-    static let maxDocumentSize: UInt64 = 64 << 20
+    /// Giới hạn kích thước một tệp JSON trong gói, chặn gói hỏng hoặc gói độc giải nén ra quá lớn. Bộ trình chiếu
+    /// thật dưới 1 MB; giải nén và đọc 64 MB mất hàng chục giây dưới Thread Sanitizer (TR.6).
+    static let maxDocumentSize: UInt64 = 16 << 20
+    /// Giới hạn riêng cho `manifest.json` (chỉ là danh sách tệp).
+    static let maxManifestSize: UInt64 = 4 << 20
 
     /// Tệp media đưa vào gói.
     struct MediaFile: Sendable {
@@ -82,7 +85,7 @@ enum PortableBundleArchive {
         guard let manifestEntry = archive[manifestPath] else {
             throw LibraryStoreError.invalidBundle("thiếu manifest.json.")
         }
-        let manifestData = try readEntry(manifestEntry, in: archive)
+        let manifestData = try readEntry(manifestEntry, in: archive, limit: maxManifestSize)
         let manifest: PortableBundleManifest
         do {
             manifest = try DocumentDecoding.decode(
@@ -182,15 +185,15 @@ enum PortableBundleArchive {
         return try readEntry(entry, in: archive)
     }
 
-    private static func readEntry(_ entry: Entry, in archive: Archive) throws -> Data {
-        guard entry.type == .file, entry.uncompressedSize <= maxDocumentSize else {
+    private static func readEntry(_ entry: Entry, in archive: Archive, limit: UInt64 = maxDocumentSize) throws -> Data {
+        guard entry.type == .file, entry.uncompressedSize <= limit else {
             throw LibraryStoreError.invalidBundle("tệp \(entry.path) quá lớn hoặc không phải tệp.")
         }
         var data = Data()
         do {
             _ = try archive.extract(entry) { chunk in
                 data.append(chunk)
-                if UInt64(data.count) > maxDocumentSize {
+                if UInt64(data.count) > limit {
                     throw LibraryStoreError.invalidBundle("tệp \(entry.path) quá lớn.")
                 }
             }

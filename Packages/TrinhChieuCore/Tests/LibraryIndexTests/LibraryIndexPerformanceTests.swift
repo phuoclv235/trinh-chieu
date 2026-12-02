@@ -59,9 +59,11 @@ struct LibraryIndexPerformanceTests {
     #if os(Linux)
         static let insertBudget: Duration = .seconds(5)
         static let queryBudget: Duration = .milliseconds(20)
+        static let reopenBudget: Duration = .seconds(1)
     #else
         static let insertBudget: Duration = .milliseconds(12_500)
         static let queryBudget: Duration = .milliseconds(100)
+        static let reopenBudget: Duration = .milliseconds(2_500)
     #endif
 
     static func p95(_ samples: [Duration]) -> Duration {
@@ -108,5 +110,10 @@ struct LibraryIndexPerformanceTests {
             #expect(hitCount == 50)
             #expect(p95 < Self.queryBudget, "p95 \(scope.name) là \(p95)")
         }
+
+        // Mở lại chỉ mục đầy đủ: gồm rà cấu trúc `quick_check` (TR.6), chạy ở nền lúc mở thư viện.
+        let reopenTime = try clock.measure { _ = try LibraryIndex(databaseURL: dir.indexURL) }
+        reportMeasurement("mở lại chỉ mục đầy đủ (kèm quick_check): \(Self.milliseconds(reopenTime)) ms")
+        #expect(reopenTime < Self.reopenBudget, "Mở lại mất \(reopenTime)")
     }
 }

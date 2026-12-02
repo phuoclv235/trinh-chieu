@@ -22,6 +22,7 @@ public struct OSISImporter: BibleImporter {
 
     public func importBible(from data: Data, filename: String) throws -> BibleImportOutcome {
         let handler = OSISHandler(collector: BibleCollector(filename: filename))
+        try XMLText.preflight(data, filename: filename)
         let parser = XMLParser(data: data)
         parser.shouldProcessNamespaces = false
         parser.shouldResolveExternalEntities = false
