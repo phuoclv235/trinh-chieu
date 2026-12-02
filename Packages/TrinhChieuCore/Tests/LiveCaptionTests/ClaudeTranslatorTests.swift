@@ -81,7 +81,7 @@ final class FakeTransport: HTTPTransport, @unchecked Sendable {
 let fakeKey = "sk-ant-test-0000-KHOA-GIA"
 
 func makeTranslator(
-    _ transport: FakeTransport, timeout: TimeInterval = 30, maxConcurrent: Int = 4, maxQueue: Int = 6,
+    _ transport: FakeTransport, timeout: TimeInterval = 600, maxConcurrent: Int = 4, maxQueue: Int = 6,
     retryDelays: [TimeInterval] = [0.01, 0.02], offline: TimeInterval = 5,
     model: String = ClaudeTranslatorConfiguration.haiku, secrets: [String: String] = ["anthropic": fakeKey]
 ) -> ClaudeTranslator {
@@ -154,17 +154,6 @@ struct ClaudeTranslatorTests {
         }
     }
 
-    @Test("Chậm quá thời hạn: ném timedOut, không chờ trả lời")
-    func slowTimesOut() async {
-        let transport = FakeTransport([.delayed(120, FakeTransport.ok("late"))])
-        let translator = makeTranslator(transport, timeout: 0.3)
-        let started = Date()
-        let error = await errorOf { try await translator.translate(viRequest) }
-        #expect(error as? ClaudeTranslatorError == .timedOut)
-        // Ngưỡng rộng vì máy CI chạy Thread Sanitizer có lúc trễ lịch vài giây; trả lời tới sau 120 giây.
-        #expect(Date().timeIntervalSince(started) < 60)
-    }
-
     @Test("429 rồi thành công: thử lại một lần")
     func rateLimitThenSuccess() async throws {
         let transport = FakeTransport([
@@ -192,31 +181,6 @@ struct ClaudeTranslatorTests {
         let error = await errorOf { try await makeTranslator(transport).translate(viRequest) }
         #expect(error as? ClaudeTranslatorError == .unavailable(status: 529))
         #expect(transport.requests.count == 1)
-    }
-
-    @Test("Hết thời hạn thì không thử lại dù còn lượt")
-    func noRetryPastDeadline() async {
-        let transport = FakeTransport([], fallback: .response(FakeTransport.status(503)))
-        let translator = makeTranslator(transport, timeout: 0.2, retryDelays: [1, 1])
-        let error = await errorOf { try await translator.translate(viRequest) }
-        #expect(error as? ClaudeTranslatorError == .unavailable(status: 503))
-        #expect(transport.requests.count == 1)
-    }
-
-    @Test("Mất mạng: báo offline, không gọi lại trong nhịp chờ, hết nhịp thì thử lại và về ok")
-    func offlineThenRecover() async throws {
-        let transport = FakeTransport(
-            [.failure(.notConnectedToInternet)], fallback: .response(FakeTransport.ok("Hi.")))
-        let translator = makeTranslator(transport, offline: 0.3)
-        let first = await errorOf { try await translator.translate(viRequest) }
-        #expect(first as? ClaudeTranslatorError == .offline)
-        #expect(await translator.health == .offline)
-        let second = await errorOf { try await translator.translate(viRequest) }
-        #expect(second as? ClaudeTranslatorError == .offline)
-        #expect(transport.requests.count == 1)
-        try await Task.sleep(nanoseconds: 400_000_000)
-        #expect(try await translator.translate(viRequest) == "Hi.")
-        #expect(await translator.health == .ok)
     }
 
     @Test("Đứt giữa chừng: báo offline, không treo")
@@ -290,6 +254,65 @@ struct ClaudeTranslatorTests {
         }
     }
 
+    @Test("Phiên phụ đề với bộ dịch mất mạng: không ném lỗi, không treo, không có dòng dịch")
+    func sessionSurvivesNetworkFailure() async {
+        let transport = FakeTransport([], fallback: .failure(.notConnectedToInternet))
+        // Một yêu cầu một lúc: các cụm sau chờ hàng, tới lượt thì thấy đang mất mạng và không gửi.
+        let translator = makeTranslator(transport, maxConcurrent: 1, offline: 60)
+        let clock = FakeCaptionClock()
+        let session = CaptionSession(
+            configuration: CaptionSessionConfiguration(targets: [.english]), translator: translator,
+            scripture: FakeScripture(), glossary: .standard, clock: clock, origin: Clock.origin)
+        for index in 0..<4 {
+            clock.set(Double(index) + 1)
+            await session.ingest(segment("Câu số \(index) của bài giảng hôm nay.", Double(index), Double(index) + 1))
+        }
+        let failed = await eventually { await session.stats.failed >= 4 }
+        #expect(failed)
+        #expect(await session.frame().lines[.english, default: []].isEmpty)
+        #expect(transport.requests.count == 1)
+    }
+}
+
+/// Test hẹn giờ theo đồng hồ thật: chạy riêng, tuần tự (tên suite có "PerformanceTests", xem `scripts/check.sh`),
+/// không chạy dưới Thread Sanitizer vì lịch của máy CI có lúc trễ hàng phút.
+@Suite("Bộ dịch Claude: thời hạn và hàng chờ")
+struct ClaudeTranslatorPerformanceTests {
+    @Test("Chậm quá thời hạn: ném timedOut, không chờ trả lời")
+    func slowTimesOut() async {
+        let transport = FakeTransport([.delayed(120, FakeTransport.ok("late"))])
+        let translator = makeTranslator(transport, timeout: 0.3)
+        let started = Date()
+        let error = await errorOf { try await translator.translate(viRequest) }
+        #expect(error as? ClaudeTranslatorError == .timedOut)
+        #expect(Date().timeIntervalSince(started) < 2.5)
+    }
+
+    @Test("Hết thời hạn thì không thử lại dù còn lượt")
+    func noRetryPastDeadline() async {
+        let transport = FakeTransport([], fallback: .response(FakeTransport.status(503)))
+        let translator = makeTranslator(transport, timeout: 0.2, retryDelays: [1, 1])
+        let error = await errorOf { try await translator.translate(viRequest) }
+        #expect(error as? ClaudeTranslatorError == .unavailable(status: 503))
+        #expect(transport.requests.count == 1)
+    }
+
+    @Test("Mất mạng: báo offline, không gọi lại trong nhịp chờ, hết nhịp thì thử lại và về ok")
+    func offlineThenRecover() async throws {
+        let transport = FakeTransport(
+            [.failure(.notConnectedToInternet)], fallback: .response(FakeTransport.ok("Hi.")))
+        let translator = makeTranslator(transport, offline: 0.3)
+        let first = await errorOf { try await translator.translate(viRequest) }
+        #expect(first as? ClaudeTranslatorError == .offline)
+        #expect(await translator.health == .offline)
+        let second = await errorOf { try await translator.translate(viRequest) }
+        #expect(second as? ClaudeTranslatorError == .offline)
+        #expect(transport.requests.count == 1)
+        try await Task.sleep(nanoseconds: 400_000_000)
+        #expect(try await translator.translate(viRequest) == "Hi.")
+        #expect(await translator.health == .ok)
+    }
+
     @Test("Hàng chờ quá maxQueue: bỏ cụm cũ nhất chưa gửi")
     func queueDropsOldest() async throws {
         let transport = FakeTransport(
@@ -345,8 +368,7 @@ struct ClaudeTranslatorTests {
         let secondError = await errorOf { try await second.value }
         #expect(firstError as? ClaudeTranslatorError == .timedOut)
         #expect(secondError as? ClaudeTranslatorError == .timedOut)
-        // Ngưỡng rộng vì máy CI chạy Thread Sanitizer có lúc trễ lịch vài giây; đường gửi trả lời sau 120 giây.
-        #expect(Date().timeIntervalSince(start) < 60)
+        #expect(Date().timeIntervalSince(start) < 2)
     }
 
     @Test("Phiên huỷ cụm đang chờ hàng: cụm đó thôi chờ, các cụm khác vẫn chạy")
@@ -363,24 +385,5 @@ struct ClaudeTranslatorTests {
         #expect(throws: (any Error).self) { try cancelled.get() }
         #expect(try await first.value == "first")
         #expect(try await translator.translate(viRequest) == "Ok.")
-    }
-
-    @Test("Phiên phụ đề với bộ dịch mất mạng: không ném lỗi, không treo, không có dòng dịch")
-    func sessionSurvivesNetworkFailure() async {
-        let transport = FakeTransport([], fallback: .failure(.notConnectedToInternet))
-        // Một yêu cầu một lúc: các cụm sau chờ hàng, tới lượt thì thấy đang mất mạng và không gửi.
-        let translator = makeTranslator(transport, maxConcurrent: 1, offline: 60)
-        let clock = FakeCaptionClock()
-        let session = CaptionSession(
-            configuration: CaptionSessionConfiguration(targets: [.english]), translator: translator,
-            scripture: FakeScripture(), glossary: .standard, clock: clock, origin: Clock.origin)
-        for index in 0..<4 {
-            clock.set(Double(index) + 1)
-            await session.ingest(segment("Câu số \(index) của bài giảng hôm nay.", Double(index), Double(index) + 1))
-        }
-        let failed = await eventually { await session.stats.failed >= 4 }
-        #expect(failed)
-        #expect(await session.frame().lines[.english, default: []].isEmpty)
-        #expect(transport.requests.count == 1)
     }
 }
