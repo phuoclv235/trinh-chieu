@@ -17,6 +17,10 @@ enum LiveKey: Equatable, Sendable {
     case clearBackground
     /// `F4`.
     case clearAudio
+    /// `⇧F4`: cắt nhạc ngay, không mờ.
+    case cutAudio
+    /// `⌥Space`: tạm dừng hoặc phát tiếp lớp Âm thanh.
+    case toggleAudioPause
     /// `⌘Z` ngoài ô nhập chữ.
     case undo
     /// `⇧⌘Z` ngoài ô nhập chữ.
@@ -76,6 +80,12 @@ enum LiveKeyMap {
         }
         if relevant == .shift, keyCode == f3 {
             return .unpinBackground
+        }
+        if relevant == .shift, keyCode == f4 {
+            return .cutAudio
+        }
+        if relevant == .option, keyCode == space {
+            return .toggleAudioPause
         }
         guard relevant.isEmpty else { return nil }
         switch keyCode {

@@ -104,6 +104,7 @@ struct MediaPanel: View {
                 .init(value: MediaFilter.all, title: String(localized: "All")),
                 .init(value: MediaFilter.images, title: String(localized: "Pictures")),
                 .init(value: MediaFilter.videos, title: String(localized: "Videos")),
+                .init(value: MediaFilter.audio, title: String(localized: "Audio")),
                 .init(value: MediaFilter.inputs, title: String(localized: "Inputs")),
             ],
             selection: Binding(get: { filter }, set: { filterRaw = $0.rawValue }),
@@ -146,6 +147,7 @@ struct MediaPanel: View {
         case .all: return "All"
         case .images: return "Pictures"
         case .videos: return "Videos"
+        case .audio: return "Audio"
         case .inputs: return "Inputs"
         }
     }
@@ -154,7 +156,15 @@ struct MediaPanel: View {
 
     private static let columns = [GridItem(.adaptive(minimum: 150, maximum: 260), spacing: 12, alignment: .top)]
 
-    private var mediaGrid: some View {
+    @ViewBuilder private var mediaGrid: some View {
+        if filter == .audio {
+            AudioList(items: items)
+        } else {
+            imageGrid
+        }
+    }
+
+    private var imageGrid: some View {
         LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 14) {
             ForEach(items) { info in
                 MediaCard(info: info) { shift in
@@ -568,5 +578,146 @@ private struct QuickSlotCard: View {
         case .macro(let id):
             return environment.content?.macro(id)?.name ?? String(localized: "Missing")
         }
+    }
+}
+
+/// Danh sách âm thanh của khung Media (T1.18): bấm là phát ngay (mờ chéo bản đang phát), `⌥` bấm thêm vào hàng chờ.
+private struct AudioList: View {
+    let items: [MediaAssetInfo]
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let state = environment.show?.state
+        VStack(alignment: .leading, spacing: 6) {
+            if let playing = state?.audio {
+                NowPlayingBar(playing: playing, queueCount: state?.audioQueue.count ?? 0)
+            }
+            ForEach(items) { info in
+                AudioRow(
+                    info: info, isPlaying: state?.audio?.mediaID == info.id,
+                    queuePosition: state?.audioQueue.firstIndex(of: info.id))
+            }
+            if items.isEmpty {
+                Text("No audio files. Import MP3, M4A or WAV into the library.")
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                    .padding(.vertical, 12)
+            }
+        }
+    }
+}
+
+/// Bản đang phát: tạm dừng, lặp, mờ dần.
+private struct NowPlayingBar: View {
+    let playing: AudioLayerState
+    let queueCount: Int
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let name = environment.library?.media[playing.mediaID]?.originalName ?? ""
+        HStack(spacing: 8) {
+            Button {
+                environment.toggleAudioPause()
+            } label: {
+                Image(systemName: playing.isPaused ? "play.fill" : "pause.fill").frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
+            .help(Text(playing.isPaused ? "Resume" : "Pause") + Text(verbatim: " (⌥Space)"))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: name).font(Typography.controlStrong).lineLimit(1).truncationMode(.middle)
+                Group {
+                    if playing.fadeOutUntil != nil {
+                        Text("Fading out")
+                    } else if queueCount > 0 {
+                        Text("\(queueCount) in queue")
+                    } else {
+                        Text(playing.loop ? "Playing on loop" : "Playing")
+                    }
+                }
+                .font(Typography.caption).foregroundStyle(Palette.text3)
+            }
+            Spacer(minLength: 4)
+            Button {
+                environment.clearAudio()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "speaker.slash").font(.system(size: 11))
+                    KeyCap(keys: "F4", bare: true)
+                }
+                .frame(height: 24)
+                .padding(.horizontal, 4)
+            }
+            .buttonStyle(.plain)
+            .help(Text("Fade out the music") + Text(verbatim: " (F4, ⇧F4)"))
+        }
+        .foregroundStyle(Palette.text)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.accentSoft))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.accentLine, lineWidth: 1))
+    }
+}
+
+/// Một tệp âm thanh.
+private struct AudioRow: View {
+    let info: MediaAssetInfo
+    let isPlaying: Bool
+    let queuePosition: Int?
+    @Environment(AppEnvironment.self) private var environment
+    @State private var isHovered = false
+
+    var body: some View {
+        let isMissing = environment.content?.mediaURL(info.id) == nil
+        HStack(spacing: 8) {
+            Image(systemName: isPlaying ? "speaker.wave.2.fill" : "music.note")
+                .font(.system(size: 12))
+                .foregroundStyle(isPlaying ? Palette.accent : Palette.text3)
+                .frame(width: 18)
+                .accessibilityHidden(true)
+            Text(verbatim: info.originalName)
+                .font(Typography.control)
+                .foregroundStyle(isMissing ? Palette.text3 : (isPlaying ? Palette.accent : Palette.text))
+                .strikethrough(isMissing)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 4)
+            if let queuePosition {
+                Pill(
+                    text: String(localized: "Queue") + " \(queuePosition + 1)", foreground: Palette.text2,
+                    background: Palette.bgRaised)
+            }
+            if let duration = info.duration {
+                Text(verbatim: LibraryRows.duration(duration))
+                    .font(Typography.numberSmall)
+                    .foregroundStyle(Palette.text3)
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 34)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.radius).fill(
+                isHovered && !isMissing ? Palette.bgRaised : Palette.bgStage)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(
+                isPlaying ? Palette.accent : Palette.line, lineWidth: 1)
+        )
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .onTapGesture {
+            guard !isMissing, !isPlaying else { return }
+            environment.playAudioMedia(info.id, enqueue: NSEvent.modifierFlags.contains(.option))
+        }
+        .contextMenu {
+            Button("Play now") { environment.send(.playAudio(info.id, loop: false)) }
+                .disabled(isMissing)
+            Button("Play on loop") { environment.send(.playAudio(info.id, loop: true)) }
+                .disabled(isMissing)
+            Button("Add to queue") { environment.playAudioMedia(info.id, enqueue: true) }
+                .disabled(isMissing)
+        }
+        .help(Text(verbatim: info.originalName) + Text(verbatim: " · ") + Text("⌥-click to add to the queue"))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isPlaying ? [.isButton, .isSelected] : .isButton)
     }
 }

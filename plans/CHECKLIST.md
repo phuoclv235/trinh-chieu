@@ -42,6 +42,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-02 | "đẩy nhanh tiến độ" | Chuỗi phiên dịch chạy song song: thread chuỗi TP nhận TP.3b PR 1b (nối lớp chốt sớm vào phiên), TP.3b PR 2 (bộ dịch Haiku), TP.2 PR 1 và các phần TP sau; thread Zoom làm TP.3b PR 1a rồi dừng phần TP |
 | 2026-12-02 | "Chế độ chiếu clip loop hoặc stop hoặc cue clip khác có trong kế hoạch chưa" | Trả lời: Lặp đã có; Dừng chỉ ngầm có; phát tiếp clip khác chưa có. Task T1.19 Khi phát hết: bốn chế độ theo từng media (Lặp, Dừng ở khung cuối, Trả lớp, Phát tiếp một media chỉ định) và "tự sang trang khi video hết" theo trang; mặc định ở mục 6 dòng 11 |
 | 2026-12-02 | "chưa thấy thay đổi giao diện Media"; "Tôi còn 10h để code hoàn chỉnh app chạy thử sự kiện" | T1.17 PR 3 làm ngay bản tối giản; thứ tự tới hạn (khoảng 4:45 sáng 3/12): khung Media, lớp Âm thanh và F4 (T1.18 PR 2, T1.15 PR 2), khôi phục sau crash (TR.2 PR 2); khoảng 2:45 sáng dừng tính năng, chỉ sửa lỗi |
+| 2026-12-02 | "16h"; "10h sáng xong tính năng để chiều chạy"; "Tôi đã dùng hết 70% usage" | Hạn tính năng 10:00 sáng 3/12 (03:00 UTC), sự kiện buổi chiều; từ đó chỉ sửa lỗi và chạy thử trọn buổi. Làm tiết kiệm: ít chụp màn hình, báo cáo ngắn. T1.18 PR 2 bản tối giản đi chung PR #107 (bộ phát, mờ dần, hàng chờ, F4, ⇧F4, ⌥Space, lọc Âm thanh); phần gắn nhạc vào mục chương trình để sau |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 

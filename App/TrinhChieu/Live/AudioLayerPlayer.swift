@@ -1,0 +1,266 @@
+import AVFoundation
+import CoreModel
+import Foundation
+import os
+
+/// Bộ phát lớp Âm thanh (T1.18 PR 2): nhận ``AudioLayerState`` từ `ShowController` và phát bằng `AVPlayer`.
+///
+/// - Mỗi lần phát (`playbackID`) một "đĩa"; bản cũ mờ ra trong khi bản mới lên (mờ chéo), mờ dần theo
+///   `fadeOutUntil`. Âm lượng chỉnh bằng một đồng hồ 30 lần mỗi giây trên luồng chính, chỉ chạy khi có đĩa đang mờ.
+/// - Độ bền (`plans/do-ben/README.md` mục 5): `AVPlayerItem` mở và giải mã ở nền. Tệp thiếu, hỏng, định dạng lạ
+///   hoặc quá 8 giây chưa sẵn sàng: báo hết bản (`onEnded`) để lớp sang bản kế hoặc trống; các lớp hình không đổi.
+/// - Tập dượt: tắt tiếng ra loa, lớp vẫn chạy như thật.
+@MainActor final class AudioLayerPlayer: AudioSink {
+    /// Đường dẫn tệp của media; `nil` là tệp thiếu.
+    var url: (MediaID) -> URL? = { _ in nil }
+    /// Bản đã hết hoặc không phát được: gửi `advanceAudio(playbackID:)`.
+    var onEnded: (UUID) -> Void = { _ in }
+    /// Báo lỗi nhẹ ở màn điều khiển (tên media).
+    var onFailed: (MediaID) -> Void = { _ in }
+
+    /// Thời hạn mở một tệp.
+    static let openDeadline: Duration = .seconds(8)
+
+    private let logger = Logger(subsystem: "app.trinhchieu", category: "AudioLayerPlayer")
+    private var current: Deck?
+    private var fading: [Deck] = []
+    private var deviceID: String?
+    private var isMuted = false
+    private var timer: Timer?
+    /// Trạng thái đã nhận lần cuối, để biết tua, tạm dừng hay mờ dần.
+    private var lastState: AudioLayerState?
+
+    /// Đang phát (không tạm dừng, chưa mờ hết).
+    var isPlaying: Bool {
+        guard let current else { return false }
+        return current.player.rate > 0
+    }
+
+    func audioDidChange(_ audio: AudioLayerState?, crossfade: Double) {
+        defer { lastState = audio }
+        guard let audio else {
+            stopAll()
+            return
+        }
+        let now = Date()
+        if current?.playbackID != audio.playbackID {
+            if let old = current {
+                current = nil
+                if crossfade > 0 {
+                    old.fade(to: 0, over: crossfade, now: now)
+                    fading.append(old)
+                } else {
+                    old.stop()
+                }
+            }
+            start(audio, fadeIn: crossfade > 0 && !fading.isEmpty ? crossfade : 0, now: now)
+        } else if let deck = current, let last = lastState {
+            update(deck, from: last, to: audio, now: now)
+        }
+        runTimerIfNeeded()
+    }
+
+    /// Đổi thiết bị phát (Cài đặt). Đổi khi đang phát: các đĩa chuyển sang thiết bị mới.
+    func setDevice(_ uniqueID: String?) {
+        deviceID = uniqueID
+        for deck in [current].compactMap({ $0 }) + fading {
+            deck.player.audioOutputDeviceUniqueID = uniqueID
+        }
+    }
+
+    /// Tập dượt: tắt tiếng ra loa.
+    func setMuted(_ muted: Bool) {
+        guard muted != isMuted else { return }
+        isMuted = muted
+        for deck in [current].compactMap({ $0 }) + fading {
+            deck.player.isMuted = muted
+        }
+    }
+
+    // MARK: - Đĩa
+
+    private func start(_ audio: AudioLayerState, fadeIn: Double, now: Date) {
+        let playbackID = audio.playbackID
+        guard let url = url(audio.mediaID), FileManager.default.fileExists(atPath: url.path) else {
+            logger.error("Thiếu tệp âm thanh \(audio.mediaID.rawValue, privacy: .public)")
+            fail(audio.mediaID, playbackID: playbackID)
+            return
+        }
+        let item = AVPlayerItem(url: url)
+        let player = AVPlayer(playerItem: item)
+        player.automaticallyWaitsToMinimizeStalling = false
+        player.audioOutputDeviceUniqueID = deviceID
+        player.isMuted = isMuted
+        let deck = Deck(playbackID: playbackID, mediaID: audio.mediaID, player: player)
+        deck.volume = fadeIn > 0 ? 0 : 1
+        if fadeIn > 0 {
+            deck.fade(to: 1, over: fadeIn, now: now)
+        }
+        if let fadeUntil = audio.fadeOutUntil {
+            deck.fade(to: 0, over: max(0, fadeUntil.timeIntervalSince(now)), now: now)
+        }
+        deck.observe(
+            item,
+            onEnd: { [weak self] in self?.ended(playbackID) },
+            onFail: { [weak self] in self?.failed(playbackID) })
+        current = deck
+        let position = audio.position(at: now)
+        if position > 0.25 {
+            player.seek(to: CMTime(seconds: position, preferredTimescale: 600))
+        }
+        if !audio.isPaused {
+            player.play()
+        }
+        deck.deadline = Task { [weak self] in
+            try? await Task.sleep(for: Self.openDeadline)
+            guard !Task.isCancelled, let self, let deck = self.current, deck.playbackID == playbackID,
+                deck.player.currentItem?.status != .readyToPlay
+            else { return }
+            self.logger.error("Mở tệp âm thanh quá hạn \(audio.mediaID.rawValue, privacy: .public)")
+            self.failed(playbackID)
+        }
+    }
+
+    private func update(_ deck: Deck, from last: AudioLayerState, to audio: AudioLayerState, now: Date) {
+        if audio.isPaused {
+            deck.player.pause()
+        } else if last.isPaused || last.startedAt != audio.startedAt || last.offset != audio.offset {
+            deck.player.seek(
+                to: CMTime(seconds: audio.position(at: now), preferredTimescale: 600), toleranceBefore: .zero,
+                toleranceAfter: .zero)
+            deck.player.play()
+        }
+        if let fadeUntil = audio.fadeOutUntil, last.fadeOutUntil != fadeUntil {
+            deck.fade(to: 0, over: max(0, fadeUntil.timeIntervalSince(now)), now: now)
+        }
+    }
+
+    private func stopAll() {
+        current?.stop()
+        current = nil
+        for deck in fading { deck.stop() }
+        fading = []
+        timer?.invalidate()
+        timer = nil
+    }
+
+    private func ended(_ playbackID: UUID) {
+        guard current?.playbackID == playbackID else { return }
+        onEnded(playbackID)
+    }
+
+    private func failed(_ playbackID: UUID) {
+        guard let deck = current, deck.playbackID == playbackID else { return }
+        deck.stop()
+        current = nil
+        fail(deck.mediaID, playbackID: playbackID)
+    }
+
+    /// Báo hết bản sau lượt chạy hiện tại, tránh gửi lệnh ngay trong lúc bộ điều khiển đang giao trạng thái.
+    private func fail(_ mediaID: MediaID, playbackID: UUID) {
+        Task { @MainActor [weak self] in
+            self?.onFailed(mediaID)
+            self?.onEnded(playbackID)
+        }
+    }
+
+    // MARK: - Mờ
+
+    private func runTimerIfNeeded() {
+        let needsTimer = current?.isFading == true || !fading.isEmpty
+        if needsTimer, timer == nil {
+            let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.stepFades() }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
+        } else if !needsTimer {
+            timer?.invalidate()
+            timer = nil
+        }
+    }
+
+    private func stepFades() {
+        let now = Date()
+        current?.step(now: now)
+        for deck in fading {
+            deck.step(now: now)
+        }
+        fading.removeAll { deck in
+            guard !deck.isFading, deck.volume <= 0.001 else { return false }
+            deck.stop()
+            return true
+        }
+        runTimerIfNeeded()
+    }
+}
+
+/// Một lần phát.
+@MainActor private final class Deck {
+    let playbackID: UUID
+    let mediaID: MediaID
+    let player: AVPlayer
+    var deadline: Task<Void, Never>?
+    private var observers: [NSObjectProtocol] = []
+    private var statusObservation: NSKeyValueObservation?
+    private var ramp: (from: Float, to: Float, start: Date, duration: Double)?
+
+    init(playbackID: UUID, mediaID: MediaID, player: AVPlayer) {
+        self.playbackID = playbackID
+        self.mediaID = mediaID
+        self.player = player
+    }
+
+    var volume: Float {
+        get { player.volume }
+        set { player.volume = max(0, min(1, newValue)) }
+    }
+
+    var isFading: Bool { ramp != nil }
+
+    func fade(to target: Float, over seconds: Double, now: Date) {
+        guard seconds > 0.01 else {
+            volume = target
+            ramp = nil
+            return
+        }
+        ramp = (volume, target, now, seconds)
+    }
+
+    func step(now: Date) {
+        guard let ramp else { return }
+        let t = min(1, max(0, now.timeIntervalSince(ramp.start) / ramp.duration))
+        volume = ramp.from + (ramp.to - ramp.from) * Float(t)
+        if t >= 1 {
+            self.ramp = nil
+        }
+    }
+
+    func observe(_ item: AVPlayerItem, onEnd: @escaping @MainActor () -> Void, onFail: @escaping @MainActor () -> Void)
+    {
+        let center = NotificationCenter.default
+        observers.append(
+            center.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main) { _ in
+                MainActor.assumeIsolated { onEnd() }
+            })
+        observers.append(
+            center.addObserver(forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: .main) {
+                _ in
+                MainActor.assumeIsolated { onFail() }
+            })
+        statusObservation = item.observe(\.status) { item, _ in
+            guard item.status == .failed else { return }
+            Task { @MainActor in onFail() }
+        }
+    }
+
+    func stop() {
+        deadline?.cancel()
+        statusObservation?.invalidate()
+        statusObservation = nil
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+        player.pause()
+        player.replaceCurrentItem(with: nil)
+    }
+}

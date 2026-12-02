@@ -81,6 +81,16 @@
         }
       }
     },
+    "%lld in queue": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bản đang chờ"
+          }
+        }
+      }
+    },
     "%lld items": {
       "localizations": {
         "vi": {
@@ -327,6 +337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thêm vào thứ tự hát"
+          }
+        }
+      }
+    },
+    "Add to queue": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm vào hàng chờ"
           }
         }
       }
@@ -727,6 +747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không mở được thư viện"
+          }
+        }
+      }
+    },
+    "Cannot play \"%@\"; the audio layer moved on.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không phát được \"%@\"; lớp Âm thanh đã sang bản kế."
           }
         }
       }
@@ -1851,6 +1881,26 @@
         }
       }
     },
+    "Fade out the music": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mờ dần nhạc"
+          }
+        }
+      }
+    },
+    "Fading out": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang mờ dần"
+          }
+        }
+      }
+    },
     "Fill": {
       "localizations": {
         "vi": {
@@ -2971,6 +3021,16 @@
         }
       }
     },
+    "No audio files. Import MP3, M4A or WAV into the library.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có tệp âm thanh. Nhập MP3, M4A hoặc WAV vào thư viện."
+          }
+        }
+      }
+    },
     "No duration": {
       "localizations": {
         "vi": {
@@ -3521,6 +3581,26 @@
         }
       }
     },
+    "Pause": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạm dừng"
+          }
+        }
+      }
+    },
+    "Paused": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạm dừng"
+          }
+        }
+      }
+    },
     "Picture": {
       "localizations": {
         "vi": {
@@ -3651,6 +3731,46 @@
         }
       }
     },
+    "Play now": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát ngay"
+          }
+        }
+      }
+    },
+    "Play on loop": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát lặp"
+          }
+        }
+      }
+    },
+    "Playing": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang phát"
+          }
+        }
+      }
+    },
+    "Playing on loop": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang phát lặp"
+          }
+        }
+      }
+    },
     "Positions follow the macOS arrangement": {
       "localizations": {
         "vi": {
@@ -3707,6 +3827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nhóm thuộc tính"
+          }
+        }
+      }
+    },
+    "Queue": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chờ"
           }
         }
       }
@@ -4017,6 +4147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Về theo mẫu"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát tiếp"
           }
         }
       }
@@ -5727,6 +5867,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "⌃1 đến ⌃9"
+          }
+        }
+      }
+    },
+    "⌥-click to add to the queue": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌥ bấm để thêm vào hàng chờ"
           }
         }
       }

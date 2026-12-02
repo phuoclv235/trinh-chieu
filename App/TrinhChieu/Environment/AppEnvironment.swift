@@ -56,6 +56,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let thumbnails: SlideThumbnailCache
     /// Ảnh thu nhỏ của thẻ media trong khung Media (T1.17).
     let mediaThumbnails = MediaThumbnails()
+    /// Bộ phát lớp Âm thanh (T1.18).
+    let audioPlayer = AudioLayerPlayer()
     /// Chương trình buổi nhóm đang mở ở chế độ Trực tiếp.
     let planEditing = PlanEditing()
     /// Bộ trình chiếu đang mở ở chế độ Soạn thảo (T1.9).
@@ -94,6 +96,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 save: { [weak self] in self?.settings.value.zoomSource = $0 })
             let engine = try RenderEngine(mediaLocator: mediaLocator, inputs: zoomSource.hub)
             engine.setAudioOutputDevice(settings.value.audioOutputDeviceID)
+            audioPlayer.setDevice(settings.value.audioOutputDeviceID)
             self.engine = engine
             listen(to: engine)
             virtualCamera.start(engine: engine)
@@ -124,7 +127,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             let clock = SystemShowClock()
             let show = ShowController(
                 provider: content, sink: sink, resolver: SceneResolver(log: log), log: store, clock: clock,
-                state: ShowState(settings: ShowSettings(advanceToNextItem: settings.value.advanceToNextItem)))
+                state: ShowState(settings: ShowSettings(advanceToNextItem: settings.value.advanceToNextItem)),
+                audioSink: audioPlayer)
             content.startObserving { [weak self, weak show] change in
                 self?.mediaLocator.update(from: self?.library)
                 show?.send(.contentDidChange(ids: change.documentIDs))
@@ -139,6 +143,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             self.clock = clock
             self.show = show
             mediaLocator.update(from: store)
+            let locator = mediaLocator
+            audioPlayer.url = { locator.url(for: $0) }
+            audioPlayer.onEnded = { [weak show] id in show?.send(.advanceAudio(playbackID: id)) }
+            audioPlayer.onFailed = { [weak self] id in self?.warnings.audioFailed(id) }
             settings.value.libraryPath = url == AppSettings.defaultLibraryURL ? nil : url.path
             await loadTranslations()
             restoreOutputLooks()
@@ -166,6 +174,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         guard let library else { return }
         content?.stopObserving()
         clock?.stopTicking()
+        audioPlayer.audioDidChange(nil, crossfade: 0)
         await library.close()
         self.library = nil
         content = nil
@@ -226,7 +235,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Gửi lệnh trình chiếu. Giao diện không gọi thẳng lõi dựng hình.
     @discardableResult func send(_ command: ShowCommand) -> CommandResult? {
-        show?.send(command)
+        let result = show?.send(command)
+        audioPlayer.setMuted(show?.state.isRehearsal == true)
+        return result
     }
 
     /// Đổi cài đặt "Hết trang thì sang mục kế".
@@ -257,6 +268,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     func setAudioOutputDevice(_ uniqueID: String?) {
         settings.value.audioOutputDeviceID = uniqueID
         engine?.setAudioOutputDevice(uniqueID)
+        audioPlayer.setDevice(uniqueID)
     }
 
     /// Hệ thống chỉ có giao diện tối (Phuoc chốt 2026-11-28), không theo chế độ sáng của macOS.

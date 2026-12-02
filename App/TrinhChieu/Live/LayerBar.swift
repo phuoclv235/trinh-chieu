@@ -81,7 +81,12 @@ struct LayerBar: View {
         default:
             break
         }
-        if environment.backgroundHasSound, case .background(let value, _)? = state.layers[.background],
+        if let playing = state.audio {
+            let name = library?.media[playing.mediaID]?.originalName ?? String(localized: "Audio")
+            let queued = state.audioQueue.isEmpty ? "" : " · +\(state.audioQueue.count)"
+            let paused = playing.isPaused ? String(localized: "Paused") + " · " : ""
+            audio = paused + name + queued
+        } else if environment.backgroundHasSound, case .background(let value, _)? = state.layers[.background],
             let id = value.mediaID
         {
             audio = library?.media[id]?.originalName

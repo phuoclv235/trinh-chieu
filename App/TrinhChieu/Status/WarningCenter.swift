@@ -16,6 +16,8 @@ struct AppWarning: Identifiable, Equatable {
         case broadcastHidden
         /// Nguồn Zoom mất hình khi đang lên màn (TZ.3).
         case zoomLost
+        /// Tệp âm thanh không phát được (T1.18).
+        case audioFailed(MediaID)
     }
 
     enum Remedy: Equatable {
@@ -39,6 +41,17 @@ struct AppWarning: Identifiable, Equatable {
 @MainActor @Observable final class WarningCenter {
     /// Cảnh báo của lõi dựng hình, mới nhất cuối.
     private(set) var renderWarnings: [RenderWarning] = []
+    /// Tệp âm thanh không phát được, mới nhất cuối.
+    private(set) var audioFailures: [MediaID] = []
+
+    func audioFailed(_ id: MediaID) {
+        audioFailures.removeAll { $0 == id }
+        audioFailures.append(id)
+        if audioFailures.count > 5 {
+            audioFailures.removeFirst()
+        }
+    }
+
     /// Cảnh báo đầu ra bạn đã ẩn; hiện lại khi tình trạng đổi.
     private var dismissedOutputs: Set<Source> = []
 
@@ -113,6 +126,14 @@ struct AppWarning: Identifiable, Equatable {
                         remedy: .revealInFinder(exists ? url : library.root)))
             }
         }
+        for id in audioFailures.reversed() {
+            let name = library?.media[id]?.originalName ?? id.rawValue
+            let format = String(localized: "Cannot play \"%@\"; the audio layer moved on.")
+            result.append(
+                AppWarning(
+                    id: .audioFailed(id), message: String(format: format, name),
+                    remedy: library?.mediaURL(id).map(AppWarning.Remedy.revealInFinder)))
+        }
         for warning in renderWarnings.reversed() {
             var remedy: AppWarning.Remedy?
             switch warning.issue {
@@ -133,6 +154,8 @@ struct AppWarning: Identifiable, Equatable {
             library?.dismissProblem(id)
         case .render(let issue):
             renderWarnings.removeAll { $0.issue == issue }
+        case .audioFailed(let id):
+            audioFailures.removeAll { $0 == id }
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:
             dismissedOutputs.insert(warning.id)
         }

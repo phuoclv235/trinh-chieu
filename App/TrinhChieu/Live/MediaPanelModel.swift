@@ -21,6 +21,7 @@ enum MediaFilter: String, Sendable, CaseIterable {
     case all
     case images
     case videos
+    case audio
     case inputs
 
     func includes(_ kind: MediaKind) -> Bool {
@@ -28,6 +29,7 @@ enum MediaFilter: String, Sendable, CaseIterable {
         case .all: return kind != .audio
         case .images: return kind == .image
         case .videos: return kind == .video
+        case .audio: return kind == .audio
         case .inputs: return false
         }
     }

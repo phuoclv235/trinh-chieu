@@ -42,6 +42,7 @@ struct MediaPanelTests {
         #expect(MediaPanelRules.filter(items, filter: .images, query: "").count == 2)
         #expect(MediaPanelRules.filter(items, filter: .videos, query: "").map(\.id.rawValue) == ["b1"])
         #expect(MediaPanelRules.filter(items, filter: .inputs, query: "").isEmpty)
+        #expect(MediaPanelRules.filter(items, filter: .audio, query: "").map(\.id.rawValue) == ["c1"])
         #expect(MediaPanelRules.filter(items, filter: .all, query: "dong co").map(\.id.rawValue) == ["a1"])
         #expect(MediaPanelRules.filter(items, filter: .all, query: "  SONG bien ").map(\.id.rawValue) == ["b1"])
         #expect(MediaPanelRules.filter(items, filter: .all, query: "nhac").isEmpty)
@@ -78,6 +79,9 @@ struct MediaPanelTests {
         #expect(LiveKeyMap.key(keyCode: 18, modifiers: []) == nil)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.m, modifiers: [.command, .option]) == .toggleMediaPanel)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.m, modifiers: .command) == nil)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f4, modifiers: []) == .clearAudio)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f4, modifiers: .shift) == .cutAudio)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.space, modifiers: .option) == .toggleAudioPause)
     }
 
     @Test("Ảnh thu nhỏ: tệp hỏng, thiếu, định dạng lạ trả nil trong thời hạn; PNG trong suốt nhận ra")

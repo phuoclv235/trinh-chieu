@@ -1,6 +1,7 @@
 import CoreModel
 import Foundation
 import LibraryStore
+import os
 
 /// Thao tác của chế độ Trực tiếp. Mọi thao tác lên màn đi qua `ShowController.send` (qua ``AppEnvironment/send(_:)``).
 extension AppEnvironment {
@@ -101,17 +102,44 @@ extension AppEnvironment {
 
     /// Nền đang chiếu là video (hoặc âm thanh) có tiếng: nút Âm thanh (F4) có tác dụng.
     var backgroundHasSound: Bool {
-        guard case .background(let background, _)? = show?.state.layers[.background], background.kind == .media,
+        guard show?.state.mediaMuted != true,
+            case .background(let background, _)? = show?.state.layers[.background], background.kind == .media,
             background.muted != true, let id = background.mediaID
         else { return false }
         guard let info = library?.media[id] else { return false }
         return info.kind != .image
     }
 
-    /// Tắt tiếng media đang phát. Giai đoạn 1 chưa có lớp âm thanh riêng: xoá lớp nền khi nền là video có tiếng.
+    /// `F4`: lớp Âm thanh đang phát thì mờ dần; không thì tắt tiếng video đang lên màn (T1.18).
     @discardableResult func clearAudio() -> Bool {
-        guard backgroundHasSound else { return false }
-        return send(.clearLayer(.background)) == .applied
+        guard let action = show?.state.audioClearAction() else { return false }
+        return send(action) == .applied
+    }
+
+    /// `⇧F4`: cắt nhạc ngay.
+    @discardableResult func cutAudio() -> Bool {
+        guard show?.state.audio != nil || show?.state.audioQueue.isEmpty == false else { return false }
+        return send(.stopAudio(fade: 0)) == .applied
+    }
+
+    /// `⌥Space`: tạm dừng hoặc phát tiếp.
+    @discardableResult func toggleAudioPause() -> Bool {
+        guard let audio = show?.state.audio, audio.fadeOutUntil == nil else { return false }
+        return send(.setAudioPaused(!audio.isPaused)) == .applied
+    }
+
+    /// Bấm một tệp âm thanh trong khung Media: phát ngay (mờ chéo bản đang phát); `⌥` thì thêm vào hàng chờ.
+    @discardableResult func playAudioMedia(_ id: MediaID, enqueue: Bool) -> Bool {
+        guard let state = show?.state else { return false }
+        if enqueue, state.audio != nil {
+            return send(.setAudioQueue(state.audioQueue + [id])) == .applied
+        }
+        let result = send(.playAudio(id, loop: false))
+        if result != .applied {
+            Logger(subsystem: "app.trinhchieu", category: "Audio").notice(
+                "Không phát được \(id.rawValue, privacy: .public): \(String(describing: result), privacy: .public)")
+        }
+        return result == .applied
     }
 
     /// Xử lý một phím của chế độ Trực tiếp. Trả `true` khi phím có nghĩa ở đây (kể cả khi lệnh bị bỏ qua vì đã
@@ -127,6 +155,8 @@ extension AppEnvironment {
         case .clearText: send(.clearLayer(.slide))
         case .clearBackground: send(.clearLayer(.background))
         case .clearAudio: clearAudio()
+        case .cutAudio: cutAudio()
+        case .toggleAudioPause: toggleAudioPause()
         case .undo: return undoPlan()
         case .redo: return redoPlan()
         case .delete: return deleteSelectedPlanItem()
