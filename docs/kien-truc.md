@@ -49,7 +49,8 @@ Quy tắc bắt buộc:
 | | `LibraryStore` | Linux, Mac | Đọc ghi thư mục thư viện, theo dõi thay đổi, sao lưu, gói mang đi, bản nháp khi sửa bộ đang lên màn (`DraftStore`, `.cache/drafts/`) |
 | | `Importers` | Linux, Mac | Văn bản lời bài hát, OpenLyrics, OSIS, USFM, Zefania |
 | | `LiveCaption` | Linux, Mac | Phiên dịch trực tiếp, phần thuần: mô hình lời gốc và phụ đề, ghép và tách dòng phụ đề (`CaptionComposer`), gom đoạn lời gốc thành câu để dịch (`SentenceAssembler`), lời nhắc chung cho bộ dịch (`TranslationPrompt`) và làm sạch, kiểm kết quả dịch (`TranslationOutput`), phiên phụ đề nối mọi thứ từ lời gốc tới khung (`CaptionSession`, hàng dịch giữ thứ tự câu, hết giờ, dồn ứ, sức khoẻ), bảng thuật ngữ dịch, nhận địa chỉ câu trong lời nói, định tuyến dịch máy hay lấy Kinh Thánh, giao thức cho bộ nhận dạng và bộ dịch |
-| | `CaptionReplay` (công cụ `caption-replay`) | Linux, Mac | Phát lại bản chép lời JSONL qua `CaptionSession` với đồng hồ giả: `swift run --package-path Packages/TrinhChieuCore caption-replay --targets vi,en --translator <echo, table:tệp hoặc delay:giây> [--mode interleaved] [--bible <thư mục>] [--glossary <tệp>] <tệp.jsonl>`; khung JSONL ra stdout, thống kê ra stderr. Không đưa bản chép lời buổi nhóm thật vào repo |
+| | `CaptionWeb` | Linux, Mac | Trang phụ đề trên điện thoại (TP.7), phần không đụng mạng: hub phát phụ đề (`CaptionBroadcastHub`: so ảnh chụp khung theo id dòng, sự kiện SSE `line`, `revise`, `status`, `resync`, nối lại bằng `Last-Event-ID`, trần người xem và hàng đợi), bộ đọc yêu cầu HTTP/1.1 nạp dần (`HTTPRequestParser`), bảng đường cố định chỉ đọc (`CaptionWebRouter`), hằng số tầng mạng (`ConnectionPolicy`), chọn địa chỉ cho mã QR (`JoinInfo`), ba tệp trang ở `Resources/phone`. Giao thức: `docs/giao-thuc-phu-de-web.md` |
+| | `CaptionReplay` (công cụ `caption-replay`) | Linux, Mac | Phát lại bản chép lời JSONL qua `CaptionSession` với đồng hồ giả: `swift run --package-path Packages/TrinhChieuCore caption-replay --targets vi,en --translator <echo, table:tệp hoặc delay:giây> [--mode interleaved] [--bible <thư mục>] [--glossary <tệp>] [--sse vi|en|src] <tệp.jsonl>`; khung JSONL ra stdout (hoặc luồng SSE của trang điện thoại khi có `--sse`), thống kê ra stderr. Không đưa bản chép lời buổi nhóm thật vào repo |
 | `Packages/TrinhChieuMedia` | `RenderEngine` | Mac | Thiết bị Metal, bộ trộn, dựng chữ, ảnh, video, chuyển cảnh, cửa sổ đầu ra, dựng ngoài màn hình để test |
 | | `MediaImport` | Mac | Nhập PDF (PDFKit), tạo ảnh thu nhỏ, đọc thông tin video |
 | `App` | `TrinhChieu` (ứng dụng) | Mac | Giao diện, cài đặt, bảng lệnh, nối `ShowController` với `RenderEngine` |
@@ -73,14 +74,14 @@ VietText    ← CoreModel
 CoreModel   ← Scripture
 Scripture   ← LibraryIndex ← LibraryStore
 Scripture   ← Importers
-Scripture   ← LiveCaption
+Scripture   ← LiveCaption ← CaptionWeb
 CoreModel   ← RenderEngine
 Mọi target  ← App
 ```
 
 (Đọc "A ← B" là "B dùng A".)
 
-`Scripture` dùng `CoreModel` vì `ScriptureReference` và chia trang trả về `Slide`. `LibraryIndex` dùng `Scripture` để lập chỉ mục câu. `LiveCaption` dùng `Scripture` để nhận địa chỉ câu trong lời nói (và `CoreModel`, `VietText`). Không có phụ thuộc ngược.
+`Scripture` dùng `CoreModel` vì `ScriptureReference` và chia trang trả về `Slide`. `LibraryIndex` dùng `Scripture` để lập chỉ mục câu. `LiveCaption` dùng `Scripture` để nhận địa chỉ câu trong lời nói (và `CoreModel`, `VietText`). `CaptionWeb` dùng `LiveCaption` (khung và dòng phụ đề) và `CoreModel`; không giữ tham chiếu tới `CaptionSession`. Không có phụ thuộc ngược.
 
 ## 4. Luồng và đồng thời
 

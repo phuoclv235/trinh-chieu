@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f13">
+<meta name="referrer" content="no-referrer">
+<title>Phụ đề buổi nhóm</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true"><symbol id="i-book" viewBox="0 0 16 16"><path d="M8 4.1C6.5 2.9 4.5 2.6 2 2.9v9.6c2.5-.3 4.5 0 6 1.2 1.5-1.2 3.5-1.5 6-1.2V2.9c-2.5-.3-4.5 0-6 1.2zM8 4.1v9.6"/></symbol></svg>
+<header class="ph-head">
+  <div class="ph-head__top">
+    <div class="ph-head__name"><b id="ph-church"></b><span id="ph-service"></span></div>
+    <span class="ph-live" id="ph-live" role="status"><i class="lamp is-idle" id="ph-lamp"></i><span id="ph-label">Chưa bắt đầu</span></span>
+  </div>
+  <div class="ph-controls">
+    <div class="seg" role="radiogroup" aria-label="Ngôn ngữ phụ đề" id="ph-lang">
+      <button class="is-selected" data-lang="vi" role="radio" aria-checked="true">Tiếng Việt</button>
+      <button data-lang="en" role="radio" aria-checked="false">English</button>
+      <button data-lang="src" role="radio" aria-checked="false">Lời gốc</button>
+    </div>
+    <div class="ph-size"><button id="ph-smaller" aria-label="Chữ nhỏ hơn">A−</button><button id="ph-bigger" aria-label="Chữ lớn hơn">A+</button></div>
+  </div>
+</header>
+<main class="ph-stream" id="ph-stream" aria-live="polite" aria-label="Phụ đề"></main>
+<button class="btn btn--primary ph-jump" id="ph-jump" hidden>Về dòng mới nhất</button>
+<footer class="ph-foot">Phụ đề dịch tự động, có thể chưa chính xác. Câu Kinh Thánh lấy nguyên văn từ bản dịch.</footer>
+<noscript><p class="ph-note">Trang phụ đề cần JavaScript.</p></noscript>
+</body>
+</html>

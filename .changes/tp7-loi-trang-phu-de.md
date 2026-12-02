@@ -1,0 +1,2 @@
+minor
+TP.7 lõi trang phụ đề trên điện thoại: target `CaptionWeb` với hub phát phụ đề qua Server-Sent Events (nối lại bằng `Last-Event-ID`, trần 300 người xem, người xem chậm nhận lại toàn bộ thay vì làm phình bộ nhớ), bộ đọc yêu cầu HTTP chỉ đọc có giới hạn, bảng đường cố định với tiêu đề an toàn, chọn địa chỉ cho mã QR, và trang điện thoại (Tiếng Việt, English, Lời gốc; bốn cỡ chữ; tự nối lại, dự phòng hỏi `/state`). `caption-replay --sse` in luồng một người xem nhận. Tầng mạng và mã QR làm ở PR 2 trên Mac.
