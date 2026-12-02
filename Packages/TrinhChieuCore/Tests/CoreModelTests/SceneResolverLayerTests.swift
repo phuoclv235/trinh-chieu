@@ -64,14 +64,15 @@ struct SceneResolverLayerTests {
     func duplicatedBackground() throws {
         var look = Self.look([Self.region(1, .background), Self.region(2, .slide)])
         #expect(!SceneResolver.usesLayers(look))
-        let copyID = try #require(look.duplicateRegion(fixedID(1)))
+        let copy = look.duplicateRegion(fixedID(1))
+        let copyID = try #require(copy)
         look.setPixelFrame(PixelRect(x: 960, y: 270, width: 480, height: 270), of: copyID)
         var dim = look.regions[0].filters
         dim.brightness = -0.4
         look.setFilters(dim, of: fixedID(1))
         #expect(look.regions(for: .background).count == 2)
         #expect(SceneResolver.usesLayers(look))
-        #expect(look.repaired().regions.count == 3)
+        #expect(look.repaired().look.regions.count == 3)
         let scene = Self.harness(look).program
         #expect(scene.layers.map(\.key) == [fixedID(1), copyID, fixedID(2)])
         let full = try #require(Self.layer(1, in: scene))

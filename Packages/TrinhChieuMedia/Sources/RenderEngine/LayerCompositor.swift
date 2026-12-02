@@ -417,8 +417,10 @@ final class LayerCompositor {
             Float(value.isFinite ? min(max(value, range.lowerBound), range.upperBound) : fallback)
         }
         return SIMD3(
-            clamp(color.brightness, 0, LookFilters.brightnessRange), clamp(color.contrast, 1, LookFilters.contrastRange),
-            clamp(color.saturation, 1, LookFilters.saturationRange))
+            clamp(color.brightness, 0, LookFilters.brightnessRange),
+            clamp(color.contrast, 1, LookFilters.contrastRange),
+            clamp(color.saturation, 1, LookFilters.saturationRange)
+        )
     }
 
     /// Vẽ viền (nếu có) trên lớp, nằm trong mép vùng.
