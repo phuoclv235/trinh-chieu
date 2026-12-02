@@ -178,10 +178,14 @@ struct GeminiLiveTranscriberTests {
     func rejected() async throws {
         let connector = FakeConnector()
         let transcriber = transcriber(connector)
+        // Đồng hồ thử lại nhanh chỉ chờ 1 ms rồi nối lại, nên trạng thái Bị từ chối có thể đã qua khi test kịp đọc:
+        // ghi mọi trạng thái thay vì đọc trạng thái hiện tại.
+        let states = StateRecorder()
+        await transcriber.observeState { states.append($0) }
         _ = try await transcriber.start(languages: [.english], hints: [])
         #expect(await eventually { connector.sockets.count == 1 })
         connector.sockets[0].push(#"{"error":{"code":403,"message":"API key not valid"}}"#)
-        #expect(await eventually { await transcriber.state == .rejected(message: "API key not valid") })
+        #expect(await eventually { states.contains(.rejected(message: "API key not valid")) })
         await transcriber.finish()
     }
 
@@ -297,5 +301,19 @@ struct InterpretationEngineTests {
         #expect(recorder.frames.last == CaptionFrameSnapshot(lines: [:]))
         #expect(await !engine.isRunning)
         await engine.shutdown()
+    }
+}
+
+/// Ghi các trạng thái bộ nhận dạng đã đi qua.
+final class StateRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var states: [TranscriberState] = []
+
+    func append(_ state: TranscriberState) {
+        lock.withLock { states.append(state) }
+    }
+
+    func contains(_ state: TranscriberState) -> Bool {
+        lock.withLock { states.contains(state) }
     }
 }
