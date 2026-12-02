@@ -179,11 +179,22 @@ extension SceneResolver {
         let colorAdjust = adjust == ColorAdjust() ? nil : adjust
         let blur = filters.blurRadius * canvas.height / 1080
         let corner = filters.cornerRadius * min(clip.width, clip.height)
-        guard opacity < 1 || colorAdjust != nil || blur > 0 || corner > 0 || clip != area else {
+        let unit = canvas.height / 1080
+        let border =
+            filters.borderWidth > 0 && filters.borderColor.alpha > 0
+            ? LayerBorder(width: filters.borderWidth * unit, color: filters.borderColor) : nil
+        let shadow =
+            filters.shadowRadius > 0 && filters.shadowOpacity > 0
+            ? LayerShadow(
+                radius: filters.shadowRadius * unit, offset: filters.shadowOffset * unit,
+                opacity: filters.shadowOpacity) : nil
+        let outlined = border != nil || shadow != nil
+        guard opacity < 1 || colorAdjust != nil || blur > 0 || corner > 0 || clip != area || outlined else {
             return layer
         }
         layer.effects = LayerEffects(
-            opacity: opacity, colorAdjust: colorAdjust, blurRadius: blur, cornerRadius: corner, clip: clip)
+            opacity: opacity, colorAdjust: colorAdjust, blurRadius: blur, cornerRadius: corner, clip: clip,
+            border: border, shadow: shadow)
         return layer
     }
 

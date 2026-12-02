@@ -109,7 +109,8 @@ public enum LookComponent: Sendable, Hashable, Codable {
     }
 }
 
-/// Bộ lọc của một vùng (TB.3): cắt, chỉnh màu, làm mờ, bo góc, lật ngang. Độ mờ (`opacity`) nằm riêng ở vùng.
+/// Bộ lọc của một vùng (TB.3): cắt, chỉnh màu, làm mờ, bo góc, lật ngang, viền, đổ bóng. Độ mờ (`opacity`) nằm riêng
+/// ở vùng.
 ///
 /// Mã hoá JSON thành đối tượng; khoá thiếu lấy mặc định. Vùng không lọc gì thì không ghi khoá `filters`.
 public struct LookFilters: Sendable, Hashable, Codable {
@@ -126,10 +127,22 @@ public struct LookFilters: Sendable, Hashable, Codable {
     /// 0...0,5, tỉ lệ theo cạnh ngắn của vùng; mặc định 0.
     public var cornerRadius: Double
     public var flipHorizontal: Bool
+    /// Độ dày viền nằm trong mép vùng, 0...20 điểm ảnh ở khung vẽ cao 1080; 0 là không viền.
+    public var borderWidth: Double
+    /// Màu viền, kể cả độ trong (alpha).
+    public var borderColor: RGBA
+    /// Độ mềm của bóng đổ, 0...80 điểm ảnh ở khung vẽ cao 1080; 0 là không bóng.
+    public var shadowRadius: Double
+    /// Bóng lệch xuống dưới, -40...40 điểm ảnh ở khung vẽ cao 1080.
+    public var shadowOffset: Double
+    /// Độ đậm của bóng, 0...1.
+    public var shadowOpacity: Double
 
     public init(
         crop: EdgeInsets = .zero, brightness: Double = 0, contrast: Double = 1, saturation: Double = 1,
-        blurRadius: Double = 0, cornerRadius: Double = 0, flipHorizontal: Bool = false
+        blurRadius: Double = 0, cornerRadius: Double = 0, flipHorizontal: Bool = false, borderWidth: Double = 0,
+        borderColor: RGBA = LookFilters.defaultBorderColor, shadowRadius: Double = 0, shadowOffset: Double = 12,
+        shadowOpacity: Double = 0.45
     ) {
         self.crop = crop
         self.brightness = brightness
@@ -138,7 +151,15 @@ public struct LookFilters: Sendable, Hashable, Codable {
         self.blurRadius = blurRadius
         self.cornerRadius = cornerRadius
         self.flipHorizontal = flipHorizontal
+        self.borderWidth = borderWidth
+        self.borderColor = borderColor
+        self.shadowRadius = shadowRadius
+        self.shadowOffset = shadowOffset
+        self.shadowOpacity = shadowOpacity
     }
+
+    /// Viền trắng trong suốt nhẹ.
+    public static let defaultBorderColor = RGBA(red: 255, green: 255, blue: 255, alpha: 90)
 
     /// Không lọc gì.
     public static let none = LookFilters()
@@ -149,6 +170,9 @@ public struct LookFilters: Sendable, Hashable, Codable {
     public static let saturationRange: ClosedRange<Double> = 0...2
     public static let blurRange: ClosedRange<Double> = 0...40
     public static let cornerRange: ClosedRange<Double> = 0...0.5
+    public static let borderRange: ClosedRange<Double> = 0...20
+    public static let shadowRadiusRange: ClosedRange<Double> = 0...80
+    public static let shadowOffsetRange: ClosedRange<Double> = -40...40
 
     public var isNone: Bool {
         self == .none
@@ -174,7 +198,12 @@ public struct LookFilters: Sendable, Hashable, Codable {
             saturation: clamp(saturation, Self.saturationRange, 1),
             blurRadius: clamp(blurRadius, Self.blurRange, 0),
             cornerRadius: clamp(cornerRadius, Self.cornerRange, 0),
-            flipHorizontal: flipHorizontal)
+            flipHorizontal: flipHorizontal,
+            borderWidth: clamp(borderWidth, Self.borderRange, 0),
+            borderColor: borderColor,
+            shadowRadius: clamp(shadowRadius, Self.shadowRadiusRange, 0),
+            shadowOffset: clamp(shadowOffset, Self.shadowOffsetRange, 12),
+            shadowOpacity: clamp(shadowOpacity, 0...1, 0.45))
     }
 
     /// Bản kẹp và bỏ bộ lọc `component` không nhận: trang chiếu và phụ đề không làm mờ, không lật.
@@ -195,6 +224,11 @@ public struct LookFilters: Sendable, Hashable, Codable {
         case blurRadius
         case cornerRadius
         case flipHorizontal
+        case borderWidth
+        case borderColor
+        case shadowRadius
+        case shadowOffset
+        case shadowOpacity
     }
 
     public init(from decoder: any Decoder) throws {
@@ -207,7 +241,12 @@ public struct LookFilters: Sendable, Hashable, Codable {
             saturation: try container.decodeIfPresent(Double.self, forKey: .saturation) ?? none.saturation,
             blurRadius: try container.decodeIfPresent(Double.self, forKey: .blurRadius) ?? none.blurRadius,
             cornerRadius: try container.decodeIfPresent(Double.self, forKey: .cornerRadius) ?? none.cornerRadius,
-            flipHorizontal: try container.decodeIfPresent(Bool.self, forKey: .flipHorizontal) ?? none.flipHorizontal)
+            flipHorizontal: try container.decodeIfPresent(Bool.self, forKey: .flipHorizontal) ?? none.flipHorizontal,
+            borderWidth: try container.decodeIfPresent(Double.self, forKey: .borderWidth) ?? none.borderWidth,
+            borderColor: try container.decodeIfPresent(RGBA.self, forKey: .borderColor) ?? none.borderColor,
+            shadowRadius: try container.decodeIfPresent(Double.self, forKey: .shadowRadius) ?? none.shadowRadius,
+            shadowOffset: try container.decodeIfPresent(Double.self, forKey: .shadowOffset) ?? none.shadowOffset,
+            shadowOpacity: try container.decodeIfPresent(Double.self, forKey: .shadowOpacity) ?? none.shadowOpacity)
     }
 
     /// Chỉ ghi thông số khác mặc định, để tệp gọn và dễ đọc.
@@ -234,6 +273,21 @@ public struct LookFilters: Sendable, Hashable, Codable {
         }
         if flipHorizontal {
             try container.encode(flipHorizontal, forKey: .flipHorizontal)
+        }
+        if borderWidth != none.borderWidth {
+            try container.encode(borderWidth, forKey: .borderWidth)
+        }
+        if borderColor != none.borderColor {
+            try container.encode(borderColor, forKey: .borderColor)
+        }
+        if shadowRadius != none.shadowRadius {
+            try container.encode(shadowRadius, forKey: .shadowRadius)
+        }
+        if shadowOffset != none.shadowOffset {
+            try container.encode(shadowOffset, forKey: .shadowOffset)
+        }
+        if shadowOpacity != none.shadowOpacity {
+            try container.encode(shadowOpacity, forKey: .shadowOpacity)
         }
     }
 }

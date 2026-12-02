@@ -37,6 +37,8 @@ public struct ShowState: Sendable, Equatable {
     public var timers: [Int: TimerState]
     /// Thông báo đang hiện trên màn hình nhắc (`setStageMessage`). Không lên LED, không nhớ qua lần khởi động.
     public var stageMessage: String?
+    /// Hình Zoom trên màn hình nhắc (⌃⌘Z): tắt, khung nhỏ ở góc, toàn màn. Không nhớ qua lần khởi động.
+    public var stageInput: StageInputMode = .off
     /// Độ dài tối đa của thông báo màn hình nhắc.
     public static let maxStageMessage = 200
 
@@ -359,18 +361,32 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     /// Công tắc tổng "Chạy hành động theo trang" (TD.4). Tắt: trang lên màn không chạy hành động, không đặt hẹn giờ tự
     /// sang trang.
     public var runSlideActions: Bool = true
+    /// Cỡ chữ trang trên màn hình nhắc so với mặc định (⌃⌘+, ⌃⌘−), ``stageTextScaleRange``.
+    public var stageTextScale: Double = 1
+
+    /// Khoảng nhận của ``stageTextScale``.
+    public static let stageTextScaleRange: ClosedRange<Double> = 0.5...1.8
+
+    /// ``stageTextScale`` kẹp trong khoảng; không phải số thì 1.
+    public var effectiveStageTextScale: Double {
+        guard stageTextScale.isFinite else {
+            return 1
+        }
+        return min(max(stageTextScale, Self.stageTextScaleRange.lowerBound), Self.stageTextScaleRange.upperBound)
+    }
 
     /// Khoảng nhận của ``clearFadeDuration`` và của `fade` trong lệnh xoá lớp.
     public static let clearFadeRange: ClosedRange<Double> = 0...3
 
     public init(
         advanceToNextItem: Bool = true, audioFadeDuration: Double = 1.5, clearFadeDuration: Double = 0.5,
-        runSlideActions: Bool = true
+        runSlideActions: Bool = true, stageTextScale: Double = 1
     ) {
         self.advanceToNextItem = advanceToNextItem
         self.audioFadeDuration = audioFadeDuration
         self.clearFadeDuration = clearFadeDuration
         self.runSlideActions = runSlideActions
+        self.stageTextScale = stageTextScale
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -378,6 +394,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         case audioFadeDuration
         case clearFadeDuration
         case runSlideActions
+        case stageTextScale
     }
 
     /// Thiết lập lưu trước T1.18, TD.3, TD.4 thiếu trường mới: lấy mặc định.
@@ -387,6 +404,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         audioFadeDuration = try container.decodeIfPresent(Double.self, forKey: .audioFadeDuration) ?? 1.5
         clearFadeDuration = try container.decodeIfPresent(Double.self, forKey: .clearFadeDuration) ?? 0.5
         runSlideActions = try container.decodeIfPresent(Bool.self, forKey: .runSlideActions) ?? true
+        stageTextScale = (try? container.decodeIfPresent(Double.self, forKey: .stageTextScale)) ?? 1
     }
 
     /// Thời lượng mờ hiệu lực của một lệnh xoá lớp: `fade` của lệnh, không có thì thiết lập; kẹp trong 0...3, giá trị
@@ -397,5 +415,21 @@ public struct ShowSettings: Sendable, Equatable, Codable {
             return 0
         }
         return min(max(value, Self.clearFadeRange.lowerBound), Self.clearFadeRange.upperBound)
+    }
+}
+
+/// Hình Zoom trên màn hình nhắc.
+public enum StageInputMode: String, Sendable, Hashable, Codable, CaseIterable {
+    case off
+    case corner
+    case full
+
+    /// Chế độ kế khi bấm ⌃⌘Z: Tắt, Góc, Toàn màn, Tắt.
+    public var next: StageInputMode {
+        switch self {
+        case .off: return .corner
+        case .corner: return .full
+        case .full: return .off
+        }
     }
 }

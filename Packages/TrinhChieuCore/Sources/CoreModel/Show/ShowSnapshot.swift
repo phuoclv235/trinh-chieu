@@ -60,6 +60,7 @@ public struct ShowSnapshot: Sendable, Equatable {
     /// Trường của ``ShowState`` cố ý không khôi phục: mở lại luôn về mặc định.
     public static let notRestoredFields: Set<String> = [
         "isFrozen", "isRehearsal", "releasedBackgroundOverride", "lastClear", "failedActions", "failedEndCue",
+        "stageInput",
     ]
     /// Trường của ``CaptionState`` được khôi phục; `isRunning`, `isPaused`, `frame` về mặc định (phiên dịch tốn tiền
     /// và cần micro, người trực bật lại).

@@ -133,6 +133,43 @@ struct SceneResolverLayerTests {
         #expect(Self.layer(3, in: scene)?.effects == nil)
     }
 
+    @Test("Viền và bóng: theo khung cao 1080, nhân lên ở 4K; độ dày 0 hay bóng tắt thì không có")
+    func borderAndShadow() throws {
+        var logo = Self.region(2, .image(ResolverLibrary().photo), Self.logoFrame)
+        logo.filters = LookFilters(cornerRadius: 0.1, borderWidth: 2, shadowRadius: 24, shadowOffset: 8)
+        var look = Self.look([Self.region(1, .background), logo])
+        look.canvasSize = PixelSize(width: 3840, height: 2160)
+        let effects = try #require(Self.layer(2, in: Self.harness(look).program)?.effects)
+        #expect(effects.border == LayerBorder(width: 4, color: LookFilters.defaultBorderColor))
+        #expect(effects.shadow == LayerShadow(radius: 48, offset: 16, opacity: 0.45))
+        var plain = Self.region(2, .image(ResolverLibrary().photo), Self.logoFrame)
+        plain.filters = LookFilters(
+            cornerRadius: 0.1, borderWidth: 2, borderColor: .clear, shadowRadius: 20, shadowOpacity: 0)
+        let plainLook = Self.look([Self.region(1, .background), plain])
+        let none = try #require(Self.layer(2, in: Self.harness(plainLook).program)?.effects)
+        #expect(none.border == nil)
+        #expect(none.shadow == nil)
+    }
+
+    @Test("Viền, bóng: tệp cũ không có khoá thì mặc định; chỉ ghi khoá khác mặc định; kẹp khoảng")
+    func borderShadowCoding() throws {
+        let old = try JSONDecoder().decode(LookFilters.self, from: Data(#"{"cornerRadius":0.1}"#.utf8))
+        #expect(old.borderWidth == 0)
+        #expect(old.shadowRadius == 0)
+        #expect(old.borderColor == LookFilters.defaultBorderColor)
+        let filters = LookFilters(borderWidth: 3, borderColor: .white, shadowRadius: 20)
+        let data = try JSONEncoder().encode(filters)
+        let text = String(decoding: data, as: UTF8.self)
+        #expect(text.contains("borderWidth"))
+        #expect(!text.contains("shadowOffset"))
+        #expect(try JSONDecoder().decode(LookFilters.self, from: data) == filters)
+        let wild = LookFilters(borderWidth: 99, shadowRadius: -5, shadowOffset: .nan, shadowOpacity: 3).clamped()
+        #expect(wild.borderWidth == 20)
+        #expect(wild.shadowRadius == 0)
+        #expect(wild.shadowOffset == 12)
+        #expect(wild.shadowOpacity == 1)
+    }
+
     @Test("Bán kính mờ nhân theo khung vẽ: 4K gấp đôi 1080")
     func blurScalesWithCanvas() throws {
         var background = Self.region(1, .background)

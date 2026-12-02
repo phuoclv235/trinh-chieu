@@ -21,11 +21,18 @@ struct TrinhChieuApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             InterpretationCommands(environment: environment, controller: interpretation)
+            OutputLookCommands()
             StageCommands(environment: environment)
             #if DEBUG
                 DebugCaptionCommands(environment: environment)
             #endif
         }
+
+        Window(Text(verbatim: "Cảnh đầu ra"), id: OutputLookEditorWindow.windowID) {
+            OutputLookEditorWindow()
+                .environment(environment)
+        }
+        .defaultSize(width: 1280, height: 760)
 
         Settings {
             SettingsView()

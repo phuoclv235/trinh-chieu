@@ -5,6 +5,7 @@ import SwiftUI
 /// `design/settings-outputs.html` (`#look-title`); trình soạn kéo thả là TB.2.
 struct OutputLookSettings: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -29,6 +30,18 @@ struct OutputLookSettings: View {
                 }
                 SettingsRow(title: "Canvas", detail: canvasDetail) {
                     CanvasSizeField(target: .program)
+                }
+                SettingsRow(
+                    title: "Scene editor",
+                    detail: String(localized: "Drag regions on the LED canvas, create and duplicate scenes.")
+                ) {
+                    Button {
+                        openWindow(id: OutputLookEditorWindow.windowID)
+                    } label: {
+                        Text(verbatim: "Mở trình soạn cảnh…")
+                    }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                    .disabled(environment.show == nil)
                 }
                 if environment.show != nil {
                     OutputLookQuickEditor()
