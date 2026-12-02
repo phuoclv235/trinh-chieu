@@ -8,7 +8,14 @@ import Testing
 /// Đo theo lô 100 lần gọi (đồng hồ không đủ mịn để đo một lần gọi), 2.000 lô, lấy p95 của thời gian mỗi lần gọi.
 @Suite("Chẩn đoán: đo đường nóng (DiagnosticsPerformanceTests)", .serialized)
 struct DiagnosticsPerformanceTests {
-    static let budgetNanoseconds = 200.0
+    /// Ngưỡng đặc tả áp ở Linux CI. Máy macOS của GitHub Actions là máy ảo chậm khoảng 2 lần và dao động mạnh (đo
+    /// được 250 ns mỗi lần gọi dấu việc, 369 ns ghi lệnh); ở đó chỉ chặn thoái lui lớn, như
+    /// `LibraryIndexPerformanceTests`. Số thật trên Mac đo ở TR.4 PR 2 (Mac mini M4).
+    #if os(Linux)
+        static let budgetNanoseconds = 200.0
+    #else
+        static let budgetNanoseconds = 1_000.0
+    #endif
 
     private func p95PerCall(_ body: () -> Void) -> Double {
         let clock = ContinuousClock()
