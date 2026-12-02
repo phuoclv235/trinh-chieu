@@ -20,6 +20,7 @@ struct TrinhChieuApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             InterpretationCommands(environment: environment, controller: interpretation)
+            StageCommands(environment: environment)
             #if DEBUG
                 DebugCaptionCommands(environment: environment)
             #endif

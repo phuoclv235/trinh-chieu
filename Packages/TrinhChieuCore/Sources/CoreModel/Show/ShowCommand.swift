@@ -146,6 +146,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     /// Đổi ý tại chỗ Khi phát hết cho clip đang ghim ở `layer` (`.background` hoặc `.overlay`), không sửa thư viện.
     /// `nil`: trở về thiết lập của media. Lớp không có video ghim: `.ignored(.nothingLive)`.
     case setLayerEndAction(LayerKind, EndAction?)
+    /// Thông báo cho người đứng trên sân khấu: một dòng chữ nổi bật chỉ trên màn hình nhắc, không bao giờ lên LED hay
+    /// phát sóng. `nil` hoặc chỉ khoảng trắng: xoá. Dài quá ``ShowState/maxStageMessage`` ký tự thì cắt.
+    case setStageMessage(String?)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -174,6 +177,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case macroID
         case failed
         case endAction
+        case text
     }
 
     private enum Kind: String, Codable {
@@ -214,6 +218,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case cancelAutoAdvance
         case mediaDidEnd
         case setLayerEndAction
+        case setStageMessage
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -315,6 +320,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .setLayerEndAction:
             let layer = try container.decode(LayerKind.self, forKey: .layer)
             self = .setLayerEndAction(layer, try container.decodeIfPresent(EndAction.self, forKey: .endAction))
+        case .setStageMessage:
+            self = .setStageMessage(try container.decodeIfPresent(String.self, forKey: .text))
         }
     }
 
@@ -446,6 +453,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             try container.encode(Kind.setLayerEndAction, forKey: .type)
             try container.encode(layer, forKey: .layer)
             try container.encodeIfPresent(action, forKey: .endAction)
+        case .setStageMessage(let text):
+            try container.encode(Kind.setStageMessage, forKey: .type)
+            try container.encodeIfPresent(text, forKey: .text)
         }
     }
 }
