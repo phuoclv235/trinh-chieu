@@ -20,19 +20,19 @@ html, body { margin: 0; height: 100%; background: #000; }
    trang chiếu và các thành phần khác đặt bên dưới. Cột trái tiếng Việt, cột phải tiếng Anh; mỗi cột CHỈ hiện lời dịch
    sang ngôn ngữ của cột (không hiện lời gốc của người đang nói). Lời mới vào ở đáy cột, lời cũ bị đẩy lên rồi mờ ở mép
    trên, như tin nhắn. */
-.cap { position: absolute; left: 2cqw; right: 2cqw; top: 1.6cqw; height: 22%; display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.4cqw; font-family: var(--font-ui); color: #fff; }
+.cap { position: absolute; left: 1.6cqw; right: 1.6cqw; top: 0.8cqw; height: 14.5%; display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.4cqw; font-family: var(--font-ui); color: #fff; }
 /* Kính mờ (Phuoc 2026-12-02: "bo góc, glass, hiện đại"): nền làm mờ phía sau, viền sáng mảnh, góc bo lớn. */
-.side { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 1.1cqw 0 1cqw;
-  border-radius: 1.6cqw; background: linear-gradient(160deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.02) 45%), rgb(16 18 26 / 0.52);
+.side { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 0.7cqw 0 0.7cqw;
+  border-radius: 1.2cqw; background: linear-gradient(160deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.02) 45%), rgb(16 18 26 / 0.52);
   -webkit-backdrop-filter: blur(1.6cqw) saturate(150%); backdrop-filter: blur(1.6cqw) saturate(150%);
   box-shadow: inset 0 0 0 0.07cqw rgb(255 255 255 / 0.22), inset 0 0.08cqw 0 rgb(255 255 255 / 0.28), 0 1.2cqw 3cqw rgb(0 0 0 / 0.35); }
-.side__head { flex: none; align-self: flex-start; margin: 0 0 0.5cqw 1.6cqw; padding: 0.4cqw 0.9cqw; border-radius: 99cqw; background: rgb(255 255 255 / 0.12);
-  font: 600 0.85cqw/1 var(--font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: rgb(255 255 255 / 0.78); }
+.side__head { flex: none; align-self: flex-start; margin: 0 0 0.3cqw 1.4cqw; padding: 0.3cqw 0.75cqw; border-radius: 99cqw; background: rgb(255 255 255 / 0.12);
+  font: 600 0.75cqw/1 var(--font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: rgb(255 255 255 / 0.78); }
 .side__head::before { content: ""; display: inline-block; width: 0.5cqw; height: 0.5cqw; margin-right: 0.5cqw; border-radius: 50%; background: #8fd4f4; vertical-align: 0.08cqw; }
 .msg { text-shadow: 0 0.06cqw 0.4cqw rgb(0 0 0 / 0.45); }
-.stack { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.45cqw; min-height: 0;
+.stack { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.3cqw; min-height: 0;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 45%); mask-image: linear-gradient(to bottom, transparent 0, #000 45%); }
-.msg { margin: 0 2cqw; font-weight: 400; font-size: 1.45cqw; line-height: 1.35; letter-spacing: 0.005em; text-wrap: pretty; transition: color 600ms ease; }
+.msg { margin: 0 1.6cqw; font-weight: 400; font-size: 1.45cqw; line-height: 1.35; letter-spacing: 0.005em; text-wrap: pretty; transition: color 600ms ease; }
 .msg.old { color: rgb(255 255 255 / 0.58); }
 /* Chữ dịch hiện từng từ, mờ rồi rõ dần theo nhịp đọc (khoảng 0,16 giây mỗi từ). */
 .msg .w { opacity: 0; filter: blur(0.25cqw); animation: word 520ms ease-out forwards; }
@@ -52,8 +52,8 @@ html, body { margin: 0; height: 100%; background: #000; }
 .out.sang .msg { color: #151a26; text-shadow: none; }
 .out.sang .msg.old { color: rgb(21 26 38 / 0.55); }
 /* Trang chiếu nằm dưới khối phụ đề. */
-.slide { top: 30%; }
-.guide { position: absolute; left: 2cqw; right: 2cqw; top: 1.6cqw; height: 22%; border: 0.12cqw dashed rgb(143 212 244 / 0.9); border-radius: 0.6cqw; pointer-events: none; }
+.slide { top: 21%; }
+.guide { position: absolute; left: 1.6cqw; right: 1.6cqw; top: 0.8cqw; height: 14.5%; border: 0.12cqw dashed rgb(143 212 244 / 0.9); border-radius: 0.6cqw; pointer-events: none; }
 .guide span { position: absolute; left: 0.6cqw; bottom: -2.2cqw; font: 600 1cqw/1 var(--font-ui); color: #8fd4f4; }
 .legend { position: fixed; left: 12px; bottom: 12px; font: 500 12px/1.4 var(--font-ui); color: #cfd3dc; background: rgb(0 0 0 / 0.6); padding: 6px 10px; border-radius: 6px; }
 .still .legend { display: none; }
@@ -105,7 +105,7 @@ html, body { margin: 0; height: 100%; background: #000; }
     // Đẩy mượt (FLIP): ghi vị trí các dòng cũ, thêm dòng mới, rồi cho dòng cũ trượt từ chỗ cũ lên chỗ mới, ease-in-out.
     const before = [...stack.children].map((m) => m.getBoundingClientRect().top);
     stack.appendChild(p);
-    while (stack.children.length > 4) stack.firstElementChild.remove();
+    while (stack.children.length > 3) stack.firstElementChild.remove();
     if (!still) {
       p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: "ease-out" });
       const olds = [...stack.children].slice(0, -1);
