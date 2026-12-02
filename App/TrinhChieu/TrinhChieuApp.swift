@@ -5,6 +5,7 @@ import SwiftUI
 struct TrinhChieuApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var environment = AppEnvironment()
+    @State private var interpretation = InterpretationController()
 
     var body: some Scene {
         Window(Text("Main window"), id: "main") {
@@ -18,6 +19,7 @@ struct TrinhChieuApp: App {
         .defaultSize(width: 1512, height: 945)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            InterpretationCommands(environment: environment, controller: interpretation)
             #if DEBUG
                 DebugCaptionCommands(environment: environment)
             #endif

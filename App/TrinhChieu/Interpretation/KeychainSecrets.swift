@@ -1,0 +1,42 @@
+import Foundation
+import LiveCaption
+import Security
+
+/// Khoá API của dịch vụ phiên dịch trong Keychain của máy (mục mật khẩu chung, dịch vụ ``service``). Khoá không bao
+/// giờ ghi ra tệp, nhật ký hay thông báo lỗi.
+struct KeychainSecrets: SecretProviding {
+    static let service = "TrinhChieu.interpretation"
+
+    func secret(named name: String) async -> String? {
+        Self.read(name)
+    }
+
+    static func read(_ name: String) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+            kSecAttrAccount as String: name, kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var result: AnyObject?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else {
+            return nil
+        }
+        let value = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty ? nil : value
+    }
+
+    /// Lưu `value`; chuỗi rỗng thì xoá khoá. `true` khi thành công.
+    @discardableResult static func write(_ name: String, value: String) -> Bool {
+        let base: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+            kSecAttrAccount as String: name,
+        ]
+        SecItemDelete(base as CFDictionary)
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return true }
+        var item = base
+        item[kSecValueData as String] = Data(trimmed.utf8)
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+    }
+}

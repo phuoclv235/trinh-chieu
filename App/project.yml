@@ -72,6 +72,8 @@ targets:
         product: LibraryStore
       - package: TrinhChieuCore
         product: Importers
+      - package: TrinhChieuCore
+        product: LiveCaption
       - package: TrinhChieuMedia
         product: RenderEngine
       - package: TrinhChieuMedia
