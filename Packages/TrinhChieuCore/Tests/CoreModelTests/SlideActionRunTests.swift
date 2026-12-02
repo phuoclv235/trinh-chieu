@@ -58,12 +58,11 @@ func actionSlide(_ number: Int, enabled: Bool = true, _ actions: [SlideAction] =
 struct SlideActionRunTests {
     @Test("Hành động chạy đúng thứ tự khi trang lên màn, một lần xuất cảnh cho cả chuỗi")
     func runsInOrderWithOnePublish() {
-        let world = ActionWorld(slides: [
-            actionSlide(1, [
-                .setLook(.program, lookID: fixedID(0)), .setLayerMedia(.overlay, "0123456789ab"),
-                .playAudio("fedcba987654", loop: true), .setLayerMedia(.overlay, nil),
-            ])
-        ])
+        let actions: [SlideAction] = [
+            .setLook(.program, lookID: fixedID(0)), .setLayerMedia(.overlay, "0123456789ab"),
+            .playAudio("fedcba987654", loop: true), .setLayerMedia(.overlay, nil),
+        ]
+        let world = ActionWorld(slides: [actionSlide(1, actions)])
         let before = world.sink.outputs.count
         #expect(world.show(0) == .applied)
         #expect(world.sink.outputs.count == before + 1)
@@ -78,12 +77,12 @@ struct SlideActionRunTests {
 
     @Test("Một hành động lỗi không chặn hành động sau; giữ chuyển cảnh của trang")
     func failureIsIsolated() {
-        let world = ActionWorld(slides: [
-            actionSlide(1, [
-                .setLayerMedia(.background, "999999999999"), .playAudio("999999999999", loop: false),
-                .setTimer(1, .countUp), .startTimer(1), .setLook(.program, lookID: fixedID(0)), .clearLayer(.overlay),
-            ]),
-        ])
+        let actions: [SlideAction] = [
+            .setLayerMedia(.background, "999999999999"), .playAudio("999999999999", loop: false),
+            .setTimer(1, .countUp), .startTimer(1), .setLook(.program, lookID: fixedID(0)),
+            .clearLayer(.overlay),
+        ]
+        let world = ActionWorld(slides: [actionSlide(1, actions)])
         world.controller.send(.setLook(.program, lookID: world.look))
         world.controller.send(.setLayerMedia(.overlay, world.image))
         world.show(0)
