@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phụ đề hai chiều · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* Hình ra đầu ra 16:9 (LED 4K). Phụ đề hai chiều: cột trái tiếng Việt, cột phải tiếng Anh; mỗi lời một hàng, cùng hàng
+   ở hai cột; lời mới vào ở đáy, lời cũ trôi lên rồi mờ ở mép trên (như tin nhắn).
+   Tham số: ?v=dai|khoi  &still=1 (đứng yên để chụp) */
+html, body { margin: 0; height: 100%; background: #000; }
+.out { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; margin: auto; top: 50%; transform: translateY(-50%); container-type: inline-size; overflow: hidden;
+  background: radial-gradient(70% 80% at 80% 10%, #3b4a6b 0, transparent 60%), linear-gradient(150deg, #1c2536 0%, #2e2440 55%, #141722 100%); }
+.slide { position: absolute; left: 6cqw; right: 6cqw; top: 6cqw; text-align: center; color: #fff; font: 600 3.6cqw/1.3 var(--font-ui); }
+.slide small { display: block; margin-top: 1.2cqw; font: 500 1.6cqw/1 var(--font-ui); color: rgb(255 255 255 / 0.7); letter-spacing: 0.04em; }
+
+/* Vùng phụ đề */
+.cap { position: absolute; display: grid; grid-template-columns: 1fr 1fr; column-gap: 0; overflow: hidden; color: #fff; font-family: var(--font-ui); }
+.cap__col-head { font: 600 0.95cqw/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: rgb(255 255 255 / 0.55); padding: 0 2.4cqw 0.8cqw; }
+.cap__rows { grid-column: 1 / -1; display: flex; flex-direction: column; justify-content: flex-end; min-height: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 38%); mask-image: linear-gradient(to bottom, transparent 0, #000 38%); }
+.row { display: grid; grid-template-columns: 1fr 1fr; align-items: end; padding: 0.55cqw 0; animation: push 420ms cubic-bezier(.2,.7,.2,1) both; }
+.row p { margin: 0; padding: 0 2.4cqw; font-weight: 600; font-size: 2.05cqw; line-height: 1.28; text-wrap: pretty; }
+.row p + p { border-left: 0.08cqw solid rgb(255 255 255 / 0.22); }
+/* Lời gốc hơi dịu, bản dịch sáng hẳn: người xem nhìn đúng cột ngôn ngữ của mình. */
+.row p.src { color: rgb(255 255 255 / 0.72); font-weight: 500; }
+.row p.src::before { content: ""; display: inline-block; width: 0.55cqw; height: 0.55cqw; margin-right: 0.7cqw; border-radius: 50%; background: #8fd4f4; vertical-align: 0.25cqw; }
+.row.old p { opacity: 0.55; }
+@keyframes push { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* A. Dải hai cột: suốt bề ngang, nửa dưới khung (26% chiều cao), nền than chì 78%. */
+.cap--dai { left: 0; right: 0; bottom: 0; height: 26%; padding-top: 1.1cqw; background: rgb(18 19 24 / 0.78); grid-template-rows: auto 1fr; }
+/* B. Hai khối hai bên: trái tiếng Việt, phải tiếng Anh, mỗi khối 28% bề ngang, cao 70%; trang chiếu nằm giữa. */
+.v-khoi .slide { left: 31cqw; right: 31cqw; top: 14cqw; font-size: 2.6cqw; }
+.cap--khoi { top: 5%; bottom: 5%; left: 2cqw; right: 2cqw; grid-template-columns: 28cqw 1fr 28cqw; pointer-events: none; }
+.cap--khoi .side { position: relative; display: flex; flex-direction: column; background: rgb(18 19 24 / 0.82); border-radius: 0.6cqw; padding: 1.4cqw 0 1.2cqw; overflow: hidden; }
+.cap--khoi .side:last-child { grid-column: 3; }
+.cap--khoi .stack { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 1cqw; min-height: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 35%); mask-image: linear-gradient(to bottom, transparent 0, #000 35%); }
+.bubble { margin: 0 1.6cqw; font: 600 1.85cqw/1.3 var(--font-ui); animation: push 420ms cubic-bezier(.2,.7,.2,1) both; }
+.bubble.src { color: rgb(255 255 255 / 0.72); font-weight: 500; }
+.bubble.src::before { content: ""; display: inline-block; width: 0.5cqw; height: 0.5cqw; margin-right: 0.6cqw; border-radius: 50%; background: #8fd4f4; vertical-align: 0.22cqw; }
+.cap--khoi .cap__col-head { padding: 0 1.6cqw 0.9cqw; }
+.legend { position: fixed; left: 12px; top: 12px; font: 500 12px/1.4 var(--font-ui); color: #cfd3dc; background: rgb(0 0 0 / 0.6); padding: 6px 10px; border-radius: 6px; }
+.legend a { color: #8fd4f4; margin-left: 8px; }
+.still .legend { display: none; }
+.still .row, .still .bubble { animation: none; }
+</style>
+</head>
+<body>
+<div class="out" id="out">
+  <div class="slide">Ân điển của Đức Chúa Jêsus Christ<small>CHÚA NHẬT · BUỔI NHÓM SÁNG</small></div>
+</div>
+<div class="legend">Mẫu phụ đề hai chiều · <a href="?v=dai">A. Dải hai cột</a><a href="?v=khoi">B. Hai khối hai bên</a></div>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const v = q.get("v") === "khoi" ? "khoi" : "dai";
+  const still = q.get("still") === "1";
+  if (still) document.body.classList.add("still");
+  // Lời nói (src: ngôn ngữ người nói) và bản dịch. Người giảng nói tiếng Việt, khách mời đáp tiếng Anh.
+  const talk = [
+    { src: "vi", vi: "Hôm nay chúng ta cùng mở Giăng đoạn 3 câu 16.", en: "Today let us open John chapter 3, verse 16." },
+    { src: "vi", vi: "Vì Đức Chúa Trời yêu thương thế gian, đến nỗi đã ban Con một của Ngài.", en: "For God so loved the world that He gave His one and only Son." },
+    { src: "en", vi: "Cảm ơn Mục sư. Tôi rất vui được thờ phượng cùng Hội Thánh hôm nay.", en: "Thank you, Pastor. I'm so glad to worship with the church today." },
+    { src: "en", vi: "Ân điển ấy được ban cho mỗi người chúng ta.", en: "That grace is given to each one of us." },
+    { src: "vi", vi: "Xin Hội Thánh cùng đứng dậy hát thánh ca số 12.", en: "Let the church stand together and sing hymn number 12." },
+  ];
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const out = document.getElementById("out");
+  if (v === "khoi") out.classList.add("v-khoi");
+  const head = '<div class="cap__col-head">Tiếng Việt</div><div class="cap__col-head">English</div>';
+  let cap;
+  if (v === "dai") {
+    cap = document.createElement("div");
+    cap.className = "cap cap--dai";
+    cap.innerHTML = head + '<div class="cap__rows" id="rows"></div>';
+  } else {
+    cap = document.createElement("div");
+    cap.className = "cap cap--khoi";
+    cap.innerHTML = '<div class="side"><div class="cap__col-head">Tiếng Việt</div><div class="stack" id="vi"></div></div>' +
+      '<div class="side"><div class="cap__col-head">English</div><div class="stack" id="en"></div></div>';
+  }
+  out.appendChild(cap);
+  const keep = v === "dai" ? 3 : 6;
+  function add(line) {
+    if (v === "dai") {
+      const rows = document.getElementById("rows");
+      [...rows.children].forEach((r) => r.classList.add("old"));
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML = `<p class="${line.src === "vi" ? "src" : ""}">${esc(line.vi)}</p><p class="${line.src === "en" ? "src" : ""}">${esc(line.en)}</p>`;
+      rows.appendChild(row);
+      while (rows.children.length > keep) rows.firstElementChild.remove();
+    } else {
+      for (const lang of ["vi", "en"]) {
+        const stack = document.getElementById(lang);
+        const b = document.createElement("p");
+        b.className = "bubble" + (line.src === lang ? " src" : "");
+        b.textContent = line[lang];
+        stack.appendChild(b);
+        while (stack.children.length > keep) stack.firstElementChild.remove();
+      }
+    }
+  }
+  if (still) { talk.forEach(add); return; }
+  let i = 0;
+  add(talk[i++]);
+  setInterval(() => add(talk[i++ % talk.length]), 2400);
+})();
+</script>
+</body>
+</html>
