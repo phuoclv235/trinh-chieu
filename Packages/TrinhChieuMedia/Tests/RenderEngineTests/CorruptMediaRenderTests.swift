@@ -198,6 +198,65 @@ struct CorruptMediaRenderTests {
         }
     }
 
+    @Test(
+        "VideoPlayerPool: máy chậm hơn thời hạn mở thì video tốt vẫn lên, tệp hỏng vẫn báo hỏng",
+        .enabled(if: hasMetal))
+    @MainActor
+    func slowOpen() async throws {
+        // CI macOS dưới TSan (chậm khoảng 10 lần) mở video tốt quá 2 giây, bản cũ bỏ player và báo hỏng vĩnh viễn.
+        // Ở đây ép thời hạn mở 50 ms, ngắn hơn mọi lần mở thật, để luôn đi qua nhánh "mở muộn".
+        let corpus = try await CorruptRenderCorpus()
+        let health = SourceHealth()
+        let gpu = try GPUContext()
+        let pool = VideoPlayerPool(
+            gpu: gpu, mediaLocator: corpus.locator, health: health, openTimeout: 0.05, hardOpenTimeout: 30)
+        defer { pool.invalidate() }
+        let consumer = VideoConsumer(role: .program, audible: false)
+        let good = Self.videoRef(corpus.mediaID("video", "tot"), playback: 2_000)
+        let junk = Self.videoRef(corpus.mediaID("video", "chi-rac"), playback: 2_001)
+        let frame = CGSize(width: 320, height: 180)
+        var goodState = VideoAvailability.pending
+        var junkState = VideoAvailability.pending
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(Self.budget))
+        while clock.now < deadline {
+            goodState = pool.availability(of: good, for: consumer, frame: frame, fit: .fill)
+            junkState = pool.availability(of: junk, for: consumer, frame: frame, fit: .fill)
+            if goodState == .ready, junkState == .failed { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        FileHandle.standardError.write(Data("TR.6 mở muộn: video tốt \(goodState), rác \(junkState)\n".utf8))
+        #expect(goodState == .ready)
+        #expect(junkState == .failed)
+        #expect(Set(health.drain().map(\.issue)).contains(.videoFailed(corpus.mediaID("video", "chi-rac"))))
+    }
+
+    @Test("VideoPlayerPool: quá thời hạn bỏ hẳn thì tệp hỏng giữ trạng thái hỏng", .enabled(if: hasMetal))
+    @MainActor
+    func hardOpenTimeout() async throws {
+        let corpus = try await CorruptRenderCorpus()
+        let health = SourceHealth()
+        let gpu = try GPUContext()
+        let pool = VideoPlayerPool(
+            gpu: gpu, mediaLocator: corpus.locator, health: health, openTimeout: 0.05, hardOpenTimeout: 0.2)
+        defer { pool.invalidate() }
+        let consumer = VideoConsumer(role: .program, audible: false)
+        let junk = Self.videoRef(corpus.mediaID("video", "chi-rac"), playback: 2_002)
+        let frame = CGSize(width: 320, height: 180)
+        _ = pool.availability(of: junk, for: consumer, frame: frame, fit: .fill)
+        // Qua cả thời hạn bỏ hẳn, vẫn hỏi đều như vòng dựng hình (giữ mục khỏi bị dọn vì không ai dùng).
+        let clock = ContinuousClock()
+        let until = clock.now.advanced(by: .seconds(1))
+        var state = VideoAvailability.pending
+        while clock.now < until {
+            state = pool.availability(of: junk, for: consumer, frame: frame, fit: .fill)
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(state == .failed)
+        let messages = health.drain().filter { $0.issue == .videoFailed(corpus.mediaID("video", "chi-rac")) }
+        #expect(!messages.isEmpty)
+    }
+
     static func imageItem(_ id: MediaID) -> RenderItem {
         .image(MediaRef(id: id), frame: PixelRect(x: 0, y: 0, width: 960, height: 540), fit: .fill)
     }
