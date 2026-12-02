@@ -125,8 +125,8 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [ ] TD.2 PR 2 (Mac): công tắc, phím `⌘L`, lời nhắc bật khoá. *Cần mẫu `design/` được Phuoc duyệt*
 - [x] TD.3 PR 1 (lõi) Mờ dần khi xoá lớp (ĐC7) (#69): `clearLayer(_:fade:)`, `clearFadeDuration` 0,5 giây, F1 cắt, bấm lặp khi đang mờ thì cắt. [Đặc tả](giai-doan-1c/TD.3-mo-dan-khi-xoa-lop.md)
 - [ ] TD.3 PR 2 (Mac, đợt 2): hạ tiếng video, phím `⇧`, Cài đặt. *Sẵn sàng*
-- [ ] **TD.8 Kiểm tra trước buổi nhóm** (ĐC8 và đề xuất 13): quét chương trình báo media thiếu, phông thiếu, bản dịch chưa nhập, đầu ra chưa gắn; cảnh báo tải máy. 3 ngày. *Chờ đặc tả*
-- [ ] **TD.5 Chữ động và bộ đồng hồ** (ĐC5): giờ hiện tại, đếm ngược, đếm lên, thời gian video còn lại, tên mục kế. 4 ngày. *Chờ đặc tả*
+- [ ] **TD.8 Kiểm tra trước buổi nhóm** (ĐC8 và đề xuất 13): quét chương trình báo media thiếu, phông thiếu, bản dịch chưa nhập, đầu ra chưa gắn; cảnh báo tải máy. PR 1 lõi (Linux) *Sẵn sàng:* [đặc tả](giai-doan-1c/TD.8-kiem-tra-truoc-buoi-nhom.md). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
+- [ ] **TD.5 Chữ động và bộ đồng hồ** (ĐC5): giờ hiện tại, đếm ngược, đếm lên, thời gian video còn lại, tên mục kế; thẻ `{{…}}` trong ô chữ, không đổi định dạng tệp; bốn đồng hồ. PR 1 lõi (Linux) *Sẵn sàng:* [đặc tả](giai-doan-1c/TD.5-chu-dong-va-bo-dong-ho.md). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
 
 ### 4.4 AI
 
@@ -165,7 +165,7 @@ Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 P
 Chuỗi Mac:    đợt 1 ► đợt 2 ► đợt 3 ► đợt 4 (đợt nào đủ điều kiện trước thì chạy trước)
 ```
 
-T1.15, T1.18, TD.2, TD.3, TD.4 đều sửa `ShowCommand.swift` hoặc `ShowState.swift`; TB.3, T1.18, TD.1 và TD.4 sửa `CoreModel/Document/*`; TB.3 PR 2 sửa `RenderScene.swift`. Các task này chạy nối tiếp, không song song.
+T1.15, T1.18, TD.2, TD.3, TD.4, TD.5 đều sửa `ShowCommand.swift` hoặc `ShowState.swift`; TB.3, T1.18, TD.1 và TD.4 sửa `CoreModel/Document/*`; TB.3 PR 2 sửa `RenderScene.swift`. Các task này chạy nối tiếp, không song song.
 
 | Đợt Mac | Gồm | Cần từ Phuoc |
 | --- | --- | --- |
