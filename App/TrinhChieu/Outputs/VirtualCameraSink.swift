@@ -23,6 +23,12 @@ final class VirtualCameraSink: @unchecked Sendable {
     private var streamID: CMIOStreamID?
     private var queue: CMSimpleQueue?
     private var droppedFrames = 0
+    /// Mốc (nano giây, `DispatchTime`) khung cuối được nhận vào hàng đợi, và lần cuối hàng đợi đầy.
+    private var lastAccepted: UInt64 = 0
+    private var lastFull: UInt64 = 0
+    /// Hàng đợi đầy liên tục quá thời hạn này mà không nhận khung nào: tiện ích không lấy khung (ví dụ tiện ích vừa
+    /// khởi động lại và bỏ lỡ lệnh mở luồng), nên đóng và mở lại luồng nhận.
+    static let stallAfterNanoseconds: UInt64 = 2_000_000_000
     private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "VirtualCamera")
 
     /// Dò thiết bị, mở luồng nhận nếu chưa mở, đọc số phần mềm đang dùng.
@@ -32,8 +38,15 @@ final class VirtualCameraSink: @unchecked Sendable {
             return Probe(devicePresent: false, clients: 0)
         }
         let clients = VirtualCameraFeed.clients(from: Self.stringProperty(device, VirtualCameraIdentity.clientsSelector))
-        let connected = lock.withLock { deviceID == device && queue != nil }
-        if !connected {
+        let now = DispatchTime.now().uptimeNanoseconds
+        let (connected, stalled) = lock.withLock {
+            (deviceID == device && queue != nil,
+             Self.isStalled(lastAccepted: lastAccepted, lastFull: lastFull, now: now))
+        }
+        if stalled {
+            logger.error("Camera ảo không lấy khung; mở lại luồng nhận")
+        }
+        if !connected || stalled {
             connect(device)
         }
         return Probe(devicePresent: true, clients: clients)
@@ -42,15 +55,28 @@ final class VirtualCameraSink: @unchecked Sendable {
     /// Đẩy một khung vào luồng nhận. Hàng đợi đầy (tiện ích chưa lấy kịp) thì bỏ khung, không chờ.
     func send(_ buffer: CVPixelBuffer, time: CMTime) {
         guard let queue = lock.withLock({ self.queue }) else { return }
+        let now = DispatchTime.now().uptimeNanoseconds
         guard CMSimpleQueueGetCount(queue) < CMSimpleQueueGetCapacity(queue) else {
-            lock.withLock { droppedFrames += 1 }
+            lock.withLock {
+                droppedFrames += 1
+                lastFull = now
+                if lastAccepted == 0 { lastAccepted = now }
+            }
             return
         }
         guard let sample = Self.sampleBuffer(buffer, time: time) else { return }
         let element = Unmanaged.passRetained(sample).toOpaque()
         if CMSimpleQueueEnqueue(queue, element: element) != noErr {
             Unmanaged<CMSampleBuffer>.fromOpaque(element).release()
+        } else {
+            lock.withLock { lastAccepted = now }
         }
+    }
+
+    /// Hàng đợi vừa đầy và đã quá thời hạn chưa nhận khung nào. Thuần, test được.
+    static func isStalled(lastAccepted: UInt64, lastFull: UInt64, now: UInt64) -> Bool {
+        guard lastFull > 0, now >= lastFull, now - lastFull < 1_000_000_000 else { return false }
+        return lastFull > lastAccepted && lastFull - lastAccepted >= stallAfterNanoseconds
     }
 
     /// Đóng luồng nhận (khi thoát hoặc gỡ camera).
@@ -89,6 +115,8 @@ final class VirtualCameraSink: @unchecked Sendable {
             deviceID = device
             streamID = stream
             self.queue = queue
+            lastAccepted = 0
+            lastFull = 0
         }
         logger.info("Đã nối camera ảo")
     }

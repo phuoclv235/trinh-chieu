@@ -96,6 +96,18 @@ struct VirtualCameraTests {
         #expect(BroadcastMeter.tooltip(status: .off, cameraInUse: true).split(separator: "\n").count == 1)
     }
 
+    @Test("Luồng nhận kẹt: hàng đợi đầy hơn 2 giây không nhận khung nào thì mở lại")
+    func sinkStall() {
+        // Chưa từng đầy: không kẹt.
+        #expect(!VirtualCameraSink.isStalled(lastAccepted: 5 * second, lastFull: 0, now: 6 * second))
+        // Đầy thoáng qua (tiện ích chậm một nhịp): không kẹt.
+        #expect(!VirtualCameraSink.isStalled(lastAccepted: 5 * second, lastFull: 6 * second, now: 6 * second))
+        // Đầy liên tục 2 giây, không nhận khung nào: kẹt.
+        #expect(VirtualCameraSink.isStalled(lastAccepted: 5 * second, lastFull: 7 * second, now: 7 * second))
+        // Đầy đã lâu (không còn gửi khung, ví dụ không ai dùng camera): không mở lại liên tục.
+        #expect(!VirtualCameraSink.isStalled(lastAccepted: 5 * second, lastFull: 7 * second, now: 20 * second))
+    }
+
     @Test("Tên camera đúng như phần mềm họp sẽ thấy")
     func deviceName() {
         #expect(VirtualCameraIdentity.deviceName == "Hệ thống: Camera ảo")
