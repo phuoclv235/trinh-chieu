@@ -70,6 +70,13 @@ struct VirtualCameraTests {
         #expect(VirtualCameraState.from(devicePresent: false, clients: 0, awaitingApproval: true) == .needsApproval)
         #expect(VirtualCameraState.from(devicePresent: true, clients: 0, awaitingApproval: true) == .installed)
         #expect(VirtualCameraState.from(devicePresent: true, clients: 2, awaitingApproval: false) == .inUse(clients: 2))
+        // Vừa duyệt xong mà ứng dụng chưa thấy camera: phải mở lại.
+        #expect(
+            VirtualCameraState.from(devicePresent: false, clients: 0, awaitingApproval: false, installedThisRun: true)
+                == .needsRelaunch)
+        #expect(
+            VirtualCameraState.from(devicePresent: true, clients: 0, awaitingApproval: false, installedThisRun: true)
+                == .installed)
     }
 
     @Test("Chỉ cài được khi ứng dụng nằm trong /Applications")

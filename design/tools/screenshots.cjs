@@ -19,6 +19,7 @@ const SHOTS = [
   { file: "live", name: "live-phat-nho", state: "broadcast-small" },
   // TZ.2: camera ảo
   { file: "settings-outputs", name: "settings-outputs-camera-cho-duyet", state: "cam-approve", scroll: "#bc-title" },
+  { file: "settings-outputs", name: "settings-outputs-camera-mo-lai", state: "cam-relaunch", scroll: "#bc-title" },
   { file: "settings-outputs", name: "settings-outputs-camera-dang-dung", state: "cam-inuse", scroll: "#bc-title" },
   { file: "settings-outputs", name: "settings-outputs-camera-go", state: "cam-uninstall", scroll: "#bc-title" },
   { file: "settings-outputs", name: "settings-outputs-camera-thu-muc", state: "cam-move", scroll: "#bc-title" },

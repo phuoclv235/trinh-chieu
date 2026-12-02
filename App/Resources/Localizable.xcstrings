@@ -2281,6 +2281,16 @@
         }
       }
     },
+    "Installed. Quit and reopen the app to connect the camera.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã cài. Thoát và mở lại Hệ thống để nối camera."
+          }
+        }
+      }
+    },
     "It is also removed from every arrangement. You can undo right after deleting.": {
       "localizations": {
         "vi": {
@@ -3717,6 +3727,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đổi tên…"
+          }
+        }
+      }
+    },
+    "Reopen app": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở lại Hệ thống"
+          }
+        }
+      }
+    },
+    "Reopen needed": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần mở lại"
           }
         }
       }

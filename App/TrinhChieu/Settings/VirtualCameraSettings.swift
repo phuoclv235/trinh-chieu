@@ -43,6 +43,8 @@ struct VirtualCameraRow: View {
             return String(localized: "Zoom sees the app as a webcam, no screen sharing needed.")
         case .needsApproval:
             return String(localized: "macOS needs your approval before the camera appears.")
+        case .needsRelaunch:
+            return String(localized: "Installed. Quit and reopen the app to connect the camera.")
         case .installed:
             return String(
                 format: String(localized: "Choose \"%@\" as the camera in Zoom. 1920 × 1080, 30 frames per second."),
@@ -60,6 +62,8 @@ struct VirtualCameraRow: View {
             Pill(text: String(localized: "Not installed"), foreground: Palette.text3, background: Palette.bgHover)
         case .needsApproval:
             Pill(text: String(localized: "Waiting for approval"), foreground: Palette.lateInk, background: Palette.late)
+        case .needsRelaunch:
+            Pill(text: String(localized: "Reopen needed"), foreground: Palette.lateInk, background: Palette.late)
         case .installed:
             HStack(spacing: 6) {
                 Lamp(style: .idle)
@@ -86,6 +90,9 @@ struct VirtualCameraRow: View {
                 .disabled(camera.isBusy || !camera.isInApplicationsFolder)
         case .needsApproval:
             EmptyView()
+        case .needsRelaunch:
+            Button("Reopen app") { camera.relaunch() }
+                .buttonStyle(ControlButtonStyle(small: true))
         case .installed, .inUse:
             Button("Uninstall virtual camera…") { confirmsUninstall = true }
                 .buttonStyle(ControlButtonStyle(small: true))

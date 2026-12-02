@@ -12,6 +12,9 @@ enum VirtualCameraState: Equatable, Sendable {
     case notInstalled
     /// Đã gửi yêu cầu cài, chờ bạn duyệt trong Cài đặt hệ thống.
     case needsApproval
+    /// Vừa cài xong trong lần chạy này nhưng ứng dụng chưa thấy camera: macOS chỉ nạp danh sách camera lúc ứng dụng
+    /// khởi động, nên phải thoát và mở lại.
+    case needsRelaunch
     /// Đã cài, chưa phần mềm nào mở camera.
     case installed
     /// Có phần mềm đang mở camera.
@@ -23,7 +26,7 @@ enum VirtualCameraState: Equatable, Sendable {
     var isInstalled: Bool {
         switch self {
         case .installed, .inUse: return true
-        case .notInstalled, .needsApproval, .failed: return false
+        case .notInstalled, .needsApproval, .needsRelaunch, .failed: return false
         }
     }
 
@@ -34,11 +37,16 @@ enum VirtualCameraState: Equatable, Sendable {
     }
 
     /// Tính trạng thái từ một lần dò thiết bị và yêu cầu cài đang chờ (nếu có). Thuần, test được.
-    static func from(devicePresent: Bool, clients: Int, awaitingApproval: Bool) -> VirtualCameraState {
+    static func from(
+        devicePresent: Bool, clients: Int, awaitingApproval: Bool, installedThisRun: Bool = false
+    ) -> VirtualCameraState {
         if devicePresent {
             return clients > 0 ? .inUse(clients: clients) : .installed
         }
-        return awaitingApproval ? .needsApproval : .notInstalled
+        if awaitingApproval {
+            return .needsApproval
+        }
+        return installedThisRun ? .needsRelaunch : .notInstalled
     }
 }
 
@@ -63,6 +71,8 @@ enum VirtualCameraState: Equatable, Sendable {
     @ObservationIgnored private var surfaceAttached = false
     @ObservationIgnored private var surfaceActive = false
     @ObservationIgnored private var awaitingApproval = false
+    /// Hệ thống báo cài xong trong lần chạy này (sau khi bạn duyệt).
+    @ObservationIgnored private var installedThisRun = false
     @ObservationIgnored private var delegate: RequestDelegate?
     @ObservationIgnored private let pollQueue = DispatchQueue(label: "app.trinhchieu.virtualcamera.poll", qos: .utility)
     @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "VirtualCamera")
@@ -111,6 +121,7 @@ enum VirtualCameraState: Equatable, Sendable {
     }
 
     func uninstall() {
+        installedThisRun = false
         detachSurface()
         submit(OSSystemExtensionRequest.deactivationRequest(
             forExtensionWithIdentifier: Self.extensionID, queue: .main))
@@ -125,6 +136,21 @@ enum VirtualCameraState: Equatable, Sendable {
         for text in urls {
             if let url = URL(string: text), NSWorkspace.shared.open(url) { return }
         }
+    }
+
+    /// Thoát và mở lại ứng dụng để macOS nạp camera vừa cài. Thoát theo đường thường (ghi thư viện như ⌘Q); một tiến
+    /// trình nhỏ chờ 1 giây rồi mở lại đúng gói đang chạy.
+    func relaunch() {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", Bundle.main.bundleURL.path]
+        do {
+            try process.run()
+        } catch {
+            logger.error("Không mở lại được: \(String(describing: error), privacy: .public)")
+            return
+        }
+        NSApp.terminate(nil)
     }
 
     /// Mở thư mục Ứng dụng trong Finder.
@@ -150,6 +176,7 @@ enum VirtualCameraState: Equatable, Sendable {
             state = .needsApproval
         case .completed:
             awaitingApproval = false
+            installedThisRun = true
             isBusy = false
             Task { await pollOnce() }
         case .failed(let message):
@@ -178,7 +205,8 @@ enum VirtualCameraState: Equatable, Sendable {
             detachSurface()
         }
         let next = VirtualCameraState.from(
-            devicePresent: probe.devicePresent, clients: probe.clients, awaitingApproval: awaitingApproval)
+            devicePresent: probe.devicePresent, clients: probe.clients, awaitingApproval: awaitingApproval,
+            installedThisRun: installedThisRun)
         // Lỗi cài giữ nguyên cho tới khi thiết bị xuất hiện hoặc bạn bấm lại.
         if case .failed = state, !probe.devicePresent {
             return

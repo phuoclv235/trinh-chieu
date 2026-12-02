@@ -6,7 +6,7 @@
 <title>Cài đặt đầu ra · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["identify", "Hiện số trên màn"], ["unplugged", "Màn bị rút"], ["broadcast-off", "Cửa sổ phát tắt"], ["zoom-help", "Cách chia sẻ trong Zoom"], ["cam-move", "Camera ảo: chưa ở thư mục Ứng dụng"], ["cam-approve", "Camera ảo: chờ duyệt"], ["cam-installed", "Camera ảo: đã cài"], ["cam-inuse", "Camera ảo: đang dùng"], ["cam-failed", "Camera ảo: lỗi"], ["cam-uninstall", "Camera ảo: xác nhận gỡ"]];</script>
+<script>window.MOCK_STATES = [["identify", "Hiện số trên màn"], ["unplugged", "Màn bị rút"], ["broadcast-off", "Cửa sổ phát tắt"], ["zoom-help", "Cách chia sẻ trong Zoom"], ["cam-move", "Camera ảo: chưa ở thư mục Ứng dụng"], ["cam-approve", "Camera ảo: chờ duyệt"], ["cam-relaunch", "Camera ảo: cần mở lại"], ["cam-installed", "Camera ảo: đã cài"], ["cam-inuse", "Camera ảo: đang dùng"], ["cam-failed", "Camera ảo: lỗi"], ["cam-uninstall", "Camera ảo: xác nhận gỡ"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Cửa sổ Cài đặt đặt giữa nền mẫu; khung cửa sổ ở ui.css (.settings) */
@@ -188,6 +188,7 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
     "cam-none": ["Zoom thấy Hệ thống như một webcam, không cần chia sẻ màn hình.", '<span class="pill pill--neutral">Chưa cài</span><button class="btn btn--sm">Cài camera ảo…</button>'],
     "cam-move": ["Hãy chuyển Hệ thống vào thư mục Ứng dụng rồi mở lại.", '<span class="pill pill--neutral">Chưa cài</span><button class="btn btn--sm" data-icon="folder">Mở thư mục Ứng dụng</button>'],
     "cam-approve": ["macOS cần bạn duyệt trước khi camera xuất hiện.", '<span class="pill" style="background:var(--late);color:var(--late-ink)">Chờ duyệt</span>'],
+    "cam-relaunch": ["Đã cài. Thoát và mở lại Hệ thống để nối camera.", '<span class="pill" style="background:var(--late);color:var(--late-ink)">Cần mở lại</span><button class="btn btn--sm">Mở lại Hệ thống</button>'],
     "cam-installed": ['Chọn camera "Hệ thống: Camera ảo" trong Zoom. 1920 × 1080, 30 khung mỗi giây.', '<span class="lamp is-idle"></span><span style="font-size:var(--fs-12);color:var(--text-2)">Đã cài</span><button class="btn btn--sm" id="cam-uninstall">Gỡ camera ảo…</button>'],
     "cam-inuse": ["Có phần mềm họp đang dùng camera. 1920 × 1080, 30 khung mỗi giây.", '<span class="lamp is-ok"></span><span style="font-size:var(--fs-12);color:var(--text-2)">Đang dùng</span><button class="btn btn--sm" id="cam-uninstall">Gỡ camera ảo…</button>'],
     "cam-failed": ["Bản dựng này chưa được ký cho camera ảo. Hãy dùng bản đã ký.", '<span class="pill" style="background:var(--late);color:var(--late-ink)">Lỗi</span><button class="btn btn--sm">Thử lại</button>'],
