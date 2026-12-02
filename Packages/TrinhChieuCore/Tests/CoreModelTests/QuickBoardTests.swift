@@ -146,7 +146,7 @@ struct QuickBoardResolverTests {
         let withPlanMedia = pinned + [QuickWorld.item(4, .media(world.library.media, layer: .overlay))]
         let again = world.slots(QuickBoard(pinned: withPlanMedia))
         #expect(again.count == 4)
-        #expect(again.allSatisfy(\.isPinned))
+        #expect(again.allSatisfy { $0.isPinned })
     }
 
     @Test("Giới hạn ô: ô ghim chiếm trước; giới hạn kẹp 0...27")
@@ -155,7 +155,7 @@ struct QuickBoardResolverTests {
         let pinned = (0..<12).map { QuickWorld.item($0, .document(world.library.song.id)) }
         let board = QuickBoard(pinned: pinned)
         #expect(world.slots(board).count == 9)
-        #expect(world.slots(board).allSatisfy(\.isPinned))
+        #expect(world.slots(board).allSatisfy { $0.isPinned })
         #expect(world.slots(board, limit: 27).count == 13)
         #expect(world.slots(board, limit: 1_000).count == 13)
         #expect(world.slots(board, limit: -5).isEmpty)
@@ -173,7 +173,8 @@ struct QuickBoardResolverTests {
         ]
         let board = QuickBoard(pinned: targets.enumerated().map { QuickWorld.item($0.offset, $0.element) })
         let slots = world.slots(board, limit: 27)
-        #expect(slots.filter(\.isPinned).allSatisfy { !$0.isAvailable })
+        let pinnedSlots = slots.filter { $0.isPinned }
+        #expect(pinnedSlots.allSatisfy { !$0.isAvailable })
         for slot in slots where slot.isPinned {
             let commands = QuickBoardResolver.commands(for: slot, state: world.state, provider: world.library.provider)
             #expect(commands.isEmpty)

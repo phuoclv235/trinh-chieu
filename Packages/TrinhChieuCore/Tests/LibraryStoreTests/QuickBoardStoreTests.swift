@@ -9,7 +9,7 @@ import Testing
 @Suite("LibraryStore: Bảng bấm nhanh")
 @MainActor
 struct QuickBoardStoreTests {
-    static let fileName = "quick-board.json"
+    nonisolated static let fileName = "quick-board.json"
 
     static func makeBoard() -> QuickBoard {
         let items: [QuickItem] = [
@@ -22,7 +22,7 @@ struct QuickBoardStoreTests {
     }
 
     /// Tệp hỏng, cụt, 0 byte, sai kiểu, định dạng mới hơn.
-    static let corruptContents: [String] = [
+    nonisolated static let corruptContents: [String] = [
         "{ không phải JSON", "", #"{"schemaVersion":1,"pinned":[{"id":"#, "[]", #"{"schemaVersion":"1"}"#,
         #"{"schemaVersion":99,"pinned":[]}"#, "\u{0}\u{1}\u{2}",
     ]
