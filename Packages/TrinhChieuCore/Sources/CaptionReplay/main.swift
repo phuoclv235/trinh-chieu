@@ -204,14 +204,19 @@ final class PromptMeter: TextTranslating, @unchecked Sendable {
         return counts
     }
 
-    func translate(_ request: TranslationRequest) async throws -> String {
+    /// Hàm đồng bộ bọc khoá: không khoá trong hàm async.
+    private func record(_ request: TranslationRequest) {
         let prompt = TranslationPrompt.make(request)
         lock.lock()
+        defer { lock.unlock() }
         counts.requests += 1
         counts.prompt += prompt.system.count + prompt.request.count
         counts.slide += prompt.slide.count
         counts.output += request.text.count
-        lock.unlock()
+    }
+
+    func translate(_ request: TranslationRequest) async throws -> String {
+        record(request)
         return try await base.translate(request)
     }
 }
