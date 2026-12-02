@@ -47,6 +47,8 @@ public enum IgnoreReason: Sendable, Equatable {
     /// Cảnh màn hình nhắc của lần dựng cuối, chưa đóng số `revision`; dùng để biết nhịp đồng hồ có đổi gì không.
     @ObservationIgnored private var lastResolvedStage: RenderScene?
     @ObservationIgnored private var revision: UInt64 = 0
+    /// Chuyển cảnh riêng cho lần xuất ngay sau lệnh xoá (TD.3): mờ chéo theo thời lượng xoá, hoặc cắt. Dùng một lần.
+    @ObservationIgnored private var pendingTransition: TransitionSpec?
 
     public init(
         provider: any ShowContentProvider, sink: any SceneSink, resolver: any SceneResolving,
@@ -146,8 +148,8 @@ public enum IgnoreReason: Sendable, Equatable {
             return next()
         case .previous:
             return previous()
-        case .clearLayer(let layer):
-            return clearLayer(layer)
+        case .clearLayer(let layer, let fade):
+            return clearLayer(layer, fade: fade)
         case .clearAll:
             return clearAll()
         case .setFreeze(let enabled):
@@ -625,11 +627,27 @@ public enum IgnoreReason: Sendable, Equatable {
         return .applied
     }
 
-    private func clearLayer(_ layer: LayerKind) -> CommandResult {
+    /// Xoá một lớp (TD.3): lớp trống ngay trong trạng thái; lần xuất kế tiếp mờ chéo theo thời lượng hiệu lực
+    /// (``ShowSettings/clearFade(_:)``), 0 là cắt. Bấm xoá lần hai khi lớp đã trống mà còn đang mờ: xuất lại cảnh với
+    /// chuyển cảnh cắt (hình về ngay trạng thái đã xoá) và vẫn trả `.ignored(.nothingLive)`.
+    private func clearLayer(_ layer: LayerKind, fade: Double?) -> CommandResult {
         let hadCaptions = layer == .message && !state.captions.frame.isEmpty
         let hadContent = state.layers[layer] != nil || (layer == .slide && state.live != nil) || hadCaptions
         guard hadContent else {
+            if state.isFadingOut(layer, at: clock.now) {
+                state.lastClear = nil
+                pendingTransition = .cut
+                publish()
+            }
             return .ignored(.nothingLive)
+        }
+        let duration = state.settings.clearFade(fade)
+        if duration > 0 {
+            state.lastClear = LayerClear(layer: layer, at: clock.now, duration: duration)
+            pendingTransition = TransitionSpec(kind: .dissolve, duration: duration)
+        } else {
+            state.lastClear = nil
+            pendingTransition = .cut
         }
         state.layers[layer] = nil
         if layer == .slide {
@@ -655,7 +673,9 @@ public enum IgnoreReason: Sendable, Equatable {
         guard !state.layers.isEmpty || state.live != nil || !state.captions.frame.isEmpty || hasAudio else {
             return .ignored(.nothingLive)
         }
-        // F1 cắt ngay cả tiếng và xoá hàng chờ (T1.18).
+        // F1 cắt ngay cả hình (TD.3), tiếng và hàng chờ (T1.18).
+        pendingTransition = .cut
+        state.lastClear = nil
         state.audio = nil
         state.audioQueue = []
         state.layers = [:]
@@ -721,7 +741,12 @@ public enum IgnoreReason: Sendable, Equatable {
     // MARK: - Xuất cảnh
 
     private func publish() {
-        let publication = resolver.resolve(state: state, provider: provider, now: clock.now)
+        var publication = resolver.resolve(state: state, provider: provider, now: clock.now)
+        if let transition = pendingTransition {
+            pendingTransition = nil
+            publication.program.transition = transition
+            publication.broadcast.transition = transition
+        }
         deliver(publication)
     }
 

@@ -101,7 +101,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] TB.1 Lõi Cảnh đầu ra có vùng (#41, #44)
 - [x] TB.2a Lõi soạn Cảnh đầu ra (#52)
 - [ ] TB.2 Trình soạn Cảnh đầu ra (kéo thả bố cục LED). Mac, đợt 2. Mẫu Phuoc duyệt 2026-12-01. *Sẵn sàng:* [đặc tả](giai-doan-1b/TB.2-trinh-soan-canh-dau-ra.md)
-- [ ] **TB.3 Nhiều lớp và bộ lọc cho từng lớp** (ảnh, logo, mảng màu, nhiều nguồn vào; cắt, chỉnh màu, làm mờ, bo góc, lật). PR 1 Linux (mô hình, thao tác soạn, kiểm tra bố cục): **xong** (PR #67). PR 2 Linux (hợp đồng dựng hình `key`, `effects`, `source`; `SceneResolver` vẽ lớp ảnh, mảng màu, lớp phủ theo vùng, nhiều vùng nguồn vào, bộ lọc): **mở PR**. PR 3 Mac sau TB.2 PR 1. Gộp ĐC11. [Đặc tả](giai-doan-1b/TB.3-nhieu-lop-va-bo-loc.md). Phần giao diện bộ lọc chờ Phuoc xem mẫu bổ sung
+- [ ] **TB.3 Nhiều lớp và bộ lọc cho từng lớp** (ảnh, logo, mảng màu, nhiều nguồn vào; cắt, chỉnh màu, làm mờ, bo góc, lật). PR 1 Linux (mô hình, thao tác soạn, kiểm tra bố cục): **xong** (PR #67). PR 2 Linux (hợp đồng dựng hình `key`, `effects`, `source`; `SceneResolver` vẽ lớp ảnh, mảng màu, lớp phủ theo vùng, nhiều vùng nguồn vào, bộ lọc): **xong** (PR #68). PR 3 Mac sau TB.2 PR 1. Gộp ĐC11. [Đặc tả](giai-doan-1b/TB.3-nhieu-lop-va-bo-loc.md). Phần giao diện bộ lọc chờ Phuoc xem mẫu bổ sung
 - [x] T1.14 PR 1 Mẫu Cửa sổ Soạn thảo (#45); T1.14a Lõi bản nháp (#53)
 - [ ] T1.14 PR 2, PR 3 Cửa sổ Soạn thảo riêng, sửa nháp rồi Áp dụng. Mac. *Chờ Phuoc duyệt mẫu ở #45 nếu chưa; đặc tả đã có*
 - [ ] TZ.2 Camera ảo. Mac. *Chờ chứng chỉ Developer ID trong Xcode*
@@ -114,7 +114,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [ ] TD.1 PR 2 (Mac): giao diện tạo chương trình từ mẫu, "Lưu thành mẫu". *Cần mẫu `design/` được Phuoc duyệt*
 - [x] TD.2 PR 1 (lõi) Khoá khi đang nhóm (ĐC6) (#62). [Đặc tả](giai-doan-1c/TD.2-khoa-khi-dang-nhom.md)
 - [ ] TD.2 PR 2 (Mac): công tắc, phím `⌘L`, lời nhắc bật khoá. *Cần mẫu `design/` được Phuoc duyệt*
-- [ ] **TD.3 Mờ dần khi xoá lớp** (ĐC7, phần hình và hạ âm lượng); F1 vẫn cắt tức thì. 2 ngày. Sau T1.15. *Chờ đặc tả*
+- [ ] **TD.3 Mờ dần khi xoá lớp** (ĐC7, phần hình và hạ âm lượng); F1 vẫn cắt tức thì. [Đặc tả](giai-doan-1c/TD.3-mo-dan-khi-xoa-lop.md) (từ PR #57). PR 1 lõi (Linux): **mở PR** (`clearLayer(_:fade:)`, `clearFadeDuration` 0,5 giây, F1 cắt, bấm lặp khi đang mờ thì cắt). PR 2 Mac (hạ tiếng video, phím `⇧`, Cài đặt): *Sẵn sàng sau PR 1*
 - [ ] **TD.8 Kiểm tra trước buổi nhóm** (ĐC8 và đề xuất 13): quét chương trình báo media thiếu, phông thiếu, bản dịch chưa nhập, đầu ra chưa gắn; cảnh báo tải máy. 3 ngày. *Chờ đặc tả*
 - [ ] **TD.5 Chữ động và bộ đồng hồ** (ĐC5): giờ hiện tại, đếm ngược, đếm lên, thời gian video còn lại, tên mục kế. 4 ngày. *Chờ đặc tả*
 
@@ -150,7 +150,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  T1.17 PR 1 (mẫu) ✓ ► T1.18 PR 1 ✓ ► T1.17 PR 2 ✓ ► TB.3 PR 1, PR 2 (TR.1, TR.2 lõi chen vào ngay khi có đặc tả) ► TD.3 ► TP.7 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
+Chuỗi Linux:  T1.17 PR 1 (mẫu) ✓ ► T1.18 PR 1 ✓ ► T1.17 PR 2 ✓ ► TB.3 PR 1, PR 2 ✓ ► TD.3 (TR.1, TR.2 lõi chen vào ngay khi có đặc tả) ► TP.7 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
 Chuỗi Mac:    đợt 1 ► đợt 2 ► đợt 3 ► đợt 4 (đợt nào đủ điều kiện trước thì chạy trước)
 ```
 
