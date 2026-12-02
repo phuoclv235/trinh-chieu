@@ -90,7 +90,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             spokenLanguages: direction.spoken,
             outputLanguages: Dictionary(
                 uniqueKeysWithValues: direction.outputs.map { ($0.key, CaptionLanguage(rawValue: $0.value)) }),
-            stabilizer: Self.liveLimits)
+            // Phuoc 2026-12-02: không hiện lời gốc của người đang nói, chỉ hiện bản dịch.
+            sameLanguagePolicy: .hide, stabilizer: Self.liveLimits)
         let engine = InterpretationEngine(
             configuration: settings.configuration(), transcriber: transcriber, translator: translator,
             scripture: NoScripture(), glossary: .standard, origin: origin,
