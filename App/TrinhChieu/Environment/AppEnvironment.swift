@@ -44,6 +44,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     private(set) var bible: BibleStore?
     private(set) var content: LibraryProvider?
     private(set) var show: ShowController?
+    /// Sổ trạng thái buổi nhóm (TR.2): ảnh chụp để mở lại sau crash.
+    private var journal: ShowJournal?
+    /// Lần mở này đã khôi phục buổi nhóm, hoặc vào chế độ an toàn (TR.2). Dải báo ở màn điều khiển đọc giá trị này.
+    var recovery: RecoveryNotice?
+    @ObservationIgnored private var didCheckRecovery = false
     /// Bản dịch Kinh Thánh đã mở được, theo tên.
     private(set) var translations: [TranslationInfo] = []
     /// Bản dịch đã mở, theo mã viết thường.
@@ -114,7 +119,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     }
 
     /// Mở (hoặc tạo) thư viện tại `url`, thay thư viện đang mở nếu có. Lưu đường dẫn vào cài đặt khi mở được.
-    func openLibrary(at url: URL) async {
+    func openLibrary(at url: URL, forcedRecovery: ShowSnapshot? = nil) async {
         guard let engine else { return }
         await closeLibrary()
         do {
@@ -125,10 +130,15 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             let content = LibraryProvider(store: store, log: log)
             let sink = AppSceneSink(engine: engine)
             let clock = SystemShowClock()
+            let journal = self.journal ?? Self.makeJournal()
+            self.journal = journal
+            let initialState = await recoveredState(
+                journal: journal, content: content, forced: forcedRecovery,
+                fallback: ShowState(settings: ShowSettings(advanceToNextItem: settings.value.advanceToNextItem)))
             let show = ShowController(
                 provider: content, sink: sink, resolver: SceneResolver(log: log), log: store, clock: clock,
-                state: ShowState(settings: ShowSettings(advanceToNextItem: settings.value.advanceToNextItem)),
-                audioSink: audioPlayer)
+                state: initialState,
+                audioSink: audioPlayer, journal: journal)
             content.startObserving { [weak self, weak show] change in
                 self?.mediaLocator.update(from: self?.library)
                 show?.send(.contentDidChange(ids: change.documentIDs))
@@ -293,10 +303,84 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         logger.info("Thoát Hệ thống: ghi thư viện và nhật ký buổi nhóm")
         await library?.flush()
         await closeLibrary()
+        await journal?.flush()
+        await journal?.markCleanExit()
         outputs.stop()
         virtualCamera.stop()
         statisticsTask?.cancel()
         engine?.shutdown()
+    }
+
+    // MARK: - Khôi phục sau crash (TR.2)
+
+    /// Thư mục sổ trạng thái: `Application Support/TrinhChieu/Journal`; bản thử (bundle khác) dùng thư mục riêng để
+    /// không đụng sổ của bản thật.
+    private static func makeJournal() -> ShowJournal {
+        let support =
+            FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
+        let bundle = Bundle.main.bundleIdentifier ?? "app.trinhchieu.TrinhChieu"
+        let name = bundle == "app.trinhchieu.TrinhChieu" ? "Journal" : "Journal-\(bundle)"
+        let directory = support.appendingPathComponent("TrinhChieu/\(name)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+        return ShowJournal(directory: directory, appBuild: build)
+    }
+
+    /// Trạng thái mở đầu: lần trước thoát không sạch thì khôi phục từ ảnh chụp; hai lần liền trong 60 giây thì chế độ
+    /// an toàn (màn trống, người trực tự bấm khôi phục). Chỉ quyết một lần mỗi lần mở ứng dụng.
+    private func recoveredState(
+        journal: ShowJournal, content: LibraryProvider, forced: ShowSnapshot?, fallback: ShowState
+    ) async -> ShowState {
+        let now = Date()
+        var snapshot = forced
+        if forced == nil, !didCheckRecovery {
+            didCheckRecovery = true
+            let decision = await journal.loadForRecovery(now: now)
+            await journal.markLaunched(now: now)
+            switch decision {
+            case .none:
+                return fallback
+            case .safeMode(let saved):
+                logger.notice("Mở ở chế độ an toàn sau hai lần thoát đột ngột")
+                recovery = RecoveryNotice(kind: .safeMode, savedAt: saved?.savedAt, snapshot: saved)
+                return fallback
+            case .restore(let saved):
+                snapshot = saved
+            }
+        }
+        guard let snapshot else { return fallback }
+        var (state, dropped) = snapshot.restoredState(provider: content, now: now)
+        state.settings.advanceToNextItem = settings.value.advanceToNextItem
+        logger.notice("Khôi phục buổi nhóm, bỏ \(dropped.count) mục không còn")
+        recovery = RecoveryNotice(
+            kind: .restored(hasAudio: state.audio != nil, droppedCount: dropped.count), savedAt: snapshot.savedAt,
+            snapshot: nil)
+        return state
+    }
+
+    /// Nút "Khôi phục buổi nhóm" ở chế độ an toàn: mở lại thư viện với ảnh chụp đã lưu.
+    func restoreFromSafeMode() async {
+        guard case .safeMode = recovery?.kind, let snapshot = recovery?.snapshot, let url = library?.root else {
+            return
+        }
+        recovery = nil
+        await openLibrary(at: url, forcedRecovery: snapshot)
+    }
+
+    /// Nút "Phát tiếp nhạc" sau khi khôi phục.
+    func resumeRecoveredAudio() {
+        if show?.state.audio?.isPaused == true {
+            send(.setAudioPaused(false))
+        }
+        recovery = nil
+    }
+
+    /// Nút "Bỏ, bắt đầu trống": xoá các lớp và nhạc, giữ chương trình đang chọn.
+    func discardRecovery() {
+        send(.stopAudio(fade: 0))
+        send(.clearAll)
+        recovery = nil
     }
 
     // MARK: - Nhập

@@ -101,6 +101,16 @@
         }
       }
     },
+    "%lld items no longer exist.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mục không còn trong thư viện."
+          }
+        }
+      }
+    },
     "%lld min": {
       "localizations": {
         "vi": {
@@ -1627,6 +1637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tắt trang"
+          }
+        }
+      }
+    },
+    "Discard, start empty": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ, bắt đầu trống"
           }
         }
       }
@@ -4151,12 +4171,32 @@
         }
       }
     },
+    "Restore the service": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục buổi nhóm"
+          }
+        }
+      }
+    },
     "Resume": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Phát tiếp"
+          }
+        }
+      }
+    },
+    "Resume the music": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát tiếp nhạc"
           }
         }
       }
@@ -5057,6 +5097,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hệ thống cần Metal để dựng hình cho các đầu ra, nên sẽ thoát ngay bây giờ."
+          }
+        }
+      }
+    },
+    "The system opened in safe mode after quitting unexpectedly twice.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hệ thống mở ở chế độ an toàn sau hai lần thoát đột ngột."
+          }
+        }
+      }
+    },
+    "The system restored the service after quitting unexpectedly at %@.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hệ thống đã khôi phục buổi nhóm sau khi thoát đột ngột lúc %@."
           }
         }
       }

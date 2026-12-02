@@ -152,6 +152,9 @@ struct SignalFlowBlock: View {
                 audio = environment.library?.media[id]?.originalName
             }
         }
+        if let playing = environment.show?.state.audio {
+            audio = environment.library?.media[playing.mediaID]?.originalName ?? String(localized: "Audio")
+        }
     }
 }
 
