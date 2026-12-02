@@ -221,7 +221,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Bối cảnh trang đang chiếu: chữ trang này, trang kế, ghi chú. Bài hát, Kinh Thánh, media: không có.
+    /// Bối cảnh trang đang chiếu: chữ trang này, trang kế, ghi chú. Kinh Thánh: câu đang chiếu kèm bản tiếng Anh
+    /// (KJV) của đúng các câu đó. Bài hát, media: không có.
     private static func slideContext(_ environment: AppEnvironment, revision: Int) -> SlideContext? {
         guard let live = environment.show?.state.live, let sequence = environment.sequence(for: live.source),
             let index = sequence.index(of: live)
@@ -231,11 +232,16 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         switch live.source {
         case .presentation(let id, _):
             presentationID = id
+        case .scripture:
+            return scriptureContext(environment, sequence: sequence, index: index, revision: revision)
         case .planItem(let planID, let itemID):
-            if let plan = environment.library?.plans[planID],
-                case .presentation(let item)? = plan.items.first(where: { $0.id == itemID })
-            {
+            switch environment.library?.plans[planID]?.items.first(where: { $0.id == itemID }) {
+            case .presentation(let item)?:
                 presentationID = item.presentationID
+            case .scripture?:
+                return scriptureContext(environment, sequence: sequence, index: index, revision: revision)
+            default:
+                break
             }
         default:
             return nil
@@ -244,6 +250,21 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         itemTitle = presentation?.title
         return SlideContextExtractor.context(
             sequence: sequence, index: index, itemTitle: itemTitle, kind: presentation?.kind, revision: revision)
+    }
+
+    /// Trang Kinh Thánh: địa chỉ của trang (nhãn trang) tra trong bản tiếng Anh đã mở.
+    private static func scriptureContext(
+        _ environment: AppEnvironment, sequence: SlideSequence, index: Int, revision: Int
+    ) -> SlideContext? {
+        guard sequence.slides.indices.contains(index) else { return nil }
+        let reference = sequence.slides[index].slide.label ?? ""
+        var english: (reference: String, text: String)?
+        if let code = environment.englishTranslationCode, !reference.isEmpty,
+            let text = environment.content?.verseText(reference, translation: code)
+        {
+            english = (reference, text)
+        }
+        return SlideContextExtractor.scripture(sequence: sequence, index: index, english: english, revision: revision)
     }
 
     func stop() {

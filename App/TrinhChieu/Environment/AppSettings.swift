@@ -25,6 +25,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var audioOutputDeviceID: String?
     /// Mã bản dịch Kinh Thánh mặc định.
     var defaultTranslation: String?
+    /// Mã bản dịch thứ hai khi chiếu Kinh Thánh song ngữ (ví dụ `kjv`), hiện dưới bản đang chiếu; `nil` là một bản.
+    var bilingualTranslation: String?
     /// Hết trang thì sang mục kế (`ShowSettings.advanceToNextItem`).
     var advanceToNextItem: Bool
     /// Bạn đã đóng màn chào.
@@ -62,6 +64,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.outputCanvases = outputCanvases
         self.broadcastWindow = broadcastWindow
         self.zoomSource = zoomSource
+        self.bilingualTranslation = nil
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -83,6 +86,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         outputCanvases = field(.outputCanvases, defaults.outputCanvases)
         broadcastWindow = field(.broadcastWindow, defaults.broadcastWindow)
         zoomSource = field(.zoomSource, defaults.zoomSource)
+        bilingualTranslation = field(.bilingualTranslation, defaults.bilingualTranslation)
     }
 
     /// Thư mục thư viện mặc định.
