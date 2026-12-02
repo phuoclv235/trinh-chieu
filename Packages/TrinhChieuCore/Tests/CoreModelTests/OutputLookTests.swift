@@ -10,16 +10,16 @@ struct OutputLookTests {
         .fullHD, PixelSize(width: 3840, height: 2160), PixelSize(width: 3840, height: 1152),
     ]
 
-    @Test("Bốn bố cục dựng sẵn: tên, mã cố định, thứ tự, đánh dấu dựng sẵn")
+    @Test("Bố cục dựng sẵn: tên, mã cố định, thứ tự, đánh dấu dựng sẵn")
     func builtInNames() {
         let looks = OutputLook.builtIns(canvas: .fullHD)
         #expect(
             looks.map(\.name) == [
                 "Toàn màn", "Nguồn bên trái, chữ bên phải", "Nguồn toàn màn, chữ dải dưới",
-                "Chữ toàn màn, phụ đề dải dưới",
+                "Chữ toàn màn, phụ đề dải dưới", "Chữ bên trái, nguồn bên phải", "Chữ nửa trên, phụ đề khung lớn",
             ])
         #expect(looks.allSatisfy { $0.builtIn })
-        #expect(Set(looks.map(\.id)).count == 4)
+        #expect(Set(looks.map(\.id)).count == 6)
         #expect(OutputLook.fullScreenID == UUID(hashing: "look:builtin:full-screen"))
         #expect(OutputLook.builtIns(canvas: .fullHD) == looks)
     }
