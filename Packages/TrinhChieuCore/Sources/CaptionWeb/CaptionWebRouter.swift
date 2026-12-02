@@ -49,11 +49,17 @@ public struct CaptionWebRouter: Sendable {
             return Self.text(405, "Chỉ nhận GET và HEAD.", headers: headers)
         }
         let response = await route(request)
-        guard request.method == "HEAD", case .full(let status, var headers, let body) = response else {
+        guard request.method == "HEAD" else {
             return response
         }
-        headers["Content-Length"] = String(body.count)
-        return .full(status: status, headers: headers, body: Data())
+        switch response {
+        case .full(let status, var headers, let body):
+            headers["Content-Length"] = String(body.count)
+            return .full(status: status, headers: headers, body: Data())
+        case .eventStream(let headers, _, _):
+            // HEAD không mở luồng: chỉ trả tiêu đề, không giữ chỗ người xem.
+            return .full(status: 200, headers: headers, body: Data())
+        }
     }
 
     private func route(_ request: HTTPRequest) async -> WebResponse {

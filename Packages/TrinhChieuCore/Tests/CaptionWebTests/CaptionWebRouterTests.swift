@@ -55,6 +55,18 @@ struct CaptionWebRouterTests {
         #expect(!full.isEmpty)
     }
 
+    @Test("HEAD /events chỉ trả tiêu đề, không mở luồng")
+    func headEventsDoesNotStream() async {
+        let (router, _) = Self.router()
+        let head = await router.respond(to: HTTPRequest(method: "HEAD", path: "/events", query: ["lang": "vi"]))
+        guard case .full(let status, let headers, let body) = head else {
+            Issue.record("HEAD không được mở luồng")
+            return
+        }
+        #expect(status == 200 && body.isEmpty)
+        #expect(headers["Content-Type"]?.hasPrefix("text/event-stream") == true)
+    }
+
     @Test("Phương thức khác GET, HEAD: 405 kèm Allow")
     func methodNotAllowed() async {
         let (router, _) = Self.router()
