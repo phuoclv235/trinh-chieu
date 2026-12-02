@@ -403,3 +403,23 @@ func shownLinesAreImmutable() {
         if !consistent || !withinLimit { return }
     }
 }
+
+@Suite("Ghép dòng phụ đề: thay chữ tại chỗ")
+struct CaptionComposerReplaceTests {
+    @Test("Dòng dài một phần trên màn, một phần đang chờ: chữ mới chia một lượt, không lặp ở phần sau")
+    func replaceAcrossShownAndQueue() {
+        var composer = CaptionComposer(layout: CaptionLayout(maxLines: 1))
+        let id = UUID()
+        let old = "Vì Đức Chúa Trời yêu thương thế gian, đến nỗi đã ban Con một của Ngài cho chúng ta"
+        composer.add(captionLine(old, id: id), language: .vietnamese, at: Clock.at(0))
+        let first = (composer.frame(at: Clock.at(0)).lines[.vietnamese] ?? []).map(\.text)
+        #expect(first.count == 1)
+        let new = "Vì Đức Chúa Trời yêu thương nhân loại, đến nỗi đã ban Con một của Ngài cho chúng ta"
+        #expect(composer.replace(lineID: id, language: .vietnamese, text: new))
+        let shown = (composer.frame(at: Clock.at(0.1)).lines[.vietnamese] ?? []).map(\.text)
+        let next = (composer.frame(at: Clock.at(1.6)).lines[.vietnamese] ?? []).map(\.text)
+        #expect(shown.count == 1 && next.count == 1)
+        #expect(shown != next)
+        #expect((shown + next).joined(separator: " ") == new)
+    }
+}

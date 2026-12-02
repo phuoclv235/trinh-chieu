@@ -143,29 +143,36 @@ public struct CaptionComposer: Sendable {
             tracks[language] = track
             return true
         }
-        track.held = Self.replacing(track.held, lineID: lineID, parts: parts)
-        track.queue = Self.replacing(track.queue, lineID: lineID, parts: parts)
-        track.shown = Self.replacing(track.shown, lineID: lineID, parts: parts)
-        track.unsure = Self.replacing(track.unsure, lineID: lineID, parts: [parts.joined(separator: " ")])
+        // Các phần của một dòng nối nhau qua các danh sách theo thứ tự đã lên khung, đang chờ, đang giữ: chia chữ mới
+        // một lượt trên cả ba để phần trên màn và phần đang chờ không lặp chữ.
+        let count = [track.shown, track.queue, track.held].reduce(0) { total, entries in
+            total + entries.filter { $0.parentID == lineID }.count
+        }
+        var texts = ArraySlice(parts.prefix(count))
+        if parts.count > count, count > 0 {
+            texts[texts.endIndex - 1] = parts[(count - 1)...].joined(separator: " ")
+        }
+        track.shown = Self.replacing(track.shown, lineID: lineID, texts: &texts)
+        track.queue = Self.replacing(track.queue, lineID: lineID, texts: &texts)
+        track.held = Self.replacing(track.held, lineID: lineID, texts: &texts)
+        var whole = ArraySlice([parts.joined(separator: " ")])
+        track.unsure = Self.replacing(track.unsure, lineID: lineID, texts: &whole)
         tracks[language] = track
         return true
     }
 
-    /// Thay các phần của `lineID` trong một danh sách, giữ số chỗ đang chiếm.
-    private static func replacing(_ entries: [Entry], lineID: UUID, parts: [String]) -> [Entry] {
-        let indices = entries.indices.filter { entries[$0].parentID == lineID }
-        guard !indices.isEmpty else { return entries }
-        var texts = Array(parts.prefix(indices.count))
-        if parts.count > indices.count, !texts.isEmpty {
-            texts[texts.count - 1] = parts[(indices.count - 1)...].joined(separator: " ")
-        }
-        var result = entries
-        for (offset, index) in indices.enumerated().reversed() {
-            if offset < texts.count {
-                result[index].line.text = texts[offset]
-            } else {
-                result.remove(at: index)
+    /// Thay các phần của `lineID` trong một danh sách bằng chữ lấy dần từ đầu `texts`; hết chữ thì bỏ phần thừa.
+    private static func replacing(_ entries: [Entry], lineID: UUID, texts: inout ArraySlice<String>) -> [Entry] {
+        var result = [Entry]()
+        result.reserveCapacity(entries.count)
+        for var entry in entries {
+            guard entry.parentID == lineID else {
+                result.append(entry)
+                continue
             }
+            guard let text = texts.popFirst() else { continue }
+            entry.line.text = text
+            result.append(entry)
         }
         return result
     }

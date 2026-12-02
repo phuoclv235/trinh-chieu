@@ -170,3 +170,49 @@ struct CaptionSessionStabilizerTests {
         #expect(await harness.translator.requests.count == 2)
     }
 }
+
+@Suite("Phiên phụ đề với lớp chốt sớm: đổi cấu hình và sửa liên tiếp")
+struct CaptionSessionStabilizerUpdateTests {
+    @Test("Tắt lớp chốt sớm khi đang giữ bản nháp rồi bật lại: bản nháp cũ không chốt ra")
+    func disableDropsHeldDrafts() async {
+        let harness = SessionHarness(targets: [.english]) { $0.stabilizer = .init() }
+        await harness.draftThenTick("Chúng ta hãy", id: UUID(), at: 1, until: 1)
+        var configuration = CaptionSessionConfiguration(targets: [.english])
+        configuration.stabilizer = nil
+        await harness.session.update(configuration)
+        configuration.stabilizer = .init()
+        await harness.session.update(configuration)
+        for step in 1...40 {
+            harness.clock.set(1 + Double(step) * 0.1)
+            await harness.session.tick()
+        }
+        await harness.settle()
+        #expect(await harness.session.stats.units == 0)
+        #expect(await harness.translator.requests.isEmpty)
+    }
+
+    @Test("Hai lần sửa liên tiếp khi dòng đã trên màn: bản dịch của lần sửa cũ về sau không đè lần mới")
+    func olderRetranslationLoses() async throws {
+        let harness = SessionHarness(targets: [.english]) { $0.stabilizer = .init() }
+        let id = UUID()
+        await harness.draftThenTick("Chúng ta hãy cầu nguyện cho Hội Thánh.", id: id, at: 1, until: 2)
+        await harness.settle()
+        harness.clock.set(2.5)
+        _ = await harness.texts()
+        await harness.translator.setDefault(.hold)
+        let chunk = DraftStabilizer.chunkID(utterance: id, firstWord: 0)
+        await harness.session.revise(id: chunk, text: "Chúng ta hãy cầu xin cho đất nước.")
+        await harness.session.revise(id: chunk, text: "Chúng ta hãy cầu xin cho Hội Thánh.")
+        let started = await eventually { await harness.translator.requests.count == 3 }
+        #expect(started)
+        await harness.translator.release("Chúng ta hãy cầu xin cho Hội Thánh.")
+        await harness.translator.release("Chúng ta hãy cầu xin cho đất nước.")
+        await harness.settle()
+        let expected = EchoTranslator.echo(
+            TranslationRequest(text: "Chúng ta hãy cầu xin cho Hội Thánh.", source: .vietnamese, target: .english))
+        let replaced = await eventually { await harness.texts() == [expected] }
+        #expect(replaced)
+        #expect(await harness.texts() == [expected])
+        #expect(await harness.session.stats.revised == 2)
+    }
+}

@@ -146,6 +146,8 @@ public actor CaptionSession {
     private var recentOrder: [UUID] = []
     private var revisions: [(id: UUID, text: String)] = []
     private var revisionCalls: [Int: (task: Task<Void, Never>, startedAt: Date)] = [:]
+    /// Lời gọi dịch lại mới nhất của từng dòng và ngôn ngữ đích: bản dịch của lần sửa cũ hơn không đè bản mới.
+    private var latestRevisionCall: [RevisionKey: Int] = [:]
     private var composer: CaptionComposer
     private var tracks: [CaptionLanguage: [Job]] = [:]
     private var calls: [Int: Task<Void, Never>] = [:]
@@ -314,6 +316,11 @@ public actor CaptionSession {
             glossary: glossaryMatches(in: unit.text, language: unit.language))
         let call = nextCall
         nextCall += 1
+        let key = RevisionKey(lineID: unit.id, target: target)
+        if let older = latestRevisionCall[key], let entry = revisionCalls.removeValue(forKey: older) {
+            entry.task.cancel()
+        }
+        latestRevisionCall[key] = call
         let translator = self.translator
         let generation = self.generation
         let task = Task {
@@ -332,6 +339,9 @@ public actor CaptionSession {
         call: Int, generation: Int, request: TranslationRequest, unitID: UUID, result: Result<String, any Error>
     ) {
         guard revisionCalls.removeValue(forKey: call) != nil, generation == self.generation else { return }
+        let key = RevisionKey(lineID: unitID, target: request.target)
+        guard latestRevisionCall[key] == call else { return }
+        latestRevisionCall[key] = nil
         guard case .success(let raw) = result, let text = try? TranslationOutput.validated(raw, for: request) else {
             stats.revisionsSkipped += 1
             return
@@ -410,7 +420,13 @@ public actor CaptionSession {
         let old = self.configuration
         self.configuration = configuration
         assembler.update(configuration.limits)
-        if let limits = configuration.stabilizer { stabilizer.update(limits) }
+        if let limits = configuration.stabilizer {
+            stabilizer.update(limits)
+        } else if old.stabilizer != nil {
+            // Tắt lớp chốt sớm: bỏ bản nháp đang giữ, để bật lại sau không chốt ra chữ cũ.
+            stabilizer.reset()
+            revisions.removeAll()
+        }
         if configuration.layout != old.layout {
             composer = CaptionComposer(layout: configuration.layout, glossary: glossary)
         }
@@ -456,6 +472,11 @@ public actor CaptionSession {
     }
 
     // MARK: - Câu
+
+    struct RevisionKey: Hashable, Sendable {
+        var lineID: UUID
+        var target: CaptionLanguage
+    }
 
     struct Job: Sendable {
         enum State: Sendable {
@@ -705,6 +726,7 @@ public actor CaptionSession {
         for (call, entry) in revisionCalls where now.timeIntervalSince(entry.startedAt) >= timeout {
             entry.task.cancel()
             revisionCalls[call] = nil
+            latestRevisionCall = latestRevisionCall.filter { $0.value != call }
             stats.revisionsSkipped += 1
         }
         for target in Array(tracks.keys) {
@@ -745,6 +767,7 @@ public actor CaptionSession {
         calls = [:]
         for entry in revisionCalls.values { entry.task.cancel() }
         revisionCalls = [:]
+        latestRevisionCall = [:]
         revisions = []
         stabilizer.reset()
         tracks = [:]

@@ -325,6 +325,16 @@ var stabilizerStats = StabilizerStats()
             await deliver(segment)
         case .revise(let id, let text):
             await session.revise(id: id, text: text)
+            // Lời gốc trên trang phụ đề cũng đổi theo (chữ rỗng: bỏ dòng).
+            if viewer != nil, let index = originals.firstIndex(where: { $0.id == id }) {
+                if text.isEmpty {
+                    originals.remove(at: index)
+                } else {
+                    originals[index].text = text
+                }
+                await hub.update(original: originals)
+                await printSSE()
+            }
         }
     }
 }
