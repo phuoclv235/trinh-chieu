@@ -35,6 +35,10 @@ public struct ShowState: Sendable, Equatable {
     public var audioQueue: [MediaID]
     /// Đồng hồ 1 đến 4 (TD.5), chỉ chứa khe đã đặt. Không đổi theo giây: giá trị tính từ mốc lúc dựng cảnh.
     public var timers: [Int: TimerState]
+    /// Thông báo đang hiện trên màn hình nhắc (`setStageMessage`). Không lên LED, không nhớ qua lần khởi động.
+    public var stageMessage: String?
+    /// Độ dài tối đa của thông báo màn hình nhắc.
+    public static let maxStageMessage = 200
 
     /// Media vừa bị tự nhả khỏi lớp nền khi sang mục có nền riêng (T1.17): giao diện mời "Ghim lại" bằng
     /// `setLayerMedia(.background, mã)`. Về `nil` khi ghim, bỏ ghim, xoá nền hoặc sang mục khác.

@@ -358,9 +358,7 @@ import Foundation
         for element in slide.elements {
             switch element {
             case .text(let text):
-                if let item = textItem(text, theme: theme) {
-                    items.append(item)
-                }
+                items.append(contentsOf: textItems(text, theme: theme))
             case .image(let image):
                 guard locate(image.mediaID, provider: provider) != nil else {
                     continue
@@ -382,8 +380,9 @@ import Foundation
         return items
     }
 
-    /// Khối chữ của phần tử; chữ rỗng (chỉ có khoảng trắng) thì không vẽ, kể cả hộp nền.
-    private func textItem(_ element: TextElement, theme: Theme) -> RenderItem? {
+    /// Khối chữ của phần tử; chữ rỗng (chỉ có khoảng trắng) thì không vẽ, kể cả hộp nền. Lời song ngữ
+    /// (``BilingualLyrics``) thành hai khối: lời chính ở trên, lời dịch ở dưới.
+    private func textItems(_ element: TextElement, theme: Theme) -> [RenderItem] {
         let base: ThemeSlot
         let frame: PixelRect
         if let slot = element.slot {
@@ -396,14 +395,30 @@ import Foundation
         let style = element.style.map { base.style.applying($0) } ?? base.style
         let text = dynamic(element.text)
         guard !text.allSatisfy(\.isWhitespace) else {
-            return nil
+            return []
         }
-        let string = Self.transformed(text, style.transform)
         var resolved = ResolvedTextStyle(style)
         // Ô chữ có thẻ thời gian: chữ số đều để chữ không nhảy ngang mỗi giây.
         resolved.tabularDigits = DynamicText.hasTimeTags(element.text)
+        if let parts = BilingualLyrics.split(text) {
+            let frames = BilingualLyrics.frames(in: frame)
+            let styles = BilingualLyrics.styles(resolved)
+            return [
+                .text(
+                    TextBlock(
+                        string: Self.transformed(parts.main, style.transform), style: styles.main,
+                        autoFit: style.autoFit, maxLines: style.maxLines),
+                    frame: frames.main),
+                .text(
+                    TextBlock(
+                        string: Self.transformed(parts.translation, style.transform), style: styles.translation,
+                        autoFit: style.autoFit, maxLines: style.maxLines),
+                    frame: frames.translation),
+            ]
+        }
+        let string = Self.transformed(text, style.transform)
         let block = TextBlock(string: string, style: resolved, autoFit: style.autoFit, maxLines: style.maxLines)
-        return .text(block, frame: frame)
+        return [.text(block, frame: frame)]
     }
 
     /// Đường dẫn của media, hoặc `nil` và ghi log (một lần cho tới khi media có lại).
@@ -469,9 +484,12 @@ import Foundation
             return !block.string.allSatisfy(\.isWhitespace)
         }
         let content = RenderLayer(kind: .slide, contentID: contentID, items: items)
-        let clock = RenderLayer(
-            kind: .overlay, contentID: StageLayout.clockContentID,
-            items: [StageLayout.text(dynamic(Self.stageClockTag), .clock)])
+        var overlayItems = [StageLayout.text(dynamic(Self.stageClockTag), .clock)]
+        if let timer = StageLayout.countdownText(state.timers[StageLayout.countdownSlot], now: now) {
+            overlayItems.append(timer)
+        }
+        overlayItems += StageLayout.messageItems(state.stageMessage)
+        let clock = RenderLayer(kind: .overlay, contentID: StageLayout.clockContentID, items: overlayItems)
         var layers = [background, content, clock]
         if let captionRegion {
             let layer = Self.captionLayer(
@@ -928,6 +946,63 @@ public enum StageLayout {
         ResolvedTextStyle(
             fontFamily: fontFamily, fontWeight: weight, fontSize: size, color: color, alignment: alignment,
             verticalAlignment: vertical, lineHeight: 1.15, letterSpacing: 0, stroke: .none, shadow: .none, box: .none)
+    }
+
+    // MARK: Đếm ngược và thông báo
+
+    /// Khe Đồng hồ hiện lớn trên màn hình nhắc (menu Đồng hồ › Đếm ngược).
+    public static let countdownSlot = 1
+    /// Còn dưới số giây này thì chữ đếm ngược chuyển vàng.
+    public static let countdownWarning: Double = 120
+    /// Vùng đếm ngược: góc phải, dưới giờ thật, chồng lên góc phải vùng chữ trang (chữ trang canh trái).
+    static let countdownFrame = PixelRect(x: 1272, y: 96, width: 600, height: 150)
+    /// Dải thông báo: ngang đáy màn hình, nổi trên mọi chữ.
+    static let messageFrame = PixelRect(x: 0, y: 860, width: 1920, height: 220)
+    static let red = RGBA(red: 0xFF, green: 0x45, blue: 0x3A)
+    static let yellow = RGBA(red: 0xFF, green: 0xD6, blue: 0x0A)
+    static let messageBand = RGBA(red: 0xC0, green: 0x1C, blue: 0x28)
+
+    /// Màu chữ đếm ngược theo số giây còn lại (đã làm tròn lên như chữ hiện): trắng, vàng dưới 2 phút, đỏ khi hết.
+    public static func countdownColor(_ value: Double) -> RGBA {
+        let shown = value.rounded(.up)
+        if shown <= 0 {
+            return red
+        }
+        return shown < countdownWarning ? yellow : .white
+    }
+
+    /// Chữ đếm ngược lớn. Chỉ hiện khi Đồng hồ là đếm ngược và đã chạy (đang chạy hoặc tạm dừng giữa chừng); Đặt lại
+    /// là ẩn.
+    static func countdownText(_ timer: TimerState?, now: Date) -> RenderItem? {
+        guard let timer, timer.countsDown, timer.isRunning || timer.accumulated > 0 else {
+            return nil
+        }
+        let value = timer.value(at: now)
+        let string = DynamicText.duration(value, roundingUp: true)
+        guard !string.isEmpty else {
+            return nil
+        }
+        let block = TextBlock(
+            string: string,
+            style: style(
+                size: 132, weight: 700, color: countdownColor(value), alignment: .right,
+                fontFamily: SceneResolver.monospacedDigitFontFamily),
+            autoFit: AutoFit(mode: .shrink, minScale: 0.5), maxLines: 1)
+        return .text(block, frame: countdownFrame)
+    }
+
+    /// Dải đỏ và chữ trắng lớn của thông báo; không có thông báo thì rỗng.
+    static func messageItems(_ message: String?) -> [RenderItem] {
+        guard let message, !message.allSatisfy(\.isWhitespace) else {
+            return []
+        }
+        let inset = PixelRect(
+            x: messageFrame.x + 48, y: messageFrame.y + 16, width: messageFrame.width - 96,
+            height: messageFrame.height - 32)
+        let block = TextBlock(
+            string: message, style: style(size: 88, weight: 700, color: .white, alignment: .center),
+            autoFit: AutoFit(mode: .shrink, minScale: 0.4), maxLines: 2)
+        return [.color(messageBand, frame: messageFrame), .text(block, frame: inset)]
     }
 
     /// Khoảng hở giữa vùng chữ trang kế và vùng phụ đề trên màn hình nhắc.

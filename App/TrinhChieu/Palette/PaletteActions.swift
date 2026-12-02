@@ -43,6 +43,20 @@ extension AppEnvironment {
             command(.openSettings, "Open Settings", "open settings", "⌘,"),
             command(.identifyScreens, "Show numbers on screens", "identify screens", nil),
             command(.toggleZoomSource, "Turn Zoom source on or off", "zoom source", "F5"),
+            PaletteCommand(
+                id: .setCountdown, title: "Đặt đếm ngược màn hình nhắc", keywords: ["countdown timer", "dong ho"],
+                shortcut: nil),
+            PaletteCommand(
+                id: .toggleCountdown, title: "Bắt đầu hoặc tạm dừng đếm ngược", keywords: ["start pause countdown"],
+                shortcut: "⌃⌘T"),
+            PaletteCommand(
+                id: .resetCountdown, title: "Đặt lại đếm ngược", keywords: ["reset countdown"], shortcut: nil),
+            PaletteCommand(
+                id: .sendStageMessage, title: "Gửi thông báo lên màn hình nhắc",
+                keywords: ["stage message", "nhan tin"], shortcut: "⌃⌘M"),
+            PaletteCommand(
+                id: .clearStageMessage, title: "Xoá thông báo màn hình nhắc", keywords: ["clear stage message"],
+                shortcut: nil),
         ]
     }
 
@@ -230,6 +244,12 @@ extension AppEnvironment {
         // Mỗi cảnh một dòng, đích `.look(id:)`; không có dòng nào mang đích `.command(.setLook)`.
         case .setLook: break
         case .toggleZoomSource: Task { await toggleZoomSource() }
+        // Hộp nhập mở sau khi Bảng lệnh đã đóng.
+        case .setCountdown: Task { @MainActor [weak self] in self?.askCountdown() }
+        case .toggleCountdown: toggleCountdown()
+        case .resetCountdown: send(.resetTimer(StageLayout.countdownSlot))
+        case .sendStageMessage: Task { @MainActor [weak self] in self?.askStageMessage() }
+        case .clearStageMessage: send(.setStageMessage(nil))
         }
     }
 }

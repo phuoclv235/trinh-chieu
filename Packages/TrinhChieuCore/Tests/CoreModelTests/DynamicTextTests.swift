@@ -496,4 +496,62 @@ struct DynamicSceneTests {
         controller.send(.goLive(library.source, slideIndex: 2))
         #expect(strings(try #require(sink.outputs.last).stage).contains("08:00:30"))
     }
+
+    @Test("Đếm ngược khe 1 hiện lớn trên màn hình nhắc: ẩn khi chưa chạy, vàng dưới 2 phút, đỏ và âm khi hết giờ")
+    func stageCountdown() throws {
+        let library = DynamicLibrary()
+        let (controller, sink, clock) = makeHarness(library)
+        controller.send(.goLive(library.source, slideIndex: 2))
+        controller.send(.setTimer(1, .countdown(duration: 125)))
+        func countdown() throws -> TextBlock? {
+            blocks(try #require(sink.outputs.last).stage).first { $0.style.fontSize == 132 }
+        }
+        #expect(try countdown() == nil)
+        controller.send(.startTimer(1))
+        #expect(try countdown()?.string == "02:05")
+        #expect(try countdown()?.style.color == .white)
+        clock.advance(by: 6)
+        clock.fire()
+        #expect(try countdown()?.string == "01:59")
+        #expect(try countdown()?.style.color == StageLayout.countdownColor(119))
+        #expect(StageLayout.countdownColor(119) != .white)
+        clock.advance(by: 129)
+        clock.fire()
+        #expect(try countdown()?.string == "-00:10")
+        #expect(try countdown()?.style.color == StageLayout.countdownColor(-10))
+        #expect(StageLayout.countdownColor(0) == StageLayout.countdownColor(-10))
+        #expect(StageLayout.countdownColor(0) != StageLayout.countdownColor(119))
+        controller.send(.resetTimer(1))
+        #expect(try countdown() == nil)
+        // Không bao giờ lên LED hay phát sóng.
+        controller.send(.startTimer(1))
+        let last = try #require(sink.outputs.last)
+        #expect(!strings(last.program).contains("02:05"))
+        #expect(!strings(last.broadcast).contains("02:05"))
+    }
+
+    @Test("Thông báo chỉ hiện trên màn hình nhắc; xoá bằng nil hoặc khoảng trắng; cắt khi quá dài")
+    func stageMessage() throws {
+        let library = DynamicLibrary()
+        let (controller, sink, _) = makeHarness(library)
+        controller.send(.goLive(library.source, slideIndex: 2))
+        #expect(controller.send(.setStageMessage("  Còn 5 phút\n ")) == .applied)
+        #expect(controller.state.stageMessage == "Còn 5 phút")
+        let output = try #require(sink.outputs.last)
+        #expect(strings(output.stage).contains("Còn 5 phút"))
+        #expect(!strings(output.program).contains("Còn 5 phút"))
+        #expect(!strings(output.broadcast).contains("Còn 5 phút"))
+        controller.send(.setStageMessage(String(repeating: "a", count: 500)))
+        #expect(controller.state.stageMessage?.count == ShowState.maxStageMessage)
+        controller.send(.setStageMessage("   "))
+        #expect(controller.state.stageMessage == nil)
+        controller.send(.setStageMessage("x"))
+        controller.send(.setStageMessage(nil))
+        #expect(controller.state.stageMessage == nil)
+        #expect(!strings(try #require(sink.outputs.last).stage).contains("x"))
+        for command in [ShowCommand.setStageMessage("Chào"), .setStageMessage(nil)] {
+            let data = try JSONEncoder().encode(command)
+            #expect(try JSONDecoder().decode(ShowCommand.self, from: data) == command)
+        }
+    }
 }

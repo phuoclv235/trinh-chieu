@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lời song ngữ · Mẫu TrinhChieu</title>
+<style>
+  :root { --bg: #0e0f13; --panel: #121318; --line: #23252c; --text: #ecebe9; --text2: #a7a6aa; --accent: #f0814a; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; padding: 24px 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .lead { color: var(--text2); margin: 0 0 24px; max-width: 900px; }
+  .opt { max-width: 1100px; margin: 0 auto 40px; }
+  .opt h2 { font-size: 16px; margin: 0 0 4px; }
+  .opt h2 b { color: var(--accent); font-weight: 600; }
+  .opt p { color: var(--text2); margin: 0 0 12px; }
+  /* Màn LED 3840 × 2160 thu nhỏ: 1 cqw = 38,4 điểm ảnh thật */
+  .led { position: relative; aspect-ratio: 16 / 9; container-type: inline-size; overflow: hidden; border-radius: 6px;
+    box-shadow: 0 0 0 1px var(--line); background: radial-gradient(120% 90% at 30% 20%, #2b3550 0%, #121826 55%, #07090d 100%); }
+  .safe { position: absolute; inset: 3%; }
+  .main, .tr { position: absolute; display: flex; flex-direction: column; justify-content: center; text-align: center;
+    font-family: "SF Pro Display", "Helvetica Neue", sans-serif; text-shadow: 0 0.15cqw 0.6cqw rgb(0 0 0 / 0.55); }
+  .main { color: #fff; font-weight: 600; font-size: 4.6cqw; line-height: 1.22; }
+  .tr { color: rgb(255 255 255 / 0.74); font-weight: 400; font-style: italic; font-size: 3.2cqw; line-height: 1.22; }
+  /* Phương án 1: trên dưới */
+  .p1 .main { left: 0; right: 0; top: 0; height: 58%; justify-content: flex-end; padding-bottom: 1.2cqw; }
+  .p1 .tr { left: 0; right: 0; bottom: 0; height: 40%; justify-content: flex-start; padding-top: 1.2cqw; }
+  .p1 .rule { position: absolute; left: 35%; right: 35%; top: 59%; height: 0.12cqw; background: rgb(255 255 255 / 0.28); }
+  /* Phương án 2: hai cột */
+  .p2 .main { left: 0; top: 0; bottom: 0; width: 49%; text-align: right; align-items: flex-end; font-size: 4cqw; }
+  .p2 .tr { right: 0; top: 0; bottom: 0; width: 49%; text-align: left; align-items: flex-start; font-size: 4cqw; font-style: normal; color: rgb(255 255 255 / 0.78); }
+  .p2 .rule { position: absolute; left: 50%; top: 22%; bottom: 22%; width: 0.12cqw; background: rgb(255 255 255 / 0.28); }
+  .p2 .main, .p2 .tr { padding: 0 2cqw; }
+  .how { max-width: 1100px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+  .how h2 { font-size: 16px; margin: 0 0 8px; }
+  pre { background: #08090b; border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 8px 0; font: 13px/1.5 "SF Mono", Menlo, monospace; color: var(--text); white-space: pre-wrap; }
+  pre i { color: var(--accent); font-style: normal; }
+  ul { margin: 6px 0 0; padding-left: 20px; color: var(--text2); }
+</style>
+</head>
+<body>
+<div class="opt">
+  <h1>Lời bài hát song ngữ trên màn LED 3840 × 2160</h1>
+  <p class="lead">Hai cách đặt chữ. Lời chính tiếng Việt, lời dịch tiếng Anh nhỏ hơn và dịu hơn. Cả hai cách đều không đổi định dạng tệp và chạy được trước buổi chiều 3/12.</p>
+</div>
+
+<div class="opt">
+  <h2>Phương án 1 · Trên dưới <b>(khuyến nghị)</b></h2>
+  <p>Lời chính ở trên, lời dịch ở dưới bằng chữ nghiêng, cỡ 70%. Một vạch mảnh ngăn giữa. Mắt đọc từ trên xuống theo thói quen, câu dài vẫn đủ chỗ, và hợp cả với bố cục có khung Zoom.</p>
+  <div class="led p1"><div class="safe">
+    <div class="main"><div>Ân điển lạ lùng, tiếng ngọt ngào</div><div>Cứu kẻ hư mất như tôi</div></div>
+    <div class="rule"></div>
+    <div class="tr"><div>Amazing grace, how sweet the sound</div><div>That saved a wretch like me</div></div>
+  </div></div>
+</div>
+
+<div class="opt">
+  <h2>Phương án 2 · Hai cột</h2>
+  <p>Tiếng Việt cột trái, tiếng Anh cột phải, cùng cỡ chữ. Hai ngôn ngữ ngang hàng nhau. Nhược điểm: mỗi cột chỉ còn nửa bề ngang nên câu dài phải xuống dòng nhiều, chữ nhỏ hơn và không hợp với bố cục đã có khung Zoom bên cạnh.</p>
+  <div class="led p2"><div class="safe">
+    <div class="main"><div>Ân điển lạ lùng, tiếng ngọt ngào</div><div>Cứu kẻ hư mất như tôi</div></div>
+    <div class="rule"></div>
+    <div class="tr"><div>Amazing grace, how sweet the sound</div><div>That saved a wretch like me</div></div>
+  </div></div>
+</div>
+
+<div class="how">
+  <h2>Cách nhập lời</h2>
+  <p>Trong ô lời của mỗi trang, gõ lời chính, rồi một dòng chỉ có <code>//</code>, rồi lời dịch:</p>
+  <pre>Ân điển lạ lùng, tiếng ngọt ngào
+Cứu kẻ hư mất như tôi
+<i>//</i>
+Amazing grace, how sweet the sound
+That saved a wretch like me</pre>
+  <ul>
+    <li>Trang nào có dòng <code>//</code> thì chiếu song ngữ, trang không có thì chiếu như cũ.</li>
+    <li>Màn hình nhắc và Cửa sổ phát hiện giống màn LED.</li>
+    <li>Để sau sự kiện: công tắc Song ngữ cho từng bài, nút "Dịch lời bằng AI" điền sẵn lời dịch, trường lời dịch riêng (cần đổi định dạng tệp).</li>
+  </ul>
+</div>
+</body>
+</html>
