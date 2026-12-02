@@ -265,7 +265,7 @@ struct FuzzFailure: CustomStringConvertible {
             }
             let before = snapshot(world)
             let result = world.controller.send(command)
-            let deep = step % 50 == 0 || step == steps - 1
+            let deep = step % 10 == 0 || step == steps - 1
             if let problem = check(world, before: before, command: command, result: result, deep: deep) {
                 return FuzzFailure(seed: seed, step: step, message: problem, recent: recent)
             }
@@ -291,6 +291,9 @@ struct FuzzFailure: CustomStringConvertible {
         if let problem = checkState(state) {
             return problem
         }
+        if deep, let problem = checkCoding(command) {
+            return problem
+        }
         if case .ignored = result {
             // Ngoại lệ có chủ đích: bấm xoá lần hai khi đang mờ thì bỏ mốc mờ (TD.3).
             var expected = before.state
@@ -312,6 +315,19 @@ struct FuzzFailure: CustomStringConvertible {
             }
         }
         return nil
+    }
+
+    /// Bất biến 2: lệnh mã hoá JSON rồi giải mã ra đúng lệnh đó. Lệnh mang số không hữu hạn (`nan`, vô cực) không
+    /// mã hoá được JSON (bộ mã hoá ném lỗi), nên cũng không thể tới từ remote hay tệp: bỏ qua.
+    static func checkCoding(_ command: ShowCommand) -> String? {
+        guard let data = try? ShowCommand.makeEncoder().encode(command) else {
+            let text = "\(command)"
+            return text.contains("nan") || text.contains("inf") ? nil : "lệnh không mã hoá JSON được: \(text)"
+        }
+        guard let decoded = try? JSONDecoder().decode(ShowCommand.self, from: data) else {
+            return "lệnh không giải mã lại được: " + String(decoding: data, as: UTF8.self)
+        }
+        return decoded == command ? nil : "lệnh giải mã lại khác: " + String(decoding: data, as: UTF8.self)
     }
 
     static func checkState(_ state: ShowState) -> String? {

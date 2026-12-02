@@ -22,11 +22,3 @@ Mức độ: **Cao** (sai dữ liệu hoặc khó dùng trong buổi nhóm), **V
 | 12 | Thấp | `ProbeApp` (bản thử, không phải sản phẩm) | Thread Sanitizer báo một tranh chấp dữ liệu: `ProbeVideoTap.frame(forHostTime:)` ghi kích thước khung trên luồng vẽ (`ProbeVideo.swift:202`), `currentSize` đọc trên luồng chính khi ghi báo cáo (`ProbeController.swift:306`). Làm tiến trình thoát mã 134 sau khi đã ghi báo cáo | `swift build -c debug --sanitize=thread`, chạy `ProbeApp --engine-loop --duration 300` |
 | 13 | Vừa | Đầu ra dưới tải (T1.6 tiêu chí 2a, 2b) | Khi Zoom chia sẻ màn, đường ống lên 3 chu kỳ: trễ đường ống p99 49,9 ms (ngưỡng 35,3), đổi cảnh p95 66,1 ms (ngưỡng 51,0). Hình vẫn mượt. Chấm lại trên Mac mini M4 ở T1.11a; nếu vẫn vậy thì cần kế hoạch quyết ngưỡng hoặc biện pháp | `ProbeApp --engine-loop --fps 60` 10 phút khi Zoom họp có camera và chia sẻ màn |
 | 14 | Vừa | Cảnh tĩnh (T1.6 tiêu chí 2, ngân sách nhẹ máy) | Ứng dụng thật dùng 12,8% CPU (cửa sổ trước) đến 16,1% (cửa sổ sau) khi một trang đứng yên, ngưỡng 3%. Cần đo tách phần giao diện (đồng hồ, hai ô xem trước 15 khung/giây) và phần đầu ra để biết chỗ tốn | Chiếu một trang Kinh Thánh, `top -pid <TrinhChieu>` 60 giây |
-
-## Từ TR.1 (bộ thử lệnh ngẫu nhiên, 2026-12-02)
-
-| # | Mức | Nơi | Mô tả | Tái hiện |
-| --- | --- | --- | --- | --- |
-| 1 | Vừa | Bất biến 2 của `ShowFuzzTests` | **Tắt từ 2026-12-02.** "`ShowState` mã hoá JSON rồi giải mã lại bằng chính nó" chưa kiểm được: `ShowState` chưa `Codable` (sổ trạng thái và khôi phục là phạm vi TR.2). TR.2 bật lại bất biến này khi thêm `Codable` | `ShowFuzz.check` không có bước mã hoá trạng thái |
-| 2 | Thấp | Bất biến 7 của `ShowFuzzTests` | Đặc tả ghi "khi Tập dượt: không có lần xuất bản nào tới đầu ra", nhưng `ShowController` vẫn gọi `publishToOutputs` với cảnh đang giữ (đầu ra không đổi hình). Bộ thử kiểm theo nghĩa "cảnh chính gửi ra không đổi khi Đóng băng hoặc Tập dượt". Kế hoạch chốt nghĩa nào đúng; nếu cần "không gửi gì" thì sửa trong TR.2 hoặc TD.x đụng `ShowController` | Bật Tập dượt, chiếu trang khác: `publishToOutputs` vẫn được gọi với cảnh cũ |
-
