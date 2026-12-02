@@ -93,7 +93,8 @@ import Scripture
     public func unregisterTranslation(code: String) {
         let code = Self.key(code)
         translations[code] = nil
-        cache = cache.filter { $0.value.translation != code }
+        let secondary = bilingualTranslation.map(Self.key)
+        cache = cache.filter { $0.value.translation != code && ($0.value.translation == nil || secondary != code) }
         reportedProblems.removeAll()
     }
 
