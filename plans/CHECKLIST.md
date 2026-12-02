@@ -149,8 +149,8 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ### 4.5 Nâng cao (sau các mục trên, thứ tự gốc)
 
 - [ ] TD.4 Hành động theo trang và Thao tác nhanh (ĐC1). Đổi định dạng tệp và `ShowCommand` (tệp nguy hiểm; thay đổi cộng thêm, không cần migration). [Đặc tả](giai-doan-1c/TD.4-hanh-dong-theo-trang.md). PR 1 lõi chia hai: **PR 1a dữ liệu xong** PR #78 (`SlideAction`, `Slide.actions`, `Macro`, `macros/` trong thư viện), PR 1b chạy hành động và tự sang trang trong bộ điều khiển (sau TP.3b PR 1). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
-- [ ] TD.6 Vòng trước giờ nhóm (ĐC3). Sau TD.4, TD.5. 3 ngày
-- [ ] TD.7 Bảng bấm nhanh (ĐC2). Sau TD.4. 3 ngày. *Đề xuất gộp vào hàng "Hay dùng" của khung Media (T1.17) thay vì thêm một lưới riêng; quyết khi Phuoc duyệt mẫu T1.17*
+- [ ] TD.6 Vòng trước giờ nhóm (ĐC3). Sau TD.4, TD.5. 3 ngày. **Mẫu `design/live.html` (hộp thoại, dấu vòng, cảnh báo Đã tới giờ nhóm) xong, chờ Phuoc duyệt** (PR mẫu TD.6/TD.7, `design/README.md`); PR 2 Mac chỉ code sau khi duyệt
+- [ ] TD.7 Bảng bấm nhanh (ĐC2). Sau TD.4. 3 ngày. *Đề xuất gộp vào hàng "Hay dùng" của khung Media (T1.17) thay vì thêm một lưới riêng; quyết khi Phuoc duyệt mẫu T1.17.* **Mẫu hàng Bảng bấm nhanh trong `design/live.html` (bốn loại ô, ô đang lên, mất đích, mở rộng, menu chuột phải) xong, chờ Phuoc duyệt** (PR mẫu TD.6/TD.7)
 - [ ] T1.11b 9 bài hướng dẫn trong ứng dụng (sau khi giao diện ổn định)
 - [ ] Giai đoạn 2 phần còn lại: ĐC9 nền sinh bằng shader (làm đầu vì nhẹ máy hơn video), nhiều đầu ra cùng lúc, kéo góc, mặt nạ, ảnh thử, màn hình nhắc tuỳ biến (đề xuất 15), lời nhắn, lớp phủ nhiều kênh
 - [ ] Giai đoạn 2b: đồng bộ nhiều máy; rồi ĐC12 máy dự phòng nóng
