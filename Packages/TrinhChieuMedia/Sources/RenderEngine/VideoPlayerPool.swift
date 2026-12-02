@@ -15,12 +15,16 @@ import os
 /// - Tiếng: theo `VideoRef.muted`; chỉ phát khi đầu ra thật của vai chính đang chiếu video.
 /// - Giải mã ở cỡ vẽ trên đầu ra, không lớn hơn cỡ gốc (T0.6, B4); đầu ra đổi độ phân giải thì tính lại.
 /// - Bỏ player `idleTimeout` giây sau lần cuối có bên lấy khung (đủ cho hoà tan).
+/// - Mở có thời hạn (TR.6): `openTimeout` giây sau khi dựng player mà chưa bên nào có khung đầu tiên thì coi là hỏng,
+///   bỏ player, báo `SourceHealth`. AVFoundation để nhiều tệp hỏng (cụt, rác, đổi đuôi) chờ mãi mà không báo lỗi.
 ///
 /// Luồng vẽ chỉ đọc trạng thái dưới khoá và không bao giờ chờ; tạo, gắn và bỏ player làm trên luồng chính.
 final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     static let idleTimeout: TimeInterval = 2
     /// Vai chính không lấy khung quá chừng này giây (đã thôi chiếu video) thì tắt tiếng dù vai nhắc còn chiếu.
     static let programGrace: TimeInterval = 0.5
+    /// Thời hạn mở tệp mặc định (TR.6: 5 giây, bằng thời hạn của bộ tệp hỏng).
+    static let defaultOpenTimeout: TimeInterval = 5
 
     /// Tiếng chỉ phát khi `VideoRef` không tắt tiếng và vai chính đang chiếu video này.
     static func shouldMute(_ video: VideoRef, programLastUse: CFTimeInterval?, now: CFTimeInterval) -> Bool {
@@ -100,10 +104,16 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     /// Chỉ dùng trên luồng chính.
     private var sweepTimer: Timer?
 
-    init(gpu: GPUContext, mediaLocator: any MediaLocator, health: SourceHealth? = nil) {
+    private let openTimeout: TimeInterval
+
+    init(
+        gpu: GPUContext, mediaLocator: any MediaLocator, health: SourceHealth? = nil,
+        openTimeout: TimeInterval = VideoPlayerPool.defaultOpenTimeout
+    ) {
         self.gpu = gpu
         self.mediaLocator = mediaLocator
         self.health = health
+        self.openTimeout = openTimeout
     }
 
     /// Số player đang giữ.
@@ -250,6 +260,9 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         refresh(playbackID)
         player.play()
         let playerID = ObjectIdentifier(player)
+        DispatchQueue.main.asyncAfter(deadline: .now() + openTimeout) { [weak self] in
+            MainActor.assumeIsolated { self?.checkOpened(playbackID, playerID: playerID) }
+        }
         Task { @MainActor [weak self] in
             let size = await Self.naturalSize(of: url)
             guard let self, let size else { return }
@@ -317,6 +330,26 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         for tap in taps {
             tap.sync(items: items, current: player.currentItem, naturalSize: naturalSize)
         }
+    }
+
+    /// Hết thời hạn mở: player này vẫn là player của mục, chưa hỏng và chưa bên nào có khung thì coi là hỏng.
+    @MainActor
+    private func checkOpened(_ playbackID: UUID, playerID: ObjectIdentifier) {
+        let stuck: (observations: [NSKeyValueObservation], looper: AVPlayerLooper?, player: AVQueuePlayer?)? =
+            entries.withLockUnchecked { entries in
+                guard let entry = entries[playbackID], let live = entry.player, ObjectIdentifier(live) == playerID,
+                    !entry.failed, !entry.taps.values.contains(where: \.hasFrame)
+                else { return nil }
+                let old = (entry.observations, entry.looper, entry.player)
+                entry.observations = []
+                entry.looper = nil
+                entry.player = nil
+                return old
+            }
+        guard let stuck else { return }
+        Self.tearDown(observations: stuck.observations, looper: stuck.looper, player: stuck.player)
+        let seconds = Int(openTimeout.rounded())
+        markFailed(playbackID, reason: "Không mở được video trong \(seconds) giây")
     }
 
     @MainActor
