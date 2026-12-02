@@ -1,0 +1,2 @@
+minor
+Sổ trạng thái buổi nhóm (TR.2, phần lõi): Hệ thống ghi ảnh chụp trạng thái trình chiếu (chương trình, trang đang chiếu, các lớp, Cảnh đầu ra, cài đặt phụ đề, Khoá, nhạc và hàng chờ) ra đĩa ở nền sau mỗi thay đổi, để lần mở sau một lần thoát đột ngột trở lại đúng chỗ; nhạc mở lại ở trạng thái tạm dừng đúng vị trí, Đóng băng và Tập dượt về tắt. Hai lần thoát đột ngột trong một phút thì vào chế độ an toàn. Phần ghép vào ứng dụng Mac làm ở PR sau.

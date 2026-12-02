@@ -273,6 +273,9 @@ struct FuzzFailure: CustomStringConvertible {
             if let problem = check(world, before: before, command: command, result: result, deep: deep) {
                 return FuzzFailure(seed: seed, step: step, message: problem, recent: recent)
             }
+            if step % 100 == 99, !world.removed, let problem = checkSnapshot(world) {
+                return FuzzFailure(seed: seed, step: step, message: "ảnh chụp: " + problem, recent: recent)
+            }
         }
         return nil
     }
@@ -332,6 +335,30 @@ struct FuzzFailure: CustomStringConvertible {
             return "lệnh không giải mã lại được: " + String(decoding: data, as: UTF8.self)
         }
         return decoded == command ? nil : "lệnh giải mã lại khác: " + String(decoding: data, as: UTF8.self)
+    }
+
+    /// TR.2: ảnh chụp mã hoá, giải mã, mở lại ra đúng trạng thái gốc đã áp quy tắc "không khôi phục". Chỉ chạy khi thư
+    /// viện còn đủ (không có gì để bỏ).
+    static func checkSnapshot(_ world: FuzzWorld) -> String? {
+        let state = world.controller.state
+        let savedAt = world.clock.now
+        let snapshot = ShowSnapshot(state: state, savedAt: savedAt, appBuild: "fuzz")
+        guard let data = try? snapshot.encoded() else {
+            return "không mã hoá được"
+        }
+        guard let decoded = ShowSnapshot.decode(data), decoded == snapshot else {
+            return "giải mã lại khác: " + String(decoding: data, as: UTF8.self)
+        }
+        let now = savedAt.addingTimeInterval(30)
+        let (restored, dropped) = decoded.restoredState(provider: world.library.provider, now: now)
+        guard dropped.isEmpty else {
+            return "thư viện còn đủ mà vẫn bỏ \(dropped)"
+        }
+        let expected = SnapshotExpectation.restored(from: state, savedAt: savedAt, now: now)
+        guard restored == expected else {
+            return "mở lại khác trạng thái gốc:\n  gốc: \(expected)\n  mở lại: \(restored)"
+        }
+        return checkState(restored)
     }
 
     static func checkState(_ state: ShowState) -> String? {
