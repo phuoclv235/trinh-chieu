@@ -215,9 +215,10 @@ public actor LibraryIndex {
         let queue = try DatabaseQueue(path: url.path, configuration: configuration)
         // Tệp hỏng mà phần đầu còn nguyên (nửa sau là rác, trang bị lệch) vẫn mở được và chỉ lỗi, hay im lặng trả
         // thiếu, lúc tìm kiếm. Rà cấu trúc ngay lúc mở để dựng lại chỉ mục từ thư viện thay vì tìm kiếm hụt (TR.6).
-        let check = try queue.read { db in try String.fetchOne(db, sql: "PRAGMA quick_check(1)") }
+        // Bản thân lệnh rà cũng có thể lỗi (FTS5 báo "invalid fts5 file format" bằng lỗi chung): coi là hỏng.
+        let check = try? queue.read { db in try String.fetchOne(db, sql: "PRAGMA quick_check(1)") }
         guard check == "ok" else {
-            throw DatabaseError(resultCode: .SQLITE_CORRUPT, message: "quick_check: \(check ?? "không có kết quả")")
+            throw DatabaseError(resultCode: .SQLITE_CORRUPT, message: "quick_check: \(check ?? "lỗi")")
         }
         try queue.write { db in
             if try storedVersion(db) == String(indexVersion), try db.tableExists("items"),
