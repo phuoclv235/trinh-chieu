@@ -379,7 +379,7 @@ struct DynamicSceneTests {
     func resolvesTags() throws {
         let library = DynamicLibrary()
         let (controller, sink, _) = makeHarness(library)
-        controller.send(.loadPlan(library.plan.id))
+        controller.send(.loadPlan(planID: library.plan.id))
         controller.send(.goLive(library.source, slideIndex: 0))
         let first = try #require(sink.outputs.last)
         let block = try #require(blocks(first.program).first)
@@ -405,7 +405,7 @@ struct DynamicSceneTests {
         let (controller, sink, _) = makeHarness(library)
         controller.send(.goLive(library.source, slideIndex: 0))
         #expect(blocks(try #require(sink.outputs.last).program).first?.string == "Bắt đầu sau ")
-        controller.send(.loadPlan(library.plan.id))
+        controller.send(.loadPlan(planID: library.plan.id))
         controller.send(.goLive(library.source, slideIndex: 0))
         // 08:00:30 tới 09:30.
         #expect(blocks(try #require(sink.outputs.last).program).first?.string == "Bắt đầu sau 1:29:30")
