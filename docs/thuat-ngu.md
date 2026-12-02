@@ -35,6 +35,8 @@
 | Chạy thật nhưng không đưa ra đầu ra chính | Tập dượt | `rehearsal` | Rehearsal |
 | Tắt tiếng media đang phát, hình vẫn chạy | Tắt tiếng | `setMediaMuted` | Mute |
 | Chặn sửa chương trình đang chạy trong buổi nhóm | Khoá khi đang nhóm | `isLocked`, `setLocked` | Lock, Show mode |
+| Tệp ghi trạng thái buổi nhóm để mở lại đúng chỗ sau khi thoát đột ngột | Sổ trạng thái | `ShowJournal`, `ShowSnapshot` | Show state journal, crash recovery |
+| Mở sau nhiều lần thoát đột ngột liền nhau: không tự khôi phục, người trực tự quyết | Chế độ an toàn | `RecoveryDecision.safeMode` | Safe mode |
 | Lớp không hình phát một bản nhạc, độc lập với các lớp hình | Lớp Âm thanh | `AudioLayerState`, `playAudio`, `stopAudio` | Audio layer, Audio bin |
 | Bản nhạc gắn với một mục chương trình (nhạc đệm, bài thu sẵn), có thể tự phát khi lên màn | Nhạc của mục | `PlanItemAudio` | Slide audio, Item soundtrack |
 | Danh sách bản chờ phát sau bản đang phát ở lớp Âm thanh | Hàng chờ | `audioQueue`, `setAudioQueue` | Playlist, Up next |

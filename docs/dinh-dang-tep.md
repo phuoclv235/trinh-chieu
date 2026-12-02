@@ -315,3 +315,35 @@ Tệp mới từ TD.1, `schemaVersion` 1, không cần migration (loại tài li
 - `items`: cùng dạng mục của `ServicePlan` (mục 4). Không có `date`.
 - "Lưu thành mẫu" không giữ nội dung: bài hát, Kinh Thánh, media thành ghi chú giữ chỗ "Bài hát", "Kinh Thánh", "Video" mang cùng thời lượng.
 - Tạo chương trình từ mẫu: mọi mục nhận mã mới, giữ thứ tự và thời lượng; `plannedStart` chép sang. Tên mặc định `"<tên mẫu> <dd/MM/yyyy>"`, ngày mặc định là Chúa Nhật gần nhất tính từ hôm nay (hôm nay là Chúa Nhật thì là hôm nay).
+
+## 12. Sổ trạng thái buổi nhóm (`Journal/show.json`, `Journal/session.json`)
+
+Tệp mới từ TR.2, **không** nằm trong thư mục thư viện: ứng dụng Mac đặt ở `Application Support/TrinhChieu/Journal/`. Dùng để mở lại đúng buổi nhóm sau khi Hệ thống thoát đột ngột (crash, buộc thoát, mất điện). Không đi theo gói mang đi, không vào chỉ mục. Không chứa chữ phụ đề hay âm thanh.
+
+- `show.json`: ảnh chụp mới nhất (`ShowSnapshot`), ghi nguyên tử (tệp tạm, `fsync`, đổi tên đè). Trước mỗi lần ghi, bản cũ đổi tên thành `show.prev.json`; đọc thấy `show.json` hỏng, rỗng hay mất thì lấy `show.prev.json`. Ghi gộp: chậm nhất 100 ms sau thay đổi, cách nhau tối thiểu 400 ms; nhạc đang phát thì ghi lại mỗi 2 giây để vị trí khi mở lại sát lúc crash.
+- `session.json`: dấu thoát. `markLaunched` đặt `cleanExit = false` (lần trước thoát không sạch thì thêm mốc vào `uncleanExits`, giữ 5 mốc gần nhất); thoát bình thường đặt `cleanExit = true`.
+
+```json
+{ "version": 1, "savedAt": 812345678.9, "appBuild": "142",
+  "activePlanID": "UUID", "selected": { "type": "planItem", "planID": "UUID", "itemID": "UUID" },
+  "live": { "source": { "type": "planItem", "planID": "UUID", "itemID": "UUID" }, "slideIndex": 2,
+            "slideID": "UUID", "wentLiveAt": 812345600.0 },
+  "layers": { "background": { "type": "media", "mediaID": "abcdef012345", "startedAt": 812345500.0 },
+              "slide": { "type": "slide", "slideID": "UUID" } },
+  "backgroundUnderInput": { "type": "background", "background": { "kind": "color", "color": "..." }, "origin": "UUID" },
+  "pinnedInput": null, "settings": { "advanceToNextItem": true, "audioFadeDuration": 1.5, "clearFadeDuration": 0.5 },
+  "looks": { "broadcast": "UUID" }, "captionsVisible": ["broadcast"], "captionLanguages": { "broadcast": "en" },
+  "captionStyles": { "broadcast": "block" }, "mediaMuted": false, "isLocked": true,
+  "audio": { "mediaID": "fedcba987654", "playbackID": "UUID", "startedAt": 812345640.0, "offset": 12,
+             "loop": false, "isPaused": false },
+  "audioQueue": ["0123456789ab"] }
+```
+
+```json
+{ "launchedAt": 812345000.0, "cleanExit": false, "uncleanExits": [812344000.0] }
+```
+
+- Mốc giờ là số giây tính từ 2001-01-01 (mặc định của `JSONEncoder`). Lớp: `type` là `background`, `slide`, `input`, `media`.
+- Giải mã khoan dung: trường lạ, lớp lạ, đầu ra lạ, kiểu phụ đề lạ bỏ qua; trường thiếu lấy mặc định; chỉ `version` và `savedAt` bắt buộc. `version` lớn hơn bản đang chạy hiểu (hiện là 1) hoặc nhỏ hơn 1: không đọc (không đoán), mở màn trống.
+- Không lưu: Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy hay tạm dừng, mốc xoá có mờ, media vừa tự nhả (`ShowSnapshot.notRestoredFields`).
+- Khi mở (`ShowJournal.loadForRecovery`): lần trước thoát sạch, chưa có `session.json` hoặc ảnh chụp lệch giờ máy quá 12 giờ thì mở màn trống; 2 lần thoát không sạch trong 60 giây thì vào chế độ an toàn (`RecoveryDecision.safeMode`); còn lại thì khôi phục. Khôi phục đối chiếu thư viện: trang tra lại trong bài (đã sửa thì lấy trang cùng chỉ số), media, nhạc hay Cảnh đầu ra không còn thì bỏ và ghi một cảnh báo; nhạc mở lại ở trạng thái tạm dừng đúng vị trí; video nền chạy lại từ đầu.

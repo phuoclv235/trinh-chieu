@@ -31,6 +31,8 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private let log: any ServiceLogSink
     @ObservationIgnored private let clock: any ShowClock
     @ObservationIgnored private let audioSink: (any AudioSink)?
+    /// Sổ trạng thái (TR.2): nhận trạng thái sau mỗi lệnh có tác dụng, ghi ra đĩa ở nền. `nil` là không ghi.
+    @ObservationIgnored private let journal: (any ShowJournaling)?
 
     /// Giây mờ chéo khi một bản mới thay bản đang phát bằng lệnh (T1.18).
     public static let audioCrossfade: Double = 1
@@ -53,7 +55,7 @@ public enum IgnoreReason: Sendable, Equatable {
     public init(
         provider: any ShowContentProvider, sink: any SceneSink, resolver: any SceneResolving,
         log: any ServiceLogSink, clock: any ShowClock, state: ShowState = ShowState(),
-        audioSink: (any AudioSink)? = nil
+        audioSink: (any AudioSink)? = nil, journal: (any ShowJournaling)? = nil
     ) {
         self.provider = provider
         self.sink = sink
@@ -62,6 +64,7 @@ public enum IgnoreReason: Sendable, Equatable {
         self.clock = clock
         self.state = state
         self.audioSink = audioSink
+        self.journal = journal
         deliveredAudio = state.audio
         clock.startTicking { [weak self] in
             self?.tick()
@@ -90,6 +93,10 @@ public enum IgnoreReason: Sendable, Equatable {
             publish()
         }
         deliverAudio()
+        if !command.isCaptionText {
+            // Chữ phụ đề không vào ảnh chụp: khỏi đưa sổ trạng thái nhiều lần mỗi giây.
+            journal?.record(state)
+        }
         return result
     }
 
@@ -99,6 +106,7 @@ public enum IgnoreReason: Sendable, Equatable {
             return
         }
         state.settings = settings
+        journal?.record(state)
     }
 
     /// Phụ đề nên nghỉ: mục đang chiếu là bài hát. Dịch vụ phiên dịch (TP.2) đọc cờ này để tự nghỉ; lõi không tắt gì.
@@ -113,7 +121,12 @@ public enum IgnoreReason: Sendable, Equatable {
 
     /// Nhịp mỗi giây: dựng lại cảnh và chỉ xuất khi màn hình nhắc đổi (ví dụ đồng hồ).
     public func tick() {
+        let audioBefore = state.audio
         expireAudioFade()
+        if let journal, state.audio != audioBefore || state.audio.map({ !$0.isPaused }) == true {
+            // Nhạc đang phát: sổ ghi lại định kỳ để vị trí khi mở lại sát lúc crash.
+            journal.record(state)
+        }
         let publication = resolver.resolve(state: state, provider: provider, now: clock.now)
         guard publication.stage != lastResolvedStage else {
             return
@@ -806,6 +819,16 @@ public enum IgnoreReason: Sendable, Equatable {
 }
 
 extension ShowCommand {
+    /// Lệnh chỉ đổi chữ phụ đề, thứ không khôi phục (TR.2).
+    fileprivate var isCaptionText: Bool {
+        switch self {
+        case .updateCaptions, .clearCaptions:
+            return true
+        default:
+            return false
+        }
+    }
+
     fileprivate var isMediaMute: Bool {
         if case .setMediaMuted = self {
             return true
