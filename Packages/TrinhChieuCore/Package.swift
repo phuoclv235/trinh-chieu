@@ -19,6 +19,8 @@ let package = Package(
         .library(name: "LiveCaption", targets: ["LiveCaption"]),
         .library(name: "CaptionWeb", targets: ["CaptionWeb"]),
         .executable(name: "caption-replay", targets: ["CaptionReplay"]),
+        // Bộ tệp hỏng chuẩn (TR.6): chỉ dùng trong test, gói TrinhChieuMedia cũng dùng.
+        .library(name: "CorruptCorpus", targets: ["CorruptCorpus"]),
     ],
     dependencies: [
         // Thư viện ngoài đã duyệt (docs/kien-truc.md mục 6).
@@ -27,11 +29,15 @@ let package = Package(
         .package(url: "https://github.com/weichsel/ZIPFoundation", from: "0.9.20"),
     ],
     targets: [
+        // Bộ tệp hỏng chuẩn (TR.6 PR 1): sinh biến thể có hạt giống, không phụ thuộc target nào khác.
+        .target(name: "CorruptCorpus", swiftSettings: commonSettings),
+        .testTarget(name: "CorruptCorpusTests", dependencies: ["CorruptCorpus"], swiftSettings: commonSettings),
         .target(name: "VietText", swiftSettings: commonSettings),
         .testTarget(name: "VietTextTests", dependencies: ["VietText"], swiftSettings: commonSettings),
         .target(name: "CoreModel", dependencies: ["VietText"], swiftSettings: commonSettings),
         .testTarget(
-            name: "CoreModelTests", dependencies: ["CoreModel"], exclude: ["Fixtures"], swiftSettings: commonSettings
+            name: "CoreModelTests", dependencies: ["CoreModel", "CorruptCorpus"], exclude: ["Fixtures"],
+            swiftSettings: commonSettings
         ),
         .target(
             name: "Scripture",
@@ -56,14 +62,14 @@ let package = Package(
             swiftSettings: commonSettings
         ),
         .testTarget(
-            name: "LibraryStoreTests", dependencies: ["LibraryStore", "Scripture", "ZIPFoundation"],
+            name: "LibraryStoreTests", dependencies: ["LibraryStore", "Scripture", "ZIPFoundation", "CorruptCorpus"],
             exclude: ["Fixtures"], swiftSettings: commonSettings
         ),
         .target(
             name: "Importers", dependencies: ["CoreModel", "Scripture", "VietText"], swiftSettings: commonSettings
         ),
         .testTarget(
-            name: "ImportersTests", dependencies: ["Importers", "CoreModel", "Scripture", "VietText"],
+            name: "ImportersTests", dependencies: ["Importers", "CoreModel", "Scripture", "VietText", "CorruptCorpus"],
             resources: [.copy("Fixtures")], swiftSettings: commonSettings
         ),
         // Phiên dịch trực tiếp (TP.1): phần thuần, không gọi mạng, không thu tiếng.

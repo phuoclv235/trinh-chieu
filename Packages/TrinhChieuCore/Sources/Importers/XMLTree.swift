@@ -67,6 +67,10 @@ final class XMLTreeNode {
         parser.shouldResolveExternalEntities = false
         parser.delegate = builder
         guard parser.parse(), let root = builder.root else {
+            if builder.isTooDeep {
+                let reason = "XML lồng quá sâu (hơn \(XMLTreeBuilder.maxDepth) tầng), không phải lời bài hát thật."
+                throw ImportError.invalidContent(filename: filename, reason: reason)
+            }
             throw XMLText.parseError(parser, filename: filename)
         }
         guard builder.isComplete else { throw XMLText.truncatedError(parser, filename: filename) }
@@ -128,8 +132,14 @@ enum XMLText {
 
 /// Dựng ``XMLTreeNode`` từ sự kiện của `XMLParser`.
 private final class XMLTreeBuilder: NSObject, XMLParserDelegate {
+    /// Số tầng lồng tối đa (TR.6). Cây sâu hơn làm các hàm đệ quy trên cây (lấy chữ, giải phóng) tràn ngăn xếp;
+    /// lời bài hát thật chỉ sâu khoảng 6 tầng.
+    static let maxDepth = 512
+
     private(set) var root: XMLTreeNode?
     private var stack: [XMLTreeNode] = []
+    /// Đã dừng vì cây sâu quá ``maxDepth``.
+    private(set) var isTooDeep = false
 
     /// Mọi phần tử đã mở đều đã đóng.
     var isComplete: Bool { stack.isEmpty }
@@ -138,6 +148,11 @@ private final class XMLTreeBuilder: NSObject, XMLParserDelegate {
         _ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?,
         attributes attributeDict: [String: String] = [:]
     ) {
+        guard stack.count < Self.maxDepth else {
+            isTooDeep = true
+            parser.abortParsing()
+            return
+        }
         let node = XMLTreeNode(name: XMLText.localName(elementName), attributes: attributeDict)
         if let parent = stack.last {
             parent.append(.element(node))

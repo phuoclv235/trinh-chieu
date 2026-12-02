@@ -92,7 +92,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
   - [ ] TR.2 Sổ trạng thái buổi nhóm, khôi phục đúng trang sau crash dưới 3 giây, chế độ an toàn. PR 1 lõi (Linux), PR 2 ghép Mac. 3 đến 4 ngày. [Đặc tả](do-ben/TR.2-so-trang-thai-va-khoi-phuc.md). PR 1 xong #73 (`ShowSnapshot`, `ShowJournal`, `RecoveryDecision`, khứ hồi trong bộ thử lệnh; `record` p99 0,5 µs, 2,6 lần ghi mỗi giây); PR 2 Mac chờ đợt Mac 2
   - [ ] TR.3 Màn chắn giữ khung cuối và tự mở lại. Mac, 4 ngày. *Đề xuất, chờ Phuoc chọn phương án (mục 7)*
   - [ ] TR.4 Giám sát treo và nhật ký sự cố cục bộ. Mac, 3 ngày. *Chờ đặc tả*
-  - [ ] TR.6 Chịu lỗi tệp và thiết bị, cắm lại là chạy tiếp: PR 1 bộ tệp hỏng chuẩn và test (Linux, CI macOS); PR 2 Mac rà và sửa (thời hạn mở tệp, màn hình, thiết bị âm thanh, ổ thư viện). *Sẵn sàng:* [đặc tả](do-ben/TR.6-chiu-loi-tep-va-thiet-bi.md)
+  - [ ] TR.6 Chịu lỗi tệp và thiết bị, cắm lại là chạy tiếp: PR 1 bộ tệp hỏng chuẩn và test (Linux, CI macOS); PR 2 Mac rà và sửa (thời hạn mở tệp, màn hình, thiết bị âm thanh, ổ thư viện). [Đặc tả](do-ben/TR.6-chiu-loi-tep-va-thiet-bi.md). PR 1 chia hai: **PR 1a lõi (Linux) đang làm** (thread Độ bền: target `CorruptCorpus`, test bộ nhập, thư viện, chỉ mục, gói mang đi, bản nháp, bản dịch Kinh Thánh; XML lồng quá 512 tầng bị từ chối); PR 1b test media trên CI macOS (`MediaProbe`, `ImageLoader`, `VideoSource`, `PDFImporter`); PR 2 Mac: đợt Mac 2
   - [ ] TR.7 Mượt khi Zoom đang họp (đo TZ.1: rớt 94 đến 127 khung mỗi phút khi Zoom chia sẻ Cửa sổ phát): thử 1280×720, ưu tiên camera ảo TZ.2, đo lại trên Mac mini M4. Mac, hội trường
   - [ ] TR.5 Chạy thử dài 3 đến 4 giờ dưới tải Zoom và Chrome. *Để sau theo lời Phuoc*
 - [ ] **T1.16 Tối ưu CPU lúc đứng yên** (thuộc mảng TR) (đo được 12,8 đến 16,1%, ngân sách 3%). Mac. *Chờ đặc tả*
@@ -163,7 +163,8 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi, TD.4 PR 1a ► TP.3b PR 1 (đang làm) ► TD.4 PR 1b ► TP.3b PR 2 ► TP.2 PR 1 ► TP.6 ► TR.6 PR 1 ► TD.6 ► TD.7
+Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi, TD.4 PR 1a ► TP.3b PR 1 (đang làm) ► TD.4 PR 1b ► TP.3b PR 2 ► TP.2 PR 1 ► TP.6 ► TD.6 ► TD.7
+Chuỗi Độ bền (Linux, song song): TR.6 PR 1a (đang làm) ► TR.4 PR 1 ► TR.6 PR 1b (CI macOS) ► lõi gắn lại thiết bị theo định danh bền (phần thuần của TR.6 PR 2)
 Chuỗi Mac:    đợt 1 (Zoom) ► đợt 4 (phiên dịch AI) ► đợt 2 (bố cục LED, khung Media) ; đợt 3 khi có hội trường (Phuoc 2026-12-02: Zoom, AI, rồi bố cục)
 ```
 
