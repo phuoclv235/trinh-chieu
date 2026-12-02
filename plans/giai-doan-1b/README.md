@@ -378,7 +378,7 @@ Trình soạn (T1.9) là một **chế độ** của cửa sổ chính: bấm sa
 | TZ.1 | [TZ.1-cua-so-phat.md](TZ.1-cua-so-phat.md) | PR 1 (mẫu) đã merge; PR 2 sẵn sàng (đợt Mac 1) | #36 |
 | TZ.2 | [TZ.2-camera-ao.md](TZ.2-camera-ao.md) | Chờ TZ.1 PR 2 (Mac) | |
 | TZ.3 | [TZ.3-nguon-zoom.md](TZ.3-nguon-zoom.md) | PR 1 (lõi) đã merge; PR 2 chờ TZ.1 PR 2 (Mac) | #47 |
-| TZ.4 | Chưa viết (Fable 5.2): Nguồn bắt hình chung, đề xuất 25 | Chờ đặc tả | |
+| TZ.4 | [TZ.4-nguon-bat-hinh-chung.md](TZ.4-nguon-bat-hinh-chung.md) | PR 1 (lõi) sẵn sàng; PR 2 sau TZ.3 PR 2 | |
 | TB.1 | [TB.1-loi-bo-cuc-dau-ra.md](TB.1-loi-bo-cuc-dau-ra.md) | Đã merge | #41, #44 |
 | TB.2a | [TB.2a-loi-soan-canh-dau-ra.md](TB.2a-loi-soan-canh-dau-ra.md) | Đã merge | #52 |
 | TB.2 | [TB.2-trinh-soan-canh-dau-ra.md](TB.2-trinh-soan-canh-dau-ra.md) | Sẵn sàng (đợt Mac 2); Phuoc duyệt mẫu 2026-12-01 | |

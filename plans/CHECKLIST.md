@@ -107,7 +107,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] TZ.1 PR 2 Cửa sổ phát cho Zoom (#59)
 - [x] TZ.3 PR 1 Lõi Nguồn Zoom (#47)
 - [ ] TZ.3 PR 2 Chụp cửa sổ Zoom đưa lên đầu ra. Mac. *Sẵn sàng sau TZ.1 PR 2; cần bấm cho phép "Ghi màn hình"*
-- [ ] **TZ.4 Nguồn bắt hình chung:** chọn bất kỳ cửa sổ hoặc màn hình nào làm Nguồn vào (đề xuất 25). Mac. *Chờ đặc tả*
+- [ ] **TZ.4 Nguồn bắt hình chung:** chọn bất kỳ cửa sổ, ứng dụng hoặc màn hình nào làm Nguồn vào (đề xuất 25). PR 1 lõi (Linux) *Sẵn sàng:* [đặc tả](giai-doan-1b/TZ.4-nguon-bat-hinh-chung.md). PR 2 Mac (đợt 1), sau TZ.3 PR 2
 - [x] TB.1 Lõi Cảnh đầu ra có vùng (#41, #44)
 - [x] TB.2a Lõi soạn Cảnh đầu ra (#52)
 - [ ] TB.2 Trình soạn Cảnh đầu ra (kéo thả bố cục LED). Mac, đợt 2. Mẫu Phuoc duyệt 2026-12-01. *Sẵn sàng:* [đặc tả](giai-doan-1b/TB.2-trinh-soan-canh-dau-ra.md)
@@ -162,7 +162,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi ► TR.2 lõi (mở PR) ► TD.8 ► TD.5 ► (TP.3b, TP.6 lên đầu hàng ngay khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
+Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi ► TR.2 lõi ► TZ.4 PR 1 ► TD.8 ► TD.5 ► (TP.3b, TP.6 lên đầu hàng ngay khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
 Chuỗi Mac:    đợt 1 (Zoom) ► đợt 4 (phiên dịch AI) ► đợt 2 (bố cục LED, khung Media) ; đợt 3 khi có hội trường (Phuoc 2026-12-02: Zoom, AI, rồi bố cục)
 ```
 
