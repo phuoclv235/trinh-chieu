@@ -47,6 +47,9 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-02 | "Hiện tại đã có chức năng xem bối cảnh slide dịch chưa" | TP.8 PR 1 (lõi) đã có; thread Mac nối vào app trong PR #107 (bộ dịch nhận chữ trang đang chiếu, trang kế, ghi chú) |
 | 2026-12-02 | "Bổ sung tính năng chiếu lời bài hát song ngữ" | Đề xuất 19; giao thread bố cục LED làm mẫu cho Phuoc duyệt rồi code. Cách tạm cho sự kiện: gõ dòng tiếng Anh dưới dòng tiếng Việt |
 | 2026-12-02 | "Có bộ đếm ngược và thông báo cho màn nhắc chiếu ngược" | Bản tối giản trên lõi TD.5 (thread Mac): menu Đồng hồ và ⌘K đặt phút giây, Bắt đầu, Tạm dừng (⌃⌘T), Đặt lại; chữ lớn góc phải màn hình nhắc, vàng dưới 2 phút, đỏ và đếm âm khi hết giờ. Thông báo một dòng (⌃⌘M, Gửi, Xoá) thành dải đỏ đáy màn hình nhắc, không bao giờ lên LED hay Zoom |
+| 2026-12-02 | "Chữ trên màn chiếu ngược bị nhỏ, nhìn xa khó thấy" | Màn hình nhắc: chữ trang mặc định 110 (trước 64), trang kế 60, ghi chú 48, giờ 72; ⌃⌘+ và ⌃⌘− chỉnh cỡ chữ trang 50% đến 180%, ⌃⌘0 về mặc định, máy nhớ mức |
+| 2026-12-02 | "Lúc chiếu clip thì màn chiếu ngược hiện gì?" | Trước đây không hiện gì về clip. Nay clip ghim ở Nền hoặc Lớp phủ hiện tên và thời gian còn lại cỡ lớn ở hàng trên, vàng khi dưới 10 giây. Hình xem trước nhỏ để sau (tốn thêm một luồng giải mã) |
+| 2026-12-02 | "Rồi muốn đẩy màn Zoom lên màn chiếu ngược được chứ?" | ⌃⌘Z xoay vòng hình Zoom trên màn hình nhắc: Tắt, Khung góc, Toàn màn; dùng chung lần chụp với nguồn F5; đồng hồ và thông báo nổi bên trên |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 

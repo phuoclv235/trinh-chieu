@@ -55,6 +55,15 @@ extension AppEnvironment {
                 id: .sendStageMessage, title: "Gửi thông báo lên màn hình nhắc",
                 keywords: ["stage message", "nhan tin"], shortcut: "⌃⌘M"),
             PaletteCommand(
+                id: .stageTextLarger, title: "Chữ màn hình nhắc to hơn", keywords: ["stage text larger"],
+                shortcut: "⌃⌘+"),
+            PaletteCommand(
+                id: .stageTextSmaller, title: "Chữ màn hình nhắc nhỏ hơn", keywords: ["stage text smaller"],
+                shortcut: "⌃⌘−"),
+            PaletteCommand(
+                id: .cycleStageZoom, title: "Hình Zoom trên màn hình nhắc", keywords: ["stage zoom", "zoom man nhac"],
+                shortcut: "⌃⌘Z"),
+            PaletteCommand(
                 id: .clearStageMessage, title: "Xoá thông báo màn hình nhắc", keywords: ["clear stage message"],
                 shortcut: nil),
         ]
@@ -250,6 +259,9 @@ extension AppEnvironment {
         case .resetCountdown: send(.resetTimer(StageLayout.countdownSlot))
         case .sendStageMessage: Task { @MainActor [weak self] in self?.askStageMessage() }
         case .clearStageMessage: send(.setStageMessage(nil))
+        case .stageTextLarger: adjustStageText(by: 0.1)
+        case .stageTextSmaller: adjustStageText(by: -0.1)
+        case .cycleStageZoom: Task { await cycleStageZoom() }
         }
     }
 }

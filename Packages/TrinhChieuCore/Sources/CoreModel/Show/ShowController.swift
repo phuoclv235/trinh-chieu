@@ -276,6 +276,10 @@ public enum IgnoreReason: Sendable, Equatable {
             return setLayerMedia(layer, media: media)
         case .setTimer, .startTimer, .pauseTimer, .resetTimer:
             return applyTimer(command)
+        case .setStageInput(let mode):
+            state.stageInput = mode
+            pendingTransition = .cut
+            return .applied
         case .setStageMessage(let text):
             let trimmed = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 .replacingOccurrences(of: "\n", with: " ")

@@ -134,11 +134,13 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             self.journal = journal
             let initialState = await recoveredState(
                 journal: journal, content: content, forced: forcedRecovery,
-                fallback: ShowState(settings: ShowSettings(advanceToNextItem: settings.value.advanceToNextItem)))
+                fallback: ShowState(settings: showSettings))
             let show = ShowController(
                 provider: content, sink: sink, resolver: SceneResolver(log: log), log: store, clock: clock,
                 state: initialState,
                 audioSink: audioPlayer, journal: journal)
+            // Thiết lập của máy (cỡ chữ màn hình nhắc) thắng bản khôi phục.
+            show.updateSettings(showSettings)
             content.startObserving { [weak self, weak show] change in
                 self?.mediaLocator.update(from: self?.library)
                 show?.send(.contentDidChange(ids: change.documentIDs))
@@ -265,7 +267,15 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     func setAdvanceToNextItem(_ enabled: Bool) {
         settings.value.advanceToNextItem = enabled
-        show?.updateSettings(ShowSettings(advanceToNextItem: enabled))
+        show?.updateSettings(showSettings)
+    }
+
+    /// Thiết lập trình chiếu lấy từ cài đặt của máy.
+    var showSettings: ShowSettings {
+        var value = show?.state.settings ?? ShowSettings()
+        value.advanceToNextItem = settings.value.advanceToNextItem
+        value.stageTextScale = Self.storedStageTextScale
+        return value
     }
 
     /// Gán vai cho một màn rồi gắn lại đầu ra.
