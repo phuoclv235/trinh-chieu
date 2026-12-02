@@ -6,6 +6,8 @@ import Testing
 /// TR.4 mục 2: dấu việc và bộ đệm lệnh nằm trên đường nóng của luồng chính, mỗi lần dưới 200 ns ở p95.
 ///
 /// Đo theo lô 100 lần gọi (đồng hồ không đủ mịn để đo một lần gọi), 2.000 lô, lấy p95 của thời gian mỗi lần gọi.
+/// Máy CI dùng chung đôi khi bị tạm dừng cả loạt lô (đã gặp p95 1.100 ns trên máy macOS khi bình thường 370 ns), nên
+/// đo tối đa ``rounds`` vòng và lấy vòng tốt nhất: thoái lui thật làm mọi vòng vượt ngưỡng, máy bị tạm dừng thì không.
 @Suite("Chẩn đoán: đo đường nóng (DiagnosticsPerformanceTests)", .serialized)
 struct DiagnosticsPerformanceTests {
     /// Ngưỡng đặc tả áp ở Linux CI. Máy macOS của GitHub Actions là máy ảo chậm khoảng 2 lần và dao động mạnh (đo
@@ -16,6 +18,19 @@ struct DiagnosticsPerformanceTests {
     #else
         static let budgetNanoseconds = 1_000.0
     #endif
+
+    /// Số vòng đo tối đa trước khi coi là vượt ngưỡng.
+    static let rounds = 3
+
+    /// p95 tốt nhất qua tối đa ``rounds`` vòng, dừng sớm khi một vòng đã dưới `budget`.
+    private func bestP95PerCall(budget: Double, _ body: () -> Void) -> Double {
+        var best = Double.infinity
+        for _ in 0..<Self.rounds {
+            best = min(best, p95PerCall(body))
+            if best < budget { break }
+        }
+        return best
+    }
 
     private func p95PerCall(_ body: () -> Void) -> Double {
         let clock = ContinuousClock()
@@ -39,7 +54,7 @@ struct DiagnosticsPerformanceTests {
     func activityMarker() {
         let marker = ActivityMarker()
         // Một cặp begin, end là hai lần gọi; đặc tả tính ngân sách cho mỗi lần gọi.
-        let pair = p95PerCall {
+        let pair = bestP95PerCall(budget: Self.budgetNanoseconds * 2) {
             let token = marker.begin("lưu bài hát")
             marker.end(token)
         }
@@ -53,7 +68,7 @@ struct DiagnosticsPerformanceTests {
     func breadcrumbs() {
         let crumbs = CommandBreadcrumbs()
         let command = ShowCommand.goLive(.presentation(id: UUID(), arrangementID: nil), slideIndex: 2)
-        let p95 = p95PerCall { crumbs.record(command) }
+        let p95 = bestP95PerCall(budget: Self.budgetNanoseconds) { crumbs.record(command) }
         FileHandle.standardError.write(Data("ĐO HIỆU NĂNG: CommandBreadcrumbs record p95 \(Int(p95)) ns\n".utf8))
         #expect(p95 < Self.budgetNanoseconds)
     }
