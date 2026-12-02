@@ -55,7 +55,10 @@ public final class URLSessionTransport: HTTPTransport, @unchecked Sendable {
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
-        configuration.waitsForConnectivity = false
+        #if !canImport(FoundationNetworking)
+            // Trên Linux thuộc tính chỉ đọc (luôn `false`).
+            configuration.waitsForConnectivity = false
+        #endif
         self.session = URLSession(configuration: configuration)
     }
 

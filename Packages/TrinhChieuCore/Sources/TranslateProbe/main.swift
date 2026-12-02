@@ -37,9 +37,15 @@ guard let key = ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"], !key.i
     exit(64)
 }
 if sentences.isEmpty, target == .english {
-    sentences = ["Hôm nay chúng ta cùng nhau suy gẫm Lời Chúa trong sách Giăng đoạn ba.", "Xin mời Hội Thánh đứng dậy."]
+    sentences = [
+        "Hôm nay chúng ta cùng nhau suy gẫm Lời Chúa trong sách Giăng đoạn ba.",
+        "Xin mời Hội Thánh đứng dậy.",
+    ]
 } else if sentences.isEmpty {
-    sentences = ["Today we will read from the gospel of John, chapter three.", "Please stand as we pray."]
+    sentences = [
+        "Today we will read from the gospel of John, chapter three.",
+        "Please stand as we pray.",
+    ]
 }
 let source: CaptionLanguage = target == .english ? .vietnamese : .english
 let translator = ClaudeTranslator(
