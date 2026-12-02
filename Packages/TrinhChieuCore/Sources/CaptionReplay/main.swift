@@ -8,9 +8,14 @@
 // `--stabilize`: cho các đoạn qua DraftStabilizer (TP.3b) trước phiên; trường tuỳ chọn `receivedAt` của mỗi dòng là
 // giây đoạn tới (đoạn chốt của Gemini tới muộn hơn `endTime` nhiều). `--stats` in thêm trễ chốt cụm, số cụm mỗi
 // phút, số lần sửa và số địa chỉ Kinh Thánh bị lỡ so với chế độ TP.3a.
+// `--plan <tệp json>` và `--slide-times <tệp>` (TP.8): chạy kèm trang chiếu. Tệp chương trình dạng
+// `{"title": "...", "slides": [{"lines": ["..."], "notes": "...", "song": false}]}`; tệp mốc mỗi dòng
+// `<giây> <chỉ số trang từ 0>` (dòng bắt đầu bằng # bỏ qua). In thêm tỉ lệ cụm nói tự do, số ký tự bối cảnh gửi đi
+// và chi phí ước tính có và không có bối cảnh.
 // Không đưa bản chép lời của buổi nhóm thật vào repo.
 
 import CaptionWeb
+import CoreModel
 import Foundation
 import LiveCaption
 import Scripture
@@ -19,7 +24,7 @@ let usage = """
     Cách dùng: caption-replay [--targets vi,en] [--mode machine|interleaved]
                               [--translator echo|table:<tệp json>|delay:<giây>]
                               [--bible <thư mục bibles>] [--glossary <tệp json>] [--sse vi|en|src]
-                              [--stabilize] [--stats]
+                              [--stabilize] [--stats] [--plan <tệp json> --slide-times <tệp>]
                               [tệp.jsonl]
     """
 
@@ -40,6 +45,8 @@ struct Options {
     var sse: WebLanguage?
     var stabilize = false
     var stats = false
+    var plan: URL?
+    var slideTimes: URL?
 }
 
 func parseOptions(_ arguments: [String]) -> Options {
@@ -78,6 +85,10 @@ func parseOptions(_ arguments: [String]) -> Options {
         case "--stats":
             options.stabilize = true
             options.stats = true
+        case "--plan":
+            options.plan = URL(fileURLWithPath: value())
+        case "--slide-times":
+            options.slideTimes = URL(fileURLWithPath: value())
         case "-h", "--help":
             print(usage)
             exit(0)
@@ -86,6 +97,9 @@ func parseOptions(_ arguments: [String]) -> Options {
             options.input = URL(fileURLWithPath: argument)
         }
         index += 1
+    }
+    if (options.plan == nil) != (options.slideTimes == nil) {
+        fail("--plan và --slide-times phải đi cùng nhau.")
     }
     return options
 }
@@ -173,6 +187,88 @@ struct NoScripture: ScriptureTextProviding {
     func text(for reference: ScriptureReference, language: CaptionLanguage) async -> String? { nil }
 }
 
+/// Đếm ký tự lời nhắc gửi đi (TP.8): phần bối cảnh trang và phần còn lại, để ước tính chi phí có và không có bối
+/// cảnh.
+final class PromptMeter: TextTranslating, @unchecked Sendable {
+    let base: any TextTranslating
+    private let lock = NSLock()
+    private var counts = (requests: 0, prompt: 0, slide: 0, output: 0)
+
+    init(_ base: any TextTranslating) {
+        self.base = base
+    }
+
+    var totals: (requests: Int, prompt: Int, slide: Int, output: Int) {
+        lock.lock()
+        defer { lock.unlock() }
+        return counts
+    }
+
+    /// Hàm đồng bộ bọc khoá: không khoá trong hàm async.
+    private func record(_ request: TranslationRequest) {
+        let prompt = TranslationPrompt.make(request)
+        lock.lock()
+        defer { lock.unlock() }
+        counts.requests += 1
+        counts.prompt += prompt.system.count + prompt.request.count
+        counts.slide += prompt.slide.count
+        counts.output += request.text.count
+    }
+
+    func translate(_ request: TranslationRequest) async throws -> String {
+        record(request)
+        return try await base.translate(request)
+    }
+}
+
+// MARK: - Trang chiếu (TP.8)
+
+struct ReplayPlan: Decodable {
+    struct Page: Decodable {
+        var lines: [String]
+        var notes: String?
+        var song: Bool?
+    }
+    var title: String?
+    var slides: [Page]
+}
+
+/// Mốc đổi trang, theo giây tăng dần.
+func loadSlides(
+    _ options: Options
+) -> (sequence: SlideSequence, title: String?, songs: Set<Int>, times: [(at: Double, index: Int)])? {
+    guard let planURL = options.plan, let timesURL = options.slideTimes else { return nil }
+    guard let data = try? Data(contentsOf: planURL), let plan = try? JSONDecoder().decode(ReplayPlan.self, from: data)
+    else { fail("Không đọc được tệp chương trình \(planURL.path).") }
+    guard let text = try? String(contentsOf: timesURL, encoding: .utf8) else {
+        fail("Không đọc được tệp mốc đổi trang \(timesURL.path).")
+    }
+    var times: [(at: Double, index: Int)] = []
+    for (number, line) in text.split(whereSeparator: \.isNewline).enumerated() {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, !trimmed.hasPrefix("#") else { continue }
+        let parts = trimmed.split(whereSeparator: \.isWhitespace)
+        guard parts.count == 2, let at = Double(parts[0]), at.isFinite, let index = Int(parts[1]),
+            plan.slides.indices.contains(index)
+        else { fail("Dòng \(number + 1) của tệp mốc không phải \"<giây> <chỉ số trang>\".") }
+        times.append((at, index))
+    }
+    times.sort { $0.at < $1.at }
+    let slides = plan.slides.map { page in
+        let elements = page.lines.enumerated().map { offset, line in
+            let frame = PixelRect(x: 0, y: Double(offset) * 100, width: 1_000, height: 100)
+            return Element.text(TextElement(frame: frame, text: line))
+        }
+        return SequencedSlide(
+            slide: Slide(notes: page.notes ?? "", elements: elements), groupID: nil, groupLabel: nil, indexInGroup: 0,
+            presentationID: nil)
+    }
+    let songs = Set(plan.slides.indices.filter { plan.slides[$0].song == true })
+    let sequence = SlideSequence(
+        source: .presentation(id: UUID(), arrangementID: nil), title: plan.title ?? "", slides: slides)
+    return (sequence, plan.title, songs, times)
+}
+
 // MARK: - Chạy
 
 struct ReplayFrame: Encodable {
@@ -257,9 +353,27 @@ if let directory = options.bible {
     scripture = NoScripture()
 }
 
+let meter = PromptMeter(translator)
 let session = CaptionSession(
     configuration: CaptionSessionConfiguration(targets: options.targets, mode: options.mode),
-    translator: translator, scripture: scripture, glossary: glossary, clock: clock, origin: origin)
+    translator: meter, scripture: scripture, glossary: glossary, clock: clock, origin: origin)
+
+let slides = loadSlides(options)
+var nextSlideChange = 0
+var slideRevision = 0
+/// Đưa bối cảnh của các mốc đổi trang đã tới vào phiên.
+@MainActor func applySlideChanges(upTo seconds: TimeInterval) async {
+    guard let slides else { return }
+    while nextSlideChange < slides.times.count, slides.times[nextSlideChange].at <= seconds {
+        let index = slides.times[nextSlideChange].index
+        nextSlideChange += 1
+        slideRevision += 1
+        let context = SlideContextExtractor.context(
+            sequence: slides.sequence, index: index, itemTitle: slides.title,
+            kind: slides.songs.contains(index) ? .song : .generic, revision: slideRevision)
+        await session.update(slideContext: context)
+    }
+}
 
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -285,6 +399,7 @@ if let language = options.sse, case .subscribed(let subscription) = await hub.su
 /// Một nhịp 0,25 giây: thả lời gọi tới hạn, cho chúng chạy, rồi tick và ghi khung nếu đổi.
 @MainActor func step(to seconds: TimeInterval) async {
     clock.set(origin.addingTimeInterval(seconds))
+    await applySlideChanges(upTo: seconds)
     for _ in 0..<20 { await Task.yield() }
     await session.tick()
     let frame = await session.frame()
@@ -357,6 +472,7 @@ for (segment, at) in arrivals {
     }
     now = max(now, at)
     clock.set(origin.addingTimeInterval(now))
+    await applySlideChanges(upTo: now)
     if options.stabilize {
         stabilizerStats.observe(segment, at: now)
         await handle(stabilizer.ingest(segment, now: now), at: now)
@@ -394,5 +510,21 @@ report.append("Độ trễ trung vị      \(percentile(0.5))")
 report.append("Độ trễ p95           \(percentile(0.95))")
 if options.stats {
     report += stabilizerStats.report(finals: segments.filter(\.isFinal), duration: max(now - 15, 1))
+}
+if slides != nil {
+    let observed = stats.slideContextUnits + stats.freeSpeechUnits
+    let freeShare = observed == 0 ? 0 : Double(stats.freeSpeechUnits) / Double(observed) * 100
+    // Ước tính thô: 4 ký tự một token, giá của model mặc định, chưa trừ phần đọc từ lưu đệm.
+    let prices = ClaudeTranslatorConfiguration.prices(for: ClaudeTranslatorConfiguration.haiku)
+    let totals = meter.totals
+    func cost(_ inputCharacters: Int) -> String {
+        let usd = (Double(inputCharacters) * prices.input + Double(totals.output) * prices.output) / 4 / 1_000_000
+        return String(format: "%.4f USD", usd)
+    }
+    let share = String(format: "%.1f%%", freeShare)
+    report.append("Cụm nói tự do        \(share) (\(stats.freeSpeechUnits)/\(observed))")
+    report.append("Ký tự bối cảnh gửi   \(stats.slideCharactersSent)")
+    report.append("Chi phí không bối cảnh \(cost(totals.prompt))")
+    report.append("Chi phí có bối cảnh    \(cost(totals.prompt + totals.slide))")
 }
 FileHandle.standardError.write(Data((report.joined(separator: "\n") + "\n").utf8))

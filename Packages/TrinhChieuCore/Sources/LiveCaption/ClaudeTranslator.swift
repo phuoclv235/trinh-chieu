@@ -408,7 +408,22 @@ public actor ClaudeTranslator: TextTranslating {
         }
         struct Message: Encodable {
             var role = "user"
-            var content: String
+            /// Một chuỗi khi không có khối `SLIDE` (như trước TP.8); có thì hai khối, mốc lưu đệm sau khối `SLIDE`.
+            var content: [Block]
+
+            enum CodingKeys: String, CodingKey {
+                case role, content
+            }
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(role, forKey: .role)
+                if content.count == 1, let only = content.first, only.cacheControl == nil {
+                    try container.encode(only.text, forKey: .content)
+                } else {
+                    try container.encode(content, forKey: .content)
+                }
+            }
         }
         struct Thinking: Encodable {
             var type: String
@@ -441,9 +456,15 @@ public actor ClaudeTranslator: TextTranslating {
             case ClaudeTranslatorConfiguration.sonnet: .init(type: "between_tools")
             default: nil
             }
+        // Cùng một trang thì `system` + khối `SLIDE` giống hệt từng byte: mốc lưu đệm thứ hai đặt sau khối `SLIDE`
+        // (model Claude 5.5 lưu đệm từ 512 token; ngắn hơn thì dịch vụ bỏ qua mốc, không lỗi).
+        let content: [MessagesRequest.Block] =
+            prompt.slide.isEmpty
+            ? [.init(text: prompt.request)]
+            : [.init(text: prompt.slide, cacheControl: .init()), .init(text: prompt.request)]
         let body = MessagesRequest(
             model: configuration.model, maxTokens: configuration.maxTokens,
-            system: [.init(text: prompt.system, cacheControl: .init())], messages: [.init(content: prompt.user)],
+            system: [.init(text: prompt.system, cacheControl: .init())], messages: [.init(content: content)],
             thinking: thinking, outputConfig: .init(effort: "low"))
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

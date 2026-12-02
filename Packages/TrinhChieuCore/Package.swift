@@ -83,7 +83,7 @@ let package = Package(
         ),
         // Công cụ phát lại bản chép lời qua CaptionSession (TP.3a), chạy trên Linux.
         .executableTarget(
-            name: "CaptionReplay", dependencies: ["LiveCaption", "Scripture", "CaptionWeb"],
+            name: "CaptionReplay", dependencies: ["LiveCaption", "Scripture", "CaptionWeb", "CoreModel"],
             swiftSettings: commonSettings
         ),
         // Thử tay bộ dịch Claude với khoá thật (TP.3b); không chạy trong CI.
