@@ -322,7 +322,17 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
         configuration.width = Int(width)
         configuration.height = Int((width * aspect).rounded())
         configuration.showsCursor = false
-        return try? await SCScreenshotManager.captureImage(
-            contentFilter: SCContentFilter(desktopIndependentWindow: window), configuration: configuration)
+        let filter = SCContentFilter(desktopIndependentWindow: window)
+        // Bản completion handler: SDK macOS 15 chưa đánh dấu SCContentFilter là Sendable cho bản async.
+        let box: ImageBox = await withCheckedContinuation { continuation in
+            SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration) { image, _ in
+                continuation.resume(returning: ImageBox(image: image))
+            }
+        }
+        return box.image
+    }
+
+    private struct ImageBox: @unchecked Sendable {
+        let image: CGImage?
     }
 }
