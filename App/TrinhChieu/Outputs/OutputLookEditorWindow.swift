@@ -208,6 +208,9 @@ struct OutputLookEditorWindow: View {
                     ForEach(Array(look.regions.reversed())) { region in
                         regionRow(region, in: look)
                     }
+                    if let id = selectedRegionID, let region = look.regions.first(where: { $0.id == id }) {
+                        regionActions(region, in: look)
+                    }
                     if let id = selectedRegionID, let frame = look.pixelFrame(of: id) {
                         Divider()
                         frameFields(frame, regionID: id, in: look)
@@ -269,6 +272,59 @@ struct OutputLookEditorWindow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    /// Nhân bản, đưa lên, đưa xuống, xoá vùng đang chọn. Nhân bản nền: video dùng chung một lần giải mã, đặt ngay
+    /// trên vùng gốc, để thu nhỏ bản sao và làm tối vùng gốc phía dưới.
+    private func regionActions(_ region: LookRegion, in look: OutputLook) -> some View {
+        let editable = !look.builtIn && !region.locked
+        let index = look.regions.firstIndex { $0.id == region.id } ?? 0
+        return HStack(spacing: 6) {
+            Button {
+                var updated = look
+                if let copy = updated.duplicateRegion(region.id) {
+                    commit(updated)
+                    selectedRegionID = copy
+                }
+            } label: {
+                Text(verbatim: "Nhân bản vùng")
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            .disabled(look.builtIn || !region.component.allowsCopies)
+            .help(Text(verbatim: "Bản sao cùng nguồn, nằm ngay trên vùng này"))
+            Button {
+                var updated = look
+                updated.bringForward(region.id)
+                commit(updated)
+            } label: {
+                Image(systemName: "arrow.up")
+            }
+            .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+            .disabled(!editable || index >= look.regions.count - 1)
+            .help(Text(verbatim: "Đưa lên trên"))
+            Button {
+                var updated = look
+                updated.sendBackward(region.id)
+                commit(updated)
+            } label: {
+                Image(systemName: "arrow.down")
+            }
+            .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+            .disabled(!editable || index == 0)
+            .help(Text(verbatim: "Đưa xuống dưới"))
+            Spacer()
+            Button {
+                var updated = look
+                updated.removeRegion(region.id)
+                selectedRegionID = nil
+                commit(updated)
+            } label: {
+                Image(systemName: "trash")
+            }
+            .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+            .disabled(!editable)
+            .help(Text(verbatim: "Xoá vùng"))
         }
     }
 

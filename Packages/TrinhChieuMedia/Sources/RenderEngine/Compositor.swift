@@ -17,12 +17,18 @@ public struct MaskParams: Sendable {
     var radius: Float
     var opacity: Float
     var pad: SIMD2<Float> = .zero
+    /// Độ sáng, tương phản, bão hoà, cờ bật (1) của chỉnh màu.
+    var adjust = SIMD4<Float>(0, 1, 1, 0)
 
-    /// `rect`: vùng của lớp theo điểm ảnh của drawable.
-    public init(rect: CGRect, radius: Double, opacity: Double) {
+    /// `rect`: vùng của lớp theo điểm ảnh của drawable. `adjust` (độ sáng -1...1, tương phản, bão hoà) khác `nil`
+    /// thì shader chỉnh màu từng điểm ảnh: vài phép tính, không thêm lượt vẽ.
+    public init(rect: CGRect, radius: Double, opacity: Double, adjust: SIMD3<Float>? = nil) {
         self.rect = SIMD4(Float(rect.minX), Float(rect.minY), Float(rect.width), Float(rect.height))
         self.radius = Float(radius)
         self.opacity = Float(opacity)
+        if let adjust {
+            self.adjust = SIMD4(adjust, 1)
+        }
     }
 }
 

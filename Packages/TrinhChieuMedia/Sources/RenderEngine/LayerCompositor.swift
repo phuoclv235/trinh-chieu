@@ -407,7 +407,18 @@ final class LayerCompositor {
                 bounds: shape.insetBy(dx: -softness - 1, dy: -softness - 1),
                 targetSize: targetSize)
         }
-        return MaskParams(rect: rect, radius: radius, opacity: opacity)
+        return MaskParams(rect: rect, radius: radius, opacity: opacity, adjust: Self.adjust(effects.colorAdjust))
+    }
+
+    /// Chỉnh màu cho shader, kẹp trong khoảng của ``LookFilters``; số không hữu hạn thì về mặc định.
+    static func adjust(_ color: ColorAdjust?) -> SIMD3<Float>? {
+        guard let color else { return nil }
+        func clamp(_ value: Double, _ fallback: Double, _ range: ClosedRange<Double>) -> Float {
+            Float(value.isFinite ? min(max(value, range.lowerBound), range.upperBound) : fallback)
+        }
+        return SIMD3(
+            clamp(color.brightness, 0, LookFilters.brightnessRange), clamp(color.contrast, 1, LookFilters.contrastRange),
+            clamp(color.saturation, 1, LookFilters.saturationRange))
     }
 
     /// Vẽ viền (nếu có) trên lớp, nằm trong mép vùng.

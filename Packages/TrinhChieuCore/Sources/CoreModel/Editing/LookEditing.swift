@@ -319,13 +319,14 @@ extension OutputLook {
     }
 
     /// Nhân bản vùng: cùng thành phần, bộ lọc và tên, dời ``LookEditing/duplicateOffset`` sang phải dưới, nằm ngay trên
-    /// vùng gốc. `nil` với vai chỉ có một, khi đã đủ vùng, hoặc bố cục dựng sẵn. Bản sao bỏ làm mờ khi đã đủ số vùng
+    /// vùng gốc. Nền nhân bản được (``LookComponent/allowsCopies``). `nil` với trang chiếu, phụ đề, lớp phủ, khi đã
+    /// đủ vùng, hoặc bố cục dựng sẵn. Bản sao bỏ làm mờ khi đã đủ số vùng
     /// làm mờ.
     @discardableResult
     public mutating func duplicateRegion(_ regionID: UUID) -> UUID? {
         guard let index = editableIndex(regionID), regions.count < LookEditing.maximumRegions else { return nil }
         let original = regions[index]
-        guard !original.component.isSingleRole else { return nil }
+        guard original.component.allowsCopies else { return nil }
         var copy = original
         copy.id = UUID()
         copy.locked = false

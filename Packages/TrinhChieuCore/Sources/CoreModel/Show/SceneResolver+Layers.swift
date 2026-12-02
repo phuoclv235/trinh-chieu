@@ -7,10 +7,11 @@ import Foundation
 // hiện có không đổi một byte.
 
 extension SceneResolver {
-    /// `true` khi bố cục cần đường nhiều lớp: có vùng ảnh, mảng màu, lớp phủ, một nguồn vào ở hơn một vùng, hoặc một
-    /// vùng có bộ lọc hay độ mờ dưới 1.
+    /// `true` khi bố cục cần đường nhiều lớp: có vùng ảnh, mảng màu, lớp phủ, nền hay một nguồn vào ở hơn một vùng,
+    /// hoặc một vùng có bộ lọc hay độ mờ dưới 1.
     nonisolated static func usesLayers(_ look: OutputLook) -> Bool {
         var inputs: Set<InputSourceID> = []
+        var backgrounds = 0
         for region in look.regions {
             if !region.filters.isNone || region.opacity < 1 {
                 return true
@@ -22,7 +23,13 @@ extension SceneResolver {
                 if !inputs.insert(id).inserted {
                     return true
                 }
-            case .background, .slide, .captions:
+            case .background:
+                // Nền ở hơn một vùng (nhân bản vùng): chỉ đường nhiều lớp vẽ được mọi vùng.
+                backgrounds += 1
+                if backgrounds > 1 {
+                    return true
+                }
+            case .slide, .captions:
                 continue
             }
         }

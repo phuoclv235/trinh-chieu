@@ -60,6 +60,36 @@ struct SceneResolverLayerTests {
         #expect(SceneResolver.usesLayers(twoInputs))
     }
 
+    @Test("Nhân bản vùng nền: video nhỏ trên nền phủ kín làm tối, hai lớp cùng một lần phát")
+    func duplicatedBackground() throws {
+        var look = Self.look([Self.region(1, .background), Self.region(2, .slide)])
+        #expect(!SceneResolver.usesLayers(look))
+        let copyID = try #require(look.duplicateRegion(fixedID(1)))
+        look.setPixelFrame(PixelRect(x: 960, y: 270, width: 480, height: 270), of: copyID)
+        var dim = look.regions[0].filters
+        dim.brightness = -0.4
+        look.setFilters(dim, of: fixedID(1))
+        #expect(look.regions(for: .background).count == 2)
+        #expect(SceneResolver.usesLayers(look))
+        #expect(look.repaired().regions.count == 3)
+        let scene = Self.harness(look).program
+        #expect(scene.layers.map(\.key) == [fixedID(1), copyID, fixedID(2)])
+        let full = try #require(Self.layer(1, in: scene))
+        let small = try #require(scene.layers.first { $0.key == copyID })
+        guard case .video(let fullVideo, let fullFrame, _)? = full.items.first,
+            case .video(let smallVideo, let smallFrame, _)? = small.items.first
+        else {
+            Issue.record("Thiếu nền video ở hai vùng")
+            return
+        }
+        // Cùng mã phát lại: bộ dựng hình giải mã một lần cho cả hai vùng.
+        #expect(fullVideo.playbackID == smallVideo.playbackID)
+        #expect(fullFrame == PixelRect(size: Self.canvas))
+        #expect(smallFrame == PixelRect(x: 960, y: 270, width: 480, height: 270))
+        #expect(full.effects?.colorAdjust?.brightness == -0.4)
+        #expect(small.effects == nil)
+    }
+
     // MARK: - Lớp ảnh, mảng màu
 
     @Test("Logo góc phải trên nền video: ba lớp theo thứ tự vùng, mỗi lớp mang mã vùng")

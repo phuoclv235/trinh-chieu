@@ -43,6 +43,17 @@ public enum LookComponent: Sendable, Hashable, Codable {
         }
     }
 
+    /// Thành phần nhân bản được thành nhiều vùng: nền (một video nhỏ phía trên và chính video đó phủ kín, làm tối
+    /// phía dưới; mọi vùng dùng chung một lần giải mã), nguồn vào, ảnh, mảng màu. Trang chiếu, phụ đề, lớp phủ chỉ một.
+    public var allowsCopies: Bool {
+        switch self {
+        case .background, .input, .image, .color:
+            return true
+        case .slide, .captions, .foreground:
+            return false
+        }
+    }
+
     /// Vai mang chữ (trang chiếu, phụ đề): không nhận làm mờ và lật ngang, để chữ lên màn không bao giờ nhoè hay ngược.
     public var carriesText: Bool {
         self == .slide || self == .captions
@@ -424,7 +435,7 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
 
     /// Bản đã sửa cho đúng ràng buộc, cùng danh sách điều đã sửa (tiếng Việt, để ghi log). Không từ chối tệp:
     /// - khung vẽ không hợp lệ (nhỏ hơn 16 điểm ảnh, không phải số) thành 1920x1080;
-    /// - nền, trang chiếu, phụ đề, lớp phủ tối đa một vùng, vùng trùng sau bị bỏ (ảnh, mảng màu, nguồn vào thì được);
+    /// - trang chiếu, phụ đề, lớp phủ tối đa một vùng, vùng trùng sau bị bỏ (nền, ảnh, mảng màu, nguồn vào thì được);
     /// - mã vùng trùng thì cấp mã mới tất định;
     /// - khung vùng kẹp trong 0...1, rộng và cao tối thiểu 0,02; độ mờ kẹp trong 0...1;
     /// - bộ lọc kẹp theo ``LookFilters/clamped(for:)``.
@@ -443,7 +454,7 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
         var kept: [LookRegion] = []
         for (index, original) in regions.enumerated() {
             var region = original
-            guard !region.component.isSingleRole || seenComponents.insert(region.component).inserted else {
+            guard region.component.allowsCopies || seenComponents.insert(region.component).inserted else {
                 fixes.append("Bỏ vùng thứ \(index + 1): thành phần đã có vùng khác.")
                 continue
             }

@@ -103,9 +103,49 @@ struct LookEffectsPanel: View {
                 slider("Độ lệch", value: \.shadowOffset, in: 0...40) { Self.pixels($0) }
                 slider("Độ đậm bóng", value: \.shadowOpacity, in: 0.1...1) { "\(Int(($0 * 100).rounded()))%" }
             }
+            colorSection
         }
         .disabled(!editable)
     }
+
+    /// Chỉnh màu: làm tối nền dưới chữ hay dưới bản video nhỏ. Chạy trong shader của lớp, gần như không tốn GPU.
+    @ViewBuilder private var colorSection: some View {
+        Divider()
+        HStack(spacing: 6) {
+            Text(verbatim: "Màu").font(Typography.caption).foregroundStyle(Palette.text3)
+            Spacer()
+            Button {
+                var updated = filters
+                updated.brightness = Self.dimmed.brightness
+                updated.saturation = Self.dimmed.saturation
+                change(updated, true)
+            } label: {
+                Text(verbatim: "Nền tối")
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            .help(Text(verbatim: "Làm tối và giảm màu để chữ hay video nhỏ phía trên nổi lên"))
+            Button {
+                var updated = filters
+                updated.brightness = 0
+                updated.contrast = 1
+                updated.saturation = 1
+                change(updated, true)
+            } label: {
+                Text(verbatim: "Màu gốc")
+            }
+            .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+            .disabled(filters.brightness == 0 && filters.contrast == 1 && filters.saturation == 1)
+        }
+        slider("Độ sáng", value: \.brightness, in: LookFilters.brightnessRange) { value in
+            let percent = Int((value * 100).rounded())
+            return percent > 0 ? "+\(percent)%" : "\(percent)%"
+        }
+        slider("Tương phản", value: \.contrast, in: LookFilters.contrastRange) { "\(Int(($0 * 100).rounded()))%" }
+        slider("Bão hoà", value: \.saturation, in: LookFilters.saturationRange) { "\(Int(($0 * 100).rounded()))%" }
+    }
+
+    /// Kiểu "Nền tối": tối 45%, màu còn 80%.
+    static let dimmed = (brightness: -0.45, saturation: 0.8)
 
     private func slider(
         _ title: String, value: WritableKeyPath<LookFilters, Double>, in range: ClosedRange<Double>,
