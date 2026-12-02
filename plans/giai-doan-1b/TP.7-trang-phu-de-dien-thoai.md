@@ -108,6 +108,11 @@ event: resync   data: {"state":"live","lines":[…]}
 8. Mở trang ở 390, 820, 1280 px: bố cục đúng mẫu.
 9. Thoát Hệ thống khi điện thoại đang mở trang: trang báo mất kết nối; mở lại Hệ thống thì tự nối lại.
 
+## 3a. Bổ sung sau PR 1 (2026-12-02)
+
+- **Trạng thái `ended`:** PR 1 hiện tạm như "Tạm dừng". PR 2 thêm màn riêng, lời văn đề xuất: tiêu đề "Buổi nhóm đã kết thúc", dòng phụ "Cảm ơn bạn đã tham dự. Phụ đề sẽ có lại ở buổi nhóm sau.", giữ các dòng phụ đề cuối bên dưới để đọc lại. Thêm trạng thái này vào mẫu `design/captions-phone.html` trong PR 2 để Phuoc xem cùng lượt.
+- `resync` và `/state` có thêm trường `church`, `service` cho hai dòng đầu trang (thêm trường, không phá giao thức): đồng ý, ghi vào `docs/giao-thuc-phu-de-web.md`.
+
 ## 4. Không làm trong task này
 
 Đăng nhập, mã vào phòng, lưu bản ghi phụ đề, dịch thêm ngôn ngữ thứ ba, phát tiếng dịch (TP.6), truy cập từ ngoài mạng nội bộ.
