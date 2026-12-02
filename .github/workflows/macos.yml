@@ -31,6 +31,8 @@ jobs:
         run: swift test --package-path Packages/TrinhChieuMedia --sanitize=thread
         env:
           TSAN_OPTIONS: suppressions=${{ github.workspace }}/scripts/tsan-suppressions.txt
+          # Thời hạn của bộ tệp hỏng (TR.6) nhân 10 dưới Thread Sanitizer, như bước tsan của core.yml.
+          TRINHCHIEU_TIME_FACTOR: "10"
       # Ảnh thật của test ảnh RenderEngine khi lệch hoặc thiếu ảnh chuẩn, để xem và so.
       - name: Tải ảnh test render
         if: always()
