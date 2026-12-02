@@ -313,6 +313,74 @@ struct AutoAdvanceTests {
     }
 }
 
+@MainActor @Suite("TD.4: dữ liệu lạ và mất nguồn")
+struct AutoAdvanceRobustnessTests {
+    nonisolated static let corruptAutoAdvance = [
+        #"5"#, #"{"slideID":"x","remaining":3,"then":"next","isPausedByUser":false}"#,
+        #"{"slideID":"00000000-0000-4000-8000-000000000321","remaining":3,"then":"moon","isPausedByUser":false}"#,
+        #"{"slideID":"00000000-0000-4000-8000-000000000321","remaining":-2,"then":"next","isPausedByUser":true}"#,
+        #"{"slideID":"00000000-0000-4000-8000-000000000321","then":"next"}"#,
+    ]
+
+    @Test("Ảnh chụp có autoAdvance hỏng: bỏ hẹn giờ, phần còn lại vẫn mở lại", arguments: corruptAutoAdvance)
+    func corruptSnapshotField(raw: String) throws {
+        let world = ActionWorld(slides: [actionSlide(1, [.autoAdvance(after: 10, then: .next)])])
+        world.show(0)
+        let data = try ShowSnapshot(state: world.state, savedAt: world.clock.now, appBuild: "test").encoded()
+        var object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        object["autoAdvance"] = try JSONSerialization.jsonObject(with: Data(raw.utf8), options: .fragmentsAllowed)
+        let patched = try JSONSerialization.data(withJSONObject: object)
+        let decoded = try #require(ShowSnapshot.decode(patched))
+        #expect(decoded.autoAdvance == nil)
+        #expect(decoded.live?.slideID == fixedID(801))
+    }
+
+    @Test("Bộ trình chiếu bị xoá khi đang tự chạy: nhịp kế không sập, hẹn giờ mất, không sang đâu")
+    func sourceRemovedWhileLooping() {
+        let slides = [actionSlide(1, [.autoAdvance(after: 1, then: .firstSlideOfItem)])]
+        let world = ActionWorld(slides: slides)
+        world.show(0)
+        world.library.provider.presentations[world.boardID] = nil
+        world.wait(1)
+        #expect(world.state.autoAdvance == nil)
+        #expect(world.liveSlide == fixedID(801))
+        world.wait(5)
+        #expect(world.liveSlide == fixedID(801))
+    }
+
+    @Test("Thao tác nhanh bị xoá giữa hai vòng lặp: vòng sau có cảnh báo, vòng lặp vẫn chạy")
+    func macroRemovedWhileLooping() {
+        let slides = [
+            actionSlide(1, [.runMacro(fixedID(710)), .autoAdvance(after: 1, then: .next)]),
+            actionSlide(2, [.autoAdvance(after: 1, then: .firstSlideOfItem)]),
+        ]
+        let world = ActionWorld(slides: slides, macroSteps: [.setTimer(1, .countUp)])
+        world.show(0)
+        #expect(world.state.failedActions.isEmpty)
+        world.library.provider.macros[world.macroID] = nil
+        world.wait(1)
+        world.wait(1)
+        #expect(world.liveSlide == fixedID(801))
+        #expect(world.state.failedActions == [.runMacro(fixedID(710))])
+        world.wait(1)
+        #expect(world.liveSlide == fixedID(802))
+    }
+
+    @Test("Media của hành động bị xoá khỏi đĩa giữa buổi: hành động đó cảnh báo, trang vẫn lên")
+    func mediaRemoved() {
+        let actions: [SlideAction] = [
+            .setLayerMedia(.overlay, "0123456789ab"), .playAudio("fedcba987654", loop: false),
+        ]
+        let world = ActionWorld(slides: [actionSlide(1, actions)])
+        world.library.provider.mediaURLs[world.image] = nil
+        world.library.provider.mediaURLs[world.audio] = URL(fileURLWithPath: "/tmp/fedcba987654.xyz")
+        #expect(world.show(0) == .applied)
+        #expect(world.liveSlide == fixedID(801))
+        #expect(world.state.failedActions.count == 2)
+        #expect(world.state.audio == nil)
+    }
+}
+
 @MainActor @Suite("TD.4: Thao tác nhanh")
 struct MacroRunTests {
     @Test("Chạy Thao tác nhanh: các bước theo thứ tự, một lần xuất cảnh")
