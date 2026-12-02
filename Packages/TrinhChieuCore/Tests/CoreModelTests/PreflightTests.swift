@@ -246,9 +246,10 @@ struct PreflightTests {
             let report = await preflight.run(content, now: Date())
             return (report, start.duration(to: clock.now))
         }.value
-        // Phép kiểm treo không bao giờ xong: báo cáo về được là đã cắt đúng hạn. Ngưỡng rộng vì dưới Thread Sanitizer,
-        // cùng hơn 1.000 test song song, lịch chạy của nhiệm vụ trễ hơn nhiều so với 300 ms.
-        #expect(elapsed < .seconds(5))
+        // Phép kiểm treo không bao giờ xong: báo cáo về được là đã cắt đúng hạn. Ngưỡng chỉ chặn trường hợp chờ gần như
+        // mãi; dưới Thread Sanitizer, cùng hơn 1.000 test song song, lịch chạy của nhiệm vụ đã đo tới 7,6 giây (CI
+        // 2026-12-02), nên 5 giây làm test hỏng theo tải máy chứ không theo mã.
+        #expect(elapsed < .seconds(30))
         #expect(kinds(report) == [.missingDocument, .checkIncomplete, .checkIncomplete])
         #expect(Set(report.findings.dropFirst().map(\.subject)) == ["hang", "throw"])
     }
