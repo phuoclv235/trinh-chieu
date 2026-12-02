@@ -252,7 +252,7 @@ struct OutputLookEditorWindow: View {
     }
 
     private func frameFields(_ frame: PixelRect, regionID: UUID, in look: OutputLook) -> some View {
-        let editable = !look.builtIn
+        let editable = !look.builtIn && look.regions.first { $0.id == regionID }?.locked != true
         let fields: [(String, Double, (inout PixelRect, Double) -> Void)] = [
             ("X", frame.x, { $0.x = $1 }), ("Y", frame.y, { $0.y = $1 }),
             ("Rộng", frame.width, { $0.width = $1 }), ("Cao", frame.height, { $0.height = $1 }),
@@ -352,7 +352,7 @@ private struct LookCanvas: View {
                 ForEach(look.regions.filter(\.visible)) { region in
                     regionView(region, scale: scale)
                 }
-                if let id = selection, let frame = look.pixelFrame(of: id), !look.builtIn {
+                if let id = selection, let frame = look.pixelFrame(of: id), Self.canEdit(id, in: look) {
                     ForEach(ResizeHandle.all, id: \.rawValue) { handle in
                         handleView(handle, regionID: id, frame: frame, scale: scale)
                     }
@@ -488,8 +488,13 @@ private struct LookCanvas: View {
         commit(look)
     }
 
+    /// Vùng sửa được: cảnh tự tạo và vùng không khoá (vùng khoá không có tay nắm, không dời bằng phím).
+    static func canEdit(_ regionID: UUID, in look: OutputLook) -> Bool {
+        !look.builtIn && look.regions.first { $0.id == regionID }?.locked == false
+    }
+
     private func nudge(_ press: KeyPress) -> KeyPress.Result {
-        guard let id = selection, !look.builtIn else { return .ignored }
+        guard let id = selection, Self.canEdit(id, in: look) else { return .ignored }
         let step: Double = press.modifiers.contains(.shift) ? 10 : 1
         var dx = 0.0
         var dy = 0.0
