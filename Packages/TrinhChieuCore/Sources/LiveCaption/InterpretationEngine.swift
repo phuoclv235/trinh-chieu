@@ -28,7 +28,8 @@ public actor InterpretationEngine {
         translator: any TextTranslating, scripture: any ScriptureTextProviding, glossary: Glossary,
         clock: any CaptionClock = SystemCaptionClock(), origin: Date,
         onFrame: @escaping @Sendable (CaptionFrameSnapshot) -> Void,
-        onHealth: @escaping @Sendable (CaptionSessionHealth) -> Void = { _ in }
+        onHealth: @escaping @Sendable (CaptionSessionHealth) -> Void = { _ in },
+        onUnit: @escaping @Sendable (SourceUnit) -> Void = { _ in }
     ) {
         self.transcriber = transcriber
         self.clock = clock
@@ -39,7 +40,11 @@ public actor InterpretationEngine {
         let events = session.events
         health = Task {
             for await event in events {
-                if case .health(let value) = event { onHealth(value) }
+                switch event {
+                case .health(let value): onHealth(value)
+                case .unit(let unit): onUnit(unit)
+                default: break
+                }
             }
         }
     }

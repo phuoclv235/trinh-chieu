@@ -51,6 +51,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-02 | "Lúc chiếu clip thì màn chiếu ngược hiện gì?" | Trước đây không hiện gì về clip. Nay clip ghim ở Nền hoặc Lớp phủ hiện tên và thời gian còn lại cỡ lớn ở hàng trên, vàng khi dưới 10 giây. Hình xem trước nhỏ để sau (tốn thêm một luồng giải mã) |
 | 2026-12-02 | "Rồi muốn đẩy màn Zoom lên màn chiếu ngược được chứ?" | ⌃⌘Z xoay vòng hình Zoom trên màn hình nhắc: Tắt, Khung góc, Toàn màn; dùng chung lần chụp với nguồn F5; đồng hồ và thông báo nổi bên trên |
 | 2026-12-02 | "Import Media ở đâu? Phân loại category?" | Trước đây chỉ nhập media qua Soạn thảo, chưa có nhóm. Nay khung Media nhận kéo thả tệp, thư mục và nút Nhập… (chọn nhiều); nhóm do người dùng tạo lưu bằng `tags` sẵn có (không đổi định dạng), hàng chip lọc, kéo media vào chip, chuột phải đổi tên, xoá. Tự đọc thời lượng video cũ ở nền |
+| 2026-12-02 | "Các chương trình của tôi sẽ chủ yếu trong bối cảnh hội thánh và mục vụ Tin lành. Các thành phần tham dự là khách từ US, Singapore... Và người Việt ở Sài gòn"; "Khi đang dịch thì tự lưu nội dung nói để tạo ra bối cảnh của buổi nói chuyện để dịch sát hơn."; "Ok, final phần dịch" | PR #111: lời nhắc Tin Lành mặc định (Bản Truyền Thống 1925, tiếng Anh quốc tế), ô "Bối cảnh buổi nhóm" trong menu Phiên dịch (vào lời nhắc có lưu đệm), ngữ cảnh 8 câu trong 3 phút, tự ghi lời ra `Tài liệu/TrinhChieu/Phiên dịch`. Phạm vi phiên dịch chốt; tóm tắt định kỳ để sau sự kiện |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 

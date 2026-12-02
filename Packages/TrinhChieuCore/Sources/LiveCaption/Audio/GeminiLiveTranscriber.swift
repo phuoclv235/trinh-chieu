@@ -95,6 +95,8 @@ public actor GeminiLiveTranscriber: SpeechTranscribing {
     private var loop: Task<Void, Never>?
     private var finished = false
     private var generation = 0
+    /// Gửi mã của mọi ngôn ngữ trong cặp; tắt khi dịch vụ từ chối tin cấu hình có nhiều mã.
+    private var restrictLanguages = true
     private var stateObservers: [@Sendable (TranscriberState) -> Void] = []
 
     /// Giây chờ tin `setupComplete` trước khi coi là lỗi và nối lại.
@@ -129,6 +131,7 @@ public actor GeminiLiveTranscriber: SpeechTranscribing {
         self.languages = languages
         self.hints = hints
         handle = nil
+        restrictLanguages = true
         decoder = GeminiLiveDecoder()
         buffer.removeAll()
         let (stream, continuation) = AsyncThrowingStream<TranscriptSegment, any Error>.makeStream(
@@ -194,6 +197,12 @@ public actor GeminiLiveTranscriber: SpeechTranscribing {
             guard generation == self.generation, !finished else { return }
             switch outcome {
             case .rejected(let message):
+                if restrictLanguages, languages.count > 1 {
+                    // Dịch vụ không nhận nhiều mã ngôn ngữ: nối lại ngay, để dịch vụ tự nhận, Hệ thống vẫn chỉ gắn
+                    // nhãn trong cặp đang chọn.
+                    restrictLanguages = false
+                    continue
+                }
                 quickFailures += 1
                 setState(.rejected(message: message))
                 guard await pause(min(30, 5 * Double(quickFailures)), generation) else { return }
@@ -227,7 +236,9 @@ public actor GeminiLiveTranscriber: SpeechTranscribing {
                 ready = false
             }
         }
-        let setup = GeminiLiveMessages.setup(model: model, languages: languages, hints: hints, resumption: handle)
+        let setup = GeminiLiveMessages.setup(
+            model: model, languages: languages, hints: hints, resumption: handle,
+            restrictLanguages: restrictLanguages)
         do {
             try await connection.send(setup)
         } catch {
@@ -257,7 +268,8 @@ public actor GeminiLiveTranscriber: SpeechTranscribing {
                     policy.succeeded()
                     setState(.live)
                     await flushBuffer(connection)
-                case .segment(let segment):
+                case .segment(var segment):
+                    segment.language = Self.label(segment.language, among: languages)
                     continuation?.yield(segment)
                 case .resumption(let handle):
                     self.handle = handle
@@ -275,6 +287,13 @@ public actor GeminiLiveTranscriber: SpeechTranscribing {
             }
         }
         return .closed(wasLive: wasLive)
+    }
+
+    /// Nhãn ngôn ngữ chỉ trong cặp đang chọn: một ngôn ngữ thì luôn là ngôn ngữ đó; nhãn ngoài cặp thành chưa rõ để
+    /// ``CaptionSession`` đoán trong cặp.
+    static func label(_ language: CaptionLanguage, among languages: [CaptionLanguage]) -> CaptionLanguage {
+        if languages.count == 1, let only = languages.first { return only }
+        return languages.contains(language) ? language : .undetermined
     }
 
     private func setupExpired(generation: Int, connection: any WebSocketConnection) {

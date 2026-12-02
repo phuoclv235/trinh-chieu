@@ -64,6 +64,21 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     /// Theo dõi trang đang chiếu để đưa bối cảnh cho bộ dịch (TP.8).
     @ObservationIgnored private var contextWatcher: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var columnFilter = ColumnFilter()
+    @ObservationIgnored private var transcript: TranscriptLog?
+
+    /// Bối cảnh buổi nhóm (chủ đề, tên riêng, thuật ngữ) ghép vào lời nhắc có lưu đệm của bộ dịch; nhớ qua các lần mở.
+    var eventContext = UserDefaults.standard.string(forKey: InterpretationController.eventContextKey) ?? "" {
+        didSet {
+            guard eventContext != oldValue else { return }
+            UserDefaults.standard.set(eventContext, forKey: Self.eventContextKey)
+            if let translator {
+                let configuration = ClaudeTranslatorConfiguration(eventContext: eventContext)
+                Task { await translator.update(configuration) }
+            }
+        }
+    }
+    static let eventContextKey = "interpretation.eventContext"
 
     /// Chốt sớm cho buổi nhóm thật (thử trên Mac 2026-12-02: mặc định ra cụm ngắn, có lúc cắt giữa câu): chờ cụm dài
     /// hơn và ổn định lâu hơn một chút, trễ thêm khoảng 0,3 giây, vẫn dưới 2,5 giây.
@@ -86,28 +101,43 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             environment.send(.setCaptionLanguage(target, language))
         }
         environment.send(.setCaptionsRunning(true))
+        columnFilter = ColumnFilter()
+        // Hai chiều: khối Hai cột trên đầu ra chính và cửa sổ phát; một chiều thì trả về kiểu Khối.
+        for target in [OutputTarget.program, .broadcast] {
+            let current = environment.show?.state.captions.style(for: target)
+            if direction == .both {
+                environment.send(.setCaptionStyle(target, .columns))
+            } else if current == .columns {
+                environment.send(.setCaptionStyle(target, .block))
+            }
+        }
 
         let secrets = KeychainSecrets()
         let origin = Date()
         let transcriber = GeminiLiveTranscriber(
             secrets: secrets, connector: URLSessionWebSocketConnector(), origin: origin)
-        let translator = ClaudeTranslator(secrets: secrets)
+        let translator = ClaudeTranslator(
+            configuration: ClaudeTranslatorConfiguration(eventContext: eventContext), secrets: secrets)
+        let transcript = TranscriptLog.start(direction: direction.title, eventContext: eventContext)
+        self.transcript = transcript
         let settings = InterpretationSettings(
             spokenLanguages: direction.spoken,
             outputLanguages: Dictionary(
                 uniqueKeysWithValues: direction.outputs.map { ($0.key, CaptionLanguage(rawValue: $0.value)) }),
-            stabilizer: Self.liveLimits)
+            // Phuoc 2026-12-02: không hiện lời gốc của người đang nói, chỉ hiện bản dịch.
+            sameLanguagePolicy: .hide, stabilizer: Self.liveLimits)
         let engine = InterpretationEngine(
             configuration: settings.configuration(), transcriber: transcriber, translator: translator,
             scripture: NoScripture(), glossary: .standard, origin: origin,
-            onFrame: { [environment] frame in
+            onFrame: { [environment, self] frame in
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
                         guard environment.show?.state.captions.isRunning == true else {
                             interpretationLog.notice("Bỏ khung phụ đề: phiên phụ đề không chạy")
                             return
                         }
-                        let result = environment.send(.updateCaptions(frame))
+                        transcript?.record(frame)
+                        let result = environment.send(.updateCaptions(self.columnFilter.apply(frame)))
                         interpretationLog.debug(
                             "Khung phụ đề: \(frame.lines.mapValues(\.count), privacy: .public) → \(String(describing: result), privacy: .public)"
                         )
@@ -118,7 +148,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated { self.translationHealth(health, generation) }
                 }
-            })
+            },
+            onUnit: { unit in transcript?.recordSource(unit.text, language: unit.language.rawValue) })
         self.engine = engine
         contextWatcher?.cancel()
         contextWatcher = Task { [weak self] in
@@ -231,6 +262,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
         engine = nil
         translator = nil
+        transcript?.finish()
+        transcript = nil
         environment?.send(.setCaptionsRunning(false))
         environment?.send(.clearCaptions)
     }
@@ -253,6 +286,31 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         if let translator {
             Task { await translator.resetKey() }
         }
+    }
+
+    /// Hỏi bối cảnh buổi nhóm (chủ đề, tên riêng, thuật ngữ) bằng ô nhiều dòng; áp ngay cả khi đang dịch.
+    func askEventContext() {
+        let alert = NSAlert()
+        alert.messageText = "Bối cảnh buổi nhóm"
+        alert.informativeText = """
+            Chủ đề, tên diễn giả, tên riêng và thuật ngữ của buổi nhóm, để Hệ thống dịch sát hơn. \
+            Tối đa \(TranslationPrompt.eventLimit) ký tự. Không làm chậm bản dịch.
+            """
+        alert.addButton(withTitle: "Lưu")
+        alert.addButton(withTitle: "Huỷ")
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 420, height: 160))
+        scroll.hasVerticalScroller = true
+        scroll.borderType = .bezelBorder
+        let text = NSTextView(frame: scroll.contentView.bounds)
+        text.autoresizingMask = [.width]
+        text.isRichText = false
+        text.font = .systemFont(ofSize: NSFont.systemFontSize)
+        text.string = eventContext
+        scroll.documentView = text
+        alert.accessoryView = scroll
+        alert.window.initialFirstResponder = text
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        eventContext = String(text.string.prefix(TranslationPrompt.eventLimit))
     }
 
     private func setStatus(_ text: String, _ generation: Int) {
@@ -288,4 +346,26 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
 /// Bản tối giản chưa tra Kinh Thánh khi người giảng đọc câu: để bộ dịch máy dịch như lời thường.
 struct NoScripture: ScriptureTextProviding {
     func text(for reference: ScriptureReference, language: CaptionLanguage) async -> String? { nil }
+}
+
+/// Hai cột: cột của ngôn ngữ đang nói để trống (Phuoc 2026-12-02: "phần ngôn ngữ đang nói sẽ trống"). Cột nào vừa
+/// có dòng mới thì cột kia bị xoá, tới khi chính cột kia có dòng mới.
+struct ColumnFilter {
+    private var last: [String: [String]] = [:]
+    private var active: String?
+
+    mutating func apply(_ frame: CaptionFrameSnapshot) -> CaptionFrameSnapshot {
+        let vietnamese = frame.lines(for: "vi")
+        let english = frame.lines(for: "en")
+        if english.last != nil, english.last != last["en"]?.last { active = "en" }
+        if vietnamese.last != nil, vietnamese.last != last["vi"]?.last { active = "vi" }
+        last = ["vi": vietnamese, "en": english]
+        var lines = frame.lines
+        switch active {
+        case "en": lines["vi"] = []
+        case "vi": lines["en"] = []
+        default: break
+        }
+        return CaptionFrameSnapshot(lines: lines)
+    }
 }

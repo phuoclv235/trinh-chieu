@@ -30,6 +30,10 @@ struct InterpretationCommands: Commands {
                         set: { environment.send(.setCaptionsVisible(target, $0)) }))
             }
             Divider()
+            Button(controller.eventContext.isEmpty ? "Bối cảnh buổi nhóm…" : "Bối cảnh buổi nhóm (đã có)…") {
+                controller.askEventContext()
+            }
+            Divider()
             Button("Đặt khoá Gemini…") {
                 controller.askKey(name: "gemini", title: "Khoá Gemini (nhận dạng giọng nói)")
             }
