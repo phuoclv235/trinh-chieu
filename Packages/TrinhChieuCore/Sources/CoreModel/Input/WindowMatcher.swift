@@ -1,0 +1,129 @@
+import Foundation
+
+/// Một cửa sổ đang có trên máy, do lớp bắt hình (ScreenCaptureKit trên Mac) liệt kê.
+public struct WindowCandidate: Sendable, Hashable {
+    public var bundleID: String
+    public var title: String
+    public var size: PixelSize
+    /// `false`: cửa sổ thu nhỏ hoặc ở Space khác, chưa bắt được hình.
+    public var isOnScreen: Bool
+
+    public init(bundleID: String, title: String, size: PixelSize, isOnScreen: Bool) {
+        self.bundleID = bundleID
+        self.title = title
+        self.size = size
+        self.isOnScreen = isOnScreen
+    }
+
+    var area: Double {
+        let width = size.width.isFinite ? max(0, size.width) : 0
+        let height = size.height.isFinite ? max(0, size.height) : 0
+        return width * height
+    }
+}
+
+/// Nhận lại đúng cửa sổ của một Nguồn bắt hình sau khi ứng dụng kia đóng mở (TZ.4). Hàm thuần, tất định.
+public enum WindowMatcher {
+    /// Cửa sổ nên bắt cho `kind` lúc này; `nil`: nguồn ở trạng thái "chờ cửa sổ", tự nối khi cửa sổ xuất hiện.
+    ///
+    /// - Cửa sổ: cùng ứng dụng và đúng tiêu đề lần cuối, đang hiện; nhiều cửa sổ cùng tiêu đề thì cái có kích thước
+    ///   gần kích thước lần cuối nhất. Cửa sổ đúng tiêu đề đang thu nhỏ: chờ nó hiện lại, không bắt nhầm cửa sổ khác.
+    ///   Không còn cửa sổ đúng tiêu đề (trang đổi tên): cửa sổ lớn nhất đang hiện của ứng dụng đó.
+    /// - Ứng dụng: cửa sổ lớn nhất đang hiện của nó, để biết ứng dụng đã sẵn sàng.
+    /// - Màn hình: luôn `nil` (không bắt theo cửa sổ).
+    public static func bestMatch(for kind: InputSource.Kind, among candidates: [WindowCandidate]) -> WindowCandidate? {
+        switch kind {
+        case .window(let bundleID, let lastTitle, let lastSize):
+            guard !bundleID.isEmpty else {
+                return nil
+            }
+            let ofApp = candidates.enumerated().filter { $0.element.bundleID == bundleID }
+            let sameTitle = ofApp.filter { $0.element.title == lastTitle }
+            let visibleSameTitle = sameTitle.filter { $0.element.isOnScreen }
+            if !visibleSameTitle.isEmpty {
+                return closest(visibleSameTitle, to: lastSize)
+            }
+            guard sameTitle.isEmpty else {
+                return nil
+            }
+            return largest(ofApp.filter { $0.element.isOnScreen })
+        case .application(let bundleID):
+            guard !bundleID.isEmpty else {
+                return nil
+            }
+            return largest(candidates.enumerated().filter { $0.element.bundleID == bundleID && $0.element.isOnScreen })
+        case .display:
+            return nil
+        }
+    }
+
+    private typealias Indexed = (offset: Int, element: WindowCandidate)
+
+    /// Lớn nhất; bằng nhau thì cái đứng trước trong danh sách.
+    private static func largest(_ items: [Indexed]) -> WindowCandidate? {
+        items.min { lhs, rhs in
+            if lhs.element.area != rhs.element.area {
+                return lhs.element.area > rhs.element.area
+            }
+            return lhs.offset < rhs.offset
+        }?.element
+    }
+
+    /// Gần kích thước lần cuối nhất; không biết kích thước thì lớn nhất.
+    private static func closest(_ items: [Indexed], to size: PixelSize?) -> WindowCandidate? {
+        guard let size, size.width.isFinite, size.height.isFinite else {
+            return largest(items)
+        }
+        func distance(_ candidate: WindowCandidate) -> Double {
+            let value = abs(candidate.size.width - size.width) + abs(candidate.size.height - size.height)
+            return value.isFinite ? value : .greatestFiniteMagnitude
+        }
+        return items.min { lhs, rhs in
+            let left = distance(lhs.element)
+            let right = distance(rhs.element)
+            if left != right {
+                return left < right
+            }
+            if lhs.element.area != rhs.element.area {
+                return lhs.element.area > rhs.element.area
+            }
+            return lhs.offset < rhs.offset
+        }?.element
+    }
+}
+
+/// Nguồn bắt hình nào cần chụp lúc này (TZ.4): chỉ nguồn có mặt trong một cảnh, tối đa `limit` luồng cùng lúc.
+public enum InputDemand {
+    /// Số luồng chụp cùng lúc mặc định: mỗi luồng tốn GPU và WindowServer.
+    public static let defaultLimit = 2
+
+    /// Thứ tự ưu tiên: cảnh đầu ra chính, rồi Cửa sổ phát, rồi xem trước; trong một cảnh theo thứ tự lớp và mục.
+    /// `active` là các nguồn được chụp, `denied` là nguồn cần mà vượt giới hạn (giao diện báo "Đang dùng hết").
+    public static func required(
+        program: RenderScene?, broadcast: RenderScene?, preview: RenderScene?, limit: Int = defaultLimit
+    ) -> (active: [InputSourceID], denied: [InputSourceID]) {
+        var ordered: [InputSourceID] = []
+        var seen: Set<InputSourceID> = []
+        for scene in [program, broadcast, preview] {
+            for id in inputs(in: scene) where seen.insert(id).inserted {
+                ordered.append(id)
+            }
+        }
+        let count = min(max(0, limit), ordered.count)
+        return (Array(ordered.prefix(count)), Array(ordered.dropFirst(count)))
+    }
+
+    /// Mã các nguồn vào trong cảnh, theo thứ tự gặp.
+    public static func inputs(in scene: RenderScene?) -> [InputSourceID] {
+        guard let scene else {
+            return []
+        }
+        var result: [InputSourceID] = []
+        for layer in scene.layers {
+            for case .input(let ref, _, _) in layer.items {
+                result.append(ref.id)
+            }
+        }
+        return result
+    }
+}
