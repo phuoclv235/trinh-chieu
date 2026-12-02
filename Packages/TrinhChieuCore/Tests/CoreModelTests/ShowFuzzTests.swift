@@ -58,6 +58,8 @@ struct FuzzRandom: RandomNumberGenerator {
     let loop: Presentation
     let macro: Macro
     let missingMacro = UUID(hashing: "fuzz:macro:missing")
+    /// Chương trình có ba mục vòng (chờ, dừng, sang mục kế khi tới giờ) và giờ bắt đầu 60 giây sau lúc chạy (TD.6).
+    let loopPlan: ServicePlan
     /// Bài hát và media đang bị xoá khỏi thư viện (giả lập người dùng xoá giữa buổi).
     var removed = false
 
@@ -93,9 +95,29 @@ struct FuzzRandom: RandomNumberGenerator {
             id: UUID(hashing: "fuzz:loop"), kind: .generic, title: "Thông báo", createdAt: created,
             modifiedAt: created, groups: [group])
         library.provider.presentations[loop.id] = loop
+        let behaviors: [PlannedStartBehavior] = [.wait, .stop, .goNext]
+        // Biến cục bộ: closure chưa được bắt `self` khi lớp chưa khởi tạo xong.
+        let loopID = loop.id
+        let music = PlanItemAudio(mediaID: audio, autoPlay: true, loop: true)
+        var planItems: [ServicePlanItem] = behaviors.map { behavior in
+            .presentation(
+                PlanPresentationItem(
+                    id: UUID(hashing: "fuzz:plan:\(behavior.rawValue)"), presentationID: loopID, audio: music,
+                    atPlannedStart: behavior))
+        }
+        let songItem = PlanPresentationItem(id: UUID(hashing: "fuzz:plan:song"), presentationID: library.song.id)
+        planItems.append(.presentation(songItem))
+        // Đồng hồ giả bắt đầu lúc 2027-01-15 08:00:00 UTC.
+        loopPlan = ServicePlan(
+            id: UUID(hashing: "fuzz:plan"), title: "Chúa Nhật", date: "2027-01-15", plannedStart: "08:01",
+            items: planItems)
+        library.provider.plans[loopPlan.id] = loopPlan
         controller = ShowController(
             provider: library.provider, sink: sink, resolver: SceneResolver(), log: InMemoryServiceLog(),
             clock: clock)
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC") ?? utc.timeZone
+        controller.calendar = utc
     }
 
     /// Xoá hoặc trả lại bài hát và video mẫu, rồi báo bộ điều khiển.
@@ -274,7 +296,7 @@ struct FuzzRandom: RandomNumberGenerator {
             .scripture(translation: "vi1925", reference: "Giăng 3:16"), .scripture(translation: "", reference: ""),
             .media(library.media), .media(world.image), .media(world.audio), .media(world.missing),
             .presentation(id: world.loop.id, arrangementID: nil), .presentation(id: world.loop.id, arrangementID: nil),
-        ]
+        ] + world.loopPlan.items.map { .planItem(planID: world.loopPlan.id, itemID: $0.id) }
         return rng.pick(items + others)
     }
 }

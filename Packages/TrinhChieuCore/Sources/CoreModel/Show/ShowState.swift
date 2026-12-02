@@ -47,6 +47,9 @@ public struct ShowState: Sendable, Equatable {
     /// Hành động theo trang hoặc bước Thao tác nhanh của lần chạy gần nhất bị bỏ qua vì không dùng được (media đã xoá,
     /// Cảnh đầu ra không còn, Thao tác nhanh không còn). Rỗng là không có gì để cảnh báo. Không khôi phục.
     public var failedActions: [SlideAction] = []
+    /// Lần tới giờ bắt đầu của chương trình gần nhất đã xử lý khi mục đang chiếu có hành vi "khi tới giờ" (TD.6):
+    /// để không làm lại, và để màn điều khiển báo "Đã tới giờ nhóm". `nil`: chưa có.
+    public var plannedStartEvent: PlannedStartEvent?
 
     /// Media đang ghim làm nền (T1.17). Khác `nil` thì lệnh đổi trang không thay lớp nền.
     public var backgroundOverride: MediaID? {
@@ -167,6 +170,43 @@ public struct AutoAdvanceState: Sendable, Hashable, Codable {
             return
         }
         dueAt = now.addingTimeInterval(remaining)
+    }
+}
+
+/// Một lần tới giờ bắt đầu của chương trình khi mục đang chiếu có ``PlanPresentationItem/atPlannedStart`` (TD.6).
+public struct PlannedStartEvent: Sendable, Hashable, Codable {
+    /// Kết quả.
+    public enum Outcome: String, Sendable, Hashable, Codable {
+        /// Chờ bấm: vòng chạy tiếp, màn điều khiển báo "Đã tới giờ nhóm".
+        case waiting
+        /// Đã huỷ tự sang trang, nhạc mờ dần.
+        case stopped
+        /// Đã sang mục kế.
+        case wentNext
+        /// Sang mục kế đang hoãn vì Đóng băng (tối đa ``ShowController/plannedStartFreezeLimit`` giây).
+        case deferred
+        /// Hoãn quá lâu hoặc Hệ thống vừa mở lại: bỏ, chỉ báo.
+        case expired
+        /// Đồng hồ nhảy qua giờ bắt đầu (máy ngủ rồi thức): không làm gì, chỉ báo.
+        case missed
+        /// Không có mục kế chiếu được.
+        case noNextItem
+    }
+
+    public var planID: UUID
+    public var itemID: UUID
+    /// Giờ bắt đầu (mốc đầy đủ, nên mang cả ngày).
+    public var startAt: Date
+    /// Lúc xử lý.
+    public var at: Date
+    public var outcome: Outcome
+
+    public init(planID: UUID, itemID: UUID, startAt: Date, at: Date, outcome: Outcome) {
+        self.planID = planID
+        self.itemID = itemID
+        self.startAt = startAt
+        self.at = at
+        self.outcome = outcome
     }
 }
 

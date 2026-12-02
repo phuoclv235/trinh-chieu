@@ -35,11 +35,14 @@ public struct ShowSnapshot: Sendable, Equatable {
     public var timers: [Int: TimerState]
     /// Hẹn giờ tự sang trang (TD.4). Khôi phục ở trạng thái tạm dừng: không tự chạy khi chưa ai nhìn.
     public var autoAdvance: AutoAdvanceState?
+    /// Lần tới giờ bắt đầu đã xử lý (TD.6): mở lại không làm lại. Đang hoãn vì Đóng băng thì mở lại thành đã bỏ.
+    public var plannedStartEvent: PlannedStartEvent?
 
     /// Trường của ``ShowState`` được khôi phục.
     public static let restoredFields: Set<String> = [
         "activePlanID", "selected", "live", "layers", "settings", "looks", "captions", "pinnedInput",
         "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers", "autoAdvance",
+        "plannedStartEvent",
     ]
     /// Trường của ``ShowState`` cố ý không khôi phục: mở lại luôn về mặc định.
     public static let notRestoredFields: Set<String> = [
@@ -71,6 +74,7 @@ public struct ShowSnapshot: Sendable, Equatable {
         audioQueue = state.audioQueue
         timers = state.timers
         autoAdvance = state.autoAdvance
+        plannedStartEvent = state.plannedStartEvent
     }
 
     /// Hai ảnh chụp cùng nội dung, bỏ qua lúc ghi: sổ trạng thái dùng để không ghi lại khi không có gì đổi.
@@ -235,6 +239,7 @@ extension ShowSnapshot: Codable {
         case audioQueue
         case timers
         case autoAdvance
+        case plannedStartEvent
     }
 
     /// Phần tử hỏng hoặc loại lạ (bản sau thêm) thì bỏ, phần còn lại vẫn đọc.
@@ -289,6 +294,8 @@ extension ShowSnapshot: Codable {
             value.remaining.isFinite && value.remaining >= 0
                 && value.remaining <= SlideAction.autoAdvanceRange.upperBound ? value : nil
         }
+        let started = try container.decodeIfPresent(Lossy<PlannedStartEvent>.self, forKey: .plannedStartEvent)
+        plannedStartEvent = started?.value
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -314,6 +321,7 @@ extension ShowSnapshot: Codable {
         let rawTimers = Dictionary(uniqueKeysWithValues: timers.map { (String($0.key), $0.value) })
         try container.encode(rawTimers, forKey: .timers)
         try container.encodeIfPresent(autoAdvance, forKey: .autoAdvance)
+        try container.encodeIfPresent(plannedStartEvent, forKey: .plannedStartEvent)
     }
 
     private static func keyed<Key: Hashable, Value>(_ raw: [String: Value], _ key: (String) -> Key?) -> [Key: Value] {
@@ -434,6 +442,13 @@ extension ShowSnapshot {
         }
         state.timers = timers
         state.autoAdvance = restoredAutoAdvance(live: state.live)
+        if var event = plannedStartEvent {
+            // Hoãn vì Đóng băng mà Hệ thống đã thoát: không tự sang mục khi vừa mở lại.
+            if event.outcome == .deferred {
+                event.outcome = .expired
+            }
+            state.plannedStartEvent = event
+        }
         return (state, dropped)
     }
 
