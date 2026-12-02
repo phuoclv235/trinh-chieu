@@ -173,9 +173,8 @@ public actor LibraryIndex {
                 db, sql: "SELECT id, modifiedAt FROM items WHERE kind = ?", arguments: [kind.rawValue])
             var stamps: [String: String] = [:]
             for row in rows {
-                let id: String = row["id"]
-                let modifiedAt: String? = row["modifiedAt"]
-                stamps[id] = modifiedAt ?? ""
+                guard let id = row.lenient("id", as: String.self) else { continue }
+                stamps[id] = row.lenient("modifiedAt", as: String.self) ?? ""
             }
             return stamps
         }
@@ -214,6 +213,12 @@ public actor LibraryIndex {
                 })
         }
         let queue = try DatabaseQueue(path: url.path, configuration: configuration)
+        // Tệp hỏng mà phần đầu còn nguyên (nửa sau là rác, trang bị lệch) vẫn mở được và chỉ lỗi, hay im lặng trả
+        // thiếu, lúc tìm kiếm. Rà cấu trúc ngay lúc mở để dựng lại chỉ mục từ thư viện thay vì tìm kiếm hụt (TR.6).
+        let check = try queue.read { db in try String.fetchOne(db, sql: "PRAGMA quick_check(1)") }
+        guard check == "ok" else {
+            throw DatabaseError(resultCode: .SQLITE_CORRUPT, message: "quick_check: \(check ?? "không có kết quả")")
+        }
         try queue.write { db in
             if try storedVersion(db) == String(indexVersion), try db.tableExists("items"),
                 try db.tableExists("items_fts")
@@ -313,10 +318,12 @@ public actor LibraryIndex {
         var arguments: StatementArguments = [number]
         arguments += StatementArguments(filter.args)
         return try Row.fetchAll(db, sql: sql, arguments: arguments).compactMap { row in
-            guard let kind = IndexKind(rawValue: row["kind"]) else { return nil }
-            let isPrefixOnly: Bool = row["isPrefixOnly"]
+            guard let kind = row.lenient("kind", as: String.self).flatMap(IndexKind.init(rawValue:)),
+                let id = row.lenient("id", as: String.self), let title = row.lenient("title", as: String.self)
+            else { return nil }
+            let isPrefixOnly = row.lenient("isPrefixOnly", as: Bool.self) ?? true
             return SearchHit(
-                id: row["id"], kind: kind, title: row["title"], subtitle: row["subtitle"],
+                id: id, kind: kind, title: title, subtitle: row.lenient("subtitle", as: String.self),
                 score: isPrefixOnly ? numberPrefixScore : exactNumberScore)
         }
     }
@@ -340,9 +347,12 @@ public actor LibraryIndex {
         var arguments: StatementArguments = [match]
         arguments += StatementArguments(filter.args)
         return try Row.fetchAll(db, sql: sql, arguments: arguments).compactMap { row in
-            guard let kind = IndexKind(rawValue: row["kind"]) else { return nil }
-            let rank: Double = row["rank"]
-            return SearchHit(id: row["id"], kind: kind, title: row["title"], subtitle: row["subtitle"], score: -rank)
+            guard let kind = row.lenient("kind", as: String.self).flatMap(IndexKind.init(rawValue:)),
+                let id = row.lenient("id", as: String.self), let title = row.lenient("title", as: String.self)
+            else { return nil }
+            let rank = row.lenient("rank", as: Double.self) ?? 0
+            return SearchHit(
+                id: id, kind: kind, title: title, subtitle: row.lenient("subtitle", as: String.self), score: -rank)
         }
     }
 }

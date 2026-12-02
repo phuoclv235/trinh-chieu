@@ -269,8 +269,9 @@ public final class BibleTranslation: Sendable {
             let metaRows = try Row.fetchAll(db, sql: "SELECT key, value FROM meta")
             var meta: [String: String] = [:]
             for row in metaRows {
-                let key: String = row[0]
-                let value: String = row[1]
+                guard let key = row.lenient(0, as: String.self), let value = row.lenient(1, as: String.self) else {
+                    continue
+                }
                 meta[key] = value
             }
             let found = meta["schemaVersion"].flatMap(Int.init) ?? 1
@@ -289,15 +290,18 @@ public final class BibleTranslation: Sendable {
                 importedAt: meta["importedAt"].flatMap { ISO8601DateFormatter().date(from: $0) }
             )
             let bookRows = try Row.fetchAll(db, sql: "SELECT osis, ordinal, name, chapters FROM books ORDER BY ordinal")
-            let books = bookRows.map { row in
-                BookInfo(osis: row[0], ordinal: row[1], name: row[2], chapters: row[3])
+            let books = bookRows.compactMap { row -> BookInfo? in
+                guard let osis = row.lenient(0, as: String.self), let ordinal = row.lenient(1, as: Int.self),
+                    let name = row.lenient(2, as: String.self), let chapters = row.lenient(3, as: Int.self)
+                else { return nil }
+                return BookInfo(osis: osis, ordinal: ordinal, name: name, chapters: chapters)
             }
             var lastVerses: [String: Int] = [:]
             let counts = try Row.fetchAll(db, sql: "SELECT book, chapter, max(verse) FROM verses GROUP BY 1, 2")
             for row in counts {
-                let book: String = row[0]
-                let chapter: Int = row[1]
-                let last: Int = row[2]
+                guard let book = row.lenient(0, as: String.self), let chapter = row.lenient(1, as: Int.self),
+                    let last = row.lenient(2, as: Int.self)
+                else { continue }
                 lastVerses["\(book).\(chapter)"] = last
             }
             return (info, books, lastVerses)
@@ -367,12 +371,18 @@ public final class BibleTranslation: Sendable {
                     bound.endChapter, bound.endVerse,
                 ]
                 let rows = try Row.fetchAll(statement, arguments: arguments)
-                result += rows.map { row in
-                    Verse(book: row[0], chapter: row[1], verse: row[2], text: row[3])
-                }
+                result += rows.compactMap(Self.verse(from:))
             }
             return result
         }
+    }
+
+    /// Câu từ một dòng; dòng hỏng (NULL, sai kiểu) bị bỏ qua.
+    private static func verse(from row: Row) -> Verse? {
+        guard let book = row.lenient(0, as: String.self), let chapter = row.lenient(1, as: Int.self),
+            let verse = row.lenient(2, as: Int.self), let text = row.lenient(3, as: String.self)
+        else { return nil }
+        return Verse(book: book, chapter: chapter, verse: verse, text: text)
     }
 
     /// Mọi câu theo thứ tự quy điển, cho lập chỉ mục. Đọc lỗi thì trả dãy rỗng.
@@ -380,9 +390,7 @@ public final class BibleTranslation: Sendable {
         do {
             let verses = try dbQueue.read { db in
                 let rows = try Row.fetchAll(db, sql: Self.allVersesSQL)
-                return rows.map { row in
-                    Verse(book: row[0], chapter: row[1], verse: row[2], text: row[3])
-                }
+                return rows.compactMap(Self.verse(from:))
             }
             return AnySequence(verses)
         } catch {
