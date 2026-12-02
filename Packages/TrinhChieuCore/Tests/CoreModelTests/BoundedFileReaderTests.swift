@@ -92,6 +92,27 @@ struct BoundedFileReaderTests {
         #expect(await reader.read(nasFile) == .success(Data("ok".utf8)))
     }
 
+    @Test("Lần đọc xong sát hạn chót: ổ không bao giờ bị kẹt dấu sau khi mọi lần đọc đã trả về")
+    func readFinishingAtDeadline() async throws {
+        // Lần đọc ngủ đúng bằng thời hạn, để lần đọc và hạn chót tranh nhau nhiều lần.
+        let reader = BoundedFileReader(
+            timeout: 0.005,
+            readData: { _ in
+                Thread.sleep(forTimeInterval: 0.005)
+                return Data("ok".utf8)
+            })
+        let url = URL(fileURLWithPath: "/Volumes/NAS/a.mp4")
+        for _ in 0..<100 {
+            _ = await reader.read(url)
+            var waited = 0
+            while !reader.unresponsiveVolumes.isEmpty, waited < 500 {
+                try await Task.sleep(for: .milliseconds(2))
+                waited += 1
+            }
+            try #require(reader.unresponsiveVolumes.isEmpty, "ổ còn bị đánh dấu sau khi lần đọc đã trả về")
+        }
+    }
+
     @Test("Nhiều lần đọc cùng lúc từ nhiều luồng: mỗi lần trả đúng một kết quả")
     func concurrentReads() async {
         let reader = BoundedFileReader(timeout: 5, readData: { url in Data(url.lastPathComponent.utf8) })

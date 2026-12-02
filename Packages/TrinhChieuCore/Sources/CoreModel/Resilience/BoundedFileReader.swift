@@ -104,14 +104,16 @@ public final class BoundedFileReader: Sendable {
             worker.qualityOfService = .userInitiated
             worker.start()
             timerQueue.asyncAfter(deadline: .now() + timeout) {
-                // Đánh dấu kẹt trước khi trả lời, để lần đọc kế tiếp thấy ngay.
+                // Giành lượt trả lời và đánh dấu kẹt trong cùng một khoá: lần đọc trả về ngay sau đó thấy lượt đã mất
+                // và gỡ đúng dấu này. Đánh dấu trước khi trả lời, để lần đọc kế tiếp thấy ngay.
                 let marked = once.withLock { done -> Bool in
                     guard !done else { return false }
+                    done = true
                     state.withLock { $0.stuck[volume, default: 0] += 1 }
                     return true
                 }
                 if marked {
-                    _ = finish(.failure(.timedOut(seconds: timeout)))
+                    continuation.resume(returning: .failure(.timedOut(seconds: timeout)))
                 }
             }
         }
