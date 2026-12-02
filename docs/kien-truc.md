@@ -105,6 +105,7 @@ Quy tắc:
 
 - Thứ phải giữ là **trễ đường ống ổn định**, không phải trễ ngắn nhất. Video chọn khung theo `targetPresentationTimestamp`, đồng bộ nhiều máy đặt thời điểm áp dụng theo đồng hồ chung; cả hai tự bù một độ trễ cố định.
 - Display link chạy theo tần số gốc của từng màn. Không vẽ hay present ngoài nhịp display link. Không tắt đồng bộ quét (`displaySyncEnabled`).
+  - Ngoại lệ có chủ ý (TZ.2): đầu ra bề mặt của camera ảo (`SurfaceLoop`) không gắn màn nên vẽ theo `DispatchSourceTimer` 30 lần mỗi giây trên hàng đợi riêng, vào đệm IOSurface, và dừng hẳn khi không phần mềm nào mở camera. Quy tắc trên chỉ dành cho đầu ra lên màn.
 - Không thiết kế dựa vào trình chiếu trực tiếp (direct-to-display): macOS tự bật tắt theo điều kiện (toàn màn hình gốc, lớp đục, không gì đè lên), trễ sẽ nhảy một khung giữa buổi. Không dùng `enterFullScreenMode` hay `CGDisplayCapture` (đã đo: trễ 64 đến 81 ms).
 - Ngân sách trễ cho camera trực tiếp lên màn trong hội trường được xét riêng ở giai đoạn 3.
 - Mỗi đầu ra một `MTLCommandQueue` riêng trên cùng một `MTLDevice`.
