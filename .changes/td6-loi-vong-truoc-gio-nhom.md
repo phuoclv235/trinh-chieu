@@ -1,0 +1,2 @@
+minor
+Vòng trước giờ nhóm, phần lõi (TD.6): dựng một bộ trình chiếu tự lặp từ danh sách ảnh và video (mỗi media một trang, ảnh đứng 3 đến 120 giây, video theo thời lượng, trang cuối về trang đầu, tuỳ chọn đồng hồ đếm ngược tới giờ nhóm ở góc); mục trong chương trình có thêm lựa chọn "khi tới giờ bắt đầu": chờ bấm, dừng ở trang đang chiếu, hoặc sang mục kế. Hành vi chạy đúng một lần khi đồng hồ vượt qua giờ bắt đầu; máy ngủ qua giờ, vừa mở lại sau crash hay đã bấm sang mục khác thì không tự làm gì; đang Đóng băng thì hoãn tối đa 60 giây.

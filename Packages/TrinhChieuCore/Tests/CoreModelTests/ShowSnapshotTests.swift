@@ -13,6 +13,9 @@ enum SnapshotExpectation {
         expected.releasedBackgroundOverride = nil
         expected.lastClear = nil
         expected.failedActions = []
+        if expected.plannedStartEvent?.outcome == .deferred {
+            expected.plannedStartEvent?.outcome = .expired
+        }
         if var auto = original.autoAdvance, auto.slideID == original.live?.slideID {
             auto.remaining = min(auto.remaining(at: savedAt), SlideAction.autoAdvanceRange.upperBound)
             auto.dueAt = nil

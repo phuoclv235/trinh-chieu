@@ -12,6 +12,8 @@ public protocol PreflightCheck: Sendable {
 public struct Preflight: Sendable {
     public var checks: [any PreflightCheck]
     public var perCheckTimeout: Duration
+    /// Chờ hết hạn một phép kiểm; test thay bằng đồng hồ giả để kiểm "đúng hạn" không phụ thuộc tải máy.
+    var sleep: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
 
     /// Các phép kiểm nhóm Nội dung (PR 1). PR 2 thêm nhóm Máy ở tầng Mac.
     public static let contentChecks: [any PreflightCheck] = [
@@ -28,10 +30,11 @@ public struct Preflight: Sendable {
     /// mức Biết thôi; các phép khác vẫn chạy. Tổng thời gian không quá thời hạn một phép (các phép chạy song song).
     public func run(_ content: PreflightContent, now: Date) async -> PreflightReport {
         let timeout = perCheckTimeout
+        let sleep = self.sleep
         let findings = await withTaskGroup(of: [PreflightFinding].self) { group in
             for check in checks {
                 group.addTask {
-                    await Self.runOne(check, content: content, timeout: timeout)
+                    await Self.runOne(check, content: content, timeout: timeout, sleep: sleep)
                 }
             }
             var all: [PreflightFinding] = []
@@ -65,7 +68,8 @@ public struct Preflight: Sendable {
     /// Chạy một phép kiểm trong một tác vụ riêng, chạy đua với đồng hồ hẹn giờ. Phép kiểm treo không nhận huỷ thì bị
     /// bỏ lại (tác vụ riêng, không thuộc nhóm), báo cáo không phải chờ nó.
     private static func runOne(
-        _ check: any PreflightCheck, content: PreflightContent, timeout: Duration
+        _ check: any PreflightCheck, content: PreflightContent, timeout: Duration,
+        sleep: @escaping @Sendable (Duration) async throws -> Void
     ) async -> [PreflightFinding] {
         let outcome = await withCheckedContinuation { (continuation: CheckedContinuation<Outcome, Never>) in
             let once = ResumeOnce(continuation)
@@ -77,7 +81,7 @@ public struct Preflight: Sendable {
                 }
             }
             let timer = Task {
-                try? await Task.sleep(for: timeout)
+                try? await sleep(timeout)
                 guard !Task.isCancelled else {
                     return
                 }

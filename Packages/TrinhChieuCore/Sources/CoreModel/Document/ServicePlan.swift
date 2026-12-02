@@ -27,6 +27,16 @@ public struct PlanItemAudio: Sendable, Hashable, Codable {
     }
 }
 
+/// Mục đang chiếu làm gì khi tới giờ bắt đầu của chương trình (TD.6, Vòng trước giờ nhóm).
+public enum PlannedStartBehavior: String, Sendable, Hashable, Codable, CaseIterable {
+    /// Vòng chạy tiếp, màn điều khiển báo "Đã tới giờ nhóm". Không gì tự đổi trên đầu ra.
+    case wait
+    /// Huỷ tự sang trang, nhạc mờ dần, hình giữ nguyên.
+    case stop
+    /// Sang mục kế tiếp của chương trình, như bấm tay.
+    case goNext
+}
+
 /// Mục bộ trình chiếu. `themeID` đè mẫu của bộ chỉ trong chương trình này.
 public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
     public var id: UUID
@@ -36,10 +46,13 @@ public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
     public var plannedDuration: Double?
     /// Nhạc của mục (T1.18). Thiếu là không có nhạc.
     public var audio: PlanItemAudio?
+    /// Khi tới giờ bắt đầu của chương trình mà mục này đang chiếu (TD.6). Thiếu là mục thường. Trường tuỳ chọn:
+    /// tệp cũ đọc và ghi lại y nguyên; giá trị lạ (bản Hệ thống mới hơn ghi) đọc thành `nil`.
+    public var atPlannedStart: PlannedStartBehavior?
 
     public init(
         id: UUID = UUID(), presentationID: UUID, arrangementID: UUID? = nil, themeID: UUID? = nil,
-        plannedDuration: Double? = nil, audio: PlanItemAudio? = nil
+        plannedDuration: Double? = nil, audio: PlanItemAudio? = nil, atPlannedStart: PlannedStartBehavior? = nil
     ) {
         self.id = id
         self.presentationID = presentationID
@@ -47,6 +60,28 @@ public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
         self.themeID = themeID
         self.plannedDuration = plannedDuration
         self.audio = audio
+        self.atPlannedStart = atPlannedStart
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case presentationID
+        case arrangementID
+        case themeID
+        case plannedDuration
+        case audio
+        case atPlannedStart
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        presentationID = try container.decode(UUID.self, forKey: .presentationID)
+        arrangementID = try container.decodeIfPresent(UUID.self, forKey: .arrangementID)
+        themeID = try container.decodeIfPresent(UUID.self, forKey: .themeID)
+        plannedDuration = try container.decodeIfPresent(Double.self, forKey: .plannedDuration)
+        audio = try container.decodeIfPresent(PlanItemAudio.self, forKey: .audio)
+        atPlannedStart = (try? container.decodeIfPresent(PlannedStartBehavior.self, forKey: .atPlannedStart)) ?? nil
     }
 }
 
