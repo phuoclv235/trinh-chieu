@@ -72,12 +72,21 @@ struct SceneResolverCaptionTests {
         let r = OutputLook.defaultCaptionFrame.pixelRect(in: Self.canvas)
         let band = PixelRect(x: 0, y: r.y, width: 1280, height: r.height)
         #expect(layer.items.first == .color(SceneResolver.captionBandColor, frame: band))
-        guard case .text(let block, let textFrame)? = layer.items.last else {
-            Issue.record("Thiếu khối chữ")
-            return
+        // Mỗi dòng một mục chữ, ô cao cỡ chữ nhân giãn dòng, cả nhóm căn giữa dọc trong vùng.
+        let texts = layer.items.compactMap { item -> (TextBlock, PixelRect)? in
+            if case .text(let block, let frame) = item { return (block, frame) }
+            return nil
         }
-        #expect(textFrame == r)
-        #expect(block.string == "Vì Đức Chúa Trời yêu thương thế gian\nđến nỗi đã ban Con một của Ngài")
+        #expect(texts.map(\.0.string) == ["Vì Đức Chúa Trời yêu thương thế gian", "đến nỗi đã ban Con một của Ngài"])
+        let block = try #require(texts.first?.0)
+        let box = 720 * 0.042 * block.style.lineHeight
+        let top = r.y + (r.height - 2 * box) / 2
+        let expected = [
+            PixelRect(x: r.x, y: top, width: r.width, height: box),
+            PixelRect(x: r.x, y: top + box, width: r.width, height: box),
+        ]
+        #expect(texts.map(\.1) == expected)
+        #expect(texts.allSatisfy { $0.0.autoFit == AutoFit(mode: .shrink, minScale: 0.7) && $0.0.maxLines == 1 })
         #expect(block.style.fontSize == 720 * 0.042)
         #expect(block.style.alignment == .center)
         #expect(block.style.color == harness.library.theme.slots.body.style.color)
@@ -92,13 +101,14 @@ struct SceneResolverCaptionTests {
         harness.controller.send(.setCaptionStyle(.program, .outline))
         Self.running(harness)
         let layer = try #require(captionLayer(harness.program))
-        #expect(layer.items.count == 1)
+        #expect(layer.items.count == 2)
         guard case .text(let block, let textFrame)? = layer.items.first else {
             Issue.record("Thiếu khối chữ")
             return
         }
         let size = 720 * 0.042
-        #expect(textFrame == OutputLook.defaultCaptionFrame.pixelRect(in: Self.canvas))
+        let r = OutputLook.defaultCaptionFrame.pixelRect(in: Self.canvas)
+        #expect(textFrame.x == r.x && textFrame.width == r.width && textFrame.height == size * block.style.lineHeight)
         #expect(block.style.stroke == TextStroke(color: .black, width: size * 0.06))
         let shadow = TextShadow(color: SceneResolver.captionShadowColor, radius: size * 0.08, offset: .zero)
         #expect(block.style.shadow == shadow)
@@ -237,9 +247,39 @@ struct SceneResolverCaptionTests {
         let texts = harness.stageTexts()
         #expect(!texts.values.contains("Chậm lại"))
         let r = OutputLook.defaultCaptionFrame.pixelRect(in: StageLayout.canvas)
-        for (frame, _) in texts where frame.y >= StageLayout.Region.next.frame.y && frame != r {
+        // Các dòng phụ đề (mỗi dòng một khối, TP.5) nằm trọn trong vùng phụ đề; chữ khác dưới vùng trang kế phải ở
+        // trên vùng phụ đề.
+        func isCaptionLine(_ frame: PixelRect) -> Bool {
+            frame.y >= r.y - 1e-6 && frame.y + frame.height <= r.y + r.height + 1e-6 && frame.x >= r.x - 1e-6
+                && frame.x + frame.width <= r.x + r.width + 1e-6
+        }
+        for (frame, _) in texts where frame.y >= StageLayout.Region.next.frame.y && !isCaptionLine(frame) {
             #expect(frame.y + frame.height <= r.y)
         }
         #expect(captionLayer(harness.program) == nil)
+    }
+
+    @Test("Mục dòng phụ đề: vùng rất thấp chia đều, vùng rỗng, cỡ 0, giãn dòng hỏng không sập và không tràn vùng")
+    func captionLineItemEdges() {
+        let style = ResolvedTextStyle(
+            fontFamily: "Inter", fontWeight: 400, fontSize: 30, color: .white, alignment: .center,
+            verticalAlignment: .middle, lineHeight: 1.2, letterSpacing: 0, stroke: .none, shadow: .none, box: .none)
+        let low = PixelRect(x: 10, y: 100, width: 500, height: 20)
+        let items = SceneResolver.captionLineItems(["Một", "Hai"], style: style, frame: low)
+        #expect(items.count == 2)
+        for case .text(_, let frame) in items {
+            #expect(frame.y >= low.y && frame.y + frame.height <= low.y + low.height + 1e-9)
+            #expect(frame.height == 10)
+        }
+        let narrow = PixelRect(x: 0, y: 0, width: 0, height: 50)
+        #expect(SceneResolver.captionLineItems(["Một"], style: style, frame: narrow).isEmpty)
+        #expect(SceneResolver.captionLineItems([], style: style, frame: low).isEmpty)
+        var zero = style
+        zero.fontSize = 0
+        #expect(SceneResolver.captionLineItems(["Một"], style: zero, frame: low).isEmpty)
+        var broken = style
+        broken.lineHeight = .nan
+        let fallback = SceneResolver.captionLineItems(["Một"], style: broken, frame: low)
+        #expect(fallback.count == 1)
     }
 }

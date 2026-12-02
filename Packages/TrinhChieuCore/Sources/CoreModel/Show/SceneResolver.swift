@@ -582,8 +582,30 @@ import Foundation
             text.verticalAlignment = .bottom
             autoFit = AutoFit(mode: .shrink, minScale: 0.7)
         }
-        items.append(.text(TextBlock(string: string, style: text, autoFit: autoFit), frame: textFrame))
+        if style == .block {
+            items.append(.text(TextBlock(string: string, style: text, autoFit: autoFit), frame: textFrame))
+        } else {
+            items += captionLineItems(lines, style: text, frame: textFrame)
+        }
         return RenderLayer(kind: .message, contentID: contentID, items: items)
+    }
+
+    /// Dải ngang và Chữ viền: mỗi dòng một mục chữ riêng (TP.5), để lõi dựng hình vẽ và giữ đệm theo từng dòng; dòng
+    /// không đổi thì không phải vẽ lại. Ô mỗi dòng cao cỡ chữ nhân giãn dòng, cả nhóm căn giữa dọc trong vùng nên hình
+    /// trùng cách nối dòng trước đây; vùng thấp hơn tổng chiều cao thì chia đều; chữ quá dài co tới 70%.
+    static func captionLineItems(_ lines: [String], style: ResolvedTextStyle, frame: PixelRect) -> [RenderItem] {
+        let texts = lines.map { $0.precomposedStringWithCanonicalMapping }
+        guard !texts.isEmpty, frame.width > 0, frame.height > 0 else { return [] }
+        let lineHeight = style.lineHeight.isFinite && style.lineHeight > 0 ? style.lineHeight : 1
+        let natural = style.fontSize * lineHeight
+        let box = natural.isFinite && natural > 0 ? min(natural, frame.height / Double(texts.count)) : 0
+        guard box > 0 else { return [] }
+        let top = frame.y + (frame.height - box * Double(texts.count)) / 2
+        let fit = AutoFit(mode: .shrink, minScale: 0.7)
+        return texts.enumerated().map { index, line in
+            let lineFrame = PixelRect(x: frame.x, y: top + box * Double(index), width: frame.width, height: box)
+            return .text(TextBlock(string: line, style: style, autoFit: fit, maxLines: 1), frame: lineFrame)
+        }
     }
 
     /// Chữ trang kế; ở trang cuối của mục thì "Tiếp theo: <tiêu đề mục kế>" của chương trình.
