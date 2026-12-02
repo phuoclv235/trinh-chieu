@@ -39,6 +39,8 @@
 | Tắt tiếng media đang phát, hình vẫn chạy | Tắt tiếng | `setMediaMuted` | Mute |
 | Chặn sửa chương trình đang chạy trong buổi nhóm | Khoá khi đang nhóm | `isLocked`, `setLocked` | Lock, Show mode |
 | Tệp ghi trạng thái buổi nhóm để mở lại đúng chỗ sau khi thoát đột ngột | Sổ trạng thái | `ShowJournal`, `ShowSnapshot` | Show state journal, crash recovery |
+| Nhật ký cục bộ các lần Hệ thống đứng, khựng, thoát không sạch; không gửi đi đâu | Nhật ký sự cố | `IncidentLog`, `IncidentRecord` | Crash log, telemetry, báo cáo lỗi |
+| Nhãn việc nặng đang chạy trên luồng chính, ghi kèm sự cố | Dấu việc | `ActivityMarker` | Breadcrumb, nhãn hoạt động |
 | Mở sau nhiều lần thoát đột ngột liền nhau: không tự khôi phục, người trực tự quyết | Chế độ an toàn | `RecoveryDecision.safeMode` | Safe mode |
 | Quét chương trình và máy trước giờ nhóm, liệt kê thứ sẽ hỏng kèm cách sửa | Kiểm tra trước buổi nhóm | `Preflight`, `PreflightReport` | Preflight, pre-service check |
 | Một dòng trong kết quả kiểm tra trước buổi nhóm (Chặn, Nên sửa, Biết thôi) | Điểm cần xem | `PreflightFinding` | Issue, warning |
