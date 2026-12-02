@@ -368,7 +368,8 @@ struct ClaudeTranslatorTests {
     @Test("Phiên phụ đề với bộ dịch mất mạng: không ném lỗi, không treo, không có dòng dịch")
     func sessionSurvivesNetworkFailure() async {
         let transport = FakeTransport([], fallback: .failure(.notConnectedToInternet))
-        let translator = makeTranslator(transport, offline: 60)
+        // Một yêu cầu một lúc: các cụm sau chờ hàng, tới lượt thì thấy đang mất mạng và không gửi.
+        let translator = makeTranslator(transport, maxConcurrent: 1, offline: 60)
         let clock = FakeCaptionClock()
         let session = CaptionSession(
             configuration: CaptionSessionConfiguration(targets: [.english]), translator: translator,
