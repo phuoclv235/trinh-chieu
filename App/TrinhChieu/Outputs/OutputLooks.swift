@@ -33,9 +33,24 @@ extension AppEnvironment {
         return true
     }
 
-    /// `⌃⌥1` đến `⌃⌥9` và dải nút Cảnh: đổi đầu ra chính sang cảnh thứ `index` của ``availableLooks(for:)``.
+    /// Cảnh trên dải Cảnh: các cảnh bạn tick, theo thứ tự của ``availableLooks(for:)``.
+    func stripLooks() -> [OutputLook] {
+        let hidden = settings.value.hiddenStripLooks
+        return availableLooks(for: .program).filter { !hidden.contains($0.id) }
+    }
+
+    /// Tick hoặc bỏ tick một cảnh trên dải Cảnh.
+    func setLookOnStrip(_ lookID: UUID, visible: Bool) {
+        if visible {
+            settings.value.hiddenStripLooks.remove(lookID)
+        } else {
+            settings.value.hiddenStripLooks.insert(lookID)
+        }
+    }
+
+    /// `⌃⌥1` đến `⌃⌥9` và dải nút Cảnh: đổi đầu ra chính sang cảnh thứ `index` của ``stripLooks()``.
     @discardableResult func switchLook(at index: Int) -> Bool {
-        let looks = availableLooks(for: .program)
+        let looks = stripLooks()
         guard looks.indices.contains(index) else { return false }
         return setOutputLook(.program, lookID: looks[index].id)
     }

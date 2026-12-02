@@ -45,6 +45,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var broadcastWindow: BroadcastWindowSettings
     /// Nguồn Zoom: vùng cắt, cửa sổ đã chọn (TZ.3).
     var zoomSource: ZoomSourceSettings
+    /// Cảnh bạn bỏ tick ở dải Cảnh của chế độ Trực tiếp. Lưu cảnh ẩn (không lưu cảnh hiện) để cảnh mới tạo tự hiện.
+    var hiddenStripLooks: Set<UUID>
 
     init(
         libraryPath: String? = nil, outputAssignments: [OutputAssignment] = [], audioOutputDeviceID: String? = nil,
@@ -68,6 +70,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.zoomSource = zoomSource
         self.bilingualTranslation = nil
         self.textTemplates = []
+        self.hiddenStripLooks = []
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -91,6 +94,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         zoomSource = field(.zoomSource, defaults.zoomSource)
         bilingualTranslation = field(.bilingualTranslation, defaults.bilingualTranslation)
         textTemplates = field(.textTemplates, defaults.textTemplates)
+        hiddenStripLooks = field(.hiddenStripLooks, defaults.hiddenStripLooks)
     }
 
     /// Thư mục thư viện mặc định.

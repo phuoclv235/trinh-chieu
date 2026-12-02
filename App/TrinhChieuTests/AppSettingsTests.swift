@@ -32,6 +32,7 @@ struct AppSettingsTests {
         settings.assign(.program, toDisplay: "37D8832A-2D66-02CA-B9F7-8F30A301B230", name: "LED")
         settings.outputLooks["program"] = OutputLook.BuiltIn.textCaptions.id
         settings.outputCanvases["program"] = PixelSize(width: 3840, height: 1152)
+        settings.hiddenStripLooks = [OutputLook.BuiltIn.textCaptions.id]
         let data = try JSONEncoder().encode(settings)
         #expect(try JSONDecoder().decode(AppSettings.self, from: data) == settings)
     }
@@ -46,6 +47,7 @@ struct AppSettingsTests {
         #expect(!settings.welcomeDismissed)
         #expect(settings.outputLooks.isEmpty)
         #expect(settings.outputCanvases.isEmpty)
+        #expect(settings.hiddenStripLooks.isEmpty)
     }
 
     @Test("Một trường sai kiểu chỉ trường đó về mặc định, không mất các trường khác")
