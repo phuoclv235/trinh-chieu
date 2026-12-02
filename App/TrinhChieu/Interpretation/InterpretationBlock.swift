@@ -72,6 +72,7 @@ struct InterpretationBlock: View {
         let isOn = environment.show?.state.captions.visible.contains(target) ?? false
         return Button {
             environment.send(.setCaptionsVisible(target, !isOn))
+            controller.refreshOverlay(environment)
         } label: {
             HStack(spacing: 6) {
                 Lamp(style: isOn ? .steady(Palette.ok) : .idle)

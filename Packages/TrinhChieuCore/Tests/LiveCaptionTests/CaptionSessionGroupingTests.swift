@@ -1,0 +1,72 @@
+import Foundation
+import Testing
+
+@testable import LiveCaption
+
+extension SessionHarness {
+    /// Một lời nói liền không dấu câu: mỗi 0,3 giây bản nháp thêm một từ (cùng `id`), `tick` mỗi 0,1 giây tới `until`.
+    func speak(_ words: [String], from start: TimeInterval, until: TimeInterval) async {
+        let id = UUID()
+        var now = start
+        var step = 0
+        while now <= until + 1e-9 {
+            if step % 3 == 0, step / 3 < words.count {
+                let text = words.prefix(step / 3 + 1).joined(separator: " ")
+                await session.ingest(
+                    TranscriptSegment(
+                        id: id, language: .vietnamese, text: text, isFinal: false, startTime: start, endTime: now))
+            }
+            await session.tick()
+            step += 1
+            now = start + Double(step) * 0.1
+            clock.set(now)
+        }
+    }
+}
+
+@Suite("Gom trọn câu trước khi dịch (thử trên Mac 2026-12-02: câu bị cắt vụn)")
+struct CaptionSessionGroupingTests {
+    @Test("Câu nói liền không dấu, cụm chốt sớm tới rời rạc: dịch một lần cả câu khi người nói ngưng")
+    func chunksJoinIntoSentence() async throws {
+        let harness = SessionHarness(targets: [.english]) { $0.stabilizer = .init() }
+        harness.clock.set(1)
+        let words = "bây giờ thì cần nối lại để cài lên máy".split(separator: " ").map(String.init)
+        await harness.speak(words, from: 1, until: 6)
+        await harness.settle()
+        let texts = await harness.translator.requests.map(\.text)
+        #expect(texts == [words.joined(separator: " ")])
+    }
+
+    @Test("Nói liền rất lâu không ngưng: vẫn gửi đi dịch từng đoạn nhiều cụm, không mất từ")
+    func longSpeechCapped() async throws {
+        let harness = SessionHarness(targets: [.english]) { $0.stabilizer = .init() }
+        harness.clock.set(1)
+        let words = (1...24).map { "tiếng\($0)" }
+        await harness.speak(words, from: 1, until: 12)
+        await harness.settle()
+        let texts = await harness.translator.requests.map(\.text)
+        #expect(texts.count >= 2)
+        #expect(texts.joined(separator: " ") == words.joined(separator: " "))
+    }
+
+    @Test("Hai chiều: nhãn bộ nhận dạng là tiếng Việt mà chữ rõ là tiếng Anh: dịch Anh → Việt")
+    func clearTextOverridesLabel() async throws {
+        let harness = SessionHarness(targets: [.vietnamese, .english])
+        await harness.say("I will speak in Vietnamese and then in English.", at: 0, language: .vietnamese)
+        await harness.settle()
+        let request = try #require(await harness.request("I will speak in Vietnamese and then in English."))
+        #expect(request.source == .english && request.target == .vietnamese)
+        #expect(CaptionSession.clearLanguage("Amen.") == nil)
+        #expect(CaptionSession.clearLanguage("Chúng ta hãy cùng cầu nguyện") == .vietnamese)
+    }
+
+    @Test("Lời đáp nói về đầu vào (\"Empty string.\") coi như rỗng; bản dịch ngắn thật thì giữ")
+    func metaRepliesDropped() {
+        for meta in ["Empty string.", "\"\"", "(no speech)", "[inaudible]", "N/A", "Chuỗi rỗng."] {
+            #expect(ClaudeTranslator.isMetaReply(meta), "\(meta)")
+        }
+        for real in ["Nothing.", "Amen.", "Empty tomb.", "Yes", "Thank you."] {
+            #expect(!ClaudeTranslator.isMetaReply(real), "\(real)")
+        }
+    }
+}

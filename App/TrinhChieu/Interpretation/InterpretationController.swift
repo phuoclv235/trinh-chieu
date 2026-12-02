@@ -3,6 +3,7 @@ import AppKit
 import CoreModel
 import Foundation
 import LiveCaption
+import RenderEngine
 import Scripture
 import os
 
@@ -65,7 +66,10 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     @ObservationIgnored private var contextWatcher: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var columnFilter = ColumnFilter()
+    /// Một tệp lời cho cả buổi (thử trên Mac 2026-12-02: mỗi lần đổi chiều, bật lại ra một tệp vụn): giữ qua Tắt, Bật,
+    /// đổi chiều khi vẫn cùng chương trình, trong ngày; đổi chương trình hay sang ngày khác thì mở tệp mới.
     @ObservationIgnored private var transcript: TranscriptLog?
+    @ObservationIgnored private var transcriptKey: String?
 
     /// Bối cảnh buổi nhóm (chủ đề, tên riêng, thuật ngữ) của chương trình đang mở, ghép vào lời nhắc có lưu đệm của
     /// bộ dịch trên nền lời nhắc Tin Lành chung (Phuoc 2026-12-02: bối cảnh gắn với từng Chương trình). Lưu theo `id`
@@ -127,6 +131,20 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     static let liveLimits = DraftStabilizer.Limits(
         stableFor: 0.8, minWords: 7, maxWords: 20, maxHold: 2.1, silence: 0.7)
 
+    /// Tệp lời của buổi: dùng lại tệp đang mở nếu cùng chương trình và cùng ngày, ghi dấu bật lại ngay trong tệp.
+    private func openTranscript(_ environment: AppEnvironment) -> TranscriptLog? {
+        let day = Calendar.current.startOfDay(for: Date()).timeIntervalSince1970
+        let key = "\(Self.contextKey(environment.activePlan?.id))|\(day)"
+        if let transcript, transcriptKey == key {
+            transcript.mark("Bật phiên dịch: \(direction.title)")
+            return transcript
+        }
+        transcript?.finish()
+        transcript = TranscriptLog.start(direction: direction.title, eventContext: eventContext)
+        transcriptKey = key
+        return transcript
+    }
+
     func toggle(_ environment: AppEnvironment) {
         if isRunning { stop() } else { start(environment) }
     }
@@ -145,15 +163,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
         environment.send(.setCaptionsRunning(true))
         columnFilter = ColumnFilter()
-        // Hai chiều: khối Hai cột trên đầu ra chính và cửa sổ phát; một chiều thì trả về kiểu Khối.
-        for target in [OutputTarget.program, .broadcast] {
-            let current = environment.show?.state.captions.style(for: target)
-            if direction == .both {
-                environment.send(.setCaptionStyle(target, .columns))
-            } else if current == .columns {
-                environment.send(.setCaptionStyle(target, .block))
-            }
-        }
+        applyCaptionStyles(environment)
 
         let secrets = KeychainSecrets()
         let origin = Date()
@@ -161,8 +171,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             secrets: secrets, connector: URLSessionWebSocketConnector(), origin: origin)
         let translator = ClaudeTranslator(
             configuration: ClaudeTranslatorConfiguration(eventContext: eventContext), secrets: secrets)
-        let transcript = TranscriptLog.start(direction: direction.title, eventContext: eventContext)
-        self.transcript = transcript
+        let transcript = openTranscript(environment)
         let settings = InterpretationSettings(
             spokenLanguages: direction.spoken,
             outputLanguages: Dictionary(
@@ -181,6 +190,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                         }
                         transcript?.record(frame)
                         let result = environment.send(.updateCaptions(self.columnFilter.apply(frame)))
+                        self.refreshOverlay(environment)
                         interpretationLog.debug(
                             "Khung phụ đề: \(frame.lines.mapValues(\.count), privacy: .public) → \(String(describing: result), privacy: .public)"
                         )
@@ -207,6 +217,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                     await engine.session.update(slideContext: context)
                     interpretationLog.notice("Bối cảnh trang: \(context?.characterCount ?? 0) ký tự")
                 }
+                self?.refreshOverlayIfMoved(environment)
                 try? await Task.sleep(for: .milliseconds(300))
                 if self == nil { return }
             }
@@ -305,10 +316,79 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
         engine = nil
         translator = nil
-        transcript?.finish()
-        transcript = nil
+        transcript?.pause("Tắt phiên dịch")
         environment?.send(.setCaptionsRunning(false))
         environment?.send(.clearCaptions)
+        overlay.clear()
+    }
+
+    // MARK: - Lớp hiệu ứng phụ đề
+
+    /// Hai chiều trên LED dùng lớp hiệu ứng (kính, chữ hiện dần, đẩy mượt); tắt thì về Hai cột vẽ thường. Nhớ qua các
+    /// lần mở; là đường lùi nếu lớp hiệu ứng có vấn đề trên máy thật.
+    var usesOverlay = UserDefaults.standard.object(forKey: InterpretationController.overlayKey) as? Bool ?? true {
+        didSet {
+            guard usesOverlay != oldValue else { return }
+            UserDefaults.standard.set(usesOverlay, forKey: Self.overlayKey)
+            if isRunning, let environment {
+                applyCaptionStyles(environment)
+                refreshOverlay(environment)
+            }
+        }
+    }
+    static let overlayKey = "interpretation.overlay"
+    @ObservationIgnored private let overlay = CaptionOverlay()
+
+    /// Hai chiều: đầu ra chính dùng lớp hiệu ứng (hoặc Hai cột), cửa sổ phát dùng Hai cột; một chiều thì trả về Khối.
+    private func applyCaptionStyles(_ environment: AppEnvironment) {
+        for target in [OutputTarget.program, .broadcast] {
+            let current = environment.show?.state.captions.style(for: target)
+            if direction == .both {
+                let style: CaptionStyle = target == .program && usesOverlay ? .overlay : .columns
+                if current != style { environment.send(.setCaptionStyle(target, style)) }
+            } else if current == .columns || current == .overlay {
+                environment.send(.setCaptionStyle(target, .block))
+            }
+        }
+    }
+
+    /// Vẽ lại lớp hiệu ứng theo phụ đề hiện tại của đầu ra chính (gọi sau mỗi khung phụ đề và khi bật tắt phụ đề).
+    func refreshOverlay(_ environment: AppEnvironment) {
+        guard let show = environment.show, let engine = environment.engine, let provider = environment.content else {
+            overlay.clear()
+            return
+        }
+        let state = show.state
+        guard isRunning, state.captions.isRunning, state.captions.style(for: .program) == .overlay else {
+            overlay.clear()
+            return
+        }
+        let columns = state.captions.columns(for: .program)
+        let placement = SceneResolver().captionPlacement(for: .program, state: state, provider: provider)
+        overlayPlacement = placement.map { OverlayPlacement(frame: $0.frame, canvas: $0.canvas) }
+        overlay.update(
+            vietnamese: columns.vietnamese, english: columns.english,
+            placement: state.captions.visible.contains(.program) ? placement : nil,
+            on: engine.overlayHosts(for: .program))
+    }
+
+    /// Vùng phụ đề lần vẽ lớp hiệu ứng gần nhất.
+    private struct OverlayPlacement: Equatable {
+        var frame: PixelRect
+        var canvas: PixelSize
+    }
+
+    @ObservationIgnored private var overlayPlacement: OverlayPlacement?
+
+    /// Đổi cảnh đầu ra hay khung vẽ khi phụ đề đang hiện: vẽ lại lớp hiệu ứng ở vùng mới, không chờ khung phụ đề sau.
+    private func refreshOverlayIfMoved(_ environment: AppEnvironment) {
+        guard isRunning, let show = environment.show, let provider = environment.content,
+            show.state.captions.style(for: .program) == .overlay
+        else { return }
+        let placement = SceneResolver().captionPlacement(for: .program, state: show.state, provider: provider)
+        if placement.map({ OverlayPlacement(frame: $0.frame, canvas: $0.canvas) }) != overlayPlacement {
+            refreshOverlay(environment)
+        }
     }
 
     /// Hỏi khoá qua hộp thoại, lưu vào Keychain.
@@ -331,7 +411,6 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Hỏi bối cảnh buổi nhóm (chủ đề, tên riêng, thuật ngữ) bằng ô nhiều dòng; áp ngay cả khi đang dịch.
     /// Trao mic cho người khác: bộ dịch quên ngữ cảnh, phong cách của người trước, ghi dấu vào tệp lời.
     func newSpeaker() {
         guard isRunning, let engine else { return }
@@ -339,6 +418,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         Task { await engine.session.newSpeaker() }
     }
 
+    /// Hỏi bối cảnh buổi nhóm (chủ đề, tên riêng, thuật ngữ) bằng ô nhiều dòng; áp ngay cả khi đang dịch.
     func askEventContext(_ environment: AppEnvironment) {
         syncEventContext(environment)
         let alert = NSAlert()

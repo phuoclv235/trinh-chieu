@@ -36,6 +36,7 @@ public final class RenderEngine {
         let loop: RenderLoop
         /// Màn chứa đầu ra; `nil` với cửa sổ phát (không gỡ khi rút màn).
         let screenNumber: UInt32?
+        let role: OutputRole
     }
 
     /// Tần số của cửa sổ phát: phần mềm họp gửi tối đa 30 khung/giây.
@@ -112,7 +113,8 @@ public final class RenderEngine {
             audible: true,
             onDemand: true
         )
-        displays[id] = DisplayOutput(window: window, loop: loop, screenNumber: Self.screenNumber(screen))
+        displays[id] = DisplayOutput(
+            window: window, loop: loop, screenNumber: Self.screenNumber(screen), role: role)
         window.show()
         loop.start()
     }
@@ -145,7 +147,7 @@ public final class RenderEngine {
             audible: false,
             onDemand: true
         )
-        displays[id] = DisplayOutput(window: window, loop: loop, screenNumber: nil)
+        displays[id] = DisplayOutput(window: window, loop: loop, screenNumber: nil, role: role)
         window.show()
         loop.start()
         return window
@@ -179,6 +181,16 @@ public final class RenderEngine {
         guard let output = displays.removeValue(forKey: id) else { return }
         output.loop.stop()
         output.window.close()
+    }
+
+    /// Lớp gốc của các cửa sổ đầu ra màn hình (không gồm cửa sổ phát) đang mang vai `role`, để ứng dụng gắn lớp phủ
+    /// Core Animation lên trên hình (lớp hiệu ứng phụ đề). Lớp phủ do macOS ghép, không qua vòng vẽ Metal. Đầu ra
+    /// gắn lại (rút, cắm màn) là lớp mới: người gọi kiểm lại mỗi lần cập nhật.
+    public func overlayHosts(for role: OutputRole) -> [CALayer] {
+        displays.values.compactMap { output in
+            guard output.role == role, output.screenNumber != nil else { return nil }
+            return output.window.metalLayer
+        }
     }
 
     /// Gửi cảnh mới cho một vai. Không chặn: vòng vẽ lấy cảnh mới nhất ở khung kế tiếp.
