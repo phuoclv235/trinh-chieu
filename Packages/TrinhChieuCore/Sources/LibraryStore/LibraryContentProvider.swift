@@ -120,6 +120,10 @@ import Scripture
         store.presentations[id]
     }
 
+    public func macro(_ id: UUID) -> Macro? {
+        store.macros[id]
+    }
+
     /// Tra qua bảng ngược dựng một lần cho cả thư viện; ``libraryDidChange(_:)`` bỏ bảng để dựng lại. Kết quả trong
     /// bảng được kiểm lại với bản đang có trong kho, nên một lần lưu chưa kịp báo thay đổi không làm trả về chủ cũ.
     public func presentationID(containingSlide slideID: UUID) -> UUID? {

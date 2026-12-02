@@ -1,0 +1,2 @@
+minor
+Trang chiếu tự làm việc của nó khi lên màn (TD.4, phần lõi): hành động theo trang chạy theo thứ tự trong một lần bấm, một lần xuất cảnh, hành động lỗi bị bỏ qua có cảnh báo; tự sang trang sau N giây hoặc về trang đầu của mục (vòng lặp thông báo), bấm tay hay F1 huỷ, Đóng băng tạm dừng rồi chạy tiếp phần còn lại, không dồn trang khi máy nghẽn; Thao tác nhanh chạy bằng một lệnh; chiếu "trần" không chạy hành động và công tắc tổng trong thiết lập trình chiếu; nhật ký đánh dấu sự kiện do trang gây ra; mở lại sau crash giữ hẹn giờ ở trạng thái tạm dừng.
