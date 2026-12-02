@@ -2641,6 +2641,26 @@
         }
       }
     },
+    "Loop when it ends": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lặp khi phát hết"
+          }
+        }
+      }
+    },
+    "Loops when it ends. Click to stop on the last frame.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát hết thì lặp lại. Bấm để dừng ở khung cuối."
+          }
+        }
+      }
+    },
     "Lost the picture from Zoom; holding the last frame.": {
       "localizations": {
         "vi": {
@@ -4917,6 +4937,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dừng gõ 0,4 giây là lưới trang cập nhật; ⌘Z hoàn tác cả lần khớp."
+          }
+        }
+      }
+    },
+    "Stops on the last frame. Click to loop.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát hết thì dừng ở khung cuối. Bấm để lặp."
           }
         }
       }

@@ -1,6 +1,7 @@
 import CoreModel
 import Foundation
 import LibraryStore
+import os
 
 /// Thao tác của khung Media và dải lớp (T1.17). Mọi thao tác lên màn đi qua ``AppEnvironment/send(_:)``.
 extension AppEnvironment {
@@ -71,5 +72,34 @@ extension AppEnvironment {
         }
         board.setPinned(pinned)
         library.save(board)
+    }
+}
+
+// MARK: - Khi phát hết (T1.19)
+
+extension AppEnvironment {
+    /// Video đang đặt Lặp khi phát hết (thiết lập của media hoặc mặc định).
+    func isLooping(_ info: MediaAssetInfo) -> Bool {
+        info.effectiveEndAction == .loop
+    }
+
+    /// Nút lặp trên thẻ video: bật là Lặp, tắt là Dừng ở khung cuối. Lưu vào media; clip đang lên màn theo ngay.
+    func toggleLoop(_ info: MediaAssetInfo) {
+        guard info.kind == .video, let library, show?.state.isLocked != true else { return }
+        let action: EndAction = isLooping(info) ? .hold : .loop
+        var updated = info
+        updated.endAction = action
+        if let state = show?.state {
+            if state.backgroundOverride == info.id { send(.setLayerEndAction(.background, action)) }
+            if state.overlayMedia == info.id { send(.setLayerEndAction(.overlay, action)) }
+        }
+        Task {
+            do {
+                try await library.updateMediaInfo(updated)
+            } catch {
+                Logger(subsystem: "app.trinhchieu", category: "Media").error(
+                    "Không lưu được Khi phát hết: \(String(describing: error), privacy: .public)")
+            }
+        }
     }
 }

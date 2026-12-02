@@ -311,6 +311,12 @@ struct MediaCard: View {
                             )
                     }
                 }
+                .overlay(alignment: .bottomLeading) {
+                    if info.kind == .video && !isMissing {
+                        LoopToggle(isOn: environment.isLooping(info)) { environment.toggleLoop(info) }
+                            .padding(6)
+                    }
+                }
                 .overlay(alignment: .topLeading) {
                     if environment.isQuickPinned(info.id) {
                         Image(systemName: "pin.fill")
@@ -351,6 +357,13 @@ struct MediaCard: View {
                 .disabled(isMissing)
             Button("Send to overlay") { environment.putMedia(info.id, on: .overlay) }
                 .disabled(isMissing)
+            if info.kind == .video {
+                Toggle(
+                    "Loop when it ends",
+                    isOn: Binding(get: { environment.isLooping(info) }, set: { _ in environment.toggleLoop(info) })
+                )
+                .disabled(isMissing)
+            }
             Divider()
             if environment.isQuickPinned(info.id) {
                 Button("Unpin from the quick board") { environment.toggleQuickPin(info.id, layer: .background) }
@@ -719,5 +732,33 @@ private struct AudioRow: View {
         .help(Text(verbatim: info.originalName) + Text(verbatim: " · ") + Text("⌥-click to add to the queue"))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isPlaying ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// Nút lặp trên thẻ video (T1.19): sáng là Lặp, tối là Dừng ở khung cuối.
+private struct LoopToggle: View {
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: isOn ? "repeat" : "arrow.right.to.line")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(isOn ? Palette.onAccent : Palette.text)
+                .frame(width: 24, height: 20)
+                .background(
+                    RoundedRectangle(cornerRadius: 4).fill(isOn ? Palette.accent : Palette.bgStage.opacity(0.85))
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(
+            Text(
+                isOn
+                    ? "Loops when it ends. Click to stop on the last frame." : "Stops on the last frame. Click to loop."
+            )
+        )
+        .accessibilityLabel(Text("Loop when it ends"))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
