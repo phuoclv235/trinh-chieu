@@ -72,13 +72,14 @@ public struct PreflightContent: Sendable {
         translations: Set<String>? = nil, plannedEnd: String? = nil
     ) -> PreflightContent {
         var items: [Item] = []
+        // Chỉ tra theo mục của chương trình đã lưu khi bản đang kiểm đúng là bản đã lưu; bản đang soạn khác bản lưu
+        // (hay chưa lưu) thì tra thẳng theo nội dung của mục, để không kiểm nhầm bản cũ.
+        let saved = provider.plan(plan.id) == plan
         for (index, item) in plan.items.enumerated() {
             var sequence: SlideSequence?
             if item.isLiveable {
-                // Chương trình chưa lưu vào thư viện (đang soạn) thì tra thẳng theo nội dung của mục.
-                sequence =
-                    provider.sequence(for: .planItem(planID: plan.id, itemID: item.id))
-                    ?? item.preflightSource.flatMap { provider.sequence(for: $0) }
+                let byItem = saved ? provider.sequence(for: .planItem(planID: plan.id, itemID: item.id)) : nil
+                sequence = byItem ?? item.preflightSource.flatMap { provider.sequence(for: $0) }
             }
             var media: [MediaUse] = []
             var seen: Set<MediaID> = []

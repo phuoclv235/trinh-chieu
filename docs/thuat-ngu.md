@@ -39,6 +39,8 @@
 | Mở sau nhiều lần thoát đột ngột liền nhau: không tự khôi phục, người trực tự quyết | Chế độ an toàn | `RecoveryDecision.safeMode` | Safe mode |
 | Quét chương trình và máy trước giờ nhóm, liệt kê thứ sẽ hỏng kèm cách sửa | Kiểm tra trước buổi nhóm | `Preflight`, `PreflightReport` | Preflight, pre-service check |
 | Một dòng trong kết quả kiểm tra trước buổi nhóm (Chặn, Nên sửa, Biết thôi) | Điểm cần xem | `PreflightFinding` | Issue, warning |
+| Giá trị sống đặt vào ô chữ bằng thẻ `{{…}}`: giờ, đếm ngược, đồng hồ, video còn lại, mục kế tiếp | Chữ động | `DynamicText` | Dynamic text, text token |
+| Một trong bốn đồng hồ của người trực: đếm ngược, đếm ngược tới giờ, đếm lên | Đồng hồ | `TimerState`, `TimerSetup` | Timer, stopwatch |
 | Lớp không hình phát một bản nhạc, độc lập với các lớp hình | Lớp Âm thanh | `AudioLayerState`, `playAudio`, `stopAudio` | Audio layer, Audio bin |
 | Bản nhạc gắn với một mục chương trình (nhạc đệm, bài thu sẵn), có thể tự phát khi lên màn | Nhạc của mục | `PlanItemAudio` | Slide audio, Item soundtrack |
 | Danh sách bản chờ phát sau bản đang phát ở lớp Âm thanh | Hàng chờ | `audioQueue`, `setAudioQueue` | Playlist, Up next |

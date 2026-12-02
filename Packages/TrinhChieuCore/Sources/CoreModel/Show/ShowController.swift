@@ -48,6 +48,10 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored public private(set) var lastBroadcastPublished: RenderScene?
     /// Cảnh màn hình nhắc của lần dựng cuối, chưa đóng số `revision`; dùng để biết nhịp đồng hồ có đổi gì không.
     @ObservationIgnored private var lastResolvedStage: RenderScene?
+    /// Cảnh đầu ra chính và cửa sổ phát của lần dựng cuối, bỏ chuyển cảnh: nhịp đồng hồ so để biết chữ động (TD.5)
+    /// có thật sự đổi chữ không.
+    @ObservationIgnored private var lastResolvedProgram: RenderScene?
+    @ObservationIgnored private var lastResolvedBroadcast: RenderScene?
     @ObservationIgnored private var revision: UInt64 = 0
     /// Chuyển cảnh riêng cho lần xuất ngay sau lệnh xoá (TD.3): mờ chéo theo thời lượng xoá, hoặc cắt. Dùng một lần.
     @ObservationIgnored private var pendingTransition: TransitionSpec?
@@ -127,9 +131,18 @@ public enum IgnoreReason: Sendable, Equatable {
             // Nhạc đang phát: sổ ghi lại định kỳ để vị trí khi mở lại sát lúc crash.
             journal.record(state)
         }
-        let publication = resolver.resolve(state: state, provider: provider, now: clock.now)
-        guard publication.stage != lastResolvedStage else {
+        var publication = resolver.resolve(state: state, provider: provider, now: clock.now)
+        // Chữ động (TD.5): chỉ xuất lại khi chuỗi kết quả thật sự đổi; cảnh không có thẻ thì giống hệt lần trước.
+        let outputsChanged =
+            Self.withoutTransition(publication.program) != lastResolvedProgram
+            || Self.withoutTransition(publication.broadcast) != lastResolvedBroadcast
+        guard outputsChanged || publication.stage != lastResolvedStage else {
             return
+        }
+        if outputsChanged {
+            // Đồng hồ nhảy số luôn cắt, không mờ chéo.
+            publication.program.transition = .cut
+            publication.broadcast.transition = .cut
         }
         deliver(publication)
     }
@@ -194,7 +207,54 @@ public enum IgnoreReason: Sendable, Equatable {
             return applyAudio(command)
         case .setLayerMedia(let layer, let media):
             return setLayerMedia(layer, media: media)
+        case .setTimer, .startTimer, .pauseTimer, .resetTimer:
+            return applyTimer(command)
         }
+    }
+
+    // MARK: - Đồng hồ
+
+    /// Lệnh Đồng hồ (TD.5). Đóng băng và Tập dượt không chặn: đồng hồ là công cụ của người trực, hình trên đầu ra vẫn
+    /// đứng khi đóng băng. Lần xuất sau lệnh là cắt, không mờ chéo.
+    private func applyTimer(_ command: ShowCommand) -> CommandResult {
+        let now = clock.now
+        switch command {
+        case .setTimer(let slot, let setup):
+            guard TimerState.slots.contains(slot), let valid = setup.validated else {
+                return .ignored(.notFound)
+            }
+            state.timers[slot] = TimerState(setup: valid)
+        case .startTimer(let slot):
+            guard TimerState.slots.contains(slot), var timer = state.timers[slot] else {
+                return .ignored(.notFound)
+            }
+            guard !timer.isRunning else {
+                return .ignored(.nothingLive)
+            }
+            timer.startedAt = now
+            state.timers[slot] = timer
+        case .pauseTimer(let slot):
+            guard TimerState.slots.contains(slot), var timer = state.timers[slot] else {
+                return .ignored(.notFound)
+            }
+            guard timer.isRunning else {
+                return .ignored(.nothingLive)
+            }
+            timer.accumulated = timer.elapsed(at: now)
+            timer.startedAt = nil
+            state.timers[slot] = timer
+        case .resetTimer(let slot):
+            guard TimerState.slots.contains(slot), var timer = state.timers[slot] else {
+                return .ignored(.notFound)
+            }
+            timer.startedAt = nil
+            timer.accumulated = 0
+            state.timers[slot] = timer
+        default:
+            return .ignored(.notLiveable)
+        }
+        pendingTransition = .cut
+        return .applied
     }
 
     // MARK: - Ghim media (khung Media)
@@ -782,6 +842,8 @@ public enum IgnoreReason: Sendable, Equatable {
     /// và xem trước vẫn cập nhật.
     private func deliver(_ resolved: ScenePublication) {
         lastResolvedStage = resolved.stage
+        lastResolvedProgram = Self.withoutTransition(resolved.program)
+        lastResolvedBroadcast = Self.withoutTransition(resolved.broadcast)
         let publication = stamped(resolved)
         if state.isFrozen || state.isRehearsal {
             let program = lastProgramPublished ?? heldEmptyProgram(canvas: publication.program.canvasSize)
@@ -809,6 +871,14 @@ public enum IgnoreReason: Sendable, Equatable {
         result.broadcast.revision = revision
         result.stage.revision = revision
         return result
+    }
+
+    /// Cảnh để so nội dung: bỏ chuyển cảnh và số `revision`.
+    private static func withoutTransition(_ scene: RenderScene) -> RenderScene {
+        var copy = scene
+        copy.transition = .cut
+        copy.revision = 0
+        return copy
     }
 
     private func heldEmptyProgram(canvas: PixelSize) -> RenderScene {
