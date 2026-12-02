@@ -37,6 +37,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-01 | "Đồng ý 3 khung" (ngưỡng bấm thẻ lên màn) | Tiêu chí 2 của `plans/giai-doan-0-1/T1.8-dieu-khien-truc-tiep.md` đã sửa thành dưới 3 khung |
 | 2026-12-02 | "1920" (màn điều khiển), "Duyệt A, giao diện có thể co giãn bề rộng các khung" | Mẫu T1.17 duyệt bố trí A (hai khung cạnh nhau) cho màn điều khiển 1920; B là dự phòng khi cửa sổ hẹp. Vạch co giãn giữa hai khung và mép hai cột bên (thêm vào mẫu và đặc tả T1.17 mục 3b). T1.17 PR 2, PR 3 và T1.18 PR 2 mở |
 | 2026-12-02 | "Tới đâu" (hỏi tiến độ bố cục LED), rồi "Tiến trình zoom, AI, rồi bố cục" | Thứ tự ưu tiên: Zoom, rồi phiên dịch AI, rồi bố cục LED. Mục 5: thứ tự các đợt Mac đổi thành 1, 4, 2; TB.2 không đưa lên trước |
+| 2026-12-02 | "đẩy nhanh tiến độ" | Chuỗi phiên dịch chạy song song: thread chuỗi TP nhận TP.3b PR 1b (nối lớp chốt sớm vào phiên), TP.3b PR 2 (bộ dịch Haiku), TP.2 PR 1 và các phần TP sau; thread Zoom làm TP.3b PR 1a rồi dừng phần TP |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -137,7 +138,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [x] TP.7 PR 1 (lõi, Linux) Trang phụ đề trên điện thoại: bộ phát SSE, giao thức, bộ đọc HTTP, trang; không phụ thuộc nhà cung cấp. [Đặc tả](giai-doan-1b/TP.7-trang-phu-de-dien-thoai.md). PR #72 (target `CaptionWeb`, `docs/giao-thuc-phu-de-web.md`, `caption-replay --sse`; HEAD `/events` không mở luồng)
 - [ ] TP.7 PR 2 (Mac, đợt 4): tầng mạng, mã QR, ghép vào phiên dịch
 - [ ] TP.2 Thu tiếng và nhận dạng: Gemini Live sau lớp chốt sớm, bộ chuyển đổi thay được. PR 1 phần thuần (Linux) *Sẵn sàng sau TP.3b PR 1:* [đặc tả](giai-doan-1b/TP.2-thu-tieng-va-nhan-dang.md). PR 2 Mac (đợt 4)
-- [ ] **TP.3b Chốt câu sớm, nhận ngôn ngữ và bộ dịch** (theo kết quả TP.0 2026-12-02: Haiku dịch 0,8 đến 1,6 giây; Gemini chốt câu sau 10 đến 30 giây nên phải tự chốt sớm từ bản nháp). Linux, hai PR; PR 1 chia hai: **PR 1a lõi chốt sớm xong** PR #80 (`DraftStabilizer`, `LanguageGuesser`, `caption-replay --stats`; `stableFor` 0,6, `maxHold` 1,8 để đạt trễ trung vị dưới 1,5 giây), PR 1b nối vào `CaptionSession` và sửa dòng tại chỗ. [Đặc tả](giai-doan-1b/TP.3b-chot-som-va-bo-dich.md)
+- [ ] **TP.3b Chốt câu sớm, nhận ngôn ngữ và bộ dịch** (theo kết quả TP.0 2026-12-02: Haiku dịch 0,8 đến 1,6 giây; Gemini chốt câu sau 10 đến 30 giây nên phải tự chốt sớm từ bản nháp). Linux, hai PR; PR 1 chia hai: **PR 1a lõi chốt sớm xong** PR #80 (`DraftStabilizer`, `LanguageGuesser`, `caption-replay --stats`; `stableFor` 0,6, `maxHold` 1,8 để đạt trễ trung vị dưới 1,5 giây), PR 1b nối vào `CaptionSession` và sửa dòng tại chỗ (đang làm). **PR 2 bộ dịch xong** PR #81 (`ClaudeTranslator`, `HTTPTransport`, `translate-probe`). Lệch đặc tả PR 2: test dùng `HTTPTransport` giả thay `URLProtocol` giả; chi phí nằm ở `ClaudeTranslator.usage` (phiên đã đếm dịch, lỗi, hết giờ). Còn trên Mac: `swift run translate-probe` với khoá thật; đo đầu cuối sau TP.2. [Đặc tả](giai-doan-1b/TP.3b-chot-som-va-bo-dich.md)
 - [ ] TP.4 Giao diện phiên dịch. Mac. *Sau TP.2, TP.3b.* **TP.4m (mẫu bổ sung năm điểm) xong, Phuoc duyệt 2026-12-02 ("đồng ý 3": giữ tên nhà cung cấp trong danh sách, đèn gửi tiếng có chữ "Đang gửi", nhãn "Đã sửa" tự mất sau 10 giây)** (PR #84, `design/README.md` mục TP.4m); PR 3 hết bị chặn bởi mẫu
 - [ ] TP.5 Phụ đề lên đầu ra. Mac. *Sau TP.4, TZ.1 PR 2*
 - [ ] TP.6 Phụ đề gốc của Zoom. Linux, 2 ngày. Đặc tả: `plans/giai-doan-1b/TP.6-phu-de-goc-cua-zoom.md`. *Sau TP.3b PR 2*
@@ -163,7 +164,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi, TD.4 PR 1a, TP.3b PR 1a ► TP.3b PR 1b (đang làm) ► TD.4 PR 1b ► TP.3b PR 2 ► TP.2 PR 1 ► TP.6 ► TR.6 PR 1 ► TD.6 ► TD.7
+Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi, TD.4 PR 1a, TP.3b PR 1a, TP.3b PR 2 ► TP.3b PR 1b (đang làm) ► TD.4 PR 1b ► TP.2 PR 1 ► TP.6 ► TR.6 PR 1 ► TD.6 ► TD.7
 Chuỗi Mac:    đợt 1 (Zoom) ► đợt 4 (phiên dịch AI) ► đợt 2 (bố cục LED, khung Media) ; đợt 3 khi có hội trường (Phuoc 2026-12-02: Zoom, AI, rồi bố cục)
 ```
 
