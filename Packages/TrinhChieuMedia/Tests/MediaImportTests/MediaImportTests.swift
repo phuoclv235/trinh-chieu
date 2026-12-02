@@ -237,6 +237,24 @@ struct MediaProbeTests {
         #expect(applied.pixelSize == PixelSize(width: 1600, height: 900))
     }
 
+    @Test("Ghi có tiếng vào video đọc được (T1.19): clip ngắn có tiếng thì Dừng ở khung cuối; tệp hỏng giữ nguyên")
+    func applyHasAudio() {
+        let video = MediaAssetInfo(
+            id: "abcdefabcdef", kind: .video, originalName: "loi-chung.mp4", fileExtension: "mp4",
+            importedAt: Date(timeIntervalSince1970: 0))
+        let withSound = MediaProbe.apply(MediaProbeResult(duration: 30, hasAudio: true, playable: true), to: video)
+        #expect(withSound.hasAudio == true)
+        #expect(withSound.effectiveEndAction == .hold)
+        let silent = MediaProbe.apply(MediaProbeResult(duration: 20, hasAudio: false, playable: true), to: video)
+        #expect(silent.hasAudio == false)
+        #expect(silent.effectiveEndAction == .loop)
+        #expect(MediaProbe.apply(.unreadable, to: video).hasAudio == nil)
+        let image = MediaAssetInfo(
+            id: "abcdefabcdef", kind: .image, originalName: "a.png", fileExtension: "png",
+            importedAt: Date(timeIntervalSince1970: 0))
+        #expect(MediaProbe.apply(MediaProbeResult(hasAudio: false, playable: true), to: image).hasAudio == nil)
+    }
+
     @Test("Video AVFoundation không đọc được: vẫn trả kết quả, đánh dấu không phát được, không có ảnh thu nhỏ")
     func unplayableVideo() async throws {
         let dir = try TemporaryDirectory()
