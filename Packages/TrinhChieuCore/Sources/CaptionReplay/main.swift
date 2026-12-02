@@ -5,6 +5,9 @@
 // Vào: tệp JSONL, mỗi dòng một TranscriptSegment (không có tệp thì đọc stdin).
 // Ra: JSONL các khung phụ đề trên stdout (mỗi lần khung đổi, kèm giây), bảng thống kê trên stderr.
 // `--sse <vi|en|src>`: thay vào đó in đúng luồng SSE một người xem trang điện thoại nhận (TP.7).
+// `--stabilize`: cho các đoạn qua DraftStabilizer (TP.3b) trước phiên; trường tuỳ chọn `receivedAt` của mỗi dòng là
+// giây đoạn tới (đoạn chốt của Gemini tới muộn hơn `endTime` nhiều). `--stats` in thêm trễ chốt cụm, số cụm mỗi
+// phút, số lần sửa và số địa chỉ Kinh Thánh bị lỡ so với chế độ TP.3a.
 // Không đưa bản chép lời của buổi nhóm thật vào repo.
 
 import CaptionWeb
@@ -16,6 +19,7 @@ let usage = """
     Cách dùng: caption-replay [--targets vi,en] [--mode machine|interleaved]
                               [--translator echo|table:<tệp json>|delay:<giây>]
                               [--bible <thư mục bibles>] [--glossary <tệp json>] [--sse vi|en|src]
+                              [--stabilize] [--stats]
                               [tệp.jsonl]
     """
 
@@ -34,6 +38,8 @@ struct Options {
     var glossary: URL?
     var input: URL?
     var sse: WebLanguage?
+    var stabilize = false
+    var stats = false
 }
 
 func parseOptions(_ arguments: [String]) -> Options {
@@ -67,6 +73,11 @@ func parseOptions(_ arguments: [String]) -> Options {
                 fail("--sse chỉ nhận vi, en hoặc src.")
             }
             options.sse = language
+        case "--stabilize":
+            options.stabilize = true
+        case "--stats":
+            options.stabilize = true
+            options.stats = true
         case "-h", "--help":
             print(usage)
             exit(0)
@@ -178,18 +189,31 @@ do {
     fail("Không đọc được tệp vào: \(error.localizedDescription)")
 }
 
+/// Giây đoạn tới công cụ: trường `receivedAt` nếu có, không thì `endTime`.
+struct Arrival: Decodable {
+    var receivedAt: Double?
+}
+
 let decoder = JSONDecoder()
-var segments: [TranscriptSegment] = []
+var arrivals: [(segment: TranscriptSegment, at: TimeInterval)] = []
 for (number, line) in String(decoding: inputData, as: UTF8.self).split(separator: "\n").enumerated() {
     let trimmed = line.trimmingCharacters(in: .whitespaces)
     guard !trimmed.isEmpty else { continue }
     do {
-        segments.append(try decoder.decode(TranscriptSegment.self, from: Data(trimmed.utf8)))
+        let segment = try decoder.decode(TranscriptSegment.self, from: Data(trimmed.utf8))
+        // Không chốt sớm thì giữ thứ tự theo giờ trong bản chép (`endTime`) như trước; `receivedAt` chỉ có nghĩa với
+        // bản nháp.
+        let received = (try? decoder.decode(Arrival.self, from: Data(trimmed.utf8)))?.receivedAt
+        let arrival = options.stabilize ? received.flatMap { $0.isFinite ? $0 : nil } : nil
+        let at = arrival ?? segment.endTime
+        arrivals.append((segment, at.isFinite ? at : 0))
     } catch {
         fail("Dòng \(number + 1) không phải TranscriptSegment: \(error)")
     }
 }
-segments.sort { $0.endTime < $1.endTime }
+// Sắp xếp ổn định theo lúc tới.
+arrivals = arrivals.enumerated().sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }.map { $0.element }
+let segments = arrivals.map { $0.segment }
 
 let origin = Date(timeIntervalSinceReferenceDate: 0)
 let clock = ReplayClock(origin)
@@ -278,14 +302,8 @@ if let language = options.sse, case .subscribed(let subscription) = await hub.su
     }
 }
 
-var now: TimeInterval = 0
-for segment in segments {
-    while now + 0.25 < segment.endTime {
-        now += 0.25
-        await step(to: now)
-    }
-    now = max(now, segment.endTime)
-    clock.set(origin.addingTimeInterval(now))
+/// Đưa một đoạn đã chốt vào phiên (và lời gốc của trang phụ đề).
+@MainActor func deliver(_ segment: TranscriptSegment) async {
     await session.ingest(segment)
     if viewer != nil, segment.isFinal {
         originals.append(CaptionLine(id: segment.id, text: segment.text, origin: .passthrough, readyAt: clock.now))
@@ -293,12 +311,48 @@ for segment in segments {
         await hub.update(original: originals)
         await printSSE()
     }
+}
+
+var stabilizer = DraftStabilizer(glossary: glossary)
+var stabilizerStats = StabilizerStats()
+
+/// Kết quả của bộ chốt sớm: ghi thống kê, đưa cụm vào phiên.
+@MainActor func handle(_ outputs: [DraftStabilizer.Output], at seconds: TimeInterval) async {
+    for output in outputs {
+        stabilizerStats.record(output, at: seconds)
+        if case .commit(let segment) = output { await deliver(segment) }
+    }
+}
+
+/// Nhịp của bộ chốt sớm: 100 ms; phiên vẫn tick mỗi 0,25 giây.
+let tickInterval = options.stabilize ? 0.1 : 0.25
+var now: TimeInterval = 0
+@MainActor func advance(to seconds: TimeInterval) async {
+    now = seconds
+    if options.stabilize {
+        clock.set(origin.addingTimeInterval(now))
+        await handle(stabilizer.flush(now: now), at: now)
+    }
+    await step(to: now)
+}
+
+for (segment, at) in arrivals {
+    while now + tickInterval < at {
+        await advance(to: now + tickInterval)
+    }
+    now = max(now, at)
+    clock.set(origin.addingTimeInterval(now))
+    if options.stabilize {
+        stabilizerStats.observe(segment, at: now)
+        await handle(stabilizer.ingest(segment, now: now), at: now)
+    } else {
+        await deliver(segment)
+    }
     await step(to: now)
 }
 // Chạy thêm 15 giây giả cho câu cuối và các lời gọi còn dở.
-for _ in 0..<60 {
-    now += 0.25
-    await step(to: now)
+for _ in 0..<Int((15 / tickInterval).rounded()) {
+    await advance(to: now + tickInterval)
 }
 
 if viewer != nil {
@@ -323,4 +377,7 @@ let summary = [
 var report = summary.map { "\($0.0.padding(toLength: 20, withPad: " ", startingAt: 0)) \($0.1)" }
 report.append("Độ trễ trung vị      \(percentile(0.5))")
 report.append("Độ trễ p95           \(percentile(0.95))")
+if options.stats {
+    report += stabilizerStats.report(finals: segments.filter(\.isFinal), duration: max(now - 15, 1))
+}
 FileHandle.standardError.write(Data((report.joined(separator: "\n") + "\n").utf8))

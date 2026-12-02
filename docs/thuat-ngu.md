@@ -61,6 +61,8 @@
 | Dòng chữ lời nói hiện theo thời gian | Phụ đề | `Caption` | Sub, caption |
 | Chữ nhận dạng được bằng ngôn ngữ người nói | Lời gốc | `Transcript` | Transcript, bản ghi |
 | Danh sách cách dịch cố định cho thuật ngữ | Bảng thuật ngữ dịch | `Glossary` | Từ điển |
+| Tự chốt phần lời gốc đã ổn định trong bản nháp nhận dạng, không chờ bộ nhận dạng chốt câu | Chốt sớm | `DraftStabilizer` | Ổn định nháp, chốt tạm |
+| Tự đoán lời gốc là tiếng Việt hay tiếng Anh khi bộ nhận dạng không báo | Nhận ngôn ngữ | `LanguageGuesser` | Phát hiện ngôn ngữ, detect |
 
 ## Phân biệt các từ dễ nhầm
 
