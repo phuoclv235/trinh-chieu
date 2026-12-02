@@ -435,8 +435,10 @@ private struct LookCanvas: View {
                 .padding(4)
         }
         .frame(width: max(1, frame.width * scale), height: max(1, frame.height * scale))
-        .offset(x: frame.x * scale, y: frame.y * scale)
+        // Vùng bấm phải đặt trước `offset`: đặt sau thì vùng bấm nằm ở góc trên trái (chỗ chưa dời), bấm giữa
+        // Nguồn Zoom lại trúng Nền.
         .contentShape(Rectangle())
+        .offset(x: frame.x * scale, y: frame.y * scale)
         .onTapGesture {
             selection = region.id
             focused = true
