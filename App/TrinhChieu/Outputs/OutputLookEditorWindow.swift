@@ -244,7 +244,8 @@ struct OutputLookEditorWindow: View {
                     .frame(height: 24)
                     .background(
                         RoundedRectangle(cornerRadius: Metrics.radius)
-                            .fill(region.id == selectedRegionID ? Palette.accentSoft : Color.clear))
+                            .fill(region.id == selectedRegionID ? Palette.accentSoft : Color.clear)
+                    )
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -476,7 +477,8 @@ private struct LookCanvas: View {
             .fill(Palette.accent)
             .frame(
                 width: guide.axis == .vertical ? 1 : size.width,
-                height: guide.axis == .vertical ? size.height : 1)
+                height: guide.axis == .vertical ? size.height : 1
+            )
             .offset(x: guide.axis == .vertical ? position : 0, y: guide.axis == .vertical ? 0 : position)
             .allowsHitTesting(false)
     }
