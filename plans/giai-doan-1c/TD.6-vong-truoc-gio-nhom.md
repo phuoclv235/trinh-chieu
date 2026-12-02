@@ -57,7 +57,9 @@ public enum PreServiceLoop {
 - Test: dựng vòng từ 0, 1, 50 media; video không có thời lượng; trang cuối quay về đầu; ba hành vi tới giờ, mỗi cái đúng một lần; bấm tay trước giờ thì tới giờ không làm gì (đã rời mục); chương trình khác ngày; đồng hồ nhảy; đóng băng đúng lúc tới giờ; khứ hồi tệp có và không có trường mới; ảnh chụp cảnh hiện có không đổi; độ phủ `CoreModel/Show` không dưới 90.
 - `docs/thuat-ngu.md`: "Vòng trước giờ nhóm | `PreServiceLoop`". `.changes/td6-loi-vong-truoc-gio-nhom.md` (`minor`).
 
-## 4. PR 2 (Mac): giao diện (cần mẫu `design/` được Phuoc duyệt)
+## 4. PR 2 (Mac): giao diện (mẫu đã được Phuoc duyệt 2026-12-02, "Đồng ý 5")
+
+**Quyết định của Phuoc khi duyệt mẫu** (`design/README.md` mục TD.7 và TD.6): tới giờ nhóm chỉ hiện cảnh báo vàng nhẹ ở màn điều khiển, không có tiếng chuông; mỗi ảnh mặc định 8 giây **và chỉnh riêng được từng ảnh** (ô số giây ở mỗi dòng của hộp thoại, sửa được cả sau khi tạo, ở bảng thuộc tính của trang). Hệ quả cho lõi: `PreServiceLoop.Entry` cần thêm `holdSeconds: Double?` (nil dùng số giây chung, kẹp 3 đến 120); thêm trong PR 2 cùng test, không đổi định dạng tệp (trang đã có số giây tự sang trang của TD.4).
 
 Mẫu cần có trước khi code (một PR mẫu nhỏ, Sonnet 5.5): hộp thoại "Tạo Vòng trước giờ nhóm" (danh sách media kéo đổi thứ tự, số giây mỗi ảnh, công tắc đồng hồ, lựa chọn "Khi tới giờ"), dấu vòng trên mục chương trình, cảnh báo "Đã tới giờ nhóm".
 

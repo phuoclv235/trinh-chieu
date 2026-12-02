@@ -146,6 +146,9 @@
 .lp__thumb { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-xs); overflow: hidden; container-type: inline-size; box-shadow: 0 0 0 1px var(--line-strong); }
 .lp__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-125); }
 .lp__row.is-missing .lp__name { color: var(--text-3); text-decoration: line-through; }
+.lp__dur--edit { display: inline-flex; align-items: center; gap: 6px; }
+.lp__dur--edit .input { width: 52px; height: 24px; font-size: var(--fs-12); }
+.lp__dur--edit.is-custom, .lp__dur--edit.is-custom .input { color: var(--accent); }
 .lp__dur { font: var(--fs-11) var(--font-num); color: var(--text-3); white-space: nowrap; }
 .lp__grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); align-items: start; }
 .lp__inline { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-125); color: var(--text-2); }
@@ -610,7 +613,7 @@
   }
   // ---------- Hộp thoại Tạo Vòng trước giờ nhóm (TD.6) ----------
   // Ảnh đứng N giây; video đứng đúng thời lượng; media thiếu giữ nền trước và vẫn đúng nhịp.
-  const LOOP = [["m7", "8 giây"], ["m12", "8 giây"], ["m5", "8 giây"], ["m1", "2:30 · hết video"], ["m9", "8 giây"], ["m14", "Thiếu tệp · 8 giây"]];
+  const LOOP = [["m7", "8 giây"], ["m12", "12 giây"], ["m5", "8 giây"], ["m1", "2:30 · hết video"], ["m9", "8 giây"], ["m14", "Thiếu tệp · 8 giây"]];
   let loopWhen = "wait";
   function renderLoopDialog() {
     const rows = LOOP.map(([id, d]) => {
@@ -618,18 +621,18 @@
       return `<div class="lp__row${m.missing ? " is-missing" : ""}" draggable="true"><span class="grip" aria-label="Kéo để đổi thứ tự" data-icon="grip"></span><span class="lp__thumb">${artHTML(m)}</span>` +
         `<span class="lp__name" title="${esc(m.name)}">${esc(m.name)}</span>` +
         `${m.missing ? '<span class="pill pill--neutral" title="Trang này giữ nền của trang trước, vẫn sang trang đúng nhịp">Thiếu tệp</span>' : '<span></span>'}` +
-        `<span class="lp__dur">${m.missing ? "8 giây" : d}</span></div>`;
+        (m.kind === "video" && !m.missing ? `<span class="lp__dur">${d}</span>` : `<span class="lp__dur lp__dur--edit${id === "m12" ? " is-custom" : ""}" title="${id === "m12" ? "Đã chỉnh riêng, mặc định 8 giây" : "Theo số giây chung"}"><input class="input input--num" value="${id === "m12" ? 12 : 8}" aria-label="Số giây của trang ${esc(m.name)}"> giây</span>`) + `</div>`;
     }).join("");
     const WHEN = [["wait", "Chờ bấm", "Vòng chạy tiếp, đồng hồ dừng ở 00:00, màn điều khiển hiện cảnh báo. Không có gì tự đổi trên màn LED."], ["stop", "Dừng ở trang đang chiếu", "Huỷ tự sang trang, nhạc mờ dần 3 giây, hình giữ nguyên."], ["next", "Sang mục kế", "Đúng một lệnh sang mục kế của chương trình, nhạc mờ dần."]];
     $("#loop-scrim").innerHTML = `<div class="dialog lp" role="dialog" aria-labelledby="lp-title">` +
       `<h3 class="dialog__title" id="lp-title">Tạo Vòng trước giờ nhóm</h3>` +
       `<p class="dialog__body" style="font-size:var(--fs-125)">Hệ thống dựng một bộ trình chiếu tự lặp từ các media bạn đã chọn, mỗi media một trang. Bạn sửa vòng sau như sửa một bài bình thường.</p>` +
       `<div class="lp__field"><label class="lp__label" for="lp-name">Tên</label><input class="input" id="lp-name" value="Vòng trước giờ nhóm 30/11"></div>` +
-      `<div class="lp__field"><span class="lp__label">Thứ tự<span>kéo để đổi · ${LOOP.length} media</span></span><div class="lp__list">${rows}</div></div>` +
+      `<div class="lp__field"><span class="lp__label">Thứ tự<span>kéo để đổi · sửa số giây riêng từng ảnh · ${LOOP.length} media</span></span><div class="lp__list">${rows}</div></div>` +
       `<div class="lp__grid"><div class="lp__field"><label class="lp__label" for="lp-sec">Mỗi ảnh đứng<span>3 đến 120 giây</span></label><div class="lp__inline"><input class="input input--num" id="lp-sec" style="width:64px" value="8"> giây</div></div>` +
       `<div class="lp__field"><span class="lp__label">Đồng hồ đếm ngược tới 8:50</span><div class="lp__inline"><label class="switch"><input type="checkbox" checked aria-label="Hiện đồng hồ đếm ngược"><span></span></label><select class="select" style="width:150px" aria-label="Góc đặt đồng hồ"><option>Góc dưới phải</option><option>Góc dưới trái</option><option>Góc trên phải</option></select></div></div></div>` +
       `<div class="lp__field"><span class="lp__label">Khi tới giờ bắt đầu</span><div class="seg seg--sm" role="radiogroup" aria-label="Khi tới giờ bắt đầu">${WHEN.map(([k, l]) => `<button class="${k === loopWhen ? "is-selected" : ""}" data-when="${k}">${l}</button>`).join("")}</div><p class="lp__hint" id="lp-when">${WHEN.find((w) => w[0] === loopWhen)[2]}${loopWhen === "wait" ? " (mặc định)" : ""}</p></div>` +
-      `<div class="dialog__actions"><span class="lp__sum"><b>${LOOP.length} trang</b> · một vòng khoảng <b>3 phút 10 giây</b> · nhạc của mục lặp theo vòng</span><button class="btn" data-lp="cancel">Huỷ</button><button class="btn btn--primary" data-lp="ok">Tạo vòng</button></div></div>`;
+      `<div class="dialog__actions"><span class="lp__sum"><b>${LOOP.length} trang</b> · một vòng khoảng <b>3 phút 14 giây</b> · nhạc của mục lặp theo vòng</span><button class="btn" data-lp="cancel">Huỷ</button><button class="btn btn--primary" data-lp="ok">Tạo vòng</button></div></div>`;
     TC.fill($("#loop-scrim"));
   }
   $("#loop-scrim").addEventListener("click", (e) => {
