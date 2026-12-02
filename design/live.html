@@ -662,7 +662,7 @@
     fr.querySelector(".cap")?.remove();
     const show = programCaption && (trState === "listening" || trState === "holding") && root.getAttribute("data-state") !== "rehearsal";
     fr.classList.toggle("has-cap", show);
-    if (show) fr.insertAdjacentHTML("beforeend", `<div class="cap cap--b"><p class="cap__text"><span class="cap__run">${esc(trState === "holding" ? C.segments[5].vi : C.segments[2].vi + "\n" + C.segments[3].vi)}</span></p></div>`);
+    if (show) fr.insertAdjacentHTML("beforeend", `<div class="cap cap--b"><p class="cap__text"><span class="cap__run">${esc(trState === "holding" ? C.segments[5].vi : C.segments[3].vi + "\n" + C.segments[4].vi)}</span></p></div>`);
   }
   function stageCaption() { return `<div class="stage-render__cap"><span>Phụ đề · Tiếng Anh</span>${esc(C.held.en)}</div>`; }
   TC_TR.wire($("#tr-host"), (act, out, on) => {
