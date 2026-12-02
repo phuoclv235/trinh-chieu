@@ -50,6 +50,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-02 | "Chữ trên màn chiếu ngược bị nhỏ, nhìn xa khó thấy" | Màn hình nhắc: chữ trang mặc định 110 (trước 64), trang kế 60, ghi chú 48, giờ 72; ⌃⌘+ và ⌃⌘− chỉnh cỡ chữ trang 50% đến 180%, ⌃⌘0 về mặc định, máy nhớ mức |
 | 2026-12-02 | "Lúc chiếu clip thì màn chiếu ngược hiện gì?" | Trước đây không hiện gì về clip. Nay clip ghim ở Nền hoặc Lớp phủ hiện tên và thời gian còn lại cỡ lớn ở hàng trên, vàng khi dưới 10 giây. Hình xem trước nhỏ để sau (tốn thêm một luồng giải mã) |
 | 2026-12-02 | "Rồi muốn đẩy màn Zoom lên màn chiếu ngược được chứ?" | ⌃⌘Z xoay vòng hình Zoom trên màn hình nhắc: Tắt, Khung góc, Toàn màn; dùng chung lần chụp với nguồn F5; đồng hồ và thông báo nổi bên trên |
+| 2026-12-02 | "Import Media ở đâu? Phân loại category?" | Trước đây chỉ nhập media qua Soạn thảo, chưa có nhóm. Nay khung Media nhận kéo thả tệp, thư mục và nút Nhập… (chọn nhiều); nhóm do người dùng tạo lưu bằng `tags` sẵn có (không đổi định dạng), hàng chip lọc, kéo media vào chip, chuột phải đổi tên, xoá. Tự đọc thời lượng video cũ ở nền |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 

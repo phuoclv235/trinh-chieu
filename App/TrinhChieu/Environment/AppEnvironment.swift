@@ -141,6 +141,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 audioSink: audioPlayer, journal: journal)
             // Thiết lập của máy (cỡ chữ màn hình nhắc) thắng bản khôi phục.
             show.updateSettings(showSettings)
+            // Video, âm thanh chưa biết thời lượng (nhập từ trước): đọc ở nền cho màn hình nhắc.
+            Task { [weak self] in await self?.probeMissingDurations() }
             content.startObserving { [weak self, weak show] change in
                 self?.mediaLocator.update(from: self?.library)
                 show?.send(.contentDidChange(ids: change.documentIDs))

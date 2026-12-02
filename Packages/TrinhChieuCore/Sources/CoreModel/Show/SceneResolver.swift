@@ -1019,8 +1019,8 @@ public enum StageLayout {
         guard !string.isEmpty else {
             return nil
         }
-        return Widget(label: timer.isRunning ? "Đếm ngược" : "Đếm ngược · tạm dừng", value: string,
-            color: countdownColor(value))
+        let label = timer.isRunning ? "Đếm ngược" : "Đếm ngược · tạm dừng"
+        return Widget(label: label, value: string, color: countdownColor(value))
     }
 
     /// Giây còn lại của clip ghim ở `layer`; clip lặp thì còn lại của vòng này. `nil`: không phải video, chưa biết thời
