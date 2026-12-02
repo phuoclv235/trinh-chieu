@@ -33,6 +33,8 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private let audioSink: (any AudioSink)?
     /// Sổ trạng thái (TR.2): nhận trạng thái sau mỗi lệnh có tác dụng, ghi ra đĩa ở nền. `nil` là không ghi.
     @ObservationIgnored private let journal: (any ShowJournaling)?
+    /// Nhận mọi lệnh trước khi xử lý (TR.4: 20 lệnh gần nhất cho nhật ký sự cố). `nil` là không ai nhận.
+    @ObservationIgnored private let commandObserver: (any CommandObserving)?
 
     /// Giây mờ chéo khi một bản mới thay bản đang phát bằng lệnh (T1.18).
     public static let audioCrossfade: Double = 1
@@ -79,7 +81,8 @@ public enum IgnoreReason: Sendable, Equatable {
     public init(
         provider: any ShowContentProvider, sink: any SceneSink, resolver: any SceneResolving,
         log: any ServiceLogSink, clock: any ShowClock, state: ShowState = ShowState(),
-        audioSink: (any AudioSink)? = nil, journal: (any ShowJournaling)? = nil
+        audioSink: (any AudioSink)? = nil, journal: (any ShowJournaling)? = nil,
+        commandObserver: (any CommandObserving)? = nil
     ) {
         self.provider = provider
         self.sink = sink
@@ -89,6 +92,7 @@ public enum IgnoreReason: Sendable, Equatable {
         self.state = state
         self.audioSink = audioSink
         self.journal = journal
+        self.commandObserver = commandObserver
         deliveredAudio = state.audio
         clock.startTicking { [weak self] in
             self?.tick()
@@ -97,6 +101,11 @@ public enum IgnoreReason: Sendable, Equatable {
 
     /// Xử lý một lệnh. Lệnh `applied` dựng cảnh và giao cho `sink`; lệnh `ignored` không gọi `sink`.
     @discardableResult public func send(_ command: ShowCommand) -> CommandResult {
+        if !command.isCaptionText {
+            // Ghi trước khi xử lý: lệnh làm treo cũng có mặt trong nhật ký sự cố. Chữ phụ đề đến nhiều lần mỗi giây,
+            // không ghi để khỏi đẩy các lệnh điều khiển ra khỏi bộ đệm.
+            commandObserver?.willApply(command)
+        }
         let videosBefore = state.mediaMuted ? liveVideos() : []
         let result = apply(command)
         guard result == .applied else {
