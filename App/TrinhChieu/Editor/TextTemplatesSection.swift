@@ -1,0 +1,123 @@
+import AppKit
+import CoreModel
+import SwiftUI
+
+/// Mục "Mẫu chữ" của thẻ Chữ: lưu kiểu chữ đang thấy thành mẫu có tên, áp mẫu cho ô đang chọn hoặc cho mọi ô cùng vị
+/// trong bài (cùng ô mẫu: lời chính, tiêu đề…), xoá mẫu. Lưu trùng tên là cập nhật mẫu đó. Mỗi lần áp là một bước hoàn
+/// tác. Mẫu lưu trong cài đặt của máy này.
+struct TextTemplatesSection: View {
+    let text: TextElement
+    let theme: Theme
+    @Environment(AppEnvironment.self) private var environment
+
+    private var templates: [TextTemplate] { environment.settings.value.textTemplates }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: "Mẫu chữ").font(Typography.caption).foregroundStyle(Palette.text3)
+            HStack(spacing: 6) {
+                Menu {
+                    ForEach(templates) { template in
+                        Button {
+                            apply(template, everywhere: false)
+                        } label: {
+                            Text(verbatim: template.name)
+                        }
+                    }
+                    Divider()
+                    Menu {
+                        ForEach(templates) { template in
+                            Button {
+                                apply(template, everywhere: true)
+                            } label: {
+                                Text(verbatim: template.name)
+                            }
+                        }
+                    } label: {
+                        Text(verbatim: "Áp cho mọi ô cùng vị trí trong bài")
+                    }
+                    Menu {
+                        ForEach(templates) { template in
+                            Button(role: .destructive) {
+                                delete(template)
+                            } label: {
+                                Text(verbatim: template.name)
+                            }
+                        }
+                    } label: {
+                        Text(verbatim: "Xoá mẫu")
+                    }
+                } label: {
+                    Text(verbatim: templates.isEmpty ? "Chưa có mẫu" : "Áp mẫu chữ")
+                }
+                .disabled(templates.isEmpty)
+                .fixedSize()
+                Button {
+                    saveCurrent()
+                } label: {
+                    Text(verbatim: "Lưu thành mẫu…")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+            }
+        }
+    }
+
+    // MARK: - Việc
+
+    /// Áp mẫu: ô đang chọn, hoặc mọi ô chữ của bài gắn cùng ô mẫu với ô đang chọn (ô tự do: mọi ô tự do).
+    private func apply(_ template: TextTemplate, everywhere: Bool) {
+        let action = "Áp mẫu chữ \(template.name)"
+        guard everywhere else {
+            let base = text.baseSlot(in: theme).style
+            environment.editTextElement(action) { element in
+                let override = TextStyleOverride(matching: template.style, base: base)
+                element.style = override.isEmpty ? nil : override
+            }
+            return
+        }
+        let slot = text.slot
+        let theme = theme
+        environment.editPresentation(action) { presentation in
+            let slideIDs = presentation.groups.flatMap(\.slides).map(\.id)
+            for slideID in slideIDs {
+                presentation.updateSlide(slideID) { slide in
+                    for index in slide.elements.indices {
+                        guard case .text(var element) = slide.elements[index], element.slot == slot else { continue }
+                        let override = TextStyleOverride(
+                            matching: template.style, base: element.baseSlot(in: theme).style)
+                        element.style = override.isEmpty ? nil : override
+                        slide.elements[index] = .text(element)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Hỏi tên rồi lưu kiểu chữ đang thấy. Trùng tên (không phân biệt hoa thường) thì cập nhật mẫu cũ.
+    private func saveCurrent() {
+        let alert = NSAlert()
+        alert.messageText = "Lưu kiểu chữ thành mẫu"
+        alert.informativeText = "Đặt tên trùng một mẫu đã có để cập nhật mẫu đó."
+        alert.addButton(withTitle: "Lưu")
+        alert.addButton(withTitle: "Huỷ")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
+        field.placeholderString = "Ví dụ: Lời bài hát LED"
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        let style = text.resolvedStyle(in: theme)
+        var list = templates
+        if let index = list.firstIndex(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+            list[index].style = style
+        } else {
+            list.append(TextTemplate(id: UUID(), name: name, style: style))
+        }
+        environment.settings.value.textTemplates = list
+    }
+
+    private func delete(_ template: TextTemplate) {
+        environment.settings.value.textTemplates.removeAll { $0.id == template.id }
+    }
+}

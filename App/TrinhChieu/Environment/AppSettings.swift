@@ -27,6 +27,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var defaultTranslation: String?
     /// Mã bản dịch thứ hai khi chiếu Kinh Thánh song ngữ (ví dụ `kjv`), hiện dưới bản đang chiếu; `nil` là một bản.
     var bilingualTranslation: String?
+    /// Mẫu chữ đã lưu (kiểu chữ có tên), áp cho ô chữ bằng một lần bấm. Lưu trên máy này.
+    var textTemplates: [TextTemplate]
     /// Hết trang thì sang mục kế (`ShowSettings.advanceToNextItem`).
     var advanceToNextItem: Bool
     /// Bạn đã đóng màn chào.
@@ -65,6 +67,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.broadcastWindow = broadcastWindow
         self.zoomSource = zoomSource
         self.bilingualTranslation = nil
+        self.textTemplates = []
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -87,6 +90,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         broadcastWindow = field(.broadcastWindow, defaults.broadcastWindow)
         zoomSource = field(.zoomSource, defaults.zoomSource)
         bilingualTranslation = field(.bilingualTranslation, defaults.bilingualTranslation)
+        textTemplates = field(.textTemplates, defaults.textTemplates)
     }
 
     /// Thư mục thư viện mặc định.
@@ -190,4 +194,11 @@ struct BroadcastWindowSettings: Codable, Equatable, Sendable {
         guard let data = try? JSONEncoder().encode(value) else { return }
         defaults.set(data, forKey: Self.key)
     }
+}
+
+/// Mẫu chữ: một kiểu chữ đầy đủ có tên (phông, cỡ, độ đậm, màu, căn lề, giãn dòng, viền chữ, bóng, hộp nền).
+struct TextTemplate: Codable, Equatable, Sendable, Identifiable {
+    var id: UUID
+    var name: String
+    var style: TextStyle
 }

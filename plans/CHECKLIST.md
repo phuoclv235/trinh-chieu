@@ -55,6 +55,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-02 | "Các chương trình của tôi sẽ chủ yếu trong bối cảnh hội thánh và mục vụ Tin lành. Các thành phần tham dự là khách từ US, Singapore... Và người Việt ở Sài gòn"; "Khi đang dịch thì tự lưu nội dung nói để tạo ra bối cảnh của buổi nói chuyện để dịch sát hơn."; "Ok, final phần dịch" | PR #111: lời nhắc Tin Lành mặc định (Bản Truyền Thống 1925, tiếng Anh quốc tế), ô "Bối cảnh buổi nhóm" trong menu Phiên dịch (vào lời nhắc có lưu đệm), ngữ cảnh 8 câu trong 3 phút, tự ghi lời ra `Tài liệu/TrinhChieu/Phiên dịch`. Phạm vi phiên dịch chốt; tóm tắt định kỳ để sau sự kiện |
 | 2026-12-02 | "Các layer có hiệu ứng bo góc, viền, hiện đại" | Bộ lọc vùng thêm viền và đổ bóng (khoá tuỳ chọn, tệp cũ đọc được, không cần chuyển đổi); bộ dựng hình Metal vẽ bo góc, độ mờ, viền, bóng (phần vẽ hiệu ứng của TB.3 PR 3); trình soạn cảnh có mục Hiệu ứng với kiểu Phẳng, Kính, Viền mảnh, Nổi. Chưa vẽ: làm mờ, chỉnh màu |
 | 2026-12-02 | "Bổ sung bản KT tiếng Anh miễn phí luôn"; "KJV" | KJV (phạm vi công cộng) lọc 66 sách bằng `scripts/kinh-thanh-66-sach.py`, tệp nhập ở thư mục dự án `kinh-thanh/kjv.xml`; ô "Song ngữ" trong tab Kinh Thánh; câu đang chiếu kèm KJV làm bối cảnh cho bộ dịch |
+| 2026-12-02 | "Thêm chức năng lưu mẫu template cho text" | Mục "Mẫu chữ" trong thẻ Chữ: lưu kiểu chữ có tên (cài đặt của máy), áp cho ô đang chọn hoặc mọi ô cùng vị trí trong bài, lưu trùng tên là cập nhật, xoá mẫu. Chưa đồng bộ giữa các máy (để sau, khi đưa vào thư viện) |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 

@@ -137,6 +137,22 @@ struct StyleOverrideTests {
         #expect(override.fontSize == nil)
     }
 
+    @Test("Mẫu chữ: phần đè khớp kiểu đã lưu trên ô mẫu khác, chỉ giữ trường khác mẫu")
+    func overrideMatchingStyle() {
+        let theme = Theme.fallback()
+        let base = theme.slots.body.style
+        #expect(TextStyleOverride(matching: base, base: base).isEmpty)
+        var saved = theme.slots.title.style
+        saved.fontSize = base.fontSize + 17
+        saved.color = RGBA(red: 232, green: 201, blue: 135)
+        saved.lineHeight = 1.35
+        saved.maxLines = 3
+        let override = TextStyleOverride(matching: saved, base: base)
+        #expect(base.applying(override) == saved)
+        #expect(override.fontSize == saved.fontSize)
+        #expect(override.overriddenCount <= 14)
+    }
+
     @Test("Phần tử chữ tự do lấy kiểu gốc từ ô lời chính")
     func freeTextUsesBodySlot() {
         let theme = Theme.fallback()

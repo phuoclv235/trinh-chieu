@@ -380,4 +380,24 @@ extension TextStyleOverride {
     ) {
         self[keyPath: path] = base[keyPath: basePath] == value ? nil : value
     }
+
+    /// Phần đè để chữ trên ô mẫu kiểu `base` trông đúng `style` (áp mẫu chữ đã lưu): chỉ giữ trường khác `base`.
+    /// `style` không giới hạn dòng mà `base` có thì giữ giới hạn của `base` (phần đè không diễn tả được "bỏ giới hạn").
+    public init(matching style: TextStyle, base: TextStyle) {
+        self.init()
+        set(\.fontFamily, style.fontFamily, base: base, basePath: \.fontFamily)
+        set(\.fontWeight, style.fontWeight, base: base, basePath: \.fontWeight)
+        set(\.fontSize, style.fontSize, base: base, basePath: \.fontSize)
+        set(\.color, style.color, base: base, basePath: \.color)
+        set(\.alignment, style.alignment, base: base, basePath: \.alignment)
+        set(\.verticalAlignment, style.verticalAlignment, base: base, basePath: \.verticalAlignment)
+        set(\.lineHeight, style.lineHeight, base: base, basePath: \.lineHeight)
+        set(\.letterSpacing, style.letterSpacing, base: base, basePath: \.letterSpacing)
+        set(\.transform, style.transform, base: base, basePath: \.transform)
+        set(\.stroke, style.stroke, base: base, basePath: \.stroke)
+        set(\.shadow, style.shadow, base: base, basePath: \.shadow)
+        set(\.box, style.box, base: base, basePath: \.box)
+        set(\.autoFit, style.autoFit, base: base, basePath: \.autoFit)
+        if let lines = style.maxLines, lines != base.maxLines { maxLines = lines }
+    }
 }
