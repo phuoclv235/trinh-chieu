@@ -18,12 +18,21 @@ Chữ bài hát đổi vài chục lần mỗi buổi. Phụ đề đổi **2 đ
 
 ## 2. PR 1 (Linux): lõi
 
-- **Dòng ổn định:** `SceneResolver` cho mỗi dòng phụ đề một `RenderItem` riêng với định danh bền lấy từ `CaptionLine.id` (kiểm lại hiện trạng; nếu đang gộp các dòng thành một mục chữ thì tách). Dòng bị sửa (`revise`) giữ nguyên định danh và vị trí; dòng mới đẩy các dòng cũ lên đúng một bậc. Không đổi hợp đồng `RenderScene` nếu định danh mục đã đủ; nếu buộc phải thêm trường thì dừng và báo (tệp nguy hiểm).
-- **Nhịp cập nhật ra đầu ra:** `CaptionOutputPacer` (kiểu giá trị): gộp các khung phụ đề tới dồn dập thành tối đa 4 lần đổi cảnh mỗi giây cho mỗi đầu ra (đặt được 2 đến 8); dòng mới hoàn toàn được đi ngay, chỉ các lần sửa liên tiếp của cùng một dòng mới bị gộp. Lý do: mắt đọc không kịp hơn thế, còn vòng dựng hình thì đỡ việc.
-- **Chuyển cảnh của phụ đề:** dòng mới hiện bằng mờ dần 120 ms, dòng bị sửa đổi chữ tức thì (không mờ, để không nháy), dòng hết hạn mờ đi 300 ms. Phụ đề không bao giờ dùng hiệu ứng chuyển cảnh của trang chiếu và không bao giờ kích hoạt lại hiệu ứng đó (test: đổi phụ đề khi trang đang đứng yên, cảnh của trang không có `transition` mới).
+- **Quyết định hợp đồng (2026-12-02, sau khi luồng code rà hiện trạng):** `CaptionFrameSnapshot` chỉ mang chữ, `SceneResolver.captionLayer` đang nối các dòng thành một `RenderItem.text`, và `RenderItem` không có định danh. Ba hướng đã cân:
+
+  | Hướng | Ưu | Khuyết |
+  | --- | --- | --- |
+  | Thêm định danh vào `RenderItem` | Lõi dựng hình biết đúng dòng nào mới, dòng nào bị sửa | Sửa `RenderScene.swift` (tệp nguy hiểm) và mọi ảnh chụp cảnh chỉ để phục vụ hiệu ứng mờ |
+  | Thêm định danh dòng vào `CaptionFrameSnapshot` | Chỉ cộng thêm | Đổi JSON của lệnh `updateCaptions`; lõi dựng hình vẫn không thấy định danh vì nó chỉ nhận `RenderScene`, nên không giải được việc mờ theo dòng |
+  | **Không đổi hợp đồng nào: tách mỗi dòng thành một `RenderItem.text`; bộ gộp nhịp đứng ở `LiveCaption`, nơi `CaptionFrame` đã có `CaptionLine.id`; bỏ hiệu ứng mờ theo dòng** | Không đụng tệp nguy hiểm, không đổi JSON của lệnh; bộ đệm hình khoá theo chữ nên dòng cũ trượt lên vẫn dùng lại hình; chữ hiện tức thì là cách phụ đề chuyên nghiệp vẫn làm và đúng mẫu `design/captions-output.html` đã duyệt (mẫu không có mờ) | Dòng mới không mờ dần vào; nếu sau này Phuoc muốn thì mở task riêng thêm định danh vào `RenderItem` |
+
+  **Chọn hướng thứ ba.** `CaptionFrameSnapshot`, `ShowCommand`, `RenderScene` giữ nguyên.
+- **Mỗi dòng một mục chữ:** với Dải ngang và Chữ viền, `captionLayer` phát mỗi dòng một `RenderItem.text` trong một ô riêng: cao `cỡ chữ × lineHeight`, rộng bằng vùng chữ, cả nhóm ô căn giữa theo chiều dọc trong vùng phụ đề (hình cho ra phải trùng cách nối dòng hiện nay trong sai số làm tròn: có test so khung của từng ô với 1, 2 dòng). Dòng đã được `CaptionComposer` cắt theo ngân sách ký tự nên mỗi ô là một hàng; ô dùng `AutoFit` thu nhỏ tới 0,7 làm lưới an toàn cho vùng hẹp. Dòng bị sửa đổi chữ tại đúng ô của nó; dòng mới làm các dòng cũ lên một ô. **Kiểu Khối giữ một mục chữ nối dòng như hiện nay** vì nó cần xuống dòng và thu nhỏ chung trong một vùng tự do; nếu số đo PR 2 cho thấy Khối vượt ngân sách thì báo, không tự đổi.
+- **Nhịp cập nhật ra đầu ra:** `CaptionOutputPacer` (kiểu giá trị, ở `LiveCaption`, nhận `CaptionFrame` và giờ, trả khung được phép đi tiếp; nơi gọi đổi sang `snapshot` rồi gửi `updateCaptions` như cũ): tối đa 4 lần đổi mỗi giây (đặt được 2 đến 8); khung có `CaptionLine.id` chưa từng thấy ở bất kỳ ngôn ngữ nào thì đi ngay; khung chỉ sửa chữ của các dòng đã thấy thì bị gộp, và khung cuối cùng luôn được phát khi hết khoảng chờ (cần một lần `tick`). Khung rỗng (Tắt, Tạm dừng, tự xoá) đi ngay. Lý do: mắt đọc không kịp hơn thế, còn vòng dựng hình thì đỡ việc.
+- **Chuyển cảnh của phụ đề:** chữ hiện và đổi tức thì, không mờ. `contentID` của lớp phụ đề giữ cố định theo nơi hiện như hiện nay, nên đổi chữ không bao giờ kích hoạt hiệu ứng chuyển cảnh của trang chiếu (test: đổi phụ đề khi trang đang đứng yên, `contentID` mọi lớp không đổi). Lớp phụ đề xuất hiện hay biến mất theo đúng hành vi lớp hiện có của lõi dựng hình; PR 2 ghi lại hành vi đó trong mô tả PR, không thêm hiệu ứng mới.
 - **Tự xoá:** dòng cuối giữ trên màn tối đa 6 giây sau khi không còn chữ mới (đã có trong lõi phụ đề; thêm test nối với `CaptionOutputPacer`); Tắt và Tạm dừng xoá ngay.
 - **Ngân sách dòng theo kiểu và cỡ vùng:** Dải ngang và Chữ viền 2 dòng; Khối lấy số dòng theo chiều cao vùng `captions` của Cảnh đầu ra (đã có ở TP.1 PR 2: kiểm và thêm test biên với vùng rất thấp, rất hẹp, cỡ 0).
-- Test: 1.000 khung phụ đề ngẫu nhiên có hạt giống (thêm, sửa, hết hạn) cho ra định danh ổn định, không dòng nào đổi vị trí trừ khi có dòng mới; bộ gộp nhịp không bao giờ làm mất dòng mới và không để dòng cuối cùng kẹt ở bản cũ; ảnh chụp cảnh cho ba kiểu ở 1920×1080 và một khung LED dị hình. Ảnh chụp cảnh hiện có của trang chiếu không đổi.
+- Test: 1.000 khung phụ đề ngẫu nhiên có hạt giống (thêm, sửa, hết hạn) đi qua bộ gộp nhịp rồi `SceneResolver`: số mục chữ bằng số dòng, không dòng nào đổi ô trừ khi có dòng mới hoặc dòng cũ rời khung; bộ gộp nhịp không bao giờ làm mất dòng mới và không để dòng cuối cùng kẹt ở bản cũ; ảnh chụp cảnh cho ba kiểu ở 1920×1080 và một khung LED dị hình. Ảnh chụp cảnh hiện có của trang chiếu không đổi.
 
 ## 3. PR 2 (Mac): dựng hình, đo, nối giao diện
 
@@ -45,9 +54,9 @@ Chữ bài hát đổi vài chục lần mỗi buổi. Phụ đề đổi **2 đ
 2. Một cụm bị sửa: chữ của đúng dòng đó đổi, các dòng khác đứng yên.
 3. Đổi sang Chữ viền rồi Khối khi đang chạy: đổi ở câu kế, không khựng video nền.
 4. Bật phụ đề tiếng Anh trên Cửa sổ phát và tiếng Việt trên Đầu ra chính cùng lúc: mỗi nơi đúng ngôn ngữ.
-5. Đang chiếu bài hát có hiệu ứng hoà tan, phụ đề vẫn chạy: sang trang hoà tan bình thường, phụ đề không hoà tan theo.
+5. Đang chiếu bài hát có hiệu ứng hoà tan, phụ đề vẫn chạy: sang trang hoà tan bình thường, phụ đề không hoà tan theo; chữ phụ đề hiện tức thì, không nháy.
 6. Tạm dừng: phụ đề biến mất ngay ở mọi nơi; Tiếp tục: có lại ở câu kế.
-7. Ngừng nói 10 giây: dòng cuối tự mờ đi sau khoảng 6 giây.
+7. Ngừng nói 10 giây: dòng cuối tự biến mất sau khoảng 6 giây.
 8. Đưa vào một dòng có chữ Hán, biểu tượng cảm xúc và dấu tiếng Việt chồng tầng (từ menu thử): không sập, không ô vuông trừ ký tự thật sự không có font.
 9. Rút màn LED khi phụ đề đang chạy rồi cắm lại: phụ đề trở lại cùng hình trong 2 giây.
 10. Chạy 30 phút: bộ nhớ tăng không quá 30 MB.
@@ -61,4 +70,4 @@ Chữ bài hát đổi vài chục lần mỗi buổi. Phụ đề đổi **2 đ
 
 ## 5. Không làm trong task này
 
-Bản đồ ký tự trên GPU, phụ đề hai ngôn ngữ chồng nhau trên cùng một đầu ra, chữ chạy ngang kiểu bản tin, kéo đặt Khối (TB.2), thẻ mã QR trên đầu ra (TP.7 PR 2), phụ đề gốc của Zoom (TP.6).
+Bản đồ ký tự trên GPU, hiệu ứng mờ theo từng dòng (cần định danh trong `RenderItem`, tệp nguy hiểm), định danh dòng trong `CaptionFrameSnapshot`, phụ đề hai ngôn ngữ chồng nhau trên cùng một đầu ra, chữ chạy ngang kiểu bản tin, kéo đặt Khối (TB.2), thẻ mã QR trên đầu ra (TP.7 PR 2), phụ đề gốc của Zoom (TP.6).
