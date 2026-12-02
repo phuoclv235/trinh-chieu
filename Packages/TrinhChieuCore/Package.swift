@@ -17,6 +17,7 @@ let package = Package(
         .library(name: "LibraryStore", targets: ["LibraryStore"]),
         .library(name: "Importers", targets: ["Importers"]),
         .library(name: "LiveCaption", targets: ["LiveCaption"]),
+        .library(name: "CaptionWeb", targets: ["CaptionWeb"]),
         .executable(name: "caption-replay", targets: ["CaptionReplay"]),
     ],
     dependencies: [
@@ -74,7 +75,19 @@ let package = Package(
         ),
         // Công cụ phát lại bản chép lời qua CaptionSession (TP.3a), chạy trên Linux.
         .executableTarget(
-            name: "CaptionReplay", dependencies: ["LiveCaption", "Scripture"], swiftSettings: commonSettings
+            name: "CaptionReplay", dependencies: ["LiveCaption", "Scripture", "CaptionWeb"],
+            swiftSettings: commonSettings
+        ),
+        // Trang phụ đề trên điện thoại (TP.7): hub phát SSE, bộ đọc HTTP, bảng đường, trang. Không đụng mạng.
+        .target(
+            name: "CaptionWeb",
+            dependencies: ["LiveCaption", "CoreModel"],
+            resources: [.copy("Resources/phone")],
+            swiftSettings: commonSettings
+        ),
+        .testTarget(
+            name: "CaptionWebTests", dependencies: ["CaptionWeb", "LiveCaption"], exclude: ["Fixtures"],
+            swiftSettings: commonSettings
         ),
         .testTarget(
             name: "LiveCaptionTests", dependencies: ["LiveCaption", "CoreModel", "Scripture", "VietText"],

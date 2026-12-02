@@ -73,6 +73,22 @@ replay_broken() {
   fi
 }
 step "Phát lại phụ đề tệp hỏng (caption-replay)" replay_broken
+# TP.7: luồng SSE một người xem trang điện thoại nhận từ tệp mẫu phải khớp ảnh chụp văn bản. Thiếu ảnh chụp thì
+# in luồng ra log (giữa hai dòng SNAPSHOT) để chép vào Fixtures.
+replay_sse() {
+  local expected=Packages/TrinhChieuCore/Tests/CaptionWebTests/Fixtures/sse-vi.txt
+  local actual
+  actual=$(swift run --package-path Packages/TrinhChieuCore caption-replay --targets vi,en --sse vi \
+    Packages/TrinhChieuCore/Tests/LiveCaptionTests/Fixtures/phien-mau.jsonl 2>/dev/null) || return 1
+  if [[ ! -f "$expected" ]]; then
+    echo "SNAPSHOT sse-vi BẮT ĐẦU"
+    printf '%s\n' "$actual"
+    echo "SNAPSHOT sse-vi KẾT THÚC"
+    return 1
+  fi
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$expected")")
+}
+step "Luồng SSE trang phụ đề (caption-replay --sse)" replay_sse
 step "Test TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --skip PerformanceTests
 step "Test hiệu năng TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --filter PerformanceTests \
   --no-parallel

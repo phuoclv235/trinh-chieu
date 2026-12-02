@@ -132,7 +132,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 
 - [x] TP.1m Mẫu giao diện phiên dịch (#37, #39); TP.1 Lõi phụ đề (#40, #46); TP.3a Phiên phụ đề và công cụ chạy lại (#49, #50)
 - [ ] TP.0 Bản thử đo chọn nhà cung cấp. Công cụ `SpeechProbe` **xong (#63)**: Soniox, Deepgram, Speechmatics (thay Google Chirp vì chỉ có gRPC), Gemini Live; dịch bằng Claude Haiku, Sonnet. Phuoc đã gửi 2 bản ghi (Anh 53 s, Việt 51 s) và lưu khoá Gemini, Anthropic. *Đang chờ phiên Mac chạy đo*; kết quả vào `docs/ket-qua-ban-thu-phien-dich.md`
-- [ ] TP.7 PR 1 (lõi, Linux) Trang phụ đề trên điện thoại: bộ phát SSE, giao thức, bộ đọc HTTP, trang; không phụ thuộc nhà cung cấp. *Sẵn sàng:* [đặc tả](giai-doan-1b/TP.7-trang-phu-de-dien-thoai.md)
+- [ ] TP.7 PR 1 (lõi, Linux) Trang phụ đề trên điện thoại: bộ phát SSE, giao thức, bộ đọc HTTP, trang; không phụ thuộc nhà cung cấp. [Đặc tả](giai-doan-1b/TP.7-trang-phu-de-dien-thoai.md). **Mở PR** (target `CaptionWeb`, `docs/giao-thuc-phu-de-web.md`, `caption-replay --sse`)
 - [ ] TP.7 PR 2 (Mac, đợt 4): tầng mạng, mã QR, ghép vào phiên dịch
 - [ ] TP.2 Thu tiếng và nhận dạng. Mac. *Sau TP.0*
 - [ ] TP.3b Bộ chuyển đổi dịch. Linux. *Sau TP.0*
@@ -161,7 +161,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1 ► TP.7 lõi (đang làm) ► TR.2 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
+Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1 ► TP.7 lõi (mở PR) ► TR.2 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
 Chuỗi Mac:    đợt 1 ► đợt 2 ► đợt 3 ► đợt 4 (đợt nào đủ điều kiện trước thì chạy trước)
 ```
 
