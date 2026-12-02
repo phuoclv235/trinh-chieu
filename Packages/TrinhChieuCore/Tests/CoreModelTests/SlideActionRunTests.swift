@@ -244,8 +244,9 @@ struct AutoAdvanceTests {
             world.wait(2)
             seen.append(world.liveSlide)
         }
-        let round = [fixedID(801), fixedID(803), fixedID(804)]
-        #expect(seen == round + round + round + [fixedID(801)])
+        let round: [UUID?] = [fixedID(801), fixedID(803), fixedID(804)]
+        let expected: [UUID?] = Array([round, round, round, [fixedID(801)]].joined())
+        #expect(seen == expected)
     }
 
     @Test("Cuối chương trình với trang kế: hẹn giờ mất, không làm gì")
