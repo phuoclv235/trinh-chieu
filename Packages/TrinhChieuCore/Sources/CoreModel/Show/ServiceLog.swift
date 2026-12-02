@@ -50,11 +50,14 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
     public var inputID: InputSourceID?
     /// Mã bản nhạc, với `audioPlay` và `audioStop`; mã media, với `layerMedia`.
     public var mediaID: MediaID?
+    /// `true` khi sự kiện do hành động theo trang, Thao tác nhanh gắn vào trang hay tự sang trang gây ra (TD.4).
+    /// Thiếu là bấm tay.
+    public var fromSlide: Bool?
 
     public init(
         at: Date, type: ServiceLogEventType, itemID: UUID? = nil, presentationID: UUID? = nil, slideID: UUID? = nil,
         layer: LayerKind? = nil, enabled: Bool? = nil, target: OutputTarget? = nil, lookID: UUID? = nil,
-        lookName: String? = nil, inputID: InputSourceID? = nil, mediaID: MediaID? = nil
+        lookName: String? = nil, inputID: InputSourceID? = nil, mediaID: MediaID? = nil, fromSlide: Bool? = nil
     ) {
         self.at = at
         self.type = type
@@ -68,6 +71,7 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
         self.lookName = lookName
         self.inputID = inputID
         self.mediaID = mediaID
+        self.fromSlide = fromSlide
     }
 }
 

@@ -42,6 +42,11 @@ public struct ShowState: Sendable, Equatable {
     /// Lần xoá lớp có mờ dần gần nhất (TD.3). Lớp đã trống ngay trong trạng thái; giá trị này chỉ để biết lần bấm xoá
     /// lặp lại có rơi vào lúc đang mờ không (``isFadingOut(_:at:)``).
     public var lastClear: LayerClear?
+    /// Hẹn giờ tự sang trang đang chờ (TD.4). `nil`: không có hẹn giờ.
+    public var autoAdvance: AutoAdvanceState?
+    /// Hành động theo trang hoặc bước Thao tác nhanh của lần chạy gần nhất bị bỏ qua vì không dùng được (media đã xoá,
+    /// Cảnh đầu ra không còn, Thao tác nhanh không còn). Rỗng là không có gì để cảnh báo. Không khôi phục.
+    public var failedActions: [SlideAction] = []
 
     /// Media đang ghim làm nền (T1.17). Khác `nil` thì lệnh đổi trang không thay lớp nền.
     public var backgroundOverride: MediaID? {
@@ -114,6 +119,54 @@ public struct ShowState: Sendable, Equatable {
             return .stopAudio(fade: settings.audioFadeDuration)
         }
         return mediaMuted ? nil : .setMediaMuted(true)
+    }
+}
+
+/// Hẹn giờ tự sang trang (TD.4). Chỉ lưu mốc: số giây còn lại tính từ ``dueAt`` lúc dựng.
+public struct AutoAdvanceState: Sendable, Hashable, Codable {
+    /// Trang đã đặt hẹn giờ; trang khác lên màn thì hẹn giờ mất.
+    public var slideID: UUID
+    /// Lúc tới hạn. `nil` khi đang tạm dừng (bởi người trực hoặc Đóng băng).
+    public var dueAt: Date?
+    /// Giây còn lại lúc tạm dừng.
+    public var remaining: Double
+    public var then: AdvanceTarget
+    /// Người trực tạm dừng (hoặc vừa khôi phục sau crash): bỏ Đóng băng không tự chạy tiếp.
+    public var isPausedByUser: Bool
+
+    public init(slideID: UUID, dueAt: Date?, remaining: Double, then: AdvanceTarget, isPausedByUser: Bool = false) {
+        self.slideID = slideID
+        self.dueAt = dueAt
+        self.remaining = remaining
+        self.then = then
+        self.isPausedByUser = isPausedByUser
+    }
+
+    public var isPaused: Bool { dueAt == nil }
+
+    /// Giây còn lại lúc `now`, không âm.
+    public func remaining(at now: Date) -> Double {
+        guard let dueAt else {
+            return remaining
+        }
+        return max(0, dueAt.timeIntervalSince(now))
+    }
+
+    /// Tạm dừng lúc `now`: giữ phần còn lại.
+    mutating func pause(at now: Date) {
+        guard dueAt != nil else {
+            return
+        }
+        remaining = remaining(at: now)
+        dueAt = nil
+    }
+
+    /// Chạy tiếp lúc `now` với phần còn lại.
+    mutating func resume(at now: Date) {
+        guard dueAt == nil else {
+            return
+        }
+        dueAt = now.addingTimeInterval(remaining)
     }
 }
 
@@ -201,28 +254,37 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     public var audioFadeDuration: Double = 1.5
     /// Thời lượng mờ dần (giây) khi xoá một lớp hình (TD.3), 0...3; 0 là cắt ngay. F1 luôn cắt ngay.
     public var clearFadeDuration: Double = 0.5
+    /// Công tắc tổng "Chạy hành động theo trang" (TD.4). Tắt: trang lên màn không chạy hành động, không đặt hẹn giờ tự
+    /// sang trang.
+    public var runSlideActions: Bool = true
 
     /// Khoảng nhận của ``clearFadeDuration`` và của `fade` trong lệnh xoá lớp.
     public static let clearFadeRange: ClosedRange<Double> = 0...3
 
-    public init(advanceToNextItem: Bool = true, audioFadeDuration: Double = 1.5, clearFadeDuration: Double = 0.5) {
+    public init(
+        advanceToNextItem: Bool = true, audioFadeDuration: Double = 1.5, clearFadeDuration: Double = 0.5,
+        runSlideActions: Bool = true
+    ) {
         self.advanceToNextItem = advanceToNextItem
         self.audioFadeDuration = audioFadeDuration
         self.clearFadeDuration = clearFadeDuration
+        self.runSlideActions = runSlideActions
     }
 
     private enum CodingKeys: String, CodingKey {
         case advanceToNextItem
         case audioFadeDuration
         case clearFadeDuration
+        case runSlideActions
     }
 
-    /// Thiết lập lưu trước T1.18, TD.3 thiếu trường mới: lấy mặc định.
+    /// Thiết lập lưu trước T1.18, TD.3, TD.4 thiếu trường mới: lấy mặc định.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         advanceToNextItem = try container.decodeIfPresent(Bool.self, forKey: .advanceToNextItem) ?? true
         audioFadeDuration = try container.decodeIfPresent(Double.self, forKey: .audioFadeDuration) ?? 1.5
         clearFadeDuration = try container.decodeIfPresent(Double.self, forKey: .clearFadeDuration) ?? 0.5
+        runSlideActions = try container.decodeIfPresent(Bool.self, forKey: .runSlideActions) ?? true
     }
 
     /// Thời lượng mờ hiệu lực của một lệnh xoá lớp: `fade` của lệnh, không có thì thiết lập; kẹp trong 0...3, giá trị

@@ -40,7 +40,7 @@ lint_swift() {
 
 # TSan làm chậm 5 đến 15 lần: chỉ chạy test (không đo thời gian), bộ thử lệnh ngẫu nhiên giảm còn 2 hạt giống.
 if [[ "$mode" == "--tsan" ]]; then
-  step "Test TrinhChieuCore dưới Thread Sanitizer" env TRINHCHIEU_FUZZ_LIMIT=2 \
+  step "Test TrinhChieuCore dưới Thread Sanitizer" env TRINHCHIEU_FUZZ_LIMIT=2 TRINHCHIEU_TIME_FACTOR=10 \
     swift test --package-path Packages/TrinhChieuCore --sanitize=thread --skip PerformanceTests
   echo
   echo "=== Tóm tắt ($mode) ==="

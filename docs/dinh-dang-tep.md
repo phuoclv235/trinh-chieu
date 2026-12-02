@@ -262,6 +262,8 @@ Gói `plan` mang theo mọi Cảnh đầu ra tự tạo của thư viện (`look
 
 `layerMedia` (T1.17): ghim media vào lớp từ khung Media; `layer` là `background` hoặc `overlay`, `mediaID` là media, thiếu `mediaID` là bỏ ghim. Nền ghim tự nhả khi sang mục có nền riêng cũng ghi `layerMedia` không `mediaID`.
 
+`fromSlide` (TD.4, tuỳ chọn, mọi loại sự kiện): `true` khi sự kiện do hành động theo trang, Thao tác nhanh gắn vào trang hay tự sang trang gây ra (ví dụ `goLive` của lần tự sang trang, `audioPlay` của hành động "Phát nhạc"). Vắng là người điều khiển bấm tay (Thao tác nhanh bấm từ Bảng lệnh cũng vắng). Hành động bị bỏ qua vì lỗi không ghi nhật ký, chỉ cảnh báo ở màn điều khiển.
+
 Ghi theo lô mỗi 5 giây và khi đóng ứng dụng. Giai đoạn 1 chỉ ghi, chưa có màn xem lại.
 
 ## 9. Bảng thuật ngữ dịch (`glossary.json`)
@@ -335,7 +337,8 @@ Tệp mới từ TR.2, **không** nằm trong thư mục thư viện: ứng dụ
   "layers": { "background": { "type": "media", "mediaID": "abcdef012345", "startedAt": 812345500.0 },
               "slide": { "type": "slide", "slideID": "UUID" } },
   "backgroundUnderInput": { "type": "background", "background": { "kind": "color", "color": "..." }, "origin": "UUID" },
-  "pinnedInput": null, "settings": { "advanceToNextItem": true, "audioFadeDuration": 1.5, "clearFadeDuration": 0.5 },
+  "pinnedInput": null, "settings": { "advanceToNextItem": true, "audioFadeDuration": 1.5, "clearFadeDuration": 0.5,
+                                    "runSlideActions": true },
   "looks": { "broadcast": "UUID" }, "captionsVisible": ["broadcast"], "captionLanguages": { "broadcast": "en" },
   "captionStyles": { "broadcast": "block" }, "mediaMuted": false, "isLocked": true,
   "audio": { "mediaID": "fedcba987654", "playbackID": "UUID", "startedAt": 812345640.0, "offset": 12,
@@ -343,7 +346,9 @@ Tệp mới từ TR.2, **không** nằm trong thư mục thư viện: ứng dụ
   "audioQueue": ["0123456789ab"],
   "timers": { "1": { "setup": { "type": "countdown", "duration": 1500 }, "startedAt": 812345600.0,
                      "accumulated": 30 },
-              "2": { "setup": { "type": "countdownTo", "hour": 9, "minute": 30 }, "accumulated": 0 } } }
+              "2": { "setup": { "type": "countdownTo", "hour": 9, "minute": 30 }, "accumulated": 0 } },
+  "autoAdvance": { "slideID": "UUID", "dueAt": 812345690.0, "remaining": 8, "then": "firstSlideOfItem",
+                   "isPausedByUser": false } }
 ```
 
 ```json
@@ -353,7 +358,8 @@ Tệp mới từ TR.2, **không** nằm trong thư mục thư viện: ứng dụ
 - Mốc giờ là số giây tính từ 2001-01-01 (mặc định của `JSONEncoder`). Lớp: `type` là `background`, `slide`, `input`, `media`.
 - Giải mã khoan dung: trường lạ, lớp lạ, đầu ra lạ, kiểu phụ đề lạ bỏ qua; trường thiếu lấy mặc định; chỉ `version` và `savedAt` bắt buộc. `version` lớn hơn bản đang chạy hiểu (hiện là 1) hoặc nhỏ hơn 1: không đọc (không đoán), mở màn trống.
 - Đồng hồ (`timers`, từ TD.5): khoá là khe `1` đến `4`; chỉ lưu mốc `startedAt` (vắng là đang dừng) và giây đã chạy `accumulated`, nên mở lại thì đồng hồ đang chạy chạy tiếp đúng giờ, tính cả lúc máy tắt. Khe lạ, kiểu lạ, thời lượng ngoài 1 đến 86.400 giây hay `accumulated` âm: bỏ đồng hồ đó. Tệp cũ không có `timers`: không có đồng hồ.
-- Không lưu: Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy hay tạm dừng, mốc xoá có mờ, media vừa tự nhả (`ShowSnapshot.notRestoredFields`).
+- Tự sang trang (`autoAdvance`, từ TD.4): trang đặt hẹn giờ, mốc tới hạn `dueAt` (vắng là đang tạm dừng), giây còn lại lúc tạm dừng `remaining`, đích `then`. Mở lại: chỉ giữ khi đúng trang đó vẫn đang chiếu, ở trạng thái **tạm dừng** với phần còn lại tính tới `savedAt`; người trực bấm chạy tiếp. `remaining` âm, không hữu hạn hay quá 3.600 giây: bỏ. Tệp cũ không có: không có hẹn giờ. `settings.runSlideActions` (công tắc tổng "Chạy hành động theo trang") vắng là `true`.
+- Không lưu: Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy hay tạm dừng, mốc xoá có mờ, media vừa tự nhả, cảnh báo hành động lỗi (`ShowSnapshot.notRestoredFields`).
 - Khi mở (`ShowJournal.loadForRecovery`): lần trước thoát sạch, chưa có `session.json` hoặc ảnh chụp lệch giờ máy quá 12 giờ thì mở màn trống; 2 lần thoát không sạch trong 60 giây thì vào chế độ an toàn (`RecoveryDecision.safeMode`); còn lại thì khôi phục. Khôi phục đối chiếu thư viện: trang tra lại trong bài (đã sửa thì lấy trang cùng chỉ số), media, nhạc hay Cảnh đầu ra không còn thì bỏ và ghi một cảnh báo; nhạc mở lại ở trạng thái tạm dừng đúng vị trí; video nền chạy lại từ đầu.
 
 ## 13. Thẻ chữ động (trong chữ của ô chữ)

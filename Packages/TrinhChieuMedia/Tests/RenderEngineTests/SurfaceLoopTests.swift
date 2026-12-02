@@ -1,0 +1,114 @@
+import CoreMedia
+import CoreModel
+import CoreVideo
+import Foundation
+import Metal
+import Testing
+
+@testable import RenderEngine
+
+/// Đầu ra bề mặt (TZ.2): vẽ cảnh vào đệm IOSurface theo nhịp hẹn giờ, đúng cỡ, đúng màu, dừng thì im.
+@Suite("Đầu ra bề mặt", .enabled(if: MTLCreateSystemDefaultDevice() != nil))
+struct SurfaceLoopTests {
+    private let size = PixelSize(width: 640, height: 360)
+
+    private final class Frames: @unchecked Sendable {
+        private let lock = NSLock()
+        private var buffers: [CVPixelBuffer] = []
+        func add(_ buffer: CVPixelBuffer) { lock.withLock { buffers.append(buffer) } }
+        var count: Int { lock.withLock { buffers.count } }
+        var last: CVPixelBuffer? { lock.withLock { buffers.last } }
+    }
+
+    private func makeLoop(_ mailbox: SceneMailbox<RenderScene>, frames: Frames) throws -> SurfaceLoop {
+        let gpu = try GPUContext()
+        return try SurfaceLoop(
+            label: "thu", role: .broadcast, pixelSize: size, frameRate: 30, gpu: gpu, pipelines: Compositor(gpu: gpu),
+            cache: TextureCache(device: gpu.device, mediaLocator: NoMediaLocator()), video: StillVideoProvider.empty,
+            inputs: NoInputFrames(), mailbox: mailbox, onFrame: { buffer, _ in frames.add(buffer) })
+    }
+
+    private func colorScene(_ color: RGBA, id: Int) -> RenderScene {
+        let layer = RenderLayer(
+            kind: .background, contentID: SceneKit.id(id),
+            items: [.color(color, frame: PixelRect(size: SceneKit.canvas))])
+        return SceneKit.scene([layer])
+    }
+
+    /// Màu BGRA ở (x, y) của đệm.
+    private func pixel(_ buffer: CVPixelBuffer, _ x: Int, _ y: Int) -> RGBA {
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(buffer) else { return RGBA(red: 0, green: 0, blue: 0, alpha: 0) }
+        let row = CVPixelBufferGetBytesPerRow(buffer)
+        let p = base.advanced(by: y * row + x * 4).assumingMemoryBound(to: UInt8.self)
+        return RGBA(red: p[2], green: p[1], blue: p[0], alpha: p[3])
+    }
+
+    private func wait(until condition: () -> Bool, timeout: Double = 3) async {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() && Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    @Test("Khung đúng cỡ, đúng màu ở bốn điểm mẫu")
+    func sizeAndColor() async throws {
+        let mailbox = SceneMailbox<RenderScene>()
+        _ = mailbox.post(colorScene(SceneKit.red, id: 1))
+        let frames = Frames()
+        let loop = try makeLoop(mailbox, frames: frames)
+        loop.setActive(true)
+        await wait { frames.count >= 2 }
+        loop.stop()
+        let buffer = try #require(frames.last)
+        #expect(CVPixelBufferGetWidth(buffer) == 640)
+        #expect(CVPixelBufferGetHeight(buffer) == 360)
+        #expect(CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_32BGRA)
+        for (x, y) in [(5, 5), (634, 5), (5, 354), (634, 354)] {
+            #expect(pixel(buffer, x, y).isClose(to: SceneKit.red))
+        }
+    }
+
+    @Test("Đổi cảnh: khung kế mang cảnh mới")
+    func followsNewScene() async throws {
+        let mailbox = SceneMailbox<RenderScene>()
+        _ = mailbox.post(colorScene(SceneKit.red, id: 1))
+        let frames = Frames()
+        let loop = try makeLoop(mailbox, frames: frames)
+        loop.setActive(true)
+        await wait { frames.count >= 2 }
+        _ = mailbox.post(colorScene(SceneKit.blue, id: 2))
+        await wait { frames.last.map { pixel($0, 320, 180).isClose(to: SceneKit.blue) } ?? false }
+        loop.stop()
+        let buffer = try #require(frames.last)
+        #expect(pixel(buffer, 320, 180).isClose(to: SceneKit.blue))
+    }
+
+    @Test("Dừng: không còn khung nào sau 100 ms")
+    func stopsDelivering() async throws {
+        let mailbox = SceneMailbox<RenderScene>()
+        _ = mailbox.post(colorScene(SceneKit.green, id: 1))
+        let frames = Frames()
+        let loop = try makeLoop(mailbox, frames: frames)
+        loop.setActive(true)
+        await wait { frames.count >= 2 }
+        loop.setActive(false)
+        try await Task.sleep(for: .milliseconds(100))
+        let countAfterStop = frames.count
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(frames.count == countAfterStop)
+        #expect(!loop.isActive)
+    }
+
+    @Test("Chưa bật thì không vẽ")
+    func inactiveByDefault() async throws {
+        let mailbox = SceneMailbox<RenderScene>()
+        _ = mailbox.post(colorScene(SceneKit.green, id: 1))
+        let frames = Frames()
+        let loop = try makeLoop(mailbox, frames: frames)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(frames.count == 0)
+        loop.stop()
+    }
+}

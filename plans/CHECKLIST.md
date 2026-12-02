@@ -37,6 +37,8 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-01 | "Đồng ý 3 khung" (ngưỡng bấm thẻ lên màn) | Tiêu chí 2 của `plans/giai-doan-0-1/T1.8-dieu-khien-truc-tiep.md` đã sửa thành dưới 3 khung |
 | 2026-12-02 | "1920" (màn điều khiển), "Duyệt A, giao diện có thể co giãn bề rộng các khung" | Mẫu T1.17 duyệt bố trí A (hai khung cạnh nhau) cho màn điều khiển 1920; B là dự phòng khi cửa sổ hẹp. Vạch co giãn giữa hai khung và mép hai cột bên (thêm vào mẫu và đặc tả T1.17 mục 3b). T1.17 PR 2, PR 3 và T1.18 PR 2 mở |
 | 2026-12-02 | "Tới đâu" (hỏi tiến độ bố cục LED), rồi "Tiến trình zoom, AI, rồi bố cục" | Thứ tự ưu tiên: Zoom, rồi phiên dịch AI, rồi bố cục LED. Mục 5: thứ tự các đợt Mac đổi thành 1, 4, 2; TB.2 không đưa lên trước |
+| 2026-12-02 | "đồng ý 3" (duyệt mẫu bổ sung phiên dịch TP.4m, PR #84) | Đồng ý cả ba đề xuất: hiện tên nhà cung cấp; đèn gửi tiếng có chữ "Đang gửi"; nhãn "Đã sửa" tự mất sau 10 giây, nền nháy một lần. Ghi vào đặc tả TP.4 mục 2 |
+| 2026-12-02 | "Chức năng dịch có thể đọc nội dung trên slide để hiểu bối cảnh, dịch nhanh và dự đoán trước nội dung dịch vì diễn giả sẽ chia sẻ theo nội dung slide. Còn riêng khi tương tác nói chuyện thì có thể không phụ thuộc nội dung slide" | TP.8 Dịch theo bối cảnh trang chiếu: bối cảnh trong lời nhắc, dịch sẵn dòng của trang, gợi ý từ vựng, tự nhận lúc nói tự do |
 | 2026-12-02 | "đẩy nhanh tiến độ" | Chuỗi phiên dịch chạy song song: thread chuỗi TP nhận TP.3b PR 1b (nối lớp chốt sớm vào phiên), TP.3b PR 2 (bộ dịch Haiku), TP.2 PR 1 và các phần TP sau; thread Zoom làm TP.3b PR 1a rồi dừng phần TP |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
@@ -93,10 +95,10 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
   - [ ] TR.2 Sổ trạng thái buổi nhóm, khôi phục đúng trang sau crash dưới 3 giây, chế độ an toàn. PR 1 lõi (Linux), PR 2 ghép Mac. 3 đến 4 ngày. [Đặc tả](do-ben/TR.2-so-trang-thai-va-khoi-phuc.md). PR 1 xong #73 (`ShowSnapshot`, `ShowJournal`, `RecoveryDecision`, khứ hồi trong bộ thử lệnh; `record` p99 0,5 µs, 2,6 lần ghi mỗi giây); PR 2 Mac chờ đợt Mac 2
   - [ ] TR.3 Màn chắn giữ khung cuối và tự mở lại. Mac, 4 ngày. *Đề xuất, chờ Phuoc chọn phương án (mục 7)*
   - [ ] TR.4 Giám sát treo và nhật ký sự cố cục bộ. PR 1 lõi Linux (1 ngày rưỡi), PR 2 Mac (2 ngày). *Sẵn sàng:* [đặc tả](do-ben/TR.4-giam-sat-treo-va-nhat-ky-su-co.md)
-  - [ ] TR.6 Chịu lỗi tệp và thiết bị, cắm lại là chạy tiếp: PR 1 bộ tệp hỏng chuẩn và test (Linux, CI macOS); PR 2 Mac rà và sửa (thời hạn mở tệp, màn hình, thiết bị âm thanh, ổ thư viện). *Sẵn sàng:* [đặc tả](do-ben/TR.6-chiu-loi-tep-va-thiet-bi.md)
-  - [ ] TR.7 Mượt khi Zoom đang họp (đo TZ.1: rớt 94 đến 127 khung mỗi phút khi Zoom chia sẻ Cửa sổ phát): thử 1280×720, ưu tiên camera ảo TZ.2, đo lại trên Mac mini M4. Mac, hội trường
+  - [ ] TR.6 Chịu lỗi tệp và thiết bị, cắm lại là chạy tiếp: PR 1 bộ tệp hỏng chuẩn và test (Linux, CI macOS); PR 2 Mac rà và sửa (thời hạn mở tệp, màn hình, thiết bị âm thanh, ổ thư viện). [Đặc tả](do-ben/TR.6-chiu-loi-tep-va-thiet-bi.md). PR 1 chia hai: **PR 1a lõi (Linux) đang làm** (thread Độ bền: target `CorruptCorpus`, test bộ nhập, thư viện, chỉ mục, gói mang đi, bản nháp, bản dịch Kinh Thánh; XML lồng quá 512 tầng bị từ chối); PR 1b test media trên CI macOS (`MediaProbe`, `ImageLoader`, `VideoSource`, `PDFImporter`); PR 2 Mac: đợt Mac 2
+  - [ ] TR.7 Mượt khi Zoom đang họp (đo TZ.1: rớt 94 đến 127 khung mỗi phút khi Zoom chia sẻ Cửa sổ phát): thử 1280×720, ưu tiên camera ảo TZ.2, đo lại trên Mac mini M4. Mac, hội trường. *Sẵn sàng:* [đặc tả](do-ben/TR.7-muot-khi-zoom-dang-hop.md) (PR 1 đo và ba biện pháp không cần camera ảo; PR 2 sau TZ.2)
   - [ ] TR.5 Chạy thử dài 3 đến 4 giờ dưới tải Zoom và Chrome. *Để sau theo lời Phuoc*
-- [ ] **T1.16 Tối ưu CPU lúc đứng yên** (thuộc mảng TR) (đo được 12,8 đến 16,1%, ngân sách 3%). Mac. *Chờ đặc tả*
+- [ ] **T1.16 Tối ưu CPU lúc đứng yên** (thuộc mảng TR) (đo được 12,8 đến 16,1%, ngân sách 3%). Mac, PR 1 đo tách phần, PR 2 sửa. *Sẵn sàng:* [đặc tả](do-ben/T1.16-toi-uu-cpu-luc-dung-yen.md)
 - [ ] T1.11a Nghiệm thu MVP trên Mac mini M4, 3 màn, đầu ra 4K, có Zoom và Chrome; một buổi nhóm thật. *Chờ Phuoc ở hội trường*
 - [ ] T1.13 Nhập Bản Hiệu Đính 2010. *Chờ tệp của Phuoc*
 
@@ -107,7 +109,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] TZ.1 PR 1 Mẫu Cửa sổ phát (#36)
 - [x] TZ.1 PR 2 Cửa sổ phát cho Zoom (#59)
 - [x] TZ.3 PR 1 Lõi Nguồn Zoom (#47)
-- [ ] TZ.3 PR 2 Chụp cửa sổ Zoom đưa lên đầu ra. Mac. *Sẵn sàng sau TZ.1 PR 2; cần bấm cho phép "Ghi màn hình"*
+- [x] TZ.3 PR 2 Chụp cửa sổ Zoom đưa lên đầu ra (#61). Còn thử với Zoom thật (cần bấm cho phép "Ghi màn hình"). **Lệch mẫu:** nút lớp "Nguồn Zoom" (F5) nằm trong Luồng tín hiệu theo đặc tả TZ.3; mẫu T1.17 đưa Nguồn Zoom vào khung Media, nên T1.17 PR sau sẽ chuyển và bỏ nút, giữ F5 và ⌘K (coordinator chốt 2026-12-02)
 - [x] TZ.4 PR 1 (lõi) Nguồn bắt hình chung: danh sách Nguồn vào, chọn cửa sổ khớp, nguồn nào cần chụp (#77). [Đặc tả](giai-doan-1b/TZ.4-nguon-bat-hinh-chung.md). Lệch đặc tả: cửa sổ đúng tiêu đề đang thu nhỏ thì chờ; phép kiểm nguồn vào của TD.8 chỉ xét Cảnh đầu ra tự tạo
 - [ ] TZ.4 PR 2 (Mac, đợt 1): chụp cửa sổ, ứng dụng, màn hình; thẻ trong khung Media. Sau TZ.3 PR 2
 - [x] TB.1 Lõi Cảnh đầu ra có vùng (#41, #44)
@@ -116,7 +118,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [ ] **TB.3 Nhiều lớp và bộ lọc cho từng lớp** (ảnh, logo, mảng màu, nhiều nguồn vào; cắt, chỉnh màu, làm mờ, bo góc, lật). PR 1 Linux (mô hình, thao tác soạn, kiểm tra bố cục): **xong** (PR #67). PR 2 Linux (hợp đồng dựng hình `key`, `effects`, `source`; `SceneResolver` vẽ lớp ảnh, mảng màu, lớp phủ theo vùng, nhiều vùng nguồn vào, bộ lọc): **xong** (PR #68). PR 3 Mac sau TB.2 PR 1. Gộp ĐC11. [Đặc tả](giai-doan-1b/TB.3-nhieu-lop-va-bo-loc.md). Phần giao diện bộ lọc chờ Phuoc xem mẫu bổ sung
 - [x] T1.14 PR 1 Mẫu Cửa sổ Soạn thảo (#45); T1.14a Lõi bản nháp (#53)
 - [ ] T1.14 PR 2, PR 3 Cửa sổ Soạn thảo riêng, sửa nháp rồi Áp dụng. Mac. *Chờ Phuoc duyệt mẫu ở #45 nếu chưa; đặc tả đã có*
-- [ ] TZ.2 Camera ảo. Mac. *Chờ chứng chỉ Developer ID trong Xcode*
+- [ ] TZ.2 Camera ảo. Mac. **PR 1 đầu ra bề mặt** (PR này); PR 2 tiện ích camera: chứng chỉ Developer ID đã cài 2026-12-02, còn cần chứng chỉ Apple Development và hồ sơ cấp phép cho quyền system-extension.install
 
 ### 4.3 Dùng thường xuyên: dòng chảy buổi nhóm (chặng 1c, từ đối chiếu tính năng)
 
@@ -134,13 +136,14 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ### 4.4 AI
 
 - [x] TP.1m Mẫu giao diện phiên dịch (#37, #39); TP.1 Lõi phụ đề (#40, #46); TP.3a Phiên phụ đề và công cụ chạy lại (#49, #50)
-- [ ] TP.0 Bản thử đo chọn nhà cung cấp. Công cụ `SpeechProbe` **xong (#63)**: Soniox, Deepgram, Speechmatics (thay Google Chirp vì chỉ có gRPC), Gemini Live; dịch bằng Claude Haiku, Sonnet. Phuoc đã gửi 2 bản ghi (Anh 53 s, Việt 51 s) và lưu khoá Gemini, Anthropic. *Đang chờ phiên Mac chạy đo*; kết quả vào `docs/ket-qua-ban-thu-phien-dich.md`
+- [ ] TP.0 Bản thử đo chọn nhà cung cấp. Công cụ `SpeechProbe` **xong (#63)**: Soniox, Deepgram, Speechmatics (thay Google Chirp vì chỉ có gRPC), Gemini Live; dịch bằng Claude Haiku, Sonnet. Phuoc đã gửi 2 bản ghi (Anh 53 s, Việt 51 s) và lưu khoá Gemini, Anthropic. **Đo Gemini + Haiku/Sonnet xong 2026-12-02** (6 lần, `docs/ket-qua-ban-thu-phien-dich.md`); còn Soniox, Deepgram, Speechmatics (cần khoá) và bản chép chuẩn để tính sai chữ
 - [x] TP.7 PR 1 (lõi, Linux) Trang phụ đề trên điện thoại: bộ phát SSE, giao thức, bộ đọc HTTP, trang; không phụ thuộc nhà cung cấp. [Đặc tả](giai-doan-1b/TP.7-trang-phu-de-dien-thoai.md). PR #72 (target `CaptionWeb`, `docs/giao-thuc-phu-de-web.md`, `caption-replay --sse`; HEAD `/events` không mở luồng)
 - [ ] TP.7 PR 2 (Mac, đợt 4): tầng mạng, mã QR, ghép vào phiên dịch
 - [ ] TP.2 Thu tiếng và nhận dạng: Gemini Live sau lớp chốt sớm, bộ chuyển đổi thay được. PR 1 phần thuần (Linux) *Sẵn sàng sau TP.3b PR 1:* [đặc tả](giai-doan-1b/TP.2-thu-tieng-va-nhan-dang.md). PR 2 Mac (đợt 4)
-- [ ] **TP.3b Chốt câu sớm, nhận ngôn ngữ và bộ dịch** (theo kết quả TP.0 2026-12-02: Haiku dịch 0,8 đến 1,6 giây; Gemini chốt câu sau 10 đến 30 giây nên phải tự chốt sớm từ bản nháp). Linux, hai PR; PR 1 chia hai: **PR 1a lõi chốt sớm xong** PR #80 (`DraftStabilizer`, `LanguageGuesser`, `caption-replay --stats`; `stableFor` 0,6, `maxHold` 1,8 để đạt trễ trung vị dưới 1,5 giây), PR 1b nối vào `CaptionSession` và sửa dòng tại chỗ (PR đang mở, CI). **PR 2 bộ dịch xong** PR #81 (`ClaudeTranslator`, `HTTPTransport`, `translate-probe`). Lệch đặc tả PR 2: test dùng `HTTPTransport` giả thay `URLProtocol` giả; chi phí nằm ở `ClaudeTranslator.usage` (phiên đã đếm dịch, lỗi, hết giờ). Còn trên Mac: `swift run translate-probe` với khoá thật; đo đầu cuối sau TP.2. [Đặc tả](giai-doan-1b/TP.3b-chot-som-va-bo-dich.md)
-- [ ] TP.4 Giao diện phiên dịch. Mac. *Sau TP.2, TP.3b.* **TP.4m (mẫu bổ sung năm điểm) xong, Phuoc duyệt 2026-12-02 ("đồng ý 3": giữ tên nhà cung cấp trong danh sách, đèn gửi tiếng có chữ "Đang gửi", nhãn "Đã sửa" tự mất sau 10 giây)** (PR #84, `design/README.md` mục TP.4m); PR 3 hết bị chặn bởi mẫu
-- [ ] TP.5 Phụ đề lên đầu ra. Mac. *Sau TP.4, TZ.1 PR 2*
+- [x] **TP.3b Chốt câu sớm, nhận ngôn ngữ và bộ dịch** (theo kết quả TP.0 2026-12-02: Haiku dịch 0,8 đến 1,6 giây; Gemini chốt câu sau 10 đến 30 giây nên phải tự chốt sớm từ bản nháp). Linux, hai PR; PR 1 chia hai: **PR 1a lõi chốt sớm xong** PR #80 (`DraftStabilizer`, `LanguageGuesser`, `caption-replay --stats`; `stableFor` 0,6, `maxHold` 1,8 để đạt trễ trung vị dưới 1,5 giây), **PR 1b nối vào phiên xong** PR #88 (`CaptionSessionConfiguration.stabilizer`, `CaptionSession.revise`, `CaptionComposer.replace`, `SentenceAssembler.closeChunk`; dịch lại một lần khi cụm đổi nhiều, bản dịch cũ hơn không đè bản mới). **PR 2 bộ dịch xong** PR #81 (`ClaudeTranslator`, `HTTPTransport`, `translate-probe`). Lệch đặc tả PR 2: test dùng `HTTPTransport` giả thay `URLProtocol` giả; chi phí nằm ở `ClaudeTranslator.usage` (phiên đã đếm dịch, lỗi, hết giờ). Còn trên Mac: `swift run translate-probe` với khoá thật; đo đầu cuối sau TP.2. [Đặc tả](giai-doan-1b/TP.3b-chot-som-va-bo-dich.md)
+- [ ] TP.4 Giao diện phiên dịch. [Đặc tả](giai-doan-1b/TP.4-giao-dien-phien-dich.md). PR 1 lõi trạng thái (Linux, sau TP.3b PR 1b), PR 2 bảng Phiên dịch (Mac, đợt 4), PR 3 tab Cài đặt (Mac). **TP.4m (mẫu bổ sung năm điểm) xong, Phuoc duyệt 2026-12-02 ("đồng ý 3": giữ tên nhà cung cấp trong danh sách, đèn gửi tiếng có chữ "Đang gửi", nhãn "Đã sửa" tự mất sau 10 giây)** (PR #84, `design/README.md` mục TP.4m); PR 3 hết bị chặn bởi mẫu
+- [ ] TP.5 Phụ đề lên đầu ra. [Đặc tả](giai-doan-1b/TP.5-phu-de-len-dau-ra.md). PR 1 lõi nhịp và dòng ổn định (Linux, sau TP.3b PR 1b), PR 2 bộ đệm hình dòng chữ, đo dưới tải (Mac, đợt 4, sau TP.4 PR 2)
+- [ ] **TP.8 Dịch theo bối cảnh trang chiếu** (Phuoc 2026-12-02). [Đặc tả](giai-doan-1b/TP.8-dich-theo-boi-canh-trang-chieu.md): bối cảnh trang trong lời nhắc dịch và tự nhận lúc nói tự do (PR 1, Linux), dịch sẵn dòng của trang (PR 2, Linux), nối ứng dụng và gợi ý từ vựng cho bộ nhận dạng (PR 3, Mac). Sau TP.3b PR 2
 - [ ] TP.6 Phụ đề gốc của Zoom. Linux, 2 ngày. Đặc tả: `plans/giai-doan-1b/TP.6-phu-de-goc-cua-zoom.md`. *Sau TP.3b PR 2*
 - [ ] TA.1 Gợi ý câu Kinh Thánh khi nghe lời giảng (đề xuất 18; dùng lại TP.1, TP.2). *Sau TP.2*
 - [ ] TA.2 Trợ lý soạn: chia trang lời bài hát, dựng chương trình từ văn bản (giai đoạn 7 gốc). *Chờ đặc tả; làm sau phiên dịch*
@@ -148,9 +151,9 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 
 ### 4.5 Nâng cao (sau các mục trên, thứ tự gốc)
 
-- [ ] TD.4 Hành động theo trang và Thao tác nhanh (ĐC1). Đổi định dạng tệp và `ShowCommand` (tệp nguy hiểm; thay đổi cộng thêm, không cần migration). [Đặc tả](giai-doan-1c/TD.4-hanh-dong-theo-trang.md). PR 1 lõi chia hai: **PR 1a dữ liệu xong** PR #78 (`SlideAction`, `Slide.actions`, `Macro`, `macros/` trong thư viện), PR 1b chạy hành động và tự sang trang trong bộ điều khiển (sau TP.3b PR 1). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
-- [ ] TD.6 Vòng trước giờ nhóm (ĐC3). Sau TD.4, TD.5. 3 ngày. **Mẫu `design/live.html` (hộp thoại, dấu vòng, cảnh báo Đã tới giờ nhóm) xong, chờ Phuoc duyệt** (PR mẫu TD.6/TD.7, `design/README.md`); PR 2 Mac chỉ code sau khi duyệt
-- [ ] TD.7 Bảng bấm nhanh (ĐC2). Sau TD.4. 3 ngày. *Đề xuất gộp vào hàng "Hay dùng" của khung Media (T1.17) thay vì thêm một lưới riêng; quyết khi Phuoc duyệt mẫu T1.17.* **Mẫu hàng Bảng bấm nhanh trong `design/live.html` (bốn loại ô, ô đang lên, mất đích, mở rộng, menu chuột phải) xong, chờ Phuoc duyệt** (PR mẫu TD.6/TD.7)
+- [ ] TD.4 Hành động theo trang và Thao tác nhanh (ĐC1). Đổi định dạng tệp và `ShowCommand` (tệp nguy hiểm; thay đổi cộng thêm, không cần migration). [Đặc tả](giai-doan-1c/TD.4-hanh-dong-theo-trang.md). PR 1 lõi chia hai: **PR 1a dữ liệu xong** PR #78 (`SlideAction`, `Slide.actions`, `Macro`, `macros/` trong thư viện), **PR 1b chạy hành động, tự sang trang và Thao tác nhanh trong bộ điều khiển xong** PR #85 (`goLive(runActions:)`, `runMacro`, `setAutoAdvancePaused`, `cancelAutoAdvance`, `ShowState.autoAdvance`, `failedActions`, `ShowSettings.runSlideActions`, nhật ký `fromSlide`, ảnh chụp khôi phục hẹn giờ ở trạng thái tạm dừng). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
+- [ ] TD.6 Vòng trước giờ nhóm (ĐC3). [Đặc tả](giai-doan-1c/TD.6-vong-truoc-gio-nhom.md): không thêm loại mục, dựng từ Tự sang trang, nhạc của mục và đếm ngược; trường tuỳ chọn "khi tới giờ". PR 1 lõi (Linux, sau TD.4 PR 1b), PR 2 Mac: **mẫu `design/live.html` (hộp thoại, dấu vòng, cảnh báo Đã tới giờ nhóm) xong, chờ Phuoc duyệt** (PR mẫu TD.6/TD.7)
+- [ ] TD.7 Bảng bấm nhanh (ĐC2). [Đặc tả](giai-doan-1c/TD.7-bang-bam-nhanh.md): mở rộng hàng "Hay dùng" của khung Media (ô ghim là media, trang, bài, Thao tác nhanh; giữ phím `⌃1` đến `⌃9`), không thêm lưới riêng. PR 1 lõi (Linux, sau TD.4 PR 1b), PR 2 Mac: **mẫu hàng Bảng bấm nhanh trong `design/live.html` xong, chờ Phuoc duyệt** (PR mẫu TD.6/TD.7)
 - [ ] T1.11b 9 bài hướng dẫn trong ứng dụng (sau khi giao diện ổn định)
 - [ ] Giai đoạn 2 phần còn lại: ĐC9 nền sinh bằng shader (làm đầu vì nhẹ máy hơn video), nhiều đầu ra cùng lúc, kéo góc, mặt nạ, ảnh thử, màn hình nhắc tuỳ biến (đề xuất 15), lời nhắn, lớp phủ nhiều kênh
 - [ ] Giai đoạn 2b: đồng bộ nhiều máy; rồi ĐC12 máy dự phòng nóng
@@ -164,7 +167,8 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi, TD.4 PR 1a, TP.3b PR 1a, TP.3b PR 2 ► TP.3b PR 1b (đang làm) ► TD.4 PR 1b ► TP.2 PR 1 ► TP.6 ► TR.6 PR 1 ► TD.6 ► TD.7
+Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi, TD.4 PR 1a, TP.3b PR 1a, TP.3b PR 2, TD.4 PR 1b ► TD.6 ► TD.7. Zoom còn lại (TZ.3 PR 2, TZ.4 PR 2, TZ.2) đều cần Mac. Chuỗi TR (thread "Code mảng độ bền chống treo và chịu lỗi", từ 2026-12-02): TR.6 PR 1 và các phần TR. Chuỗi TP (thread "Code phiên dịch AI chốt sớm và bộ dịch", từ 2026-12-02): đã xong TP.3b PR 2, TP.3b PR 1b ► TP.2 PR 1 ► TP.8 PR 1 ► TP.8 PR 2 ► TP.6
+Chuỗi Độ bền (Linux, song song): TR.6 PR 1a (đang làm) ► TR.4 PR 1 lõi ► TR.6 đọc tệp có thời hạn (`BoundedFileReader`, lịch thử lại 1, 2, 5 giây) ► TR.6 PR 1b (CI macOS). Gắn lại màn theo định danh bền đã có sẵn trong `OutputPlanner` của app (UUID màn, danh sách `missing`), không cần lõi mới; phần thiết bị còn lại là việc Mac (TR.6 PR 2: `DeviceWatcher` chống dội 500 ms, loa theo `uniqueID`, không rơi về loa máy, ổ NAS treo).
 Chuỗi Mac:    đợt 1 (Zoom) ► đợt 4 (phiên dịch AI) ► đợt 2 (bố cục LED, khung Media) ; đợt 3 khi có hội trường (Phuoc 2026-12-02: Zoom, AI, rồi bố cục)
 ```
 

@@ -82,3 +82,14 @@ Chấm theo tiêu chí 2 của T1.6, đầu ra 4K (chu kỳ 16,67 ms):
 | 2. Kịch bản MVP 16 bước không lỗi chặn | Đạt sau PR #54, #55 |
 | 3. Giăng 3:16 chiếu được từ `vi1925` thật bằng ⌘K | Đạt (ảnh đầu ra: "¹⁶ Vì Đức Chúa Trời yêu thương thế gian…", nhãn "Giăng 3:16 (TT1925)") |
 | 4. `scripts/check.sh --full` xanh ở commit cuối | Đạt ở commit của PR #55; chạy lại ở commit của PR tài liệu này |
+
+## Cửa sổ phát với Zoom thật (TZ.1, 2026-12-02 0:00 đến 0:25)
+
+MacBook Pro M1 Pro; đầu ra chính SAMSUNG 3840×2160 60 Hz; bản thử dựng từ nhánh TZ.3 (gồm TZ.1 đã merge), thư viện thử riêng. Zoom họp với một điện thoại, MacBook chia sẻ cửa sổ "Hệ thống: Cửa sổ phát" (1920×1080). Cảnh: video thử 1080p làm nền, chữ bài hát đổi mỗi 1,8 giây (đổi bằng phím qua lệnh hệ thống), 10 phút. Số đọc từ chỉ báo khung hình của ứng dụng (một phút gần nhất), CPU lấy mẫu mỗi khoảng 18 giây.
+
+| Lần | Đầu ra chính: rớt/phút | GPU mỗi khung | Trễ đường ống | Cửa sổ phát | CPU TrinhChieu | CPU Zoom | CPU WindowServer |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Zoom chia sẻ Cửa sổ phát, 10 phút | 94 / 105 / 127 (phút 1, 3, 5) | 2,4 đến 3,2 ms | 50 đến 67 ms | 30 khung/giây, rớt 0 đến 1/phút | 17,3% | 35,5% | 54,1% |
+| Tắt Cửa sổ phát, Zoom vẫn họp, 3 phút | 23 | 2,1 ms | 67 ms | (tắt) | 15,1% | 50,0% | 38,9% |
+
+Kết luận: **chưa đạt** tiêu chí 5 của TZ.1 (dưới tải: dưới 6 khung/phút). Zoom chụp cửa sổ làm WindowServer bận thêm khoảng 15 điểm phần trăm và đầu ra LED rớt gấp khoảng 4 lần; ngay cả khi tắt Cửa sổ phát, máy này vẫn rớt 23 khung/phút khi Zoom họp ở 4K. Theo dõi ở CHECKLIST mục TR.7 (thử 1280×720, ưu tiên camera ảo TZ.2, đo lại trên Mac mini M4). Chữ trên Cửa sổ phát đúng nội dung; chưa có ảnh chụp phía người dự.

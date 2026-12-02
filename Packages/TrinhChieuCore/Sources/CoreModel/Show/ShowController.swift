@@ -55,6 +55,15 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private var revision: UInt64 = 0
     /// Chuyển cảnh riêng cho lần xuất ngay sau lệnh xoá (TD.3): mờ chéo theo thời lượng xoá, hoặc cắt. Dùng một lần.
     @ObservationIgnored private var pendingTransition: TransitionSpec?
+    /// Số lệnh nội bộ còn được chạy trong lần chạy hành động hiện tại (TD.4).
+    @ObservationIgnored private var actionBudget = 0
+    /// Đang chạy hành động theo trang hoặc tự sang trang: nhật ký ghi sự kiện với `fromSlide`.
+    @ObservationIgnored private var runningSlideActions = false
+
+    /// Trần số lệnh nội bộ cho một lần chạy hành động theo trang hoặc Thao tác nhanh (TD.4): 16 hành động, mỗi cái
+    /// có thể là Thao tác nhanh 32 bước, nên cần trần chung để một lần bấm luôn kết thúc nhanh. Phần vượt trần bị bỏ,
+    /// có cảnh báo.
+    public static let maxActionCommands = 100
 
     public init(
         provider: any ShowContentProvider, sink: any SceneSink, resolver: any SceneResolving,
@@ -90,8 +99,9 @@ public enum IgnoreReason: Sendable, Equatable {
         case .loadPlan, .selectItem:
             // Không đụng đầu ra: chỉ ô xem trước cập nhật.
             publishPreviewOnly()
-        case .setLocked, .playAudio, .setAudioPaused, .stopAudio, .seekAudio, .setAudioQueue, .advanceAudio:
-            // Khoá và lớp Âm thanh không đổi hình nào.
+        case .setLocked, .playAudio, .setAudioPaused, .stopAudio, .seekAudio, .setAudioQueue, .advanceAudio,
+            .setAutoAdvancePaused, .cancelAutoAdvance:
+            // Khoá, lớp Âm thanh và hẹn giờ tự sang trang không đổi hình nào.
             break
         default:
             publish()
@@ -131,6 +141,10 @@ public enum IgnoreReason: Sendable, Equatable {
             // Nhạc đang phát: sổ ghi lại định kỳ để vị trí khi mở lại sát lúc crash.
             journal.record(state)
         }
+        if fireAutoAdvanceIfDue() {
+            // Lệnh sang trang đã dựng và xuất cảnh.
+            return
+        }
         var publication = resolver.resolve(state: state, provider: provider, now: clock.now)
         // Chữ động (TD.5): chỉ xuất lại khi chuỗi kết quả thật sự đổi; cảnh không có thẻ thì giống hệt lần trước.
         let outputsChanged =
@@ -161,14 +175,14 @@ public enum IgnoreReason: Sendable, Equatable {
         case .selectItem(let source):
             state.selected = source
             return .applied
-        case .goLive(let source, let slideIndex):
+        case .goLive(let source, let slideIndex, let runActions):
             guard let sequence = provider.sequence(for: source) else {
                 return .ignored(.notFound)
             }
             guard sequence.slides.indices.contains(slideIndex) else {
                 return .ignored(.notFound)
             }
-            goLive(sequence, at: slideIndex)
+            goLive(sequence, at: slideIndex, runActions: runActions)
             return .applied
         case .next:
             return next()
@@ -180,11 +194,20 @@ public enum IgnoreReason: Sendable, Equatable {
             return clearAll()
         case .setFreeze(let enabled):
             state.isFrozen = enabled
-            log.record(ServiceLogEvent(at: clock.now, type: .freeze, enabled: enabled))
+            if var auto = state.autoAdvance {
+                // Đóng băng: hẹn giờ dừng; bỏ Đóng băng: chạy tiếp phần còn lại, trừ khi người trực đã tạm dừng.
+                if enabled {
+                    auto.pause(at: clock.now)
+                } else if !auto.isPausedByUser {
+                    auto.resume(at: clock.now)
+                }
+                state.autoAdvance = auto
+            }
+            record(ServiceLogEvent(at: clock.now, type: .freeze, enabled: enabled))
             return .applied
         case .setRehearsal(let enabled):
             state.isRehearsal = enabled
-            log.record(ServiceLogEvent(at: clock.now, type: .rehearsal, enabled: enabled))
+            record(ServiceLogEvent(at: clock.now, type: .rehearsal, enabled: enabled))
             return .applied
         case .contentDidChange(let ids):
             return contentDidChange(ids)
@@ -199,7 +222,7 @@ public enum IgnoreReason: Sendable, Equatable {
             return setMediaMuted(enabled)
         case .setLocked(let enabled):
             if state.isLocked != enabled {
-                log.record(ServiceLogEvent(at: clock.now, type: .lock, enabled: enabled))
+                record(ServiceLogEvent(at: clock.now, type: .lock, enabled: enabled))
             }
             state.isLocked = enabled
             return .applied
@@ -209,7 +232,144 @@ public enum IgnoreReason: Sendable, Equatable {
             return setLayerMedia(layer, media: media)
         case .setTimer, .startTimer, .pauseTimer, .resetTimer:
             return applyTimer(command)
+        case .runMacro(let id):
+            return runMacro(id)
+        case .setAutoAdvancePaused(let paused):
+            return setAutoAdvancePaused(paused)
+        case .cancelAutoAdvance:
+            guard state.autoAdvance != nil else {
+                return .ignored(.nothingLive)
+            }
+            state.autoAdvance = nil
+            return .applied
         }
+    }
+
+    // MARK: - Hành động theo trang (TD.4)
+
+    /// Chạy hành động của trang vừa lên màn, theo thứ tự, qua đúng đường xử lý lệnh nội bộ (cùng quy tắc Đóng băng,
+    /// Tập dượt như lệnh bấm tay). Lệnh gọi `send` xuất cảnh một lần cho cả chuỗi. Chuyển cảnh của trang được giữ:
+    /// lệnh trong chuỗi không ghi đè.
+    private func runSlideActions(_ actions: [SlideAction], slideID: UUID) {
+        let transition = pendingTransition
+        let wasRunning = runningSlideActions
+        runningSlideActions = true
+        actionBudget = Self.maxActionCommands
+        for action in actions {
+            perform(action, slideID: slideID)
+        }
+        runningSlideActions = wasRunning
+        pendingTransition = transition
+    }
+
+    /// Thao tác nhanh do người trực gọi (Bảng lệnh, Bảng bấm nhanh, remote).
+    private func runMacro(_ id: UUID) -> CommandResult {
+        guard provider.macro(id) != nil else {
+            return .ignored(.notFound)
+        }
+        state.failedActions = []
+        actionBudget = Self.maxActionCommands
+        perform(.runMacro(id), slideID: nil)
+        return .applied
+    }
+
+    /// Một hành động. Lỗi (không tìm thấy, không chiếu được, vượt trần) chỉ bỏ hành động đó và ghi vào
+    /// ``ShowState/failedActions``; lệnh bị giữ vì Tập dượt hay không có gì để dừng không phải lỗi. `slideID` là `nil`
+    /// khi chạy trong Thao tác nhanh: không có tự sang trang.
+    private func perform(_ action: SlideAction, slideID: UUID?) {
+        guard actionBudget > 0 else {
+            state.failedActions.append(action)
+            return
+        }
+        actionBudget -= 1
+        switch action {
+        case .autoAdvance(let after, let then):
+            guard let slideID, after.isFinite else {
+                return
+            }
+            let range = SlideAction.autoAdvanceRange
+            let seconds = min(max(after, range.lowerBound), range.upperBound)
+            let now = clock.now
+            let dueAt: Date? = state.isFrozen ? nil : now.addingTimeInterval(seconds)
+            state.autoAdvance = AutoAdvanceState(slideID: slideID, dueAt: dueAt, remaining: seconds, then: then)
+        case .runMacro(let id):
+            guard let macro = provider.macro(id) else {
+                state.failedActions.append(action)
+                return
+            }
+            // Bước của Thao tác nhanh không lồng Thao tác nhanh khác, không tự sang trang (đã lọc khi đọc; lọc lại
+            // phòng nguồn không qua `Macro.normalized`).
+            for step in macro.steps where !step.isMacro && !step.isAutoAdvance {
+                perform(step, slideID: nil)
+            }
+        default:
+            guard let command = action.command() else {
+                return
+            }
+            if case .ignored(let reason) = apply(command), reason == .notFound || reason == .notLiveable {
+                state.failedActions.append(action)
+            }
+        }
+    }
+
+    /// Tạm dừng hoặc chạy tiếp hẹn giờ tự sang trang. Đang Đóng băng thì chạy tiếp khi bỏ Đóng băng.
+    private func setAutoAdvancePaused(_ paused: Bool) -> CommandResult {
+        guard var auto = state.autoAdvance else {
+            return .ignored(.nothingLive)
+        }
+        auto.isPausedByUser = paused
+        if paused {
+            auto.pause(at: clock.now)
+        } else if !state.isFrozen {
+            auto.resume(at: clock.now)
+        }
+        state.autoAdvance = auto
+        return .applied
+    }
+
+    /// Hẹn giờ tới hạn: sang trang kế hoặc về trang bật đầu tiên của mục, qua `send` như bấm tay; hành động của trang
+    /// đích chạy (vòng lặp thông báo). Không dồn: mỗi nhịp sang tối đa một trang, hẹn giờ mới tính từ lúc này. Trang
+    /// đã đổi thì hẹn giờ mất. `true` khi đã sang trang (cảnh đã xuất).
+    private func fireAutoAdvanceIfDue() -> Bool {
+        guard let auto = state.autoAdvance else {
+            return false
+        }
+        guard let live = state.live, live.slideID == auto.slideID else {
+            state.autoAdvance = nil
+            journal?.record(state)
+            return false
+        }
+        guard let dueAt = auto.dueAt, dueAt <= clock.now else {
+            return false
+        }
+        state.autoAdvance = nil
+        let wasRunning = runningSlideActions
+        runningSlideActions = true
+        defer { runningSlideActions = wasRunning }
+        let command: ShowCommand?
+        switch auto.then {
+        case .next:
+            command = .next
+        case .firstSlideOfItem:
+            let sequence = provider.sequence(for: live.source)
+            let first = sequence?.slides.indices.first { sequence?.slides[$0].slide.enabled == true }
+            command = first.map { .goLive(live.source, slideIndex: $0) }
+        }
+        guard let command, send(command) == .applied else {
+            // Cuối chương trình hay nguồn không còn: hẹn giờ mất, không làm gì.
+            journal?.record(state)
+            return false
+        }
+        return true
+    }
+
+    /// Ghi nhật ký; trong lúc chạy hành động theo trang hay tự sang trang thì đánh dấu `fromSlide`.
+    private func record(_ event: ServiceLogEvent) {
+        var event = event
+        if runningSlideActions {
+            event.fromSlide = true
+        }
+        log.record(event)
     }
 
     // MARK: - Đồng hồ
@@ -299,7 +459,7 @@ public enum IgnoreReason: Sendable, Equatable {
             }
         }
         state.releasedBackgroundOverride = nil
-        log.record(ServiceLogEvent(at: now, type: .layerMedia, layer: layer, mediaID: media))
+        record(ServiceLogEvent(at: now, type: .layerMedia, layer: layer, mediaID: media))
         return .applied
     }
 
@@ -316,7 +476,7 @@ public enum IgnoreReason: Sendable, Equatable {
         state.layers[.background] = state.backgroundUnderInput
         state.backgroundUnderInput = nil
         state.releasedBackgroundOverride = media
-        log.record(ServiceLogEvent(at: clock.now, type: .layerMedia, layer: .background))
+        record(ServiceLogEvent(at: clock.now, type: .layerMedia, layer: .background))
     }
 
     // MARK: - Lớp Âm thanh
@@ -355,7 +515,7 @@ public enum IgnoreReason: Sendable, Equatable {
             }
             state.audioQueue = []
             if let audio = state.audio {
-                log.record(ServiceLogEvent(at: now, type: .audioStop, mediaID: audio.mediaID))
+                record(ServiceLogEvent(at: now, type: .audioStop, mediaID: audio.mediaID))
             }
             fadeOutAudio(fade)
         case .seekAudio(let position):
@@ -410,7 +570,7 @@ public enum IgnoreReason: Sendable, Equatable {
             pendingCrossfade = Self.audioCrossfade
         }
         state.audio = AudioLayerState(mediaID: mediaID, startedAt: now, loop: loop, autoPlayItemID: autoPlayItemID)
-        log.record(ServiceLogEvent(at: now, type: .audioPlay, itemID: autoPlayItemID, mediaID: mediaID))
+        record(ServiceLogEvent(at: now, type: .audioPlay, itemID: autoPlayItemID, mediaID: mediaID))
     }
 
     /// Thời lượng mờ dần âm thanh tối đa.
@@ -488,7 +648,7 @@ public enum IgnoreReason: Sendable, Equatable {
             return .ignored(.nothingLive)
         }
         state.mediaMuted = enabled
-        log.record(ServiceLogEvent(at: clock.now, type: .mediaMuted, enabled: enabled))
+        record(ServiceLogEvent(at: clock.now, type: .mediaMuted, enabled: enabled))
         return .applied
     }
 
@@ -550,7 +710,7 @@ public enum IgnoreReason: Sendable, Equatable {
             state.layers[.background] = state.backgroundUnderInput
             state.backgroundUnderInput = nil
         }
-        log.record(ServiceLogEvent(at: clock.now, type: .inputLive, enabled: enabled, inputID: id))
+        record(ServiceLogEvent(at: clock.now, type: .inputLive, enabled: enabled, inputID: id))
         return .applied
     }
 
@@ -570,7 +730,7 @@ public enum IgnoreReason: Sendable, Equatable {
         switch command {
         case .setCaptionsRunning(let enabled):
             if state.captions.isRunning != enabled {
-                log.record(ServiceLogEvent(at: clock.now, type: enabled ? .captionsStart : .captionsStop))
+                record(ServiceLogEvent(at: clock.now, type: enabled ? .captionsStart : .captionsStop))
             }
             state.captions.isRunning = enabled
             if !enabled {
@@ -580,7 +740,7 @@ public enum IgnoreReason: Sendable, Equatable {
             }
         case .setCaptionsPaused(let enabled):
             if state.captions.isPaused != enabled {
-                log.record(ServiceLogEvent(at: clock.now, type: .captionsPause, enabled: enabled))
+                record(ServiceLogEvent(at: clock.now, type: .captionsPause, enabled: enabled))
             }
             state.captions.isPaused = enabled
             if enabled {
@@ -619,11 +779,11 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         state.looks[target] = lookID
         let event = ServiceLogEvent(at: clock.now, type: .setLook, target: target, lookID: lookID, lookName: look.name)
-        log.record(event)
+        record(event)
         return .applied
     }
 
-    private func goLive(_ sequence: SlideSequence, at index: Int) {
+    private func goLive(_ sequence: SlideSequence, at index: Int, runActions: Bool = true) {
         let entry = sequence.slides[index]
         let now = clock.now
         var previousItemID: UUID?
@@ -644,8 +804,14 @@ public enum IgnoreReason: Sendable, Equatable {
         let event = ServiceLogEvent(
             at: now, type: .goLive, itemID: itemID, presentationID: entry.presentationID, slideID: entry.slide.id
         )
-        log.record(event)
+        record(event)
         followItemAudio(entering: itemID, planID: planID, previousItemID: previousItemID)
+        // Trang mới lên màn: hẹn giờ của trang trước mất (bấm tay huỷ tự sang trang), cảnh báo cũ bỏ.
+        state.autoAdvance = nil
+        state.failedActions = []
+        if runActions, state.settings.runSlideActions, !entry.slide.actions.isEmpty {
+            runSlideActions(entry.slide.actions, slideID: entry.slide.id)
+        }
     }
 
     /// Trang có nền riêng thì thay lớp nền; không thì giữ nền đang có, lớp nền trống thì dùng nền của mẫu.
@@ -734,6 +900,7 @@ public enum IgnoreReason: Sendable, Equatable {
         state.layers[layer] = nil
         if layer == .slide {
             state.live = nil
+            state.autoAdvance = nil
         }
         if layer == .background {
             // Xoá nền cũng bỏ ghim nguồn vào; lớp nền để trống như trước. Tiếng media trở lại mặc định.
@@ -746,7 +913,7 @@ public enum IgnoreReason: Sendable, Equatable {
             // Lớp thông báo mang phụ đề: xoá chữ, phiên dịch vẫn chạy.
             state.captions.frame = CaptionFrameSnapshot()
         }
-        log.record(ServiceLogEvent(at: clock.now, type: .clearLayer, layer: layer))
+        record(ServiceLogEvent(at: clock.now, type: .clearLayer, layer: layer))
         return .applied
     }
 
@@ -768,13 +935,14 @@ public enum IgnoreReason: Sendable, Equatable {
         state.audioQueue = []
         state.layers = [:]
         state.live = nil
+        state.autoAdvance = nil
         state.pinnedInput = nil
         state.backgroundUnderInput = nil
         state.releasedBackgroundOverride = nil
         state.mediaMuted = false
         // Xoá cả chữ phụ đề, không tắt phiên dịch.
         state.captions.frame = CaptionFrameSnapshot()
-        log.record(ServiceLogEvent(at: clock.now, type: .clearAll))
+        record(ServiceLogEvent(at: clock.now, type: .clearAll))
         return .applied
     }
 
@@ -823,6 +991,7 @@ public enum IgnoreReason: Sendable, Equatable {
 
     private func removeLiveSlide() {
         state.live = nil
+        state.autoAdvance = nil
         state.layers[.slide] = nil
     }
 
