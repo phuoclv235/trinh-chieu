@@ -972,7 +972,8 @@ public enum IgnoreReason: Sendable, Equatable {
     private func updatePlanResume(leaving old: LivePosition?, entering source: LiveSource) {
         if isPlanItem(source) {
             state.planResume = nil
-        } else if let old, isPlanItem(old.source) {
+        } else if let old, case .planItem(let planID, _) = old.source, planID == state.activePlanID {
+            // Chỉ nhớ trang của chương trình đang chọn: mục của chương trình cũ còn trên màn thì không trở về.
             state.planResume = old
         }
     }
