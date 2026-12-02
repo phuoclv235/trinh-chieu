@@ -154,7 +154,9 @@ struct CorruptMediaImportTests {
                 continue
             }
             let (result, made) = outcome
-            #expect(measurement.isWithin(limitSeconds: CorpusBudget.mediaFileSeconds), "\(name): \(measurement)")
+            // Hạn thời gian do `withinDeadline` giữ; ở đây chỉ kiểm bộ nhớ. Đồng hồ bấm đo cả lúc máy CI dừng mọi
+            // luồng (đã gặp 10 giây cùng lúc ở hai test), nên không dùng làm ngưỡng.
+            #expect(measurement.peakGrowthBytes <= CorpusBudget.memoryGrowthBytes, "\(name): \(measurement)")
             if let size = result.pixelSize {
                 #expect(size.width >= 0 && size.height >= 0, "\(name)")
             }
