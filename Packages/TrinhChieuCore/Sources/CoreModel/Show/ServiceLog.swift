@@ -28,6 +28,9 @@ public enum ServiceLogEventType: String, Sendable, Hashable, Codable, CaseIterab
     /// Ghim media vào lớp (T1.17): `layer` là `background` hoặc `overlay`, `mediaID` là media; thiếu `mediaID` là bỏ
     /// ghim. Nền tự nhả khi sang mục có nền riêng cũng ghi (không `mediaID`).
     case layerMedia
+    /// Một video phát hết hoặc hỏng hẳn (T1.19): `layer` là nơi chạy (`slide` là phần tử trong trang), `mediaID` là
+    /// video, `endAction` là việc đã làm, `failed` là `true` khi hỏng.
+    case mediaEnd
 }
 
 /// Một sự kiện trong nhật ký buổi nhóm (xem `docs/dinh-dang-tep.md` mục 8).
@@ -53,6 +56,10 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
     /// `true` khi sự kiện do hành động theo trang, Thao tác nhanh gắn vào trang hay tự sang trang gây ra (TD.4).
     /// Thiếu là bấm tay.
     public var fromSlide: Bool?
+    /// Việc đã làm khi video phát hết, với `mediaEnd` (T1.19).
+    public var endAction: EndAction?
+    /// `true` khi video hỏng hẳn, với `mediaEnd`.
+    public var failed: Bool?
 
     public init(
         at: Date, type: ServiceLogEventType, itemID: UUID? = nil, presentationID: UUID? = nil, slideID: UUID? = nil,

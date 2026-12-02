@@ -277,6 +277,8 @@ Gói `plan` mang theo mọi Cảnh đầu ra tự tạo của thư viện (`look
 
 `layerMedia` (T1.17): ghim media vào lớp từ khung Media; `layer` là `background` hoặc `overlay`, `mediaID` là media, thiếu `mediaID` là bỏ ghim. Nền ghim tự nhả khi sang mục có nền riêng cũng ghi `layerMedia` không `mediaID`.
 
+`mediaEnd` (T1.19): một video phát hết hoặc hỏng hẳn. `layer` là nơi chạy (`background`, `overlay`; `slide` là phần tử video trong trang), `mediaID` là video, `endAction` là việc đã làm (như mục 16; "Phát tiếp…" không chạy được ghi `hold`), `failed: true` khi hỏng (khi đó không có `endAction`).
+
 `fromSlide` (TD.4, tuỳ chọn, mọi loại sự kiện): `true` khi sự kiện do hành động theo trang, Thao tác nhanh gắn vào trang hay tự sang trang gây ra (ví dụ `goLive` của lần tự sang trang, `audioPlay` của hành động "Phát nhạc"). Vắng là người điều khiển bấm tay (Thao tác nhanh bấm từ Bảng lệnh cũng vắng). Hành động bị bỏ qua vì lỗi không ghi nhật ký, chỉ cảnh báo ở màn điều khiển.
 
 Ghi theo lô mỗi 5 giây và khi đóng ứng dụng. Giai đoạn 1 chỉ ghi, chưa có màn xem lại.
@@ -376,7 +378,8 @@ Tệp mới từ TR.2, **không** nằm trong thư mục thư viện: ứng dụ
 - Tự sang trang (`autoAdvance`, từ TD.4): trang đặt hẹn giờ, mốc tới hạn `dueAt` (vắng là đang tạm dừng), giây còn lại lúc tạm dừng `remaining`, đích `then`. Mở lại: chỉ giữ khi đúng trang đó vẫn đang chiếu, ở trạng thái **tạm dừng** với phần còn lại tính tới `savedAt`; người trực bấm chạy tiếp. `remaining` âm, không hữu hạn hay quá 3.600 giây: bỏ. Tệp cũ không có: không có hẹn giờ. `settings.runSlideActions` (công tắc tổng "Chạy hành động theo trang") vắng là `true`.
 - Tới giờ bắt đầu (`plannedStartEvent`, từ TD.6): lần tới giờ đã xử lý (`planID`, `itemID`, `startAt`, `at`, `outcome` là `waiting`, `stopped`, `wentNext`, `deferred`, `expired`, `missed` hoặc `noNextItem`) để mở lại không làm lại; `deferred` (đang hoãn vì Đóng băng) mở lại thành `expired`. Hỏng thì bỏ.
 - Trang chương trình đang dở (`planResume`, từ TD.7): vị trí (`source`, `slideIndex`, `slideID`, `wentLiveAt`) của mục chương trình đang chiếu dở khi người trực bấm ô Bảng bấm nhanh sang trang ngoài chương trình; hết trang thì trở về đây. Chỉ khôi phục khi thuộc chương trình đang chọn. Hỏng thì bỏ.
-- Không lưu: Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy hay tạm dừng, mốc xoá có mờ, media vừa tự nhả, cảnh báo hành động lỗi (`ShowSnapshot.notRestoredFields`).
+- Khi phát hết (từ T1.19): `layerEndOverride` (khoá `background`, `overlay`; giá trị như `endAction` ở mục 16) là đổi ý tại chỗ của lớp, chỉ khôi phục cho lớp còn media ghim; `endedLayers` (mảng tên lớp) là lớp có clip ghim đã phát hết lúc ghi: mở lại **không** phát lại clip đó (nền về theo trang, lớp phủ trống). Hai trường chỉ ghi khi khác rỗng. `autoAdvance` thêm `onMediaEnd`, `mediaEnded` (chỉ ghi khi `true`; mở lại thì `mediaEnded` về `false` vì video của trang phát lại từ đầu). Giá trị hỏng bỏ từng cái.
+- Không lưu: Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy hay tạm dừng, mốc xoá có mờ, media vừa tự nhả, cảnh báo hành động lỗi, cảnh báo "Phát tiếp…" không chạy được (`ShowSnapshot.notRestoredFields`).
 - Khi mở (`ShowJournal.loadForRecovery`): lần trước thoát sạch, chưa có `session.json` hoặc ảnh chụp lệch giờ máy quá 12 giờ thì mở màn trống; 2 lần thoát không sạch trong 60 giây thì vào chế độ an toàn (`RecoveryDecision.safeMode`); còn lại thì khôi phục. Khôi phục đối chiếu thư viện: trang tra lại trong bài (đã sửa thì lấy trang cùng chỉ số), media, nhạc hay Cảnh đầu ra không còn thì bỏ và ghi một cảnh báo; nhạc mở lại ở trạng thái tạm dừng đúng vị trí; video nền chạy lại từ đầu.
 
 ## 13. Thẻ chữ động (trong chữ của ô chữ)
