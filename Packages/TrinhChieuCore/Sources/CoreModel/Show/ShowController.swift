@@ -680,6 +680,12 @@ public enum IgnoreReason: Sendable, Equatable {
     private func clearAll() -> CommandResult {
         let hasAudio = state.audio != nil || !state.audioQueue.isEmpty
         guard !state.layers.isEmpty || state.live != nil || !state.captions.frame.isEmpty || hasAudio else {
+            // Lớp cuối vừa xoá có mờ dần mà còn đang mờ: F1 vẫn phải cắt ngay (TD.3), dù không còn gì để xoá.
+            if let clear = state.lastClear, state.isFadingOut(clear.layer, at: clock.now) {
+                state.lastClear = nil
+                pendingTransition = .cut
+                publish()
+            }
             return .ignored(.nothingLive)
         }
         // F1 cắt ngay cả hình (TD.3), tiếng và hàng chờ (T1.18).

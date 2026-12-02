@@ -94,6 +94,20 @@ struct ClearFadeTests {
         #expect(harness.controller.state.lastClear == nil)
     }
 
+    @Test("Xoá lớp cuối có mờ dần rồi bấm F1 khi đang mờ: bỏ qua nhưng cắt ngay")
+    func clearAllDuringFadeCuts() {
+        let harness = ResolverHarness()
+        #expect(harness.controller.send(.setLayerMedia(.overlay, harness.library.photo)) == .applied)
+        harness.controller.send(.clearLayer(.overlay))
+        #expect(harness.controller.state.layers.isEmpty && harness.controller.state.live == nil)
+        #expect(harness.program.transition == Self.half)
+        let count = harness.sink.outputs.count
+        #expect(harness.controller.send(.clearAll) == .ignored(.nothingLive))
+        #expect(harness.sink.outputs.count == count + 1)
+        #expect(harness.program.transition == .cut)
+        #expect(harness.controller.state.lastClear == nil)
+    }
+
     @Test("Bấm xoá lần hai khi đang mờ: vẫn bỏ qua, nhưng xuất lại cảnh với chuyển cảnh cắt")
     func secondPressCuts() {
         let harness = Self.live()
