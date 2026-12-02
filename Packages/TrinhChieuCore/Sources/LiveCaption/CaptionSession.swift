@@ -542,6 +542,12 @@ public actor CaptionSession {
     }
 
     /// Xoá khung, hàng chờ, ngữ cảnh; huỷ lời gọi dịch đang chạy. Số liệu thống kê giữ nguyên.
+    /// Đổi người nói (người trực bấm khi trao mic): câu sau không mang ngữ cảnh và phong cách nói của người trước.
+    /// Câu đang dịch, phụ đề trên màn giữ nguyên. Hai chiều thì mỗi ngôn ngữ vốn đã có ngữ cảnh riêng.
+    public func newSpeaker() {
+        history = [:]
+    }
+
     public func reset() {
         dropWork()
         composer = CaptionComposer(layout: configuration.layout, glossary: glossary)

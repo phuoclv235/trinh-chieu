@@ -289,6 +289,13 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     }
 
     /// Hỏi bối cảnh buổi nhóm (chủ đề, tên riêng, thuật ngữ) bằng ô nhiều dòng; áp ngay cả khi đang dịch.
+    /// Trao mic cho người khác: bộ dịch quên ngữ cảnh, phong cách của người trước, ghi dấu vào tệp lời.
+    func newSpeaker() {
+        guard isRunning, let engine else { return }
+        transcript?.mark("Người nói mới")
+        Task { await engine.session.newSpeaker() }
+    }
+
     func askEventContext() {
         let alert = NSAlert()
         alert.messageText = "Bối cảnh buổi nhóm"

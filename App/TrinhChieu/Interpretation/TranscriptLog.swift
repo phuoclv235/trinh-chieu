@@ -50,6 +50,12 @@ final class TranscriptLog: @unchecked Sendable {
         queue.async { self.write("[\(stamp)] Gốc (\(language)): \(text)\n") }
     }
 
+    /// Dòng đánh dấu (đổi người nói).
+    func mark(_ note: String) {
+        let stamp = Self.stamp()
+        queue.async { self.write("[\(stamp)] --- \(note) ---\n") }
+    }
+
     /// Khung phụ đề: dòng nào vừa bị đẩy khỏi vị trí cuối là bản dịch đã chốt.
     func record(_ frame: CaptionFrameSnapshot) {
         let stamp = Self.stamp()

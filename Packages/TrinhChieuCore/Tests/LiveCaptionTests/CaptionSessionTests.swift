@@ -80,6 +80,19 @@ struct CaptionSessionTests {
         #expect(await harness.request("Mười.")?.context == Array(texts[1..<9]))
     }
 
+    @Test("Người nói mới: câu sau không mang ngữ cảnh, phong cách của người trước")
+    func newSpeakerClearsContext() async {
+        let harness = SessionHarness()
+        await harness.say("Câu của Mục sư.", at: 0)
+        await harness.settle()
+        await harness.session.newSpeaker()
+        await harness.say("Câu của khách.", at: 2)
+        await harness.say("Câu tiếp của khách.", at: 4)
+        await harness.settle()
+        #expect(await harness.request("Câu của khách.")?.context == [])
+        #expect(await harness.request("Câu tiếp của khách.")?.context == ["Câu của khách."])
+    }
+
     @Test("Ngữ cảnh bỏ câu đã cách quá 180 giây")
     func contextDropsOldSentences() async {
         let harness = SessionHarness()
