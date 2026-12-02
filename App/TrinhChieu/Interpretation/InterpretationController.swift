@@ -1,8 +1,12 @@
+import AVFoundation
 import AppKit
 import CoreModel
 import Foundation
 import LiveCaption
 import Scripture
+import os
+
+private let interpretationLog = Logger(subsystem: "app.trinhchieu", category: "Interpretation")
 
 /// Chiều dịch chọn ở menu Phiên dịch.
 enum InterpretationDirection: String, CaseIterable, Identifiable {
@@ -57,6 +61,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     @ObservationIgnored private var translator: ClaudeTranslator?
     @ObservationIgnored private var capture: MicrophoneCapture?
     @ObservationIgnored private var feeder: Task<Void, Never>?
+    /// Theo dõi trang đang chiếu để đưa bối cảnh cho bộ dịch (TP.8).
+    @ObservationIgnored private var contextWatcher: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
 
     /// Chốt sớm cho buổi nhóm thật (thử trên Mac 2026-12-02: mặc định ra cụm ngắn, có lúc cắt giữa câu): chờ cụm dài
@@ -97,8 +103,14 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             onFrame: { [environment] frame in
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
-                        guard environment.show?.state.captions.isRunning == true else { return }
-                        environment.send(.updateCaptions(frame))
+                        guard environment.show?.state.captions.isRunning == true else {
+                            interpretationLog.notice("Bỏ khung phụ đề: phiên phụ đề không chạy")
+                            return
+                        }
+                        let result = environment.send(.updateCaptions(frame))
+                        interpretationLog.debug(
+                            "Khung phụ đề: \(frame.lines.mapValues(\.count), privacy: .public) → \(String(describing: result), privacy: .public)"
+                        )
                     }
                 }
             },
@@ -108,6 +120,23 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 }
             })
         self.engine = engine
+        contextWatcher?.cancel()
+        contextWatcher = Task { [weak self] in
+            var lastSlide: UUID?
+            var revision = 0
+            while !Task.isCancelled {
+                let live = environment.show?.state.live
+                if live?.slideID != lastSlide {
+                    lastSlide = live?.slideID
+                    revision += 1
+                    let context = Self.slideContext(environment, revision: revision)
+                    await engine.session.update(slideContext: context)
+                    interpretationLog.notice("Bối cảnh trang: \(context?.characterCount ?? 0) ký tự")
+                }
+                try? await Task.sleep(for: .milliseconds(300))
+                if self == nil { return }
+            }
+        }
         self.translator = translator
         let capture = MicrophoneCapture()
         self.capture = capture
@@ -132,15 +161,64 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 self.setStatus("Không mở được micrô mặc định", generation)
                 return
             }
+            var count = 0
+            var peak: Int16 = 0
+            var lastReport = Date()
+            var silentReports = 0
             for await samples in capture.samples {
                 if Task.isCancelled { break }
+                count += samples.count
+                peak = max(peak, samples.map { $0 == .min ? .max : abs($0) }.max() ?? 0)
+                if Date().timeIntervalSince(lastReport) >= 3 {
+                    interpretationLog.notice("Micrô: \(count) mẫu, đỉnh \(peak)")
+                    // Thiết bị vào câm hẳn (thiết bị ảo như NDI Audio, BlackHole đang là mặc định): báo rõ tên.
+                    silentReports = peak == 0 ? silentReports + 1 : 0
+                    if silentReports == 3 {
+                        let name = AVCaptureDevice.default(for: .audio)?.localizedName ?? "?"
+                        self.setStatus(
+                            "Micrô \"\(name)\" không có tiếng: chọn lại thiết bị vào trong Cài đặt hệ thống › Âm thanh",
+                            generation)
+                    } else if silentReports == 0, self.status.hasPrefix("Micrô \"") {
+                        self.setStatus("Đang nghe và dịch", generation)
+                    }
+                    count = 0
+                    peak = 0
+                    lastReport = Date()
+                }
                 await engine.append(samples)
             }
         }
     }
 
+    /// Bối cảnh trang đang chiếu: chữ trang này, trang kế, ghi chú. Bài hát, Kinh Thánh, media: không có.
+    private static func slideContext(_ environment: AppEnvironment, revision: Int) -> SlideContext? {
+        guard let live = environment.show?.state.live, let sequence = environment.sequence(for: live.source),
+            let index = sequence.index(of: live)
+        else { return nil }
+        var presentationID: UUID?
+        var itemTitle: String?
+        switch live.source {
+        case .presentation(let id, _):
+            presentationID = id
+        case .planItem(let planID, let itemID):
+            if let plan = environment.library?.plans[planID],
+                case .presentation(let item)? = plan.items.first(where: { $0.id == itemID })
+            {
+                presentationID = item.presentationID
+            }
+        default:
+            return nil
+        }
+        let presentation = presentationID.flatMap { environment.library?.presentations[$0] }
+        itemTitle = presentation?.title
+        return SlideContextExtractor.context(
+            sequence: sequence, index: index, itemTitle: itemTitle, kind: presentation?.kind, revision: revision)
+    }
+
     func stop() {
         guard isRunning else { return }
+        contextWatcher?.cancel()
+        contextWatcher = nil
         isRunning = false
         generation += 1
         status = "Đang tắt"
@@ -183,6 +261,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     }
 
     private func transcriberState(_ state: TranscriberState, _ generation: Int) {
+        interpretationLog.notice("Gemini: \(String(describing: state), privacy: .public)")
         let text: String
         switch state {
         case .idle: text = isRunning ? "Đang chờ micrô" : "Đang tắt"
@@ -197,6 +276,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     }
 
     private func translationHealth(_ health: CaptionSessionHealth, _ generation: Int) {
+        interpretationLog.notice("Dịch: \(String(describing: health), privacy: .public)")
         switch health {
         case .ok: break
         case .slow: setStatus("Đang nghe; dịch chậm", generation)

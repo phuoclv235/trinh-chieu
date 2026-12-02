@@ -17,6 +17,10 @@ enum LiveKey: Equatable, Sendable {
     case clearBackground
     /// `F4`.
     case clearAudio
+    /// `⇧F4`: cắt nhạc ngay, không mờ.
+    case cutAudio
+    /// `⌥Space`: tạm dừng hoặc phát tiếp lớp Âm thanh.
+    case toggleAudioPause
     /// `⌘Z` ngoài ô nhập chữ.
     case undo
     /// `⇧⌘Z` ngoài ô nhập chữ.
@@ -25,6 +29,14 @@ enum LiveKey: Equatable, Sendable {
     case delete
     /// `F5`: bật, tắt Nguồn Zoom làm nền (TZ.3).
     case toggleZoomSource
+    /// `F6`: xoá lớp phủ (T1.17).
+    case clearOverlay
+    /// `⇧F3`: nền trở về theo trang (bỏ ghim).
+    case unpinBackground
+    /// `⌃1` đến `⌃9`: ô của Bảng bấm nhanh, 0 là `⌃1`.
+    case quickSlot(Int)
+    /// `⌥⌘M`: hiện, ẩn khung Media.
+    case toggleMediaPanel
 }
 
 enum LiveKeyMap {
@@ -42,6 +54,10 @@ enum LiveKeyMap {
     static let f3: UInt16 = 99
     static let f4: UInt16 = 118
     static let f5: UInt16 = 96
+    static let f6: UInt16 = 97
+    static let m: UInt16 = 46
+    /// Phím số 1 đến 9 ở hàng trên (không phải bàn phím số).
+    static let digits: [UInt16] = [18, 19, 20, 21, 23, 22, 26, 28, 25]
     static let z: UInt16 = 6
     static let backspace: UInt16 = 51
     static let forwardDelete: UInt16 = 117
@@ -56,6 +72,21 @@ enum LiveKeyMap {
         if relevant == [.command, .shift], keyCode == z {
             return .redo
         }
+        if relevant == [.command, .option], keyCode == m {
+            return .toggleMediaPanel
+        }
+        if relevant == .control, let index = digits.firstIndex(of: keyCode) {
+            return .quickSlot(index)
+        }
+        if relevant == .shift, keyCode == f3 {
+            return .unpinBackground
+        }
+        if relevant == .shift, keyCode == f4 {
+            return .cutAudio
+        }
+        if relevant == .option, keyCode == space {
+            return .toggleAudioPause
+        }
         guard relevant.isEmpty else { return nil }
         switch keyCode {
         case rightArrow, space, downArrow, pageDown: return .next
@@ -66,6 +97,7 @@ enum LiveKeyMap {
         case f3: return .clearBackground
         case f4: return .clearAudio
         case f5: return .toggleZoomSource
+        case f6: return .clearOverlay
         case backspace, forwardDelete: return .delete
         default: return nil
         }
