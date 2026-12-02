@@ -272,10 +272,10 @@ struct ShowSnapshotTests {
 
         let json = #"""
             {"version":1,"savedAt":0,"future":{"x":1},"isLocked":true,
-             "layers":{"slide":{"type":"slide","slideID":"00000000-0000-0000-0000-000000000002"},
-                       "hologram":{"type":"slide","slideID":"00000000-0000-0000-0000-000000000002"},
+             "layers":{"slide":{"type":"slide","slideID":"00000000-0000-4000-8000-000000000002"},
+                       "hologram":{"type":"slide","slideID":"00000000-0000-4000-8000-000000000002"},
                        "overlay":{"type":"laser"}},
-             "looks":{"program":"00000000-0000-0000-0000-000000000009","moon":"00000000-0000-0000-0000-000000000009"},
+             "looks":{"program":"00000000-0000-4000-8000-000000000009","moon":"00000000-0000-4000-8000-000000000009"},
              "captionStyles":{"program":"neon","stage":"outline"},
              "audioQueue":["aaaaaaaaaaaa",17]}
             """#
