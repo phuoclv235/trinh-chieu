@@ -1,0 +1,2 @@
+minor
+Phiên dịch (TP.2 PR 1, phần thuần): chuyển âm thanh vào về 16 kHz một kênh (chọn kênh, đổi tần số lấy mẫu), đo mức (đỉnh, RMS, báo vỡ tiếng, báo im lặng tuyệt đối), cổng tiếng nói theo tiếng nền để không gửi âm thanh lúc lặng, lịch nối lại khi mất mạng kèm bộ đệm 5 giây, và tin WebSocket của Gemini Live (cấu hình, âm thanh, đọc bản nháp, đoạn chốt, mã nối phiên, goAway, lỗi). Tin hỏng, cụt, lạ không làm sập.
