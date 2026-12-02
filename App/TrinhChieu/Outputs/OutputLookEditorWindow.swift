@@ -1,0 +1,619 @@
+import AppKit
+import CoreModel
+import LibraryStore
+import SwiftUI
+
+/// Cửa sổ "Cảnh đầu ra" (TB.2 bản tối giản cho sự kiện 2026-12-03, theo mẫu `design/looks.html`): cột trái là danh
+/// sách cảnh (tạo mới, nhân bản, đổi tên, xoá), giữa là khung vẽ thu nhỏ của đầu ra chính để kéo dời và kéo tám tay
+/// nắm đổi cỡ từng vùng, phải là thuộc tính vùng đang chọn (ô số, ẩn hiện).
+///
+/// Khác đặc tả TB.2 (có chủ đích, để kịp sự kiện): chọn cảnh là áp ngay lên đầu ra chính; mỗi lần thả tay hoặc gõ số
+/// là lưu vào thư viện và đầu ra dựng lại ngay, không có bản nháp và nút "Áp dụng lên màn"; chưa có hoàn tác.
+struct OutputLookEditorWindow: View {
+    static let windowID = "output-looks"
+
+    @Environment(AppEnvironment.self) private var environment
+    @State private var look: OutputLook?
+    @State private var selectedRegionID: UUID?
+    @State private var confirmDelete = false
+    /// Lỗi của lần xoá gần nhất; hiện thay dòng hướng dẫn ở đầu khung vẽ.
+    @State private var deleteError: String?
+
+    /// Khung vẽ khi chưa gắn màn: màn LED 4K của hội trường.
+    static let ledCanvas = PixelSize(width: 3840, height: 2160)
+
+    var body: some View {
+        let onAirID = environment.currentLookID(for: .program)
+        HStack(spacing: 0) {
+            lookList(onAirID: onAirID)
+                .frame(width: 252)
+            Divider()
+            VStack(spacing: 0) {
+                header
+                Divider()
+                if let look {
+                    LookCanvas(look: look, selection: $selectedRegionID) { updated in
+                        commit(updated)
+                    } preview: { updated in
+                        self.look = updated
+                    }
+                    .padding(24)
+                } else {
+                    Spacer()
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .background(Palette.bgStage)
+            Divider()
+            inspector
+                .frame(width: 288)
+        }
+        .frame(minWidth: 1180, minHeight: 640)
+        .background(Palette.bgWindow)
+        .disabled(environment.show == nil)
+        .onAppear { load(onAirID) }
+        .onChange(of: onAirID) { _, id in
+            if look?.id != id { load(id) }
+        }
+        .confirmationDialog(
+            Text(verbatim: "Xoá cảnh \"\(look?.name ?? "")\"?"), isPresented: $confirmDelete
+        ) {
+            Button(role: .destructive) {
+                deleteCurrent()
+            } label: {
+                Text(verbatim: "Chuyển vào thùng rác")
+            }
+            Button(role: .cancel) {
+            } label: {
+                Text(verbatim: "Giữ lại")
+            }
+        } message: {
+            Text(
+                verbatim: "Cảnh vào thùng rác của thư viện, lấy lại được. "
+                    + "Màn LED chuyển về \"Toàn màn\" nếu đang dùng cảnh này.")
+        }
+    }
+
+    // MARK: - Cột trái
+
+    private func lookList(onAirID: UUID) -> some View {
+        let looks = environment.availableLooks(for: .program)
+        return VStack(alignment: .leading, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    sectionTitle("Dựng sẵn")
+                    ForEach(looks.filter(\.builtIn)) { item in
+                        lookRow(item, onAir: item.id == onAirID)
+                    }
+                    sectionTitle("Của Hội Thánh")
+                    ForEach(looks.filter { !$0.builtIn }) { item in
+                        lookRow(item, onAir: item.id == onAirID)
+                    }
+                }
+                .padding(8)
+            }
+            Divider()
+            HStack(spacing: 6) {
+                Button {
+                    createNew()
+                } label: {
+                    Text(verbatim: "Cảnh mới")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                Button {
+                    if let look { duplicate(look) }
+                } label: {
+                    Text(verbatim: "Nhân bản")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .keyboardShortcut("d", modifiers: .command)
+                Spacer()
+                Button {
+                    confirmDelete = true
+                } label: {
+                    Image(systemName: "trash")
+                }
+                .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                .disabled(look?.builtIn ?? true)
+                .help(Text(verbatim: "Xoá cảnh"))
+            }
+            .padding(8)
+        }
+        .background(Palette.bgPanel)
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(verbatim: title)
+            .font(Typography.caption)
+            .foregroundStyle(Palette.text3)
+            .padding(.horizontal, 8)
+            .padding(.top, 10)
+            .padding(.bottom, 4)
+    }
+
+    private func lookRow(_ item: OutputLook, onAir: Bool) -> some View {
+        Button {
+            environment.setOutputLook(.program, lookID: item.id)
+            load(item.id)
+        } label: {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(onAir ? Palette.accent : Color.clear)
+                    .frame(width: 6, height: 6)
+                Text(verbatim: item.name)
+                    .font(Typography.body)
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 28)
+            .contentShape(Rectangle())
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .fill(item.id == look?.id ? Palette.accentSoft : Color.clear))
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Thanh trên khung vẽ
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Text(verbatim: "Cảnh đầu ra").font(Typography.columnTitle).foregroundStyle(Palette.text)
+            if let look {
+                Text(verbatim: "\(Int(look.canvasSize.width.rounded())) × \(Int(look.canvasSize.height.rounded()))")
+                    .font(Typography.number).foregroundStyle(Palette.text3)
+                if look.builtIn {
+                    Text(verbatim: "Bố cục dựng sẵn chỉ xem. Nhân bản để chỉnh.")
+                        .font(Typography.caption).foregroundStyle(Palette.text2)
+                    Button {
+                        duplicate(look)
+                    } label: {
+                        Text(verbatim: "Nhân bản")
+                    }
+                    .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+                } else if let deleteError {
+                    Text(verbatim: deleteError)
+                        .font(Typography.caption).foregroundStyle(Palette.warn)
+                        .lineLimit(1)
+                } else {
+                    Text(verbatim: "Kéo để dời, kéo tay nắm để đổi cỡ, ⇧ giữ tỉ lệ, phím mũi tên dời 1 điểm ảnh.")
+                        .font(Typography.caption).foregroundStyle(Palette.text3)
+                        .lineLimit(1)
+                }
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 44)
+        .background(Palette.bgPanel)
+    }
+
+    // MARK: - Cột phải
+
+    private var inspector: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                if let look {
+                    if !look.builtIn {
+                        Text(verbatim: "Tên cảnh").font(Typography.caption).foregroundStyle(Palette.text3)
+                        LookNameField(name: look.name) { name in
+                            var updated = look
+                            updated.name = name
+                            commit(updated)
+                        }
+                    }
+                    Text(verbatim: "Vùng (trên cùng ở đầu)").font(Typography.caption).foregroundStyle(Palette.text3)
+                    ForEach(Array(look.regions.reversed())) { region in
+                        regionRow(region, in: look)
+                    }
+                    if let id = selectedRegionID, let frame = look.pixelFrame(of: id) {
+                        Divider()
+                        frameFields(frame, regionID: id, in: look)
+                    }
+                    ForEach(LookEditing.check(look).filter { $0.severity == .warning }) { issue in
+                        Text(verbatim: OutputLookQuickEditor.message(for: issue.kind))
+                            .font(Typography.caption).foregroundStyle(Palette.warn)
+                    }
+                }
+            }
+            .padding(14)
+        }
+        .background(Palette.bgPanel)
+    }
+
+    private func regionRow(_ region: LookRegion, in look: OutputLook) -> some View {
+        HStack(spacing: 8) {
+            Toggle(
+                isOn: Binding(
+                    get: { region.visible },
+                    set: { visible in
+                        var updated = look
+                        updated.setVisible(visible, of: region.id)
+                        commit(updated)
+                    })
+            ) {
+                Text(verbatim: "Hiện")
+            }
+            .labelsHidden()
+            .toggleStyle(.checkbox)
+            .disabled(look.builtIn)
+            Button {
+                selectedRegionID = region.id
+            } label: {
+                Text(verbatim: OutputLookQuickEditor.title(of: region))
+                    .font(Typography.body)
+                    .foregroundStyle(region.visible ? Palette.text : Palette.text3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 6)
+                    .frame(height: 24)
+                    .background(
+                        RoundedRectangle(cornerRadius: Metrics.radius)
+                            .fill(region.id == selectedRegionID ? Palette.accentSoft : Color.clear)
+                    )
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func frameFields(_ frame: PixelRect, regionID: UUID, in look: OutputLook) -> some View {
+        let editable = !look.builtIn && look.regions.first { $0.id == regionID }?.locked != true
+        let fields: [(String, Double, (inout PixelRect, Double) -> Void)] = [
+            ("X", frame.x, { $0.x = $1 }), ("Y", frame.y, { $0.y = $1 }),
+            ("Rộng", frame.width, { $0.width = $1 }), ("Cao", frame.height, { $0.height = $1 }),
+        ]
+        return Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
+            ForEach(fields, id: \.0) { field in
+                GridRow {
+                    Text(verbatim: field.0).font(Typography.caption).foregroundStyle(Palette.text2)
+                    LookPixelField(value: field.1, enabled: editable) { value in
+                        var updated = look
+                        var rect = frame
+                        field.2(&rect, value)
+                        updated.setPixelFrame(rect, of: regionID)
+                        commit(updated)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Việc
+
+    private func load(_ id: UUID) {
+        look = environment.availableLooks(for: .program).first { $0.id == id }
+        deleteError = nil
+        if let look, !look.regions.contains(where: { $0.id == selectedRegionID }) {
+            selectedRegionID = nil
+        }
+    }
+
+    /// Lưu cảnh tự tạo và dựng lại đầu ra nếu cảnh đang lên màn.
+    private func commit(_ updated: OutputLook) {
+        guard !updated.builtIn, let library = environment.library else { return }
+        look = updated
+        library.save(updated)
+        if environment.currentLookID(for: .program) == updated.id {
+            environment.setOutputLook(.program, lookID: updated.id)
+        }
+    }
+
+    private var canvas: PixelSize {
+        environment.outputCanvas(for: .program) ?? Self.ledCanvas
+    }
+
+    private func adopt(_ copy: OutputLook) {
+        guard let library = environment.library else { return }
+        library.save(copy)
+        environment.setOutputLook(.program, lookID: copy.id)
+        look = copy
+        selectedRegionID = nil
+    }
+
+    private func createNew() {
+        var copy = OutputLook.fullScreen(canvas: canvas).duplicated(name: "Cảnh mới")
+        copy.setCanvasSize(canvas)
+        adopt(copy)
+    }
+
+    private func duplicate(_ source: OutputLook) {
+        var copy = source.duplicated(name: source.name + " (bản sao)")
+        copy.setCanvasSize(canvas)
+        adopt(copy)
+    }
+
+    private func deleteCurrent() {
+        guard let look, !look.builtIn, let library = environment.library else { return }
+        // Xoá trước, đổi màn sau: xoá lỗi thì LED giữ nguyên cảnh đang chiếu.
+        do {
+            try library.moveToTrash([look.id])
+        } catch {
+            deleteError = "Hệ thống chưa xoá được cảnh này. Cảnh vẫn giữ nguyên trên màn."
+            return
+        }
+        deleteError = nil
+        if environment.currentLookID(for: .program) == look.id {
+            environment.setOutputLook(.program, lookID: OutputLook.fullScreenID)
+        }
+        load(environment.currentLookID(for: .program))
+    }
+}
+
+// MARK: - Khung vẽ
+
+/// Khung vẽ thu nhỏ đúng tỉ lệ đầu ra. Kéo vùng để dời, kéo tay nắm để đổi cỡ (hút vào mép, tâm khung vẽ, vùng an
+/// toàn và các vùng khác qua `LookEditing`), phím mũi tên dời 1 điểm ảnh (⇧: 10). `preview` nhận bố cục trong lúc
+/// kéo, `commit` khi thả tay.
+private struct LookCanvas: View {
+    let look: OutputLook
+    @Binding var selection: UUID?
+    let commit: (OutputLook) -> Void
+    let preview: (OutputLook) -> Void
+
+    @State private var dragStart: (look: OutputLook, frame: PixelRect)?
+    @State private var guides: [CanvasGuide] = []
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        GeometryReader { proxy in
+            let scale = Self.scale(for: look.canvasSize, in: proxy.size)
+            let size = CGSize(width: look.canvasSize.width * scale, height: look.canvasSize.height * scale)
+            ZStack(alignment: .topLeading) {
+                Rectangle().fill(Color.black)
+                    .onTapGesture { selection = nil }
+                safeArea(size: size)
+                ForEach(look.regions.filter(\.visible)) { region in
+                    regionView(region, scale: scale)
+                }
+                if let id = selection, let frame = look.pixelFrame(of: id), Self.canEdit(id, in: look) {
+                    ForEach(ResizeHandle.all, id: \.rawValue) { handle in
+                        handleView(handle, regionID: id, frame: frame, scale: scale)
+                    }
+                }
+                ForEach(guides, id: \.self) { guide in
+                    guideView(guide, size: size, scale: scale)
+                }
+            }
+            .frame(width: size.width, height: size.height)
+            .overlay(Rectangle().strokeBorder(Palette.lineStrong, lineWidth: 1))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .focusable()
+        .focusEffectDisabled()
+        .focused($focused)
+        .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
+            nudge(press)
+        }
+    }
+
+    static func scale(for canvas: PixelSize, in size: CGSize) -> Double {
+        guard canvas.width > 0, canvas.height > 0, size.width > 0, size.height > 0 else { return 0.0001 }
+        return max(0.0001, min(size.width / canvas.width, size.height / canvas.height))
+    }
+
+    private func safeArea(size: CGSize) -> some View {
+        let inset = LookEditing.safeInset
+        return Rectangle()
+            .strokeBorder(Palette.line, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+            .frame(width: size.width * (1 - 2 * inset), height: size.height * (1 - 2 * inset))
+            .offset(x: size.width * inset, y: size.height * inset)
+            .allowsHitTesting(false)
+    }
+
+    private func regionView(_ region: LookRegion, scale: Double) -> some View {
+        let frame = (look.pixelFrame(of: region.id) ?? PixelRect(x: 0, y: 0, width: 0, height: 0))
+        let selected = region.id == selection
+        return ZStack(alignment: .topLeading) {
+            Rectangle().fill(Self.color(for: region.component).opacity(0.28))
+            Rectangle().strokeBorder(
+                selected ? Palette.accent : Self.color(for: region.component).opacity(0.8),
+                lineWidth: selected ? 2 : 1)
+            Text(verbatim: OutputLookQuickEditor.title(of: region))
+                .font(Typography.caption)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(Color.black.opacity(0.5))
+                .padding(4)
+        }
+        .frame(width: max(1, frame.width * scale), height: max(1, frame.height * scale))
+        .offset(x: frame.x * scale, y: frame.y * scale)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            selection = region.id
+            focused = true
+        }
+        .gesture(
+            DragGesture(minimumDistance: 2)
+                .onChanged { value in
+                    guard !look.builtIn, !region.locked else { return }
+                    if dragStart == nil {
+                        selection = region.id
+                        focused = true
+                        dragStart = (look, frame)
+                    }
+                    guard let start = dragStart else { return }
+                    var moved = start.frame
+                    moved.x += value.translation.width / scale
+                    moved.y += value.translation.height / scale
+                    let snapped = LookEditing.snapMove(moved, in: start.look, moving: region.id)
+                    var updated = start.look
+                    updated.setPixelFrame(snapped.rect, of: region.id)
+                    guides = snapped.guides
+                    preview(updated)
+                }
+                .onEnded { _ in
+                    finishDrag()
+                })
+    }
+
+    private func handleView(_ handle: ResizeHandle, regionID: UUID, frame: PixelRect, scale: Double) -> some View {
+        let x =
+            handle.contains(.left)
+            ? frame.x : handle.contains(.right) ? frame.x + frame.width : frame.x + frame.width / 2
+        let y =
+            handle.contains(.top)
+            ? frame.y : handle.contains(.bottom) ? frame.y + frame.height : frame.y + frame.height / 2
+        let side: CGFloat = 10
+        return Rectangle()
+            .fill(Color.white)
+            .overlay(Rectangle().strokeBorder(Palette.accent, lineWidth: 1.5))
+            .frame(width: side, height: side)
+            .offset(x: x * scale - side / 2, y: y * scale - side / 2)
+            .gesture(
+                DragGesture(minimumDistance: 1)
+                    .onChanged { value in
+                        if dragStart == nil { dragStart = (look, frame) }
+                        guard let start = dragStart else { return }
+                        let keepAspect = NSEvent.modifierFlags.contains(.shift)
+                        let resized = LookEditing.resized(
+                            start.frame, handle: handle, dx: value.translation.width / scale,
+                            dy: value.translation.height / scale, keepAspect: keepAspect, in: start.look)
+                        let snapped =
+                            keepAspect
+                            ? (rect: resized, guides: [])
+                            : LookEditing.snapResize(resized, handle: handle, in: start.look, moving: regionID)
+                        var updated = start.look
+                        updated.setPixelFrame(snapped.rect, of: regionID)
+                        guides = snapped.guides
+                        preview(updated)
+                    }
+                    .onEnded { _ in
+                        finishDrag()
+                    })
+    }
+
+    private func guideView(_ guide: CanvasGuide, size: CGSize, scale: Double) -> some View {
+        let position = guide.position * scale
+        return Rectangle()
+            .fill(Palette.accent)
+            .frame(
+                width: guide.axis == .vertical ? 1 : size.width,
+                height: guide.axis == .vertical ? size.height : 1
+            )
+            .offset(x: guide.axis == .vertical ? position : 0, y: guide.axis == .vertical ? 0 : position)
+            .allowsHitTesting(false)
+    }
+
+    private func finishDrag() {
+        guard dragStart != nil else { return }
+        dragStart = nil
+        guides = []
+        commit(look)
+    }
+
+    /// Vùng sửa được: cảnh tự tạo và vùng không khoá (vùng khoá không có tay nắm, không dời bằng phím).
+    static func canEdit(_ regionID: UUID, in look: OutputLook) -> Bool {
+        !look.builtIn && look.regions.first { $0.id == regionID }?.locked == false
+    }
+
+    private func nudge(_ press: KeyPress) -> KeyPress.Result {
+        guard let id = selection, Self.canEdit(id, in: look) else { return .ignored }
+        let step: Double = press.modifiers.contains(.shift) ? 10 : 1
+        var dx = 0.0
+        var dy = 0.0
+        switch press.key {
+        case .leftArrow: dx = -step
+        case .rightArrow: dx = step
+        case .upArrow: dy = -step
+        case .downArrow: dy = step
+        default: return .ignored
+        }
+        var updated = look
+        updated.nudge(id, dx: dx, dy: dy)
+        commit(updated)
+        return .handled
+    }
+
+    static func color(for component: LookComponent) -> Color {
+        switch component {
+        case .background: return Color(white: 0.45)
+        case .slide: return Palette.accent
+        case .captions: return Palette.freeze
+        case .input: return Palette.ok
+        case .foreground: return Palette.late
+        case .image, .color: return Palette.groupBridge
+        }
+    }
+}
+
+// MARK: - Ô nhập
+
+/// Ô tên cảnh: `Enter` hoặc rời ô thì lưu; tên rỗng thì trả về tên cũ.
+private struct LookNameField: View {
+    let name: String
+    let commit: (String) -> Void
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField(text: $text) {
+            Text(verbatim: "Tên cảnh")
+        }
+        .labelsHidden()
+        .textFieldStyle(.roundedBorder)
+        .focused($focused)
+        .onSubmit(apply)
+        .onAppear { text = name }
+        .onChange(of: name) { _, newValue in
+            if !focused { text = newValue }
+        }
+        .onChange(of: focused) { _, isFocused in
+            if !isFocused { apply() }
+        }
+    }
+
+    private func apply() {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != name else {
+            text = name
+            return
+        }
+        commit(trimmed)
+    }
+}
+
+/// Ô số điểm ảnh: `Enter` hoặc rời ô thì áp; chữ không phải số thì trả về giá trị cũ.
+private struct LookPixelField: View {
+    let value: Double
+    let enabled: Bool
+    let commit: (Double) -> Void
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField(text: $text) {
+            Text(verbatim: "px")
+        }
+        .labelsHidden()
+        .textFieldStyle(.roundedBorder)
+        .font(Typography.number)
+        .multilineTextAlignment(.trailing)
+        .frame(width: 96)
+        .disabled(!enabled)
+        .focused($focused)
+        .onSubmit(apply)
+        .onAppear { text = Self.format(value) }
+        .onChange(of: value) { _, newValue in
+            if !focused { text = Self.format(newValue) }
+        }
+        .onChange(of: focused) { _, isFocused in
+            if !isFocused { apply() }
+        }
+    }
+
+    private func apply() {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        guard let number = Int(trimmed), Double(number) != value.rounded() else {
+            text = Self.format(value)
+            return
+        }
+        commit(Double(number))
+    }
+
+    private static func format(_ value: Double) -> String {
+        value.isFinite ? String(Int(value.rounded())) : ""
+    }
+}
