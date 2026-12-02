@@ -50,10 +50,13 @@ public struct Slide: Sendable, Hashable, Codable, Identifiable {
     public var notes: String
     public var background: SlideBackground
     public var elements: [Element]
+    /// Việc làm khi trang lên màn (TD.4), theo thứ tự. Đã chuẩn hoá (``SlideAction/normalizedForSlide(_:)``): tối đa
+    /// 16, một tự sang trang. Trường tuỳ chọn: tệp cũ không có là rỗng; rỗng thì không ghi ra JSON.
+    public private(set) var actions: [SlideAction]
 
     public init(
         id: UUID = UUID(), label: String? = nil, enabled: Bool = true, notes: String = "",
-        background: SlideBackground = .none, elements: [Element] = []
+        background: SlideBackground = .none, elements: [Element] = [], actions: [SlideAction] = []
     ) {
         self.id = id
         self.label = label
@@ -61,5 +64,58 @@ public struct Slide: Sendable, Hashable, Codable, Identifiable {
         self.notes = notes
         self.background = background
         self.elements = elements
+        self.actions = SlideAction.normalizedForSlide(actions).actions
+    }
+
+    /// Đặt lại hành động của trang (chuẩn hoá như khi đọc tệp). Trả số phần tử bị bỏ.
+    @discardableResult
+    public mutating func setActions(_ actions: [SlideAction]) -> Int {
+        let result = SlideAction.normalizedForSlide(actions)
+        self.actions = result.actions
+        return result.dropped
+    }
+
+    /// Tự sang trang của trang, nếu có.
+    public var autoAdvance: (after: Double, then: AdvanceTarget)? {
+        for case .autoAdvance(let after, let then) in actions {
+            return (after, then)
+        }
+        return nil
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case label
+        case enabled
+        case notes
+        case background
+        case elements
+        case actions
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let raw = try container.decodeIfPresent([LossyAction].self, forKey: .actions) ?? []
+        self.init(
+            id: try container.decode(UUID.self, forKey: .id),
+            label: try container.decodeIfPresent(String.self, forKey: .label),
+            enabled: try container.decode(Bool.self, forKey: .enabled),
+            notes: try container.decode(String.self, forKey: .notes),
+            background: try container.decode(SlideBackground.self, forKey: .background),
+            elements: try container.decode([Element].self, forKey: .elements),
+            actions: raw.compactMap(\.value))
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encodeIfPresent(label, forKey: .label)
+        try container.encode(enabled, forKey: .enabled)
+        try container.encode(notes, forKey: .notes)
+        try container.encode(background, forKey: .background)
+        try container.encode(elements, forKey: .elements)
+        if !actions.isEmpty {
+            try container.encode(actions, forKey: .actions)
+        }
     }
 }

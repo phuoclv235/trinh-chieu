@@ -238,6 +238,7 @@ extension Theme: VersionedDocument {}
 extension ServicePlan: VersionedDocument {}
 extension OutputLook: VersionedDocument {}
 extension PlanTemplate: VersionedDocument {}
+extension Macro: VersionedDocument {}
 extension MediaAssetInfo: VersionedDocument {}
 extension LibraryInfo: VersionedDocument {}
 extension PortableBundleManifest: VersionedDocument {}

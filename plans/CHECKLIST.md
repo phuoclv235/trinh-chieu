@@ -126,7 +126,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [x] TD.3 PR 1 (lõi) Mờ dần khi xoá lớp (ĐC7) (#69): `clearLayer(_:fade:)`, `clearFadeDuration` 0,5 giây, F1 cắt, bấm lặp khi đang mờ thì cắt. [Đặc tả](giai-doan-1c/TD.3-mo-dan-khi-xoa-lop.md)
 - [ ] TD.3 PR 2 (Mac, đợt 2): hạ tiếng video, phím `⇧`, Cài đặt. *Sẵn sàng*
 - [ ] **TD.8 Kiểm tra trước buổi nhóm** (ĐC8 và đề xuất 13): quét chương trình báo media thiếu, phông thiếu, bản dịch chưa nhập, đầu ra chưa gắn; cảnh báo tải máy. PR 1 lõi (Linux) **xong** PR #75 (`CoreModel/Preflight`; tràn chữ dời sang PR 2). [Đặc tả](giai-doan-1c/TD.8-kiem-tra-truoc-buoi-nhom.md). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
-- [ ] **TD.5 Chữ động và bộ đồng hồ** (ĐC5): giờ hiện tại, đếm ngược, đếm lên, thời gian video còn lại, tên mục kế; thẻ `{{…}}` trong ô chữ, không đổi định dạng tệp; bốn đồng hồ. PR 1 lõi (Linux) **mở PR** (`DynamicText`, `TimerState`, lệnh Đồng hồ; số còn lại của video, nhạc do bộ phát báo ở PR 2). [Đặc tả](giai-doan-1c/TD.5-chu-dong-va-bo-dong-ho.md). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
+- [ ] **TD.5 Chữ động và bộ đồng hồ** (ĐC5): giờ hiện tại, đếm ngược, đếm lên, thời gian video còn lại, tên mục kế; thẻ `{{…}}` trong ô chữ, không đổi định dạng tệp; bốn đồng hồ. PR 1 lõi (Linux) **xong** PR #76 (`DynamicText`, `TimerState`, lệnh Đồng hồ; số còn lại của video, nhạc do bộ phát báo ở PR 2). [Đặc tả](giai-doan-1c/TD.5-chu-dong-va-bo-dong-ho.md). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
 
 ### 4.4 AI
 
@@ -145,7 +145,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 
 ### 4.5 Nâng cao (sau các mục trên, thứ tự gốc)
 
-- [ ] TD.4 Hành động theo trang và Thao tác nhanh (ĐC1). Đổi định dạng tệp và `ShowCommand` (tệp nguy hiểm, có migration). 4 đến 5 ngày
+- [ ] TD.4 Hành động theo trang và Thao tác nhanh (ĐC1). Đổi định dạng tệp và `ShowCommand` (tệp nguy hiểm; thay đổi cộng thêm, không cần migration). PR 1 lõi chia hai: **PR 1a dữ liệu mở PR** (`SlideAction`, `Slide.actions`, `Macro`, `macros/` trong thư viện), PR 1b chạy hành động và tự sang trang trong bộ điều khiển. TZ.4 PR 1 lõi **xong** PR #77
 - [ ] TD.6 Vòng trước giờ nhóm (ĐC3). Sau TD.4, TD.5. 3 ngày
 - [ ] TD.7 Bảng bấm nhanh (ĐC2). Sau TD.4. 3 ngày. *Đề xuất gộp vào hàng "Hay dùng" của khung Media (T1.17) thay vì thêm một lưới riêng; quyết khi Phuoc duyệt mẫu T1.17*
 - [ ] T1.11b 9 bài hướng dẫn trong ứng dụng (sau khi giao diện ổn định)
@@ -161,7 +161,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi ► TD.5 lõi (mở PR) ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
+Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi ► TD.4 PR 1a (mở PR) ► TD.4 PR 1b ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.6 ► TD.7
 Chuỗi Mac:    đợt 1 ► đợt 2 ► đợt 3 ► đợt 4 (đợt nào đủ điều kiện trước thì chạy trước)
 ```
 
