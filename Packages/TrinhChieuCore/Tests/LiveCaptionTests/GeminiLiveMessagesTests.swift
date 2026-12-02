@@ -16,7 +16,7 @@ private func segments(_ events: [GeminiLiveEvent]) -> [TranscriptSegment] {
 
 @Suite("Thông điệp Gemini Live")
 struct GeminiLiveMessagesTests {
-    @Test("Tin cấu hình: chỉ lấy chữ của âm thanh vào, một ngôn ngữ thì gắn mã, hai ngôn ngữ thì tự nhận")
+    @Test("Tin cấu hình: chỉ lấy chữ của âm thanh vào, gắn mã mọi ngôn ngữ trong cặp")
     func setupMessage() throws {
         let single = try object(
             GeminiLiveMessages.setup(languages: [.vietnamese], hints: ["Tiệc Thánh", "  ", "Giăng"]))
@@ -31,7 +31,11 @@ struct GeminiLiveMessagesTests {
         let both = try object(GeminiLiveMessages.setup(languages: [.vietnamese, .english], hints: []))
         let bothTranscription = try #require(
             (both["setup"] as? [String: Any])?["inputAudioTranscription"] as? [String: Any])
-        #expect(bothTranscription["languageCodes"] as? [String] == [])
+        #expect(bothTranscription["languageCodes"] as? [String] == ["vi-VN", "en-US"])
+        let open = try object(
+            GeminiLiveMessages.setup(languages: [.vietnamese, .english], hints: [], restrictLanguages: false))
+        let openTranscription = (open["setup"] as? [String: Any])?["inputAudioTranscription"] as? [String: Any]
+        #expect(openTranscription?["languageCodes"] as? [String] == [])
         #expect(bothTranscription["customVocabulary"] == nil)
 
         let resumed = try object(

@@ -185,6 +185,26 @@ struct GeminiLiveTranscriberTests {
         await transcriber.finish()
     }
 
+    @Test("Chỉ nhận trong cặp đang chọn: câu ngôn ngữ thứ ba bị bỏ; dịch vụ từ chối nhiều mã thì nối lại không mã")
+    func pairOnly() async throws {
+        let connector = FakeConnector()
+        let transcriber = transcriber(connector)
+        let stream = try await transcriber.start(languages: [.vietnamese, .english], hints: [])
+        #expect(await eventually { connector.sockets.first?.sentTexts.first?.contains("en-US") == true })
+        connector.sockets[0].push(#"{"error":{"code":400,"message":"languageCodes"}}"#)
+        #expect(await eventually { connector.sockets.count == 2 })
+        let socket = connector.sockets[1]
+        #expect(await eventually { socket.sentTexts.first?.contains("\"languageCodes\":[]") == true })
+        socket.push(Self.ready)
+        socket.push(#"{"serverContent":{"inputTranscription":{"text":"我们今天","languageCode":"zh"}}}"#)
+        socket.push(#"{"serverContent":{"inputTranscription":{"text":"Amen.","languageCode":"fr-FR"}}}"#)
+        var iterator = stream.makeAsyncIterator()
+        let segment = try #require(try await iterator.next())
+        #expect(segment.text == "Amen." && segment.language == .undetermined)
+        #expect(GeminiLiveTranscriber.label(.english, among: [.vietnamese]) == .vietnamese)
+        await transcriber.finish()
+    }
+
     @Test("Tin rác, JSON hỏng: bỏ qua, phiên vẫn nghe")
     func malformed() async throws {
         let connector = FakeConnector()
