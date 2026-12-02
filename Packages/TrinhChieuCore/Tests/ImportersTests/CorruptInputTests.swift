@@ -139,8 +139,8 @@ struct CorruptInputTests {
         #expect(XMLText.declaresUTF8(Data("<a/>".utf8)))
         #expect(!XMLText.declaresUTF8(Data("<?xml version=\"1.0\" encoding = \"windows-1258\"?><a/>".utf8)))
         // `<!ENTITY` trong chú thích hay CDATA không phải khai báo; thẻ trong chú thích không tính tầng.
-        let commented = "<a><!-- <!ENTITY x \"y\"> --><![CDATA[<!ENTITY z>]]>"
-            + String(repeating: "<!-- <b> -->", count: 600) + "</a>"
+        let comments = String(repeating: "<!-- <b> -->", count: 600)
+        let commented = "<a><!-- <!ENTITY x \"y\"> --><![CDATA[<!ENTITY z>]]>" + comments + "</a>"
         try XMLText.preflight(Data(commented.utf8), filename: "x.xml")
         try XMLText.preflight(try #require(commented.data(using: .utf16LittleEndian)), filename: "x.xml")
         #expect(throws: ImportError.self) {
