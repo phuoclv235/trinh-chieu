@@ -22,3 +22,10 @@ Mức độ: **Cao** (sai dữ liệu hoặc khó dùng trong buổi nhóm), **V
 | 12 | Thấp | `ProbeApp` (bản thử, không phải sản phẩm) | Thread Sanitizer báo một tranh chấp dữ liệu: `ProbeVideoTap.frame(forHostTime:)` ghi kích thước khung trên luồng vẽ (`ProbeVideo.swift:202`), `currentSize` đọc trên luồng chính khi ghi báo cáo (`ProbeController.swift:306`). Làm tiến trình thoát mã 134 sau khi đã ghi báo cáo | `swift build -c debug --sanitize=thread`, chạy `ProbeApp --engine-loop --duration 300` |
 | 13 | Vừa | Đầu ra dưới tải (T1.6 tiêu chí 2a, 2b) | Khi Zoom chia sẻ màn, đường ống lên 3 chu kỳ: trễ đường ống p99 49,9 ms (ngưỡng 35,3), đổi cảnh p95 66,1 ms (ngưỡng 51,0). Hình vẫn mượt. Chấm lại trên Mac mini M4 ở T1.11a; nếu vẫn vậy thì cần kế hoạch quyết ngưỡng hoặc biện pháp | `ProbeApp --engine-loop --fps 60` 10 phút khi Zoom họp có camera và chia sẻ màn |
 | 14 | Vừa | Cảnh tĩnh (T1.6 tiêu chí 2, ngân sách nhẹ máy) | Ứng dụng thật dùng 12,8% CPU (cửa sổ trước) đến 16,1% (cửa sổ sau) khi một trang đứng yên, ngưỡng 3%. Cần đo tách phần giao diện (đồng hồ, hai ô xem trước 15 khung/giây) và phần đầu ra để biết chỗ tốn | Chiếu một trang Kinh Thánh, `top -pid <TrinhChieu>` 60 giây |
+
+## Từ TR.6 PR 1a (bộ tệp hỏng, 2026-12-02)
+
+| # | Mức | Nơi | Mô tả | Tái hiện |
+| --- | --- | --- | --- | --- |
+| 1 | Thấp | Chỉ mục tìm kiếm (`LibraryIndex`) | Lúc mở, `PRAGMA quick_check` bắt hỏng cấu trúc trang SQLite và dựng lại chỉ mục, nhưng không bắt hỏng logic bên trong FTS5 (bảng phụ còn đúng cấu trúc mà nội dung lệch). Có thể thêm `INSERT INTO items_fts(items_fts) VALUES('integrity-check')` khi lần chạy trước không thoát sạch (cờ của `ShowJournal`, TR.2) để khỏi tốn thời gian mỗi lần mở; cần đo trên chỉ mục đầy đủ. Góp ý rà soát tự động ở PR #82 | Chưa tái hiện được bằng bộ tệp hỏng |
+| 2 | Thấp | CI `tsan` | `PreflightTests` "Phép kiểm treo vô hạn…" có lúc chạy 5,7 giây so với hạn 5 giây dưới TSan (một lần ở PR #82, chạy lại thì đạt). Lặp lại ở PR #91 (12,3 giây). **Đã sửa ở PR #91:** hạn nhân theo `TRINHCHIEU_TIME_FACTOR` như bộ tệp hỏng | Lần chạy 46813570740 |
