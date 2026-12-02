@@ -214,6 +214,8 @@ struct OutputLookEditorWindow: View {
                     if let id = selectedRegionID, let frame = look.pixelFrame(of: id) {
                         Divider()
                         frameFields(frame, regionID: id, in: look)
+                            // Đổi vùng: dựng lại ô số, để ô đang gõ không giữ số của vùng cũ rồi ghi nhầm sang vùng mới.
+                            .id(id)
                     }
                     if let id = selectedRegionID, let region = look.regions.first(where: { $0.id == id }) {
                         Divider()
