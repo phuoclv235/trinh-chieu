@@ -138,6 +138,14 @@ struct CorruptInputTests {
         #expect(XMLText.declaresUTF8(Data("<?xml version='1.0' encoding='UTF-8'?><a/>".utf8)))
         #expect(XMLText.declaresUTF8(Data("<a/>".utf8)))
         #expect(!XMLText.declaresUTF8(Data("<?xml version=\"1.0\" encoding = \"windows-1258\"?><a/>".utf8)))
+        // `<!ENTITY` trong chú thích hay CDATA không phải khai báo; thẻ trong chú thích không tính tầng.
+        let commented = "<a><!-- <!ENTITY x \"y\"> --><![CDATA[<!ENTITY z>]]>"
+            + String(repeating: "<!-- <b> -->", count: 600) + "</a>"
+        try XMLText.preflight(Data(commented.utf8), filename: "x.xml")
+        try XMLText.preflight(try #require(commented.data(using: .utf16LittleEndian)), filename: "x.xml")
+        #expect(throws: ImportError.self) {
+            try XMLText.preflight(Data("<!DOCTYPE a [<!ENTITY x \"y\">]><a/>".utf8), filename: "x.xml")
+        }
         // Chuỗi `<` không bao giờ đóng: không chậm bậc hai.
         let stopwatch = CorpusBudget.Stopwatch()
         _ = try? XMLText.preflight(Data(repeating: UInt8(ascii: "<"), count: 2_000_000), filename: "x.xml")

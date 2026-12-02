@@ -85,6 +85,8 @@ enum XMLText {
     static let maxDepth = 512
     /// Độ dài tối đa của một thẻ (tên cộng thuộc tính), byte.
     static let maxTagBytes = 64 * 1_024
+    /// Khối bỏ qua trọn khi rà: chú thích và CDATA (mở sau `<!`, đóng).
+    private static let skippedBlocks = [("--", "-->"), ("[CDATA[", "]]>")]
 
     /// Rà nhanh trước khi giao cho `XMLParser` (TR.6): từ chối khai báo thực thể (`<!ENTITY`: nổ thực thể, đọc tệp hệ
     /// thống), lồng quá ``maxDepth`` tầng, thẻ dài quá ``maxTagBytes``. Bộ phân tích libxml2 của Foundation trên Linux
@@ -108,7 +110,7 @@ enum XMLText {
             let slash = UInt8(ascii: "/")
             var depth = 0
             var index = 0
-            while index < count {
+            scan: while index < count {
                 guard bytes[index] == open else {
                     index += 1
                     continue
@@ -120,7 +122,15 @@ enum XMLText {
                 }
                 let next = cursor < count ? bytes[cursor] : 0
                 if next == UInt8(ascii: "!") {
-                    // Chú thích, CDATA, DOCTYPE: không đếm tầng, chỉ chặn khai báo thực thể.
+                    // Chú thích và CDATA: bỏ qua trọn khối (chữ `<!ENTITY` trong chú thích không phải khai báo).
+                    for (opening, closing) in Self.skippedBlocks {
+                        guard Self.matches(bytes, at: cursor + 1, opening) else { continue }
+                        // Không có chỗ đóng: tệp cụt, để bộ phân tích báo.
+                        guard let end = Self.find(closing, in: bytes, from: cursor + 1) else { return }
+                        index = end
+                        continue scan
+                    }
+                    // DOCTYPE và khai báo khác: không đếm tầng, chỉ chặn khai báo thực thể.
                     if Self.matches(bytes, at: cursor + 1, "ENTITY") {
                         throw reject("tệp khai báo thực thể XML (<!ENTITY>), Hệ thống không nhận để an toàn.")
                     }
@@ -178,6 +188,32 @@ enum XMLText {
             .drop(while: { $0 == " " || $0 == "=" || $0 == "\"" || $0 == "'" })
             .prefix(while: { $0 != "\"" && $0 != "'" && $0 != " " && $0 != "?" })
         return value == "utf-8" || value == "utf8"
+    }
+
+    /// Vị trí ngay sau lần xuất hiện đầu tiên của chữ ASCII `word` từ `offset` (bỏ qua byte 0 của UTF-16).
+    private static func find(_ word: String, in bytes: UnsafeBufferPointer<UInt8>, from offset: Int) -> Int? {
+        guard let first = word.utf8.first else { return offset }
+        var position = offset
+        while position < bytes.count {
+            if bytes[position] == first, let end = matchEnd(bytes, at: position, word) {
+                return end
+            }
+            position += 1
+        }
+        return nil
+    }
+
+    /// Như ``matches(_:at:_:)`` nhưng trả vị trí ngay sau chữ khớp.
+    private static func matchEnd(_ bytes: UnsafeBufferPointer<UInt8>, at offset: Int, _ word: String) -> Int? {
+        var position = offset
+        for expected in word.utf8 {
+            while position < bytes.count, bytes[position] == 0 {
+                position += 1
+            }
+            guard position < bytes.count, bytes[position] == expected else { return nil }
+            position += 1
+        }
+        return position
     }
 
     /// Các byte bắt đầu từ `offset` là chữ ASCII `word` (bỏ qua byte 0 xen giữa của UTF-16).
