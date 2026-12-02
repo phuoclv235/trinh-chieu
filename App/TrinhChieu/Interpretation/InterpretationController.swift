@@ -59,6 +59,11 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     @ObservationIgnored private var feeder: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
 
+    /// Chốt sớm cho buổi nhóm thật (thử trên Mac 2026-12-02: mặc định ra cụm ngắn, có lúc cắt giữa câu): chờ cụm dài
+    /// hơn và ổn định lâu hơn một chút, trễ thêm khoảng 0,3 giây, vẫn dưới 2,5 giây.
+    static let liveLimits = DraftStabilizer.Limits(
+        stableFor: 0.8, minWords: 7, maxWords: 20, maxHold: 2.1, silence: 0.7)
+
     func toggle(_ environment: AppEnvironment) {
         if isRunning { stop() } else { start(environment) }
     }
@@ -84,7 +89,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         let settings = InterpretationSettings(
             spokenLanguages: direction.spoken,
             outputLanguages: Dictionary(
-                uniqueKeysWithValues: direction.outputs.map { ($0.key, CaptionLanguage(rawValue: $0.value)) }))
+                uniqueKeysWithValues: direction.outputs.map { ($0.key, CaptionLanguage(rawValue: $0.value)) }),
+            stabilizer: Self.liveLimits)
         let engine = InterpretationEngine(
             configuration: settings.configuration(), transcriber: transcriber, translator: translator,
             scripture: NoScripture(), glossary: .standard, origin: origin,
