@@ -83,7 +83,9 @@ import RenderEngine
     // MARK: - Dựng
 
     private func attach(to layer: CALayer) -> Host {
-        layer.sublayers?.filter { $0.name == Self.layerName }.forEach { $0.removeFromSuperlayer() }
+        for stale in layer.sublayers ?? [] where stale.name == Self.layerName {
+            stale.removeFromSuperlayer()
+        }
         let host = Host(layer: layer)
         host.root.name = Self.layerName
         host.root.isGeometryFlipped = true
@@ -115,7 +117,9 @@ import RenderEngine
         host.root.frame = bounds
         host.root.contentsScale = scale
         if host.columns.isEmpty {
-            host.columns = [makeColumn(title: "Tiếng Việt", in: host.root), makeColumn(title: "English", in: host.root)]
+            host.columns = [
+                makeColumn(title: "Tiếng Việt", in: host.root), makeColumn(title: "English", in: host.root),
+            ]
         }
         let gap = fontSize * 1.2
         let width = (area.width - gap) / 2

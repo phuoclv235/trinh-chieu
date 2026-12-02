@@ -66,7 +66,10 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     @ObservationIgnored private var contextWatcher: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var columnFilter = ColumnFilter()
+    /// Một tệp lời cho cả buổi (thử trên Mac 2026-12-02: mỗi lần đổi chiều, bật lại ra một tệp vụn): giữ qua Tắt, Bật,
+    /// đổi chiều khi vẫn cùng chương trình, trong ngày; đổi chương trình hay sang ngày khác thì mở tệp mới.
     @ObservationIgnored private var transcript: TranscriptLog?
+    @ObservationIgnored private var transcriptKey: String?
 
     /// Bối cảnh buổi nhóm (chủ đề, tên riêng, thuật ngữ) của chương trình đang mở, ghép vào lời nhắc có lưu đệm của
     /// bộ dịch trên nền lời nhắc Tin Lành chung (Phuoc 2026-12-02: bối cảnh gắn với từng Chương trình). Lưu theo `id`
@@ -128,6 +131,20 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     static let liveLimits = DraftStabilizer.Limits(
         stableFor: 0.8, minWords: 7, maxWords: 20, maxHold: 2.1, silence: 0.7)
 
+    /// Tệp lời của buổi: dùng lại tệp đang mở nếu cùng chương trình và cùng ngày, ghi dấu bật lại ngay trong tệp.
+    private func openTranscript(_ environment: AppEnvironment) -> TranscriptLog? {
+        let day = Calendar.current.startOfDay(for: Date()).timeIntervalSince1970
+        let key = "\(Self.contextKey(environment.activePlan?.id))|\(day)"
+        if let transcript, transcriptKey == key {
+            transcript.mark("Bật phiên dịch: \(direction.title)")
+            return transcript
+        }
+        transcript?.finish()
+        transcript = TranscriptLog.start(direction: direction.title, eventContext: eventContext)
+        transcriptKey = key
+        return transcript
+    }
+
     func toggle(_ environment: AppEnvironment) {
         if isRunning { stop() } else { start(environment) }
     }
@@ -154,8 +171,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             secrets: secrets, connector: URLSessionWebSocketConnector(), origin: origin)
         let translator = ClaudeTranslator(
             configuration: ClaudeTranslatorConfiguration(eventContext: eventContext), secrets: secrets)
-        let transcript = TranscriptLog.start(direction: direction.title, eventContext: eventContext)
-        self.transcript = transcript
+        let transcript = openTranscript(environment)
         let settings = InterpretationSettings(
             spokenLanguages: direction.spoken,
             outputLanguages: Dictionary(
@@ -299,8 +315,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
         engine = nil
         translator = nil
-        transcript?.finish()
-        transcript = nil
+        transcript?.pause("Tắt phiên dịch")
         environment?.send(.setCaptionsRunning(false))
         environment?.send(.clearCaptions)
         overlay.clear()
@@ -375,7 +390,6 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Hỏi bối cảnh buổi nhóm (chủ đề, tên riêng, thuật ngữ) bằng ô nhiều dòng; áp ngay cả khi đang dịch.
     /// Trao mic cho người khác: bộ dịch quên ngữ cảnh, phong cách của người trước, ghi dấu vào tệp lời.
     func newSpeaker() {
         guard isRunning, let engine else { return }
@@ -383,6 +397,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         Task { await engine.session.newSpeaker() }
     }
 
+    /// Hỏi bối cảnh buổi nhóm (chủ đề, tên riêng, thuật ngữ) bằng ô nhiều dòng; áp ngay cả khi đang dịch.
     func askEventContext(_ environment: AppEnvironment) {
         syncEventContext(environment)
         let alert = NSAlert()

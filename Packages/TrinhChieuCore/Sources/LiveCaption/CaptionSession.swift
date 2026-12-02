@@ -177,6 +177,9 @@ public actor CaptionSession {
     private var assembler: SentenceAssembler
     private var stabilizer: DraftStabilizer
     private var languages = LanguageTracker()
+    /// Lúc cụm chốt sớm gần nhất tới, và lúc câu đang mở nhận cụm đầu (thang giây của phiên).
+    private var lastChunkAt: TimeInterval?
+    private var openSince: TimeInterval?
     /// Các từ cuối của câu trước theo ngôn ngữ, nối vào đầu cụm khi nhận địa chỉ Kinh Thánh (lớp chốt sớm có thể cắt
     /// "Giăng ba" và "câu mười sáu" thành hai cụm).
     private var referenceTails: [CaptionLanguage: String] = [:]
@@ -253,7 +256,8 @@ public actor CaptionSession {
             continuation.yield(.partial(segment))
         }
         if configuration.stabilizer != nil {
-            absorb(stabilizer.ingest(segment, now: seconds(clock.now)))
+            let now = seconds(clock.now)
+            absorb(stabilizer.ingest(segment, now: now), at: now)
         } else if segment.isFinal {
             incoming += assembler.add(labelled(segment))
         }
@@ -264,10 +268,13 @@ public actor CaptionSession {
     /// Gọi 4 lần mỗi giây: cắt câu đang mở khi lặng (`flush`), huỷ lời gọi quá giờ, đưa dòng đã xong lên.
     public func tick() async {
         guard !resting else { return }
+        let now = seconds(clock.now)
         if configuration.stabilizer != nil {
-            absorb(stabilizer.flush(now: seconds(clock.now)))
+            absorb(stabilizer.flush(now: now), at: now)
+            closeChunkedSentence(at: now)
+        } else {
+            incoming += assembler.flush(at: now)
         }
-        incoming += assembler.flush(at: seconds(clock.now))
         expireCalls()
         await processIncoming()
         applyRevisions()
@@ -279,11 +286,26 @@ public actor CaptionSession {
     /// Gắn ngôn ngữ cho đoạn chốt chưa có nhãn (``CaptionLanguage/undetermined``) bằng ``LanguageGuesser``; chưa có
     /// căn cứ thì tiếng Việt.
     private func labelled(_ segment: TranscriptSegment) -> TranscriptSegment {
-        guard segment.language == .undetermined else { return segment }
         var segment = segment
-        segment.language = languages.label(segment.text) ?? .vietnamese
+        if segment.language == .undetermined {
+            segment.language = languages.label(segment.text) ?? .vietnamese
+        } else if let clear = Self.clearLanguage(segment.text), clear != segment.language {
+            // Bộ nhận dạng gắn nhãn theo cả lời, hay giữ nhãn cũ khi người nói đổi tiếng (thử trên Mac 2026-12-02:
+            // "I will speak in Vietnamese" mang nhãn tiếng Việt nên chiều Anh → Việt không chạy): chữ rõ thì theo chữ.
+            segment.language = clear
+        }
         return segment
     }
+
+    /// Ngôn ngữ của `text` khi chữ cho căn cứ rõ: ít nhất ``clearEvidence`` điểm và gấp ba bên kia.
+    static func clearLanguage(_ text: String) -> CaptionLanguage? {
+        let score = LanguageGuesser.score(text)
+        if score.english >= clearEvidence, score.english >= 3 * score.vietnamese { return .english }
+        if score.vietnamese >= clearEvidence, score.vietnamese >= 3 * score.english { return .vietnamese }
+        return nil
+    }
+
+    static let clearEvidence = 4.0
 
     /// Tiếng đệm (khoá so khớp: bỏ dấu, hoa thường, dấu câu) của tiếng Việt và tiếng Anh.
     static let fillerWords: Set<String> = [
@@ -296,16 +318,41 @@ public actor CaptionSession {
         TextWords.pieces(text).map(TextWords.key).allSatisfy { $0.isEmpty || fillerWords.contains($0) }
     }
 
-    /// Cụm chốt sớm ngắn hơn ngần này từ, chưa hết câu, thì gộp với cụm sau trước khi dịch (thử trên Mac 2026-12-02).
-    static let minChunkWords = 4
+    /// Lặng ngần này giây sau cụm cuối, không còn từ chờ chốt: người nói đã ngưng, gửi câu đi dịch.
+    static let chunkPause: TimeInterval = 0.3
+    /// Câu chưa hết mà đã gom cụm quá ngần này giây (tính từ lúc cụm đầu tới) thì gửi đi dịch, giữ trễ thấp.
+    static let maxChunkWait: TimeInterval = 2.5
 
-    /// Đưa kết quả của lớp chốt sớm vào bộ gom câu: mỗi cụm thành một câu ngay (trừ địa chỉ Kinh Thánh còn dở).
-    private func absorb(_ outputs: [DraftStabilizer.Output]) {
+    /// Gom các cụm chốt sớm thành trọn câu rồi mới dịch (thử trên Mac 2026-12-02: mỗi câu bị cắt 4 đến 6 cụm 1 đến 2
+    /// giây, dịch riêng từng cụm nên vỡ nghĩa). Câu đóng khi: có dấu kết câu hay dấu phẩy sau đủ dài (bộ gom câu),
+    /// người nói ngưng (``chunkPause``), gom quá ``maxChunkWait``, hoặc quá `maxAge` của bộ gom câu.
+    private func closeChunkedSentence(at now: TimeInterval) {
+        if assembler.isOpen, let since = openSince {
+            let paused = !stabilizer.hasPendingWords && now - (lastChunkAt ?? since) >= Self.chunkPause
+            if paused || now - since >= Self.maxChunkWait {
+                take(assembler.closeChunk(), at: now)
+            }
+        }
+        take(assembler.flush(at: now, gap: false), at: now)
+    }
+
+    /// Nhận các câu bộ gom vừa đóng; ghi lúc câu đang mở (nếu còn) bắt đầu.
+    private func take(_ units: [SourceUnit], at now: TimeInterval) {
+        incoming += units
+        if !assembler.isOpen {
+            openSince = nil
+        } else if !units.isEmpty || openSince == nil {
+            openSince = now
+        }
+    }
+
+    /// Đưa kết quả của lớp chốt sớm vào bộ gom câu; câu đóng ở dấu kết câu, hoặc ở ``closeChunkedSentence(at:)``.
+    private func absorb(_ outputs: [DraftStabilizer.Output], at now: TimeInterval) {
         for output in outputs {
             switch output {
             case .commit(let segment):
-                incoming += assembler.add(labelled(segment))
-                incoming += assembler.closeChunk(minWords: Self.minChunkWords)
+                take(assembler.add(labelled(segment)), at: now)
+                lastChunkAt = now
             case .revise(let id, let text):
                 revisions.append((id, text))
             }
@@ -541,18 +588,20 @@ public actor CaptionSession {
         self.glossary = glossary
     }
 
-    /// Xoá khung, hàng chờ, ngữ cảnh; huỷ lời gọi dịch đang chạy. Số liệu thống kê giữ nguyên.
     /// Đổi người nói (người trực bấm khi trao mic): câu sau không mang ngữ cảnh và phong cách nói của người trước.
     /// Câu đang dịch, phụ đề trên màn giữ nguyên. Hai chiều thì mỗi ngôn ngữ vốn đã có ngữ cảnh riêng.
     public func newSpeaker() {
         history = [:]
     }
 
+    /// Xoá khung, hàng chờ, ngữ cảnh; huỷ lời gọi dịch đang chạy. Số liệu thống kê giữ nguyên.
     public func reset() {
         dropWork()
         composer = CaptionComposer(layout: configuration.layout, glossary: glossary)
         assembler = SentenceAssembler(limits: configuration.limits, glossary: glossary, detector: detector)
         languages = LanguageTracker()
+        lastChunkAt = nil
+        openSince = nil
         referenceTails = [:]
         unitSlides = [:]
         relevance.reset(to: slideContext)

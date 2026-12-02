@@ -98,6 +98,8 @@ public struct DraftStabilizer: Sendable {
     private var lastNow = -Double.greatestFiniteMagnitude
     /// Các từ cuối của cụm chốt gần nhất (tối đa ``referenceContextWords``).
     public private(set) var recentWords: [String] = []
+    /// Còn từ đã nghe mà chưa chốt (người nói đang nói dở): cụm sau sắp tới.
+    public var hasPendingWords: Bool { utterances.contains { !$0.tail.isEmpty } }
 
     public init(
         limits: Limits = .init(), glossary: Glossary = .standard, detector: SpokenReferenceDetector = .init()

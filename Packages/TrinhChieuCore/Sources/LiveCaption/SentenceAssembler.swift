@@ -123,11 +123,17 @@ public struct SentenceAssembler: Sendable {
     }
 
     /// Gọi theo nhịp: cắt câu đang mở nếu đã lặng quá `maxGap` hoặc mở quá `maxAge`. `now` cùng thang với `endTime`.
-    public mutating func flush(at now: TimeInterval) -> [SourceUnit] {
+    ///
+    /// - Parameter gap: `false` thì chỉ xét `maxAge` (lớp chốt sớm ước mốc cuối của cụm, không dùng để đo lặng).
+    public mutating func flush(at now: TimeInterval, gap: Bool = true) -> [SourceUnit] {
         guard let first = open.first, let last = open.last else { return [] }
-        guard now - last.endTime > limits.maxGap || now - first.startTime > limits.maxAge else { return [] }
+        let silent = gap && now - last.endTime > limits.maxGap
+        guard silent || now - first.startTime > limits.maxAge else { return [] }
         return [close(open.count)]
     }
+
+    /// Đang có câu mở (chưa gửi đi dịch).
+    public var isOpen: Bool { !open.isEmpty }
 
     /// Lớp chốt sớm (``DraftStabilizer``) đã cắt sẵn ở ranh giới cụm: đóng câu đang mở ngay thành một đơn vị dịch, trừ
     /// khi nó kết thúc bằng địa chỉ Kinh Thánh chỉ có chương ("Giăng đoạn 3.") mà cụm sau có thể nói tiếp "câu 16";

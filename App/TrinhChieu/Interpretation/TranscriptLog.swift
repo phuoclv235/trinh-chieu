@@ -50,7 +50,7 @@ final class TranscriptLog: @unchecked Sendable {
         queue.async { self.write("[\(stamp)] Gốc (\(language)): \(text)\n") }
     }
 
-    /// Dòng đánh dấu (đổi người nói).
+    /// Dòng đánh dấu (đổi người nói, đổi chiều, bật lại).
     func mark(_ note: String) {
         let stamp = Self.stamp()
         queue.async { self.write("[\(stamp)] --- \(note) ---\n") }
@@ -76,11 +76,25 @@ final class TranscriptLog: @unchecked Sendable {
     func finish() {
         let stamp = Self.stamp()
         queue.async {
-            for (language, lines) in self.lastLines {
-                if let last = lines.last { self.writeTranslation(last, language: language, stamp: stamp) }
-            }
+            self.writeLastLines(stamp: stamp)
             try? self.handle.close()
         }
+    }
+
+    /// Tạm dừng (Tắt, đổi chiều): ghi các dòng cuối còn trên màn và dòng đánh dấu, giữ tệp mở cho lần bật sau.
+    func pause(_ note: String) {
+        let stamp = Self.stamp()
+        queue.async {
+            self.writeLastLines(stamp: stamp)
+            self.write("[\(stamp)] --- \(note) ---\n")
+        }
+    }
+
+    private func writeLastLines(stamp: String) {
+        for (language, lines) in lastLines {
+            if let last = lines.last { writeTranslation(last, language: language, stamp: stamp) }
+        }
+        lastLines = [:]
     }
 
     private func writeTranslation(_ text: String, language: String, stamp: String) {
