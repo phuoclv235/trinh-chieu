@@ -219,6 +219,17 @@ struct QuickBoardResolverTests {
         #expect(world.commands(.document(world.library.song.id)).isEmpty)
     }
 
+    @Test("Ô trang chiếu chỉ đang lên khi đúng cả bộ trình chiếu: trùng mã trang ở bộ khác không tính")
+    func slideActiveNeedsDocument() {
+        let world = QuickWorld()
+        world.tap(.slide(document: world.library.short.id, slideID: fixedID(20)))
+        let same = QuickTarget.slide(document: world.library.short.id, slideID: fixedID(20))
+        let other = QuickTarget.slide(document: world.library.song.id, slideID: fixedID(20))
+        let provider = world.library.provider
+        #expect(QuickBoardResolver.isActive(same, state: world.state, provider: provider))
+        #expect(!QuickBoardResolver.isActive(other, state: world.state, provider: provider))
+    }
+
     @Test("Ô Thao tác nhanh: chạy Thao tác nhanh mỗi lần bấm")
     func macro() {
         let world = QuickWorld()

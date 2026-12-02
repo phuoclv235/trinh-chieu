@@ -137,23 +137,28 @@ public enum QuickBoardResolver {
                 return false
             }
             return audio.mediaID == id && audio.fadeOutUntil == nil
-        case .slide(_, let slideID):
-            return state.live?.slideID == slideID
+        case .slide(let document, let slideID):
+            return state.live?.slideID == slideID && liveDocument(state: state, provider: provider) == document
         case .document(let document):
-            switch state.live?.source {
-            case .presentation(let id, _)?:
-                return id == document
-            case .planItem(let planID, let itemID)?:
-                let item = provider.plan(planID)?.items.first { $0.id == itemID }
-                if case .presentation(let entry)? = item {
-                    return entry.presentationID == document
-                }
-                return false
-            default:
-                return false
-            }
+            return liveDocument(state: state, provider: provider) == document
         case .macro:
             return false
+        }
+    }
+
+    /// Bộ trình chiếu hoặc bài hát đang lên (trực tiếp hoặc qua mục chương trình). Nguồn khác: `nil`.
+    @MainActor static func liveDocument(state: ShowState, provider: any ShowContentProvider) -> UUID? {
+        switch state.live?.source {
+        case .presentation(let id, _)?:
+            return id
+        case .planItem(let planID, let itemID)?:
+            let item = provider.plan(planID)?.items.first { $0.id == itemID }
+            if case .presentation(let entry)? = item {
+                return entry.presentationID
+            }
+            return nil
+        default:
+            return nil
         }
     }
 
