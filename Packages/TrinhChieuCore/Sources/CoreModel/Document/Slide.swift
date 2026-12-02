@@ -95,7 +95,8 @@ public struct Slide: Sendable, Hashable, Codable, Identifiable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let raw = try container.decodeIfPresent([LossyAction].self, forKey: .actions) ?? []
+        // Trường `actions` sai kiểu (bản khác ghi, sửa tay): bỏ hành động, trang vẫn đọc được.
+        let raw = (try? container.decodeIfPresent([LossyAction].self, forKey: .actions)) ?? []
         self.init(
             id: try container.decode(UUID.self, forKey: .id),
             label: try container.decodeIfPresent(String.self, forKey: .label),
