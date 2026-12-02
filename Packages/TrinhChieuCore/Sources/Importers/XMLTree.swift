@@ -94,6 +94,12 @@ enum XMLText {
     /// Đếm theo byte, gần đúng (chú thích và CDATA chứa `<` có thể làm lệch), chỉ để chặn tệp bệnh lý.
     static func preflight(_ data: Data, filename: String) throws {
         let reject = { (reason: String) in ImportError.invalidContent(filename: filename, reason: reason) }
+        // libxml2 2.9 ở chế độ phục hồi chép nguyên byte của tên thẻ khi gặp UTF-8 hỏng, rồi Foundation trên Linux
+        // ép mở chuỗi UTF-8 của tên đó và sập (SIGILL). Tệp khai báo bảng mã khác hoặc UTF-16 được libxml2 chuyển mã
+        // đúng nên không cần kiểm.
+        if !isUTF16(data), declaresUTF8(data), String(bytes: data, encoding: .utf8) == nil {
+            throw reject("tệp không phải UTF-8 hợp lệ.")
+        }
         try data.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) in
             let bytes = buffer.bindMemory(to: UInt8.self)
             let count = bytes.count
@@ -148,6 +154,30 @@ enum XMLText {
                 index = end + 1
             }
         }
+    }
+
+    /// Tệp UTF-16: có BOM, hoặc bắt đầu bằng `<` kèm byte 0 (UTF-16 không BOM).
+    static func isUTF16(_ data: Data) -> Bool {
+        guard data.count >= 2 else { return false }
+        let first = data[data.startIndex]
+        let second = data[data.startIndex + 1]
+        let angle = UInt8(ascii: "<")
+        return (first == 0xFF && second == 0xFE) || (first == 0xFE && second == 0xFF)
+            || (first == 0 && second == angle) || (first == angle && second == 0)
+    }
+
+    /// Tệp dùng UTF-8: không khai báo bảng mã, hoặc khai báo UTF-8 trong phần mở đầu `<?xml ... ?>`.
+    static func declaresUTF8(_ data: Data) -> Bool {
+        let head = data.prefix(256)
+        guard head.starts(with: Array("<?xml".utf8)) || head.starts(with: [0xEF, 0xBB, 0xBF] + Array("<?xml".utf8))
+        else { return true }
+        guard let end = head.firstIndex(of: UInt8(ascii: ">")) else { return true }
+        let declaration = String(decoding: head[head.startIndex..<end], as: UTF8.self).lowercased()
+        guard let range = declaration.range(of: "encoding") else { return true }
+        let value = declaration[range.upperBound...]
+            .drop(while: { $0 == " " || $0 == "=" || $0 == "\"" || $0 == "'" })
+            .prefix(while: { $0 != "\"" && $0 != "'" && $0 != " " && $0 != "?" })
+        return value == "utf-8" || value == "utf8"
     }
 
     /// Các byte bắt đầu từ `offset` là chữ ASCII `word` (bỏ qua byte 0 xen giữa của UTF-16).

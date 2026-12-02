@@ -125,6 +125,19 @@ struct CorruptInputTests {
                 try XMLText.preflight(variant.data, filename: "x.xml")
             }
         }
+        // UTF-8 hỏng trong tên thẻ làm Foundation trên Linux sập: bị chặn. Tệp khai báo bảng mã khác thì để libxml2
+        // chuyển mã.
+        let brokenName = Data("<?xml version=\"1.0\"?><song><ver".utf8) + Data([0xC0, 0xAF]) + Data("se/></song>".utf8)
+        #expect(throws: ImportError.self) { try XMLText.preflight(brokenName, filename: "x.xml") }
+        #expect(throws: ImportError.self) {
+            try testRegistry.importDocuments(from: brokenName, filename: "x.xml")
+        }
+        let latin1Head = Data("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><s a=\"".utf8)
+        let latin1 = latin1Head + Data([0xE9]) + Data("\"/>".utf8)
+        try XMLText.preflight(latin1, filename: "x.xml")
+        #expect(XMLText.declaresUTF8(Data("<?xml version='1.0' encoding='UTF-8'?><a/>".utf8)))
+        #expect(XMLText.declaresUTF8(Data("<a/>".utf8)))
+        #expect(!XMLText.declaresUTF8(Data("<?xml version=\"1.0\" encoding = \"windows-1258\"?><a/>".utf8)))
         // Chuỗi `<` không bao giờ đóng: không chậm bậc hai.
         let stopwatch = CorpusBudget.Stopwatch()
         _ = try? XMLText.preflight(Data(repeating: UInt8(ascii: "<"), count: 2_000_000), filename: "x.xml")
