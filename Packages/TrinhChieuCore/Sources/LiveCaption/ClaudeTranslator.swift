@@ -30,13 +30,16 @@ public struct ClaudeTranslatorConfiguration: Sendable, Hashable, Codable {
     /// Bảng giá theo triệu token, USD.
     public var inputPricePerMillion: Double
     public var outputPricePerMillion: Double
+    /// Bối cảnh buổi nhóm do người điều khiển nhập (chủ đề, tên riêng, thuật ngữ); nối vào lời nhắc hệ thống có lưu
+    /// đệm, nên không làm chậm từng câu.
+    public var eventContext: String
 
     public init(
         model: String = ClaudeTranslatorConfiguration.haiku,
         endpoint: URL = URL(string: "https://api.anthropic.com/v1/messages")!, apiVersion: String = "2026-10-21",
         secretName: String = "anthropic", timeout: TimeInterval = 3, maxConcurrent: Int = 4, maxQueue: Int = 6,
         retryDelays: [TimeInterval] = [0.5, 1], offlineRetryInterval: TimeInterval = 5, maxTokens: Int = 1_024,
-        inputPricePerMillion: Double? = nil, outputPricePerMillion: Double? = nil
+        inputPricePerMillion: Double? = nil, outputPricePerMillion: Double? = nil, eventContext: String = ""
     ) {
         let prices = Self.prices(for: model)
         self.model = model
@@ -51,6 +54,7 @@ public struct ClaudeTranslatorConfiguration: Sendable, Hashable, Codable {
         self.maxTokens = maxTokens
         self.inputPricePerMillion = inputPricePerMillion ?? prices.input
         self.outputPricePerMillion = outputPricePerMillion ?? prices.output
+        self.eventContext = eventContext
     }
 
     /// Giá công bố (USD mỗi triệu token vào, ra) của model đã biết; model lạ tính theo giá Sonnet để không báo thấp.
@@ -462,9 +466,11 @@ public actor ClaudeTranslator: TextTranslating {
             prompt.slide.isEmpty
             ? [.init(text: prompt.request)]
             : [.init(text: prompt.slide, cacheControl: .init()), .init(text: prompt.request)]
+        // Bối cảnh buổi nhóm nằm trong khối hệ thống có lưu đệm: chỉ lần đầu tốn thời gian đọc.
+        let system = prompt.system + TranslationPrompt.event(configuration.eventContext)
         let body = MessagesRequest(
             model: configuration.model, maxTokens: configuration.maxTokens,
-            system: [.init(text: prompt.system, cacheControl: .init())], messages: [.init(content: content)],
+            system: [.init(text: system, cacheControl: .init())], messages: [.init(content: content)],
             thinking: thinking, outputConfig: .init(effort: "low"))
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

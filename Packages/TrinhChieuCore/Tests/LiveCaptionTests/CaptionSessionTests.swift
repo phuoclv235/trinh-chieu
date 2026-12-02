@@ -65,25 +65,27 @@ struct CaptionSessionTests {
 
     // MARK: Ngữ cảnh và bảng thuật ngữ
 
-    @Test("Ngữ cảnh là tối đa 3 câu nguồn liền trước cùng ngôn ngữ")
+    @Test("Ngữ cảnh là tối đa 8 câu nguồn liền trước cùng ngôn ngữ")
     func contextIsPreviousSentences() async {
         let harness = SessionHarness()
-        for (index, text) in ["Một.", "Hai.", "Ba.", "Bốn.", "Năm."].enumerated() {
+        let texts = ["Một.", "Hai.", "Ba.", "Bốn.", "Năm.", "Sáu.", "Bảy.", "Tám.", "Chín.", "Mười."]
+        for (index, text) in texts.enumerated() {
             await harness.say(text, at: Double(index))
         }
         await harness.settle()
         #expect(await harness.request("Một.")?.context == [])
         #expect(await harness.request("Ba.")?.context == ["Một.", "Hai."])
         #expect(await harness.request("Bốn.")?.context == ["Một.", "Hai.", "Ba."])
-        #expect(await harness.request("Năm.")?.context == ["Hai.", "Ba.", "Bốn."])
+        #expect(await harness.request("Chín.")?.context == Array(texts[0..<8]))
+        #expect(await harness.request("Mười.")?.context == Array(texts[1..<9]))
     }
 
-    @Test("Ngữ cảnh bỏ câu đã cách quá 60 giây")
+    @Test("Ngữ cảnh bỏ câu đã cách quá 180 giây")
     func contextDropsOldSentences() async {
         let harness = SessionHarness()
         await harness.say("Câu cũ.", at: 0)
-        await harness.say("Câu vừa.", at: 50)
-        await harness.say("Câu mới.", at: 100)
+        await harness.say("Câu vừa.", at: 150)
+        await harness.say("Câu mới.", at: 200)
         await harness.settle()
         #expect(await harness.request("Câu mới.")?.context == ["Câu vừa."])
     }

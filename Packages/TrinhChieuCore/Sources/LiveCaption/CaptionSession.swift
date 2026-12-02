@@ -216,7 +216,7 @@ public actor CaptionSession {
     var runningCalls: Int { calls.count }
 
     /// Câu cũ hơn chừng này (từ `endTime` của nó tới đầu câu mới) không vào ngữ cảnh.
-    static let contextWindow: TimeInterval = 60
+    static let contextWindow: TimeInterval = 180
     static let maxCandidates = 5
     static let healthWindow = 10
     static let slowMedian: TimeInterval = 3
