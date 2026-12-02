@@ -201,10 +201,16 @@ struct PreflightTests {
         let checks: [any PreflightCheck] = Preflight.contentChecks + [HangingCheck(), ThrowingCheck()]
         let preflight = Preflight(checks: checks, perCheckTimeout: .milliseconds(300))
         let item = ServicePlanItem.presentation(PlanPresentationItem(id: fixedID(310), presentationID: fixedID(999)))
-        let clock = ContinuousClock()
-        let start = clock.now
-        let report = await fixture.report([item], preflight: preflight)
-        #expect(start.duration(to: clock.now) < .milliseconds(1_300))
+        let content = PreflightContent.capture(
+            plan: fixture.plan([item]), provider: fixture.provider, translations: ["vi1925"])
+        // Đo ngoài luồng chính: các test khác chạy trên luồng chính cùng lúc không được tính vào thời hạn.
+        let (report, elapsed) = await Task.detached {
+            let clock = ContinuousClock()
+            let start = clock.now
+            let report = await preflight.run(content, now: Date())
+            return (report, start.duration(to: clock.now))
+        }.value
+        #expect(elapsed < .milliseconds(1_300))
         #expect(kinds(report) == [.missingDocument, .checkIncomplete, .checkIncomplete])
         #expect(Set(report.findings.dropFirst().map(\.subject)) == ["hang", "throw"])
     }
