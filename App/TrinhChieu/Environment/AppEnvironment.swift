@@ -5,6 +5,7 @@ import LibraryStore
 import Observation
 import RenderEngine
 import Scripture
+import UniformTypeIdentifiers
 import os
 
 /// Chế độ của cửa sổ chính.
@@ -431,6 +432,27 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Nhập một bản dịch Kinh Thánh (OSIS, Zefania, USFM). Mã lấy từ tên tệp; giấy phép ghi "chỉ dùng nội bộ" cho tới
     /// khi bạn xác minh.
+    /// "Thêm bản dịch…" ở tab Kinh Thánh và Cài đặt > Thư viện: chọn tệp, nhập, báo kết quả bằng hộp thoại. Thư viện đã
+    /// có bản dịch vẫn thêm được bản mới (màn chào chỉ hiện khi chưa có).
+    func chooseAndImportBible() {
+        let urls = FilePicker.files(
+            message: String(localized: "Choose the files of one Bible translation"),
+            prompt: String(localized: "Add"), types: [.xml, .plainText, .data])
+        guard !urls.isEmpty else { return }
+        Task {
+            let alert = NSAlert()
+            do {
+                let info = try await importBible(from: urls)
+                alert.messageText = String(format: String(localized: "Added translation \"%@\"."), info.name)
+            } catch {
+                alert.alertStyle = .warning
+                alert.messageText = "Hệ thống chưa nhập được bản dịch này"
+                alert.informativeText = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
+            alert.runModal()
+        }
+    }
+
     func importBible(from urls: [URL]) async throws -> TranslationInfo {
         guard let bible, let first = urls.first else { throw ImportError.empty(filename: "") }
         let files = try urls.map { (data: try Data(contentsOf: $0), filename: $0.lastPathComponent) }

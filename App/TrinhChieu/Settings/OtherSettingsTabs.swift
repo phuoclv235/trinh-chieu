@@ -114,6 +114,12 @@ struct LibrarySettingsTab: View {
                     .labelsHidden()
                     .frame(width: 260)
                     .disabled(environment.translations.isEmpty)
+                    Button {
+                        environment.chooseAndImportBible()
+                    } label: {
+                        Text(verbatim: "Thêm bản dịch…")
+                    }
+                    .disabled(environment.library == nil)
                 }
             }
             if let errorText {

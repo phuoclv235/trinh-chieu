@@ -28,7 +28,17 @@ struct ScripturePanel: View {
                     submit(result, code: code, modifiers: press.modifiers)
                 }
                 .onChange(of: text) { _, _ in candidateIndex = 0 }
-                translationPicker(code)
+                HStack(spacing: 6) {
+                    translationPicker(code)
+                    Button {
+                        environment.chooseAndImportBible()
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                    .help(Text(verbatim: "Thêm bản dịch… (tệp XML OSIS, USFX, Zefania hoặc văn bản)"))
+                    .accessibilityLabel(Text(verbatim: "Thêm bản dịch"))
+                }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
