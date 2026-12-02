@@ -39,6 +39,8 @@ struct LibraryRow: Identifiable, Equatable, Sendable {
 /// Thư viện thu gọn ở cột trái dưới (mẫu `design/live.html`, `.lib-body`): tab, ô tìm không dấu, danh sách.
 /// Bấm một lần: xem lưới trang ở giữa (chưa lên màn). Bấm đúp: thêm vào cuối chương trình.
 struct CompactLibrary: View {
+    /// Khung Media đang hiện cạnh lưới trang: bỏ tab Media (một thứ một chỗ, T1.17 mục 3 điểm 11).
+    var hidesMedia = false
     /// Bấm đúp một dòng: thêm vào chương trình đang mở.
     var onAdd: ((LibraryRow) -> Void)?
     @Environment(AppEnvironment.self) private var environment
@@ -50,12 +52,15 @@ struct CompactLibrary: View {
     @FocusState private var searchFocused: Bool
 
     private var tab: LibraryTab {
-        LibraryTab(rawValue: tabRaw) ?? .songs
+        let stored = LibraryTab(rawValue: tabRaw) ?? .songs
+        return hidesMedia && stored == .media ? .songs : stored
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            LibraryTabs(selection: Binding(get: { tab }, set: { tabRaw = $0.rawValue }))
+            LibraryTabs(
+                selection: Binding(get: { tab }, set: { tabRaw = $0.rawValue }),
+                tabs: LibraryTab.allCases.filter { !(hidesMedia && $0 == .media) })
             if tab == .scripture {
                 ScripturePanel()
             } else {
@@ -324,10 +329,11 @@ struct LibraryRowView: View {
 /// Hàng tab (`.tabs`): tab đang chọn nền nổi và vạch cam đất 2 px ở đáy.
 struct LibraryTabs: View {
     @Binding var selection: LibraryTab
+    var tabs: [LibraryTab] = LibraryTab.allCases
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(Array(LibraryTab.allCases.enumerated()), id: \.element) { index, tab in
+            ForEach(Array(tabs.enumerated()), id: \.element) { index, tab in
                 if index > 0 {
                     Rectangle().fill(Palette.line).frame(width: 1)
                 }

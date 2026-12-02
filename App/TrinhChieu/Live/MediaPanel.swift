@@ -1,0 +1,572 @@
+import AppKit
+import CoreModel
+import LibraryStore
+import SwiftUI
+
+/// Khung Media cạnh khung Trang chiếu ở chế độ Trực tiếp (mẫu `design/live.html`, bố trí A, T1.17).
+///
+/// Một lần bấm là lên lớp đang chọn ở công tắc "Nền | Lớp phủ", chữ trên màn giữ nguyên, lưới trang không đổi.
+/// `⇧` bấm là lên lớp còn lại. Đầu khung là Bảng bấm nhanh (`⌃1` đến `⌃9`, TD.7).
+struct MediaPanel: View {
+    /// Ẩn khung (`⌥⌘M`).
+    let onHide: () -> Void
+    @Environment(AppEnvironment.self) private var environment
+    @AppStorage("live.media.filter") private var filterRaw = MediaFilter.all.rawValue
+    @State private var target: MediaTarget = .background
+    @State private var query = ""
+    @State private var items: [MediaAssetInfo] = []
+    @FocusState private var searchFocused: Bool
+
+    private var filter: MediaFilter {
+        MediaFilter(rawValue: filterRaw) ?? .all
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            if target == .overlay {
+                overlayHint
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    QuickBoardRow()
+                    Hairline().padding(.vertical, 4)
+                    sectionTitle
+                    if filter == .inputs {
+                        inputsGrid
+                    } else if items.isEmpty {
+                        EmptyStateView(
+                            systemImage: query.isEmpty ? "photo.on.rectangle" : "magnifyingglass",
+                            title: query.isEmpty ? "No media yet" : "No results",
+                            message: query.isEmpty
+                                ? "Media you import into the library appears here."
+                                : "Try fewer words."
+                        )
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 32)
+                    } else {
+                        mediaGrid
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
+            }
+            .scrollIndicators(.automatic)
+        }
+        .background(Palette.bgPanel)
+        .task(id: Reload(filter: filter, query: query, revision: environment.contentRevision)) {
+            reload()
+        }
+    }
+
+    // MARK: - Đầu khung
+
+    /// Khung hẹp (kéo vạch giữa sang phải): bỏ chữ "Bấm để lên", ô tìm xuống dòng riêng, không tràn ngang.
+    private var header: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                Text("Media").font(Typography.columnTitle).foregroundStyle(Palette.text)
+                    .fixedSize()
+                Spacer(minLength: 8)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        Text("Click to send to").font(Typography.caption).foregroundStyle(Palette.text3)
+                            .fixedSize()
+                        TargetSwitch(target: $target)
+                    }
+                    TargetSwitch(target: $target)
+                }
+                IconButton(systemImage: "xmark", label: "Hide the media panel", shortcutHint: "⌥⌘M", small: true) {
+                    onHide()
+                }
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    filterChoice
+                    searchField.frame(minWidth: 160, maxWidth: 260)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 8) {
+                    filterChoice
+                    searchField
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
+        .overlay(alignment: .bottom) { Hairline() }
+    }
+
+    private var filterChoice: some View {
+        SegmentedChoice(
+            options: [
+                .init(value: MediaFilter.all, title: String(localized: "All")),
+                .init(value: MediaFilter.images, title: String(localized: "Pictures")),
+                .init(value: MediaFilter.videos, title: String(localized: "Videos")),
+                .init(value: MediaFilter.inputs, title: String(localized: "Inputs")),
+            ],
+            selection: Binding(get: { filter }, set: { filterRaw = $0.rawValue }),
+            accessibilityTitle: Text("Media type"))
+    }
+
+    private var searchField: some View {
+        SearchField(text: $query, prompt: "Search without accents", isFocused: $searchFocused, shortcut: false)
+    }
+
+    private var overlayHint: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "square.3.layers.3d.top.filled").font(.system(size: 11)).accessibilityHidden(true)
+            Text("Next click goes to the overlay, above the text. Then the switch returns to Background.")
+                .lineLimit(2)
+        }
+        .font(Typography.caption)
+        .foregroundStyle(Palette.accent)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.accentSoft)
+    }
+
+    private var sectionTitle: some View {
+        HStack(spacing: 8) {
+            Text(filterTitle).font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
+            if filter != .inputs {
+                Text(verbatim: String(format: String(localized: "%lld items"), items.count))
+                    .font(Typography.caption).foregroundStyle(Palette.text3)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+    }
+
+    private var filterTitle: LocalizedStringKey {
+        switch filter {
+        case .all: return "All"
+        case .images: return "Pictures"
+        case .videos: return "Videos"
+        case .inputs: return "Inputs"
+        }
+    }
+
+    // MARK: - Lưới
+
+    private static let columns = [GridItem(.adaptive(minimum: 150, maximum: 260), spacing: 12, alignment: .top)]
+
+    private var mediaGrid: some View {
+        LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 14) {
+            ForEach(items) { info in
+                MediaCard(info: info) { shift in
+                    send(info, shift: shift)
+                }
+            }
+        }
+    }
+
+    private var inputsGrid: some View {
+        LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 14) {
+            ZoomSourceCard()
+        }
+    }
+
+    private func send(_ info: MediaAssetInfo, shift: Bool) {
+        guard environment.content?.mediaURL(info.id) != nil else { return }
+        let alpha = environment.mediaThumbnails.hasAlpha(info.id) ?? false
+        let chosen = MediaPanelRules.target(switch: target, shift: shift, hasAlpha: alpha)
+        if environment.putMedia(info.id, on: chosen) {
+            target = MediaPanelRules.switchAfterSend(target, sent: chosen, keepOverlay: false)
+        }
+    }
+
+    // MARK: - Nạp
+
+    private struct Reload: Equatable {
+        let filter: MediaFilter
+        let query: String
+        let revision: Int
+    }
+
+    private func reload() {
+        guard let library = environment.library else {
+            items = []
+            return
+        }
+        items = MediaPanelRules.filter(Array(library.media.values), filter: filter, query: query)
+    }
+}
+
+/// Công tắc đích "Nền | Lớp phủ" (`.seg` có phím).
+private struct TargetSwitch: View {
+    @Binding var target: MediaTarget
+
+    var body: some View {
+        HStack(spacing: 0) {
+            segment(.background, title: "Background", key: "B")
+            Rectangle().fill(Palette.lineStrong).frame(width: 1)
+            segment(.overlay, title: "Overlay", key: "O")
+        }
+        .frame(height: Metrics.controlHeightSmall + 4)
+        .background(Palette.bgRaised)
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .fixedSize()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Layer a click sends media to"))
+    }
+
+    private func segment(_ value: MediaTarget, title: LocalizedStringKey, key: String) -> some View {
+        let selected = value == target
+        return Button {
+            target = value
+        } label: {
+            HStack(spacing: 6) {
+                Text(title)
+                    .font(selected ? Typography.controlStrong : Typography.control)
+                    .foregroundStyle(selected ? Palette.text : Palette.text2)
+                KeyCap(keys: key)
+            }
+            .padding(.horizontal, 10)
+            .frame(maxHeight: .infinity)
+            .background(selected ? Palette.bgPressed : Color.clear)
+            .overlay(alignment: .bottom) {
+                if selected {
+                    Rectangle().fill(Palette.accent).frame(height: 2)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Thẻ media (`.mcard`): hình thu nhỏ 16:9, nhãn "Trên nền" hoặc "Trên lớp phủ", tên, thời lượng.
+struct MediaCard: View {
+    let info: MediaAssetInfo
+    /// Bấm; tham số là `⇧` có được giữ không.
+    let onSend: (Bool) -> Void
+    @Environment(AppEnvironment.self) private var environment
+    @State private var isHovered = false
+
+    var body: some View {
+        let state = environment.show?.state
+        let onBackground = state?.backgroundOverride == info.id
+        let onOverlay = state?.overlayMedia == info.id
+        let isLive = onBackground || onOverlay
+        let fileURL = environment.content?.mediaURL(info.id)
+        let isMissing = fileURL == nil
+        let thumbs = environment.mediaThumbnails
+        let alpha = thumbs.hasAlpha(info.id) ?? false
+        VStack(alignment: .leading, spacing: 6) {
+            MediaThumbnailView(info: info, isMissing: isMissing)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Metrics.radius)
+                        .strokeBorder(
+                            isLive ? Palette.accent : (isHovered && !isMissing ? Palette.text3 : Palette.lineStrong),
+                            lineWidth: isLive ? 2 : 1)
+                )
+                .overlay(alignment: .topTrailing) {
+                    if isMissing {
+                        Pill(
+                            text: String(localized: "Missing file"), foreground: Palette.text2,
+                            background: Palette.bgRaised
+                        )
+                        .padding(6)
+                    } else if onBackground {
+                        Pill(
+                            text: String(localized: "On background"), foreground: Palette.onAccent,
+                            background: Palette.accent
+                        )
+                        .padding(6)
+                    } else if onOverlay {
+                        Pill(
+                            text: String(localized: "On overlay"), foreground: Palette.onAccent,
+                            background: Palette.accent
+                        )
+                        .padding(6)
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if alpha && !isLive {
+                        Label("Overlay", systemImage: "square.3.layers.3d.top.filled")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Palette.text)
+                            .padding(.horizontal, 6)
+                            .frame(height: 20)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgStage.opacity(0.85)))
+                            .padding(6)
+                            .help(
+                                Text("Transparent picture: goes to the overlay by default. ⇧-click for the background.")
+                            )
+                    }
+                }
+                .overlay(alignment: .topLeading) {
+                    if environment.isQuickPinned(info.id) {
+                        Image(systemName: "pin.fill")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(Palette.text2)
+                            .padding(5)
+                            .background(Circle().fill(Palette.bgStage.opacity(0.85)))
+                            .padding(6)
+                            .accessibilityLabel(Text("Pinned to the quick board"))
+                    }
+                }
+            HStack(spacing: 6) {
+                Image(systemName: info.kind == .video ? "film" : "photo")
+                    .font(.system(size: 11))
+                    .foregroundStyle(isLive ? Palette.accent : Palette.text3)
+                    .accessibilityHidden(true)
+                Text(verbatim: info.originalName)
+                    .font(Typography.control)
+                    .foregroundStyle(isMissing ? Palette.text3 : (isLive ? Palette.accent : Palette.text))
+                    .strikethrough(isMissing)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 0)
+                if let duration = info.duration, info.kind == .video {
+                    Text(verbatim: LibraryRows.duration(duration))
+                        .font(Typography.numberSmall)
+                        .foregroundStyle(Palette.text3)
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .onTapGesture {
+            onSend(NSEvent.modifierFlags.contains(.shift))
+        }
+        .contextMenu {
+            Button("Send to background") { environment.putMedia(info.id, on: .background) }
+                .disabled(isMissing)
+            Button("Send to overlay") { environment.putMedia(info.id, on: .overlay) }
+                .disabled(isMissing)
+            Divider()
+            if environment.isQuickPinned(info.id) {
+                Button("Unpin from the quick board") { environment.toggleQuickPin(info.id, layer: .background) }
+            } else {
+                Button("Pin to the quick board") {
+                    environment.toggleQuickPin(info.id, layer: alpha ? .overlay : .background)
+                }
+            }
+        }
+        .help(Text(verbatim: info.originalName))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isLive ? [.isButton, .isSelected] : .isButton)
+        .onAppear {
+            thumbs.request(info, file: fileURL, libraryRoot: environment.library?.root)
+        }
+    }
+}
+
+/// Hình thu nhỏ 16:9 của một media; chưa có ảnh thì nền tối với biểu tượng loại.
+struct MediaThumbnailView: View {
+    let info: MediaAssetInfo
+    var isMissing = false
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let thumbs = environment.mediaThumbnails
+        let _ = thumbs.revision
+        ZStack {
+            Palette.bgStage
+            if let image = thumbs.image(for: info.id), !isMissing {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .aspectRatio(contentMode: (thumbs.hasAlpha(info.id) ?? false) ? .fit : .fill)
+            } else {
+                Image(systemName: isMissing ? "exclamationmark.triangle" : (info.kind == .video ? "film" : "photo"))
+                    .font(.system(size: 18, weight: .light))
+                    .foregroundStyle(Palette.text3)
+                    .accessibilityHidden(true)
+            }
+        }
+        .aspectRatio(16 / 9, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+    }
+}
+
+/// Thẻ Nguồn Zoom trong bộ lọc "Nguồn vào": bấm là bật, tắt (cùng việc với `F5`).
+private struct ZoomSourceCard: View {
+    @Environment(AppEnvironment.self) private var environment
+    @State private var isHovered = false
+
+    var body: some View {
+        let isLive = environment.isZoomSourceLive
+        VStack(alignment: .leading, spacing: 6) {
+            ZStack {
+                Palette.bgStage
+                if let image = environment.zoomSource.previewImage {
+                    Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
+                } else {
+                    Image(systemName: "person.3").font(.system(size: 18, weight: .light)).foregroundStyle(Palette.text3)
+                        .accessibilityHidden(true)
+                }
+            }
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .strokeBorder(
+                        isLive ? Palette.accent : (isHovered ? Palette.text3 : Palette.lineStrong),
+                        lineWidth: isLive ? 2 : 1)
+            )
+            .overlay(alignment: .topTrailing) {
+                if isLive {
+                    Pill(
+                        text: String(localized: "On background"), foreground: Palette.onAccent,
+                        background: Palette.accent
+                    )
+                    .padding(6)
+                }
+            }
+            HStack(spacing: 6) {
+                Image(systemName: "person.3").font(.system(size: 11)).foregroundStyle(Palette.text3)
+                    .accessibilityHidden(true)
+                Text("Zoom source").font(Typography.control).foregroundStyle(isLive ? Palette.accent : Palette.text)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                KeyCap(keys: "F5", bare: true)
+            }
+        }
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            isHovered = hovering
+            if hovering { Task { await environment.zoomSource.refreshPreview() } }
+        }
+        .onTapGesture { Task { await environment.toggleZoomSource() } }
+        .help(Text("Turn the Zoom source on or off as the background") + Text(verbatim: " (F5)"))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isLive ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// Bảng bấm nhanh ở đầu khung Media (TD.7 gộp hàng "Hay dùng" của T1.17): chín ô, `⌃1` đến `⌃9`.
+private struct QuickBoardRow: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    private static let columns = [GridItem(.adaptive(minimum: 104, maximum: 180), spacing: 10, alignment: .top)]
+
+    var body: some View {
+        let slots = environment.quickSlots
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text("Quick board").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
+                Text("⌃1 to ⌃9").font(Typography.caption).foregroundStyle(Palette.text3)
+                Spacer(minLength: 0)
+            }
+            if slots.isEmpty {
+                Text("Media in today's service plan appears here. Right-click a media card to pin it.")
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 6)
+            } else {
+                LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 10) {
+                    ForEach(slots, id: \.index) { slot in
+                        QuickSlotCard(slot: slot)
+                    }
+                }
+            }
+        }
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+    }
+}
+
+/// Một ô của Bảng bấm nhanh.
+private struct QuickSlotCard: View {
+    let slot: QuickBoardResolver.Slot
+    @Environment(AppEnvironment.self) private var environment
+    @State private var isHovered = false
+
+    var body: some View {
+        let title = Self.title(for: slot, environment: environment)
+        VStack(alignment: .leading, spacing: 4) {
+            ZStack {
+                Palette.bgStage
+                content
+            }
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .strokeBorder(
+                        slot.isActive ? Palette.accent : (isHovered ? Palette.text3 : Palette.lineStrong),
+                        lineWidth: slot.isActive ? 2 : 1)
+            )
+            .overlay(alignment: .topLeading) {
+                Text(verbatim: "⌃\(slot.index + 1)")
+                    .font(Typography.numberSmall)
+                    .foregroundStyle(Palette.text)
+                    .padding(.horizontal, 4)
+                    .frame(height: 16)
+                    .background(RoundedRectangle(cornerRadius: 3).fill(Palette.bgStage.opacity(0.85)))
+                    .padding(4)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if case .media(_, .overlay) = slot.item.target {
+                    Text("Overlay").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.text)
+                        .padding(.horizontal, 4).frame(height: 16)
+                        .background(RoundedRectangle(cornerRadius: 3).fill(Palette.bgStage.opacity(0.85)))
+                        .padding(4)
+                }
+            }
+            HStack(spacing: 4) {
+                Text(verbatim: title)
+                    .font(Typography.small)
+                    .foregroundStyle(
+                        slot.isActive ? Palette.accent : (slot.isAvailable ? Palette.text2 : Palette.text3)
+                    )
+                    .strikethrough(!slot.isAvailable)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 0)
+                if slot.isPinned {
+                    Image(systemName: "pin.fill").font(.system(size: 8)).foregroundStyle(Palette.text3)
+                        .accessibilityLabel(Text("Pinned"))
+                }
+            }
+        }
+        .opacity(slot.isAvailable ? 1 : 0.55)
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .onTapGesture { environment.runQuickSlot(slot.index) }
+        .help(Text(verbatim: "\(title) (⌃\(slot.index + 1))"))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(slot.isActive ? [.isButton, .isSelected] : .isButton)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch slot.item.target {
+        case .media(let id, _):
+            if let info = environment.library?.media[id] {
+                MediaThumbnailView(info: info, isMissing: !slot.isAvailable)
+                    .onAppear {
+                        environment.mediaThumbnails.request(
+                            info, file: environment.content?.mediaURL(id), libraryRoot: environment.library?.root)
+                    }
+            } else {
+                Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.text3)
+            }
+        case .slide, .document:
+            Image(systemName: "text.alignleft").font(.system(size: 16, weight: .light)).foregroundStyle(Palette.text3)
+        case .macro:
+            Image(systemName: "bolt").font(.system(size: 16, weight: .light)).foregroundStyle(Palette.text3)
+        }
+    }
+
+    @MainActor static func title(for slot: QuickBoardResolver.Slot, environment: AppEnvironment) -> String {
+        if let title = slot.item.title, !title.isEmpty {
+            return title
+        }
+        switch slot.item.target {
+        case .media(let id, _):
+            return environment.library?.media[id]?.originalName ?? String(localized: "Missing file")
+        case .slide(let document, _), .document(let document):
+            return environment.library?.presentations[document]?.title ?? String(localized: "Missing")
+        case .macro(let id):
+            return environment.content?.macro(id)?.name ?? String(localized: "Missing")
+        }
+    }
+}

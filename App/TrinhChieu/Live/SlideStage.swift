@@ -83,7 +83,9 @@ struct SourceHeader: View {
 
     var body: some View {
         let presentation = presentationID.flatMap { environment.library?.presentations[$0] }
-        HStack(alignment: .bottom, spacing: 16) {
+        // Khung Trang chiếu hẹp lại khi khung Media hiện cạnh (T1.17): tên bài một dòng, thứ tự hát xuống dòng dưới
+        // như mẫu, không chen ngang làm chữ "Thứ tự hát" bị bẻ dọc.
+        VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: sequence.title)
                     .font(Typography.sourceTitle)
@@ -97,8 +99,6 @@ struct SourceHeader: View {
                     .foregroundStyle(Palette.text3)
                     .lineLimit(1)
             }
-            .layoutPriority(1)
-            Spacer(minLength: 0)
             HStack(spacing: 6) {
                 if let presentation, !presentation.arrangements.isEmpty {
                     ArrangementControls(
@@ -116,8 +116,10 @@ struct SourceHeader: View {
                     }
                     .keyboardShortcut("e", modifiers: .command)
                 }
+                Spacer(minLength: 0)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
         .padding(.top, 16)
         .padding(.bottom, 12)
@@ -171,7 +173,7 @@ private struct ArrangementControls: View {
         let groups = presentation.orderedGroups(arrangementID: current)
         let liveChip = chipIndex(containing: liveIndex, groups: groups)
         HStack(spacing: 6) {
-            Text("Song order").font(Typography.caption).foregroundStyle(Palette.text3)
+            Text("Song order").font(Typography.caption).foregroundStyle(Palette.text3).fixedSize()
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
                     ForEach(Array(groups.enumerated()), id: \.offset) { index, group in

@@ -1,0 +1,75 @@
+import CoreModel
+import Foundation
+import LibraryStore
+
+/// Thao tác của khung Media và dải lớp (T1.17). Mọi thao tác lên màn đi qua ``AppEnvironment/send(_:)``.
+extension AppEnvironment {
+    /// Đưa một media lên lớp nền hoặc lớp phủ. Media đang ở đúng lớp đó: không làm gì (bấm lại không phát lại video).
+    @discardableResult func putMedia(_ id: MediaID, on target: MediaTarget) -> Bool {
+        guard let state = show?.state else { return false }
+        switch target {
+        case .background where state.backgroundOverride == id: return true
+        case .overlay where state.overlayMedia == id: return true
+        default: break
+        }
+        return send(.setLayerMedia(target.layer, id)) == .applied
+    }
+
+    /// `F6`: xoá lớp phủ.
+    @discardableResult func clearOverlay() -> Bool {
+        guard show?.state.layers[.overlay] != nil else { return false }
+        return send(.clearLayer(.overlay)) == .applied
+    }
+
+    /// `⇧F3`, nút ghim của ô Nền: nền trở về theo trang (bỏ ghim media hoặc nguồn vào).
+    @discardableResult func unpinBackground() -> Bool {
+        guard let state = show?.state, state.isBackgroundPinned else { return false }
+        if state.pinnedInput != nil, let id = state.pinnedInput?.id {
+            return send(.setInputLive(id, false)) == .applied
+        }
+        return send(.setLayerMedia(.background, nil)) == .applied
+    }
+
+    /// Ô của Bảng bấm nhanh trên đầu khung Media (TD.7 gộp vào hàng "Hay dùng" của T1.17).
+    var quickSlots: [QuickBoardResolver.Slot] {
+        guard let library, let content, let state = show?.state else { return [] }
+        let plan = state.activePlanID.flatMap { library.plans[$0] }
+        return QuickBoardResolver.slots(board: library.quickBoard, plan: plan, provider: content, state: state)
+    }
+
+    /// `⌃1` đến `⌃9`: bấm ô thứ `index` (0 là `⌃1`) của Bảng bấm nhanh. Ô không có hoặc mất đích: không làm gì.
+    @discardableResult func runQuickSlot(_ index: Int) -> Bool {
+        guard let content, let state = show?.state, let slot = quickSlots.first(where: { $0.index == index })
+        else { return false }
+        let commands = QuickBoardResolver.commands(for: slot, state: state, provider: content)
+        for command in commands {
+            send(command)
+        }
+        return !commands.isEmpty
+    }
+
+    /// Media đã ghim vào Bảng bấm nhanh (ô ghim lên lớp `layer`).
+    func isQuickPinned(_ id: MediaID) -> Bool {
+        library?.quickBoard.pinned.contains {
+            if case .media(let media, _) = $0.target { return media == id }
+            return false
+        } ?? false
+    }
+
+    /// Ghim hoặc bỏ ghim một media vào Bảng bấm nhanh. Chặn khi đang Khoá (TD.2, giao diện chặn).
+    func toggleQuickPin(_ id: MediaID, layer: QuickMediaLayer) {
+        guard let library, show?.state.isLocked != true else { return }
+        var board = library.quickBoard
+        var pinned = board.pinned
+        if let index = pinned.firstIndex(where: {
+            if case .media(let media, _) = $0.target { return media == id }
+            return false
+        }) {
+            pinned.remove(at: index)
+        } else {
+            pinned.append(QuickItem(target: .media(id, layer: layer)))
+        }
+        board.setPinned(pinned)
+        library.save(board)
+    }
+}

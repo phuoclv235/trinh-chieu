@@ -54,6 +54,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     var editingPresentationID: UUID?
     /// Ảnh thu nhỏ của thẻ trang chiếu.
     let thumbnails: SlideThumbnailCache
+    /// Ảnh thu nhỏ của thẻ media trong khung Media (T1.17).
+    let mediaThumbnails = MediaThumbnails()
     /// Chương trình buổi nhóm đang mở ở chế độ Trực tiếp.
     let planEditing = PlanEditing()
     /// Bộ trình chiếu đang mở ở chế độ Soạn thảo (T1.9).
