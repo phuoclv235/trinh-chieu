@@ -61,6 +61,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     @ObservationIgnored private var translator: ClaudeTranslator?
     @ObservationIgnored private var capture: MicrophoneCapture?
     @ObservationIgnored private var feeder: Task<Void, Never>?
+    /// Theo dõi trang đang chiếu để đưa bối cảnh cho bộ dịch (TP.8).
+    @ObservationIgnored private var contextWatcher: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
 
     func toggle(_ environment: AppEnvironment) {
@@ -112,6 +114,23 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 }
             })
         self.engine = engine
+        contextWatcher?.cancel()
+        contextWatcher = Task { [weak self] in
+            var lastSlide: UUID?
+            var revision = 0
+            while !Task.isCancelled {
+                let live = environment.show?.state.live
+                if live?.slideID != lastSlide {
+                    lastSlide = live?.slideID
+                    revision += 1
+                    let context = Self.slideContext(environment, revision: revision)
+                    await engine.session.update(slideContext: context)
+                    interpretationLog.notice("Bối cảnh trang: \(context?.characterCount ?? 0) ký tự")
+                }
+                try? await Task.sleep(for: .milliseconds(300))
+                if self == nil { return }
+            }
+        }
         self.translator = translator
         let capture = MicrophoneCapture()
         self.capture = capture
@@ -165,8 +184,35 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Bối cảnh trang đang chiếu: chữ trang này, trang kế, ghi chú. Bài hát, Kinh Thánh, media: không có.
+    private static func slideContext(_ environment: AppEnvironment, revision: Int) -> SlideContext? {
+        guard let live = environment.show?.state.live, let sequence = environment.sequence(for: live.source),
+            let index = sequence.index(of: live)
+        else { return nil }
+        var presentationID: UUID?
+        var itemTitle: String?
+        switch live.source {
+        case .presentation(let id, _):
+            presentationID = id
+        case .planItem(let planID, let itemID):
+            if let plan = environment.library?.plans[planID],
+                case .presentation(let item)? = plan.items.first(where: { $0.id == itemID })
+            {
+                presentationID = item.presentationID
+            }
+        default:
+            return nil
+        }
+        let presentation = presentationID.flatMap { environment.library?.presentations[$0] }
+        itemTitle = presentation?.title
+        return SlideContextExtractor.context(
+            sequence: sequence, index: index, itemTitle: itemTitle, kind: presentation?.kind, revision: revision)
+    }
+
     func stop() {
         guard isRunning else { return }
+        contextWatcher?.cancel()
+        contextWatcher = nil
         isRunning = false
         generation += 1
         status = "Đang tắt"
