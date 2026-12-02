@@ -19,6 +19,8 @@ import Observation
     public internal(set) var looks: [UUID: OutputLook]
     /// Chương trình mẫu của thư viện (`plan-templates/`, TD.1). Mẫu dựng sẵn (`PlanTemplate.builtIns`) không nằm ở đây.
     public internal(set) var planTemplates: [UUID: PlanTemplate]
+    /// Thao tác nhanh của thư viện (`macros/`, TD.4).
+    public internal(set) var macros: [UUID: Macro]
     public internal(set) var media: [MediaID: MediaAssetInfo]
     /// Tệp hỏng, tệp từ phiên bản mới hơn, xung đột đồng bộ, lỗi ghi. Hiện trên giao diện.
     public internal(set) var loadProblems: [LoadProblem]
@@ -68,6 +70,7 @@ import Observation
         self.plans = snapshot.plans
         self.looks = snapshot.looks
         self.planTemplates = snapshot.planTemplates
+        self.macros = snapshot.macros
         self.media = snapshot.media
         self.loadProblems = snapshot.problems
         self.fingerprints = snapshot.fingerprints
@@ -126,6 +129,13 @@ import Observation
         planTemplates[template.id] = template
         scheduleWrite(DocumentKey(.planTemplate, template.id))
         emit(LibraryChange(reason: .saved, documentIDs: [template.id]))
+    }
+
+    /// Lưu Thao tác nhanh: cập nhật bộ nhớ ngay, ghi đĩa sau 1 giây. Không vào chỉ mục tìm kiếm.
+    public func save(_ macro: Macro) {
+        macros[macro.id] = macro
+        scheduleWrite(DocumentKey(.macro, macro.id))
+        emit(LibraryChange(reason: .saved, documentIDs: [macro.id]))
     }
 
     /// Lưu cảnh đầu ra tự tạo: sửa cho đúng ràng buộc, cập nhật bộ nhớ ngay, ghi đĩa sau 1 giây. Cảnh đầu ra không
@@ -272,6 +282,8 @@ import Observation
             return try looks[key.id].map { try DocumentCoding.encode($0) }
         case .planTemplate:
             return try planTemplates[key.id].map { try DocumentCoding.encode($0) }
+        case .macro:
+            return try macros[key.id].map { try DocumentCoding.encode($0) }
         }
     }
 
@@ -355,6 +367,9 @@ import Observation
         }
         if planTemplates[id] != nil {
             return .planTemplate
+        }
+        if macros[id] != nil {
+            return .macro
         }
         return nil
     }

@@ -1,0 +1,2 @@
+minor
+Hành động theo trang và Thao tác nhanh (TD.4, phần dữ liệu): một trang chiếu mang được danh sách việc làm khi lên màn (đổi Cảnh đầu ra, xoá lớp, ghim nền hay lớp phủ, phát hoặc dừng nhạc, điều khiển Đồng hồ, chạy Thao tác nhanh, tự sang trang sau vài giây). Thao tác nhanh là chuỗi việc có tên, lưu ở thư mục `macros/` của thư viện. Danh sách việc là danh sách đóng, không có lệnh lên trang nên không tạo được vòng lặp; tệp cũ đọc và ghi lại y nguyên, việc lạ do bản mới hơn ghi được bỏ qua từng cái. Phần chạy việc trong buổi nhóm làm ở PR kế tiếp.

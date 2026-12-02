@@ -121,8 +121,8 @@ enum PortableBundleArchive {
                         guard value.id == id else { throw LibraryStoreError.invalidBundle("\(path) sai mã.") }
                         guard OutputLook.BuiltIn.allCases.allSatisfy({ $0.id != id }) else { continue }
                         contents.looks.append(LibraryStore.libraryLook(value).look)
-                    case .planTemplate:
-                        // Mẫu là của thư viện, không đi theo gói; gói lạ có mẫu thì bỏ qua.
+                    case .planTemplate, .macro:
+                        // Mẫu và Thao tác nhanh là của thư viện, không đi theo gói; gói lạ có thì bỏ qua.
                         continue
                     }
                 } catch let error as LibraryStoreError {
