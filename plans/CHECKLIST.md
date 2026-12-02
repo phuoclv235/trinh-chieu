@@ -92,7 +92,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
   - [ ] TR.2 Sổ trạng thái buổi nhóm, khôi phục đúng trang sau crash dưới 3 giây, chế độ an toàn. PR 1 lõi (Linux), PR 2 ghép Mac. 3 đến 4 ngày. [Đặc tả](do-ben/TR.2-so-trang-thai-va-khoi-phuc.md). PR 1 xong #73 (`ShowSnapshot`, `ShowJournal`, `RecoveryDecision`, khứ hồi trong bộ thử lệnh; `record` p99 0,5 µs, 2,6 lần ghi mỗi giây); PR 2 Mac chờ đợt Mac 2
   - [ ] TR.3 Màn chắn giữ khung cuối và tự mở lại. Mac, 4 ngày. *Đề xuất, chờ Phuoc chọn phương án (mục 7)*
   - [ ] TR.4 Giám sát treo và nhật ký sự cố cục bộ. Mac, 3 ngày. *Chờ đặc tả*
-  - [ ] TR.6 Chịu lỗi tệp và thiết bị, cắm lại là chạy tiếp: bộ tệp hỏng chuẩn; rút cắm màn, thiết bị âm thanh, ổ NAS; mất mạng. Mac, 3 ngày. *Chờ đặc tả*
+  - [ ] TR.6 Chịu lỗi tệp và thiết bị, cắm lại là chạy tiếp: PR 1 bộ tệp hỏng chuẩn và test (Linux, CI macOS); PR 2 Mac rà và sửa (thời hạn mở tệp, màn hình, thiết bị âm thanh, ổ thư viện). *Sẵn sàng:* [đặc tả](do-ben/TR.6-chiu-loi-tep-va-thiet-bi.md)
   - [ ] TR.7 Mượt khi Zoom đang họp (đo TZ.1: rớt 94 đến 127 khung mỗi phút khi Zoom chia sẻ Cửa sổ phát): thử 1280×720, ưu tiên camera ảo TZ.2, đo lại trên Mac mini M4. Mac, hội trường
   - [ ] TR.5 Chạy thử dài 3 đến 4 giờ dưới tải Zoom và Chrome. *Để sau theo lời Phuoc*
 - [ ] **T1.16 Tối ưu CPU lúc đứng yên** (thuộc mảng TR) (đo được 12,8 đến 16,1%, ngân sách 3%). Mac. *Chờ đặc tả*
