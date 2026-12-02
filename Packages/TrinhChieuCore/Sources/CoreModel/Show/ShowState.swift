@@ -33,6 +33,8 @@ public struct ShowState: Sendable, Equatable {
     public var audio: AudioLayerState?
     /// Bản chờ phát sau bản đang phát, theo thứ tự. Rỗng là không có bản chờ. Tối đa ``ShowState/maxAudioQueue``.
     public var audioQueue: [MediaID]
+    /// Đồng hồ 1 đến 4 (TD.5), chỉ chứa khe đã đặt. Không đổi theo giây: giá trị tính từ mốc lúc dựng cảnh.
+    public var timers: [Int: TimerState]
 
     /// Media vừa bị tự nhả khỏi lớp nền khi sang mục có nền riêng (T1.17): giao diện mời "Ghim lại" bằng
     /// `setLayerMedia(.background, mã)`. Về `nil` khi ghim, bỏ ghim, xoá nền hoặc sang mục khác.
@@ -76,7 +78,7 @@ public struct ShowState: Sendable, Equatable {
         settings: ShowSettings = ShowSettings(), looks: [OutputTarget: UUID] = [:],
         captions: CaptionState = CaptionState(), pinnedInput: InputRef? = nil,
         backgroundUnderInput: LayerState? = nil, mediaMuted: Bool = false, isLocked: Bool = false,
-        audio: AudioLayerState? = nil, audioQueue: [MediaID] = []
+        audio: AudioLayerState? = nil, audioQueue: [MediaID] = [], timers: [Int: TimerState] = [:]
     ) {
         self.activePlanID = activePlanID
         self.selected = selected
@@ -93,6 +95,7 @@ public struct ShowState: Sendable, Equatable {
         self.isLocked = isLocked
         self.audio = audio
         self.audioQueue = audioQueue
+        self.timers = timers
     }
 
     /// Lệnh của phím F4 (T1.18): lớp Âm thanh đang phát thì mờ dần rồi dừng; lớp Âm thanh trống (hoặc đang mờ dần)

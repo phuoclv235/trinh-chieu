@@ -124,6 +124,14 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     /// Ghim một media vào một lớp, độc lập với trang đang chiếu (T1.17, khung Media). `layer` chỉ nhận `.background`
     /// hoặc `.overlay` (lớp khác: `.ignored(.notLiveable)`). `nil`: bỏ ghim; nền trở về theo trang, lớp phủ trống.
     case setLayerMedia(LayerKind, MediaID?)
+    /// Đặt Đồng hồ ở khe 1...4 (TD.5): kiểu và thời lượng, về trạng thái dừng ở đầu. Khe ngoài 1...4 hoặc tham số
+    /// không dùng được: `.ignored(.notFound)`.
+    case setTimer(Int, TimerSetup)
+    /// Chạy Đồng hồ (chạy tiếp nếu đang dừng giữa chừng).
+    case startTimer(Int)
+    case pauseTimer(Int)
+    /// Về đầu và dừng, giữ kiểu đã đặt.
+    case resetTimer(Int)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -146,6 +154,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case queue
         case playbackID
         case media
+        case slot
+        case setup
     }
 
     private enum Kind: String, Codable {
@@ -177,6 +187,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case setAudioQueue
         case advanceAudio
         case setLayerMedia
+        case setTimer
+        case startTimer
+        case pauseTimer
+        case resetTimer
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -254,6 +268,15 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .setLayerMedia:
             let layer = try container.decode(LayerKind.self, forKey: .layer)
             self = .setLayerMedia(layer, try container.decodeIfPresent(MediaID.self, forKey: .media))
+        case .setTimer:
+            let slot = try container.decode(Int.self, forKey: .slot)
+            self = .setTimer(slot, try container.decode(TimerSetup.self, forKey: .setup))
+        case .startTimer:
+            self = .startTimer(try container.decode(Int.self, forKey: .slot))
+        case .pauseTimer:
+            self = .pauseTimer(try container.decode(Int.self, forKey: .slot))
+        case .resetTimer:
+            self = .resetTimer(try container.decode(Int.self, forKey: .slot))
         }
     }
 
@@ -350,6 +373,19 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             try container.encode(Kind.setLayerMedia, forKey: .type)
             try container.encode(layer, forKey: .layer)
             try container.encodeIfPresent(media, forKey: .media)
+        case .setTimer(let slot, let setup):
+            try container.encode(Kind.setTimer, forKey: .type)
+            try container.encode(slot, forKey: .slot)
+            try container.encode(setup, forKey: .setup)
+        case .startTimer(let slot):
+            try container.encode(Kind.startTimer, forKey: .type)
+            try container.encode(slot, forKey: .slot)
+        case .pauseTimer(let slot):
+            try container.encode(Kind.pauseTimer, forKey: .type)
+            try container.encode(slot, forKey: .slot)
+        case .resetTimer(let slot):
+            try container.encode(Kind.resetTimer, forKey: .type)
+            try container.encode(slot, forKey: .slot)
         }
     }
 }

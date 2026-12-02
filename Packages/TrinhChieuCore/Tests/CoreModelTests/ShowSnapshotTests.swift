@@ -83,6 +83,11 @@ struct ShowSnapshotTests {
         state.releasedBackgroundOverride = library.media
         state.lastClear = LayerClear(layer: .overlay, at: savedAt, duration: 1)
         state.settings = ShowSettings(advanceToNextItem: false, audioFadeDuration: 2, clearFadeDuration: 1)
+        state.timers = [
+            1: TimerState(
+                setup: .countdown(duration: 1_500), startedAt: savedAt.addingTimeInterval(-90), accumulated: 30),
+            3: TimerState(setup: .countUp, accumulated: 12.5),
+        ]
         return state
     }
 
@@ -277,7 +282,13 @@ struct ShowSnapshotTests {
                        "overlay":{"type":"laser"}},
              "looks":{"program":"00000000-0000-4000-8000-000000000009","moon":"00000000-0000-4000-8000-000000000009"},
              "captionStyles":{"program":"neon","stage":"outline"},
-             "audioQueue":["aaaaaaaaaaaa",17]}
+             "audioQueue":["aaaaaaaaaaaa",17],
+             "timers":{"1":{"setup":{"type":"countUp"},"accumulated":4},
+                       "9":{"setup":{"type":"countUp"},"accumulated":1},
+                       "x":{"setup":{"type":"countUp"},"accumulated":1},
+                       "3":{"setup":{"type":"countUp"},"accumulated":-5},
+                       "4":{"setup":{"type":"countdown","duration":0},"accumulated":0},
+                       "2":{"setup":{"type":"sundial"},"accumulated":1}}}
             """#
         let snapshot = ShowSnapshot.decode(Data(json.utf8))
         #expect(snapshot?.isLocked == true)
@@ -287,6 +298,23 @@ struct ShowSnapshotTests {
         #expect(snapshot?.captionLanguages == CaptionState.defaultLanguages)
         #expect(snapshot?.audioQueue == ["aaaaaaaaaaaa"])
         #expect(snapshot?.settings == ShowSettings())
+        #expect(snapshot?.timers == [1: TimerState(setup: .countUp, accumulated: 4)])
+        // Tệp trước TD.5 không có `timers`: đọc được, không có đồng hồ.
+        #expect(ShowSnapshot.decode(Data(#"{"version":1,"savedAt":0}"#.utf8))?.timers == [:])
+    }
+
+    @Test("Đồng hồ đang chạy lúc crash: mở lại chạy tiếp theo đồng hồ treo tường, tính cả lúc máy tắt")
+    func runningTimerContinues() throws {
+        let (library, audio) = libraryWithAudio()
+        let original = busyState(library, audio: audio)
+        let snapshot = ShowSnapshot(state: original, savedAt: savedAt, appBuild: "42")
+        let data = try snapshot.encoded()
+        let decoded = try #require(ShowSnapshot.decode(data))
+        let (state, _) = decoded.restoredState(provider: library.provider, now: now)
+        #expect(state.timers == original.timers)
+        // Chạy từ savedAt - 90, đã có 30 giây trước đó; lúc now (savedAt + 60) đã chạy 180 giây.
+        #expect(state.timers[1]?.value(at: now) == 1_500 - 180)
+        #expect(state.timers[3]?.value(at: now) == 12.5)
     }
 
     // MARK: - Bộ điều khiển giao cho sổ

@@ -84,7 +84,7 @@ struct FuzzRandom: RandomNumberGenerator {
 /// Bộ sinh lệnh: mọi case của `ShowCommand`, tham số trộn hợp lệ, không tồn tại và biên.
 @MainActor enum FuzzCommands {
     /// Số loại lệnh. Thêm case vào `ShowCommand` mà quên ở đây thì `kind(of:)` không biên dịch.
-    static let kindCount = 28
+    static let kindCount = 32
 
     /// Chỉ số loại của lệnh. `switch` vét cạn: trình biên dịch báo khi có case mới.
     static func kind(of command: ShowCommand) -> Int {
@@ -117,10 +117,15 @@ struct FuzzRandom: RandomNumberGenerator {
         case .setAudioQueue: return 25
         case .advanceAudio: return 26
         case .setLayerMedia: return 27
+        case .setTimer: return 28
+        case .startTimer: return 29
+        case .pauseTimer: return 30
+        case .resetTimer: return 31
         }
     }
 
     static let doubles: [Double] = [0, 0.3, 0.5, 1, 2.5, 3, 100, -1, -0.0, .nan, .infinity, -.infinity, 1e300]
+    static let timerSlots: [Int] = [0, 1, 2, 4, 5, -1, Int.max]
     static let indexes: [Int] = [-1, 0, 1, 2, 3, 4, 5, 10_000, Int.min, Int.max]
 
     static func command(_ kind: Int, rng: inout FuzzRandom, world: FuzzWorld) -> ShowCommand {
@@ -195,10 +200,22 @@ struct FuzzRandom: RandomNumberGenerator {
         case 26:
             let current = world.controller.state.audio?.playbackID
             return .advanceAudio(playbackID: rng.chance(70) ? current ?? UUID() : UUID(hashing: "fuzz:play"))
-        default:
+        case 27:
             let layer = rng.pick([LayerKind.background, .overlay, .slide, .message])
             let id: MediaID? = rng.chance(20) ? nil : media(&rng, world)
             return .setLayerMedia(layer, id)
+        case 28:
+            let setup = rng.pick([
+                TimerSetup.countUp, .countdown(duration: rng.pick(doubles)),
+                .countdownTo(hour: rng.pick([0, 9, 23, 24, -1]), minute: rng.pick([0, 30, 59, 60])),
+            ])
+            return .setTimer(rng.pick(timerSlots), setup)
+        case 29:
+            return .startTimer(rng.pick(timerSlots))
+        case 30:
+            return .pauseTimer(rng.pick(timerSlots))
+        default:
+            return .resetTimer(rng.pick(timerSlots))
         }
     }
 
@@ -386,6 +403,14 @@ struct FuzzFailure: CustomStringConvertible {
         }
         if let clear = state.lastClear, !clear.duration.isFinite || clear.duration < 0 {
             return "thời lượng mờ khi xoá \(clear.duration)"
+        }
+        for (slot, timer) in state.timers {
+            guard TimerState.slots.contains(slot), timer.accumulated.isFinite, timer.accumulated >= 0 else {
+                return "đồng hồ \(slot) sai: \(timer)"
+            }
+            if case .countdown(let duration) = timer.setup, !TimerSetup.durationRange.contains(duration) {
+                return "đồng hồ \(slot) thời lượng \(duration)"
+            }
         }
         return nil
     }

@@ -1,0 +1,499 @@
+import Foundation
+import Testing
+
+@testable import CoreModel
+
+/// Lịch giờ quốc tế để test không phụ thuộc múi giờ của máy chạy test.
+private func utcCalendar() -> Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "UTC")!
+    return calendar
+}
+
+/// 2027-01-15 08:00:00 UTC, Thứ Sáu.
+private let baseNow = Date(timeIntervalSince1970: 1_800_000_000)
+
+@Suite("Chữ động (TD.5): thẻ, định dạng, tách chuỗi")
+struct DynamicTextTests {
+    func context(_ now: Date = baseNow) -> DynamicContext {
+        DynamicContext(now: now, calendar: utcCalendar())
+    }
+
+    // MARK: - Bảng thẻ
+
+    @Test("Giờ hiện tại: mặc định HH:mm, có giây khi chọn")
+    func clock() {
+        let later = baseNow.addingTimeInterval(65)
+        #expect(DynamicText.resolve("{{clock}}", context: context()) == "08:00")
+        #expect(DynamicText.resolve("{{clock:HH:mm}}", context: context(later)) == "08:01")
+        #expect(DynamicText.resolve("{{clock:HH:mm:ss}}", context: context(later)) == "08:01:05")
+    }
+
+    @Test("Ngày: thứ theo cách Hội Thánh gọi, dd/MM/yyyy")
+    func date() {
+        #expect(DynamicText.resolve("{{date}}", context: context()) == "Thứ Sáu, 15/01/2027")
+        let sunday = baseNow.addingTimeInterval(2 * 86_400)
+        #expect(DynamicText.resolve("{{date}}", context: context(sunday)) == "Chúa Nhật, 17/01/2027")
+        let names = (1...7).map(DynamicText.weekdayName)
+        #expect(names == ["Chúa Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"])
+        #expect(DynamicText.weekdayName(0) == "Chúa Nhật")
+        #expect(DynamicText.weekdayName(99) == "Thứ Bảy")
+    }
+
+    @Test("Đếm ngược tới giờ nhóm: có, không có, qua mốc 1 giờ, đã qua giờ thì dừng ở 00:00")
+    func countdown() {
+        var value = context()
+        #expect(DynamicText.resolve("Bắt đầu sau {{countdown}}", context: value) == "Bắt đầu sau ")
+        value.plannedStart = baseNow.addingTimeInterval(252)
+        #expect(DynamicText.resolve("Bắt đầu sau {{countdown}}", context: value) == "Bắt đầu sau 04:12")
+        value.plannedStart = baseNow.addingTimeInterval(0.4)
+        #expect(DynamicText.resolve("{{countdown}}", context: value) == "00:01")
+        value.plannedStart = baseNow.addingTimeInterval(3_725)
+        #expect(DynamicText.resolve("{{countdown}}", context: value) == "1:02:05")
+        value.plannedStart = baseNow.addingTimeInterval(-30)
+        #expect(DynamicText.resolve("{{countdown}}", context: value) == "00:00")
+    }
+
+    @Test("Đồng hồ 1 đến 4: chưa đặt thì rỗng, đếm ngược quá giờ có dấu trừ, đếm lên qua mốc 1 giờ")
+    func timers() {
+        var value = context()
+        #expect(DynamicText.resolve("{{timer:1}}", context: value) == "")
+        value.timers[1] = TimerState(setup: .countdown(duration: 60), startedAt: baseNow.addingTimeInterval(-75))
+        value.timers[2] = TimerState(setup: .countUp, accumulated: 3_605)
+        value.timers[3] = TimerState(setup: .countdown(duration: 1_500))
+        value.timers[4] = TimerState(setup: .countdown(duration: 60), startedAt: baseNow.addingTimeInterval(-59.6))
+        #expect(DynamicText.resolve("{{timer:1}}", context: value) == "-00:15")
+        #expect(DynamicText.resolve("{{timer:2}}", context: value) == "1:00:05")
+        #expect(DynamicText.resolve("{{timer:3}}", context: value) == "25:00")
+        #expect(DynamicText.resolve("{{timer:4}}", context: value) == "00:01")
+    }
+
+    @Test("Video, nhạc còn lại: chưa biết thì rỗng")
+    func mediaRemaining() {
+        var value = context()
+        #expect(DynamicText.resolve("[{{video}}|{{audio}}]", context: value) == "[|]")
+        value.videoRemaining = 66.2
+        value.audioRemaining = 160
+        #expect(DynamicText.resolve("[{{video}}|{{audio}}]", context: value) == "[01:07|02:40]")
+        value.videoRemaining = -3
+        #expect(DynamicText.resolve("{{video}}", context: value) == "00:00")
+    }
+
+    @Test("Mục đang chiếu, mục kế tiếp, địa chỉ câu, trang trên tổng số")
+    func stateTags() {
+        var value = context()
+        let text = "{{item}}|{{next}}|{{ref}}|{{slide}}"
+        #expect(DynamicText.resolve(text, context: value) == "|||")
+        value.itemTitle = "Thánh ca 12"
+        value.nextTitle = "Đọc Kinh Thánh"
+        value.reference = "Giăng 3:16"
+        value.slidePosition = (2, 7)
+        #expect(DynamicText.resolve(text, context: value) == "Thánh ca 12|Đọc Kinh Thánh|Giăng 3:16|3/7")
+    }
+
+    @Test("Định dạng thời lượng: mốc 1 giờ, làm tròn, số âm, không hữu hạn")
+    func duration() {
+        let cases: [(seconds: Double, roundingUp: Bool, expected: String)] = [
+            (0, true, "00:00"), (59.2, false, "00:59"), (59.2, true, "01:00"), (3_599.5, true, "1:00:00"),
+            (3_600, false, "1:00:00"), (36_000, false, "10:00:00"), (-0.5, true, "00:00"), (-80, true, "-01:20"),
+            (-80.7, true, "-01:20"), (-3_725, false, "-1:02:05"), (.nan, true, ""), (.infinity, false, ""),
+            (-.infinity, true, ""), (1e300, false, "99999:59:59"),
+        ]
+        for item in cases {
+            let text = DynamicText.duration(item.seconds, roundingUp: item.roundingUp)
+            #expect(text == item.expected, "\(item.seconds) \(item.roundingUp)")
+        }
+    }
+
+    // MARK: - Tách chuỗi
+
+    @Test("Thẻ lạ, thẻ hở ngoặc, tên quá dài: giữ nguyên văn")
+    func unknownTagsStayVerbatim() {
+        let value = context()
+        for text in [
+            "{{khong-co}}", "{{clock", "clock}}", "{{}}", "{{ clock }}", "{{timer:0}}", "{{timer:5}}", "{{timer:x}}",
+            "{{timer:-1}}", "{{CLOCK}}", "{{" + String(repeating: "a", count: 40) + "}}", "{", "}}{{",
+        ] {
+            #expect(DynamicText.resolve(text, context: value) == text, "\(text)")
+        }
+        #expect(DynamicText.parse("") == [])
+        #expect(DynamicText.parse("chữ thường") == [.text("chữ thường")])
+    }
+
+    @Test("\\{{ là hai dấu ngoặc thật; ngoặc thừa quanh thẻ giữ nguyên")
+    func escapes() {
+        let value = context()
+        #expect(DynamicText.resolve(#"\{{clock}}"#, context: value) == "{{clock}}")
+        #expect(DynamicText.resolve(#"a\{{b"#, context: value) == "a{{b")
+        #expect(DynamicText.resolve("{{{clock}}}", context: value) == "{08:00}")
+        #expect(DynamicText.parse("Giờ: {{clock}}.") == [.text("Giờ: "), .tag(.clock(seconds: false)), .text(".")])
+        #expect(DynamicText.parse("{{item}}{{next}}") == [.tag(.item), .tag(.next)])
+        #expect(DynamicText.parse("{{khong}}{{slide}}") == [.text("{{khong}}"), .tag(.slide)])
+    }
+
+    @Test("Chuỗi bệnh: không sập, tuyến tính theo độ dài")
+    func pathologicalInputs() {
+        let value = context()
+        let inputs = [
+            String(repeating: "{", count: 100_000),
+            String(repeating: "{{", count: 50_000) + "}}",
+            String(repeating: "{{" + String(repeating: "a", count: 40) + "}}", count: 2_000),
+            String(repeating: "{{x}}", count: 20_000),
+            String(repeating: "{{clock}}", count: 10_000),
+            String(repeating: #"\{{"#, count: 30_000),
+        ]
+        let clock = ContinuousClock()
+        for text in inputs {
+            let elapsed = clock.measure {
+                _ = DynamicText.resolve(text, context: value)
+            }
+            #expect(elapsed < .seconds(2), "\(text.prefix(20))…: \(elapsed)")
+        }
+        #expect(DynamicText.resolve(inputs[0], context: value) == inputs[0])
+        #expect(DynamicText.resolve(inputs[4], context: value) == String(repeating: "08:00", count: 10_000))
+    }
+
+    @Test("Nhịp dựng lại: giây, phút hay không có")
+    func refreshInterval() {
+        #expect(DynamicText.refreshInterval("không thẻ") == nil)
+        #expect(DynamicText.refreshInterval("{{item}} {{slide}}") == nil)
+        #expect(DynamicText.refreshInterval("{{clock}}") == .minute)
+        #expect(DynamicText.refreshInterval("{{date}}") == .minute)
+        #expect(DynamicText.refreshInterval("{{clock}} {{timer:2}}") == .second)
+        #expect(DynamicText.refreshInterval("{{clock:HH:mm:ss}}") == .second)
+        #expect(DynamicText.refreshInterval(#"\{{clock}}"#) == nil)
+        #expect(DynamicText.hasTimeTags("{{video}}"))
+        #expect(!DynamicText.hasTimeTags("{{ref}}"))
+    }
+}
+
+@Suite("Đồng hồ (TD.5): giá trị theo mốc")
+struct TimerStateTests {
+    @Test("Thiết lập: kẹp thời lượng, giờ phút sai, không hữu hạn")
+    func validation() {
+        #expect(TimerSetup.countdown(duration: 0).validated == .countdown(duration: 1))
+        #expect(TimerSetup.countdown(duration: 1e9).validated == .countdown(duration: 86_400))
+        #expect(TimerSetup.countdown(duration: .nan).validated == nil)
+        #expect(TimerSetup.countdown(duration: -.infinity).validated == nil)
+        #expect(TimerSetup.countdownTo(hour: 24, minute: 0).validated == nil)
+        #expect(TimerSetup.countdownTo(hour: 9, minute: 60).validated == nil)
+        #expect(TimerSetup.countdownTo(hour: -1, minute: 0).validated == nil)
+        #expect(TimerSetup.countdownTo(hour: 9, minute: 30).validated == .countdownTo(hour: 9, minute: 30))
+        #expect(TimerSetup.countUp.validated == .countUp)
+    }
+
+    @Test("Chạy, dừng, chạy tiếp")
+    func runPauseResume() {
+        var timer = TimerState(setup: .countdown(duration: 600))
+        #expect(timer.value(at: baseNow) == 600)
+        timer.startedAt = baseNow
+        #expect(timer.value(at: baseNow.addingTimeInterval(100)) == 500)
+        timer.accumulated = timer.elapsed(at: baseNow.addingTimeInterval(100))
+        timer.startedAt = nil
+        #expect(timer.value(at: baseNow.addingTimeInterval(1_000)) == 500)
+        timer.startedAt = baseNow.addingTimeInterval(1_000)
+        #expect(timer.value(at: baseNow.addingTimeInterval(1_050)) == 450)
+        #expect(timer.countsDown)
+        #expect(!TimerState(setup: .countUp).countsDown)
+    }
+
+    @Test("Đồng hồ hệ thống lùi: phần đang chạy tính 0, không âm")
+    func systemClockBackwards() {
+        let timer = TimerState(setup: .countUp, startedAt: baseNow, accumulated: 30)
+        #expect(timer.elapsed(at: baseNow.addingTimeInterval(-3_600)) == 30)
+        #expect(timer.value(at: baseNow.addingTimeInterval(-3_600)) == 30)
+    }
+
+    @Test("Đếm ngược tới giờ: giờ đã qua trong ngày là số âm; theo múi giờ; dừng không làm nó đứng")
+    func countdownToTime() throws {
+        let utc = try #require(TimeZone(identifier: "UTC"))
+        let saigon = try #require(TimeZone(identifier: "Asia/Ho_Chi_Minh"))
+        let timer = TimerState(setup: .countdownTo(hour: 9, minute: 30))
+        // 08:00 UTC: còn 1 giờ 30 phút.
+        #expect(timer.value(at: baseNow, timeZone: utc) == 5_400)
+        // 08:00 UTC là 15:00 ở Sài Gòn: 9:30 đã qua 5 giờ 30 phút.
+        #expect(timer.value(at: baseNow, timeZone: saigon) == -19_800)
+        var running = timer
+        running.startedAt = baseNow
+        #expect(running.value(at: baseNow.addingTimeInterval(60), timeZone: utc) == 5_340)
+        #expect(timer.value(at: baseNow.addingTimeInterval(60), timeZone: utc) == 5_340)
+        let past = DynamicContext(now: baseNow.addingTimeInterval(5_480), calendar: utcCalendar(), timers: [1: timer])
+        #expect(DynamicText.resolve("{{timer:1}}", context: past) == "-01:20")
+    }
+
+    @Test("Mã hoá thiết lập khứ hồi; loại lạ báo lỗi")
+    func setupCoding() throws {
+        for setup in [TimerSetup.countdown(duration: 90), .countdownTo(hour: 7, minute: 5), .countUp] {
+            let data = try JSONEncoder().encode(setup)
+            #expect(try JSONDecoder().decode(TimerSetup.self, from: data) == setup)
+        }
+        #expect(throws: (any Error).self) {
+            try JSONDecoder().decode(TimerSetup.self, from: Data(#"{"type":"sundial"}"#.utf8))
+        }
+    }
+}
+
+@MainActor @Suite("Đồng hồ (TD.5): lệnh trong bộ điều khiển")
+struct TimerCommandTests {
+    @Test("Đặt, chạy, dừng, chạy tiếp, đặt lại")
+    func lifecycle() {
+        let harness = ControllerHarness()
+        let controller = harness.controller
+        #expect(controller.send(.startTimer(1)) == .ignored(.notFound))
+        #expect(controller.send(.setTimer(1, .countdown(duration: 300))) == .applied)
+        #expect(harness.state.timers[1] == TimerState(setup: .countdown(duration: 300)))
+        #expect(controller.send(.pauseTimer(1)) == .ignored(.nothingLive))
+        #expect(controller.send(.startTimer(1)) == .applied)
+        #expect(controller.send(.startTimer(1)) == .ignored(.nothingLive))
+        harness.clock.advance(by: 40)
+        #expect(controller.send(.pauseTimer(1)) == .applied)
+        #expect(harness.state.timers[1]?.accumulated == 40)
+        harness.clock.advance(by: 100)
+        #expect(harness.state.timers[1]?.value(at: harness.clock.now) == 260)
+        #expect(controller.send(.startTimer(1)) == .applied)
+        harness.clock.advance(by: 10)
+        #expect(harness.state.timers[1]?.value(at: harness.clock.now) == 250)
+        #expect(controller.send(.resetTimer(1)) == .applied)
+        #expect(harness.state.timers[1] == TimerState(setup: .countdown(duration: 300)))
+        // Đặt lại kiểu khi đang chạy: về dừng ở đầu.
+        controller.send(.startTimer(1))
+        #expect(controller.send(.setTimer(1, .countUp)) == .applied)
+        #expect(harness.state.timers[1] == TimerState(setup: .countUp))
+    }
+
+    @Test("Khe ngoài 1 đến 4, tham số không hữu hạn: bỏ qua", arguments: [0, 5, -1, Int.max, Int.min])
+    func invalidSlots(slot: Int) {
+        let harness = ControllerHarness()
+        for command in [
+            ShowCommand.setTimer(slot, .countUp), .startTimer(slot), .pauseTimer(slot), .resetTimer(slot),
+        ] {
+            #expect(harness.controller.send(command) == .ignored(.notFound))
+        }
+        #expect(harness.controller.send(.setTimer(2, .countdown(duration: .nan))) == .ignored(.notFound))
+        #expect(harness.controller.send(.setTimer(2, .countdownTo(hour: 25, minute: 0))) == .ignored(.notFound))
+        #expect(harness.state.timers.isEmpty)
+    }
+
+    @Test("Xoá lớp, Đóng băng, Tập dượt không đụng đồng hồ; lệnh đồng hồ vẫn nhận")
+    func unaffectedByClearFreezeRehearsal() {
+        let harness = ControllerHarness()
+        let controller = harness.controller
+        controller.send(.goLive(harness.library.songSource, slideIndex: 0))
+        controller.send(.setTimer(2, .countUp))
+        controller.send(.startTimer(2))
+        controller.send(.clearAll)
+        controller.send(.clearLayer(.slide))
+        #expect(harness.state.timers[2]?.isRunning == true)
+        controller.send(.setFreeze(true))
+        controller.send(.setRehearsal(true))
+        #expect(controller.send(.pauseTimer(2)) == .applied)
+        #expect(controller.send(.setTimer(3, .countdown(duration: 60))) == .applied)
+        #expect(harness.state.timers.count == 2)
+    }
+
+    @Test("Lệnh đồng hồ mã hoá khứ hồi qua JSON")
+    func commandCoding() throws {
+        let commands: [ShowCommand] = [
+            .setTimer(1, .countdown(duration: 900)), .setTimer(4, .countdownTo(hour: 9, minute: 0)),
+            .setTimer(2, .countUp), .startTimer(1), .pauseTimer(2), .resetTimer(3),
+        ]
+        for command in commands {
+            let data = try JSONEncoder().encode(command)
+            #expect(try JSONDecoder().decode(ShowCommand.self, from: data) == command)
+        }
+    }
+}
+
+/// Thư viện có trang chữ động cho test bộ dựng thật.
+@MainActor private struct DynamicLibrary {
+    let base = SampleLibrary()
+    let presentation: Presentation
+    let plan: ServicePlan
+
+    init(clockText: String = "Giờ: {{clock}}", plannedStart: String? = "09:30") {
+        let created = Date(timeIntervalSince1970: 1_700_000_000)
+        let slides = [
+            Slide(id: fixedID(60), elements: [.text(TextElement(slot: .body, text: clockText))]),
+            Slide(
+                id: fixedID(61), notes: "Còn {{timer:1}}",
+                elements: [.text(TextElement(slot: .body, text: "{{item}} {{slide}} kế: {{next}}"))]),
+            Slide(id: fixedID(62), elements: [.text(TextElement(slot: .body, text: "Chữ tĩnh"))]),
+        ]
+        let group = SlideGroup(id: fixedID(63), label: GroupLabel(kind: .verse, number: 1), slides: slides)
+        presentation = Presentation(
+            id: fixedID(64), kind: .generic, title: "Thông báo", createdAt: created, modifiedAt: created,
+            themeID: base.theme.id, groups: [group])
+        let items: [ServicePlanItem] = [
+            .presentation(PlanPresentationItem(id: fixedID(65), presentationID: presentation.id)),
+            .header(PlanHeaderItem(id: fixedID(66), title: "Thờ phượng")),
+            .presentation(PlanPresentationItem(id: fixedID(67), presentationID: base.song.id)),
+        ]
+        plan = ServicePlan(
+            id: fixedID(68), title: "Chúa Nhật", date: "2027-01-15", plannedStart: plannedStart, items: items)
+        base.provider.presentations[presentation.id] = presentation
+        base.provider.plans[plan.id] = plan
+    }
+
+    var source: LiveSource { .planItem(planID: plan.id, itemID: fixedID(65)) }
+}
+
+@MainActor private func strings(_ scene: RenderScene) -> [String] {
+    var result: [String] = []
+    for layer in scene.layers {
+        for case .text(let block, _) in layer.items {
+            result.append(block.string)
+        }
+    }
+    return result
+}
+
+@MainActor private func blocks(_ scene: RenderScene) -> [TextBlock] {
+    var result: [TextBlock] = []
+    for layer in scene.layers {
+        for case .text(let block, _) in layer.items {
+            result.append(block)
+        }
+    }
+    return result
+}
+
+@MainActor @Suite("Chữ động (TD.5): bộ dựng cảnh và nhịp")
+struct DynamicSceneTests {
+    let utc = TimeZone(identifier: "UTC")!
+
+    typealias Harness = (ShowController, RecordingSink, FakeClock)
+
+    /// Bộ điều khiển với bộ dựng cảnh thật theo giờ quốc tế, lúc 08:00:30.
+    private func makeHarness(_ library: DynamicLibrary) -> Harness {
+        let now = baseNow.addingTimeInterval(30)
+        let sink = RecordingSink()
+        let clock = FakeClock(now: now)
+        let controller = ShowController(
+            provider: library.base.provider, sink: sink, resolver: SceneResolver(timeZone: utc),
+            log: InMemoryServiceLog(), clock: clock)
+        controller.send(.selectItem(library.source))
+        return (controller, sink, clock)
+    }
+
+    @Test("Ô chữ có thẻ: thay giá trị, chữ số đều; ô không thẻ giữ nguyên, không chữ số đều")
+    func resolvesTags() throws {
+        let library = DynamicLibrary()
+        let (controller, sink, _) = makeHarness(library)
+        controller.send(.loadPlan(library.plan.id))
+        controller.send(.goLive(library.source, slideIndex: 0))
+        let first = try #require(sink.outputs.last)
+        let block = try #require(blocks(first.program).first)
+        #expect(block.string == "Giờ: 08:00")
+        #expect(block.style.tabularDigits)
+
+        controller.send(.setTimer(1, .countdown(duration: 600)))
+        controller.send(.next)
+        let second = try #require(sink.outputs.last)
+        let text = try #require(blocks(second.program).first)
+        #expect(text.string == "Thông báo 2/3 kế: Bài hát")
+        #expect(!text.style.tabularDigits)
+        #expect(strings(second.stage).contains("Còn 10:00"))
+
+        controller.send(.next)
+        let third = try #require(sink.outputs.last)
+        #expect(blocks(third.program).first?.style.tabularDigits == false)
+    }
+
+    @Test("Đếm ngược tới giờ nhóm theo ngày và giờ của chương trình đang chạy")
+    func countdownUsesActivePlan() throws {
+        let library = DynamicLibrary(clockText: "Bắt đầu sau {{countdown}}")
+        let (controller, sink, _) = makeHarness(library)
+        controller.send(.goLive(library.source, slideIndex: 0))
+        #expect(blocks(try #require(sink.outputs.last).program).first?.string == "Bắt đầu sau ")
+        controller.send(.loadPlan(library.plan.id))
+        controller.send(.goLive(library.source, slideIndex: 0))
+        // 08:00:30 tới 09:30.
+        #expect(blocks(try #require(sink.outputs.last).program).first?.string == "Bắt đầu sau 1:29:30")
+    }
+
+    @Test("Giờ bắt đầu sai dạng: không có đếm ngược", arguments: ["9h30", "24:00", "09:60", "", "09"])
+    func malformedPlannedStart(start: String) {
+        let plan = ServicePlan(title: "x", date: "2027-01-15", plannedStart: start)
+        #expect(SceneResolver.plannedStart(of: plan, calendar: utcCalendar()) == nil)
+        let badDate = ServicePlan(title: "x", date: "15/01/2027", plannedStart: "09:30")
+        #expect(SceneResolver.plannedStart(of: badDate, calendar: utcCalendar()) == nil)
+    }
+
+    @Test("60 nhịp với {{clock}} dạng phút: cảnh chính dựng lại đúng 1 lần, luôn cắt")
+    func minuteClockRedeliversOncePerMinute() throws {
+        let library = DynamicLibrary()
+        let (controller, sink, clock) = makeHarness(library)
+        controller.send(.goLive(library.source, slideIndex: 0))
+        var lastProgram = try #require(sink.outputs.last).program.layers
+        var programChanges = 0
+        var transitions: [TransitionSpec] = []
+        for _ in 0..<60 {
+            clock.advance(by: 1)
+            clock.fire()
+            let program = try #require(sink.outputs.last).program
+            if program.layers != lastProgram {
+                programChanges += 1
+                transitions.append(program.transition)
+                lastProgram = program.layers
+            }
+        }
+        #expect(programChanges == 1)
+        #expect(transitions == [.cut])
+        #expect(blocks(try #require(sink.outputs.last).program).first?.string == "Giờ: 08:01")
+    }
+
+    @Test("Cảnh không có thẻ: cảnh chính không đổi qua các nhịp")
+    func staticSceneNeverRedelivers() throws {
+        let library = DynamicLibrary()
+        let (controller, sink, clock) = makeHarness(library)
+        controller.send(.goLive(library.source, slideIndex: 2))
+        let held = try #require(sink.outputs.last).program.layers
+        for _ in 0..<120 {
+            clock.advance(by: 1)
+            clock.fire()
+        }
+        #expect(sink.outputs.allSatisfy { $0.program.layers == held })
+    }
+
+    @Test("Đồng hồ giây trên trang: mỗi nhịp một lần xuất; nhịp không đổi giây thì không xuất")
+    func secondTimerRedeliversEverySecond() throws {
+        let library = DynamicLibrary(clockText: "{{timer:1}}")
+        let (controller, sink, clock) = makeHarness(library)
+        controller.send(.setTimer(1, .countdown(duration: 5)))
+        controller.send(.startTimer(1))
+        controller.send(.goLive(library.source, slideIndex: 0))
+        var seen: [String] = []
+        for _ in 0..<8 {
+            clock.advance(by: 1)
+            clock.fire()
+            let count = sink.outputs.count
+            clock.fire()
+            #expect(sink.outputs.count == count)
+            seen.append(blocks(try #require(sink.outputs.last).program).first?.string ?? "")
+        }
+        #expect(seen == ["00:04", "00:03", "00:02", "00:01", "00:00", "-00:01", "-00:02", "-00:03"])
+    }
+
+    @Test("Đóng băng: đầu ra đứng, màn hình nhắc và đồng hồ vẫn chạy")
+    func freezeHoldsProgram() throws {
+        let library = DynamicLibrary(clockText: "{{timer:1}}")
+        let (controller, sink, clock) = makeHarness(library)
+        controller.send(.setTimer(1, .countUp))
+        controller.send(.startTimer(1))
+        controller.send(.goLive(library.source, slideIndex: 0))
+        controller.send(.setFreeze(true))
+        let held = try #require(sink.outputs.last).program
+        clock.advance(by: 3)
+        clock.fire()
+        #expect(try #require(sink.outputs.last).program == held)
+        #expect(blocks(try #require(sink.previews.last).program).first?.string == "00:03")
+    }
+
+    @Test("Đồng hồ màn hình nhắc đi qua chữ động, giờ:phút:giây")
+    func stageClock() throws {
+        let library = DynamicLibrary()
+        let (controller, sink, _) = makeHarness(library)
+        controller.send(.goLive(library.source, slideIndex: 2))
+        #expect(strings(try #require(sink.outputs.last).stage).contains("08:00:30"))
+    }
+}
