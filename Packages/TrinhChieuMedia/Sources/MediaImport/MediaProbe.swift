@@ -39,8 +39,8 @@ public struct MediaProbeResult: Sendable, Hashable {
 
 /// Đọc thông tin media và tạo ảnh thu nhỏ.
 ///
-/// `MediaAssetInfo` (định dạng tệp `media/<id>.json`) hiện chỉ có `pixelSize` và `duration`; `codec`, `hasAlpha`,
-/// `hasAudio`, `playable` nằm trong ``MediaProbeResult`` để giao diện dùng ngay, chưa ghi xuống tệp.
+/// `MediaAssetInfo` (định dạng tệp `media/<id>.json`) ghi `pixelSize`, `duration` và (video đọc được, T1.19) `hasAudio`;
+/// `codec`, `hasAlpha`, `playable` nằm trong ``MediaProbeResult`` để giao diện dùng ngay, chưa ghi xuống tệp.
 public enum MediaProbe {
     /// Cạnh dài nhất của ảnh thu nhỏ.
     public static let thumbnailMaxPixelSize = 320
@@ -59,11 +59,13 @@ public enum MediaProbe {
         }
     }
 
-    /// Ghi kích thước, thời lượng vào thông tin media.
+    /// Ghi kích thước, thời lượng vào thông tin media; với video đọc được, ghi cả có tiếng hay không (mặc định gợi ý
+    /// của Khi phát hết dựa vào đây). Tệp không đọc được giữ `hasAudio` như cũ: không biết khác với không có tiếng.
     public static func apply(_ result: MediaProbeResult, to info: MediaAssetInfo) -> MediaAssetInfo {
         var updated = info
         if let pixelSize = result.pixelSize { updated.pixelSize = pixelSize }
         if let duration = result.duration { updated.duration = duration }
+        if info.kind == .video, result.playable { updated.hasAudio = result.hasAudio }
         return updated
     }
 

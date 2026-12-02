@@ -39,7 +39,7 @@ struct PreServiceLoopTests {
         #expect(presentation.tags == [PreServiceLoop.tag])
     }
 
-    @Test("50 media: đúng thứ tự, mọi trang sang trang kế, trang cuối về đầu; video theo thời lượng")
+    @Test("50 media: đúng thứ tự, sang trang kế, trang cuối về đầu; video sang khi phát hết, trần theo thời lượng")
     func many() {
         var entries = (0..<48).map { Self.image($0) }
         entries.insert(PreServiceLoop.Entry(mediaID: "b00000000001", kind: .video, duration: 42), at: 10)
@@ -54,15 +54,19 @@ struct PreServiceLoopTests {
         }
         #expect(slides.last?.autoAdvance?.then == .firstSlideOfItem)
         #expect(slides[0].autoAdvance?.after == 5)
-        #expect(slides[10].autoAdvance?.after == 42)
+        #expect(slides[10].autoAdvance?.after == 44)
         #expect(slides[20].autoAdvance?.after == 600)
+        // T1.19: video sang khi phát hết; số giây chỉ là trần chờ. Ảnh vẫn hẹn giờ thường.
+        #expect(slides[10].advancesOnMediaEnd)
+        #expect(slides[20].advancesOnMediaEnd)
+        #expect(!slides[0].advancesOnMediaEnd)
         // Video không lặp: hết video thì sang trang.
         #expect(slides[10].background.loop == false)
         #expect(slides[0].background.loop == true)
         #expect(PreServiceLoop.isLoop(presentation))
     }
 
-    @Test("Video không có thời lượng dùng số giây của ảnh, có cảnh báo; âm thanh bị bỏ")
+    @Test("Video không có thời lượng: trần chờ 600 giây, vẫn sang khi phát hết, có cảnh báo; âm thanh bị bỏ")
     func unknownDurationAndAudio() {
         let entries = [
             PreServiceLoop.Entry(mediaID: "b00000000001", kind: .video, duration: nil),
@@ -73,7 +77,8 @@ struct PreServiceLoopTests {
         let (presentation, warnings) = Self.build(entries, options: PreServiceLoop.Options(secondsPerImage: 12))
         let slides = presentation.groups.flatMap(\.slides)
         #expect(slides.count == 3)
-        #expect(slides.compactMap { $0.autoAdvance?.after } == [12, 12, 12])
+        #expect(slides.compactMap { $0.autoAdvance?.after } == [600, 600, 12])
+        #expect(slides.map(\.advancesOnMediaEnd) == [true, true, false])
         #expect(
             warnings == [
                 .skippedAudio("c00000000001"), .unknownDuration("b00000000001"), .unknownDuration("b00000000002"),

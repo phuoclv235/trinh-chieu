@@ -54,6 +54,10 @@ struct FuzzRandom: RandomNumberGenerator {
     let audio: MediaID = "fedcba987654"
     let image: MediaID = "0123456789ab"
     let missing: MediaID = "999999999999"
+    /// Video thứ hai: chuỗi "Phát tiếp…" A, B, A với video mẫu (T1.19).
+    let clip: MediaID = "b1b2b3b4b5b6"
+    /// Video "Phát tiếp…" tới media đã mất.
+    let brokenCue: MediaID = "c1c2c3c4c5c6"
     /// Bộ ba trang mang hành động và hẹn giờ 1 giây (TD.4): trang cuối về trang đầu, nên tự chạy vòng mãi.
     let loop: Presentation
     let macro: Macro
@@ -68,6 +72,17 @@ struct FuzzRandom: RandomNumberGenerator {
     init() {
         library.provider.mediaURLs[audio] = URL(fileURLWithPath: "/tmp/fedcba987654.mp3")
         library.provider.mediaURLs[image] = URL(fileURLWithPath: "/tmp/0123456789ab.png")
+        library.provider.mediaURLs[clip] = URL(fileURLWithPath: "/tmp/b1b2b3b4b5b6.mp4")
+        library.provider.mediaURLs[brokenCue] = URL(fileURLWithPath: "/tmp/c1c2c3c4c5c6.mov")
+        let imported = Date(timeIntervalSince1970: 1_700_000_000)
+        let chain: [(MediaID, EndAction)] = [
+            (library.media, .cue(clip)), (clip, .cue(library.media)), (brokenCue, .cue(missing)),
+        ]
+        for (id, action) in chain {
+            library.provider.mediaInfos[id] = MediaAssetInfo(
+                id: id, kind: .video, originalName: id.rawValue, fileExtension: "mp4", duration: 30,
+                importedAt: imported, endAction: action, hasAudio: true)
+        }
         let crop = UnitRect(x: 0, y: 0.1, width: 1, height: 0.8)
         library.provider.inputs[.zoomWindow] = InputRef(id: .zoomWindow, crop: crop)
         let look = OutputLook.BuiltIn.allCases.map(\.id).first ?? UUID()
@@ -150,7 +165,7 @@ struct FuzzRandom: RandomNumberGenerator {
 /// Bộ sinh lệnh: mọi case của `ShowCommand`, tham số trộn hợp lệ, không tồn tại và biên.
 @MainActor enum FuzzCommands {
     /// Số loại lệnh. Thêm case vào `ShowCommand` mà quên ở đây thì `kind(of:)` không biên dịch.
-    static let kindCount = 35
+    static let kindCount = 37
 
     /// Chỉ số loại của lệnh. `switch` vét cạn: trình biên dịch báo khi có case mới.
     static func kind(of command: ShowCommand) -> Int {
@@ -190,6 +205,8 @@ struct FuzzRandom: RandomNumberGenerator {
         case .runMacro: return 32
         case .setAutoAdvancePaused: return 33
         case .cancelAutoAdvance: return 34
+        case .mediaDidEnd: return 35
+        case .setLayerEndAction: return 36
         }
     }
 
@@ -289,13 +306,25 @@ struct FuzzRandom: RandomNumberGenerator {
             return .runMacro(rng.pick([world.macro.id, world.missingMacro]))
         case 33:
             return .setAutoAdvancePaused(bool)
-        default:
+        case 34:
             return .cancelAutoAdvance
+        case 35:
+            // Lần phát đang sống (70%) hoặc tín hiệu cũ; hỏng hẳn 20%.
+            let scenes = [world.sink.lastOutput?.program, world.sink.lastOutput?.broadcast].compactMap { $0 }
+            let live = SceneResolver.livePlaybacks(
+                state: world.controller.state, provider: library.provider, scenes: scenes)
+            let stale = UUID(hashing: "fuzz:ended:\(rng.next() % 4)")
+            let id = rng.chance(70) ? (live.isEmpty ? stale : rng.pick(live).playbackID) : stale
+            return .mediaDidEnd(playbackID: id, failed: rng.chance(20))
+        default:
+            let layer = rng.pick([LayerKind.background, .overlay, .slide])
+            let action = rng.pick([nil, EndAction.loop, .hold, .clear, .cue(world.clip), .cue(world.missing)])
+            return .setLayerEndAction(layer, action)
         }
     }
 
     static func media(_ rng: inout FuzzRandom, _ world: FuzzWorld) -> MediaID {
-        rng.pick([world.audio, world.image, world.library.media, world.missing, ""])
+        rng.pick([world.audio, world.image, world.library.media, world.missing, "", world.clip, world.brokenCue])
     }
 
     static func source(_ rng: inout FuzzRandom, _ world: FuzzWorld) -> LiveSource {

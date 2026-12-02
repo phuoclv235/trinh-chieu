@@ -56,7 +56,9 @@ extension SceneResolver {
             var layer: RenderLayer?
             switch region.component {
             case .background:
-                guard !skipsBackground, let source = Self.backgroundSource(background, state: state, now: now) else {
+                guard !skipsBackground,
+                    let source = Self.backgroundSource(background, state: state, provider: provider, now: now)
+                else {
                     continue
                 }
                 let (pageBackground, origin, startedAt) = source

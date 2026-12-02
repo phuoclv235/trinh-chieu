@@ -31,7 +31,8 @@
 | Hình đè lên trên (logo, đồng hồ, tên diễn giả) | Lớp phủ | `Overlay`, `LayerKind.overlay`, `overlayMedia` | Overlay, prop |
 | Chuỗi lệnh gộp một nút | Thao tác nhanh | `Macro` | Macro |
 | Việc một trang chiếu làm khi lên màn: đổi Cảnh đầu ra, phát nhạc, chạy đồng hồ | Hành động theo trang | `SlideAction`, `Slide.actions` | Slide action, cue |
-| Trang tự sang trang kế (hoặc về trang đầu của mục) sau một số giây | Tự sang trang | `SlideAction.autoAdvance`, `AutoAdvanceState` | Auto-advance, timer to next |
+| Trang tự sang trang kế (hoặc về trang đầu của mục) sau một số giây, hoặc khi video của trang phát hết | Tự sang trang | `SlideAction.autoAdvance` (`onMediaEnd`), `AutoAdvanceState` | Auto-advance, timer to next |
+| Việc một video làm khi chạy tới cuối: Lặp, Dừng ở khung cuối, Trả lớp, Phát tiếp… | Khi phát hết | `EndAction`, `MediaAssetInfo.endAction` | End action, end behavior |
 | Bộ trình chiếu ảnh, video thông báo tự lặp trước giờ nhóm, có nhạc và đếm ngược | Vòng trước giờ nhóm | `PreServiceLoop`, `PlanPresentationItem.atPlannedStart` | Pre-service loop, walk-in loop |
 | Đưa nội dung ra đầu ra | Lên màn | `goLive` | Go live, phát |
 | Bỏ nội dung khỏi một lớp | Xoá lớp | `clearLayer` | Clear |

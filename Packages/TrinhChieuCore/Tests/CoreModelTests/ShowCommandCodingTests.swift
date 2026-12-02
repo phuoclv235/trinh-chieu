@@ -91,6 +91,16 @@ struct ShowCommandCodingTests {
         (.runMacro(fixedID(1)), #"{"macroID":"\#(plan)","type":"runMacro"}"#),
         (.setAutoAdvancePaused(true), #"{"enabled":true,"type":"setAutoAdvancePaused"}"#),
         (.cancelAutoAdvance, #"{"type":"cancelAutoAdvance"}"#),
+        (.mediaDidEnd(playbackID: fixedID(1)), #"{"playbackID":"\#(plan)","type":"mediaDidEnd"}"#),
+        (
+            .mediaDidEnd(playbackID: fixedID(2), failed: true),
+            #"{"failed":true,"playbackID":"\#(item)","type":"mediaDidEnd"}"#
+        ),
+        (
+            .setLayerEndAction(.overlay, .cue("a1b2c3d4e5f6")),
+            #"{"endAction":{"mediaID":"a1b2c3d4e5f6","type":"cue"},"layer":"overlay","type":"setLayerEndAction"}"#
+        ),
+        (.setLayerEndAction(.background, nil), #"{"layer":"background","type":"setLayerEndAction"}"#),
     ]
 
     @Test("Mỗi case mã hoá đúng chuỗi JSON cố định", arguments: 0..<cases.count)
@@ -120,6 +130,7 @@ struct ShowCommandCodingTests {
             "setCaptionsVisible", "setCaptionLanguage", "setCaptionStyle", "updateCaptions", "clearCaptions",
             "setInputLive", "setMediaMuted", "setLocked", "playAudio", "setAudioPaused", "stopAudio", "seekAudio",
             "setAudioQueue", "advanceAudio", "setLayerMedia", "runMacro", "setAutoAdvancePaused", "cancelAutoAdvance",
+            "mediaDidEnd", "setLayerEndAction",
         ]
         #expect(types == expected)
     }
