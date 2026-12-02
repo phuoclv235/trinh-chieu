@@ -6,7 +6,7 @@
 <title>Cài đặt đầu ra · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["identify", "Hiện số trên màn"], ["unplugged", "Màn bị rút"], ["broadcast-off", "Cửa sổ phát tắt"], ["zoom-help", "Cách chia sẻ trong Zoom"]];</script>
+<script>window.MOCK_STATES = [["identify", "Hiện số trên màn"], ["unplugged", "Màn bị rút"], ["broadcast-off", "Cửa sổ phát tắt"], ["zoom-help", "Cách chia sẻ trong Zoom"], ["cam-move", "Camera ảo: chưa ở thư mục Ứng dụng"], ["cam-approve", "Camera ảo: chờ duyệt"], ["cam-relaunch", "Camera ảo: cần mở lại"], ["cam-installed", "Camera ảo: đã cài"], ["cam-inuse", "Camera ảo: đang dùng"], ["cam-failed", "Camera ảo: lỗi"], ["cam-uninstall", "Camera ảo: xác nhận gỡ"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Cửa sổ Cài đặt đặt giữa nền mẫu; khung cửa sổ ở ui.css (.settings) */
@@ -114,9 +114,17 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
           <span class="form-row__label"><b>Cách chia sẻ</b><span>Zoom, Chia sẻ, thẻ Cửa sổ, chọn "Hệ thống: Cửa sổ phát". Tiếng đi qua bàn trộn, không cần chia sẻ âm thanh.</span></span>
           <span class="form-row__control"><button class="btn btn--sm" id="zoom-help">Xem cách chia sẻ trong Zoom</button></span>
         </div>
-        <div class="form-row is-off">
-          <span class="form-row__label"><b>Camera ảo</b><span>Zoom thấy Hệ thống như một webcam, không cần chia sẻ màn hình. Có ở bản sau.</span></span>
-          <span class="form-row__control"><span class="pill pill--neutral">Chưa cài</span><button class="btn btn--sm" disabled>Cài camera ảo…</button></span>
+        <div class="form-row" id="cam-row">
+          <span class="form-row__label"><b>Camera ảo</b><span id="cam-detail">Zoom thấy Hệ thống như một webcam, không cần chia sẻ màn hình.</span></span>
+          <span class="form-row__control" id="cam-control"><span class="pill pill--neutral">Chưa cài</span><button class="btn btn--sm">Cài camera ảo…</button></span>
+        </div>
+        <div id="cam-steps" hidden style="margin:0 16px 14px;padding:12px;border-radius:var(--radius);background:var(--bg-raised);display:flex;align-items:flex-end;gap:16px">
+          <ol class="steps" style="flex:1;margin:0;font-size:var(--fs-12)">
+            <li>Mở <b>Cài đặt hệ thống</b>.</li>
+            <li>Vào <b>Chung</b>, <b>Mục đăng nhập và Phần mở rộng</b>.</li>
+            <li>Bật Hệ thống ở <b>Phần mở rộng camera</b>.</li>
+          </ol>
+          <button class="btn btn--sm btn--primary">Mở Cài đặt hệ thống</button>
         </div>
       </div>
     </section>
@@ -154,6 +162,13 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
       <div class="dialog__actions"><button class="btn btn--primary" id="zd-close">Đóng</button></div>
     </div>
   </div>
+  <div class="scrim" id="cam-dialog" hidden>
+    <div class="dialog" role="dialog" aria-labelledby="cd-title" style="width:min(420px, calc(100% - 32px))">
+      <h3 class="dialog__title" id="cd-title">Gỡ "Hệ thống: Camera ảo"?</h3>
+      <p class="dialog__body">Zoom và các phần mềm họp khác sẽ không còn thấy camera này sau khi mở lại. Đây là thao tác của macOS nên không có Hoàn tác; bạn có thể cài lại sau.</p>
+      <div class="dialog__actions"><button class="btn" id="cd-cancel">Huỷ</button><button class="btn btn--danger">Gỡ camera ảo</button></div>
+    </div>
+  </div>
 </div>
 <script>
 (function () {
@@ -167,7 +182,29 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
     if (led) led.style.opacity = st === "unplugged" ? "0.4" : "";
     setBroadcast(st !== "broadcast-off");
     $("#zoom-dialog").hidden = st !== "zoom-help";
+    setCamera(st.startsWith("cam-") ? st : "cam-none");
   }
+  const CAM = {
+    "cam-none": ["Zoom thấy Hệ thống như một webcam, không cần chia sẻ màn hình.", '<span class="pill pill--neutral">Chưa cài</span><button class="btn btn--sm">Cài camera ảo…</button>'],
+    "cam-move": ["Hãy chuyển Hệ thống vào thư mục Ứng dụng rồi mở lại.", '<span class="pill pill--neutral">Chưa cài</span><button class="btn btn--sm" data-icon="folder">Mở thư mục Ứng dụng</button>'],
+    "cam-approve": ["macOS cần bạn duyệt trước khi camera xuất hiện.", '<span class="pill" style="background:var(--late);color:var(--late-ink)">Chờ duyệt</span>'],
+    "cam-relaunch": ["Đã cài. Thoát và mở lại Hệ thống để nối camera.", '<span class="pill" style="background:var(--late);color:var(--late-ink)">Cần mở lại</span><button class="btn btn--sm">Mở lại Hệ thống</button>'],
+    "cam-installed": ['Chọn camera "Hệ thống: Camera ảo" trong Zoom. 1920 × 1080, 30 khung mỗi giây.', '<span class="lamp is-idle"></span><span style="font-size:var(--fs-12);color:var(--text-2)">Đã cài</span><button class="btn btn--sm" id="cam-uninstall">Gỡ camera ảo…</button>'],
+    "cam-inuse": ["Có phần mềm họp đang dùng camera. 1920 × 1080, 30 khung mỗi giây.", '<span class="lamp is-ok"></span><span style="font-size:var(--fs-12);color:var(--text-2)">Đang dùng</span><button class="btn btn--sm" id="cam-uninstall">Gỡ camera ảo…</button>'],
+    "cam-failed": ["Bản dựng này chưa được ký cho camera ảo. Hãy dùng bản đã ký.", '<span class="pill" style="background:var(--late);color:var(--late-ink)">Lỗi</span><button class="btn btn--sm">Thử lại</button>'],
+  };
+  CAM["cam-uninstall"] = CAM["cam-installed"];
+  function setCamera(st) {
+    const [detail, control] = CAM[st];
+    $("#cam-detail").textContent = detail;
+    $("#cam-control").innerHTML = control;
+    $("#cam-steps").hidden = st !== "cam-approve";
+    $("#cam-steps").style.display = st === "cam-approve" ? "flex" : "none";
+    $("#cam-dialog").hidden = st !== "cam-uninstall";
+    const u = $("#cam-uninstall");
+    if (u) u.onclick = () => { $("#cam-dialog").hidden = false; };
+  }
+  $("#cd-cancel").onclick = () => { $("#cam-dialog").hidden = true; };
   function setBroadcast(on) {
     $("#bc-switch").checked = on;
     $("#bc-row").classList.toggle("is-off", !on);
@@ -180,6 +217,9 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
   document.addEventListener("mockstate", apply);
   $("#identify").onclick = () => { root.setAttribute("data-state", "identify"); apply(); setTimeout(() => { root.removeAttribute("data-state"); apply(); }, 3000); };
   apply();
+  // ?scroll=<bộ chọn>: cuộn tới phần cần chụp (chụp bằng Chrome không đầu, không có Playwright).
+  const scrollTo = new URLSearchParams(location.search).get("scroll");
+  if (scrollTo) document.querySelector(scrollTo)?.scrollIntoView({ block: "start" });
 })();
 </script>
 </body>

@@ -34,6 +34,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let outputs = OutputRouter()
     /// Nguồn Zoom: chụp cửa sổ Zoom làm nguồn vào (TZ.3).
     let zoomSource = ZoomSourceController()
+    /// Camera ảo cho Zoom, Meet, Teams (TZ.2).
+    let virtualCamera = VirtualCameraController()
     let warnings = WarningCenter()
     private(set) var frameHealth = FrameHealth()
 
@@ -92,6 +94,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             engine.setAudioOutputDevice(settings.value.audioOutputDeviceID)
             self.engine = engine
             listen(to: engine)
+            virtualCamera.start(engine: engine)
         } catch {
             logger.fault("Không tạo được lõi dựng hình: \(String(describing: error), privacy: .public)")
             phase = .renderUnavailable(String(describing: error))
@@ -277,6 +280,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         await library?.flush()
         await closeLibrary()
         outputs.stop()
+        virtualCamera.stop()
         statisticsTask?.cancel()
         engine?.shutdown()
     }

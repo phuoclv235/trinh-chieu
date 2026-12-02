@@ -1,0 +1,7 @@
+// Mẫu: chép thành `App/Signing.xcconfig` (không đưa vào repo) để ký bằng nhóm Apple Developer của bạn.
+// Bản Debug ký tự động bằng chứng chỉ Apple Development; Xcode tự tạo hồ sơ cấp phép khi dựng với
+// `-allowProvisioningUpdates`. Máy dựng phải được đăng ký trong tài khoản nhà phát triển.
+DEVELOPMENT_TEAM = ABCDE12345
+CODE_SIGN_IDENTITY[config=Debug] = Apple Development
+// Thêm quyền `com.apple.developer.system-extension.install` để cài camera ảo.
+TC_APP_ENTITLEMENTS = TrinhChieu/TrinhChieu-Signed.entitlements

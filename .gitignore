@@ -6,3 +6,6 @@ DerivedData/
 xcuserdata/
 .swiftpm/
 .DS_Store
+
+# Ký bằng nhóm riêng (TZ.2): mỗi máy một tệp, xem App/Signing.sample.xcconfig
+App/Signing.xcconfig

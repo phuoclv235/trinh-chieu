@@ -45,20 +45,7 @@ struct BroadcastSettings: View {
                     Button("See how to share in Zoom") { showsZoomHelp = true }
                         .buttonStyle(ControlButtonStyle(small: true))
                 }
-                SettingsRow(
-                    title: "Virtual camera",
-                    detail: String(localized: "Zoom sees the app as a webcam, no screen sharing needed. Coming later."),
-                    showsDivider: false
-                ) {
-                    HStack(spacing: 8) {
-                        Pill(
-                            text: String(localized: "Not installed"), foreground: Palette.text3,
-                            background: Palette.bgHover)
-                        Button("Install virtual camera…") {}
-                            .buttonStyle(ControlButtonStyle(small: true))
-                            .disabled(true)
-                    }
-                }
+                VirtualCameraRow()
             }
         }
         .sheet(isPresented: $showsZoomHelp) {
@@ -142,7 +129,9 @@ struct BroadcastMeter: View {
 
     var body: some View {
         let status = environment.outputs.broadcast
-        if status.isVisible {
+        let cameraInUse = environment.virtualCamera.state.isInUse
+        if status.isVisible || cameraInUse {
+            let tooltip = Self.tooltip(status: status, cameraInUse: cameraInUse)
             HStack(spacing: 8) {
                 Lamp(style: status.hasProblem ? .steady(Palette.late) : .breathing(Palette.ok))
                 Text("Broadcast")
@@ -152,10 +141,22 @@ struct BroadcastMeter: View {
             .padding(.horizontal, 10)
             .frame(height: Metrics.controlHeight)
             .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
-            .help(Text(verbatim: status.tooltip))
+            .help(Text(verbatim: tooltip))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Broadcast window"))
-            .accessibilityValue(Text(verbatim: status.tooltip))
+            .accessibilityValue(Text(verbatim: tooltip))
         }
+    }
+
+    /// Chú giải: tình trạng cửa sổ phát (nếu bật), thêm một dòng khi camera ảo đang được dùng (TZ.2).
+    static func tooltip(status: BroadcastStatus, cameraInUse: Bool) -> String {
+        var lines: [String] = []
+        if status.isVisible {
+            lines.append(status.tooltip)
+        }
+        if cameraInUse {
+            lines.append(String(localized: "Virtual camera: a meeting app is using it"))
+        }
+        return lines.joined(separator: "\n")
     }
 }
