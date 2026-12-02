@@ -107,7 +107,8 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] TZ.1 PR 2 Cửa sổ phát cho Zoom (#59)
 - [x] TZ.3 PR 1 Lõi Nguồn Zoom (#47)
 - [ ] TZ.3 PR 2 Chụp cửa sổ Zoom đưa lên đầu ra. Mac. *Sẵn sàng sau TZ.1 PR 2; cần bấm cho phép "Ghi màn hình"*
-- [ ] **TZ.4 Nguồn bắt hình chung:** chọn bất kỳ cửa sổ, ứng dụng hoặc màn hình nào làm Nguồn vào (đề xuất 25). PR 1 lõi (Linux) *Sẵn sàng:* [đặc tả](giai-doan-1b/TZ.4-nguon-bat-hinh-chung.md). PR 2 Mac (đợt 1), sau TZ.3 PR 2
+- [x] TZ.4 PR 1 (lõi) Nguồn bắt hình chung: danh sách Nguồn vào, chọn cửa sổ khớp, nguồn nào cần chụp (#77). [Đặc tả](giai-doan-1b/TZ.4-nguon-bat-hinh-chung.md). Lệch đặc tả: cửa sổ đúng tiêu đề đang thu nhỏ thì chờ; phép kiểm nguồn vào của TD.8 chỉ xét Cảnh đầu ra tự tạo
+- [ ] TZ.4 PR 2 (Mac, đợt 1): chụp cửa sổ, ứng dụng, màn hình; thẻ trong khung Media. Sau TZ.3 PR 2
 - [x] TB.1 Lõi Cảnh đầu ra có vùng (#41, #44)
 - [x] TB.2a Lõi soạn Cảnh đầu ra (#52)
 - [ ] TB.2 Trình soạn Cảnh đầu ra (kéo thả bố cục LED). Mac, đợt 2. Mẫu Phuoc duyệt 2026-12-01. *Sẵn sàng:* [đặc tả](giai-doan-1b/TB.2-trinh-soan-canh-dau-ra.md)
