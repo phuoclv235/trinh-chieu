@@ -415,7 +415,8 @@ struct CaptionComposerReplaceTests {
         let first = (composer.frame(at: Clock.at(0)).lines[.vietnamese] ?? []).map(\.text)
         #expect(first.count == 1)
         let new = "Vì Đức Chúa Trời yêu thương nhân loại, đến nỗi đã ban Con một của Ngài cho chúng ta"
-        #expect(composer.replace(lineID: id, language: .vietnamese, text: new))
+        let replaced = composer.replace(lineID: id, language: .vietnamese, text: new)
+        #expect(replaced)
         let shown = (composer.frame(at: Clock.at(0.1)).lines[.vietnamese] ?? []).map(\.text)
         let next = (composer.frame(at: Clock.at(1.6)).lines[.vietnamese] ?? []).map(\.text)
         #expect(shown.count == 1 && next.count == 1)
