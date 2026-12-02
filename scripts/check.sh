@@ -67,6 +67,13 @@ replay_stabilize() {
     Packages/TrinhChieuCore/Tests/LiveCaptionTests/Fixtures/phien-nhap-gemini.jsonl >/dev/null
 }
 step "Phát lại bản nháp qua bộ chốt sớm (caption-replay --stats)" replay_stabilize
+# TP.8: phát lại kèm trang chiếu (dữ liệu dựng); in tỉ lệ nói tự do, ký tự bối cảnh và chi phí ước tính vào log.
+replay_slides() {
+  local fixtures=Packages/TrinhChieuCore/Tests/LiveCaptionTests/Fixtures
+  swift run --package-path Packages/TrinhChieuCore caption-replay --targets vi,en \
+    --plan "$fixtures/trang-mau.json" --slide-times "$fixtures/trang-mau-moc.txt" "$fixtures/phien-mau.jsonl" >/dev/null
+}
+step "Phát lại phụ đề kèm trang chiếu (caption-replay --plan)" replay_slides
 # TR.1: tệp JSONL hỏng (dòng cắt cụt, sai kiểu, rác) không được làm sập công cụ. Thoát bình thường đều đạt
 # (0, hoặc 64 khi báo dòng hỏng); mã từ 128 trở lên (sập vì tín hiệu: 134, 139...) là lỗi.
 replay_broken() {

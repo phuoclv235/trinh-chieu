@@ -54,13 +54,17 @@ public struct CaptionSessionConfiguration: Sendable, Hashable, Codable {
     public var backlogMergeWords: Int
     /// Lớp chốt sớm bản nháp (TP.3b); `nil`: tắt, chỉ dùng đoạn chốt của bộ nhận dạng như TP.3a.
     public var stabilizer: DraftStabilizer.Limits?
+    /// Gửi bối cảnh trang chiếu kèm yêu cầu dịch (TP.8). Tắt thì mọi yêu cầu giống hệt trước TP.8.
+    public var useSlideContext: Bool
+    public var relevance: ContextRelevance.Limits
 
     public init(
         targets: Set<CaptionLanguage>, mode: InterpretationMode = .machine,
         sameLanguagePolicy: SameLanguagePolicy = .showOriginal, layout: CaptionLayout = CaptionLayout(),
         limits: SentenceAssembler.Limits = .init(), translationTimeout: TimeInterval = 4, maxLateness: TimeInterval = 8,
         maxConcurrentTranslations: Int = 2, backlogMergeThreshold: Int = 3, backlogMergeWords: Int = 60,
-        stabilizer: DraftStabilizer.Limits? = nil
+        stabilizer: DraftStabilizer.Limits? = nil, useSlideContext: Bool = true,
+        relevance: ContextRelevance.Limits = .init()
     ) {
         self.targets = targets
         self.mode = mode
@@ -73,6 +77,35 @@ public struct CaptionSessionConfiguration: Sendable, Hashable, Codable {
         self.backlogMergeThreshold = backlogMergeThreshold
         self.backlogMergeWords = backlogMergeWords
         self.stabilizer = stabilizer
+        self.useSlideContext = useSlideContext
+        self.relevance = relevance
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case targets, mode, sameLanguagePolicy, layout, limits, translationTimeout, maxLateness
+        case maxConcurrentTranslations, backlogMergeThreshold, backlogMergeWords, stabilizer, useSlideContext
+        case relevance
+    }
+
+    /// Trường thêm sau (TP.8) thiếu thì dùng mặc định: dữ liệu cũ vẫn đọc được.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = CaptionSessionConfiguration(targets: [])
+        let useSlideContext = try container.decodeIfPresent(Bool.self, forKey: .useSlideContext)
+        let relevance = try container.decodeIfPresent(ContextRelevance.Limits.self, forKey: .relevance)
+        self.init(
+            targets: try container.decode(Set<CaptionLanguage>.self, forKey: .targets),
+            mode: try container.decode(InterpretationMode.self, forKey: .mode),
+            sameLanguagePolicy: try container.decode(SameLanguagePolicy.self, forKey: .sameLanguagePolicy),
+            layout: try container.decode(CaptionLayout.self, forKey: .layout),
+            limits: try container.decode(SentenceAssembler.Limits.self, forKey: .limits),
+            translationTimeout: try container.decode(TimeInterval.self, forKey: .translationTimeout),
+            maxLateness: try container.decode(TimeInterval.self, forKey: .maxLateness),
+            maxConcurrentTranslations: try container.decode(Int.self, forKey: .maxConcurrentTranslations),
+            backlogMergeThreshold: try container.decode(Int.self, forKey: .backlogMergeThreshold),
+            backlogMergeWords: try container.decode(Int.self, forKey: .backlogMergeWords),
+            stabilizer: try container.decodeIfPresent(DraftStabilizer.Limits.self, forKey: .stabilizer),
+            useSlideContext: useSlideContext ?? defaults.useSlideContext, relevance: relevance ?? defaults.relevance)
     }
 }
 
@@ -91,6 +124,12 @@ public struct CaptionSessionStats: Sendable, Hashable, Codable {
     public var revised = 0
     /// Sự kiện sửa bị bỏ: dòng đã trôi khỏi màn, hoặc dịch lại lỗi, hết giờ.
     public var revisionsSkipped = 0
+    /// Câu được dịch kèm bối cảnh trang chiếu (TP.8).
+    public var slideContextUnits = 0
+    /// Câu có trang chiếu nhưng người giảng đang nói tự do: không gửi bối cảnh.
+    public var freeSpeechUnits = 0
+    /// Tổng số ký tự chữ của trang đã gửi kèm các yêu cầu dịch.
+    public var slideCharactersSent = 0
     /// Từ `endTime` của câu tới lúc dòng sẵn sàng; giữ ``maxLatencies`` số gần nhất.
     public var latencies: [TimeInterval] = []
 
@@ -159,6 +198,11 @@ public actor CaptionSession {
     private var candidates: [ScriptureCandidate] = []
     private var history: [CaptionLanguage: [SourceUnit]] = [:]
     private var resting = false
+    /// Bối cảnh trang đang chiếu (TP.8) và bộ nhận lúc nói tự do.
+    private var slideContext: SlideContext?
+    private var relevance: ContextRelevance
+    /// Bối cảnh đã gửi kèm câu, để dịch lại khi sửa dùng đúng bối cảnh lúc nói.
+    private var unitSlides: [UUID: SlideContext] = [:]
     /// Tăng mỗi lần đặt lại hay nghỉ: việc đang dở của lần trước bỏ kết quả.
     private var generation = 0
 
@@ -197,6 +241,7 @@ public actor CaptionSession {
         self.stabilizer = DraftStabilizer(
             limits: configuration.stabilizer ?? .init(), glossary: glossary, detector: detector)
         self.composer = CaptionComposer(layout: configuration.layout, glossary: glossary)
+        self.relevance = ContextRelevance(limits: configuration.relevance)
         (events, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(256))
     }
 
@@ -258,7 +303,9 @@ public actor CaptionSession {
         recentUnits[unit.id] = unit
         recentOrder.append(unit.id)
         if recentOrder.count > Self.maxRecentUnits {
-            recentUnits[recentOrder.removeFirst()] = nil
+            let oldest = recentOrder.removeFirst()
+            recentUnits[oldest] = nil
+            unitSlides[oldest] = nil
         }
     }
 
@@ -320,7 +367,7 @@ public actor CaptionSession {
         let context = (history[unit.language] ?? []).filter { $0.id != unit.id }.suffix(TranslationRequest.maxContext)
         let request = TranslationRequest(
             text: unit.text, source: unit.language, target: target, context: context.map(\.text),
-            glossary: glossaryMatches(in: unit.text, language: unit.language))
+            glossary: glossaryMatches(in: unit.text, language: unit.language), slide: unitSlides[unit.id])
         let call = nextCall
         nextCall += 1
         let key = RevisionKey(lineID: unit.id, target: target)
@@ -438,6 +485,9 @@ public actor CaptionSession {
         if configuration.layout != old.layout {
             composer = CaptionComposer(layout: configuration.layout, glossary: glossary)
         }
+        if configuration.relevance != old.relevance {
+            relevance = ContextRelevance(limits: configuration.relevance)
+        }
         for target in old.targets.subtracting(configuration.targets) {
             for job in tracks[target] ?? [] {
                 if case .running(_, _, let call) = job.state { cancel(call) }
@@ -449,6 +499,27 @@ public actor CaptionSession {
 
     private func glossaryMatches(in text: String, language: CaptionLanguage) -> [GlossaryEntry] {
         (glossaryMatchers[language] ?? GlossaryMatcher(glossary, language: language)).matches(in: text)
+    }
+
+    /// Bối cảnh trang đang chiếu (TP.8), `nil` khi không có (bài hát, Kinh Thánh, media, trang trống). Dùng cho các
+    /// câu sau, chỉ khi người giảng đang nói theo trang; đổi trang thì trở lại bám trang.
+    public func update(slideContext: SlideContext?) {
+        let cleaned = slideContext.flatMap { $0.isEmpty ? nil : $0 }
+        guard cleaned != self.slideContext else { return }
+        self.slideContext = cleaned
+        relevance.reset(to: cleaned)
+    }
+
+    /// Bối cảnh gửi kèm các yêu cầu dịch của `unit`; ghi nhận cụm vào bộ nhận lúc nói tự do.
+    private func attachedSlide(for unit: SourceUnit) -> SlideContext? {
+        guard configuration.useSlideContext, let context = slideContext else { return nil }
+        guard relevance.observe(unit, context: context) == .following else {
+            stats.freeSpeechUnits += 1
+            return nil
+        }
+        stats.slideContextUnits += 1
+        unitSlides[unit.id] = context
+        return context
     }
 
     /// Bảng thuật ngữ mới dùng cho các yêu cầu dịch từ câu sau; cách tách dòng đổi theo sau ``reset()``.
@@ -463,6 +534,8 @@ public actor CaptionSession {
         assembler = SentenceAssembler(limits: configuration.limits, glossary: glossary, detector: detector)
         languages = LanguageTracker()
         referenceTails = [:]
+        unitSlides = [:]
+        relevance.reset(to: slideContext)
         recentUnits = [:]
         recentOrder = []
         history = [:]
@@ -544,6 +617,7 @@ public actor CaptionSession {
         history[unit.language, default: []].append(unit)
         history[unit.language] = Array((history[unit.language] ?? []).suffix(TranslationRequest.maxContext))
 
+        let slide = attachedSlide(for: unit)
         let segment = TranscriptSegment(
             id: unit.id, language: unit.language, text: unit.text, isFinal: true, startTime: unit.startTime,
             endTime: unit.endTime, confidence: unit.confidence)
@@ -561,7 +635,7 @@ public actor CaptionSession {
             }
             let request = TranslationRequest(
                 text: unit.text, source: unit.language, target: target, context: Array(context),
-                glossary: glossaryMatches(in: unit.text, language: unit.language))
+                glossary: glossaryMatches(in: unit.text, language: unit.language), slide: slide)
             switch action {
             case .skip:
                 continue
@@ -644,6 +718,7 @@ public actor CaptionSession {
             let call = nextCall
             nextCall += 1
             job.state = .running(request, startedAt: now, call: call)
+            stats.slideCharactersSent += request.slide?.characterCount ?? 0
             jobs[index] = job
             tracks[target] = jobs
             let translator = self.translator
@@ -679,7 +754,7 @@ public actor CaptionSession {
         let text = units.map(\.text).joined(separator: " ")
         let merged = TranslationRequest(
             text: text, source: request.source, target: request.target, context: request.context,
-            glossary: glossaryMatches(in: text, language: request.source))
+            glossary: glossaryMatches(in: text, language: request.source), slide: request.slide)
         jobs.replaceSubrange(index..<end, with: [Job(units: units, state: .waiting(merged))])
     }
 

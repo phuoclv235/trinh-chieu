@@ -1,0 +1,5 @@
+# <giây> <chỉ số trang từ 0>; dữ liệu dựng khớp phien-mau.jsonl
+0 0
+8 1
+16 2
+24 3

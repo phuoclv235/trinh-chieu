@@ -107,7 +107,7 @@ struct InterpretationSettingsTests {
             mode: .interleaved, sameLanguagePolicy: .hide, autoRest: false, holdSeconds: 2.5,
             scriptureTranslations: [.vietnamese: "vi1925", .english: "kjv"],
             translationModel: ClaudeTranslatorConfiguration.sonnet,
-            stabilizer: DraftStabilizer.Limits(stableFor: 0.8))
+            stabilizer: DraftStabilizer.Limits(stableFor: 0.8), useSlideContext: false)
         let decoded = InterpretationSettings.decoded(from: settings.encoded())
         #expect(decoded == settings)
         #expect(InterpretationSettings.decoded(from: InterpretationSettings().encoded()) == InterpretationSettings())
@@ -169,5 +169,9 @@ struct InterpretationSettingsTests {
         #expect(configuration.sameLanguagePolicy == .hide)
         #expect(configuration.layout.holdBeforeShow == 2)
         #expect(configuration.stabilizer == DraftStabilizer.Limits(maxHold: 2))
+        #expect(configuration.useSlideContext)
+        #expect(!InterpretationSettings(useSlideContext: false).configuration().useSlideContext)
+        // Tệp lưu trước TP.8 không có trường này: bật như mặc định.
+        #expect(InterpretationSettings.decoded(from: Data(#"{"autoRest":false}"#.utf8)).useSlideContext)
     }
 }

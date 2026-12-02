@@ -67,6 +67,8 @@
 | Danh sách cách dịch cố định cho thuật ngữ | Bảng thuật ngữ dịch | `Glossary` | Từ điển |
 | Tự chốt phần lời gốc đã ổn định trong bản nháp nhận dạng, không chờ bộ nhận dạng chốt câu | Chốt sớm | `DraftStabilizer` | Ổn định nháp, chốt tạm |
 | Tự đoán lời gốc là tiếng Việt hay tiếng Anh khi bộ nhận dạng không báo | Nhận ngôn ngữ | `LanguageGuesser` | Phát hiện ngôn ngữ, detect |
+| Chữ của trang đang chiếu, trang kế, tên mục và ghi chú người giảng gửi kèm yêu cầu dịch để dịch đúng thuật ngữ | Bối cảnh trang chiếu | `SlideContext` | Ngữ cảnh slide |
+| Bản dịch chuẩn bị trước cho các dòng của trang, dùng khi người giảng đọc đúng dòng đó | Dịch sẵn | `SlidePhraseBook` | Dịch trước, đoán trước |
 
 ## Phân biệt các từ dễ nhầm
 
