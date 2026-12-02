@@ -212,6 +212,20 @@ struct OutputLookEditorWindow: View {
                         Divider()
                         frameFields(frame, regionID: id, in: look)
                     }
+                    if let id = selectedRegionID, let region = look.regions.first(where: { $0.id == id }) {
+                        Divider()
+                        LookEffectsPanel(
+                            filters: region.filters, editable: !look.builtIn && !region.locked
+                        ) { filters, committed in
+                            var updated = look
+                            updated.setFilters(filters, of: id)
+                            if committed {
+                                commit(updated)
+                            } else {
+                                self.look = updated
+                            }
+                        }
+                    }
                     ForEach(LookEditing.check(look).filter { $0.severity == .warning }) { issue in
                         Text(verbatim: OutputLookQuickEditor.message(for: issue.kind))
                             .font(Typography.caption).foregroundStyle(Palette.warn)
@@ -405,9 +419,11 @@ private struct LookCanvas: View {
     private func regionView(_ region: LookRegion, scale: Double) -> some View {
         let frame = (look.pixelFrame(of: region.id) ?? PixelRect(x: 0, y: 0, width: 0, height: 0))
         let selected = region.id == selection
+        let shape = RoundedRectangle(
+            cornerRadius: region.filters.cornerRadius * min(frame.width, frame.height) * scale)
         return ZStack(alignment: .topLeading) {
-            Rectangle().fill(Self.color(for: region.component).opacity(0.28))
-            Rectangle().strokeBorder(
+            shape.fill(Self.color(for: region.component).opacity(0.28))
+            shape.strokeBorder(
                 selected ? Palette.accent : Self.color(for: region.component).opacity(0.8),
                 lineWidth: selected ? 2 : 1)
             Text(verbatim: OutputLookQuickEditor.title(of: region))

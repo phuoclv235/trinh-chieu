@@ -45,3 +45,54 @@ fragment float4 dissolve_fragment(QuadOut in [[stage_in]],
     float4 b = to.sample(s, in.uv);
     return mix(a, b, clamp(p.mixT, 0.0, 1.0)) * p.opacity;
 }
+
+// Mặt nạ bo góc của một lớp (TB.3). Bố cục phải khớp `MaskParams` trong Compositor.swift (32 byte).
+struct MaskParams {
+    float4 rect;     // vùng của lớp theo điểm ảnh của khung đích
+    float radius;    // bán kính bo góc, điểm ảnh
+    float opacity;   // độ mờ của cả lớp
+    float2 pad;
+};
+
+// Hình chữ nhật bo góc cho viền và bóng. Bố cục phải khớp `ShapeParams` trong Compositor.swift (48 byte).
+struct ShapeParams {
+    float4 rect;     // hình theo điểm ảnh của khung đích
+    float4 color;    // màu đã nhân sẵn alpha
+    float radius;    // bán kính bo góc
+    float stroke;    // > 0: chỉ vẽ viền dày chừng này, nằm trong mép
+    float softness;  // > 0: mép nhoè chừng này (bóng)
+    float pad;
+};
+
+// Khoảng cách có dấu từ điểm `p` tới mép hình chữ nhật bo góc (âm là bên trong).
+static float rounded_box_distance(float2 p, float4 rect, float radius) {
+    float2 half_size = rect.zw * 0.5;
+    float r = clamp(radius, 0.0, min(half_size.x, half_size.y));
+    float2 q = abs(p - (rect.xy + half_size)) - half_size + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+// Như `quad_fragment` nhưng cắt theo hình bo góc của lớp, mép khử răng cưa một điểm ảnh.
+fragment float4 masked_fragment(QuadOut in [[stage_in]],
+                                constant QuadParams &p [[buffer(0)]],
+                                constant MaskParams &m [[buffer(1)]],
+                                texture2d<float> tex [[texture(0)]]) {
+    constexpr sampler s(filter::linear, address::clamp_to_edge);
+    float d = rounded_box_distance(in.position.xy, m.rect, m.radius);
+    float cover = clamp(0.5 - d, 0.0, 1.0);
+    return tex.sample(s, in.uv) * (p.opacity * m.opacity * cover);
+}
+
+// Viền hoặc bóng mềm của một lớp, không cần texture.
+fragment float4 shape_fragment(QuadOut in [[stage_in]], constant ShapeParams &s [[buffer(1)]]) {
+    float d = rounded_box_distance(in.position.xy, s.rect, s.radius);
+    float alpha;
+    if (s.stroke > 0.0) {
+        alpha = clamp(0.5 - d, 0.0, 1.0) * clamp(0.5 + d + s.stroke, 0.0, 1.0);
+    } else if (s.softness > 0.0) {
+        alpha = 1.0 - smoothstep(-s.softness, s.softness, d);
+    } else {
+        alpha = clamp(0.5 - d, 0.0, 1.0);
+    }
+    return s.color * alpha;
+}

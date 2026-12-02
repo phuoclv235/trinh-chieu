@@ -79,16 +79,49 @@ public struct LayerEffects: Sendable, Equatable, Codable {
     public var cornerRadius: Double
     /// Vùng của lớp: bo góc theo vùng này, làm mờ không lan ra ngoài, phần ngoài vùng bị cắt. `nil`: cả khung vẽ.
     public var clip: PixelRect?
+    /// Viền nằm trong mép `clip`. `nil`: không viền.
+    public var border: LayerBorder?
+    /// Bóng đổ dưới `clip`. `nil`: không bóng.
+    public var shadow: LayerShadow?
 
     public init(
         opacity: Double = 1, colorAdjust: ColorAdjust? = nil, blurRadius: Double = 0, cornerRadius: Double = 0,
-        clip: PixelRect? = nil
+        clip: PixelRect? = nil, border: LayerBorder? = nil, shadow: LayerShadow? = nil
     ) {
         self.opacity = opacity
         self.colorAdjust = colorAdjust
         self.blurRadius = blurRadius
         self.cornerRadius = cornerRadius
         self.clip = clip
+        self.border = border
+        self.shadow = shadow
+    }
+}
+
+/// Viền của một lớp, điểm ảnh của khung vẽ thật.
+public struct LayerBorder: Sendable, Hashable, Codable {
+    public var width: Double
+    public var color: RGBA
+
+    public init(width: Double, color: RGBA) {
+        self.width = width
+        self.color = color
+    }
+}
+
+/// Bóng đổ mềm của một lớp, điểm ảnh của khung vẽ thật.
+public struct LayerShadow: Sendable, Hashable, Codable {
+    /// Độ mềm (bề rộng vùng nhoè ở mép bóng).
+    public var radius: Double
+    /// Lệch xuống dưới.
+    public var offset: Double
+    /// 0...1.
+    public var opacity: Double
+
+    public init(radius: Double, offset: Double, opacity: Double) {
+        self.radius = radius
+        self.offset = offset
+        self.opacity = opacity
     }
 }
 
