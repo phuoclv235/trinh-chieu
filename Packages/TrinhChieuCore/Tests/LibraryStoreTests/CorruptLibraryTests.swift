@@ -264,7 +264,11 @@ struct CorruptLibraryTests {
             let stopwatch = CorpusBudget.Stopwatch()
             if let translation = try? await bibles.open(code) {
                 _ = try? translation.verses(reference)
-                _ = translation.allVerses().prefix(100).count
+                var seen = 0
+                for _ in translation.allVerses() {
+                    seen += 1
+                    if seen >= 100 { break }
+                }
             }
             let measurement = stopwatch.stop()
             if !measurement.isWithin(limitSeconds: CorpusBudget.coreFileSeconds) {
