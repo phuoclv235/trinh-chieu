@@ -21,7 +21,17 @@ dest="/Applications/TrinhChieu.app"
 echo "=== Lấy main mới nhất ==="
 git -C "$repo" fetch --quiet origin main
 if [[ -d "$work/.git" || -f "$work/.git" ]]; then
-  git -C "$work" checkout --quiet --detach origin/main
+  # Bản sao này chỉ để dựng, không ai sửa tay: mọi tệp lạ trong đó là tệp sinh ra (Package.resolved, dự án XcodeGen,
+  # Signing.xcconfig chép vào). Dọn hết trừ thư mục dựng .dd (giữ để dựng nhanh), rồi lấy đúng main. Không đụng repo
+  # chính của bạn.
+  if [[ ! -f "$work/.git" || "$(cd "$work" && pwd -P)" == "$(cd "$repo" && pwd -P)" \
+    || "$(git -C "$work" rev-parse --show-toplevel)" != "$(cd "$work" && pwd -P)" ]]; then
+    echo "$work không phải bản sao dựng riêng; dừng để không xoá nhầm." >&2
+    exit 1
+  fi
+  git -C "$work" reset --quiet --hard
+  git -C "$work" clean -fdxq -e .dd
+  git -C "$work" checkout --quiet --force --detach origin/main
 else
   git -C "$repo" worktree add --detach "$work" origin/main
 fi
@@ -48,8 +58,9 @@ built="$derived/Build/Products/Release/TrinhChieu.app"
 [[ -d "$built" ]] || { echo "Không thấy bản dựng ở $built" >&2; exit 1; }
 
 echo "=== Cài vào $dest ==="
-if pgrep -x TrinhChieu >/dev/null; then
-  osascript -e 'tell application "TrinhChieu" to quit' >/dev/null 2>&1 || true
+# Đóng đúng bản trong /Applications/TrinhChieu.app (theo mã gói), không đụng bản thử chạy song song.
+if pgrep -f "$dest/Contents/MacOS/TrinhChieu" >/dev/null; then
+  osascript -e 'tell application id "app.trinhchieu.TrinhChieu" to quit' >/dev/null 2>&1 || true
   sleep 2
 fi
 rm -rf "$dest.moi"

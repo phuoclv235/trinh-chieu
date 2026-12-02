@@ -8,8 +8,11 @@ enum VirtualCameraIdentity {
     static let deviceName = "Hệ thống: Camera ảo"
     /// Tên hãng (giữ chỗ, đổi cùng tên thương mại).
     static let manufacturer = "TrinhChieu"
-    /// Mã gói của tiện ích, cũng là định danh dùng khi cài và gỡ.
-    static let extensionBundleID = "app.trinhchieu.TrinhChieu.Camera"
+    /// Mã gói của tiện ích, cũng là định danh dùng khi cài và gỡ: mã gói của ứng dụng chủ thêm `.Camera` (bản thử
+    /// `app.trinhchieu.TrinhChieu.thu` có tiện ích riêng). Chỉ có nghĩa khi đọc trong ứng dụng chủ.
+    static func extensionBundleID(hostBundleID: String?) -> String {
+        (hostBundleID ?? "app.trinhchieu.TrinhChieu") + ".Camera"
+    }
     /// Định danh bền của thiết bị: ứng dụng tìm thiết bị theo mã này (`kCMIODevicePropertyDeviceUID`).
     static let deviceID = UUID(uuidString: "6F1C2B0E-3D7A-4C59-9E0B-6A8D1F2C7B31") ?? UUID()
     static let sourceStreamID = UUID(uuidString: "0C4E7A21-58B3-4F6D-A2C9-3E1B7D5F9A04") ?? UUID()

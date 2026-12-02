@@ -67,6 +67,11 @@ enum VirtualCameraState: Equatable, Sendable {
     @ObservationIgnored private let pollQueue = DispatchQueue(label: "app.trinhchieu.virtualcamera.poll", qos: .utility)
     @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "VirtualCamera")
 
+    /// Mã gói của tiện ích đi kèm bản ứng dụng đang chạy.
+    private static var extensionID: String {
+        VirtualCameraIdentity.extensionBundleID(hostBundleID: Bundle.main.bundleIdentifier)
+    }
+
     /// Ứng dụng đang nằm trong `/Applications`: điều kiện để hệ thống cho cài tiện ích.
     var isInApplicationsFolder: Bool {
         Self.isInApplicationsFolder(Bundle.main.bundleURL)
@@ -102,13 +107,13 @@ enum VirtualCameraState: Equatable, Sendable {
 
     func install() {
         submit(OSSystemExtensionRequest.activationRequest(
-            forExtensionWithIdentifier: VirtualCameraIdentity.extensionBundleID, queue: .main))
+            forExtensionWithIdentifier: Self.extensionID, queue: .main))
     }
 
     func uninstall() {
         detachSurface()
         submit(OSSystemExtensionRequest.deactivationRequest(
-            forExtensionWithIdentifier: VirtualCameraIdentity.extensionBundleID, queue: .main))
+            forExtensionWithIdentifier: Self.extensionID, queue: .main))
     }
 
     /// Mở Cài đặt hệ thống ở trang Phần mở rộng để bạn bật camera.

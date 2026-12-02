@@ -92,6 +92,11 @@ struct VirtualCameraTests {
     @Test("Tên camera đúng như phần mềm họp sẽ thấy")
     func deviceName() {
         #expect(VirtualCameraIdentity.deviceName == "Hệ thống: Camera ảo")
-        #expect(VirtualCameraIdentity.extensionBundleID == "app.trinhchieu.TrinhChieu.Camera")
+        #expect(
+            VirtualCameraIdentity.extensionBundleID(hostBundleID: "app.trinhchieu.TrinhChieu")
+                == "app.trinhchieu.TrinhChieu.Camera")
+        #expect(
+            VirtualCameraIdentity.extensionBundleID(hostBundleID: "app.trinhchieu.TrinhChieu.thu")
+                == "app.trinhchieu.TrinhChieu.thu.Camera")
     }
 }

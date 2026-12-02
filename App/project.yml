@@ -19,8 +19,8 @@ configFiles:
 
 settings:
   base:
-    # Giữ chỗ: đổi ở đây (một chỗ duy nhất) khi có tên thương mại.
-    PRODUCT_BUNDLE_IDENTIFIER: app.trinhchieu.TrinhChieu
+    # Mã gói đặt ở `Signing.base.xcconfig` (TC_APP_BUNDLE_ID, một chỗ duy nhất); tiện ích camera theo cùng tiền tố.
+    PRODUCT_BUNDLE_IDENTIFIER: $(TC_APP_BUNDLE_ID)
     MACOSX_DEPLOYMENT_TARGET: "15.0"
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
@@ -91,8 +91,8 @@ targets:
           - VirtualCamera.entitlements
     settings:
       base:
-        PRODUCT_NAME: app.trinhchieu.TrinhChieu.Camera
-        PRODUCT_BUNDLE_IDENTIFIER: app.trinhchieu.TrinhChieu.Camera
+        PRODUCT_NAME: $(TC_APP_BUNDLE_ID).Camera
+        PRODUCT_BUNDLE_IDENTIFIER: $(TC_APP_BUNDLE_ID).Camera
         INFOPLIST_FILE: ../Extensions/VirtualCamera/Info.plist
         CODE_SIGN_ENTITLEMENTS: ../Extensions/VirtualCamera/VirtualCamera.entitlements
         GENERATE_INFOPLIST_FILE: NO
