@@ -30,10 +30,10 @@ html, body { margin: 0; height: 100%; background: #000; }
   font: 600 0.85cqw/1 var(--font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: rgb(255 255 255 / 0.78); }
 .side__head::before { content: ""; display: inline-block; width: 0.5cqw; height: 0.5cqw; margin-right: 0.5cqw; border-radius: 50%; background: #8fd4f4; vertical-align: 0.08cqw; }
 .msg { text-shadow: 0 0.1cqw 0.6cqw rgb(0 0 0 / 0.35); }
-.stack { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.5cqw; min-height: 0;
+.stack { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.45cqw; min-height: 0;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 45%); mask-image: linear-gradient(to bottom, transparent 0, #000 45%); }
-.msg { margin: 0 2cqw; font-weight: 600; font-size: 2cqw; line-height: 1.28; text-wrap: pretty; transition: color 600ms ease; }
-.msg.old { color: rgb(255 255 255 / 0.62); }
+.msg { margin: 0 2cqw; font-weight: 400; font-size: 1.45cqw; line-height: 1.35; letter-spacing: 0.005em; text-wrap: pretty; transition: color 600ms ease; }
+.msg.old { color: rgb(255 255 255 / 0.58); }
 /* Chữ dịch hiện từng từ, mờ rồi rõ dần theo nhịp đọc (khoảng 0,16 giây mỗi từ). */
 .msg .w { opacity: 0; filter: blur(0.25cqw); animation: word 520ms ease-out forwards; }
 @keyframes word { to { opacity: 1; filter: none; } }
@@ -63,10 +63,10 @@ html, body { margin: 0; height: 100%; background: #000; }
   if (q.get("guides") === "1") document.getElementById("out").insertAdjacentHTML("beforeend", '<div class="guide"><span>Vùng phụ đề (chỉnh vị trí, cỡ trong Cảnh đầu ra)</span></div>');
   // Người giảng nói tiếng Việt: chỉ cột English nhận lời dịch. Khách mời nói tiếng Anh: chỉ cột Tiếng Việt nhận.
   const talk = [
-    { to: "en", text: "Today let us open John chapter 3, verse 16." },
-    { to: "en", text: "For God so loved the world that He gave His one and only Son." },
     { to: "vi", text: "Cảm ơn Mục sư. Tôi rất vui được thờ phượng cùng Hội Thánh hôm nay." },
     { to: "vi", text: "Ân điển ấy được ban cho mỗi người chúng ta." },
+    { to: "en", text: "Today let us open John chapter 3, verse 16." },
+    { to: "en", text: "For God so loved the world that He gave His one and only Son." },
     { to: "en", text: "Let the church stand together and sing hymn number 12." },
   ];
   const WORD_MS = 160;
@@ -90,8 +90,19 @@ html, body { margin: 0; height: 100%; background: #000; }
       w.textContent = word;
       p.append(w, " ");
     });
+    // Đẩy mượt (FLIP): ghi vị trí các dòng cũ, thêm dòng mới, rồi cho dòng cũ trượt từ chỗ cũ lên chỗ mới, ease-in-out.
+    const before = [...stack.children].map((m) => m.getBoundingClientRect().top);
     stack.appendChild(p);
-    while (stack.children.length > 3) stack.firstElementChild.remove();
+    while (stack.children.length > 4) stack.firstElementChild.remove();
+    if (!still) {
+      p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: "ease-out" });
+      const olds = [...stack.children].slice(0, -1);
+      const shift = before.slice(-olds.length);
+      olds.forEach((m, k) => {
+        const dy = shift[k] - m.getBoundingClientRect().top;
+        if (dy) m.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 650, easing: "cubic-bezier(.45,0,.25,1)" });
+      });
+    }
   }
   if (still) { talk.forEach(add); return; }
   let i = 0;
