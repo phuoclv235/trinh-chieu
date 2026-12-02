@@ -80,6 +80,8 @@ Mẫu cần có trước khi code (một PR mẫu nhỏ, Sonnet 5.5): hộp tho�
 7. Gập máy qua giờ bắt đầu rồi mở: không tự sang mục, chỉ có cảnh báo.
 8. Bật Đóng băng trước giờ 10 giây, tắt sau giờ 10 giây với "Sang mục kế": sang mục đúng một lần khi bỏ đóng băng.
 
+**Cập nhật 2026-12-02 (T1.19):** video trong vòng sẽ sang trang theo tín hiệu "video đã hết" thật (`autoAdvance(…, onMediaEnd: true)`), thời lượng ghi trong thư viện chỉ còn là trần chờ; video dài hơn 10 phút chạy đủ, tệp hỏng qua sau 8 giây. Xem `plans/giai-doan-1b/T1.19-khi-phat-het.md` mục 4.1.
+
 ## 5. Không làm trong task này
 
 Hẹn lịch theo ngày trong tuần, chạy vòng song song ra màn sảnh riêng (máy con, giai đoạn 2b), hiệu ứng chuyển riêng cho vòng (dùng hiệu ứng của mẫu trang), nhập vòng từ ProPresenter, danh sách phát nhạc riêng cho vòng (dùng hàng đợi nhạc của T1.18).

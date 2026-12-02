@@ -40,6 +40,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-02 | "đồng ý 3" (duyệt mẫu bổ sung phiên dịch TP.4m, PR #84) | Đồng ý cả ba đề xuất: hiện tên nhà cung cấp; đèn gửi tiếng có chữ "Đang gửi"; nhãn "Đã sửa" tự mất sau 10 giây, nền nháy một lần. Ghi vào đặc tả TP.4 mục 2 |
 | 2026-12-02 | "Chức năng dịch có thể đọc nội dung trên slide để hiểu bối cảnh, dịch nhanh và dự đoán trước nội dung dịch vì diễn giả sẽ chia sẻ theo nội dung slide. Còn riêng khi tương tác nói chuyện thì có thể không phụ thuộc nội dung slide" | TP.8 Dịch theo bối cảnh trang chiếu: bối cảnh trong lời nhắc, dịch sẵn dòng của trang, gợi ý từ vựng, tự nhận lúc nói tự do |
 | 2026-12-02 | "đẩy nhanh tiến độ" | Chuỗi phiên dịch chạy song song: thread chuỗi TP nhận TP.3b PR 1b (nối lớp chốt sớm vào phiên), TP.3b PR 2 (bộ dịch Haiku), TP.2 PR 1 và các phần TP sau; thread Zoom làm TP.3b PR 1a rồi dừng phần TP |
+| 2026-12-02 | "Chế độ chiếu clip loop hoặc stop hoặc cue clip khác có trong kế hoạch chưa" | Trả lời: Lặp đã có; Dừng chỉ ngầm có; phát tiếp clip khác chưa có. Task T1.19 Khi phát hết: bốn chế độ theo từng media (Lặp, Dừng ở khung cuối, Trả lớp, Phát tiếp một media chỉ định) và "tự sang trang khi video hết" theo trang; mặc định ở mục 6 dòng 11 |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -106,6 +107,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 
 - [ ] **T1.17 Khung Media song song với khung Trang chiếu** ở chế độ Trực tiếp: ba lớp Lớp phủ, Trang chiếu, Nền; bấm media là lên lớp đang chọn (Nền hoặc Lớp phủ), chữ giữ nguyên; ghim qua các trang; hàng Hay dùng với phím `⌃1` đến `⌃9`. PR 1 mẫu (Linux) **xong, Phuoc duyệt bố trí A 2026-12-02** (PR #64; `design/live.html`, ảnh `design/screenshots/live-media-*`, ghi chú ở `design/README.md` mục T1.17); [đặc tả](giai-doan-1b/T1.17-khung-media-song-song.md). PR 2 lõi (Linux): **xong** (PR #66: `setLayerMedia`, `LayerState.media`, lớp phủ trong cảnh, nền ghim tự nhả khi sang mục có nền riêng, `QuickMedia`). PR 3 Mac: *Sẵn sàng*
 - [ ] **T1.18 Lớp Âm thanh cơ bản**: lớp thứ tư không có hình; bấm tệp âm thanh là phát, hình không đổi; F4 mờ dần rồi dừng, `⇧F4` cắt ngay; lặp, hàng chờ đơn giản; gắn nhạc vào mục chương trình, tự phát là tuỳ chọn mặc định tắt. PR 1 lõi (Linux) **xong (#65)**: sáu lệnh, `AudioLayerState`, hàng chờ, nhạc của mục, `audioClearAction` cho F4, `AudioSink`; Tập dượt bỏ qua lệnh phát (không giữ rồi xả); [đặc tả](giai-doan-1b/T1.18-lop-am-thanh.md). PR 2 phát tiếng và giao diện (Mac): *Sẵn sàng*. Bộ trộn, EQ, chọn cặp kênh vẫn ở giai đoạn 3
+- [ ] **T1.19 Khi phát hết** (Phuoc 2026-12-02): việc một clip làm khi chạy tới cuối. Theo media: Lặp, Dừng ở khung cuối, Trả lớp, Phát tiếp một media chỉ định; theo trang: tự sang trang khi video của trang phát hết (Vòng trước giờ nhóm nhờ đó chạy đúng tới hết video). Tín hiệu `mediaDidEnd` từ bộ phát về bộ điều khiển, đổi ý tại chỗ ở dải lớp, tệp hỏng không kéo chuỗi tự chạy. [Đặc tả](giai-doan-1b/T1.19-khi-phat-het.md). PR 1 lõi (Linux, Opus 5.5, 2 ngày): *Sẵn sàng*. PR 2 mẫu bổ sung `design/live.html` (Linux, Sonnet 5.5): *Sẵn sàng*, rồi chờ Phuoc duyệt. PR 3 Mac (đợt 2, cùng T1.17 PR 3): sau PR 1 và sau khi mẫu được duyệt. **T1.17 PR 3 không bị chặn:** nút lặp của mẫu đã duyệt nối vào `endAction` (bật là Lặp, tắt là Dừng ở khung cuối)
 - [x] TZ.1 PR 1 Mẫu Cửa sổ phát (#36)
 - [x] TZ.1 PR 2 Cửa sổ phát cho Zoom (#59)
 - [x] TZ.3 PR 1 Lõi Nguồn Zoom (#47)
@@ -172,12 +174,12 @@ Chuỗi Độ bền (Linux, song song): TR.6 PR 1a xong #82 ► TR.4 PR 1 lõi c
 Chuỗi Mac:    đợt 1 (Zoom) ► đợt 4 (phiên dịch AI) ► đợt 2 (bố cục LED, khung Media) ; đợt 3 khi có hội trường (Phuoc 2026-12-02: Zoom, AI, rồi bố cục)
 ```
 
-T1.15, T1.18, TD.2, TD.3, TD.4, TD.5 đều sửa `ShowCommand.swift` hoặc `ShowState.swift`; TB.3, T1.18, TD.1 và TD.4 sửa `CoreModel/Document/*`; TB.3 PR 2 sửa `RenderScene.swift`. Các task này chạy nối tiếp, không song song.
+T1.15, T1.18, T1.19, TD.2, TD.3, TD.4, TD.5 đều sửa `ShowCommand.swift` hoặc `ShowState.swift`; TB.3, T1.18, T1.19, TD.1 và TD.4 sửa `CoreModel/Document/*`; TB.3 PR 2 sửa `RenderScene.swift`. Các task này chạy nối tiếp, không song song.
 
 | Đợt Mac | Gồm | Cần từ Phuoc |
 | --- | --- | --- |
 | 1 | TZ.3 PR 2, TZ.4, phần giao diện của T1.15 | Mac bật; bấm cho phép "Ghi màn hình" một lần; Zoom đã đăng nhập |
-| 2 | TB.2, TB.3 PR 3, T1.17 PR 3, T1.18 PR 2, T1.14 PR 2 và PR 3, phần giao diện của TD.1, TD.2, TD.3 | Mac bật; mẫu đã duyệt |
+| 2 | TB.2, TB.3 PR 3, T1.17 PR 3, T1.19 PR 3, T1.18 PR 2, T1.14 PR 2 và PR 3, phần giao diện của TD.1, TD.2, TD.3 | Mac bật; mẫu đã duyệt |
 | 3 (hội trường) | TZ.2, T1.16, T1.11a, một buổi nhóm thật | Chứng chỉ Developer ID; Mac mini và 3 màn; bấm cho phép phần mở rộng hệ thống |
 | 4 | TP.0, TP.2, TP.4, TP.5; phần giao diện của TD.5, TD.8 | 3 bản ghi âm; khoá API dùng thử |
 
@@ -197,6 +199,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 | 9 | Nhiều lớp và bộ lọc gồm những gì | Lớp thêm được: ảnh, mảng màu, nhiều nguồn vào. Bộ lọc: cắt, chỉnh màu (sáng, tương phản, bão hoà), làm mờ, bo góc, lật ngang, độ mờ. Tối đa 16 lớp, 2 lớp mờ. Chưa làm: khoá màu (giai đoạn 3), LUT, làm nét. Tôi tự chọn ở TB.3 PR 1: đếm lớp làm mờ tính cả lớp đang ẩn (để bật hiện không vượt giới hạn); mảng màu tràn mép không bị báo ra ngoài vùng an toàn; ảnh mới là ô vuông theo điểm ảnh khi chưa biết tỉ lệ; bản nhân bản mở khoá | Giả định theo lời Phuoc 2026-12-01; thêm bộ lọc sau không đổi định dạng tệp |
 | 10 | Lớp Âm thanh: những chỗ tôi tự chọn | F4 mờ dần 1,5 giây, `⇧F4` cắt ngay; "Tự phát khi lên màn" mặc định tắt; nhạc phát tiếp khi sang mục khác; một bản một lúc, bản mới mờ chéo 1 giây; hàng chờ đơn giản, danh sách phát có tên để TD.6; chọn cặp kênh trên Wing để giai đoạn 3 | Giả định, đổi được bằng hằng số hoặc Cài đặt |
 | 8 | Cỡ chữ trang phụ đề điện thoại | 20 px mặc định, 32 px cỡ lớn, người xem tự đổi | Giả định, đổi một hằng số |
+| 11 | Khi phát hết (T1.19): những chỗ tôi tự chọn | Clip nội dung (có tiếng, hoặc dài hơn 90 giây) mặc định Dừng ở khung cuối, không phải Trả lớp; video không tiếng tới 90 giây mặc định Lặp; media nhập trước đây giữ hành vi cũ. Tệp hỏng không kích hoạt "Phát tiếp…" hay "Trả lớp", chỉ Vòng trước giờ nhóm đi tiếp sau 8 giây. Clip ghim không bao giờ tự đổi trang. Để sau: Lặp N lần, chạy Thao tác nhanh khi hết. Không làm: "media kế trong danh sách" | Giả định, đổi được bằng hằng số; thêm chế độ sau không đổi định dạng tệp |
 
 ## 7. Việc đang chờ Phuoc
 
@@ -206,6 +209,7 @@ Không việc nào chặn chuỗi Linux.
 - [x] Chọn bố trí khung Media: **A** (Phuoc 2026-12-02), kèm co giãn bề rộng các khung. Ba đề xuất thêm của mẫu (PNG trong suốt mặc định lên Lớp phủ; dải lớp thay Luồng tín hiệu khi cột phải hẹp; nền ghim tự nhả khi sang mục có nền riêng) Phuoc không phản đối: làm theo khuyến nghị, đổi được nếu Phuoc nói khác
 - [ ] Xem mẫu bổ sung cho nút "Thêm lớp" và mục "Bộ lọc" khi có (chỉ chặn phần giao diện của TB.3 PR 3)
 - [ ] Xem và duyệt mẫu Cửa sổ Soạn thảo (PR #45), nếu chưa (chặn T1.14 PR 2)
+- [ ] Xem mẫu bổ sung "Khi phát hết" (biểu tượng chế độ trên thẻ video, trình đơn, dải lớp mười giây cuối) khi T1.19 PR 2 xong (chỉ chặn phần giao diện của T1.19 PR 3)
 - [ ] Bật Mac cho đợt 1 và bấm cho phép "Ghi màn hình"
 - [ ] Chứng chỉ Developer ID trong Xcode (chặn TZ.2)
 - [ ] Một buổi ở hội trường với Mac mini M4 và màn LED (chặn T1.11a, T1.16)
