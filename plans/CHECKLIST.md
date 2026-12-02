@@ -116,7 +116,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [ ] **TB.3 Nhiều lớp và bộ lọc cho từng lớp** (ảnh, logo, mảng màu, nhiều nguồn vào; cắt, chỉnh màu, làm mờ, bo góc, lật). PR 1 Linux (mô hình, thao tác soạn, kiểm tra bố cục): **xong** (PR #67). PR 2 Linux (hợp đồng dựng hình `key`, `effects`, `source`; `SceneResolver` vẽ lớp ảnh, mảng màu, lớp phủ theo vùng, nhiều vùng nguồn vào, bộ lọc): **xong** (PR #68). PR 3 Mac sau TB.2 PR 1. Gộp ĐC11. [Đặc tả](giai-doan-1b/TB.3-nhieu-lop-va-bo-loc.md). Phần giao diện bộ lọc chờ Phuoc xem mẫu bổ sung
 - [x] T1.14 PR 1 Mẫu Cửa sổ Soạn thảo (#45); T1.14a Lõi bản nháp (#53)
 - [ ] T1.14 PR 2, PR 3 Cửa sổ Soạn thảo riêng, sửa nháp rồi Áp dụng. Mac. *Chờ Phuoc duyệt mẫu ở #45 nếu chưa; đặc tả đã có*
-- [ ] TZ.2 Camera ảo. Mac. PR 1 đầu ra bề mặt đã merge (#89). **PR 2 tiện ích camera, cài đặt, ký** (PR này): dựng và test xong; chưa thử cài thật vì máy MacBook chưa đăng ký trong tài khoản nhà phát triển (Phuoc cho phép 2026-12-02, Phuoc chạy lệnh đăng ký). Còn: thử tay theo danh sách, đo 10 phút với Zoom (tiêu chí 4), bản Developer ID chỉ khi "Deploy"
+- [ ] TZ.2 Camera ảo. Mac. PR 1 đầu ra bề mặt đã merge (#89). **PR 2 tiện ích camera, cài đặt, ký** (#92): đã cài thật và thử với Zoom 2026-12-02 (Zoom hiện lời bài hát, `→` đổi trang khoảng 0,4 giây, thoát thì khung chờ, mở lại tự nối, chạy cùng Cửa sổ phát). Thêm trạng thái Cần mở lại và tự mở lại luồng nhận kẹt. Còn Phuoc thử tay: tiếng một lần, camera thứ hai, gỡ; đo 10 phút với Zoom (tiêu chí 4); bản Developer ID chỉ khi "Deploy"
 
 ### 4.3 Dùng thường xuyên: dòng chảy buổi nhóm (chặng 1c, từ đối chiếu tính năng)
 
@@ -205,7 +205,7 @@ Không việc nào chặn chuỗi Linux.
 - [ ] Xem và duyệt mẫu Cửa sổ Soạn thảo (PR #45), nếu chưa (chặn T1.14 PR 2)
 - [ ] Bật Mac cho đợt 1 và bấm cho phép "Ghi màn hình"
 - [x] Chứng chỉ Developer ID và Apple Development đã cài (2026-12-02)
-- [ ] Đăng ký MacBook vào tài khoản nhà phát triển: chạy lệnh build kèm `-allowProvisioningDeviceRegistration` (chặn thử camera ảo TZ.2)
+- [x] Đăng ký MacBook vào tài khoản nhà phát triển (Phuoc chạy 2026-12-02)
 - [ ] Một buổi ở hội trường với Mac mini M4 và màn LED (chặn T1.11a, T1.16)
 - [ ] Ba bản ghi âm 10 đến 15 phút và khoá API dùng thử (chặn TP.0 và nửa sau phiên dịch). Đã có 2 bản ngắn và khoá Gemini, Anthropic (2026-12-01); đủ để đo bước đầu
 - [ ] Tệp Bản Hiệu Đính 2010 (chặn T1.13)
