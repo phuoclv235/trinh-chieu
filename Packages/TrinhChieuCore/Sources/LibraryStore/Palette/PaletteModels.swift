@@ -39,6 +39,9 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case resetCountdown
     /// Thông báo một dòng chỉ trên màn hình nhắc: gửi, xoá.
     case sendStageMessage
+    case stageTextLarger
+    case stageTextSmaller
+    case cycleStageZoom
     case clearStageMessage
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.

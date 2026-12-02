@@ -159,14 +159,14 @@
           {
             "frame" : [
               48,
-              32,
-              1200,
-              56
+              24,
+              1240,
+              64
             ],
             "text" : {
               "autoFit" : {
-                "minScale" : 1,
-                "mode" : "none"
+                "minScale" : 0.6,
+                "mode" : "shrink"
               },
               "maxLines" : 1,
               "string" : "Giăng 3:16–18 (THU)",
@@ -184,8 +184,8 @@
                 },
                 "color" : "#FFFFFFB3",
                 "fontFamily" : "system",
-                "fontSize" : 40,
-                "fontWeight" : 500,
+                "fontSize" : 44,
+                "fontWeight" : 600,
                 "letterSpacing" : 0,
                 "lineHeight" : 1.15,
                 "shadow" : {
@@ -210,11 +210,11 @@
               48,
               120,
               1824,
-              560
+              664
             ],
             "text" : {
               "autoFit" : {
-                "minScale" : 0.5,
+                "minScale" : 0.35,
                 "mode" : "shrink"
               },
               "string" : "¹⁸ Lời thử Giăng 3:18. Đức Chúa Trời yêu thương thế gian, ban Con một của Ngài.\nGiăng 3:18 (THU)",
@@ -232,7 +232,7 @@
                 },
                 "color" : "#FFFFFFFF",
                 "fontFamily" : "system",
-                "fontSize" : 64,
+                "fontSize" : 110,
                 "fontWeight" : 600,
                 "letterSpacing" : 0,
                 "lineHeight" : 1.15,
@@ -256,13 +256,13 @@
           {
             "frame" : [
               48,
-              712,
+              800,
               1824,
-              240
+              184
             ],
             "text" : {
               "autoFit" : {
-                "minScale" : 0.5,
+                "minScale" : 0.35,
                 "mode" : "shrink"
               },
               "string" : "Tiếp theo: nen-anh.jpg",
@@ -278,9 +278,9 @@
                     0
                   ]
                 },
-                "color" : "#FFFFFF8C",
+                "color" : "#FFFFFF96",
                 "fontFamily" : "system",
-                "fontSize" : 44,
+                "fontSize" : 60,
                 "fontWeight" : 500,
                 "letterSpacing" : 0,
                 "lineHeight" : 1.15,
@@ -309,15 +309,15 @@
         "items" : [
           {
             "frame" : [
-              1392,
-              32,
-              480,
-              56
+              1312,
+              16,
+              560,
+              88
             ],
             "text" : {
               "autoFit" : {
-                "minScale" : 1,
-                "mode" : "none"
+                "minScale" : 0.6,
+                "mode" : "shrink"
               },
               "maxLines" : 1,
               "string" : "15:00:20",
@@ -335,7 +335,7 @@
                 },
                 "color" : "#FFFFFFFF",
                 "fontFamily" : "system-monospaced-digits",
-                "fontSize" : 48,
+                "fontSize" : 72,
                 "fontWeight" : 600,
                 "letterSpacing" : 0,
                 "lineHeight" : 1.15,

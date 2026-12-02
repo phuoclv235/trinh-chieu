@@ -13,6 +13,7 @@ enum SnapshotExpectation {
         expected.releasedBackgroundOverride = nil
         expected.lastClear = nil
         expected.failedActions = []
+        expected.stageInput = .off
         if expected.plannedStartEvent?.outcome == .deferred {
             expected.plannedStartEvent?.outcome = .expired
         }

@@ -504,7 +504,7 @@ struct DynamicSceneTests {
         controller.send(.goLive(library.source, slideIndex: 2))
         controller.send(.setTimer(1, .countdown(duration: 125)))
         func countdown() throws -> TextBlock? {
-            blocks(try #require(sink.outputs.last).stage).first { $0.style.fontSize == 132 }
+            blocks(try #require(sink.outputs.last).stage).first { $0.style.fontSize == 160 }
         }
         #expect(try countdown() == nil)
         controller.send(.startTimer(1))
@@ -528,6 +528,68 @@ struct DynamicSceneTests {
         let last = try #require(sink.outputs.last)
         #expect(!strings(last.program).contains("02:05"))
         #expect(!strings(last.broadcast).contains("02:05"))
+    }
+
+    @Test("Cỡ chữ màn hình nhắc nhân theo thiết lập, kẹp trong khoảng; hình Zoom: góc, toàn màn, tắt")
+    func stageScaleAndZoom() throws {
+        let library = DynamicLibrary()
+        library.base.provider.inputs[.zoomWindow] = InputRef(id: .zoomWindow)
+        let (controller, sink, _) = makeHarness(library)
+        controller.send(.goLive(library.source, slideIndex: 2))
+        func current() throws -> TextBlock? {
+            blocks(try #require(sink.outputs.last).stage).first { $0.string == "Chữ tĩnh" }
+        }
+        let first = try current()
+        let base = try #require(first).style.fontSize
+        controller.updateSettings(ShowSettings(stageTextScale: 1.5))
+        controller.tick()
+        #expect(try current()?.style.fontSize == base * 1.5)
+        #expect(ShowSettings(stageTextScale: 9).effectiveStageTextScale == ShowSettings.stageTextScaleRange.upperBound)
+        #expect(ShowSettings(stageTextScale: .nan).effectiveStageTextScale == 1)
+        func inputs() throws -> [PixelRect] {
+            try #require(sink.outputs.last).stage.layers.flatMap(\.items).compactMap { item in
+                if case .input(_, let frame, _) = item { return frame }
+                return nil
+            }
+        }
+        #expect(try inputs().isEmpty)
+        controller.send(.setStageInput(.corner))
+        #expect(try inputs() == [StageLayout.inputCornerFrame])
+        #expect(try current() != nil)
+        controller.send(.setStageInput(.full))
+        #expect(try inputs() == [PixelRect(size: StageLayout.canvas)])
+        #expect(try current() == nil)
+        let program = try #require(sink.outputs.last).program
+        #expect(!program.layers.flatMap(\.items).contains { if case .input = $0 { true } else { false } })
+        controller.send(.setStageInput(.off))
+        #expect(try inputs().isEmpty)
+        #expect(StageInputMode.off.next == .corner && StageInputMode.full.next == .off)
+    }
+
+    @Test("Clip ghim đang phát: tên và giây còn lại lớn trên màn hình nhắc, vàng dưới 10 giây, hết thì ẩn")
+    func stageClip() throws {
+        let library = DynamicLibrary()
+        let id: MediaID = "abcdef012345"
+        library.base.provider.mediaURLs[id] = URL(fileURLWithPath: "/tmp/abcdef012345.mp4")
+        library.base.provider.mediaInfos[id] = MediaAssetInfo(
+            id: id, kind: .video, originalName: "Sóng biển.mp4", fileExtension: "mp4", duration: 30,
+            importedAt: Date(timeIntervalSince1970: 0), endAction: .hold)
+        let (controller, sink, clock) = makeHarness(library)
+        #expect(controller.send(.setLayerMedia(.background, id)) == .applied)
+        func texts() throws -> [String] {
+            blocks(try #require(sink.outputs.last).stage).map(\.string)
+        }
+        #expect(try texts().contains("Clip: Sóng biển"))
+        #expect(try texts().contains("00:30"))
+        clock.advance(by: 21.5)
+        clock.fire()
+        let stage = try #require(sink.outputs.last).stage
+        let value = try #require(blocks(stage).first { $0.string == "00:09" })
+        #expect(value.style.color != .white)
+        clock.advance(by: 10)
+        clock.fire()
+        #expect(try !texts().contains("Clip: Sóng biển"))
+        #expect(!strings(try #require(sink.outputs.last).program).contains("Clip: Sóng biển"))
     }
 
     @Test("Thông báo chỉ hiện trên màn hình nhắc; xoá bằng nil hoặc khoảng trắng; cắt khi quá dài")

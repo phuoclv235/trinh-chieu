@@ -15,10 +15,18 @@ struct MediaPanel: View {
     @State private var target: MediaTarget = .background
     @State private var query = ""
     @State private var items: [MediaAssetInfo] = []
+    /// Nhóm đang lọc; rỗng là mọi nhóm.
+    @AppStorage("live.media.group") private var groupRaw = ""
+    @State private var groups: [String] = []
+    @State private var isDropTargeted = false
     @FocusState private var searchFocused: Bool
 
     private var filter: MediaFilter {
         MediaFilter(rawValue: filterRaw) ?? .all
+    }
+
+    private var group: String? {
+        groupRaw.isEmpty || !groups.contains(groupRaw) ? nil : groupRaw
     }
 
     var body: some View {
@@ -54,7 +62,25 @@ struct MediaPanel: View {
             .scrollIndicators(.automatic)
         }
         .background(Palette.bgPanel)
-        .task(id: Reload(filter: filter, query: query, revision: environment.contentRevision)) {
+        .overlay {
+            if isDropTargeted {
+                RoundedRectangle(cornerRadius: Metrics.radiusLarge)
+                    .strokeBorder(Palette.accent, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                    .padding(6)
+                    .allowsHitTesting(false)
+            }
+        }
+        // Kéo tệp hoặc thư mục từ Finder vào: nhập vào thư viện (và nhóm đang chọn).
+        .dropDestination(for: URL.self) { urls, _ in
+            let files = urls.filter(\.isFileURL)
+            guard !files.isEmpty else { return false }
+            let group = self.group
+            Task { await environment.reportImport(files, group: group) }
+            return true
+        } isTargeted: {
+            isDropTargeted = $0
+        }
+        .task(id: Reload(filter: filter, query: query, group: groupRaw, revision: environment.contentRevision)) {
             reload()
         }
     }
@@ -76,6 +102,9 @@ struct MediaPanel: View {
                     }
                     TargetSwitch(target: $target)
                 }
+                IconButton(systemImage: "square.and.arrow.down", label: "Nhập media…", small: true) {
+                    environment.chooseLibraryMedia(group: group)
+                }
                 IconButton(systemImage: "xmark", label: "Hide the media panel", shortcutHint: "⌥⌘M", small: true) {
                     onHide()
                 }
@@ -91,6 +120,7 @@ struct MediaPanel: View {
                     searchField
                 }
             }
+            groupBar
         }
         .padding(.horizontal, 16)
         .padding(.top, 12)
@@ -109,6 +139,49 @@ struct MediaPanel: View {
             ],
             selection: Binding(get: { filter }, set: { filterRaw = $0.rawValue }),
             accessibilityTitle: Text("Media type"))
+    }
+
+    /// Hàng chip nhóm: bấm để lọc, kéo media vào chip để thêm vào nhóm, chuột phải để đổi tên hay xoá.
+    private var groupBar: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 6) {
+                GroupChip(title: "Mọi nhóm", isSelected: group == nil) { groupRaw = "" }
+                ForEach(groups, id: \.self) { name in
+                    GroupChip(title: name, isSelected: group == name) {
+                        groupRaw = group == name ? "" : name
+                    }
+                    .dropDestination(for: String.self) { values, _ in
+                        for value in values { environment.setMedia(MediaID(value), inGroup: name, true) }
+                        return !values.isEmpty
+                    }
+                    .contextMenu {
+                        Button("Đổi tên nhóm…") {
+                            if let new = MediaGroupPrompt.ask(title: "Đổi tên nhóm", value: name) {
+                                environment.renameMediaGroup(name, to: new)
+                                if groupRaw == name { groupRaw = new }
+                            }
+                        }
+                        Button("Xoá nhóm (giữ media)") {
+                            environment.deleteMediaGroup(name)
+                            if groupRaw == name { groupRaw = "" }
+                        }
+                    }
+                }
+                Button {
+                    if let name = MediaGroupPrompt.ask(title: "Nhóm mới", value: "") {
+                        MediaGroups.emptyGroups.append(name)
+                        groupRaw = name
+                        reload()
+                    }
+                } label: {
+                    Label("Nhóm", systemImage: "plus").font(Typography.caption)
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(Palette.text2)
+                .help("Tạo nhóm mới. Kéo media vào chip để thêm vào nhóm.")
+            }
+        }
+        .scrollIndicators(.never)
     }
 
     private var searchField: some View {
@@ -167,7 +240,7 @@ struct MediaPanel: View {
     private var imageGrid: some View {
         LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 14) {
             ForEach(items) { info in
-                MediaCard(info: info) { shift in
+                MediaCard(info: info, groups: groups) { shift in
                     send(info, shift: shift)
                 }
             }
@@ -194,6 +267,7 @@ struct MediaPanel: View {
     private struct Reload: Equatable {
         let filter: MediaFilter
         let query: String
+        let group: String
         let revision: Int
     }
 
@@ -202,7 +276,9 @@ struct MediaPanel: View {
             items = []
             return
         }
-        items = MediaPanelRules.filter(Array(library.media.values), filter: filter, query: query)
+        groups = MediaGroups.all(library.media.values, empty: MediaGroups.emptyGroups)
+        let inGroup = MediaGroups.filter(Array(library.media.values), group: group)
+        items = MediaPanelRules.filter(inGroup, filter: filter, query: query)
     }
 }
 
@@ -254,6 +330,7 @@ private struct TargetSwitch: View {
 /// Thẻ media (`.mcard`): hình thu nhỏ 16:9, nhãn "Trên nền" hoặc "Trên lớp phủ", tên, thời lượng.
 struct MediaCard: View {
     let info: MediaAssetInfo
+    var groups: [String] = []
     /// Bấm; tham số là `⇧` có được giữ không.
     let onSend: (Bool) -> Void
     @Environment(AppEnvironment.self) private var environment
@@ -364,6 +441,20 @@ struct MediaCard: View {
                 )
                 .disabled(isMissing)
             }
+            Menu("Nhóm") {
+                ForEach(groups, id: \.self) { name in
+                    Toggle(
+                        name,
+                        isOn: Binding(
+                            get: { info.tags.contains(name) },
+                            set: { environment.setMedia(info.id, inGroup: name, $0) }))
+                }
+                Button("Nhóm mới…") {
+                    if let name = MediaGroupPrompt.ask(title: "Nhóm mới", value: "") {
+                        environment.setMedia(info.id, inGroup: name, true)
+                    }
+                }
+            }
             Divider()
             if environment.isQuickPinned(info.id) {
                 Button("Unpin from the quick board") { environment.toggleQuickPin(info.id, layer: .background) }
@@ -374,6 +465,7 @@ struct MediaCard: View {
             }
         }
         .help(Text(verbatim: info.originalName))
+        .draggable(info.id.rawValue)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isLive ? [.isButton, .isSelected] : .isButton)
         .onAppear {
@@ -760,5 +852,42 @@ private struct LoopToggle: View {
         )
         .accessibilityLabel(Text("Loop when it ends"))
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// Chip một nhóm media.
+private struct GroupChip: View {
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(Typography.caption)
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .foregroundStyle(isSelected ? Palette.onAccent : Palette.text2)
+                .background(Capsule().fill(isSelected ? Palette.accent : Palette.bgRaised))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Hộp hỏi tên nhóm.
+enum MediaGroupPrompt {
+    @MainActor static func ask(title: String, value: String) -> String? {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.addButton(withTitle: "Lưu")
+        alert.addButton(withTitle: "Huỷ")
+        let field = NSTextField(string: value)
+        field.placeholderString = "Ví dụ: Nền thờ phượng"
+        field.frame = NSRect(x: 0, y: 0, width: 280, height: 24)
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+        return MediaGroups.normalized(field.stringValue)
     }
 }

@@ -25,6 +25,19 @@ struct StageCommands: Commands {
             if let message = environment.show?.state.stageMessage {
                 Text(verbatim: "Đang hiện: \(message)")
             }
+            Divider()
+            Button("Chữ màn hình nhắc to hơn") { environment.adjustStageText(by: 0.1) }
+                .keyboardShortcut("=", modifiers: [.command, .control])
+            Button("Chữ màn hình nhắc nhỏ hơn") { environment.adjustStageText(by: -0.1) }
+                .keyboardShortcut("-", modifiers: [.command, .control])
+            Button("Cỡ chữ màn hình nhắc mặc định") { environment.adjustStageText(by: nil) }
+                .keyboardShortcut("0", modifiers: [.command, .control])
+            Text(verbatim: "Cỡ chữ: \(Int((AppEnvironment.storedStageTextScale * 100).rounded()))%")
+            Divider()
+            Button(StageInputTitles.toggle(environment.show?.state.stageInput ?? .off)) {
+                Task { await environment.cycleStageZoom() }
+            }
+            .keyboardShortcut("z", modifiers: [.command, .control])
         }
     }
 }
@@ -65,8 +78,45 @@ enum CountdownInput {
     }
 }
 
+/// Chữ của công tắc hình Zoom.
+enum StageInputTitles {
+    static func toggle(_ mode: StageInputMode) -> String {
+        switch mode {
+        case .off: "Hình Zoom trên màn hình nhắc: Tắt (bấm: khung góc)"
+        case .corner: "Hình Zoom trên màn hình nhắc: Khung góc (bấm: toàn màn)"
+        case .full: "Hình Zoom trên màn hình nhắc: Toàn màn (bấm: tắt)"
+        }
+    }
+}
+
 extension AppEnvironment {
     private static let lastCountdownKey = "stage.countdown.last"
+    private static let stageTextScaleKey = "stage.textScale"
+
+    /// Cỡ chữ màn hình nhắc máy này nhớ, mặc định 1.
+    static var storedStageTextScale: Double {
+        let value = UserDefaults.standard.double(forKey: stageTextScaleKey)
+        return value > 0 ? value : 1
+    }
+
+    /// Tăng, giảm cỡ chữ trang trên màn hình nhắc (`nil`: về mặc định). Có hiệu lực ngay, nhớ cho lần sau.
+    func adjustStageText(by step: Double?) {
+        let range = ShowSettings.stageTextScaleRange
+        let next = step.map { min(max(Self.storedStageTextScale + $0, range.lowerBound), range.upperBound) } ?? 1
+        UserDefaults.standard.set((next * 10).rounded() / 10, forKey: Self.stageTextScaleKey)
+        show?.updateSettings(showSettings)
+        show?.tick()
+    }
+
+    /// Xoay vòng Tắt, Khung góc, Toàn màn. Bật lần đầu thì chuẩn bị nguồn Zoom như F5 (cùng lần chụp).
+    func cycleStageZoom() async {
+        let next = (show?.state.stageInput ?? .off).next
+        if next != .off {
+            guard await zoomSource.prepare() else { return }
+            content?.inputs[.zoomWindow] = zoomSource.inputRef
+        }
+        send(.setStageInput(next))
+    }
 
     /// Hộp nhập phút giây. Gắn vào cửa sổ chính (không chặn luồng chính nên đầu ra vẫn chạy).
     func askCountdown() {

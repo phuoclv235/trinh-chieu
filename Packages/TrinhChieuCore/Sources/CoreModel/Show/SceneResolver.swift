@@ -444,9 +444,27 @@ import Foundation
             captionRegion = captionFrame(for: .stage, state: state, provider: provider, theme: theme)
         }
         let canvas = StageLayout.canvas
+        // Hình Zoom (dùng chung lần chụp với nguồn F5): toàn màn thay chữ trang, hoặc khung nhỏ ở góc.
+        var zoom: InputRef?
+        if state.stageInput != .off {
+            zoom = state.pinnedInput?.id == .zoomWindow ? state.pinnedInput : provider.inputRef(for: .zoomWindow)
+        }
+        let fullZoom = zoom != nil && state.stageInput == .full
+        let corner = zoom != nil && state.stageInput == .corner ? StageLayout.inputCornerFrame : nil
+        var backgroundItems: [RenderItem] = [.color(.black, frame: PixelRect(size: canvas))]
+        if fullZoom, let zoom {
+            backgroundItems.append(.input(zoom, frame: PixelRect(size: canvas), fit: .fit))
+        }
         let background = RenderLayer(
-            kind: .background, contentID: StageLayout.backgroundContentID,
-            items: [.color(.black, frame: PixelRect(size: canvas))])
+            kind: .background, contentID: StageLayout.backgroundContentID, items: backgroundItems)
+        let widgets = [
+            StageLayout.countdownWidget(state.timers[StageLayout.countdownSlot], now: now),
+            StageLayout.clipWidget(state: state, provider: provider, now: now),
+        ].compactMap { $0 }
+        let layout = StageLayout.Layout(widgets: widgets.count, scale: state.settings.effectiveStageTextScale)
+        func text(_ string: String, _ region: StageLayout.Region, above: PixelRect? = nil) -> RenderItem {
+            StageLayout.text(string, region, above: above, layout: layout, avoiding: corner)
+        }
         var items: [RenderItem] = []
         let contentID: UUID
         if let sequence = live.sequence, let index = live.index, state.live != nil {
@@ -459,22 +477,24 @@ import Foundation
             if let input = state.pinnedInput {
                 title = Self.inputLabel(input.id) + " · " + title
             }
-            items.append(StageLayout.text(title, .title))
-            items.append(StageLayout.text(dynamic(Self.plainText(of: entry.slide)), .current))
-            if let upcoming = upcomingText(sequence: sequence, index: index, provider: provider) {
-                items.append(StageLayout.text(upcoming, .next, above: captionRegion))
-            }
-            if captionRegion == nil {
-                // Có phụ đề trên màn hình nhắc thì vùng ghi chú nhường chỗ.
-                items.append(StageLayout.text(dynamic(entry.slide.notes), .notes))
+            items.append(text(title, .title))
+            if !fullZoom {
+                items.append(text(dynamic(Self.plainText(of: entry.slide)), .current))
+                if let upcoming = upcomingText(sequence: sequence, index: index, provider: provider) {
+                    items.append(text(upcoming, .next, above: captionRegion))
+                }
+                if captionRegion == nil {
+                    // Có phụ đề trên màn hình nhắc thì vùng ghi chú nhường chỗ.
+                    items.append(text(dynamic(entry.slide.notes), .notes))
+                }
             }
         } else {
             contentID = StageLayout.idleContentID
             if let input = state.pinnedInput {
-                items.append(StageLayout.text(Self.inputLabel(input.id), .title))
+                items.append(text(Self.inputLabel(input.id), .title))
             }
-            if let selected = state.selected, let title = provider.sequence(for: selected)?.title {
-                items.append(StageLayout.text(Self.upNext(title), .next, above: captionRegion))
+            if !fullZoom, let selected = state.selected, let title = provider.sequence(for: selected)?.title {
+                items.append(text(Self.upNext(title), .next, above: captionRegion))
             }
         }
         items = items.filter { item in
@@ -484,9 +504,14 @@ import Foundation
             return !block.string.allSatisfy(\.isWhitespace)
         }
         let content = RenderLayer(kind: .slide, contentID: contentID, items: items)
-        var overlayItems = [StageLayout.text(dynamic(Self.stageClockTag), .clock)]
-        if let timer = StageLayout.countdownText(state.timers[StageLayout.countdownSlot], now: now) {
-            overlayItems.append(timer)
+        var overlayItems: [RenderItem] = []
+        if let corner, let zoom {
+            overlayItems.append(.color(.black, frame: corner))
+            overlayItems.append(.input(zoom, frame: corner, fit: .fit))
+        }
+        overlayItems.append(text(dynamic(Self.stageClockTag), .clock))
+        for (index, widget) in widgets.enumerated() {
+            overlayItems += StageLayout.widgetItems(widget, frame: layout.widgetFrame(index))
         }
         overlayItems += StageLayout.messageItems(state.stageMessage)
         let clock = RenderLayer(kind: .overlay, contentID: StageLayout.clockContentID, items: overlayItems)
@@ -859,7 +884,9 @@ struct BackgroundPlayback {
     }
 }
 
-/// Bố cục cố định của màn hình nhắc ở giai đoạn 1: khung vẽ 1920x1080, nền đen.
+/// Bố cục của màn hình nhắc: khung vẽ 1920x1080, nền đen. Chữ to để đứng xa vẫn đọc được (Phuoc 2026-12-02); cỡ chữ
+/// trang nhân với ``ShowSettings/stageTextScale``. Có ô lớn (đếm ngược, clip đang phát) thì hàng trên cao lên, giờ thật
+/// xuống dưới tiêu đề.
 public enum StageLayout {
     public static let canvas = PixelSize.fullHD
 
@@ -867,6 +894,7 @@ public enum StageLayout {
     static let backgroundContentID = UUID(hashing: "stage:background")
     static let idleContentID = UUID(hashing: "stage:idle")
     static let clockContentID = UUID(hashing: "stage:clock")
+    static let inputContentID = UUID(hashing: "stage:input")
 
     /// Các vùng của màn hình nhắc.
     public enum Region: CaseIterable, Sendable {
@@ -881,44 +909,45 @@ public enum StageLayout {
         /// Ghi chú của trang.
         case notes
 
+        /// Vùng khi không có ô lớn.
         public var frame: PixelRect {
             switch self {
             case .title:
-                return PixelRect(x: 48, y: 32, width: 1200, height: 56)
+                return PixelRect(x: 48, y: 24, width: 1240, height: 64)
             case .clock:
-                return PixelRect(x: 1392, y: 32, width: 480, height: 56)
+                return PixelRect(x: 1312, y: 16, width: 560, height: 88)
             case .current:
-                return PixelRect(x: 48, y: 120, width: 1824, height: 560)
+                return PixelRect(x: 48, y: 120, width: 1824, height: 664)
             case .next:
-                return PixelRect(x: 48, y: 712, width: 1824, height: 240)
+                return PixelRect(x: 48, y: 800, width: 1824, height: 184)
             case .notes:
-                return PixelRect(x: 48, y: 984, width: 1824, height: 64)
+                return PixelRect(x: 48, y: 996, width: 1824, height: 72)
             }
         }
 
         public var style: ResolvedTextStyle {
             switch self {
             case .title:
-                return StageLayout.style(size: 40, weight: 500, color: StageLayout.white(alpha: 179))
+                return StageLayout.style(size: 44, weight: 600, color: StageLayout.white(alpha: 179))
             case .clock:
                 return StageLayout.style(
-                    size: 48, weight: 600, color: .white, alignment: .right,
+                    size: 72, weight: 600, color: .white, alignment: .right,
                     fontFamily: SceneResolver.monospacedDigitFontFamily)
             case .current:
-                return StageLayout.style(size: 64, weight: 600, color: .white, vertical: .top)
+                return StageLayout.style(size: 110, weight: 600, color: .white, vertical: .top)
             case .next:
-                return StageLayout.style(size: 44, weight: 500, color: StageLayout.white(alpha: 140), vertical: .top)
+                return StageLayout.style(size: 60, weight: 500, color: StageLayout.white(alpha: 150), vertical: .top)
             case .notes:
-                return StageLayout.style(size: 36, weight: 500, color: StageLayout.amber)
+                return StageLayout.style(size: 48, weight: 600, color: StageLayout.amber)
             }
         }
 
         public var autoFit: AutoFit {
             switch self {
             case .title, .clock:
-                return .none
+                return AutoFit(mode: .shrink, minScale: 0.6)
             case .current, .next, .notes:
-                return AutoFit(mode: .shrink, minScale: 0.5)
+                return AutoFit(mode: .shrink, minScale: 0.35)
             }
         }
 
@@ -930,7 +959,181 @@ public enum StageLayout {
                 return nil
             }
         }
+
+        /// Chữ trang co giãn theo cỡ người trực chỉnh.
+        var scales: Bool {
+            switch self {
+            case .current, .next, .notes: return true
+            case .title, .clock: return false
+            }
+        }
     }
+
+    /// Bố cục một lần dựng: số ô lớn ở hàng trên và cỡ chữ người trực chỉnh.
+    struct Layout {
+        var widgets: Int = 0
+        var scale: Double = 1
+
+        static let widgetWidth: Double = 680
+        static let widgetGap: Double = 24
+        static let rowHeight: Double = 212
+
+        /// Bề rộng còn lại bên trái cho tiêu đề và giờ thật.
+        var leftWidth: Double {
+            max(320, 1872 - 48 - Double(widgets) * (Self.widgetWidth + Self.widgetGap))
+        }
+
+        func frame(_ region: Region) -> PixelRect {
+            var frame = region.frame
+            guard widgets > 0 else {
+                return frame
+            }
+            let shift = Self.rowHeight + 16 - Region.current.frame.y
+            switch region {
+            case .title:
+                frame.width = leftWidth
+            case .clock:
+                frame = PixelRect(x: 48, y: 104, width: leftWidth, height: 88)
+            case .current:
+                frame.y += shift
+                frame.height -= shift
+            case .next, .notes:
+                break
+            }
+            return frame
+        }
+
+        func style(_ region: Region) -> ResolvedTextStyle {
+            var style = region.style
+            if region.scales {
+                style.fontSize *= scale
+            }
+            if region == .clock, widgets > 0 {
+                style.alignment = .left
+            }
+            return style
+        }
+
+        /// Ô lớn thứ `index`, đếm từ phải sang.
+        func widgetFrame(_ index: Int) -> PixelRect {
+            let x = 1872 - Double(index + 1) * Self.widgetWidth - Double(index) * Self.widgetGap
+            return PixelRect(x: x, y: 8, width: Self.widgetWidth, height: Self.rowHeight)
+        }
+    }
+
+    /// Một ô lớn ở hàng trên: nhãn nhỏ và số lớn.
+    struct Widget {
+        var label: String
+        var value: String
+        var color: RGBA
+    }
+
+    static func widgetItems(_ widget: Widget, frame: PixelRect) -> [RenderItem] {
+        let label = TextBlock(
+            string: widget.label, style: style(size: 40, weight: 600, color: amber, alignment: .right),
+            autoFit: AutoFit(mode: .shrink, minScale: 0.6), maxLines: 1)
+        let value = TextBlock(
+            string: widget.value,
+            style: style(
+                size: 160, weight: 700, color: widget.color, alignment: .right,
+                fontFamily: SceneResolver.monospacedDigitFontFamily),
+            autoFit: AutoFit(mode: .shrink, minScale: 0.5), maxLines: 1)
+        return [
+            .text(label, frame: PixelRect(x: frame.x, y: frame.y, width: frame.width, height: 52)),
+            .text(value, frame: PixelRect(x: frame.x, y: frame.y + 52, width: frame.width, height: frame.height - 52)),
+        ]
+    }
+
+    // MARK: Đếm ngược, clip, thông báo
+
+    /// Khe Đồng hồ hiện lớn trên màn hình nhắc (menu Đồng hồ › Đếm ngược).
+    public static let countdownSlot = 1
+    /// Còn dưới số giây này thì chữ đếm ngược chuyển vàng.
+    public static let countdownWarning: Double = 120
+    /// Clip còn dưới số giây này thì chuyển vàng.
+    public static let clipWarning: Double = 10
+    /// Dải thông báo: ngang đáy màn hình, nổi trên mọi chữ.
+    static let messageFrame = PixelRect(x: 0, y: 790, width: 1920, height: 290)
+    static let red = RGBA(red: 0xFF, green: 0x45, blue: 0x3A)
+    static let yellow = RGBA(red: 0xFF, green: 0xD6, blue: 0x0A)
+    static let messageBand = RGBA(red: 0xC0, green: 0x1C, blue: 0x28)
+
+    /// Màu chữ đếm ngược theo số giây còn lại (đã làm tròn lên như chữ hiện): trắng, vàng dưới 2 phút, đỏ khi hết.
+    public static func countdownColor(_ value: Double) -> RGBA {
+        let shown = value.rounded(.up)
+        if shown <= 0 {
+            return red
+        }
+        return shown < countdownWarning ? yellow : .white
+    }
+
+    /// Đếm ngược. Chỉ khi Đồng hồ là đếm ngược và đã chạy (đang chạy hoặc tạm dừng giữa chừng); Đặt lại là ẩn.
+    static func countdownWidget(_ timer: TimerState?, now: Date) -> Widget? {
+        guard let timer, timer.countsDown, timer.isRunning || timer.accumulated > 0 else {
+            return nil
+        }
+        let value = timer.value(at: now)
+        let string = DynamicText.duration(value, roundingUp: true)
+        guard !string.isEmpty else {
+            return nil
+        }
+        let label = timer.isRunning ? "Đếm ngược" : "Đếm ngược · tạm dừng"
+        return Widget(label: label, value: string, color: countdownColor(value))
+    }
+
+    /// Giây còn lại của clip ghim ở `layer`; clip lặp thì còn lại của vòng này. `nil`: không phải video, chưa biết thời
+    /// lượng hoặc đã hết.
+    @MainActor static func clipRemaining(
+        _ layer: LayerKind, state: ShowState, provider: any ShowContentProvider, now: Date
+    ) -> (name: String, remaining: Double)? {
+        guard case .media(let id, let startedAt)? = state.layers[layer], let info = provider.mediaInfo(id),
+            info.kind == .video, let duration = info.duration, duration.isFinite, duration > 0
+        else {
+            return nil
+        }
+        let elapsed = max(0, now.timeIntervalSince(startedAt))
+        let action = state.layerEndOverride[layer] ?? info.effectiveEndAction
+        let remaining =
+            action == .loop ? duration - elapsed.truncatingRemainder(dividingBy: duration) : duration - elapsed
+        guard remaining > 0 else {
+            return nil
+        }
+        let name = URL(fileURLWithPath: info.originalName).deletingPathExtension().lastPathComponent
+        return (name, remaining)
+    }
+
+    /// Clip đang phát (Lớp phủ trước, rồi Nền): tên, giây còn lại, vàng khi còn dưới 10 giây.
+    @MainActor static func clipWidget(state: ShowState, provider: any ShowContentProvider, now: Date) -> Widget? {
+        for layer in [LayerKind.overlay, .background] {
+            guard let clip = clipRemaining(layer, state: state, provider: provider, now: now) else {
+                continue
+            }
+            let shown = clip.remaining.rounded(.up)
+            return Widget(
+                label: "Clip: " + clip.name, value: DynamicText.duration(clip.remaining, roundingUp: true),
+                color: shown < clipWarning ? yellow : .white)
+        }
+        return nil
+    }
+
+    /// Dải đỏ và chữ trắng lớn của thông báo; không có thông báo thì rỗng.
+    static func messageItems(_ message: String?) -> [RenderItem] {
+        guard let message, !message.allSatisfy(\.isWhitespace) else {
+            return []
+        }
+        let inset = PixelRect(
+            x: messageFrame.x + 48, y: messageFrame.y + 16, width: messageFrame.width - 96,
+            height: messageFrame.height - 32)
+        let block = TextBlock(
+            string: message, style: style(size: 120, weight: 700, color: .white, alignment: .center),
+            autoFit: AutoFit(mode: .shrink, minScale: 0.4), maxLines: 2)
+        return [.color(messageBand, frame: messageFrame), .text(block, frame: inset)]
+    }
+
+    // MARK: Hình Zoom
+
+    /// Khung nhỏ ở góc dưới phải.
+    static let inputCornerFrame = PixelRect(x: 1232, y: 620, width: 640, height: 360)
 
     /// Vàng hổ phách của ghi chú.
     static let amber = RGBA(red: 0xFF, green: 0xBF, blue: 0x00)
@@ -948,72 +1151,23 @@ public enum StageLayout {
             verticalAlignment: vertical, lineHeight: 1.15, letterSpacing: 0, stroke: .none, shadow: .none, box: .none)
     }
 
-    // MARK: Đếm ngược và thông báo
-
-    /// Khe Đồng hồ hiện lớn trên màn hình nhắc (menu Đồng hồ › Đếm ngược).
-    public static let countdownSlot = 1
-    /// Còn dưới số giây này thì chữ đếm ngược chuyển vàng.
-    public static let countdownWarning: Double = 120
-    /// Vùng đếm ngược: góc phải, dưới giờ thật, chồng lên góc phải vùng chữ trang (chữ trang canh trái).
-    static let countdownFrame = PixelRect(x: 1272, y: 96, width: 600, height: 150)
-    /// Dải thông báo: ngang đáy màn hình, nổi trên mọi chữ.
-    static let messageFrame = PixelRect(x: 0, y: 860, width: 1920, height: 220)
-    static let red = RGBA(red: 0xFF, green: 0x45, blue: 0x3A)
-    static let yellow = RGBA(red: 0xFF, green: 0xD6, blue: 0x0A)
-    static let messageBand = RGBA(red: 0xC0, green: 0x1C, blue: 0x28)
-
-    /// Màu chữ đếm ngược theo số giây còn lại (đã làm tròn lên như chữ hiện): trắng, vàng dưới 2 phút, đỏ khi hết.
-    public static func countdownColor(_ value: Double) -> RGBA {
-        let shown = value.rounded(.up)
-        if shown <= 0 {
-            return red
-        }
-        return shown < countdownWarning ? yellow : .white
-    }
-
-    /// Chữ đếm ngược lớn. Chỉ hiện khi Đồng hồ là đếm ngược và đã chạy (đang chạy hoặc tạm dừng giữa chừng); Đặt lại
-    /// là ẩn.
-    static func countdownText(_ timer: TimerState?, now: Date) -> RenderItem? {
-        guard let timer, timer.countsDown, timer.isRunning || timer.accumulated > 0 else {
-            return nil
-        }
-        let value = timer.value(at: now)
-        let string = DynamicText.duration(value, roundingUp: true)
-        guard !string.isEmpty else {
-            return nil
-        }
-        let block = TextBlock(
-            string: string,
-            style: style(
-                size: 132, weight: 700, color: countdownColor(value), alignment: .right,
-                fontFamily: SceneResolver.monospacedDigitFontFamily),
-            autoFit: AutoFit(mode: .shrink, minScale: 0.5), maxLines: 1)
-        return .text(block, frame: countdownFrame)
-    }
-
-    /// Dải đỏ và chữ trắng lớn của thông báo; không có thông báo thì rỗng.
-    static func messageItems(_ message: String?) -> [RenderItem] {
-        guard let message, !message.allSatisfy(\.isWhitespace) else {
-            return []
-        }
-        let inset = PixelRect(
-            x: messageFrame.x + 48, y: messageFrame.y + 16, width: messageFrame.width - 96,
-            height: messageFrame.height - 32)
-        let block = TextBlock(
-            string: message, style: style(size: 88, weight: 700, color: .white, alignment: .center),
-            autoFit: AutoFit(mode: .shrink, minScale: 0.4), maxLines: 2)
-        return [.color(messageBand, frame: messageFrame), .text(block, frame: inset)]
-    }
-
     /// Khoảng hở giữa vùng chữ trang kế và vùng phụ đề trên màn hình nhắc.
     static let captionGap: Double = 16
 
     /// Khối chữ của một vùng. `above` là vùng phụ đề: vùng chữ bị cắt đáy để nằm trên nó (nhường chỗ cho phụ đề).
-    static func text(_ string: String, _ region: Region, above caption: PixelRect? = nil) -> RenderItem {
-        let block = TextBlock(string: string, style: region.style, autoFit: region.autoFit, maxLines: region.maxLines)
-        var frame = region.frame
+    /// `rightOf` bớt bề rộng để chừa khung hình Zoom ở góc.
+    static func text(
+        _ string: String, _ region: Region, above caption: PixelRect? = nil, layout: Layout = Layout(),
+        avoiding corner: PixelRect? = nil
+    ) -> RenderItem {
+        let block = TextBlock(
+            string: string, style: layout.style(region), autoFit: region.autoFit, maxLines: region.maxLines)
+        var frame = layout.frame(region)
         if let caption {
             frame.height = min(frame.height, max(0, caption.y - captionGap - frame.y))
+        }
+        if let corner, frame.y + frame.height > corner.y, frame.x + frame.width > corner.x {
+            frame.width = max(0, corner.x - captionGap - frame.x)
         }
         return .text(block, frame: frame)
     }
