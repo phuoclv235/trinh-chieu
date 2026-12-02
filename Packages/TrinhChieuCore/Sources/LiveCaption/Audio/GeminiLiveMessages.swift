@@ -121,6 +121,7 @@ public struct GeminiLiveDecoder: Sendable {
     private let session: String
     private var utterance = 0
     private var utteranceStart: TimeInterval?
+    private var continuity = TranscriptContinuity()
     /// Đếm tin hỏng, cho bảng của người trực.
     public private(set) var malformed = 0
 
@@ -135,6 +136,7 @@ public struct GeminiLiveDecoder: Sendable {
             utterance += 1
             utteranceStart = nil
         }
+        continuity.abandon()
     }
 
     /// - Parameter time: giây từ đầu phiên dịch lúc nhận tin (cùng mốc với ``CaptionSession``).
@@ -198,23 +200,36 @@ public struct GeminiLiveDecoder: Sendable {
             if isFinal {
                 utterance += 1
                 utteranceStart = nil
+                continuity.abandon()
             }
             return nil
         }
         if text.count > Self.maxTextLength {
             text = String(text.suffix(Self.maxTextLength))
         }
+        let label = GeminiLiveMessages.language(fromCode: fields["languageCode"] as? String)
+        let smoothed: TranscriptContinuity.Output?
+        if isFinal {
+            smoothed = continuity.final(text, language: label, at: time)
+        } else {
+            smoothed = continuity.interim(text, language: label, at: time)
+        }
+        let id = UUID(hashing: "gemini-live:\(session):\(utterance)")
         let start = utteranceStart ?? time
-        utteranceStart = start
-        let segment = TranscriptSegment(
-            id: UUID(hashing: "gemini-live:\(session):\(utterance)"),
-            language: GeminiLiveMessages.language(fromCode: fields["languageCode"] as? String), text: text,
-            isFinal: isFinal, startTime: start, endTime: max(time, start))
         if isFinal {
             utterance += 1
             utteranceStart = nil
         }
-        return segment
+        // Cả chữ chỉ lặp lời trước: bỏ, lời vẫn mở (hoặc đã đóng nếu là đoạn chốt).
+        guard let smoothed else { return nil }
+        if !isFinal { utteranceStart = start }
+        var output = smoothed.text
+        if output.count > Self.maxTextLength {
+            output = String(output.suffix(Self.maxTextLength))
+        }
+        return TranscriptSegment(
+            id: id, language: smoothed.language, text: output, isFinal: isFinal, startTime: start,
+            endTime: max(time, start))
     }
 
     /// Ít nhất một nửa số chữ cái là chữ Latinh (gồm chữ có dấu tiếng Việt); không có chữ cái thì coi là có.

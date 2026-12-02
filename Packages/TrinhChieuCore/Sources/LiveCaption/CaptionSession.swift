@@ -285,13 +285,27 @@ public actor CaptionSession {
         return segment
     }
 
+    /// Tiếng đệm (khoá so khớp: bỏ dấu, hoa thường, dấu câu) của tiếng Việt và tiếng Anh.
+    static let fillerWords: Set<String> = [
+        "a", "o", "u", "e", "um", "uhm", "umm", "uh", "uhh", "ah", "ahh", "oh", "er", "erm", "eh", "hm", "hmm", "mm",
+        "ha", "uhhuh",
+    ]
+
+    /// Mọi từ của `text` đều là tiếng đệm (hoặc không có từ nào).
+    static func isFiller(_ text: String) -> Bool {
+        TextWords.pieces(text).map(TextWords.key).allSatisfy { $0.isEmpty || fillerWords.contains($0) }
+    }
+
+    /// Cụm chốt sớm ngắn hơn ngần này từ, chưa hết câu, thì gộp với cụm sau trước khi dịch (thử trên Mac 2026-12-02).
+    static let minChunkWords = 4
+
     /// Đưa kết quả của lớp chốt sớm vào bộ gom câu: mỗi cụm thành một câu ngay (trừ địa chỉ Kinh Thánh còn dở).
     private func absorb(_ outputs: [DraftStabilizer.Output]) {
         for output in outputs {
             switch output {
             case .commit(let segment):
                 incoming += assembler.add(labelled(segment))
-                incoming += assembler.closeChunk()
+                incoming += assembler.closeChunk(minWords: Self.minChunkWords)
             case .revise(let id, let text):
                 revisions.append((id, text))
             }
@@ -528,6 +542,12 @@ public actor CaptionSession {
     }
 
     /// Xoá khung, hàng chờ, ngữ cảnh; huỷ lời gọi dịch đang chạy. Số liệu thống kê giữ nguyên.
+    /// Đổi người nói (người trực bấm khi trao mic): câu sau không mang ngữ cảnh và phong cách nói của người trước.
+    /// Câu đang dịch, phụ đề trên màn giữ nguyên. Hai chiều thì mỗi ngôn ngữ vốn đã có ngữ cảnh riêng.
+    public func newSpeaker() {
+        history = [:]
+    }
+
     public func reset() {
         dropWork()
         composer = CaptionComposer(layout: configuration.layout, glossary: glossary)
@@ -591,6 +611,8 @@ public actor CaptionSession {
     }
 
     private func process(_ unit: SourceUnit) async {
+        // Câu chỉ có tiếng đệm ("ờ", "à", "um"): không dịch, khỏi ra một câu vô nghĩa (Phuoc 2026-12-02).
+        guard !Self.isFiller(unit.text) else { return }
         let generation = self.generation
         processingUnitID = unit.id
         defer { processingUnitID = nil }

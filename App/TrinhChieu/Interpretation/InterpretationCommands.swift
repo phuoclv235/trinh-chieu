@@ -30,8 +30,13 @@ struct InterpretationCommands: Commands {
                         set: { environment.send(.setCaptionsVisible(target, $0)) }))
             }
             Divider()
+            Button("Người nói mới (trao mic)") {
+                controller.newSpeaker()
+            }
+            .keyboardShortcut("n", modifiers: [.command, .option, .control])
+            .disabled(!controller.isRunning)
             Button(controller.eventContext.isEmpty ? "Bối cảnh buổi nhóm…" : "Bối cảnh buổi nhóm (đã có)…") {
-                controller.askEventContext()
+                controller.askEventContext(environment)
             }
             Divider()
             Button("Đặt khoá Gemini…") {

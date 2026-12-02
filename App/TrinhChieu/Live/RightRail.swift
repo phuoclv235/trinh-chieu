@@ -4,7 +4,7 @@ import RenderEngine
 import SwiftUI
 
 /// Cột phải của chế độ Trực tiếp (mẫu `design/live.html`, `.right`): xem trước hai đầu ra, luồng tín hiệu với các
-/// nút xoá lớp, đồng hồ giờ thật.
+/// nút xoá lớp, khối Phiên dịch, đồng hồ giờ thật.
 struct LiveRightRail: View {
     var body: some View {
         ScrollView {
@@ -14,6 +14,8 @@ struct LiveRightRail: View {
                 OutputPreviewCard(role: .stage)
                 Hairline()
                 SignalFlowBlock()
+                Hairline()
+                InterpretationBlock()
                 Hairline()
                 LiveClockBlock()
             }
