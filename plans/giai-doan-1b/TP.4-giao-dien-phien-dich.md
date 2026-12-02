@@ -25,7 +25,13 @@ Mẫu `design/translation.html` và `design/settings-translation.html` làm trư
 | Bảng, chi phí | Chưa có | Một dòng nhỏ khi mở rộng bảng: "Buổi này: khoảng 0,04 USD" | Phuoc cần biết tiền đang chạy |
 | Bảng, đèn "đang gửi tiếng" | Mức âm có, đèn gửi chưa tách | Chấm nhỏ cạnh mức âm sáng khi tiếng đang rời máy | TP.2 mục riêng tư |
 
-**TP.4m** (Sonnet 5.5, nửa ngày): sửa hai tệp mẫu đúng năm điểm trên, chụp lại ảnh ở 1280, 1512, 1920, không đổi gì khác. PR 2 **không** phụ thuộc TP.4m trừ ba dòng cuối của bảng (làm sau khi duyệt, trong PR 3). PR 3 chờ TP.4m được duyệt.
+**Phuoc duyệt mẫu TP.4m ngày 2026-12-02 ("đồng ý 3", PR #84), kèm ba điểm đã quyết** (chi tiết ở `design/README.md` mục TP.4m):
+
+1. Danh sách dịch vụ **hiện tên nhà cung cấp** (ví dụ Gemini, Claude) để bạn biết tiếng và chữ đi đâu. Hệ quả cho mã: tên hiển thị của nhà cung cấp nằm cùng chỗ với bộ chuyển đổi của nó, thêm nhà cung cấp là thêm một mục, không sửa chữ rải rác.
+2. Đèn gửi tiếng là chấm **kèm chữ "Đang gửi"** khi tiếng thật sự rời máy, vòng rỗng "Không gửi" ở mọi trạng thái khác; khi bảng thu gọn chỉ còn chấm; tên nguồn tiếng bị cắt thì có chú giải khi rê chuột.
+3. Nhãn **"Đã sửa" tự mất sau 10 giây**, nền chỉ nháy **một lần**; dòng bị sửa lần nữa trong 10 giây thì đếm lại, không nháy thêm quá một lần mỗi giây.
+
+**TP.4m** (Sonnet 5.5, nửa ngày): sửa hai tệp mẫu đúng năm điểm trên, chụp lại ảnh ở 1280, 1512, 1920, không đổi gì khác. PR 2 **không** phụ thuộc TP.4m trừ ba dòng cuối của bảng (làm sau khi duyệt, trong PR 3). PR 3 chờ PR #84 của mẫu merge vào `main`.
 
 ## 3. PR 1 (Linux): lõi thuần
 
