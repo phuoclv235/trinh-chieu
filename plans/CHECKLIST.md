@@ -140,7 +140,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [ ] **TP.3b Chốt câu sớm, nhận ngôn ngữ và bộ dịch** (theo kết quả TP.0 2026-12-02: Haiku dịch 0,8 đến 1,6 giây; Gemini chốt câu sau 10 đến 30 giây nên phải tự chốt sớm từ bản nháp). Linux, hai PR. *Sẵn sàng, làm ngay:* [đặc tả](giai-doan-1b/TP.3b-chot-som-va-bo-dich.md)
 - [ ] TP.4 Giao diện phiên dịch. Mac. *Sau TP.2, TP.3b*
 - [ ] TP.5 Phụ đề lên đầu ra. Mac. *Sau TP.4, TZ.1 PR 2*
-- [ ] TP.6 Phụ đề gốc của Zoom. Linux. *Sau TP.3b*
+- [ ] TP.6 Phụ đề gốc của Zoom. Linux, 2 ngày. Đặc tả: `plans/giai-doan-1b/TP.6-phu-de-goc-cua-zoom.md`. *Sau TP.3b PR 2*
 - [ ] TA.1 Gợi ý câu Kinh Thánh khi nghe lời giảng (đề xuất 18; dùng lại TP.1, TP.2). *Sau TP.2*
 - [ ] TA.2 Trợ lý soạn: chia trang lời bài hát, dựng chương trình từ văn bản (giai đoạn 7 gốc). *Chờ đặc tả; làm sau phiên dịch*
 - [ ] Phần AI còn lại của giai đoạn 7: tìm theo nghĩa, dò theo lời hát, ĐC17 ghi nhịp chuyển trang
