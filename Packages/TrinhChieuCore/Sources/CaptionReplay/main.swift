@@ -4,8 +4,10 @@
 //
 // Vào: tệp JSONL, mỗi dòng một TranscriptSegment (không có tệp thì đọc stdin).
 // Ra: JSONL các khung phụ đề trên stdout (mỗi lần khung đổi, kèm giây), bảng thống kê trên stderr.
+// `--sse <vi|en|src>`: thay vào đó in đúng luồng SSE một người xem trang điện thoại nhận (TP.7).
 // Không đưa bản chép lời của buổi nhóm thật vào repo.
 
+import CaptionWeb
 import Foundation
 import LiveCaption
 import Scripture
@@ -13,7 +15,8 @@ import Scripture
 let usage = """
     Cách dùng: caption-replay [--targets vi,en] [--mode machine|interleaved]
                               [--translator echo|table:<tệp json>|delay:<giây>]
-                              [--bible <thư mục bibles>] [--glossary <tệp json>] [tệp.jsonl]
+                              [--bible <thư mục bibles>] [--glossary <tệp json>] [--sse vi|en|src]
+                              [tệp.jsonl]
     """
 
 func fail(_ message: String) -> Never {
@@ -30,6 +33,7 @@ struct Options {
     var bible: URL?
     var glossary: URL?
     var input: URL?
+    var sse: WebLanguage?
 }
 
 func parseOptions(_ arguments: [String]) -> Options {
@@ -58,6 +62,11 @@ func parseOptions(_ arguments: [String]) -> Options {
             options.bible = URL(fileURLWithPath: value())
         case "--glossary":
             options.glossary = URL(fileURLWithPath: value())
+        case "--sse":
+            guard let language = WebLanguage(rawValue: value()) else {
+                fail("--sse chỉ nhận vi, en hoặc src.")
+            }
+            options.sse = language
         case "-h", "--help":
             print(usage)
             exit(0)
@@ -232,6 +241,23 @@ let encoder = JSONEncoder()
 encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
 var lastFrame = CaptionFrame()
 
+// Trang phụ đề (TP.7): một người xem nối từ đầu; lời gốc lấy từ các đoạn đã chốt, giữ 2 câu gần nhất như khung.
+let hub = CaptionBroadcastHub(clock: clock)
+var viewer: CaptionBroadcastHub.Subscription?
+var originals: [CaptionLine] = []
+if let language = options.sse, case .subscribed(let subscription) = await hub.subscribe(language: language) {
+    viewer = subscription
+    await hub.setStatus(.live)
+}
+
+/// In các sự kiện SSE đang chờ của người xem.
+@MainActor func printSSE() async {
+    guard let viewer else { return }
+    for event in await hub.takePending(viewer) {
+        FileHandle.standardOutput.write(Data(event.sse.utf8))
+    }
+}
+
 /// Một nhịp 0,25 giây: thả lời gọi tới hạn, cho chúng chạy, rồi tick và ghi khung nếu đổi.
 @MainActor func step(to seconds: TimeInterval) async {
     clock.set(origin.addingTimeInterval(seconds))
@@ -240,6 +266,11 @@ var lastFrame = CaptionFrame()
     let frame = await session.frame()
     guard frame != lastFrame else { return }
     lastFrame = frame
+    if viewer != nil {
+        await hub.update(frame: frame)
+        await printSSE()
+        return
+    }
     var lines: [String: [String]] = [:]
     for (language, captionLines) in frame.lines { lines[language.rawValue] = captionLines.map(\.text) }
     if let data = try? encoder.encode(ReplayFrame(t: (seconds * 1000).rounded() / 1000, lines: lines)) {
@@ -256,12 +287,23 @@ for segment in segments {
     now = max(now, segment.endTime)
     clock.set(origin.addingTimeInterval(now))
     await session.ingest(segment)
+    if viewer != nil, segment.isFinal {
+        originals.append(CaptionLine(id: segment.id, text: segment.text, origin: .passthrough, readyAt: clock.now))
+        originals = Array(originals.suffix(2))
+        await hub.update(original: originals)
+        await printSSE()
+    }
     await step(to: now)
 }
 // Chạy thêm 15 giây giả cho câu cuối và các lời gọi còn dở.
 for _ in 0..<60 {
     now += 0.25
     await step(to: now)
+}
+
+if viewer != nil {
+    await hub.setStatus(.ended)
+    await printSSE()
 }
 
 let stats = await session.stats

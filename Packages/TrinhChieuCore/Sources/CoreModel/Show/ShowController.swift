@@ -289,6 +289,10 @@ public enum IgnoreReason: Sendable, Equatable {
             guard var audio = state.audio else {
                 return .ignored(.nothingLive)
             }
+            // TR.1: vị trí không phải số hữu hạn (từ remote hay tệp hỏng) thì bỏ qua, không để mốc phát vô cực.
+            guard position.isFinite else {
+                return .ignored(.notLiveable)
+            }
             audio.offset = max(0, position)
             audio.startedAt = now
             state.audio = audio
@@ -336,16 +340,21 @@ public enum IgnoreReason: Sendable, Equatable {
         log.record(ServiceLogEvent(at: now, type: .audioPlay, itemID: autoPlayItemID, mediaID: mediaID))
     }
 
-    /// Mờ dần rồi để lớp trống; `fade` không dương hoặc đang tạm dừng thì cắt ngay. Không đụng hàng chờ.
+    /// Thời lượng mờ dần âm thanh tối đa.
+    static let maxAudioFade: TimeInterval = 60
+
+    /// Mờ dần rồi để lớp trống; `fade` không dương, không hữu hạn hoặc đang tạm dừng thì cắt ngay. Không đụng hàng
+    /// chờ.
     private func fadeOutAudio(_ fade: Double) {
         guard var audio = state.audio else {
             return
         }
-        guard fade > 0, !audio.isPaused else {
+        guard fade.isFinite, fade > 0, !audio.isPaused else {
             state.audio = nil
             return
         }
-        let until = clock.now.addingTimeInterval(fade)
+        // TR.1: thời lượng mờ quá lớn (remote gửi sai) cũng phải kết thúc trong một phút.
+        let until = clock.now.addingTimeInterval(min(fade, Self.maxAudioFade))
         audio.fadeOutUntil = min(audio.fadeOutUntil ?? until, until)
         state.audio = audio
     }
@@ -671,6 +680,12 @@ public enum IgnoreReason: Sendable, Equatable {
     private func clearAll() -> CommandResult {
         let hasAudio = state.audio != nil || !state.audioQueue.isEmpty
         guard !state.layers.isEmpty || state.live != nil || !state.captions.frame.isEmpty || hasAudio else {
+            // Lớp cuối vừa xoá có mờ dần mà còn đang mờ: F1 vẫn phải cắt ngay (TD.3), dù không còn gì để xoá.
+            if let clear = state.lastClear, state.isFadingOut(clear.layer, at: clock.now) {
+                state.lastClear = nil
+                pendingTransition = .cut
+                publish()
+            }
             return .ignored(.nothingLive)
         }
         // F1 cắt ngay cả hình (TD.3), tiếng và hàng chờ (T1.18).

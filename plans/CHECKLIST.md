@@ -87,7 +87,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] T1.15 PR 1 (lõi): lệnh tắt tiếng media cho F4, tên sách đầy đủ khi nhập Kinh Thánh (#58). [Đặc tả](giai-doan-1b/T1.15-sua-sau-nghiem-thu.md)
 - [ ] T1.15 PR 2 (Mac, đợt 1): F4 và dòng Âm thanh, xoá bài hát trong ứng dụng, chỉ báo khung hình khi đứng yên, các mục giao diện mức thấp
 - [ ] **Mảng Độ bền khi trình chiếu (TR)**, [kế hoạch](do-ben/README.md). Quy tắc khi code (mục 5 của kế hoạch) áp cho mọi PR từ 2026-12-01
-  - [ ] TR.1 Hàng rào trong CI: Thread Sanitizer, bộ thử lệnh ngẫu nhiên, cấm `try!` và `fatalError` trong đường trình chiếu. Linux, 2 ngày. *Sẵn sàng:* [đặc tả](do-ben/TR.1-hang-rao-ci.md)
+  - [x] TR.1 Hàng rào trong CI: Thread Sanitizer, bộ thử lệnh ngẫu nhiên, cấm `try!` và `fatalError` trong đường trình chiếu. [Đặc tả](do-ben/TR.1-hang-rao-ci.md). PR #70: bộ thử lệnh tìm ra 2 lỗi (tua âm thanh tới vô cực, mờ dần vô cực), TSan báo `Mutex` trên Linux (thay bằng khoá `NSLock`); job `tsan`, workflow `fuzz-dem` hằng đêm (chạy tay được sau khi merge)
   - [ ] TR.2 Sổ trạng thái buổi nhóm, khôi phục đúng trang sau crash dưới 3 giây, chế độ an toàn. PR 1 lõi (Linux), PR 2 ghép Mac. 3 đến 4 ngày. *Sẵn sàng:* [đặc tả](do-ben/TR.2-so-trang-thai-va-khoi-phuc.md)
   - [ ] TR.3 Màn chắn giữ khung cuối và tự mở lại. Mac, 4 ngày. *Đề xuất, chờ Phuoc chọn phương án (mục 7)*
   - [ ] TR.4 Giám sát treo và nhật ký sự cố cục bộ. Mac, 3 ngày. *Chờ đặc tả*
@@ -132,7 +132,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 
 - [x] TP.1m Mẫu giao diện phiên dịch (#37, #39); TP.1 Lõi phụ đề (#40, #46); TP.3a Phiên phụ đề và công cụ chạy lại (#49, #50)
 - [ ] TP.0 Bản thử đo chọn nhà cung cấp. Công cụ `SpeechProbe` **xong (#63)**: Soniox, Deepgram, Speechmatics (thay Google Chirp vì chỉ có gRPC), Gemini Live; dịch bằng Claude Haiku, Sonnet. Phuoc đã gửi 2 bản ghi (Anh 53 s, Việt 51 s) và lưu khoá Gemini, Anthropic. *Đang chờ phiên Mac chạy đo*; kết quả vào `docs/ket-qua-ban-thu-phien-dich.md`
-- [ ] TP.7 PR 1 (lõi, Linux) Trang phụ đề trên điện thoại: bộ phát SSE, giao thức, bộ đọc HTTP, trang; không phụ thuộc nhà cung cấp. *Sẵn sàng:* [đặc tả](giai-doan-1b/TP.7-trang-phu-de-dien-thoai.md)
+- [ ] TP.7 PR 1 (lõi, Linux) Trang phụ đề trên điện thoại: bộ phát SSE, giao thức, bộ đọc HTTP, trang; không phụ thuộc nhà cung cấp. [Đặc tả](giai-doan-1b/TP.7-trang-phu-de-dien-thoai.md). **Mở PR** (target `CaptionWeb`, `docs/giao-thuc-phu-de-web.md`, `caption-replay --sse`)
 - [ ] TP.7 PR 2 (Mac, đợt 4): tầng mạng, mã QR, ghép vào phiên dịch
 - [ ] TP.2 Thu tiếng và nhận dạng. Mac. *Sau TP.0*
 - [ ] TP.3b Bộ chuyển đổi dịch. Linux. *Sau TP.0*
@@ -161,7 +161,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1 ► TR.1 (đang làm) ► TP.7 lõi ► TR.2 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
+Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1 ► TP.7 lõi (mở PR) ► TR.2 lõi ► TD.8 ► TD.5 ► (TP.3b, TP.6 chen vào khi TP.0 có kết luận) ► TD.4 ► TD.6 ► TD.7
 Chuỗi Mac:    đợt 1 ► đợt 2 ► đợt 3 ► đợt 4 (đợt nào đủ điều kiện trước thì chạy trước)
 ```
 

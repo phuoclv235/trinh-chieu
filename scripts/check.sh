@@ -2,13 +2,14 @@
 # Kiểm cục bộ cho TrinhChieu.
 #   scripts/check.sh --quick   mọi máy: định dạng, build và test gói TrinhChieuCore
 #   scripts/check.sh --full    chỉ macOS: --quick + gói TrinhChieuMedia + XcodeGen + xcodebuild build test cho App
+#   scripts/check.sh --tsan    mọi máy: test TrinhChieuCore dưới Thread Sanitizer (TR.1), bỏ test đo thời gian
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
 
 mode="${1:-}"
-if [[ "$mode" != "--quick" && "$mode" != "--full" ]]; then
-  echo "Cách dùng: scripts/check.sh --quick | --full" >&2
+if [[ "$mode" != "--quick" && "$mode" != "--full" && "$mode" != "--tsan" ]]; then
+  echo "Cách dùng: scripts/check.sh --quick | --full | --tsan" >&2
   exit 64
 fi
 
@@ -37,7 +38,20 @@ lint_swift() {
   find Packages App -name '*.swift' -not -path '*/.build/*' -print0 | xargs -0 swift format lint --strict
 }
 
+# TSan làm chậm 5 đến 15 lần: chỉ chạy test (không đo thời gian), bộ thử lệnh ngẫu nhiên giảm còn 2 hạt giống.
+if [[ "$mode" == "--tsan" ]]; then
+  step "Test TrinhChieuCore dưới Thread Sanitizer" env TRINHCHIEU_FUZZ_LIMIT=2 \
+    swift test --package-path Packages/TrinhChieuCore --sanitize=thread --skip PerformanceTests
+  echo
+  echo "=== Tóm tắt ($mode) ==="
+  printf '%s\n' "${results[@]}"
+  exit "$failed"
+fi
+
 step "Định dạng (swift format lint)" lint_swift
+# TR.1: cấm try!, fatalError, ép mở `!` trong mã chạy thật; kèm test tự kiểm của chính kịch bản.
+step "Cấm mã tự sập (lint-do-ben)" scripts/lint-do-ben.sh
+step "Test tự kiểm lint-do-ben" scripts/tests/lint-do-ben-test.sh
 step "Build TrinhChieuCore" swift build --package-path Packages/TrinhChieuCore
 # Test đo hiệu năng (tên suite có "PerformanceTests") đo thời gian thật, nên chạy riêng, tuần tự, sau các test
 # khác: chạy chung thì các test nặng tranh CPU và luồng chính của nhau, số đo lệch và test hẹn giờ trễ.
@@ -47,6 +61,34 @@ replay_sample() {
     Packages/TrinhChieuCore/Tests/LiveCaptionTests/Fixtures/phien-mau.jsonl >/dev/null
 }
 step "Phát lại phụ đề mẫu (caption-replay)" replay_sample
+# TR.1: tệp JSONL hỏng (dòng cắt cụt, sai kiểu, rác) không được làm sập công cụ. Thoát bình thường đều đạt
+# (0, hoặc 64 khi báo dòng hỏng); mã từ 128 trở lên (sập vì tín hiệu: 134, 139...) là lỗi.
+replay_broken() {
+  swift run --package-path Packages/TrinhChieuCore caption-replay --targets vi,en \
+    Packages/TrinhChieuCore/Tests/LiveCaptionTests/Fixtures/phien-hong.jsonl >/dev/null 2>&1
+  local status=$?
+  if [[ $status -ge 128 ]]; then
+    echo "caption-replay thoát mã $status với tệp hỏng (sập?)" >&2
+    return 1
+  fi
+}
+step "Phát lại phụ đề tệp hỏng (caption-replay)" replay_broken
+# TP.7: luồng SSE một người xem trang điện thoại nhận từ tệp mẫu phải khớp ảnh chụp văn bản. Thiếu ảnh chụp thì
+# in luồng ra log (giữa hai dòng SNAPSHOT) để chép vào Fixtures.
+replay_sse() {
+  local expected=Packages/TrinhChieuCore/Tests/CaptionWebTests/Fixtures/sse-vi.txt
+  local actual
+  actual=$(swift run --package-path Packages/TrinhChieuCore caption-replay --targets vi,en --sse vi \
+    Packages/TrinhChieuCore/Tests/LiveCaptionTests/Fixtures/phien-mau.jsonl 2>/dev/null) || return 1
+  if [[ ! -f "$expected" ]]; then
+    echo "SNAPSHOT sse-vi BẮT ĐẦU"
+    printf '%s\n' "$actual"
+    echo "SNAPSHOT sse-vi KẾT THÚC"
+    return 1
+  fi
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$expected")")
+}
+step "Luồng SSE trang phụ đề (caption-replay --sse)" replay_sse
 step "Test TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --skip PerformanceTests
 step "Test hiệu năng TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --filter PerformanceTests \
   --no-parallel

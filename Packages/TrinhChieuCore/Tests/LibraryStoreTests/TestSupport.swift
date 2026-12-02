@@ -1,6 +1,5 @@
 import CoreModel
 import Foundation
-import Synchronization
 
 @testable import LibraryStore
 
@@ -28,10 +27,10 @@ struct TemporaryDirectory: ~Copyable {
 
 /// Đồng hồ giả: trả mốc giờ cố định, test tự đẩy tới.
 final class FakeClock: Sendable {
-    private let current: Mutex<Date>
+    private let current: LockedValue<Date>
 
     init(_ start: Date = Date(timeIntervalSince1970: 1_795_000_000)) {
-        current = Mutex(start)
+        current = LockedValue(start)
     }
 
     var now: Date {
