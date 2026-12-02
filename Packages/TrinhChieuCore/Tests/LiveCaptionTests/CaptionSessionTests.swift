@@ -367,6 +367,27 @@ struct CaptionSessionTests {
         #expect(lines.last?.text == "[en] Cau hai. Cau ba. Cau bon.")
     }
 
+    @Test("Dồn ứ qua một lần đổi trang: không gộp câu khác bối cảnh trang (TP.8)")
+    func backlogKeepsSlides() async {
+        let harness = SessionHarness { $0.maxConcurrentTranslations = 1 }
+        let first = SlideContext(current: ["Ân điển của Đức Chúa Trời"], language: .vietnamese, revision: 1)
+        let second = SlideContext(current: ["Đức tin và việc làm"], language: .vietnamese, revision: 2)
+        await harness.translator.set(.hold, for: "Câu một")
+        await harness.session.update(slideContext: first)
+        for (index, text) in ["Câu một.", "Câu hai.", "Câu ba.", "Câu bốn.", "Câu năm."].enumerated() {
+            if index == 3 { await harness.session.update(slideContext: second) }
+            harness.clock.set(Double(index) + 1)
+            await harness.session.ingest(segment(text, Double(index), Double(index) + 1))
+        }
+        await harness.settle(held: 1)
+        await harness.translator.release("Câu một")
+        await harness.settle()
+        let requests = await harness.translator.requests
+        // Lúc thả: bốn câu chờ, gộp "hai, ba"; "bốn" khác trang nên đứng riêng, sau đó dưới ngưỡng thì không gộp.
+        #expect(requests.map(\.text) == ["Câu một.", "Câu hai. Câu ba.", "Câu bốn.", "Câu năm."])
+        #expect(requests.map(\.slide?.revision) == [1, 1, 2, 2])
+    }
+
     @Test("Dồn ứ dưới ngưỡng: không gộp")
     func backlogBelowThreshold() async {
         let harness = SessionHarness { $0.maxConcurrentTranslations = 1 }

@@ -742,7 +742,10 @@ public actor CaptionSession {
         var units = jobs[index].units
         var words = TextWords.pieces(request.text).count
         var end = index + 1
-        while end < jobs.count, jobs[end].isWaiting, jobs[end].first.language == request.source {
+        // Chỉ gộp câu cùng bối cảnh trang (TP.8): câu hai bên một lần đổi trang không dịch chung bối cảnh trang cũ.
+        while end < jobs.count, case .waiting(let next) = jobs[end].state, next.source == request.source,
+            next.slide == request.slide
+        {
             let count = jobs[end].units.reduce(0) { $0 + TextWords.pieces($1.text).count }
             guard words + count <= configuration.backlogMergeWords else { break }
             units += jobs[end].units
