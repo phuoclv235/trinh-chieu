@@ -38,6 +38,10 @@ public enum CaptionStyle: String, Sendable, Hashable, Codable, CaseIterable {
     case outline
     /// "Khối": ô than chì 85% phủ đúng vùng phụ đề của Cảnh đầu ra, lề 4%; dàn trên màn LED như một mô-đun.
     case block
+    /// "Hai cột" (Phuoc duyệt 2026-12-02, mẫu `design/captions-two-way.html`): trái tiếng Việt, phải tiếng Anh, mỗi
+    /// cột chỉ bản dịch sang ngôn ngữ của cột, khối tối bo góc trong vùng phụ đề, dòng mới nhất ở đáy. Bỏ qua ngôn
+    /// ngữ riêng của nơi đó.
+    case columns
 }
 
 /// Trạng thái phụ đề trực tiếp trong ``ShowState``. Mặc định: tắt, không nơi nào hiện.
@@ -74,6 +78,12 @@ public struct CaptionState: Sendable, Equatable {
     /// Kiểu phụ đề của `target`.
     public func style(for target: OutputTarget) -> CaptionStyle {
         style[target] ?? .band
+    }
+
+    /// Các dòng của cột tiếng Việt và cột tiếng Anh trên `target` (kiểu Hai cột); rỗng khi nơi đó tắt phụ đề.
+    public func columns(for target: OutputTarget) -> (vietnamese: [String], english: [String]) {
+        guard visible.contains(target) else { return ([], []) }
+        return (frame.lines(for: "vi"), frame.lines(for: "en"))
     }
 
     /// Các dòng phụ đề sẽ hiện trên `target`: rỗng khi nơi đó tắt phụ đề hoặc không có dòng cho ngôn ngữ của nó.

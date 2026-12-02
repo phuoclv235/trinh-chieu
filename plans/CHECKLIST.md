@@ -47,6 +47,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-02 | "Hiện tại đã có chức năng xem bối cảnh slide dịch chưa" | TP.8 PR 1 (lõi) đã có; thread Mac nối vào app trong PR #107 (bộ dịch nhận chữ trang đang chiếu, trang kế, ghi chú) |
 | 2026-12-02 | "Bổ sung tính năng chiếu lời bài hát song ngữ" | Đề xuất 19; giao thread bố cục LED làm mẫu cho Phuoc duyệt rồi code. Cách tạm cho sự kiện: gõ dòng tiếng Anh dưới dòng tiếng Việt |
 | 2026-12-02 | "Có bộ đếm ngược và thông báo cho màn nhắc chiếu ngược" | Bản tối giản trên lõi TD.5 (thread Mac): menu Đồng hồ và ⌘K đặt phút giây, Bắt đầu, Tạm dừng (⌃⌘T), Đặt lại; chữ lớn góc phải màn hình nhắc, vàng dưới 2 phút, đỏ và đếm âm khi hết giờ. Thông báo một dòng (⌃⌘M, Gửi, Xoá) thành dải đỏ đáy màn hình nhắc, không bao giờ lên LED hay Zoom |
+| 2026-12-02 | "Các chương trình của tôi sẽ chủ yếu trong bối cảnh hội thánh và mục vụ Tin lành. Các thành phần tham dự là khách từ US, Singapore... Và người Việt ở Sài gòn"; "Khi đang dịch thì tự lưu nội dung nói để tạo ra bối cảnh của buổi nói chuyện để dịch sát hơn."; "Ok, final phần dịch" | PR #111: lời nhắc Tin Lành mặc định (Bản Truyền Thống 1925, tiếng Anh quốc tế), ô "Bối cảnh buổi nhóm" trong menu Phiên dịch (vào lời nhắc có lưu đệm), ngữ cảnh 8 câu trong 3 phút, tự ghi lời ra `Tài liệu/TrinhChieu/Phiên dịch`. Phạm vi phiên dịch chốt; tóm tắt định kỳ để sau sự kiện |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 

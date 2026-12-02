@@ -108,12 +108,22 @@ struct TranslationPromptTests {
         #expect(withContext.user == "TRANSLATE\nXin chào")
     }
 
-    @Test("Ngữ cảnh chỉ giữ tối đa 3 câu gần nhất")
+    @Test("Bối cảnh buổi nhóm: rỗng thì không có khối, có chữ thì gộp khoảng trắng và cắt giới hạn")
+    func eventBlock() {
+        #expect(TranslationPrompt.event("  \n \n") == "")
+        let block = TranslationPrompt.event("Chủ đề: Ân điển\n\n  Diễn giả:   Mục sư Lee  ")
+        #expect(block.hasPrefix("\n\nEVENT ("))
+        #expect(block.hasSuffix("Chủ đề: Ân điển\nDiễn giả: Mục sư Lee"))
+        let long = TranslationPrompt.event(String(repeating: "ж", count: 5_000))
+        #expect(long.filter { $0 == "ж" }.count == TranslationPrompt.eventLimit)
+    }
+
+    @Test("Ngữ cảnh chỉ giữ tối đa 8 câu gần nhất")
     func contextLimited() {
-        let request = TranslationRequest(
-            text: "Năm", source: .vietnamese, target: .english, context: ["Một", "Hai", "Ba", "Bốn"])
+        let context = ["Một", "Hai", "Ba", "Bốn", "Năm", "Sáu", "Bảy", "Tám", "Chín"]
+        let request = TranslationRequest(text: "Mười", source: .vietnamese, target: .english, context: context)
         let user = TranslationPrompt.make(request).user
-        #expect(!user.contains("Một") && user.contains("Hai\nBa\nBốn"))
+        #expect(!user.contains("Một") && user.contains("Hai\nBa\nBốn\nNăm\nSáu\nBảy\nTám\nChín"))
     }
 
     @Test("Xuống dòng trong chữ nguồn bị gộp: không giả được nhãn, TRANSLATE luôn là khối cuối")
