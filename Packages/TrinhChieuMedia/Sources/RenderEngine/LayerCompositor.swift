@@ -66,6 +66,17 @@ struct ResolvedLayer {
     var hasVideo: Bool { commands.contains { $0.hasVideo } }
 }
 
+/// Khe của bộ trộn: theo `key` (mã vùng của Cảnh đầu ra, TB.3) khi có, để một cảnh có nhiều lớp cùng loại (hai
+/// vùng nền, hai vùng nguồn vào, ảnh và mảng màu); không có `key` thì theo loại lớp như trước.
+enum SlotKey: Hashable {
+    case kind(LayerKind)
+    case region(UUID)
+
+    init(_ layer: RenderLayer) {
+        self = layer.key.map(SlotKey.region) ?? .kind(layer.kind)
+    }
+}
+
 /// Bộ trộn lớp của một đầu ra: mỗi `LayerKind` một `LayerSlot`, vẽ dưới lên trên, hoà tan theo lớp.
 ///
 /// Theo đặc tả T1.6, một cảnh có tối đa một lớp cho mỗi `LayerKind` (chuyển cảnh theo từng loại lớp).
@@ -84,7 +95,9 @@ final class LayerCompositor {
     /// Tài nguyên khung video của lần `encode` đang ghi, giữ tới khi GPU dựng xong.
     private var retainedFrames: [AnyObject] = []
 
-    private var slots: [LayerKind: LayerSlot<LayerTarget, ResolvedLayer>] = [:]
+    private var slots: [SlotKey: LayerSlot<LayerTarget, ResolvedLayer>] = [:]
+    /// Loại lớp của từng khe, để xếp khe đang biến mất vào đúng tầng.
+    private var slotKinds: [SlotKey: LayerKind] = [:]
     private var scene: RenderScene?
     private var intermediates: [any MTLTexture] = []
     private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "LayerCompositor")
@@ -128,25 +141,28 @@ final class LayerCompositor {
     func update(scene: RenderScene, targetSize: CGSize, time: Double) {
         self.scene = scene
         let layout = CanvasLayout(canvasSize: scene.canvasSize.cgSize, targetSize: targetSize)
-        var present: Set<LayerKind> = []
+        var present: Set<SlotKey> = []
         var pending = false
         for layer in scene.layers {
-            if !present.insert(layer.kind).inserted {
-                logger.warning("Cảnh có hai lớp \(layer.kind.rawValue, privacy: .public): chỉ vẽ lớp sau")
+            let key = SlotKey(layer)
+            if !present.insert(key).inserted {
+                logger.warning("Cảnh có hai lớp \(layer.kind.rawValue, privacy: .public) cùng khe: chỉ vẽ lớp sau")
             }
+            slotKinds[key] = layer.kind
             let source = LayerTarget(layer: layer, scale: Double(layout.scale))
-            slots[layer.kind, default: LayerSlot()].update(
+            slots[key, default: LayerSlot()].update(
                 source: source,
                 spec: scene.transition,
                 time: time
             ) { resolve($0, canvas: scene.canvasSize, layout: layout) }
-            if slots[layer.kind]?.target.source != source { pending = true }
+            if slots[key]?.target.source != source { pending = true }
         }
         hasPendingLayers = pending
-        for kind in slots.keys where !present.contains(kind) {
-            slots[kind]?.update(source: nil, spec: scene.transition, time: time) { _ in nil }
-            if slots[kind]?.isIdle == true {
-                slots[kind] = nil
+        for key in slots.keys where !present.contains(key) {
+            slots[key]?.update(source: nil, spec: scene.transition, time: time) { _ in nil }
+            if slots[key]?.isIdle == true {
+                slots[key] = nil
+                slotKinds[key] = nil
             }
         }
     }
@@ -170,8 +186,8 @@ final class LayerCompositor {
         }
         var steps: [Step] = []
         var used = 0
-        for kind in drawOrder(scene) {
-            guard let slot = slots[kind] else { continue }
+        for key in drawOrder(scene) {
+            guard let slot = slots[key] else { continue }
             switch slot.plan(at: time) {
             case .nothing:
                 continue
@@ -407,7 +423,20 @@ final class LayerCompositor {
                 bounds: shape.insetBy(dx: -softness - 1, dy: -softness - 1),
                 targetSize: targetSize)
         }
-        return MaskParams(rect: rect, radius: radius, opacity: opacity)
+        return MaskParams(rect: rect, radius: radius, opacity: opacity, adjust: Self.adjust(effects.colorAdjust))
+    }
+
+    /// Chỉnh màu cho shader, kẹp trong khoảng của ``LookFilters``; số không hữu hạn thì về mặc định.
+    static func adjust(_ color: ColorAdjust?) -> SIMD3<Float>? {
+        guard let color else { return nil }
+        func clamp(_ value: Double, _ fallback: Double, _ range: ClosedRange<Double>) -> Float {
+            Float(value.isFinite ? min(max(value, range.lowerBound), range.upperBound) : fallback)
+        }
+        return SIMD3(
+            clamp(color.brightness, 0, LookFilters.brightnessRange),
+            clamp(color.contrast, 1, LookFilters.contrastRange),
+            clamp(color.saturation, 1, LookFilters.saturationRange)
+        )
     }
 
     /// Vẽ viền (nếu có) trên lớp, nằm trong mép vùng.
@@ -517,21 +546,28 @@ final class LayerCompositor {
     }
 
     /// Thứ tự vẽ: theo thứ tự lớp trong cảnh; lớp đang biến mất chen vào theo thứ tự của `LayerKind`.
-    private func drawOrder(_ scene: RenderScene) -> [LayerKind] {
-        var order = scene.layers.map(\.kind)
+    private func drawOrder(_ scene: RenderScene) -> [SlotKey] {
+        var order = scene.layers.map(SlotKey.init)
         let rank = Dictionary(uniqueKeysWithValues: LayerKind.allCases.enumerated().map { ($1, $0) })
-        for kind in LayerKind.allCases where slots[kind] != nil && !order.contains(kind) {
-            let position = order.firstIndex { (rank[$0] ?? 0) > (rank[kind] ?? 0) } ?? order.count
-            order.insert(kind, at: position)
+        func level(_ key: SlotKey) -> Int {
+            slotKinds[key].flatMap { rank[$0] } ?? 0
         }
-        var seen: Set<LayerKind> = []
+        // Khe đang biến mất (không còn trong cảnh): chen vào theo tầng của loại lớp, thứ tự ổn định.
+        let leaving = slots.keys.filter { !order.contains($0) }.sorted { level($0) < level($1) }
+        for key in leaving {
+            let position = order.firstIndex { level($0) > level(key) } ?? order.count
+            order.insert(key, at: position)
+        }
+        var seen: Set<SlotKey> = []
         return order.filter { seen.insert($0).inserted }
     }
 
     /// Màu phần thừa khi tỉ lệ khung vẽ khác tỉ lệ màn: màu nền của lớp `background` đang hiện nếu là màu
     /// phủ kín, không thì đen. Lớp nền đang hoà tan thì phần thừa cũng chuyển màu theo cùng nhịp.
     func letterboxColor(at time: Double) -> RGBA {
-        guard let slot = slots[.background] else { return .black }
+        let background = scene.flatMap { $0.layers.first { $0.kind == .background } }
+        let key = background.map(SlotKey.init) ?? .kind(.background)
+        guard let slot = slots[key] else { return .black }
         switch slot.plan(at: time) {
         case .nothing:
             return .black

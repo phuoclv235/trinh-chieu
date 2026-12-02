@@ -165,6 +165,7 @@ extension AppEnvironment {
         case .unpinBackground: unpinBackground()
         case .quickSlot(let index): runQuickSlot(index)
         case .toggleMediaPanel: return false
+        case .look(let index): switchLook(at: index)
         }
         return true
     }

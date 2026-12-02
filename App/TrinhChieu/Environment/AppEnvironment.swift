@@ -205,6 +205,27 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         mediaLocator.update(from: nil)
     }
 
+    /// Bật, tắt Kinh Thánh song ngữ: `code` là bản hiện dưới bản đang chiếu (ví dụ `kjv`), `nil` là một bản. Trang
+    /// Kinh Thánh đang chiếu dựng lại ngay.
+    func setBilingualTranslation(_ code: String?) {
+        settings.value.bilingualTranslation = code
+        content?.bilingualTranslation = code
+        if let live = show?.state.live {
+            show?.send(.contentDidChange(ids: [live.slideID]))
+        }
+        contentRevision &+= 1
+    }
+
+    /// Bản tiếng Anh để làm bối cảnh dịch câu Kinh Thánh: bản song ngữ đang chọn nếu là tiếng Anh, không thì `kjv`,
+    /// không thì bản tiếng Anh đầu tiên đã mở.
+    var englishTranslationCode: String? {
+        let english = translations.filter { $0.language.lowercased().hasPrefix("en") }
+        if let chosen = settings.value.bilingualTranslation, english.contains(where: { $0.code == chosen }) {
+            return chosen
+        }
+        return english.first { $0.code == "kjv" }?.code ?? english.first?.code
+    }
+
     /// Đọc lại danh sách bản dịch Kinh Thánh và đăng ký các bản mở được cho nguồn nội dung.
     func loadTranslations() async {
         guard let bible, let content else { return }
@@ -223,6 +244,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         }
         translations = opened
         openedTranslations = byCode
+        content.bilingualTranslation = settings.value.bilingualTranslation
         let current = settings.value.defaultTranslation
         if !opened.contains(where: { $0.code == current }) {
             settings.value.defaultTranslation = opened.first?.code

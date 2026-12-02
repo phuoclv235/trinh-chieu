@@ -37,12 +37,29 @@ enum TestVideo {
         }
     }
 
+    /// Ghi tệp mẫu. Runner macOS ảo đôi khi không mở được bộ mã hoá H.264 (AVFoundation -11800, VideoToolbox
+    /// -12905): thử lại một lần, rồi dùng Motion JPEG (mã hoá bằng CPU, luôn có), để test không đỏ vì máy chạy.
     static func write(to url: URL) async throws {
+        var lastError: (any Error)?
+        for codec in [AVVideoCodecType.h264, .h264, .jpeg] {
+            try? FileManager.default.removeItem(at: url)
+            do {
+                try await write(to: url, codec: codec)
+                return
+            } catch {
+                lastError = error
+                try await Task.sleep(for: .milliseconds(200))
+            }
+        }
+        throw lastError ?? CocoaError(.fileWriteUnknown)
+    }
+
+    private static func write(to url: URL, codec: AVVideoCodecType) async throws {
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         let input = AVAssetWriterInput(
             mediaType: .video,
             outputSettings: [
-                AVVideoCodecKey: AVVideoCodecType.h264,
+                AVVideoCodecKey: codec,
                 AVVideoWidthKey: size.width,
                 AVVideoHeightKey: size.height,
             ]

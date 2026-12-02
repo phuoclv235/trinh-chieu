@@ -60,19 +60,41 @@ import Scripture
 
     // MARK: - Bản dịch
 
-    /// Thêm hoặc thay một bản dịch; xoá đệm Kinh Thánh của mã đó.
+    /// Mã bản dịch thứ hai khi chiếu Kinh Thánh song ngữ (ví dụ `kjv`): câu của bản này hiện dưới câu của bản
+    /// đang chiếu. `nil`, trùng bản đang chiếu hoặc chưa mở: chiếu một bản như cũ. Đổi giá trị thì xoá đệm Kinh
+    /// Thánh; người gọi gửi `ShowCommand.contentDidChange` để màn dựng lại.
+    public var bilingualTranslation: String? {
+        didSet {
+            guard oldValue != bilingualTranslation else { return }
+            cache = cache.filter { $0.value.translation == nil }
+        }
+    }
+
+    /// Thêm hoặc thay một bản dịch; xoá đệm Kinh Thánh của mã đó (cả mọi chuỗi Kinh Thánh nếu là bản song ngữ).
     public func register(_ translation: BibleTranslation) {
         let code = Self.key(translation.info.code)
         translations[code] = translation
-        cache = cache.filter { $0.value.translation != code }
+        let secondary = bilingualTranslation.map(Self.key)
+        cache = cache.filter { $0.value.translation != code && ($0.value.translation == nil || secondary != code) }
         reportedProblems.removeAll()
+    }
+
+    /// Chữ các câu của địa chỉ `reference` trong bản dịch `code` đã mở, nối bằng dấu cách (bối cảnh cho bộ dịch).
+    /// `nil` khi chưa mở bản dịch, không hiểu địa chỉ hoặc không tra được.
+    public func verseText(_ reference: String, translation code: String) -> String? {
+        guard let translation = translations[Self.key(code)], case .reference(let parsed) = parser.parse(reference),
+            let verses = try? translation.verses(parsed), !verses.isEmpty
+        else { return nil }
+        return verses.map { $0.text.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+            .joined(separator: " ")
     }
 
     /// Bỏ một bản dịch (ví dụ khi xoá khỏi thư viện); xoá đệm Kinh Thánh của mã đó.
     public func unregisterTranslation(code: String) {
         let code = Self.key(code)
         translations[code] = nil
-        cache = cache.filter { $0.value.translation != code }
+        let secondary = bilingualTranslation.map(Self.key)
+        cache = cache.filter { $0.value.translation != code && ($0.value.translation == nil || secondary != code) }
         reportedProblems.removeAll()
     }
 
@@ -252,7 +274,13 @@ import Scripture
             return nil
         }
         let options = ScriptureLayoutOptions(settings: theme.scripture)
-        let slides = builder.slides(for: parsed, verses: verses, translation: translation.info, options: options)
+        var secondary: [Verse] = []
+        if let second = bilingualTranslation.map(Self.key), second != key, let other = translations[second] {
+            // Bản thứ hai lỗi hay thiếu câu: chiếu bản chính như cũ, không làm hỏng trang.
+            secondary = (try? other.verses(parsed)) ?? []
+        }
+        let slides = builder.slides(
+            for: parsed, verses: verses, translation: translation.info, options: options, secondary: secondary)
         let place = ReferenceFormatter.format(parsed.ranges, catalog: builder.catalog, dash: "–")
         let title = "\(place) (\(translation.info.displayAbbreviation))"
         let sequence = SlideSequence(
