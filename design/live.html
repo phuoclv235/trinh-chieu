@@ -6,7 +6,7 @@
 <title>Trực tiếp · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"], ["editing", "Đang sửa ở cửa sổ riêng"], ["m-follow", "Media: nền theo trang"], ["m-overlay", "Media: có lớp phủ"], ["m-dest-ov", "Media: công tắc Lớp phủ"], ["m-zoom", "Media: Nguồn Zoom trên nền"], ["m-focus", "Media: nhận phím"], ["m-peek", "Media: ⌥ xem trước"], ["m-drag", "Media: kéo lên thẻ trang"], ["m-audio", "Media: nhạc đang phát"], ["m-hidden", "Media: ẩn khung"], ["m-resize", "Media: đang kéo vạch chia"]];</script>
+<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["tr-listening", "Phiên dịch: đang nghe"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"], ["editing", "Đang sửa ở cửa sổ riêng"], ["m-follow", "Media: nền theo trang"], ["m-overlay", "Media: có lớp phủ"], ["m-dest-ov", "Media: công tắc Lớp phủ"], ["m-zoom", "Media: Nguồn Zoom trên nền"], ["m-focus", "Media: nhận phím"], ["m-peek", "Media: ⌥ xem trước"], ["m-drag", "Media: kéo lên thẻ trang"], ["m-audio", "Media: nhạc đang phát"], ["m-hidden", "Media: ẩn khung"], ["m-resize", "Media: đang kéo vạch chia"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Dàn trang riêng của màn Trực tiếp: ba cột, cột phải cố định 320 px */
@@ -662,7 +662,7 @@
     fr.querySelector(".cap")?.remove();
     const show = programCaption && (trState === "listening" || trState === "holding") && root.getAttribute("data-state") !== "rehearsal";
     fr.classList.toggle("has-cap", show);
-    if (show) fr.insertAdjacentHTML("beforeend", `<div class="cap cap--b"><p class="cap__text"><span class="cap__run">${esc(trState === "holding" ? C.segments[5].vi : C.segments[2].vi + "\n" + C.segments[3].vi)}</span></p></div>`);
+    if (show) fr.insertAdjacentHTML("beforeend", `<div class="cap cap--b"><p class="cap__text"><span class="cap__run">${esc(trState === "holding" ? C.segments[5].vi : C.segments[3].vi + "\n" + C.segments[4].vi)}</span></p></div>`);
   }
   function stageCaption() { return `<div class="stage-render__cap"><span>Phụ đề · Tiếng Anh</span>${esc(C.held.en)}</div>`; }
   TC_TR.wire($("#tr-host"), (act, out, on) => {

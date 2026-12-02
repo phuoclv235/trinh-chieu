@@ -23,6 +23,8 @@ enum LiveKey: Equatable, Sendable {
     case redo
     /// `⌫`, `⌦`: bỏ mục đang chọn khỏi chương trình buổi nhóm.
     case delete
+    /// `F5`: bật, tắt Nguồn Zoom làm nền (TZ.3).
+    case toggleZoomSource
 }
 
 enum LiveKeyMap {
@@ -39,6 +41,7 @@ enum LiveKeyMap {
     static let f2: UInt16 = 120
     static let f3: UInt16 = 99
     static let f4: UInt16 = 118
+    static let f5: UInt16 = 96
     static let z: UInt16 = 6
     static let backspace: UInt16 = 51
     static let forwardDelete: UInt16 = 117
@@ -62,6 +65,7 @@ enum LiveKeyMap {
         case f2: return .clearText
         case f3: return .clearBackground
         case f4: return .clearAudio
+        case f5: return .toggleZoomSource
         case backspace, forwardDelete: return .delete
         default: return nil
         }

@@ -452,10 +452,10 @@ svg.i--xl { width: 28px; height: 28px; stroke-width: 1.25; }
 .stage-render__note { left: 2.5cqw; right: 2.5cqw; top: 51.25cqw; font-size: 1.875cqw; color: #f0b454; }
 
 /* ---------- Luồng tín hiệu: nút và lớp ---------- */
-.flow { display: grid; grid-template-columns: 136px 1fr 112px; height: 148px; }
-.flow__col { display: grid; grid-template-rows: repeat(3, 44px); gap: 8px; }
+.flow { display: grid; grid-template-columns: 136px 1fr 112px; height: 200px; }
+.flow__col { display: grid; grid-template-rows: repeat(4, 44px); gap: 8px; }
 .flow__col--out { grid-template-rows: repeat(2, 60px); padding-top: 10px; }
-.wires { width: 100%; height: 148px; overflow: visible; }
+.wires { width: 100%; height: 200px; overflow: visible; }
 .wire { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .wire.is-on { stroke: var(--accent); stroke-dasharray: 4 2; animation: flow 1.2s linear infinite; }
 .wire.is-off { stroke: var(--line-strong); stroke-dasharray: 2 3; }
@@ -616,6 +616,16 @@ svg.i--xl { width: 28px; height: 28px; stroke-width: 1.25; }
 .cap-ref { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; padding: 0 5px; height: 17px; vertical-align: 1px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); font-size: var(--fs-11); color: var(--text-2); white-space: nowrap; }
 .cap-ref svg { width: 11px; height: 11px; }
 .cap-meta { display: flex; align-items: center; gap: var(--sp-2); margin-top: 3px; font-size: var(--fs-11); color: var(--text-3); }
+/* TP.4m: dòng vừa sửa nháy nền một lần (dùng màu accent-soft có sẵn), chi phí buổi này, đèn đang gửi tiếng */
+@keyframes fix-flash { from { background: var(--accent-soft); } to { background: transparent; } }
+.cap-row.is-fixed { border-radius: var(--r-xs); animation: fix-flash 1.6s var(--ease) 1; }
+html[data-shot] .cap-row.is-fixed { background: var(--accent-soft); }
+.cap-ref--fix { color: var(--accent); border-color: var(--accent); }
+.tr__cost { margin: 0; font-size: var(--fs-12); color: var(--text-3); }
+.tr__cost .num { color: var(--text-2); }
+.tr__src-end { margin-left: auto; display: inline-flex; align-items: center; gap: var(--sp-3); flex: none; }
+.tr__send { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; }
+.tr__send.is-on { color: var(--text-2); }
 .cap-meta.is-blocked { color: var(--text-3); }
 /* Thanh đếm mảnh: dòng đang giữ lại chờ lên màn */
 .hold { flex: 1 1 auto; height: 2px; border-radius: 1px; background: var(--line-strong); overflow: hidden; }
@@ -788,5 +798,11 @@ html[data-shot] .mockbar { display: none; }
 html[data-shot] *, html[data-shot] *::before, html[data-shot] *::after { animation: none !important; transition: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .lamp, .slide-card.is-live .slide-card__frame, .mcard.is-live .mcard__frame, .wire.is-on, .state-btn .lamp, .level i, .cap-stream * { animation: none !important; transition: none !important; }
+  .lamp, .slide-card.is-live .slide-card__frame, .mcard.is-live .mcard__frame, .wire.is-on, .state-btn .lamp, .level i, .cap-stream *, .cap-row.is-fixed { animation: none !important; transition: none !important; }
 }
+
+/* TZ.3 Nguồn Zoom: ảnh xem trước nhỏ khi rê chuột lên nút lớp (hiện cả khi chưa lên màn) */
+.node__peek { position: absolute; right: calc(100% + 8px); top: 50%; translate: 0 -50%; width: 176px; aspect-ratio: 16 / 9; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--bg-stage); box-shadow: var(--shadow-pop); overflow: hidden; opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease); z-index: 5; }
+.node:hover .node__peek, .node:focus-visible .node__peek { opacity: 1; }
+.node.is-late .lamp { background: var(--late); }
+.node.is-late .node__main span { color: var(--late); }

@@ -23,6 +23,8 @@ public final class RenderEngine {
     let cache: TextureCache
     let health: SourceHealth
     let videoPool: VideoPlayerPool
+    /// Nguồn vào (cửa sổ chụp, TZ.3).
+    let inputs: any InputFrameProvider
     private let mailboxes: [OutputRole: SceneMailbox<RenderScene>]
     /// Hộp thư riêng của bản xem trước: khi tập dượt, xem trước đổi còn đầu ra chính giữ nguyên (T1.8).
     private let previewMailboxes: [OutputRole: SceneMailbox<RenderScene>]
@@ -48,7 +50,8 @@ public final class RenderEngine {
     )
 
     /// Tạo thiết bị Metal dùng chung. Lỗi khi máy không có Metal. Tìm tệp media chỉ qua `mediaLocator`.
-    public init(mediaLocator: any MediaLocator) throws {
+    public init(mediaLocator: any MediaLocator, inputs: any InputFrameProvider = NoInputFrames()) throws {
+        self.inputs = inputs
         let gpu = try GPUContext()
         self.gpu = gpu
         pipelines = try Compositor(gpu: gpu)
@@ -99,6 +102,7 @@ public final class RenderEngine {
             pipelines: pipelines,
             cache: cache,
             video: videoPool,
+            inputs: inputs,
             mailbox: mailbox,
             frameRate: min(Self.outputFrameRate, Float(max(1, screen.maximumFramesPerSecond))),
             audible: true,
@@ -131,6 +135,7 @@ public final class RenderEngine {
             pipelines: pipelines,
             cache: cache,
             video: videoPool,
+            inputs: inputs,
             mailbox: mailbox,
             frameRate: Self.broadcastFrameRate,
             audible: false,
@@ -185,6 +190,7 @@ public final class RenderEngine {
                 pipelines: pipelines,
                 cache: cache,
                 video: videoPool,
+                inputs: inputs,
                 mailbox: mailbox,
                 frameRate: Self.previewFrameRate,
                 audible: false,

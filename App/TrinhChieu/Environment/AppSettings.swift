@@ -39,13 +39,16 @@ struct AppSettings: Codable, Equatable, Sendable {
     var outputCanvases: [String: PixelSize]
     /// Cửa sổ phát cho Zoom và phần mềm họp (TZ.1).
     var broadcastWindow: BroadcastWindowSettings
+    /// Nguồn Zoom: vùng cắt, cửa sổ đã chọn (TZ.3).
+    var zoomSource: ZoomSourceSettings
 
     init(
         libraryPath: String? = nil, outputAssignments: [OutputAssignment] = [], audioOutputDeviceID: String? = nil,
         defaultTranslation: String? = nil, advanceToNextItem: Bool = true, welcomeDismissed: Bool = false,
         paletteRecents: [PaletteItem] = [], paletteCommandUsage: [String: Int] = [:],
         outputLooks: [String: UUID] = [:], outputCanvases: [String: PixelSize] = [:],
-        broadcastWindow: BroadcastWindowSettings = BroadcastWindowSettings()
+        broadcastWindow: BroadcastWindowSettings = BroadcastWindowSettings(),
+        zoomSource: ZoomSourceSettings = ZoomSourceSettings()
     ) {
         self.libraryPath = libraryPath
         self.outputAssignments = outputAssignments
@@ -58,6 +61,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.outputLooks = outputLooks
         self.outputCanvases = outputCanvases
         self.broadcastWindow = broadcastWindow
+        self.zoomSource = zoomSource
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -78,6 +82,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         outputLooks = field(.outputLooks, defaults.outputLooks)
         outputCanvases = field(.outputCanvases, defaults.outputCanvases)
         broadcastWindow = field(.broadcastWindow, defaults.broadcastWindow)
+        zoomSource = field(.zoomSource, defaults.zoomSource)
     }
 
     /// Thư mục thư viện mặc định.

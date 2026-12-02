@@ -38,6 +38,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-02 | "1920" (màn điều khiển), "Duyệt A, giao diện có thể co giãn bề rộng các khung" | Mẫu T1.17 duyệt bố trí A (hai khung cạnh nhau) cho màn điều khiển 1920; B là dự phòng khi cửa sổ hẹp. Vạch co giãn giữa hai khung và mép hai cột bên (thêm vào mẫu và đặc tả T1.17 mục 3b). T1.17 PR 2, PR 3 và T1.18 PR 2 mở |
 | 2026-12-02 | "Tới đâu" (hỏi tiến độ bố cục LED), rồi "Tiến trình zoom, AI, rồi bố cục" | Thứ tự ưu tiên: Zoom, rồi phiên dịch AI, rồi bố cục LED. Mục 5: thứ tự các đợt Mac đổi thành 1, 4, 2; TB.2 không đưa lên trước |
 | 2026-12-02 | "đồng ý 3" (duyệt mẫu bổ sung phiên dịch TP.4m, PR #84) | Đồng ý cả ba đề xuất: hiện tên nhà cung cấp; đèn gửi tiếng có chữ "Đang gửi"; nhãn "Đã sửa" tự mất sau 10 giây, nền nháy một lần. Ghi vào đặc tả TP.4 mục 2 |
+| 2026-12-02 | "Chức năng dịch có thể đọc nội dung trên slide để hiểu bối cảnh, dịch nhanh và dự đoán trước nội dung dịch vì diễn giả sẽ chia sẻ theo nội dung slide. Còn riêng khi tương tác nói chuyện thì có thể không phụ thuộc nội dung slide" | TP.8 Dịch theo bối cảnh trang chiếu: bối cảnh trong lời nhắc, dịch sẵn dòng của trang, gợi ý từ vựng, tự nhận lúc nói tự do |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -96,7 +97,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
   - [ ] TR.6 Chịu lỗi tệp và thiết bị, cắm lại là chạy tiếp: PR 1 bộ tệp hỏng chuẩn và test (Linux, CI macOS); PR 2 Mac rà và sửa (thời hạn mở tệp, màn hình, thiết bị âm thanh, ổ thư viện). *Sẵn sàng:* [đặc tả](do-ben/TR.6-chiu-loi-tep-va-thiet-bi.md)
   - [ ] TR.7 Mượt khi Zoom đang họp (đo TZ.1: rớt 94 đến 127 khung mỗi phút khi Zoom chia sẻ Cửa sổ phát): thử 1280×720, ưu tiên camera ảo TZ.2, đo lại trên Mac mini M4. Mac, hội trường
   - [ ] TR.5 Chạy thử dài 3 đến 4 giờ dưới tải Zoom và Chrome. *Để sau theo lời Phuoc*
-- [ ] **T1.16 Tối ưu CPU lúc đứng yên** (thuộc mảng TR) (đo được 12,8 đến 16,1%, ngân sách 3%). Mac. *Chờ đặc tả*
+- [ ] **T1.16 Tối ưu CPU lúc đứng yên** (thuộc mảng TR) (đo được 12,8 đến 16,1%, ngân sách 3%). Mac, PR 1 đo tách phần, PR 2 sửa. *Sẵn sàng:* [đặc tả](do-ben/T1.16-toi-uu-cpu-luc-dung-yen.md)
 - [ ] T1.11a Nghiệm thu MVP trên Mac mini M4, 3 màn, đầu ra 4K, có Zoom và Chrome; một buổi nhóm thật. *Chờ Phuoc ở hội trường*
 - [ ] T1.13 Nhập Bản Hiệu Đính 2010. *Chờ tệp của Phuoc*
 
@@ -139,8 +140,9 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [ ] TP.7 PR 2 (Mac, đợt 4): tầng mạng, mã QR, ghép vào phiên dịch
 - [ ] TP.2 Thu tiếng và nhận dạng: Gemini Live sau lớp chốt sớm, bộ chuyển đổi thay được. PR 1 phần thuần (Linux) *Sẵn sàng sau TP.3b PR 1:* [đặc tả](giai-doan-1b/TP.2-thu-tieng-va-nhan-dang.md). PR 2 Mac (đợt 4)
 - [ ] **TP.3b Chốt câu sớm, nhận ngôn ngữ và bộ dịch** (theo kết quả TP.0 2026-12-02: Haiku dịch 0,8 đến 1,6 giây; Gemini chốt câu sau 10 đến 30 giây nên phải tự chốt sớm từ bản nháp). Linux, hai PR; PR 1 chia hai: **PR 1a lõi chốt sớm xong** PR #80 (`DraftStabilizer`, `LanguageGuesser`, `caption-replay --stats`; `stableFor` 0,6, `maxHold` 1,8 để đạt trễ trung vị dưới 1,5 giây), PR 1b nối vào `CaptionSession` và sửa dòng tại chỗ. [Đặc tả](giai-doan-1b/TP.3b-chot-som-va-bo-dich.md)
-- [ ] TP.4 Giao diện phiên dịch. [Đặc tả](giai-doan-1b/TP.4-giao-dien-phien-dich.md). PR 1 lõi trạng thái (Linux, sau TP.3b PR 1b), PR 2 bảng Phiên dịch (Mac, đợt 4), PR 3 tab Cài đặt (Mac). **TP.4m mẫu bổ sung** (Sonnet 5.5, nửa ngày: hai dịch vụ hai khoá, ô mã Zoom, dòng sửa, chi phí, đèn gửi tiếng): **Phuoc duyệt 2026-12-02** (PR #84)
+- [ ] TP.4 Giao diện phiên dịch. [Đặc tả](giai-doan-1b/TP.4-giao-dien-phien-dich.md). PR 1 lõi trạng thái (Linux, sau TP.3b PR 1b), PR 2 bảng Phiên dịch (Mac, đợt 4), PR 3 tab Cài đặt (Mac). **TP.4m (mẫu bổ sung năm điểm) xong, Phuoc duyệt 2026-12-02 ("đồng ý 3": giữ tên nhà cung cấp trong danh sách, đèn gửi tiếng có chữ "Đang gửi", nhãn "Đã sửa" tự mất sau 10 giây)** (PR #84, `design/README.md` mục TP.4m)
 - [ ] TP.5 Phụ đề lên đầu ra. [Đặc tả](giai-doan-1b/TP.5-phu-de-len-dau-ra.md). PR 1 lõi nhịp và dòng ổn định (Linux, sau TP.3b PR 1b), PR 2 bộ đệm hình dòng chữ, đo dưới tải (Mac, đợt 4, sau TP.4 PR 2)
+- [ ] **TP.8 Dịch theo bối cảnh trang chiếu** (Phuoc 2026-12-02). [Đặc tả](giai-doan-1b/TP.8-dich-theo-boi-canh-trang-chieu.md): bối cảnh trang trong lời nhắc dịch và tự nhận lúc nói tự do (PR 1, Linux), dịch sẵn dòng của trang (PR 2, Linux), nối ứng dụng và gợi ý từ vựng cho bộ nhận dạng (PR 3, Mac). Sau TP.3b PR 2
 - [ ] TP.6 Phụ đề gốc của Zoom. Linux, 2 ngày. Đặc tả: `plans/giai-doan-1b/TP.6-phu-de-goc-cua-zoom.md`. *Sau TP.3b PR 2*
 - [ ] TA.1 Gợi ý câu Kinh Thánh khi nghe lời giảng (đề xuất 18; dùng lại TP.1, TP.2). *Sau TP.2*
 - [ ] TA.2 Trợ lý soạn: chia trang lời bài hát, dựng chương trình từ văn bản (giai đoạn 7 gốc). *Chờ đặc tả; làm sau phiên dịch*

@@ -6,7 +6,7 @@
 <title>Cài đặt phiên dịch · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["testing", "Đang nghe thử"], ["key-fail", "Khoá không đúng"], ["editing", "Sửa một mục"], ["confirm", "Hỏi trước khi xoá"], ["deleted", "Đã xoá, Hoàn tác"]];</script>
+<script>window.MOCK_STATES = [["testing", "Đang nghe thử"], ["key-fail", "Khoá không đúng"], ["zoom-ok", "Zoom: đã nối"], ["zoom-bad", "Zoom: mã bị từ chối"], ["zoom-wait", "Zoom: đang kiểm"], ["key-new", "Chưa có khoá"], ["editing", "Sửa một mục"], ["confirm", "Hỏi trước khi xoá"], ["deleted", "Đã xoá, Hoàn tác"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Cửa sổ Cài đặt đặt giữa nền mẫu; khung cửa sổ ở ui.css (.settings). Chỉ dàn trang riêng của tab Phiên dịch. */
@@ -26,6 +26,15 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
 .gl-foot .btn:last-child { margin-left: auto; }
 .result { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; }
 .result.is-late { color: var(--late); }
+.form-hint { margin: calc(var(--sp-1) * -1) 0 var(--sp-2); font-size: var(--fs-12); color: var(--text-3); }
+.form-hint--foot { margin: var(--sp-2) 0 0; }
+.form-hint .num { color: var(--text-2); }
+.form-sub { padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.form-sub span { margin-left: 6px; font-weight: var(--fw-regular); color: var(--text-3); }
+.form-group + .form-group { margin-top: var(--sp-3); }
+.saved { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); }
+.zoom-priv { display: inline-flex; align-items: flex-start; gap: 8px; font-size: var(--fs-12); font-weight: var(--fw-regular); color: var(--text-3); }
+.zoom-priv svg { margin-top: 2px; flex: none; }
 .key { font-family: var(--font-num); letter-spacing: 0.06em; }
 .hold-val { width: 46px; text-align: right; font-family: var(--font-num); font-size: var(--fs-12); color: var(--text-2); }
 </style>
@@ -74,13 +83,36 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
 
     <section aria-labelledby="g-svc">
       <h2 class="form-title" id="g-svc">Dịch vụ</h2>
+      <p class="form-hint">Hai việc khác nhau, mỗi việc một dịch vụ và một khoá. Tiếng chỉ rời máy khi phiên dịch đang bật và có tiếng nói.</p>
       <div class="form-group">
-        <div class="form-row"><span class="form-row__label"><b>Dịch vụ nhận dạng và dịch</b><span>Tiếng được gửi lên dịch vụ đám mây chỉ khi phiên dịch đang bật</span></span>
-          <span class="form-row__control"><select class="select" style="width:250px" aria-label="Dịch vụ"><option>Google Cloud · nhận dạng và dịch</option><option>Dịch vụ khác…</option></select></span></div>
+        <div class="form-sub">Nhận dạng tiếng nói <span>tiếng thành chữ</span></div>
+        <div class="form-row"><span class="form-row__label"><b>Dịch vụ</b><span>Nhận tiếng từ nguồn tiếng, trả lời gốc theo từng câu</span></span>
+          <span class="form-row__control"><select class="select" style="width:250px" aria-label="Dịch vụ nhận dạng tiếng nói"><option>Gemini</option><option>Speechmatics</option></select></span></div>
         <div class="form-row"><span class="form-row__label"><b>Khoá API</b><span>Lưu trong Chuỗi khoá của macOS, không lưu trong thư viện</span></span>
-          <span class="form-row__control"><span class="search" style="width:250px"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><input class="key" type="password" value="sk-live-0000000000003f9a" aria-label="Khoá API"></span></span></div>
-        <div class="form-row"><span class="form-row__label"><b>Kết nối</b><span id="svc-note">Ước chi phí: khoảng 1,40 USD cho mỗi giờ phiên dịch hai chiều</span></span>
-          <span class="form-row__control"><span class="result" id="svc-result"><i class="lamp is-ok"></i>Đã kết nối · trễ <span class="num">420 ms</span></span><button class="btn btn--sm" id="check">Kiểm tra kết nối</button></span></div>
+          <span class="form-row__control" id="key-asr"></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Kết nối</b><span id="note-asr"></span></span>
+          <span class="form-row__control"><span class="result" id="res-asr"></span><button class="btn btn--sm" data-check="asr">Kiểm tra kết nối</button></span></div>
+      </div>
+      <div class="form-group">
+        <div class="form-sub">Dịch <span>chữ sang ngôn ngữ kia</span></div>
+        <div class="form-row"><span class="form-row__label"><b>Dịch vụ</b><span>Dịch từng câu, giữ nguyên các câu Kinh Thánh đã chọn bản dịch</span></span>
+          <span class="form-row__control"><select class="select" style="width:250px" aria-label="Dịch vụ dịch"><option>Claude</option></select></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Khoá API</b><span>Lưu trong Chuỗi khoá của macOS, không lưu trong thư viện</span></span>
+          <span class="form-row__control" id="key-tr"></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Kết nối</b><span id="note-tr"></span></span>
+          <span class="form-row__control"><span class="result" id="res-tr"></span><button class="btn btn--sm" data-check="tr">Kiểm tra kết nối</button></span></div>
+      </div>
+      <p class="form-hint form-hint--foot">Cộng hai dịch vụ: khoảng <span class="num">1,40 USD</span> mỗi giờ phiên dịch hai chiều, tính từ buổi đo gần nhất.</p>
+    </section>
+
+    <section aria-labelledby="g-zoom">
+      <h2 class="form-title" id="g-zoom">Zoom</h2>
+      <div class="form-group">
+        <div class="form-row"><span class="form-row__label"><b>Mã API phụ đề của Zoom</b><span>Trong cuộc họp: Phụ đề (CC) → Dùng dịch vụ của bên thứ ba → Sao chép mã API</span></span>
+          <span class="form-row__control"><span class="search" style="width:250px"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><input class="key" id="zoom-code" placeholder="Dán mã vào đây" aria-label="Mã API phụ đề của Zoom" autocomplete="off" spellcheck="false"></span><button class="btn btn--sm" id="zoom-paste">Dán</button></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Trạng thái</b><span id="zoom-note"></span></span>
+          <span class="form-row__control"><span class="result" id="zoom-res"></span></span></div>
+        <div class="form-row form-row--note"><span class="form-row__label"><span class="zoom-priv"><svg class="i i--sm" aria-hidden="true"><use href="#i-lock"/></svg>Mã chỉ dùng cho cuộc họp này. Hệ thống không lưu mã: thoát ứng dụng hoặc hết cuộc họp là mất, lần sau bạn dán mã mới.</span></span></div>
       </div>
     </section>
 
@@ -148,6 +180,31 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
     $("#gl-count").textContent = `${rows.length + 72} mục`;
     TC.fill($("#gl-body"));
   }
+  // Hai dịch vụ: mỗi dịch vụ một khoá (đã lưu thì chỉ ghi "Đã lưu" + Thay khoá, không hiện lại khoá), một kết quả kiểm, một dòng ước chi phí
+  const keyBox = (id, label) => `<span class="search" style="width:250px"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><input class="key" type="password" placeholder="Dán khoá API" aria-label="${label}" autocomplete="off"></span>`;
+  const keySaved = (label) => `<span class="saved"><i class="lamp is-ok" style="animation:none"></i>Đã lưu</span><button class="btn btn--sm" data-newkey aria-label="Thay ${label}">Thay khoá</button>`;
+  function renderSvc(st) {
+    const bad = st === "key-fail", none = st === "key-new";
+    const defs = { asr: ["#key-asr", "khoá nhận dạng tiếng nói", "khoảng 0,85 USD mỗi giờ", "380 ms"], tr: ["#key-tr", "khoá dịch", "khoảng 0,55 USD mỗi giờ", "420 ms"] };
+    for (const k in defs) {
+      const [sel, label, cost, ms] = defs[k];
+      const isBad = bad && k === "tr", isNone = none && k === "tr";
+      $(sel).innerHTML = isNone || (opened[k] && !isBad) ? keyBox(k, label.replace("khoá", "Khoá API")) : isBad ? keyBox(k, label) : keySaved(label);
+      $("#res-" + k).className = "result" + (isBad ? " is-late" : "");
+      $("#res-" + k).innerHTML = isNone ? '<i class="lamp is-idle"></i>Chưa kiểm' : isBad ? '<i class="lamp is-late"></i>Khoá bị từ chối' : `<i class="lamp is-ok"></i>Đã kết nối · trễ <span class="num">${ms}</span>`;
+      $("#note-" + k).innerHTML = isBad ? "Kiểm tra lại khoá trong trang quản lý của dịch vụ rồi dán lại" : isNone ? "Dán khoá rồi bấm Kiểm tra kết nối. Ước chi phí hiện sau lần kiểm đầu" : `Ước chi phí: ${cost}, theo buổi gần nhất`;
+    }
+    TC.fill($("#g-svc").parentNode);
+  }
+  const opened = {};
+  // Mã Zoom: kiểm địa chỉ ngay khi dán, báo lý do nếu từ chối. Không lưu.
+  function renderZoom(st) {
+    const input = $("#zoom-code"), ok = st === "zoom-ok", bad = st === "zoom-bad", wait = st === "zoom-wait";
+    if (document.activeElement !== input) input.value = ok || wait ? "https://wmcc.zoom.us/closedcaption?id=…&seq=0" : bad ? "https://example.com/caption?id=1234" : "";
+    $("#zoom-res").className = "result" + (bad ? " is-late" : "");
+    $("#zoom-res").innerHTML = ok ? '<i class="lamp is-ok"></i>Đã nối · Zoom nhận phụ đề' : bad ? '<i class="lamp is-late"></i>Mã bị từ chối' : wait ? '<i class="lamp is-idle"></i>Đang kiểm mã…' : '<i class="lamp is-idle"></i>Chưa dán mã';
+    $("#zoom-note").textContent = ok ? "Phụ đề gửi vào cuộc họp khi nút Zoom trong bảng Phiên dịch bật" : bad ? "Địa chỉ này không phải của Zoom. Sao chép lại mã API trong cuộc họp rồi dán lại" : wait ? "Hệ thống đang gửi một dòng thử, tối đa 5 giây" : "Nút Zoom trong bảng Phiên dịch chỉ hiện sau khi dán mã";
+  }
   function apply() {
     const st = root.getAttribute("data-state") || "";
     rows = st === "deleted" ? GL.filter((r) => r[0] !== "Tiệc Thánh") : GL.slice();
@@ -156,10 +213,8 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
     $("#test").innerHTML = st === "testing" ? '<span class="num">Còn 3 giây</span>' : 'Nghe thử 5 giây';
     TC.fill($("#test").parentNode);
     $("#test-note").textContent = st === "testing" ? "Đang nghe thử: tiếng được phát lại ra tai nghe, không gửi đi đâu" : "Nói thử vào micro bục giảng, vạch phải lên tới giữa";
-    const fail = st === "key-fail";
-    $("#svc-result").className = "result" + (fail ? " is-late" : "");
-    $("#svc-result").innerHTML = fail ? '<i class="lamp is-late"></i>Khoá không đúng, dịch vụ từ chối' : '<i class="lamp is-ok"></i>Đã kết nối · trễ <span class="num">420 ms</span>';
-    $("#svc-note").textContent = fail ? "Kiểm tra lại khoá trong trang quản lý của dịch vụ rồi dán lại" : "Ước chi phí: khoảng 1,40 USD cho mỗi giờ phiên dịch hai chiều";
+    renderSvc(st);
+    renderZoom(st);
     $("#confirm").hidden = st !== "confirm";
     $("#toast-host").innerHTML = st === "deleted" ? `<div class="toast" role="status">Đã xoá "Tiệc Thánh"<button class="btn btn--sm" id="undo">Hoàn tác<span class="kbd kbd--bare">⌘Z</span></button></div>` : "";
     if (st === "deleted") $("#undo").onclick = () => setState("");
@@ -175,7 +230,13 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
   $("#cf-cancel").onclick = () => setState("");
   $("#cf-ok").onclick = () => setState("deleted");
   $("#test").onclick = () => { setState("testing"); setTimeout(() => setState(""), 5000); };
-  $("#check").onclick = () => setState("");
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-check]")) setState("");
+    const nk = e.target.closest("[data-newkey]");
+    if (nk) { const k = nk.parentNode.id.replace("key-", ""); opened[k] = true; renderSvc(root.getAttribute("data-state") || ""); }
+  });
+  $("#zoom-code").addEventListener("input", (e) => { const v = e.target.value.trim(); setState(!v ? "" : /^https:\/\/[\w.-]*zoom\.us\//.test(v) ? "zoom-ok" : "zoom-bad"); });
+  $("#zoom-paste").onclick = () => setState("zoom-ok");
   $("#hold").oninput = (e) => { const v = +e.target.value; e.target.style.setProperty("--v", (v / 5) * 100 + "%"); $("#hold-val").textContent = v === 0 ? "Lên ngay" : `${String(v).replace(".", ",")} giây`; };
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setState(""); });
   apply();
