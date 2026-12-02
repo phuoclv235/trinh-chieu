@@ -66,6 +66,29 @@ struct PreServiceLoopTests {
         #expect(PreServiceLoop.isLoop(presentation))
     }
 
+    @Test("Số giây riêng từng ảnh: mặc định 8 giây, kẹp 3 đến 120, không hữu hạn thì lấy số giây chung; video bỏ qua")
+    func perEntrySeconds() {
+        var custom = Self.image(1)
+        custom.seconds = 20
+        var short = Self.image(2)
+        short.seconds = 1
+        var long = Self.image(3)
+        long.seconds = 999
+        var broken = Self.image(4)
+        broken.seconds = .infinity
+        // Video bỏ qua số giây riêng: sang trang khi phát hết, số giây chỉ là trần chờ.
+        let video = PreServiceLoop.Entry(mediaID: "b00000000002", kind: .video, duration: 42, seconds: 15)
+        let entries = [Self.image(0), custom, short, long, broken, video]
+        let (presentation, warnings) = Self.build(entries)
+        let slides = presentation.groups.flatMap(\.slides)
+        let seconds = slides.prefix(5).compactMap { $0.autoAdvance?.after }
+        let expected: [Double] = [8, 20, 3, 120, 8]
+        #expect(seconds == expected)
+        #expect(warnings.isEmpty)
+        #expect(slides.last?.autoAdvance?.after == 42 + PreServiceLoop.videoCeilingMargin)
+        #expect(Self.image(0).seconds == nil)
+    }
+
     @Test("Video không có thời lượng: trần chờ 600 giây, vẫn sang khi phát hết, có cảnh báo; âm thanh bị bỏ")
     func unknownDurationAndAudio() {
         let entries = [

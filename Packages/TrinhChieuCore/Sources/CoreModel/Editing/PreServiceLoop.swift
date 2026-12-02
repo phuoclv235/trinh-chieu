@@ -26,16 +26,20 @@ public enum PreServiceLoop {
         }
     }
 
-    /// Một media của vòng. `duration` là giây của video (`nil` là chưa đọc được).
+    /// Một media của vòng. `duration` là giây của video (`nil` là chưa đọc được). `seconds` là số giây riêng của
+    /// ảnh này (kẹp ``imageSecondsRange``); `nil` lấy ``Options/secondsPerImage`` (mặc định 8 giây). Video bỏ qua
+    /// `seconds`: luôn sang trang khi phát hết (T1.19).
     public struct Entry: Sendable, Hashable {
         public var mediaID: MediaID
         public var kind: MediaKind
         public var duration: Double?
+        public var seconds: Double?
 
-        public init(mediaID: MediaID, kind: MediaKind, duration: Double? = nil) {
+        public init(mediaID: MediaID, kind: MediaKind, duration: Double? = nil, seconds: Double? = nil) {
             self.mediaID = mediaID
             self.kind = kind
             self.duration = duration
+            self.seconds = seconds
         }
     }
 
@@ -81,7 +85,8 @@ public enum PreServiceLoop {
         let imageSeconds = clamp(options.secondsPerImage, imageSecondsRange, fallback: 8)
         var slides: [Slide] = []
         for (index, entry) in usable.enumerated() {
-            var seconds = imageSeconds
+            // Số giây riêng không hữu hạn (giao diện lỗi): lấy số giây chung.
+            var seconds = entry.seconds.map { clamp($0, imageSecondsRange, fallback: imageSeconds) } ?? imageSeconds
             let isVideo = entry.kind == .video
             if isVideo {
                 // Video sang trang khi phát hết (T1.19); số giây chỉ là trần chờ khi không có tín hiệu.
