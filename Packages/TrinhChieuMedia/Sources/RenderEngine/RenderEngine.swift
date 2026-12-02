@@ -1,6 +1,8 @@
 import AppKit
 import CoreGraphics
+import CoreMedia
 import CoreModel
+import CoreVideo
 import Foundation
 import Metal
 import QuartzCore
@@ -40,6 +42,8 @@ public final class RenderEngine {
     public static let broadcastFrameRate: Float = 30
 
     private var displays: [OutputID: DisplayOutput] = [:]
+    /// Đầu ra bề mặt (camera ảo).
+    private var surfaces: [OutputID: SurfaceLoop] = [:]
     private var previews: [OutputRole: (layer: CAMetalLayer, loop: RenderLoop)] = [:]
     private var identifyWindows: [NSWindow] = []
     private var screenObserver: (any NSObjectProtocol)?
@@ -147,8 +151,31 @@ public final class RenderEngine {
         return window
     }
 
+    /// Gắn một đầu ra bề mặt (TZ.2, camera ảo): vẽ cảnh của `role` vào đệm `CVPixelBuffer` cỡ `pixelSize` (BGRA,
+    /// IOSurface) `frameRate` lần mỗi giây và giao cho `onFrame` trên hàng đợi riêng, kèm mốc giờ đồng hồ máy chủ.
+    /// Không phát tiếng. Gắn xong ở trạng thái dừng: gọi ``setSurfaceOutputActive(_:_:)`` khi có người dùng.
+    public func attachSurfaceOutput(
+        id: OutputID, role: OutputRole, pixelSize: PixelSize, frameRate: Float,
+        onFrame: @escaping @Sendable (CVPixelBuffer, CMTime) -> Void
+    ) throws {
+        detachOutput(id)
+        guard let mailbox = mailboxes[role] else { return }
+        surfaces[id] = try SurfaceLoop(
+            label: "\(role.rawValue).\(id.rawValue)", role: role, pixelSize: pixelSize, frameRate: frameRate,
+            gpu: gpu, pipelines: pipelines, cache: cache, video: videoPool, inputs: inputs, mailbox: mailbox,
+            onFrame: onFrame)
+    }
+
+    /// Bật, dừng nhịp vẽ của đầu ra bề mặt. Không ai dùng camera thì dừng hẳn (CPU, GPU về 0).
+    public func setSurfaceOutputActive(_ id: OutputID, _ active: Bool) {
+        surfaces[id]?.setActive(active)
+    }
+
     /// Gỡ một đầu ra: dừng vòng vẽ, đóng cửa sổ.
     public func detachOutput(_ id: OutputID) {
+        if let surface = surfaces.removeValue(forKey: id) {
+            surface.stop()
+        }
         guard let output = displays.removeValue(forKey: id) else { return }
         output.loop.stop()
         output.window.close()
@@ -232,6 +259,9 @@ public final class RenderEngine {
     /// Dừng mọi đầu ra, bản xem trước và video. Gọi trước khi bỏ lõi dựng hình.
     public func shutdown() {
         for id in outputs() {
+            detachOutput(id)
+        }
+        for id in Array(surfaces.keys) {
             detachOutput(id)
         }
         for preview in previews.values {
