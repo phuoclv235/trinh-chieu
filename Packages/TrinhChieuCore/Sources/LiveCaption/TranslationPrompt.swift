@@ -29,6 +29,11 @@ public struct TranslationPrompt: Sendable, Hashable {
         self.request = request
     }
 
+    /// Lời nhắc không có khối `SLIDE` (như trước TP.8).
+    public init(system: String, user: String) {
+        self.init(system: system, request: user)
+    }
+
     public static func make(_ request: TranslationRequest) -> TranslationPrompt {
         TranslationPrompt(
             system: system(from: request.source, to: request.target), slide: slide(request.slide),
