@@ -36,7 +36,9 @@ struct LiveKeyMapTests {
         let arrowFlags: NSEvent.ModifierFlags = [.numericPad, .function]
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.rightArrow, modifiers: arrowFlags) == .next)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.rightArrow, modifiers: .command) == nil)
-        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.space, modifiers: .option) == nil)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.space, modifiers: [.option, .command]) == nil)
+        // ⌥Space tạm dừng lớp Âm thanh (T1.18), không sang trang.
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.space, modifiers: .option) == .toggleAudioPause)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.z, modifiers: .command) == .undo)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.z, modifiers: [.command, .shift]) == .redo)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.z, modifiers: []) == nil)
