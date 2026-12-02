@@ -11,6 +11,8 @@ struct LiveRightRail: View {
             VStack(spacing: 0) {
                 OutputPreviewCard(role: .program)
                 Hairline()
+                LookStrip()
+                Hairline()
                 OutputPreviewCard(role: .stage)
                 Hairline()
                 SignalFlowBlock()
