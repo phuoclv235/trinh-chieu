@@ -12,7 +12,6 @@ final class TranscriptLog: @unchecked Sendable {
     private let handle: FileHandle
     // Chỉ đọc, ghi trong `queue`.
     private var lastLines: [String: [String]] = [:]
-    private var written: [String] = []
 
     private init(handle: FileHandle) {
         self.handle = handle
@@ -79,9 +78,6 @@ final class TranscriptLog: @unchecked Sendable {
     }
 
     private func writeTranslation(_ text: String, language: String, stamp: String) {
-        guard !written.contains(text) else { return }
-        written.append(text)
-        if written.count > 64 { written.removeFirst(written.count - 64) }
         write("[\(stamp)] Dịch (\(language)): \(text)\n")
     }
 
