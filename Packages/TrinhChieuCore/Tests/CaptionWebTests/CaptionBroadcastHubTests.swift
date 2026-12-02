@@ -212,7 +212,7 @@ struct CaptionBroadcastHubTests {
                 await hub.update(original: [line(200_000 + number, "Source")])
             }
         }
-        let limits = hub.limits
+        let limits = await hub.limits
         let bound = 3 * (limits.history + limits.replay) + 300 * limits.maxQueue
         #expect(await hub.bufferedCount() <= bound)
     }
