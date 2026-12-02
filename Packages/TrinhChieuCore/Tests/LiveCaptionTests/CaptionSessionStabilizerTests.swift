@@ -236,7 +236,7 @@ struct CaptionSessionStabilizerUpdateTests {
         let scripture = GatedScripture()
         let clock = FakeCaptionClock()
         let session = CaptionSession(
-            configuration: CaptionSessionConfiguration(targets: [.vietnamese], stabilizer: .init()),
+            configuration: CaptionSessionConfiguration(targets: [.english], stabilizer: .init()),
             translator: ScriptedTranslator(), scripture: scripture, glossary: .standard, clock: clock,
             origin: Clock.origin)
         let id = UUID()
@@ -249,14 +249,18 @@ struct CaptionSessionStabilizerUpdateTests {
         }
         let waiting = await eventually { await scripture.waiting > 0 }
         #expect(waiting)
-        let chunk = DraftStabilizer.chunkID(utterance: id, firstWord: 0)
-        await session.revise(id: chunk, text: "Hôm nay đọc Giăng 3:17 với nhau.")
+        // Đoạn chốt tới thẳng (không có bản nháp trước): cụm giữ nguyên `id` của đoạn.
+        await session.revise(id: id, text: "Hôm nay đọc Giăng 3:17 với nhau.")
         await scripture.open()
         await first.value
         clock.set(1.5)
-        await session.tick()
-        let texts = (await session.frame().lines[.vietnamese] ?? []).map(\.text)
-        #expect(texts == ["Hôm nay đọc Giăng 3:17 với nhau."])
+        let expected = EchoTranslator.echo(
+            TranslationRequest(text: "Hôm nay đọc Giăng 3:17 với nhau.", source: .vietnamese, target: .english))
+        let replaced = await eventually {
+            await session.tick()
+            return (await session.frame().lines[.english] ?? []).map(\.text) == [expected]
+        }
+        #expect(replaced)
         #expect(await session.stats.revised == 1)
         #expect(await session.stats.revisionsSkipped == 0)
     }
