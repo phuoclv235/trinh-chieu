@@ -1,4 +1,5 @@
 import Foundation
+import Scripture
 import Testing
 
 @testable import LiveCaption
