@@ -65,6 +65,17 @@ public enum IgnoreReason: Sendable, Equatable {
     /// có cảnh báo.
     public static let maxActionCommands = 100
 
+    /// Lịch dùng để tính giờ bắt đầu của chương trình (TD.6). Test đặt múi giờ cố định.
+    @ObservationIgnored public var calendar = Calendar.current
+    /// Mốc của nhịp đồng hồ trước: tới giờ bắt đầu là "vượt qua" giữa hai nhịp, không phải "đã qua".
+    @ObservationIgnored private var lastTickAt: Date?
+    /// Hai nhịp cách nhau quá chừng này giây là đồng hồ nhảy (máy ngủ rồi thức): tới giờ thì không làm gì.
+    public static let plannedStartJumpLimit: TimeInterval = 10
+    /// Sang mục kế khi tới giờ mà đang Đóng băng: hoãn tối đa chừng này giây rồi bỏ.
+    public static let plannedStartFreezeLimit: TimeInterval = 60
+    /// Nhạc mờ dần khi tới giờ với hành vi "Dừng ở trang đang chiếu".
+    public static let plannedStartFade: Double = 3
+
     public init(
         provider: any ShowContentProvider, sink: any SceneSink, resolver: any SceneResolving,
         log: any ServiceLogSink, clock: any ShowClock, state: ShowState = ShowState(),
@@ -141,7 +152,7 @@ public enum IgnoreReason: Sendable, Equatable {
             // Nhạc đang phát: sổ ghi lại định kỳ để vị trí khi mở lại sát lúc crash.
             journal.record(state)
         }
-        if fireAutoAdvanceIfDue() {
+        if handlePlannedStart() || fireAutoAdvanceIfDue() {
             // Lệnh sang trang đã dựng và xuất cảnh.
             return
         }
@@ -168,6 +179,9 @@ public enum IgnoreReason: Sendable, Equatable {
         case .loadPlan(let planID):
             guard !state.isLocked || planID == state.activePlanID else {
                 return .ignored(.locked)
+            }
+            if planID != state.activePlanID {
+                state.planResume = nil
             }
             state.activePlanID = planID
             state.selected = nil
@@ -361,6 +375,97 @@ public enum IgnoreReason: Sendable, Equatable {
             return false
         }
         return true
+    }
+
+    // MARK: - Tới giờ bắt đầu (TD.6)
+
+    /// Mục đang chiếu có hành vi "khi tới giờ" và giờ bắt đầu của chương trình nằm giữa nhịp trước và nhịp này: làm
+    /// đúng một lần. Lần mở đầu (chưa có nhịp trước, ví dụ vừa mở lại sau crash) và lần vào mục khi giờ đã qua không
+    /// làm gì. `true` khi đã sang trang (cảnh đã xuất).
+    private func handlePlannedStart() -> Bool {
+        let now = clock.now
+        let previous = lastTickAt
+        lastTickAt = now
+        if var event = state.plannedStartEvent, event.outcome == .deferred {
+            // Quá hạn, hoặc người trực đã bấm sang nguồn khác trong lúc Đóng băng: bỏ, không giành lại màn.
+            let stillLive = state.live?.source == .planItem(planID: event.planID, itemID: event.itemID)
+            if !stillLive || now.timeIntervalSince(event.at) > Self.plannedStartFreezeLimit {
+                event.outcome = .expired
+                state.plannedStartEvent = event
+                journal?.record(state)
+                return false
+            }
+            guard !state.isFrozen else {
+                return false
+            }
+            return goToNextItem(event)
+        }
+        guard let previous, let live = state.live, case .planItem(let planID, let itemID) = live.source,
+            let plan = provider.plan(planID),
+            case .presentation(let item)? = plan.items.first(where: { $0.id == itemID }),
+            let behavior = item.atPlannedStart, let start = SceneResolver.plannedStart(of: plan, calendar: calendar),
+            previous < start, start <= now
+        else {
+            return false
+        }
+        if let done = state.plannedStartEvent, done.planID == planID, done.itemID == itemID, done.startAt == start {
+            return false
+        }
+        var event = PlannedStartEvent(planID: planID, itemID: itemID, startAt: start, at: now, outcome: .waiting)
+        if now.timeIntervalSince(previous) > Self.plannedStartJumpLimit {
+            event.outcome = .missed
+        } else {
+            switch behavior {
+            case .wait:
+                break
+            case .stop:
+                event.outcome = .stopped
+                state.autoAdvance = nil
+                if let audio = state.audio, audio.fadeOutUntil == nil {
+                    record(ServiceLogEvent(at: now, type: .audioStop, mediaID: audio.mediaID))
+                }
+                fadeOutAudio(Self.plannedStartFade)
+                deliverAudio()
+            case .goNext:
+                event.outcome = .deferred
+                guard !state.isFrozen else {
+                    break
+                }
+                return goToNextItem(event)
+            }
+        }
+        state.plannedStartEvent = event
+        journal?.record(state)
+        return false
+    }
+
+    /// Sang mục kế tiếp của chương trình sau mục của `event`, qua `send` như bấm tay. `true` khi đã sang.
+    private func goToNextItem(_ event: PlannedStartEvent) -> Bool {
+        var event = event
+        event.at = clock.now
+        guard let plan = provider.plan(event.planID),
+            let position = plan.items.firstIndex(where: { $0.id == event.itemID })
+        else {
+            event.outcome = .noNextItem
+            state.plannedStartEvent = event
+            journal?.record(state)
+            return false
+        }
+        for item in plan.items[(position + 1)...] where item.isLiveable {
+            let source = LiveSource.planItem(planID: event.planID, itemID: item.id)
+            guard let sequence = provider.sequence(for: source),
+                let first = sequence.slides.indices.first(where: { sequence.slides[$0].slide.enabled })
+            else {
+                continue
+            }
+            event.outcome = .wentNext
+            state.plannedStartEvent = event
+            return send(.goLive(source, slideIndex: first)) == .applied
+        }
+        event.outcome = .noNextItem
+        state.plannedStartEvent = event
+        journal?.record(state)
+        return false
     }
 
     /// Ghi nhật ký; trong lúc chạy hành động theo trang hay tự sang trang thì đánh dấu `fromSlide`.
@@ -791,6 +896,7 @@ public enum IgnoreReason: Sendable, Equatable {
             previousItemID = id
         }
         let sourceChanged = state.live?.source != sequence.source
+        updatePlanResume(leaving: state.live, entering: sequence.source)
         state.live = LivePosition(source: sequence.source, slideIndex: index, slideID: entry.slide.id, wentLiveAt: now)
         state.layers[.slide] = .slide(slideID: entry.slide.id)
         updateBackground(for: entry.slide, themeID: sequence.themeID)
@@ -839,6 +945,9 @@ public enum IgnoreReason: Sendable, Equatable {
             goLive(sequence, at: index)
             return .applied
         }
+        if let resume = state.planResume, !isPlanItem(live.source) {
+            return returnToPlan(resume)
+        }
         guard state.settings.advanceToNextItem, case .planItem(let planID, let itemID) = live.source else {
             return .ignored(.atEnd)
         }
@@ -857,6 +966,36 @@ public enum IgnoreReason: Sendable, Equatable {
             return .applied
         }
         return .ignored(.atEnd)
+    }
+
+    /// Rời mục chương trình sang nguồn ngoài chương trình: nhớ trang đang dở. Lên lại mục chương trình: quên.
+    private func updatePlanResume(leaving old: LivePosition?, entering source: LiveSource) {
+        if isPlanItem(source) {
+            state.planResume = nil
+        } else if let old, case .planItem(let planID, _) = old.source, planID == state.activePlanID {
+            // Chỉ nhớ trang của chương trình đang chọn: mục của chương trình cũ còn trên màn thì không trở về.
+            state.planResume = old
+        }
+    }
+
+    /// Trở về trang chương trình đang dở (TD.7), không chạy lại hành động của trang. Trang không còn thì về trang
+    /// cùng chỉ số, kẹp trong mục; mục không còn thì `.atEnd` và không đổi gì.
+    private func returnToPlan(_ resume: LivePosition) -> CommandResult {
+        guard let sequence = provider.sequence(for: resume.source), !sequence.slides.isEmpty else {
+            return .ignored(.atEnd)
+        }
+        let index =
+            sequence.slides.firstIndex { $0.slide.id == resume.slideID }
+            ?? min(max(resume.slideIndex, 0), sequence.slides.count - 1)
+        goLive(sequence, at: index, runActions: false)
+        return .applied
+    }
+
+    private func isPlanItem(_ source: LiveSource) -> Bool {
+        if case .planItem = source {
+            return true
+        }
+        return false
     }
 
     private func previous() -> CommandResult {
