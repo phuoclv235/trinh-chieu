@@ -51,6 +51,8 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
+**CI (Phuoc duyệt 2026-12-02, "Đổi cả gói"):** PR chỉ chạy CI một lần mỗi lần đẩy; độ phủ chạy 1 lần ở PR, 3 lần ở main; test hiệu năng chỉ cảnh báo; tsan chỉ chạy khi vào main hoặc bấm tay. Hai bước này không chặn merge nhưng **phải đọc kết quả**: đỏ vì lỗi thật (data race, hiệu năng giảm nhất quán) thì sửa ngay. Sau buổi nhóm thử 2026-12-03 bật lại tsan bắt buộc ở PR (kèm đồng hồ giả cho test hẹn giờ).
+
 **Nguyên tắc xếp thứ tự (Phuoc, 2026-12-01):** nền tảng trước, rồi AI và các chức năng dùng mỗi Chúa Nhật, chức năng nâng cao sau cùng. Áp dụng:
 
 1. Nền tảng: mọi thứ để chiếu trọn một buổi nhóm ổn định (giai đoạn 1, sửa sau nghiệm thu, nhẹ máy).

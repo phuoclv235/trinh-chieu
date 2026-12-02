@@ -1,8 +1,12 @@
 name: core
 
+# PR chỉ chạy theo sự kiện pull_request; push chỉ cho main. Trước đây mỗi lần đẩy nhánh của PR chạy hai lần
+# (push và pull_request). Phuoc duyệt 2026-12-02.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: core-${{ github.ref }}
@@ -43,12 +47,24 @@ jobs:
             core-build-${{ runner.os }}-
       - name: Kiểm nhanh
         run: scripts/check.sh --quick
-      - name: Test lặp 3 lần và độ phủ CoreModel/Show
+        env:
+          TRINHCHIEU_SKIP_PERF: "1"
+      # Test đo thời gian thật dao động theo máy CI: chỉ cảnh báo, không chặn merge (vẫn phải đọc kết quả).
+      - name: Test hiệu năng (chỉ cảnh báo)
+        if: always()
+        continue-on-error: true
+        run: swift test --package-path Packages/TrinhChieuCore --filter PerformanceTests --no-parallel
+      # PR chạy một lần; main chạy 3 lần để bắt test chập chờn.
+      - name: Test và độ phủ CoreModel/Show
         if: always()
         run: scripts/coverage.sh Sources/CoreModel/Show 90
+        env:
+          TRINHCHIEU_COVERAGE_RUNS: ${{ github.event_name == 'pull_request' && '1' || '3' }}
 
-  # TR.1: test lõi dưới Thread Sanitizer, song song với job core.
+  # TR.1: test lõi dưới Thread Sanitizer. Chậm 5 đến 15 lần nên test hẹn giờ hay trễ: tạm chỉ chạy khi vào main
+  # hoặc bấm tay, không chặn PR (Phuoc duyệt 2026-12-02; bật lại bắt buộc sau buổi nhóm thử).
   tsan:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

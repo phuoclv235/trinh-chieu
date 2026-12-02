@@ -10,8 +10,10 @@ package="Packages/TrinhChieuCore"
 target_dir="${1:-Sources/CoreModel/Show}"
 threshold="${2:-90}"
 
-for run in 1 2 3; do
-  echo "=== Test lần $run/3 ==="
+# Số lần chạy: mặc định 3 (bắt test chập chờn); CI của PR đặt TRINHCHIEU_COVERAGE_RUNS=1 cho nhanh.
+runs="${TRINHCHIEU_COVERAGE_RUNS:-3}"
+for run in $(seq 1 "$runs"); do
+  echo "=== Test lần $run/$runs ==="
   # Test hiệu năng chạy riêng trong scripts/check.sh (đo thời gian thật, không chạy chung với test khác).
   swift test --package-path "$package" --enable-code-coverage --skip PerformanceTests
 done
