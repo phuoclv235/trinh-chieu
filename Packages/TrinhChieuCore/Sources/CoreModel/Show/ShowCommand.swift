@@ -80,7 +80,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     case goLive(LiveSource, slideIndex: Int)
     case next
     case previous
-    case clearLayer(LayerKind)
+    /// Xoá một lớp (TD.3): lớp mờ dần trong `fade` giây; `nil` là theo ``ShowSettings/clearFadeDuration``, 0 là cắt
+    /// ngay. JSON thiếu `fade` là `nil`.
+    case clearLayer(LayerKind, fade: Double? = nil)
     case clearAll
     case setFreeze(Bool)
     case setRehearsal(Bool)
@@ -199,7 +201,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .previous:
             self = .previous
         case .clearLayer:
-            self = .clearLayer(try container.decode(LayerKind.self, forKey: .layer))
+            let layer = try container.decode(LayerKind.self, forKey: .layer)
+            self = .clearLayer(layer, fade: try container.decodeIfPresent(Double.self, forKey: .fade))
         case .clearAll:
             self = .clearAll
         case .setFreeze:
@@ -271,9 +274,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             try container.encode(Kind.next, forKey: .type)
         case .previous:
             try container.encode(Kind.previous, forKey: .type)
-        case .clearLayer(let layer):
+        case .clearLayer(let layer, let fade):
             try container.encode(Kind.clearLayer, forKey: .type)
             try container.encode(layer, forKey: .layer)
+            try container.encodeIfPresent(fade, forKey: .fade)
         case .clearAll:
             try container.encode(Kind.clearAll, forKey: .type)
         case .setFreeze(let enabled):

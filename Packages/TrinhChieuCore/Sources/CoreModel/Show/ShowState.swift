@@ -37,6 +37,9 @@ public struct ShowState: Sendable, Equatable {
     /// Media vừa bị tự nhả khỏi lớp nền khi sang mục có nền riêng (T1.17): giao diện mời "Ghim lại" bằng
     /// `setLayerMedia(.background, mã)`. Về `nil` khi ghim, bỏ ghim, xoá nền hoặc sang mục khác.
     public var releasedBackgroundOverride: MediaID?
+    /// Lần xoá lớp có mờ dần gần nhất (TD.3). Lớp đã trống ngay trong trạng thái; giá trị này chỉ để biết lần bấm xoá
+    /// lặp lại có rơi vào lúc đang mờ không (``isFadingOut(_:at:)``).
+    public var lastClear: LayerClear?
 
     /// Media đang ghim làm nền (T1.17). Khác `nil` thì lệnh đổi trang không thay lớp nền.
     public var backgroundOverride: MediaID? {
@@ -94,11 +97,33 @@ public struct ShowState: Sendable, Equatable {
 
     /// Lệnh của phím F4 (T1.18): lớp Âm thanh đang phát thì mờ dần rồi dừng; lớp Âm thanh trống (hoặc đang mờ dần)
     /// thì tắt tiếng media; không còn gì thì `nil`. Bộ điều khiển bỏ qua lệnh tắt tiếng khi không có video nào.
+    /// `true` khi lớp `layer` vừa bị xoá có mờ dần và lúc `now` vẫn còn trong thời lượng mờ.
+    public func isFadingOut(_ layer: LayerKind, at now: Date) -> Bool {
+        guard let lastClear, lastClear.layer == layer, lastClear.duration > 0 else {
+            return false
+        }
+        let elapsed = now.timeIntervalSince(lastClear.at)
+        return elapsed >= 0 && elapsed < lastClear.duration
+    }
+
     public func audioClearAction() -> ShowCommand? {
         if let audio, audio.fadeOutUntil == nil {
             return .stopAudio(fade: settings.audioFadeDuration)
         }
         return mediaMuted ? nil : .setMediaMuted(true)
+    }
+}
+
+/// Lần xoá lớp có mờ dần (TD.3): lớp nào, lúc nào, mờ bao lâu (giây).
+public struct LayerClear: Sendable, Equatable {
+    public var layer: LayerKind
+    public var at: Date
+    public var duration: Double
+
+    public init(layer: LayerKind, at: Date, duration: Double) {
+        self.layer = layer
+        self.at = at
+        self.duration = duration
     }
 }
 
@@ -171,21 +196,39 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     public var advanceToNextItem: Bool = true
     /// Thời lượng mờ dần (giây) khi F4 dừng lớp Âm thanh hoặc khi rời mục có nhạc tự phát (T1.18).
     public var audioFadeDuration: Double = 1.5
+    /// Thời lượng mờ dần (giây) khi xoá một lớp hình (TD.3), 0...3; 0 là cắt ngay. F1 luôn cắt ngay.
+    public var clearFadeDuration: Double = 0.5
 
-    public init(advanceToNextItem: Bool = true, audioFadeDuration: Double = 1.5) {
+    /// Khoảng nhận của ``clearFadeDuration`` và của `fade` trong lệnh xoá lớp.
+    public static let clearFadeRange: ClosedRange<Double> = 0...3
+
+    public init(advanceToNextItem: Bool = true, audioFadeDuration: Double = 1.5, clearFadeDuration: Double = 0.5) {
         self.advanceToNextItem = advanceToNextItem
         self.audioFadeDuration = audioFadeDuration
+        self.clearFadeDuration = clearFadeDuration
     }
 
     private enum CodingKeys: String, CodingKey {
         case advanceToNextItem
         case audioFadeDuration
+        case clearFadeDuration
     }
 
-    /// Thiết lập lưu trước T1.18 thiếu `audioFadeDuration`: lấy mặc định.
+    /// Thiết lập lưu trước T1.18, TD.3 thiếu trường mới: lấy mặc định.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         advanceToNextItem = try container.decodeIfPresent(Bool.self, forKey: .advanceToNextItem) ?? true
         audioFadeDuration = try container.decodeIfPresent(Double.self, forKey: .audioFadeDuration) ?? 1.5
+        clearFadeDuration = try container.decodeIfPresent(Double.self, forKey: .clearFadeDuration) ?? 0.5
+    }
+
+    /// Thời lượng mờ hiệu lực của một lệnh xoá lớp: `fade` của lệnh, không có thì thiết lập; kẹp trong 0...3, giá trị
+    /// không phải số là 0 (cắt ngay).
+    public func clearFade(_ fade: Double?) -> Double {
+        let value = fade ?? clearFadeDuration
+        guard value.isFinite else {
+            return 0
+        }
+        return min(max(value, Self.clearFadeRange.lowerBound), Self.clearFadeRange.upperBound)
     }
 }

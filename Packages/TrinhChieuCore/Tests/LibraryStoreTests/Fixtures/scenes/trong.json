@@ -24,8 +24,8 @@
     ],
     "revision" : 0,
     "transition" : {
-      "duration" : 0.35,
-      "kind" : "dissolve"
+      "duration" : 0,
+      "kind" : "cut"
     }
   },
   "stage" : {
