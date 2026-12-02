@@ -131,7 +131,8 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 
 - [x] TP.1m Mẫu giao diện phiên dịch (#37, #39); TP.1 Lõi phụ đề (#40, #46); TP.3a Phiên phụ đề và công cụ chạy lại (#49, #50)
 - [ ] TP.0 Bản thử đo chọn nhà cung cấp. Công cụ `SpeechProbe` **xong (#63)**: Soniox, Deepgram, Speechmatics (thay Google Chirp vì chỉ có gRPC), Gemini Live; dịch bằng Claude Haiku, Sonnet. Phuoc đã gửi 2 bản ghi (Anh 53 s, Việt 51 s) và lưu khoá Gemini, Anthropic. *Đang chờ phiên Mac chạy đo*; kết quả vào `docs/ket-qua-ban-thu-phien-dich.md`
-- [ ] TP.7 Trang phụ đề trên điện thoại: phần máy chủ web và trang không phụ thuộc nhà cung cấp, làm trước trên Linux. *Chờ đặc tả*
+- [ ] TP.7 PR 1 (lõi, Linux) Trang phụ đề trên điện thoại: bộ phát SSE, giao thức, bộ đọc HTTP, trang; không phụ thuộc nhà cung cấp. *Sẵn sàng:* [đặc tả](giai-doan-1b/TP.7-trang-phu-de-dien-thoai.md)
+- [ ] TP.7 PR 2 (Mac, đợt 4): tầng mạng, mã QR, ghép vào phiên dịch
 - [ ] TP.2 Thu tiếng và nhận dạng. Mac. *Sau TP.0*
 - [ ] TP.3b Bộ chuyển đổi dịch. Linux. *Sau TP.0*
 - [ ] TP.4 Giao diện phiên dịch. Mac. *Sau TP.2, TP.3b*
