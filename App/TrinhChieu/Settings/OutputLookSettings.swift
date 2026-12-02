@@ -27,8 +27,11 @@ struct OutputLookSettings: View {
                     .frame(width: 300)
                     .disabled(environment.show == nil)
                 }
-                SettingsRow(title: "Canvas", detail: canvasDetail, showsDivider: false) {
+                SettingsRow(title: "Canvas", detail: canvasDetail) {
                     CanvasSizeField(target: .program)
+                }
+                if environment.show != nil {
+                    OutputLookQuickEditor()
                 }
             }
         }

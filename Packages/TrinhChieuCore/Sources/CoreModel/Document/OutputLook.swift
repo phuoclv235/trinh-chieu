@@ -422,7 +422,7 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
 // MARK: - Bố cục dựng sẵn
 
 extension OutputLook {
-    /// Bốn bố cục dựng sẵn, mã cố định trên mọi máy.
+    /// Sáu bố cục dựng sẵn, mã cố định trên mọi máy. Thêm bố cục mới vào cuối để thứ tự cũ không đổi.
     public enum BuiltIn: String, Sendable, CaseIterable {
         /// Nền và trang phủ kín, phụ đề dải dưới, nguồn vào phủ kín nằm giữa nền và trang.
         case fullScreen = "full-screen"
@@ -432,6 +432,10 @@ extension OutputLook {
         case sourceFull = "source-full"
         /// Trang ở phần trên 78%, phụ đề phần dưới (không bao giờ đè chữ bài).
         case textCaptions = "text-captions"
+        /// Trang ở cột trái, nguồn vào 62% bên phải, phụ đề dưới vùng nguồn (đối xứng với ``sourceLeft``).
+        case textLeft = "text-left"
+        /// Trang ở nửa trên, phụ đề là một khung lớn ở nửa dưới (nhiều dòng phụ đề cùng lúc, không đè chữ bài).
+        case captionBlock = "caption-block"
 
         public var id: UUID {
             UUID(hashing: "look:builtin:" + rawValue)
@@ -447,6 +451,10 @@ extension OutputLook {
                 return "Nguồn toàn màn, chữ dải dưới"
             case .textCaptions:
                 return "Chữ toàn màn, phụ đề dải dưới"
+            case .textLeft:
+                return "Chữ bên trái, nguồn bên phải"
+            case .captionBlock:
+                return "Chữ nửa trên, phụ đề khung lớn"
             }
         }
 
@@ -475,6 +483,17 @@ extension OutputLook {
                     (.background, .full), (.slide, UnitRect(x: 0, y: 0, width: 1, height: 0.78)),
                     (.captions, UnitRect(x: 0.05, y: 0.79, width: 0.9, height: 0.18)),
                 ]
+            case .textLeft:
+                return [
+                    (.background, .full), (zoom, UnitRect(x: 0.35, y: 0.03, width: 0.62, height: 0.62)),
+                    (.slide, UnitRect(x: 0.03, y: 0.03, width: 0.31, height: 0.62)),
+                    (.captions, UnitRect(x: 0.35, y: 0.68, width: 0.62, height: 0.18)),
+                ]
+            case .captionBlock:
+                return [
+                    (.background, .full), (.slide, UnitRect(x: 0.03, y: 0.03, width: 0.94, height: 0.44)),
+                    (.captions, UnitRect(x: 0.03, y: 0.5, width: 0.94, height: 0.47)),
+                ]
             }
         }
 
@@ -496,7 +515,7 @@ extension OutputLook {
         BuiltIn.fullScreen.look(canvas: canvas)
     }
 
-    /// Bốn bố cục dựng sẵn sinh theo khung vẽ.
+    /// Các bố cục dựng sẵn sinh theo khung vẽ.
     public static func builtIns(canvas: PixelSize) -> [OutputLook] {
         BuiltIn.allCases.map { $0.look(canvas: canvas) }
     }
