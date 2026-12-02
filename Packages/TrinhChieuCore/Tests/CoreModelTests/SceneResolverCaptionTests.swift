@@ -81,10 +81,11 @@ struct SceneResolverCaptionTests {
         let block = try #require(texts.first?.0)
         let box = 720 * 0.042 * block.style.lineHeight
         let top = r.y + (r.height - 2 * box) / 2
-        #expect(texts.map(\.1) == [
+        let expected = [
             PixelRect(x: r.x, y: top, width: r.width, height: box),
             PixelRect(x: r.x, y: top + box, width: r.width, height: box),
-        ])
+        ]
+        #expect(texts.map(\.1) == expected)
         #expect(texts.allSatisfy { $0.0.autoFit == AutoFit(mode: .shrink, minScale: 0.7) && $0.0.maxLines == 1 })
         #expect(block.style.fontSize == 720 * 0.042)
         #expect(block.style.alignment == .center)
