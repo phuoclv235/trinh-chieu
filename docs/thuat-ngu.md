@@ -42,6 +42,9 @@
 | Tệp ghi trạng thái buổi nhóm để mở lại đúng chỗ sau khi thoát đột ngột | Sổ trạng thái | `ShowJournal`, `ShowSnapshot` | Show state journal, crash recovery |
 | Nhật ký cục bộ các lần Hệ thống đứng, khựng, thoát không sạch; không gửi đi đâu | Nhật ký sự cố | `IncidentLog`, `IncidentRecord` | Crash log, telemetry, báo cáo lỗi |
 | Nhãn việc nặng đang chạy trên luồng chính, ghi kèm sự cố | Dấu việc | `ActivityMarker` | Breadcrumb, nhãn hoạt động |
+| Cảnh của một đầu ra không có gì đổi theo thời gian (không video, nguồn vào, chuyển cảnh, chữ động, phụ đề đang chạy) | Cảnh đứng yên | `SceneActivity.isStatic` | Idle scene, cảnh tĩnh (trong mã) |
+| Số khung mỗi giây Cửa sổ phát được vẽ, tự hạ khi cảnh chỉ có chữ | Nhịp Cửa sổ phát | `BroadcastPacing` | Broadcast FPS |
+| Phần mềm họp đang chạy và đang nhận hình của Hệ thống; việc nền tự nhường máy | Đang dưới tải họp | `MeetingLoad` | Meeting mode, Zoom mode |
 | Mở sau nhiều lần thoát đột ngột liền nhau: không tự khôi phục, người trực tự quyết | Chế độ an toàn | `RecoveryDecision.safeMode` | Safe mode |
 | Quét chương trình và máy trước giờ nhóm, liệt kê thứ sẽ hỏng kèm cách sửa | Kiểm tra trước buổi nhóm | `Preflight`, `PreflightReport` | Preflight, pre-service check |
 | Một dòng trong kết quả kiểm tra trước buổi nhóm (Chặn, Nên sửa, Biết thôi) | Điểm cần xem | `PreflightFinding` | Issue, warning |

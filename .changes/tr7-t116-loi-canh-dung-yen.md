@@ -1,0 +1,2 @@
+patch
+Lõi cho tối ưu CPU lúc đứng yên (T1.16) và trình chiếu mượt khi Zoom đang họp (TR.7): một định nghĩa duy nhất cho "cảnh đứng yên" (`SceneActivity`), nhịp riêng cho Cửa sổ phát (30 khung mỗi giây khi có chuyển động, 15 khi chỉ có chữ), cờ "đang dưới tải họp" để việc nền nhường máy, và bài trợ giúp "Cài Zoom để trình chiếu mượt". Chưa đổi hành vi của ứng dụng: phần gắn vào vòng dựng hình làm trên Mac.

@@ -15,8 +15,12 @@ import os
 /// - Tiếng: theo `VideoRef.muted`; chỉ phát khi đầu ra thật của vai chính đang chiếu video.
 /// - Giải mã ở cỡ vẽ trên đầu ra, không lớn hơn cỡ gốc (T0.6, B4); đầu ra đổi độ phân giải thì tính lại.
 /// - Bỏ player `idleTimeout` giây sau lần cuối có bên lấy khung (đủ cho hoà tan).
-/// - Mở có thời hạn (TR.6): `openTimeout` giây sau khi dựng player mà chưa bên nào có khung đầu tiên thì coi là hỏng,
-///   bỏ player, báo `SourceHealth`. AVFoundation để nhiều tệp hỏng (cụt, rác, đổi đuôi) chờ mãi mà không báo lỗi.
+/// - Mở có thời hạn (TR.6), hai mức. AVFoundation để nhiều tệp hỏng (cụt, rác, đổi đuôi) chờ mãi mà không báo lỗi,
+///   còn máy đang tải nặng có thể mở tệp tốt chậm hơn `openTimeout`:
+///   - Hết `openTimeout` giây mà chưa bên nào có khung đầu tiên: item đã `readyToPlay` (tệp đọc được, chỉ giải mã
+///     chậm) thì chờ tiếp không báo; chưa thì báo `SourceHealth`, phần tử coi là hỏng (không vẽ) nhưng **giữ player**:
+///     khung đầu tiên tới muộn thì phần tử tự lên lại, không cần ai làm gì.
+///   - Hết `hardOpenTimeout` giây vẫn chưa có khung: bỏ player, hỏng hẳn.
 ///
 /// Luồng vẽ chỉ đọc trạng thái dưới khoá và không bao giờ chờ; tạo, gắn và bỏ player làm trên luồng chính.
 final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
@@ -25,6 +29,9 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     static let programGrace: TimeInterval = 0.5
     /// Thời hạn mở tệp mặc định (TR.6: 5 giây, bằng thời hạn của bộ tệp hỏng).
     static let defaultOpenTimeout: TimeInterval = 5
+    /// Thời hạn bỏ hẳn player chưa cho khung nào. Một video 30 giây chưa lên màn thì không còn dùng được trong buổi
+    /// nhóm; trước đó player còn giữ thì video chậm vẫn tự lên được.
+    static let defaultHardOpenTimeout: TimeInterval = 30
 
     /// Tiếng chỉ phát khi `VideoRef` không tắt tiếng và vai chính đang chiếu video này.
     static func shouldMute(_ video: VideoRef, programLastUse: CFTimeInterval?, now: CFTimeInterval) -> Bool {
@@ -85,7 +92,13 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         var taps: [VideoConsumer: PoolTap] = [:]
         /// Lần cuối mỗi vai lấy khung; vai chính thôi lấy quá `programGrace` giây thì tắt tiếng.
         var roleLastUse: [OutputRole: CFTimeInterval] = [:]
+        /// Hỏng hẳn: không giải mã được, không có tệp, hoặc quá `hardOpenTimeout`.
         var failed = false
+        /// Quá `openTimeout` mà item chưa `readyToPlay`: đã báo hỏng, player còn giữ để tự lên lại khi có khung.
+        var lateOpen = false
+        /// Số khung mỗi bên dùng đã nhận trước player hiện tại: khung cuối của player cũ (dựng lại khi đổi lặp) không
+        /// được tính là player mới đã mở được.
+        var openBaseline: [VideoConsumer: Int] = [:]
         var lastUse: CFTimeInterval
 
         init(video: VideoRef, now: CFTimeInterval) {
@@ -105,15 +118,18 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     private var sweepTimer: Timer?
 
     private let openTimeout: TimeInterval
+    private let hardOpenTimeout: TimeInterval
 
     init(
         gpu: GPUContext, mediaLocator: any MediaLocator, health: SourceHealth? = nil,
-        openTimeout: TimeInterval = VideoPlayerPool.defaultOpenTimeout
+        openTimeout: TimeInterval = VideoPlayerPool.defaultOpenTimeout,
+        hardOpenTimeout: TimeInterval = VideoPlayerPool.defaultHardOpenTimeout
     ) {
         self.gpu = gpu
         self.mediaLocator = mediaLocator
         self.health = health
         self.openTimeout = openTimeout
+        self.hardOpenTimeout = max(openTimeout, hardOpenTimeout)
     }
 
     /// Số player đang giữ.
@@ -134,6 +150,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             case refresh
             case rebuild
         }
+        // Mục đang mở muộn (đã báo hỏng, player còn giữ): số khung của bên dùng này trước player hiện tại.
+        var lateBaseline: Int?
         let (result, action): (VideoAvailability, Action) = entries.withLockUnchecked { entries in
             guard let entry = entries[video.playbackID] else {
                 let entry = Entry(video: video, now: now)
@@ -155,6 +173,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             case .loop:
                 entry.video = video
                 entry.failed = false
+                entry.lateOpen = false
                 action = .rebuild
             }
             if entry.failed { return (.failed, .none) }
@@ -166,6 +185,10 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 return (.pending, .refresh)
             }
             if tap.want(frame: frame, fit: fit), action == .none { action = .refresh }
+            if entry.lateOpen {
+                lateBaseline = entry.openBaseline[consumer, default: 0]
+                return (.failed, action)
+            }
             return (tap.hasFrame ? .ready : .pending, action)
         }
         switch action {
@@ -185,6 +208,13 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             }
         }
         let fresh = action == .createPlayer || action == .rebuild
+        if let lateBaseline, !fresh, let tap = tap(video.playbackID, consumer) {
+            // Mở muộn: khung đầu tiên của player hiện tại tới thì phần tử lên lại.
+            guard tap.frame(forHostTime: now) != nil, tap.frameCount > lateBaseline else { return .failed }
+            entries.withLockUnchecked { $0[video.playbackID]?.lateOpen = false }
+            logger.info("Video mở muộn đã có khung: \(video.media.id.rawValue, privacy: .private)")
+            return .ready
+        }
         if result == .pending, !fresh, let tap = tap(video.playbackID, consumer), tap.frame(forHostTime: now) != nil {
             // Khung đầu tiên vừa tới: nhận ngay ở khung này.
             return .ready
@@ -252,20 +282,17 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 MainActor.assumeIsolated { self?.markFailed(playbackID, reason: "Không giải mã được video") }
             }
         }
-        // Số khung mỗi bên dùng đã nhận trước player này: khung cuối của player cũ (dựng lại khi đổi lặp) không
-        // được tính là player mới đã mở được.
-        let baseline = entries.withLockUnchecked { _ in
+        entries.withLockUnchecked { _ in
             entry.player = player
             entry.looper = looper
             entry.observations = [current, status]
-            return entry.taps.mapValues(\.frameCount)
+            entry.lateOpen = false
+            entry.openBaseline = entry.taps.mapValues(\.frameCount)
         }
         refresh(playbackID)
         player.play()
         let playerID = ObjectIdentifier(player)
-        DispatchQueue.main.asyncAfter(deadline: .now() + openTimeout) { [weak self] in
-            MainActor.assumeIsolated { self?.checkOpened(playbackID, playerID: playerID, baseline: baseline) }
-        }
+        scheduleOpenCheck(playbackID, playerID: playerID, elapsed: 0)
         Task { @MainActor [weak self] in
             let size = await Self.naturalSize(of: url)
             guard let self, let size else { return }
@@ -335,26 +362,71 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
     }
 
-    /// Hết thời hạn mở: player này vẫn là player của mục, chưa hỏng và chưa bên nào nhận thêm khung kể từ lúc dựng
-    /// player (`baseline`) thì coi là hỏng.
+    /// Hẹn lần kiểm mở kế tiếp: sau `openTimeout`, không vượt `hardOpenTimeout` tính từ lúc dựng player.
     @MainActor
-    private func checkOpened(_ playbackID: UUID, playerID: ObjectIdentifier, baseline: [VideoConsumer: Int]) {
-        let stuck: (observations: [NSKeyValueObservation], looper: AVPlayerLooper?, player: AVQueuePlayer?)? =
-            entries.withLockUnchecked { entries in
-                guard let entry = entries[playbackID], let live = entry.player, ObjectIdentifier(live) == playerID,
-                    !entry.failed,
-                    !entry.taps.contains(where: { consumer, tap in tap.frameCount > baseline[consumer, default: 0] })
-                else { return nil }
-                let old = (entry.observations, entry.looper, entry.player)
-                entry.observations = []
-                entry.looper = nil
-                entry.player = nil
-                return old
+    private func scheduleOpenCheck(_ playbackID: UUID, playerID: ObjectIdentifier, elapsed: TimeInterval) {
+        let step = min(openTimeout, hardOpenTimeout - elapsed)
+        guard step > 0.001 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + step) { [weak self] in
+            MainActor.assumeIsolated { self?.checkOpened(playbackID, playerID: playerID, elapsed: elapsed + step) }
+        }
+    }
+
+    /// Kiểm player còn là player của mục, chưa hỏng hẳn, đã cho khung chưa (so với `openBaseline`).
+    ///
+    /// - Đã có khung: xong (mở muộn thì lên lại).
+    /// - Chưa, đã quá `hardOpenTimeout`: bỏ player, hỏng hẳn.
+    /// - Chưa, item đã `readyToPlay`: tệp đọc được, máy chỉ đang chậm; chờ thêm một `openTimeout` không báo.
+    /// - Chưa, item chưa đọc được (hoặc đọc được mà vẫn chưa có khung sau hai lần `openTimeout`): báo hỏng một lần
+    ///   (phần tử không vẽ), giữ player, chờ tiếp tới `hardOpenTimeout`.
+    @MainActor
+    private func checkOpened(_ playbackID: UUID, playerID: ObjectIdentifier, elapsed: TimeInterval) {
+        enum Verdict {
+            case done
+            case waiting(AVQueuePlayer, alreadyLate: Bool)
+            case expired([NSKeyValueObservation], AVPlayerLooper?, AVQueuePlayer)
+        }
+        let verdict: Verdict = entries.withLockUnchecked { entries in
+            guard let entry = entries[playbackID], let live = entry.player, ObjectIdentifier(live) == playerID,
+                !entry.failed
+            else { return .done }
+            let opened = entry.taps.contains { consumer, tap in
+                tap.frameCount > entry.openBaseline[consumer, default: 0]
             }
-        guard let stuck else { return }
-        Self.tearDown(observations: stuck.observations, looper: stuck.looper, player: stuck.player)
-        let seconds = Int(openTimeout.rounded())
-        markFailed(playbackID, reason: "Không mở được video trong \(seconds) giây")
+            if opened {
+                entry.lateOpen = false
+                return .done
+            }
+            guard elapsed >= hardOpenTimeout - 0.001 else { return .waiting(live, alreadyLate: entry.lateOpen) }
+            let old = (entry.observations, entry.looper)
+            entry.observations = []
+            entry.looper = nil
+            entry.player = nil
+            entry.lateOpen = false
+            return .expired(old.0, old.1, live)
+        }
+        switch verdict {
+        case .done:
+            return
+        case .expired(let observations, let looper, let player):
+            Self.tearDown(observations: observations, looper: looper, player: player)
+            markFailed(playbackID, reason: "Không mở được video trong \(Int(hardOpenTimeout.rounded())) giây")
+        case .waiting(let player, let alreadyLate):
+            let readable = player.currentItem?.status == .readyToPlay
+            if !alreadyLate, !readable || elapsed >= 2 * openTimeout - 0.001 {
+                let isLate = entries.withLockUnchecked { entries -> Bool in
+                    guard let entry = entries[playbackID], !entry.failed else { return false }
+                    entry.lateOpen = true
+                    return true
+                }
+                if isLate, let video = entries.withLockUnchecked({ $0[playbackID]?.video }) {
+                    let reason = "Chưa mở được video sau \(Int(elapsed.rounded())) giây, Hệ thống vẫn đang chờ"
+                    logger.warning("\(reason, privacy: .public): \(video.media.id.rawValue, privacy: .private)")
+                    health?.report(.videoFailed(video.media.id), message: reason)
+                }
+            }
+            scheduleOpenCheck(playbackID, playerID: playerID, elapsed: elapsed)
+        }
     }
 
     @MainActor
