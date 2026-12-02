@@ -23,6 +23,12 @@ const SHOTS = [
   { file: "settings-translation" },
   { file: "settings-translation", name: "settings-translation-an-toan", scroll: "#g-safe" },
   { file: "settings-translation", name: "settings-translation-xoa", state: "confirm" },
+  // TP.4m: bổ sung hai dịch vụ, mã Zoom, dòng sửa, chi phí buổi này, đèn gửi tiếng
+  { file: "settings-translation", name: "settings-translation-dich-vu", scroll: "#g-svc" },
+  { file: "settings-translation", name: "settings-translation-khoa-loi", state: "key-fail", scroll: "#g-svc" },
+  { file: "settings-translation", name: "settings-translation-zoom", state: "zoom-ok", scroll: "#g-zoom" },
+  { file: "settings-translation", name: "settings-translation-zoom-loi", state: "zoom-bad", scroll: "#g-zoom" },
+  { file: "live", name: "live-phien-dich-dang-nghe", state: "tr-listening", scroll: "#tr-host" },
   { file: "stage", name: "stage-phu-de", state: "captions" },
   { file: "captions-phone", sizes: PHONE },
   { file: "captions-phone", name: "captions-phone-cho", state: "waiting", sizes: [PHONE[0]] },

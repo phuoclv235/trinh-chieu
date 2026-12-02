@@ -78,6 +78,23 @@ Toạ độ theo TP.1: ngang cách mép 5%, đáy cách mép dưới 5%, cao t�
 4. **Ngôn ngữ của màn hình nhắc** để Tiếng Việt như mặc định ở TP.1; ảnh mẫu `stage-phu-de` cho thấy trường hợp người giảng nói tiếng Anh, đổi sang Tiếng Anh.
 5. Thêm vào `ui.css` các lớp `.tr*`, `.level`, `.cap-row`, `.lang`, `.cap-ref`, `.hold`, `.tog`, `.cap*`, `.qr-card`, `.stage-render__cap`, và chuyển khung cửa sổ Cài đặt (`.settings*`) từ `settings-outputs.html` vào `ui.css` để hai tab dùng chung. Không thêm màu hay bo góc mới.
 
+## TP.4m Bổ sung mẫu phiên dịch (năm điểm của TP.4)
+
+Theo `plans/giai-doan-1b/TP.4-giao-dien-phien-dich.md` mục 2. Chỉ đổi `translation.html` (qua `translation.js`) và `settings-translation.html`; không thêm màu, cỡ chữ, bo góc.
+
+1. **Cài đặt, nhóm Dịch vụ:** tách hai khung "Nhận dạng tiếng nói" và "Dịch", mỗi khung một dịch vụ, một khoá, một nút Kiểm tra kết nối, một dòng ước chi phí; dòng cộng hai dịch vụ ở dưới. Khoá đã lưu chỉ hiện "Đã lưu" và nút "Thay khoá", không hiện lại khoá (theo PR 3). Trạng thái mẫu: "Khoá không đúng" (khoá dịch), "Chưa có khoá".
+2. **Cài đặt, nhóm Zoom:** ô dán mã API phụ đề, nút Dán, đèn trạng thái (chưa dán, đang kiểm, đã nối, bị từ chối kèm lý do), dòng giải thích mã không được lưu. Gõ hoặc dán địa chỉ thử: địa chỉ `…zoom.us` thì "đã nối", địa chỉ khác thì bị từ chối.
+3. **Bảng, dòng vừa sửa:** dòng bản dịch đã chốt sớm rồi được sửa nháy nền một lần (màu `--accent-soft` có sẵn, keyframe `fix-flash` mới nhưng chỉ dùng token cũ), giữ nhãn "Đã sửa" kèm biểu tượng bút. Ảnh chụp tĩnh nên ảnh hiện luôn nền nháy.
+4. **Bảng, chi phí:** dòng "Buổi này: khoảng 0,04 USD" khi bảng mở rộng (ẩn ở trạng thái Tắt và Chưa thiết lập).
+5. **Bảng, đèn gửi tiếng:** cạnh mức âm, chấm cam đất thở kèm chữ "Đang gửi" chỉ khi tiếng thật sự rời máy (Đang nghe, Dòng đang giữ lại); mọi trạng thái khác là vòng rỗng "Không gửi". Khi thu gọn chỉ còn chấm.
+
+Ảnh: `translation-*`, `live-phien-dich-*`, `live-phien-dich-dang-nghe-*`, `settings-translation-dich-vu-*`, `-khoa-loi-*`, `-zoom-*`, `-zoom-loi-*` ở 1280, 1512, 1920.
+
+**Phuoc duyệt cả ba đề xuất (2026-12-02, "đồng ý 3").** Ba điểm đã quyết:
+- Tên nhà cung cấp hiện trong danh sách (Gemini, Speechmatics, Claude): đề xuất giữ vì Phuoc cần biết tiếng đi đâu; nhược điểm là đổi nhà cung cấp phải sửa chữ.
+- Đèn gửi tiếng dùng cam đất có chữ (đề xuất) hay chỉ chấm không chữ: chữ rõ hơn cho người trực nhưng chiếm chỗ nên tên nguồn tiếng bị cắt, có chú giải khi rê chuột.
+- Nhãn "Đã sửa" tự mất sau bao lâu: đề xuất 10 giây, nháy nền chỉ một lần.
+
 ## TP.1m bổ sung: trình soạn Cảnh đầu ra (mẫu cho TB.2)
 
 Phuoc (2026-12-01) muốn tự dàn vị trí các thành phần trên màn LED, tham khảo OBS, và đã chọn phương án A (`plans/giai-doan-1b/README.md` mục 10). Màn LED của hội trường là 4K (3840 × 2160). Mẫu này là cơ sở để viết đặc tả TB.2.
