@@ -44,7 +44,7 @@ struct InterpretationBlock: View {
                 .disabled(!controller.isRunning)
                 .help(Text(verbatim: "Trao mic: bộ dịch quên ngữ cảnh và phong cách của người trước (⌃⌥⌘N)"))
                 Button {
-                    controller.askEventContext()
+                    controller.askEventContext(environment)
                 } label: {
                     Text(verbatim: controller.eventContext.isEmpty ? "Bối cảnh…" : "Bối cảnh (đã có)…")
                 }
@@ -59,6 +59,8 @@ struct InterpretationBlock: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+        // Bối cảnh dịch đi theo chương trình đang mở: đổi chương trình là đổi bối cảnh, cả khi đang dịch.
+        .task(id: environment.activePlan?.id) { controller.syncEventContext(environment) }
     }
 
     private var direction: Binding<InterpretationDirection> {

@@ -6,3 +6,5 @@ Bỏ bản dịch vô nghĩa: bộ dịch trả rỗng khi cụm quá vụn hay 
 Lời nhắc dịch giữ câu ngắn có nghĩa và theo phong cách người nói (hóm hỉnh, nghiêm túc, nói dài, nói cụt). Menu Phiên dịch thêm "Người nói mới (trao mic)" (⌃⌥⌘N): bộ dịch quên ngữ cảnh của người trước, tệp lời ghi dấu đổi người.
 
 Màn Trực tiếp có khối "Phiên dịch" ở cột phải: Bật/Tắt, chọn chiều dịch, Người nói mới, Bối cảnh, bật tắt phụ đề trên LED, Zoom, màn nhắc.
+
+Bối cảnh buổi nhóm cho phiên dịch lưu riêng cho từng Chương trình; đổi chương trình là bộ dịch dùng bối cảnh của chương trình đó.

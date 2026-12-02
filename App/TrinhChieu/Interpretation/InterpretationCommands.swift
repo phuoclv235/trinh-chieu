@@ -36,7 +36,7 @@ struct InterpretationCommands: Commands {
             .keyboardShortcut("n", modifiers: [.command, .option, .control])
             .disabled(!controller.isRunning)
             Button(controller.eventContext.isEmpty ? "Bối cảnh buổi nhóm…" : "Bối cảnh buổi nhóm (đã có)…") {
-                controller.askEventContext()
+                controller.askEventContext(environment)
             }
             Divider()
             Button("Đặt khoá Gemini…") {

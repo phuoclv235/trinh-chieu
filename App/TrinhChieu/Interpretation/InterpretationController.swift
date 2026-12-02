@@ -67,18 +67,60 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     @ObservationIgnored private var columnFilter = ColumnFilter()
     @ObservationIgnored private var transcript: TranscriptLog?
 
-    /// Bối cảnh buổi nhóm (chủ đề, tên riêng, thuật ngữ) ghép vào lời nhắc có lưu đệm của bộ dịch; nhớ qua các lần mở.
-    var eventContext = UserDefaults.standard.string(forKey: InterpretationController.eventContextKey) ?? "" {
-        didSet {
-            guard eventContext != oldValue else { return }
-            UserDefaults.standard.set(eventContext, forKey: Self.eventContextKey)
-            if let translator {
-                let configuration = ClaudeTranslatorConfiguration(eventContext: eventContext)
-                Task { await translator.update(configuration) }
-            }
+    /// Bối cảnh buổi nhóm (chủ đề, tên riêng, thuật ngữ) của chương trình đang mở, ghép vào lời nhắc có lưu đệm của
+    /// bộ dịch trên nền lời nhắc Tin Lành chung (Phuoc 2026-12-02: bối cảnh gắn với từng Chương trình). Lưu theo `id`
+    /// chương trình trong cài đặt ứng dụng, không đổi định dạng tệp chương trình.
+    private(set) var eventContext = ""
+    /// Chương trình đang gắn bối cảnh; `nil` là chưa mở chương trình nào.
+    @ObservationIgnored private var contextPlanID: UUID?
+    @ObservationIgnored private var contextLoaded = false
+    /// Bản cũ (một bối cảnh chung cho cả ứng dụng): chuyển cho chương trình đầu tiên mở ra mà chưa có bối cảnh.
+    static let legacyEventContextKey = "interpretation.eventContext"
+    static let eventContextsKey = "interpretation.eventContexts"
+    /// Khoá cho lúc chưa mở chương trình nào.
+    static let noPlanKey = "khong-chuong-trinh"
+
+    /// Nạp bối cảnh của chương trình đang mở (gọi khi đổi chương trình, khi Bật, khi mở ô Bối cảnh).
+    func syncEventContext(_ environment: AppEnvironment) {
+        let planID = environment.activePlan?.id
+        guard !contextLoaded || planID != contextPlanID else { return }
+        contextLoaded = true
+        contextPlanID = planID
+        var stored = Self.storedContexts()
+        let key = Self.contextKey(planID)
+        let defaults = UserDefaults.standard
+        if stored[key] == nil, planID != nil, let legacy = defaults.string(forKey: Self.legacyEventContextKey) {
+            stored[key] = legacy
+            defaults.set(stored, forKey: Self.eventContextsKey)
+            defaults.removeObject(forKey: Self.legacyEventContextKey)
+        }
+        apply(stored[key] ?? "")
+    }
+
+    /// Lưu bối cảnh cho chương trình đang mở và đưa ngay vào bộ dịch.
+    private func saveEventContext(_ text: String) {
+        var stored = Self.storedContexts()
+        stored[Self.contextKey(contextPlanID)] = text.isEmpty ? nil : text
+        UserDefaults.standard.set(stored, forKey: Self.eventContextsKey)
+        apply(text)
+    }
+
+    private func apply(_ text: String) {
+        guard text != eventContext else { return }
+        eventContext = text
+        if let translator {
+            let configuration = ClaudeTranslatorConfiguration(eventContext: text)
+            Task { await translator.update(configuration) }
         }
     }
-    static let eventContextKey = "interpretation.eventContext"
+
+    private static func contextKey(_ planID: UUID?) -> String {
+        planID?.uuidString ?? noPlanKey
+    }
+
+    private static func storedContexts() -> [String: String] {
+        (UserDefaults.standard.dictionary(forKey: eventContextsKey) as? [String: String]) ?? [:]
+    }
 
     /// Chốt sớm cho buổi nhóm thật (thử trên Mac 2026-12-02: mặc định ra cụm ngắn, có lúc cắt giữa câu): chờ cụm dài
     /// hơn và ổn định lâu hơn một chút, trễ thêm khoảng 0,3 giây, vẫn dưới 2,5 giây.
@@ -92,6 +134,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     func start(_ environment: AppEnvironment) {
         guard !isRunning else { return }
         self.environment = environment
+        syncEventContext(environment)
         isRunning = true
         generation += 1
         let generation = self.generation
@@ -296,12 +339,14 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         Task { await engine.session.newSpeaker() }
     }
 
-    func askEventContext() {
+    func askEventContext(_ environment: AppEnvironment) {
+        syncEventContext(environment)
         let alert = NSAlert()
-        alert.messageText = "Bối cảnh buổi nhóm"
+        let planTitle = environment.activePlan?.title ?? ""
+        alert.messageText = planTitle.isEmpty ? "Bối cảnh buổi nhóm" : "Bối cảnh: \(planTitle)"
         alert.informativeText = """
-            Chủ đề, tên diễn giả, tên riêng và thuật ngữ của buổi nhóm, để Hệ thống dịch sát hơn. \
-            Tối đa \(TranslationPrompt.eventLimit) ký tự. Không làm chậm bản dịch.
+            Chủ đề, tên diễn giả, tên riêng và thuật ngữ của buổi nhóm, để Hệ thống dịch sát hơn. Lưu riêng cho \
+            chương trình đang mở. Tối đa \(TranslationPrompt.eventLimit) ký tự. Không làm chậm bản dịch.
             """
         alert.addButton(withTitle: "Lưu")
         alert.addButton(withTitle: "Huỷ")
@@ -317,7 +362,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         alert.accessoryView = scroll
         alert.window.initialFirstResponder = text
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        eventContext = String(text.string.prefix(TranslationPrompt.eventLimit))
+        saveEventContext(String(text.string.prefix(TranslationPrompt.eventLimit)))
     }
 
     private func setStatus(_ text: String, _ generation: Int) {
