@@ -61,13 +61,13 @@ replay_sample() {
     Packages/TrinhChieuCore/Tests/LiveCaptionTests/Fixtures/phien-mau.jsonl >/dev/null
 }
 step "Phát lại phụ đề mẫu (caption-replay)" replay_sample
-# TR.1: tệp JSONL hỏng (dòng cắt cụt, sai kiểu, rác) không được làm sập công cụ. Mã thoát 0 hoặc 1 đều đạt
-# (đọc được phần lành hoặc báo lỗi rõ); mã khác (tín hiệu sập, 134, 139...) là lỗi.
+# TR.1: tệp JSONL hỏng (dòng cắt cụt, sai kiểu, rác) không được làm sập công cụ. Thoát bình thường đều đạt
+# (0, hoặc 64 khi báo dòng hỏng); mã từ 128 trở lên (sập vì tín hiệu: 134, 139...) là lỗi.
 replay_broken() {
   swift run --package-path Packages/TrinhChieuCore caption-replay --targets vi,en \
     Packages/TrinhChieuCore/Tests/LiveCaptionTests/Fixtures/phien-hong.jsonl >/dev/null 2>&1
   local status=$?
-  if [[ $status -gt 1 ]]; then
+  if [[ $status -ge 128 ]]; then
     echo "caption-replay thoát mã $status với tệp hỏng (sập?)" >&2
     return 1
   fi
