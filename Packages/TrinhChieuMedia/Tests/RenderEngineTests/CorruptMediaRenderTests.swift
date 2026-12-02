@@ -149,14 +149,16 @@ struct CorruptMediaRenderTests {
     }
 
     @Test(
-        "VideoPlayerPool: video hỏng báo hỏng, không sập; video tốt cùng lúc không bị ảnh hưởng",
+        "VideoPlayerPool: video hỏng báo hỏng trong thời hạn mở, không sập; video tốt cùng lúc không bị ảnh hưởng",
         .enabled(if: hasMetal))
     @MainActor
     func livePool() async throws {
         let corpus = try await CorruptRenderCorpus()
         let health = SourceHealth()
         let gpu = try GPUContext()
-        let pool = VideoPlayerPool(gpu: gpu, mediaLocator: corpus.locator, health: health)
+        // Thời hạn mở 2 giây cho test nhanh; mặc định 5 giây.
+        let openTimeout: TimeInterval = 2
+        let pool = VideoPlayerPool(gpu: gpu, mediaLocator: corpus.locator, health: health, openTimeout: openTimeout)
         defer { pool.invalidate() }
         let consumer = VideoConsumer(role: .program, audible: false)
         var refs: [String: VideoRef] = [:]
@@ -168,7 +170,7 @@ struct CorruptMediaRenderTests {
         var goodState = VideoAvailability.pending
         let frame = CGSize(width: 320, height: 180)
         let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: .seconds(Self.budget))
+        let deadline = clock.now.advanced(by: .seconds(openTimeout + Self.budget))
         while clock.now < deadline {
             for (name, ref) in refs where states[name] != .failed {
                 states[name] = pool.availability(of: ref, for: consumer, frame: frame, fit: .fill)
@@ -182,12 +184,12 @@ struct CorruptMediaRenderTests {
         }
         let failed = states.filter { $0.value == .failed }.keys.sorted()
         let pending = states.filter { $0.value == .pending }.keys.sorted()
-        // Ghi lại để TR.6 PR 2 (thời hạn mở 5 giây trên Mac) biết biến thể nào AVPlayer để chờ mãi mà không báo hỏng.
         FileHandle.standardError.write(
             Data("TR.6 VideoPlayerPool: hỏng \(failed); vẫn chờ \(pending); video tốt \(goodState)\n".utf8))
-        #expect(goodState != .failed)
-        // Tệp không có thì báo hỏng ngay; các biến thể khác tuỳ AVFoundation, chỉ cần không sập và không kéo video tốt.
-        for name in ["thieu", "lien-ket-gay", "lien-ket-vong"] {
+        #expect(goodState == .ready)
+        // Không biến thể nào chờ mãi: hoặc phát được, hoặc báo hỏng (tệp không có thì ngay, còn lại khi hết hạn mở).
+        #expect(pending.isEmpty, "Vẫn chờ: \(pending)")
+        for name in ["thieu", "lien-ket-gay", "lien-ket-vong", "rong", "chi-rac", "van-ban"] {
             #expect(states[name] == .failed, "\(name): \(String(describing: states[name]))")
         }
         let reported = Set(health.drain().map(\.issue))
