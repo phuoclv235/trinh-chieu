@@ -238,12 +238,16 @@ struct FuzzFailure: CustomStringConvertible {
 }
 
 @MainActor enum ShowFuzz {
-    /// Chạy `steps` lệnh với hạt giống `seed`; `nil` khi mọi bất biến đúng.
-    static func replay(seed: UInt64, steps: Int) -> FuzzFailure? {
+    /// Chạy `steps` lệnh với hạt giống `seed`; `nil` khi mọi bất biến đúng. Nhường luồng chính mỗi 100 lệnh để các
+    /// test khác chạy song song trên luồng chính (đồng hồ thật, nhịp mỗi giây) không bị bỏ đói.
+    static func replay(seed: UInt64, steps: Int) async -> FuzzFailure? {
         var rng = FuzzRandom(seed: seed)
         let world = FuzzWorld()
         var recent: [ShowCommand] = []
         for step in 0..<steps {
+            if step.isMultiple(of: 100) {
+                await Task.yield()
+            }
             if rng.chance(10) {
                 world.clock.advance(by: Double(Int.random(in: 0...50, using: &rng)) / 10)
             }
@@ -457,11 +461,11 @@ struct ShowFuzzTests {
     }
 
     @Test("Mọi hạt giống chạy hết mà không phạm bất biến")
-    func fuzz() {
+    func fuzz() async {
         let steps = ShowFuzz.steps()
         for seed in ShowFuzz.seeds() {
             FileHandle.standardError.write(Data("THỬ LỆNH NGẪU NHIÊN: hạt giống \(seed), \(steps) lệnh\n".utf8))
-            if let failure = ShowFuzz.replay(seed: seed, steps: steps) {
+            if let failure = await ShowFuzz.replay(seed: seed, steps: steps) {
                 Issue.record("\(failure)")
             }
         }
