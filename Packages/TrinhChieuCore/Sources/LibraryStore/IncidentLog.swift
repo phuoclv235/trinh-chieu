@@ -191,9 +191,18 @@ public final class IncidentLog: @unchecked Sendable {
                     throw CocoaError(.fileWriteUnknown)
                 }
             }
-            let handle = try FileHandle(forWritingTo: file)
+            let handle = try FileHandle(forUpdating: file)
             defer { try? handle.close() }
-            try handle.seekToEnd()
+            let end = try handle.seekToEnd()
+            if end > 0 {
+                // Dòng cuối bị cắt dở (mất điện, tệp hỏng): xuống dòng trước, để bản ghi mới không dính vào dòng hỏng.
+                try handle.seek(toOffset: end - 1)
+                let last = try handle.read(upToCount: 1)
+                try handle.seekToEnd()
+                if last != Data([0x0A]) {
+                    data.insert(0x0A, at: data.startIndex)
+                }
+            }
             try handle.write(contentsOf: data)
             currentSize = written + data.count
         } catch {

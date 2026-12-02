@@ -14,7 +14,7 @@ public enum BoundedReadError: Error, Sendable, Equatable {
 
 /// Đọc tệp ở nền, có thời hạn (TR.6 mục 3.1, quy tắc độ bền 0 và 1).
 ///
-/// - Mỗi lần đọc chạy trên một luồng nền, không bao giờ trên luồng gọi; quá thời hạn (mặc định 5 giây) thì trả
+/// - Mỗi lần đọc chạy trên một luồng riêng, không bao giờ trên luồng gọi; quá thời hạn (mặc định 5 giây) thì trả
 ///   ``BoundedReadError/timedOut(seconds:)`` ngay, lần đọc kẹt vẫn chạy tiếp ở nền cho tới khi hệ điều hành trả về.
 /// - Khi một lần đọc trên một ổ (`/Volumes/<tên>`, hoặc ổ hệ thống) bị kẹt quá hạn, các lần đọc mới trên cùng ổ trả
 ///   ``BoundedReadError/volumeUnresponsive(volume:)`` ngay, để ổ NAS bị tháo không làm dồn hàng chục luồng chờ. Lần đọc
@@ -29,8 +29,9 @@ public final class BoundedFileReader: Sendable {
     public let maxBytes: Int
     private let readData: @Sendable (URL) throws -> Data
     private let state = Guarded(State())
-    private let queue = DispatchQueue(
-        label: "TrinhChieu.BoundedFileReader", qos: .userInitiated, attributes: .concurrent)
+    /// Hàng đợi tuần tự riêng chỉ để hẹn giờ: không bao giờ bị chặn, nên hạn chót đến đúng lúc kể cả khi các luồng
+    /// đọc đang kẹt.
+    private let timerQueue = DispatchQueue(label: "TrinhChieu.BoundedFileReader.timer", qos: .userInitiated)
 
     private struct State {
         /// Số lần đọc đã quá hạn mà chưa trả về, theo ổ.
@@ -82,7 +83,9 @@ public final class BoundedFileReader: Sendable {
                 if first { continuation.resume(returning: result) }
                 return first
             }
-            queue.async {
+            // Lần đọc chặn chạy trên luồng riêng, không chiếm luồng của hồ GCD hay hồ async: ổ NAS treo hàng phút
+            // chỉ giữ đúng một luồng ngủ.
+            let worker = Thread {
                 let result: Result<Data, BoundedReadError>
                 do {
                     let data = try readData(url)
@@ -97,7 +100,10 @@ public final class BoundedFileReader: Sendable {
                     state.withLock { $0.stuck[volume, default: 1] -= 1 }
                 }
             }
-            queue.asyncAfter(deadline: .now() + timeout) {
+            worker.name = "TrinhChieu.BoundedFileReader"
+            worker.qualityOfService = .userInitiated
+            worker.start()
+            timerQueue.asyncAfter(deadline: .now() + timeout) {
                 // Đánh dấu kẹt trước khi trả lời, để lần đọc kế tiếp thấy ngay.
                 let marked = once.withLock { done -> Bool in
                     guard !done else { return false }
