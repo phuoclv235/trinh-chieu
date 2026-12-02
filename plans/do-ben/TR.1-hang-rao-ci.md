@@ -13,7 +13,7 @@ Mục tiêu: máy bắt lỗi độ bền thay người. Sau task này, một PR
 - Xen giữa các lệnh: `clock.advance(by:)` ngẫu nhiên từ 0 đến 5 giây, `controller.tick()`, và đổi nội dung thư viện (xoá một bài đang chiếu, xoá media đang ghim) rồi gửi `contentDidChange`.
 - **Bất biến kiểm sau mỗi lệnh** (hàm `assertInvariants(state:)`):
   1. Không sập (bản thân việc chạy hết là kiểm).
-  2. `ShowState` mã hoá JSON rồi giải mã lại bằng chính nó.
+  2. Mọi `ShowCommand` được sinh ra mã hoá JSON rồi giải mã lại bằng chính nó. (`ShowState` không `Codable`; khứ hồi trạng thái được thêm ở TR.2 qua `ShowSnapshot`.)
   3. `state.live != nil` thì `layers[.slide]` trỏ đúng `slideID` của `live`; `live == nil` thì lớp trang chiếu trống.
   4. Mọi số thực trong trạng thái và trong `RenderScene` vừa xuất bản đều hữu hạn; mọi khung hình có rộng và cao không âm.
   5. `RenderScene` mã hoá JSON được; số lớp không quá giới hạn của TB.3 (16).
