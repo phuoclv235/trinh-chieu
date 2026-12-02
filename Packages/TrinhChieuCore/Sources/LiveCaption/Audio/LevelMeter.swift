@@ -34,6 +34,8 @@ public struct LevelMeter: Sendable {
     public var silenceAfter: TimeInterval
     public let sampleRate: Double
     private var zeroRun = 0
+    /// Số mẫu tràn thang liền nhau tính tới cuối khung trước: đoạn kẹt đỉnh nằm vắt qua hai khung vẫn được nhận.
+    private var clipCount = 0
 
     public init(sampleRate: Double = AudioFormatConverter.outputRate, silenceAfter: TimeInterval = 2) {
         self.sampleRate = sampleRate.isFinite && sampleRate > 0 ? sampleRate : AudioFormatConverter.outputRate
@@ -42,12 +44,12 @@ public struct LevelMeter: Sendable {
 
     public mutating func reset() {
         zeroRun = 0
+        clipCount = 0
     }
 
     public mutating func measure(_ samples: [Int16]) -> AudioLevel {
         var peak: Int32 = 0
         var energy = 0.0
-        var run = 0
         var clipping = false
         for sample in samples {
             let magnitude = abs(Int32(sample))
@@ -55,10 +57,10 @@ public struct LevelMeter: Sendable {
             let value = Double(sample) / 32_768
             energy += value * value
             if magnitude >= Int32(Self.clipValue) {
-                run += 1
-                if run >= Self.clipRun { clipping = true }
+                clipCount += 1
+                if clipCount >= Self.clipRun { clipping = true }
             } else {
-                run = 0
+                clipCount = 0
             }
             if sample == 0 {
                 zeroRun += 1

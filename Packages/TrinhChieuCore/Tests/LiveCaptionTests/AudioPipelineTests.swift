@@ -151,6 +151,13 @@ struct AudioPipelineTests {
         #expect(!level.clipping && !level.absoluteSilence)
         #expect(meter.measure([0, 32_767, 32_767, 32_767, 0]).clipping)
         #expect(!meter.measure([32_767, 32_767, 0, -32_768, -32_768]).clipping)
+        // Đoạn kẹt đỉnh vắt qua hai khung vẫn được nhận; đặt lại thì đếm lại từ đầu.
+        var split = LevelMeter()
+        #expect(!split.measure([0, 32_767, 32_767]).clipping)
+        #expect(split.measure([32_767, 0]).clipping)
+        #expect(!split.measure([32_767, 32_767]).clipping)
+        split.reset()
+        #expect(!split.measure([32_767]).clipping)
         #expect(!meter.measure([Int16](repeating: 0, count: 16_000)).absoluteSilence)
         let silent = meter.measure([Int16](repeating: 0, count: 16_000))
         #expect(silent.absoluteSilence && silent.peak == LevelMeter.floor && silent.rms == LevelMeter.floor)
