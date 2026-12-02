@@ -11,6 +11,7 @@ enum LibraryLoader {
         var looks: [UUID: OutputLook] = [:]
         var planTemplates: [UUID: PlanTemplate] = [:]
         var macros: [UUID: Macro] = [:]
+        var quickBoard = QuickBoard()
         var media: [MediaID: MediaAssetInfo] = [:]
         var fingerprints: [String: FileFingerprint] = [:]
         var problems: [LoadProblem] = []
@@ -90,6 +91,7 @@ enum LibraryLoader {
             }
         }
         try loadLibraryInfo(into: &snapshot, layout: layout, configuration: configuration)
+        loadQuickBoard(into: &snapshot, layout: layout, configuration: configuration)
         snapshot.problems.sort { $0.relativePath < $1.relativePath }
         return snapshot
     }
@@ -194,8 +196,9 @@ enum LibraryLoader {
         return (decoded.value, FileFingerprint(decoded.data))
     }
 
-    /// Bản sao tệp cũ trước khi chuyển đổi: `<tên>.bak`; nếu đã có thì `<tên>.<thời điểm>.bak`.
-    static func writeBackup(of data: Data, for url: URL, now: Date) throws {
+    /// Bản sao tệp cũ trước khi chuyển đổi: `<tên>.bak`; nếu đã có thì `<tên>.<thời điểm>.bak`. Trả tên tệp sao.
+    @discardableResult
+    static func writeBackup(of data: Data, for url: URL, now: Date) throws -> String {
         let directory = url.deletingLastPathComponent()
         var backup = directory.appendingPathComponent(url.lastPathComponent + ".bak")
         if FileManager.default.fileExists(atPath: backup.path) {
@@ -203,6 +206,7 @@ enum LibraryLoader {
             backup = directory.appendingPathComponent(url.lastPathComponent + ".\(stamp).bak")
         }
         try AtomicFile.write(data, to: backup)
+        return backup.lastPathComponent
     }
 
     private static func idMismatch(_ path: String, now: Date) -> Outcome {
@@ -246,6 +250,57 @@ enum LibraryLoader {
         let data = try DocumentCoding.encode(info)
         try AtomicFile.write(data, to: layout.url(path))
         snapshot.info = info
+    }
+
+    // MARK: - quick-board.json
+
+    /// Bảng bấm nhanh (TD.7). Chưa có tệp: bảng rỗng, không tạo tệp. Tệp hỏng, cụt, 0 byte, định dạng mới hơn: bảng
+    /// rỗng, giữ bản trên đĩa dưới tên `.bak` (lần lưu sau mới ghi đè), báo trong ``LibraryStore/loadProblems``.
+    private static func loadQuickBoard(
+        into snapshot: inout Snapshot, layout: LibraryLayout, configuration: LibraryStoreConfiguration
+    ) {
+        let path = LibraryLayout.quickBoardFileName
+        guard FileManager.default.fileExists(atPath: layout.url(path).path) else { return }
+        switch readQuickBoard(path, layout: layout, configuration: configuration) {
+        case .success(let board, let fingerprint):
+            snapshot.quickBoard = board
+            snapshot.fingerprints[path] = fingerprint
+        case .failure(let problem):
+            snapshot.problems.append(problem)
+        }
+    }
+
+    enum QuickBoardRead: Sendable {
+        case success(QuickBoard, FileFingerprint)
+        case failure(LoadProblem)
+    }
+
+    /// Đọc `quick-board.json`; ô bị bỏ (đích lạ, trùng, quá 27) ghi cảnh báo vào log. Lỗi: giữ bản `.bak`.
+    static func readQuickBoard(_ path: String, layout: LibraryLayout, configuration: LibraryStoreConfiguration)
+        -> QuickBoardRead
+    {
+        let url = layout.url(path)
+        let now = configuration.now()
+        do {
+            let loaded = try readFile(QuickBoard.self, path, .quickBoard, layout, configuration)
+            let stored = (try? Data(contentsOf: url)).map(QuickBoard.storedItemCount(in:)) ?? 0
+            let dropped = stored - loaded.value.pinned.count
+            if dropped > 0 {
+                let limit = QuickBoard.maxPinned
+                let message = "Bảng bấm nhanh: bỏ \(dropped) ô không đọc được, trùng hoặc quá \(limit) ô."
+                configuration.log.log(.warning, message, category: "LibraryStore")
+            }
+            return .success(loaded.value, loaded.fingerprint)
+        } catch {
+            var problem = DocumentDecoding.problem(for: error, relativePath: path, at: now)
+            let reason = problem.kind == .newerSchema ? "do phiên bản Hệ thống mới hơn tạo" : "không đọc được"
+            problem.message = "Bảng bấm nhanh (\(path)) \(reason) nên Hệ thống dùng bảng trống."
+            if let data = try? Data(contentsOf: url), let name = try? writeBackup(of: data, for: url, now: now) {
+                problem.message += " Bản trên đĩa được giữ ở \(name)."
+            }
+            configuration.log.log(.warning, problem.message, category: "LibraryStore")
+            return .failure(problem)
+        }
     }
 
     // MARK: - Dọn dẹp

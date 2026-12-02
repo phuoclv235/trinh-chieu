@@ -233,4 +233,24 @@ struct IncidentLogTests {
         let paths = archive.map(\.path).sorted()
         #expect(paths == ["incidents.jsonl", "metrickit/crash-1.json"])
     }
+
+    @Test("Xuất gói ngay sau một lần khựng (còn trong cửa sổ gộp): gói vẫn có lần khựng đó")
+    func exportIncludesPendingHitch() async throws {
+        let dir = try TemporaryDirectory()
+        let log = IncidentLog(directory: dir.url, now: { Self.start })
+        let hitch = IncidentRecord(
+            kind: .hitch, startedAt: Self.start, duration: 0.2, activity: "đổi slide",
+            recentCommands: ["next"], mode: "live", isShowing: true, appVersion: "1.0", osVersion: "15.1")
+        log.record(hitch)
+        let destination = try TemporaryDirectory()
+        let bundle = destination.url.appendingPathComponent("goi.zip")
+        try await log.exportBundle(to: bundle)
+        let archive = try Archive(url: bundle, accessMode: .read)
+        var unpacked = Data()
+        for entry in archive {
+            _ = try archive.extract(entry) { unpacked.append($0) }
+        }
+        #expect(unpacked.range(of: Data("đổi slide".utf8)) != nil)
+        #expect(await log.records() == [hitch])
+    }
 }

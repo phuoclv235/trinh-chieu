@@ -1,0 +1,180 @@
+import Foundation
+
+/// Giải Bảng bấm nhanh (TD.7) thành các ô hiện trên màn điều khiển và thành lệnh khi bấm. Thuần, không I/O: chỉ trả
+/// lệnh đã có của `ShowCommand`, bấm ô đi qua đúng đường lệnh bấm tay (Tập dượt, Đóng băng, Khoá như nhau).
+public enum QuickBoardResolver {
+    /// Số ô mặc định của một hàng (`⌃1` đến `⌃9`).
+    public static let rowSize = 9
+
+    /// Một ô trên hàng.
+    public struct Slot: Sendable, Hashable {
+        /// 0 là `⌃1`.
+        public var index: Int
+        public var item: QuickItem
+        /// `false`: ô tự lấp từ media của chương trình.
+        public var isPinned: Bool
+        /// Đích còn tồn tại và dùng được. `false`: ô mờ kèm dấu cảnh báo, bấm không làm gì.
+        public var isAvailable: Bool
+        /// Đích đang lên (theo `ShowState`).
+        public var isActive: Bool
+
+        public init(index: Int, item: QuickItem, isPinned: Bool, isAvailable: Bool, isActive: Bool) {
+            self.index = index
+            self.item = item
+            self.isPinned = isPinned
+            self.isAvailable = isAvailable
+            self.isActive = isActive
+        }
+    }
+
+    /// Ô ghim trước theo đúng thứ tự (kể cả ô mất đích, để người dùng thấy và sửa), rồi media của chương trình lấp
+    /// các ô còn trống. Media đã có ô ghim không lấp lại. Tối đa `limit` ô (kẹp `0...QuickBoard.maxPinned`).
+    @MainActor public static func slots(
+        board: QuickBoard, plan: ServicePlan?, provider: any ShowContentProvider, state: ShowState,
+        limit: Int = rowSize
+    ) -> [Slot] {
+        let count = min(max(limit, 0), QuickBoard.maxPinned)
+        var items: [(QuickItem, Bool)] = board.pinned.prefix(count).map { ($0, true) }
+        var pinnedMedia: Set<MediaID> = []
+        for item in board.pinned {
+            if case .media(let id, _) = item.target {
+                pinnedMedia.insert(id)
+            }
+        }
+        if items.count < count {
+            for media in planMedia(plan: plan, provider: provider) where !pinnedMedia.contains(media) {
+                guard items.count < count else {
+                    break
+                }
+                items.append((QuickItem(id: media.contentUUID, target: .media(media, layer: .background)), false))
+            }
+        }
+        return items.enumerated().map { index, entry in
+            let (item, isPinned) = entry
+            return Slot(
+                index: index, item: item, isPinned: isPinned,
+                isAvailable: isAvailable(item.target, provider: provider),
+                isActive: isActive(item.target, state: state, provider: provider))
+        }
+    }
+
+    /// Lệnh khi bấm ô. Ô không khả dụng: rỗng. Ô media lớp phủ hoặc lớp Âm thanh đang lên: tắt (bật tắt). Ô nền, ô
+    /// trang chiếu, ô bài đang lên: rỗng. Trạng thái đang lên tính lại theo `state`, không theo `slot`.
+    @MainActor public static func commands(
+        for slot: Slot, state: ShowState, provider: any ShowContentProvider
+    ) -> [ShowCommand] {
+        let target = slot.item.target
+        guard isAvailable(target, provider: provider) else {
+            return []
+        }
+        let active = isActive(target, state: state, provider: provider)
+        switch target {
+        case .media(let id, .background):
+            return active ? [] : [.setLayerMedia(.background, id)]
+        case .media(let id, .overlay):
+            return [.setLayerMedia(.overlay, active ? nil : id)]
+        case .media(let id, .audio):
+            return active ? [.stopAudio(fade: state.settings.audioFadeDuration)] : [.playAudio(id, loop: true)]
+        case .slide(let document, let slideID):
+            let source = LiveSource.presentation(id: document, arrangementID: nil)
+            let slides = provider.sequence(for: source)?.slides ?? []
+            guard !active, let index = slides.firstIndex(where: { $0.slide.id == slideID }) else {
+                return []
+            }
+            return [.goLive(source, slideIndex: index)]
+        case .document(let document):
+            let source = LiveSource.presentation(id: document, arrangementID: nil)
+            guard !active, let index = firstEnabled(provider.sequence(for: source)) else {
+                return []
+            }
+            return [.goLive(source, slideIndex: index)]
+        case .macro(let id):
+            return [.runMacro(id)]
+        }
+    }
+
+    /// Media của các mục media trong chương trình theo thứ tự xuất hiện: bỏ trùng, bỏ media không còn trong thư viện
+    /// và tệp âm thanh (lớp Âm thanh có chỗ riêng).
+    @MainActor static func planMedia(plan: ServicePlan?, provider: any ShowContentProvider) -> [MediaID] {
+        var result: [MediaID] = []
+        var seen: Set<MediaID> = []
+        for item in plan?.items ?? [] {
+            if case .media(let media) = item, isVisualMedia(media.mediaID, provider: provider),
+                seen.insert(media.mediaID).inserted
+            {
+                result.append(media.mediaID)
+            }
+        }
+        return result
+    }
+
+    @MainActor static func isAvailable(_ target: QuickTarget, provider: any ShowContentProvider) -> Bool {
+        switch target {
+        case .media(let id, let layer):
+            guard let kind = mediaKind(id, provider: provider) else {
+                return false
+            }
+            return layer == .audio ? kind == .audio : kind != .audio
+        case .slide(let document, let slideID):
+            let sequence = provider.sequence(for: .presentation(id: document, arrangementID: nil))
+            return sequence?.slides.contains { $0.slide.id == slideID } == true
+        case .document(let document):
+            return firstEnabled(provider.sequence(for: .presentation(id: document, arrangementID: nil))) != nil
+        case .macro(let id):
+            return provider.macro(id) != nil
+        }
+    }
+
+    @MainActor static func isActive(_ target: QuickTarget, state: ShowState, provider: any ShowContentProvider) -> Bool
+    {
+        switch target {
+        case .media(let id, .background):
+            return state.backgroundOverride == id
+        case .media(let id, .overlay):
+            return state.overlayMedia == id
+        case .media(let id, .audio):
+            guard let audio = state.audio else {
+                return false
+            }
+            return audio.mediaID == id && audio.fadeOutUntil == nil
+        case .slide(let document, let slideID):
+            return state.live?.slideID == slideID && liveDocument(state: state, provider: provider) == document
+        case .document(let document):
+            return liveDocument(state: state, provider: provider) == document
+        case .macro:
+            return false
+        }
+    }
+
+    /// Bộ trình chiếu hoặc bài hát đang lên (trực tiếp hoặc qua mục chương trình). Nguồn khác: `nil`.
+    @MainActor static func liveDocument(state: ShowState, provider: any ShowContentProvider) -> UUID? {
+        switch state.live?.source {
+        case .presentation(let id, _)?:
+            return id
+        case .planItem(let planID, let itemID)?:
+            let item = provider.plan(planID)?.items.first { $0.id == itemID }
+            if case .presentation(let entry)? = item {
+                return entry.presentationID
+            }
+            return nil
+        default:
+            return nil
+        }
+    }
+
+    /// Media còn trong thư viện và lên được lớp hình (ảnh, video).
+    @MainActor static func isVisualMedia(_ id: MediaID, provider: any ShowContentProvider) -> Bool {
+        guard let kind = mediaKind(id, provider: provider) else {
+            return false
+        }
+        return kind != .audio
+    }
+
+    @MainActor private static func mediaKind(_ id: MediaID, provider: any ShowContentProvider) -> MediaKind? {
+        provider.mediaURL(id).flatMap { MediaKind(fileExtension: $0.pathExtension) }
+    }
+
+    private static func firstEnabled(_ sequence: SlideSequence?) -> Int? {
+        sequence?.slides.firstIndex { $0.slide.enabled }
+    }
+}

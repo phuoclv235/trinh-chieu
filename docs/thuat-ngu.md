@@ -31,6 +31,7 @@
 | Chuỗi lệnh gộp một nút | Thao tác nhanh | `Macro` | Macro |
 | Việc một trang chiếu làm khi lên màn: đổi Cảnh đầu ra, phát nhạc, chạy đồng hồ | Hành động theo trang | `SlideAction`, `Slide.actions` | Slide action, cue |
 | Trang tự sang trang kế (hoặc về trang đầu của mục) sau một số giây | Tự sang trang | `SlideAction.autoAdvance`, `AutoAdvanceState` | Auto-advance, timer to next |
+| Bộ trình chiếu ảnh, video thông báo tự lặp trước giờ nhóm, có nhạc và đếm ngược | Vòng trước giờ nhóm | `PreServiceLoop`, `PlanPresentationItem.atPlannedStart` | Pre-service loop, walk-in loop |
 | Đưa nội dung ra đầu ra | Lên màn | `goLive` | Go live, phát |
 | Bỏ nội dung khỏi một lớp | Xoá lớp | `clearLayer` | Clear |
 | Lớp bị xoá tan dần thay vì mất cụt; F1 vẫn cắt ngay | Mờ dần khi xoá | `clearLayer(_:fade:)`, `clearFadeDuration` | Fade out, clear fade |
@@ -51,7 +52,7 @@
 | Bản nhạc gắn với một mục chương trình (nhạc đệm, bài thu sẵn), có thể tự phát khi lên màn | Nhạc của mục | `PlanItemAudio` | Slide audio, Item soundtrack |
 | Danh sách bản chờ phát sau bản đang phát ở lớp Âm thanh | Hàng chờ | `audioQueue`, `setAudioQueue` | Playlist, Up next |
 | Giữ một media ở lớp nền hoặc lớp phủ qua mọi trang, độc lập với trang đang chiếu | Ghim (nền ghim) | `setLayerMedia`, `backgroundOverride` | Lock, Pin background |
-| Hàng ô media bấm nhanh ở đầu khung Media, phím `⌃1` đến `⌃9` | Hay dùng | `QuickMedia` | Favorites, Quick bar |
+| Hàng ô bấm nhanh ở đầu khung Media (media, trang chiếu, bài, Thao tác nhanh), phím `⌃1` đến `⌃9` | Bảng bấm nhanh (giao diện còn ghi "Hay dùng" tới TD.7 PR 2) | `QuickBoard`, `QuickItem`, `QuickBoardResolver` (`QuickMedia` là vỏ cũ, gỡ sau TD.7 PR 2) | Quick board, favorites, Quick bar |
 | Ảnh, video, âm thanh trong thư viện | Media | `MediaAsset` | Tài nguyên, asset |
 | Toàn bộ dữ liệu người dùng trên đĩa | Thư viện | `Library` | Kho, database |
 | Một bản Kinh Thánh | Bản dịch | `BibleTranslation` | Phiên bản (dễ nhầm) |

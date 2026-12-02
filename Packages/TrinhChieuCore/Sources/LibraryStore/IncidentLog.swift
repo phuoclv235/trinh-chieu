@@ -82,9 +82,11 @@ public final class IncidentLog: @unchecked Sendable {
     }
 
     /// Gom `incidents*.jsonl` và các tệp MetricKit thành một tệp ZIP để người dùng tự tay gửi khi muốn. Lỗi thì ném
-    /// (đây là việc người dùng bấm, cần biết là không xuất được).
+    /// (đây là việc người dùng bấm, cần biết là không xuất được). Các `hitch` còn đang gộp được ghi ra trước để gói
+    /// không thiếu lần khựng vừa xảy ra.
     public func exportBundle(to destination: URL) async throws {
         try await onQueueThrowing {
+            self.append(self.throttle.drain())
             let manager = FileManager.default
             if manager.fileExists(atPath: destination.path) {
                 try manager.removeItem(at: destination)
