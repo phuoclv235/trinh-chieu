@@ -200,5 +200,5 @@ struct BroadcastWindowSettings: Codable, Equatable, Sendable {
 struct TextTemplate: Codable, Equatable, Sendable, Identifiable {
     var id: UUID
     var name: String
-    var style: TextStyle
+    var style: CoreModel.TextStyle
 }
