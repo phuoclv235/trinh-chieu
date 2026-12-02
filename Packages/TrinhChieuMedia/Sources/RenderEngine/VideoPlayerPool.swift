@@ -252,16 +252,19 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 MainActor.assumeIsolated { self?.markFailed(playbackID, reason: "Không giải mã được video") }
             }
         }
-        entries.withLockUnchecked { _ in
+        // Số khung mỗi bên dùng đã nhận trước player này: khung cuối của player cũ (dựng lại khi đổi lặp) không
+        // được tính là player mới đã mở được.
+        let baseline = entries.withLockUnchecked { _ in
             entry.player = player
             entry.looper = looper
             entry.observations = [current, status]
+            return entry.taps.mapValues(\.frameCount)
         }
         refresh(playbackID)
         player.play()
         let playerID = ObjectIdentifier(player)
         DispatchQueue.main.asyncAfter(deadline: .now() + openTimeout) { [weak self] in
-            MainActor.assumeIsolated { self?.checkOpened(playbackID, playerID: playerID) }
+            MainActor.assumeIsolated { self?.checkOpened(playbackID, playerID: playerID, baseline: baseline) }
         }
         Task { @MainActor [weak self] in
             let size = await Self.naturalSize(of: url)
@@ -332,13 +335,15 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
     }
 
-    /// Hết thời hạn mở: player này vẫn là player của mục, chưa hỏng và chưa bên nào có khung thì coi là hỏng.
+    /// Hết thời hạn mở: player này vẫn là player của mục, chưa hỏng và chưa bên nào nhận thêm khung kể từ lúc dựng
+    /// player (`baseline`) thì coi là hỏng.
     @MainActor
-    private func checkOpened(_ playbackID: UUID, playerID: ObjectIdentifier) {
+    private func checkOpened(_ playbackID: UUID, playerID: ObjectIdentifier, baseline: [VideoConsumer: Int]) {
         let stuck: (observations: [NSKeyValueObservation], looper: AVPlayerLooper?, player: AVQueuePlayer?)? =
             entries.withLockUnchecked { entries in
                 guard let entry = entries[playbackID], let live = entry.player, ObjectIdentifier(live) == playerID,
-                    !entry.failed, !entry.taps.values.contains(where: \.hasFrame)
+                    !entry.failed,
+                    !entry.taps.contains(where: { consumer, tap in tap.frameCount > baseline[consumer, default: 0] })
                 else { return nil }
                 let old = (entry.observations, entry.looper, entry.player)
                 entry.observations = []
@@ -425,6 +430,8 @@ final class PoolTap: @unchecked Sendable {
         var outputs: [ObjectIdentifier: Attached] = [:]
         var current: ObjectIdentifier?
         var hasFrame = false
+        /// Số khung đã nhận (tăng dần, không đặt lại): để biết player mới đã cho khung chưa.
+        var frameCount = 0
         /// Khung vẽ (điểm ảnh) và cách đặt mà bên dùng cần; luồng vẽ ghi, luồng chính đọc.
         var wanted: (frame: CGSize, fit: ContentFit)?
         /// Cỡ giải mã của các output đang gắn (`nil`: cỡ gốc).
@@ -442,6 +449,9 @@ final class PoolTap: @unchecked Sendable {
 
     /// Đã từng có khung nào chưa.
     var hasFrame: Bool { state.withLockUnchecked { $0.hasFrame } }
+
+    /// Số khung đã nhận từ lúc tạo.
+    var frameCount: Int { state.withLockUnchecked { $0.frameCount } }
 
     /// Ghi khung vẽ mà bên dùng cần. Trả `true` khi khác lần trước (cần tính lại cỡ giải mã).
     @discardableResult
@@ -518,7 +528,10 @@ final class PoolTap: @unchecked Sendable {
                 )
                 if status == kCVReturnSuccess, let texture {
                     last = texture
-                    state.withLockUnchecked { $0.hasFrame = true }
+                    state.withLockUnchecked { state in
+                        state.hasFrame = true
+                        state.frameCount += 1
+                    }
                 }
             }
         }
