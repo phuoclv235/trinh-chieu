@@ -95,6 +95,32 @@ Theo `plans/giai-doan-1b/TP.4-giao-dien-phien-dich.md` mục 2. Chỉ đổi `tr
 - Đèn gửi tiếng dùng cam đất có chữ (đề xuất) hay chỉ chấm không chữ: chữ rõ hơn cho người trực nhưng chiếm chỗ nên tên nguồn tiếng bị cắt, có chú giải khi rê chuột.
 - Nhãn "Đã sửa" tự mất sau bao lâu: đề xuất 10 giây, nháy nền chỉ một lần.
 
+## TD.7 Bảng bấm nhanh và TD.6 Vòng trước giờ nhóm (mẫu bổ sung vào `live.html`)
+
+Theo mục 4 của `plans/giai-doan-1c/TD.7-bang-bam-nhanh.md` và `TD.6-vong-truoc-gio-nhom.md`. Chỉ đổi `live.html` (dùng lại token, thẻ `mcard`, hộp thoại, menu có sẵn; chỉ thêm lớp CSS riêng và hai hình thu nhỏ `art-doc`). Mở bằng thanh duyệt mẫu ở góc dưới trái.
+
+**Bảng bấm nhanh** thay hàng "Hay dùng" ở cả hai bố trí (A: lưới trong khung Media; B: bộ lọc đầu tiên của dải Media).
+- Bốn loại ô: media (kèm lớp đích: Phủ, Nền, loa), trang chiếu (nhãn "Trang"), bài (nhãn "Bài"), Thao tác nhanh (nhãn "Thao tác", hình đồng hồ). Ô ghim có biểu tượng ghim cạnh tên và đứng yên; ô tự lấp không có.
+- Chín ô đầu giữ nhãn phím `⌃1` đến `⌃9`. Trạng thái "Bấm nhanh: ô đang lên": logo trên Lớp phủ, nhạc đang phát, trang đang chiếu và thao tác đang chạy sáng viền cam.
+- "Mất đích": ô mờ, tên gạch, nhãn "Mất đích", bấm chỉ báo nhẹ, không tự gỡ.
+- "Mở rộng": nút ở đầu khung mở ra tối đa 27 ô (mẫu 18), phần từ ô 10 có dải phân cách "chưa có phím"; ở bố trí B hiện ba hàng.
+- Chuột phải thẻ media: "Ghim vào Bảng bấm nhanh" mở menu con chọn lớp đích. Chuột phải ô ghim: đổi tên, đổi lớp đích, dời ô, gỡ.
+
+**Vòng trước giờ nhóm** (trạng thái "Vòng: …")
+- Hộp thoại "Tạo Vòng trước giờ nhóm": tên, danh sách media kéo đổi thứ tự (thời lượng từng trang, media thiếu tệp có nhãn và vẫn đúng nhịp), số giây mỗi ảnh, công tắc và góc đồng hồ đếm ngược, ba lựa chọn "Khi tới giờ bắt đầu", dòng tóm tắt thời lượng một vòng.
+- Dấu vòng trên mục chương trình: biểu tượng lặp, dòng phụ "Lặp 6 trang · tới 8:50 thì chờ bấm", nhãn "Vòng" bên phải; đầu cột Chương trình hiện "còn 05:12".
+- Cảnh báo "Đã tới giờ nhóm" (thanh cảnh báo nhẹ, nút "Sang mục kế"); đầu cột đổi thành "đã tới giờ nhóm".
+- Không vẽ riêng lưới trang của vòng: vòng là bộ trình chiếu thường nên lưới đã có.
+
+Ảnh: `live-bam-nhanh-*`, `live-vong-*` ở 1280, 1512, 1920 (một số trạng thái chỉ chụp một hai cỡ). Ảnh `live-*` cũ chụp lại vì hàng "Hay dùng" đổi thành Bảng bấm nhanh.
+
+**Điểm cần Phuoc quyết (kèm đề xuất):**
+1. Tên trên giao diện: "Bảng bấm nhanh" thay hẳn "Hay dùng" (đề xuất, theo đặc tả). Khuyết: dài hơn trên chip bộ lọc.
+2. Ô ghim và ô tự lấp: đề xuất chỉ phân biệt bằng biểu tượng ghim nhỏ cạnh tên (ít nhiễu). Phương án khác: viền nét đứt cho ô tự lấp, rõ hơn nhưng nhiều đường trên màn.
+3. Mở rộng thế nào: đề xuất nút "Mở rộng · N ô" ở đầu khung. Phương án khác: kéo cạnh dưới khung, linh hoạt hơn nhưng khó khám phá.
+4. Tới giờ nhóm: đề xuất giữ "Chờ bấm" làm mặc định và cảnh báo vàng nhẹ ở đầu màn, không có âm thanh. Phương án khác: kèm tiếng chuông ở màn điều khiển, dễ nhận hơn nhưng dễ làm phiền người trực.
+5. Vòng mặc định mỗi ảnh 8 giây (theo đặc tả): ổn cho thông báo chữ; ảnh ít chữ có thể muốn 5 giây.
+
 ## TP.1m bổ sung: trình soạn Cảnh đầu ra (mẫu cho TB.2)
 
 Phuoc (2026-12-01) muốn tự dàn vị trí các thành phần trên màn LED, tham khảo OBS, và đã chọn phương án A (`plans/giai-doan-1b/README.md` mục 10). Màn LED của hội trường là 4K (3840 × 2160). Mẫu này là cơ sở để viết đặc tả TB.2.
