@@ -137,7 +137,7 @@ struct ShowCommandCodingTests {
 
     @Test("Ba kiểu phụ đề giữ đúng chuỗi JSON (hợp đồng của lệnh)")
     func captionStyleRawValues() {
-        #expect(CaptionStyle.allCases.map(\.rawValue) == ["band", "outline", "block", "columns"])
+        #expect(CaptionStyle.allCases.map(\.rawValue) == ["band", "outline", "block", "columns", "overlay"])
     }
 
     @Test("playAudio thiếu `loop` thì không lặp")

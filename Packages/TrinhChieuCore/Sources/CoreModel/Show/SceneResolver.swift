@@ -555,12 +555,33 @@ import Foundation
         return look.captionFrame(canvas: look.canvasSize)
     }
 
+    /// Vùng phụ đề của `target` và khung vẽ của nơi đó, cho lớp hiệu ứng phụ đề do ứng dụng vẽ
+    /// (``CaptionStyle/overlay``).
+    /// `nil` khi vùng phụ đề đang ẩn.
+    public func captionPlacement(
+        for target: OutputTarget, state: ShowState, provider: any ShowContentProvider
+    ) -> (frame: PixelRect, canvas: PixelSize)? {
+        let live = LiveContext(state: state, provider: provider)
+        let theme = provider.theme(live.sequence?.themeID)
+        guard let frame = captionFrame(for: target, state: state, provider: provider, theme: theme) else { return nil }
+        let canvas =
+            target == .stage
+            ? StageLayout.canvas : activeLook(for: target, state: state, provider: provider, theme: theme).canvasSize
+        return (frame, canvas)
+    }
+
     /// Thêm lớp phụ đề vào cuối cảnh của `target` nếu nơi đó bật phụ đề và có dòng cho ngôn ngữ của nó.
     private func addCaptions(
         to scene: inout RenderScene, target: OutputTarget, state: ShowState, provider: any ShowContentProvider,
         theme: Theme
     ) {
-        let style = state.captions.style(for: target)
+        var style = state.captions.style(for: target)
+        // Lớp hiệu ứng do ứng dụng vẽ trên cửa sổ đầu ra: cảnh không vẽ phụ đề. Màn hình nhắc không có lớp đó: vẽ
+        // như Khối.
+        if style == .overlay {
+            guard target == .stage else { return }
+            style = .block
+        }
         let lines = state.captions.lines(for: target)
         let columns = state.captions.columns(for: target)
         if style == .columns {
@@ -636,7 +657,7 @@ import Foundation
         case .outline:
             text.stroke = TextStroke(color: .black, width: size * 0.06)
             text.shadow = TextShadow(color: captionShadowColor, radius: size * 0.08, offset: .zero)
-        case .block, .columns:
+        case .block, .columns, .overlay:
             items.append(.color(captionBlockColor, frame: r))
             let insetX = r.width * 0.04
             let insetY = r.height * 0.04
@@ -645,7 +666,7 @@ import Foundation
             text.verticalAlignment = .bottom
             autoFit = AutoFit(mode: .shrink, minScale: 0.7)
         }
-        if style == .block || style == .columns {
+        if style == .block || style == .columns || style == .overlay {
             items.append(.text(TextBlock(string: string, style: text, autoFit: autoFit), frame: textFrame))
         } else {
             items += captionLineItems(lines, style: text, frame: textFrame)

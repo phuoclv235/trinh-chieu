@@ -119,6 +119,19 @@ struct SceneResolverCaptionTests {
         }
     }
 
+    @Test("Lớp hiệu ứng: cảnh không vẽ phụ đề, vùng phụ đề vẫn tra được cho ứng dụng")
+    func overlayLeavesSceneEmpty() throws {
+        let harness = ResolverHarness()
+        Self.running(harness)
+        harness.controller.send(.setCaptionStyle(.program, .overlay))
+        #expect(captionLayer(harness.program) == nil)
+        let placement = try #require(
+            SceneResolver().captionPlacement(
+                for: .program, state: harness.controller.state, provider: harness.library.provider))
+        #expect(placement.frame == OutputLook.defaultCaptionFrame.pixelRect(in: Self.canvas))
+        #expect(placement.canvas == Self.canvas)
+    }
+
     @Test("Chữ viền: không dải; viền đen 6% và bóng đen 60%, bán kính 8% cỡ chữ")
     func outlineOnProgram() throws {
         let harness = ResolverHarness()

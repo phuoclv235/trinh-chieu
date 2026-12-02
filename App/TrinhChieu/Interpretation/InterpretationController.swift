@@ -3,6 +3,7 @@ import AppKit
 import CoreModel
 import Foundation
 import LiveCaption
+import RenderEngine
 import Scripture
 import os
 
@@ -145,15 +146,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
         environment.send(.setCaptionsRunning(true))
         columnFilter = ColumnFilter()
-        // Hai chiều: khối Hai cột trên đầu ra chính và cửa sổ phát; một chiều thì trả về kiểu Khối.
-        for target in [OutputTarget.program, .broadcast] {
-            let current = environment.show?.state.captions.style(for: target)
-            if direction == .both {
-                environment.send(.setCaptionStyle(target, .columns))
-            } else if current == .columns {
-                environment.send(.setCaptionStyle(target, .block))
-            }
-        }
+        applyCaptionStyles(environment)
 
         let secrets = KeychainSecrets()
         let origin = Date()
@@ -181,6 +174,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                         }
                         transcript?.record(frame)
                         let result = environment.send(.updateCaptions(self.columnFilter.apply(frame)))
+                        self.refreshOverlay(environment)
                         interpretationLog.debug(
                             "Khung phụ đề: \(frame.lines.mapValues(\.count), privacy: .public) → \(String(describing: result), privacy: .public)"
                         )
@@ -309,6 +303,56 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         transcript = nil
         environment?.send(.setCaptionsRunning(false))
         environment?.send(.clearCaptions)
+        overlay.clear()
+    }
+
+    // MARK: - Lớp hiệu ứng phụ đề
+
+    /// Hai chiều trên LED dùng lớp hiệu ứng (kính, chữ hiện dần, đẩy mượt); tắt thì về Hai cột vẽ thường. Nhớ qua các
+    /// lần mở; là đường lùi nếu lớp hiệu ứng có vấn đề trên máy thật.
+    var usesOverlay = UserDefaults.standard.object(forKey: InterpretationController.overlayKey) as? Bool ?? true {
+        didSet {
+            guard usesOverlay != oldValue else { return }
+            UserDefaults.standard.set(usesOverlay, forKey: Self.overlayKey)
+            if isRunning, let environment {
+                applyCaptionStyles(environment)
+                refreshOverlay(environment)
+            }
+        }
+    }
+    static let overlayKey = "interpretation.overlay"
+    @ObservationIgnored private let overlay = CaptionOverlay()
+
+    /// Hai chiều: đầu ra chính dùng lớp hiệu ứng (hoặc Hai cột), cửa sổ phát dùng Hai cột; một chiều thì trả về Khối.
+    private func applyCaptionStyles(_ environment: AppEnvironment) {
+        for target in [OutputTarget.program, .broadcast] {
+            let current = environment.show?.state.captions.style(for: target)
+            if direction == .both {
+                let style: CaptionStyle = target == .program && usesOverlay ? .overlay : .columns
+                if current != style { environment.send(.setCaptionStyle(target, style)) }
+            } else if current == .columns || current == .overlay {
+                environment.send(.setCaptionStyle(target, .block))
+            }
+        }
+    }
+
+    /// Vẽ lại lớp hiệu ứng theo phụ đề hiện tại của đầu ra chính (gọi sau mỗi khung phụ đề và khi bật tắt phụ đề).
+    func refreshOverlay(_ environment: AppEnvironment) {
+        guard let show = environment.show, let engine = environment.engine, let provider = environment.content else {
+            overlay.clear()
+            return
+        }
+        let state = show.state
+        guard isRunning, state.captions.isRunning, state.captions.style(for: .program) == .overlay else {
+            overlay.clear()
+            return
+        }
+        let columns = state.captions.columns(for: .program)
+        let placement = SceneResolver().captionPlacement(for: .program, state: state, provider: provider)
+        overlay.update(
+            vietnamese: columns.vietnamese, english: columns.english,
+            placement: state.captions.visible.contains(.program) ? placement : nil,
+            on: engine.overlayHosts(for: .program))
     }
 
     /// Hỏi khoá qua hộp thoại, lưu vào Keychain.
