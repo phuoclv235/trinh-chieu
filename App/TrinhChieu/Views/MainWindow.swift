@@ -125,6 +125,7 @@ struct MainWindowView: View {
             MainToolbar(mode: modeBinding, showsRightRail: $showsRightRail)
                 // Nền các cột tràn lên vùng an toàn trên cùng: thanh công cụ phải vẽ sau để không bị đè.
                 .zIndex(1)
+            RecoveryBanner()
             WarningBanner()
             Group {
                 switch mode {

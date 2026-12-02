@@ -132,6 +132,12 @@ struct SignalFlowBlock: View {
                 .split(separator: "\n", maxSplits: 1).first.map(String.init)
             text = firstLine ?? sequence.title
         }
+        // Nền ghim từ khung Media (T1.17) hoặc nguồn vào (TZ.3).
+        if case .media(let id, _)? = state?.layers[.background] {
+            self.background = environment.library?.media[id]?.originalName ?? String(localized: "Media")
+        } else if case .input? = state?.layers[.background] {
+            self.background = String(localized: "Zoom source")
+        }
         if case .background(let background, _)? = state?.layers[.background] {
             switch background.kind {
             case .none:
@@ -145,6 +151,9 @@ struct SignalFlowBlock: View {
             if environment.backgroundHasSound, let id = background.mediaID {
                 audio = environment.library?.media[id]?.originalName
             }
+        }
+        if let playing = environment.show?.state.audio {
+            audio = environment.library?.media[playing.mediaID]?.originalName ?? String(localized: "Audio")
         }
     }
 }

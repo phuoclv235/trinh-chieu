@@ -6,12 +6,18 @@ import Security
 /// giờ ghi ra tệp, nhật ký hay thông báo lỗi.
 struct KeychainSecrets: SecretProviding {
     static let service = "TrinhChieu.interpretation"
+    /// Nơi bản thử SpeechProbe (TP.0) lưu khoá; dùng lại khi chưa đặt khoá trong Hệ thống.
+    static let probeService = "trinhchieu-probe"
 
     func secret(named name: String) async -> String? {
         Self.read(name)
     }
 
     static func read(_ name: String) -> String? {
+        read(name, service: service) ?? read(name, service: probeService)
+    }
+
+    private static func read(_ name: String, service: String) -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
             kSecAttrAccount as String: name, kSecReturnData as String: true,

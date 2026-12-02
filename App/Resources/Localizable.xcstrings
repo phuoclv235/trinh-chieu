@@ -81,6 +81,36 @@
         }
       }
     },
+    "%lld in queue": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bản đang chờ"
+          }
+        }
+      }
+    },
+    "%lld items": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mục"
+          }
+        }
+      }
+    },
+    "%lld items no longer exist.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mục không còn trong thư viện."
+          }
+        }
+      }
+    },
     "%lld min": {
       "localizations": {
         "vi": {
@@ -321,6 +351,16 @@
         }
       }
     },
+    "Add to queue": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm vào hàng chờ"
+          }
+        }
+      }
+    },
     "Add to service plan": {
       "localizations": {
         "vi": {
@@ -417,6 +457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Căn trên"
+          }
+        }
+      }
+    },
+    "All": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tất cả"
           }
         }
       }
@@ -707,6 +757,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không mở được thư viện"
+          }
+        }
+      }
+    },
+    "Cannot play \"%@\"; the audio layer moved on.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không phát được \"%@\"; lớp Âm thanh đã sang bản kế."
           }
         }
       }
@@ -1201,6 +1261,16 @@
         }
       }
     },
+    "Clear the overlay layer": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá lớp phủ"
+          }
+        }
+      }
+    },
     "Clear the text layer": {
       "localizations": {
         "vi": {
@@ -1227,6 +1297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bấm một lớp để xoá"
+          }
+        }
+      }
+    },
+    "Click to send to": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bấm để lên"
           }
         }
       }
@@ -1561,6 +1641,16 @@
         }
       }
     },
+    "Discard, start empty": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ, bắt đầu trống"
+          }
+        }
+      }
+    },
     "Do not hide the app with ⌘H while sharing: Zoom may lose the picture.": {
       "localizations": {
         "vi": {
@@ -1607,6 +1697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kéo để đổi thứ tự"
+          }
+        }
+      }
+    },
+    "Drag to resize. Double-click to reset.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kéo để đổi bề rộng. Bấm đúp để về mặc định."
           }
         }
       }
@@ -1797,6 +1897,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mở ô lời"
+          }
+        }
+      }
+    },
+    "Fade out the music": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mờ dần nhạc"
+          }
+        }
+      }
+    },
+    "Fading out": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang mờ dần"
           }
         }
       }
@@ -2041,6 +2161,16 @@
         }
       }
     },
+    "Hide the media panel": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn khung Media"
+          }
+        }
+      }
+    },
     "Hide warning": {
       "localizations": {
         "vi": {
@@ -2261,6 +2391,16 @@
         }
       }
     },
+    "Inputs": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nguồn vào"
+          }
+        }
+      }
+    },
     "Install virtual camera…": {
       "localizations": {
         "vi": {
@@ -2357,6 +2497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lớp"
+          }
+        }
+      }
+    },
+    "Layer a click sends media to": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lớp mà một lần bấm đưa media lên"
           }
         }
       }
@@ -2491,6 +2641,26 @@
         }
       }
     },
+    "Loop when it ends": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lặp khi phát hết"
+          }
+        }
+      }
+    },
+    "Loops when it ends. Click to stop on the last frame.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát hết thì lặp lại. Bấm để dừng ở khung cuối."
+          }
+        }
+      }
+    },
     "Lost the picture from Zoom; holding the last frame.": {
       "localizations": {
         "vi": {
@@ -2561,12 +2731,32 @@
         }
       }
     },
+    "Media in today's service plan appears here. Right-click a media card to pin it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media của chương trình buổi nhóm hiện ở đây. Bấm chuột phải vào thẻ media để ghim."
+          }
+        }
+      }
+    },
     "Media slide": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Trang media"
+          }
+        }
+      }
+    },
+    "Media type": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loại media"
           }
         }
       }
@@ -2607,6 +2797,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gộp với trang sau"
+          }
+        }
+      }
+    },
+    "Missing": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không còn"
+          }
+        }
+      }
+    },
+    "Missing file": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiếu tệp"
           }
         }
       }
@@ -2801,6 +3011,16 @@
         }
       }
     },
+    "Next click goes to the overlay, above the text. Then the switch returns to Background.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần bấm tới lên Lớp phủ, nằm trên chữ. Sau đó công tắc tự về Nền."
+          }
+        }
+      }
+    },
     "Next slide": {
       "localizations": {
         "vi": {
@@ -2837,6 +3057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa thấy cửa sổ Zoom"
+          }
+        }
+      }
+    },
+    "No audio files. Import MP3, M4A or WAV into the library.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có tệp âm thanh. Nhập MP3, M4A hoặc WAV vào thư viện."
           }
         }
       }
@@ -3141,6 +3371,26 @@
         }
       }
     },
+    "On background": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên nền"
+          }
+        }
+      }
+    },
+    "On overlay": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên lớp phủ"
+          }
+        }
+      }
+    },
     "On screen": {
       "localizations": {
         "vi": {
@@ -3341,6 +3591,56 @@
         }
       }
     },
+    "Outputs %lld pt": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đầu ra %lld điểm"
+          }
+        }
+      }
+    },
+    "Outputs column width": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bề rộng cột Đầu ra"
+          }
+        }
+      }
+    },
+    "Overlay": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lớp phủ"
+          }
+        }
+      }
+    },
+    "Pause": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạm dừng"
+          }
+        }
+      }
+    },
+    "Paused": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạm dừng"
+          }
+        }
+      }
+    },
     "Picture": {
       "localizations": {
         "vi": {
@@ -3361,6 +3661,56 @@
         }
       }
     },
+    "Pictures": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh"
+          }
+        }
+      }
+    },
+    "Pin to the quick board": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghim vào Bảng bấm nhanh"
+          }
+        }
+      }
+    },
+    "Pinned": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã ghim"
+          }
+        }
+      }
+    },
+    "Pinned to the quick board": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã ghim vào Bảng bấm nhanh"
+          }
+        }
+      }
+    },
+    "Pinned: return the background to follow the slides": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang ghim: trả nền về theo trang"
+          }
+        }
+      }
+    },
     "Pipeline latency": {
       "localizations": {
         "vi": {
@@ -3377,6 +3727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lời bài hát dạng văn bản hoặc tệp OpenLyrics."
+          }
+        }
+      }
+    },
+    "Plan %lld pt": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chương trình %lld điểm"
           }
         }
       }
@@ -3407,6 +3767,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Giờ bắt đầu dự kiến"
+          }
+        }
+      }
+    },
+    "Play now": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát ngay"
+          }
+        }
+      }
+    },
+    "Play on loop": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát lặp"
+          }
+        }
+      }
+    },
+    "Playing": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang phát"
+          }
+        }
+      }
+    },
+    "Playing on loop": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang phát lặp"
           }
         }
       }
@@ -3467,6 +3867,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nhóm thuộc tính"
+          }
+        }
+      }
+    },
+    "Queue": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chờ"
+          }
+        }
+      }
+    },
+    "Quick board": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bảng bấm nhanh"
           }
         }
       }
@@ -3771,6 +4191,46 @@
         }
       }
     },
+    "Restore the service": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục buổi nhóm"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát tiếp"
+          }
+        }
+      }
+    },
+    "Resume the music": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát tiếp nhạc"
+          }
+        }
+      }
+    },
+    "Return the background to follow the slides": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trả nền về theo trang"
+          }
+        }
+      }
+    },
     "Rose": {
       "localizations": {
         "vi": {
@@ -4011,6 +4471,26 @@
         }
       }
     },
+    "Send to background": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lên Nền"
+          }
+        }
+      }
+    },
+    "Send to overlay": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lên Lớp phủ"
+          }
+        }
+      }
+    },
     "Separate with commas": {
       "localizations": {
         "vi": {
@@ -4027,6 +4507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chương trình buổi nhóm"
+          }
+        }
+      }
+    },
+    "Service plan column width": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bề rộng cột Chương trình"
           }
         }
       }
@@ -4271,6 +4761,26 @@
         }
       }
     },
+    "Slides %lld%% · Media %lld%%": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trang chiếu %lld%% · Media %lld%%"
+          }
+        }
+      }
+    },
+    "Slides and media panel widths": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bề rộng khung Trang chiếu và khung Media"
+          }
+        }
+      }
+    },
     "Smaller cards": {
       "localizations": {
         "vi": {
@@ -4427,6 +4937,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dừng gõ 0,4 giây là lưới trang cập nhật; ⌘Z hoàn tác cả lần khớp."
+          }
+        }
+      }
+    },
+    "Stops on the last frame. Click to loop.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát hết thì dừng ở khung cuối. Bấm để lặp."
           }
         }
       }
@@ -4611,6 +5131,26 @@
         }
       }
     },
+    "The system opened in safe mode after quitting unexpectedly twice.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hệ thống mở ở chế độ an toàn sau hai lần thoát đột ngột."
+          }
+        }
+      }
+    },
+    "The system restored the service after quitting unexpectedly at %@.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hệ thống đã khôi phục buổi nhóm sau khi thoát đột ngột lúc %@."
+          }
+        }
+      }
+    },
     "Theme": {
       "localizations": {
         "vi": {
@@ -4791,6 +5331,16 @@
         }
       }
     },
+    "Transparent picture: goes to the overlay by default. ⇧-click for the background.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh nền trong suốt: mặc định lên Lớp phủ. Giữ ⇧ khi bấm để lên Nền."
+          }
+        }
+      }
+    },
     "Try again": {
       "localizations": {
         "vi": {
@@ -4807,6 +5357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thử bớt chữ, hoặc tìm theo số thánh ca."
+          }
+        }
+      }
+    },
+    "Try fewer words.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thử bớt vài chữ."
           }
         }
       }
@@ -4991,6 +5551,16 @@
         }
       }
     },
+    "Unpin from the quick board": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ ghim khỏi Bảng bấm nhanh"
+          }
+        }
+      }
+    },
     "Untitled presentation": {
       "localizations": {
         "vi": {
@@ -5042,6 +5612,16 @@
       }
     },
     "Video": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video"
+          }
+        }
+      }
+    },
+    "Videos": {
       "localizations": {
         "vi": {
           "stringUnit": {
@@ -5367,6 +5947,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "bắt đầu %@"
+          }
+        }
+      }
+    },
+    "⌃1 to ⌃9": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌃1 đến ⌃9"
+          }
+        }
+      }
+    },
+    "⌥-click to add to the queue": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌥ bấm để thêm vào hàng chờ"
           }
         }
       }
