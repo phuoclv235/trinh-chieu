@@ -1,0 +1,2 @@
+minor
+Phiên dịch (TP.4 PR 1, lõi): trạng thái bảng Phiên dịch tính bằng một hàm thuần từ thiết lập, tiếng vào, dịch vụ nhận dạng và dịch (chín trạng thái, thứ tự ưu tiên cố định, mã ghi chú cho mất tiếng vào, mất kết nối, khoá bị từ chối, im lặng, vỡ tiếng); liệt kê đúng thứ còn thiếu khi chưa thiết lập xong; thiết lập phiên dịch của máy lưu riêng, đọc khoan dung (tệp hỏng về mặc định, giá trị ngoài khoảng bị kẹp) và một chỗ duy nhất chuyển thành cấu hình phiên phụ đề.
