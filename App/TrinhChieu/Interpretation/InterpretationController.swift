@@ -57,7 +57,6 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     @ObservationIgnored private var translator: ClaudeTranslator?
     @ObservationIgnored private var capture: MicrophoneCapture?
     @ObservationIgnored private var feeder: Task<Void, Never>?
-    @ObservationIgnored private var slideWatcher: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
 
     /// Chốt sớm cho buổi nhóm thật (thử trên Mac 2026-12-02: mặc định ra cụm ngắn, có lúc cắt giữa câu): chờ cụm dài
@@ -110,7 +109,6 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             })
         self.engine = engine
         self.translator = translator
-        slideWatcher = Task { [self] in await watchSlides(engine, environment: environment) }
         let capture = MicrophoneCapture()
         self.capture = capture
 
@@ -148,8 +146,6 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         status = "Đang tắt"
         feeder?.cancel()
         feeder = nil
-        slideWatcher?.cancel()
-        slideWatcher = nil
         capture?.stop()
         capture = nil
         if let engine {
@@ -159,34 +155,6 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         translator = nil
         environment?.send(.setCaptionsRunning(false))
         environment?.send(.clearCaptions)
-    }
-
-    /// Bối cảnh trang đang chiếu cho bộ dịch (TP.8): chữ trang hiện tại, trang kế và ghi chú; đang chiếu bài hát thì
-    /// nghỉ, không dịch. Xem lại 2 lần mỗi giây, chỉ gửi khi trang đổi.
-    private func watchSlides(_ engine: InterpretationEngine, environment: AppEnvironment) async {
-        var last: LivePosition?
-        var revision = 0
-        while !Task.isCancelled {
-            let live = environment.show?.state.live
-            if live?.source != last?.source || live?.slideIndex != last?.slideIndex {
-                last = live
-                revision += 1
-                var context: SlideContext?
-                var isSong = false
-                if let live, let sequence = environment.sequence(for: live.source) {
-                    let presentation = sequence.slides.first?.presentationID.flatMap {
-                        environment.library?.presentations[$0]
-                    }
-                    isSong = presentation?.kind == .song
-                    context = SlideContextExtractor.context(
-                        sequence: sequence, index: live.slideIndex, itemTitle: presentation?.title,
-                        kind: presentation?.kind, revision: revision)
-                }
-                await engine.session.update(slideContext: context)
-                await engine.setResting(isSong)
-            }
-            try? await Task.sleep(nanoseconds: 500_000_000)
-        }
     }
 
     /// Hỏi khoá qua hộp thoại, lưu vào Keychain.
