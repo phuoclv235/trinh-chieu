@@ -378,6 +378,21 @@ private struct PlanRow: View {
         case .presentation, .scripture, .media:
             EmptyView()
         }
+        if item.isLiveable {
+            Picker(
+                selection: Binding(
+                    get: { item.lookID },
+                    set: { environment.setPlanItemLook($0, for: item.id) })
+            ) {
+                Text(verbatim: "Giữ nguyên").tag(UUID?.none)
+                Divider()
+                ForEach(environment.availableLooks(for: .program), id: \.id) { look in
+                    Text(verbatim: look.name).tag(UUID?.some(look.id))
+                }
+            } label: {
+                Text(verbatim: "Cảnh khi vào mục")
+            }
+        }
         Menu("Planned duration") {
             ForEach([1, 2, 3, 4, 5, 8, 10, 15, 20, 30, 45, 60], id: \.self) { minutes in
                 Button(String(format: String(localized: "%lld min"), minutes)) {
@@ -456,6 +471,9 @@ private struct PlanRow: View {
         if item.isLiveable && sequence == nil {
             isMissing = true
             subtitle = notFound
+        } else if let lookID = item.lookID {
+            let name = environment.availableLooks(for: .program).first { $0.id == lookID }?.name
+            subtitle += " · Cảnh: " + (name ?? "đã xoá")
         }
     }
 }

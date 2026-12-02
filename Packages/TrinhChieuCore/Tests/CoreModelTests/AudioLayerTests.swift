@@ -495,3 +495,59 @@ struct AudioClearActionTests {
         #expect(state.position(at: Self.start.addingTimeInterval(100)) == 12.5)
     }
 }
+
+@MainActor @Suite("Cảnh của mục chương trình")
+struct PlanItemLookTests {
+    static let sideBySide = OutputLook.BuiltIn.textCaptions.id
+
+    /// Mục bài hát (202) có cảnh `lookID`; mục bài ngắn (205) có cảnh Toàn màn.
+    static func harness(lookID: UUID?) -> AudioHarness {
+        let harness = AudioHarness()
+        var plan = harness.library.plan
+        plan.items[1].lookID = lookID
+        plan.items[4].lookID = OutputLook.fullScreenID
+        harness.library.provider.plans[plan.id] = plan
+        return harness
+    }
+
+    @Test("Vào mục có cảnh: đổi cảnh chính cùng trang đầu; trang kế cùng mục không đổi lại cảnh bấm tay")
+    func lookFollowsItem() {
+        let harness = Self.harness(lookID: Self.sideBySide)
+        harness.send(.goLive(harness.library.planItem(202), slideIndex: 0))
+        #expect(harness.state.looks[.program] == Self.sideBySide)
+        harness.send(.setLook(.program, lookID: OutputLook.fullScreenID))
+        harness.send(.next)
+        #expect(harness.state.looks[.program] == OutputLook.fullScreenID)
+        harness.send(.goLive(harness.library.planItem(205), slideIndex: 0))
+        #expect(harness.state.looks[.program] == OutputLook.fullScreenID)
+        harness.send(.goLive(harness.library.planItem(202), slideIndex: 0))
+        #expect(harness.state.looks[.program] == Self.sideBySide)
+        harness.send(.goLive(harness.library.planItem(205), slideIndex: 0))
+        #expect(harness.state.looks[.program] == OutputLook.fullScreenID)
+    }
+
+    @Test("Mục không có cảnh hoặc cảnh đã xoá: giữ cảnh đang chiếu, trang vẫn lên màn")
+    func missingLookKeepsCurrent() {
+        let harness = Self.harness(lookID: UUID(hashing: "test:look:missing"))
+        harness.send(.setLook(.program, lookID: Self.sideBySide))
+        #expect(harness.send(.goLive(harness.library.planItem(202), slideIndex: 0)) == .applied)
+        #expect(harness.state.looks[.program] == Self.sideBySide)
+        #expect(harness.state.live != nil)
+        harness.send(.goLive(harness.library.planItem(203), slideIndex: 0))
+        #expect(harness.state.looks[.program] == Self.sideBySide)
+    }
+
+    @Test("Cảnh của mục: tệp cũ không có khoá; nil không ghi khoá; ghi rồi đọc lại giữ nguyên")
+    func lookCoding() throws {
+        let plain = PlanPresentationItem(id: fixedID(1), presentationID: fixedID(2))
+        let json = String(decoding: try JSONEncoder().encode(plain), as: UTF8.self)
+        #expect(!json.contains("lookID"))
+        var item = ServicePlanItem.media(PlanMediaItem(id: fixedID(3), mediaID: "aaaaaaaaaaaa"))
+        item.lookID = Self.sideBySide
+        let decoded = try JSONDecoder().decode(ServicePlanItem.self, from: try JSONEncoder().encode(item))
+        #expect(decoded.lookID == Self.sideBySide)
+        var header = ServicePlanItem.header(PlanHeaderItem(id: fixedID(4), title: "Thờ phượng"))
+        header.lookID = Self.sideBySide
+        #expect(header.lookID == nil)
+    }
+}
