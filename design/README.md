@@ -114,7 +114,7 @@ Theo mục 4 của `plans/giai-doan-1c/TD.7-bang-bam-nhanh.md` và `TD.6-vong-tr
 
 Ảnh: `live-bam-nhanh-*`, `live-vong-*` ở 1280, 1512, 1920 (một số trạng thái chỉ chụp một hai cỡ). Ảnh `live-*` cũ chụp lại vì hàng "Hay dùng" đổi thành Bảng bấm nhanh.
 
-**Điểm cần Phuoc quyết (kèm đề xuất):**
+**Phuoc duyệt cả năm điểm (2026-12-02, "Đồng ý 5"); điểm 5 mở rộng: số giây chỉnh riêng được từng ảnh (mẫu: ô số giây ở mỗi dòng, ô đã chỉnh riêng chữ cam đất).** Năm điểm đã quyết:
 1. Tên trên giao diện: "Bảng bấm nhanh" thay hẳn "Hay dùng" (đề xuất, theo đặc tả). Khuyết: dài hơn trên chip bộ lọc.
 2. Ô ghim và ô tự lấp: đề xuất chỉ phân biệt bằng biểu tượng ghim nhỏ cạnh tên (ít nhiễu). Phương án khác: viền nét đứt cho ô tự lấp, rõ hơn nhưng nhiều đường trên màn.
 3. Mở rộng thế nào: đề xuất nút "Mở rộng · N ô" ở đầu khung. Phương án khác: kéo cạnh dưới khung, linh hoạt hơn nhưng khó khám phá.

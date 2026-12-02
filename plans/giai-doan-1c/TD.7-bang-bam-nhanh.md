@@ -72,7 +72,9 @@ public enum QuickBoardResolver {
 - Test: thứ tự ô ghim và tự lấp; bỏ trùng giữa ghim và tự lấp; đích mất; bật tắt lớp phủ và nhạc; ô trang chiếu không đổi mục chọn của chương trình; trần 27; khứ hồi; chuyển từ gắn sao; toàn bộ biến thể `CorruptCorpus`; thêm bấm ô ngẫu nhiên vào bộ thử lệnh của TR.1 (qua `commands(for:)`). Độ phủ phần mới không dưới 90.
 - `docs/dinh-dang-tep.md` mục "Bảng bấm nhanh"; `docs/thuat-ngu.md`: "Bảng bấm nhanh | `QuickBoard`" (thay tên "Hay dùng" trên giao diện ở PR 2). `.changes/td7-loi-bang-bam-nhanh.md` (`minor`).
 
-## 4. PR 2 (Mac): giao diện (cần mẫu `design/` được Phuoc duyệt)
+## 4. PR 2 (Mac): giao diện (mẫu đã được Phuoc duyệt 2026-12-02, "Đồng ý 5")
+
+**Quyết định của Phuoc khi duyệt mẫu:** tên trên giao diện là "Bảng bấm nhanh" (thay hẳn "Hay dùng", kể cả chip bộ lọc ở bố trí B); ô ghim phân biệt với ô tự lấp chỉ bằng biểu tượng ghim nhỏ cạnh tên; mở rộng bằng nút "Mở rộng · N ô" ở đầu khung (tối đa 27 ô, từ ô 10 có dải phân cách "chưa có phím"). Mẫu: `design/live.html`, ảnh `live-bam-nhanh-*`.
 
 Mẫu cần có trước khi code (bổ sung vào `design/live.html`, Sonnet 5.5): hàng Bảng bấm nhanh với bốn loại ô, ô đang lên, ô mất đích, trạng thái mở rộng ba hàng, trình đơn chuột phải "Ghim vào Bảng bấm nhanh".
 
