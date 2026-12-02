@@ -101,7 +101,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] TB.1 Lõi Cảnh đầu ra có vùng (#41, #44)
 - [x] TB.2a Lõi soạn Cảnh đầu ra (#52)
 - [ ] TB.2 Trình soạn Cảnh đầu ra (kéo thả bố cục LED). Mac, đợt 2. Mẫu Phuoc duyệt 2026-12-01. *Sẵn sàng:* [đặc tả](giai-doan-1b/TB.2-trinh-soan-canh-dau-ra.md)
-- [ ] **TB.3 Nhiều lớp và bộ lọc cho từng lớp** (ảnh, logo, mảng màu, nhiều nguồn vào; cắt, chỉnh màu, làm mờ, bo góc, lật). PR 1 Linux (mô hình, thao tác soạn, kiểm tra bố cục): **mở PR**. PR 2 Linux (hợp đồng dựng hình, `SceneResolver`): *Sẵn sàng sau PR 1*. PR 3 Mac sau TB.2 PR 1. Gộp ĐC11. [Đặc tả](giai-doan-1b/TB.3-nhieu-lop-va-bo-loc.md). Phần giao diện bộ lọc chờ Phuoc xem mẫu bổ sung
+- [ ] **TB.3 Nhiều lớp và bộ lọc cho từng lớp** (ảnh, logo, mảng màu, nhiều nguồn vào; cắt, chỉnh màu, làm mờ, bo góc, lật). PR 1 Linux (mô hình, thao tác soạn, kiểm tra bố cục): **xong** (PR #67). PR 2 Linux (hợp đồng dựng hình `key`, `effects`, `source`; `SceneResolver` vẽ lớp ảnh, mảng màu, lớp phủ theo vùng, nhiều vùng nguồn vào, bộ lọc): **mở PR**. PR 3 Mac sau TB.2 PR 1. Gộp ĐC11. [Đặc tả](giai-doan-1b/TB.3-nhieu-lop-va-bo-loc.md). Phần giao diện bộ lọc chờ Phuoc xem mẫu bổ sung
 - [x] T1.14 PR 1 Mẫu Cửa sổ Soạn thảo (#45); T1.14a Lõi bản nháp (#53)
 - [ ] T1.14 PR 2, PR 3 Cửa sổ Soạn thảo riêng, sửa nháp rồi Áp dụng. Mac. *Chờ Phuoc duyệt mẫu ở #45 nếu chưa; đặc tả đã có*
 - [ ] TZ.2 Camera ảo. Mac. *Chờ chứng chỉ Developer ID trong Xcode*

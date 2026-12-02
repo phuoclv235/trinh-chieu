@@ -36,7 +36,7 @@ import Foundation
     private let log: any LogSink
     private let calendar: Calendar
     /// Lần phát video nền đang dùng.
-    private var backgroundPlayback: BackgroundPlayback?
+    var backgroundPlayback: BackgroundPlayback?
     /// Media đã báo mất, để không ghi log lặp lại mỗi giây.
     private var reportedMissingMedia: Set<MediaID> = []
 
@@ -93,6 +93,17 @@ import Foundation
         look: OutputLook, state: ShowState, live: LiveContext, theme: Theme, provider: any ShowContentProvider,
         now: Date, showsInputs: Bool
     ) -> RenderScene {
+        if Self.usesLayers(look) {
+            let layers = layeredLayers(
+                look: look, state: state, live: live, theme: theme, provider: provider, now: now,
+                showsInputs: showsInputs)
+            guard !layers.isEmpty else {
+                var scene = RenderScene.empty(canvas: look.canvasSize)
+                scene.transition = theme.transition
+                return scene
+            }
+            return RenderScene(canvasSize: look.canvasSize, layers: layers, transition: theme.transition)
+        }
         let canvas = look.canvasSize
         var background = state.layers[.background]
         var input: InputRef?
@@ -220,19 +231,22 @@ import Foundation
 
     /// Lớp phủ (T1.17): media ghim nằm trên lớp chữ, dưới phụ đề; phủ kín khung vẽ theo kiểu "vừa khung" (giữ tỉ lệ,
     /// giữ trong suốt). Vùng `foreground` của Cảnh đầu ra thuộc TB.3. Media không còn trên đĩa thì bỏ lớp và ghi log.
-    private func overlayLayer(state: ShowState, look: OutputLook, provider: any ShowContentProvider) -> RenderLayer? {
+    func overlayLayer(
+        state: ShowState, look: OutputLook, provider: any ShowContentProvider, frame: PixelRect? = nil,
+        fit: ContentFit = .fit
+    ) -> RenderLayer? {
         guard case .media(let id, let since)? = state.layers[.overlay], let url = locate(id, provider: provider) else {
             return nil
         }
-        let frame = PixelRect(size: look.canvasSize)
+        let frame = frame ?? PixelRect(size: look.canvasSize)
         let origin = Self.pinnedOrigin(id, since: since, layer: .overlay)
         let item: RenderItem
         if Self.isVideo(url) {
             let video = VideoRef(
                 media: MediaRef(id: id), loop: true, muted: state.mediaMuted, playbackID: origin, startedAt: since)
-            item = .video(video, frame: frame, fit: .fit)
+            item = .video(video, frame: frame, fit: fit)
         } else {
-            item = .image(MediaRef(id: id), frame: frame, fit: .fit)
+            item = .image(MediaRef(id: id), frame: frame, fit: fit)
         }
         return RenderLayer(kind: .overlay, contentID: Self.contentID(origin, in: look), items: [item])
     }
@@ -273,7 +287,7 @@ import Foundation
         return UUID(hashing: "look:\(look.id.uuidString):\(origin.uuidString)")
     }
 
-    private func backgroundLayer(
+    func backgroundLayer(
         _ background: SlideBackground, origin: UUID, frame: PixelRect, fit regionFit: ContentFit, startedAt: Date,
         muted forceMuted: Bool, provider: any ShowContentProvider
     ) -> RenderLayer? {
@@ -320,7 +334,7 @@ import Foundation
         return playback
     }
 
-    private func slideItems(
+    func slideItems(
         _ slide: Slide, theme: Theme, wentLiveAt: Date, muted forceMuted: Bool, provider: any ShowContentProvider
     ) -> [RenderItem] {
         var items: [RenderItem] = []
@@ -373,7 +387,7 @@ import Foundation
     }
 
     /// Đường dẫn của media, hoặc `nil` và ghi log (một lần cho tới khi media có lại).
-    private func locate(_ id: MediaID, provider: any ShowContentProvider) -> URL? {
+    func locate(_ id: MediaID, provider: any ShowContentProvider) -> URL? {
         guard let url = provider.mediaURL(id) else {
             if reportedMissingMedia.insert(id).inserted {
                 log.log(.warning, "Media \(id.rawValue) không còn trên đĩa, bỏ khỏi cảnh.", category: "SceneResolver")
@@ -491,9 +505,12 @@ import Foundation
             return
         }
         let look = activeLook(for: target, state: state, provider: provider, theme: theme)
-        let layer = Self.captionLayer(
+        var layer = Self.captionLayer(
             lines, style: state.captions.style(for: target), frame: frame, canvas: scene.canvasSize, theme: theme,
             contentID: Self.contentID(Self.captionContentID(target), in: look))
+        if target != .stage, Self.usesLayers(look), let region = look.region(for: .captions) {
+            layer = Self.styled(layer, region: region, frame: frame, canvas: scene.canvasSize)
+        }
         scene.layers.append(layer)
     }
 
@@ -623,7 +640,7 @@ import Foundation
 }
 
 /// Lần phát video nền: giữ nguyên khi lớp nền không đổi nguồn và media.
-private struct BackgroundPlayback {
+struct BackgroundPlayback {
     var origin: UUID
     var mediaID: MediaID
     var playbackID: UUID
@@ -631,7 +648,7 @@ private struct BackgroundPlayback {
 }
 
 /// Chuỗi và vị trí của trang đang chiếu, tra một lần cho cả hai cảnh.
-@MainActor private struct LiveContext {
+@MainActor struct LiveContext {
     var sequence: SlideSequence?
     var index: Int?
 
