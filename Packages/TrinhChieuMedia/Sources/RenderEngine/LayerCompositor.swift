@@ -341,12 +341,14 @@ final class LayerCompositor {
         targetSize: CGSize,
         time: Double
     ) {
+        // Lớp không còn gì để vẽ (ảnh hỏng, video chưa có khung): không vẽ viền, bóng trơ trọi.
+        let effects = layer.commands.isEmpty ? nil : layer.effects
         var mask: MaskParams?
-        if let effects = layer.effects {
+        if let effects {
             mask = drawUnderlay(effects, scale: layer.scale, encoder: encoder, origin: origin, targetSize: targetSize)
         }
         defer {
-            if let effects = layer.effects {
+            if let effects {
                 drawBorder(effects, scale: layer.scale, encoder: encoder, origin: origin, targetSize: targetSize)
             }
         }

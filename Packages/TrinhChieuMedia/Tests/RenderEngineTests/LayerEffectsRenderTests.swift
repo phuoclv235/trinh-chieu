@@ -36,6 +36,20 @@ struct LayerEffectsRenderTests {
         #expect(Int(shadow.blue) < Int(SceneKit.navy.blue) - 20)
     }
 
+    @Test("Lớp không có gì để vẽ: không vẽ viền, bóng trơ trọi")
+    func emptyLayerNoOutline() async throws {
+        var layer = RenderLayer(
+            kind: .slide, contentID: SceneKit.id(2), items: [.color(.clear, frame: PixelRect(size: Self.canvas))])
+        layer.effects = LayerEffects(
+            cornerRadius: 20, clip: PixelRect(x: 40, y: 20, width: 120, height: 80),
+            border: LayerBorder(width: 4, color: Self.white), shadow: LayerShadow(radius: 10, offset: 10, opacity: 1))
+        let background = SceneKit.background(SceneKit.navy, canvas: Self.canvas)
+        let scene = SceneKit.scene([background, layer], canvas: Self.canvas)
+        let image = PixelImage(try await RenderEngine.renderOffscreen(scene, size: Self.canvas, at: 0))
+        #expect(image.color(100, 21).isClose(to: SceneKit.navy))
+        #expect(image.color(100, 105).isClose(to: SceneKit.navy))
+    }
+
     @Test("Lớp không hiệu ứng: vẽ như cũ, phủ kín")
     func plainLayer() async throws {
         let layer = RenderLayer(
