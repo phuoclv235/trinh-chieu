@@ -16,6 +16,8 @@ struct OutputLookEditorWindow: View {
     @State private var look: OutputLook?
     @State private var selectedRegionID: UUID?
     @State private var confirmDelete = false
+    /// Lỗi của lần xoá gần nhất; hiện thay dòng hướng dẫn ở đầu khung vẽ.
+    @State private var deleteError: String?
 
     /// Khung vẽ khi chưa gắn màn: màn LED 4K của hội trường.
     static let ledCanvas = PixelSize(width: 3840, height: 2160)
@@ -171,6 +173,10 @@ struct OutputLookEditorWindow: View {
                         Text(verbatim: "Nhân bản")
                     }
                     .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+                } else if let deleteError {
+                    Text(verbatim: deleteError)
+                        .font(Typography.caption).foregroundStyle(Palette.warn)
+                        .lineLimit(1)
                 } else {
                     Text(verbatim: "Kéo để dời, kéo tay nắm để đổi cỡ, ⇧ giữ tỉ lệ, phím mũi tên dời 1 điểm ảnh.")
                         .font(Typography.caption).foregroundStyle(Palette.text3)
@@ -278,6 +284,7 @@ struct OutputLookEditorWindow: View {
 
     private func load(_ id: UUID) {
         look = environment.availableLooks(for: .program).first { $0.id == id }
+        deleteError = nil
         if let look, !look.regions.contains(where: { $0.id == selectedRegionID }) {
             selectedRegionID = nil
         }
@@ -319,10 +326,17 @@ struct OutputLookEditorWindow: View {
 
     private func deleteCurrent() {
         guard let look, !look.builtIn, let library = environment.library else { return }
+        // Xoá trước, đổi màn sau: xoá lỗi thì LED giữ nguyên cảnh đang chiếu.
+        do {
+            try library.moveToTrash([look.id])
+        } catch {
+            deleteError = "Hệ thống chưa xoá được cảnh này. Cảnh vẫn giữ nguyên trên màn."
+            return
+        }
+        deleteError = nil
         if environment.currentLookID(for: .program) == look.id {
             environment.setOutputLook(.program, lookID: OutputLook.fullScreenID)
         }
-        _ = try? library.moveToTrash([look.id])
         load(environment.currentLookID(for: .program))
     }
 }
