@@ -407,12 +407,12 @@ import Foundation
                 .text(
                     TextBlock(
                         string: Self.transformed(parts.main, style.transform), style: styles.main,
-                        autoFit: style.autoFit),
+                        autoFit: style.autoFit, maxLines: style.maxLines),
                     frame: frames.main),
                 .text(
                     TextBlock(
                         string: Self.transformed(parts.translation, style.transform), style: styles.translation,
-                        autoFit: style.autoFit),
+                        autoFit: style.autoFit, maxLines: style.maxLines),
                     frame: frames.translation),
             ]
         }
