@@ -193,7 +193,14 @@ public struct GeminiLiveDecoder: Sendable {
         }
         // Chỉ nhận tiếng Việt, tiếng Anh: chữ phần lớn không phải chữ Latinh (dịch vụ nghe nhầm sang ngôn ngữ thứ ba)
         // thì bỏ, không dịch.
-        guard Self.isMostlyLatin(text) else { return nil }
+        guard Self.isMostlyLatin(text) else {
+            // Đoạn chốt bị bỏ vẫn kết thúc lời đang nghe, để lời sau lấy `id` mới.
+            if isFinal {
+                utterance += 1
+                utteranceStart = nil
+            }
+            return nil
+        }
         if text.count > Self.maxTextLength {
             text = String(text.suffix(Self.maxTextLength))
         }
