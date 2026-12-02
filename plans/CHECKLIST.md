@@ -137,7 +137,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [x] TP.7 PR 1 (lõi, Linux) Trang phụ đề trên điện thoại: bộ phát SSE, giao thức, bộ đọc HTTP, trang; không phụ thuộc nhà cung cấp. [Đặc tả](giai-doan-1b/TP.7-trang-phu-de-dien-thoai.md). PR #72 (target `CaptionWeb`, `docs/giao-thuc-phu-de-web.md`, `caption-replay --sse`; HEAD `/events` không mở luồng)
 - [ ] TP.7 PR 2 (Mac, đợt 4): tầng mạng, mã QR, ghép vào phiên dịch
 - [ ] TP.2 Thu tiếng và nhận dạng: Gemini Live sau lớp chốt sớm, bộ chuyển đổi thay được. PR 1 phần thuần (Linux) *Sẵn sàng sau TP.3b PR 1:* [đặc tả](giai-doan-1b/TP.2-thu-tieng-va-nhan-dang.md). PR 2 Mac (đợt 4)
-- [ ] **TP.3b Chốt câu sớm, nhận ngôn ngữ và bộ dịch** (theo kết quả TP.0 2026-12-02: Haiku dịch 0,8 đến 1,6 giây; Gemini chốt câu sau 10 đến 30 giây nên phải tự chốt sớm từ bản nháp). Linux, hai PR. *Sẵn sàng, làm ngay:* [đặc tả](giai-doan-1b/TP.3b-chot-som-va-bo-dich.md)
+- [ ] **TP.3b Chốt câu sớm, nhận ngôn ngữ và bộ dịch** (theo kết quả TP.0 2026-12-02: Haiku dịch 0,8 đến 1,6 giây; Gemini chốt câu sau 10 đến 30 giây nên phải tự chốt sớm từ bản nháp). Linux, hai PR; PR 1 chia hai: **PR 1a lõi chốt sớm xong** PR #80 (`DraftStabilizer`, `LanguageGuesser`, `caption-replay --stats`; `stableFor` 0,6, `maxHold` 1,8 để đạt trễ trung vị dưới 1,5 giây), PR 1b nối vào `CaptionSession` và sửa dòng tại chỗ. [Đặc tả](giai-doan-1b/TP.3b-chot-som-va-bo-dich.md)
 - [ ] TP.4 Giao diện phiên dịch. Mac. *Sau TP.2, TP.3b*
 - [ ] TP.5 Phụ đề lên đầu ra. Mac. *Sau TP.4, TZ.1 PR 2*
 - [ ] TP.6 Phụ đề gốc của Zoom. Linux, 2 ngày. Đặc tả: `plans/giai-doan-1b/TP.6-phu-de-goc-cua-zoom.md`. *Sau TP.3b PR 2*
@@ -163,7 +163,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
-Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi, TD.4 PR 1a ► TP.3b PR 1 (đang làm) ► TD.4 PR 1b ► TP.3b PR 2 ► TP.2 PR 1 ► TP.6 ► TD.6 ► TD.7
+Chuỗi Linux:  đã xong: T1.17 PR 1, PR 2, T1.18 PR 1, TB.3 PR 1, PR 2, TD.3 PR 1, TR.1, TP.7 lõi, TR.2 lõi, TD.8 lõi, TD.5 lõi, TZ.4 lõi, TD.4 PR 1a, TP.3b PR 1a ► TP.3b PR 1b (đang làm) ► TD.4 PR 1b ► TP.3b PR 2 ► TP.2 PR 1 ► TP.6 ► TR.6 PR 1 ► TD.6 ► TD.7
 Chuỗi Độ bền (Linux, song song): TR.6 PR 1a (đang làm) ► TR.4 PR 1 lõi ► TR.6 đọc tệp có thời hạn (`BoundedFileReader`, lịch thử lại 1, 2, 5 giây) ► TR.6 PR 1b (CI macOS). Gắn lại màn theo định danh bền đã có sẵn trong `OutputPlanner` của app (UUID màn, danh sách `missing`), không cần lõi mới; phần thiết bị còn lại là việc Mac (TR.6 PR 2: `DeviceWatcher` chống dội 500 ms, loa theo `uniqueID`, không rơi về loa máy, ổ NAS treo).
 Chuỗi Mac:    đợt 1 (Zoom) ► đợt 4 (phiên dịch AI) ► đợt 2 (bố cục LED, khung Media) ; đợt 3 khi có hội trường (Phuoc 2026-12-02: Zoom, AI, rồi bố cục)
 ```

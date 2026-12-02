@@ -10,6 +10,9 @@ public struct CaptionLanguage: RawRepresentable, Sendable, Hashable, Codable, Co
 
     public static let vietnamese = CaptionLanguage(rawValue: "vi")
     public static let english = CaptionLanguage(rawValue: "en")
+    /// Chưa rõ (mã `und` của BCP 47): bộ chuyển đổi nhận dạng gắn khi nhà cung cấp không báo ngôn ngữ; Hệ thống tự
+    /// đoán bằng ``LanguageGuesser`` (TP.3b).
+    public static let undetermined = CaptionLanguage(rawValue: "und")
 
     public var codingKey: any CodingKey { LanguageKey(stringValue: rawValue) }
 
