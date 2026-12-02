@@ -108,6 +108,29 @@ struct CorruptInputTests {
         }
     }
 
+    @Test("Rà trước XML: tệp thật (UTF-8 và UTF-16) qua; thực thể, lồng sâu, thẻ quá dài bị chặn trước libxml2")
+    func xmlPreflight() throws {
+        for name in try fixtureNames(in: "OpenLyrics") {
+            let data = try fixtureData("OpenLyrics/\(name)")
+            try XMLText.preflight(data, filename: name)
+            let text = try #require(String(data: data, encoding: .utf8))
+            let utf16 = try #require(text.data(using: .utf16LittleEndian))
+            try XMLText.preflight(utf16, filename: name)
+        }
+        for name in try fixtureNames(in: "Bible") where name.hasSuffix(".xml") {
+            try XMLText.preflight(try fixtureData("Bible/\(name)"), filename: name)
+        }
+        for variant in CorruptCorpus.pathologicalXML() {
+            #expect(throws: ImportError.self, "\(variant)") {
+                try XMLText.preflight(variant.data, filename: "x.xml")
+            }
+        }
+        // Chuỗi `<` không bao giờ đóng: không chậm bậc hai.
+        let stopwatch = CorpusBudget.Stopwatch()
+        _ = try? XMLText.preflight(Data(repeating: UInt8(ascii: "<"), count: 2_000_000), filename: "x.xml")
+        #expect(stopwatch.stop().isWithin(limitSeconds: CorpusBudget.coreFileSeconds))
+    }
+
     @Test("Nhập từ đĩa: đường dẫn khó không làm hỏng các tệp còn lại")
     func importFilesWithOddPaths() async throws {
         let directory = FileManager.default.temporaryDirectory
