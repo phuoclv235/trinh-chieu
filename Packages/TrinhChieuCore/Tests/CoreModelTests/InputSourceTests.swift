@@ -62,21 +62,29 @@ struct InputSourceTests {
     @Test("Trần 12 nguồn; thay tại chỗ; bỏ; đổi tên")
     func listOperations() {
         var list = InputSourceList()
+        var added: [Bool] = []
         for index in 0..<InputSourceList.maxSources {
-            #expect(list.upsert(InputSource(name: "Nguồn \(index)", kind: .application(bundleID: "a\(index)"))))
+            added.append(list.upsert(InputSource(name: "Nguồn \(index)", kind: .application(bundleID: "a\(index)"))))
         }
-        #expect(!list.upsert(InputSource(name: "Thứ 13", kind: .application(bundleID: "z"))))
+        #expect(added.allSatisfy { $0 })
+        let thirteenth = InputSource(name: "Thứ 13", kind: .application(bundleID: "z"))
+        let overflow = list.upsert(thirteenth)
+        #expect(!overflow)
         #expect(list.sources.count == 12)
         var changed = list.sources[3]
         changed.frameRate = 15
-        #expect(list.upsert(changed))
+        let replaced = list.upsert(changed)
+        #expect(replaced)
         #expect(list.sources[3].frameRate == 15 && list.sources.count == 12)
-        #expect(list.rename(changed.id, to: "  Màn LED phụ \n"))
+        let renamed = list.rename(changed.id, to: "  Màn LED phụ \n")
+        #expect(renamed)
         #expect(list[changed.id]?.name == "Màn LED phụ")
-        #expect(list.remove(changed.id))
-        #expect(!list.remove(changed.id))
-        #expect(!list.rename(changed.id, to: "x"))
-        #expect(list.upsert(InputSource(name: "Thứ 13", kind: .application(bundleID: "z"))))
+        let removed = list.remove(changed.id)
+        let removedAgain = list.remove(changed.id)
+        let renamedMissing = list.rename(changed.id, to: "x")
+        #expect(removed && !removedAgain && !renamedMissing)
+        let addedAfterRemove = list.upsert(thirteenth)
+        #expect(addedAfterRemove)
         let many = (0..<20).map { InputSource(name: "\($0)", kind: .application(bundleID: "\($0)")) }
         #expect(InputSourceList(sources: many).sources.count == 12)
     }
