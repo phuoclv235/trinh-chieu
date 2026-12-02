@@ -7,7 +7,8 @@ import Testing
 struct HTTPRequestParserTests {
     @Test("GET có truy vấn và tiêu đề; tên tiêu đề viết thường, trùng thì lấy cái đầu")
     func parsesGet() {
-        let text = "GET /events?lang=en&x=1 HTTP/1.1\r\nHost: 192.168.1.20:8717\r\nLast-Event-ID: 42\r\n"
+        let text =
+            "GET /events?lang=en&x=1 HTTP/1.1\r\nHost: 192.168.1.20:8717\r\nLast-Event-ID: 42\r\n"
             + "last-event-id: 7\r\n\r\n"
         guard case .request(let request) = HTTPRequestParser.parse(text) else {
             Issue.record("không đọc được")
