@@ -293,3 +293,75 @@ public struct SpokenReferenceDetector: Sendable {
         return last == "năm"
     }
 }
+
+// MARK: - Địa chỉ đang đọc dở (TP.3b)
+
+extension SpokenReferenceDetector {
+    /// Chữ số đọc bằng chữ mà nói tiếp còn thành số khác: "mười" → "mười sáu", "hai mươi" → "hai mươi ba".
+    static let openNumberWords: Set<String> = [
+        "mười", "mươi", "hăm", "trăm", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
+        "hundred",
+    ]
+    /// Từ được phép đứng giữa tên sách và số trong một địa chỉ, ngoài từ khoá chương, câu, "đến".
+    static let ordinalTailWords: Set<String> = ["thứ", "nhất", "nhì"]
+    /// Chỉ xét chừng này mẩu cuối: tên sách dài nhất cộng phần chương, câu.
+    static let openReferenceWindow = 12
+
+    /// `text` dừng giữa chừng một địa chỉ đang đọc: tên sách chưa có chương ("… sách Giăng"), một phần của tên nhiều
+    /// từ ("Sáng thế"), từ khoá chương hay câu chưa có số ("Giăng đoạn", "Giăng ba câu"), mới có chương ("Giăng
+    /// ba"), hoặc số đang đọc dở ("Giăng ba câu mười"). Dùng để không chốt một cụm phụ đề ở giữa địa chỉ (TP.3b).
+    ///
+    /// Thận trọng theo hướng chờ: nhận nhầm chỉ làm cụm chờ thêm, không làm mất chữ.
+    public func endsInsideReference(_ text: String, language: CaptionLanguage) -> Bool {
+        let words = Vocabulary(language)
+        let tokens = SpokenTokenizer.tokenize(text, language: language)
+        guard !tokens.isEmpty else { return false }
+        let nameLanguage: CaptionLanguage = language == .english ? .english : .vietnamese
+        let byFirstKey = namesByFirstKey[nameLanguage] ?? [:]
+        let lowest = max(0, tokens.count - Self.openReferenceWindow)
+        for start in stride(from: tokens.count - 1, through: lowest, by: -1) {
+            guard let folded = tokens[start].folded, let candidates = byFirstKey[folded] else { continue }
+            for name in candidates {
+                let available = tokens.count - start
+                let compared = min(available, name.keys.count)
+                guard zip(tokens[start..<(start + compared)], name.keys).allSatisfy({ $0.folded == $1 }) else {
+                    continue
+                }
+                if available < name.keys.count {
+                    // Một phần tên nhiều từ ở cuối ("Sáng thế"); một từ thì quá dễ trùng từ thường.
+                    if available >= 2 { return true }
+                    continue
+                }
+                return Self.isOpenTail(tokens[(start + name.keys.count)...], words: words)
+            }
+        }
+        return false
+    }
+
+    /// Phần sau tên sách còn đang đọc dở: chỉ gồm từ khoá, số, dấu và còn thiếu câu hoặc dừng ở chỗ chưa xong.
+    private static func isOpenTail(_ tail: ArraySlice<SpokenToken>, words: Vocabulary) -> Bool {
+        var numbers = 0
+        for token in tail {
+            switch token.kind {
+            case .number:
+                numbers += 1
+            case .colon, .dash:
+                continue
+            case .word(let lower, _):
+                let known =
+                    words.chapter.contains(lower) || words.verse.contains(lower) || words.through.contains(lower)
+                    || ordinalTailWords.contains(lower) || words.ordinalWords[lower] != nil
+                // Từ khác: địa chỉ (nếu có) đã xong trước đó.
+                if !known { return false }
+            }
+        }
+        guard let last = tail.last else { return true }
+        switch last.kind {
+        case .word, .colon, .dash:
+            return true
+        case .number(_, _, let lastWord):
+            if numbers < 2 { return true }
+            return lastWord.map { openNumberWords.contains($0) } ?? false
+        }
+    }
+}
