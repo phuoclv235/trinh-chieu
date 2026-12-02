@@ -63,6 +63,15 @@ struct SlideActionTests {
         ])
         #expect(slide.actions == [.autoAdvance(after: 1, then: .next), .stopAudio(fade: SlideAction.maxFade)])
         #expect(dropped == 4)
+        // Việc không dùng được bị bỏ trước khi cắt, không đẩy việc dùng được ra khỏi giới hạn 16.
+        let broken: [SlideAction] =
+            [.startTimer(9), .setTimer(0, .countUp), .setTimer(1, .countdown(duration: .nan))]
+            + Array(repeating: SlideAction.pauseTimer(-1), count: 20) + [.setLayerMedia(.slide, "abcdef012345")]
+        var withBroken = Slide(id: fixedID(2))
+        let removed = withBroken.setActions(broken + [.resetTimer(4), .clearLayer(.overlay)])
+        #expect(withBroken.actions == [.resetTimer(4), .clearLayer(.overlay)])
+        #expect(removed == broken.count)
+        #expect(SlideAction.setTimer(3, .countdown(duration: 0)).validated == .setTimer(3, .countdown(duration: 1)))
         let long = SlideAction.autoAdvance(after: 1e9, then: .next)
         #expect(long.validated == .autoAdvance(after: 3_600, then: .next))
     }

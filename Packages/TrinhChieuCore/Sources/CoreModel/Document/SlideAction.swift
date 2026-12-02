@@ -63,9 +63,20 @@ public enum SlideAction: Sendable, Hashable, Codable {
         }
     }
 
-    /// Bản dùng được: thời gian tự sang trang và mờ dần kẹp vào khoảng nhận. `nil` khi giá trị không hữu hạn.
+    /// Bản dùng được: thời gian tự sang trang và mờ dần kẹp vào khoảng nhận, thiết lập Đồng hồ kẹp như lệnh. `nil` khi
+    /// giá trị không hữu hạn, khe Đồng hồ ngoài 1...4, hay ghim media vào lớp không phải nền hoặc lớp phủ: bỏ ngay khi
+    /// đọc để không chiếm chỗ trong giới hạn 16 của việc dùng được.
     public var validated: SlideAction? {
         switch self {
+        case .setTimer(let slot, let setup):
+            guard TimerState.slots.contains(slot), let valid = setup.validated else {
+                return nil
+            }
+            return .setTimer(slot, valid)
+        case .startTimer(let slot), .pauseTimer(let slot), .resetTimer(let slot):
+            return TimerState.slots.contains(slot) ? self : nil
+        case .setLayerMedia(let layer, _):
+            return layer == .background || layer == .overlay ? self : nil
         case .autoAdvance(let after, let then):
             guard after.isFinite else {
                 return nil
