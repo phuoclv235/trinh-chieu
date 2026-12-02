@@ -1,0 +1,2 @@
+minor
+Kiểm tra trước buổi nhóm (TD.8, phần lõi): Hệ thống quét chương trình và trả về danh sách ngắn các điểm cần xem, xếp theo mức Chặn, Nên sửa, Biết thôi: bài hoặc media không còn, tệp media thiếu hay 0 byte (ổ NAS chưa gắn), bản dịch Kinh Thánh chưa nhập, địa chỉ không tra được, bài không có trang, trang chỉ có ô chữ rỗng, mẫu hay Cảnh đầu ra không còn, thời lượng vượt giờ kết thúc. Mỗi phép kiểm chạy ở nền có thời hạn; một phép hỏng không làm hỏng cả báo cáo. Nút và tấm kết quả trên Mac làm ở PR sau.
