@@ -90,7 +90,7 @@ Theo `plans/giai-doan-1b/TP.4-giao-dien-phien-dich.md` mục 2. Chỉ đổi `tr
 
 Ảnh: `translation-*`, `live-phien-dich-*`, `live-phien-dich-dang-nghe-*`, `settings-translation-dich-vu-*`, `-khoa-loi-*`, `-zoom-*`, `-zoom-loi-*` ở 1280, 1512, 1920.
 
-**Điểm cần Phuoc quyết (kèm đề xuất):**
+**Phuoc duyệt cả ba đề xuất (2026-12-02, "đồng ý 3").** Ba điểm đã quyết:
 - Tên nhà cung cấp hiện trong danh sách (Gemini, Speechmatics, Claude): đề xuất giữ vì Phuoc cần biết tiếng đi đâu; nhược điểm là đổi nhà cung cấp phải sửa chữ.
 - Đèn gửi tiếng dùng cam đất có chữ (đề xuất) hay chỉ chấm không chữ: chữ rõ hơn cho người trực nhưng chiếm chỗ nên tên nguồn tiếng bị cắt, có chú giải khi rê chuột.
 - Nhãn "Đã sửa" tự mất sau bao lâu: đề xuất 10 giây, nháy nền chỉ một lần.

@@ -138,7 +138,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [ ] TP.7 PR 2 (Mac, đợt 4): tầng mạng, mã QR, ghép vào phiên dịch
 - [ ] TP.2 Thu tiếng và nhận dạng: Gemini Live sau lớp chốt sớm, bộ chuyển đổi thay được. PR 1 phần thuần (Linux) *Sẵn sàng sau TP.3b PR 1:* [đặc tả](giai-doan-1b/TP.2-thu-tieng-va-nhan-dang.md). PR 2 Mac (đợt 4)
 - [ ] **TP.3b Chốt câu sớm, nhận ngôn ngữ và bộ dịch** (theo kết quả TP.0 2026-12-02: Haiku dịch 0,8 đến 1,6 giây; Gemini chốt câu sau 10 đến 30 giây nên phải tự chốt sớm từ bản nháp). Linux, hai PR. *Sẵn sàng, làm ngay:* [đặc tả](giai-doan-1b/TP.3b-chot-som-va-bo-dich.md)
-- [ ] TP.4 Giao diện phiên dịch. Mac. *Sau TP.2, TP.3b.* **TP.4m (mẫu bổ sung năm điểm) xong, chờ Phuoc duyệt ảnh** (`design/README.md` mục TP.4m); PR 3 chỉ được code sau khi duyệt
+- [ ] TP.4 Giao diện phiên dịch. Mac. *Sau TP.2, TP.3b.* **TP.4m (mẫu bổ sung năm điểm) xong, Phuoc duyệt 2026-12-02 ("đồng ý 3": giữ tên nhà cung cấp trong danh sách, đèn gửi tiếng có chữ "Đang gửi", nhãn "Đã sửa" tự mất sau 10 giây)** (PR #84, `design/README.md` mục TP.4m); PR 3 hết bị chặn bởi mẫu
 - [ ] TP.5 Phụ đề lên đầu ra. Mac. *Sau TP.4, TZ.1 PR 2*
 - [ ] TP.6 Phụ đề gốc của Zoom. Linux, 2 ngày. Đặc tả: `plans/giai-doan-1b/TP.6-phu-de-goc-cua-zoom.md`. *Sau TP.3b PR 2*
 - [ ] TA.1 Gợi ý câu Kinh Thánh khi nghe lời giảng (đề xuất 18; dùng lại TP.1, TP.2). *Sau TP.2*
