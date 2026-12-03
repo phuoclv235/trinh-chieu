@@ -7,6 +7,14 @@ import SwiftUI
 /// nút xoá lớp, khối Phiên dịch, đồng hồ giờ thật.
 struct LiveRightRail: View {
     var body: some View {
+        GeometryReader { proxy in
+            content(width: proxy.size.width)
+        }
+        // Khối nào lỡ rộng hơn cột cũng không tràn sang khung Media hay ra ngoài cửa sổ.
+        .clipped()
+    }
+
+    private func content(width: CGFloat) -> some View {
         ScrollView {
             VStack(spacing: 0) {
                 OutputPreviewCard(role: .program)
@@ -21,6 +29,7 @@ struct LiveRightRail: View {
                 Hairline()
                 LiveClockBlock()
             }
+            .frame(width: width)
         }
         .scrollIndicators(.never)
     }

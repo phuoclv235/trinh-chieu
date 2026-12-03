@@ -83,6 +83,8 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-03 | "Cho giao diện dịch 1 ngôn ngữ đồng bộ luôn" | PR: một chiều dùng chung lớp hiệu ứng của Hai chiều trên LED (kính, chữ hiện dần, đẩy khối, xoá ngược), một cột rộng hết vùng; mục menu đổi thành "Hiệu ứng phụ đề trên LED" (tắt thì về Khối); cửa sổ phát Zoom giữ Khối |
 | 2026-12-03 | "chữ dịch trôi từng dòng chứ không biến mất nguyên đoạn vì không đọc kịp." | PR: đoạn cũ còn một phần trong kính thì vẫn hiện phần dưới, hàng trên trôi ra mép trên (cắt, mờ dần theo mặt nạ) từng hàng; chỉ đoạn ra hẳn khỏi kính mới ẩn. Đường lùi: tắt "Hiệu ứng phụ đề trên LED" |
 | 2026-12-03 | "Cho phép chuột phải chỉnh soạn thảo bài hát từ giao diện trình chiếu. Giao diện soạn thảo có nút về library slide, bài hát" | PR: chuột phải mục bài hát trong chương trình, dòng bài hát trong thư viện, tiêu đề lưới trang có "Sửa bài hát…" mở Soạn thảo; thanh công cụ Soạn thảo có nút "‹ Thư viện" về màn trình chiếu. Chưa làm: menu chuột phải trên thẻ trang (lưới AppKit), để sau sự kiện. Lưu ý: sửa bài đang chiếu vẫn cập nhật ngay lên màn như trước (T1.9) |
+| 2026-12-03 | "Lỗi giao diện nè" (ảnh: cột phải tràn ra ngoài cửa sổ, đè lên khung Media) | PR: nút chia đoạn "Chiều dịch" không co được nên đẩy cả cột tràn; đổi thành menu. Cột phải cố định đúng bề rộng và cắt phần thừa |
+| 2026-12-03 | "Với phần sửa bài hát mở ra một cửa sổ mới luôn chứ không phải nhảy tab" | Cùng PR: "Sửa bài hát…" và nút bút chì ở lưới trang mở cửa sổ Soạn thảo riêng; cửa sổ chính ở lại màn Trực tiếp; "‹ Thư viện", "Lên màn" đóng cửa sổ soạn |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
