@@ -331,3 +331,10 @@
 .bt-band .bt-looks .block__label { white-space: nowrap; }
 .bt-band .bt-looks .block__label button { margin-left: 8px; }
 @container win (max-width: 1700px) { .bt-band .bt-lookgrid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } }
+
+/* Bản 5 (Phuoc 2026-12-03: "Màn đầu ra ở bên trái trong khi các nút thao tác chiếu, thử, đóng băng bên phải thì bị ngược nhau"):
+   đảo dải, khung LED nằm sát mép phải ngay dưới các nút Tập dượt, Đóng băng, Chiếu. */
+[data-bt="b"] .bt-band { flex-direction: row-reverse; }
+[data-bt="b"] .bt-band > * { border-right: 0; border-left: 1px solid var(--line); }
+[data-bt="b"] .bt-band > :last-child { border-left: 0; }
+[data-bt="b"] .bt-band > .bt-looks, [data-bt="b"] .bt-band > .bt-side + .bt-side { box-shadow: -1px 0 0 var(--line-strong); }
