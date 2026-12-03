@@ -109,5 +109,8 @@ struct CaptionSessionGroupingTests {
                 == "Praise the Lord.")
         #expect(ClaudeTranslator.tidied("Chúa ban cho con bình an.", target: .english).isEmpty)
         #expect(ClaudeTranslator.isMostlyVietnamese("Răng là một") && !ClaudeTranslator.isMostlyVietnamese("Amen."))
+        // Lời không nhãn: không từ nào có dấu thì là tiếng Anh; một từ đơn thì chưa đủ căn cứ.
+        #expect(CaptionSession.unmarkedEnglish("North No."))
+        #expect(!CaptionSession.unmarkedEnglish("Tại Tới luôn nè.") && !CaptionSession.unmarkedEnglish("Amen."))
     }
 }
