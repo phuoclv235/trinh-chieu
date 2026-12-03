@@ -52,6 +52,19 @@ enum SnapshotExpectation {
             }
             return false
         }
+        // T1.22: video đang tạm dừng mở lại vẫn dừng đúng vị trí, gắn vào lần phát dựng lại; mốc đang chạy bỏ.
+        var transport: [LayerKind: LayerTransport] = [:]
+        for layer in LayerKind.pinnable {
+            guard let current = original.transport(of: layer), current.isPaused,
+                case .media(let id, let since)? = expected.layers[layer]
+            else {
+                continue
+            }
+            transport[layer] = LayerTransport(
+                playbackID: SceneResolver.pinnedPlaybackID(id, since: since, layer: layer), startedAt: since,
+                offset: current.safeOffset, isPaused: true)
+        }
+        expected.layerTransport = transport
         expected.endedPlaybacks = []
         expected.failedEndCue = [:]
         if let audio = original.audio {

@@ -101,6 +101,11 @@ struct ShowCommandCodingTests {
             #"{"endAction":{"mediaID":"a1b2c3d4e5f6","type":"cue"},"layer":"overlay","type":"setLayerEndAction"}"#
         ),
         (.setLayerEndAction(.background, nil), #"{"layer":"background","type":"setLayerEndAction"}"#),
+        (
+            .setLayerMediaPaused(.background, true),
+            #"{"enabled":true,"layer":"background","type":"setLayerMediaPaused"}"#
+        ),
+        (.setLayerMediaPaused(.clip, false), #"{"enabled":false,"layer":"clip","type":"setLayerMediaPaused"}"#),
     ]
 
     @Test("Mỗi case mã hoá đúng chuỗi JSON cố định", arguments: 0..<cases.count)
@@ -130,7 +135,7 @@ struct ShowCommandCodingTests {
             "setCaptionsVisible", "setCaptionLanguage", "setCaptionStyle", "updateCaptions", "clearCaptions",
             "setInputLive", "setMediaMuted", "setLocked", "playAudio", "setAudioPaused", "stopAudio", "seekAudio",
             "setAudioQueue", "advanceAudio", "setLayerMedia", "runMacro", "setAutoAdvancePaused", "cancelAutoAdvance",
-            "mediaDidEnd", "setLayerEndAction",
+            "mediaDidEnd", "setLayerEndAction", "setLayerMediaPaused",
         ]
         #expect(types == expected)
     }

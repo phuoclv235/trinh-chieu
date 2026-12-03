@@ -79,8 +79,27 @@ import Foundation
         var program = base
         addCaptions(to: &program, target: .program, state: state, provider: provider, theme: theme)
         addCaptions(to: &broadcast, target: .broadcast, state: state, provider: provider, theme: theme)
-        let stage = stageScene(state: state, live: live, theme: theme, provider: provider, now: now)
+        var stage = stageScene(state: state, live: live, theme: theme, provider: provider, now: now)
+        let paused = Self.pausedVideos(state: state)
+        if !paused.isEmpty {
+            // Một chỗ cho mọi đầu ra: cảnh của đầu ra và của bản xem trước là một, nên xem trước dừng y như LED.
+            program.markPaused(paused)
+            broadcast.markPaused(paused)
+            stage.markPaused(paused)
+        }
         return ScenePublication(program: program, broadcast: broadcast, stage: stage)
+    }
+
+    /// Vị trí dừng theo `playbackID` của các video ghim đang tạm dừng (T1.22).
+    nonisolated static func pausedVideos(state: ShowState) -> [UUID: Double] {
+        var result: [UUID: Double] = [:]
+        for layer in LayerKind.pinnable {
+            guard let transport = state.transport(of: layer), transport.isPaused else {
+                continue
+            }
+            result[transport.playbackID] = transport.safeOffset
+        }
+        return result
     }
 
     // MARK: - Đầu ra chính và cửa sổ phát
@@ -1151,12 +1170,13 @@ public enum StageLayout {
     @MainActor static func clipRemaining(
         _ layer: LayerKind, state: ShowState, provider: any ShowContentProvider, now: Date
     ) -> (name: String, remaining: Double)? {
-        guard case .media(let id, let startedAt)? = state.layers[layer], let info = provider.mediaInfo(id),
+        guard case .media(let id, _)? = state.layers[layer], let info = provider.mediaInfo(id),
             info.kind == .video, let duration = info.duration, duration.isFinite, duration > 0
         else {
             return nil
         }
-        let elapsed = max(0, now.timeIntervalSince(startedAt))
+        // Tạm dừng (T1.22): vị trí đứng yên nên số giây còn lại cũng đứng yên.
+        let elapsed = state.pinnedPosition(layer, at: now) ?? 0
         let action = state.layerEndOverride[layer] ?? info.effectiveEndAction
         let remaining =
             action == .loop ? duration - elapsed.truncatingRemainder(dividingBy: duration) : duration - elapsed
@@ -1235,5 +1255,22 @@ public enum StageLayout {
             frame.width = max(0, corner.x - captionGap - frame.x)
         }
         return .text(block, frame: frame)
+    }
+}
+
+extension RenderScene {
+    /// Đặt `pausedAt` cho các video có `playbackID` trong `positions` (T1.22).
+    mutating func markPaused(_ positions: [UUID: Double]) {
+        for layerIndex in layers.indices {
+            for itemIndex in layers[layerIndex].items.indices {
+                guard case .video(var video, let frame, let fit) = layers[layerIndex].items[itemIndex],
+                    let position = positions[video.playbackID]
+                else {
+                    continue
+                }
+                video.pausedAt = position
+                layers[layerIndex].items[itemIndex] = .video(video, frame: frame, fit: fit)
+            }
+        }
     }
 }

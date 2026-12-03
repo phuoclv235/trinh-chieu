@@ -63,6 +63,9 @@ public struct ShowState: Sendable, Equatable {
     /// Các lần phát video đã chạy tới cuối (hoặc hỏng hẳn) mà còn trên màn, đang giữ khung cuối (T1.19). Tự dọn khi lần
     /// phát rời màn.
     public var endedPlaybacks: Set<UUID> = []
+    /// Mốc thời gian của video ghim ở từng lớp (T1.22). Không có mục: video chạy liên tục từ lúc ghim. Mục của lần
+    /// phát không còn ghim tự bị xoá sau mỗi lệnh.
+    public var layerTransport: [LayerKind: LayerTransport] = [:]
     /// Đổi ý tại chỗ Khi phát hết theo lớp (`.background`, `.overlay`), T1.19. Mất khi nội dung lớp đổi.
     public var layerEndOverride: [LayerKind: EndAction] = [:]
     /// Lớp có "Phát tiếp…" vừa không chạy được (đích mất, đích là âm thanh, quay quá nhanh), để màn điều khiển cảnh
@@ -328,6 +331,68 @@ public struct AudioLayerState: Sendable, Equatable, Codable {
     /// Vị trí (giây từ đầu bản) tại thời điểm `now`. Không biết độ dài bản nên không quấn vòng khi lặp.
     public func position(at now: Date) -> Double {
         isPaused ? offset : offset + max(0, now.timeIntervalSince(startedAt))
+    }
+}
+
+/// Mốc thời gian của video ghim ở một lớp (T1.22), giống ``AudioLayerState``: vị trí tính từ `offset` tại mốc
+/// `startedAt`. Không đổi `LayerState.media(_:startedAt:)` (gốc của `playbackID`), nên bộ phát không nạp lại.
+public struct LayerTransport: Sendable, Equatable, Codable {
+    /// Lần phát mà mốc này thuộc về (``SceneResolver/pinnedPlaybackID(_:since:layer:)``). Khác lần phát đang ghim thì
+    /// mốc vô hiệu.
+    public var playbackID: UUID
+    /// Mốc để tính vị trí; đổi khi tạm dừng hoặc phát tiếp.
+    public var startedAt: Date
+    /// Vị trí (giây từ đầu clip) tại `startedAt`.
+    public var offset: Double
+    public var isPaused: Bool
+
+    public init(playbackID: UUID, startedAt: Date, offset: Double = 0, isPaused: Bool = false) {
+        self.playbackID = playbackID
+        self.startedAt = startedAt
+        self.offset = offset
+        self.isPaused = isPaused
+    }
+
+    /// `offset` dùng được: không hữu hạn hoặc âm (tệp trạng thái hỏng, remote gửi bậy) thì 0.
+    public var safeOffset: Double {
+        offset.isFinite && offset > 0 ? offset : 0
+    }
+
+    /// Vị trí (giây từ đầu clip) tại `now`. Không biết độ dài clip nên không quấn vòng khi lặp.
+    public func position(at now: Date) -> Double {
+        let elapsed = now.timeIntervalSince(startedAt)
+        return isPaused ? safeOffset : safeOffset + (elapsed.isFinite ? max(0, elapsed) : 0)
+    }
+}
+
+extension ShowState {
+    /// Mốc còn hiệu lực của video ghim ở `layer`: lớp đang ghim đúng lần phát của mốc và lần phát chưa hết. `nil`:
+    /// chạy liên tục (hoặc đã hết, đang giữ khung cuối).
+    public func transport(of layer: LayerKind) -> LayerTransport? {
+        guard let transport = layerTransport[layer], case .media(let id, let since)? = layers[layer],
+            SceneResolver.pinnedPlaybackID(id, since: since, layer: layer) == transport.playbackID,
+            !endedPlaybacks.contains(transport.playbackID)
+        else {
+            return nil
+        }
+        return transport
+    }
+
+    /// Video ghim ở `layer` đang tạm dừng.
+    public func isLayerMediaPaused(_ layer: LayerKind) -> Bool {
+        transport(of: layer)?.isPaused ?? false
+    }
+
+    /// Vị trí (giây từ đầu clip, chưa quấn vòng) của media ghim ở `layer` tại `now`; `nil` khi lớp không ghim media.
+    public func pinnedPosition(_ layer: LayerKind, at now: Date) -> Double? {
+        guard case .media(_, let since)? = layers[layer] else {
+            return nil
+        }
+        if let transport = transport(of: layer) {
+            return transport.position(at: now)
+        }
+        let elapsed = now.timeIntervalSince(since)
+        return elapsed.isFinite ? max(0, elapsed) : 0
     }
 }
 
