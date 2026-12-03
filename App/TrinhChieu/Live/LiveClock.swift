@@ -55,9 +55,22 @@ struct LiveClockBlock: View {
     static func punctualityText(_ punctuality: Punctuality) -> String {
         switch punctuality {
         case .onTime: return String(localized: "On time")
+        case .early(let minutes) where minutes >= 60: return "Sớm " + spanText(minutes: minutes)
+        case .late(let minutes) where minutes >= 60: return "Trễ " + spanText(minutes: minutes)
         case .early(let minutes): return String(format: String(localized: "%lld min early"), minutes)
         case .late(let minutes): return String(format: String(localized: "%lld min late"), minutes)
         }
+    }
+
+    /// Khoảng chênh từ 1 giờ: "1 giờ 5 phút", "2 ngày 11 giờ" (thử trên Mac 2026-12-03: "Sớm 3540 phút" khó đọc).
+    static func spanText(minutes: Int) -> String {
+        let days = minutes / 1440
+        let hours = (minutes % 1440) / 60
+        let rest = minutes % 60
+        if days > 0 {
+            return hours > 0 ? "\(days) ngày \(hours) giờ" : "\(days) ngày"
+        }
+        return rest > 0 ? "\(hours) giờ \(rest) phút" : "\(hours) giờ"
     }
 }
 

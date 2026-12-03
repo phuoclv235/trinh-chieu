@@ -102,6 +102,15 @@ enum Punctuality: Equatable {
         }
     }
 
+    /// Chênh từ mức này trở lên thì thanh công cụ không ghi Sớm, Trễ: đang tập dượt chương trình của ngày khác, con
+    /// số chỉ gây rối (bảng nổi của đồng hồ vẫn ghi đủ).
+    static let toolbarLimit: TimeInterval = 3 * 3600
+
+    /// `true` khi nên ghi Sớm, Trễ trên thanh công cụ.
+    static func showsOnToolbar(actual: Date, planned: Date) -> Bool {
+        abs(actual.timeIntervalSince(planned)) < toolbarLimit
+    }
+
     /// `true` khi trễ quá ``lateThreshold``.
     static func isLate(actual: Date, planned: Date) -> Bool {
         actual.timeIntervalSince(planned) > lateThreshold

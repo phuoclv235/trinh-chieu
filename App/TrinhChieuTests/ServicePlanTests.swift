@@ -74,6 +74,17 @@ struct PunctualityTests {
         #expect(!Punctuality.isLate(actual: planned.addingTimeInterval(120), planned: planned))
         #expect(LiveClockBlock.punctualityText(.onTime) == String(localized: "On time"))
     }
+
+    @Test("Chênh từ 1 giờ ghi theo giờ, ngày; quá 3 giờ thì thanh công cụ không ghi")
+    func longSpans() {
+        #expect(LiveClockBlock.punctualityText(.early(minutes: 3540)) == "Sớm 2 ngày 11 giờ")
+        #expect(LiveClockBlock.punctualityText(.late(minutes: 65)) == "Trễ 1 giờ 5 phút")
+        #expect(LiveClockBlock.spanText(minutes: 120) == "2 giờ")
+        #expect(LiveClockBlock.spanText(minutes: 1440) == "1 ngày")
+        let planned = Date(timeIntervalSinceReferenceDate: 0)
+        #expect(Punctuality.showsOnToolbar(actual: planned.addingTimeInterval(-600), planned: planned))
+        #expect(!Punctuality.showsOnToolbar(actual: planned.addingTimeInterval(-3540 * 60), planned: planned))
+    }
 }
 
 @Suite("Chọn và tạo chương trình buổi nhóm")

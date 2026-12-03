@@ -143,11 +143,22 @@ struct LiveKeyMonitor: NSViewRepresentable {
 final class KeyMonitorView: NSView {
     var handler: (@MainActor (LiveKey) -> Bool)?
     private var monitor: Any?
+    private var clickMonitor: Any?
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         stopMonitoring()
         guard window != nil else { return }
+        // Bấm ra ngoài ô chữ (thẻ trang, chỗ trống, nút) thì nhả con trỏ gõ để phím sang trang chạy lại. Cú bấm vẫn đi
+        // tiếp tới chỗ được bấm.
+        clickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+            let point = event.locationInWindow
+            let windowNumber = event.windowNumber
+            MainActor.assumeIsolated {
+                self?.releaseTyping(at: point, windowNumber: windowNumber)
+            }
+            return event
+        }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let keyCode = event.keyCode
             let flags = event.modifierFlags
@@ -163,7 +174,26 @@ final class KeyMonitorView: NSView {
         if let monitor {
             NSEvent.removeMonitor(monitor)
         }
+        if let clickMonitor {
+            NSEvent.removeMonitor(clickMonitor)
+        }
         monitor = nil
+        clickMonitor = nil
+    }
+
+    /// Nhả con trỏ gõ của ô chữ một dòng khi cú bấm rơi ngoài mọi ô chữ.
+    private func releaseTyping(at point: NSPoint, windowNumber: Int) {
+        guard let window, window.windowNumber == windowNumber,
+            let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,
+            let content = window.contentView
+        else { return }
+        let local = content.superview?.convert(point, from: nil) ?? point
+        var view = content.hitTest(local)
+        while let current = view {
+            if current is NSTextField || current is NSTextView { return }
+            view = current.superview
+        }
+        window.makeFirstResponder(nil)
     }
 
     private func handle(keyCode: UInt16, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {

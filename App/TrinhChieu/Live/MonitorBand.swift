@@ -24,6 +24,8 @@ struct LiveMonitorBand: View {
 
     /// Tiêu đề ô cộng khoảng cách tới khung, và lề trên dưới của ô LED: dải 315 cho khung 440 × 248.
     private static let chrome: CGFloat = 67
+    /// Bề rộng nhỏ nhất của ô Phiên dịch (và ô thẻ ở cửa sổ hẹp) khi mở: đủ "Bật dịch" và ba nút LED, Zoom, Nhắc.
+    private static let interpretationMinimum: CGFloat = 196
 
     /// Các ô gập được. Ô LED không gập.
     enum Cell: String, CaseIterable {
@@ -71,9 +73,13 @@ struct LiveMonitorBand: View {
                 }
             }
             // Khung LED sát mép phải, ngay dưới các nút Tập dượt, Đóng băng (Phuoc 2026-12-03).
-            OutputPreviewCard(role: bigRole, inset: 12)
-                .frame(width: isLEDExpanded ? nil : ledWidth)
-                .frame(maxWidth: isLEDExpanded ? .infinity : nil)
+            // Khung LED co lại (không dưới 240) khi dải thiếu chỗ, để ô Phiên dịch không bị ép còn vài điểm (thử trên
+            // Mac 2026-12-03: dải cao, ô Zoom mở ở 1920 thì ô Phiên dịch chỉ còn 25 điểm).
+            OutputPreviewCard(role: bigRole, inset: 12, frameAlignment: isLEDExpanded ? .top : .topLeading)
+                .frame(
+                    minWidth: isLEDExpanded ? nil : min(240, ledWidth),
+                    maxWidth: isLEDExpanded ? .infinity : ledWidth)
+                .layoutPriority(isLEDExpanded ? 0 : 1)
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { isLEDExpanded.toggle() }
                 .help(Text(verbatim: isLEDExpanded ? "Bấm đúp hoặc Esc để thu lại" : "Bấm đúp để phóng to"))
@@ -131,10 +137,10 @@ struct LiveMonitorBand: View {
                 InterpretationCompactBlock().padding(12)
             }
             .scrollIndicators(.never)
-            .frame(minWidth: 0, maxWidth: looksGrows ? 215 : .infinity)
+            .frame(minWidth: Self.interpretationMinimum, maxWidth: looksGrows ? 215 : .infinity)
         case .tools:
             BandTabs()
-                .frame(minWidth: 0, maxWidth: looksGrows ? 232 : .infinity)
+                .frame(minWidth: Self.interpretationMinimum, maxWidth: looksGrows ? 232 : .infinity)
         }
     }
 
@@ -263,6 +269,9 @@ struct StageCell: View {
     var onSwap: (() -> Void)?
     @Environment(AppEnvironment.self) private var environment
     @State private var message = ""
+    /// Gửi xong thì nhả con trỏ gõ: Space, mũi tên lại sang trang ngay (thử trên Mac 2026-12-03: ô giữ con trỏ sau
+    /// Enter, Space gõ vào ô thay vì sang trang).
+    @FocusState private var messageFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -335,6 +344,7 @@ struct StageCell: View {
             }
             .textFieldStyle(.roundedBorder)
             .controlSize(.small)
+            .focused($messageFocused)
             .onSubmit(sendMessage)
             if showing != nil && message.isEmpty {
                 Button {
@@ -356,6 +366,7 @@ struct StageCell: View {
     }
 
     private func sendMessage() {
+        messageFocused = false
         let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         environment.send(.setStageMessage(text))
