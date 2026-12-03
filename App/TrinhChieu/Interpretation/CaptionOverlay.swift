@@ -11,7 +11,9 @@ import RenderEngine
 ///
 /// - Hai cột kính (Việt trái, Anh phải), nền tối trong mờ có vệt sáng trên, viền mảnh, bo góc.
 /// - Chữ của bản dịch hiện dần từng từ (mỗi từ chậm hơn từ trước 0,16 giây, mỗi từ rõ trong 0,52 giây).
-/// - Dòng mới đẩy dòng cũ lên mượt (0,65 giây, chậm đầu chậm cuối); tối đa 3 dòng, dòng cũ mờ hơn.
+/// - Dòng mới vào từ dưới, đẩy cả khối lên cùng quãng, cùng nhịp (0,65 giây, chậm đầu chậm cuối); dòng rời khung ở
+///   trên đi lên cùng khối và mờ hẳn, không đứng lại chồng lên dòng dưới. Tối đa 3 dòng, dòng cũ mờ hơn.
+/// - Bộ dịch sửa chữ của dòng đang hiện: các từ khác bị xoá ngược từ phải sang trái rồi chữ mới hiện lại tại chỗ.
 /// - Cột của người đang nói rỗng thì các dòng trôi lên và mờ hẳn (0,9 giây).
 ///
 /// Lỗi nào cũng chỉ làm mất lớp phủ, không ảnh hưởng hình trên đầu ra.
@@ -21,6 +23,9 @@ import RenderEngine
     static let wordFade: CFTimeInterval = 0.52
     static let pushDuration: CFTimeInterval = 0.65
     static let driftDuration: CFTimeInterval = 0.9
+    /// Bộ dịch sửa chữ: mỗi từ cũ xoá sau từ bên phải nó 0,07 giây, mờ trong 0,16 giây.
+    static let eraseDelay: CFTimeInterval = 0.07
+    static let eraseFade: CFTimeInterval = 0.16
     static let oldLineOpacity: Float = 0.58
     /// Cỡ chữ theo bề rộng khung vẽ.
     static let fontRatio = 0.0145
@@ -204,75 +209,182 @@ import RenderEngine
 
     // MARK: - Dòng
 
+    /// Dòng cũ thứ `offset + i` ứng với dòng mới thứ `i`: các dòng cũ trước `offset` rời khung ở trên, dòng mới vượt
+    /// quá số dòng cũ vào từ dưới, dòng cùng chỗ mà khác chữ là bộ dịch sửa (xoá ngược rồi gõ lại tại chỗ).
+    /// Chọn độ lệch khớp nhiều dòng trùng chữ nhất; không dòng nào trùng thì coi cả cột là mới.
+    static func alignment(old: [String], new: [String]) -> Int {
+        guard !old.isEmpty else { return 0 }
+        var best = old.count
+        var bestScore = 0
+        for offset in 0..<old.count {
+            var score = 0
+            for (index, text) in new.enumerated() where offset + index < old.count && old[offset + index] == text {
+                score += 1
+            }
+            if score > bestScore {
+                best = offset
+                bestScore = score
+            }
+        }
+        return best
+    }
+
     private func updateLines(_ column: inout Column, lines: [String], fontSize: CGFloat, scale: CGFloat) {
         let font = NSFont.systemFont(ofSize: fontSize, weight: .regular)
         let width = column.lines.bounds.width
+        let spacing = fontSize * 0.35
+        let old = column.views
+        let offset = Self.alignment(old: old.map(\.text), new: lines)
         var kept: [LineView] = []
-        var old = column.views
-        for text in lines {
-            if let index = old.firstIndex(where: { $0.text == text }) {
-                kept.append(old.remove(at: index))
-            } else if let index = old.firstIndex(where: { text.hasPrefix($0.text) && !$0.text.isEmpty }) {
-                // Dòng đang dài thêm: giữ các từ đã hiện, chỉ thêm từ mới.
-                let view = old.remove(at: index)
-                view.text = text
-                layoutWords(view, font: font, width: width, scale: scale)
+        var entering: [LineView] = []
+        for (index, text) in lines.enumerated() {
+            let slot = offset + index
+            if slot < old.count {
+                let view = old[slot]
+                if view.text != text {
+                    // Bộ dịch sửa hoặc dòng dài thêm: giữ chỗ, xoá ngược phần khác rồi gõ chữ mới.
+                    view.text = text
+                    layoutWords(view, font: font, width: width, scale: scale)
+                }
                 kept.append(view)
             } else {
                 let view = LineView(text: text)
-                view.layer.opacity = 1
                 column.lines.addSublayer(view.layer)
                 layoutWords(view, font: font, width: width, scale: scale)
                 kept.append(view)
+                entering.append(view)
             }
         }
-        // Dòng không còn: trôi lên và mờ hẳn.
-        for view in old { drift(view.layer) }
+        let leavingTop = Array(old.prefix(min(offset, old.count)))
+        let leavingBottom = offset + lines.count < old.count ? Array(old[(offset + lines.count)...]) : []
         column.views = kept
 
-        // Xếp từ đáy lên; dòng mới ở đáy.
-        let spacing = fontSize * 0.35
+        // Quãng đẩy: chiều cao các dòng mới vào từ dưới. Cả khối (kể cả dòng rời khung) đi lên cùng quãng, cùng nhịp.
+        let push = entering.reduce(CGFloat(0)) { $0 + $1.height + spacing }
         var bottom = column.lines.bounds.height
-        CATransaction.begin()
-        CATransaction.setAnimationDuration(Self.pushDuration)
-        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeInEaseOut))
         for (index, view) in kept.enumerated().reversed() {
             let frame = CGRect(x: 0, y: bottom - view.height, width: width, height: view.height)
-            if view.layer.bounds.isEmpty {
-                // Dòng mới: đặt ngay đúng chỗ, chữ tự hiện dần.
-                CATransaction.begin()
-                CATransaction.setDisableActions(true)
-                view.layer.frame = frame
-                CATransaction.commit()
-            } else {
-                view.layer.frame = frame
-            }
-            view.layer.opacity = index == kept.count - 1 ? 1 : Self.oldLineOpacity
+            let target = CGPoint(x: frame.midX, y: frame.midY)
+            let opacity: Float = index == kept.count - 1 ? 1 : Self.oldLineOpacity
+            set(view.layer) { $0.bounds = CGRect(origin: .zero, size: frame.size) }
+            // Dòng mới: vào từ dưới cùng nhịp với khối, chữ hiện dần.
+            let start = entering.contains { $0 === view } ? CGPoint(x: target.x, y: target.y + push) : nil
+            move(view.layer, from: start, to: target, opacity: opacity)
             bottom -= view.height + spacing
         }
+        // Dòng rời khung ở trên: đi lên đúng quãng đẩy của khối và mờ hẳn, không đứng lại chồng lên dòng dưới.
+        for view in leavingTop {
+            let shift = push > 0 ? push : view.height + spacing
+            leave(view.layer, shift: shift, duration: push > 0 ? Self.pushDuration : Self.driftDuration)
+        }
+        // Dòng bị bỏ ở dưới (cột được thay hẳn): mờ tại chỗ.
+        for view in leavingBottom {
+            leave(view.layer, shift: 0, duration: Self.wordFade)
+        }
+    }
+
+    /// Đặt thuộc tính không kèm hiệu ứng ngầm.
+    private func set(_ layer: CALayer, _ change: (CALayer) -> Void) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        change(layer)
         CATransaction.commit()
     }
 
-    /// Dựng các từ của dòng, xuống dòng theo bề rộng; từ mới hiện dần theo thứ tự.
+    /// Dời lớp tới `target` (chậm đầu chậm cuối, ``pushDuration``), bắt đầu từ chỗ đang hiện trên màn để hiệu ứng
+    /// đang chạy dở không bị giật.
+    private func move(_ layer: CALayer, from start: CGPoint?, to target: CGPoint, opacity: Float) {
+        let from = start ?? layer.presentation()?.position ?? layer.position
+        let fromOpacity = layer.presentation()?.opacity ?? layer.opacity
+        set(layer) {
+            $0.position = target
+            $0.opacity = opacity
+        }
+        let timing = CAMediaTimingFunction(name: .easeInEaseOut)
+        if from != target {
+            let slide = CABasicAnimation(keyPath: "position")
+            slide.fromValue = NSValue(point: from)
+            slide.toValue = NSValue(point: target)
+            slide.duration = Self.pushDuration
+            slide.timingFunction = timing
+            layer.add(slide, forKey: "push")
+        }
+        if start == nil, fromOpacity != opacity {
+            let dim = CABasicAnimation(keyPath: "opacity")
+            dim.fromValue = fromOpacity
+            dim.toValue = opacity
+            dim.duration = Self.pushDuration
+            dim.timingFunction = timing
+            layer.add(dim, forKey: "dim")
+        }
+    }
+
+    /// Dòng rời khung: đi lên `shift` và mờ hẳn trong `duration`, xong thì gỡ.
+    private func leave(_ layer: CALayer, shift: CGFloat, duration: CFTimeInterval) {
+        let from = layer.presentation()?.position ?? layer.position
+        let fromOpacity = layer.presentation()?.opacity ?? layer.opacity
+        let target = CGPoint(x: from.x, y: from.y - shift)
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { layer.removeFromSuperlayer() }
+        set(layer) {
+            $0.position = target
+            $0.opacity = 0
+        }
+        let timing = CAMediaTimingFunction(name: .easeInEaseOut)
+        let slide = CABasicAnimation(keyPath: "position")
+        slide.fromValue = NSValue(point: from)
+        slide.toValue = NSValue(point: target)
+        slide.duration = duration
+        slide.timingFunction = timing
+        layer.add(slide, forKey: "push")
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = fromOpacity
+        fade.toValue = 0
+        fade.duration = duration
+        fade.timingFunction = timing
+        layer.add(fade, forKey: "dim")
+        CATransaction.commit()
+    }
+
+    /// Dựng các từ của dòng, xuống dòng theo bề rộng. Từ cũ khác chữ (bộ dịch sửa) bị xoá ngược từ phải sang trái,
+    /// xoá xong mới gõ chữ mới từ trái sang phải, không chồng chữ mới lên chữ cũ.
     private func layoutWords(_ view: LineView, font: NSFont, width: CGFloat, scale: CGFloat) {
         let words = view.text.split(whereSeparator: \.isWhitespace).map(String.init)
         let attributes: [NSAttributedString.Key: Any] = [.font: font]
         let space = (" " as NSString).size(withAttributes: attributes).width
         let lineHeight = ceil(font.ascender - font.descender + font.leading) * 1.18
         let reused = min(view.words.count, words.count)
-        // Từ cũ khác chữ (bộ dịch sửa giữa chừng): dựng lại từ chỗ khác.
         var firstChanged = reused
         for index in 0..<reused where (view.words[index].string as? String) != words[index] {
             firstChanged = index
             break
         }
-        for layer in view.words[firstChanged...] { layer.removeFromSuperlayer() }
+        let removed = Array(view.words[firstChanged...])
         view.words.removeLast(view.words.count - firstChanged)
+        let now = CACurrentMediaTime()
+        var erase: CFTimeInterval = 0
+        if !removed.isEmpty {
+            CATransaction.begin()
+            CATransaction.setCompletionBlock { removed.forEach { $0.removeFromSuperlayer() } }
+            for (order, layer) in removed.reversed().enumerated() {
+                let fromOpacity = layer.presentation()?.opacity ?? layer.opacity
+                set(layer) { $0.opacity = 0 }
+                let fade = CABasicAnimation(keyPath: "opacity")
+                fade.fromValue = fromOpacity
+                fade.toValue = 0
+                fade.beginTime = now + Double(order) * Self.eraseDelay
+                fade.duration = Self.eraseFade
+                fade.fillMode = .backwards
+                fade.timingFunction = CAMediaTimingFunction(name: .easeIn)
+                layer.add(fade, forKey: "erase")
+            }
+            CATransaction.commit()
+            erase = Double(removed.count - 1) * Self.eraseDelay + Self.eraseFade
+        }
 
         var x: CGFloat = 0
         var y: CGFloat = 0
         var delayIndex = 0
-        let now = CACurrentMediaTime()
         for (index, word) in words.enumerated() {
             let size = (word as NSString).size(withAttributes: attributes)
             if x > 0, x + size.width > width {
@@ -281,10 +393,7 @@ import RenderEngine
             }
             let frame = CGRect(x: x, y: y, width: ceil(size.width) + 1, height: lineHeight)
             if index < view.words.count {
-                CATransaction.begin()
-                CATransaction.setDisableActions(true)
-                view.words[index].frame = frame
-                CATransaction.commit()
+                set(view.words[index]) { $0.frame = frame }
             } else {
                 let layer = CATextLayer()
                 layer.string = word
@@ -297,7 +406,7 @@ import RenderEngine
                 let fade = CABasicAnimation(keyPath: "opacity")
                 fade.fromValue = 0
                 fade.toValue = 1
-                fade.beginTime = now + Double(delayIndex) * Self.wordDelay
+                fade.beginTime = now + erase + Double(delayIndex) * Self.wordDelay
                 fade.duration = Self.wordFade
                 fade.fillMode = .backwards
                 fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
@@ -309,20 +418,5 @@ import RenderEngine
             x += size.width + space
         }
         view.height = y + lineHeight
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        view.layer.bounds.size.width = width
-        CATransaction.commit()
-    }
-
-    private func drift(_ layer: CALayer) {
-        let shift = max(8, layer.bounds.height * 0.6)
-        CATransaction.begin()
-        CATransaction.setAnimationDuration(Self.driftDuration)
-        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeInEaseOut))
-        CATransaction.setCompletionBlock { layer.removeFromSuperlayer() }
-        layer.position.y -= shift
-        layer.opacity = 0
-        CATransaction.commit()
     }
 }
