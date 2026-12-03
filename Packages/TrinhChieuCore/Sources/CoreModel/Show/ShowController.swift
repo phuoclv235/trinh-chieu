@@ -1249,7 +1249,9 @@ public enum IgnoreReason: Sendable, Equatable {
     private func layeredMedia(_ source: LiveSource) -> LayeredMediaCue? {
         guard case .planItem(let planID, let itemID) = source,
             case .media(let item)? = provider.plan(planID)?.items.first(where: { $0.id == itemID }),
-            let layer = item.layer, LayerKind.pinnable.contains(layer)
+            let layer = item.layer, LayerKind.pinnable.contains(layer),
+            // Tệp âm thanh không có lớp hình: đi đường cũ (trang).
+            let url = provider.mediaURL(item.mediaID), MediaKind(fileExtension: url.pathExtension) != .audio
         else {
             return nil
         }

@@ -152,6 +152,18 @@ struct MediaPinControllerTests {
         #expect(harness.state.live == scripture)
     }
 
+    @Test("Mục âm thanh lỡ có lớp chiếu: đi đường cũ, không bị bỏ qua")
+    func planAudioItemIgnoresLayer() {
+        let harness = makeHarness()
+        let library = harness.library
+        var plan = library.plan
+        plan.items[6] = .media(PlanMediaItem(id: fixedID(207), mediaID: Self.hymn, layer: .clip))
+        library.provider.plans[plan.id] = plan
+        let result = harness.controller.send(.goLive(library.planItem(207), slideIndex: 0))
+        #expect(result != .ignored(.notLiveable))
+        #expect(harness.state.layers[.clip] == nil)
+    }
+
     @Test("Lớp chiếu của mục media: tệp cũ không có khoá vẫn đọc; ghi rồi đọc lại giữ nguyên")
     func planMediaLayerCoding() throws {
         let plain = PlanMediaItem(id: fixedID(1), mediaID: "aaaaaaaaaaaa")

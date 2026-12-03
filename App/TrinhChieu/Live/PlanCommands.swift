@@ -122,11 +122,14 @@ extension AppEnvironment {
         case .presentation(let id, let arrangementID):
             return .presentation(PlanPresentationItem(presentationID: id, arrangementID: arrangementID))
         case .media(let id):
-            let duration = library?.media[id]?.duration
-            // Mặc định chiếu ở lớp Clip: trên chữ, dưới lớp phủ, trang đang chiếu giữ nguyên (Phuoc 2026-12-03).
+            let info = library?.media[id]
+            let duration = info?.duration
+            // Ảnh, video mặc định chiếu ở lớp Clip: trên chữ, dưới lớp phủ, trang đang chiếu giữ nguyên (Phuoc
+            // 2026-12-03). Âm thanh không có lớp hình: giữ cách cũ.
+            let layer: LayerKind? = info.map { $0.kind == .audio } == false ? .clip : nil
             return .media(
                 PlanMediaItem(
-                    mediaID: id, plannedDuration: duration.map { ($0 / 60).rounded(.up) * 60 }, layer: .clip))
+                    mediaID: id, plannedDuration: duration.map { ($0 / 60).rounded(.up) * 60 }, layer: layer))
         case .scripture(let translation, let reference):
             return .scripture(PlanScriptureItem(reference: reference, translation: translation))
         case .planItem, nil:
