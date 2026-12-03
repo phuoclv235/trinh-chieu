@@ -204,7 +204,7 @@ struct InterpretationCompactBlock: View {
     }
 
     /// Dòng cuối của ngôn ngữ đích. Hai chiều: dòng cuối của mỗi ngôn ngữ, có nhãn.
-    static func latestText(_ frame: CaptionFrameSnapshot, direction: InterpretationDirection) -> String {
+    nonisolated static func latestText(_ frame: CaptionFrameSnapshot, direction: InterpretationDirection) -> String {
         switch direction {
         case .vietnameseToEnglish:
             return frame.lines(for: "en").last ?? ""
