@@ -100,6 +100,8 @@ const SHOTS = [
   { file: "live", name: "live-bo-tri-a", state: "tr-listening", query: "layout=a&bt=a" },
   { file: "live", name: "live-bo-tri-b", state: "tr-listening", query: "layout=a&bt=b" },
   { file: "live", name: "live-bo-tri-b-thu-vien", state: "tr-listening", query: "layout=a&bt=b&focus=lib", sizes: [MAC[2]] },
+  { file: "live", name: "live-bo-tri-b-modun", state: "tr-listening", query: "layout=a&bt=b&style=modun", sizes: [MAC[2]] },
+  { file: "live", name: "live-bo-tri-b-phang", state: "tr-listening", query: "layout=a&bt=b&style=phang", sizes: [MAC[2]] },
   { file: "live", name: "live-bo-tri-c", state: "tr-listening", query: "layout=a&bt=c", sizes: [MAC[0], MAC[2]] },
   // TZ.3: Nguồn Zoom
   { file: "zoom-source", name: "zoom-source-chon", sizes: [MAC[0]] },

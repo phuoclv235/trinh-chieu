@@ -3,7 +3,8 @@
  * a: Cột phát · b: Tường màn hình · c: Ngăn dưới. Không có ?bt thì tệp này không làm gì.
  */
 (function () {
-  const bt = new URLSearchParams(location.search).get("bt");
+  const q = new URLSearchParams(location.search);
+  const bt = q.get("bt");
   if (!["a", "b", "c"].includes(bt)) return;
   const $ = (s) => document.querySelector(s);
   const html = (s) => { const t = document.createElement("template"); t.innerHTML = s.trim(); return t.content.firstElementChild; };
@@ -17,6 +18,11 @@
     ["Chiếu video", `<rect class="d" x="2" y="2" width="28" height="14" rx="1"/><rect class="s" x="7" y="4" width="18" height="10" rx="1"/>`],
     ["Song ngữ hai cột", `<rect class="s" x="3" y="5" width="11" height="2"/><rect class="s" x="3" y="9" width="9" height="2"/><rect class="s" x="18" y="5" width="11" height="2"/><rect class="s" x="18" y="9" width="8" height="2"/>`],
     ["Nguồn Zoom toàn màn", `<rect class="d" x="2" y="2" width="28" height="14" rx="1"/><circle class="s" cx="16" cy="7.5" r="2.6"/><rect class="s" x="11" y="11.5" width="10" height="3" rx="1.5"/>`],
+    ...(bt === "b" ? [
+      ["Diễn giả góc phải", `<rect class="d" x="2" y="2" width="28" height="14" rx="1"/><rect class="s" x="20" y="8" width="9" height="7" rx="1"/>`],
+      ["Kinh Thánh nửa dưới", `<rect class="d" x="2" y="2" width="28" height="14" rx="1"/><rect class="s" x="4" y="10" width="24" height="2"/><rect class="s" x="4" y="13" width="18" height="1.6"/>`],
+      ["Thông báo dải dưới", `<rect class="d" x="2" y="2" width="28" height="10" rx="1"/><rect class="s" x="2" y="13" width="28" height="3" rx="1"/>`],
+    ] : []),
   ];
   const glyph = (g) => `<svg viewBox="0 0 32 18" aria-hidden="true"><rect class="f" x="0.5" y="0.5" width="31" height="17" rx="2"/>${g}</svg>`;
   const looksLabel = `<div class="block__label">Cảnh<span><button data-tip="Tick các cảnh hiện ở đây">Chọn cảnh</button><button data-tip="Mở trình soạn cảnh" data-kbd="⌥⌘L">Soạn cảnh…</button></span></div>`;
@@ -179,6 +185,86 @@
       `<div class="bt-interp__cols"><p><span class="faint">Tiếng Việt</span>Vì Đức Chúa Trời yêu thương thế gian, đến nỗi đã ban Con một của Ngài.</p><p><span class="faint">English</span>For God so loved the world, that he gave his only begotten Son.</p></div>` +
       `<div class="bt-interp__row"><button class="btn btn--sm">Tắt dịch</button><button class="btn btn--sm">Người nói mới</button><button class="btn btn--sm">Bối cảnh…</button><button class="btn btn--sm">Phụ đề LED</button></div></div>`));
     $(".center").append(dock);
+  }
+  if (bt === "b") {
+    const band = $(".bt-band"), win = $("#win");
+    let K = 1;
+    // Thu gọn từng ô của dải: nút ‹ ở đầu ô; bấm vào dải hẹp để mở lại
+    [[".bt-layers", "Lớp"], [".bt-looks", "Cảnh"], [".bt-stagecell", "Màn hình nhắc"], [".bt-zoomcell", "Zoom"], [".bt-trmini", "Phiên dịch"]].forEach(([sel, name]) => {
+      const c = band.querySelector(sel);
+      if (!c) return;
+      c.dataset.name = name;
+      const head = c.querySelector(".block__label, .preview__head");
+      const b = html(`<button class="bt-fold" aria-label="Thu gọn ô ${name}" data-tip="Thu gọn ô ${name}">‹</button>`);
+      head.append(b);
+      b.addEventListener("click", (e) => { e.stopPropagation(); c.classList.add("is-collapsed"); });
+      c.addEventListener("click", () => c.classList.remove("is-collapsed"), true);
+      c.addEventListener("click", (e) => { if (e.target === b) c.classList.add("is-collapsed"); });
+    });
+    // Mép dưới dải: kéo để đổi chiều cao (khung LED lớn nhỏ theo), bấm đúp về mặc định
+    const grip = html(`<div class="bt-bandgrip" role="separator" aria-label="Kéo để đổi chiều cao dải màn hình" title="Kéo để khung LED lớn hay nhỏ, bấm đúp để về mặc định"></div>`);
+    band.after(grip);
+    grip.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); grip.setPointerCapture(e.pointerId); grip.classList.add("is-dragging");
+      const y0 = e.clientY, h0 = band.getBoundingClientRect().height / K;
+      const move = (ev) => band.style.setProperty("--band-h", Math.round(Math.max(200, Math.min(520, h0 + (ev.clientY - y0) / K))) + "px");
+      const up = () => { grip.classList.remove("is-dragging"); grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", up); };
+      grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", up);
+    });
+    grip.addEventListener("dblclick", () => band.style.removeProperty("--band-h"));
+    // Bấm đúp khung LED: phóng cả dải; bấm đúp lần nữa hoặc Esc để về
+    $("#pv-main").addEventListener("dblclick", () => band.classList.toggle("is-max"));
+    // Nút cạnh phải thanh công cụ (⌥⌘0): ẩn hiện dải, khi ẩn còn khung LED nhỏ ở góc
+    const mini = html(`<div class="bt-minipv" hidden title="Bấm để hiện lại dải màn hình"><div class="preview__frame"></div><p>Đầu ra chính · bấm để hiện lại dải</p></div>`);
+    win.append(mini);
+    const toggleBand = () => {
+      band.hidden = !band.hidden; grip.hidden = band.hidden; mini.hidden = !band.hidden;
+      if (band.hidden) mini.querySelector(".preview__frame").innerHTML = $("#pv-main .slide-render").outerHTML.replace(/id="[^"]*"/g, "");
+    };
+    $("#btn-right").addEventListener("click", toggleBand);
+    mini.addEventListener("click", toggleBand);
+    $("#btn-right").dataset.tip = "Ẩn hoặc hiện dải màn hình";
+    // Phiên dịch: nút mở bảng đầy đủ
+    const pop = html(`<div class="bt-trpop" hidden></div>`);
+    win.append(pop);
+    const trBtn = band.querySelector(".bt-trmini .ibtn");
+    trBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (pop.hidden) {
+        pop.append(trHost); trHost.hidden = false;
+        const r = band.querySelector(".bt-trmini").getBoundingClientRect(), w = win.getBoundingClientRect();
+        pop.style.top = (r.top - w.top) / K + 40 + "px"; pop.style.right = "8px";
+      }
+      pop.hidden = !pop.hidden;
+    });
+    addEventListener("keydown", (e) => { if (e.key === "Escape") { pop.hidden = true; band.classList.remove("is-max"); } });
+    // Cột danh sách phát: thu gọn
+    const lists = $(".bt-lists");
+    const lf = html(`<button class="bt-lists__fold" aria-label="Thu gọn hoặc mở cột danh sách phát">‹ Thu gọn</button>`);
+    lists.prepend(lf);
+    lf.addEventListener("click", () => { const f = lists.classList.toggle("is-folded"); lf.textContent = f ? "›" : "‹ Thu gọn"; });
+    // Phong cách
+    const setStyle = (v) => { if (v && v !== "ban-tron") document.documentElement.setAttribute("data-style", v); else document.documentElement.removeAttribute("data-style"); };
+    setStyle(q.get("style"));
+    // Chế độ bấm thử: cửa sổ ứng dụng cố định 1920 điểm, thu phóng cho vừa trang; thanh thử ở trên cùng
+    if (window.TC_FIT) {
+      const barEl = html(`<div class="bt-testbar"><b>Mẫu bấm thử</b><span>Phong cách</span><span class="seg seg--sm" id="bt-style"><button class="is-selected" data-v="ban-tron">Bàn trộn (hiện tại)</button><button data-v="modun">Mô-đun</button><button data-v="phang">Phẳng</button></span>` +
+        `<span class="tip">Thử: kéo vạch dưới dải màn hình · bấm đúp khung LED · nút ‹ ở đầu mỗi ô · bấm vào Chương trình hoặc Bài hát · nút cửa sổ ở ô Phiên dịch · nút góc phải thanh công cụ</span></div>`);
+      document.body.append(barEl);
+      barEl.querySelector("#bt-style").addEventListener("click", (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        barEl.querySelectorAll("#bt-style button").forEach((x) => x.classList.toggle("is-selected", x === b));
+        setStyle(b.dataset.v);
+      });
+      const fit = () => {
+        K = Math.min(1, document.documentElement.clientWidth / 1920);
+        const hh = Math.max(600, (innerHeight - 38) / K);
+        win.style.cssText = `width:1920px;height:${hh}px;zoom:${K};margin-top:${38 / K}px;`;
+      };
+      document.documentElement.style.overflow = "hidden";
+      document.body.style.cssText = "height:auto;overflow:hidden;";
+      fit(); addEventListener("resize", fit);
+    }
   }
   TC.fill(document.body);
   dispatchEvent(new Event("resize"));
