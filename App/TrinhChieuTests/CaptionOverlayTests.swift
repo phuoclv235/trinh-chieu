@@ -43,4 +43,31 @@ struct CaptionOverlayTests {
         #expect(CaptionOverlay.continuation(old: "Amen.", new: "Hallelujah.") == nil)
         #expect(CaptionOverlay.alignment(old: [old], new: ["worship the Lord in John 3:16."]) == 0)
     }
+
+    @Test("Đoạn văn: câu mới nối tiếp cuối đoạn, câu đang dịch dở thì nối dài tại chỗ")
+    func paragraphMerges() {
+        #expect(CaptionOverlay.merged(["Amen."], with: ["Amen.", "Let us pray."]) == ["Amen.", "Let us pray."])
+        #expect(
+            CaptionOverlay.merged(["Today the church gathers"], with: ["Today the church gathers to worship."])
+                == ["Today the church gathers to worship."])
+        #expect(CaptionOverlay.merged([], with: ["Amen."]) == ["Amen."])
+    }
+
+    @Test("Đoạn đã mờ: câu cũ bộ ghép còn giữ không hiện lại, chỉ câu mới mở đoạn mới")
+    func paragraphSkipsRetired() {
+        let retired = ["Amen.", "Let us pray."]
+        let stripped = CaptionOverlay.strippingRetired(retired, from: ["Amen.", "Let us pray.", "Father,"])
+        #expect(stripped.rest == ["Father,"])
+        #expect(stripped.present)
+        let gone = CaptionOverlay.strippingRetired(["Amen."], from: ["Hallelujah."])
+        #expect(gone.rest == ["Hallelujah."])
+        #expect(!gone.present)
+        #expect(CaptionOverlay.strippingRetired([], from: ["Amen."]).rest == ["Amen."])
+        // Đoạn mờ khi câu còn dịch dở: phần nói tiếp vẫn hiện, câu thay hẳn ở chỗ sau cũng không mất.
+        let unfinished = CaptionOverlay.strippingRetired(
+            ["Today the church gathers"], from: ["Today the church gathers to worship the Lord."])
+        #expect(unfinished.rest == ["to worship the Lord."])
+        let replaced = CaptionOverlay.strippingRetired(["Amen.", "Let us pray."], from: ["Amen.", "Hallelujah."])
+        #expect(replaced.rest == ["Hallelujah."])
+    }
 }
