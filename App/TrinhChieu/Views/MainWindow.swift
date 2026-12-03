@@ -145,6 +145,9 @@ struct MainWindowView: View {
             }
         }
         .ignoresSafeArea(.container, edges: .top)
+        .onChange(of: environment.editRequest) { _, _ in
+            modeRaw = WorkspaceMode.editor.rawValue
+        }
         .sheet(isPresented: zoomSetupBinding) {
             ZoomSourceSheet()
         }

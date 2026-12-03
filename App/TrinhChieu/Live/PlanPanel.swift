@@ -375,7 +375,15 @@ private struct PlanRow: View {
             Button("Edit note…") {
                 onPrompt(TextPrompt(kind: .rename(item.id), title: "Edit note", confirm: "Save", initial: note.text))
             }
-        case .presentation, .scripture, .media:
+        case .presentation(let presentation):
+            Button {
+                environment.requestEdit(presentation.presentationID)
+            } label: {
+                Text(verbatim: "Sửa bài hát…")
+            }
+            .disabled(environment.library?.presentations[presentation.presentationID] == nil)
+            Divider()
+        case .scripture, .media:
             EmptyView()
         }
         if item.isLiveable {
