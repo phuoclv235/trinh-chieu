@@ -62,22 +62,22 @@
 /* ---------- b: Tường màn hình ---------- */
 [data-bt="b"] .cols { grid-template-columns: var(--rail-left) minmax(0, 1fr); }
 [data-bt="b"] .right { display: none; }
-.bt-band { flex: none; display: grid; grid-template-columns: auto auto 300px minmax(0, 1fr) 330px; background: var(--bg-panel); border-bottom: 1px solid var(--line); }
+.bt-band { flex: none; display: grid; grid-template-columns: auto auto auto 300px minmax(0, 1fr) 330px; background: var(--bg-panel); border-bottom: 1px solid var(--line); }
 .bt-band > * { border-right: 1px solid var(--line); border-bottom: 0; min-width: 0; }
 .bt-band > :last-child { border-right: 0; }
-.bt-band .preview__frame { width: 316px; }
+.bt-band .preview__frame { width: 288px; aspect-ratio: 16 / 9; }
 .bt-band .bt-layers .lcell { height: 32px; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; }
 .bt-band .bt-layers .lcell__top { min-width: 86px; }
 .bt-band .bt-layers .lcell__what { grid-column: 2; }
 .bt-band .bt-layers .lcell__tools { grid-column: 3; grid-row: 1; }
 .bt-band .bt-layers .layer-actions { display: none; }
-.bt-band .bt-lookgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.bt-band .bt-look { height: 84px; padding-top: 12px; }
-.bt-band .bt-look svg { width: 64px; height: 36px; }
+.bt-band .bt-lookgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bt-band .bt-look { height: 76px; padding-top: 10px; }
+.bt-band .bt-look svg { width: 52px; height: 29px; }
 .bt-band .bt-tools { height: 222px; }
 @media (max-width: 1700px) {
   .bt-band { grid-template-columns: auto 260px minmax(0, 1fr) 290px; }
-  .bt-band .bt-stagecell { display: none; }
+  .bt-band .bt-stagecell, .bt-band .bt-zoomcell { display: none; }
   .bt-band .preview__frame { width: 260px; }
   .bt-band .bt-lookgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bt-band .bt-look { height: 66px; padding-top: 7px; }
@@ -128,3 +128,13 @@
 [data-bt="b"] .left > section.bt-focus { flex-grow: 2.1; }
 [data-bt="b"] .left > section:not(.bt-focus) .plan-head h2, [data-bt="b"] .left > section:not(.bt-focus) .tabs button { color: var(--text-2); }
 @media (prefers-reduced-motion: reduce) { [data-bt="b"] .left > section { transition: none; } }
+
+/* b: ô màn hình Zoom */
+.bt-zoomseg { margin-left: auto; height: 20px; }
+.bt-zoomseg button { font-size: var(--fs-11); padding: 0 7px; }
+.bt-zoomin { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 2px; padding: 2px; background: #000; }
+.bt-zoomin i { display: grid; place-items: end center; border-radius: 2px; overflow: hidden; }
+.bt-zoomin i:nth-child(2) { box-shadow: inset 0 0 0 1.5px var(--ok); }
+.bt-zoomin svg { width: 70%; fill: rgb(255 255 255 / 0.28); display: block; }
+.bt-zoomout { position: absolute; inset: 0; }
+.bt-zoomin[hidden], .bt-zoomout[hidden] { display: none; }

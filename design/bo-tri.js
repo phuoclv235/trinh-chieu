@@ -90,7 +90,21 @@
     const cue = html(`<div class="block"><div class="bt-cue" style="margin-top:0"><span>Đếm ngược</span><b>05:00</b><button class="btn btn--sm">Bắt đầu</button><button class="btn btn--sm btn--quiet">Đặt lại</button></div>` +
       `<div class="bt-cue bt-cue--msg"><input value="" placeholder="Thông báo cho người đứng bục…" aria-label="Thông báo lên màn hình nhắc"><button class="btn btn--sm">Gửi</button></div>` +
       `<div class="bt-cue bt-cue--msg"><span>Hình Zoom trên màn nhắc</span><button class="btn btn--sm">Tắt</button></div></div>`);
-    band.append(mainBlock, stageBlock, layersBlock(), looksBlock(), tools([["tr", "Phiên dịch", "is-ok", trHost], ["stage", "Màn nhắc", "", cue], ["clock", "Đồng hồ", "", clockBlock]], "tr"));
+    // Ô màn hình Zoom: Nhận về (hình cửa sổ Zoom đang bắt) hoặc Gửi đi (hình Cửa sổ phát, camera ảo đang đưa lên Zoom)
+    const face = (c) => `<i style="background:${c}"><svg viewBox="0 0 32 18" aria-hidden="true"><circle cx="16" cy="7" r="3.2"/><path d="M9 18c0-4 3-6 7-6s7 2 7 6z"/></svg></i>`;
+    const zoomCell = html(`<div class="block bt-zoomcell"><div class="preview"><div class="preview__head"><i class="lamp is-ok"></i><span class="preview__name">Zoom</span>` +
+      `<span class="seg seg--sm bt-zoomseg" role="radiogroup" aria-label="Hình Zoom"><button class="is-selected" data-z="in" data-tip="Hình đang nhận từ cửa sổ Zoom">Nhận về</button><button data-z="out" data-tip="Hình Hệ thống đang gửi lên Zoom">Gửi đi</button></span></div>` +
+      `<div class="preview__frame"><div class="bt-zoomin">${["#2b3440", "#3a2f2a", "#27353a", "#33303f", "#2f3a2e", "#3b3330"].map(face).join("")}</div><div class="bt-zoomout" hidden></div><span class="preview__badge pill">5 khung/giây</span></div></div></div>`);
+    zoomCell.querySelector(".bt-zoomseg").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const out = b.dataset.z === "out";
+      zoomCell.querySelectorAll(".bt-zoomseg button").forEach((x) => x.classList.toggle("is-selected", x === b));
+      if (out) zoomCell.querySelector(".bt-zoomout").innerHTML = $("#pv-main .slide-render").outerHTML.replace(/id="[^"]*"/g, "");
+      zoomCell.querySelector(".bt-zoomin").hidden = out; zoomCell.querySelector(".bt-zoomout").hidden = !out;
+      zoomCell.querySelector(".preview__badge").textContent = out ? "Cửa sổ phát · 30 khung/giây" : "5 khung/giây";
+    });
+    band.append(mainBlock, stageBlock, zoomCell, layersBlock(), looksBlock(), tools([["tr", "Phiên dịch", "is-ok", trHost], ["stage", "Màn nhắc", "", cue], ["clock", "Đồng hồ", "", clockBlock]], "tr"));
     $("#cols").before(band);
     // Cột trái: bấm vào phần nào thì phần đó cao lên; mặc định Thư viện (Bài hát) cao hơn (Phuoc 2026-12-03)
     const parts = [...document.querySelectorAll(".left > section")];
