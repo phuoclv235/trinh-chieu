@@ -1,6 +1,8 @@
 import AppKit
 import CoreGraphics
 import CoreModel
+import IOSurface
+import Metal
 import Observation
 import RenderEngine
 import ScreenCaptureKit
@@ -271,6 +273,12 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
                 if case .ready = self.phase { return }
             }
         }
+    }
+
+    /// Bề mặt IOSurface của khung chụp mới nhất (dùng chung với đầu ra, không chụp thêm); `nil` khi chưa có khung.
+    /// Nguồn mất hình thì vẫn là khung cuối.
+    func latestSurface() -> IOSurface? {
+        source?.latestFrame()?.texture.iosurface
     }
 
     /// Ảnh xem trước mới cho khi rê chuột lên nút lớp (tối đa mỗi giây một lần).
