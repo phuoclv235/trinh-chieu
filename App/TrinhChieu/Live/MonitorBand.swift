@@ -15,8 +15,12 @@ struct LiveMonitorBand: View {
     /// Bấm đúp khung nhỏ Màn hình nhắc: đổi chỗ tạm với khung LED.
     @State private var swapsStage = false
     /// Các ô đang gập thành thanh dọc (mã ô, ngăn bằng dấu phẩy), nhớ theo máy (T1.20 mục 3.3c).
-    @AppStorage("live.bandFolded") private var foldedRaw = ""
+    /// Mặc định ô Phiên dịch gập (Phuoc 2026-12-03: "Phiên dịch ko phải lúc nào cũng dùng").
+    @AppStorage("live.bandFolded") private var foldedRaw = Cell.interpretation.rawValue
+    /// Bạn tự gập ô Phiên dịch lúc đang dịch: giữ gập, không tự mở lại cho tới lần bật dịch sau.
+    @State private var keepsInterpretationFolded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(InterpretationController.self) private var interpretation
 
     /// Tiêu đề ô cộng khoảng cách tới khung, và lề trên dưới của ô LED: dải 315 cho khung 440 × 248.
     private static let chrome: CGFloat = 67
@@ -91,6 +95,17 @@ struct LiveMonitorBand: View {
         .onChange(of: isWide) { _, wide in
             if !wide { swapsStage = false }
         }
+        .task(id: interpretation.isRunning) {
+            // Bật dịch: ô Phiên dịch tự mở dạng gọn. Tắt dịch: tự gập sau 3 giây (T1.20 mục 3.1c).
+            if interpretation.isRunning {
+                if !keepsInterpretationFolded { setFolded(.interpretation, false) }
+            } else {
+                keepsInterpretationFolded = false
+                try? await Task.sleep(for: .seconds(3))
+                guard !Task.isCancelled, !interpretation.isRunning else { return }
+                setFolded(.interpretation, true)
+            }
+        }
     }
 
     @ViewBuilder private func content(for cell: Cell, looksGrows: Bool) -> some View {
@@ -124,10 +139,17 @@ struct LiveMonitorBand: View {
     }
 
     private func toggleFold(_ cell: Cell) {
-        var folded = Set(foldedRaw.split(separator: ",").map(String.init))
-        if folded.remove(cell.rawValue) == nil {
-            folded.insert(cell.rawValue)
+        let isFolded = foldedRaw.split(separator: ",").contains { $0 == cell.rawValue }
+        if cell == .interpretation && interpretation.isRunning {
+            keepsInterpretationFolded = !isFolded
         }
+        setFolded(cell, !isFolded)
+    }
+
+    private func setFolded(_ cell: Cell, _ fold: Bool) {
+        var folded = Set(foldedRaw.split(separator: ",").map(String.init))
+        let changed = fold ? folded.insert(cell.rawValue).inserted : folded.remove(cell.rawValue) != nil
+        guard changed else { return }
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
             foldedRaw = folded.sorted().joined(separator: ",")
         }
@@ -139,6 +161,9 @@ struct LiveMonitorBand: View {
         case .zoom:
             if case .lost = zoomPhase { return .steady(Palette.late) }
             return .idle
+        case .interpretation:
+            if interpretation.status == InterpretationController.restingStatus { return .steady(Palette.late) }
+            return interpretation.isRunning ? .breathing(Palette.ok) : .off
         default:
             return .idle
         }
