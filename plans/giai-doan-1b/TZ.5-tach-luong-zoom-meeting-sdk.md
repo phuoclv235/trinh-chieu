@@ -1,6 +1,6 @@
 # TZ.5 đến TZ.9 Tách luồng Zoom bằng Meeting SDK
 
-**Lập kế hoạch:** Fable 5.2 · **Code:** Opus 5.5 · **Ngày:** 2026-12-03 · **Trạng thái:** kế hoạch, chờ Phuoc duyệt. Làm **sau sự kiện 3/12**. Không task nào trong tệp này được code trước khi Phuoc duyệt và trước khi bản thử TZ.5 có kết luận.
+**Lập kế hoạch:** Fable 5.2 · **Code:** Opus 5.5 · **Ngày:** 2026-12-03 · **Trạng thái:** **Phuoc duyệt phương án B ngày 2026-12-03** (thẻ quyết định). Làm **sau sự kiện 3/12**. TZ.5 (bản thử) được mở; TZ.6 đến TZ.9 chỉ code sau khi bản thử kết luận đi tiếp.
 
 Lời Phuoc (2026-12-03): "Zoom có cách nào tách luồng nhận của từng participants, hoặc tách nhận màn share screen và gallery riêng ko", rồi chọn hướng: "Zoom sdk".
 
@@ -277,7 +277,7 @@ Kiểm ở 1280, 1512, 1920, giao diện tối. Danh sách thử tay viết khi 
 ## 12. Tự đánh giá theo bốn tiêu chí
 
 1. **Tham khảo:** vMix (Zoom là nguồn vào, gán người vào ô), ZoomISO (mỗi người một đầu ra NDI), OBS (chụp cửa sổ). Lấy: khe cố định, người nói tự theo. Bỏ: mỗi người một đầu ra vật lý (không cần trên một máy). Làm khác: khe là Nguồn vào trong Cảnh đầu ra, nên chữ bài hát, câu Kinh Thánh và phụ đề dịch đè lên hình người dự trong cùng một bộ dựng hình.
-2. **Tiêu chí chất lượng:** cô lập lỗi bằng tiến trình riêng; không sửa tệp nguy hiểm về định dạng hay lệnh; khoá ở Keychain; mẫu trước khi code giao diện. **Chưa đạt:** thêm một thư viện đóng ngoài danh sách (cần Phuoc duyệt, dòng đã thêm ở `docs/kien-truc.md` mục 6 với trạng thái chờ); phụ thuộc chính sách của Zoom, đã đổi hai lần trong hai năm (2024 và 2026).
+2. **Tiêu chí chất lượng:** cô lập lỗi bằng tiến trình riêng; không sửa tệp nguy hiểm về định dạng hay lệnh; khoá ở Keychain; mẫu trước khi code giao diện. **Lưu ý:** thêm một thư viện đóng (Phuoc duyệt 2026-12-03, dòng ở `docs/kien-truc.md` mục 6); phụ thuộc chính sách của Zoom, đã đổi hai lần trong hai năm (2024 và 2026).
 3. **Điểm vượt trội:** lời bài hát, Kinh Thánh, phụ đề dịch hai chiều nằm cùng khung với hình người dự Zoom mà không cần phần mềm trộn hình thứ hai; tiếng từng người đi thẳng vào bộ dịch (TZ.9). Khuyết: chỉ với phòng của tài khoản mình.
 4. **Ít thao tác:** đưa một người bất kỳ lên LED: 2 lần bấm (mở bảng, bấm người). Người đang nói lên LED: 1 lần bấm hoặc F5. Hôm nay với chụp cửa sổ: sang Zoom, tìm người, ghim, quay lại, khoảng 5 thao tác và rời màn điều khiển. Việc phải làm thêm mỗi buổi: 1 lần cho quyền ghi trong Zoom (đề xuất 32 bỏ được).
 
