@@ -268,9 +268,8 @@ struct FloatingOutputPreview: View {
                     DragGesture(minimumDistance: 4)
                         .onChanged { drag = $0.translation }
                         .onEnded { value in
-                            cornerRaw = corner.snapped(
-                                translation: value.translation, item: Self.item, area: proxy.size
-                            ).rawValue
+                            let next = corner.snapped(translation: value.translation, item: Self.item, area: proxy.size)
+                            cornerRaw = next.rawValue
                             drag = .zero
                         }
                 )

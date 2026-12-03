@@ -78,7 +78,8 @@ struct LiveMonitorBand: View {
             OutputPreviewCard(role: bigRole, inset: 12, frameAlignment: isLEDExpanded ? .top : .topLeading)
                 .frame(
                     minWidth: isLEDExpanded ? nil : min(240, ledWidth),
-                    maxWidth: isLEDExpanded ? .infinity : ledWidth)
+                    maxWidth: isLEDExpanded ? .infinity : ledWidth
+                )
                 .layoutPriority(isLEDExpanded ? 0 : 1)
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { isLEDExpanded.toggle() }
