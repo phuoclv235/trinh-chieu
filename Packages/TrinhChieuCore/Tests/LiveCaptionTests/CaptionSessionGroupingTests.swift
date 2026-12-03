@@ -70,6 +70,19 @@ struct CaptionSessionGroupingTests {
         #expect(request.source == .english && request.target == .vietnamese)
     }
 
+    @Test("Người nói tiếng Việt chen tên tiếng Anh: cụm tên vẫn thuộc tiếng Việt; câu Anh thật thì đổi")
+    func englishNameInsideVietnamese() async throws {
+        let harness = SessionHarness(targets: [.vietnamese, .english])
+        await harness.say("Chúng ta hãy cùng nhau cầu nguyện.", at: 0)
+        await harness.say("Global Leadership Summit.", at: 2, language: .undetermined)
+        await harness.settle()
+        let name = try #require(await harness.request("Global Leadership Summit."))
+        #expect(name.source == .vietnamese)
+        #expect(!CaptionSession.switchesToEnglish("Church of God"))
+        #expect(CaptionSession.switchesToEnglish("Thank you so much."))
+        #expect(CaptionSession.switchesToEnglish("I will speak in."))
+    }
+
     @Test("Lời đáp nói về đầu vào (\"Empty string.\") coi như rỗng; bản dịch ngắn thật thì giữ")
     func metaRepliesDropped() {
         for meta in ["Empty string.", "\"\"", "(no speech)", "[inaudible]", "N/A", "Chuỗi rỗng."] {
