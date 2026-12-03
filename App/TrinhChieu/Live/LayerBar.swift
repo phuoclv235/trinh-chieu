@@ -365,7 +365,9 @@ private struct MediaDropModifier: ViewModifier {
             content.dropDestination(for: String.self) { values, _ in
                 guard let value = values.first else { return false }
                 return environment.putMedia(MediaID(value), on: target)
-            } isTargeted: { isTargeted = $0 }
+            } isTargeted: {
+                isTargeted = $0
+            }
         } else {
             content
         }

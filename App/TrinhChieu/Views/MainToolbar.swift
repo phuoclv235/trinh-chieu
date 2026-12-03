@@ -115,10 +115,10 @@ struct ToolbarClock: View {
                         .font(.system(size: 13, weight: .semibold, design: .monospaced))
                         .foregroundStyle(Palette.text)
                     if let timing {
+                        let isLate = Punctuality.isLate(actual: timing.0, planned: timing.1)
                         Text(verbatim: LiveClockBlock.punctualityText(Punctuality(actual: timing.0, planned: timing.1)))
                             .font(Typography.caption)
-                            .foregroundStyle(
-                                Punctuality.isLate(actual: timing.0, planned: timing.1) ? Palette.late : Palette.ok)
+                            .foregroundStyle(isLate ? Palette.late : Palette.ok)
                             .lineLimit(1)
                     }
                 }
