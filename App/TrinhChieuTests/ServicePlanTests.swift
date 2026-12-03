@@ -157,7 +157,7 @@ struct PlanEditingTests {
 @Suite("Tiến độ buổi nhóm ở cột Chương trình (T1.20)")
 struct PlanProgressTests {
     @Test("Mục thứ mấy, mục kế tiếp, mục đã qua, phút còn lại; tiêu đề phần không tính")
-    func progress() {
+    func progress() throws {
         let header = ServicePlanItem.header(PlanHeaderItem(title: "Ca ngợi", plannedDuration: nil))
         let first = ServicePlanItem.presentation(PlanPresentationItem(presentationID: UUID(), plannedDuration: 240))
         let note = ServicePlanItem.note(PlanNoteItem(text: "Mục sư lên bục"))
@@ -176,11 +176,12 @@ struct PlanProgressTests {
         #expect(live.position == 3)
         #expect(live.nextID == third.id)
         #expect(live.pastIDs == [first.id, note.id])
-        #expect(live.remaining == 180 + 600)
+        let remaining = try #require(live.remaining)
+        #expect(abs(remaining - 780) < 0.001)
 
         let last = PlanProgress(
             plan: plan, liveItemID: third.id, liveStartedAt: start, now: start.addingTimeInterval(900))
         #expect(last.nextID == nil)
-        #expect(last.remaining == 0)
+        #expect(abs((last.remaining ?? -1) - 0) < 0.001)
     }
 }
