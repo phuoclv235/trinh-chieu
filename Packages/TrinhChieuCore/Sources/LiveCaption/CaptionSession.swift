@@ -310,18 +310,25 @@ public actor CaptionSession {
     }
 
     /// Cụm đủ căn cứ để đổi từ tiếng Việt sang tiếng Anh: dài từ ``LanguageTracker/decisiveWords`` từ, hoặc có ít nhất
-    /// hai từ chức năng tiếng Anh viết thường ("I" tính). Chữ viết hoa là tên riêng, không tính: "Global Leadership
-    /// Summit", "Church of God" không đổi; "I will speak in", "Thank you so much" thì đổi.
+    /// hai từ chức năng tiếng Anh. Từ viết hoa giữa cụm là tên riêng, không tính (từ đầu cụm viết hoa vì đầu câu thì
+    /// vẫn tính); danh xưng thường nằm trong tên (Church, God, Lord…) cũng không tính. "Global Leadership Summit",
+    /// "Church of God" không đổi; "I will speak in", "Thank you" thì đổi.
     static func switchesToEnglish(_ text: String) -> Bool {
         let words = text.split(whereSeparator: \.isWhitespace).map { $0.filter(\.isLetter) }.filter { !$0.isEmpty }
         if words.count >= LanguageTracker.decisiveWords { return true }
-        let evidence = words.filter { word in
-            if word == "I" { return true }
-            guard let first = word.first, first.isLowercase else { return false }
-            return LanguageGuesser.englishFunctionWords.contains(word.lowercased())
+        var evidence = 0
+        for (index, word) in words.enumerated() {
+            let lower = word.lowercased()
+            guard index == 0 || word == "I" || word.first?.isLowercase == true, !nameWords.contains(lower) else {
+                continue
+            }
+            if LanguageGuesser.englishFunctionWords.contains(lower) { evidence += 1 }
         }
-        return evidence.count >= 2
+        return evidence >= 2
     }
+
+    /// Từ hay nằm trong tên Hội Thánh, tổ chức, chương trình: không làm căn cứ đổi sang tiếng Anh.
+    static let nameWords: Set<String> = ["church", "god", "lord", "jesus", "christ", "word", "people", "life", "love"]
 
     /// Lời chưa có nhãn, từ hai từ có chữ trở lên mà không từ nào mang dấu tiếng Việt: tiếng Anh. Bộ nhận dạng viết tiếng
     /// Việt có dấu đầy đủ, nên câu Việt hầu như luôn có từ mang dấu (thử trên Mac 2026-12-03: mọi đoạn đều "und", câu

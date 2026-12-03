@@ -80,6 +80,8 @@ struct CaptionSessionGroupingTests {
         #expect(name.source == .vietnamese)
         #expect(!CaptionSession.switchesToEnglish("Church of God"))
         #expect(CaptionSession.switchesToEnglish("Thank you so much."))
+        #expect(CaptionSession.switchesToEnglish("Thank you."))
+        #expect(!CaptionSession.switchesToEnglish("Word of Life"))
         #expect(CaptionSession.switchesToEnglish("I will speak in."))
     }
 
