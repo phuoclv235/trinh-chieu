@@ -58,6 +58,14 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     private(set) var contentRevision = 0
     /// Bộ trình chiếu bạn bấm "Soạn" ở chế độ Trực tiếp; chế độ Soạn thảo mở bộ này (T1.9).
     var editingPresentationID: UUID?
+    /// Tăng mỗi lần chuột phải "Sửa bài hát…" ở màn trình chiếu: cửa sổ chính sang chế độ Soạn thảo (2026-12-03).
+    private(set) var editRequest = 0
+
+    /// Mở bộ trình chiếu trong Soạn thảo từ màn trình chiếu. Chỉ mở để sửa, không đổi gì trên màn.
+    func requestEdit(_ id: UUID) {
+        editingPresentationID = id
+        editRequest &+= 1
+    }
     /// Ảnh thu nhỏ của thẻ trang chiếu.
     let thumbnails: SlideThumbnailCache
     /// Ảnh thu nhỏ của thẻ media trong khung Media (T1.17).

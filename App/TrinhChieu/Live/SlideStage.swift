@@ -124,6 +124,15 @@ struct SourceHeader: View {
         .padding(.top, 16)
         .padding(.bottom, 12)
         .background(Palette.bgPanel)
+        .contextMenu {
+            if let presentationID {
+                Button {
+                    onEdit(presentationID)
+                } label: {
+                    Text(verbatim: "Sửa bài hát…")
+                }
+            }
+        }
     }
 
     private var presentationID: UUID? {

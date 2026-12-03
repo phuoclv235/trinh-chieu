@@ -91,6 +91,15 @@ struct CompactLibrary: View {
                             .onTapGesture(count: 2) { onAdd?(row) }
                             .simultaneousGesture(TapGesture().onEnded { select(row) })
                             .libraryDrag(row)
+                            .contextMenu {
+                                if case .presentation(let id, _)? = row.source {
+                                    Button {
+                                        environment.requestEdit(id)
+                                    } label: {
+                                        Text(verbatim: "Sửa bài hát…")
+                                    }
+                                }
+                            }
                     }
                 }
                 .padding(.top, 4)
