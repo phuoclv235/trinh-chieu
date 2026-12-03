@@ -398,7 +398,12 @@ private struct PlanRow: View {
             ) {
                 Text(verbatim: "Giữ nguyên").tag(UUID?.none)
                 Divider()
-                ForEach(environment.availableLooks(for: .program), id: \.id) { look in
+                // Chỉ các cảnh đã tick ở dải Cảnh, cộng cảnh mục đang dùng (nếu đã ẩn) để không mất lựa chọn.
+                ForEach(
+                    environment.availableLooks(for: .program).filter { look in
+                        look.id == item.lookID || !environment.settings.value.hiddenStripLooks.contains(look.id)
+                    }, id: \.id
+                ) { look in
                     Text(verbatim: look.name).tag(UUID?.some(look.id))
                 }
             } label: {
