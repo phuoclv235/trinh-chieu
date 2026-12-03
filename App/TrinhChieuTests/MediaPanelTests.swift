@@ -64,8 +64,19 @@ struct MediaPanelTests {
         #expect(LivePaneSizes.bucket(windowWidth: 1280) == "s")
         #expect(LivePaneSizes.bucket(windowWidth: 1512) == "m")
         #expect(LivePaneSizes.bucket(windowWidth: 1920) == "l")
-        #expect(LivePaneSizes.clamp(500, to: LivePaneSizes.railLeftRange) == 400)
-        #expect(LivePaneSizes.clamp(100, to: LivePaneSizes.railRightRange) == 260)
+        #expect(LivePaneSizes.clamp(500, to: LivePaneSizes.railLeftRange) == 420)
+        #expect(LivePaneSizes.clamp(100, to: LivePaneSizes.bandRange) == 230)
+        #expect(LivePaneSizes.bandDefault(windowWidth: 1920) == 315)
+        #expect(LivePaneSizes.bandDefault(windowWidth: 1512) == 250)
+    }
+
+    @Test("Tệp cài đặt cũ có bề rộng cột phải vẫn đọc được, chưa có chiều cao dải")
+    func oldPaneSizes() throws {
+        let old = #"{"l":{"left":300,"right":340,"split":0.6}}"#
+        let decoded = try JSONDecoder().decode([String: LiveWorkspace.PaneSizes].self, from: Data(old.utf8))
+        #expect(decoded["l"]?.left == 300)
+        #expect(decoded["l"]?.split == 0.6)
+        #expect(decoded["l"]?.band == nil)
     }
 
     @Test("Phím F6, ⇧F3, ⌃1 đến ⌃9, ⌥⌘M")

@@ -283,22 +283,44 @@ private struct GridFooter: View {
     let count: Int
     let liveIndex: Int?
     @Binding var cardSize: Int
+    @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
         HStack(spacing: 12) {
             Text(verbatim: counter)
                 .font(Typography.number)
                 .foregroundStyle(Palette.text3)
+            // Nút sang trang cho người chưa thuộc phím (T1.20 mục 3.0): làm đúng việc của ← và Space.
+            HStack(spacing: 6) {
+                Button {
+                    _ = environment.perform(.previous)
+                } label: {
+                    Text(verbatim: "‹ Trước")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .help(Text(verbatim: "Trang trước (←)"))
+                Button {
+                    _ = environment.perform(.next)
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(verbatim: "Kế tiếp ›")
+                        KeyCap(keys: "Space", bare: true)
+                    }
+                }
+                .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+                .help(Text(verbatim: "Trang kế tiếp (Space)"))
+            }
+            .disabled(environment.show == nil)
             Spacer(minLength: 8)
-            Text("Card size").font(Typography.caption).foregroundStyle(Palette.text3)
-            Slider(
-                value: Binding(get: { Double(cardSize) }, set: { cardSize = Int($0.rounded()) }),
-                in: 3...8, step: 1
-            )
-            .controlSize(.small)
-            .tint(Palette.accent)
-            .frame(width: 120)
-            .accessibilityLabel(Text("Card size"))
+            // Khung hẹp: bỏ chữ và thanh trượt cỡ thẻ, giữ hai nút ⌘− ⌘+ (giữ phím tắt).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    Text("Card size").font(Typography.caption).foregroundStyle(Palette.text3)
+                    cardSlider
+                }
+                cardSlider
+                Color.clear.frame(width: 0, height: 0)
+            }
             sizeButton(keys: "⌘ −", label: "Smaller cards", delta: -1, key: "-")
             sizeButton(keys: "⌘ +", label: "Larger cards", delta: 1, key: "=")
                 .background {
@@ -313,6 +335,17 @@ private struct GridFooter: View {
         .padding(.horizontal, 20)
         .frame(height: 36)
         .background(Palette.bgPanel)
+    }
+
+    private var cardSlider: some View {
+        Slider(
+            value: Binding(get: { Double(cardSize) }, set: { cardSize = Int($0.rounded()) }),
+            in: 3...8, step: 1
+        )
+        .controlSize(.small)
+        .tint(Palette.accent)
+        .frame(width: 120)
+        .accessibilityLabel(Text("Card size"))
     }
 
     private var counter: String {

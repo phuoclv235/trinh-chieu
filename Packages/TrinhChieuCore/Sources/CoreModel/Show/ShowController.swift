@@ -220,6 +220,9 @@ public enum IgnoreReason: Sendable, Equatable {
             state.selected = source
             return .applied
         case .goLive(let source, let slideIndex, let runActions):
+            if let cue = layeredMedia(source) {
+                return cueLayeredMedia(cue, restart: true)
+            }
             guard let sequence = provider.sequence(for: source) else {
                 return .ignored(.notFound)
             }
@@ -1216,6 +1219,13 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         for item in plan.items[(position + 1)...] where item.isLiveable {
             let source = LiveSource.planItem(planID: planID, itemID: item.id)
+            if let cue = layeredMedia(source) {
+                // Mục media chiếu ở lớp riêng: lần sang đầu ghim media, lần sau (media còn trên lớp) bỏ qua mục.
+                if case .media(cue.mediaID, _)? = state.layers[cue.layer] {
+                    continue
+                }
+                return cueLayeredMedia(cue, restart: false)
+            }
             guard let nextSequence = provider.sequence(for: source) else {
                 continue
             }
@@ -1226,6 +1236,49 @@ public enum IgnoreReason: Sendable, Equatable {
             return .applied
         }
         return .ignored(.atEnd)
+    }
+
+    /// Mục media của chương trình có lớp chiếu riêng (Nền, Clip, Lớp phủ).
+    private struct LayeredMediaCue {
+        let mediaID: MediaID
+        let layer: LayerKind
+        let lookID: UUID?
+        let audio: PlanItemAudio?
+    }
+
+    private func layeredMedia(_ source: LiveSource) -> LayeredMediaCue? {
+        guard case .planItem(let planID, let itemID) = source,
+            case .media(let item)? = provider.plan(planID)?.items.first(where: { $0.id == itemID }),
+            let layer = item.layer, LayerKind.pinnable.contains(layer),
+            // Tệp âm thanh không có lớp hình: đi đường cũ (trang).
+            let url = provider.mediaURL(item.mediaID), MediaKind(fileExtension: url.pathExtension) != .audio
+        else {
+            return nil
+        }
+        return LayeredMediaCue(mediaID: item.mediaID, layer: layer, lookID: item.lookID, audio: item.audio)
+    }
+
+    /// Bấm mục media có lớp chiếu: ghim media vào lớp đó (đang ghim mà `restart` thì phát lại từ đầu), đổi cảnh của
+    /// mục cùng lúc. Trang chữ đang chiếu giữ nguyên.
+    private func cueLayeredMedia(_ cue: LayeredMediaCue, restart: Bool) -> CommandResult {
+        let result: CommandResult
+        if restart, case .media(cue.mediaID, _)? = state.layers[cue.layer] {
+            result = apply(.restartLayerMedia(cue.layer))
+        } else {
+            result = apply(.setLayerMedia(cue.layer, cue.mediaID))
+        }
+        guard result == .applied else {
+            return result
+        }
+        if let lookID = cue.lookID, state.looks[.program] != lookID {
+            _ = setLook(.program, lookID: lookID)
+        }
+        // Nhạc tự phát của mục: phát như bấm tay (không gắn mục), vì trang đang chiếu không đổi nên không có lúc
+        // "rời mục" để tự mờ.
+        if let audio = cue.audio, audio.autoPlay, isAudio(audio.mediaID), !state.isRehearsal {
+            startAudio(audio.mediaID, loop: audio.loop, autoPlayItemID: nil, crossfade: true)
+        }
+        return .applied
     }
 
     /// Rời mục chương trình sang nguồn ngoài chương trình: nhớ trang đang dở. Lên lại mục chương trình: quên.
