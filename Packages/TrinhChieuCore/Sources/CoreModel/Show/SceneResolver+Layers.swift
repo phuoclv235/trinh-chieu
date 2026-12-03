@@ -128,7 +128,8 @@ extension SceneResolver {
             layers.insert(RenderLayer(kind: .background, contentID: contentID, items: [item]), at: 0)
         }
         let overlayKey = look.regions.first { $0.visible && $0.component == .foreground }?.id
-        if !placedClip {
+        // Bố cục có vùng Clip mà mọi vùng đang ẩn: không hiện clip (không về phủ kín).
+        if !placedClip && look.region(for: .clip) == nil {
             Self.insertClip(
                 clipLayer(state: state, look: look, provider: provider), into: &layers,
                 overlayKey: placedOverlay ? overlayKey : nil)

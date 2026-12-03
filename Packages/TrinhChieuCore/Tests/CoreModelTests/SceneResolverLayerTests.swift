@@ -381,6 +381,17 @@ struct SceneResolverLayerTests {
         #expect(scene.layers.map(\.key) == [1, 2, 3, 4].map(fixedID))
     }
 
+    @Test("Vùng Clip đang ẩn: clip không hiện, không về phủ kín khung")
+    func hiddenClipRegion() {
+        let library = ResolverLibrary()
+        var clip = Self.region(3, .clip)
+        clip.visible = false
+        let look = Self.look([Self.region(1, .background), Self.region(2, .slide), clip, Self.region(4, .color(.black))])
+        let harness = Self.harness(look)
+        harness.controller.send(.setLayerMedia(.clip, library.photo))
+        #expect(!harness.program.layers.contains { $0.kind == .clip })
+    }
+
     @Test("Thêm vùng Clip: ngay trên trang chiếu, dưới lớp phủ; chỉ một lần; nhân bản được")
     func addClipRegion() throws {
         var look = Self.look([Self.region(1, .background), Self.region(2, .slide), Self.region(3, .foreground)])
