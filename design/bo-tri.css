@@ -158,3 +158,19 @@
   .bt-band .bt-tools { height: 236px; }
   .bt-band .bt-layers .lcell { height: 32px; }
 }
+
+/* b: cột danh sách phát trong khung Media */
+.bt-mrow { flex: 1 1 auto; min-height: 0; display: flex; }
+.bt-mcol { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; container: media / inline-size; }
+.bt-mcol .mbody { flex: 1 1 auto; }
+.bt-lists { flex: none; width: 176px; padding: 8px 0; overflow: auto; scrollbar-width: none; background: var(--bg-panel); border-right: 1px solid var(--line); }
+.bt-lists__label { padding: 12px 14px 4px; font-size: var(--fs-11); color: var(--text-3); }
+.bt-list { display: grid; gap: 1px; width: 100%; padding: 6px 12px 6px 14px; border: 0; border-left: 2px solid transparent; background: none; color: var(--text-2); font: var(--fw-medium) var(--fs-125) var(--font-ui); text-align: left; cursor: pointer; }
+.bt-list:hover { color: var(--text); background: var(--bg-hover); }
+.bt-list.is-selected { color: var(--text); background: var(--accent-soft); border-left-color: var(--accent); }
+.bt-list__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt-list__meta { display: flex; justify-content: space-between; font-size: var(--fs-11); color: var(--text-3); font-weight: var(--fw-regular); }
+.bt-list__meta em { font-style: normal; }
+.bt-list__meta b { margin-left: auto; font: var(--fs-11) var(--font-num); }
+.bt-list--add { color: var(--text-3); margin-top: 6px; }
+@media (max-width: 1500px) { .bt-lists { width: 132px; } }

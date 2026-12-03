@@ -110,6 +110,16 @@
     minis.append(stageBlock, zoomCell);
     band.append(mainBlock, minis, layersBlock(), looksBlock(), tools([["tr", "Phiên dịch", "is-ok", trHost], ["stage", "Màn nhắc", "", cue], ["clock", "Đồng hồ", "", clockBlock]], "tr"));
     $("#cols").before(band);
+    // Khung Media: cột danh sách phát (Phuoc 2026-12-03: "nên có chia playlist để tiện quản lý")
+    const LISTS = [["Tất cả", "", 18], ["Hay dùng", "⌃1–9", 9], null, ["Nền thờ phượng", "Nền", 6, 1], ["Clip Mùa Vọng", "Clip", 4], ["Thông báo tuần này", "Lớp phủ", 3], ["Nhạc trước giờ nhóm", "Âm thanh", 5], ["Hình buổi nhóm 30/11", "", 12]];
+    const lists = html(`<aside class="bt-lists" aria-label="Danh sách phát">` + LISTS.map((l) => l === null ? `<div class="bt-lists__label">Danh sách phát</div>` :
+      `<button class="bt-list${l[3] ? " is-selected" : ""}" title="${l[0]}"><span class="bt-list__name">${l[0]}</span><span class="bt-list__meta">${l[1] ? `<em>${l[1]}</em>` : ""}<b>${l[2]}</b></span></button>`).join("") +
+      `<button class="bt-list bt-list--add">+ Danh sách mới</button></aside>`);
+    const mrow = html(`<div class="bt-mrow"><div class="bt-mcol"></div></div>`);
+    $("#mbody").before(mrow);
+    mrow.prepend(lists);
+    mrow.querySelector(".bt-mcol").append($("#mnote"), $("#mbody"));
+    lists.addEventListener("click", (e) => { const b = e.target.closest(".bt-list:not(.bt-list--add)"); if (!b) return; lists.querySelectorAll(".is-selected").forEach((x) => x.classList.remove("is-selected")); b.classList.add("is-selected"); });
     // Cột trái: bấm vào phần nào thì phần đó cao lên; mặc định Thư viện (Bài hát) cao hơn (Phuoc 2026-12-03)
     const parts = [...document.querySelectorAll(".left > section")];
     const focus = (el) => parts.forEach((x) => x.classList.toggle("bt-focus", x === el));

@@ -87,6 +87,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-03 | "Chọn B, chỗ chương trình và Bài hát sẽ theo kiểu khi bấm vào phần nào thì sẽ mở rộng chiều cao phần đó, mặc định thì chiều cao khung bài hát nhiều hơn" | T1.20 làm theo B Tường màn hình; cột trái: phần đang dùng chiếm 68% chiều cao, mặc định Thư viện (Bài hát) cao hơn, mục đang chiếu luôn trong vùng nhìn. Đặc tả mục 3, mẫu `design/live.html?bt=b` |
 | 2026-12-03 | "Còn màn preview Zoom thì sao" | Trước đây màn Trực tiếp không có khung xem trước Zoom. T1.20 thêm ô Zoom ở dải màn hình: công tắc Nhận về (hình cửa sổ Zoom, dùng chung lần chụp) và Gửi đi (hình Cửa sổ phát); PR 6 của T1.20 |
 | 2026-12-03 | "Ưu tiên màn hình preview LED to đủ xem" | T1.20: khung LED là khung lớn nhất của dải (440 × 248 ở 1920), Màn hình nhắc và Zoom thành hai khung nhỏ xếp chồng; mép dưới dải kéo được để khung LED lớn nhỏ, bấm đúp phóng khung LED cả dải |
+| 2026-12-03 | "Các phần Media như hình, clip, Bg, audio nên có chia playlist để tiện quản lý" | T1.21 Danh sách phát cho khung Media: cột danh sách bên trái khung Media thay hàng chip nhóm, có thứ tự, lớp mặc định theo danh sách (Nền, Clip, Lớp phủ, Âm thanh), phát tiếp hoặc lặp cả danh sách; nhóm cũ tự chuyển. Lưu trong thư viện (khuyến nghị, chờ Phuoc xác nhận ở mục 6). [đặc tả](giai-doan-1b/T1.21-danh-sach-phat-media.md) |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -162,6 +163,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] TZ.3 PR 2 Chụp cửa sổ Zoom đưa lên đầu ra (#61). Còn thử với Zoom thật (cần bấm cho phép "Ghi màn hình"). **Lệch mẫu:** nút lớp "Nguồn Zoom" (F5) nằm trong Luồng tín hiệu theo đặc tả TZ.3; mẫu T1.17 đưa Nguồn Zoom vào khung Media, nên T1.17 PR sau sẽ chuyển và bỏ nút, giữ F5 và ⌘K (coordinator chốt 2026-12-02)
 - [x] TZ.4 PR 1 (lõi) Nguồn bắt hình chung: danh sách Nguồn vào, chọn cửa sổ khớp, nguồn nào cần chụp (#77). [Đặc tả](giai-doan-1b/TZ.4-nguon-bat-hinh-chung.md). Lệch đặc tả: cửa sổ đúng tiêu đề đang thu nhỏ thì chờ; phép kiểm nguồn vào của TD.8 chỉ xét Cảnh đầu ra tự tạo
 - [ ] **T1.20 Sắp xếp lại màn Trực tiếp**: PR 1 phân tích và mẫu (#135). **Phuoc chọn B Tường màn hình 2026-12-03**, cột trái bấm đâu cao đó. *Sẵn sàng:* PR 2 dải màn hình, PR 3 cột trái, PR 4 ô Cảnh có hình thu nhỏ, PR 5 thẻ Màn nhắc, PR 6 ô màn hình Zoom (Mac, Opus 5.5), bắt đầu sau khi #134 merge. [đặc tả](giai-doan-1b/T1.20-sap-xep-man-truc-tiep.md)
+- [ ] **T1.21 Danh sách phát cho khung Media** (Phuoc 2026-12-03). PR 1 lõi Linux, PR 2 và PR 3 Mac, sau T1.20 PR 2. *Sẵn sàng:* [đặc tả](giai-doan-1b/T1.21-danh-sach-phat-media.md)
 - [ ] TZ.4 PR 2 (Mac, đợt 1): chụp cửa sổ, ứng dụng, màn hình; thẻ trong khung Media. Sau TZ.3 PR 2
 - [x] TB.1 Lõi Cảnh đầu ra có vùng (#41, #44)
 - [x] TB.2a Lõi soạn Cảnh đầu ra (#52)
@@ -249,6 +251,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 | 10 | Lớp Âm thanh: những chỗ tôi tự chọn | F4 mờ dần 1,5 giây, `⇧F4` cắt ngay; "Tự phát khi lên màn" mặc định tắt; nhạc phát tiếp khi sang mục khác; một bản một lúc, bản mới mờ chéo 1 giây; hàng chờ đơn giản, danh sách phát có tên để TD.6; chọn cặp kênh trên Wing để giai đoạn 3 | Giả định, đổi được bằng hằng số hoặc Cài đặt |
 | 8 | Cỡ chữ trang phụ đề điện thoại | 20 px mặc định, 32 px cỡ lớn, người xem tự đổi | Giả định, đổi một hằng số |
 | 11 | Khi phát hết (T1.19): những chỗ tôi tự chọn | Clip nội dung (có tiếng, hoặc dài hơn 90 giây) mặc định Dừng ở khung cuối, không phải Trả lớp; video không tiếng tới 90 giây mặc định Lặp; media nhập trước đây giữ hành vi cũ. Tệp hỏng không kích hoạt "Phát tiếp…" hay "Trả lớp", chỉ Vòng trước giờ nhóm đi tiếp sau 8 giây. Clip ghim không bao giờ tự đổi trang. Để sau: Lặp N lần, chạy Thao tác nhanh khi hết. Không làm: "media kế trong danh sách" | Giả định, đổi được bằng hằng số; thêm chế độ sau không đổi định dạng tệp |
+| 12 | Danh sách phát Media (T1.21) lưu ở đâu | Bảng mới trong thư viện kèm chuyển đổi tự động và `.bak`, để đi theo thư viện sang máy khác; không lưu trong cài đặt máy | Giả định theo khuyến nghị, Phuoc đổi được trước PR 1 |
 
 ## 7. Việc đang chờ Phuoc
 
