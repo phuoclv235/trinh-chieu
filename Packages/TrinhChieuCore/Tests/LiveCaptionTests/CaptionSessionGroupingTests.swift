@@ -79,4 +79,14 @@ struct CaptionSessionGroupingTests {
             #expect(!ClaudeTranslator.isMetaReply(real), "\(real)")
         }
     }
+
+    @Test("Ngoặc vuông giữa câu: chữ thêm thì giữ chữ bỏ ngoặc, ghi chú âm thanh thì bỏ hẳn")
+    func editorialBracketsStripped() {
+        #expect(
+            ClaudeTranslator.strippingEditorialBrackets("We listen to the Word [of the] Lord in John 3:16.")
+                == "We listen to the Word of the Lord in John 3:16.")
+        #expect(ClaudeTranslator.strippingEditorialBrackets("Amen [sic], brothers.") == "Amen, brothers.")
+        #expect(ClaudeTranslator.strippingEditorialBrackets("Praise God [applause] together.") == "Praise God together.")
+        #expect(ClaudeTranslator.strippingEditorialBrackets("No brackets here.") == "No brackets here.")
+    }
 }

@@ -557,16 +557,19 @@ import Foundation
 
     /// Vùng phụ đề của `target` và khung vẽ của nơi đó, cho lớp hiệu ứng phụ đề do ứng dụng vẽ
     /// (``CaptionStyle/overlay``).
-    /// `nil` khi vùng phụ đề đang ẩn.
+    /// Cảnh đang chiếu ẩn vùng phụ đề (cảnh tự dựng chỉ có video): lớp hiệu ứng vẫn hiện ở dải phụ đề mặc định, vì đang
+    /// phiên dịch thì người xem cần thấy bản dịch (Mac thử 2026-12-03: cảnh "Chiếu video" mất hẳn phụ đề).
     public func captionPlacement(
         for target: OutputTarget, state: ShowState, provider: any ShowContentProvider
     ) -> (frame: PixelRect, canvas: PixelSize)? {
         let live = LiveContext(state: state, provider: provider)
         let theme = provider.theme(live.sequence?.themeID)
-        guard let frame = captionFrame(for: target, state: state, provider: provider, theme: theme) else { return nil }
         let canvas =
             target == .stage
             ? StageLayout.canvas : activeLook(for: target, state: state, provider: provider, theme: theme).canvasSize
+        let frame =
+            captionFrame(for: target, state: state, provider: provider, theme: theme)
+            ?? OutputLook.defaultCaptionFrame.pixelRect(in: canvas)
         return (frame, canvas)
     }
 

@@ -522,8 +522,46 @@ public actor ClaudeTranslator: TextTranslating {
         if text.count > max(4 * source.count, 40) {
             throw ClaudeTranslatorError.malformed
         }
-        return Self.isMetaReply(text) ? "" : text
+        return Self.isMetaReply(text) ? "" : Self.strippingEditorialBrackets(text)
     }
+
+    /// Ngoặc vuông mô hình chen vào giữa câu (thử trên Mac 2026-12-03: "the Word [of the] Lord"): chữ thêm cho rõ nghĩa
+    /// thì giữ chữ, bỏ ngoặc; ghi chú về âm thanh ("[inaudible]", "[laughter]") thì bỏ hẳn. Khoảng trắng dồn lại.
+    static func strippingEditorialBrackets(_ text: String) -> String {
+        guard text.contains("[") || text.contains("]") else { return text }
+        var result = ""
+        var inside: String?
+        for character in text {
+            if character == "[" {
+                inside = ""
+            } else if character == "]", let note = inside {
+                if !annotationNotes.contains(note.lowercased().trimmingCharacters(in: .whitespaces)) {
+                    result += note
+                }
+                inside = nil
+            } else if character == "]" {
+                continue
+            } else if inside != nil {
+                inside?.append(character)
+            } else {
+                result.append(character)
+            }
+        }
+        if let note = inside { result += note }
+        let words = result.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        var cleaned = ""
+        for character in words {
+            if ",.;:!?".contains(character), cleaned.last == " " { cleaned.removeLast() }
+            cleaned.append(character)
+        }
+        return cleaned.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Ghi chú về âm thanh trong ngoặc vuông: bỏ hẳn khỏi bản dịch.
+    static let annotationNotes: Set<String> = [
+        "inaudible", "unclear", "laughter", "laughs", "music", "applause", "pause", "silence", "crosstalk", "sic",
+        "không nghe rõ", "tiếng cười", "nhạc", "vỗ tay", "im lặng",
+    ]
 
     /// Lời đáp nói về đầu vào thay vì dịch nó (thử trên Mac 2026-12-02: "à ờ ờ" ra dòng "Empty string."): coi như
     /// trả lời rỗng, không bao giờ lên màn.
