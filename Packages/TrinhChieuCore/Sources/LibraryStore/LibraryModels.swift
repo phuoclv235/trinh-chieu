@@ -12,6 +12,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
     case planTemplate
     /// Thao tác nhanh (`macros/<uuid>.json`, TD.4).
     case macro
+    /// Danh sách phát của khung Media (`media-playlists/<uuid>.json`, T1.21).
+    case mediaPlaylist
 
     /// Thư mục chứa loại tài liệu này, tính từ gốc thư viện.
     public var directoryName: String {
@@ -28,6 +30,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
             return "plan-templates"
         case .macro:
             return "macros"
+        case .mediaPlaylist:
+            return "media-playlists"
         }
     }
 
@@ -45,6 +49,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
             return .planTemplate
         case .macro:
             return .macro
+        case .mediaPlaylist:
+            return .mediaPlaylist
         }
     }
 }

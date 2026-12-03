@@ -196,6 +196,14 @@ extension LibraryStore {
                     macros[key.id] = decoded
                     changed = true
                 }
+            case .mediaPlaylist:
+                let decoded = try decode(MediaPlaylist.self, data, kind: key.kind)
+                guard decoded.id == key.id else { return }
+                if mediaPlaylists[key.id] != decoded {
+                    guard !hasUnsavedChanges(key) else { return keepConflict(key, data: data, now: now) }
+                    mediaPlaylists[key.id] = decoded
+                    changed = true
+                }
             }
         } catch {
             clearProblems(at: path, kinds: [.unreadable, .newerSchema])
@@ -265,6 +273,8 @@ extension LibraryStore {
             planTemplates[key.id] = nil
         case .macro:
             macros[key.id] = nil
+        case .mediaPlaylist:
+            mediaPlaylists[key.id] = nil
         }
         indexRemove([key.id.uuidString])
         emit(LibraryChange(reason: .removedExternally, documentIDs: [key.id]))
@@ -326,6 +336,8 @@ extension LibraryStore {
                 ids.formUnion(planTemplates.keys)
             case .macro:
                 ids.formUnion(macros.keys)
+            case .mediaPlaylist:
+                ids.formUnion(mediaPlaylists.keys)
             }
             for id in ids.sorted(by: { $0.uuidString < $1.uuidString }) {
                 await refreshDocument(DocumentKey(kind, id))

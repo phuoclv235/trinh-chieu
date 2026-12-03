@@ -14,7 +14,7 @@ import ZIPFoundation
 @MainActor
 struct CorruptLibraryTests {
     /// Thư viện mẫu đủ mọi loại tài liệu: bài hát, mẫu, chương trình, media, Cảnh đầu ra, chương trình mẫu, Thao tác
-    /// nhanh. Đóng lại trước khi trả về để mọi tệp đã nằm trên đĩa.
+    /// nhanh, danh sách phát. Đóng lại trước khi trả về để mọi tệp đã nằm trên đĩa.
     private func makeLibrary(_ dir: borrowing TemporaryDirectory) async throws -> (root: URL, counts: [String: Int]) {
         let root = try dir.child("thu-vien")
         let fixture = try await ShowLibraryFixture.make(
@@ -23,6 +23,7 @@ struct CorruptLibraryTests {
         store.save(LookStoreTests.makeLook())
         store.save(PlanTemplateStoreTests.makeTemplate())
         store.save(MacroStoreTests.makeMacro())
+        store.save(MediaPlaylistStoreTests.makePlaylist())
         await store.close()
         return (root, Self.counts(store))
     }
@@ -31,7 +32,7 @@ struct CorruptLibraryTests {
         [
             "presentations": store.presentations.count, "themes": store.themes.count, "plans": store.plans.count,
             "looks": store.looks.count, "plan-templates": store.planTemplates.count, "macros": store.macros.count,
-            "media": store.media.count,
+            "media-playlists": store.mediaPlaylists.count, "media": store.media.count,
         ]
     }
 
@@ -60,7 +61,10 @@ struct CorruptLibraryTests {
         var random = SeededRandom(seed: CorruptCorpus.defaultSeed)
         var corruptPaths: Set<String> = []
         let manager = FileManager.default
-        for directory in ["presentations", "themes", "plans", "looks", "plan-templates", "macros", "media"] {
+        let directories = [
+            "presentations", "themes", "plans", "looks", "plan-templates", "macros", "media-playlists", "media",
+        ]
+        for directory in directories {
             let folder = root.appendingPathComponent(directory)
             let sample = try sampleFile(in: folder)
             for variant in CorruptCorpus.all(for: sample, kind: .json) {

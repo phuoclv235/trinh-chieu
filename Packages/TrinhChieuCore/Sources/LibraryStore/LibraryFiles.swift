@@ -242,6 +242,7 @@ extension OutputLook: VersionedDocument {}
 extension PlanTemplate: VersionedDocument {}
 extension QuickBoard: VersionedDocument {}
 extension Macro: VersionedDocument {}
+extension MediaPlaylist: VersionedDocument {}
 extension MediaAssetInfo: VersionedDocument {}
 extension LibraryInfo: VersionedDocument {}
 extension PortableBundleManifest: VersionedDocument {}

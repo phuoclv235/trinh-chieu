@@ -10,7 +10,7 @@
 | Một trang trong bộ | Trang chiếu | `Slide` | Slide, khung |
 | Nhóm trang có nhãn (Câu 1, Điệp khúc) | Đoạn | `SlideGroup` | Group, phân đoạn |
 | Thứ tự trình bày các đoạn | Thứ tự hát | `Arrangement` | Arrangement, sắp xếp |
-| Danh sách các mục của một buổi | Chương trình buổi nhóm | `ServicePlan` | Playlist, danh sách phát |
+| Danh sách các mục của một buổi | Chương trình buổi nhóm | `ServicePlan` | Playlist, danh sách phát (tên này là của khung Media, xem dòng Danh sách phát) |
 | Một mục trong chương trình | Mục | `ServicePlanItem` | Cue |
 | Hình thức áp cho nội dung | Mẫu trình bày | `Theme` | Theme, chủ đề, template |
 | Ô chữ có vai trò trong mẫu (thân, tiêu đề, địa chỉ câu) | Ô mẫu | `ThemeSlot` | Placeholder |
@@ -59,6 +59,7 @@
 | Giữ một media ở lớp nền hoặc lớp phủ qua mọi trang, độc lập với trang đang chiếu | Ghim (nền ghim) | `setLayerMedia`, `backgroundOverride` | Lock, Pin background |
 | Hàng ô bấm nhanh ở đầu khung Media (media, trang chiếu, bài, Thao tác nhanh), phím `⌃1` đến `⌃9` | Bảng bấm nhanh (giao diện còn ghi "Hay dùng" tới TD.7 PR 2) | `QuickBoard`, `QuickItem`, `QuickBoardResolver` (`QuickMedia` là vỏ cũ, gỡ sau TD.7 PR 2) | Quick board, favorites, Quick bar |
 | Ảnh, video, âm thanh trong thư viện | Media | `MediaAsset` | Tài nguyên, asset |
+| Danh sách media có tên và thứ tự trong khung Media (thay "Nhóm" cũ), có lớp mặc định và Khi phát hết theo danh sách | Danh sách phát | `MediaPlaylist`, `PlaylistLayer`, `PlaylistEndBehavior` | Playlist, Nhóm, bin |
 | Toàn bộ dữ liệu người dùng trên đĩa | Thư viện | `Library` | Kho, database |
 | Một bản Kinh Thánh | Bản dịch | `BibleTranslation` | Phiên bản (dễ nhầm) |
 | Địa chỉ câu Kinh Thánh (Giăng 3:16) | Địa chỉ câu | `ScriptureReference` | Tham chiếu |
