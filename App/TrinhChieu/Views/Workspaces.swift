@@ -1,55 +1,76 @@
+import AppKit
 import Foundation
 import SwiftUI
 
-/// Chế độ Trực tiếp: ba cột theo mẫu `design/live.html`. Trái: chương trình buổi nhóm và thư viện thu gọn; giữa:
-/// dải lớp, rồi khung Trang chiếu và khung Media cạnh nhau (T1.17 bố trí A); phải: xem trước, luồng tín hiệu, đồng
-/// hồ. Ba vạch co giãn (mép hai cột bên, giữa hai khung), nhớ theo cỡ cửa sổ. Phím điều khiển nghe cho cả cửa sổ.
+/// Chế độ Trực tiếp (T1.20 phương án B): dải màn hình trên cùng (``LiveMonitorBand``: khung LED, Lớp, Cảnh, Màn hình
+/// nhắc, Zoom, Phiên dịch), mép dưới kéo được; bên dưới ba cột Chương trình và Thư viện | Trang chiếu | Media. Hai vạch
+/// co giãn dọc (mép cột trái, giữa hai khung) và một vạch ngang (chiều cao dải), nhớ theo cỡ cửa sổ. Phím điều khiển
+/// nghe cho cả cửa sổ.
 struct LiveWorkspace: View {
-    let showsRightRail: Bool
+    let showsBand: Bool
     /// Mở chế độ Soạn thảo với một bộ trình chiếu.
     let onEdit: (UUID) -> Void
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("live.mediaPanel") private var showsMediaPanel = true
     @AppStorage("live.paneSizes") private var paneSizesRaw = ""
+    /// Phần cột trái đang được dùng (cao 68%): `plan` hoặc `library`. Mặc định Chương trình (Phuoc 2026-12-03).
+    @AppStorage("live.leftFocus") private var leftFocusRaw = LeftFocus.plan.rawValue
     /// Giá trị lúc bắt đầu kéo một vạch.
     @State private var dragBase: CGFloat = 0
     @State private var liveSizes: PaneSizes?
+    @State private var isLEDExpanded = false
+    /// Tăng mỗi lần phần Chương trình đổi chiều cao, để danh sách cuộn mục đang chiếu vào giữa.
+    @State private var planScrollToken = 0
+
+    enum LeftFocus: String {
+        case plan
+        case library
+    }
 
     var body: some View {
         GeometryReader { window in
             let bucket = LivePaneSizes.bucket(windowWidth: window.size.width)
             let sizes = liveSizes ?? storedSizes[bucket] ?? PaneSizes()
-            HStack(spacing: 0) {
-                leftRail
-                    .frame(width: sizes.left)
-                    .background(Palette.bgPanel)
-                PaneDivider(
-                    onDrag: { delta in
-                        update(bucket) {
-                            $0.left = LivePaneSizes.clamp(dragBase + delta, to: LivePaneSizes.railLeftRange)
-                        }
-                    },
-                    onBegin: { dragBase = sizes.left }, onEnd: { commit(bucket) },
-                    onReset: { reset(bucket) { $0.left = LivePaneSizes.railLeftDefault } },
-                    measure: String(format: String(localized: "Plan %lld pt"), Int(sizes.left)),
-                    accessibilityLabel: "Service plan column width")
-                center(sizes: sizes, bucket: bucket)
-                if showsRightRail {
+            let isWide = window.size.width >= LivePaneSizes.bandWideWidth
+            let bandHeight = Self.bandHeight(sizes: sizes, window: window.size, expanded: isLEDExpanded)
+            VStack(spacing: 0) {
+                if showsBand {
+                    LiveMonitorBand(height: bandHeight, isWide: isWide, isLEDExpanded: $isLEDExpanded)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                    PaneDivider(
+                        horizontal: true,
+                        onDrag: { delta in
+                            update(bucket) {
+                                $0.band = LivePaneSizes.clamp(dragBase + delta, to: LivePaneSizes.bandRange)
+                            }
+                        },
+                        onBegin: {
+                            isLEDExpanded = false
+                            dragBase = sizes.band ?? LivePaneSizes.bandDefault(windowWidth: window.size.width)
+                        },
+                        onEnd: { commit(bucket) },
+                        onReset: { reset(bucket) { $0.band = nil } },
+                        measure: String(format: "Dải màn hình %lld điểm", Int(bandHeight)),
+                        accessibilityLabel: "Chiều cao dải màn hình")
+                }
+                HStack(spacing: 0) {
+                    leftRail
+                        .frame(width: sizes.left)
+                        .background(Palette.bgPanel)
                     PaneDivider(
                         onDrag: { delta in
                             update(bucket) {
-                                $0.right = LivePaneSizes.clamp(dragBase - delta, to: LivePaneSizes.railRightRange)
+                                $0.left = LivePaneSizes.clamp(dragBase + delta, to: LivePaneSizes.railLeftRange)
                             }
                         },
-                        onBegin: { dragBase = sizes.right }, onEnd: { commit(bucket) },
-                        onReset: { reset(bucket) { $0.right = LivePaneSizes.railRightDefault } },
-                        measure: String(format: String(localized: "Outputs %lld pt"), Int(sizes.right)),
-                        accessibilityLabel: "Outputs column width")
-                    LiveRightRail()
-                        .frame(width: sizes.right)
-                        .background(Palette.bgPanel)
-                        .transition(.move(edge: .trailing))
+                        onBegin: { dragBase = sizes.left }, onEnd: { commit(bucket) },
+                        onReset: { reset(bucket) { $0.left = LivePaneSizes.railLeftDefault } },
+                        measure: String(format: String(localized: "Plan %lld pt"), Int(sizes.left)),
+                        accessibilityLabel: "Service plan column width")
+                    center(sizes: sizes, bucket: bucket)
                 }
+                .frame(maxHeight: .infinity)
             }
         }
         .background {
@@ -67,17 +88,24 @@ struct LiveWorkspace: View {
             }
             environment.noteLiveChange()
         }
+        .onChange(of: showsBand) { _, shows in
+            if !shows { isLEDExpanded = false }
+        }
     }
 
     // MARK: - Cột và khung
 
+    /// Cột trái: phần đang được dùng (bấm chuột hoặc tiêu điểm bàn phím vào nó) chiếm 68% chiều cao, phần kia 32%.
     private var leftRail: some View {
         GeometryReader { proxy in
-            // Chương trình và thư viện chia cột theo tỉ lệ 1,2 : 1 như mẫu.
-            let planHeight = (proxy.size.height * 1.2 / 2.2).rounded()
+            let focus = LeftFocus(rawValue: leftFocusRaw) ?? .plan
+            let usable = max(0, proxy.size.height - 1)
+            let planHeight = (usable * (focus == .plan ? 0.68 : 0.32)).rounded()
             VStack(spacing: 0) {
-                ServicePlanPanel()
+                ServicePlanPanel(scrollToken: planScrollToken)
                     .frame(height: planHeight)
+                    .background(Palette.bgWindow)
+                    .background(FocusReporter { setLeftFocus(.plan) })
                 Hairline()
                 CompactLibrary(hidesMedia: showsMediaPanel) { row in
                     if let item = environment.planItem(for: row) {
@@ -85,14 +113,32 @@ struct LiveWorkspace: View {
                     }
                 }
                 .frame(maxHeight: .infinity)
+                .background(FocusReporter { setLeftFocus(.library) })
             }
+        }
+    }
+
+    /// Chiều cao dải: đã kéo thì theo đó, chưa thì mặc định theo cỡ cửa sổ; phóng khung LED thì cao 60% cửa sổ.
+    static func bandHeight(sizes: PaneSizes, window: CGSize, expanded: Bool) -> CGFloat {
+        let normal = sizes.band ?? LivePaneSizes.bandDefault(windowWidth: window.width)
+        guard expanded else { return normal }
+        return max(normal, (window.height * 0.6).rounded())
+    }
+
+    private func setLeftFocus(_ focus: LeftFocus) {
+        guard leftFocusRaw != focus.rawValue else { return }
+        withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.18)) {
+            leftFocusRaw = focus.rawValue
+        }
+        // Sau khi đổi chiều cao: đưa mục đang chiếu vào giữa vùng nhìn.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(200))
+            planScrollToken &+= 1
         }
     }
 
     private func center(sizes: PaneSizes, bucket: String) -> some View {
         VStack(spacing: 0) {
-            LayerBar()
-            Hairline()
             GeometryReader { proxy in
                 let width = proxy.size.width
                 if showsMediaPanel {
@@ -128,11 +174,12 @@ struct LiveWorkspace: View {
 
     // MARK: - Nhớ bề rộng
 
-    /// Bề rộng ba vạch của một nhóm cỡ cửa sổ.
+    /// Vị trí ba vạch của một nhóm cỡ cửa sổ. `band` là chiều cao dải màn hình, `nil` theo mặc định của cỡ cửa sổ.
+    /// Tệp cài đặt cũ có `right` (bề rộng cột phải đã bỏ ở T1.20): khoá thừa được bỏ qua, không lỗi.
     struct PaneSizes: Codable, Equatable {
         var left = LivePaneSizes.railLeftDefault
-        var right = LivePaneSizes.railRightDefault
         var split = LivePaneSizes.splitDefault
+        var band: CGFloat?
     }
 
     private var storedSizes: [String: PaneSizes] {
@@ -161,5 +208,68 @@ struct LiveWorkspace: View {
     private func reset(_ bucket: String, _ change: (inout PaneSizes) -> Void) {
         update(bucket, change)
         commit(bucket)
+    }
+}
+
+/// Báo khi người dùng bấm chuột vào vùng này hoặc khi tiêu điểm bàn phím vào một ô trong vùng (T1.20 mục 3.3: cột trái
+/// bấm phần nào phần đó cao lên). Nghe sự kiện của cửa sổ nhưng không giữ lại: sự kiện vẫn đi tiếp như bình thường.
+private struct FocusReporter: NSViewRepresentable {
+    let onFocus: () -> Void
+
+    func makeNSView(context: Context) -> ReporterView {
+        ReporterView()
+    }
+
+    func updateNSView(_ view: ReporterView, context: Context) {
+        view.onFocus = onFocus
+    }
+
+    static func dismantleNSView(_ view: ReporterView, coordinator: ()) {
+        view.stopMonitoring()
+    }
+
+    final class ReporterView: NSView {
+        var onFocus: (() -> Void)?
+        private var monitor: Any?
+
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            nil
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            stopMonitoring()
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) {
+                [weak self] event in
+                let isKey = event.type == .keyDown
+                let location = event.locationInWindow
+                let windowNumber = event.windowNumber
+                MainActor.assumeIsolated {
+                    self?.inspect(isKey: isKey, location: location, windowNumber: windowNumber)
+                }
+                return event
+            }
+        }
+
+        func stopMonitoring() {
+            if let monitor {
+                NSEvent.removeMonitor(monitor)
+            }
+            monitor = nil
+        }
+
+        private func inspect(isKey: Bool, location: NSPoint, windowNumber: Int) {
+            guard let window, window.windowNumber == windowNumber else { return }
+            let area = convert(bounds, to: nil)
+            if !isKey {
+                if area.contains(location) { onFocus?() }
+                return
+            }
+            // Tiêu điểm bàn phím (ô tìm, danh sách) nằm trong vùng này: tính theo tâm của ô đang nhận phím.
+            guard let responder = window.firstResponder as? NSView, responder.window === window else { return }
+            let frame = responder.convert(responder.bounds, to: nil)
+            if area.contains(CGPoint(x: frame.midX, y: frame.midY)) { onFocus?() }
+        }
     }
 }

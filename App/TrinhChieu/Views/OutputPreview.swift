@@ -81,6 +81,11 @@ final class PreviewHostView: NSView {
         }
     }
 
+    /// Chỉ để xem: bấm, bấm đúp đi qua tới giao diện bên trên (bấm đúp khung LED để phóng to, T1.20).
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        nil
+    }
+
     override func layout() {
         super.layout()
         CATransaction.begin()
@@ -90,25 +95,17 @@ final class PreviewHostView: NSView {
     }
 }
 
-/// Một khối xem trước trong cột phải: đèn, tên vai, màn đang gán, hình 16:9.
+/// Một khối xem trước ở dải màn hình (T1.20): đèn, tên vai, màn đang gán, hình 16:9 lớn nhất vừa chỗ.
 struct OutputPreviewCard: View {
     let role: OutputRole
+    var inset: CGFloat = 16
+    var showsHeader = true
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Lamp(style: isReceiving ? .breathing(Palette.accent) : .idle)
-                Text(verbatim: role.localizedName)
-                    .font(Typography.bodyStrong)
-                    .foregroundStyle(Palette.text)
-                Spacer(minLength: 8)
-                Text(verbatim: screenDescription)
-                    .font(Typography.caption)
-                    .foregroundStyle(Palette.text3)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(Text(verbatim: screenDescription))
+        VStack(alignment: .leading, spacing: 8) {
+            if showsHeader {
+                header
             }
             if let engine = environment.engine {
                 OutputPreview(layer: engine.previewLayer(for: role))
@@ -123,12 +120,30 @@ struct OutputPreviewCard: View {
                                 .padding(6)
                         }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .accessibilityElement()
                     .accessibilityLabel(Text(verbatim: role.localizedName))
                     .accessibilityValue(Text(verbatim: badge?.text ?? ""))
             }
         }
-        .padding(16)
+        .padding(inset)
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Lamp(style: isReceiving ? .breathing(Palette.accent) : .idle)
+            Text(verbatim: role.localizedName)
+                .font(Typography.bodyStrong)
+                .foregroundStyle(Palette.text)
+            Spacer(minLength: 8)
+            Text(verbatim: screenDescription)
+                .font(Typography.caption)
+                .foregroundStyle(Palette.text3)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .help(Text(verbatim: screenDescription))
+        }
+        .frame(height: 18)
     }
 
     private struct Badge {

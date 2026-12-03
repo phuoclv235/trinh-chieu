@@ -2,14 +2,17 @@ import AppKit
 import CoreModel
 import SwiftUI
 
-/// Dải nút Cảnh ở cột phải của chế độ Trực tiếp: bấm một nút là LED đổi cảnh ngay; chín cảnh đầu có `⌃⌥1` đến `⌃⌥9`.
-/// Chuột phải trên nút để nhân bản, đổi tên, xoá, ẩn hoặc mở trình soạn cảnh. Nút "Chọn cảnh" tick các cảnh hiện trên
-/// dải; cảnh đang lên LED mà đã ẩn vẫn hiện cuối dải (không số) để bạn luôn thấy màn đang chiếu.
+/// Ô Cảnh ở dải màn hình (T1.20): lưới ba cột, mỗi ô có hình thu nhỏ vẽ từ các vùng của cảnh (``LookThumbnail``), tên
+/// hai dòng, số phím ở góc. Bấm một ô là LED đổi cảnh ngay; chín cảnh đầu có `⌃⌥1` đến `⌃⌥9`. Chuột phải trên ô để
+/// nhân bản, đổi tên, xoá, ẩn hoặc mở trình soạn cảnh. Nút "Chọn cảnh" tick các cảnh hiện ở đây; cảnh đang lên LED mà
+/// đã ẩn vẫn hiện cuối lưới (không số) để bạn luôn thấy màn đang chiếu. Nhiều cảnh hơn chỗ chứa thì ô cuộn dọc.
 struct LookStrip: View {
+    /// Ô thấp (cửa sổ hẹp hơn 1700).
+    var compact = false
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.openWindow) private var openWindow
 
-    private let columns = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 3)
 
     var body: some View {
         let all = environment.availableLooks(for: .program)
@@ -29,25 +32,28 @@ struct LookStrip: View {
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
                 .help(Text(verbatim: "Mở trình soạn cảnh (⌥⌘L)"))
             }
-            LazyVGrid(columns: columns, alignment: .leading, spacing: 6) {
-                ForEach(Array((shown + extra).enumerated()), id: \.element.id) { index, look in
-                    LookChip(
-                        look: look, number: index < min(9, shown.count) ? index + 1 : nil, isOnAir: look.id == current,
-                        select: { environment.setOutputLook(.program, lookID: look.id) },
-                        edit: {
-                            // Chỉ mở cảnh để soạn, LED giữ nguyên.
-                            UserDefaults.standard.set(look.id.uuidString, forKey: OutputLookEditorWindow.selectionKey)
-                            openWindow(id: OutputLookEditorWindow.windowID)
-                        },
-                        duplicate: { environment.duplicateLook(look) },
-                        rename: { rename(look) },
-                        hide: { environment.setLookOnStrip(look.id, visible: false) },
-                        delete: { delete(look) })
+            ScrollView {
+                LazyVGrid(columns: columns, alignment: .leading, spacing: 6) {
+                    ForEach(Array((shown + extra).enumerated()), id: \.element.id) { index, look in
+                        LookTile(
+                            look: look, number: index < min(9, shown.count) ? index + 1 : nil,
+                            isOnAir: look.id == current, compact: compact,
+                            select: { environment.setOutputLook(.program, lookID: look.id) },
+                            edit: {
+                                // Chỉ mở cảnh để soạn, LED giữ nguyên.
+                                UserDefaults.standard.set(
+                                    look.id.uuidString, forKey: OutputLookEditorWindow.selectionKey)
+                                openWindow(id: OutputLookEditorWindow.windowID)
+                            },
+                            duplicate: { environment.duplicateLook(look) },
+                            rename: { rename(look) },
+                            hide: { environment.setLookOnStrip(look.id, visible: false) },
+                            delete: { delete(look) })
+                    }
                 }
             }
+            .scrollIndicators(.never)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
     }
 
     /// Tick các cảnh hiện trên dải; phím `⌃⌥1` đến `⌃⌥9` theo thứ tự các cảnh đã tick.
@@ -119,11 +125,13 @@ struct LookStrip: View {
     }
 }
 
-/// Một nút cảnh: chấm cam khi đang lên LED, tên, phím tắt mờ bên phải.
-private struct LookChip: View {
+/// Một ô cảnh: số phím ở góc, hình thu nhỏ của bố cục, tên hai dòng. Cảnh đang lên LED: viền 2 px cam đất, nền
+/// `accentSoft`.
+private struct LookTile: View {
     let look: OutputLook
     let number: Int?
     let isOnAir: Bool
+    let compact: Bool
     let select: () -> Void
     let edit: () -> Void
     let duplicate: () -> Void
@@ -135,32 +143,37 @@ private struct LookChip: View {
 
     var body: some View {
         Button(action: select) {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(isOnAir ? Palette.accent : Palette.lineStrong)
-                    .frame(width: 6, height: 6)
+            VStack(spacing: compact ? 4 : 6) {
+                LookThumbnailView(shapes: LookThumbnail.shapes(for: look), isOnAir: isOnAir)
+                    .frame(width: compact ? 42 : 58, height: compact ? 24 : 33)
                 Text(verbatim: look.name)
-                    .font(Typography.control)
+                    .font(.system(size: compact ? 11 : 12, weight: isOnAir ? .semibold : .regular))
                     .foregroundStyle(isOnAir ? Palette.text : Palette.text2)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(compact ? 1 : 2)
                     .truncationMode(.tail)
-                Spacer(minLength: 2)
-                if let number {
-                    Text(verbatim: "⌃⌥\(number)")
-                        .font(Typography.numberSmall)
-                        .foregroundStyle(Palette.text3)
-                }
+                    .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 8)
-            .frame(height: 28)
+            .padding(.horizontal, 6)
+            .padding(.top, compact ? 8 : 12)
+            .frame(maxWidth: .infinity, minHeight: compact ? 70 : 100, maxHeight: compact ? 70 : 100, alignment: .top)
             .background(
                 RoundedRectangle(cornerRadius: Metrics.radius)
-                    .fill(isOnAir ? Palette.accent.opacity(0.14) : (isHovered ? Palette.bgStage : Color.clear))
+                    .fill(isOnAir ? Palette.accentSoft : (isHovered ? Palette.bgRaised : Palette.bgStage))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isOnAir ? Palette.accent : Palette.lineStrong, lineWidth: 1)
+                    .strokeBorder(isOnAir ? Palette.accent : Palette.lineStrong, lineWidth: isOnAir ? 2 : 1)
             )
+            .overlay(alignment: .topLeading) {
+                if let number {
+                    Text(verbatim: "\(number)")
+                        .font(Typography.numberSmall)
+                        .foregroundStyle(Palette.text3)
+                        .padding(.leading, 6)
+                        .padding(.top, 3)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -171,12 +184,61 @@ private struct LookChip: View {
         .contextMenu {
             Button(action: edit) { Text(verbatim: "Sửa trong trình soạn cảnh") }
             Button(action: duplicate) { Text(verbatim: "Nhân bản") }
-            Button(action: hide) { Text(verbatim: "Ẩn khỏi dải Cảnh") }
+            Button(action: hide) { Text(verbatim: "Ẩn khỏi ô Cảnh") }
             if !look.builtIn {
                 Button(action: rename) { Text(verbatim: "Đổi tên…") }
                 Divider()
                 Button(role: .destructive, action: delete) { Text(verbatim: "Xoá cảnh…") }
             }
+        }
+    }
+}
+
+/// Hình thu nhỏ của một cảnh: nền là mảng mờ, vùng hình là mảng đặc, vùng chữ là vài vạch ngang. Vẽ bằng `Canvas`,
+/// không giải mã media nào.
+struct LookThumbnailView: View {
+    let shapes: [LookThumbnail.Shape]
+    var isOnAir = false
+
+    var body: some View {
+        Canvas { context, size in
+            let ink = isOnAir ? Palette.accent : Palette.text2
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Palette.bgWindow))
+            for shape in shapes {
+                let rect = CGRect(
+                    x: shape.frame.x * size.width, y: shape.frame.y * size.height,
+                    width: shape.frame.width * size.width, height: shape.frame.height * size.height)
+                switch shape.kind {
+                case .backdrop:
+                    context.fill(Path(rect), with: .color(Palette.text3.opacity(shape.opacity)))
+                case .picture:
+                    context.fill(
+                        Path(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 1),
+                        with: .color(ink.opacity(0.75 * shape.opacity)))
+                case .fill:
+                    context.fill(Path(rect), with: .color(Color.black.opacity(shape.opacity)))
+                case .text:
+                    Self.drawLines(in: rect, context: context, color: ink.opacity(shape.opacity))
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 2))
+        .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .accessibilityHidden(true)
+    }
+
+    /// Hai hoặc ba vạch chữ căn giữa trong vùng.
+    private static func drawLines(in rect: CGRect, context: GraphicsContext, color: Color) {
+        let count = rect.height > 14 ? 3 : (rect.height > 6 ? 2 : 1)
+        let thickness = max(1.5, min(3, rect.height / 7))
+        let gap = thickness * 1.2
+        let block = CGFloat(count) * thickness + CGFloat(count - 1) * gap
+        var y = rect.midY - block / 2
+        for index in 0..<count {
+            let width = rect.width * (index == count - 1 && count > 1 ? 0.55 : 0.8)
+            let line = CGRect(x: rect.midX - width / 2, y: y, width: width, height: thickness)
+            context.fill(Path(roundedRect: line, cornerRadius: thickness / 2), with: .color(color))
+            y += thickness + gap
         }
     }
 }

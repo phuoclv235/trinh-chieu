@@ -73,10 +73,17 @@ enum MediaPanelRules {
 
 /// Bề rộng các khung ở chế độ Trực tiếp (T1.17 mục 3b): ba vạch co giãn, nhớ theo cỡ cửa sổ.
 enum LivePaneSizes {
-    static let railLeftRange: ClosedRange<CGFloat> = 240...400
-    static let railLeftDefault: CGFloat = 288
-    static let railRightRange: ClosedRange<CGFloat> = 260...440
-    static let railRightDefault: CGFloat = 320
+    static let railLeftRange: ClosedRange<CGFloat> = 260...420
+    static let railLeftDefault: CGFloat = 328
+    /// Chiều cao dải màn hình (T1.20): kéo mép dưới trong khoảng này.
+    static let bandRange: ClosedRange<CGFloat> = 230...420
+    /// Cửa sổ từ bề rộng này: dải đủ sáu ô, không thẻ.
+    static let bandWideWidth: CGFloat = 1700
+
+    /// Chiều cao dải mặc định: 315 ở cửa sổ rộng (khung LED 440 × 248), 250 khi hẹp hơn.
+    static func bandDefault(windowWidth: CGFloat) -> CGFloat {
+        windowWidth >= bandWideWidth ? 315 : 250
+    }
     /// Bề rộng tối thiểu của khung Trang chiếu và khung Media.
     static let paneMinimum: CGFloat = 340
     /// Kéo vạch giữa tới gần 50% trong khoảng này thì hút về 50%.

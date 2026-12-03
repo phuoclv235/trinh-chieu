@@ -1,0 +1,452 @@
+import CoreModel
+import RenderEngine
+import SwiftUI
+
+/// Dải màn hình trên cùng của chế độ Trực tiếp (T1.20 phương án B, thay cột phải). Ba nhóm đọc từ trái sang
+/// phải: LED (khung Đầu ra chính lớn nhất dải, Lớp đang lên màn, Cảnh), đầu ra phụ (Màn hình nhắc, Zoom; nút
+/// ngay dưới khung), Phiên dịch. Cửa sổ hẹp hơn 1700: ô cuối thành ba thẻ Phiên dịch, Màn nhắc, Zoom. Mỗi ô có
+/// bề rộng cố định hoặc co được và cắt phần thừa: khối nào lỡ rộng cũng không tràn.
+struct LiveMonitorBand: View {
+    let height: CGFloat
+    let isWide: Bool
+    /// Bấm đúp khung LED: phóng khung LED chiếm cả dải.
+    @Binding var isLEDExpanded: Bool
+    /// Bấm đúp khung nhỏ Màn hình nhắc: đổi chỗ tạm với khung LED.
+    @State private var swapsStage = false
+
+    /// Chiều cao tiêu đề ô cộng khoảng cách tới khung, và lề trên dưới.
+    private static let chrome: CGFloat = 26 + 24
+
+    var body: some View {
+        let bigRole: OutputRole = swapsStage ? .stage : .program
+        let frameHeight = max(90, height - Self.chrome)
+        let ledWidth = (frameHeight * 16 / 9).rounded() + 24
+        HStack(spacing: 0) {
+            OutputPreviewCard(role: bigRole, inset: 12)
+                .frame(width: isLEDExpanded ? nil : ledWidth)
+                .frame(maxWidth: isLEDExpanded ? .infinity : nil)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { isLEDExpanded.toggle() }
+                .help(Text(verbatim: isLEDExpanded ? "Bấm đúp hoặc Esc để thu lại" : "Bấm đúp để phóng to"))
+            if !isLEDExpanded {
+                divider(strong: false)
+                LayerBar(compact: !isWide)
+                    .padding(12)
+                    .frame(width: isWide ? 300 : 280)
+                divider(strong: false)
+                LookStrip(compact: !isWide)
+                    .padding(12)
+                    .frame(width: isWide ? 290 : 280)
+                divider(strong: true)
+                if isWide {
+                    StageCell(role: swapsStage ? .program : .stage, onSwap: { swapsStage.toggle() })
+                        .padding(16)
+                        .frame(width: 322)
+                    divider(strong: false)
+                    ZoomCell()
+                        .padding(16)
+                        .frame(width: 322)
+                    divider(strong: true)
+                    ScrollView {
+                        InterpretationCompactBlock().padding(12)
+                    }
+                    .scrollIndicators(.never)
+                    .frame(minWidth: 0, maxWidth: .infinity)
+                } else {
+                    BandTabs()
+                        .frame(minWidth: 0, maxWidth: .infinity)
+                }
+            }
+        }
+        .frame(height: height)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.bgPanel)
+        .clipped()
+        .background {
+            if isLEDExpanded {
+                // Esc thu khung LED về như cũ.
+                Button("") { isLEDExpanded = false }
+                    .keyboardShortcut(.cancelAction)
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .onChange(of: isWide) { _, wide in
+            if !wide { swapsStage = false }
+        }
+    }
+
+    /// Vạch chia ô; vạch đậm giữa các nhóm.
+    private func divider(strong: Bool) -> some View {
+        Rectangle()
+            .fill(strong ? Palette.lineStrong : Palette.line)
+            .frame(width: 1)
+            .frame(maxHeight: .infinity)
+    }
+}
+
+// MARK: - Màn hình nhắc
+
+/// Ô Màn hình nhắc: khung xem trước, rồi đếm ngược (thời gian bấm để đặt, Bắt đầu đếm hoặc Tạm dừng, Đặt lại), rồi ô
+/// Thông báo kèm nút Gửi. Mỗi nút làm đúng việc của mục cùng tên trong menu Đồng hồ (TD.5).
+struct StageCell: View {
+    var role: OutputRole = .stage
+    var onSwap: (() -> Void)?
+    @Environment(AppEnvironment.self) private var environment
+    @State private var message = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Lamp(style: environment.outputs.attached[role] != nil ? .breathing(Palette.accent) : .idle)
+                Text(verbatim: role.localizedName).font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .frame(height: 18)
+            OutputPreviewCard(role: role, inset: 0, showsHeader: false)
+                .frame(maxWidth: 290)
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { onSwap?() }
+                .help(Text(verbatim: onSwap == nil ? "" : "Bấm đúp để đổi chỗ với khung LED"))
+            countdownRow
+            messageRow
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var timer: TimerState? {
+        environment.show?.state.timers[StageLayout.countdownSlot]
+    }
+
+    private var countdownRow: some View {
+        HStack(spacing: 6) {
+            Button {
+                environment.askCountdown()
+            } label: {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    Text(verbatim: countdownText(at: context.date))
+                        .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(countdownTint(at: context.date))
+                        .lineLimit(1)
+                }
+                .frame(minWidth: 56, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(Text(verbatim: "Đặt thời gian đếm ngược"))
+            Spacer(minLength: 0)
+            Button {
+                environment.toggleCountdown()
+            } label: {
+                Text(verbatim: timer?.isRunning == true ? "Tạm dừng" : "Bắt đầu đếm")
+                    .lineLimit(1)
+            }
+            .buttonStyle(ControlButtonStyle(kind: timer?.isRunning == true ? .standard : .primary, small: true))
+            .help(Text(verbatim: "Bắt đầu hoặc tạm dừng đếm ngược trên màn hình nhắc (⌃⌘T)"))
+            Button {
+                environment.send(.resetTimer(StageLayout.countdownSlot))
+            } label: {
+                Image(systemName: "arrow.counterclockwise").font(.system(size: 11, weight: .semibold))
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            .disabled(timer == nil)
+            .help(Text(verbatim: "Đặt lại đếm ngược"))
+            .accessibilityLabel(Text(verbatim: "Đặt lại đếm ngược"))
+        }
+    }
+
+    private var messageRow: some View {
+        let showing = environment.show?.state.stageMessage
+        return HStack(spacing: 6) {
+            TextField(text: $message) {
+                Text(verbatim: showing ?? "Thông báo cho người đứng trên bục")
+            }
+            .textFieldStyle(.roundedBorder)
+            .controlSize(.small)
+            .onSubmit(sendMessage)
+            if showing != nil && message.isEmpty {
+                Button {
+                    environment.send(.setStageMessage(nil))
+                } label: {
+                    Text(verbatim: "Xoá")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .help(Text(verbatim: "Xoá thông báo đang hiện trên màn hình nhắc"))
+            } else {
+                Button(action: sendMessage) {
+                    Text(verbatim: "Gửi")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .disabled(message.trimmingCharacters(in: .whitespaces).isEmpty)
+                .help(Text(verbatim: "Hiện một dòng trên màn hình nhắc (⌃⌘M)"))
+            }
+        }
+    }
+
+    private func sendMessage() {
+        let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        environment.send(.setStageMessage(text))
+        message = ""
+    }
+
+    private func countdownText(at now: Date) -> String {
+        guard let timer, timer.countsDown else { return "–:––" }
+        let value = timer.value(at: now)
+        let total = Int(abs(value).rounded(.down))
+        let sign = value < 0 ? "−" : ""
+        return sign + String(format: "%d:%02d", total / 60, total % 60)
+    }
+
+    private func countdownTint(at now: Date) -> Color {
+        guard let timer, timer.countsDown else { return Palette.text3 }
+        let value = timer.value(at: now)
+        if value < 0 { return Palette.danger }
+        if value < 120 { return Palette.late }
+        return Palette.text
+    }
+}
+
+// MARK: - Zoom
+
+/// Ô Zoom: khung xem trước với công tắc Nhận về (hình cửa sổ Zoom đang bắt) và Gửi đi (đúng hình Cửa sổ phát
+/// hoặc camera ảo đang đưa lên Zoom); dưới khung hai nút "Lên LED F5" và "Lên màn nhắc" (xoay vòng Tắt, Khung
+/// góc, Toàn màn).
+struct ZoomCell: View {
+    @Environment(AppEnvironment.self) private var environment
+    @AppStorage("live.zoomCell.sending") private var showsSending = false
+
+    var body: some View {
+        let zoom = environment.zoomSource
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Lamp(style: lampStyle)
+                Text(verbatim: "Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Spacer(minLength: 0)
+                SegmentPair(
+                    left: "Nhận về", right: "Gửi đi", isRight: $showsSending)
+            }
+            .frame(height: 18)
+            Group {
+                if showsSending {
+                    OutputPreviewCard(role: .broadcast, inset: 0, showsHeader: false)
+                } else {
+                    ZoomReceiveFrame()
+                }
+            }
+            .frame(maxWidth: 290)
+            .aspectRatio(16 / 9, contentMode: .fit)
+            HStack(spacing: 6) {
+                Button {
+                    Task { await environment.toggleZoomSource() }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(verbatim: "Lên LED").lineLimit(1)
+                        KeyCap(keys: "F5", bare: true)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(ControlButtonStyle(kind: environment.isZoomSourceLive ? .primary : .standard, small: true))
+                .help(Text(verbatim: "Đưa hoặc gỡ hình Zoom làm nền LED (F5)"))
+                Button {
+                    Task { await environment.cycleStageZoom() }
+                } label: {
+                    Text(verbatim: stageTitle).lineLimit(1).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(
+                    ControlButtonStyle(
+                        kind: (environment.show?.state.stageInput ?? .off) == .off ? .standard : .primary, small: true)
+                )
+                .help(Text(verbatim: StageInputTitles.toggle(environment.show?.state.stageInput ?? .off) + " (⌃⌘Z)"))
+            }
+            .disabled(environment.show == nil)
+            if case .lost = zoom.phase {
+                Text(verbatim: zoom.detail(isLive: environment.isZoomSourceLive))
+                    .font(Typography.caption).foregroundStyle(Palette.late).lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var lampStyle: Lamp.Style {
+        switch environment.zoomSource.phase {
+        case .lost: return .steady(Palette.late)
+        case .ready: return environment.isZoomSourceLive ? .breathing(Palette.ok) : .steady(Palette.ok)
+        default: return .idle
+        }
+    }
+
+    private var stageTitle: String {
+        switch environment.show?.state.stageInput ?? .off {
+        case .off: return "Lên màn nhắc"
+        case .corner: return "Màn nhắc: góc"
+        case .full: return "Màn nhắc: kín"
+        }
+    }
+}
+
+/// Khung "Nhận về": ảnh cửa sổ Zoom đang bắt, làm mới mỗi giây khi đang hiện (ảnh nhỏ 480 điểm, không mở thêm luồng
+/// bắt hình). Chưa có quyền Ghi màn hình hoặc chưa chọn cửa sổ thì hiện nút mở bảng cài nguồn Zoom.
+private struct ZoomReceiveFrame: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let zoom = environment.zoomSource
+        ZStack {
+            Palette.bgWindow
+            if zoom.isReady, let image = zoom.previewImage {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+            } else {
+                VStack(spacing: 6) {
+                    Text(verbatim: zoom.detail(isLive: false))
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text3)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                    if !zoom.isReady {
+                        Button {
+                            zoom.isPresentingSetup = true
+                        } label: {
+                            Text(verbatim: needsPermission ? "Cấp quyền…" : "Chọn cửa sổ Zoom…")
+                        }
+                        .buttonStyle(ControlButtonStyle(small: true))
+                    }
+                }
+                .padding(8)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .task(id: zoom.isReady) {
+            // Chỉ làm mới khi ô đang hiện và nguồn đã sẵn sàng; ô rời màn hình thì tác vụ tự huỷ.
+            while zoom.isReady, !Task.isCancelled {
+                await zoom.refreshPreview()
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    private var needsPermission: Bool {
+        switch environment.zoomSource.phase {
+        case .needsPermission, .denied: return true
+        default: return false
+        }
+    }
+}
+
+/// Công tắc hai nấc nhỏ ở dòng tiêu đề ô.
+private struct SegmentPair: View {
+    let left: String
+    let right: String
+    @Binding var isRight: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            segment(left, selected: !isRight) { isRight = false }
+            Rectangle().fill(Palette.lineStrong).frame(width: 1)
+            segment(right, selected: isRight) { isRight = true }
+        }
+        .frame(height: 20)
+        .background(Palette.bgRaised)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .fixedSize()
+    }
+
+    private func segment(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(Typography.caption)
+                .foregroundStyle(selected ? Palette.text : Palette.text3)
+                .padding(.horizontal, 7)
+                .frame(maxHeight: .infinity)
+                .background(selected ? Palette.bgPressed : Color.clear)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+// MARK: - Thẻ (cửa sổ hẹp)
+
+/// Ô cuối khi cửa sổ hẹp hơn 1700: ba thẻ Phiên dịch, Màn nhắc, Zoom; nhớ thẻ đang mở, đèn trạng thái trên thẻ.
+private struct BandTabs: View {
+    enum Tab: String, CaseIterable {
+        case interpretation
+        case stage
+        case zoom
+
+        var title: String {
+            switch self {
+            case .interpretation: "Phiên dịch"
+            case .stage: "Màn nhắc"
+            case .zoom: "Zoom"
+            }
+        }
+    }
+
+    @AppStorage("live.bandTab") private var tabRaw = Tab.interpretation.rawValue
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(InterpretationController.self) private var interpretation
+
+    var body: some View {
+        let tab = Tab(rawValue: tabRaw) ?? .interpretation
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                ForEach(Tab.allCases, id: \.self) { item in
+                    Button {
+                        tabRaw = item.rawValue
+                    } label: {
+                        HStack(spacing: 5) {
+                            Lamp(style: lamp(for: item))
+                            Text(verbatim: item.title).font(Typography.controlStrong).lineLimit(1)
+                        }
+                        .foregroundStyle(item == tab ? Palette.text : Palette.text2)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 30)
+                        .overlay(alignment: .bottom) {
+                            if item == tab {
+                                Rectangle().fill(Palette.accent).frame(height: 2)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(item == tab ? .isSelected : [])
+                }
+            }
+            Hairline()
+            Group {
+                switch tab {
+                case .interpretation:
+                    ScrollView { InterpretationCompactBlock().padding(12) }.scrollIndicators(.never)
+                case .stage:
+                    ScrollView { StageCell().padding(12) }.scrollIndicators(.never)
+                case .zoom:
+                    ScrollView { ZoomCell().padding(12) }.scrollIndicators(.never)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+    }
+
+    private func lamp(for tab: Tab) -> Lamp.Style {
+        switch tab {
+        case .interpretation:
+            if interpretation.status == InterpretationController.restingStatus { return .steady(Palette.late) }
+            return interpretation.isRunning ? .breathing(Palette.ok) : .off
+        case .stage:
+            return environment.show?.state.timers[StageLayout.countdownSlot]?.isRunning == true
+                ? .breathing(Palette.accent) : .off
+        case .zoom:
+            if case .lost = environment.zoomSource.phase { return .steady(Palette.late) }
+            return environment.zoomSource.isReady ? .steady(Palette.ok) : .off
+        }
+    }
+}

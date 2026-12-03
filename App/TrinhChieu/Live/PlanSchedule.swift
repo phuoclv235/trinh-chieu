@@ -146,3 +146,50 @@ enum PlanDefaults {
             title: title, date: PlanSchedule.storedDay(sunday, calendar: calendar), plannedStart: "09:00")
     }
 }
+
+/// Tiến độ buổi nhóm cho cột Chương trình (T1.20 mục 3.3b): mục thứ mấy trên tổng số mục (không tính tiêu đề phần),
+/// mục kế tiếp, các mục đã qua, thời lượng dự kiến còn lại.
+struct PlanProgress: Equatable {
+    /// Thứ tự (từ 1) của mục đang chiếu trong các mục không phải tiêu đề; `nil` khi chưa chiếu mục nào.
+    let position: Int?
+    let count: Int
+    /// Mục chiếu được kế sau mục đang chiếu.
+    let nextID: UUID?
+    /// Mục đứng trước mục đang chiếu (kể cả ghi chú, trừ tiêu đề phần).
+    let pastIDs: Set<UUID>
+    /// Giây dự kiến còn lại: phần còn lại của mục đang chiếu cộng các mục sau; `nil` khi các mục đó chưa có thời
+    /// lượng.
+    let remaining: Double?
+
+    init(plan: ServicePlan, liveItemID: UUID?, liveStartedAt: Date?, now: Date) {
+        let items = plan.items.filter { !$0.isHeader }
+        count = items.count
+        guard let liveItemID, let index = items.firstIndex(where: { $0.id == liveItemID }) else {
+            position = nil
+            nextID = nil
+            pastIDs = []
+            remaining = nil
+            return
+        }
+        position = index + 1
+        nextID = items[(index + 1)...].first { $0.isLiveable }?.id
+        pastIDs = Set(items[..<index].map(\.id))
+        let current = items[index].plannedDuration.map { duration in
+            max(0, duration - max(0, now.timeIntervalSince(liveStartedAt ?? now)))
+        }
+        let later = items[(index + 1)...].compactMap(\.plannedDuration)
+        if current == nil && later.isEmpty {
+            remaining = nil
+        } else {
+            remaining = (current ?? 0) + later.reduce(0) { $0 + max(0, $1) }
+        }
+    }
+}
+
+extension ServicePlanItem {
+    /// Tiêu đề phần (Thờ phượng, Lời Chúa…).
+    var isHeader: Bool {
+        if case .header = self { return true }
+        return false
+    }
+}

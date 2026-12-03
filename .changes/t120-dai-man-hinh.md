@@ -1,0 +1,2 @@
+minor
+Màn Trực tiếp bố trí mới (phương án B "Tường màn hình"): dải màn hình trên cùng có khung LED lớn, ô Lớp đang lên màn (có Tạm dừng, Phát lại, thời gian còn lại, thả media lên ô), ô Cảnh có hình thu nhỏ bố cục, ô Màn hình nhắc có nút đếm ngược và thông báo, ô Zoom (Nhận về, Gửi đi, Lên LED, Lên màn nhắc), ô Phiên dịch thu gọn. Cột Chương trình nổi bật hơn: thanh tiến độ buổi nhóm, mục đang chiếu và mục kế tiếp có nhãn, mục đã qua mờ đi; bấm vào Chương trình hay Thư viện thì phần đó cao lên. Giờ thật lên thanh công cụ; nút Trước và Kế tiếp ở chân lưới trang.

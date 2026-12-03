@@ -1,10 +1,11 @@
 import AppKit
 import SwiftUI
 
-/// Vạch co giãn dọc giữa hai khung (T1.17 mục 3b): vùng bấm 9 điểm, con trỏ mũi tên ngang, đang kéo thì vạch cam và
-/// có số đo nhỏ. Bấm đúp: về mặc định.
+/// Vạch co giãn giữa hai khung (T1.17 mục 3b): vùng bấm 9 điểm, con trỏ mũi tên, đang kéo thì vạch cam và có số đo
+/// nhỏ. Bấm đúp: về mặc định. `horizontal`: vạch nằm ngang, kéo lên xuống (mép dưới dải màn hình, T1.20).
 struct PaneDivider: View {
-    /// Gọi liên tục khi kéo, với độ dời từ lúc bắt đầu kéo.
+    var horizontal = false
+    /// Gọi liên tục khi kéo, với độ dời từ lúc bắt đầu kéo (ngang: theo trục x; nằm ngang: theo trục y).
     let onDrag: (CGFloat) -> Void
     /// Gọi một lần khi bắt đầu kéo (để nhớ giá trị gốc).
     let onBegin: () -> Void
@@ -19,14 +20,14 @@ struct PaneDivider: View {
     var body: some View {
         Rectangle()
             .fill(isDragging ? Palette.accent : (isHovered ? Palette.lineStrong : Palette.line))
-            .frame(width: isDragging ? 2 : 1)
-            .frame(maxHeight: .infinity)
-            .frame(width: 9)
+            .frame(width: horizontal ? nil : (isDragging ? 2 : 1), height: horizontal ? (isDragging ? 2 : 1) : nil)
+            .frame(maxWidth: horizontal ? .infinity : nil, maxHeight: horizontal ? nil : .infinity)
+            .frame(width: horizontal ? nil : 9, height: horizontal ? 9 : nil)
             .contentShape(Rectangle())
             .onHover { hovering in
                 isHovered = hovering
                 if hovering {
-                    NSCursor.resizeLeftRight.push()
+                    (horizontal ? NSCursor.resizeUpDown : NSCursor.resizeLeftRight).push()
                 } else {
                     NSCursor.pop()
                 }
@@ -38,7 +39,7 @@ struct PaneDivider: View {
                             isDragging = true
                             onBegin()
                         }
-                        onDrag(value.translation.width)
+                        onDrag(horizontal ? value.translation.height : value.translation.width)
                     }
                     .onEnded { _ in
                         isDragging = false
@@ -46,7 +47,7 @@ struct PaneDivider: View {
                     }
             )
             .simultaneousGesture(TapGesture(count: 2).onEnded { onReset() })
-            .overlay(alignment: .top) {
+            .overlay(alignment: horizontal ? .center : .top) {
                 if isDragging {
                     Text(verbatim: measure)
                         .font(Typography.numberSmall)
@@ -56,11 +57,11 @@ struct PaneDivider: View {
                         .frame(height: 20)
                         .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgOverlay))
                         .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
-                        .padding(.top, 8)
+                        .padding(.top, horizontal ? 0 : 8)
                         .allowsHitTesting(false)
                 }
             }
-            .padding(.horizontal, -4)
+            .padding(horizontal ? .vertical : .horizontal, -4)
             .zIndex(2)
             .accessibilityElement()
             .accessibilityLabel(Text(accessibilityLabel))

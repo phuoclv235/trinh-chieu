@@ -1,11 +1,11 @@
 import CoreModel
 import SwiftUI
 
-/// Thanh công cụ tự vẽ của cửa sổ chính (mẫu `design/live.html`): chế độ, ô mở Bảng lệnh, chỉ báo khung hình,
-/// Tập dượt, Đóng băng, ẩn hiện cột phải.
+/// Thanh công cụ tự vẽ của cửa sổ chính (mẫu `design/live.html`): chế độ, ô mở Bảng lệnh, giờ thật, chỉ báo khung
+/// hình, Tập dượt, Đóng băng, ẩn hiện dải màn hình.
 struct MainToolbar: View {
     @Binding var mode: WorkspaceMode
-    @Binding var showsRightRail: Bool
+    @Binding var showsBand: Bool
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -35,17 +35,18 @@ struct MainToolbar: View {
             .frame(minWidth: 220, maxWidth: 440)
         Spacer(minLength: 12)
         HStack(spacing: 8) {
+            ToolbarClock()
             FrameMeter()
             BroadcastMeter()
             RehearsalToggle()
             FreezeToggle()
             IconButton(
-                systemImage: "sidebar.right",
-                label: "Show or hide right column",
+                systemImage: "rectangle.tophalf.inset.filled",
+                label: "Ẩn hoặc hiện dải màn hình",
                 shortcutHint: "⌥⌘0",
-                isOn: showsRightRail && mode == .live
+                isOn: showsBand && mode == .live
             ) {
-                showsRightRail.toggle()
+                showsBand.toggle()
             }
             .keyboardShortcut("0", modifiers: [.command, .option])
             .disabled(mode != .live)
@@ -95,6 +96,53 @@ struct ModeSwitcher: View {
         .keyboardShortcut(key, modifiers: .command)
         .help(Text(title) + Text(verbatim: " (⌘\(key.character))"))
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Giờ thật trên thanh công cụ (T1.20): giờ, kèm "Trễ n phút" hoặc "Đúng giờ" khi đang chiếu một mục chương trình.
+/// Bấm để xem bảng nổi "Mục này bắt đầu", "So với dự kiến", "Kết thúc dự kiến".
+struct ToolbarClock: View {
+    @Environment(AppEnvironment.self) private var environment
+    @State private var showsDetails = false
+
+    var body: some View {
+        Button {
+            showsDetails.toggle()
+        } label: {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                HStack(spacing: 8) {
+                    Text(verbatim: LiveClock.timeText(context.date))
+                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Palette.text)
+                    if let timing {
+                        Text(verbatim: LiveClockBlock.punctualityText(Punctuality(actual: timing.0, planned: timing.1)))
+                            .font(Typography.caption)
+                            .foregroundStyle(
+                                Punctuality.isLate(actual: timing.0, planned: timing.1) ? Palette.late : Palette.ok)
+                            .lineLimit(1)
+                    }
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(height: Metrics.controlHeight)
+            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(Text(verbatim: "Giờ thật; bấm để xem giờ của mục đang chiếu"))
+        .accessibilityLabel(Text(verbatim: "Giờ thật"))
+        .popover(isPresented: $showsDetails, arrowEdge: .bottom) {
+            LiveClockBlock()
+                .frame(width: 300)
+        }
+    }
+
+    /// Giờ bắt đầu thật và dự kiến của mục chương trình đang chiếu; `nil` khi không chiếu mục nào có giờ.
+    private var timing: (Date, Date)? {
+        guard let item = environment.livePlanItemID, let plan = environment.activePlan,
+            let actual = environment.actualStart(of: item), let planned = PlanSchedule(plan: plan).starts[item]
+        else { return nil }
+        return (actual, planned)
     }
 }
 
