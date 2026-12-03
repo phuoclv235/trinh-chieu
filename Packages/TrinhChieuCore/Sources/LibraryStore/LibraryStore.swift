@@ -21,6 +21,8 @@ import Observation
     public internal(set) var planTemplates: [UUID: PlanTemplate]
     /// Thao tác nhanh của thư viện (`macros/`, TD.4).
     public internal(set) var macros: [UUID: Macro]
+    /// Danh sách phát của khung Media (`media-playlists/`, T1.21).
+    public internal(set) var mediaPlaylists: [UUID: MediaPlaylist]
     /// Bảng bấm nhanh của thư viện (`quick-board.json`, TD.7). Chưa có tệp hoặc tệp hỏng: bảng rỗng.
     public internal(set) var quickBoard: QuickBoard
     public internal(set) var media: [MediaID: MediaAssetInfo]
@@ -76,6 +78,7 @@ import Observation
         self.looks = snapshot.looks
         self.planTemplates = snapshot.planTemplates
         self.macros = snapshot.macros
+        self.mediaPlaylists = snapshot.mediaPlaylists
         self.quickBoard = snapshot.quickBoard
         self.media = snapshot.media
         self.loadProblems = snapshot.problems
@@ -100,6 +103,9 @@ import Observation
         .value
         let store = LibraryStore(
             layout: layout, snapshot: snapshot, index: index, fileWatcher: fileWatcher, configuration: configuration)
+        for key in snapshot.unsaved {
+            store.scheduleWrite(key)
+        }
         store.startIndexSynchronization()
         store.startWatching()
         return store
@@ -291,6 +297,8 @@ import Observation
             return try planTemplates[key.id].map { try DocumentCoding.encode($0) }
         case .macro:
             return try macros[key.id].map { try DocumentCoding.encode($0) }
+        case .mediaPlaylist:
+            return try mediaPlaylists[key.id].map { try DocumentCoding.encode($0) }
         }
     }
 
@@ -377,6 +385,9 @@ import Observation
         }
         if macros[id] != nil {
             return .macro
+        }
+        if mediaPlaylists[id] != nil {
+            return .mediaPlaylist
         }
         return nil
     }
