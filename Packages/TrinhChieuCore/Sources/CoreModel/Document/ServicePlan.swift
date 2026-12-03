@@ -129,16 +129,20 @@ public struct PlanMediaItem: Sendable, Hashable, Codable, Identifiable {
     public var audio: PlanItemAudio?
     /// Cảnh đầu ra chính khi vào mục. Thiếu là giữ cảnh đang chiếu.
     public var lookID: UUID?
+    /// Lớp chiếu media khi bấm mục (Nền, Clip, Lớp phủ; Phuoc 2026-12-03): media ghim vào lớp đó, trang chữ đang chiếu
+    /// giữ nguyên. Thiếu là chiếu thay trang (toàn màn) như trước. Trường thêm sau: tệp cũ không có vẫn đọc được.
+    public var layer: LayerKind?
 
     public init(
         id: UUID = UUID(), mediaID: MediaID, plannedDuration: Double? = nil, audio: PlanItemAudio? = nil,
-        lookID: UUID? = nil
+        lookID: UUID? = nil, layer: LayerKind? = nil
     ) {
         self.id = id
         self.mediaID = mediaID
         self.plannedDuration = plannedDuration
         self.audio = audio
         self.lookID = lookID
+        self.layer = layer
     }
 }
 
