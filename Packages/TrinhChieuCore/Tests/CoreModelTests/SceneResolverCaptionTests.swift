@@ -203,6 +203,22 @@ struct SceneResolverCaptionTests {
         #expect(captionLayer(harness.program) == nil)
     }
 
+    @Test("Lớp hiệu ứng: cảnh ẩn vùng phụ đề thì vẫn có dải phụ đề mặc định")
+    func overlayFallsBackWhenRegionHidden() throws {
+        var look = Self.moduleLook
+        look.id = fixedID(703)
+        look.regions[2].visible = false
+        let harness = ResolverHarness()
+        harness.library.provider.looks[look.id] = look
+        harness.controller.send(.setLook(.program, lookID: look.id))
+        Self.running(harness)
+        harness.controller.send(.setCaptionStyle(.program, .overlay))
+        let placement = try #require(
+            SceneResolver().captionPlacement(
+                for: .program, state: harness.controller.state, provider: harness.library.provider))
+        #expect(placement.frame == OutputLook.defaultCaptionFrame.pixelRect(in: look.canvasSize))
+    }
+
     @Test("Chỉ trên cửa sổ phát: tiếng Anh ở đó, đầu ra chính không có phụ đề")
     func broadcastOnly() throws {
         let harness = ResolverHarness()

@@ -79,4 +79,29 @@ struct CaptionSessionGroupingTests {
             #expect(!ClaudeTranslator.isMetaReply(real), "\(real)")
         }
     }
+
+    @Test("Ngoặc vuông giữa câu: chữ thêm thì giữ chữ bỏ ngoặc, ghi chú âm thanh thì bỏ hẳn")
+    func editorialBracketsStripped() {
+        #expect(
+            ClaudeTranslator.strippingEditorialBrackets("We listen to the Word [of the] Lord in John 3:16.")
+                == "We listen to the Word of the Lord in John 3:16.")
+        #expect(ClaudeTranslator.strippingEditorialBrackets("Amen [sic], brothers.") == "Amen, brothers.")
+        #expect(
+            ClaudeTranslator.strippingEditorialBrackets("Praise God [applause] together.") == "Praise God together.")
+        #expect(ClaudeTranslator.strippingEditorialBrackets("No brackets here.") == "No brackets here.")
+    }
+
+    @Test("Bản dịch tiếng Anh: bỏ cụm toàn tiếng Việt và câu lặp lại gần y câu trước")
+    func tidiesTranslation() {
+        #expect(
+            ClaudeTranslator.tidied(
+                "Please, everyone, be seated. Yes, please be seated, everyone. Chủ đề", target: .english)
+                == "Please, everyone, be seated.")
+        #expect(
+            ClaudeTranslator.tidied("Pastor Nguyễn will preach. Amen.", target: .english)
+                == "Pastor Nguyễn will preach. Amen.")
+        #expect(ClaudeTranslator.tidied("Chủ đề hôm nay.", target: .vietnamese) == "Chủ đề hôm nay.")
+        #expect(
+            ClaudeTranslator.tidied("God is good. All the time.", target: .english) == "God is good. All the time.")
+    }
 }

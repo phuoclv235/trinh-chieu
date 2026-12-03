@@ -29,6 +29,17 @@ import RenderEngine
     static let oldLineOpacity: Float = 0.58
     /// Cỡ chữ theo bề rộng khung vẽ.
     static let fontRatio = 0.0145
+    /// Cỡ chữ nhỏ nhất (điểm), để bản xem trước trên màn điều khiển vẫn đọc được.
+    static let minimumFontSize: CGFloat = 9
+    /// Đoạn nối dài nhất (từ): lời nói không có dấu câu vẫn sang đoạn mới, không dồn mãi một đoạn.
+    static let maxSentenceWords = 48
+    /// Phần cao của kính ngoài các dòng chữ (lề, nhãn), tính theo cỡ chữ; khớp cách xếp trong `layoutGlass`.
+    static let chromeHeightRatio: CGFloat = 0.9 * 0.7 + 0.55 * 1.4 + 0.9 * 0.3 + 0.9 * 0.6
+
+    static func lineHeight(_ fontSize: CGFloat) -> CGFloat {
+        let font = NSFont.systemFont(ofSize: fontSize, weight: .regular)
+        return ceil(font.ascender - font.descender + font.leading) * 1.18
+    }
     static let layerName = "trinhchieu.caption-overlay"
 
     private struct Column {
@@ -112,10 +123,17 @@ import RenderEngine
         let origin = CGPoint(
             x: (bounds.width - placement.canvas.width * fit) / 2,
             y: (bounds.height - placement.canvas.height * fit) / 2)
-        let area = CGRect(
+        var area = CGRect(
             x: origin.x + placement.frame.x * fit, y: origin.y + placement.frame.y * fit,
             width: placement.frame.width * fit, height: placement.frame.height * fit)
-        let fontSize: CGFloat = max(10, placement.canvas.width * Self.fontRatio * fit)
+        // Bản xem trước nhỏ: chữ không dưới cỡ đọc được; kính cao thêm (lên phía trên, giữ đáy) cho đủ nhãn và 3 dòng.
+        let fontSize: CGFloat = max(Self.minimumFontSize, placement.canvas.width * Self.fontRatio * fit)
+        let needed = fontSize * Self.chromeHeightRatio + CGFloat(Self.maxLines) * Self.lineHeight(fontSize)
+        if area.height < needed {
+            let bottom = area.maxY
+            area.size.height = min(needed, bottom)
+            area.origin.y = bottom - area.height
+        }
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -135,8 +153,10 @@ import RenderEngine
         }
         CATransaction.commit()
 
-        updateLines(&host.columns[0], lines: Array(vietnamese.suffix(Self.maxLines)), fontSize: fontSize, scale: scale)
-        updateLines(&host.columns[1], lines: Array(english.suffix(Self.maxLines)), fontSize: fontSize, scale: scale)
+        // Các phần của cùng một câu (bộ ghép tách theo số ký tự) nối lại thành một đoạn, xuống dòng theo bề rộng thật
+        // của cột (Phuoc 2026-12-03: "câu dài mà lại bị cắt ngang xuống dòng").
+        updateLines(&host.columns[0], lines: Self.sentences(vietnamese), fontSize: fontSize, scale: scale)
+        updateLines(&host.columns[1], lines: Self.sentences(english), fontSize: fontSize, scale: scale)
         // Hai cột luôn hiện khi lớp phủ chạy (bố cục đứng yên); cột của người đang nói chỉ còn nhãn.
         for column in host.columns { column.glass.opacity = 1 }
     }
@@ -212,13 +232,53 @@ import RenderEngine
     /// Dòng cũ thứ `offset + i` ứng với dòng mới thứ `i`: các dòng cũ trước `offset` rời khung ở trên, dòng mới vượt
     /// quá số dòng cũ vào từ dưới, dòng cùng chỗ mà khác chữ là bộ dịch sửa (xoá ngược rồi gõ lại tại chỗ).
     /// Chọn độ lệch khớp nhiều dòng trùng chữ nhất; không dòng nào trùng thì coi cả cột là mới.
+    /// Nối các phần liền nhau của cùng một câu: phần trước chưa kết thúc bằng dấu kết câu thì phần sau nối tiếp.
+    static func sentences(_ parts: [String]) -> [String] {
+        var result: [String] = []
+        for part in parts {
+            let text = part.trimmingCharacters(in: .whitespaces)
+            guard !text.isEmpty else { continue }
+            if let last = result.last, !endsSentence(last), last.split(separator: " ").count < Self.maxSentenceWords {
+                result[result.count - 1] = last + " " + text
+            } else {
+                result.append(text)
+            }
+        }
+        return result
+    }
+
+    static func endsSentence(_ text: String) -> Bool {
+        let core = text.trimmingCharacters(in: CharacterSet(charactersIn: " \"'”’)»"))
+        guard let last = core.last else { return true }
+        return ".!?…".contains(last)
+    }
+
+    /// Chữ hiện cho chỗ `old` khi bộ ghép đưa `new`; `nil` khi hai bên không cùng một câu.
+    /// - Trùng, hay `new` là đuôi của `old` (phần đầu câu đã rời bộ ghép): giữ `old`, câu vẫn hiện đủ.
+    /// - `new` nối dài `old`: `new`.
+    /// - Đuôi `old` trùng đầu `new` từ 3 từ trở lên (phần đầu rời đi, phần mới vào cùng lúc): `old` nối phần mới.
+    static func continuation(old: String, new: String) -> String? {
+        if old == new || old.hasSuffix(new) { return old }
+        if new.hasPrefix(old) { return new }
+        let oldWords = old.split(separator: " ")
+        let newWords = new.split(separator: " ")
+        let longest = min(oldWords.count, newWords.count)
+        guard longest >= 3, oldWords.count < maxSentenceWords else { return nil }
+        for count in stride(from: longest, through: 3, by: -1)
+        where oldWords.suffix(count).elementsEqual(newWords.prefix(count)) {
+            return (oldWords + newWords.dropFirst(count)).joined(separator: " ")
+        }
+        return nil
+    }
+
     static func alignment(old: [String], new: [String]) -> Int {
         guard !old.isEmpty else { return 0 }
         var best = old.count
         var bestScore = 0
         for offset in 0..<old.count {
             var score = 0
-            for (index, text) in new.enumerated() where offset + index < old.count && old[offset + index] == text {
+            for (index, text) in new.enumerated()
+            where offset + index < old.count && continuation(old: old[offset + index], new: text) != nil {
                 score += 1
             }
             if score > bestScore {
@@ -241,9 +301,10 @@ import RenderEngine
             let slot = offset + index
             if slot < old.count {
                 let view = old[slot]
-                if view.text != text {
-                    // Bộ dịch sửa hoặc dòng dài thêm: giữ chỗ, xoá ngược phần khác rồi gõ chữ mới.
-                    view.text = text
+                let shown = Self.continuation(old: view.text, new: text) ?? text
+                if view.text != shown {
+                    // Bộ dịch sửa hoặc câu dài thêm: giữ chỗ, xoá ngược phần khác rồi gõ chữ mới.
+                    view.text = shown
                     layoutWords(view, font: font, width: width, scale: scale)
                 }
                 kept.append(view)
@@ -266,9 +327,17 @@ import RenderEngine
             let frame = CGRect(x: 0, y: bottom - view.height, width: width, height: view.height)
             let target = CGPoint(x: frame.midX, y: frame.midY)
             let opacity: Float = index == kept.count - 1 ? 1 : Self.oldLineOpacity
+            let grown = view.layer.bounds.height > 0 ? frame.height - view.layer.bounds.height : 0
             set(view.layer) { $0.bounds = CGRect(origin: .zero, size: frame.size) }
-            // Dòng mới: vào từ dưới cùng nhịp với khối, chữ hiện dần.
-            let start = entering.contains { $0 === view } ? CGPoint(x: target.x, y: target.y + push) : nil
+            var start: CGPoint?
+            if entering.contains(where: { $0 === view }) {
+                // Dòng mới: vào từ dưới cùng nhịp với khối, chữ hiện dần.
+                start = CGPoint(x: target.x, y: target.y + push)
+            } else if grown != 0 {
+                // Câu dài thêm một hàng: bù nửa phần cao mới để chữ đang hiện không giật, rồi cả đoạn trượt lên.
+                let now = view.layer.presentation()?.position ?? view.layer.position
+                start = CGPoint(x: now.x, y: now.y + grown / 2)
+            }
             move(view.layer, from: start, to: target, opacity: opacity)
             bottom -= view.height + spacing
         }

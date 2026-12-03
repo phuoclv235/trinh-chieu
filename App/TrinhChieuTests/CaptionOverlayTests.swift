@@ -24,4 +24,23 @@ struct CaptionOverlayTests {
         #expect(CaptionOverlay.alignment(old: ["A", "B"], new: []) == 2)
         #expect(CaptionOverlay.alignment(old: [], new: ["A"]) == 0)
     }
+
+    @Test("Các phần của một câu nối lại; câu đã kết thúc thì sang đoạn mới")
+    func joinsSentenceParts() {
+        #expect(
+            CaptionOverlay.sentences(["Today the church gathers to", "worship the Lord.", "Amen."])
+                == ["Today the church gathers to worship the Lord.", "Amen."])
+        #expect(CaptionOverlay.sentences(["He said “yes.”", "Then"]) == ["He said “yes.”", "Then"])
+    }
+
+    @Test("Phần đầu câu rời bộ ghép: chỗ cũ vẫn hiện đủ câu, phần mới nối tiếp")
+    func continuationKeepsWholeSentence() {
+        let old = "Today the church gathers to worship the Lord"
+        #expect(CaptionOverlay.continuation(old: old, new: "worship the Lord") == old)
+        #expect(
+            CaptionOverlay.continuation(old: old, new: "to worship the Lord and hear")
+                == "Today the church gathers to worship the Lord and hear")
+        #expect(CaptionOverlay.continuation(old: "Amen.", new: "Hallelujah.") == nil)
+        #expect(CaptionOverlay.alignment(old: [old], new: ["worship the Lord in John 3:16."]) == 0)
+    }
 }
