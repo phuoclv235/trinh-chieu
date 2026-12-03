@@ -165,7 +165,7 @@ struct FuzzRandom: RandomNumberGenerator {
 /// Bộ sinh lệnh: mọi case của `ShowCommand`, tham số trộn hợp lệ, không tồn tại và biên.
 @MainActor enum FuzzCommands {
     /// Số loại lệnh. Thêm case vào `ShowCommand` mà quên ở đây thì `kind(of:)` không biên dịch.
-    static let kindCount = 40
+    static let kindCount = 41
 
     /// Chỉ số loại của lệnh. `switch` vét cạn: trình biên dịch báo khi có case mới.
     static func kind(of command: ShowCommand) -> Int {
@@ -210,6 +210,7 @@ struct FuzzRandom: RandomNumberGenerator {
         case .setStageMessage: return 37
         case .setStageInput: return 38
         case .restartLayerMedia: return 39
+        case .setLayerMediaPaused: return 40
         }
     }
 
@@ -321,6 +322,10 @@ struct FuzzRandom: RandomNumberGenerator {
             return .mediaDidEnd(playbackID: id, failed: rng.chance(20))
         case 39:
             return .restartLayerMedia(rng.pick(LayerKind.allCases))
+        case 40:
+            // Phần lớn vào lớp ghim được (T1.22), đôi khi lớp sai.
+            let layer = rng.chance(85) ? rng.pick(LayerKind.pinnable) : rng.pick(LayerKind.allCases)
+            return .setLayerMediaPaused(layer, bool)
         case 38:
             return .setStageInput(rng.pick(StageInputMode.allCases))
         case 37:
@@ -473,11 +478,67 @@ struct FuzzFailure: CustomStringConvertible {
         if let problem = checkOutputs(world, before: before, command: command) {
             return problem
         }
+        if let problem = checkPause(world, before: before) {
+            return problem
+        }
         if deep, let output = world.sink.lastOutput {
             do {
                 _ = try JSONEncoder().encode(output)
             } catch {
                 return "cảnh không mã hoá JSON được: \(error)"
+            }
+        }
+        return nil
+    }
+
+    /// T1.22 bất biến (a), (b): mốc tạm dừng chỉ có ở lớp đang ghim đúng lần phát, lần phát chưa hết; vị trí hữu hạn.
+    static func checkTransport(_ state: ShowState) -> String? {
+        for (layer, transport) in state.layerTransport {
+            guard LayerKind.pinnable.contains(layer), state.transport(of: layer) == transport else {
+                return "mốc tạm dừng ở lớp \(layer) không thuộc lần phát đang ghim"
+            }
+            if state.endedPlaybacks.contains(transport.playbackID) {
+                return "lần phát \(transport.playbackID) vừa đã hết vừa có mốc tạm dừng"
+            }
+            if !transport.offset.isFinite || transport.offset < 0 {
+                return "vị trí tạm dừng \(transport.offset)"
+            }
+        }
+        return nil
+    }
+
+    /// T1.22 bất biến (c), (d): cảnh vừa xuất đánh dấu dừng đúng các video đang dừng; vị trí video ghim không lùi
+    /// khi lần phát giữ nguyên.
+    static func checkPause(_ world: FuzzWorld, before: Snapshot) -> String? {
+        let state = world.controller.state
+        let now = world.clock.now
+        for layer in LayerKind.pinnable {
+            guard case .media(let id, let since)? = state.layers[layer],
+                before.state.layers[layer] == .media(id, startedAt: since),
+                let old = before.state.pinnedPosition(layer, at: now),
+                let new = state.pinnedPosition(layer, at: now)
+            else {
+                continue
+            }
+            if new + 1e-6 < old {
+                return "vị trí video lớp \(layer) lùi từ \(old) về \(new)"
+            }
+        }
+        guard world.sink.outputCount > before.outputCount, !state.isFrozen, !state.isRehearsal,
+            let output = world.sink.lastOutput
+        else {
+            return nil
+        }
+        let paused = SceneResolver.pausedVideos(state: state)
+        for layer in output.program.layers {
+            for case .video(let video, _, _) in layer.items {
+                if let position = paused[video.playbackID], video.pausedAt != position {
+                    let shown = String(describing: video.pausedAt)
+                    return "video \(video.playbackID) đang dừng mà cảnh có pausedAt \(shown)"
+                }
+                if paused[video.playbackID] == nil, video.pausedAt != nil {
+                    return "video \(video.playbackID) đang chạy mà cảnh đánh dấu dừng"
+                }
             }
         }
         return nil
@@ -521,6 +582,9 @@ struct FuzzFailure: CustomStringConvertible {
     }
 
     static func checkState(_ state: ShowState) -> String? {
+        if let problem = checkTransport(state) {
+            return problem
+        }
         if let live = state.live {
             guard case .slide(let slideID)? = state.layers[.slide], slideID == live.slideID else {
                 let layer = String(describing: state.layers[.slide])

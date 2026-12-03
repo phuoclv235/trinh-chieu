@@ -467,10 +467,8 @@ private struct ZoomReceiveFrame: View {
         let zoom = environment.zoomSource
         ZStack {
             Palette.bgWindow
-            if zoom.isReady, let image = zoom.previewImage {
-                Image(decorative: image, scale: 1)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
+            if zoom.isReady {
+                ZoomLiveView { zoom.latestSurface() }
             } else {
                 VStack(spacing: 6) {
                     Text(verbatim: zoom.detail(isLive: false))
@@ -492,13 +490,6 @@ private struct ZoomReceiveFrame: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
         .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
-        .task(id: zoom.isReady) {
-            // Chỉ làm mới khi ô đang hiện và nguồn đã sẵn sàng; ô rời màn hình thì tác vụ tự huỷ.
-            while zoom.isReady, !Task.isCancelled {
-                await zoom.refreshPreview()
-                try? await Task.sleep(for: .seconds(1))
-            }
-        }
     }
 
     private var needsPermission: Bool {

@@ -147,6 +147,7 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         deliverAudio()
         pruneEndedPlaybacks()
+        pruneLayerTransport()
         if !command.isCaptionText {
             // Chữ phụ đề không vào ảnh chụp: khỏi đưa sổ trạng thái nhiều lần mỗi giây.
             journal?.record(state)
@@ -306,6 +307,8 @@ public enum IgnoreReason: Sendable, Equatable {
             return setLayerEndAction(layer, action)
         case .restartLayerMedia(let layer):
             return restartLayerMedia(layer)
+        case .setLayerMediaPaused(let layer, let paused):
+            return setLayerMediaPaused(layer, paused: paused)
         }
     }
 
@@ -595,8 +598,11 @@ public enum IgnoreReason: Sendable, Equatable {
             if case .media(media, let since)? = current {
                 let playbackID = SceneResolver.pinnedPlaybackID(media, since: since, layer: layer)
                 guard state.endedPlaybacks.contains(playbackID) else {
-                    // Clip còn đang chạy: giữ lần phát.
+                    // Clip còn đang chạy: giữ lần phát. Đang tạm dừng (T1.22) thì phát tiếp, không khởi động lại.
                     state.releasedBackgroundOverride = nil
+                    if state.isLayerMediaPaused(layer), !state.isRehearsal {
+                        return setLayerMediaPaused(layer, paused: false)
+                    }
                     return .applied
                 }
                 // Bấm lại clip đã hết: phát lại từ đầu (lần phát mới).
@@ -785,6 +791,42 @@ public enum IgnoreReason: Sendable, Equatable {
         return .applied
     }
 
+    /// Tạm dừng hoặc phát tiếp video ghim ở `layer` (T1.22). Chỉ đổi mốc thời gian của lớp; lần phát giữ nguyên nên
+    /// bộ phát không nạp lại. Phát tiếp khi Tập dượt bị giữ lại như lớp Âm thanh (video có thể phát tiếng).
+    private func setLayerMediaPaused(_ layer: LayerKind, paused: Bool) -> CommandResult {
+        guard LayerKind.pinnable.contains(layer) else {
+            return .ignored(.notLiveable)
+        }
+        guard case .media(let id, let since)? = state.layers[layer], let url = provider.mediaURL(id),
+            SceneResolver.isVideo(url)
+        else {
+            return .ignored(.nothingLive)
+        }
+        let playbackID = SceneResolver.pinnedPlaybackID(id, since: since, layer: layer)
+        guard !state.endedPlaybacks.contains(playbackID) else {
+            // Clip đã hết, đang giữ khung cuối: muốn xem lại thì Phát lại.
+            return .ignored(.nothingLive)
+        }
+        let now = clock.now
+        let current =
+            state.transport(of: layer)
+            ?? LayerTransport(playbackID: playbackID, startedAt: since, offset: 0, isPaused: false)
+        guard current.isPaused != paused else {
+            return .applied
+        }
+        guard paused || !state.isRehearsal else {
+            return .ignored(.rehearsal)
+        }
+        let position = current.position(at: now)
+        state.layerTransport[layer] = LayerTransport(
+            playbackID: playbackID, startedAt: now, offset: position, isPaused: paused)
+        pendingTransition = .cut
+        var event = ServiceLogEvent(at: now, type: .layerPause, layer: layer, enabled: paused, mediaID: id)
+        event.position = position
+        record(event)
+        return .applied
+    }
+
     /// Đổi ý tại chỗ cho clip đang ghim (dải lớp). Không khởi động lại clip: chỉ cờ lặp của lần phát đổi.
     private func setLayerEndAction(_ layer: LayerKind, _ action: EndAction?) -> CommandResult {
         guard LayerKind.pinnable.contains(layer) else {
@@ -820,6 +862,17 @@ public enum IgnoreReason: Sendable, Equatable {
             return id
         }
         return nil
+    }
+
+    /// Mốc tạm dừng của lần phát không còn ghim (đổi media, bỏ ghim, F1, Phát lại) hoặc đã hết thì bỏ (T1.22).
+    private func pruneLayerTransport() {
+        guard !state.layerTransport.isEmpty else {
+            return
+        }
+        let kept = state.layerTransport.filter { layer, transport in state.transport(of: layer) == transport }
+        if kept != state.layerTransport {
+            state.layerTransport = kept
+        }
     }
 
     /// Lần phát đã hết mà rời màn thì quên.

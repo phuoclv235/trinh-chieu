@@ -26,6 +26,7 @@ struct LayerBar: View {
                     LayerRow(
                         title: "Lớp phủ", stackIndex: 0, item: summary.overlay, keys: "F6",
                         clearHelp: "Xoá lớp phủ", compact: compact, dropTarget: .overlay,
+                        onPause: pauseAction(.overlay),
                         onRestart: { _ = environment.restartMedia(on: .overlay) }
                     ) {
                         environment.clearOverlay()
@@ -33,6 +34,7 @@ struct LayerBar: View {
                     LayerRow(
                         title: "Clip", stackIndex: 1, item: summary.clip, keys: "F7",
                         clearHelp: "Xoá lớp Clip", compact: compact, dropTarget: .clip,
+                        onPause: pauseAction(.clip),
                         onRestart: { _ = environment.restartMedia(on: .clip) }
                     ) {
                         environment.clearClip()
@@ -47,6 +49,7 @@ struct LayerBar: View {
                         title: "Nền", stackIndex: 3, item: summary.background, keys: "F3",
                         clearHelp: "Xoá lớp nền", compact: compact, dropTarget: .background,
                         isPinned: summary.backgroundPinned, onUnpin: { _ = environment.unpinBackground() },
+                        onPause: pauseAction(.background),
                         onRestart: { _ = environment.restartMedia(on: .background) }
                     ) {
                         environment.send(.clearLayer(.background))
@@ -77,6 +80,12 @@ struct LayerBar: View {
             .disabled(!summary.hasAnything)
             .help(Text(verbatim: "Xoá mọi lớp khỏi đầu ra chính (F1)"))
         }
+    }
+
+    /// Nút Tạm dừng / Phát tiếp của lớp có video ghim (T1.22); ảnh hoặc clip đã hết thì không có nút.
+    private func pauseAction(_ target: MediaTarget) -> (() -> Void)? {
+        guard environment.canPauseMedia(on: target) else { return nil }
+        return { _ = environment.toggleMediaPause(on: target) }
     }
 }
 
@@ -123,20 +132,29 @@ struct LayerItem: Equatable {
         let library = environment.library
         hasAnything = !state.layers.isEmpty || state.live != nil || state.audio != nil || !state.audioQueue.isEmpty
 
-        func media(_ id: MediaID, startedAt: Date?) -> LayerItem {
+        func media(_ id: MediaID, startedAt: Date?, layer: LayerKind? = nil) -> LayerItem {
             let info = library?.media[id]
             let name = info?.originalName ?? "Media"
-            guard let startedAt, let info, let duration = info.duration, duration > 0, duration.isFinite else {
+            guard var startedAt, let info, let duration = info.duration, duration > 0, duration.isFinite else {
                 return LayerItem(text: name)
             }
+            // Tạm dừng (T1.22): vị trí theo mốc của lớp; đang chạy thì quy về mốc bắt đầu tương đương.
+            var pausedAt: Double?
+            if let layer, let transport = state.transport(of: layer) {
+                if transport.isPaused {
+                    pausedAt = transport.safeOffset
+                } else {
+                    startedAt = transport.startedAt.addingTimeInterval(-transport.safeOffset)
+                }
+            }
             let playback = LayerItem.Playback(
-                startedAt: startedAt, duration: duration, loops: environment.isLooping(info), pausedAt: nil)
+                startedAt: startedAt, duration: duration, loops: environment.isLooping(info), pausedAt: pausedAt)
             return LayerItem(text: name, playback: playback)
         }
         func pinned(_ layer: LayerKind, _ id: MediaID?) -> LayerItem? {
             guard let id else { return nil }
             if case .media(let pinnedID, let startedAt)? = state.layers[layer], pinnedID == id {
-                return media(id, startedAt: startedAt)
+                return media(id, startedAt: startedAt, layer: layer)
             }
             return media(id, startedAt: nil)
         }
@@ -154,7 +172,7 @@ struct LayerItem: Equatable {
         backgroundPinned = state.isBackgroundPinned
         switch state.layers[.background] {
         case .media(let id, let startedAt)?:
-            background = media(id, startedAt: startedAt)
+            background = media(id, startedAt: startedAt, layer: .background)
         case .input?:
             background = LayerItem(text: "Nguồn Zoom")
         case .background(let value, _)?:
@@ -238,7 +256,7 @@ private struct LayerRow: View {
                 if let onPause {
                     rowButton(
                         systemImage: item?.playback?.pausedAt == nil ? "pause.fill" : "play.fill",
-                        help: "Tạm dừng hoặc phát tiếp (Space trong khung Media)", action: onPause)
+                        help: item?.playback?.pausedAt == nil ? "Tạm dừng" : "Phát tiếp", action: onPause)
                 }
                 if let onRestart {
                     rowButton(systemImage: "arrow.counterclockwise", help: "Phát lại từ đầu", action: onRestart)
@@ -298,7 +316,13 @@ private struct LayerRow: View {
     @ViewBuilder private func detail(isOn: Bool) -> some View {
         Group {
             if let item {
-                if let playback = item.playback {
+                if let playback = item.playback, playback.pausedAt != nil {
+                    // Tạm dừng (T1.22): nhãn vàng, số giây còn lại đứng yên.
+                    HStack(spacing: 4) {
+                        Text(verbatim: "Tạm dừng").foregroundStyle(Palette.late)
+                        Text(verbatim: "\(item.text) · còn \(Self.clock(playback.progress(at: .now).remaining))")
+                    }
+                } else if let playback = item.playback {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         let remaining = playback.progress(at: context.date).remaining
                         Text(verbatim: "\(item.text) · còn \(Self.clock(remaining))")

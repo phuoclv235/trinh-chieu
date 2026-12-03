@@ -49,13 +49,16 @@ public struct ShowSnapshot: Sendable, Equatable {
     public var layerEndOverride: [LayerKind: EndAction]
     /// Lớp Nền, Lớp phủ có clip ghim đã phát hết lúc ghi (T1.19): mở lại không phát lại clip đó.
     public var endedLayers: Set<LayerKind>
+    /// Video ghim đang tạm dừng lúc ghi (T1.22): mở lại vẫn dừng đúng vị trí. Chỉ giữ mục đang dừng; mục đang chạy thì
+    /// video chạy lại như trước.
+    public var layerTransport: [LayerKind: LayerTransport]
 
     /// Trường của ``ShowState`` được khôi phục.
     public static let restoredFields: Set<String> = [
         "activePlanID", "selected", "live", "layers", "settings", "looks", "captions", "pinnedInput",
         "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers", "autoAdvance",
         "plannedStartEvent", "planResume", "layerEndOverride", "endedPlaybacks",
-        "stageMessage",
+        "stageMessage", "layerTransport",
     ]
     /// Trường của ``ShowState`` cố ý không khôi phục: mở lại luôn về mặc định.
     public static let notRestoredFields: Set<String> = [
@@ -93,6 +96,13 @@ public struct ShowSnapshot: Sendable, Equatable {
         stageMessage = state.stageMessage
         layerEndOverride = state.layerEndOverride
         endedLayers = Self.endedLayers(of: state)
+        var paused: [LayerKind: LayerTransport] = [:]
+        for layer in LayerKind.pinnable {
+            if let transport = state.transport(of: layer), transport.isPaused {
+                paused[layer] = transport
+            }
+        }
+        layerTransport = paused
     }
 
     /// Lớp có clip ghim mà lần phát đã nằm trong ``ShowState/endedPlaybacks``.
@@ -276,6 +286,7 @@ extension ShowSnapshot: Codable {
         case layerEndOverride
         case endedLayers
         case stageMessage
+        case layerTransport
     }
 
     /// Phần tử hỏng hoặc loại lạ (bản sau thêm) thì bỏ, phần còn lại vẫn đọc.
@@ -338,6 +349,8 @@ extension ShowSnapshot: Codable {
         layerEndOverride = Self.keyed((rawOverrides ?? [:]).compactMapValues(\.value), LayerKind.init(rawValue:))
         let ended = try container.decodeIfPresent([String].self, forKey: .endedLayers) ?? []
         endedLayers = Set(ended.compactMap(LayerKind.init(rawValue:)))
+        let rawTransport = try? container.decodeIfPresent([String: Lossy<LayerTransport>].self, forKey: .layerTransport)
+        layerTransport = Self.keyed(((rawTransport ?? nil) ?? [:]).compactMapValues(\.value), LayerKind.init(rawValue:))
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -371,6 +384,9 @@ extension ShowSnapshot: Codable {
         }
         if !endedLayers.isEmpty {
             try container.encode(endedLayers.map(\.rawValue).sorted(), forKey: .endedLayers)
+        }
+        if !layerTransport.isEmpty {
+            try container.encode(Self.raw(layerTransport), forKey: .layerTransport)
         }
     }
 
@@ -528,6 +544,15 @@ extension ShowSnapshot {
             if case .media? = state.layers[layer] {
                 state.layerEndOverride[layer] = action
             }
+        }
+        // Video đang tạm dừng (T1.22): lần phát dựng lại có mốc mới, nên gắn mốc dừng vào lần phát mới, cùng vị trí.
+        for (layer, transport) in layerTransport where transport.isPaused && LayerKind.pinnable.contains(layer) {
+            guard case .media(let id, let since)? = state.layers[layer] else {
+                continue
+            }
+            state.layerTransport[layer] = LayerTransport(
+                playbackID: SceneResolver.pinnedPlaybackID(id, since: since, layer: layer), startedAt: since,
+                offset: transport.safeOffset, isPaused: true)
         }
     }
 

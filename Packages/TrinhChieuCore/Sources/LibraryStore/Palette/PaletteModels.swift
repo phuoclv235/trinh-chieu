@@ -43,6 +43,10 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case stageTextSmaller
     case cycleStageZoom
     case clearStageMessage
+    /// Tạm dừng hoặc phát tiếp video ghim ở lớp Nền, Clip, Lớp phủ (T1.22).
+    case toggleBackgroundVideoPause
+    case toggleClipVideoPause
+    case toggleOverlayVideoPause
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]
