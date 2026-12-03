@@ -177,6 +177,8 @@ public actor CaptionSession {
     private var assembler: SentenceAssembler
     private var stabilizer: DraftStabilizer
     private var languages = LanguageTracker()
+    /// Ngôn ngữ của cụm gần nhất, làm quán tính cho người đang nói (``labelled(_:)``).
+    private var lastLanguage: CaptionLanguage?
     /// Lúc cụm chốt sớm gần nhất tới, và lúc câu đang mở nhận cụm đầu (thang giây của phiên).
     private var lastChunkAt: TimeInterval?
     private var openSince: TimeInterval?
@@ -287,6 +289,7 @@ public actor CaptionSession {
     /// căn cứ thì tiếng Việt.
     private func labelled(_ segment: TranscriptSegment) -> TranscriptSegment {
         var segment = segment
+        let labelledEnglish = segment.language == .english
         let tracked = languages.label(segment.text)
         if let clear = Self.clearLanguage(segment.text) {
             // Chữ rõ thì theo chữ: bộ nhận dạng gắn nhãn theo cả lời hay để trống, bộ theo dõi giữ ngôn ngữ câu trước
@@ -295,8 +298,41 @@ public actor CaptionSession {
         } else if segment.language == .undetermined {
             segment.language = Self.unmarkedEnglish(segment.text) ? .english : tracked ?? .vietnamese
         }
+        // Quán tính theo người đang nói: đang tiếng Việt thì cụm ngắn tiếng Anh (tên chương trình, tên tổ chức) vẫn
+        // thuộc câu tiếng Việt (Phuoc 2026-12-03: "người nói tiếng Việt phải nói cụm từ tiếng Anh như tên chương
+        // trình, hoặc tên tổ chức... thì lại bị nhảy sang bảng dịch kia"). Bấm Người nói mới thì bỏ quán tính.
+        // Nhãn tiếng Anh do bộ nhận dạng gắn thì giữ.
+        if segment.language == .english, !labelledEnglish, lastLanguage == .vietnamese,
+            !Self.switchesToEnglish(segment.text)
+        {
+            segment.language = .vietnamese
+        }
+        if segment.language == .vietnamese || segment.language == .english {
+            lastLanguage = segment.language
+        }
         return segment
     }
+
+    /// Cụm đủ căn cứ để đổi từ tiếng Việt sang tiếng Anh: dài từ ``LanguageTracker/decisiveWords`` từ, hoặc có ít nhất
+    /// hai từ chức năng tiếng Anh. Từ viết hoa giữa cụm là tên riêng, không tính (từ đầu cụm viết hoa vì đầu câu thì
+    /// vẫn tính); danh xưng thường nằm trong tên (Church, God, Lord…) cũng không tính. "Global Leadership Summit",
+    /// "Church of God" không đổi; "I will speak in", "Thank you" thì đổi.
+    static func switchesToEnglish(_ text: String) -> Bool {
+        let words = text.split(whereSeparator: \.isWhitespace).map { $0.filter(\.isLetter) }.filter { !$0.isEmpty }
+        if words.count >= LanguageTracker.decisiveWords { return true }
+        var evidence = 0
+        for (index, word) in words.enumerated() {
+            let lower = word.lowercased()
+            guard index == 0 || word == "I" || word.first?.isLowercase == true, !nameWords.contains(lower) else {
+                continue
+            }
+            if LanguageGuesser.englishFunctionWords.contains(lower) { evidence += 1 }
+        }
+        return evidence >= 2
+    }
+
+    /// Từ hay nằm trong tên Hội Thánh, tổ chức, chương trình: không làm căn cứ đổi sang tiếng Anh.
+    static let nameWords: Set<String> = ["church", "god", "lord", "jesus", "christ", "word", "people", "life", "love"]
 
     /// Lời chưa có nhãn, từ hai từ có chữ trở lên mà không từ nào mang dấu tiếng Việt: tiếng Anh. Bộ nhận dạng viết tiếng
     /// Việt có dấu đầy đủ, nên câu Việt hầu như luôn có từ mang dấu (thử trên Mac 2026-12-03: mọi đoạn đều "und", câu
@@ -608,6 +644,7 @@ public actor CaptionSession {
     /// Câu đang dịch, phụ đề trên màn giữ nguyên. Hai chiều thì mỗi ngôn ngữ vốn đã có ngữ cảnh riêng.
     public func newSpeaker() {
         history = [:]
+        lastLanguage = nil
     }
 
     /// Xoá khung, hàng chờ, ngữ cảnh; huỷ lời gọi dịch đang chạy. Số liệu thống kê giữ nguyên.
@@ -616,6 +653,7 @@ public actor CaptionSession {
         composer = CaptionComposer(layout: configuration.layout, glossary: glossary)
         assembler = SentenceAssembler(limits: configuration.limits, glossary: glossary, detector: detector)
         languages = LanguageTracker()
+        lastLanguage = nil
         lastChunkAt = nil
         openSince = nil
         referenceTails = [:]

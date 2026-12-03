@@ -73,7 +73,13 @@ struct LookStrip: View {
                 }
             }
         } label: {
-            Text(verbatim: "Chọn cảnh")
+            // Biểu tượng tick cho dễ thấy: cột phải hẹp, chữ trơn dễ bị bỏ qua (Phuoc 2026-12-03).
+            Label {
+                Text(verbatim: "Chọn cảnh")
+            } icon: {
+                Image(systemName: "checklist")
+            }
+            .labelStyle(.titleAndIcon)
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)

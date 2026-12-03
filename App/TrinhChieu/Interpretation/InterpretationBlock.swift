@@ -36,7 +36,9 @@ struct InterpretationBlock: View {
             } label: {
                 Text(verbatim: "Chiều dịch")
             }
-            .pickerStyle(.segmented)
+            // Menu chứ không phải nút chia đoạn: ba chiều dịch dài hơn cột phải hẹp, nút chia đoạn không co lại được
+            // và đẩy cả cột tràn ra ngoài cửa sổ (Phuoc 2026-12-03).
+            .pickerStyle(.menu)
             .labelsHidden()
             .help(Text(verbatim: "Đổi chiều khi đang dịch thì Hệ thống nối lại ngay"))
             HStack(spacing: 8) {
