@@ -121,3 +121,64 @@ struct TextTemplatesSection: View {
         environment.settings.value.textTemplates.removeAll { $0.id == template.id }
     }
 }
+
+/// Menu "Mẫu chữ" cho cả bài: áp một mẫu cho mọi ô lời chính (ô mẫu Lời) của bài. Có ở đầu trình soạn và khi chuột
+/// phải tiêu đề lưới trang ở màn Trực tiếp (Phuoc 2026-12-03).
+struct TextTemplateMenu: View {
+    let presentationID: UUID
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let templates = environment.settings.value.textTemplates
+        Menu {
+            if templates.isEmpty {
+                Text(verbatim: "Chưa có mẫu: chọn một ô chữ trong trình soạn, bấm Lưu mẫu")
+            }
+            ForEach(templates) { template in
+                Button {
+                    environment.applyTextTemplateToBody(template, presentationID: presentationID)
+                } label: {
+                    Text(verbatim: template.name)
+                }
+            }
+        } label: {
+            Label {
+                Text(verbatim: "Mẫu chữ")
+            } icon: {
+                Image(systemName: "textformat")
+            }
+        }
+        .help(Text(verbatim: "Áp mẫu chữ cho lời của cả bài"))
+    }
+}
+
+extension AppEnvironment {
+    /// Áp `template` cho mọi ô chữ gắn ô mẫu Lời (`.body`) của bài. Bài đang mở trong trình soạn thì đi qua trình soạn
+    /// (hoàn tác được, theo công tắc Live); không thì lưu thẳng vào thư viện.
+    func applyTextTemplateToBody(_ template: TextTemplate, presentationID: UUID) {
+        guard let stored = library?.presentations[presentationID], let theme = content?.theme(stored.themeID) else {
+            return
+        }
+        let change: (inout Presentation) -> Void = { presentation in
+            let slideIDs = presentation.groups.flatMap(\.slides).map(\.id)
+            for slideID in slideIDs {
+                presentation.updateSlide(slideID) { slide in
+                    for index in slide.elements.indices {
+                        guard case .text(var element) = slide.elements[index], element.slot == .body else { continue }
+                        let override = TextStyleOverride(
+                            matching: template.style, base: element.baseSlot(in: theme).style)
+                        element.style = override.isEmpty ? nil : override
+                        slide.elements[index] = .text(element)
+                    }
+                }
+            }
+        }
+        if presentationEditing.editor?.document.id == presentationID {
+            editPresentation("Áp mẫu chữ \(template.name)", change)
+        } else {
+            var updated = stored
+            change(&updated)
+            library?.save(updated)
+        }
+    }
+}

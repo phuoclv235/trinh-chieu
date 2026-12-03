@@ -131,6 +131,7 @@ struct SourceHeader: View {
                 } label: {
                     Text(verbatim: "Sửa bài hát…")
                 }
+                TextTemplateMenu(presentationID: presentationID)
             }
         }
     }

@@ -88,6 +88,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-03 | "Có nút off Live" (trong cửa sổ sửa bài hát) | Cùng PR: công tắc "Live bật/tắt" trên thanh Soạn thảo. Tắt: sửa bài đang chiếu thì bản sửa giữ lại, màn không đổi, thanh hiện "Chưa lên màn"; bật lại hoặc "Lên màn" thì lưu và màn đổi theo. Bài không đang chiếu vẫn lưu ngay; đổi sang bài khác thì bản giữ được lưu (không mất) |
 | 2026-12-03 | "Chưa có đưa clip vào rundown chương trình và cue scene được" | Cùng PR #134: thẻ khung Media chuột phải "Thêm vào chương trình", kéo thẻ thả vào Chương trình cũng được. Mục media có sẵn "Cảnh khi vào mục" (chuột phải) để đổi cảnh cùng lúc. Chờ Phuoc chọn: mục media chiếu ở lớp Clip/Nền/Lớp phủ (cần thêm trường vào định dạng chương trình) |
 | 2026-12-03 | "Chưa có cho tick chọn scene hiện trên giao diện nên bị dài và rối" | Nút tick "Chọn cảnh" (có từ #122) nằm ở mép phải dòng tiêu đề Cảnh nên bị cắt mất khi cột phải tràn; #134 sửa cột tràn, nút có thêm biểu tượng tick cho dễ thấy. Dải Cảnh là chỗ duy nhất liệt kê cảnh ở màn Trực tiếp |
+| 2026-12-03 | "Chưa thấy template text" | Mẫu chữ (#119) chỉ hiện ở cuối thẻ Chữ khi đã chọn một ô chữ trong Soạn thảo. Cùng PR #134: đưa lên đầu thẻ Chữ; thêm menu "Mẫu chữ" ở đầu trình soạn (cạnh tên bài) và khi chuột phải tiêu đề lưới trang ở màn Trực tiếp, áp cho lời của cả bài |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
