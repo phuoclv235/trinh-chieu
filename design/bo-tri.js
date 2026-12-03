@@ -129,6 +129,8 @@
     document.body.append(trHost);
     clockBlock.remove();
     band.append(mainBlock, layersBlock(), looksBlock(), stageBlock, zoomCell, trCell);
+    // Bản 6: Phiên dịch mặc định gập; tự mở khi bật dịch (mẫu: bấm vào thanh để mở).
+    if (q.get("tr") !== "open") trCell.classList.add("is-collapsed");
     $("#cols").before(band);
     // Nút điều khiển video ngay trên ô lớp đang phát video
     const addTransport = () => {
