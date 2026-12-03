@@ -571,11 +571,13 @@ struct ColumnFilter {
 
     mutating func apply(_ frame: CaptionFrameSnapshot) -> CaptionFrameSnapshot {
         let vietnamese = frame.lines(for: "vi")
-        let english = frame.lines(for: "en")
+        // Dòng tiếng Việt lọt vào cột tiếng Anh (thử trên Mac 2026-12-03: lời gốc nhận nhầm ngôn ngữ): bỏ.
+        let english = frame.lines(for: "en").filter { !ClaudeTranslator.isMostlyVietnamese($0) }
         if english.last != nil, english.last != last["en"]?.last { active = "en" }
         if vietnamese.last != nil, vietnamese.last != last["vi"]?.last { active = "vi" }
         last = ["vi": vietnamese, "en": english]
         var lines = frame.lines
+        lines["en"] = lines["en"]?.filter { !ClaudeTranslator.isMostlyVietnamese($0) }
         switch active {
         case "en": lines["vi"] = []
         case "vi": lines["en"] = []

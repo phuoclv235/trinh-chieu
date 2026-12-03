@@ -103,5 +103,11 @@ struct CaptionSessionGroupingTests {
         #expect(ClaudeTranslator.tidied("Chủ đề hôm nay.", target: .vietnamese) == "Chủ đề hôm nay.")
         #expect(
             ClaudeTranslator.tidied("God is good. All the time.", target: .english) == "God is good. All the time.")
+        // Câu Việt có từ không dấu vẫn bị bỏ khỏi bản tiếng Anh; toàn tiếng Việt thì ra rỗng.
+        #expect(
+            ClaudeTranslator.tidied("Praise the Lord. Chúa ban cho con bình an.", target: .english)
+                == "Praise the Lord.")
+        #expect(ClaudeTranslator.tidied("Chúa ban cho con bình an.", target: .english).isEmpty)
+        #expect(ClaudeTranslator.isMostlyVietnamese("Răng là một") && !ClaudeTranslator.isMostlyVietnamese("Amen."))
     }
 }
