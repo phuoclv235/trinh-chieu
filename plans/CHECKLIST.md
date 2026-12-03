@@ -88,6 +88,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-03 | "Còn màn preview Zoom thì sao" | Trước đây màn Trực tiếp không có khung xem trước Zoom. T1.20 thêm ô Zoom ở dải màn hình: công tắc Nhận về (hình cửa sổ Zoom, dùng chung lần chụp) và Gửi đi (hình Cửa sổ phát); PR 6 của T1.20 |
 | 2026-12-03 | "Ưu tiên màn hình preview LED to đủ xem" | T1.20: khung LED là khung lớn nhất của dải (440 × 248 ở 1920), Màn hình nhắc và Zoom thành hai khung nhỏ xếp chồng; mép dưới dải kéo được để khung LED lớn nhỏ, bấm đúp phóng khung LED cả dải |
 | 2026-12-03 | "Các phần Media như hình, clip, Bg, audio nên có chia playlist để tiện quản lý" | T1.21 Danh sách phát cho khung Media: cột danh sách bên trái khung Media thay hàng chip nhóm, có thứ tự, lớp mặc định theo danh sách (Nền, Clip, Lớp phủ, Âm thanh), phát tiếp hoặc lặp cả danh sách; nhóm cũ tự chuyển. Lưu trong thư viện (khuyến nghị, chờ Phuoc xác nhận ở mục 6). [đặc tả](giai-doan-1b/T1.21-danh-sach-phat-media.md) |
+| 2026-12-03 | "Tôi nhầm, mặc định khung chương trình cao hơn. Giao diện hiện tại tối ưu nhất chưa? Đã đưa những nút cần thiết ra để thao tác nhanh chưa? Có trực quan dễ sử dụng và đủ thoáng chưa? Hãy tự phản biện và đề xuất sửa đổi" | T1.20 bản 2: mặc định Chương trình cao hơn; tám chỗ tự phản biện (đặc tả mục 3.0): bỏ thẻ ở 1920, Màn hình nhắc và Zoom có nút ngay dưới khung, nút Tạm dừng và Phát lại trên ô lớp, nút Trước và Kế tiếp ở chân lưới, ba nhóm ô, trả nút Xoá tất cả, gọn đầu khung Media |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -257,7 +258,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 
 Không việc nào chặn chuỗi Linux.
 
-- [x] Chọn phương án sắp xếp màn Trực tiếp (T1.20): **B Tường màn hình** (Phuoc 2026-12-03), cột trái bấm phần nào phần đó cao lên, mặc định Bài hát cao hơn
+- [x] Chọn phương án sắp xếp màn Trực tiếp (T1.20): **B Tường màn hình** (Phuoc 2026-12-03), cột trái bấm phần nào phần đó cao lên, mặc định Chương trình cao hơn (Phuoc sửa lại cùng ngày)
 - [ ] Chọn cách chống crash: A + C (lưu trạng thái, tự mở lại, Màn chắn giữ khung cuối; khuyến nghị) hay B (tách tiến trình dựng hình ngay). Không chặn TR.1, TR.2
 - [x] Chọn bố trí khung Media: **A** (Phuoc 2026-12-02), kèm co giãn bề rộng các khung. Ba đề xuất thêm của mẫu (PNG trong suốt mặc định lên Lớp phủ; dải lớp thay Luồng tín hiệu khi cột phải hẹp; nền ghim tự nhả khi sang mục có nền riêng) Phuoc không phản đối: làm theo khuyến nghị, đổi được nếu Phuoc nói khác
 - [ ] Xem mẫu bổ sung cho nút "Thêm lớp" và mục "Bộ lọc" khi có (chỉ chặn phần giao diện của TB.3 PR 3)

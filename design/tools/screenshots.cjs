@@ -99,7 +99,7 @@ const SHOTS = [
   // Sắp xếp lại màn Trực tiếp (2026-12-03): a Cột phát, b Tường màn hình, c Ngăn dưới
   { file: "live", name: "live-bo-tri-a", state: "tr-listening", query: "layout=a&bt=a" },
   { file: "live", name: "live-bo-tri-b", state: "tr-listening", query: "layout=a&bt=b" },
-  { file: "live", name: "live-bo-tri-b-chuong-trinh", state: "tr-listening", query: "layout=a&bt=b&focus=plan", sizes: [MAC[2]] },
+  { file: "live", name: "live-bo-tri-b-thu-vien", state: "tr-listening", query: "layout=a&bt=b&focus=lib", sizes: [MAC[2]] },
   { file: "live", name: "live-bo-tri-c", state: "tr-listening", query: "layout=a&bt=c", sizes: [MAC[0], MAC[2]] },
   // TZ.3: Nguồn Zoom
   { file: "zoom-source", name: "zoom-source-chon", sizes: [MAC[0]] },

@@ -87,9 +87,6 @@
     toolbarClock();
     const band = html(`<div class="bt-band"></div>`);
     stageBlock.classList.add("bt-stagecell");
-    const cue = html(`<div class="block"><div class="bt-cue" style="margin-top:0"><span>Đếm ngược</span><b>05:00</b><button class="btn btn--sm">Bắt đầu</button><button class="btn btn--sm btn--quiet">Đặt lại</button></div>` +
-      `<div class="bt-cue bt-cue--msg"><input value="" placeholder="Thông báo cho người đứng bục…" aria-label="Thông báo lên màn hình nhắc"><button class="btn btn--sm">Gửi</button></div>` +
-      `<div class="bt-cue bt-cue--msg"><span>Hình Zoom trên màn nhắc</span><button class="btn btn--sm">Tắt</button></div></div>`);
     // Ô màn hình Zoom: Nhận về (hình cửa sổ Zoom đang bắt) hoặc Gửi đi (hình Cửa sổ phát, camera ảo đang đưa lên Zoom)
     const face = (c) => `<i style="background:${c}"><svg viewBox="0 0 32 18" aria-hidden="true"><circle cx="16" cy="7" r="3.2"/><path d="M9 18c0-4 3-6 7-6s7 2 7 6z"/></svg></i>`;
     const zoomCell = html(`<div class="block bt-zoomcell"><div class="preview"><div class="preview__head"><i class="lamp is-ok"></i><span class="preview__name">Zoom</span>` +
@@ -104,14 +101,35 @@
       zoomCell.querySelector(".bt-zoomin").hidden = out; zoomCell.querySelector(".bt-zoomout").hidden = !out;
       zoomCell.querySelector(".preview__badge").textContent = out ? "Cửa sổ phát · 30 khung/giây" : "5 khung/giây";
     });
-    // Khung LED là khung lớn nhất của dải (Phuoc 2026-12-03); Màn nhắc và Zoom là hai khung nhỏ xếp chồng bên cạnh
+    // Bản 2 (sau tự phản biện 2026-12-03): ba nhóm đọc từ trái sang phải, không còn thẻ ẩn nội dung ở 1920.
+    // Nhóm LED: khung LED lớn, Lớp (kèm nút điều khiển video), Cảnh. Nhóm đầu ra phụ: Màn nhắc, Zoom. Rồi Phiên dịch.
     mainBlock.classList.add("bt-maincell");
-    const minis = html(`<div class="bt-minis"></div>`);
-    minis.append(stageBlock, zoomCell);
-    band.append(mainBlock, minis, layersBlock(), looksBlock(), tools([["tr", "Phiên dịch", "is-ok", trHost], ["stage", "Màn nhắc", "", cue], ["clock", "Đồng hồ", "", clockBlock]], "tr"));
+    stageBlock.classList.add("bt-side");
+    zoomCell.classList.add("bt-side");
+    stageBlock.insertAdjacentHTML("beforeend",
+      `<div class="bt-cue bt-cue--count"><b data-tip="Đếm ngược trên màn hình nhắc. Bấm để đặt phút giây">05:00</b><button class="btn btn--sm">Bắt đầu đếm</button><button class="ibtn ibtn--sm" aria-label="Đặt lại" data-tip="Đặt lại" data-icon="undo"></button></div>` +
+      `<div class="bt-cue bt-cue--msg"><input value="" placeholder="Thông báo cho người đứng bục…" aria-label="Thông báo lên màn hình nhắc"><button class="btn btn--sm">Gửi</button></div>`);
+    zoomCell.insertAdjacentHTML("beforeend",
+      `<div class="bt-cue bt-cue--two"><button class="btn btn--sm" data-tip="Đưa hình Zoom lên LED">Lên LED<span class="kbd">F5</span></button><button class="btn btn--sm" data-tip="Đưa hình Zoom lên màn hình nhắc" data-kbd="⌃⌘Z">Lên màn nhắc</button></div>`);
+    const trCell = html(`<div class="bt-trcell"></div>`);
+    trCell.append(trHost);
+    clockBlock.remove();
+    band.append(mainBlock, layersBlock(), looksBlock(), stageBlock, zoomCell, trCell);
     $("#cols").before(band);
+    // Nút điều khiển video ngay trên ô lớp đang phát video
+    const addTransport = () => {
+      const t = bar.querySelector('[data-cell="bg"][style*="--p"] .lcell__tools');
+      if (!t || t.querySelector("[data-tr]")) return;
+      t.insertAdjacentHTML("afterbegin", `<button class="ibtn ibtn--sm ibtn--bare" data-tr aria-label="Tạm dừng" data-tip="Tạm dừng video" data-icon="pause"></button><button class="ibtn ibtn--sm ibtn--bare" data-tr aria-label="Phát lại từ đầu" data-tip="Phát lại từ đầu" data-icon="undo"></button>`);
+      TC.fill(t);
+    };
+    new MutationObserver(addTransport).observe(bar, { childList: true });
+    addTransport();
+    // Nút sang trang ở chân lưới, cạnh chỗ con trỏ đang làm việc
+    $(".grid-foot").insertAdjacentHTML("afterbegin", `<span class="bt-nav"><button class="btn btn--sm" data-tip="Trang trước" data-kbd="←">‹ Trước</button><button class="btn btn--sm btn--primary" data-tip="Trang kế tiếp" data-kbd="Space">Kế tiếp ›<span class="kbd">Space</span></button></span>`);
+    const seg = $("#layout-seg"); if (seg) seg.hidden = true;
     // Khung Media: cột danh sách phát (Phuoc 2026-12-03: "nên có chia playlist để tiện quản lý")
-    const LISTS = [["Tất cả", "", 18], ["Hay dùng", "⌃1–9", 9], null, ["Nền thờ phượng", "Nền", 6, 1], ["Clip Mùa Vọng", "Clip", 4], ["Thông báo tuần này", "Lớp phủ", 3], ["Nhạc trước giờ nhóm", "Âm thanh", 5], ["Hình buổi nhóm 30/11", "", 12]];
+    const LISTS = [["Tất cả", "", 18, 1], ["Hay dùng", "⌃1–9", 9], null, ["Nền thờ phượng", "Nền", 6], ["Clip Mùa Vọng", "Clip", 4], ["Thông báo tuần này", "Lớp phủ", 3], ["Nhạc trước giờ nhóm", "Âm thanh", 5], ["Hình buổi nhóm 30/11", "", 12]];
     const lists = html(`<aside class="bt-lists" aria-label="Danh sách phát">` + LISTS.map((l) => l === null ? `<div class="bt-lists__label">Danh sách phát</div>` :
       `<button class="bt-list${l[3] ? " is-selected" : ""}" title="${l[0]}"><span class="bt-list__name">${l[0]}</span><span class="bt-list__meta">${l[1] ? `<em>${l[1]}</em>` : ""}<b>${l[2]}</b></span></button>`).join("") +
       `<button class="bt-list bt-list--add">+ Danh sách mới</button></aside>`);
@@ -125,9 +143,10 @@
     const focus = (el) => parts.forEach((x) => x.classList.toggle("bt-focus", x === el));
     parts.forEach((x) => x.addEventListener("pointerdown", () => focus(x), true));
     parts.forEach((x) => x.addEventListener("focusin", () => focus(x)));
-    focus(new URLSearchParams(location.search).get("focus") === "plan" ? parts[0] : parts[1]);
+    focus(new URLSearchParams(location.search).get("focus") === "lib" ? parts[1] : parts[0]);
     const liveRow = $("#plan .is-live, #plan .is-selected, #plan [aria-current]");
-    if (liveRow) setTimeout(() => liveRow.scrollIntoView({ block: "center" }), 0);
+    const sc = liveRow && liveRow.closest(".panel__body");
+    if (sc) setTimeout(() => { sc.scrollTop = liveRow.offsetTop - sc.offsetTop - sc.clientHeight / 2 + liveRow.offsetHeight / 2; }, 0);
   }
   if (bt === "c") {
     // Ngăn dưới: cột phải chỉ còn hai màn và lớp; Cảnh và Phiên dịch nằm ngang dưới lưới
