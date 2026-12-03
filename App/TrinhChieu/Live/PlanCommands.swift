@@ -166,6 +166,14 @@ extension AppEnvironment {
         }
     }
 
+    /// Cảnh đầu ra chính khi vào mục; `nil` là giữ cảnh đang chiếu.
+    func setPlanItemLook(_ lookID: UUID?, for id: UUID) {
+        editPlan("Đổi cảnh của mục") { plan in
+            guard let index = plan.items.firstIndex(where: { $0.id == id }) else { return }
+            plan.items[index].lookID = lookID
+        }
+    }
+
     /// Giờ bắt đầu "HH:mm"; trả `false` khi sai dạng.
     @discardableResult func setPlannedStart(_ text: String) -> Bool {
         guard let stored = PlanSchedule.storedClock(text) else { return false }

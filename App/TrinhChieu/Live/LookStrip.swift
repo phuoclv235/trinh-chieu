@@ -3,7 +3,8 @@ import CoreModel
 import SwiftUI
 
 /// Dải nút Cảnh ở cột phải của chế độ Trực tiếp: bấm một nút là LED đổi cảnh ngay; chín cảnh đầu có `⌃⌥1` đến `⌃⌥9`.
-/// Chuột phải trên nút để nhân bản, đổi tên, xoá hoặc mở trình soạn cảnh.
+/// Chuột phải trên nút để nhân bản, đổi tên, xoá, ẩn hoặc mở trình soạn cảnh. Nút "Chọn cảnh" tick các cảnh hiện trên
+/// dải; cảnh đang lên LED mà đã ẩn vẫn hiện cuối dải (không số) để bạn luôn thấy màn đang chiếu.
 struct LookStrip: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.openWindow) private var openWindow
@@ -11,12 +12,15 @@ struct LookStrip: View {
     private let columns = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
 
     var body: some View {
-        let looks = environment.availableLooks(for: .program)
+        let all = environment.availableLooks(for: .program)
+        let shown = environment.stripLooks()
         let current = environment.currentLookID(for: .program)
+        let extra = shown.contains { $0.id == current } ? [] : all.filter { $0.id == current }
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text(verbatim: "Cảnh").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
                 Spacer(minLength: 8)
+                visibilityMenu(all)
                 Button {
                     openWindow(id: OutputLookEditorWindow.windowID)
                 } label: {
@@ -26,9 +30,9 @@ struct LookStrip: View {
                 .help(Text(verbatim: "Mở trình soạn cảnh (⌥⌘L)"))
             }
             LazyVGrid(columns: columns, alignment: .leading, spacing: 6) {
-                ForEach(Array(looks.enumerated()), id: \.element.id) { index, look in
+                ForEach(Array((shown + extra).enumerated()), id: \.element.id) { index, look in
                     LookChip(
-                        look: look, number: index < 9 ? index + 1 : nil, isOnAir: look.id == current,
+                        look: look, number: index < min(9, shown.count) ? index + 1 : nil, isOnAir: look.id == current,
                         select: { environment.setOutputLook(.program, lookID: look.id) },
                         edit: {
                             environment.setOutputLook(.program, lookID: look.id)
@@ -36,12 +40,46 @@ struct LookStrip: View {
                         },
                         duplicate: { environment.duplicateLook(look) },
                         rename: { rename(look) },
+                        hide: { environment.setLookOnStrip(look.id, visible: false) },
                         delete: { delete(look) })
                 }
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+    }
+
+    /// Tick các cảnh hiện trên dải; phím `⌃⌥1` đến `⌃⌥9` theo thứ tự các cảnh đã tick.
+    private func visibilityMenu(_ looks: [OutputLook]) -> some View {
+        let hidden = environment.settings.value.hiddenStripLooks
+        return Menu {
+            ForEach(looks) { look in
+                Toggle(
+                    isOn: Binding(
+                        get: { !hidden.contains(look.id) },
+                        set: { environment.setLookOnStrip(look.id, visible: $0) }
+                    )
+                ) {
+                    Text(verbatim: look.name)
+                }
+            }
+            if !hidden.isEmpty {
+                Divider()
+                Button {
+                    environment.settings.value.hiddenStripLooks = []
+                } label: {
+                    Text(verbatim: "Hiện tất cả")
+                }
+            }
+        } label: {
+            Text(verbatim: "Chọn cảnh")
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .font(Typography.control)
+        .foregroundStyle(Palette.text2)
+        .help(Text(verbatim: "Tick các cảnh hiện trên dải này"))
     }
 
     private func rename(_ look: OutputLook) {
@@ -83,6 +121,7 @@ private struct LookChip: View {
     let edit: () -> Void
     let duplicate: () -> Void
     let rename: () -> Void
+    let hide: () -> Void
     let delete: () -> Void
 
     @State private var isHovered = false
@@ -125,6 +164,7 @@ private struct LookChip: View {
         .contextMenu {
             Button(action: edit) { Text(verbatim: "Sửa trong trình soạn cảnh") }
             Button(action: duplicate) { Text(verbatim: "Nhân bản") }
+            Button(action: hide) { Text(verbatim: "Ẩn khỏi dải Cảnh") }
             if !look.builtIn {
                 Button(action: rename) { Text(verbatim: "Đổi tên…") }
                 Divider()

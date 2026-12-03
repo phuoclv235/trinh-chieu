@@ -14,6 +14,10 @@ public enum LookComponent: Sendable, Hashable, Codable {
     case input(InputSourceID)
     /// Nơi Lớp phủ của chế độ Trực tiếp hiện ra (T1.17, TB.3). Bố cục không có vùng này thì lớp phủ phủ kín khung vẽ.
     case foreground
+    /// Nơi lớp Clip của chế độ Trực tiếp hiện ra (2026-12-03): trên chữ, dưới lớp phủ. Nhân bản được (clip nhỏ rõ phía
+    /// trên, chính clip đó phủ kín làm tối, làm mờ phía dưới; dùng chung một lần giải mã). Bố cục không có vùng này
+    /// thì clip phủ kín khung vẽ trên nền đen.
+    case clip
     /// Ảnh cố định trong thư viện: logo, khung trang trí, ảnh PNG nền trong suốt (TB.3).
     case image(MediaID)
     /// Mảng màu: tấm nền sau chữ hoặc phụ đề (TB.3).
@@ -25,7 +29,7 @@ public enum LookComponent: Sendable, Hashable, Codable {
     /// Cách đặt mặc định: trang chiếu, lớp phủ, ảnh nằm trọn trong vùng; nền, nguồn vào, mảng màu phủ kín vùng.
     public var defaultFit: ContentFit {
         switch self {
-        case .slide, .captions, .foreground, .image:
+        case .slide, .captions, .foreground, .clip, .image:
             return .fit
         case .background, .input, .color:
             return .fill
@@ -36,7 +40,7 @@ public enum LookComponent: Sendable, Hashable, Codable {
     /// nhiều lần.
     public var isSingleRole: Bool {
         switch self {
-        case .background, .slide, .captions, .foreground:
+        case .background, .slide, .captions, .foreground, .clip:
             return true
         case .input, .image, .color:
             return false
@@ -47,7 +51,7 @@ public enum LookComponent: Sendable, Hashable, Codable {
     /// phía dưới; mọi vùng dùng chung một lần giải mã), nguồn vào, ảnh, mảng màu. Trang chiếu, phụ đề, lớp phủ chỉ một.
     public var allowsCopies: Bool {
         switch self {
-        case .background, .input, .image, .color:
+        case .background, .clip, .input, .image, .color:
             return true
         case .slide, .captions, .foreground:
             return false
@@ -72,6 +76,7 @@ public enum LookComponent: Sendable, Hashable, Codable {
         case captions
         case input
         case foreground
+        case clip
         case image
         case color
     }
@@ -89,6 +94,8 @@ public enum LookComponent: Sendable, Hashable, Codable {
             self = .input(try container.decode(InputSourceID.self, forKey: .source))
         case .foreground:
             self = .foreground
+        case .clip:
+            self = .clip
         case .image:
             self = .image(try container.decode(MediaID.self, forKey: .media))
         case .color:
@@ -110,6 +117,8 @@ public enum LookComponent: Sendable, Hashable, Codable {
             try container.encode(source, forKey: .source)
         case .foreground:
             try container.encode(Kind.foreground, forKey: .type)
+        case .clip:
+            try container.encode(Kind.clip, forKey: .type)
         case .image(let media):
             try container.encode(Kind.image, forKey: .type)
             try container.encode(media, forKey: .media)

@@ -49,10 +49,14 @@ public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
     /// Khi tới giờ bắt đầu của chương trình mà mục này đang chiếu (TD.6). Thiếu là mục thường. Trường tuỳ chọn:
     /// tệp cũ đọc và ghi lại y nguyên; giá trị lạ (bản Hệ thống mới hơn ghi) đọc thành `nil`.
     public var atPlannedStart: PlannedStartBehavior?
+    /// Cảnh đầu ra chính khi vào mục (Phuoc 2026-12-02). Thiếu là giữ cảnh đang chiếu. Trường tuỳ chọn: tệp cũ
+    /// đọc và ghi lại y nguyên.
+    public var lookID: UUID?
 
     public init(
         id: UUID = UUID(), presentationID: UUID, arrangementID: UUID? = nil, themeID: UUID? = nil,
-        plannedDuration: Double? = nil, audio: PlanItemAudio? = nil, atPlannedStart: PlannedStartBehavior? = nil
+        plannedDuration: Double? = nil, audio: PlanItemAudio? = nil, atPlannedStart: PlannedStartBehavior? = nil,
+        lookID: UUID? = nil
     ) {
         self.id = id
         self.presentationID = presentationID
@@ -61,6 +65,7 @@ public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
         self.plannedDuration = plannedDuration
         self.audio = audio
         self.atPlannedStart = atPlannedStart
+        self.lookID = lookID
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -71,6 +76,7 @@ public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
         case plannedDuration
         case audio
         case atPlannedStart
+        case lookID
     }
 
     public init(from decoder: any Decoder) throws {
@@ -82,6 +88,7 @@ public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
         plannedDuration = try container.decodeIfPresent(Double.self, forKey: .plannedDuration)
         audio = try container.decodeIfPresent(PlanItemAudio.self, forKey: .audio)
         atPlannedStart = (try? container.decodeIfPresent(PlannedStartBehavior.self, forKey: .atPlannedStart)) ?? nil
+        lookID = (try? container.decodeIfPresent(UUID.self, forKey: .lookID)) ?? nil
     }
 }
 
@@ -96,10 +103,12 @@ public struct PlanScriptureItem: Sendable, Hashable, Codable, Identifiable {
     public var plannedDuration: Double?
     /// Nhạc của mục (T1.18). Thiếu là không có nhạc.
     public var audio: PlanItemAudio?
+    /// Cảnh đầu ra chính khi vào mục. Thiếu là giữ cảnh đang chiếu.
+    public var lookID: UUID?
 
     public init(
         id: UUID = UUID(), reference: String, translation: String, themeID: UUID? = nil,
-        plannedDuration: Double? = nil, audio: PlanItemAudio? = nil
+        plannedDuration: Double? = nil, audio: PlanItemAudio? = nil, lookID: UUID? = nil
     ) {
         self.id = id
         self.reference = reference
@@ -107,6 +116,7 @@ public struct PlanScriptureItem: Sendable, Hashable, Codable, Identifiable {
         self.themeID = themeID
         self.plannedDuration = plannedDuration
         self.audio = audio
+        self.lookID = lookID
     }
 }
 
@@ -117,12 +127,18 @@ public struct PlanMediaItem: Sendable, Hashable, Codable, Identifiable {
     public var plannedDuration: Double?
     /// Nhạc của mục (T1.18). Thiếu là không có nhạc.
     public var audio: PlanItemAudio?
+    /// Cảnh đầu ra chính khi vào mục. Thiếu là giữ cảnh đang chiếu.
+    public var lookID: UUID?
 
-    public init(id: UUID = UUID(), mediaID: MediaID, plannedDuration: Double? = nil, audio: PlanItemAudio? = nil) {
+    public init(
+        id: UUID = UUID(), mediaID: MediaID, plannedDuration: Double? = nil, audio: PlanItemAudio? = nil,
+        lookID: UUID? = nil
+    ) {
         self.id = id
         self.mediaID = mediaID
         self.plannedDuration = plannedDuration
         self.audio = audio
+        self.lookID = lookID
     }
 }
 
@@ -189,6 +205,37 @@ public enum ServicePlanItem: Sendable, Hashable, Codable, Identifiable {
             return item.audio
         case .header, .note:
             return nil
+        }
+    }
+
+    /// Cảnh đầu ra chính khi vào mục; `nil` là giữ cảnh đang chiếu. `header` và `note` không mang cảnh.
+    public var lookID: UUID? {
+        get {
+            switch self {
+            case .presentation(let item):
+                return item.lookID
+            case .scripture(let item):
+                return item.lookID
+            case .media(let item):
+                return item.lookID
+            case .header, .note:
+                return nil
+            }
+        }
+        set {
+            switch self {
+            case .presentation(var item):
+                item.lookID = newValue
+                self = .presentation(item)
+            case .scripture(var item):
+                item.lookID = newValue
+                self = .scripture(item)
+            case .media(var item):
+                item.lookID = newValue
+                self = .media(item)
+            case .header, .note:
+                break
+            }
         }
     }
 

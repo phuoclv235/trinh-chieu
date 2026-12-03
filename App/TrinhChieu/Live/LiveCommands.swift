@@ -162,6 +162,7 @@ extension AppEnvironment {
         case .delete: return deleteSelectedPlanItem()
         case .toggleZoomSource: Task { await toggleZoomSource() }
         case .clearOverlay: clearOverlay()
+        case .clearClip: clearClip()
         case .unpinBackground: unpinBackground()
         case .quickSlot(let index): runQuickSlot(index)
         case .toggleMediaPanel: return false

@@ -10,6 +10,7 @@ extension AppEnvironment {
         guard let state = show?.state else { return false }
         switch target {
         case .background where state.backgroundOverride == id: return true
+        case .clip where state.clipMedia == id: return true
         case .overlay where state.overlayMedia == id: return true
         default: break
         }
@@ -20,6 +21,12 @@ extension AppEnvironment {
     @discardableResult func clearOverlay() -> Bool {
         guard show?.state.layers[.overlay] != nil else { return false }
         return send(.clearLayer(.overlay)) == .applied
+    }
+
+    /// `F7`: xoá lớp Clip.
+    @discardableResult func clearClip() -> Bool {
+        guard show?.state.layers[.clip] != nil else { return false }
+        return send(.clearLayer(.clip)) == .applied
     }
 
     /// `⇧F3`, nút ghim của ô Nền: nền trở về theo trang (bỏ ghim media hoặc nguồn vào).
@@ -91,6 +98,7 @@ extension AppEnvironment {
         updated.endAction = action
         if let state = show?.state {
             if state.backgroundOverride == info.id { send(.setLayerEndAction(.background, action)) }
+            if state.clipMedia == info.id { send(.setLayerEndAction(.clip, action)) }
             if state.overlayMedia == info.id { send(.setLayerEndAction(.overlay, action)) }
         }
         Task {

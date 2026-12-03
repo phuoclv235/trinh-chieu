@@ -177,6 +177,7 @@ struct OutputLookQuickEditor: View {
         case .slide: return "Trang chiếu"
         case .captions: return "Phụ đề"
         case .foreground: return "Lớp phủ"
+        case .clip: return "Clip"
         case .input(let source): return source == .zoomWindow ? "Nguồn Zoom" : "Nguồn vào \(source.rawValue)"
         case .image: return "Ảnh"
         case .color: return "Mảng màu"

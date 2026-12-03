@@ -344,6 +344,70 @@ struct SceneResolverLayerTests {
         #expect(overlay.items.map(\.frame) == [PixelRect(size: Self.canvas)])
     }
 
+    @Test("Lớp Clip: ngay trên lớp chữ, dưới lớp phủ phủ kín; nền đen rồi media, phủ kín khung")
+    func clipAboveSlideBelowOverlay() throws {
+        let library = ResolverLibrary()
+        let look = Self.look([Self.region(1, .background), Self.region(2, .color(.black)), Self.region(3, .slide)])
+        let harness = Self.harness(look)
+        #expect(harness.controller.send(.setLayerMedia(.clip, library.photo)) == .applied)
+        harness.controller.send(.setLayerMedia(.overlay, library.photo))
+        let scene = harness.program
+        #expect(scene.layers.map(\.kind) == [.background, .overlay, .slide, .clip, .overlay])
+        let clip = try #require(scene.layers.first { $0.kind == .clip })
+        let full = PixelRect(size: Self.canvas)
+        #expect(clip.items.map(\.frame) == [full, full])
+        #expect(clip.items.first == .color(.black, frame: full))
+    }
+
+    @Test("Vùng Clip nhân bản: hai lớp Clip theo vùng, cùng nội dung (một lần giải mã), mã vùng riêng, không nền đen")
+    func clipRegionsDuplicate() throws {
+        let library = ResolverLibrary()
+        let small = UnitRect(x: 0.3, y: 0.3, width: 0.4, height: 0.4)
+        var look = Self.look([
+            Self.region(1, .background), Self.region(2, .slide), Self.region(3, .clip), Self.region(4, .clip, small),
+            Self.region(5, .foreground),
+        ])
+        look.regions[2].filters.brightness = -0.45
+        #expect(SceneResolver.usesLayers(look))
+        let harness = Self.harness(look)
+        harness.controller.send(.setLayerMedia(.clip, library.photo))
+        let scene = harness.program
+        let big = try #require(Self.layer(3, in: scene))
+        let copy = try #require(Self.layer(4, in: scene))
+        #expect(big.kind == .clip && copy.kind == .clip)
+        #expect(big.contentID == copy.contentID)
+        #expect(copy.items.map(\.frame) == [small.pixelRect(in: Self.canvas)])
+        #expect(scene.layers.filter { $0.kind == .clip }.count == 2)
+        #expect(scene.layers.map(\.key) == [1, 2, 3, 4].map(fixedID))
+    }
+
+    @Test("Vùng Clip đang ẩn: clip không hiện, không về phủ kín khung")
+    func hiddenClipRegion() {
+        let library = ResolverLibrary()
+        var clip = Self.region(3, .clip)
+        clip.visible = false
+        let look = Self.look([
+            Self.region(1, .background), Self.region(2, .slide), clip, Self.region(4, .color(.black)),
+        ])
+        let harness = Self.harness(look)
+        harness.controller.send(.setLayerMedia(.clip, library.photo))
+        #expect(!harness.program.layers.contains { $0.kind == .clip })
+    }
+
+    @Test("Thêm vùng Clip: ngay trên trang chiếu, dưới lớp phủ; chỉ một lần; nhân bản được")
+    func addClipRegion() throws {
+        var look = Self.look([Self.region(1, .background), Self.region(2, .slide), Self.region(3, .foreground)])
+        let added = look.addRegion(.clip)
+        let id = try #require(added)
+        #expect(look.regions.map(\.component) == [.background, .slide, .clip, .foreground])
+        let second = look.addRegion(.clip)
+        #expect(second == nil)
+        let copy = look.duplicateRegion(id)
+        #expect(copy != nil)
+        let data = try JSONEncoder().encode(look)
+        #expect(try JSONDecoder().decode(OutputLook.self, from: data) == look)
+    }
+
     // MARK: - Phụ đề
 
     @Test("Phụ đề trong bố cục nhiều lớp: mang mã vùng; độ mờ của vùng thành effects, vùng là dải phụ đề")

@@ -30,6 +30,11 @@ public struct LivePlayback: Sendable, Hashable {
     }
 }
 
+extension LayerKind {
+    /// Lớp nhận media ghim từ khung Media: Nền, Clip, Lớp phủ.
+    public static let pinnable: [LayerKind] = [.background, .clip, .overlay]
+}
+
 extension SceneResolver {
     /// `playbackID` của video nền: băm từ nguồn, media và lúc bắt đầu (cùng khoá với bộ nhớ lần phát nền).
     nonisolated static func backgroundPlaybackID(origin: UUID, mediaID: MediaID, startedAt: Date) -> UUID {
@@ -72,7 +77,7 @@ extension SceneResolver {
     ) -> [LivePlayback] {
         var result: [LivePlayback] = []
         var pinnedIDs: Set<UUID> = []
-        for layer in [LayerKind.background, .overlay] {
+        for layer in LayerKind.pinnable {
             guard case .media(let id, let since)? = state.layers[layer], let url = provider.mediaURL(id), isVideo(url)
             else {
                 continue

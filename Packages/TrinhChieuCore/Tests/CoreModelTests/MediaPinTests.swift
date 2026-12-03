@@ -88,6 +88,26 @@ struct MediaPinControllerTests {
         #expect(harness.state.layers[.slide] != nil)
     }
 
+    @Test("Lớp Clip: nằm trên chữ, dưới lớp phủ; giữ qua các trang; F7 xoá")
+    func clipSitsBetweenTextAndOverlay() throws {
+        let harness = makeHarness()
+        harness.controller.send(.goLive(harness.library.songSource, slideIndex: 0))
+        #expect(harness.controller.send(.setLayerMedia(.clip, Self.photo)) == .applied)
+        #expect(harness.controller.send(.setLayerMedia(.overlay, Self.logo)) == .applied)
+        #expect(harness.state.clipMedia == Self.photo)
+        let kinds = try #require(harness.sink.outputs.last).program.layers.map(\.kind)
+        let slide = try #require(kinds.firstIndex(of: .slide))
+        let clip = try #require(kinds.firstIndex(of: .clip))
+        let overlay = try #require(kinds.firstIndex(of: .overlay))
+        #expect(slide < clip && clip < overlay)
+        harness.controller.send(.next)
+        #expect(harness.state.clipMedia == Self.photo)
+        #expect(harness.controller.send(.clearLayer(.clip)) == .applied)
+        #expect(harness.state.layers[.clip] == nil)
+        #expect(harness.state.overlayMedia == Self.logo)
+        #expect(harness.controller.send(.setLayerMedia(.clip, Self.hymn)) == .ignored(.notLiveable))
+    }
+
     @Test("Lớp không nhận media, media không có, tệp âm thanh, bỏ ghim khi chưa ghim: bỏ qua, không xuất cảnh")
     func rejectsInvalid() {
         let harness = makeHarness()

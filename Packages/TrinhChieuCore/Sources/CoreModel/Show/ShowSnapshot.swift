@@ -98,7 +98,7 @@ public struct ShowSnapshot: Sendable, Equatable {
     /// Lớp có clip ghim mà lần phát đã nằm trong ``ShowState/endedPlaybacks``.
     static func endedLayers(of state: ShowState) -> Set<LayerKind> {
         var result: Set<LayerKind> = []
-        for layer in [LayerKind.background, .overlay] {
+        for layer in LayerKind.pinnable {
             guard case .media(let id, let since)? = state.layers[layer] else {
                 continue
             }

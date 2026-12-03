@@ -32,10 +32,12 @@ public struct RenderScene: Sendable, Equatable, Codable {
     }
 }
 
-/// Lớp trong bộ trộn. Giai đoạn 1 dùng `background` và `slide`.
+/// Lớp trong bộ trộn, theo thứ tự vẽ dưới lên trên. `clip` (2026-12-03): clip ghim từ khung Media, trên chữ, dưới
+/// lớp phủ.
 public enum LayerKind: String, Sendable, Hashable, Codable, CaseIterable {
     case background
     case slide
+    case clip
     case overlay
     case message
     case mask

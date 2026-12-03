@@ -290,6 +290,8 @@ private struct TargetSwitch: View {
         HStack(spacing: 0) {
             segment(.background, title: "Background", key: "B")
             Rectangle().fill(Palette.lineStrong).frame(width: 1)
+            segment(.clip, title: "Clip", key: "C")
+            Rectangle().fill(Palette.lineStrong).frame(width: 1)
             segment(.overlay, title: "Overlay", key: "O")
         }
         .frame(height: Metrics.controlHeightSmall + 4)
@@ -340,7 +342,8 @@ struct MediaCard: View {
         let state = environment.show?.state
         let onBackground = state?.backgroundOverride == info.id
         let onOverlay = state?.overlayMedia == info.id
-        let isLive = onBackground || onOverlay
+        let onClip = state?.clipMedia == info.id
+        let isLive = onBackground || onOverlay || onClip
         let fileURL = environment.content?.mediaURL(info.id)
         let isMissing = fileURL == nil
         let thumbs = environment.mediaThumbnails
@@ -372,6 +375,9 @@ struct MediaCard: View {
                             background: Palette.accent
                         )
                         .padding(6)
+                    } else if onClip {
+                        Pill(text: "Trên lớp Clip", foreground: Palette.onAccent, background: Palette.accent)
+                            .padding(6)
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {
@@ -434,6 +440,12 @@ struct MediaCard: View {
                 .disabled(isMissing)
             Button("Send to overlay") { environment.putMedia(info.id, on: .overlay) }
                 .disabled(isMissing)
+            Button {
+                environment.putMedia(info.id, on: .clip)
+            } label: {
+                Text(verbatim: "Chiếu ở lớp Clip (trên chữ)")
+            }
+            .disabled(isMissing)
             if info.kind == .video {
                 Toggle(
                     "Loop when it ends",
