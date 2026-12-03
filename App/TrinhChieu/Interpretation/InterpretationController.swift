@@ -202,7 +202,21 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                     MainActor.assumeIsolated { self.translationHealth(health, generation) }
                 }
             },
-            onUnit: { unit in transcript?.recordSource(unit.text, language: unit.language.rawValue) })
+            onUnit: { unit in
+                interpretationLog.notice(
+                    "Câu gốc \(unit.language.rawValue, privacy: .public) \(unit.text.count) ký tự: \(unit.text, privacy: .public)"
+                )
+                transcript?.recordSource(unit.text, language: unit.language.rawValue)
+            },
+            onSegment: { segment in
+                // Chẩn đoán nhận dạng (Mac thử 2026-12-03: mất đuôi câu tiếng Anh): mọi đoạn nháp và chốt của Gemini.
+                let kind = segment.isFinal ? "chốt" : "nháp"
+                let id = String(segment.id.uuidString.prefix(8))
+                let time = String(format: "%.2f–%.2f", segment.startTime, segment.endTime)
+                interpretationLog.notice(
+                    "Nhận dạng \(kind, privacy: .public) \(id, privacy: .public) \(segment.language.rawValue, privacy: .public) \(time, privacy: .public): \(segment.text, privacy: .public)"
+                )
+            })
         self.engine = engine
         contextWatcher?.cancel()
         contextWatcher = Task { [weak self] in
