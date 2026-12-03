@@ -407,8 +407,21 @@ import RenderEngine
         guard !sentences.isEmpty else { return (sentences, true) }
         let offset = alignment(old: retired, new: sentences)
         guard offset < retired.count else { return (sentences, false) }
-        let overlap = min(retired.count - offset, sentences.count)
-        return (Array(sentences.dropFirst(overlap)), true)
+        // Chỉ bỏ các câu khớp liên tiếp với câu đã mờ; câu đã mờ khi đang dịch dở mà nay dài thêm thì giữ phần
+        // mới (đoạn mờ giữa câu, người nói nói tiếp), không để mất chữ.
+        var tails: [String] = []
+        var index = 0
+        while index < sentences.count, offset + index < retired.count,
+            let joined = continuation(old: retired[offset + index], new: sentences[index])
+        {
+            let old = retired[offset + index]
+            if joined.count > old.count, joined.hasPrefix(old) {
+                let tail = joined.dropFirst(old.count).trimmingCharacters(in: .whitespaces)
+                if !tail.isEmpty { tails.append(tail) }
+            }
+            index += 1
+        }
+        return (tails + sentences.dropFirst(index), true)
     }
 
     /// Ghép câu mới vào đoạn: câu cùng chỗ thì nối dài hoặc thay (bộ dịch sửa), câu mới thì nối tiếp cuối đoạn.

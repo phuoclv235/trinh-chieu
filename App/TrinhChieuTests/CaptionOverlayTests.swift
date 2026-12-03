@@ -63,5 +63,11 @@ struct CaptionOverlayTests {
         #expect(gone.rest == ["Hallelujah."])
         #expect(!gone.present)
         #expect(CaptionOverlay.strippingRetired([], from: ["Amen."]).rest == ["Amen."])
+        // Đoạn mờ khi câu còn dịch dở: phần nói tiếp vẫn hiện, câu thay hẳn ở chỗ sau cũng không mất.
+        let unfinished = CaptionOverlay.strippingRetired(
+            ["Today the church gathers"], from: ["Today the church gathers to worship the Lord."])
+        #expect(unfinished.rest == ["to worship the Lord."])
+        let replaced = CaptionOverlay.strippingRetired(["Amen.", "Let us pray."], from: ["Amen.", "Hallelujah."])
+        #expect(replaced.rest == ["Hallelujah."])
     }
 }
