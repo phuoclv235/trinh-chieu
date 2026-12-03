@@ -534,7 +534,7 @@ public actor ClaudeTranslator: TextTranslating {
         var seen: [Set<String>] = []
         for sentence in sentences(text) {
             let words = sentence.split(whereSeparator: \.isWhitespace).map(String.init)
-            if target == .english, !words.isEmpty, words.allSatisfy(isVietnameseWord) { continue }
+            if target == .english, isMostlyVietnamese(sentence) { continue }
             let key = Set(words.map { $0.lowercased().filter { $0.isLetter || $0.isNumber } }.filter { !$0.isEmpty })
             let repeated = seen.contains { Double($0.intersection(key).count) / Double($0.union(key).count) >= 0.8 }
             if key.count >= 3, repeated { continue }
@@ -542,7 +542,19 @@ public actor ClaudeTranslator: TextTranslating {
             kept.append(sentence)
         }
         let result = kept.joined(separator: " ")
+        // Bản dịch sang tiếng Anh mà toàn tiếng Việt (mô hình chép lại lời gốc): bỏ hẳn, không hiện ở cột tiếng Anh.
+        if result.isEmpty, target == .english, isMostlyVietnamese(text) { return "" }
         return result.isEmpty ? text : result
+    }
+
+    /// Đoạn chữ là tiếng Việt: có từ mang dấu riêng của tiếng Việt và điểm tiếng Việt của ``LanguageGuesser`` cao hơn
+    /// điểm tiếng Anh (tên riêng như "Pastor Nguyễn" trong câu Anh vẫn giữ). Thử trên Mac 2026-12-03: câu Việt có nhiều
+    /// từ không dấu ("cho", "con") lọt qua bộ lọc cũ đòi mọi từ đều có dấu.
+    public static func isMostlyVietnamese(_ text: String) -> Bool {
+        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard words.contains(where: isVietnameseWord) else { return false }
+        let score = LanguageGuesser.score(text)
+        return score.vietnamese > score.english
     }
 
     /// Tách câu sau dấu kết câu (giữ dấu); phần cuối không dấu cũng là một câu.

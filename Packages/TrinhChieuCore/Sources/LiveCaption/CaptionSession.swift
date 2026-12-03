@@ -293,9 +293,18 @@ public actor CaptionSession {
             // (thử trên Mac 2026-12-02 và 12-03: "I will speak in" mang nhãn tiếng Việt, chiều Anh → Việt không chạy).
             segment.language = clear
         } else if segment.language == .undetermined {
-            segment.language = tracked ?? .vietnamese
+            segment.language = Self.unmarkedEnglish(segment.text) ? .english : tracked ?? .vietnamese
         }
         return segment
+    }
+
+    /// Lời chưa có nhãn, từ hai từ có chữ trở lên mà không từ nào mang dấu tiếng Việt: tiếng Anh. Bộ nhận dạng viết tiếng
+    /// Việt có dấu đầy đủ, nên câu Việt hầu như luôn có từ mang dấu (thử trên Mac 2026-12-03: mọi đoạn đều "und", câu
+    /// Anh ngắn như "North No." theo câu trước thành tiếng Việt, dịch sai chiều).
+    static func unmarkedEnglish(_ text: String) -> Bool {
+        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+            .filter { $0.contains(where: \.isLetter) }
+        return words.count >= 2 && !words.contains(where: ClaudeTranslator.isVietnameseWord)
     }
 
     /// Ngôn ngữ của `text` khi chữ cho căn cứ rõ: ít nhất ``clearEvidence`` điểm và gấp ba bên kia.
