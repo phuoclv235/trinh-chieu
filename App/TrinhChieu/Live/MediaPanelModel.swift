@@ -75,14 +75,15 @@ enum MediaPanelRules {
 enum LivePaneSizes {
     static let railLeftRange: ClosedRange<CGFloat> = 260...420
     static let railLeftDefault: CGFloat = 328
-    /// Chiều cao dải màn hình (T1.20): kéo mép dưới trong khoảng này.
-    static let bandRange: ClosedRange<CGFloat> = 230...420
+    /// Chiều cao dải màn hình (T1.20): kéo mép dưới trong khoảng này. Thấp nhất 270 để ô Cảnh đủ ba hàng và ô Lớp đủ
+    /// năm hàng cùng nút "Xoá tất cả" ở cửa sổ 1280 (thử trên Mac 2026-12-03: 250 cắt mất hàng 3 và hàng Âm thanh).
+    static let bandRange: ClosedRange<CGFloat> = 270...420
     /// Cửa sổ từ bề rộng này: dải đủ sáu ô, không thẻ.
     static let bandWideWidth: CGFloat = 1700
 
-    /// Chiều cao dải mặc định: 315 ở cửa sổ rộng (khung LED 440 × 248), 250 khi hẹp hơn.
+    /// Chiều cao dải mặc định: 315 ở cửa sổ rộng (khung LED 440 × 248), 280 khi hẹp hơn.
     static func bandDefault(windowWidth: CGFloat) -> CGFloat {
-        windowWidth >= bandWideWidth ? 315 : 250
+        windowWidth >= bandWideWidth ? 315 : 280
     }
     /// Bề rộng tối thiểu của khung Trang chiếu và khung Media.
     static let paneMinimum: CGFloat = 340

@@ -100,6 +100,8 @@ struct OutputPreviewCard: View {
     let role: OutputRole
     var inset: CGFloat = 16
     var showsHeader = true
+    /// Chỗ đặt hình khi khung rộng hơn hình 16:9: phóng khung LED thì đặt giữa, không dồn trái.
+    var frameAlignment: Alignment = .topLeading
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -120,7 +122,7 @@ struct OutputPreviewCard: View {
                                 .padding(6)
                         }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: frameAlignment)
                     .accessibilityElement()
                     .accessibilityLabel(Text(verbatim: role.localizedName))
                     .accessibilityValue(Text(verbatim: badge?.text ?? ""))
@@ -210,6 +212,69 @@ struct MiniOutputPreview: View {
                 .accessibilityElement()
                 .accessibilityLabel(Text(verbatim: OutputRole.program.localizedName))
                 .padding(12)
+        }
+    }
+}
+
+/// Góc đặt khung LED nổi khi ẩn dải màn hình (⌥⌘0).
+enum FloatingPreviewCorner: String, CaseIterable, Sendable {
+    case topLeading
+    case topTrailing
+    case bottomLeading
+    case bottomTrailing
+
+    var alignment: Alignment {
+        switch self {
+        case .topLeading: .topLeading
+        case .topTrailing: .topTrailing
+        case .bottomLeading: .bottomLeading
+        case .bottomTrailing: .bottomTrailing
+        }
+    }
+
+    var isLeading: Bool { self == .topLeading || self == .bottomLeading }
+    var isTop: Bool { self == .topLeading || self == .topTrailing }
+
+    /// Góc gần nhất với tâm khung (cỡ `item`) sau khi kéo từ góc `self` một đoạn `translation` trong vùng `area`.
+    func snapped(translation: CGSize, item: CGSize, area: CGSize) -> FloatingPreviewCorner {
+        let startX = isLeading ? item.width / 2 : area.width - item.width / 2
+        let startY = isTop ? item.height / 2 : area.height - item.height / 2
+        let leading = startX + translation.width < area.width / 2
+        let top = startY + translation.height < area.height / 2
+        switch (top, leading) {
+        case (true, true): return .topLeading
+        case (true, false): return .topTrailing
+        case (false, true): return .bottomLeading
+        case (false, false): return .bottomTrailing
+        }
+    }
+}
+
+/// Khung LED nổi ở chế độ Trực tiếp khi ẩn dải: kéo thả về một trong bốn góc, nhớ theo máy. Mặc định góc dưới trái,
+/// không che khung Media (thử trên Mac 2026-12-03: góc dưới phải che một phần Media).
+struct FloatingOutputPreview: View {
+    @AppStorage("live.floatingPreviewCorner") private var cornerRaw = FloatingPreviewCorner.bottomLeading.rawValue
+    @State private var drag: CGSize = .zero
+
+    /// Khung 240 × 135 cộng lề 12 mỗi bên.
+    private static let item = CGSize(width: 264, height: 159)
+
+    var body: some View {
+        GeometryReader { proxy in
+            let corner = FloatingPreviewCorner(rawValue: cornerRaw) ?? .bottomLeading
+            MiniOutputPreview(large: true)
+                .offset(drag)
+                .gesture(
+                    DragGesture(minimumDistance: 4)
+                        .onChanged { drag = $0.translation }
+                        .onEnded { value in
+                            let next = corner.snapped(translation: value.translation, item: Self.item, area: proxy.size)
+                            cornerRaw = next.rawValue
+                            drag = .zero
+                        }
+                )
+                .help(Text(verbatim: "Kéo để đổi góc"))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner.alignment)
         }
     }
 }

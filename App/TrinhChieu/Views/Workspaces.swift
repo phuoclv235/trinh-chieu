@@ -47,7 +47,7 @@ struct LiveWorkspace: View {
                         },
                         onBegin: {
                             isLEDExpanded = false
-                            dragBase = sizes.band ?? LivePaneSizes.bandDefault(windowWidth: window.size.width)
+                            dragBase = Self.bandHeight(sizes: sizes, window: window.size, expanded: false)
                         },
                         onEnd: { commit(bucket) },
                         onReset: { reset(bucket) { $0.band = nil } },
@@ -120,7 +120,9 @@ struct LiveWorkspace: View {
 
     /// Chiều cao dải: đã kéo thì theo đó, chưa thì mặc định theo cỡ cửa sổ; phóng khung LED thì cao 60% cửa sổ.
     static func bandHeight(sizes: PaneSizes, window: CGSize, expanded: Bool) -> CGFloat {
-        let normal = sizes.band ?? LivePaneSizes.bandDefault(windowWidth: window.width)
+        // Chiều cao đã nhớ từ bản cũ (thấp tới 230) cũng nâng lên mức thấp nhất mới.
+        let normal = LivePaneSizes.clamp(
+            sizes.band ?? LivePaneSizes.bandDefault(windowWidth: window.width), to: LivePaneSizes.bandRange)
         guard expanded else { return normal }
         return max(normal, (window.height * 0.6).rounded())
     }

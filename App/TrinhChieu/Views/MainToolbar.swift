@@ -114,7 +114,7 @@ struct ToolbarClock: View {
                     Text(verbatim: LiveClock.timeText(context.date))
                         .font(.system(size: 13, weight: .semibold, design: .monospaced))
                         .foregroundStyle(Palette.text)
-                    if let timing {
+                    if let timing, Punctuality.showsOnToolbar(actual: timing.0, planned: timing.1) {
                         let isLate = Punctuality.isLate(actual: timing.0, planned: timing.1)
                         Text(verbatim: LiveClockBlock.punctualityText(Punctuality(actual: timing.0, planned: timing.1)))
                             .font(Typography.caption)

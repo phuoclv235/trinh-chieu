@@ -49,8 +49,12 @@ struct SlideGrid: NSViewRepresentable {
         collection.register(SlideCardItem.self, forItemWithIdentifier: Self.itemIdentifier)
         collection.setAccessibilityLabel(String(localized: "Slides"))
 
-        let scroll = NSScrollView()
+        collection.autoresizingMask = [.width]
+        let scroll = SlideGridScrollView()
         scroll.documentView = collection
+        // Khung hẹp lại (thu cửa sổ về 1280, hiện khung Media): tính lại cỡ thẻ theo bề rộng mới. Trước đây lưới giữ
+        // cỡ thẻ của bề rộng cũ nên chỉ còn một thẻ mỗi hàng (thử trên Mac 2026-12-03).
+        scroll.onWidthChange = { [weak self] in self?.layout.invalidateLayout() }
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
@@ -138,6 +142,23 @@ struct SlideGrid: NSViewRepresentable {
         if !collectionView.visibleRect.contains(attributes.frame) {
             collectionView.scrollToItems(at: [indexPath], scrollPosition: .nearestHorizontalEdge)
         }
+    }
+}
+
+/// Khung cuộn của lưới: giữ lưới rộng đúng bằng vùng nhìn và báo khi bề rộng đổi.
+final class SlideGridScrollView: NSScrollView {
+    var onWidthChange: (@MainActor () -> Void)?
+    private var lastWidth: CGFloat = 0
+
+    override func layout() {
+        super.layout()
+        let width = contentSize.width
+        guard abs(width - lastWidth) > 0.5 else { return }
+        lastWidth = width
+        if let document = documentView, abs(document.frame.width - width) > 0.5 {
+            document.setFrameSize(NSSize(width: width, height: document.frame.height))
+        }
+        onWidthChange?()
     }
 }
 

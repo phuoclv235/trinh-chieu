@@ -706,9 +706,16 @@ private struct QuickSlotCard: View {
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .onTapGesture { environment.runQuickSlot(slot.index) }
+        // Kéo ô media lên hàng Lớp phủ, Clip, Nền của ô Lớp như thẻ media bên dưới (thử trên Mac 2026-12-03).
+        .draggableMedia(mediaID)
         .help(Text(verbatim: "\(title) (⌃\(slot.index + 1))"))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(slot.isActive ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private var mediaID: String? {
+        if case .media(let id, _) = slot.item.target { return id.rawValue }
+        return nil
     }
 
     @ViewBuilder private var content: some View {
@@ -948,5 +955,16 @@ enum MediaGroupPrompt {
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return nil }
         return MediaGroups.normalized(field.stringValue)
+    }
+}
+
+extension View {
+    /// Cho kéo một media (mã media dạng chữ, như ``MediaCard``); `nil` thì không kéo được.
+    @ViewBuilder func draggableMedia(_ id: String?) -> some View {
+        if let id {
+            draggable(id)
+        } else {
+            self
+        }
     }
 }
