@@ -13,6 +13,9 @@ import os
 /// - Mỗi bên dùng (đầu ra, bản xem trước) có `AVPlayerItemVideoOutput` riêng trên từng item trong hàng đợi của
 ///   player (looper nhân bản item), nên không giành khung của nhau và có khung sẵn ngay lúc chuyển vòng lặp.
 /// - Tiếng: theo `VideoRef.muted`; chỉ phát khi đầu ra thật của vai chính đang chiếu video.
+/// - Tạm dừng (T1.22): `VideoRef.pausedAt` khác `nil` thì player dừng, các bên dùng giữ khung đang hiện; về `nil` thì
+///   chạy tiếp. Cùng `playbackID` nên không nạp lại. Nạp nguội một video đang dừng (mở lại app): tua tới `pausedAt` ở
+///   nền rồi đứng yên.
 /// - Giải mã ở cỡ vẽ trên đầu ra, không lớn hơn cỡ gốc (T0.6, B4); đầu ra đổi độ phân giải thì tính lại.
 /// - Bỏ player `idleTimeout` giây sau lần cuối có bên lấy khung (đủ cho hoà tan).
 /// - Mở có thời hạn (TR.6), hai mức. AVFoundation để nhiều tệp hỏng (cụt, rác, đổi đuôi) chờ mãi mà không báo lỗi,
@@ -56,11 +59,24 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         case none
         case muted
         case loop
+        /// Tạm dừng hoặc chạy tiếp (T1.22): chỉ đổi tốc độ player, không nạp lại.
+        case pause
     }
 
     static func settingsChange(from old: VideoRef, to new: VideoRef) -> SettingsChange {
         if old.loop != new.loop || old.media != new.media { return .loop }
-        return old.muted != new.muted ? .muted : .none
+        if old.muted != new.muted { return .muted }
+        return (old.pausedAt == nil) != (new.pausedAt == nil) ? .pause : .none
+    }
+
+    /// Vị trí tua khi nạp nguội một video đang dừng: clip lặp thì quấn theo độ dài (lõi không quấn), không lặp thì kẹp
+    /// trong clip. Độ dài chưa biết hoặc vị trí hỏng: đầu clip.
+    static func seekPosition(pausedAt: Double, duration: Double?, loop: Bool) -> Double {
+        guard pausedAt.isFinite, pausedAt > 0 else { return 0 }
+        guard let duration, duration.isFinite, duration > 0 else { return pausedAt }
+        if loop { return pausedAt.truncatingRemainder(dividingBy: duration) }
+        // Đứng ở khung cuối thay vì vượt quá điểm kết thúc.
+        return min(pausedAt, max(0, duration - 0.05))
     }
 
     /// Cỡ giải mã cho khung vẽ `frame` (điểm ảnh) theo cách đặt `fit`: giữ tỉ lệ video, không phóng to quá cỡ gốc,
@@ -94,6 +110,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         var roleLastUse: [OutputRole: CFTimeInterval] = [:]
         /// Hỏng hẳn: không giải mã được, không có tệp, hoặc quá `hardOpenTimeout`.
         var failed = false
+        /// Player đang bị dừng theo `video.pausedAt` (T1.22).
+        var appliedPause = false
         /// Quá `openTimeout` mà item chưa `readyToPlay`: đã báo hỏng, player còn giữ để tự lên lại khi có khung.
         var lateOpen = false
         /// Số khung mỗi bên dùng đã nhận trước player hiện tại: khung cuối của player cũ (dựng lại khi đổi lặp) không
@@ -167,7 +185,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             switch Self.settingsChange(from: entry.video, to: video) {
             case .none:
                 break
-            case .muted:
+            case .muted, .pause:
                 entry.video = video
                 action = .refresh
             case .loop:
@@ -288,10 +306,15 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             entry.observations = [current, status]
             entry.lateOpen = false
             entry.openBaseline = entry.taps.mapValues(\.frameCount)
+            entry.appliedPause = video.pausedAt != nil
         }
         refresh(playbackID)
-        player.play()
         let playerID = ObjectIdentifier(player)
+        if let pausedAt = video.pausedAt {
+            seekPaused(playbackID, playerID: playerID, url: url, pausedAt: pausedAt, loop: video.loop)
+        } else {
+            player.play()
+        }
         scheduleOpenCheck(playbackID, playerID: playerID, elapsed: 0)
         Task { @MainActor [weak self] in
             let size = await Self.naturalSize(of: url)
@@ -304,6 +327,40 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             }
             if current { refresh(playbackID) }
         }
+    }
+
+    /// Nạp nguội video đang dừng: đọc độ dài ở nền, tua tới vị trí dừng, đứng yên. Tua hỏng thì giữ khung đầu, không
+    /// chặn luồng chính.
+    @MainActor
+    private func seekPaused(
+        _ playbackID: UUID, playerID: ObjectIdentifier, url: URL, pausedAt: Double, loop: Bool
+    ) {
+        Task { @MainActor [weak self] in
+            let seconds = await Self.duration(of: url)
+            guard let self else { return }
+            let player = entries.withLockUnchecked { entries -> AVQueuePlayer? in
+                guard let entry = entries[playbackID], let live = entry.player, ObjectIdentifier(live) == playerID,
+                    entry.appliedPause
+                else { return nil }
+                return live
+            }
+            guard let player else { return }
+            let target = Self.seekPosition(pausedAt: pausedAt, duration: seconds, loop: loop)
+            let time = CMTime(seconds: target, preferredTimescale: 600)
+            let logger = logger
+            player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { finished in
+                if !finished {
+                    logger.notice("Không tua được video đang dừng tới \(target, privacy: .public) giây")
+                }
+            }
+        }
+    }
+
+    /// Độ dài clip (giây); đọc không được thì `nil`.
+    private static func duration(of url: URL) async -> Double? {
+        guard let time = try? await AVURLAsset(url: url).load(.duration) else { return nil }
+        let seconds = CMTimeGetSeconds(time)
+        return seconds.isFinite ? seconds : nil
     }
 
     /// Cỡ hiển thị của track hình đầu tiên (đã xoay theo `preferredTransform`).
@@ -356,6 +413,20 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         guard let snapshot else { return }
         let (entry, player, taps, programLastUse, naturalSize) = snapshot
         player.isMuted = Self.shouldMute(entry.video, programLastUse: programLastUse, now: CACurrentMediaTime())
+        // Tạm dừng, chạy tiếp (T1.22): chỉ khi đổi, để không gọi `play()` lên clip đã hết.
+        let pauseChange = entries.withLockUnchecked { _ -> Bool? in
+            let wanted = entry.video.pausedAt != nil
+            guard wanted != entry.appliedPause else { return nil }
+            entry.appliedPause = wanted
+            return wanted
+        }
+        if let pauseChange {
+            if pauseChange {
+                player.pause()
+            } else {
+                player.play()
+            }
+        }
         let items = player.items()
         for tap in taps {
             tap.sync(items: items, current: player.currentItem, naturalSize: naturalSize)

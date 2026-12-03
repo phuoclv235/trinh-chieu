@@ -255,7 +255,7 @@ struct MediaPanel: View {
 
     private func send(_ info: MediaAssetInfo, shift: Bool) {
         guard environment.content?.mediaURL(info.id) != nil else { return }
-        // Bấm media đang chiếu (ở bất kỳ lớp nào): phát lại từ đầu ở lớp đó.
+        // Bấm media đang chiếu (ở bất kỳ lớp nào): phát lại từ đầu ở lớp đó; đang tạm dừng thì phát tiếp (T1.22).
         if !shift, let state = environment.show?.state {
             var live: MediaTarget?
             if state.clipMedia == info.id {
@@ -266,7 +266,7 @@ struct MediaPanel: View {
                 live = .background
             }
             if let live {
-                environment.restartMedia(on: live)
+                environment.resumeOrRestartMedia(on: live)
                 return
             }
         }
@@ -359,6 +359,11 @@ struct MediaCard: View {
         let onOverlay = state?.overlayMedia == info.id
         let onClip = state?.clipMedia == info.id
         let isLive = onBackground || onOverlay || onClip
+        // Tạm dừng (T1.22): huy hiệu "Tạm dừng" thay nhãn lớp.
+        let isPaused =
+            (onBackground && state?.isLayerMediaPaused(.background) == true)
+            || (onOverlay && state?.isLayerMediaPaused(.overlay) == true)
+            || (onClip && state?.isLayerMediaPaused(.clip) == true)
         let fileURL = environment.content?.mediaURL(info.id)
         let isMissing = fileURL == nil
         let thumbs = environment.mediaThumbnails
@@ -378,6 +383,9 @@ struct MediaCard: View {
                             background: Palette.bgRaised
                         )
                         .padding(6)
+                    } else if isPaused {
+                        Pill(text: "Tạm dừng", foreground: Palette.bgWindow, background: Palette.late)
+                            .padding(6)
                     } else if onBackground {
                         Pill(
                             text: String(localized: "On background"), foreground: Palette.onAccent,
@@ -452,8 +460,15 @@ struct MediaCard: View {
         }
         .contextMenu {
             if isLive {
+                let target: MediaTarget = onClip ? .clip : (onOverlay ? .overlay : .background)
+                if environment.canPauseMedia(on: target) {
+                    Button {
+                        environment.toggleMediaPause(on: target)
+                    } label: {
+                        Text(verbatim: isPaused ? "Phát tiếp" : "Tạm dừng")
+                    }
+                }
                 Button {
-                    let target: MediaTarget = onClip ? .clip : (onOverlay ? .overlay : .background)
                     environment.restartMedia(on: target)
                 } label: {
                     Text(verbatim: "Phát lại từ đầu")

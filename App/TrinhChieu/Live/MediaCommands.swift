@@ -14,8 +14,8 @@ extension AppEnvironment {
         case .clip: live = state.clipMedia == id
         case .overlay: live = state.overlayMedia == id
         }
-        // Bấm lại media đang chiếu: phát lại từ đầu (Phuoc 2026-12-03).
-        if live { return restartMedia(on: target) }
+        // Bấm lại media đang chiếu: phát lại từ đầu (Phuoc 2026-12-03); đang tạm dừng thì phát tiếp (T1.22).
+        if live { return resumeOrRestartMedia(on: target) }
         return send(.setLayerMedia(target.layer, id)) == .applied
     }
 
@@ -23,6 +23,29 @@ extension AppEnvironment {
     @discardableResult func restartMedia(on target: MediaTarget) -> Bool {
         guard case .media? = show?.state.layers[target.layer] else { return false }
         return send(.restartLayerMedia(target.layer)) == .applied
+    }
+
+    /// Bấm lại media đang chiếu: đang tạm dừng thì phát tiếp (T1.22), không thì phát lại từ đầu.
+    @discardableResult func resumeOrRestartMedia(on target: MediaTarget) -> Bool {
+        if show?.state.isLayerMediaPaused(target.layer) == true {
+            return send(.setLayerMediaPaused(target.layer, false)) == .applied
+        }
+        return restartMedia(on: target)
+    }
+
+    /// Lớp của `target` đang ghim video còn chạy được (chưa hết): có nút Tạm dừng / Phát tiếp (T1.22).
+    func canPauseMedia(on target: MediaTarget) -> Bool {
+        guard let state = show?.state, case .media(let id, let since)? = state.layers[target.layer],
+            let info = library?.media[id], info.kind == .video
+        else { return false }
+        let playbackID = SceneResolver.pinnedPlaybackID(id, since: since, layer: target.layer)
+        return !state.endedPlaybacks.contains(playbackID)
+    }
+
+    /// Tạm dừng hoặc phát tiếp video ghim ở lớp của `target` (T1.22).
+    @discardableResult func toggleMediaPause(on target: MediaTarget) -> Bool {
+        guard let state = show?.state, case .media? = state.layers[target.layer] else { return false }
+        return send(.setLayerMediaPaused(target.layer, !state.isLayerMediaPaused(target.layer))) == .applied
     }
 
     /// `F6`: xoá lớp phủ.
