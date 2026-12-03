@@ -325,16 +325,19 @@ import RenderEngine
         }
         let leavingTop = Array(old.prefix(min(offset, old.count)))
         let leavingBottom = offset + lines.count < old.count ? Array(old[(offset + lines.count)...]) : []
-        // Đoạn cũ không còn đủ chỗ trọn vẹn trong kính: mờ hẳn thay vì bị cắt nửa ở mép trên (Mac thử 2026-12-03, bản
-        // xem trước). Vẫn giữ trong danh sách để ghép dòng lần sau không coi là đoạn mới. Đoạn mới nhất luôn hiện.
-        var room = column.lines.bounds.height
-        var fitting = 0
+        // Đoạn cũ chỉ còn một phần trong kính vẫn hiện phần dưới; phần trên trôi ra mép trên (bị cắt, mờ dần theo mặt
+        // nạ) từng hàng một khi hàng mới vào (Phuoc 2026-12-03: "chữ dịch trôi từng dòng chứ không biến mất nguyên
+        // đoạn vì không đọc kịp"). Chỉ đoạn đã ra hẳn khỏi kính mới mờ hẳn. Vẫn giữ trong danh sách để ghép dòng lần
+        // sau không coi là đoạn mới.
+        var above = column.lines.bounds.height
+        var hidden = 0
         for (index, view) in kept.enumerated().reversed() {
-            if index < kept.count - 1, view.height > room + 0.5 { break }
-            room -= view.height + spacing
-            fitting += 1
+            if above <= 0.5 {
+                hidden = index + 1
+                break
+            }
+            above -= view.height + spacing
         }
-        let hidden = kept.count - fitting
         column.views = kept
 
         // Quãng đẩy: chiều cao các dòng mới vào từ dưới. Cả khối (kể cả dòng rời khung) đi lên cùng quãng, cùng nhịp.
