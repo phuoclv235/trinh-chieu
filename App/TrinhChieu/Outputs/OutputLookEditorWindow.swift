@@ -404,7 +404,10 @@ struct OutputLookEditorWindow: View {
     // MARK: - Việc
 
     private func load(_ id: UUID) {
-        look = environment.availableLooks(for: .program).first { $0.id == id }
+        let looks = environment.availableLooks(for: .program)
+        // Cảnh đã chọn không còn (đã xoá ở nơi khác): mở cảnh đang lên LED thay vì để trống.
+        let onAir = environment.currentLookID(for: .program)
+        look = looks.first { $0.id == id } ?? looks.first { $0.id == onAir }
         deleteError = nil
         if let look, !look.regions.contains(where: { $0.id == selectedRegionID }) {
             selectedRegionID = nil
