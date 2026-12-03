@@ -72,8 +72,11 @@ import RenderEngine
     private var hosts: [ObjectIdentifier: Host] = [:]
 
     /// Vẽ hai cột cho dòng hiện tại. `placement`: vùng phụ đề và khung vẽ của đầu ra; `nil` thì ẩn lớp phủ.
+    /// `only`: dịch một chiều thì chỉ một cột ("vi" hoặc "en") rộng hết vùng (Phuoc 2026-12-03: "Cho giao diện dịch 1
+    /// ngôn ngữ đồng bộ luôn").
     func update(
-        vietnamese: [String], english: [String], placement: (frame: PixelRect, canvas: PixelSize)?, on layers: [CALayer]
+        vietnamese: [String], english: [String], only: String? = nil,
+        placement: (frame: PixelRect, canvas: PixelSize)?, on layers: [CALayer]
     ) {
         let alive = Set(layers.map(ObjectIdentifier.init))
         for (key, host) in hosts where !alive.contains(key) || host.layer == nil {
@@ -86,7 +89,7 @@ import RenderEngine
         }
         for layer in layers {
             let host = hosts[ObjectIdentifier(layer)] ?? attach(to: layer)
-            render(host, vietnamese: vietnamese, english: english, placement: placement)
+            render(host, vietnamese: vietnamese, english: english, only: only, placement: placement)
         }
     }
 
@@ -112,7 +115,8 @@ import RenderEngine
     }
 
     private func render(
-        _ host: Host, vietnamese: [String], english: [String], placement: (frame: PixelRect, canvas: PixelSize)
+        _ host: Host, vietnamese: [String], english: [String], only: String?,
+        placement: (frame: PixelRect, canvas: PixelSize)
     ) {
         guard let layer = host.layer else { return }
         let bounds = layer.bounds
@@ -144,10 +148,12 @@ import RenderEngine
                 makeColumn(title: "Tiếng Việt", in: host.root), makeColumn(title: "English", in: host.root),
             ]
         }
+        // Một chiều: cột của ngôn ngữ đích rộng hết vùng, cột kia ẩn.
+        let shown: [Bool] = only.map { [$0 == "vi", $0 == "en"] } ?? [true, true]
         let gap = fontSize * 1.2
-        let width = (area.width - gap) / 2
+        let width = only == nil ? (area.width - gap) / 2 : area.width
         for index in host.columns.indices {
-            let x = area.minX + CGFloat(index) * (width + gap)
+            let x = only == nil ? area.minX + CGFloat(index) * (width + gap) : area.minX
             let frame = CGRect(x: x, y: area.minY, width: width, height: area.height)
             layoutGlass(host.columns[index], frame: frame, fontSize: fontSize, scale: scale)
         }
@@ -155,10 +161,11 @@ import RenderEngine
 
         // Các phần của cùng một câu (bộ ghép tách theo số ký tự) nối lại thành một đoạn, xuống dòng theo bề rộng thật
         // của cột (Phuoc 2026-12-03: "câu dài mà lại bị cắt ngang xuống dòng").
-        updateLines(&host.columns[0], lines: Self.sentences(vietnamese), fontSize: fontSize, scale: scale)
-        updateLines(&host.columns[1], lines: Self.sentences(english), fontSize: fontSize, scale: scale)
+        updateLines(
+            &host.columns[0], lines: shown[0] ? Self.sentences(vietnamese) : [], fontSize: fontSize, scale: scale)
+        updateLines(&host.columns[1], lines: shown[1] ? Self.sentences(english) : [], fontSize: fontSize, scale: scale)
         // Hai cột luôn hiện khi lớp phủ chạy (bố cục đứng yên); cột của người đang nói chỉ còn nhãn.
-        for column in host.columns { column.glass.opacity = 1 }
+        for (index, column) in host.columns.enumerated() { column.glass.opacity = shown[index] ? 1 : 0 }
     }
 
     private func makeColumn(title: String, in root: CALayer) -> Column {

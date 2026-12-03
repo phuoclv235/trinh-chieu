@@ -80,6 +80,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-03 | "thao tác bấm để chiếu lại clip hiện tại chưa được, tức là đang chiếu, muốn chiếu lại từ đầu" | PR: bấm media đang chiếu (Nền, Clip, Lớp phủ) thì phát lại từ đầu ở lớp đó; chuột phải media đang chiếu có "Phát lại từ đầu"; lệnh mới `restartLayerMedia` cắt ngay, cùng media, mốc phát mới. Muốn chuyển media sang lớp khác thì giữ ⇧ khi bấm hoặc dùng chuột phải |
 | 2026-12-03 | Mac (log bản bedd4d5): nghỉ dịch từ 11:42 vì "Bài Thử Ba Đoạn" và không dịch lại dù đã đổi trang; 19 dòng nhận dạng, 0 câu gốc. Phuoc hỏi "Việc chọn nguồn mic vào ở đâu?" | PR: mục "Nghỉ dịch khi chiếu bài hát" trong menu Phiên dịch, mặc định tắt (luôn dịch); bật thì chỉ nghỉ khi trang bài hát đang có chữ, xét lại mỗi nhịp; tình trạng nghỉ hiện màu vàng. Nguồn mic: dùng Đầu vào mặc định của macOS (Cài đặt hệ thống › Âm thanh › Đầu vào), app chưa có ô chọn riêng |
 | 2026-12-03 | "Có lỗi tiếng Việt hiện bên khung tiếng Anh" | PR: câu Việt nhận theo tỉ lệ từ có dấu (≥ một nửa), bỏ khỏi bản dịch tiếng Anh; bản dịch toàn tiếng Việt ra rỗng thay vì giữ nguyên; cột tiếng Anh lọc thêm ở bộ lọc cột trước khi lên đầu ra |
+| 2026-12-03 | "Cho giao diện dịch 1 ngôn ngữ đồng bộ luôn" | PR: một chiều dùng chung lớp hiệu ứng của Hai chiều trên LED (kính, chữ hiện dần, đẩy khối, xoá ngược), một cột rộng hết vùng; mục menu đổi thành "Hiệu ứng phụ đề trên LED" (tắt thì về Khối); cửa sổ phát Zoom giữ Khối |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
