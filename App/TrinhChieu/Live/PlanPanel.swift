@@ -80,11 +80,11 @@ struct ServicePlanPanel: View {
     /// Thả dòng thư viện vào chương trình ở vị trí `index`.
     private func insert(_ values: [String], at index: Int) -> Bool {
         // Thẻ khung Media kéo mã media trần (cũng để thả vào chip nhóm): nhận như dòng media của thư viện.
-        let items = values.compactMap {
+        let rows = values.compactMap {
             LibraryDrag.row(from: $0, environment: environment)
                 ?? environment.library?.media[MediaID($0)].map { LibraryRows.row(for: $0) }
         }
-            .compactMap { environment.planItem(for: $0) }
+        let items = rows.compactMap { environment.planItem(for: $0) }
         environment.insertIntoPlan(items, at: index)
         return !items.isEmpty
     }
