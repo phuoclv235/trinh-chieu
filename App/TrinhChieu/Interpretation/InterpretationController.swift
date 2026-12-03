@@ -230,17 +230,18 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             var resting = false
             while !Task.isCancelled {
                 let live = environment.show?.state.live
+                // Nghỉ dịch chỉ khi người trực bật mục này và trang bài hát đang thật sự có chữ trên đầu ra; xét lại
+                // mỗi nhịp (thử trên Mac 2026-12-03: xoá chữ hay đổi trang vẫn nghỉ mãi vì chỉ xét khi đổi trang).
+                let song = (self?.restsDuringSongs ?? false) && Self.isSongLive(environment)
+                if song != resting {
+                    resting = song
+                    await engine.setResting(song)
+                    self?.status = song ? Self.restingStatus : "Đang nghe và dịch"
+                    interpretationLog.notice("Nghỉ dịch khi chiếu bài hát: \(song, privacy: .public)")
+                }
                 if live?.slideID != lastSlide {
                     lastSlide = live?.slideID
                     revision += 1
-                    // Đang chiếu bài hát: tạm nghỉ dịch, để lời hát không thành phụ đề đè lên lời bài hát.
-                    let song = Self.isSongLive(environment)
-                    if song != resting {
-                        resting = song
-                        await engine.setResting(song)
-                        self?.status = song ? "Đang nghỉ: đang chiếu bài hát" : "Đang nghe và dịch"
-                        interpretationLog.notice("Nghỉ dịch khi chiếu bài hát: \(song, privacy: .public)")
-                    }
                     let context = Self.slideContext(environment, revision: revision)
                     await engine.session.update(slideContext: context)
                     interpretationLog.notice("Bối cảnh trang: \(context?.characterCount ?? 0) ký tự")
@@ -334,9 +335,12 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             sequence: sequence, index: index, itemTitle: itemTitle, kind: presentation?.kind, revision: revision)
     }
 
-    /// Trang đang lên đầu ra thuộc một bài hát (trình chiếu loại bài hát, trực tiếp hay qua chương trình).
+    /// Trang đang lên đầu ra thuộc một bài hát (trình chiếu loại bài hát, trực tiếp hay qua chương trình) và lớp chữ
+    /// đang hiện (đã xoá chữ thì không tính).
     private static func isSongLive(_ environment: AppEnvironment) -> Bool {
-        guard let live = environment.show?.state.live else { return false }
+        guard let state = environment.show?.state, state.layers[.slide] != nil, let live = state.live else {
+            return false
+        }
         var presentationID: UUID?
         switch live.source {
         case .presentation(let id, _):
@@ -385,6 +389,20 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         environment?.send(.setCaptionsRunning(false))
         environment?.send(.clearCaptions)
         overlay.clear()
+    }
+
+    // MARK: - Nghỉ dịch khi chiếu bài hát
+
+    static let restDuringSongsKey = "interpretation.restDuringSongs"
+    static let restingStatus = "Đang nghỉ dịch vì đang chiếu bài hát"
+
+    /// Tạm nghỉ dịch khi trang bài hát đang chiếu. Mặc định tắt: luôn dịch, an toàn hơn cho buổi nhóm (thử trên Mac
+    /// 2026-12-03: nghỉ nhầm cả buổi). Nhớ qua các lần mở.
+    var restsDuringSongs = UserDefaults.standard.bool(forKey: InterpretationController.restDuringSongsKey) {
+        didSet {
+            guard restsDuringSongs != oldValue else { return }
+            UserDefaults.standard.set(restsDuringSongs, forKey: Self.restDuringSongsKey)
+        }
     }
 
     // MARK: - Lớp hiệu ứng phụ đề

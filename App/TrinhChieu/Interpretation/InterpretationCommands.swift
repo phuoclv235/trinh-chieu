@@ -33,6 +33,9 @@ struct InterpretationCommands: Commands {
                         }))
             }
             Toggle(
+                "Nghỉ dịch khi chiếu bài hát",
+                isOn: Binding(get: { controller.restsDuringSongs }, set: { controller.restsDuringSongs = $0 }))
+            Toggle(
                 "Hiệu ứng phụ đề trên LED (Hai chiều)",
                 isOn: Binding(get: { controller.usesOverlay }, set: { controller.usesOverlay = $0 }))
             Divider()

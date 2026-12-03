@@ -13,7 +13,9 @@ struct InterpretationBlock: View {
             HStack(alignment: .center, spacing: 8) {
                 Lamp(style: controller.isRunning ? .breathing(Palette.ok) : .off)
                 Text(verbatim: "Phiên dịch").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
-                Text(verbatim: controller.status).font(Typography.caption).foregroundStyle(Palette.text3)
+                Text(verbatim: controller.status).font(Typography.caption)
+                    .foregroundStyle(
+                        controller.status == InterpretationController.restingStatus ? Palette.late : Palette.text3)
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 Button {
