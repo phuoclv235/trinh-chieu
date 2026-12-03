@@ -359,6 +359,39 @@ struct SceneResolverLayerTests {
         #expect(clip.items.first == .color(.black, frame: full))
     }
 
+    @Test("Vùng Clip nhân bản: hai lớp Clip theo vùng, cùng nội dung (một lần giải mã), mã vùng riêng, không nền đen")
+    func clipRegionsDuplicate() throws {
+        let library = ResolverLibrary()
+        let small = UnitRect(x: 0.3, y: 0.3, width: 0.4, height: 0.4)
+        var look = Self.look([
+            Self.region(1, .background), Self.region(2, .slide), Self.region(3, .clip), Self.region(4, .clip, small),
+            Self.region(5, .foreground),
+        ])
+        look.regions[2].filters.brightness = -0.45
+        #expect(SceneResolver.usesLayers(look))
+        let harness = Self.harness(look)
+        harness.controller.send(.setLayerMedia(.clip, library.photo))
+        let scene = harness.program
+        let big = try #require(Self.layer(3, in: scene))
+        let copy = try #require(Self.layer(4, in: scene))
+        #expect(big.kind == .clip && copy.kind == .clip)
+        #expect(big.contentID == copy.contentID)
+        #expect(copy.items.map(\.frame) == [small.pixelRect(in: Self.canvas)])
+        #expect(scene.layers.filter { $0.kind == .clip }.count == 2)
+        #expect(scene.layers.map(\.key) == [1, 2, 3, 4].map(fixedID))
+    }
+
+    @Test("Thêm vùng Clip: ngay trên trang chiếu, dưới lớp phủ; chỉ một lần; nhân bản được")
+    func addClipRegion() throws {
+        var look = Self.look([Self.region(1, .background), Self.region(2, .slide), Self.region(3, .foreground)])
+        let id = try #require(look.addRegion(.clip))
+        #expect(look.regions.map(\.component) == [.background, .slide, .clip, .foreground])
+        #expect(look.addRegion(.clip) == nil)
+        #expect(look.duplicateRegion(id) != nil)
+        let data = try JSONEncoder().encode(look)
+        #expect(try JSONDecoder().decode(OutputLook.self, from: data) == look)
+    }
+
     // MARK: - Phụ đề
 
     @Test("Phụ đề trong bố cục nhiều lớp: mang mã vùng; độ mờ của vùng thành effects, vùng là dải phụ đề")

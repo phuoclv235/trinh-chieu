@@ -208,6 +208,9 @@ struct OutputLookEditorWindow: View {
                     ForEach(Array(look.regions.reversed())) { region in
                         regionRow(region, in: look)
                     }
+                    if !look.builtIn {
+                        addRegionMenu(look)
+                    }
                     if let id = selectedRegionID, let region = look.regions.first(where: { $0.id == id }) {
                         regionActions(region, in: look)
                     }
@@ -274,6 +277,34 @@ struct OutputLookEditorWindow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    /// Thêm vùng Clip hoặc Lớp phủ để bố cục chỗ media của hai lớp này hiện ra (vai đã có vùng thì ẩn).
+    private func addRegionMenu(_ look: OutputLook) -> some View {
+        let options: [(LookComponent, String)] = [(.clip, "Vùng Clip"), (.foreground, "Vùng Lớp phủ")]
+        let missing = options.filter { look.region(for: $0.0) == nil }
+        return Group {
+            if !missing.isEmpty {
+                Menu {
+                    ForEach(missing, id: \.1) { option in
+                        Button {
+                            var updated = look
+                            if let id = updated.addRegion(option.0) {
+                                commit(updated)
+                                selectedRegionID = id
+                            }
+                        } label: {
+                            Text(verbatim: option.1)
+                        }
+                    }
+                } label: {
+                    Text(verbatim: "Thêm vùng")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .font(Typography.control)
+            }
         }
     }
 
@@ -610,6 +641,7 @@ private struct LookCanvas: View {
         case .captions: return Palette.freeze
         case .input: return Palette.ok
         case .foreground: return Palette.late
+        case .clip: return Palette.warn
         case .image, .color: return Palette.groupBridge
         }
     }

@@ -198,7 +198,7 @@ import Foundation
             case .captions:
                 // Phụ đề thêm sau cùng (`addCaptions`).
                 continue
-            case .foreground, .image, .color:
+            case .foreground, .clip, .image, .color:
                 // Lớp phủ theo vùng, lớp ảnh, mảng màu: vẽ từ TB.3 PR 2.
                 continue
             }
@@ -271,23 +271,27 @@ import Foundation
 
     /// Lớp Clip: media ghim nằm trên lớp chữ, dưới lớp phủ, phủ kín khung vẽ kiểu "vừa khung" trên nền đen để chữ
     /// không lộ ra ở viền. Media không còn trên đĩa thì bỏ lớp.
-    func clipLayer(state: ShowState, look: OutputLook, provider: any ShowContentProvider) -> RenderLayer? {
+    func clipLayer(
+        state: ShowState, look: OutputLook, provider: any ShowContentProvider, region: PixelRect? = nil,
+        fit: ContentFit = .fit
+    ) -> RenderLayer? {
         guard case .media(let id, let since)? = state.layers[.clip], let url = locate(id, provider: provider) else {
             return nil
         }
-        let frame = PixelRect(size: look.canvasSize)
+        let frame = region ?? PixelRect(size: look.canvasSize)
         let origin = Self.pinnedOrigin(id, since: since, layer: .clip)
         let item: RenderItem
         if Self.isVideo(url) {
             let loop = Self.pinnedEndAction(.clip, media: id, state: state, provider: provider) == .loop
             let video = VideoRef(
                 media: MediaRef(id: id), loop: loop, muted: state.mediaMuted, playbackID: origin, startedAt: since)
-            item = .video(video, frame: frame, fit: .fit)
+            item = .video(video, frame: frame, fit: fit)
         } else {
-            item = .image(MediaRef(id: id), frame: frame, fit: .fit)
+            item = .image(MediaRef(id: id), frame: frame, fit: fit)
         }
-        let black = RenderItem.color(.black, frame: frame)
-        return RenderLayer(kind: .clip, contentID: Self.contentID(origin, in: look), items: [black, item])
+        // Theo vùng của cảnh: chỉ media, bạn tự bố cục. Phủ kín khung: thêm nền đen để chữ không lộ ở viền.
+        let items = region == nil ? [RenderItem.color(.black, frame: frame), item] : [item]
+        return RenderLayer(kind: .clip, contentID: Self.contentID(origin, in: look), items: items)
     }
 
     /// Chèn lớp Clip ngay trên lớp chữ; không có lớp chữ thì ngay dưới lớp phủ đặt theo vùng (`overlayKey`), không có

@@ -194,7 +194,7 @@ public enum LookEditing {
         switch region.component {
         case .background, .input, .image: return true
         case .color(let color): return color.alpha == 255
-        case .slide, .captions, .foreground: return false
+        case .slide, .captions, .foreground, .clip: return false
         }
     }
 
@@ -202,7 +202,7 @@ public enum LookEditing {
     static func isBackdrop(_ component: LookComponent) -> Bool {
         switch component {
         case .background, .color: return true
-        case .slide, .captions, .input, .foreground, .image: return false
+        case .slide, .captions, .input, .foreground, .clip, .image: return false
         }
     }
 
@@ -312,6 +312,11 @@ extension OutputLook {
         case .foreground:
             let below = regions.firstIndex { $0.component == .captions } ?? regions.endIndex
             regions.insert(region, at: below)
+        case .clip:
+            // Ngay trên trang chiếu, dưới lớp phủ và phụ đề.
+            let above = regions.lastIndex { $0.component == .slide }.map { $0 + 1 }
+            let below = regions.firstIndex { $0.component == .foreground || $0.component == .captions }
+            regions.insert(region, at: above ?? below ?? regions.endIndex)
         case .slide, .captions, .input, .image, .color:
             regions.append(region)
         }
@@ -448,7 +453,7 @@ extension OutputLook {
     /// `aspect` của ảnh); mảng màu là dải dưới cùng cao 20%.
     static func defaultFrame(for component: LookComponent, canvas: PixelSize, aspect: Double? = nil) -> UnitRect {
         switch component {
-        case .background, .slide, .foreground:
+        case .background, .slide, .foreground, .clip:
             return .full
         case .captions:
             return defaultCaptionFrame

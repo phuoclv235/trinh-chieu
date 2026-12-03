@@ -17,7 +17,7 @@ extension SceneResolver {
                 return true
             }
             switch region.component {
-            case .foreground, .image, .color:
+            case .foreground, .clip, .image, .color:
                 return true
             case .input(let id):
                 if !inputs.insert(id).inserted {
@@ -58,6 +58,7 @@ extension SceneResolver {
         let skipsBackground = input.map { Self.inputCoversBackground($0.id, in: look) } ?? false
         var layers: [RenderLayer] = []
         var placedOverlay = false
+        var placedClip = false
         for region in look.regions where region.visible {
             let frame = region.frame.pixelRect(in: canvas)
             var layer: RenderLayer?
@@ -97,6 +98,9 @@ extension SceneResolver {
                 layer = RenderLayer(kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed)
             case .captions:
                 continue
+            case .clip:
+                placedClip = true
+                layer = clipLayer(state: state, look: look, provider: provider, region: frame, fit: region.fit)
             case .foreground:
                 placedOverlay = true
                 layer = overlayLayer(state: state, look: look, provider: provider, frame: frame, fit: region.fit)
@@ -124,9 +128,11 @@ extension SceneResolver {
             layers.insert(RenderLayer(kind: .background, contentID: contentID, items: [item]), at: 0)
         }
         let overlayKey = look.regions.first { $0.visible && $0.component == .foreground }?.id
-        Self.insertClip(
-            clipLayer(state: state, look: look, provider: provider), into: &layers,
-            overlayKey: placedOverlay ? overlayKey : nil)
+        if !placedClip {
+            Self.insertClip(
+                clipLayer(state: state, look: look, provider: provider), into: &layers,
+                overlayKey: placedOverlay ? overlayKey : nil)
+        }
         if !placedOverlay, let overlay = overlayLayer(state: state, look: look, provider: provider) {
             layers.append(overlay)
         }
