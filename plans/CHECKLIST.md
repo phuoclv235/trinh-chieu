@@ -86,6 +86,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-03 | "Sắp xếp lại giao diện tổng để trực quan dễ nhìn nhất" | T1.20: phân tích sáu chỗ rối của màn Trực tiếp, ba phương án có mẫu (`design/live.html?bt=a`, `b`, `c`): A Cột phát (khuyến nghị), B Tường màn hình, C Ngăn dưới. [đặc tả](giai-doan-1b/T1.20-sap-xep-man-truc-tiep.md) |
 | 2026-12-03 | "Chọn B, chỗ chương trình và Bài hát sẽ theo kiểu khi bấm vào phần nào thì sẽ mở rộng chiều cao phần đó, mặc định thì chiều cao khung bài hát nhiều hơn" | T1.20 làm theo B Tường màn hình; cột trái: phần đang dùng chiếm 68% chiều cao, mặc định Thư viện (Bài hát) cao hơn, mục đang chiếu luôn trong vùng nhìn. Đặc tả mục 3, mẫu `design/live.html?bt=b` |
 | 2026-12-03 | "Còn màn preview Zoom thì sao" | Trước đây màn Trực tiếp không có khung xem trước Zoom. T1.20 thêm ô Zoom ở dải màn hình: công tắc Nhận về (hình cửa sổ Zoom, dùng chung lần chụp) và Gửi đi (hình Cửa sổ phát); PR 6 của T1.20 |
+| 2026-12-03 | "Ưu tiên màn hình preview LED to đủ xem" | T1.20: khung LED là khung lớn nhất của dải (440 × 248 ở 1920), Màn hình nhắc và Zoom thành hai khung nhỏ xếp chồng; mép dưới dải kéo được để khung LED lớn nhỏ, bấm đúp phóng khung LED cả dải |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 

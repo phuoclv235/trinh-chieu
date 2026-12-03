@@ -104,7 +104,11 @@
       zoomCell.querySelector(".bt-zoomin").hidden = out; zoomCell.querySelector(".bt-zoomout").hidden = !out;
       zoomCell.querySelector(".preview__badge").textContent = out ? "Cửa sổ phát · 30 khung/giây" : "5 khung/giây";
     });
-    band.append(mainBlock, stageBlock, zoomCell, layersBlock(), looksBlock(), tools([["tr", "Phiên dịch", "is-ok", trHost], ["stage", "Màn nhắc", "", cue], ["clock", "Đồng hồ", "", clockBlock]], "tr"));
+    // Khung LED là khung lớn nhất của dải (Phuoc 2026-12-03); Màn nhắc và Zoom là hai khung nhỏ xếp chồng bên cạnh
+    mainBlock.classList.add("bt-maincell");
+    const minis = html(`<div class="bt-minis"></div>`);
+    minis.append(stageBlock, zoomCell);
+    band.append(mainBlock, minis, layersBlock(), looksBlock(), tools([["tr", "Phiên dịch", "is-ok", trHost], ["stage", "Màn nhắc", "", cue], ["clock", "Đồng hồ", "", clockBlock]], "tr"));
     $("#cols").before(band);
     // Cột trái: bấm vào phần nào thì phần đó cao lên; mặc định Thư viện (Bài hát) cao hơn (Phuoc 2026-12-03)
     const parts = [...document.querySelectorAll(".left > section")];
