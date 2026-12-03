@@ -32,6 +32,12 @@ import UniformTypeIdentifiers
     /// Đang nhập tệp.
     fileprivate(set) var isImporting = false
 
+    /// "Tắt Live" (Phuoc 2026-12-03): bài đang chiếu sửa mà màn không đổi theo; bản sửa giữ lại tới khi bật Live
+    /// lại hoặc bấm "Lên màn". Bài không đang chiếu vẫn lưu ngay.
+    var holdsLive = false
+    /// Bản sửa của bài đang chiếu đang được giữ, chưa lưu vào thư viện (chưa lên màn).
+    fileprivate(set) var heldChanges: Presentation?
+
     /// Bản thư viện ngay sau lần lưu gần nhất của trình soạn: thư viện khác bản này là đã đổi từ ngoài.
     @ObservationIgnored fileprivate var lastSaved: Presentation?
     /// Văn bản lời đang gõ, chưa hợp nhất (chờ dừng gõ 400 ms).
@@ -43,6 +49,7 @@ import UniformTypeIdentifiers
     /// Đóng thư viện: bỏ bản soạn cùng lịch sử hoàn tác.
     func reset() {
         lyricsTask?.cancel()
+        heldChanges = nil
         lyricsTask = nil
         pendingLyrics = nil
         editor = nil
@@ -99,6 +106,10 @@ extension AppEnvironment {
     /// Mở bộ trình chiếu trong trình soạn (hoặc đóng khi `nil`). Mở lại đúng bộ đang soạn thì giữ lịch sử hoàn tác.
     func openEditor(_ id: UUID?) {
         flushLyrics()
+        if presentationEditing.editor?.document.id != id {
+            // Đổi bài: bản sửa đang giữ phải lưu, không được mất.
+            releaseHeldChanges()
+        }
         guard let id, let presentation = library?.presentations[id] else {
             presentationEditing.editor = nil
             presentationEditing.selectedSlideID = nil
@@ -124,8 +135,37 @@ extension AppEnvironment {
 
     private func saveEditing(_ presentation: Presentation) {
         guard let library else { return }
+        if presentationEditing.holdsLive && isOnAir(presentation.id) {
+            presentationEditing.heldChanges = presentation
+            return
+        }
+        presentationEditing.heldChanges = nil
         library.save(presentation)
         presentationEditing.lastSaved = library.presentations[presentation.id]
+        presentationEditing.savedAt = Date()
+    }
+
+    /// Bài đang có trang trên màn chính.
+    private func isOnAir(_ presentationID: UUID) -> Bool {
+        guard let slideID = show?.state.live?.slideID,
+            let presentation = library?.presentations[presentationID]
+        else { return false }
+        return presentation.location(ofSlide: slideID) != nil
+    }
+
+    /// Bật, tắt Live của trình soạn. Bật lại: lưu bản sửa đang giữ, màn đổi theo.
+    func setEditorHoldsLive(_ holds: Bool) {
+        flushLyrics()
+        presentationEditing.holdsLive = holds
+        if !holds { releaseHeldChanges() }
+    }
+
+    /// Lưu bản sửa đang giữ (nếu có) vào thư viện.
+    func releaseHeldChanges() {
+        guard let held = presentationEditing.heldChanges, let library else { return }
+        presentationEditing.heldChanges = nil
+        library.save(held)
+        presentationEditing.lastSaved = library.presentations[held.id]
         presentationEditing.savedAt = Date()
     }
 
@@ -247,6 +287,7 @@ extension AppEnvironment {
     /// "Lên màn" (`⌘↵`): đưa trang đang chọn của bộ đang soạn lên màn theo thứ tự hát đang dùng.
     func goLiveFromEditor() {
         flushLyrics()
+        releaseHeldChanges()
         guard let presentation = editingPresentation else { return }
         let source = LiveSource.presentation(id: presentation.id, arrangementID: presentation.activeArrangementID)
         guard let sequence = sequence(for: source), !sequence.slides.isEmpty else { return }
