@@ -11,9 +11,13 @@ import SwiftUI
 /// là lưu vào thư viện và đầu ra dựng lại ngay, không có bản nháp và nút "Áp dụng lên màn"; chưa có hoàn tác.
 struct OutputLookEditorWindow: View {
     static let windowID = "output-looks"
+    /// Cảnh đang mở trong trình soạn (UUID dạng chuỗi), chung với dải Cảnh: "Sửa trong trình soạn cảnh" đặt khoá này
+    /// rồi mở cửa sổ. Trình soạn chỉ soạn, không đổi cảnh trên LED (Phuoc 2026-12-03, sau thử #122).
+    static let selectionKey = "lookEditor.selectedLook"
 
     @Environment(AppEnvironment.self) private var environment
     @State private var look: OutputLook?
+    @AppStorage(OutputLookEditorWindow.selectionKey) private var requestedID = ""
     @State private var selectedRegionID: UUID?
     @State private var confirmDelete = false
     /// Lỗi của lần xoá gần nhất; hiện thay dòng hướng dẫn ở đầu khung vẽ.
@@ -51,9 +55,9 @@ struct OutputLookEditorWindow: View {
         .frame(minWidth: 1180, minHeight: 640)
         .background(Palette.bgWindow)
         .disabled(environment.show == nil)
-        .onAppear { load(onAirID) }
-        .onChange(of: onAirID) { _, id in
-            if look?.id != id { load(id) }
+        .onAppear { load(UUID(uuidString: requestedID) ?? onAirID) }
+        .onChange(of: requestedID) { _, raw in
+            if let id = UUID(uuidString: raw), look?.id != id { load(id) }
         }
         .confirmationDialog(
             Text(verbatim: "Xoá cảnh \"\(look?.name ?? "")\"?"), isPresented: $confirmDelete
@@ -133,8 +137,7 @@ struct OutputLookEditorWindow: View {
 
     private func lookRow(_ item: OutputLook, onAir: Bool) -> some View {
         Button {
-            environment.setOutputLook(.program, lookID: item.id)
-            load(item.id)
+            select(item.id)
         } label: {
             HStack(spacing: 8) {
                 Circle()
@@ -184,6 +187,20 @@ struct OutputLookEditorWindow: View {
                 }
             }
             Spacer()
+            if let look {
+                if environment.currentLookID(for: .program) == look.id {
+                    Text(verbatim: "Đang lên LED").font(Typography.caption).foregroundStyle(Palette.accent)
+                } else {
+                    // Soạn không đổi LED; muốn chiếu cảnh này thì bấm hẳn nút này (hoặc dùng dải Cảnh).
+                    Button {
+                        environment.setOutputLook(.program, lookID: look.id)
+                    } label: {
+                        Text(verbatim: "Lên LED")
+                    }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                    .help(Text(verbatim: "Chiếu cảnh này lên LED ngay"))
+                }
+            }
         }
         .padding(.horizontal, 16)
         .frame(height: 44)
@@ -408,12 +425,19 @@ struct OutputLookEditorWindow: View {
         environment.outputCanvas(for: .program) ?? Self.ledCanvas
     }
 
+    /// Lưu cảnh mới và mở để soạn; LED giữ nguyên cảnh đang chiếu.
     private func adopt(_ copy: OutputLook) {
         guard let library = environment.library else { return }
         library.save(copy)
-        environment.setOutputLook(.program, lookID: copy.id)
         look = copy
         selectedRegionID = nil
+        requestedID = copy.id.uuidString
+    }
+
+    /// Mở một cảnh để soạn, không đổi LED.
+    private func select(_ id: UUID) {
+        requestedID = id.uuidString
+        load(id)
     }
 
     private func createNew() {
@@ -441,7 +465,7 @@ struct OutputLookEditorWindow: View {
         if environment.currentLookID(for: .program) == look.id {
             environment.setOutputLook(.program, lookID: OutputLook.fullScreenID)
         }
-        load(environment.currentLookID(for: .program))
+        select(environment.currentLookID(for: .program))
     }
 }
 

@@ -70,7 +70,8 @@ public struct ScriptureSlideBuilder: Sendable {
     ///   - translationName: tên viết tắt ghi trong ngoặc sau địa chỉ ("TT1925"); rỗng thì không ghi ngoặc.
     ///   - secondary: câu của bản dịch thứ hai cho cùng địa chỉ (song ngữ, ví dụ KJV). Có thì mỗi trang chứa ít câu
     ///     hơn, và dưới chữ bản chính có dòng `//` rồi các câu tương ứng của bản thứ hai (cách chia lời song ngữ
-    ///     của bài hát, ``BilingualLyrics``). Câu bản chính bị tách nhiều trang thì câu bản thứ hai nằm ở trang đầu.
+    ///     của bài hát, ``BilingualLyrics``). Câu bản chính bị tách nhiều phần thì câu bản thứ hai cũng chia bấy nhiêu
+    ///     phần theo tỉ lệ độ dài, mỗi trang mang đúng phần tương ứng (Phuoc thử #122: trang 1 đã hiện trọn câu KJV).
     public func slides(
         for ref: ScriptureReference, verses: [Verse], translationCode: String, translationName: String,
         options: ScriptureLayoutOptions, secondary: [Verse] = []
@@ -85,6 +86,7 @@ public struct ScriptureSlideBuilder: Sendable {
         var current: [Piece] = []
         var currentLength = 0
         var previous: Verse?
+        var partCounts: [String: Int] = [:]
 
         for verse in verses {
             if let previous, !Self.continues(previous, with: verse), !current.isEmpty {
@@ -95,6 +97,7 @@ public struct ScriptureSlideBuilder: Sendable {
             previous = verse
             let text = Self.numberPrefix(verse.verse, style: options.verseNumbers) + Self.clean(verse.text)
             let parts = TextSplitter.split(text, limit: limit)
+            partCounts[Self.place(verse)] = parts.count
             for (index, part) in parts.enumerated() {
                 let piece = Piece(verse: verse, part: index, text: part)
                 let added = current.isEmpty ? part.count : part.count + 1
@@ -112,7 +115,7 @@ public struct ScriptureSlideBuilder: Sendable {
         return pages.map { page in
             makeSlide(
                 page, translationCode: translationCode, translationName: translationName, options,
-                parallel: Self.parallelText(page, in: parallel, options))
+                parallel: Self.parallelText(page, in: parallel, partCounts: partCounts, options))
         }
     }
 
@@ -120,15 +123,23 @@ public struct ScriptureSlideBuilder: Sendable {
         "\(verse.book).\(verse.chapter).\(verse.verse)"
     }
 
-    /// Chữ bản thứ hai cho các câu bắt đầu trên trang; `nil` khi không có câu nào.
-    static func parallelText(_ pieces: [Piece], in parallel: [String: Verse], _ options: ScriptureLayoutOptions)
-        -> String?
-    {
+    /// Chữ bản thứ hai cho các phần câu trên trang: câu bản chính chia `partCounts[câu]` phần thì câu bản thứ hai
+    /// chia bấy nhiêu phần theo độ dài (``TextSplitter/proportional(_:parts:)``), trang lấy đúng phần của nó. `nil`
+    /// khi không có chữ nào.
+    static func parallelText(
+        _ pieces: [Piece], in parallel: [String: Verse], partCounts: [String: Int] = [:],
+        _ options: ScriptureLayoutOptions
+    ) -> String? {
         guard !parallel.isEmpty else { return nil }
-        let texts = pieces.filter { $0.part == 0 }.compactMap { piece -> String? in
-            guard let verse = parallel[place(piece.verse)] else { return nil }
+        let texts = pieces.compactMap { piece -> String? in
+            let key = place(piece.verse)
+            guard let verse = parallel[key] else { return nil }
             let text = clean(verse.text)
-            return text.isEmpty ? nil : numberPrefix(verse.verse, style: options.verseNumbers) + text
+            guard !text.isEmpty else { return nil }
+            let parts = TextSplitter.proportional(text, parts: max(1, partCounts[key] ?? 1))
+            guard parts.indices.contains(piece.part), !parts[piece.part].isEmpty else { return nil }
+            let prefix = piece.part == 0 ? numberPrefix(verse.verse, style: options.verseNumbers) : ""
+            return prefix + parts[piece.part]
         }
         return texts.isEmpty ? nil : texts.joined(separator: " ")
     }
@@ -243,6 +254,24 @@ enum TextSplitter {
         let tail = String(remaining).trimmingCharacters(in: .whitespaces)
         if !tail.isEmpty { parts.append(tail) }
         return parts
+    }
+
+    /// Chia `text` đúng `parts` phần theo số ký tự, cắt ở khoảng trắng gần mốc chia đều nhất. Ít từ hơn số phần thì
+    /// các phần cuối rỗng. Dùng cho bản thứ hai khi chiếu song ngữ: đi cùng nhịp trang với bản chính.
+    static func proportional(_ text: String, parts: Int) -> [String] {
+        guard parts > 1 else { return [text] }
+        let words = text.split(separator: " ").map(String.init)
+        let total = max(1, words.reduce(0) { $0 + $1.count + 1 })
+        var result = Array(repeating: [String](), count: parts)
+        var consumed = 0
+        for word in words {
+            // Phần của từ: theo vị trí giữa từ trên tổng độ dài.
+            let middle = Double(consumed) + Double(word.count) / 2
+            let index = min(parts - 1, Int(middle / Double(total) * Double(parts)))
+            result[index].append(word)
+            consumed += word.count + 1
+        }
+        return result.map { $0.joined(separator: " ") }
     }
 
     /// Điểm cắt: phần đầu là `[0, end)`, phần sau bắt đầu từ `next` (bỏ khoảng trắng ở giữa).

@@ -73,6 +73,8 @@ struct MediaPanelTests {
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f6, modifiers: []) == .clearOverlay)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f6, modifiers: .function) == .clearOverlay)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f7, modifiers: []) == .clearClip)
+        #expect(LiveKey.look(0).worksWhileTyping)
+        #expect(!LiveKey.clearClip.worksWhileTyping)
         #expect(MediaTarget.clip.layer == .clip)
         #expect(MediaTarget.clip.other == .background)
         #expect(MediaPanelRules.switchAfterSend(.clip, sent: .clip, keepOverlay: false) == .clip)

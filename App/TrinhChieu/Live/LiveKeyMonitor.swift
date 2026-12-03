@@ -41,6 +41,12 @@ enum LiveKey: Equatable, Sendable {
     case toggleMediaPanel
     /// `⌃⌥1` đến `⌃⌥9`: đổi sang cảnh thứ mấy của dải nút Cảnh, 0 là `⌃⌥1`.
     case look(Int)
+
+    /// Phím vẫn chạy khi con trỏ gõ đang ở ô chữ (ô địa chỉ câu, ô tìm): chỉ phím đổi cảnh.
+    var worksWhileTyping: Bool {
+        if case .look = self { return true }
+        return false
+    }
 }
 
 enum LiveKeyMap {
@@ -164,10 +170,11 @@ final class KeyMonitorView: NSView {
         guard let window, window.isKeyWindow, window.windowNumber == windowNumber, window.attachedSheet == nil else {
             return false
         }
-        if let text = window.firstResponder as? NSTextView, text.isEditable {
+        guard let key = LiveKeyMap.key(keyCode: keyCode, modifiers: flags), let handler else { return false }
+        // Đang gõ trong ô chữ: chỉ phím đổi cảnh `⌃⌥1` đến `⌃⌥9` vẫn chạy (không ô chữ nào dùng tổ hợp này).
+        if let text = window.firstResponder as? NSTextView, text.isEditable, !key.worksWhileTyping {
             return false
         }
-        guard let key = LiveKeyMap.key(keyCode: keyCode, modifiers: flags), let handler else { return false }
         return handler(key)
     }
 }
