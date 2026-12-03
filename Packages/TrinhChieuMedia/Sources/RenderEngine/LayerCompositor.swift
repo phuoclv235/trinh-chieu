@@ -77,10 +77,16 @@ enum SlotKey: Hashable {
     }
 }
 
-/// Bộ trộn lớp của một đầu ra: mỗi `LayerKind` một `LayerSlot`, vẽ dưới lên trên, hoà tan theo lớp.
+/// Lớp đã làm mờ: texture nhỏ và vùng của lớp trên đích (điểm ảnh).
+struct BlurredContent {
+    let texture: any MTLTexture
+    let rect: CGRect
+}
+
+/// Bộ trộn lớp của một đầu ra: mỗi khe (``SlotKey``) một `LayerSlot`, vẽ dưới lên trên, hoà tan theo khe.
 ///
-/// Theo đặc tả T1.6, một cảnh có tối đa một lớp cho mỗi `LayerKind` (chuyển cảnh theo từng loại lớp).
-/// Cảnh lỡ có hai lớp cùng loại thì lớp sau thay lớp trước và có cảnh báo trong nhật ký.
+/// Lớp không có `key` theo đặc tả T1.6: tối đa một lớp cho mỗi `LayerKind`. Lớp có `key` (vùng của Cảnh đầu ra)
+/// có khe riêng. Cảnh lỡ có hai lớp cùng khe thì lớp sau thay lớp trước và có cảnh báo trong nhật ký.
 ///
 /// Chỉ dùng trên một luồng (luồng vẽ của đầu ra, hoặc luồng gọi `renderOffscreen`).
 final class LayerCompositor {
@@ -100,6 +106,10 @@ final class LayerCompositor {
     private var slotKinds: [SlotKey: LayerKind] = [:]
     private var scene: RenderScene?
     private var intermediates: [any MTLTexture] = []
+    /// Làm mờ lớp ở độ phân giải giảm; chỉ tạo khi có lớp mờ.
+    private var blurrer: LayerBlurrer?
+    /// Ô làm mờ kế tiếp trong lần `encode` đang ghi.
+    private var blurIndex = 0
     private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "LayerCompositor")
 
     init(
@@ -180,8 +190,10 @@ final class LayerCompositor {
             height: max(1, (scene.canvasSize.height * Double(layout.scale)).rounded())
         )
 
+        blurIndex = 0
+        let canvasBounds = CGRect(origin: layout.offset, size: canvasPixels)
         enum Step {
-            case steady(ResolvedLayer)
+            case steady(ResolvedLayer, BlurredContent?)
             case dissolve(from: any MTLTexture, to: any MTLTexture, t: Double)
         }
         var steps: [Step] = []
@@ -192,14 +204,16 @@ final class LayerCompositor {
             case .nothing:
                 continue
             case .steady(let layer):
-                steps.append(.steady(layer))
+                let blurred = prepareBlur(
+                    layer, commandBuffer: commandBuffer, origin: layout.offset, bounds: canvasBounds, time: time)
+                steps.append(.steady(layer, blurred))
             case .dissolve(let from, let to, let t):
                 guard
                     let fromTexture = intermediate(index: used, size: canvasPixels),
                     let toTexture = intermediate(index: used + 1, size: canvasPixels)
                 else {
                     // Không cấp được texture trung gian: vẽ đích ngay, không để màn trống.
-                    if let to { steps.append(.steady(to)) }
+                    if let to { steps.append(.steady(to, nil)) }
                     continue
                 }
                 used += 2
@@ -225,8 +239,10 @@ final class LayerCompositor {
         }
         for step in steps {
             switch step {
-            case .steady(let layer):
-                draw(layer, encoder: encoder, origin: layout.offset, targetSize: targetSize, time: time)
+            case .steady(let layer, let blurred):
+                draw(
+                    layer, encoder: encoder, origin: layout.offset, targetSize: targetSize, time: time,
+                    blurred: blurred)
             case .dissolve(let from, let to, let t):
                 pipelines.drawDissolve(
                     encoder,
@@ -355,7 +371,8 @@ final class LayerCompositor {
         encoder: any MTLRenderCommandEncoder,
         origin: CGPoint,
         targetSize: CGSize,
-        time: Double
+        time: Double,
+        blurred: BlurredContent? = nil
     ) {
         // Lớp không còn gì để vẽ (ảnh hỏng, video chưa có khung): không vẽ viền, bóng trơ trọi.
         let effects = layer.commands.isEmpty ? nil : layer.effects
@@ -367,6 +384,13 @@ final class LayerCompositor {
             if let effects {
                 drawBorder(effects, scale: layer.scale, encoder: encoder, origin: origin, targetSize: targetSize)
             }
+        }
+        if let blurred {
+            // Lớp mờ: texture đã làm mờ ở độ phân giải giảm, phóng lên vùng của lớp qua mặt nạ (bo góc, chỉnh màu).
+            pipelines.drawQuad(
+                encoder, texture: blurred.texture, rect: blurred.rect, targetSize: targetSize, fit: .stretch,
+                mask: mask)
+            return
         }
         for command in layer.commands {
             let resolved: DrawCommand
@@ -498,13 +522,55 @@ final class LayerCompositor {
         pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].storeAction = .store
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        let size = CGSize(width: texture.width, height: texture.height)
+        let blurred = layer.flatMap {
+            prepareBlur(
+                $0, commandBuffer: commandBuffer, origin: .zero, bounds: CGRect(origin: .zero, size: size), time: time)
+        }
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         encoder.label = "Layer"
         if let layer {
-            let size = CGSize(width: texture.width, height: texture.height)
-            draw(layer, encoder: encoder, origin: .zero, targetSize: size, time: time)
+            draw(layer, encoder: encoder, origin: .zero, targetSize: size, time: time, blurred: blurred)
         }
         encoder.endEncoding()
+    }
+
+    /// Lớp có làm mờ: dựng nội dung (không hiệu ứng) trong vùng của lớp ở cỡ thật, rồi thu nhỏ và làm mờ
+    /// (``LayerBlurrer``). Phải gọi trước khi mở bộ mã hoá vẽ của đích. `nil`: vẽ lớp như thường (không mờ, không có
+    /// gì để vẽ, máy không hỗ trợ MPS, hết ô).
+    private func prepareBlur(
+        _ layer: ResolvedLayer, commandBuffer: any MTLCommandBuffer, origin: CGPoint, bounds: CGRect, time: Double
+    ) -> BlurredContent? {
+        guard let effects = layer.effects, effects.blurRadius > 0, effects.blurRadius.isFinite,
+            !layer.commands.isEmpty
+        else { return nil }
+        let region = Self.layerRect(effects, scale: layer.scale, origin: origin).intersection(bounds).integral
+        guard !region.isNull, region.width >= 4, region.height >= 4 else { return nil }
+        let blurrer = self.blurrer ?? LayerBlurrer(device: gpu.device)
+        self.blurrer = blurrer
+        let index = blurIndex
+        guard let source = blurrer.source(index: index, width: Int(region.width), height: Int(region.height)) else {
+            return nil
+        }
+        blurIndex += 1
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = source
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return nil }
+        encoder.label = "BlurSource"
+        var plain = layer
+        plain.effects = nil
+        draw(
+            plain, encoder: encoder, origin: CGPoint(x: origin.x - region.minX, y: origin.y - region.minY),
+            targetSize: region.size, time: time)
+        encoder.endEncoding()
+        guard
+            let texture = blurrer.blur(
+                commandBuffer, index: index, radius: effects.blurRadius * Double(layer.scale))
+        else { return nil }
+        return BlurredContent(texture: texture, rect: region)
     }
 
     private func clear(_ commandBuffer: any MTLCommandBuffer, target: any MTLTexture, color: RGBA) {

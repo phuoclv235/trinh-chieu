@@ -223,7 +223,8 @@ struct OutputLookEditorWindow: View {
                     if let id = selectedRegionID, let region = look.regions.first(where: { $0.id == id }) {
                         Divider()
                         LookEffectsPanel(
-                            filters: region.filters, editable: !look.builtIn && !region.locked
+                            filters: region.filters, editable: !look.builtIn && !region.locked,
+                            canBlur: look.canBlur(id)
                         ) { filters, committed in
                             var updated = look
                             updated.setFilters(filters, of: id)

@@ -1,4 +1,6 @@
 import CoreModel
+import Metal
+import MetalPerformanceShaders
 import Testing
 
 @testable import RenderEngine
@@ -85,6 +87,27 @@ struct LayerEffectsRenderTests {
         let image = PixelImage(try await RenderEngine.renderOffscreen(scene, size: Self.canvas, at: 0))
         #expect(image.color(20, 20).isClose(to: SceneKit.red))
         #expect(image.color(150, 80).isClose(to: Self.white))
+    }
+
+    @Test("Làm mờ ở độ phân giải giảm: mép đỏ trắng hoà vào nhau, xa mép giữ màu, ngoài vùng giữ nền")
+    func blurredLayer() async throws {
+        guard let device = MTLCreateSystemDefaultDevice(), MPSSupportsMTLDevice(device) else { return }
+        let clip = PixelRect(x: 20, y: 10, width: 160, height: 100)
+        var layer = RenderLayer(
+            kind: .slide, contentID: SceneKit.id(2),
+            items: [
+                .color(SceneKit.red, frame: PixelRect(x: 0, y: 0, width: 100, height: 120)),
+                .color(Self.white, frame: PixelRect(x: 100, y: 0, width: 100, height: 120)),
+            ])
+        layer.effects = LayerEffects(blurRadius: 12, clip: clip)
+        let background = SceneKit.background(SceneKit.navy, canvas: Self.canvas)
+        let scene = SceneKit.scene([background, layer], canvas: Self.canvas)
+        let image = PixelImage(try await RenderEngine.renderOffscreen(scene, size: Self.canvas, at: 0))
+        let edge = image.color(100, 60)
+        #expect(Int(edge.green) > 40 && Int(edge.green) < 215)
+        #expect(image.color(40, 60).isClose(to: SceneKit.red, tolerance: 40))
+        #expect(image.color(160, 60).isClose(to: Self.white, tolerance: 40))
+        #expect(image.color(5, 60).isClose(to: SceneKit.navy))
     }
 
     @Test("Lớp không hiệu ứng: vẽ như cũ, phủ kín")
