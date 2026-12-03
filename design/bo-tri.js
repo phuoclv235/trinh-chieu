@@ -1,0 +1,105 @@
+/*
+ * Mẫu sắp xếp lại màn Trực tiếp (2026-12-03): live.html?bt=a | b | c xếp lại các khối sẵn có của mẫu.
+ * a: Cột phát · b: Tường màn hình · c: Ngăn dưới. Không có ?bt thì tệp này không làm gì.
+ */
+(function () {
+  const bt = new URLSearchParams(location.search).get("bt");
+  if (!["a", "b", "c"].includes(bt)) return;
+  const $ = (s) => document.querySelector(s);
+  const html = (s) => { const t = document.createElement("template"); t.innerHTML = s.trim(); return t.content.firstElementChild; };
+  document.documentElement.setAttribute("data-bt", bt);
+
+  // ---------- Cảnh: hình thu nhỏ của bố cục ----------
+  const LOOKS = [
+    ["Toàn màn", `<rect class="s" x="2" y="2" width="28" height="14" rx="1"/>`],
+    ["Chữ trái, hình phải", `<rect class="s" x="3" y="5" width="10" height="2"/><rect class="s" x="3" y="9" width="8" height="2"/><rect class="s" x="16" y="2" width="14" height="14" rx="1"/>`],
+    ["Phụ đề trên, lời dưới", `<rect class="s" x="5" y="2" width="22" height="3" rx="1"/><rect class="d" x="2" y="7" width="28" height="9" rx="1"/><rect class="s" x="8" y="11" width="16" height="2"/>`],
+    ["Chiếu video", `<rect class="d" x="2" y="2" width="28" height="14" rx="1"/><rect class="s" x="7" y="4" width="18" height="10" rx="1"/>`],
+    ["Song ngữ hai cột", `<rect class="s" x="3" y="5" width="11" height="2"/><rect class="s" x="3" y="9" width="9" height="2"/><rect class="s" x="18" y="5" width="11" height="2"/><rect class="s" x="18" y="9" width="8" height="2"/>`],
+    ["Nguồn Zoom toàn màn", `<rect class="d" x="2" y="2" width="28" height="14" rx="1"/><circle class="s" cx="16" cy="7.5" r="2.6"/><rect class="s" x="11" y="11.5" width="10" height="3" rx="1.5"/>`],
+  ];
+  const glyph = (g) => `<svg viewBox="0 0 32 18" aria-hidden="true"><rect class="f" x="0.5" y="0.5" width="31" height="17" rx="2"/>${g}</svg>`;
+  const looksLabel = `<div class="block__label">Cảnh<span><button data-tip="Tick các cảnh hiện ở đây">Chọn cảnh</button><button data-tip="Mở trình soạn cảnh" data-kbd="⌥⌘L">Soạn cảnh…</button></span></div>`;
+  const looksBlock = () => html(`<div class="block bt-looks">${looksLabel}<div class="bt-lookgrid">` +
+    LOOKS.map(([n, g], i) => `<button class="bt-look${i === 2 ? " is-on" : ""}" title="${n}" data-tip="${n}" data-kbd="⌃⌥${i + 1}">${glyph(g)}<span>${n}</span><span class="kbd kbd--bare">${i + 1}</span></button>`).join("") + `</div></div>`);
+  const looksTiles = () => html(`<div class="block bt-looks">${looksLabel}<div class="bt-tiles">` +
+    LOOKS.map(([n, g], i) => `<button class="bt-tile${i === 2 ? " is-on" : ""}" title="${n}"><i>${glyph(g)}</i><span><b>${n}</b><span class="kbd kbd--bare">⌃⌥${i + 1}</span></span></button>`).join("") + `</div></div>`);
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".bt-look, .bt-tile");
+    if (!b) return;
+    b.parentElement.querySelectorAll(".is-on").forEach((x) => x.classList.remove("is-on"));
+    b.classList.add("is-on");
+  });
+
+  // ---------- Lớp: dải lớp của mẫu, dựng đứng, thêm ô Clip (F7) ----------
+  const bar = $("#layerbar");
+  function addClip() {
+    if (bar.querySelector('[data-cell="clip"]')) return;
+    const first = bar.querySelector(".lcell");
+    if (!first) return;
+    const lvl = first.querySelector(".lvl") ? first.querySelector(".lvl").outerHTML : "";
+    first.insertAdjacentHTML("afterend", `<div class="lcell" data-cell="clip"><div class="lcell__top">${lvl}<span>Clip</span><i class="lamp is-idle"></i></div>` +
+      `<div class="lcell__what" title="Trống">Trống</div><div class="lcell__tools"><button class="lcell__x" aria-label="Xoá Clip" data-tip="Xoá Clip" data-kbd="F7">${TC.icon("x", "i--sm")}F7</button></div></div>`);
+  }
+  new MutationObserver(addClip).observe(bar, { childList: true });
+  addClip();
+  const layersBlock = () => {
+    const el = html(`<div class="block bt-layers"><div class="block__label">Lớp đang lên màn<span>trên cùng ở trên</span></div></div>`);
+    el.append(bar, $(".layer-actions"));
+    return el;
+  };
+
+  // ---------- Khối công cụ có thẻ ----------
+  const mainBlock = $("#pv-main").closest(".block");
+  const stageBlock = $("#pv-stage").closest(".block");
+  const clockBlock = $("#clock").closest(".block");
+  const trHost = $("#tr-host");
+  function stageTools() {
+    stageBlock.insertAdjacentHTML("beforeend",
+      `<div class="bt-cue"><span>Đếm ngược</span><b>05:00</b><button class="btn btn--sm">Bắt đầu</button><button class="btn btn--sm btn--quiet">Đặt lại</button></div>` +
+      `<div class="bt-cue bt-cue--msg"><input value="" placeholder="Thông báo cho người đứng bục…" aria-label="Thông báo lên màn hình nhắc"><button class="btn btn--sm">Gửi</button></div>`);
+  }
+  function tools(tabs, selected) {
+    const el = html(`<div class="bt-tools"><nav class="tabs" aria-label="Công cụ">` +
+      tabs.map(([id, name, lamp]) => `<button data-tool="${id}" class="${id === selected ? "is-selected" : ""}">${lamp ? `<i class="lamp ${lamp}"></i>` : ""}${name}</button>`).join("") +
+      `</nav><div class="bt-tools__body"></div></div>`);
+    const body = el.querySelector(".bt-tools__body");
+    tabs.forEach(([id, , , node]) => { node.dataset.toolBody = id; node.hidden = id !== selected; body.append(node); });
+    el.querySelector(".tabs").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      el.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("is-selected", x === b));
+      body.querySelectorAll("[data-tool-body]").forEach((x) => { x.hidden = x.dataset.toolBody !== b.dataset.tool; });
+    });
+    return el;
+  }
+  const toolbarClock = () => $(".toolbar__group").prepend(html(`<span class="meter bt-clock" data-tip="Giờ thật · mục này bắt đầu 9:10, dự kiến 9:07" data-tip-pos="left"><b>9:12:48</b><span>Trễ 3 phút</span></span>`));
+
+  const right = $(".right");
+  if (bt === "a") {
+    // Cột phát: Đầu ra chính, Cảnh, Lớp cố định; phần còn lại là thẻ công cụ
+    stageTools(); toolbarClock();
+    mainBlock.after(looksBlock());
+    right.append(layersBlock(), tools([["stage", "Màn nhắc", "", stageBlock], ["tr", "Phiên dịch", "is-ok", trHost], ["clock", "Đồng hồ", "", clockBlock]], "stage"));
+  }
+  if (bt === "b") {
+    // Tường màn hình: một dải trên cùng chứa hai màn, lớp, cảnh, công cụ; bên dưới chỉ còn nội dung
+    toolbarClock();
+    const band = html(`<div class="bt-band"></div>`);
+    stageBlock.classList.add("bt-stagecell");
+    band.append(mainBlock, stageBlock, layersBlock(), looksBlock(), tools([["tr", "Phiên dịch", "is-ok", trHost], ["clock", "Đồng hồ", "", clockBlock]], "tr"));
+    $("#cols").before(band);
+  }
+  if (bt === "c") {
+    // Ngăn dưới: cột phải chỉ còn hai màn và lớp; Cảnh và Phiên dịch nằm ngang dưới lưới
+    right.insertBefore(layersBlock(), clockBlock);
+    trHost.hidden = true;
+    const dock = html(`<div class="bt-dock"></div>`);
+    dock.append(looksTiles(), html(`<div class="block bt-interp"><div class="block__label"><span style="color:var(--text);font-weight:600;display:inline-flex;align-items:center;gap:6px"><i class="lamp is-ok"></i>Phiên dịch · Đang nghe</span><span>Hai chiều Việt ⇄ Anh</span></div>` +
+      `<div class="bt-interp__cols"><p><span class="faint">Tiếng Việt</span>Vì Đức Chúa Trời yêu thương thế gian, đến nỗi đã ban Con một của Ngài.</p><p><span class="faint">English</span>For God so loved the world, that he gave his only begotten Son.</p></div>` +
+      `<div class="bt-interp__row"><button class="btn btn--sm">Tắt dịch</button><button class="btn btn--sm">Người nói mới</button><button class="btn btn--sm">Bối cảnh…</button><button class="btn btn--sm">Phụ đề LED</button></div></div>`));
+    $(".center").append(dock);
+  }
+  TC.fill(document.body);
+  dispatchEvent(new Event("resize"));
+})();
