@@ -272,3 +272,8 @@ Chữ của điều khiển bị tắt (`--text-disabled`) không tính, theo mi
 ## TZ.3 Nguồn Zoom (mẫu, PR 2)
 
 Theo `plans/giai-doan-1b/TZ.3-nguon-zoom.md`. `zoom-source.html`: hộp chọn cửa sổ Zoom, khung cắt (bốn cạnh kéo được, "Bỏ thanh trên và dưới của Zoom" đặt sẵn 8% trên, 10% dưới, khoá 16:9), xin quyền Ghi màn hình, quyền bị từ chối, Zoom chưa mở. Ảnh `zoom-source-{chon,cat,quyen,tu-choi,chua-mo}-1280-toi.png` chụp bằng Chrome không giao diện trên Mac. Nút lớp "Nguồn Zoom" trong Luồng tín hiệu theo mẫu `live.html` của T1.17 (Nguồn Zoom là một mục trong khung Media, trạng thái "Media: Nguồn Zoom trên nền").
+
+## T1.20 Sắp xếp lại màn Trực tiếp (mẫu, PR 1)
+
+Theo `plans/giai-doan-1b/T1.20-sap-xep-man-truc-tiep.md`. `live.html?bt=b` (Tường màn hình, **Phuoc chọn 2026-12-03**; `&focus=lib` xem lúc Thư viện mở rộng), `?bt=a` (Cột phát), `?bt=c` (Ngăn dưới): `bo-tri.js` xếp lại các khối sẵn có của mẫu, `bo-tri.css` chỉ dùng biến ở `tokens.css`. Không có `?bt` thì mẫu như cũ. Ảnh: `screenshots/live-bo-tri-*`.
+Mẫu `?bt=b` còn có: khung LED lớn nhất dải, hai khung nhỏ Màn hình nhắc và Zoom (Nhận về, Gửi đi), cột trái bấm đâu cao đó, cột Danh sách phát trong khung Media (T1.21, `plans/giai-doan-1b/T1.21-danh-sach-phat-media.md`).
