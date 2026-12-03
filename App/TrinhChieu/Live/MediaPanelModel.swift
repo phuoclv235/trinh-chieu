@@ -5,12 +5,19 @@ import Foundation
 /// Lớp đích của khung Media: công tắc "Nền | Lớp phủ" (T1.17 mục 1a).
 enum MediaTarget: String, Sendable, CaseIterable {
     case background
+    /// Lớp Clip: trên chữ, dưới lớp phủ (chiếu clip mà chữ không đè lên).
+    case clip
     case overlay
 
     var layer: LayerKind {
-        self == .background ? .background : .overlay
+        switch self {
+        case .background: return .background
+        case .clip: return .clip
+        case .overlay: return .overlay
+        }
     }
 
+    /// Lớp của `⇧` bấm: Nền và Lớp phủ đổi cho nhau; Clip thì lên Nền.
     var other: MediaTarget {
         self == .background ? .overlay : .background
     }

@@ -17,13 +17,19 @@ struct LayerBar: View {
                 environment.clearOverlay()
             }
             LayerCell(
-                title: "Slides", stackIndex: 1, detail: summary.slide, keys: "F2",
+                title: "Clip", stackIndex: 1, detail: summary.clip, keys: "F7",
+                clearHelp: "Xoá lớp Clip"
+            ) {
+                environment.clearClip()
+            }
+            LayerCell(
+                title: "Slides", stackIndex: 2, detail: summary.slide, keys: "F2",
                 clearHelp: "Clear the text layer"
             ) {
                 environment.send(.clearLayer(.slide))
             }
             LayerCell(
-                title: "Background", stackIndex: 2, detail: summary.background, keys: "F3",
+                title: "Background", stackIndex: 3, detail: summary.background, keys: "F3",
                 clearHelp: "Clear the background layer", isPinned: summary.backgroundPinned,
                 onUnpin: { environment.unpinBackground() }
             ) {
@@ -46,6 +52,7 @@ struct LayerBar: View {
 /// Nội dung đang lên của từng lớp, một dòng ngắn.
 @MainActor struct LayerBarSummary {
     var overlay: String?
+    var clip: String?
     var slide: String?
     var background: String?
     var backgroundPinned = false
@@ -56,6 +63,9 @@ struct LayerBar: View {
         let library = environment.library
         if let id = state.overlayMedia {
             overlay = library?.media[id]?.originalName ?? String(localized: "Media")
+        }
+        if let id = state.clipMedia {
+            clip = library?.media[id]?.originalName ?? String(localized: "Media")
         }
         if state.layers[.slide] != nil, let live = state.live,
             let sequence = environment.sequence(for: live.source), let index = sequence.index(of: live)
@@ -180,14 +190,14 @@ private struct LayerCell: View {
     }
 }
 
-/// Ba vạch ngang, vạch ở vị trí của lớp sáng hơn: cho biết lớp nằm đâu trong chồng hình.
+/// Bốn vạch ngang, vạch ở vị trí của lớp sáng hơn: cho biết lớp nằm đâu trong chồng hình.
 private struct StackGlyph: View {
     let index: Int
     let isOn: Bool
 
     var body: some View {
         VStack(spacing: 2) {
-            ForEach(0..<3, id: \.self) { row in
+            ForEach(0..<4, id: \.self) { row in
                 RoundedRectangle(cornerRadius: 0.5)
                     .fill(row == index ? (isOn ? Palette.text : Palette.text2) : Palette.lineStrong)
                     .frame(width: 11, height: 2)

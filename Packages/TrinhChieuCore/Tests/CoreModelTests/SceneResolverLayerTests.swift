@@ -344,6 +344,21 @@ struct SceneResolverLayerTests {
         #expect(overlay.items.map(\.frame) == [PixelRect(size: Self.canvas)])
     }
 
+    @Test("Lớp Clip: ngay trên lớp chữ, dưới lớp phủ phủ kín; nền đen rồi media, phủ kín khung")
+    func clipAboveSlideBelowOverlay() throws {
+        let library = ResolverLibrary()
+        let look = Self.look([Self.region(1, .background), Self.region(2, .color(.black)), Self.region(3, .slide)])
+        let harness = Self.harness(look)
+        #expect(harness.controller.send(.setLayerMedia(.clip, library.photo)) == .applied)
+        harness.controller.send(.setLayerMedia(.overlay, library.photo))
+        let scene = harness.program
+        #expect(scene.layers.map(\.kind) == [.background, .overlay, .slide, .clip, .overlay])
+        let clip = try #require(scene.layers.first { $0.kind == .clip })
+        let full = PixelRect(size: Self.canvas)
+        #expect(clip.items.map(\.frame) == [full, full])
+        #expect(clip.items.first == .color(.black, frame: full))
+    }
+
     // MARK: - Phụ đề
 
     @Test("Phụ đề trong bố cục nhiều lớp: mang mã vùng; độ mờ của vùng thành effects, vùng là dải phụ đề")

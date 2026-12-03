@@ -72,6 +72,10 @@ struct MediaPanelTests {
     func keys() {
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f6, modifiers: []) == .clearOverlay)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f6, modifiers: .function) == .clearOverlay)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f7, modifiers: []) == .clearClip)
+        #expect(MediaTarget.clip.layer == .clip)
+        #expect(MediaTarget.clip.other == .background)
+        #expect(MediaPanelRules.switchAfterSend(.clip, sent: .clip, keepOverlay: false) == .clip)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f3, modifiers: .shift) == .unpinBackground)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f3, modifiers: []) == .clearBackground)
         #expect(LiveKeyMap.key(keyCode: 18, modifiers: .control) == .quickSlot(0))

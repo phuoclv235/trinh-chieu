@@ -85,6 +85,14 @@ public struct ShowState: Sendable, Equatable {
         return nil
     }
 
+    /// Media đang ở lớp Clip, trên lớp chữ, dưới lớp phủ.
+    public var clipMedia: MediaID? {
+        if case .media(let id, _)? = layers[.clip] {
+            return id
+        }
+        return nil
+    }
+
     /// Lớp nền đang ghim (nguồn vào hoặc media): nền theo trang nằm ở ``backgroundUnderInput``.
     public var isBackgroundPinned: Bool {
         switch layers[.background] {

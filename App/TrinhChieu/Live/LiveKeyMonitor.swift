@@ -31,6 +31,8 @@ enum LiveKey: Equatable, Sendable {
     case toggleZoomSource
     /// `F6`: xoá lớp phủ (T1.17).
     case clearOverlay
+    /// `F7`: xoá lớp Clip.
+    case clearClip
     /// `⇧F3`: nền trở về theo trang (bỏ ghim).
     case unpinBackground
     /// `⌃1` đến `⌃9`: ô của Bảng bấm nhanh, 0 là `⌃1`.
@@ -57,6 +59,7 @@ enum LiveKeyMap {
     static let f4: UInt16 = 118
     static let f5: UInt16 = 96
     static let f6: UInt16 = 97
+    static let f7: UInt16 = 98
     static let m: UInt16 = 46
     /// Phím số 1 đến 9 ở hàng trên (không phải bàn phím số).
     static let digits: [UInt16] = [18, 19, 20, 21, 23, 22, 26, 28, 25]
@@ -103,6 +106,7 @@ enum LiveKeyMap {
         case f4: return .clearAudio
         case f5: return .toggleZoomSource
         case f6: return .clearOverlay
+        case f7: return .clearClip
         case backspace, forwardDelete: return .delete
         default: return nil
         }

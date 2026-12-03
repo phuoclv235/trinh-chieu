@@ -573,7 +573,7 @@ public enum IgnoreReason: Sendable, Equatable {
     /// Ghim media vào lớp nền hoặc lớp phủ, hoặc bỏ ghim (`media` là `nil`). Ghim lại đúng media đang ghim thì giữ lần
     /// phát. Ghim media thay nguồn vào đang ghim và ngược lại; nền theo trang vẫn tính bên dưới để trả lại khi bỏ ghim.
     private func setLayerMedia(_ layer: LayerKind, media: MediaID?) -> CommandResult {
-        guard layer == .background || layer == .overlay else {
+        guard LayerKind.pinnable.contains(layer) else {
             return .ignored(.notLiveable)
         }
         if let media {
@@ -616,7 +616,7 @@ public enum IgnoreReason: Sendable, Equatable {
                 state.layers[.background] = state.backgroundUnderInput
                 state.backgroundUnderInput = nil
             } else {
-                state.layers[.overlay] = nil
+                state.layers[layer] = nil
             }
         }
         state.releasedBackgroundOverride = nil
@@ -764,7 +764,7 @@ public enum IgnoreReason: Sendable, Equatable {
 
     /// Đổi ý tại chỗ cho clip đang ghim (dải lớp). Không khởi động lại clip: chỉ cờ lặp của lần phát đổi.
     private func setLayerEndAction(_ layer: LayerKind, _ action: EndAction?) -> CommandResult {
-        guard layer == .background || layer == .overlay else {
+        guard LayerKind.pinnable.contains(layer) else {
             return .ignored(.notLiveable)
         }
         guard case .media(let id, _)? = state.layers[layer], let url = provider.mediaURL(id), SceneResolver.isVideo(url)
@@ -782,7 +782,7 @@ public enum IgnoreReason: Sendable, Equatable {
     /// Nội dung lớp Nền hoặc Lớp phủ đổi: cảnh báo "Phát tiếp…" của lớp đó mất; đổi ý tại chỗ mất khi media ghim đổi
     /// (bấm lại clip đã hết để phát lại thì giữ).
     private func forgetEndSettings(layersBefore: [LayerKind: LayerState]) {
-        for layer in [LayerKind.background, .overlay] where state.layers[layer] != layersBefore[layer] {
+        for layer in LayerKind.pinnable where state.layers[layer] != layersBefore[layer] {
             state.failedEndCue[layer] = nil
             if Self.pinnedMedia(state.layers[layer]) != Self.pinnedMedia(layersBefore[layer])
                 || Self.pinnedMedia(state.layers[layer]) == nil
@@ -1009,7 +1009,7 @@ public enum IgnoreReason: Sendable, Equatable {
         {
             keys.insert("background:\(origin.uuidString):\(mediaID.rawValue)")
         }
-        for kind in [LayerKind.background, .overlay] {
+        for kind in LayerKind.pinnable {
             guard case .media(let mediaID, let since)? = state.layers[kind], let url = provider.mediaURL(mediaID),
                 SceneResolver.isVideo(url)
             else {

@@ -123,6 +123,10 @@ extension SceneResolver {
             let contentID = Self.contentID(Self.inputContentID(input.id), in: look)
             layers.insert(RenderLayer(kind: .background, contentID: contentID, items: [item]), at: 0)
         }
+        let overlayKey = look.regions.first { $0.visible && $0.component == .foreground }?.id
+        Self.insertClip(
+            clipLayer(state: state, look: look, provider: provider), into: &layers,
+            overlayKey: placedOverlay ? overlayKey : nil)
         if !placedOverlay, let overlay = overlayLayer(state: state, look: look, provider: provider) {
             layers.append(overlay)
         }
