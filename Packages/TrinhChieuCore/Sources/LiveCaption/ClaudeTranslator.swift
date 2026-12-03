@@ -547,15 +547,14 @@ public actor ClaudeTranslator: TextTranslating {
         return result.isEmpty ? text : result
     }
 
-    /// Đoạn chữ phần lớn là tiếng Việt: từ nửa số từ có chữ trở lên mang dấu riêng của tiếng Việt (tiếng Anh gần như
-    /// không có; tên riêng như "Pastor Nguyễn" chỉ là số ít). Thử trên Mac 2026-12-03: câu Việt có nhiều từ không dấu
-    /// ("cho", "con") lọt qua bộ lọc cũ đòi mọi từ đều có dấu.
+    /// Đoạn chữ là tiếng Việt: có từ mang dấu riêng của tiếng Việt và điểm tiếng Việt của ``LanguageGuesser`` cao hơn
+    /// điểm tiếng Anh (tên riêng như "Pastor Nguyễn" trong câu Anh vẫn giữ). Thử trên Mac 2026-12-03: câu Việt có nhiều
+    /// từ không dấu ("cho", "con") lọt qua bộ lọc cũ đòi mọi từ đều có dấu.
     public static func isMostlyVietnamese(_ text: String) -> Bool {
         let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
-            .filter { $0.contains(where: \.isLetter) }
-        guard !words.isEmpty else { return false }
-        let marked = words.filter(isVietnameseWord).count
-        return marked > 0 && Double(marked) * 2 >= Double(words.count)
+        guard words.contains(where: isVietnameseWord) else { return false }
+        let score = LanguageGuesser.score(text)
+        return score.vietnamese > score.english
     }
 
     /// Tách câu sau dấu kết câu (giữ dấu); phần cuối không dấu cũng là một câu.
