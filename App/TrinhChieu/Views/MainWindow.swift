@@ -107,6 +107,7 @@ struct MainWindowView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
     @SceneStorage("main.mode") private var modeRaw = WorkspaceMode.live.rawValue
     @SceneStorage("main.rightRail") private var showsRightRail = true
     /// Đang dựng thử Bảng lệnh (trong suốt) để làm ấm.
@@ -131,8 +132,7 @@ struct MainWindowView: View {
                 switch mode {
                 case .live:
                     LiveWorkspace(showsRightRail: showsRightRail) { presentationID in
-                        environment.editingPresentationID = presentationID
-                        modeRaw = WorkspaceMode.editor.rawValue
+                        environment.requestEdit(presentationID)
                     }
                 case .editor: EditorWorkspace()
                 }
@@ -146,7 +146,8 @@ struct MainWindowView: View {
         }
         .ignoresSafeArea(.container, edges: .top)
         .onChange(of: environment.editRequest) { _, _ in
-            modeRaw = WorkspaceMode.editor.rawValue
+            // Sửa bài từ màn Trực tiếp: mở cửa sổ Soạn thảo riêng, cửa sổ chính ở lại màn Trực tiếp.
+            openWindow(id: SongEditorWindow.windowID)
         }
         .sheet(isPresented: zoomSetupBinding) {
             ZoomSourceSheet()

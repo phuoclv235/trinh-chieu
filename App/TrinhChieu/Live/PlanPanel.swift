@@ -79,8 +79,12 @@ struct ServicePlanPanel: View {
 
     /// Thả dòng thư viện vào chương trình ở vị trí `index`.
     private func insert(_ values: [String], at index: Int) -> Bool {
-        let items = values.compactMap { LibraryDrag.row(from: $0, environment: environment) }
-            .compactMap { environment.planItem(for: $0) }
+        // Thẻ khung Media kéo mã media trần (cũng để thả vào chip nhóm): nhận như dòng media của thư viện.
+        let rows = values.compactMap {
+            LibraryDrag.row(from: $0, environment: environment)
+                ?? environment.library?.media[MediaID($0)].map { LibraryRows.row(for: $0) }
+        }
+        let items = rows.compactMap { environment.planItem(for: $0) }
         environment.insertIntoPlan(items, at: index)
         return !items.isEmpty
     }
@@ -394,7 +398,12 @@ private struct PlanRow: View {
             ) {
                 Text(verbatim: "Giữ nguyên").tag(UUID?.none)
                 Divider()
-                ForEach(environment.availableLooks(for: .program), id: \.id) { look in
+                // Chỉ các cảnh đã tick ở dải Cảnh, cộng cảnh mục đang dùng (nếu đã ẩn) để không mất lựa chọn.
+                ForEach(
+                    environment.availableLooks(for: .program).filter { look in
+                        look.id == item.lookID || !environment.settings.value.hiddenStripLooks.contains(look.id)
+                    }, id: \.id
+                ) { look in
                     Text(verbatim: look.name).tag(UUID?.some(look.id))
                 }
             } label: {

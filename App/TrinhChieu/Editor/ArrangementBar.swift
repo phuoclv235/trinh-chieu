@@ -19,6 +19,9 @@ struct DocumentHeader: View {
                 .frame(height: 20)
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
             Spacer(minLength: 12)
+            TextTemplateMenu(presentationID: presentation.id)
+                .menuStyle(.button)
+                .fixedSize()
             if presentation.kind == .song || !presentation.arrangements.isEmpty {
                 ArrangementBar(presentation: presentation)
             }

@@ -31,6 +31,8 @@ private struct TextFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            // Mẫu chữ đứng đầu thẻ Chữ cho dễ thấy (Phuoc 2026-12-03: "Chưa thấy template text").
+            TextTemplatesSection(text: text, theme: theme)
             InspectorField("Font", reset: reset(\.fontFamily, \.fontFamily)) {
                 Picker("Font", selection: value(\.fontFamily, \.fontFamily, key: "fontFamily")) {
                     Text("System").tag("system")
@@ -118,9 +120,6 @@ private struct TextFields: View {
     }
 
     @ViewBuilder private var footer: some View {
-        InspectorGroup {
-            TextTemplatesSection(text: text, theme: theme)
-        }
         InspectorGroup {
             if text.slot != nil {
                 Text("The frame follows the theme slot. Detach it to move or resize it freely.")
