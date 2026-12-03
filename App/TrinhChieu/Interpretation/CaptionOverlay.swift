@@ -18,7 +18,7 @@ import RenderEngine
 ///
 /// Lỗi nào cũng chỉ làm mất lớp phủ, không ảnh hưởng hình trên đầu ra.
 @MainActor final class CaptionOverlay {
-    static let maxLines = 3
+    static let maxLines = 4
     static let wordDelay: CFTimeInterval = 0.16
     static let wordFade: CFTimeInterval = 0.52
     static let pushDuration: CFTimeInterval = 0.65
@@ -46,6 +46,12 @@ import RenderEngine
         let glass: CALayer
         let lines: CALayer
         var views: [LineView] = []
+        /// Kiểu đoạn văn: các câu của đoạn đang hiện, câu của các đoạn đã mờ (để không hiện lại), lớp của đoạn.
+        var paragraph: [String] = []
+        var retired: [String] = []
+        var paragraphView: LineView?
+        /// Tăng mỗi lần đoạn có chữ mới; hẹn mờ đoạn chỉ chạy khi số này chưa đổi.
+        var idleToken = 0
     }
 
     private final class LineView {
@@ -61,11 +67,13 @@ import RenderEngine
 
     private final class Host {
         weak var layer: CALayer?
+        let key: ObjectIdentifier
         let root = CALayer()
         var columns: [Column] = []
 
         init(layer: CALayer) {
             self.layer = layer
+            self.key = ObjectIdentifier(layer)
         }
     }
 
@@ -74,8 +82,9 @@ import RenderEngine
     /// Vẽ hai cột cho dòng hiện tại. `placement`: vùng phụ đề và khung vẽ của đầu ra; `nil` thì ẩn lớp phủ.
     /// `only`: dịch một chiều thì chỉ một cột ("vi" hoặc "en") rộng hết vùng (Phuoc 2026-12-03: "Cho giao diện dịch 1
     /// ngôn ngữ đồng bộ luôn").
+    /// `paragraph`: kiểu đoạn văn (``updateParagraph``); tắt thì về kiểu từng câu.
     func update(
-        vietnamese: [String], english: [String], only: String? = nil,
+        vietnamese: [String], english: [String], only: String? = nil, paragraph: Bool = false,
         placement: (frame: PixelRect, canvas: PixelSize)?, on layers: [CALayer]
     ) {
         let alive = Set(layers.map(ObjectIdentifier.init))
@@ -89,7 +98,9 @@ import RenderEngine
         }
         for layer in layers {
             let host = hosts[ObjectIdentifier(layer)] ?? attach(to: layer)
-            render(host, vietnamese: vietnamese, english: english, only: only, placement: placement)
+            render(
+                host, vietnamese: vietnamese, english: english, only: only, paragraph: paragraph,
+                placement: placement)
         }
     }
 
@@ -115,7 +126,7 @@ import RenderEngine
     }
 
     private func render(
-        _ host: Host, vietnamese: [String], english: [String], only: String?,
+        _ host: Host, vietnamese: [String], english: [String], only: String?, paragraph: Bool,
         placement: (frame: PixelRect, canvas: PixelSize)
     ) {
         guard let layer = host.layer else { return }
@@ -133,7 +144,8 @@ import RenderEngine
         // Bản xem trước nhỏ: chữ không dưới cỡ đọc được; kính cao thêm (lên phía trên, giữ đáy) cho đủ nhãn và 3 dòng.
         let fontSize: CGFloat = max(Self.minimumFontSize, placement.canvas.width * Self.fontRatio * fit)
         let needed = fontSize * Self.chromeHeightRatio + CGFloat(Self.maxLines) * Self.lineHeight(fontSize)
-        if area.height < needed {
+        // Kiểu đoạn văn giữ đúng số dòng (Phuoc 2026-12-03: "Đoạn dịch giữ 3-4 dòng"): kính cao vừa đủ, giữ đáy.
+        if area.height < needed || (paragraph && area.height > needed) {
             let bottom = area.maxY
             area.size.height = min(needed, bottom)
             area.origin.y = bottom - area.height
@@ -161,9 +173,14 @@ import RenderEngine
 
         // Các phần của cùng một câu (bộ ghép tách theo số ký tự) nối lại thành một đoạn, xuống dòng theo bề rộng thật
         // của cột (Phuoc 2026-12-03: "câu dài mà lại bị cắt ngang xuống dòng").
-        updateLines(
-            &host.columns[0], lines: shown[0] ? Self.sentences(vietnamese) : [], fontSize: fontSize, scale: scale)
-        updateLines(&host.columns[1], lines: shown[1] ? Self.sentences(english) : [], fontSize: fontSize, scale: scale)
+        let texts = [shown[0] ? Self.sentences(vietnamese) : [], shown[1] ? Self.sentences(english) : []]
+        for index in host.columns.indices {
+            if paragraph {
+                updateParagraph(host, index: index, sentences: texts[index], fontSize: fontSize, scale: scale)
+            } else {
+                updateLines(&host.columns[index], lines: texts[index], fontSize: fontSize, scale: scale)
+            }
+        }
         // Hai cột luôn hiện khi lớp phủ chạy (bố cục đứng yên); cột của người đang nói chỉ còn nhãn.
         for (index, column) in host.columns.enumerated() { column.glass.opacity = shown[index] ? 1 : 0 }
     }
@@ -369,6 +386,124 @@ import RenderEngine
         // Dòng bị bỏ ở dưới (cột được thay hẳn): mờ tại chỗ.
         for view in leavingBottom {
             leave(view.layer, shift: 0, duration: Self.wordFade)
+        }
+    }
+
+    // MARK: - Đoạn văn
+
+    /// Không có chữ mới bao lâu thì cả đoạn mờ đi (giây): đủ cho người đọc chậm đọc hết câu cuối.
+    static let paragraphIdle: Double = 7
+    static let paragraphFade: CFTimeInterval = 1.4
+    /// Đoạn dài nhất (câu); quá thì sang đoạn mới.
+    static let maxParagraphSentences = 14
+    /// Số câu của các đoạn đã mờ còn nhớ để không hiện lại khi bộ ghép còn giữ chúng.
+    static let retiredMemory = 30
+
+    /// Bỏ các câu đầu của `sentences` thuộc các đoạn đã mờ. `present`: bộ ghép còn giữ câu đã mờ (chưa quên được).
+    static func strippingRetired(
+        _ retired: [String], from sentences: [String]
+    ) -> (rest: [String], present: Bool) {
+        guard !retired.isEmpty else { return (sentences, false) }
+        guard !sentences.isEmpty else { return (sentences, true) }
+        let offset = alignment(old: retired, new: sentences)
+        guard offset < retired.count else { return (sentences, false) }
+        let overlap = min(retired.count - offset, sentences.count)
+        return (Array(sentences.dropFirst(overlap)), true)
+    }
+
+    /// Ghép câu mới vào đoạn: câu cùng chỗ thì nối dài hoặc thay (bộ dịch sửa), câu mới thì nối tiếp cuối đoạn.
+    static func merged(_ paragraph: [String], with sentences: [String]) -> [String] {
+        var result = paragraph
+        let offset = alignment(old: paragraph, new: sentences)
+        for (index, text) in sentences.enumerated() {
+            let slot = offset + index
+            if slot < result.count {
+                result[slot] = continuation(old: result[slot], new: text) ?? text
+            } else {
+                result.append(text)
+            }
+        }
+        return result
+    }
+
+    /// Kiểu đoạn văn (Phuoc 2026-12-03: "hiện text như đoạn văn, trôi lên, viết nối tiếp, tự fade khi hết tiếng, khi
+    /// nói lại thì fade in lại qua đoạn văn mới để người đọc đọc chậm vẫn theo kịp"): các câu nối tiếp nhau thành một
+    /// đoạn, xuống dòng theo bề rộng, đoạn dài thêm thì cả đoạn trôi lên, hàng trên cùng ra khỏi kính mờ dần theo mặt
+    /// nạ. Không có chữ mới ``paragraphIdle`` giây (hay cột bị xoá vì người kia nói) thì cả đoạn mờ đi; câu sau mở
+    /// đoạn mới, chữ hiện dần.
+    private func updateParagraph(
+        _ host: Host, index: Int, sentences: [String], fontSize: CGFloat, scale: CGFloat
+    ) {
+        guard host.columns.indices.contains(index) else { return }
+        var column = host.columns[index]
+        defer { host.columns[index] = column }
+        let stripped = Self.strippingRetired(column.retired, from: sentences)
+        if !stripped.present { column.retired = [] }
+        guard !sentences.isEmpty else {
+            retireParagraph(&column)
+            return
+        }
+        var next = Self.merged(column.paragraph, with: stripped.rest)
+        if next.count > Self.maxParagraphSentences {
+            let fresh = next.suffix(next.count - column.paragraph.count)
+            retireParagraph(&column)
+            next = Array(fresh.isEmpty ? next.suffix(1) : fresh)
+        }
+        guard !next.isEmpty else { return }
+        let changed = next != column.paragraph
+        column.paragraph = next
+        let font = NSFont.systemFont(ofSize: fontSize, weight: .regular)
+        let width = column.lines.bounds.width
+        let view: LineView
+        let isNew: Bool
+        if let existing = column.paragraphView {
+            view = existing
+            isNew = false
+        } else {
+            view = LineView(text: "")
+            column.lines.addSublayer(view.layer)
+            column.paragraphView = view
+            isNew = true
+        }
+        view.text = next.joined(separator: " ")
+        layoutWords(view, font: font, width: width, scale: scale)
+        let frame = CGRect(x: 0, y: column.lines.bounds.height - view.height, width: width, height: view.height)
+        let target = CGPoint(x: frame.midX, y: frame.midY)
+        let grown = view.layer.bounds.height > 0 ? frame.height - view.layer.bounds.height : 0
+        set(view.layer) { $0.bounds = CGRect(origin: .zero, size: frame.size) }
+        if isNew {
+            set(view.layer) {
+                $0.position = target
+                $0.opacity = 1
+            }
+        } else {
+            // Đoạn cao thêm một hàng: bù nửa phần cao mới để chữ đang hiện không giật, rồi cả đoạn trôi lên.
+            let now = view.layer.presentation()?.position ?? view.layer.position
+            move(view.layer, from: CGPoint(x: now.x, y: now.y + grown / 2), to: target, opacity: 1)
+        }
+        if changed {
+            column.idleToken += 1
+            scheduleFade(host.key, index: index, token: column.idleToken)
+        }
+    }
+
+    /// Đoạn đang hiện mờ đi tại chỗ; câu của nó được nhớ để bộ ghép đưa lại cũng không hiện lại.
+    private func retireParagraph(_ column: inout Column) {
+        column.idleToken += 1
+        guard let view = column.paragraphView else { return }
+        column.retired = Array((column.retired + column.paragraph).suffix(Self.retiredMemory))
+        column.paragraph = []
+        column.paragraphView = nil
+        leave(view.layer, shift: 0, duration: Self.paragraphFade)
+    }
+
+    private func scheduleFade(_ key: ObjectIdentifier, index: Int, token: Int) {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(Self.paragraphIdle))
+            guard let self, let host = self.hosts[key], host.columns.indices.contains(index),
+                host.columns[index].idleToken == token
+            else { return }
+            self.retireParagraph(&host.columns[index])
         }
     }
 

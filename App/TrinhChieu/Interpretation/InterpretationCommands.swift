@@ -38,6 +38,9 @@ struct InterpretationCommands: Commands {
             Toggle(
                 "Hiệu ứng phụ đề trên LED",
                 isOn: Binding(get: { controller.usesOverlay }, set: { controller.usesOverlay = $0 }))
+            Toggle(
+                "Phụ đề dạng đoạn văn",
+                isOn: Binding(get: { controller.paragraphCaptions }, set: { controller.paragraphCaptions = $0 }))
             Divider()
             Button("Người nói mới (trao mic)") {
                 controller.newSpeaker()
