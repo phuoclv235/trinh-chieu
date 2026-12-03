@@ -386,7 +386,9 @@ struct SceneResolverLayerTests {
         let library = ResolverLibrary()
         var clip = Self.region(3, .clip)
         clip.visible = false
-        let look = Self.look([Self.region(1, .background), Self.region(2, .slide), clip, Self.region(4, .color(.black))])
+        let look = Self.look([
+            Self.region(1, .background), Self.region(2, .slide), clip, Self.region(4, .color(.black)),
+        ])
         let harness = Self.harness(look)
         harness.controller.send(.setLayerMedia(.clip, library.photo))
         #expect(!harness.program.layers.contains { $0.kind == .clip })
