@@ -86,6 +86,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-03 | "Lỗi giao diện nè" (ảnh: cột phải tràn ra ngoài cửa sổ, đè lên khung Media) | PR: nút chia đoạn "Chiều dịch" không co được nên đẩy cả cột tràn; đổi thành menu. Cột phải cố định đúng bề rộng và cắt phần thừa |
 | 2026-12-03 | "Với phần sửa bài hát mở ra một cửa sổ mới luôn chứ không phải nhảy tab" | Cùng PR: "Sửa bài hát…" và nút bút chì ở lưới trang mở cửa sổ Soạn thảo riêng; cửa sổ chính ở lại màn Trực tiếp; "‹ Thư viện", "Lên màn" đóng cửa sổ soạn |
 | 2026-12-03 | "Có nút off Live" (trong cửa sổ sửa bài hát) | Cùng PR: công tắc "Live bật/tắt" trên thanh Soạn thảo. Tắt: sửa bài đang chiếu thì bản sửa giữ lại, màn không đổi, thanh hiện "Chưa lên màn"; bật lại hoặc "Lên màn" thì lưu và màn đổi theo. Bài không đang chiếu vẫn lưu ngay; đổi sang bài khác thì bản giữ được lưu (không mất) |
+| 2026-12-03 | "Chưa có đưa clip vào rundown chương trình và cue scene được" | Cùng PR #134: thẻ khung Media chuột phải "Thêm vào chương trình", kéo thẻ thả vào Chương trình cũng được. Mục media có sẵn "Cảnh khi vào mục" (chuột phải) để đổi cảnh cùng lúc. Chờ Phuoc chọn: mục media chiếu ở lớp Clip/Nền/Lớp phủ (cần thêm trường vào định dạng chương trình) |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
