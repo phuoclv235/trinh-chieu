@@ -8,12 +8,17 @@ struct InterpretationBlock: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(InterpretationController.self) private var controller
 
+    /// Đang nghỉ dịch thì chữ vàng cho dễ thấy.
+    private var statusColor: Color {
+        controller.status == InterpretationController.restingStatus ? Palette.late : Palette.text3
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 8) {
                 Lamp(style: controller.isRunning ? .breathing(Palette.ok) : .off)
                 Text(verbatim: "Phiên dịch").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
-                Text(verbatim: controller.status).font(Typography.caption).foregroundStyle(Palette.text3)
+                Text(verbatim: controller.status).font(Typography.caption).foregroundStyle(statusColor)
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 Button {
