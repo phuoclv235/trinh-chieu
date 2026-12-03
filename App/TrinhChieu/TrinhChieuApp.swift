@@ -28,6 +28,13 @@ struct TrinhChieuApp: App {
             #endif
         }
 
+        Window(Text(verbatim: "Soạn thảo"), id: SongEditorWindow.windowID) {
+            SongEditorWindow()
+                .environment(environment)
+                .environment(interpretation)
+        }
+        .defaultSize(width: 1400, height: 860)
+
         Window(Text(verbatim: "Cảnh đầu ra"), id: OutputLookEditorWindow.windowID) {
             OutputLookEditorWindow()
                 .environment(environment)

@@ -40,7 +40,9 @@ struct EditorToolbarItems: View {
             .disabled(environment.editingSlide == nil)
         Spacer(minLength: 12)
         HStack(spacing: 8) {
-            SaveMeter(savedAt: editing.savedAt, isOpen: editor != nil)
+            LiveHoldToggle()
+                .disabled(editor == nil)
+            SaveMeter(savedAt: editing.savedAt, isOpen: editor != nil, isHeld: editing.heldChanges != nil)
             Menu {
                 Button("New song") { environment.createSong() }
                     .keyboardShortcut("n", modifiers: .command)
@@ -160,12 +162,47 @@ private struct AddElementButtons: View {
 }
 
 /// "Đã lưu 9:41": thư viện ghi đĩa sau 1 giây mỗi lần sửa.
+/// Công tắc Live của trình soạn: tắt thì sửa bài đang chiếu không làm màn đổi theo (Phuoc 2026-12-03).
+private struct LiveHoldToggle: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let holds = environment.presentationEditing.holdsLive
+        Button {
+            environment.setEditorHoldsLive(!holds)
+        } label: {
+            HStack(spacing: 6) {
+                Lamp(style: holds ? .steady(Palette.late) : .steady(Palette.ok))
+                Text(verbatim: holds ? "Live tắt" : "Live bật")
+            }
+        }
+        .buttonStyle(ControlButtonStyle())
+        .help(
+            Text(
+                verbatim: holds
+                    ? "Đang tắt Live: sửa bài đang chiếu không đổi màn. Bật lại hoặc bấm Lên màn để đưa bản sửa lên."
+                    : "Đang bật Live: sửa bài đang chiếu thì màn đổi theo khi lưu. Bấm để tắt."))
+    }
+}
+
 private struct SaveMeter: View {
     let savedAt: Date?
     let isOpen: Bool
+    var isHeld = false
 
     var body: some View {
-        if isOpen {
+        if isOpen && isHeld {
+            HStack(spacing: 8) {
+                Lamp(style: .steady(Palette.late))
+                Text(verbatim: "Chưa lên màn")
+            }
+            .font(Typography.numberSmall)
+            .foregroundStyle(Palette.late)
+            .padding(.horizontal, 10)
+            .frame(height: Metrics.controlHeight)
+            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
+            .accessibilityElement(children: .combine)
+        } else if isOpen {
             HStack(spacing: 8) {
                 Lamp(style: .steady(Palette.ok))
                 if let savedAt {

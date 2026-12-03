@@ -492,6 +492,14 @@ struct MediaCard: View {
                 }
             }
             Divider()
+            Button {
+                if let item = environment.planItem(for: LibraryRows.row(for: info)) {
+                    environment.appendToPlan(item)
+                }
+            } label: {
+                Text(verbatim: "Thêm vào chương trình")
+            }
+            .disabled(isMissing || environment.activePlan == nil)
             if environment.isQuickPinned(info.id) {
                 Button("Unpin from the quick board") { environment.toggleQuickPin(info.id, layer: .background) }
             } else {
