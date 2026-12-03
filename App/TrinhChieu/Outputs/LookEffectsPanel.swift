@@ -8,6 +8,9 @@ struct LookEffectsPanel: View {
     let filters: LookFilters
     let editable: Bool
     let change: (LookFilters, _ committed: Bool) -> Void
+    /// Thông số lúc đang kéo. `onEditingChanged` của `Slider` giữ closure của lần vẽ khi bắt đầu kéo, nên thả tay mà
+    /// lưu `filters` thì lưu số cũ và thanh trượt nhảy về; lưu số này mới đúng.
+    @State private var dragged: LookFilters?
 
     /// Kiểu đặt sẵn: chỉ đổi bo góc, viền, bóng; giữ cắt và chỉnh màu.
     struct Preset: Identifiable {
@@ -162,15 +165,21 @@ struct LookEffectsPanel: View {
                 value: Binding(
                     get: { min(max(current, range.lowerBound), range.upperBound) },
                     set: { newValue in
-                        var updated = filters
+                        var updated = dragged ?? filters
                         updated[keyPath: value] = newValue
+                        dragged = updated
                         change(updated, false)
                     }),
                 in: range
             ) {
                 Text(verbatim: title)
             } onEditingChanged: { editing in
-                if !editing { change(filters, true) }
+                if editing {
+                    dragged = nil
+                } else {
+                    change(dragged ?? filters, true)
+                    dragged = nil
+                }
             }
             .labelsHidden()
             .controlSize(.small)
