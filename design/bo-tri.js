@@ -111,8 +111,16 @@
       `<div class="bt-cue bt-cue--msg"><input value="" placeholder="Thông báo cho người đứng bục…" aria-label="Thông báo lên màn hình nhắc"><button class="btn btn--sm">Gửi</button></div>`);
     zoomCell.insertAdjacentHTML("beforeend",
       `<div class="bt-cue bt-cue--two"><button class="btn btn--sm" data-tip="Đưa hình Zoom lên LED">Lên LED<span class="kbd">F5</span></button><button class="btn btn--sm" data-tip="Đưa hình Zoom lên màn hình nhắc" data-kbd="⌃⌘Z">Lên màn nhắc</button></div>`);
-    const trCell = html(`<div class="bt-trcell"></div>`);
-    trCell.append(trHost);
+    // Phiên dịch thu gọn (Phuoc 2026-12-03): trạng thái, bật tắt, nơi nhận, câu mới nhất; nút mở rộng mở bảng đầy đủ
+    const trCell = html(`<div class="block bt-trmini"><div class="block__label"><span class="bt-trmini__name"><i class="lamp is-ok"></i>Phiên dịch</span><button class="ibtn ibtn--sm ibtn--bare" aria-label="Mở bảng Phiên dịch đầy đủ" data-tip="Mở bảng đầy đủ: lời đang dịch, mức âm, bối cảnh" data-icon="window"></button></div>` +
+      `<div class="bt-trmini__state">Đang nghe · Bàn trộn</div>` +
+      `<button class="btn btn--block bt-trmini__power">Tắt dịch</button>` +
+      `<select class="select" aria-label="Chiều dịch"><option>Việt ⇄ Anh (hai chiều)</option><option>Việt sang Anh</option><option>Anh sang Việt</option></select>` +
+      `<div class="bt-trmini__dest"><span class="faint">Phụ đề lên</span><span class="seg seg--sm seg--block"><button class="is-selected">LED</button><button class="is-selected">Zoom</button><button>Màn nhắc</button></span></div>` +
+      `<button class="btn btn--sm btn--block">Người nói mới</button>` +
+      `<p class="bt-trmini__last" title="Câu mới nhất">For God so loved the world, that he gave his only begotten Son.</p></div>`);
+    trHost.hidden = true;
+    document.body.append(trHost);
     clockBlock.remove();
     band.append(mainBlock, layersBlock(), looksBlock(), stageBlock, zoomCell, trCell);
     $("#cols").before(band);
@@ -128,6 +136,20 @@
     // Nút sang trang ở chân lưới, cạnh chỗ con trỏ đang làm việc
     $(".grid-foot").insertAdjacentHTML("afterbegin", `<span class="bt-nav"><button class="btn btn--sm" data-tip="Trang trước" data-kbd="←">‹ Trước</button><button class="btn btn--sm btn--primary" data-tip="Trang kế tiếp" data-kbd="Space">Kế tiếp ›<span class="kbd">Space</span></button></span>`);
     const seg = $("#layout-seg"); if (seg) seg.hidden = true;
+    // Chương trình nổi bật: mục đang chiếu thành phiến lớn, mục kế có nhãn, mục đã qua mờ đi
+    const markPlan = () => {
+      const rows = [...document.querySelectorAll("#plan .row")];
+      const i = rows.findIndex((r) => r.classList.contains("is-selected"));
+      if (i < 0 || rows[i].querySelector(".bt-onair")) return;
+      rows.forEach((r, k) => { if (!r.classList.contains("row--heading")) r.classList.toggle("bt-past", k < i); });
+      rows[i].classList.add("bt-live");
+      rows[i].querySelector(".row__sub").insertAdjacentHTML("afterbegin", `<span class="bt-onair">Đang chiếu</span>`);
+      const nx = rows.slice(i + 1).find((r) => !r.classList.contains("row--heading"));
+      if (nx) { nx.classList.add("bt-next"); nx.querySelector(".row__sub").insertAdjacentHTML("afterbegin", `<span class="bt-upnext">Kế tiếp</span>`); }
+    };
+    new MutationObserver(markPlan).observe($("#plan"), { childList: true });
+    markPlan();
+    $(".plan-head").insertAdjacentHTML("afterend", `<div class="bt-planbar"><span>Mục 5 / 10</span><i><b style="width:42%"></b></i><span>còn 53 phút</span></div>`);
     // Khung Media: cột danh sách phát (Phuoc 2026-12-03: "nên có chia playlist để tiện quản lý")
     const LISTS = [["Tất cả", "", 18, 1], ["Hay dùng", "⌃1–9", 9], null, ["Nền thờ phượng", "Nền", 6], ["Clip Mùa Vọng", "Clip", 4], ["Thông báo tuần này", "Lớp phủ", 3], ["Nhạc trước giờ nhóm", "Âm thanh", 5], ["Hình buổi nhóm 30/11", "", 12]];
     const lists = html(`<aside class="bt-lists" aria-label="Danh sách phát">` + LISTS.map((l) => l === null ? `<div class="bt-lists__label">Danh sách phát</div>` :
