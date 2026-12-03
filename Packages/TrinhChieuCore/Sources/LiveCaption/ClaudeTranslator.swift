@@ -278,7 +278,7 @@ public actor ClaudeTranslator: TextTranslating {
 
             switch response.status {
             case 200..<300:
-                let text = try decode(response.body, source: request.text)
+                let text = try decode(response.body, source: request.text, target: request.target)
                 usage.succeeded += 1
                 if health != .ok { health = .ok }
                 return text
@@ -507,7 +507,7 @@ public actor ClaudeTranslator: TextTranslating {
     }
 
     /// Đọc trả lời, cộng số token và tiền; kiểm hình thức.
-    private func decode(_ data: Data, source: String) throws -> String {
+    private func decode(_ data: Data, source: String, target: CaptionLanguage) throws -> String {
         guard let response = try? JSONDecoder().decode(MessagesResponse.self, from: data) else {
             throw ClaudeTranslatorError.malformed
         }
@@ -522,8 +522,96 @@ public actor ClaudeTranslator: TextTranslating {
         if text.count > max(4 * source.count, 40) {
             throw ClaudeTranslatorError.malformed
         }
-        return Self.isMetaReply(text) ? "" : text
+        return Self.isMetaReply(text) ? "" : Self.tidied(Self.strippingEditorialBrackets(text), target: target)
     }
+
+    /// Dọn bản dịch (thử trên Mac 2026-12-03: "10 Mời mọi người ngồi." ra "Please, everyone, be seated. Yes, please be
+    /// seated, everyone. Chủ đề"):
+    /// - dịch sang tiếng Anh mà có cụm câu toàn chữ tiếng Việt (có dấu) thì bỏ cụm đó;
+    /// - câu lặp lại gần y câu trước trong cùng lời đáp (từ 3 từ, trùng ít nhất 80% từ) thì bỏ câu sau.
+    static func tidied(_ text: String, target: CaptionLanguage) -> String {
+        var kept: [String] = []
+        var seen: [Set<String>] = []
+        for sentence in sentences(text) {
+            let words = sentence.split(whereSeparator: \.isWhitespace).map(String.init)
+            if target == .english, !words.isEmpty, words.allSatisfy(isVietnameseWord) { continue }
+            let key = Set(words.map { $0.lowercased().filter { $0.isLetter || $0.isNumber } }.filter { !$0.isEmpty })
+            let repeated = seen.contains { Double($0.intersection(key).count) / Double($0.union(key).count) >= 0.8 }
+            if key.count >= 3, repeated { continue }
+            seen.append(key)
+            kept.append(sentence)
+        }
+        let result = kept.joined(separator: " ")
+        return result.isEmpty ? text : result
+    }
+
+    /// Tách câu sau dấu kết câu (giữ dấu); phần cuối không dấu cũng là một câu.
+    static func sentences(_ text: String) -> [String] {
+        var result: [String] = []
+        var current = ""
+        var previous: Character?
+        for character in text {
+            if character.isWhitespace, let last = previous, ".!?…".contains(last) {
+                let trimmed = current.trimmingCharacters(in: .whitespaces)
+                if !trimmed.isEmpty { result.append(trimmed) }
+                current = ""
+            } else {
+                current.append(character)
+            }
+            previous = character
+        }
+        let trimmed = current.trimmingCharacters(in: .whitespaces)
+        if !trimmed.isEmpty { result.append(trimmed) }
+        return result
+    }
+
+    /// Từ mang dấu riêng của tiếng Việt (đ, ă, â, ê, ô, ơ, ư hay dấu thanh).
+    static func isVietnameseWord(_ word: String) -> Bool {
+        let letters = word.filter(\.isLetter)
+        guard !letters.isEmpty else { return false }
+        if letters.contains(where: { "đĐ".contains($0) }) { return true }
+        return letters.decomposedStringWithCanonicalMapping.unicodeScalars.contains {
+            (0x0300...0x0323).contains($0.value)
+        }
+    }
+
+    /// Ngoặc vuông mô hình chen vào giữa câu (thử trên Mac 2026-12-03: "the Word [of the] Lord"): chữ thêm cho rõ nghĩa
+    /// thì giữ chữ, bỏ ngoặc; ghi chú về âm thanh ("[inaudible]", "[laughter]") thì bỏ hẳn. Khoảng trắng dồn lại.
+    static func strippingEditorialBrackets(_ text: String) -> String {
+        guard text.contains("[") || text.contains("]") else { return text }
+        var result = ""
+        var inside: String?
+        for character in text {
+            if character == "[" {
+                inside = ""
+            } else if character == "]", let note = inside {
+                if !annotationNotes.contains(note.lowercased().trimmingCharacters(in: .whitespaces)) {
+                    result += note
+                }
+                inside = nil
+            } else if character == "]" {
+                continue
+            } else if inside != nil {
+                inside?.append(character)
+            } else {
+                result.append(character)
+            }
+        }
+        if let note = inside { result += note }
+        let words = result.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        var cleaned = ""
+        for character in words {
+            if ",.;:!?".contains(character), cleaned.last == " " { cleaned.removeLast() }
+            cleaned.append(character)
+        }
+        return cleaned.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Ghi chú về âm thanh trong ngoặc vuông: bỏ hẳn khỏi bản dịch.
+    static let annotationNotes: Set<String> = [
+        "inaudible", "unclear", "laughter", "laughs", "music", "applause", "pause", "silence", "crosstalk", "sic",
+        "không nghe rõ", "tiếng cười", "nhạc", "vỗ tay", "im lặng",
+    ]
 
     /// Lời đáp nói về đầu vào thay vì dịch nó (thử trên Mac 2026-12-02: "à ờ ờ" ra dòng "Empty string."): coi như
     /// trả lời rỗng, không bao giờ lên màn.

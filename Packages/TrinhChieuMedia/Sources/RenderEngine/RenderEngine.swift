@@ -185,12 +185,15 @@ public final class RenderEngine {
 
     /// Lớp gốc của các cửa sổ đầu ra màn hình (không gồm cửa sổ phát) đang mang vai `role`, để ứng dụng gắn lớp phủ
     /// Core Animation lên trên hình (lớp hiệu ứng phụ đề). Lớp phủ do macOS ghép, không qua vòng vẽ Metal. Đầu ra
-    /// gắn lại (rút, cắm màn) là lớp mới: người gọi kiểm lại mỗi lần cập nhật.
+    /// gắn lại (rút, cắm màn) là lớp mới: người gọi kiểm lại mỗi lần cập nhật. Gồm cả lớp xem trước của vai trên màn
+    /// điều khiển, để người trực thấy đúng phụ đề đang lên đầu ra (thử trên Mac 2026-12-03).
     public func overlayHosts(for role: OutputRole) -> [CALayer] {
-        displays.values.compactMap { output in
+        var hosts: [CALayer] = displays.values.compactMap { output in
             guard output.role == role, output.screenNumber != nil else { return nil }
             return output.window.metalLayer
         }
+        if let preview = previews[role]?.layer { hosts.append(preview) }
+        return hosts
     }
 
     /// Gửi cảnh mới cho một vai. Không chặn: vòng vẽ lấy cảnh mới nhất ở khung kế tiếp.

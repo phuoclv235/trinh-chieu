@@ -287,12 +287,13 @@ public actor CaptionSession {
     /// căn cứ thì tiếng Việt.
     private func labelled(_ segment: TranscriptSegment) -> TranscriptSegment {
         var segment = segment
-        if segment.language == .undetermined {
-            segment.language = languages.label(segment.text) ?? .vietnamese
-        } else if let clear = Self.clearLanguage(segment.text), clear != segment.language {
-            // Bộ nhận dạng gắn nhãn theo cả lời, hay giữ nhãn cũ khi người nói đổi tiếng (thử trên Mac 2026-12-02:
-            // "I will speak in Vietnamese" mang nhãn tiếng Việt nên chiều Anh → Việt không chạy): chữ rõ thì theo chữ.
+        let tracked = languages.label(segment.text)
+        if let clear = Self.clearLanguage(segment.text) {
+            // Chữ rõ thì theo chữ: bộ nhận dạng gắn nhãn theo cả lời hay để trống, bộ theo dõi giữ ngôn ngữ câu trước
+            // (thử trên Mac 2026-12-02 và 12-03: "I will speak in" mang nhãn tiếng Việt, chiều Anh → Việt không chạy).
             segment.language = clear
+        } else if segment.language == .undetermined {
+            segment.language = tracked ?? .vietnamese
         }
         return segment
     }
@@ -321,20 +322,26 @@ public actor CaptionSession {
     /// Lặng ngần này giây sau cụm cuối, không còn từ chờ chốt: người nói đã ngưng, gửi câu đi dịch.
     static let chunkPause: TimeInterval = 0.3
     /// Câu chưa hết mà đã gom cụm quá ngần này giây (tính từ lúc cụm đầu tới) thì gửi đi dịch, giữ trễ thấp.
-    static let maxChunkWait: TimeInterval = 2.5
+    static let maxChunkWait: TimeInterval = 3.5
 
     /// Gom các cụm chốt sớm thành trọn câu rồi mới dịch (thử trên Mac 2026-12-02: mỗi câu bị cắt 4 đến 6 cụm 1 đến 2
     /// giây, dịch riêng từng cụm nên vỡ nghĩa). Câu đóng khi: có dấu kết câu hay dấu phẩy sau đủ dài (bộ gom câu),
-    /// người nói ngưng (``chunkPause``), gom quá ``maxChunkWait``, hoặc quá `maxAge` của bộ gom câu.
+    /// người nói ngưng (``chunkPause``), hoặc gom quá ``maxChunkWait``.
     private func closeChunkedSentence(at now: TimeInterval) {
-        if assembler.isOpen, let since = openSince {
-            let paused = !stabilizer.hasPendingWords && now - (lastChunkAt ?? since) >= Self.chunkPause
-            if paused || now - since >= Self.maxChunkWait {
-                take(assembler.closeChunk(), at: now)
-            }
+        guard assembler.isOpen, let since = openSince else { return }
+        let paused = !stabilizer.hasPendingWords && now - (lastChunkAt ?? since) >= Self.chunkPause
+        if paused || now - since >= Self.maxChunkWait {
+            take(assembler.closeChunk(), at: now)
         }
-        take(assembler.flush(at: now, gap: false), at: now)
+        // `maxAge` của bộ gom câu đo từ đầu lời (cụm đầu tới muộn gần 2 giây) nên cắt câu quá sớm; ở đây chỉ còn là
+        // đường lùi khi câu chờ địa chỉ Kinh Thánh đọc dở quá lâu.
+        if assembler.isOpen, let since = openSince, now - since >= Self.maxChunkWait + Self.referenceGrace {
+            take(assembler.flush(at: .greatestFiniteMagnitude, gap: false), at: now)
+        }
     }
+
+    /// Chờ thêm ngần này giây cho địa chỉ Kinh Thánh đọc dở ("Giăng đoạn 3" rồi "câu 16").
+    static let referenceGrace: TimeInterval = 1.5
 
     /// Nhận các câu bộ gom vừa đóng; ghi lúc câu đang mở (nếu còn) bắt đầu.
     private func take(_ units: [SourceUnit], at now: TimeInterval) {
