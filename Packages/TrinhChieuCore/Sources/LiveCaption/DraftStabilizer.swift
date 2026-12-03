@@ -23,7 +23,7 @@ import VietText
 /// 7. Đoạn chốt tới khi lời chưa có cụm nào tự chốt: cho qua nguyên vẹn, không thêm trễ.
 ///
 /// Bộ nhớ có trần: tối đa ``maxUtterances`` lời đang mở; lời đã chốt hết và không có bản nháp mới quá `reviseWindow`
-/// thì bỏ. Thời gian lùi được coi như đứng yên. Không bao giờ ném lỗi.
+/// thì bỏ, trừ lời mới nhất (giữ tới ``maxIdle``). Thời gian lùi được coi như đứng yên. Không bao giờ ném lỗi.
 public struct DraftStabilizer: Sendable {
     /// Mặc định theo đặc tả trừ `stableFor` (0,7 → 0,6) và `maxHold` (2,5 → 1,8): mô phỏng bản nháp kiểu Gemini cho
     /// trễ chốt trung vị 1,6 đến 1,8 giây với giá trị đặc tả, trên ngưỡng 1,5 giây của tiêu chí nghiệm thu.
@@ -119,6 +119,9 @@ public struct DraftStabilizer: Sendable {
         self.limits = limits.validated
     }
 
+    /// Lời mới nhất đã chốt hết vẫn chờ bản nháp nối tiếp tối đa ngần này giây.
+    public static let maxIdle: TimeInterval = 120
+
     /// Số lời đang mở (cho test bộ nhớ).
     public var openUtterances: Int { utterances.count }
 
@@ -162,7 +165,15 @@ public struct DraftStabilizer: Sendable {
             }
         }
         let window = limits.reviseWindow
-        let expired = utterances.filter { $0.tail.isEmpty && now - $0.lastDraftAt > max(window, limits.silence) }
+        // Lời mới nhất vẫn mở tới khi có đoạn chốt hay lời sau (tối đa ``maxIdle``): bộ nhận dạng có thể nối tiếp cùng
+        // lời sau một quãng lặng dài (cổng tiếng nói ngừng gửi âm thanh nên dịch vụ không thấy hết lượt). Đóng sớm thì
+        // mọi chữ sau đó của lời bị bỏ (thử trên Mac 2026-12-03: mất trọn câu tiếng Anh sau câu tiếng Việt).
+        let newest = utterances.last?.id
+        let expired = utterances.filter { utterance in
+            let idle = now - utterance.lastDraftAt
+            guard utterance.tail.isEmpty, idle > max(window, limits.silence) else { return false }
+            return utterance.id != newest || idle > Self.maxIdle
+        }
         for utterance in expired { close(utterance.id) }
         utterances.removeAll { utterance in expired.contains { $0.id == utterance.id } }
         return outputs

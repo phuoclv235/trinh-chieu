@@ -159,6 +159,16 @@ struct DraftStabilizerTests {
         #expect(stabilizer.flush(now: 5).isEmpty)
     }
 
+    @Test("Lời nối tiếp sau quãng lặng dài hơn reviseWindow (cùng mã lời): chữ mới vẫn được chốt, không lặp")
+    func utteranceContinuesAfterLongPause() {
+        var events = growing("Lắng nghe Lời Chúa câu 16")
+        events += growing("Lắng nghe Lời Chúa câu 16 God so loved the world", start: 12).suffix(5)
+        let outcome = runDrafts(events)
+        let words = outcome.words(of: utteranceID)
+        #expect(words.suffix(5) == ["God", "so", "loved", "the", "world"])
+        #expect(words.filter { $0 == "16" }.count == 1)
+    }
+
     @Test("Bản nháp đổi vài từ đã chốt: không lặp, không sót từ")
     func committedWordsReshuffled() {
         var events = growing("Đức Chúa Trời yêu thương thế gian, đến nỗi đã ban Con một của Ngài", gap: 0.2)
