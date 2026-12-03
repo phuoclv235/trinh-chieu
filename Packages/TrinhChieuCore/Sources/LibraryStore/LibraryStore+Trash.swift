@@ -63,6 +63,8 @@ extension LibraryStore {
             planTemplates[key.id] = nil
         case .macro:
             macros[key.id] = nil
+        case .mediaPlaylist:
+            mediaPlaylists[key.id] = nil
         }
         return TrashTicket.Entry(id: key.id, kind: key.kind, trashFileName: name, deletedAt: deletedAt)
     }
@@ -131,6 +133,10 @@ extension LibraryStore {
             let decoded = try DocumentDecoding.decode(Macro.self, from: data, kind: kind, migrate: migrate)
             try moveBack(trashURL, decoded.data, to: url, path: path)
             macros[entry.id] = decoded.value
+        case .mediaPlaylist:
+            let decoded = try DocumentDecoding.decode(MediaPlaylist.self, from: data, kind: kind, migrate: migrate)
+            try moveBack(trashURL, decoded.data, to: url, path: path)
+            mediaPlaylists[entry.id] = decoded.value
         }
     }
 

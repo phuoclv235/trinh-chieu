@@ -11,10 +11,13 @@ enum LibraryLoader {
         var looks: [UUID: OutputLook] = [:]
         var planTemplates: [UUID: PlanTemplate] = [:]
         var macros: [UUID: Macro] = [:]
+        var mediaPlaylists: [UUID: MediaPlaylist] = [:]
         var quickBoard = QuickBoard()
         var media: [MediaID: MediaAssetInfo] = [:]
         var fingerprints: [String: FileFingerprint] = [:]
         var problems: [LoadProblem] = []
+        /// Tài liệu tạo khi mở (chuyển nhóm cũ) mà ghi lỗi: thư viện ghi lại sau khi mở.
+        var unsaved: [DocumentKey] = []
     }
 
     private enum Outcome: Sendable {
@@ -24,6 +27,7 @@ enum LibraryLoader {
         case look(OutputLook, String, FileFingerprint)
         case planTemplate(PlanTemplate, String, FileFingerprint)
         case macro(Macro, String, FileFingerprint)
+        case mediaPlaylist(MediaPlaylist, String, FileFingerprint)
         case media(MediaAssetInfo, String, FileFingerprint)
         case problem(LoadProblem)
     }
@@ -40,6 +44,9 @@ enum LibraryLoader {
 
     static func load(_ layout: LibraryLayout, configuration: LibraryStoreConfiguration) async throws -> Snapshot {
         let manager = FileManager.default
+        // Thư viện có từ trước T1.21 chưa có thư mục danh sách phát: chuyển "Nhóm" cũ một lần sau khi đọc xong.
+        let playlistsDirectory = layout.url(LibraryDocumentKind.mediaPlaylist.directoryName)
+        let convertsGroups = !manager.fileExists(atPath: playlistsDirectory.path)
         for directory in layout.requiredDirectories {
             try manager.createDirectory(at: layout.url(directory), withIntermediateDirectories: true)
         }
@@ -83,6 +90,9 @@ enum LibraryLoader {
             case .macro(let value, let path, let fingerprint):
                 snapshot.macros[value.id] = value
                 snapshot.fingerprints[path] = fingerprint
+            case .mediaPlaylist(let value, let path, let fingerprint):
+                snapshot.mediaPlaylists[value.id] = value
+                snapshot.fingerprints[path] = fingerprint
             case .media(let value, let path, let fingerprint):
                 snapshot.media[value.id] = value
                 snapshot.fingerprints[path] = fingerprint
@@ -92,6 +102,9 @@ enum LibraryLoader {
         }
         try loadLibraryInfo(into: &snapshot, layout: layout, configuration: configuration)
         loadQuickBoard(into: &snapshot, layout: layout, configuration: configuration)
+        if convertsGroups {
+            convertMediaGroups(into: &snapshot, layout: layout, configuration: configuration)
+        }
         snapshot.problems.sort { $0.relativePath < $1.relativePath }
         return snapshot
     }
@@ -161,6 +174,11 @@ enum LibraryLoader {
                     let loaded = try readDocument(Macro.self, path, kind, layout, configuration)
                     guard loaded.value.id == id else { return idMismatch(path, now: now) }
                     return .macro(loaded.value, path, loaded.fingerprint)
+                case .mediaPlaylist:
+                    let loaded = try readDocument(MediaPlaylist.self, path, kind, layout, configuration)
+                    guard loaded.value.id == id else { return idMismatch(path, now: now) }
+                    logDroppedPlaylistItems(loaded.value, path: path, layout: layout, log: configuration.log)
+                    return .mediaPlaylist(loaded.value, path, loaded.fingerprint)
                 }
             case .media(let id):
                 let loaded = try readFile(MediaAssetInfo.self, path, .media, layout, configuration)
@@ -250,6 +268,49 @@ enum LibraryLoader {
         let data = try DocumentCoding.encode(info)
         try AtomicFile.write(data, to: layout.url(path))
         snapshot.info = info
+    }
+
+    // MARK: - media-playlists/
+
+    /// Mục bị bỏ khi đọc (trùng, hỏng, quá ``MediaPlaylist/maxItems``) ghi cảnh báo vào log; tệp gốc chỉ bị thay khi
+    /// bạn lưu danh sách.
+    private static func logDroppedPlaylistItems(
+        _ playlist: MediaPlaylist, path: String, layout: LibraryLayout, log: any LogSink
+    ) {
+        let stored = (try? Data(contentsOf: layout.url(path))).map(MediaPlaylist.storedItemCount(in:)) ?? 0
+        let dropped = stored - playlist.items.count
+        guard dropped > 0 else { return }
+        let limit = MediaPlaylist.maxItems
+        log.log(
+            .warning, "Danh sách phát \(path): bỏ \(dropped) mục không đọc được, trùng hoặc quá \(limit) mục.",
+            category: "LibraryStore")
+    }
+
+    /// Chuyển "Nhóm" cũ (thẻ của media, T1.17) thành danh sách phát cùng tên (T1.21). Chỉ ghi tệp mới, không đè
+    /// tệp nào (thẻ trong `media/<mã>.json` giữ nguyên) nên không cần `.bak`. Ghi lỗi thì báo, danh sách vẫn có trong
+    /// bộ nhớ và thư viện thử ghi lại sau khi mở.
+    private static func convertMediaGroups(
+        into snapshot: inout Snapshot, layout: LibraryLayout, configuration: LibraryStoreConfiguration
+    ) {
+        let playlists = MediaPlaylist.migratingGroups(snapshot.media.values, libraryID: snapshot.info.id)
+        guard !playlists.isEmpty else { return }
+        for playlist in playlists where snapshot.mediaPlaylists[playlist.id] == nil {
+            let path = LibraryLayout.documentPath(.mediaPlaylist, playlist.id)
+            snapshot.mediaPlaylists[playlist.id] = playlist
+            do {
+                let data = try DocumentCoding.encode(playlist)
+                try AtomicFile.write(data, to: layout.url(path))
+                snapshot.fingerprints[path] = FileFingerprint(data)
+            } catch {
+                let message = LibraryStoreError.writeFailed(path: path, reason: String(describing: error)).message
+                let now = configuration.now()
+                let problem = LoadProblem(kind: .writeFailed, relativePath: path, message: message, occurredAt: now)
+                snapshot.problems.append(problem)
+                snapshot.unsaved.append(DocumentKey(.mediaPlaylist, playlist.id))
+            }
+        }
+        configuration.log.log(
+            .info, "Đã chuyển \(playlists.count) nhóm media thành danh sách phát", category: "LibraryStore")
     }
 
     // MARK: - quick-board.json
