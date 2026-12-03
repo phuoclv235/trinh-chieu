@@ -257,9 +257,14 @@ struct MediaPanel: View {
         guard environment.content?.mediaURL(info.id) != nil else { return }
         // Bấm media đang chiếu (ở bất kỳ lớp nào): phát lại từ đầu ở lớp đó.
         if !shift, let state = environment.show?.state {
-            let live: MediaTarget? = state.clipMedia == info.id ? .clip
-                : (state.overlayMedia == info.id ? .overlay
-                    : (state.backgroundOverride == info.id ? .background : nil))
+            var live: MediaTarget?
+            if state.clipMedia == info.id {
+                live = .clip
+            } else if state.overlayMedia == info.id {
+                live = .overlay
+            } else if state.backgroundOverride == info.id {
+                live = .background
+            }
             if let live {
                 environment.restartMedia(on: live)
                 return
