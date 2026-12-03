@@ -68,6 +68,8 @@ final class LibraryMediaLocator: MediaLocator {
         latestPreview = publication
         engine.setPreviewScene(publication.program, for: .program)
         engine.setPreviewScene(publication.stage, for: .stage)
+        // Ô Zoom nấc "Gửi đi" (T1.20): bản xem trước của Cửa sổ phát. Lớp xem trước chỉ dựng khi ô này mở lần đầu.
+        engine.setPreviewScene(publication.broadcast, for: .broadcast)
     }
 }
 

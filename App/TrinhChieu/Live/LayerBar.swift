@@ -1,160 +1,255 @@
 import CoreModel
 import SwiftUI
 
-/// Dải lớp ngay trên hai khung (mẫu `design/live.html`, `.layerbar`, T1.17): Lớp phủ, Trang chiếu, Nền xếp đúng thứ
-/// tự trên dưới của hình ra, rồi một vạch, rồi Âm thanh. Mỗi ô ghi thứ đang lên màn, đèn thở khi có nội dung, nút xoá
-/// kèm phím. Ô Nền có nút ghim: sáng là đang ghim, bấm (hoặc `⇧F3`) để nền trở về theo trang.
+/// Ô "Lớp đang lên màn" của dải màn hình (T1.20, thay dải lớp nằm ngang và khối Luồng tín hiệu): Lớp phủ, Clip, Trang
+/// chiếu, Nền xếp dọc đúng thứ tự trên dưới của hình ra, rồi một vạch, rồi Âm thanh; cuối cột là nút "Xoá tất cả".
+/// Mỗi hàng ghi thứ đang lên màn, đèn thở khi có nội dung, nút xoá kèm phím. Lớp đang phát video hay âm thanh có thêm
+/// nút Tạm dừng (âm thanh) và Phát lại từ đầu, thời gian còn lại, vạch tiến độ 2 px. Thả media lên hàng Lớp phủ, Clip,
+/// Nền để đưa lên lớp đó.
 struct LayerBar: View {
+    /// Hàng thấp (cửa sổ hẹp hơn 1700).
+    var compact = false
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
         let summary = LayerBarSummary(environment: environment)
-        HStack(spacing: 8) {
-            LayerCell(
-                title: "Overlay", stackIndex: 0, detail: summary.overlay, keys: "F6",
-                clearHelp: "Clear the overlay layer"
-            ) {
-                environment.clearOverlay()
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                BandFoldButton()
+                Text(verbatim: "Lớp đang lên màn").font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.text2)
+                Spacer(minLength: 8)
+                Text(verbatim: "trên cùng ở trên").font(Typography.caption).foregroundStyle(Palette.text3)
             }
-            LayerCell(
-                title: "Clip", stackIndex: 1, detail: summary.clip, keys: "F7",
-                clearHelp: "Xoá lớp Clip"
-            ) {
-                environment.clearClip()
+            ScrollView {
+                VStack(spacing: 4) {
+                    LayerRow(
+                        title: "Lớp phủ", stackIndex: 0, item: summary.overlay, keys: "F6",
+                        clearHelp: "Xoá lớp phủ", compact: compact, dropTarget: .overlay,
+                        onRestart: { _ = environment.restartMedia(on: .overlay) }
+                    ) {
+                        environment.clearOverlay()
+                    }
+                    LayerRow(
+                        title: "Clip", stackIndex: 1, item: summary.clip, keys: "F7",
+                        clearHelp: "Xoá lớp Clip", compact: compact, dropTarget: .clip,
+                        onRestart: { _ = environment.restartMedia(on: .clip) }
+                    ) {
+                        environment.clearClip()
+                    }
+                    LayerRow(
+                        title: "Trang chiếu", stackIndex: 2, item: summary.slide, keys: "F2",
+                        clearHelp: "Xoá lớp chữ", compact: compact
+                    ) {
+                        environment.send(.clearLayer(.slide))
+                    }
+                    LayerRow(
+                        title: "Nền", stackIndex: 3, item: summary.background, keys: "F3",
+                        clearHelp: "Xoá lớp nền", compact: compact, dropTarget: .background,
+                        isPinned: summary.backgroundPinned, onUnpin: { _ = environment.unpinBackground() },
+                        onRestart: { _ = environment.restartMedia(on: .background) }
+                    ) {
+                        environment.send(.clearLayer(.background))
+                    }
+                    Rectangle().fill(Palette.line).frame(height: 1).padding(.vertical, 2)
+                    LayerRow(
+                        title: "Âm thanh", stackIndex: nil, item: summary.audio, keys: "F4",
+                        clearHelp: "Tắt tiếng media đang phát", emptyText: "Không phát", compact: compact,
+                        onPause: summary.audioIsOwnTrack ? { _ = environment.toggleAudioPause() } : nil,
+                        onRestart: summary.audioIsOwnTrack ? { _ = environment.send(.seekAudio(to: 0)) } : nil
+                    ) {
+                        environment.clearAudio()
+                    }
+                }
             }
-            LayerCell(
-                title: "Slides", stackIndex: 2, detail: summary.slide, keys: "F2",
-                clearHelp: "Clear the text layer"
-            ) {
-                environment.send(.clearLayer(.slide))
+            .scrollIndicators(.never)
+            Button {
+                environment.send(.clearAll)
+            } label: {
+                HStack(spacing: 8) {
+                    Text(verbatim: "Xoá tất cả")
+                    Spacer(minLength: 4)
+                    KeyCap(keys: "F1", bare: true)
+                }
+                .frame(maxWidth: .infinity)
             }
-            LayerCell(
-                title: "Background", stackIndex: 3, detail: summary.background, keys: "F3",
-                clearHelp: "Clear the background layer", isPinned: summary.backgroundPinned,
-                onUnpin: { environment.unpinBackground() }
-            ) {
-                environment.send(.clearLayer(.background))
-            }
-            Rectangle().fill(Palette.line).frame(width: 1, height: 36)
-            LayerCell(
-                title: "Audio", stackIndex: nil, detail: summary.audio, keys: "F4",
-                clearHelp: "Mute the media that is playing", emptyText: "Not playing"
-            ) {
-                environment.clearAudio()
-            }
+            .buttonStyle(ControlButtonStyle(small: compact))
+            .disabled(!summary.hasAnything)
+            .help(Text(verbatim: "Xoá mọi lớp khỏi đầu ra chính (F1)"))
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(Palette.bgPanel)
     }
 }
 
-/// Nội dung đang lên của từng lớp, một dòng ngắn.
+/// Thứ đang lên của một lớp: một dòng ngắn, và mốc phát khi là video hay âm thanh.
+struct LayerItem: Equatable {
+    var text: String
+    /// Lúc bắt đầu phát (đã tính phần đã phát trước khi tạm dừng) và độ dài bản; `nil` với chữ, ảnh, màu.
+    var playback: Playback?
+
+    struct Playback: Equatable {
+        var startedAt: Date
+        var duration: Double
+        var loops: Bool
+        /// Đang tạm dừng ở vị trí này (giây).
+        var pausedAt: Double?
+
+        /// Vị trí 0...1 và số giây còn lại lúc `now`.
+        func progress(at now: Date) -> (fraction: Double, remaining: Double) {
+            guard duration > 0 else { return (0, 0) }
+            var position = pausedAt ?? max(0, now.timeIntervalSince(startedAt))
+            if loops {
+                position = position.truncatingRemainder(dividingBy: duration)
+            }
+            position = min(position, duration)
+            return (position / duration, duration - position)
+        }
+    }
+}
+
+/// Nội dung đang lên của từng lớp.
 @MainActor struct LayerBarSummary {
-    var overlay: String?
-    var clip: String?
-    var slide: String?
-    var background: String?
+    var overlay: LayerItem?
+    var clip: LayerItem?
+    var slide: LayerItem?
+    var background: LayerItem?
     var backgroundPinned = false
-    var audio: String?
+    var audio: LayerItem?
+    /// Âm thanh là bản riêng ở lớp Âm thanh (tạm dừng, tua được), không phải tiếng của video nền.
+    var audioIsOwnTrack = false
+    var hasAnything = false
 
     init(environment: AppEnvironment) {
         guard let state = environment.show?.state else { return }
         let library = environment.library
-        if let id = state.overlayMedia {
-            overlay = library?.media[id]?.originalName ?? String(localized: "Media")
+        hasAnything = !state.layers.isEmpty || state.live != nil || state.audio != nil || !state.audioQueue.isEmpty
+
+        func media(_ id: MediaID, startedAt: Date?) -> LayerItem {
+            let info = library?.media[id]
+            let name = info?.originalName ?? "Media"
+            guard let startedAt, let info, let duration = info.duration, duration > 0, duration.isFinite else {
+                return LayerItem(text: name)
+            }
+            let playback = LayerItem.Playback(
+                startedAt: startedAt, duration: duration, loops: environment.isLooping(info), pausedAt: nil)
+            return LayerItem(text: name, playback: playback)
         }
-        if let id = state.clipMedia {
-            clip = library?.media[id]?.originalName ?? String(localized: "Media")
+        func pinned(_ layer: LayerKind, _ id: MediaID?) -> LayerItem? {
+            guard let id else { return nil }
+            if case .media(let pinnedID, let startedAt)? = state.layers[layer], pinnedID == id {
+                return media(id, startedAt: startedAt)
+            }
+            return media(id, startedAt: nil)
         }
+
+        overlay = pinned(.overlay, state.overlayMedia)
+        clip = pinned(.clip, state.clipMedia)
         if state.layers[.slide] != nil, let live = state.live,
             let sequence = environment.sequence(for: live.source), let index = sequence.index(of: live)
         {
             let number = String(format: "%02d", index + 1)
             let firstLine = SlideCards.plainText(sequence.slides[index].slide)
                 .split(separator: "\n", maxSplits: 1).first.map(String.init)
-            slide = "\(number) · \(firstLine ?? sequence.title)"
+            slide = LayerItem(text: "\(number) · \(firstLine ?? sequence.title)")
         }
         backgroundPinned = state.isBackgroundPinned
         switch state.layers[.background] {
-        case .media(let id, _)?:
-            background = library?.media[id]?.originalName ?? String(localized: "Media")
+        case .media(let id, let startedAt)?:
+            background = media(id, startedAt: startedAt)
         case .input?:
-            background = String(localized: "Zoom source")
+            background = LayerItem(text: "Nguồn Zoom")
         case .background(let value, _)?:
             switch value.kind {
             case .none: break
-            case .color: background = String(localized: "Solid color")
+            case .color: background = LayerItem(text: "Màu nền")
             case .media:
-                background = value.mediaID.flatMap { library?.media[$0]?.originalName } ?? String(localized: "Media")
+                let name = value.mediaID.flatMap { library?.media[$0]?.originalName } ?? "Media"
+                background = LayerItem(text: name)
             }
         default:
             break
         }
         if let playing = state.audio {
-            let name = library?.media[playing.mediaID]?.originalName ?? String(localized: "Audio")
+            let info = library?.media[playing.mediaID]
+            let name = info?.originalName ?? "Âm thanh"
             let queued = state.audioQueue.isEmpty ? "" : " · +\(state.audioQueue.count)"
-            let paused = playing.isPaused ? String(localized: "Paused") + " · " : ""
-            audio = paused + name + queued
+            let paused = playing.isPaused ? "Tạm dừng · " : ""
+            var item = LayerItem(text: paused + name + queued)
+            if let duration = info?.duration, duration > 0, duration.isFinite {
+                item.playback = LayerItem.Playback(
+                    startedAt: playing.startedAt.addingTimeInterval(-playing.offset), duration: duration,
+                    loops: playing.loop, pausedAt: playing.isPaused ? playing.offset : nil)
+            }
+            audio = item
+            audioIsOwnTrack = true
         } else if environment.backgroundHasSound, case .background(let value, _)? = state.layers[.background],
             let id = value.mediaID
         {
-            audio = library?.media[id]?.originalName
+            audio = library?.media[id].map { LayerItem(text: $0.originalName) }
         }
     }
 }
 
-/// Một ô của dải lớp (`.lcell`).
-private struct LayerCell: View {
-    let title: LocalizedStringKey
+/// Một hàng của ô Lớp.
+private struct LayerRow: View {
+    let title: String
     /// Vị trí trong chồng hình (0 trên cùng); `nil` với lớp không phải hình.
     let stackIndex: Int?
-    let detail: String?
+    let item: LayerItem?
     let keys: String
-    let clearHelp: LocalizedStringKey
-    var emptyText: LocalizedStringKey = "Empty"
+    let clearHelp: String
+    var emptyText = "Trống"
+    var compact = false
+    var dropTarget: MediaTarget?
     var isPinned = false
     var onUnpin: (() -> Void)?
+    var onPause: (() -> Void)?
+    var onRestart: (() -> Void)?
     let onClear: () -> Void
+    @State private var isDropTargeted = false
 
     var body: some View {
-        let isOn = detail != nil
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
+        let isOn = item != nil
+        HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
                     if let stackIndex {
                         StackGlyph(index: stackIndex, isOn: isOn)
                     } else {
                         Image(systemName: "speaker.wave.2")
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(isOn ? Palette.text : Palette.text3)
                             .accessibilityHidden(true)
                     }
-                    Text(title)
-                        .font(.system(size: 12.5, weight: .semibold))
+                    Text(verbatim: title)
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(isOn ? Palette.text : Palette.text2)
                         .lineLimit(1)
                     Lamp(style: isOn ? .breathing(Palette.accent) : .idle)
-                }
-                Group {
-                    if let detail {
-                        Text(verbatim: detail)
-                    } else {
-                        Text(emptyText)
+                    if compact {
+                        detail(isOn: isOn)
                     }
                 }
-                .font(Typography.caption)
-                .foregroundStyle(isOn ? Palette.text2 : Palette.text3)
-                .lineLimit(1)
-                .truncationMode(.tail)
+                if !compact {
+                    detail(isOn: isOn)
+                }
             }
-            Spacer(minLength: 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if item?.playback != nil {
+                if let onPause {
+                    rowButton(
+                        systemImage: item?.playback?.pausedAt == nil ? "pause.fill" : "play.fill",
+                        help: "Tạm dừng hoặc phát tiếp (Space trong khung Media)", action: onPause)
+                }
+                if let onRestart {
+                    rowButton(systemImage: "arrow.counterclockwise", help: "Phát lại từ đầu", action: onRestart)
+                }
+            }
             if let onUnpin, isPinned {
                 Button(action: onUnpin) {
                     Image(systemName: "pin.fill")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Palette.accent)
-                        .frame(width: 24, height: 24)
+                        .frame(width: 22, height: 22)
                         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.accentSoft))
                         .overlay(
                             RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(
@@ -163,30 +258,119 @@ private struct LayerCell: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(Text("Pinned: return the background to follow the slides") + Text(verbatim: " (⇧F3)"))
-                .accessibilityLabel(Text("Return the background to follow the slides"))
+                .help(Text(verbatim: "Đang ghim: bấm để nền trở về theo trang (⇧F3)"))
+                .accessibilityLabel(Text(verbatim: "Cho nền trở về theo trang"))
             }
             Button(action: onClear) {
-                HStack(spacing: 4) {
-                    Image(systemName: "xmark").font(.system(size: 10, weight: .semibold))
+                HStack(spacing: 3) {
+                    Image(systemName: "xmark").font(.system(size: 9, weight: .semibold))
                     KeyCap(keys: keys, bare: true)
                 }
                 .foregroundStyle(isOn ? Palette.text2 : Palette.textDisabled)
-                .frame(height: 24)
-                .padding(.horizontal, 4)
+                .frame(height: 22)
+                .padding(.horizontal, 3)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!isOn)
-            .help(Text(clearHelp) + Text(verbatim: " (\(keys))"))
-            .accessibilityLabel(Text(clearHelp))
+            .help(Text(verbatim: "\(clearHelp) (\(keys))"))
+            .accessibilityLabel(Text(verbatim: clearHelp))
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 8)
-        .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
+        .padding(.leading, 10)
+        .padding(.trailing, 6)
+        .frame(maxWidth: .infinity, minHeight: compact ? 34 : 40, maxHeight: compact ? 34 : 40)
         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.bgRaised : Palette.bgStage))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .overlay(alignment: .bottomLeading) {
+            if let playback = item?.playback {
+                ProgressStripe(playback: playback)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        .overlay(
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .strokeBorder(isDropTargeted ? Palette.accent : Palette.lineStrong, lineWidth: 1)
+        )
+        .modifier(MediaDropModifier(target: dropTarget, isTargeted: $isDropTargeted))
         .accessibilityElement(children: .contain)
+    }
+
+    /// Dòng nội dung: tên thứ đang lên, thời gian còn lại khi đang phát.
+    @ViewBuilder private func detail(isOn: Bool) -> some View {
+        Group {
+            if let item {
+                if let playback = item.playback {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        let remaining = playback.progress(at: context.date).remaining
+                        Text(verbatim: "\(item.text) · còn \(Self.clock(remaining))")
+                    }
+                } else {
+                    Text(verbatim: item.text)
+                }
+            } else {
+                Text(verbatim: emptyText)
+            }
+        }
+        .font(Typography.caption)
+        .foregroundStyle(isOn ? Palette.text2 : Palette.text3)
+        .lineLimit(1)
+        .truncationMode(.middle)
+    }
+
+    private func rowButton(systemImage: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Palette.text2)
+                .frame(width: 22, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(Text(verbatim: help))
+        .accessibilityLabel(Text(verbatim: help))
+    }
+
+    /// "1:42".
+    static func clock(_ seconds: Double) -> String {
+        let total = max(0, Int(seconds.rounded(.up)))
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Vạch tiến độ 2 px ở đáy hàng lớp đang phát; cập nhật mỗi giây.
+private struct ProgressStripe: View {
+    let playback: LayerItem.Playback
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            GeometryReader { proxy in
+                Rectangle()
+                    .fill(Palette.accent)
+                    .frame(width: proxy.size.width * playback.progress(at: context.date).fraction, height: 2)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Nhận media kéo từ khung Media: thả lên hàng là đưa lên lớp đó.
+private struct MediaDropModifier: ViewModifier {
+    let target: MediaTarget?
+    @Binding var isTargeted: Bool
+    @Environment(AppEnvironment.self) private var environment
+
+    func body(content: Content) -> some View {
+        if let target {
+            content.dropDestination(for: String.self) { values, _ in
+                guard let value = values.first else { return false }
+                return environment.putMedia(MediaID(value), on: target)
+            } isTargeted: {
+                isTargeted = $0
+            }
+        } else {
+            content
+        }
     }
 }
 

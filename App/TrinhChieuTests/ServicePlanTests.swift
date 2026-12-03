@@ -153,3 +153,35 @@ struct PlanEditingTests {
         #expect(!VerseList.range(.verse("Rom", 3, 16), contains: verse(3, 16)))
     }
 }
+
+@Suite("Tiến độ buổi nhóm ở cột Chương trình (T1.20)")
+struct PlanProgressTests {
+    @Test("Mục thứ mấy, mục kế tiếp, mục đã qua, phút còn lại; tiêu đề phần không tính")
+    func progress() throws {
+        let header = ServicePlanItem.header(PlanHeaderItem(title: "Ca ngợi", plannedDuration: nil))
+        let first = ServicePlanItem.presentation(PlanPresentationItem(presentationID: UUID(), plannedDuration: 240))
+        let note = ServicePlanItem.note(PlanNoteItem(text: "Mục sư lên bục"))
+        let second = ServicePlanItem.presentation(PlanPresentationItem(presentationID: UUID(), plannedDuration: 300))
+        let third = ServicePlanItem.presentation(PlanPresentationItem(presentationID: UUID(), plannedDuration: 600))
+        let plan = ServicePlan(title: "A", date: "2026-11-29", items: [header, first, note, second, third])
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+
+        let idle = PlanProgress(plan: plan, liveItemID: nil, liveStartedAt: nil, now: start)
+        #expect(idle.position == nil)
+        #expect(idle.count == 4)
+        #expect(idle.remaining == nil)
+
+        let live = PlanProgress(
+            plan: plan, liveItemID: second.id, liveStartedAt: start, now: start.addingTimeInterval(120))
+        #expect(live.position == 3)
+        #expect(live.nextID == third.id)
+        #expect(live.pastIDs == [first.id, note.id])
+        let remaining = try #require(live.remaining)
+        #expect(abs(remaining - 780) < 0.001)
+
+        let last = PlanProgress(
+            plan: plan, liveItemID: third.id, liveStartedAt: start, now: start.addingTimeInterval(900))
+        #expect(last.nextID == nil)
+        #expect(abs((last.remaining ?? -1) - 0) < 0.001)
+    }
+}

@@ -14,6 +14,14 @@ struct InterpretationBlock: View {
     }
 
     var body: some View {
+        full
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            // Bối cảnh dịch đi theo chương trình đang mở: đổi chương trình là đổi bối cảnh, cả khi đang dịch.
+            .task(id: environment.activePlan?.id) { controller.syncEventContext(environment) }
+    }
+
+    private var full: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 8) {
                 Lamp(style: controller.isRunning ? .breathing(Palette.ok) : .off)
@@ -64,10 +72,6 @@ struct InterpretationBlock: View {
                 captionToggle(.stage, title: "Màn nhắc")
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        // Bối cảnh dịch đi theo chương trình đang mở: đổi chương trình là đổi bối cảnh, cả khi đang dịch.
-        .task(id: environment.activePlan?.id) { controller.syncEventContext(environment) }
     }
 
     private var direction: Binding<InterpretationDirection> {
@@ -85,6 +89,96 @@ struct InterpretationBlock: View {
                 Lamp(style: isOn ? .steady(Palette.ok) : .idle)
                 Text(verbatim: title)
             }
+        }
+        .buttonStyle(ControlButtonStyle(small: true))
+        .help(Text(verbatim: InterpretationCommands.name(target)))
+        .accessibilityValue(Text(verbatim: isOn ? "Đang hiện" : "Đang ẩn"))
+    }
+}
+
+/// Ô Phiên dịch thu gọn ở dải màn hình (T1.20, Phuoc 2026-12-03: "Phần phiên dịch có thể thu gọn lại"): đèn và tên,
+/// nút mở bảng đầy đủ (``InterpretationBlock`` trong bảng nổi); dòng trạng thái; nút Bật dịch hoặc Tắt dịch rộng hết
+/// ô; menu Chiều dịch; ba nút phụ đề lên LED, Zoom, Màn nhắc; nút Người nói mới.
+struct InterpretationCompactBlock: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(InterpretationController.self) private var controller
+    @State private var showsFull = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                BandFoldButton()
+                Lamp(style: controller.isRunning ? .breathing(Palette.ok) : .off)
+                Text(verbatim: "Phiên dịch").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Spacer(minLength: 0)
+                Button {
+                    showsFull.toggle()
+                } label: {
+                    Image(systemName: "slider.horizontal.3").font(.system(size: 11, weight: .medium))
+                }
+                .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                .help(Text(verbatim: "Mở bảng phiên dịch đầy đủ: bối cảnh, người nói mới, phụ đề"))
+                .accessibilityLabel(Text(verbatim: "Mở bảng phiên dịch đầy đủ"))
+                .popover(isPresented: $showsFull, arrowEdge: .bottom) {
+                    InterpretationBlock()
+                        .frame(width: 360)
+                        .environment(environment)
+                        .environment(controller)
+                }
+            }
+            .frame(height: 18)
+            Text(verbatim: controller.status)
+                .font(Typography.caption)
+                .foregroundStyle(
+                    controller.status == InterpretationController.restingStatus ? Palette.late : Palette.text3
+                )
+                .lineLimit(2)
+            Button {
+                controller.toggle(environment)
+            } label: {
+                Text(verbatim: controller.isRunning ? "Tắt dịch" : "Bật dịch").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(ControlButtonStyle(kind: controller.isRunning ? .standard : .primary, small: true))
+            .help(Text(verbatim: "Bật hoặc tắt phiên dịch (⌃⌥⌘I)"))
+            Picker(selection: Binding(get: { controller.direction }, set: { controller.direction = $0 })) {
+                ForEach(InterpretationDirection.allCases) { direction in
+                    Text(verbatim: direction.title).tag(direction)
+                }
+            } label: {
+                Text(verbatim: "Chiều dịch")
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .controlSize(.small)
+            HStack(spacing: 4) {
+                captionToggle(.program, title: "LED")
+                captionToggle(.broadcast, title: "Zoom")
+                captionToggle(.stage, title: "Nhắc")
+            }
+            Button {
+                controller.newSpeaker()
+            } label: {
+                Text(verbatim: "Người nói mới").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            .disabled(!controller.isRunning)
+            .help(Text(verbatim: "Trao mic: bộ dịch quên ngữ cảnh và phong cách của người trước (⌃⌥⌘N)"))
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .task(id: environment.activePlan?.id) { controller.syncEventContext(environment) }
+    }
+
+    private func captionToggle(_ target: OutputTarget, title: String) -> some View {
+        let isOn = environment.show?.state.captions.visible.contains(target) ?? false
+        return Button {
+            environment.send(.setCaptionsVisible(target, !isOn))
+            controller.refreshOverlay(environment)
+        } label: {
+            HStack(spacing: 4) {
+                Lamp(style: isOn ? .steady(Palette.ok) : .idle)
+                Text(verbatim: title).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
         }
         .buttonStyle(ControlButtonStyle(small: true))
         .help(Text(verbatim: InterpretationCommands.name(target)))

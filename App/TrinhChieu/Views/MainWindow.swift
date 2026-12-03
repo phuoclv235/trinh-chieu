@@ -109,7 +109,8 @@ struct MainWindowView: View {
     @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
     @SceneStorage("main.mode") private var modeRaw = WorkspaceMode.live.rawValue
-    @SceneStorage("main.rightRail") private var showsRightRail = true
+    /// Dải màn hình của chế độ Trực tiếp đang hiện (T1.20; khoá cũ của cột phải giữ nguyên để nhớ lựa chọn cũ).
+    @SceneStorage("main.rightRail") private var showsBand = true
     /// Đang dựng thử Bảng lệnh (trong suốt) để làm ấm.
     @State private var warmsUpPalette = false
 
@@ -123,7 +124,7 @@ struct MainWindowView: View {
     var body: some View {
         let mode = WorkspaceMode(rawValue: modeRaw) ?? .live
         VStack(spacing: 0) {
-            MainToolbar(mode: modeBinding, showsRightRail: $showsRightRail)
+            MainToolbar(mode: modeBinding, showsBand: $showsBand)
                 // Nền các cột tràn lên vùng an toàn trên cùng: thanh công cụ phải vẽ sau để không bị đè.
                 .zIndex(1)
             RecoveryBanner()
@@ -131,7 +132,7 @@ struct MainWindowView: View {
             Group {
                 switch mode {
                 case .live:
-                    LiveWorkspace(showsRightRail: showsRightRail) { presentationID in
+                    LiveWorkspace(showsBand: showsBand) { presentationID in
                         environment.requestEdit(presentationID)
                     }
                 case .editor: EditorWorkspace()
@@ -139,8 +140,8 @@ struct MainWindowView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .bottomTrailing) {
-                if mode == .editor || !showsRightRail {
-                    MiniOutputPreview()
+                if mode == .editor || !showsBand {
+                    MiniOutputPreview(large: mode == .live)
                 }
             }
         }
@@ -152,7 +153,7 @@ struct MainWindowView: View {
         .sheet(isPresented: zoomSetupBinding) {
             ZoomSourceSheet()
         }
-        .animation(Motion.standard(reduceMotion: reduceMotion), value: showsRightRail)
+        .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
         .overlay {
             if environment.show?.state.isRehearsal == true {
                 Rectangle()
