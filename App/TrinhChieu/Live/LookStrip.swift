@@ -35,7 +35,8 @@ struct LookStrip: View {
                         look: look, number: index < min(9, shown.count) ? index + 1 : nil, isOnAir: look.id == current,
                         select: { environment.setOutputLook(.program, lookID: look.id) },
                         edit: {
-                            environment.setOutputLook(.program, lookID: look.id)
+                            // Chỉ mở cảnh để soạn, LED giữ nguyên.
+                            UserDefaults.standard.set(look.id.uuidString, forKey: OutputLookEditorWindow.selectionKey)
                             openWindow(id: OutputLookEditorWindow.windowID)
                         },
                         duplicate: { environment.duplicateLook(look) },

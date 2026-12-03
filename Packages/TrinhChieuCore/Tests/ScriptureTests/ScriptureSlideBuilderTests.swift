@@ -60,6 +60,35 @@ struct ScriptureSlideBuilderTests {
         #expect(single.allSatisfy { Self.bodyText($0)?.contains("//") == false })
     }
 
+    @Test("Song ngữ, câu bản chính tách nhiều trang: câu bản thứ hai chia cùng số phần, mỗi trang một phần")
+    func bilingualSplitsSecondaryInStep() throws {
+        let verse = Verse(book: "John", chapter: 3, verse: 16, text: Self.longText)
+        let englishText = (1...40).map { "word\($0)" }.joined(separator: " ")
+        let english = Verse(book: "John", chapter: 3, verse: 16, text: englishText)
+        let options = ScriptureLayoutOptions(
+            maxCharactersPerSlide: 220, showReference: true, verseNumbers: .superscript)
+        let slides = builder.slides(
+            for: reference("gi 3:16"), verses: [verse], translationCode: "vi1925", translationName: "TT1925",
+            options: options, secondary: [english])
+        #expect(slides.count > 1)
+        let seconds = try slides.map { slide -> String in
+            let body = try #require(Self.bodyText(slide))
+            let parts = body.components(separatedBy: "\n//\n")
+            #expect(parts.count == 2)
+            return parts.last ?? ""
+        }
+        #expect(seconds.allSatisfy { !$0.isEmpty && $0 != "¹⁶\u{202F}" + englishText })
+        #expect(seconds.joined(separator: " ") == "¹⁶\u{202F}" + englishText)
+    }
+
+    @Test("Chia theo tỉ lệ: đúng số phần, nối lại ra câu gốc")
+    func proportionalSplit() {
+        let parts = TextSplitter.proportional("a b c d e f", parts: 3)
+        #expect(parts == ["a b", "c d", "e f"])
+        #expect(TextSplitter.proportional("một", parts: 1) == ["một"])
+        #expect(TextSplitter.proportional("hai từ", parts: 3).count == 3)
+    }
+
     @Test("Câu dài 600 ký tự, giới hạn 220: ra 3 trang, không cắt giữa từ")
     func longVerseSplitsIntoThreeSlides() throws {
         let verse = Verse(book: "John", chapter: 3, verse: 16, text: Self.longText)
