@@ -107,6 +107,7 @@ struct InterpretationCompactBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
+                BandFoldButton()
                 Lamp(style: controller.isRunning ? .breathing(Palette.ok) : .off)
                 Text(verbatim: "Phiên dịch").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                 Spacer(minLength: 0)

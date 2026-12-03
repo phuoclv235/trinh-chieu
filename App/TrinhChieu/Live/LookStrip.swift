@@ -3,7 +3,7 @@ import CoreModel
 import SwiftUI
 
 /// Ô Cảnh ở dải màn hình (T1.20): lưới ba cột, mỗi ô có hình thu nhỏ vẽ từ các vùng của cảnh (``LookThumbnail``), tên
-/// hai dòng, số phím ở góc. Bấm một ô là LED đổi cảnh ngay; chín cảnh đầu có `⌃⌥1` đến `⌃⌥9`. Chuột phải trên ô để
+/// một dòng, số phím ở góc. Bấm một ô là LED đổi cảnh ngay; chín cảnh đầu có `⌃⌥1` đến `⌃⌥9`. Chuột phải trên ô để
 /// nhân bản, đổi tên, xoá, ẩn hoặc mở trình soạn cảnh. Nút "Chọn cảnh" tick các cảnh hiện ở đây; cảnh đang lên LED mà
 /// đã ẩn vẫn hiện cuối lưới (không số) để bạn luôn thấy màn đang chiếu. Nhiều cảnh hơn chỗ chứa thì ô cuộn dọc.
 struct LookStrip: View {
@@ -20,7 +20,8 @@ struct LookStrip: View {
         let current = environment.currentLookID(for: .program)
         let extra = shown.contains { $0.id == current } ? [] : all.filter { $0.id == current }
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                BandFoldButton()
                 Text(verbatim: "Cảnh").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
                 Spacer(minLength: 8)
                 visibilityMenu(all)
@@ -125,8 +126,8 @@ struct LookStrip: View {
     }
 }
 
-/// Một ô cảnh: số phím ở góc, hình thu nhỏ của bố cục, tên hai dòng. Cảnh đang lên LED: viền 2 px cam đất, nền
-/// `accentSoft`.
+/// Một ô cảnh: số phím ở góc, hình thu nhỏ của bố cục, tên một dòng (đủ chín cảnh 3 × 3 không cuộn). Cảnh đang
+/// lên LED: viền 2 px cam đất, nền `accentSoft`.
 private struct LookTile: View {
     let look: OutputLook
     let number: Int?
@@ -145,18 +146,18 @@ private struct LookTile: View {
         Button(action: select) {
             VStack(spacing: compact ? 4 : 6) {
                 LookThumbnailView(shapes: LookThumbnail.shapes(for: look), isOnAir: isOnAir)
-                    .frame(width: compact ? 42 : 58, height: compact ? 24 : 33)
+                    .frame(width: compact ? 42 : 46, height: compact ? 24 : 26)
                 Text(verbatim: look.name)
                     .font(.system(size: compact ? 11 : 12, weight: isOnAir ? .semibold : .regular))
                     .foregroundStyle(isOnAir ? Palette.text : Palette.text2)
                     .multilineTextAlignment(.center)
-                    .lineLimit(compact ? 1 : 2)
+                    .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 6)
-            .padding(.top, compact ? 8 : 12)
-            .frame(maxWidth: .infinity, minHeight: compact ? 70 : 100, maxHeight: compact ? 70 : 100, alignment: .top)
+            .padding(.top, compact ? 8 : 10)
+            .frame(maxWidth: .infinity, minHeight: compact ? 70 : 78, maxHeight: compact ? 70 : 78, alignment: .top)
             .background(
                 RoundedRectangle(cornerRadius: Metrics.radius)
                     .fill(isOnAir ? Palette.accentSoft : (isHovered ? Palette.bgRaised : Palette.bgStage))

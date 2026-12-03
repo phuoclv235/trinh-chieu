@@ -13,14 +13,42 @@ struct LiveMonitorBand: View {
     @Binding var isLEDExpanded: Bool
     /// Bấm đúp khung nhỏ Màn hình nhắc: đổi chỗ tạm với khung LED.
     @State private var swapsStage = false
+    /// Các ô đang gập thành thanh dọc (mã ô, ngăn bằng dấu phẩy), nhớ theo máy (T1.20 mục 3.3c).
+    @AppStorage("live.bandFolded") private var foldedRaw = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Chiều cao tiêu đề ô cộng khoảng cách tới khung, và lề trên dưới.
-    private static let chrome: CGFloat = 26 + 24
+    /// Tiêu đề ô cộng khoảng cách tới khung, và lề trên dưới của ô LED: dải 315 cho khung 440 × 248.
+    private static let chrome: CGFloat = 67
+
+    /// Các ô gập được. Ô LED không gập.
+    enum Cell: String, CaseIterable {
+        case layers
+        case looks
+        case stage
+        case zoom
+        case interpretation
+        case tools
+
+        var title: String {
+            switch self {
+            case .layers: "Lớp"
+            case .looks: "Cảnh"
+            case .stage: "Màn hình nhắc"
+            case .zoom: "Zoom"
+            case .interpretation: "Phiên dịch"
+            case .tools: "Công cụ"
+            }
+        }
+    }
 
     var body: some View {
         let bigRole: OutputRole = swapsStage ? .stage : .program
         let frameHeight = max(90, height - Self.chrome)
         let ledWidth = (frameHeight * 16 / 9).rounded() + 24
+        let folded = Set(foldedRaw.split(separator: ",").compactMap { Cell(rawValue: String($0)) })
+        let cells: [Cell] = isWide ? [.layers, .looks, .stage, .zoom, .interpretation] : [.layers, .looks, .tools]
+        // Có ô khác đang gập: ô Cảnh nhận phần dư, ô cuối giữ bề rộng gọn.
+        let looksGrows = !folded.contains(.looks) && cells.contains { folded.contains($0) && $0 != .looks }
         HStack(spacing: 0) {
             OutputPreviewCard(role: bigRole, inset: 12)
                 .frame(width: isLEDExpanded ? nil : ledWidth)
@@ -29,32 +57,17 @@ struct LiveMonitorBand: View {
                 .onTapGesture(count: 2) { isLEDExpanded.toggle() }
                 .help(Text(verbatim: isLEDExpanded ? "Bấm đúp hoặc Esc để thu lại" : "Bấm đúp để phóng to"))
             if !isLEDExpanded {
-                divider(strong: false)
-                LayerBar(compact: !isWide)
-                    .padding(12)
-                    .frame(width: isWide ? 300 : 280)
-                divider(strong: false)
-                LookStrip(compact: !isWide)
-                    .padding(12)
-                    .frame(width: isWide ? 290 : 280)
-                divider(strong: true)
-                if isWide {
-                    StageCell(role: swapsStage ? .program : .stage, onSwap: { swapsStage.toggle() })
-                        .padding(16)
-                        .frame(width: 322)
-                    divider(strong: false)
-                    ZoomCell()
-                        .padding(16)
-                        .frame(width: 322)
-                    divider(strong: true)
-                    ScrollView {
-                        InterpretationCompactBlock().padding(12)
+                ForEach(cells, id: \.self) { cell in
+                    divider(strong: cell == .stage || cell == .interpretation || cell == .tools)
+                    if folded.contains(cell) {
+                        FoldedBar(title: cell.title, lamp: lamp(for: cell)) { toggleFold(cell) }
+                    } else {
+                        content(for: cell, looksGrows: looksGrows)
+                            .environment(\.bandFold, BandFoldAction { toggleFold(cell) })
                     }
-                    .scrollIndicators(.never)
-                    .frame(minWidth: 0, maxWidth: .infinity)
-                } else {
-                    BandTabs()
-                        .frame(minWidth: 0, maxWidth: .infinity)
+                }
+                if let last = cells.last, folded.contains(last), !looksGrows {
+                    Spacer(minLength: 0)
                 }
             }
         }
@@ -77,12 +90,139 @@ struct LiveMonitorBand: View {
         }
     }
 
+    @ViewBuilder private func content(for cell: Cell, looksGrows: Bool) -> some View {
+        switch cell {
+        case .layers:
+            LayerBar(compact: !isWide)
+                .padding(12)
+                .frame(width: isWide ? 300 : 280)
+        case .looks:
+            LookStrip(compact: !isWide)
+                .padding(12)
+                .frame(minWidth: isWide ? 290 : 280, maxWidth: looksGrows ? .infinity : (isWide ? 290 : 280))
+        case .stage:
+            StageCell(role: swapsStage ? .program : .stage, onSwap: { swapsStage.toggle() })
+                .padding(16)
+                .frame(width: 322)
+        case .zoom:
+            ZoomCell()
+                .padding(16)
+                .frame(width: 322)
+        case .interpretation:
+            ScrollView {
+                InterpretationCompactBlock().padding(12)
+            }
+            .scrollIndicators(.never)
+            .frame(minWidth: 0, maxWidth: looksGrows ? 215 : .infinity)
+        case .tools:
+            BandTabs()
+                .frame(minWidth: 0, maxWidth: looksGrows ? 232 : .infinity)
+        }
+    }
+
+    private func toggleFold(_ cell: Cell) {
+        var folded = Set(foldedRaw.split(separator: ",").map(String.init))
+        if folded.remove(cell.rawValue) == nil {
+            folded.insert(cell.rawValue)
+        }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
+            foldedRaw = folded.sorted().joined(separator: ",")
+        }
+    }
+
+    /// Chấm trạng thái trên thanh gập: ô có cảnh báo thì vàng.
+    private func lamp(for cell: Cell) -> Lamp.Style {
+        switch cell {
+        case .zoom:
+            if case .lost = zoomPhase { return .steady(Palette.late) }
+            return .idle
+        default:
+            return .idle
+        }
+    }
+
+    @Environment(AppEnvironment.self) private var environment
+
+    private var zoomPhase: ZoomSourceController.Phase {
+        environment.zoomSource.phase
+    }
+
     /// Vạch chia ô; vạch đậm giữa các nhóm.
     private func divider(strong: Bool) -> some View {
         Rectangle()
             .fill(strong ? Palette.lineStrong : Palette.line)
             .frame(width: 1)
             .frame(maxHeight: .infinity)
+    }
+}
+
+// MARK: - Gập ô
+
+/// Việc gập ô của dải, đưa xuống tiêu đề ô qua môi trường.
+struct BandFoldAction {
+    let fold: @MainActor () -> Void
+}
+
+private struct BandFoldKey: EnvironmentKey {
+    static var defaultValue: BandFoldAction? { nil }
+}
+
+extension EnvironmentValues {
+    var bandFold: BandFoldAction? {
+        get { self[BandFoldKey.self] }
+        set { self[BandFoldKey.self] = newValue }
+    }
+}
+
+/// Nút `‹` ở đầu tiêu đề một ô của dải: gập ô thành thanh dọc. Ngoài dải thì không hiện.
+struct BandFoldButton: View {
+    @Environment(\.bandFold) private var action
+
+    var body: some View {
+        if let action {
+            Button(action: action.fold) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Palette.text3)
+                    .frame(width: 16, height: 16)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(Text(verbatim: "Gập ô này"))
+            .accessibilityLabel(Text(verbatim: "Gập ô"))
+        }
+    }
+}
+
+/// Ô đã gập: thanh dọc rộng 34 ghi tên ô và chấm trạng thái; bấm để mở lại.
+private struct FoldedBar: View {
+    let title: String
+    let lamp: Lamp.Style
+    let unfold: () -> Void
+
+    var body: some View {
+        Button(action: unfold) {
+            VStack(spacing: 10) {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Palette.text3)
+                Lamp(style: lamp)
+                Text(verbatim: title)
+                    .font(Typography.controlStrong)
+                    .foregroundStyle(Palette.text2)
+                    .fixedSize()
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: 20, height: 120)
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 12)
+            .frame(width: 34)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(Text(verbatim: "Mở ô \(title)"))
+        .accessibilityLabel(Text(verbatim: "Mở ô \(title)"))
     }
 }
 
@@ -99,6 +239,7 @@ struct StageCell: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
+                BandFoldButton()
                 Lamp(style: environment.outputs.attached[role] != nil ? .breathing(Palette.accent) : .idle)
                 Text(verbatim: role.localizedName).font(Typography.bodyStrong).foregroundStyle(Palette.text)
                     .lineLimit(1)
@@ -223,6 +364,7 @@ struct ZoomCell: View {
         let zoom = environment.zoomSource
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
+                BandFoldButton()
                 Lamp(style: lampStyle)
                 Text(verbatim: "Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                 Spacer(minLength: 0)
@@ -399,6 +541,7 @@ private struct BandTabs: View {
         let tab = Tab(rawValue: tabRaw) ?? .interpretation
         VStack(spacing: 0) {
             HStack(spacing: 0) {
+                BandFoldButton().padding(.leading, 8)
                 ForEach(Tab.allCases, id: \.self) { item in
                     Button {
                         tabRaw = item.rawValue
@@ -433,6 +576,7 @@ private struct BandTabs: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .environment(\.bandFold, nil)
         }
     }
 

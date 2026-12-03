@@ -14,7 +14,8 @@ struct LayerBar: View {
     var body: some View {
         let summary = LayerBarSummary(environment: environment)
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                BandFoldButton()
                 Text(verbatim: "Lớp đang lên màn").font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Palette.text2)
                 Spacer(minLength: 8)

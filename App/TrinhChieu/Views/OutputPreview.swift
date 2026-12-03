@@ -190,16 +190,22 @@ struct OutputPreviewCard: View {
     }
 }
 
-/// Bản xem trước 64x36 ở góc dưới phải khi cột phải ẩn hoặc ở chế độ Soạn thảo: lớp giữ nhịp không bao giờ biến mất.
+/// Bản xem trước nhỏ ở góc dưới phải khi dải màn hình ẩn (240 × 135, T1.20 mục 3.3c: không bao giờ mất bản xem
+/// trước LED) hoặc ở chế độ Soạn thảo (64 × 36): lớp giữ nhịp không bao giờ biến mất.
 struct MiniOutputPreview: View {
+    var large = false
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
         if let engine = environment.engine {
             OutputPreview(layer: engine.previewLayer(for: .program))
-                .frame(width: 64, height: 36)
-                .clipShape(RoundedRectangle(cornerRadius: 4))
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+                .frame(width: large ? 240 : 64, height: large ? 135 : 36)
+                .clipShape(RoundedRectangle(cornerRadius: large ? Metrics.radius : 4))
+                .overlay(
+                    RoundedRectangle(cornerRadius: large ? Metrics.radius : 4).strokeBorder(
+                        Palette.lineStrong, lineWidth: 1)
+                )
+                .shadow(color: .black.opacity(large ? 0.4 : 0), radius: large ? 12 : 0)
                 .help(Text(verbatim: OutputRole.program.localizedName))
                 .accessibilityElement()
                 .accessibilityLabel(Text(verbatim: OutputRole.program.localizedName))

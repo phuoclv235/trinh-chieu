@@ -141,7 +141,7 @@ struct MainWindowView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .bottomTrailing) {
                 if mode == .editor || !showsBand {
-                    MiniOutputPreview()
+                    MiniOutputPreview(large: mode == .live)
                 }
             }
         }
