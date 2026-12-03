@@ -83,7 +83,8 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-03 | "Cho giao diện dịch 1 ngôn ngữ đồng bộ luôn" | PR: một chiều dùng chung lớp hiệu ứng của Hai chiều trên LED (kính, chữ hiện dần, đẩy khối, xoá ngược), một cột rộng hết vùng; mục menu đổi thành "Hiệu ứng phụ đề trên LED" (tắt thì về Khối); cửa sổ phát Zoom giữ Khối |
 | 2026-12-03 | "chữ dịch trôi từng dòng chứ không biến mất nguyên đoạn vì không đọc kịp." | PR: đoạn cũ còn một phần trong kính thì vẫn hiện phần dưới, hàng trên trôi ra mép trên (cắt, mờ dần theo mặt nạ) từng hàng; chỉ đoạn ra hẳn khỏi kính mới ẩn. Đường lùi: tắt "Hiệu ứng phụ đề trên LED" |
 | 2026-12-03 | "Cho phép chuột phải chỉnh soạn thảo bài hát từ giao diện trình chiếu. Giao diện soạn thảo có nút về library slide, bài hát" | PR: chuột phải mục bài hát trong chương trình, dòng bài hát trong thư viện, tiêu đề lưới trang có "Sửa bài hát…" mở Soạn thảo; thanh công cụ Soạn thảo có nút "‹ Thư viện" về màn trình chiếu. Chưa làm: menu chuột phải trên thẻ trang (lưới AppKit), để sau sự kiện. Lưu ý: sửa bài đang chiếu vẫn cập nhật ngay lên màn như trước (T1.9) |
-| 2026-12-03 | "Sắp xếp lại giao diện tổng để trực quan dễ nhìn nhất" | T1.20: phân tích sáu chỗ rối của màn Trực tiếp, ba phương án có mẫu (`design/live.html?bt=a`, `b`, `c`): A Cột phát (khuyến nghị), B Tường màn hình, C Ngăn dưới. Chờ Phuoc chọn rồi mới code; [đặc tả](giai-doan-1b/T1.20-sap-xep-man-truc-tiep.md) |
+| 2026-12-03 | "Sắp xếp lại giao diện tổng để trực quan dễ nhìn nhất" | T1.20: phân tích sáu chỗ rối của màn Trực tiếp, ba phương án có mẫu (`design/live.html?bt=a`, `b`, `c`): A Cột phát (khuyến nghị), B Tường màn hình, C Ngăn dưới. [đặc tả](giai-doan-1b/T1.20-sap-xep-man-truc-tiep.md) |
+| 2026-12-03 | "Chọn B, chỗ chương trình và Bài hát sẽ theo kiểu khi bấm vào phần nào thì sẽ mở rộng chiều cao phần đó, mặc định thì chiều cao khung bài hát nhiều hơn" | T1.20 làm theo B Tường màn hình; cột trái: phần đang dùng chiếm 68% chiều cao, mặc định Thư viện (Bài hát) cao hơn, mục đang chiếu luôn trong vùng nhìn. Đặc tả mục 3, mẫu `design/live.html?bt=b` |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -158,7 +159,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] TZ.3 PR 1 Lõi Nguồn Zoom (#47)
 - [x] TZ.3 PR 2 Chụp cửa sổ Zoom đưa lên đầu ra (#61). Còn thử với Zoom thật (cần bấm cho phép "Ghi màn hình"). **Lệch mẫu:** nút lớp "Nguồn Zoom" (F5) nằm trong Luồng tín hiệu theo đặc tả TZ.3; mẫu T1.17 đưa Nguồn Zoom vào khung Media, nên T1.17 PR sau sẽ chuyển và bỏ nút, giữ F5 và ⌘K (coordinator chốt 2026-12-02)
 - [x] TZ.4 PR 1 (lõi) Nguồn bắt hình chung: danh sách Nguồn vào, chọn cửa sổ khớp, nguồn nào cần chụp (#77). [Đặc tả](giai-doan-1b/TZ.4-nguon-bat-hinh-chung.md). Lệch đặc tả: cửa sổ đúng tiêu đề đang thu nhỏ thì chờ; phép kiểm nguồn vào của TD.8 chỉ xét Cảnh đầu ra tự tạo
-- [ ] **T1.20 Sắp xếp lại màn Trực tiếp**: PR 1 phân tích và mẫu ba phương án. *Chờ Phuoc chọn phương án.* Sau đó PR 2 đến PR 4 (Mac, Opus 5.5), bắt đầu sau khi #134 merge. [đặc tả](giai-doan-1b/T1.20-sap-xep-man-truc-tiep.md)
+- [ ] **T1.20 Sắp xếp lại màn Trực tiếp**: PR 1 phân tích và mẫu (#135). **Phuoc chọn B Tường màn hình 2026-12-03**, cột trái bấm đâu cao đó. *Sẵn sàng:* PR 2 dải màn hình, PR 3 cột trái, PR 4 ô Cảnh có hình thu nhỏ, PR 5 thẻ Màn nhắc (Mac, Opus 5.5), bắt đầu sau khi #134 merge. [đặc tả](giai-doan-1b/T1.20-sap-xep-man-truc-tiep.md)
 - [ ] TZ.4 PR 2 (Mac, đợt 1): chụp cửa sổ, ứng dụng, màn hình; thẻ trong khung Media. Sau TZ.3 PR 2
 - [x] TB.1 Lõi Cảnh đầu ra có vùng (#41, #44)
 - [x] TB.2a Lõi soạn Cảnh đầu ra (#52)
@@ -251,7 +252,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 
 Không việc nào chặn chuỗi Linux.
 
-- [ ] Chọn phương án sắp xếp màn Trực tiếp (T1.20): A Cột phát (khuyến nghị), B Tường màn hình, C Ngăn dưới. Chặn phần code của T1.20
+- [x] Chọn phương án sắp xếp màn Trực tiếp (T1.20): **B Tường màn hình** (Phuoc 2026-12-03), cột trái bấm phần nào phần đó cao lên, mặc định Bài hát cao hơn
 - [ ] Chọn cách chống crash: A + C (lưu trạng thái, tự mở lại, Màn chắn giữ khung cuối; khuyến nghị) hay B (tách tiến trình dựng hình ngay). Không chặn TR.1, TR.2
 - [x] Chọn bố trí khung Media: **A** (Phuoc 2026-12-02), kèm co giãn bề rộng các khung. Ba đề xuất thêm của mẫu (PNG trong suốt mặc định lên Lớp phủ; dải lớp thay Luồng tín hiệu khi cột phải hẹp; nền ghim tự nhả khi sang mục có nền riêng) Phuoc không phản đối: làm theo khuyến nghị, đổi được nếu Phuoc nói khác
 - [ ] Xem mẫu bổ sung cho nút "Thêm lớp" và mục "Bộ lọc" khi có (chỉ chặn phần giao diện của TB.3 PR 3)

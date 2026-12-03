@@ -120,3 +120,11 @@
   [data-bt="a"] .bt-layers .layer-actions { display: none; }
   [data-bt="a"] .bt-layers .block__label span { display: none; }
 }
+
+/* b: cột trái kiểu "bấm đâu cao đó": phần đang dùng chiếm khoảng hai phần ba chiều cao */
+[data-bt="b"] .left { display: flex; flex-direction: column; }
+[data-bt="b"] .left > .splitter { display: none; }
+[data-bt="b"] .left > section { flex: 1 1 0; min-height: 0; transition: flex-grow var(--dur, 180ms) cubic-bezier(0.2, 0.8, 0.2, 1); }
+[data-bt="b"] .left > section.bt-focus { flex-grow: 2.1; }
+[data-bt="b"] .left > section:not(.bt-focus) .plan-head h2, [data-bt="b"] .left > section:not(.bt-focus) .tabs button { color: var(--text-2); }
+@media (prefers-reduced-motion: reduce) { [data-bt="b"] .left > section { transition: none; } }

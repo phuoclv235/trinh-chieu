@@ -87,8 +87,19 @@
     toolbarClock();
     const band = html(`<div class="bt-band"></div>`);
     stageBlock.classList.add("bt-stagecell");
-    band.append(mainBlock, stageBlock, layersBlock(), looksBlock(), tools([["tr", "Phiên dịch", "is-ok", trHost], ["clock", "Đồng hồ", "", clockBlock]], "tr"));
+    const cue = html(`<div class="block"><div class="bt-cue" style="margin-top:0"><span>Đếm ngược</span><b>05:00</b><button class="btn btn--sm">Bắt đầu</button><button class="btn btn--sm btn--quiet">Đặt lại</button></div>` +
+      `<div class="bt-cue bt-cue--msg"><input value="" placeholder="Thông báo cho người đứng bục…" aria-label="Thông báo lên màn hình nhắc"><button class="btn btn--sm">Gửi</button></div>` +
+      `<div class="bt-cue bt-cue--msg"><span>Hình Zoom trên màn nhắc</span><button class="btn btn--sm">Tắt</button></div></div>`);
+    band.append(mainBlock, stageBlock, layersBlock(), looksBlock(), tools([["tr", "Phiên dịch", "is-ok", trHost], ["stage", "Màn nhắc", "", cue], ["clock", "Đồng hồ", "", clockBlock]], "tr"));
     $("#cols").before(band);
+    // Cột trái: bấm vào phần nào thì phần đó cao lên; mặc định Thư viện (Bài hát) cao hơn (Phuoc 2026-12-03)
+    const parts = [...document.querySelectorAll(".left > section")];
+    const focus = (el) => parts.forEach((x) => x.classList.toggle("bt-focus", x === el));
+    parts.forEach((x) => x.addEventListener("pointerdown", () => focus(x), true));
+    parts.forEach((x) => x.addEventListener("focusin", () => focus(x)));
+    focus(new URLSearchParams(location.search).get("focus") === "plan" ? parts[0] : parts[1]);
+    const liveRow = $("#plan .is-live, #plan .is-selected, #plan [aria-current]");
+    if (liveRow) setTimeout(() => liveRow.scrollIntoView({ block: "center" }), 0);
   }
   if (bt === "c") {
     // Ngăn dưới: cột phải chỉ còn hai màn và lớp; Cảnh và Phiên dịch nằm ngang dưới lưới

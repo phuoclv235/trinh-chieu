@@ -275,4 +275,4 @@ Theo `plans/giai-doan-1b/TZ.3-nguon-zoom.md`. `zoom-source.html`: hộp chọn c
 
 ## T1.20 Sắp xếp lại màn Trực tiếp (mẫu, PR 1)
 
-Theo `plans/giai-doan-1b/T1.20-sap-xep-man-truc-tiep.md`. `live.html?bt=a` (Cột phát, khuyến nghị), `?bt=b` (Tường màn hình), `?bt=c` (Ngăn dưới): `bo-tri.js` xếp lại các khối sẵn có của mẫu, `bo-tri.css` chỉ dùng biến ở `tokens.css`. Không có `?bt` thì mẫu như cũ. Ảnh: `screenshots/live-bo-tri-*`.
+Theo `plans/giai-doan-1b/T1.20-sap-xep-man-truc-tiep.md`. `live.html?bt=b` (Tường màn hình, **Phuoc chọn 2026-12-03**; `&focus=plan` xem lúc Chương trình mở rộng), `?bt=a` (Cột phát), `?bt=c` (Ngăn dưới): `bo-tri.js` xếp lại các khối sẵn có của mẫu, `bo-tri.css` chỉ dùng biến ở `tokens.css`. Không có `?bt` thì mẫu như cũ. Ảnh: `screenshots/live-bo-tri-*`.
