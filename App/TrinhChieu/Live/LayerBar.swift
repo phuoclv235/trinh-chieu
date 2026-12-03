@@ -121,7 +121,7 @@ struct LayerItem: Equatable {
     init(environment: AppEnvironment) {
         guard let state = environment.show?.state else { return }
         let library = environment.library
-        hasAnything = !state.layers.isEmpty || state.live != nil
+        hasAnything = !state.layers.isEmpty || state.live != nil || state.audio != nil || !state.audioQueue.isEmpty
 
         func media(_ id: MediaID, startedAt: Date?) -> LayerItem {
             let info = library?.media[id]
