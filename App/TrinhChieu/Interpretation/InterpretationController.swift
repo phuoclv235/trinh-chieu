@@ -422,13 +422,15 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     static let overlayKey = "interpretation.overlay"
     @ObservationIgnored private let overlay = CaptionOverlay()
 
-    /// Hai chiều: đầu ra chính dùng lớp hiệu ứng (hoặc Hai cột), cửa sổ phát dùng Hai cột; một chiều thì trả về Khối.
+    /// Đầu ra chính dùng lớp hiệu ứng ở cả hai chiều lẫn một chiều (một cột rộng hết vùng); tắt lớp hiệu ứng thì Hai
+    /// cột hay Khối. Cửa sổ phát: Hai cột khi hai chiều, Khối khi một chiều.
     private func applyCaptionStyles(_ environment: AppEnvironment) {
         for target in [OutputTarget.program, .broadcast] {
             let current = environment.show?.state.captions.style(for: target)
-            if direction == .both {
-                let style: CaptionStyle = target == .program && usesOverlay ? .overlay : .columns
-                if current != style { environment.send(.setCaptionStyle(target, style)) }
+            if target == .program, usesOverlay {
+                if current != .overlay { environment.send(.setCaptionStyle(target, .overlay)) }
+            } else if direction == .both {
+                if current != .columns { environment.send(.setCaptionStyle(target, .columns)) }
             } else if current == .columns || current == .overlay {
                 environment.send(.setCaptionStyle(target, .block))
             }
@@ -451,6 +453,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         overlayPlacement = placement.map { OverlayPlacement(frame: $0.frame, canvas: $0.canvas) }
         overlay.update(
             vietnamese: columns.vietnamese, english: columns.english,
+            only: direction == .both ? nil : direction.outputs[.program],
             placement: state.captions.visible.contains(.program) ? placement : nil,
             on: engine.overlayHosts(for: .program))
     }

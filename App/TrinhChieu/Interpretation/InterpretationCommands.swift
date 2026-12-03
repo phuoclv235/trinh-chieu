@@ -36,7 +36,7 @@ struct InterpretationCommands: Commands {
                 "Nghỉ dịch khi chiếu bài hát",
                 isOn: Binding(get: { controller.restsDuringSongs }, set: { controller.restsDuringSongs = $0 }))
             Toggle(
-                "Hiệu ứng phụ đề trên LED (Hai chiều)",
+                "Hiệu ứng phụ đề trên LED",
                 isOn: Binding(get: { controller.usesOverlay }, set: { controller.usesOverlay = $0 }))
             Divider()
             Button("Người nói mới (trao mic)") {
