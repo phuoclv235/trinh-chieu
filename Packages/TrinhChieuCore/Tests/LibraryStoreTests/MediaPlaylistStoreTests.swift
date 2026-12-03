@@ -185,6 +185,27 @@ struct MediaPlaylistStoreTests {
         await reopened.close()
     }
 
+    @Test("Lần mở đầu bị ngắt giữa lúc chuyển Nhóm cũ: lần mở sau chuyển lại đủ, dọn thư mục tạm")
+    func interruptedConversionRetries() async throws {
+        let dir = try TemporaryDirectory()
+        let root = try dir.child("thu-vien")
+        try FileManager.default.createDirectory(
+            at: root.appendingPathComponent("media"), withIntermediateDirectories: true)
+        try Self.writeMedia(Self.a, name: "a.mp4", tags: ["Nền"], to: root)
+        try Self.writeMedia(Self.b, name: "b.mp4", tags: ["Thông báo"], to: root)
+        // Giả lập lần mở trước sập khi mới ghi được một tệp vào thư mục tạm.
+        let staging = root.appendingPathComponent(LibraryLoader.convertingPlaylistsDirectory)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        try Data("{ dở".utf8).write(to: staging.appendingPathComponent("\(UUID().uuidString).json"))
+
+        let store = try await Self.open(root)
+        #expect(store.loadProblems.isEmpty)
+        #expect(Set(store.mediaPlaylists.values.map(\.name)) == ["Nền", "Thông báo"])
+        #expect(!fileExists(staging))
+        #expect(fileExists(root.appendingPathComponent("media-playlists")))
+        await store.close()
+    }
+
     @Test("Chuyển Nhóm cũ trên hai máy cùng thư viện đồng bộ: ra cùng tệp, không nhân đôi")
     func conversionIsDeterministic() async throws {
         let dir = try TemporaryDirectory()

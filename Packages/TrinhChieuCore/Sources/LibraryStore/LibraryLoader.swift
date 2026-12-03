@@ -45,9 +45,10 @@ enum LibraryLoader {
     static func load(_ layout: LibraryLayout, configuration: LibraryStoreConfiguration) async throws -> Snapshot {
         let manager = FileManager.default
         // Thư viện có từ trước T1.21 chưa có thư mục danh sách phát: chuyển "Nhóm" cũ một lần sau khi đọc xong.
-        let playlistsDirectory = layout.url(LibraryDocumentKind.mediaPlaylist.directoryName)
+        let playlistsDirectoryName = LibraryDocumentKind.mediaPlaylist.directoryName
+        let playlistsDirectory = layout.url(playlistsDirectoryName)
         let convertsGroups = !manager.fileExists(atPath: playlistsDirectory.path)
-        for directory in layout.requiredDirectories {
+        for directory in layout.requiredDirectories where !(convertsGroups && directory == playlistsDirectoryName) {
             try manager.createDirectory(at: layout.url(directory), withIntermediateDirectories: true)
         }
         removeTemporaryFiles(layout)
@@ -286,29 +287,57 @@ enum LibraryLoader {
             category: "LibraryStore")
     }
 
+    /// Thư mục tạm khi chuyển Nhóm cũ: ghi đủ tệp ở đây rồi mới đổi tên thành `media-playlists/`.
+    static let convertingPlaylistsDirectory = ".media-playlists.converting"
+
     /// Chuyển "Nhóm" cũ (thẻ của media, T1.17) thành danh sách phát cùng tên (T1.21). Chỉ ghi tệp mới, không đè
-    /// tệp nào (thẻ trong `media/<mã>.json` giữ nguyên) nên không cần `.bak`. Ghi lỗi thì báo, danh sách vẫn có trong
-    /// bộ nhớ và thư viện thử ghi lại sau khi mở.
+    /// tệp nào (thẻ trong `media/<mã>.json` giữ nguyên) nên không cần `.bak`.
+    ///
+    /// `media-playlists/` chỉ xuất hiện khi bước chuyển đã xong: tệp ghi vào thư mục tạm rồi đổi tên cả thư mục một
+    /// lần. Mở bị ngắt giữa chừng (sập, mất điện) thì lần mở sau chưa thấy thư mục và chuyển lại; mã tất định nên kết
+    /// quả y như lần đầu. Ghi lỗi thì vẫn tạo `media-playlists/`, báo, giữ danh sách trong bộ nhớ và thư viện thử ghi
+    /// lại sau khi mở.
     private static func convertMediaGroups(
         into snapshot: inout Snapshot, layout: LibraryLayout, configuration: LibraryStoreConfiguration
     ) {
+        let manager = FileManager.default
+        let finalName = LibraryDocumentKind.mediaPlaylist.directoryName
+        let final = layout.url(finalName)
+        let staging = layout.url(convertingPlaylistsDirectory)
+        try? manager.removeItem(at: staging)
         let playlists = MediaPlaylist.migratingGroups(snapshot.media.values, libraryID: snapshot.info.id)
-        guard !playlists.isEmpty else { return }
-        for playlist in playlists where snapshot.mediaPlaylists[playlist.id] == nil {
-            let path = LibraryLayout.documentPath(.mediaPlaylist, playlist.id)
-            snapshot.mediaPlaylists[playlist.id] = playlist
-            do {
-                let data = try DocumentCoding.encode(playlist)
-                try AtomicFile.write(data, to: layout.url(path))
+        var encoded: [(MediaPlaylist, Data)] = []
+        do {
+            for playlist in playlists {
+                encoded.append((playlist, try DocumentCoding.encode(playlist)))
+            }
+            if !encoded.isEmpty {
+                try manager.createDirectory(at: staging, withIntermediateDirectories: true)
+                for (playlist, data) in encoded {
+                    try AtomicFile.write(data, to: staging.appendingPathComponent("\(playlist.id.uuidString).json"))
+                }
+                try AtomicFile.rename(staging, to: final)
+            } else {
+                try manager.createDirectory(at: final, withIntermediateDirectories: true)
+            }
+            for (playlist, data) in encoded {
+                let path = LibraryLayout.documentPath(.mediaPlaylist, playlist.id)
+                snapshot.mediaPlaylists[playlist.id] = playlist
                 snapshot.fingerprints[path] = FileFingerprint(data)
-            } catch {
-                let message = LibraryStoreError.writeFailed(path: path, reason: String(describing: error)).message
-                let now = configuration.now()
-                let problem = LoadProblem(kind: .writeFailed, relativePath: path, message: message, occurredAt: now)
-                snapshot.problems.append(problem)
+            }
+        } catch {
+            try? manager.removeItem(at: staging)
+            try? manager.createDirectory(at: final, withIntermediateDirectories: true)
+            let message = LibraryStoreError.writeFailed(path: finalName, reason: String(describing: error)).message
+            let now = configuration.now()
+            snapshot.problems.append(
+                LoadProblem(kind: .writeFailed, relativePath: finalName, message: message, occurredAt: now))
+            for playlist in playlists {
+                snapshot.mediaPlaylists[playlist.id] = playlist
                 snapshot.unsaved.append(DocumentKey(.mediaPlaylist, playlist.id))
             }
         }
+        guard !playlists.isEmpty else { return }
         configuration.log.log(
             .info, "Đã chuyển \(playlists.count) nhóm media thành danh sách phát", category: "LibraryStore")
     }
