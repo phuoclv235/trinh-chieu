@@ -127,6 +127,41 @@ struct MediaPinControllerTests {
         #expect(harness.state.layers[.clip] != .media(Self.photo, startedAt: harness.clock.now))
     }
 
+    @Test("Mục media có lớp chiếu: ghim vào lớp Clip, chữ giữ nguyên, đổi cảnh; sang mục lần hai thì bỏ qua")
+    func planMediaItemOnLayer() {
+        let harness = makeHarness()
+        let library = harness.library
+        var plan = library.plan
+        plan.items[6] = .media(
+            PlanMediaItem(
+                id: fixedID(207), mediaID: library.media, lookID: OutputLook.fullScreenID, layer: .clip))
+        library.provider.plans[plan.id] = plan
+        harness.controller.send(.goLive(library.planItem(206), slideIndex: 1))
+        let scripture = harness.state.live
+        let first = harness.controller.send(.next)
+        #expect(first == .applied)
+        #expect(harness.state.clipMedia == library.media)
+        #expect(harness.state.live == scripture)
+        #expect(harness.state.looks[.program] == OutputLook.fullScreenID)
+        let second = harness.controller.send(.next)
+        #expect(second == .ignored(.atEnd))
+        harness.clock.advance(by: 3)
+        let again = harness.controller.send(.goLive(library.planItem(207), slideIndex: 0))
+        #expect(again == .applied)
+        #expect(harness.state.layers[.clip] == .media(library.media, startedAt: harness.clock.now))
+        #expect(harness.state.live == scripture)
+    }
+
+    @Test("Lớp chiếu của mục media: tệp cũ không có khoá vẫn đọc; ghi rồi đọc lại giữ nguyên")
+    func planMediaLayerCoding() throws {
+        let plain = PlanMediaItem(id: fixedID(1), mediaID: "aaaaaaaaaaaa")
+        let json = String(decoding: try JSONEncoder().encode(plain), as: UTF8.self)
+        #expect(!json.contains("layer"))
+        let layered = PlanMediaItem(id: fixedID(1), mediaID: "aaaaaaaaaaaa", layer: .clip)
+        let decoded = try JSONDecoder().decode(PlanMediaItem.self, from: try JSONEncoder().encode(layered))
+        #expect(decoded == layered)
+    }
+
     @Test("Lớp không nhận media, media không có, tệp âm thanh, bỏ ghim khi chưa ghim: bỏ qua, không xuất cảnh")
     func rejectsInvalid() {
         let harness = makeHarness()

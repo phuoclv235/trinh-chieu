@@ -123,7 +123,10 @@ extension AppEnvironment {
             return .presentation(PlanPresentationItem(presentationID: id, arrangementID: arrangementID))
         case .media(let id):
             let duration = library?.media[id]?.duration
-            return .media(PlanMediaItem(mediaID: id, plannedDuration: duration.map { ($0 / 60).rounded(.up) * 60 }))
+            // Mặc định chiếu ở lớp Clip: trên chữ, dưới lớp phủ, trang đang chiếu giữ nguyên (Phuoc 2026-12-03).
+            return .media(
+                PlanMediaItem(
+                    mediaID: id, plannedDuration: duration.map { ($0 / 60).rounded(.up) * 60 }, layer: .clip))
         case .scripture(let translation, let reference):
             return .scripture(PlanScriptureItem(reference: reference, translation: translation))
         case .planItem, nil:
@@ -167,6 +170,17 @@ extension AppEnvironment {
     }
 
     /// Cảnh đầu ra chính khi vào mục; `nil` là giữ cảnh đang chiếu.
+    /// Lớp chiếu của mục media: `nil` là chiếu thay trang (toàn màn).
+    func setPlanItemLayer(_ layer: LayerKind?, for id: UUID) {
+        editPlan("Đổi lớp chiếu của mục") { plan in
+            guard let index = plan.items.firstIndex(where: { $0.id == id }),
+                case .media(var item) = plan.items[index]
+            else { return }
+            item.layer = layer
+            plan.items[index] = .media(item)
+        }
+    }
+
     func setPlanItemLook(_ lookID: UUID?, for id: UUID) {
         editPlan("Đổi cảnh của mục") { plan in
             guard let index = plan.items.firstIndex(where: { $0.id == id }) else { return }

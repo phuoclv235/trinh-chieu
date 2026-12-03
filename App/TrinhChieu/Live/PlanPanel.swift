@@ -387,7 +387,21 @@ private struct PlanRow: View {
             }
             .disabled(environment.library?.presentations[presentation.presentationID] == nil)
             Divider()
-        case .scripture, .media:
+        case .media(let media):
+            Picker(
+                selection: Binding(
+                    get: { media.layer },
+                    set: { environment.setPlanItemLayer($0, for: item.id) })
+            ) {
+                Text(verbatim: "Lớp Clip (trên chữ)").tag(LayerKind?.some(.clip))
+                Text(verbatim: "Lớp Nền").tag(LayerKind?.some(.background))
+                Text(verbatim: "Lớp phủ").tag(LayerKind?.some(.overlay))
+                Divider()
+                Text(verbatim: "Thay trang (toàn màn)").tag(LayerKind?.none)
+            } label: {
+                Text(verbatim: "Chiếu ở lớp")
+            }
+        case .scripture:
             EmptyView()
         }
         if item.isLiveable {
@@ -478,6 +492,12 @@ private struct PlanRow: View {
                 var parts = [info.kind == .image ? String(localized: "Picture") : String(localized: "Video")]
                 if let duration = info.duration {
                     parts.append(LibraryRows.duration(duration))
+                }
+                switch entry.layer {
+                case .clip?: parts.append("Lớp Clip")
+                case .background?: parts.append("Lớp Nền")
+                case .overlay?: parts.append("Lớp phủ")
+                default: break
                 }
                 subtitle = parts.joined(separator: " · ")
             } else {
