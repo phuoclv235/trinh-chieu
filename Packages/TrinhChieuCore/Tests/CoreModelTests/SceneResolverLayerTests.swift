@@ -397,10 +397,13 @@ struct SceneResolverLayerTests {
     @Test("Thêm vùng Clip: ngay trên trang chiếu, dưới lớp phủ; chỉ một lần; nhân bản được")
     func addClipRegion() throws {
         var look = Self.look([Self.region(1, .background), Self.region(2, .slide), Self.region(3, .foreground)])
-        let id = try #require(look.addRegion(.clip))
+        let added = look.addRegion(.clip)
+        let id = try #require(added)
         #expect(look.regions.map(\.component) == [.background, .slide, .clip, .foreground])
-        #expect(look.addRegion(.clip) == nil)
-        #expect(look.duplicateRegion(id) != nil)
+        let second = look.addRegion(.clip)
+        #expect(second == nil)
+        let copy = look.duplicateRegion(id)
+        #expect(copy != nil)
         let data = try JSONEncoder().encode(look)
         #expect(try JSONDecoder().decode(OutputLook.self, from: data) == look)
     }
