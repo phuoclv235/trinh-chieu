@@ -255,6 +255,16 @@ struct MediaPanel: View {
 
     private func send(_ info: MediaAssetInfo, shift: Bool) {
         guard environment.content?.mediaURL(info.id) != nil else { return }
+        // Bấm media đang chiếu (ở bất kỳ lớp nào): phát lại từ đầu ở lớp đó.
+        if !shift, let state = environment.show?.state {
+            let live: MediaTarget? = state.clipMedia == info.id ? .clip
+                : (state.overlayMedia == info.id ? .overlay
+                    : (state.backgroundOverride == info.id ? .background : nil))
+            if let live {
+                environment.restartMedia(on: live)
+                return
+            }
+        }
         let alpha = environment.mediaThumbnails.hasAlpha(info.id) ?? false
         let chosen = MediaPanelRules.target(switch: target, shift: shift, hasAlpha: alpha)
         if environment.putMedia(info.id, on: chosen) {
@@ -436,6 +446,15 @@ struct MediaCard: View {
             onSend(NSEvent.modifierFlags.contains(.shift))
         }
         .contextMenu {
+            if isLive {
+                Button {
+                    let target: MediaTarget = onClip ? .clip : (onOverlay ? .overlay : .background)
+                    environment.restartMedia(on: target)
+                } label: {
+                    Text(verbatim: "Phát lại từ đầu")
+                }
+                Divider()
+            }
             Button("Send to background") { environment.putMedia(info.id, on: .background) }
                 .disabled(isMissing)
             Button("Send to overlay") { environment.putMedia(info.id, on: .overlay) }

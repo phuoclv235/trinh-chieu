@@ -301,6 +301,8 @@ public enum IgnoreReason: Sendable, Equatable {
             return mediaDidEnd(playbackID, failed: failed)
         case .setLayerEndAction(let layer, let action):
             return setLayerEndAction(layer, action)
+        case .restartLayerMedia(let layer):
+            return restartLayerMedia(layer)
         }
     }
 
@@ -760,6 +762,24 @@ public enum IgnoreReason: Sendable, Equatable {
         event.endAction = action
         event.failed = failed ? true : nil
         record(event)
+    }
+
+    /// Phát lại từ đầu media đang ghim ở `layer`: lần phát mới (mốc bắt đầu là bây giờ), cắt ngay không hoà tan.
+    private func restartLayerMedia(_ layer: LayerKind) -> CommandResult {
+        guard LayerKind.pinnable.contains(layer) else {
+            return .ignored(.notLiveable)
+        }
+        guard case .media(let media, let since)? = state.layers[layer] else {
+            return .ignored(.nothingLive)
+        }
+        let now = clock.now
+        state.endedPlaybacks.remove(SceneResolver.pinnedPlaybackID(media, since: since, layer: layer))
+        // Cùng mốc thời gian (bấm hai lần trong một nhịp đồng hồ): lùi nhẹ để vẫn là lần phát mới.
+        let start = now > since ? now : since.addingTimeInterval(0.001)
+        state.layers[layer] = .media(media, startedAt: start)
+        pendingTransition = .cut
+        record(ServiceLogEvent(at: now, type: .layerMedia, layer: layer, mediaID: media))
+        return .applied
     }
 
     /// Đổi ý tại chỗ cho clip đang ghim (dải lớp). Không khởi động lại clip: chỉ cờ lặp của lần phát đổi.

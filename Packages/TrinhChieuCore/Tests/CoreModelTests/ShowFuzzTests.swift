@@ -165,7 +165,7 @@ struct FuzzRandom: RandomNumberGenerator {
 /// Bộ sinh lệnh: mọi case của `ShowCommand`, tham số trộn hợp lệ, không tồn tại và biên.
 @MainActor enum FuzzCommands {
     /// Số loại lệnh. Thêm case vào `ShowCommand` mà quên ở đây thì `kind(of:)` không biên dịch.
-    static let kindCount = 39
+    static let kindCount = 40
 
     /// Chỉ số loại của lệnh. `switch` vét cạn: trình biên dịch báo khi có case mới.
     static func kind(of command: ShowCommand) -> Int {
@@ -209,6 +209,7 @@ struct FuzzRandom: RandomNumberGenerator {
         case .setLayerEndAction: return 36
         case .setStageMessage: return 37
         case .setStageInput: return 38
+        case .restartLayerMedia: return 39
         }
     }
 
@@ -318,6 +319,8 @@ struct FuzzRandom: RandomNumberGenerator {
             let stale = UUID(hashing: "fuzz:ended:\(rng.next() % 4)")
             let id = rng.chance(70) ? (live.isEmpty ? stale : rng.pick(live).playbackID) : stale
             return .mediaDidEnd(playbackID: id, failed: rng.chance(20))
+        case 39:
+            return .restartLayerMedia(rng.pick(LayerKind.allCases))
         case 38:
             return .setStageInput(rng.pick(StageInputMode.allCases))
         case 37:

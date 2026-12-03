@@ -5,16 +5,24 @@ import os
 
 /// Thao tác của khung Media và dải lớp (T1.17). Mọi thao tác lên màn đi qua ``AppEnvironment/send(_:)``.
 extension AppEnvironment {
-    /// Đưa một media lên lớp nền hoặc lớp phủ. Media đang ở đúng lớp đó: không làm gì (bấm lại không phát lại video).
+    /// Đưa một media lên lớp Nền, Clip hoặc Lớp phủ. Media đang ở đúng lớp đó: phát lại từ đầu.
     @discardableResult func putMedia(_ id: MediaID, on target: MediaTarget) -> Bool {
         guard let state = show?.state else { return false }
+        let live: Bool
         switch target {
-        case .background where state.backgroundOverride == id: return true
-        case .clip where state.clipMedia == id: return true
-        case .overlay where state.overlayMedia == id: return true
-        default: break
+        case .background: live = state.backgroundOverride == id
+        case .clip: live = state.clipMedia == id
+        case .overlay: live = state.overlayMedia == id
         }
+        // Bấm lại media đang chiếu: phát lại từ đầu (Phuoc 2026-12-03).
+        if live { return restartMedia(on: target) }
         return send(.setLayerMedia(target.layer, id)) == .applied
+    }
+
+    /// Phát lại từ đầu media đang ghim ở lớp của `target`.
+    @discardableResult func restartMedia(on target: MediaTarget) -> Bool {
+        guard case .media? = show?.state.layers[target.layer] else { return false }
+        return send(.restartLayerMedia(target.layer)) == .applied
     }
 
     /// `F6`: xoá lớp phủ.

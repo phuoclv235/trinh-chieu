@@ -108,6 +108,25 @@ struct MediaPinControllerTests {
         #expect(harness.controller.send(.setLayerMedia(.clip, Self.hymn)) == .ignored(.notLiveable))
     }
 
+    @Test("Phát lại từ đầu: cùng media, mốc bắt đầu mới; lớp trống hoặc lớp chữ bỏ qua")
+    func restartFromBeginning() {
+        let harness = makeHarness()
+        harness.controller.send(.goLive(harness.library.songSource, slideIndex: 0))
+        let empty = harness.controller.send(.restartLayerMedia(.clip))
+        #expect(empty == .ignored(.nothingLive))
+        let slide = harness.controller.send(.restartLayerMedia(.slide))
+        #expect(slide == .ignored(.notLiveable))
+        #expect(harness.controller.send(.setLayerMedia(.clip, Self.photo)) == .applied)
+        harness.clock.advance(by: 4)
+        let restarted = harness.controller.send(.restartLayerMedia(.clip))
+        #expect(restarted == .applied)
+        #expect(harness.state.layers[.clip] == .media(Self.photo, startedAt: harness.clock.now))
+        let again = harness.controller.send(.restartLayerMedia(.clip))
+        #expect(again == .applied)
+        #expect(harness.state.clipMedia == Self.photo)
+        #expect(harness.state.layers[.clip] != .media(Self.photo, startedAt: harness.clock.now))
+    }
+
     @Test("Lớp không nhận media, media không có, tệp âm thanh, bỏ ghim khi chưa ghim: bỏ qua, không xuất cảnh")
     func rejectsInvalid() {
         let harness = makeHarness()
