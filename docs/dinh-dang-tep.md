@@ -21,6 +21,7 @@ TrinhChieu/
   plan-templates/<uuid>.json   Mỗi Chương trình mẫu một tệp, xem mục 11
   macros/<uuid>.json           Mỗi Thao tác nhanh một tệp, xem mục 14
   quick-board.json             Bảng bấm nhanh, xem mục 15
+  media-playlists/<uuid>.json  Mỗi danh sách phát của khung Media một tệp, xem mục 17
   .cache/index.sqlite          Chỉ mục tìm kiếm; xoá được, tự dựng lại
   .cache/thumbs/               Ảnh thu nhỏ; xoá được
   .cache/drafts/<uuid>.json    Bản nháp của bộ trình chiếu đang sửa khi đang lên màn (T1.14a); xoá được
@@ -483,3 +484,25 @@ Từ T1.19. **Thay đổi cộng thêm, không tăng `schemaVersion`, không có
 - `hasAudio`: video có rãnh tiếng, do Hệ thống đo khi nhập; vắng là chưa biết.
 - Đọc khoan dung: `type` lạ (bản Hệ thống mới hơn ghi), thiếu `mediaID` hay sai kiểu thì `endAction` là `null`; `hasAudio` sai kiểu là `null`; tệp media vẫn đọc. `cue` trỏ về chính media đó là `loop`.
 - Chỉ áp cho media ghim vào Nền hoặc Lớp phủ. Nền và phần tử video trong trang dùng `loop` sẵn có của chúng.
+
+## 17. Danh sách phát của khung Media (`media-playlists/<uuid>.json`)
+
+Từ T1.21. **Thư mục mới, không tăng `schemaVersion`.** Bản Hệ thống cũ không đọc thư mục này; thư viện vẫn mở bình thường.
+
+```json
+{ "schemaVersion": 1, "id": "UUID", "name": "Nền thờ phượng", "defaultLayer": "background", "endBehavior": "perMedia",
+  "items": [ "0123456789ab", "fedcba987654", "l-0123456789" ] }
+```
+
+| Trường | Giá trị |
+| --- | --- |
+| `name` | Tên, gọn khoảng trắng, tối đa 60 ký tự. Giao diện thêm số khi trùng tên danh sách khác ("Nền 2") |
+| `defaultLayer` | `background`, `clip`, `overlay`, `audio`; vắng là "Theo công tắc". Chọn danh sách thì công tắc "Bấm để lên" chuyển theo |
+| `endBehavior` | `perMedia` (theo Khi phát hết của từng media, mục 16), `playNext` (phát tiếp mục kế, hết danh sách thì dừng), `loopAll` (lặp cả danh sách). Vắng: `playNext` nếu `defaultLayer` là `audio`, còn lại `perMedia` |
+| `items` | Mã media theo thứ tự, không trùng, tối đa 500 |
+
+- Một media nằm trong nhiều danh sách được. Xoá danh sách (vào `.trash/`, có Hoàn tác) không xoá media. Media bị xoá khỏi thư viện thì mục vẫn giữ chỗ; khung Media hiện "Thiếu tệp", phát tiếp bỏ qua mục đó (và mục thiếu tệp trên đĩa) mà không dừng cả danh sách.
+- Đọc khoan dung: `defaultLayer` hay `endBehavior` lạ (bản Hệ thống mới hơn ghi) thành mặc định; mục sai kiểu, trùng hay quá 500 bị bỏ từng mục, số mục bị bỏ ghi cảnh báo vào log; tệp gốc chỉ bị thay khi bạn lưu danh sách. Thiếu `name` hay `id`, JSON hỏng, `schemaVersion` mới hơn: tệp được báo trong danh sách vấn đề của thư viện, các danh sách khác vẫn đọc.
+- **Chuyển "Nhóm" cũ (thẻ `tags` của media, T1.17):** lần đầu mở thư viện chưa có thư mục `media-playlists/`, mỗi tên thẻ thành một danh sách cùng tên, thứ tự theo tên tệp gốc (so như Finder); nhóm chỉ có âm thanh được lớp mặc định `audio`. Chỉ ghi tệp mới, không sửa `media/<mã>.json` (thẻ giữ nguyên) nên không có `.bak`. `id` tất định (`UUID(hashing: "media-playlist:<id thư viện>:<tên>")`), nên hai máy dùng chung thư viện đồng bộ cùng chuyển thì ra cùng tệp, không nhân đôi. Tệp được ghi vào thư mục tạm `.media-playlists.converting/` rồi đổi tên cả thư mục thành `media-playlists/`, nên lần mở bị ngắt giữa chừng thì lần sau chuyển lại đủ. Đã có thư mục thì không chuyển lại (xoá danh sách đã chuyển không làm nó quay về).
+- Tệp đổi ngoài Hệ thống (iCloud Drive, Dropbox) thì nạp lại; còn thay đổi chưa ghi thì giữ bản của bạn và ghi bản trên đĩa thành `<uuid>.conflict-<thời điểm>.json`, như tài liệu khác.
+- Là của thư viện: không đi theo gói mang đi, không vào chỉ mục tìm kiếm.

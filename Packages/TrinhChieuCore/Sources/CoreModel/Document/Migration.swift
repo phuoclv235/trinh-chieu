@@ -14,6 +14,8 @@ public enum DocumentKind: String, Sendable, Hashable, Codable, CaseIterable {
     case planTemplate
     /// Thao tác nhanh (`macros/<uuid>.json`, TD.4).
     case macro
+    /// Danh sách phát của khung Media (`media-playlists/<uuid>.json`, T1.21).
+    case mediaPlaylist
     /// Bảng bấm nhanh (`quick-board.json` ở gốc thư viện, TD.7).
     case quickBoard
 }
