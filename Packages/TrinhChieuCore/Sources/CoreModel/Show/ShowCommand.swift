@@ -151,6 +151,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     case setStageMessage(String?)
     /// Hình Zoom trên màn hình nhắc: tắt, khung nhỏ ở góc, toàn màn. Dùng chung lần chụp với nguồn Zoom (F5).
     case setStageInput(StageInputMode)
+    /// Phát lại từ đầu media đang ghim ở `layer` (Nền, Clip, Lớp phủ): lần phát mới, cùng media. Lớp không có media
+    /// ghim: `.ignored(.nothingLive)`. Bấm lại media đang ghim trong khung Media gửi lệnh này (2026-12-03).
+    case restartLayerMedia(LayerKind)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -223,6 +226,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case setLayerEndAction
         case setStageMessage
         case setStageInput
+        case restartLayerMedia
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -328,6 +332,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .setStageMessage(try container.decodeIfPresent(String.self, forKey: .text))
         case .setStageInput:
             self = .setStageInput(try container.decode(StageInputMode.self, forKey: .mode))
+        case .restartLayerMedia:
+            self = .restartLayerMedia(try container.decode(LayerKind.self, forKey: .layer))
         }
     }
 
@@ -465,6 +471,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .setStageInput(let mode):
             try container.encode(Kind.setStageInput, forKey: .type)
             try container.encode(mode, forKey: .mode)
+        case .restartLayerMedia(let layer):
+            try container.encode(Kind.restartLayerMedia, forKey: .type)
+            try container.encode(layer, forKey: .layer)
         }
     }
 }
