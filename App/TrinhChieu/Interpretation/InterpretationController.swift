@@ -178,6 +178,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 uniqueKeysWithValues: direction.outputs.map { ($0.key, CaptionLanguage(rawValue: $0.value)) }),
             // Phuoc 2026-12-02: không hiện lời gốc của người đang nói, chỉ hiện bản dịch.
             sameLanguagePolicy: .hide, stabilizer: Self.liveLimits)
+        // `defaults write <mã ứng dụng> interpretation.debugLog -bool YES`: ghi cả chữ lời nói vào nhật ký hệ thống.
+        let verbose = UserDefaults.standard.bool(forKey: "interpretation.debugLog")
         let engine = InterpretationEngine(
             configuration: settings.configuration(), transcriber: transcriber, translator: translator,
             scripture: NoScripture(), glossary: .standard, origin: origin,
@@ -202,7 +204,24 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                     MainActor.assumeIsolated { self.translationHealth(health, generation) }
                 }
             },
-            onUnit: { unit in transcript?.recordSource(unit.text, language: unit.language.rawValue) })
+            onUnit: { unit in
+                let text = verbose ? unit.text : "(ẩn chữ)"
+                interpretationLog.notice(
+                    "Câu gốc \(unit.language.rawValue, privacy: .public) \(unit.text.count) ký tự: \(text, privacy: .public)"
+                )
+                transcript?.recordSource(unit.text, language: unit.language.rawValue)
+            },
+            onSegment: { segment in
+                // Chẩn đoán nhận dạng (Mac thử 2026-12-03: mất đuôi câu tiếng Anh): mọi đoạn nháp và chốt của Gemini.
+                // Chữ lời nói chỉ vào nhật ký hệ thống khi bật khoá chẩn đoán; mặc định chỉ ghi độ dài.
+                let kind = segment.isFinal ? "chốt" : "nháp"
+                let id = String(segment.id.uuidString.prefix(8))
+                let time = String(format: "%.2f–%.2f", segment.startTime, segment.endTime)
+                let text = verbose ? segment.text : "(ẩn chữ)"
+                interpretationLog.notice(
+                    "Nhận dạng \(kind, privacy: .public) \(id, privacy: .public) \(segment.language.rawValue, privacy: .public) \(time, privacy: .public) \(segment.text.count) ký tự: \(text, privacy: .public)"
+                )
+            })
         self.engine = engine
         contextWatcher?.cancel()
         contextWatcher = Task { [weak self] in

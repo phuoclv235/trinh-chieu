@@ -11,6 +11,7 @@ public actor InterpretationEngine {
     private let transcriber: any SpeechTranscribing
     private let clock: any CaptionClock
     private let onFrame: @Sendable (CaptionFrameSnapshot) -> Void
+    private let onSegment: @Sendable (TranscriptSegment) -> Void
     private var pump: Task<Void, Never>?
     private var ticker: Task<Void, Never>?
     private var health: Task<Void, Never>?
@@ -23,17 +24,20 @@ public actor InterpretationEngine {
     /// - Parameters:
     ///   - origin: mốc giây 0, trùng mốc của bộ nhận dạng.
     ///   - onHealth: tình trạng đường dịch (chậm, lỗi liên tiếp).
+    ///   - onSegment: mọi đoạn bộ nhận dạng gửi (nháp và chốt), trước lớp chốt sớm; để ghi nhật ký chẩn đoán.
     public init(
         configuration: CaptionSessionConfiguration, transcriber: any SpeechTranscribing,
         translator: any TextTranslating, scripture: any ScriptureTextProviding, glossary: Glossary,
         clock: any CaptionClock = SystemCaptionClock(), origin: Date,
         onFrame: @escaping @Sendable (CaptionFrameSnapshot) -> Void,
         onHealth: @escaping @Sendable (CaptionSessionHealth) -> Void = { _ in },
-        onUnit: @escaping @Sendable (SourceUnit) -> Void = { _ in }
+        onUnit: @escaping @Sendable (SourceUnit) -> Void = { _ in },
+        onSegment: @escaping @Sendable (TranscriptSegment) -> Void = { _ in }
     ) {
         self.transcriber = transcriber
         self.clock = clock
         self.onFrame = onFrame
+        self.onSegment = onSegment
         session = CaptionSession(
             configuration: configuration, translator: translator, scripture: scripture, glossary: glossary,
             clock: clock, origin: origin)
@@ -63,9 +67,11 @@ public actor InterpretationEngine {
             return
         }
         let session = self.session
+        let onSegment = self.onSegment
         pump = Task {
             do {
                 for try await segment in stream {
+                    onSegment(segment)
                     await session.ingest(segment)
                 }
             } catch {

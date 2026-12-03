@@ -318,6 +318,16 @@ import RenderEngine
         }
         let leavingTop = Array(old.prefix(min(offset, old.count)))
         let leavingBottom = offset + lines.count < old.count ? Array(old[(offset + lines.count)...]) : []
+        // Đoạn cũ không còn đủ chỗ trọn vẹn trong kính: mờ hẳn thay vì bị cắt nửa ở mép trên (Mac thử 2026-12-03, bản
+        // xem trước). Vẫn giữ trong danh sách để ghép dòng lần sau không coi là đoạn mới. Đoạn mới nhất luôn hiện.
+        var room = column.lines.bounds.height
+        var fitting = 0
+        for (index, view) in kept.enumerated().reversed() {
+            if index < kept.count - 1, view.height > room + 0.5 { break }
+            room -= view.height + spacing
+            fitting += 1
+        }
+        let hidden = kept.count - fitting
         column.views = kept
 
         // Quãng đẩy: chiều cao các dòng mới vào từ dưới. Cả khối (kể cả dòng rời khung) đi lên cùng quãng, cùng nhịp.
@@ -326,7 +336,7 @@ import RenderEngine
         for (index, view) in kept.enumerated().reversed() {
             let frame = CGRect(x: 0, y: bottom - view.height, width: width, height: view.height)
             let target = CGPoint(x: frame.midX, y: frame.midY)
-            let opacity: Float = index == kept.count - 1 ? 1 : Self.oldLineOpacity
+            let opacity: Float = index < hidden ? 0 : index == kept.count - 1 ? 1 : Self.oldLineOpacity
             let grown = view.layer.bounds.height > 0 ? frame.height - view.layer.bounds.height : 0
             set(view.layer) { $0.bounds = CGRect(origin: .zero, size: frame.size) }
             var start: CGPoint?
@@ -378,7 +388,7 @@ import RenderEngine
             slide.timingFunction = timing
             layer.add(slide, forKey: "push")
         }
-        if start == nil, fromOpacity != opacity {
+        if fromOpacity != opacity {
             let dim = CABasicAnimation(keyPath: "opacity")
             dim.fromValue = fromOpacity
             dim.toValue = opacity
