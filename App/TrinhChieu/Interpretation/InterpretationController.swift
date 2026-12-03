@@ -208,11 +208,20 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         contextWatcher = Task { [weak self] in
             var lastSlide: UUID?
             var revision = 0
+            var resting = false
             while !Task.isCancelled {
                 let live = environment.show?.state.live
                 if live?.slideID != lastSlide {
                     lastSlide = live?.slideID
                     revision += 1
+                    // Đang chiếu bài hát: tạm nghỉ dịch, để lời hát không thành phụ đề đè lên lời bài hát.
+                    let song = Self.isSongLive(environment)
+                    if song != resting {
+                        resting = song
+                        await engine.setResting(song)
+                        self?.status = song ? "Đang nghỉ: đang chiếu bài hát" : "Đang nghe và dịch"
+                        interpretationLog.notice("Nghỉ dịch khi chiếu bài hát: \(song, privacy: .public)")
+                    }
                     let context = Self.slideContext(environment, revision: revision)
                     await engine.session.update(slideContext: context)
                     interpretationLog.notice("Bối cảnh trang: \(context?.characterCount ?? 0) ký tự")
@@ -304,6 +313,22 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         itemTitle = presentation?.title
         return SlideContextExtractor.context(
             sequence: sequence, index: index, itemTitle: itemTitle, kind: presentation?.kind, revision: revision)
+    }
+
+    /// Trang đang lên đầu ra thuộc một bài hát (trình chiếu loại bài hát, trực tiếp hay qua chương trình).
+    private static func isSongLive(_ environment: AppEnvironment) -> Bool {
+        guard let live = environment.show?.state.live else { return false }
+        var presentationID: UUID?
+        switch live.source {
+        case .presentation(let id, _):
+            presentationID = id
+        case .planItem(let planID, let itemID):
+            let item = environment.library?.plans[planID]?.items.first(where: { $0.id == itemID })
+            if case .presentation(let entry)? = item { presentationID = entry.presentationID }
+        default:
+            break
+        }
+        return presentationID.flatMap { environment.library?.presentations[$0] }?.kind == .song
     }
 
     /// Trang Kinh Thánh: địa chỉ của trang (nhãn trang) tra trong bản tiếng Anh đã mở.
