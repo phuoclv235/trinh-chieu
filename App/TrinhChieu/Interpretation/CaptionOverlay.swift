@@ -365,7 +365,11 @@ import RenderEngine
         var erase: CFTimeInterval = 0
         if !removed.isEmpty {
             CATransaction.begin()
-            CATransaction.setCompletionBlock { removed.forEach { $0.removeFromSuperlayer() } }
+            CATransaction.setCompletionBlock {
+                for layer in removed {
+                    layer.removeFromSuperlayer()
+                }
+            }
             for (order, layer) in removed.reversed().enumerated() {
                 let fromOpacity = layer.presentation()?.opacity ?? layer.opacity
                 set(layer) { $0.opacity = 0 }
