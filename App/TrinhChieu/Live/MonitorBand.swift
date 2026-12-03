@@ -2,10 +2,11 @@ import CoreModel
 import RenderEngine
 import SwiftUI
 
-/// Dải màn hình trên cùng của chế độ Trực tiếp (T1.20 phương án B, thay cột phải). Ba nhóm đọc từ trái sang
-/// phải: LED (khung Đầu ra chính lớn nhất dải, Lớp đang lên màn, Cảnh), đầu ra phụ (Màn hình nhắc, Zoom; nút
-/// ngay dưới khung), Phiên dịch. Cửa sổ hẹp hơn 1700: ô cuối thành ba thẻ Phiên dịch, Màn nhắc, Zoom. Mỗi ô có
-/// bề rộng cố định hoặc co được và cắt phần thừa: khối nào lỡ rộng cũng không tràn.
+/// Dải màn hình trên cùng của chế độ Trực tiếp (T1.20 phương án B, thay cột phải). Ba nhóm từ trái sang phải:
+/// Phiên dịch, đầu ra phụ (Zoom, Màn hình nhắc; nút ngay dưới khung), LED (Cảnh, Lớp đang lên màn, khung Đầu ra
+/// chính lớn nhất dải, sát mép phải dưới các nút Tập dượt, Đóng băng). Cửa sổ hẹp hơn 1700: ô đầu thành ba thẻ
+/// Phiên dịch, Màn nhắc, Zoom. Mỗi ô có bề rộng cố định hoặc co được và cắt phần thừa: khối nào lỡ rộng cũng không
+/// tràn.
 struct LiveMonitorBand: View {
     let height: CGFloat
     let isWide: Bool
@@ -46,33 +47,35 @@ struct LiveMonitorBand: View {
         let frameHeight = max(90, height - Self.chrome)
         let ledWidth = (frameHeight * 16 / 9).rounded() + 24
         let folded = Set(foldedRaw.split(separator: ",").compactMap { Cell(rawValue: String($0)) })
-        let cells: [Cell] = isWide ? [.layers, .looks, .stage, .zoom, .interpretation] : [.layers, .looks, .tools]
-        // Có ô khác đang gập: ô Cảnh nhận phần dư, ô cuối giữ bề rộng gọn.
+        // Từ trái sang phải; khung LED ở cuối, sát mép phải (T1.20 bản 5).
+        let cells: [Cell] = isWide ? [.interpretation, .zoom, .stage, .looks, .layers] : [.tools, .looks, .layers]
+        // Có ô khác đang gập: ô Cảnh nhận phần dư, ô Phiên dịch (hoặc ô thẻ) giữ bề rộng gọn.
         let looksGrows = !folded.contains(.looks) && cells.contains { folded.contains($0) && $0 != .looks }
         HStack(spacing: 0) {
-            OutputPreviewCard(role: bigRole, inset: 12)
-                .frame(width: isLEDExpanded ? nil : ledWidth)
-                .frame(maxWidth: isLEDExpanded ? .infinity : nil)
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2) { isLEDExpanded.toggle() }
-                .help(Text(verbatim: isLEDExpanded ? "Bấm đúp hoặc Esc để thu lại" : "Bấm đúp để phóng to"))
             if !isLEDExpanded {
+                if let first = cells.first, folded.contains(first), !looksGrows {
+                    Spacer(minLength: 0)
+                }
                 ForEach(cells, id: \.self) { cell in
-                    divider(strong: cell == .stage || cell == .interpretation || cell == .tools)
                     if folded.contains(cell) {
                         FoldedBar(title: cell.title, lamp: lamp(for: cell)) { toggleFold(cell) }
                     } else {
                         content(for: cell, looksGrows: looksGrows)
                             .environment(\.bandFold, BandFoldAction { toggleFold(cell) })
                     }
-                }
-                if let last = cells.last, folded.contains(last), !looksGrows {
-                    Spacer(minLength: 0)
+                    divider(strong: cell == .interpretation || cell == .tools || cell == .stage)
                 }
             }
+            // Khung LED sát mép phải, ngay dưới các nút Tập dượt, Đóng băng (Phuoc 2026-12-03).
+            OutputPreviewCard(role: bigRole, inset: 12)
+                .frame(width: isLEDExpanded ? nil : ledWidth)
+                .frame(maxWidth: isLEDExpanded ? .infinity : nil)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { isLEDExpanded.toggle() }
+                .help(Text(verbatim: isLEDExpanded ? "Bấm đúp hoặc Esc để thu lại" : "Bấm đúp để phóng to"))
         }
         .frame(height: height)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .trailing)
         .background(Palette.bgPanel)
         .clipped()
         .background {
@@ -517,7 +520,7 @@ private struct SegmentPair: View {
 
 // MARK: - Thẻ (cửa sổ hẹp)
 
-/// Ô cuối khi cửa sổ hẹp hơn 1700: ba thẻ Phiên dịch, Màn nhắc, Zoom; nhớ thẻ đang mở, đèn trạng thái trên thẻ.
+/// Ô đầu khi cửa sổ hẹp hơn 1700: ba thẻ Phiên dịch, Màn nhắc, Zoom; nhớ thẻ đang mở, đèn trạng thái trên thẻ.
 private struct BandTabs: View {
     enum Tab: String, CaseIterable {
         case interpretation
