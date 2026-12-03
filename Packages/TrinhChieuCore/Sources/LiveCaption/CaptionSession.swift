@@ -289,6 +289,7 @@ public actor CaptionSession {
     /// căn cứ thì tiếng Việt.
     private func labelled(_ segment: TranscriptSegment) -> TranscriptSegment {
         var segment = segment
+        let labelledEnglish = segment.language == .english
         let tracked = languages.label(segment.text)
         if let clear = Self.clearLanguage(segment.text) {
             // Chữ rõ thì theo chữ: bộ nhận dạng gắn nhãn theo cả lời hay để trống, bộ theo dõi giữ ngôn ngữ câu trước
@@ -300,7 +301,10 @@ public actor CaptionSession {
         // Quán tính theo người đang nói: đang tiếng Việt thì cụm ngắn tiếng Anh (tên chương trình, tên tổ chức) vẫn
         // thuộc câu tiếng Việt (Phuoc 2026-12-03: "người nói tiếng Việt phải nói cụm từ tiếng Anh như tên chương
         // trình, hoặc tên tổ chức... thì lại bị nhảy sang bảng dịch kia"). Bấm Người nói mới thì bỏ quán tính.
-        if segment.language == .english, lastLanguage == .vietnamese, !Self.switchesToEnglish(segment.text) {
+        // Nhãn tiếng Anh do bộ nhận dạng gắn thì giữ.
+        if segment.language == .english, !labelledEnglish, lastLanguage == .vietnamese,
+            !Self.switchesToEnglish(segment.text)
+        {
             segment.language = .vietnamese
         }
         if segment.language == .vietnamese || segment.language == .english {
