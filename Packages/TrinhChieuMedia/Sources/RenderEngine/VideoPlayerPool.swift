@@ -18,6 +18,11 @@ import os
 ///   nền rồi đứng yên.
 /// - Giải mã ở cỡ vẽ trên đầu ra, không lớn hơn cỡ gốc (T0.6, B4); đầu ra đổi độ phân giải thì tính lại.
 /// - Bỏ player `idleTimeout` giây sau lần cuối có bên lấy khung (đủ cho hoà tan).
+/// - Khi phát hết (T1.19 PR 3): player không lặp chạy tới cuối thì giữ khung cuối và báo `onPlaybackEnded` **đúng một
+///   lần** cho mỗi `playbackID` (theo thông báo hết của AVFoundation, không thăm dò vị trí trong vòng vẽ). Hỏng hẳn
+///   cũng báo một lần với `failed == true`; "mở muộn" thì không báo, vì video còn có thể tự lên. Bên dùng gắn vào sau
+///   lúc hết (Cửa sổ phát mở muộn, màn vừa cắm lại) vẫn nhận khung cuối. Đổi lặp sang không lặp không khởi động lại
+///   clip: chạy hết vòng này rồi mới hết; không lặp sang lặp thì tới cuối mới quay về đầu.
 /// - Mở có thời hạn (TR.6), hai mức. AVFoundation để nhiều tệp hỏng (cụt, rác, đổi đuôi) chờ mãi mà không báo lỗi,
 ///   còn máy đang tải nặng có thể mở tệp tốt chậm hơn `openTimeout`:
 ///   - Hết `openTimeout` giây mà chưa bên nào có khung đầu tiên: item đã `readyToPlay` (tệp đọc được, chỉ giải mã
@@ -54,17 +59,23 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         return roleLastUse.updateValue(now, forKey: consumer.role) == nil
     }
 
-    /// Cảnh mới giữ `playbackID` nhưng đổi cài đặt video: tắt tiếng thì đặt lại tiếng, lặp thì dựng lại player.
+    /// Cảnh mới giữ `playbackID` nhưng đổi cài đặt video: tắt tiếng thì đặt lại tiếng, đổi tệp thì dựng lại player.
     enum SettingsChange: Equatable {
         case none
         case muted
+        /// Đổi tệp: dựng lại player, phát từ đầu.
         case loop
+        /// Lặp sang không lặp (T1.19 "Dừng sau vòng này"): tắt lặp, chạy hết vòng hiện tại rồi báo hết.
+        case stopLooping
+        /// Không lặp sang lặp: tới cuối thì dựng looper (phát lại từ đầu); đã hết rồi thì dựng ngay.
+        case startLooping
         /// Tạm dừng hoặc chạy tiếp (T1.22): chỉ đổi tốc độ player, không nạp lại.
         case pause
     }
 
     static func settingsChange(from old: VideoRef, to new: VideoRef) -> SettingsChange {
-        if old.loop != new.loop || old.media != new.media { return .loop }
+        if old.media != new.media { return .loop }
+        if old.loop != new.loop { return new.loop ? .startLooping : .stopLooping }
         if old.muted != new.muted { return .muted }
         return (old.pausedAt == nil) != (new.pausedAt == nil) ? .pause : .none
     }
@@ -117,6 +128,12 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         /// Số khung mỗi bên dùng đã nhận trước player hiện tại: khung cuối của player cũ (dựng lại khi đổi lặp) không
         /// được tính là player mới đã mở được.
         var openBaseline: [VideoConsumer: Int] = [:]
+        /// Các item đã từng ở trong hàng đợi của player hiện tại: để nhận ra thông báo hết là của player nào.
+        var knownItems: Set<ObjectIdentifier> = []
+        /// Đã phát tới cuối (không lặp): player đứng ở khung cuối.
+        var ended = false
+        /// Đã báo `onPlaybackEnded` (hết hoặc hỏng) cho `playbackID` này; mỗi `playbackID` báo một lần.
+        var reportedEnd = false
         var lastUse: CFTimeInterval
 
         init(video: VideoRef, now: CFTimeInterval) {
@@ -134,6 +151,10 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "VideoPlayerPool")
     /// Chỉ dùng trên luồng chính.
     private var sweepTimer: Timer?
+    /// Thông báo hết, hỏng giữa chừng của `AVPlayerItem` (đăng ký một lần cho cả bể). Chỉ dùng trên luồng chính.
+    private var itemObservers: [any NSObjectProtocol] = []
+    /// Nhận báo phát hết (`failed == false`) hoặc hỏng hẳn (`failed == true`), gọi trên luồng chính.
+    private let endHandler = OSAllocatedUnfairLock<(@Sendable @MainActor (UUID, Bool) -> Void)?>(initialState: nil)
 
     private let openTimeout: TimeInterval
     private let hardOpenTimeout: TimeInterval
@@ -153,6 +174,11 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     /// Số player đang giữ.
     var playerCount: Int { entries.withLockUnchecked { $0.count } }
 
+    /// Đặt nơi nhận báo phát hết, hỏng hẳn (T1.19). Mỗi `playbackID` được báo tối đa một lần.
+    func setEndHandler(_ handler: (@Sendable @MainActor (UUID, Bool) -> Void)?) {
+        endHandler.withLockUnchecked { $0 = handler }
+    }
+
     // MARK: - Luồng vẽ
 
     func availability(
@@ -167,6 +193,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             case createPlayer
             case refresh
             case rebuild
+            case stopLooping
         }
         // Mục đang mở muộn (đã báo hỏng, player còn giữ): số khung của bên dùng này trước player hiện tại.
         var lateBaseline: Int?
@@ -193,6 +220,16 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 entry.failed = false
                 entry.lateOpen = false
                 action = .rebuild
+            case .stopLooping:
+                entry.video = video
+                action = .stopLooping
+            case .startLooping:
+                entry.video = video
+                // Đang chạy: tới cuối mới dựng looper (`playbackDidEnd`). Đã hết: phát lại từ đầu có lặp ngay.
+                if entry.ended, !entry.failed {
+                    entry.ended = false
+                    action = .rebuild
+                }
             }
             if entry.failed { return (.failed, .none) }
             if Self.noteUse(&entry.roleLastUse, by: consumer, now: now) { action = .refresh }
@@ -223,6 +260,10 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         case .rebuild:
             DispatchQueue.main.async { [self] in
                 MainActor.assumeIsolated { rebuildPlayer(video.playbackID) }
+            }
+        case .stopLooping:
+            DispatchQueue.main.async { [self] in
+                MainActor.assumeIsolated { stopLooping(video.playbackID) }
             }
         }
         let fresh = action == .createPlayer || action == .rebuild
@@ -270,6 +311,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     @MainActor
     private func createPlayer(_ playbackID: UUID) {
         startSweeping()
+        observeItemsIfNeeded()
         guard let entry = entries.withLockUnchecked({ $0[playbackID] }) else { return }
         let video = entry.video
         guard let url = mediaLocator.url(for: video.media.id), FileManager.default.fileExists(atPath: url.path)
@@ -307,6 +349,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             entry.lateOpen = false
             entry.openBaseline = entry.taps.mapValues(\.frameCount)
             entry.appliedPause = video.pausedAt != nil
+            entry.knownItems = [ObjectIdentifier(template)]
+            entry.ended = false
         }
         refresh(playbackID)
         let playerID = ObjectIdentifier(player)
@@ -428,9 +472,153 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             }
         }
         let items = player.items()
+        let stopped = entries.withLockUnchecked { _ -> Bool in
+            if entry.knownItems.count > 16 { entry.knownItems.removeAll() }
+            entry.knownItems.formUnion(items.map(ObjectIdentifier.init))
+            return entry.ended || entry.appliedPause
+        }
         for tap in taps {
             tap.sync(items: items, current: player.currentItem, naturalSize: naturalSize)
         }
+        // Player đứng yên (đã hết hoặc tạm dừng) không giải mã khung mới cho output vừa gắn: bên dùng gắn vào sau
+        // (Cửa sổ phát mở muộn, màn cắm lại, đổi cỡ giải mã) sẽ chờ mãi. Tua tại chỗ để giải mã lại khung đang đứng.
+        if stopped, taps.contains(where: { !$0.hasFrame }), let item = player.currentItem {
+            Self.redisplay(player, item: item)
+        }
+    }
+
+    /// Tua tại chỗ (không sai số) để player đang đứng giải mã lại khung hiện tại cho các output mới gắn. Đứng ở đúng
+    /// điểm kết thúc thì lùi nửa khung, vì tua tới đúng cuối có thể không cho khung nào.
+    @MainActor
+    private static func redisplay(_ player: AVQueuePlayer, item: AVPlayerItem) {
+        var time = item.currentTime()
+        let duration = item.duration
+        if duration.isNumeric, CMTimeCompare(time, duration) >= 0 {
+            time = CMTimeSubtract(duration, CMTime(value: 1, timescale: 60))
+        }
+        guard time.isNumeric else { return }
+        player.seek(to: CMTimeMaximum(time, .zero), toleranceBefore: .zero, toleranceAfter: .zero)
+    }
+
+    // MARK: - Phát hết (T1.19)
+
+    /// Đăng ký thông báo hết, hỏng giữa chừng của mọi `AVPlayerItem` (một lần cho cả bể); lọc theo `knownItems`.
+    @MainActor
+    private func observeItemsIfNeeded() {
+        guard itemObservers.isEmpty else { return }
+        let center = NotificationCenter.default
+        let ended = center.addObserver(
+            forName: AVPlayerItem.didPlayToEndTimeNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            guard let item = note.object as? AVPlayerItem else { return }
+            let id = ObjectIdentifier(item)
+            MainActor.assumeIsolated { self?.itemDidEnd(id) }
+        }
+        let failed = center.addObserver(
+            forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            guard let item = note.object as? AVPlayerItem else { return }
+            let id = ObjectIdentifier(item)
+            MainActor.assumeIsolated { self?.itemDidFail(id) }
+        }
+        itemObservers = [ended, failed]
+    }
+
+    /// `playbackID` có player hiện tại từng giữ item này.
+    private func owner(of item: ObjectIdentifier) -> UUID? {
+        entries.withLockUnchecked { entries in
+            entries.first { $0.value.player != nil && $0.value.knownItems.contains(item) }?.key
+        }
+    }
+
+    @MainActor
+    private func itemDidFail(_ item: ObjectIdentifier) {
+        guard let playbackID = owner(of: item) else { return }
+        markFailed(playbackID, reason: "Video dừng giữa chừng vì lỗi đọc tệp")
+    }
+
+    /// Một item của player chạy tới cuối.
+    ///
+    /// - Video đang lặp có looper: một vòng xong, không làm gì.
+    /// - Video vừa đổi sang lặp khi player chưa có looper: dựng looper, phát lại từ đầu (không báo hết).
+    /// - Còn lại: player đứng ở khung cuối, báo hết một lần.
+    @MainActor
+    private func itemDidEnd(_ item: ObjectIdentifier) {
+        guard let playbackID = owner(of: item) else { return }
+        enum Next {
+            case nothing
+            case rebuild
+            case hold(report: Bool)
+        }
+        let next: Next = entries.withLockUnchecked { entries in
+            guard let entry = entries[playbackID], !entry.failed else { return .nothing }
+            if entry.video.loop { return entry.looper == nil ? .rebuild : .nothing }
+            entry.ended = true
+            let report = !entry.reportedEnd
+            entry.reportedEnd = true
+            return .hold(report: report)
+        }
+        switch next {
+        case .nothing:
+            return
+        case .rebuild:
+            rebuildPlayer(playbackID)
+        case .hold(let report):
+            holdLastFrame(playbackID)
+            if report { reportEnd(playbackID, failed: false) }
+        }
+    }
+
+    /// Giữ khung cuối sau khi hết: player của looper đã tắt lặp có thể không còn item nào (hàng đợi trống), thì nạp lại
+    /// tệp, đứng ở cuối, để bên dùng gắn vào sau vẫn có khung. Các bên dùng sẵn có giữ khung cuối của mình.
+    @MainActor
+    private func holdLastFrame(_ playbackID: UUID) {
+        let snapshot = entries.withLockUnchecked { entries -> (AVQueuePlayer, MediaID)? in
+            guard let entry = entries[playbackID], let player = entry.player else { return nil }
+            return (player, entry.video.media.id)
+        }
+        guard let (player, media) = snapshot else { return }
+        player.pause()
+        if player.currentItem == nil, let url = mediaLocator.url(for: media) {
+            let item = AVPlayerItem(url: url)
+            player.actionAtItemEnd = .pause
+            player.insert(item, after: nil)
+            let id = ObjectIdentifier(item)
+            entries.withLockUnchecked { $0[playbackID]?.knownItems.insert(id) }
+            let playerID = ObjectIdentifier(player)
+            Task { @MainActor [weak self] in
+                // Đọc độ dài ở nền rồi đứng ở khung cuối; đọc không được thì đứng ở khung đầu, không chặn luồng chính.
+                guard let seconds = await Self.duration(of: url), let self else { return }
+                let current = entries.withLockUnchecked { entries -> Bool in
+                    guard let live = entries[playbackID]?.player else { return false }
+                    return ObjectIdentifier(live) == playerID
+                }
+                guard current else { return }
+                let end = CMTime(seconds: max(0, seconds - 1.0 / 60), preferredTimescale: 600)
+                player.seek(to: end, toleranceBefore: .zero, toleranceAfter: .zero) { _ in }
+            }
+        }
+        refresh(playbackID)
+    }
+
+    /// Tắt lặp mà không khởi động lại: vòng đang chạy chạy hết rồi `itemDidEnd` báo hết.
+    @MainActor
+    private func stopLooping(_ playbackID: UUID) {
+        let looper = entries.withLockUnchecked { entries -> AVPlayerLooper? in
+            guard let entry = entries[playbackID], entry.player != nil else { return nil }
+            return entry.looper
+        }
+        guard let looper else {
+            // Chưa có player (đang mở) hoặc chưa từng lặp: lần dựng sau theo `video.loop` mới.
+            return
+        }
+        looper.disableLooping()
+    }
+
+    @MainActor
+    private func reportEnd(_ playbackID: UUID, failed: Bool) {
+        guard let handler = endHandler.withLockUnchecked({ $0 }) else { return }
+        handler(playbackID, failed)
     }
 
     /// Hẹn lần kiểm mở kế tiếp: sau `openTimeout`, không vượt `hardOpenTimeout` tính từ lúc dựng player.
@@ -502,14 +690,17 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
 
     @MainActor
     private func markFailed(_ playbackID: UUID, reason: String) {
-        let entry: Entry? = entries.withLockUnchecked { entries in
+        let found: (Entry, Bool)? = entries.withLockUnchecked { entries in
             guard let entry = entries[playbackID] else { return nil }
             entry.failed = true
-            return entry
+            let report = !entry.reportedEnd
+            entry.reportedEnd = true
+            return (entry, report)
         }
-        guard let entry else { return }
+        guard let (entry, report) = found else { return }
         logger.warning("\(reason, privacy: .public): \(entry.video.media.id.rawValue, privacy: .private)")
         health?.report(.videoFailed(entry.video.media.id), message: reason)
+        if report { reportEnd(playbackID, failed: true) }
     }
 
     @MainActor
@@ -558,6 +749,10 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     @MainActor
     func invalidate() {
         sweep(now: .infinity)
+        for observer in itemObservers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        itemObservers = []
     }
 }
 

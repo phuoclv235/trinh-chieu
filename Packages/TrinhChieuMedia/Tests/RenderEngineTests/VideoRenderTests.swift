@@ -200,14 +200,15 @@ struct VideoMutingTests {
         #expect(VideoPlayerPool.shouldMute(video, programLastUse: 10, now: 10))
     }
 
-    @Test("Cùng playbackID mà đổi tắt tiếng thì đặt lại tiếng; đổi lặp hoặc tệp thì dựng lại player")
+    @Test("Cùng playbackID: đổi tắt tiếng đặt lại tiếng, đổi tệp dựng lại player, đổi lặp không phát lại")
     func settingsChange() {
         let base = TestVideo.ref()
         #expect(VideoPlayerPool.settingsChange(from: base, to: base) == .none)
         var unmuted = base
         unmuted.muted = false
         #expect(VideoPlayerPool.settingsChange(from: base, to: unmuted) == .muted)
-        #expect(VideoPlayerPool.settingsChange(from: base, to: TestVideo.ref(loop: false)) == .loop)
+        #expect(VideoPlayerPool.settingsChange(from: base, to: TestVideo.ref(loop: false)) == .stopLooping)
+        #expect(VideoPlayerPool.settingsChange(from: TestVideo.ref(loop: false), to: base) == .startLooping)
         #expect(VideoPlayerPool.settingsChange(from: base, to: TestVideo.ref(TestVideo.missingID)) == .loop)
     }
 

@@ -84,10 +84,29 @@ public final class RenderEngine {
         }
         RunLoop.main.add(timer, forMode: .common)
         statisticsTimer = timer
+        let endContinuation = playbackEndStream.continuation
+        videoPool.setEndHandler { playbackID, failed in
+            endContinuation.yield(PlaybackEnd(playbackID: playbackID, failed: failed))
+        }
     }
 
     /// Thống kê mỗi giây: khung rớt, thời gian GPU, trễ đường ống của từng đầu ra, cảnh báo nguồn lỗi.
     public var statistics: AsyncStream<RenderStatistics> { statisticsStream.stream }
+
+    /// Một video trên đầu ra đã phát hết (`failed == false`) hoặc hỏng hẳn (`failed == true`), T1.19.
+    public struct PlaybackEnd: Sendable, Equatable {
+        public let playbackID: UUID
+        public let failed: Bool
+    }
+
+    private let playbackEndStream = AsyncStream.makeStream(
+        of: PlaybackEnd.self,
+        bufferingPolicy: .bufferingNewest(32)
+    )
+
+    /// Báo video phát hết hoặc hỏng hẳn, mỗi `playbackID` một lần. Ứng dụng gửi `ShowCommand.mediaDidEnd`; lõi bỏ qua
+    /// `playbackID` không còn trên màn (bản xem trước, clip đã bị thay).
+    public var playbackEnds: AsyncStream<PlaybackEnd> { playbackEndStream.stream }
 
     /// Các đầu ra đang gắn.
     public func outputs() -> [OutputID] {
@@ -295,6 +314,7 @@ public final class RenderEngine {
         }
         screenObserver = nil
         statisticsStream.continuation.finish()
+        playbackEndStream.continuation.finish()
     }
 
     /// Cảnh mới nhất của một vai (vòng vẽ đọc mỗi khung, từ luồng vẽ).
