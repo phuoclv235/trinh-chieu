@@ -152,7 +152,8 @@ struct SettingsArchiveTests {
     @Test("Tệp khác loại báo không phải tệp cấu hình")
     func notSettingsFile() throws {
         let samples: [Data] = [
-            Data(), Data("xin chào".utf8), Data(#"{"format":"khac","version":1}"#.utf8), Data([0x89, 0x50, 0x4E, 0x47]),
+            Data(), Data("xin chào".utf8), Data(#"{"format":"khac","version":1}"#.utf8),
+            Data([0x89, 0x50, 0x4E, 0x47]),
             Data("[1,2,3]".utf8),
         ]
         for sample in samples {

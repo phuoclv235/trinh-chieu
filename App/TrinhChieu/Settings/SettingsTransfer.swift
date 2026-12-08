@@ -137,7 +137,9 @@ struct SettingsTransferCommands: Commands {
             return
         }
         let failed = apply(entries)
-        var text = "Đã ghi \(entries.count - failed.count) mục. Cấu hình cũ được sao lưu (cùng mật khẩu vừa nhập) ở "
+        let written = entries.count - failed.count
+        var text =
+            "Đã ghi \(written) mục. Cấu hình cũ được sao lưu (cùng mật khẩu vừa nhập) ở "
             + "“\(backupURL.lastPathComponent)”; mở tệp đó bằng Nhập cấu hình để trả lại như cũ."
         if !failed.isEmpty {
             text += " Không ghi được: \(failed.joined(separator: ", "))."
