@@ -171,7 +171,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
   - [ ] TR.5 Chạy thử dài 3 đến 4 giờ dưới tải Zoom và Chrome. *Để sau theo lời Phuoc*
 - [ ] **T1.16 Tối ưu CPU lúc đứng yên** (thuộc mảng TR) (đo được 12,8 đến 16,1%, ngân sách 3%). Mac, PR 1 đo tách phần, PR 2 sửa. **Lõi Linux xong #102** ( `SceneActivity.isStatic`, test 1.000 cảnh ngẫu nhiên); đo và gắn vào `FramePacer`, ô xem trước, giao diện là việc Mac. *Sẵn sàng:* [đặc tả](do-ben/T1.16-toi-uu-cpu-luc-dung-yen.md)
 - [ ] T1.11a Nghiệm thu MVP trên Mac mini M4, 3 màn, đầu ra 4K, có Zoom và Chrome; một buổi nhóm thật. *Chờ Phuoc ở hội trường*
-- [ ] **TC.1 Xuất / Nhập cấu hình** (Phuoc 2026-12-08, để chuyển sang Mac mini M4 và sao lưu): lõi `SettingsTransfer` (định dạng tệp mã hoá, so sánh xem trước, test tệp hỏng, sai mật khẩu) và menu Tệp "Xuất cấu hình…", "Nhập cấu hình…" dùng hộp thoại hệ thống. PR đang mở; chờ thử tay trên Mac
+- [ ] **TC.1 Xuất / Nhập cấu hình** (Phuoc 2026-12-08, để chuyển sang Mac mini M4 và sao lưu): lõi `SettingsTransfer` (định dạng tệp mã hoá, so sánh xem trước, test tệp hỏng, sai mật khẩu) và menu Tệp "Xuất cấu hình…", "Nhập cấu hình…" dùng hộp thoại hệ thống. **Merge #148 2026-12-08**; chờ thử tay 9 bước trên Mac (danh sách trong PR)
 - [ ] T1.13 Nhập Bản Hiệu Đính 2010. *Chờ tệp của Phuoc*
 
 ### 4.2 Dùng thường xuyên: Zoom hai chiều, bố cục LED, sửa khi đang chiếu (chặng 1b)
