@@ -595,7 +595,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 }
                 guard current else { return }
                 let end = CMTime(seconds: max(0, seconds - 1.0 / 60), preferredTimescale: 600)
-                player.seek(to: end, toleranceBefore: .zero, toleranceAfter: .zero)
+                player.seek(to: end, toleranceBefore: .zero, toleranceAfter: .zero) { _ in }
             }
         }
         refresh(playbackID)
