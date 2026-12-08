@@ -31,6 +31,19 @@ struct KeychainSecrets: SecretProviding {
         return value.isEmpty ? nil : value
     }
 
+    /// Tên mọi khoá đã lưu dưới ``service`` (dùng khi xuất cấu hình, TC.1). Không đọc giá trị.
+    static func storedNames() -> [String] {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+            kSecReturnAttributes as String: true, kSecMatchLimit as String: kSecMatchLimitAll,
+        ]
+        var result: AnyObject?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+            let items = result as? [[String: Any]]
+        else { return [] }
+        return items.compactMap { $0[kSecAttrAccount as String] as? String }
+    }
+
     /// Lưu `value`; chuỗi rỗng thì xoá khoá. `true` khi thành công.
     @discardableResult static func write(_ name: String, value: String) -> Bool {
         let base: [String: Any] = [

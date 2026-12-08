@@ -108,6 +108,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-03 | "Chưa thấy template text" | Mẫu chữ (#119) chỉ hiện ở cuối thẻ Chữ khi đã chọn một ô chữ trong Soạn thảo. Cùng PR #134: đưa lên đầu thẻ Chữ; thêm menu "Mẫu chữ" ở đầu trình soạn (cạnh tên bài) và khi chuột phải tiêu đề lưới trang ở màn Trực tiếp, áp cho lời của cả bài |
 | 2026-12-03 | Phuoc chọn "Chọn lớp cho từng mục" (mục clip trong chương trình) | PR: `PlanMediaItem.layer` tuỳ chọn (tệp cũ đọc được); bấm mục thì ghim media vào lớp, chữ giữ nguyên, đổi cảnh của mục; phím kế tiếp lần hai bỏ qua mục đã ghim; chuột phải mục "Chiếu ở lớp"; mục mới mặc định Clip |
 | 2026-12-08 | "Làm tiếp các chức năng" | Làm tiếp theo thứ tự lộ trình: T1.21 PR 2 (cột Danh sách phát) và phần âm thanh của PR 3, rồi TP.8 PR 2 |
+| 2026-12-08 | "B, xuất nhập" (chọn phương án B khi hỏi cách chuyển cấu hình sang máy mới) | TC.1 Xuất / Nhập cấu hình: tệp `.tccfg` mã hoá bằng mật khẩu (AES-256-GCM, khoá dẫn bằng PBKDF2-SHA256 600.000 vòng) gồm khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom và Cửa sổ phát, mẫu chữ; nhập thì xem trước mục ghi đè, chọn nhóm, tự sao lưu cấu hình hiện tại trước khi ghi. Khoá API vốn đã ở Keychain. Không làm đồng bộ iCloud Keychain, tự cập nhật Sparkle (Phuoc chưa chọn) |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -170,6 +171,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
   - [ ] TR.5 Chạy thử dài 3 đến 4 giờ dưới tải Zoom và Chrome. *Để sau theo lời Phuoc*
 - [ ] **T1.16 Tối ưu CPU lúc đứng yên** (thuộc mảng TR) (đo được 12,8 đến 16,1%, ngân sách 3%). Mac, PR 1 đo tách phần, PR 2 sửa. **Lõi Linux xong #102** ( `SceneActivity.isStatic`, test 1.000 cảnh ngẫu nhiên); đo và gắn vào `FramePacer`, ô xem trước, giao diện là việc Mac. *Sẵn sàng:* [đặc tả](do-ben/T1.16-toi-uu-cpu-luc-dung-yen.md)
 - [ ] T1.11a Nghiệm thu MVP trên Mac mini M4, 3 màn, đầu ra 4K, có Zoom và Chrome; một buổi nhóm thật. *Chờ Phuoc ở hội trường*
+- [ ] **TC.1 Xuất / Nhập cấu hình** (Phuoc 2026-12-08, để chuyển sang Mac mini M4 và sao lưu): lõi `SettingsTransfer` (định dạng tệp mã hoá, so sánh xem trước, test tệp hỏng, sai mật khẩu) và menu Tệp "Xuất cấu hình…", "Nhập cấu hình…" dùng hộp thoại hệ thống. PR đang mở; chờ thử tay trên Mac
 - [ ] T1.13 Nhập Bản Hiệu Đính 2010. *Chờ tệp của Phuoc*
 
 ### 4.2 Dùng thường xuyên: Zoom hai chiều, bố cục LED, sửa khi đang chiếu (chặng 1b)
