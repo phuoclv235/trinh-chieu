@@ -508,9 +508,20 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             status = "Không lưu được khoá vào Keychain"
             return
         }
+        keysDidChange()
+    }
+
+    /// Khoá trong Keychain vừa đổi (đặt tay hay nhập cấu hình): bộ dịch đang chạy đọc lại khoá ở lượt gọi sau.
+    func keysDidChange() {
         if let translator {
             Task { await translator.resetKey() }
         }
+    }
+
+    /// Bối cảnh buổi nhóm vừa được nhập từ tệp cấu hình: nạp lại cho chương trình đang mở.
+    func reloadEventContext(_ environment: AppEnvironment) {
+        contextLoaded = false
+        syncEventContext(environment)
     }
 
     /// Trao mic cho người khác: bộ dịch quên ngữ cảnh, phong cách của người trước, ghi dấu vào tệp lời.
