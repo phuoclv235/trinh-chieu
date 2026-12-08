@@ -1,3 +1,4 @@
+import AppKit
 import CoreModel
 import SwiftUI
 
@@ -120,10 +121,27 @@ struct InterpretationCompactBlock: View {
                 .help(Text(verbatim: "Mở bảng phiên dịch đầy đủ: bối cảnh, người nói mới, phụ đề"))
                 .accessibilityLabel(Text(verbatim: "Mở bảng phiên dịch đầy đủ"))
                 .popover(isPresented: $showsFull, arrowEdge: .bottom) {
-                    InterpretationBlock()
-                        .frame(width: 360)
-                        .environment(environment)
-                        .environment(controller)
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Button {
+                            showsFull = false
+                            InterpretationPanel.shared.show(
+                                environment: environment, controller: controller, near: Self.panelAnchor())
+                        } label: {
+                            Label {
+                                Text(verbatim: "Ghim")
+                            } icon: {
+                                Image(systemName: "pin")
+                            }
+                            .font(Typography.caption)
+                        }
+                        .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                        .help(Text(verbatim: "Ghim bảng thành cửa sổ nổi, giữ mở khi bấm ra ngoài"))
+                        .padding([.top, .trailing], 8)
+                        InterpretationBlock()
+                    }
+                    .frame(width: 360)
+                    .environment(environment)
+                    .environment(controller)
                 }
             }
             .frame(height: 18)
@@ -163,9 +181,47 @@ struct InterpretationCompactBlock: View {
             .buttonStyle(ControlButtonStyle(small: true))
             .disabled(!controller.isRunning)
             .help(Text(verbatim: "Trao mic: bộ dịch quên ngữ cảnh và phong cách của người trước (⌃⌥⌘N)"))
+            latestTranslation
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .task(id: environment.activePlan?.id) { controller.syncEventContext(environment) }
+    }
+
+    /// Câu dịch mới nhất (tối đa ba dòng) theo chiều dịch đang chọn; chưa có câu thì không chiếm chỗ.
+    @ViewBuilder private var latestTranslation: some View {
+        let frame = environment.show?.state.captions.frame ?? CaptionFrameSnapshot()
+        let text = Self.latestText(frame, direction: controller.direction)
+        if controller.isRunning, !text.isEmpty {
+            Text(verbatim: text)
+                .font(Typography.caption)
+                .foregroundStyle(Palette.text2)
+                .lineLimit(3)
+                .truncationMode(.head)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 2)
+                .accessibilityLabel(Text(verbatim: "Câu dịch mới nhất"))
+        }
+    }
+
+    /// Dòng cuối của ngôn ngữ đích. Hai chiều: dòng cuối của mỗi ngôn ngữ, có nhãn.
+    nonisolated static func latestText(_ frame: CaptionFrameSnapshot, direction: InterpretationDirection) -> String {
+        switch direction {
+        case .vietnameseToEnglish:
+            return frame.lines(for: "en").last ?? ""
+        case .englishToVietnamese:
+            return frame.lines(for: "vi").last ?? ""
+        case .both:
+            let parts = [("EN", "en"), ("VI", "vi")].compactMap { label, code in
+                frame.lines(for: code).last.map { "\(label) \($0)" }
+            }
+            return parts.joined(separator: "\n")
+        }
+    }
+
+    /// Góc trên trái cửa sổ nổi: cạnh trái cửa sổ chính, dưới thanh công cụ.
+    private static func panelAnchor() -> NSPoint? {
+        guard let frame = NSApp.mainWindow?.frame ?? NSApp.keyWindow?.frame else { return nil }
+        return NSPoint(x: frame.minX + 24, y: frame.maxY - 120)
     }
 
     private func captionToggle(_ target: OutputTarget, title: String) -> some View {

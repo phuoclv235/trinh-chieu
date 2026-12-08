@@ -18,6 +18,7 @@ let package = Package(
         .library(name: "Importers", targets: ["Importers"]),
         .library(name: "LiveCaption", targets: ["LiveCaption"]),
         .library(name: "CaptionWeb", targets: ["CaptionWeb"]),
+        .library(name: "SettingsTransfer", targets: ["SettingsTransfer"]),
         .executable(name: "caption-replay", targets: ["CaptionReplay"]),
         // Bộ tệp hỏng chuẩn (TR.6): chỉ dùng trong test, gói TrinhChieuMedia cũng dùng.
         .library(name: "CorruptCorpus", targets: ["CorruptCorpus"]),
@@ -30,6 +31,13 @@ let package = Package(
         .package(url: "https://github.com/weichsel/ZIPFoundation", from: "0.9.20"),
     ],
     targets: [
+        // Xuất, nhập cấu hình mã hoá bằng mật khẩu (TC.1): chỉ dùng Foundation; mã hoá thật dùng CryptoKit và
+        // CommonCrypto của macOS, Linux chỉ chạy phần định dạng và xem trước.
+        .target(name: "SettingsTransfer", swiftSettings: commonSettings),
+        .testTarget(
+            name: "SettingsTransferTests", dependencies: ["SettingsTransfer", "CorruptCorpus"],
+            swiftSettings: commonSettings
+        ),
         // Bộ tệp hỏng chuẩn (TR.6 PR 1): sinh biến thể có hạt giống, không phụ thuộc target nào khác.
         .target(name: "CorruptCorpus", swiftSettings: commonSettings),
         .testTarget(name: "CorruptCorpusTests", dependencies: ["CorruptCorpus"], swiftSettings: commonSettings),

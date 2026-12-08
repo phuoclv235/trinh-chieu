@@ -508,3 +508,15 @@ Từ T1.21. **Thư mục mới, không tăng `schemaVersion`.** Bản Hệ thố
 - **Chuyển "Nhóm" cũ (thẻ `tags` của media, T1.17):** lần đầu mở thư viện chưa có thư mục `media-playlists/`, mỗi tên thẻ thành một danh sách cùng tên, thứ tự theo tên tệp gốc (so như Finder); nhóm chỉ có âm thanh được lớp mặc định `audio`. Chỉ ghi tệp mới, không sửa `media/<mã>.json` (thẻ giữ nguyên) nên không có `.bak`. `id` tất định (`UUID(hashing: "media-playlist:<id thư viện>:<tên>")`), nên hai máy dùng chung thư viện đồng bộ cùng chuyển thì ra cùng tệp, không nhân đôi. Tệp được ghi vào thư mục tạm `.media-playlists.converting/` rồi đổi tên cả thư mục thành `media-playlists/`, nên lần mở bị ngắt giữa chừng thì lần sau chuyển lại đủ. Đã có thư mục thì không chuyển lại (xoá danh sách đã chuyển không làm nó quay về).
 - Tệp đổi ngoài Hệ thống (iCloud Drive, Dropbox) thì nạp lại; còn thay đổi chưa ghi thì giữ bản của bạn và ghi bản trên đĩa thành `<uuid>.conflict-<thời điểm>.json`, như tài liệu khác.
 - Là của thư viện: không đi theo gói mang đi, không vào chỉ mục tìm kiếm.
+
+## 18. Tệp cấu hình mang đi (`*.tccfg`, TC.1)
+
+Tệp do "Xuất cấu hình…" tạo, không nằm trong thư viện. Lõi: `Packages/TrinhChieuCore/Sources/SettingsTransfer`.
+
+- **Phần đầu** (JSON đọc được): `format` = `trinhchieu.settings`, `version` = 1, `kdf` = `PBKDF2-HMAC-SHA256`, `iterations` (mặc định 600.000; khi đọc chỉ nhận 100.000 đến 5.000.000), `salt` (16 byte, base64), `cipher` = `AES-256-GCM`, `nonce` (12 byte), `payload` (bản mã nối thẻ 16 byte).
+- **Xác thực kèm (AAD):** `format|version|kdf|iterations|salt|cipher`, nên sửa tay phần đầu cũng làm hỏng thẻ.
+- **Mật khẩu** chuẩn hoá NFC trước khi dẫn khoá, ít nhất 8 ký tự.
+- **Thân** (sau giải mã): `SettingsBundle` JSON gồm `version`, `createdAt`, `sourceDevice`, `appVersion`, `entries`. Mỗi mục có `id` ổn định (`secret.<tên khoá>`, `defaults.<khoá UserDefaults>`, `app.<trường AppSettings>`), `group`, `title`, `value` (`string`, `bool`, `number`, `stringMap`, `json`) và `isSecret`. Mục hỏng hay mã lạ (bản mới hơn) bị bỏ riêng mục đó.
+- **Không xuất** phần gắn với máy: màn gán vai, thư mục thư viện, thiết bị âm thanh, vị trí cửa sổ, cảnh đầu ra theo màn.
+- **Khi nhập:** bảng chữ (bối cảnh buổi nhóm theo chương trình) gộp vào bảng đang có, tệp thắng; mẫu chữ gộp theo tên. Trước khi ghi, cấu hình hiện tại được xuất (cùng mật khẩu) vào `~/Library/Application Support/TrinhChieu/Sao lưu cấu hình/`.
+- Tăng `version` phần đầu khi đổi cách mã hoá; tăng `version` thân khi đổi nghĩa một mục cũ. Thêm mục mới không cần tăng.

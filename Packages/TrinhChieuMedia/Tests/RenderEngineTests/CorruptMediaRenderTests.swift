@@ -244,14 +244,20 @@ struct CorruptMediaRenderTests {
         let junk = Self.videoRef(corpus.mediaID("video", "chi-rac"), playback: 2_002)
         let frame = CGSize(width: 320, height: 180)
         _ = pool.availability(of: junk, for: consumer, frame: frame, fit: .fill)
-        // Qua cả thời hạn bỏ hẳn, vẫn hỏi đều như vòng dựng hình (giữ mục khỏi bị dọn vì không ai dùng).
+        // Hỏi đều như vòng dựng hình (giữ mục khỏi bị dọn vì không ai dùng) tới khi hỏng hẳn. Không đặt hạn cứng
+        // 1 giây: CI macOS chạy song song nặng có lúc trễ các lần kiểm trên luồng chính quá 1 giây (main 6ca5ef1).
         let clock = ContinuousClock()
-        let until = clock.now.advanced(by: .seconds(1))
+        let until = clock.now.advanced(by: .seconds(15))
         var state = VideoAvailability.pending
+        var failedAt: ContinuousClock.Instant?
         while clock.now < until {
             state = pool.availability(of: junk, for: consumer, frame: frame, fit: .fill)
+            if state == .failed, failedAt == nil { failedAt = clock.now }
+            // Hỏng rồi thì hỏi thêm một khoảng quá thời hạn bỏ hẳn: phải giữ trạng thái hỏng.
+            if let failedAt, clock.now - failedAt > .milliseconds(400) { break }
             try await Task.sleep(for: .milliseconds(20))
         }
+        #expect(failedAt != nil)
         #expect(state == .failed)
         let messages = health.drain().filter { $0.issue == .videoFailed(corpus.mediaID("video", "chi-rac")) }
         #expect(!messages.isEmpty)

@@ -74,6 +74,8 @@ targets:
         product: Importers
       - package: TrinhChieuCore
         product: LiveCaption
+      - package: TrinhChieuCore
+        product: SettingsTransfer
       - package: TrinhChieuMedia
         product: RenderEngine
       - package: TrinhChieuMedia

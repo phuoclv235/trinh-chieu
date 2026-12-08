@@ -74,6 +74,8 @@
 | Tự chốt phần lời gốc đã ổn định trong bản nháp nhận dạng, không chờ bộ nhận dạng chốt câu | Chốt sớm | `DraftStabilizer` | Ổn định nháp, chốt tạm |
 | Tự đoán lời gốc là tiếng Việt hay tiếng Anh khi bộ nhận dạng không báo | Nhận ngôn ngữ | `LanguageGuesser` | Phát hiện ngôn ngữ, detect |
 | Chữ của trang đang chiếu, trang kế, tên mục và ghi chú người giảng gửi kèm yêu cầu dịch để dịch đúng thuật ngữ | Bối cảnh trang chiếu | `SlideContext` | Ngữ cảnh slide |
+| Bản dịch làm trước cho từng dòng của trang đang chiếu và trang kế; người giảng đọc đúng dòng thì hiện ngay, không gọi bộ dịch | Dịch sẵn | `SlidePhraseBook` | Dịch trước, bộ nhớ cụm |
+| Gửi dòng phụ đề đã chốt vào nút CC của chính Zoom qua mã API phụ đề của cuộc họp | Phụ đề gốc của Zoom | `ZoomCaptionSender` | Phụ đề CC, phụ đề Zoom |
 | Bản dịch chuẩn bị trước cho các dòng của trang, dùng khi người giảng đọc đúng dòng đó | Dịch sẵn | `SlidePhraseBook` | Dịch trước, đoán trước |
 
 ## Phân biệt các từ dễ nhầm

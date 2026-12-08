@@ -11,7 +11,11 @@
 // `--plan <tệp json>` và `--slide-times <tệp>` (TP.8): chạy kèm trang chiếu. Tệp chương trình dạng
 // `{"title": "...", "slides": [{"lines": ["..."], "notes": "...", "song": false}]}`; tệp mốc mỗi dòng
 // `<giây> <chỉ số trang từ 0>` (dòng bắt đầu bằng # bỏ qua). In thêm tỉ lệ cụm nói tự do, số ký tự bối cảnh gửi đi
-// và chi phí ước tính có và không có bối cảnh.
+// và chi phí ước tính có và không có bối cảnh. `--no-prepared`: tắt dịch sẵn dòng của trang (TP.8 lớp 2) để so
+// cấu hình "lớp 1 và 4" với "cả bốn lớp".
+// `--zoom-url <mã API phụ đề>` (TP.6): gửi dòng phụ đề đã chốt vào nút CC của một cuộc họp Zoom thật, phát lại theo
+// thời gian thật để thử tay. Ngôn ngữ gửi: tiếng Anh nếu có trong `--targets`, không thì ngôn ngữ đích đầu tiên. Mã
+// chỉ đọc từ dòng lệnh, không lưu, không in ra.
 // Không đưa bản chép lời của buổi nhóm thật vào repo.
 
 import CaptionWeb
@@ -25,7 +29,7 @@ let usage = """
                               [--translator echo|table:<tệp json>|delay:<giây>]
                               [--bible <thư mục bibles>] [--glossary <tệp json>] [--sse vi|en|src]
                               [--stabilize] [--stats] [--plan <tệp json> --slide-times <tệp>]
-                              [tệp.jsonl]
+                              [--no-prepared] [--zoom-url <mã API phụ đề Zoom>] [tệp.jsonl]
     """
 
 func fail(_ message: String) -> Never {
@@ -47,6 +51,8 @@ struct Options {
     var stats = false
     var plan: URL?
     var slideTimes: URL?
+    var prepared = true
+    var zoom: ZoomCaptionEndpoint?
 }
 
 func parseOptions(_ arguments: [String]) -> Options {
@@ -89,6 +95,14 @@ func parseOptions(_ arguments: [String]) -> Options {
             options.plan = URL(fileURLWithPath: value())
         case "--slide-times":
             options.slideTimes = URL(fileURLWithPath: value())
+        case "--no-prepared":
+            options.prepared = false
+        case "--zoom-url":
+            do {
+                options.zoom = try ZoomCaptionEndpoint(pasted: value())
+            } catch {
+                fail("--zoom-url: \(error)")
+            }
         case "-h", "--help":
             print(usage)
             exit(0)
@@ -355,7 +369,8 @@ if let directory = options.bible {
 
 let meter = PromptMeter(translator)
 let session = CaptionSession(
-    configuration: CaptionSessionConfiguration(targets: options.targets, mode: options.mode),
+    configuration: CaptionSessionConfiguration(
+        targets: options.targets, mode: options.mode, usePreparedLines: options.prepared),
     translator: meter, scripture: scripture, glossary: glossary, clock: clock, origin: origin)
 
 let slides = loadSlides(options)
@@ -373,6 +388,19 @@ var slideRevision = 0
             kind: slides.songs.contains(index) ? .song : .generic, revision: slideRevision)
         await session.update(slideContext: context)
     }
+}
+
+// Phụ đề gốc của Zoom (TP.6): đồng hồ thật, gửi thật.
+var zoomLanguage = CaptionLanguage.english
+if !options.targets.contains(.english), let first = options.targets.sorted(by: { $0.rawValue < $1.rawValue }).first {
+    zoomLanguage = first
+}
+let zoomSender: ZoomCaptionSender? = options.zoom.map { _ in ZoomCaptionSender(transport: URLSessionTransport()) }
+if let zoomSender {
+    await zoomSender.setLanguage(zoomLanguage)
+    await zoomSender.setEndpoint(options.zoom)
+    FileHandle.standardError.write(
+        Data("Gửi phụ đề \(zoomLanguage.rawValue) tới \(options.zoom?.host ?? "-"), phát lại theo giờ thật.\n".utf8))
 }
 
 let encoder = JSONEncoder()
@@ -405,6 +433,7 @@ if let language = options.sse, case .subscribed(let subscription) = await hub.su
     let frame = await session.frame()
     guard frame != lastFrame else { return }
     lastFrame = frame
+    await zoomSender?.update(frame: frame)
     if viewer != nil {
         await hub.update(frame: frame)
         await printSSE()
@@ -458,6 +487,9 @@ var stabilizerStats = StabilizerStats()
 let tickInterval = options.stabilize ? 0.1 : 0.25
 var now: TimeInterval = 0
 @MainActor func advance(to seconds: TimeInterval) async {
+    if zoomSender != nil {
+        try? await Task.sleep(nanoseconds: UInt64((seconds - now) * 1_000_000_000))
+    }
     now = seconds
     if options.stabilize {
         clock.set(origin.addingTimeInterval(now))
@@ -489,6 +521,22 @@ for _ in 0..<Int((15 / tickInterval).rounded()) {
 if viewer != nil {
     await hub.setStatus(.ended)
     await printSSE()
+}
+
+// Chờ phụ đề Zoom gửi nốt (tối đa 15 giây thật).
+var zoomReport: [String] = []
+if let zoomSender {
+    for _ in 0..<150 {
+        guard await zoomSender.pending > 0 else { break }
+        try? await Task.sleep(nanoseconds: 100_000_000)
+    }
+    let zoomStats = await zoomSender.stats
+    let zoomStatus = await zoomSender.status
+    zoomReport = [
+        "Zoom: dòng gửi được  \(zoomStats.sent) (thử lại \(zoomStats.retries), quá tuổi \(zoomStats.droppedStale))",
+        "Zoom: trạng thái     \(zoomStatus)",
+    ]
+    await zoomSender.setEndpoint(nil)
 }
 
 let stats = await session.stats
@@ -526,5 +574,10 @@ if slides != nil {
     report.append("Ký tự bối cảnh gửi   \(stats.slideCharactersSent)")
     report.append("Chi phí không bối cảnh \(cost(totals.prompt))")
     report.append("Chi phí có bối cảnh    \(cost(totals.prompt + totals.slide))")
+    report.append(
+        "Dòng dịch sẵn        \(stats.preparedLines) (gửi \(stats.preparedRequests), lỗi \(stats.preparedFailed))")
+    report.append("Câu dùng dịch sẵn    \(stats.preparedUsed) (rút lại \(stats.preparedRetracted))")
+    report.append("Ký tự dịch sẵn gửi   \(stats.preparedCharactersSent)")
 }
+report += zoomReport
 FileHandle.standardError.write(Data((report.joined(separator: "\n") + "\n").utf8))

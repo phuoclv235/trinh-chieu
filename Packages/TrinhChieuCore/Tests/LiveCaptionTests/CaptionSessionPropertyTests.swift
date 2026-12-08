@@ -195,7 +195,7 @@ struct CaptionSessionPropertyTests {
                         if !fromTranslator {
                             violations.append("dòng dịch máy không phải chữ của bộ dịch: \(line.text)")
                         }
-                    case .scripture:
+                    case .scripture, .prepared:
                         break
                     }
                 }

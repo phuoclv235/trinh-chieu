@@ -31,6 +31,9 @@ public enum ServiceLogEventType: String, Sendable, Hashable, Codable, CaseIterab
     /// Một video phát hết hoặc hỏng hẳn (T1.19): `layer` là nơi chạy (`slide` là phần tử trong trang), `mediaID` là
     /// video, `endAction` là việc đã làm, `failed` là `true` khi hỏng.
     case mediaEnd
+    /// Tạm dừng (`enabled` = `true`) hoặc phát tiếp (`false`) video ghim ở `layer` (T1.22); `mediaID` là video,
+    /// `position` là vị trí (giây từ đầu clip) lúc bấm.
+    case layerPause
 }
 
 /// Một sự kiện trong nhật ký buổi nhóm (xem `docs/dinh-dang-tep.md` mục 8).
@@ -60,6 +63,8 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
     public var endAction: EndAction?
     /// `true` khi video hỏng hẳn, với `mediaEnd`.
     public var failed: Bool?
+    /// Vị trí (giây từ đầu clip), với `layerPause`.
+    public var position: Double?
 
     public init(
         at: Date, type: ServiceLogEventType, itemID: UUID? = nil, presentationID: UUID? = nil, slideID: UUID? = nil,

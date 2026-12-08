@@ -60,6 +60,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     var editingPresentationID: UUID?
     /// Tăng mỗi lần "Sửa bài hát…" ở màn trình chiếu: mở cửa sổ Soạn thảo riêng (2026-12-03).
     private(set) var editRequest = 0
+    /// Danh sách phát vừa xoá (T1.21): `⌘Z` ở chế độ Trực tiếp khôi phục từ thùng rác. Sửa chương trình thì bỏ.
+    @ObservationIgnored var playlistUndo: TrashTicket?
 
     /// Mở bộ trình chiếu trong Soạn thảo từ màn trình chiếu. Chỉ mở để sửa, không đổi gì trên màn.
     func requestEdit(_ id: UUID) {

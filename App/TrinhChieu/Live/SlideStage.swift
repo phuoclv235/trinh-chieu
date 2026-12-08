@@ -287,27 +287,33 @@ private struct GridFooter: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(verbatim: counter)
-                .font(Typography.number)
-                .foregroundStyle(Palette.text3)
+            // Khung hẹp (cửa sổ 1280): bỏ chữ "Trang" trước, để hai nút sang trang không bị cắt thành "…".
+            ViewThatFits(in: .horizontal) {
+                counterText(counter)
+                counterText(shortCounter)
+                Color.clear.frame(width: 0, height: 0)
+            }
+            .layoutPriority(-1)
             // Nút sang trang cho người chưa thuộc phím (T1.20 mục 3.0): làm đúng việc của ← và Space.
             HStack(spacing: 6) {
                 Button {
                     _ = environment.perform(.previous)
                 } label: {
-                    Text(verbatim: "‹ Trước")
+                    Text(verbatim: "‹ Trước").lineLimit(1)
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
+                .fixedSize()
                 .help(Text(verbatim: "Trang trước (←)"))
                 Button {
                     _ = environment.perform(.next)
                 } label: {
                     HStack(spacing: 6) {
-                        Text(verbatim: "Kế tiếp ›")
+                        Text(verbatim: "Kế tiếp ›").lineLimit(1)
                         KeyCap(keys: "Space", bare: true)
                     }
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+                .fixedSize()
                 .help(Text(verbatim: "Trang kế tiếp (Space)"))
             }
             .disabled(environment.show == nil)
@@ -353,6 +359,22 @@ private struct GridFooter: View {
             return String(format: String(localized: "Slide %@ / %@"), Self.two(liveIndex + 1), Self.two(count))
         }
         return String(format: String(localized: "%lld slides"), count)
+    }
+
+    /// "03 / 06" khi khung hẹp.
+    private var shortCounter: String {
+        if let liveIndex {
+            return "\(Self.two(liveIndex + 1)) / \(Self.two(count))"
+        }
+        return "\(count)"
+    }
+
+    private func counterText(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(Typography.number)
+            .foregroundStyle(Palette.text3)
+            .lineLimit(1)
+            .fixedSize()
     }
 
     private static func two(_ value: Int) -> String {

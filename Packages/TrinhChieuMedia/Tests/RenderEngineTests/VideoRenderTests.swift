@@ -211,6 +211,30 @@ struct VideoMutingTests {
         #expect(VideoPlayerPool.settingsChange(from: base, to: TestVideo.ref(TestVideo.missingID)) == .loop)
     }
 
+    @Test("T1.22: dừng, chạy tiếp chỉ đổi tốc độ player; đổi vị trí khi vẫn dừng thì không làm gì")
+    func pauseChange() {
+        let base = TestVideo.ref()
+        var paused = base
+        paused.pausedAt = 4
+        #expect(VideoPlayerPool.settingsChange(from: base, to: paused) == .pause)
+        #expect(VideoPlayerPool.settingsChange(from: paused, to: base) == .pause)
+        var later = paused
+        later.pausedAt = 9
+        #expect(VideoPlayerPool.settingsChange(from: paused, to: later) == .none)
+        var mutedAndPaused = paused
+        mutedAndPaused.muted = false
+        #expect(VideoPlayerPool.settingsChange(from: base, to: mutedAndPaused) == .muted)
+    }
+
+    @Test("T1.22: vị trí tua khi nạp nguội video đang dừng: quấn khi lặp, kẹp khi không lặp, hỏng thì đầu clip")
+    func seekPosition() {
+        #expect(VideoPlayerPool.seekPosition(pausedAt: 25, duration: 10, loop: true) == 5)
+        #expect(VideoPlayerPool.seekPosition(pausedAt: 25, duration: 10, loop: false) == 9.95)
+        #expect(VideoPlayerPool.seekPosition(pausedAt: 4, duration: nil, loop: false) == 4)
+        #expect(VideoPlayerPool.seekPosition(pausedAt: .nan, duration: 10, loop: true) == 0)
+        #expect(VideoPlayerPool.seekPosition(pausedAt: -3, duration: 10, loop: false) == 0)
+    }
+
     @Test("Bản xem trước vai chính không ghi lần dùng của vai chính, nên không làm video phát tiếng")
     func previewNeverUnmutes() {
         var video = TestVideo.ref()

@@ -66,6 +66,15 @@ extension AppEnvironment {
             PaletteCommand(
                 id: .clearStageMessage, title: "Xoá thông báo màn hình nhắc", keywords: ["clear stage message"],
                 shortcut: nil),
+            PaletteCommand(
+                id: .toggleBackgroundVideoPause, title: "Tạm dừng hoặc phát tiếp video lớp Nền",
+                keywords: ["pause resume background video", "tam dung nen"], shortcut: nil),
+            PaletteCommand(
+                id: .toggleClipVideoPause, title: "Tạm dừng hoặc phát tiếp video lớp Clip",
+                keywords: ["pause resume clip video", "tam dung clip"], shortcut: nil),
+            PaletteCommand(
+                id: .toggleOverlayVideoPause, title: "Tạm dừng hoặc phát tiếp video lớp phủ",
+                keywords: ["pause resume overlay video", "tam dung lop phu"], shortcut: nil),
         ]
     }
 
@@ -262,6 +271,9 @@ extension AppEnvironment {
         case .stageTextLarger: adjustStageText(by: 0.1)
         case .stageTextSmaller: adjustStageText(by: -0.1)
         case .cycleStageZoom: Task { await cycleStageZoom() }
+        case .toggleBackgroundVideoPause: toggleMediaPause(on: .background)
+        case .toggleClipVideoPause: toggleMediaPause(on: .clip)
+        case .toggleOverlayVideoPause: toggleMediaPause(on: .overlay)
         }
     }
 }

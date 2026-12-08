@@ -420,6 +420,21 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
     }
     static let overlayKey = "interpretation.overlay"
+
+    /// Phụ đề dạng đoạn văn: viết nối tiếp, trôi lên, tự mờ khi hết tiếng, nói lại thì mở đoạn mới. Tắt thì về kiểu
+    /// từng dòng (đường lùi). Nhớ qua các lần mở.
+    var paragraphCaptions = InterpretationController.storedParagraphCaptions {
+        didSet {
+            guard paragraphCaptions != oldValue else { return }
+            UserDefaults.standard.set(paragraphCaptions, forKey: Self.paragraphKey)
+            overlay.clear()
+            if isRunning, let environment { refreshOverlay(environment) }
+        }
+    }
+    static let paragraphKey = "interpretation.paragraphCaptions"
+    private static var storedParagraphCaptions: Bool {
+        UserDefaults.standard.object(forKey: paragraphKey) as? Bool ?? true
+    }
     @ObservationIgnored private let overlay = CaptionOverlay()
 
     /// Đầu ra chính dùng lớp hiệu ứng ở cả hai chiều lẫn một chiều (một cột rộng hết vùng); tắt lớp hiệu ứng thì Hai
@@ -454,6 +469,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         overlay.update(
             vietnamese: columns.vietnamese, english: columns.english,
             only: direction == .both ? nil : direction.outputs[.program],
+            paragraph: paragraphCaptions,
             placement: state.captions.visible.contains(.program) ? placement : nil,
             on: engine.overlayHosts(for: .program))
     }
@@ -492,9 +508,20 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             status = "Không lưu được khoá vào Keychain"
             return
         }
+        keysDidChange()
+    }
+
+    /// Khoá trong Keychain vừa đổi (đặt tay hay nhập cấu hình): bộ dịch đang chạy đọc lại khoá ở lượt gọi sau.
+    func keysDidChange() {
         if let translator {
             Task { await translator.resetKey() }
         }
+    }
+
+    /// Bối cảnh buổi nhóm vừa được nhập từ tệp cấu hình: nạp lại cho chương trình đang mở.
+    func reloadEventContext(_ environment: AppEnvironment) {
+        contextLoaded = false
+        syncEventContext(environment)
     }
 
     /// Trao mic cho người khác: bộ dịch quên ngữ cảnh, phong cách của người trước, ghi dấu vào tệp lời.

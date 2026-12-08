@@ -154,6 +154,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     /// Phát lại từ đầu media đang ghim ở `layer` (Nền, Clip, Lớp phủ): lần phát mới, cùng media. Lớp không có media
     /// ghim: `.ignored(.nothingLive)`. Bấm lại media đang ghim trong khung Media gửi lệnh này (2026-12-03).
     case restartLayerMedia(LayerKind)
+    /// Tạm dừng (`true`) hoặc phát tiếp (`false`) video đang ghim ở `layer` (Nền, Clip, Lớp phủ), T1.22. Hình giữ khung
+    /// đang hiện, tiếng của video im. Lần phát không đổi. Lớp không ghim video, hoặc clip đã hết:
+    /// `.ignored(.nothingLive)`.
+    case setLayerMediaPaused(LayerKind, Bool)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -227,6 +231,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case setStageMessage
         case setStageInput
         case restartLayerMedia
+        case setLayerMediaPaused
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -334,6 +339,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .setStageInput(try container.decode(StageInputMode.self, forKey: .mode))
         case .restartLayerMedia:
             self = .restartLayerMedia(try container.decode(LayerKind.self, forKey: .layer))
+        case .setLayerMediaPaused:
+            self = .setLayerMediaPaused(
+                try container.decode(LayerKind.self, forKey: .layer), try container.decode(Bool.self, forKey: .enabled))
         }
     }
 
@@ -474,6 +482,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .restartLayerMedia(let layer):
             try container.encode(Kind.restartLayerMedia, forKey: .type)
             try container.encode(layer, forKey: .layer)
+        case .setLayerMediaPaused(let layer, let enabled):
+            try container.encode(Kind.setLayerMediaPaused, forKey: .type)
+            try container.encode(layer, forKey: .layer)
+            try container.encode(enabled, forKey: .enabled)
         }
     }
 }

@@ -369,13 +369,18 @@ public struct VideoRef: Sendable, Hashable, Codable {
     public var playbackID: UUID
     /// Thời điểm (đồng hồ máy chủ) video bắt đầu phát; máy con dùng để khớp vị trí phát.
     public var startedAt: Date
+    /// Đang tạm dừng ở vị trí này (giây từ đầu clip), T1.22. `nil`: đang chạy. Cảnh cũ không có khoá này: đang chạy.
+    public var pausedAt: Double?
 
-    public init(media: MediaRef, loop: Bool, muted: Bool, playbackID: UUID, startedAt: Date) {
+    public init(
+        media: MediaRef, loop: Bool, muted: Bool, playbackID: UUID, startedAt: Date, pausedAt: Double? = nil
+    ) {
         self.media = media
         self.loop = loop
         self.muted = muted
         self.playbackID = playbackID
         self.startedAt = startedAt
+        self.pausedAt = pausedAt
     }
 }
 

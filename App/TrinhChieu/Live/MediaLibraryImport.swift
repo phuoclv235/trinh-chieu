@@ -8,37 +8,8 @@ import os
 
 private let mediaImportLog = Logger(subsystem: "app.trinhchieu", category: "MediaImport")
 
-/// Nhóm media do người dùng tạo ("Nền thờ phượng", "Thông báo"): lưu là thẻ (`MediaAssetInfo.tags`) có sẵn trong
-/// `media/<mã>.json`, không đổi định dạng tệp. Nhóm chưa có media nào thì nhớ trong UserDefaults của máy.
-enum MediaGroups {
-    private static let emptyGroupsKey = "media.groups.empty"
-
-    /// Tên nhóm gọn: bỏ khoảng trắng thừa, tối đa 40 ký tự. Rỗng: `nil`.
-    static func normalized(_ name: String) -> String? {
-        let collapsed = name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        return collapsed.isEmpty ? nil : String(collapsed.prefix(40))
-    }
-
-    /// Mọi nhóm: thẻ của media cộng nhóm rỗng đã tạo, sắp theo tên.
-    static func all(_ media: some Sequence<MediaAssetInfo>, empty: [String]) -> [String] {
-        var names = Set(empty)
-        for info in media {
-            names.formUnion(info.tags)
-        }
-        return names.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-    }
-
-    static var emptyGroups: [String] {
-        get { UserDefaults.standard.stringArray(forKey: emptyGroupsKey) ?? [] }
-        set { UserDefaults.standard.set(Array(Set(newValue)).sorted(), forKey: emptyGroupsKey) }
-    }
-
-    /// Lọc theo nhóm (`nil`: mọi media).
-    static func filter(_ media: [MediaAssetInfo], group: String?) -> [MediaAssetInfo] {
-        guard let group else { return media }
-        return media.filter { $0.tags.contains(group) }
-    }
-
+/// Tệp media khi nhập vào thư viện (khung Media: kéo thả, nút Nhập…).
+enum MediaFiles {
     /// Các tệp media trong danh sách đã chọn hay đã thả: thư mục thì lấy cả tệp con (tối đa 2.000 tệp), bỏ tệp ẩn và
     /// tệp không phải ảnh, video, âm thanh.
     static func mediaFiles(in urls: [URL], limit: Int = 2_000) -> [URL] {
@@ -70,12 +41,13 @@ extension AppEnvironment {
     static let mediaProbeDeadline: Duration = .seconds(8)
 
     /// Nhập tệp và thư mục vào thư viện media (khung Media: kéo thả, nút Nhập…). Tệp đã có thì dùng bản có sẵn.
-    /// `group`: thêm vào nhóm này. Trả số tệp nhập được và tên các tệp lỗi.
+    /// `playlist`: thêm vào cuối danh sách phát này (T1.21). Trả số tệp nhập được và tên các tệp lỗi.
     @discardableResult
-    func importLibraryMedia(_ urls: [URL], group: String?) async -> (imported: Int, failed: [String]) {
+    func importLibraryMedia(_ urls: [URL], playlist: UUID?) async -> (imported: Int, failed: [String]) {
         guard let library else { return (0, []) }
-        let files = MediaGroups.mediaFiles(in: urls)
+        let files = MediaFiles.mediaFiles(in: urls)
         var imported = 0
+        var importedIDs: [MediaID] = []
         var failed: [String] = []
         for file in files {
             do {
@@ -85,24 +57,22 @@ extension AppEnvironment {
                         info = MediaProbe.apply(result, to: info)
                     }
                 }
-                if let group, !info.tags.contains(group) {
-                    info.tags.append(group)
-                }
                 try await library.updateMediaInfo(info)
                 imported += 1
+                importedIDs.append(info.id)
             } catch {
                 mediaImportLog.error("Không nhập được \(file.lastPathComponent, privacy: .public)")
                 failed.append(file.lastPathComponent)
             }
         }
-        if let group {
-            MediaGroups.emptyGroups.removeAll { $0 == group }
+        if let playlist, !importedIDs.isEmpty {
+            library.addMedia(importedIDs, toPlaylist: playlist)
         }
         return (imported, failed)
     }
 
     /// Hộp chọn tệp hoặc thư mục, chọn được nhiều.
-    func chooseLibraryMedia(group: String?) {
+    func chooseLibraryMedia(playlist: UUID?) {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
@@ -111,11 +81,11 @@ extension AppEnvironment {
         panel.prompt = "Nhập"
         guard panel.runModal() == .OK else { return }
         let urls = panel.urls
-        Task { [weak self] in await self?.reportImport(urls, group: group) }
+        Task { [weak self] in await self?.reportImport(urls, playlist: playlist) }
     }
 
-    func reportImport(_ urls: [URL], group: String?) async {
-        let result = await importLibraryMedia(urls, group: group)
+    func reportImport(_ urls: [URL], playlist: UUID?) async {
+        let result = await importLibraryMedia(urls, playlist: playlist)
         if !result.failed.isEmpty {
             let alert = NSAlert()
             alert.messageText = "Hệ thống nhập được \(result.imported) tệp, \(result.failed.count) tệp lỗi"
@@ -134,46 +104,6 @@ extension AppEnvironment {
                 result.duration != nil
             else { continue }
             try? await library.updateMediaInfo(MediaProbe.apply(result, to: info))
-        }
-    }
-
-    /// Thêm hoặc bỏ một media khỏi nhóm.
-    func setMedia(_ id: MediaID, inGroup group: String, _ member: Bool) {
-        guard let library, var info = library.media[id] else { return }
-        if member {
-            guard !info.tags.contains(group) else { return }
-            info.tags.append(group)
-        } else {
-            info.tags.removeAll { $0 == group }
-        }
-        Task { try? await library.updateMediaInfo(info) }
-    }
-
-    /// Đổi tên nhóm ở mọi media.
-    func renameMediaGroup(_ old: String, to new: String) {
-        guard let library, let new = MediaGroups.normalized(new), new != old else { return }
-        MediaGroups.emptyGroups = MediaGroups.emptyGroups.map { $0 == old ? new : $0 }
-        let members = library.media.values.filter { $0.tags.contains(old) }
-        Task {
-            for var info in members {
-                info.tags = info.tags.map { $0 == old ? new : $0 }
-                var seen = Set<String>()
-                info.tags = info.tags.filter { seen.insert($0).inserted }
-                try? await library.updateMediaInfo(info)
-            }
-        }
-    }
-
-    /// Xoá nhóm (media vẫn còn trong thư viện).
-    func deleteMediaGroup(_ name: String) {
-        guard let library else { return }
-        MediaGroups.emptyGroups.removeAll { $0 == name }
-        let members = library.media.values.filter { $0.tags.contains(name) }
-        Task {
-            for var info in members {
-                info.tags.removeAll { $0 == name }
-                try? await library.updateMediaInfo(info)
-            }
         }
     }
 

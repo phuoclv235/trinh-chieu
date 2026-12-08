@@ -90,8 +90,9 @@ enum StageInputTitles {
 }
 
 extension AppEnvironment {
-    private static let lastCountdownKey = "stage.countdown.last"
-    private static let stageTextScaleKey = "stage.textScale"
+    /// Khoá cài đặt máy; Xuất / Nhập cấu hình (TC.1) cũng đọc, ghi hai khoá này.
+    static let lastCountdownKey = "stage.countdown.last"
+    static let stageTextScaleKey = "stage.textScale"
 
     /// Cỡ chữ màn hình nhắc máy này nhớ, mặc định 1.
     static var storedStageTextScale: Double {
