@@ -50,7 +50,8 @@ public struct WebLine: Sendable, Hashable, Codable {
         id = line.id.uuidString
         text = line.text
         switch line.origin {
-        case .machine:
+        case .machine, .prepared:
+            // Dịch sẵn (TP.8) vẽ như dịch máy: giao thức không đổi.
             origin = "machine"
         case .scripture(_, let reference):
             origin = "scripture"

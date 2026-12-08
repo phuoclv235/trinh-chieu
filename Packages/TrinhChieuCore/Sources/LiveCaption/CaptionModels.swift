@@ -64,6 +64,9 @@ public enum CaptionOrigin: Sendable, Hashable, Codable {
     case scripture(translation: String, reference: String)
     /// Lời gốc đã đúng ngôn ngữ đích.
     case passthrough
+    /// Bản dịch sẵn của một dòng trang chiếu mà người giảng đọc đúng (TP.8). Vẽ như dịch máy; bảng Phiên dịch và
+    /// thống kê phân biệt được.
+    case prepared
 }
 
 /// Một dòng phụ đề đã sẵn sàng hiển thị trong một ngôn ngữ.

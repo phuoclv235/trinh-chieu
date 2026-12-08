@@ -26,6 +26,9 @@ public enum CaptionPlan: Sendable, Hashable {
     case scripture(ScriptureReference)
     case passthrough
     case skip
+    /// Dùng bản dịch sẵn của dòng trang chiếu có mã này (TP.8): ``plan(for:target:policy:references:candidates:)``
+    /// không trả giá trị này, ``CaptionSession`` đặt khi câu chính là một dòng của trang.
+    case prepared(UUID)
 }
 
 /// Một câu Kinh Thánh vừa được nêu, kèm nguyên văn trong bản dịch của ngôn ngữ nguồn (TP.3 lấy từ `BibleStore`).

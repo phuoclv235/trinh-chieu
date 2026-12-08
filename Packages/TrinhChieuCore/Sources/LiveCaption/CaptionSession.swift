@@ -57,6 +57,10 @@ public struct CaptionSessionConfiguration: Sendable, Hashable, Codable {
     /// Gửi bối cảnh trang chiếu kèm yêu cầu dịch (TP.8). Tắt thì mọi yêu cầu giống hệt trước TP.8.
     public var useSlideContext: Bool
     public var relevance: ContextRelevance.Limits
+    /// Dịch sẵn các dòng của trang đang chiếu và trang kế (TP.8 lớp 2). Chỉ chạy khi ``useSlideContext`` bật và chế
+    /// độ dịch máy; tắt thì mọi yêu cầu giống hệt trước TP.8 PR 2.
+    public var usePreparedLines: Bool
+    public var phraseBook: SlidePhraseBook.Limits
 
     public init(
         targets: Set<CaptionLanguage>, mode: InterpretationMode = .machine,
@@ -64,7 +68,8 @@ public struct CaptionSessionConfiguration: Sendable, Hashable, Codable {
         limits: SentenceAssembler.Limits = .init(), translationTimeout: TimeInterval = 4, maxLateness: TimeInterval = 8,
         maxConcurrentTranslations: Int = 2, backlogMergeThreshold: Int = 3, backlogMergeWords: Int = 60,
         stabilizer: DraftStabilizer.Limits? = nil, useSlideContext: Bool = true,
-        relevance: ContextRelevance.Limits = .init()
+        relevance: ContextRelevance.Limits = .init(), usePreparedLines: Bool = true,
+        phraseBook: SlidePhraseBook.Limits = .init()
     ) {
         self.targets = targets
         self.mode = mode
@@ -79,12 +84,14 @@ public struct CaptionSessionConfiguration: Sendable, Hashable, Codable {
         self.stabilizer = stabilizer
         self.useSlideContext = useSlideContext
         self.relevance = relevance
+        self.usePreparedLines = usePreparedLines
+        self.phraseBook = phraseBook
     }
 
     enum CodingKeys: String, CodingKey {
         case targets, mode, sameLanguagePolicy, layout, limits, translationTimeout, maxLateness
         case maxConcurrentTranslations, backlogMergeThreshold, backlogMergeWords, stabilizer, useSlideContext
-        case relevance
+        case relevance, usePreparedLines, phraseBook
     }
 
     /// Trường thêm sau (TP.8) thiếu thì dùng mặc định: dữ liệu cũ vẫn đọc được.
@@ -93,6 +100,8 @@ public struct CaptionSessionConfiguration: Sendable, Hashable, Codable {
         let defaults = CaptionSessionConfiguration(targets: [])
         let useSlideContext = try container.decodeIfPresent(Bool.self, forKey: .useSlideContext)
         let relevance = try container.decodeIfPresent(ContextRelevance.Limits.self, forKey: .relevance)
+        let usePreparedLines = try container.decodeIfPresent(Bool.self, forKey: .usePreparedLines)
+        let phraseBook = try container.decodeIfPresent(SlidePhraseBook.Limits.self, forKey: .phraseBook)
         self.init(
             targets: try container.decode(Set<CaptionLanguage>.self, forKey: .targets),
             mode: try container.decode(InterpretationMode.self, forKey: .mode),
@@ -105,7 +114,9 @@ public struct CaptionSessionConfiguration: Sendable, Hashable, Codable {
             backlogMergeThreshold: try container.decode(Int.self, forKey: .backlogMergeThreshold),
             backlogMergeWords: try container.decode(Int.self, forKey: .backlogMergeWords),
             stabilizer: try container.decodeIfPresent(DraftStabilizer.Limits.self, forKey: .stabilizer),
-            useSlideContext: useSlideContext ?? defaults.useSlideContext, relevance: relevance ?? defaults.relevance)
+            useSlideContext: useSlideContext ?? defaults.useSlideContext, relevance: relevance ?? defaults.relevance,
+            usePreparedLines: usePreparedLines ?? defaults.usePreparedLines,
+            phraseBook: phraseBook ?? defaults.phraseBook)
     }
 }
 
@@ -130,6 +141,16 @@ public struct CaptionSessionStats: Sendable, Hashable, Codable {
     public var freeSpeechUnits = 0
     /// Tổng số ký tự chữ của trang đã gửi kèm các yêu cầu dịch.
     public var slideCharactersSent = 0
+    /// Dịch sẵn (TP.8 lớp 2): số yêu cầu đã gửi, số dòng dịch xong, số lần lỗi hoặc quá hạn.
+    public var preparedRequests = 0
+    public var preparedLines = 0
+    public var preparedFailed = 0
+    /// Câu dùng bản dịch sẵn thay vì gọi bộ dịch.
+    public var preparedUsed = 0
+    /// Câu đã dùng bản dịch sẵn rồi bị lớp chốt sớm sửa thành chữ không còn khớp dòng: dịch máy lại.
+    public var preparedRetracted = 0
+    /// Ký tự đã gửi cho dịch sẵn (dòng và bối cảnh trang), để ước tiền dịch sẵn.
+    public var preparedCharactersSent = 0
     /// Từ `endTime` của câu tới lúc dòng sẵn sàng; giữ ``maxLatencies`` số gần nhất.
     public var latencies: [TimeInterval] = []
 
@@ -208,6 +229,9 @@ public actor CaptionSession {
     private var relevance: ContextRelevance
     /// Bối cảnh đã gửi kèm câu, để dịch lại khi sửa dùng đúng bối cảnh lúc nói.
     private var unitSlides: [UUID: SlideContext] = [:]
+    /// Dịch sẵn dòng của trang (TP.8 lớp 2) và các lời gọi dịch sẵn đang chạy.
+    private var phraseBook: SlidePhraseBook
+    private var preparationCalls: [Int: (task: Task<Void, Never>, startedAt: Date, lineID: UUID)] = [:]
     /// Tăng mỗi lần đặt lại hay nghỉ: việc đang dở của lần trước bỏ kết quả.
     private var generation = 0
 
@@ -219,6 +243,8 @@ public actor CaptionSession {
 
     /// Số lời gọi bộ dịch đang chạy (cho test).
     var runningCalls: Int { calls.count }
+    /// Số lời gọi dịch sẵn đang chạy (cho test).
+    var runningPreparations: Int { preparationCalls.count }
 
     /// Câu cũ hơn chừng này (từ `endTime` của nó tới đầu câu mới) không vào ngữ cảnh.
     static let contextWindow: TimeInterval = 180
@@ -247,6 +273,7 @@ public actor CaptionSession {
             limits: configuration.stabilizer ?? .init(), glossary: glossary, detector: detector)
         self.composer = CaptionComposer(layout: configuration.layout, glossary: glossary)
         self.relevance = ContextRelevance(limits: configuration.relevance)
+        self.phraseBook = SlidePhraseBook(limits: configuration.phraseBook)
         (events, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(256))
     }
 
@@ -464,6 +491,17 @@ public actor CaptionSession {
                     composer.replace(lineID: id, language: target, text: text)
                 case .machine:
                     retranslate(revisedUnit, target: target)
+                case .prepared:
+                    // Chữ sửa vẫn chính là dòng của trang: giữ bản dịch sẵn; không còn khớp thì dịch máy lại.
+                    if let line = phraseBook.match(
+                        text, language: revisedUnit.language, target: target, mode: relevance.mode),
+                        let prepared = line.text
+                    {
+                        composer.replace(lineID: id, language: target, text: prepared)
+                    } else {
+                        stats.preparedRetracted += 1
+                        retranslate(revisedUnit, target: target)
+                    }
                 case .scripture, nil:
                     continue
                 }
@@ -601,6 +639,16 @@ public actor CaptionSession {
         if configuration.relevance != old.relevance {
             relevance = ContextRelevance(limits: configuration.relevance)
         }
+        if configuration.phraseBook != old.phraseBook {
+            cancelPreparations()
+            phraseBook = SlidePhraseBook(limits: configuration.phraseBook)
+        }
+        if configuration.phraseBook != old.phraseBook || configuration.targets != old.targets
+            || configuration.useSlideContext != old.useSlideContext
+            || configuration.usePreparedLines != old.usePreparedLines || configuration.mode != old.mode
+        {
+            refreshPreparation()
+        }
         for target in old.targets.subtracting(configuration.targets) {
             for job in tracks[target] ?? [] {
                 if case .running(_, _, let call) = job.state { cancel(call) }
@@ -621,6 +669,23 @@ public actor CaptionSession {
         guard cleaned != self.slideContext else { return }
         self.slideContext = cleaned
         relevance.reset(to: cleaned)
+        refreshPreparation()
+        startCalls()
+    }
+
+    /// Dịch sẵn đang bật: bối cảnh trang dùng được, chế độ dịch máy.
+    private var preparesLines: Bool {
+        configuration.useSlideContext && configuration.usePreparedLines && configuration.mode == .machine
+    }
+
+    /// Đặt lại hàng chờ dịch sẵn theo trang đang chiếu; tắt thì huỷ lời gọi đang chạy và bỏ dòng chờ.
+    private func refreshPreparation() {
+        if preparesLines {
+            phraseBook.prepare(slideContext, targets: configuration.targets)
+        } else {
+            cancelPreparations()
+            phraseBook.prepare(nil, targets: [])
+        }
     }
 
     /// Bối cảnh gửi kèm các yêu cầu dịch của `unit`; ghi nhận cụm vào bộ nhận lúc nói tự do.
@@ -749,7 +814,7 @@ public actor CaptionSession {
         let targets = configuration.targets.sorted { $0.rawValue < $1.rawValue }
         for target in targets {
             // 2. Chọn cách làm.
-            let action: CaptionPlan
+            var action: CaptionPlan
             switch configuration.mode {
             case .interleaved:
                 action = target == unit.language ? .passthrough : .skip
@@ -757,6 +822,13 @@ public actor CaptionSession {
                 action = plan(
                     for: segment, target: target, policy: configuration.sameLanguagePolicy, references: references,
                     candidates: candidates)
+            }
+            // TP.8 lớp 2: câu chính là một dòng của trang đã dịch sẵn.
+            if case .translate = action, preparesLines,
+                let prepared = phraseBook.match(
+                    unit.text, language: unit.language, target: target, mode: relevance.mode)
+            {
+                action = .prepared(prepared.id)
             }
             let request = TranslationRequest(
                 text: unit.text, source: unit.language, target: target, context: Array(context),
@@ -777,6 +849,14 @@ public actor CaptionSession {
                     let origin = CaptionOrigin.scripture(
                         translation: scripture.translationCode(for: target), reference: reference.canonical)
                     append(Job(units: [unit], state: .done(line(unit, text: text, origin: origin))), to: target)
+                } else {
+                    append(Job(units: [unit], state: .waiting(request)), to: target)
+                }
+            case .prepared(let id):
+                // 5a. Bản dịch sẵn: không gọi bộ dịch.
+                if let text = phraseBook.line(id: id)?.text {
+                    stats.preparedUsed += 1
+                    append(Job(units: [unit], state: .done(line(unit, text: text, origin: .prepared))), to: target)
                 } else {
                     append(Job(units: [unit], state: .waiting(request)), to: target)
                 }
@@ -818,7 +898,8 @@ public actor CaptionSession {
     /// Gửi các yêu cầu đang chờ, câu cũ trước, trong giới hạn `maxConcurrentTranslations` chung.
     private func startCalls() {
         let now = clock.now
-        while calls.count < max(1, configuration.maxConcurrentTranslations) {
+        let limit = max(1, configuration.maxConcurrentTranslations)
+        while calls.count < limit {
             var next: (target: CaptionLanguage, index: Int, sequence: Int)?
             for (target, jobs) in tracks {
                 guard let index = jobs.firstIndex(where: \.isWaiting) else { continue }
@@ -828,10 +909,10 @@ public actor CaptionSession {
                     next = (target, index, sequence)
                 }
             }
-            guard let (target, index, _) = next, var jobs = tracks[target] else { return }
+            guard let (target, index, _) = next, var jobs = tracks[target] else { break }
             mergeBacklog(&jobs, from: index)
             var job = jobs[index]
-            guard case .waiting(let request) = job.state else { return }
+            guard case .waiting(let request) = job.state else { break }
             if now.timeIntervalSince(origin) - job.endTime > configuration.maxLateness {
                 // 8. Đã quá trễ trước khi kịp gửi: không gọi bộ dịch.
                 stats.droppedLate += 1
@@ -839,6 +920,10 @@ public actor CaptionSession {
                 jobs[index] = job
                 tracks[target] = jobs
                 continue
+            }
+            // Dịch sẵn chiếm chỗ: nhường ngay cho câu đang nói.
+            if calls.count + preparationCalls.count >= limit {
+                guard yieldPreparation() else { break }
             }
             let call = nextCall
             nextCall += 1
@@ -857,6 +942,66 @@ public actor CaptionSession {
                 self.complete(call: call, result: result)
             }
         }
+        startPreparations(limit: limit)
+    }
+
+    /// Dịch sẵn dòng của trang bằng chỗ trống còn lại (TP.8 lớp 2), không bao giờ khi có câu đang chờ dịch.
+    private func startPreparations(limit: Int) {
+        guard preparesLines, !resting, let context = slideContext else { return }
+        let hasWaiting = tracks.values.contains { $0.contains(where: \.isWaiting) }
+        guard !hasWaiting else { return }
+        while calls.count + preparationCalls.count < limit, let line = phraseBook.nextRequest() {
+            let request = TranslationRequest(
+                text: line.source, source: line.sourceLanguage, target: line.target,
+                glossary: glossaryMatches(in: line.source, language: line.sourceLanguage), slide: context)
+            stats.preparedRequests += 1
+            stats.preparedCharactersSent += line.source.count + context.characterCount
+            let call = nextCall
+            nextCall += 1
+            let translator = self.translator
+            let task = Task {
+                let result: Result<String, any Error>
+                do {
+                    result = .success(try await translator.translate(request))
+                } catch {
+                    result = .failure(error)
+                }
+                self.completePreparation(call: call, request: request, result: result)
+            }
+            preparationCalls[call] = (task, clock.now, line.id)
+        }
+    }
+
+    /// Kết quả dịch sẵn. Lời gọi đã bị huỷ (nhường chỗ, quá hạn, dừng) thì bỏ qua.
+    private func completePreparation(call: Int, request: TranslationRequest, result: Result<String, any Error>) {
+        guard let entry = preparationCalls.removeValue(forKey: call) else { return }
+        if case .success(let raw) = result, let text = try? TranslationOutput.validated(raw, for: request) {
+            phraseBook.complete(entry.lineID, text: text)
+            stats.preparedLines += 1
+        } else {
+            // Lỗi, trả rỗng, sai ngôn ngữ: dòng đó dịch máy như thường khi được nói. Không tính vào sức khoẻ phiên.
+            phraseBook.complete(entry.lineID, text: nil)
+            stats.preparedFailed += 1
+        }
+        startCalls()
+    }
+
+    /// Huỷ lời gọi dịch sẵn bắt đầu gần nhất, đưa dòng về hàng chờ. Không có lời gọi nào thì `false`.
+    private func yieldPreparation() -> Bool {
+        guard let (call, entry) = preparationCalls.max(by: { $0.value.startedAt < $1.value.startedAt }) else {
+            return false
+        }
+        entry.task.cancel()
+        preparationCalls[call] = nil
+        phraseBook.requeue(entry.lineID)
+        return true
+    }
+
+    /// Huỷ mọi lời gọi dịch sẵn; các dòng trở lại hàng chờ.
+    private func cancelPreparations() {
+        for entry in preparationCalls.values { entry.task.cancel() }
+        preparationCalls = [:]
+        phraseBook.requeueAll()
     }
 
     /// 10. Dồn ứ: từ `backlogMergeThreshold` câu chưa gửi thì gộp các câu chưa gửi liền nhau cùng ngôn ngữ nguồn.
@@ -935,6 +1080,13 @@ public actor CaptionSession {
     /// 7. Hết giờ: huỷ lời gọi, câu đó không có dòng ở ngôn ngữ đích này. Không thử lại.
     private func expireCalls() {
         let now = clock.now
+        for (call, entry) in preparationCalls
+        where now.timeIntervalSince(entry.startedAt) >= phraseBook.limits.prepareTimeout {
+            entry.task.cancel()
+            preparationCalls[call] = nil
+            phraseBook.complete(entry.lineID, text: nil)
+            stats.preparedFailed += 1
+        }
         let timeout = configuration.translationTimeout
         for (call, entry) in revisionCalls where now.timeIntervalSince(entry.startedAt) >= timeout {
             entry.task.cancel()
@@ -978,6 +1130,7 @@ public actor CaptionSession {
         generation += 1
         for task in calls.values { task.cancel() }
         calls = [:]
+        cancelPreparations()
         for entry in revisionCalls.values { entry.task.cancel() }
         revisionCalls = [:]
         latestRevisionCall = [:]
