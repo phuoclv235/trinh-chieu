@@ -51,6 +51,52 @@ struct SlideActionTests {
         #expect(slide.actions == [.startTimer(1), .autoAdvance(after: 5, then: .next), .stopAudio(fade: 0)])
     }
 
+    nonisolated static let wrongActions = [
+        #""actions":5"#, #""actions":{"type":"startTimer","slot":1}"#, #""actions":null"#, #""actions":"x""#,
+    ]
+
+    @Test("Trường actions sai kiểu: trang vẫn đọc, không hành động", arguments: wrongActions)
+    func wrongActionsField(field: String) throws {
+        let json = """
+            {"id":"00000000-0000-4000-8000-000000000001","enabled":true,"notes":"","background":{"kind":"none"},
+             "elements":[],\(field)}
+            """
+        let slide = try DocumentCoding.decode(Slide.self, from: Data(json.utf8))
+        #expect(slide.id == fixedID(1))
+        #expect(slide.actions.isEmpty)
+    }
+
+    @Test("Giá trị biên và sai kiểu trong từng hành động: kẹp hoặc bỏ từng cái")
+    func hostileValues() throws {
+        let json = #"""
+            {"id":"00000000-0000-4000-8000-000000000001","enabled":true,"notes":"","background":{"kind":"none"},
+             "elements":[],
+             "actions":[{"type":"autoAdvance","after":1e308,"then":"firstSlideOfItem"},
+                        {"type":"autoAdvance","after":"5"},{"type":"setTimer","slot":999,"setup":{"type":"countUp"}},
+                        {"type":"startTimer","slot":-1},{"type":"stopAudio","fade":1e9},
+                        {"type":"setLayerMedia","layer":"slide","media":"abcdef012345"},
+                        {"type":"runMacro","macro":"không phải mã"},{"type":"playAudio","media":42},
+                        {"type":"clearLayer","layer":"message"}]}
+            """#
+        let slide = try DocumentCoding.decode(Slide.self, from: Data(json.utf8))
+        let longest = SlideAction.autoAdvanceRange.upperBound
+        let expected: [SlideAction] = [
+            .autoAdvance(after: longest, then: .firstSlideOfItem), .stopAudio(fade: SlideAction.maxFade),
+            .clearLayer(.message),
+        ]
+        #expect(slide.actions == expected)
+    }
+
+    @Test("Thao tác nhanh: steps hay name sai kiểu vẫn đọc được, không bước")
+    func macroWrongFields() throws {
+        let id = fixedID(5).uuidString
+        let json = #"{"schemaVersion":1,"id":"\#(id)","name":17,"steps":{"type":"startTimer","slot":1}}"#
+        let macro = try JSONDecoder().decode(Macro.self, from: Data(json.utf8))
+        #expect(macro.id == fixedID(5))
+        #expect(macro.name.isEmpty)
+        #expect(macro.steps.isEmpty)
+    }
+
     @Test("Chuẩn hoá trang: tối đa 16, một tự sang trang, kẹp thời gian, bỏ giá trị không hữu hạn")
     func normalizeSlide() {
         let many = (0..<20).map { SlideAction.startTimer($0 % 4 + 1) }

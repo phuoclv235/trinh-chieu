@@ -303,11 +303,12 @@ public struct Macro: Sendable, Hashable, Codable, Identifiable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let raw = try container.decodeIfPresent([LossyAction].self, forKey: .steps) ?? []
+        // Trường `steps` sai kiểu: Thao tác nhanh rỗng, vẫn đọc được tên để người dùng sửa.
+        let raw = (try? container.decodeIfPresent([LossyAction].self, forKey: .steps)) ?? []
         self.init(
             schemaVersion: try container.decode(Int.self, forKey: .schemaVersion),
             id: try container.decode(UUID.self, forKey: .id),
-            name: try container.decodeIfPresent(String.self, forKey: .name) ?? "",
+            name: (try? container.decodeIfPresent(String.self, forKey: .name)) ?? "",
             steps: raw.compactMap(\.value))
     }
 
