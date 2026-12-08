@@ -66,7 +66,11 @@ struct MediaPanel: View {
             }
         }
         .background(Palette.bgPanel)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { panelWidth = $0 }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { width in
+            panelWidth = width
+        }
         .overlay {
             if isDropTargeted {
                 RoundedRectangle(cornerRadius: Metrics.radiusLarge)
