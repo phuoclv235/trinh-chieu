@@ -493,7 +493,9 @@ struct ZoomCaptionTests {
 
     @Test("20 hạt giống khung ngẫu nhiên xen lỗi mạng: không sập, không treo, mỗi dòng gửi tối đa một lần")
     func randomized() async throws {
-        let replies: [FakeZoom.Reply] = [.status(200), .status(200), .status(500), .failure, .status(429), .status(400)]
+        let replies: [FakeZoom.Reply] = [
+            .status(200), .status(200), .status(500), .failure, .status(429), .status(400),
+        ]
         for seed in 0..<20 {
             var random = SeededGenerator(state: UInt64(seed))
             let script = (0..<60).map { _ in replies.randomElement(using: &random) ?? .status(200) }
