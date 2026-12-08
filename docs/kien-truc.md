@@ -85,7 +85,7 @@ Mọi target  ← App
 
 `Scripture` dùng `CoreModel` vì `ScriptureReference` và chia trang trả về `Slide`. `LibraryIndex` dùng `Scripture` để lập chỉ mục câu. `LiveCaption` dùng `Scripture` để nhận địa chỉ câu trong lời nói (và `CoreModel`, `VietText`). `CaptionWeb` dùng `LiveCaption` (khung và dòng phụ đề) và `CoreModel`; không giữ tham chiếu tới `CaptionSession`. Không có phụ thuộc ngược.
 
-Đường mạng ra ngoài duy nhất của phần dịch là `URLSession` tới `api.anthropic.com` (`ClaudeTranslator`); chỉ gửi chữ của buổi nhóm và bảng thuật ngữ, khoá API chỉ nằm ở tiêu đề `x-api-key`.
+Đường mạng ra ngoài duy nhất của phần dịch là `URLSession` tới `api.anthropic.com` (`ClaudeTranslator`); chỉ gửi chữ của buổi nhóm và bảng thuật ngữ, khoá API chỉ nằm ở tiêu đề `x-api-key`. Phụ đề gốc của Zoom (`ZoomCaptionSender`, TP.6) thêm một đường tới `*.zoom.us` hoặc `*.zoomgov.com`, chỉ khi người trực đã dán mã API phụ đề của cuộc họp: thân yêu cầu chỉ có chữ phụ đề, mã chỉ giữ trong bộ nhớ.
 
 ## 4. Luồng và đồng thời
 
