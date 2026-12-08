@@ -109,6 +109,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-03 | Phuoc chọn "Chọn lớp cho từng mục" (mục clip trong chương trình) | PR: `PlanMediaItem.layer` tuỳ chọn (tệp cũ đọc được); bấm mục thì ghim media vào lớp, chữ giữ nguyên, đổi cảnh của mục; phím kế tiếp lần hai bỏ qua mục đã ghim; chuột phải mục "Chiếu ở lớp"; mục mới mặc định Clip |
 | 2026-12-08 | "Làm tiếp các chức năng" | Làm tiếp theo thứ tự lộ trình: T1.21 PR 2 (cột Danh sách phát) và phần âm thanh của PR 3, rồi TP.8 PR 2 |
 | 2026-12-08 | "B, xuất nhập" (chọn phương án B khi hỏi cách chuyển cấu hình sang máy mới) | TC.1 Xuất / Nhập cấu hình: tệp `.tccfg` mã hoá bằng mật khẩu (AES-256-GCM, khoá dẫn bằng PBKDF2-SHA256 600.000 vòng) gồm khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom và Cửa sổ phát, mẫu chữ; nhập thì xem trước mục ghi đè, chọn nhóm, tự sao lưu cấu hình hiện tại trước khi ghi. Khoá API vốn đã ở Keychain. Không làm đồng bộ iCloud Keychain, tự cập nhật Sparkle (Phuoc chưa chọn) |
+| 2026-12-08 | "làm cập nhật luôn" (chọn phương án C: CI ký, notarize, .dmg lên GitHub Releases, Sparkle báo "Có bản mới") | TU.1 Tự cập nhật, kéo sớm một phần giai đoạn 8. [Đặc tả](giai-doan-8/TU.1-tu-cap-nhat.md), hướng dẫn `docs/phat-hanh.md`. Không bao giờ kiểm hay cài khi đang trình chiếu; quay về bản trước không cần mạng; phát hành vẫn chỉ khi Phuoc gõ "Deploy" |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -145,7 +146,7 @@ Phần trăm là ước lượng theo số task đã merge so với phạm vi, k
 | 5. Remote | API, remote web, MIDI, OSC, Stream Deck | 0% | Kéo sớm: trang phụ đề điện thoại (TP.7). Gộp ĐC13, ĐC14 |
 | 6. Nhập nâng cao | PPTX, ProPresenter, EasyWorship, SongSelect, ChordPro | 0% | Gộp ĐC19 |
 | 7. AI | Chia trang, tìm theo nghĩa, dựng chương trình, gợi ý câu Kinh Thánh, dò lời hát, phụ đề | 15% | Kéo sớm: phiên dịch trực tiếp (TP.0 đến TP.7); theo nguyên tắc mới, phần AI còn lại làm trước các phần nâng cao của giai đoạn 2, 2b, 3. Gộp ĐC17 |
-| 8. Mở rộng và phát hành | Lớp web, kịch bản, tách tiến trình, ký, notarize, tự cập nhật | 0% | Ký Developer ID làm sớm ở TZ.2 |
+| 8. Mở rộng và phát hành | Lớp web, kịch bản, tách tiến trình, ký, notarize, tự cập nhật | 10% | Ký Developer ID làm sớm ở TZ.2; ký, notarize, tự cập nhật kéo sớm ở TU.1 (2026-12-08) |
 
 Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, camera và lõi âm thanh (3), remote (5), nhập nâng cao (6). Thứ tự giữa chúng không đổi.
 
@@ -172,6 +173,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [ ] **T1.16 Tối ưu CPU lúc đứng yên** (thuộc mảng TR) (đo được 12,8 đến 16,1%, ngân sách 3%). Mac, PR 1 đo tách phần, PR 2 sửa. **Lõi Linux xong #102** ( `SceneActivity.isStatic`, test 1.000 cảnh ngẫu nhiên); đo và gắn vào `FramePacer`, ô xem trước, giao diện là việc Mac. *Sẵn sàng:* [đặc tả](do-ben/T1.16-toi-uu-cpu-luc-dung-yen.md)
 - [ ] T1.11a Nghiệm thu MVP trên Mac mini M4, 3 màn, đầu ra 4K, có Zoom và Chrome; một buổi nhóm thật. *Chờ Phuoc ở hội trường*
 - [ ] **TC.1 Xuất / Nhập cấu hình** (Phuoc 2026-12-08, để chuyển sang Mac mini M4 và sao lưu): lõi `SettingsTransfer` (định dạng tệp mã hoá, so sánh xem trước, test tệp hỏng, sai mật khẩu) và menu Tệp "Xuất cấu hình…", "Nhập cấu hình…" dùng hộp thoại hệ thống. **Merge #148 2026-12-08**; chờ thử tay 9 bước trên Mac (danh sách trong PR)
+- [ ] **TU.1 Tự cập nhật** (Phuoc 2026-12-08, kéo sớm từ giai đoạn 8). [Đặc tả](giai-doan-8/TU.1-tu-cap-nhat.md). **PR 1** (thread "Thêm tự cập nhật cho app"): Sparkle 2.10.1 trong app (`App/TrinhChieu/Updates`, chặn khi đang trình chiếu, lưu và quay về bản trước), workflow `phat-hanh.yml` (chạy tay), `scripts/phat-hanh.sh`, `scripts/cai-khoa-phat-hanh.sh`, `docs/phat-hanh.md`. **Chờ Phuoc** cất khoá vào GitHub Secrets (`docs/phat-hanh.md` mục 2) và gửi khoá công khai Sparkle; PR 2 điền khoá, phát hành thử `0.9.0` khi Phuoc gõ "Deploy"
 - [ ] T1.13 Nhập Bản Hiệu Đính 2010. *Chờ tệp của Phuoc*
 
 ### 4.2 Dùng thường xuyên: Zoom hai chiều, bố cục LED, sửa khi đang chiếu (chặng 1b)
@@ -292,4 +294,5 @@ Không việc nào chặn chuỗi Linux.
 - [x] Đăng ký MacBook vào tài khoản nhà phát triển (Phuoc chạy 2026-12-02)
 - [ ] Một buổi ở hội trường với Mac mini M4 và màn LED (chặn T1.11a, T1.16)
 - [ ] Ba bản ghi âm 10 đến 15 phút và khoá API dùng thử (chặn TP.0 và nửa sau phiên dịch). Đã có 2 bản ngắn và khoá Gemini, Anthropic (2026-12-01); đủ để đo bước đầu
+- [ ] Cất khoá phát hành vào GitHub Secrets theo `docs/phat-hanh.md` mục 2 (khoảng 15 phút trên MacBook), gửi Claude dòng `TC_SPARKLE_PUBLIC_KEY` (chặn TU.1 PR 2)
 - [ ] Tệp Bản Hiệu Đính 2010 (chặn T1.13)

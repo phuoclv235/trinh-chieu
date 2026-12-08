@@ -11,6 +11,11 @@ packages:
     path: ../Packages/TrinhChieuCore
   TrinhChieuMedia:
     path: ../Packages/TrinhChieuMedia
+  # Tự cập nhật (TU.1). Thư viện đã duyệt ở docs/kien-truc.md mục 6. Giữ cùng bản với SPARKLE_VERSION trong
+  # scripts/phat-hanh.sh (công cụ ký sign_update).
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.10.1
 
 # Ký: mặc định ký cục bộ; có `App/Signing.xcconfig` (không đưa vào repo) thì ký bằng nhóm trong đó và bật camera ảo.
 configFiles:
@@ -80,6 +85,7 @@ targets:
         product: RenderEngine
       - package: TrinhChieuMedia
         product: MediaImport
+      - package: Sparkle
     scheme:
       testTargets:
         - TrinhChieuTests

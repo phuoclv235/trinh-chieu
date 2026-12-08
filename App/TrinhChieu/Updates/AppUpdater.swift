@@ -1,0 +1,151 @@
+import AppKit
+import Sparkle
+import os
+
+/// Tự cập nhật bằng Sparkle (TU.1): kiểm khi mở và mỗi 6 giờ, hỏi trước khi tải và cài, **không bao giờ** kiểm hay
+/// khởi động lại để cài khi đang trình chiếu (``UpdateGate``). Lưu bản đang chạy làm bản trước ngay trước khi cài.
+///
+/// Mọi lỗi của Sparkle (mất mạng, GitHub chậm, chữ ký sai) chỉ hiện trong hộp thoại của Sparkle khi bạn tự bấm kiểm,
+/// không ảnh hưởng phần còn lại của Hệ thống.
+@MainActor @Observable final class AppUpdater: NSObject, SPUUpdaterDelegate {
+    static let releasesPage = URL(string: "https://github.com/phuoclv235/trinh-chieu/releases")
+
+    private(set) var availability: UpdateGate.Availability = .disabled(reason: "Đang khởi động.")
+    private(set) var previous: PreviousVersion.Info?
+
+    @ObservationIgnored private var controller: SPUStandardUpdaterController?
+    @ObservationIgnored private var activity: @MainActor () -> UpdateGate.Activity = { .idle }
+    @ObservationIgnored private var postponeTask: Task<Void, Never>?
+    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "Update")
+
+    /// Phiên bản đang chạy, dạng "0.9.0 (412)".
+    var currentVersion: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
+    }
+
+    /// Gọi một lần khi cửa sổ chính hiện. `activity` cho biết những gì đang chạy để chặn cập nhật khi trình chiếu.
+    func start(activity: @escaping @MainActor () -> UpdateGate.Activity) {
+        guard controller == nil else { return }
+        self.activity = activity
+        previous = PreviousVersion.saved()
+        let info = Bundle.main.infoDictionary ?? [:]
+        availability = UpdateGate.availability(
+            channel: info["TCUpdateChannel"] as? String, publicKey: info["SUPublicEDKey"] as? String,
+            feedURL: info["SUFeedURL"] as? String)
+        guard availability == .enabled else { return }
+        let controller = SPUStandardUpdaterController(
+            startingUpdater: false, updaterDelegate: self, userDriverDelegate: nil)
+        self.controller = controller
+        do {
+            try controller.updater.start()
+        } catch {
+            availability = .disabled(reason: "Bộ cập nhật không khởi động được.")
+            logger.error("Sparkle không khởi động: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// Bấm "Kiểm tra cập nhật…". Đang trình chiếu thì báo lý do, không mở hộp thoại Sparkle.
+    func checkForUpdates() {
+        if case .disabled(let reason) = availability {
+            Self.inform("Không kiểm tra cập nhật được", reason)
+            return
+        }
+        if case .blocked(let reasons) = UpdateGate.verdict(activity()) {
+            Self.inform(
+                "Đang trình chiếu",
+                "Hệ thống chỉ kiểm và cài bản mới khi không có gì đang phát.\n\n" + reasons.joined(separator: "\n")
+                    + "\n\nHãy thử lại sau buổi nhóm.")
+            return
+        }
+        controller?.checkForUpdates(nil)
+    }
+
+    /// Bấm "Quay về bản …". Hỏi lại trước khi thoát.
+    func restorePrevious() {
+        guard let previous = PreviousVersion.saved() else {
+            Self.inform("Chưa có bản trước", "Bản trước được lưu tự động lần đầu Hệ thống cài bản mới.")
+            return
+        }
+        if case .blocked(let reasons) = UpdateGate.verdict(activity()) {
+            let text = "Hãy quay về bản trước sau buổi nhóm.\n\n" + reasons.joined(separator: "\n")
+            Self.inform("Đang trình chiếu", text)
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = "Quay về bản \(previous.version) (\(previous.build))?"
+        alert.informativeText =
+            "Hệ thống sẽ thoát, thay bản \(currentVersion) bằng bản trước rồi mở lại. Thư viện, cài đặt và khoá "
+            + "API giữ nguyên. Nếu bản mới đã chuyển đổi tệp sang định dạng mới, bản cũ của tệp nằm cạnh tệp đó "
+            + "với đuôi .bak.\n\nLần kiểm sau, bản mới sẽ được đề nghị lại: bấm \"Bỏ qua bản này\" nếu muốn ở lại "
+            + "bản trước."
+        alert.addButton(withTitle: "Quay về bản trước")
+        alert.addButton(withTitle: "Huỷ")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            try PreviousVersion.restore(previous)
+        } catch {
+            logger.error("Không quay về bản trước: \(error.localizedDescription, privacy: .public)")
+            Self.inform("Không quay về bản trước được", "Hãy tải bản cũ ở trang Mọi bản phát hành.")
+        }
+    }
+
+    func openReleasesPage() {
+        guard let page = Self.releasesPage else { return }
+        NSWorkspace.shared.open(page)
+    }
+
+    private static func inform(_ title: String, _ text: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        alert.addButton(withTitle: "Đóng")
+        alert.runModal()
+    }
+
+    // MARK: - SPUUpdaterDelegate (Sparkle gọi trên luồng chính)
+
+    /// Kiểm tự động khi đang trình chiếu thì bỏ lượt này; Sparkle thử lại ở lượt hẹn sau.
+    func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
+        if case .blocked(let reasons) = UpdateGate.verdict(activity()) {
+            throw NSError(
+                domain: "TrinhChieu.Update", code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "Đang trình chiếu. " + reasons.joined(separator: " ")])
+        }
+    }
+
+    /// Lưu bản đang chạy làm bản trước. Lỗi chép không chặn việc cài (chỉ mất đường quay về lần này).
+    func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {
+        do {
+            try PreviousVersion.save()
+        } catch {
+            logger.error("Không lưu được bản trước: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// Bắt đầu trình chiếu giữa lúc Sparkle sắp khởi động lại để cài: hoãn tới khi hết trình chiếu.
+    func updater(
+        _ updater: SPUUpdater, shouldPostponeRelaunchForUpdate item: SUAppcastItem,
+        untilInvokingBlock installHandler: @escaping () -> Void
+    ) -> Bool {
+        guard !UpdateGate.verdict(activity()).isAllowed else { return false }
+        logger.info("Hoãn cài bản mới tới khi hết trình chiếu")
+        let handler = UncheckedHandler(run: installHandler)
+        postponeTask?.cancel()
+        postponeTask = Task { @MainActor [weak self] in
+            while let self, !Task.isCancelled, !UpdateGate.verdict(self.activity()).isAllowed {
+                try? await Task.sleep(for: .seconds(5))
+            }
+            guard !Task.isCancelled else { return }
+            handler.run()
+        }
+        return true
+    }
+}
+
+/// Sparkle gọi khối cài trên luồng chính; bọc lại để mang qua `Task` (Swift 6).
+private struct UncheckedHandler: @unchecked Sendable {
+    let run: () -> Void
+}
