@@ -396,7 +396,11 @@ struct CaptionSessionTests {
 
     @Test("Dồn ứ qua một lần đổi trang: không gộp câu khác bối cảnh trang (TP.8)")
     func backlogKeepsSlides() async {
-        let harness = SessionHarness { $0.maxConcurrentTranslations = 1 }
+        // Chỉ xét gộp câu: tắt dịch sẵn dòng của trang (TP.8 lớp 2) để danh sách yêu cầu chỉ có câu nói.
+        let harness = SessionHarness {
+            $0.maxConcurrentTranslations = 1
+            $0.usePreparedLines = false
+        }
         let first = SlideContext(current: ["Ân điển của Đức Chúa Trời"], language: .vietnamese, revision: 1)
         let second = SlideContext(current: ["Đức tin và việc làm"], language: .vietnamese, revision: 2)
         await harness.translator.set(.hold, for: "Câu một")
