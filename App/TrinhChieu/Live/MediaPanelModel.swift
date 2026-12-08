@@ -134,3 +134,144 @@ enum SearchFold {
             .lowercased()
     }
 }
+
+/// Phần đang chọn ở cột Danh sách phát của khung Media (T1.21): Tất cả, Bảng bấm nhanh, hay một danh sách phát.
+enum MediaListSelection: Hashable, Sendable {
+    case all
+    case quick
+    case playlist(UUID)
+
+    /// Giá trị lưu trong `@AppStorage`: rỗng, `quick`, hay mã danh sách.
+    init(raw: String) {
+        if raw == "quick" {
+            self = .quick
+        } else if let id = UUID(uuidString: raw) {
+            self = .playlist(id)
+        } else {
+            self = .all
+        }
+    }
+
+    var raw: String {
+        switch self {
+        case .all: return ""
+        case .quick: return "quick"
+        case .playlist(let id): return id.uuidString
+        }
+    }
+
+    var playlistID: UUID? {
+        if case .playlist(let id) = self { return id }
+        return nil
+    }
+}
+
+extension MediaTarget {
+    /// Lớp đích theo lớp mặc định của danh sách phát; Âm thanh và "Theo công tắc" thì `nil`.
+    init?(playlistLayer: PlaylistLayer?) {
+        switch playlistLayer {
+        case .background: self = .background
+        case .clip: self = .clip
+        case .overlay: self = .overlay
+        case .audio, nil: return nil
+        }
+    }
+}
+
+/// Quy tắc thuần của cột Danh sách phát (T1.21), test được.
+enum MediaPlaylistRules {
+    /// Lọc các mục của danh sách theo bộ lọc loại và chữ tìm, **giữ thứ tự của danh sách** (khác "Tất cả" sắp theo
+    /// tên). Mục không còn trong thư viện chỉ hiện khi không tìm chữ và bộ lọc là Tất cả, để bạn bỏ nó khỏi danh sách.
+    static func filter(
+        _ items: [MediaID], media: [MediaID: MediaAssetInfo], filter: MediaFilter, query: String
+    ) -> [MediaPlaylistRow] {
+        let needle = SearchFold.fold(query)
+        return items.compactMap { id in
+            guard let info = media[id] else {
+                return needle.isEmpty && filter == .all ? .removed(id) : nil
+            }
+            guard filter.includes(info.kind) else { return nil }
+            guard needle.isEmpty || SearchFold.fold(info.originalName).contains(needle) else { return nil }
+            return .media(info)
+        }
+    }
+
+    /// Hàng chờ âm thanh khi bấm `start` trong một danh sách phát (T1.21 PR 3, dùng lại hàng chờ của T1.18):
+    ///
+    /// - Theo từng media: `nil` (phát một bản như bấm ngoài danh sách).
+    /// - Phát tiếp mục kế: các bản phát được sau `start`, không lặp.
+    /// - Lặp cả danh sách: các bản sau `start` rồi các bản trước nó, bật lặp; hết bản nào thì bản đó xuống cuối hàng
+    ///   chờ (`advanceAudio`), nên cả danh sách quay vòng.
+    ///
+    /// Bản không phát được (thiếu tệp, đã xoá, không phải âm thanh) bị bỏ qua, không dừng cả danh sách. `start`
+    /// không có trong danh sách: `nil`.
+    static func audioQueue(
+        _ playlist: MediaPlaylist, start: MediaID, isPlayable: (MediaID) -> Bool
+    ) -> (loop: Bool, queue: [MediaID])? {
+        guard playlist.endBehavior != .perMedia, let index = playlist.items.firstIndex(of: start) else { return nil }
+        let after = playlist.items[(index + 1)...].filter(isPlayable)
+        switch playlist.endBehavior {
+        case .perMedia:
+            return nil
+        case .playNext:
+            return (false, Array(after.prefix(ShowState.maxAudioQueue)))
+        case .loopAll:
+            let before = playlist.items[..<index].filter(isPlayable)
+            return (true, Array((after + before).prefix(ShowState.maxAudioQueue)))
+        }
+    }
+
+    /// Vị trí chèn khi thả các mục `dragged` lên mục `target` của danh sách: trước `target` nếu kéo từ dưới lên, sau
+    /// `target` nếu kéo từ trên xuống (như Finder). `target` không có trong danh sách: cuối danh sách.
+    static func dropIndex(of dragged: [MediaID], onto target: MediaID, in items: [MediaID]) -> Int {
+        guard let targetIndex = items.firstIndex(of: target) else { return items.count }
+        let from = dragged.compactMap { items.firstIndex(of: $0) }.min()
+        if let from, from < targetIndex {
+            return targetIndex + 1
+        }
+        return targetIndex
+    }
+
+    /// Tên các nhóm rỗng cũ (T1.17, lưu trong cài đặt máy) cần tạo thành danh sách phát: tên gọn, bỏ trùng (không
+    /// phân biệt hoa thường), bỏ tên đã có danh sách. Giữ thứ tự cũ.
+    static func legacyGroupsToCreate(_ names: [String], existing: Set<String>) -> [String] {
+        var seen = existing
+        return names.compactMap { MediaPlaylist.normalizedName($0) }.filter { seen.insert($0.lowercased()).inserted }
+    }
+
+    /// Nhãn lớp mặc định ngắn ở dòng danh sách.
+    static func layerLabel(_ layer: PlaylistLayer?) -> String? {
+        switch layer {
+        case .background: return "Nền"
+        case .clip: return "Clip"
+        case .overlay: return "Lớp phủ"
+        case .audio: return "Âm thanh"
+        case nil: return nil
+        }
+    }
+
+    /// Bề rộng cột Danh sách phát: 176, khung Media hẹp (cửa sổ dưới 1500) thì 132; thu gọn thì 30.
+    static func columnWidth(panelWidth: CGFloat, folded: Bool) -> CGFloat {
+        if folded { return 30 }
+        return panelWidth >= 640 ? 176 : 132
+    }
+}
+
+/// Một ô trong lưới của danh sách phát.
+enum MediaPlaylistRow: Hashable, Identifiable {
+    case media(MediaAssetInfo)
+    /// Media đã xoá khỏi thư viện: giữ chỗ (khôi phục media thì hiện lại).
+    case removed(MediaID)
+
+    var id: MediaID {
+        switch self {
+        case .media(let info): return info.id
+        case .removed(let id): return id
+        }
+    }
+
+    var info: MediaAssetInfo? {
+        if case .media(let info) = self { return info }
+        return nil
+    }
+}
