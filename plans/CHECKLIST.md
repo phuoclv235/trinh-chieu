@@ -109,6 +109,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-03 | Phuoc chọn "Chọn lớp cho từng mục" (mục clip trong chương trình) | PR: `PlanMediaItem.layer` tuỳ chọn (tệp cũ đọc được); bấm mục thì ghim media vào lớp, chữ giữ nguyên, đổi cảnh của mục; phím kế tiếp lần hai bỏ qua mục đã ghim; chuột phải mục "Chiếu ở lớp"; mục mới mặc định Clip |
 | 2026-12-08 | "Làm tiếp các chức năng" | Làm tiếp theo thứ tự lộ trình: T1.21 PR 2 (cột Danh sách phát) và phần âm thanh của PR 3, rồi TP.8 PR 2 |
 | 2026-12-08 | "B, xuất nhập" (chọn phương án B khi hỏi cách chuyển cấu hình sang máy mới) | TC.1 Xuất / Nhập cấu hình: tệp `.tccfg` mã hoá bằng mật khẩu (AES-256-GCM, khoá dẫn bằng PBKDF2-SHA256 600.000 vòng) gồm khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom và Cửa sổ phát, mẫu chữ; nhập thì xem trước mục ghi đè, chọn nhóm, tự sao lưu cấu hình hiện tại trước khi ghi. Khoá API vốn đã ở Keychain. Không làm đồng bộ iCloud Keychain, tự cập nhật Sparkle (Phuoc chưa chọn) |
+| 2026-12-08 | "App này đang ở trạng thái Public github, hãy đảm bảo không có thông tin nào bị rò rỉ mất an toàn" | Rà soát mã và toàn bộ lịch sử: không lộ khoá hay tệp bí mật; lộ email công việc trong 47 commit. CI chỉ còn quyền đọc. Kết quả và quy tắc cho mọi PR: `docs/bao-mat-repo-cong-khai.md` |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -293,3 +294,4 @@ Không việc nào chặn chuỗi Linux.
 - [ ] Một buổi ở hội trường với Mac mini M4 và màn LED (chặn T1.11a, T1.16)
 - [ ] Ba bản ghi âm 10 đến 15 phút và khoá API dùng thử (chặn TP.0 và nửa sau phiên dịch). Đã có 2 bản ngắn và khoá Gemini, Anthropic (2026-12-01); đủ để đo bước đầu
 - [ ] Tệp Bản Hiệu Đính 2010 (chặn T1.13)
+- [ ] Bật các cài đặt bảo mật GitHub và đổi email commit trên máy Mac sang email ẩn (`docs/bao-mat-repo-cong-khai.md` mục 3, 4). Không chặn task nào

@@ -15,6 +15,10 @@ on:
         description: Số lệnh mỗi hạt giống
         default: "5000"
 
+# Mã thông báo của CI chỉ được đọc mã (repo công khai, rà soát 2026-12-08): không workflow nào cần ghi.
+permissions:
+  contents: read
+
 concurrency:
   group: fuzz-dem
   cancel-in-progress: false
