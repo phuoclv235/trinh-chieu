@@ -183,6 +183,7 @@ public struct InputRef: Sendable, Hashable, Codable {
 | Blackmagic DeckLink SDK | Card capture, SDI | Có điều kiện | 3 |
 | swift-protobuf | Đọc ProPresenter 7 | Apache 2.0 | 6 |
 | WhisperKit hoặc tương đương | Nhận dạng giọng nói trên máy | MIT | 7 |
+| Zoom Meeting SDK cho macOS (**Phuoc duyệt 2026-12-03**; trước khi bản thử TZ.5 kết luận chỉ được dùng trong bản thử) | Nhận hình từng người dự và màn chia sẻ của Zoom thành Nguồn vào. Chỉ tiến trình phụ "Cầu nối Zoom" được liên kết; ứng dụng chính không nạp. Không đưa tệp SDK vào repo | Mã đóng của Zoom, miễn phí, theo điều khoản của Zoom; chỉ vào phòng thuộc tài khoản đã đăng ký ứng dụng; phải cập nhật định kỳ | 4 (TZ.5 đến TZ.9, `plans/giai-doan-1b/TZ.5-tach-luong-zoom-meeting-sdk.md`) |
 
 Công cụ phát triển (không đóng gói vào sản phẩm): **XcodeGen** để sinh dự án Xcode từ `App/project.yml`, cài bằng Homebrew trên máy Mac. **Phuoc đã cho phép ngày 2026-11-26.**
 

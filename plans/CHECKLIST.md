@@ -1,6 +1,6 @@
 # Checklist dự án: yêu cầu của Phuoc, lộ trình, việc đang chờ
 
-Cập nhật: 2026-12-01. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
+Cập nhật: 2026-12-03. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
 
 **Quy tắc cập nhật:** mỗi PR làm xong, mở mới hoặc đổi thứ tự một task phải sửa tệp này trong cùng PR. Mỗi yêu cầu mới của Phuoc được chép **nguyên văn kèm ngày** vào mục 1 ngay trong lượt nhận. Phần lập luận và đặc tả vẫn ở `plans/giai-doan-0-1/`, `plans/giai-doan-1b/`, `docs/doi-chieu-tinh-nang.md`; khi lệch nhau về thứ tự hoặc trạng thái thì tệp này đúng.
 
@@ -107,6 +107,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-03 | "Chưa có cho tick chọn scene hiện trên giao diện nên bị dài và rối" | Nút tick "Chọn cảnh" (có từ #122) nằm ở mép phải dòng tiêu đề Cảnh nên bị cắt mất khi cột phải tràn; #134 sửa cột tràn, nút có thêm biểu tượng tick cho dễ thấy. Dải Cảnh là chỗ duy nhất liệt kê cảnh ở màn Trực tiếp |
 | 2026-12-03 | "Chưa thấy template text" | Mẫu chữ (#119) chỉ hiện ở cuối thẻ Chữ khi đã chọn một ô chữ trong Soạn thảo. Cùng PR #134: đưa lên đầu thẻ Chữ; thêm menu "Mẫu chữ" ở đầu trình soạn (cạnh tên bài) và khi chuột phải tiêu đề lưới trang ở màn Trực tiếp, áp cho lời của cả bài |
 | 2026-12-03 | Phuoc chọn "Chọn lớp cho từng mục" (mục clip trong chương trình) | PR: `PlanMediaItem.layer` tuỳ chọn (tệp cũ đọc được); bấm mục thì ghim media vào lớp, chữ giữ nguyên, đổi cảnh của mục; phím kế tiếp lần hai bỏ qua mục đã ghim; chuột phải mục "Chiếu ở lớp"; mục mới mặc định Clip |
+| 2026-12-03 | "Zoom có cách nào tách luồng nhận của từng participants, hoặc tách nhận màn share screen và gallery riêng ko"; rồi chọn hướng: "Zoom sdk" | Kế hoạch `plans/giai-doan-1b/TZ.5-tach-luong-zoom-meeting-sdk.md` (**Phuoc duyệt phương án B 2026-12-03**, làm sau sự kiện): Hệ thống vào phòng như một người dự phụ chỉ để nhận, SDK chạy trong tiến trình riêng "Cầu nối Zoom"; nguồn Người nói, Chia sẻ, Khe 1 đến 4; chụp cửa sổ (TZ.3) giữ làm đường lùi. Task TZ.5 (bản thử, cổng) đến TZ.9. Giới hạn đã kiểm: chỉ phòng thuộc tài khoản Zoom đã đăng ký ứng dụng; mọi người thấy báo đang ghi |
 | 2026-12-08 | "Làm tiếp các chức năng" | Làm tiếp theo thứ tự lộ trình: T1.21 PR 2 (cột Danh sách phát) và phần âm thanh của PR 3, rồi TP.8 PR 2 |
 | 2026-12-08 | "B, xuất nhập" (chọn phương án B khi hỏi cách chuyển cấu hình sang máy mới) | TC.1 Xuất / Nhập cấu hình: tệp `.tccfg` mã hoá bằng mật khẩu (AES-256-GCM, khoá dẫn bằng PBKDF2-SHA256 600.000 vòng) gồm khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom và Cửa sổ phát, mẫu chữ; nhập thì xem trước mục ghi đè, chọn nhóm, tự sao lưu cấu hình hiện tại trước khi ghi. Khoá API vốn đã ở Keychain. Không làm đồng bộ iCloud Keychain, tự cập nhật Sparkle (Phuoc chưa chọn) |
 
@@ -195,6 +196,12 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [x] T1.14 PR 1 Mẫu Cửa sổ Soạn thảo (#45); T1.14a Lõi bản nháp (#53)
 - [ ] T1.14 PR 2, PR 3 Cửa sổ Soạn thảo riêng, sửa nháp rồi Áp dụng. Mac. *Chờ Phuoc duyệt mẫu ở #45 nếu chưa; đặc tả đã có*
 - [ ] TZ.2 Camera ảo. Mac. PR 1 đầu ra bề mặt đã merge (#89). **PR 2 tiện ích camera, cài đặt, ký** (#92): đã cài thật và thử với Zoom 2026-12-02 (Zoom hiện lời bài hát, `→` đổi trang khoảng 0,4 giây, thoát thì khung chờ, mở lại tự nối, chạy cùng Cửa sổ phát). Thêm trạng thái Cần mở lại và tự mở lại luồng nhận kẹt. Còn Phuoc thử tay: tiếng một lần, camera thứ hai, gỡ; đo 10 phút với Zoom (tiêu chí 4); bản Developer ID chỉ khi "Deploy"
+- [ ] **Tách luồng Zoom bằng Meeting SDK** (Phuoc 2026-12-03): hình từng người dự và màn chia sẻ thành Nguồn vào riêng, chọn ai lên LED. [Kế hoạch và đặc tả](giai-doan-1b/TZ.5-tach-luong-zoom-meeting-sdk.md). **Phuoc duyệt phương án B 2026-12-03**; làm sau sự kiện 3/12
+  - [ ] TZ.5 Bản thử Meeting SDK trên Mac (cổng, 2 ngày): trả lời 7 câu chưa rõ (quyền raw data theo gói Zoom của Phuoc, cỡ hình và số luồng, tiếng không phát ra loa, chạy trong tiến trình phụ, ký). *Cần Phuoc đăng ký ứng dụng trên Zoom Marketplace (mục 6 của kế hoạch) và báo gói Zoom đang dùng*
+  - [ ] TZ.6 Lõi luồng Zoom (Linux, 2 ngày): người dự, khe, người nói có quán tính, kế hoạch đăng ký luồng. Sau TZ.5
+  - [ ] TZ.7 Cầu nối Zoom và nguồn khung (Mac, 5 đến 6 ngày, hai PR). Sau TZ.6 và TZ.4 PR 2
+  - [ ] TZ.8 Giao diện chọn người lên LED trong ô Zoom của T1.20, Cài đặt Zoom (mẫu 1 ngày, code 3 đến 4 ngày). *Cần mẫu `design/` được Phuoc duyệt*
+  - [ ] TZ.9 Tiếng từng người vào phiên dịch (3 ngày). Chỉ làm nếu bản thử cho thấy lấy được tiếng mà không phát ra loa
 
 ### 4.3 Dùng thường xuyên: dòng chảy buổi nhóm (chặng 1c, từ đối chiếu tính năng)
 
@@ -276,6 +283,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 | 8 | Cỡ chữ trang phụ đề điện thoại | 20 px mặc định, 32 px cỡ lớn, người xem tự đổi | Giả định, đổi một hằng số |
 | 11 | Khi phát hết (T1.19): những chỗ tôi tự chọn | Clip nội dung (có tiếng, hoặc dài hơn 90 giây) mặc định Dừng ở khung cuối, không phải Trả lớp; video không tiếng tới 90 giây mặc định Lặp; media nhập trước đây giữ hành vi cũ. Tệp hỏng không kích hoạt "Phát tiếp…" hay "Trả lớp", chỉ Vòng trước giờ nhóm đi tiếp sau 8 giây. Clip ghim không bao giờ tự đổi trang. Để sau: Lặp N lần, chạy Thao tác nhanh khi hết. Không làm: "media kế trong danh sách" | Giả định, đổi được bằng hằng số; thêm chế độ sau không đổi định dạng tệp |
 | 12 | Danh sách phát Media (T1.21) lưu ở đâu | Trong thư viện, mỗi danh sách một tệp `media-playlists/<mã>.json` (thư viện là thư mục JSON), đi theo thư viện sang máy khác; không lưu trong cài đặt máy. Nhóm cũ tự chuyển, không cần `.bak` (chỉ tạo tệp mới) | Đã làm (#136) |
+| 13 | Tách luồng Zoom (TZ.5 đến TZ.9): những chỗ tôi tự chọn | Người dự phụ chỉ nhận, ứng dụng Zoom vẫn lo tiếng và chiều gửi; SDK chạy trong tiến trình riêng; 4 khe, tối đa 4 luồng 720p; người nói đổi sau 1,5 giây; khe mất người giữ khung cuối 5 giây rồi trống; gán khe lưu ở cài đặt máy, không vào tệp chương trình; phòng của tài khoản khác dùng chụp cửa sổ | Giả định trong kế hoạch Phuoc đã duyệt 2026-12-03; con số sửa theo số đo TZ.5 |
 
 ## 7. Việc đang chờ Phuoc
 
@@ -293,3 +301,4 @@ Không việc nào chặn chuỗi Linux.
 - [ ] Một buổi ở hội trường với Mac mini M4 và màn LED (chặn T1.11a, T1.16)
 - [ ] Ba bản ghi âm 10 đến 15 phút và khoá API dùng thử (chặn TP.0 và nửa sau phiên dịch). Đã có 2 bản ngắn và khoá Gemini, Anthropic (2026-12-01); đủ để đo bước đầu
 - [ ] Tệp Bản Hiệu Đính 2010 (chặn T1.13)
+- [ ] Đăng ký ứng dụng trên Zoom Marketplace theo mục 6 của kế hoạch và báo gói Zoom đang dùng (chặn TZ.5)
