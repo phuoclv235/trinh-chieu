@@ -96,6 +96,8 @@ extension AppEnvironment {
     // MARK: - Sửa
 
     private func editPlan(_ actionName: String, _ change: (inout ServicePlan) -> Void) {
+        // Bước hoàn tác gần nhất là sửa chương trình: ⌘Z không còn khôi phục danh sách phát đã xoá trước đó.
+        playlistUndo = nil
         if planEditing.editor == nil {
             createPlan()
         }
