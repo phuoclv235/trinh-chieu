@@ -436,7 +436,7 @@ struct SettingsTransferCommands: Commands {
     }
 
     /// Bản xem trước: mỗi nhóm một ô tick kèm từng dòng sẽ đổi. Nhóm không đổi gì thì tắt sẵn.
-    private func askGroups(_ preview: ImportPreview) async -> Set<SettingsGroup>? {
+    private func askGroups(_ preview: ImportPreview) async -> Set<SettingsTransfer.SettingsGroup>? {
         let alert = NSAlert()
         let bundle = preview.bundle
         let when = bundle.createdAt.formatted(date: .abbreviated, time: .shortened)
@@ -447,7 +447,7 @@ struct SettingsTransferCommands: Commands {
             + (environment.isShowingOnProgram ? " Đang chiếu: thay đổi có hiệu lực ngay." : "")
         alert.addButton(withTitle: "Ghi đè các mục đã chọn")
         alert.addButton(withTitle: "Huỷ")
-        var boxes: [(SettingsGroup, NSButton)] = []
+        var boxes: [(SettingsTransfer.SettingsGroup, NSButton)] = []
         var rows: [(NSView, CGFloat)] = []
         for group in preview.groups {
             let changes = preview.changes(in: group)
@@ -514,7 +514,7 @@ struct SettingsTransferCommands: Commands {
 
     /// Xếp các ô từ trên xuống, mỗi ô kèm lề trái; ô chữ và ô nhập kéo hết bề rộng.
     private static func column(_ rows: [(NSView, CGFloat)], width: CGFloat) -> NSView {
-        let container = FlippedView()
+        let container = TransferColumnView()
         var y: CGFloat = 0
         for (view, indent) in rows {
             let fullWidth = width - indent
@@ -555,6 +555,6 @@ struct SettingsTransferCommands: Commands {
 }
 
 /// Gốc toạ độ ở góc trên: các dòng xếp từ trên xuống, trong khung cuộn cũng bắt đầu ở đầu.
-private final class FlippedView: NSView {
+private final class TransferColumnView: NSView {
     override var isFlipped: Bool { true }
 }
