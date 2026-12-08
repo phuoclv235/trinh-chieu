@@ -1,0 +1,78 @@
+# Phát hành và tự cập nhật
+
+Từ TU.1 (2026-12-08). Đặc tả: `plans/giai-doan-8/TU.1-tu-cap-nhat.md`.
+
+## 1. Cách chạy
+
+- Phát hành chỉ khi Phuoc gõ **"Deploy"** (CLAUDE.md mục 3). Claude chạy workflow `phat-hanh` trên nhánh `main` với ô `phien_ban` (dạng `1.2.3`, lớn hơn bản trước). Tự chạy tay: GitHub › Actions › phat-hanh › Run workflow.
+- Khoảng 15 đến 30 phút (phần lâu nhất là hai lần notarize). Kết quả: bản phát hành `v<phiên bản>` ở trang [Releases](https://github.com/phuoclv235/trinh-chieu/releases) gồm `TrinhChieu-<phiên bản>.dmg` và `appcast.xml`.
+- Máy đã cài bản phát hành tự thấy bản mới trong vòng 6 giờ, hoặc ngay khi bấm **TrinhChieu › Kiểm tra cập nhật…**, nhưng **chỉ khi không trình chiếu** (đầu ra chính không có nội dung, phiên dịch tắt, camera ảo không bị phần mềm họp dùng).
+- Lần cài đầu trên một máy: tải `.dmg` ở trang Releases, kéo TrinhChieu vào Applications (thay bản cũ). Từ đó về sau là tự cập nhật.
+- Quay về bản trước: **TrinhChieu › Quay về bản …** (có sau lần cập nhật đầu). Không có mạng vẫn chạy được. Mọi bản cũ hơn: **Mọi bản phát hành…**.
+
+Bản dựng tại máy (`scripts/cai-app.sh`, Xcode) không tự cập nhật và vẫn cập nhật bằng `cai-app.sh` như trước. Nên dùng bản phát hành trên Mac mini chạy buổi nhóm, bản dựng tại máy trên MacBook phát triển.
+
+### Keychain lần đầu chuyển sang bản phát hành
+
+Bản dựng tại máy ký bằng chứng chỉ Apple Development; bản phát hành ký bằng Developer ID. Lần đầu mở bản phát hành trên một máy từng dùng bản dựng tại máy, macOS hỏi một lần cho mỗi khoá API: "TrinhChieu muốn dùng thông tin bí mật…". Gõ mật khẩu máy và bấm **Luôn cho phép**. Từ đó các bản phát hành sau không hỏi nữa (cùng chứng chỉ). Nếu lỡ bấm Từ chối: mở lại Hệ thống, hoặc dùng Tệp › Nhập cấu hình… với tệp đã xuất.
+
+## 2. Việc một lần của Phuoc: cất khoá vào GitHub Secrets
+
+Làm trên MacBook (máy đã cài chứng chỉ Developer ID). Khoảng 15 phút. Mọi khoá đi thẳng từ máy của bạn vào GitHub Secrets, không qua Claude, không nằm trong repo (repo công khai).
+
+**Bước 1. Cài và đăng nhập `gh`** (công cụ dòng lệnh của GitHub), nếu chưa có. Trong Terminal:
+
+```
+brew install gh
+gh auth login
+```
+
+Chọn GitHub.com › HTTPS › Login with a web browser, dán mã vào trang mở ra.
+
+**Bước 2. Xuất chứng chỉ Developer ID ra tệp .p12.**
+
+1. Mở **Keychain Access** (Truy cập Chuỗi khoá) › chuỗi khoá **login** › thẻ **My Certificates** (Chứng chỉ của tôi).
+2. Chuột phải dòng **Developer ID Application: … (E79BN6L7M2)** › **Export…** (Xuất…).
+3. Định dạng **Personal Information Exchange (.p12)**, lưu ra Desktop, đặt một mật khẩu mới (ghi nhớ, dùng ở bước 5).
+
+**Bước 3. Tạo hai hồ sơ cấp phép Developer ID** (cần vì ứng dụng cài camera ảo).
+
+1. Vào [developer.apple.com › Profiles](https://developer.apple.com/account/resources/profiles/list), bấm **+**.
+2. Mục **Distribution** chọn **Developer ID** › Continue.
+3. Profile Type: **Mac**. App ID: chọn **app.trinhchieu.TrinhChieu** › Continue. Chọn chứng chỉ Developer ID Application › Continue. Tên: `TrinhChieu Developer ID` › Generate › **Download**. Bấm đúp tệp vừa tải.
+4. Lặp lại cho App ID **app.trinhchieu.TrinhChieu.Camera**, tên `TrinhChieu Camera Developer ID`.
+
+Nếu ô App ID không có hai mã trên: báo Claude (mã gói được Xcode tạo khi dựng lần đầu bằng tài khoản của bạn).
+
+**Bước 4. Tạo mật khẩu ứng dụng cho notarize.** Vào [account.apple.com](https://account.apple.com) › Đăng nhập và Bảo mật › **Mật khẩu dành riêng cho ứng dụng** › tạo mới, đặt tên `TrinhChieu notarize`, chép chuỗi `xxxx-xxxx-xxxx-xxxx`.
+
+**Bước 5. Chạy script cất khoá.** Trong Terminal, ở thư mục dự án:
+
+```
+cd /Volumes/DATA/Projects/Claude/TrinhChieu
+git pull
+scripts/cai-khoa-phat-hanh.sh
+```
+
+Script hỏi: tệp .p12 (kéo thả tệp vào cửa sổ Terminal), mật khẩu .p12, Apple ID, mật khẩu ứng dụng. Chữ gõ mật khẩu không hiện ra là bình thường. Script tự kiểm từng thứ, tự tìm hai hồ sơ ở bước 3, tạo khoá ký cập nhật Sparkle (lưu trong Keychain của máy, macOS có thể hỏi quyền: bấm Cho phép), rồi cất 8 khoá vào GitHub Secrets.
+
+**Bước 6. Gửi Claude dòng cuối** script in ra, dạng `TC_SPARKLE_PUBLIC_KEY = …`. Đây là khoá công khai, gửi được. Claude điền vào repo rồi chờ bạn gõ "Deploy" để phát hành bản đầu.
+
+Sau đó có thể xoá tệp .p12 trên Desktop.
+
+### Danh sách GitHub Secrets
+
+| Tên | Nội dung |
+| --- | --- |
+| `MACOS_CERT_P12`, `MACOS_CERT_PASSWORD` | Chứng chỉ Developer ID Application (base64) và mật khẩu tệp |
+| `MACOS_PROFILE_APP`, `MACOS_PROFILE_CAMERA` | Hai hồ sơ cấp phép Developer ID (base64) |
+| `APPLE_TEAM_ID` | Mã nhóm |
+| `NOTARY_APPLE_ID`, `NOTARY_PASSWORD` | Apple ID và mật khẩu ứng dụng để notarize |
+| `SPARKLE_ED_PRIVATE_KEY` | Khoá bí mật EdDSA ký bản cập nhật |
+
+**Giữ khoá Sparkle.** Mất khoá bí mật Sparkle thì các máy đã cài không nhận bản mới tự động nữa (phải cài tay một lần). Khoá nằm trong Keychain của MacBook (mục "Private key for signing Sparkle updates"); Keychain iCloud hoặc bản sao lưu Time Machine giữ nó. Chứng chỉ Developer ID hết hạn (5 năm) thì gia hạn, xuất lại .p12 và chạy lại bước 5.
+
+## 3. Đường lùi
+
+- CI hỏng hay hết phút máy macOS: `scripts/phat-hanh.sh <phiên bản>` chạy được trên Mac (ký tự động bằng tài khoản Xcode, notarize bằng hồ sơ `NOTARY_PROFILE`, khoá Sparkle lấy từ Keychain), rồi tải `.dmg` và `appcast.xml` lên một bản phát hành mới bằng tay.
+- Chỉ cần một bản ký để chép sang máy khác, không tự cập nhật: `scripts/release-local.sh` như trước.

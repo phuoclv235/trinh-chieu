@@ -8,4 +8,13 @@ TC_APP_ENTITLEMENTS = TrinhChieu/TrinhChieu.entitlements
 // của Claude đặt `TC_APP_BUNDLE_ID = app.trinhchieu.TrinhChieu.thu` trong Signing.xcconfig để có cài đặt riêng.
 TC_APP_BUNDLE_ID = app.trinhchieu.TrinhChieu
 
+// Phiên bản (TU.1). Repo giữ số giả; bản phát hành của CI truyền số thật vào xcodebuild: MARKETING_VERSION từ ô
+// "phien_ban", CURRENT_PROJECT_VERSION là số commit của main (luôn tăng, Sparkle so số này).
+MARKETING_VERSION = 0.0.1
+CURRENT_PROJECT_VERSION = 1
+// Kênh cập nhật: `local` (bản dựng tại máy, cập nhật bằng scripts/cai-app.sh) hoặc `release` (chỉ CI đặt; bật Sparkle).
+TC_UPDATE_CHANNEL = local
+// Khoá công khai EdDSA của Sparkle (khoá công khai, được phép nằm trong repo). Khoá bí mật chỉ ở GitHub Secrets.
+TC_SPARKLE_PUBLIC_KEY =
+
 #include? "Signing.xcconfig"

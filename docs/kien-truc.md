@@ -66,6 +66,7 @@ Bên trong `App/TrinhChieu` (T1.7):
 | `Views`, `Settings` | Cửa sổ chính, thanh công cụ, xem trước, màn chào; bốn tab Cài đặt |
 | `Live` | Chế độ Trực tiếp (T1.8): lưới trang, phím, chương trình buổi nhóm, thư viện thu gọn, Kinh Thánh |
 | `Editor` | Chế độ Soạn thảo (T1.9): `PresentationEditing` (bản soạn `DocumentEditor<Presentation>`), danh sách đoạn và trang, ô soạn lời, thanh thứ tự hát, nhập |
+| `Updates` | Tự cập nhật (TU.1): `AppUpdater` (Sparkle, chỉ bản phát hành của CI), `UpdateGate` (thuần: chặn khi đang trình chiếu), `PreviousVersion` (lưu và quay về bản trước). Phát hành: `docs/phat-hanh.md` |
 
 Tiện ích camera ảo `Extensions/VirtualCamera` (target `TrinhChieuCamera`, system extension CoreMediaIO, TZ.2): một thiết bị "Hệ thống: Camera ảo" có luồng phát (phần mềm họp đọc) và luồng nhận (ứng dụng đẩy khung). Phát đều 30 khung mỗi giây theo nhịp riêng: khung của ứng dụng nếu nhận trong 1 giây qua, không thì khung chờ "Hệ thống chưa phát hình". Hằng và phần thuần dùng chung ở `Extensions/VirtualCamera/Shared`, biên dịch vào cả hai target. Ký: `App/Signing.base.xcconfig` (mặc định ký cục bộ, không có quyền cài tiện ích) nạp `App/Signing.xcconfig` của từng máy nếu có.
 

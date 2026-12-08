@@ -1,0 +1,130 @@
+name: phat-hanh
+
+# Phát hành bản ký Developer ID, notarize, có tự cập nhật Sparkle (TU.1). Chạy tay (Actions › phat-hanh › Run
+# workflow), chỉ trên main, chỉ khi Phuoc gõ "Deploy" (CLAUDE.md mục 3). Hướng dẫn và danh sách khoá: docs/phat-hanh.md.
+#
+# Repo công khai: mọi khoá chỉ nằm trong GitHub Secrets. Không bước nào in khoá ra log (không `set -x`); tệp khoá tạm
+# nằm trong runner.temp với quyền 600 và bị xoá ngay sau khi nạp; keychain tạm bị xoá ở bước cuối dù lỗi.
+on:
+  workflow_dispatch:
+    inputs:
+      phien_ban:
+        description: "Phiên bản, dạng 1.2.3 (lớn hơn bản trước)"
+        required: true
+        type: string
+
+concurrency:
+  group: phat-hanh
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  phat-hanh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      PHIEN_BAN: ${{ inputs.phien_ban }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Kiểm đủ khoá
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          MACOS_PROFILE_APP: ${{ secrets.MACOS_PROFILE_APP }}
+          MACOS_PROFILE_CAMERA: ${{ secrets.MACOS_PROFILE_CAMERA }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          [[ "$PHIEN_BAN" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Phiên bản phải dạng 1.2.3"; exit 1; }
+          missing=()
+          for name in MACOS_CERT_P12 MACOS_CERT_PASSWORD MACOS_PROFILE_APP MACOS_PROFILE_CAMERA APPLE_TEAM_ID \
+            NOTARY_APPLE_ID NOTARY_PASSWORD SPARKLE_ED_PRIVATE_KEY; do
+            [[ -n "${!name}" ]] || missing+=("$name")
+          done
+          if [[ ${#missing[@]} -gt 0 ]]; then
+            echo "::error::Thiếu GitHub Secrets: ${missing[*]}. Xem docs/phat-hanh.md mục 2."
+            exit 1
+          fi
+
+      - name: Cài XcodeGen
+        run: brew install xcodegen
+
+      - name: Nạp chứng chỉ và hồ sơ cấp phép vào keychain tạm
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          MACOS_PROFILE_APP: ${{ secrets.MACOS_PROFILE_APP }}
+          MACOS_PROFILE_CAMERA: ${{ secrets.MACOS_PROFILE_CAMERA }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keychain="$RUNNER_TEMP/phat-hanh.keychain-db"
+          keychain_password="$(uuidgen)"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          printf '%s' "$MACOS_CERT_P12" | base64 --decode >"$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$MACOS_CERT_PASSWORD" -f pkcs12 \
+            -T /usr/bin/codesign -T /usr/bin/security >/dev/null
+          rm -f "$RUNNER_TEMP/cert.p12"
+          # Chứng chỉ trung gian Developer ID G2 (máy CI thường đã có; nạp thêm cho chắc).
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/DeveloperIDG2CA.cer" \
+            https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+          security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$keychain" >/dev/null || true
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" \
+            >/dev/null
+          existing="$(security list-keychains -d user | tr -d '"' | xargs)"
+          # shellcheck disable=SC2086
+          security list-keychains -d user -s "$keychain" $existing
+          echo "TC_KEYCHAIN=$keychain" >>"$GITHUB_ENV"
+
+          for kind in APP CAMERA; do
+            var="MACOS_PROFILE_$kind"
+            file="$RUNNER_TEMP/$kind.provisionprofile"
+            printf '%s' "${!var}" | base64 --decode >"$file"
+            security cms -D -i "$file" >"$RUNNER_TEMP/$kind.plist"
+            uuid="$(plutil -extract UUID raw -o - "$RUNNER_TEMP/$kind.plist")"
+            name="$(plutil -extract Name raw -o - "$RUNNER_TEMP/$kind.plist")"
+            for dir in "$HOME/Library/MobileDevice/Provisioning Profiles" \
+              "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+              mkdir -p "$dir"
+              cp "$file" "$dir/$uuid.provisionprofile"
+            done
+            rm -f "$file" "$RUNNER_TEMP/$kind.plist"
+            echo "TC_PROFILE_$kind=$name" >>"$GITHUB_ENV"
+            echo "Hồ sơ $kind: $name"
+          done
+
+      - name: Dựng, ký, notarize, đóng .dmg, ký Sparkle
+        env:
+          TC_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+          TC_OUT: ${{ runner.temp }}/ket-qua
+        run: scripts/phat-hanh.sh "$PHIEN_BAN"
+
+      - name: Tạo bản phát hành trên GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT: ${{ runner.temp }}/ket-qua
+        run: |
+          set -euo pipefail
+          gh release create "v$PHIEN_BAN" "$OUT/TrinhChieu-$PHIEN_BAN.dmg" "$OUT/appcast.xml" \
+            --title "TrinhChieu $PHIEN_BAN" --notes-file "$OUT/ghi-chu.md" --target "$GITHUB_SHA" --latest
+
+      - name: Dọn keychain và hồ sơ
+        if: always()
+        run: |
+          if [[ -n "${TC_KEYCHAIN:-}" ]]; then security delete-keychain "$TC_KEYCHAIN" || true; fi
+          rm -rf "$HOME/Library/MobileDevice/Provisioning Profiles" \
+            "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$RUNNER_TEMP/ket-qua"

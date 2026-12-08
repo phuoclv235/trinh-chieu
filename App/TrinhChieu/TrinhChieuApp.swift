@@ -6,6 +6,7 @@ struct TrinhChieuApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var environment = AppEnvironment()
     @State private var interpretation = InterpretationController()
+    @State private var updater = AppUpdater()
 
     var body: some Scene {
         Window(Text("Main window"), id: "main") {
@@ -14,12 +15,16 @@ struct TrinhChieuApp: App {
                 .environment(interpretation)
                 // Nền của thanh công cụ rỗng (giữ chỗ cho ba nút cửa sổ) không được che thanh tự vẽ.
                 .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-                .onAppear { delegate.environment = environment }
+                .onAppear {
+                    delegate.environment = environment
+                    startUpdater()
+                }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1512, height: 945)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            UpdateCommands(updater: updater)
             InterpretationCommands(environment: environment, controller: interpretation)
             SettingsTransferCommands(environment: environment, interpretation: interpretation)
             OutputLookCommands()
@@ -45,6 +50,15 @@ struct TrinhChieuApp: App {
         Settings {
             SettingsView()
                 .environment(environment)
+        }
+    }
+
+    /// Tự cập nhật (TU.1): chặn khi đầu ra chính có nội dung, phiên dịch bật hoặc camera ảo đang được dùng.
+    private func startUpdater() {
+        updater.start { [environment, interpretation] in
+            UpdateGate.Activity(
+                showingOnProgram: environment.isShowingOnProgram, interpreting: interpretation.isRunning,
+                virtualCameraInUse: environment.virtualCamera.state.isInUse)
         }
     }
 }
