@@ -89,6 +89,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored private var sink: AppSceneSink?
     @ObservationIgnored private var clock: SystemShowClock?
     @ObservationIgnored private var statisticsTask: Task<Void, Never>?
+    @ObservationIgnored private var playbackEndTask: Task<Void, Never>?
     @ObservationIgnored private var mediaTask: Task<Void, Never>?
     @ObservationIgnored private let log = OSLogSink()
     @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "App")
@@ -271,6 +272,14 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 self.warnings.ingest(statistics.warnings)
             }
         }
+        // T1.19: video trên đầu ra phát hết hoặc hỏng hẳn thì báo lõi; lõi làm theo "Khi phát hết" của media và trang.
+        let ends = engine.playbackEnds
+        playbackEndTask = Task { [weak self] in
+            for await end in ends {
+                guard let self else { return }
+                self.send(.mediaDidEnd(playbackID: end.playbackID, failed: end.failed))
+            }
+        }
     }
 
     /// Gói test chạy bên trong ứng dụng: không tạo thư viện hay đầu ra thật trên máy chạy test.
@@ -353,6 +362,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         outputs.stop()
         virtualCamera.stop()
         statisticsTask?.cancel()
+        playbackEndTask?.cancel()
         engine?.shutdown()
     }
 
