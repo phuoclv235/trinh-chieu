@@ -22,7 +22,7 @@ Lời Phuoc (2026-12-09): "dùng tách luồng bằng SDK, nhưng mà ý tôi l�
 Hệ quả:
 
 - **Máy trình chiếu không cần chạy ứng dụng Zoom nữa.** Bớt hẳn tải mà TR.7 đang phải chống (ứng dụng Zoom làm rớt khung LED). Camera ảo (TZ.2) và Cửa sổ phát (TZ.1) thành đường dự phòng.
-- Hệ thống vào phòng như **một người dự đủ hình và tiếng** tên "Hội trường", không còn là người dự phụ câm. Máy quản lý phòng cho "Hội trường" làm đồng chủ phòng một lần mỗi buổi là đủ quyền nhận luồng.
+- Hệ thống vào phòng như **một người dự đủ hình và tiếng** tên "Oneway Studio", không còn là người dự phụ câm. Máy quản lý phòng cho "Oneway Studio" làm đồng chủ phòng một lần mỗi buổi là đủ quyền nhận luồng.
 - **SDK thành đường duy nhất cho tiếng Zoom của hội trường.** Cầu nối chết thì hội trường mất tiếng người trên Zoom và người trên Zoom mất hội trường cho tới khi tự nối lại (mục tiêu dưới 10 giây). Vì vậy: giữ ứng dụng Zoom cài sẵn trên máy làm đường lùi bấm một nút, và phần tiếng chỉ dùng cho buổi nhóm thật sau một buổi chạy thử trọn.
 - **Khử vọng do ta chịu.** Tiếng gửi thô qua SDK nhiều khả năng không đi qua bộ khử vọng của Zoom (bản thử xác nhận). Cách chắc chắn: bus "Gửi Zoom" trên Wing loại trừ kênh tiếng Zoom về (đã là thiết kế hiện tại, `README.md` mục 3.3). Không dựa vào khử vọng bằng phần mềm.
 - Cần **lõi âm thanh** (thu từ kênh USB của Wing, trộn, phát ra kênh chọn được, chỉnh trễ cho khớp hình): kéo phần này của giai đoạn 3 lên, đóng luôn đề xuất 21.
@@ -128,7 +128,7 @@ Zoom ─► Cầu nối: tiếng từng người (PCM) ─► AudioEngine: trộ
 
 ### 3.4b Gửi hình
 
-Cầu nối nhận khung của **đầu ra phát** (cùng cảnh `ScenePublication.broadcast` mà camera ảo và Cửa sổ phát đang dùng, đã loại hình Zoom để không lồng hình) qua IOSurface, đổi sang YUV420p, gửi như camera của "Hội trường" ở 720p hoặc 1080p, 30 khung mỗi giây. Gửi dưới dạng **chia sẻ màn hình** (nét hơn cho chữ, Zoom ưu tiên độ phân giải) là tuỳ chọn thứ hai nếu SDK cho gửi chia sẻ thô; bản thử kiểm cả hai. Về sau đầu ra phát nhận thêm camera thật của hội trường (giai đoạn 3) mà không đổi gì ở đây.
+Cầu nối nhận khung của **đầu ra phát** (cùng cảnh `ScenePublication.broadcast` mà camera ảo và Cửa sổ phát đang dùng, đã loại hình Zoom để không lồng hình) qua IOSurface, đổi sang YUV420p, gửi như camera của "Oneway Studio" ở 720p hoặc 1080p, 30 khung mỗi giây. Gửi dưới dạng **chia sẻ màn hình** (nét hơn cho chữ, Zoom ưu tiên độ phân giải) là tuỳ chọn thứ hai nếu SDK cho gửi chia sẻ thô; bản thử kiểm cả hai. Về sau đầu ra phát nhận thêm camera thật của hội trường (giai đoạn 3) mà không đổi gì ở đây.
 
 ### 3.5 Chịu lỗi (bổ sung bảng 5.4 của kế hoạch TZ.5)
 
@@ -160,7 +160,7 @@ Thứ tự: TZ.5 (cổng) ► TZ.6 ► TZ.7 ► TZ.10 ► TZ.11 ► TZ.12 ► TZ
 | Mã | Việc | Chạy | Công |
 | --- | --- | --- | --- |
 | TZ.5 (sửa) | Thêm: câu 8 đọc tiêu điểm của chủ phòng; đo 9, 16, 25 luồng; câu 9 gửi hình thô (camera và chia sẻ, cỡ tối đa); câu 10 gửi tiếng thô (tần số mẫu, có qua khử vọng của Zoom không, trễ); câu 11 đồng chủ phòng có đủ quyền nhận luồng mà không hiện báo ghi không; câu 12 máy không chạy ứng dụng Zoom thì SDK có tự phát tiếng ra loa không và tắt được không | Mac | 3 ngày |
-| TZ.6, TZ.7 (sửa) | `ZoomFeedHub` giữ khung theo mã người; kế hoạch đăng ký nhận danh sách ô kèm cỡ; người dự là "Hội trường" đủ hình tiếng | Linux, Mac | thêm 1 ngày |
+| TZ.6, TZ.7 (sửa) | `ZoomFeedHub` giữ khung theo mã người; kế hoạch đăng ký nhận danh sách ô kèm cỡ; người dự là "Oneway Studio" đủ hình tiếng | Linux, Mac | thêm 1 ngày |
 | **TZ.10 Lõi Sân khấu** | `CoreModel/Stage/`: `StageState`, `StageLayoutKind`, `StageLayout.solve` (ô đích theo số người tới 25, tỉ lệ vùng, chia trang), `StageTransition` (nội suy, lệch nhịp, chuyển hướng giữa chừng, hàm thuần của thời gian), `StagePreset` (tệp mới `stage-presets.json` trong thư viện, không đổi tệp cũ), nhớ thứ tự và người ẩn theo tên hiện; lõi chọn tiếng (`StageAudioPolicy`: ai được nghe theo bố cục). Test: 1 đến 49 người mọi bố cục không ô nào chồng hay ra ngoài; 1.000 chuỗi thao tác ngẫu nhiên có hạt giống | Linux | 4 đến 5 ngày |
 | **TZ.11 Bộ dựng Sân khấu** | `RenderEngine/StageRenderer`: dựng ngoài màn, khung bo góc, viền người nói, nhãn tên, hoà tan khi đổi luồng nét, nguồn `zoom-stage`. Test ảnh chuẩn với nguồn khung giả; đo 30 phút với 25 khung | Mac | 5 đến 6 ngày |
 | **TZ.12 Bảng Sân khấu** | PR 1 mẫu `design/` (Fable): bảng điều khiển trong ô Zoom của T1.20 và cửa sổ riêng phóng lớn (lưới người có hình sống, hàng chọn bố cục, tiêu điểm một chạm, kéo đổi thứ tự, ẩn hiện, khoá, Bố cục đã lưu, trạng thái nối, dải âm thanh: nguồn tiếng, mức, tắt tiếng gửi); clip minh hoạ chuyển động cho Phuoc duyệt nhịp. PR 2, PR 3 code | Linux (mẫu), Mac | mẫu 2 đến 3 ngày, code 6 ngày |
