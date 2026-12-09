@@ -38,7 +38,7 @@
 | 6 | Ký và notarize dưới hardened runtime | **Ký đạt**, notarize chưa thử | Ký lại cả 87 mục bằng Developer ID, hardened runtime, dấu thời gian: `codesign --verify --deep --strict` đạt và bản ký chạy được. Quyền chỉ cần `device.audio-input`, `device.camera`, không cần tắt kiểm thư viện. Notarize làm ở TZ.7 qua CI (khoá notarize nằm trên CI) |
 | 7 | Độ trễ | **Đạt** | Người gửi ảo gắn giờ gửi (ms) vào hình, người nhận trên cùng máy đọc lại: **155 đến 190 ms ở 360p, 200 đến 250 ms ở 180p và 90p**. Đã gồm mã hoá, máy chủ Zoom, giải mã. Chụp cửa sổ (TZ.3) phải cộng thêm bước ứng dụng Zoom vẽ rồi chụp lại |
 | 8 | Đọc tiêu điểm, thứ tự lưới của chủ phòng | **Đạt** | `onSpotlightVideoUserChange` báo ngay khi Phuoc đặt và bỏ tiêu điểm cho "Ảo 03"; `getSpotlightedUserList` đọc được. Thứ tự lưới (`onHostVideoOrderUpdated`) chưa thử vì chủ phòng chưa dùng "Follow host's video order" |
-| 9 | Gửi hình thô | **Đạt, cỡ thấp** | `setExternalVideoSource` **phải gọi sau khi vào phòng** (gọi trước thì không bao giờ có `onStartSend`). Cỡ Zoom cho trong phòng: 320×180 và 640×480 ở 25 khung/giây; gửi cỡ khác danh sách thì Zoom bỏ khung. Bên nhận thấy 640×360 (cắt 4:3 về 16:9). Cần thử lại sau khi bật "HD video" trong cài đặt tài khoản Zoom |
+| 9 | Gửi hình thô | **Đạt, 720p sau khi bật HD** | `setExternalVideoSource` **phải gọi sau khi vào phòng** (gọi trước thì không bao giờ có `onStartSend`). Trước khi bật HD: Zoom chỉ cho 320×180 và 640×480 ở 25 khung/giây, gửi cỡ khác danh sách thì Zoom bỏ khung. **Sau khi Phuoc bật HD video (2026-12-09)**: Zoom cho thêm 1280×720@25 và gợi ý cỡ này; người nhận thấy đúng **1280×720, 27 đến 28 khung/giây, trễ 165 đến 195 ms**; CPU người gửi 12 đến 15% một nhân. Điện thoại cũng lên 720×1280. 1080p chưa có (phải nhờ Zoom mở) |
 | 10 | Gửi tiếng thô | **Đạt một phần** | `setExternalAudioSource` sau khi vào phòng, gửi 48 kHz một kênh mỗi 10 ms: giọng nói tới nơi (người nhận đọc được, rms 0,12). Sóng sin đều bị bộ khử ồn của Zoom xoá sạch: tiếng gửi đi đi qua xử lý của Zoom. Muốn gửi nhạc nguyên vẹn phải tìm cách bật "âm thanh gốc" cho người gửi (TZ.13b) |
 | 11 | Đồng chủ phòng có nhận luồng mà không hiện báo ghi không | **Không** | Làm đồng chủ phòng thì `canStartRawRecording` thành công ngay, không cần xin. Nhưng Zoom vẫn hiện báo đang ghi cho mọi người (Phuoc xác nhận) |
 | 12 | Máy không có ứng dụng Zoom: SDK có phát tiếng ra loa không, tắt được không | **Có phát; tắt được bằng loa ảo** | Như câu 3: SDK phát tiếng người dự ra loa mặc định. Tắt bằng cách chọn loa của SDK là một thiết bị ra không nối loa thật (thiết bị ảo như BlackHole, NDI Audio, hoặc một ngõ ra không dùng). Không được dùng hàm hạ âm lượng của SDK (đụng âm lượng hệ thống). Cầu nối Zoom phải tự chọn thiết bị này lúc vào phòng và kiểm lại khi thiết bị thay đổi |
@@ -51,10 +51,10 @@
 
 | Giả định cũ | Số đo | Đổi thành |
 | --- | --- | --- |
-| Một người dự phụ nhận 4 luồng 720p (TZ.5 đến TZ.9) | Khoảng 3 luồng 720p, 5 luồng 360p mỗi tiến trình | Khe 1 đến 4 nhận **360p** mặc định; 720p chỉ cho 1 đến 2 khe quan trọng (người nói, tiêu điểm). Kế hoạch đăng ký luồng (TZ.6) phải tính theo ngân sách mỗi tiến trình và tự hạ cỡ khi `subscribe` trả `WrongUsage` |
+| Một người dự phụ nhận 4 luồng 720p (TZ.5 đến TZ.9) | Khoảng 3 luồng 720p, 5 luồng 360p mỗi tiến trình; bật HD không đổi ngân sách (đo lại: 720p vẫn 2 đến 3 luồng tính cả chủ phòng không bật hình, 360p vẫn 5) | Khe 1 đến 4 nhận **360p** mặc định; 720p chỉ cho 1 đến 2 khe quan trọng (người nói, tiêu điểm). Kế hoạch đăng ký luồng (TZ.6) phải tính theo ngân sách mỗi tiến trình và tự hạ cỡ khi `subscribe` trả `WrongUsage` |
 | Lưới 25 ô nhận 180p, tiêu điểm 720p, trong một người dự (TZ.10) | 180p: 17 luồng mỗi tiến trình; 90p: 24 trở lên | Hai cách: (a) lưới 25 ô ở **90p** trong một tiến trình, tiêu điểm 720p ở tiến trình thứ hai; (b) lưới 180p chia **2 tiến trình** (13 + 12), tiêu điểm ở tiến trình thứ ba. Mỗi tiến trình là một người dự riêng trong phòng và cần quyền ghi riêng. Tổ hợp trộn cỡ (1×720p + N×180p) trong một tiến trình **chưa đo**: TZ.6 đo trước khi chốt |
 | Tiếng thô lấy được, không phát ra loa | SDK tự phát ra loa mặc định; hàm hạ âm lượng làm tắt tiếng cả máy | Cầu nối Zoom chọn loa của SDK là **thiết bị ra ảo** (BlackHole hoặc tương đương) hoặc một ngõ ra không nối loa. Cần chọn thiết bị cụ thể cho Mac mini buổi nhóm (xem 4.3) |
-| Gửi hình dạng camera 720p hoặc 1080p (TZ.12) | Zoom chỉ cho 320×180 và 640×480 | Gửi **640×480 (cắt 16:9 thành 640×360)** cho đến khi bật "HD video" trên tài khoản và đo lại |
+| Gửi hình dạng camera 720p hoặc 1080p (TZ.12) | Chưa bật HD: tối đa 640×480. Đã bật HD: 1280×720@25 tới nơi đủ cỡ | Gửi **1280×720 ở 25 khung/giây**; 1080p bỏ khỏi phạm vi trừ khi Zoom mở. Cầu nối đọc danh sách cỡ Zoom cho lúc `onInitialize` và hạ cỡ nếu tài khoản tắt HD |
 | Gửi tiếng thô là tiếng gốc (TZ.13) | Tiếng gửi đi qua khử ồn của Zoom, sóng sin bị xoá | Phải tìm cách bật "âm thanh gốc" cho người dự gửi trước khi dùng gửi nhạc; giọng nói thì dùng được ngay |
 | Báo đang ghi có thể tránh khi làm đồng chủ phòng | Đồng chủ phòng không cần xin quyền, nhưng vẫn hiện báo ghi | Chấp nhận báo ghi; Hội Thánh nên thông báo trước. Đặt người dự phụ làm đồng chủ phòng (hoặc bật Auto approve) để khỏi bấm cho phép mỗi lần |
 | SDK đóng gói trong bản cài | `ZoomProbe.app` 633 MB | Tải SDK riêng khi người dùng bật tính năng (TZ.7) |
@@ -71,7 +71,6 @@
 ### 4.3. Việc còn treo, không chặn TZ.6
 
 - Thử tổ hợp trộn cỡ trong một tiến trình (TZ.6).
-- Bật "HD video" trên tài khoản Zoom rồi đo lại câu 9.
 - Notarize bản có SDK qua CI (TZ.7).
 - Chọn thiết bị loa ảo cho Mac mini buổi nhóm: BlackHole (miễn phí, cần cài driver) hay một ngõ USB không dùng của Wing. Phuoc chọn.
 - Thứ tự lưới của chủ phòng (`onHostVideoOrderUpdated`) chưa thử.
