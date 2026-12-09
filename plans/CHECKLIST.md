@@ -118,7 +118,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-09 | "Ô lưới tối đa là 25, nhưng mà nếu như người tham dự nhiều hơn thì vẫn có thể lướt qua các trang để xem hết tất cả những người ở trên Zoom. Về hiệu ứng thì là cho hiệu ứng nhẹ nhàng, tinh tế thôi, chứ đừng có mạnh quá. Ví dụ như hiệu ứng tụ lại thì là tụ trôi nhẹ nhẹ từ ở ngoài vào và không có chồng lấn lên nhau, không có đè cạnh nhau. Rồi khi mà một người nói thì là cái ô của người đó sẽ được focus lớn hơn một chút, những cái ô khác có thể là mờ lại một chút. Rồi khi mà spotlight thì có thể có cái animation để cái người đó từ cái khung hiện tại sẽ phóng to lên và các ô khác sẽ xếp thành một dãy hàng nhỏ ở dưới. Rồi có thể ok, trước mắt là như vậy." | `TZ.10-san-khau-zoom.md` mục 3.3b: lướt trang khi quá 25 người; chuyển động chỉ trôi, đổi cỡ, mờ, không nảy; tụ vào từ mép không chồng lấn (bất biến có test); người nói phóng 104%, ô khác sáng 82%; tiêu điểm mặc định kèm dải nhỏ ở dưới |
 | 2026-12-09 | "Zoom Workplace Pro"; "Đã đăng ký"; "Đổi tên Hội trường thành Oneway Studio" | Gói Zoom là Workplace Pro; ứng dụng Marketplace đã đăng ký, ghi cục bộ đã bật, TZ.5 hết bị chặn. Người dự của Hệ thống trong phòng Zoom tên "Oneway Studio" (đã sửa trong TZ.5 và TZ.10) |
 | 2026-12-09 | "Lưu ý, màn hình Led cao 3m, bố cục để không gian xem chính sẽ nằm ở 2,5m ở trên, ở dưới dễ bị khuất" | **Ràng buộc cho mọi bố cục LED:** nội dung chính (người, chữ, lời bài hát, Kinh Thánh, dải nhỏ) nằm trong 5/6 phía trên; 1/6 dưới cùng (360 điểm trên 4K) chỉ có nền. Phụ đề đã ở mép trên nên không vướng. Sân khấu Zoom: `TZ.10-san-khau-zoom.md` mục 3.3c. Mẫu `design/` cho LED phải vẽ vạch phần khuất. Task chung TB.4 ở mục 4.2 |
-| 2026-12-09 | (Kết quả bản thử TZ.5, không phải lời Phuoc) | Làm tiếp có sửa thiết kế: `docs/ket-qua-ban-thu-zoom-sdk.md`; kế hoạch sửa ở `TZ.10-san-khau-zoom.md` mục 8. Lưới 25 ô cần ba người dự "Oneway Studio" (phương án B mục 8.2, Phuoc duyệt 2026-12-09); tiếng qua SDK cần loa câm; gửi hình qua SDK tạm treo |
+| 2026-12-09 | (Kết quả bản thử TZ.5, không phải lời Phuoc) | Làm tiếp có sửa thiết kế: `docs/ket-qua-ban-thu-zoom-sdk.md`; kế hoạch sửa ở `TZ.10-san-khau-zoom.md` mục 8. Lưới 25 ô cần ba người dự "Oneway Studio" (phương án B mục 8.2, Phuoc duyệt 2026-12-09); tiếng qua SDK cần loa câm (BlackHole 2ch); gửi hình qua SDK 1280×720 sau khi bật HD video |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -217,7 +217,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
     - [ ] TZ.10 Lõi Sân khấu (Linux, 4 ngày): bố cục, ô đích, chuyển động là hàm thuần của thời gian, Bố cục sân khấu đã lưu
     - [ ] TZ.11 Bộ dựng Sân khấu (Mac, 6 ngày): dựng ngoài màn thành nguồn `zoom-stage`; hoà từ hình 180p sang 720p khi tiêu điểm
     - [ ] TZ.12 Bảng Sân khấu (mẫu 2 ngày, code 5 đến 6 ngày); gộp TZ.8. *Cần mẫu `design/` và clip chuyển động được Phuoc duyệt*
-    - [ ] TZ.14 Gửi hình của đầu ra phát lên Zoom qua SDK (Mac, 3 ngày), thay camera ảo. **Tạm treo:** SDK chỉ cho gửi 640×480; mở lại khi đường camera (sau khi bật HD video) hoặc đường chia sẻ đạt 1280×720. Xếp sau TZ.13b
+    - [ ] TZ.14 Gửi hình của đầu ra phát lên Zoom qua SDK (Mac, 3 ngày), thay camera ảo. Gửi 1280×720 ở 25 khung/giây (đo lại 2026-12-09 sau khi bật HD video; 1080p chưa có)
     - [ ] TZ.13a Tiếng về: lõi âm thanh tối thiểu, tiếng từng người, chọn nguồn tiếng ra hội trường, vào phiên dịch (6 đến 7 ngày); gộp TZ.9
     - [ ] TZ.13b Tiếng đi: thu từ Wing, gửi lên Zoom qua SDK (4 ngày). Máy trình chiếu chỉ bỏ ứng dụng Zoom sau một buổi chạy thử trọn
 
@@ -325,4 +325,4 @@ Không việc nào chặn chuỗi Linux.
 - [x] Đăng ký ứng dụng trên Zoom Marketplace theo mục 6 của kế hoạch và báo gói Zoom đang dùng. *Xong 2026-12-09: đã đăng ký, gói Zoom Workplace Pro, ghi cục bộ đã bật*
 - [x] Sân khấu Zoom: cách nhận hình cho lưới 25 ô: **B, ba người dự "Oneway Studio", lưới 180p** (Phuoc chọn trên thẻ 2026-12-09), `TZ.10-san-khau-zoom.md` mục 8.2
 - [x] Loa câm cho SDK: **BlackHole 2ch** (Phuoc đã cài 2026-12-09). Mac mini buổi nhóm cần cài lại một lần trước TZ.13a
-- [x] Bật "HD video" trong cài đặt tài khoản Zoom (Phuoc bật 2026-12-09). TZ.14 chờ số đo lại của thread bản thử
+- [x] Bật "HD video" trong cài đặt tài khoản Zoom (Phuoc bật 2026-12-09). Đo lại: gửi được 1280×720 ở 25 khung/giây, TZ.14 hết treo
