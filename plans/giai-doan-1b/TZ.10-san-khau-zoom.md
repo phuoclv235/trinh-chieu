@@ -111,6 +111,26 @@ Mỗi khung: hình lấp kín ô (cắt giữa) hoặc vừa ô (người dùng 
 
 Con số ở bảng này là đề xuất để dựng mẫu; nhịp và mức độ cuối cùng do Phuoc duyệt trên mẫu chuyển động (mẫu đang làm ở thread khác).
 
+### 3.3c Vùng xem chính của màn LED (Phuoc 2026-12-09, lời thứ tư)
+
+"Lưu ý, màn hình Led cao 3m, bố cục để không gian xem chính sẽ nằm ở 2,5m ở trên, ở dưới dễ bị khuất"
+
+Màn cao 3 m, 0,5 m dưới cùng dễ bị khuất: đó là 1/6 chiều cao, tức 360 điểm ảnh trên màn 4K (2160) hay 180 trên 1080. Vùng xem chính là 5/6 phía trên: 3840 × 1800 trên màn 4K.
+
+| Cách làm | Ưu | Khuyết |
+| --- | --- | --- |
+| **A. Vùng xem chính là thuộc tính của đầu ra; Sân khấu chỉ dàn trong vùng được giao (khuyến nghị)** | Một chỗ khai, mọi thành phần cùng theo (Sân khấu, lời bài hát, Kinh Thánh, lớp phủ); đầu ra phát lên Zoom không có phần khuất nên không bị co oan; đổi hội trường chỉ đổi một số | Cần một task bố cục chung (xem dưới), đụng định dạng `OutputLook` nên phải có bước chuyển đổi |
+| B. Sân khấu tự chừa 1/6 dưới | Làm ngay trong TZ.10, không chờ task khác | Mỗi thành phần tự chừa một kiểu, dễ lệch nhau; hình gửi lên Zoom cũng bị chừa trống vô ích |
+
+Theo A, phần Sân khấu phải bảo đảm:
+
+- **`StageLayout.solve` nhận cỡ vùng bất kỳ, không cố định 16:9.** Vùng 3840 × 1800 (tỉ lệ 32:15) thì bộ dựng vẽ 1920 × 900. Lưới 25 ô trong vùng này: 5 hàng, mỗi ô 16:9 cao tối đa 360 điểm (trên 4K), canh giữa theo chiều ngang.
+- **Không khung người, tên, viền người nói hay dải nhỏ nào nằm trong phần khuất.** Bất biến này có test cùng chỗ với bất biến không chồng lấn. Phần khuất chỉ có nền kéo dài xuống.
+- **Dải nhỏ khi tiêu điểm** vẫn ở dưới người được tiêu điểm như bạn tả, nhưng là **cạnh dưới của vùng xem chính**, tức mép dưới của dải cách đáy màn 0,5 m. Hai lựa chọn khác có sẵn trong hàng chọn bố cục: dải ở cạnh phải, dải ở cạnh trên. Mẫu chuyển động phải vẽ đường vạch phần khuất để bạn duyệt đúng thực tế.
+- Trước khi task bố cục chung xong: Cảnh đầu ra mặc định của LED đặt vùng `zoom-stage` chiếm 5/6 trên của màn (làm được ngay bằng trình soạn Cảnh đầu ra sẵn có), nên TZ.11 và TZ.12 không bị chặn.
+
+**Giả định của tôi, chờ bạn xác nhận:** phần khuất là đúng 0,5 m (1/6), chỉnh được theo từng đầu ra; áp cho màn LED hội trường, không áp cho hình gửi lên Zoom và Màn hình nhắc.
+
 ### 3.4 Âm thanh hai chiều (theo mục 0)
 
 ```
