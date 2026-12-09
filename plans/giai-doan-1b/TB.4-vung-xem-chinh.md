@@ -14,7 +14,7 @@ Màn LED cao 3 m, 0,5 m dưới cùng bị đầu người, bục, nhạc cụ c
 | B. Phần khuất là thuộc tính của từng Cảnh đầu ra (gợi ý ban đầu của coordinator) | Mỗi `OutputLook` có trường phần khuất; bước chuyển đổi gán 1/6 cho cảnh cũ | Mỗi cảnh tự quyết | Cảnh dùng chung cho LED và cửa sổ phát Zoom (`state.looks[.program]` và `[.broadcast]` chọn từ cùng một danh sách): Zoom cũng bị chừa dải trống. Cảnh dựng sẵn không sửa được nên phải sinh lại theo từng đầu ra. Một sự thật vật lý của hội trường bị chép vào mọi tệp cảnh; đổi hội trường phải sửa từng cảnh. Cần chuyển đổi định dạng thật |
 | C. Chỉ vẽ vạch nhắc trong trình soạn | Trình soạn vẽ vạch, kiểm tra bố cục cảnh báo vùng chạm phần khuất | Ít việc nhất | Mọi cảnh cũ và cảnh dựng sẵn vẫn đặt chữ xuống phần khuất cho tới khi sửa tay; phụ đề mặc định, Sân khấu Zoom phải tự biết. Dễ quên ngay buổi nhóm |
 
-Đặc tả dưới đây theo **A**. Lệch với gợi ý B của coordinator vì lý do ở cột Khuyết của B; điều tinh thần "khai một chỗ, mọi thành phần theo" vẫn giữ.
+Đặc tả dưới đây theo **A** (Phuoc chọn A ngày 2026-12-09). Lệch với gợi ý B của coordinator vì lý do ở cột Khuyết của B; điều tinh thần "khai một chỗ, mọi thành phần theo" vẫn giữ.
 
 ## 2. Mô hình
 
