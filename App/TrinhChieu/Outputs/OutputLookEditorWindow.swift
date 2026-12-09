@@ -434,6 +434,11 @@ struct OutputLookEditorWindow: View {
         return text.replacingOccurrences(of: ".", with: ",") + " m"
     }
 
+    static let bleedNote =
+        "Chỉ có tác dụng khi mép dưới vùng chạm đáy vùng xem chính. Chữ trên vùng vẫn nằm trên phần khuất."
+    static let blindZoneNote =
+        "Chỉ bật cho cảnh chiếu video toàn màn chấp nhận bị che. Bình thường mọi vùng nằm trong vùng xem chính."
+
     /// Cảnh có trang chiếu hoặc phụ đề đang hiện.
     static func showsText(_ look: OutputLook) -> Bool {
         look.regions.contains { $0.visible && $0.component.carriesText }
@@ -458,9 +463,7 @@ struct OutputLookEditorWindow: View {
             .toggleStyle(.switch)
             .controlSize(.small)
             .disabled(look.builtIn || region.locked)
-            Text(
-                verbatim: "Chỉ có tác dụng khi mép dưới vùng chạm đáy vùng xem chính. "
-                    + "Chữ trên vùng vẫn nằm trên phần khuất.")
+            Text(verbatim: Self.bleedNote)
                 .font(Typography.caption).foregroundStyle(Palette.text3)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -483,9 +486,7 @@ struct OutputLookEditorWindow: View {
             .toggleStyle(.switch)
             .controlSize(.small)
             .disabled(look.builtIn)
-            Text(
-                verbatim: "Chỉ bật cho cảnh chiếu video toàn màn chấp nhận bị che. "
-                    + "Bình thường mọi vùng nằm trong vùng xem chính.")
+            Text(verbatim: Self.blindZoneNote)
                 .font(Typography.caption).foregroundStyle(Palette.text3)
                 .fixedSize(horizontal: false, vertical: true)
         }
