@@ -16,6 +16,9 @@ import Foundation
     func look(_ id: UUID) -> OutputLook?
     /// Khung vẽ đặt cho đầu ra (Cài đặt, Đầu ra), áp cho bố cục dựng sẵn. `nil` là khung vẽ của mẫu trình bày.
     func outputCanvas(for target: OutputTarget) -> PixelSize?
+    /// Vùng xem chính của đầu ra (TB.4, Cài đặt, Đầu ra): phần khuất phía dưới mà Cảnh đầu ra phải tránh. Mặc định
+    /// ``ViewingArea/full``.
+    func viewingArea(for target: OutputTarget) -> ViewingArea
     /// Nguồn vào có mã `id` cùng vùng cắt do ứng dụng giữ (TZ.3). `nil` là không có nguồn đó.
     func inputRef(for id: InputSourceID) -> InputRef?
     /// Bộ trình chiếu chứa trang `slideID`, để biết lớp nền hay lớp chữ đang lấy từ bộ nào (T1.14a). Chỉ
@@ -54,6 +57,10 @@ extension ShowContentProvider {
         nil
     }
 
+    public func viewingArea(for target: OutputTarget) -> ViewingArea {
+        .full
+    }
+
     public func inputRef(for id: InputSourceID) -> InputRef? {
         nil
     }
@@ -72,6 +79,8 @@ extension ShowContentProvider {
     public var looks: [UUID: OutputLook]
     /// Khung vẽ theo đầu ra.
     public var outputCanvases: [OutputTarget: PixelSize]
+    /// Vùng xem chính theo đầu ra (TB.4). Thiếu là không có phần khuất.
+    public var viewingAreas: [OutputTarget: ViewingArea] = [:]
     /// Nguồn vào đang có trên máy.
     public var inputs: [InputSourceID: InputRef] = [:]
     /// Thao tác nhanh.
@@ -101,6 +110,10 @@ extension ShowContentProvider {
 
     public func outputCanvas(for target: OutputTarget) -> PixelSize? {
         outputCanvases[target]
+    }
+
+    public func viewingArea(for target: OutputTarget) -> ViewingArea {
+        viewingAreas[target] ?? .full
     }
 
     public func inputRef(for id: InputSourceID) -> InputRef? {

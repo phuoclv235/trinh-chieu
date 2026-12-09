@@ -6,7 +6,7 @@
 <title>Cảnh đầu ra · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["builtin", "Bố cục dựng sẵn"], ["overlap", "Phụ đề đè chữ"], ["applied", "Đã áp dụng"], ["strip", "Dải LED dài"], ["khoi", "Phụ đề dạng khối"], ["broadcast", "Cửa sổ phát"]];</script>
+<script>window.MOCK_STATES = [["builtin", "Bố cục dựng sẵn"], ["overlap", "Phụ đề đè chữ"], ["applied", "Đã áp dụng"], ["strip", "Dải LED dài"], ["khoi", "Phụ đề dạng khối"], ["broadcast", "Cửa sổ phát"], ["bleed", "Mảng màu tràn phần khuất"], ["blind", "Dùng cả phần khuất"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Trình soạn Cảnh đầu ra: cột bố cục và thành phần, khung vẽ đúng tỉ lệ đầu ra, cột thuộc tính vùng */
@@ -90,6 +90,12 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
 .capband__strip { position: absolute; top: 0; bottom: 0; background: rgb(18 19 24 / 0.7); }
 .capband--outline p { -webkit-text-stroke: 0.06em rgb(0 0 0 / 0.85); paint-order: stroke fill; text-shadow: 0 0.06em 0.3em rgb(0 0 0 / 0.6); }
 .capband--block { padding: 4%; border-radius: 0.5cqw; background: rgb(18 19 24 / 0.85); align-items: flex-end; overflow: hidden; }
+/* Phần khuất (TB.4): dải 1/6 dưới cùng của khung đầu ra, kẻ sọc mờ; vùng tràn vẫn thấy xuyên qua */
+.blind { position: absolute; left: 0; right: 0; bottom: 0; z-index: 28; pointer-events: none; border-top: 1px dashed rgb(255 255 255 / 0.4);
+  background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.1) 0 1px, transparent 1px 9px), rgb(0 0 0 / 0.28); }
+.blind__tag { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: var(--r-xs); background: rgb(14 15 19 / 0.86); color: var(--text-2); font: var(--fw-semibold) var(--fs-11)/1 var(--font-ui); white-space: nowrap; }
+.rg--block .rg__tag { left: auto; right: 6px; top: 6px; }
+.bleed-tag { position: absolute; left: 6px; bottom: 6px; z-index: 22; pointer-events: none; }
 /* Hướng dẫn hút và chỗ đè */
 .guide { position: absolute; z-index: 26; pointer-events: none; }
 .guide--v { top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--accent); }
@@ -249,6 +255,7 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
   const SLIDE = [1920, 1080];   // khung vẽ của mẫu trình bày
   const COMP = {
     background: { name: "Nền", icon: "photo" },
+    block: { name: "Mảng màu", icon: "shape" },
     input: { name: "Nguồn Zoom", icon: "cam" },
     slide: { name: "Trang chiếu", icon: "text" },
     captions: { name: "Phụ đề", icon: "caption" },
@@ -261,12 +268,19 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     left: { name: "Nguồn bên trái, chữ bên phải", builtIn: true, regions: [R("background", 0, 0, 1, 1), R("input", 0.03, 0.03, 0.62, 0.62), R("slide", 0.66, 0.03, 0.32, 0.62), R("captions", 0.03, 0.68, 0.62, 0.18)] },
     lower: { name: "Nguồn toàn màn, chữ dải dưới", builtIn: true, regions: [R("input", 0, 0, 1, 1), R("slide", 0, 0.72, 1, 0.28), R("captions", 0.05, 0.56, 0.9, 0.15)] },
     text: { name: "Chữ toàn màn, phụ đề dải dưới", builtIn: true, regions: [R("background", 0, 0, 1, 1), R("slide", 0, 0, 1, 0.78), R("captions", 0.05, 0.79, 0.9, 0.18)] },
-    sunday: { name: "Chúa Nhật · Zoom bên trái", regions: [R("background", 0, 0, 1, 1, { locked: true }), R("input", 0.03, 0.05, 0.62, 0.62), R("slide", 0.67, 0.05, 0.3, 0.62), R("captions", 0.03, 0.74, 0.94, 0.18)] },
+    sunday: { name: "Chúa Nhật · Zoom bên trái", regions: [R("background", 0, 0, 1, 1, { locked: true }), R("block", 0, 0.8, 1, 0.2, { bleed: true }), R("input", 0.03, 0.05, 0.62, 0.62), R("slide", 0.67, 0.05, 0.3, 0.62), R("captions", 0.03, 0.74, 0.94, 0.18)] },
     christmas: { name: "Giáng Sinh · chữ lớn", regions: [R("background", 0, 0, 1, 1), R("slide", 0.04, 0.04, 0.92, 0.7), R("captions", 0.1, 0.78, 0.8, 0.16, { visible: false })] },
     module: { name: "Chúa Nhật · khối phụ đề", regions: [R("background", 0, 0, 1, 1), R("input", 0.03, 0.05, 0.62, 0.9), R("slide", 0.67, 0.05, 0.3, 0.5), R("captions", 0.67, 0.6, 0.3, 0.35)] },
+    video: { name: "Video toàn màn", usesBlind: true, regions: [R("input", 0, 0, 1, 1), R("captions", 0.05, 0.77, 0.9, 0.18)] },
     strip: { name: "Dải LED · ba cột", regions: [R("background", 0, 0, 1, 1), R("input", 0.03, 0.125, 0.4, 0.75), R("slide", 0.45, 0.08, 0.52, 0.56), R("captions", 0.45, 0.68, 0.52, 0.22)] },
   };
-  const ORDER_BUILT = ["full", "left", "lower", "text"], ORDER_OWN = ["sunday", "christmas"];
+  const ORDER_BUILT = ["full", "left", "lower", "text"], ORDER_OWN = ["sunday", "christmas", "video"];
+  // Phần khuất: 0,5 m trên màn cao 3 m (1/6 chiều cao); cửa sổ phát cho Zoom không có
+  const BLIND = 1 / 6;
+  const blind = () => (target === "broadcast" ? 0 : BLIND);
+  // Toạ độ vùng theo vùng xem chính (5/6 phía trên); cảnh "Dùng cả phần khuất" thì theo cả khung (y hệt trước TB.4)
+  const V = () => (look && look.usesBlind ? 1 : 1 - blind());
+  const bleeds = (r) => (r.bleed ?? r.k === "background");
 
   let st = {}, look, canvasSize, selected, onAir, dirty, target;
   // Kiểu phụ đề của từng đầu ra (thiết lập của đầu ra, không thuộc bố cục): band | outline | block
@@ -277,13 +291,13 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
   function reset() {
     const s = root.getAttribute("data-state") || "";
     target = s === "broadcast" ? "broadcast" : "led";
-    const key = s === "builtin" ? "left" : s === "strip" ? "strip" : s === "khoi" ? "module" : s === "broadcast" ? "full" : "sunday";
+    const key = s === "builtin" ? "left" : s === "strip" ? "strip" : s === "khoi" ? "module" : s === "broadcast" ? "full" : s === "blind" ? "video" : "sunday";
     capStyle = s === "strip" || s === "khoi" ? "block" : "band";
     st = { key, s };
     look = clone(LOOKS[key]);
     canvasSize = s === "strip" ? STRIP : s === "broadcast" ? FHD : UHD;
-    selected = s === "overlap" || s === "broadcast" || s === "khoi" ? "captions" : s === "builtin" ? "slide" : "input";
-    onAir = s === "broadcast" ? "full" : s === "strip" ? "strip" : s === "khoi" ? "module" : "sunday";
+    selected = s === "overlap" || s === "broadcast" || s === "khoi" ? "captions" : s === "builtin" ? "slide" : s === "bleed" ? "block" : "input";
+    onAir = s === "broadcast" ? "full" : s === "strip" ? "strip" : s === "khoi" ? "module" : s === "blind" ? "sunday" : "sunday";
     dirty = s === "applied" || s === "builtin" || s === "broadcast" || s === "khoi" ? 0 : 2;
     if (s === "overlap") { const c = reg("captions"); Object.assign(c, { x: 0.62, y: 0.34, w: 0.36, h: 0.18 }); dirty = 3; }
     document.querySelectorAll("#targets button[data-target]").forEach((b) => b.classList.toggle("is-selected", b.dataset.target === target));
@@ -291,12 +305,15 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
   }
   const reg = (k) => look.regions.find((r) => r.k === k);
   const editable = () => !LOOKS[st.key].builtIn;
-  const px = (r) => ({ x: Math.round(r.x * canvasSize[0]), y: Math.round(r.y * canvasSize[1]), w: Math.round(r.w * canvasSize[0]), h: Math.round(r.h * canvasSize[1]) });
+  const px = (r) => ({ x: Math.round(r.x * canvasSize[0]), y: Math.round(r.y * canvasSize[1] * V()), w: Math.round(r.w * canvasSize[0]), h: Math.round(r.h * canvasSize[1] * V()) });
+  // Khung thật trên khung vẽ (phần của cả khung): vùng tràn chạm đáy thì kéo xuống tận đáy
+  const place = (r) => { const b = { x: r.x, y: r.y * V(), w: r.w, h: r.h * V() }; if (V() < 1 && bleeds(r) && r.y + r.h >= 0.999) b.h = 1 - b.y; return b; };
+  const vbox = (b) => box({ x: b.x, y: b.y * V(), w: b.w, h: b.h * V() });
   const fmt = (n) => String(n).replace(".", ",");
 
   // Hộp mà trang 1920 × 1080 co vào trong vùng "Trang chiếu" (giữ tỉ lệ, căn giữa); trả theo phần của khung vẽ
   function fitBox(r) {
-    const W = canvasSize[0], H = canvasSize[1], rw = r.w * W, rh = r.h * H;
+    const W = canvasSize[0], H = canvasSize[1] * V(), rw = r.w * W, rh = r.h * H;
     const k = Math.min(rw / SLIDE[0], rh / SLIDE[1]), bw = SLIDE[0] * k, bh = SLIDE[1] * k;
     return { k, x: r.x + (rw - bw) / 2 / W, y: r.y + (rh - bh) / 2 / H, w: bw / W, h: bh / H };
   }
@@ -311,6 +328,7 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
 
   function content(r) {
     if (r.k === "background") return `<div class="bg-fill"></div>`;
+    if (r.k === "block") return `<div class="bg-fill" style="background:#27456f"></div>`;
     if (r.k === "input" && target === "broadcast") return "";
     if (r.k === "input") {
       const ppl = [["MS", "Mục sư Tâm · bục giảng", 1], ["HT", "Hội Thánh Đà Lạt"], ["NA", "Gia đình Ngọc Anh"], ["TB", "Thanh niên · Buôn Ma Thuột"], ["LH", "Lan Hương · Sydney"], ["QV", "Quang Vinh"]];
@@ -345,33 +363,34 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     canvas.classList.toggle("is-frames", $("#view .is-selected").dataset.v === "frames");
     const parts = [];
     look.regions.forEach((r, i) => {
-      const p = px(r), c = COMP[r.k], sel = r.k === selected;
+      const p = px(r), c = COMP[r.k], sel = r.k === selected, pl = place(r), bl = pl.h > r.h * V() + 1e-6;
       // Nhãn của các vùng cùng góc trên trái (bố cục Toàn màn) xếp chồng xuống, không đè nhau
       const stack = look.regions.slice(0, i).filter((o) => o.k !== "background" && Math.abs(o.x - r.x) < 0.005 && Math.abs(o.y - r.y) < 0.005).length;
       let extra = "";
       if (r.k === "slide" && !sel) extra = `<span class="pill pill--neutral scale-tag num">Trang 1920 × 1080 · co ${fmt(fitBox(r).k.toFixed(2))}×</span>`;
-      parts.push(`<div class="rg rg--${r.k}${sel ? " is-sel" : ""}${r.visible ? "" : " is-hidden"}${r.locked ? " is-locked" : ""}" data-k="${r.k}" style="${box(r)};z-index:${i + 1}">` +
-        `<div class="rg__content">${content(r)}</div><span class="rg__frame"></span>` +
+      parts.push(`<div class="rg rg--${r.k}${sel ? " is-sel" : ""}${r.visible ? "" : " is-hidden"}${r.locked ? " is-locked" : ""}" data-k="${r.k}" style="${box(pl)};z-index:${i + 1}">` +
+        `<div class="rg__content">${content(r)}</div><span class="rg__frame"></span>` + (bl && r.k !== "background" ? `<span class="pill pill--neutral bleed-tag">${icon("rows")}Tràn xuống phần khuất</span>` : "") +
         `<span class="rg__tag" style="${stack ? `top:${6 + stack * 26}px` : ""}">${icon(c.icon)}${c.name}${r.visible ? "" : " · đang ẩn"}${r.k === "input" && target === "broadcast" ? " · không gửi ngược vào Zoom" : ""}</span><span class="lock-badge" title="Đã khoá">${icon("lock")}</span>${extra}` +
         ["tl", "tm", "tr", "ml", "mr", "bl", "bm", "br"].map((h) => `<i class="handle ${h}" data-h="${h}"></i>`).join("") +
-        (r.k !== "background" ? `<span class="pill pill--neutral dim num">${p.w} × ${p.h}</span>` : "") + `</div>`);
+        (r.k !== "background" && r.k !== "block" ? `<span class="pill pill--neutral dim num">${p.w} × ${p.h}</span>` : "") + `</div>`);
     });
     // Chỗ phụ đề đè chữ trang chiếu
     const cap = reg("captions"), sl = reg("slide");
     const over = cap && sl && cap.visible && sl.visible ? inter(cap, textBox(sl)) : null;
-    if (over) parts.push(`<div class="overlap" style="${box(over)}"></div><span class="pill pill--late guide__tag" style="left:calc(${pct(over.x)} + 6px);top:calc(${pct(over.y)} - 26px)">Phụ đề đè chữ</span>`);
+    if (over) parts.push(`<div class="overlap" style="${vbox(over)}"></div><span class="pill pill--late guide__tag" style="left:calc(${pct(over.x)} + 6px);top:calc(${pct(over.y * V())} - 26px)">Phụ đề đè chữ</span>`);
     // Đường hút ví dụ: mép trái Nguồn Zoom thẳng mép trái Phụ đề
     const inp = reg("input");
     if (st.s === "" && inp && cap && Math.abs(inp.x - cap.x) < 0.002) {
-      parts.push(`<div class="guide guide--v" style="left:${pct(inp.x)}"></div><span class="pill pill--live guide__tag" style="left:calc(${pct(inp.x)} + 6px);top:calc(${pct(cap.y)} - 26px)">Thẳng mép Phụ đề</span>`);
+      parts.push(`<div class="guide guide--v" style="left:${pct(inp.x)}"></div><span class="pill pill--live guide__tag" style="left:calc(${pct(inp.x)} + 6px);top:calc(${pct(cap.y * V())} - 26px)">Thẳng mép Phụ đề</span>`);
     }
-    parts.push(`<div class="grid-lines" ${$("#t-grid").checked ? "" : "hidden"}></div><div class="safe" ${$("#t-safe").checked ? "" : "hidden"}></div>`);
+    parts.push(`<div class="grid-lines" ${$("#t-grid").checked ? "" : "hidden"}></div><div class="safe" style="top:${pct(0.03 * V())};bottom:${pct(1 - V() + 0.03 * V())}" ${$("#t-safe").checked ? "" : "hidden"}></div>`);
+    if (blind() > 0) parts.push(`<div class="blind" style="height:${pct(blind())}"><span class="blind__tag">Phần khuất · 0,5 m</span></div>`);
     canvas.innerHTML = parts.join("");
     rulers();
     side();
     inspector(over);
     $("#look-name").textContent = look.name;
-    $("#look-canvas").textContent = `${W} × ${H} · ${target === "broadcast" ? "cửa sổ phát cho Zoom" : st.s === "strip" ? "dải LED dài, nhập tay" : "màn LED đang gắn"}`;
+    $("#look-canvas").textContent = `${W} × ${H} · ${target === "broadcast" ? "cửa sổ phát cho Zoom, không có phần khuất" : st.s === "strip" ? "dải LED dài, nhập tay" : "màn LED đang gắn"}` + (blind() > 0 ? ` · vùng xem chính ${W} × ${Math.round(H * (1 - blind()))}` : "");
     $("#canvas-meta").textContent = `${W} × ${H}`;
     $("#on-air-name").textContent = LOOKS[onAir].name;
     $("#draft-text").textContent = dirty ? `Bản nháp · ${dirty} thay đổi` : "Khớp với màn";
@@ -384,11 +403,11 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     const xs = [0, 0.25, 0.5, 0.75].map((f) => `<span style="left:${f * 100}%">${Math.round(W * f)}</span>`).join("");
     const ys = [0, 0.5].map((f) => `<span style="top:${f === 0 ? "2px" : "50%"}">${Math.round(H * f)}</span>`).join("");
     $("#ruler-x").innerHTML = xs + `<i class="ruler-mark" style="left:${pct(r.x)};width:${pct(r.w)};bottom:0;height:2px"></i>`;
-    $("#ruler-y").innerHTML = ys + `<i class="ruler-mark" style="top:${pct(r.y)};height:${pct(r.h)};right:0;width:2px"></i>`;
+    $("#ruler-y").innerHTML = ys + `<i class="ruler-mark" style="top:${pct(r.y * V())};height:${pct(r.h * V())};right:0;width:2px"></i>`;
   }
 
   function thumb(l, strip) {
-    return `<span class="lk__thumb${strip ? " is-strip" : ""}">` + l.regions.filter((r) => r.k !== "background" && r.visible).map((r) =>
+    return `<span class="lk__thumb${strip ? " is-strip" : ""}">` + l.regions.filter((r) => r.k !== "background" && r.k !== "block" && r.visible).map((r) =>
       `<i class="${r.k === "input" ? "t-in" : r.k === "slide" ? "t-sl" : "t-cap"}" style="${box(r.k === "slide" && !(r.w === 1 && r.h === 1) ? { x: r.x + r.w * 0.12, y: r.y + r.h * 0.3, w: r.w * 0.76, h: r.h * 0.4 } : r.k === "slide" ? { x: 0.2, y: 0.38, w: 0.6, h: 0.24 } : r.k === "captions" ? { x: r.x + r.w * 0.1, y: r.y + r.h * 0.45, w: r.w * 0.8, h: r.h * 0.4 } : r)}"></i>`).join("") + `</span>`;
   }
   function side() {
@@ -429,6 +448,16 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     checks.push(outSafe.length
       ? `<div class="lint"><i class="lamp"></i><span><b>${outSafe.map((x) => COMP[x.k].name).join(", ")} sát mép màn</b><br>Ra ngoài vùng an toàn 3%. Được phép, chỉ để bạn biết.</span></div>`
       : `<div class="lint"><i class="lamp is-ok"></i><span><b>Mọi vùng trong vùng an toàn</b></span></div>`);
+    // TB.4: cảnh dùng cả phần khuất mà có chữ thì cảnh báo
+    if (look.usesBlind && blind() > 0 && look.regions.some((x) => (x.k === "slide" || x.k === "captions") && x.visible)) {
+      checks.push(`<div class="lint is-late"><i class="lamp is-late"></i><span><b>Chữ có thể bị che ở phần khuất</b><br>Cảnh này dùng cả phần khuất, mà Trang chiếu hoặc Phụ đề đang hiện. Dải 0,5 m dưới cùng bị đầu người, bục che.</span></div>`);
+    }
+    const canBleed = ["background", "block", "input", "image"].includes(r.k);
+    const bleedLine = canBleed ? `<div class="insp__line"><span>${icon("rows")}Tràn xuống phần khuất</span><label class="switch"><input type="checkbox" ${bleeds(r) ? "checked" : ""} ${editable() && !look.usesBlind ? "" : "disabled"} aria-label="Tràn xuống phần khuất" data-sw="bleed"><span></span></label></div>` +
+      `<span class="field__hint">${look.usesBlind ? "Cảnh đang dùng cả phần khuất, vùng nào cũng phủ tới đáy." : r.k === "background" ? "Nền nên tràn xuống để phần khuất không hở đen. Chữ vẫn nằm trong vùng xem chính." : "Chỉ có tác dụng khi mép dưới vùng chạm đáy vùng xem chính. Chữ trên vùng vẫn nằm trên phần khuất."}</span>` : "";
+    const lookGroup = blind() > 0 ? `<div class="insp__group"><div class="insp__title">Cảnh<span class="faint">${esc(look.name)}</span></div>` +
+      `<div class="insp__line"><span>${icon("display")}Dùng cả phần khuất</span><label class="switch"><input type="checkbox" ${look.usesBlind ? "checked" : ""} ${editable() ? "" : "disabled"} aria-label="Dùng cả phần khuất" data-sw-look="usesBlind"><span></span></label></div>` +
+      `<span class="field__hint">Chỉ bật cho cảnh chiếu video toàn màn mà chấp nhận bị che. Bình thường mọi vùng nằm trong vùng xem chính.</span></div>` : "";
     $("#insp").innerHTML =
       `<div class="insp__head">${icon(c.icon, "i")}<b>${c.name}</b>` + (r.locked ? `<span class="pill pill--neutral" style="margin-left:auto">${icon("lock")}Đã khoá</span>` : "") + `</div>` +
       `<fieldset ${ed ? "" : "disabled"}>` +
@@ -446,6 +475,7 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
       `<div class="insp__line"><span>${icon("lock")}Khoá chỗ</span><label class="switch"><input type="checkbox" ${r.locked ? "checked" : ""} ${editable() ? "" : "disabled"} aria-label="Khoá chỗ ${c.name}" data-sw="locked"><span></span></label></div>` +
       `<div class="field"><span class="field__label" style="justify-content:space-between">Độ mờ<span class="soon">Có ở bản sau</span></span><input class="slider" type="range" value="100" style="--v:100%" aria-label="Độ mờ" disabled></div>` +
       `</div>` +
+      (bleedLine ? `<div class="insp__group">${bleedLine}</div>` : "") + lookGroup +
       `<div class="insp__group"><div class="insp__title">Kiểm tra bố cục</div>${checks.join("")}</div>` +
       `<div class="insp__group"><div class="insp__title">Khung vẽ<span class="faint num">${canvasSize[0]} × ${canvasSize[1]}</span></div>` +
       `<span class="field__hint">${target === "broadcast" ? "Theo cỡ của Cửa sổ phát trong Cài đặt, Đầu ra." : st.s === "strip" ? "Nhập tay cho màn LED dị hình. Toạ độ vùng lưu theo tỉ lệ nên đổi cỡ màn không phải dàn lại." : "Theo màn LED đang gắn. Toạ độ vùng lưu theo tỉ lệ nên đổi màn không phải dàn lại."}</span>` +
@@ -454,6 +484,7 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     const fix = $("#fix-overlap");
     if (fix) fix.onclick = () => { const cp = reg("captions"); cp.y = 0.74; cp.h = 0.18; dirty++; render(); };
     $("#insp").querySelectorAll("[data-sw]").forEach((el) => el.onchange = () => { r[el.dataset.sw] = el.checked; dirty++; render(); });
+    $("#insp").querySelectorAll("[data-sw-look]").forEach((el) => el.onchange = () => { look[el.dataset.swLook] = el.checked; dirty++; render(); });
   }
   // ui.js chỉ thay data-icon lúc nạp trang: phần dựng lại cần tự gắn biểu tượng
   function hydrateIcons(scope) {
@@ -477,7 +508,7 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
   });
   $("#canvas").addEventListener("pointermove", (e) => {
     if (!drag) return;
-    const r = reg(selected), dx = (e.clientX - drag.sx) / drag.rect.width, dy = (e.clientY - drag.sy) / drag.rect.height, o = drag.o, h = drag.h;
+    const r = reg(selected), dx = (e.clientX - drag.sx) / drag.rect.width, dy = (e.clientY - drag.sy) / drag.rect.height / V(), o = drag.o, h = drag.h;
     if (Math.abs(dx) + Math.abs(dy) > 0.002) drag.moved = true;
     if (!h) { r.x = o.x + dx; r.y = o.y + dy; }
     if (h.includes("l")) { r.x = o.x + dx; r.w = o.w - dx; }
@@ -490,7 +521,7 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     if ($("#t-snap").checked && !e.metaKey) snap(r, h, guides);
     r.x = Math.min(Math.max(r.x, 0), 1 - r.w); r.y = Math.min(Math.max(r.y, 0), 1 - r.h);
     render();
-    guides.forEach((g) => $("#canvas").insertAdjacentHTML("beforeend", g.v != null ? `<div class="guide guide--v" style="left:${pct(g.v)}"></div>` : `<div class="guide guide--h" style="top:${pct(g.h)}"></div>`));
+    guides.forEach((g) => $("#canvas").insertAdjacentHTML("beforeend", g.v != null ? `<div class="guide guide--v" style="left:${pct(g.v)}"></div>` : `<div class="guide guide--h" style="top:${pct(g.h * V())}"></div>`));
   });
   $("#canvas").addEventListener("pointerup", () => { if (drag && drag.moved) { dirty++; render(); } drag = null; });
 
@@ -516,7 +547,7 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     if (!map) return;
     e.preventDefault();
     r.x = Math.min(Math.max(r.x + map[0] * step / canvasSize[0], 0), 1 - r.w);
-    r.y = Math.min(Math.max(r.y + map[1] * step / canvasSize[1], 0), 1 - r.h);
+    r.y = Math.min(Math.max(r.y + map[1] * step / (canvasSize[1] * V()), 0), 1 - r.h);
     dirty++; render();
   });
   $("#insp").addEventListener("click", (e) => {

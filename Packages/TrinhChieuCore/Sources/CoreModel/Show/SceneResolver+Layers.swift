@@ -39,8 +39,8 @@ extension SceneResolver {
     /// Các lớp của bố cục nhiều lớp, theo thứ tự vùng. Phụ đề thêm sau cùng (`addCaptions`), luôn trên mọi lớp để
     /// không bao giờ bị che. Bố cục không có vùng `foreground` thì lớp phủ phủ kín khung vẽ, trên mọi lớp vùng.
     func layeredLayers(
-        look: OutputLook, state: ShowState, live: LiveContext, theme: Theme, provider: any ShowContentProvider,
-        now: Date, showsInputs: Bool
+        look: OutputLook, area: ViewingArea, state: ShowState, live: LiveContext, theme: Theme,
+        provider: any ShowContentProvider, now: Date, showsInputs: Bool
     ) -> [RenderLayer] {
         let canvas = look.canvasSize
         var background = state.layers[.background]
@@ -55,12 +55,12 @@ extension SceneResolver {
         if background == nil {
             backgroundPlayback = nil
         }
-        let skipsBackground = input.map { Self.inputCoversBackground($0.id, in: look) } ?? false
+        let skipsBackground = input.map { Self.inputCoversBackground($0.id, in: look, area: area) } ?? false
         var layers: [RenderLayer] = []
         var placedOverlay = false
         var placedClip = false
         for region in look.regions where region.visible {
-            let frame = region.frame.pixelRect(in: canvas)
+            let frame = look.placement(of: region, area: area).frame
             var layer: RenderLayer?
             switch region.component {
             case .background:
@@ -100,10 +100,12 @@ extension SceneResolver {
                 continue
             case .clip:
                 placedClip = true
-                layer = clipLayer(state: state, look: look, provider: provider, region: frame, fit: region.fit)
+                layer = clipLayer(
+                    state: state, look: look, area: area, provider: provider, region: frame, fit: region.fit)
             case .foreground:
                 placedOverlay = true
-                layer = overlayLayer(state: state, look: look, provider: provider, frame: frame, fit: region.fit)
+                layer = overlayLayer(
+                    state: state, look: look, area: area, provider: provider, frame: frame, fit: region.fit)
             case .image(let media):
                 // Ảnh mất: bỏ lớp, không vẽ ô trống lên đầu ra. Video làm lớp riêng chưa có (giai đoạn 3).
                 guard let url = locate(media, provider: provider), !Self.isVideo(url) else {
@@ -122,8 +124,9 @@ extension SceneResolver {
             }
         }
         if let input, look.regions(for: .input(input.id)).isEmpty {
-            // Bố cục không có vùng cho nguồn này: nguồn phủ kín khung, dưới mọi lớp khác (như đường cũ).
-            let item = RenderItem.input(input, frame: PixelRect(size: canvas), fit: .fill)
+            // Bố cục không có vùng cho nguồn này: nguồn phủ kín vùng xem chính, dưới mọi lớp khác (như đường cũ).
+            let frame = look.implicitPlacement(for: .input(input.id), area: area).frame
+            let item = RenderItem.input(input, frame: frame, fit: .fill)
             let contentID = Self.contentID(Self.inputContentID(input.id), in: look)
             layers.insert(RenderLayer(kind: .background, contentID: contentID, items: [item]), at: 0)
         }
@@ -131,24 +134,28 @@ extension SceneResolver {
         // Bố cục có vùng Clip mà mọi vùng đang ẩn: không hiện clip (không về phủ kín).
         if !placedClip && look.region(for: .clip) == nil {
             Self.insertClip(
-                clipLayer(state: state, look: look, provider: provider), into: &layers,
+                clipLayer(state: state, look: look, area: area, provider: provider), into: &layers,
                 overlayKey: placedOverlay ? overlayKey : nil)
         }
-        if !placedOverlay, let overlay = overlayLayer(state: state, look: look, provider: provider) {
+        if !placedOverlay, let overlay = overlayLayer(state: state, look: look, area: area, provider: provider) {
             layers.append(overlay)
         }
         return layers
     }
 
-    /// `true` khi một vùng đặc của nguồn `id` phủ kín khung vẽ, nằm trên vùng nền: không cần vẽ nền trang bên dưới.
-    nonisolated static func inputCoversBackground(_ id: InputSourceID, in look: OutputLook) -> Bool {
+    /// `true` khi một vùng đặc của nguồn `id` phủ kín khung vẽ (kể cả phần khuất, TB.4), nằm trên vùng nền: không cần
+    /// vẽ nền trang bên dưới.
+    nonisolated static func inputCoversBackground(
+        _ id: InputSourceID, in look: OutputLook, area: ViewingArea = .full
+    ) -> Bool {
         guard let backgroundIndex = look.regions.firstIndex(where: { $0.component == .background }) else {
             return false
         }
+        let canvas = PixelRect(size: look.canvasSize)
         return look.regions.enumerated().contains { index, region in
             index > backgroundIndex && region.visible && region.component == .input(id)
                 && LookEditing.isFullCanvas(region.frame) && LookEditing.isOpaque(region)
-                && region.filters.crop == .zero
+                && region.filters.crop == .zero && look.placement(of: region, area: area).frame == canvas
         }
     }
 
