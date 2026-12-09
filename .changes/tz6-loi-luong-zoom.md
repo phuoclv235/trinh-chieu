@@ -1,0 +1,2 @@
+minor
+TZ.6 Lõi luồng Zoom (chưa có giao diện): người dự, luồng Zoom thành Nguồn vào (Người đang nói, Màn chia sẻ, Khe 1 đến 4, Sân khấu Zoom), người nói đổi sau 1,5 giây, khe nhớ người theo mã rồi theo tên hiện, ngân sách luồng từng Cầu nối theo số đo bản thử TZ.5 (mặc định ba người dự "Oneway Studio", lưới 25 ô ở 180p), tự hạ độ nét khi hết chỗ hoặc khi Zoom từ chối, đăng ký lại luồng im quá 6 giây, giữ khung cuối 5 giây rồi hiện thẻ tên.
