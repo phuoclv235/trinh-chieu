@@ -72,5 +72,5 @@
 
 - Thử tổ hợp trộn cỡ trong một tiến trình (TZ.6).
 - Notarize bản có SDK qua CI (TZ.7).
-- Chọn thiết bị loa ảo cho Mac mini buổi nhóm: BlackHole (miễn phí, cần cài driver) hay một ngõ USB không dùng của Wing. Phuoc chọn.
+- Loa ảo: **Phuoc chọn BlackHole** và đã cài (2026-12-09). Cầu nối Zoom chọn "BlackHole 2ch" làm loa của SDK; thiếu thiết bị này thì cảnh báo nhẹ ở màn điều khiển, không phát ra loa thật.
 - Thứ tự lưới của chủ phòng (`onHostVideoOrderUpdated`) chưa thử.
