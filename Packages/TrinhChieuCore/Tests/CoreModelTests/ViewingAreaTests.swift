@@ -187,7 +187,8 @@ struct ViewingAreaTests {
                 let harness = Self.harness(look: look, area: .hallLED, pinsInput: pinsInput)
                 let program = harness.program
                 #expect(program.layers.contains { $0.kind == .message }, "\(builtIn.rawValue): thiếu phụ đề")
-                for layer in program.layers {
+                try checkSlide(look: look, program: program, pinsInput: pinsInput)
+                for layer in program.layers where layer.kind != .slide {
                     for item in layer.items {
                         if case .color = item, layer.kind == .message {
                             // Dải phụ đề chạy suốt bề rộng khung vẽ, nhưng vẫn trên phần khuất.
@@ -208,6 +209,41 @@ struct ViewingAreaTests {
                     }
                 }
             }
+        }
+    }
+
+    /// Lớp chữ: trang của mẫu (khung vẽ mẫu) được co vào khung an toàn của vùng trang chiếu, nằm trọn vùng xem chính.
+    /// Không so từng mục với vùng xem chính vì mẫu thử có ô chữ tràn khỏi khung vẽ mẫu; thay vào đó so mỗi mục với cùng
+    /// mục ở đầu ra không phần khuất, đổi qua phép co của vùng.
+    func checkSlide(look: OutputLook, program: RenderScene, pinsInput: Bool) throws {
+        let region = try #require(look.region(for: .slide))
+        let theme = ResolverLibrary().theme.canvasSize
+        let view = ViewingArea.hallLED.rect(in: Self.led)
+        let led = look.placement(of: region, area: .hallLED).safeFrame
+        let ledTransform = RegionTransform(content: theme, region: led, fit: region.fit)
+        let placed = PixelRect(
+            x: ledTransform.offset.x, y: ledTransform.offset.y, width: theme.width * ledTransform.scale,
+            height: theme.height * ledTransform.scale)
+        #expect(Self.contains(view, placed), "\(look.name): trang \(placed)")
+        let full = look.placement(of: region, area: .full).frame
+        let fullTransform = RegionTransform(content: theme, region: full, fit: region.fit)
+        let plain = Self.harness(look: look, area: .full, pinsInput: pinsInput).program
+        let ledItems = try #require(program.layers.first { $0.kind == .slide }).items
+        let plainItems = try #require(plain.layers.first { $0.kind == .slide }).items
+        #expect(ledItems.count == plainItems.count)
+        for (ledItem, plainItem) in zip(ledItems, plainItems) {
+            let source = plainItem.frame
+            let scale = ledTransform.scale / fullTransform.scale
+            let expected = PixelRect(
+                x: (source.x - fullTransform.offset.x) * scale + ledTransform.offset.x,
+                y: (source.y - fullTransform.offset.y) * scale + ledTransform.offset.y,
+                width: source.width * scale, height: source.height * scale)
+            let frame = ledItem.frame
+            let close =
+                abs(frame.x - expected.x) < Self.tolerance && abs(frame.y - expected.y) < Self.tolerance
+                && abs(frame.width - expected.width) < Self.tolerance
+                && abs(frame.height - expected.height) < Self.tolerance
+            #expect(close, "\(look.name): \(frame) khác \(expected)")
         }
     }
 
