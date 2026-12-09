@@ -118,7 +118,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-09 | "Ô lưới tối đa là 25, nhưng mà nếu như người tham dự nhiều hơn thì vẫn có thể lướt qua các trang để xem hết tất cả những người ở trên Zoom. Về hiệu ứng thì là cho hiệu ứng nhẹ nhàng, tinh tế thôi, chứ đừng có mạnh quá. Ví dụ như hiệu ứng tụ lại thì là tụ trôi nhẹ nhẹ từ ở ngoài vào và không có chồng lấn lên nhau, không có đè cạnh nhau. Rồi khi mà một người nói thì là cái ô của người đó sẽ được focus lớn hơn một chút, những cái ô khác có thể là mờ lại một chút. Rồi khi mà spotlight thì có thể có cái animation để cái người đó từ cái khung hiện tại sẽ phóng to lên và các ô khác sẽ xếp thành một dãy hàng nhỏ ở dưới. Rồi có thể ok, trước mắt là như vậy." | `TZ.10-san-khau-zoom.md` mục 3.3b: lướt trang khi quá 25 người; chuyển động chỉ trôi, đổi cỡ, mờ, không nảy; tụ vào từ mép không chồng lấn (bất biến có test); người nói phóng 104%, ô khác sáng 82%; tiêu điểm mặc định kèm dải nhỏ ở dưới |
 | 2026-12-09 | "Zoom Workplace Pro"; "Đã đăng ký"; "Đổi tên Hội trường thành Oneway Studio" | Gói Zoom là Workplace Pro; ứng dụng Marketplace đã đăng ký, ghi cục bộ đã bật, TZ.5 hết bị chặn. Người dự của Hệ thống trong phòng Zoom tên "Oneway Studio" (đã sửa trong TZ.5 và TZ.10) |
 | 2026-12-09 | "Lưu ý, màn hình Led cao 3m, bố cục để không gian xem chính sẽ nằm ở 2,5m ở trên, ở dưới dễ bị khuất" | **Ràng buộc cho mọi bố cục LED:** nội dung chính (người, chữ, lời bài hát, Kinh Thánh, dải nhỏ) nằm trong 5/6 phía trên; 1/6 dưới cùng (360 điểm trên 4K) chỉ có nền. Phụ đề đã ở mép trên nên không vướng. Sân khấu Zoom: `TZ.10-san-khau-zoom.md` mục 3.3c. Mẫu `design/` cho LED phải vẽ vạch phần khuất. Task chung TB.4 ở mục 4.2 |
-| 2026-12-09 | (Kết quả bản thử TZ.5, không phải lời Phuoc) | Làm tiếp có sửa thiết kế: `docs/ket-qua-ban-thu-zoom-sdk.md`; kế hoạch sửa ở `TZ.10-san-khau-zoom.md` mục 8. Lưới 25 ô cần ba người dự "Oneway Studio" (khuyến nghị B mục 8.2, chờ Phuoc duyệt); tiếng qua SDK cần loa câm; gửi hình qua SDK tạm treo |
+| 2026-12-09 | (Kết quả bản thử TZ.5, không phải lời Phuoc) | Làm tiếp có sửa thiết kế: `docs/ket-qua-ban-thu-zoom-sdk.md`; kế hoạch sửa ở `TZ.10-san-khau-zoom.md` mục 8. Lưới 25 ô cần ba người dự "Oneway Studio" (phương án B mục 8.2, Phuoc duyệt 2026-12-09); tiếng qua SDK cần loa câm; gửi hình qua SDK tạm treo |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -323,6 +323,6 @@ Không việc nào chặn chuỗi Linux.
 - [ ] Cất khoá phát hành vào GitHub Secrets theo `docs/phat-hanh.md` mục 2 (khoảng 15 phút trên MacBook), gửi Claude dòng `TC_SPARKLE_PUBLIC_KEY` (chặn TU.1 PR 2)
 - [ ] Tệp Bản Hiệu Đính 2010 (chặn T1.13)
 - [x] Đăng ký ứng dụng trên Zoom Marketplace theo mục 6 của kế hoạch và báo gói Zoom đang dùng. *Xong 2026-12-09: đã đăng ký, gói Zoom Workplace Pro, ghi cục bộ đã bật*
-- [ ] Sân khấu Zoom: duyệt phương án ba Cầu nối cho lưới 25 ô (ba người dự "Oneway Studio" trong phòng), `TZ.10-san-khau-zoom.md` mục 8.2. Không chặn TZ.6; chặn phần nhiều Cầu nối của TZ.7
+- [x] Sân khấu Zoom: cách nhận hình cho lưới 25 ô: **B, ba người dự "Oneway Studio", lưới 180p** (Phuoc chọn trên thẻ 2026-12-09), `TZ.10-san-khau-zoom.md` mục 8.2
 - [ ] Chọn loa câm cho SDK trên Mac mini: BlackHole 2ch (khuyến nghị) hay một cặp ngõ USB Wing không dùng (chặn TZ.13a)
 - [ ] Bật "HD video" trong cài đặt tài khoản Zoom để đo lại cỡ hình gửi (chặn TZ.14)

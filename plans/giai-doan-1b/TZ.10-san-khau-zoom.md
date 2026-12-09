@@ -237,7 +237,7 @@ Trên màn LED 4K, vùng xem chính 3840 × 1800 (mục 3.3c), mỗi ô của l�
 | **B. Ba Cầu nối: lưới 25 ô ở 180p chia 13 + 12, tiêu điểm riêng (khuyến nghị)** | 3 người dự | Lưới 25 ô ở 180p, 15 khung/giây; tiêu điểm 720p luôn có sẵn chỗ; một Cầu nối lưới chết thì nửa lưới còn lại vẫn sống | Ba người dự phụ trong danh sách phòng, mỗi người cần được làm đồng chủ phòng; tải gấp rưỡi A |
 | C. Số Cầu nối tự tăng giảm theo bố cục đang dùng | 1 đến 3, đổi giữa buổi | Tiết kiệm khi chỉ dùng tiêu điểm | Mỗi lần thêm Cầu nối là một người vào phòng giữa buổi (có báo vào phòng, phải cho quyền, mất vài giây). Không hợp lúc đang chiếu |
 
-**Khuyến nghị B, với số Cầu nối chốt lúc nối phòng theo "Số ô lưới tối đa" bạn chọn cho buổi đó:** tới 16 ô thì 2 Cầu nối (16 luồng 180p nằm trong ngân sách 17), 25 ô thì 3 Cầu nối. Không đổi số Cầu nối giữa buổi.
+**Phuoc duyệt B 2026-12-09 (thẻ quyết định: "B: ba người dự, lưới 180p").** Số Cầu nối chốt lúc nối phòng theo "Số ô lưới tối đa" bạn chọn cho buổi đó:** tới 16 ô thì 2 Cầu nối (16 luồng 180p nằm trong ngân sách 17), 25 ô thì 3 Cầu nối. Không đổi số Cầu nối giữa buổi.
 
 Vai của từng Cầu nối:
 
@@ -312,5 +312,5 @@ Thứ tự: TZ.6 ► TZ.7 ► TZ.10 (song song TZ.7) ► TZ.11 ► TZ.12 ► TZ.
 
 1. Chọn loa câm cho Mac mini (khuyến nghị BlackHole 2ch).
 2. Bật "HD video" trong cài đặt tài khoản Zoom để đo lại cỡ hình gửi.
-3. Duyệt phương án B ở 8.2 (ba người dự "Oneway Studio" trong phòng khi dùng lưới 25 ô).
+3. ~~Duyệt phương án B ở 8.2~~ Đã duyệt 2026-12-09.
 4. Mỗi buổi: máy quản lý phòng cho các người dự "Oneway Studio" làm đồng chủ phòng. Đề xuất 32 ở `docs/de-xuat.md` (tự có quyền ghi khi vào phòng) nay đáng làm hơn vì bớt được ba lần bấm; TZ.6 kiểm nhanh có khả thi không.
