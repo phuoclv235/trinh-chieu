@@ -1,0 +1,2 @@
+minor
+Vùng xem chính trên màn LED (TB.4): Cài đặt > Đầu ra có "Phần khuất của màn" (mặc định màn LED cao 3 m, khuất 0,5 m dưới cùng; cửa sổ phát không khuất). Chữ, nguồn Zoom, phụ đề, clip nằm trên phần khuất, nền kéo xuống tới đáy. Trình soạn Cảnh đầu ra vẽ dải sọc phần khuất, thêm công tắc "Tràn xuống phần khuất" cho vùng và "Dùng cả phần khuất" cho cảnh. Ô xem trước LED có vạch nét đứt ở mép phần khuất (tắt ở menu chuột phải).

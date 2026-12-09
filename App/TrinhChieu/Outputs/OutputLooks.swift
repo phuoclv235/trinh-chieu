@@ -111,15 +111,44 @@ extension AppEnvironment {
         syncOutputCanvases()
     }
 
-    /// Đưa khung vẽ vào nguồn nội dung và dựng lại cảnh nếu khung đổi.
+    // MARK: - Phần khuất (TB.4)
+
+    /// Đầu ra có phần khuất: đầu ra chính và cửa sổ phát (màn hình nhắc không dùng Cảnh đầu ra).
+    static let blindZoneTargets: [OutputTarget] = [.program, .broadcast]
+
+    /// Chiều cao màn và phần khuất của `target`: số bạn nhập, không thì mặc định của đầu ra.
+    func blindZone(for target: OutputTarget) -> BlindZoneSettings {
+        settings.value.blindZones[target.rawValue] ?? .defaults(for: target)
+    }
+
+    /// Vùng xem chính của `target` theo cài đặt.
+    func viewingArea(for target: OutputTarget) -> ViewingArea {
+        blindZone(for: target).viewingArea
+    }
+
+    /// Ghi chiều cao màn và phần khuất của `target` rồi dựng lại cảnh. Số không hợp lệ (âm, không phải số, chiều cao
+    /// bằng 0) thì bỏ qua; phần khuất quá nửa màn thì giữ nguyên số bạn nhập nhưng chỉ tính nửa màn.
+    func setBlindZone(_ target: OutputTarget, _ zone: BlindZoneSettings) {
+        guard zone.screenHeight.isFinite, zone.screenHeight > 0, zone.hiddenHeight.isFinite, zone.hiddenHeight >= 0
+        else { return }
+        settings.value.blindZones[target.rawValue] = zone
+        syncOutputCanvases()
+    }
+
+    /// Đưa khung vẽ và vùng xem chính vào nguồn nội dung và dựng lại cảnh nếu có gì đổi.
     func syncOutputCanvases() {
         guard let content else { return }
         var canvases: [OutputTarget: PixelSize] = [:]
         for target in Self.lookTargets {
             canvases[target] = outputCanvas(for: target)
         }
-        guard canvases != content.outputCanvases else { return }
+        var areas: [OutputTarget: ViewingArea] = [:]
+        for target in Self.blindZoneTargets {
+            areas[target] = viewingArea(for: target)
+        }
+        guard canvases != content.outputCanvases || areas != content.viewingAreas else { return }
         content.outputCanvases = canvases
+        content.viewingAreas = areas
         // Gửi lại cảnh đang áp: lõi dựng lại cảnh trên khung mới (không đổi lựa chọn).
         for target in Self.lookTargets {
             send(.setLook(target, lookID: currentLookID(for: target)))
@@ -132,6 +161,9 @@ extension AppEnvironment {
         guard let content else { return }
         for target in Self.lookTargets {
             content.outputCanvases[target] = outputCanvas(for: target)
+        }
+        for target in Self.blindZoneTargets {
+            content.viewingAreas[target] = viewingArea(for: target)
         }
         for target in Self.lookTargets {
             guard let id = settings.value.outputLooks[target.rawValue] else { continue }
