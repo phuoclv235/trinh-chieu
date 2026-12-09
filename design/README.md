@@ -133,6 +133,7 @@ Phuoc (2026-12-01) muốn tự dàn vị trí các thành phần trên màn LED,
 - Cửa sổ phát có bố cục riêng. Vùng Nguồn Zoom ở đó luôn trống để không gửi ngược hình Zoom vào Zoom.
 - `settings-outputs.html` thêm mục "Cảnh đầu ra": menu chọn bố cục cho màn LED và cho Cửa sổ phát, ô Khung vẽ (rộng × cao), nút mở trình soạn. Đây là điều khiển tạm của TB.1. Màn LED đổi sang 3840 × 2160.
 - Trạng thái mẫu: Bố cục dựng sẵn (chỉ xem, nút Nhân bản), Phụ đề đè chữ, Đã áp dụng, Dải LED dài (3840 × 1152), Cửa sổ phát.
+- **TB.4 Vùng xem chính** (`plans/giai-doan-1b/TB.4-vung-xem-chinh.md` mục 4, 5): khung vẽ trong `looks.html` hiện cả khung đầu ra, dải 1/6 dưới cùng là "Phần khuất · 0,5 m" kẻ sọc mờ (cửa sổ phát không có). Nền tràn xuống dải sọc; mảng màu dải dưới có công tắc "Tràn xuống phần khuất" ở bảng vùng (chỉ nền, mảng màu, ảnh, nguồn vào). Bảng cảnh có "Dùng cả phần khuất" và cảnh báo "Chữ có thể bị che ở phần khuất". Trạng thái mẫu: Mảng màu tràn phần khuất, Dùng cả phần khuất. `settings-outputs.html` có mục "Phần khuất của màn" (Chiều cao màn, Phần khuất phía dưới, đơn vị mét, dấu phẩy). `live.html`: vạch nét đứt ở ô xem trước, bật tắt bằng chuột phải ("Hiện vạch phần khuất"; trạng thái "Xem trước: chuột phải, vạch phần khuất").
 
 | Câu hỏi cho bạn | Đề xuất | Ưu | Khuyết |
 | --- | --- | --- | --- |

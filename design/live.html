@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="bo-tri.css">
-<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["q-active", "Bấm nhanh: ô đang lên"], ["q-lost", "Bấm nhanh: mất đích"], ["q-expand", "Bấm nhanh: mở rộng"], ["q-menu", "Bấm nhanh: chuột phải thẻ media"], ["q-menu-pinned", "Bấm nhanh: chuột phải ô ghim"], ["loop-dialog", "Vòng: hộp thoại tạo"], ["loop-plan", "Vòng: đang chạy"], ["loop-due", "Vòng: đã tới giờ nhóm"], ["tr-listening", "Phiên dịch: đang nghe"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"], ["editing", "Đang sửa ở cửa sổ riêng"], ["m-follow", "Media: nền theo trang"], ["m-overlay", "Media: có lớp phủ"], ["m-dest-ov", "Media: công tắc Lớp phủ"], ["m-zoom", "Media: Nguồn Zoom trên nền"], ["m-focus", "Media: nhận phím"], ["m-peek", "Media: ⌥ xem trước"], ["m-drag", "Media: kéo lên thẻ trang"], ["m-audio", "Media: nhạc đang phát"], ["m-hidden", "Media: ẩn khung"], ["m-resize", "Media: đang kéo vạch chia"]];</script>
+<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["q-active", "Bấm nhanh: ô đang lên"], ["q-lost", "Bấm nhanh: mất đích"], ["q-expand", "Bấm nhanh: mở rộng"], ["q-menu", "Bấm nhanh: chuột phải thẻ media"], ["q-menu-pinned", "Bấm nhanh: chuột phải ô ghim"], ["loop-dialog", "Vòng: hộp thoại tạo"], ["loop-plan", "Vòng: đang chạy"], ["loop-due", "Vòng: đã tới giờ nhóm"], ["tr-listening", "Phiên dịch: đang nghe"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"], ["editing", "Đang sửa ở cửa sổ riêng"], ["m-follow", "Media: nền theo trang"], ["m-overlay", "Media: có lớp phủ"], ["m-dest-ov", "Media: công tắc Lớp phủ"], ["m-zoom", "Media: Nguồn Zoom trên nền"], ["m-focus", "Media: nhận phím"], ["m-peek", "Media: ⌥ xem trước"], ["m-drag", "Media: kéo lên thẻ trang"], ["m-audio", "Media: nhạc đang phát"], ["m-hidden", "Media: ẩn khung"], ["m-resize", "Media: đang kéo vạch chia"], ["pv-menu", "Xem trước: chuột phải, vạch phần khuất"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Dàn trang riêng của màn Trực tiếp: ba cột, cột phải cố định 320 px */
@@ -132,6 +132,11 @@
 .bq-menu button:hover .sub { color: inherit; }
 .bq-menu .is-checked::after { content: "✓"; margin-left: auto; color: var(--accent); }
 .bq-menu button:hover.is-checked::after { color: inherit; }
+/* TB.4: vạch phần khuất ở ô xem trước, vẽ trên lớp giao diện, không vào hình gửi ra màn */
+.preview { position: relative; }
+.preview__blind { position: absolute; left: 0; right: 0; bottom: 16.6667%; z-index: 4; height: 0; border-top: 1px dashed rgb(255 255 255 / 0.55); pointer-events: none; }
+.preview__blind[hidden] { display: none; }
+.pv-menu { right: 0; top: 34px; }
 .bq-menu .menu__hint { padding: 2px var(--sp-2) 4px; font-size: var(--fs-11); color: var(--text-3); }
 .art-doc { background: linear-gradient(160deg, #1d2230, #0d0f12); display: grid; align-content: start; padding: 9% 10% 0; gap: 6%; }
 .art-doc b { font: var(--fw-semibold) 8.5cqw/1.15 var(--font-display); text-wrap: balance; }
@@ -273,7 +278,7 @@
       <div class="block">
         <div class="preview" id="pv-main">
           <div class="preview__head"><i class="lamp is-on"></i><span class="preview__name">Đầu ra chính</span><span class="preview__screen">Bộ xử lý LED · HDMI 1920×1080</span></div>
-          <div class="preview__frame"><div class="slide-render"><div class="slide-render__text" id="pv-text"></div></div><span class="preview__badge" id="pv-badge"></span></div>
+          <div class="preview__frame"><div class="slide-render"><div class="slide-render__text" id="pv-text"></div></div><span class="preview__blind" id="pv-blind" title="Mép phần khuất, 0,5 m dưới cùng"></span><span class="preview__badge" id="pv-badge"></span></div>
         </div>
       </div>
       <div class="block">
@@ -830,6 +835,17 @@
   $("#show-media").onclick = () => setMediaHidden(false);
 
   // ---------- Trạng thái mẫu ----------
+  // Ô xem trước đầu ra chính: chuột phải bật tắt vạch phần khuất (mặc định bật; chỉ vẽ trên giao diện)
+  let blindLine = true;
+  function renderPvMenu(open) {
+    document.querySelectorAll(".pv-menu").forEach((n) => n.remove());
+    $("#pv-blind").hidden = !blindLine;
+    if (!open) return;
+    $("#pv-main").insertAdjacentHTML("beforeend", `<div class="menu bq-menu pv-menu" role="menu"><button role="menuitemcheckbox" aria-checked="${blindLine}" class="${blindLine ? "is-checked" : ""}" data-pv="blind">Hiện vạch phần khuất</button><div class="menu__hint">Chỉ hiện ở màn điều khiển. Hình ra màn không có vạch.</div></div>`);
+    $("#pv-main .pv-menu [data-pv]").onclick = () => { blindLine = !blindLine; renderPvMenu(true); };
+  }
+  $("#pv-main .preview__frame").addEventListener("contextmenu", (e) => { e.preventDefault(); renderPvMenu(!document.querySelector(".pv-menu")); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".pv-menu") && document.querySelector(".pv-menu") && root.getAttribute("data-state") !== "pv-menu") renderPvMenu(false); });
   function applyState() {
     const st = root.getAttribute("data-state") || "";
     const reh = st === "rehearsal", frz = st === "freeze";
@@ -838,6 +854,7 @@
     $("#reh-label").textContent = reh ? "Đang tập dượt" : "Tập dượt";
     $("#btn-freeze").classList.toggle("is-on", frz); $("#btn-freeze").setAttribute("aria-pressed", frz);
     $("#pv-main").classList.toggle("is-rehearsal", reh); $("#pv-main").classList.toggle("is-frozen", frz);
+    renderPvMenu(st === "pv-menu");
     $("#pv-badge").innerHTML = reh ? '<span class="pill pill--warn">Đang tập dượt, đầu ra không đổi</span>' : frz ? '<span class="pill pill--freeze">Đang đóng băng</span>' : "";
     $("#palette").hidden = st !== "palette";
     const bc = $("#bc-meter"), bcIssue = { "broadcast-small": "Cửa sổ phát nhỏ hơn 1280×720, chữ trên Zoom sẽ mờ", "broadcast-hidden": "Hệ thống đang bị ẩn, Zoom có thể mất hình" }[st];

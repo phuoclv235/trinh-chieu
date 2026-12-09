@@ -18,6 +18,8 @@
 | Mặt phẳng điểm ảnh để dàn nội dung | Khung vẽ | `Canvas` | Canvas |
 | Bộ thiết lập thành phần nào hiện ở đâu, lớn bao nhiêu, trên dưới thế nào trên một đầu ra | Cảnh đầu ra | `OutputLook` | Look, scene, layout |
 | Một ô trong Cảnh đầu ra dành cho một thành phần | Vùng | `LookRegion` | Source, khung |
+| Phần trên của đầu ra mà người xem thấy rõ; Cảnh đầu ra dàn vùng trong phần này (TB.4) | Vùng xem chính | `ViewingArea` | Safe area, vùng an toàn (vùng an toàn là lề 3% trong trình soạn) |
+| Dải dưới cùng của đầu ra dễ bị đầu người, bục che; chỉ có nền kéo xuống (TB.4) | Phần khuất | `ViewingArea.bottomInset`, `LookRegion.bleed` (Tràn xuống phần khuất), `OutputLook.usesBlindZone` (Dùng cả phần khuất) | Blind zone, vùng chết |
 | Thứ được đặt vào một vùng (Trang chiếu, Nền, Phụ đề, Nguồn vào, Lớp phủ, ảnh, Mảng màu) | Thành phần | `LookComponent` | Nguồn (dễ lẫn Nguồn vào) |
 | Tấm màu đặc hoặc trong suốt đặt làm một vùng, ví dụ tấm nền sau phụ đề | Mảng màu | `LookComponent.color` | Color source, solid |
 | Phép chỉnh hình của một vùng: cắt, chỉnh màu, làm mờ, bo góc, lật ngang | Bộ lọc | `LookFilters` | Filter, hiệu ứng |
@@ -77,6 +79,11 @@
 | Bản dịch làm trước cho từng dòng của trang đang chiếu và trang kế; người giảng đọc đúng dòng thì hiện ngay, không gọi bộ dịch | Dịch sẵn | `SlidePhraseBook` | Dịch trước, bộ nhớ cụm |
 | Gửi dòng phụ đề đã chốt vào nút CC của chính Zoom qua mã API phụ đề của cuộc họp | Phụ đề gốc của Zoom | `ZoomCaptionSender` | Phụ đề CC, phụ đề Zoom |
 | Bản dịch chuẩn bị trước cho các dòng của trang, dùng khi người giảng đọc đúng dòng đó | Dịch sẵn | `SlidePhraseBook` | Dịch trước, đoán trước |
+| Một người trong phòng Zoom | Người dự | `ZoomParticipant` | Participant, thành viên |
+| Một luồng hình Zoom nhận riêng (người nói, chia sẻ, khe, Sân khấu), đưa lên như một Nguồn vào | Luồng Zoom | `ZoomFeed` | Zoom feed, stream |
+| Chỗ cố định để gán một người dự lên màn | Khe | `ZoomFeed.slot`, `ZoomSlotAssignments` | Slot, ô |
+| Tiến trình phụ nạp Zoom SDK, vào phòng như một người dự "Oneway Studio" | Cầu nối Zoom | `ZoomBridge`, vai `ZoomBridgeRole` (Chính, lưới) | Bot, helper |
+| Số luồng hình một Cầu nối nhận được cùng lúc theo cỡ | Ngân sách luồng | `ZoomStreamBudget` | Quota, giới hạn SDK |
 
 ## Phân biệt các từ dễ nhầm
 

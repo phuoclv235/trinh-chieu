@@ -329,11 +329,14 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
     public var name: String?
     /// Bộ lọc của vùng (TB.3). Vẽ từ TB.3 PR 2.
     public var filters: LookFilters
+    /// "Tràn xuống phần khuất" (TB.4). `nil`: theo mặc định của thành phần (chỉ nền tràn). Chỉ có nghĩa với nền, mảng
+    /// màu, ảnh, nguồn vào; xem ``bleeds``.
+    public var bleed: Bool?
 
     public init(
         id: UUID = UUID(), component: LookComponent, frame: UnitRect = .full, visible: Bool = true,
         locked: Bool = false, fit: ContentFit? = nil, opacity: Double = 1, name: String? = nil,
-        filters: LookFilters = .none
+        filters: LookFilters = .none, bleed: Bool? = nil
     ) {
         self.id = id
         self.component = component
@@ -344,6 +347,7 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         self.opacity = opacity
         self.name = name
         self.filters = filters
+        self.bleed = bleed
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -356,6 +360,7 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         case opacity
         case name
         case filters
+        case bleed
     }
 
     /// Trường tuỳ chọn thiếu thì lấy mặc định, để tệp viết tay ngắn gọn vẫn đọc được.
@@ -370,7 +375,8 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
             fit: try container.decodeIfPresent(ContentFit.self, forKey: .fit),
             opacity: try container.decodeIfPresent(Double.self, forKey: .opacity) ?? 1,
             name: try container.decodeIfPresent(String.self, forKey: .name),
-            filters: try container.decodeIfPresent(LookFilters.self, forKey: .filters) ?? .none)
+            filters: try container.decodeIfPresent(LookFilters.self, forKey: .filters) ?? .none,
+            bleed: try container.decodeIfPresent(Bool.self, forKey: .bleed))
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -386,6 +392,10 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         if !filters.isNone {
             try container.encode(filters, forKey: .filters)
         }
+        // Chỉ ghi khi khác mặc định của thành phần (TB.4), để tệp cũ ghi lại không đổi.
+        if let bleed, bleed != component.bleedsByDefault {
+            try container.encode(bleed, forKey: .bleed)
+        }
     }
 }
 
@@ -400,10 +410,13 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
     public var regions: [LookRegion]
     /// Bố cục dựng sẵn: không sửa, không xoá, chỉ nhân bản. Không ghi ra đĩa.
     public var builtIn: Bool
+    /// "Dùng cả phần khuất" (TB.4): cảnh đặt vùng trên cả khung vẽ, bỏ qua vùng xem chính của đầu ra (chiếu một video
+    /// toàn màn mà chấp nhận bị che). Mặc định `false`; chỉ ghi ra tệp khi `true`.
+    public var usesBlindZone: Bool
 
     public init(
         schemaVersion: Int = DocumentMigration.currentSchemaVersion, id: UUID = UUID(), name: String,
-        canvasSize: PixelSize, regions: [LookRegion], builtIn: Bool = false
+        canvasSize: PixelSize, regions: [LookRegion], builtIn: Bool = false, usesBlindZone: Bool = false
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -411,6 +424,42 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
         self.canvasSize = canvasSize
         self.regions = regions
         self.builtIn = builtIn
+        self.usesBlindZone = usesBlindZone
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion
+        case id
+        case name
+        case canvasSize
+        case regions
+        case builtIn
+        case usesBlindZone
+    }
+
+    /// Khoá `usesBlindZone` (TB.4) thiếu thì `false`, nên tệp trước TB.4 đọc như cũ.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            schemaVersion: try container.decode(Int.self, forKey: .schemaVersion),
+            id: try container.decode(UUID.self, forKey: .id), name: try container.decode(String.self, forKey: .name),
+            canvasSize: try container.decode(PixelSize.self, forKey: .canvasSize),
+            regions: try container.decode([LookRegion].self, forKey: .regions),
+            builtIn: try container.decode(Bool.self, forKey: .builtIn),
+            usesBlindZone: try container.decodeIfPresent(Bool.self, forKey: .usesBlindZone) ?? false)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(schemaVersion, forKey: .schemaVersion)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(canvasSize, forKey: .canvasSize)
+        try container.encode(regions, forKey: .regions)
+        try container.encode(builtIn, forKey: .builtIn)
+        if usesBlindZone {
+            try container.encode(usesBlindZone, forKey: .usesBlindZone)
+        }
     }
 
     /// Vùng đầu tiên của thành phần, kể cả vùng đang ẩn.
@@ -424,15 +473,37 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
     }
 
     /// Khung điểm ảnh của vùng phụ đề trong `canvas`. Bố cục không có vùng phụ đề thì dải dưới mặc định của TP.1:
-    /// ngang cách mép 5%, đáy cách mép dưới 5%, cao 18%.
+    /// ngang cách mép 5%, đáy cách mép dưới 5%, cao 18%. Không tính vùng xem chính; bộ dựng cảnh dùng
+    /// ``captionFrame(area:)``.
     public func captionFrame(canvas: PixelSize) -> PixelRect {
         (region(for: .captions)?.frame ?? Self.defaultCaptionFrame).pixelRect(in: canvas)
     }
 
     /// Khung điểm ảnh của vùng nguồn vào `id` trong `canvas`. Không có vùng thì phủ kín khung (mặc định của TZ.3).
+    /// Không tính vùng xem chính; bộ dựng cảnh dùng ``inputPlacement(for:area:)``.
     public func inputFrame(for id: InputSourceID, canvas: PixelSize) -> PixelRect {
         (region(for: .input(id))?.frame ?? .full).pixelRect(in: canvas)
     }
+
+    /// Khung điểm ảnh của vùng phụ đề trên khung vẽ của cảnh, trong vùng xem chính `area` (TB.4). Bố cục không có
+    /// vùng phụ đề thì dải dưới mặc định của TP.1: ngang cách mép 5%, đáy cách đáy vùng xem chính 5%, cao 18%.
+    public func captionFrame(area: ViewingArea) -> PixelRect {
+        let fallback = LookRegion(
+            id: Self.defaultCaptionRegionID, component: .captions, frame: Self.defaultCaptionFrame)
+        return placement(of: region(for: .captions) ?? fallback, area: area).frame
+    }
+
+    /// Vị trí của vùng nguồn vào `id` (vùng đầu tiên) trên khung vẽ của cảnh, trong vùng xem chính `area` (TB.4).
+    /// Không có vùng thì nội dung phủ kín vùng xem chính (mặc định của TZ.3).
+    public func inputPlacement(for id: InputSourceID, area: ViewingArea) -> RegionPlacement {
+        guard let region = region(for: .input(id)) else {
+            return implicitPlacement(for: .input(id), area: area)
+        }
+        return placement(of: region, area: area)
+    }
+
+    /// Mã của vùng phụ đề mặc định khi bố cục không có vùng phụ đề (chỉ dùng để tính vị trí).
+    static let defaultCaptionRegionID = UUID(hashing: "look:default-captions")
 
     /// Dải phụ đề mặc định (TP.1).
     public static let defaultCaptionFrame = UnitRect(x: 0.05, y: 0.77, width: 0.9, height: 0.18)

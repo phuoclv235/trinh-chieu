@@ -1,0 +1,116 @@
+import Foundation
+
+/// Một luồng hình Zoom nhận riêng qua Cầu nối (TZ.6), đưa lên như một Nguồn vào có mã cố định. Cảnh đầu ra trỏ vào
+/// luồng, không trỏ vào người: mã người dự đổi theo từng cuộc họp.
+public enum ZoomFeed: Sendable, Hashable, Codable {
+    /// Người đang nói, có quán tính (``ActiveSpeakerTracker``). Mã `zoom-speaker`.
+    case speaker
+    /// Màn đang chia sẻ. Mã `zoom-share`.
+    case share
+    /// Khe 1 đến ``slotCount`` do người trực gán người (``ZoomSlotAssignments``). Mã `zoom-slot-N`.
+    case slot(Int)
+    /// Sân khấu Zoom (TZ.10, TZ.11): lưới, tiêu điểm và chuyển động do Hệ thống dựng. Mã `zoom-stage`.
+    case stage
+
+    /// Số khe cố định.
+    public static let slotCount = 4
+    public static let slots: ClosedRange<Int> = 1...slotCount
+
+    /// Mọi luồng hợp lệ, theo thứ tự hiện trong bảng chọn nguồn.
+    public static let all: [ZoomFeed] = [.stage, .speaker, .share] + slots.map { ZoomFeed.slot($0) }
+
+    /// `false` cho khe ngoài 1...4.
+    public var isValid: Bool {
+        if case .slot(let number) = self {
+            return Self.slots.contains(number)
+        }
+        return true
+    }
+
+    /// Mã Nguồn vào của luồng; khe sai số thì `nil`.
+    public var inputID: InputSourceID? {
+        switch self {
+        case .speaker:
+            return InputSourceID("zoom-speaker")
+        case .share:
+            return InputSourceID("zoom-share")
+        case .stage:
+            return InputSourceID("zoom-stage")
+        case .slot(let number):
+            return Self.slots.contains(number) ? InputSourceID("zoom-slot-\(number)") : nil
+        }
+    }
+
+    /// Tên giao diện mặc định.
+    public var displayName: String {
+        switch self {
+        case .speaker:
+            return "Người đang nói"
+        case .share:
+            return "Màn chia sẻ"
+        case .stage:
+            return "Sân khấu Zoom"
+        case .slot(let number):
+            return "Khe \(number)"
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case type
+        case slot
+    }
+
+    private enum Tag: String, Codable {
+        case speaker
+        case share
+        case slot
+        case stage
+    }
+
+    /// Khe sai số thì lỗi giải mã (danh sách chứa nó bỏ phần tử đó).
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        switch try container.decode(Tag.self, forKey: .type) {
+        case .speaker:
+            self = .speaker
+        case .share:
+            self = .share
+        case .stage:
+            self = .stage
+        case .slot:
+            let number = try container.decode(Int.self, forKey: .slot)
+            guard Self.slots.contains(number) else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .slot, in: container, debugDescription: "Khe Zoom ngoài 1...\(Self.slotCount)")
+            }
+            self = .slot(number)
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .speaker:
+            try container.encode(Tag.speaker, forKey: .type)
+        case .share:
+            try container.encode(Tag.share, forKey: .type)
+        case .stage:
+            try container.encode(Tag.stage, forKey: .type)
+        case .slot(let number):
+            try container.encode(Tag.slot, forKey: .type)
+            try container.encode(number, forKey: .slot)
+        }
+    }
+}
+
+extension InputSourceID {
+    /// Mã Nguồn vào của luồng Zoom `feed`. Khe sai số thì về mã người đang nói.
+    public static func zoomFeed(_ feed: ZoomFeed) -> InputSourceID {
+        feed.inputID ?? InputSourceID("zoom-speaker")
+    }
+
+    /// Luồng Zoom mà mã này trỏ tới; `nil` cho mọi Nguồn vào khác (kể cả `zoom-window` chụp cửa sổ).
+    public var zoomFeed: ZoomFeed? {
+        ZoomFeed.all.first { $0.inputID == self }
+    }
+}

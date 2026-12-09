@@ -30,7 +30,7 @@ public enum WindowMatcher {
     ///   gần kích thước lần cuối nhất. Cửa sổ đúng tiêu đề đang thu nhỏ: chờ nó hiện lại, không bắt nhầm cửa sổ khác.
     ///   Không còn cửa sổ đúng tiêu đề (trang đổi tên): cửa sổ lớn nhất đang hiện của ứng dụng đó.
     /// - Ứng dụng: cửa sổ lớn nhất đang hiện của nó, để biết ứng dụng đã sẵn sàng.
-    /// - Màn hình: luôn `nil` (không bắt theo cửa sổ).
+    /// - Màn hình, luồng Zoom: luôn `nil` (không bắt theo cửa sổ).
     public static func bestMatch(for kind: InputSource.Kind, among candidates: [WindowCandidate]) -> WindowCandidate? {
         switch kind {
         case .window(let bundleID, let lastTitle, let lastSize):
@@ -52,7 +52,7 @@ public enum WindowMatcher {
                 return nil
             }
             return largest(candidates.enumerated().filter { $0.element.bundleID == bundleID && $0.element.isOnScreen })
-        case .display:
+        case .display, .zoomFeed:
             return nil
         }
     }
