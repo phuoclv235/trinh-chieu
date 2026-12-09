@@ -324,5 +324,5 @@ Không việc nào chặn chuỗi Linux.
 - [ ] Tệp Bản Hiệu Đính 2010 (chặn T1.13)
 - [x] Đăng ký ứng dụng trên Zoom Marketplace theo mục 6 của kế hoạch và báo gói Zoom đang dùng. *Xong 2026-12-09: đã đăng ký, gói Zoom Workplace Pro, ghi cục bộ đã bật*
 - [x] Sân khấu Zoom: cách nhận hình cho lưới 25 ô: **B, ba người dự "Oneway Studio", lưới 180p** (Phuoc chọn trên thẻ 2026-12-09), `TZ.10-san-khau-zoom.md` mục 8.2
-- [ ] Chọn loa câm cho SDK trên Mac mini: BlackHole 2ch (khuyến nghị) hay một cặp ngõ USB Wing không dùng (chặn TZ.13a)
-- [ ] Bật "HD video" trong cài đặt tài khoản Zoom để đo lại cỡ hình gửi (chặn TZ.14)
+- [x] Loa câm cho SDK: **BlackHole 2ch** (Phuoc đã cài 2026-12-09). Mac mini buổi nhóm cần cài lại một lần trước TZ.13a
+- [x] Bật "HD video" trong cài đặt tài khoản Zoom (Phuoc bật 2026-12-09). TZ.14 chờ số đo lại của thread bản thử

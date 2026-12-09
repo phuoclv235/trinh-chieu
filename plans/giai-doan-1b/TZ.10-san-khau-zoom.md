@@ -274,7 +274,7 @@ SDK luôn phát tiếng người dự ra loa đã chọn. Cầu nối Chính ph�
 
 | Lựa chọn | Ưu | Khuyết |
 | --- | --- | --- |
-| **BlackHole 2ch (khuyến nghị)** | Luôn có mặt, không phụ thuộc cáp nào; miễn phí; cài một lần | Phải cài một trình điều khiển âm thanh của bên thứ ba trên Mac mini (bạn tự cài, Hệ thống không đóng kèm) |
+| **BlackHole 2ch (Phuoc chốt 2026-12-09)** | Luôn có mặt, không phụ thuộc cáp nào; miễn phí; cài một lần | Phải cài một trình điều khiển âm thanh của bên thứ ba trên Mac mini (bạn tự cài, Hệ thống không đóng kèm) |
 | Một cặp ngõ USB của Wing không dùng | Không cài gì | Rút cáp USB Wing thì thiết bị biến mất, SDK nhảy sang loa mặc định và **tiếng Zoom bật ra loa máy giữa buổi**; tốn một cặp kênh |
 | Hệ thống tự cài một thiết bị âm thanh ảo riêng | Không phụ thuộc bên ngoài | Thêm một phần mềm hệ thống phải ký, cài, bảo trì; khoảng 5 ngày công. Chưa đáng |
 
@@ -310,7 +310,7 @@ Thứ tự: TZ.6 ► TZ.7 ► TZ.10 (song song TZ.7) ► TZ.11 ► TZ.12 ► TZ.
 
 ### 8.8 Việc chờ bạn
 
-1. Chọn loa câm cho Mac mini (khuyến nghị BlackHole 2ch).
-2. Bật "HD video" trong cài đặt tài khoản Zoom để đo lại cỡ hình gửi.
+1. ~~Chọn loa câm~~ Chốt **BlackHole 2ch** (Phuoc đã cài 2026-12-09, báo trong thread bản thử). Trên Mac mini buổi nhóm phải cài lại một lần.
+2. ~~Bật "HD video"~~ Đã bật 2026-12-09 15:16 UTC; thread bản thử đang đo lại cỡ hình gửi.
 3. ~~Duyệt phương án B ở 8.2~~ Đã duyệt 2026-12-09.
 4. Mỗi buổi: máy quản lý phòng cho các người dự "Oneway Studio" làm đồng chủ phòng. Đề xuất 32 ở `docs/de-xuat.md` (tự có quyền ghi khi vào phòng) nay đáng làm hơn vì bớt được ba lần bấm; TZ.6 kiểm nhanh có khả thi không.
