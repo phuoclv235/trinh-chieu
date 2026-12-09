@@ -47,7 +47,7 @@ kbd { font: 500 11px/1 "SF Mono", Menlo, monospace; padding: 1px 5px; border: 1p
 .bgSong { background: radial-gradient(120% 90% at 30% 20%, #2b3550 0%, #121826 55%, #07090d 100%); }
 .bgSong::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 50% at 75% 80%, rgb(240 129 74 / .10), transparent 70%); }
 .bgZoom { opacity: 0; background: radial-gradient(90% 70% at 50% 45%, #161b28 0%, #0a0d14 60%, #040508 100%); }
-.lyrics { position: absolute; inset: 6%; display: flex; flex-direction: column; justify-content: center; text-align: center; font-family: "SF Pro Display", "Helvetica Neue", Inter, sans-serif; text-shadow: 0 .15cqw .6cqw rgb(0 0 0 / .55); will-change: transform, opacity, filter; }
+.lyrics { position: absolute; inset: 5% 6% calc(100% / 6 + 3%); display: flex; flex-direction: column; justify-content: center; text-align: center; font-family: "SF Pro Display", "Helvetica Neue", Inter, sans-serif; text-shadow: 0 .15cqw .6cqw rgb(0 0 0 / .55); will-change: transform, opacity, filter; }
 .lyrics .vi { color: #fff; font-weight: 600; font-size: 4.6cqw; line-height: 1.22; }
 .lyrics .rule { width: 30%; height: .12cqw; background: rgb(255 255 255 / .28); margin: 1.6cqw auto; }
 .lyrics .en { color: rgb(255 255 255 / .74); font-style: italic; font-size: 3.2cqw; line-height: 1.22; }
@@ -55,7 +55,7 @@ kbd { font: 500 11px/1 "SF Mono", Menlo, monospace; padding: 1px 5px; border: 1p
 .tag i { width: .62cqw; height: .62cqw; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 .3cqw rgb(229 72 77 / .18); }
 .tag b { color: rgb(255 255 255 / .85); font-weight: 600; }
 /* Chỉ báo trang: chấm nhỏ ở đáy màn, chỉ hiện khi hơn 25 người */
-.pager { position: absolute; left: 50%; bottom: 2.6%; transform: translateX(-50%); display: flex; align-items: center; gap: .7cqw; opacity: 0; transition: opacity .5s; font: 500 .95cqw/1 -apple-system, "SF Pro Text", Inter, sans-serif; color: rgb(255 255 255 / .5); }
+.pager { position: absolute; left: 50%; bottom: calc(100% / 6 + 1.6%); transform: translateX(-50%); display: flex; align-items: center; gap: .7cqw; opacity: 0; transition: opacity .5s; font: 500 .95cqw/1 -apple-system, "SF Pro Text", Inter, sans-serif; color: rgb(255 255 255 / .5); }
 .pager.on { opacity: 1; }
 .pager i { width: .5cqw; height: .5cqw; border-radius: 99px; background: rgb(255 255 255 / .28); transition: width .45s cubic-bezier(.2,.7,.2,1), background .45s; }
 .pager i.cur { width: 1.6cqw; background: rgb(255 255 255 / .85); }
@@ -82,6 +82,11 @@ kbd { font: 500 11px/1 "SF Mono", Menlo, monospace; padding: 1px 5px; border: 1p
 /* Ô "+N người" cuối dải spotlight */
 .more { position: absolute; left: 0; top: 0; display: grid; place-items: center; border-radius: .7cqw; background: rgb(20 24 33 / .9); box-shadow: 0 0 0 .06cqw rgb(255 255 255 / .08); color: rgb(255 255 255 / .7); font: 500 1.1cqw/1 -apple-system, "SF Pro Text", Inter, sans-serif; opacity: 0; transition: opacity .5s; pointer-events: none; }
 
+/* Vùng khuất: màn LED cao 3 m, 0,5 m dưới cùng (1/6 chiều cao) dễ bị người và bục che. Chỉ hiện trên mẫu, không lên LED. */
+.blind { position: absolute; left: 0; right: 0; bottom: 0; height: calc(100% / 6); z-index: 5; pointer-events: none; border-top: .08cqw dashed rgb(255 255 255 / .32);
+  background: repeating-linear-gradient(135deg, rgb(255 255 255 / .035) 0 .5cqw, transparent .5cqw 1.4cqw), linear-gradient(rgb(0 0 0 / .18), rgb(0 0 0 / .32)); transition: opacity .3s; }
+.blind span { position: absolute; right: 1.6%; top: .7cqw; font: 500 .95cqw/1.2 -apple-system, "SF Pro Text", Inter, sans-serif; color: rgb(255 255 255 / .5); }
+.blind.hide { opacity: 0; }
 .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .note { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
 .note h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
@@ -104,6 +109,7 @@ kbd { font: 500 11px/1 "SF Mono", Menlo, monospace; padding: 1px 5px; border: 1p
     <button class="go" id="spot" aria-pressed="false">Spotlight <kbd>S</kbd></button>
     <button class="go" id="prev" title="Trang trước">‹</button>
     <button class="go" id="next" title="Trang sau">›</button>
+    <button class="go" id="blindBtn" aria-pressed="true">Vùng khuất</button>
     <div class="grp"><span>Kiểu vào</span><div class="seg" data-k="style">
       <button data-v="drift" aria-pressed="true">Trôi tụ vào</button>
       <button data-v="fade">Hiện tại chỗ</button>
@@ -139,12 +145,14 @@ kbd { font: 500 11px/1 "SF Mono", Menlo, monospace; padding: 1px 5px; border: 1p
     <div class="tag" id="tag"><i></i><span>Trực tuyến qua Zoom · <b id="tagN">7</b> người</span></div>
     <div class="pager" id="pager"></div>
     <div class="more" id="more"></div>
+    <div class="blind" id="blind"><span>Vùng dễ bị khuất · 0,5 m dưới cùng của màn cao 3 m · chỉ hiện trên mẫu</span></div>
   </div>
 
   <div class="notes">
     <div class="note">
       <h3>Vào và lướt trang</h3>
       <ul>
+        <li><b>Chừa vùng khuất:</b> màn cao 3 m, mọi thứ (lời bài hát, lưới, dải spotlight, chỉ báo trang) nằm trong 2,5 m phía trên. Dải gạch chéo dưới đáy chỉ để bạn thấy, không lên LED.</li>
         <li><b>Trôi tụ vào (đề xuất):</b> cả lưới bắt đầu ở thế giãn rộng ra ngoài rồi trôi nhẹ về giữa trong khoảng 1 giây. Các ô hiện dần theo thứ tự ưu tiên, giữa các ô luôn còn khe nên không chồng nhau.</li>
         <li><b>Hiện tại chỗ:</b> ô hiện ngay tại chỗ, phóng từ 94% lên 100%. Kín đáo nhất, hợp lúc cầu nguyện.</li>
         <li>Mỗi trang tối đa 25 ô (5 × 5). Lướt trang thì cả trang trượt ngang như cuộn giấy, trang cũ và trang mới đi cùng nhịp.</li>
@@ -257,7 +265,7 @@ function placeGrid(list, best, W, top, gap, dx) {
 // Bố cục lưới: một trang (người tắt camera có thể thành dải tên) hoặc nhiều trang 25 ô
 function gridLayout() {
   const { W, H } = dims();
-  const gap = W * 0.012, padX = W * 0.045, padTop = H * 0.11, padBot = H * (pages > 1 ? 0.085 : 0.06);
+  const gap = W * 0.012, padX = W * 0.045, padTop = H * 0.11, padBot = H / 6 + H * (pages > 1 ? 0.07 : 0.035); // chừa 1/6 dưới là vùng khuất
   const useStrip = S.offMode === "strip" && pages === 1 && tiles.some(t => !t.p.cam) && tiles.some(t => t.p.cam);
   more.style.opacity = 0;
   for (let pg = 0; pg < pages; pg++) {
@@ -284,7 +292,7 @@ function gridLayout() {
 // Spotlight: ô chọn lên khung lớn, các ô khác thành dải dưới (vừa bao nhiêu xếp bấy nhiêu, còn lại gom "+N")
 function spotLayout() {
   const { W, H } = dims();
-  const gap = W * 0.01, stripH = H * 0.13, stripW = stripH * 16 / 9, bottom = H * 0.05;
+  const gap = W * 0.01, stripH = H * 0.13, stripW = stripH * 16 / 9, bottom = H / 6 + H * 0.03; // dải nhỏ nằm trên vùng khuất
   const stripCy = H - bottom - stripH / 2;
   const top = H * 0.1, bigH = (H - bottom - stripH - gap * 2.4) - top, bigW = bigH * 16 / 9;
   const others = tiles.filter(t => t !== S.spot);
@@ -422,7 +430,7 @@ function toZoom() {
   S.mode = "zoom";
   gridLayout();
   tiles.forEach(t => t.el.classList.remove("talk", "dim"));
-  const cx = W / 2, cy = H * 0.52, K = 1.38; // lưới bắt đầu giãn 1,38 lần quanh tâm
+  const cx = W / 2, cy = H * 0.45, K = 1.38; // lưới bắt đầu giãn 1,38 lần quanh tâm
   const visible = tiles.filter(t => Math.floor(t.rank / PER_PAGE) === S.page);
   tiles.forEach(t => {
     const sl = t.slot; t.w = 0; resizeTo(t, sl.w, sl.h, sl.chip);
@@ -455,7 +463,7 @@ function toZoom() {
 }
 function toSong() {
   if (S.mode !== "zoom") return;
-  const { W, H } = dims(), cx = W / 2, cy = H * 0.52;
+  const { W, H } = dims(), cx = W / 2, cy = H * 0.45;
   S.mode = "song"; S.spot = null; more.style.opacity = 0; pager.classList.remove("on");
   $("spot").setAttribute("aria-pressed", "false");
   paintFocus();
@@ -491,7 +499,7 @@ function toggleSpot(t) {
       if (x === big) { x.plan = [{ at: 0, x: sl.cx, y: sl.cy, s: 1, f, o: 1, slot: sl, zeta, omega }]; return; }
       x.plan = [
         { at: 0, x: x.x, y: x.y + x.h * 0.04, s: 0.96, f: 1, o: 0, zeta: 1, omega, fade: 16 },
-        { at: 0.62 + Math.min(i, 24) * 0.02, jump: { x: sl.cx, y: sl.cy + sl.h * 0.04, s: 0.96 }, x: sl.cx, y: sl.cy, s: 1, f, o: sl.o, slot: sl, zeta, omega, fade: 8 },
+        { at: 0.8 + Math.min(i, 24) * 0.015, jump: { x: sl.cx, y: sl.cy + sl.h * 0.04, s: 0.96 }, x: sl.cx, y: sl.cy, s: 1, f, o: sl.o, slot: sl, zeta, omega, fade: 8 },
       ];
     });
     run();
@@ -541,6 +549,7 @@ $("toSong").onclick = toSong;
 $("spot").onclick = () => toggleSpot();
 $("prev").onclick = () => turnPage(-1);
 $("next").onclick = () => turnPage(1);
+$("blindBtn").onclick = e => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", String(on)); $("blind").classList.toggle("hide", !on); };
 addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k === "z") $("toZoom").click();
