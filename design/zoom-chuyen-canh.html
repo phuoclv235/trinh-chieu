@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chuyển cảnh bài hát sang Zoom · Mẫu TrinhChieu</title>
-<meta name="claude:search" content="Mẫu hiệu ứng chuyển cảnh trên màn LED: trang lời bài hát mờ đi, các ô người dự họp trực tuyến bay vào, tụ ở giữa rồi xếp thành lưới có nhún nhẹ. Bấm nút để chạy, đổi kiểu, số người, cách hiện người tắt camera, độ nhún và tốc độ. Giao diện tối.">
+<meta name="claude:search" content="Mẫu hiệu ứng chuyển cảnh trên màn LED: trang lời bài hát mờ đi, các ô người dự họp trực tuyến trôi nhẹ vào và xếp thành lưới tối đa 25 ô mỗi trang. Người đang nói được nhấn nhẹ, spotlight phóng to một người và xếp các ô khác thành dải dưới. Giao diện tối.">
 <style>
-/* Mẫu hiệu ứng chuyển cảnh từ trang bài hát sang lưới người dự Zoom trên màn LED 3840 × 2160.
-   Khung LED thu nhỏ; mọi số đo theo phần trăm khung nên giữ đúng tỉ lệ ở 4K.
-   Chuyển động dùng lò xo tắt dần (khối lượng 1, độ cứng k, hệ số tắt ζ), không dùng đường cong cố định,
-   nên ô dừng lại có nhún nhẹ và không giật khi đổi hướng giữa chừng. */
+/* Mẫu chuyển cảnh trang bài hát sang lưới người dự Zoom trên màn LED 3840 × 2160 (bản 2, theo góp ý Phuoc 2026-12-09).
+   Quy tắc chuyển động: nhẹ, tinh tế; không ô nào chồng lên ô khác khi đang chạy.
+   Cách giữ không chồng: khi tụ vào, mọi ô chạy cùng một lò xo, cùng lúc, từ vị trí phóng xa khỏi tâm (phép vị tự),
+   nên khoảng cách giữa các ô chỉ co dần về đúng khe lưới; thứ tự hiện ra do độ mờ, không do vị trí.
+   Lò xo tắt dần (khối lượng 1, tần số ω, hệ số tắt ζ) thay cho đường cong cố định, nên dừng có nhún rất nhẹ. */
 :root {
   --bg: #0e0f13; --panel: #121318; --raised: #1a1c22; --hover: #22252c; --line: #23252c; --line-strong: #363944;
   --text: #ecebe9; --text2: #a7a6aa; --text3: #8f8e94; --accent: #f0814a; --accent-soft: rgb(240 129 74 / .13); --on-accent: #1e0d03; --ok: #6fcf86;
@@ -19,7 +20,8 @@
 html, body { margin: 0; background: #060709; color: var(--text); font: 13px/1.5 -apple-system, "SF Pro Text", "Helvetica Neue", Inter, sans-serif; }
 .page { max-width: 1320px; margin: 0 auto; padding: 20px 20px 40px; display: grid; gap: 14px; }
 .head h1 { font-size: 18px; font-weight: 600; margin: 0 0 2px; letter-spacing: -.01em; }
-.head p { margin: 0; color: var(--text2); max-width: 900px; }
+.head p { margin: 0; color: var(--text2); max-width: 980px; }
+kbd { font: 500 11px/1 "SF Mono", Menlo, monospace; padding: 1px 5px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--text2); }
 
 /* ---------- Bàn điều khiển của mẫu ---------- */
 .bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
@@ -30,20 +32,21 @@ html, body { margin: 0; background: #060709; color: var(--text); font: 13px/1.5 
 .seg button + button { border-left: 1px solid var(--line-strong); }
 .seg button:hover { background: var(--hover); color: var(--text); }
 .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
-.go { appearance: none; border: 1px solid var(--line-strong); background: var(--raised); color: var(--text); font: inherit; font-weight: 600; padding: 6px 14px; border-radius: 6px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+.go { appearance: none; border: 1px solid var(--line-strong); background: var(--raised); color: var(--text); font: inherit; font-weight: 600; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
 .go:hover { background: var(--hover); }
+.go:disabled { opacity: .4; cursor: default; }
 .go.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.go kbd { font: 500 11px/1 "SF Mono", Menlo, monospace; opacity: .7; }
+.go.primary kbd { color: var(--on-accent); border-color: rgb(30 13 3 / .35); }
+.go[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 .sp { flex: 1; }
+.meter { font: 12px/1.4 "SF Mono", Menlo, monospace; color: var(--text3); }
 
 /* ---------- Màn LED ---------- */
 .led { position: relative; width: min(100%, calc((100vh - 40px) * 16 / 9)); margin: 0 auto; aspect-ratio: 16 / 9; container-type: inline-size; overflow: hidden; border-radius: 6px; box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgb(0 0 0 / .5); background: #05070b; isolation: isolate; }
 .bgSong, .bgZoom { position: absolute; inset: 0; }
 .bgSong { background: radial-gradient(120% 90% at 30% 20%, #2b3550 0%, #121826 55%, #07090d 100%); }
 .bgSong::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 50% at 75% 80%, rgb(240 129 74 / .10), transparent 70%); }
-/* Nền sân khấu Zoom: cùng họ màu với nền bài hát nhưng tối và tĩnh hơn để mặt người nổi lên */
 .bgZoom { opacity: 0; background: radial-gradient(90% 70% at 50% 45%, #161b28 0%, #0a0d14 60%, #040508 100%); }
-.bgZoom::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgb(255 255 255 / .012) 0 1px, transparent 1px 4px); }
 .lyrics { position: absolute; inset: 6%; display: flex; flex-direction: column; justify-content: center; text-align: center; font-family: "SF Pro Display", "Helvetica Neue", Inter, sans-serif; text-shadow: 0 .15cqw .6cqw rgb(0 0 0 / .55); will-change: transform, opacity, filter; }
 .lyrics .vi { color: #fff; font-weight: 600; font-size: 4.6cqw; line-height: 1.22; }
 .lyrics .rule { width: 30%; height: .12cqw; background: rgb(255 255 255 / .28); margin: 1.6cqw auto; }
@@ -51,33 +54,39 @@ html, body { margin: 0; background: #060709; color: var(--text); font: 13px/1.5 
 .tag { position: absolute; left: 3.4%; top: 4.2%; display: flex; align-items: center; gap: .7cqw; font: 500 1.05cqw/1 -apple-system, "SF Pro Text", Inter, sans-serif; color: rgb(255 255 255 / .62); letter-spacing: .02em; opacity: 0; }
 .tag i { width: .62cqw; height: .62cqw; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 .3cqw rgb(229 72 77 / .18); }
 .tag b { color: rgb(255 255 255 / .85); font-weight: 600; }
+/* Chỉ báo trang: chấm nhỏ ở đáy màn, chỉ hiện khi hơn 25 người */
+.pager { position: absolute; left: 50%; bottom: 2.6%; transform: translateX(-50%); display: flex; align-items: center; gap: .7cqw; opacity: 0; transition: opacity .5s; font: 500 .95cqw/1 -apple-system, "SF Pro Text", Inter, sans-serif; color: rgb(255 255 255 / .5); }
+.pager.on { opacity: 1; }
+.pager i { width: .5cqw; height: .5cqw; border-radius: 99px; background: rgb(255 255 255 / .28); transition: width .45s cubic-bezier(.2,.7,.2,1), background .45s; }
+.pager i.cur { width: 1.6cqw; background: rgb(255 255 255 / .85); }
 
 /* ---------- Ô người dự ---------- */
-.tile { position: absolute; left: 0; top: 0; border-radius: .9cqw; overflow: hidden; will-change: transform, opacity; transform-origin: 50% 50%; opacity: 0; background: #11141b; box-shadow: 0 .5cqw 1.8cqw rgb(0 0 0 / .45), 0 0 0 .06cqw rgb(255 255 255 / .07); }
+.tile { position: absolute; left: 0; top: 0; border-radius: .9cqw; overflow: hidden; will-change: transform, opacity; transform-origin: 50% 50%; opacity: 0; background: #11141b; box-shadow: 0 .5cqw 1.8cqw rgb(0 0 0 / .45), 0 0 0 .06cqw rgb(255 255 255 / .07); cursor: pointer; transition: filter .6s cubic-bezier(.2,.7,.2,1); }
 .tile .cam { position: absolute; inset: 0; }
 .tile .cam svg { position: absolute; left: 50%; bottom: 0; width: 62%; height: 86%; transform: translateX(-50%); animation: breathe 5s ease-in-out infinite; }
 @keyframes breathe { 50% { transform: translate(-50%, .6%); } }
 .tile .vig { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(0 0 0 / .45)); }
-.tile .nm { position: absolute; left: 3.2%; bottom: 5%; max-width: 88%; display: flex; align-items: center; gap: .4em; padding: .28em .6em; border-radius: .4em; background: rgb(8 10 14 / .62); backdrop-filter: blur(6px); color: #fff; font: 500 var(--fs, 1.1cqw)/1.2 -apple-system, "SF Pro Text", Inter, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .nm { position: absolute; left: 3.2%; bottom: 5%; max-width: 90%; display: flex; align-items: center; gap: .4em; padding: .28em .6em; border-radius: .4em; background: rgb(8 10 14 / .62); backdrop-filter: blur(6px); color: #fff; font: 500 var(--fs, 1.1cqw)/1.2 -apple-system, "SF Pro Text", Inter, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .nm span { overflow: hidden; text-overflow: ellipsis; }
 .tile .nm small { color: rgb(255 255 255 / .6); font-size: .86em; }
 .tile .mute { width: .95em; height: .95em; flex: none; color: #ff6b6b; }
-.tile .ring { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 .16cqw var(--ok); opacity: 0; transition: opacity .35s; }
+.tile .ring { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 .14cqw var(--ok); opacity: 0; transition: opacity .5s; }
 .tile.talk .ring { opacity: 1; }
-/* Người tắt camera */
+.tile.dim { filter: brightness(.68) saturate(.8); }
 .tile.off { background: linear-gradient(160deg, #1d212b, #131620); }
-.tile.off .av { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); width: var(--av, 22%); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 600 var(--avfs, 2cqw)/1 -apple-system, "SF Pro Display", Inter, sans-serif; letter-spacing: .02em; }
-/* Dạng thẻ tên nhỏ (người tắt camera xếp ở dải dưới) */
+.tile.off .av { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); width: 24%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 600 var(--avfs, 2cqw)/1 -apple-system, "SF Pro Display", Inter, sans-serif; letter-spacing: .02em; }
+/* Thẻ tên nhỏ (người tắt camera ở dải dưới, khi còn một trang) */
 .tile.chip { border-radius: 99cqw; background: rgb(20 24 33 / .9); box-shadow: 0 .3cqw 1cqw rgb(0 0 0 / .35), 0 0 0 .06cqw rgb(255 255 255 / .08); }
 .tile.chip .av { left: .5cqw; top: 50%; transform: translateY(-50%); width: auto; height: 76%; }
-.tile.chip .nm { left: auto; right: auto; bottom: auto; top: 50%; transform: translateY(-50%); margin-left: 0; background: none; backdrop-filter: none; padding: 0; color: rgb(255 255 255 / .82); }
+.tile.chip .nm { bottom: auto; top: 50%; transform: translateY(-50%); background: none; backdrop-filter: none; padding: 0; color: rgb(255 255 255 / .82); }
+/* Ô "+N người" cuối dải spotlight */
+.more { position: absolute; left: 0; top: 0; display: grid; place-items: center; border-radius: .7cqw; background: rgb(20 24 33 / .9); box-shadow: 0 0 0 .06cqw rgb(255 255 255 / .08); color: rgb(255 255 255 / .7); font: 500 1.1cqw/1 -apple-system, "SF Pro Text", Inter, sans-serif; opacity: 0; transition: opacity .5s; pointer-events: none; }
 
 .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .note { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
 .note h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
-.note h3 b { color: var(--accent); font-weight: 600; }
 .note p, .note li { color: var(--text2); margin: 0; }
 .note ul { margin: 4px 0 0; padding-left: 18px; }
-.meter { font: 12px/1.4 "SF Mono", Menlo, monospace; color: var(--text3); }
 @media (max-width: 900px) { .notes { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .tile .cam svg { animation: none; } }
 </style>
@@ -85,28 +94,32 @@ html, body { margin: 0; background: #060709; color: var(--text); font: 13px/1.5 
 <body>
 <div class="page">
   <div class="head">
-    <h1>Chuyển cảnh: trang bài hát sang Zoom</h1>
-    <p>Khung dưới là màn LED 3840 × 2160 thu nhỏ. Bấm <b>Chuyển sang Zoom</b> (phím <kbd>Z</kbd>) để xem ô từng người dự bay vào, tụ ở giữa, xếp theo thứ tự (người bật camera trước) rồi nhún nhẹ khi vào chỗ. Bấm <b>Về bài hát</b> (phím <kbd>B</kbd>) để xem chiều ngược. Đổi kiểu, số người, độ nhún, tốc độ ở thanh trên rồi bấm lại.</p>
+    <h1>Chuyển cảnh: trang bài hát sang Zoom · bản 2</h1>
+    <p>Bấm <b>Chuyển sang Zoom</b> <kbd>Z</kbd>: lời bài hát mờ đi, các ô trôi nhẹ từ ngoài vào và xếp đúng chỗ, không ô nào chồng ô nào. Bấm vào một ô để chọn người đang nói; bấm đúp (hoặc <kbd>S</kbd>) để spotlight. Hơn 25 người thì lướt trang bằng <kbd>←</kbd> <kbd>→</kbd>. <kbd>B</kbd> về bài hát.</p>
   </div>
 
   <div class="bar">
     <button class="go primary" id="toZoom">Chuyển sang Zoom <kbd>Z</kbd></button>
     <button class="go" id="toSong">Về bài hát <kbd>B</kbd></button>
-    <div class="grp"><span>Kiểu</span><div class="seg" data-k="style">
-      <button data-v="gather" aria-pressed="true">A · Tụ về rồi xếp</button>
-      <button data-v="stream">B · Lần lượt bay vào</button>
-      <button data-v="bloom">C · Nở từ tâm</button>
+    <button class="go" id="spot" aria-pressed="false">Spotlight <kbd>S</kbd></button>
+    <button class="go" id="prev" title="Trang trước">‹</button>
+    <button class="go" id="next" title="Trang sau">›</button>
+    <div class="grp"><span>Kiểu vào</span><div class="seg" data-k="style">
+      <button data-v="drift" aria-pressed="true">Trôi tụ vào</button>
+      <button data-v="fade">Hiện tại chỗ</button>
     </div></div>
     <div class="grp"><span>Số người</span><div class="seg" data-k="count">
-      <button data-v="4">4</button><button data-v="7" aria-pressed="true">7</button><button data-v="12">12</button>
+      <button data-v="7" aria-pressed="true">7</button><button data-v="16">16</button><button data-v="25">25</button><button data-v="40">40</button>
     </div></div>
     <div class="grp"><span>Tắt camera</span><div class="seg" data-k="offMode">
       <button data-v="strip" aria-pressed="true">Dải tên dưới</button>
       <button data-v="grid">Chung lưới</button>
-      <button data-v="hide">Ẩn</button>
+    </div></div>
+    <div class="grp"><span>Người nói</span><div class="seg" data-k="talk">
+      <button data-v="auto" aria-pressed="true">Tự đổi</button><button data-v="fixed">Đứng yên</button>
     </div></div>
     <div class="grp"><span>Nhún</span><div class="seg" data-k="bounce">
-      <button data-v="0.82">Rất nhẹ</button><button data-v="0.66" aria-pressed="true">Nhẹ</button><button data-v="0.5">Vừa</button><button data-v="1">Không</button>
+      <button data-v="0.86" aria-pressed="true">Rất nhẹ</button><button data-v="0.74">Nhẹ</button><button data-v="1">Không</button>
     </div></div>
     <div class="grp"><span>Tốc độ</span><div class="seg" data-k="speed">
       <button data-v="1" aria-pressed="true">Thật</button><button data-v="0.35">Chậm để soi</button>
@@ -116,7 +129,7 @@ html, body { margin: 0; background: #060709; color: var(--text); font: 13px/1.5 
   </div>
 
   <div class="led" id="led">
-    <div class="bgSong" id="bgSong"></div>
+    <div class="bgSong"></div>
     <div class="bgZoom" id="bgZoom"></div>
     <div class="lyrics" id="lyrics">
       <div class="vi">Ân điển lạ lùng, tiếng ngọt ngào<br>Cứu kẻ hư mất như tôi</div>
@@ -124,280 +137,429 @@ html, body { margin: 0; background: #060709; color: var(--text); font: 13px/1.5 
       <div class="en">Amazing grace, how sweet the sound<br>That saved a wretch like me</div>
     </div>
     <div class="tag" id="tag"><i></i><span>Trực tuyến qua Zoom · <b id="tagN">7</b> người</span></div>
+    <div class="pager" id="pager"></div>
+    <div class="more" id="more"></div>
   </div>
 
   <div class="notes">
     <div class="note">
-      <h3>A · Tụ về rồi xếp <b>(đề xuất)</b></h3>
-      <p>Đúng ý bạn: ô bay vào từ bốn phía, chụm lại thành một cụm nhỏ ở giữa, rồi bung ra đúng chỗ theo thứ tự. Người thấy rõ "đang sắp xếp". Khoảng 1,4 giây.</p>
-      <ul><li>Ưu: kể được câu chuyện "mọi người tụ về một nhà", ấn tượng nhất.</li><li>Khuyết: nhiều chuyển động nhất, 12 người trở lên hơi rối; nên dùng khi mở đầu phần Zoom, không dùng mỗi lần đổi qua lại.</li></ul>
+      <h3>Vào và lướt trang</h3>
+      <ul>
+        <li><b>Trôi tụ vào (đề xuất):</b> cả lưới bắt đầu ở thế giãn rộng ra ngoài rồi trôi nhẹ về giữa trong khoảng 1 giây. Các ô hiện dần theo thứ tự ưu tiên, giữa các ô luôn còn khe nên không chồng nhau.</li>
+        <li><b>Hiện tại chỗ:</b> ô hiện ngay tại chỗ, phóng từ 94% lên 100%. Kín đáo nhất, hợp lúc cầu nguyện.</li>
+        <li>Mỗi trang tối đa 25 ô (5 × 5). Lướt trang thì cả trang trượt ngang như cuộn giấy, trang cũ và trang mới đi cùng nhịp.</li>
+      </ul>
     </div>
     <div class="note">
-      <h3>B · Lần lượt bay vào</h3>
-      <p>Mỗi ô bay thẳng từ mép dưới lên chỗ của mình, người bật camera vào trước, cách nhau một nhịp ngắn. Khoảng 1,1 giây.</p>
-      <ul><li>Ưu: thấy rõ thứ tự ưu tiên, gọn, ít rối khi đông người.</li><li>Khuyết: ít cảm giác "tụ lại" hơn A.</li></ul>
+      <h3>Người đang nói</h3>
+      <ul>
+        <li>Ô người nói lớn thêm tối đa 6%, các ô khác lùi 3% và tối đi. Mức phóng tính theo khe lưới nên không đè ô bên cạnh.</li>
+        <li>Viền xanh mảnh. Đổi người nói thì chuyển mềm trong khoảng nửa giây.</li>
+        <li>Trong app nên giữ người nói ít nhất 2 giây mới đổi (quán tính, đã có trong kế hoạch TZ.6) để màn không nhảy liên tục.</li>
+      </ul>
     </div>
     <div class="note">
-      <h3>C · Nở từ tâm</h3>
-      <p>Các ô mọc ra từ giữa màn như một bông hoa nở, ô gần tâm ra trước. Khoảng 0,9 giây.</p>
-      <ul><li>Ưu: trang nhã, kín đáo nhất, hợp lúc cầu nguyện hay chuyển giữa giờ giảng.</li><li>Khuyết: ít kịch tính, không thể hiện thứ tự rõ bằng A, B.</li></ul>
+      <h3>Spotlight</h3>
+      <ul>
+        <li>Các ô khác mờ đi tại chỗ, ô được chọn phóng to từ đúng chỗ của nó lên khung lớn, rồi dải nhỏ dưới hiện lên từng ô. Không ô nào bay cắt ngang ô lớn.</li>
+        <li>Dải dưới chứa 6 ô, người bật camera trước, phần còn lại gom vào ô "+N".</li>
+        <li>Bỏ spotlight thì ô lớn thu về đúng ô cũ, các ô khác hiện lại ở lưới.</li>
+      </ul>
     </div>
   </div>
 </div>
 
 <script>
 "use strict";
-/* ---------- Dữ liệu người dự giả lập (thứ tự = thứ tự vào phòng Zoom) ---------- */
-const PEOPLE = [
-  { n: "Ông Bảy", cam: false, mute: true,  c: "#7a5c3e" },
-  { n: "Mục sư Daniel Lee", s: "Singapore", cam: true, host: true, c: "#3e5c7a", room: ["#3b4a5e", "#1a2230"], skin: "#d9b08c", hair: "#1c1a19", shirt: "#2e3d52" },
-  { n: "Chị Thảo", s: "Sài Gòn", cam: true, mute: true, c: "#7a3e5c", room: ["#5a4a3e", "#241c16"], skin: "#e3bd9c", hair: "#2a1d16", shirt: "#8a4b5c" },
-  { n: "iPhone của Hùng", cam: false, mute: true, c: "#3e7a62" },
-  { n: "Sarah Mitchell", s: "Texas", cam: true, c: "#5c3e7a", room: ["#4a5560", "#1b2026"], skin: "#f0cdb1", hair: "#8a5a34", shirt: "#3f6b6a" },
-  { n: "Anh Minh", s: "Thủ Đức", cam: true, mute: true, c: "#7a6a3e", room: ["#3e4b3a", "#171d15"], skin: "#d6a982", hair: "#151313", shirt: "#4a4f5a" },
-  { n: "Grace Tan", s: "Singapore", cam: true, mute: true, c: "#3e6a7a", room: ["#5e5a6b", "#1f1d26"], skin: "#e8c4a3", hair: "#201814", shirt: "#c9b28a" },
-  { n: "Cô Lan", cam: false, mute: true, c: "#7a3e3e" },
-  { n: "James Carter", s: "Ohio", cam: true, mute: true, c: "#4e7a3e", room: ["#6a5a48", "#2a2018"], skin: "#8d5e3f", hair: "#141010", shirt: "#33415a" },
-  { n: "Rachel Wong", cam: false, mute: true, c: "#3e4e7a" },
-  { n: "Ban hát Hội Thánh", cam: true, mute: true, c: "#7a573e", room: ["#5b3f35", "#1e1411"], skin: "#d9ab86", hair: "#1a1514", shirt: "#e8e2d6" },
-  { n: "Phòng họp 2", cam: false, mute: true, c: "#5a5a6a" },
+{
+/* ---------- Người dự giả lập (thứ tự = thứ tự vào phòng Zoom) ---------- */
+const BASE = [
+  { n: "Ông Bảy", cam: false, mute: true },
+  { n: "Mục sư Daniel Lee", s: "Singapore", cam: true, host: true, room: ["#3b4a5e", "#1a2230"], skin: "#d9b08c", hair: "#1c1a19", shirt: "#2e3d52" },
+  { n: "Chị Thảo", s: "Sài Gòn", cam: true, mute: true, room: ["#5a4a3e", "#241c16"], skin: "#e3bd9c", hair: "#2a1d16", shirt: "#8a4b5c" },
+  { n: "iPhone của Hùng", cam: false, mute: true },
+  { n: "Sarah Mitchell", s: "Texas", cam: true, room: ["#4a5560", "#1b2026"], skin: "#f0cdb1", hair: "#8a5a34", shirt: "#3f6b6a" },
+  { n: "Anh Minh", s: "Thủ Đức", cam: true, mute: true, room: ["#3e4b3a", "#171d15"], skin: "#d6a982", hair: "#151313", shirt: "#4a4f5a" },
+  { n: "Grace Tan", s: "Singapore", cam: true, mute: true, room: ["#5e5a6b", "#1f1d26"], skin: "#e8c4a3", hair: "#201814", shirt: "#c9b28a" },
 ];
-// Chọn nhóm người theo số lượng, giữ thứ tự vào phòng
-const SUBSETS = { 4: [0, 1, 2, 4], 7: [0, 1, 2, 3, 4, 5, 6], 12: [...PEOPLE.keys()] };
+const MORE_NAMES = ["James Carter", "Cô Lan", "Rachel Wong", "Ban hát Hội Thánh", "Phòng họp 2", "Anh Tuấn", "Emily Brooks", "Chị Hạnh", "David Lim", "Bà Sáu", "Mục sư Phong", "Joshua Ng", "Chị Vy", "Michael Ross", "Anh Khoa", "Hannah Lee", "Ông Tư", "Chị Ngọc", "Peter Goh", "Anh Bình", "Linda Park", "Cô Mai", "Samuel Teo", "Anh Đức", "Chị Trang", "Ruth Chan", "Anh Phúc", "Esther Koh", "Chị Loan", "Nathan Yeo", "Ông Năm", "Chị Hương", "Andrew Seah"];
+const ROOMS = [["#6a5a48", "#2a2018"], ["#3a4658", "#151b25"], ["#4b3d52", "#1d1722"], ["#3f5148", "#16201b"], ["#5b3f35", "#1e1411"], ["#55585e", "#1c1d21"]];
+const SKINS = ["#8d5e3f", "#d9ab86", "#f0cdb1", "#c99a74", "#e3bd9c"], HAIRS = ["#141010", "#2a1d16", "#6b4a2c", "#1c1a19"], SHIRTS = ["#33415a", "#e8e2d6", "#7a4b3e", "#3f6b6a", "#5c5470", "#8a7350"];
+const AVC = ["#7a5c3e", "#3e7a62", "#7a3e3e", "#3e4e7a", "#5a5a6a", "#6a3e7a", "#3e6a7a"];
+const PEOPLE = BASE.concat(MORE_NAMES.map((n, i) => {
+  const cam = [0, 2, 3, 5, 7, 8].includes(i % 9);
+  return { n, cam, mute: i % 7 !== 3, room: ROOMS[i % 6], skin: SKINS[i % 5], hair: HAIRS[i % 4], shirt: SHIRTS[i % 6] };
+}));
+PEOPLE.forEach((p, i) => { p.c = AVC[i % AVC.length]; });
 
-/* ---------- Trạng thái mẫu ---------- */
-const S = { style: "gather", count: 7, offMode: "strip", bounce: 0.66, speed: 1, mode: "song" };
-const led = document.getElementById("led");
-const lyrics = document.getElementById("lyrics"), bgZoom = document.getElementById("bgZoom"), tag = document.getElementById("tag");
-const meter = document.getElementById("meter");
-let tiles = [];
+const PER_PAGE = 25;
+const S = { style: "drift", count: 7, offMode: "strip", talk: "auto", bounce: 0.86, speed: 1, mode: "song", page: 0, spot: null, speaker: null };
+const $ = id => document.getElementById(id);
+const led = $("led"), lyrics = $("lyrics"), bgZoom = $("bgZoom"), tag = $("tag"), pager = $("pager"), more = $("more"), meter = $("meter");
+let tiles = [], pages = 1;
 
+const MIC = '<svg class="mute" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 2.2a2 2 0 0 1 2 2v3.6a2 2 0 0 1-4 0V4.2a2 2 0 0 1 2-2Z"/><path d="M4.2 7.6a3.8 3.8 0 0 0 7.6 0M8 11.4V14M2.5 2.5l11 11"/></svg>';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function initials(n) {
   const w = n.replace(/^(Ông|Bà|Anh|Chị|Cô|Chú|Mục sư)\s+/u, "").split(/\s+/).filter(Boolean);
   return ((w[0] || "?")[0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase();
 }
-const MIC = '<svg class="mute" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 2.2a2 2 0 0 1 2 2v3.6a2 2 0 0 1-4 0V4.2a2 2 0 0 1 2-2Z"/><path d="M4.2 7.6a3.8 3.8 0 0 0 7.6 0M8 11.4V14M2.5 2.5l11 11"/></svg>';
 function personSVG(p) {
-  // Bóng người vai đầu, đủ để đọc như hình camera mà không dùng ảnh thật
   return `<svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet">
     <path d="M6 120c2-24 18-36 44-36s42 12 44 36Z" fill="${p.shirt}"/>
     <rect x="42" y="66" width="16" height="20" rx="6" fill="${p.skin}" opacity=".92"/>
     <ellipse cx="50" cy="48" rx="19" ry="23" fill="${p.skin}"/>
-    <path d="M30 46c0-16 9-26 20-26s21 9 21 25c-4-8-11-12-21-12s-16 5-20 13Z" fill="${p.hair}"/>
-  </svg>`;
+    <path d="M30 46c0-16 9-26 20-26s21 9 21 25c-4-8-11-12-21-12s-16 5-20 13Z" fill="${p.hair}"/></svg>`;
 }
 
-/* ---------- Dựng ô ---------- */
+/* ---------- Dựng ô, sắp thứ tự ưu tiên ---------- */
 function build() {
   tiles.forEach(t => t.el.remove());
-  const list = SUBSETS[S.count].map(i => PEOPLE[i]);
-  // Ưu tiên: bật camera trước, chủ phòng đầu tiên; trong mỗi nhóm giữ thứ tự vào phòng
-  const sorted = list.map((p, join) => ({ p, join }))
-    .sort((a, b) => (b.p.cam - a.p.cam) || ((b.p.host | 0) - (a.p.host | 0)) || (a.join - b.join));
+  const list = PEOPLE.slice(0, S.count);
+  // Chủ phòng trước, rồi người bật camera, rồi người tắt camera; trong mỗi nhóm giữ thứ tự vào phòng
+  const sorted = list.map((p, join) => ({ p, join })).sort((a, b) => ((b.p.host | 0) - (a.p.host | 0)) || (b.p.cam - a.p.cam) || (a.join - b.join));
   tiles = sorted.map(({ p, join }, rank) => {
     const el = document.createElement("div");
     el.className = "tile" + (p.cam ? "" : " off");
-    el.innerHTML = p.cam
+    el.innerHTML = (p.cam
       ? `<div class="cam" style="background:radial-gradient(110% 90% at 30% 15%, ${p.room[0]}, ${p.room[1]})">${personSVG(p)}</div><div class="vig"></div>`
-      : `<div class="av" style="background:${p.c}">${initials(p.n)}</div>`;
-    el.innerHTML += `<div class="nm">${p.mute ? MIC : ""}<span>${p.n}${p.s ? ` <small>· ${p.s}</small>` : ""}</span></div><div class="ring"></div>`;
-    led.appendChild(el);
-    const t = { el, p, join, rank, x: 0, y: 0, s: 0.3, r: 0, o: 0, v: { x: 0, y: 0, s: 0, r: 0 }, slot: null, plan: [] };
+      : `<div class="av" style="background:${p.c}">${esc(initials(p.n))}</div>`)
+      + `<div class="nm">${p.mute ? MIC : ""}<span>${esc(p.n)}${p.s ? ` <small>· ${esc(p.s)}</small>` : ""}</span></div><div class="ring"></div>`;
+    led.insertBefore(el, more);
+    const t = { el, p, join, rank, x: 0, y: 0, s: 1, f: 1, o: 0, v: { x: 0, y: 0, s: 0, f: 0 }, w: 0, h: 0, slot: null, plan: [] };
+    el.addEventListener("click", () => { if (S.mode === "zoom" && !S.spot) { S.speaker = t; S.talk = "fixed"; press("talk", "fixed"); refocus(); } });
+    el.addEventListener("dblclick", () => { if (S.mode === "zoom") toggleSpot(t); });
     return t;
   });
-  document.getElementById("tagN").textContent = list.length;
+  pages = Math.ceil(tiles.length / PER_PAGE);
+  S.page = 0; S.spot = null; S.speaker = tiles[0];
+  $("tagN").textContent = list.length;
 }
 
-/* ---------- Bố cục: tìm lưới 16:9 lớn nhất vừa vùng an toàn ---------- */
-function layout() {
-  const W = led.clientWidth, H = led.clientHeight;
-  const cam = tiles.filter(t => t.p.cam), off = tiles.filter(t => !t.p.cam);
-  const inGrid = S.offMode === "grid" ? tiles : cam;
-  const strip = S.offMode === "strip" ? off : [];
-  const hide = S.offMode === "hide" ? off : [];
-  const padX = W * 0.045, padTop = H * 0.11, gap = W * 0.012;
-  const stripH = strip.length ? H * 0.058 : 0, stripGap = strip.length ? H * 0.035 : 0;
-  const areaW = W - padX * 2, areaH = H - padTop - H * 0.06 - stripH - stripGap;
+/* ---------- Bố cục ---------- */
+const dims = () => ({ W: led.clientWidth, H: led.clientHeight });
+function bestGrid(n, areaW, areaH, gap) {
   let best = null;
-  for (let cols = 1; cols <= inGrid.length; cols++) {
-    const rows = Math.ceil(inGrid.length / cols);
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
     const w = Math.min((areaW - gap * (cols - 1)) / cols, ((areaH - gap * (rows - 1)) / rows) * 16 / 9);
     if (!best || w > best.w + 0.5) best = { cols, rows, w, h: w * 9 / 16 };
   }
-  const gridH = best.rows * best.h + (best.rows - 1) * gap;
-  const blockH = gridH + stripGap + stripH;
-  const top0 = padTop + (areaH + stripH + stripGap - blockH) / 2;
-  inGrid.forEach((t, i) => {
-    const row = Math.floor(i / best.cols), inRow = Math.min(best.cols, inGrid.length - row * best.cols), col = i - row * best.cols;
+  return best;
+}
+function placeGrid(list, best, W, top, gap, dx) {
+  list.forEach((t, i) => {
+    const row = Math.floor(i / best.cols), inRow = Math.min(best.cols, list.length - row * best.cols), col = i - row * best.cols;
     const rowW = inRow * best.w + (inRow - 1) * gap;
-    t.slot = { w: best.w, h: best.h, cx: (W - rowW) / 2 + col * (best.w + gap) + best.w / 2, cy: top0 + row * (best.h + gap) + best.h / 2, chip: false };
+    t.slot = { w: best.w, h: best.h, cx: dx + (W - rowW) / 2 + col * (best.w + gap) + best.w / 2, cy: top + row * (best.h + gap) + best.h / 2, chip: false, gap };
   });
-  // Dải tên người tắt camera: thẻ bo tròn, căn giữa dưới lưới
-  if (strip.length) {
-    const fs = W * 0.0105;
-    const widths = strip.map(t => Math.min(W * 0.2, fs * 0.58 * (t.p.n.length + 2) + stripH * 1.05 + fs * 1.4));
-    const total = widths.reduce((a, b) => a + b, 0) + gap * (strip.length - 1);
-    let x = (W - total) / 2;
-    const cy = top0 + gridH + stripGap + stripH / 2;
-    strip.forEach((t, i) => { t.slot = { w: widths[i], h: stripH, cx: x + widths[i] / 2, cy, chip: true }; x += widths[i] + gap; });
+}
+// Bố cục lưới: một trang (người tắt camera có thể thành dải tên) hoặc nhiều trang 25 ô
+function gridLayout() {
+  const { W, H } = dims();
+  const gap = W * 0.012, padX = W * 0.045, padTop = H * 0.11, padBot = H * (pages > 1 ? 0.085 : 0.06);
+  const useStrip = S.offMode === "strip" && pages === 1 && tiles.some(t => !t.p.cam) && tiles.some(t => t.p.cam);
+  more.style.opacity = 0;
+  for (let pg = 0; pg < pages; pg++) {
+    const list = tiles.slice(pg * PER_PAGE, (pg + 1) * PER_PAGE);
+    const inGrid = useStrip ? list.filter(t => t.p.cam) : list, strip = useStrip ? list.filter(t => !t.p.cam) : [];
+    const stripH = strip.length ? H * 0.058 : 0, stripGap = strip.length ? H * 0.035 : 0;
+    const areaW = W - padX * 2, areaH = H - padTop - padBot - stripH - stripGap;
+    const best = bestGrid(inGrid.length, areaW, areaH, gap);
+    const gridH = best.rows * best.h + (best.rows - 1) * gap;
+    const top0 = padTop + (areaH - gridH) / 2;
+    const dx = (pg - S.page) * W; // các trang khác nằm ngoài màn, cạnh nhau như cuộn giấy
+    placeGrid(inGrid, best, W, top0, gap, dx);
+    if (strip.length) {
+      const fs = W * 0.0105;
+      const widths = strip.map(t => Math.min(W * 0.2, fs * 0.58 * (t.p.n.length + 2) + stripH * 1.05 + fs * 1.4));
+      let x = dx + (W - widths.reduce((a, b) => a + b, 0) - gap * (strip.length - 1)) / 2;
+      const cy = top0 + gridH + stripGap + stripH / 2;
+      strip.forEach((t, i) => { t.slot = { w: widths[i], h: stripH, cx: x + widths[i] / 2, cy, chip: true, gap }; x += widths[i] + gap; });
+    }
   }
-  hide.forEach(t => { t.slot = { w: best.w * 0.5, h: best.h * 0.5, cx: W / 2, cy: H / 2, chip: false, hidden: true }; });
-  // Áp kích thước ô (thay đổi kích thước thật để chữ sắc nét, chỉ chuyển động bằng transform)
-  tiles.forEach(t => {
-    const sl = t.slot;
-    t.el.style.width = sl.w + "px"; t.el.style.height = sl.h + "px";
-    t.el.classList.toggle("chip", sl.chip);
-    t.el.style.setProperty("--fs", (sl.chip ? W * 0.0105 : Math.max(W * 0.0085, sl.w * 0.042)) + "px");
-    if (sl.chip) { t.el.querySelector(".av").style.cssText += `;--avfs:${sl.h * 0.36}px`; t.el.querySelector(".nm").style.left = (sl.h * 1.0 + W * 0.004) + "px"; }
-    else if (!t.p.cam) { t.el.querySelector(".av").style.cssText += `;--av:${Math.min(28, 26)}%;--avfs:${sl.h * 0.16}px`; t.el.querySelector(".nm").style.left = ""; }
+  tiles.forEach(t => { t.slot.o = 1; });
+  drawPager();
+}
+// Spotlight: ô chọn lên khung lớn, các ô khác thành dải dưới (vừa bao nhiêu xếp bấy nhiêu, còn lại gom "+N")
+function spotLayout() {
+  const { W, H } = dims();
+  const gap = W * 0.01, stripH = H * 0.13, stripW = stripH * 16 / 9, bottom = H * 0.05;
+  const stripCy = H - bottom - stripH / 2;
+  const top = H * 0.1, bigH = (H - bottom - stripH - gap * 2.4) - top, bigW = bigH * 16 / 9;
+  const others = tiles.filter(t => t !== S.spot);
+  const maxFit = Math.floor((W * 0.9 + gap) / (stripW + gap));
+  const shown = others.length > maxFit ? maxFit - 1 : others.length;
+  const slots = shown + (others.length > shown ? 1 : 0);
+  let x = (W - slots * stripW - (slots - 1) * gap) / 2 + stripW / 2;
+  S.spot.slot = { w: bigW, h: bigH, cx: W / 2, cy: top + bigH / 2, chip: false, o: 1, gap };
+  others.forEach((t, i) => {
+    if (i < shown) { t.slot = { w: stripW, h: stripH, cx: x, cy: stripCy, chip: false, o: 1, gap }; x += stripW + gap; }
+    else t.slot = { w: stripW, h: stripH, cx: x, cy: stripCy, chip: false, o: 0, gap }; // gom sau ô "+N"
   });
-  return { W, H };
+  if (others.length > shown) {
+    Object.assign(more.style, { width: stripW + "px", height: stripH + "px", transform: `translate(${x - stripW / 2}px, ${stripCy - stripH / 2}px)` });
+    more.textContent = `+${others.length - shown} người`;
+    setTimeout(() => { if (S.spot) more.style.opacity = 1; }, 350 / S.speed);
+  } else more.style.opacity = 0;
+  pager.classList.remove("on");
+}
+function drawPager() {
+  pager.innerHTML = pages > 1 ? Array.from({ length: pages }, (_, i) => `<i class="${i === S.page ? "cur" : ""}"></i>`).join("") + `<span>&nbsp;Trang ${S.page + 1}/${pages}</span>` : "";
+  pager.classList.toggle("on", pages > 1 && S.mode === "zoom" && !S.spot);
+  $("prev").disabled = $("next").disabled = pages < 2;
 }
 
-/* ---------- Lò xo tắt dần ---------- */
-// ω = 2π / chu kỳ; chu kỳ 0,5 giây cho cảm giác nhanh nhưng mềm
-const OMEGA = 2 * Math.PI / 0.5;
-function springStep(t, key, target, dt, zeta) {
-  const k = OMEGA * OMEGA, c = 2 * zeta * OMEGA;
-  const a = -k * (t[key] - target) - c * t.v[key];
+/* ---------- Lò xo ---------- */
+function springStep(t, key, target, dt, zeta, omega) {
+  const a = -omega * omega * (t[key] - target) - 2 * zeta * omega * t.v[key];
   t.v[key] += a * dt; t[key] += t.v[key] * dt;
 }
-
-/* Mỗi ô có một kế hoạch: danh sách chặng { at: giây bắt đầu, x, y, s, r, o, zeta } */
-function planIn(W, H) {
-  const n = tiles.length, cx = W / 2, cy = H * 0.52;
-  tiles.forEach(t => {
-    const sl = t.slot, i = t.rank;
-    t.v = { x: 0, y: 0, s: 0, r: 0 };
-    const final = { x: sl.cx, y: sl.cy, s: sl.hidden ? 0.2 : 1, r: 0, o: sl.hidden ? 0 : 1, zeta: S.bounce };
-    if (S.style === "gather") {
-      // Bay vào từ ngoài mép theo hướng ngẫu nhiên có kiểm soát, chụm thành cụm nhỏ, rồi bung ra theo thứ tự
-      const ang = (t.join / n) * Math.PI * 2 + 0.6;
-      const R = Math.hypot(W, H) * 0.62;
-      Object.assign(t, { x: cx + Math.cos(ang) * R, y: cy + Math.sin(ang) * R * 0.8, s: 0.55, r: (t.join % 2 ? 1 : -1) * (6 + (t.join % 3) * 3), o: 0 });
-      const k = Math.sqrt(n), jitterA = i * 2.399, jr = W * 0.018 * Math.sqrt(i) / k;
-      const cluster = { x: cx + Math.cos(jitterA) * jr, y: cy + Math.sin(jitterA) * jr * 0.7, s: 0.26 * (sl.chip ? 1.4 : 1), r: (i % 2 ? 1 : -1) * 3, o: 1, zeta: 0.9 };
-      t.plan = [ { at: t.join * 0.035, ...cluster }, { at: 0.55 + i * 0.045, ...final } ];
-    } else if (S.style === "stream") {
-      Object.assign(t, { x: sl.cx + (sl.cx - cx) * 0.25, y: H + sl.h * 0.8, s: 0.82, r: (sl.cx - cx) / W * 10, o: 0 });
-      t.plan = [ { at: i * 0.085, ...final } ];
-    } else {
-      Object.assign(t, { x: cx, y: cy, s: 0.12, r: 0, o: 0 });
-      const d = Math.hypot(sl.cx - cx, sl.cy - cy) / Math.hypot(W, H);
-      t.plan = [ { at: d * 0.55 + i * 0.012, ...final } ];
-    }
-  });
+// Đổi cỡ thật của ô (để chữ sắc), bù bằng scale để hình không giật
+function resizeTo(t, w, h, chip) {
+  if (t.w && (Math.abs(t.w - w) > 0.5 || Math.abs(t.h - h) > 0.5)) { t.s *= t.w / w; t.v.s *= t.w / w; }
+  t.w = w; t.h = h;
+  const { W } = dims();
+  t.el.style.width = w + "px"; t.el.style.height = h + "px";
+  t.el.classList.toggle("chip", chip);
+  t.el.style.setProperty("--fs", (chip ? W * 0.0105 : Math.max(W * 0.0075, w * 0.042)) + "px");
+  if (!t.p.cam) {
+    t.el.style.setProperty("--avfs", (chip ? h * 0.36 : h * 0.16) + "px");
+    t.el.querySelector(".nm").style.left = chip ? (h * 1.0 + W * 0.004) + "px" : "";
+  }
 }
-function planOut(W, H) {
-  const cx = W / 2, cy = H * 0.52, n = tiles.length;
-  tiles.forEach(t => {
-    const i = n - 1 - t.rank; // người ưu tiên rời sau cùng
-    t.plan = [ { at: i * 0.03, x: cx + (t.x - cx) * 0.15, y: cy + (t.y - cy) * 0.15, s: 0.22, r: 0, o: 0, zeta: 1 } ];
-  });
-}
-
-/* ---------- Vòng vẽ ---------- */
-let raf = 0, t0 = 0, last = 0, fadeOpacity = true;
 function render(t) {
-  t.el.style.transform = `translate(${t.x - t.slot.w / 2}px, ${t.y - t.slot.h / 2}px) scale(${t.s}) rotate(${t.r}deg)`;
+  const sc = t.s * t.f;
+  t.el.style.transform = `translate(${t.x - t.w / 2}px, ${t.y - t.h / 2}px) scale(${sc.toFixed(4)})`;
   t.el.style.opacity = Math.max(0, Math.min(1, t.o)).toFixed(3);
 }
-function run(onDoneStyle) {
+
+/* Chặng: { at, x, y, s, f, o, slot, zeta, omega, fade } ; fade = tốc độ độ mờ */
+let raf = 0, t0 = 0, last = 0;
+function run(onDone) {
   cancelAnimationFrame(raf);
-  t0 = performance.now(); last = t0;
-  let settledAt = null;
+  t0 = last = performance.now();
   const tick = now => {
-    const dtReal = Math.min(0.05, (now - last) / 1000); last = now;
-    const dt = dtReal * S.speed, el = (now - t0) / 1000 * S.speed;
+    const dt = Math.min(0.05, (now - last) / 1000) * S.speed; last = now;
+    const el = (now - t0) / 1000 * S.speed;
     let moving = false;
     for (const t of tiles) {
       let st = null;
       for (const p of t.plan) if (el >= p.at) st = p;
       if (!st) { moving = true; continue; }
-      // Bốn bước nhỏ mỗi khung cho lò xo ổn định ở mọi tốc độ khung hình
-      for (let k = 0; k < 4; k++) for (const key of ["x", "y", "s", "r"]) springStep(t, key, st[key], dt / 4, st.zeta);
-      // Độ mờ chạy theo thời gian riêng, không nhún
-      t.o += (st.o - t.o) * (1 - Math.exp(-dt * 14));
-      const off = Math.abs(t.x - st.x) + Math.abs(t.y - st.y) + Math.abs(t.s - st.s) * 400 + Math.abs(t.r - st.r) * 4 + Math.abs(t.v.x) + Math.abs(t.v.y) + Math.abs(t.o - st.o) * 400;
-      if (off > 0.6 || st !== t.plan[t.plan.length - 1]) moving = true;
+      if (st.slot && !st.applied) { st.applied = true; resizeTo(t, st.slot.w, st.slot.h, st.slot.chip); }
+      // Nhảy chỗ khi đang ẩn (độ mờ ~0): ô biến ở chỗ cũ, hiện lại ở chỗ mới, không bay cắt ngang ô khác
+      if (st.jump && !st.jumped) { st.jumped = true; Object.assign(t, st.jump); t.v = { x: 0, y: 0, s: 0, f: 0 }; }
+      for (let k = 0; k < 4; k++) for (const key of ["x", "y", "s", "f"]) springStep(t, key, st[key], dt / 4, key === "f" ? 0.9 : st.zeta, key === "f" ? 9 : st.omega);
+      t.o += (st.o - t.o) * (1 - Math.exp(-dt * (st.fade || 10)));
+      const off = Math.abs(t.x - st.x) + Math.abs(t.y - st.y) + Math.abs(t.s - st.s) * 400 + Math.abs(t.f - st.f) * 400 + Math.abs(t.v.x) + Math.abs(t.v.y) + Math.abs(t.o - st.o) * 400;
+      if (off > 0.5 || st !== t.plan[t.plan.length - 1]) moving = true;
       render(t);
     }
-    if (!moving) { settledAt = settledAt || el; meter.textContent = `Xong sau ${settledAt.toFixed(2)} giây (thời gian thật)`; if (onDoneStyle) onDoneStyle(); return; }
     meter.textContent = `${el.toFixed(2)} giây`;
+    if (!moving) { meter.textContent = `Xong sau ${el.toFixed(2)} giây`; onDone && onDone(); return; }
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
+}
+// Đưa mọi ô tới chỗ mới; delay(t) cho phép so le
+function goTo(opts = {}) {
+  const zeta = opts.zeta ?? S.bounce, omega = opts.omega ?? 2 * Math.PI / 0.75;
+  tiles.forEach(t => {
+    const sl = t.slot;
+    t.plan = [{ at: opts.delay ? opts.delay(t) : 0, x: sl.cx, y: sl.cy, s: 1, f: focusOf(t), o: sl.o, slot: sl, zeta, omega, fade: opts.fade }];
+  });
+  run(opts.onDone);
+}
+
+/* ---------- Người nói ---------- */
+// Ô người nói lớn lên vừa đủ: phần lấn mỗi bên không quá 80% khe giữa hai ô (đã tính ô bên cạnh lùi 3%)
+function focusOf(t) {
+  if (S.mode !== "zoom" || !S.speaker || S.spot) return 1;
+  const sl = t.slot; if (!sl || sl.chip) return 1;
+  if (t === S.speaker) return Math.min(1.06, 1 + (1.6 * sl.gap + 0.03 * sl.w) / sl.w);
+  return 0.97;
+}
+function paintFocus() {
+  tiles.forEach(t => {
+    const on = S.mode === "zoom" && !S.spot && S.speaker && !(t.slot && t.slot.chip);
+    t.el.classList.toggle("talk", !!(on && t === S.speaker));
+    t.el.classList.toggle("dim", !!(on && t !== S.speaker));
+    t.el.style.zIndex = t === S.speaker || t === S.spot ? 2 : 1;
+  });
+}
+function refocus() {
+  if (S.mode !== "zoom") return;
+  paintFocus();
+  tiles.forEach(t => { const p = t.plan[t.plan.length - 1]; if (p) { p.f = focusOf(t); p.at = 0; } t.plan = p ? [p] : []; });
+  run();
+}
+let talkTimer = 0;
+function autoTalk() {
+  clearInterval(talkTimer);
+  talkTimer = setInterval(() => {
+    if (S.talk !== "auto" || S.mode !== "zoom" || S.spot) return;
+    const vis = tiles.filter(t => t.p.cam && Math.floor(t.rank / PER_PAGE) === S.page);
+    if (vis.length < 2) return;
+    let n; do { n = vis[Math.floor(Math.random() * vis.length)]; } while (n === S.speaker);
+    S.speaker = n; refocus();
+  }, 3200 / S.speed);
 }
 
 /* ---------- Chuyển cảnh ---------- */
 const ease = "cubic-bezier(.2,.7,.2,1)";
 function fadeSong(out) {
-  const d = 420 / S.speed;
   lyrics.animate(out
-    ? [{ opacity: 1, transform: "scale(1)", filter: "blur(0)" }, { opacity: 0, transform: "scale(.94)", filter: "blur(10px)" }]
-    : [{ opacity: 0, transform: "scale(1.04)", filter: "blur(10px)" }, { opacity: 1, transform: "scale(1)", filter: "blur(0)" }],
-    { duration: d, delay: out ? 0 : 260 / S.speed, easing: ease, fill: "both" });
-  bgZoom.animate([{ opacity: out ? 0 : 1 }, { opacity: out ? 1 : 0 }], { duration: 700 / S.speed, easing: ease, fill: "both" });
-  tag.animate([{ opacity: out ? 0 : 1, transform: `translateY(${out ? -6 : 0}px)` }, { opacity: out ? 1 : 0, transform: `translateY(${out ? 0 : -6}px)` }],
-    { duration: 500 / S.speed, delay: out ? 900 / S.speed : 0, easing: ease, fill: "both" });
-}
-function talkPulse() {
-  // Sau khi xếp xong: viền xanh người đang nói (chủ phòng) bật lên nhẹ
-  const host = tiles.find(t => t.p.host && t.slot && !t.slot.hidden);
-  if (host) host.el.classList.add("talk");
+    ? [{ opacity: 1, transform: "scale(1)", filter: "blur(0)" }, { opacity: 0, transform: "scale(.96)", filter: "blur(8px)" }]
+    : [{ opacity: 0, transform: "scale(1.03)", filter: "blur(8px)" }, { opacity: 1, transform: "scale(1)", filter: "blur(0)" }],
+    { duration: 520 / S.speed, delay: out ? 0 : 300 / S.speed, easing: ease, fill: "both" });
+  bgZoom.animate([{ opacity: out ? 0 : 1 }, { opacity: out ? 1 : 0 }], { duration: 800 / S.speed, easing: ease, fill: "both" });
+  tag.animate([{ opacity: out ? 0 : 1 }, { opacity: out ? 1 : 0 }], { duration: 600 / S.speed, delay: out ? 900 / S.speed : 0, easing: ease, fill: "both" });
 }
 function toZoom() {
-  tiles.forEach(t => t.el.classList.remove("talk"));
-  const { W, H } = layout();
-  if (S.mode !== "zoom") fadeSong(true);
+  const { W, H } = dims();
+  S.spot = null; $("spot").setAttribute("aria-pressed", "false");
   S.mode = "zoom";
-  planIn(W, H);
-  tiles.forEach(render);
-  run(talkPulse);
+  gridLayout();
+  tiles.forEach(t => t.el.classList.remove("talk", "dim"));
+  const cx = W / 2, cy = H * 0.52, K = 1.38; // lưới bắt đầu giãn 1,38 lần quanh tâm
+  const visible = tiles.filter(t => Math.floor(t.rank / PER_PAGE) === S.page);
+  tiles.forEach(t => {
+    const sl = t.slot; t.w = 0; resizeTo(t, sl.w, sl.h, sl.chip);
+    t.v = { x: 0, y: 0, s: 0, f: 0 }; t.f = 1; t.o = 0;
+    const order = Math.max(0, visible.indexOf(t));
+    const fadeAt = 0.12 + order * Math.min(0.06, 0.7 / Math.max(1, visible.length));
+    const fin = 1.2 + 0.7;
+    if (S.style === "drift") {
+      // Mọi ô cùng một lò xo, cùng lúc: hình co đều quanh tâm nên khe giữa các ô không bao giờ âm
+      Object.assign(t, { x: cx + (sl.cx - cx) * K, y: cy + (sl.cy - cy) * K, s: 1 });
+      const omega = 2 * Math.PI / 1.1, zeta = Math.max(S.bounce, 0.8);
+      t.plan = [
+        { at: 0, x: sl.cx, y: sl.cy, s: 1, f: 1, o: 0, zeta, omega },
+        { at: fadeAt, x: sl.cx, y: sl.cy, s: 1, f: 1, o: sl.o, zeta, omega, fade: 7 },
+        { at: fin, x: sl.cx, y: sl.cy, s: 1, f: 1, o: sl.o, zeta, omega, fade: 7, focus: true },
+      ];
+    } else {
+      Object.assign(t, { x: sl.cx, y: sl.cy, s: 0.94 });
+      const omega = 2 * Math.PI / 0.8;
+      t.plan = [
+        { at: 0, x: sl.cx, y: sl.cy, s: 0.94, f: 1, o: 0, zeta: 1, omega },
+        { at: fadeAt, x: sl.cx, y: sl.cy, s: 1, f: 1, o: sl.o, zeta: S.bounce, omega, fade: 8 },
+        { at: fin, x: sl.cx, y: sl.cy, s: 1, f: 1, o: sl.o, zeta: S.bounce, omega, fade: 8, focus: true },
+      ];
+    }
+    render(t);
+  });
+  run(() => refocus());
+  autoTalk();
 }
 function toSong() {
   if (S.mode !== "zoom") return;
-  S.mode = "song";
-  tiles.forEach(t => t.el.classList.remove("talk"));
-  const { W, H } = { W: led.clientWidth, H: led.clientHeight };
-  planOut(W, H);
+  const { W, H } = dims(), cx = W / 2, cy = H * 0.52;
+  S.mode = "song"; S.spot = null; more.style.opacity = 0; pager.classList.remove("on");
+  $("spot").setAttribute("aria-pressed", "false");
+  paintFocus();
+  // Ngược lại: cả lưới giãn nhẹ ra ngoài và mờ đi, cũng không chồng
+  tiles.forEach(t => {
+    t.plan = [{ at: 0, x: cx + (t.x - cx) * 1.18, y: cy + (t.y - cy) * 1.18, s: 1, f: 1, o: 0, zeta: 1, omega: 2 * Math.PI / 1.0, fade: 9 }];
+  });
   fadeSong(false);
+  run();
+}
+function turnPage(d) {
+  if (S.mode !== "zoom" || S.spot || pages < 2) return;
+  const np = Math.max(0, Math.min(pages - 1, S.page + d));
+  if (np === S.page) return;
+  S.page = np;
+  const vis = tiles.filter(t => t.p.cam && Math.floor(t.rank / PER_PAGE) === S.page);
+  S.speaker = vis[0] || null;
+  gridLayout(); paintFocus();
+  // Cả hai trang trượt cùng một lò xo nên giữ nguyên khoảng cách, như cuộn một tấm giấy
+  goTo({ zeta: Math.max(S.bounce, 0.9), omega: 2 * Math.PI / 0.9 });
+}
+function toggleSpot(t) {
+  if (S.mode !== "zoom") return;
+  const omega = 2 * Math.PI / 0.8, zeta = Math.max(S.bounce, 0.82);
+  if (S.spot && (!t || t === S.spot)) {
+    // Bỏ spotlight: dải dưới mờ đi tại chỗ, ô lớn thu về đúng ô cũ, rồi các ô khác hiện lại ở lưới
+    const big = S.spot; S.spot = null; more.style.opacity = 0;
+    $("spot").setAttribute("aria-pressed", "false");
+    S.page = Math.floor(big.rank / PER_PAGE);
+    gridLayout(); paintFocus();
+    tiles.forEach((x, i) => {
+      const sl = x.slot, f = focusOf(x);
+      if (x === big) { x.plan = [{ at: 0, x: sl.cx, y: sl.cy, s: 1, f, o: 1, slot: sl, zeta, omega }]; return; }
+      x.plan = [
+        { at: 0, x: x.x, y: x.y + x.h * 0.04, s: 0.96, f: 1, o: 0, zeta: 1, omega, fade: 16 },
+        { at: 0.62 + Math.min(i, 24) * 0.02, jump: { x: sl.cx, y: sl.cy + sl.h * 0.04, s: 0.96 }, x: sl.cx, y: sl.cy, s: 1, f, o: sl.o, slot: sl, zeta, omega, fade: 8 },
+      ];
+    });
+    run();
+    return;
+  }
+  S.spot = t || S.speaker || tiles[0];
+  $("spot").setAttribute("aria-pressed", "true");
+  const big = S.spot;
+  paintFocus();
+  spotLayout();
+  // Các ô khác mờ đi tại chỗ, ô chọn phóng to từ đúng chỗ của nó, rồi dải dưới hiện lên từng ô
+  let k = 0;
+  tiles.forEach(x => {
+    const sl = x.slot;
+    if (x === big) { x.plan = [{ at: 0.2, x: sl.cx, y: sl.cy, s: 1, f: 1, o: 1, slot: sl, zeta, omega }]; return; }
+    const order = sl.o ? k++ : 0;
+    x.plan = [
+      { at: 0, x: x.x, y: x.y, s: 0.94, f: 1, o: 0, zeta: 1, omega, fade: 24 },
+      { at: 0.7 + order * 0.05, jump: { x: sl.cx, y: sl.cy + sl.h * 0.25, s: 1 }, x: sl.cx, y: sl.cy, s: 1, f: 1, o: sl.o, slot: sl, zeta, omega, fade: 9 },
+    ];
+  });
   run();
 }
 
 /* ---------- Thanh điều khiển ---------- */
+function press(k, v) { document.querySelectorAll(`.seg[data-k=${k}] button`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === String(v)))); }
 document.querySelectorAll(".seg").forEach(seg => seg.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
   const k = seg.dataset.k, v = b.dataset.v;
-  S[k] = (k === "style" || k === "offMode") ? v : Number(v);
-  if (k === "count") { build(); if (S.mode === "zoom") { S.mode = "song"; lyrics.getAnimations().forEach(a => a.finish()); toZoom(); } }
-  else if (S.mode === "zoom" && (k === "style" || k === "offMode")) { replay(); }
+  press(k, v);
+  S[k] = (k === "style" || k === "offMode" || k === "talk") ? v : Number(v);
+  if (k === "count") { build(); drawPager(); if (S.mode === "zoom") replay(); }
+  else if (k === "style" && S.mode === "zoom") replay();
+  else if (k === "offMode" && S.mode === "zoom" && !S.spot) { gridLayout(); paintFocus(); goTo(); }
+  else if (k === "talk" && v === "auto") autoTalk();
 }));
 function replay() {
-  // Chạy lại từ trang bài hát để so sánh công bằng
   cancelAnimationFrame(raf);
-  tiles.forEach(t => { t.o = 0; t.el.style.opacity = 0; t.el.classList.remove("talk"); });
+  tiles.forEach(t => { t.o = 0; t.el.style.opacity = 0; t.el.classList.remove("talk", "dim"); });
   [lyrics, bgZoom, tag].forEach(n => n.getAnimations().forEach(a => a.cancel()));
-  S.mode = "song";
-  setTimeout(toZoom, 280);
+  more.style.opacity = 0; pager.classList.remove("on");
+  S.mode = "song"; S.page = 0; S.spot = null;
+  setTimeout(() => { fadeSong(true); toZoom(); }, 300);
 }
-document.getElementById("toZoom").onclick = () => S.mode === "zoom" ? replay() : toZoom();
-document.getElementById("toSong").onclick = toSong;
+$("toZoom").onclick = () => { if (S.mode === "zoom") replay(); else { fadeSong(true); toZoom(); } };
+$("toSong").onclick = toSong;
+$("spot").onclick = () => toggleSpot();
+$("prev").onclick = () => turnPage(-1);
+$("next").onclick = () => turnPage(1);
 addEventListener("keydown", e => {
-  if (e.key === "z" || e.key === "Z") document.getElementById("toZoom").click();
-  if (e.key === "b" || e.key === "B") toSong();
+  const k = e.key.toLowerCase();
+  if (k === "z") $("toZoom").click();
+  else if (k === "b") toSong();
+  else if (k === "s") toggleSpot();
+  else if (e.key === "ArrowRight") turnPage(1);
+  else if (e.key === "ArrowLeft") turnPage(-1);
 });
-// Đổi cỡ cửa sổ: nếu đang ở Zoom thì xếp lại có lò xo (giống khi người dự vào, ra giữa chừng)
 let rz = 0;
-addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (S.mode === "zoom") { layout(); tiles.forEach(t => { t.plan = [{ at: 0, x: t.slot.cx, y: t.slot.cy, s: t.slot.hidden ? .2 : 1, r: 0, o: t.slot.hidden ? 0 : 1, zeta: S.bounce }]; }); run(); } }, 120); });
+addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (S.mode !== "zoom") return; S.spot ? spotLayout() : gridLayout(); goTo(); }, 120); });
 
-build();
-// Mở mẫu bằng ?auto=1 để tự chạy (dùng khi quay video kiểm)
+build(); drawPager();
 const q = new URLSearchParams(location.search);
-for (const k of ["style", "offMode"]) if (q.get(k)) { S[k] = q.get(k); document.querySelectorAll(`.seg[data-k=${k}] button`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === S[k]))); }
-if (q.get("count")) { S.count = Number(q.get("count")); document.querySelectorAll(`.seg[data-k=count] button`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === q.get("count")))); build(); }
-if (q.get("auto")) setTimeout(toZoom, 900);
+if (q.get("count")) { S.count = Number(q.get("count")); press("count", S.count); build(); drawPager(); }
+if (q.get("style")) { S.style = q.get("style"); press("style", S.style); }
+if (q.get("auto")) setTimeout(() => { fadeSong(true); toZoom(); }, 900);
+// Cho bản quay video kiểm
+window.__demo = { toggleSpot, turnPage, tiles: () => tiles, S };
+}
 </script>
 </body>
 </html>
