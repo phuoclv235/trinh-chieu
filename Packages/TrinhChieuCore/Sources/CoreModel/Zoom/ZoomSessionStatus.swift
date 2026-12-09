@@ -1,0 +1,119 @@
+import Foundation
+
+/// Lỗi không tự hết của một lần nối phòng (mỗi loại một lời báo riêng, bảng 5.4 của kế hoạch TZ.5).
+public enum ZoomFailure: Sendable, Hashable, Codable {
+    /// Client ID hoặc Client Secret sai.
+    case invalidCredentials
+    /// Số phòng sai hoặc phòng chưa mở.
+    case meetingNotFound
+    case wrongPasscode
+    /// Lời gọi tới Zoom quá 15 giây.
+    case timedOut
+    /// Cầu nối chết quá 3 lần trong 60 giây (``ZoomBridgeRestartPolicy``).
+    case bridgeCrashedRepeatedly
+    /// Bản cài chưa có thành phần Cầu nối Zoom (SDK tải riêng).
+    case bridgeMissing
+    /// Không có thiết bị loa câm cho SDK: không nối tiếng, để SDK khỏi phát tiếng Zoom ra loa thật.
+    case silentOutputMissing
+    /// Mã lỗi khác của SDK.
+    case sdk(code: Int)
+}
+
+/// Trạng thái phiên Zoom của một Cầu nối, và của cả phiên khi gộp nhiều Cầu nối (TZ.6).
+public enum ZoomSessionStatus: Sendable, Hashable {
+    /// Chưa dán Client ID, Client Secret.
+    case notConfigured
+    case idle
+    case joining
+    case waitingRoom
+    /// Đã vào phòng, chờ máy quản lý phòng cho quyền ghi cục bộ (hoặc làm đồng chủ phòng).
+    case needsRecordingPermission
+    case receiving
+    case permissionRevoked
+    case reconnecting(attempt: Int)
+    case meetingEnded
+    case sdkOutdated
+    case failed(ZoomFailure)
+
+    /// Mức nặng để gộp: số nhỏ nặng hơn, trạng thái nặng nhất của các Cầu nối là trạng thái chung.
+    public var severity: Int {
+        switch self {
+        case .failed: return 0
+        case .sdkOutdated: return 1
+        case .notConfigured: return 2
+        case .permissionRevoked: return 3
+        case .meetingEnded: return 4
+        case .reconnecting: return 5
+        case .needsRecordingPermission: return 6
+        case .waitingRoom: return 7
+        case .joining: return 8
+        case .idle: return 9
+        case .receiving: return 10
+        }
+    }
+
+    /// Trạng thái chung của mọi Cầu nối, theo thứ tự `bridges`: nặng nhất thắng, bằng nhau thì Cầu nối đứng trước.
+    /// Không có Cầu nối nào thì ``idle``.
+    public static func combined(_ statuses: [(ZoomBridgeRole, ZoomSessionStatus)]) -> ZoomSessionStatus {
+        var best: ZoomSessionStatus?
+        for (_, status) in statuses where status.severity < (best?.severity ?? .max) {
+            best = status
+        }
+        return best ?? .idle
+    }
+
+    /// Đang nhận được hình (bảng điều khiển hiện đèn xanh).
+    public var isReceiving: Bool {
+        self == .receiving
+    }
+
+    /// Lời báo cho bảng Zoom; `nil` khi không cần chú ý.
+    public var message: String? {
+        switch self {
+        case .notConfigured:
+            return "Chưa có khoá ứng dụng Zoom. Dán Client ID và Client Secret trong Cài đặt."
+        case .idle, .receiving:
+            return nil
+        case .joining:
+            return "Đang vào phòng Zoom…"
+        case .waitingRoom:
+            return "Đang ở phòng chờ. Máy quản lý phòng cần cho Oneway Studio vào."
+        case .needsRecordingPermission:
+            return "Máy quản lý phòng cần cho Oneway Studio quyền ghi cục bộ hoặc làm đồng chủ phòng."
+        case .permissionRevoked:
+            return "Chủ phòng đã tắt quyền ghi. Hình Zoom giữ khung cuối."
+        case .reconnecting(let attempt):
+            return "Mất kết nối Zoom, đang nối lại (lần \(max(1, attempt)))."
+        case .meetingEnded:
+            return "Phòng Zoom đã kết thúc."
+        case .sdkOutdated:
+            return "Cần cập nhật Hệ thống để tiếp tục nhận luồng Zoom. Tạm dùng chụp cửa sổ."
+        case .failed(let failure):
+            return failure.message
+        }
+    }
+}
+
+extension ZoomFailure {
+    /// Lời báo, không bao giờ chứa khoá hay mật khẩu.
+    public var message: String {
+        switch self {
+        case .invalidCredentials:
+            return "Zoom không nhận khoá ứng dụng. Kiểm lại Client ID và Client Secret."
+        case .meetingNotFound:
+            return "Không tìm thấy phòng Zoom. Kiểm lại số phòng và xem phòng đã mở chưa."
+        case .wrongPasscode:
+            return "Mật khẩu phòng Zoom không đúng."
+        case .timedOut:
+            return "Zoom không trả lời sau 15 giây. Kiểm lại mạng rồi thử lại."
+        case .bridgeCrashedRepeatedly:
+            return "Cầu nối Zoom dừng nhiều lần. Hệ thống đã ngừng nối lại; dùng chụp cửa sổ Zoom."
+        case .bridgeMissing:
+            return "Bản này chưa có phần Cầu nối Zoom. Tải phần Zoom trong Cài đặt."
+        case .silentOutputMissing:
+            return "Chưa có loa câm cho Zoom. Tiếng Zoom vẫn đi qua ứng dụng Zoom."
+        case .sdk(let code):
+            return "Zoom báo lỗi \(code). Thử nối lại."
+        }
+    }
+}

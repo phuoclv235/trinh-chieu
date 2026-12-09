@@ -77,6 +77,11 @@
 | Bản dịch làm trước cho từng dòng của trang đang chiếu và trang kế; người giảng đọc đúng dòng thì hiện ngay, không gọi bộ dịch | Dịch sẵn | `SlidePhraseBook` | Dịch trước, bộ nhớ cụm |
 | Gửi dòng phụ đề đã chốt vào nút CC của chính Zoom qua mã API phụ đề của cuộc họp | Phụ đề gốc của Zoom | `ZoomCaptionSender` | Phụ đề CC, phụ đề Zoom |
 | Bản dịch chuẩn bị trước cho các dòng của trang, dùng khi người giảng đọc đúng dòng đó | Dịch sẵn | `SlidePhraseBook` | Dịch trước, đoán trước |
+| Một người trong phòng Zoom | Người dự | `ZoomParticipant` | Participant, thành viên |
+| Một luồng hình Zoom nhận riêng (người nói, chia sẻ, khe, Sân khấu), đưa lên như một Nguồn vào | Luồng Zoom | `ZoomFeed` | Zoom feed, stream |
+| Chỗ cố định để gán một người dự lên màn | Khe | `ZoomFeed.slot`, `ZoomSlotAssignments` | Slot, ô |
+| Tiến trình phụ nạp Zoom SDK, vào phòng như một người dự "Oneway Studio" | Cầu nối Zoom | `ZoomBridge`, vai `ZoomBridgeRole` (Chính, lưới) | Bot, helper |
+| Số luồng hình một Cầu nối nhận được cùng lúc theo cỡ | Ngân sách luồng | `ZoomStreamBudget` | Quota, giới hạn SDK |
 
 ## Phân biệt các từ dễ nhầm
 

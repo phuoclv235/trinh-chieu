@@ -11,6 +11,8 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         case application(bundleID: String)
         /// Cả một màn hình, theo định danh bền (không phải số thứ tự màn).
         case display(stableID: String)
+        /// Một luồng Zoom nhận riêng qua Cầu nối (TZ.6); mã nguồn là ``InputSourceID/zoomFeed(_:)``.
+        case zoomFeed(ZoomFeed)
 
         private enum CodingKeys: String, CodingKey {
             case type
@@ -18,12 +20,14 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             case lastTitle
             case lastSize
             case stableID
+            case feed
         }
 
         private enum Tag: String, Codable {
             case window
             case application
             case display
+            case zoomFeed
         }
 
         public init(from decoder: any Decoder) throws {
@@ -38,6 +42,8 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
                 self = .application(bundleID: try container.decode(String.self, forKey: .bundleID))
             case .display:
                 self = .display(stableID: try container.decode(String.self, forKey: .stableID))
+            case .zoomFeed:
+                self = .zoomFeed(try container.decode(ZoomFeed.self, forKey: .feed))
             }
         }
 
@@ -55,6 +61,9 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             case .display(let stableID):
                 try container.encode(Tag.display, forKey: .type)
                 try container.encode(stableID, forKey: .stableID)
+            case .zoomFeed(let feed):
+                try container.encode(Tag.zoomFeed, forKey: .type)
+                try container.encode(feed, forKey: .feed)
             }
         }
     }
