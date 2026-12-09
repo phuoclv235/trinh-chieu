@@ -74,7 +74,8 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
 @property(nonatomic, copy) NSString *key;
 @property(nonatomic, strong) ZoomSDKRenderer *renderer;
 @property(nonatomic) BOOL convert, measureLatency;
-@property(atomic) uint64_t lastFrameMs, subscribedMs;
+@property(atomic) uint64_t lastFrameMs, subscribedMs, pageMs;
+@property(atomic) BOOL gotFirstFrame;
 @property(nonatomic) unsigned int subID;
 @property(nonatomic) ZoomSDKRawDataType type;
 @end
@@ -97,6 +98,12 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     int w = (int)data.getStreamWidth, h = (int)data.getStreamHeight;
     [PStats.shared frame:self.key width:w height:h];
     self.lastFrameMs = PNowMs();
+    if (!self.gotFirstFrame) {
+        self.gotFirstFrame = YES;
+        uint64_t now = self.lastFrameMs;
+        PLog(@"Khung đầu %@ %dx%d: %llu ms sau đăng ký, %llu ms sau lệnh trang", self.key, w, h,
+             now - self.subscribedMs, self.pageMs ? now - self.pageMs : 0);
+    }
     const uint8_t *y = (const uint8_t *)data.getYBuffer;
     if (self.measureLatency && y) {
         uint32_t sent;
@@ -141,7 +148,9 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     NSMutableDictionary<NSString *, PSubscription *> *_subs;
     ZoomSDKRawDataSender *_videoSender;
     ZoomSDKAudioRawDataSender *_audioSender;
-    dispatch_source_t _sendTimer, _audioTimer, _statsTimer;
+    dispatch_source_t _sendTimer, _audioTimer, _statsTimer, _fastTimer;
+    uint64_t _pageMs;
+    NSMutableDictionary<NSString *, NSNumber *> *_failUntil;
     uint8_t *_frame;
     int _sendW, _sendH, _capW, _capH;
     uint64_t _sendIndex;
@@ -158,6 +167,7 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
         _mode = [_args stringForKey:@"mode"] ?: @"receive";
         _subs = [NSMutableDictionary new];
         _overrides = [NSMutableDictionary new];
+        _failUntil = [NSMutableDictionary new];
     }
     return self;
 }
@@ -204,6 +214,11 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     __weak Probe *weakSelf = self;
     dispatch_source_set_event_handler(_statsTimer, ^{ [weakSelf tick]; });
     dispatch_resume(_statsTimer);
+    // Thử đăng ký lại nhanh (0,5 giây) như Cầu nối thật, để đo thời gian lướt trang.
+    _fastTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+    dispatch_source_set_timer(_fastTimer, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), NSEC_PER_SEC / 2, NSEC_PER_SEC / 20);
+    dispatch_source_set_event_handler(_fastTimer, ^{ [weakSelf fastTick]; });
+    dispatch_resume(_fastTimer);
 
     int duration = [self intArg:@"duration" fallback:0];
     if (duration > 0) {
@@ -212,6 +227,12 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
             [weakSelf leave];
         });
     }
+}
+
+- (void)fastTick {
+    if (![_mode isEqualToString:@"receive"] || !_rawStarted) return;
+    [self readCommands];
+    [self subscribeAll];
 }
 
 - (void)leave {
@@ -294,6 +315,8 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
             PLog(@"Âm lượng loa SDK %d: %@ (trước %.0f)", value, ErrName([as setAudioDeviceVolume:NO Volume:value]), [as getAudioDeviceVolume:NO]);
             continue;
         }
+        if ([cmd isEqualToString:@"defres"]) { _overrides[@"res"] = @(value); continue; }
+        if ([cmd isEqualToString:@"page"]) { _pageMs = PNowMs(); PLog(@"Lướt sang trang %d", value); }
         if ([cmd isEqualToString:@"stopIncomingAudio"]) {
             PLog(@"stopIncomingAudio %d: %@", value, ErrName([ac stopIncomingAudio:value != 0]));
             continue;
@@ -495,6 +518,7 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     s.subID = subID;
     s.type = type;
     s.subscribedMs = PNowMs();
+    s.pageMs = _pageMs;
     r.delegate = s;
     ZoomSDKError res = [r setResolution:type == ZoomSDKRawDataType_Share ? ZoomSDKResolution_1080P : self.resolution];
     e = [r subscribe:subID rawDataType:type];
@@ -508,15 +532,60 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     ZoomSDKMeetingService *ms = ZoomSDK.sharedSDK.getMeetingService;
     ZoomSDKMeetingActionController *ac = ms.getMeetingActionController;
     int limit = [self intArg:@"max" fallback:25];
+    int page = [self intArg:@"page" fallback:0];
+    BOOL reuse = [self intArg:@"reuse" fallback:0] != 0;
     NSMutableSet *alive = [NSMutableSet new];
-    int count = (int)[_subs.allKeys filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF BEGINSWITH 'v-'"]].count;
+    // Người dự xếp theo tên; trang `page` gồm `limit` người (giống lưới 25 ô lướt trang).
+    NSMutableArray *people = [NSMutableArray new];
     for (NSNumber *n in ac.getParticipantsList) {
-        unsigned int uid = n.unsignedIntValue;
-        if (uid == _myID) continue;
-        NSString *name = [ac getUserByUserID:uid].getUserName ?: @"?";
-        NSString *key = [NSString stringWithFormat:@"v-%@#%u", name, uid];
+        if (n.unsignedIntValue == _myID) continue;
+        NSString *name = [ac getUserByUserID:n.unsignedIntValue].getUserName ?: @"?";
+        [people addObject:@[name, n]];
+    }
+    [people sortUsingComparator:^NSComparisonResult(NSArray *a, NSArray *b) { return [a[0] compare:b[0]]; }];
+    NSMutableArray *wanted = [NSMutableArray new];
+    for (NSInteger i = (NSInteger)page * limit; i < (NSInteger)people.count && (NSInteger)wanted.count < limit; i++) {
+        NSArray *p = people[i];
+        NSString *key = [NSString stringWithFormat:@"v-%@#%u", p[0], [p[1] unsignedIntValue]];
+        [wanted addObject:@[key, p[1]]];
         [alive addObject:key];
-        if (!_subs[key] && count < limit) { [self subscribeKey:key id:uid type:ZoomSDKRawDataType_Video]; count += _subs[key] != nil; }
+    }
+    // Luồng hình không còn trong trang: dùng lại bộ nhận cho người mới (reuse 1) hoặc huỷ.
+    NSMutableArray *missing = [NSMutableArray new];
+    for (NSArray *w in wanted) if (!_subs[w[0]]) [missing addObject:w];
+    for (NSString *key in _subs.allKeys) {
+        if (![key hasPrefix:@"v-"] || [alive containsObject:key]) continue;
+        PSubscription *s = _subs[key];
+        if (reuse && missing.count) {
+            NSArray *w = missing.firstObject;
+            [missing removeObjectAtIndex:0];
+            uint64_t t0 = PNowMs();
+            ZoomSDKError u = [s.renderer unSubscribe];
+            ZoomSDKError e = [s.renderer subscribe:[w[1] unsignedIntValue] rawDataType:ZoomSDKRawDataType_Video];
+            [_subs removeObjectForKey:key];
+            PLog(@"Đổi người trên cùng bộ nhận %@ -> %@: unSubscribe %@, subscribe %@ (%llu ms)", key, w[0], ErrName(u), ErrName(e), PNowMs() - t0);
+            if (e == ZoomSDKError_Success) {
+                s.key = w[0]; s.subID = [w[1] unsignedIntValue];
+                s.subscribedMs = PNowMs(); s.pageMs = _pageMs; s.lastFrameMs = 0; s.gotFirstFrame = NO;
+                _subs[w[0]] = s;
+            } else {
+                [ZoomSDK.sharedSDK.getRawDataController destroyRender:s.renderer];
+                [missing addObject:w];
+            }
+        } else {
+            [s.renderer unSubscribe];
+            [ZoomSDK.sharedSDK.getRawDataController destroyRender:s.renderer];
+            [_subs removeObjectForKey:key];
+            PLog(@"Bỏ %@ (ra khỏi trang hoặc đã rời phòng)", key);
+        }
+    }
+    int count = (int)[_subs.allKeys filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"SELF BEGINSWITH 'v-'"]].count;
+    for (NSArray *w in missing) {
+        if (count >= limit) break;
+        if (_failUntil[w[0]] && PNowMs() < [_failUntil[w[0]] unsignedLongLongValue]) continue;
+        [self subscribeKey:w[0] id:[w[1] unsignedIntValue] type:ZoomSDKRawDataType_Video];
+        if (_subs[w[0]]) count++;
+        else _failUntil[w[0]] = @(PNowMs() + 1000);
     }
     if ([self intArg:@"share" fallback:1]) {
         ZoomSDKASController *as = ms.getASController;
