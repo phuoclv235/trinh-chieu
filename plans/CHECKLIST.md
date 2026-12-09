@@ -1,6 +1,6 @@
 # Checklist dự án: yêu cầu của Phuoc, lộ trình, việc đang chờ
 
-Cập nhật: 2026-12-03. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
+Cập nhật: 2026-12-09. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
 
 **Quy tắc cập nhật:** mỗi PR làm xong, mở mới hoặc đổi thứ tự một task phải sửa tệp này trong cùng PR. Mỗi yêu cầu mới của Phuoc được chép **nguyên văn kèm ngày** vào mục 1 ngay trong lượt nhận. Phần lập luận và đặc tả vẫn ở `plans/giai-doan-0-1/`, `plans/giai-doan-1b/`, `docs/doi-chieu-tinh-nang.md`; khi lệch nhau về thứ tự hoặc trạng thái thì tệp này đúng.
 
@@ -113,6 +113,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-08 | "Các việc còn cần làm, làm chưa xong cần làm tiếp" | Thứ tự: T1.19 PR 3 phần nối tín hiệu phát hết (bộ phát báo `mediaDidEnd`), đưa PR #139 và #94 vào merge, rồi gom một đợt Mac thử tay các PR đã merge (TC.1, T1.21, T1.22, TP.6) |
 | 2026-12-08 | "trong lộ trình tổng quát luôn thì sao", rồi "ok" (đồng ý thứ tự đề xuất) | Thứ tự sau chặng 1b: (1) khép 1b và một đợt Mac thử tay; (2) một lần duyệt mẫu cho cả năm giao diện chặng 1c (TD.1, TD.2, TD.5, TD.8, TD.4) rồi code liền; (3) Độ bền TR.3, TR.4 PR 2 trước khi chạy nhiều buổi trên Mac mini; (4) AI còn lại (TA.1, TA.2); (5) giai đoạn 2, 3, 5, 2b, 6, 8. Kéo tự cập nhật (giai đoạn 8) lên sớm: đã nêu, Phuoc chưa chọn, giữ vị trí cũ |
 | 2026-12-08 | "làm cập nhật luôn" (chọn phương án C: CI ký, notarize, .dmg lên GitHub Releases, Sparkle báo "Có bản mới") | TU.1 Tự cập nhật, kéo sớm một phần giai đoạn 8. [Đặc tả](giai-doan-8/TU.1-tu-cap-nhat.md), hướng dẫn `docs/phat-hanh.md`. Không bao giờ kiểm hay cài khi đang trình chiếu; quay về bản trước không cần mạng; phát hành vẫn chỉ khi Phuoc gõ "Deploy" |
+| 2026-12-09 | "dùng tách luồng bằng SDK, nhưng mà ý tôi là thực hiện tất cả các cái chức năng ở trên phần mềm Zoom, ví dụ như là màn hình gallery, spotlight, rồi sắp xếp các cách hiển thị của người ở trong cái meeting đó, rồi nguồn âm thanh, rồi animation cho khi mà spotlight người lên, hoặc là animation khi mà muốn tách bỏ hoặc là ẩn đi những cái khung hình để cho cái hiệu ứng chuyển cảnh sẽ mượt và điệu nghệ." | Kế hoạch mở rộng `plans/giai-doan-1b/TZ.10-san-khau-zoom.md` (chờ Phuoc xác nhận cách hiểu): "Sân khấu Zoom" do Hệ thống tự dựng (Lưới, Tiêu điểm, Tiêu điểm kèm dải, Cạnh nhau, Chia sẻ kèm người nói; đổi thứ tự, ẩn hiện, khoá; từng khung tự di chuyển và phóng), ra một Nguồn vào `zoom-stage`; nguồn âm thanh làm sau hình (TZ.13). Ứng dụng Zoom vẫn chạy cho chiều gửi. Task TZ.10 đến TZ.13; TZ.8, TZ.9 gộp vào TZ.12, TZ.13 |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -206,6 +207,11 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
   - [ ] TZ.7 Cầu nối Zoom và nguồn khung (Mac, 5 đến 6 ngày, hai PR). Sau TZ.6 và TZ.4 PR 2
   - [ ] TZ.8 Giao diện chọn người lên LED trong ô Zoom của T1.20, Cài đặt Zoom (mẫu 1 ngày, code 3 đến 4 ngày). *Cần mẫu `design/` được Phuoc duyệt*
   - [ ] TZ.9 Tiếng từng người vào phiên dịch (3 ngày). Chỉ làm nếu bản thử cho thấy lấy được tiếng mà không phát ra loa
+  - [ ] **Sân khấu Zoom** (Phuoc 2026-12-09): Hệ thống tự dựng lưới, tiêu điểm, thứ tự, ẩn hiện và chuyển động từng khung người. [Kế hoạch](giai-doan-1b/TZ.10-san-khau-zoom.md). *Chờ Phuoc xác nhận cách hiểu; sau TZ.7*
+    - [ ] TZ.10 Lõi Sân khấu (Linux, 4 ngày): bố cục, ô đích, chuyển động là hàm thuần của thời gian, Bố cục sân khấu đã lưu
+    - [ ] TZ.11 Bộ dựng Sân khấu (Mac, 5 ngày): dựng ngoài màn thành nguồn `zoom-stage`
+    - [ ] TZ.12 Bảng Sân khấu (mẫu 2 ngày, code 5 đến 6 ngày); gộp TZ.8. *Cần mẫu `design/` và clip chuyển động được Phuoc duyệt*
+    - [ ] TZ.13 Nguồn âm thanh: tiếng từng người, chọn tiếng ra hội trường, vào phiên dịch (4 đến 5 ngày); gộp TZ.9. Chỉ khi bản thử TZ.5 cho thấy lấy được tiếng mà không phát ra loa
 
 ### 4.3 Dùng thường xuyên: dòng chảy buổi nhóm (chặng 1c, từ đối chiếu tính năng)
 
@@ -288,6 +294,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 | 11 | Khi phát hết (T1.19): những chỗ tôi tự chọn | Clip nội dung (có tiếng, hoặc dài hơn 90 giây) mặc định Dừng ở khung cuối, không phải Trả lớp; video không tiếng tới 90 giây mặc định Lặp; media nhập trước đây giữ hành vi cũ. Tệp hỏng không kích hoạt "Phát tiếp…" hay "Trả lớp", chỉ Vòng trước giờ nhóm đi tiếp sau 8 giây. Clip ghim không bao giờ tự đổi trang. Để sau: Lặp N lần, chạy Thao tác nhanh khi hết. Không làm: "media kế trong danh sách" | Giả định, đổi được bằng hằng số; thêm chế độ sau không đổi định dạng tệp |
 | 12 | Danh sách phát Media (T1.21) lưu ở đâu | Trong thư viện, mỗi danh sách một tệp `media-playlists/<mã>.json` (thư viện là thư mục JSON), đi theo thư viện sang máy khác; không lưu trong cài đặt máy. Nhóm cũ tự chuyển, không cần `.bak` (chỉ tạo tệp mới) | Đã làm (#136) |
 | 13 | Tách luồng Zoom (TZ.5 đến TZ.9): những chỗ tôi tự chọn | Người dự phụ chỉ nhận, ứng dụng Zoom vẫn lo tiếng và chiều gửi; SDK chạy trong tiến trình riêng; 4 khe, tối đa 4 luồng 720p; người nói đổi sau 1,5 giây; khe mất người giữ khung cuối 5 giây rồi trống; gán khe lưu ở cài đặt máy, không vào tệp chương trình; phòng của tài khoản khác dùng chụp cửa sổ | Giả định trong kế hoạch Phuoc đã duyệt 2026-12-03; con số sửa theo số đo TZ.5 |
+| 14 | Sân khấu Zoom (TZ.10 đến TZ.13): những chỗ tôi tự chọn | Ứng dụng Zoom vẫn chạy cho chiều gửi, trò chuyện, quyền chủ phòng; Sân khấu là một bộ dựng riêng ra một Nguồn vào, không sửa `RenderScene`; lưới mặc định tối đa 9 ô; nhịp chuyển 0,45 giây; tiếng bước đầu vẫn qua ứng dụng Zoom, chọn nguồn tiếng làm sau hình | Giả định, chờ Phuoc xác nhận; con số sửa theo số đo TZ.5 |
 
 ## 7. Việc đang chờ Phuoc
 

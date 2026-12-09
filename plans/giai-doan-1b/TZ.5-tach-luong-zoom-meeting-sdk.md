@@ -2,6 +2,8 @@
 
 **Lập kế hoạch:** Fable 5.2 · **Code:** Opus 5.5 · **Ngày:** 2026-12-03 · **Trạng thái:** **Phuoc duyệt phương án B ngày 2026-12-03** (thẻ quyết định). Làm **sau sự kiện 3/12**. TZ.5 (bản thử) được mở; TZ.6 đến TZ.9 chỉ code sau khi bản thử kết luận đi tiếp.
 
+**Mở rộng 2026-12-09:** Phuoc muốn Hệ thống tự dựng lưới, tiêu điểm, thứ tự, nguồn âm thanh và hiệu ứng cho người dự. Xem `TZ.10-san-khau-zoom.md`: thêm TZ.10 đến TZ.13, TZ.8 gộp vào TZ.12, TZ.9 gộp vào TZ.13, bản thử TZ.5 thêm câu 8 (đọc tiêu điểm của chủ phòng) và đo 9, 16 luồng.
+
 Lời Phuoc (2026-12-03): "Zoom có cách nào tách luồng nhận của từng participants, hoặc tách nhận màn share screen và gallery riêng ko", rồi chọn hướng: "Zoom sdk".
 
 Tệp này gồm: phương án và khuyến nghị (mục 1 đến 3), điều đã kiểm bằng nguồn chính thức và điều còn phải thử thật (mục 4), kiến trúc (mục 5), hướng dẫn đăng ký ứng dụng trên Zoom Marketplace cho Phuoc (mục 6), các task TZ.5 đến TZ.9 (mục 7 đến 11), tự đánh giá bốn tiêu chí (mục 12), nguồn (mục 13).
