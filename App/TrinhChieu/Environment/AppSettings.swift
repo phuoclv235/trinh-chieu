@@ -47,6 +47,9 @@ struct AppSettings: Codable, Equatable, Sendable {
     var zoomSource: ZoomSourceSettings
     /// Cảnh bạn bỏ tick ở dải Cảnh của chế độ Trực tiếp. Lưu cảnh ẩn (không lưu cảnh hiện) để cảnh mới tạo tự hiện.
     var hiddenStripLooks: Set<UUID>
+    /// Chiều cao màn và phần khuất phía dưới của từng đầu ra, theo `OutputTarget.rawValue` (TB.4). Thiếu khoá là mặc
+    /// định của đầu ra (``BlindZoneSettings/defaults(for:)``).
+    var blindZones: [String: BlindZoneSettings]
 
     init(
         libraryPath: String? = nil, outputAssignments: [OutputAssignment] = [], audioOutputDeviceID: String? = nil,
@@ -71,6 +74,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.bilingualTranslation = nil
         self.textTemplates = []
         self.hiddenStripLooks = []
+        self.blindZones = [:]
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -95,6 +99,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         bilingualTranslation = field(.bilingualTranslation, defaults.bilingualTranslation)
         textTemplates = field(.textTemplates, defaults.textTemplates)
         hiddenStripLooks = field(.hiddenStripLooks, defaults.hiddenStripLooks)
+        blindZones = field(.blindZones, defaults.blindZones)
     }
 
     /// Thư mục thư viện mặc định.
@@ -133,6 +138,37 @@ extension OutputRole {
         case .stage: return 1
         case .broadcast: return 2
         }
+    }
+}
+
+/// Phần khuất phía dưới của một đầu ra, nhập theo mét (TB.4): màn LED hội trường cao 3 m, 0,5 m dưới cùng dễ bị
+/// đầu người, bục che. Đọc khoan dung: trường thiếu hay hỏng về mặc định; số lạ thì ``viewingArea`` kẹp lại.
+struct BlindZoneSettings: Codable, Equatable, Sendable {
+    /// Chiều cao thật của màn, mét.
+    var screenHeight: Double
+    /// Phần khuất phía dưới, mét.
+    var hiddenHeight: Double
+
+    init(screenHeight: Double = 3, hiddenHeight: Double = 0) {
+        self.screenHeight = screenHeight
+        self.hiddenHeight = hiddenHeight
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        screenHeight = ((try? container.decodeIfPresent(Double.self, forKey: .screenHeight)) ?? nil) ?? 3
+        hiddenHeight = ((try? container.decodeIfPresent(Double.self, forKey: .hiddenHeight)) ?? nil) ?? 0
+    }
+
+    /// Mặc định: đầu ra chính là màn LED hội trường (3 m, khuất 0,5 m); nơi khác không khuất.
+    static func defaults(for target: OutputTarget) -> BlindZoneSettings {
+        BlindZoneSettings(screenHeight: 3, hiddenHeight: target == .program ? 0.5 : 0)
+    }
+
+    /// Tỉ lệ phần khuất trên chiều cao màn, kẹp trong 0...0,5; chiều cao không hợp lệ thì không khuất.
+    var viewingArea: ViewingArea {
+        guard screenHeight.isFinite, screenHeight > 0, hiddenHeight.isFinite, hiddenHeight > 0 else { return .full }
+        return ViewingArea(bottomInset: hiddenHeight / screenHeight)
     }
 }
 
