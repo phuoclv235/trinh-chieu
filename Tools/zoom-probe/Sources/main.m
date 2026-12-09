@@ -38,7 +38,8 @@ static NSString *RoleName(UserRole r) {
 
 // MARK: - Mã thời gian trong hình (đo trễ khi người gửi và người nhận chạy trên cùng một máy)
 
-// Tính theo khung chuẩn 1280×720: 34 ô 32×32 ở hàng y 32..64: ô 0 trắng, ô 1 đen, rồi 32 bit thời gian (ms).
+// Tính theo khung chuẩn 1280×720: 34 ô 32×32 ở giữa chiều cao (Zoom có thể cắt trên dưới khi đổi tỉ lệ):
+// ô 0 trắng, ô 1 đen, rồi 32 bit thời gian (ms).
 static const int kBarBlocks = 34;
 
 static void DrawTimeBar(uint8_t *y, int width, int height, uint32_t ms) {
@@ -46,14 +47,15 @@ static void DrawTimeBar(uint8_t *y, int width, int height, uint32_t ms) {
     for (int i = 0; i < kBarBlocks; i++) {
         BOOL white = i == 0 ? YES : i == 1 ? NO : ((ms >> (31 - (i - 2))) & 1);
         int x0 = (int)((32 + 32 * i) * sx), x1 = (int)((64 + 32 * i) * sx);
-        int y0 = (int)(32 * sy), y1 = (int)(64 * sy);
+        int y0 = height / 2 - (int)(16 * sy), y1 = height / 2 + (int)(16 * sy);
         for (int row = y0; row < y1; row++) memset(y + row * width + x0, white ? 235 : 16, x1 - x0);
     }
 }
 
 static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     double sx = width / 1280.0, sy = height / 720.0;
-    int row = (int)(48 * sy);
+    int row = height / 2;
+    (void)sy;
     uint32_t value = 0;
     for (int i = 0; i < kBarBlocks; i++) {
         int x = (int)((48 + 32 * i) * sx);
@@ -72,6 +74,9 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
 @property(nonatomic, copy) NSString *key;
 @property(nonatomic, strong) ZoomSDKRenderer *renderer;
 @property(nonatomic) BOOL convert, measureLatency;
+@property(atomic) uint64_t lastFrameMs, subscribedMs;
+@property(nonatomic) unsigned int subID;
+@property(nonatomic) ZoomSDKRawDataType type;
 @end
 
 @implementation PSubscription {
@@ -91,6 +96,7 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     if (!data) return;
     int w = (int)data.getStreamWidth, h = (int)data.getStreamHeight;
     [PStats.shared frame:self.key width:w height:h];
+    self.lastFrameMs = PNowMs();
     const uint8_t *y = (const uint8_t *)data.getYBuffer;
     if (self.measureLatency && y) {
         uint32_t sent;
@@ -137,10 +143,13 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     ZoomSDKAudioRawDataSender *_audioSender;
     dispatch_source_t _sendTimer, _audioTimer, _statsTimer;
     uint8_t *_frame;
-    int _sendW, _sendH;
+    int _sendW, _sendH, _capW, _capH;
     uint64_t _sendIndex;
     double _phase;
+    NSData *_pcm;
+    NSUInteger _pcmPos;
     unsigned int _myID;
+    NSMutableDictionary<NSString *, NSNumber *> *_overrides;
 }
 
 - (instancetype)init {
@@ -148,17 +157,26 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
         _args = NSUserDefaults.standardUserDefaults;
         _mode = [_args stringForKey:@"mode"] ?: @"receive";
         _subs = [NSMutableDictionary new];
+        _overrides = [NSMutableDictionary new];
     }
     return self;
 }
 
 - (int)intArg:(NSString *)key fallback:(int)fallback {
+    if (_overrides[key]) return _overrides[key].intValue;
     return [_args objectForKey:key] ? (int)[_args integerForKey:key] : fallback;
 }
 
 - (void)start {
-    NSString *clientID = PKeychainRead(@"zoom-client-id"), *secret = PKeychainRead(@"zoom-client-secret");
-    if (!clientID || !secret) {
+    // Người gửi chạy với HOME riêng (mỗi máy SDK chỉ cho một tiến trình gửi hình): mã JWT do script truyền qua biến môi trường.
+    NSString *envJWT = NSProcessInfo.processInfo.environment[@"ZOOM_PROBE_JWT"];
+    NSString *clientID = envJWT ? @"" : PKeychainRead(@"zoom-client-id"), *secret = envJWT ? @"" : PKeychainRead(@"zoom-client-secret");
+    if ([_mode isEqualToString:@"jwt"]) {
+        if (!clientID || !secret) PExit(2);
+        fputs([PMakeJWT(clientID, secret) stringByAppendingString:@"\n"].UTF8String, stdout);
+        PExit(0);
+    }
+    if (!envJWT && (!clientID || !secret)) {
         PLog(@"Thiếu khoá Zoom trong Keychain. Chạy: security add-generic-password -s trinhchieu-probe -a zoom-client-id -w (và zoom-client-secret)");
         PExit(2);
     }
@@ -177,7 +195,7 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     ZoomSDKAuthService *auth = sdk.getAuthService;
     auth.delegate = self;
     ZoomSDKAuthContext *ctx = [ZoomSDKAuthContext new];
-    ctx.jwtToken = PMakeJWT(clientID, secret);
+    ctx.jwtToken = envJWT ?: PMakeJWT(clientID, secret);
     PLog(@"Xác thực SDK bằng JWT: %@", ErrName([auth sdkAuth:ctx]));
 
     _statsTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
@@ -208,11 +226,85 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
 
 - (void)tick {
     [PStats.shared flushWithLabel:_mode];
+    if ([_mode isEqualToString:@"send"]) {
+        ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
+        if (_myID && !_sendTimer) {
+            ZoomSDKUserInfo *me = ac.getMyself;
+            PLog(@"Chưa có onStartSend: isVideoOn=%d, có bộ gửi=%d · tự gửi khung", me.isVideoOn, _videoSender != nil);
+            if (_videoSender) [self onStartSend];
+        }
+        return;
+    }
     if (![_mode isEqualToString:@"receive"]) return;
+    [self readCommands];
+    if (_rawStarted) [self subscribeAll];
     ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
     NSArray *spot = ac.getSpotlightedUserList, *pin = ac.getPinnedUserListFromFirstView;
     if (spot.count || pin.count) PLog(@"Tiêu điểm: %@ · Ghim: %@", [self names:spot], [self names:pin]);
     if (!_rawStarted) [self tryStartRaw:@"kiểm định kỳ"];
+    // Luồng không có khung quá 6 giây: đăng ký lại (đăng ký lúc người đó chưa bật hình thì SDK không tự gửi khi bật).
+    if ([self intArg:@"resubscribe" fallback:1]) {
+        uint64_t now = PNowMs();
+        for (PSubscription *s in _subs.allValues) {
+            uint64_t last = MAX(s.lastFrameMs, s.subscribedMs);
+            if (now - last > 6000) {
+                [s.renderer unSubscribe];
+                ZoomSDKError e = [s.renderer subscribe:s.subID rawDataType:s.type];
+                s.subscribedMs = now;
+                PLog(@"Đăng ký lại %@: %@", s.key, ErrName(e));
+            }
+        }
+    }
+}
+
+/// Lệnh lúc đang chạy (khỏi phải ra vào phòng và xin quyền lại): ghi vào ~/TrinhChieuDo/zoom-probe/lenh.txt, mỗi dòng
+/// "res 360", "max 9", "convert 0", "resub", "audio 1", "speakerVolume 0", "stopIncomingAudio 1", "leave".
+- (void)readCommands {
+    NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"TrinhChieuDo/zoom-probe/lenh.txt"];
+    NSString *text = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+    if (!text) return;
+    [NSFileManager.defaultManager removeItemAtPath:path error:nil];
+    ZoomSDKMeetingService *ms = ZoomSDK.sharedSDK.getMeetingService;
+    ZoomSDKMeetingActionController *ac = ms.getMeetingActionController;
+    for (NSString *line in [text componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        NSArray *w = [[line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] componentsSeparatedByString:@" "];
+        if (![w.firstObject length]) continue;
+        NSString *cmd = w[0];
+        int value = w.count > 1 ? [w[1] intValue] : 0;
+        PLog(@"Lệnh: %@", line);
+        if ([cmd isEqualToString:@"leave"]) { [self leave]; return; }
+        if ([cmd isEqualToString:@"resub"]) {
+            for (PSubscription *sub in _subs.allValues) {
+                [sub.renderer unSubscribe];
+                [ZoomSDK.sharedSDK.getRawDataController destroyRender:sub.renderer];
+            }
+            [_subs removeAllObjects];
+            continue;
+        }
+        if ([cmd isEqualToString:@"audio"] && value) {
+            _overrides[@"audio"] = @1;
+            PLog(@"Nối tiếng VoIP: %@", ErrName([ac actionMeetingWithCmd:ActionMeetingCmd_JoinVoip userID:0 onScreen:ScreenType_First]));
+            ZoomSDKAudioRawDataHelper *helper = nil;
+            [ZoomSDK.sharedSDK.getRawDataController getAudioRawDataHelper:&helper];
+            PLog(@"Đăng ký nhận tiếng thô: %@", ErrName([helper subscribe:ZoomSDKSessionSource_CurrentSession delegate:self]));
+            continue;
+        }
+        if ([cmd isEqualToString:@"speakerVolume"]) {
+            ZoomSDKAudioSetting *as = ZoomSDK.sharedSDK.getSettingService.getAudioSetting;
+            PLog(@"Âm lượng loa SDK %d: %@ (trước %.0f)", value, ErrName([as setAudioDeviceVolume:NO Volume:value]), [as getAudioDeviceVolume:NO]);
+            continue;
+        }
+        if ([cmd isEqualToString:@"stopIncomingAudio"]) {
+            PLog(@"stopIncomingAudio %d: %@", value, ErrName([ac stopIncomingAudio:value != 0]));
+            continue;
+        }
+        _overrides[cmd] = @(value);
+        if ([cmd isEqualToString:@"res"]) {
+            for (PSubscription *sub in _subs.allValues)
+                if (sub.type == ZoomSDKRawDataType_Video) PLog(@"setResolution %@: %@", sub.key, ErrName([sub.renderer setResolution:self.resolution]));
+        }
+        if ([cmd isEqualToString:@"convert"]) for (PSubscription *sub in _subs.allValues) sub.convert = value != 0;
+    }
 }
 
 - (NSString *)names:(NSArray *)ids {
@@ -234,6 +326,20 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
 }
 
 - (void)onZoomIdentityExpired { PLog(@"JWT hết hạn"); }
+
+- (void)attachSources {
+    ZoomSDK *sdk = ZoomSDK.sharedSDK;
+    BOOL audio = [self intArg:@"audio" fallback:0] != 0;
+    ZoomSDKRawDataController *raw = sdk.getRawDataController;
+    ZoomSDKRawDataVideoSourceController *vs = nil;
+    [raw getRawDataVideoSourceHelper:&vs];
+    PLog(@"Gắn nguồn hình ảo: %@", ErrName([vs setExternalVideoSource:self videoDataFormat:ZoomSDKFrameDataFormat_I420_Limited]));
+    if (audio) {
+        ZoomSDKRawDataAudioSourceController *as = nil;
+        [raw getRawDataAudioSourceHelper:&as];
+        PLog(@"Gắn micro ảo: %@", ErrName([as setExternalAudioSource:self]));
+    }
+}
 
 - (void)join {
     ZoomSDK *sdk = ZoomSDK.sharedSDK;
@@ -262,22 +368,12 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
         }
     }
 
-    if (sending) {
-        ZoomSDKRawDataController *raw = sdk.getRawDataController;
-        ZoomSDKRawDataVideoSourceController *vs = nil;
-        [raw getRawDataVideoSourceHelper:&vs];
-        PLog(@"Gắn nguồn hình ảo: %@", ErrName([vs setExternalVideoSource:self videoDataFormat:ZoomSDKFrameDataFormat_I420_Limited]));
-        if (audio) {
-            ZoomSDKRawDataAudioSourceController *as = nil;
-            [raw getRawDataAudioSourceHelper:&as];
-            PLog(@"Gắn micro ảo: %@", ErrName([as setExternalAudioSource:self]));
-        }
-    }
+    if (sending && ![self intArg:@"attachAfterJoin" fallback:1]) [self attachSources];
 
     ZoomSDKJoinMeetingElements *el = [ZoomSDKJoinMeetingElements new];
     el.meetingNumber = [_args stringForKey:@"meeting"].longLongValue;
     el.password = [_args stringForKey:@"password"];
-    el.displayName = [_args stringForKey:@"name"] ?: (sending ? [NSString stringWithFormat:@"Ảo %d", getpid() % 1000] : @"Hội trường");
+    el.displayName = [_args stringForKey:@"name"] ?: (sending ? [NSString stringWithFormat:@"Ảo %d", getpid() % 1000] : @"Oneway Studio");
     el.userType = ZoomSDKUserType_WithoutLogin;
     el.isNoVideo = !sending;
     el.isNoAudio = !audio;
@@ -308,6 +404,7 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     if ([_args boolForKey:@"stopIncomingAudio"]) PLog(@"Ngừng phát tiếng tới (stopIncomingAudio): %@", ErrName([ac stopIncomingAudio:YES]));
 
     if ([_mode isEqualToString:@"send"]) {
+        if ([self intArg:@"attachAfterJoin" fallback:1]) [self attachSources];
         PLog(@"Bật hình: %@", ErrName([ac actionMeetingWithCmd:ActionMeetingCmd_UnMuteVideo userID:_myID onScreen:ScreenType_First]));
         if ([self intArg:@"audio" fallback:0]) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
@@ -395,6 +492,9 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     s.renderer = r;
     s.convert = [self intArg:@"convert" fallback:1] != 0;
     s.measureLatency = YES;
+    s.subID = subID;
+    s.type = type;
+    s.subscribedMs = PNowMs();
     r.delegate = s;
     ZoomSDKError res = [r setResolution:type == ZoomSDKRawDataType_Share ? ZoomSDKResolution_1080P : self.resolution];
     e = [r subscribe:subID rawDataType:type];
@@ -494,18 +594,21 @@ static double RMS(ZoomSDKAudioRawData *data) {
 
 - (void)onInitialize:(ZoomSDKRawDataSender *)sender supportedCapabilityList:(NSArray *)capabilityList suggestCapability:(ZoomSDKVideoCapabilityItem *)suggestCap {
     _videoSender = sender;
+    _capW = suggestCap.getWidth; _capH = suggestCap.getHeight;
     NSMutableArray *caps = [NSMutableArray new];
     for (ZoomSDKVideoCapabilityItem *c in capabilityList) [caps addObject:[NSString stringWithFormat:@"%ux%u@%u", c.getWidth, c.getHeight, c.getFrame]];
-    PLog(@"Nguồn hình ảo: hỗ trợ %@ · gợi ý %ux%u@%u", [caps componentsJoinedByString:@" "], suggestCap.getWidth, suggestCap.getHeight, suggestCap.getFrame);
+    PLog(@"Nguồn hình ảo (bộ gửi %@): hỗ trợ %@ · gợi ý %ux%u@%u", sender ? @"có" : @"nil", [caps componentsJoinedByString:@" "], suggestCap.getWidth, suggestCap.getHeight, suggestCap.getFrame);
 }
 
 - (void)onPropertyChange:(NSArray *)supportedCapabilityList suggestCapability:(ZoomSDKVideoCapabilityItem *)suggestCap {
     PLog(@"Nguồn hình ảo: gợi ý mới %ux%u@%u", suggestCap.getWidth, suggestCap.getHeight, suggestCap.getFrame);
+    _capW = suggestCap.getWidth; _capH = suggestCap.getHeight;
 }
 
 - (void)onStartSend {
-    _sendW = [self intArg:@"sendWidth" fallback:1280];
-    _sendH = [self intArg:@"sendHeight" fallback:720];
+    // Mặc định gửi đúng cỡ SDK gợi ý (gửi cỡ lớn hơn danh sách hỗ trợ thì Zoom bỏ khung).
+    _sendW = [self intArg:@"sendWidth" fallback:_capW ?: 640];
+    _sendH = [self intArg:@"sendHeight" fallback:_capH ?: 480];
     int fps = [self intArg:@"fps" fallback:30];
     free(_frame);
     _frame = malloc((size_t)_sendW * _sendH * 3 / 2);
@@ -539,7 +642,7 @@ static double RMS(ZoomSDKAudioRawData *data) {
     _sendTimer = nil;
 }
 
-- (void)onUninitialize { _videoSender = nil; }
+- (void)onUninitialize { PLog(@"Nguồn hình ảo: onUninitialize"); _videoSender = nil; }
 
 // MARK: Gửi tiếng ảo (câu 10)
 
@@ -558,9 +661,19 @@ static double RMS(ZoomSDKAudioRawData *data) {
     ZoomSDKAudioRawDataSender *sender = _audioSender;
     if (!sender) return;
     int16_t buf[480];
-    for (int i = 0; i < 480; i++) {
-        buf[i] = (int16_t)(sin(_phase) * 3276);  // -20 dBFS
-        _phase += 2 * M_PI * 440 / 48000;
+    NSString *file = [_args stringForKey:@"audioFile"];  // PCM 16 bit, 48 kHz, một kênh (giọng nói: khử ồn của Zoom xoá sóng sin đều)
+    if (file && !_pcm) _pcm = [NSData dataWithContentsOfFile:file];
+    if (_pcm.length >= sizeof buf) {
+        for (int i = 0; i < 480; i++) {
+            if (_pcmPos + 2 > _pcm.length) _pcmPos = 0;
+            buf[i] = ((const int16_t *)_pcm.bytes)[_pcmPos / 2];
+            _pcmPos += 2;
+        }
+    } else {
+        for (int i = 0; i < 480; i++) {
+            buf[i] = (int16_t)(sin(_phase) * 3276);  // -20 dBFS
+            _phase += 2 * M_PI * 440 / 48000;
+        }
     }
     ZoomSDKError e = [sender send:(char *)buf dataLength:sizeof buf sampleRate:48000 channel:ZoomSDKAudioChannel_Mono];
     if (e != ZoomSDKError_Success) PLog(@"Gửi tiếng lỗi: %@", ErrName(e));

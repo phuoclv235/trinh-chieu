@@ -9,7 +9,7 @@ SDK=$(ls -d "$ROOT"/Vendor/ZoomSDK/zoom-sdk-macos-*/ZoomSDK 2>/dev/null | sort -
 [ -d "$SDK" ] || { echo "Chưa có SDK trong Vendor/ZoomSDK. Chạy scripts/tai-zoom-sdk.sh <tệp zip>"; exit 1; }
 IDENTITY="${SIGN_IDENTITY:--}"
 TS="--timestamp=none"; [ "$IDENTITY" != "-" ] && TS="--timestamp"
-APP=build/ZoomProbe.app
+APP=${APP_OUT:-build/ZoomProbe.app}
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks"
 clang -Wno-protocol -fobjc-arc -fmodules -O2 -arch arm64 -mmacosx-version-min=15.0 \
