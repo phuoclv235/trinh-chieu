@@ -97,6 +97,20 @@ Mỗi khung: hình lấp kín ô (cắt giữa) hoặc vừa ô (người dùng 
 - Độ phân giải theo cỡ ô: khung sắp lớn lên được đăng ký cỡ cao **ngay khi bắt đầu chuyển**; trong lúc chờ luồng nét tới thì vẫn vẽ luồng cũ phóng to, rồi đổi sang luồng nét bằng hoà tan 0,15 giây (không nháy đen).
 - Tính toán chuyển động là hàm thuần của thời gian (kiểm được trên Linux với đồng hồ giả); bộ dựng chỉ đọc `targetPresentationTimestamp`.
 
+### 3.3b Yêu cầu chuyển động Phuoc chốt (2026-12-09, lời thứ ba; thắng mục 3.3 khi lệch)
+
+"Ô lưới tối đa là 25, nhưng mà nếu như người tham dự nhiều hơn thì vẫn có thể lướt qua các trang để xem hết tất cả những người ở trên Zoom. Về hiệu ứng thì là cho hiệu ứng nhẹ nhàng, tinh tế thôi, chứ đừng có mạnh quá. Ví dụ như hiệu ứng tụ lại thì là tụ trôi nhẹ nhẹ từ ở ngoài vào và không có chồng lấn lên nhau, không có đè cạnh nhau. Rồi khi mà một người nói thì là cái ô của người đó sẽ được focus lớn hơn một chút, những cái ô khác có thể là mờ lại một chút. Rồi khi mà spotlight thì có thể có cái animation để cái người đó từ cái khung hiện tại sẽ phóng to lên và các ô khác sẽ xếp thành một dãy hàng nhỏ ở dưới."
+
+| Yêu cầu | Đặc tả |
+| --- | --- |
+| Phân trang khi quá 25 người | Lưới chia trang 25 ô; lướt trang bằng nút, phím `←` `→` khi bảng Sân khấu đang chọn, và vuốt hai ngón; chỉ báo "Trang 2 / 3" ở bảng điều khiển (trên LED chỉ hiện chấm trang nhỏ, tắt được). Sang trang: cả trang trôi ngang 0,5 giây, trang cũ mờ dần khi ra. Trang không hiện thì không đăng ký luồng hình của người ở trang đó; lúc bắt đầu lướt mới đăng ký, ô chưa có hình hiện thẻ tên rồi hoà tan sang hình. Bảng điều khiển (không phải LED) luôn xem được mọi người để chọn. Tuỳ chọn "Tự lướt trang" mỗi N giây, mặc định tắt |
+| Nhẹ nhàng, tinh tế | Không nảy, không xoay, không lật, không vượt quá đích (không overshoot). Chỉ dùng: trôi, đổi cỡ, mờ. Đường cong ease-out mềm; phóng thu khi vào, ra chỉ 96% đến 100% (sửa con số 92% ở mục 3.3). Ba mức nhịp giữ nguyên, mặc định Mượt 0,45 giây |
+| Tụ lại: trôi nhẹ từ ngoài vào, không chồng lấn | Khi Sân khấu hiện lên (hoặc có người mới), mỗi khung xuất phát từ vị trí đích lùi ra phía mép gần nhất một quãng ngắn (6% bề rộng vùng), mờ 0 lên 1, trôi vào chỗ. **Bất biến không chồng lấn:** mọi khung đi cùng một phép co giãn quanh tâm vùng (đi theo tia từ tâm), nên tại mọi thời điểm không hai khung nào giao nhau và khe hở không bao giờ nhỏ hơn khe hở đích. Khi đổi chỗ trong lưới (đổi thứ tự, dồn ô) hai khung có thể phải đi qua nhau: khi đó không trôi mà mờ chéo tại chỗ. Bất biến này là test bắt buộc ở TZ.10: lấy mẫu 60 thời điểm mỗi lần chuyển, 1.000 lần chuyển ngẫu nhiên, không cặp khung nào giao nhau |
+| Người đang nói: ô lớn hơn một chút, ô khác mờ lại một chút | Trong Lưới: khung người nói phóng 104% quanh tâm ô (nằm trong khe hở nên không đè ô bên; khe hở lưới tối thiểu bằng 5% bề rộng ô để đủ chỗ), viền sáng mảnh; các khung khác sáng còn 82% (làm tối nhẹ, không làm nhoè). Vào 0,3 giây, ra 0,6 giây; có quán tính 1,5 giây để tiếng ho không làm nháy; nhiều người cùng nói thì chỉ người nói lâu nhất được nhấn. Bật tắt được, mặc định bật; mức phóng và mức mờ chỉnh được trong Cài đặt (100 đến 108%, 70 đến 100%) |
+| Tiêu điểm: phóng lên từ khung hiện tại, các ô khác thành một hàng nhỏ ở dưới | Đây là bố cục "Tiêu điểm kèm dải", **thành bố cục mặc định khi bấm tiêu điểm**, dải nằm cạnh dưới (cạnh phải là tuỳ chọn). Khung được chọn lớn dần từ đúng ô của nó; các khung khác cùng lúc thu nhỏ và trôi xuống thành một hàng, giữ thứ tự trái sang phải của lưới; hàng dài hơn bề rộng thì cuộn ngang theo trang, người đang nói tự vào tầm nhìn. Khung tiêu điểm đi trên lớp trên cùng trong lúc chuyển, các khung dải đi bên dưới theo đường không cắt nhau (cùng thứ tự hàng). Bỏ tiêu điểm: đi ngược lại về đúng ô cũ |
+
+Con số ở bảng này là đề xuất để dựng mẫu; nhịp và mức độ cuối cùng do Phuoc duyệt trên mẫu chuyển động (mẫu đang làm ở thread khác).
+
 ### 3.4 Âm thanh hai chiều (theo mục 0)
 
 ```
