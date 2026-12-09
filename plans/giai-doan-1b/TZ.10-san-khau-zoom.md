@@ -1,6 +1,6 @@
 # TZ.10 đến TZ.14 Sân khấu Zoom: Hệ thống tự dựng lưới, tiêu điểm và hiệu ứng cho người dự
 
-**Lập kế hoạch:** Fable 5.2 · **Code:** Opus 5.5 · **Ngày:** 2026-12-09 · **Trạng thái:** kế hoạch mở rộng của `TZ.5-tach-luong-zoom-meeting-sdk.md`. **Phuoc chốt phạm vi 2026-12-09 (mục 0).** Không task nào ở đây được code trước khi bản thử TZ.5 kết luận đi tiếp.
+**Lập kế hoạch:** Fable 5.2 · **Code:** Opus 5.5 · **Ngày:** 2026-12-09 · **Trạng thái:** kế hoạch mở rộng của `TZ.5-tach-luong-zoom-meeting-sdk.md`. **Phuoc chốt phạm vi 2026-12-09 (mục 0).** **Bản thử TZ.5 kết luận làm tiếp có sửa thiết kế (2026-12-09): mục 8 thắng các mục 3 đến 5 khi lệch.**
 
 Lời Phuoc (2026-12-09): "dùng tách luồng bằng SDK, nhưng mà ý tôi là thực hiện tất cả các cái chức năng ở trên phần mềm Zoom, ví dụ như là màn hình gallery, spotlight, rồi sắp xếp các cách hiển thị của người ở trong cái meeting đó, rồi nguồn âm thanh, rồi animation cho khi mà spotlight người lên, hoặc là animation khi mà muốn tách bỏ hoặc là ẩn đi những cái khung hình để cho cái hiệu ứng chuyển cảnh sẽ mượt và điệu nghệ."
 
@@ -208,3 +208,109 @@ Thao tác đếm được: đưa một người lên tiêu điểm 1 lần bấm
 2. **Chất lượng:** không sửa tệp nguy hiểm; chuyển động ngoài luồng chính; mẫu và clip chuyển động duyệt trước khi code giao diện. **Chưa đạt:** số người hiện cùng lúc chưa có số đo, mọi con số ở mục 4 là dự kiến cho tới khi TZ.5 chạy.
 3. **Vượt trội:** lời bài hát, Kinh Thánh, phụ đề dịch nằm cùng khung với lưới người dự có chuyển động riêng, điều các phần mềm trình chiếu cho Hội Thánh chưa làm. Khuyết: chỉ với phòng của tài khoản mình.
 4. **Ít thao tác:** mọi việc thường gặp 1 lần bấm (mục 5).
+
+## 8. Sửa theo kết quả bản thử TZ.5 (2026-12-09; thắng mọi mục phía trên khi lệch)
+
+Biên bản: `docs/ket-qua-ban-thu-zoom-sdk.md`. Kết luận: **làm tiếp, có sửa thiết kế**. Gói Zoom Workplace Pro đủ, không cần xin Zoom thêm quyền. Mục này ghi những chỗ đổi; chỗ nào không nhắc thì giữ nguyên.
+
+### 8.1 Số đo quyết định thiết kế
+
+| Số đo | Hệ quả |
+| --- | --- |
+| Mỗi tiến trình SDK có một ngân sách luồng nhận: khoảng 3 luồng 720p, hoặc 5 luồng 360p (26 khung/giây), hoặc 17 luồng 180p (15 khung/giây), hoặc từ 24 luồng 90p (12 khung/giây). Vượt thì `subscribe` trả `WrongUsage`. Trộn nhiều cỡ trong một tiến trình chưa đo | Một tiến trình không vừa nhận lưới 25 ô nét vừa nhận tiêu điểm 720p. Phải có **nhiều Cầu nối** (mục 8.2) |
+| Ngân sách tính theo tiến trình; nhiều tiến trình SDK chạy cùng máy được; mỗi tiến trình 10 đến 15% một nhân, 200 đến 340 MB | Ba Cầu nối tốn khoảng nửa nhân và 1 GB: chấp nhận được trên Mac mini M4 base, đo lại ở TZ.7 dưới tải chuẩn |
+| Trễ 155 đến 190 ms ở 360p, 200 đến 250 ms ở 180p và 90p | Đạt. Tiếng phải làm trễ cho khớp môi (TZ.13a) |
+| Huỷ đăng ký luồng chạy không đồng bộ; đăng ký lại ngay thì lỗi, vài giây sau mới được | Lướt trang và đổi tiêu điểm không được dựa vào "huỷ rồi đăng ký lại tức thì" (mục 8.3) |
+| SDK tự phát tiếng ra loa mặc định; chỉ tắt được bằng cách chọn loa của SDK là một thiết bị ra không nối loa thật | Cần "loa câm" trên máy trình chiếu (mục 8.4) |
+| Gửi hình thô tối đa 640×480 (chưa bật HD video) | Hình gửi lên Zoom qua SDK chưa đủ nét cho chữ (mục 8.5) |
+| Tiếng gửi đi bị Zoom khử ồn, sóng sin bị xoá sạch | Giọng nói gửi được ngay; nhạc phải bật được âm thanh gốc mới gửi (mục 8.5) |
+| Đồng chủ phòng không phải xin quyền ghi, nhưng báo đang ghi vẫn hiện với mọi người | Chấp nhận. Hội Thánh nên báo trước cho người dự |
+| Bộ SDK nặng 633 MB; thoát bằng `exit()` thì crash, `_exit` thì sạch; nguồn hình, tiếng ngoài chỉ đặt được sau khi vào phòng | Quy tắc cho TZ.7 (mục 8.6) |
+
+### 8.2 Nhiều Cầu nối: phương án và khuyến nghị
+
+Trên màn LED 4K, vùng xem chính 3840 × 1800 (mục 3.3c), mỗi ô của lưới 25 hiện ở cỡ 640 × 360 điểm ảnh. Luồng 90p (160 × 90) phải phóng 4 lần, 180p phóng 2 lần.
+
+| Phương án | Trong phòng Zoom thấy | Ưu | Khuyết |
+| --- | --- | --- | --- |
+| A. Hai Cầu nối: lưới 25 ô ở 90p, tiêu điểm riêng | 2 người dự | Ít người dự phụ nhất; ít tải nhất | Lưới 25 ô nhoè rõ trên LED (phóng 4 lần, 12 khung/giây). Không đạt mức thẩm mỹ bạn yêu cầu |
+| **B. Ba Cầu nối: lưới 25 ô ở 180p chia 13 + 12, tiêu điểm riêng (khuyến nghị)** | 3 người dự | Lưới 25 ô ở 180p, 15 khung/giây; tiêu điểm 720p luôn có sẵn chỗ; một Cầu nối lưới chết thì nửa lưới còn lại vẫn sống | Ba người dự phụ trong danh sách phòng, mỗi người cần được làm đồng chủ phòng; tải gấp rưỡi A |
+| C. Số Cầu nối tự tăng giảm theo bố cục đang dùng | 1 đến 3, đổi giữa buổi | Tiết kiệm khi chỉ dùng tiêu điểm | Mỗi lần thêm Cầu nối là một người vào phòng giữa buổi (có báo vào phòng, phải cho quyền, mất vài giây). Không hợp lúc đang chiếu |
+
+**Khuyến nghị B, với số Cầu nối chốt lúc nối phòng theo "Số ô lưới tối đa" bạn chọn cho buổi đó:** tới 16 ô thì 2 Cầu nối (16 luồng 180p nằm trong ngân sách 17), 25 ô thì 3 Cầu nối. Không đổi số Cầu nối giữa buổi.
+
+Vai của từng Cầu nối:
+
+| Cầu nối | Tên trong phòng | Việc |
+| --- | --- | --- |
+| Chính | "Oneway Studio" | Tiêu điểm và người đang nói (720p, tối đa 3; hoặc 360p, tối đa 5), màn chia sẻ, toàn bộ tiếng về và tiếng đi, hình gửi đi, đọc danh sách người dự và tiêu điểm của chủ phòng |
+| Lưới 1 | "Oneway Studio 2" | Tới 16 luồng 180p của lưới (13 khi có Lưới 2). Không nối tiếng, không gửi hình |
+| Lưới 2 (khi lưới 25 ô) | "Oneway Studio 3" | 12 luồng 180p còn lại. Không nối tiếng, không gửi hình |
+
+Chất lượng theo số ô đang hiện (bộ lập kế hoạch đăng ký ở TZ.6 tự tính, tự hạ một bậc khi gặp `WrongUsage`):
+
+| Số ô đang hiện | Cỡ nhận | Ở đâu |
+| --- | --- | --- |
+| 1 đến 3 (tiêu điểm, cạnh nhau) | 720p | Chính |
+| 4 đến 5 | 360p | Chính |
+| 6 đến 9 | 360p cho 5 ô ở Chính, 180p phần còn lại; hoặc tất cả 180p nếu lệch nét trông xấu (mẫu quyết) | Chính + Lưới 1 |
+| 10 đến 25 | 180p | Lưới 1, Lưới 2 |
+| Dải nhỏ khi tiêu điểm | 180p (ô dải nhỏ, 90p cũng đủ nếu thiếu ngân sách) | Lưới 1, Lưới 2 |
+
+Hai điều phải nói thẳng: (1) hình trong ô lưới chạy 15 khung/giây, nhưng **chuyển động của ô** (trôi, phóng, mờ) do Hệ thống vẽ ở tần số của màn nên vẫn mượt; (2) cỡ nhận còn bị chặn bởi cỡ người gửi: điện thoại chỉ gửi 360 × 640.
+
+Tên ba người dự và việc ẩn bớt hai người dự lưới khỏi danh sách: Zoom không cho SDK ẩn người dự. Máy quản lý phòng có thể bật "Hide non-video participants" ở phía mình; người dự khác vẫn thấy ba tên này.
+
+### 8.3 Tiêu điểm và lướt trang khi luồng không đổi tức thì
+
+- **Phóng tiêu điểm:** ô phóng lên ngay bằng hình 180p đang có (đúng yêu cầu "từ khung hiện tại"), cùng lúc Cầu nối Chính đăng ký luồng 720p của người đó; khung 720p đầu tiên tới thì hoà sang trong 0,2 giây. Người đang nói luôn được Chính giữ sẵn một luồng nét, nên tiêu điểm vào người đang nói là nét ngay.
+- **Khe dự phòng:** mỗi Cầu nối giữ lại ít nhất một chỗ trống trong ngân sách để đăng ký người mới trước khi huỷ người cũ. Vì vậy sức chứa dùng được là 2 luồng 720p ở Chính, 16 luồng 180p ở Lưới 1.
+- **Lướt trang quá 25 người:** trang mới trôi vào bằng ô có tên và ảnh đại diện, hình sống hiện mờ rõ dần khi luồng tới (dự kiến vài giây, TZ.6 đo). TZ.6 phải thử đổi người trên cùng một bộ nhận thay cho huỷ rồi tạo lại; nếu được thì lướt trang gần như tức thì.
+- Luồng im quá 6 giây thì tự đăng ký lại; ô giữ khung cuối, mờ đi sau thời hạn của mục 3.5.
+
+### 8.4 Loa câm cho SDK
+
+SDK luôn phát tiếng người dự ra loa đã chọn. Cầu nối Chính phải chọn một thiết bị ra không nối loa thật, rồi Hệ thống tự trộn và phát tiếng thô ra Wing (TZ.13a).
+
+| Lựa chọn | Ưu | Khuyết |
+| --- | --- | --- |
+| **BlackHole 2ch (khuyến nghị)** | Luôn có mặt, không phụ thuộc cáp nào; miễn phí; cài một lần | Phải cài một trình điều khiển âm thanh của bên thứ ba trên Mac mini (bạn tự cài, Hệ thống không đóng kèm) |
+| Một cặp ngõ USB của Wing không dùng | Không cài gì | Rút cáp USB Wing thì thiết bị biến mất, SDK nhảy sang loa mặc định và **tiếng Zoom bật ra loa máy giữa buổi**; tốn một cặp kênh |
+| Hệ thống tự cài một thiết bị âm thanh ảo riêng | Không phụ thuộc bên ngoài | Thêm một phần mềm hệ thống phải ký, cài, bảo trì; khoảng 5 ngày công. Chưa đáng |
+
+Dù chọn gì, Cầu nối Chính phải: chọn loa câm ngay khi nối tiếng; nghe sự kiện đổi thiết bị; **nếu loa câm biến mất thì rời tiếng của SDK ngay** (tiếng Zoom tạm mất, cảnh báo ở màn điều khiển) chứ không để phát ra loa thật; có lại thì tự nối tiếng lại. Không gọi `setAudioDeviceVolume`, không gọi `stopIncomingAudio`. Chưa có loa câm thì Hệ thống không cho bật tiếng qua SDK, tiếng vẫn đi qua ứng dụng Zoom như hiện nay.
+
+### 8.5 Gửi hình và gửi tiếng: lùi lại, có cổng
+
+- **Gửi hình (TZ.14):** 640×480 không đủ cho lời bài hát và Kinh Thánh. Trước khi code TZ.14 phải đo lại hai đường: (a) đường camera sau khi bạn bật "HD video" trên tài khoản Zoom; (b) gửi qua **đường chia sẻ màn hình** của SDK (tài liệu tham chiếu có `ZoomSDKRawDataShareSourceController`, chưa kiểm cỡ tối đa). Đường nào đạt từ 1280×720 thì TZ.14 mới mở. Tới lúc đó hình gửi đi vẫn qua ứng dụng Zoom với camera ảo hoặc Cửa sổ phát như đang dùng.
+- **Gửi tiếng (TZ.13b):** thêm câu hỏi cổng: bật được âm thanh gốc cho tiếng thô gửi đi hay không (tài liệu tham chiếu có `ZoomSDKAudioSetting`, chưa kiểm có áp cho nguồn tiếng ngoài). Không được thì chỉ gửi giọng nói qua SDK, còn buổi có nhạc vẫn gửi tiếng qua ứng dụng Zoom với "Original sound for musicians".
+- Hệ quả cho mục 0: mốc "máy trình chiếu không cần ứng dụng Zoom" chỉ đạt khi cả hai cổng trên qua. Mốc 1 (lưới, tiêu điểm, chuyển động) không bị ảnh hưởng.
+
+### 8.6 Quy tắc thêm cho Cầu nối (TZ.7)
+
+1. **SDK không nằm trong bản cài.** Cầu nối Zoom là một thành phần tải riêng (ứng dụng nền đã ký, notarize, mang SDK bên trong, khoảng 640 MB), tải về `Application Support` khi bạn bật tính năng Zoom lần đầu, kiểm chữ ký và mã băm trước khi chạy, có số phiên bản đi kèm bản Hệ thống. Bản cài và bản cập nhật của Hệ thống giữ nhỏ. TZ.7 thử bỏ các phần SDK không dùng để giảm dung lượng.
+2. Một bộ quản lý giữ 1 đến 3 Cầu nối; mỗi Cầu nối chết thì chỉ các ô của nó giữ khung cuối, tự chạy lại và vào phòng lại; Cầu nối khác không bị ảnh hưởng.
+3. Đặt nguồn hình, tiếng ngoài sau khi đã vào phòng. Thoát bằng `_exit` sau khi rời phòng. Không đổi `HOME` của tiến trình. Ký ổn định bằng Developer ID để macOS không hỏi lại Keychain.
+4. Notarize thành phần có SDK chạy qua CI (chưa thử ở TZ.5).
+
+### 8.7 Task sau khi sửa
+
+| Task | Đổi gì | Ngày công |
+| --- | --- | --- |
+| TZ.6 Lõi nguồn Zoom | Thêm bộ lập kế hoạch đăng ký theo ngân sách từng Cầu nối (bảng 8.2, khe dự phòng, tự hạ bậc), thuần Swift có test. Kèm một buổi đo ngắn trên Mac bằng `Tools/zoom-probe`: trộn cỡ trong một tiến trình, đổi người trên cùng bộ nhận, thời gian luồng mới lên hình, thứ tự lưới của chủ phòng. Khe 1 đến 4 của kế hoạch cũ nhận 360p mặc định | 5 + 1 đo |
+| TZ.7 Cầu nối Zoom | Nhiều Cầu nối, thành phần tải riêng, loa câm, các quy tắc 8.6, notarize qua CI | 8 đến 9 (trước 6 đến 7) |
+| TZ.10 Lõi Sân khấu | `StageLayout.solve` theo cỡ vùng bất kỳ và vùng xem chính (3.3c); trạng thái ô "chờ hình" khi lướt trang | Không đổi |
+| TZ.11 Bộ dựng | Hoà từ hình 180p sang 720p khi tiêu điểm; ô khác cỡ nhận trong cùng một lưới | thêm 1 |
+| TZ.12 Bảng Sân khấu | Chọn "Số ô lưới tối đa" (16 hoặc 25) lúc nối phòng, hiện số Cầu nối và tình trạng từng cái; mẫu vẽ lưới ở đúng độ nét 180p để bạn duyệt bằng mắt thật | Không đổi |
+| TZ.13a Tiếng về | Điều kiện trước: có loa câm; bảo vệ khi loa câm mất | thêm 1 |
+| TZ.13b Tiếng đi | Cổng âm thanh gốc (8.5) | Không đổi, có thể thu hẹp |
+| TZ.14 Gửi hình | **Tạm treo** tới khi một trong hai đường ở 8.5 đạt 1280×720 | Không đổi |
+
+Thứ tự: TZ.6 ► TZ.7 ► TZ.10 (song song TZ.7) ► TZ.11 ► TZ.12 ► TZ.13a ► TZ.13b ► TZ.14. TZ.14 xuống cuối vì đang treo. Tổng còn lại khoảng 46 đến 53 ngày công.
+
+### 8.8 Việc chờ bạn
+
+1. Chọn loa câm cho Mac mini (khuyến nghị BlackHole 2ch).
+2. Bật "HD video" trong cài đặt tài khoản Zoom để đo lại cỡ hình gửi.
+3. Duyệt phương án B ở 8.2 (ba người dự "Oneway Studio" trong phòng khi dùng lưới 25 ô).
+4. Mỗi buổi: máy quản lý phòng cho các người dự "Oneway Studio" làm đồng chủ phòng. Đề xuất 32 ở `docs/de-xuat.md` (tự có quyền ghi khi vào phòng) nay đáng làm hơn vì bớt được ba lần bấm; TZ.6 kiểm nhanh có khả thi không.

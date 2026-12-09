@@ -118,6 +118,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-09 | "Ô lưới tối đa là 25, nhưng mà nếu như người tham dự nhiều hơn thì vẫn có thể lướt qua các trang để xem hết tất cả những người ở trên Zoom. Về hiệu ứng thì là cho hiệu ứng nhẹ nhàng, tinh tế thôi, chứ đừng có mạnh quá. Ví dụ như hiệu ứng tụ lại thì là tụ trôi nhẹ nhẹ từ ở ngoài vào và không có chồng lấn lên nhau, không có đè cạnh nhau. Rồi khi mà một người nói thì là cái ô của người đó sẽ được focus lớn hơn một chút, những cái ô khác có thể là mờ lại một chút. Rồi khi mà spotlight thì có thể có cái animation để cái người đó từ cái khung hiện tại sẽ phóng to lên và các ô khác sẽ xếp thành một dãy hàng nhỏ ở dưới. Rồi có thể ok, trước mắt là như vậy." | `TZ.10-san-khau-zoom.md` mục 3.3b: lướt trang khi quá 25 người; chuyển động chỉ trôi, đổi cỡ, mờ, không nảy; tụ vào từ mép không chồng lấn (bất biến có test); người nói phóng 104%, ô khác sáng 82%; tiêu điểm mặc định kèm dải nhỏ ở dưới |
 | 2026-12-09 | "Zoom Workplace Pro"; "Đã đăng ký"; "Đổi tên Hội trường thành Oneway Studio" | Gói Zoom là Workplace Pro; ứng dụng Marketplace đã đăng ký, ghi cục bộ đã bật, TZ.5 hết bị chặn. Người dự của Hệ thống trong phòng Zoom tên "Oneway Studio" (đã sửa trong TZ.5 và TZ.10) |
 | 2026-12-09 | "Lưu ý, màn hình Led cao 3m, bố cục để không gian xem chính sẽ nằm ở 2,5m ở trên, ở dưới dễ bị khuất" | **Ràng buộc cho mọi bố cục LED:** nội dung chính (người, chữ, lời bài hát, Kinh Thánh, dải nhỏ) nằm trong 5/6 phía trên; 1/6 dưới cùng (360 điểm trên 4K) chỉ có nền. Phụ đề đã ở mép trên nên không vướng. Sân khấu Zoom: `TZ.10-san-khau-zoom.md` mục 3.3c. Mẫu `design/` cho LED phải vẽ vạch phần khuất. Task chung TB.4 ở mục 4.2 |
+| 2026-12-09 | (Kết quả bản thử TZ.5, không phải lời Phuoc) | Làm tiếp có sửa thiết kế: `docs/ket-qua-ban-thu-zoom-sdk.md`; kế hoạch sửa ở `TZ.10-san-khau-zoom.md` mục 8. Lưới 25 ô cần ba người dự "Oneway Studio" (khuyến nghị B mục 8.2, chờ Phuoc duyệt); tiếng qua SDK cần loa câm; gửi hình qua SDK tạm treo |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -207,16 +208,16 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 - [ ] TZ.2 Camera ảo. Mac. PR 1 đầu ra bề mặt đã merge (#89). **PR 2 tiện ích camera, cài đặt, ký** (#92): đã cài thật và thử với Zoom 2026-12-02 (Zoom hiện lời bài hát, `→` đổi trang khoảng 0,4 giây, thoát thì khung chờ, mở lại tự nối, chạy cùng Cửa sổ phát). Thêm trạng thái Cần mở lại và tự mở lại luồng nhận kẹt. Còn Phuoc thử tay: tiếng một lần, camera thứ hai, gỡ; đo 10 phút với Zoom (tiêu chí 4); bản Developer ID chỉ khi "Deploy"
 - [ ] **Tách luồng Zoom bằng Meeting SDK** (Phuoc 2026-12-03): hình từng người dự và màn chia sẻ thành Nguồn vào riêng, chọn ai lên LED. [Kế hoạch và đặc tả](giai-doan-1b/TZ.5-tach-luong-zoom-meeting-sdk.md). **Phuoc duyệt phương án B 2026-12-03**; làm sau sự kiện 3/12
   - [ ] TZ.5 Bản thử Meeting SDK trên Mac (cổng, 3 ngày; thêm đo 25 luồng, gửi hình thô, gửi tiếng thô theo `TZ.10-san-khau-zoom.md` mục 5): trả lời 12 câu chưa rõ (quyền raw data theo gói Zoom của Phuoc, cỡ hình và số luồng, tiếng không phát ra loa, chạy trong tiến trình phụ, ký). *Cần Phuoc đăng ký ứng dụng trên Zoom Marketplace (mục 6 của kế hoạch) và báo gói Zoom đang dùng*
-  - [ ] TZ.6 Lõi luồng Zoom (Linux, 2 ngày): người dự, khe, người nói có quán tính, kế hoạch đăng ký luồng. Sau TZ.5
-  - [ ] TZ.7 Cầu nối Zoom và nguồn khung (Mac, 5 đến 6 ngày, hai PR). Sau TZ.6 và TZ.4 PR 2
+  - [ ] TZ.6 Lõi luồng Zoom (Linux 5 ngày + 1 buổi đo trên Mac): người dự, khe, người nói có quán tính, **bộ lập kế hoạch đăng ký theo ngân sách từng Cầu nối** (720p 3 luồng, 360p 5, 180p 17 mỗi tiến trình; khe dự phòng; tự hạ bậc). Sửa theo `TZ.10-san-khau-zoom.md` mục 8. *Sẵn sàng, bản thử TZ.5 đã kết luận làm tiếp*
+  - [ ] TZ.7 Cầu nối Zoom và nguồn khung (Mac, 8 đến 9 ngày): 1 đến 3 Cầu nối (Chính, Lưới 1, Lưới 2), thành phần tải riêng vì SDK nặng 633 MB, loa câm cho SDK, thoát bằng `_exit`, notarize qua CI. Sau TZ.6 và TZ.4 PR 2
   - [ ] TZ.8 Giao diện chọn người lên LED trong ô Zoom của T1.20, Cài đặt Zoom (mẫu 1 ngày, code 3 đến 4 ngày). *Cần mẫu `design/` được Phuoc duyệt*
   - [ ] TZ.9 Tiếng từng người vào phiên dịch (3 ngày). Chỉ làm nếu bản thử cho thấy lấy được tiếng mà không phát ra loa
   - [ ] TB.4 Vùng xem chính của đầu ra (Phuoc 2026-12-09: LED cao 3 m, 0,5 m dưới dễ khuất): mỗi Cảnh đầu ra có "Phần khuất phía dưới", các mẫu tự dàn trong vùng xem chính, trình soạn và xem trước vẽ vạch phần khuất. Đụng định dạng `OutputLook` nên cần bước chuyển đổi. *Chờ đặc tả (Fable), giao thread bố cục LED*
   - [ ] **Sân khấu Zoom** (Phuoc 2026-12-09): Hệ thống tự dựng lưới, tiêu điểm, thứ tự, ẩn hiện và chuyển động từng khung người. [Kế hoạch](giai-doan-1b/TZ.10-san-khau-zoom.md). **Phuoc chốt phạm vi 2026-12-09** (lưới 25 ô; nhận và gửi hình, tiếng trong Hệ thống; không trò chuyện; quản lý phòng ở máy khác); sau TZ.7
     - [ ] TZ.10 Lõi Sân khấu (Linux, 4 ngày): bố cục, ô đích, chuyển động là hàm thuần của thời gian, Bố cục sân khấu đã lưu
-    - [ ] TZ.11 Bộ dựng Sân khấu (Mac, 5 ngày): dựng ngoài màn thành nguồn `zoom-stage`
+    - [ ] TZ.11 Bộ dựng Sân khấu (Mac, 6 ngày): dựng ngoài màn thành nguồn `zoom-stage`; hoà từ hình 180p sang 720p khi tiêu điểm
     - [ ] TZ.12 Bảng Sân khấu (mẫu 2 ngày, code 5 đến 6 ngày); gộp TZ.8. *Cần mẫu `design/` và clip chuyển động được Phuoc duyệt*
-    - [ ] TZ.14 Gửi hình của đầu ra phát lên Zoom qua SDK (Mac, 3 ngày), thay camera ảo
+    - [ ] TZ.14 Gửi hình của đầu ra phát lên Zoom qua SDK (Mac, 3 ngày), thay camera ảo. **Tạm treo:** SDK chỉ cho gửi 640×480; mở lại khi đường camera (sau khi bật HD video) hoặc đường chia sẻ đạt 1280×720. Xếp sau TZ.13b
     - [ ] TZ.13a Tiếng về: lõi âm thanh tối thiểu, tiếng từng người, chọn nguồn tiếng ra hội trường, vào phiên dịch (6 đến 7 ngày); gộp TZ.9
     - [ ] TZ.13b Tiếng đi: thu từ Wing, gửi lên Zoom qua SDK (4 ngày). Máy trình chiếu chỉ bỏ ứng dụng Zoom sau một buổi chạy thử trọn
 
@@ -322,3 +323,6 @@ Không việc nào chặn chuỗi Linux.
 - [ ] Cất khoá phát hành vào GitHub Secrets theo `docs/phat-hanh.md` mục 2 (khoảng 15 phút trên MacBook), gửi Claude dòng `TC_SPARKLE_PUBLIC_KEY` (chặn TU.1 PR 2)
 - [ ] Tệp Bản Hiệu Đính 2010 (chặn T1.13)
 - [x] Đăng ký ứng dụng trên Zoom Marketplace theo mục 6 của kế hoạch và báo gói Zoom đang dùng. *Xong 2026-12-09: đã đăng ký, gói Zoom Workplace Pro, ghi cục bộ đã bật*
+- [ ] Sân khấu Zoom: duyệt phương án ba Cầu nối cho lưới 25 ô (ba người dự "Oneway Studio" trong phòng), `TZ.10-san-khau-zoom.md` mục 8.2. Không chặn TZ.6; chặn phần nhiều Cầu nối của TZ.7
+- [ ] Chọn loa câm cho SDK trên Mac mini: BlackHole 2ch (khuyến nghị) hay một cặp ngõ USB Wing không dùng (chặn TZ.13a)
+- [ ] Bật "HD video" trong cài đặt tài khoản Zoom để đo lại cỡ hình gửi (chặn TZ.14)

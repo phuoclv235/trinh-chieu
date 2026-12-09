@@ -1,5 +1,7 @@
 # TZ.5 đến TZ.9 Tách luồng Zoom bằng Meeting SDK
 
+> **Bản thử đã chạy 2026-12-09:** kết quả ở `docs/ket-qua-ban-thu-zoom-sdk.md`, kết luận làm tiếp có sửa. Thiết kế đã sửa theo số đo nằm ở `TZ.10-san-khau-zoom.md` mục 8 (nhiều Cầu nối, ngân sách luồng, loa câm, SDK tải riêng); mục đó thắng tệp này khi lệch.
+
 **Lập kế hoạch:** Fable 5.2 · **Code:** Opus 5.5 · **Ngày:** 2026-12-03 · **Trạng thái:** **Phuoc duyệt phương án B ngày 2026-12-03** (thẻ quyết định). Làm **sau sự kiện 3/12**. TZ.5 (bản thử) được mở; TZ.6 đến TZ.9 chỉ code sau khi bản thử kết luận đi tiếp.
 
 **Mở rộng 2026-12-09:** Phuoc muốn Hệ thống tự dựng lưới, tiêu điểm, thứ tự, nguồn âm thanh và hiệu ứng cho người dự. Xem `TZ.10-san-khau-zoom.md`: thêm TZ.10 đến TZ.13, TZ.8 gộp vào TZ.12, TZ.9 gộp vào TZ.13, bản thử TZ.5 thêm câu 8 (đọc tiêu điểm của chủ phòng) và đo 9, 16 luồng.
