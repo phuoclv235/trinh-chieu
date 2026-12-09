@@ -6,6 +6,12 @@
 #import <ZoomSDK/ZoomSDK.h>
 #import "ProbeSupport.h"
 
+// Thoát bằng _exit: exit() chạy bộ huỷ tĩnh của SDK và SDK 7.2.6 crash ở đó (mã 139).
+static void PExit(int code) {
+    fflush(stdout);
+    _exit(code);
+}
+
 static NSString *ErrName(ZoomSDKError e) {
     static NSArray *names;
     static dispatch_once_t once;
@@ -154,9 +160,9 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     NSString *clientID = PKeychainRead(@"zoom-client-id"), *secret = PKeychainRead(@"zoom-client-secret");
     if (!clientID || !secret) {
         PLog(@"Thiếu khoá Zoom trong Keychain. Chạy: security add-generic-password -s trinhchieu-probe -a zoom-client-id -w (và zoom-client-secret)");
-        exit(2);
+        PExit(2);
     }
-    if (![_args stringForKey:@"meeting"]) { PLog(@"Thiếu -meeting <số phòng>"); exit(2); }
+    if (![_args stringForKey:@"meeting"]) { PLog(@"Thiếu -meeting <số phòng>"); PExit(2); }
 
     ZoomSDK *sdk = ZoomSDK.sharedSDK;
     ZoomSDKInitParams *params = [ZoomSDKInitParams new];
@@ -166,7 +172,7 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     params.zoomDomain = @"zoom.us";
     ZoomSDKError e = [sdk initSDKWithParams:params];
     PLog(@"SDK %@ khởi tạo: %@ · chế độ %@ · pid %d", sdk.getSDKVersionNumber, ErrName(e), _mode, getpid());
-    if (e != ZoomSDKError_Success) exit(3);
+    if (e != ZoomSDKError_Success) PExit(3);
 
     ZoomSDKAuthService *auth = sdk.getAuthService;
     auth.delegate = self;
@@ -197,7 +203,7 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     ZoomSDKMeetingService *ms = ZoomSDK.sharedSDK.getMeetingService;
     if (_rawStarted) [ms.getRecordController stopRawRecording];
     [ms leaveMeetingWithCmd:LeaveMeetingCmd_Leave];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ exit(0); });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ PExit(0); });
 }
 
 - (void)tick {
@@ -223,7 +229,7 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
 
 - (void)onZoomSDKAuthReturn:(ZoomSDKAuthError)returnValue {
     PLog(@"Kết quả xác thực: %d (0 là thành công)", returnValue);
-    if (returnValue != ZoomSDKAuthError_Success) exit(4);
+    if (returnValue != ZoomSDKAuthError_Success) PExit(4);
     [self join];
 }
 
@@ -285,7 +291,7 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
     if (state == ZoomSDKMeetingStatus_InMeeting) [self inMeeting];
     if (state == ZoomSDKMeetingStatus_Failed || state == ZoomSDKMeetingStatus_Ended) {
         [PStats.shared flushWithLabel:_mode];
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ exit(state == ZoomSDKMeetingStatus_Ended ? 0 : 5); });
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ PExit(state == ZoomSDKMeetingStatus_Ended ? 0 : 5); });
     }
 }
 
