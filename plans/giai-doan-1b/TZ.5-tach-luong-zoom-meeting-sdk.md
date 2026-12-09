@@ -1,5 +1,7 @@
 # TZ.5 đến TZ.9 Tách luồng Zoom bằng Meeting SDK
 
+> **Bản thử đã chạy 2026-12-09:** kết quả ở `docs/ket-qua-ban-thu-zoom-sdk.md`, kết luận làm tiếp có sửa. Thiết kế đã sửa theo số đo nằm ở `TZ.10-san-khau-zoom.md` mục 8 (nhiều Cầu nối, ngân sách luồng, loa câm, SDK tải riêng); mục đó thắng tệp này khi lệch.
+
 **Lập kế hoạch:** Fable 5.2 · **Code:** Opus 5.5 · **Ngày:** 2026-12-03 · **Trạng thái:** **Phuoc duyệt phương án B ngày 2026-12-03** (thẻ quyết định). Làm **sau sự kiện 3/12**. TZ.5 (bản thử) được mở; TZ.6 đến TZ.9 chỉ code sau khi bản thử kết luận đi tiếp.
 
 **Mở rộng 2026-12-09:** Phuoc muốn Hệ thống tự dựng lưới, tiêu điểm, thứ tự, nguồn âm thanh và hiệu ứng cho người dự. Xem `TZ.10-san-khau-zoom.md`: thêm TZ.10 đến TZ.13, TZ.8 gộp vào TZ.12, TZ.9 gộp vào TZ.13, bản thử TZ.5 thêm câu 8 (đọc tiêu điểm của chủ phòng) và đo 9, 16 luồng.
@@ -23,7 +25,7 @@ Thứ Phuoc cần mà chụp cửa sổ không cho: hình **từng người dự
 | Phương án | Ưu | Khuyết | Công |
 | --- | --- | --- | --- |
 | A. Giữ chụp cửa sổ, bật "Dùng hai màn hình" trong Zoom để màn chia sẻ và lưới người dự thành hai cửa sổ, mỗi cửa sổ một Nguồn bắt hình (TZ.4) | Không thêm thư viện, không đăng ký gì với Zoom; dùng được với **mọi** phòng, kể cả phòng của Hội Thánh khác; gần như đã có | Không tách được từng người; chọn người vẫn phải ghim trong Zoom; dính giao diện Zoom; hai luồng chụp thêm tải WindowServer | 0 ngày thêm (TZ.4 PR 2) |
-| **B. Meeting SDK: Hệ thống vào phòng như một người dự phụ chỉ để nhận** (tên hiện ví dụ "Màn hình hội trường"), ứng dụng Zoom vẫn chạy như cũ cho tiếng và chiều gửi | Hình từng người và màn chia sẻ là nguồn riêng, sạch, tới 720p (1080p tuỳ tài khoản); chọn người ngay trong Hệ thống; không qua WindowServer nên nhẹ hơn chụp cửa sổ; không cần quyền Ghi màn hình; không đụng luồng tiếng đã chạy ổn qua bàn trộn | Thêm một thư viện đóng của Zoom (lớn, phải cập nhật định kỳ); chủ phòng phải cho người dự phụ quyền ghi cục bộ, mọi người thấy báo "đang ghi"; **chỉ vào được phòng thuộc chính tài khoản Zoom đã đăng ký ứng dụng** (mục 4.2); phòng có thêm một người dự | 15 đến 17 ngày (TZ.5 đến TZ.8) |
+| **B. Meeting SDK: Hệ thống vào phòng như một người dự phụ chỉ để nhận** (tên hiện ví dụ "Oneway Studio"), ứng dụng Zoom vẫn chạy như cũ cho tiếng và chiều gửi | Hình từng người và màn chia sẻ là nguồn riêng, sạch, tới 720p (1080p tuỳ tài khoản); chọn người ngay trong Hệ thống; không qua WindowServer nên nhẹ hơn chụp cửa sổ; không cần quyền Ghi màn hình; không đụng luồng tiếng đã chạy ổn qua bàn trộn | Thêm một thư viện đóng của Zoom (lớn, phải cập nhật định kỳ); chủ phòng phải cho người dự phụ quyền ghi cục bộ, mọi người thấy báo "đang ghi"; **chỉ vào được phòng thuộc chính tài khoản Zoom đã đăng ký ứng dụng** (mục 4.2); phòng có thêm một người dự | 15 đến 17 ngày (TZ.5 đến TZ.8) |
 | C. Meeting SDK thay hẳn ứng dụng Zoom: Hệ thống là máy trạm Zoom duy nhất, gửi cả hình và tiếng | Một phần mềm; bỏ camera ảo; kiểm soát trọn | Viết lại gần hết một ứng dụng họp (trò chuyện, phòng chờ, quyền chủ phòng, thiết bị tiếng, chia sẻ); mọi lỗi Zoom thành lỗi của ta giữa buổi nhóm; mất đường tiếng đã ổn | Trên 40 ngày |
 | D. Zoom Realtime Media Streams (RTMS): Zoom đẩy luồng từng người qua WebSocket tới máy chủ của ta | Không có người dự phụ; không phải lo cập nhật SDK | Cần máy chủ (dự án không có); trả tiền theo phút; đi vòng qua đám mây nên trễ hơn; dành cho ghi chép AI hơn là trình chiếu | Không khuyến nghị |
 | E. Phần mềm ngoài (ZoomISO) hoặc Zoom Rooms xuất NDI, Hệ thống nhận NDI | Có sẵn, chuyên cho việc này | Tốn phí thuê bao riêng; cần NDI vào (giai đoạn 3, chưa có); thêm một phần mềm phải trực | Chờ giai đoạn 3 |
@@ -58,7 +60,7 @@ Thứ Phuoc cần mà chụp cửa sổ không cho: hình **từng người dự
 
 - **Chỉ dùng được với phòng do tài khoản Zoom của Phuoc (tài khoản đăng ký ứng dụng) mở.** Phòng của người khác: dùng đường A. Mở rộng ra tài khoản khác là việc lớn (Zoom duyệt, OAuth, OBF) và phụ thuộc quyết định của Zoom.
 - **Mọi người trong phòng thấy báo đang ghi** khi Hệ thống bắt đầu nhận luồng. Đây là yêu cầu của Zoom, không tắt được bằng mã. Bản thử phải xem báo trông thế nào, có lời nhắc bằng tiếng không, và mục nào trong cài đặt tài khoản Zoom tắt được lời nhắc tiếng.
-- **Phòng có thêm một người dự** tên "Màn hình hội trường". Người này không gửi hình, không gửi tiếng.
+- **Phòng có thêm một người dự** tên "Oneway Studio". Người này không gửi hình, không gửi tiếng.
 - Nếu sau này Hệ thống được bán cho Hội Thánh khác: mỗi nơi phải tự đăng ký ứng dụng Zoom của mình (như Phuoc làm ở mục 6), hoặc ta đưa một ứng dụng lên Marketplace cho Zoom duyệt. Chưa cần quyết bây giờ.
 
 ### 4.3 Chưa rõ, phải thử thật (việc của TZ.5)
@@ -90,7 +92,7 @@ SDK của Zoom là mã đóng, lớn, có luồng và bộ nhớ riêng. Theo `p
 Ứng dụng Zoom (như cũ: tiếng qua Wing, camera ảo, trò chuyện)
         │ cùng phòng họp
 Cầu nối Zoom (tiến trình phụ, nạp ZoomSDK.framework)
-   vào phòng tên "Màn hình hội trường" · không camera, không micro
+   vào phòng tên "Oneway Studio" · không camera, không micro
    ZoomSDKRenderer mỗi luồng đang cần ─► YUV420p ─► BGRA vào IOSurface (vImage)
         │ XPC: danh sách người dự, trạng thái, IOSurface mới nhất của từng khe
         ▼
@@ -173,7 +175,7 @@ Làm một lần, khoảng 10 phút, bằng **đúng tài khoản Zoom sẽ mở
 7. Vào https://zoom.us/profile/setting, tab **Recording**: bật **Local recording** (bắt buộc để cho quyền ghi). Ghi lại bạn đang dùng gói Zoom nào (Basic, Pro, Business) và báo cho tôi: câu hỏi 1 ở mục 4.3 phụ thuộc điều này.
 8. Dán Client ID và Client Secret vào Cài đặt của Hệ thống khi TZ.8 xong. Trước đó, cho bản thử TZ.5: tự lưu vào Keychain trên Mac bằng lệnh mà thread Mac đưa (như cách đã lưu khoá Gemini và Anthropic). **Không** dán khoá vào cuộc trò chuyện, không đưa vào repo.
 
-Mỗi buổi nhóm (sau khi TZ.8 xong): mở phòng trong Zoom như thường, bấm "Nối Zoom" trong Hệ thống, rồi trong Zoom bấm vào người dự "Màn hình hội trường", chọn **Allow to Record Local Files** (hoặc cho làm đồng chủ phòng). Đề xuất 32 bỏ được bước bấm này.
+Mỗi buổi nhóm (sau khi TZ.8 xong): mở phòng trong Zoom như thường, bấm "Nối Zoom" trong Hệ thống, rồi trong Zoom bấm vào người dự "Oneway Studio", chọn **Allow to Record Local Files** (hoặc cho làm đồng chủ phòng). Đề xuất 32 bỏ được bước bấm này.
 
 ## 7. TZ.5 Bản thử Meeting SDK (cổng)
 
@@ -242,14 +244,14 @@ public enum ZoomSessionStatus: Sendable, Equatable { case notConfigured, idle, j
 Danh sách thử tay trên Mac:
 
 1. Mở phòng bằng ứng dụng Zoom, máy thứ hai vào phòng và bật camera.
-2. Trong Hệ thống nối phòng: Zoom hiện thêm người dự "Màn hình hội trường", không có hình, không có tiếng.
+2. Trong Hệ thống nối phòng: Zoom hiện thêm người dự "Oneway Studio", không có hình, không có tiếng.
 3. Cho người đó quyền ghi cục bộ: bảng Zoom của Hệ thống chuyển sang "Đang nhận".
 4. Ghim `zoom-speaker` làm nền (F5): hình người nói phủ kín LED, không có viền hay tên của Zoom; chiếu Giăng 3:16 đè lên.
 5. Máy thứ hai chia sẻ màn hình: `zoom-share` có hình, hình người nói vẫn còn ở nguồn riêng.
 6. Giết tiến trình `TrinhChieuZoomBridge` bằng Activity Monitor: LED giữ khung cuối, không lộ màn nền, có cảnh báo, hình tự trở lại trong 15 giây (có thể phải cho quyền ghi lại: ghi rõ kết quả).
 7. Tắt Wi-Fi 20 giây rồi bật: như bước 6.
 8. Chủ phòng thu hồi quyền ghi: hình dừng, cảnh báo đúng chữ.
-9. Giết Hệ thống (`kill -9`): người dự "Màn hình hội trường" rời phòng trong 10 giây; mở lại Hệ thống thì vào lại.
+9. Giết Hệ thống (`kill -9`): người dự "Oneway Studio" rời phòng trong 10 giây; mở lại Hệ thống thì vào lại.
 10. Bật Cửa sổ phát và camera ảo: máy thứ hai không thấy hình lồng hình.
 
 ## 10. TZ.8 Giao diện chọn người lên LED (Mac)
