@@ -68,13 +68,15 @@ import Foundation
         let theme = provider.theme(live.sequence?.themeID)
         let programLook = activeLook(for: .program, state: state, provider: provider, theme: theme)
         let base = outputScene(
-            look: programLook, state: state, live: live, theme: theme, provider: provider, now: now, showsInputs: true)
+            look: programLook, area: provider.viewingArea(for: .program), state: state, live: live, theme: theme,
+            provider: provider, now: now, showsInputs: true)
         var broadcast = base
         if !Self.broadcastSharesLook(state: state, provider: provider) {
             // Cửa sổ phát không mang nguồn vào (hình Zoom không quay lại Zoom): dựng riêng, nền theo trang.
             let look = activeLook(for: .broadcast, state: state, provider: provider, theme: theme)
             broadcast = outputScene(
-                look: look, state: state, live: live, theme: theme, provider: provider, now: now, showsInputs: false)
+                look: look, area: provider.viewingArea(for: .broadcast), state: state, live: live, theme: theme,
+                provider: provider, now: now, showsInputs: false)
         }
         var program = base
         addCaptions(to: &program, target: .program, state: state, provider: provider, theme: theme)
@@ -104,8 +106,8 @@ import Foundation
 
     // MARK: - Đầu ra chính và cửa sổ phát
 
-    /// Cửa sổ phát cùng Cảnh đầu ra và cùng khung vẽ đặt với đầu ra chính, không ghim nguồn vào: dùng lại cảnh đã
-    /// dựng.
+    /// Cửa sổ phát cùng Cảnh đầu ra, cùng khung vẽ đặt và cùng vùng xem chính với đầu ra chính, không ghim nguồn vào:
+    /// dùng lại cảnh đã dựng.
     static func broadcastSharesLook(state: ShowState, provider: any ShowContentProvider) -> Bool {
         if case .input? = state.layers[.background] {
             return false
@@ -113,21 +115,25 @@ import Foundation
         guard state.looks[.broadcast] == state.looks[.program] else {
             return false
         }
+        guard provider.viewingArea(for: .broadcast) == provider.viewingArea(for: .program) else {
+            return false
+        }
         return provider.outputCanvas(for: .broadcast) == provider.outputCanvas(for: .program)
     }
 
-    /// Cảnh theo Cảnh đầu ra `look`.
+    /// Cảnh theo Cảnh đầu ra `look` trên đầu ra có vùng xem chính `area` (TB.4): mọi vị trí đi qua
+    /// ``OutputLook/placement(of:area:)`` hoặc ``OutputLook/implicitPlacement(for:area:)``.
     ///
     /// Nguồn vào ghim làm nền (`showsInputs`, TZ.3): một lớp `background` gồm nền của trang (khi khung nguồn không phủ
-    /// kín khung vẽ) rồi mục `.input` ở ``OutputLook/inputFrame(for:canvas:)``. Bố cục có vùng nguồn đang ẩn thì không
-    /// vẽ nguồn. Không `showsInputs` (cửa sổ phát): bỏ nguồn, nền theo trang đang chiếu.
+    /// kín khung vẽ) rồi mục `.input` ở ``OutputLook/inputPlacement(for:area:)``. Bố cục có vùng nguồn đang ẩn thì
+    /// không vẽ nguồn. Không `showsInputs` (cửa sổ phát): bỏ nguồn, nền theo trang đang chiếu.
     private func outputScene(
-        look: OutputLook, state: ShowState, live: LiveContext, theme: Theme, provider: any ShowContentProvider,
-        now: Date, showsInputs: Bool
+        look: OutputLook, area: ViewingArea, state: ShowState, live: LiveContext, theme: Theme,
+        provider: any ShowContentProvider, now: Date, showsInputs: Bool
     ) -> RenderScene {
         if Self.usesLayers(look) {
             let layers = layeredLayers(
-                look: look, state: state, live: live, theme: theme, provider: provider, now: now,
+                look: look, area: area, state: state, live: live, theme: theme, provider: provider, now: now,
                 showsInputs: showsInputs)
             guard !layers.isEmpty else {
                 var scene = RenderScene.empty(canvas: look.canvasSize)
@@ -151,14 +157,14 @@ import Foundation
         var inputFrame: PixelRect?
         var inputContentID: UUID?
         if let input {
-            inputFrame = look.inputFrame(for: input.id, canvas: canvas)
+            inputFrame = look.inputPlacement(for: input.id, area: area).frame
             inputContentID = Self.contentID(Self.inputContentID(input.id), in: look)
         }
         var layers: [RenderLayer] = []
         // Chỗ của lớp `background` mang nguồn vào trong `layers`.
         var inputLayerIndex: Int?
         for region in look.regions where region.visible {
-            let frame = region.frame.pixelRect(in: canvas)
+            let frame = look.placement(of: region, area: area).frame
             switch region.component {
             case .background:
                 guard let source = Self.backgroundSource(background, state: state, provider: provider, now: now)
@@ -231,8 +237,9 @@ import Foundation
                 layers.insert(RenderLayer(kind: .background, contentID: inputContentID, items: [item]), at: 0)
             }
         }
-        Self.insertClip(clipLayer(state: state, look: look, provider: provider), into: &layers, overlayKey: nil)
-        if let overlay = overlayLayer(state: state, look: look, provider: provider) {
+        Self.insertClip(
+            clipLayer(state: state, look: look, area: area, provider: provider), into: &layers, overlayKey: nil)
+        if let overlay = overlayLayer(state: state, look: look, area: area, provider: provider) {
             layers.append(overlay)
         }
         guard !layers.isEmpty else {
@@ -265,16 +272,17 @@ import Foundation
         UUID(hashing: "pin:\(layer.rawValue):\(id.rawValue):\(stamp(since))")
     }
 
-    /// Lớp phủ (T1.17): media ghim nằm trên lớp chữ, dưới phụ đề; phủ kín khung vẽ theo kiểu "vừa khung" (giữ tỉ lệ,
-    /// giữ trong suốt). Vùng `foreground` của Cảnh đầu ra thuộc TB.3. Media không còn trên đĩa thì bỏ lớp và ghi log.
+    /// Lớp phủ (T1.17): media ghim nằm trên lớp chữ, dưới phụ đề; không có `frame` (vùng `foreground` của Cảnh đầu
+    /// ra, TB.3) thì phủ kín vùng xem chính (TB.4) theo kiểu "vừa khung" (giữ tỉ lệ, giữ trong suốt). Media không còn
+    /// trên đĩa thì bỏ lớp và ghi log.
     func overlayLayer(
-        state: ShowState, look: OutputLook, provider: any ShowContentProvider, frame: PixelRect? = nil,
-        fit: ContentFit = .fit
+        state: ShowState, look: OutputLook, area: ViewingArea, provider: any ShowContentProvider,
+        frame: PixelRect? = nil, fit: ContentFit = .fit
     ) -> RenderLayer? {
         guard case .media(let id, let since)? = state.layers[.overlay], let url = locate(id, provider: provider) else {
             return nil
         }
-        let frame = frame ?? PixelRect(size: look.canvasSize)
+        let frame = frame ?? look.implicitPlacement(for: .foreground, area: area).safeFrame
         let origin = Self.pinnedOrigin(id, since: since, layer: .overlay)
         let item: RenderItem
         if Self.isVideo(url) {
@@ -288,16 +296,16 @@ import Foundation
         return RenderLayer(kind: .overlay, contentID: Self.contentID(origin, in: look), items: [item])
     }
 
-    /// Lớp Clip: media ghim nằm trên lớp chữ, dưới lớp phủ, phủ kín khung vẽ kiểu "vừa khung" trên nền đen để chữ
-    /// không lộ ra ở viền. Media không còn trên đĩa thì bỏ lớp.
+    /// Lớp Clip: media ghim nằm trên lớp chữ, dưới lớp phủ. Không có `region` thì phủ kín vùng xem chính (TB.4) kiểu
+    /// "vừa khung" trên nền đen kín khung vẽ để chữ không lộ ra ở viền. Media không còn trên đĩa thì bỏ lớp.
     func clipLayer(
-        state: ShowState, look: OutputLook, provider: any ShowContentProvider, region: PixelRect? = nil,
-        fit: ContentFit = .fit
+        state: ShowState, look: OutputLook, area: ViewingArea, provider: any ShowContentProvider,
+        region: PixelRect? = nil, fit: ContentFit = .fit
     ) -> RenderLayer? {
         guard case .media(let id, let since)? = state.layers[.clip], let url = locate(id, provider: provider) else {
             return nil
         }
-        let frame = region ?? PixelRect(size: look.canvasSize)
+        let frame = region ?? look.implicitPlacement(for: .clip, area: area).safeFrame
         let origin = Self.pinnedOrigin(id, since: since, layer: .clip)
         let item: RenderItem
         if Self.isVideo(url) {
@@ -309,7 +317,8 @@ import Foundation
             item = .image(MediaRef(id: id), frame: frame, fit: fit)
         }
         // Theo vùng của cảnh: chỉ media, bạn tự bố cục. Phủ kín khung: thêm nền đen để chữ không lộ ở viền.
-        let items = region == nil ? [RenderItem.color(.black, frame: frame), item] : [item]
+        let backing = PixelRect(size: look.canvasSize)
+        let items = region == nil ? [RenderItem.color(.black, frame: backing), item] : [item]
         return RenderLayer(kind: .clip, contentID: Self.contentID(origin, in: look), items: items)
     }
 
@@ -603,16 +612,14 @@ import Foundation
     func captionFrame(
         for target: OutputTarget, state: ShowState, provider: any ShowContentProvider, theme: Theme
     ) -> PixelRect? {
-        let look: OutputLook
         if target == .stage {
-            look = .fullScreen(canvas: StageLayout.canvas)
-        } else {
-            look = activeLook(for: target, state: state, provider: provider, theme: theme)
+            return OutputLook.fullScreen(canvas: StageLayout.canvas).captionFrame(area: .full)
         }
+        let look = activeLook(for: target, state: state, provider: provider, theme: theme)
         if look.region(for: .captions)?.visible == false {
             return nil
         }
-        return look.captionFrame(canvas: look.canvasSize)
+        return look.captionFrame(area: provider.viewingArea(for: target))
     }
 
     /// Vùng phụ đề của `target` và khung vẽ của nơi đó, cho lớp hiệu ứng phụ đề do ứng dụng vẽ
@@ -624,13 +631,15 @@ import Foundation
     ) -> (frame: PixelRect, canvas: PixelSize)? {
         let live = LiveContext(state: state, provider: provider)
         let theme = provider.theme(live.sequence?.themeID)
-        let canvas =
+        let look =
             target == .stage
-            ? StageLayout.canvas : activeLook(for: target, state: state, provider: provider, theme: theme).canvasSize
+            ? OutputLook.fullScreen(canvas: StageLayout.canvas)
+            : activeLook(for: target, state: state, provider: provider, theme: theme)
+        let area: ViewingArea = target == .stage ? .full : provider.viewingArea(for: target)
         let frame =
             captionFrame(for: target, state: state, provider: provider, theme: theme)
-            ?? OutputLook.defaultCaptionFrame.pixelRect(in: canvas)
-        return (frame, canvas)
+            ?? OutputLook.fullScreen(canvas: look.canvasSize).captionFrame(area: look.effectiveArea(area))
+        return (frame, look.canvasSize)
     }
 
     /// Thêm lớp phụ đề vào cuối cảnh của `target` nếu nơi đó bật phụ đề và có dòng cho ngôn ngữ của nó.

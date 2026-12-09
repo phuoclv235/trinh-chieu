@@ -85,37 +85,44 @@ public enum LookEditing {
         snapFraction * max(canvas.width, canvas.height)
     }
 
-    /// Hút khi dời vùng `regionID`: vào mép và tâm khung vẽ, mép vùng an toàn 3%, mép và tâm các vùng đang hiện khác.
+    /// Hút khi dời vùng `regionID`: vào mép và tâm khung soạn, mép vùng an toàn 3%, mép và tâm các vùng đang hiện
+    /// khác. Khung soạn là vùng xem chính `area` (TB.4, ``OutputLook/editingCanvas(area:)``); toạ độ điểm ảnh tính
+    /// trong khung soạn.
     public static func snapMove(
-        _ rect: PixelRect, in look: OutputLook, moving regionID: UUID
+        _ rect: PixelRect, in look: OutputLook, moving regionID: UUID, area: ViewingArea = .full
     ) -> (rect: PixelRect, guides: [CanvasGuide]) {
-        CanvasSnapping.snapMove(
-            rect, canvas: look.canvasSize, others: others(in: look, excluding: regionID),
-            threshold: snapThreshold(canvas: look.canvasSize), safeInset: safeInset)
+        let canvas = look.editingCanvas(area: area)
+        return CanvasSnapping.snapMove(
+            rect, canvas: canvas, others: others(in: look, excluding: regionID, area: area),
+            threshold: snapThreshold(canvas: canvas), safeInset: safeInset)
     }
 
-    /// Hút khi đổi cỡ vùng `regionID`: chỉ mép đang kéo.
+    /// Hút khi đổi cỡ vùng `regionID`: chỉ mép đang kéo. Khung soạn như ``snapMove(_:in:moving:area:)``.
     public static func snapResize(
-        _ rect: PixelRect, handle: ResizeHandle, in look: OutputLook, moving regionID: UUID
+        _ rect: PixelRect, handle: ResizeHandle, in look: OutputLook, moving regionID: UUID, area: ViewingArea = .full
     ) -> (rect: PixelRect, guides: [CanvasGuide]) {
-        CanvasSnapping.snapResize(
-            rect, handle: handle, canvas: look.canvasSize, others: others(in: look, excluding: regionID),
-            threshold: snapThreshold(canvas: look.canvasSize), safeInset: safeInset)
+        let canvas = look.editingCanvas(area: area)
+        return CanvasSnapping.snapResize(
+            rect, handle: handle, canvas: canvas, others: others(in: look, excluding: regionID, area: area),
+            threshold: snapThreshold(canvas: canvas), safeInset: safeInset)
     }
 
     /// Khung mới khi kéo tay nắm: ``CanvasSnapping/resized(_:handle:dx:dy:keepAspect:minSize:)`` với cỡ nhỏ nhất 2%
-    /// cạnh ngắn của khung vẽ. ``OutputLook/setPixelFrame(_:of:)`` còn nâng mỗi chiều lên 2% cạnh tương ứng.
+    /// cạnh ngắn của khung soạn. ``OutputLook/setPixelFrame(_:of:area:)`` còn nâng mỗi chiều lên 2% cạnh tương ứng.
     public static func resized(
-        _ start: PixelRect, handle: ResizeHandle, dx: Double, dy: Double, keepAspect: Bool, in look: OutputLook
+        _ start: PixelRect, handle: ResizeHandle, dx: Double, dy: Double, keepAspect: Bool, in look: OutputLook,
+        area: ViewingArea = .full
     ) -> PixelRect {
-        let side = min(look.canvasSize.width, look.canvasSize.height)
+        let canvas = look.editingCanvas(area: area)
+        let side = min(canvas.width, canvas.height)
         return CanvasSnapping.resized(
             start, handle: handle, dx: dx, dy: dy, keepAspect: keepAspect, minSize: minimumFraction * side)
     }
 
-    /// Khung điểm ảnh của các vùng đang hiện, trừ `regionID`.
-    static func others(in look: OutputLook, excluding regionID: UUID) -> [PixelRect] {
-        look.regions.filter { $0.visible && $0.id != regionID }.map { $0.frame.pixelRect(in: look.canvasSize) }
+    /// Khung điểm ảnh (trong khung soạn) của các vùng đang hiện, trừ `regionID`.
+    static func others(in look: OutputLook, excluding regionID: UUID, area: ViewingArea = .full) -> [PixelRect] {
+        let canvas = look.editingCanvas(area: area)
+        return look.regions.filter { $0.visible && $0.id != regionID }.map { $0.frame.pixelRect(in: canvas) }
     }
 
     // MARK: - Kiểm tra bố cục
@@ -245,16 +252,27 @@ extension UnitRect {
 // MARK: - Thao tác soạn
 
 extension OutputLook {
-    /// Khung điểm ảnh của vùng `regionID` trên khung vẽ của bố cục.
-    public func pixelFrame(of regionID: UUID) -> PixelRect? {
-        regions.first { $0.id == regionID }?.frame.pixelRect(in: canvasSize)
+    /// Khung soạn của trình soạn Cảnh đầu ra (TB.4): kích thước vùng xem chính `area` trên khung vẽ của cảnh (cảnh
+    /// dùng cả phần khuất thì cả khung vẽ). Toạ độ đơn vị của vùng tính theo khung này; không có phần khuất thì bằng
+    /// `canvasSize`.
+    public func editingCanvas(area: ViewingArea) -> PixelSize {
+        guard !effectiveArea(area).isFull else {
+            return canvasSize
+        }
+        let view = effectiveArea(area).rect(in: canvasSize)
+        return PixelSize(width: view.width, height: view.height)
     }
 
-    /// Đặt khung điểm ảnh: làm tròn về điểm ảnh nguyên, cỡ tối thiểu 2% mỗi chiều, kẹp trong khung vẽ. Vùng khoá
-    /// hoặc bố cục dựng sẵn thì không đổi.
-    public mutating func setPixelFrame(_ frame: PixelRect, of regionID: UUID) {
+    /// Khung điểm ảnh của vùng `regionID` trong khung soạn (``editingCanvas(area:)``).
+    public func pixelFrame(of regionID: UUID, area: ViewingArea = .full) -> PixelRect? {
+        regions.first { $0.id == regionID }?.frame.pixelRect(in: editingCanvas(area: area))
+    }
+
+    /// Đặt khung điểm ảnh (trong khung soạn): làm tròn về điểm ảnh nguyên, cỡ tối thiểu 2% mỗi chiều, kẹp trong khung
+    /// soạn. Vùng khoá hoặc bố cục dựng sẵn thì không đổi.
+    public mutating func setPixelFrame(_ frame: PixelRect, of regionID: UUID, area: ViewingArea = .full) {
         guard let index = editableIndex(regionID), !regions[index].locked else { return }
-        regions[index].frame = unitFrame(for: frame)
+        regions[index].frame = unitFrame(for: frame, canvas: editingCanvas(area: area))
     }
 
     public mutating func setVisible(_ visible: Bool, of regionID: UUID) {
@@ -417,13 +435,16 @@ extension OutputLook {
         return copy
     }
 
-    /// Căn vùng trong khung vẽ: sát mép vùng an toàn, giữa, hoặc phủ kín. Vùng khoá thì không đổi.
-    public mutating func align(_ regionID: UUID, to edge: LookAlignment, safeInset: Double = LookEditing.safeInset) {
+    /// Căn vùng trong khung soạn: sát mép vùng an toàn, giữa, hoặc phủ kín. Vùng khoá thì không đổi.
+    public mutating func align(
+        _ regionID: UUID, to edge: LookAlignment, safeInset: Double = LookEditing.safeInset, area: ViewingArea = .full
+    ) {
         guard let index = editableIndex(regionID), !regions[index].locked,
-            var frame = pixelFrame(of: regionID)
+            var frame = pixelFrame(of: regionID, area: area)
         else { return }
-        let width = canvasSize.width
-        let height = canvasSize.height
+        let canvas = editingCanvas(area: area)
+        let width = canvas.width
+        let height = canvas.height
         switch edge {
         case .left: frame.x = width * safeInset
         case .centerX: frame.x = (width - frame.width) / 2
@@ -433,17 +454,17 @@ extension OutputLook {
         case .bottom: frame.y = height * (1 - safeInset) - frame.height
         case .fill: frame = PixelRect(x: 0, y: 0, width: width, height: height)
         }
-        setPixelFrame(frame, of: regionID)
+        setPixelFrame(frame, of: regionID, area: area)
     }
 
-    /// Dời vùng theo phím mũi tên: `dx`, `dy` điểm ảnh (1, giữ ⇧ là 10). Vùng khoá thì không đổi.
-    public mutating func nudge(_ regionID: UUID, dx: Double, dy: Double) {
-        guard var frame = pixelFrame(of: regionID) else { return }
+    /// Dời vùng theo phím mũi tên: `dx`, `dy` điểm ảnh của khung soạn (1, giữ ⇧ là 10). Vùng khoá thì không đổi.
+    public mutating func nudge(_ regionID: UUID, dx: Double, dy: Double, area: ViewingArea = .full) {
+        guard var frame = pixelFrame(of: regionID, area: area) else { return }
         frame.x = frame.x.rounded() + dx
         frame.y = frame.y.rounded() + dy
         frame.width = frame.width.rounded()
         frame.height = frame.height.rounded()
-        setPixelFrame(frame, of: regionID)
+        setPixelFrame(frame, of: regionID, area: area)
     }
 
     // MARK: - Nội bộ
@@ -477,10 +498,10 @@ extension OutputLook {
         return regions.firstIndex { $0.id == regionID }
     }
 
-    /// Khung điểm ảnh đổi ra tỉ lệ: làm tròn, cỡ tối thiểu, kẹp trong khung vẽ.
-    func unitFrame(for frame: PixelRect) -> UnitRect {
-        let width = canvasSize.width
-        let height = canvasSize.height
+    /// Khung điểm ảnh đổi ra tỉ lệ: làm tròn, cỡ tối thiểu, kẹp trong khung soạn `canvas` (mặc định khung vẽ).
+    func unitFrame(for frame: PixelRect, canvas: PixelSize? = nil) -> UnitRect {
+        let width = (canvas ?? canvasSize).width
+        let height = (canvas ?? canvasSize).height
         func finite(_ value: Double) -> Double { value.isFinite ? value : 0 }
         func side(_ value: Double, canvas: Double) -> Double {
             // Cỡ tối thiểu làm tròn lên để tỉ lệ không dưới 2%.

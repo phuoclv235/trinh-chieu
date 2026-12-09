@@ -100,6 +100,33 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
       </div>
     </section>
 
+    <section aria-labelledby="bz-title">
+      <h2 class="form-title" id="bz-title">Phần khuất của màn</h2>
+      <div class="block__label" style="margin-bottom:var(--sp-2)">Đầu ra chính · màn LED<span>3840 × 2160</span></div>
+      <div class="form-group">
+        <div class="form-row">
+          <span class="form-row__label"><b>Chiều cao màn</b><span>Chiều cao thật của màn tại hội trường.</span></span>
+          <span class="form-row__control"><input class="input input--num bz-in" style="width:64px" value="3" inputmode="decimal" aria-label="Chiều cao màn LED, mét" data-out="led" data-f="h"><span class="faint" style="font-size:var(--fs-12)">m</span></span>
+        </div>
+        <div class="form-row">
+          <span class="form-row__label"><b>Phần khuất phía dưới</b><span class="num" id="bz-led-px">360 điểm ảnh ở 3840 × 2160</span></span>
+          <span class="form-row__control"><input class="input input--num bz-in" style="width:64px" value="0,5" inputmode="decimal" aria-label="Phần khuất phía dưới màn LED, mét" data-out="led" data-f="b"><span class="faint" style="font-size:var(--fs-12)">m</span></span>
+        </div>
+      </div>
+      <div class="block__label" style="margin:var(--sp-4) 0 var(--sp-2)">Cửa sổ phát<span>1920 × 1080</span></div>
+      <div class="form-group">
+        <div class="form-row">
+          <span class="form-row__label"><b>Chiều cao màn</b><span>Giữ 3 m nếu không dùng; chỉ để tính tỉ lệ.</span></span>
+          <span class="form-row__control"><input class="input input--num bz-in" style="width:64px" value="3" inputmode="decimal" aria-label="Chiều cao màn của cửa sổ phát, mét" data-out="bc" data-f="h"><span class="faint" style="font-size:var(--fs-12)">m</span></span>
+        </div>
+        <div class="form-row">
+          <span class="form-row__label"><b>Phần khuất phía dưới</b><span class="num" id="bz-bc-px">0 điểm ảnh ở 1920 × 1080</span></span>
+          <span class="form-row__control"><input class="input input--num bz-in" style="width:64px" value="0" inputmode="decimal" aria-label="Phần khuất phía dưới cửa sổ phát, mét" data-out="bc" data-f="b"><span class="faint" style="font-size:var(--fs-12)">m</span></span>
+        </div>
+      </div>
+      <p class="note" style="margin-top:var(--sp-3)"><svg class="i i--sm" aria-hidden="true"><use href="#i-display"/></svg>Chữ, trang chiếu, phụ đề và người trong khung Zoom chỉ nằm ở phần trên. Chỉ nền (và vùng bạn bật "Tràn xuống phần khuất") kéo xuống tận đáy. Phần khuất tối đa bằng một nửa chiều cao màn.</p>
+    </section>
+
     <section aria-labelledby="bc-title">
       <h2 class="form-title" id="bc-title">Phát cho Zoom và phần mềm họp</h2>
       <div class="form-group">
@@ -214,6 +241,17 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
   $("#zoom-help").onclick = () => { $("#zoom-dialog").hidden = false; };
   $("#zd-close").onclick = () => { $("#zoom-dialog").hidden = true; };
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#zoom-dialog").hidden = true; });
+  // Phần khuất (TB.4): nhập mét theo dấu phẩy; lưu tỉ lệ = khuất / cao, kẹp 0...0,5
+  const BZ = { led: [3840, 2160, "#bz-led-px"], bc: [1920, 1080, "#bz-bc-px"] };
+  const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return Number.isFinite(n) ? n : 0; };
+  const vi = (n) => String(+n.toFixed(2)).replace(".", ",");
+  function bzUpdate(out) {
+    const [w, h, sel] = BZ[out], f = (k) => document.querySelector(`.bz-in[data-out="${out}"][data-f="${k}"]`);
+    const height = Math.max(0.5, num(f("h").value) || 3), ratio = Math.min(0.5, Math.max(0, num(f("b").value) / height));
+    f("b").value = vi(ratio * height);
+    $(sel).textContent = `${Math.round(ratio * h)} điểm ảnh ở ${w} × ${h}`;
+  }
+  document.querySelectorAll(".bz-in").forEach((el) => el.addEventListener("change", () => bzUpdate(el.dataset.out)));
   document.addEventListener("mockstate", apply);
   $("#identify").onclick = () => { root.setAttribute("data-state", "identify"); apply(); setTimeout(() => { root.removeAttribute("data-state"); apply(); }, 3000); };
   apply();
