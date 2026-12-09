@@ -213,7 +213,6 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
   - [ ] TZ.7 Cầu nối Zoom và nguồn khung (Mac, 8 đến 9 ngày): 1 đến 3 Cầu nối (Chính, Lưới 1, Lưới 2), thành phần tải riêng vì SDK nặng 633 MB, loa câm cho SDK, thoát bằng `_exit`, notarize qua CI. Sau TZ.6 và TZ.4 PR 2
   - [ ] TZ.8 Giao diện chọn người lên LED trong ô Zoom của T1.20, Cài đặt Zoom (mẫu 1 ngày, code 3 đến 4 ngày). *Cần mẫu `design/` được Phuoc duyệt*
   - [ ] TZ.9 Tiếng từng người vào phiên dịch (3 ngày). Chỉ làm nếu bản thử cho thấy lấy được tiếng mà không phát ra loa
-  - [ ] TB.4 Vùng xem chính của đầu ra (Phuoc 2026-12-09: LED cao 3 m, 0,5 m dưới dễ khuất): mỗi Cảnh đầu ra có "Phần khuất phía dưới", các mẫu tự dàn trong vùng xem chính, trình soạn và xem trước vẽ vạch phần khuất. Đụng định dạng `OutputLook` nên cần bước chuyển đổi. *Chờ đặc tả (Fable), giao thread bố cục LED*
   - [ ] **Sân khấu Zoom** (Phuoc 2026-12-09): Hệ thống tự dựng lưới, tiêu điểm, thứ tự, ẩn hiện và chuyển động từng khung người. [Kế hoạch](giai-doan-1b/TZ.10-san-khau-zoom.md). **Phuoc chốt phạm vi 2026-12-09** (lưới 25 ô; nhận và gửi hình, tiếng trong Hệ thống; không trò chuyện; quản lý phòng ở máy khác); sau TZ.7
     - [ ] TZ.10 Lõi Sân khấu (Linux, 4 ngày): bố cục, ô đích, chuyển động là hàm thuần của thời gian, Bố cục sân khấu đã lưu
     - [ ] TZ.11 Bộ dựng Sân khấu (Mac, 6 ngày): dựng ngoài màn thành nguồn `zoom-stage`; hoà từ hình 180p sang 720p khi tiêu điểm
