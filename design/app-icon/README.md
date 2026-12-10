@@ -4,7 +4,7 @@ Ba hướng đề xuất ngày 2026-12-10 (bảng `so-sanh-3-huong.png`):
 
 | Hướng | Tệp | Ý |
 | --- | --- | --- |
-| A. Khung sáng (đề xuất) | `a-khung-sang.svg`, bản cỡ nhỏ `a-khung-sang-nho.svg` | Màn LED bốn ô sáng cam đất, khe tối giữa các ô thành thập tự kín đáo, ánh hắt sàn sân khấu |
+| A. Khung sáng (**Phuoc chọn 2026-12-10**) | `a-khung-sang.svg`, bản cỡ nhỏ `a-khung-sang-nho.svg` | Màn LED bốn ô sáng cam đất, khe tối giữa các ô thành thập tự kín đáo, ánh hắt sàn sân khấu |
 | B. Xem trước → Lên màn | `b-xem-truoc-len-man.svg` | Khung viền là Xem trước, khung cam đất là Lên màn |
 | C. Bàn trộn | `c-ban-tron.svg` | Ba cần gạt, cần giữa sáng cam đất |
 
