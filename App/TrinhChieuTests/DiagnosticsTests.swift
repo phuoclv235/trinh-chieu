@@ -12,6 +12,12 @@ final class WatchdogFindings: Sendable {
     var kinds: [IncidentKind] { items.withLock { $0.map(\.kind) } }
 }
 
+/// Chặn luồng đang chạy (ở đây là luồng chính) một khoảng, giả lập nghẽn.
+/// Hàm đồng bộ vì `Thread.sleep` không được gọi thẳng trong ngữ cảnh async.
+private func blockCurrentThread(seconds: TimeInterval) {
+    Thread.sleep(forTimeInterval: seconds)
+}
+
 /// TR.4 PR 2: bộ canh luồng chính gắn vào vòng chạy thật, lời báo lên thanh cảnh báo sẵn có.
 @Suite("Giám sát treo (TR.4)", .serialized)
 @MainActor struct DiagnosticsTests {
@@ -24,7 +30,7 @@ final class WatchdogFindings: Sendable {
         defer { watchdog.stop() }
         // Cho vòng chạy chính chạy vài nhịp trước, để bộ canh có mẫu nghỉ.
         try await Task.sleep(for: .milliseconds(200))
-        Thread.sleep(forTimeInterval: 0.4)
+        blockCurrentThread(seconds: 0.4)
         var waited = 0
         while !findings.kinds.contains(.hitch), waited < 50 {
             try await Task.sleep(for: .milliseconds(100))
