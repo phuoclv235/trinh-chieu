@@ -15,7 +15,7 @@ jobs:
     # Chỉ chạy khi PR không còn nháp, hoặc khi đẩy vào main.
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Cài XcodeGen
@@ -24,11 +24,20 @@ jobs:
         run: scripts/check.sh --full
         env:
           TRINHCHIEU_GOLDEN_OUTPUT: ${{ runner.temp }}/anh-test-render
+          # Test hiệu năng đo giờ thật, dao động theo máy CI dùng chung: chạy ở bước riêng chỉ cảnh báo bên dưới.
+          TRINHCHIEU_SKIP_PERF: "1"
+          # Test dựng hình Metal chạy tuần tự: máy ảo ít bộ nhớ GPU (xem scripts/check.sh).
+          TRINHCHIEU_SERIAL_GPU: "1"
+      # Như core.yml: không chặn merge nhưng vẫn phải đọc kết quả. Số đo trên máy thật lấy ở buổi đo trên Mac.
+      - name: Test hiệu năng TrinhChieuCore (chỉ cảnh báo)
+        if: always()
+        continue-on-error: true
+        run: swift test --package-path Packages/TrinhChieuCore --filter PerformanceTests --no-parallel
       # TR.1: test gói media dưới Thread Sanitizer. Metal hoặc AVFoundation báo nhầm thì thêm từng dòng có lý do vào
       # scripts/tsan-suppressions.txt, không tắt cả bước.
       - name: Test TrinhChieuMedia dưới Thread Sanitizer
         if: always()
-        run: swift test --package-path Packages/TrinhChieuMedia --sanitize=thread
+        run: swift test --package-path Packages/TrinhChieuMedia --sanitize=thread --no-parallel
         env:
           TSAN_OPTIONS: suppressions=${{ github.workspace }}/scripts/tsan-suppressions.txt
           # Thời hạn của bộ tệp hỏng (TR.6) nhân 10 dưới Thread Sanitizer, như bước tsan của core.yml.
