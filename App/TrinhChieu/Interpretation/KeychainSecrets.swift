@@ -125,17 +125,17 @@ final class KeychainVault: Sendable {
             return (created, true)
         }
         if isNew {
-            queue.async { [pending, logger] in
+            queue.async { [self] in
                 let value = KeychainSecrets.blockingRead(name)
                 let wasSlow = KeychainSecrets.store.withLock { store -> Bool in
                     // Chỉ nhớ khoá có thật: thiếu khoá (hoặc bị từ chối) thì lần sau đọc lại, để khoá thêm sau vẫn nhận.
                     if let value { store.known[name] = .some(value) }
                     return store.slow.remove(name) != nil
                 }
-                pending.withLock { _ = $0.removeValue(forKey: name) }
+                self.pending.withLock { _ = $0.removeValue(forKey: name) }
                 read.finish(value)
                 if wasSlow {
-                    logger.notice("Keychain đã trả lời sau khi quá hạn")
+                    self.logger.notice("Keychain đã trả lời sau khi quá hạn")
                     KeychainSecrets.notifyWaitingChange()
                 }
             }
