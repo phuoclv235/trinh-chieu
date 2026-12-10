@@ -55,8 +55,18 @@ extension SceneResolver {
         if background == nil {
             backgroundPlayback = nil
         }
-        let skipsBackground = input.map { Self.inputCoversBackground($0.id, in: look, area: area) } ?? false
+        // Bố cục không có vùng cho nguồn: nguồn phủ kín vùng xem chính, ngay trên nền trang (như đường cũ). Phủ kín cả
+        // khung vẽ thì khỏi vẽ nền trang.
+        let implicitInput = input.flatMap { ref -> PixelRect? in
+            guard look.regions(for: .input(ref.id)).isEmpty else { return nil }
+            return look.implicitPlacement(for: .input(ref.id), area: area).frame
+        }
+        let skipsBackground =
+            input.map { Self.inputCoversBackground($0.id, in: look, area: area) } ?? false
+            || implicitInput == PixelRect(size: canvas)
         var layers: [RenderLayer] = []
+        // Sau lớp nền trang cuối cùng: chỗ của nguồn không có vùng.
+        var implicitInputIndex = 0
         var placedOverlay = false
         var placedClip = false
         for region in look.regions where region.visible {
@@ -121,14 +131,18 @@ extension SceneResolver {
             }
             if let layer {
                 layers.append(Self.styled(layer, region: region, frame: frame, canvas: canvas))
+                if region.component == .background {
+                    implicitInputIndex = layers.count
+                }
             }
         }
-        if let input, look.regions(for: .input(input.id)).isEmpty {
-            // Bố cục không có vùng cho nguồn này: nguồn phủ kín vùng xem chính, dưới mọi lớp khác (như đường cũ).
-            let frame = look.implicitPlacement(for: .input(input.id), area: area).frame
+        if let input, let frame = implicitInput {
+            // Trên nền trang, dưới mọi lớp khác. Trước đây nằm dưới cả nền trang: trang chiếu lên rồi tắt thì nền của
+            // trang (giữ dưới nguồn) che kín nguồn, LED đen (Phuoc báo 2026-12-10).
             let item = RenderItem.input(input, frame: frame, fit: .fill)
             let contentID = Self.contentID(Self.inputContentID(input.id), in: look)
-            layers.insert(RenderLayer(kind: .background, contentID: contentID, items: [item]), at: 0)
+            layers.insert(
+                RenderLayer(kind: .background, contentID: contentID, items: [item]), at: implicitInputIndex)
         }
         let overlayKey = look.regions.first { $0.visible && $0.component == .foreground }?.id
         // Bố cục có vùng Clip mà mọi vùng đang ẩn: không hiện clip (không về phủ kín).
