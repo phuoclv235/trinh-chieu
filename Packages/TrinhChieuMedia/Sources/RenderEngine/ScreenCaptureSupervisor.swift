@@ -1,0 +1,308 @@
+import CoreGraphics
+import CoreModel
+import Foundation
+import Metal
+import QuartzCore
+import ScreenCaptureKit
+import os
+
+/// Chạy các Nguồn bắt hình (TZ.4 PR 2) theo ``CaptureSupervisor``: chỉ chụp nguồn đang được cần, nhận lại cửa sổ theo
+/// ``WindowMatcher``, thử lại 1, 2, 5 giây khi hỏng, dừng sau 2 giây khi thôi cần, mọi lời gọi ScreenCaptureKit có
+/// thời hạn 5 giây. Khung đi vào ``InputFrameHub`` dùng chung với Nguồn Zoom, nên lõi dựng hình không cần biết.
+///
+/// Không bao giờ chụp cửa sổ của chính Hệ thống (tránh gương vô hạn); chụp cả màn hình thì loại cửa sổ của Hệ thống
+/// khỏi bộ lọc. Luồng Zoom qua Cầu nối (``InputSource/Kind/zoomFeed(_:)``) không chạy ở đây (TZ.7).
+@MainActor public final class ScreenCaptureSupervisor {
+    /// Trạng thái từng nguồn cho màn điều khiển.
+    public enum Status: Sendable, Equatable {
+        case connecting
+        case running
+        case waiting(CaptureSupervisor.Reason)
+    }
+
+    public let hub: InputFrameHub
+    /// Danh sách Nguồn bắt hình của máy (cài đặt ứng dụng). Nguồn bị bỏ khỏi danh sách thì dừng ở lần cập nhật sau.
+    public var sources = InputSourceList() {
+        didSet { tick() }
+    }
+    /// Gọi trên luồng chính khi trạng thái một nguồn đổi.
+    public var onStatusChange: ((InputSourceID, Status?) -> Void)?
+
+    private let device: any MTLDevice
+    private let ownBundleID: String?
+    private var core = CaptureSupervisor()
+    private var demanded: [InputSourceID] = []
+    private var captures: [InputSourceID: ScreenCaptureSource] = [:]
+    private var timer: Task<Void, Never>?
+    private var lastStatuses: [InputSourceID: Status] = [:]
+    private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "ScreenCapture")
+
+    public init(hub: InputFrameHub, device: any MTLDevice, ownBundleID: String? = Bundle.main.bundleIdentifier) {
+        self.hub = hub
+        self.device = device
+        self.ownBundleID = ownBundleID
+    }
+
+    /// Nguồn đang cần chụp, theo thứ tự ưu tiên (``InputDemand/required(program:broadcast:preview:limit:)``).
+    public func setDemand(_ active: [InputSourceID]) {
+        demanded = active
+        tick()
+    }
+
+    public func status(of id: InputSourceID) -> Status? {
+        lastStatuses[id]
+    }
+
+    /// Dừng mọi luồng (khi thoát ứng dụng).
+    public func stopAll() async {
+        timer?.cancel()
+        timer = nil
+        demanded = []
+        core = CaptureSupervisor()
+        let running = captures
+        captures.removeAll()
+        for (id, capture) in running {
+            hub.remove(id)
+            await capture.stop()
+        }
+        publishStatuses()
+    }
+
+    // MARK: - Nhịp
+
+    private static func now() -> Double {
+        CACurrentMediaTime()
+    }
+
+    /// Chỉ nguồn có trong danh sách và bắt bằng ScreenCaptureKit.
+    private var wanted: [InputSourceID] {
+        demanded.filter { id in
+            guard let source = sources[id] else { return false }
+            if case .zoomFeed = source.kind { return false }
+            return true
+        }
+    }
+
+    private func tick() {
+        let actions = core.update(demanded: wanted, now: Self.now())
+        for action in actions {
+            switch action {
+            case .start(let id):
+                Task { await self.start(id) }
+            case .stop(let id):
+                stop(id)
+            }
+        }
+        publishStatuses()
+        scheduleTimer()
+    }
+
+    private func scheduleTimer() {
+        timer?.cancel()
+        guard let deadline = core.nextDeadline else {
+            timer = nil
+            return
+        }
+        let delay = max(0.05, deadline - Self.now())
+        timer = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .seconds(delay))
+            } catch {
+                return
+            }
+            self?.tick()
+        }
+    }
+
+    private func publishStatuses() {
+        var statuses: [InputSourceID: Status] = [:]
+        for (id, phase) in core.phases {
+            switch phase {
+            case .starting: statuses[id] = .connecting
+            case .running, .lingering: statuses[id] = .running
+            case .waiting(_, let reason): statuses[id] = .waiting(reason)
+            }
+        }
+        let changed = Set(statuses.keys).union(lastStatuses.keys).filter { statuses[$0] != lastStatuses[$0] }
+        lastStatuses = statuses
+        for id in changed.sorted() {
+            onStatusChange?(id, statuses[id])
+        }
+    }
+
+    // MARK: - Bắt đầu, dừng
+
+    private func stop(_ id: InputSourceID) {
+        guard let capture = captures[id] else { return }
+        // Thôi cần hẳn (không còn trạng thái): bỏ nguồn khỏi bộ nguồn; quá hạn khi bắt đầu: giữ để thử lại.
+        if core.phases[id] == nil {
+            captures[id] = nil
+            hub.remove(id)
+        }
+        Task { await capture.stop() }
+    }
+
+    private func start(_ id: InputSourceID) async {
+        guard let source = sources[id] else {
+            fail(id, .noTarget)
+            return
+        }
+        guard CGPreflightScreenCaptureAccess() else {
+            fail(id, .notPermitted)
+            return
+        }
+        let target: CaptureTarget
+        do {
+            let content = try await Self.shareableContent()
+            guard let found = CaptureTarget.resolve(source.kind, in: content, ownBundleID: ownBundleID) else {
+                fail(id, .noTarget)
+                return
+            }
+            target = found
+        } catch {
+            logger.error("Không liệt kê được nguồn: \(String(describing: error), privacy: .public)")
+            fail(id, CGPreflightScreenCaptureAccess() ? .failed : .notPermitted)
+            return
+        }
+        let capture: ScreenCaptureSource
+        do {
+            capture = try captureObject(for: id)
+        } catch {
+            fail(id, .failed)
+            return
+        }
+        // Bộ lọc chỉ đọc; ScreenCaptureKit dùng nó trên luồng của mình.
+        nonisolated(unsafe) let filter = target.filter
+        do {
+            try await capture.start(
+                filter: filter, contentSize: target.contentSize, scale: target.scale,
+                framesPerSecond: source.frameRate, showsCursor: source.showsCursor)
+        } catch {
+            let reason = String(describing: error)
+            logger.error("Không chụp được \(id.rawValue, privacy: .public): \(reason, privacy: .public)")
+            fail(id, (error as? ScreenCaptureError) == .timedOut ? .timedOut : .failed)
+            return
+        }
+        if core.didStart(id) {
+            hub.register(capture)
+        } else {
+            await capture.stop()
+        }
+        tick()
+    }
+
+    private func fail(_ id: InputSourceID, _ reason: CaptureSupervisor.Reason) {
+        core.didFail(id, reason: reason, now: Self.now())
+        tick()
+    }
+
+    private func captureObject(for id: InputSourceID) throws -> ScreenCaptureSource {
+        if let existing = captures[id] {
+            return existing
+        }
+        let capture = try ScreenCaptureSource(
+            id: id, device: device, frameHoldSeconds: CaptureSupervisor.frameHoldSeconds)
+        capture.onStateChange = { [weak self] state in
+            guard case .lost = state else { return }
+            Task { @MainActor in self?.lost(id) }
+        }
+        captures[id] = capture
+        return capture
+    }
+
+    private func lost(_ id: InputSourceID) {
+        core.didLose(id, now: Self.now())
+        tick()
+    }
+
+    // MARK: - ScreenCaptureKit
+
+    /// SDK macOS 15 chưa đánh dấu `SCShareableContent` là Sendable: kết quả đi qua hộp này (chỉ đọc).
+    private struct ShareableBox: @unchecked Sendable {
+        let content: SCShareableContent
+    }
+
+    private static func shareableContent() async throws -> SCShareableContent {
+        let box = try await ScreenCaptureCall.run(seconds: CaptureSupervisor.callTimeoutSeconds) {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<ShareableBox, any Error>) in
+                SCShareableContent.getExcludingDesktopWindows(true, onScreenWindowsOnly: false) { content, error in
+                    if let content {
+                        continuation.resume(returning: ShareableBox(content: content))
+                    } else {
+                        continuation.resume(throwing: error ?? CancellationError())
+                    }
+                }
+            }
+        }
+        return box.content
+    }
+}
+
+/// Đích chụp đã nhận ra cho một Nguồn bắt hình.
+struct CaptureTarget {
+    let filter: SCContentFilter
+    /// Cỡ nội dung tính bằng điểm.
+    let contentSize: CGSize
+    let scale: CGFloat
+
+    /// Cửa sổ nhỏ hơn cỡ này (thanh công cụ, bảng nổi) không tính là ứng viên.
+    static let minimumWindowSize = CGSize(width: 160, height: 90)
+
+    static func resolve(
+        _ kind: InputSource.Kind, in content: SCShareableContent, ownBundleID: String?
+    ) -> CaptureTarget? {
+        let windows = content.windows.filter { window in
+            guard let bundleID = window.owningApplication?.bundleIdentifier, bundleID != ownBundleID else {
+                return false
+            }
+            return window.windowLayer == 0 && window.frame.width >= minimumWindowSize.width
+                && window.frame.height >= minimumWindowSize.height
+        }
+        switch kind {
+        case .window:
+            guard let window = match(kind, windows) else { return nil }
+            return make(SCContentFilter(desktopIndependentWindow: window), fallback: window.frame.size)
+        case .application(let bundleID):
+            guard let window = match(kind, windows),
+                let application = content.applications.first(where: { $0.bundleIdentifier == bundleID }),
+                let display = content.displays.first(where: { $0.frame.intersects(window.frame) })
+                    ?? content.displays.first
+            else { return nil }
+            let filter = SCContentFilter(display: display, including: [application], exceptingWindows: [])
+            return make(filter, fallback: display.frame.size)
+        case .display(let stableID):
+            guard let display = content.displays.first(where: { stableIdentifier(of: $0.displayID) == stableID })
+            else { return nil }
+            let own = content.applications.filter { $0.bundleIdentifier == ownBundleID }
+            let filter = SCContentFilter(display: display, excludingApplications: own, exceptingWindows: [])
+            return make(filter, fallback: display.frame.size)
+        case .zoomFeed:
+            return nil
+        }
+    }
+
+    /// Định danh bền của một màn hình (giữ qua khởi động lại và đổi cổng cắm), dạng chuỗi UUID.
+    static func stableIdentifier(of displayID: CGDirectDisplayID) -> String? {
+        guard let uuid = CGDisplayCreateUUIDFromDisplayID(displayID)?.takeRetainedValue() else { return nil }
+        return CFUUIDCreateString(nil, uuid).map { $0 as String }
+    }
+
+    private static func match(_ kind: InputSource.Kind, _ windows: [SCWindow]) -> SCWindow? {
+        let candidates = windows.map { window in
+            WindowCandidate(
+                bundleID: window.owningApplication?.bundleIdentifier ?? "", title: window.title ?? "",
+                size: PixelSize(width: Double(window.frame.width), height: Double(window.frame.height)),
+                isOnScreen: window.isOnScreen)
+        }
+        guard let best = WindowMatcher.bestMatch(for: kind, among: candidates),
+            let index = candidates.firstIndex(of: best)
+        else { return nil }
+        return windows[index]
+    }
+
+    private static func make(_ filter: SCContentFilter, fallback: CGSize) -> CaptureTarget {
+        let info = SCShareableContent.info(for: filter)
+        let size = info.contentRect.size.width > 0 ? info.contentRect.size : fallback
+        return CaptureTarget(filter: filter, contentSize: size, scale: CGFloat(max(info.pointPixelScale, 1)))
+    }
+}

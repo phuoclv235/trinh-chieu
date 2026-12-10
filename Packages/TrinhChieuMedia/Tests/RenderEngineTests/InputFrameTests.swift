@@ -66,4 +66,48 @@ struct InputFrameTests {
         #expect(NoInputFrames().latestTexture(for: .zoomWindow, consumer: .program) == nil)
         #expect(InputFrameHub().latestTexture(for: .zoomWindow, consumer: .program) == nil)
     }
+
+    @Test("Bộ nguồn nhận mọi nguồn khung: đăng ký, thay cùng mã, bỏ")
+    func hubAcceptsAnySource() {
+        let hub = InputFrameHub()
+        let first = SilentSource(id: InputSourceID("capture-a"))
+        hub.register(first)
+        hub.register(SilentSource(id: .zoomWindow))
+        #expect(hub.registeredIDs == [InputSourceID("capture-a"), .zoomWindow])
+        let replacement = SilentSource(id: InputSourceID("capture-a"))
+        hub.register(replacement)
+        #expect(hub.source(InputSourceID("capture-a")) === replacement)
+        hub.remove(.zoomWindow)
+        #expect(hub.registeredIDs == [InputSourceID("capture-a")])
+        #expect(hub.latestTexture(for: .zoomWindow, consumer: .program) == nil)
+    }
+
+    @Test("Lời gọi có thời hạn: xong kịp thì trả kết quả, quá hạn thì báo timedOut ngay, không chờ việc treo")
+    func callTimeout() async throws {
+        let value = try await ScreenCaptureCall.run(seconds: 5) { 42 }
+        #expect(value == 42)
+        let clock = ContinuousClock()
+        let start = clock.now
+        await #expect(throws: ScreenCaptureError.timedOut) {
+            try await ScreenCaptureCall.run(seconds: 0.1) {
+                // Việc không nhận huỷ (như ScreenCaptureKit): vẫn phải trả về sau 0,1 giây.
+                let deadline = ContinuousClock().now + .seconds(3)
+                while ContinuousClock().now < deadline {
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+            }
+        }
+        #expect(clock.now - start < .seconds(2.5))
+    }
+}
+
+/// Nguồn khung không có hình, để kiểm bộ nguồn.
+private final class SilentSource: InputFrameSource {
+    let id: InputSourceID
+
+    init(id: InputSourceID) {
+        self.id = id
+    }
+
+    func latestFrame() -> InputFrame? { nil }
 }

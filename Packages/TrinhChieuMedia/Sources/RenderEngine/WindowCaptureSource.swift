@@ -7,11 +7,18 @@ import QuartzCore
 import ScreenCaptureKit
 import os
 
-/// Chụp một cửa sổ (Zoom) bằng ScreenCaptureKit làm nguồn vào (TZ.3).
+/// Tên cũ từ TZ.3 (chụp cửa sổ Zoom), giữ cho mã đang dùng.
+public typealias WindowCaptureSource = ScreenCaptureSource
+
+/// Chụp một cửa sổ, ứng dụng hay màn hình bằng ScreenCaptureKit làm nguồn vào (TZ.3, tổng quát hoá ở TZ.4 PR 2).
 ///
 /// Khung tới là đệm IOSurface BGRA, bọc thành texture qua `CVMetalTextureCache` (không sao chép điểm ảnh trên CPU),
-/// giữ khung mới nhất sau một khoá. Luồng dừng (cửa sổ đóng, thu nhỏ, lỗi): báo `.lost` và **giữ khung cuối**.
-public final class WindowCaptureSource: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
+/// giữ khung mới nhất sau một khoá. Luồng dừng (cửa sổ đóng, thu nhỏ, lỗi): báo `.lost` và giữ khung cuối, tối đa
+/// ``frameHoldSeconds`` nếu có đặt (Nguồn bắt hình: 5 giây rồi trống; Nguồn Zoom của TZ.3: giữ mãi).
+///
+/// Lời gọi ScreenCaptureKit (bắt đầu, dừng) có thời hạn ``CaptureSupervisor/callTimeoutSeconds``: quá hạn thì báo lỗi
+/// ``ScreenCaptureError/timedOut``, không bao giờ treo người gọi.
+public final class ScreenCaptureSource: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
     public enum State: Sendable, Equatable {
         case idle
         case running
@@ -24,19 +31,24 @@ public final class WindowCaptureSource: NSObject, SCStreamOutput, SCStreamDelega
     public static let framesPerSecond: Int32 = 30
 
     public let id: InputSourceID
+    /// Mất hình bao lâu thì thôi trả khung cuối; `nil`: giữ mãi.
+    public let frameHoldSeconds: CFTimeInterval?
     private let textureCache: CVMetalTextureCache
     private let latest = OSAllocatedUnfairLock<InputFrame?>(initialState: nil)
     /// Luồng đang chạy; đọc ghi dưới `streamLock` (SCStream không Sendable).
     private var activeStream: SCStream?
     private let streamLock = NSLock()
     private let stateLock = OSAllocatedUnfairLock<State>(initialState: .idle)
+    /// Lúc mất hình (`CACurrentMediaTime`); `nil` khi đang có hình hay chưa từng chạy.
+    private let lostAt = OSAllocatedUnfairLock<CFTimeInterval?>(initialState: nil)
     private let queue = DispatchQueue(label: "app.trinhchieu.capture", qos: .userInteractive)
     private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "WindowCapture")
     /// Gọi trên một luồng nền khi trạng thái đổi.
     public var onStateChange: (@Sendable (State) -> Void)?
 
-    public init(id: InputSourceID, device: any MTLDevice) throws {
+    public init(id: InputSourceID, device: any MTLDevice, frameHoldSeconds: CFTimeInterval? = nil) throws {
         self.id = id
+        self.frameHoldSeconds = frameHoldSeconds
         var cache: CVMetalTextureCache?
         let status = CVMetalTextureCacheCreate(kCFAllocatorDefault, nil, device, nil, &cache)
         guard status == kCVReturnSuccess, let cache else {
@@ -48,9 +60,16 @@ public final class WindowCaptureSource: NSObject, SCStreamOutput, SCStreamDelega
 
     public var state: State { stateLock.withLock { $0 } }
 
-    /// Khung mới nhất (giữ cả khi luồng đã dừng); `nil` khi chưa từng có khung.
+    /// Khung mới nhất (giữ cả khi luồng đã dừng, tới ``frameHoldSeconds``); `nil` khi chưa từng có khung.
     public func latestFrame() -> InputFrame? {
-        latest.withLock { $0 }
+        if let frameHoldSeconds {
+            let lost = lostAt.withLock { $0 }
+            let now = CACurrentMediaTime()
+            guard CaptureSupervisor.holdsFrame(lostAt: lost, now: now, limit: frameHoldSeconds) else {
+                return nil
+            }
+        }
+        return latest.withLock { $0 }
     }
 
     /// Cỡ ra cho cửa sổ cỡ `windowSize` điểm trên màn `scale`x: giữ tỉ lệ, không quá 1920×1080, số chẵn.
@@ -64,28 +83,49 @@ public final class WindowCaptureSource: NSObject, SCStreamOutput, SCStreamDelega
 
     /// Bắt đầu chụp `window`. Đang chụp cửa sổ khác thì dừng trước.
     public func start(window: SCWindow, scale: CGFloat) async throws {
+        try await start(
+            filter: SCContentFilter(desktopIndependentWindow: window), contentSize: window.frame.size, scale: scale)
+    }
+
+    /// Bắt đầu chụp theo `filter` (cửa sổ, ứng dụng trên một màn, cả màn hình trừ cửa sổ của Hệ thống). Đang chụp thì
+    /// dừng luồng cũ trước. `contentSize` tính bằng điểm; cỡ ra giữ tỉ lệ, không quá 1920×1080.
+    public func start(
+        filter: SCContentFilter, contentSize: CGSize, scale: CGFloat,
+        framesPerSecond: Int = InputSource.defaultFrameRate, showsCursor: Bool = false
+    ) async throws {
         await stop(keepState: true)
-        let filter = SCContentFilter(desktopIndependentWindow: window)
         let configuration = SCStreamConfiguration()
-        let size = Self.outputSize(windowSize: window.frame.size, scale: scale)
+        let size = Self.outputSize(windowSize: contentSize, scale: scale)
         configuration.width = Int(size.width)
         configuration.height = Int(size.height)
         configuration.pixelFormat = kCVPixelFormatType_32BGRA
-        configuration.minimumFrameInterval = CMTime(value: 1, timescale: Self.framesPerSecond)
+        let rate = InputSource.frameRates.contains(framesPerSecond) ? framesPerSecond : InputSource.defaultFrameRate
+        configuration.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(rate))
         configuration.queueDepth = 3
-        configuration.showsCursor = false
+        configuration.showsCursor = showsCursor
         configuration.capturesAudio = false
         configuration.colorSpaceName = CGColorSpace.sRGB
         let stream = SCStream(filter: filter, configuration: configuration, delegate: self)
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
-        try await stream.startCapture()
+        let box = StreamBox(stream: stream)
+        do {
+            try await ScreenCaptureCall.run(seconds: CaptureSupervisor.callTimeoutSeconds) {
+                try await box.stream.startCapture()
+            }
+        } catch {
+            // Quá hạn: luồng có thể vẫn mở muộn, dừng nó ở nền.
+            Task.detached { try? await box.stream.stopCapture() }
+            throw error
+        }
         streamLock.withLock { activeStream = stream }
+        lostAt.withLock { $0 = nil }
         setState(.running)
-        logger.info("Bắt đầu chụp cửa sổ \(Int(size.width))x\(Int(size.height))")
+        logger.info("Bắt đầu chụp \(Int(size.width))x\(Int(size.height)) ở \(rate) khung/giây")
     }
 
-    /// Dừng chụp, giữ khung cuối.
+    /// Dừng chụp, giữ khung cuối (tới ``frameHoldSeconds`` nếu có đặt).
     public func stop() async {
+        lostAt.withLock { $0 = $0 ?? CACurrentMediaTime() }
         await stop(keepState: false)
     }
 
@@ -95,7 +135,10 @@ public final class WindowCaptureSource: NSObject, SCStreamOutput, SCStreamDelega
             return activeStream
         }
         if let stream {
-            try? await stream.stopCapture()
+            let box = StreamBox(stream: stream)
+            try? await ScreenCaptureCall.run(seconds: CaptureSupervisor.callTimeoutSeconds) {
+                try await box.stream.stopCapture()
+            }
         }
         if !keepState {
             setState(.idle)
@@ -136,6 +179,7 @@ public final class WindowCaptureSource: NSObject, SCStreamOutput, SCStreamDelega
         }
         let frame = InputFrame(texture: texture, timestamp: CACurrentMediaTime(), retain: cvTexture)
         latest.withLock { $0 = frame }
+        lostAt.withLock { $0 = nil }
         if state != .running {
             setState(.running)
         }
@@ -146,6 +190,7 @@ public final class WindowCaptureSource: NSObject, SCStreamOutput, SCStreamDelega
             if activeStream === stream { activeStream = nil }
         }
         logger.error("Luồng chụp dừng: \(String(describing: error), privacy: .public)")
+        lostAt.withLock { $0 = $0 ?? CACurrentMediaTime() }
         setState(.lost(error.localizedDescription))
     }
 
@@ -161,18 +206,75 @@ public final class WindowCaptureSource: NSObject, SCStreamOutput, SCStreamDelega
     }
 }
 
-/// Bộ nguồn vào dùng chung cho mọi đầu ra: tra khung mới nhất theo mã nguồn.
+extension ScreenCaptureSource: InputFrameSource {}
+
+/// SCStream không Sendable; hộp này đưa nó vào lời gọi có thời hạn (chỉ gọi hàm của chính SCStream).
+private struct StreamBox: @unchecked Sendable {
+    let stream: SCStream
+}
+
+public enum ScreenCaptureError: Error, Sendable, Equatable {
+    /// Lời gọi ScreenCaptureKit quá thời hạn.
+    case timedOut
+}
+
+/// Lời gọi ScreenCaptureKit có thời hạn. ScreenCaptureKit không nhận huỷ, nên không dùng nhóm việc (nhóm chờ mọi việc
+/// con xong): việc gọi chạy riêng, ai xong trước (kết quả hay hết hạn) trả cho người gọi, việc kia bị bỏ.
+enum ScreenCaptureCall {
+    static func run<Value: Sendable>(
+        seconds: Double, _ operation: @escaping @Sendable () async throws -> Value
+    ) async throws -> Value {
+        let claimed = OSAllocatedUnfairLock(initialState: false)
+        @Sendable func claim() -> Bool {
+            claimed.withLock { done in
+                defer { done = true }
+                return !done
+            }
+        }
+        return try await withCheckedThrowingContinuation { continuation in
+            let work = Task {
+                do {
+                    let value = try await operation()
+                    if claim() { continuation.resume(returning: value) }
+                } catch {
+                    if claim() { continuation.resume(throwing: error) }
+                }
+            }
+            Task {
+                try? await Task.sleep(for: .seconds(seconds))
+                if claim() {
+                    work.cancel()
+                    continuation.resume(throwing: ScreenCaptureError.timedOut)
+                }
+            }
+        }
+    }
+}
+
+/// Bộ nguồn vào dùng chung cho mọi đầu ra: tra khung mới nhất theo mã nguồn. Nhận mọi nguồn khung
+/// (``InputFrameSource``): chụp màn hình, sau này luồng Zoom qua Cầu nối (TZ.7), camera.
 public final class InputFrameHub: InputFrameProvider, @unchecked Sendable {
-    private let sources = OSAllocatedUnfairLock<[InputSourceID: WindowCaptureSource]>(initialState: [:])
+    private let sources = OSAllocatedUnfairLock<[InputSourceID: any InputFrameSource]>(initialState: [:])
 
     public init() {}
 
-    public func register(_ source: WindowCaptureSource) {
+    /// Thêm hoặc thay nguồn cùng mã.
+    public func register(_ source: any InputFrameSource) {
         sources.withLock { $0[source.id] = source }
     }
 
     public func remove(_ id: InputSourceID) {
         sources.withLock { $0[id] = nil }
+    }
+
+    /// Nguồn đang đăng ký với mã `id`.
+    public func source(_ id: InputSourceID) -> (any InputFrameSource)? {
+        sources.withLock { $0[id] }
+    }
+
+    /// Mã các nguồn đang đăng ký.
+    public var registeredIDs: Set<InputSourceID> {
+        sources.withLock { Set($0.keys) }
     }
 
     public func latestTexture(for id: InputSourceID, consumer: OutputRole) -> InputFrame? {
