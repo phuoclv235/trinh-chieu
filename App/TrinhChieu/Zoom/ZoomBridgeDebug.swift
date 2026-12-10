@@ -7,10 +7,18 @@ import IOSurface
 /// `-zoomBridgeJoin "<số phòng>:<mật khẩu>"` thì Cầu nối chính vào phòng và ghi trạng thái ra nhật ký hệ thống
 /// (danh mục `ZoomBridgeDebug`). Hình: người được tiêu điểm (không có thì người đầu tiên bật camera) vào Nguồn vào
 /// `zoom-speaker` ở 720p, màn chia sẻ đầu tiên vào `zoom-share`. Không có tham số thì không làm gì.
+///
+/// Thêm `-zoomStage YES`: thay vào đó dựng Sân khấu Zoom (TZ.11) từ danh sách người dự, người nói (có quán tính) và
+/// tiêu điểm của phòng, nhận luồng theo bố cục và đưa Sân khấu lên Nền.
 @MainActor enum ZoomBridgeDebug {
     private static var client: ZoomBridgeClient?
+    private static var stage: ZoomStageController?
+    private static var tracker = ActiveSpeakerTracker()
+    /// Số luồng tối đa Cầu nối Chính nhận một lúc khi thử Sân khấu (chưa có Cầu nối lưới).
+    private static let stageStreamLimit = 9
 
-    static func startIfRequested(feeds: ZoomFeedHub, arguments: UserDefaults = .standard) {
+    static func startIfRequested(environment: AppEnvironment, arguments: UserDefaults = .standard) {
+        let feeds = environment.zoomFeeds
         guard client == nil, let value = arguments.string(forKey: "zoomBridgeJoin") else { return }
         let parts = value.split(separator: ":", maxSplits: 1).map(String.init)
         guard let number = parts.first, !number.isEmpty else { return }
@@ -24,6 +32,22 @@ import IOSurface
             return ZoomJWT.make(clientID: id, clientSecret: secret)
         }
         client = bridge
+        if arguments.bool(forKey: "zoomStage") {
+            let controller = ZoomStageController { id in
+                feeds.latestFrame(of: ZoomStreamKey(bridge: .main, target: id))
+            }
+            stage = controller
+            if let source = controller.source {
+                environment.zoomSource.hub.register(source)
+                Task { @MainActor in
+                    while environment.show == nil || environment.content == nil {
+                        try? await Task.sleep(for: .milliseconds(300))
+                        if Task.isCancelled { return }
+                    }
+                    environment.showInputOnBackground(source.id)
+                }
+            }
+        }
         bridge.join(meeting: number, passcode: parts.count > 1 ? parts[1] : "")
         Task { @MainActor in
             var last = ""
@@ -35,7 +59,11 @@ import IOSurface
                 let line =
                     "trạng thái \(bridge.status) · \(bridge.roster.participants.count) người dự · "
                     + "tiêu điểm \(bridge.spotlight) · " + frames.joined(separator: ", ")
-                pickStreams(bridge, feeds: feeds)
+                if let stage {
+                    driveStage(stage, bridge: bridge)
+                } else {
+                    pickStreams(bridge, feeds: feeds)
+                }
                 snapshotIfAsked(feeds)
                 if line != last {
                     NSLog("ZoomBridgeDebug: %@", line)
@@ -44,6 +72,30 @@ import IOSurface
                 try? await Task.sleep(for: .milliseconds(500))
             }
         }
+    }
+
+    /// Sân khấu theo phòng: người nói có quán tính, tiêu điểm của phòng thành tiêu điểm của Sân khấu.
+    private static func driveStage(_ stage: ZoomStageController, bridge: ZoomBridgeClient) {
+        let speaker = tracker.observe(bridge.roster, now: .seconds(ProcessInfo.processInfo.systemUptime))
+        let spotlit = bridge.spotlight.map { StageTileID.participant($0) }
+        stage.update { state in
+            state.update(roster: bridge.roster, speaker: speaker)
+            if spotlit.isEmpty {
+                if !state.spotlit.isEmpty { state.clearSpotlight() }
+            } else if state.spotlit != spotlit {
+                state.clearSpotlight()
+                for id in spotlit { state.toggleSpotlight(id) }
+                state.layout = spotlit.count > 1 ? .sideBySide : .spotlightStrip
+            }
+        }
+        guard bridge.status == .receiving else { return }
+        var wanted: [ZoomStreamTarget: ZoomResolution] = [:]
+        for demand in stage.demands.prefix(stageStreamLimit) {
+            wanted[demand.target] = demand.resolution
+        }
+        guard wanted != bridge.subscriptions else { return }
+        bridge.subscribe(wanted)
+        NSLog("ZoomBridgeDebug: Sân khấu nhận %d luồng", wanted.count)
     }
 
     private static func pickStreams(_ bridge: ZoomBridgeClient, feeds: ZoomFeedHub) {

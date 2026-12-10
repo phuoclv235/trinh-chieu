@@ -524,6 +524,13 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         }
     }
 
+    /// Đưa một Nguồn vào không thuộc danh sách Nguồn bắt hình (Sân khấu Zoom, TZ.11) lên Nền.
+    func showInputOnBackground(_ id: InputSourceID) {
+        guard let show, let content else { return }
+        content.inputs[id] = InputRef(id: id)
+        show.send(.setInputLive(id, true))
+    }
+
     /// Đưa một Nguồn bắt hình lên Nền, hoặc bỏ xuống khi đang ở Nền.
     func toggleCaptureSource(_ id: InputSourceID) {
         guard let show else { return }

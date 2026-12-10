@@ -119,6 +119,19 @@ final class ZoomFeedHub: @unchecked Sendable {
         }
     }
 
+    /// Khung mới nhất của một luồng (Sân khấu Zoom lấy hình từng người theo luồng, không qua Nguồn vào); quá 5 giây không
+    /// có khung mới thì `nil`.
+    func latestFrame(of key: ZoomStreamKey) -> InputFrame? {
+        let time = now()
+        return state.withLock { state -> InputFrame? in
+            guard let stream = state.streams[key], let index = stream.latest,
+                time - stream.timestamp <= ZoomStreamWatch.holdLastFrame.seconds
+            else { return nil }
+            return InputFrame(
+                texture: stream.textures[index], timestamp: stream.timestamp, retain: stream.surfaces[index])
+        }
+    }
+
     /// Thứ tự khung cuối của luồng (cho test và đo).
     func latestIndex(of key: ZoomStreamKey) -> Int? {
         state.withLock { $0.streams[key]?.latest }
