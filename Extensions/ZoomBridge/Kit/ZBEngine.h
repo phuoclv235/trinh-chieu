@@ -9,7 +9,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)initWithEventSink:(void (^)(NSData *event))sink;
 /// Khung mới của một luồng: `surfaces` khác nil khi bể IOSurface của luồng đổi. Gọi trên luồng của SDK.
 @property(nonatomic, copy, nullable) void (^frameSink)(NSString *key, NSInteger index, NSArray<IOSurface *> *_Nullable surfaces);
-/// Một lệnh JSON (`configure`, `join`, `leave`, `subscribe`, `send`).
+/// Tiếng trộn của cả phòng (PCM 16 bit có dấu, xen kênh): chỉ gọi khi Hệ thống đã xin bằng lệnh `audio` (bản Hệ thống cũ
+/// không có hàm nhận). Gọi trên luồng tiếng của SDK.
+@property(nonatomic, copy, nullable) void (^audioSink)(NSData *pcm, int sampleRate, int channels);
+/// Một lệnh JSON (`configure`, `audio`, `join`, `leave`, `subscribe`, `send`).
 - (void)handleCommand:(NSData *)command;
 /// Một khung hình gửi lên phòng (TZ.14), BGRA. Gọi từ hàng đợi của XPC; đổi màu và gửi trên hàng đợi riêng.
 - (void)pushFrame:(IOSurface *)surface;
@@ -29,6 +32,7 @@ NS_ASSUME_NONNULL_BEGIN
 @protocol TCZoomBridgeEvents
 - (void)receive:(NSData *)event;
 - (void)frame:(NSString *)key index:(NSInteger)index surfaces:(nullable NSArray<IOSurface *> *)surfaces;
+- (void)audio:(NSData *)pcm sampleRate:(NSInteger)sampleRate channels:(NSInteger)channels;
 @end
 
 @interface ZBEngine : NSObject <ZBEngine>

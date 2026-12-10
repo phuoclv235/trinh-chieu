@@ -40,7 +40,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Sân khấu Zoom dựng sẵn (`zoom-stage`, TZ.8 + TZ.12 đợt 1b).
     @ObservationIgnored private(set) lazy var zoomStage = ZoomStageSource(feeds: zoomFeeds)
     /// Phòng Zoom vào bằng Cầu nối (TZ.8): phòng đã lưu, vào, rời, người đang nói lên `zoom-speaker`.
-    @ObservationIgnored private(set) lazy var zoomMeeting = ZoomMeetingController(feeds: zoomFeeds, stage: zoomStage)
+    @ObservationIgnored private(set) lazy var zoomMeeting = ZoomMeetingController(
+        feeds: zoomFeeds, stage: zoomStage, audio: zoomAudio)
+    /// Tiếng Zoom ra hội trường (TZ.13a): chỉ khi hình Zoom đang trên LED, không tập dượt.
+    @ObservationIgnored let zoomAudio = ZoomAudioOutput()
     /// Gửi hình gửi Zoom lên phòng qua Cầu nối (TZ.14).
     @ObservationIgnored private(set) lazy var zoomSend = ZoomSendController()
     /// Nguồn bắt hình của máy: cửa sổ, ứng dụng, màn hình (TZ.4).
@@ -137,6 +140,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             let engine = try RenderEngine(mediaLocator: mediaLocator, inputs: zoomSource.hub)
             engine.setAudioOutputDevice(settings.value.audioOutputDeviceID)
             audioPlayer.setDevice(settings.value.audioOutputDeviceID)
+            zoomAudio.setDevice(settings.value.audioOutputDeviceID)
             self.engine = engine
             listen(to: engine)
             virtualCamera.start(engine: engine)
@@ -321,6 +325,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @discardableResult func send(_ command: ShowCommand) -> CommandResult? {
         let result = show?.send(command)
         audioPlayer.setMuted(show?.state.isRehearsal == true)
+        zoomAudio.setOpen(isZoomSourceLive && show?.state.isRehearsal != true)
         return result
     }
 
@@ -361,6 +366,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         settings.value.audioOutputDeviceID = uniqueID
         engine?.setAudioOutputDevice(uniqueID)
         audioPlayer.setDevice(uniqueID)
+        zoomAudio.setDevice(uniqueID)
     }
 
     /// Hệ thống chỉ có giao diện tối (Phuoc chốt 2026-11-28), không theo chế độ sáng của macOS.

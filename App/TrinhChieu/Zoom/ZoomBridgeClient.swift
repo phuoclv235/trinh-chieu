@@ -39,8 +39,12 @@ import os
     private(set) var sendState: ZoomSendState = .off
     /// Hệ thống muốn gửi hình; gửi lại sau mỗi lần cầu nối mở lại.
     private(set) var sendsVideo = false
+    /// Tiếng về (TZ.13a): `receiving`, `failed`, `noMuteSpeaker` (không có loa câm, Cầu nối không nối tiếng).
+    private(set) var audioState: String?
 
     @ObservationIgnored private let feedHub: ZoomFeedHub?
+    /// Nơi nhận tiếng trộn của phòng (TZ.13a); `nil` thì không xin tiếng.
+    @ObservationIgnored private let audioSink: ZoomAudioOutput?
     /// Luồng đang muốn nhận; gửi lại sau mỗi lần cầu nối mở lại.
     @ObservationIgnored private(set) var subscriptions: [ZoomStreamTarget: ZoomResolution] = [:]
     @ObservationIgnored private let makeConnection: ConnectionFactory
@@ -64,10 +68,12 @@ import os
 
     init(
         role: ZoomBridgeRole = .main, baseName: String = "Oneway Studio", timing: Timing = .standard,
-        feedHub: ZoomFeedHub? = nil, makeConnection: @escaping ConnectionFactory, token: @escaping TokenProvider
+        feedHub: ZoomFeedHub? = nil, audioSink: ZoomAudioOutput? = nil, makeConnection: @escaping ConnectionFactory,
+        token: @escaping TokenProvider
     ) {
         self.role = role
         self.feedHub = feedHub
+        self.audioSink = audioSink
         self.baseName = baseName
         self.timing = timing
         self.makeConnection = makeConnection
@@ -166,6 +172,7 @@ import os
         if case .failed = status { return }
         send(.configure(jwt: jwt, name: role.participantName(base: baseName)))
         if sendsVideo { send(.sending(video: true)) }
+        if audioSink != nil { send(.audio(on: true)) }
         send(.join(meeting: meeting.number, passcode: meeting.passcode))
         if !subscriptions.isEmpty { sendSubscriptions() }
         armJoinDeadline()
@@ -178,7 +185,7 @@ import os
         conn.remoteObjectInterface = ZoomBridgeIdentity.makeServiceInterface()
         conn.exportedInterface = ZoomBridgeIdentity.makeEventsInterface()
         let frames = Self.frameHandler(hub: feedHub, role: role)
-        conn.exportedObject = EventSink(frames: frames) { [weak self] data in
+        conn.exportedObject = EventSink(frames: frames, audio: audioSink) { [weak self] data in
             Task { @MainActor in self?.received(data, generation: current) }
         }
         let lost: @Sendable () -> Void = { [weak self] in
@@ -351,6 +358,8 @@ import os
             spotlight = event.ids ?? []
         case "send":
             sendState = ZoomSendState(event: event)
+        case "audio":
+            audioState = event.state
         default:
             break
         }
@@ -408,9 +417,14 @@ import os
 private final class EventSink: NSObject, ZoomBridgeEventsXPC, @unchecked Sendable {
     private let handler: @Sendable (Data) -> Void
     private let frames: (@Sendable (String, Int, [IOSurface]?) -> Void)?
+    private let audioSink: ZoomAudioOutput?
 
-    init(frames: (@Sendable (String, Int, [IOSurface]?) -> Void)?, _ handler: @escaping @Sendable (Data) -> Void) {
+    init(
+        frames: (@Sendable (String, Int, [IOSurface]?) -> Void)?, audio: ZoomAudioOutput?,
+        _ handler: @escaping @Sendable (Data) -> Void
+    ) {
         self.frames = frames
+        self.audioSink = audio
         self.handler = handler
     }
 
@@ -421,6 +435,11 @@ private final class EventSink: NSObject, ZoomBridgeEventsXPC, @unchecked Sendabl
     /// Khung đi thẳng vào ``ZoomFeedHub`` trên hàng đợi XPC, không qua luồng chính.
     func frame(_ key: String, index: Int, surfaces: [IOSurface]?) {
         frames?(key, index, surfaces)
+    }
+
+    /// Tiếng đi thẳng vào bộ đệm của ``ZoomAudioOutput`` trên hàng đợi XPC.
+    func audio(_ pcm: Data, sampleRate: Int, channels: Int) {
+        audioSink?.receive(pcm, sampleRate: sampleRate, channels: channels)
     }
 }
 
