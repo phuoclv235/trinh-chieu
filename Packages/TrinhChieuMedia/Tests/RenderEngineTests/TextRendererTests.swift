@@ -116,6 +116,40 @@ struct TextRendererTests {
         #expect(bottomRows.upperBound > bottom.bitmap.height - bottom.padding - 60)
     }
 
+    @Test("Lời song ngữ ở 4K: dòng dịch không chạm dấu nặng dưới dòng cuối lời chính")
+    func bilingualBlocksDoNotTouch() throws {
+        // Trường hợp Phuoc gặp 2026-12-10: "ĐƯỢC" (dấu nặng dưới) ở dòng cuối, dòng dịch chữ hoa ngay dưới.
+        let text = """
+            NÀY TRŨNG BÓNG TỐI ẤY, NẰM NGĂN CÁCH GIỮA ĐÂY
+            VÀ NGÀN NGỌN NÚI LỚN, CON CHẲNG VƯỢT ĐƯỢC
+            //
+            HOW GREAT THE CHASM THAT LAY BETWEEN US
+            HOW HIGH THE MOUNTAIN I COULD NOT CLIMB
+            """
+        let parts = try #require(BilingualLyrics.split(text))
+        let frame = PixelRect(x: 120, y: 140, width: 1680, height: 800)
+        let base = SceneKit.style(size: 72)
+        let frames = BilingualLyrics.frames(in: frame, mainFontSize: base.fontSize)
+        let styles = BilingualLyrics.styles(base)
+        let scale: CGFloat = 2  // khung vẽ 1920 dựng ra 3840
+        func inkRows(_ string: String, _ style: ResolvedTextStyle, _ rect: PixelRect) throws -> ClosedRange<Int> {
+            let result = TextRenderer.render(
+                Self.block(string, style: style),
+                frameSize: CGSize(width: rect.width * scale, height: rect.height * scale),
+                scale: scale
+            )
+            #expect(!result.truncated)
+            let rows = try #require(result.bitmap.inkRows())
+            let origin = Int((rect.y * scale).rounded()) - result.padding
+            return (origin + rows.lowerBound)...(origin + rows.upperBound)
+        }
+        let main = try inkRows(parts.main, styles.main, frames.main)
+        let translation = try inkRows(parts.translation, styles.translation, frames.translation)
+        let clearance = translation.lowerBound - main.upperBound
+        let gap = Int(BilingualLyrics.gap(mainFontSize: base.fontSize, frameHeight: frame.height) * scale)
+        #expect(clearance >= gap, "Khoảng trống giữa nét thấp nhất lời chính và nét cao nhất lời dịch: \(clearance) px")
+    }
+
     @Test("Căn trái và căn phải đặt chữ ở hai bên khung")
     func horizontalAlignment() throws {
         let left = PixelImage(
