@@ -35,38 +35,53 @@ public enum ZoomResolution: Int, Sendable, Hashable, Codable, CaseIterable, Comp
     }
 }
 
-/// Ngân sách luồng nhận của **một** Cầu nối (một tiến trình SDK). Đo ở bản thử TZ.5 (2026-12-09,
-/// `docs/ket-qua-ban-thu-zoom-sdk.md` câu 2): khoảng 3 luồng 720p, 5 luồng 360p, 17 luồng 180p, từ 24 luồng 90p. Vượt
-/// thì `subscribe` trả `WrongUsage`.
+/// Ngân sách luồng nhận của **một** Cầu nối (một tiến trình SDK), theo buổi đo trước TZ.7 (2026-12-10,
+/// `docs/ket-qua-ban-thu-zoom-sdk.md` mục 5.1). Vượt thì `subscribe` hay `setResolution` trả `WrongUsage`.
 ///
-/// Mô hình: mỗi cỡ tốn một phần ngân sách bằng 1 / sức chứa của cỡ đó, tính bằng số nguyên (đơn vị là bội chung nhỏ
-/// nhất của các sức chứa) để kết quả tất định. Trộn nhiều cỡ trong một tiến trình chưa đo: mô hình cộng tuyến tính là
-/// giả định, sai thì ``recordRejection(attemptedUnits:)`` tự hạ trần theo lần bị từ chối thật.
+/// Hai loại giới hạn:
+/// - **Trần riêng** (720p: 2 luồng mỗi tiến trình): đếm số luồng, gần như không ăn ngân sách chung.
+/// - **Ngân sách chung** cho 360p, 180p, 90p: mỗi cỡ tốn 1 / sức chứa (5, 17, 38), tính bằng số nguyên (đơn vị là
+///   bội chung nhỏ nhất của các sức chứa) để kết quả tất định. Khớp mọi tổ hợp đo được: đạt 10 × 180p + 15 × 90p,
+///   2 × 360p + 21 × 90p; bị từ chối 11 × 180p + 14 × 90p, 3 × 360p + 20 × 90p.
+///
+/// Sai lệch còn lại do ``recordRejection(resolution:attempted:)`` tự hạ theo lần bị từ chối thật.
 public struct ZoomStreamBudget: Sendable, Hashable {
-    /// Sức chứa đo được. 1080p chưa đo nên không có: xin 1080p thì về 720p.
-    public static let measured = ZoomStreamBudget(capacity: [.p720: 3, .p360: 5, .p180: 17, .p90: 24])
+    /// Số đo 2026-12-10. 1080p chưa đo nên không có: xin 1080p thì về 720p.
+    public static let measured = ZoomStreamBudget(
+        sharedCapacity: [.p360: 5, .p180: 17, .p90: 38], separateCaps: [.p720: 2])
 
-    /// Số luồng tối đa của từng cỡ khi Cầu nối chỉ nhận cỡ đó. Cỡ vắng mặt là cỡ không dùng.
-    public let capacity: [ZoomResolution: Int]
-    /// Giữ chỗ cho một luồng nữa (cỡ đắt nhất đang có) để đăng ký người mới trước khi huỷ người cũ
-    /// (`TZ.10-san-khau-zoom.md` mục 8.3). Nhờ vậy dùng được 2 luồng 720p, 16 luồng 180p.
+    /// Số luồng tối đa của từng cỡ dùng ngân sách chung khi Cầu nối chỉ nhận cỡ đó.
+    public let sharedCapacity: [ZoomResolution: Int]
+    /// Trần riêng theo số luồng, không ăn ngân sách chung.
+    public let separateCaps: [ZoomResolution: Int]
+    /// Giữ chỗ cho một luồng nữa để đăng ký người mới trước khi huỷ người cũ. Mặc định tắt: buổi đo 2026-12-10 cho
+    /// thấy đổi người trên cùng bộ nhận (`unSubscribe` rồi `subscribe`) và đổi cỡ bằng `setResolution` đều tức thì,
+    /// không cần chỗ trống.
     public var keepsSpareStream: Bool
-    /// Tổng đơn vị của cả ngân sách.
+    /// Tổng đơn vị của ngân sách chung.
     public let totalUnits: Int
-    /// Trần đã hạ sau khi Zoom từ chối thật; `nil`: chưa bị từ chối lần nào.
+    /// Trần ngân sách chung đã hạ sau khi Zoom từ chối thật; `nil`: chưa bị từ chối.
     public private(set) var learnedLimit: Int?
+    /// Trần riêng đã hạ sau khi Zoom từ chối thật.
+    public private(set) var learnedCaps: [ZoomResolution: Int]
 
-    public init(capacity: [ZoomResolution: Int], keepsSpareStream: Bool = true) {
-        let valid = capacity.filter { $0.value > 0 }
-        self.capacity = valid
+    public init(
+        sharedCapacity: [ZoomResolution: Int], separateCaps: [ZoomResolution: Int] = [:],
+        keepsSpareStream: Bool = false
+    ) {
+        let separate = separateCaps.filter { $0.value > 0 }
+        let shared = sharedCapacity.filter { $0.value > 0 && separate[$0.key] == nil }
+        self.sharedCapacity = shared
+        self.separateCaps = separate
         self.keepsSpareStream = keepsSpareStream
-        self.totalUnits = valid.values.reduce(1) { Self.lcm($0, $1) }
+        self.totalUnits = shared.values.reduce(1) { Self.lcm($0, $1) }
         self.learnedLimit = nil
+        self.learnedCaps = [:]
     }
 
     /// Cỡ dùng được, từ cao xuống thấp.
     public var supported: [ZoomResolution] {
-        capacity.keys.sorted(by: >)
+        Set(sharedCapacity.keys).union(separateCaps.keys).sorted(by: >)
     }
 
     /// Cỡ cao nhất dùng được mà không vượt `resolution`; `nil` khi không cỡ nào.
@@ -74,21 +89,39 @@ public struct ZoomStreamBudget: Sendable, Hashable {
         supported.first { $0 <= resolution }
     }
 
-    /// Đơn vị một luồng cỡ `resolution` tốn; cỡ không dùng được thì `nil`.
+    /// Đơn vị ngân sách chung một luồng cỡ `resolution` tốn: 0 cho cỡ có trần riêng, `nil` cho cỡ không dùng được.
     public func cost(_ resolution: ZoomResolution) -> Int? {
-        capacity[resolution].map { totalUnits / $0 }
+        if separateCaps[resolution] != nil {
+            return 0
+        }
+        return sharedCapacity[resolution].map { totalUnits / $0 }
     }
 
-    /// Trần đang áp dụng (đã trừ phần hạ do bị từ chối).
+    /// Trần riêng đang áp dụng của `resolution`; `nil` khi cỡ đó dùng ngân sách chung.
+    public func cap(_ resolution: ZoomResolution) -> Int? {
+        guard let base = separateCaps[resolution] else {
+            return nil
+        }
+        return min(base, learnedCaps[resolution] ?? base)
+    }
+
+    /// Trần ngân sách chung đang áp dụng.
     public var limitUnits: Int {
         min(totalUnits, learnedLimit ?? totalUnits)
     }
 
-    /// `resolutions` (các luồng cùng Cầu nối) có vừa ngân sách không, kể cả chỗ dự phòng.
+    /// `resolutions` (các luồng cùng Cầu nối) có vừa cả trần riêng lẫn ngân sách chung không, kể cả chỗ dự phòng.
     public func fits(_ resolutions: [ResolutionCount]) -> Bool {
         var used = 0
         var largest = 0
         for item in resolutions where item.count > 0 {
+            if let cap = cap(item.resolution) {
+                let spare = keepsSpareStream ? 1 : 0
+                guard item.count + spare <= cap else {
+                    return false
+                }
+                continue
+            }
             guard let cost = cost(item.resolution) else {
                 return false
             }
@@ -99,31 +132,45 @@ public struct ZoomStreamBudget: Sendable, Hashable {
         return used + reserve <= limitUnits
     }
 
-    /// Đơn vị đang dùng của `resolutions`, không tính chỗ dự phòng. Cỡ không dùng được tính như cả ngân sách.
+    /// Đơn vị ngân sách chung đang dùng, không tính chỗ dự phòng. Cỡ không dùng được tính như cả ngân sách.
     public func units(_ resolutions: [ResolutionCount]) -> Int {
         resolutions.reduce(0) { $0 + (cost($1.resolution) ?? totalUnits) * max(0, $1.count) }
     }
 
     /// Số luồng tối đa của cỡ `resolution` khi Cầu nối chỉ nhận cỡ đó, đã trừ chỗ dự phòng.
     public func usableStreams(of resolution: ZoomResolution) -> Int {
+        let spare = keepsSpareStream ? 1 : 0
+        if let cap = cap(resolution) {
+            return max(0, cap - spare)
+        }
         guard let cost = cost(resolution), cost > 0 else {
             return 0
         }
-        let count = limitUnits / cost - (keepsSpareStream ? 1 : 0)
-        return max(0, count)
+        return max(0, limitUnits / cost - spare)
     }
 
-    /// Zoom trả `WrongUsage` khi Cầu nối đăng ký thêm tới tổng `attemptedUnits` (tính cả luồng vừa xin, không tính
-    /// dự phòng): hạ trần xuống dưới mức đó cho tới hết cuộc họp. Không hạ dưới một luồng 90p cộng dự phòng.
+    /// Zoom trả `WrongUsage` khi Cầu nối xin thêm một luồng cỡ `resolution` (đăng ký mới hoặc nâng cỡ) và tổng sau
+    /// khi xin là `attempted`: hạ trần tương ứng xuống dưới mức đó cho tới hết cuộc họp. Cỡ có trần riêng thì hạ trần
+    /// riêng; còn lại hạ ngân sách chung, không dưới một luồng 90p (cộng dự phòng).
+    public mutating func recordRejection(resolution: ZoomResolution, attempted: [ResolutionCount]) {
+        if let cap = cap(resolution) {
+            let count = attempted.filter { $0.resolution == resolution }.reduce(0) { $0 + max(0, $1.count) }
+            learnedCaps[resolution] = max(0, min(cap, count - 1))
+            return
+        }
+        recordRejection(attemptedUnits: units(attempted.filter { separateCaps[$0.resolution] == nil }))
+    }
+
+    /// Như ``recordRejection(resolution:attempted:)`` cho ngân sách chung, khi chỉ biết tổng đơn vị đã xin.
     public mutating func recordRejection(attemptedUnits: Int) {
         let floor = (cost(.p90) ?? 1) * (keepsSpareStream ? 2 : 1)
-        let lowered = max(floor, min(limitUnits, attemptedUnits - 1))
-        learnedLimit = lowered
+        learnedLimit = max(floor, min(limitUnits, attemptedUnits - 1))
     }
 
-    /// Bỏ trần đã học (cuộc họp mới).
+    /// Bỏ mọi trần đã học (cuộc họp mới).
     public mutating func forgetRejections() {
         learnedLimit = nil
+        learnedCaps = [:]
     }
 
     /// Số luồng của một cỡ.
@@ -201,7 +248,7 @@ public struct ZoomReceiveConfig: Sendable, Hashable, Codable {
         self.prominentResolution = prominentResolution
     }
 
-    /// Phương án A: hai người dự, lưới 25 ô ở 90p trong một Cầu nối lưới.
+    /// Phương án A: hai người dự, lưới 25 ô ở 90p trong một Cầu nối lưới (vừa ngân sách theo số đo 2026-12-10).
     public static let twoBridges90p = ZoomReceiveConfig(maxGridTiles: 25, gridResolution: .p90, gridBridgeCount: 1)
     /// Phương án B: ba người dự, lưới 25 ô ở 180p chia hai Cầu nối lưới (13 + 12). Phuoc chọn 2026-12-09.
     public static let threeBridges180p = ZoomReceiveConfig(maxGridTiles: 25, gridResolution: .p180, gridBridgeCount: 2)

@@ -215,16 +215,46 @@ struct ZoomSlotAssignmentsTests {
 
 @Suite("Luồng Zoom (TZ.6): ngân sách luồng và cách nhận")
 struct ZoomStreamBudgetTests {
-    @Test("Số luồng dùng được theo số đo TZ.5, đã trừ chỗ dự phòng")
+    @Test("Số luồng dùng được theo buổi đo 2026-12-10: 720p trần riêng 2, ngân sách chung 360p 5, 180p 17, 90p 38")
     func usable() {
         let budget = ZoomStreamBudget.measured
         #expect(budget.usableStreams(of: .p720) == 2)
-        #expect(budget.usableStreams(of: .p360) == 4)
-        #expect(budget.usableStreams(of: .p180) == 16)
-        #expect(budget.usableStreams(of: .p90) == 23)
+        #expect(budget.usableStreams(of: .p360) == 5)
+        #expect(budget.usableStreams(of: .p180) == 17)
+        #expect(budget.usableStreams(of: .p90) == 38)
         #expect(budget.usableStreams(of: .p1080) == 0)
-        #expect(budget.fits([.init(.p720, 1), .init(.p180, 5)]))
-        #expect(!budget.fits([.init(.p720, 2), .init(.p180, 1)]))
+        #expect(budget.cost(.p720) == 0 && budget.cap(.p720) == 2 && budget.cap(.p180) == nil)
+        #expect(!budget.fits([.init(.p720, 3)]))
+        #expect(!budget.fits([.init(.p1080, 1)]))
+        var spare = ZoomStreamBudget(
+            sharedCapacity: [.p360: 5, .p180: 17, .p90: 38], separateCaps: [.p720: 2], keepsSpareStream: true)
+        #expect(spare.usableStreams(of: .p720) == 1 && spare.usableStreams(of: .p180) == 16)
+        spare.keepsSpareStream = false
+        #expect(spare == .measured)
+    }
+
+    @Test("Mọi tổ hợp đạt trong buổi đo đều vừa, mọi tổ hợp bị Zoom từ chối đều không vừa")
+    func matchesMeasurements() {
+        let budget = ZoomStreamBudget.measured
+        let accepted: [[ZoomStreamBudget.ResolutionCount]] = [
+            [.init(.p360, 5)], [.init(.p180, 17)], [.init(.p90, 25)],
+            [.init(.p180, 10), .init(.p90, 15)],
+            [.init(.p720, 1), .init(.p180, 9), .init(.p90, 15)],
+            [.init(.p720, 2), .init(.p180, 9), .init(.p90, 14)],
+            [.init(.p720, 2), .init(.p360, 2), .init(.p90, 21)],
+        ]
+        let rejected: [[ZoomStreamBudget.ResolutionCount]] = [
+            [.init(.p180, 11), .init(.p90, 14)],
+            [.init(.p720, 2), .init(.p360, 3), .init(.p90, 20)],
+            [.init(.p720, 3), .init(.p90, 21)],
+            [.init(.p360, 6)], [.init(.p180, 18)],
+        ]
+        for combination in accepted {
+            #expect(budget.fits(combination), "\(combination)")
+        }
+        for combination in rejected {
+            #expect(!budget.fits(combination), "\(combination)")
+        }
     }
 
     @Test("Mặc định là ba người dự, lưới 25 ô ở 180p; các con số vẫn là tham số")
@@ -237,7 +267,7 @@ struct ZoomStreamBudgetTests {
         #expect(names == ["Oneway Studio", "Oneway Studio 2", "Oneway Studio 3"])
         #expect(config.gridFits())
         #expect(ZoomReceiveConfig.sixteenTiles180p.gridFits())
-        #expect(!ZoomReceiveConfig.twoBridges90p.gridFits())
+        #expect(ZoomReceiveConfig.twoBridges90p.gridFits())
         #expect(ZoomReceiveConfig.gridBridgesNeeded(maxGridTiles: 25, gridResolution: .p180) == 2)
         #expect(ZoomReceiveConfig(maxGridTiles: 99, gridResolution: .p180, gridBridgeCount: -1).maxGridTiles == 25)
     }
@@ -251,17 +281,20 @@ struct ZoomStreamBudgetTests {
         #expect(back == config)
     }
 
-    @Test("Zoom từ chối thì hạ trần dưới mức vừa xin, không dưới một luồng 90p")
+    @Test("Zoom từ chối thì hạ đúng trần: 720p hạ trần riêng, cỡ khác hạ ngân sách chung, không dưới một luồng 90p")
     func rejection() {
         var budget = ZoomStreamBudget.measured
-        let attempted = budget.units([.init(.p180, 14)])
-        budget.recordRejection(attemptedUnits: attempted)
-        #expect(budget.limitUnits == attempted - 1)
-        #expect(budget.usableStreams(of: .p180) == 12)
+        budget.recordRejection(resolution: .p180, attempted: [.init(.p720, 2), .init(.p180, 14)])
+        #expect(budget.limitUnits == budget.units([.init(.p180, 14)]) - 1)
+        #expect(budget.usableStreams(of: .p180) == 13)
+        #expect(budget.usableStreams(of: .p720) == 2)
+        budget.recordRejection(resolution: .p720, attempted: [.init(.p720, 2), .init(.p90, 3)])
+        #expect(budget.usableStreams(of: .p720) == 1)
+        #expect(budget.usableStreams(of: .p180) == 13)
         budget.recordRejection(attemptedUnits: 0)
         #expect(budget.usableStreams(of: .p90) == 1)
         budget.forgetRejections()
-        #expect(budget.usableStreams(of: .p180) == 16)
+        #expect(budget == .measured)
     }
 
     @Test("Cỡ vừa ô theo chiều cao, chặn trong khoảng cho phép")
