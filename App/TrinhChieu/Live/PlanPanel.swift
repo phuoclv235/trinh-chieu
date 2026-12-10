@@ -241,6 +241,9 @@ private struct PlanHeader: View {
         Button("New service plan") {
             environment.createPlan()
         }
+        ComposePlanOpenButton {
+            Text(verbatim: "Dựng từ văn bản…")
+        }
         if let current {
             Button("Rename…") {
                 onPrompt(

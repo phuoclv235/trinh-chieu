@@ -1,0 +1,2 @@
+minor
+Phần lõi của Trợ lý soạn: Hệ thống đọc lời bài hát bạn dán (kể cả lời có hợp âm, dấu lặp "x2", lời song ngữ) và chia thành các trang vừa khung, gợi ý thứ tự hát; đọc chương trình buổi nhóm dán từ tin nhắn (giờ, người phụ trách, số thánh ca, địa chỉ Kinh Thánh) thành bản nháp chương trình, đánh dấu mục "Đã khớp", "Chưa chắc", "Chưa khớp". Nút "Chia trang theo mẫu" nay chia đúng trang song ngữ: lời dịch đi cùng trang với lời chính. Giao diện Trợ lý soạn có ở bản sau.

@@ -1,0 +1,2 @@
+minor
+Lõi của nút "Sắp song ngữ bằng AI" trong Trợ lý soạn: khi bạn bấm, Hệ thống gửi lời Việt và lời Anh đã làm sạch tới Claude Sonnet 5.5 để ngắt câu và ghép từng cặp trang Việt, Anh. AI chỉ trả về vị trí từng từ, Hệ thống dựng lại chữ từ chính lời của bạn và kiểm mọi từ có mặt đúng một lần, đúng thứ tự; sai thì giữ bản theo luật. Kết quả là bản nháp thứ hai, trang AI đổi được đánh dấu, có chi phí thật của lần gọi (khoảng 0,02 USD một bài). Tối đa 30 lần mỗi giờ, thời hạn 30 giây, dừng được giữa chừng. Nút trên giao diện có ở bản nối ứng dụng.

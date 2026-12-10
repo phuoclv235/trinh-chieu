@@ -47,6 +47,9 @@ struct EditorToolbarItems: View {
                 Button("New song") { environment.createSong() }
                     .keyboardShortcut("n", modifiers: .command)
                 Button("Blank presentation") { environment.createBlankPresentation() }
+                ComposeAssistantOpenButton(presentationID: nil) {
+                    Text(verbatim: "Bài hát mới từ văn bản…")
+                }
             } label: {
                 Label("New", systemImage: "plus")
             }

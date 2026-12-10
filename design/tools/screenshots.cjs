@@ -35,6 +35,15 @@ const SHOTS = [
   { file: "settings-translation", name: "settings-translation-zoom", state: "zoom-ok", scroll: "#g-zoom" },
   { file: "settings-translation", name: "settings-translation-zoom-loi", state: "zoom-bad", scroll: "#g-zoom" },
   { file: "live", name: "live-phien-dich-dang-nghe", state: "tr-listening", scroll: "#tr-host" },
+  // TA.2 Trợ lý soạn (mẫu PR 2): cửa sổ lớn, trái lời gốc, phải bản nháp các trang như trên LED
+  { file: "compose-assistant", name: "tro-ly-soan-luat", state: "rules" },
+  { file: "compose-assistant", name: "tro-ly-soan-ai", state: "ai-done" },
+  { file: "compose-assistant", name: "tro-ly-soan-ai-dang-chay", state: "ai-running", sizes: [MAC[1]] },
+  { file: "compose-assistant", name: "tro-ly-soan-ai-loi", state: "ai-error", sizes: [MAC[0]] },
+  { file: "compose-assistant", name: "tro-ly-soan-sua-trang", state: "edit", sizes: [MAC[1], MAC[2]] },
+  { file: "compose-assistant", name: "tro-ly-soan-mot-o", state: "mixed", sizes: [MAC[0]] },
+  { file: "compose-assistant", name: "tro-ly-soan-trong", state: "empty", sizes: [MAC[0]] },
+  { file: "compose-assistant", name: "tro-ly-soan-chuong-trinh", state: "plan", sizes: [MAC[0], MAC[2]] },
   // TA.1 Gợi ý câu Kinh Thánh (mẫu PR 2): A dải trong tab Kinh Thánh (khuyến nghị), B dòng trong khối Phiên dịch
   { file: "live", name: "live-goi-y-cau-a", state: "sg-strip" },
   { file: "live", name: "live-goi-y-cau-xem-truoc", state: "sg-preview" },

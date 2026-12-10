@@ -1,0 +1,22 @@
+{"plannedStart":"08:00","title":"chuong trinh chua nhat"}
+{"duration":600,"kind":"header","line":2,"status":"plain","text":"ca ngoi","time":"08:00"}
+{"candidates":1,"kind":"song","line":2,"number":"12","song":"Ánh Sáng Ban Mai","status":"matched","text":"tc 12"}
+{"candidates":1,"kind":"song","line":2,"song":"Bình An Trong Tay Chúa","status":"matched","text":"binh an trong tay chua"}
+{"kind":"header","line":3,"status":"plain","text":"25:99 chao mung"}
+{"duration":300,"kind":"header","line":4,"status":"plain","text":"doc kinh thanh","time":"08:10"}
+{"kind":"scripture","line":4,"status":"uncertain","text":"E-xơ 3"}
+{"kind":"scripture","line":4,"status":"unmatched","text":"Giăng 99:1"}
+{"kind":"scripture","line":4,"reference":"II Cô-rinh-tô 5:17","status":"uncertain","text":"II Cô-rinh-tô 5:17"}
+{"duration":300,"kind":"header","line":5,"status":"plain","text":"Hát đặc biệt","time":"08:15"}
+{"candidates":2,"kind":"song","line":5,"status":"uncertain","text":"Tạ Ơn Ngài"}
+{"kind":"header","line":6,"status":"plain","text":"TC 99999999999999999999"}
+{"duration":1800,"kind":"header","line":7,"status":"plain","text":"Bài giảng","time":"08:20"}
+{"kind":"note","line":7,"status":"plain","text":"Đề tài: Sống đắc thắng"}
+{"kind":"header","line":9,"status":"plain","text":"Kết thúc","time":"08:55"}
+{"candidates":3,"kind":"song","line":9,"number":"210","status":"uncertain","text":"TC 210 \"Đêm Nay Sao Sáng\""}
+{"code":"timeUnreadable","line":3,"message":"Giờ “25:99” không có thật; Hệ thống coi như chữ thường.","severity":"info"}
+{"code":"scriptureAmbiguous","line":4,"message":"“E-xơ 3” có thể là nhiều sách: E-xơ-ra, Ê-xơ-tê. Bạn chọn sách.","severity":"warning"}
+{"code":"scriptureUnmatched","line":4,"message":"Địa chỉ “Giăng 99:1” không có trong bản dịch; bạn xem lại.","severity":"warning"}
+{"code":"songUncertain","line":5,"message":"Bài “Tạ Ơn Ngài” chưa chắc; bạn chọn bài đúng trong 2 bài gần giống.","severity":"warning"}
+{"code":"songUncertain","line":9,"message":"Số và tên của “TC 210 \"Đêm Nay Sao Sáng\"” không khớp cùng một bài; bạn chọn bài đúng.","severity":"warning"}
+Đã khớp 2, chưa chắc 4, chưa khớp 1 trên 15 dòng; cần xem lại: không
