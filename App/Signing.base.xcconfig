@@ -15,6 +15,6 @@ CURRENT_PROJECT_VERSION = 1
 // Kênh cập nhật: `local` (bản dựng tại máy, cập nhật bằng scripts/cai-app.sh) hoặc `release` (chỉ CI đặt; bật Sparkle).
 TC_UPDATE_CHANNEL = local
 // Khoá công khai EdDSA của Sparkle (khoá công khai, được phép nằm trong repo). Khoá bí mật chỉ ở GitHub Secrets.
-TC_SPARKLE_PUBLIC_KEY =
+TC_SPARKLE_PUBLIC_KEY = ji6vEbp/K8t3qV4cwJBCYrCxaqlJ7CVEV7xrfTe0VAE=
 
 #include? "Signing.xcconfig"
