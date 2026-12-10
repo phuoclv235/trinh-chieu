@@ -566,6 +566,44 @@ struct DynamicSceneTests {
         #expect(StageInputMode.off.next == .corner && StageInputMode.full.next == .off)
     }
 
+    @Test("Màn hình nhắc: đã vào phòng thì hiện Sân khấu Zoom thay hình chụp cửa sổ; nguồn Zoom trên LED đi trước")
+    func stageZoomPrefersStage() throws {
+        let library = DynamicLibrary()
+        library.base.provider.inputs[.zoomWindow] = InputRef(id: .zoomWindow)
+        let (controller, sink, _) = makeHarness(library)
+        controller.send(.goLive(library.source, slideIndex: 2))
+        func stageInputs() throws -> [InputSourceID] {
+            try #require(sink.outputs.last).stage.layers.flatMap(\.items).compactMap { item in
+                if case .input(let ref, _, _) = item { return ref.id }
+                return nil
+            }
+        }
+        controller.send(.setStageInput(.corner))
+        #expect(try stageInputs() == [.zoomWindow])
+        library.base.provider.inputs[.zoomFeed(.stage)] = InputRef(id: .zoomFeed(.stage))
+        controller.tick()
+        #expect(try stageInputs() == [.zoomFeed(.stage)])
+        library.base.provider.inputs[.zoomFeed(.speaker)] = InputRef(id: .zoomFeed(.speaker))
+        controller.send(.setInputLive(.zoomFeed(.speaker), true))
+        #expect(try stageInputs() == [.zoomFeed(.speaker)])
+    }
+
+    @Test("Bố cục Chỉ nền: hình gửi lên Zoom chỉ có nền, không chữ bài, không hình Zoom")
+    func backgroundOnlyBroadcast() throws {
+        let library = DynamicLibrary()
+        library.base.provider.inputs[.zoomFeed(.stage)] = InputRef(id: .zoomFeed(.stage))
+        let (controller, sink, _) = makeHarness(library)
+        controller.send(.goLive(library.source, slideIndex: 2))
+        controller.send(.setInputLive(.zoomFeed(.stage), true))
+        controller.send(.setLook(.broadcast, lookID: OutputLook.BuiltIn.backgroundOnly.id))
+        let last = try #require(sink.outputs.last)
+        let items = last.broadcast.layers.flatMap(\.items)
+        #expect(!items.contains { if case .input = $0 { true } else { false } })
+        #expect(!strings(last.broadcast).contains("Chữ tĩnh"))
+        #expect(strings(last.program).contains("Chữ tĩnh"))
+        #expect(last.program.layers.flatMap(\.items).contains { if case .input = $0 { true } else { false } })
+    }
+
     @Test("Clip ghim đang phát: tên và giây còn lại lớn trên màn hình nhắc, vàng dưới 10 giây, hết thì ẩn")
     func stageClip() throws {
         let library = DynamicLibrary()

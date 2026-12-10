@@ -109,12 +109,23 @@ extension AppEnvironment {
         show?.tick()
     }
 
-    /// Xoay vòng Tắt, Khung góc, Toàn màn. Bật lần đầu thì chuẩn bị nguồn Zoom như F5 (cùng lần chụp).
+    /// Xoay vòng Tắt, Khung góc, Toàn màn. Đã vào phòng bằng Cầu nối thì hiện Sân khấu Zoom (như F5, cùng bố cục
+    /// với ô Zoom); chưa thì chuẩn bị nguồn chụp cửa sổ Zoom như F5 (cùng lần chụp).
     func cycleStageZoom() async {
         let next = (show?.state.stageInput ?? .off).next
         if next != .off {
-            guard await zoomSource.prepare() else { return }
-            content?.inputs[.zoomWindow] = zoomSource.inputRef
+            if zoomMeeting.isInMeeting {
+                let feed = InputSourceID.zoomFeed(zoomMeeting.stage.isAvailable ? .stage : .speaker)
+                content?.inputs[.zoomFeed(.stage)] = nil
+                content?.inputs[.zoomFeed(.speaker)] = nil
+                content?.inputs[feed] = InputRef(id: feed)
+            } else {
+                guard await zoomSource.prepare() else { return }
+                // Phòng đã rời: bỏ ref của Cầu nối để màn nhắc quay về hình chụp cửa sổ.
+                content?.inputs[.zoomFeed(.stage)] = nil
+                content?.inputs[.zoomFeed(.speaker)] = nil
+                content?.inputs[.zoomWindow] = zoomSource.inputRef
+            }
         }
         send(.setStageInput(next))
     }

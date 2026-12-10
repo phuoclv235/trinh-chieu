@@ -6,8 +6,8 @@ import RenderEngine
 /// Cảnh đầu ra của từng đầu ra (TB.1): chọn bố cục, khung vẽ, lưu vào ``AppSettings`` và nạp lại khi mở ứng dụng.
 /// Điều khiển tạm trong Cài đặt, Đầu ra và Bảng lệnh; trình soạn đầy đủ là TB.2.
 extension AppEnvironment {
-    /// Đầu ra có Cảnh đầu ra ở bản này. Cửa sổ phát (`broadcast`) thêm vào khi TZ.1 gắn đầu ra đó.
-    static let lookTargets: [OutputTarget] = [.program]
+    /// Đầu ra có Cảnh đầu ra: LED và hình gửi lên Zoom (Cửa sổ phát, camera ảo), lưu và nạp lại khi mở ứng dụng.
+    static let lookTargets: [OutputTarget] = [.program, .broadcast]
 
     /// Bốn bố cục dựng sẵn rồi các cảnh tự tạo trong thư viện (theo tên).
     func availableLooks(for target: OutputTarget) -> [OutputLook] {

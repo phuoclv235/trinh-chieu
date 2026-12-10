@@ -92,6 +92,21 @@ import Foundation
         return ScenePublication(program: program, broadcast: broadcast, stage: stage)
     }
 
+    /// Hình Zoom cho màn hình nhắc: nguồn Zoom đang trên LED nếu có; không thì Sân khấu Zoom (`zoom-stage`, khi đã vào
+    /// phòng bằng Cầu nối), người đang nói, rồi hình chụp cửa sổ Zoom.
+    static func stageZoomRef(state: ShowState, provider: any ShowContentProvider) -> InputRef? {
+        if let pinned = state.pinnedInput, pinned.id == .zoomWindow || pinned.id.zoomFeed != nil {
+            return pinned
+        }
+        let order: [InputSourceID] = [.zoomFeed(.stage), .zoomFeed(.speaker), .zoomWindow]
+        for id in order {
+            if let ref = provider.inputRef(for: id) {
+                return ref
+            }
+        }
+        return nil
+    }
+
     /// Vị trí dừng theo `playbackID` của các video ghim đang tạm dừng (T1.22).
     nonisolated static func pausedVideos(state: ShowState) -> [UUID: Double] {
         var result: [UUID: Double] = [:]
@@ -513,11 +528,8 @@ import Foundation
             captionRegion = captionFrame(for: .stage, state: state, provider: provider, theme: theme)
         }
         let canvas = StageLayout.canvas
-        // Hình Zoom (dùng chung lần chụp với nguồn F5): toàn màn thay chữ trang, hoặc khung nhỏ ở góc.
-        var zoom: InputRef?
-        if state.stageInput != .off {
-            zoom = state.pinnedInput?.id == .zoomWindow ? state.pinnedInput : provider.inputRef(for: .zoomWindow)
-        }
+        // Hình Zoom (dùng chung nguồn với F5): toàn màn thay chữ trang, hoặc khung nhỏ ở góc.
+        let zoom = state.stageInput == .off ? nil : Self.stageZoomRef(state: state, provider: provider)
         let fullZoom = zoom != nil && state.stageInput == .full
         let corner = zoom != nil && state.stageInput == .corner ? StageLayout.inputCornerFrame : nil
         var backgroundItems: [RenderItem] = [.color(.black, frame: PixelRect(size: canvas))]

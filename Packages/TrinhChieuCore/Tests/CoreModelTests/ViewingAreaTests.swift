@@ -187,7 +187,10 @@ struct ViewingAreaTests {
                 let harness = Self.harness(look: look, area: .hallLED, pinsInput: pinsInput)
                 let program = harness.program
                 #expect(program.layers.contains { $0.kind == .message }, "\(builtIn.rawValue): thiếu phụ đề")
-                try checkSlide(look: look, program: program, pinsInput: pinsInput)
+                if look.region(for: .slide) != nil {
+                    // "Chỉ nền" không có vùng trang.
+                    try checkSlide(look: look, program: program, pinsInput: pinsInput)
+                }
                 for layer in program.layers where layer.kind != .slide {
                     for item in layer.items {
                         if case .color = item, layer.kind == .message {
