@@ -18,6 +18,12 @@ import Observation
         case presentation(UUID)
     }
 
+    /// Tab của cửa sổ.
+    enum Tab: Hashable, Sendable {
+        case lyrics
+        case plan
+    }
+
     enum SourceMode: Hashable, Sendable {
         /// Hai ô: lời Việt và lời Anh.
         case twoBoxes
@@ -37,6 +43,9 @@ import Observation
     /// Thời hạn của một lần chạy luật.
     static let composeDeadline = 2.0
 
+    var tab: Tab = .lyrics
+    /// Tab "Chương trình".
+    let plan = PlanAssistantModel()
     private(set) var target: Target = .newSong
     private(set) var mode: SourceMode = .twoBoxes
     private(set) var vietnamese = ""
@@ -85,6 +94,7 @@ import Observation
     /// Chuẩn bị cho một lần mở cửa sổ. Cùng đích với lần trước thì giữ chữ đang dán (lỡ tay đóng không mất); đích mới
     /// là bài có sẵn thì nạp lời của bài vào ô "Một ô lẫn hai thứ tiếng" để sắp lại được ngay.
     func prepare(target: Target, presentation: Presentation?, themeMaxLines: Int) {
+        tab = .lyrics
         self.themeMaxLines = max(1, themeMaxLines)
         if target != self.target || isBlank {
             stopAI()
@@ -363,6 +373,7 @@ import Observation
     /// Cửa sổ đóng: dừng AI và lần chạy luật đang chờ; chữ dán vẫn giữ.
     func windowDidClose() {
         commitPageEdit()
+        plan.windowDidClose()
         stopAI()
         selectedPage = nil
     }
@@ -432,7 +443,8 @@ extension AppEnvironment {
             title = old.title + " (bản mới)"
         }
         let song = ComposeApply.makePresentation(
-            model.draft, title: title, useSuggestedOrder: model.useSuggestedOrder, fallbackTitle: "Bài hát mới")
+            model.draft, title: title, useSuggestedOrder: model.useSuggestedOrder, fallbackTitle: "Bài hát mới",
+            now: Date())
         library.save(song)
         openEditor(song.id)
         requestEdit(song.id)

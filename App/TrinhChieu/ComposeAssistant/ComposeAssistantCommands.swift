@@ -32,3 +32,20 @@ struct ComposeAssistantOpenButton<Label: View>: View {
         }
     }
 }
+
+/// Nút "Dựng từ văn bản…" của khung Chương trình: mở Trợ lý soạn ở tab Chương trình.
+struct ComposePlanOpenButton<Label: View>: View {
+    @ViewBuilder let label: () -> Label
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button {
+            environment.composeAssistant.tab = .plan
+            environment.preparePlanAssistant()
+            openWindow(id: ComposeAssistantWindow.windowID)
+        } label: {
+            label()
+        }
+    }
+}

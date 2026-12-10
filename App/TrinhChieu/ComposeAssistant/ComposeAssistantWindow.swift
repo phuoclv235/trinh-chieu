@@ -15,16 +15,31 @@ struct ComposeAssistantWindow: View {
         let model = environment.composeAssistant
         VStack(spacing: 0) {
             ComposeTopBar(model: model)
-            HStack(spacing: 0) {
-                ComposeSourceColumn(model: model)
-                    .frame(minWidth: 360, idealWidth: 560, maxWidth: 640)
-                Hairline(vertical: true)
-                ComposeDraftColumn(model: model)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .frame(maxHeight: .infinity)
-            ComposeFooter(model: model) {
-                dismissWindow(id: Self.windowID)
+            switch model.tab {
+            case .lyrics:
+                HStack(spacing: 0) {
+                    ComposeSourceColumn(model: model)
+                        .frame(minWidth: 360, idealWidth: 560, maxWidth: 640)
+                    Hairline(vertical: true)
+                    ComposeDraftColumn(model: model)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .frame(maxHeight: .infinity)
+                ComposeFooter(model: model) {
+                    dismissWindow(id: Self.windowID)
+                }
+            case .plan:
+                HStack(spacing: 0) {
+                    PlanSourceColumn(model: model.plan)
+                        .frame(minWidth: 360, idealWidth: 560, maxWidth: 640)
+                    Hairline(vertical: true)
+                    PlanDraftColumn(model: model.plan)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .frame(maxHeight: .infinity)
+                PlanFooter(model: model.plan) {
+                    dismissWindow(id: Self.windowID)
+                }
             }
         }
         .frame(minWidth: 1100, minHeight: 640)
@@ -37,35 +52,54 @@ struct ComposeAssistantWindow: View {
 
 private struct ComposeTopBar: View {
     @Bindable var model: ComposeAssistantModel
+    @Environment(AppEnvironment.self) private var environment
+
+    private var tabBinding: Binding<ComposeAssistantModel.Tab> {
+        Binding(
+            get: { model.tab },
+            set: { tab in
+                if tab == .plan, model.tab != .plan { environment.preparePlanAssistant() }
+                model.tab = tab
+            })
+    }
 
     var body: some View {
         HStack(spacing: 12) {
             Text(verbatim: "Trợ lý soạn")
                 .font(Typography.columnTitle)
                 .foregroundStyle(Palette.text)
-            Text(verbatim: "Lời bài hát")
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text3)
+            SegmentedChoice(
+                options: [
+                    SegmentedChoice<ComposeAssistantModel.Tab>.Option(value: .lyrics, title: "Lời bài hát"),
+                    SegmentedChoice<ComposeAssistantModel.Tab>.Option(value: .plan, title: "Chương trình"),
+                ],
+                selection: tabBinding, accessibilityTitle: Text(verbatim: "Soạn gì"))
             Spacer(minLength: 12)
-            TextField(
-                text: $model.title,
-                prompt: Text(verbatim: "Tên bài hát (để trống thì lấy từ dòng “Tiêu đề:”)").foregroundStyle(
-                    Palette.text3)
-            ) {
-                Text(verbatim: "Tên bài hát")
+            if model.tab == .lyrics {
+                titleField
             }
-            .textFieldStyle(.plain)
-            .font(Typography.body)
-            .padding(.horizontal, 10)
-            .frame(width: 320, height: Metrics.controlHeight)
-            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
-            .accessibilityLabel(Text(verbatim: "Tên bài hát"))
         }
         .padding(.horizontal, 16)
         .frame(height: Metrics.toolbarHeight)
         .background(Palette.bgPanel)
         .overlay(alignment: .bottom) { Hairline() }
+    }
+
+    private var titleField: some View {
+        TextField(
+            text: $model.title,
+            prompt: Text(verbatim: "Tên bài hát (để trống thì lấy từ dòng “Tiêu đề:”)").foregroundStyle(
+                Palette.text3)
+        ) {
+            Text(verbatim: "Tên bài hát")
+        }
+        .textFieldStyle(.plain)
+        .font(Typography.body)
+        .padding(.horizontal, 10)
+        .frame(width: 320, height: Metrics.controlHeight)
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .accessibilityLabel(Text(verbatim: "Tên bài hát"))
     }
 }
 
@@ -773,5 +807,292 @@ private struct ComposeTextEditor: NSViewRepresentable {
             guard let textView = notification.object as? NSTextView else { return }
             onChange?(textView.string)
         }
+    }
+}
+
+// MARK: - Tab Chương trình
+
+private struct PlanSourceColumn: View {
+    let model: PlanAssistantModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: "Văn bản chương trình")
+                .font(Typography.bodyStrong)
+                .foregroundStyle(Palette.text)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+            SourceBox(
+                title: "Dán tin nhắn hoặc văn bản chương trình", text: model.text,
+                placeholder: "Dán chương trình vào đây: giờ, tên mục, thánh ca số mấy, Kinh Thánh đoạn nào, "
+                    + "người phụ trách. Mỗi mục một dòng.",
+                onChange: { model.setText($0) }
+            )
+            .padding(.horizontal, 16)
+            .padding(.bottom, 16)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Palette.bgPanel)
+    }
+}
+
+private struct PlanDraftColumn: View {
+    let model: PlanAssistantModel
+
+    var body: some View {
+        let rows = model.draft.rows
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                Text(verbatim: "Bản nháp")
+                    .font(Typography.bodyStrong)
+                    .foregroundStyle(Palette.text)
+                if !rows.isEmpty {
+                    Text(verbatim: summary)
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text3)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                if model.isPreparing {
+                    Text(verbatim: "Đang đọc thư viện…")
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text3)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+            if model.timedOut {
+                Notice(kind: .late, systemImage: "exclamationmark.triangle") {
+                    Text(verbatim: "Hệ thống chưa xử lý kịp văn bản này. Bạn thử dán từng phần.")
+                }
+            }
+            if rows.isEmpty {
+                EmptyStateView(
+                    systemImage: "list.bullet.rectangle",
+                    title: "Dán chương trình vào cột trái",
+                    message: """
+                        Hệ thống dựng từng mục, nối thánh ca với thư viện và địa chỉ câu Kinh Thánh. \
+                        Mục chưa khớp được đánh dấu, không bị bỏ.
+                        """
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 4) {
+                        ForEach(rows) { row in
+                            PlanRowView(row: row, isOpen: model.openRowID == row.id) {
+                                model.openRowID = model.openRowID == row.id ? nil : row.id
+                            } choose: { songID in
+                                model.choose(songID, forRow: row.id)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 4)
+                    .padding(.bottom, 20)
+                }
+            }
+        }
+        .background(Palette.bgStage)
+    }
+
+    private var summary: String {
+        let stats = model.draft.stats
+        return
+            "\(stats.rows) mục · \(stats.matched) đã khớp · \(stats.uncertain) chưa chắc · \(stats.unmatched) chưa khớp"
+    }
+}
+
+/// Một mục của bản nháp chương trình (`.pi`): giờ, biểu tượng, tên và chi tiết, chấm trạng thái.
+private struct PlanRowView: View {
+    let row: PlanDraft.Row
+    let isOpen: Bool
+    let toggle: () -> Void
+    let choose: (UUID) -> Void
+
+    var body: some View {
+        if case .header(let title) = row.content, row.time == nil, row.person == nil {
+            Text(verbatim: title)
+                .font(Typography.caption.weight(.semibold))
+                .foregroundStyle(Palette.text2)
+                .padding(.top, 12)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 12) {
+                    Text(verbatim: row.time ?? "")
+                        .font(Typography.number)
+                        .foregroundStyle(Palette.text2)
+                        .frame(width: 44, alignment: .leading)
+                    Image(systemName: icon)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Palette.text2)
+                        .frame(width: 18)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: title)
+                            .font(Typography.body.weight(.medium))
+                            .foregroundStyle(Palette.text)
+                            .lineLimit(1)
+                        Text(verbatim: detail)
+                            .font(Typography.caption)
+                            .foregroundStyle(Palette.text3)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    status
+                }
+                if isOpen, case .song(_, _, _, let candidates) = row.content {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(candidates, id: \.entry.id) { candidate in
+                            Button {
+                                choose(candidate.entry.id)
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Text(verbatim: candidate.entry.title)
+                                        .foregroundStyle(Palette.text)
+                                    Spacer(minLength: 8)
+                                    Text(verbatim: Self.songDetail(candidate.entry))
+                                        .foregroundStyle(Palette.text3)
+                                }
+                                .font(Typography.control)
+                                .padding(.horizontal, 8)
+                                .frame(height: 30)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Button {
+                            toggle()
+                        } label: {
+                            Text(verbatim: "Để trống, chọn sau")
+                                .font(Typography.control)
+                                .foregroundStyle(Palette.text2)
+                                .padding(.horizontal, 8)
+                                .frame(height: 30)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.leading, 74)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .frame(minHeight: 48)
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgPanel))
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .strokeBorder(isOpen ? Palette.late : Palette.line, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if row.status == .uncertain { toggle() }
+            }
+            .help(Text(verbatim: row.status == .uncertain ? "Bấm để chọn bài" : row.sourceText))
+        }
+    }
+
+    private var icon: String {
+        switch row.content {
+        case .header: "text.alignleft"
+        case .song: "music.note"
+        case .scripture: "book"
+        case .note: "note.text"
+        }
+    }
+
+    private var title: String {
+        switch row.content {
+        case .header(let title): title
+        case .song(let query, _, let match, _): match?.title ?? query
+        case .scripture(let text, let reference): reference?.canonical ?? text
+        case .note(let text): text
+        }
+    }
+
+    private var detail: String {
+        var parts: [String] = []
+        switch row.content {
+        case .header: parts.append("Tiêu đề phần")
+        case .song(let query, _, let match, let candidates):
+            switch row.status {
+            case .matched: parts.append("“\(query)” → " + (match.map(Self.songDetail) ?? "bài trong thư viện"))
+            case .uncertain: parts.append("“\(query)” khớp \(candidates.count) bài, bấm để chọn")
+            default: parts.append("Không thấy trong thư viện")
+            }
+        case .scripture(let text, _):
+            parts.append(row.status == .matched ? "“\(text)” → Kinh Thánh" : "Chưa nhận ra địa chỉ “\(text)”")
+        case .note: parts.append("Ghi chú")
+        }
+        if let person = row.person, !person.isEmpty { parts.append(person) }
+        return parts.joined(separator: " · ")
+    }
+
+    static func songDetail(_ entry: SongCatalog.Entry) -> String {
+        let hymnal = entry.hymnal ?? "Thư viện"
+        guard let number = entry.number, !number.isEmpty else { return hymnal }
+        return "\(hymnal) · số \(number)"
+    }
+
+    @ViewBuilder private var status: some View {
+        HStack(spacing: 6) {
+            switch row.status {
+            case .matched:
+                Circle().fill(Palette.ok).frame(width: 8, height: 8)
+                Text(verbatim: "Đã khớp")
+            case .uncertain:
+                Circle().fill(Palette.late).frame(width: 8, height: 8)
+                Text(verbatim: "Chưa chắc")
+            case .unmatched:
+                Circle().strokeBorder(Palette.text3, lineWidth: 1.5).frame(width: 8, height: 8)
+                Text(verbatim: "Chưa khớp")
+            case .plain:
+                Text(verbatim: "Ghi chú")
+            }
+        }
+        .font(Typography.caption)
+        .foregroundStyle(Palette.text2)
+    }
+}
+
+private struct PlanFooter: View {
+    let model: PlanAssistantModel
+    let close: () -> Void
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let blocked = model.draft.rows.isEmpty || model.isComposing || model.isPreparing || model.timedOut
+        HStack(spacing: 12) {
+            Text(
+                verbatim: "Hệ thống chỉ tạo bản nháp. Chương trình của bạn chưa đổi cho tới khi bạn bấm Tạo hoặc Chèn."
+            )
+            .font(Typography.caption)
+            .foregroundStyle(Palette.text3)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            Spacer(minLength: 12)
+            Button("Huỷ") { close() }
+                .buttonStyle(ControlButtonStyle())
+                .keyboardShortcut(.cancelAction)
+            Button("Chèn vào chương trình đang mở") {
+                if environment.insertComposeAssistantIntoPlan() { close() }
+            }
+            .buttonStyle(ControlButtonStyle())
+            .disabled(blocked || !environment.canInsertIntoOpenPlan)
+            Button("Tạo chương trình mới") {
+                if environment.createPlanFromComposeAssistant() { close() }
+            }
+            .buttonStyle(ControlButtonStyle(kind: .primary))
+            .keyboardShortcut(.return, modifiers: .command)
+            .disabled(blocked)
+        }
+        .padding(.horizontal, 20)
+        .frame(height: 56)
+        .background(Palette.bgPanel)
+        .overlay(alignment: .top) { Hairline() }
     }
 }

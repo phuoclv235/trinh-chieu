@@ -255,7 +255,7 @@ public enum ComposeApply {
 
     /// Bài mới từ bản nháp.
     public static func makePresentation(
-        _ draft: LyricsDraft, title: String?, useSuggestedOrder: Bool, fallbackTitle: String, now: Date = Date()
+        _ draft: LyricsDraft, title: String?, useSuggestedOrder: Bool, fallbackTitle: String, now: Date
     ) -> Presentation {
         lyrics(draft, title: title, useSuggestedOrder: useSuggestedOrder).makePresentation(
             fallbackTitle: fallbackTitle, now: now)
@@ -311,5 +311,22 @@ private final class ResumeOnce<Value: Sendable>: @unchecked Sendable {
             return current
         }
         continuation?.resume(returning: value)
+    }
+}
+
+extension PlanDraft {
+    /// Trước khi Áp dụng (TA.2 mục 7): dòng bài hát đã khớp mà bài không còn trong thư viện thành "Chưa khớp", để
+    /// chương trình không có mục trỏ tới bài đã mất.
+    public func droppingMissingSongs(existing: Set<UUID>) -> PlanDraft {
+        var draft = self
+        for index in draft.rows.indices {
+            guard case .song(let query, let number, let match?, let candidates) = draft.rows[index].content,
+                !existing.contains(match.id)
+            else { continue }
+            let kept = candidates.filter { existing.contains($0.entry.id) }
+            draft.rows[index].content = .song(query: query, number: number, match: nil, candidates: kept)
+            draft.rows[index].status = .unmatched
+        }
+        return draft
     }
 }

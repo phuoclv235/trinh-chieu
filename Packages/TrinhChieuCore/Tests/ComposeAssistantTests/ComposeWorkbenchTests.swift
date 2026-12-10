@@ -108,7 +108,8 @@ struct ComposeWorkbenchTests {
         #expect(draft.orderNames(suggested: true) == ["Câu 1", "Điệp khúc", "Câu 2", "Điệp khúc"])
         #expect(draft.orderNames(suggested: false) == ["Câu 1", "Điệp khúc", "Câu 2"])
         let song = ComposeApply.makePresentation(
-            draft, title: " Bài mới ", useSuggestedOrder: true, fallbackTitle: "Bài hát mới")
+            draft, title: " Bài mới ", useSuggestedOrder: true, fallbackTitle: "Bài hát mới",
+            now: Date(timeIntervalSince1970: 0))
         #expect(song.title == "Bài mới")
         #expect(song.orderedGroups().map { LyricsText.labelName($0.label) } == draft.orderNames(suggested: true))
 
@@ -133,5 +134,25 @@ struct ComposeWorkbenchTests {
             return 1
         }
         #expect(slow == nil)
+    }
+}
+
+@Suite("Trợ lý soạn: chương trình trước khi Áp dụng")
+struct PlanApplyTests {
+    @Test("Bài đã khớp mà không còn trong thư viện thành ghi chú Chưa khớp")
+    func missingSongs() {
+        let catalog = SongCatalog(entries: testEntries)
+        let draft = PlanComposer.compose(
+            "9:00 TC 12", catalog: catalog, bounds: nil, options: PlanComposeOptions(today: "2026-12-10"))
+        #expect(draft.rows.first?.status == .matched)
+        let kept = draft.droppingMissingSongs(existing: Set(testEntries.map(\.id)))
+        #expect(kept == draft)
+        let dropped = draft.droppingMissingSongs(existing: [])
+        #expect(dropped.rows.first?.status == .unmatched)
+        guard case .note(let note)? = dropped.makeItems().first else {
+            Issue.record("Cần một ghi chú")
+            return
+        }
+        #expect(note.text.hasPrefix("Chưa khớp: "))
     }
 }
