@@ -133,6 +133,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-10 | "Khi tôi bật trang chiếu khi đang ở nền Zoom rồi sau đó tắt trang chiếu thì nền zoom nhá lên rồi đen" | Sửa trong PR 176: lớp nguồn vào không có vùng riêng đặt ngay trên lớp nền trang (không còn bị nền trang che), bộ trộn luôn giữ lệnh vẽ nguồn vào. Test `inputWithoutRegionStaysVisible` |
 | 2026-12-10 | "Vì sao trong file hướng dẫn vẫn cần kết nối thêm line audio 3.5, nếu hoàn thiện thì còn cần line này không?" | Không cần nữa: tiếng Zoom về (TZ.13a) qua Cầu nối, chọn thiết bị và cặp kênh riêng ở Cài đặt › Âm thanh › Tiếng Zoom về (ví dụ Wing USB 5–6); tiếng hội trường gửi lên Zoom (TZ.13b) chọn ở mục Tiếng gửi lên Zoom |
 | 2026-12-10 | "Làm luôn chức năng để có thể không lên hình mà vẫn lên tiếng zoom không, kiểm soát on off được tiếng" | Ô Zoom (Nhận về, khi đã vào phòng) thêm hàng "Tiếng": Theo hình (mặc định, như cũ), Bật (tiếng ra hội trường dù LED không có hình Zoom), Tắt; nhớ qua lần mở (`zoom.audio.mode`). Tập dượt vẫn im. PR 192 |
+| 2026-12-10 | "Hướng dẫn kết nối màn hình & âm thanh vào thế nào luôn. Và có thể cài app trên Mac Mini khác để chạy đc không" | `docs/huong-dan-lap-dat.md` (màn hình, âm thanh Wing, cài sang Mac mini khác bằng .dmg + Xuất/Nhập cấu hình). Phiên dịch chọn Wing kênh 3 ở Cài đặt › Phiên dịch › Nguồn tiếng (PR 189, cần bản 0.9.1 trở lên); .dmg 0.9.0 thiếu các sửa Zoom sau đó và không kèm Cầu nối Zoom |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
