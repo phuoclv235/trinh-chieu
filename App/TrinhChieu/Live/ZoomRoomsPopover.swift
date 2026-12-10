@@ -1,0 +1,300 @@
+import CoreModel
+import SwiftUI
+
+/// Nút phòng ở đầu ô Zoom (TZ.8 đợt 1a, mẫu `design/zoom-stage.html` trạng thái "rooms", "quick"): tên phòng đang
+/// vào, bấm mở lớp nổi Phòng Zoom.
+struct ZoomRoomButton: View {
+    @Environment(AppEnvironment.self) private var environment
+    @State private var isOpen = false
+
+    var body: some View {
+        let meeting = environment.zoomMeeting
+        Button {
+            isOpen.toggle()
+        } label: {
+            HStack(spacing: 4) {
+                Text(verbatim: title(meeting)).lineLimit(1).truncationMode(.tail)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(Palette.text3)
+            }
+            .frame(maxWidth: 150, alignment: .leading)
+        }
+        .buttonStyle(ControlButtonStyle(small: true))
+        .help(Text(verbatim: "Chọn phòng, vào hoặc rời phòng Zoom"))
+        .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+            ZoomRoomsPopover(close: { isOpen = false })
+                .environment(environment)
+        }
+    }
+
+    private func title(_ meeting: ZoomMeetingController) -> String {
+        if let room = meeting.currentRoom { return room.name }
+        return meeting.hasCredentials ? "Chọn phòng" : "Thiết lập"
+    }
+}
+
+/// Lớp nổi Phòng Zoom: phòng đã lưu (Vào, Rời), phòng tạm (dán cả lời mời), trạng thái Cầu nối. Chưa có khoá ứng
+/// dụng Zoom thì hiện ô dán Client ID, Client Secret.
+struct ZoomRoomsPopover: View {
+    @Environment(AppEnvironment.self) private var environment
+    let close: () -> Void
+
+    @State private var inviteText = ""
+    @State private var passcode = ""
+    @State private var saveName = ""
+    @State private var savesRoom = false
+    @State private var clientID = ""
+    @State private var clientSecret = ""
+    @State private var note: String?
+    @State private var confirmsLeave = false
+
+    private static let credentialsHint =
+        "Dán Client ID và Client Secret của ứng dụng Meeting SDK trên Zoom Marketplace. "
+        + "Hệ thống cất vào Keychain của máy này, không ghi ra tệp."
+
+    var body: some View {
+        let meeting = environment.zoomMeeting
+        VStack(alignment: .leading, spacing: 0) {
+            if meeting.hasCredentials {
+                savedRooms(meeting)
+                Hairline()
+                temporaryRoom(meeting)
+                Hairline()
+                bridges(meeting)
+            } else {
+                credentials(meeting)
+            }
+        }
+        .frame(width: 420)
+        .background(Palette.bgOverlay)
+    }
+
+    // MARK: Phòng đã lưu
+
+    @ViewBuilder private func savedRooms(_ meeting: ZoomMeetingController) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: "Phòng đã lưu").font(Typography.caption.weight(.semibold)).foregroundStyle(Palette.text2)
+            if meeting.book.rooms.isEmpty {
+                Text(verbatim: "Chưa lưu phòng nào. Dán lời mời ở Phòng tạm và đánh dấu Lưu.")
+                    .font(Typography.caption).foregroundStyle(Palette.text3)
+            }
+            ForEach(meeting.book.recent) { room in
+                roomRow(room, meeting: meeting)
+            }
+            if confirmsLeave {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(
+                        verbatim:
+                            "Hình Zoom đang trên LED. Rời phòng thì LED giữ khung cuối 5 giây rồi về lớp dưới."
+                    )
+                    .font(Typography.caption).foregroundStyle(Palette.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Spacer()
+                        Button("Ở lại") { confirmsLeave = false }.buttonStyle(ControlButtonStyle(small: true))
+                        Button("Rời phòng") {
+                            confirmsLeave = false
+                            meeting.leave()
+                        }
+                        .buttonStyle(ControlButtonStyle(kind: .danger, small: true))
+                    }
+                }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+            }
+        }
+        .padding(14)
+    }
+
+    private func roomRow(_ room: ZoomRoom, meeting: ZoomMeetingController) -> some View {
+        let isCurrent = meeting.currentRoom?.meetingNumber == room.meetingNumber && meeting.currentRoom != nil
+        return HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: room.name).font(Typography.body).foregroundStyle(Palette.text).lineLimit(1)
+                HStack(spacing: 8) {
+                    Text(verbatim: room.formattedNumber).font(Typography.numberSmall).foregroundStyle(Palette.text2)
+                    if room.hasPasscode {
+                        Text(verbatim: "mật khẩu đã cất").font(Typography.small).foregroundStyle(Palette.text3)
+                    }
+                }
+            }
+            Spacer(minLength: 8)
+            if isCurrent {
+                Button("Rời phòng") { leave(meeting) }.buttonStyle(ControlButtonStyle(small: true))
+            } else {
+                Button("Vào") {
+                    meeting.join(room)
+                    close()
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .disabled(meeting.currentRoom != nil)
+                .help(Text(verbatim: meeting.currentRoom != nil ? "Rời phòng đang vào trước" : "Vào phòng này"))
+            }
+        }
+        .padding(.vertical, 5)
+        .padding(.horizontal, 8)
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isCurrent ? Palette.accentSoft : .clear))
+        .contextMenu {
+            Button("Xoá phòng này") { meeting.remove(room.id) }.disabled(isCurrent)
+        }
+    }
+
+    private func leave(_ meeting: ZoomMeetingController) {
+        if environment.isZoomSourceLive {
+            confirmsLeave = true
+        } else {
+            meeting.leave()
+        }
+    }
+
+    // MARK: Phòng tạm
+
+    @ViewBuilder private func temporaryRoom(_ meeting: ZoomMeetingController) -> some View {
+        let invite = ZoomInvite.parse(inviteText)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: "Phòng tạm").font(Typography.caption.weight(.semibold)).foregroundStyle(Palette.text2)
+            if let invite, !inviteText.isEmpty, inviteText.count > 14 {
+                Text(verbatim: readout(invite))
+                    .font(Typography.caption).foregroundStyle(Palette.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(alignment: .bottom, spacing: 6) {
+                labeled("Số phòng hoặc lời mời") {
+                    TextField(text: $inviteText, prompt: Text(verbatim: "Dán cả lời mời Zoom")) { EmptyView() }
+                }
+                labeled("Mật khẩu") {
+                    SecureField(text: $passcode, prompt: Text(verbatim: invite?.passcode != nil ? "đã có" : "")) {
+                        EmptyView()
+                    }
+                }
+                .frame(width: 120)
+                Button("Vào") { joinTemporary(meeting) }
+                    .buttonStyle(ControlButtonStyle(kind: invite == nil ? .standard : .primary, small: true))
+                    .disabled(invite == nil || meeting.currentRoom != nil)
+                    .keyboardShortcut(.defaultAction)
+            }
+            HStack(spacing: 6) {
+                Toggle(isOn: $savesRoom) { Text(verbatim: "Lưu vào danh sách với tên") }
+                    .toggleStyle(.checkbox).font(Typography.caption)
+                TextField(text: $saveName, prompt: Text(verbatim: "Tên gợi nhớ")) { EmptyView() }
+                    .disabled(!savesRoom)
+            }
+            if let note {
+                Text(verbatim: note).font(Typography.caption).foregroundStyle(Palette.late)
+            }
+        }
+        .textFieldStyle(.roundedBorder)
+        .padding(14)
+    }
+
+    private func readout(_ invite: ZoomInvite) -> String {
+        var text = "Đã đọc: số phòng \(ZoomRoom.formatted(invite.meetingNumber))"
+        if let code = invite.passcode {
+            text += ", mật khẩu \(code.count) ký tự"
+        } else if invite.passcodeOnlyInLink {
+            text += ". Đường dẫn có mật khẩu mã hoá, hãy gõ mật khẩu"
+        }
+        return text + "."
+    }
+
+    private func joinTemporary(_ meeting: ZoomMeetingController) {
+        let name = savesRoom ? saveName : nil
+        if meeting.joinTemporary(text: inviteText, passcode: passcode, saveAs: name) == nil {
+            note = "Hệ thống chưa đọc được số phòng. Số phòng Zoom có 9 đến 11 chữ số."
+            return
+        }
+        inviteText = ""
+        passcode = ""
+        saveName = ""
+        savesRoom = false
+        note = nil
+        close()
+    }
+
+    // MARK: Cầu nối
+
+    @ViewBuilder private func bridges(_ meeting: ZoomMeetingController) -> some View {
+        HStack(spacing: 8) {
+            Lamp(style: lamp(meeting.status))
+            Text(verbatim: "Chính · Oneway Studio").font(Typography.caption).foregroundStyle(Palette.text)
+            Spacer()
+            Text(verbatim: ZoomStatusText.short(meeting.status)).font(Typography.small).foregroundStyle(Palette.text3)
+                .lineLimit(1)
+        }
+        .padding(14)
+    }
+
+    private func lamp(_ status: ZoomSessionStatus) -> Lamp.Style {
+        switch status {
+        case .receiving: return .steady(Palette.ok)
+        case .idle, .notConfigured: return .idle
+        case .failed, .sdkOutdated, .meetingEnded: return .steady(Palette.danger)
+        default: return .steady(Palette.late)
+        }
+    }
+
+    // MARK: Khoá ứng dụng Zoom
+
+    @ViewBuilder private func credentials(_ meeting: ZoomMeetingController) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: "Thiết lập Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            Text(verbatim: Self.credentialsHint)
+                .font(Typography.caption).foregroundStyle(Palette.text2)
+                .fixedSize(horizontal: false, vertical: true)
+            labeled("Client ID") { TextField(text: $clientID) { EmptyView() } }
+            labeled("Client Secret") { SecureField(text: $clientSecret) { EmptyView() } }
+            HStack {
+                if let note {
+                    Text(verbatim: note).font(Typography.caption).foregroundStyle(Palette.late)
+                }
+                Spacer()
+                Button("Lưu") {
+                    if meeting.saveCredentials(clientID: clientID, clientSecret: clientSecret) {
+                        clientID = ""
+                        clientSecret = ""
+                        note = nil
+                    } else {
+                        note = "Keychain chưa cho lưu. Thử lại."
+                    }
+                }
+                .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+                .disabled(clientID.isEmpty || clientSecret.isEmpty)
+            }
+        }
+        .textFieldStyle(.roundedBorder)
+        .padding(14)
+    }
+
+    private func labeled<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: label).font(Typography.small).foregroundStyle(Palette.text2)
+            content()
+        }
+    }
+}
+
+/// Câu ngắn cho trạng thái phòng Zoom, dùng ở ô Zoom và lớp nổi Phòng Zoom.
+enum ZoomStatusText {
+    static func short(_ status: ZoomSessionStatus) -> String {
+        switch status {
+        case .notConfigured: return "Chưa thiết lập"
+        case .idle: return "Chưa vào phòng"
+        case .joining: return "Đang vào phòng"
+        case .waitingRoom: return "Đang ở phòng chờ"
+        case .needsRecordingPermission: return "Chờ quyền nhận hình"
+        case .receiving: return "Đang nhận hình"
+        case .permissionRevoked: return "Bị thu quyền nhận hình"
+        case .reconnecting(let attempt): return "Đang nối lại (lần \(attempt))"
+        case .meetingEnded: return "Phòng đã kết thúc"
+        case .sdkOutdated: return "Cầu nối cần cập nhật"
+        case .failed: return "Lỗi, xem ô Zoom"
+        }
+    }
+
+    /// Câu dài hơn cho khung ô Zoom khi chưa có hình (dùng ``ZoomSessionStatus/message`` của lõi).
+    static func detail(_ status: ZoomSessionStatus) -> String {
+        if status == .receiving { return "Đã vào phòng, chưa có ai bật camera." }
+        if status == .idle { return "Chọn phòng đã lưu hoặc dán lời mời Zoom." }
+        return status.message ?? short(status)
+    }
+}

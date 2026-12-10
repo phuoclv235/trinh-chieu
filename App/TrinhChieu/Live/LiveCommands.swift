@@ -174,13 +174,28 @@ extension AppEnvironment {
     // MARK: - Nguồn Zoom (TZ.3)
 
     /// Nguồn Zoom đang ghim làm nền.
-    var isZoomSourceLive: Bool { show?.state.pinnedInput?.id == .zoomWindow }
+    var isZoomSourceLive: Bool {
+        guard let id = show?.state.pinnedInput?.id else { return false }
+        return id == .zoomWindow || id == .zoomFeed(.speaker) || id == .zoomFeed(.share)
+    }
 
-    /// `F5`, nút lớp, Bảng lệnh: bật thì ghim cửa sổ Zoom làm nền (lần đầu mở hộp chọn cửa sổ), tắt thì trả nền về
-    /// theo trang đang chiếu.
+    /// Nguồn Zoom đang trên LED (chụp cửa sổ hay hình nhận qua Cầu nối).
+    private var liveZoomInput: InputSourceID? {
+        isZoomSourceLive ? show?.state.pinnedInput?.id : nil
+    }
+
+    /// `F5`, nút lớp, Bảng lệnh: bật thì ghim hình Zoom làm nền, tắt thì trả nền về theo trang đang chiếu. Đã vào
+    /// phòng bằng Cầu nối (TZ.8) thì dùng người đang nói (`zoom-speaker`); chưa thì chụp cửa sổ Zoom như cũ (TZ.3,
+    /// lần đầu mở hộp chọn cửa sổ).
     func toggleZoomSource() async {
-        if isZoomSourceLive {
-            send(.setInputLive(.zoomWindow, false))
+        if let live = liveZoomInput {
+            send(.setInputLive(live, false))
+            return
+        }
+        if zoomMeeting.isInMeeting {
+            let feed = InputSourceID.zoomFeed(.speaker)
+            content?.inputs[feed] = InputRef(id: feed)
+            send(.setInputLive(feed, true))
             return
         }
         guard await zoomSource.prepare() else { return }

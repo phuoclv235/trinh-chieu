@@ -37,6 +37,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let zoomSource = ZoomSourceController()
     /// Khung hình Zoom nhận riêng qua Cầu nối (TZ.7), cùng vào Hub Nguồn vào với chụp cửa sổ.
     let zoomFeeds = ZoomFeedHub()
+    /// Phòng Zoom vào bằng Cầu nối (TZ.8): phòng đã lưu, vào, rời, người đang nói lên `zoom-speaker`.
+    @ObservationIgnored private(set) lazy var zoomMeeting = ZoomMeetingController(feeds: zoomFeeds)
     /// Nguồn bắt hình của máy: cửa sổ, ứng dụng, màn hình (TZ.4).
     let captureSources = CaptureSourcesController()
     /// Camera ảo cho Zoom, Meet, Teams (TZ.2).
@@ -372,6 +374,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Ghi mọi thứ xuống đĩa và dừng đầu ra (khi thoát).
     func shutdown() async {
+        zoomMeeting.shutdown()
         await captureSources.stop()
         logger.info("Thoát Hệ thống: ghi thư viện và nhật ký buổi nhóm")
         await library?.flush()
