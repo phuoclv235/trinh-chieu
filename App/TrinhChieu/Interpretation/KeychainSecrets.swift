@@ -1,23 +1,89 @@
 import Foundation
 import LiveCaption
 import Security
+import Synchronization
+import os
 
-/// Khoá API của dịch vụ phiên dịch trong Keychain của máy (mục mật khẩu chung, dịch vụ ``service``). Khoá không bao
-/// giờ ghi ra tệp, nhật ký hay thông báo lỗi.
+/// Khoá API của dịch vụ phiên dịch, Zoom, Trợ lý soạn trong Keychain của máy (mục mật khẩu chung, dịch vụ
+/// ``service``). Khoá không bao giờ ghi ra tệp, nhật ký hay thông báo lỗi.
+///
+/// Độ bền (Phuoc gặp ở bản 0.9.2): đọc một mục Keychain có thể khiến macOS hiện hộp hỏi quyền, và lời gọi
+/// `SecItemCopyMatching` đứng chờ tới khi có người bấm. Vì vậy mọi lần đọc chạy ở luồng nền, có thời hạn
+/// ``readTimeout``; quá hạn thì trả `nil` cho phần đang cần khoá (Zoom, phiên dịch báo lỗi nhẹ như khi thiếu khoá)
+/// và bật ``waitingForPermission`` để thanh cảnh báo nhắc bạn bấm Cho phép. Lần đọc đứng chờ vẫn chạy tiếp ở nền;
+/// khi có kết quả, Hệ thống nhớ lại để lần sau không phải hỏi nữa. Luồng chính không bao giờ gọi Keychain để đọc.
 struct KeychainSecrets: SecretProviding {
     static let service = "TrinhChieu.interpretation"
     /// Nơi bản thử SpeechProbe (TP.0) lưu khoá; dùng lại khi chưa đặt khoá trong Hệ thống.
     static let probeService = "trinhchieu-probe"
+    /// Thời hạn chờ một lần đọc. Đủ cho Keychain bình thường (vài mili giây), đủ ngắn để không ai tưởng app treo.
+    static let readTimeout: Duration = .seconds(4)
 
     func secret(named name: String) async -> String? {
-        Self.read(name)
+        await Self.value(name)
     }
 
-    static func read(_ name: String) -> String? {
-        read(name, service: service) ?? read(name, service: probeService)
+    /// Giá trị khoá `name`, đọc ở nền có thời hạn. `nil` khi không có khoá hoặc Keychain chưa trả lời kịp.
+    static func value(_ name: String, timeout: Duration = readTimeout) async -> String? {
+        if let known = store.withLock({ $0.known[name] }) { return known }
+        return await vault.read(name, timeout: timeout)
     }
 
-    private static func read(_ name: String, service: String) -> String? {
+    /// Khoá đã biết, không chạm Keychain (dùng được trên luồng chính). `nil` khi chưa đọc lần nào hoặc không có khoá.
+    static func cachedValue(_ name: String) -> String? {
+        store.withLock { $0.known[name] ?? nil }
+    }
+
+    /// Tên mọi khoá đã lưu dưới ``service`` (dùng khi xuất cấu hình, TC.1). Không đọc giá trị; chạy ở nền có thời hạn.
+    static func storedNames() async -> [String] {
+        await KeychainVault.inBackground(timeout: readTimeout, fallback: []) { blockingStoredNames() }
+    }
+
+    /// Lưu `value`; chuỗi rỗng thì xoá khoá. `true` khi thành công. Chỉ ghi vào mục của chính Hệ thống (``service``),
+    /// loại mục macOS không hỏi quyền; khoá đã ghi được nhớ luôn nên lần đọc sau không chạm Keychain.
+    @discardableResult static func write(_ name: String, value: String) -> Bool {
+        let base: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+            kSecAttrAccount as String: name,
+        ]
+        SecItemDelete(base as CFDictionary)
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            store.withLock { $0.known[name] = .some(nil) }
+            return true
+        }
+        var item = base
+        item[kSecValueData as String] = Data(trimmed.utf8)
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let saved = SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+        store.withLock { $0.known[name] = saved ? .some(trimmed) : nil }
+        return saved
+    }
+
+    /// `true` khi có lần đọc quá hạn mà chưa xong (thường là macOS đang chờ bạn bấm hộp hỏi quyền Keychain).
+    static var waitingForPermission: Bool { store.withLock { !$0.slow.isEmpty } }
+
+    /// Gọi trên luồng chính mỗi khi ``waitingForPermission`` đổi. Gán một lần lúc mở app.
+    nonisolated(unsafe) static var onWaitingChange: (@MainActor @Sendable (Bool) -> Void)?
+
+    // MARK: - Bên trong
+
+    struct Store {
+        /// Kết quả đã biết: `.some(nil)` là Hệ thống vừa tự xoá khoá đó.
+        var known: [String: String?] = [:]
+        /// Tên khoá có lần đọc quá hạn mà chưa xong.
+        var slow: Set<String> = []
+    }
+
+    static let store = Mutex(Store())
+    private static let vault = KeychainVault()
+
+    /// Đọc thật, CHẶN luồng đang gọi (có thể tới khi người dùng bấm hộp hỏi quyền). Chỉ gọi ở luồng nền.
+    fileprivate static func blockingRead(_ name: String) -> String? {
+        blockingRead(name, service: service) ?? blockingRead(name, service: probeService)
+    }
+
+    private static func blockingRead(_ name: String, service: String) -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
             kSecAttrAccount as String: name, kSecReturnData as String: true,
@@ -31,8 +97,7 @@ struct KeychainSecrets: SecretProviding {
         return value.isEmpty ? nil : value
     }
 
-    /// Tên mọi khoá đã lưu dưới ``service`` (dùng khi xuất cấu hình, TC.1). Không đọc giá trị.
-    static func storedNames() -> [String] {
+    private static func blockingStoredNames() -> [String] {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
             kSecReturnAttributes as String: true, kSecMatchLimit as String: kSecMatchLimitAll,
@@ -43,19 +108,135 @@ struct KeychainSecrets: SecretProviding {
         else { return [] }
         return items.compactMap { $0[kSecAttrAccount as String] as? String }
     }
+}
 
-    /// Lưu `value`; chuỗi rỗng thì xoá khoá. `true` khi thành công.
-    @discardableResult static func write(_ name: String, value: String) -> Bool {
-        let base: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
-            kSecAttrAccount as String: name,
-        ]
-        SecItemDelete(base as CFDictionary)
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return true }
-        var item = base
-        item[kSecValueData as String] = Data(trimmed.utf8)
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+/// Chạy lời gọi Keychain ở hàng đợi nền, mỗi khoá chỉ một lần đọc dở cùng lúc (đọc đứng chờ hộp hỏi quyền thì người
+/// gọi sau chờ chung, không mở thêm hộp). Thời hạn hẹn bằng GCD để không phụ thuộc luồng Swift Concurrency.
+final class KeychainVault: Sendable {
+    private let queue = DispatchQueue(label: "app.trinhchieu.keychain", qos: .userInitiated, attributes: .concurrent)
+    private let pending = Mutex<[String: KeychainPendingRead]>([:])
+    private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "Keychain")
+
+    func read(_ name: String, timeout: Duration) async -> String? {
+        let (read, isNew) = pending.withLock { table -> (KeychainPendingRead, Bool) in
+            if let existing = table[name] { return (existing, false) }
+            let created = KeychainPendingRead()
+            table[name] = created
+            return (created, true)
+        }
+        if isNew {
+            queue.async { [pending, logger] in
+                let value = KeychainSecrets.blockingRead(name)
+                let wasSlow = KeychainSecrets.store.withLock { store -> Bool in
+                    // Chỉ nhớ khoá có thật: thiếu khoá (hoặc bị từ chối) thì lần sau đọc lại, để khoá thêm sau vẫn nhận.
+                    if let value { store.known[name] = .some(value) }
+                    return store.slow.remove(name) != nil
+                }
+                pending.withLock { _ = $0.removeValue(forKey: name) }
+                read.finish(value)
+                if wasSlow {
+                    logger.notice("Keychain đã trả lời sau khi quá hạn")
+                    KeychainSecrets.notifyWaitingChange()
+                }
+            }
+        }
+        return await read.wait(timeout: timeout, queue: queue) {
+            let becameSlow = KeychainSecrets.store.withLock { store -> Bool in
+                guard store.known[name] == nil else { return false }
+                return store.slow.insert(name).inserted
+            }
+            if becameSlow {
+                Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "Keychain")
+                    .warning("Đọc Keychain quá hạn (có thể macOS đang hỏi quyền)")
+                KeychainSecrets.notifyWaitingChange()
+            }
+        }
+    }
+
+    /// Chạy `work` ở nền; quá `timeout` thì trả `fallback` (việc vẫn chạy nốt ở nền, kết quả bỏ).
+    static func inBackground<T: Sendable>(
+        timeout: Duration, fallback: T, _ work: @escaping @Sendable () -> T
+    ) async -> T {
+        let once = KeychainOnce<T>()
+        return await withCheckedContinuation { continuation in
+            once.set(continuation)
+            DispatchQueue.global(qos: .userInitiated).async { once.resume(work()) }
+            DispatchQueue.global().asyncAfter(deadline: .now() + timeout.gcdSeconds) { once.resume(fallback) }
+        }
+    }
+}
+
+extension KeychainSecrets {
+    fileprivate static func notifyWaitingChange() {
+        let waiting = waitingForPermission
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated { onWaitingChange?(waiting) }
+        }
+    }
+}
+
+/// Một lần đọc dở: nhiều người chờ chung một kết quả, mỗi người có thời hạn riêng.
+final class KeychainPendingRead: Sendable {
+    private struct State {
+        var value: String??
+        var waiters: [KeychainOnce<String?>] = []
+    }
+    private let state = Mutex(State())
+
+    func finish(_ value: String?) {
+        let waiters = state.withLock { state -> [KeychainOnce<String?>] in
+            state.value = .some(value)
+            defer { state.waiters = [] }
+            return state.waiters
+        }
+        for waiter in waiters { waiter.resume(value) }
+    }
+
+    func wait(timeout: Duration, queue: DispatchQueue, onTimeout: @escaping @Sendable () -> Void) async -> String? {
+        let once = KeychainOnce<String?>()
+        return await withCheckedContinuation { continuation in
+            once.set(continuation)
+            let ready = state.withLock { state -> String?? in
+                if let value = state.value { return .some(value) }
+                state.waiters.append(once)
+                return nil
+            }
+            if let ready {
+                once.resume(ready)
+                return
+            }
+            queue.asyncAfter(deadline: .now() + timeout.gcdSeconds) {
+                if once.resume(nil) { onTimeout() }
+            }
+        }
+    }
+}
+
+/// Continuation chỉ được tiếp tục một lần, ai tới trước thắng (kết quả thật hoặc hết hạn).
+final class KeychainOnce<T: Sendable>: Sendable {
+    private let continuation = Mutex<CheckedContinuation<T, Never>?>(nil)
+
+    func set(_ value: CheckedContinuation<T, Never>) {
+        continuation.withLock { $0 = value }
+    }
+
+    /// `true` khi lần gọi này là lần tiếp tục continuation.
+    @discardableResult func resume(_ value: T) -> Bool {
+        guard
+            let taken = continuation.withLock({ current -> CheckedContinuation<T, Never>? in
+                defer { current = nil }
+                return current
+            })
+        else { return false }
+        taken.resume(returning: value)
+        return true
+    }
+}
+
+extension Duration {
+    /// Số giây dạng `Double` (cho hẹn giờ GCD).
+    fileprivate var gcdSeconds: Double {
+        let parts = components
+        return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
     }
 }

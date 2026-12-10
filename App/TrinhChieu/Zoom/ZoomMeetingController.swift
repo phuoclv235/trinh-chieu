@@ -74,13 +74,14 @@ import os
         self.stage = stage ?? ZoomStageSource(feeds: feeds)
         self.defaults = defaults
         self.book = Self.loadBook(defaults)
-        self.hasCredentials = Self.storedCredentials
+        // Không đọc Keychain trên luồng chính (macOS có thể hỏi quyền và chặn tới khi có người bấm): đọc ở nền.
+        self.hasCredentials = Self.cachedCredentials
         self.makeClient =
             makeClient ?? {
                 ZoomBridgeClient(
                     feedHub: feeds, audioSink: audio, makeConnection: ZoomBridgeClient.serviceConnection
                 ) {
-                    ZoomMeetingController.token()
+                    await ZoomMeetingController.token()
                 }
             }
         if let data = defaults.data(forKey: Self.stageMotionKey),
@@ -90,6 +91,7 @@ import os
         }
         director.setMotion(stageMotion, at: self.stage.now())
         self.stage.setCornerFraction(stageMotion.corner.fraction)
+        Task { [weak self] in await self?.refreshCredentials() }
     }
 
     static let stageMotionKey = "zoom.stage.motion"
@@ -132,8 +134,17 @@ import os
     /// Người dự thật (không tính các người dự "Oneway Studio" của Hệ thống).
     var guests: [ZoomParticipant] { roster.participants.filter { !$0.isSelf } }
 
-    static var storedCredentials: Bool {
-        KeychainSecrets.read(ZoomJWT.clientIDKey) != nil && KeychainSecrets.read(ZoomJWT.clientSecretKey) != nil
+    /// Khoá ứng dụng Zoom đã biết trong bộ nhớ (không chạm Keychain).
+    static var cachedCredentials: Bool {
+        KeychainSecrets.cachedValue(ZoomJWT.clientIDKey) != nil
+            && KeychainSecrets.cachedValue(ZoomJWT.clientSecretKey) != nil
+    }
+
+    /// Đọc lại khoá ứng dụng Zoom ở nền (có thời hạn) rồi cập nhật ``hasCredentials``.
+    func refreshCredentials() async {
+        let id = await KeychainSecrets.value(ZoomJWT.clientIDKey)
+        let secret = await KeychainSecrets.value(ZoomJWT.clientSecretKey)
+        hasCredentials = id != nil && secret != nil
     }
 
     /// Lưu khoá ứng dụng Zoom (Client ID, Client Secret) vào Keychain. `false` khi Keychain từ chối.
@@ -141,7 +152,7 @@ import os
         let saved =
             KeychainSecrets.write(ZoomJWT.clientIDKey, value: clientID)
             && KeychainSecrets.write(ZoomJWT.clientSecretKey, value: clientSecret)
-        hasCredentials = Self.storedCredentials
+        hasCredentials = Self.cachedCredentials
         return saved
     }
 
@@ -175,7 +186,17 @@ import os
 
     /// Vào phòng đã lưu (mật khẩu đọc từ Keychain). Đang trong phòng khác thì rời trước.
     func join(_ room: ZoomRoom) {
-        let passcode = room.hasPasscode ? (KeychainSecrets.read(room.passcodeKey) ?? "") : ""
+        guard room.hasPasscode else {
+            enter(room, passcode: "")
+            return
+        }
+        Task { [weak self] in
+            let passcode = await KeychainSecrets.value(room.passcodeKey) ?? ""
+            self?.enter(room, passcode: passcode)
+        }
+    }
+
+    private func enter(_ room: ZoomRoom, passcode: String) {
         start(room, passcode: passcode)
         book.markJoined(room.id, at: Date())
         persist()
@@ -383,10 +404,10 @@ import os
         return ZoomRoomBook()
     }
 
-    private static func token() -> String? {
+    private static func token() async -> String? {
         if let preset = ProcessInfo.processInfo.environment["ZOOM_BRIDGE_JWT"], !preset.isEmpty { return preset }
-        guard let id = KeychainSecrets.read(ZoomJWT.clientIDKey),
-            let secret = KeychainSecrets.read(ZoomJWT.clientSecretKey)
+        guard let id = await KeychainSecrets.value(ZoomJWT.clientIDKey),
+            let secret = await KeychainSecrets.value(ZoomJWT.clientSecretKey)
         else { return nil }
         return ZoomJWT.make(clientID: id, clientSecret: secret)
     }

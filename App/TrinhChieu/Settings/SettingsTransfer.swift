@@ -48,7 +48,7 @@ struct SettingsTransferCommands: Commands {
     }
 
     private func runExport() async {
-        let entries = currentEntries()
+        let entries = await currentEntries()
         guard let password = await askNewPassword() else { return }
         let panel = NSSavePanel()
         panel.title = "Xuất cấu hình"
@@ -114,7 +114,7 @@ struct SettingsTransferCommands: Commands {
             }
         }
         guard let opened else { return }
-        let current = currentEntries()
+        let current = await currentEntries()
         let preview = ImportPreview(bundle: opened.bundle, current: current, known: knownIDs(opened.bundle))
         guard preview.groups.contains(where: preview.hasEffect(in:)) else {
             await inform("Không có gì để nhập", "Cấu hình trong tệp giống hệt máy này.")
@@ -221,11 +221,11 @@ struct SettingsTransferCommands: Commands {
 
     /// Cấu hình đang có trên máy. Không gồm phần gắn với máy (màn gán vai, thư mục thư viện, thiết bị âm thanh, vị
     /// trí cửa sổ).
-    private func currentEntries() -> [SettingsEntry] {
+    private func currentEntries() async -> [SettingsEntry] {
         var entries: [SettingsEntry] = []
-        let names = Set(KeychainSecrets.storedNames()).union(Self.knownKeyTitles.keys).sorted()
+        let names = Set(await KeychainSecrets.storedNames()).union(Self.knownKeyTitles.keys).sorted()
         for name in names {
-            guard let value = KeychainSecrets.read(name) else { continue }
+            guard let value = await KeychainSecrets.value(name) else { continue }
             entries.append(
                 SettingsEntry(
                     id: ID.secretPrefix + name, group: .apiKeys, title: Self.knownKeyTitles[name] ?? "Khoá \(name)",

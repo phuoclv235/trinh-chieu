@@ -18,8 +18,8 @@ import IOSurface
         let presetJWT = ProcessInfo.processInfo.environment["ZOOM_BRIDGE_JWT"]
         let bridge = ZoomBridgeClient(feedHub: feeds, makeConnection: ZoomBridgeClient.serviceConnection) {
             if let presetJWT, !presetJWT.isEmpty { return presetJWT }
-            guard let id = KeychainSecrets.read(ZoomJWT.clientIDKey),
-                let secret = KeychainSecrets.read(ZoomJWT.clientSecretKey)
+            guard let id = await KeychainSecrets.value(ZoomJWT.clientIDKey),
+                let secret = await KeychainSecrets.value(ZoomJWT.clientSecretKey)
             else { return nil }
             return ZoomJWT.make(clientID: id, clientSecret: secret)
         }

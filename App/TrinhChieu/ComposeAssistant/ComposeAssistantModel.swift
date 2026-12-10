@@ -127,7 +127,7 @@ import Observation
     /// Đọc Keychain ở nền.
     func refreshKey() {
         Task { [weak self] in
-            let present = await Task.detached(priority: .utility) { KeychainSecrets.read("anthropic") != nil }.value
+            let present = await KeychainSecrets.value("anthropic") != nil
             self?.hasAIKey = present
         }
     }
