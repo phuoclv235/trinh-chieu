@@ -107,7 +107,8 @@ struct InterpretationSettingsTests {
             mode: .interleaved, sameLanguagePolicy: .hide, autoRest: false, holdSeconds: 2.5,
             scriptureTranslations: [.vietnamese: "vi1925", .english: "kjv"],
             translationModel: ClaudeTranslatorConfiguration.sonnet,
-            stabilizer: DraftStabilizer.Limits(stableFor: 0.8), useSlideContext: false)
+            stabilizer: DraftStabilizer.Limits(stableFor: 0.8), useSlideContext: false, suggestScripture: false,
+            suggestQuotes: false)
         let decoded = InterpretationSettings.decoded(from: settings.encoded())
         #expect(decoded == settings)
         #expect(InterpretationSettings.decoded(from: InterpretationSettings().encoded()) == InterpretationSettings())
@@ -173,5 +174,15 @@ struct InterpretationSettingsTests {
         #expect(!InterpretationSettings(useSlideContext: false).configuration().useSlideContext)
         // Tệp lưu trước TP.8 không có trường này: bật như mặc định.
         #expect(InterpretationSettings.decoded(from: Data(#"{"autoRest":false}"#.utf8)).useSlideContext)
+    }
+
+    @Test("Gợi ý câu (TA.1): tệp cũ không có trường thì bật; trường sai kiểu thì về mặc định")
+    func suggestionFlags() {
+        let old = InterpretationSettings.decoded(from: Data(#"{"autoRest":false}"#.utf8))
+        #expect(old.suggestScripture && old.suggestQuotes)
+        let off = InterpretationSettings.decoded(from: Data(#"{"suggestScripture":false,"suggestQuotes":"không"}"#.utf8))
+        #expect(!off.suggestScripture)
+        #expect(off.suggestQuotes)
+        #expect(off.autoRest)
     }
 }
