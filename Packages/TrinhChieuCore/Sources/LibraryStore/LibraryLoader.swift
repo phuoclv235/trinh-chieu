@@ -13,6 +13,7 @@ enum LibraryLoader {
         var macros: [UUID: Macro] = [:]
         var mediaPlaylists: [UUID: MediaPlaylist] = [:]
         var quickBoard = QuickBoard()
+        var stagePresets = StagePresetBook()
         var media: [MediaID: MediaAssetInfo] = [:]
         var fingerprints: [String: FileFingerprint] = [:]
         var problems: [LoadProblem] = []
@@ -103,6 +104,7 @@ enum LibraryLoader {
         }
         try loadLibraryInfo(into: &snapshot, layout: layout, configuration: configuration)
         loadQuickBoard(into: &snapshot, layout: layout, configuration: configuration)
+        loadStagePresets(into: &snapshot, layout: layout, configuration: configuration)
         if convertsGroups {
             convertMediaGroups(into: &snapshot, layout: layout, configuration: configuration)
         }
@@ -385,6 +387,50 @@ enum LibraryLoader {
             var problem = DocumentDecoding.problem(for: error, relativePath: path, at: now)
             let reason = problem.kind == .newerSchema ? "do phiên bản Hệ thống mới hơn tạo" : "không đọc được"
             problem.message = "Bảng bấm nhanh (\(path)) \(reason) nên Hệ thống dùng bảng trống."
+            if let data = try? Data(contentsOf: url), let name = try? writeBackup(of: data, for: url, now: now) {
+                problem.message += " Bản trên đĩa được giữ ở \(name)."
+            }
+            configuration.log.log(.warning, problem.message, category: "LibraryStore")
+            return .failure(problem)
+        }
+    }
+
+    // MARK: - stage-presets.json
+
+    /// Bố cục sân khấu đã lưu (TZ.10). Chưa có tệp: sổ rỗng, không tạo tệp. Tệp hỏng, cụt, 0 byte, định dạng mới hơn:
+    /// sổ rỗng, giữ bản trên đĩa dưới tên `.bak` (lần lưu sau mới ghi đè), báo trong ``LibraryStore/loadProblems``.
+    private static func loadStagePresets(
+        into snapshot: inout Snapshot, layout: LibraryLayout, configuration: LibraryStoreConfiguration
+    ) {
+        let path = LibraryLayout.stagePresetsFileName
+        guard FileManager.default.fileExists(atPath: layout.url(path).path) else { return }
+        switch readStagePresets(path, layout: layout, configuration: configuration) {
+        case .success(let book, let fingerprint):
+            snapshot.stagePresets = book
+            snapshot.fingerprints[path] = fingerprint
+        case .failure(let problem):
+            snapshot.problems.append(problem)
+        }
+    }
+
+    enum StagePresetsRead: Sendable {
+        case success(StagePresetBook, FileFingerprint)
+        case failure(LoadProblem)
+    }
+
+    /// Đọc `stage-presets.json`; bố cục hỏng bị bỏ từng cái (giải mã khoan dung). Lỗi cả tệp: giữ bản `.bak`.
+    static func readStagePresets(_ path: String, layout: LibraryLayout, configuration: LibraryStoreConfiguration)
+        -> StagePresetsRead
+    {
+        let url = layout.url(path)
+        let now = configuration.now()
+        do {
+            let loaded = try readFile(StagePresetBook.self, path, .stagePresets, layout, configuration)
+            return .success(loaded.value, loaded.fingerprint)
+        } catch {
+            var problem = DocumentDecoding.problem(for: error, relativePath: path, at: now)
+            let reason = problem.kind == .newerSchema ? "do phiên bản Hệ thống mới hơn tạo" : "không đọc được"
+            problem.message = "Bố cục sân khấu đã lưu (\(path)) \(reason) nên Hệ thống dùng danh sách trống."
             if let data = try? Data(contentsOf: url), let name = try? writeBackup(of: data, for: url, now: now) {
                 problem.message += " Bản trên đĩa được giữ ở \(name)."
             }

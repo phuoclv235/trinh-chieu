@@ -22,6 +22,7 @@ TrinhChieu/
   macros/<uuid>.json           Mỗi Thao tác nhanh một tệp, xem mục 14
   quick-board.json             Bảng bấm nhanh, xem mục 15
   media-playlists/<uuid>.json  Mỗi danh sách phát của khung Media một tệp, xem mục 17
+  stage-presets.json           Bố cục sân khấu Zoom đã lưu, xem mục 19
   .cache/index.sqlite          Chỉ mục tìm kiếm; xoá được, tự dựng lại
   .cache/thumbs/               Ảnh thu nhỏ; xoá được
   .cache/drafts/<uuid>.json    Bản nháp của bộ trình chiếu đang sửa khi đang lên màn (T1.14a); xoá được
@@ -521,3 +522,28 @@ Tệp do "Xuất cấu hình…" tạo, không nằm trong thư viện. Lõi: `P
 - **Không xuất** phần gắn với máy: màn gán vai, thư mục thư viện, thiết bị âm thanh, vị trí cửa sổ, cảnh đầu ra theo màn.
 - **Khi nhập:** bảng chữ (bối cảnh buổi nhóm theo chương trình) gộp vào bảng đang có, tệp thắng; mẫu chữ gộp theo tên. Trước khi ghi, cấu hình hiện tại được xuất (cùng mật khẩu) vào `~/Library/Application Support/TrinhChieu/Sao lưu cấu hình/`.
 - Tăng `version` phần đầu khi đổi cách mã hoá; tăng `version` thân khi đổi nghĩa một mục cũ. Thêm mục mới không cần tăng.
+
+## 19. Bố cục sân khấu đã lưu (`stage-presets.json`)
+
+Từ TZ.10. **Tệp mới ở gốc thư viện, không tăng `schemaVersion`, không có bước chuyển đổi.** Thư viện chưa có tệp thì danh sách trống và Hệ thống không tạo tệp cho tới khi bạn lưu bố cục đầu tiên. Ghi nguyên tử, hoãn 1 giây như tài liệu khác.
+
+```json
+{ "schemaVersion": 1,
+  "presets": [ { "id": "UUID", "name": "Phỏng vấn", "layout": "sideBySide", "stripEdge": "bottom",
+                 "order": ["Mục sư An", "Bình"], "hidden": [], "spotlit": ["Mục sư An", "Bình"],
+                 "hidesNoVideo": false, "followsSpeaker": false } ] }
+```
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `layout` | `grid` (Lưới), `spotlight` (Tiêu điểm), `spotlightStrip` (Tiêu điểm kèm dải), `sideBySide` (Cạnh nhau), `shareWithSpeaker` (Chia sẻ kèm người nói) |
+| `stripEdge` | Cạnh của dải nhỏ: `bottom`, `right`, `top` |
+| `order`, `hidden`, `spotlit` | **Tên hiện** của người dự (mã người dự đổi mỗi lần vào phòng). Tối đa 200 tên; `spotlit` tối đa 4 |
+| `hidesNoVideo`, `followsSpeaker` | Ẩn người tắt camera; tiêu điểm tự theo người nói |
+
+- Gọi bố cục: người có tên trong bố cục mà chưa vào phòng thì giữ chỗ, vào sau về đúng chỗ và đúng ẩn hiện. Đang khoá sân khấu thì người mới vào không hiện.
+- Tên bố cục: tối đa 80 ký tự, rỗng thành "Bố cục sân khấu", trùng thì thêm số ("Phỏng vấn 2"). Tối đa 50 bố cục.
+- Đọc khoan dung: bố cục thiếu `id` hoặc sai kiểu bị bỏ từng cái; mã trùng giữ bố cục đầu; `layout` lạ (do bản mới hơn thêm) về Lưới; danh sách tên sai kiểu thành rỗng.
+- Tệp hỏng, cụt, 0 byte, hay do phiên bản Hệ thống mới hơn tạo: danh sách trống, báo trong danh sách vấn đề của thư viện, bản trên đĩa được giữ ở `stage-presets.json.bak` (đã có thì `stage-presets.json.<thời điểm>.bak`); tệp gốc chỉ bị thay khi bạn lưu.
+- Tệp đổi ngoài Hệ thống (iCloud Drive, Dropbox) thì nạp lại; khi còn thay đổi chưa ghi thì giữ bản của bạn và ghi bản trên đĩa thành `stage-presets.conflict-<thời điểm>.json`.
+- Là của thư viện: không đi theo gói mang đi, không vào chỉ mục tìm kiếm.

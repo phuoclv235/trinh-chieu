@@ -25,6 +25,8 @@ import Observation
     public internal(set) var mediaPlaylists: [UUID: MediaPlaylist]
     /// Bảng bấm nhanh của thư viện (`quick-board.json`, TD.7). Chưa có tệp hoặc tệp hỏng: bảng rỗng.
     public internal(set) var quickBoard: QuickBoard
+    /// Bố cục sân khấu đã lưu (`stage-presets.json`, TZ.10). Chưa có tệp hoặc tệp hỏng: danh sách trống.
+    public internal(set) var stagePresets: StagePresetBook
     public internal(set) var media: [MediaID: MediaAssetInfo]
     /// Tệp hỏng, tệp từ phiên bản mới hơn, xung đột đồng bộ, lỗi ghi. Hiện trên giao diện.
     public internal(set) var loadProblems: [LoadProblem]
@@ -61,6 +63,9 @@ import Observation
     /// Bảng bấm nhanh có thay đổi chưa ghi.
     @ObservationIgnored var quickBoardDirty = false
     @ObservationIgnored var quickBoardWrite: Task<Void, Never>?
+    /// Bố cục sân khấu có thay đổi chưa ghi.
+    @ObservationIgnored var stagePresetsDirty = false
+    @ObservationIgnored var stagePresetsWrite: Task<Void, Never>?
 
     private init(
         layout: LibraryLayout, snapshot: LibraryLoader.Snapshot, index: LibraryIndex, fileWatcher: any FileWatching,
@@ -80,6 +85,7 @@ import Observation
         self.macros = snapshot.macros
         self.mediaPlaylists = snapshot.mediaPlaylists
         self.quickBoard = snapshot.quickBoard
+        self.stagePresets = snapshot.stagePresets
         self.media = snapshot.media
         self.loadProblems = snapshot.problems
         self.fingerprints = snapshot.fingerprints
@@ -192,6 +198,7 @@ import Observation
             writeNow(key)
         }
         writeQuickBoardNow()
+        writeStagePresetsNow()
         writeServiceLogNow()
         while let (id, task) = inFlightWrites.first {
             await task.value

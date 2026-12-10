@@ -18,6 +18,8 @@ public enum DocumentKind: String, Sendable, Hashable, Codable, CaseIterable {
     case mediaPlaylist
     /// Bảng bấm nhanh (`quick-board.json` ở gốc thư viện, TD.7).
     case quickBoard
+    /// Bố cục sân khấu đã lưu (`stage-presets.json` ở gốc thư viện, TZ.10).
+    case stagePresets
 }
 
 /// Chuyển đổi tài liệu từ định dạng cũ sang định dạng hiện tại.
