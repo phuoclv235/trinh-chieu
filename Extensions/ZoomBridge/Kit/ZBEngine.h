@@ -9,8 +9,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)initWithEventSink:(void (^)(NSData *event))sink;
 /// Khung mới của một luồng: `surfaces` khác nil khi bể IOSurface của luồng đổi. Gọi trên luồng của SDK.
 @property(nonatomic, copy, nullable) void (^frameSink)(NSString *key, NSInteger index, NSArray<IOSurface *> *_Nullable surfaces);
-/// Một lệnh JSON (`configure`, `join`, `leave`, `subscribe`).
+/// Một lệnh JSON (`configure`, `join`, `leave`, `subscribe`, `send`).
 - (void)handleCommand:(NSData *)command;
+/// Một khung hình gửi lên phòng (TZ.14), BGRA. Gọi từ hàng đợi của XPC; đổi màu và gửi trên hàng đợi riêng.
+- (void)pushFrame:(IOSurface *)surface;
 /// Ứng dụng đã mất (XPC đứt): rời phòng ngay, không để người dự ma.
 - (void)shutdown;
 @end
@@ -20,6 +22,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)openWithReply:(void (^)(NSData *event))reply;
 - (void)send:(NSData *)command;
 - (void)pingWithReply:(void (^)(void))reply;
+- (void)pushFrame:(IOSurface *)surface;
 @end
 
 /// Trùng bộ chọn với `ZoomBridgeEventsXPC`.
