@@ -279,6 +279,9 @@ public enum ComposeApply {
 
 /// Chạy một việc đồng bộ ở nền với thời hạn (TA.2 mục 6 điểm 1). Hết hạn thì trả `nil` ngay; việc vẫn chạy tới xong
 /// ở nền (lõi có giới hạn đầu vào nên luôn xong), kết quả muộn bị bỏ.
+///
+/// Việc và đồng hồ chạy trên hàng đợi GCD, không chiếm luồng của bể luồng Swift Concurrency: bể bận (nhiều việc nặng
+/// cùng lúc) thì thời hạn vẫn đúng giờ.
 public enum ComposeDeadline {
     public static func run<Value: Sendable>(
         seconds: Double, _ work: @escaping @Sendable () -> Value
@@ -286,9 +289,8 @@ public enum ComposeDeadline {
         let once = ResumeOnce<Value>()
         return await withCheckedContinuation { (continuation: CheckedContinuation<Value?, Never>) in
             once.set(continuation)
-            Task.detached(priority: .userInitiated) { once.resume(work()) }
-            Task.detached {
-                try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+            DispatchQueue.global(qos: .userInitiated).async { once.resume(work()) }
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + max(0, seconds)) {
                 once.resume(nil)
             }
         }

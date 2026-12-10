@@ -129,8 +129,8 @@ struct ComposeWorkbenchTests {
     func deadline() async {
         let quick = await ComposeDeadline.run(seconds: 5) { 42 }
         #expect(quick == 42)
-        let slow = await ComposeDeadline.run(seconds: 0.05) { () -> Int in
-            Thread.sleep(forTimeInterval: 0.5)
+        let slow = await ComposeDeadline.run(seconds: 0.1) { () -> Int in
+            Thread.sleep(forTimeInterval: 3)
             return 1
         }
         #expect(slow == nil)
