@@ -299,7 +299,7 @@ Theo `plans/giai-doan-1b/TA.1-goi-y-cau-kinh-thanh.md` mục 5. Tệp `live.html
 - **Chỉ nghe để gợi ý câu:** công tắc trong khối Phiên dịch khi phiên dịch Tắt; bật thì trạng thái ghi "Chỉ nghe để gợi ý", đèn gửi tiếng sáng, chú thích nói rõ tiếng vẫn được gửi đi để nhận dạng, không dịch, không có phụ đề.
 - Lệch đặc tả: nhãn thẻ rút gọn cho vừa cột 288 điểm ("Nghe địa chỉ", "Nói tiếp", "Chưa chắc"); câu đầy đủ "Nghe được địa chỉ…", "Nghe đọc nguyên văn…" nằm ở chú giải khi rê chuột. Không thêm màu, cỡ chữ, bo góc mới.
 
-## TZ.8 + TZ.12 Zoom trong app và Bảng Sân khấu (mẫu, chờ Phuoc duyệt)
+## TZ.8 + TZ.12 Zoom trong app và Bảng Sân khấu (mẫu, Phuoc duyệt theo khuyến nghị 2026-12-10)
 
 Theo `plans/giai-doan-1b/TZ.8-TZ.12-giao-som.md`. Tệp `zoom-stage.html`; ảnh `zoom-stage-*-toi.png`. Trang mẫu chỉ vẽ ô Zoom, khung Đầu ra chính và vùng giữa của bố trí B; các ô khác để mờ. Nhãn "Đợt 1", "Đợt 2" chỉ có trong mẫu.
 
