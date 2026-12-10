@@ -132,6 +132,12 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         guard phase == .starting, engine == nil, !Self.isRunningTests else { return }
         applyAppearance()
         startDiagnostics()
+        KeychainSecrets.onWaitingChange = { [weak self] waiting in
+            guard let self else { return }
+            self.warnings.keychainWaiting = waiting
+            // Hộp hỏi quyền vừa được bấm: đọc lại khoá Zoom để nút Zoom thôi báo "Thiết lập".
+            if !waiting { Task { await self.zoomMeeting.refreshCredentials() } }
+        }
         do {
             zoomSource.configure(
                 settings: { [weak self] in self?.settings.value.zoomSource ?? ZoomSourceSettings() },

@@ -24,6 +24,8 @@ struct AppWarning: Identifiable, Equatable {
         case diagnostics
         /// Thiết bị âm thanh đã chọn bị rút (TR.6 PR 2): Hệ thống giữ im lặng.
         case audioDeviceMissing
+        /// Đọc Keychain quá hạn: macOS có thể đang chờ bạn bấm hộp hỏi quyền (khoá Zoom, phiên dịch, Trợ lý soạn).
+        case keychainWaiting
     }
 
     enum Remedy: Equatable {
@@ -56,6 +58,9 @@ struct AppWarning: Identifiable, Equatable {
 
     /// Lời báo khi không dò được câu đọc nguyên văn (TA.1); `nil` là không có sự cố.
     var scriptureQuoteProblem: String?
+
+    /// Có lần đọc Keychain đang chờ quá hạn (thường là hộp hỏi quyền của macOS chưa ai bấm).
+    var keychainWaiting = false
 
     /// Lời báo sự cố của nhật ký sự cố cục bộ (TR.4) và thư mục chẩn đoán; `nil` là không có. Lời mới thay lời cũ.
     private(set) var diagnosticNotice: (message: String, folder: URL)?
@@ -159,6 +164,14 @@ struct AppWarning: Identifiable, Equatable {
             result.append(
                 AppWarning(id: .diagnostics, message: notice.message, remedy: .openDiagnostics(notice.folder)))
         }
+        if keychainWaiting {
+            result.append(
+                AppWarning(
+                    id: .keychainWaiting,
+                    message: "macOS đang hỏi quyền đọc khoá trong Keychain. Zoom, phiên dịch tạm chờ; "
+                        + "bấm Luôn cho phép trong hộp hỏi để chạy tiếp.",
+                    remedy: nil))
+        }
         if let problem = scriptureQuoteProblem {
             result.append(AppWarning(id: .scriptureQuotes, message: problem, remedy: nil))
         }
@@ -198,6 +211,8 @@ struct AppWarning: Identifiable, Equatable {
             diagnosticNotice = nil
         case .audioDeviceMissing:
             audioDeviceMissing = nil
+        case .keychainWaiting:
+            keychainWaiting = false
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:
             dismissedOutputs.insert(warning.id)
         }
