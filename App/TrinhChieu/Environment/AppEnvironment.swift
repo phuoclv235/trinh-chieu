@@ -35,6 +35,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let outputs = OutputRouter()
     /// Nguồn Zoom: chụp cửa sổ Zoom làm nguồn vào (TZ.3).
     let zoomSource = ZoomSourceController()
+    /// Khung hình Zoom nhận riêng qua Cầu nối (TZ.7), cùng vào Hub Nguồn vào với chụp cửa sổ.
+    let zoomFeeds = ZoomFeedHub()
+    /// Nguồn bắt hình của máy: cửa sổ, ứng dụng, màn hình (TZ.4).
+    let captureSources = CaptureSourcesController()
     /// Camera ảo cho Zoom, Meet, Teams (TZ.2).
     let virtualCamera = VirtualCameraController()
     let warnings = WarningCenter()
@@ -111,6 +115,16 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             zoomSource.configure(
                 settings: { [weak self] in self?.settings.value.zoomSource ?? ZoomSourceSettings() },
                 save: { [weak self] in self?.settings.value.zoomSource = $0 })
+            zoomFeeds.register(in: zoomSource.hub)
+            captureSources.start(
+                hub: zoomSource.hub,
+                load: { [weak self] in self?.settings.value.inputSources ?? InputSourceList() },
+                save: { [weak self] in self?.settings.value.inputSources = $0 },
+                onListChange: { [weak self] list in
+                    guard let self, let content = self.content else { return }
+                    Self.syncInputRefs(list, into: content)
+                    self.show?.send(.contentDidChange(ids: []))
+                })
             let engine = try RenderEngine(mediaLocator: mediaLocator, inputs: zoomSource.hub)
             engine.setAudioOutputDevice(settings.value.audioOutputDeviceID)
             audioPlayer.setDevice(settings.value.audioOutputDeviceID)
@@ -140,7 +154,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 at: url, fileWatcher: FSEventsWatcher(), configuration: LibraryStoreConfiguration(log: log))
             let bible = BibleStore(directory: url.appendingPathComponent("bibles", isDirectory: true))
             let content = LibraryProvider(store: store, log: log)
+            Self.syncInputRefs(captureSources.list, into: content)
             let sink = AppSceneSink(engine: engine)
+            sink.onScenes = { [weak self] program, broadcast, preview in
+                self?.captureSources.updateDemand(program: program, broadcast: broadcast, preview: preview)
+            }
             let clock = SystemShowClock()
             let journal = self.journal ?? Self.makeJournal()
             self.journal = journal
@@ -354,6 +372,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Ghi mọi thứ xuống đĩa và dừng đầu ra (khi thoát).
     func shutdown() async {
+        await captureSources.stop()
         logger.info("Thoát Hệ thống: ghi thư viện và nhật ký buổi nhóm")
         await library?.flush()
         await closeLibrary()
@@ -491,5 +510,44 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         let parts = folded.split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }
         let code = parts.joined(separator: "-")
         return code.isEmpty ? "ban-dich" : String(code.prefix(40))
+    }
+
+    // MARK: - Nguồn bắt hình (TZ.4)
+
+    /// Đặt vùng cắt của mọi Nguồn bắt hình vào nguồn nội dung; nguồn đã xoá thì bỏ (Nguồn Zoom giữ nguyên).
+    static func syncInputRefs(_ list: InputSourceList, into content: LibraryProvider) {
+        for id in content.inputs.keys where id.rawValue.hasPrefix("capture-") && list[id] == nil {
+            content.inputs[id] = nil
+        }
+        for source in list.sources {
+            content.inputs[source.id] = source.ref
+        }
+    }
+
+    /// Đưa một Nguồn bắt hình lên Nền, hoặc bỏ xuống khi đang ở Nền.
+    func toggleCaptureSource(_ id: InputSourceID) {
+        guard let show else { return }
+        if show.state.pinnedInput?.id == id {
+            show.send(.setInputLive(id, false))
+        } else if let content, captureSources.list[id] != nil {
+            Self.syncInputRefs(captureSources.list, into: content)
+            show.send(.setInputLive(id, true))
+        }
+    }
+
+    /// Lưu hộp thiết lập; nguồn đang ở Nền thì ghim lại để vùng cắt mới có hiệu lực ngay.
+    func saveCaptureSource(_ source: InputSource) {
+        captureSources.commitEditing(source)
+        if show?.state.pinnedInput?.id == source.id, captureSources.list[source.id] != nil {
+            show?.send(.setInputLive(source.id, true))
+        }
+    }
+
+    /// Xoá một nguồn: đang ở Nền thì bỏ xuống trước.
+    func removeCaptureSource(_ id: InputSourceID) {
+        if show?.state.pinnedInput?.id == id {
+            show?.send(.setInputLive(id, false))
+        }
+        captureSources.remove(id)
     }
 }

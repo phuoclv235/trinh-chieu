@@ -55,6 +55,7 @@ targets:
           - TrinhChieu-Signed.entitlements
       - path: Resources
       - path: ../Extensions/VirtualCamera/Shared
+      - path: ../Extensions/ZoomBridge/Shared
     settings:
       base:
         PRODUCT_NAME: TrinhChieu
@@ -63,6 +64,9 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
     dependencies:
       - target: TrinhChieuCamera
+        embed: true
+        codeSign: true
+      - target: TrinhChieuZoomBridge
         embed: true
         codeSign: true
       - package: TrinhChieuCore
@@ -107,6 +111,26 @@ targets:
         CODE_SIGN_ENTITLEMENTS: ../Extensions/VirtualCamera/VirtualCamera.entitlements
         GENERATE_INFOPLIST_FILE: NO
         ENABLE_APP_SANDBOX: YES
+        SKIP_INSTALL: YES
+
+  # Cầu nối Zoom (TZ.7): dịch vụ XPC nhỏ, không liên kết ZoomSDK. Kiểm chữ ký ZoomBridgeHost.app (thành phần tải riêng,
+  # dựng bằng scripts/dung-zoom-bridge-kit.sh) cùng Team ID rồi chuyển tiến trình sang nó.
+  TrinhChieuZoomBridge:
+    type: xpc-service
+    platform: macOS
+    sources:
+      - path: ../Extensions/ZoomBridge/Service
+        excludes:
+          - Info.plist
+          - ZoomBridge.entitlements
+      - path: ../Extensions/ZoomBridge/Shared
+    settings:
+      base:
+        PRODUCT_NAME: $(TC_APP_BUNDLE_ID).ZoomBridge
+        PRODUCT_BUNDLE_IDENTIFIER: $(TC_APP_BUNDLE_ID).ZoomBridge
+        INFOPLIST_FILE: ../Extensions/ZoomBridge/Service/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ../Extensions/ZoomBridge/Service/ZoomBridge.entitlements
+        GENERATE_INFOPLIST_FILE: NO
         SKIP_INSTALL: YES
 
   TrinhChieuTests:

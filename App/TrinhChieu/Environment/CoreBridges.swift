@@ -52,6 +52,9 @@ final class LibraryMediaLocator: MediaLocator {
     private let engine: RenderEngine
     /// Cảnh xem trước mới nhất (khi tập dượt, khác với cảnh trên đầu ra).
     private(set) var latestPreview: ScenePublication?
+    /// Cảnh đầu ra chính, Cửa sổ phát và xem trước mới nhất: chọn Nguồn bắt hình cần chụp (TZ.4).
+    var onScenes: ((RenderScene?, RenderScene?, RenderScene?) -> Void)?
+    private var latestOutput: ScenePublication?
 
     init(engine: RenderEngine) {
         self.engine = engine
@@ -61,6 +64,8 @@ final class LibraryMediaLocator: MediaLocator {
         engine.setScene(publication.program, for: .program)
         engine.setScene(publication.broadcast, for: .broadcast)
         engine.setScene(publication.stage, for: .stage)
+        latestOutput = publication
+        onScenes?(publication.program, publication.broadcast, latestPreview?.program)
     }
 
     /// Bản xem trước vẽ cảnh này, kể cả khi tập dượt hay đóng băng (đầu ra giữ hình cũ, xem trước đi theo thao tác).
@@ -70,6 +75,7 @@ final class LibraryMediaLocator: MediaLocator {
         engine.setPreviewScene(publication.stage, for: .stage)
         // Ô Zoom nấc "Gửi đi" (T1.20): bản xem trước của Cửa sổ phát. Lớp xem trước chỉ dựng khi ô này mở lần đầu.
         engine.setPreviewScene(publication.broadcast, for: .broadcast)
+        onScenes?(latestOutput?.program, latestOutput?.broadcast, publication.program)
     }
 }
 

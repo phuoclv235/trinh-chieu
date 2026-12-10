@@ -45,6 +45,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var broadcastWindow: BroadcastWindowSettings
     /// Nguồn Zoom: vùng cắt, cửa sổ đã chọn (TZ.3).
     var zoomSource: ZoomSourceSettings
+    /// Nguồn bắt hình của máy này (TZ.4): cửa sổ, ứng dụng, màn hình. Không đi theo thư viện.
+    var inputSources: InputSourceList
     /// Cảnh bạn bỏ tick ở dải Cảnh của chế độ Trực tiếp. Lưu cảnh ẩn (không lưu cảnh hiện) để cảnh mới tạo tự hiện.
     var hiddenStripLooks: Set<UUID>
 
@@ -68,6 +70,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.outputCanvases = outputCanvases
         self.broadcastWindow = broadcastWindow
         self.zoomSource = zoomSource
+        self.inputSources = InputSourceList()
         self.bilingualTranslation = nil
         self.textTemplates = []
         self.hiddenStripLooks = []
@@ -92,6 +95,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         outputCanvases = field(.outputCanvases, defaults.outputCanvases)
         broadcastWindow = field(.broadcastWindow, defaults.broadcastWindow)
         zoomSource = field(.zoomSource, defaults.zoomSource)
+        inputSources = field(.inputSources, defaults.inputSources)
         bilingualTranslation = field(.bilingualTranslation, defaults.bilingualTranslation)
         textTemplates = field(.textTemplates, defaults.textTemplates)
         hiddenStripLooks = field(.hiddenStripLooks, defaults.hiddenStripLooks)

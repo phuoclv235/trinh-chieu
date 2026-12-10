@@ -1,0 +1,34 @@
+// Bộ máy Cầu nối Zoom (TZ.7) và giao thức XPC phía thành phần ZoomBridgeHost.app. Mọi lời gọi chạy trên luồng chính.
+#import <Foundation/Foundation.h>
+#import <IOSurface/IOSurfaceObjC.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+@protocol ZBEngine <NSObject>
+/// `sink` nhận từng sự kiện JSON (xem ZoomBridgeWire.swift); gọi trên luồng chính.
+- (instancetype)initWithEventSink:(void (^)(NSData *event))sink;
+/// Khung mới của một luồng: `surfaces` khác nil khi bể IOSurface của luồng đổi. Gọi trên luồng của SDK.
+@property(nonatomic, copy, nullable) void (^frameSink)(NSString *key, NSInteger index, NSArray<IOSurface *> *_Nullable surfaces);
+/// Một lệnh JSON (`configure`, `join`, `leave`, `subscribe`).
+- (void)handleCommand:(NSData *)command;
+/// Ứng dụng đã mất (XPC đứt): rời phòng ngay, không để người dự ma.
+- (void)shutdown;
+@end
+
+/// Trùng bộ chọn với `ZoomBridgeServiceXPC` (Shared/ZoomBridgeXPC.swift), phía ứng dụng.
+@protocol TCZoomBridgeService
+- (void)openWithReply:(void (^)(NSData *event))reply;
+- (void)send:(NSData *)command;
+- (void)pingWithReply:(void (^)(void))reply;
+@end
+
+/// Trùng bộ chọn với `ZoomBridgeEventsXPC`.
+@protocol TCZoomBridgeEvents
+- (void)receive:(NSData *)event;
+- (void)frame:(NSString *)key index:(NSInteger)index surfaces:(nullable NSArray<IOSurface *> *)surfaces;
+@end
+
+@interface ZBEngine : NSObject <ZBEngine>
+@end
+
+NS_ASSUME_NONNULL_END

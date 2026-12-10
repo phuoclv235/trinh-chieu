@@ -179,49 +179,12 @@ struct ZoomCropEditor: View {
     let back: () -> Void
     @State private var crop: UnitRect = .full
     @State private var lockRatio = true
-    @State private var dragStart: UnitRect?
-
-    private enum Edge {
-        case top, bottom, left, right
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Zoom source crop").font(Typography.blockTitle).foregroundStyle(Palette.text)
             Text("Drag the four edges to remove Zoom's buttons. Set it once; the app remembers for later services.")
                 .font(Typography.caption).foregroundStyle(Palette.text2)
-            GeometryReader { proxy in
-                let size = proxy.size
-                let rect = CGRect(
-                    x: crop.x * size.width, y: crop.y * size.height, width: crop.width * size.width,
-                    height: crop.height * size.height)
-                ZStack(alignment: .topLeading) {
-                    Rectangle().fill(Color.black)
-                    if let image {
-                        Image(decorative: image, scale: 1).resizable().frame(width: size.width, height: size.height)
-                    }
-                    Path { path in
-                        path.addRect(CGRect(origin: .zero, size: size))
-                        path.addRect(rect)
-                    }
-                    .fill(Color.black.opacity(0.62), style: FillStyle(eoFill: true))
-                    Rectangle().strokeBorder(Palette.accent, lineWidth: 2)
-                        .frame(width: rect.width, height: rect.height)
-                        .offset(x: rect.minX, y: rect.minY)
-                    handle(.top, at: CGPoint(x: rect.midX, y: rect.minY), size: size)
-                    handle(.bottom, at: CGPoint(x: rect.midX, y: rect.maxY), size: size)
-                    handle(.left, at: CGPoint(x: rect.minX, y: rect.midY), size: size)
-                    handle(.right, at: CGPoint(x: rect.maxX, y: rect.midY), size: size)
-                    Text(verbatim: label)
-                        .font(Typography.numberSmall).foregroundStyle(.white)
-                        .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(RoundedRectangle(cornerRadius: 4).fill(Color.black.opacity(0.6)))
-                        .offset(x: rect.minX + 8, y: rect.minY + 8)
-                }
-            }
-            .aspectRatio(16 / 10, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusLarge))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(Palette.lineStrong, lineWidth: 1))
+            CropCanvas(image: image, crop: $crop, lockRatio: lockRatio, label: label)
             HStack(spacing: 8) {
                 Button("Remove Zoom's top and bottom bars") { crop = ZoomSourceSettings.zoomBarsCrop }
                     .buttonStyle(ControlButtonStyle(small: true))
@@ -251,46 +214,6 @@ struct ZoomCropEditor: View {
             Int(((1 - crop.y - crop.height) * 100).rounded()))
     }
 
-    private func handle(_ edge: Edge, at point: CGPoint, size: CGSize) -> some View {
-        RoundedRectangle(cornerRadius: 3)
-            .fill(Palette.accent)
-            .frame(width: 12, height: 12)
-            .contentShape(Rectangle().inset(by: -8))
-            .offset(x: point.x - 6, y: point.y - 6)
-            .gesture(
-                DragGesture()
-                    .onChanged { value in
-                        let start = dragStart ?? crop
-                        if dragStart == nil { dragStart = crop }
-                        crop = Self.drag(
-                            start, edge: edge, dx: value.translation.width / size.width,
-                            dy: value.translation.height / size.height)
-                    }
-                    .onEnded { _ in
-                        dragStart = nil
-                        if lockRatio, let image {
-                            crop = Self.lockTo16by9(crop, imageSize: CGSize(width: image.width, height: image.height))
-                        }
-                    }
-            )
-            .accessibilityHidden(true)
-    }
-
-    /// Kéo một cạnh, giữ vùng cắt tối thiểu 10% mỗi chiều và trong 0...1.
-    private static func drag(_ start: UnitRect, edge: Edge, dx: Double, dy: Double) -> UnitRect {
-        var minX = start.x
-        var minY = start.y
-        var maxX = start.x + start.width
-        var maxY = start.y + start.height
-        switch edge {
-        case .top: minY = min(max(0, minY + dy), maxY - 0.1)
-        case .bottom: maxY = max(min(1, maxY + dy), minY + 0.1)
-        case .left: minX = min(max(0, minX + dx), maxX - 0.1)
-        case .right: maxX = max(min(1, maxX + dx), minX + 0.1)
-        }
-        return UnitRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
-    }
-
     /// Thu vùng cắt về đúng 16:9 (theo điểm ảnh của ảnh nguồn), giữ tâm, không vượt khung.
     nonisolated static func lockTo16by9(_ crop: UnitRect, imageSize: CGSize) -> UnitRect {
         guard imageSize.width > 0, imageSize.height > 0 else { return crop }
@@ -311,5 +234,103 @@ struct ZoomCropEditor: View {
         return UnitRect(
             x: x / imageSize.width, y: y / imageSize.height, width: newWidth / imageSize.width,
             height: newHeight / imageSize.height)
+    }
+}
+
+/// Ảnh nguồn với vùng cắt kéo bốn cạnh (dùng chung cho Nguồn Zoom và Nguồn bắt hình). Toạ độ chuẩn hoá 0...1.
+struct CropCanvas: View {
+    let image: CGImage?
+    @Binding var crop: UnitRect
+    /// Khoá 16:9 khi thả cạnh.
+    var lockRatio = false
+    var label: String?
+    @State private var dragStart: UnitRect?
+
+    private enum Edge {
+        case top, bottom, left, right
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            let rect = CGRect(
+                x: crop.x * size.width, y: crop.y * size.height, width: crop.width * size.width,
+                height: crop.height * size.height)
+            ZStack(alignment: .topLeading) {
+                Rectangle().fill(Color.black)
+                if let image {
+                    Image(decorative: image, scale: 1).resizable().frame(width: size.width, height: size.height)
+                }
+                Path { path in
+                    path.addRect(CGRect(origin: .zero, size: size))
+                    path.addRect(rect)
+                }
+                .fill(Color.black.opacity(0.62), style: FillStyle(eoFill: true))
+                Rectangle().strokeBorder(Palette.accent, lineWidth: 2)
+                    .frame(width: rect.width, height: rect.height)
+                    .offset(x: rect.minX, y: rect.minY)
+                handle(.top, at: CGPoint(x: rect.midX, y: rect.minY), size: size)
+                handle(.bottom, at: CGPoint(x: rect.midX, y: rect.maxY), size: size)
+                handle(.left, at: CGPoint(x: rect.minX, y: rect.midY), size: size)
+                handle(.right, at: CGPoint(x: rect.maxX, y: rect.midY), size: size)
+                if let label {
+                    Text(verbatim: label)
+                        .font(Typography.numberSmall).foregroundStyle(.white)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(RoundedRectangle(cornerRadius: 4).fill(Color.black.opacity(0.6)))
+                        .offset(x: rect.minX + 8, y: rect.minY + 8)
+                }
+            }
+        }
+        .aspectRatio(aspect, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusLarge))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(Palette.lineStrong, lineWidth: 1))
+    }
+
+    /// Theo tỉ lệ ảnh nguồn (16:10 khi chưa có ảnh), để vùng cắt khớp đúng điểm ảnh.
+    private var aspect: CGFloat {
+        guard let image, image.width > 0, image.height > 0 else { return 16 / 10 }
+        return CGFloat(image.width) / CGFloat(image.height)
+    }
+
+    private func handle(_ edge: Edge, at point: CGPoint, size: CGSize) -> some View {
+        RoundedRectangle(cornerRadius: 3)
+            .fill(Palette.accent)
+            .frame(width: 12, height: 12)
+            .contentShape(Rectangle().inset(by: -8))
+            .offset(x: point.x - 6, y: point.y - 6)
+            .gesture(
+                DragGesture()
+                    .onChanged { value in
+                        let start = dragStart ?? crop
+                        if dragStart == nil { dragStart = crop }
+                        crop = Self.drag(
+                            start, edge: edge, dx: value.translation.width / size.width,
+                            dy: value.translation.height / size.height)
+                    }
+                    .onEnded { _ in
+                        dragStart = nil
+                        if lockRatio, let image {
+                            crop = ZoomCropEditor.lockTo16by9(
+                                crop, imageSize: CGSize(width: image.width, height: image.height))
+                        }
+                    }
+            )
+            .accessibilityHidden(true)
+    }
+
+    /// Kéo một cạnh, giữ vùng cắt tối thiểu 10% mỗi chiều và trong 0...1.
+    private static func drag(_ start: UnitRect, edge: Edge, dx: Double, dy: Double) -> UnitRect {
+        var minX = start.x
+        var minY = start.y
+        var maxX = start.x + start.width
+        var maxY = start.y + start.height
+        switch edge {
+        case .top: minY = min(max(0, minY + dy), maxY - 0.1)
+        case .bottom: maxY = max(min(1, maxY + dy), minY + 0.1)
+        case .left: minX = min(max(0, minX + dx), maxX - 0.1)
+        case .right: maxX = max(min(1, maxX + dx), minX + 0.1)
+        }
+        return UnitRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
     }
 }

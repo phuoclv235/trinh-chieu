@@ -107,10 +107,10 @@ struct MediaPanel: View {
         case .all:
             QuickBoardRow()
             Hairline().padding(.vertical, 4)
-            sectionTitle
+            if filter != .inputs { sectionTitle }
             mediaContent(emptyTitle: "No media yet", emptyMessage: "Media you import into the library appears here.")
         case .playlist:
-            sectionTitle
+            if filter != .inputs { sectionTitle }
             mediaContent(
                 emptyTitle: "Danh sách trống",
                 emptyMessage: "Kéo media vào dòng danh sách bên trái, hoặc bấm Nhập… khi đang chọn danh sách này.")
@@ -289,9 +289,7 @@ struct MediaPanel: View {
     }
 
     private var inputsGrid: some View {
-        LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 14) {
-            ZoomSourceCard()
-        }
+        InputSourcesSection(columns: Self.columns)
     }
 
     private func send(_ info: MediaAssetInfo, shift: Bool) {
@@ -910,7 +908,7 @@ struct MediaThumbnailView: View {
 }
 
 /// Thẻ Nguồn Zoom trong bộ lọc "Nguồn vào": bấm là bật, tắt (cùng việc với `F5`).
-private struct ZoomSourceCard: View {
+struct ZoomSourceCard: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var isHovered = false
 
