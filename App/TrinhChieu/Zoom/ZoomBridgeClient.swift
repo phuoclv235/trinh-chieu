@@ -13,8 +13,9 @@ import os
 @MainActor @Observable final class ZoomBridgeClient {
     struct Timing: Sendable {
         var pingInterval: Duration = .seconds(1)
-        /// Không trả lời ping quá lâu là treo.
-        var hangTimeout: Duration = .seconds(3)
+        /// Không trả lời ping quá lâu là treo. SDK Zoom có lúc giữ luồng chính vài giây ngay sau khi vào phòng (thử phòng thật
+        /// 2026-12-10: 4 lần trong 3 phút với hạn 3 giây); mở lại oan làm mất hình khoảng 15 giây.
+        var hangTimeout: Duration = .seconds(8)
         /// Mở cầu nối: kiểm chữ ký thành phần 600 MB mất vài giây, quá hạn này là treo.
         var openTimeout: Duration = .seconds(30)
         /// Mọi lời gọi tới Zoom có thời hạn.

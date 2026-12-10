@@ -30,9 +30,10 @@ struct StageBoard: View {
                 emptyState
             } else {
                 tools(meeting)
-                notice(meeting)
                 HStack(spacing: 0) {
+                    // Thanh báo nổi trên khung, không đẩy bố cục: hiện, ẩn lúc đang bấm không làm nút dưới tay nhảy chỗ.
                     canvas(meeting)
+                        .overlay(alignment: .top) { notice(meeting).background(Palette.bgPanel) }
                     Hairline(vertical: true)
                     StageBoardRail(query: $query, onRename: beginRename)
                         .frame(width: 280)
