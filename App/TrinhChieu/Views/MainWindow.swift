@@ -1,4 +1,5 @@
 import AppKit
+import CoreModel
 import SwiftUI
 
 /// Gốc của cửa sổ chính: khởi động, các trạng thái lỗi khi mở, rồi cửa sổ làm việc.
@@ -121,6 +122,13 @@ struct MainWindowView: View {
         )
     }
 
+    private var captureSetupBinding: Binding<InputSource?> {
+        Binding(
+            get: { environment.captureSources.editing },
+            set: { if $0 == nil { environment.captureSources.cancelEditing() } }
+        )
+    }
+
     var body: some View {
         let mode = WorkspaceMode(rawValue: modeRaw) ?? .live
         VStack(spacing: 0) {
@@ -154,6 +162,9 @@ struct MainWindowView: View {
         }
         .sheet(isPresented: zoomSetupBinding) {
             ZoomSourceSheet()
+        }
+        .sheet(item: captureSetupBinding) { source in
+            CaptureSourceSheet(initial: source)
         }
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
         .overlay {

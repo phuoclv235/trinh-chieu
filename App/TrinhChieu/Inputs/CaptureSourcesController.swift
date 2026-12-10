@@ -1,0 +1,367 @@
+import AppKit
+import CoreGraphics
+import CoreImage
+import CoreModel
+import Metal
+import Observation
+import RenderEngine
+import ScreenCaptureKit
+import os
+
+/// Nguồn bắt hình của máy này (TZ.4 PR 2b): danh sách lưu trong cài đặt, chạy chụp theo cảnh đang lên qua
+/// ``ScreenCaptureSupervisor``, thêm nguồn bằng bảng chọn của macOS, hình thu nhỏ cho thẻ trong khung Media.
+///
+/// Nguồn Zoom (`zoom-window`, TZ.3) giữ đường chụp riêng của ``ZoomSourceController`` và không tính vào giới hạn 2
+/// nguồn; luồng Zoom qua Cầu nối (`zoom-*`, TZ.7) cũng vậy.
+@MainActor @Observable final class CaptureSourcesController {
+    /// Thứ người dùng muốn thêm, theo ba mục của trình đơn "Thêm nguồn".
+    enum PickKind: Sendable {
+        case window
+        case application
+        case display
+    }
+
+    /// Danh sách nguồn (cài đặt ứng dụng).
+    private(set) var list = InputSourceList()
+    /// Trạng thái nguồn đang được cần (không có: nguồn không có trong cảnh nào).
+    private(set) var statuses: [InputSourceID: ScreenCaptureSupervisor.Status] = [:]
+    /// Nguồn cần mà vượt giới hạn 2 nguồn cùng lúc.
+    private(set) var denied: [InputSourceID] = []
+    /// Ảnh thu nhỏ từng nguồn: lúc thêm, và mỗi 0,2 giây khi đang chụp mà khung Media đang hiện bộ lọc Nguồn vào.
+    private(set) var thumbnails: [InputSourceID: CGImage] = [:]
+    /// Quyền Ghi màn hình (đọc lại mỗi lần cập nhật thẻ).
+    private(set) var hasPermission = CGPreflightScreenCaptureAccess()
+    /// Nguồn đang mở hộp thiết lập (nguồn mới vừa chọn, hoặc nguồn có sẵn).
+    var editing: InputSource?
+    /// Nguồn mới chưa lưu vào danh sách (bấm Huỷ thì bỏ).
+    private(set) var editingIsNew = false
+    /// Lời báo một dòng khi thêm nguồn không được (bảng chọn lỗi, đã đủ 12 nguồn).
+    var notice: String?
+
+    @ObservationIgnored private var supervisor: ScreenCaptureSupervisor?
+    @ObservationIgnored private var load: @MainActor () -> InputSourceList = { InputSourceList() }
+    @ObservationIgnored private var save: @MainActor (InputSourceList) -> Void = { _ in }
+    @ObservationIgnored private var onListChange: @MainActor (InputSourceList) -> Void = { _ in }
+    @ObservationIgnored private var picker: PickerObserver?
+    @ObservationIgnored private var thumbnailTask: Task<Void, Never>?
+    @ObservationIgnored private let ciContext = CIContext(options: [.cacheIntermediates: false])
+    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "CaptureSources")
+
+    /// Gắn đọc ghi cài đặt và Hub nguồn vào. Gọi một lần khi khởi động.
+    func start(
+        hub: InputFrameHub, load: @escaping @MainActor () -> InputSourceList,
+        save: @escaping @MainActor (InputSourceList) -> Void,
+        onListChange: @escaping @MainActor (InputSourceList) -> Void
+    ) {
+        guard supervisor == nil, let device = MTLCreateSystemDefaultDevice() else { return }
+        self.load = load
+        self.save = save
+        self.onListChange = onListChange
+        let supervisor = ScreenCaptureSupervisor(hub: hub, device: device)
+        supervisor.onStatusChange = { [weak self] id, status in
+            self?.statuses[id] = status
+            self?.hasPermission = CGPreflightScreenCaptureAccess()
+        }
+        self.supervisor = supervisor
+        list = load()
+        supervisor.sources = list
+        onListChange(list)
+    }
+
+    /// Chỉ cho test: đặt danh sách mà không chạy chụp.
+    func replaceListForTesting(_ list: InputSourceList) {
+        self.list = list
+    }
+
+    /// Dừng mọi luồng khi thoát.
+    func stop() async {
+        thumbnailTask?.cancel()
+        await supervisor?.stopAll()
+    }
+
+    // MARK: - Cảnh đang lên
+
+    /// Nguồn có trong cảnh đầu ra chính, Cửa sổ phát, rồi xem trước. Chỉ tính nguồn của danh sách này.
+    func updateDemand(program: RenderScene?, broadcast: RenderScene?, preview: RenderScene?) {
+        var ordered: [InputSourceID] = []
+        var seen: Set<InputSourceID> = []
+        for scene in [program, broadcast, preview] {
+            for id in InputDemand.inputs(in: scene) where seen.insert(id).inserted {
+                guard let source = list[id] else { continue }
+                if case .zoomFeed = source.kind { continue }
+                ordered.append(id)
+            }
+        }
+        let result = InputDemand.split(ordered, limit: InputDemand.defaultLimit)
+        if denied != result.denied { denied = result.denied }
+        supervisor?.setDemand(result.active)
+    }
+
+    // MARK: - Sửa danh sách
+
+    /// Lưu nguồn đang sửa (nguồn mới thì thêm vào cuối).
+    func commitEditing(_ source: InputSource) {
+        var next = list
+        guard next.upsert(source) else {
+            notice = "Đã đủ \(InputSourceList.maxSources) nguồn. Xoá bớt một nguồn để thêm nguồn mới."
+            return
+        }
+        editing = nil
+        editingIsNew = false
+        apply(next)
+    }
+
+    /// Mở hộp thiết lập cho nguồn có sẵn.
+    func edit(_ source: InputSource) {
+        editingIsNew = false
+        editing = source
+    }
+
+    func cancelEditing() {
+        if editingIsNew, let id = editing?.id { thumbnails[id] = nil }
+        editing = nil
+        editingIsNew = false
+    }
+
+    func remove(_ id: InputSourceID) {
+        var next = list
+        guard next.remove(id) else { return }
+        thumbnails[id] = nil
+        statuses[id] = nil
+        apply(next)
+    }
+
+    private func apply(_ next: InputSourceList) {
+        list = next
+        supervisor?.sources = next
+        save(next)
+        onListChange(next)
+    }
+
+    // MARK: - Thêm nguồn bằng bảng chọn của macOS
+
+    /// Mở bảng chọn của macOS. `replacing`: "Đổi cửa sổ…" giữ mã, tên, vùng cắt của nguồn cũ.
+    func pick(_ kind: PickKind, replacing: InputSource? = nil) {
+        notice = nil
+        if replacing == nil, list.sources.count >= InputSourceList.maxSources {
+            notice = "Đã đủ \(InputSourceList.maxSources) nguồn. Xoá bớt một nguồn để thêm nguồn mới."
+            return
+        }
+        guard #available(macOS 15.2, *) else {
+            notice = "Thêm nguồn cần macOS 15.2 trở lên."
+            return
+        }
+        let observer = PickerObserver { [weak self] result in
+            Task { @MainActor in self?.picked(result, kind: kind, replacing: replacing) }
+        }
+        picker = observer
+        observer.present(kind)
+    }
+
+    private func picked(_ result: PickerObserver.Result, kind: PickKind, replacing: InputSource?) {
+        picker = nil
+        switch result {
+        case .cancelled:
+            return
+        case .failed(let message):
+            logger.error("Bảng chọn lỗi: \(message, privacy: .public)")
+            hasPermission = CGPreflightScreenCaptureAccess()
+            notice = hasPermission ? "Không mở được bảng chọn của macOS. Bạn thử lại." : nil
+        case .chosen(let choice):
+            var source =
+                replacing
+                ?? InputSource(name: choice.name, kind: choice.kind)
+            if replacing != nil {
+                source.kind = choice.kind
+            }
+            if let image = choice.image { thumbnails[source.id] = image }
+            editingIsNew = replacing == nil
+            editing = source
+        }
+    }
+
+    // MARK: - Hình thu nhỏ
+
+    /// Khung Media đang hiện bộ lọc Nguồn vào: làm mới ảnh của nguồn đang chụp 5 lần mỗi giây.
+    func setThumbnailsVisible(_ visible: Bool, hub: InputFrameHub) {
+        thumbnailTask?.cancel()
+        thumbnailTask = nil
+        hasPermission = CGPreflightScreenCaptureAccess()
+        guard visible else { return }
+        thumbnailTask = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.refreshThumbnails(hub: hub)
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+        }
+    }
+
+    private func refreshThumbnails(hub: InputFrameHub) {
+        for (id, status) in statuses where status == .running {
+            guard let frame = hub.latestTexture(for: id, consumer: .program),
+                let image = CIImage(
+                    mtlTexture: frame.texture, options: [.colorSpace: CGColorSpace(name: CGColorSpace.sRGB) as Any])
+            else { continue }
+            // Texture Metal gốc ở trên cùng là dòng 0: lật dọc cho đúng chiều; thu về rộng 320 điểm ảnh.
+            let scale = 320 / max(image.extent.width, 1)
+            let flipped = image.transformed(
+                by: CGAffineTransform(scaleX: 1, y: -1).translatedBy(x: 0, y: -image.extent.height)
+            )
+            .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+            if let cg = ciContext.createCGImage(flipped, from: flipped.extent) {
+                thumbnails[id] = cg
+            }
+        }
+    }
+}
+
+extension InputDemand {
+    /// Cắt danh sách nguồn đã xếp ưu tiên theo giới hạn chụp cùng lúc.
+    static func split(_ ordered: [InputSourceID], limit: Int) -> (active: [InputSourceID], denied: [InputSourceID]) {
+        let count = min(max(0, limit), ordered.count)
+        return (Array(ordered.prefix(count)), Array(ordered.dropFirst(count)))
+    }
+}
+
+/// Bảng chọn của macOS (`SCContentSharingPicker`): người dùng chọn cửa sổ, ứng dụng hay màn hình bằng giao diện quen
+/// thuộc của Apple; kết quả đổi thành ``InputSource/Kind``. Mỗi lần mở một đối tượng, tự gỡ khi xong.
+private final class PickerObserver: NSObject, SCContentSharingPickerObserver, @unchecked Sendable {
+    struct Choice: @unchecked Sendable {
+        let kind: InputSource.Kind
+        let name: String
+        let image: CGImage?
+    }
+
+    enum Result: @unchecked Sendable {
+        case chosen(Choice)
+        case cancelled
+        case failed(String)
+    }
+
+    private let done: @Sendable (Result) -> Void
+    private var finished = false
+
+    init(done: @escaping @Sendable (Result) -> Void) {
+        self.done = done
+    }
+
+    @MainActor func present(_ kind: CaptureSourcesController.PickKind) {
+        let picker = SCContentSharingPicker.shared
+        var configuration = SCContentSharingPickerConfiguration()
+        switch kind {
+        case .window: configuration.allowedPickerModes = [.singleWindow]
+        case .application: configuration.allowedPickerModes = [.singleApplication]
+        case .display: configuration.allowedPickerModes = [.singleDisplay]
+        }
+        if let own = Bundle.main.bundleIdentifier {
+            configuration.excludedBundleIDs = [own]
+        }
+        configuration.allowsChangingSelectedContent = false
+        picker.defaultConfiguration = configuration
+        picker.add(self)
+        picker.isActive = true
+        switch kind {
+        case .window: picker.present(using: .window)
+        case .application: picker.present(using: .application)
+        case .display: picker.present(using: .display)
+        }
+    }
+
+    private func finish(_ result: Result) {
+        guard !finished else { return }
+        finished = true
+        DispatchQueue.main.async {
+            let picker = SCContentSharingPicker.shared
+            picker.remove(self)
+            picker.isActive = false
+        }
+        done(result)
+    }
+
+    func contentSharingPicker(_ picker: SCContentSharingPicker, didCancelFor stream: SCStream?) {
+        finish(.cancelled)
+    }
+
+    func contentSharingPickerStartDidFailWithError(_ error: any Error) {
+        finish(.failed(String(describing: error)))
+    }
+
+    func contentSharingPicker(
+        _ picker: SCContentSharingPicker, didUpdateWith filter: SCContentFilter, for stream: SCStream?
+    ) {
+        guard #available(macOS 15.2, *) else {
+            finish(.failed("macOS cũ"))
+            return
+        }
+        guard let choice = Self.choice(from: filter) else {
+            finish(.failed("Không nhận ra thứ đã chọn"))
+            return
+        }
+        // Ảnh đầu cho thẻ và khung cắt; lỗi chụp ảnh không chặn việc thêm nguồn.
+        let box = FilterBox(filter: filter)
+        Task {
+            let image = await Self.snapshot(box)
+            self.finish(.chosen(Choice(kind: choice.kind, name: choice.name, image: image)))
+        }
+    }
+
+    private struct FilterBox: @unchecked Sendable {
+        let filter: SCContentFilter
+    }
+
+    private struct ShotBox: @unchecked Sendable {
+        let filter: SCContentFilter
+        let configuration: SCStreamConfiguration
+    }
+
+    @available(macOS 15.2, *)
+    private static func choice(from filter: SCContentFilter) -> (kind: InputSource.Kind, name: String)? {
+        if let window = filter.includedWindows.first {
+            let bundleID = window.owningApplication?.bundleIdentifier ?? ""
+            let title = window.title ?? ""
+            let appName = window.owningApplication?.applicationName ?? ""
+            let size = PixelSize(width: Double(window.frame.width), height: Double(window.frame.height))
+            let name = title.isEmpty ? appName : title
+            return (.window(bundleID: bundleID, lastTitle: title, lastSize: size), name)
+        }
+        if let application = filter.includedApplications.first {
+            return (.application(bundleID: application.bundleIdentifier), application.applicationName)
+        }
+        if let display = filter.includedDisplays.first,
+            let uuid = CGDisplayCreateUUIDFromDisplayID(display.displayID)?.takeRetainedValue(),
+            let stableID = CFUUIDCreateString(nil, uuid) as String?
+        {
+            let screen = NSScreen.screens.first {
+                ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
+                    == display.displayID
+            }
+            return (.display(stableID: stableID), screen?.localizedName ?? "Màn hình")
+        }
+        return nil
+    }
+
+    /// Một ảnh rộng 960 điểm ảnh, thời hạn 3 giây.
+    private static func snapshot(_ box: FilterBox) async -> CGImage? {
+        let info = SCShareableContent.info(for: box.filter)
+        let size = info.contentRect.size
+        guard size.width > 0, size.height > 0 else { return nil }
+        let configuration = SCStreamConfiguration()
+        configuration.width = 960
+        configuration.height = max(2, Int(960 * size.height / size.width))
+        configuration.showsCursor = false
+        let shot = ShotBox(filter: box.filter, configuration: configuration)
+        return await withTaskGroup(of: CGImage?.self) { group in
+            group.addTask {
+                try? await SCScreenshotManager.captureImage(
+                    contentFilter: shot.filter, configuration: shot.configuration)
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(3))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+    }
+}
