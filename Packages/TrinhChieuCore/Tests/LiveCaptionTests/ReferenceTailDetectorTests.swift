@@ -22,9 +22,8 @@ import Testing
     var tails = ReferenceTailDetector()
     #expect(tails.detect(in: "turn to John", language: .english).isEmpty)
     #expect(tails.detect(in: "đoạn ba câu mười sáu", language: .vietnamese).isEmpty)
-    #expect(tails.detect(in: "chapter three verse sixteen", language: .english).map(\.reference.canonical) == [
-        "Giăng 3:16"
-    ])
+    let found = tails.detect(in: "chapter three verse sixteen", language: .english)
+    #expect(found.map(\.reference.canonical) == ["Giăng 3:16"])
 }
 
 @Test func tailResetForgets() {

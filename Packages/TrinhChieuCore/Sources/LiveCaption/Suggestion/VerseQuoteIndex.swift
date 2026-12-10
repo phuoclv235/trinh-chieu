@@ -161,8 +161,8 @@ public struct VerseQuoteIndex: Sendable {
 
     /// Bộ nhớ đang giữ (ước lượng), để test và cảnh báo.
     public var byteCount: Int {
-        let arrays = starts.count * 4 + words.count * 2 + pairKeys.count * 4 + pairStarts.count * 4
-            + pairVerses.count * 2
+        let index = starts.count * 4 + words.count * 2
+        let arrays = index + pairKeys.count * 4 + pairStarts.count * 4 + pairVerses.count * 2
         let entryBytes = entries.count * (MemoryLayout<Entry>.stride + 8)
         let vocabularyBytes = vocabulary.reduce(0) { $0 + $1.key.utf8.count + 40 }
         return arrays + entryBytes + vocabularyBytes

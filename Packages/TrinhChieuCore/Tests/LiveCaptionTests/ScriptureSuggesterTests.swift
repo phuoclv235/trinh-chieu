@@ -116,9 +116,10 @@ private typealias Fixture = SuggestionFixture
     var all: [ScriptureSuggestionEvent] = []
     for (part, time) in zip(stride(from: 0, to: words.count, by: 6), [0.0, 2.0, 4.0]) {
         let piece = words[part..<min(part + 6, words.count)].joined(separator: " ")
-        all += suggester.observe(SourceUnit(
+        let unit = SourceUnit(
             id: UUID(hashing: "doc-\(part)"), sequence: part, language: .vietnamese, text: piece, startTime: time,
-            endTime: time + 1.5, segmentIDs: []))
+            endTime: time + 1.5, segmentIDs: [])
+        all += suggester.observe(unit)
     }
     #expect(all.addedCanonicals == ["Giăng 3:16"])
     #expect(suggester.suggestions.map(\.reference.canonical) == ["Giăng 3:16"])
