@@ -33,8 +33,87 @@ struct AudioSettingsTab: View {
                     .frame(width: 280)
                 }
             }
+            SectionHeader(title: "Tiếng Zoom về")
+            SettingsGroup {
+                SettingsRow(
+                    title: "Thiết bị",
+                    detail: "Tiếng người dự trong phòng Zoom, chỉ phát khi Zoom đang trên LED. Chọn bàn trộn để khỏi cần dây 3.5."
+                ) {
+                    Picker(selection: zoomDevice) {
+                        Text(verbatim: "Theo thiết bị media").tag(String?.none)
+                        if let missing = missingZoomDevice {
+                            Text(verbatim: "\(missing) (đang không cắm)").tag(String?.some(missing))
+                        }
+                        ForEach(devices) { device in
+                            Text(verbatim: device.name).tag(String?.some(device.uniqueID))
+                        }
+                    } label: {
+                        Text(verbatim: "Thiết bị")
+                    }
+                    .labelsHidden()
+                    .frame(width: 280)
+                }
+                SettingsRow(
+                    title: "Kênh",
+                    detail: "Thiết bị nhiều kênh: chọn cặp kênh về bàn trộn (ví dụ Wing USB 5–6).",
+                    showsDivider: false
+                ) {
+                    Picker(selection: zoomChannel) {
+                        ForEach(Array(stride(from: 0, to: zoomChannelCount - 1, by: 2)), id: \.self) { first in
+                            Text(verbatim: "Kênh \(first + 1)–\(first + 2)").tag(first)
+                        }
+                    } label: {
+                        Text(verbatim: "Kênh")
+                    }
+                    .labelsHidden()
+                    .frame(width: 280)
+                }
+            }
         }
-        .onAppear { devices = AudioDevices.outputs() }
+        .onAppear {
+            devices = AudioDevices.outputs()
+            zoomRoute = environment.zoomAudio.route
+        }
+    }
+
+    @State private var zoomRoute: (deviceUID: String?, firstChannel: Int) = (nil, 0)
+
+    private var zoomDevice: Binding<String?> {
+        Binding(
+            get: { zoomRoute.deviceUID },
+            set: { uid in
+                devices = AudioDevices.outputs()
+                zoomRoute = (uid, 0)
+                environment.zoomAudio.setRoute(deviceUID: uid, firstChannel: 0)
+            }
+        )
+    }
+
+    private var zoomChannel: Binding<Int> {
+        Binding(
+            get: { zoomRoute.firstChannel },
+            set: { first in
+                zoomRoute.firstChannel = first
+                environment.zoomAudio.setRoute(deviceUID: zoomRoute.deviceUID, firstChannel: first)
+            }
+        )
+    }
+
+    /// Số kênh ra của thiết bị tiếng Zoom (riêng, hoặc của media, hoặc mặc định), tối thiểu 2.
+    private var zoomChannelCount: Int {
+        let uid = zoomRoute.deviceUID ?? environment.settings.value.audioOutputDeviceID
+        let count: Int
+        if let uid {
+            count = devices.first { $0.uniqueID == uid }?.channelCount ?? 0
+        } else {
+            count = AudioDevices.defaultOutputID().map(AudioDevices.outputChannelCount) ?? 2
+        }
+        return max(count, zoomRoute.firstChannel + 2, 2)
+    }
+
+    private var missingZoomDevice: String? {
+        guard let uid = zoomRoute.deviceUID else { return nil }
+        return devices.contains { $0.uniqueID == uid } ? nil : uid
     }
 
     private var selection: Binding<String?> {
