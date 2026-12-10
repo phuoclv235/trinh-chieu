@@ -433,6 +433,7 @@ struct ZoomCell: View {
                 SendBridgeRow()
             } else if environment.zoomMeeting.isInMeeting {
                 StageModeRow()
+                ZoomAudioRow()
             }
             HStack(spacing: 6) {
                 Button {
@@ -494,6 +495,31 @@ struct ZoomCell: View {
 /// Khung "Nhận về" khi đã vào phòng bằng Cầu nối (TZ.8 đợt 1a): hình người đang nói nhận qua SDK, đúng Nguồn vào
 /// `zoom-speaker` sẽ lên LED khi bấm F5. Chưa có hình thì hiện trạng thái phòng (đang vào, chờ quyền, lỗi).
 /// Hàng Lưới, Tiêu điểm, Người nói dưới khung Sân khấu (mẫu `zoom-stage.html`, trạng thái "dot1").
+/// Tiếng Zoom ra hội trường, độc lập với hình trên LED (Phuoc 2026-12-10): Theo hình, Bật, Tắt.
+private struct ZoomAudioRow: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        @Bindable var environment = environment
+        HStack(spacing: 6) {
+            Image(systemName: environment.zoomAudioMode == .off ? "speaker.slash" : "speaker.wave.2")
+                .font(.system(size: 11))
+                .foregroundStyle(Palette.text2)
+                .frame(width: 14)
+            Text(verbatim: "Tiếng").font(Typography.caption).foregroundStyle(Palette.text2)
+            SegmentedChoice(
+                options: ZoomAudioMode.allCases.map { .init(value: $0, title: $0.title) },
+                selection: $environment.zoomAudioMode,
+                accessibilityTitle: Text(verbatim: "Tiếng Zoom ra hội trường")
+            )
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: 290, alignment: .leading)
+        .frame(height: 22)
+        .help(Text(verbatim: "Tiếng người dự ra loa hội trường: theo hình Zoom trên LED, luôn bật hoặc tắt"))
+    }
+}
+
 private struct StageModeRow: View {
     @Environment(AppEnvironment.self) private var environment
     @AppStorage("live.stageBoard") private var showsStageBoard = false

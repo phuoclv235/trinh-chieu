@@ -29,6 +29,8 @@ final class ZoomBridgeFallbackService: NSObject, NSXPCListenerDelegate, ZoomBrid
 
     func pushFrame(_ surface: IOSurface) {}
 
+    func pushAudio(_ pcm: Data) {}
+
     func ping(reply: @escaping @Sendable () -> Void) {
         reply()
     }

@@ -209,6 +209,26 @@ struct MediaPinControllerTests {
         #expect(harness.state.layers[.background] == page)
     }
 
+    @Test("Sân khấu Zoom trên ảnh nền đang ghim: ảnh ở lại dưới Zoom, đổi trang không thay, gỡ Zoom thì ảnh trở lại")
+    func zoomStageKeepsPinnedMediaUnder() {
+        let harness = makeHarness()
+        let stage = InputRef(id: .zoomFeed(.stage))
+        harness.library.provider.inputs[.zoomFeed(.stage)] = stage
+        harness.controller.send(.goLive(harness.library.songSource, slideIndex: 0))
+        harness.controller.send(.setLayerMedia(.background, Self.photo))
+        let pinned = harness.state.layers[.background]
+
+        #expect(harness.controller.send(.setInputLive(.zoomFeed(.stage), true)) == .applied)
+        #expect(harness.state.layers[.background] == .input(stage))
+        #expect(harness.state.backgroundUnderInput == pinned)
+        harness.controller.send(.goLive(harness.library.songSource, slideIndex: 4))
+        #expect(harness.state.backgroundUnderInput == pinned)
+
+        #expect(harness.controller.send(.setInputLive(.zoomFeed(.stage), false)) == .applied)
+        #expect(harness.state.layers[.background] == pinned)
+        #expect(harness.state.pinnedInput == nil)
+    }
+
     @Test("Đang Đóng băng: trạng thái đổi, đầu ra giữ cảnh cũ, xem trước đổi")
     func pinWhileFrozen() throws {
         let harness = makeHarness()

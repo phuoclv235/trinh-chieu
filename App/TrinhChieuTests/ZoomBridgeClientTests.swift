@@ -391,6 +391,12 @@ private final class FakeService: NSObject, NSXPCListenerDelegate, ZoomBridgeServ
     func pushFrame(_ surface: IOSurface) {
         pushedFrames.increment()
     }
+
+    let pushedAudio = LockedCount()
+
+    func pushAudio(_ pcm: Data) {
+        pushedAudio.increment()
+    }
 }
 
 private final class LockedCount: @unchecked Sendable {
