@@ -35,6 +35,12 @@ const SHOTS = [
   { file: "settings-translation", name: "settings-translation-zoom", state: "zoom-ok", scroll: "#g-zoom" },
   { file: "settings-translation", name: "settings-translation-zoom-loi", state: "zoom-bad", scroll: "#g-zoom" },
   { file: "live", name: "live-phien-dich-dang-nghe", state: "tr-listening", scroll: "#tr-host" },
+  // TA.1 Gợi ý câu Kinh Thánh (mẫu PR 2): A dải trong tab Kinh Thánh (khuyến nghị), B dòng trong khối Phiên dịch
+  { file: "live", name: "live-goi-y-cau-a", state: "sg-strip" },
+  { file: "live", name: "live-goi-y-cau-xem-truoc", state: "sg-preview" },
+  { file: "live", name: "live-goi-y-cau-tab-khac", state: "sg-dot", sizes: [MAC[0]] },
+  { file: "live", name: "live-goi-y-cau-chi-nghe", state: "sg-listen", scroll: "#tr-host", sizes: [MAC[0], MAC[2]] },
+  { file: "live", name: "live-goi-y-cau-b", state: "sg-panel", scroll: "#tr-host" },
   // TD.7 Bảng bấm nhanh, TD.6 Vòng trước giờ nhóm (mẫu bổ sung vào live)
   { file: "live", name: "live-bam-nhanh-a", query: "layout=a" },
   { file: "live", name: "live-bam-nhanh-b", query: "layout=b", sizes: [MAC[0], MAC[1]] },
