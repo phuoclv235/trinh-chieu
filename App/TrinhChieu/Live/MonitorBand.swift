@@ -425,7 +425,9 @@ struct ZoomCell: View {
             }
             .frame(maxWidth: 290)
             .aspectRatio(16 / 9, contentMode: .fit)
-            if !showsSending, environment.zoomMeeting.isInMeeting {
+            if showsSending {
+                SendLookRow()
+            } else if environment.zoomMeeting.isInMeeting {
                 StageModeRow()
             }
             HStack(spacing: 6) {
@@ -513,6 +515,57 @@ private struct StageModeRow: View {
         }
         .frame(maxWidth: 290, alignment: .leading)
         .frame(height: 24)
+    }
+}
+
+/// Gửi đi: chọn hình gửi lên Zoom (Cửa sổ phát, camera ảo), riêng với LED. Hình gửi đi không bao giờ mang hình
+/// Zoom (lõi dựng riêng, bỏ mọi nguồn vào), nên Sân khấu Zoom trên LED không quay ngược vào Zoom.
+private struct SendLookRow: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    private static var quick: [SegmentedChoice<UUID>.Option] {
+        [
+            .init(value: OutputLook.fullScreenID, title: "Nền và chữ"),
+            .init(value: OutputLook.BuiltIn.backgroundOnly.id, title: "Chỉ nền"),
+        ]
+    }
+
+    var body: some View {
+        let current = environment.currentLookID(for: .broadcast)
+        let looks = environment.availableLooks(for: .broadcast)
+        let isQuick = Self.quick.contains { $0.value == current }
+        let otherName = isQuick ? nil : looks.first { $0.id == current }?.name
+        HStack(spacing: 6) {
+            SegmentedChoice(
+                options: Self.quick,
+                selection: Binding(
+                    get: { current },
+                    set: { environment.setOutputLook(.broadcast, lookID: $0) }),
+                accessibilityTitle: Text(verbatim: "Hình gửi lên Zoom")
+            )
+            Menu {
+                ForEach(looks, id: \.id) { look in
+                    Button {
+                        environment.setOutputLook(.broadcast, lookID: look.id)
+                    } label: {
+                        if look.id == current {
+                            Label(look.name, systemImage: "checkmark")
+                        } else {
+                            Text(verbatim: look.name)
+                        }
+                    }
+                }
+            } label: {
+                Text(verbatim: otherName ?? "Khác").lineLimit(1)
+            }
+            .menuStyle(.button)
+            .buttonStyle(ControlButtonStyle(kind: otherName == nil ? .standard : .primary, small: true))
+            .fixedSize()
+            .help(Text(verbatim: "Chọn bố cục khác cho hình gửi lên Zoom"))
+        }
+        .frame(maxWidth: 290, alignment: .leading)
+        .frame(height: 24)
+        .help(Text(verbatim: "Hình gửi lên Zoom riêng với LED, không bao giờ có hình Zoom"))
     }
 }
 

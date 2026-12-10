@@ -583,6 +583,8 @@ extension OutputLook {
         case captionBlock = "caption-block"
         /// Phụ đề là dải ở mép trên (không bị đầu người hay bục che), trang chiếu ở phần dưới.
         case captionsTop = "captions-top"
+        /// Chỉ nền của trang (và phụ đề khi bật), không chữ bài, không nguồn vào: thường dùng cho hình gửi lên Zoom.
+        case backgroundOnly = "background-only"
 
         public var id: UUID {
             UUID(hashing: "look:builtin:" + rawValue)
@@ -604,6 +606,8 @@ extension OutputLook {
                 return "Chữ nửa trên, phụ đề khung lớn"
             case .captionsTop:
                 return "Phụ đề trên, chữ dưới"
+            case .backgroundOnly:
+                return "Chỉ nền"
             }
         }
 
@@ -648,6 +652,8 @@ extension OutputLook {
                     (.background, .full), (.captions, UnitRect(x: 0.03, y: 0.03, width: 0.94, height: 0.2)),
                     (.slide, UnitRect(x: 0.03, y: 0.26, width: 0.94, height: 0.71)),
                 ]
+            case .backgroundOnly:
+                return [(.background, .full), (.captions, OutputLook.defaultCaptionFrame)]
             }
         }
 
