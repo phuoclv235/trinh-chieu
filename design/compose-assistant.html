@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trợ lý soạn · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["empty", "Chưa dán gì"], ["rules", "Bản nháp theo luật"], ["ai-running", "AI đang sắp"], ["ai-done", "AI đã sắp song ngữ"], ["ai-error", "Không gọi được AI"], ["edit", "Sửa một trang"], ["mixed", "Dán lẫn hai thứ tiếng"], ["plan", "Chương trình từ văn bản"]];</script>
+<script src="ui.js"></script>
+<style>
+/* TA.2 PR 2: Trợ lý soạn. Cửa sổ lớn riêng (không phải hộp thoại nhỏ): trái là lời gốc, phải là bản nháp
+   các trang đúng như trên màn LED. Hệ thống chỉ tạo bản nháp; bài hát chưa đổi cho tới khi bấm Áp dụng. */
+body { margin: 0; min-height: 100vh; background: var(--bg-window); display: flex; flex-direction: column; }
+.top { flex: none; display: flex; align-items: center; gap: var(--sp-3); height: 52px; padding: 0 var(--sp-4) 0 84px; border-bottom: 1px solid var(--line); background: var(--bg-panel); position: relative; }
+.top::before { content: ""; position: absolute; left: 16px; top: 20px; width: 52px; height: 12px; background: radial-gradient(circle at 6px 6px, #ff5f57 5px, transparent 6px), radial-gradient(circle at 26px 6px, #febc2e 5px, transparent 6px), radial-gradient(circle at 46px 6px, #28c840 5px, transparent 6px); }
+.top h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-bold); letter-spacing: -0.01em; white-space: nowrap; }
+.top .seg { margin-left: var(--sp-2); }
+.top .spacer { flex: 1; }
+.top .title-field { width: min(320px, 28vw); }
+.main { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(360px, 40%) minmax(0, 1fr); }
+/* Cột trái: lời gốc, chữ lớn dễ gõ */
+.src { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--bg-panel); }
+.src__head { flex: none; display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-2); }
+.src__head h2, .draft__head h2 { margin: 0; font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.src__head .seg { margin-left: auto; }
+.src__boxes { flex: 1 1 auto; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); padding: 0 var(--sp-4) var(--sp-4); }
+[data-src="mixed"] .src__boxes { grid-template-rows: minmax(0, 1fr); }
+[data-src="mixed"] .box--en { display: none; }
+.box { display: flex; flex-direction: column; min-height: 0; }
+.box__label { display: flex; align-items: baseline; gap: var(--sp-2); margin-bottom: 6px; font-size: var(--fs-12); color: var(--text-2); font-weight: var(--fw-medium); }
+.box__label span { margin-left: auto; font: var(--fs-11) var(--font-num); color: var(--text-3); }
+.box textarea { flex: 1 1 auto; min-height: 0; resize: none; font-size: 15px; line-height: 1.7; padding: var(--sp-3) var(--sp-4); }
+.box textarea::placeholder { color: var(--text-3); }
+/* Cột phải: bản nháp */
+.draft { display: flex; flex-direction: column; min-height: 0; background: var(--bg-stage); }
+.draft__head { flex: none; display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; padding: var(--sp-3) var(--sp-5) var(--sp-2); }
+.draft__sum { font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; }
+.draft__tools { margin-left: auto; display: flex; align-items: center; gap: var(--sp-2); }
+.stepper { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; }
+.stepper .seg button { min-width: 28px; justify-content: center; font-family: var(--font-num); }
+.ai-btn .cost { font: var(--fs-11) var(--font-num); color: var(--text-3); margin-left: 2px; }
+.notice { flex: none; display: flex; align-items: center; gap: var(--sp-2); margin: 0 var(--sp-5) var(--sp-2); padding: 7px var(--sp-3); border-radius: var(--r); border: 1px solid var(--line); background: var(--bg-raised); font-size: var(--fs-125); color: var(--text-2); }
+.notice > svg.i { flex: none; }
+.notice b { color: var(--text); font-weight: var(--fw-semibold); }
+.notice .spacer { flex: 1; }
+.notice--late > svg.i { color: var(--late); }
+.notice--ai > svg.i { color: var(--accent); }
+.bar { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; width: 120px; flex: none; }
+.bar i { display: block; height: 100%; width: 45%; background: var(--accent); border-radius: 2px; }
+.pages { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-2) var(--sp-5) var(--sp-5); }
+.grp { margin-bottom: var(--sp-5); }
+.grp__head { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.grp__head i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.grp__head span { font-weight: var(--fw-regular); color: var(--text-3); }
+.grp__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--sp-3); }
+.pg { position: relative; display: grid; gap: 6px; container-type: inline-size; min-width: 0; }
+.pg__screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r); background: radial-gradient(120% 90% at 30% 20%, #26304a 0%, #111724 55%, #07090d 100%); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; justify-content: center; gap: 2.4cqw; padding: 0 6cqw; text-align: center; cursor: default; }
+.pg__vi { color: #fff; font-weight: 600; font-size: 5.6cqw; line-height: 1.22; white-space: pre-line; }
+.pg__en { color: rgb(255 255 255 / 0.72); font-size: 4.1cqw; line-height: 1.22; white-space: pre-line; }
+.pg__screen::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 16.7%; border-top: 1px dashed rgb(255 255 255 / 0.16); pointer-events: none; }
+.pg.is-flag .pg__screen { box-shadow: 0 0 0 1.5px var(--late); }
+.pg.is-sel .pg__screen { box-shadow: 0 0 0 2px var(--accent); }
+.pg__meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-12); color: var(--text-3); }
+.pg__meta .num { font-family: var(--font-num); color: var(--text-2); }
+.pg__meta .why { color: var(--late); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg__meta .ai { margin-left: auto; color: var(--text-3); white-space: nowrap; }
+.pg.is-running .pg__screen { opacity: 0.45; }
+/* Ô sửa một trang: hai ô chữ Việt và Anh cạnh nhau, ngay dưới lưới */
+.editor { flex: none; border-top: 1px solid var(--line); background: var(--bg-panel); padding: var(--sp-3) var(--sp-5) var(--sp-4); display: grid; gap: var(--sp-2); }
+.editor__head { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.editor__head .spacer { flex: 1; }
+.editor__boxes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.editor textarea { min-height: 76px; resize: none; font-size: 15px; line-height: 1.6; }
+/* Chân cửa sổ */
+.foot { flex: none; display: flex; align-items: center; gap: var(--sp-3); height: 56px; padding: 0 var(--sp-5); border-top: 1px solid var(--line); background: var(--bg-panel); font-size: var(--fs-125); color: var(--text-2); }
+.foot .order { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.foot .order .chip { height: 22px; }
+.foot .spacer { flex: 1; }
+.foot .note { color: var(--text-3); font-size: var(--fs-12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.empty-draft { flex: 1; display: grid; place-items: center; padding: var(--sp-6); }
+/* Chương trình */
+.plan { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-2) var(--sp-5) var(--sp-5); display: grid; gap: 4px; align-content: start; }
+.pi { display: grid; grid-template-columns: 52px 18px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); min-height: 48px; padding: 6px var(--sp-3); border-radius: var(--r); border: 1px solid var(--line); background: var(--bg-panel); }
+.pi--head { background: transparent; border: 0; min-height: 30px; padding-top: var(--sp-3); grid-template-columns: 1fr; font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.pi__at { font: var(--fs-125) var(--font-num); color: var(--text-2); }
+.pi__t { min-width: 0; }
+.pi__t b { display: block; font-weight: var(--fw-medium); font-size: var(--fs-13); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pi__t span { display: block; font-size: var(--fs-12); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; }
+.st i { width: 8px; height: 8px; border-radius: 50%; }
+.st--ok i { background: var(--ok); } .st--maybe i { background: var(--late); } .st--no i { border: 1.5px solid var(--text-3); }
+.pi.is-open { border-color: var(--late); }
+.cands { grid-column: 3 / -1; display: grid; gap: 2px; margin-top: 4px; }
+.cands button { display: flex; align-items: center; gap: var(--sp-2); height: 30px; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-xs); background: transparent; color: var(--text); font: inherit; font-size: var(--fs-125); text-align: left; cursor: default; }
+.cands button:hover, .cands button.is-sel { background: var(--accent-soft); }
+.cands button span { color: var(--text-3); margin-left: auto; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Trợ lý soạn</h1>
+  <div class="seg seg--sm" role="tablist" aria-label="Soạn gì"><button role="tab" id="tab-song" class="is-selected">Lời bài hát</button><button role="tab" id="tab-plan">Chương trình</button></div>
+  <span class="spacer"></span>
+  <input class="input title-field" id="title" value="Đấng Chăn Giữ Tôi" aria-label="Tên bài hát">
+</header>
+
+<div class="main" id="main"></div>
+
+<footer class="foot" id="foot"></footer>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s), root = document.documentElement;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const G = { v1: ["Câu 1", "var(--g-verse)"], ch: ["Điệp khúc", "var(--g-chorus)"], v2: ["Câu 2", "var(--g-verse)"], end: ["Kết", "var(--g-ending)"] };
+  // Lời mẫu do Hệ thống soạn (phỏng theo Thi Thiên 23), bản tiếng Anh cũng tự soạn; không trích sách Thánh Ca.
+  const VI = `Câu 1
+Ngài là Đấng chăn giữ tôi, tôi chẳng thiếu thốn gì
+Đồng cỏ xanh, dòng nước êm, linh hồn tôi được yên
+
+Điệp khúc
+Dù qua trũng bóng tối tăm, tôi chẳng sợ điều chi
+Vì Chúa luôn ở cùng tôi, cây gậy Ngài an ủi
+
+Câu 2
+Ngài dọn bàn trước mặt tôi, xức dầu cho đầu tôi
+Chén tôi đầy tràn phước ân, ơn thương xót theo tôi
+
+Kết
+Trọn đời tôi sẽ ở trong nhà Chúa đến đời đời`;
+  const EN = `Verse 1
+You are the Shepherd of my soul, I shall not be in want
+Green pastures and still waters, my spirit finds its rest
+
+Chorus
+Though I walk through the darkest vale, I will fear no harm
+For You are always by my side, Your staff gives me rest
+
+Verse 2
+You set a table before me, You anoint my head
+My cup is overflowing, Your mercy follows me
+
+Ending
+All my days I will dwell in the house of the Lord`;
+  // Trang theo luật: chia theo dấu phẩy giữa dòng dài, nhưng tiếng Anh dòng 2 Câu 1 không cùng chỗ ngắt nên lệch cặp
+  const RULES = [
+    ["v1", [["Ngài là Đấng chăn giữ tôi\ntôi chẳng thiếu thốn gì", "You are the Shepherd of my soul\nI shall not be in want"],
+            ["Đồng cỏ xanh, dòng nước êm\nlinh hồn tôi được yên", "Green pastures and still waters, my spirit\nfinds its rest", "Tiếng Anh ngắt khác chỗ"]]],
+    ["ch", [["Dù qua trũng bóng tối tăm\ntôi chẳng sợ điều chi", "Though I walk through the darkest vale\nI will fear no harm"],
+            ["Vì Chúa luôn ở cùng tôi\ncây gậy Ngài an ủi", "For You are always by my side\nYour staff gives me rest"]]],
+    ["v2", [["Ngài dọn bàn trước mặt tôi\nxức dầu cho đầu tôi", "You set a table before me\nYou anoint my head"],
+            ["Chén tôi đầy tràn phước ân\nơn thương xót theo tôi", "My cup is overflowing\nYour mercy follows me"]]],
+    ["end", [["Trọn đời tôi sẽ ở trong nhà Chúa đến đời đời", "All my days I will dwell in the house of the Lord", "Dòng quá dài, 46 ký tự"]]],
+  ];
+  // Bản AI: ngắt theo ý câu, ghép cặp đúng, viết hoa đầu dòng, bỏ dấu phẩy cuối dòng
+  const AI = [
+    ["v1", [["Ngài là Đấng chăn giữ tôi\nTôi chẳng thiếu thốn gì", "You are the Shepherd of my soul\nI shall not be in want"],
+            ["Đồng cỏ xanh, dòng nước êm\nLinh hồn tôi được yên", "Green pastures and still waters\nMy spirit finds its rest", null, true]]],
+    ["ch", [["Dù qua trũng bóng tối tăm\nTôi chẳng sợ điều chi", "Though I walk through the darkest vale\nI will fear no harm"],
+            ["Vì Chúa luôn ở cùng tôi\nCây gậy Ngài an ủi", "For You are always by my side\nYour staff gives me rest"]]],
+    ["v2", [["Ngài dọn bàn trước mặt tôi\nXức dầu cho đầu tôi", "You set a table before me\nYou anoint my head"],
+            ["Chén tôi đầy tràn phước ân\nƠn thương xót theo tôi", "My cup is overflowing\nYour mercy follows me"]]],
+    ["end", [["Trọn đời tôi sẽ ở trong\nNhà Chúa đến đời đời", "All my days I will dwell\nIn the house of the Lord", null, true]]],
+  ];
+  let tab = "song", sel = -1;
+
+  function srcHTML(st) {
+    const empty = st === "empty", mixed = st === "mixed";
+    root.setAttribute("data-src", mixed ? "mixed" : "two");
+    const mixedText = VI.split("\n\n").map((b, i) => b + "\n" + EN.split("\n\n")[i].split("\n").slice(1).join("\n")).join("\n\n");
+    const lines = (t) => t.split("\n").filter((l) => l.trim()).length;
+    return `<section class="src" aria-label="Lời gốc"><div class="src__head"><h2>Lời gốc</h2>` +
+      `<div class="seg seg--sm" aria-label="Cách dán"><button class="${mixed ? "" : "is-selected"}">Hai ô riêng</button><button class="${mixed ? "is-selected" : ""}">Một ô lẫn hai thứ tiếng</button></div></div>` +
+      `<div class="src__boxes">` +
+      `<label class="box box--vi"><span class="box__label">${mixed ? "Lời Việt và Anh, dán chung" : "Tiếng Việt, lời chính"}<span>${empty ? "" : lines(mixed ? mixedText : VI) + " dòng"}</span></span>` +
+      `<textarea class="textarea" placeholder="Dán lời tiếng Việt vào đây. Hệ thống nhận ra Câu, Điệp khúc, Kết; không có nhãn thì chia theo khoảng trống giữa các đoạn.">${empty ? "" : esc(mixed ? mixedText : VI)}</textarea></label>` +
+      `<label class="box box--en"><span class="box__label">Tiếng Anh, lời dịch<span>${empty ? "" : lines(EN) + " dòng"}</span></span>` +
+      `<textarea class="textarea" placeholder="Dán lời tiếng Anh (không bắt buộc). Có lời dịch thì mỗi trang chiếu song ngữ.">${empty ? "" : esc(EN)}</textarea></label>` +
+      `</div></section>`;
+  }
+
+  function pagesHTML(data, st) {
+    let n = 0, out = "";
+    for (const [g, pages] of data) {
+      out += `<div class="grp"><div class="grp__head"><i style="background:${G[g][1]}"></i>${G[g][0]}<span>${pages.length} trang</span></div><div class="grp__grid">`;
+      for (const [vi, en, why, ai] of pages) {
+        const i = n++;
+        const cls = ["pg", why && "is-flag", i === sel && "is-sel", st === "ai-running" && "is-running"].filter(Boolean).join(" ");
+        out += `<div class="${cls}" data-pg="${i}"><div class="pg__screen" title="Bấm để sửa trang này"><div class="pg__vi">${esc(vi)}</div><div class="pg__en">${esc(en)}</div></div>` +
+          `<div class="pg__meta"><span class="num">${String(i + 1).padStart(2, "0")}</span>${why ? `<span class="why" title="${esc(why)}">${esc(why)}</span>` : ""}${ai && st === "ai-done" ? `<span class="ai">AI đã sửa</span>` : ""}</div></div>`;
+      }
+      out += `</div></div>`;
+    }
+    return out;
+  }
+
+  function draftHTML(st) {
+    if (st === "empty") return `<section class="draft" aria-label="Bản nháp"><div class="empty-draft"><div class="empty">` +
+      `<span class="empty__icon">${TC.icon("song", "i--lg")}</span><p class="empty__title">Dán lời vào cột trái</p>` +
+      `<p class="empty__body">Hệ thống chia trang ngay khi bạn dán. Có cả lời tiếng Anh thì bấm "Sắp song ngữ bằng AI" để ngắt câu và ghép từng cặp Việt, Anh.</p></div></div></section>`;
+    const data = st === "ai-done" || st === "edit" ? AI : RULES;
+    const flags = data.flatMap(([, p]) => p).filter((p) => p[2]).length;
+    const ai = st === "ai-running"
+      ? `<button class="btn btn--sm" data-act="cancel">Dừng</button>`
+      : `<button class="btn btn--sm ai-btn" data-act="ai" data-icon="cols" title="Gửi lời Việt và Anh cho AI (Claude Sonnet 5.5) để ngắt câu và ghép từng cặp. Kết quả vẫn là bản nháp. Khoảng 500 đồng mỗi lần.">Sắp song ngữ bằng AI<span class="cost">~500 đ</span></button>`;
+    const notice = {
+      "rules": flags ? `<p class="notice notice--late">${TC.icon("warning")}<span><b>${flags} trang cần xem lại.</b> Lời tiếng Anh ngắt khác chỗ hoặc dòng quá dài. Bạn sửa tay, hoặc để AI sắp lại.</span></p>` : "",
+      "ai-running": `<p class="notice notice--ai">${TC.icon("cols")}<span>AI đang đọc lời Việt và Anh để ngắt câu, ghép cặp. Thường mất 5 đến 10 giây.</span><span class="spacer"></span><span class="bar"><i></i></span></p>`,
+      "ai-done": `<p class="notice notice--ai">${TC.icon("check")}<span><b>AI đã sắp lại 2 trang</b>, không đổi chữ nào của lời. Bạn vẫn xem và sửa được từng trang.</span><span class="spacer"></span><button class="btn btn--quiet btn--sm" data-icon="undo">Về bản theo luật</button></p>`,
+      "ai-error": `<p class="notice notice--late">${TC.icon("warning")}<span><b>Chưa gọi được AI</b> (mất mạng). Bản nháp theo luật bên dưới vẫn dùng được; không tốn tiền cho lần này.</span><span class="spacer"></span><button class="btn btn--sm" data-act="ai">Thử lại</button></p>`,
+      "edit": "",
+      "mixed": flags ? `<p class="notice notice--late">${TC.icon("warning")}<span><b>Hệ thống đã tách lời Việt và Anh</b> theo dấu tiếng Việt. ${flags} trang cần xem lại.</span></p>` : "",
+    }[st] || "";
+    const editor = st === "edit" ? `<div class="editor" aria-label="Sửa trang 2"><div class="editor__head">Trang 02 · Câu 1<span class="spacer"></span>` +
+      `<button class="btn btn--quiet btn--sm">Tách trang</button><button class="btn btn--quiet btn--sm">Gộp với trang sau</button><button class="btn btn--sm" data-act="close-edit">Xong</button></div>` +
+      `<div class="editor__boxes"><label class="field"><span class="field__label">Tiếng Việt</span><textarea class="textarea">${esc(AI[0][1][1][0])}</textarea></label>` +
+      `<label class="field"><span class="field__label">Tiếng Anh</span><textarea class="textarea">${esc(AI[0][1][1][1])}</textarea></label></div></div>` : "";
+    const total = data.reduce((a, [, p]) => a + p.length, 0);
+    return `<section class="draft" aria-label="Bản nháp"><div class="draft__head"><h2>Bản nháp</h2><span class="draft__sum">${data.length} đoạn · ${total} trang · song ngữ</span>` +
+      `<div class="draft__tools"><span class="stepper">Dòng mỗi trang<span class="seg seg--sm"><button>1</button><button class="is-selected">2</button><button>3</button></span></span>${ai}</div></div>` +
+      notice + `<div class="pages" id="pages">${pagesHTML(data, st)}</div>${editor}</section>`;
+  }
+
+  function planHTML() {
+    const rows = [
+      ["Thờ phượng"],
+      ["9:00", "note", "Lời chào và cầu nguyện mở đầu", "Ghi chú · Mục sư Quản nhiệm", "ok", "Ghi chú"],
+      ["9:03", "song", "Thánh! Thánh! Thánh!", "“TC 1” → Thánh ca 1", "ok", "Đã khớp"],
+      ["9:07", "song", "Đấng Chăn Giữ Tôi", "“Đấng chăn giữ” → bài trong thư viện", "ok", "Đã khớp"],
+      ["9:12", "book", "Thi Thiên 23:1-6", "“TT 23” → Kinh Thánh, Truyền Thống 1925", "ok", "Đã khớp"],
+      ["Lời Chúa"],
+      ["9:17", "theme", "Bài giảng: Tình yêu không điều kiện", "Mục sư khách · tiêu đề phần", "ok", "Đã khớp"],
+      ["9:52", "song", "Thánh ca 47", "“TC 47” có ở hai tập thánh ca", "maybe", "Chưa chắc", true],
+      ["9:56", "film", "Video Trại hè thiếu nhi", "Không thấy trong thư viện", "no", "Chưa khớp"],
+    ];
+    const paste = `Chương trình nhóm Chúa Nhật 30/11\n\nTHỜ PHƯỢNG\n9g00 Lời chào, cầu nguyện - MS Quản nhiệm\n9g03 TC 1\n9g07 Đấng chăn giữ tôi\n9g12 Đọc TT 23\n\nLỜI CHÚA\n9g17 Giảng: Tình yêu không điều kiện - MS khách\n9g52 TC 47\n9g56 Video trại hè thiếu nhi`;
+    return `<section class="src" aria-label="Văn bản chương trình"><div class="src__head"><h2>Văn bản chương trình</h2></div><div class="src__boxes" style="grid-template-rows:minmax(0,1fr)">` +
+      `<label class="box"><span class="box__label">Dán tin nhắn hoặc văn bản chương trình<span>11 dòng</span></span><textarea class="textarea">${esc(paste)}</textarea></label></div></section>` +
+      `<section class="draft" aria-label="Bản nháp chương trình"><div class="draft__head"><h2>Bản nháp</h2><span class="draft__sum">8 mục · 6 đã khớp · 1 chưa chắc · 1 chưa khớp</span></div>` +
+      `<div class="plan">` + rows.map((r) => r.length === 1 ? `<div class="pi pi--head">${r[0]}</div>` :
+        `<div class="pi${r[6] ? " is-open" : ""}"><span class="pi__at">${r[0]}</span>${TC.icon(r[1])}<span class="pi__t"><b>${esc(r[2])}</b><span>${esc(r[3])}</span></span><span class="st st--${r[4]}"><i></i>${r[5]}</span>` +
+        (r[6] ? `<div class="cands" role="listbox" aria-label="Chọn bài"><button class="is-sel">Bình An Như Dòng Sông<span>Thánh Ca · số 47</span></button><button>Ngợi Khen Chúa Hằng Ngày<span>Tôn Vinh Chúa Hằng Hữu · số 47</span></button><button>Để trống, chọn sau<span></span></button></div>` : "") + `</div>`).join("") +
+      `</div></section>`;
+  }
+
+  function render() {
+    const st = root.getAttribute("data-state") || "rules";
+    tab = st === "plan" ? "plan" : "song";
+    sel = st === "edit" ? 1 : -1;
+    $("#tab-song").classList.toggle("is-selected", tab === "song");
+    $("#tab-plan").classList.toggle("is-selected", tab === "plan");
+    $("#title").hidden = tab === "plan";
+    $("#main").innerHTML = tab === "plan" ? planHTML() : srcHTML(st) + draftHTML(st);
+    const order = ["Câu 1", "Điệp khúc", "Câu 2", "Điệp khúc", "Kết"].map((x) => `<span class="chip">${x}</span>`).join("");
+    $("#foot").innerHTML = (tab === "plan"
+      ? `<span class="note">Hệ thống chỉ tạo bản nháp. Chương trình của bạn chưa đổi cho tới khi bạn bấm Tạo.</span><span class="spacer"></span><button class="btn">Huỷ</button><button class="btn">Chèn vào chương trình đang mở</button><button class="btn btn--primary">Tạo chương trình mới</button>`
+      : `<span class="order" title="Thứ tự hát đề nghị, sửa được sau trong Soạn thảo">Thứ tự hát${st === "empty" ? "" : order}</span><span class="spacer"></span>` +
+        `<span class="note">Bài hát chưa đổi cho tới khi bạn bấm Áp dụng.</span><button class="btn">Huỷ</button><button class="btn btn--primary"${st === "empty" || st === "ai-running" ? " disabled" : ""}>Áp dụng<span class="kbd">⌘↩</span></button>`);
+    TC.fill();
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-act]");
+    if (a) {
+      const act = a.dataset.act;
+      root.setAttribute("data-state", act === "ai" ? "ai-running" : act === "cancel" ? "rules" : "ai-done");
+      render();
+      if (act === "ai") setTimeout(() => { if (root.getAttribute("data-state") === "ai-running") { root.setAttribute("data-state", "ai-done"); render(); } }, 1600);
+      return;
+    }
+    const p = e.target.closest("[data-pg]");
+    if (p) { root.setAttribute("data-state", "edit"); render(); return; }
+    if (e.target.closest("#tab-plan")) { root.setAttribute("data-state", "plan"); render(); }
+    if (e.target.closest("#tab-song")) { root.setAttribute("data-state", "rules"); render(); }
+  });
+  document.addEventListener("mockstate", render);
+  render();
+})();
+</script>
+</body>
+</html>

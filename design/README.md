@@ -307,3 +307,14 @@ Theo `plans/giai-doan-1b/TZ.8-TZ.12-giao-som.md`. Tệp `zoom-stage.html`; ảnh
 - **Bảng Sân khấu (đợt 2, `⌥S`, ở vùng giữa):** bốn bố cục (phím `1` đến `4`), Tự theo người nói, Ẩn người tắt camera, Khoá; khung Sân khấu lớn đúng như LED kèm vạch phần khuất 1/6 dưới, số thứ tự từng khung; bấm, chuột phải, kéo đổi chỗ, `←` `→` lướt trang; cột Người dự (trên sân khấu, đang ẩn, mới vào chờ mở khoá) có nút tiêu điểm và ẩn; hàng Bố cục đã lưu `⌥1` đến `⌥9`.
 - Khung Sân khấu ở ô Zoom, Bảng và Đầu ra chính dựng bằng cùng một hàm (xem trước = LED). Bấm thật được trong mẫu: đổi bố cục, bấm người, ẩn hiện, kéo, lướt trang, F5; chuyển động CSS 0,45 giây chỉ để cảm nhịp.
 - Không thêm màu, cỡ chữ, bo góc mới. Người nói: phóng 104%, viền trắng mảnh, ô khác sáng 82% (mục 3.3b).
+
+## TA.2 Trợ lý soạn (mẫu, PR 2, chờ Phuoc duyệt)
+
+Theo `plans/giai-doan-1b/TA.2-tro-ly-soan.md` mục 5 và yêu cầu Phuoc 2026-12-10 ("Trình soạn AI để tự chia dòng, ngắt câu và tự đưa về song song Anh Việt. Khung soạn lời to dễ thao tác"). Tệp `compose-assistant.html`; ảnh `tro-ly-soan-*-toi.png`.
+
+- **Cửa sổ lớn riêng**, không phải hộp thoại nhỏ. Trái: lời gốc, chữ 15 điểm, hai ô "Tiếng Việt, lời chính" và "Tiếng Anh, lời dịch" (hoặc một ô dán lẫn hai thứ tiếng). Phải: bản nháp, mỗi trang vẽ như màn LED (lời Việt đậm ở trên, lời Anh nhạt ở dưới, vạch đứt phần khuất 1/6 dưới), nhóm theo Câu, Điệp khúc, Kết.
+- **Luật chạy ngay khi dán**, miễn phí; trang cần xem lại có viền vàng chanh và lý do ("Tiếng Anh ngắt khác chỗ", "Dòng quá dài").
+- **Nút "Sắp song ngữ bằng AI"** (Phuoc chọn 2026-12-10: bấm tay, Claude Sonnet 5.5, khoảng 500 đồng một lần): AI ngắt câu theo ý và ghép từng cặp Việt, Anh; không đổi chữ của lời. Đang chạy có nút Dừng; xong thì báo số trang AI đã sửa, có "Về bản theo luật"; lỗi mạng thì giữ bản theo luật, không tốn tiền.
+- **Sửa một trang**: bấm trang, ô sửa hai cột Việt, Anh ở dưới, có Tách trang, Gộp với trang sau.
+- **Chương trình**: tab thứ hai, dán tin nhắn chương trình; mỗi mục có chấm Đã khớp, Chưa chắc (mở danh sách ứng viên), Chưa khớp.
+- Bài hát và chương trình chưa đổi cho tới khi bấm Áp dụng (`⌘↩`). Không thêm màu, cỡ chữ, bo góc mới.
