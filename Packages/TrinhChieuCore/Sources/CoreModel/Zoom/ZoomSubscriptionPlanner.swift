@@ -107,11 +107,14 @@ public struct ZoomBridgeBudgets: Sendable, Equatable {
         learned[bridge] ?? base
     }
 
-    /// Zoom trả `WrongUsage` khi Cầu nối `bridge` áp kế hoạch `plan`: hạ trần của Cầu nối đó xuống dưới tải của kế
-    /// hoạch, rồi lập lại kế hoạch là tự hạ bậc.
-    public mutating func recordRejection(on bridge: ZoomBridgeRole, applying plan: ZoomSubscriptionPlan) {
+    /// Zoom trả `WrongUsage` khi Cầu nối `bridge` xin một luồng cỡ `resolution` lúc áp kế hoạch `plan`: hạ trần của
+    /// Cầu nối đó (trần riêng nếu cỡ đó có, không thì ngân sách chung) xuống dưới tải của kế hoạch, rồi lập lại kế
+    /// hoạch là tự hạ bậc. Không biết cỡ thì coi là ngân sách chung.
+    public mutating func recordRejection(
+        on bridge: ZoomBridgeRole, applying plan: ZoomSubscriptionPlan, resolution: ZoomResolution = .p180
+    ) {
         var budget = self[bridge]
-        budget.recordRejection(attemptedUnits: budget.units(plan.counts(on: bridge)))
+        budget.recordRejection(resolution: resolution, attempted: plan.counts(on: bridge))
         learned[bridge] = budget
     }
 
@@ -121,17 +124,48 @@ public struct ZoomBridgeBudgets: Sendable, Equatable {
     }
 }
 
-/// Những gì Cầu nối phải làm để đi từ kế hoạch cũ sang kế hoạch mới. Cầu nối làm `subscribe` và `resize` trước rồi mới
-/// `unsubscribe` (đăng ký người mới trước khi huỷ người cũ, nhờ chỗ dự phòng trong ngân sách).
+/// Những gì Cầu nối phải làm để đi từ kế hoạch cũ sang kế hoạch mới (buổi đo 2026-12-10, mục 5 của biên bản).
+///
+/// Thứ tự Cầu nối làm: `unsubscribe` trước (giải phóng ngân sách), rồi `replace`, `resize` hạ cỡ, `subscribe`, cuối
+/// cùng `resize` nâng cỡ theo thứ tự ưu tiên và **dừng ở lần bị `WrongUsage` đầu tiên** (luồng đó giữ cỡ cũ, không
+/// mất hình; báo ``ZoomBridgeBudgets/recordRejection(on:applying:resolution:)`` rồi lập lại kế hoạch).
 public struct ZoomSubscriptionChanges: Sendable, Equatable {
+    /// Đổi người trên cùng một bộ nhận (`unSubscribe` rồi `subscribe` người khác, dưới 1 ms, khung đầu sau
+    /// 0,12 đến 0,27 giây): cùng Cầu nối, cùng cỡ. Nhanh hơn và an toàn hơn huỷ rồi tạo bộ nhận mới.
+    public struct Replacement: Sendable, Hashable {
+        public var old: ZoomSubscription
+        public var new: ZoomSubscription
+
+        public init(old: ZoomSubscription, new: ZoomSubscription) {
+            self.old = old
+            self.new = new
+        }
+    }
+
+    /// Luồng mới cần bộ nhận mới.
     public var subscribe: [ZoomSubscription]
-    /// Cùng Cầu nối, cùng luồng, đổi cỡ.
+    /// Luồng đi tiếp trên bộ nhận đang có.
+    public var replace: [Replacement]
+    /// Cùng Cầu nối, cùng luồng, đổi cỡ bằng `setResolution` trên bộ nhận đang có (không huỷ).
     public var resize: [ZoomSubscription]
+    /// Bộ nhận không còn dùng.
     public var unsubscribe: [ZoomSubscription]
 
     public var isEmpty: Bool {
-        subscribe.isEmpty && resize.isEmpty && unsubscribe.isEmpty
+        subscribe.isEmpty && replace.isEmpty && resize.isEmpty && unsubscribe.isEmpty
     }
+
+    /// Các lần đổi cỡ xuống (làm trước, luôn được).
+    public var downsizes: [ZoomSubscription] {
+        resize.filter { item in oldResolution[item.key].map { item.resolution < $0 } ?? false }
+    }
+
+    /// Các lần đổi cỡ lên (làm sau cùng, theo thứ tự ưu tiên, có thể bị từ chối).
+    public var upsizes: [ZoomSubscription] {
+        resize.filter { item in oldResolution[item.key].map { item.resolution > $0 } ?? false }
+    }
+
+    private var oldResolution: [ZoomStreamKey: ZoomResolution]
 
     public init(from old: ZoomSubscriptionPlan, to new: ZoomSubscriptionPlan) {
         var oldByKey: [ZoomStreamKey: ZoomSubscription] = [:]
@@ -139,7 +173,7 @@ public struct ZoomSubscriptionChanges: Sendable, Equatable {
             oldByKey[item.key] = item
         }
         let newKeys = Set(new.subscriptions.map(\.key))
-        var subscribe: [ZoomSubscription] = []
+        var added: [ZoomSubscription] = []
         var resize: [ZoomSubscription] = []
         for item in new.subscriptions {
             if let previous = oldByKey[item.key] {
@@ -147,12 +181,25 @@ public struct ZoomSubscriptionChanges: Sendable, Equatable {
                     resize.append(item)
                 }
             } else {
+                added.append(item)
+            }
+        }
+        var removed = old.subscriptions.filter { !newKeys.contains($0.key) }
+        var replace: [Replacement] = []
+        var subscribe: [ZoomSubscription] = []
+        for item in added {
+            let match = removed.firstIndex { $0.bridge == item.bridge && $0.resolution == item.resolution }
+            if let match {
+                replace.append(Replacement(old: removed.remove(at: match), new: item))
+            } else {
                 subscribe.append(item)
             }
         }
         self.subscribe = subscribe
+        self.replace = replace
         self.resize = resize
-        self.unsubscribe = old.subscriptions.filter { !newKeys.contains($0.key) }
+        self.unsubscribe = removed
+        self.oldResolution = oldByKey.mapValues(\.resolution)
     }
 }
 

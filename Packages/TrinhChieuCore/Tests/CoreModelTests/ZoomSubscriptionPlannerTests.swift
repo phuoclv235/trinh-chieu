@@ -101,20 +101,23 @@ struct ZoomSubscriptionPlannerTests {
         }
     }
 
-    @Test("Chỉ Cầu nối Chính, khe 360p: hết ngân sách thì hạ bậc từng khe, rồi mới từ chối khe cuối")
+    @Test("Hết trần 720p thì hạ xuống 360p; hết ngân sách chung thì từ chối luồng cuối, không đụng luồng trước")
     func degradeThenDeny() {
-        let inputs = ZoomDemandInputs(
-            activeFeeds: [.speaker, .slot(1), .slot(2), .slot(3), .slot(4)],
-            roster: ZoomRoster(participants: people(1...5)), speaker: 1, slots: [1: 2, 2: 3, 3: 4, 4: 5])
+        let big = (UInt32(1)...3).map {
+            ZoomStreamDemand(target: .participant($0), resolution: .p720, placement: .prominent)
+        }
+        let small = (UInt32(4)...9).map {
+            ZoomStreamDemand(target: .participant($0), resolution: .p360, placement: .prominent)
+        }
         let config = ZoomReceiveConfig.mainOnly
-        let demands = ZoomSubscriptionPlanner.demands(for: inputs, config: config)
-        let plan = ZoomSubscriptionPlanner.plan(demands: demands, config: config)
-        checkInvariants(plan, demands: demands, config: config)
+        let plan = ZoomSubscriptionPlanner.plan(demands: big + small, config: config)
+        checkInvariants(plan, demands: big + small, config: config)
         #expect(plan.subscription(for: .participant(1))?.resolution == .p720)
-        #expect(plan.subscription(for: .participant(2))?.resolution == .p360)
-        #expect(plan.subscription(for: .participant(3))?.resolution == .p180)
-        #expect(plan.degraded == [.participant(3), .participant(4)])
-        #expect(plan.denied == [.participant(5)])
+        #expect(plan.subscription(for: .participant(2))?.resolution == .p720)
+        #expect(plan.subscription(for: .participant(3))?.resolution == .p360)
+        #expect(plan.subscription(for: .participant(7))?.resolution == .p360)
+        #expect(plan.degraded == [.participant(3)])
+        #expect(plan.denied == [.participant(8), .participant(9)])
     }
 
     @Test("Màn chia sẻ: màn người trực chọn, màn đó thôi chia sẻ thì lấy màn mới nhất")
@@ -170,7 +173,7 @@ struct ZoomSubscriptionPlannerTests {
         #expect(second.denied.isEmpty)
     }
 
-    @Test("Đổi kế hoạch: đăng ký mới, đổi cỡ, huỷ được tách riêng")
+    @Test("Đổi kế hoạch: đổi người trên cùng bộ nhận, đổi cỡ lên xuống, đăng ký mới, huỷ được tách riêng")
     func changes() {
         let old = ZoomSubscriptionPlan(subscriptions: [
             ZoomSubscription(bridge: .main, target: .participant(1), resolution: .p720),
@@ -184,8 +187,13 @@ struct ZoomSubscriptionPlannerTests {
         ])
         let diff = ZoomSubscriptionChanges(from: old, to: new)
         #expect(diff.resize.map(\.target) == [.participant(1)])
-        #expect(diff.subscribe.map(\.target) == [.participant(2), .participant(4)])
-        #expect(diff.unsubscribe.map(\.target) == [.participant(2), .participant(3)])
+        #expect(diff.downsizes.map(\.target) == [.participant(1)] && diff.upsizes.isEmpty)
+        #expect(diff.subscribe.map(\.target) == [.participant(2)])
+        #expect(diff.replace.map(\.old.target) == [.participant(2)])
+        #expect(diff.replace.map(\.new.target) == [.participant(4)])
+        #expect(diff.unsubscribe.map(\.target) == [.participant(3)])
+        let back = ZoomSubscriptionChanges(from: new, to: old)
+        #expect(back.upsizes.map(\.target) == [.participant(1)] && back.downsizes.isEmpty)
     }
 
     @Test("1.000 tình huống ngẫu nhiên có hạt giống: mọi bất biến đúng, cùng đầu vào cùng kết quả")
