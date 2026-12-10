@@ -1,5 +1,6 @@
 import CoreGraphics
 import CoreModel
+import Foundation
 import Testing
 
 @testable import RenderEngine
@@ -66,4 +67,48 @@ struct InputFrameTests {
         #expect(NoInputFrames().latestTexture(for: .zoomWindow, consumer: .program) == nil)
         #expect(InputFrameHub().latestTexture(for: .zoomWindow, consumer: .program) == nil)
     }
+
+    @Test("Bộ nguồn nhận mọi nguồn khung: đăng ký, thay cùng mã, bỏ")
+    func hubAcceptsAnySource() {
+        let hub = InputFrameHub()
+        let first = SilentSource(id: InputSourceID("capture-a"))
+        hub.register(first)
+        hub.register(SilentSource(id: .zoomWindow))
+        #expect(hub.registeredIDs == [InputSourceID("capture-a"), .zoomWindow])
+        let replacement = SilentSource(id: InputSourceID("capture-a"))
+        hub.register(replacement)
+        #expect(hub.source(InputSourceID("capture-a")) === replacement)
+        hub.remove(.zoomWindow)
+        #expect(hub.registeredIDs == [InputSourceID("capture-a")])
+        #expect(hub.latestTexture(for: .zoomWindow, consumer: .program) == nil)
+    }
+
+    @Test("Lời gọi có thời hạn: xong kịp thì trả kết quả, quá hạn thì báo timedOut, không chờ việc treo")
+    func callTimeout() async throws {
+        // Thời hạn rộng: máy CI chạy song song nhiều test nặng, việc có khi chờ luồng hàng chục giây.
+        let value = try await ScreenCaptureCall.run(seconds: 300) { 42 }
+        #expect(value == 42)
+        await #expect(throws: ScreenCaptureError.timedOut) {
+            try await ScreenCaptureCall.run(seconds: 0.2) {
+                // Việc không nhận huỷ và treo 30 giây (như ScreenCaptureKit khi WindowServer bận); chờ bằng GCD nên
+                // không giữ luồng nào. Không có thời hạn thì lời gọi này trả về bình thường và test hỏng.
+                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                    DispatchQueue.global().asyncAfter(deadline: .now() + 30) {
+                        continuation.resume()
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Nguồn khung không có hình, để kiểm bộ nguồn.
+private final class SilentSource: InputFrameSource {
+    let id: InputSourceID
+
+    init(id: InputSourceID) {
+        self.id = id
+    }
+
+    func latestFrame() -> InputFrame? { nil }
 }
