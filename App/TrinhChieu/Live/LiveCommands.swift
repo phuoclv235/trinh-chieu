@@ -197,6 +197,9 @@ extension AppEnvironment {
         if zoomMeeting.isInMeeting {
             let feed = InputSourceID.zoomFeed(zoomMeeting.stage.isAvailable ? .stage : .speaker)
             content?.inputs[feed] = InputRef(id: feed)
+            if feed == .zoomFeed(.stage) {
+                zoomMeeting.replayStageEntrance()
+            }
             send(.setInputLive(feed, true))
             return
         }

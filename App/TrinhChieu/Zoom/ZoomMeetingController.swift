@@ -234,6 +234,13 @@ import os
         stageChanged()
     }
 
+    /// Sân khấu vừa được đưa lên LED (`F5`): các khung tụ lại và rõ dần thay vì hiện sẵn.
+    func replayStageEntrance() {
+        guard currentRoom != nil else { return }
+        director.replayEntrance(at: stage.now())
+        publishStage()
+    }
+
     /// Chụp cách xếp hiện tại thành Bố cục sân khấu có tên.
     func stagePreset(named name: String) -> StagePreset {
         var preset = director.state.preset(name: name)
