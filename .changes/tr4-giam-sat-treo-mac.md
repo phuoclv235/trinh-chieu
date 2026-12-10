@@ -1,0 +1,2 @@
+minor
+Giám sát treo và nhật ký sự cố cục bộ trên Mac (TR.4 PR 2): Hệ thống tự ghi lại mỗi lần luồng chính bị khựng từ 100 ms hay đứng từ 2 giây (lúc nào, bao lâu, đang làm gì, 20 lệnh gần nhất), nhận báo cáo crash và treo của macOS (MetricKit), ghi lần thoát không sạch. Lúc mở, nếu lần trước có sự cố thì thanh cảnh báo báo nhẹ kèm nút "Mở thư mục chẩn đoán"; đứng hình vừa hết cũng báo nhẹ. Trình đơn Trợ giúp có "Mở thư mục chẩn đoán" và "Xuất gói chẩn đoán…". Dữ liệu chỉ nằm trên máy, không gửi đi đâu, không chứa lời bài hát, tên bài hay tên tệp.

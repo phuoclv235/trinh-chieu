@@ -14,6 +14,7 @@ struct StageBoard: View {
     @State private var renameText = ""
     @State private var isSaving = false
     @State private var saveName = ""
+    @State private var showsMotion = false
 
     /// Bốn bố cục của Bảng theo phím `1` đến `4`.
     static let layouts: [(kind: StageLayoutKind, title: String)] = [
@@ -138,6 +139,20 @@ struct StageBoard: View {
             }
             .toggleStyle(.switch).controlSize(.mini)
             Spacer(minLength: 0)
+            Button {
+                showsMotion.toggle()
+            } label: {
+                Label {
+                    Text(verbatim: "Chuyển động")
+                } icon: {
+                    Image(systemName: "wind")
+                }
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            .help(Text(verbatim: "Tốc độ, kiểu chuyển, khe giữa ô và bo góc của Sân khấu"))
+            .popover(isPresented: $showsMotion, arrowEdge: .bottom) {
+                StageMotionPanel(meeting: meeting)
+            }
         }
         .padding(.horizontal, 14)
         .frame(height: 40)
@@ -552,5 +567,67 @@ private struct StageBoardRow: View {
         let kept = words.filter { !titles.contains($0.lowercased()) }
         let source = kept.isEmpty ? words : kept
         return source.suffix(2).compactMap { $0.first.map { String($0).uppercased() } }.joined()
+    }
+}
+
+/// Bảng nhỏ "Chuyển động" của Bảng Sân khấu: tốc độ, kiểu chuyển, khe giữa ô, bo góc. Đổi là áp ngay lên LED và
+/// được lưu cùng bố cục khi bấm Lưu bố cục.
+struct StageMotionPanel: View {
+    let meeting: ZoomMeetingController
+
+    var body: some View {
+        let motion = meeting.stageMotion
+        VStack(alignment: .leading, spacing: 12) {
+            Text(verbatim: "Chuyển động Sân khấu").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            row("Kiểu", Self.options(StageMotionStyle.allCases, \.title), \.style, motion)
+            row("Tốc độ", Self.options(StageMotion.paces, \.title), \.pace, motion)
+                .disabled(motion.style == .cut)
+                .opacity(motion.style == .cut ? 0.5 : 1)
+            row("Khe giữa ô", Self.options(StageGap.allCases, \.title), \.gap, motion)
+            row("Bo góc", Self.options(StageCorner.allCases, \.title), \.corner, motion)
+            HStack {
+                Text(verbatim: "Lưu bố cục thì giữ cả chuyển động này.")
+                    .font(Typography.caption).foregroundStyle(Palette.text3)
+                Spacer(minLength: 8)
+                Button {
+                    meeting.setStageMotion(.standard)
+                } label: {
+                    Text(verbatim: "Về mặc định")
+                }
+                .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                .disabled(motion == .standard)
+            }
+        }
+        .padding(16)
+        .frame(width: 380)
+        .background(Palette.bgPanel)
+    }
+
+    private static func options<Value: Hashable>(
+        _ values: [Value], _ title: KeyPath<Value, String>
+    ) -> [SegmentedChoice<Value>.Option] {
+        values.map { SegmentedChoice<Value>.Option(value: $0, title: $0[keyPath: title]) }
+    }
+
+    private func row<Value: Hashable>(
+        _ title: String, _ options: [SegmentedChoice<Value>.Option], _ key: WritableKeyPath<StageMotion, Value>,
+        _ motion: StageMotion
+    ) -> some View {
+        HStack(spacing: 12) {
+            Text(verbatim: title).font(Typography.control).foregroundStyle(Palette.text2)
+                .frame(width: 80, alignment: .leading)
+            SegmentedChoice(
+                options: options,
+                selection: Binding(
+                    get: { motion[keyPath: key] },
+                    set: { value in
+                        var next = meeting.stageMotion
+                        next[keyPath: key] = value
+                        meeting.setStageMotion(next)
+                    }),
+                accessibilityTitle: Text(verbatim: title)
+            )
+            .frame(height: 26)
+        }
     }
 }

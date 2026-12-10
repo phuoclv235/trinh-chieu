@@ -19,6 +19,8 @@ public final class IncidentLog: @unchecked Sendable {
     public static let retention: TimeInterval = 60 * 24 * 60 * 60
     /// Thư mục con chứa JSON gốc của MetricKit (PR 2).
     public static let metricKitDirectory = "metrickit"
+    /// Số tệp MetricKit giữ lại (mới nhất).
+    public static let keptMetricKitFiles = 20
 
     public let directory: URL
     private let now: @Sendable () -> Date
@@ -56,6 +58,42 @@ public final class IncidentLog: @unchecked Sendable {
         await onQueue {
             self.append(self.throttle.drain())
         }
+    }
+
+    /// Lưu JSON gốc của một báo cáo MetricKit vào `metrickit/` (giữ ``keptMetricKitFiles`` tệp mới nhất) và ghi các bản
+    /// ghi tóm tắt kèm tên tệp. Tên tệp lấy từ dấu vân tay của nội dung: báo cáo đã lưu rồi (macOS giao lại) thì bỏ
+    /// qua cả tệp lẫn bản ghi. Trả về ngay; lỗi đĩa bị nuốt như mọi lần ghi khác.
+    public func recordMetricKitPayload(_ data: Data, records: [IncidentRecord]) {
+        queue.async {
+            let name = Self.metricKitFileName(for: data)
+            let folder = self.url(Self.metricKitDirectory)
+            let file = folder.appendingPathComponent(name)
+            let manager = FileManager.default
+            guard !manager.fileExists(atPath: file.path) else { return }
+            do {
+                try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+                try data.write(to: file, options: [.atomic])
+            } catch {
+                self.failures += 1
+                return
+            }
+            self.pruneMetricKit(folder)
+            for var record in records {
+                record.attachment = name
+                self.append(self.throttle.admit(record, now: self.now()))
+            }
+        }
+    }
+
+    /// `mx-<dấu vân tay FNV-1a 64 bit>.json`.
+    public static func metricKitFileName(for data: Data) -> String {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in data {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x0000_0100_0000_01b3
+        }
+        let hex = String(hash, radix: 16)
+        return "mx-" + String(repeating: "0", count: max(0, 16 - hex.count)) + hex + ".json"
     }
 
     /// Số lần ghi thất bại từ lúc mở.
@@ -152,6 +190,26 @@ public final class IncidentLog: @unchecked Sendable {
         } catch {
             failures += 1
             try? FileManager.default.removeItem(at: temporary)
+        }
+    }
+
+    /// Giữ ``keptMetricKitFiles`` tệp JSON mới nhất (theo ngày sửa), xoá phần còn lại.
+    private func pruneMetricKit(_ folder: URL) {
+        let manager = FileManager.default
+        let keys: [URLResourceKey] = [.contentModificationDateKey]
+        guard let files = try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys) else {
+            return
+        }
+        let json = files.filter { $0.pathExtension == "json" }
+        guard json.count > Self.keptMetricKitFiles else { return }
+        let dated = json.map { file in
+            (file, (try? file.resourceValues(forKeys: Set(keys)).contentModificationDate) ?? .distantPast)
+        }
+        let newestFirst = dated.sorted { lhs, rhs in
+            lhs.1 == rhs.1 ? lhs.0.lastPathComponent > rhs.0.lastPathComponent : lhs.1 > rhs.1
+        }
+        for (file, _) in newestFirst.dropFirst(Self.keptMetricKitFiles) {
+            try? manager.removeItem(at: file)
         }
     }
 

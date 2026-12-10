@@ -531,6 +531,16 @@
         }
       }
     },
+    "Audio device \"%@\" is disconnected; staying silent instead of the Mac speakers.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết bị âm thanh \"%@\" bị rút: Hệ thống giữ im lặng, không phát ra loa máy; lớp Âm thanh tạm dừng. Cắm lại là có tiếng."
+          }
+        }
+      }
+    },
     "Audio files cannot be placed on a slide.": {
       "localizations": {
         "vi": {
@@ -1047,6 +1057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chọn thứ tự hát"
+          }
+        }
+      }
+    },
+    "Choose audio device": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn thiết bị âm thanh"
           }
         }
       }

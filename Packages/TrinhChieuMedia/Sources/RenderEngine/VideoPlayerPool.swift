@@ -29,6 +29,12 @@ import os
 ///     chậm) thì chờ tiếp không báo; chưa thì báo `SourceHealth`, phần tử coi là hỏng (không vẽ) nhưng **giữ player**:
 ///     khung đầu tiên tới muộn thì phần tử tự lên lại, không cần ai làm gì.
 ///   - Hết `hardOpenTimeout` giây vẫn chưa có khung: bỏ player, hỏng hẳn.
+/// - Kiểm tệp có mặt ở nền, có thời hạn (`BoundedFileReader.existenceProbe`), không hỏi đĩa trên luồng chính: ổ NAS
+///   bị tháo không làm khựng màn điều khiển (TR.6 PR 2).
+/// - Hỏng giữa chừng (TR.6 PR 2): video đã cho khung rồi mới lỗi (tệp cụt, ổ mất) thì các bên dùng **giữ khung cuối**,
+///   không bỏ phần tử; thử lại theo `RetrySchedule` (1, 2, 5 giây, tiếp từ chỗ hỏng), hết lượt thì đứng ở khung cuối và
+///   báo hỏng một lần. Các video khác trong bể không bị ảnh hưởng.
+/// - Thiết bị phát tiếng vắng (TR.6 PR 2): `setAudioSilenced(true)` tắt tiếng mọi player, không để tiếng rơi về loa máy.
 ///
 /// Luồng vẽ chỉ đọc trạng thái dưới khoá và không bao giờ chờ; tạo, gắn và bỏ player làm trên luồng chính.
 final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
@@ -134,6 +140,14 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         var ended = false
         /// Đã báo `onPlaybackEnded` (hết hoặc hỏng) cho `playbackID` này; mỗi `playbackID` báo một lần.
         var reportedEnd = false
+        /// Số lần hỏng giữa chừng (sau khi đã có khung) của `playbackID` này; đếm cả lần thử lại hỏng.
+        var midwayFailures = 0
+        /// Đang chờ tới lượt thử lại: lỗi báo thêm của cùng lần hỏng không tính thêm lượt.
+        var retryPending = false
+        /// Vị trí (giây) lúc hỏng giữa chừng: player thử lại phát tiếp từ đây.
+        var resumeAt: Double?
+        /// Mã của lần mở đang kiểm tệp ở nền; lần kiểm cũ về muộn thì bỏ qua.
+        var openToken: UUID?
         var lastUse: CFTimeInterval
 
         init(video: VideoRef, now: CFTimeInterval) {
@@ -148,6 +162,10 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     /// Mọi trường của `Entry` chỉ đọc ghi dưới khoá này.
     private let entries = OSAllocatedUnfairLock<[UUID: Entry]>(initialState: [:])
     private let audioDevice = OSAllocatedUnfairLock<String?>(initialState: nil)
+    /// Thiết bị phát tiếng đã chọn đang vắng: tắt tiếng mọi player (TR.6 PR 2).
+    private let audioSilenced = OSAllocatedUnfairLock<Bool>(initialState: false)
+    /// Kiểm tệp có mặt ở nền, có thời hạn.
+    private let existence = BoundedFileReader.existenceProbe()
     private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "VideoPlayerPool")
     /// Chỉ dùng trên luồng chính.
     private var sweepTimer: Timer?
@@ -158,17 +176,20 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
 
     private let openTimeout: TimeInterval
     private let hardOpenTimeout: TimeInterval
+    private let retrySchedule: RetrySchedule
 
     init(
         gpu: GPUContext, mediaLocator: any MediaLocator, health: SourceHealth? = nil,
         openTimeout: TimeInterval = VideoPlayerPool.defaultOpenTimeout,
-        hardOpenTimeout: TimeInterval = VideoPlayerPool.defaultHardOpenTimeout
+        hardOpenTimeout: TimeInterval = VideoPlayerPool.defaultHardOpenTimeout,
+        retrySchedule: RetrySchedule = RetrySchedule()
     ) {
         self.gpu = gpu
         self.mediaLocator = mediaLocator
         self.health = health
         self.openTimeout = openTimeout
         self.hardOpenTimeout = max(openTimeout, hardOpenTimeout)
+        self.retrySchedule = retrySchedule
     }
 
     /// Số player đang giữ.
@@ -219,6 +240,9 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 entry.video = video
                 entry.failed = false
                 entry.lateOpen = false
+                entry.midwayFailures = 0
+                entry.retryPending = false
+                entry.resumeAt = nil
                 action = .rebuild
             case .stopLooping:
                 entry.video = video
@@ -302,28 +326,91 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     @MainActor
     func setAudioOutputDevice(_ uniqueID: String?) {
         audioDevice.withLockUnchecked { $0 = uniqueID }
+        let silenced = audioSilenced.withLockUnchecked { $0 }
         let players = entries.withLockUnchecked { entries in entries.values.compactMap { $0.player } }
         for player in players {
+            if silenced, uniqueID != nil, player.audioOutputDeviceUniqueID == uniqueID {
+                // Thiết bị vừa cắm lại: đặt lại cho AVFoundation dựng lại đường tiếng (player đang tắt tiếng, đặt qua
+                // `nil` không lọt tiếng ra loa máy).
+                player.audioOutputDeviceUniqueID = nil
+            }
             player.audioOutputDeviceUniqueID = uniqueID
         }
     }
 
+    /// Tắt tiếng mọi player khi thiết bị phát đã chọn vắng (TR.6 PR 2); `false` thì tiếng theo `shouldMute` như cũ.
+    @MainActor
+    func setAudioSilenced(_ silenced: Bool) {
+        audioSilenced.withLockUnchecked { $0 = silenced }
+        let now = CACurrentMediaTime()
+        let live: [(AVQueuePlayer, Bool)] = entries.withLockUnchecked { entries in
+            entries.values.compactMap { entry -> (AVQueuePlayer, Bool)? in
+                guard let player = entry.player else { return nil }
+                let mute = Self.shouldMute(entry.video, programLastUse: entry.roleLastUse[.program], now: now)
+                return (player, silenced || mute)
+            }
+        }
+        for (player, mute) in live where player.isMuted != mute {
+            player.isMuted = mute
+        }
+    }
+
+    /// Kiểm tệp có mặt ở nền (có thời hạn) rồi mới dựng player; không hỏi đĩa trên luồng chính.
     @MainActor
     private func createPlayer(_ playbackID: UUID) {
         startSweeping()
         observeItemsIfNeeded()
-        guard let entry = entries.withLockUnchecked({ $0[playbackID] }) else { return }
-        let video = entry.video
-        guard let url = mediaLocator.url(for: video.media.id), FileManager.default.fileExists(atPath: url.path)
-        else {
+        let token = UUID()
+        let media: MediaID? = entries.withLockUnchecked { entries in
+            guard let entry = entries[playbackID] else { return nil }
+            entry.openToken = token
+            return entry.video.media.id
+        }
+        guard let media else { return }
+        guard let url = mediaLocator.url(for: media) else {
             markFailed(playbackID, reason: "Không tìm thấy tệp video")
             return
         }
+        let probe = existence
+        Task { @MainActor [weak self] in
+            let result = await probe.read(url)
+            guard let self else { return }
+            let current = entries.withLockUnchecked { entries -> Bool in
+                guard let entry = entries[playbackID], entry.openToken == token, entry.player == nil, !entry.failed
+                else { return false }
+                entry.openToken = nil
+                return true
+            }
+            guard current else { return }
+            switch result {
+            case .success:
+                startPlayer(playbackID, url: url)
+            case .failure(let error):
+                markFailed(playbackID, reason: Self.reason(for: error))
+            }
+        }
+    }
+
+    /// Lời báo cho lỗi kiểm tệp.
+    static func reason(for error: BoundedReadError) -> String {
+        switch error {
+        case .timedOut, .volumeUnresponsive:
+            return "Không đọc được ổ chứa tệp video"
+        case .tooLarge, .unreadable:
+            return "Không tìm thấy tệp video"
+        }
+    }
+
+    @MainActor
+    private func startPlayer(_ playbackID: UUID, url: URL) {
+        guard let entry = entries.withLockUnchecked({ $0[playbackID] }) else { return }
+        let (video, resumeAt) = entries.withLockUnchecked { _ in (entry.video, entry.resumeAt) }
         let template = AVPlayerItem(url: url)
         let player = AVQueuePlayer()
         player.automaticallyWaitsToMinimizeStalling = false
         player.preventsDisplaySleepDuringVideoPlayback = false
         player.audioOutputDeviceUniqueID = audioDevice.withLockUnchecked { $0 }
+        player.isMuted = true
         var looper: AVPlayerLooper?
         if video.loop {
             looper = AVPlayerLooper(player: player, templateItem: template)
@@ -357,6 +444,10 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         if let pausedAt = video.pausedAt {
             seekPaused(playbackID, playerID: playerID, url: url, pausedAt: pausedAt, loop: video.loop)
         } else {
+            if let resumeAt, resumeAt.isFinite, resumeAt > 0 {
+                // Thử lại sau hỏng giữa chừng: phát tiếp từ chỗ hỏng.
+                player.seek(to: CMTime(seconds: resumeAt, preferredTimescale: 600))
+            }
             player.play()
         }
         scheduleOpenCheck(playbackID, playerID: playerID, elapsed: 0)
@@ -456,7 +547,9 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
         guard let snapshot else { return }
         let (entry, player, taps, programLastUse, naturalSize) = snapshot
-        player.isMuted = Self.shouldMute(entry.video, programLastUse: programLastUse, now: CACurrentMediaTime())
+        let silenced = audioSilenced.withLockUnchecked { $0 }
+        player.isMuted =
+            silenced || Self.shouldMute(entry.video, programLastUse: programLastUse, now: CACurrentMediaTime())
         // Tạm dừng, chạy tiếp (T1.22): chỉ khi đổi, để không gọi `play()` lên clip đã hết.
         let pauseChange = entries.withLockUnchecked { _ -> Bool? in
             let wanted = entry.video.pausedAt != nil
@@ -674,7 +767,10 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             let readable = player.currentItem?.status == .readyToPlay
             if !alreadyLate, !readable || elapsed >= 2 * openTimeout - 0.001 {
                 let isLate = entries.withLockUnchecked { entries -> Bool in
-                    guard let entry = entries[playbackID], !entry.failed else { return false }
+                    // Đang thử lại sau hỏng giữa chừng: giữ khung cuối, không bỏ phần tử.
+                    guard let entry = entries[playbackID], !entry.failed, entry.midwayFailures == 0 else {
+                        return false
+                    }
                     entry.lateOpen = true
                     return true
                 }
@@ -688,19 +784,88 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
     }
 
+    /// Một lần hỏng của `playbackID`.
+    ///
+    /// - Player chưa từng cho khung (tệp thiếu, rác, mở quá hạn): hỏng hẳn như cũ, phần tử không vẽ.
+    /// - Đã cho khung rồi mới lỗi, hoặc đang trong chuỗi thử lại (TR.6 PR 2): giữ khung cuối ở mọi bên dùng, thử lại
+    ///   theo `retrySchedule` từ chỗ hỏng; hết lượt thì đứng ở khung cuối và báo hết (hỏng) một lần.
     @MainActor
     private func markFailed(_ playbackID: UUID, reason: String) {
-        let found: (Entry, Bool)? = entries.withLockUnchecked { entries in
-            guard let entry = entries[playbackID] else { return nil }
-            entry.failed = true
+        enum Outcome {
+            case ignore
+            case failed(MediaID, report: Bool)
+            case retry(MediaID, attempt: Int, delay: Double)
+            case gaveUp(MediaID, report: Bool)
+        }
+        let position: Double? = entries.withLockUnchecked { $0[playbackID]?.player }.flatMap { player in
+            guard let time = player.currentItem?.currentTime(), time.isNumeric else { return nil }
+            let seconds = CMTimeGetSeconds(time)
+            return seconds.isFinite && seconds > 0 ? seconds : nil
+        }
+        let retrySchedule = retrySchedule
+        let outcome: Outcome = entries.withLockUnchecked { entries in
+            guard let entry = entries[playbackID], !entry.failed, !entry.retryPending else { return .ignore }
+            let media = entry.video.media.id
+            let played =
+                entry.player != nil
+                && entry.taps.contains { consumer, tap in tap.frameCount > entry.openBaseline[consumer, default: 0] }
+            guard played || entry.midwayFailures > 0 else {
+                entry.failed = true
+                let report = !entry.reportedEnd
+                entry.reportedEnd = true
+                return .failed(media, report: report)
+            }
+            // Đã hết lượt và đang đứng ở khung cuối: lỗi báo thêm của player đã chết không tính nữa.
+            if entry.midwayFailures > retrySchedule.delays.count { return .ignore }
+            entry.midwayFailures += 1
+            entry.lateOpen = false
+            if let position { entry.resumeAt = position }
+            if let delay = retrySchedule.delay(afterFailure: entry.midwayFailures) {
+                entry.retryPending = true
+                return .retry(media, attempt: entry.midwayFailures, delay: delay)
+            }
+            // Hết lượt: không đánh dấu `failed`, để các bên dùng vẫn giữ khung cuối.
             let report = !entry.reportedEnd
             entry.reportedEnd = true
-            return (entry, report)
+            return .gaveUp(media, report: report)
         }
-        guard let (entry, report) = found else { return }
-        logger.warning("\(reason, privacy: .public): \(entry.video.media.id.rawValue, privacy: .private)")
-        health?.report(.videoFailed(entry.video.media.id), message: reason)
-        if report { reportEnd(playbackID, failed: true) }
+        switch outcome {
+        case .ignore:
+            return
+        case .failed(let media, let report):
+            logger.warning("\(reason, privacy: .public): \(media.rawValue, privacy: .private)")
+            health?.report(.videoFailed(media), message: reason)
+            if report { reportEnd(playbackID, failed: true) }
+        case .retry(let media, let attempt, let delay):
+            let total = retrySchedule.delays.count
+            let message = "\(reason); giữ khung cuối, thử lại lần \(attempt)/\(total) sau \(Int(delay)) giây"
+            logger.warning("\(message, privacy: .public): \(media.rawValue, privacy: .private)")
+            health?.report(.videoFailed(media), message: message)
+            entries.withLockUnchecked { $0[playbackID]?.player }?.pause()
+            // Hẹn giờ bằng GCD trên luồng chính; mục đã bị dọn (thôi chiếu) thì thôi.
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                MainActor.assumeIsolated { self?.retry(playbackID) }
+            }
+        case .gaveUp(let media, let report):
+            let message = "\(reason); đã thử lại \(retrySchedule.delays.count) lần, giữ khung cuối"
+            logger.warning("\(message, privacy: .public): \(media.rawValue, privacy: .private)")
+            health?.report(.videoFailed(media), message: message)
+            entries.withLockUnchecked { $0[playbackID]?.player }?.pause()
+            if report { reportEnd(playbackID, failed: true) }
+        }
+    }
+
+    /// Tới lượt thử lại sau hỏng giữa chừng: dựng lại player (các bên dùng giữ khung cuối tới khi có khung mới).
+    @MainActor
+    private func retry(_ playbackID: UUID) {
+        let due = entries.withLockUnchecked { entries -> Bool in
+            guard let entry = entries[playbackID], entry.retryPending, !entry.failed else { return false }
+            entry.retryPending = false
+            return true
+        }
+        guard due else { return }
+        logger.info("Thử lại video hỏng giữa chừng")
+        rebuildPlayer(playbackID)
     }
 
     @MainActor
@@ -729,11 +894,12 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             }
             Self.tearDown(observations: observations, looper: looper, player: player)
         }
+        let silenced = audioSilenced.withLockUnchecked { $0 }
         let live: [(AVQueuePlayer, Bool)] = entries.withLockUnchecked { entries in
             entries.values.compactMap { entry -> (AVQueuePlayer, Bool)? in
                 guard let player = entry.player else { return nil }
                 let mute = Self.shouldMute(entry.video, programLastUse: entry.roleLastUse[.program], now: now)
-                return (player, mute)
+                return (player, silenced || mute)
             }
         }
         for (player, mute) in live where player.isMuted != mute {

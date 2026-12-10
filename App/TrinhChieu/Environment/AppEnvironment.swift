@@ -51,6 +51,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Camera ảo cho Zoom, Meet, Teams (TZ.2).
     let virtualCamera = VirtualCameraController()
     let warnings = WarningCenter()
+    /// Giám sát treo và nhật ký sự cố cục bộ (TR.4).
+    let diagnostics = AppDiagnostics()
     private(set) var frameHealth = FrameHealth()
 
     private(set) var engine: RenderEngine?
@@ -63,6 +65,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Lần mở này đã khôi phục buổi nhóm, hoặc vào chế độ an toàn (TR.2). Dải báo ở màn điều khiển đọc giá trị này.
     var recovery: RecoveryNotice?
     @ObservationIgnored private var didCheckRecovery = false
+    /// Phiên trước đọc lúc quyết khôi phục, chờ báo vào nhật ký sự cố (TR.4).
+    @ObservationIgnored private var pendingLaunchCheck:
+        (previous: ShowJournal.PreviousSession?, lastAlive: Date?, at: Date)?
     /// Bản dịch Kinh Thánh đã mở được, theo tên.
     private(set) var translations: [TranslationInfo] = []
     /// Bản dịch đã mở, theo mã viết thường.
@@ -87,6 +92,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let mediaThumbnails = MediaThumbnails()
     /// Bộ phát lớp Âm thanh (T1.18).
     let audioPlayer = AudioLayerPlayer()
+    /// Nghe cắm, rút thiết bị âm thanh (TR.6 PR 2).
+    @ObservationIgnored let deviceWatcher = DeviceWatcher()
+    /// Giữ vai thiết bị âm thanh đã chọn: vắng thì im lặng, có lại thì gắn lại (TR.6 PR 2).
+    @ObservationIgnored let audioOutputGuard = AudioOutputGuard()
     /// Chương trình buổi nhóm đang mở ở chế độ Trực tiếp.
     let planEditing = PlanEditing()
     /// Bộ trình chiếu đang mở ở chế độ Soạn thảo (T1.9).
@@ -122,6 +131,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     func start() async {
         guard phase == .starting, engine == nil, !Self.isRunningTests else { return }
         applyAppearance()
+        startDiagnostics()
         do {
             zoomSource.configure(
                 settings: { [weak self] in self?.settings.value.zoomSource ?? ZoomSourceSettings() },
@@ -142,6 +152,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             audioPlayer.setDevice(settings.value.audioOutputDeviceID)
             zoomAudio.setDevice(settings.value.audioOutputDeviceID)
             self.engine = engine
+            watchAudioDevice()
             listen(to: engine)
             virtualCamera.start(engine: engine)
             zoomSend.start(engine: engine, meeting: zoomMeeting)
@@ -167,8 +178,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             let store = try await LibraryStore.open(
                 at: url, fileWatcher: FSEventsWatcher(), configuration: LibraryStoreConfiguration(log: log))
             let bible = BibleStore(directory: url.appendingPathComponent("bibles", isDirectory: true))
-            let content = LibraryProvider(store: store, log: log)
-            Self.syncInputRefs(captureSources.list, into: content)
+            let content = diagnostics.activity.run("mở thư viện") {
+                let content = LibraryProvider(store: store, log: log)
+                Self.syncInputRefs(captureSources.list, into: content)
+                return content
+            }
             let sink = AppSceneSink(engine: engine)
             sink.onScenes = { [weak self] program, broadcast, preview in
                 self?.captureSources.updateDemand(program: program, broadcast: broadcast, preview: preview)
@@ -182,7 +196,16 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             let show = ShowController(
                 provider: content, sink: sink, resolver: SceneResolver(log: log), log: store, clock: clock,
                 state: initialState,
-                audioSink: audioPlayer, journal: journal)
+                audioSink: audioPlayer, journal: journal, commandObserver: diagnostics.breadcrumbs)
+            if let check = pendingLaunchCheck {
+                pendingLaunchCheck = nil
+                let recoveryShown = recovery != nil
+                Task { [diagnostics] in
+                    await diagnostics.reportPreviousRun(
+                        previous: check.previous, lastAlive: check.lastAlive, launchedAt: check.at,
+                        recoveryShown: recoveryShown)
+                }
+            }
             // Thiết lập của máy (cỡ chữ màn hình nhắc) thắng bản khôi phục.
             show.updateSettings(showSettings)
             // Video, âm thanh chưa biết thời lượng (nhập từ trước): đọc ở nền cho màn hình nhắc.
@@ -207,9 +230,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             audioPlayer.onFailed = { [weak self] id in self?.warnings.audioFailed(id) }
             settings.value.libraryPath = url == AppSettings.defaultLibraryURL ? nil : url.path
             await loadTranslations()
-            restoreOutputLooks()
-            // Giao cảnh đầu tiên (nền đen của mẫu) để đầu ra vừa gắn có hình ngay.
-            show.tick()
+            diagnostics.activity.run("áp cảnh đầu ra") {
+                restoreOutputLooks()
+                // Giao cảnh đầu tiên (nền đen của mẫu) để đầu ra vừa gắn có hình ngay.
+                show.tick()
+            }
             phase = .ready
             warmUpCommandPalette()
             outputs.onAttachedChange = { [weak self] in self?.syncOutputCanvases() }
@@ -324,8 +349,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Gửi lệnh trình chiếu. Giao diện không gọi thẳng lõi dựng hình.
     @discardableResult func send(_ command: ShowCommand) -> CommandResult? {
         let result = show?.send(command)
-        audioPlayer.setMuted(show?.state.isRehearsal == true)
+        let rehearsal = show?.state.isRehearsal == true
+        audioPlayer.setMuted(rehearsal)
         updateZoomAudio()
+        diagnostics.context.set(rehearsal: rehearsal, showing: isShowingOnProgram)
         return result
     }
 
@@ -387,6 +414,45 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         engine?.setAudioOutputDevice(uniqueID)
         audioPlayer.setDevice(uniqueID)
         zoomAudio.setDevice(uniqueID)
+        // Trước khi lõi dựng hình chạy thì `watchAudioDevice` sẽ kiểm; kiểm sớm hơn làm bộ giữ nhớ trạng thái mà chưa
+        // có ai nhận báo.
+        if engine != nil { audioOutputGuard.evaluate(wanted: uniqueID) }
+    }
+
+    // MARK: - Thiết bị âm thanh (TR.6 PR 2)
+
+    /// Bắt đầu nghe cắm, rút thiết bị âm thanh và kiểm ngay thiết bị đã chọn (máy mở khi Wing chưa cắm).
+    private func watchAudioDevice() {
+        audioOutputGuard.onLost = { [weak self] uid in self?.audioDeviceLost(uid) }
+        audioOutputGuard.onRegained = { [weak self] uid in self?.audioDeviceRegained(uid) }
+        deviceWatcher.onAudioDevicesChanged = { [weak self] in
+            guard let self else { return }
+            audioOutputGuard.evaluate(wanted: settings.value.audioOutputDeviceID)
+        }
+        deviceWatcher.start()
+        audioOutputGuard.evaluate(wanted: settings.value.audioOutputDeviceID)
+    }
+
+    /// Thiết bị đã chọn vắng: tắt tiếng video, tạm dừng lớp Âm thanh (bấm Phát tiếp khi muốn), cảnh báo nhẹ. Không tự
+    /// chuyển sang loa máy; các lớp hình và phím điều khiển chạy như thường.
+    private func audioDeviceLost(_ uniqueID: String) {
+        engine?.setAudioSilenced(true)
+        audioPlayer.setSilenced(true)
+        if let audio = show?.state.audio, !audio.isPaused {
+            show?.send(.setAudioPaused(true))
+        }
+        warnings.audioDeviceMissing = audioOutputGuard.displayName(of: uniqueID)
+        logger.warning("Thiết bị âm thanh đã chọn vắng, giữ im lặng")
+    }
+
+    /// Thiết bị có lại (hoặc bạn chọn thiết bị khác): gắn lại đúng thiết bị khi còn tắt tiếng, rồi mở tiếng.
+    private func audioDeviceRegained(_ uniqueID: String?) {
+        engine?.setAudioOutputDevice(uniqueID)
+        audioPlayer.setDevice(uniqueID)
+        engine?.setAudioSilenced(false)
+        audioPlayer.setSilenced(false)
+        warnings.audioDeviceMissing = nil
+        logger.info("Thiết bị âm thanh đã có lại, mở tiếng")
     }
 
     /// Hệ thống chỉ có giao diện tối (Phuoc chốt 2026-11-28), không theo chế độ sáng của macOS.
@@ -420,6 +486,18 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         statisticsTask?.cancel()
         playbackEndTask?.cancel()
         engine?.shutdown()
+        await diagnostics.shutdown()
+    }
+
+    // MARK: - Chẩn đoán cục bộ (TR.4)
+
+    /// Bật bộ canh luồng chính, MetricKit; lời báo sự cố lên thanh cảnh báo sẵn có.
+    private func startDiagnostics() {
+        let folder = diagnostics.directory
+        diagnostics.onNotice = { [weak self] text in
+            self?.warnings.reportDiagnostic(text, folder: folder)
+        }
+        diagnostics.start()
     }
 
     // MARK: - Khôi phục sau crash (TR.2)
@@ -447,6 +525,12 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         var snapshot = forced
         if forced == nil, !didCheckRecovery {
             didCheckRecovery = true
+            let previous = await journal.previousSession()
+            var lastAlive: Date?
+            if previous?.cleanExit == false {
+                lastAlive = await journal.latestSnapshot()?.savedAt
+            }
+            pendingLaunchCheck = (previous, lastAlive, now)
             let decision = await journal.loadForRecovery(now: now)
             await journal.markLaunched(now: now)
             switch decision {
@@ -500,8 +584,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     func importLyrics(from urls: [URL]) async -> String {
         guard let library else { return "" }
         let report = await ImportRegistry.standard.importFiles(at: urls)
-        for presentation in report.presentations {
-            library.save(presentation)
+        diagnostics.activity.run("nhập tệp") {
+            for presentation in report.presentations {
+                library.save(presentation)
+            }
         }
         return report.summary
     }

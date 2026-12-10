@@ -23,11 +23,13 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
     public var followsSpeaker: Bool
     /// Tên hiện người trực đặt, theo tên Zoom (``StageState/displayNames``).
     public var displayNames: [String: String]
+    /// Chuyển động và dáng ô lúc lưu; `nil` (bố cục lưu từ bản cũ) thì gọi lại không đổi chuyển động đang dùng.
+    public var motion: StageMotion?
 
     public init(
         id: UUID = UUID(), name: String, layout: StageLayoutKind = .grid, stripEdge: StageStripEdge = .bottom,
         order: [String] = [], hidden: [String] = [], spotlit: [String] = [], hidesNoVideo: Bool = false,
-        followsSpeaker: Bool = false, displayNames: [String: String] = [:]
+        followsSpeaker: Bool = false, displayNames: [String: String] = [:], motion: StageMotion? = nil
     ) {
         self.id = id
         self.name = Self.normalizedName(name) ?? "Bố cục sân khấu"
@@ -39,6 +41,7 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
         self.hidesNoVideo = hidesNoVideo
         self.followsSpeaker = followsSpeaker
         self.displayNames = Self.cleaned(displayNames)
+        self.motion = motion
     }
 
     /// Tên đã làm sạch; rỗng thì `nil`.
@@ -95,6 +98,7 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
         case hidesNoVideo
         case followsSpeaker
         case displayNames
+        case motion
     }
 
     /// Giải mã khoan dung: chỉ `id` bắt buộc; bố cục lạ (do bản mới hơn thêm) về Lưới, danh sách hỏng thành rỗng.
@@ -110,7 +114,8 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
             spotlit: (try? container.decodeIfPresent([String].self, forKey: .spotlit)) ?? [],
             hidesNoVideo: (try? container.decodeIfPresent(Bool.self, forKey: .hidesNoVideo)) ?? false,
             followsSpeaker: (try? container.decodeIfPresent(Bool.self, forKey: .followsSpeaker)) ?? false,
-            displayNames: (try? container.decodeIfPresent([String: String].self, forKey: .displayNames)) ?? [:])
+            displayNames: (try? container.decodeIfPresent([String: String].self, forKey: .displayNames)) ?? [:],
+            motion: (try? container.decodeIfPresent(StageMotion.self, forKey: .motion)) ?? nil)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -127,6 +132,7 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
         if !displayNames.isEmpty {
             try container.encode(displayNames, forKey: .displayNames)
         }
+        try container.encodeIfPresent(motion, forKey: .motion)
     }
 }
 

@@ -96,6 +96,8 @@
 | Cách xếp đã lưu có tên | Bố cục sân khấu | `StagePreset` | Preset, layout |
 | Cửa sổ dán văn bản để Hệ thống chia trang lời bài hát (và sắp song ngữ bằng AI), dựng chương trình | Trợ lý soạn | `ComposeAssistant` | Trình soạn AI, wizard |
 | Kết quả của Trợ lý soạn, chưa ghi vào thư viện cho tới khi bấm Áp dụng | Bản nháp của Trợ lý soạn | `LyricsDraft`, `PlanDraft` | Bản tạm, preview |
+| Thiết bị Core Audio phát tiếng của video và lớp Âm thanh (Wing qua USB, loa), nhận theo `uniqueID` | Thiết bị âm thanh | `AudioOutputDevice`, giữ vai bằng `AudioOutputGuard` | Sound card, loa ngoài |
+| Chỗ duy nhất nghe cắm, rút thiết bị ngoại vi, gộp sự kiện dồn dập trong 500 ms | (không hiện trên giao diện) | `DeviceWatcher` | Device monitor |
 
 ## Phân biệt các từ dễ nhầm
 

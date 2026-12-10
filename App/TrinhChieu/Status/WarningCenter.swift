@@ -20,6 +20,10 @@ struct AppWarning: Identifiable, Equatable {
         case audioFailed(MediaID)
         /// Không dựng được chỉ mục dò câu đọc nguyên văn (TA.1): chỉ mất lớp gợi ý theo lời.
         case scriptureQuotes
+        /// Sự cố đứng hình, thoát không sạch (TR.4): lần chạy trước, hoặc vừa hết đứng.
+        case diagnostics
+        /// Thiết bị âm thanh đã chọn bị rút (TR.6 PR 2): Hệ thống giữ im lặng.
+        case audioDeviceMissing
     }
 
     enum Remedy: Equatable {
@@ -31,6 +35,10 @@ struct AppWarning: Identifiable, Equatable {
         case unhideApp
         /// "Chọn lại cửa sổ": mở hộp chọn cửa sổ Zoom.
         case chooseZoomWindow
+        /// "Mở thư mục chẩn đoán" (TR.4).
+        case openDiagnostics(URL)
+        /// "Chọn thiết bị âm thanh": mở Cài đặt > Âm thanh để phát tạm qua thiết bị khác.
+        case chooseAudioDevice
     }
 
     let id: Source
@@ -48,6 +56,15 @@ struct AppWarning: Identifiable, Equatable {
 
     /// Lời báo khi không dò được câu đọc nguyên văn (TA.1); `nil` là không có sự cố.
     var scriptureQuoteProblem: String?
+
+    /// Lời báo sự cố của nhật ký sự cố cục bộ (TR.4) và thư mục chẩn đoán; `nil` là không có. Lời mới thay lời cũ.
+    private(set) var diagnosticNotice: (message: String, folder: URL)?
+
+    func reportDiagnostic(_ message: String, folder: URL) {
+        diagnosticNotice = (message, folder)
+    }
+    /// Tên thiết bị âm thanh đã chọn đang bị rút (TR.6 PR 2); `nil` là thiết bị đang cắm hoặc theo hệ thống.
+    var audioDeviceMissing: String?
 
     func audioFailed(_ id: MediaID) {
         audioFailures.removeAll { $0 == id }
@@ -85,6 +102,13 @@ struct AppWarning: Identifiable, Equatable {
                 AppWarning(
                     id: .zoomLost, message: String(localized: "Lost the picture from Zoom; holding the last frame."),
                     remedy: .chooseZoomWindow))
+        }
+        if let device = audioDeviceMissing {
+            let format = String(
+                localized: "Audio device \"%@\" is disconnected; staying silent instead of the Mac speakers.")
+            result.append(
+                AppWarning(
+                    id: .audioDeviceMissing, message: String(format: format, device), remedy: .chooseAudioDevice))
         }
         for assignment in outputs.missing {
             let source = Source.outputMissing(assignment.displayUUID)
@@ -131,6 +155,10 @@ struct AppWarning: Identifiable, Equatable {
                         remedy: .revealInFinder(exists ? url : library.root)))
             }
         }
+        if let notice = diagnosticNotice {
+            result.append(
+                AppWarning(id: .diagnostics, message: notice.message, remedy: .openDiagnostics(notice.folder)))
+        }
         if let problem = scriptureQuoteProblem {
             result.append(AppWarning(id: .scriptureQuotes, message: problem, remedy: nil))
         }
@@ -166,6 +194,10 @@ struct AppWarning: Identifiable, Equatable {
             audioFailures.removeAll { $0 == id }
         case .scriptureQuotes:
             scriptureQuoteProblem = nil
+        case .diagnostics:
+            diagnosticNotice = nil
+        case .audioDeviceMissing:
+            audioDeviceMissing = nil
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:
             dismissedOutputs.insert(warning.id)
         }

@@ -98,6 +98,18 @@ struct ShowJournalTests {
         #expect(await journal.loadForRecovery(now: Self.start.addingTimeInterval(300)) == RecoveryDecision.none)
     }
 
+    @Test("Phiên trước: chưa chạy là nil; đang chạy là chưa thoát sạch; thoát rồi là sạch (TR.4)")
+    func previousSession() async throws {
+        let directory = try TemporaryDirectory()
+        let journal = makeJournal(directory.url)
+        #expect(await journal.previousSession() == nil)
+        await journal.markLaunched(now: Self.start)
+        let running = await journal.previousSession()
+        #expect(running == ShowJournal.PreviousSession(launchedAt: Self.start, cleanExit: false))
+        await journal.markCleanExit()
+        #expect(await journal.previousSession()?.cleanExit == true)
+    }
+
     @Test("Thoát không sạch 5 phút trước: khôi phục; 13 giờ trước: không")
     func uncleanExit() async throws {
         let directory = try TemporaryDirectory()

@@ -120,6 +120,35 @@ public final class BoundedFileReader: Sendable {
     }
 }
 
+extension BoundedFileReader {
+    /// Bộ kiểm tệp có mặt (TR.6 PR 2): chỉ hỏi hệ điều hành tệp còn đó không, không đọc nội dung, ở nền và có thời hạn.
+    /// Dùng thay `FileManager.fileExists` trên luồng chính trước khi mở video, vì ổ NAS bị tháo có thể làm lời hỏi đó
+    /// chờ hàng chục giây. Tệp có: `.success` (dữ liệu rỗng); thiếu hoặc là thư mục: `.unreadable`; ổ treo: `.timedOut`
+    /// rồi `.volumeUnresponsive` cho tới khi ổ trả lời.
+    public static func existenceProbe(timeout: Double = BoundedFileReader.defaultTimeout) -> BoundedFileReader {
+        BoundedFileReader(timeout: timeout, maxBytes: 0) { url in
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else {
+                throw ProbeError.missing
+            }
+            guard !isDirectory.boolValue else { throw ProbeError.directory }
+            return Data()
+        }
+    }
+
+    private enum ProbeError: Error, CustomStringConvertible {
+        case missing
+        case directory
+
+        var description: String {
+            switch self {
+            case .missing: return "Không tìm thấy tệp"
+            case .directory: return "Đường dẫn là thư mục"
+            }
+        }
+    }
+}
+
 /// Lịch thử lại khi một tệp hỏng giữa chừng (TR.6 mục 3.1): tối đa 3 lần, cách nhau 1, 2, 5 giây; sau đó thôi, lớp giữ
 /// khung cuối.
 public struct RetrySchedule: Sendable, Equatable {

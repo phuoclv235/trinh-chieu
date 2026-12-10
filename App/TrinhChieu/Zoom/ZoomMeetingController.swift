@@ -46,6 +46,8 @@ import os
     private(set) var stageMode: StageMode = .grid
     /// Trạng thái và ô đích của Sân khấu cho Bảng Sân khấu (chỉ gán khi đổi thật, không theo nhịp 250 ms).
     private(set) var board = StageBoardSnapshot()
+    /// Chuyển động và dáng ô của Sân khấu (Bảng Sân khấu › Chuyển động). Nhớ qua các lần mở, lưu cùng bố cục.
+    private(set) var stageMotion = StageMotion.standard
 
     @ObservationIgnored private let feeds: ZoomFeedHub
     /// Tiếng của phòng ra hội trường (TZ.13a).
@@ -81,6 +83,31 @@ import os
                     ZoomMeetingController.token()
                 }
             }
+        if let data = defaults.data(forKey: Self.stageMotionKey),
+            let motion = try? JSONDecoder().decode(StageMotion.self, from: data)
+        {
+            stageMotion = motion
+        }
+        director.setMotion(stageMotion, at: self.stage.now())
+        self.stage.setCornerFraction(stageMotion.corner.fraction)
+    }
+
+    static let stageMotionKey = "zoom.stage.motion"
+
+    /// Đổi chuyển động, khe, bo góc của Sân khấu: áp ngay (khe đổi thì các ô dời tới chỗ mới theo kiểu mới).
+    func setStageMotion(_ motion: StageMotion) {
+        guard motion != stageMotion else { return }
+        applyMotion(motion, at: stage.now())
+        stageChanged()
+    }
+
+    private func applyMotion(_ motion: StageMotion, at now: Duration) {
+        stageMotion = motion
+        if let data = try? JSONEncoder().encode(motion) {
+            defaults.set(data, forKey: Self.stageMotionKey)
+        }
+        stage.setCornerFraction(motion.corner.fraction)
+        director.setMotion(motion, at: now)
     }
 
     // MARK: Trạng thái
@@ -183,6 +210,7 @@ import os
         let now = stage.now()
         director.update(roster: .empty, speaker: nil, at: now)
         director = StageDirector(area: ZoomStageSource.area, state: director.state, now: now)
+        director.setMotion(stageMotion, at: now)
         stage.publish(nil, names: [:])
         board = StageBoardSnapshot(state: director.state, frame: director.frame)
         feeds.assign(.zoomFeed(.speaker), to: nil)
@@ -198,13 +226,19 @@ import os
         if case .tap = command {
             director.perform(.setFollowsSpeaker(false), at: now)
         }
+        // Bố cục đã lưu kèm chuyển động: áp chuyển động trước để lần chuyển tới bố cục đó theo kiểu đã lưu.
+        if case .apply(let preset) = command, let motion = preset.motion, motion != stageMotion {
+            applyMotion(motion, at: now)
+        }
         director.perform(command, at: now)
         stageChanged()
     }
 
     /// Chụp cách xếp hiện tại thành Bố cục sân khấu có tên.
     func stagePreset(named name: String) -> StagePreset {
-        director.state.preset(name: name)
+        var preset = director.state.preset(name: name)
+        preset.motion = stageMotion
+        return preset
     }
 
     /// Đổi kiểu Sân khấu từ hàng nút của ô Zoom.

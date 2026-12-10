@@ -2,9 +2,25 @@
 
 Bản ngắn để làm theo tại hội trường. Tên menu lấy từ mã nguồn ngày 2026-12-10 (bản sau 0.9.0). Chỗ ghi **[kiểm tại chỗ]** là điều chưa thử trên Mac mini ở hội trường.
 
-Thứ tự nên làm: **C** (cài app, nếu dùng Mac mini mới) → **A** (màn hình) → **B** (âm thanh) → **D** (thử trọn trước giờ nhóm).
+Buổi nhóm 11/12 dùng **MacBook Pro**: đọc **A0** trước. Thứ tự nên làm: **C** (cài app, chỉ khi chuyển sang Mac mini) → **A** (màn hình) → **B** (âm thanh) → **D** (thử trọn trước giờ nhóm).
 
 ---
+
+## A0. Buổi nhóm 11/12 chạy trên MacBook Pro M1 Pro (chưa chuyển sang Mac mini)
+
+MacBook Pro M1 Pro nối tối đa **2 màn ngoài**, cộng màn của chính MacBook. Nên:
+
+| Màn | Nối vào | Vai trong Cài đặt › Đầu ra |
+| --- | --- | --- |
+| Màn MacBook (đã có sẵn) | | Màn điều khiển: để cửa sổ chính ở đây, **Không dùng** |
+| LED (qua bộ xử lý LED) | Cổng **HDMI** của MacBook | **Đầu ra chính** |
+| Màn hình nhắc | Một cổng Thunderbolt (USB-C sang HDMI) | **Màn hình nhắc** |
+
+- Màn điều khiển là màn 14/16 inch của MacBook, nhỏ hơn màn 1920 quen dùng: có thể ẩn cột phải bằng phím tắt "Ẩn hoặc hiện cột phải" để rộng chỗ.
+- Wing nối bằng cổng Thunderbolt còn lại (cáp USB-C, hoặc USB-A qua bộ chuyển). Dây 3,5 mm (dự phòng B5) cắm vào cổng tai nghe bên trái MacBook.
+- **Cắm sạc suốt buổi**; Cài đặt hệ thống › Pin › Tuỳ chọn…: bật "Ngăn máy tự ngủ khi màn hình tắt".
+- Không cần cài lại: app, thư viện, khoá API, phòng Zoom, Cầu nối Zoom và BlackHole đã có sẵn trên MacBook. Bỏ qua mục C. Chỉ cần bản mới nhất (0.9.1 trở lên) đã được cài.
+- Mọi bước ở mục A (Cài đặt hệ thống › Màn hình, gán vai, vùng khuất) và B (âm thanh) vẫn làm như dưới, thay "Mac mini" bằng MacBook.
 
 ## A. Nối màn hình
 
