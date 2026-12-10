@@ -125,6 +125,24 @@ const SHOTS = [
   { file: "input-sources", name: "input-sources-chua-phep", state: "denied", sizes: [MAC[0]] },
   { file: "input-sources", name: "input-sources-chuot-phai", state: "menu", sizes: [MAC[0]] },
   { file: "input-sources", name: "input-sources-trong", state: "empty", sizes: [MAC[0]] },
+  // TZ.8 + TZ.12: ô Zoom (đợt 1: phòng, Vào/Rời, Lên LED) và Bảng Sân khấu (đợt 2)
+  { file: "zoom-stage" },
+  { file: "zoom-stage", name: "zoom-stage-dot-1", state: "dot1" },
+  { file: "zoom-stage", name: "zoom-stage-phong", state: "rooms" },
+  { file: "zoom-stage", name: "zoom-stage-phong-tam", state: "quick", sizes: [MAC[0]] },
+  { file: "zoom-stage", name: "zoom-stage-chua-vao", state: "idle", sizes: [MAC[1]] },
+  { file: "zoom-stage", name: "zoom-stage-dang-vao", state: "joining", sizes: [MAC[1]] },
+  { file: "zoom-stage", name: "zoom-stage-cho-quyen", state: "permission", sizes: [MAC[1]] },
+  { file: "zoom-stage", name: "zoom-stage-chua-thiet-lap", state: "setup", sizes: [MAC[1]] },
+  { file: "zoom-stage", name: "zoom-stage-roi-phong", state: "leave", sizes: [MAC[1]] },
+  { file: "zoom-stage", name: "zoom-stage-tieu-diem", state: "spot" },
+  { file: "zoom-stage", name: "zoom-stage-canh-nhau", state: "side", sizes: [MAC[2]] },
+  { file: "zoom-stage", name: "zoom-stage-chia-se", state: "share", sizes: [MAC[2]] },
+  { file: "zoom-stage", name: "zoom-stage-trang-2", state: "page2", sizes: [MAC[0]] },
+  { file: "zoom-stage", name: "zoom-stage-chuot-phai", state: "menu", sizes: [MAC[2]] },
+  { file: "zoom-stage", name: "zoom-stage-khoa", state: "locked", sizes: [MAC[1]] },
+  { file: "zoom-stage", name: "zoom-stage-luu-bo-cuc", state: "save", sizes: [MAC[1]] },
+  { file: "zoom-stage", name: "zoom-stage-mat-cau-noi", state: "lost", sizes: [MAC[1]] },
 ];
 const only = process.argv.slice(2);
 (async () => {

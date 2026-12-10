@@ -1,4 +1,5 @@
 import CoreModel
+import IOSurface
 import RenderEngine
 import SwiftUI
 
@@ -407,6 +408,7 @@ struct ZoomCell: View {
                 BandFoldButton()
                 Lamp(style: lampStyle)
                 Text(verbatim: "Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                ZoomRoomButton()
                 Spacer(minLength: 0)
                 SegmentPair(
                     left: "Nhận về", right: "Gửi đi", isRight: $showsSending)
@@ -415,6 +417,8 @@ struct ZoomCell: View {
             Group {
                 if showsSending {
                     OutputPreviewCard(role: .broadcast, inset: 0, showsHeader: false)
+                } else if environment.zoomMeeting.currentRoom != nil {
+                    ZoomMeetingFrame()
                 } else {
                     ZoomReceiveFrame()
                 }
@@ -454,6 +458,13 @@ struct ZoomCell: View {
     }
 
     private var lampStyle: Lamp.Style {
+        if environment.zoomMeeting.currentRoom != nil {
+            switch environment.zoomMeeting.status {
+            case .receiving: return environment.isZoomSourceLive ? .breathing(Palette.ok) : .steady(Palette.ok)
+            case .failed, .meetingEnded, .sdkOutdated: return .steady(Palette.danger)
+            default: return .steady(Palette.late)
+            }
+        }
         switch environment.zoomSource.phase {
         case .lost: return .steady(Palette.late)
         case .ready: return environment.isZoomSourceLive ? .breathing(Palette.ok) : .steady(Palette.ok)
@@ -467,6 +478,48 @@ struct ZoomCell: View {
         case .corner: return "Màn nhắc: góc"
         case .full: return "Màn nhắc: kín"
         }
+    }
+}
+
+/// Khung "Nhận về" khi đã vào phòng bằng Cầu nối (TZ.8 đợt 1a): hình người đang nói nhận qua SDK, đúng Nguồn vào
+/// `zoom-speaker` sẽ lên LED khi bấm F5. Chưa có hình thì hiện trạng thái phòng (đang vào, chờ quyền, lỗi).
+private struct ZoomMeetingFrame: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let meeting = environment.zoomMeeting
+        let feeds = environment.zoomFeeds
+        ZStack {
+            Palette.bgWindow
+            ZoomLiveView { feeds.latestFrame(for: .zoomFeed(.speaker))?.retain as? IOSurface }
+            if meeting.status != .receiving || meeting.speakerID == nil {
+                Text(verbatim: ZoomStatusText.detail(meeting.status))
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text2)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .padding(8)
+            }
+            if meeting.status == .receiving, let name = speakerName(meeting) {
+                VStack {
+                    Spacer()
+                    HStack {
+                        Text(verbatim: "\(meeting.guests.count) người · \(name)")
+                            .font(Typography.small).foregroundStyle(.white).lineLimit(1)
+                            .padding(.horizontal, 6).padding(.vertical, 1)
+                            .background(RoundedRectangle(cornerRadius: 3).fill(.black.opacity(0.66)))
+                        Spacer()
+                    }
+                }
+                .padding(6)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+    }
+
+    private func speakerName(_ meeting: ZoomMeetingController) -> String? {
+        meeting.speakerID.flatMap { meeting.roster[$0]?.displayName }
     }
 }
 
