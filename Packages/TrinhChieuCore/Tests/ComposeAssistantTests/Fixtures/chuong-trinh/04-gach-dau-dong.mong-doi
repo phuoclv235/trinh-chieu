@@ -1,0 +1,14 @@
+{"date":"2026-12-28"}
+{"kind":"header","line":2,"status":"plain","text":"Chào thăm"}
+{"kind":"header","line":3,"status":"plain","text":"Ca ngợi"}
+{"candidates":1,"kind":"song","line":3,"number":"101","song":"Ngợi Khen Đấng Chăn Chiên","status":"matched","text":"TC 101"}
+{"candidates":1,"kind":"song","line":3,"number":"45","song":"Lời Cầu Nguyện Ban Chiều","status":"matched","text":"TC 45"}
+{"candidates":1,"kind":"song","line":3,"number":"88","song":"Vững Vàng Trên Đá","status":"matched","text":"TC 88"}
+{"kind":"header","line":4,"status":"plain","text":"Kinh Thánh"}
+{"kind":"scripture","line":4,"reference":"Ma-thi-ơ 5:3, 5, 7","status":"matched","text":"Ma-thi-ơ 5:3,5,7"}
+{"kind":"header","line":5,"person":"Chị Duyên","status":"plain","text":"Làm chứng"}
+{"kind":"header","line":6,"person":"MS Bình","status":"plain","text":"Giảng dạy"}
+{"kind":"header","line":7,"status":"plain","text":"Đáp ứng"}
+{"candidates":1,"kind":"song","line":7,"song":"Vững Vàng Trên Đá","status":"matched","text":"Vững Vàng Trên Đá"}
+{"kind":"header","line":8,"status":"plain","text":"Thông báo"}
+Đã khớp 5, chưa chắc 0, chưa khớp 0 trên 12 dòng; cần xem lại: không

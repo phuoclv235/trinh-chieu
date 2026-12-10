@@ -41,3 +41,17 @@ enum TextDecoding {
         return head.first(where: { !$0.isWhitespace }) == "<"
     }
 }
+
+/// Văn bản bạn dán hoặc tệp văn bản thường, cho trợ lý soạn (TA.2). Phần làm sạch (`clean`) nằm ở `ComposeAssistant`.
+public enum PastedText {
+    /// Giải mã tệp văn bản: UTF-8, UTF-16 có BOM, rồi Windows-1258 (mọi byte đều giải được). Kết quả đã chuẩn hoá
+    /// bằng `VietText.normalize`. Không ném lỗi: byte hỏng thành ký tự thay thế hoặc chữ Windows-1258.
+    public static func decode(_ data: Data) -> String {
+        TextDecoding.decode(data).text
+    }
+
+    /// Dữ liệu trông như tệp nhị phân (PDF, ảnh, gói nén), không phải văn bản.
+    public static func looksBinary(_ data: Data) -> Bool {
+        TextDecoding.looksBinary(data)
+    }
+}

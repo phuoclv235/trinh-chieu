@@ -103,6 +103,42 @@ replay_suggest() {
   rm -f "$out"
 }
 step "Gợi ý câu Kinh Thánh trên phiên mẫu (caption-replay --suggest)" replay_suggest
+# TA.2: trợ lý soạn trên mọi tệp mẫu: lời bài hát và chương trình phải ra đúng tệp mong đợi (--expect in dòng khác
+# đầu tiên). Tệp thiếu, 0 byte, nhị phân phải thoát mã 2 (báo lỗi), không sập.
+compose_sample() {
+  local fixtures=Packages/TrinhChieuCore/Tests/ComposeAssistantTests/Fixtures
+  swift build --package-path Packages/TrinhChieuCore --product compose-draft >/dev/null || return 1
+  local bin
+  bin="$(swift build --package-path Packages/TrinhChieuCore --show-bin-path)/compose-draft"
+  local file failed_sample=0
+  for file in "$fixtures"/loi/*.txt; do
+    "$bin" lyrics "$file" --expect "${file%.txt}.mong-doi" >/dev/null || failed_sample=1
+  done
+  for file in "$fixtures"/chuong-trinh/*.txt; do
+    "$bin" plan "$file" --songs "$fixtures/chuong-trinh/danh-muc.json" --bounds "$fixtures/chuong-trinh/gioi-han.json" \
+      --today 2026-12-10 --expect "${file%.txt}.mong-doi" >/dev/null || failed_sample=1
+  done
+  # TA.2 PR 4: lớp "Sắp song ngữ bằng AI" với trả lời API ghi sẵn (không gọi mạng): trả lời tốt và trả lời lặp từ.
+  for file in "$fixtures"/ai/tra-loi-*.json; do
+    "$bin" lyrics "$fixtures/ai/bai-mau-vi.txt" --english "$fixtures/ai/bai-mau-en.txt" --ai-fixture "$file" \
+      --expect "${file%.json}.mong-doi" >/dev/null || failed_sample=1
+  done
+  local scratch status
+  scratch=$(mktemp -d)
+  : >"$scratch/rong.txt"
+  printf '\x00\x01\x02\xff\xfe\x00\x00\x10' >"$scratch/nhi-phan.txt"
+  for file in "$scratch/rong.txt" "$scratch/nhi-phan.txt" "$scratch/khong-co.txt"; do
+    "$bin" lyrics "$file" >/dev/null 2>&1
+    status=$?
+    if [[ $status -ne 2 ]]; then
+      echo "compose-draft với $(basename "$file") thoát mã $status (mong đợi 2)" >&2
+      failed_sample=1
+    fi
+  done
+  rm -rf "$scratch"
+  return "$failed_sample"
+}
+step "Trợ lý soạn trên tệp mẫu (compose-draft --expect)" compose_sample
 # TP.7: luồng SSE một người xem trang điện thoại nhận từ tệp mẫu phải khớp ảnh chụp văn bản. Thiếu ảnh chụp thì
 # in luồng ra log (giữa hai dòng SNAPSHOT) để chép vào Fixtures.
 replay_sse() {

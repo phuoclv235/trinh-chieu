@@ -29,6 +29,7 @@ struct TrinhChieuApp: App {
             InterpretationCommands(environment: environment, controller: interpretation)
             SettingsTransferCommands(environment: environment, interpretation: interpretation)
             OutputLookCommands()
+            ComposeAssistantCommands(environment: environment)
             StageCommands(environment: environment)
             #if DEBUG
                 DebugCaptionCommands(environment: environment)
@@ -41,6 +42,12 @@ struct TrinhChieuApp: App {
                 .environment(interpretation)
         }
         .defaultSize(width: 1400, height: 860)
+
+        Window(Text(verbatim: "Trợ lý soạn"), id: ComposeAssistantWindow.windowID) {
+            ComposeAssistantWindow()
+                .environment(environment)
+        }
+        .defaultSize(width: 1512, height: 900)
 
         Window(Text(verbatim: "Cảnh đầu ra"), id: OutputLookEditorWindow.windowID) {
             OutputLookEditorWindow()

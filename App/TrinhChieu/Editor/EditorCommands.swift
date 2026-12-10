@@ -1,3 +1,4 @@
+import ComposeAssistant
 import CoreModel
 import Foundation
 import Importers
@@ -274,11 +275,16 @@ extension AppEnvironment {
         keepSelectionValid()
     }
 
-    /// "Chia trang theo mẫu": chia trang dài hơn số dòng tối đa của mẫu.
+    /// "Chia trang theo mẫu": chia trang dài hơn số dòng tối đa của mẫu bằng luật của Trợ lý soạn (TA.2): lời song
+    /// ngữ đi cùng trang, ngắt dòng quá dài. Bài không cần chia thì không sinh bước hoàn tác.
     func splitSlidesByTheme() {
+        flushLyrics()
+        guard let current = editingPresentation else { return }
         let maxLines = editingTheme?.lyrics.maxLinesPerSlide ?? LyricsText.defaultMaxLinesPerSlide
+        let split = LyricsComposer.repaginate(current, options: LyricsComposeOptions(maxLinesPerSlide: maxLines))
+        guard split != current else { return }
         editPresentation(String(localized: "Split slides")) { presentation in
-            presentation = LyricsSplit.splitLongSlides(presentation, maxLinesPerSlide: maxLines)
+            presentation = split
         }
     }
 

@@ -1,0 +1,16 @@
+{"date":"2026-12-21","plannedStart":"08:00","title":"CHƯƠNG TRÌNH BUỔI NHÓM"}
+{"duration":600,"kind":"header","line":3,"person":"Anh Cường","status":"plain","text":"Chào mừng","time":"08:00"}
+{"duration":1200,"kind":"header","line":4,"status":"plain","text":"Tôn vinh","time":"08:10"}
+{"candidates":2,"kind":"song","line":4,"number":"34","status":"uncertain","text":"TC 34"}
+{"candidates":1,"kind":"song","line":4,"number":"056","song":"Hát Lên Ca Ngợi","status":"matched","text":"TC 056"}
+{"duration":600,"kind":"header","line":5,"status":"plain","text":"Kinh Thánh đối đáp","time":"08:30"}
+{"kind":"scripture","line":5,"reference":"Thi-thiên 23","status":"matched","text":"Thi Thiên 23"}
+{"duration":1200,"kind":"header","line":6,"person":"Ban hát","status":"plain","text":"Đặc ca","time":"08:40"}
+{"candidates":2,"kind":"song","line":6,"status":"uncertain","text":"Đêm Nay Sao Sáng"}
+{"duration":2100,"kind":"header","line":7,"person":"MSQN Đông","status":"plain","text":"Sứ điệp","time":"09:00"}
+{"kind":"note","line":7,"status":"plain","text":"Đề tài: Bước đi trong ánh sáng"}
+{"duration":900,"kind":"header","line":8,"status":"plain","text":"Tiệc Thánh","time":"09:35"}
+{"kind":"header","line":9,"status":"plain","text":"Thông báo","time":"09:50"}
+{"code":"songUncertain","line":4,"message":"Có 2 bài số 34 (ở nhiều tập thánh ca); bạn chọn bài đúng.","severity":"warning"}
+{"code":"songUncertain","line":6,"message":"Bài “Đêm Nay Sao Sáng” chưa chắc; bạn chọn bài đúng trong 2 bài gần giống.","severity":"warning"}
+Đã khớp 2, chưa chắc 2, chưa khớp 0 trên 12 dòng; cần xem lại: không

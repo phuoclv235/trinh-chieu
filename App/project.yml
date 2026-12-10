@@ -87,6 +87,8 @@ targets:
         product: LiveCaption
       - package: TrinhChieuCore
         product: SettingsTransfer
+      - package: TrinhChieuCore
+        product: ComposeAssistant
       - package: TrinhChieuMedia
         product: RenderEngine
       - package: TrinhChieuMedia

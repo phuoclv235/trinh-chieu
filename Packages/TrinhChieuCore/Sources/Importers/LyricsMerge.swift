@@ -174,26 +174,66 @@ public enum LyricsSplit {
         return result
     }
 
+    /// Chia lời chính và lời dịch của một trang hay một đoạn thành các trang đi cùng nhịp (TA.2).
+    ///
+    /// Lời chính chia bằng ``pages(_:maxLines:)`` với `maxMainLines`. Lời dịch: cùng số dòng với lời chính thì cắt
+    /// đúng theo các mốc đó; khác số dòng thì chia đều theo số trang (trang đầu không ít dòng hơn trang sau). Mỗi trang
+    /// trả về là "lời chính\n//\nlời dịch"; trang không có lời dịch thì chỉ có lời chính. Lời chính rỗng thì lời dịch
+    /// được chia như lời chính, để không mất chữ.
+    public static func bilingualPages(main: [String], translation: [String], maxMainLines: Int) -> [String] {
+        let limit = max(1, maxMainLines)
+        guard !main.isEmpty else {
+            return pages(translation, maxLines: limit).map { $0.joined(separator: "\n") }.filter { !$0.isEmpty }
+        }
+        let mainPages = pages(main, maxLines: limit)
+        var translationPages: [[String]] = []
+        if translation.count == main.count {
+            var start = 0
+            for page in mainPages {
+                translationPages.append(Array(translation[start..<(start + page.count)]))
+                start += page.count
+            }
+        } else {
+            let pageCount = mainPages.count
+            let base = translation.count / pageCount
+            let extra = translation.count % pageCount
+            var start = 0
+            for page in 0..<pageCount {
+                let size = base + (page < extra ? 1 : 0)
+                translationPages.append(Array(translation[start..<(start + size)]))
+                start += size
+            }
+        }
+        return mainPages.indices.map { index in
+            let mainText = mainPages[index].joined(separator: "\n")
+            let lines = index < translationPages.count ? translationPages[index] : []
+            guard !lines.isEmpty else { return mainText }
+            return mainText + "\n" + BilingualLyrics.separator + "\n" + lines.joined(separator: "\n")
+        }
+    }
+
     /// Chia mọi trang có chữ chính dài hơn `maxLinesPerSlide` dòng. Trang đầu giữ mã cũ; các trang sau là bản sao
     /// cùng bố cục, mã mới, không ghi chú. Thứ tự hát không đổi vì chỉ tham chiếu đoạn.
+    ///
+    /// Trang song ngữ (có dòng `//`, TA.2): chỉ đếm lời chính, với `max(1, maxLinesPerSlide / 2)` dòng mỗi trang, và
+    /// chia bằng ``bilingualPages(main:translation:maxMainLines:)`` để lời dịch đi cùng trang với lời chính.
     public static func splitLongSlides(_ presentation: Presentation, maxLinesPerSlide: Int) -> Presentation {
         var result = presentation
         for groupIndex in result.groups.indices {
             var slides: [Slide] = []
             for slide in result.groups[groupIndex].slides {
-                let lines = LyricsText.cleanLines(slide.primaryText ?? "")
-                let pages = pages(lines, maxLines: maxLinesPerSlide)
-                guard pages.count > 1 else {
+                let texts = pageTexts(slide.primaryText ?? "", maxLinesPerSlide: maxLinesPerSlide)
+                guard texts.count > 1 else {
                     slides.append(slide)
                     continue
                 }
-                for (index, page) in pages.enumerated() {
+                for (index, text) in texts.enumerated() {
                     var piece = index == 0 ? slide : slide.copyWithNewIDs()
                     if index > 0 {
                         piece.label = nil
                         piece.notes = ""
                     }
-                    piece.setPrimaryText(page.joined(separator: "\n"))
+                    piece.setPrimaryText(text)
                     slides.append(piece)
                 }
             }
@@ -202,5 +242,18 @@ public enum LyricsSplit {
             }
         }
         return result
+    }
+
+    /// Chữ các trang khi chia chữ chính của một trang; một phần tử là không cần chia.
+    static func pageTexts(_ text: String, maxLinesPerSlide: Int) -> [String] {
+        if let parts = BilingualLyrics.split(text) {
+            let main = LyricsText.cleanLines(parts.main)
+            let limit = max(1, maxLinesPerSlide / 2)
+            guard main.count > limit else { return [text] }
+            let translation = LyricsText.cleanLines(parts.translation)
+            return bilingualPages(main: main, translation: translation, maxMainLines: limit)
+        }
+        let lines = LyricsText.cleanLines(text)
+        return pages(lines, maxLines: maxLinesPerSlide).map { $0.joined(separator: "\n") }
     }
 }

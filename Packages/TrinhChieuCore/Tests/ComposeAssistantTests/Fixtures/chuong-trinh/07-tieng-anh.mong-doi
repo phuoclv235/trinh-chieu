@@ -1,0 +1,10 @@
+{"date":"2026-12-14","plannedStart":"09:00","title":"Service program"}
+{"duration":300,"kind":"header","line":2,"person":"Anh Cường","status":"plain","text":"Welcome","time":"09:00"}
+{"duration":900,"kind":"header","line":3,"status":"plain","text":"Worship","time":"09:05"}
+{"candidates":1,"kind":"song","line":3,"song":"Morning Light","status":"matched","text":"Morning Light"}
+{"candidates":1,"kind":"song","line":3,"number":"7","song":"Morning Light","status":"matched","text":"TC 7"}
+{"duration":300,"kind":"header","line":4,"status":"plain","text":"Scripture","time":"09:20"}
+{"kind":"scripture","line":4,"reference":"Giăng 3:16","status":"matched","text":"John 3:16"}
+{"kind":"scripture","line":4,"reference":"Thi-thiên 23","status":"matched","text":"Psalms 23"}
+{"kind":"header","line":5,"person":"MS Bình","status":"plain","text":"Sermon","time":"09:25"}
+Đã khớp 4, chưa chắc 0, chưa khớp 0 trên 8 dòng; cần xem lại: không
