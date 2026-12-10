@@ -26,6 +26,13 @@ public protocol InputFrameProvider: Sendable {
     func latestTexture(for id: InputSourceID, consumer: OutputRole) -> InputFrame?
 }
 
+/// Một nguồn khung cho ``InputFrameHub``: chụp màn hình (TZ.4), luồng Zoom qua Cầu nối (TZ.7), sau này camera. Trả
+/// khung mới nhất; gọi từ luồng vẽ nên phải nhanh, không chặn (chỉ đọc dưới khoá).
+public protocol InputFrameSource: AnyObject, Sendable {
+    var id: InputSourceID { get }
+    func latestFrame() -> InputFrame?
+}
+
 /// Không có nguồn vào nào.
 public struct NoInputFrames: InputFrameProvider {
     public init() {}
