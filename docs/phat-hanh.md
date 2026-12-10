@@ -42,7 +42,7 @@ Chọn GitHub.com › HTTPS › Login with a web browser, dán mã vào trang m�
 3. Profile Type: **Mac**. App ID: chọn **app.trinhchieu.TrinhChieu** › Continue. Chọn chứng chỉ Developer ID Application › Continue. Tên: `TrinhChieu Developer ID` › Generate › **Download**. Bấm đúp tệp vừa tải.
 4. Lặp lại cho App ID **app.trinhchieu.TrinhChieu.Camera**, tên `TrinhChieu Camera Developer ID`.
 
-Nếu ô App ID không có hai mã trên: báo Claude (mã gói được Xcode tạo khi dựng lần đầu bằng tài khoản của bạn).
+Nếu ô App ID không có `app.trinhchieu.TrinhChieu.Camera` (Xcode thường chỉ tạo sẵn mã của app chính): vào [Identifiers](https://developer.apple.com/account/resources/identifiers/list) › **+** › App IDs › App › Platform **macOS**, Description `TrinhChieu Camera`, Bundle ID **Explicit** `app.trinhchieu.TrinhChieu.Camera`, không bật Capability nào › Register, rồi quay lại tạo hồ sơ. App ID chính `app.trinhchieu.TrinhChieu` phải có Capability **System Extension**; nếu vừa bật thì tạo lại hồ sơ của app chính.
 
 **Bước 4. Tạo mật khẩu ứng dụng cho notarize.** Vào [account.apple.com](https://account.apple.com) › Đăng nhập và Bảo mật › **Mật khẩu dành riêng cho ứng dụng** › tạo mới, đặt tên `TrinhChieu notarize`, chép chuỗi `xxxx-xxxx-xxxx-xxxx`.
 
