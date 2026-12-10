@@ -51,7 +51,7 @@ struct ZoomRoomTests {
         let book = ZoomRoomBook(rooms: [room])
         let data = try JSONEncoder().encode(book)
         #expect(try JSONDecoder().decode(ZoomRoomBook.self, from: data) == book)
-        #expect(!String(decoding: data, as: UTF8.self).lowercased().contains("passcode\""))
+        #expect(!String(decoding: data, as: UTF8.self).lowercased().contains("\"passcode\""))
         let json = """
             {"rooms":[
               {"id":"8D0B1E2A-1111-4C3B-9A55-0F6E8C1D2A01","name":"Tốt","meetingNumber":"81234567890",
