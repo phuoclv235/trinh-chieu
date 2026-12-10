@@ -197,7 +197,8 @@ final class ZoomAudioCapture: @unchecked Sendable {
             let out = mixed.floatChannelData?[0]
         else { return }
         let frames = Int(buffer.frameLength)
-        let l = input[left], r = input[right]
+        let l = input[left]
+        let r = input[right]
         for index in 0..<frames { out[index] = (l[index] + r[index]) * 0.5 }
         mixed.frameLength = buffer.frameLength
         lock.lock()

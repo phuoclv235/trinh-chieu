@@ -142,7 +142,8 @@ final class ZoomAudioOutput: @unchecked Sendable {
     /// Đưa cặp kênh trái, phải của bộ trộn vào kênh `firstChannel`, `firstChannel + 1` của thiết bị; kênh khác im.
     /// Thiết bị ít kênh hơn lựa chọn (đã rút, đổi thiết bị) thì về kênh 1–2.
     @MainActor private func applyChannelMap(_ engine: AVAudioEngine) {
-        let device = (zoomDeviceUID ?? deviceUID).flatMap(Self.deviceID(forUID:))
+        let device =
+            (zoomDeviceUID ?? deviceUID).flatMap(Self.deviceID(forUID:))
             ?? AudioDevices.defaultOutputID()
         let count = device.map(AudioDevices.outputChannelCount) ?? 2
         guard count > 2 else { return }
@@ -151,7 +152,9 @@ final class ZoomAudioOutput: @unchecked Sendable {
         map[first] = 0
         map[first + 1] = 1
         engine.outputNode.auAudioUnit.channelMap = map
-        logger.info("Tiếng Zoom: kênh \(first + 1, privacy: .public)–\(first + 2, privacy: .public) / \(count, privacy: .public)")
+        logger.info(
+            "Tiếng Zoom: kênh \(first + 1, privacy: .public)–\(first + 2, privacy: .public) / \(count, privacy: .public)"
+        )
     }
 
     @MainActor private func stopEngine() {

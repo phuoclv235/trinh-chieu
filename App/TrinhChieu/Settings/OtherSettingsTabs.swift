@@ -37,7 +37,8 @@ struct AudioSettingsTab: View {
             SettingsGroup {
                 SettingsRow(
                     title: "Thiết bị",
-                    detail: "Tiếng người dự trong phòng Zoom, chỉ phát khi Zoom đang trên LED. Chọn bàn trộn để khỏi cần dây 3.5."
+                    detail:
+                        "Tiếng người dự trong phòng Zoom (bật, tắt ở ô Zoom). Chọn bàn trộn để khỏi cần dây 3.5."
                 ) {
                     Picker(selection: zoomDevice) {
                         Text(verbatim: "Theo thiết bị media").tag(String?.none)
@@ -73,7 +74,8 @@ struct AudioSettingsTab: View {
             SettingsGroup {
                 SettingsRow(
                     title: "Thiết bị",
-                    detail: "Gửi cùng hình khi bật \"Gửi lên phòng\". Dùng bus không có tiếng Zoom về để phòng không nghe vọng."
+                    detail:
+                        "Gửi cùng hình khi bật \"Gửi lên phòng\". Dùng bus không có tiếng Zoom về để khỏi vọng."
                 ) {
                     Picker(selection: sendDevice) {
                         Text(verbatim: "Không gửi tiếng").tag(String?.none)
