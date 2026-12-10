@@ -86,6 +86,23 @@ replay_broken() {
   fi
 }
 step "Phát lại phụ đề tệp hỏng (caption-replay)" replay_broken
+# TA.1: các câu của phiên mẫu qua bộ gợi ý câu Kinh Thánh (không có bản dịch: chỉ lớp địa chỉ nói rõ); số đúng, sót,
+# thừa in vào log. Thiếu gợi ý "Giăng 3:16" của tệp mẫu là lỗi.
+replay_suggest() {
+  local fixtures=Packages/TrinhChieuCore/Tests/LiveCaptionTests/Fixtures
+  local out
+  out=$(mktemp)
+  swift run --package-path Packages/TrinhChieuCore caption-replay --targets vi,en --suggest "$out" \
+    --suggest-expect "$fixtures/goi-y-vi.jsonl" "$fixtures/phien-mau.jsonl" >/dev/null || return 1
+  if ! grep -q '"canonical":"Giăng 3:16"' "$out"; then
+    echo "caption-replay --suggest thiếu gợi ý Giăng 3:16" >&2
+    cat "$out" >&2
+    rm -f "$out"
+    return 1
+  fi
+  rm -f "$out"
+}
+step "Gợi ý câu Kinh Thánh trên phiên mẫu (caption-replay --suggest)" replay_suggest
 # TP.7: luồng SSE một người xem trang điện thoại nhận từ tệp mẫu phải khớp ảnh chụp văn bản. Thiếu ảnh chụp thì
 # in luồng ra log (giữa hai dòng SNAPSHOT) để chép vào Fixtures.
 replay_sse() {
