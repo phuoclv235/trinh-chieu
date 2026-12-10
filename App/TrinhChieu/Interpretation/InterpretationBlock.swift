@@ -25,7 +25,7 @@ struct InterpretationBlock: View {
     private var full: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 8) {
-                Lamp(style: controller.isRunning ? .breathing(Palette.ok) : .off)
+                Lamp(style: controller.isRunning || controller.listensOnly ? .breathing(Palette.ok) : .off)
                 Text(verbatim: "Phiên dịch").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
                 Text(verbatim: controller.status).font(Typography.caption).foregroundStyle(statusColor)
                     .lineLimit(1)
@@ -38,6 +38,7 @@ struct InterpretationBlock: View {
                 .buttonStyle(ControlButtonStyle(kind: controller.isRunning ? .standard : .primary, small: true))
                 .help(Text(verbatim: "Bật hoặc tắt phiên dịch (⌃⌥⌘I)"))
             }
+            ListenForSuggestionsToggle()
             Picker(selection: direction) {
                 ForEach(InterpretationDirection.allCases) { direction in
                     Text(verbatim: direction.title).tag(direction)
@@ -57,7 +58,7 @@ struct InterpretationBlock: View {
                     Text(verbatim: "Người nói mới")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
-                .disabled(!controller.isRunning)
+                .disabled(!controller.isRunning && !controller.listensOnly)
                 .help(Text(verbatim: "Trao mic: bộ dịch quên ngữ cảnh và phong cách của người trước (⌃⌥⌘N)"))
                 Button {
                     controller.askEventContext(environment)
@@ -109,7 +110,7 @@ struct InterpretationCompactBlock: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 BandFoldButton()
-                Lamp(style: controller.isRunning ? .breathing(Palette.ok) : .off)
+                Lamp(style: controller.isRunning || controller.listensOnly ? .breathing(Palette.ok) : .off)
                 Text(verbatim: "Phiên dịch").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                 Spacer(minLength: 0)
                 Button {
@@ -158,6 +159,7 @@ struct InterpretationCompactBlock: View {
             }
             .buttonStyle(ControlButtonStyle(kind: controller.isRunning ? .standard : .primary, small: true))
             .help(Text(verbatim: "Bật hoặc tắt phiên dịch (⌃⌥⌘I)"))
+            ListenForSuggestionsToggle()
             Picker(selection: Binding(get: { controller.direction }, set: { controller.direction = $0 })) {
                 ForEach(InterpretationDirection.allCases) { direction in
                     Text(verbatim: direction.title).tag(direction)
@@ -179,7 +181,7 @@ struct InterpretationCompactBlock: View {
                 Text(verbatim: "Người nói mới").frame(maxWidth: .infinity)
             }
             .buttonStyle(ControlButtonStyle(small: true))
-            .disabled(!controller.isRunning)
+            .disabled(!controller.isRunning && !controller.listensOnly)
             .help(Text(verbatim: "Trao mic: bộ dịch quên ngữ cảnh và phong cách của người trước (⌃⌥⌘N)"))
             latestTranslation
         }
@@ -239,5 +241,41 @@ struct InterpretationCompactBlock: View {
         .buttonStyle(ControlButtonStyle(small: true))
         .help(Text(verbatim: InterpretationCommands.name(target)))
         .accessibilityValue(Text(verbatim: isOn ? "Đang hiện" : "Đang ẩn"))
+    }
+}
+
+/// Công tắc "Chỉ nghe để gợi ý câu" khi phiên dịch tắt (TA.1, Phuoc chọn 2026-12-10; mẫu `design/live.html`, trạng
+/// thái "Gợi ý câu: chỉ nghe, không dịch"). Đang dịch thì ẩn: gợi ý đã chạy theo phiên dịch.
+struct ListenForSuggestionsToggle: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(InterpretationController.self) private var controller
+
+    var body: some View {
+        if !controller.isRunning {
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle(
+                    isOn: Binding(
+                        get: { controller.listensWhenOff },
+                        set: { controller.setListensWhenOff($0, environment: environment) })
+                ) {
+                    Text(verbatim: "Chỉ nghe để gợi ý câu")
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .help(Text(verbatim: "Chỉ nghe để gợi ý câu Kinh Thánh khi phiên dịch tắt"))
+                if controller.listensOnly {
+                    Text(
+                        verbatim:
+                            "Phiên dịch tắt. Hệ thống vẫn nghe và gửi tiếng đi để nhận ra câu Kinh Thánh, không dịch, không có phụ đề."
+                    )
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
     }
 }

@@ -28,6 +28,10 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
     /// Gửi chữ của trang đang chiếu kèm yêu cầu dịch (TP.8). Chữ của trang và ghi chú người giảng tới dịch vụ dịch
     /// khi phiên dịch đang Bật; tắt thì phiên dịch như trước TP.8.
     public var useSlideContext: Bool
+    /// Gợi ý câu Kinh Thánh khi nghe lời giảng (TA.1). Gợi ý chỉ ở màn điều khiển, không bao giờ tự lên màn.
+    public var suggestScripture: Bool
+    /// Dò cả câu đọc nguyên văn mà không nói địa chỉ (TA.1, lớp B). Tắt thì chỉ còn địa chỉ nghe được.
+    public var suggestQuotes: Bool
 
     public static let defaultLanguages: [CaptionLanguage] = [.vietnamese, .english]
     public static let maxHoldSeconds: TimeInterval = 5
@@ -41,7 +45,8 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
         autoRest: Bool = true, holdSeconds: TimeInterval = 0,
         scriptureTranslations: [CaptionLanguage: String] = [.vietnamese: "vi1925"],
         translationModel: String = ClaudeTranslatorConfiguration.haiku,
-        stabilizer: DraftStabilizer.Limits = DraftStabilizer.Limits(), useSlideContext: Bool = true
+        stabilizer: DraftStabilizer.Limits = DraftStabilizer.Limits(), useSlideContext: Bool = true,
+        suggestScripture: Bool = true, suggestQuotes: Bool = true
     ) {
         self.inputDeviceID = Self.clean(inputDeviceID)
         self.channels = Self.valid(channels) ? channels : .single(0)
@@ -56,6 +61,8 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
         self.translationModel = Self.clean(translationModel) ?? ClaudeTranslatorConfiguration.haiku
         self.stabilizer = stabilizer.validated
         self.useSlideContext = useSlideContext
+        self.suggestScripture = suggestScripture
+        self.suggestQuotes = suggestQuotes
     }
 
     /// Một chỗ duy nhất chuyển thiết lập thành cấu hình phiên phụ đề.
@@ -85,6 +92,7 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
     enum CodingKeys: String, CodingKey {
         case inputDeviceID, channels, spokenLanguages, outputLanguages, mode, sameLanguagePolicy, autoRest
         case holdSeconds, scriptureTranslations, translationModel, stabilizer, useSlideContext
+        case suggestScripture, suggestQuotes
     }
 
     public init(from decoder: any Decoder) throws {
@@ -120,7 +128,9 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
             scriptureTranslations: scripture ?? fallback.scriptureTranslations,
             translationModel: field(.translationModel, String.self) ?? fallback.translationModel,
             stabilizer: field(.stabilizer, DraftStabilizer.Limits.self) ?? fallback.stabilizer,
-            useSlideContext: field(.useSlideContext, Bool.self) ?? fallback.useSlideContext)
+            useSlideContext: field(.useSlideContext, Bool.self) ?? fallback.useSlideContext,
+            suggestScripture: field(.suggestScripture, Bool.self) ?? fallback.suggestScripture,
+            suggestQuotes: field(.suggestQuotes, Bool.self) ?? fallback.suggestQuotes)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -141,6 +151,8 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
         try container.encode(translationModel, forKey: .translationModel)
         try container.encode(stabilizer, forKey: .stabilizer)
         try container.encode(useSlideContext, forKey: .useSlideContext)
+        try container.encode(suggestScripture, forKey: .suggestScripture)
+        try container.encode(suggestQuotes, forKey: .suggestQuotes)
     }
 
     // MARK: - Kiểm giá trị

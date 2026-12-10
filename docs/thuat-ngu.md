@@ -78,6 +78,8 @@
 | Chữ của trang đang chiếu, trang kế, tên mục và ghi chú người giảng gửi kèm yêu cầu dịch để dịch đúng thuật ngữ | Bối cảnh trang chiếu | `SlideContext` | Ngữ cảnh slide |
 | Bản dịch làm trước cho từng dòng của trang đang chiếu và trang kế; người giảng đọc đúng dòng thì hiện ngay, không gọi bộ dịch | Dịch sẵn | `SlidePhraseBook` | Dịch trước, bộ nhớ cụm |
 | Gửi dòng phụ đề đã chốt vào nút CC của chính Zoom qua mã API phụ đề của cuộc họp | Phụ đề gốc của Zoom | `ZoomCaptionSender` | Phụ đề CC, phụ đề Zoom |
+| Câu Kinh Thánh Hệ thống nghe được trong lời giảng và đưa lên màn điều khiển để người trực bấm; không bao giờ tự lên màn | Gợi ý câu | `ScriptureSuggestion` | Đề xuất câu, tự nhận câu |
+| Nhận ra câu Kinh Thánh người giảng đọc nguyên văn mà không nói địa chỉ | Dò theo lời đọc | `VerseQuoteIndex` | Tìm theo nội dung, khớp câu |
 | Bản dịch chuẩn bị trước cho các dòng của trang, dùng khi người giảng đọc đúng dòng đó | Dịch sẵn | `SlidePhraseBook` | Dịch trước, đoán trước |
 | Một người trong phòng Zoom | Người dự | `ZoomParticipant` | Participant, thành viên |
 | Một luồng hình Zoom nhận riêng (người nói, chia sẻ, khe, Sân khấu), đưa lên như một Nguồn vào | Luồng Zoom | `ZoomFeed` | Zoom feed, stream |

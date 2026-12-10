@@ -44,6 +44,7 @@ struct CompactLibrary: View {
     /// Bấm đúp một dòng: thêm vào chương trình đang mở.
     var onAdd: ((LibraryRow) -> Void)?
     @Environment(AppEnvironment.self) private var environment
+    @Environment(InterpretationController.self) private var interpretation
     @SceneStorage("live.libraryTab") private var tabRaw = LibraryTab.songs.rawValue
     @State private var query = ""
     @State private var rows: [LibraryRow] = []
@@ -60,7 +61,8 @@ struct CompactLibrary: View {
         VStack(spacing: 0) {
             LibraryTabs(
                 selection: Binding(get: { tab }, set: { tabRaw = $0.rawValue }),
-                tabs: LibraryTab.allCases.filter { !(hidesMedia && $0 == .media) })
+                tabs: LibraryTab.allCases.filter { !(hidesMedia && $0 == .media) },
+                dotted: suggestionDot)
             if tab == .scripture {
                 ScripturePanel()
             } else {
@@ -75,6 +77,23 @@ struct CompactLibrary: View {
         .task(id: Reload(tab: tab, query: query, revision: environment.contentRevision)) {
             await reload()
         }
+        .background {
+            // ⌥G (TA.1): mở gợi ý câu mới nhất trong tab Kinh Thánh; bấm lần nữa để lên màn.
+            Button {
+                if interpretation.suggestions.cards.first != nil { tabRaw = LibraryTab.scripture.rawValue }
+                interpretation.suggestions.quickPick(environment: environment)
+            } label: {
+                EmptyView()
+            }
+            .keyboardShortcut("g", modifiers: .option)
+            .opacity(0)
+            .accessibilityHidden(true)
+        }
+    }
+
+    /// Chấm trên nhãn tab Kinh Thánh khi có gợi ý câu mà đang ở tab khác.
+    private var suggestionDot: Set<LibraryTab> {
+        tab != .scripture && !interpretation.suggestions.cards.isEmpty ? [.scripture] : []
     }
 
     @ViewBuilder private var list: some View {
@@ -339,6 +358,8 @@ struct LibraryRowView: View {
 struct LibraryTabs: View {
     @Binding var selection: LibraryTab
     var tabs: [LibraryTab] = LibraryTab.allCases
+    /// Tab có chấm báo (gợi ý câu mới ở tab Kinh Thánh).
+    var dotted: Set<LibraryTab> = []
 
     var body: some View {
         HStack(spacing: 0) {
@@ -350,18 +371,24 @@ struct LibraryTabs: View {
                 Button {
                     selection = tab
                 } label: {
-                    Text(tab.title)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(selected ? Palette.text : Palette.text2)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(selected ? Palette.bgRaised : Color.clear)
-                        .overlay(alignment: .bottom) {
-                            if selected {
-                                Rectangle().fill(Palette.accent).frame(height: 2)
-                            }
+                    HStack(spacing: 6) {
+                        Text(tab.title)
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundStyle(selected ? Palette.text : Palette.text2)
+                            .lineLimit(1)
+                        if dotted.contains(tab) {
+                            Circle().fill(Palette.accent).frame(width: 6, height: 6)
+                                .accessibilityLabel(Text(verbatim: "Có gợi ý câu mới"))
                         }
-                        .contentShape(Rectangle())
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(selected ? Palette.bgRaised : Color.clear)
+                    .overlay(alignment: .bottom) {
+                        if selected {
+                            Rectangle().fill(Palette.accent).frame(height: 2)
+                        }
+                    }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])

@@ -8,6 +8,7 @@ import SwiftUI
 /// gõ chưa rõ (ví dụ "gi" khớp nhiều sách) thì hiện các sách để chọn bằng phím mũi tên.
 struct ScripturePanel: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(InterpretationController.self) private var interpretation
     @SceneStorage("live.scriptureReference") private var text = ""
     @State private var candidateIndex = 0
     @FocusState private var fieldFocused: Bool
@@ -42,7 +43,14 @@ struct ScripturePanel: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
+            // TA.1: gợi ý câu nghe được từ lời giảng; bấm thẻ thì địa chỉ vào ô ở trên để xem trước.
+            ScriptureSuggestionStrip()
             content(result, code: code)
+        }
+        .onChange(of: interpretation.suggestions.previewReference, initial: true) { _, reference in
+            guard let reference else { return }
+            text = reference
+            interpretation.suggestions.previewReference = nil
         }
     }
 

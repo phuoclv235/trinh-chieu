@@ -1,0 +1,2 @@
+minor
+Gợi ý câu Kinh Thánh khi nghe lời giảng (TA.1): dải "Gợi ý câu" ở đầu tab Kinh Thánh hiện câu vừa nghe được (địa chỉ nói rõ, "câu 17", "chương sau", câu đọc nguyên văn). Bấm thẻ để xem trước, `Enter` hoặc bấm đúp để lên màn, `⌥G` mở gợi ý mới nhất; gợi ý không bao giờ tự lên màn. Có công tắc "Chỉ nghe để gợi ý câu" khi phiên dịch tắt. Phụ đề phiên dịch nay dùng nguyên văn bản dịch trong thư viện khi người giảng đọc câu có địa chỉ.

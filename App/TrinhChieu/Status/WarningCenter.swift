@@ -18,6 +18,8 @@ struct AppWarning: Identifiable, Equatable {
         case zoomLost
         /// Tệp âm thanh không phát được (T1.18).
         case audioFailed(MediaID)
+        /// Không dựng được chỉ mục dò câu đọc nguyên văn (TA.1): chỉ mất lớp gợi ý theo lời.
+        case scriptureQuotes
     }
 
     enum Remedy: Equatable {
@@ -43,6 +45,9 @@ struct AppWarning: Identifiable, Equatable {
     private(set) var renderWarnings: [RenderWarning] = []
     /// Tệp âm thanh không phát được, mới nhất cuối.
     private(set) var audioFailures: [MediaID] = []
+
+    /// Lời báo khi không dò được câu đọc nguyên văn (TA.1); `nil` là không có sự cố.
+    var scriptureQuoteProblem: String?
 
     func audioFailed(_ id: MediaID) {
         audioFailures.removeAll { $0 == id }
@@ -126,6 +131,9 @@ struct AppWarning: Identifiable, Equatable {
                         remedy: .revealInFinder(exists ? url : library.root)))
             }
         }
+        if let problem = scriptureQuoteProblem {
+            result.append(AppWarning(id: .scriptureQuotes, message: problem, remedy: nil))
+        }
         for id in audioFailures.reversed() {
             let name = library?.media[id]?.originalName ?? id.rawValue
             let format = String(localized: "Cannot play \"%@\"; the audio layer moved on.")
@@ -156,6 +164,8 @@ struct AppWarning: Identifiable, Equatable {
             renderWarnings.removeAll { $0.issue == issue }
         case .audioFailed(let id):
             audioFailures.removeAll { $0 == id }
+        case .scriptureQuotes:
+            scriptureQuoteProblem = nil
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:
             dismissedOutputs.insert(warning.id)
         }

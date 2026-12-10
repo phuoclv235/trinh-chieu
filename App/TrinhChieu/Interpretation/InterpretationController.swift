@@ -47,15 +47,44 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
 /// lớp chốt sớm → dịch bằng Claude → khung phụ đề vào lõi qua `updateCaptions`. Lỗi mạng, khoá hay micrô chỉ hiện ở
 /// dòng tình trạng của menu, không làm treo hay dừng phần trình chiếu.
 @MainActor @Observable final class InterpretationController {
+    /// Đang dịch (phụ đề). Chỉ nghe để gợi ý câu thì `false`, xem ``listensOnly``.
     private(set) var isRunning = false
+    /// Phiên dịch tắt nhưng vẫn nghe để gợi ý câu Kinh Thánh (TA.1): gửi tiếng tới bộ nhận dạng, không dịch, không có
+    /// phụ đề.
+    private(set) var listensOnly = false
     private(set) var status = "Đang tắt"
     var direction = InterpretationDirection.vietnameseToEnglish {
         didSet {
-            guard direction != oldValue, isRunning, let environment else { return }
+            guard direction != oldValue, isRunning || listensOnly, let environment else { return }
+            let listening = listensOnly
             stop()
-            start(environment)
+            start(environment, listenOnly: listening)
         }
     }
+    /// Gợi ý câu Kinh Thánh khi nghe lời giảng (TA.1).
+    let suggestions = ScriptureSuggestionCoordinator()
+    /// Công tắc "Chỉ nghe để gợi ý câu": khi phiên dịch tắt thì vẫn nghe để gợi ý. Chỉ nhớ trong lần mở này, để mở máy
+    /// không tự gửi tiếng đi.
+    private(set) var listensWhenOff = false
+
+    /// Bật tắt công tắc "Chỉ nghe để gợi ý câu". Đang dịch thì chỉ nhớ, tắt dịch mới về chỉ nghe.
+    func setListensWhenOff(_ on: Bool, environment: AppEnvironment) {
+        guard on != listensWhenOff else { return }
+        listensWhenOff = on
+        if on, !isRunning, !listensOnly {
+            start(environment, listenOnly: true)
+        } else if !on, listensOnly {
+            stop()
+        }
+    }
+
+    /// Dòng tình trạng khi đang nghe bình thường.
+    private var liveStatus: String { listensOnly ? Self.listeningStatus : "Đang nghe và dịch" }
+    static let listeningStatus = "Chỉ nghe để gợi ý câu"
+    /// Tắt hẳn gợi ý câu: `defaults write <mã ứng dụng> interpretation.suggestScripture -bool NO`.
+    static let suggestScriptureKey = "interpretation.suggestScripture"
+    /// Tắt dò câu đọc nguyên văn: `defaults write <mã ứng dụng> interpretation.suggestQuotes -bool NO`.
+    static let suggestQuotesKey = "interpretation.suggestQuotes"
 
     @ObservationIgnored private weak var environment: AppEnvironment?
     @ObservationIgnored private var engine: InterpretationEngine?
@@ -146,24 +175,43 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     }
 
     func toggle(_ environment: AppEnvironment) {
-        if isRunning { stop() } else { start(environment) }
+        if isRunning {
+            stop()
+            // Công tắc "Chỉ nghe để gợi ý câu" đang bật: tắt dịch thì về chỉ nghe.
+            if listensWhenOff { start(environment, listenOnly: true) }
+        } else {
+            if listensOnly { stop() }
+            start(environment)
+        }
     }
 
-    func start(_ environment: AppEnvironment) {
-        guard !isRunning else { return }
+    /// Thiết lập gợi ý câu của máy: mặc định bật, tắt được bằng `defaults write`.
+    private static func suggestionSettings() -> InterpretationSettings {
+        let defaults = UserDefaults.standard
+        return InterpretationSettings(
+            suggestScripture: defaults.object(forKey: suggestScriptureKey) as? Bool ?? true,
+            suggestQuotes: defaults.object(forKey: suggestQuotesKey) as? Bool ?? true)
+    }
+
+    /// - Parameter listenOnly: chỉ nghe để gợi ý câu: không dịch, không có phụ đề, không ghi tệp lời.
+    func start(_ environment: AppEnvironment, listenOnly: Bool = false) {
+        guard !isRunning, !listensOnly else { return }
         self.environment = environment
         syncEventContext(environment)
-        isRunning = true
+        isRunning = !listenOnly
+        listensOnly = listenOnly
         generation += 1
         let generation = self.generation
         status = "Đang kết nối"
         let direction = self.direction
-        for (target, language) in direction.outputs {
-            environment.send(.setCaptionLanguage(target, language))
+        if !listenOnly {
+            for (target, language) in direction.outputs {
+                environment.send(.setCaptionLanguage(target, language))
+            }
+            environment.send(.setCaptionsRunning(true))
+            columnFilter = ColumnFilter()
+            applyCaptionStyles(environment)
         }
-        environment.send(.setCaptionsRunning(true))
-        columnFilter = ColumnFilter()
-        applyCaptionStyles(environment)
 
         let secrets = KeychainSecrets()
         let origin = Date()
@@ -171,19 +219,28 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             secrets: secrets, connector: URLSessionWebSocketConnector(), origin: origin)
         let translator = ClaudeTranslator(
             configuration: ClaudeTranslatorConfiguration(eventContext: eventContext), secrets: secrets)
-        let transcript = openTranscript(environment)
+        let transcript = listenOnly ? nil : openTranscript(environment)
         let settings = InterpretationSettings(
             spokenLanguages: direction.spoken,
             outputLanguages: Dictionary(
                 uniqueKeysWithValues: direction.outputs.map { ($0.key, CaptionLanguage(rawValue: $0.value)) }),
             // Phuoc 2026-12-02: không hiện lời gốc của người đang nói, chỉ hiện bản dịch.
+            // Chỉ nghe: mỗi câu chỉ đi thẳng sang đúng ngôn ngữ của nó, không bao giờ gọi bộ dịch.
+            mode: listenOnly ? .interleaved : .machine,
             sameLanguagePolicy: .hide, stabilizer: Self.liveLimits)
+        let suggest = Self.suggestionSettings()
+        if suggest.suggestScripture {
+            suggestions.begin(
+                environment: environment, origin: origin, listensOnly: listenOnly, useQuotes: suggest.suggestQuotes)
+        }
+        let unitSink = suggest.suggestScripture ? suggestions.unitSink : nil
         // `defaults write <mã ứng dụng> interpretation.debugLog -bool YES`: ghi cả chữ lời nói vào nhật ký hệ thống.
         let verbose = UserDefaults.standard.bool(forKey: "interpretation.debugLog")
         let engine = InterpretationEngine(
             configuration: settings.configuration(), transcriber: transcriber, translator: translator,
-            scripture: NoScripture(), glossary: .standard, origin: origin,
+            scripture: OpenedScripture(environment: environment), glossary: .standard, origin: origin,
             onFrame: { [environment, self] frame in
+                guard !listenOnly else { return }
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
                         guard environment.show?.state.captions.isRunning == true else {
@@ -205,6 +262,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 }
             },
             onUnit: { unit in
+                unitSink?.yield(unit)
                 let text = verbose ? unit.text : "(ẩn chữ)"
                 interpretationLog.notice(
                     "Câu gốc \(unit.language.rawValue, privacy: .public) \(unit.text.count) ký tự: \(text, privacy: .public)"
@@ -236,7 +294,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 if song != resting {
                     resting = song
                     await engine.setResting(song)
-                    self?.status = song ? Self.restingStatus : "Đang nghe và dịch"
+                    self?.status = song ? Self.restingStatus : (self?.liveStatus ?? "")
                     interpretationLog.notice("Nghỉ dịch khi chiếu bài hát: \(song, privacy: .public)")
                 }
                 if live?.slideID != lastSlide {
@@ -293,7 +351,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                             "Micrô \"\(name)\" không có tiếng: chọn lại thiết bị vào trong Cài đặt hệ thống › Âm thanh",
                             generation)
                     } else if silentReports == 0, self.status.hasPrefix("Micrô \"") {
-                        self.setStatus("Đang nghe và dịch", generation)
+                        self.setStatus(self.liveStatus, generation)
                     }
                     count = 0
                     peak = 0
@@ -370,10 +428,13 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     }
 
     func stop() {
-        guard isRunning else { return }
+        guard isRunning || listensOnly else { return }
+        let wasTranslating = isRunning
         contextWatcher?.cancel()
         contextWatcher = nil
         isRunning = false
+        listensOnly = false
+        suggestions.end()
         generation += 1
         status = "Đang tắt"
         feeder?.cancel()
@@ -385,6 +446,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
         engine = nil
         translator = nil
+        guard wasTranslating else { return }
         transcript?.pause("Tắt phiên dịch")
         environment?.send(.setCaptionsRunning(false))
         environment?.send(.clearCaptions)
@@ -526,6 +588,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
 
     /// Trao mic cho người khác: bộ dịch quên ngữ cảnh, phong cách của người trước, ghi dấu vào tệp lời.
     func newSpeaker() {
+        suggestions.newSpeaker()
         guard isRunning, let engine else { return }
         transcript?.mark("Người nói mới")
         Task { await engine.session.newSpeaker() }
@@ -567,9 +630,9 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         interpretationLog.notice("Gemini: \(String(describing: state), privacy: .public)")
         let text: String
         switch state {
-        case .idle: text = isRunning ? "Đang chờ micrô" : "Đang tắt"
+        case .idle: text = isRunning || listensOnly ? "Đang chờ micrô" : "Đang tắt"
         case .connecting: text = "Đang kết nối dịch vụ nhận dạng"
-        case .live: text = "Đang nghe và dịch"
+        case .live: text = listensOnly ? Self.listeningStatus : "Đang nghe và dịch"
         case .reconnecting(let attempt, let retryIn):
             text = "Mất kết nối, thử lại lần \(attempt) sau \(Int(retryIn.rounded(.up))) giây"
         case .missingKey: text = "Chưa có khoá Gemini: menu Phiên dịch › Đặt khoá Gemini"
@@ -588,9 +651,31 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     }
 }
 
-/// Bản tối giản chưa tra Kinh Thánh khi người giảng đọc câu: để bộ dịch máy dịch như lời thường.
-struct NoScripture: ScriptureTextProviding {
-    func text(for reference: ScriptureReference, language: CaptionLanguage) async -> String? { nil }
+/// Nguyên văn Kinh Thánh từ các bản dịch thư viện đã mở (TA.1 PR 3, thay bản tối giản không tra câu): tiếng Việt
+/// theo bản mặc định nếu là tiếng Việt, không thì `vi1925`; tiếng Anh `kjv` hay bản song ngữ tiếng Anh. Thiếu bản dịch
+/// hay câu không có thì `nil`: bộ dịch máy dịch như lời thường.
+struct OpenedScripture: ScriptureTextProviding {
+    let translations: [CaptionLanguage: BibleTranslation]
+
+    @MainActor init(environment: AppEnvironment) {
+        translations = ScriptureSuggestionCoordinator.translationCodes(environment)
+            .compactMapValues { environment.bibleTranslation($0) }
+    }
+
+    init(translations: [CaptionLanguage: BibleTranslation]) {
+        self.translations = translations
+    }
+
+    func text(for reference: ScriptureReference, language: CaptionLanguage) async -> String? {
+        guard let translation = translations[language], let verses = try? translation.verses(reference),
+            !verses.isEmpty
+        else { return nil }
+        return verses.map(\.text).joined(separator: " ")
+    }
+
+    func translationCode(for language: CaptionLanguage) -> String {
+        translations[language]?.info.code ?? language.rawValue
+    }
 }
 
 /// Hai cột: cột của ngôn ngữ đang nói để trống (Phuoc 2026-12-02: "phần ngôn ngữ đang nói sẽ trống"). Cột nào vừa
