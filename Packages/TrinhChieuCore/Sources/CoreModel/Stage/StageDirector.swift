@@ -18,6 +18,10 @@ public struct StageDirector: Sendable, Equatable {
         case clearSpotlight
         case setHidden(StageTileID, Bool)
         case move(StageTileID, to: Int)
+        /// Kéo khung thả lên khung khác: nhận chỗ của khung đó.
+        case moveOnto(StageTileID, StageTileID)
+        /// Đổi tên hiện; `nil` là về tên Zoom.
+        case rename(StageTileID, String?)
         case lock
         case unlock
         case showGridPage(Int)
@@ -93,6 +97,10 @@ public struct StageDirector: Sendable, Equatable {
             state.setHidden(id, isHidden)
         case .move(let id, let index):
             state.move(id, to: index)
+        case .moveOnto(let id, let target):
+            state.move(id, onto: target)
+        case .rename(let id, let name):
+            state.rename(id, to: name)
         case .lock:
             state.lock()
         case .unlock:

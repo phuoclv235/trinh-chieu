@@ -147,3 +147,76 @@ private struct SeededGenerator: RandomNumberGenerator {
         return z ^ (z >> 31)
     }
 }
+
+@Suite("Bảng Sân khấu: đổi tên hiện, kéo đổi chỗ (đợt 2)")
+struct StageBoardCommandTests {
+    @Test("Đổi tên hiện theo tên Zoom: vào lại phòng (mã mới) vẫn giữ; tên rỗng hay trùng tên Zoom là bỏ")
+    func renames() {
+        var director = StageDirector(area: main)
+        director.update(roster: guests(3), speaker: nil, at: at(0))
+        let changed = director.perform(.rename(.participant(2), "Chị Lan"), at: at(0.1))
+        #expect(!changed)
+        #expect(director.state.displayName(of: .participant(2)) == "Chị Lan")
+        #expect(director.state.displayName(of: .participant(1)) == "Người 1")
+        let back = ZoomRoster(participants: [
+            ZoomParticipant(id: 1, displayName: "Người 1"), ZoomParticipant(id: 9, displayName: "Người 2"),
+        ])
+        director.update(roster: back, speaker: nil, at: at(0.2))
+        #expect(director.state.displayName(of: .participant(9)) == "Chị Lan")
+        director.perform(.rename(.participant(9), "  Người 2 "), at: at(0.3))
+        #expect(director.state.displayNames.isEmpty)
+        director.perform(.rename(.participant(1), "x"), at: at(0.4))
+        director.perform(.rename(.participant(1), nil), at: at(0.5))
+        #expect(director.state.displayNames.isEmpty)
+    }
+
+    @Test("Màn chia sẻ không đổi tên được")
+    func shareKeepsName() {
+        var state = StageState()
+        let roster = ZoomRoster(
+            participants: [ZoomParticipant(id: 1, displayName: "Mục sư Đức")],
+            shares: [ZoomShareSource(id: 50, ownerID: 1)])
+        state.update(roster: roster, speaker: nil)
+        state.rename(.share(50), to: "Bài giảng")
+        #expect(state.displayName(of: .share(50)) == "Mục sư Đức")
+        #expect(state.displayNames.isEmpty)
+    }
+
+    @Test("Kéo thả lên khung khác: nhận chỗ của khung đó, khung giữa dồn; thả lên chính nó không đổi")
+    func movesOnto() {
+        var director = StageDirector(area: main)
+        director.update(roster: guests(4), speaker: nil, at: at(0))
+        let changed = director.perform(.moveOnto(.participant(4), .participant(1)), at: at(0.1))
+        #expect(changed)
+        #expect(director.state.order == [4, 1, 2, 3].map { StageTileID.participant($0) })
+        director.perform(.moveOnto(.participant(4), .participant(3)), at: at(0.2))
+        #expect(director.state.order == [1, 2, 3, 4].map { StageTileID.participant($0) })
+        let same = director.perform(.moveOnto(.participant(2), .participant(2)), at: at(0.3))
+        #expect(!same)
+    }
+
+    @Test("Bố cục đã lưu mang tên hiện; tệp cũ không có trường vẫn đọc được")
+    func presetCarriesNames() throws {
+        var state = StageState()
+        state.update(roster: guests(2), speaker: nil)
+        state.rename(.participant(1), to: "Mục sư An")
+        let preset = state.preset(name: "Có tên")
+        #expect(preset.displayNames == ["Người 1": "Mục sư An"])
+        let data = try JSONEncoder().encode(preset)
+        let decoded = try JSONDecoder().decode(StagePreset.self, from: data)
+        #expect(decoded.displayNames == preset.displayNames)
+
+        var other = StageState()
+        other.update(roster: guests(2), speaker: nil)
+        other.apply(decoded)
+        #expect(other.displayName(of: .participant(1)) == "Mục sư An")
+
+        let old = Data(#"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"Cũ","layout":"grid"}"#.utf8)
+        let legacy = try JSONDecoder().decode(StagePreset.self, from: old)
+        #expect(legacy.displayNames.isEmpty)
+        let empty = try JSONEncoder().encode(legacy)
+        #expect(!(String(data: empty, encoding: .utf8) ?? "").contains("displayNames"))
+        let messy = StagePreset(name: "Bẩn", displayNames: ["": "x", "A": "", "B": "B", "C": "Cường"])
+        #expect(messy.displayNames == ["C": "Cường"])
+    }
+}

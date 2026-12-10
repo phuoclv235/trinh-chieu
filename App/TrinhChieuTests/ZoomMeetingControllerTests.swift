@@ -60,4 +60,20 @@ import Testing
         meeting.leave()
         #expect(meeting.stage.latestFrame() == nil)
     }
+
+    @Test("Bảng Sân khấu: lệnh cập nhật ảnh chụp cho Bảng, khoá và mở khoá, chưa vào phòng không sập")
+    func boardCommands() {
+        let meeting = ZoomMeetingController(feeds: ZoomFeedHub(device: nil), defaults: Self.defaults())
+        meeting.performStage(.setLayout(.sideBySide))
+        #expect(meeting.board.state.layout == .sideBySide)
+        meeting.performStage(.lock)
+        #expect(meeting.board.state.isLocked)
+        meeting.performStage(.unlock)
+        #expect(!meeting.board.state.isLocked)
+        meeting.performStage(.setHidesNoVideo(true))
+        #expect(meeting.board.state.hidesNoVideo)
+        #expect(meeting.board.onStage.isEmpty && meeting.board.waiting.isEmpty)
+        let preset = meeting.stagePreset(named: "Thử")
+        #expect(preset.layout == .sideBySide && preset.hidesNoVideo)
+    }
 }

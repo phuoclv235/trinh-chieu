@@ -1,0 +1,553 @@
+import CoreModel
+import IOSurface
+import SwiftUI
+import VietText
+
+/// Bảng Sân khấu Zoom (TZ.12 đợt 2, mẫu `design/zoom-stage.html`): mở ở vùng giữa bằng `⌥S`. Khung Sân khấu đúng như
+/// LED (bấm khung: tiêu điểm, bấm lại: về Lưới; chuột phải: ẩn, đổi tên hiện; kéo thả: đổi chỗ), bốn bố cục, Tự theo
+/// người nói, Ẩn người tắt camera, Khoá, trang, cột Người dự, hàng Bố cục đã lưu.
+struct StageBoard: View {
+    let onClose: () -> Void
+    @Environment(AppEnvironment.self) private var environment
+    @State private var query = ""
+    @State private var renaming: StageTileID?
+    @State private var renameText = ""
+    @State private var isSaving = false
+    @State private var saveName = ""
+
+    /// Bốn bố cục của Bảng theo phím `1` đến `4`.
+    static let layouts: [(kind: StageLayoutKind, title: String)] = [
+        (.grid, "Lưới"), (.spotlightStrip, "Tiêu điểm"), (.sideBySide, "Cạnh nhau"),
+        (.shareWithSpeaker, "Chia sẻ kèm người nói"),
+    ]
+
+    var body: some View {
+        let meeting = environment.zoomMeeting
+        VStack(spacing: 0) {
+            header(meeting)
+            Hairline()
+            if meeting.currentRoom == nil {
+                emptyState
+            } else {
+                tools(meeting)
+                notice(meeting)
+                HStack(spacing: 0) {
+                    canvas(meeting)
+                    Hairline(vertical: true)
+                    StageBoardRail(query: $query, onRename: beginRename)
+                        .frame(width: 280)
+                }
+                .frame(maxHeight: .infinity)
+                Hairline()
+                presetRow(meeting)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Palette.bgPanel)
+        .alert(
+            Text(verbatim: "Đổi tên hiện"),
+            isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })
+        ) {
+            TextField(text: $renameText) { Text(verbatim: "Tên hiện trên LED") }
+            Button {
+                if let id = renaming { meeting.performStage(.rename(id, renameText)) }
+                renaming = nil
+            } label: {
+                Text(verbatim: "Đổi tên")
+            }
+            Button(role: .cancel) {
+                renaming = nil
+            } label: {
+                Text(verbatim: "Huỷ")
+            }
+        } message: {
+            Text(verbatim: Self.renameHint)
+        }
+    }
+
+    static let renameHint =
+        "Để trống là dùng lại tên trong Zoom. Tên được nhớ cho lần vào phòng sau và lưu cùng bố cục."
+    static let saveHint =
+        "Lưu bố cục, thứ tự, người ẩn, tiêu điểm và tên hiện theo tên người dự. Gọi lại một chạm bằng ⌥1 đến ⌥9."
+    static let emptyHint =
+        "Vào phòng ở ô Zoom phía trên. Bố cục đã lưu được gọi lại theo tên người dự, kể cả người vào phòng sau."
+
+    private func beginRename(_ id: StageTileID) {
+        renameText = environment.zoomMeeting.board.state.displayName(of: id)
+        renaming = id
+    }
+
+    // MARK: Đầu bảng
+
+    private func header(_ meeting: ZoomMeetingController) -> some View {
+        let isLive = environment.show?.state.pinnedInput?.id == .zoomFeed(.stage)
+        let locked = meeting.board.state.isLocked
+        return HStack(spacing: 10) {
+            Text(verbatim: "Sân khấu Zoom").font(Typography.blockTitle).foregroundStyle(Palette.text)
+            if let room = meeting.currentRoom {
+                let title = room.name.isEmpty ? room.formattedNumber : room.name
+                Text(verbatim: "\(title) · \(meeting.guests.count) người dự")
+                    .font(Typography.caption).foregroundStyle(Palette.text3).lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if isLive {
+                Pill(text: "Đang trên LED", foreground: Palette.onAccent, background: Palette.accent)
+            } else {
+                Pill(text: "Chưa lên màn", foreground: Palette.text2, background: Palette.bgRaised)
+            }
+            Button {
+                meeting.performStage(locked ? .unlock : .lock)
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: locked ? "lock.fill" : "lock.open")
+                    Text(verbatim: locked ? "Đang khoá" : "Khoá")
+                    KeyCap(keys: "⌥L", bare: true)
+                }
+            }
+            .buttonStyle(ControlButtonStyle(kind: locked ? .primary : .standard, small: true))
+            .help(Text(verbatim: "Khoá: người vào, ra phòng không làm xô bố cục đang lên LED (⌥L)"))
+            .disabled(meeting.currentRoom == nil)
+            IconButton(
+                systemImage: "xmark", label: "Đóng Bảng Sân khấu", shortcutHint: "⌥S", small: true, action: onClose)
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 44)
+    }
+
+    private func tools(_ meeting: ZoomMeetingController) -> some View {
+        let state = meeting.board.state
+        return HStack(spacing: 14) {
+            SegmentedChoice(
+                options: Self.layouts.map { .init(value: $0.kind, title: $0.title) },
+                selection: Binding(get: { state.layout }, set: { meeting.performStage(.setLayout($0)) }),
+                accessibilityTitle: Text(verbatim: "Bố cục Sân khấu")
+            )
+            .frame(height: 26)
+            .help(Text(verbatim: "Phím 1 đến 4"))
+            Toggle(
+                isOn: Binding(get: { state.followsSpeaker }, set: { meeting.performStage(.setFollowsSpeaker($0)) })
+            ) {
+                Text(verbatim: "Tự theo người nói").font(Typography.control)
+            }
+            .toggleStyle(.switch).controlSize(.mini)
+            Toggle(
+                isOn: Binding(get: { state.hidesNoVideo }, set: { meeting.performStage(.setHidesNoVideo($0)) })
+            ) {
+                Text(verbatim: "Ẩn người tắt camera").font(Typography.control)
+            }
+            .toggleStyle(.switch).controlSize(.mini)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 40)
+    }
+
+    @ViewBuilder
+    private func notice(_ meeting: ZoomMeetingController) -> some View {
+        let waiting = meeting.board.waiting.count
+        if case .reconnecting(let attempt) = meeting.status {
+            noticeBar(
+                systemImage: "exclamationmark.triangle.fill", tint: Palette.late,
+                text: "Cầu nối Chính mất kết nối. LED giữ khung cuối, đang nối lại lần \(attempt). "
+                    + "Phần còn lại vẫn chạy.")
+        } else if meeting.board.state.isLocked, waiting > 0 {
+            HStack(spacing: 8) {
+                noticeBar(
+                    systemImage: "lock.fill", tint: Palette.freeze,
+                    text: "Sân khấu đang khoá. \(waiting) người mới vào chưa lên LED; ai rời phòng vẫn giữ chỗ trống.")
+                Button {
+                    meeting.performStage(.unlock)
+                } label: {
+                    Text(verbatim: "Mở khoá")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .padding(.trailing, 14)
+            }
+        }
+    }
+
+    private func noticeBar(systemImage: String, tint: Color, text: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: systemImage).foregroundStyle(tint)
+            Text(verbatim: text).font(Typography.caption).foregroundStyle(Palette.text).lineLimit(2)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+        .background(tint.opacity(0.1))
+    }
+
+    // MARK: Khung Sân khấu
+
+    private func canvas(_ meeting: ZoomMeetingController) -> some View {
+        let board = meeting.board
+        let pageInfo = board.frame.layout == .spotlightStrip ? board.frame.stripPage : board.frame.gridPage
+        return VStack(spacing: 8) {
+            StageBoardCanvas(onRename: beginRename)
+                .aspectRatio(CGFloat(ZoomStageSource.width) / CGFloat(ZoomStageSource.height), contentMode: .fit)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            HStack(spacing: 10) {
+                if pageInfo.count > 1 {
+                    HStack(spacing: 6) {
+                        IconButton(systemImage: "chevron.left", label: "Trang trước", shortcutHint: "⌥←", small: true) {
+                            meeting.performStage(.stepPage(-1))
+                        }
+                        .disabled(pageInfo.index <= 0)
+                        Text(verbatim: "Trang \(pageInfo.index + 1) / \(pageInfo.count)")
+                            .font(Typography.number).foregroundStyle(Palette.text2)
+                        IconButton(systemImage: "chevron.right", label: "Trang sau", shortcutHint: "⌥→", small: true) {
+                            meeting.performStage(.stepPage(1))
+                        }
+                        .disabled(pageInfo.index >= pageInfo.count - 1)
+                    }
+                }
+                Text(verbatim: "Bấm khung: tiêu điểm · bấm lại: về Lưới · chuột phải: ẩn, đổi tên · kéo: đổi chỗ")
+                    .font(Typography.small).foregroundStyle(Palette.text3).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: Bố cục đã lưu
+
+    private func presetRow(_ meeting: ZoomMeetingController) -> some View {
+        let presets = Array((environment.library?.stagePresets.presets ?? []).prefix(9))
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                Text(verbatim: "Bố cục đã lưu").font(Typography.caption).foregroundStyle(Palette.text3)
+                ForEach(Array(presets.enumerated()), id: \.element.id) { index, preset in
+                    Button {
+                        meeting.performStage(.apply(preset))
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text(verbatim: preset.name).lineLimit(1)
+                            KeyCap(keys: "⌥\(index + 1)", bare: true)
+                        }
+                    }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            environment.library?.removeStagePreset(preset.id)
+                        } label: {
+                            Text(verbatim: "Xoá bố cục này")
+                        }
+                    }
+                }
+                Button {
+                    saveName = ""
+                    isSaving = true
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "plus")
+                        Text(verbatim: "Lưu bố cục")
+                    }
+                }
+                .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                .disabled(environment.library == nil)
+                .popover(isPresented: $isSaving, arrowEdge: .top) {
+                    saveForm(meeting)
+                }
+            }
+            .padding(.horizontal, 14)
+        }
+        .frame(height: 44)
+    }
+
+    private func saveForm(_ meeting: ZoomMeetingController) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: "Lưu bố cục sân khấu").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            Text(verbatim: Self.saveHint)
+                    .font(Typography.caption).foregroundStyle(Palette.text3)
+                .fixedSize(horizontal: false, vertical: true)
+            TextField(text: $saveName) { Text(verbatim: "Tên bố cục, ví dụ Mục sư An tiêu điểm") }
+                .textFieldStyle(.roundedBorder)
+                .onSubmit { save(meeting) }
+            HStack {
+                Spacer()
+                Button {
+                    isSaving = false
+                } label: {
+                    Text(verbatim: "Huỷ")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                Button {
+                    save(meeting)
+                } label: {
+                    Text(verbatim: "Lưu")
+                }
+                .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(14)
+        .frame(width: 320)
+    }
+
+    private func save(_ meeting: ZoomMeetingController) {
+        guard let library = environment.library else { return }
+        library.saveStagePreset(meeting.stagePreset(named: saveName))
+        isSaving = false
+    }
+
+    private var emptyState: some View {
+        EmptyStateView(
+            systemImage: "person.3",
+            title: "Chưa vào phòng Zoom",
+            message: LocalizedStringKey(Self.emptyHint)
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - Khung Sân khấu
+
+/// Hình `zoom-stage` thật (xem trước = LED) và lớp bấm theo ô đích của từng người: bấm, chuột phải, kéo thả. Phần khuất
+/// 1/6 dưới có vạch chéo.
+private struct StageBoardCanvas: View {
+    let onRename: (StageTileID) -> Void
+    @Environment(AppEnvironment.self) private var environment
+    @State private var dropTarget: StageTileID?
+
+    var body: some View {
+        let meeting = environment.zoomMeeting
+        let stage = environment.zoomStage
+        let board = meeting.board
+        GeometryReader { proxy in
+            let scale = proxy.size.width / CGFloat(ZoomStageSource.width)
+            ZStack(alignment: .topLeading) {
+                Palette.bgStage
+                ZoomLiveView { stage.latestSurface() }
+                hiddenBand(scale: scale, size: proxy.size)
+                ForEach(Array(board.frame.targets.enumerated()), id: \.element.id) { _, target in
+                    tile(target, meeting: meeting, scale: scale)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        }
+    }
+
+    private func hiddenBand(scale: CGFloat, size: CGSize) -> some View {
+        let top = ZoomStageSource.area.height * scale
+        return ZStack {
+            Rectangle().fill(Palette.bgWindow.opacity(0.55))
+            Text(verbatim: "Phần khuất của LED, chỉ có nền").font(Typography.small).foregroundStyle(Palette.text3)
+        }
+        .frame(width: size.width, height: max(0, size.height - top))
+        .offset(y: top)
+        .allowsHitTesting(false)
+    }
+
+    private func tile(_ target: StageTarget, meeting: ZoomMeetingController, scale: CGFloat) -> some View {
+        let rect = target.rect
+        let state = meeting.board.state
+        let position = meeting.board.onStage.firstIndex(of: target.id).map { $0 + 1 }
+        let isShare: Bool = {
+            if case .share = target.id { return true }
+            return false
+        }()
+        return ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 4)
+                .strokeBorder(
+                    dropTarget == target.id ? Palette.accent : Color.clear, lineWidth: 2)
+                .contentShape(Rectangle())
+            if let position, !isShare {
+                Text(verbatim: "\(position)")
+                    .font(Typography.numberSmall).foregroundStyle(.white)
+                    .padding(.horizontal, 4)
+                    .background(RoundedRectangle(cornerRadius: 3).fill(.black.opacity(0.55)))
+                    .padding(4)
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(width: rect.width * scale, height: rect.height * scale)
+        .offset(x: rect.x * scale, y: rect.y * scale)
+        .help(Text(verbatim: state.displayName(of: target.id)))
+        .onTapGesture { meeting.performStage(.tap(target.id)) }
+        .contextMenu { StageTileMenu(id: target.id, onRename: onRename) }
+        .draggable(ZoomFeedHub.key(for: target.id))
+        .dropDestination(for: String.self) { items, _ in
+            guard let key = items.first, let moved = ZoomFeedHub.target(fromKey: key), moved != target.id else {
+                return false
+            }
+            meeting.performStage(.moveOnto(moved, target.id))
+            return true
+        } isTargeted: { inside in
+            dropTarget = inside ? target.id : (dropTarget == target.id ? nil : dropTarget)
+        }
+    }
+}
+
+/// Menu chuột phải của một người (khung hay dòng trong cột Người dự).
+private struct StageTileMenu: View {
+    let id: StageTileID
+    let onRename: (StageTileID) -> Void
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let meeting = environment.zoomMeeting
+        let state = meeting.board.state
+        let isHidden = state.hidden.contains(id)
+        let others = state.spotlit.filter { $0 != id }
+        Button {
+            meeting.performStage(.tap(id))
+        } label: {
+            Text(verbatim: "Tiêu điểm")
+        }
+        Button {
+            meeting.performStage(.toggleSpotlight(id))
+        } label: {
+            Text(verbatim: state.spotlit.contains(id) ? "Bỏ khỏi tiêu điểm" : "Thêm vào tiêu điểm")
+        }
+        if let first = others.first, !state.spotlit.contains(id) {
+            Button {
+                meeting.performStage(.toggleSpotlight(id))
+                meeting.performStage(.setLayout(.sideBySide))
+            } label: {
+                Text(verbatim: "Cạnh nhau với \(state.displayName(of: first))")
+            }
+        }
+        Divider()
+        Button {
+            meeting.performStage(.setHidden(id, !isHidden))
+        } label: {
+            Text(verbatim: isHidden ? "Hiện lại trên sân khấu" : "Ẩn khỏi sân khấu")
+        }
+        if case .participant = id {
+            Button {
+                onRename(id)
+            } label: {
+                Text(verbatim: "Đổi tên hiện…")
+            }
+            if let name = state.members[id]?.name, state.displayNames[name] != nil {
+                Button {
+                    meeting.performStage(.rename(id, nil))
+                } label: {
+                    Text(verbatim: "Dùng lại tên trong Zoom")
+                }
+            }
+        }
+        Divider()
+        Button {
+        } label: {
+            Text(verbatim: "Tắt tiếng người này (đợt 3)")
+        }
+        .disabled(true)
+    }
+}
+
+// MARK: - Cột Người dự
+
+/// Cột Người dự: tìm theo tên, nhóm Trên sân khấu, Đang ẩn, Mới vào chờ mở khoá; mỗi dòng có Tiêu điểm và Ẩn hiện.
+private struct StageBoardRail: View {
+    @Binding var query: String
+    let onRename: (StageTileID) -> Void
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let board = environment.zoomMeeting.board
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(verbatim: "Người dự").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text(verbatim: "\(board.state.order.count)").font(Typography.number).foregroundStyle(Palette.text3)
+                Spacer()
+            }
+            .help(Text(verbatim: "Không tính các người dự Oneway Studio của Hệ thống"))
+            TextField(text: $query) { Text(verbatim: "Tìm tên") }
+                .textFieldStyle(.roundedBorder)
+                .controlSize(.small)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    group("Trên sân khấu", ids: board.onStage)
+                    group("Đang ẩn", ids: board.hidden)
+                    group("Mới vào, chờ mở khoá", ids: board.waiting)
+                }
+            }
+        }
+        .padding(12)
+        .background(Palette.bgWindow)
+    }
+
+    @ViewBuilder
+    private func group(_ title: String, ids: [StageTileID]) -> some View {
+        let state = environment.zoomMeeting.board.state
+        let needle = VietText.fold(query)
+        let shown = needle.isEmpty ? ids : ids.filter { VietText.fold(state.displayName(of: $0)).contains(needle) }
+        if !shown.isEmpty {
+            HStack {
+                Text(verbatim: title).font(Typography.small).foregroundStyle(Palette.text3)
+                Text(verbatim: "\(shown.count)").font(Typography.numberSmall).foregroundStyle(Palette.text3)
+            }
+            .padding(.top, 8)
+            ForEach(shown, id: \.self) { id in
+                StageBoardRow(id: id, onRename: onRename)
+            }
+        }
+    }
+}
+
+private struct StageBoardRow: View {
+    let id: StageTileID
+    let onRename: (StageTileID) -> Void
+    @Environment(AppEnvironment.self) private var environment
+    @State private var isHovered = false
+
+    var body: some View {
+        let meeting = environment.zoomMeeting
+        let state = meeting.board.state
+        let name = state.displayName(of: id)
+        let member = state.members[id]
+        let isHidden = state.hidden.contains(id)
+        let isSpot = state.spotlit.contains(id)
+        HStack(spacing: 8) {
+            Text(verbatim: StageBoardRow.initials(name))
+                .font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.text)
+                .frame(width: 26, height: 26)
+                .background(Circle().fill(Palette.bgPressed))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: name).font(Typography.control).foregroundStyle(Palette.text).lineLimit(1)
+                Text(verbatim: subtitle(state: state, member: member, name: name))
+                    .font(Typography.small)
+                    .foregroundStyle(state.speaker == id ? Palette.ok : Palette.text3)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            IconButton(systemImage: isSpot ? "star.fill" : "star", label: "Tiêu điểm", isOn: isSpot, small: true) {
+                meeting.performStage(.toggleSpotlight(id))
+            }
+            IconButton(
+                systemImage: isHidden ? "eye.slash" : "eye",
+                label: LocalizedStringKey(isHidden ? "Hiện lại" : "Ẩn khỏi sân khấu"),
+                small: true
+            ) {
+                meeting.performStage(.setHidden(id, !isHidden))
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .opacity(isHidden ? 0.6 : 1)
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isHovered ? Palette.bgHover : .clear))
+        .onHover { isHovered = $0 }
+        .contextMenu { StageTileMenu(id: id, onRename: onRename) }
+    }
+
+    private func subtitle(state: StageState, member: StageMember?, name: String) -> String {
+        if state.speaker == id { return "đang nói" }
+        if case .share = id { return "màn chia sẻ" }
+        if member?.hasLeft == true { return "đã rời phòng, giữ chỗ" }
+        if member?.hasVideo == false { return "tắt camera" }
+        if let original = member?.name, original != name { return "trong Zoom: \(original)" }
+        return "Zoom"
+    }
+
+    /// Chữ đầu của tên (bỏ danh xưng "Mục sư", "Anh", "Chị"…), tối đa hai chữ.
+    static func initials(_ name: String) -> String {
+        let titles: Set<String> = ["mục", "sư", "pastor", "cô", "anh", "chị", "em", "thầy", "ông", "bà", "gia", "đình"]
+        let words = name.split(separator: " ").map(String.init)
+        let kept = words.filter { !titles.contains($0.lowercased()) }
+        let source = kept.isEmpty ? words : kept
+        return source.suffix(2).compactMap { $0.first.map { String($0).uppercased() } }.joined()
+    }
+}

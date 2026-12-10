@@ -21,11 +21,13 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
     public var spotlit: [String]
     public var hidesNoVideo: Bool
     public var followsSpeaker: Bool
+    /// Tên hiện người trực đặt, theo tên Zoom (``StageState/displayNames``).
+    public var displayNames: [String: String]
 
     public init(
         id: UUID = UUID(), name: String, layout: StageLayoutKind = .grid, stripEdge: StageStripEdge = .bottom,
         order: [String] = [], hidden: [String] = [], spotlit: [String] = [], hidesNoVideo: Bool = false,
-        followsSpeaker: Bool = false
+        followsSpeaker: Bool = false, displayNames: [String: String] = [:]
     ) {
         self.id = id
         self.name = Self.normalizedName(name) ?? "Bố cục sân khấu"
@@ -36,6 +38,7 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
         self.spotlit = Self.cleaned(spotlit, limit: StageState.maxSideBySide)
         self.hidesNoVideo = hidesNoVideo
         self.followsSpeaker = followsSpeaker
+        self.displayNames = Self.cleaned(displayNames)
     }
 
     /// Tên đã làm sạch; rỗng thì `nil`.
@@ -45,6 +48,23 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
             return nil
         }
         return String(cleaned.prefix(maxNameLength))
+    }
+
+    /// Tên hiện: bỏ cặp rỗng hoặc trùng tên Zoom, tối đa ``maxNames`` cặp (giữ theo thứ tự tên Zoom).
+    static func cleaned(_ names: [String: String]) -> [String: String] {
+        var result: [String: String] = [:]
+        for (zoomName, shown) in names.sorted(by: { $0.key < $1.key }) {
+            let key = String(InputSource.cleanName(zoomName).prefix(ZoomParticipant.maxNameLength))
+            let value = String(InputSource.cleanName(shown).prefix(ZoomParticipant.maxNameLength))
+            guard !key.isEmpty, !value.isEmpty, key != value else {
+                continue
+            }
+            result[key] = value
+            if result.count == maxNames {
+                break
+            }
+        }
+        return result
     }
 
     /// Bỏ tên rỗng, tên trùng (giữ tên đầu), cắt còn `limit`.
@@ -74,6 +94,7 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
         case spotlit
         case hidesNoVideo
         case followsSpeaker
+        case displayNames
     }
 
     /// Giải mã khoan dung: chỉ `id` bắt buộc; bố cục lạ (do bản mới hơn thêm) về Lưới, danh sách hỏng thành rỗng.
@@ -88,7 +109,8 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
             hidden: (try? container.decodeIfPresent([String].self, forKey: .hidden)) ?? [],
             spotlit: (try? container.decodeIfPresent([String].self, forKey: .spotlit)) ?? [],
             hidesNoVideo: (try? container.decodeIfPresent(Bool.self, forKey: .hidesNoVideo)) ?? false,
-            followsSpeaker: (try? container.decodeIfPresent(Bool.self, forKey: .followsSpeaker)) ?? false)
+            followsSpeaker: (try? container.decodeIfPresent(Bool.self, forKey: .followsSpeaker)) ?? false,
+            displayNames: (try? container.decodeIfPresent([String: String].self, forKey: .displayNames)) ?? [:])
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -102,6 +124,9 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
         try container.encode(spotlit, forKey: .spotlit)
         try container.encode(hidesNoVideo, forKey: .hidesNoVideo)
         try container.encode(followsSpeaker, forKey: .followsSpeaker)
+        if !displayNames.isEmpty {
+            try container.encode(displayNames, forKey: .displayNames)
+        }
     }
 }
 
@@ -219,6 +244,6 @@ extension StageState {
         return StagePreset(
             id: id, name: name, layout: layout, stripEdge: stripEdge, order: names(order),
             hidden: names(order.filter(hidden.contains)), spotlit: names(spotlit), hidesNoVideo: hidesNoVideo,
-            followsSpeaker: followsSpeaker)
+            followsSpeaker: followsSpeaker, displayNames: displayNames)
     }
 }

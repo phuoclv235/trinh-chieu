@@ -1,0 +1,2 @@
+minor
+Bảng Sân khấu Zoom (TZ.12 đợt 2): bấm ⌥S (hoặc nút Bảng ở ô Zoom) mở Bảng ở vùng giữa. Bảng hiện đúng hình Sân khấu đang lên LED; bấm một người để tiêu điểm, chuột phải để ẩn hoặc đổi tên hiện, kéo thả để đổi chỗ. Có bốn bố cục (phím 1 đến 4), Tự theo người nói, Ẩn người tắt camera, Khoá (⌥L), lướt trang (⌥← ⌥→), cột Người dự có tìm tên, và Bố cục đã lưu gọi bằng ⌥1 đến ⌥9. Tên hiện được nhớ theo tên trong Zoom và lưu cùng bố cục.
