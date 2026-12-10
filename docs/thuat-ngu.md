@@ -94,6 +94,8 @@
 | Giữ nguyên các khung đang lên LED khi người vào, ra phòng | Khoá sân khấu | `StageState.lock()` | Freeze, ghim |
 | Nhịp chuyển của Sân khấu: Cắt ngay, Nhanh, Mượt, Chậm | Nhịp chuyển | `StagePace` | Speed, tốc độ hiệu ứng |
 | Cách xếp đã lưu có tên | Bố cục sân khấu | `StagePreset` | Preset, layout |
+| Cửa sổ dán văn bản để Hệ thống chia trang lời bài hát (và sắp song ngữ bằng AI), dựng chương trình | Trợ lý soạn | `ComposeAssistant` | Trình soạn AI, wizard |
+| Kết quả của Trợ lý soạn, chưa ghi vào thư viện cho tới khi bấm Áp dụng | Bản nháp của Trợ lý soạn | `LyricsDraft`, `PlanDraft` | Bản tạm, preview |
 
 ## Phân biệt các từ dễ nhầm
 

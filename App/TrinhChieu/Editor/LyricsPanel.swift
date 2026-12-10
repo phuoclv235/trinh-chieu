@@ -47,6 +47,15 @@ struct LyricsPanel: View {
                 .foregroundStyle(Palette.text3)
                 .lineLimit(1)
             Spacer(minLength: 8)
+            ComposeAssistantOpenButton(presentationID: presentation.id) {
+                Label {
+                    Text(verbatim: "Dán lời…")
+                } icon: {
+                    Image(systemName: "doc.on.clipboard")
+                }
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            .help(Text(verbatim: "Mở Trợ lý soạn: dán lời Việt, Anh, xem bản nháp từng trang rồi mới Áp dụng"))
             Button {
                 environment.splitSlidesByTheme()
             } label: {
