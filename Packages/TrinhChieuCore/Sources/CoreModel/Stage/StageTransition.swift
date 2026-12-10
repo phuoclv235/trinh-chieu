@@ -458,6 +458,11 @@ struct StageTransitionBuilder {
         track.to = target.rect
         track.moveStart = moveStart
         track.moveSeconds = moveSeconds
+        if moveSeconds == 0, start.pose.base != target.rect {
+            // Lệch dưới nửa điểm ảnh (đang dừng giữa một lần chuyển): trôi nốt cho liền mạch, không nhảy.
+            track.moveStart = 0
+            track.moveSeconds = pace
+        }
         track.opacityTo = 1
         track.scaleTo = 1
         track.fadeStart = moveStart
