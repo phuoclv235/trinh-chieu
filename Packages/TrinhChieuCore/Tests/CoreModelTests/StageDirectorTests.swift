@@ -27,11 +27,14 @@ struct StageDirectorTests {
     @Test("Danh sách gửi lại y hệt không tạo lần chuyển mới; người mới vào thì có")
     func rosterRepeats() {
         var director = StageDirector(area: main)
-        #expect(director.update(roster: guests(4), speaker: nil, at: at(0)))
+        let changed1 = director.update(roster: guests(4), speaker: nil, at: at(0))
+        #expect(changed1)
         let first = director.transition
-        #expect(!director.update(roster: guests(4), speaker: nil, at: at(0.1)))
+        let changed2 = director.update(roster: guests(4), speaker: nil, at: at(0.1))
+        #expect(!changed2)
         #expect(director.transition == first)
-        #expect(director.update(roster: guests(5), speaker: nil, at: at(0.2)))
+        let changed3 = director.update(roster: guests(5), speaker: nil, at: at(0.2))
+        #expect(changed3)
         #expect(director.frame.targets.count == 5)
     }
 

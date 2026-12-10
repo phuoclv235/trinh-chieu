@@ -493,7 +493,9 @@ private struct StageModeRow: View {
     var body: some View {
         let meeting = environment.zoomMeeting
         SegmentedChoice(
-            options: ZoomMeetingController.StageMode.allCases.map { .init(value: $0, title: $0.title) },
+            options: ZoomMeetingController.StageMode.allCases.map {
+                .init(value: $0, title: $0.title)
+            },
             selection: Binding(get: { meeting.stageMode }, set: { meeting.setStageMode($0) }),
             accessibilityTitle: Text(verbatim: "Bố cục Sân khấu"))
         .frame(maxWidth: 290, alignment: .leading)
