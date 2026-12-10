@@ -2,9 +2,25 @@
 
 Bản ngắn để làm theo tại hội trường. Tên menu lấy từ mã nguồn ngày 2026-12-10 (bản sau 0.9.0). Chỗ ghi **[kiểm tại chỗ]** là điều chưa thử trên Mac mini ở hội trường.
 
-Thứ tự nên làm: **C** (cài app, nếu dùng Mac mini mới) → **A** (màn hình) → **B** (âm thanh) → **D** (thử trọn trước giờ nhóm).
+Buổi nhóm 11/12 dùng **MacBook Pro**: đọc **A0** trước. Thứ tự nên làm: **C** (cài app, chỉ khi chuyển sang Mac mini) → **A** (màn hình) → **B** (âm thanh) → **D** (thử trọn trước giờ nhóm).
 
 ---
+
+## A0. Buổi nhóm 11/12 chạy trên MacBook Pro M1 Pro (chưa chuyển sang Mac mini)
+
+MacBook Pro M1 Pro nối tối đa **2 màn ngoài**, cộng màn của chính MacBook. Nên:
+
+| Màn | Nối vào | Vai trong Cài đặt › Đầu ra |
+| --- | --- | --- |
+| Màn MacBook (đã có sẵn) | | Màn điều khiển: để cửa sổ chính ở đây, **Không dùng** |
+| LED (qua bộ xử lý LED) | Cổng **HDMI** của MacBook | **Đầu ra chính** |
+| Màn hình nhắc | Một cổng Thunderbolt (USB-C sang HDMI) | **Màn hình nhắc** |
+
+- Màn điều khiển là màn 14/16 inch của MacBook, nhỏ hơn màn 1920 quen dùng: có thể ẩn cột phải bằng phím tắt "Ẩn hoặc hiện cột phải" để rộng chỗ.
+- Wing nối bằng cổng Thunderbolt còn lại (cáp USB-C, hoặc USB-A qua bộ chuyển). Dây 3,5 mm (dự phòng B5) cắm vào cổng tai nghe bên trái MacBook.
+- **Cắm sạc suốt buổi**; Cài đặt hệ thống › Pin › Tuỳ chọn…: bật "Ngăn máy tự ngủ khi màn hình tắt".
+- Không cần cài lại: app, thư viện, khoá API, phòng Zoom, Cầu nối Zoom và BlackHole đã có sẵn trên MacBook. Bỏ qua mục C. Chỉ cần bản mới nhất (0.9.1 trở lên) đã được cài.
+- Mọi bước ở mục A (Cài đặt hệ thống › Màn hình, gán vai, vùng khuất) và B (âm thanh) vẫn làm như dưới, thay "Mac mini" bằng MacBook.
 
 ## A. Nối màn hình
 
@@ -38,28 +54,37 @@ Máy chiếu phụ: lặp hình LED bằng bộ chia HDMI đặt **sau** cổng 
 
 ## B. Âm thanh (bàn trộn Behringer Wing 48 qua USB)
 
-### B1. Sơ đồ dùng cho buổi nhóm
+**Cách nối chính: một sợi USB từ Wing vào Mac mini, không cần app Zoom, không cần dây 3,5 mm.** Hệ thống tự nhận tiếng phòng Zoom và gửi tiếng hội trường lên Zoom qua Cầu nối. Cần bản có PR 189 và PR 192 (0.9.1 trở lên). Cách nối cũ (app Zoom + dây 3,5 mm) giữ làm **dự phòng** ở B5.
 
-| Đường | Từ | Tới | Cài ở đâu |
+### B1. Sơ đồ (cách nối chính)
+
+Hướng "USB vào" là từ Mac vào Wing; "USB ra" là từ Wing ra Mac.
+
+| Đường | Trên Wing | Cổng USB | Chọn ở Hệ thống |
 | --- | --- | --- | --- |
-| Tiếng video, nhạc của Hệ thống | Hệ thống | **Wing USB vào 1–2** (một cặp kênh trên Wing) | Hệ thống: **Cài đặt › Âm thanh › Âm thanh media › Thiết bị ra** = Wing |
-| Tiếng hội trường lên Zoom | Bus **"Gửi Zoom"** trên Wing: mọi thứ **trừ** kênh tiếng Zoom về | **Wing USB ra 1–2** | App Zoom: Cài đặt › Âm thanh › Micro = Wing |
-| Tiếng người trên Zoom về hội trường | App Zoom | **Cổng tai nghe 3,5 mm** ở mặt trước Mac mini → một kênh Aux riêng trên Wing | App Zoom: Cài đặt › Âm thanh › Loa = tai nghe ngoài |
-| Tiếng cho phiên dịch | Bus **"Lời nói"** trên Wing | **Wing USB ra 3** | Hệ thống: **Cài đặt › Phiên dịch › Nguồn tiếng** (B3) |
+| Tiếng video, nhạc của Hệ thống | Một cặp kênh vào | **USB vào 1–2** | **Cài đặt › Âm thanh › Âm thanh media › Thiết bị ra** = Wing |
+| Tiếng người trên Zoom về hội trường | Một cặp kênh vào riêng | **USB vào 5–6** | **Cài đặt › Âm thanh › Tiếng Zoom về**: Thiết bị = Wing, Kênh = **Kênh 5–6** |
+| Tiếng hội trường lên Zoom | Bus **"Gửi Zoom"** | **USB ra 1–2** | **Cài đặt › Âm thanh › Tiếng gửi lên Zoom**: Thiết bị = Wing, Kênh = **Kênh 1–2** |
+| Tiếng cho phiên dịch | Bus **"Lời nói"** | **USB ra 3** | **Cài đặt › Phiên dịch › Nguồn tiếng**: Thiết bị = Wing, Kênh = **Kênh 3** (B3) |
 
-Vì sao tiếng Zoom về còn đi dây 3,5 mm và khi nào bỏ được: xem B5.
+> **Quan trọng, chống vọng:** bus "Gửi Zoom" chứa mọi thứ của hội trường (micro, nhạc, tiếng media USB vào 1–2) nhưng **không được chứa kênh tiếng Zoom về** (USB vào 5–6). Nếu lỡ đưa vào, người trên Zoom nghe lại chính mình bị trễ, rất khó chịu.
+
+Vì sao chọn "Tiếng gửi lên Zoom" ở **Kênh 1–2** (thay vì cặp khác như 7–8): bus "Gửi Zoom" giữ nguyên ở USB ra 1–2, nên khi phải chuyển sang dự phòng (app Zoom chỉ đọc kênh 1–2) thì không phải sửa gì trên Wing.
 
 ### B2. Các bước
 
-1. Cắm cáp USB từ Wing vào Mac mini. **Cài đặt hệ thống › Âm thanh**: thấy thiết bị Wing ở cả **Đầu ra** và **Đầu vào**. **[kiểm tại chỗ]** tên thiết bị hiện trong danh sách.
-2. **Cài đặt hệ thống › Âm thanh › Đầu vào**: chọn **Wing** (làm dự phòng; phiên dịch chọn thiết bị và kênh riêng ở B3).
-3. **Cài đặt hệ thống › Âm thanh › Đầu ra**: chọn **tai nghe ngoài** (cổng 3,5 mm), không chọn Wing, để tiếng báo của macOS không lọt vào Wing.
-4. Hệ thống: **Cài đặt › Âm thanh › Thiết bị ra** = Wing. Thiết bị đã chọn mà đang rút thì danh sách hiện "(đang không cắm)" và giữ lựa chọn; cắm lại là chạy tiếp.
-5. App Zoom: **Micro** = Wing; **Loa** = tai nghe ngoài. Tắt "Tự điều chỉnh âm lượng micro". Nếu phát nhạc lên Zoom nhiều, bật **Âm thanh gốc** (Original Sound) cho đỡ bị nén. **[kiểm tại chỗ]** tên mục trong bản Zoom đang cài.
-6. Trên Wing (người phụ trách âm thanh làm một lần, lưu vào cảnh của bàn):
-   - Bus "Gửi Zoom" ra USB 1–2, **không** có kênh Aux tiếng Zoom về.
-   - Bus "Lời nói" (micro người giảng, người thông dịch; không nhạc, không vang) ra USB ra 3.
-7. Chia sẻ Cửa sổ phát qua Zoom (đường lùi khi không dùng camera ảo): **không** đánh dấu "Chia sẻ âm thanh", tiếng đi qua bàn trộn.
+1. Cắm cáp USB từ Wing vào Mac mini. **Cài đặt hệ thống › Âm thanh**: thấy Wing ở cả **Đầu ra** và **Đầu vào**. **[kiểm tại chỗ]** tên thiết bị hiện trong danh sách.
+2. **Cài đặt hệ thống › Âm thanh › Đầu ra**: chọn **tai nghe ngoài** hoặc loa trong, **không** chọn Wing, để tiếng báo của macOS không lọt vào bàn trộn. **Đầu vào**: chọn Wing (chỉ để dự phòng).
+3. Hệ thống, **Cài đặt › Âm thanh**, chọn theo bảng B1 ba mục: Âm thanh media, Tiếng Zoom về, Tiếng gửi lên Zoom. Thiết bị đã chọn mà đang rút thì danh sách hiện "(đang không cắm)" và giữ lựa chọn; cắm lại là chạy tiếp.
+4. Hệ thống, **Cài đặt › Phiên dịch › Nguồn tiếng**: Wing, Kênh 3.
+5. Trên Wing (người phụ trách âm thanh làm một lần, lưu vào cảnh của bàn):
+   - USB vào 1–2 (media) và USB vào 5–6 (tiếng Zoom về) thành hai cặp kênh riêng, có fader riêng ra loa hội trường.
+   - Bus "Gửi Zoom" ra USB ra 1–2: gồm micro, nhạc, media; **không có USB vào 5–6**.
+   - Bus "Lời nói" ra USB ra 3: micro người giảng, người thông dịch; không nhạc, không vang.
+6. Màn Trực tiếp, ô Zoom:
+   - Nút **Gửi lên phòng**: bật thì gửi hình và tiếng hội trường lên Zoom.
+   - Nút loa (công tắc tiếng Zoom về): **Theo hình** (mặc định: chỉ phát tiếng Zoom khi hình Zoom đang trên LED), **Bật** (luôn phát khi đang trong phòng, ví dụ người trên Zoom cầu nguyện mà LED vẫn chiếu lời), **Tắt**. Bật, tắt đều mờ dần 0,4 giây. Khi đang Tập dượt thì không phát.
+7. Nếu vẫn mở app Zoom trên Mac mini (để làm chủ phòng chẳng hạn): trong app Zoom **tắt micro** và chọn **loa** là thiết bị không nối ra hội trường, nếu không tiếng sẽ đi hai lần.
 
 ### B3. Phiên dịch nghe kênh nào
 
@@ -73,26 +98,30 @@ Cần **bản 0.9.1 trở lên** (có mục Nguồn tiếng, PR 189). Bản 0.9.
 
 Nếu micro không có tiếng, Hệ thống báo "chọn lại thiết bị và kênh trong Cài đặt › Phiên dịch".
 
-### B4. BlackHole (chỉ cần cho Cầu nối Zoom)
+### B4. BlackHole (bắt buộc cho Cầu nối Zoom)
 
-Cầu nối Zoom (Hệ thống vào phòng với tên "Oneway Studio" để lấy hình từng người) có phát tiếng của SDK. Nó chọn loa ảo **BlackHole 2ch** để tiếng này câm, không lọt ra loa hội trường. Mac mini mới phải cài BlackHole 2ch một lần (từ trang của Existential Audio, bản 2 kênh). Không chọn BlackHole ở chỗ nào khác. Thiếu BlackHole thì màn điều khiển báo nhẹ.
+Ngoài đường tiếng ở B1, SDK của Zoom còn tự phát tiếng phòng ra loa mặc định. Cầu nối chọn loa ảo **BlackHole 2ch** cho phần này để nó câm, không lọt ra hội trường lần thứ hai. Mac mini mới phải cài BlackHole 2ch một lần (từ trang của Existential Audio, bản 2 kênh). Không chọn BlackHole ở chỗ nào khác. Thiếu BlackHole thì màn điều khiển báo nhẹ.
 
-Tiếng Zoom hai chiều **vẫn đi qua app Zoom** (đường lùi đã chốt). Hệ thống chưa gửi hay nhận tiếng Zoom.
+### B5. Dự phòng: app Zoom + dây 3,5 mm
 
-### B5. Dây 3,5 mm: vì sao còn cần, khi nào bỏ
+Dùng khi Cầu nối Zoom không vào được phòng, hoặc tiếng qua Cầu nối trục trặc giữa buổi.
 
-**Hiện nay cần.** Tiếng người trên Zoom do **app Zoom** phát. Một thiết bị USB như Wing chỉ nhận tiếng phát vào **hai kênh đầu** (USB vào 1–2), mà Hệ thống cũng phát video, nhạc vào đúng hai kênh đó. Nếu chọn Wing làm loa của Zoom thì tiếng Zoom và tiếng media trộn vào một cặp kênh: bàn trộn không tách được, nên bus "Gửi Zoom" sẽ gửi lại tiếng Zoom cho chính người trên Zoom (họ nghe vọng lại mình). Dây 3,5 mm là đường riêng để tiếng Zoom vào một kênh Aux riêng của Wing.
-
-**Khi hoàn thiện thì bỏ được dây.** Sau **TZ.13a** (Hệ thống nhận tiếng Zoom qua Cầu nối và tự phát ra Wing ở **cặp kênh riêng**, ví dụ USB vào 3–4, nhờ lõi âm thanh chọn được kênh) và **TZ.13b** (Hệ thống gửi tiếng hội trường lên Zoom, không cần app Zoom), mọi tiếng đi chung một sợi USB.
-
-| | Hiện nay (sáng 11/12) | Khi hoàn thiện (sau TZ.13a, TZ.13b) |
+| | Cách nối chính | Dự phòng |
 | --- | --- | --- |
-| Tiếng media → Wing | USB vào 1–2 | USB vào 1–2 |
-| Tiếng Zoom về → Wing | App Zoom → **dây 3,5 mm** → Aux | Hệ thống → **USB vào 3–4** (chọn trong Cài đặt) |
-| Tiếng hội trường lên Zoom | Wing USB ra 1–2 → micro của app Zoom | Wing USB ra 1–2 → Hệ thống → Cầu nối → Zoom |
-| Phiên dịch | Wing USB ra 3 | Wing USB ra 3 |
-| App Zoom trên máy trình chiếu | Cần | Bỏ được, sau một buổi chạy thử trọn |
-| Dây phụ | USB + **dây 3,5 mm** | **Chỉ một sợi USB** |
+| Tiếng media → Wing | USB vào 1–2 | USB vào 1–2 (không đổi) |
+| Tiếng Zoom về → Wing | Hệ thống → USB vào 5–6 | App Zoom → **dây 3,5 mm** (cổng tai nghe mặt trước Mac mini) → một kênh Aux riêng |
+| Tiếng hội trường lên Zoom | Bus "Gửi Zoom" USB ra 1–2 → Hệ thống → Cầu nối | Bus "Gửi Zoom" USB ra 1–2 → **micro của app Zoom** |
+| Phiên dịch | USB ra 3 | USB ra 3 (không đổi) |
+| Dây | Chỉ một sợi USB | USB + dây 3,5 mm |
+
+Vì sao dự phòng phải có dây 3,5 mm: app Zoom chỉ phát vào hai kênh đầu (USB vào 1–2) của Wing, trùng tiếng media. Cùng một cặp kênh thì bàn trộn không tách được, bus "Gửi Zoom" sẽ gửi lại tiếng Zoom cho phòng (vọng).
+
+Các bước chuyển sang dự phòng (nên cắm sẵn dây 3,5 mm và để kênh Aux kéo xuống từ đầu):
+
+1. Ô Zoom của Hệ thống: tắt **Gửi lên phòng**, đặt công tắc tiếng Zoom về là **Tắt**.
+2. App Zoom: **Micro** = Wing; **Loa** = tai nghe ngoài. Tắt "Tự điều chỉnh âm lượng micro"; phát nhạc nhiều thì bật **Âm thanh gốc**. **[kiểm tại chỗ]** tên mục trong bản Zoom đang cài.
+3. Wing: kéo kênh Aux (dây 3,5 mm) lên, kéo USB vào 5–6 xuống. Kênh Aux cũng **không** được nằm trong bus "Gửi Zoom".
+4. Hình gửi lên Zoom: app Zoom chọn camera **Hệ thống: Camera ảo**, hoặc chia sẻ **Cửa sổ phát** (không đánh dấu "Chia sẻ âm thanh").
 
 ---
 
@@ -121,7 +150,7 @@ Tiếng Zoom hai chiều **vẫn đi qua app Zoom** (đường lùi đã chốt)
    - **Khoá API không phải gõ lại**: Nhập cấu hình ghi thẳng khoá Gemini, Anthropic, Zoom vào Keychain của máy mới. Nếu macOS hỏi quyền Keychain, chọn **Luôn cho phép**.
    - Khi cần đặt tay: menu **Phiên dịch › Đặt khoá Gemini…** và **Đặt khoá Anthropic…**; khoá Zoom ở ô Zoom của màn Trực tiếp, nút **Thiết lập** (Client ID, Client Secret).
 5. Cầu nối Zoom: chép thư mục `ZoomBridge` từ USB vào `~/Library/Application Support/TrinhChieu/` (Finder: **Đi › Đi tới thư mục…**, gõ đường dẫn). Nếu chép qua AirDrop hay tải mạng, gỡ cờ cách ly: `xattr -dr com.apple.quarantine ~/Library/Application\ Support/TrinhChieu/ZoomBridge`. **[kiểm tại chỗ]**
-6. Cài **BlackHole 2ch** (mục B4).
+6. Cài **BlackHole 2ch** (mục B4, bắt buộc khi dùng Cầu nối Zoom).
 7. Lưu phòng Zoom (danh sách phòng không theo tệp cấu hình): màn Trực tiếp, ô Zoom, nút **Chọn phòng** › mục **Phòng tạm**, dán số phòng hoặc lời mời ở ô **Số phòng hoặc lời mời**, đánh dấu **Lưu**. Phòng có mật khẩu thì mật khẩu cất vào Keychain.
 8. Gán màn hình và âm thanh lại theo mục A và B (các mục này gắn với máy).
 
@@ -146,10 +175,11 @@ Cầu nối Zoom lấy hình từng người qua quyền ghi: tài khoản chủ
 1. Bật chế độ **Tập dượt**, đi qua vài mục chương trình: LED đúng màn, không chữ nào nằm trong 360 px dưới đáy.
 2. Màn hình nhắc hiện đúng trang kế, đồng hồ.
 3. Phát một video có tiếng: tiếng ra Wing, đồng hồ kênh USB 1–2 trên Wing nhảy.
-4. Vào phòng Zoom bằng máy khác: nghe rõ tiếng hội trường, **không** nghe lại chính mình (kiểm mix-minus).
-5. Người trên Zoom nói: tiếng ra loa hội trường qua kênh Aux.
+4. Vào phòng Zoom từ một máy khác (điện thoại), bật **Gửi lên phòng**: máy kia thấy hình và nghe rõ tiếng hội trường, **không** nghe lại chính mình (kiểm bus "Gửi Zoom" không có USB vào 5–6).
+5. Người trên máy kia nói, công tắc tiếng Zoom về để **Bật**: tiếng ra loa hội trường qua USB vào 5–6. Đổi sang **Theo hình**, bỏ hình Zoom khỏi LED: tiếng mờ dần tắt.
 6. Bật phiên dịch, nói thử một câu tiếng Việt và một câu tiếng Anh: phụ đề hiện trên LED và trên khung xem trước.
 7. Rút cáp màn hình nhắc rồi cắm lại: tự gắn lại, LED không giật.
-8. Rút USB của Wing 5 giây rồi cắm lại: tiếng media chạy tiếp. **[kiểm tại chỗ]** app Zoom có tự chọn lại Wing không; nếu không, chọn lại trong Zoom.
+8. Rút USB của Wing 5 giây rồi cắm lại: tiếng media, tiếng Zoom về, tiếng gửi lên Zoom và phiên dịch tự chạy tiếp. **[kiểm tại chỗ]**
+9. Thử dự phòng B5 một lần (2 phút): tiếng Zoom về qua dây 3,5 mm và kênh Aux.
 
-**Đường lùi:** phiên dịch trục trặc thì tắt phiên dịch; Cầu nối Zoom không lên hình thì dùng Nguồn Zoom chụp cửa sổ; camera ảo lỗi thì chia sẻ **Cửa sổ phát** trong Zoom (Chia sẻ › thẻ Cửa sổ › "Hệ thống: Cửa sổ phát"; đừng ẩn app bằng `⌘H` khi đang chia sẻ).
+**Đường lùi:** tiếng hoặc hình qua Cầu nối trục trặc thì chuyển sang dự phòng B5; phiên dịch trục trặc thì tắt phiên dịch; Cầu nối Zoom không lên hình thì dùng Nguồn Zoom chụp cửa sổ; camera ảo lỗi thì chia sẻ **Cửa sổ phát** trong Zoom (Chia sẻ › thẻ Cửa sổ › "Hệ thống: Cửa sổ phát"; đừng ẩn app bằng `⌘H` khi đang chia sẻ).
