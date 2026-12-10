@@ -496,12 +496,15 @@ public enum StageInputMode: String, Sendable, Hashable, Codable, CaseIterable {
     case off
     case corner
     case full
+    /// Zoom lớn ở nửa phải, chữ trang thu về nửa trái (Phuoc 2026-12-10: màn nhắc nhiều bố cục).
+    case side
 
-    /// Chế độ kế khi bấm ⌃⌘Z: Tắt, Góc, Toàn màn, Tắt.
+    /// Chế độ kế khi bấm ⌃⌘Z: Tắt, Góc, Cạnh chữ, Toàn màn, Tắt.
     public var next: StageInputMode {
         switch self {
         case .off: return .corner
-        case .corner: return .full
+        case .corner: return .side
+        case .side: return .full
         case .full: return .off
         }
     }

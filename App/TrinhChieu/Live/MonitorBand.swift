@@ -484,6 +484,7 @@ struct ZoomCell: View {
         switch environment.show?.state.stageInput ?? .off {
         case .off: return "Lên màn nhắc"
         case .corner: return "Màn nhắc: góc"
+        case .side: return "Màn nhắc: cạnh chữ"
         case .full: return "Màn nhắc: kín"
         }
     }

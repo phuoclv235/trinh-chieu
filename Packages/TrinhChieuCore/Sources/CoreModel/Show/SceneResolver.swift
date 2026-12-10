@@ -568,7 +568,14 @@ import Foundation
         // Hình Zoom (dùng chung nguồn với F5): toàn màn thay chữ trang, hoặc khung nhỏ ở góc.
         let zoom = state.stageInput == .off ? nil : Self.stageZoomRef(state: state, provider: provider)
         let fullZoom = zoom != nil && state.stageInput == .full
-        let corner = zoom != nil && state.stageInput == .corner ? StageLayout.inputCornerFrame : nil
+        var corner: PixelRect?
+        if zoom != nil {
+            switch state.stageInput {
+            case .corner: corner = StageLayout.inputCornerFrame
+            case .side: corner = StageLayout.inputSideFrame
+            case .off, .full: corner = nil
+            }
+        }
         var backgroundItems: [RenderItem] = [.color(.black, frame: PixelRect(size: canvas))]
         if fullZoom, let zoom {
             backgroundItems.append(.input(zoom, frame: PixelRect(size: canvas), fit: .fit))
@@ -1279,6 +1286,8 @@ public enum StageLayout {
 
     /// Khung nhỏ ở góc dưới phải.
     static let inputCornerFrame = PixelRect(x: 1232, y: 620, width: 640, height: 360)
+    /// Khung Zoom "Cạnh chữ": nửa phải dưới hàng tiêu đề, 16:9; chữ trang thu về nửa trái.
+    static let inputSideFrame = PixelRect(x: 960, y: 120, width: 912, height: 513)
 
     /// Vàng hổ phách của ghi chú.
     static let amber = RGBA(red: 0xFF, green: 0xBF, blue: 0x00)

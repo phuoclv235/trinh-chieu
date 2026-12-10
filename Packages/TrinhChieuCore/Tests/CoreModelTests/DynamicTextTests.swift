@@ -564,6 +564,16 @@ struct DynamicSceneTests {
         controller.send(.setStageInput(.off))
         #expect(try inputs().isEmpty)
         #expect(StageInputMode.off.next == .corner && StageInputMode.full.next == .off)
+        #expect(StageInputMode.corner.next == .side && StageInputMode.side.next == .full)
+        controller.send(.setStageInput(.side))
+        #expect(try inputs() == [StageLayout.inputSideFrame])
+        let items = try #require(sink.outputs.last).stage.layers.flatMap(\.items)
+        let current = items.first { item in
+            if case .text(let block, _) = item { return block.string == "Chữ tĩnh" }
+            return false
+        }
+        let frame = try #require(current).frame
+        #expect(frame.x + frame.width <= StageLayout.inputSideFrame.x)
     }
 
     @Test("Màn hình nhắc: đã vào phòng thì hiện Sân khấu Zoom thay hình chụp cửa sổ; nguồn Zoom trên LED đi trước")

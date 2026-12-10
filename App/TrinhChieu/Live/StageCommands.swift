@@ -83,7 +83,8 @@ enum StageInputTitles {
     static func toggle(_ mode: StageInputMode) -> String {
         switch mode {
         case .off: "Hình Zoom trên màn hình nhắc: Tắt (bấm: khung góc)"
-        case .corner: "Hình Zoom trên màn hình nhắc: Khung góc (bấm: toàn màn)"
+        case .corner: "Hình Zoom trên màn hình nhắc: Khung góc (bấm: cạnh chữ)"
+        case .side: "Hình Zoom trên màn hình nhắc: Cạnh chữ (bấm: toàn màn)"
         case .full: "Hình Zoom trên màn hình nhắc: Toàn màn (bấm: tắt)"
         }
     }
