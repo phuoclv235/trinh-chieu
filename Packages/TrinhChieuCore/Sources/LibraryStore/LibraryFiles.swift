@@ -12,6 +12,8 @@ struct LibraryLayout: Sendable {
     static let libraryFileName = "library.json"
     /// Bảng bấm nhanh (TD.7), ở gốc thư viện.
     static let quickBoardFileName = "quick-board.json"
+    /// Bố cục sân khấu đã lưu (TZ.10), ở gốc thư viện.
+    static let stagePresetsFileName = "stage-presets.json"
     static let mediaDirectory = "media"
     static let logsDirectory = "logs"
     static let biblesDirectory = "bibles"
@@ -241,6 +243,7 @@ extension ServicePlan: VersionedDocument {}
 extension OutputLook: VersionedDocument {}
 extension PlanTemplate: VersionedDocument {}
 extension QuickBoard: VersionedDocument {}
+extension StagePresetBook: VersionedDocument {}
 extension Macro: VersionedDocument {}
 extension MediaPlaylist: VersionedDocument {}
 extension MediaAssetInfo: VersionedDocument {}

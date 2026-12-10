@@ -18,6 +18,8 @@ enum WatchedFile: Hashable, Sendable {
     case directory(LibraryDocumentKind?)
     /// `quick-board.json` ở gốc thư viện (TD.7).
     case quickBoard
+    /// `stage-presets.json` ở gốc thư viện (TZ.10).
+    case stagePresets
 }
 
 extension LibraryStore {
@@ -54,7 +56,8 @@ extension LibraryStore {
     func handle(_ event: FileChangeEvent) async {
         var targets: [WatchedFile] = []
         if event.rescanAll {
-            targets = LibraryDocumentKind.allCases.map { WatchedFile.directory($0) } + [.directory(nil), .quickBoard]
+            let rootFiles: [WatchedFile] = [.directory(nil), .quickBoard, .stagePresets]
+            targets = LibraryDocumentKind.allCases.map { WatchedFile.directory($0) } + rootFiles
         } else {
             for url in event.urls {
                 if let target = classify(url), !targets.contains(target) {
@@ -72,6 +75,8 @@ extension LibraryStore {
                 await rescan(kind)
             case .quickBoard:
                 await refreshQuickBoard()
+            case .stagePresets:
+                await refreshStagePresets()
             }
         }
     }
@@ -85,6 +90,9 @@ extension LibraryStore {
         let relative = Array(components.dropFirst(rootComponents.count))
         if relative == [LibraryLayout.quickBoardFileName] {
             return .quickBoard
+        }
+        if relative == [LibraryLayout.stagePresetsFileName] {
+            return .stagePresets
         }
         let directory = relative[0]
         let kind = LibraryDocumentKind.allCases.first { $0.directoryName == directory }
