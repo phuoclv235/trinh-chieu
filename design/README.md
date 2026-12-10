@@ -278,3 +278,13 @@ Theo `plans/giai-doan-1b/TZ.3-nguon-zoom.md`. `zoom-source.html`: hộp chọn c
 
 Theo `plans/giai-doan-1b/T1.20-sap-xep-man-truc-tiep.md`. `live.html?bt=b` (Tường màn hình, **Phuoc chọn 2026-12-03**; `&focus=lib` xem lúc Thư viện mở rộng), `?bt=a` (Cột phát), `?bt=c` (Ngăn dưới): `bo-tri.js` xếp lại các khối sẵn có của mẫu, `bo-tri.css` chỉ dùng biến ở `tokens.css`. Không có `?bt` thì mẫu như cũ. Ảnh: `screenshots/live-bo-tri-*`.
 Mẫu `?bt=b` còn có: khung LED lớn nhất dải, hai khung nhỏ Màn hình nhắc và Zoom (Nhận về, Gửi đi), cột trái bấm đâu cao đó, cột Danh sách phát trong khung Media (T1.21, `plans/giai-doan-1b/T1.21-danh-sach-phat-media.md`).
+
+## TZ.4 Nguồn bắt hình (mẫu, chờ Phuoc duyệt)
+
+Theo `plans/giai-doan-1b/TZ.4-nguon-bat-hinh-chung.md` mục 4. Tệp `input-sources.html`; ảnh `input-sources-*-toi.png`.
+
+- **Khung Media, bộ lọc Nguồn vào** (bộ lọc đã có ở T1.17): mỗi nguồn một thẻ `.mcard` như ảnh, video; thêm dòng trạng thái dưới tên (đèn cam đất thở: đang lên màn; xanh lá: sẵn sàng; vàng chanh: chờ cửa sổ, mất hình, chưa được phép, hết lượt). Góc dưới trái thẻ ghi tần số ("30 k/g"); nguồn cả màn hình có nhãn vàng chanh "Cả màn". Hình thu nhỏ sống 5 khung mỗi giây chỉ khi bộ lọc này đang mở.
+- **Thêm nguồn**: thẻ viền đứt cuối lưới; bấm ra thực đơn ba loại (một cửa sổ, mọi cửa sổ của một ứng dụng, cả màn hình), mỗi loại mở bảng chọn của macOS (`SCContentSharingPicker`), rồi tới hộp **Thiết lập nguồn**: tên, khung cắt (dùng lại khung cắt của Nguồn Zoom), tần số 15/30/60, con trỏ chuột, cỡ hình ra. Cả màn hình có khung cảnh báo "Mọi thứ trên màn này sẽ lên màn chiếu".
+- **Sự cố của cả nhóm** (chưa có quyền Ghi màn hình, dùng hết 2 nguồn): một dòng ngay dưới đầu khung, biểu tượng vàng chanh, không dùng hồng Tập dượt. Mất cửa sổ: thẻ vẫn ghi đang lên màn, vạch vàng chanh đếm 5 giây giữ khung cuối.
+- Chuột phải thẻ: Lên Nền, Lên Lớp phủ, Thiết lập, Đổi cửa sổ, Ghim vào Bảng bấm nhanh, Xoá nguồn (hỏi xác nhận nêu tên).
+- Không thêm màu, cỡ chữ, bo góc mới; ba hình giả (`art-web`, `art-key`, `art-desk`) chỉ là hình ra.

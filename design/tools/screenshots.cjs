@@ -109,6 +109,16 @@ const SHOTS = [
   { file: "zoom-source", name: "zoom-source-quyen", state: "permission", sizes: [MAC[0]] },
   { file: "zoom-source", name: "zoom-source-tu-choi", state: "denied", sizes: [MAC[0]] },
   { file: "zoom-source", name: "zoom-source-chua-mo", state: "no-zoom", sizes: [MAC[0]] },
+  // TZ.4 PR 2: Nguồn bắt hình trong khung Media, hộp thiết lập nguồn
+  { file: "input-sources" },
+  { file: "input-sources", name: "input-sources-them", state: "add-menu", sizes: [MAC[0]] },
+  { file: "input-sources", name: "input-sources-thiet-lap", state: "setup" },
+  { file: "input-sources", name: "input-sources-ca-man", state: "setup-display", sizes: [MAC[0]] },
+  { file: "input-sources", name: "input-sources-het-luot", state: "limit", sizes: [MAC[0]] },
+  { file: "input-sources", name: "input-sources-mat-cua-so", state: "lost", sizes: [MAC[0]] },
+  { file: "input-sources", name: "input-sources-chua-phep", state: "denied", sizes: [MAC[0]] },
+  { file: "input-sources", name: "input-sources-chuot-phai", state: "menu", sizes: [MAC[0]] },
+  { file: "input-sources", name: "input-sources-trong", state: "empty", sizes: [MAC[0]] },
 ];
 const only = process.argv.slice(2);
 (async () => {
