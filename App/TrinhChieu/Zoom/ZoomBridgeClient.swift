@@ -59,7 +59,7 @@ import os
     @ObservationIgnored private var lastPong = ContinuousClock.now
     @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomBridge")
     /// Kết nối hiện tại cho khung gửi đi, đọc từ hàng đợi của đầu ra bề mặt (không qua luồng chính).
-    @ObservationIgnored private let framePort = OSAllocatedUnfairLock<NSXPCConnection?>(initialState: nil)
+    @ObservationIgnored private let framePort = OSAllocatedUnfairLock<NSXPCConnection?>(uncheckedState: nil)
 
     init(
         role: ZoomBridgeRole = .main, baseName: String = "Oneway Studio", timing: Timing = .standard,
@@ -117,7 +117,7 @@ import os
 
     /// Một khung của hình gửi Zoom. Gọi từ hàng đợi của đầu ra bề mặt; không có kết nối thì bỏ khung.
     nonisolated func pushFrame(_ surface: IOSurface) {
-        let connection = framePort.withLock { $0 }
+        let connection = framePort.withLockUnchecked { $0 }
         Self.service(connection)?.pushFrame(surface)
     }
 
@@ -186,7 +186,7 @@ import os
         conn.interruptionHandler = lost
         conn.invalidationHandler = lost
         connection = conn
-        framePort.withLock { $0 = conn }
+        framePort.withLockUnchecked { $0 = conn }
         conn.resume()
         return conn
     }
@@ -244,7 +244,7 @@ import os
         joinDeadline?.cancel()
         let old = connection
         connection = nil
-        framePort.withLock { $0 = nil }
+        framePort.withLockUnchecked { $0 = nil }
         sendState = .off
         old?.invalidate()
     }
