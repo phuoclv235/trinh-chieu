@@ -57,6 +57,40 @@ struct BoundedFileReaderTests {
         #expect(reader.unresponsiveVolumes.isEmpty)
     }
 
+    @Test("Bộ kiểm tệp có mặt: tệp có, tệp 0 byte, tệp hỏng đều có mặt; thiếu, thư mục, liên kết vòng báo lỗi gọn")
+    func existenceProbe() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        // Hạn rộng: test kiểm kết quả, không kiểm giờ (thời hạn đã kiểm ở `hangingVolume`).
+        let probe = BoundedFileReader.existenceProbe(timeout: 60)
+        let sample = Data((0..<1_024).map { UInt8(truncatingIfNeeded: $0) })
+        for variant in CorruptCorpus.all(for: sample, kind: .binary) {
+            let url = directory.appendingPathComponent("\(variant.name).mp4")
+            try variant.data.write(to: url)
+            #expect(await probe.read(url) == .success(Data()), "\(variant)")
+        }
+        let missing = directory.appendingPathComponent("khong-co.mp4")
+        if case .failure(.unreadable) = await probe.read(missing) {
+        } else {
+            Issue.record("Tệp thiếu phải báo unreadable")
+        }
+        if case .failure(.unreadable) = await probe.read(directory) {
+        } else {
+            Issue.record("Thư mục phải báo unreadable")
+        }
+        let oddities = try CorruptCorpus.writeFileSystemOddities(in: directory, fileExtension: "mp4", content: sample)
+        for oddity in oddities {
+            let result = await probe.read(oddity.url)
+            switch result {
+            case .success, .failure(.unreadable):
+                break
+            default:
+                Issue.record("\(oddity): \(result)")
+            }
+        }
+        #expect(probe.unresponsiveVolumes.isEmpty)
+    }
+
     @Test("Tệp quá trần thì báo tooLarge")
     func tooLarge() async {
         let reader = BoundedFileReader(timeout: 5, maxBytes: 10, readData: { _ in Data(count: 11) })

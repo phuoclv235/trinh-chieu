@@ -76,6 +76,9 @@ struct WarningBanner: View {
                 await environment.zoomSource.refreshWindows(autoSelect: false)
                 environment.zoomSource.isPresentingSetup = true
             }
+        case .chooseAudioDevice:
+            settingsTab = SettingsTab.audio.rawValue
+            openSettings()
         }
     }
 
@@ -91,6 +94,7 @@ func remedyTitle(_ remedy: AppWarning.Remedy) -> LocalizedStringKey {
     case .unhideApp: return "Show the app again"
     case .chooseZoomWindow: return "Choose the window again"
     case .openDiagnostics: return "Mở thư mục chẩn đoán"
+    case .chooseAudioDevice: return "Choose audio device"
     }
 }
 
