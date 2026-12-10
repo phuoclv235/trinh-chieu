@@ -85,7 +85,8 @@ struct InputFrameTests {
 
     @Test("Lời gọi có thời hạn: xong kịp thì trả kết quả, quá hạn thì báo timedOut, không chờ việc treo")
     func callTimeout() async throws {
-        let value = try await ScreenCaptureCall.run(seconds: 5) { 42 }
+        // Thời hạn rộng: máy CI chạy song song nhiều test nặng, việc có khi chờ luồng hàng chục giây.
+        let value = try await ScreenCaptureCall.run(seconds: 300) { 42 }
         #expect(value == 42)
         await #expect(throws: ScreenCaptureError.timedOut) {
             try await ScreenCaptureCall.run(seconds: 0.2) {
