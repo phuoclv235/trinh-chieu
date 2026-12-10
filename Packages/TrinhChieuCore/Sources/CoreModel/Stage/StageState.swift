@@ -331,6 +331,44 @@ public struct StageState: Sendable, Equatable {
         }
     }
 
+    /// Gọi lại một Bố cục sân khấu: bố cục, cạnh dải, tuỳ chọn; người có tên trong bố cục được xếp lên trước theo
+    /// đúng thứ tự đã lưu (người khác giữ thứ tự cũ, đứng sau), ẩn hiện và tiêu điểm theo bố cục. Người chưa vào phòng
+    /// được giữ chỗ: vào sau thì về đúng chỗ, đúng ẩn hiện. Đang khoá thì vẫn áp (thao tác của người trực).
+    public mutating func apply(_ preset: StagePreset) {
+        layout = preset.layout
+        stripEdge = preset.stripEdge
+        hidesNoVideo = preset.hidesNoVideo
+        followsSpeaker = preset.followsSpeaker
+        gridPage = 0
+        stripPage = 0
+
+        var byName: [String: StageTileID] = [:]
+        for id in order {
+            if let name = members[id]?.name, !name.isEmpty, byName[name] == nil {
+                byName[name] = id
+            }
+        }
+        let placed = preset.order.compactMap { byName[$0] }
+        let placedSet = Set(placed)
+        order = placed + order.filter { !placedSet.contains($0) }
+
+        let hiddenNames = Set(preset.hidden)
+        hidden = Set(order.filter { id in members[id].map { hiddenNames.contains($0.name) } ?? false })
+        spotlit = preset.spotlit.compactMap { byName[$0] }.filter { !hidden.contains($0) }
+        // Đang khoá: tập khung được hiện giữ nguyên (người mới vào vẫn chờ mở khoá), chỉ thêm người được tiêu điểm.
+        frozen?.formUnion(spotlit)
+
+        for (index, name) in preset.order.enumerated() where byName[name] == nil {
+            rememberCounter += 1
+            remembered[name] = Remembered(index: index, hidden: hiddenNames.contains(name), stamp: rememberCounter)
+        }
+        while remembered.count > Self.maxRemembered,
+            let oldest = remembered.min(by: { $0.value.stamp < $1.value.stamp })?.key
+        {
+            remembered[oldest] = nil
+        }
+    }
+
     public mutating func showGridPage(_ page: Int) {
         gridPage = max(0, page)
     }
