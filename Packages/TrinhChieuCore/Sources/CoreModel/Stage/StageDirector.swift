@@ -142,6 +142,15 @@ public struct StageDirector: Sendable, Equatable {
         timing.pace = pace
     }
 
+    /// Chuyển động và khe giữa ô người trực chọn ở Bảng Sân khấu. Nhịp và kiểu áp từ lần chuyển sau; khe đổi thì các
+    /// ô trôi (hay mờ, cắt theo kiểu mới) tới chỗ mới ngay. `true` khi ô đích đổi.
+    @discardableResult
+    public mutating func setMotion(_ motion: StageMotion, at now: Duration) -> Bool {
+        timing = motion.applied(to: timing)
+        parameters = motion.applied(to: parameters)
+        return resolve(at: now)
+    }
+
     // MARK: Luồng cần nhận
 
     /// Luồng hình cần nhận lúc `now` cho ``ZoomSubscriptionPlanner``: ô đích của bố cục mới (khung sắp lớn lên được
