@@ -39,8 +39,14 @@ Chọn GitHub.com › HTTPS › Login with a web browser, dán mã vào trang m�
 
 1. Vào [developer.apple.com › Profiles](https://developer.apple.com/account/resources/profiles/list), bấm **+**.
 2. Mục **Distribution** chọn **Developer ID** › Continue.
-3. Profile Type: **Mac**. App ID: chọn **app.trinhchieu.TrinhChieu** › Continue. Chọn chứng chỉ Developer ID Application › Continue. Tên: `TrinhChieu Developer ID` › Generate › **Download**. Bấm đúp tệp vừa tải.
+3. Profile Type: **Mac**. App ID: chọn **app.trinhchieu.TrinhChieu** › Continue. Chọn chứng chỉ Developer ID Application › Continue. Tên: `TrinhChieu Developer ID` › Generate › **Download**.
 4. Lặp lại cho App ID **app.trinhchieu.TrinhChieu.Camera**, tên `TrinhChieu Camera Developer ID`.
+5. Chép hai tệp vừa tải vào thư mục script đọc (bấm đúp không phải lúc nào cũng chép):
+
+```
+mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+cp ~/Downloads/*.provisionprofile ~/Library/MobileDevice/Provisioning\ Profiles/
+```
 
 Nếu ô App ID không có `app.trinhchieu.TrinhChieu.Camera` (Xcode thường chỉ tạo sẵn mã của app chính): vào [Identifiers](https://developer.apple.com/account/resources/identifiers/list) › **+** › App IDs › App › Platform **macOS**, Description `TrinhChieu Camera`, Bundle ID **Explicit** `app.trinhchieu.TrinhChieu.Camera`, không bật Capability nào › Register, rồi quay lại tạo hồ sơ. App ID chính `app.trinhchieu.TrinhChieu` phải có Capability **System Extension**; nếu vừa bật thì tạo lại hồ sơ của app chính.
 
