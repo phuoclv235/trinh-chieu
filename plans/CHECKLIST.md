@@ -121,6 +121,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-09 | (Kết quả bản thử TZ.5, không phải lời Phuoc) | Làm tiếp có sửa thiết kế: `docs/ket-qua-ban-thu-zoom-sdk.md`; kế hoạch sửa ở `TZ.10-san-khau-zoom.md` mục 8. Lưới 25 ô cần ba người dự "Oneway Studio" (phương án B mục 8.2, Phuoc duyệt 2026-12-09); tiếng qua SDK cần loa câm (BlackHole 2ch); gửi hình qua SDK 1280×720 sau khi bật HD video |
 | 2026-12-10 | "Làm việc nào mà đang không chờ mở Zoom" | Làm TZ.10 Lõi Sân khấu (Swift thuần trên Linux, không cần phòng Zoom hay thao tác của Phuoc, chạy song song TZ.7 theo kế hoạch): PR 1 bố cục và chuyển động (#161), PR 2 Bố cục sân khấu đã lưu, chọn tiếng, ô chờ hình (#162), PR 3 lưu bố cục trong thư viện |
 | 2026-12-10 | "Lâu quá, đẩy nhanh tiến độ lên" (về ước lượng khoảng 2 tuần để vào phòng Zoom và đưa Sân khấu lên LED trong app) | `plans/giai-doan-1b/TZ.8-TZ.12-giao-som.md`: chia đợt 1a (phòng đã lưu, Vào/Rời, Người đang nói lên LED, 1 ngày), 1b (Sân khấu Lưới/Tiêu điểm lên LED, 1,5 đến 2 ngày), 2 (Bảng Sân khấu đầy đủ, 3 ngày); lõi Linux L1, L2, L3 chạy song song giao diện Mac M1, M2, M3. Mẫu `design/zoom-stage.html` chờ Phuoc duyệt |
+| 2026-12-10 | "Thêm icon cho app" | Ba hướng ở `design/app-icon/`; **Phuoc chọn A "Khung sáng" 2026-12-10** (màn LED bốn ô cam đất, khe tối thành thập tự kín đáo). `AppIcon` trong `App/TrinhChieu/Assets.xcassets`, PR #179. Chưa có tệp `.icon` của Icon Composer cho kiểu kính lỏng macOS 26 (đề xuất sau) |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
