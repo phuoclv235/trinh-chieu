@@ -122,6 +122,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-10 | "Làm việc nào mà đang không chờ mở Zoom" | Làm TZ.10 Lõi Sân khấu (Swift thuần trên Linux, không cần phòng Zoom hay thao tác của Phuoc, chạy song song TZ.7 theo kế hoạch): PR 1 bố cục và chuyển động (#161), PR 2 Bố cục sân khấu đã lưu, chọn tiếng, ô chờ hình (#162), PR 3 lưu bố cục trong thư viện |
 | 2026-12-10 | "Lâu quá, đẩy nhanh tiến độ lên" (về ước lượng khoảng 2 tuần để vào phòng Zoom và đưa Sân khấu lên LED trong app) | `plans/giai-doan-1b/TZ.8-TZ.12-giao-som.md` (Phuoc duyệt mẫu theo khuyến nghị 2026-12-10): chia đợt 1a (phòng đã lưu, Vào/Rời, Người đang nói lên LED, 1 ngày), 1b (Sân khấu Lưới/Tiêu điểm lên LED, 1,5 đến 2 ngày), 2 (Bảng Sân khấu đầy đủ, 3 ngày); lõi Linux L1, L2, L3 chạy song song giao diện Mac M1, M2, M3. Mẫu `design/zoom-stage.html` |
 | 2026-12-10 | "Thêm icon cho app" | Ba hướng ở `design/app-icon/`; **Phuoc chọn A "Khung sáng" 2026-12-10** (màn LED bốn ô cam đất, khe tối thành thập tự kín đáo). `AppIcon` trong `App/TrinhChieu/Assets.xcassets`, PR #179. Chưa có tệp `.icon` của Icon Composer cho kiểu kính lỏng macOS 26 (đề xuất sau) |
+| 2026-12-10 | "Deploy app mới" | Phát hành CI (`phat-hanh.yml`) chưa chạy được vì chưa có khoá Sparkle và Secrets (TU.1 PR 2 còn chờ). Thay bằng `scripts/cai-app.sh` trên MacBook: đã cài commit `d345c5d` (gồm icon #179; chưa có Sân khấu Zoom #176), app mở bình thường |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
