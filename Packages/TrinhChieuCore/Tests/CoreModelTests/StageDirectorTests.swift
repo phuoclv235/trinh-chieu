@@ -115,17 +115,21 @@ struct StageDirectorTests {
                 director.update(roster: guests(count), speaker: UInt32(count), at: now)
             default: director.perform(.setHidesNoVideo(Bool.random(using: &generator)), at: now)
             }
+            // Một kết luận mỗi bước: #expect tốn ở bản debug, hàng chục nghìn lần làm chậm cả bộ test.
             let targets = director.frame.targets
-            for target in targets {
-                #expect(target.rect.x >= main.x - 1e-6 && target.rect.y >= main.y - 1e-6)
-                #expect(target.rect.x + target.rect.width <= main.x + main.width + 1e-6)
-                #expect(target.rect.y + target.rect.height <= main.y + main.height + 1e-6)
+            let outside = targets.filter { target in
+                target.rect.x < main.x - 1e-6 || target.rect.y < main.y - 1e-6
+                    || target.rect.x + target.rect.width > main.x + main.width + 1e-6
+                    || target.rect.y + target.rect.height > main.y + main.height + 1e-6
             }
+            #expect(outside.isEmpty, "bước \(step): ô ra ngoài vùng")
+            var overlapping = 0
             for (index, lhs) in targets.enumerated() {
-                for rhs in targets[(index + 1)...] {
-                    #expect(apart(lhs.rect, rhs.rect))
+                for rhs in targets[(index + 1)...] where !apart(lhs.rect, rhs.rect) {
+                    overlapping += 1
                 }
             }
+            #expect(overlapping == 0, "bước \(step): ô chồng nhau")
             _ = director.transition.sample(at: now + .milliseconds(200))
         }
     }
