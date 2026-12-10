@@ -47,7 +47,7 @@ Máy chiếu phụ: lặp hình LED bằng bộ chia HDMI đặt **sau** cổng 
 | Tiếng người trên Zoom về hội trường | App Zoom | **Cổng tai nghe 3,5 mm** ở mặt trước Mac mini → một kênh Aux riêng trên Wing | App Zoom: Cài đặt › Âm thanh › Loa = tai nghe ngoài |
 | Tiếng cho phiên dịch | Bus **"Lời nói"** trên Wing | **Wing USB ra 3** | Hệ thống: **Cài đặt › Phiên dịch › Nguồn tiếng** (B3) |
 
-Vì sao tiếng Zoom về không đi USB: Zoom và Hệ thống đều phát vào 2 kênh đầu của một thiết bị; cùng chọn Wing thì hai tiếng trộn lẫn, không làm được mix-minus (Zoom nghe lại chính mình, bị vọng).
+Vì sao tiếng Zoom về còn đi dây 3,5 mm và khi nào bỏ được: xem B5.
 
 ### B2. Các bước
 
@@ -78,6 +78,21 @@ Nếu micro không có tiếng, Hệ thống báo "chọn lại thiết bị và
 Cầu nối Zoom (Hệ thống vào phòng với tên "Oneway Studio" để lấy hình từng người) có phát tiếng của SDK. Nó chọn loa ảo **BlackHole 2ch** để tiếng này câm, không lọt ra loa hội trường. Mac mini mới phải cài BlackHole 2ch một lần (từ trang của Existential Audio, bản 2 kênh). Không chọn BlackHole ở chỗ nào khác. Thiếu BlackHole thì màn điều khiển báo nhẹ.
 
 Tiếng Zoom hai chiều **vẫn đi qua app Zoom** (đường lùi đã chốt). Hệ thống chưa gửi hay nhận tiếng Zoom.
+
+### B5. Dây 3,5 mm: vì sao còn cần, khi nào bỏ
+
+**Hiện nay cần.** Tiếng người trên Zoom do **app Zoom** phát. Một thiết bị USB như Wing chỉ nhận tiếng phát vào **hai kênh đầu** (USB vào 1–2), mà Hệ thống cũng phát video, nhạc vào đúng hai kênh đó. Nếu chọn Wing làm loa của Zoom thì tiếng Zoom và tiếng media trộn vào một cặp kênh: bàn trộn không tách được, nên bus "Gửi Zoom" sẽ gửi lại tiếng Zoom cho chính người trên Zoom (họ nghe vọng lại mình). Dây 3,5 mm là đường riêng để tiếng Zoom vào một kênh Aux riêng của Wing.
+
+**Khi hoàn thiện thì bỏ được dây.** Sau **TZ.13a** (Hệ thống nhận tiếng Zoom qua Cầu nối và tự phát ra Wing ở **cặp kênh riêng**, ví dụ USB vào 3–4, nhờ lõi âm thanh chọn được kênh) và **TZ.13b** (Hệ thống gửi tiếng hội trường lên Zoom, không cần app Zoom), mọi tiếng đi chung một sợi USB.
+
+| | Hiện nay (sáng 11/12) | Khi hoàn thiện (sau TZ.13a, TZ.13b) |
+| --- | --- | --- |
+| Tiếng media → Wing | USB vào 1–2 | USB vào 1–2 |
+| Tiếng Zoom về → Wing | App Zoom → **dây 3,5 mm** → Aux | Hệ thống → **USB vào 3–4** (chọn trong Cài đặt) |
+| Tiếng hội trường lên Zoom | Wing USB ra 1–2 → micro của app Zoom | Wing USB ra 1–2 → Hệ thống → Cầu nối → Zoom |
+| Phiên dịch | Wing USB ra 3 | Wing USB ra 3 |
+| App Zoom trên máy trình chiếu | Cần | Bỏ được, sau một buổi chạy thử trọn |
+| Dây phụ | USB + **dây 3,5 mm** | **Chỉ một sợi USB** |
 
 ---
 
