@@ -239,8 +239,8 @@ struct ZoomRoomsPopover: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: "Thiết lập Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
             Text(verbatim: Self.credentialsHint)
-            .font(Typography.caption).foregroundStyle(Palette.text2)
-            .fixedSize(horizontal: false, vertical: true)
+                .font(Typography.caption).foregroundStyle(Palette.text2)
+                .fixedSize(horizontal: false, vertical: true)
             labeled("Client ID") { TextField(text: $clientID) { EmptyView() } }
             labeled("Client Secret") { SecureField(text: $clientSecret) { EmptyView() } }
             HStack {
