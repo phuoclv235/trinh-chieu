@@ -44,6 +44,8 @@ import os
     private(set) var hasCredentials: Bool
     /// Kiểu Sân khấu đang dùng.
     private(set) var stageMode: StageMode = .grid
+    /// Trạng thái và ô đích của Sân khấu cho Bảng Sân khấu (chỉ gán khi đổi thật, không theo nhịp 250 ms).
+    private(set) var board = StageBoardSnapshot()
 
     @ObservationIgnored private let feeds: ZoomFeedHub
     /// Bộ dựng Sân khấu (`zoom-stage`).
@@ -176,11 +178,28 @@ import os
         director.update(roster: .empty, speaker: nil, at: now)
         director = StageDirector(area: ZoomStageSource.area, state: director.state, now: now)
         stage.publish(nil, names: [:])
+        board = StageBoardSnapshot(state: director.state, frame: director.frame)
         feeds.assign(.zoomFeed(.speaker), to: nil)
         feeds.assign(.zoomFeed(.share), to: nil)
     }
 
     // MARK: Sân khấu
+
+    /// Lệnh của Bảng Sân khấu (đợt 2): bố cục, tiêu điểm, ẩn, kéo đổi chỗ, khoá, trang, đổi tên, gọi bố cục đã lưu.
+    func performStage(_ command: StageDirector.Command) {
+        let now = stage.now()
+        // Bấm chọn một người là ý của người trực: thôi tự theo người nói.
+        if case .tap = command {
+            director.perform(.setFollowsSpeaker(false), at: now)
+        }
+        director.perform(command, at: now)
+        stageChanged()
+    }
+
+    /// Chụp cách xếp hiện tại thành Bố cục sân khấu có tên.
+    func stagePreset(named name: String) -> StagePreset {
+        director.state.preset(name: name)
+    }
 
     /// Đổi kiểu Sân khấu từ hàng nút của ô Zoom.
     func setStageMode(_ mode: StageMode) {
@@ -233,14 +252,18 @@ import os
     }
 
     private func publishStage() {
+        let snapshot = StageBoardSnapshot(state: director.state, frame: director.frame)
+        if snapshot != board { board = snapshot }
         guard currentRoom != nil else { return }
+        let state = director.state
         var names: [StageTileID: String] = [:]
-        for person in roster.participants {
-            names[.participant(person.id)] = person.displayName
-        }
-        for share in roster.shares {
-            let owner = roster[share.ownerID]?.displayName ?? ""
-            names[.share(share.id)] = owner.isEmpty ? "Màn chia sẻ" : "Màn chia sẻ · \(owner)"
+        for id in state.order {
+            let name = state.displayName(of: id)
+            if case .share = id {
+                names[id] = name.isEmpty ? "Màn chia sẻ" : "Màn chia sẻ · \(name)"
+            } else {
+                names[id] = name
+            }
         }
         stage.publish(director.transition, names: names)
     }
@@ -326,5 +349,23 @@ import os
             let secret = KeychainSecrets.read(ZoomJWT.clientSecretKey)
         else { return nil }
         return ZoomJWT.make(clientID: id, clientSecret: secret)
+    }
+}
+
+/// Ảnh chụp Sân khấu cho Bảng Sân khấu: trạng thái (thứ tự, ẩn, tiêu điểm, khoá, tên hiện) và ô đích đã giải.
+struct StageBoardSnapshot: Equatable {
+    var state = StageState()
+    var frame = StageFrame(area: ZoomStageSource.area, layout: .grid, targets: [])
+
+    /// Người đang trên Sân khấu, đang ẩn (kể cả tắt camera khi bật "Ẩn người tắt camera"), và người mới vào lúc khoá.
+    var onStage: [StageTileID] { state.order.filter { state.isVisible($0) } }
+    var hidden: [StageTileID] {
+        state.order.filter { id in
+            !state.isVisible(id) && (state.hidden.contains(id) || !state.isLocked)
+        }
+    }
+    var waiting: [StageTileID] {
+        guard state.isLocked else { return [] }
+        return state.order.filter { !state.isVisible($0) && !state.hidden.contains($0) }
     }
 }

@@ -489,17 +489,30 @@ struct ZoomCell: View {
 /// Hàng Lưới, Tiêu điểm, Người nói dưới khung Sân khấu (mẫu `zoom-stage.html`, trạng thái "dot1").
 private struct StageModeRow: View {
     @Environment(AppEnvironment.self) private var environment
+    @AppStorage("live.stageBoard") private var showsStageBoard = false
 
     var body: some View {
         let meeting = environment.zoomMeeting
-        SegmentedChoice(
-            options: ZoomMeetingController.StageMode.allCases.map { .init(value: $0, title: $0.title) },
-            selection: Binding(get: { meeting.stageMode }, set: { meeting.setStageMode($0) }),
-            accessibilityTitle: Text(verbatim: "Bố cục Sân khấu")
-        )
+        HStack(spacing: 6) {
+            SegmentedChoice(
+                options: ZoomMeetingController.StageMode.allCases.map { .init(value: $0, title: $0.title) },
+                selection: Binding(get: { meeting.stageMode }, set: { meeting.setStageMode($0) }),
+                accessibilityTitle: Text(verbatim: "Bố cục Sân khấu")
+            )
+            .disabled(meeting.status != .receiving)
+            Button {
+                showsStageBoard.toggle()
+            } label: {
+                HStack(spacing: 4) {
+                    Text(verbatim: "Bảng")
+                    KeyCap(keys: "⌥S", bare: true)
+                }
+            }
+            .buttonStyle(ControlButtonStyle(kind: showsStageBoard ? .primary : .standard, small: true))
+            .help(Text(verbatim: "Mở Bảng Sân khấu ở vùng giữa (⌥S)"))
+        }
         .frame(maxWidth: 290, alignment: .leading)
         .frame(height: 24)
-        .disabled(meeting.status != .receiving)
     }
 }
 

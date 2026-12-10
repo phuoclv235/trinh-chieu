@@ -41,6 +41,17 @@ enum LiveKey: Equatable, Sendable {
     case toggleMediaPanel
     /// `⌃⌥1` đến `⌃⌥9`: đổi sang cảnh thứ mấy của dải nút Cảnh, 0 là `⌃⌥1`.
     case look(Int)
+    /// `⌥S`: hiện, ẩn Bảng Sân khấu Zoom ở vùng giữa (TZ.12).
+    case toggleStageBoard
+    /// `1` đến `4` khi Bảng Sân khấu đang mở: Lưới, Tiêu điểm, Cạnh nhau, Chia sẻ kèm người nói; 0 là `1`.
+    case stageLayout(Int)
+    /// `⌥L` khi Bảng Sân khấu đang mở: khoá, mở khoá Sân khấu.
+    case stageLock
+    /// `⌥1` đến `⌥9` khi Bảng Sân khấu đang mở: gọi Bố cục sân khấu đã lưu thứ mấy; 0 là `⌥1`.
+    case stagePreset(Int)
+    /// `⌥←`, `⌥→` khi Bảng Sân khấu đang mở: lướt trang Sân khấu. Phím mũi tên trơn vẫn để sang trang chiếu (bấm
+    /// chuyển trang không dây gửi mũi tên), nên trang Sân khấu dùng thêm `⌥`.
+    case stagePage(Int)
 
     /// Phím vẫn chạy khi con trỏ gõ đang ở ô chữ (ô địa chỉ câu, ô tìm): chỉ phím đổi cảnh.
     var worksWhileTyping: Bool {
@@ -67,6 +78,8 @@ enum LiveKeyMap {
     static let f6: UInt16 = 97
     static let f7: UInt16 = 98
     static let m: UInt16 = 46
+    static let s: UInt16 = 1
+    static let l: UInt16 = 37
     /// Phím số 1 đến 9 ở hàng trên (không phải bàn phím số).
     static let digits: [UInt16] = [18, 19, 20, 21, 23, 22, 26, 28, 25]
     static let z: UInt16 = 6
@@ -92,6 +105,16 @@ enum LiveKeyMap {
         if relevant == .control, let index = digits.firstIndex(of: keyCode) {
             return .quickSlot(index)
         }
+        if relevant == .option {
+            switch keyCode {
+            case s: return .toggleStageBoard
+            case l: return .stageLock
+            case leftArrow: return .stagePage(-1)
+            case rightArrow: return .stagePage(1)
+            default:
+                if let index = digits.firstIndex(of: keyCode) { return .stagePreset(index) }
+            }
+        }
         if relevant == .shift, keyCode == f3 {
             return .unpinBackground
         }
@@ -114,7 +137,9 @@ enum LiveKeyMap {
         case f6: return .clearOverlay
         case f7: return .clearClip
         case backspace, forwardDelete: return .delete
-        default: return nil
+        default:
+            if let index = digits.prefix(4).firstIndex(of: keyCode) { return .stageLayout(index) }
+            return nil
         }
     }
 }

@@ -82,6 +82,9 @@ public struct StageState: Sendable, Equatable {
     public private(set) var gridPage: Int
     /// Trang của dải nhỏ.
     public private(set) var stripPage: Int
+    /// Tên hiện người trực đặt (TZ.12 đợt 2), theo tên Zoom của người dự: tên Zoom kiểu "iPhone của Lan" hiện thành
+    /// "Chị Lan". Nhớ theo tên nên vào lại phòng vẫn giữ, và lưu cùng Bố cục sân khấu.
+    public private(set) var displayNames: [String: String]
 
     private var frozen: Set<StageTileID>?
     private var remembered: [String: Remembered]
@@ -109,6 +112,7 @@ public struct StageState: Sendable, Equatable {
         speaker = nil
         gridPage = 0
         stripPage = 0
+        displayNames = [:]
         frozen = nil
         remembered = [:]
         rememberCounter = 0
@@ -287,6 +291,39 @@ public struct StageState: Sendable, Equatable {
     }
 
     /// Đổi chỗ: đưa `id` tới vị trí `index` trong thứ tự (kẹp vào khoảng hợp lệ).
+    /// Tên hiện của một khung: tên người trực đặt, không thì tên Zoom. Màn chia sẻ giữ tên người chia sẻ.
+    public func displayName(of id: StageTileID) -> String {
+        guard let member = members[id] else {
+            return ""
+        }
+        if isShare(id) {
+            return member.name
+        }
+        return displayNames[member.name] ?? member.name
+    }
+
+    /// Đổi tên hiện; `nil`, rỗng hoặc trùng tên Zoom là bỏ tên đã đặt. Màn chia sẻ và người không có tên Zoom thì
+    /// không đổi được.
+    public mutating func rename(_ id: StageTileID, to name: String?) {
+        guard let member = members[id], !isShare(id), !member.name.isEmpty else {
+            return
+        }
+        let cleaned = name.map { String(InputSource.cleanName($0).prefix(ZoomParticipant.maxNameLength)) } ?? ""
+        if cleaned.isEmpty || cleaned == member.name {
+            displayNames[member.name] = nil
+        } else if displayNames[member.name] != nil || displayNames.count < Self.maxRemembered {
+            displayNames[member.name] = cleaned
+        }
+    }
+
+    /// Kéo khung `id` thả lên khung `target`: `id` nhận chỗ của `target`, các khung giữa dồn một bước.
+    public mutating func move(_ id: StageTileID, onto target: StageTileID) {
+        guard id != target, let index = order.firstIndex(of: target), order.contains(id) else {
+            return
+        }
+        move(id, to: index)
+    }
+
     public mutating func move(_ id: StageTileID, to index: Int) {
         guard let from = order.firstIndex(of: id) else {
             return
@@ -339,6 +376,7 @@ public struct StageState: Sendable, Equatable {
         stripEdge = preset.stripEdge
         hidesNoVideo = preset.hidesNoVideo
         followsSpeaker = preset.followsSpeaker
+        displayNames = preset.displayNames
         gridPage = 0
         stripPage = 0
 
