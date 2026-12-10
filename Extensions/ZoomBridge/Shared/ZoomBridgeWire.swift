@@ -48,6 +48,34 @@ enum ZoomBridgeWire {
         var talking: Bool?
         var host: Bool?
         var me: Bool?
+
+        private enum CodingKeys: String, CodingKey { case id, name, video, talking, host, me }
+
+        init(id: UInt32, name: String?, video: Bool?, talking: Bool?, host: Bool?, me: Bool?) {
+            self.id = id
+            self.name = name
+            self.video = video
+            self.talking = talking
+            self.host = host
+            self.me = me
+        }
+
+        /// Khoan dung: cờ gửi dạng số 0/1 (NSNumber của Objective-C) cũng nhận; trường hỏng thì bỏ trường đó.
+        init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = try c.decode(UInt32.self, forKey: .id)
+            name = try? c.decodeIfPresent(String.self, forKey: .name)
+            video = Self.flag(c, .video)
+            talking = Self.flag(c, .talking)
+            host = Self.flag(c, .host)
+            me = Self.flag(c, .me)
+        }
+
+        private static func flag(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Bool? {
+            if let value = try? c.decodeIfPresent(Bool.self, forKey: key) { return value }
+            if let number = try? c.decodeIfPresent(Int.self, forKey: key) { return number != 0 }
+            return nil
+        }
     }
 
     struct Share: Codable, Equatable {

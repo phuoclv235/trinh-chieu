@@ -348,8 +348,10 @@ import os
             status = .reconnecting(attempt: max(1, policy.attempts))
         case "ended":
             joinDeadline?.cancel()
-            meeting = nil
             roster = .empty
+            // SDK báo "kết thúc" ngay sau lỗi vào phòng (phòng không có): giữ lời báo lỗi, đúng nguyên nhân hơn.
+            if meeting == nil, isTerminalFailure { break }
+            meeting = nil
             status = .meetingEnded
         case "idle":
             if meeting == nil { status = .idle }

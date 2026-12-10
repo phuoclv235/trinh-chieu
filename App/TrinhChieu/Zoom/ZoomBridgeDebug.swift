@@ -1,5 +1,7 @@
+import CoreImage
 import CoreModel
 import Foundation
+import IOSurface
 
 /// Thử tay Cầu nối Zoom trước khi có giao diện (TZ.8): mở Hệ thống với
 /// `-zoomBridgeJoin "<số phòng>:<mật khẩu>"` thì Cầu nối chính vào phòng và ghi trạng thái ra nhật ký hệ thống
@@ -26,9 +28,15 @@ import Foundation
         Task { @MainActor in
             var last = ""
             while !Task.isCancelled {
+                let frames = [ZoomFeed.speaker, .share].map { feed -> String in
+                    guard let frame = feeds.latestFrame(for: .zoomFeed(feed)) else { return "\(feed): chưa có hình" }
+                    return "\(feed): \(frame.texture.width)x\(frame.texture.height)"
+                }
                 let line =
-                    "trạng thái \(bridge.status) · \(bridge.roster.participants.count) người dự · tiêu điểm \(bridge.spotlight)"
+                    "trạng thái \(bridge.status) · \(bridge.roster.participants.count) người dự · "
+                    + "tiêu điểm \(bridge.spotlight) · " + frames.joined(separator: ", ")
                 pickStreams(bridge, feeds: feeds)
+                snapshotIfAsked(feeds)
                 if line != last {
                     NSLog("ZoomBridgeDebug: %@", line)
                     last = line
@@ -52,5 +60,20 @@ import Foundation
             .zoomFeed(.share),
             to: bridge.roster.shares.first.map { ZoomStreamKey(bridge: .main, target: .share($0.id)) })
         NSLog("ZoomBridgeDebug: nhận %@", String(describing: wanted))
+    }
+
+    private static var snapshotted: Set<String> = []
+
+    /// `ZOOM_BRIDGE_SNAPSHOT=<thư mục>`: lưu một ảnh PNG mỗi Nguồn vào khi có hình, để kiểm màu và cỡ.
+    private static func snapshotIfAsked(_ feeds: ZoomFeedHub) {
+        guard let folder = ProcessInfo.processInfo.environment["ZOOM_BRIDGE_SNAPSHOT"] else { return }
+        for feed in [ZoomFeed.speaker, .share] where !snapshotted.contains("\(feed)") {
+            guard let surface = feeds.latestFrame(for: .zoomFeed(feed))?.retain as? IOSurface else { continue }
+            let image = CIImage(ioSurface: surface)
+            let url = URL(fileURLWithPath: folder).appendingPathComponent("zoom-\(feed).png")
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { continue }
+            try? CIContext().writePNGRepresentation(of: image, to: url, format: .BGRA8, colorSpace: space)
+            snapshotted.insert("\(feed)")
+        }
     }
 }

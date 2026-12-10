@@ -21,6 +21,7 @@
     NSArray<NSDictionary *> *_wanted;
     NSMutableDictionary<NSString *, ZBStream *> *_streams;
     dispatch_source_t _tick;
+    NSDictionary *_lastRoster, *_lastSpotlight;
 }
 
 @synthesize frameSink = _frameSink;
@@ -229,6 +230,7 @@
     _inMeeting = YES;
     [self emitRosterNow];
     [self emitSpotlight];
+    [self startTick];
     [self tryStartRaw];
     if (!_rawStarted) {
         [self status:@"needsPermission"];
@@ -325,6 +327,8 @@
     dispatch_source_set_event_handler(_tick, ^{
         ZBEngine *strong = weakSelf;
         if (!strong) return;
+        [strong emitRosterNow];
+        [strong emitSpotlight];
         double now = CACurrentMediaTime();
         for (ZBStream *s in strong->_streams.allValues) {
             if (now - s.lastActivity > 6) [s resubscribe];
@@ -361,7 +365,7 @@
                 @"video": @(u.isVideoOn),
                 @"talking": @(u.isTalking),
                 @"host": @(u.isHost),
-                @"me": @(n.unsignedIntValue == myID),
+                @"me": n.unsignedIntValue == myID ? @YES : @NO,  // @(a == b) ra số 1, không phải true
             }];
         }
         ZoomSDKASController *as = ms.getASController;
@@ -371,12 +375,19 @@
             }
         }
     }
-    [self emit:@{@"ev": @"roster", @"participants": people, @"shares": shares}];
+    // Chỉ gửi khi đổi (nhịp kiểm mỗi giây gọi lại hàm này: SDK không báo vào phòng cho người đã có sẵn).
+    NSDictionary *roster = @{@"ev": @"roster", @"participants": people, @"shares": shares};
+    if ([roster isEqual:_lastRoster]) return;
+    _lastRoster = roster;
+    [self emit:roster];
 }
 
 - (void)emitSpotlight {
     NSArray *ids = _inMeeting ? (ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController.getSpotlightedUserList ?: @[]) : @[];
-    [self emit:@{@"ev": @"spotlight", @"ids": ids}];
+    NSDictionary *spotlight = @{@"ev": @"spotlight", @"ids": ids};
+    if ([spotlight isEqual:_lastSpotlight]) return;
+    _lastSpotlight = spotlight;
+    [self emit:spotlight];
 }
 
 - (void)onUserJoin:(NSArray *)array { [self scheduleRoster]; }

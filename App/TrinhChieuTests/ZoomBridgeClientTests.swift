@@ -175,6 +175,22 @@ struct ZoomBridgeClientTests {
         #expect(feeds.latestFrame(for: speaker) != nil)
     }
 
+    @Test("Người dự gửi cờ dạng số 0/1 vẫn đọc được; phòng không có thì báo đúng lỗi, không thành 'kết thúc'")
+    func lenientRosterAndNotFound() async throws {
+        let data = Data(#"{"ev":"roster","participants":[{"id":5,"name":"A","video":1,"me":0,"host":"lạ"}]}"#.utf8)
+        let event = try #require(ZoomBridgeWire.Event.decode(data))
+        #expect(event.participants?.first?.video == true)
+        #expect(event.participants?.first?.me == false)
+        #expect(event.participants?.first?.host == nil)
+        let fake = FakeBridge()
+        fake.joinReply = [.status("joining"), .status("failed", failure: "meetingNotFound", code: 8), .status("ended")]
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .failed(.meetingNotFound) }
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(client.status == .failed(.meetingNotFound))
+    }
+
     @Test("Mã lỗi cầu nối đổi đúng trạng thái")
     func failureMapping() {
         #expect(ZoomBridgeClient.status(forFailure: "invalidCredentials", code: 7) == .failed(.invalidCredentials))
