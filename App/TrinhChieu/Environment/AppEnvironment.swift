@@ -40,7 +40,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Sân khấu Zoom dựng sẵn (`zoom-stage`, TZ.8 + TZ.12 đợt 1b).
     @ObservationIgnored private(set) lazy var zoomStage = ZoomStageSource(feeds: zoomFeeds)
     /// Phòng Zoom vào bằng Cầu nối (TZ.8): phòng đã lưu, vào, rời, người đang nói lên `zoom-speaker`.
-    @ObservationIgnored private(set) lazy var zoomMeeting = ZoomMeetingController(feeds: zoomFeeds, stage: zoomStage)
+    @ObservationIgnored private(set) lazy var zoomMeeting = ZoomMeetingController(
+        feeds: zoomFeeds, stage: zoomStage, audio: zoomAudio)
+    /// Tiếng Zoom ra hội trường (TZ.13a): chỉ khi hình Zoom đang trên LED, không tập dượt.
+    @ObservationIgnored let zoomAudio = ZoomAudioOutput()
     /// Gửi hình gửi Zoom lên phòng qua Cầu nối (TZ.14).
     @ObservationIgnored private(set) lazy var zoomSend = ZoomSendController()
     /// Nguồn bắt hình của máy: cửa sổ, ứng dụng, màn hình (TZ.4).
@@ -147,6 +150,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             let engine = try RenderEngine(mediaLocator: mediaLocator, inputs: zoomSource.hub)
             engine.setAudioOutputDevice(settings.value.audioOutputDeviceID)
             audioPlayer.setDevice(settings.value.audioOutputDeviceID)
+            zoomAudio.setDevice(settings.value.audioOutputDeviceID)
             self.engine = engine
             watchAudioDevice()
             listen(to: engine)
@@ -348,7 +352,28 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         let rehearsal = show?.state.isRehearsal == true
         audioPlayer.setMuted(rehearsal)
         diagnostics.context.set(rehearsal: rehearsal, showing: isShowingOnProgram)
+        updateZoomAudio()
         return result
+    }
+
+    /// Tiếng Zoom ra hội trường: "Theo hình" (Zoom trên LED), "Bật", "Tắt", chọn ở ô Zoom.
+    var zoomAudioMode: ZoomAudioMode =
+        ZoomAudioMode(rawValue: UserDefaults.standard.string(forKey: ZoomAudioMode.key) ?? "") ?? .withVideo
+    {
+        didSet {
+            UserDefaults.standard.set(zoomAudioMode.rawValue, forKey: ZoomAudioMode.key)
+            updateZoomAudio()
+        }
+    }
+
+    func updateZoomAudio() {
+        let open: Bool
+        switch zoomAudioMode {
+        case .withVideo: open = isZoomSourceLive
+        case .on: open = true
+        case .off: open = false
+        }
+        zoomAudio.setOpen(open && show?.state.isRehearsal != true)
     }
 
     /// Đổi cài đặt "Hết trang thì sang mục kế".
@@ -388,6 +413,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         settings.value.audioOutputDeviceID = uniqueID
         engine?.setAudioOutputDevice(uniqueID)
         audioPlayer.setDevice(uniqueID)
+        zoomAudio.setDevice(uniqueID)
         // Trước khi lõi dựng hình chạy thì `watchAudioDevice` sẽ kiểm; kiểm sớm hơn làm bộ giữ nhớ trạng thái mà chưa
         // có ai nhận báo.
         if engine != nil { audioOutputGuard.evaluate(wanted: uniqueID) }
@@ -423,6 +449,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     private func audioDeviceRegained(_ uniqueID: String?) {
         engine?.setAudioOutputDevice(uniqueID)
         audioPlayer.setDevice(uniqueID)
+        zoomAudio.setDevice(uniqueID)
         engine?.setAudioSilenced(false)
         audioPlayer.setSilenced(false)
         warnings.audioDeviceMissing = nil

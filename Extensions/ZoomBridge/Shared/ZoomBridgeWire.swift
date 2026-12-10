@@ -15,6 +15,8 @@ enum ZoomBridgeWire {
         /// Với `send` (TZ.14): gửi hình của Hệ thống lên phòng như camera của Cầu nối; `audio` để dành cho TZ.13b.
         var video: Bool?
         var audio: Bool?
+        /// Với `audio`: Hệ thống muốn nhận tiếng trộn của phòng (gửi trước `join`).
+        var on: Bool?
 
         static func configure(jwt: String, name: String) -> Command {
             Command(cmd: "configure", jwt: jwt, name: name)
@@ -29,6 +31,10 @@ enum ZoomBridgeWire {
         /// Bật, tắt gửi hình (và sau này tiếng) lên phòng. Gửi lại sau mỗi lần cầu nối mở lại.
         static func sending(video: Bool, audio: Bool = false) -> Command {
             Command(cmd: "send", video: video, audio: audio)
+        }
+
+        static func audio(on: Bool) -> Command {
+            Command(cmd: "audio", on: on)
         }
 
         static func subscribe(_ streams: [Stream]) -> Command {
@@ -92,7 +98,7 @@ enum ZoomBridgeWire {
     }
 
     struct Event: Codable, Equatable {
-        /// `status`, `roster`, `spotlight`, `send`.
+        /// `status`, `roster`, `spotlight`, `send`, `audio` (`state`: `receiving`, `failed`, `noMuteSpeaker`).
         var ev: String
         /// Với `status`: `idle`, `loaded`, `joining`, `waitingRoom`, `needsPermission`, `receiving`, `permissionRevoked`,
         /// `reconnecting`, `ended`, `failed`.

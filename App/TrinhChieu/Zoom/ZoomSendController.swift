@@ -68,16 +68,37 @@ enum ZoomSendState: Equatable, Sendable {
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomSend")
 
+    /// Tiếng hội trường gửi lên phòng cùng hình (TZ.13b), khi đã chọn thiết bị ở Cài đặt › Âm thanh.
+    @ObservationIgnored let audioCapture: ZoomAudioCapture
+    @ObservationIgnored private weak var audioClient: ZoomBridgeClient?
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        audioCapture = ZoomAudioCapture(defaults: defaults)
         isEnabled = defaults.bool(forKey: Self.enabledKey)
     }
 
-    /// Trạng thái gửi hiện tại của Cầu nối Chính.
-    var state: ZoomSendState {
-        guard isEnabled else { return .off }
-        return meeting?.client?.sendState ?? .off
+    /// Thu tiếng khi đang gửi và đã chọn thiết bị; đổi cầu nối thì đẩy sang cầu nối mới.
+    private func updateAudio(client: ZoomBridgeClient, wanted: Bool) {
+        guard wanted else {
+            stopAudio()
+            return
+        }
+        guard audioClient !== client else { return }
+        audioCapture.stop()
+        audioClient = client
+        audioCapture.start { [weak client] pcm in client?.pushAudio(pcm) }
     }
+
+    private func stopAudio() {
+        guard audioClient != nil else { return }
+        audioCapture.stop()
+        audioClient = nil
+    }
+
+    /// Trạng thái gửi hiện tại của Cầu nối Chính, chép lại ở mỗi nhịp kiểm. Cầu nối được tạo khi vào phòng và không được
+    /// theo dõi (`@ObservationIgnored`), nên giao diện đọc bản chép này thay vì đọc thẳng `client.sendState`.
+    private(set) var state: ZoomSendState = .off
 
     func start(engine: RenderEngine, meeting: ZoomMeetingController) {
         self.engine = engine
@@ -106,15 +127,19 @@ enum ZoomSendState: Equatable, Sendable {
 
     /// Khớp đầu ra bề mặt và lệnh gửi với ý muốn và trạng thái phòng.
     func update() {
+        let current = isEnabled ? (meeting?.client?.sendState ?? .off) : .off
+        if state != current { state = current }
         guard let meeting, let client = meeting.client else {
             detach()
             return
         }
-        client.setSendsVideo(isEnabled)
+        let sendsAudio = isEnabled && audioCapture.isConfigured
+        client.setSendsVideo(isEnabled, audio: sendsAudio)
         guard isEnabled, meeting.isInMeeting else {
             detach()
             return
         }
+        updateAudio(client: client, wanted: sendsAudio)
         let size = client.sendState.pixelSize ?? Self.defaultSize
         guard attachedSize != size || attachedClient !== client else { return }
         attach(size: size, client: client)
@@ -142,6 +167,7 @@ enum ZoomSendState: Equatable, Sendable {
     }
 
     private func detach() {
+        stopAudio()
         guard attachedSize != nil else { return }
         engine?.detachOutput(Self.outputID)
         attachedSize = nil

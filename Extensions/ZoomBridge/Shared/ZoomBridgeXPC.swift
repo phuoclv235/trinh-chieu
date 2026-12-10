@@ -20,6 +20,8 @@ protocol ZoomBridgeServiceXPC {
     /// Một khung hình gửi lên phòng (TZ.14): IOSurface BGRA của đầu ra "hình gửi Zoom". Cầu nối đổi sang I420 và gửi
     /// ngay; chưa được gửi thì bỏ khung.
     func pushFrame(_ surface: IOSurface)
+    /// 10 ms tiếng hội trường gửi lên phòng (TZ.13b): PCM 16 bit, 48 kHz, một kênh.
+    func pushAudio(_ pcm: Data)
 }
 
 /// Chiều về: Cầu nối gửi sự kiện cho ứng dụng.
@@ -29,6 +31,9 @@ protocol ZoomBridgeEventsXPC {
     /// Khung mới của luồng `key` (`p:<mã người dự>`, `s:<mã chia sẻ>`) ở ô `index` của bể. `surfaces` khác nil khi bể
     /// của luồng đổi (lần đầu, đổi cỡ): IOSurface BGRA, gửi trước khung.
     func frame(_ key: String, index: Int, surfaces: [IOSurface]?)
+    /// Tiếng trộn của cả phòng (TZ.13a): PCM 16 bit có dấu, xen kênh, khoảng 10 ms mỗi tin. Chỉ tới khi Hệ thống đã
+    /// gửi lệnh `audio`.
+    func audio(_ pcm: Data, sampleRate: Int, channels: Int)
 }
 
 enum ZoomBridgeIdentity {

@@ -45,6 +45,13 @@
                 [[strong->_connection remoteObjectProxyWithErrorHandler:^(NSError *error) {}] frame:key index:index
                                                                                            surfaces:surfaces];
             };
+            self->_engine.audioSink = ^(NSData *pcm, int sampleRate, int channels) {
+                ZBHost *strong = weakSelf;
+                if (!strong) return;
+                [[strong->_connection remoteObjectProxyWithErrorHandler:^(NSError *error) {}] audio:pcm
+                                                                                      sampleRate:sampleRate
+                                                                                        channels:channels];
+            };
         }
         reply([@"{\"ev\":\"status\",\"state\":\"loaded\"}" dataUsingEncoding:NSUTF8StringEncoding]);
     });
@@ -58,6 +65,11 @@
     // Không qua luồng chính: 25 khung mỗi giây, bộ máy tự xếp hàng đợi gửi.
     ZBEngine *engine = _engine;
     if (engine && surface) [engine pushFrame:surface];
+}
+
+- (void)pushAudio:(NSData *)pcm {
+    ZBEngine *engine = _engine;
+    if (engine && pcm) [engine pushAudio:pcm];
 }
 
 - (void)pingWithReply:(void (^)(void))reply {

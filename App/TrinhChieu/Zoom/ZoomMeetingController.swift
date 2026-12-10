@@ -50,6 +50,8 @@ import os
     private(set) var stageMotion = StageMotion.standard
 
     @ObservationIgnored private let feeds: ZoomFeedHub
+    /// Tiếng của phòng ra hội trường (TZ.13a).
+    @ObservationIgnored let audio: ZoomAudioOutput?
     /// Bộ dựng Sân khấu (`zoom-stage`).
     @ObservationIgnored let stage: ZoomStageSource
     @ObservationIgnored private(set) var director = StageDirector(area: ZoomStageSource.area)
@@ -64,9 +66,10 @@ import os
     @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomMeeting")
 
     init(
-        feeds: ZoomFeedHub, stage: ZoomStageSource? = nil, defaults: UserDefaults = .standard,
-        makeClient: (@MainActor () -> ZoomBridgeClient)? = nil
+        feeds: ZoomFeedHub, stage: ZoomStageSource? = nil, audio: ZoomAudioOutput? = nil,
+        defaults: UserDefaults = .standard, makeClient: (@MainActor () -> ZoomBridgeClient)? = nil
     ) {
+        self.audio = audio
         self.feeds = feeds
         self.stage = stage ?? ZoomStageSource(feeds: feeds)
         self.defaults = defaults
@@ -74,7 +77,9 @@ import os
         self.hasCredentials = Self.storedCredentials
         self.makeClient =
             makeClient ?? {
-                ZoomBridgeClient(feedHub: feeds, makeConnection: ZoomBridgeClient.serviceConnection) {
+                ZoomBridgeClient(
+                    feedHub: feeds, audioSink: audio, makeConnection: ZoomBridgeClient.serviceConnection
+                ) {
                     ZoomMeetingController.token()
                 }
             }
@@ -196,6 +201,7 @@ import os
         pickTask?.cancel()
         pickTask = nil
         client?.leave()
+        audio?.reset()
         currentRoom = nil
         speakerID = nil
         tracker.reset()

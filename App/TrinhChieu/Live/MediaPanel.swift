@@ -62,7 +62,9 @@ struct MediaPanel: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, 16)
                 }
-                .scrollIndicators(.automatic)
+                // Thanh cuộn luôn giữ chỗ: với "Luôn hiện thanh cuộn" của macOS, thanh cuộn tự ẩn hiện làm lưới
+                // co giãn đổi số cột, đổi chiều cao, lại ẩn hiện thanh cuộn: vòng lặp bố cục làm app tự thoát (2026-12-10).
+                .scrollIndicators(.visible)
             }
         }
         .background(Palette.bgPanel)

@@ -6,6 +6,8 @@ struct AudioOutputDevice: Identifiable, Hashable, Sendable {
     /// `kAudioDevicePropertyDeviceUID`, ổn định giữa các lần cắm; truyền cho `AVPlayer.audioOutputDeviceUniqueID`.
     let uniqueID: String
     let name: String
+    /// Tổng số kênh ra (Wing qua USB có tới 48 kênh); 0 khi không đọc được.
+    var channelCount: Int = 0
 
     var id: String { uniqueID }
 }
@@ -48,6 +50,19 @@ enum AudioDevices {
         allDeviceIDs().first { string($0, kAudioDevicePropertyDeviceUID) == uniqueID }
     }
 
+    /// Thiết bị ra mặc định của hệ thống.
+    static func defaultOutputID() -> AudioDeviceID? {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var id = AudioDeviceID(0)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        let status = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &id)
+        return status == noErr && id != 0 ? id : nil
+    }
+
     /// Thiết bị vào mặc định của hệ thống.
     static func defaultInputID() -> AudioDeviceID? {
         var address = AudioObjectPropertyAddress(
@@ -85,11 +100,20 @@ enum AudioDevices {
         return ids
     }
 
-    /// Tổng số kênh của các luồng vào (`kAudioDevicePropertyStreamConfiguration`, phạm vi vào).
+    /// Tổng số kênh ra của một thiết bị.
+    static func outputChannelCount(_ id: AudioDeviceID) -> Int {
+        channelCount(id, scope: kAudioObjectPropertyScopeOutput)
+    }
+
     private static func inputChannelCount(_ id: AudioDeviceID) -> Int {
+        channelCount(id, scope: kAudioObjectPropertyScopeInput)
+    }
+
+    /// Tổng số kênh của các luồng (`kAudioDevicePropertyStreamConfiguration`) ở phạm vi vào hoặc ra.
+    private static func channelCount(_ id: AudioDeviceID, scope: AudioObjectPropertyScope) -> Int {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioDevicePropertyStreamConfiguration,
-            mScope: kAudioObjectPropertyScopeInput,
+            mScope: scope,
             mElement: kAudioObjectPropertyElementMain
         )
         var size: UInt32 = 0
@@ -128,7 +152,7 @@ enum AudioDevices {
                 guard let uid = string(id, kAudioDevicePropertyDeviceUID),
                     let name = string(id, kAudioObjectPropertyName)
                 else { return nil }
-                return AudioOutputDevice(uniqueID: uid, name: name)
+                return AudioOutputDevice(uniqueID: uid, name: name, channelCount: outputChannelCount(id))
             }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }

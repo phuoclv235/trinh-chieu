@@ -245,6 +245,8 @@ private struct ComposeDraftColumn: View {
                     .padding(.top, 8)
                     .padding(.bottom, 20)
                 }
+                // Lưới co giãn: thanh cuộn luôn giữ chỗ để khỏi vòng lặp bố cục (xem MediaPanel).
+                .scrollIndicators(.visible)
                 if model.selectedPage != nil {
                     PageEditor(model: model, groups: groups)
                 }
