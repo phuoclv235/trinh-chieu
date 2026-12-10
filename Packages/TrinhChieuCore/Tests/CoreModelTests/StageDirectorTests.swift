@@ -264,4 +264,20 @@ struct StageBoardCommandTests {
         #expect(StageMotion(pace: .cut).pace == .smooth)
         #expect(StageMotion(style: .cut).applied(to: .standard).pace == .cut)
     }
+
+    @Test("Lên LED: các khung tụ lại và rõ dần, ô đích giữ nguyên; kiểu Cắt thì hiện ngay")
+    func entrance() {
+        var director = StageDirector(area: main)
+        director.update(roster: guests(4), speaker: nil, at: at(0))
+        let frame = director.frame
+        director.replayEntrance(at: at(10))
+        #expect(director.frame == frame)
+        #expect(!director.transition.isSettled(at: at(10.1)))
+        let early = director.transition.sample(at: at(10.05))
+        #expect(early.allSatisfy { $0.opacity < 1 })
+        #expect(director.transition.isSettled(at: at(12)))
+        director.setMotion(StageMotion(style: .cut), at: at(20))
+        director.replayEntrance(at: at(30))
+        #expect(director.transition.isSettled(at: at(30)))
+    }
 }

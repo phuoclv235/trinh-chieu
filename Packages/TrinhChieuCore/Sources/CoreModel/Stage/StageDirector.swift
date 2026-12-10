@@ -137,6 +137,12 @@ public struct StageDirector: Sendable, Equatable {
         transition = StageTransition(resting: frame, at: now, parameters: parameters)
     }
 
+    /// Sân khấu vừa lên LED: các khung tụ lại từ ngoài vào và rõ dần theo kiểu, tốc độ đang chọn (Mờ chéo thì chỉ rõ
+    /// dần, Cắt thì hiện ngay). Ô đích không đổi.
+    public mutating func replayEntrance(at now: Duration) {
+        transition = StageTransition.make(from: nil, to: frame, at: now, timing: timing, parameters: parameters)
+    }
+
     /// Đổi nhịp (Cài đặt): áp từ lần chuyển sau.
     public mutating func setPace(_ pace: StagePace) {
         timing.pace = pace
