@@ -283,6 +283,9 @@ struct StageCell: View {
                 Text(verbatim: role.localizedName).font(Typography.bodyStrong).foregroundStyle(Palette.text)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                if role == .stage {
+                    StageLookMenu()
+                }
             }
             .frame(height: 18)
             OutputPreviewCard(role: role, inset: 0, showsHeader: false)
@@ -515,6 +518,47 @@ private struct StageModeRow: View {
         }
         .frame(maxWidth: 290, alignment: .leading)
         .frame(height: 24)
+    }
+}
+
+/// Bố cục của màn hình nhắc: "Màn nhắc mặc định" (chữ trang, trang kế, ghi chú) hoặc một Cảnh đầu ra như LED (nền,
+/// trang, hình Zoom, phụ đề). Đồng hồ, đếm ngược, thông báo và hình Zoom của ⌃⌘Z vẫn đè lên ở mọi bố cục.
+private struct StageLookMenu: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let current = environment.stageLookID
+        let looks = environment.availableLooks(for: .stage)
+        let name = looks.first { $0.id == current }?.name ?? "Mặc định"
+        Menu {
+            Button {
+                environment.setOutputLook(.stage, lookID: StageLayout.promptLookID)
+            } label: {
+                if current == StageLayout.promptLookID {
+                    Label("Màn nhắc mặc định", systemImage: "checkmark")
+                } else {
+                    Text(verbatim: "Màn nhắc mặc định")
+                }
+            }
+            Divider()
+            ForEach(looks, id: \.id) { look in
+                Button {
+                    environment.setOutputLook(.stage, lookID: look.id)
+                } label: {
+                    if look.id == current {
+                        Label(look.name, systemImage: "checkmark")
+                    } else {
+                        Text(verbatim: look.name)
+                    }
+                }
+            }
+        } label: {
+            Text(verbatim: name).lineLimit(1)
+        }
+        .menuStyle(.button)
+        .buttonStyle(ControlButtonStyle(small: true))
+        .fixedSize()
+        .help(Text(verbatim: "Bố cục của màn hình nhắc"))
     }
 }
 
