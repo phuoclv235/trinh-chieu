@@ -92,7 +92,7 @@ public struct StagePageInfo: Sendable, Hashable {
 public struct StageFrame: Sendable, Hashable {
     /// Vùng được giao (vùng xem chính của đầu ra quy về mặt dựng). Không ô đích nào ra ngoài vùng này.
     public var area: PixelRect
-    /// Bố cục thật sự đã dùng (bố cục chọn không đủ người thì lùi về bố cục gần nhất, xem ``StageLayout``).
+    /// Bố cục thật sự đã dùng (bố cục chọn không đủ người thì lùi về bố cục gần nhất, xem ``StageLayoutSolver``).
     public var layout: StageLayoutKind
     public var targets: [StageTarget]
     public var gridPage: StagePageInfo
@@ -134,7 +134,7 @@ public struct StageFrame: Sendable, Hashable {
 ///
 /// Bố cục không đủ người thì lùi: không có ai được tiêu điểm thì lấy người nói, rồi người đầu tiên; Tiêu điểm kèm dải
 /// không còn ai cho dải thì xếp người lớn như Cạnh nhau; Chia sẻ kèm người nói không có màn chia sẻ thì về Lưới.
-public enum StageLayout {
+public enum StageLayoutSolver {
     public static func solve(
         _ state: StageState, in area: PixelRect, parameters: StageLayoutParameters = .standard
     ) -> StageFrame {

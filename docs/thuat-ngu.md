@@ -84,7 +84,7 @@
 | Chỗ cố định để gán một người dự lên màn | Khe | `ZoomFeed.slot`, `ZoomSlotAssignments` | Slot, ô |
 | Tiến trình phụ nạp Zoom SDK, vào phòng như một người dự "Oneway Studio" | Cầu nối Zoom | `ZoomBridge`, vai `ZoomBridgeRole` (Chính, lưới) | Bot, helper |
 | Số luồng hình một Cầu nối nhận được cùng lúc theo cỡ | Ngân sách luồng | `ZoomStreamBudget` | Quota, giới hạn SDK |
-| Vùng do Hệ thống tự xếp các khung người dự, có chuyển động | Sân khấu | `Stage` (`StageState`, `StageLayout`, `StageTransition`), nguồn `zoom-stage` | Gallery view, canvas |
+| Vùng do Hệ thống tự xếp các khung người dự, có chuyển động | Sân khấu | `Stage` (`StageState`, `StageLayoutSolver`, `StageTransition`), nguồn `zoom-stage` | Gallery view, canvas |
 | Ô chứa hình một người dự (hay một màn chia sẻ) trên Sân khấu, giữ danh tính qua mọi lần đổi bố cục | Khung người | `StageTileID`, `StageTarget`, `StageVisual` | Tile, ô |
 | Bố cục chia đều mọi người, tối đa 25 ô một trang | Lưới | `StageLayoutKind.grid` | Gallery |
 | Người được phóng lớn trên Sân khấu | Tiêu điểm | `spotlight`, `StageState.spotlit` | Spotlight, pin |

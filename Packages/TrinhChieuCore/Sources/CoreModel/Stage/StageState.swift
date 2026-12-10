@@ -45,8 +45,9 @@ public struct StageMember: Sendable, Hashable {
 
 /// Trạng thái Sân khấu: ai có mặt, thứ tự, ai ẩn, ai được tiêu điểm, bố cục, trang, khoá (TZ.10).
 ///
-/// Kiểu giá trị thuần, không đọc đồng hồ, không biết gì về Metal hay SDK: ``StageLayout/solve(_:in:parameters:)`` biến
-/// trạng thái thành ô đích, ``StageTransition`` biến hai lần giải thành chuyển động.
+/// Kiểu giá trị thuần, không đọc đồng hồ, không biết gì về Metal hay SDK:
+/// ``StageLayoutSolver/solve(_:in:parameters:)`` biến trạng thái thành ô đích, ``StageTransition`` biến hai lần giải
+/// thành chuyển động.
 ///
 /// - Thứ tự và việc ẩn được nhớ theo **tên hiện** khi người dự rời phòng, vì vào lại phòng là mã mới: người vào lại
 ///   cùng tên về đúng chỗ cũ, vẫn ẩn nếu trước đó đã ẩn.
@@ -77,7 +78,7 @@ public struct StageState: Sendable, Equatable {
     /// Người được tiêu điểm, theo thứ tự chọn; tối đa ``maxSideBySide``.
     public private(set) var spotlit: [StageTileID]
     public private(set) var speaker: StageTileID?
-    /// Trang lưới người trực chọn; ``StageLayout`` kẹp vào số trang thật.
+    /// Trang lưới người trực chọn; ``StageLayoutSolver`` kẹp vào số trang thật.
     public private(set) var gridPage: Int
     /// Trang của dải nhỏ.
     public private(set) var stripPage: Int

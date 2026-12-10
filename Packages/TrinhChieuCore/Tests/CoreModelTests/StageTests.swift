@@ -140,7 +140,7 @@ struct StageLayoutTests {
                         stage.stripEdge = edge
                         stage.spotlight(.participant(1))
                         stage.layout = layout
-                        let frame = StageLayout.solve(stage, in: area, parameters: parameters)
+                        let frame = StageLayoutSolver.solve(stage, in: area, parameters: parameters)
                         let problem = frameProblem(frame, parameters)
                         #expect(problem == nil, "\(count) người, \(layout), \(edge), \(area): \(problem ?? "")")
                         #expect(!frame.targets.isEmpty)
@@ -153,7 +153,7 @@ struct StageLayoutTests {
     @Test("Lưới 25 ô trong vùng xem chính 3840 × 1800: 5 × 5, ô 16:9 cao không quá 360, khe hở ≥ 5% bề rộng ô")
     func grid25InViewingArea() throws {
         let area = PixelRect(x: 0, y: 0, width: 3840, height: 1800)
-        let frame = StageLayout.solve(state(25), in: area)
+        let frame = StageLayoutSolver.solve(state(25), in: area)
         #expect(frame.targets.count == 25)
         let rects = frame.targets.map(\.rect)
         #expect(Set(rects.map { ($0.y * 1000).rounded() }).count == 5)
@@ -168,7 +168,7 @@ struct StageLayoutTests {
     @Test("Hàng cuối thiếu thì canh giữa; cả khối canh giữa")
     func lastRowCentered() {
         let area = PixelRect(x: 0, y: 0, width: 1920, height: 1080)
-        let frame = StageLayout.solve(state(5), in: area)
+        let frame = StageLayoutSolver.solve(state(5), in: area)
         let rows = Dictionary(grouping: frame.targets.map(\.rect)) { ($0.y * 1000).rounded() }
         #expect(rows.count == 2)
         for row in rows.values {
@@ -183,36 +183,36 @@ struct StageLayoutTests {
         var stage = state(30)
         stage.showGridPage(1)
         let area = areas[0]
-        var frame = StageLayout.solve(stage, in: area)
+        var frame = StageLayoutSolver.solve(stage, in: area)
         #expect(frame.gridPage == StagePageInfo(index: 1, count: 2))
         #expect(frame.targets.map(\.id) == tiles(Array(26...30)))
 
         stage.update(roster: roster(30), speaker: 3)
-        frame = StageLayout.solve(stage, in: area)
+        frame = StageLayoutSolver.solve(stage, in: area)
         #expect(frame.targets.last?.id == .participant(3))
         #expect(frame.targets.count == 5)
         #expect(frame.target(for: .participant(3))?.emphasis == 1)
 
         stage.pullsSpeakerIntoView = false
-        frame = StageLayout.solve(stage, in: area)
+        frame = StageLayoutSolver.solve(stage, in: area)
         #expect(frame.target(for: .participant(3)) == nil)
 
         stage.showGridPage(9)
-        #expect(StageLayout.solve(stage, in: area).gridPage.index == 1)
+        #expect(StageLayoutSolver.solve(stage, in: area).gridPage.index == 1)
     }
 
     @Test("Người nói trong Lưới được nhấn, khung khác tối còn 82%; một người thì không nhấn; tắt được")
     func speakerEmphasis() {
         let area = areas[1]
-        var frame = StageLayout.solve(state(4, speaker: 2), in: area)
+        var frame = StageLayoutSolver.solve(state(4, speaker: 2), in: area)
         #expect(frame.target(for: .participant(2))?.emphasis == 1)
         #expect(frame.target(for: .participant(1))?.brightness == 0.82)
         #expect(frame.target(for: .participant(2))?.brightness == 1)
 
-        frame = StageLayout.solve(state(1, speaker: 1), in: area)
+        frame = StageLayoutSolver.solve(state(1, speaker: 1), in: area)
         #expect(frame.targets.first?.emphasis == 0)
 
-        frame = StageLayout.solve(
+        frame = StageLayoutSolver.solve(
             state(4, speaker: 2), in: area, parameters: StageLayoutParameters(emphasizesSpeaker: false))
         #expect(frame.targets.allSatisfy { $0.emphasis == 0 && $0.brightness == 1 })
     }
@@ -223,7 +223,7 @@ struct StageLayoutTests {
         stage.spotlight(.participant(4))
         #expect(stage.layout == .spotlightStrip)
         let area = PixelRect(x: 0, y: 0, width: 1920, height: 900)
-        let frame = StageLayout.solve(stage, in: area)
+        let frame = StageLayoutSolver.solve(stage, in: area)
         let main = try #require(frame.target(for: .participant(4)))
         #expect(main.role == .main)
         // Dải 1920 × 180: khung 16:9 cao khoảng 153, vừa 6 khung; 3 người còn lại ở trang sau của dải.
@@ -244,13 +244,13 @@ struct StageLayoutTests {
         var stage = state(40)
         stage.spotlight(.participant(1))
         let area = areas[0]
-        var frame = StageLayout.solve(stage, in: area)
+        var frame = StageLayoutSolver.solve(stage, in: area)
         let capacity = frame.targets.filter { $0.role == .strip }.count
         #expect(capacity > 0 && capacity < 39)
         #expect(frame.stripPage.count == (39 + capacity - 1) / capacity)
 
         stage.update(roster: roster(40), speaker: 40)
-        frame = StageLayout.solve(stage, in: area)
+        frame = StageLayoutSolver.solve(stage, in: area)
         #expect(frame.target(for: .participant(40))?.role == .strip)
         #expect(frame.stripPage.index == frame.stripPage.count - 1)
     }
@@ -258,10 +258,10 @@ struct StageLayoutTests {
     @Test("Bố cục thiếu người thì lùi: không màn chia sẻ thì về Lưới; Cạnh nhau tự lấp đủ hai người")
     func fallbacks() {
         let area = areas[1]
-        var frame = StageLayout.solve(state(6, layout: .shareWithSpeaker), in: area)
+        var frame = StageLayoutSolver.solve(state(6, layout: .shareWithSpeaker), in: area)
         #expect(frame.layout == .grid && frame.targets.count == 6)
 
-        frame = StageLayout.solve(state(6, layout: .sideBySide, speaker: 5), in: area)
+        frame = StageLayoutSolver.solve(state(6, layout: .sideBySide, speaker: 5), in: area)
         #expect(frame.targets.map(\.id) == [.participant(5), .participant(1)])
 
         var stage = StageState(layout: .shareWithSpeaker)
@@ -269,7 +269,7 @@ struct StageLayoutTests {
             roster: ZoomRoster(
                 participants: [person(1), person(2, talking: true)], shares: [ZoomShareSource(id: 9, ownerID: 1)]),
             speaker: 2)
-        frame = StageLayout.solve(stage, in: area)
+        frame = StageLayoutSolver.solve(stage, in: area)
         #expect(Set(frame.targets.map(\.id)) == [.share(9), .participant(2)])
         #expect(frame.target(for: .share(9))?.rect.width ?? 0 > frame.target(for: .participant(2))?.rect.width ?? 0)
         #expect(stage.members[.share(9)]?.name == "Người 1")
@@ -281,27 +281,27 @@ struct StageLayoutTests {
             PixelRect.zero, PixelRect(x: 0, y: 0, width: -5, height: 100),
             PixelRect(x: .nan, y: 0, width: 100, height: 100), PixelRect(x: 0, y: 0, width: .infinity, height: 9),
         ] {
-            #expect(StageLayout.solve(state(5), in: area).targets.isEmpty)
+            #expect(StageLayoutSolver.solve(state(5), in: area).targets.isEmpty)
         }
-        #expect(StageLayout.solve(StageState(), in: areas[0]).targets.isEmpty)
+        #expect(StageLayoutSolver.solve(StageState(), in: areas[0]).targets.isEmpty)
     }
 
     @Test("Nhu cầu luồng: lưới 25 ô trên mặt dựng 1920 × 900 xin 180p ở Cầu nối lưới; tiêu điểm xin 720p ở Chính")
     func streamDemands() {
         let area = PixelRect(x: 0, y: 0, width: 1920, height: 900)
-        let grid = StageLayout.solve(state(25), in: area).streamDemands()
+        let grid = StageLayoutSolver.solve(state(25), in: area).streamDemands()
         #expect(grid.count == 25)
         #expect(grid.allSatisfy { $0.resolution == .p180 && $0.placement == .grid })
 
         var stage = state(25)
         stage.spotlight(.participant(7))
-        let demands = StageLayout.solve(stage, in: area).streamDemands()
+        let demands = StageLayoutSolver.solve(stage, in: area).streamDemands()
         #expect(demands.first?.target == .participant(7))
         #expect(demands.first?.resolution == .p720 && demands.first?.placement == .prominent)
         #expect(demands.dropFirst().allSatisfy { $0.placement == .grid && $0.resolution <= .p180 })
 
         stage.showGridPage(0)
-        #expect(StageLayout.solve(state(30), in: area).streamDemands().count == 25)
+        #expect(StageLayoutSolver.solve(state(30), in: area).streamDemands().count == 25)
     }
 
     @Test("Con số ngoài khoảng được kẹp lại")
@@ -409,7 +409,7 @@ struct StageTransitionTests {
     @Test("Tụ lại: trôi từ ngoài vào theo tia từ tâm, khe hở không bao giờ nhỏ hơn khe hở đích, mờ rõ dần")
     func gatherKeepsGaps() {
         for count in [1, 2, 5, 9, 16, 25] {
-            let frame = StageLayout.solve(state(count, speaker: 1), in: area)
+            let frame = StageLayoutSolver.solve(state(count, speaker: 1), in: area)
             let transition = StageTransition.make(from: nil, to: frame, at: seconds(10))
             #expect(transition.end == seconds(10) + seconds(0.45))
             let final = transition.sample(at: transition.end)
@@ -435,10 +435,10 @@ struct StageTransitionTests {
 
     @Test("Nhịp Cắt ngay: đứng yên ở đích ngay lập tức")
     func cutIsInstant() {
-        let first = StageTransition(resting: StageLayout.solve(state(4), in: area))
+        let first = StageTransition(resting: StageLayoutSolver.solve(state(4), in: area))
         var stage = state(4)
         stage.spotlight(.participant(2))
-        let frame = StageLayout.solve(stage, in: area)
+        let frame = StageLayoutSolver.solve(stage, in: area)
         let transition = StageTransition.make(
             from: first, to: frame, at: seconds(1), timing: StageTiming(pace: .cut))
         #expect(transition.end == seconds(1))
@@ -449,10 +449,10 @@ struct StageTransitionTests {
     @Test("Tiêu điểm: khung được chọn lớn dần từ đúng ô của nó, đi trên cùng; bỏ tiêu điểm thì về đúng ô cũ")
     func spotlightGrowsFromItsCell() throws {
         var stage = state(9)
-        let gridFrame = StageLayout.solve(stage, in: area)
+        let gridFrame = StageLayoutSolver.solve(stage, in: area)
         let resting = StageTransition(resting: gridFrame, at: seconds(0))
         stage.spotlight(.participant(5))
-        let spotFrame = StageLayout.solve(stage, in: area)
+        let spotFrame = StageLayoutSolver.solve(stage, in: area)
         let toSpot = StageTransition.make(from: resting, to: spotFrame, at: seconds(1))
         let cell = try #require(gridFrame.target(for: .participant(5))).rect
         let atStart = try #require(toSpot.sample(at: seconds(1)).first { $0.id == .participant(5) })
@@ -462,7 +462,7 @@ struct StageTransitionTests {
         #expect(visualsProblem(middle) == nil)
 
         stage.clearSpotlight()
-        let back = StageTransition.make(from: toSpot, to: StageLayout.solve(stage, in: area), at: toSpot.end)
+        let back = StageTransition.make(from: toSpot, to: StageLayoutSolver.solve(stage, in: area), at: toSpot.end)
         let returned = try #require(back.sample(at: back.end).first { $0.id == .participant(5) })
         #expect(returned.rect.isClose(to: cell, tolerance: 1e-6))
     }
@@ -470,9 +470,9 @@ struct StageTransitionTests {
     @Test("Lướt trang: trang mới trôi vào từ bên phải, trang cũ trôi ra và mờ dần, không chồng nhau")
     func pageTurnSlides() {
         var stage = state(30)
-        let resting = StageTransition(resting: StageLayout.solve(stage, in: area))
+        let resting = StageTransition(resting: StageLayoutSolver.solve(stage, in: area))
         stage.showGridPage(1)
-        let frame = StageLayout.solve(stage, in: area)
+        let frame = StageLayoutSolver.solve(stage, in: area)
         let turn = StageTransition.make(from: resting, to: frame, at: seconds(2))
         #expect(turn.end == seconds(2.5))
         let start = turn.sample(at: seconds(2))
@@ -487,9 +487,9 @@ struct StageTransitionTests {
     @Test("Hai khung đổi chỗ cho nhau thì không trôi qua nhau mà mờ chéo tại chỗ")
     func swapCrossfades() {
         var stage = state(2)
-        let resting = StageTransition(resting: StageLayout.solve(stage, in: area))
+        let resting = StageTransition(resting: StageLayoutSolver.solve(stage, in: area))
         stage.move(.participant(2), to: 0)
-        let swap = StageTransition.make(from: resting, to: StageLayout.solve(stage, in: area), at: seconds(0))
+        let swap = StageTransition.make(from: resting, to: StageLayoutSolver.solve(stage, in: area), at: seconds(0))
         for step in 0...60 {
             let visuals = swap.sample(at: seconds(0.45 * Double(step) / 60))
             #expect(visualsProblem(visuals) == nil)
@@ -501,19 +501,20 @@ struct StageTransitionTests {
     @Test("Đang chuyển mà có lệnh mới: chuyển hướng từ đúng chỗ đang hiện, không giật")
     func retargetIsContinuous() {
         var stage = state(12)
-        let gather = StageTransition.make(from: nil, to: StageLayout.solve(stage, in: area), at: seconds(0))
+        let gather = StageTransition.make(from: nil, to: StageLayoutSolver.solve(stage, in: area), at: seconds(0))
         stage.spotlight(.participant(6))
         let midway = seconds(0.2)
         let before = gather.sample(at: midway)
-        let next = StageTransition.make(from: gather, to: StageLayout.solve(stage, in: area), at: midway)
+        let next = StageTransition.make(from: gather, to: StageLayoutSolver.solve(stage, in: area), at: midway)
         #expect(continuityProblem(before, next.sample(at: midway)) == nil)
         #expect(settledProblem(next, .standard) == nil)
     }
 
     @Test("Người nói đổi: nhấn vào 0,3 giây, nhả 0,6 giây, không dời ô")
     func emphasisTiming() throws {
-        let first = StageTransition(resting: StageLayout.solve(state(4, speaker: 1), in: area))
-        let change = StageTransition.make(from: first, to: StageLayout.solve(state(4, speaker: 2), in: area), at: .zero)
+        let first = StageTransition(resting: StageLayoutSolver.solve(state(4, speaker: 1), in: area))
+        let speakerChanged = StageLayoutSolver.solve(state(4, speaker: 2), in: area)
+        let change = StageTransition.make(from: first, to: speakerChanged, at: .zero)
         #expect(change.end == seconds(0.6))
         let early = change.sample(at: seconds(0.3))
         let newSpeaker = try #require(early.first { $0.id == .participant(2) })
@@ -537,8 +538,8 @@ struct StageTransitionTests {
     @Test("Chuyển hướng ngẫu nhiên giữa chừng: liền mạch, số hữu hạn, luôn về đúng đích")
     func randomInterruptionsStayContinuous() {
         let limit = ProcessInfo.processInfo.environment["TRINHCHIEU_FUZZ_LIMIT"].flatMap { Int($0) }
-        if let problem = StageFuzz.run(seed: 7, transitions: limit.map { max(30, $0 * 30) } ?? 300, interrupt: true)
-        {
+        let transitions = limit.map { max(30, $0 * 30) } ?? 300
+        if let problem = StageFuzz.run(seed: 7, transitions: transitions, interrupt: true) {
             Issue.record("\(problem)")
         }
     }
@@ -589,7 +590,7 @@ private enum StageFuzz {
         }
         stage.update(roster: world.roster, speaker: nil)
         var current = StageTransition.make(
-            from: nil, to: StageLayout.solve(stage, in: area, parameters: parameters), at: .zero, timing: timing,
+            from: nil, to: StageLayoutSolver.solve(stage, in: area, parameters: parameters), at: .zero, timing: timing,
             parameters: parameters)
         var now = current.end
 
@@ -611,7 +612,7 @@ private enum StageFuzz {
                 timing = StageTiming(pace: rng.pick(StagePace.allCases))
             }
             let context = "hạt giống \(seed), lần \(step)"
-            let frame = StageLayout.solve(stage, in: area, parameters: parameters)
+            let frame = StageLayoutSolver.solve(stage, in: area, parameters: parameters)
             if let problem = frameProblem(frame, parameters) {
                 return "\(context): \(problem)"
             }
