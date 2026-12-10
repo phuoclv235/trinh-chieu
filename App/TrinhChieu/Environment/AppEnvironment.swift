@@ -325,8 +325,28 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @discardableResult func send(_ command: ShowCommand) -> CommandResult? {
         let result = show?.send(command)
         audioPlayer.setMuted(show?.state.isRehearsal == true)
-        zoomAudio.setOpen(isZoomSourceLive && show?.state.isRehearsal != true)
+        updateZoomAudio()
         return result
+    }
+
+    /// Tiếng Zoom ra hội trường: "Theo hình" (Zoom trên LED), "Bật", "Tắt", chọn ở ô Zoom.
+    var zoomAudioMode: ZoomAudioMode =
+        ZoomAudioMode(rawValue: UserDefaults.standard.string(forKey: ZoomAudioMode.key) ?? "") ?? .withVideo
+    {
+        didSet {
+            UserDefaults.standard.set(zoomAudioMode.rawValue, forKey: ZoomAudioMode.key)
+            updateZoomAudio()
+        }
+    }
+
+    func updateZoomAudio() {
+        let open: Bool
+        switch zoomAudioMode {
+        case .withVideo: open = isZoomSourceLive
+        case .on: open = true
+        case .off: open = false
+        }
+        zoomAudio.setOpen(open && show?.state.isRehearsal != true)
     }
 
     /// Đổi cài đặt "Hết trang thì sang mục kế".

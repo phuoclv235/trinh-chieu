@@ -11,6 +11,25 @@ import os
 /// - Độ bền (`plans/do-ben/README.md` mục 5): tiếng tới trên hàng đợi XPC, chỉ chép vào bộ đệm vòng dưới khoá; vòng
 ///   phát của Core Audio chỉ đọc bộ đệm. Thiếu tiếng thì phát im lặng, đệm quá 0,3 giây thì bỏ phần cũ (độ trễ không
 ///   dồn). Mở bộ máy tiếng hỏng thì ghi log, thử lại ở tin sau, không ảnh hưởng hình.
+/// Khi nào tiếng Zoom ra hội trường (Phuoc 2026-12-10: "không lên hình mà vẫn lên tiếng zoom", bật tắt được).
+enum ZoomAudioMode: String, CaseIterable, Sendable {
+    /// Chỉ khi hình Zoom đang trên LED (mặc định).
+    case withVideo
+    /// Luôn có tiếng khi đang trong phòng, kể cả khi LED không có hình Zoom.
+    case on
+    case off
+
+    static let key = "zoom.audio.mode"
+
+    var title: String {
+        switch self {
+        case .withVideo: "Theo hình"
+        case .on: "Bật"
+        case .off: "Tắt"
+        }
+    }
+}
+
 final class ZoomAudioOutput: @unchecked Sendable {
     static let sampleRate: Double = 48_000
     /// Đệm trước khi bắt đầu phát (chống giật khi tin tới không đều).
