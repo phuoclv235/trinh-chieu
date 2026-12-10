@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="bo-tri.css">
-<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["q-active", "Bấm nhanh: ô đang lên"], ["q-lost", "Bấm nhanh: mất đích"], ["q-expand", "Bấm nhanh: mở rộng"], ["q-menu", "Bấm nhanh: chuột phải thẻ media"], ["q-menu-pinned", "Bấm nhanh: chuột phải ô ghim"], ["loop-dialog", "Vòng: hộp thoại tạo"], ["loop-plan", "Vòng: đang chạy"], ["loop-due", "Vòng: đã tới giờ nhóm"], ["tr-listening", "Phiên dịch: đang nghe"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"], ["editing", "Đang sửa ở cửa sổ riêng"], ["m-follow", "Media: nền theo trang"], ["m-overlay", "Media: có lớp phủ"], ["m-dest-ov", "Media: công tắc Lớp phủ"], ["m-zoom", "Media: Nguồn Zoom trên nền"], ["m-focus", "Media: nhận phím"], ["m-peek", "Media: ⌥ xem trước"], ["m-drag", "Media: kéo lên thẻ trang"], ["m-audio", "Media: nhạc đang phát"], ["m-hidden", "Media: ẩn khung"], ["m-resize", "Media: đang kéo vạch chia"], ["pv-menu", "Xem trước: chuột phải, vạch phần khuất"]];</script>
+<script>window.MOCK_STATES = [["rehearsal", "Tập dượt"], ["freeze", "Đóng băng"], ["palette", "Bảng lệnh ⌘K"], ["scripture", "Tab Kinh Thánh"], ["sg-strip", "Gợi ý câu: dải trong tab Kinh Thánh (A)"], ["sg-preview", "Gợi ý câu: bấm thẻ, đang xem trước"], ["sg-dot", "Gợi ý câu: đang ở tab khác"], ["sg-listen", "Gợi ý câu: chỉ nghe, không dịch"], ["sg-panel", "Gợi ý câu: trong khối Phiên dịch (B)"], ["warning", "Cảnh báo"], ["broadcast-off", "Cửa sổ phát tắt"], ["broadcast-small", "Cửa sổ phát nhỏ"], ["broadcast-hidden", "Hệ thống bị ẩn"], ["q-active", "Bấm nhanh: ô đang lên"], ["q-lost", "Bấm nhanh: mất đích"], ["q-expand", "Bấm nhanh: mở rộng"], ["q-menu", "Bấm nhanh: chuột phải thẻ media"], ["q-menu-pinned", "Bấm nhanh: chuột phải ô ghim"], ["loop-dialog", "Vòng: hộp thoại tạo"], ["loop-plan", "Vòng: đang chạy"], ["loop-due", "Vòng: đã tới giờ nhóm"], ["tr-listening", "Phiên dịch: đang nghe"], ["tr-holding", "Phiên dịch: giữ dòng"], ["tr-paused", "Phiên dịch: tạm dừng"], ["tr-resting", "Phiên dịch: đang hát"], ["tr-offline", "Phiên dịch: mất mạng"], ["tr-off", "Phiên dịch: tắt"], ["tr-setup", "Phiên dịch: chưa thiết lập"], ["stage-captions", "Phụ đề trên màn nhắc"], ["editing", "Đang sửa ở cửa sổ riêng"], ["m-follow", "Media: nền theo trang"], ["m-overlay", "Media: có lớp phủ"], ["m-dest-ov", "Media: công tắc Lớp phủ"], ["m-zoom", "Media: Nguồn Zoom trên nền"], ["m-focus", "Media: nhận phím"], ["m-peek", "Media: ⌥ xem trước"], ["m-drag", "Media: kéo lên thẻ trang"], ["m-audio", "Media: nhạc đang phát"], ["m-hidden", "Media: ẩn khung"], ["m-resize", "Media: đang kéo vạch chia"], ["pv-menu", "Xem trước: chuột phải, vạch phần khuất"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Dàn trang riêng của màn Trực tiếp: ba cột, cột phải cố định 320 px */
@@ -30,6 +30,31 @@
 .verse { display: grid; grid-template-columns: 22px 1fr; gap: 6px; padding: 6px var(--sp-3) 6px var(--sp-4); font-size: var(--fs-125); line-height: 1.45; border-left: 2px solid transparent; }
 .verse b { font-family: var(--font-num); font-size: var(--fs-11); color: var(--text-3); font-weight: var(--fw-medium); padding-top: 2px; }
 .verse.is-selected { background: var(--accent-soft); border-left-color: var(--accent); }
+/* TA.1 Gợi ý câu: chỉ ở màn điều khiển, không bao giờ tự lên màn */
+.tabs button .tab-dot { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: 2px; }
+.sg { flex: none; padding: var(--sp-2) var(--sp-3) var(--sp-2); border-bottom: 1px solid var(--line); }
+.sg__head { display: flex; align-items: center; gap: 6px; height: 22px; font-size: var(--fs-12); color: var(--text-2); }
+.sg__head b { font-weight: var(--fw-semibold); color: var(--text); }
+.sg__head .sg__src { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); }
+.sg__list { display: grid; gap: 4px; margin-top: 4px; max-height: 196px; overflow: auto; scrollbar-width: thin; }
+@media (max-height: 900px) { .sg__list { max-height: 104px; } }
+.sg-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 6px; padding: 5px 4px 5px 8px; border-radius: var(--r-lg); border: 1px solid var(--line); border-left: 2px solid var(--line-strong); background: var(--bg-raised); cursor: default; user-select: none; }
+.sg-card:hover { border-color: var(--line-strong); }
+.sg-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sg-card.is-picked { background: var(--accent-soft); border-color: var(--accent); border-left-color: var(--accent); }
+.sg-card.is-likely { border-left-style: dashed; }
+.sg-card.is-likely .sg-card__ref, .sg-card.is-likely .sg-card__text { color: var(--text-2); }
+.sg-card__ref { font-size: var(--fs-13); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sg-card__kind { margin-left: 6px; font-family: var(--font-ui); font-size: var(--fs-11); font-weight: var(--fw-regular); color: var(--text-3); }
+.sg-card__text { grid-column: 1 / -1; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg-card__end { display: flex; align-items: center; gap: 2px; font: var(--fs-11) var(--font-num); color: var(--text-3); }
+.sg-card .ibtn { width: 20px; height: 20px; }
+.sg__hint { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--fs-12); color: var(--text-2); }
+.sg__hint .kbd { margin: 0; }
+.sg__empty { margin: 2px 0 0; font-size: var(--fs-12); color: var(--text-3); }
+.tr .sg { padding: var(--sp-2) 0 0; border-bottom: 0; }
+.sg-listen { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); }
+.sg-listen span:first-child { flex: 1; }
 .plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); }
 .plan-head h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-bold); letter-spacing: -0.01em; }
 .plan-head p { margin: 2px 0 0; font: var(--fs-11) var(--font-num); color: var(--text-3); }
@@ -214,6 +239,7 @@
           <button data-tab="themes">Mẫu</button>
         </nav>
         <div class="lib-search" id="lib-search"></div>
+        <div id="sg-host"></div>
         <div class="panel__body"><div class="list" id="lib"></div></div>
       </section>
     </aside>
@@ -463,20 +489,86 @@
   }
 
   // ---------- Thư viện thu gọn (thẻ Media chỉ hiện khi khung Media đang ẩn: một thứ một chỗ) ----------
-  function renderLib(tab) {
+  function renderLib(tab, pick) {
     document.querySelectorAll("#lib-tabs button").forEach((b) => b.classList.toggle("is-selected", b.dataset.tab === tab));
     const editing = root.getAttribute("data-state") === "editing";
     if (tab === "scripture") {
-      $("#lib-search").innerHTML = `<div class="search"><svg class="i"><use href="#i-book"/></svg><input value="Giăng 3:16" aria-label="Địa chỉ câu"></div>` +
+      $("#lib-search").innerHTML = `<div class="search"><svg class="i"><use href="#i-book"/></svg><input value="${esc(pick ? pick.ref : "Giăng 3:16")}" aria-label="Địa chỉ câu"></div>` +
         `<select class="select" aria-label="Bản dịch"><option>Truyền Thống 1925</option><option>Hiệu Đính 2010 (bạn tự nhập)</option></select>`;
-      $("#lib").innerHTML = D.scripture.verses.map(([n, t]) => `<div class="verse${n === 16 ? " is-selected" : ""}"><b>${n}</b><span>${esc(t)}</span></div>`).join("");
+      const rows = pick && pick.ch !== "Giăng 3" ? [[pick.v, pick.text]] : D.scripture.verses, sel = pick ? pick.v : 16;
+      $("#lib").innerHTML = rows.map(([n, t]) => `<div class="verse${n === sel ? " is-selected" : ""}"><b>${n}</b><span>${esc(t)}</span></div>`).join("");
     } else {
       $("#lib-search").innerHTML = `<div class="search"><svg class="i"><use href="#i-search"/></svg><input placeholder="Tìm không cần dấu" aria-label="Tìm trong thư viện"><span class="kbd">⌘F</span></div>`;
       $("#lib").innerHTML = D.songs.slice(0, 9).map((s, i) => `<div class="row lib-row${i === 2 ? " is-selected" : ""}" tabindex="0" title="Bấm đúp để thêm vào chương trình"><span class="row__time">${s.no ?? "–"}</span>` +
         `<span class="row__main"><span class="row__title">${editing && i === 2 ? EDIT_DOT : ""}${esc(s.title)}</span><span class="row__sub">${editing && i === 2 ? DRAFT_PILL : ""}${esc(s.author)}</span></span></div>`).join("");
     }
+    renderSg();
   }
   $("#lib-tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) renderLib(b.dataset.tab); });
+
+  // ---------- Gợi ý câu Kinh Thánh (TA.1, mẫu PR 2) ----------
+  // Gợi ý chỉ ở màn điều khiển. Bấm thẻ: xem trước trong tab Kinh Thánh, LED không đổi. ↩ hoặc bấm đúp: lên màn.
+  // Không có hẹn giờ nào tự lên màn. Mới nhất ở trên, tối đa 4 thẻ.
+  const V = Object.fromEntries(D.scripture.verses);
+  const SG_FRESH = () => [
+    { ref: "Giăng 3:17", ch: "Giăng 3", v: 17, kind: "Nói tiếp", why: "Nói tiếp từ Giăng 3:16: nghe được \u201ccâu mười bảy\u201d", age: "4 giây", text: V[17] },
+    { ref: "Giăng 3:16", ch: "Giăng 3", v: 16, kind: "Nghe địa chỉ", why: "Nghe được \u201csách Giăng đoạn ba câu mười sáu\u201d", age: "21 giây", text: V[16] },
+    { ref: "Thi-thiên 23:1-3", ch: "Thi-thiên 23", v: 1, kind: "Chưa chắc", why: "Nghe đọc nguyên văn, có thể là câu này nhưng chưa chắc", likely: true, age: "1 phút", text: "Đức Giê-hô-va là Đấng chăn giữ tôi: tôi sẽ chẳng thiếu thốn gì." },
+  ];
+  let sgMode = null, sgCards = [], sgPicked = -1, sgListenOnly = false;
+  function sgHTML() {
+    const src = sgListenOnly ? "Chỉ nghe, không dịch" : "Nghe từ Phiên dịch";
+    const cards = sgCards.map((c, i) => `<div class="sg-card${c.likely ? " is-likely" : ""}${i === sgPicked ? " is-picked" : ""}" tabindex="0" role="option" aria-selected="${i === sgPicked}" data-sg="${i}" title="${esc(c.why)}. Bấm để xem trước, bấm đúp để lên màn">` +
+      `<span class="truncate"><span class="sg-card__ref">${esc(c.ref)}</span><span class="sg-card__kind">${esc(c.kind)}</span></span>` +
+      `<span class="sg-card__end">${c.age}<button class="ibtn" data-sg-x="${i}" aria-label="Bỏ gợi ý ${esc(c.ref)}" data-tip="Bỏ, không gợi ý lại câu này trong 10 phút" data-tip-pos="left" data-icon="x"></button></span>` +
+      `<span class="sg-card__text">${esc(c.text)}</span></div>`).join("");
+    const hint = sgPicked >= 0 ? `<p class="sg__hint" title="Bấm thẻ chỉ xem trước, màn LED chưa đổi. ↩ hoặc bấm đúp để lên màn">Xem trước, LED chưa đổi<span style="flex:1"></span><span class="kbd">↩</span>Lên màn</p>` : "";
+    return `<section class="sg" aria-label="Gợi ý câu"><div class="sg__head"><b>Gợi ý câu</b><span class="sg__src" title="${src}">${src}</span>` +
+      `<span class="kbd" data-tip="Mở gợi ý mới nhất, bấm lần nữa để lên màn" data-tip-pos="left">⌥G</span></div>` +
+      (sgCards.length ? `<div class="sg__list" role="listbox" aria-label="Các câu vừa nghe được">${cards}</div>${hint}` : `<p class="sg__empty">Chưa nghe được câu nào. Gợi ý không tự lên màn.</p>`) + `</section>`;
+  }
+  function renderSg() {
+    const tab = document.querySelector("#lib-tabs .is-selected")?.dataset.tab;
+    $("#sg-host").innerHTML = sgMode === "a" && tab === "scripture" ? sgHTML() : "";
+    const sb = document.querySelector('#lib-tabs [data-tab="scripture"]');
+    sb.querySelector(".tab-dot")?.remove();
+    if (sgMode === "a" && tab !== "scripture" && sgCards.length) sb.insertAdjacentHTML("beforeend", `<i class="tab-dot" role="img" aria-label="${sgCards.length} gợi ý câu mới"></i>`);
+    if (sgMode === "b") { $("#tr-host .tr .sg")?.remove(); $("#tr-host .tr__lines")?.insertAdjacentHTML("afterend", sgHTML()); }
+    TC.fill($("#sg-host")); TC.fill($("#tr-host"));
+  }
+  function sgPreview(i) {
+    sgPicked = i;
+    const c = sgCards[i];
+    if (sgMode === "a" || sgMode === "b") renderLib("scripture", c);
+    renderSg();
+  }
+  function sgGoLive(i) {
+    const c = sgCards[i];
+    if (!c) return;
+    sgCards.splice(i, 1); sgPicked = -1;
+    toast(`${c.ref} đã lên màn (mẫu)`);
+    renderSg();
+  }
+  function sgDismiss(i) {
+    const c = sgCards.splice(i, 1)[0];
+    if (sgPicked === i) sgPicked = -1; else if (sgPicked > i) sgPicked--;
+    toast(`Đã bỏ gợi ý ${c.ref}. Hệ thống không gợi ý lại câu này trong 10 phút`);
+    renderSg();
+  }
+  function sgClick(e) {
+    const x = e.target.closest("[data-sg-x]");
+    if (x) { e.stopPropagation(); sgDismiss(+x.dataset.sgX); return; }
+    const c = e.target.closest("[data-sg]");
+    if (c) sgPreview(+c.dataset.sg);
+  }
+  function sgDbl(e) { const c = e.target.closest("[data-sg]"); if (c && !e.target.closest("[data-sg-x]")) sgGoLive(+c.dataset.sg); }
+  $("#sg-host").addEventListener("click", sgClick); $("#sg-host").addEventListener("dblclick", sgDbl);
+  $("#tr-host").addEventListener("click", sgClick); $("#tr-host").addEventListener("dblclick", sgDbl);
+  document.addEventListener("keydown", (e) => {
+    if (!sgMode || !sgCards.length) return;
+    if (e.altKey && e.code === "KeyG") { e.preventDefault(); e.stopImmediatePropagation(); if (sgPicked === 0) sgGoLive(0); else { if (sgMode === "a") renderLib("scripture"); sgPreview(0); } return; }
+    if (e.key === "Enter" && sgPicked >= 0 && $("#palette").hidden && !TC.isTyping(e)) { e.preventDefault(); e.stopImmediatePropagation(); sgGoLive(sgPicked); }
+  }, true);
 
   // ---------- Hình ----------
   function artHTML(m) {
@@ -808,7 +900,28 @@
   // ---------- Phiên dịch (TP.1m) ----------
   const C = D.captions;
   let trState = "listening", programCaption = true;
-  function renderTr() { $("#tr-host").innerHTML = TC_TR.panel(trState, { qr: false }); TC.fill($("#tr-host")); renderCaption(); }
+  function renderTr() {
+    $("#tr-host").innerHTML = TC_TR.panel(trState, { qr: false });
+    // TA.1: công tắc "Chỉ nghe để gợi ý câu" khi phiên dịch tắt (Phuoc chọn 2026-12-10)
+    const off = $("#tr-host .tr__note");
+    if (trState === "off" && off) {
+      if (sgListenOnly) {
+        off.textContent = "Phiên dịch tắt. Hệ thống vẫn nghe và gửi tiếng đi để nhận ra câu Kinh Thánh, không dịch, không có phụ đề.";
+        $("#tr-host .tr__status .lamp").className = "lamp is-ok";
+        $("#tr-host .tr__status-text").textContent = "Chỉ nghe để gợi ý";
+        document.querySelectorAll("#tr-host .tr__send").forEach((n) => {
+          const tip = "Tiếng đang được gửi lên dịch vụ nhận dạng";
+          n.classList.add("is-on"); n.title = tip; n.setAttribute("aria-label", tip);
+          n.querySelector(".lamp").className = "lamp is-on";
+          const t = n.querySelector("span"); if (t) t.textContent = "Đang gửi";
+        });
+      }
+      off.insertAdjacentHTML("afterend", `<label class="sg-listen"><span>Chỉ nghe để gợi ý câu</span><span class="switch"><input type="checkbox" id="sg-listen" ${sgListenOnly ? "checked" : ""} aria-label="Chỉ nghe để gợi ý câu Kinh Thánh khi phiên dịch tắt"><span></span></span></label>`);
+      $("#sg-listen").onchange = (e) => { sgListenOnly = e.target.checked; renderTr(); renderSg(); };
+    }
+    TC.fill($("#tr-host")); renderCaption();
+    if (sgMode === "b") renderSg();
+  }
   function renderCaption() {
     const fr = document.querySelector("#pv-main .slide-render");
     fr.querySelector(".cap")?.remove();
@@ -880,10 +993,13 @@
     if (st === "m-drag") S.drag = true;
     if (st === "m-audio") { S.audio = "a1"; S.queue = ["a2"]; S.filter = "audio"; }
     setMediaHidden(st === "m-hidden");
-    renderLib(st === "scripture" ? "scripture" : st === "m-hidden" ? "media" : "songs");
+    sgMode = st === "sg-panel" ? "b" : st.startsWith("sg-") ? "a" : null;
+    sgCards = sgMode ? SG_FRESH() : []; sgPicked = -1; sgListenOnly = st === "sg-listen";
+    renderLib(st === "scripture" || st === "sg-strip" || st === "sg-preview" || st === "sg-listen" ? "scripture" : st === "m-hidden" ? "media" : "songs");
+    if (st === "sg-preview") sgPreview(0);
     if (st === "m-hidden") $("#lib").innerHTML = D.media.filter((m) => m.kind !== "audio").slice(0, 9).map((m) => `<div class="row lib-row" tabindex="0"><span class="row__icon" data-icon="${{ image: "photo", video: "film", input: "cam" }[m.kind]}"></span><span class="row__main"><span class="row__title">${esc(m.name)}</span><span class="row__sub">${m.dur || (m.kind === "input" ? "Nguồn vào" : "Ảnh")}</span></span></div>`).join("");
     renderPlan();
-    trState = st.startsWith("tr-") ? st.slice(3) : "listening";
+    trState = st.startsWith("tr-") ? st.slice(3) : st === "sg-listen" ? "off" : "listening";
     renderTr(); render(); renderMedia();
     TC.fill();
     document.querySelectorAll(".vsplit.is-dragging").forEach((h) => h.classList.remove("is-dragging"));
