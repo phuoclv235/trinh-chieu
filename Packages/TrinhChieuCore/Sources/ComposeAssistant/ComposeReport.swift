@@ -5,7 +5,7 @@ import Importers
 /// Bản nháp viết thành chữ ổn định, cho công cụ `compose-draft` và tệp mong đợi của test (TA.2 mục 4.6).
 public enum ComposeReport {
     /// Văn bản dựng lại bằng `LyricsText.render`, dòng `---`, mỗi cảnh báo một dòng JSON (khoá sắp xếp), thứ tự hát gợi
-    /// ý nếu có, rồi dòng độ tin.
+    /// ý nếu có, các trang AI đã sửa (bản nháp của lớp AI), rồi dòng độ tin.
     public static func lyrics(_ draft: LyricsDraft) -> String {
         let presentation = draft.lyrics.makePresentation(fallbackTitle: "Bài hát", now: Date(timeIntervalSince1970: 0))
         var lines = [LyricsText.render(presentation) + "---"]
@@ -16,6 +16,13 @@ public enum ComposeReport {
                     ? LyricsText.labelName(draft.lyrics.sections[index].label) : nil
             }
             lines.append("Thứ tự gợi ý: " + names.joined(separator: ", "))
+        }
+        if draft.origin == .ai {
+            let changed = draft.aiChangedPages.compactMap { page -> String? in
+                guard draft.lyrics.sections.indices.contains(page.section) else { return nil }
+                return "\(LyricsText.labelName(draft.lyrics.sections[page.section].label)) trang \(page.page + 1)"
+            }
+            lines.append("AI đã sửa: " + (changed.isEmpty ? "không trang nào" : changed.joined(separator: ", ")))
         }
         lines.append("Song ngữ: \(draft.isBilingual ? "có" : "không"); độ tin: \(draft.confidence.rawValue)")
         return lines.joined(separator: "\n") + "\n"

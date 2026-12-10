@@ -1,7 +1,7 @@
 // compose-draft: chạy trợ lý soạn (TA.2) trên một tệp văn bản, in bản nháp ra stdout.
 //
 //   swift run --package-path Packages/TrinhChieuCore compose-draft lyrics <tệp.txt> [--max-lines 4] [--max-chars 36]
-//       [--expect <tệp>]
+//       [--english <tệp.txt>] [--ai-fixture <tra-loi.json>] [--expect <tệp>]
 //   swift run --package-path Packages/TrinhChieuCore compose-draft plan <tệp.txt> --songs <danh-muc.json>
 //       [--bounds <gioi-han.json>] [--today 2026-12-10] [--hymnal <tên>] [--expect <tệp>]
 //
@@ -9,15 +9,21 @@
 // thoát mã 2. `--expect`: so stdout với tệp mong đợi, khác thì in chỗ khác đầu tiên và thoát mã 1. Stderr in thời gian
 // chạy. `--songs` là mảng JSON các `SongCatalog.Entry`; `--bounds` là bảng mã OSIS tới số câu mỗi chương.
 // `--repeat <n>`: soạn n lần (không tính đọc tệp, dựng danh mục), in trung vị và lần lâu nhất ra stderr, để đo.
+// `--ai-fixture`: chạy lớp "Sắp song ngữ bằng AI" (TA.2 mục 8) với trả lời API ghi sẵn (thân JSON của trả lời Messages),
+// không gọi mạng; `--english` là ô lời Anh riêng. In bản nháp AI và chi phí, hoặc câu lỗi khi trả lời bị bỏ.
 
 import ComposeAssistant
 import Foundation
 import Importers
 import LiveCaption
 
+#if canImport(FoundationNetworking)
+    import FoundationNetworking
+#endif
+
 let usage = """
     Cách dùng: compose-draft lyrics <tệp.txt> [--max-lines 4] [--max-chars 36] [--expect <tệp>]
-                             [--repeat <n>]
+                             [--repeat <n>] [--english <tệp.txt>] [--ai-fixture <tra-loi.json>]
                compose-draft plan <tệp.txt> --songs <danh-muc.json> [--bounds <gioi-han.json>]
                              [--today yyyy-MM-dd] [--hymnal <tên>] [--expect <tệp>] [--repeat <n>]
     """
@@ -97,7 +103,33 @@ case "lyrics":
         settings.maxCharactersPerLine = number
     }
     let text = readText(input)
-    output = measured { ComposeReport.lyrics(LyricsComposer.compose(text, options: settings)) }
+    if let fixturePath = options["ai-fixture"] {
+        output = await arrangeWithFixture(text, english: options["english"].map(readText) ?? "", reply: fixturePath)
+    } else {
+        output = measured { ComposeReport.lyrics(LyricsComposer.compose(text, options: settings)) }
+    }
+
+    /// Bản nháp theo luật, rồi lớp AI với trả lời ghi sẵn.
+    func arrangeWithFixture(_ text: String, english: String, reply path: String) async -> String {
+        let pasted = english.isEmpty ? text : text + "\n\n//\n\n" + english
+        let rules = LyricsComposer.compose(pasted, options: settings)
+        let source =
+            english.isEmpty
+            ? BilingualSource(draft: rules) : BilingualSource(vietnamese: text, english: english, options: settings)
+        let arranger = BilingualArranger(
+            transport: FixtureTransport(body: readFile(path)), secrets: StaticSecrets(["anthropic": "ghi-san"]))
+        do {
+            let result = try await arranger.arrange(source, rules: rules, options: settings)
+            let usage = result.usage
+            let cost = String(format: "%.4f", usage.costUSD)
+            return ComposeReport.lyrics(result.draft)
+                + "Chi phí: \(usage.inputTokens) token vào, \(usage.outputTokens) token ra, khoảng \(cost) USD\n"
+        } catch let error as BilingualArrangerError {
+            return "AI: \(error.message) [\(error)]\n"
+        } catch {
+            return "AI: lỗi khác [\(error)]\n"
+        }
+    }
 case "plan":
     guard let songsPath = options["songs"] else { fail("Thiếu --songs <danh-muc.json>.\n\n\(usage)", code: 64) }
     guard let entries = try? JSONDecoder().decode([SongCatalog.Entry].self, from: readFile(songsPath)) else {
@@ -133,4 +165,13 @@ if let expectPath = options["expect"] {
     let actual = line < actualLines.count ? actualLines[line] : "(hết)"
     let wanted = line < expectedLines.count ? expectedLines[line] : "(hết)"
     fail("Khác tệp mong đợi ở dòng \(line + 1):\n  có:      \(actual)\n  mong đợi: \(wanted)", code: 1)
+}
+
+/// Trả lời ghi sẵn cho `--ai-fixture`: mọi yêu cầu nhận cùng một thân, mã 200.
+struct FixtureTransport: HTTPTransport {
+    let body: Data
+
+    func send(_ request: URLRequest) async throws -> HTTPResponse {
+        HTTPResponse(status: 200, body: body)
+    }
 }

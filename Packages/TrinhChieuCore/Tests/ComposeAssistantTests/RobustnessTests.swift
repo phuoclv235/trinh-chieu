@@ -71,8 +71,9 @@ struct RobustnessTests {
         }
     }
 
-    /// Lời gọi mạng 0, không ghi vào thư viện, không đồng hồ hay số ngẫu nhiên ẩn (mục 9, 11).
-    @Test("Mã nguồn ComposeAssistant không gọi mạng, không nhập LibraryStore, không đọc giờ hay số ngẫu nhiên")
+    /// Lời gọi mạng 0 ngoài lớp AI, không ghi vào thư viện, không đồng hồ hay số ngẫu nhiên ẩn (mục 8, 9, 11). Lớp AI
+    /// (PR 4) chỉ ở `BilingualArranger.swift` và chỉ gửi qua `HTTPTransport` truyền vào (không tự tạo phiên mạng).
+    @Test("Mã nguồn ComposeAssistant chỉ chạm mạng ở lớp AI, không nhập LibraryStore, không đọc giờ hay số ngẫu nhiên")
     func sourceHasNoSideEffects() throws {
         let sources = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -83,7 +84,8 @@ struct RobustnessTests {
         let forbidden = ["URLSession", "FoundationNetworking", "import LibraryStore", "Date()", ".random("]
         for file in files {
             let text = try String(contentsOf: file, encoding: .utf8)
-            for word in forbidden {
+            let isNetworkLayer = file.lastPathComponent == "BilingualArranger.swift"
+            for word in forbidden where !(isNetworkLayer && word == "FoundationNetworking") {
                 #expect(!text.contains(word), "\(file.lastPathComponent) chứa \(word)")
             }
         }

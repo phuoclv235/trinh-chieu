@@ -38,6 +38,26 @@ public struct LyricsDraft: Sendable, Hashable {
         case good, needsReview
     }
 
+    /// Ai dựng bản nháp: luật trên máy, hay lớp AI (PR 4, `BilingualArranger`).
+    public enum Origin: String, Sendable, Codable {
+        case rules, ai
+    }
+
+    /// Một trang: chỉ số đoạn trong `lyrics.sections` và chỉ số trang trong đoạn.
+    public struct PageRef: Sendable, Hashable, Codable, Comparable {
+        public var section: Int
+        public var page: Int
+
+        public init(section: Int, page: Int) {
+            self.section = section
+            self.page = page
+        }
+
+        public static func < (lhs: PageRef, rhs: PageRef) -> Bool {
+            (lhs.section, lhs.page) < (rhs.section, rhs.page)
+        }
+    }
+
     public struct Stats: Sendable, Hashable, Codable {
         public var sourceLines = 0
         public var sections = 0
@@ -59,10 +79,14 @@ public struct LyricsDraft: Sendable, Hashable {
     public var stats: Stats
     /// `needsReview` là cổng của lớp AI (PR 4).
     public var confidence: Confidence
+    public var origin: Origin
+    /// Trang AI đã đổi so với bản theo luật (nhãn "AI đã sửa"), tăng dần; rỗng với bản theo luật.
+    public var aiChangedPages: [PageRef]
 
     public init(
         lyrics: ParsedLyrics = ParsedLyrics(), suggestedOrder: [Int]? = nil, isBilingual: Bool = false,
-        issues: [ComposeIssue] = [], stats: Stats = Stats(), confidence: Confidence = .good
+        issues: [ComposeIssue] = [], stats: Stats = Stats(), confidence: Confidence = .good, origin: Origin = .rules,
+        aiChangedPages: [PageRef] = []
     ) {
         self.lyrics = lyrics
         self.suggestedOrder = suggestedOrder
@@ -70,6 +94,8 @@ public struct LyricsDraft: Sendable, Hashable {
         self.issues = issues
         self.stats = stats
         self.confidence = confidence
+        self.origin = origin
+        self.aiChangedPages = aiChangedPages
     }
 
     /// Không có đoạn nào.

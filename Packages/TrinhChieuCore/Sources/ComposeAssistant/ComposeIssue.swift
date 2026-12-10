@@ -22,6 +22,8 @@ public struct ComposeIssue: Sendable, Hashable, Codable {
         case empty, truncated, lineCut, junkRemoved, chordsRemoved, repeatMarkRemoved
         case longLineBroken, pageOverBudget, noSections, translationMismatch, unknownOrderName
         case songUncertain, songUnmatched, scriptureUnmatched, scriptureAmbiguous, timeUnreadable, unknownLine
+        /// Lớp AI (PR 4) đã sắp lại bản nháp.
+        case aiArranged
     }
 
     public var code: Code

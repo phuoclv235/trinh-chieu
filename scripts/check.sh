@@ -118,6 +118,11 @@ compose_sample() {
     "$bin" plan "$file" --songs "$fixtures/chuong-trinh/danh-muc.json" --bounds "$fixtures/chuong-trinh/gioi-han.json" \
       --today 2026-12-10 --expect "${file%.txt}.mong-doi" >/dev/null || failed_sample=1
   done
+  # TA.2 PR 4: lớp "Sắp song ngữ bằng AI" với trả lời API ghi sẵn (không gọi mạng): trả lời tốt và trả lời lặp từ.
+  for file in "$fixtures"/ai/tra-loi-*.json; do
+    "$bin" lyrics "$fixtures/ai/bai-mau-vi.txt" --english "$fixtures/ai/bai-mau-en.txt" --ai-fixture "$file" \
+      --expect "${file%.json}.mong-doi" >/dev/null || failed_sample=1
+  done
   local scratch status
   scratch=$(mktemp -d)
   : >"$scratch/rong.txt"
