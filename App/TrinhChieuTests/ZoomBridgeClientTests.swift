@@ -1,0 +1,315 @@
+import CoreModel
+import Foundation
+import Testing
+
+@testable import TrinhChieu
+
+/// Cầu nối Zoom phía Hệ thống (TZ.7): cầu nối giả qua XPC ẩn danh, thử vào phòng, sập, treo, tin hỏng, thiếu thành phần.
+@MainActor
+@Suite("Cầu nối Zoom", .serialized)
+struct ZoomBridgeClientTests {
+    static let fastTiming = ZoomBridgeClient.Timing(
+        pingInterval: .milliseconds(50), hangTimeout: .milliseconds(300), openTimeout: .seconds(2),
+        joinTimeout: .seconds(1), restartScale: 0.02)
+
+    @Test("Vào phòng: nhận trạng thái, danh sách người dự, tiêu điểm")
+    func joins() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        client.join(meeting: "921 7281 6505", passcode: "776687")
+        try await until { client.status == .receiving }
+        #expect(client.roster.participants.map(\.displayName) == ["Mục sư Phước", "Oneway Studio"])
+        #expect(client.roster.participants.first?.isHost == true)
+        #expect(client.roster.shares == [ZoomShareSource(id: 9, ownerID: 1)])
+        #expect(client.spotlight == [1])
+        let commands = fake.commands.map(\.cmd)
+        #expect(commands == ["configure", "join"])
+        #expect(fake.commands.last?.passcode == "776687")
+        #expect(fake.commands.first?.name == "Oneway Studio")
+    }
+
+    @Test("Cầu nối sập: tự mở lại và vào lại phòng")
+    func restartsAfterCrash() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        fake.crash()
+        try await until { fake.opens == 2 }
+        try await until { client.status == .receiving }
+        #expect(fake.commands.filter { $0.cmd == "join" }.count == 2)
+    }
+
+    @Test("Sập quá 3 lần trong 60 giây: dừng, báo lỗi")
+    func givesUp() async throws {
+        let fake = FakeBridge()
+        fake.crashOnOpen = true
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until(timeout: .seconds(5)) { client.status == .failed(.bridgeCrashedRepeatedly) }
+        #expect(fake.opens == 4)
+    }
+
+    @Test("Cầu nối treo (không trả lời ping): coi như sập, mở lại")
+    func hangIsCrash() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        fake.hangPings = true
+        try await until { fake.opens == 2 }
+        fake.hangPings = false
+        try await until { client.status == .receiving }
+    }
+
+    @Test("Tin hỏng từ cầu nối: bỏ qua, không đổi trạng thái")
+    func ignoresGarbage() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        fake.emit(Data("không phải JSON".utf8))
+        fake.emit(Data("{\"ev\":42}".utf8))
+        fake.emit(Data("{\"ev\":\"status\",\"state\":\"lạ\"}".utf8))
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(client.status == .receiving)
+        #expect(client.roster.participants.count == 2)
+    }
+
+    @Test("Thiếu thành phần: báo lỗi thiếu, không mở lại")
+    func kitMissing() async throws {
+        let fake = FakeBridge()
+        fake.openEvent = .status("failed", failure: "kitMissing")
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .failed(.bridgeMissing) }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(fake.opens == 1)
+        #expect(fake.commands.isEmpty)
+    }
+
+    @Test("Sai mật khẩu: báo lỗi, không vào lại; lệnh vào phòng sau đó vẫn chạy")
+    func wrongPasscode() async throws {
+        let fake = FakeBridge()
+        fake.joinReply = [.status("joining"), .status("failed", failure: "wrongPasscode", code: 4)]
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "sai")
+        try await until { client.status == .failed(.wrongPasscode) }
+        fake.crash()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(client.status == .failed(.wrongPasscode))
+        fake.joinReply = nil
+        client.join(meeting: "1", passcode: "đúng")
+        try await until { client.status == .receiving }
+    }
+
+    @Test("Vào phòng quá hạn: báo quá hạn")
+    func timesOut() async throws {
+        let fake = FakeBridge()
+        fake.joinReply = [.status("joining")]
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until(timeout: .seconds(3)) { client.status == .failed(.timedOut) }
+        #expect(fake.commands.last?.cmd == "leave")
+    }
+
+    @Test("Phòng kết thúc: báo kết thúc, không vào lại")
+    func meetingEnds() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        fake.emit(ZoomBridgeWire.Event.status("ended").encoded())
+        try await until { client.status == .meetingEnded }
+        #expect(client.roster == .empty)
+        fake.crash()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(fake.opens == 1)
+    }
+
+    @Test("Chưa có khoá Zoom: báo chưa cài đặt, không mở cầu nối")
+    func notConfigured() async throws {
+        let fake = FakeBridge()
+        let client = ZoomBridgeClient(timing: Self.fastTiming, makeConnection: fake.connect) { nil }
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .notConfigured }
+        #expect(fake.opens == 0)
+    }
+
+    @Test("Rời phòng: gửi lệnh rời, về nghỉ")
+    func leaves() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        client.leave()
+        #expect(client.status == .idle)
+        try await until { fake.commands.last?.cmd == "leave" }
+    }
+
+    @Test("Mã lỗi cầu nối đổi đúng trạng thái")
+    func failureMapping() {
+        #expect(ZoomBridgeClient.status(forFailure: "invalidCredentials", code: 7) == .failed(.invalidCredentials))
+        #expect(ZoomBridgeClient.status(forFailure: "meetingNotFound", code: 8) == .failed(.meetingNotFound))
+        #expect(ZoomBridgeClient.status(forFailure: "kitInvalid", code: nil) == .failed(.bridgeMissing))
+        #expect(ZoomBridgeClient.status(forFailure: "sdkOutdated", code: 6) == .sdkOutdated)
+        #expect(ZoomBridgeClient.status(forFailure: nil, code: 3) == .failed(.sdk(code: 3)))
+    }
+
+    @Test("Mã JWT: đúng dạng HS256, hạn 2 giờ, chữ ký kiểm lại được")
+    func jwt() throws {
+        let token = ZoomJWT.make(clientID: "abc", clientSecret: "bí mật", now: Date(timeIntervalSince1970: 1_000_000))
+        let parts = token.split(separator: ".").map(String.init)
+        #expect(parts.count == 3)
+        let payload = try #require(Data(base64URL: parts[1]))
+        let json = try #require(try JSONSerialization.jsonObject(with: payload) as? [String: Any])
+        #expect(json["appKey"] as? String == "abc")
+        #expect(json["iat"] as? Int == 1_000_000 - 30)
+        #expect(json["exp"] as? Int == 1_000_000 - 30 + 7200)
+        #expect(
+            token == ZoomJWT.make(clientID: "abc", clientSecret: "bí mật", now: Date(timeIntervalSince1970: 1_000_000)))
+        #expect(
+            token != ZoomJWT.make(clientID: "abc", clientSecret: "khác", now: Date(timeIntervalSince1970: 1_000_000)))
+        #expect(!token.contains("=") && !token.contains("+") && !token.contains("/"))
+    }
+
+    private func until(
+        timeout: Duration = .seconds(2), _ condition: @MainActor () -> Bool,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) async throws {
+        let deadline = ContinuousClock.now + timeout
+        while !condition() {
+            if ContinuousClock.now > deadline {
+                Issue.record("Hết giờ chờ", sourceLocation: sourceLocation)
+                return
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+}
+
+extension Data {
+    fileprivate init?(base64URL text: String) {
+        var base = text.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        base += String(repeating: "=", count: (4 - base.count % 4) % 4)
+        self.init(base64Encoded: base)
+    }
+}
+
+/// Cầu nối giả: dịch vụ XPC ẩn danh trong cùng tiến trình.
+@MainActor
+private final class FakeBridge {
+    var openEvent = ZoomBridgeWire.Event.status("loaded")
+    /// Sự kiện trả cho lệnh `join`; `nil` là vào phòng trơn tru.
+    var joinReply: [ZoomBridgeWire.Event]?
+    var crashOnOpen = false
+    var hangPings: Bool {
+        get { service.hangPings.value }
+        set { service.hangPings.value = newValue }
+    }
+    private(set) var opens = 0
+    private(set) var commands: [ZoomBridgeWire.Command] = []
+
+    private let listener = NSXPCListener.anonymous()
+    private let service = FakeService()
+
+    init() {
+        service.owner = self
+        listener.delegate = service
+        listener.resume()
+    }
+
+    func makeClient() -> ZoomBridgeClient {
+        ZoomBridgeClient(timing: ZoomBridgeClientTests.fastTiming, makeConnection: connect) { "jwt-thu" }
+    }
+
+    func connect() -> NSXPCConnection {
+        NSXPCConnection(listenerEndpoint: listener.endpoint)
+    }
+
+    func crash() {
+        service.connection?.invalidate()
+        service.connection = nil
+    }
+
+    func emit(_ data: Data) {
+        (service.connection?.remoteObjectProxy as? ZoomBridgeEventsXPC)?.receive(data)
+    }
+
+    fileprivate func opened() -> ZoomBridgeWire.Event? {
+        opens += 1
+        if crashOnOpen {
+            crash()
+            return nil
+        }
+        return openEvent
+    }
+
+    fileprivate func received(_ command: ZoomBridgeWire.Command) {
+        commands.append(command)
+        guard command.cmd == "join" else { return }
+        let replies =
+            joinReply ?? [
+                .status("joining"),
+                ZoomBridgeWire.Event(
+                    ev: "roster",
+                    participants: [
+                        .init(id: 1, name: "Mục sư Phước", video: true, talking: false, host: true, me: false),
+                        .init(id: 2, name: "Oneway Studio", video: false, talking: false, host: false, me: true),
+                    ],
+                    shares: [.init(id: 9, owner: 1)]),
+                ZoomBridgeWire.Event(ev: "spotlight", ids: [1]),
+                .status("needsPermission"),
+                .status("receiving"),
+            ]
+        for event in replies { emit(event.encoded()) }
+    }
+}
+
+private final class FakeService: NSObject, NSXPCListenerDelegate, ZoomBridgeServiceXPC, @unchecked Sendable {
+    weak var owner: FakeBridge?
+    private let lock = NSLock()
+    private var current: NSXPCConnection?
+    var connection: NSXPCConnection? {
+        get { lock.withLock { current } }
+        set { lock.withLock { current = newValue } }
+    }
+    let hangPings = LockedFlag()
+
+    func listener(_ listener: NSXPCListener, shouldAcceptNewConnection newConnection: NSXPCConnection) -> Bool {
+        newConnection.exportedInterface = ZoomBridgeIdentity.makeServiceInterface()
+        newConnection.exportedObject = self
+        newConnection.remoteObjectInterface = ZoomBridgeIdentity.makeEventsInterface()
+        connection = newConnection
+        newConnection.resume()
+        return true
+    }
+
+    func open(reply: @escaping @Sendable (Data) -> Void) {
+        DispatchQueue.main.async {
+            let event = MainActor.assumeIsolated { self.owner?.opened() }
+            if let event { reply(event.encoded()) }
+        }
+    }
+
+    func send(_ command: Data) {
+        guard let decoded = try? JSONDecoder().decode(ZoomBridgeWire.Command.self, from: command) else { return }
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated { self.owner?.received(decoded) }
+        }
+    }
+
+    func ping(reply: @escaping @Sendable () -> Void) {
+        if !hangPings.value { reply() }
+    }
+}
+
+private final class LockedFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var flag = false
+
+    var value: Bool {
+        get { lock.withLock { flag } }
+        set { lock.withLock { flag = newValue } }
+    }
+}

@@ -1,0 +1,36 @@
+#!/bin/bash
+# Dựng thành phần Cầu nối Zoom (TZ.7): ZoomBridgeHost.app mang ZoomSDK, đặt ở
+# ~/Library/Application Support/TrinhChieu/ZoomBridge (dịch vụ XPC TrinhChieuZoomBridge kiểm chữ ký rồi chuyển sang nó).
+# SDK phải có ở Vendor/ZoomSDK (scripts/tai-zoom-sdk.sh). Ký: SIGN_IDENTITY, cùng Team ID với ứng dụng; bản ứng dụng
+# dựng cục bộ ký ad hoc thì "-" cũng được. OUT đổi nơi đặt (mặc định cài thẳng vào Application Support).
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+SDK=$(ls -d "$ROOT"/Vendor/ZoomSDK/zoom-sdk-macos-*/ZoomSDK 2>/dev/null | sort -V | tail -1)
+[ -d "$SDK" ] || { echo "Chưa có SDK trong Vendor/ZoomSDK. Chạy scripts/tai-zoom-sdk.sh <tệp zip>"; exit 1; }
+IDENTITY="${SIGN_IDENTITY:--}"
+TS="--timestamp=none"; [ "$IDENTITY" != "-" ] && TS="--timestamp"
+OUT=${OUT:-"$HOME/Library/Application Support/TrinhChieu/ZoomBridge"}
+KIT="$OUT/ZoomBridgeHost.app"
+SRC="$ROOT/Extensions/ZoomBridge"
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+B="$TMP/ZoomBridgeHost.app"
+mkdir -p "$B/Contents/MacOS" "$B/Contents/Frameworks"
+# ZoomSDK tìm thư viện theo tệp chạy chính: SDK phải nằm ở Contents/Frameworks của chính app này.
+clang -Wno-protocol -fobjc-arc -fmodules -O2 -arch arm64 -mmacosx-version-min=15.0 \
+    -F "$SDK" -framework ZoomSDK -framework AppKit -framework Foundation \
+    -Wl,-rpath,@executable_path/../Frameworks \
+    "$SRC/Kit/ZBHost.m" "$SRC/Kit/ZBEngine.m" -o "$B/Contents/MacOS/ZoomBridgeHost"
+cp "$SRC/Kit/Info.plist" "$B/Contents/Info.plist"
+rsync -a --exclude .DS_Store --exclude fipsmodule.cnf "$SDK"/ "$B/Contents/Frameworks/"
+# Ký từ trong ra ngoài (hardened runtime), như bản thử TZ.5.
+find "$B/Contents/Frameworks" -depth \( -name "*.dylib" -o -name "*.framework" -o -name "*.bundle" -o -name "*.app" \) -print0 |
+    while IFS= read -r -d '' item; do
+        codesign --force --options runtime $TS --sign "$IDENTITY" "$item" >/dev/null 2>&1 || echo "  ký lỗi: ${item#$B/}"
+    done
+codesign --force --options runtime $TS --entitlements "$SRC/Kit/ZoomBridgeHost.entitlements" --sign "$IDENTITY" "$B"
+codesign --verify --deep --strict "$B"
+mkdir -p "$OUT"
+rm -rf "$KIT" "$OUT/ZoomBridgeKit.bundle"
+mv "$B" "$KIT"
+echo "Đã đặt $KIT ($(du -sh "$KIT" | cut -f1)), ký bằng: $IDENTITY"

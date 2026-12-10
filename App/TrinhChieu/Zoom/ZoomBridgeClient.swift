@@ -1,0 +1,362 @@
+import CoreModel
+import Darwin
+import Foundation
+import Observation
+import os
+
+/// Một Cầu nối Zoom nhìn từ Hệ thống (TZ.7): mở dịch vụ XPC, vào phòng, theo dõi trạng thái và danh sách người dự,
+/// giám sát treo và crash theo bảng chịu lỗi 5.4 của `TZ.5-tach-luong-zoom-meeting-sdk.md`.
+///
+/// Cầu nối chết hay treo chỉ làm mất hình Zoom: Hệ thống không chờ trên luồng chính, mở lại cầu nối theo nhịp 1, 2, 5
+/// giây rồi mỗi 5 giây (``ZoomBridgeRestartPolicy``), quá 3 lần trong 60 giây thì dừng.
+@MainActor @Observable final class ZoomBridgeClient {
+    struct Timing: Sendable {
+        var pingInterval: Duration = .seconds(1)
+        /// Không trả lời ping quá lâu là treo.
+        var hangTimeout: Duration = .seconds(3)
+        /// Mở cầu nối: kiểm chữ ký thành phần 600 MB mất vài giây, quá hạn này là treo.
+        var openTimeout: Duration = .seconds(30)
+        /// Mọi lời gọi tới Zoom có thời hạn.
+        var joinTimeout: Duration = .seconds(15)
+        /// Nhân nhịp chờ mở lại (test đặt nhỏ).
+        var restartScale: Double = 1
+
+        static let standard = Timing()
+    }
+
+    typealias ConnectionFactory = @MainActor () -> NSXPCConnection
+    /// Mã JWT cho lần vào phòng; `nil` khi chưa có khoá ứng dụng Zoom.
+    typealias TokenProvider = @MainActor () async -> String?
+
+    let role: ZoomBridgeRole
+    private(set) var status: ZoomSessionStatus = .idle
+    private(set) var roster: ZoomRoster = .empty
+    /// Người dự đang được chủ phòng đặt tiêu điểm.
+    private(set) var spotlight: [UInt32] = []
+
+    @ObservationIgnored private let makeConnection: ConnectionFactory
+    @ObservationIgnored private let token: TokenProvider
+    @ObservationIgnored private let baseName: String
+    @ObservationIgnored private let timing: Timing
+    @ObservationIgnored private let clock = ContinuousClock()
+    @ObservationIgnored private let startedAt = ContinuousClock.now
+    @ObservationIgnored private var connection: NSXPCConnection?
+    /// Mỗi kết nối một số; tin từ kết nối cũ bị bỏ.
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var meeting: (number: String, passcode: String)?
+    @ObservationIgnored private var policy = ZoomBridgeRestartPolicy()
+    @ObservationIgnored private var watchdog: Task<Void, Never>?
+    @ObservationIgnored private var joinDeadline: Task<Void, Never>?
+    @ObservationIgnored private var restartTask: Task<Void, Never>?
+    @ObservationIgnored private var lastPong = ContinuousClock.now
+    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomBridge")
+
+    init(
+        role: ZoomBridgeRole = .main, baseName: String = "Oneway Studio", timing: Timing = .standard,
+        makeConnection: @escaping ConnectionFactory, token: @escaping TokenProvider
+    ) {
+        self.role = role
+        self.baseName = baseName
+        self.timing = timing
+        self.makeConnection = makeConnection
+        self.token = token
+    }
+
+    /// Kết nối tới dịch vụ XPC Cầu nối đóng trong ứng dụng.
+    static func serviceConnection() -> NSXPCConnection {
+        NSXPCConnection(serviceName: ZoomBridgeIdentity.serviceName(hostBundleID: Bundle.main.bundleIdentifier))
+    }
+
+    // MARK: Lệnh
+
+    /// Vào phòng. Mật khẩu chỉ giữ trong bộ nhớ của phiên.
+    func join(meeting number: String, passcode: String) {
+        meeting = (number, passcode)
+        policy.reset()
+        restartTask?.cancel()
+        Task { await connectAndJoin() }
+    }
+
+    /// Rời phòng; không tự vào lại.
+    func leave() {
+        meeting = nil
+        restartTask?.cancel()
+        joinDeadline?.cancel()
+        send(.leave)
+        roster = .empty
+        spotlight = []
+        status = .idle
+    }
+
+    /// Đóng hẳn cầu nối (thoát Hệ thống): rời phòng, cắt kết nối, cầu nối tự thoát.
+    func shutdown() {
+        leave()
+        tearDown()
+    }
+
+    // MARK: Kết nối
+
+    private func connectAndJoin() async {
+        guard let meeting else { return }
+        tearDown()
+        status = policy.attempts > 0 ? .reconnecting(attempt: policy.attempts) : .joining
+        guard let jwt = await token() else {
+            status = .notConfigured
+            return
+        }
+        guard self.meeting != nil else { return }
+        let conn = connect()
+        let opened = await open(conn)
+        guard self.meeting != nil, connection === conn else { return }
+        guard let opened else { return }  // kết nối đứt: lost() đã lo
+        // Giám sát treo bắt đầu khi cầu nối đã mở (trước đó có thời hạn mở riêng).
+        lastPong = clock.now
+        startWatchdog(generation: generation)
+        handle(opened)
+        if case .failed = status { return }
+        send(.configure(jwt: jwt, name: role.participantName(base: baseName)))
+        send(.join(meeting: meeting.number, passcode: meeting.passcode))
+        armJoinDeadline()
+    }
+
+    private func connect() -> NSXPCConnection {
+        generation += 1
+        let current = generation
+        let conn = makeConnection()
+        conn.remoteObjectInterface = ZoomBridgeIdentity.makeServiceInterface()
+        conn.exportedInterface = ZoomBridgeIdentity.makeEventsInterface()
+        conn.exportedObject = EventSink { [weak self] data in
+            Task { @MainActor in self?.received(data, generation: current) }
+        }
+        let lost: @Sendable () -> Void = { [weak self] in
+            Task { @MainActor in self?.lost(generation: current) }
+        }
+        conn.interruptionHandler = lost
+        conn.invalidationHandler = lost
+        connection = conn
+        conn.resume()
+        return conn
+    }
+
+    /// Mở thành phần; `nil` khi kết nối đứt hoặc quá hạn trước khi trả lời.
+    private func open(_ conn: NSXPCConnection) async -> ZoomBridgeWire.Event? {
+        let current = generation
+        let timeout = Task { [weak self, timing] in
+            try? await Task.sleep(for: timing.openTimeout)
+            guard let self, !Task.isCancelled, self.generation == current else { return }
+            self.hung()
+        }
+        defer { timeout.cancel() }
+        return await withCheckedContinuation { (continuation: CheckedContinuation<ZoomBridgeWire.Event?, Never>) in
+            let once = OnceFlag()
+            let proxy = Self.service(conn) { _ in
+                if once.claim() { continuation.resume(returning: nil) }
+            }
+            guard let proxy else {
+                if once.claim() { continuation.resume(returning: nil) }
+                return
+            }
+            proxy.open { data in
+                if once.claim() {
+                    continuation.resume(
+                        returning: ZoomBridgeWire.Event.decode(data) ?? .status("failed", failure: "kitInvalid"))
+                }
+            }
+        }
+    }
+
+    private func send(_ command: ZoomBridgeWire.Command) {
+        Self.service(connection)?.send(command.encoded())
+    }
+
+    /// Proxy tới dịch vụ. Hàm báo lỗi chạy trên hàng đợi của XPC nên phải không gắn với MainActor (gắn thì crash).
+    nonisolated private static func service(
+        _ connection: NSXPCConnection?, onError: @escaping @Sendable (any Error) -> Void = { _ in }
+    ) -> ZoomBridgeServiceXPC? {
+        connection?.remoteObjectProxyWithErrorHandler(onError) as? ZoomBridgeServiceXPC
+    }
+
+    private func tearDown() {
+        generation += 1
+        watchdog?.cancel()
+        joinDeadline?.cancel()
+        let old = connection
+        connection = nil
+        old?.invalidate()
+    }
+
+    // MARK: Giám sát
+
+    private func startWatchdog(generation current: Int) {
+        watchdog?.cancel()
+        watchdog = Task { [weak self, timing] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: timing.pingInterval)
+                guard let self, !Task.isCancelled, self.generation == current else { return }
+                if self.clock.now - self.lastPong > timing.hangTimeout {
+                    self.hung()
+                    return
+                }
+                Self.service(self.connection)?.ping {
+                    Task { @MainActor [weak self] in
+                        guard let self, self.generation == current else { return }
+                        self.lastPong = self.clock.now
+                    }
+                }
+            }
+        }
+    }
+
+    private func armJoinDeadline() {
+        joinDeadline?.cancel()
+        let current = generation
+        joinDeadline = Task { [weak self, timing] in
+            try? await Task.sleep(for: timing.joinTimeout)
+            guard let self, !Task.isCancelled, self.generation == current else { return }
+            if self.status == .joining || self.status == .reconnecting(attempt: self.policy.attempts) {
+                self.logger.error("Cầu nối Zoom: vào phòng quá hạn")
+                self.send(.leave)
+                self.meeting = nil
+                self.status = .failed(.timedOut)
+            }
+        }
+    }
+
+    /// Cầu nối không trả lời: giết tiến trình (nếu là tiến trình riêng) rồi xử như crash.
+    private func hung() {
+        logger.error("Cầu nối Zoom không trả lời, mở lại")
+        if let pid = connection?.processIdentifier, pid > 0, pid != getpid() {
+            kill(pid, SIGKILL)
+        }
+        lost(generation: generation)
+    }
+
+    private func lost(generation lostGeneration: Int) {
+        guard lostGeneration == generation else { return }
+        logger.error("Cầu nối Zoom: mất kết nối")
+        tearDown()
+        roster = .empty
+        spotlight = []
+        guard meeting != nil else {
+            if status != .meetingEnded, !isTerminalFailure { status = .idle }
+            return
+        }
+        let elapsed = clock.now - startedAt
+        switch policy.crashed(at: elapsed) {
+        case .giveUp:
+            meeting = nil
+            status = .failed(.bridgeCrashedRepeatedly)
+        case .restart(let delay):
+            status = .reconnecting(attempt: policy.attempts)
+            let scaled = delay * timing.restartScale
+            restartTask?.cancel()
+            restartTask = Task { [weak self] in
+                try? await Task.sleep(for: scaled)
+                guard let self, !Task.isCancelled else { return }
+                await self.connectAndJoin()
+            }
+        }
+    }
+
+    private var isTerminalFailure: Bool {
+        if case .failed = status { return true }
+        return false
+    }
+
+    // MARK: Sự kiện
+
+    private func received(_ data: Data, generation current: Int) {
+        guard current == generation, let event = ZoomBridgeWire.Event.decode(data) else { return }
+        handle(event)
+    }
+
+    private func handle(_ event: ZoomBridgeWire.Event) {
+        switch event.ev {
+        case "status":
+            apply(state: event.state ?? "", failure: event.failure, code: event.code)
+        case "roster":
+            roster = ZoomRoster(
+                participants: (event.participants ?? []).map {
+                    ZoomParticipant(
+                        id: $0.id, displayName: $0.name ?? "", hasVideo: $0.video ?? false,
+                        isTalking: $0.talking ?? false, isHost: $0.host ?? false, isSelf: $0.me ?? false)
+                },
+                shares: (event.shares ?? []).map { ZoomShareSource(id: $0.id, ownerID: $0.owner) })
+        case "spotlight":
+            spotlight = event.ids ?? []
+        default:
+            break
+        }
+    }
+
+    private func apply(state: String, failure: String?, code: Int?) {
+        switch state {
+        case "joining":
+            if meeting != nil, policy.attempts == 0 { status = .joining }
+        case "waitingRoom":
+            joinDeadline?.cancel()
+            status = .waitingRoom
+        case "needsPermission":
+            joinDeadline?.cancel()
+            status = .needsRecordingPermission
+        case "receiving":
+            joinDeadline?.cancel()
+            policy.recovered()
+            status = .receiving
+        case "permissionRevoked":
+            status = .permissionRevoked
+        case "reconnecting":
+            status = .reconnecting(attempt: max(1, policy.attempts))
+        case "ended":
+            joinDeadline?.cancel()
+            meeting = nil
+            roster = .empty
+            status = .meetingEnded
+        case "idle":
+            if meeting == nil { status = .idle }
+        case "failed":
+            joinDeadline?.cancel()
+            meeting = nil
+            status = Self.status(forFailure: failure, code: code)
+        default:
+            break
+        }
+    }
+
+    static func status(forFailure failure: String?, code: Int?) -> ZoomSessionStatus {
+        switch failure {
+        case "kitMissing", "kitInvalid": return .failed(.bridgeMissing)
+        case "invalidCredentials": return .failed(.invalidCredentials)
+        case "meetingNotFound": return .failed(.meetingNotFound)
+        case "wrongPasscode": return .failed(.wrongPasscode)
+        case "sdkOutdated": return .sdkOutdated
+        default: return .failed(.sdk(code: code ?? -1))
+        }
+    }
+}
+
+/// Nhận sự kiện từ Cầu nối trên hàng đợi của XPC.
+private final class EventSink: NSObject, ZoomBridgeEventsXPC, @unchecked Sendable {
+    private let handler: @Sendable (Data) -> Void
+
+    init(_ handler: @escaping @Sendable (Data) -> Void) {
+        self.handler = handler
+    }
+
+    func receive(_ event: Data) {
+        handler(event)
+    }
+}
+
+/// Cờ dùng một lần (trả lời và lỗi của XPC có thể cùng tới).
+private final class OnceFlag: @unchecked Sendable {
+    private let lock = OSAllocatedUnfairLock(initialState: false)
+
+    func claim() -> Bool {
+        lock.withLock { done in
+            if done { return false }
+            done = true
+            return true
+        }
+    }
+}

@@ -67,8 +67,11 @@ Bên trong `App/TrinhChieu` (T1.7):
 | `Live` | Chế độ Trực tiếp (T1.8): lưới trang, phím, chương trình buổi nhóm, thư viện thu gọn, Kinh Thánh |
 | `Editor` | Chế độ Soạn thảo (T1.9): `PresentationEditing` (bản soạn `DocumentEditor<Presentation>`), danh sách đoạn và trang, ô soạn lời, thanh thứ tự hát, nhập |
 | `Updates` | Tự cập nhật (TU.1): `AppUpdater` (Sparkle, chỉ bản phát hành của CI), `UpdateGate` (thuần: chặn khi đang trình chiếu), `PreviousVersion` (lưu và quay về bản trước). Phát hành: `docs/phat-hanh.md` |
+| `Zoom` | Cầu nối Zoom phía Hệ thống (TZ.7): `ZoomBridgeClient` (mở dịch vụ XPC, vào phòng, trạng thái, người dự, tiêu điểm; giám sát ping, mở lại theo `ZoomBridgeRestartPolicy`, thời hạn mở và vào phòng), `ZoomJWT` (ký mã HS256 từ khoá trong Keychain), `ZoomBridgeDebug` (thử tay bằng tham số `-zoomBridgeJoin` khi chưa có giao diện) |
 
 Tiện ích camera ảo `Extensions/VirtualCamera` (target `TrinhChieuCamera`, system extension CoreMediaIO, TZ.2): một thiết bị "Hệ thống: Camera ảo" có luồng phát (phần mềm họp đọc) và luồng nhận (ứng dụng đẩy khung). Phát đều 30 khung mỗi giây theo nhịp riêng: khung của ứng dụng nếu nhận trong 1 giây qua, không thì khung chờ "Hệ thống chưa phát hình". Hằng và phần thuần dùng chung ở `Extensions/VirtualCamera/Shared`, biên dịch vào cả hai target. Ký: `App/Signing.base.xcconfig` (mặc định ký cục bộ, không có quyền cài tiện ích) nạp `App/Signing.xcconfig` của từng máy nếu có.
+
+Cầu nối Zoom `Extensions/ZoomBridge` (TZ.7): dịch vụ XPC `TrinhChieuZoomBridge` đóng trong ứng dụng, không liên kết ZoomSDK (`Service`: kiểm chữ ký thành phần cùng Team ID rồi `execv` sang nó; thiếu hay hỏng thì trả lỗi). Thành phần tải riêng `ZoomBridgeHost.app` (`Kit`, Objective-C, mang ZoomSDK, dựng bằng `scripts/dung-zoom-bridge-kit.sh`) đặt ở `~/Library/Application Support/TrinhChieu/ZoomBridge/`. Giao thức JSON qua XPC ở `Shared` (biên dịch vào cả ứng dụng) và `Kit/ZBEngine.h`.
 
 Phụ thuộc giữa target (mũi tên là "dùng"):
 
@@ -184,7 +187,7 @@ public struct InputRef: Sendable, Hashable, Codable {
 | Blackmagic DeckLink SDK | Card capture, SDI | Có điều kiện | 3 |
 | swift-protobuf | Đọc ProPresenter 7 | Apache 2.0 | 6 |
 | WhisperKit hoặc tương đương | Nhận dạng giọng nói trên máy | MIT | 7 |
-| Zoom Meeting SDK cho macOS (**Phuoc duyệt 2026-12-03**; trước khi bản thử TZ.5 kết luận chỉ được dùng trong bản thử) | Nhận hình từng người dự và màn chia sẻ của Zoom thành Nguồn vào. Chỉ tiến trình phụ "Cầu nối Zoom" được liên kết; ứng dụng chính không nạp. Không đưa tệp SDK vào repo | Mã đóng của Zoom, miễn phí, theo điều khoản của Zoom; chỉ vào phòng thuộc tài khoản đã đăng ký ứng dụng; phải cập nhật định kỳ | 4 (TZ.5 đến TZ.9, `plans/giai-doan-1b/TZ.5-tach-luong-zoom-meeting-sdk.md`) |
+| Zoom Meeting SDK cho macOS (**Phuoc duyệt 2026-12-03**; trước khi bản thử TZ.5 kết luận chỉ được dùng trong bản thử) | Nhận hình từng người dự và màn chia sẻ của Zoom thành Nguồn vào. Chỉ tiến trình phụ "Cầu nối Zoom" (`ZoomBridgeHost.app`, thành phần tải riêng) được liên kết; ứng dụng chính và dịch vụ XPC trong gói không nạp. Không đưa tệp SDK vào repo | Mã đóng của Zoom, miễn phí, theo điều khoản của Zoom; chỉ vào phòng thuộc tài khoản đã đăng ký ứng dụng; phải cập nhật định kỳ | 4 (TZ.5 đến TZ.9, `plans/giai-doan-1b/TZ.5-tach-luong-zoom-meeting-sdk.md`) |
 
 Công cụ phát triển (không đóng gói vào sản phẩm): **XcodeGen** để sinh dự án Xcode từ `App/project.yml`, cài bằng Homebrew trên máy Mac. **Phuoc đã cho phép ngày 2026-11-26.**
 
