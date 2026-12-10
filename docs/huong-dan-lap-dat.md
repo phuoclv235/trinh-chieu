@@ -77,15 +77,23 @@ Nếu micro không có tiếng, Hệ thống báo "chọn lại thiết bị và
 
 Cầu nối Zoom (Hệ thống vào phòng với tên "Oneway Studio" để lấy hình từng người) có phát tiếng của SDK. Nó chọn loa ảo **BlackHole 2ch** để tiếng này câm, không lọt ra loa hội trường. Mac mini mới phải cài BlackHole 2ch một lần (từ trang của Existential Audio, bản 2 kênh). Không chọn BlackHole ở chỗ nào khác. Thiếu BlackHole thì màn điều khiển báo nhẹ.
 
-Tiếng Zoom hai chiều **vẫn đi qua app Zoom** (đường lùi đã chốt). Hệ thống chưa gửi hay nhận tiếng Zoom.
+Từ **bản có PR 192**, Hệ thống nhận và gửi tiếng Zoom qua Cầu nối (B5). Bản cũ hơn: tiếng Zoom hai chiều vẫn đi qua app Zoom. Không chọn BlackHole làm thiết bị ở mục "Tiếng gửi lên Zoom": đó là loa câm của Cầu nối, tiếng phòng sẽ vòng lại Zoom.
 
 ### B5. Dây 3,5 mm: vì sao còn cần, khi nào bỏ
 
-**Hiện nay cần.** Tiếng người trên Zoom do **app Zoom** phát. Một thiết bị USB như Wing chỉ nhận tiếng phát vào **hai kênh đầu** (USB vào 1–2), mà Hệ thống cũng phát video, nhạc vào đúng hai kênh đó. Nếu chọn Wing làm loa của Zoom thì tiếng Zoom và tiếng media trộn vào một cặp kênh: bàn trộn không tách được, nên bus "Gửi Zoom" sẽ gửi lại tiếng Zoom cho chính người trên Zoom (họ nghe vọng lại mình). Dây 3,5 mm là đường riêng để tiếng Zoom vào một kênh Aux riêng của Wing.
+**Bản 0.9.x (trước PR 192) cần.** Tiếng người trên Zoom do **app Zoom** phát. Một thiết bị USB như Wing chỉ nhận tiếng phát vào **hai kênh đầu** (USB vào 1–2), mà Hệ thống cũng phát video, nhạc vào đúng hai kênh đó. Nếu chọn Wing làm loa của Zoom thì tiếng Zoom và tiếng media trộn vào một cặp kênh: bàn trộn không tách được, nên bus "Gửi Zoom" sẽ gửi lại tiếng Zoom cho chính người trên Zoom (họ nghe vọng lại mình). Dây 3,5 mm là đường riêng để tiếng Zoom vào một kênh Aux riêng của Wing.
 
-**Khi hoàn thiện thì bỏ được dây.** Sau **TZ.13a** (Hệ thống nhận tiếng Zoom qua Cầu nối và tự phát ra Wing ở **cặp kênh riêng**, ví dụ USB vào 3–4, nhờ lõi âm thanh chọn được kênh) và **TZ.13b** (Hệ thống gửi tiếng hội trường lên Zoom, không cần app Zoom), mọi tiếng đi chung một sợi USB.
+**Từ bản có PR 192 thì bỏ được dây.** Cài đặt như sau:
 
-| | Hiện nay (sáng 11/12) | Khi hoàn thiện (sau TZ.13a, TZ.13b) |
+1. Hệ thống: **Cài đặt › Âm thanh › Tiếng Zoom về**: **Thiết bị** = Wing, **Kênh** = **Kênh 3–4**. Trên Wing, USB vào 3–4 thành một kênh riêng "Zoom về".
+2. Hệ thống: **Cài đặt › Âm thanh › Tiếng gửi lên Zoom**: **Thiết bị** = Wing, **Kênh** = cặp kênh mang bus "Gửi Zoom" (ví dụ **Kênh 1–2** của USB ra). Bus này **không** có kênh "Zoom về".
+3. Ô Zoom › **Gửi đi** › bật **Gửi lên phòng**: hình và tiếng cùng lên phòng.
+4. Ô Zoom › **Nhận về** › hàng **Tiếng**: **Theo hình** (có tiếng khi Zoom trên LED), **Bật** (luôn có tiếng, kể cả khi LED không có hình Zoom) hoặc **Tắt**.
+5. **[kiểm tại chỗ]** người trên Zoom nghe rõ hội trường và không nghe vọng tiếng mình. Giữ dây 3,5 mm và app Zoom làm đường lùi cho tới khi chạy thử trọn một buổi.
+
+Nguyên lý: **TZ.13a** (Hệ thống nhận tiếng Zoom qua Cầu nối và tự phát ra Wing ở **cặp kênh riêng**, ví dụ USB vào 3–4, nhờ lõi âm thanh chọn được kênh) và **TZ.13b** (Hệ thống gửi tiếng hội trường lên Zoom, không cần app Zoom), mọi tiếng đi chung một sợi USB.
+
+| | Bản 0.9.x | Bản có PR 192 (TZ.13a, TZ.13b) |
 | --- | --- | --- |
 | Tiếng media → Wing | USB vào 1–2 | USB vào 1–2 |
 | Tiếng Zoom về → Wing | App Zoom → **dây 3,5 mm** → Aux | Hệ thống → **USB vào 3–4** (chọn trong Cài đặt) |
