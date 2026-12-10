@@ -191,8 +191,8 @@ import Foundation
                     continue
                 }
                 let (pageBackground, origin, startedAt) = source
-                if let inputFrame, inputFrame == PixelRect(size: canvas) {
-                    // Nguồn phủ kín: không cần vẽ nền trang bên dưới.
+                if let input, let inputFrame, inputFrame == PixelRect(size: canvas), !input.id.keepsBackgroundUnder {
+                    // Nguồn phủ kín: không cần vẽ nền trang bên dưới. Luồng Zoom thì luôn giữ nền.
                     continue
                 }
                 let layer = backgroundLayer(

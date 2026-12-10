@@ -29,6 +29,39 @@ struct ZoomBridgeClientTests {
         #expect(fake.commands.first?.name == "Oneway Studio")
     }
 
+    @Test("Gửi hình (TZ.14): lệnh send trước join, trạng thái theo tin send, khung qua XPC, mở lại thì gửi lại lệnh")
+    func sendsVideo() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        client.setSendsVideo(true)
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        #expect(fake.commands.map(\.cmd) == ["configure", "send", "join"])
+        #expect(fake.commands[1].video == true)
+        fake.emit(ZoomBridgeWire.Event(ev: "send", state: "sending", width: 1280, height: 720).encoded())
+        try await until { client.sendState == .sending(width: 1280, height: 720) }
+        #expect(client.sendState.pixelSize == PixelSize(width: 1280, height: 720))
+        let surface = try #require(
+            IOSurface(properties: [.width: 16, .height: 16, .bytesPerElement: 4, .pixelFormat: UInt32(0x4247_5241)]))
+        client.pushFrame(surface)
+        try await until { fake.pushedFrames == 1 }
+        fake.crash()
+        try await until { fake.opens == 2 }
+        try await until { client.status == .receiving }
+        #expect(fake.commands.filter { $0.cmd == "send" }.count == 2)
+        client.setSendsVideo(false)
+        #expect(client.sendState == .off)
+        try await until { fake.commands.last?.cmd == "send" && fake.commands.last?.video == false }
+    }
+
+    @Test("Trạng thái gửi đọc từ tin: cỡ hỏng là chờ, lạ là tắt")
+    func sendStateFromEvent() {
+        #expect(ZoomSendState(event: .init(ev: "send", state: "sending", width: 0, height: 720)) == .waiting)
+        #expect(ZoomSendState(event: .init(ev: "send", state: "waiting")) == .waiting)
+        #expect(ZoomSendState(event: .init(ev: "send", state: "failed")) == .failed)
+        #expect(ZoomSendState(event: .init(ev: "send", state: "gì đó")) == .off)
+    }
+
     @Test("Cầu nối sập: tự mở lại và vào lại phòng")
     func restartsAfterCrash() async throws {
         let fake = FakeBridge()
@@ -280,6 +313,8 @@ private final class FakeBridge {
         (service.connection?.remoteObjectProxy as? ZoomBridgeEventsXPC)?.frame(key, index: index, surfaces: surfaces)
     }
 
+    var pushedFrames: Int { service.pushedFrames.value }
+
     func emit(_ data: Data) {
         (service.connection?.remoteObjectProxy as? ZoomBridgeEventsXPC)?.receive(data)
     }
@@ -350,6 +385,21 @@ private final class FakeService: NSObject, NSXPCListenerDelegate, ZoomBridgeServ
     func ping(reply: @escaping @Sendable () -> Void) {
         if !hangPings.value { reply() }
     }
+
+    let pushedFrames = LockedCount()
+
+    func pushFrame(_ surface: IOSurface) {
+        pushedFrames.increment()
+    }
+}
+
+private final class LockedCount: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+
+    var value: Int { lock.withLock { count } }
+
+    func increment() { lock.withLock { count += 1 } }
 }
 
 private final class LockedFlag: @unchecked Sendable {

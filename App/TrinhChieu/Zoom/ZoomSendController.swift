@@ -1,0 +1,150 @@
+import CoreModel
+import CoreVideo
+import Foundation
+import IOSurface
+import Observation
+import RenderEngine
+import os
+
+/// Gửi hình lên phòng nhìn từ Hệ thống (TZ.14), theo tin `send` của Cầu nối.
+enum ZoomSendState: Equatable, Sendable {
+    case off
+    /// Đã gắn nguồn hình, chờ Zoom cho gửi.
+    case waiting
+    /// Đang gửi ở cỡ Zoom nhận.
+    case sending(width: Int, height: Int)
+    case failed
+
+    init(event: ZoomBridgeWire.Event) {
+        switch event.state {
+        case "waiting":
+            self = .waiting
+        case "sending":
+            let width = event.width ?? 0
+            let height = event.height ?? 0
+            self = width >= 2 && height >= 2 ? .sending(width: width, height: height) : .waiting
+        case "failed":
+            self = .failed
+        default:
+            self = .off
+        }
+    }
+
+    /// Cỡ Zoom nhận, khi đang gửi.
+    var pixelSize: PixelSize? {
+        guard case .sending(let width, let height) = self else { return nil }
+        return PixelSize(width: Double(width), height: Double(height))
+    }
+
+    var title: String {
+        switch self {
+        case .off: "Không gửi"
+        case .waiting: "Chờ Zoom cho gửi"
+        case .sending(let width, let height): "Đang gửi \(width)×\(height)"
+        case .failed: "Gửi hình lỗi"
+        }
+    }
+}
+
+/// Gửi "hình gửi Zoom" (đầu ra `broadcast`, bố cục chọn ở ô Zoom tab Gửi đi) lên phòng qua Cầu nối Chính, thay camera
+/// ảo và ứng dụng Zoom (TZ.14, Phuoc 2026-12-10). Đầu ra bề mặt riêng ở cỡ Zoom nhận (1280×720 khi tài khoản bật HD),
+/// 25 khung mỗi giây; mỗi khung là IOSurface BGRA gửi qua XPC, Cầu nối đổi sang I420 và gửi.
+///
+/// Độ bền: Cầu nối sập hay chưa vào phòng thì khung bị bỏ, vòng dựng hình không chờ; tắt gửi hoặc rời phòng thì gỡ
+/// đầu ra bề mặt (CPU, GPU về 0). Ứng dụng Zoom kèm camera ảo vẫn là đường lùi.
+@MainActor @Observable final class ZoomSendController {
+    static let outputID = OutputID("zoom-send")
+    static let defaultSize = PixelSize(width: 1280, height: 720)
+    static let frameRate: Float = 25
+    static let enabledKey = "zoom.send.video"
+
+    private(set) var isEnabled: Bool
+
+    @ObservationIgnored private weak var engine: RenderEngine?
+    @ObservationIgnored private weak var meeting: ZoomMeetingController?
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var attachedSize: PixelSize?
+    @ObservationIgnored private weak var attachedClient: ZoomBridgeClient?
+    @ObservationIgnored private var loop: Task<Void, Never>?
+    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomSend")
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        isEnabled = defaults.bool(forKey: Self.enabledKey)
+    }
+
+    /// Trạng thái gửi hiện tại của Cầu nối Chính.
+    var state: ZoomSendState {
+        guard isEnabled else { return .off }
+        return meeting?.client?.sendState ?? .off
+    }
+
+    func start(engine: RenderEngine, meeting: ZoomMeetingController) {
+        self.engine = engine
+        self.meeting = meeting
+        loop?.cancel()
+        // Nhịp kiểm mỗi giây: vào, rời phòng, cầu nối mở lại, Zoom đổi cỡ nhận. Rẻ và không cần móc vào từng chỗ.
+        loop = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.update()
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    func stop() {
+        loop?.cancel()
+        loop = nil
+        detach()
+    }
+
+    func setEnabled(_ enabled: Bool) {
+        isEnabled = enabled
+        defaults.set(enabled, forKey: Self.enabledKey)
+        update()
+    }
+
+    /// Khớp đầu ra bề mặt và lệnh gửi với ý muốn và trạng thái phòng.
+    func update() {
+        guard let meeting, let client = meeting.client else {
+            detach()
+            return
+        }
+        client.setSendsVideo(isEnabled)
+        guard isEnabled, meeting.isInMeeting else {
+            detach()
+            return
+        }
+        let size = client.sendState.pixelSize ?? Self.defaultSize
+        guard attachedSize != size || attachedClient !== client else { return }
+        attach(size: size, client: client)
+    }
+
+    private func attach(size: PixelSize, client: ZoomBridgeClient) {
+        guard let engine else { return }
+        do {
+            try engine.attachSurfaceOutput(
+                id: Self.outputID, role: .broadcast, pixelSize: size, frameRate: Self.frameRate
+            ) { [weak client] buffer, _ in
+                guard let client, let surface = CVPixelBufferGetIOSurface(buffer)?.takeUnretainedValue() else {
+                    return
+                }
+                client.pushFrame(surface)
+            }
+            engine.setSurfaceOutputActive(Self.outputID, true)
+            attachedSize = size
+            attachedClient = client
+        } catch {
+            logger.error("Không gắn được đầu ra gửi Zoom: \(String(describing: error), privacy: .public)")
+            attachedSize = nil
+            attachedClient = nil
+        }
+    }
+
+    private func detach() {
+        guard attachedSize != nil else { return }
+        engine?.detachOutput(Self.outputID)
+        attachedSize = nil
+        attachedClient = nil
+    }
+}

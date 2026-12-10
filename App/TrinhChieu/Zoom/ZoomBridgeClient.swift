@@ -35,6 +35,10 @@ import os
     private(set) var roster: ZoomRoster = .empty
     /// Người dự đang được chủ phòng đặt tiêu điểm.
     private(set) var spotlight: [UInt32] = []
+    /// Gửi hình lên phòng (TZ.14), theo tin `send` của cầu nối.
+    private(set) var sendState: ZoomSendState = .off
+    /// Hệ thống muốn gửi hình; gửi lại sau mỗi lần cầu nối mở lại.
+    private(set) var sendsVideo = false
 
     @ObservationIgnored private let feedHub: ZoomFeedHub?
     /// Luồng đang muốn nhận; gửi lại sau mỗi lần cầu nối mở lại.
@@ -55,6 +59,8 @@ import os
     @ObservationIgnored private var restartTask: Task<Void, Never>?
     @ObservationIgnored private var lastPong = ContinuousClock.now
     @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomBridge")
+    /// Kết nối hiện tại cho khung gửi đi, đọc từ hàng đợi của đầu ra bề mặt (không qua luồng chính).
+    @ObservationIgnored private let framePort = OSAllocatedUnfairLock<NSXPCConnection?>(uncheckedState: nil)
 
     init(
         role: ZoomBridgeRole = .main, baseName: String = "Oneway Studio", timing: Timing = .standard,
@@ -102,6 +108,20 @@ import os
         send(.subscribe(streams))
     }
 
+    /// Bật, tắt gửi hình của Hệ thống lên phòng như camera của Cầu nối (TZ.14).
+    func setSendsVideo(_ enabled: Bool) {
+        guard sendsVideo != enabled else { return }
+        sendsVideo = enabled
+        if !enabled { sendState = .off }
+        send(.sending(video: enabled))
+    }
+
+    /// Một khung của hình gửi Zoom. Gọi từ hàng đợi của đầu ra bề mặt; không có kết nối thì bỏ khung.
+    nonisolated func pushFrame(_ surface: IOSurface) {
+        let connection = framePort.withLockUnchecked { $0 }
+        Self.service(connection)?.pushFrame(surface)
+    }
+
     /// Rời phòng; không tự vào lại.
     func leave() {
         meeting = nil
@@ -114,6 +134,7 @@ import os
         send(.leave)
         roster = .empty
         spotlight = []
+        sendState = .off
         status = .idle
     }
 
@@ -144,6 +165,7 @@ import os
         handle(opened)
         if case .failed = status { return }
         send(.configure(jwt: jwt, name: role.participantName(base: baseName)))
+        if sendsVideo { send(.sending(video: true)) }
         send(.join(meeting: meeting.number, passcode: meeting.passcode))
         if !subscriptions.isEmpty { sendSubscriptions() }
         armJoinDeadline()
@@ -165,6 +187,7 @@ import os
         conn.interruptionHandler = lost
         conn.invalidationHandler = lost
         connection = conn
+        framePort.withLockUnchecked { $0 = conn }
         conn.resume()
         return conn
     }
@@ -222,6 +245,8 @@ import os
         joinDeadline?.cancel()
         let old = connection
         connection = nil
+        framePort.withLockUnchecked { $0 = nil }
+        sendState = .off
         old?.invalidate()
     }
 
@@ -324,6 +349,8 @@ import os
                 shares: (event.shares ?? []).map { ZoomShareSource(id: $0.id, ownerID: $0.owner) })
         case "spotlight":
             spotlight = event.ids ?? []
+        case "send":
+            sendState = ZoomSendState(event: event)
         default:
             break
         }

@@ -6,9 +6,12 @@
 #import "ZBEngine.h"
 #import "ZBStream.h"
 #import <QuartzCore/QuartzCore.h>
+#import <Accelerate/Accelerate.h>
+#import <os/lock.h>
 
 @interface ZBEngine () <ZoomSDKAuthDelegate, ZoomSDKMeetingServiceDelegate,
-    ZoomSDKMeetingActionControllerDelegate, ZoomSDKMeetingRecordDelegate, ZoomSDKASControllerDelegate>
+    ZoomSDKMeetingActionControllerDelegate, ZoomSDKMeetingRecordDelegate, ZoomSDKASControllerDelegate,
+    ZoomSDKVirtualVideoSourceDelegate>
 @end
 
 @implementation ZBEngine {
@@ -22,6 +25,19 @@
     NSMutableDictionary<NSString *, ZBStream *> *_streams;
     dispatch_source_t _tick;
     NSDictionary *_lastRoster, *_lastSpotlight;
+    // Gửi hình (TZ.14). `_wantVideo`, `_sourceAttached` chỉ đụng trên luồng chính; phần gửi khung khoá `_sendLock`.
+    BOOL _wantVideo, _sourceAttached;
+    os_unfair_lock _sendLock;
+    ZoomSDKRawDataSender *_videoSender;  // khoá _sendLock
+    BOOL _sendingVideo;                  // khoá _sendLock
+    int _sendWidth, _sendHeight;         // khoá _sendLock
+    dispatch_queue_t _sendQueue;
+    BOOL _frameBusy;                     // khoá _sendLock: một khung đang đổi màu thì bỏ khung mới
+    uint8_t *_i420;                      // chỉ dùng trên _sendQueue
+    size_t _i420Size;
+    uint8_t *_scaled;                    // BGRA cỡ gửi, khi khung tới khác cỡ
+    size_t _scaledSize;
+    vImage_ARGBToYpCbCr _toYUV;
 }
 
 @synthesize frameSink = _frameSink;
@@ -32,6 +48,11 @@
         _name = @"Oneway Studio";
         _streams = [NSMutableDictionary new];
         _wanted = @[];
+        _sendLock = OS_UNFAIR_LOCK_INIT;
+        _sendQueue = dispatch_queue_create("app.trinhchieu.zoombridge.send", DISPATCH_QUEUE_SERIAL);
+        vImage_YpCbCrPixelRange range = {16, 128, 235, 240, 235, 16, 240, 16};
+        vImageConvert_ARGBToYpCbCr_GenerateConversion(kvImage_ARGBToYpCbCrMatrix_ITU_R_709_2, &range, &_toYUV,
+            kvImageARGB8888, kvImage420Yp8_Cb8_Cr8, kvImageNoFlags);
     }
     return self;
 }
@@ -62,6 +83,11 @@
     if ([cmd isEqualToString:@"configure"]) [self configureWithJWT:c[@"jwt"] name:c[@"name"]];
     else if ([cmd isEqualToString:@"join"]) [self joinMeeting:c[@"meeting"] passcode:c[@"passcode"]];
     else if ([cmd isEqualToString:@"leave"]) [self leave];
+    else if ([cmd isEqualToString:@"send"]) {
+        NSNumber *video = c[@"video"];
+        _wantVideo = [video isKindOfClass:NSNumber.class] && video.boolValue;
+        [self applySending];
+    }
     else if ([cmd isEqualToString:@"subscribe"]) {
         NSArray *streams = c[@"streams"];
         _wanted = [streams isKindOfClass:NSArray.class] ? streams : @[];
@@ -142,7 +168,7 @@
     el.password = [passcode isKindOfClass:NSString.class] ? passcode : @"";
     el.displayName = _name;
     el.userType = ZoomSDKUserType_WithoutLogin;
-    el.isNoVideo = YES;
+    el.isNoVideo = !_wantVideo;
     el.isNoAudio = YES;
     _leaving = NO;
     [self status:@"joining"];
@@ -156,6 +182,7 @@
     _leaving = YES;
     ZoomSDKMeetingService *ms = ZoomSDK.sharedSDK.getMeetingService;
     [self dropStreams];
+    [self resetSending];
     if (_rawStarted) [ms.getRecordController stopRawRecording];
     _rawStarted = NO;
     if (_inMeeting || [ms getMeetingStatus] != ZoomSDKMeetingStatus_Idle) [ms leaveMeetingWithCmd:LeaveMeetingCmd_Leave];
@@ -190,12 +217,14 @@
             _inMeeting = NO;
             _rawStarted = NO;
             [self dropStreams];
+            [self resetSending];
             [self failForMeetingError:error];
             break;
         case ZoomSDKMeetingStatus_Ended:
             _inMeeting = NO;
             _rawStarted = NO;
             [self dropStreams];
+            [self resetSending];
             if (_leaving) [self status:@"idle"];
             else [self status:@"ended"];
             [self emitRosterNow];
@@ -231,6 +260,7 @@
     [self emitRosterNow];
     [self emitSpotlight];
     [self startTick];
+    [self applySending];
     [self tryStartRaw];
     if (!_rawStarted) {
         [self status:@"needsPermission"];
@@ -340,6 +370,159 @@
         }
     });
     dispatch_resume(_tick);
+}
+
+// MARK: Gửi hình (TZ.14)
+
+/// Khớp nguồn hình ảo với ý muốn. Bài học bản thử (câu 9): `setExternalVideoSource` phải gọi SAU khi vào phòng, gọi
+/// trước thì không bao giờ có `onStartSend`; gửi đúng cỡ SDK gợi ý, cỡ khác danh sách thì Zoom bỏ khung.
+- (void)applySending {
+    if (!_inMeeting) return;
+    ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
+    unsigned int myID = ac.getMyself.getUserID;
+    if (_wantVideo) {
+        if (!_sourceAttached) {
+            ZoomSDKRawDataVideoSourceController *vs = nil;
+            [ZoomSDK.sharedSDK.getRawDataController getRawDataVideoSourceHelper:&vs];
+            ZoomSDKError e = vs ? [vs setExternalVideoSource:self videoDataFormat:ZoomSDKFrameDataFormat_I420_Limited]
+                                : ZoomSDKError_Failed;
+            NSLog(@"Cầu nối Zoom: gắn nguồn hình gửi = %d", e);
+            if (e != ZoomSDKError_Success) {
+                [self emit:@{@"ev": @"send", @"state": @"failed", @"code": @(e)}];
+                return;
+            }
+            _sourceAttached = YES;
+        }
+        ZoomSDKError e = [ac actionMeetingWithCmd:ActionMeetingCmd_UnMuteVideo userID:myID onScreen:ScreenType_First];
+        NSLog(@"Cầu nối Zoom: bật hình gửi = %d", e);
+        [self emitSendState];
+    } else if (_sourceAttached) {
+        [ac actionMeetingWithCmd:ActionMeetingCmd_MuteVideo userID:myID onScreen:ScreenType_First];
+        os_unfair_lock_lock(&_sendLock);
+        _sendingVideo = NO;
+        os_unfair_lock_unlock(&_sendLock);
+        [self emitSendState];
+    }
+}
+
+- (void)resetSending {
+    _sourceAttached = NO;
+    os_unfair_lock_lock(&_sendLock);
+    _sendingVideo = NO;
+    _videoSender = nil;
+    os_unfair_lock_unlock(&_sendLock);
+    [self emitSendState];
+}
+
+- (void)emitSendState {
+    os_unfair_lock_lock(&_sendLock);
+    BOOL sending = _sendingVideo && _videoSender != nil;
+    int w = _sendWidth, h = _sendHeight;
+    os_unfair_lock_unlock(&_sendLock);
+    if (!_wantVideo) [self emit:@{@"ev": @"send", @"state": @"off"}];
+    else if (sending && w > 0 && h > 0) [self emit:@{@"ev": @"send", @"state": @"sending", @"width": @(w), @"height": @(h)}];
+    else [self emit:@{@"ev": @"send", @"state": _inMeeting ? @"waiting" : @"off"}];
+}
+
+- (void)onInitialize:(ZoomSDKRawDataSender *)sender supportedCapabilityList:(NSArray *)capabilityList
+    suggestCapability:(ZoomSDKVideoCapabilityItem *)suggestCap {
+    os_unfair_lock_lock(&_sendLock);
+    _videoSender = sender;
+    _sendWidth = (int)suggestCap.getWidth & ~1;
+    _sendHeight = (int)suggestCap.getHeight & ~1;
+    os_unfair_lock_unlock(&_sendLock);
+    NSLog(@"Cầu nối Zoom: nguồn hình gửi sẵn sàng, gợi ý %ux%u@%u", suggestCap.getWidth, suggestCap.getHeight,
+        suggestCap.getFrame);
+    dispatch_async(dispatch_get_main_queue(), ^{ [self emitSendState]; });
+}
+
+- (void)onPropertyChange:(NSArray *)supportedCapabilityList suggestCapability:(ZoomSDKVideoCapabilityItem *)suggestCap {
+    os_unfair_lock_lock(&_sendLock);
+    _sendWidth = (int)suggestCap.getWidth & ~1;
+    _sendHeight = (int)suggestCap.getHeight & ~1;
+    os_unfair_lock_unlock(&_sendLock);
+    dispatch_async(dispatch_get_main_queue(), ^{ [self emitSendState]; });
+}
+
+- (void)onStartSend {
+    os_unfair_lock_lock(&_sendLock);
+    _sendingVideo = YES;
+    os_unfair_lock_unlock(&_sendLock);
+    dispatch_async(dispatch_get_main_queue(), ^{ [self emitSendState]; });
+}
+
+- (void)onStopSend {
+    os_unfair_lock_lock(&_sendLock);
+    _sendingVideo = NO;
+    os_unfair_lock_unlock(&_sendLock);
+    dispatch_async(dispatch_get_main_queue(), ^{ [self emitSendState]; });
+}
+
+- (void)onUninitialize {
+    os_unfair_lock_lock(&_sendLock);
+    _videoSender = nil;
+    _sendingVideo = NO;
+    os_unfair_lock_unlock(&_sendLock);
+}
+
+- (void)pushFrame:(IOSurface *)surface {
+    os_unfair_lock_lock(&_sendLock);
+    BOOL ready = _sendingVideo && _videoSender && !_frameBusy && _sendWidth > 0 && _sendHeight > 0;
+    if (ready) _frameBusy = YES;
+    os_unfair_lock_unlock(&_sendLock);
+    if (!ready) return;
+    dispatch_async(_sendQueue, ^{
+        [self sendSurface:surface];
+        os_unfair_lock_lock(&self->_sendLock);
+        self->_frameBusy = NO;
+        os_unfair_lock_unlock(&self->_sendLock);
+    });
+}
+
+/// Trên `_sendQueue`: BGRA (co về cỡ gửi nếu khác) → I420 → `sendRawData`. Khung hỏng, cỡ lạ: bỏ, không sập.
+- (void)sendSurface:(IOSurface *)surface {
+    os_unfair_lock_lock(&_sendLock);
+    ZoomSDKRawDataSender *sender = _videoSender;
+    int w = _sendWidth, h = _sendHeight;
+    os_unfair_lock_unlock(&_sendLock);
+    if (!sender || w < 2 || h < 2 || w > 4096 || h > 4096) return;
+    int sw = (int)surface.width, sh = (int)surface.height;
+    if (sw < 2 || sh < 2 || surface.pixelFormat != (OSType)'BGRA') return;
+    size_t need = (size_t)w * h * 3 / 2;
+    if (_i420Size != need) {
+        free(_i420);
+        _i420 = malloc(need);
+        _i420Size = _i420 ? need : 0;
+        if (!_i420) return;
+    }
+    if ([surface lockWithOptions:kIOSurfaceLockReadOnly seed:NULL] != KERN_SUCCESS) return;
+    vImage_Buffer src = {surface.baseAddress, (vImagePixelCount)sh, (vImagePixelCount)sw, (size_t)surface.bytesPerRow};
+    vImage_Error err = kvImageNoError;
+    if (sw != w || sh != h) {
+        size_t bytes = (size_t)w * h * 4;
+        if (_scaledSize != bytes) {
+            free(_scaled);
+            _scaled = malloc(bytes);
+            _scaledSize = _scaled ? bytes : 0;
+        }
+        if (!_scaled) { [surface unlockWithOptions:kIOSurfaceLockReadOnly seed:NULL]; return; }
+        vImage_Buffer scaled = {_scaled, (vImagePixelCount)h, (vImagePixelCount)w, (size_t)w * 4};
+        err = vImageScale_ARGB8888(&src, &scaled, NULL, kvImageNoFlags);
+        src = scaled;
+    }
+    if (err == kvImageNoError) {
+        uint8_t *y = _i420, *u = _i420 + (size_t)w * h, *v = u + (size_t)w * h / 4;
+        vImage_Buffer yb = {y, (vImagePixelCount)h, (vImagePixelCount)w, (size_t)w};
+        vImage_Buffer ub = {u, (vImagePixelCount)h / 2, (vImagePixelCount)w / 2, (size_t)w / 2};
+        vImage_Buffer vb = {v, (vImagePixelCount)h / 2, (vImagePixelCount)w / 2, (size_t)w / 2};
+        // BGRA trong bộ nhớ → thứ tự ARGB của vImage: A ở 3, R ở 2, G ở 1, B ở 0.
+        const uint8_t permute[4] = {3, 2, 1, 0};
+        err = vImageConvert_ARGB8888To420Yp8_Cb8_Cr8(&src, &yb, &ub, &vb, &_toYUV, permute, kvImageNoFlags);
+    }
+    [surface unlockWithOptions:kIOSurfaceLockReadOnly seed:NULL];
+    if (err != kvImageNoError) return;
+    [sender sendRawData:(char *)_i420 width:w height:h dataLength:(int)need
+               rotation:ZoomSDKLOCAL_DEVICE_ROTATION_ACTION_0];
 }
 
 // MARK: Người dự

@@ -12,6 +12,9 @@ enum ZoomBridgeWire {
         var meeting: String?
         var passcode: String?
         var streams: [Stream]?
+        /// Với `send` (TZ.14): gửi hình của Hệ thống lên phòng như camera của Cầu nối; `audio` để dành cho TZ.13b.
+        var video: Bool?
+        var audio: Bool?
 
         static func configure(jwt: String, name: String) -> Command {
             Command(cmd: "configure", jwt: jwt, name: name)
@@ -22,6 +25,11 @@ enum ZoomBridgeWire {
         }
 
         static let leave = Command(cmd: "leave")
+
+        /// Bật, tắt gửi hình (và sau này tiếng) lên phòng. Gửi lại sau mỗi lần cầu nối mở lại.
+        static func sending(video: Bool, audio: Bool = false) -> Command {
+            Command(cmd: "send", video: video, audio: audio)
+        }
 
         static func subscribe(_ streams: [Stream]) -> Command {
             Command(cmd: "subscribe", streams: streams)
@@ -84,7 +92,7 @@ enum ZoomBridgeWire {
     }
 
     struct Event: Codable, Equatable {
-        /// `status`, `roster`, `spotlight`.
+        /// `status`, `roster`, `spotlight`, `send`.
         var ev: String
         /// Với `status`: `idle`, `loaded`, `joining`, `waitingRoom`, `needsPermission`, `receiving`, `permissionRevoked`,
         /// `reconnecting`, `ended`, `failed`.
@@ -96,6 +104,9 @@ enum ZoomBridgeWire {
         var participants: [Participant]?
         var shares: [Share]?
         var ids: [UInt32]?
+        /// Với `send`: `state` là `off`, `waiting` (đã gắn nguồn, chờ Zoom cho gửi), `sending`, `failed`; cỡ Zoom nhận.
+        var width: Int?
+        var height: Int?
 
         static func status(_ state: String, failure: String? = nil, code: Int? = nil) -> Event {
             Event(ev: "status", state: state, failure: failure, code: code)

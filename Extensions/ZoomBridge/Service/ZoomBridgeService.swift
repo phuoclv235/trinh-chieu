@@ -1,4 +1,5 @@
 import Foundation
+import IOSurface
 
 /// Dịch vụ dự phòng khi không chuyển được sang thành phần Cầu nối (thiếu, chữ ký hỏng): trả lỗi cho lệnh mở để Hệ
 /// thống báo "Thiếu thành phần Cầu nối Zoom", vẫn trả lời ping, bỏ qua mọi lệnh khác.
@@ -25,6 +26,8 @@ final class ZoomBridgeFallbackService: NSObject, NSXPCListenerDelegate, ZoomBrid
     }
 
     func send(_ command: Data) {}
+
+    func pushFrame(_ surface: IOSurface) {}
 
     func ping(reply: @escaping @Sendable () -> Void) {
         reply()

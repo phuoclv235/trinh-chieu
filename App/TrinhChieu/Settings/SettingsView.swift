@@ -6,6 +6,7 @@ enum SettingsTab: String, CaseIterable {
     case audio
     case library
     case live
+    case interpretation
 
     static let storageKey = "settings.tab"
 }
@@ -28,6 +29,9 @@ struct SettingsView: View {
             LiveSettingsTab()
                 .tabItem { Label("Live", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(SettingsTab.live.rawValue)
+            InterpretationSettingsTab()
+                .tabItem { Label("Phiên dịch", systemImage: "captions.bubble") }
+                .tag(SettingsTab.interpretation.rawValue)
         }
         .frame(width: 760)
         .tint(Palette.accent)
