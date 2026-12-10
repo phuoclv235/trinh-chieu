@@ -11,11 +11,15 @@ struct CaptureSupervisorTests {
     @Test("Cần thì bắt đầu một lần; chạy rồi thì không gọi lại")
     func startsOnce() {
         var supervisor = CaptureSupervisor()
-        #expect(supervisor.update(demanded: [safari], now: 0) == [.start(safari)])
-        #expect(supervisor.update(demanded: [safari], now: 0.5).isEmpty)
-        #expect(supervisor.didStart(safari))
+        let result1 = supervisor.update(demanded: [safari], now: 0)
+        #expect(result1 == [.start(safari)])
+        let result2 = supervisor.update(demanded: [safari], now: 0.5)
+        #expect(result2.isEmpty)
+        let result3 = supervisor.didStart(safari)
+        #expect(result3)
         #expect(supervisor.phases[safari] == .running)
-        #expect(supervisor.update(demanded: [safari], now: 10).isEmpty)
+        let result4 = supervisor.update(demanded: [safari], now: 10)
+        #expect(result4.isEmpty)
         #expect(supervisor.nextDeadline == nil)
     }
 
@@ -24,14 +28,18 @@ struct CaptureSupervisorTests {
         var supervisor = CaptureSupervisor()
         _ = supervisor.update(demanded: [safari], now: 0)
         _ = supervisor.didStart(safari)
-        #expect(supervisor.update(demanded: [], now: 1).isEmpty)
+        let result5 = supervisor.update(demanded: [], now: 1)
+        #expect(result5.isEmpty)
         #expect(supervisor.phases[safari] == .lingering(stopAt: 3))
         #expect(supervisor.nextDeadline == 3)
-        #expect(supervisor.update(demanded: [safari], now: 2).isEmpty)
+        let result6 = supervisor.update(demanded: [safari], now: 2)
+        #expect(result6.isEmpty)
         #expect(supervisor.phases[safari] == .running)
         _ = supervisor.update(demanded: [], now: 4)
-        #expect(supervisor.update(demanded: [], now: 5.9).isEmpty)
-        #expect(supervisor.update(demanded: [], now: 6) == [.stop(safari)])
+        let result7 = supervisor.update(demanded: [], now: 5.9)
+        #expect(result7.isEmpty)
+        let result8 = supervisor.update(demanded: [], now: 6)
+        #expect(result8 == [.stop(safari)])
         #expect(supervisor.phases.isEmpty)
     }
 
@@ -41,19 +49,22 @@ struct CaptureSupervisorTests {
         var now = 0.0
         var waits: [Double] = []
         for _ in 0..<4 {
-            #expect(supervisor.update(demanded: [safari], now: now) == [.start(safari)])
+            let result9 = supervisor.update(demanded: [safari], now: now)
+            #expect(result9 == [.start(safari)])
             supervisor.didFail(safari, reason: .noTarget, now: now)
             guard case .waiting(let retryAt, .noTarget) = supervisor.phases[safari] else {
                 Issue.record("Phải đang chờ")
                 return
             }
             waits.append(retryAt - now)
-            #expect(supervisor.update(demanded: [safari], now: retryAt - 0.01).isEmpty)
+            let result10 = supervisor.update(demanded: [safari], now: retryAt - 0.01)
+            #expect(result10.isEmpty)
             now = retryAt
         }
         #expect(waits == [1, 2, 5, 5])
         _ = supervisor.update(demanded: [safari], now: now)
-        #expect(supervisor.didStart(safari))
+        let result11 = supervisor.didStart(safari)
+        #expect(result11)
         supervisor.didLose(safari, now: 100)
         #expect(supervisor.phases[safari] == .waiting(retryAt: 101, reason: .lost))
     }
@@ -63,11 +74,15 @@ struct CaptureSupervisorTests {
         var supervisor = CaptureSupervisor()
         _ = supervisor.update(demanded: [safari], now: 0)
         #expect(supervisor.nextDeadline == CaptureSupervisor.callTimeoutSeconds)
-        #expect(supervisor.update(demanded: [safari], now: 4.9).isEmpty)
-        #expect(supervisor.update(demanded: [safari], now: 5) == [.stop(safari)])
+        let result12 = supervisor.update(demanded: [safari], now: 4.9)
+        #expect(result12.isEmpty)
+        let result13 = supervisor.update(demanded: [safari], now: 5)
+        #expect(result13 == [.stop(safari)])
         #expect(supervisor.phases[safari] == .waiting(retryAt: 6, reason: .timedOut))
-        #expect(!supervisor.didStart(safari))
-        #expect(supervisor.update(demanded: [safari], now: 6) == [.start(safari)])
+        let result14 = supervisor.didStart(safari)
+        #expect(!result14)
+        let result15 = supervisor.update(demanded: [safari], now: 6)
+        #expect(result15 == [.start(safari)])
     }
 
     @Test("Thôi cần khi đang bắt đầu hoặc đang chờ: huỷ, quên số lần hỏng; mất hình lúc đang chờ dừng thì thôi luôn")
@@ -75,16 +90,20 @@ struct CaptureSupervisorTests {
         var supervisor = CaptureSupervisor()
         _ = supervisor.update(demanded: [safari, keynote], now: 0)
         supervisor.didFail(keynote, reason: .notPermitted, now: 0)
-        #expect(supervisor.update(demanded: [], now: 0.5) == [.stop(safari)])
+        let result16 = supervisor.update(demanded: [], now: 0.5)
+        #expect(result16 == [.stop(safari)])
         #expect(supervisor.phases.isEmpty)
-        #expect(!supervisor.didStart(safari))
+        let result17 = supervisor.didStart(safari)
+        #expect(!result17)
         // Cần lại: bắt đầu ngay, không chờ nhịp cũ.
-        #expect(supervisor.update(demanded: [keynote], now: 0.6) == [.start(keynote)])
+        let result18 = supervisor.update(demanded: [keynote], now: 0.6)
+        #expect(result18 == [.start(keynote)])
         _ = supervisor.didStart(keynote)
         _ = supervisor.update(demanded: [], now: 1)
         supervisor.didLose(keynote, now: 1.5)
         #expect(supervisor.phases.isEmpty)
-        #expect(supervisor.update(demanded: [], now: 10).isEmpty)
+        let result19 = supervisor.update(demanded: [], now: 10)
+        #expect(result19.isEmpty)
     }
 
     @Test("Khung cuối của nguồn mất hình giữ 5 giây rồi trống")
@@ -117,7 +136,8 @@ struct CaptureSupervisorTests {
                 let roll = Int.random(in: 0..<4, using: &random)
                 switch supervisor.phases[id] {
                 case .starting where roll == 0:
-                    #expect(supervisor.didStart(id))
+                    let result20 = supervisor.didStart(id)
+                    #expect(result20)
                 case .starting where roll == 1:
                     supervisor.didFail(id, reason: .failed, now: now)
                     open.remove(id)
