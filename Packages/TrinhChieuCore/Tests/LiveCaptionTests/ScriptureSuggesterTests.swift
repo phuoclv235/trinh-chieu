@@ -259,8 +259,9 @@ private typealias Fixture = SuggestionFixture
     var suggester = Fixture.suggester()
     #expect(suggester.observe(Fixture.unit("Giăng 99:1", at: 0)).isEmpty)
     #expect(suggester.stats.invalid == 1)
-    // Dải vượt chương bị cắt.
-    #expect(suggester.observe(Fixture.unit("Giăng 3:30-40", at: 5)).addedCanonicals == ["Giăng 3:30-36"])
+    // Dải vượt chương bị cắt. Bộ gợi ý mới: "… 99:1 Giăng" nối đuôi sẽ đọc thành "1 Giăng" (I Giăng).
+    var clipping = Fixture.suggester()
+    #expect(clipping.observe(Fixture.unit("Giăng 3:30-40", at: 5)).addedCanonicals == ["Giăng 3:30-36"])
     // Không có giới hạn: nhận nguyên.
     var loose = ScriptureSuggester()
     #expect(loose.observe(Fixture.unit("Giăng 99:1", at: 0)).addedCanonicals == ["Giăng 99:1"])

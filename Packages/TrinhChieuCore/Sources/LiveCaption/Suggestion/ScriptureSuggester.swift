@@ -172,7 +172,9 @@ public struct ScriptureSuggester: Sendable {
                     heard: Self.heard(text, item.range)))
             setAnchor(item.reference, at: time, source: .spoken)
         }
-        if limits.useFollowUps, let bounds, !bounds.isEmpty, let current = anchor {
+        if limits.useFollowUps, let bounds, !bounds.isEmpty, let current = anchor,
+            Self.mayHaveFollowUp(text, language: unit.language)
+        {
             let found = detector.detectFollowUps(
                 in: text, language: unit.language, anchor: current, bounds: bounds, excluding: full.map(\.range))
             for item in found where isAlive(current, at: time, relative: item.form.isRelative) {
@@ -284,7 +286,7 @@ public struct ScriptureSuggester: Sendable {
     /// (người giảng tiếng Việt nói "John 3:16").
     private mutating func fullReferences(in text: String, language: CaptionLanguage) -> [SpokenReference] {
         var found = tails.detect(in: text, language: language)
-        if found.isEmpty {
+        if found.isEmpty, text.contains(where: { $0.isASCII && $0.isNumber }) {
             let other: CaptionLanguage = language == .english ? .vietnamese : .english
             found = detector.detect(in: text, language: other).filter { item in
                 text[item.range].contains { $0.isASCII && $0.isNumber }
@@ -319,6 +321,14 @@ public struct ScriptureSuggester: Sendable {
         _ reference: ScriptureReference, at time: TimeInterval, source: ReferenceAnchor.Source
     ) {
         if let made = ReferenceAnchor(reference, at: time, source: source) { anchor = made }
+    }
+
+    /// Lọc nhanh trước khi tách từ: địa chỉ nối tiếp luôn có chữ số hoặc một từ khoá chương, câu.
+    static func mayHaveFollowUp(_ text: String, language: CaptionLanguage) -> Bool {
+        if text.contains(where: { $0.isASCII && $0.isNumber }) { return true }
+        let lower = text.lowercased()
+        let keywords = language == .english ? ["verse", "chapter"] : ["câu", "đoạn", "chương"]
+        return keywords.contains { lower.contains($0) }
     }
 
     /// Trong một câu nói, gợi ý cả chương bị thay bằng gợi ý câu nằm trong chương đó ("mở sách Giăng đoạn ba và đọc

@@ -31,13 +31,18 @@ public struct ReferenceTailDetector: Sendable {
         let prefix = tail + " "
         let combined = prefix + text
         let prefixCount = prefix.count
-        let earlier = Set(detector.detect(in: tail, language: language).map(\.reference))
+        var earlier: Set<ScriptureReference>?
         var found: [SpokenReference] = []
         for reference in detector.detect(in: combined, language: language) {
             let end = combined.distance(from: combined.startIndex, to: reference.range.upperBound)
             let offset = combined.distance(from: combined.startIndex, to: reference.range.lowerBound)
+            guard end > prefixCount else { continue }
             // Bắt đầu trong phần nối và đã có trong riêng phần nối: lần nhắc cũ. Nằm trọn trong câu này: lần nhắc mới.
-            guard end > prefixCount, offset >= prefixCount || !earlier.contains(reference.reference) else { continue }
+            if offset < prefixCount {
+                let known = earlier ?? Set(detector.detect(in: tail, language: language).map(\.reference))
+                earlier = known
+                if known.contains(reference.reference) { continue }
+            }
             let start = max(offset - prefixCount, 0)
             let lower = text.index(text.startIndex, offsetBy: min(start, text.count))
             let upper = text.index(text.startIndex, offsetBy: min(end - prefixCount, text.count))
