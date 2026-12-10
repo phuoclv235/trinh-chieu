@@ -5,6 +5,10 @@ import SwiftUI
 struct InterpretationSettingsTab: View {
     @Environment(InterpretationController.self) private var controller
     @State private var devices: [AudioInputDevice] = []
+    /// Thử nguồn tiếng khi phiên dịch đang tắt: mức âm đo được và việc thử đang chạy.
+    @State private var testLevel = 0.0
+    @State private var tester: Task<Void, Never>?
+    @State private var testNote: String?
 
     var body: some View {
         SettingsPage {
@@ -30,8 +34,7 @@ struct InterpretationSettingsTab: View {
                 }
                 SettingsRow(
                     title: "Kênh",
-                    detail: "Thiết bị nhiều kênh: chọn kênh mang bus \"Lời nói\" (ví dụ Wing USB 3).",
-                    showsDivider: false
+                    detail: "Thiết bị nhiều kênh: chọn kênh mang bus \"Lời nói\" (ví dụ Wing USB 3)."
                 ) {
                     Picker(selection: channelSelection) {
                         ForEach(0..<channelCount, id: \.self) { index in
@@ -43,12 +46,80 @@ struct InterpretationSettingsTab: View {
                     .labelsHidden()
                     .frame(width: 280)
                 }
+                SettingsRow(title: "Mức âm", detail: levelDetail, showsDivider: false) {
+                    HStack(spacing: 10) {
+                        InputLevelMeter(level: isListening ? controller.inputLevel : testLevel)
+                        Button(action: toggleTest) {
+                            Text(verbatim: tester == nil ? "Thử 5 giây" : "Dừng thử")
+                        }
+                        .buttonStyle(ControlButtonStyle(small: true))
+                        .disabled(isListening)
+                    }
+                    .frame(width: 280, alignment: .trailing)
+                }
             }
             Text(verbatim: controller.status)
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
         }
         .onAppear { devices = AudioDevices.inputs() }
+        .onDisappear { stopTest() }
+    }
+
+    private var isListening: Bool { controller.isRunning || controller.listensOnly }
+
+    private var levelDetail: String {
+        if let testNote { return testNote }
+        if isListening { return "Đang nghe: nói vào micro bục giảng, vạch phải lên tới giữa" }
+        return "Bấm Thử rồi nói vào micro bục giảng. Chỉ đo mức âm, không gửi tiếng đi đâu"
+    }
+
+    private func toggleTest() {
+        if tester != nil {
+            stopTest()
+            return
+        }
+        testNote = nil
+        let capture = MicrophoneCapture(input: controller.captureInput)
+        tester = Task {
+            defer {
+                capture.stop()
+                testLevel = 0
+                tester = nil
+            }
+            guard await MicrophoneCapture.requestAccess() else {
+                testNote = "Chưa được phép dùng micrô (Cài đặt hệ thống › Quyền riêng tư › Micrô)"
+                return
+            }
+            guard capture.start() else {
+                testNote = "Không mở được thiết bị này"
+                return
+            }
+            // Hết 5 giây thì dừng thu, dòng mẫu kết thúc kể cả khi thiết bị không gửi gì.
+            let deadline = Task {
+                try? await Task.sleep(for: .seconds(5))
+                capture.stop()
+            }
+            defer { deadline.cancel() }
+            var loudest: Int16 = 0
+            for await samples in capture.samples {
+                if Task.isCancelled { break }
+                let peak = InterpretationController.peak(of: samples)
+                loudest = max(loudest, peak)
+                testLevel = Double(peak) / Double(Int16.max)
+            }
+            let name = capture.status.deviceName
+            testNote =
+                loudest == 0
+                ? "\"\(name)\" không có tiếng ở kênh này: kiểm bàn trộn hoặc chọn kênh khác"
+                : "Có tiếng từ \"\(name)\""
+        }
+    }
+
+    private func stopTest() {
+        tester?.cancel()
+        tester = nil
+        testLevel = 0
     }
 
     private var deviceSelection: Binding<String?> {
@@ -96,5 +167,32 @@ struct InterpretationSettingsTab: View {
     private var missingDevice: String? {
         guard let uid = controller.inputDeviceUID else { return nil }
         return devices.contains { $0.uniqueID == uid } ? nil : uid
+    }
+}
+
+/// Vạch mức âm: 12 ô, xanh tới 70%, vàng tới 90%, hồng đỏ (cảnh báo) trên đó.
+struct InputLevelMeter: View {
+    let level: Double
+
+    private static let segments = 12
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(0..<Self.segments, id: \.self) { index in
+                let threshold = Double(index + 1) / Double(Self.segments)
+                RoundedRectangle(cornerRadius: 1)
+                    .fill(level >= threshold - 0.0001 ? color(threshold) : Palette.line)
+                    .frame(width: 8, height: 12)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(Text(verbatim: "Mức âm nguồn tiếng"))
+        .accessibilityValue(Text(verbatim: "\(Int((level * 100).rounded())) phần trăm"))
+    }
+
+    private func color(_ threshold: Double) -> Color {
+        if threshold > 0.9 { return Palette.warn }
+        if threshold > 0.7 { return Palette.late }
+        return Palette.ok
     }
 }

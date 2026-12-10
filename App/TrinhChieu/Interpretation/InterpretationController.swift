@@ -337,10 +337,20 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             var peak: Int16 = 0
             var lastReport = Date()
             var silentReports = 0
+            var meterPeak: Int16 = 0
+            var lastMeter = Date()
             for await samples in capture.samples {
                 if Task.isCancelled { break }
                 count += samples.count
-                peak = max(peak, samples.map { $0 == .min ? .max : abs($0) }.max() ?? 0)
+                let chunkPeak = Self.peak(of: samples)
+                peak = max(peak, chunkPeak)
+                meterPeak = max(meterPeak, chunkPeak)
+                if Date().timeIntervalSince(lastMeter) >= 0.1 {
+                    // Vạch mức âm ở Cài đặt › Phiên dịch: mười lần mỗi giây là đủ, không làm giao diện bận.
+                    self.setInputLevel(Double(meterPeak) / Double(Int16.max), generation)
+                    meterPeak = 0
+                    lastMeter = Date()
+                }
                 if Date().timeIntervalSince(lastReport) >= 3 {
                     interpretationLog.notice("Micrô: \(count) mẫu, đỉnh \(peak)")
                     // Thiết bị vào câm hẳn (thiết bị ảo như NDI Audio, BlackHole đang là mặc định): báo rõ tên.
@@ -444,6 +454,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         feeder = nil
         capture?.stop()
         capture = nil
+        inputLevel = 0
         if let engine {
             Task { await engine.shutdown() }
         }
@@ -481,7 +492,20 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
     }
 
-    private var captureInput: CaptureInput { CaptureInput(deviceUID: inputDeviceUID, channel: inputChannel) }
+    var captureInput: CaptureInput { CaptureInput(deviceUID: inputDeviceUID, channel: inputChannel) }
+
+    /// Mức âm nguồn tiếng (đỉnh, 0...1) khi đang nghe; 0 khi tắt. Cho vạch mức âm ở Cài đặt › Phiên dịch.
+    private(set) var inputLevel = 0.0
+
+    private func setInputLevel(_ level: Double, _ generation: Int) {
+        guard generation == self.generation, abs(level - inputLevel) > 0.005 else { return }
+        inputLevel = min(max(level, 0), 1)
+    }
+
+    /// Đỉnh của một khối mẫu (giá trị tuyệt đối, `Int16.min` tính như `Int16.max`).
+    nonisolated static func peak(of samples: [Int16]) -> Int16 {
+        samples.reduce(0) { max($0, $1 == .min ? .max : abs($1)) }
+    }
 
     /// Cảnh báo khi nguồn đang nghe không đúng lựa chọn (thiết bị rút, kênh không có).
     static func sourceWarning(_ source: MicrophoneCapture.Status) -> String? {

@@ -31,4 +31,11 @@ struct InterpretationInputTests {
         #expect(input != CaptureInput(deviceUID: nil, channel: 2))
         #expect(input == CaptureInput(deviceUID: "wing", channel: 2))
     }
+
+    @Test("Đỉnh của khối mẫu: giá trị tuyệt đối, Int16.min không tràn")
+    func peaks() {
+        #expect(InterpretationController.peak(of: []) == 0)
+        #expect(InterpretationController.peak(of: [3, -7, 5]) == 7)
+        #expect(InterpretationController.peak(of: [.min, 10]) == .max)
+    }
 }
