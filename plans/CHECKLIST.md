@@ -327,7 +327,7 @@ Không việc nào chặn chuỗi Linux.
 - [x] Đăng ký MacBook vào tài khoản nhà phát triển (Phuoc chạy 2026-12-02)
 - [ ] Một buổi ở hội trường với Mac mini M4 và màn LED (chặn T1.11a, T1.16)
 - [ ] Ba bản ghi âm 10 đến 15 phút và khoá API dùng thử (chặn TP.0 và nửa sau phiên dịch). Đã có 2 bản ngắn và khoá Gemini, Anthropic (2026-12-01); đủ để đo bước đầu
-- [ ] Cất khoá phát hành vào GitHub Secrets theo `docs/phat-hanh.md` mục 2 (khoảng 15 phút trên MacBook), gửi Claude dòng `TC_SPARKLE_PUBLIC_KEY` (chặn TU.1 PR 2)
+- [x] Cất khoá phát hành vào GitHub Secrets theo `docs/phat-hanh.md` mục 2, gửi Claude dòng `TC_SPARKLE_PUBLIC_KEY` (Phuoc xong 2026-12-10; TU.1 PR 2 điền khoá)
 - [ ] Tệp Bản Hiệu Đính 2010 (chặn T1.13)
 - [x] Đăng ký ứng dụng trên Zoom Marketplace theo mục 6 của kế hoạch và báo gói Zoom đang dùng. *Xong 2026-12-09: đã đăng ký, gói Zoom Workplace Pro, ghi cục bộ đã bật*
 - [x] Sân khấu Zoom: cách nhận hình cho lưới 25 ô: **B, ba người dự "Oneway Studio", lưới 180p** (Phuoc chọn trên thẻ 2026-12-09), `TZ.10-san-khau-zoom.md` mục 8.2
