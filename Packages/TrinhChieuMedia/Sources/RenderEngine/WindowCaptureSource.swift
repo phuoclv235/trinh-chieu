@@ -240,8 +240,9 @@ enum ScreenCaptureCall {
                     if claim() { continuation.resume(throwing: error) }
                 }
             }
-            Task {
-                try? await Task.sleep(for: .seconds(seconds))
+            // Hẹn giờ bằng GCD, không bằng Task.sleep: khi các luồng của Swift Concurrency đang bận (việc treo, máy
+            // đang tải), thời hạn vẫn tới đúng giờ.
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + seconds) {
                 if claim() {
                     work.cancel()
                     continuation.resume(throwing: ScreenCaptureError.timedOut)

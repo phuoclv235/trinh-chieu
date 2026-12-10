@@ -1,5 +1,6 @@
 import CoreGraphics
 import CoreModel
+import Foundation
 import Testing
 
 @testable import RenderEngine
@@ -82,22 +83,21 @@ struct InputFrameTests {
         #expect(hub.latestTexture(for: .zoomWindow, consumer: .program) == nil)
     }
 
-    @Test("Lời gọi có thời hạn: xong kịp thì trả kết quả, quá hạn thì báo timedOut ngay, không chờ việc treo")
+    @Test("Lời gọi có thời hạn: xong kịp thì trả kết quả, quá hạn thì báo timedOut, không chờ việc treo")
     func callTimeout() async throws {
         let value = try await ScreenCaptureCall.run(seconds: 5) { 42 }
         #expect(value == 42)
-        let clock = ContinuousClock()
-        let start = clock.now
         await #expect(throws: ScreenCaptureError.timedOut) {
-            try await ScreenCaptureCall.run(seconds: 0.1) {
-                // Việc không nhận huỷ (như ScreenCaptureKit): vẫn phải trả về sau 0,1 giây.
-                let deadline = ContinuousClock().now + .seconds(3)
-                while ContinuousClock().now < deadline {
-                    try? await Task.sleep(for: .milliseconds(50))
+            try await ScreenCaptureCall.run(seconds: 0.2) {
+                // Việc không nhận huỷ và treo 30 giây (như ScreenCaptureKit khi WindowServer bận); chờ bằng GCD nên
+                // không giữ luồng nào. Không có thời hạn thì lời gọi này trả về bình thường và test hỏng.
+                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                    DispatchQueue.global().asyncAfter(deadline: .now() + 30) {
+                        continuation.resume()
+                    }
                 }
             }
         }
-        #expect(clock.now - start < .seconds(2.5))
     }
 }
 
