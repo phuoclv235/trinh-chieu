@@ -67,6 +67,8 @@ struct WarningBanner: View {
             openSettings()
         case .revealInFinder(let url):
             FilePicker.revealInFinder(url)
+        case .openDiagnostics:
+            environment.diagnostics.openFolder()
         case .unhideApp:
             NSApp.unhide(nil)
         case .chooseZoomWindow:
@@ -88,6 +90,7 @@ func remedyTitle(_ remedy: AppWarning.Remedy) -> LocalizedStringKey {
     case .revealInFinder: return "Show file in Finder"
     case .unhideApp: return "Show the app again"
     case .chooseZoomWindow: return "Choose the window again"
+    case .openDiagnostics: return "Mở thư mục chẩn đoán"
     }
 }
 

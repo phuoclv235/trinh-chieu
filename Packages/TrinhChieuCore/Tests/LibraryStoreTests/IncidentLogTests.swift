@@ -256,3 +256,52 @@ struct IncidentLogTests {
         #expect(await log.records() == [hitch])
     }
 }
+
+/// TR.4 PR 2: báo cáo MetricKit lưu cạnh nhật ký.
+@Suite("Nhật ký sự cố: báo cáo MetricKit (TR.4)")
+struct IncidentLogMetricKitTests {
+    static let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test("Lưu JSON gốc vào metrickit/, bản ghi tóm tắt kèm tên tệp; macOS giao lại cùng báo cáo thì bỏ qua")
+    func storesPayloadOnce() async throws {
+        let dir = try TemporaryDirectory()
+        let log = IncidentLog(directory: dir.url, now: { Self.start })
+        let payload = Data(#"{"crashDiagnostics":[{"x":1}]}"#.utf8)
+        let crash = IncidentRecord(kind: .crashReport, startedAt: Self.start)
+        log.recordMetricKitPayload(payload, records: [crash])
+        log.recordMetricKitPayload(payload, records: [crash])
+        await log.flush()
+        let name = IncidentLog.metricKitFileName(for: payload)
+        #expect(name.hasPrefix("mx-") && name.hasSuffix(".json") && name.count == 24)
+        let stored = dir.url.appendingPathComponent(IncidentLog.metricKitDirectory).appendingPathComponent(name)
+        #expect(try Data(contentsOf: stored) == payload)
+        let records = await log.records()
+        #expect(records.count == 1)
+        #expect(records.first?.attachment == name)
+        #expect(records.first?.kind == .crashReport)
+    }
+
+    @Test("Giữ 20 tệp MetricKit mới nhất")
+    func keepsNewest() async throws {
+        let dir = try TemporaryDirectory()
+        let log = IncidentLog(directory: dir.url, now: { Self.start })
+        for index in 0..<25 {
+            log.recordMetricKitPayload(Data("{\"n\":\(index)}".utf8), records: [])
+        }
+        await log.flush()
+        let folder = dir.url.appendingPathComponent(IncidentLog.metricKitDirectory)
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        #expect(names.count == IncidentLog.keptMetricKitFiles)
+    }
+
+    @Test("Thư mục metrickit là một tệp: không ghi được, không sập, không có bản ghi")
+    func unwritable() async throws {
+        let dir = try TemporaryDirectory()
+        try Data("chặn".utf8).write(to: dir.url.appendingPathComponent(IncidentLog.metricKitDirectory))
+        let log = IncidentLog(directory: dir.url, now: { Self.start })
+        log.recordMetricKitPayload(Data("{}".utf8), records: [IncidentRecord(kind: .hangReport, startedAt: Self.start)])
+        await log.flush()
+        #expect(await log.records().isEmpty)
+        #expect(await log.writeFailures == 1)
+    }
+}

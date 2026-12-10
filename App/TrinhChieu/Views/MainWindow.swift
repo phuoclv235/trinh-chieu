@@ -213,6 +213,9 @@ struct MainWindowView: View {
         .onChange(of: environment.outputs.missing) { _, _ in
             environment.warnings.pruneDismissed(outputs: environment.outputs)
         }
+        .onChange(of: modeRaw, initial: true) { _, raw in
+            environment.diagnostics.context.set(mode: WorkspaceMode(rawValue: raw) ?? .live)
+        }
     }
 
     private var modeBinding: Binding<WorkspaceMode> {
