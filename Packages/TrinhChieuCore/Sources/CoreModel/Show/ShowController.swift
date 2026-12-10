@@ -1086,7 +1086,11 @@ public enum IgnoreReason: Sendable, Equatable {
             keys.insert("background:\(origin.uuidString):\(mediaID.rawValue)")
         }
         for kind in LayerKind.pinnable {
-            guard case .media(let mediaID, let since)? = state.layers[kind], let url = provider.mediaURL(mediaID),
+            var layer = state.layers[kind]
+            if kind == .background, case .input? = layer, case .media? = state.backgroundUnderInput {
+                layer = state.backgroundUnderInput
+            }
+            guard case .media(let mediaID, let since)? = layer, let url = provider.mediaURL(mediaID),
                 SceneResolver.isVideo(url)
             else {
                 continue
@@ -1119,6 +1123,10 @@ public enum IgnoreReason: Sendable, Equatable {
             }
             if !state.isBackgroundPinned {
                 state.backgroundUnderInput = state.layers[.background]
+            } else if case .media? = state.layers[.background], id.keepsBackgroundUnder {
+                // Zoom nằm trên lớp nền (Phuoc 2026-12-10): ảnh, video đang ghim ở lớp nền ở lại dưới Zoom, lộ ra giữa
+                // các ô Sân khấu, và trở lại lớp nền khi gỡ Zoom.
+                state.backgroundUnderInput = state.layers[.background]
             }
             state.pinnedInput = ref
             state.layers[.background] = .input(ref)
@@ -1138,6 +1146,9 @@ public enum IgnoreReason: Sendable, Equatable {
     private func updatePageBackground(_ body: (inout LayerState?) -> Void) {
         if !state.isBackgroundPinned {
             body(&state.layers[.background])
+        } else if case .media? = state.backgroundUnderInput {
+            // Media ghim đang nằm dưới Zoom: giữ nguyên như khi chỉ ghim media (đổi trang không thay).
+            return
         } else {
             body(&state.backgroundUnderInput)
         }

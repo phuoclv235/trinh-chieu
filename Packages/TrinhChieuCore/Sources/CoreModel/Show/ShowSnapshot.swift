@@ -618,6 +618,9 @@ extension ShowSnapshot {
         }
         let background = LayerState.background(slide.background, origin: slide.id)
         if state.isBackgroundPinned {
+            if case .media? = state.backgroundUnderInput {
+                return  // Media ghim nằm dưới Zoom: giữ nguyên.
+            }
             state.backgroundUnderInput = background
         } else {
             state.layers[.background] = background
