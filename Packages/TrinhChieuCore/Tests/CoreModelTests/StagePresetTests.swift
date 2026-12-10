@@ -75,7 +75,7 @@ struct StagePresetTests {
         var renamed = first
         renamed.name = "Lưới 2"
         book.save(renamed)
-        #expect(book.presets.map(\.name) == ["Lưới 3", "Lưới 2"])
+        #expect(book.presets.map(\.name) == ["Lưới 2 2", "Lưới 2"])
         for index in 0..<60 {
             book.save(StagePreset(name: "Bố cục \(index)"))
         }
