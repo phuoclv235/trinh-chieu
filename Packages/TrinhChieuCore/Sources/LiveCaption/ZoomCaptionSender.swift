@@ -381,6 +381,9 @@ enum DeadlineRequest {
             await withCheckedContinuation { (continuation: CheckedContinuation<HTTPResponse?, Never>) in
                 race.install(continuation)
                 let work = Task {
+                    // Hết hạn hay bị huỷ trước khi việc gửi kịp chạy thì không gửi nữa: một yêu cầu cũ gửi muộn
+                    // sẽ tới Zoom sau các dòng mới hơn, làm số thứ tự lùi.
+                    guard !race.isFinished, !Task.isCancelled else { return }
                     race.finish(try? await transport.send(request))
                 }
                 let timer = Task {
@@ -404,6 +407,11 @@ enum DeadlineRequest {
         private var result: HTTPResponse??
         private var cleanup: (@Sendable () -> Void)?
         private var done = false
+
+        /// Đã có kết quả (xong, quá hạn hay bị huỷ).
+        var isFinished: Bool {
+            lock.withLock { done }
+        }
 
         func install(_ continuation: CheckedContinuation<HTTPResponse?, Never>) {
             lock.lock()
