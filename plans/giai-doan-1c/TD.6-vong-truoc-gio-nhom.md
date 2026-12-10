@@ -43,7 +43,7 @@ public enum PreServiceLoop {
         public var countdown: Bool = true
         public var countdownCorner: Corner = .bottomTrailing
     }
-    public struct Entry: Sendable, Hashable { public var mediaID: MediaID; public var kind: MediaKind; public var duration: Double? }
+    public struct Entry: Sendable, Hashable { public var mediaID: MediaID; public var kind: MediaKind; public var duration: Double?; public var holdSeconds: Double? /* số giây riêng của ảnh (Phuoc duyệt mẫu 2026-12-02), kẹp 3 đến 120, nil lấy secondsPerImage; video bỏ qua */ }
     public static func build(title: String, entries: [Entry], options: Options, canvas: CanvasSize) -> (Presentation, [BuildWarning])
     public static func isLoop(_ presentation: Presentation) -> Bool      // mọi trang bật đều có autoAdvance và trang cuối quay về đầu
 }
