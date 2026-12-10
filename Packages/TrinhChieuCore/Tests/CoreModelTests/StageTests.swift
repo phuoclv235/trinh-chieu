@@ -57,7 +57,8 @@ private let areas: [PixelRect] = [
     PixelRect(x: 0, y: 0, width: 640, height: 160),
 ]
 
-/// Kiểm một lần giải: trong vùng, không chồng (kể cả khi người nói phóng cỡ lớn nhất), Lưới không quá số ô một trang.
+/// Kiểm một lần giải: trong vùng, không chồng (kể cả khi người nói phóng cỡ lớn nhất), Lưới không quá số ô một
+/// trang.
 private func frameProblem(_ frame: StageFrame, _ parameters: StageLayoutParameters) -> String? {
     let ids = frame.targets.map(\.id)
     if Set(ids).count != ids.count {
@@ -74,7 +75,8 @@ private func frameProblem(_ frame: StageFrame, _ parameters: StageLayoutParamete
             return "\(target.id) rỗng"
         }
     }
-    let grown = frame.targets.map { $0.rect.scaled(by: parameters.speakerScale) }
+    // Chỉ khung người nói phóng (một khung mỗi lúc), nên chỉ khung được nhấn mới tính cỡ phóng lớn nhất.
+    let grown = frame.targets.map { $0.rect.scaled(by: $0.emphasis > 0 ? parameters.speakerScale : 1) }
     for left in grown.indices {
         for right in grown.indices where right > left && overlaps(grown[left], grown[right]) {
             return "\(frame.targets[left].id) chồng \(frame.targets[right].id) (\(frame.layout))"

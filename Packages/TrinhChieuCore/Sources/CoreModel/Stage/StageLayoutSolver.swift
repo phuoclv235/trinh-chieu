@@ -7,8 +7,8 @@ public struct StageLayoutParameters: Sendable, Hashable {
     public var maxGridTiles: Int
     /// Tỉ lệ ngang trên dọc của một khung người.
     public var tileAspect: Double
-    /// Khe hở giữa các khung và lề ngoài, theo bề rộng khung; tối thiểu 0,05 để khung người nói phóng 108% vẫn nằm
-    /// trong khe hở, không đè khung bên.
+    /// Khe hở giữa các khung và lề ngoài, theo bề rộng khung; tối thiểu 0,05 để khung người nói (một khung mỗi lúc)
+    /// phóng 108% vẫn nằm trong khe hở, không đè khung bên.
     public var gapFraction: Double
     /// Bề dày dải nhỏ của Tiêu điểm kèm dải, theo chiều cao vùng (dải trên, dưới) hay bề rộng vùng (dải phải).
     public var stripFraction: Double

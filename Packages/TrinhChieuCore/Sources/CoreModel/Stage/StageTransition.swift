@@ -515,12 +515,14 @@ struct StageTransitionBuilder {
         var movers = candidates
         var faders: [StageTarget] = []
         let half = StageTrack.ease(0.5)
-        var obstacles: [StagePath] = statics.map { StagePath(fixed: $0.rect, window: 0...1, inflate: speakerScale) }
+        var obstacles: [StagePath] = statics.map { target in
+            StagePath(fixed: target.rect, window: 0...1, inflate: growth(target))
+        }
         while !movers.isEmpty {
             let paths = movers.map { target in
                 StagePath(
                     from: starts[target.id]?.pose.base ?? target.rect, to: target.rect, window: 0...1,
-                    inflate: speakerScale)
+                    inflate: growth(target))
             }
             var worst: (index: Int, hits: Int)?
             for index in paths.indices {
@@ -541,10 +543,16 @@ struct StageTransitionBuilder {
             let fader = movers.remove(at: worst.index)
             faders.append(fader)
             let old = starts[fader.id]?.pose.base ?? fader.rect
-            obstacles.append(StagePath(fixed: old, window: 0...half, inflate: speakerScale))
-            obstacles.append(StagePath(fixed: fader.rect, window: half...1, inflate: speakerScale))
+            obstacles.append(StagePath(fixed: old, window: 0...half, inflate: growth(fader)))
+            obstacles.append(StagePath(fixed: fader.rect, window: half...1, inflate: growth(fader)))
         }
         return (movers, faders)
+    }
+
+    /// Cỡ phóng lớn nhất của khung trong lần chuyển: chỉ khung đang hay sắp được nhấn là người nói mới phóng.
+    private func growth(_ target: StageTarget) -> Double {
+        let emphasized = target.emphasis > 0 || (starts[target.id]?.pose.emphasis ?? 0) > 0
+        return emphasized ? speakerScale : 1
     }
 
     /// Thứ tự đọc: trên xuống, trái sang; trùng thì theo mã cho tất định.
