@@ -207,6 +207,12 @@ public actor ShowJournal: ShowJournaling {
         return .restore(snapshot)
     }
 
+    /// Phiên trước, đọc **trước** ``markLaunched(now:)``: lúc mở và có thoát sạch không. `nil` khi chưa từng chạy hoặc
+    /// `session.json` hỏng. Không ghi gì. Nhật ký sự cố (TR.4) dùng để ghi `uncleanExit` cả khi không khôi phục được.
+    public func previousSession() -> PreviousSession? {
+        readSession().map { PreviousSession(launchedAt: $0.launchedAt, cleanExit: $0.cleanExit) }
+    }
+
     /// Bắt đầu một phiên: lần trước thoát không sạch thì ghi thêm mốc `now`; đặt `cleanExit = false`.
     public func markLaunched(now: Date) {
         var exits: [Date] = []
@@ -231,6 +237,17 @@ public actor ShowJournal: ShowJournaling {
     }
 
     // MARK: - Dấu thoát
+
+    /// Phiên chạy trước, xem ``previousSession()``.
+    public struct PreviousSession: Sendable, Equatable {
+        public var launchedAt: Date
+        public var cleanExit: Bool
+
+        public init(launchedAt: Date, cleanExit: Bool) {
+            self.launchedAt = launchedAt
+            self.cleanExit = cleanExit
+        }
+    }
 
     struct Session: Codable, Equatable {
         var launchedAt: Date
