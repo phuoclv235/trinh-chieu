@@ -13,7 +13,8 @@ struct LookSnapshotTests {
         ("3840x1152", PixelSize(width: 3840, height: 1152)),
     ]
 
-    @Test("Bốn bố cục dựng sẵn ở ba khung vẽ", arguments: OutputLook.BuiltIn.allCases)
+    /// "Chỉ nền" (2026-12-10) chưa có ảnh chụp: cảnh của nó kiểm ở `DynamicTextTests.backgroundOnlyBroadcast`.
+    @Test("Bốn bố cục dựng sẵn ở ba khung vẽ", arguments: OutputLook.BuiltIn.allCases.filter { $0 != .backgroundOnly })
     func builtInSnapshots(_ builtIn: OutputLook.BuiltIn) async throws {
         let dir = try TemporaryDirectory()
         let fixture = try await ShowLibraryFixture.make(
