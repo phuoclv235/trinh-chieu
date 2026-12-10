@@ -358,6 +358,7 @@ import os
             spotlight = event.ids ?? []
         case "send":
             sendState = ZoomSendState(event: event)
+            logger.info("Gửi hình lên phòng: \(event.state ?? "?", privacy: .public)")
         case "audio":
             audioState = event.state
         default:

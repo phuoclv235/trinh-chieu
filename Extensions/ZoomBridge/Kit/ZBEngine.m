@@ -43,6 +43,7 @@
     uint8_t *_scaled;                    // BGRA cỡ gửi, khi khung tới khác cỡ
     size_t _scaledSize;
     vImage_ARGBToYpCbCr _toYUV;
+    uint64_t _sentFrames;  // chỉ dùng trên _sendQueue
 }
 
 @synthesize frameSink = _frameSink;
@@ -92,6 +93,7 @@
     else if ([cmd isEqualToString:@"send"]) {
         NSNumber *video = c[@"video"];
         _wantVideo = [video isKindOfClass:NSNumber.class] && video.boolValue;
+        NSLog(@"Cầu nối Zoom: lệnh gửi hình = %d (trong phòng %d)", _wantVideo, _inMeeting);
         [self applySending];
     }
     else if ([cmd isEqualToString:@"audio"]) _audioWanted = [c[@"on"] isKindOfClass:NSNumber.class] && [c[@"on"] boolValue];
@@ -541,6 +543,8 @@
     if (err != kvImageNoError) return;
     [sender sendRawData:(char *)_i420 width:w height:h dataLength:(int)need
                rotation:ZoomSDKLOCAL_DEVICE_ROTATION_ACTION_0];
+    // Nhật ký thưa (khung đầu, rồi mỗi phút ở 25 khung mỗi giây) để biết khung có thật sự đi lên Zoom.
+    if (_sentFrames++ % 1500 == 0) NSLog(@"Cầu nối Zoom: đã gửi %llu khung %dx%d", _sentFrames, w, h);
 }
 // MARK: Tiếng về
 

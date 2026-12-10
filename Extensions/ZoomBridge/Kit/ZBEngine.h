@@ -1,6 +1,11 @@
 // Bộ máy Cầu nối Zoom (TZ.7) và giao thức XPC phía thành phần ZoomBridgeHost.app. Mọi lời gọi chạy trên luồng chính.
 #import <Foundation/Foundation.h>
 #import <IOSurface/IOSurfaceObjC.h>
+#import <os/log.h>
+
+/// Cầu nối chạy với stderr về /dev/null: NSLog mất hết. Ghi vào nhật ký hệ thống (Console, `log show`, loại ZoomBridge).
+#define NSLog(...) os_log(os_log_create("app.trinhchieu.ZoomBridgeHost", "ZoomBridge"), "%{public}@", \
+    [NSString stringWithFormat:__VA_ARGS__])
 
 NS_ASSUME_NONNULL_BEGIN
 

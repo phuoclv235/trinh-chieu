@@ -73,11 +73,9 @@ enum ZoomSendState: Equatable, Sendable {
         isEnabled = defaults.bool(forKey: Self.enabledKey)
     }
 
-    /// Trạng thái gửi hiện tại của Cầu nối Chính.
-    var state: ZoomSendState {
-        guard isEnabled else { return .off }
-        return meeting?.client?.sendState ?? .off
-    }
+    /// Trạng thái gửi hiện tại của Cầu nối Chính, chép lại ở mỗi nhịp kiểm. Cầu nối được tạo khi vào phòng và không được
+    /// theo dõi (`@ObservationIgnored`), nên giao diện đọc bản chép này thay vì đọc thẳng `client.sendState`.
+    private(set) var state: ZoomSendState = .off
 
     func start(engine: RenderEngine, meeting: ZoomMeetingController) {
         self.engine = engine
@@ -106,6 +104,8 @@ enum ZoomSendState: Equatable, Sendable {
 
     /// Khớp đầu ra bề mặt và lệnh gửi với ý muốn và trạng thái phòng.
     func update() {
+        let current = isEnabled ? (meeting?.client?.sendState ?? .off) : .off
+        if state != current { state = current }
         guard let meeting, let client = meeting.client else {
             detach()
             return
