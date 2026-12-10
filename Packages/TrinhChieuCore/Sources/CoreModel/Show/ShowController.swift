@@ -1191,8 +1191,9 @@ public enum IgnoreReason: Sendable, Equatable {
 
     /// Đổi Cảnh đầu ra. Đang Đóng băng thì trạng thái đổi, đầu ra giữ hình tới khi bỏ Đóng băng; xem trước đổi ngay.
     private func setLook(_ target: OutputTarget, lookID: UUID) -> CommandResult {
-        guard target != .stage else {
-            return .ignored(.notLiveable)
+        if target == .stage && lookID == StageLayout.promptLookID {
+            state.looks[.stage] = nil
+            return .applied
         }
         guard let look = OutputLook.builtIn(id: lookID, canvas: .fullHD) ?? provider.look(lookID) else {
             return .ignored(.notFound)

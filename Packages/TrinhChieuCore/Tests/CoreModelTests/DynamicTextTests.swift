@@ -564,6 +564,16 @@ struct DynamicSceneTests {
         controller.send(.setStageInput(.off))
         #expect(try inputs().isEmpty)
         #expect(StageInputMode.off.next == .corner && StageInputMode.full.next == .off)
+        #expect(StageInputMode.corner.next == .side && StageInputMode.side.next == .full)
+        controller.send(.setStageInput(.side))
+        #expect(try inputs() == [StageLayout.inputSideFrame])
+        let items = try #require(sink.outputs.last).stage.layers.flatMap(\.items)
+        let current = items.first { item in
+            if case .text(let block, _) = item { return block.string == "Chữ tĩnh" }
+            return false
+        }
+        let frame = try #require(current).frame
+        #expect(frame.x + frame.width <= StageLayout.inputSideFrame.x)
     }
 
     @Test("Màn hình nhắc: đã vào phòng thì hiện Sân khấu Zoom thay hình chụp cửa sổ; nguồn Zoom trên LED đi trước")
@@ -586,6 +596,24 @@ struct DynamicSceneTests {
         library.base.provider.inputs[.zoomFeed(.speaker)] = InputRef(id: .zoomFeed(.speaker))
         controller.send(.setInputLive(.zoomFeed(.speaker), true))
         #expect(try stageInputs() == [.zoomFeed(.speaker)])
+    }
+
+    @Test("Màn nhắc theo Cảnh đầu ra: có nền, chữ trang, hình Zoom đang ghim; vẫn giữ đồng hồ và thông báo")
+    func stageLook() throws {
+        let library = DynamicLibrary()
+        library.base.provider.inputs[.zoomFeed(.stage)] = InputRef(id: .zoomFeed(.stage))
+        let (controller, sink, _) = makeHarness(library)
+        controller.send(.goLive(library.source, slideIndex: 2))
+        controller.send(.setInputLive(.zoomFeed(.stage), true))
+        let before = try #require(sink.outputs.last).stage
+        #expect(!before.layers.flatMap(\.items).contains { if case .input = $0 { true } else { false } })
+        #expect(controller.send(.setLook(.stage, lookID: OutputLook.fullScreenID)) == .applied)
+        let stage = try #require(sink.outputs.last).stage
+        #expect(stage.layers.flatMap(\.items).contains { if case .input = $0 { true } else { false } })
+        #expect(strings(stage).contains("Chữ tĩnh"))
+        #expect(stage.layers.last?.contentID == StageLayout.clockContentID)
+        controller.send(.setLook(.stage, lookID: StageLayout.promptLookID))
+        #expect(try #require(sink.outputs.last).stage.layers.count == before.layers.count)
     }
 
     @Test("Bố cục Chỉ nền: hình gửi lên Zoom chỉ có nền, không chữ bài, không hình Zoom")

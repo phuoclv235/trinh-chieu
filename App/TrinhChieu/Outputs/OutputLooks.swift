@@ -133,10 +133,18 @@ extension AppEnvironment {
         for target in Self.lookTargets {
             content.outputCanvases[target] = outputCanvas(for: target)
         }
-        for target in Self.lookTargets {
+        for target in Self.lookTargets + [.stage] {
             guard let id = settings.value.outputLooks[target.rawValue] else { continue }
             send(.setLook(target, lookID: id))
         }
+    }
+
+    /// Bố cục đang áp cho màn hình nhắc: "Màn nhắc mặc định" (``StageLayout/promptLookID``) hoặc một Cảnh đầu ra.
+    var stageLookID: UUID {
+        if let show {
+            return show.state.looks[.stage] ?? StageLayout.promptLookID
+        }
+        return settings.value.outputLooks[OutputTarget.stage.rawValue] ?? StageLayout.promptLookID
     }
 
     /// Lệnh "Đổi cảnh đầu ra: <tên>" cho Bảng lệnh, mỗi cảnh một dòng.

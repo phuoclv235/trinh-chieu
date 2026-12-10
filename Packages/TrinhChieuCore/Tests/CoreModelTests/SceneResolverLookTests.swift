@@ -54,14 +54,18 @@ struct SceneResolverLookTests {
         #expect(harness.layer(.slide)?.contentID == fixedID(1))
     }
 
-    @Test("Màn hình nhắc chưa dùng Cảnh đầu ra; mã không có thì không tìm thấy; lệnh bỏ qua không xuất cảnh")
+    @Test("Mã không có thì không tìm thấy, lệnh bỏ qua không xuất cảnh; màn nhắc nhận Cảnh đầu ra và về mặc định")
     func ignoredCommands() {
         let harness = ResolverHarness()
-        let lookID = OutputLook.BuiltIn.textCaptions.id
-        #expect(harness.controller.send(.setLook(.stage, lookID: lookID)) == .ignored(.notLiveable))
         #expect(harness.controller.send(.setLook(.program, lookID: fixedID(999))) == .ignored(.notFound))
+        #expect(harness.controller.send(.setLook(.stage, lookID: fixedID(999))) == .ignored(.notFound))
         #expect(harness.sink.callCount == 0)
         #expect(harness.controller.state.looks.isEmpty)
+        let lookID = OutputLook.BuiltIn.textCaptions.id
+        #expect(harness.controller.send(.setLook(.stage, lookID: lookID)) == .applied)
+        #expect(harness.controller.state.looks[.stage] == lookID)
+        #expect(harness.controller.send(.setLook(.stage, lookID: StageLayout.promptLookID)) == .applied)
+        #expect(harness.controller.state.looks[.stage] == nil)
     }
 
     @Test("Đổi bố cục khi đang chiếu: mã lớp trang và lớp nền đổi (hoà tan); đổi trang trong cùng bố cục như cũ")

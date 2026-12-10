@@ -82,6 +82,10 @@ import Foundation
         addCaptions(to: &program, target: .program, state: state, provider: provider, theme: theme)
         addCaptions(to: &broadcast, target: .broadcast, state: state, provider: provider, theme: theme)
         var stage = stageScene(state: state, live: live, theme: theme, provider: provider, now: now)
+        if state.looks[.stage] != nil {
+            stage = lookStageScene(
+                prompt: stage, state: state, live: live, theme: theme, provider: provider, now: now)
+        }
         let paused = Self.pausedVideos(state: state)
         if !paused.isEmpty {
             // Một chỗ cho mọi đầu ra: cảnh của đầu ra và của bản xem trước là một, nên xem trước dừng y như LED.
@@ -519,6 +523,39 @@ import Foundation
 
     // MARK: - Màn hình nhắc
 
+    /// Màn hình nhắc theo một Cảnh đầu ra (Phuoc 2026-12-10: "màn nhắc cũng có nhiều layout, nhiều lớp"): dựng như
+    /// đầu ra chính (nền, trang, nguồn vào đang ghim, phụ đề của màn nhắc), rồi giữ lớp đè của bố cục màn nhắc mặc
+    /// định `prompt`: đồng hồ, đếm ngược, clip, thông báo, hình Zoom của ⌃⌘Z. Lớp đè chỉ giữ khi khung vẽ của cảnh
+    /// bằng khung màn nhắc (vị trí lớp đè tính trên khung đó).
+    private func lookStageScene(
+        prompt: RenderScene, state: ShowState, live: LiveContext, theme: Theme, provider: any ShowContentProvider,
+        now: Date
+    ) -> RenderScene {
+        // Bố cục dựng sẵn dựng trên khung màn nhắc, để lớp đè (tính trên khung đó) luôn khớp.
+        let builtIn = state.looks[.stage].flatMap { OutputLook.builtIn(id: $0, canvas: StageLayout.canvas) }
+        let look = builtIn ?? activeLook(for: .stage, state: state, provider: provider, theme: theme)
+        var scene = outputScene(
+            look: look, area: provider.viewingArea(for: .stage), state: state, live: live, theme: theme,
+            provider: provider, now: now, showsInputs: true)
+        addCaptions(to: &scene, target: .stage, state: state, provider: provider, theme: theme)
+        guard scene.canvasSize == prompt.canvasSize,
+            var overlay = prompt.layers.first(where: { $0.contentID == StageLayout.clockContentID })
+        else {
+            return scene
+        }
+        if state.stageInput == .full {
+            // Zoom toàn màn của ⌃⌘Z nằm ở lớp nền của bố cục mặc định: đưa lên đầu lớp đè, trên nền đen.
+            let zoomItems = prompt.layers.filter { $0.contentID == StageLayout.backgroundContentID }
+                .flatMap(\.items).filter { if case .input = $0 { true } else { false } }
+            if !zoomItems.isEmpty {
+                let black = RenderItem.color(.black, frame: PixelRect(size: prompt.canvasSize))
+                overlay.items.insert(contentsOf: [black] + zoomItems, at: 0)
+            }
+        }
+        scene.layers.append(overlay)
+        return scene
+    }
+
     private func stageScene(
         state: ShowState, live: LiveContext, theme: Theme, provider: any ShowContentProvider, now: Date
     ) -> RenderScene {
@@ -531,7 +568,14 @@ import Foundation
         // Hình Zoom (dùng chung nguồn với F5): toàn màn thay chữ trang, hoặc khung nhỏ ở góc.
         let zoom = state.stageInput == .off ? nil : Self.stageZoomRef(state: state, provider: provider)
         let fullZoom = zoom != nil && state.stageInput == .full
-        let corner = zoom != nil && state.stageInput == .corner ? StageLayout.inputCornerFrame : nil
+        var corner: PixelRect?
+        if zoom != nil {
+            switch state.stageInput {
+            case .corner: corner = StageLayout.inputCornerFrame
+            case .side: corner = StageLayout.inputSideFrame
+            case .off, .full: corner = nil
+            }
+        }
         var backgroundItems: [RenderItem] = [.color(.black, frame: PixelRect(size: canvas))]
         if fullZoom, let zoom {
             backgroundItems.append(.input(zoom, frame: PixelRect(size: canvas), fit: .fit))
@@ -624,7 +668,7 @@ import Foundation
     func captionFrame(
         for target: OutputTarget, state: ShowState, provider: any ShowContentProvider, theme: Theme
     ) -> PixelRect? {
-        if target == .stage {
+        if target == .stage && state.looks[.stage] == nil {
             return OutputLook.fullScreen(canvas: StageLayout.canvas).captionFrame(area: .full)
         }
         let look = activeLook(for: target, state: state, provider: provider, theme: theme)
@@ -999,6 +1043,8 @@ public enum StageLayout {
     static let backgroundContentID = UUID(hashing: "stage:background")
     static let idleContentID = UUID(hashing: "stage:idle")
     static let clockContentID = UUID(hashing: "stage:clock")
+    /// Mã "Màn nhắc mặc định" cho `setLook(.stage, …)`: bỏ Cảnh đầu ra, về bố cục chữ trang, trang kế, ghi chú.
+    public static let promptLookID = UUID(hashing: "stage:prompt-look")
     static let inputContentID = UUID(hashing: "stage:input")
 
     /// Các vùng của màn hình nhắc.
@@ -1240,6 +1286,8 @@ public enum StageLayout {
 
     /// Khung nhỏ ở góc dưới phải.
     static let inputCornerFrame = PixelRect(x: 1232, y: 620, width: 640, height: 360)
+    /// Khung Zoom "Cạnh chữ": nửa phải dưới hàng tiêu đề, 16:9; chữ trang thu về nửa trái.
+    static let inputSideFrame = PixelRect(x: 960, y: 120, width: 912, height: 513)
 
     /// Vàng hổ phách của ghi chú.
     static let amber = RGBA(red: 0xFF, green: 0xBF, blue: 0x00)
