@@ -45,32 +45,33 @@ Máy chiếu phụ: lặp hình LED bằng bộ chia HDMI đặt **sau** cổng 
 | Tiếng video, nhạc của Hệ thống | Hệ thống | **Wing USB vào 1–2** (một cặp kênh trên Wing) | Hệ thống: **Cài đặt › Âm thanh › Âm thanh media › Thiết bị ra** = Wing |
 | Tiếng hội trường lên Zoom | Bus **"Gửi Zoom"** trên Wing: mọi thứ **trừ** kênh tiếng Zoom về | **Wing USB ra 1–2** | App Zoom: Cài đặt › Âm thanh › Micro = Wing |
 | Tiếng người trên Zoom về hội trường | App Zoom | **Cổng tai nghe 3,5 mm** ở mặt trước Mac mini → một kênh Aux riêng trên Wing | App Zoom: Cài đặt › Âm thanh › Loa = tai nghe ngoài |
-| Tiếng cho phiên dịch | Xem B3 | | |
+| Tiếng cho phiên dịch | Bus **"Lời nói"** trên Wing | **Wing USB ra 3** | Hệ thống: **Cài đặt › Phiên dịch › Nguồn tiếng** (B3) |
 
 Vì sao tiếng Zoom về không đi USB: Zoom và Hệ thống đều phát vào 2 kênh đầu của một thiết bị; cùng chọn Wing thì hai tiếng trộn lẫn, không làm được mix-minus (Zoom nghe lại chính mình, bị vọng).
 
 ### B2. Các bước
 
 1. Cắm cáp USB từ Wing vào Mac mini. **Cài đặt hệ thống › Âm thanh**: thấy thiết bị Wing ở cả **Đầu ra** và **Đầu vào**. **[kiểm tại chỗ]** tên thiết bị hiện trong danh sách.
-2. **Cài đặt hệ thống › Âm thanh › Đầu vào**: chọn **Wing**. Phiên dịch nghe từ thiết bị vào mặc định của hệ thống (xem B3).
+2. **Cài đặt hệ thống › Âm thanh › Đầu vào**: chọn **Wing** (làm dự phòng; phiên dịch chọn thiết bị và kênh riêng ở B3).
 3. **Cài đặt hệ thống › Âm thanh › Đầu ra**: chọn **tai nghe ngoài** (cổng 3,5 mm), không chọn Wing, để tiếng báo của macOS không lọt vào Wing.
 4. Hệ thống: **Cài đặt › Âm thanh › Thiết bị ra** = Wing. Thiết bị đã chọn mà đang rút thì danh sách hiện "(đang không cắm)" và giữ lựa chọn; cắm lại là chạy tiếp.
 5. App Zoom: **Micro** = Wing; **Loa** = tai nghe ngoài. Tắt "Tự điều chỉnh âm lượng micro". Nếu phát nhạc lên Zoom nhiều, bật **Âm thanh gốc** (Original Sound) cho đỡ bị nén. **[kiểm tại chỗ]** tên mục trong bản Zoom đang cài.
 6. Trên Wing (người phụ trách âm thanh làm một lần, lưu vào cảnh của bàn):
    - Bus "Gửi Zoom" ra USB 1–2, **không** có kênh Aux tiếng Zoom về.
-   - Bus "Lời nói" (micro người giảng, người thông dịch; không nhạc, không vang), xem B3 để biết ra cổng nào.
+   - Bus "Lời nói" (micro người giảng, người thông dịch; không nhạc, không vang) ra USB ra 3.
 7. Chia sẻ Cửa sổ phát qua Zoom (đường lùi khi không dùng camera ảo): **không** đánh dấu "Chia sẻ âm thanh", tiếng đi qua bàn trộn.
 
-### B3. Phiên dịch nghe kênh nào (quan trọng)
+### B3. Phiên dịch nghe kênh nào
 
-Bản hiện tại thu tiếng từ **thiết bị vào mặc định của macOS, chỉ kênh 1**. Chưa chọn được kênh 3 của Wing như kế hoạch ban đầu (việc này thuộc TP.2, chưa làm). Nên cho sáng mai:
+Cần **bản 0.9.1 trở lên** (có mục Nguồn tiếng, PR 189). Bản 0.9.0 chỉ nghe kênh 1 của micro mặc định.
 
-| Phương án | Cách làm | Ưu | Khuyết |
-| --- | --- | --- | --- |
-| **A (khuyên dùng)** | Đầu vào mặc định = Wing; phiên dịch nghe **USB ra 1**, tức bus "Gửi Zoom" | Không cần đổi gì trên Wing | Lẫn nhạc. Bật "Nghỉ dịch khi chiếu bài hát" để bớt dịch sai lúc hát |
-| B | Đổi USB ra 1 thành bus "Lời nói", USB ra 2 giữ "Gửi Zoom" | Phiên dịch nghe sạch nhất | Zoom đọc kênh 1–2 nên người trên Zoom nghe lệch (bên trái chỉ có lời nói). Chỉ dùng khi không có Zoom |
+1. Trên Wing: bus **"Lời nói"** (micro người giảng, người thông dịch; không nhạc, không vang) ra **USB ra 3**.
+2. Hệ thống: **Cài đặt › Phiên dịch › Nguồn tiếng**:
+   - **Thiết bị** = Wing.
+   - **Kênh** = **Kênh 3** (danh sách có thể hiện "Kênh 3 · Lời nói" nếu Wing đặt tên kênh).
+3. Rút USB của Wing thì phiên dịch tạm nghe micro mặc định; cắm lại là tự nghe lại Wing kênh 3.
 
-Nếu micro không có tiếng, Hệ thống báo "Micrô … không có tiếng: chọn lại thiết bị vào trong Cài đặt hệ thống › Âm thanh".
+Nếu micro không có tiếng, Hệ thống báo "chọn lại thiết bị và kênh trong Cài đặt › Phiên dịch".
 
 ### B4. BlackHole (chỉ cần cho Cầu nối Zoom)
 
