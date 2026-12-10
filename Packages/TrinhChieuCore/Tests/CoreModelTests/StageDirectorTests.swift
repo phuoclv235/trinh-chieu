@@ -219,4 +219,49 @@ struct StageBoardCommandTests {
         let messy = StagePreset(name: "Bẩn", displayNames: ["": "x", "A": "", "B": "B", "C": "Cường"])
         #expect(messy.displayNames == ["C": "Cường"])
     }
+
+    @Test("Chuyển động: khe rộng đổi ô ngay; Mờ chéo không ô nào trôi; Cắt xong tức thì")
+    func motion() {
+        var director = StageDirector(area: main)
+        director.update(roster: guests(4), speaker: nil, at: at(0))
+        let narrow = director.frame
+        let changed = director.setMotion(StageMotion(gap: .wide), at: at(5))
+        #expect(changed)
+        #expect(director.frame != narrow)
+        #expect(director.parameters.gapFraction == StageGap.wide.fraction)
+        for (index, lhs) in director.frame.targets.enumerated() {
+            for rhs in director.frame.targets[(index + 1)...] {
+                #expect(apart(lhs.rect, rhs.rect))
+            }
+        }
+
+        director.setMotion(StageMotion(style: .crossfade), at: at(10))
+        director.perform(.tap(.participant(2)), at: at(15))
+        let moving = director.transition.tracks.filter { !$0.from.isClose(to: $0.to) }
+        #expect(moving.isEmpty)
+        #expect(!director.transition.isSettled(at: at(15.01)))
+
+        director.setMotion(StageMotion(style: .cut), at: at(20))
+        director.perform(.tap(.participant(2)), at: at(25))
+        #expect(director.transition.isSettled(at: at(25)))
+    }
+
+    @Test("Chuyển động lưu cùng bố cục; tệp cũ không có trường thì không đổi; giá trị lạ về mặc định")
+    func motionInPreset() throws {
+        var preset = StageState().preset(name: "Có chuyển động")
+        #expect(preset.motion == nil)
+        preset.motion = StageMotion(pace: .slow, style: .crossfade, gap: .medium, corner: .round)
+        let data = try JSONEncoder().encode(preset)
+        let decoded = try JSONDecoder().decode(StagePreset.self, from: data)
+        #expect(decoded.motion == preset.motion)
+
+        let plain = try JSONEncoder().encode(StageState().preset(name: "Không"))
+        #expect(!(String(data: plain, encoding: .utf8) ?? "").contains("motion"))
+
+        let odd = Data(#"{"pace":"turbo","style":"crossfade","gap":"huge"}"#.utf8)
+        let motion = try JSONDecoder().decode(StageMotion.self, from: odd)
+        #expect(motion == StageMotion(pace: .smooth, style: .crossfade, gap: .narrow, corner: .soft))
+        #expect(StageMotion(pace: .cut).pace == .smooth)
+        #expect(StageMotion(style: .cut).applied(to: .standard).pace == .cut)
+    }
 }

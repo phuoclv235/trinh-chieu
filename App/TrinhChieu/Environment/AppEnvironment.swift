@@ -41,6 +41,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored private(set) lazy var zoomStage = ZoomStageSource(feeds: zoomFeeds)
     /// Phòng Zoom vào bằng Cầu nối (TZ.8): phòng đã lưu, vào, rời, người đang nói lên `zoom-speaker`.
     @ObservationIgnored private(set) lazy var zoomMeeting = ZoomMeetingController(feeds: zoomFeeds, stage: zoomStage)
+    /// Gửi hình gửi Zoom lên phòng qua Cầu nối (TZ.14).
+    @ObservationIgnored private(set) lazy var zoomSend = ZoomSendController()
     /// Nguồn bắt hình của máy: cửa sổ, ứng dụng, màn hình (TZ.4).
     let captureSources = CaptureSourcesController()
     /// Camera ảo cho Zoom, Meet, Teams (TZ.2).
@@ -138,6 +140,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             self.engine = engine
             listen(to: engine)
             virtualCamera.start(engine: engine)
+            zoomSend.start(engine: engine, meeting: zoomMeeting)
         } catch {
             logger.fault("Không tạo được lõi dựng hình: \(String(describing: error), privacy: .public)")
             phase = .renderUnavailable(String(describing: error))

@@ -35,6 +35,8 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
     private struct State: @unchecked Sendable {
         var transition: StageTransition?
         var names: [StageTileID: String] = [:]
+        /// Bo góc ô (Bảng Sân khấu › Chuyển động).
+        var cornerFraction = StageRenderer.Style.standard.cornerFraction
         var lastDemand: CFTimeInterval = 0
         var running = false
         var slots: [Slot] = []
@@ -73,6 +75,11 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
                 state.latest = nil
             }
         }
+    }
+
+    /// Bo góc ô theo cạnh ngắn (Bảng Sân khấu › Chuyển động); áp từ khung dựng sau.
+    func setCornerFraction(_ fraction: Double) {
+        state.withLock { $0.cornerFraction = fraction }
     }
 
     /// Dựng được không (GPU, shader). `false` thì nút Lên LED dùng `zoom-speaker`.
@@ -153,7 +160,7 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
 
     private func tick() {
         let time = CACurrentMediaTime()
-        let job = state.withLock { state -> (StageTransition, [StageTileID: String], Int)? in
+        let job = state.withLock { state -> (StageTransition, [StageTileID: String], Int, Double)? in
             guard let transition = state.transition, time - state.lastDemand <= Self.idleAfter else {
                 state.running = false
                 return nil
@@ -161,7 +168,7 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
             let free = state.slots.indices.first { !state.inFlight.contains($0) && $0 != state.latest }
             guard let index = free else { return nil }
             state.inFlight.insert(index)
-            return (transition, state.names, index)
+            return (transition, state.names, index, state.cornerFraction)
         }
         guard let job else {
             if !state.withLock({ $0.running }) {
@@ -169,7 +176,7 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
             }
             return
         }
-        let (transition, names, index) = job
+        let (transition, names, index, corner) = job
         guard let gpu, let renderer, let buffer = gpu.commandQueue.makeCommandBuffer() else {
             state.withLock { _ = $0.inFlight.remove(index) }
             return
@@ -180,6 +187,9 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
                 visual: visual, frame: feeds.latestFrame(forTarget: visual.id), name: names[visual.id] ?? "")
         }
         let slot = state.withLock { $0.slots[index] }
+        if renderer.style.cornerFraction != corner {
+            renderer.style.cornerFraction = corner
+        }
         renderer.encode(tiles, into: slot.texture, clip: Self.area, commandBuffer: buffer)
         // Giữ các khung nguồn tới khi GPU đọc xong.
         let retained = UncheckedBox(tiles.compactMap(\.frame))
