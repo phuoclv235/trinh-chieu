@@ -205,7 +205,7 @@ public actor CaptionSession {
     private var openSince: TimeInterval?
     /// Các từ cuối của câu trước theo ngôn ngữ, nối vào đầu cụm khi nhận địa chỉ Kinh Thánh (lớp chốt sớm có thể cắt
     /// "Giăng ba" và "câu mười sáu" thành hai cụm).
-    private var referenceTails: [CaptionLanguage: String] = [:]
+    private var referenceTails: ReferenceTailDetector
     /// Câu gần nhất theo `id` cụm của lớp chốt sớm, để áp sự kiện sửa.
     private var recentUnits: [UUID: SourceUnit] = [:]
     private var recentOrder: [UUID] = []
@@ -266,6 +266,7 @@ public actor CaptionSession {
         self.glossary = glossary
         self.glossaryMatchers = CaptionLineSplitter.matchers(for: glossary)
         self.detector = detector
+        self.referenceTails = ReferenceTailDetector(detector: detector)
         self.clock = clock
         self.origin = origin ?? clock.now
         self.assembler = SentenceAssembler(limits: configuration.limits, glossary: glossary, detector: detector)
@@ -563,39 +564,12 @@ public actor CaptionSession {
     }
 
     /// Địa chỉ Kinh Thánh trong câu. Có lớp chốt sớm: xét cả các từ cuối của câu trước cùng ngôn ngữ, chỉ giữ địa chỉ
-    /// chạm tới chữ của câu này và chưa có trong riêng phần nối.
+    /// chạm tới chữ của câu này và chưa có trong riêng phần nối (``ReferenceTailDetector``).
     private func detectReferences(in unit: SourceUnit) -> [SpokenReference] {
         guard configuration.stabilizer != nil else {
             return detector.detect(in: unit.text, language: unit.language)
         }
-        let words = unit.text.split(whereSeparator: \.isWhitespace)
-        defer {
-            let tail = ((referenceTails[unit.language].map { [$0] } ?? []) + words.map(String.init))
-                .joined(separator: " ").split(whereSeparator: \.isWhitespace)
-                .suffix(DraftStabilizer.referenceContextWords)
-            referenceTails[unit.language] = tail.joined(separator: " ")
-        }
-        guard let tail = referenceTails[unit.language], !tail.isEmpty else {
-            return detector.detect(in: unit.text, language: unit.language)
-        }
-        let prefix = tail + " "
-        let combined = prefix + unit.text
-        let prefixCount = prefix.count
-        let earlier = Set(detector.detect(in: tail, language: unit.language).map(\.reference))
-        var found: [SpokenReference] = []
-        for reference in detector.detect(in: combined, language: unit.language) {
-            let end = combined.distance(from: combined.startIndex, to: reference.range.upperBound)
-            let offset = combined.distance(from: combined.startIndex, to: reference.range.lowerBound)
-            // Bắt đầu trong phần nối và đã có trong riêng phần nối: lần nhắc cũ. Nằm trọn trong câu này: lần nhắc mới.
-            guard end > prefixCount, offset >= prefixCount || !earlier.contains(reference.reference) else { continue }
-            let start = max(offset - prefixCount, 0)
-            let lower = unit.text.index(unit.text.startIndex, offsetBy: min(start, unit.text.count))
-            let upper = unit.text.index(unit.text.startIndex, offsetBy: min(end - prefixCount, unit.text.count))
-            var mapped = reference
-            mapped.range = lower..<max(lower, upper)
-            found.append(mapped)
-        }
-        return found
+        return referenceTails.detect(in: unit.text, language: unit.language)
     }
 
     /// Khung tại `clock.now`.
@@ -721,7 +695,7 @@ public actor CaptionSession {
         lastLanguage = nil
         lastChunkAt = nil
         openSince = nil
-        referenceTails = [:]
+        referenceTails.reset()
         unitSlides = [:]
         relevance.reset(to: slideContext)
         recentUnits = [:]
