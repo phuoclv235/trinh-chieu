@@ -16,7 +16,10 @@
     if (_connection) return NO;
     connection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(TCZoomBridgeService)];
     connection.exportedObject = self;
-    connection.remoteObjectInterface = [NSXPCInterface interfaceWithProtocol:@protocol(TCZoomBridgeEvents)];
+    NSXPCInterface *events = [NSXPCInterface interfaceWithProtocol:@protocol(TCZoomBridgeEvents)];
+    [events setClasses:[NSSet setWithObjects:NSArray.class, IOSurface.class, nil]
+           forSelector:@selector(frame:index:surfaces:) argumentIndex:2 ofReply:NO];
+    connection.remoteObjectInterface = events;
     __weak ZBHost *weakSelf = self;
     // Hệ thống chết hoặc đóng kết nối: rời phòng ngay rồi thoát, không để người dự ma trong phòng.
     void (^lost)(void) = ^{
@@ -34,6 +37,12 @@
         if (!self->_engine) {
             __weak ZBHost *weakSelf = self;
             self->_engine = [[ZBEngine alloc] initWithEventSink:^(NSData *event) { [weakSelf forward:event]; }];
+            self->_engine.frameSink = ^(NSString *key, NSInteger index, NSArray<IOSurface *> *surfaces) {
+                ZBHost *strong = weakSelf;
+                if (!strong) return;
+                [[strong->_connection remoteObjectProxyWithErrorHandler:^(NSError *error) {}] frame:key index:index
+                                                                                           surfaces:surfaces];
+            };
         }
         reply([@"{\"ev\":\"status\",\"state\":\"loaded\"}" dataUsingEncoding:NSUTF8StringEncoding]);
     });

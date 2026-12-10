@@ -4,6 +4,8 @@
 #import <AppKit/AppKit.h>
 #import <ZoomSDK/ZoomSDK.h>
 #import "ZBEngine.h"
+#import "ZBStream.h"
+#import <QuartzCore/QuartzCore.h>
 
 @interface ZBEngine () <ZoomSDKAuthDelegate, ZoomSDKMeetingServiceDelegate,
     ZoomSDKMeetingActionControllerDelegate, ZoomSDKMeetingRecordDelegate, ZoomSDKASControllerDelegate>
@@ -15,12 +17,20 @@
     NSString *_name;
     NSDictionary *_pendingJoin;
     NSString *_lastState;
+    /// Luồng Hệ thống muốn nhận (lệnh `subscribe` cuối), áp lại khi có quyền ghi.
+    NSArray<NSDictionary *> *_wanted;
+    NSMutableDictionary<NSString *, ZBStream *> *_streams;
+    dispatch_source_t _tick;
 }
+
+@synthesize frameSink = _frameSink;
 
 - (instancetype)initWithEventSink:(void (^)(NSData *))sink {
     if ((self = [super init])) {
         _sink = [sink copy];
         _name = @"Oneway Studio";
+        _streams = [NSMutableDictionary new];
+        _wanted = @[];
     }
     return self;
 }
@@ -51,6 +61,11 @@
     if ([cmd isEqualToString:@"configure"]) [self configureWithJWT:c[@"jwt"] name:c[@"name"]];
     else if ([cmd isEqualToString:@"join"]) [self joinMeeting:c[@"meeting"] passcode:c[@"passcode"]];
     else if ([cmd isEqualToString:@"leave"]) [self leave];
+    else if ([cmd isEqualToString:@"subscribe"]) {
+        NSArray *streams = c[@"streams"];
+        _wanted = [streams isKindOfClass:NSArray.class] ? streams : @[];
+        [self applySubscriptions];
+    }
 }
 
 - (void)configureWithJWT:(NSString *)jwt name:(NSString *)name {
@@ -139,6 +154,7 @@
     if (!_sdkReady) { [self status:@"idle"]; return; }
     _leaving = YES;
     ZoomSDKMeetingService *ms = ZoomSDK.sharedSDK.getMeetingService;
+    [self dropStreams];
     if (_rawStarted) [ms.getRecordController stopRawRecording];
     _rawStarted = NO;
     if (_inMeeting || [ms getMeetingStatus] != ZoomSDKMeetingStatus_Idle) [ms leaveMeetingWithCmd:LeaveMeetingCmd_Leave];
@@ -147,6 +163,7 @@
 
 - (void)shutdown {
     _sink = nil;
+    _frameSink = nil;
     if (_sdkReady) [self leave];
 }
 
@@ -171,11 +188,13 @@
         case ZoomSDKMeetingStatus_Failed:
             _inMeeting = NO;
             _rawStarted = NO;
+            [self dropStreams];
             [self failForMeetingError:error];
             break;
         case ZoomSDKMeetingStatus_Ended:
             _inMeeting = NO;
             _rawStarted = NO;
+            [self dropStreams];
             if (_leaving) [self status:@"idle"];
             else [self status:@"ended"];
             [self emitRosterNow];
@@ -226,6 +245,7 @@
     if (rc.startRawRecording != ZoomSDKError_Success) return;
     _rawStarted = YES;
     [self status:@"receiving"];
+    [self applySubscriptions];
 }
 
 - (void)onRecordPrivilegeChange:(BOOL)canRec {
@@ -233,6 +253,7 @@
         [self tryStartRaw];
     } else if (_rawStarted) {
         // Zoom yêu cầu dừng nhận ngay khi quyền bị thu hồi.
+        [self dropStreams];
         [ZoomSDK.sharedSDK.getMeetingService.getRecordController stopRawRecording];
         _rawStarted = NO;
         [self status:@"permissionRevoked"];
@@ -251,6 +272,66 @@
 - (void)onLocalRecordStatus:(ZoomSDKRecordingStatus)status userID:(unsigned int)userID {}
 - (void)onLocalRecordingPrivilegeRequested:(ZoomSDKRequestLocalRecordingPrivilegeHandler *)handler {}
 - (void)onCloudRecordingStatus:(ZoomSDKRecordingStatus)status {}
+
+// MARK: Luồng hình
+
+/// Tạo, đổi cỡ, huỷ bộ nhận cho khớp `_wanted`. Mỗi mục: `{"kind":"participant"|"share","id":N,"res":360}`.
+- (void)applySubscriptions {
+    if (!_rawStarted) return;
+    NSMutableSet<NSString *> *keep = [NSMutableSet new];
+    for (NSDictionary *w in _wanted) {
+        if (![w isKindOfClass:NSDictionary.class]) continue;
+        NSString *kind = w[@"kind"];
+        NSNumber *target = w[@"id"], *res = w[@"res"];
+        if (![kind isKindOfClass:NSString.class] || ![target isKindOfClass:NSNumber.class]) continue;
+        BOOL share = [kind isEqualToString:@"share"];
+        NSString *key = [NSString stringWithFormat:@"%@:%u", share ? @"s" : @"p", target.unsignedIntValue];
+        int resolution = [res isKindOfClass:NSNumber.class] ? res.intValue : 360;
+        [keep addObject:key];
+        ZBStream *existing = _streams[key];
+        if (existing) {
+            [existing setResolution:resolution];
+            continue;
+        }
+        __weak ZBEngine *weakSelf = self;
+        ZBStream *stream = [ZBStream streamWithKey:key targetID:target.unsignedIntValue
+            type:share ? ZoomSDKRawDataType_Share : ZoomSDKRawDataType_Video resolution:resolution
+            frameSink:^(NSString *k, NSInteger index, NSArray<IOSurface *> *surfaces) {
+                ZBEngine *strong = weakSelf;
+                if (strong && strong->_frameSink) strong->_frameSink(k, index, surfaces);
+            }];
+        if (stream) _streams[key] = stream;
+        else [self emit:@{@"ev": @"stream", @"key": key, @"state": @"failed"}];
+    }
+    for (NSString *key in _streams.allKeys) {
+        if ([keep containsObject:key]) continue;
+        [_streams[key] destroy];
+        [_streams removeObjectForKey:key];
+    }
+    [self startTick];
+}
+
+- (void)dropStreams {
+    for (ZBStream *s in _streams.allValues) [s destroy];
+    [_streams removeAllObjects];
+}
+
+/// Luồng không có khung quá 6 giây: đăng ký lại (đăng ký lúc người đó chưa bật camera thì SDK không tự gửi khi bật).
+- (void)startTick {
+    if (_tick) return;
+    _tick = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+    dispatch_source_set_timer(_tick, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), NSEC_PER_SEC, NSEC_PER_SEC / 10);
+    __weak ZBEngine *weakSelf = self;
+    dispatch_source_set_event_handler(_tick, ^{
+        ZBEngine *strong = weakSelf;
+        if (!strong) return;
+        double now = CACurrentMediaTime();
+        for (ZBStream *s in strong->_streams.allValues) {
+            if (now - s.lastActivity > 6) [s resubscribe];
+        }
+    });
+    dispatch_resume(_tick);
+}
 
 // MARK: Người dự
 

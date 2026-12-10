@@ -1,4 +1,5 @@
 import Foundation
+import IOSurface
 
 /// Giao thức XPC giữa Hệ thống và Cầu nối Zoom (TZ.7), biên dịch vào cả ứng dụng lẫn dịch vụ `TrinhChieuZoomBridge`.
 ///
@@ -22,6 +23,9 @@ protocol ZoomBridgeServiceXPC {
 @objc(TCZoomBridgeEvents)
 protocol ZoomBridgeEventsXPC {
     func receive(_ event: Data)
+    /// Khung mới của luồng `key` (`p:<mã người dự>`, `s:<mã chia sẻ>`) ở ô `index` của bể. `surfaces` khác nil khi bể
+    /// của luồng đổi (lần đầu, đổi cỡ): IOSurface BGRA, gửi trước khung.
+    func frame(_ key: String, index: Int, surfaces: [IOSurface]?)
 }
 
 enum ZoomBridgeIdentity {
@@ -51,6 +55,10 @@ enum ZoomBridgeIdentity {
     }
 
     static func makeEventsInterface() -> NSXPCInterface {
-        NSXPCInterface(with: ZoomBridgeEventsXPC.self)
+        let interface = NSXPCInterface(with: ZoomBridgeEventsXPC.self)
+        let classes = NSSet(array: [NSArray.self, IOSurface.self]) as? Set<AnyHashable> ?? []
+        interface.setClasses(
+            classes, for: #selector(ZoomBridgeEventsXPC.frame(_:index:surfaces:)), argumentIndex: 2, ofReply: false)
+        return interface
     }
 }

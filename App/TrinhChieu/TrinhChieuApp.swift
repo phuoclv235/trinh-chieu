@@ -18,7 +18,7 @@ struct TrinhChieuApp: App {
                 .onAppear {
                     delegate.environment = environment
                     startUpdater()
-                    ZoomBridgeDebug.startIfRequested()
+                    ZoomBridgeDebug.startIfRequested(feeds: environment.zoomFeeds)
                 }
         }
         .windowStyle(.hiddenTitleBar)

@@ -1,5 +1,6 @@
 import CoreModel
 import Foundation
+import IOSurface
 import Testing
 
 @testable import TrinhChieu
@@ -110,7 +111,7 @@ struct ZoomBridgeClientTests {
         let client = fake.makeClient()
         client.join(meeting: "1", passcode: "")
         try await until(timeout: .seconds(3)) { client.status == .failed(.timedOut) }
-        #expect(fake.commands.last?.cmd == "leave")
+        try await until { fake.commands.last?.cmd == "leave" }
     }
 
     @Test("Phòng kết thúc: báo kết thúc, không vào lại")
@@ -145,6 +146,33 @@ struct ZoomBridgeClientTests {
         client.leave()
         #expect(client.status == .idle)
         try await until { fake.commands.last?.cmd == "leave" }
+    }
+
+    @Test("Khung qua XPC vào Hub; luồng đăng ký gửi lại sau khi cầu nối mở lại")
+    func framesAndSubscriptions() async throws {
+        let fake = FakeBridge()
+        let feeds = ZoomFeedHub()
+        let client = ZoomBridgeClient(timing: Self.fastTiming, feedHub: feeds, makeConnection: fake.connect) { "jwt" }
+        let speaker = InputSourceID.zoomFeed(.speaker)
+        feeds.assign(speaker, to: ZoomStreamKey(bridge: .main, target: .participant(1)))
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        client.subscribe([.participant(1): .p720, .share(9): .p1080])
+        try await until { fake.commands.last?.cmd == "subscribe" }
+        #expect(
+            fake.commands.last?.streams == [
+                .init(kind: "participant", id: 1, res: 720), .init(kind: "share", id: 9, res: 1080),
+            ])
+        let pool = try ZoomFeedHubTests.pool(width: 640, height: 360)
+        fake.emitFrame("p:1", index: 0, surfaces: pool)
+        fake.emitFrame("p:1", index: 2, surfaces: nil)
+        try await until { feeds.latestIndex(of: ZoomStreamKey(bridge: .main, target: .participant(1))) == 2 }
+        #expect(feeds.latestFrame(for: speaker)?.texture.width == 640)
+        fake.crash()
+        try await until { fake.opens == 2 }
+        try await until { fake.commands.filter { $0.cmd == "subscribe" }.count == 2 }
+        // Cầu nối sập: khung cuối vẫn còn (giữ 5 giây).
+        #expect(feeds.latestFrame(for: speaker) != nil)
     }
 
     @Test("Mã lỗi cầu nối đổi đúng trạng thái")
@@ -230,6 +258,10 @@ private final class FakeBridge {
     func crash() {
         service.connection?.invalidate()
         service.connection = nil
+    }
+
+    func emitFrame(_ key: String, index: Int, surfaces: [IOSurface]?) {
+        (service.connection?.remoteObjectProxy as? ZoomBridgeEventsXPC)?.frame(key, index: index, surfaces: surfaces)
     }
 
     func emit(_ data: Data) {

@@ -1,6 +1,7 @@
 import CoreModel
 import Darwin
 import Foundation
+import IOSurface
 import Observation
 import os
 
@@ -34,6 +35,9 @@ import os
     /// Người dự đang được chủ phòng đặt tiêu điểm.
     private(set) var spotlight: [UInt32] = []
 
+    @ObservationIgnored private let feedHub: ZoomFeedHub?
+    /// Luồng đang muốn nhận; gửi lại sau mỗi lần cầu nối mở lại.
+    @ObservationIgnored private(set) var subscriptions: [ZoomStreamTarget: ZoomResolution] = [:]
     @ObservationIgnored private let makeConnection: ConnectionFactory
     @ObservationIgnored private let token: TokenProvider
     @ObservationIgnored private let baseName: String
@@ -53,9 +57,10 @@ import os
 
     init(
         role: ZoomBridgeRole = .main, baseName: String = "Oneway Studio", timing: Timing = .standard,
-        makeConnection: @escaping ConnectionFactory, token: @escaping TokenProvider
+        feedHub: ZoomFeedHub? = nil, makeConnection: @escaping ConnectionFactory, token: @escaping TokenProvider
     ) {
         self.role = role
+        self.feedHub = feedHub
         self.baseName = baseName
         self.timing = timing
         self.makeConnection = makeConnection
@@ -77,11 +82,34 @@ import os
         Task { await connectAndJoin() }
     }
 
+    /// Đặt các luồng hình muốn nhận (thay toàn bộ). Luồng bỏ đi thì Hub giữ khung cuối 5 giây.
+    func subscribe(_ wanted: [ZoomStreamTarget: ZoomResolution]) {
+        for target in subscriptions.keys where wanted[target] == nil {
+            feedHub?.forget(ZoomStreamKey(bridge: role, target: target))
+        }
+        subscriptions = wanted
+        sendSubscriptions()
+    }
+
+    private func sendSubscriptions() {
+        let streams = subscriptions.sorted { $0.key < $1.key }.map { target, resolution in
+            switch target {
+            case .participant(let id): ZoomBridgeWire.Stream(kind: "participant", id: id, res: resolution.rawValue)
+            case .share(let id): ZoomBridgeWire.Stream(kind: "share", id: id, res: resolution.rawValue)
+            }
+        }
+        send(.subscribe(streams))
+    }
+
     /// Rời phòng; không tự vào lại.
     func leave() {
         meeting = nil
         restartTask?.cancel()
         joinDeadline?.cancel()
+        for target in subscriptions.keys {
+            feedHub?.forget(ZoomStreamKey(bridge: role, target: target))
+        }
+        subscriptions = [:]
         send(.leave)
         roster = .empty
         spotlight = []
@@ -116,6 +144,7 @@ import os
         if case .failed = status { return }
         send(.configure(jwt: jwt, name: role.participantName(base: baseName)))
         send(.join(meeting: meeting.number, passcode: meeting.passcode))
+        if !subscriptions.isEmpty { sendSubscriptions() }
         armJoinDeadline()
     }
 
@@ -125,7 +154,8 @@ import os
         let conn = makeConnection()
         conn.remoteObjectInterface = ZoomBridgeIdentity.makeServiceInterface()
         conn.exportedInterface = ZoomBridgeIdentity.makeEventsInterface()
-        conn.exportedObject = EventSink { [weak self] data in
+        let frames = Self.frameHandler(hub: feedHub, role: role)
+        conn.exportedObject = EventSink(frames: frames) { [weak self] data in
             Task { @MainActor in self?.received(data, generation: current) }
         }
         let lost: @Sendable () -> Void = { [weak self] in
@@ -167,6 +197,15 @@ import os
 
     private func send(_ command: ZoomBridgeWire.Command) {
         Self.service(connection)?.send(command.encoded())
+    }
+
+    nonisolated private static func frameHandler(
+        hub: ZoomFeedHub?, role: ZoomBridgeRole
+    ) -> (@Sendable (String, Int, [IOSurface]?) -> Void)? {
+        guard let hub else { return nil }
+        return { key, index, surfaces in
+            hub.receive(bridge: role, key: key, index: index, surfaces: surfaces)
+        }
     }
 
     /// Proxy tới dịch vụ. Hàm báo lỗi chạy trên hàng đợi của XPC nên phải không gắn với MainActor (gắn thì crash).
@@ -338,13 +377,20 @@ import os
 /// Nhận sự kiện từ Cầu nối trên hàng đợi của XPC.
 private final class EventSink: NSObject, ZoomBridgeEventsXPC, @unchecked Sendable {
     private let handler: @Sendable (Data) -> Void
+    private let frames: (@Sendable (String, Int, [IOSurface]?) -> Void)?
 
-    init(_ handler: @escaping @Sendable (Data) -> Void) {
+    init(frames: (@Sendable (String, Int, [IOSurface]?) -> Void)?, _ handler: @escaping @Sendable (Data) -> Void) {
+        self.frames = frames
         self.handler = handler
     }
 
     func receive(_ event: Data) {
         handler(event)
+    }
+
+    /// Khung đi thẳng vào ``ZoomFeedHub`` trên hàng đợi XPC, không qua luồng chính.
+    func frame(_ key: String, index: Int, surfaces: [IOSurface]?) {
+        frames?(key, index, surfaces)
     }
 }
 

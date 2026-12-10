@@ -18,9 +18,9 @@ B="$TMP/ZoomBridgeHost.app"
 mkdir -p "$B/Contents/MacOS" "$B/Contents/Frameworks"
 # ZoomSDK tìm thư viện theo tệp chạy chính: SDK phải nằm ở Contents/Frameworks của chính app này.
 clang -Wno-protocol -fobjc-arc -fmodules -O2 -arch arm64 -mmacosx-version-min=15.0 \
-    -F "$SDK" -framework ZoomSDK -framework AppKit -framework Foundation \
+    -F "$SDK" -framework ZoomSDK -framework AppKit -framework Foundation -framework Accelerate -framework IOSurface -framework QuartzCore \
     -Wl,-rpath,@executable_path/../Frameworks \
-    "$SRC/Kit/ZBHost.m" "$SRC/Kit/ZBEngine.m" -o "$B/Contents/MacOS/ZoomBridgeHost"
+    "$SRC/Kit/ZBHost.m" "$SRC/Kit/ZBEngine.m" "$SRC/Kit/ZBStream.m" -o "$B/Contents/MacOS/ZoomBridgeHost"
 cp "$SRC/Kit/Info.plist" "$B/Contents/Info.plist"
 rsync -a --exclude .DS_Store --exclude fipsmodule.cnf "$SDK"/ "$B/Contents/Frameworks/"
 # Ký từ trong ra ngoài (hardened runtime), như bản thử TZ.5.

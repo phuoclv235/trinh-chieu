@@ -35,6 +35,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let outputs = OutputRouter()
     /// Nguồn Zoom: chụp cửa sổ Zoom làm nguồn vào (TZ.3).
     let zoomSource = ZoomSourceController()
+    /// Khung hình Zoom nhận riêng qua Cầu nối (TZ.7), cùng vào Hub Nguồn vào với chụp cửa sổ.
+    let zoomFeeds = ZoomFeedHub()
     /// Camera ảo cho Zoom, Meet, Teams (TZ.2).
     let virtualCamera = VirtualCameraController()
     let warnings = WarningCenter()
@@ -111,6 +113,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             zoomSource.configure(
                 settings: { [weak self] in self?.settings.value.zoomSource ?? ZoomSourceSettings() },
                 save: { [weak self] in self?.settings.value.zoomSource = $0 })
+            zoomFeeds.register(in: zoomSource.hub)
             let engine = try RenderEngine(mediaLocator: mediaLocator, inputs: zoomSource.hub)
             engine.setAudioOutputDevice(settings.value.audioOutputDeviceID)
             audioPlayer.setDevice(settings.value.audioOutputDeviceID)

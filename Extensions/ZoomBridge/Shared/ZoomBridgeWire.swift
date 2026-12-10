@@ -11,6 +11,7 @@ enum ZoomBridgeWire {
         var name: String?
         var meeting: String?
         var passcode: String?
+        var streams: [Stream]?
 
         static func configure(jwt: String, name: String) -> Command {
             Command(cmd: "configure", jwt: jwt, name: name)
@@ -22,9 +23,20 @@ enum ZoomBridgeWire {
 
         static let leave = Command(cmd: "leave")
 
+        static func subscribe(_ streams: [Stream]) -> Command {
+            Command(cmd: "subscribe", streams: streams)
+        }
+
         func encoded() -> Data {
             (try? JSONEncoder().encode(self)) ?? Data()
         }
+    }
+
+    /// Một luồng muốn nhận: `kind` là `participant` hoặc `share`, `res` là 90, 180, 360, 720.
+    struct Stream: Codable, Equatable {
+        var kind: String
+        var id: UInt32
+        var res: Int
     }
 
     // MARK: Sự kiện
