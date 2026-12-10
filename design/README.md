@@ -288,3 +288,13 @@ Theo `plans/giai-doan-1b/TZ.4-nguon-bat-hinh-chung.md` mục 4. Tệp `input-sou
 - **Sự cố của cả nhóm** (chưa có quyền Ghi màn hình, dùng hết 2 nguồn): một dòng ngay dưới đầu khung, biểu tượng vàng chanh, không dùng hồng Tập dượt. Mất cửa sổ: thẻ vẫn ghi đang lên màn, vạch vàng chanh đếm 5 giây giữ khung cuối.
 - Chuột phải thẻ: Lên Nền, Lên Lớp phủ, Thiết lập, Đổi cửa sổ, Ghim vào Bảng bấm nhanh, Xoá nguồn (hỏi xác nhận nêu tên).
 - Không thêm màu, cỡ chữ, bo góc mới; ba hình giả (`art-web`, `art-key`, `art-desk`) chỉ là hình ra.
+
+## TA.1 Gợi ý câu Kinh Thánh (mẫu, PR 2, chờ Phuoc duyệt)
+
+Theo `plans/giai-doan-1b/TA.1-goi-y-cau-kinh-thanh.md` mục 5. Tệp `live.html`, trạng thái `sg-strip`, `sg-preview`, `sg-dot`, `sg-listen`, `sg-panel`; ảnh `live-goi-y-cau-*-toi.png`.
+
+- **A (khuyến nghị):** dải "Gợi ý câu" ngay dưới ô địa chỉ của tab Kinh Thánh, mới nhất trên cùng, tối đa 4 thẻ. Mỗi thẻ: địa chỉ, cách nghe được, tuổi, vài chữ đầu của câu theo bản dịch mặc định, nút "Bỏ". Thẻ "Chưa chắc" (lời đọc nguyên văn mức `likely`) có vạch trái nét đứt và chữ nhạt hơn. Đang ở tab khác thì nhãn "Kinh Thánh" có một chấm cam. Màn thấp (≤ 900 điểm) dải chỉ cao khoảng hai thẻ, cuộn được, để danh sách câu vẫn thấy.
+- **B:** cùng thẻ đó nằm trong khối Phiên dịch ở cột phải, dưới lời gốc.
+- **Thao tác (Phuoc chọn 2026-12-10):** bấm thẻ là mở câu trong tab Kinh Thánh để xem trước, màn LED không đổi, dòng nhắc "Xem trước, LED chưa đổi · ↩ Lên màn"; `↩` hoặc bấm đúp là lên màn và thẻ mất; `⌥G` mở gợi ý mới nhất, bấm lần nữa để lên màn; "Bỏ" thì không gợi ý lại câu đó trong 10 phút. Không có hẹn giờ nào tự lên màn.
+- **Chỉ nghe để gợi ý câu:** công tắc trong khối Phiên dịch khi phiên dịch Tắt; bật thì trạng thái ghi "Chỉ nghe để gợi ý", đèn gửi tiếng sáng, chú thích nói rõ tiếng vẫn được gửi đi để nhận dạng, không dịch, không có phụ đề.
+- Lệch đặc tả: nhãn thẻ rút gọn cho vừa cột 288 điểm ("Nghe địa chỉ", "Nói tiếp", "Chưa chắc"); câu đầy đủ "Nghe được địa chỉ…", "Nghe đọc nguyên văn…" nằm ở chú giải khi rê chuột. Không thêm màu, cỡ chữ, bo góc mới.
