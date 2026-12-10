@@ -22,12 +22,20 @@ struct ScriptureSuggestionTests {
             BookInfo(osis: "John", ordinal: 43, name: "Giăng", chapters: 21),
         ]
         let verses = [
-            Verse(book: "John", chapter: 3, verse: 16, text: "Vì Đức Chúa Trời yêu thương thế gian, đến nỗi đã ban Con một của Ngài"),
+            Verse(
+                book: "John", chapter: 3, verse: 16,
+                text: "Vì Đức Chúa Trời yêu thương thế gian, đến nỗi đã ban Con một của Ngài"),
             Verse(book: "John", chapter: 3, verse: 17, text: "Vả, Đức Chúa Trời đã sai Con Ngài xuống thế gian"),
             Verse(book: "John", chapter: 3, verse: 18, text: "Ai tin Ngài thì chẳng bị đoán xét"),
-            Verse(book: "Ps", chapter: 23, verse: 1, text: "Đức Giê-hô-va là Đấng chăn giữ tôi: tôi sẽ chẳng thiếu thốn gì"),
-            Verse(book: "Ps", chapter: 23, verse: 2, text: "Ngài khiến tôi an nghỉ nơi đồng cỏ xanh tươi, dẫn tôi đến mé nước bình tịnh"),
-            Verse(book: "Ps", chapter: 23, verse: 3, text: "Ngài bổ lại linh hồn tôi, vì danh Ngài dẫn tôi vào các lối công bình"),
+            Verse(
+                book: "Ps", chapter: 23, verse: 1,
+                text: "Đức Giê-hô-va là Đấng chăn giữ tôi: tôi sẽ chẳng thiếu thốn gì"),
+            Verse(
+                book: "Ps", chapter: 23, verse: 2,
+                text: "Ngài khiến tôi an nghỉ nơi đồng cỏ xanh tươi, dẫn tôi đến mé nước bình tịnh"),
+            Verse(
+                book: "Ps", chapter: 23, verse: 3,
+                text: "Ngài bổ lại linh hồn tôi, vì danh Ngài dẫn tôi vào các lối công bình"),
         ]
         try await store.write(code: "vi1925", info: info, books: books, verses: verses)
         return (try await store.open("vi1925"), directory)
@@ -98,12 +106,16 @@ struct ScriptureSuggestionTests {
         let (bible, directory) = try await translation()
         defer { try? FileManager.default.removeItem(at: directory) }
         let scripture = OpenedScripture(translations: [.vietnamese: bible])
-        let reference = ScriptureReference(ranges: [VerseRange(book: "John", startChapter: 3, startVerse: 16, endChapter: 3, endVerse: 17)])
+        let reference = ScriptureReference(ranges: [
+            VerseRange(book: "John", startChapter: 3, startVerse: 16, endChapter: 3, endVerse: 17)
+        ])
         let text = await scripture.text(for: reference, language: .vietnamese)
         #expect(text?.contains("Con một của Ngài") == true)
         #expect(text?.contains("sai Con Ngài") == true)
         #expect(await scripture.text(for: reference, language: .english) == nil)
-        let missing = ScriptureReference(ranges: [VerseRange(book: "Rev", startChapter: 22, startVerse: 21, endChapter: 22, endVerse: 21)])
+        let missing = ScriptureReference(ranges: [
+            VerseRange(book: "Rev", startChapter: 22, startVerse: 21, endChapter: 22, endVerse: 21)
+        ])
         #expect(await scripture.text(for: missing, language: .vietnamese) == nil)
         #expect(scripture.translationCode(for: .vietnamese) == "vi1925")
         #expect(scripture.translationCode(for: .english) == "en")

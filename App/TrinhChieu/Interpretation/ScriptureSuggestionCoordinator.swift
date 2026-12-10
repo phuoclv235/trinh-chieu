@@ -184,7 +184,8 @@ actor SuggestionWorker {
         let (stream, continuation) = AsyncStream.makeStream(of: SourceUnit.self, bufferingPolicy: .bufferingNewest(64))
         units = continuation
         let codes = Self.translationCodes(environment)
-        let display = environment.bibleTranslation(environment.settings.value.defaultTranslation)
+        let display =
+            environment.bibleTranslation(environment.settings.value.defaultTranslation)
             ?? codes[.vietnamese].flatMap(environment.bibleTranslation)
         let bySpoken = codes.compactMapValues { environment.bibleTranslation($0) }
         let boundsSource = bySpoken[.vietnamese] ?? display
@@ -317,7 +318,8 @@ actor SuggestionWorker {
             let info = infos.first(where: { $0.code == preferred }), isVietnamese(info)
         {
             codes[.vietnamese] = info.code
-        } else if let info = infos.first(where: { $0.code.lowercased() == "vi1925" }) ?? infos.first(where: isVietnamese)
+        } else if let info = infos.first(where: { $0.code.lowercased() == "vi1925" })
+            ?? infos.first(where: isVietnamese)
         {
             codes[.vietnamese] = info.code
         }

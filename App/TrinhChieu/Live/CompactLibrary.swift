@@ -381,14 +381,14 @@ struct LibraryTabs: View {
                                 .accessibilityLabel(Text(verbatim: "Có gợi ý câu mới"))
                         }
                     }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(selected ? Palette.bgRaised : Color.clear)
-                        .overlay(alignment: .bottom) {
-                            if selected {
-                                Rectangle().fill(Palette.accent).frame(height: 2)
-                            }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(selected ? Palette.bgRaised : Color.clear)
+                    .overlay(alignment: .bottom) {
+                        if selected {
+                            Rectangle().fill(Palette.accent).frame(height: 2)
                         }
-                        .contentShape(Rectangle())
+                    }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])

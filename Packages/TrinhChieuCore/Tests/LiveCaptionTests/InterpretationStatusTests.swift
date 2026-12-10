@@ -180,7 +180,8 @@ struct InterpretationSettingsTests {
     func suggestionFlags() {
         let old = InterpretationSettings.decoded(from: Data(#"{"autoRest":false}"#.utf8))
         #expect(old.suggestScripture && old.suggestQuotes)
-        let off = InterpretationSettings.decoded(from: Data(#"{"suggestScripture":false,"suggestQuotes":"không"}"#.utf8))
+        let off = InterpretationSettings.decoded(
+            from: Data(#"{"suggestScripture":false,"suggestQuotes":"không"}"#.utf8))
         #expect(!off.suggestScripture)
         #expect(off.suggestQuotes)
         #expect(off.autoRest)

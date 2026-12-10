@@ -58,7 +58,8 @@ struct TrinhChieuApp: App {
     private func startUpdater() {
         updater.start { [environment, interpretation] in
             UpdateGate.Activity(
-                showingOnProgram: environment.isShowingOnProgram, interpreting: interpretation.isRunning || interpretation.listensOnly,
+                showingOnProgram: environment.isShowingOnProgram,
+                interpreting: interpretation.isRunning || interpretation.listensOnly,
                 virtualCameraInUse: environment.virtualCamera.state.isInUse)
         }
     }
