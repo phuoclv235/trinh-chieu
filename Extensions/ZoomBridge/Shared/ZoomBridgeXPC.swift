@@ -20,6 +20,8 @@ protocol ZoomBridgeServiceXPC {
     /// Một khung hình gửi lên phòng (TZ.14): IOSurface BGRA của đầu ra "hình gửi Zoom". Cầu nối đổi sang I420 và gửi
     /// ngay; chưa được gửi thì bỏ khung.
     func pushFrame(_ surface: IOSurface)
+    /// 10 ms tiếng hội trường gửi lên phòng (TZ.13b): PCM 16 bit, 48 kHz, một kênh.
+    func pushAudio(_ pcm: Data)
 }
 
 /// Chiều về: Cầu nối gửi sự kiện cho ứng dụng.

@@ -67,6 +67,11 @@
     if (engine && surface) [engine pushFrame:surface];
 }
 
+- (void)pushAudio:(NSData *)pcm {
+    ZBEngine *engine = _engine;
+    if (engine && pcm) [engine pushAudio:pcm];
+}
+
 - (void)pingWithReply:(void (^)(void))reply {
     // Trả lời từ luồng chính: luồng chính kẹt (SDK treo) thì không trả lời, Hệ thống biết là treo.
     dispatch_async(dispatch_get_main_queue(), ^{ reply(); });

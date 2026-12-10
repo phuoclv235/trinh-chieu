@@ -1,0 +1,247 @@
+import AVFoundation
+import CoreAudio
+import Foundation
+import os
+
+/// Tiếng hội trường gửi lên Zoom (TZ.13b): thu một cặp kênh của thiết bị chọn ở Cài đặt › Âm thanh › Tiếng gửi lên
+/// Zoom (ví dụ Wing USB 7–8, bus mix-minus không có tiếng Zoom về), trộn về một kênh, đổi sang 48 kHz, cắt gói 10 ms
+/// PCM 16 bit và đẩy qua `sink` (Cầu nối gửi như micro của Oneway Studio).
+///
+/// Độ bền (`plans/do-ben/README.md` mục 5): vòng thu chỉ đổi định dạng rồi đẩy gói, không chờ gì; thiết bị rút ra
+/// thì im (không tự nghe micro khác, tránh lọt tiếng lạ lên phòng), cắm lại thì tự thu lại; lỗi chỉ ghi log.
+final class ZoomAudioCapture: @unchecked Sendable {
+    static let deviceKey = "zoom.send.audioDevice"
+    static let channelKey = "zoom.send.audioChannel"
+    static let sampleRate: Double = 48_000
+    static let packet = 480  // 10 ms
+
+    private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomAudioSend")
+    private let lock = NSLock()
+    private var engine: AVAudioEngine?
+    private var converter: AVAudioConverter?
+    private var pending: [Int16] = []
+    private var sink: (@Sendable (Data) -> Void)?
+    private var devicesListener: AudioObjectPropertyListenerBlock?
+    private var configObserver: (any NSObjectProtocol)?
+    private var wantsRunning = false
+    /// Lúc gắn gần nhất: đổi cấu hình ngay sau khi gắn là do chính việc chọn thiết bị, không gắn lại (tránh vòng lặp).
+    private var attachedAt = Date.distantPast
+    private var restartPending = false
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    /// Thiết bị đã chọn (`nil`: không gửi tiếng) và kênh đầu của cặp (từ 0).
+    var route: (deviceUID: String?, firstChannel: Int) {
+        (defaults.string(forKey: Self.deviceKey), max(0, defaults.integer(forKey: Self.channelKey)))
+    }
+
+    var isConfigured: Bool { route.deviceUID != nil }
+
+    /// Đổi thiết bị hay kênh (Cài đặt): đang thu thì thu lại ngay.
+    func setRoute(deviceUID: String?, firstChannel: Int) {
+        defaults.set(deviceUID, forKey: Self.deviceKey)
+        defaults.set(max(0, firstChannel), forKey: Self.channelKey)
+        lock.lock()
+        let running = wantsRunning
+        let currentSink = sink
+        lock.unlock()
+        stop()
+        if running, deviceUID != nil, let currentSink { start(sink: currentSink) }
+    }
+
+    /// Bắt đầu thu (gọi lại khi đang thu thì không làm gì).
+    func start(sink: @escaping @Sendable (Data) -> Void) {
+        lock.lock()
+        if wantsRunning {
+            lock.unlock()
+            return
+        }
+        wantsRunning = true
+        self.sink = sink
+        lock.unlock()
+        if devicesListener == nil {
+            let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.devicesChanged() }
+            var address = Self.devicesAddress
+            if AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
+                == noErr
+            {
+                devicesListener = listener
+            }
+        }
+        attach()
+    }
+
+    func stop() {
+        lock.lock()
+        wantsRunning = false
+        sink = nil
+        pending.removeAll()
+        lock.unlock()
+        if let devicesListener {
+            var address = Self.devicesAddress
+            AudioObjectRemovePropertyListenerBlock(
+                AudioObjectID(kAudioObjectSystemObject), &address, .main, devicesListener)
+        }
+        devicesListener = nil
+        detach()
+    }
+
+    private static var devicesAddress: AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+    }
+
+    private func devicesChanged() {
+        lock.lock()
+        let running = wantsRunning
+        let attached = engine != nil
+        lock.unlock()
+        guard running, let uid = route.deviceUID else { return }
+        let present = AudioDevices.deviceID(forUniqueID: uid) != nil
+        if present != attached {
+            detach()
+            if present { attach() }
+        }
+    }
+
+    private func detach() {
+        if let configObserver { NotificationCenter.default.removeObserver(configObserver) }
+        configObserver = nil
+        lock.lock()
+        let old = engine
+        engine = nil
+        converter = nil
+        lock.unlock()
+        old?.inputNode.removeTap(onBus: 0)
+        old?.stop()
+    }
+
+    private func attach() {
+        let (uid, first) = route
+        guard let uid, let device = AudioDevices.deviceID(forUniqueID: uid) else {
+            logger.info("Tiếng gửi lên Zoom: thiết bị chưa cắm, chờ cắm lại")
+            return
+        }
+        let engine = AVAudioEngine()
+        let node = engine.inputNode
+        if let unit = node.audioUnit {
+            var value = device
+            let status = AudioUnitSetProperty(
+                unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &value,
+                UInt32(MemoryLayout<AudioDeviceID>.size))
+            if status != noErr {
+                logger.error("Tiếng gửi lên Zoom: không chọn được thiết bị (\(status, privacy: .public))")
+                return
+            }
+        }
+        let format = node.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0,
+            let mono = AVAudioFormat(standardFormatWithSampleRate: format.sampleRate, channels: 1),
+            let target = AVAudioFormat(standardFormatWithSampleRate: Self.sampleRate, channels: 1)
+        else { return }
+        let channels = Int(format.channelCount)
+        let left = first < channels ? first : 0
+        let right = left + 1 < channels ? left + 1 : left
+        let converter = format.sampleRate == Self.sampleRate ? nil : AVAudioConverter(from: mono, to: target)
+        lock.lock()
+        self.converter = converter
+        self.engine = engine
+        attachedAt = Date()
+        lock.unlock()
+        node.installTap(onBus: 0, bufferSize: 1_024, format: format) { [weak self] buffer, _ in
+            self?.handle(buffer, left: left, right: right, mono: mono, target: target)
+        }
+        configObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { [weak self] _ in
+            self?.configurationChanged()
+        }
+        engine.prepare()
+        do {
+            try engine.start()
+            logger.info("Tiếng gửi lên Zoom: thu kênh \(left + 1, privacy: .public)–\(right + 1, privacy: .public)")
+        } catch {
+            logger.error("Tiếng gửi lên Zoom: không mở được thiết bị (\(String(describing: error), privacy: .public))")
+            detach()
+        }
+    }
+
+    /// Đổi cấu hình (đổi tần số, thiết bị ngủ dậy): gắn lại một lần sau 1 giây; bỏ qua tin ngay sau khi gắn.
+    private func configurationChanged() {
+        lock.lock()
+        let recent = Date().timeIntervalSince(attachedAt) < 2
+        let skip = recent || restartPending || !wantsRunning
+        if !skip { restartPending = true }
+        lock.unlock()
+        guard !skip else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self else { return }
+            self.lock.lock()
+            self.restartPending = false
+            let running = self.wantsRunning
+            self.lock.unlock()
+            guard running else { return }
+            self.detach()
+            self.attach()
+        }
+    }
+
+    /// Luồng thu: trộn hai kênh về một, đổi tần số nếu cần, cắt gói 10 ms.
+    private func handle(_ buffer: AVAudioPCMBuffer, left: Int, right: Int, mono: AVAudioFormat, target: AVAudioFormat) {
+        guard let input = buffer.floatChannelData, buffer.frameLength > 0,
+            let mixed = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: buffer.frameLength),
+            let out = mixed.floatChannelData?[0]
+        else { return }
+        let frames = Int(buffer.frameLength)
+        let l = input[left], r = input[right]
+        for index in 0..<frames { out[index] = (l[index] + r[index]) * 0.5 }
+        mixed.frameLength = buffer.frameLength
+        lock.lock()
+        let converter = converter
+        lock.unlock()
+        var samples: UnsafePointer<Float> = UnsafePointer(out)
+        var count = frames
+        var converted: AVAudioPCMBuffer?
+        if let converter {
+            let capacity = AVAudioFrameCount(Double(frames) * target.sampleRate / mono.sampleRate) + 32
+            guard let result = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { return }
+            var fed = false
+            var error: NSError?
+            converter.convert(to: result, error: &error) { _, status in
+                if fed {
+                    status.pointee = .noDataNow
+                    return nil
+                }
+                fed = true
+                status.pointee = .haveData
+                return mixed
+            }
+            guard error == nil, let data = result.floatChannelData?[0] else { return }
+            converted = result
+            samples = UnsafePointer(data)
+            count = Int(result.frameLength)
+        }
+        _ = converted
+        var packets: [Data] = []
+        lock.lock()
+        pending.reserveCapacity(pending.count + count)
+        for index in 0..<count {
+            let value = max(-1, min(1, samples[index]))
+            pending.append(Int16(value * 32_767))
+        }
+        while pending.count >= Self.packet {
+            packets.append(pending.prefix(Self.packet).withUnsafeBufferPointer { Data(buffer: $0) })
+            pending.removeFirst(Self.packet)
+        }
+        // Không dồn quá 100 ms (Cầu nối chậm thì bỏ phần cũ, độ trễ không dồn).
+        if pending.count > 4_800 { pending.removeFirst(pending.count - 4_800) }
+        let sink = sink
+        lock.unlock()
+        guard let sink else { return }
+        for packet in packets { sink(packet) }
+    }
+}

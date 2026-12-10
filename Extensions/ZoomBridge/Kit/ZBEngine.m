@@ -13,7 +13,7 @@
 
 @interface ZBEngine () <ZoomSDKAuthDelegate, ZoomSDKMeetingServiceDelegate,
     ZoomSDKMeetingActionControllerDelegate, ZoomSDKMeetingRecordDelegate, ZoomSDKASControllerDelegate,
-    ZoomSDKVirtualVideoSourceDelegate, ZoomSDKAudioRawDataDelegate>
+    ZoomSDKVirtualVideoSourceDelegate, ZoomSDKAudioRawDataDelegate, ZoomSDKVirtualAudioMicDelegate>
 @end
 
 @implementation ZBEngine {
@@ -32,6 +32,11 @@
     NSDictionary *_lastRoster, *_lastSpotlight;
     // Gửi hình (TZ.14). `_wantVideo`, `_sourceAttached` chỉ đụng trên luồng chính; phần gửi khung khoá `_sendLock`.
     BOOL _wantVideo, _sourceAttached;
+    // Gửi tiếng (TZ.13b): `_wantAudioSend`, `_micAttached` trên luồng chính; bộ gửi và cờ đang gửi khoá `_sendLock`.
+    BOOL _wantAudioSend, _micAttached;
+    ZoomSDKAudioRawDataSender *_micSender;  // khoá _sendLock
+    BOOL _micSending;                        // khoá _sendLock
+    uint64_t _sentAudio;
     os_unfair_lock _sendLock;
     ZoomSDKRawDataSender *_videoSender;  // khoá _sendLock
     BOOL _sendingVideo;                  // khoá _sendLock
@@ -93,7 +98,10 @@
     else if ([cmd isEqualToString:@"send"]) {
         NSNumber *video = c[@"video"];
         _wantVideo = [video isKindOfClass:NSNumber.class] && video.boolValue;
-        NSLog(@"Cầu nối Zoom: lệnh gửi hình = %d (trong phòng %d)", _wantVideo, _inMeeting);
+        NSNumber *audio = c[@"audio"];
+        _wantAudioSend = [audio isKindOfClass:NSNumber.class] && audio.boolValue;
+        NSLog(@"Cầu nối Zoom: lệnh gửi hình = %d, tiếng = %d (trong phòng %d)", _wantVideo, _wantAudioSend, _inMeeting);
+        [self applyAudioSending];
         [self applySending];
     }
     else if ([cmd isEqualToString:@"audio"]) _audioWanted = [c[@"on"] isKindOfClass:NSNumber.class] && [c[@"on"] boolValue];
@@ -176,8 +184,8 @@
     el.displayName = _name;
     el.userType = ZoomSDKUserType_WithoutLogin;
     el.isNoVideo = !_wantVideo;
-    _audioJoined = _audioWanted && [self selectMuteSpeaker];
-    if (_audioWanted && !_audioJoined) [self emit:@{@"ev": @"audio", @"state": @"noMuteSpeaker"}];
+    _audioJoined = (_audioWanted || _wantAudioSend) && [self selectMuteSpeaker];
+    if ((_audioWanted || _wantAudioSend) && !_audioJoined) [self emit:@{@"ev": @"audio", @"state": @"noMuteSpeaker"}];
     // Micro tắt ngay lúc nối tiếng: Cầu nối chỉ nghe, không bao giờ gửi tiếng của máy này lên phòng.
     [sdk.getSettingService.getAudioSetting enableMuteMicJoinVoip:YES];
     [sdk.getSettingService.getAudioSetting enableAutoJoinVoip:_audioJoined];
@@ -196,6 +204,7 @@
     ZoomSDKMeetingService *ms = ZoomSDK.sharedSDK.getMeetingService;
     [self dropStreams];
     [self resetSending];
+    [self resetAudioSending];
     [self stopAudio];
     if (_rawStarted) [ms.getRecordController stopRawRecording];
     _rawStarted = NO;
@@ -233,6 +242,7 @@
             _rawStarted = NO;
             [self dropStreams];
             [self resetSending];
+            [self resetAudioSending];
             [self stopAudio];
             [self failForMeetingError:error];
             break;
@@ -241,6 +251,7 @@
             _rawStarted = NO;
             [self dropStreams];
             [self resetSending];
+            [self resetAudioSending];
             [self stopAudio];
             if (_leaving) [self status:@"idle"];
             else [self status:@"ended"];
@@ -278,6 +289,7 @@
     [self emitSpotlight];
     [self startTick];
     [self applySending];
+    [self applyAudioSending];
     [self tryStartRaw];
     if (!_rawStarted) {
         [self status:@"needsPermission"];
@@ -390,6 +402,98 @@
         }
     });
     dispatch_resume(_tick);
+}
+
+// MARK: Gửi tiếng (TZ.13b)
+
+/// Micro ảo: tiếng hội trường Hệ thống đẩy lên thay micro của máy. Cần VoIP đã nối (loa câm giữ loa thật im) và đã vào
+/// phòng; gắn trước khi vào phòng thì SDK không gọi `onMicStartSend` (bản thử TZ.5 câu 10).
+- (void)applyAudioSending {
+    if (!_inMeeting || _leaving) return;
+    ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
+    unsigned int me = ac.getMyself.getUserID;
+    if (_wantAudioSend) {
+        if (!_audioJoined) {
+            if (![self selectMuteSpeaker]) {
+                [self emit:@{@"ev": @"sendAudio", @"state": @"noMuteSpeaker"}];
+                return;
+            }
+            _audioJoined = YES;
+            [ac actionMeetingWithCmd:ActionMeetingCmd_JoinVoip userID:0 onScreen:ScreenType_First];
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(),
+                ^{ [self applyAudioSending]; });
+            return;
+        }
+        if (!_micAttached) {
+            ZoomSDKRawDataAudioSourceController *as = nil;
+            [ZoomSDK.sharedSDK.getRawDataController getRawDataAudioSourceHelper:&as];
+            ZoomSDKError e = as ? [as setExternalAudioSource:self] : ZoomSDKError_Failed;
+            NSLog(@"Cầu nối Zoom: gắn micro ảo = %d", e);
+            if (e != ZoomSDKError_Success) {
+                [self emit:@{@"ev": @"sendAudio", @"state": @"failed", @"code": @(e)}];
+                return;
+            }
+            _micAttached = YES;
+        }
+        if (me) [ac actionMeetingWithCmd:ActionMeetingCmd_UnMuteAudio userID:me onScreen:ScreenType_First];
+        [self emit:@{@"ev": @"sendAudio", @"state": @"waiting"}];
+    } else if (_micAttached) {
+        if (me) [ac actionMeetingWithCmd:ActionMeetingCmd_MuteAudio userID:me onScreen:ScreenType_First];
+        ZoomSDKRawDataAudioSourceController *as = nil;
+        [ZoomSDK.sharedSDK.getRawDataController getRawDataAudioSourceHelper:&as];
+        [as setExternalAudioSource:nil];
+        [self resetAudioSending];
+    }
+}
+
+- (void)resetAudioSending {
+    _micAttached = NO;
+    os_unfair_lock_lock(&_sendLock);
+    _micSender = nil;
+    _micSending = NO;
+    os_unfair_lock_unlock(&_sendLock);
+    [self emit:@{@"ev": @"sendAudio", @"state": @"off"}];
+}
+
+- (void)onMicInitialize:(ZoomSDKAudioRawDataSender *)rawdataSender {
+    os_unfair_lock_lock(&_sendLock);
+    _micSender = rawdataSender;
+    os_unfair_lock_unlock(&_sendLock);
+}
+
+- (void)onMicStartSend {
+    os_unfair_lock_lock(&_sendLock);
+    _micSending = YES;
+    os_unfair_lock_unlock(&_sendLock);
+    NSLog(@"Cầu nối Zoom: micro ảo bắt đầu gửi");
+    dispatch_async(dispatch_get_main_queue(), ^{ [self emit:@{@"ev": @"sendAudio", @"state": @"sending"}]; });
+}
+
+- (void)onMicStopSend {
+    os_unfair_lock_lock(&_sendLock);
+    _micSending = NO;
+    os_unfair_lock_unlock(&_sendLock);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (self->_micAttached) [self emit:@{@"ev": @"sendAudio", @"state": @"waiting"}];
+    });
+}
+
+- (void)onMicUninitialized {
+    os_unfair_lock_lock(&_sendLock);
+    _micSender = nil;
+    _micSending = NO;
+    os_unfair_lock_unlock(&_sendLock);
+}
+
+- (void)pushAudio:(NSData *)pcm {
+    os_unfair_lock_lock(&_sendLock);
+    ZoomSDKAudioRawDataSender *sender = _micSending ? _micSender : nil;
+    os_unfair_lock_unlock(&_sendLock);
+    // 10 ms ở 48 kHz một kênh là 960 byte; nhận tới 40 ms, gói lạ thì bỏ.
+    if (!sender || pcm.length < 2 || pcm.length > 3840 || pcm.length % 2) return;
+    ZoomSDKError e = [sender send:(char *)pcm.bytes dataLength:(unsigned int)pcm.length sampleRate:48000
+                          channel:ZoomSDKAudioChannel_Mono];
+    if (_sentAudio++ % 6000 == 0) NSLog(@"Cầu nối Zoom: đã gửi %llu gói tiếng, lần cuối = %d", _sentAudio, e);
 }
 
 // MARK: Gửi hình (TZ.14)
@@ -584,7 +688,7 @@
     if (!_audioJoined || _audioSubscribed || !_rawStarted) return;
     ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
     unsigned int me = ac.getMyself.getUserID;
-    if (me) [ac actionMeetingWithCmd:ActionMeetingCmd_MuteAudio userID:me onScreen:ScreenType_First];
+    if (me && !_micAttached) [ac actionMeetingWithCmd:ActionMeetingCmd_MuteAudio userID:me onScreen:ScreenType_First];
     ZoomSDKAudioRawDataHelper *helper = nil;
     [ZoomSDK.sharedSDK.getRawDataController getAudioRawDataHelper:&helper];
     ZoomSDKError e = helper ? [helper subscribe:ZoomSDKSessionSource_CurrentSession delegate:self] : ZoomSDKError_Failed;

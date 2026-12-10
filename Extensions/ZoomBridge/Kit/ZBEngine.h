@@ -21,6 +21,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)handleCommand:(NSData *)command;
 /// Một khung hình gửi lên phòng (TZ.14), BGRA. Gọi từ hàng đợi của XPC; đổi màu và gửi trên hàng đợi riêng.
 - (void)pushFrame:(IOSurface *)surface;
+/// 10 ms tiếng hội trường gửi lên phòng (TZ.13b): PCM 16 bit, 48 kHz, một kênh. Gọi từ hàng đợi của XPC.
+- (void)pushAudio:(NSData *)pcm;
 /// Ứng dụng đã mất (XPC đứt): rời phòng ngay, không để người dự ma.
 - (void)shutdown;
 @end
@@ -31,6 +33,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)send:(NSData *)command;
 - (void)pingWithReply:(void (^)(void))reply;
 - (void)pushFrame:(IOSurface *)surface;
+- (void)pushAudio:(NSData *)pcm;
 @end
 
 /// Trùng bộ chọn với `ZoomBridgeEventsXPC`.

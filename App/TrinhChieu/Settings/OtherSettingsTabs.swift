@@ -69,11 +69,85 @@ struct AudioSettingsTab: View {
                     .frame(width: 280)
                 }
             }
+            SectionHeader(title: "Tiếng gửi lên Zoom")
+            SettingsGroup {
+                SettingsRow(
+                    title: "Thiết bị",
+                    detail: "Gửi cùng hình khi bật \"Gửi lên phòng\". Dùng bus không có tiếng Zoom về để phòng không nghe vọng."
+                ) {
+                    Picker(selection: sendDevice) {
+                        Text(verbatim: "Không gửi tiếng").tag(String?.none)
+                        if let missing = missingSendDevice {
+                            Text(verbatim: "\(missing) (đang không cắm)").tag(String?.some(missing))
+                        }
+                        ForEach(inputs) { device in
+                            Text(verbatim: device.name).tag(String?.some(device.uniqueID))
+                        }
+                    } label: {
+                        Text(verbatim: "Thiết bị")
+                    }
+                    .labelsHidden()
+                    .frame(width: 280)
+                }
+                SettingsRow(
+                    title: "Kênh",
+                    detail: "Cặp kênh mang tiếng hội trường (ví dụ Wing USB 7–8); hai kênh được trộn về một.",
+                    showsDivider: false
+                ) {
+                    Picker(selection: sendChannel) {
+                        ForEach(Array(stride(from: 0, to: sendChannelCount - 1, by: 2)), id: \.self) { first in
+                            Text(verbatim: "Kênh \(first + 1)–\(first + 2)").tag(first)
+                        }
+                    } label: {
+                        Text(verbatim: "Kênh")
+                    }
+                    .labelsHidden()
+                    .frame(width: 280)
+                    .disabled(sendRoute.deviceUID == nil)
+                }
+            }
         }
         .onAppear {
             devices = AudioDevices.outputs()
+            inputs = AudioDevices.inputs()
             zoomRoute = environment.zoomAudio.route
+            sendRoute = environment.zoomSend.audioCapture.route
         }
+    }
+
+    @State private var inputs: [AudioInputDevice] = []
+    @State private var sendRoute: (deviceUID: String?, firstChannel: Int) = (nil, 0)
+
+    private var sendDevice: Binding<String?> {
+        Binding(
+            get: { sendRoute.deviceUID },
+            set: { uid in
+                inputs = AudioDevices.inputs()
+                sendRoute = (uid, 0)
+                environment.zoomSend.audioCapture.setRoute(deviceUID: uid, firstChannel: 0)
+                environment.zoomSend.update()
+            }
+        )
+    }
+
+    private var sendChannel: Binding<Int> {
+        Binding(
+            get: { sendRoute.firstChannel },
+            set: { first in
+                sendRoute.firstChannel = first
+                environment.zoomSend.audioCapture.setRoute(deviceUID: sendRoute.deviceUID, firstChannel: first)
+            }
+        )
+    }
+
+    private var sendChannelCount: Int {
+        let count = inputs.first { $0.uniqueID == sendRoute.deviceUID }?.channelCount ?? 2
+        return max(count, sendRoute.firstChannel + 2, 2)
+    }
+
+    private var missingSendDevice: String? {
+        guard let uid = sendRoute.deviceUID else { return nil }
+        return inputs.contains { $0.uniqueID == uid } ? nil : uid
     }
 
     @State private var zoomRoute: (deviceUID: String?, firstChannel: Int) = (nil, 0)

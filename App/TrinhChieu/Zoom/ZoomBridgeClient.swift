@@ -39,6 +39,10 @@ import os
     private(set) var sendState: ZoomSendState = .off
     /// Hệ thống muốn gửi hình; gửi lại sau mỗi lần cầu nối mở lại.
     private(set) var sendsVideo = false
+    /// Hệ thống muốn gửi tiếng hội trường (TZ.13b).
+    private(set) var sendsAudio = false
+    /// Gửi tiếng: `waiting`, `sending`, `failed`, `noMuteSpeaker`, `off`.
+    private(set) var sendAudioState: String?
     /// Tiếng về (TZ.13a): `receiving`, `failed`, `noMuteSpeaker` (không có loa câm, Cầu nối không nối tiếng).
     private(set) var audioState: String?
 
@@ -115,11 +119,19 @@ import os
     }
 
     /// Bật, tắt gửi hình của Hệ thống lên phòng như camera của Cầu nối (TZ.14).
-    func setSendsVideo(_ enabled: Bool) {
-        guard sendsVideo != enabled else { return }
+    func setSendsVideo(_ enabled: Bool, audio: Bool = false) {
+        guard sendsVideo != enabled || sendsAudio != audio else { return }
         sendsVideo = enabled
+        sendsAudio = audio
         if !enabled { sendState = .off }
-        send(.sending(video: enabled))
+        if !audio { sendAudioState = nil }
+        send(.sending(video: enabled, audio: audio))
+    }
+
+    /// 10 ms tiếng hội trường (PCM 16 bit, 48 kHz, một kênh) gửi lên phòng. Gọi từ luồng thu; chưa nối thì bỏ.
+    nonisolated func pushAudio(_ pcm: Data) {
+        let connection = framePort.withLockUnchecked { $0 }
+        Self.service(connection)?.pushAudio(pcm)
     }
 
     /// Một khung của hình gửi Zoom. Gọi từ hàng đợi của đầu ra bề mặt; không có kết nối thì bỏ khung.
@@ -171,7 +183,7 @@ import os
         handle(opened)
         if case .failed = status { return }
         send(.configure(jwt: jwt, name: role.participantName(base: baseName)))
-        if sendsVideo { send(.sending(video: true)) }
+        if sendsVideo || sendsAudio { send(.sending(video: sendsVideo, audio: sendsAudio)) }
         if audioSink != nil { send(.audio(on: true)) }
         send(.join(meeting: meeting.number, passcode: meeting.passcode))
         if !subscriptions.isEmpty { sendSubscriptions() }
@@ -361,6 +373,9 @@ import os
             logger.info("Gửi hình lên phòng: \(event.state ?? "?", privacy: .public)")
         case "audio":
             audioState = event.state
+        case "sendAudio":
+            sendAudioState = event.state
+            logger.info("Gửi tiếng lên phòng: \(event.state ?? "?", privacy: .public)")
         default:
             break
         }
