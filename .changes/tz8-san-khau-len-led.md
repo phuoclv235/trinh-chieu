@@ -1,0 +1,2 @@
+minor
+Sân khấu Zoom lên LED (TZ.8 + TZ.12 đợt 1b): khi đã vào phòng Zoom, ô Zoom hiện Sân khấu thu nhỏ đúng như LED; bấm một người để đưa lên tiêu điểm, bấm lại để về Lưới; hàng nút Lưới, Tiêu điểm, Người nói (tự theo người đang nói). F5 đưa cả Sân khấu (nguồn `zoom-stage`) lên LED, có chuyển động mượt khi đổi bố cục, chỉ dùng 5/6 phía trên của LED. Người chưa bật camera hiện thẻ tên. Bộ dựng chỉ chạy khi có nơi dùng; hỏng GPU thì F5 lùi về người đang nói.

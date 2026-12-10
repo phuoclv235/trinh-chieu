@@ -1,0 +1,223 @@
+import CoreModel
+import Foundation
+import IOSurface
+import Metal
+import QuartzCore
+import RenderEngine
+import os
+
+/// Nguồn vào `zoom-stage` (TZ.8 + TZ.12 đợt 1b): Sân khấu Zoom dựng sẵn thành một khung 1920 × 1080, vùng xem chính
+/// là 900 điểm ảnh phía trên (1/6 dưới của LED dễ bị khuất nên để trống).
+///
+/// ``ZoomMeetingController`` (luồng chính) giữ ``StageDirector`` và gửi lần chuyển mới cùng tên người dự qua
+/// ``publish(_:names:)``. Bộ dựng chạy trên hàng đợi riêng ~30 lần mỗi giây, lấy mẫu chuyển động theo cùng đồng hồ
+/// ``now()``, vẽ vào bể 3 IOSurface rồi trả khung xong gần nhất. Không ai hỏi khung quá ``idleAfter`` thì dừng hẳn
+/// (không dựng khi không dùng). GPU hỏng hay chưa có phòng thì trả `nil`: lớp dưới lộ ra, Hệ thống không bị kéo theo;
+/// một khung dựng lỗi thì giữ khung cuối.
+final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
+    static let width = 1920
+    static let height = 1080
+    /// Vùng xem chính trên mặt dựng (5/6 phía trên).
+    static let area = PixelRect(x: 0, y: 0, width: 1920, height: 900)
+    static let frameInterval: Double = 1.0 / 30
+    /// Không ai hỏi khung chừng này giây thì dừng dựng.
+    static let idleAfter: CFTimeInterval = 2
+    static let ringSize = 3
+
+    let id: InputSourceID = ZoomFeed.stage.inputID ?? InputSourceID("zoom-stage")
+
+    /// Bề mặt dựng; IOSurface và texture Metal không khai Sendable, chỉ đọc ghi dưới khoá.
+    private struct Slot: @unchecked Sendable {
+        let surface: IOSurface
+        let texture: any MTLTexture
+    }
+
+    private struct State: @unchecked Sendable {
+        var transition: StageTransition?
+        var names: [StageTileID: String] = [:]
+        var lastDemand: CFTimeInterval = 0
+        var running = false
+        var slots: [Slot] = []
+        var inFlight: Set<Int> = []
+        var latest: Int?
+        var latestTime: CFTimeInterval = 0
+        /// Không dựng được (không có GPU, thiếu shader): thôi thử.
+        var unavailable = false
+    }
+
+    private let feeds: ZoomFeedHub
+    private let origin = ContinuousClock.now
+    private let state = OSAllocatedUnfairLock(initialState: State())
+    private let queue = DispatchQueue(label: "TrinhChieu.ZoomStage", qos: .userInteractive)
+    private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomStage")
+    // Chỉ dùng trên `queue`.
+    private var gpu: GPUContext?
+    private var renderer: StageRenderer?
+    private var timer: (any DispatchSourceTimer)?
+
+    init(feeds: ZoomFeedHub) {
+        self.feeds = feeds
+    }
+
+    /// Đồng hồ chung của người điều Sân khấu và bộ dựng.
+    func now() -> Duration {
+        ContinuousClock.now - origin
+    }
+
+    /// Lần chuyển mới và tên hiện của người dự (luồng chính gọi). `nil`: rời phòng, thôi dựng, bỏ khung cuối.
+    func publish(_ transition: StageTransition?, names: [StageTileID: String]) {
+        state.withLock { state in
+            state.transition = transition
+            state.names = names
+            if transition == nil {
+                state.latest = nil
+            }
+        }
+    }
+
+    /// Dựng được không (GPU, shader). `false` thì nút Lên LED dùng `zoom-speaker`.
+    var isAvailable: Bool {
+        state.withLock { !$0.unavailable }
+    }
+
+    func latestFrame() -> InputFrame? {
+        let time = CACurrentMediaTime()
+        let (frame, shouldStart) = state.withLock { state -> (InputFrame?, Bool) in
+            state.lastDemand = time
+            let start = !state.running && !state.unavailable && state.transition != nil
+            if start {
+                state.running = true
+            }
+            guard let index = state.latest, state.slots.indices.contains(index) else { return (nil, start) }
+            let slot = state.slots[index]
+            return (InputFrame(texture: slot.texture, timestamp: state.latestTime, retain: slot.surface), start)
+        }
+        if shouldStart {
+            queue.async { [weak self] in self?.startTimer() }
+        }
+        return frame
+    }
+
+    /// Bề mặt khung mới nhất cho ô Zoom thu nhỏ.
+    func latestSurface() -> IOSurface? {
+        latestFrame()?.retain as? IOSurface
+    }
+
+    // MARK: Hàng đợi dựng
+
+    private func startTimer() {
+        guard timer == nil else { return }
+        guard prepare() else {
+            state.withLock { state in
+                state.unavailable = true
+                state.running = false
+            }
+            return
+        }
+        let source = DispatchSource.makeTimerSource(queue: queue)
+        source.schedule(deadline: .now(), repeating: Self.frameInterval, leeway: .milliseconds(2))
+        source.setEventHandler { [weak self] in self?.tick() }
+        timer = source
+        source.resume()
+    }
+
+    private func stopTimer() {
+        timer?.cancel()
+        timer = nil
+    }
+
+    /// Tạo GPU, bộ vẽ và bể bề mặt một lần.
+    private func prepare() -> Bool {
+        if renderer != nil { return true }
+        do {
+            let gpu = try GPUContext()
+            let renderer = try StageRenderer(gpu: gpu)
+            var slots: [Slot] = []
+            for _ in 0..<Self.ringSize {
+                guard let slot = Self.makeSlot(device: gpu.device) else {
+                    logger.error("Không tạo được bề mặt dựng Sân khấu Zoom")
+                    return false
+                }
+                slots.append(slot)
+            }
+            self.gpu = gpu
+            self.renderer = renderer
+            state.withLock { $0.slots = slots }
+            return true
+        } catch {
+            logger.error("Không dựng được Sân khấu Zoom: \(String(describing: error), privacy: .public)")
+            return false
+        }
+    }
+
+    private func tick() {
+        let time = CACurrentMediaTime()
+        let job = state.withLock { state -> (StageTransition, [StageTileID: String], Int)? in
+            guard let transition = state.transition, time - state.lastDemand <= Self.idleAfter else {
+                state.running = false
+                return nil
+            }
+            let free = state.slots.indices.first { !state.inFlight.contains($0) && $0 != state.latest }
+            guard let index = free else { return nil }
+            state.inFlight.insert(index)
+            return (transition, state.names, index)
+        }
+        guard let job else {
+            if !state.withLock({ $0.running }) {
+                stopTimer()
+            }
+            return
+        }
+        let (transition, names, index) = job
+        guard let gpu, let renderer, let buffer = gpu.commandQueue.makeCommandBuffer() else {
+            state.withLock { _ = $0.inFlight.remove(index) }
+            return
+        }
+        let visuals = transition.sample(at: now())
+        let tiles = visuals.map { visual in
+            StageRenderer.Tile(
+                visual: visual, frame: feeds.latestFrame(forTarget: visual.id), name: names[visual.id] ?? "")
+        }
+        let slot = state.withLock { $0.slots[index] }
+        renderer.encode(tiles, into: slot.texture, clip: Self.area, commandBuffer: buffer)
+        // Giữ các khung nguồn tới khi GPU đọc xong.
+        let retained = UncheckedBox(tiles.compactMap(\.frame))
+        buffer.addCompletedHandler { [weak self] finished in
+            _ = retained
+            let ok = finished.status == .completed
+            self?.state.withLock { state in
+                state.inFlight.remove(index)
+                if ok, state.transition != nil {
+                    state.latest = index
+                    state.latestTime = CACurrentMediaTime()
+                }
+            }
+        }
+        buffer.commit()
+    }
+
+    private static func makeSlot(device: any MTLDevice) -> Slot? {
+        let properties: [IOSurfacePropertyKey: Any] = [
+            .width: width, .height: height, .bytesPerElement: 4, .pixelFormat: OSType(0x4247_5241),  // 'BGRA'
+        ]
+        guard let surface = IOSurface(properties: properties) else { return nil }
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor, iosurface: surface, plane: 0) else {
+            return nil
+        }
+        texture.label = "Sân khấu Zoom"
+        return Slot(surface: surface, texture: texture)
+    }
+}
+
+/// Giữ giá trị không Sendable qua trình xử lý hoàn tất của command buffer.
+private struct UncheckedBox<Value>: @unchecked Sendable {
+    let value: Value
+
+    init(_ value: Value) {
+        self.value = value
+    }
+}

@@ -44,4 +44,20 @@ import Testing
         #expect(meeting.joinTemporary(text: "xin chào", passcode: "", saveAs: nil) == nil)
         #expect(meeting.currentRoom == nil)
     }
+
+    @Test("Sân khấu khi chưa vào phòng: đổi kiểu không sập, bấm khung không làm gì, bộ dựng không trả khung")
+    func stageWithoutRoom() {
+        let feeds = ZoomFeedHub(device: nil)
+        let meeting = ZoomMeetingController(feeds: feeds, defaults: Self.defaults())
+        #expect(meeting.stageMode == .grid)
+        meeting.setStageMode(.speaker)
+        #expect(meeting.stageMode == .speaker)
+        meeting.setStageMode(.grid)
+        #expect(meeting.stageMode == .grid)
+        meeting.tapStage(at: CGPoint(x: 960, y: 450))
+        #expect(meeting.stageMode == .grid)
+        #expect(meeting.stage.latestFrame() == nil)
+        meeting.leave()
+        #expect(meeting.stage.latestFrame() == nil)
+    }
 }
