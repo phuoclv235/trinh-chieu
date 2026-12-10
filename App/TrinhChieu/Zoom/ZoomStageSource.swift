@@ -142,7 +142,8 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
             }
             self.gpu = gpu
             self.renderer = renderer
-            state.withLock { $0.slots = slots }
+            let ready = slots
+            state.withLock { $0.slots = ready }
             return true
         } catch {
             logger.error("Không dựng được Sân khấu Zoom: \(String(describing: error), privacy: .public)")
