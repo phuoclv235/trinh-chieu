@@ -166,6 +166,8 @@ extension AppEnvironment {
         case .unpinBackground: unpinBackground()
         case .quickSlot(let index): runQuickSlot(index)
         case .toggleMediaPanel: return false
+        // Phím của Bảng Sân khấu do khung Trực tiếp xử lý (chỉ khi Bảng đang mở).
+        case .toggleStageBoard, .stageLayout, .stageLock, .stagePreset, .stagePage: return false
         case .look(let index): switchLook(at: index)
         }
         return true
@@ -176,7 +178,7 @@ extension AppEnvironment {
     /// Nguồn Zoom đang ghim làm nền.
     var isZoomSourceLive: Bool {
         guard let id = show?.state.pinnedInput?.id else { return false }
-        return id == .zoomWindow || id == .zoomFeed(.speaker) || id == .zoomFeed(.share)
+        return id == .zoomWindow || id == .zoomFeed(.speaker) || id == .zoomFeed(.share) || id == .zoomFeed(.stage)
     }
 
     /// Nguồn Zoom đang trên LED (chụp cửa sổ hay hình nhận qua Cầu nối).
@@ -185,15 +187,15 @@ extension AppEnvironment {
     }
 
     /// `F5`, nút lớp, Bảng lệnh: bật thì ghim hình Zoom làm nền, tắt thì trả nền về theo trang đang chiếu. Đã vào
-    /// phòng bằng Cầu nối (TZ.8) thì dùng người đang nói (`zoom-speaker`); chưa thì chụp cửa sổ Zoom như cũ (TZ.3,
-    /// lần đầu mở hộp chọn cửa sổ).
+    /// phòng bằng Cầu nối (TZ.8) thì dùng Sân khấu (`zoom-stage`, đợt 1b; bộ dựng hỏng thì người đang nói
+    /// `zoom-speaker`); chưa thì chụp cửa sổ Zoom như cũ (TZ.3, lần đầu mở hộp chọn cửa sổ).
     func toggleZoomSource() async {
         if let live = liveZoomInput {
             send(.setInputLive(live, false))
             return
         }
         if zoomMeeting.isInMeeting {
-            let feed = InputSourceID.zoomFeed(.speaker)
+            let feed = InputSourceID.zoomFeed(zoomMeeting.stage.isAvailable ? .stage : .speaker)
             content?.inputs[feed] = InputRef(id: feed)
             send(.setInputLive(feed, true))
             return

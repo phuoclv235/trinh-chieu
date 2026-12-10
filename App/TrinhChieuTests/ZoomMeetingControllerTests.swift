@@ -44,4 +44,36 @@ import Testing
         #expect(meeting.joinTemporary(text: "xin chào", passcode: "", saveAs: nil) == nil)
         #expect(meeting.currentRoom == nil)
     }
+
+    @Test("Sân khấu khi chưa vào phòng: đổi kiểu không sập, bấm khung không làm gì, bộ dựng không trả khung")
+    func stageWithoutRoom() {
+        let feeds = ZoomFeedHub(device: nil)
+        let meeting = ZoomMeetingController(feeds: feeds, defaults: Self.defaults())
+        #expect(meeting.stageMode == .grid)
+        meeting.setStageMode(.speaker)
+        #expect(meeting.stageMode == .speaker)
+        meeting.setStageMode(.grid)
+        #expect(meeting.stageMode == .grid)
+        meeting.tapStage(at: CGPoint(x: 960, y: 450))
+        #expect(meeting.stageMode == .grid)
+        #expect(meeting.stage.latestFrame() == nil)
+        meeting.leave()
+        #expect(meeting.stage.latestFrame() == nil)
+    }
+
+    @Test("Bảng Sân khấu: lệnh cập nhật ảnh chụp cho Bảng, khoá và mở khoá, chưa vào phòng không sập")
+    func boardCommands() {
+        let meeting = ZoomMeetingController(feeds: ZoomFeedHub(device: nil), defaults: Self.defaults())
+        meeting.performStage(.setLayout(.sideBySide))
+        #expect(meeting.board.state.layout == .sideBySide)
+        meeting.performStage(.lock)
+        #expect(meeting.board.state.isLocked)
+        meeting.performStage(.unlock)
+        #expect(!meeting.board.state.isLocked)
+        meeting.performStage(.setHidesNoVideo(true))
+        #expect(meeting.board.state.hidesNoVideo)
+        #expect(meeting.board.onStage.isEmpty && meeting.board.waiting.isEmpty)
+        let preset = meeting.stagePreset(named: "Thử")
+        #expect(preset.layout == .sideBySide && preset.hidesNoVideo)
+    }
 }

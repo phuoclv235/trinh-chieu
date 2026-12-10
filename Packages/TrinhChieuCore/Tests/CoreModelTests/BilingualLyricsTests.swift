@@ -22,12 +22,15 @@ struct BilingualLyricsTests {
         #expect(BilingualLyrics.split("") == nil)
     }
 
-    @Test("Khung trên dưới phủ kín khung gốc; kiểu lời dịch nhỏ và dịu hơn")
+    @Test("Hai khung cách nhau theo cỡ chữ lời chính, chia đều quanh vạch giữa; kiểu lời dịch nhỏ và dịu hơn")
     func layout() {
         let frame = PixelRect(x: 100, y: 200, width: 3000, height: 1000)
-        let frames = BilingualLyrics.frames(in: frame)
-        #expect(frames.main == PixelRect(x: 100, y: 200, width: 3000, height: 580))
-        #expect(frames.translation == PixelRect(x: 100, y: 780, width: 3000, height: 420))
+        let frames = BilingualLyrics.frames(in: frame, mainFontSize: 100)
+        // Khoảng hở 35 (0,35 cỡ chữ): 17 phía trên vạch giữa (780), 18 phía dưới.
+        #expect(frames.main == PixelRect(x: 100, y: 200, width: 3000, height: 563))
+        #expect(frames.translation == PixelRect(x: 100, y: 798, width: 3000, height: 402))
+        #expect(frames.translation.y - (frames.main.y + frames.main.height) == 35)
+        #expect(frames.translation.y + frames.translation.height == frame.y + frame.height)
         let base = ResolvedTextStyle(TextStyle(fontWeight: 600, fontSize: 100, shadow: TextShadow.none))
         let styles = BilingualLyrics.styles(base)
         #expect(styles.main.verticalAlignment == .bottom && styles.main.fontSize == 100)
@@ -35,5 +38,14 @@ struct BilingualLyricsTests {
         #expect(abs(styles.translation.fontSize - 70) < 1e-9)
         #expect(styles.translation.fontWeight == 400)
         #expect(styles.translation.color.alpha < base.color.alpha)
+    }
+
+    @Test("Khoảng hở tỉ lệ cỡ chữ, có trần theo chiều cao khung")
+    func gapScales() {
+        #expect(BilingualLyrics.gap(mainFontSize: 72, frameHeight: 800) == 25)
+        #expect(BilingualLyrics.gap(mainFontSize: 144, frameHeight: 1600) == 50)
+        // Chữ rất to trong khung thấp: không quá 20% chiều cao khung.
+        #expect(BilingualLyrics.gap(mainFontSize: 400, frameHeight: 300) == 60)
+        #expect(BilingualLyrics.gap(mainFontSize: 0, frameHeight: 300) == 0)
     }
 }
