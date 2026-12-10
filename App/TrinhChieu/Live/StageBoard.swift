@@ -259,7 +259,7 @@ struct StageBoard: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: "Lưu bố cục sân khấu").font(Typography.bodyStrong).foregroundStyle(Palette.text)
             Text(verbatim: Self.saveHint)
-                    .font(Typography.caption).foregroundStyle(Palette.text3)
+                .font(Typography.caption).foregroundStyle(Palette.text3)
                 .fixedSize(horizontal: false, vertical: true)
             TextField(text: $saveName) { Text(verbatim: "Tên bố cục, ví dụ Mục sư An tiêu điểm") }
                 .textFieldStyle(.roundedBorder)
@@ -350,8 +350,7 @@ private struct StageBoardCanvas: View {
         }()
         return ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 4)
-                .strokeBorder(
-                    dropTarget == target.id ? Palette.accent : Color.clear, lineWidth: 2)
+                .strokeBorder(dropTarget == target.id ? Palette.accent : Color.clear, lineWidth: 2)
                 .contentShape(Rectangle())
             if let position, !isShare {
                 Text(verbatim: "\(position)")
