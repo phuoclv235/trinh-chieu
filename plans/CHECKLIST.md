@@ -123,6 +123,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-10 | "Lâu quá, đẩy nhanh tiến độ lên" (về ước lượng khoảng 2 tuần để vào phòng Zoom và đưa Sân khấu lên LED trong app) | `plans/giai-doan-1b/TZ.8-TZ.12-giao-som.md` (Phuoc duyệt mẫu theo khuyến nghị 2026-12-10): chia đợt 1a (phòng đã lưu, Vào/Rời, Người đang nói lên LED, 1 ngày), 1b (Sân khấu Lưới/Tiêu điểm lên LED, 1,5 đến 2 ngày), 2 (Bảng Sân khấu đầy đủ, 3 ngày); lõi Linux L1, L2, L3 chạy song song giao diện Mac M1, M2, M3. Mẫu `design/zoom-stage.html` |
 | 2026-12-10 | "Thêm icon cho app" | Ba hướng ở `design/app-icon/`; **Phuoc chọn A "Khung sáng" 2026-12-10** (màn LED bốn ô cam đất, khe tối thành thập tự kín đáo). `AppIcon` trong `App/TrinhChieu/Assets.xcassets`, PR #179. Chưa có tệp `.icon` của Icon Composer cho kiểu kính lỏng macOS 26 (đề xuất sau) |
 | 2026-12-10 | "Deploy app mới" | Phát hành CI (`phat-hanh.yml`) chưa chạy được vì chưa có khoá Sparkle và Secrets (TU.1 PR 2 còn chờ). Thay bằng `scripts/cai-app.sh` trên MacBook: đã cài commit `d345c5d` (gồm icon #179; chưa có Sân khấu Zoom #176), app mở bình thường |
+| 2026-12-10 | "Chữ Việt - Anh bị dính nhau" (lời bài hát song ngữ, kèm ảnh: dấu nặng dưới "ĐƯỢC" chạm dòng "…BETWEEN US") | `BilingualLyrics.gap`: hai khối cách nhau 0,35 cỡ chữ lời chính (trần 20% chiều cao khung), chia đều quanh vạch giữa, không dựa vào ascent/descent phông khai báo. Test dựng 4K trên CI macOS. Phần 2 của tin (Trợ lý soạn AI, khung soạn lời to) ở thread khác |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
