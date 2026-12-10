@@ -310,7 +310,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             }
         }
         self.translator = translator
-        let capture = MicrophoneCapture()
+        let capture = MicrophoneCapture(input: captureInput)
         self.capture = capture
 
         // Bộ điều khiển và môi trường sống suốt đời ứng dụng nên giữ mạnh.
@@ -330,7 +330,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 return
             }
             guard capture.start() else {
-                self.setStatus("Không mở được micrô mặc định", generation)
+                self.setStatus("Không mở được thiết bị thu tiếng (Cài đặt › Phiên dịch › Nguồn tiếng)", generation)
                 return
             }
             var count = 0
@@ -345,12 +345,15 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                     interpretationLog.notice("Micrô: \(count) mẫu, đỉnh \(peak)")
                     // Thiết bị vào câm hẳn (thiết bị ảo như NDI Audio, BlackHole đang là mặc định): báo rõ tên.
                     silentReports = peak == 0 ? silentReports + 1 : 0
-                    if silentReports == 3 {
-                        let name = AVCaptureDevice.default(for: .audio)?.localizedName ?? "?"
-                        self.setStatus(
-                            "Micrô \"\(name)\" không có tiếng: chọn lại thiết bị vào trong Cài đặt hệ thống › Âm thanh",
-                            generation)
-                    } else if silentReports == 0, self.status.hasPrefix("Micrô \"") {
+                    let source = capture.status
+                    if let warning = Self.sourceWarning(source) {
+                        if self.status != warning { self.setStatus(warning, generation) }
+                    } else if silentReports >= 3 {
+                        let name = source.deviceName.isEmpty ? "?" : source.deviceName
+                        let warning =
+                            "Micrô \"\(name)\" không có tiếng: chọn lại thiết bị và kênh trong Cài đặt › Phiên dịch"
+                        if self.status != warning { self.setStatus(warning, generation) }
+                    } else if self.status.hasPrefix("Micrô \"") || self.status.hasPrefix(Self.sourceWarningPrefix) {
                         self.setStatus(self.liveStatus, generation)
                     }
                     count = 0
@@ -451,6 +454,44 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         environment?.send(.setCaptionsRunning(false))
         environment?.send(.clearCaptions)
         overlay.clear()
+    }
+
+    // MARK: - Nguồn tiếng
+
+    static let inputDeviceKey = "interpretation.inputDevice"
+    static let inputChannelKey = "interpretation.inputChannel"
+    static let sourceWarningPrefix = "Nguồn tiếng: "
+
+    /// Thiết bị phiên dịch nghe (`uniqueID` Core Audio); `nil` là thiết bị vào mặc định của hệ thống. Nhớ qua các
+    /// lần mở; gắn với máy này nên không đi theo tệp cấu hình.
+    var inputDeviceUID = UserDefaults.standard.string(forKey: InterpretationController.inputDeviceKey) {
+        didSet {
+            guard inputDeviceUID != oldValue else { return }
+            UserDefaults.standard.set(inputDeviceUID, forKey: Self.inputDeviceKey)
+            capture?.reconfigure(captureInput)
+        }
+    }
+
+    /// Kênh phiên dịch nghe, tính từ 0 (Wing: kênh 3 mang bus "Lời nói" là 2).
+    var inputChannel = max(0, UserDefaults.standard.integer(forKey: InterpretationController.inputChannelKey)) {
+        didSet {
+            guard inputChannel != oldValue else { return }
+            UserDefaults.standard.set(inputChannel, forKey: Self.inputChannelKey)
+            capture?.reconfigure(captureInput)
+        }
+    }
+
+    private var captureInput: CaptureInput { CaptureInput(deviceUID: inputDeviceUID, channel: inputChannel) }
+
+    /// Cảnh báo khi nguồn đang nghe không đúng lựa chọn (thiết bị rút, kênh không có).
+    static func sourceWarning(_ source: MicrophoneCapture.Status) -> String? {
+        if source.usesFallback {
+            return sourceWarningPrefix + "thiết bị đã chọn đang không cắm, tạm nghe \"\(source.deviceName)\""
+        }
+        if source.channelMissing {
+            return sourceWarningPrefix + "\"\(source.deviceName)\" không có kênh đã chọn, đang nghe kênh 1"
+        }
+        return nil
     }
 
     // MARK: - Nghỉ dịch khi chiếu bài hát
