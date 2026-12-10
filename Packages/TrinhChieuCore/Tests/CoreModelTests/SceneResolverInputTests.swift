@@ -44,6 +44,24 @@ struct SceneResolverInputTests {
         #expect(harness.layer(.slide)?.contentID == fixedID(1))
     }
 
+    @Test("Luồng Zoom phủ kín vẫn giữ nền trang bên dưới, chữ đè lên trên (Zoom trên lớp nền)")
+    func zoomFeedKeepsPageBackground() throws {
+        let stage = InputRef(id: .zoomFeed(.stage))
+        let harness = ResolverHarness()
+        harness.library.provider.inputs[stage.id] = stage
+        harness.controller.send(.goLive(harness.library.songSource, slideIndex: 0))
+        harness.controller.send(.setInputLive(stage.id, true))
+        #expect(harness.program.layers.map(\.kind) == [.background, .slide])
+        let background = try #require(harness.layer(.background))
+        #expect(background.items.count == 2)
+        guard case .video(let video, _, _) = background.items.first else {
+            Issue.record("Nền trang không nằm dưới Sân khấu Zoom")
+            return
+        }
+        #expect(video.media.id == harness.library.bgVideo)
+        #expect(background.items.last == .input(stage, frame: PixelRect(size: Self.canvas), fit: .fill))
+    }
+
     @Test("Nguồn bên trái: nền của trang vẽ dưới, nguồn trong vùng của nó, cùng một lớp nền")
     func sourceLeftKeepsPageBackground() throws {
         let look = OutputLook.BuiltIn.sourceLeft.look(canvas: Self.canvas)

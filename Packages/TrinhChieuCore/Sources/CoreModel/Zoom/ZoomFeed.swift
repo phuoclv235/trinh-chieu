@@ -113,4 +113,11 @@ extension InputSourceID {
     public var zoomFeed: ZoomFeed? {
         ZoomFeed.all.first { $0.inputID == self }
     }
+
+    /// Ghim làm nền thì vẫn vẽ nền trang bên dưới, kể cả khi khung nguồn phủ kín khung vẽ: Zoom nằm trên lớp nền
+    /// (Phuoc 2026-12-10). Sân khấu Zoom trong suốt ngoài các ô nên nền lộ ra giữa các ô; luồng khác lộ nền ở dải
+    /// viền khi khác tỉ lệ. Các nguồn khác (cửa sổ, camera) đục nên khỏi vẽ nền.
+    public var keepsBackgroundUnder: Bool {
+        zoomFeed != nil
+    }
 }

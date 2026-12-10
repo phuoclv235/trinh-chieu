@@ -61,9 +61,10 @@ extension SceneResolver {
             guard look.regions(for: .input(ref.id)).isEmpty else { return nil }
             return look.implicitPlacement(for: .input(ref.id), area: area).frame
         }
+        // Luồng Zoom luôn giữ nền trang bên dưới (Phuoc 2026-12-10: "Nhớ cho lớp zoom trên lớp nền nha").
         let skipsBackground =
             input.map { Self.inputCoversBackground($0.id, in: look, area: area) } ?? false
-            || implicitInput == PixelRect(size: canvas)
+            || (implicitInput == PixelRect(size: canvas) && input?.id.keepsBackgroundUnder == false)
         var layers: [RenderLayer] = []
         // Sau lớp nền trang cuối cùng: chỗ của nguồn không có vùng.
         var implicitInputIndex = 0
@@ -162,7 +163,9 @@ extension SceneResolver {
     nonisolated static func inputCoversBackground(
         _ id: InputSourceID, in look: OutputLook, area: ViewingArea = .full
     ) -> Bool {
-        guard let backgroundIndex = look.regions.firstIndex(where: { $0.component == .background }) else {
+        guard !id.keepsBackgroundUnder,
+            let backgroundIndex = look.regions.firstIndex(where: { $0.component == .background })
+        else {
             return false
         }
         let canvas = PixelRect(size: look.canvasSize)
