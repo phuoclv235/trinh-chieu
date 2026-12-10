@@ -360,8 +360,13 @@
         [strong emitRosterNow];
         [strong emitSpotlight];
         double now = CACurrentMediaTime();
+        ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
         for (ZBStream *s in strong->_streams.allValues) {
-            if (now - s.lastActivity > 6) [s resubscribe];
+            if (now - s.lastActivity <= 6) continue;
+            // Người tắt camera thì không có khung là đúng: đăng ký lại vô ích mà gọi SDK trên luồng chính có lúc mất
+            // vài giây (làm Hệ thống tưởng Cầu nối treo). Khi họ bật camera, nhịp sau sẽ đăng ký lại.
+            if (s.type == ZoomSDKRawDataType_Video && ![ac getUserByUserID:s.targetID].isVideoOn) continue;
+            [s resubscribe];
         }
     });
     dispatch_resume(_tick);
@@ -542,13 +547,16 @@
         for (NSNumber *n in ac.getParticipantsList) {
             ZoomSDKUserInfo *u = [ac getUserByUserID:n.unsignedIntValue];
             if (!u) continue;
+            // Cầu nối vừa bị mở lại (treo, crash) chưa kịp rời phòng: Zoom còn giữ phiên cũ cùng tên một lúc. Báo là
+            // "me" để Hệ thống không đưa bóng của chính mình lên Sân khấu.
+            BOOL ghost = n.unsignedIntValue != myID && [u.getUserName isEqualToString:_name] && !u.isVideoOn;
             [people addObject:@{
                 @"id": n,
                 @"name": u.getUserName ?: @"",
                 @"video": @(u.isVideoOn),
                 @"talking": @(u.isTalking),
                 @"host": @(u.isHost),
-                @"me": n.unsignedIntValue == myID ? @YES : @NO,  // @(a == b) ra số 1, không phải true
+                @"me": (n.unsignedIntValue == myID || ghost) ? @YES : @NO,  // @(a == b) ra số 1, không phải true
             }];
         }
         ZoomSDKASController *as = ms.getASController;

@@ -333,8 +333,9 @@ final class LayerCompositor {
                     continue
                 }
             case .input(let ref, let frame, let fit):
-                // Chưa từng có khung: bỏ qua mục, lớp dưới lộ ra (không tô đen). Mất hình sau đó: nguồn giữ khung cuối.
-                guard inputs.latestTexture(for: ref.id, consumer: consumer.role) != nil else { continue }
+                // Luôn giữ mục: khung lấy lúc vẽ (`drawInput`), chưa có khung thì không vẽ gì, lớp dưới lộ ra. Không
+                // quyết lúc dựng lớp: lớp đã dựng được giữ tới khi cảnh đổi, nên một lần nguồn chưa có khung (Sân khấu
+                // Zoom vừa thức dậy sau khi bị trang chiếu che) làm nền đen mãi (Phuoc báo 2026-12-10).
                 commands.append(DrawCommand(input: ref, rect: Self.scaled(frame, scale), fit: fit))
             }
         }

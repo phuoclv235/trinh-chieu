@@ -304,6 +304,25 @@ struct SceneResolverLayerTests {
         #expect(scene.layers.map(\.key) == [2, 3, 4].map(fixedID))
     }
 
+    @Test("Bố cục không có vùng cho nguồn: nguồn ghim không bị nền trang che, kể cả sau khi tắt trang chiếu")
+    func inputWithoutRegionStaysVisible() throws {
+        let look = Self.look([
+            Self.region(1, .background), Self.region(2, .slide),
+            Self.region(3, .color(.black), UnitRect(x: 0, y: 0.8, width: 1, height: 0.2)),
+        ])
+        let harness = Self.harness(look, pinZoom: true)
+        let isInput: (RenderLayer) -> Bool = { layer in
+            layer.items.contains { if case .input = $0 { return true } else { return false } }
+        }
+        // Phủ kín khung vẽ: không vẽ nền trang (trước đây nền trang nằm trên nguồn).
+        #expect(harness.program.layers.first.map(isInput) == true)
+        #expect(!harness.program.layers.contains { $0.key == fixedID(1) })
+        harness.controller.send(.clearLayer(.slide))
+        let cleared = harness.program
+        #expect(cleared.layers.first.map(isInput) == true)
+        #expect(!cleared.layers.contains { $0.key == fixedID(1) })
+    }
+
     @Test("Mọi vùng của nguồn đang ẩn: như không ghim, nền theo trang")
     func hiddenInputRegions() {
         var left = Self.region(2, .input(.zoomWindow), UnitRect(x: 0, y: 0, width: 0.5, height: 1))
