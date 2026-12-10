@@ -50,6 +50,8 @@ Quy tắc bắt buộc:
 | | `Importers` | Linux, Mac | Văn bản lời bài hát, OpenLyrics, OSIS, USFM, Zefania |
 | | `LiveCaption` | Linux, Mac | Phiên dịch trực tiếp, phần thuần: mô hình lời gốc và phụ đề, ghép và tách dòng phụ đề (`CaptionComposer`), gom đoạn lời gốc thành câu để dịch (`SentenceAssembler`), lời nhắc chung cho bộ dịch (`TranslationPrompt`) và làm sạch, kiểm kết quả dịch (`TranslationOutput`), phiên phụ đề nối mọi thứ từ lời gốc tới khung (`CaptionSession`, hàng dịch giữ thứ tự câu, hết giờ, dồn ứ, sức khoẻ), bảng thuật ngữ dịch, nhận địa chỉ câu trong lời nói, định tuyến dịch máy hay lấy Kinh Thánh, giao thức cho bộ nhận dạng và bộ dịch; bộ dịch `ClaudeTranslator` gọi API Messages của Anthropic qua `HTTPTransport` (`URLSession`, khoá qua `SecretProviding`), kèm công cụ thử tay `translate-probe`; gợi ý câu Kinh Thánh khi nghe giảng ở `Suggestion/` (`ScriptureSuggester`: địa chỉ nói rõ, nối tiếp "câu 17", dò câu đọc nguyên văn bằng `VerseQuoteIndex` trong bộ nhớ; không phát lệnh trình chiếu nào) |
 | | `CaptionWeb` | Linux, Mac | Trang phụ đề trên điện thoại (TP.7), phần không đụng mạng: hub phát phụ đề (`CaptionBroadcastHub`: so ảnh chụp khung theo id dòng, sự kiện SSE `line`, `revise`, `status`, `resync`, nối lại bằng `Last-Event-ID`, trần người xem và hàng đợi), bộ đọc yêu cầu HTTP/1.1 nạp dần (`HTTPRequestParser`), bảng đường cố định chỉ đọc (`CaptionWebRouter`), hằng số tầng mạng (`ConnectionPolicy`), chọn địa chỉ cho mã QR (`JoinInfo`), ba tệp trang ở `Resources/phone`. Giao thức: `docs/giao-thuc-phu-de-web.md` |
+| | `ComposeAssistant` | Linux, Mac | Trợ lý soạn (TA.2), phần luật thuần, không gọi mạng, không ghi đĩa: làm sạch văn bản dán (`PastedText.clean`), chia trang lời bài hát kể cả song ngữ, gỡ hợp âm và dấu lặp, thứ tự hát gợi ý (`LyricsComposer`, `LyricsDraft`), dựng chương trình buổi nhóm từ văn bản (`PlanComposer`, `PlanDraft`: giờ, người phụ trách, bài hát nối với `SongCatalog`, địa chỉ Kinh Thánh kiểm bằng `ScriptureBounds`). Kết quả luôn là bản nháp, chỉ ghi vào thư viện khi bạn Áp dụng. Không phụ thuộc `LibraryStore` |
+| | `ComposeDraft` (công cụ `compose-draft`) | Linux, Mac | Chạy trợ lý soạn trên một tệp: `swift run --package-path Packages/TrinhChieuCore compose-draft lyrics <tệp.txt>` hoặc `compose-draft plan <tệp.txt> --songs <danh-muc.json> [--bounds <gioi-han.json>]`, tuỳ chọn `--expect <tệp mong đợi>`, `--repeat <n>` để đo |
 | | `CaptionReplay` (công cụ `caption-replay`) | Linux, Mac | Phát lại bản chép lời JSONL qua `CaptionSession` với đồng hồ giả: `swift run --package-path Packages/TrinhChieuCore caption-replay --targets vi,en --translator <echo, table:tệp hoặc delay:giây> [--mode interleaved] [--bible <thư mục>] [--glossary <tệp>] [--sse vi|en|src] <tệp.jsonl>`; khung JSONL ra stdout (hoặc luồng SSE của trang điện thoại khi có `--sse`), thống kê ra stderr. Không đưa bản chép lời buổi nhóm thật vào repo |
 | `Packages/TrinhChieuMedia` | `RenderEngine` | Mac | Thiết bị Metal, bộ trộn, dựng chữ, ảnh, video, chuyển cảnh, cửa sổ đầu ra, dựng ngoài màn hình để test |
 | | `MediaImport` | Mac | Nhập PDF (PDFKit), tạo ảnh thu nhỏ, đọc thông tin video |
@@ -81,13 +83,14 @@ CoreModel   ← Scripture
 Scripture   ← LibraryIndex ← LibraryStore
 Scripture   ← Importers
 Scripture   ← LiveCaption ← CaptionWeb
+Importers, LiveCaption ← ComposeAssistant ← ComposeDraft
 CoreModel   ← RenderEngine
 Mọi target  ← App
 ```
 
 (Đọc "A ← B" là "B dùng A".)
 
-`Scripture` dùng `CoreModel` vì `ScriptureReference` và chia trang trả về `Slide`. `LibraryIndex` dùng `Scripture` để lập chỉ mục câu. `LiveCaption` dùng `Scripture` để nhận địa chỉ câu trong lời nói (và `CoreModel`, `VietText`). `CaptionWeb` dùng `LiveCaption` (khung và dòng phụ đề) và `CoreModel`; không giữ tham chiếu tới `CaptionSession`. Không có phụ thuộc ngược.
+`Scripture` dùng `CoreModel` vì `ScriptureReference` và chia trang trả về `Slide`. `LibraryIndex` dùng `Scripture` để lập chỉ mục câu. `LiveCaption` dùng `Scripture` để nhận địa chỉ câu trong lời nói (và `CoreModel`, `VietText`). `CaptionWeb` dùng `LiveCaption` (khung và dòng phụ đề) và `CoreModel`; không giữ tham chiếu tới `CaptionSession`. `ComposeAssistant` dùng `Importers` (bộ phân tích lời bài hát, chia trang), `LiveCaption` (`ScriptureBounds`), `Scripture` (phân tích địa chỉ), `CoreModel` và `VietText`; là target lá, chưa target nào dùng nó ngoài công cụ `compose-draft` (ứng dụng nối ở TA.2 PR 3). Không có phụ thuộc ngược.
 
 Đường mạng ra ngoài duy nhất của phần dịch là `URLSession` tới `api.anthropic.com` (`ClaudeTranslator`); chỉ gửi chữ của buổi nhóm và bảng thuật ngữ, khoá API chỉ nằm ở tiêu đề `x-api-key`. Phụ đề gốc của Zoom (`ZoomCaptionSender`, TP.6) thêm một đường tới `*.zoom.us` hoặc `*.zoomgov.com`, chỉ khi người trực đã dán mã API phụ đề của cuộc họp: thân yêu cầu chỉ có chữ phụ đề, mã chỉ giữ trong bộ nhớ.
 

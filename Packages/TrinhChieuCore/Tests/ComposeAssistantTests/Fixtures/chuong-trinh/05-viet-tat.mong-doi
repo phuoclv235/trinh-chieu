@@ -1,0 +1,14 @@
+{"date":"2027-01-04","plannedStart":"08:00","title":"CT thờ phượng CN"}
+{"candidates":2,"duration":600,"kind":"song","line":2,"number":"150","status":"uncertain","text":"TC 150","time":"08:00"}
+{"duration":300,"kind":"header","line":3,"person":"CS An","status":"plain","text":"KT","time":"08:10"}
+{"kind":"scripture","line":3,"reference":"Giăng 3:16","status":"matched","text":"Gi 3.16"}
+{"candidates":2,"duration":300,"kind":"song","line":4,"number":"34","status":"uncertain","text":"TC số 34","time":"08:15"}
+{"candidates":2,"duration":300,"kind":"song","line":5,"song":"Ngợi Khen Đấng Chăn Chiên","status":"matched","text":"Ngợi Khen Đấng Chăn Chiên","time":"08:20"}
+{"duration":300,"kind":"header","line":6,"status":"plain","text":"Câu gốc","time":"08:25"}
+{"kind":"scripture","line":6,"reference":"Rô-ma 12:2","status":"matched","text":"Rm 12:2"}
+{"duration":1800,"kind":"header","line":7,"person":"MSNC Hải","status":"plain","text":"GL","time":"08:30"}
+{"candidates":0,"kind":"song","line":8,"number":"999","status":"unmatched","text":"TC 999","time":"09:00"}
+{"code":"songUncertain","line":2,"message":"Có 2 bài số 150 (ở nhiều tập thánh ca); bạn chọn bài đúng.","severity":"warning"}
+{"code":"songUncertain","line":4,"message":"Có 2 bài số 34 (ở nhiều tập thánh ca); bạn chọn bài đúng.","severity":"warning"}
+{"code":"songUnmatched","line":8,"message":"Hệ thống không tìm thấy bài “TC 999” trong thư viện.","severity":"warning"}
+Đã khớp 3, chưa chắc 2, chưa khớp 1 trên 9 dòng; cần xem lại: không

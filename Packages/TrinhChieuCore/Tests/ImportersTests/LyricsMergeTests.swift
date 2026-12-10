@@ -342,4 +342,50 @@ struct LyricsSplitTests {
     }
 }
 
+@Suite("LyricsSplit: trang song ngữ (TA.2)")
+struct LyricsSplitBilingualTests {
+    @Test("Cùng số dòng: lời dịch cắt theo mốc của lời chính")
+    func sameLineCount() {
+        let pages = LyricsSplit.bilingualPages(
+            main: ["A", "B", "C", "D"], translation: ["a", "b", "c", "d"], maxMainLines: 2)
+        #expect(pages == ["A\nB\n//\na\nb", "C\nD\n//\nc\nd"])
+    }
+
+    @Test("Khác số dòng: lời dịch chia đều; thiếu lời dịch thì trang chỉ có lời chính")
+    func differentLineCount() {
+        let even = LyricsSplit.bilingualPages(
+            main: ["A", "B", "C", "D"], translation: ["a", "b", "c"], maxMainLines: 2)
+        #expect(even == ["A\nB\n//\na\nb", "C\nD\n//\nc"])
+        let none = LyricsSplit.bilingualPages(main: ["A", "B", "C"], translation: [], maxMainLines: 2)
+        #expect(none.count == 2)
+        #expect(none.allSatisfy { !$0.contains("//") })
+    }
+
+    @Test("Lời chính rỗng: lời dịch chia như lời chính, không mất chữ")
+    func emptyMain() {
+        let pages = LyricsSplit.bilingualPages(main: [], translation: ["a", "b", "c"], maxMainLines: 2)
+        #expect(pages.joined(separator: "\n").components(separatedBy: "\n").sorted() == ["a", "b", "c"])
+    }
+
+    @Test("Chia bài song ngữ: chỉ đếm lời chính với nửa số dòng; trang thường giữ cách cũ")
+    func splitPresentation() {
+        let bilingual = song("[Câu 1]\nA\nB\nC\n//\na\nb\nc\n")
+        let split = LyricsSplit.splitLongSlides(bilingual, maxLinesPerSlide: 4)
+        #expect(texts(split) == [["A\nB\n//\na\nb", "C\n//\nc"]])
+        #expect(split.groups[0].slides[0].id == bilingual.groups[0].slides[0].id)
+
+        let fits = song("[Câu 1]\nA\nB\n//\na\nb\n")
+        #expect(LyricsSplit.splitLongSlides(fits, maxLinesPerSlide: 4) == fits)
+    }
+
+    @Test("Cảnh báo trang dài: trang song ngữ đếm lời chính trên nửa số dòng của mẫu")
+    func slideLengthIssues() {
+        let fits = LyricsText.parse("[Câu 1]\nA\nB\n//\na\nb\n", maxLinesPerSlide: 4)
+        #expect(fits.issues.isEmpty)
+        let long = LyricsText.parse("[Câu 1]\nA\nB\nC\n//\na\n", maxLinesPerSlide: 4)
+        #expect(long.issues.count == 1)
+        #expect(long.issues.first?.message.contains("nhiều hơn 2 dòng") == true)
+    }
+}
+
 private let rectangle = ShapeElement(frame: PixelRect(x: 0, y: 900, width: 1920, height: 180), fill: .black)

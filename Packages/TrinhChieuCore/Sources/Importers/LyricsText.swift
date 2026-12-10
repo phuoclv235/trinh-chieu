@@ -69,7 +69,7 @@ public struct ParsedLyrics: Sendable, Hashable {
         }
         let arrangement = Arrangement(name: Arrangement.defaultName, groupIDs: order.map { groups[$0].id })
         let song = SongInfo(number: number, authors: authors, copyright: copyright, key: key)
-        let trimmedTitle = title?.trimmingCharacters(in: .whitespaces) ?? ""
+        let trimmedTitle = title?.trimmingSpaces() ?? ""
         return Presentation(
             kind: .song, title: trimmedTitle.isEmpty ? fallbackTitle : trimmedTitle, createdAt: now, modifiedAt: now,
             song: song, groups: groups, arrangements: [arrangement], activeArrangementID: arrangement.id
@@ -105,7 +105,7 @@ public enum LyricsText {
 
     /// Phân tích văn bản (đã giải mã). Không ném lỗi: văn bản lạ vẫn cho kết quả, có thể rỗng.
     public static func parse(_ text: String, maxLinesPerSlide: Int = defaultMaxLinesPerSlide) -> ParsedLyrics {
-        var parser = LyricsParser(lines: VietText.normalize(text).components(separatedBy: "\n"))
+        var parser = LyricsParser(lines: VietText.normalize(text).splitLines())
         return parser.run(maxLinesPerSlide: maxLinesPerSlide)
     }
 
@@ -194,8 +194,8 @@ public enum LyricsText {
     static let labelNames = labelNameList.sorted { $0.name.count > $1.name.count }
 
     /// Nhận dạng chữ của một nhãn (không có ngoặc vuông): "Câu 1", "ĐK", "Điệp khúc 2:", "Chorus", "3".
-    /// `nil` là không phải nhãn đã biết.
-    static func knownLabel(_ raw: String) -> GroupLabel? {
+    /// `nil` là không phải nhãn đã biết. Công khai cho trợ lý soạn (TA.2) nhận nhãn khi gắn dấu lặp vào đoạn.
+    public static func knownLabel(_ raw: String) -> GroupLabel? {
         var folded = VietText.fold(raw)
         while let last = folded.last, last == ":" || last == "." || last == " " {
             folded.removeLast()
@@ -205,7 +205,7 @@ public enum LyricsText {
             return GroupLabel(kind: .verse, number: number)
         }
         for (name, kind) in labelNames where folded.hasPrefix(name) {
-            let rest = folded.dropFirst(name.count).trimmingCharacters(in: .whitespaces)
+            let rest = folded.dropFirst(name.count).trimmingSpaces()
             if rest.isEmpty { return GroupLabel(kind: kind) }
             if let number = smallNumber(rest) { return GroupLabel(kind: kind, number: number) }
         }
@@ -221,8 +221,8 @@ public enum LyricsText {
 
     /// Mỗi dòng bỏ khoảng trắng đầu cuối, bỏ dòng trống.
     public static func cleanLines(_ text: String) -> [String] {
-        text.components(separatedBy: "\n")
-            .map { $0.trimmingCharacters(in: .whitespaces) }
+        text.splitLines()
+            .map { $0.trimmingSpaces() }
             .filter { !$0.isEmpty }
     }
 
@@ -299,7 +299,7 @@ private struct LyricsParser {
     mutating func readHeader() -> Int {
         var index = 0
         while index < lines.count {
-            let line = lines[index].trimmingCharacters(in: .whitespaces)
+            let line = lines[index].trimmingSpaces()
             if line.isEmpty {
                 index += 1
                 continue
@@ -307,7 +307,7 @@ private struct LyricsParser {
             guard let colon = line.firstIndex(of: ":"),
                 let key = Self.metadataKeys[VietText.fold(String(line[..<colon]))]
             else { break }
-            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            let value = line[line.index(after: colon)...].trimmingSpaces()
             switch key {
             case .title:
                 result.title = value
@@ -315,7 +315,7 @@ private struct LyricsParser {
                 result.number = value.isEmpty ? nil : value
             case .authors:
                 result.authors = value.split(whereSeparator: { $0 == "," || $0 == ";" })
-                    .map { $0.trimmingCharacters(in: .whitespaces) }
+                    .map { $0.trimmingSpaces() }
                     .filter { !$0.isEmpty }
             case .copyright:
                 result.copyright = value.isEmpty ? nil : value
@@ -323,7 +323,7 @@ private struct LyricsParser {
                 result.key = value.isEmpty ? nil : value
             case .order:
                 orderNames = value.split(whereSeparator: { $0 == "," || $0 == ";" })
-                    .map { $0.trimmingCharacters(in: .whitespaces) }
+                    .map { $0.trimmingSpaces() }
                     .filter { !$0.isEmpty }
                 orderLine = index + 1
             }
@@ -335,15 +335,15 @@ private struct LyricsParser {
     // MARK: Phân loại dòng
 
     static func isBracketLabel(_ raw: String) -> Bool {
-        let line = raw.trimmingCharacters(in: .whitespaces)
+        let line = raw.trimmingSpaces()
         return line.hasPrefix("[") && line.hasSuffix("]") && line.count > 2
     }
 
     static func classify(_ raw: String, allowsBareLabels: Bool) -> LineKind {
-        let line = raw.trimmingCharacters(in: .whitespaces)
+        let line = raw.trimmingSpaces()
         if line.isEmpty { return .blank }
         if isBracketLabel(line) {
-            let inner = String(line.dropFirst().dropLast()).trimmingCharacters(in: .whitespaces)
+            let inner = String(line.dropFirst().dropLast()).trimmingSpaces()
             if let label = LyricsText.knownLabel(inner) { return .label(label) }
             return .label(GroupLabel(kind: .custom, custom: inner))
         }
@@ -367,7 +367,7 @@ private struct LyricsParser {
         let afterSeparator = line.index(after: separator)
         guard afterSeparator < line.endIndex, line[afterSeparator].isWhitespace else { return nil }
         let head = String(line[..<separator])
-        let text = line[afterSeparator...].trimmingCharacters(in: .whitespaces)
+        let text = line[afterSeparator...].trimmingSpaces()
         guard !text.isEmpty else { return nil }
         // Dấu chấm chỉ đi sau số câu ("1. Lời"), không đi sau tên đoạn.
         if line[separator] == "." && LyricsText.smallNumber(head) == nil { return nil }
@@ -525,13 +525,26 @@ private struct LyricsParser {
         }
     }
 
+    /// Trang song ngữ (TA.2) chỉ đếm lời chính, với nửa số dòng của mẫu (lời chính chỉ có hơn nửa khung,
+    /// `BilingualLyrics.mainShare`); dòng `//` và lời dịch không tính.
     mutating func checkSlideLengths(maxLinesPerSlide: Int) {
         for section in result.sections {
             for (index, slide) in section.slides.enumerated() {
-                let count = slide.components(separatedBy: "\n").count
-                guard count > maxLinesPerSlide else { continue }
+                let count: Int
+                let allowed: Int
+                // Đếm dòng bằng byte "\n" (rẻ); chỉ tách song ngữ khi trang có "//".
+                let lineCount = slide.utf8.reduce(1) { $1 == 0x0A ? $0 + 1 : $0 }
+                if lineCount > maxLinesPerSlide / 2, slide.utf8.contains(0x2F), let parts = BilingualLyrics.split(slide)
+                {
+                    count = LyricsText.cleanLines(parts.main).count
+                    allowed = max(1, maxLinesPerSlide / 2)
+                } else {
+                    count = lineCount
+                    allowed = maxLinesPerSlide
+                }
+                guard count > allowed else { continue }
                 let place = "Trang \(index + 1) của \(LyricsText.labelName(section.label))"
-                let limit = "nhiều hơn \(maxLinesPerSlide) dòng của mẫu mặc định"
+                let limit = "nhiều hơn \(allowed) dòng của mẫu mặc định"
                 let message = "\(place) có \(count) dòng, \(limit). Hệ thống không tự chia; bạn chia trong trình soạn."
                 result.issues.append(ParsedLyrics.Issue(line: section.line, message: message))
             }

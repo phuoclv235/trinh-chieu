@@ -20,9 +20,18 @@ public enum VietText {
 
     /// Chuẩn hoá lưu trữ: NFC, thay CRLF/CR bằng LF, bỏ ký tự điều khiển trừ LF và TAB, bỏ BOM.
     public static func normalize(_ s: String) -> String {
+        // Đường nhanh: không có CR, BOM, ký tự điều khiển, và chắc chắn đã ở dạng NFC thì trả nguyên chuỗi.
+        let isClean = s.unicodeScalars.allSatisfy { scalar in
+            let value = scalar.value
+            if value < 0x80 { return value >= 0x20 ? value != 0x7F : value == 0x0A || value == 0x09 }
+            return value >= 0xA0 && isComposedForSure(scalar)
+        }
+        if isClean { return s }
         var out = String.UnicodeScalarView()
         var previousWasCR = false
+        var alreadyComposed = true
         for scalar in s.unicodeScalars {
+            if alreadyComposed && !isComposedForSure(scalar) { alreadyComposed = false }
             let isCR = scalar == "\r"
             defer { previousWasCR = isCR }
             if isCR {
@@ -35,7 +44,20 @@ public enum VietText {
                 out.append(scalar)
             }
         }
-        return String(out).precomposedStringWithCanonicalMapping
+        // NFC của Foundation chậm trên Linux: văn bản chỉ gồm ký tự chắc chắn đã ở dạng NFC thì giữ nguyên.
+        return alreadyComposed ? String(out) : String(out).precomposedStringWithCanonicalMapping
+    }
+
+    /// Ký tự thuộc các khối không có dấu kết hợp, không ghép được với ký tự đứng trước và không đổi khi chuẩn hoá NFC:
+    /// ASCII, Latin-1, Latin mở rộng A, B và bổ sung (chữ tiếng Việt dựng sẵn), dấu câu chung, ký hiệu tiền tệ, biểu
+    /// tượng cảm xúc. Văn bản chỉ gồm các ký tự này đã ở dạng NFC.
+    static func isComposedForSure(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0...0x24F, 0x1E00...0x1EFF, 0x2010...0x206F, 0x20A0...0x20CF, 0x1F000...0x1FAFF:
+            return true
+        default:
+            return false
+        }
     }
 
     /// Chia truy vấn thành các từ đã gộp bằng ``fold(_:)``, bỏ từ rỗng.

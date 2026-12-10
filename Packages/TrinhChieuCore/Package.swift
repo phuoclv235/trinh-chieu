@@ -23,6 +23,8 @@ let package = Package(
         // Bộ tệp hỏng chuẩn (TR.6): chỉ dùng trong test, gói TrinhChieuMedia cũng dùng.
         .library(name: "CorruptCorpus", targets: ["CorruptCorpus"]),
         .executable(name: "translate-probe", targets: ["TranslateProbe"]),
+        .library(name: "ComposeAssistant", targets: ["ComposeAssistant"]),
+        .executable(name: "compose-draft", targets: ["ComposeDraft"]),
     ],
     dependencies: [
         // Thư viện ngoài đã duyệt (docs/kien-truc.md mục 6).
@@ -106,6 +108,26 @@ let package = Package(
         .testTarget(
             name: "CaptionWebTests", dependencies: ["CaptionWeb", "LiveCaption"], exclude: ["Fixtures"],
             swiftSettings: commonSettings
+        ),
+        // Trợ lý soạn (TA.2): chia trang lời bài hát, dựng chương trình từ văn bản dán. Target lá, thuần: không gọi mạng
+        // (PR 1 đến PR 3), không phụ thuộc LibraryStore (thư viện chỉ đổi khi bạn bấm Áp dụng ở ứng dụng). Dùng
+        // LiveCaption cho `ScriptureBounds` (PR 4 sẽ dùng thêm `HTTPTransport`).
+        .target(
+            name: "ComposeAssistant",
+            dependencies: ["CoreModel", "VietText", "Scripture", "Importers", "LiveCaption"],
+            swiftSettings: commonSettings
+        ),
+        // Chạy trợ lý soạn trên tệp văn bản (TA.2 mục 4.6), chạy trên Linux.
+        .executableTarget(
+            name: "ComposeDraft", dependencies: ["ComposeAssistant", "Importers", "LiveCaption"],
+            swiftSettings: commonSettings
+        ),
+        .testTarget(
+            name: "ComposeAssistantTests",
+            dependencies: [
+                "ComposeAssistant", "Importers", "CoreModel", "Scripture", "LiveCaption", "VietText", "CorruptCorpus",
+            ],
+            resources: [.copy("Fixtures")], swiftSettings: commonSettings
         ),
         .testTarget(
             name: "LiveCaptionTests", dependencies: ["LiveCaption", "CoreModel", "Scripture", "VietText"],

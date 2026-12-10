@@ -1,0 +1,11 @@
+{"date":"2026-12-14","plannedStart":"08:00","title":"CHƯƠNG TRÌNH CHÚA NHẬT"}
+{"duration":900,"kind":"header","line":3,"status":"plain","text":"Ca ngợi","time":"08:00"}
+{"candidates":1,"kind":"song","line":3,"song":"Hát Lên Ca Ngợi","status":"matched","text":"Hát Lên Ca Ngợi"}
+{"duration":300,"kind":"header","line":4,"status":"plain","text":"Kinh Thánh","time":"08:15"}
+{"kind":"scripture","line":4,"reference":"I Cô-rinh-tô 13","status":"matched","text":"I Cô-rinh-tô 13"}
+{"duration":300,"kind":"header","line":5,"person":"Bà Lan","status":"plain","text":"Cầu nguyện","time":"08:20"}
+{"kind":"header","line":6,"person":"Mục sư Bình","status":"plain","text":"Giảng luận","time":"08:25"}
+{"kind":"note","line":8,"status":"plain","text":"Mời cả nhà cùng tham dự đông đủ và đúng giờ nhé, có chuẩn bị bữa trưa thông công sau buổi nhóm cho mọi người cùng ăn"}
+{"code":"junkRemoved","line":7,"message":"Hệ thống bỏ 1 dòng chỉ có đường dẫn hoặc biểu tượng.","severity":"info"}
+{"code":"unknownLine","line":8,"message":"Hệ thống chưa hiểu dòng này; dòng được giữ thành ghi chú để bạn xem lại.","severity":"info"}
+Đã khớp 2, chưa chắc 0, chưa khớp 0 trên 7 dòng; cần xem lại: có
