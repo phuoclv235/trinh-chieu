@@ -58,6 +58,7 @@ struct TrinhChieuApp: App {
         Settings {
             SettingsView()
                 .environment(environment)
+                .environment(interpretation)
         }
     }
 

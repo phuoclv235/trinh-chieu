@@ -42,6 +42,9 @@ public struct StageTiming: Sendable, Hashable {
     public var enterScale: Double
     /// Tụ lại: khung xa tâm nhất xuất phát cách chỗ của nó chừng này bề rộng vùng.
     public var gatherDrift: Double
+    /// Kiểu Mờ chéo (``StageMotionStyle/crossfade``): khung đổi chỗ mờ ở ô cũ rồi hiện ở ô mới, không trôi; lướt
+    /// trang và tụ lại cũng chỉ mờ.
+    public var crossfades = false
 
     public init(
         pace: StagePace = .smooth, leaveSeconds: Double = 0.2, enterSeconds: Double = 0.3, staggerStep: Double = 0.04,
@@ -184,7 +187,7 @@ public struct StageTransition: Sendable, Hashable {
             frame: frame, starts: starts, timing: timing, speakerScale: parameters.speakerScale)
         if starts.isEmpty {
             builder.gather()
-        } else if let previous, isPageTurn(from: previous, to: frame, at: now) {
+        } else if let previous, !timing.crossfades, isPageTurn(from: previous, to: frame, at: now) {
             builder.pageTurn(forward: frame.gridPage.index > previous.frame.gridPage.index)
         } else {
             builder.general()
@@ -341,7 +344,7 @@ struct StageTransitionBuilder {
             from.x = centerX + (target.rect.x + target.rect.width / 2 - centerX) * factor - target.rect.width / 2
             from.y = centerY + (target.rect.y + target.rect.height / 2 - centerY) * factor - target.rect.height / 2
             var track = StageTrack.fixed(target, pose: StagePose(target: target))
-            track.from = from
+            track.from = timing.crossfades ? target.rect : from
             track.moveSeconds = pace
             track.opacityFrom = 0
             track.fadeSeconds = pace
@@ -414,7 +417,13 @@ struct StageTransitionBuilder {
                 candidates.append(target)
             }
         }
-        let (movers, faders) = resolveCrossings(candidates: candidates, statics: statics)
+        var (movers, faders) = resolveCrossings(candidates: candidates, statics: statics)
+        if timing.crossfades {
+            // Mờ chéo: không khung nào trôi, kể cả khung đổi vai tiêu điểm.
+            faders += movers + focus
+            movers = []
+            focus = []
+        }
         let moves = !(focus.isEmpty && movers.isEmpty && faders.isEmpty)
         let moveSeconds = moves ? pace : 0
 

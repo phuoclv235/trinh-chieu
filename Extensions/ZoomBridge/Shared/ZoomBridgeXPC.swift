@@ -17,6 +17,9 @@ protocol ZoomBridgeServiceXPC {
     func send(_ command: Data)
     /// Kiểm còn sống (bảng chịu lỗi 5.4: không trả lời 3 giây là treo).
     func ping(reply: @escaping @Sendable () -> Void)
+    /// Một khung hình gửi lên phòng (TZ.14): IOSurface BGRA của đầu ra "hình gửi Zoom". Cầu nối đổi sang I420 và gửi
+    /// ngay; chưa được gửi thì bỏ khung.
+    func pushFrame(_ surface: IOSurface)
 }
 
 /// Chiều về: Cầu nối gửi sự kiện cho ứng dụng.
@@ -51,7 +54,11 @@ enum ZoomBridgeIdentity {
     }
 
     static func makeServiceInterface() -> NSXPCInterface {
-        NSXPCInterface(with: ZoomBridgeServiceXPC.self)
+        let interface = NSXPCInterface(with: ZoomBridgeServiceXPC.self)
+        let classes = NSSet(array: [IOSurface.self]) as? Set<AnyHashable> ?? []
+        interface.setClasses(
+            classes, for: #selector(ZoomBridgeServiceXPC.pushFrame(_:)), argumentIndex: 0, ofReply: false)
+        return interface
     }
 
     static func makeEventsInterface() -> NSXPCInterface {

@@ -1,8 +1,20 @@
 import AVFoundation
+import AudioToolbox
+import CoreAudio
 import LiveCaption
+import os
 
-/// Thu tiếng từ thiết bị vào mặc định của hệ thống, đổi sang PCM 16 kHz một kênh (kênh 1) và đẩy ra ``samples``
-/// theo đúng thứ tự. Đổi thiết bị hay rút cắm lại thì tự gắn lại vào thiết bị vào mặc định mới, không cần Tắt Bật.
+private let captureLog = Logger(subsystem: "app.trinhchieu", category: "Interpretation")
+
+/// Thiết bị và kênh phiên dịch nghe. `deviceUID` `nil` là thiết bị vào mặc định của hệ thống; `channel` tính từ 0.
+struct CaptureInput: Equatable, Sendable {
+    var deviceUID: String?
+    var channel: Int
+}
+
+/// Thu tiếng từ thiết bị đã chọn (mặc định: thiết bị vào của hệ thống), lấy một kênh đã chọn, đổi sang PCM 16 kHz
+/// một kênh và đẩy ra ``samples`` theo đúng thứ tự. Đổi thiết bị hay rút cắm lại thì tự gắn lại, không cần Tắt Bật:
+/// thiết bị đã chọn đang rút thì tạm nghe thiết bị mặc định, cắm lại là về đúng thiết bị đó.
 final class MicrophoneCapture: @unchecked Sendable {
     let samples: AsyncStream<[Int16]>
     private let continuation: AsyncStream<[Int16]>.Continuation
@@ -10,10 +22,43 @@ final class MicrophoneCapture: @unchecked Sendable {
     private let lock = NSLock()
     private var converter = AudioFormatConverter(inputRate: AudioFormatConverter.outputRate)
     private var observer: (any NSObjectProtocol)?
+    private var devicesListener: AudioObjectPropertyListenerBlock?
     private var running = false
+    private var input: CaptureInput
+    /// Kênh đang lấy trong bộ đệm của thiết bị (đã kẹp vào số kênh thật).
+    private var channelIndex = 0
+    private var deviceName = ""
+    private var usesFallback = false
+    private var channelMissing = false
 
-    init() {
+    /// Tình trạng nguồn đang nghe, để báo ở dòng tình trạng phiên dịch.
+    struct Status: Equatable, Sendable {
+        /// Tên thiết bị đang nghe.
+        var deviceName: String
+        /// Thiết bị đã chọn đang rút nên đang tạm nghe thiết bị mặc định.
+        var usesFallback: Bool
+        /// Kênh đã chọn vượt số kênh của thiết bị nên đang nghe kênh 1.
+        var channelMissing: Bool
+    }
+
+    var status: Status {
+        lock.lock()
+        defer { lock.unlock() }
+        return Status(deviceName: deviceName, usesFallback: usesFallback, channelMissing: channelMissing)
+    }
+
+    init(input: CaptureInput = CaptureInput(deviceUID: nil, channel: 0)) {
+        self.input = input
         (samples, continuation) = AsyncStream<[Int16]>.makeStream(bufferingPolicy: .bufferingNewest(200))
+    }
+
+    /// Đổi thiết bị hay kênh khi đang thu: gắn lại ngay, không cần Tắt Bật phiên dịch.
+    func reconfigure(_ newInput: CaptureInput) {
+        lock.lock()
+        let changed = newInput != input
+        input = newInput
+        lock.unlock()
+        if changed { restart() }
     }
 
     /// Xin quyền micrô nếu chưa có. `false` khi bị từ chối.
@@ -37,7 +82,38 @@ final class MicrophoneCapture: @unchecked Sendable {
                 self?.restart()
             }
         }
+        if devicesListener == nil {
+            // Cắm, rút thiết bị: thiết bị đã chọn quay lại thì gắn lại vào đúng nó.
+            let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.devicesChanged() }
+            var address = Self.devicesAddress
+            if AudioObjectAddPropertyListenerBlock(
+                AudioObjectID(kAudioObjectSystemObject), &address, .main, listener) == noErr
+            {
+                devicesListener = listener
+            }
+        }
         return attach()
+    }
+
+    private static var devicesAddress: AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDevices,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+    }
+
+    /// Chỉ gắn lại khi thiết bị đã chọn vừa cắm lại (đang tạm nghe mặc định) hoặc vừa rút ra (sang mặc định). Cắm rút
+    /// thiết bị khác không làm ngắt tiếng.
+    private func devicesChanged() {
+        lock.lock()
+        let shouldRun = running
+        let uid = input.deviceUID
+        let fallback = usesFallback
+        lock.unlock()
+        guard shouldRun, let uid else { return }
+        let present = AudioDevices.deviceID(forUniqueID: uid) != nil
+        if present == fallback { restart() }
     }
 
     func stop() {
@@ -46,6 +122,12 @@ final class MicrophoneCapture: @unchecked Sendable {
         lock.unlock()
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
+        if let devicesListener {
+            var address = Self.devicesAddress
+            AudioObjectRemovePropertyListenerBlock(
+                AudioObjectID(kAudioObjectSystemObject), &address, .main, devicesListener)
+        }
+        devicesListener = nil
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         continuation.finish()
@@ -62,12 +144,27 @@ final class MicrophoneCapture: @unchecked Sendable {
     }
 
     @discardableResult private func attach() -> Bool {
-        let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
+        lock.lock()
+        let wanted = input
+        lock.unlock()
+        let node = engine.inputNode
+        let chosen = wanted.deviceUID.flatMap(AudioDevices.deviceID(forUniqueID:))
+        let fallback = wanted.deviceUID != nil && chosen == nil
+        if let device = chosen ?? AudioDevices.defaultInputID() {
+            select(device, on: node)
+        }
+        let format = node.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { return false }
+        let channels = Int(format.channelCount)
+        let current = currentDevice(of: node)
         lock.lock()
         converter = AudioFormatConverter(inputRate: format.sampleRate)
+        channelIndex = wanted.channel < channels ? max(0, wanted.channel) : 0
+        channelMissing = wanted.channel >= channels
+        usesFallback = fallback
+        deviceName = current.flatMap(AudioDevices.name(of:)) ?? ""
         lock.unlock()
+        let input = node
         input.installTap(onBus: 0, bufferSize: 4_096, format: format) { [weak self] buffer, _ in
             self?.handle(buffer)
         }
@@ -81,11 +178,37 @@ final class MicrophoneCapture: @unchecked Sendable {
         }
     }
 
+    /// Đặt thiết bị cho nút vào (chỉ khi khác thiết bị đang gắn, để không tự gây đổi cấu hình lặp vòng).
+    private func select(_ device: AudioDeviceID, on node: AVAudioInputNode) {
+        guard let unit = node.audioUnit, currentDevice(of: node) != device else { return }
+        var value = device
+        let status = AudioUnitSetProperty(
+            unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &value,
+            UInt32(MemoryLayout<AudioDeviceID>.size))
+        if status != noErr {
+            captureLog.error("Không chọn được thiết bị vào \(device): \(status)")
+        }
+    }
+
+    private func currentDevice(of node: AVAudioInputNode) -> AudioDeviceID? {
+        guard let unit = node.audioUnit else { return nil }
+        var value = AudioDeviceID(0)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        let status = AudioUnitGetProperty(
+            unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &value, &size)
+        return status == noErr && value != 0 ? value : nil
+    }
+
     private func handle(_ buffer: AVAudioPCMBuffer) {
-        guard let channel = buffer.floatChannelData?[0] else { return }
         let count = Int(buffer.frameLength)
-        guard count > 0 else { return }
-        let frame = Array(UnsafeBufferPointer(start: channel, count: count))
+        guard count > 0, let data = buffer.floatChannelData else { return }
+        lock.lock()
+        let index = channelIndex < Int(buffer.format.channelCount) ? channelIndex : 0
+        lock.unlock()
+        // Bộ đệm xen kẽ (hiếm với nút vào): lấy mẫu theo bước bằng số kênh.
+        let stride = buffer.stride
+        let start = buffer.format.isInterleaved ? data[0] + index : data[index]
+        let frame = (0..<count).map { start[$0 * stride] }
         lock.lock()
         let output = converter.convert(interleaved: frame, channelCount: 1)
         lock.unlock()

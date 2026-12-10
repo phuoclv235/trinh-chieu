@@ -14,7 +14,9 @@
 - (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)connection {
     // Một Hệ thống một Cầu nối.
     if (_connection) return NO;
-    connection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(TCZoomBridgeService)];
+    NSXPCInterface *service = [NSXPCInterface interfaceWithProtocol:@protocol(TCZoomBridgeService)];
+    [service setClasses:[NSSet setWithObject:IOSurface.class] forSelector:@selector(pushFrame:) argumentIndex:0 ofReply:NO];
+    connection.exportedInterface = service;
     connection.exportedObject = self;
     NSXPCInterface *events = [NSXPCInterface interfaceWithProtocol:@protocol(TCZoomBridgeEvents)];
     [events setClasses:[NSSet setWithObjects:NSArray.class, IOSurface.class, nil]
@@ -50,6 +52,12 @@
 
 - (void)send:(NSData *)command {
     dispatch_async(dispatch_get_main_queue(), ^{ [self->_engine handleCommand:command]; });
+}
+
+- (void)pushFrame:(IOSurface *)surface {
+    // Không qua luồng chính: 25 khung mỗi giây, bộ máy tự xếp hàng đợi gửi.
+    ZBEngine *engine = _engine;
+    if (engine && surface) [engine pushFrame:surface];
 }
 
 - (void)pingWithReply:(void (^)(void))reply {

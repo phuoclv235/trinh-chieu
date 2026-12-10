@@ -430,6 +430,7 @@ struct ZoomCell: View {
             .aspectRatio(16 / 9, contentMode: .fit)
             if showsSending {
                 SendLookRow()
+                SendBridgeRow()
             } else if environment.zoomMeeting.isInMeeting {
                 StageModeRow()
             }
@@ -560,6 +561,45 @@ private struct StageLookMenu: View {
         .buttonStyle(ControlButtonStyle(small: true))
         .fixedSize()
         .help(Text(verbatim: "Bố cục của màn hình nhắc"))
+    }
+}
+
+/// Gửi hình gửi Zoom thẳng lên phòng qua Cầu nối (TZ.14), không cần ứng dụng Zoom hay camera ảo. Bật trước khi vào
+/// phòng cũng được: vào phòng là gửi.
+private struct SendBridgeRow: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let send = environment.zoomSend
+        let state = send.state
+        HStack(spacing: 6) {
+            Lamp(style: lamp(state))
+            Text(verbatim: send.isEnabled ? state.title : "Gửi qua Cầu nối: tắt")
+                .font(Typography.caption)
+                .foregroundStyle(Palette.text2)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            Toggle(
+                isOn: Binding(get: { send.isEnabled }, set: { send.setEnabled($0) })
+            ) {
+                Text(verbatim: "Gửi lên phòng")
+            }
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+            .help(Text(verbatim: "Gửi hình này lên phòng Zoom như camera của Oneway Studio (không cần ứng dụng Zoom)"))
+        }
+        .frame(maxWidth: 290, alignment: .leading)
+        .frame(height: 20)
+    }
+
+    private func lamp(_ state: ZoomSendState) -> Lamp.Style {
+        switch state {
+        case .off: .idle
+        case .waiting: .steady(Palette.late)
+        case .sending: .breathing(Palette.ok)
+        case .failed: .steady(Palette.danger)
+        }
     }
 }
 
