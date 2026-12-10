@@ -91,6 +91,19 @@ struct PreServiceLoopTests {
         #expect(presentation.groups.first?.slides.first?.autoAdvance?.after == expected)
     }
 
+    @Test("Số giây riêng từng ảnh: thay số giây chung, kẹp 3...120, không phải số thì dùng số chung; video bỏ qua")
+    func perImageSeconds() {
+        func entry(_ number: Int, _ hold: Double?) -> PreServiceLoop.Entry {
+            PreServiceLoop.Entry(mediaID: Self.image(number).mediaID, kind: .image, holdSeconds: hold)
+        }
+        let video = PreServiceLoop.Entry(mediaID: "b00000000001", kind: .video, duration: 30, holdSeconds: 5)
+        let entries = [entry(1, nil), entry(2, 12), entry(3, 1), entry(4, 500), entry(5, .nan), video]
+        let (presentation, warnings) = Self.build(entries, options: PreServiceLoop.Options(secondsPerImage: 6))
+        #expect(warnings.isEmpty)
+        let seconds = presentation.groups.flatMap(\.slides).map { $0.autoAdvance?.after }
+        #expect(seconds == [6, 12, 3, 120, 6, 32])
+    }
+
     @Test("Đồng hồ đếm ngược: chữ động ở góc chọn, nằm trong khung vẽ; tắt thì trang không có chữ")
     func countdown() throws {
         for corner in PreServiceLoop.Corner.allCases {

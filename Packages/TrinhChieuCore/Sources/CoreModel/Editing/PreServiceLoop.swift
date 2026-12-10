@@ -31,11 +31,15 @@ public enum PreServiceLoop {
         public var mediaID: MediaID
         public var kind: MediaKind
         public var duration: Double?
+        /// Số giây riêng của ảnh này (Phuoc duyệt mẫu 2026-12-02: chỉnh riêng được từng ảnh); `nil` dùng
+        /// ``Options/secondsPerImage``. Kẹp ``imageSecondsRange``. Video bỏ qua (video sang trang khi phát hết).
+        public var holdSeconds: Double?
 
-        public init(mediaID: MediaID, kind: MediaKind, duration: Double? = nil) {
+        public init(mediaID: MediaID, kind: MediaKind, duration: Double? = nil, holdSeconds: Double? = nil) {
             self.mediaID = mediaID
             self.kind = kind
             self.duration = duration
+            self.holdSeconds = holdSeconds
         }
     }
 
@@ -81,7 +85,7 @@ public enum PreServiceLoop {
         let imageSeconds = clamp(options.secondsPerImage, imageSecondsRange, fallback: 8)
         var slides: [Slide] = []
         for (index, entry) in usable.enumerated() {
-            var seconds = imageSeconds
+            var seconds = entry.holdSeconds.map { clamp($0, imageSecondsRange, fallback: imageSeconds) } ?? imageSeconds
             let isVideo = entry.kind == .video
             if isVideo {
                 // Video sang trang khi phát hết (T1.19); số giây chỉ là trần chờ khi không có tín hiệu.
