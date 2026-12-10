@@ -363,7 +363,10 @@ private struct StageBoardCanvas: View {
             }
         }
         .frame(width: rect.width * scale, height: rect.height * scale)
-        .offset(x: rect.x * scale, y: rect.y * scale)
+        // Đặt bằng căn lề, không dùng `offset`: `offset` chỉ dời hình vẽ, khung bố cục vẫn ở góc trên trái nên vùng kéo,
+        // vùng thả lệch khỏi ô (thử phòng thật 2026-12-10: chỉ kéo được ô 1, thả không khớp).
+        .alignmentGuide(.leading) { _ in -rect.x * scale }
+        .alignmentGuide(.top) { _ in -rect.y * scale }
         .help(Text(verbatim: state.displayName(of: target.id)))
         .onTapGesture { meeting.performStage(.tap(target.id)) }
         .contextMenu { StageTileMenu(id: target.id, onRename: onRename) }
