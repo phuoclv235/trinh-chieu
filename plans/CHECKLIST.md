@@ -330,4 +330,4 @@ Không việc nào chặn chuỗi Linux.
 - [x] Sân khấu Zoom: cách nhận hình cho lưới 25 ô: **B, ba người dự "Oneway Studio", lưới 180p** (Phuoc chọn trên thẻ 2026-12-09), `TZ.10-san-khau-zoom.md` mục 8.2
 - [x] Loa câm cho SDK: **BlackHole 2ch** (Phuoc đã cài 2026-12-09). Mac mini buổi nhóm cần cài lại một lần trước TZ.13a
 - [x] Bật "HD video" trong cài đặt tài khoản Zoom (Phuoc bật 2026-12-09). Đo lại: gửi được 1280×720 ở 25 khung/giây, TZ.14 hết treo
-- [ ] TA.1: ba câu hỏi ở mục 12 của `giai-doan-1b/TA.1-goi-y-cau-kinh-thanh.md` (có làm lớp diễn ý bằng AI không; gợi ý có chạy khi không bật dịch không; bấm thẻ là xem trước hay lên màn ngay) và duyệt mẫu "Gợi ý câu" khi PR 2 xong. Không chặn PR 1; chỉ chặn PR 3
+- [x] TA.1: ba câu hỏi ở mục 12 của `giai-doan-1b/TA.1-goi-y-cau-kinh-thanh.md`: **Phuoc chọn "Theo khuyến nghị" 2026-12-10** (chưa dùng AI diễn ý, đo trước rồi mới quyết PR 4; có công tắc "Chỉ nghe để gợi ý câu" khi không bật dịch; bấm thẻ là xem trước, `Enter` hoặc bấm đúp mới lên màn). Còn duyệt mẫu "Gợi ý câu" khi PR 2 xong
