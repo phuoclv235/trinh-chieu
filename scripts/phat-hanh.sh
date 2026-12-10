@@ -61,7 +61,7 @@ keychain_args=()
 [[ -n "${TC_KEYCHAIN:-}" ]] && keychain_args=(--keychain "$TC_KEYCHAIN")
 
 # Danh tính ký "Developer ID Application" của đúng nhóm (mã băm, để không nhầm khi máy có nhiều chứng chỉ).
-identity="$(security find-identity -v -p codesigning ${keychain_args[@]+"${keychain_args[@]}"} \
+identity="$(security find-identity -v -p codesigning ${TC_KEYCHAIN:+"$TC_KEYCHAIN"} \
   | grep "Developer ID Application" | grep "($team)" | head -1 | awk '{print $2}')"
 [[ -n "$identity" ]] || { echo "Không thấy chứng chỉ Developer ID Application của nhóm $team." >&2; exit 1; }
 
