@@ -1,6 +1,6 @@
 # Checklist dự án: yêu cầu của Phuoc, lộ trình, việc đang chờ
 
-Cập nhật: 2026-12-09. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
+Cập nhật: 2026-12-10. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
 
 **Quy tắc cập nhật:** mỗi PR làm xong, mở mới hoặc đổi thứ tự một task phải sửa tệp này trong cùng PR. Mỗi yêu cầu mới của Phuoc được chép **nguyên văn kèm ngày** vào mục 1 ngay trong lượt nhận. Phần lập luận và đặc tả vẫn ở `plans/giai-doan-0-1/`, `plans/giai-doan-1b/`, `docs/doi-chieu-tinh-nang.md`; khi lệch nhau về thứ tự hoặc trạng thái thì tệp này đúng.
 
@@ -119,6 +119,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-09 | "Zoom Workplace Pro"; "Đã đăng ký"; "Đổi tên Hội trường thành Oneway Studio" | Gói Zoom là Workplace Pro; ứng dụng Marketplace đã đăng ký, ghi cục bộ đã bật, TZ.5 hết bị chặn. Người dự của Hệ thống trong phòng Zoom tên "Oneway Studio" (đã sửa trong TZ.5 và TZ.10) |
 | 2026-12-09 | "Lưu ý, màn hình Led cao 3m, bố cục để không gian xem chính sẽ nằm ở 2,5m ở trên, ở dưới dễ bị khuất" | **Ràng buộc cho mọi bố cục LED:** nội dung chính (người, chữ, lời bài hát, Kinh Thánh, dải nhỏ) nằm trong 5/6 phía trên; 1/6 dưới cùng (360 điểm trên 4K) chỉ có nền. Phụ đề đã ở mép trên nên không vướng. Sân khấu Zoom: `TZ.10-san-khau-zoom.md` mục 3.3c. Mẫu `design/` cho LED phải vẽ vạch phần khuất. Task chung TB.4 ở mục 4.2 |
 | 2026-12-09 | (Kết quả bản thử TZ.5, không phải lời Phuoc) | Làm tiếp có sửa thiết kế: `docs/ket-qua-ban-thu-zoom-sdk.md`; kế hoạch sửa ở `TZ.10-san-khau-zoom.md` mục 8. Lưới 25 ô cần ba người dự "Oneway Studio" (phương án B mục 8.2, Phuoc duyệt 2026-12-09); tiếng qua SDK cần loa câm (BlackHole 2ch); gửi hình qua SDK 1280×720 sau khi bật HD video |
+| 2026-12-10 | "Làm việc nào mà đang không chờ mở Zoom" | Làm TZ.10 Lõi Sân khấu (Swift thuần trên Linux, không cần phòng Zoom hay thao tác của Phuoc, chạy song song TZ.7 theo kế hoạch): PR 1 bố cục và chuyển động |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -214,7 +215,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
   - [ ] TZ.8 Giao diện chọn người lên LED trong ô Zoom của T1.20, Cài đặt Zoom (mẫu 1 ngày, code 3 đến 4 ngày). *Cần mẫu `design/` được Phuoc duyệt*
   - [ ] TZ.9 Tiếng từng người vào phiên dịch (3 ngày). Chỉ làm nếu bản thử cho thấy lấy được tiếng mà không phát ra loa
   - [ ] **Sân khấu Zoom** (Phuoc 2026-12-09): Hệ thống tự dựng lưới, tiêu điểm, thứ tự, ẩn hiện và chuyển động từng khung người. [Kế hoạch](giai-doan-1b/TZ.10-san-khau-zoom.md). **Phuoc chốt phạm vi 2026-12-09** (lưới 25 ô; nhận và gửi hình, tiếng trong Hệ thống; không trò chuyện; quản lý phòng ở máy khác); sau TZ.7
-    - [ ] TZ.10 Lõi Sân khấu (Linux, 4 ngày): bố cục, ô đích, chuyển động là hàm thuần của thời gian, Bố cục sân khấu đã lưu
+    - [ ] TZ.10 Lõi Sân khấu (Linux, 4 ngày): bố cục, ô đích, chuyển động là hàm thuần của thời gian, Bố cục sân khấu đã lưu. **PR 1 (2026-12-10, thread "Làm tiếp việc không cần Zoom")**: `CoreModel/Stage/`: `StageState` (thứ tự, ẩn, tiêu điểm tối đa 4, khoá sân khấu giữ chỗ người rời, nhớ chỗ và việc ẩn theo tên khi vào lại, ẩn người tắt camera, tự theo người nói, trang lưới và trang dải), `StageLayout.solve` (năm bố cục theo vùng bất kỳ, lưới 25 ô một trang, người nói ở trang khác được kéo vào ô cuối, dải ở cạnh dưới vùng xem chính, nhu cầu luồng cho bộ lập kế hoạch TZ.6), `StageTransition` (ba pha ra, trôi, vào; tụ lại theo tia từ tâm; lướt trang trôi ngang; khung tiêu điểm phóng từ đúng ô của nó; đường trôi kiểm chính xác, phải đi qua nhau thì mờ chéo tại chỗ; chuyển hướng giữa chừng liền mạch). Test: 1 đến 49 người mọi bố cục, 1.000 lần chuyển ngẫu nhiên 60 lát không chồng lấn. *Còn PR 2:* `StagePreset` (`stage-presets.json` trong thư viện), `StageAudioPolicy`, trạng thái ô "chờ hình" khi lướt trang
     - [ ] TZ.11 Bộ dựng Sân khấu (Mac, 6 ngày): dựng ngoài màn thành nguồn `zoom-stage`; hoà từ hình 180p sang 720p khi tiêu điểm
     - [ ] TZ.12 Bảng Sân khấu (mẫu 2 ngày, code 5 đến 6 ngày); gộp TZ.8. *Cần mẫu `design/` và clip chuyển động được Phuoc duyệt*
     - [ ] TZ.14 Gửi hình của đầu ra phát lên Zoom qua SDK (Mac, 3 ngày), thay camera ảo. Gửi 1280×720 ở 25 khung/giây (đo lại 2026-12-09 sau khi bật HD video; 1080p chưa có)
