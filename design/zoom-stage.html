@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zoom và Sân khấu · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [
+  ["dot1", "Đợt 1: chỉ ô Zoom"], ["rooms", "Phòng Zoom: danh sách đã lưu"], ["quick", "Phòng Zoom: dán lời mời, phòng tạm"],
+  ["idle", "Chưa vào phòng"], ["joining", "Đang vào phòng"], ["permission", "Chờ quyền ghi"], ["setup", "Chưa thiết lập Zoom"], ["leave", "Rời phòng khi đang trên LED"],
+  ["spot", "Sân khấu: Tiêu điểm kèm dải"], ["side", "Sân khấu: Cạnh nhau"], ["share", "Sân khấu: Chia sẻ kèm người nói"], ["page2", "Sân khấu: 31 người, trang 2"],
+  ["menu", "Sân khấu: chuột phải khung người"], ["locked", "Sân khấu: đang khoá, người mới chờ"], ["save", "Sân khấu: lưu bố cục"], ["lost", "Cầu nối Lưới 2 mất"]];</script>
+<script src="ui.js"></script>
+<style>
+/* TZ.8 + TZ.12: ô Zoom (đợt 1) và Bảng Sân khấu (đợt 2) trên màn Trực tiếp bố trí B (T1.20).
+   Trang mẫu chỉ vẽ ô Zoom, khung Đầu ra chính và vùng giữa; các ô khác để mờ, giữ như live.html.
+   Khung Sân khấu trong ô Zoom, trong Bảng Sân khấu và trong Đầu ra chính dùng chung một hàm dựng: xem trước = LED. */
+html, body { height: 100%; }
+body { display: grid; grid-template-rows: 44px auto minmax(0, 1fr); background: var(--bg-window); overflow: hidden; }
+.tb { display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-4) 0 84px; border-bottom: 1px solid var(--line); background: var(--bg-panel); min-width: 0; }
+.tb__tabs { display: inline-flex; gap: 2px; }
+.tb__tabs b, .tb__tabs span { padding: 4px 12px; border-radius: var(--r); font-size: var(--fs-13); }
+.tb__tabs b { background: var(--bg-pressed); box-shadow: inset 0 -2px 0 var(--accent); font-weight: var(--fw-semibold); }
+.tb__tabs span { color: var(--text-3); }
+.tb__sp { flex: 1; }
+.tb .meter--text { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: var(--r); border: 1px solid var(--line-strong); font-size: var(--fs-12); white-space: nowrap; }
+.tb .meter--text b { font-weight: var(--fw-semibold); }
+/* Dải trên: ô Zoom, các ô khác (mờ), Đầu ra chính */
+#center { min-height: 0; display: grid; }
+.band { display: grid; grid-template-columns: 380px minmax(0, 1fr) minmax(0, 470px); gap: var(--sp-2); padding: var(--sp-2); border-bottom: 1px solid var(--line); min-width: 0; }
+.cell { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-panel); padding: 10px 12px; min-width: 0; position: relative; }
+.ghost { display: grid; place-items: center; color: var(--text-3); font-size: var(--fs-12); text-align: center; border-style: dashed; background: transparent; }
+.ghost b { color: var(--text-2); font-weight: var(--fw-semibold); }
+.cell__head { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); min-width: 0; height: 24px; white-space: nowrap; }
+.cell__head .preview__name { font-weight: var(--fw-semibold); }
+.cell__head .faint { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cell__head .seg { margin-left: auto; }
+.mocktag { position: absolute; top: -7px; right: 10px; z-index: 5; padding: 0 6px; border-radius: var(--r-xs); border: 1px dashed var(--text-3); background: var(--bg-window); color: var(--text-3); font: var(--fw-medium) 10.5px/14px var(--font-num); }
+/* Nút phòng trong đầu ô Zoom */
+.room { display: inline-flex; align-items: center; gap: 6px; height: 22px; max-width: 170px; padding: 0 8px; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--text); font-size: var(--fs-12); min-width: 0; }
+.room span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.room svg.i { width: 10px; height: 10px; flex: none; color: var(--text-3); }
+.room:hover, .room.is-open { border-color: var(--text-3); }
+.zframe { position: relative; margin-top: 8px; aspect-ratio: 16 / 9; border-radius: var(--r); overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); background: #0b0c0e; container-type: inline-size; }
+.zstatus { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 8px; padding: 12px; text-align: center; font-size: var(--fs-12); color: var(--text-2); background: #0e0f12; z-index: 4; }
+.zstatus b { color: var(--text); font-weight: var(--fw-semibold); }
+.zstatus .faint { font-size: var(--fs-11); }
+.zrow { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+.zrow .seg { flex: 1 1 auto; }
+.zrow--two > .btn { flex: 1 1 0; justify-content: center; }
+.badge { position: absolute; left: 6px; bottom: 6px; z-index: 3; display: inline-flex; gap: 5px; align-items: center; padding: 0 6px; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.66); color: #fff; font: var(--fw-medium) 10.5px/17px var(--font-num); white-space: nowrap; }
+.bridges { display: inline-flex; gap: 3px; align-items: center; }
+.bridges i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.bridges i.is-late { background: var(--late); }
+.bridges i.is-idle { background: transparent; box-shadow: inset 0 0 0 1px #9a9aa0; }
+/* Khung Đầu ra chính: LED 16:9 với vạch phần khuất 1/6 dưới */
+.led { position: relative; margin-top: 8px; aspect-ratio: 16 / 9; border-radius: var(--r); overflow: hidden; box-shadow: 0 0 0 1px var(--accent); background: #07080a; container-type: inline-size; }
+.cell--live { border-color: var(--accent-line); }
+/* Vùng Sân khấu chung: vùng xem chính 5/6 trên, phần khuất 1/6 dưới */
+.stg { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 0%, #15171c, #08090b); }
+.stg__main { position: absolute; left: 0; right: 0; top: 0; height: 83.333%; }
+.stg__hidden { position: absolute; left: 0; right: 0; bottom: 0; height: 16.667%; background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.035) 0 6px, transparent 6px 12px); border-top: 1px dashed rgb(240 129 74 / 0.45); }
+.stg__hidden span { position: absolute; right: 6px; bottom: 4px; color: rgb(255 255 255 / 0.4); font: var(--fw-medium) clamp(8px, 1.7cqi, 11px)/1 var(--font-ui); white-space: nowrap; }
+.no-guides .stg__hidden { background: none; border-top-color: transparent; }
+.no-guides .stg__hidden span { display: none; }
+.tile { position: absolute; border-radius: clamp(2px, 0.9cqi, 10px); overflow: hidden; background: var(--c, #2a2f37);
+  transition: left 0.45s cubic-bezier(.4, 0, .2, 1), top 0.45s cubic-bezier(.4, 0, .2, 1), width 0.45s cubic-bezier(.4, 0, .2, 1), height 0.45s cubic-bezier(.4, 0, .2, 1), opacity 0.3s ease, filter 0.3s ease, transform 0.3s ease; }
+.tile svg.face { position: absolute; left: 50%; bottom: 0; width: 62%; height: 86%; translate: -50% 0; fill: rgb(255 255 255 / 0.13); }
+.tile.is-phone svg.face { width: 36%; }
+.tile.is-phone::before { content: ""; position: absolute; inset: 0 32%; background: rgb(255 255 255 / 0.05); }
+.tile.is-dim { filter: brightness(0.82); }
+.tile.is-talk { transform: scale(1.04); box-shadow: 0 0 0 max(1px, 0.18cqi) rgb(255 255 255 / 0.85); z-index: 2; }
+.tile.is-top { z-index: 3; }
+.tile.is-nocam { background: #14161a; }
+.tile.is-nocam svg.face { display: none; }
+.tile .ini { position: absolute; left: 50%; top: 44%; translate: -50% -50%; width: 26%; max-width: 90px; aspect-ratio: 1; border-radius: 50%; display: none; place-items: center; background: #2a2d34; color: #d8d6d2; font: var(--fw-semibold) clamp(7px, 2.2cqi, 22px)/1 var(--font-ui); }
+.tile.is-nocam .ini { display: grid; }
+.tile.is-held { filter: grayscale(0.7) brightness(0.6); }
+.tile .nm { position: absolute; left: 4%; bottom: 5%; max-width: 92%; padding: 0.15em 0.5em; border-radius: 0.3em; background: rgb(0 0 0 / 0.55); color: #f3f1ec; font: var(--fw-medium) clamp(5px, 1.25cqi, 13px)/1.35 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-flex; gap: 0.35em; align-items: center; }
+.tile .nm svg.i { width: 1em; height: 1em; color: #f28b82; }
+.tile.is-share { background: #e9e6e1; }
+.tile.is-share::before { content: ""; position: absolute; left: 6%; right: 6%; top: 10%; height: 14%; background: #2d3a4a; border-radius: 2px; }
+.tile.is-share::after { content: ""; position: absolute; left: 6%; right: 30%; top: 32%; height: 5%; background: #c9c5bd; box-shadow: 0 2.2cqi 0 #d6d2ca, 0 4.4cqi 0 #d6d2ca, 0 6.6cqi 0 #d6d2ca; }
+.tile.is-share svg.face { display: none; }
+.pagedots { position: absolute; left: 50%; bottom: 2%; translate: -50% 0; display: flex; gap: 4px; }
+.pagedots i { width: 5px; height: 5px; border-radius: 50%; background: rgb(255 255 255 / 0.3); }
+.pagedots i.is-on { background: rgb(255 255 255 / 0.85); }
+/* Vùng dưới: cột chương trình (mờ) và Bảng Sân khấu */
+.work { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-2); min-height: 0; }
+.board { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-panel); overflow: hidden; }
+.board__head { display: flex; align-items: center; gap: var(--sp-3); padding: 10px var(--sp-4); border-bottom: 1px solid var(--line); min-width: 0; position: relative; }
+.board__head h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-bold); letter-spacing: -0.01em; white-space: nowrap; }
+.board__head .faint { font-size: var(--fs-12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.board__head .sp { flex: 1; }
+.board__tools { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: nowrap; padding: 8px var(--sp-4); border-bottom: 1px solid var(--line); min-width: 0; overflow: hidden; }
+.board__tools .sep { width: 1px; height: 18px; background: var(--line-strong); flex: none; }
+.board__tools .tg { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; flex: none; }
+.presets { display: flex; gap: 6px; min-width: 0; overflow: hidden; align-items: center; }
+.presets .lbl { font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; flex: none; }
+.presets .chip { flex: none; }
+.chip .n { font-family: var(--font-num); color: var(--text-3); font-size: var(--fs-11); }
+.board__body { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) 280px; min-height: 0; }
+.board > :not(.board__body) { flex: none; }
+.canvas { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; padding: var(--sp-3) var(--sp-4); min-width: 0; min-height: 0; }
+.canvas__fit { position: relative; min-height: 0; display: grid; place-items: center; container-type: size; }
+.canvas__frame { position: relative; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; border-radius: var(--r); overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); container-type: inline-size; }
+.canvas__frame .tile { cursor: pointer; }
+.canvas__frame .tile:hover { box-shadow: 0 0 0 2px var(--accent); }
+.canvas__frame .tile.is-spot { box-shadow: 0 0 0 2px var(--accent); }
+.canvas__frame .tile.is-drag { opacity: 0.35; }
+.canvas__frame .tile.is-drop { box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px var(--accent-soft); }
+.canvas__frame .tile .pos { position: absolute; right: 4%; top: 5%; min-width: 1.6em; padding: 0 0.35em; border-radius: 0.3em; background: rgb(0 0 0 / 0.55); color: rgb(255 255 255 / 0.8); font: var(--fw-medium) clamp(7px, 1.1cqi, 12px)/1.5 var(--font-num); text-align: center; }
+.canvas__foot { display: flex; align-items: center; gap: var(--sp-3); font-size: var(--fs-12); color: var(--text-3); min-width: 0; white-space: nowrap; }
+.canvas__foot .pager { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-family: var(--font-num); }
+.canvas__foot .hint { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.canvas__foot .hint .kbd { margin: 0 2px; }
+.ghosttile { position: absolute; z-index: 9; width: 15%; aspect-ratio: 16 / 9; border-radius: 6px; background: var(--c); box-shadow: var(--shadow-pop), 0 0 0 2px var(--accent); opacity: 0.92; rotate: -2deg; pointer-events: none; }
+/* Cột Người dự */
+.rail { border-left: 1px solid var(--line); display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.rail__head { display: grid; gap: 8px; padding: var(--sp-3) var(--sp-3) 8px; }
+.rail__head .row1 { display: flex; align-items: baseline; gap: 6px; font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.rail__head .row1 .faint { font-weight: var(--fw-regular); font-size: var(--fs-12); }
+.rail__list { overflow: auto; padding: 0 6px var(--sp-3); }
+.rgrp { margin: 8px 6px 4px; font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text-3); text-transform: none; display: flex; gap: 6px; white-space: nowrap; }
+.rgrp .n { font-family: var(--font-num); font-weight: var(--fw-regular); }
+.p { display: grid; grid-template-columns: 12px 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; height: 38px; padding: 0 6px; border-radius: var(--r); font-size: var(--fs-125); }
+.p:hover { background: var(--bg-hover); }
+.p.is-spot { background: var(--accent-soft); }
+.p .grip { color: var(--text-3); width: 12px; height: 12px; }
+.p .av { width: 22px; height: 22px; border-radius: 50%; background: var(--c); display: grid; place-items: center; color: #e9e6e1; font: var(--fw-semibold) 9.5px/1 var(--font-ui); }
+.p .who { display: grid; min-width: 0; line-height: 1.25; }
+.p .who b { font-weight: var(--fw-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p .who span { font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p .who span.is-talk { color: var(--ok); }
+.p .acts { display: inline-flex; gap: 2px; }
+.p .acts .ibtn { width: 24px; height: 24px; }
+.p .acts .ibtn svg.i { width: 13px; height: 13px; }
+.p.is-hidden .who b, .p.is-hidden .av { opacity: 0.45; }
+.p.is-new { box-shadow: inset 2px 0 0 var(--late); }
+/* Lớp nổi: Phòng Zoom, menu chuột phải, lưu bố cục, rời phòng */
+.pop { position: absolute; z-index: 40; border-radius: var(--r-pop); border: 1px solid var(--line-strong); background: var(--bg-overlay); box-shadow: var(--shadow-pop); }
+.rooms { top: 74px; left: 12px; width: 420px; display: grid; }
+.rooms__sec { padding: 12px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.rooms__sec:last-child { border-bottom: 0; }
+.rooms h3 { margin: 0; font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+.rooms h3 .btn { margin-left: auto; }
+.rm { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; margin: 0 -8px; border-radius: var(--r); }
+.rm:hover { background: var(--bg-hover); }
+.rm.is-cur { background: var(--accent-soft); }
+.rm__name { font-size: var(--fs-13); font-weight: var(--fw-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rm__meta { display: flex; gap: 8px; overflow: hidden; min-width: 0; font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; align-items: center; }
+.rm__meta .num { font-family: var(--font-num); color: var(--text-2); }
+.rm__meta svg.i { width: 11px; height: 11px; }
+.rm__meta .ok { color: var(--ok); display: inline-flex; gap: 4px; align-items: center; }
+.quick { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 6px; align-items: end; }
+.quick .field__label { font-size: var(--fs-11); }
+.paste { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; padding: 8px 10px; border-radius: var(--r); background: var(--bg-raised); border: 1px solid var(--line-strong); font-size: var(--fs-12); color: var(--text-2); }
+.paste svg.i { color: var(--ok); margin-top: 2px; }
+.paste b { color: var(--text); font-weight: var(--fw-semibold); }
+.save-row { display: flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); }
+.brs { display: grid; gap: 4px; font-size: var(--fs-12); }
+.br { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 8px; align-items: center; color: var(--text-2); }
+.br b { color: var(--text); font-weight: var(--fw-medium); }
+.br .faint { font-size: var(--fs-11); white-space: nowrap; }
+.br .lamp { width: 7px; height: 7px; }
+.grid-cap { display: flex; align-items: center; gap: 8px; font-size: var(--fs-12); color: var(--text-2); }
+.grid-cap .faint { font-size: var(--fs-11); }
+.cmenu { z-index: 41; }
+.ask { position: absolute; z-index: 40; top: 74px; left: 12px; width: 330px; padding: 14px; display: grid; gap: 10px; font-size: var(--fs-12); color: var(--text-2); }
+.ask b { color: var(--text); }
+.ask .acts { display: flex; justify-content: flex-end; gap: 6px; }
+.saver { position: absolute; z-index: 40; right: 16px; top: 92px; width: 320px; padding: 14px; display: grid; gap: 10px; }
+.saver h3 { margin: 0; font-size: var(--fs-13); }
+.saver p { margin: 0; font-size: var(--fs-12); color: var(--text-2); }
+.saver .acts { display: flex; justify-content: flex-end; gap: 6px; }
+.note { display: flex; align-items: center; gap: 8px; padding: 6px var(--sp-4); border-bottom: 1px solid var(--line); background: var(--bg-raised); font-size: var(--fs-12); color: var(--text-2); }
+.note > svg.i { color: var(--late); flex: none; }
+.note span { flex: 1 1 auto; min-width: 0; }
+.note b { color: var(--text); font-weight: var(--fw-semibold); }
+.board.is-empty .board__body { display: grid; place-items: center; grid-template-columns: 1fr; }
+.empty-board { display: grid; gap: 10px; justify-items: center; text-align: center; max-width: 420px; color: var(--text-2); font-size: var(--fs-125); }
+.empty-board h3 { margin: 0; color: var(--text); font-size: var(--fs-15); }
+.empty-board p { margin: 0; }
+.slides-ph { display: grid; place-items: center; border: 1px dashed var(--line); border-radius: var(--r-lg); color: var(--text-3); font-size: var(--fs-12); text-align: center; }
+@media (max-width: 1400px) {
+  .band { grid-template-columns: 360px minmax(0, 1fr) minmax(0, 360px); }
+  .work { grid-template-columns: minmax(0, 1fr); }
+  .work > .ghost { display: none; }
+  .board__body { grid-template-columns: minmax(0, 1fr) 240px; }
+  .presets .chip:nth-of-type(n + 3) { display: none; }
+}
+@media (max-height: 850px) {
+  .zframe { aspect-ratio: auto; height: 132px; }
+  .led { aspect-ratio: 16 / 9; }
+  .band .cell--led .led { width: min(100%, 300px); }
+}
+</style>
+</head>
+<body>
+<header class="tb">
+  <span class="tb__tabs"><b>Trực tiếp</b><span>Soạn thảo</span></span>
+  <span class="tb__sp"></span>
+  <span class="meter--text" id="tb-zoom" data-tip="Trạng thái phòng Zoom"><i class="lamp is-ok"></i><b>Zoom</b><span class="faint" id="tb-zoom-t">14 người</span></span>
+  <span class="meter--text"><i class="lamp is-ok"></i>60 khung/giây</span>
+  <span class="meter--text"><i class="lamp is-ok"></i>Phát</span>
+</header>
+
+<section class="band">
+  <div class="cell" id="zcell">
+    <span class="mocktag">Đợt 1</span>
+    <div class="cell__head">
+      <i class="lamp is-ok" id="z-lamp"></i><span class="preview__name">Zoom</span>
+      <button class="room" id="room-btn" aria-haspopup="dialog" title="Chọn phòng, vào hoặc rời phòng"><span id="room-name">Chúa Nhật sáng</span><svg class="i"><use href="#i-sort"/></svg></button>
+      <span class="seg seg--sm" role="radiogroup" aria-label="Hình Zoom"><button class="is-selected" data-tip="Sân khấu Hệ thống dựng từ hình nhận về">Nhận về</button><button data-tip="Hình Hệ thống đang gửi lên Zoom">Gửi đi</button></span>
+      <button class="ibtn ibtn--sm ibtn--bare" id="open-board" data-tip="Mở Bảng Sân khấu ở vùng giữa" data-kbd="⌥S" aria-label="Mở Bảng Sân khấu"></button>
+    </div>
+    <div class="zframe" id="z-frame"></div>
+    <div class="zrow"><span class="seg seg--sm seg--block" role="radiogroup" aria-label="Bố cục Sân khấu" id="z-layout"></span></div>
+    <div class="zrow zrow--two"><button class="btn btn--sm btn--primary" id="z-led" data-tip="Đưa Sân khấu lên LED, bấm lại để gỡ">Trên LED<span class="kbd">F5</span></button><button class="btn btn--sm" data-tip="Đưa Sân khấu lên màn hình nhắc" data-kbd="⌃⌘Z">Lên màn nhắc</button></div>
+    <div id="z-pop"></div>
+  </div>
+  <div class="cell ghost"><div><b>Màn hình nhắc · Cảnh · Lớp đang lên màn</b><br>giữ như live.html</div></div>
+  <div class="cell cell--live cell--led">
+    <div class="cell__head"><i class="lamp is-on"></i><span class="preview__name">Đầu ra chính</span><span class="faint" style="margin-left:auto">Bộ xử lý LED · vạch là phần khuất 0,5 m</span></div>
+    <div class="led" id="led"></div>
+  </div>
+</section>
+
+<section class="work">
+  <div class="cell ghost"><div><b>Chương trình buổi nhóm</b><br>giữ như live.html</div></div>
+  <div id="center"></div>
+</section>
+
+<script>
+(function () {
+  const $ = (s, r) => (r || document).querySelector(s), root = document.documentElement;
+  const st = () => root.getAttribute("data-state") || "";
+  const I = (n) => TC.icon(n);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const FACE = '<svg class="face" viewBox="0 0 32 26" aria-hidden="true"><circle cx="16" cy="10" r="5"/><path d="M5 26c0-6 5-9.5 11-9.5S27 20 27 26z"/></svg>';
+  const COLORS = ["#2b3440", "#3a2f2a", "#27353a", "#33303f", "#2f3a2e", "#3b3330", "#2a3a44", "#3d3528", "#2e2f3d", "#33402f", "#40302f", "#2c3b38"];
+  const BASE = [
+    ["an", "Mục sư An", "Singapore"], ["john", "Pastor John Miller", "Houston"], ["duc", "Mục sư Minh Đức", "Sài Gòn"], ["hanh", "Cô Hạnh", "Đà Lạt"],
+    ["grace", "Grace Tan", "Singapore"], ["tuan", "Anh Tuấn", "Biên Hoà"], ["lan", "Chị Lan", "Huế"], ["david", "David Lee", "California"],
+    ["phuc", "Ông bà Phúc", "Cần Thơ", { nocam: true }], ["ngoc", "Em Ngọc", "điện thoại", { phone: true }], ["phong", "Thầy Phong", "Hà Nội"], ["houston", "Hội Thánh Houston", "phòng nhóm"],
+    ["thao", "Chị Thảo", "Nha Trang"], ["khoa", "Gia đình Khoa", "Sydney"],
+  ];
+  const MORE = ["Anh Bình", "Chị Mai", "Joseph Ng", "Cô Liên", "Anh Hùng", "Chị Vy", "Samuel Koh", "Anh Lộc", "Chị Diễm", "Ruth Lim", "Anh Khải", "Chị Hằng", "Daniel Wu", "Em Phúc", "Cô Tâm", "Anh Quang", "Chị Nhung"];
+  const ini = (n) => n.replace(/^(Mục sư|Pastor|Cô|Anh|Chị|Em|Thầy|Ông bà|Gia đình|Hội Thánh)\s+/, "").split(/\s+/).slice(-2).map((w) => w[0]).join("").toUpperCase();
+
+  // Trạng thái Sân khấu của mẫu. layout: grid | spot | side | share
+  const S = { layout: "grid", spot: ["an"], order: [], hidden: new Set(["phuc"]), talk: "an", page: 0, led: true, followSpeaker: false, hideNoCam: true, locked: false };
+  let people = [];
+  function resetPeople(n) {
+    people = BASE.map(([id, name, where, o], i) => ({ id, name, where, c: COLORS[i % COLORS.length], ...(o || {}) }));
+    for (let i = 0; people.length < n; i++) people.push({ id: "m" + i, name: MORE[i % MORE.length] + (i >= MORE.length ? " " + (i + 1) : ""), where: "Zoom", c: COLORS[(i + 5) % COLORS.length] });
+    people = people.slice(0, n);
+    S.order = people.map((p) => p.id);
+  }
+  const P = (id) => people.find((p) => p.id === id);
+  const visible = () => S.order.filter((id) => !S.hidden.has(id) && !(S.hideNoCam && P(id).nocam) && !P(id).waiting);
+
+  // Bố cục theo vùng xem chính 1920 × 900 (5/6 trên của LED); trả { id: [x, y, w, h] } theo điểm của vùng đó.
+  const W = 1920, H = 900, GAP = 0.05;
+  function gridRects(ids, x0, y0, w0, h0, maxPer) {
+    const out = {}, n = ids.length; if (!n) return out;
+    let best = null;
+    for (let c = 1; c <= 5; c++) {
+      const r = Math.ceil(n / c); if (r > 5) continue;
+      const tw = Math.min(w0 / (c + (c - 1) * GAP), h0 / (r * 9 / 16 + (r - 1) * GAP));
+      if (!best || tw > best.tw + 0.5) best = { c, r, tw };
+    }
+    const { c, r, tw } = best, th = tw * 9 / 16, g = tw * GAP;
+    const totalH = r * th + (r - 1) * g, top = y0 + (h0 - totalH) / 2;
+    ids.forEach((id, i) => {
+      const row = Math.floor(i / c), inRow = row === r - 1 ? n - row * c : c;
+      const rowW = inRow * tw + (inRow - 1) * g, left = x0 + (w0 - rowW) / 2;
+      out[id] = [left + (i % c) * (tw + g), top + row * (th + g), tw, th];
+    });
+    return out;
+  }
+  function layout() {
+    const vis = visible(), L = {};
+    let pages = 1;
+    if (S.layout === "grid") {
+      pages = Math.ceil(vis.length / 25) || 1;
+      const pg = vis.slice(S.page * 25, S.page * 25 + 25);
+      Object.assign(L, gridRects(pg, 24, 24, W - 48, H - 48));
+    } else if (S.layout === "spot") {
+      const spots = S.spot.filter((id) => vis.includes(id)), rest = vis.filter((id) => !spots.includes(id));
+      const sh = 150, sw = sh * 16 / 9, g = 12, per = Math.floor((W - 48 + g) / (sw + g));
+      Object.assign(L, gridRects(spots, 24, 18, W - 48, H - sh - 18 - 30 - 18));
+      const strip = rest.slice(0, per), stripW = strip.length * sw + (strip.length - 1) * g, sx = (W - stripW) / 2;
+      strip.forEach((id, i) => { L[id] = [sx + i * (sw + g), H - sh - 18, sw, sh]; });
+      pages = Math.ceil(rest.length / per) || 1;
+    } else if (S.layout === "side") {
+      const two = S.spot.length >= 2 ? S.spot : ["an", "john"];
+      Object.assign(L, gridRects(two.filter((id) => vis.includes(id)), 24, 24, W - 48, H - 48));
+    } else if (S.layout === "share") {
+      L.share = [24, 24, 1440, 852];
+      const col = [S.talk, ...S.spot.filter((x) => x !== S.talk)].filter((id) => vis.includes(id)).slice(0, 3);
+      col.forEach((id, i) => { L[id] = [1440 + 24 + 18, 24 + i * (246 + 18), 1920 - 1440 - 48 - 18, 246]; });
+    }
+    return { L, pages };
+  }
+  // Dựng Sân khấu vào một khung (ô Zoom, LED, Bảng). Giữ phần tử theo mã người để chuyển động trôi đúng chỗ.
+  function paint(host, opts) {
+    let stg = host.querySelector(".stg");
+    if (!stg) { host.insertAdjacentHTML("beforeend", `<div class="stg"><div class="stg__main"></div><div class="stg__hidden"><span>Phần khuất, chỉ có nền</span></div></div>`); stg = host.querySelector(".stg"); }
+    const main = stg.querySelector(".stg__main"), { L, pages } = layout(), held = st() === "lost";
+    const ids = new Set(Object.keys(L));
+    main.querySelectorAll(".tile").forEach((t) => { if (!ids.has(t.dataset.id)) { t.style.opacity = 0; t.style.transform = "scale(0.96)"; setTimeout(() => !ids.has(t.dataset.id) && t.isConnected && t.style.opacity === "0" && t.remove(), 320); } });
+    const vis = visible();
+    Object.entries(L).forEach(([id, [x, y, w, h]]) => {
+      let t = main.querySelector(`.tile[data-id="${id}"]`);
+      const p = id === "share" ? { id, name: "Màn chia sẻ · Mục sư Minh Đức", c: "#e9e6e1" } : P(id);
+      if (!t) {
+        t = document.createElement("div"); t.className = "tile"; t.dataset.id = id;
+        t.style.cssText = `--c:${p.c};left:${x / W * 100}%;top:${y / H * 100}%;width:${w / W * 100}%;height:${h / H * 100}%;opacity:0;transform:scale(0.96)`;
+        main.append(t); requestAnimationFrame(() => { t.style.opacity = ""; t.style.transform = ""; });
+      }
+      t.innerHTML = `${FACE}<span class="ini">${esc(ini(p.name))}</span><span class="nm">${p.muted ? I("mute") : ""}${esc(p.name)}</span>${opts.pos && id !== "share" ? `<span class="pos">${vis.indexOf(id) + 1}</span>` : ""}`;
+      t.title = p.name;
+      t.style.left = x / W * 100 + "%"; t.style.top = y / H * 100 + "%"; t.style.width = w / W * 100 + "%"; t.style.height = h / H * 100 + "%";
+      const talking = S.layout === "grid" && id === S.talk;
+      t.className = "tile" + (id === "share" ? " is-share" : "") + (p.nocam ? " is-nocam" : "") + (p.phone ? " is-phone" : "") + (talking ? " is-talk" : "") +
+        (S.layout === "grid" && S.talk && !talking ? " is-dim" : "") + (S.layout === "spot" && S.spot.includes(id) ? " is-top" + (opts.pos ? " is-spot" : "") : "") +
+        (held && p.half ? " is-held" : "") + (opts.drag === id ? " is-drag" : "") + (opts.drop === id ? " is-drop" : "");
+    });
+    let dots = stg.querySelector(".pagedots");
+    if (pages > 1 && opts.dots) { if (!dots) { dots = document.createElement("div"); dots.className = "pagedots"; stg.querySelector(".stg__main").append(dots); } dots.innerHTML = Array.from({ length: pages }, (_, i) => `<i class="${i === S.page ? "is-on" : ""}"></i>`).join(""); }
+    else if (dots) dots.remove();
+    host.classList.toggle("no-guides", !opts.guides);
+    return pages;
+  }
+
+  const LAYOUTS = [["grid", "Lưới", "grid"], ["spot", "Tiêu điểm", "star"], ["side", "Cạnh nhau", "cols"], ["share", "Chia sẻ kèm người nói", "window"]];
+  function phase() {
+    const t = st();
+    if (t === "setup") return "setup"; if (t === "idle") return "idle"; if (t === "joining") return "joining"; if (t === "permission") return "permission";
+    return "in";
+  }
+
+  function renderZoomCell() {
+    const ph = phase(), t = st(), frame = $("#z-frame");
+    $("#room-name").textContent = ph === "setup" ? "Chưa thiết lập" : ph === "idle" ? "Chọn phòng" : t === "quick" ? "Phòng tạm 845 2210 9731" : "Chúa Nhật sáng";
+    $("#room-btn").classList.toggle("is-open", t === "rooms" || t === "quick");
+    const lamp = $("#z-lamp");
+    lamp.className = "lamp " + (ph === "in" ? (t === "lost" ? "is-late" : S.led ? "is-on" : "is-ok") : ph === "joining" || ph === "permission" ? "is-late" : "is-idle");
+    $("#open-board").innerHTML = I("display"); $("#open-board").hidden = t === "dot1";
+    const zl = $("#z-layout");
+    const short = t === "dot1" ? [["grid", "Lưới"], ["spot", "Tiêu điểm"], ["speaker", "Người nói"]] : [["grid", "Lưới"], ["spot", "Tiêu điểm"], ["side", "Cạnh nhau"], ["share", "Chia sẻ"]];
+    zl.innerHTML = short.map(([k, l]) => `<button class="${S.layout === k ? "is-selected" : ""}" data-l="${k}" ${ph !== "in" ? "disabled" : ""}>${l}</button>`).join("");
+    const led = $("#z-led");
+    led.disabled = ph !== "in";
+    led.classList.toggle("btn--primary", ph === "in" && S.led);
+    led.firstChild.textContent = ph === "in" && S.led ? "Trên LED" : "Lên LED";
+    frame.querySelector(".zstatus")?.remove(); frame.querySelector(".badge")?.remove();
+    if (ph === "in") {
+      paint(frame, { guides: false, dots: false });
+      const lost = t === "lost";
+      frame.insertAdjacentHTML("beforeend", `<span class="badge" title="Ba Cầu nối: Chính, Lưới 1, Lưới 2"><span class="bridges"><i></i><i></i><i class="${lost ? "is-late" : ""}"></i></span>${lost ? "Lưới 2 đang nối lại" : (t === "page2" ? "31" : visible().length + (S.hidden.size ? "/" + people.length : "")) + " người · " + LAYOUTS.find((l) => l[0] === S.layout)[1]}</span>`);
+    } else {
+      frame.querySelector(".stg")?.remove();
+      const body = {
+        setup: `<b>Chưa thiết lập Zoom</b><span>Dán Client ID và Client Secret của ứng dụng Zoom một lần.</span><button class="btn btn--sm">Mở Cài đặt Zoom</button>`,
+        idle: `<b>Chưa vào phòng</b><span>Chọn phòng đã lưu hoặc dán lời mời Zoom.</span><button class="btn btn--sm btn--primary" data-open-rooms>Chọn phòng</button>`,
+        joining: `<b>Đang vào phòng Chúa Nhật sáng</b><span class="bridges" title="Cầu nối Chính đã vào, Lưới 1 đang vào, Lưới 2 chưa"><i></i><i class="is-late"></i><i class="is-idle"></i></span><span class="faint">Oneway Studio đã vào · Oneway Studio 2 đang vào</span><button class="btn btn--sm">Huỷ</button>`,
+        permission: `<b>Đã vào phòng, chờ quyền nhận hình</b><span>Ở máy quản lý phòng: cho <b>Oneway Studio</b>, <b>2</b>, <b>3</b> làm đồng chủ phòng.</span><span class="faint">Hệ thống tự nhận hình ngay khi có quyền.</span>`,
+      }[ph];
+      frame.insertAdjacentHTML("beforeend", `<div class="zstatus">${body}</div>`);
+    }
+    // Lớp nổi gắn với ô Zoom
+    const pop = $("#z-pop");
+    if (t === "rooms" || t === "quick") pop.innerHTML = roomsPop(t === "quick");
+    else if (t === "leave") pop.innerHTML = `<div class="pop ask" role="alertdialog"><div><b>Sân khấu Zoom đang trên LED.</b> Rời phòng thì LED giữ khung cuối 5 giây rồi về lớp dưới. Muốn gỡ khỏi LED trước thì bấm F5.</div><div class="acts"><button class="btn btn--sm">Ở lại</button><button class="btn btn--sm btn--danger">Rời phòng</button></div></div>`;
+    else pop.innerHTML = "";
+  }
+
+  function roomsPop(quick) {
+    const rooms = [
+      ["Chúa Nhật sáng", "812 3456 7890", "Chúa Nhật 8:30", true],
+      ["Nhóm cầu nguyện thứ Tư", "865 1102 4471", "Thứ Tư 19:30"],
+      ["Hội đồng Mục vụ Singapore", "930 7788 1204", "Phòng của tài khoản này"],
+    ];
+    const ph = phase();
+    const cur = ph === "in" && !quick;
+    return `<div class="pop rooms" role="dialog" aria-label="Phòng Zoom">
+      <div class="rooms__sec"><h3>Phòng đã lưu<button class="btn btn--sm btn--quiet" title="Sửa danh sách phòng trong Cài đặt Zoom">Sửa danh sách</button></h3>
+        ${rooms.map(([n, num, sub, first], i) => `<div class="rm ${cur && i === 0 ? "is-cur" : ""}"><div style="min-width:0"><div class="rm__name" title="${n}">${n}</div><div class="rm__meta"><span class="num">${num}</span><span>${I("key")} mật khẩu đã cất</span><span>${sub}</span></div></div>
+          ${cur && i === 0 ? `<button class="btn btn--sm">Rời phòng</button>` : `<button class="btn btn--sm ${!cur && first ? "btn--primary" : ""}" ${cur ? 'disabled title="Rời phòng đang vào trước khi vào phòng khác"' : ""}>Vào${!cur && first ? '<span class="kbd">↩</span>' : ""}</button>`}</div>`).join("")}
+      </div>
+      <div class="rooms__sec"><h3>Phòng tạm</h3>
+        ${quick ? `<div class="paste">${I("check")}<div>Đã đọc lời mời vừa dán: <b>số phòng 845 2210 9731</b>, <b>mật khẩu 6 ký tự</b>. Bấm Vào để vào ngay.</div></div>` : ""}
+        <div class="quick"><label class="field"><span class="field__label">Số phòng hoặc lời mời</span><input class="input" value="${quick ? "845 2210 9731" : ""}" placeholder="Dán cả lời mời Zoom"></label>
+          <label class="field"><span class="field__label">Mật khẩu</span><input class="input" type="password" value="${quick ? "abcdef" : ""}"></label>
+          <button class="btn ${quick ? "btn--primary" : ""}">Vào</button></div>
+        <label class="save-row"><span class="check ${quick ? "is-on" : ""}">${quick ? I("check") : ""}</span>Lưu vào danh sách với tên <input class="input" style="height:24px;width:150px" value="${quick ? "Thánh ca Giáng Sinh" : ""}" placeholder="Tên gợi nhớ"></label>
+      </div>
+      <div class="rooms__sec"><div class="grid-cap">Lưới tối đa<span class="seg seg--sm"><button>16 ô</button><button class="is-selected">25 ô</button></span><span class="faint">vào phòng bằng 3 người dự</span></div>
+        <div class="brs">${[["Chính", "Oneway Studio", "tiêu điểm, người nói, chia sẻ"], ["Lưới 1", "Oneway Studio 2", "13 ô lưới"], ["Lưới 2", "Oneway Studio 3", "12 ô lưới"]].map(([r, n, w]) =>
+          `<div class="br"><i class="lamp ${ph === "in" ? "is-ok" : "is-idle"}"></i><span><b>${r}</b> · ${n}</span><span class="faint">${ph === "in" ? w : "chưa vào"}</span></div>`).join("")}</div></div>
+    </div>`;
+  }
+
+  function renderLed() {
+    const t = st(), led = $("#led");
+    if (phase() !== "in" || !S.led) { led.querySelector(".stg")?.remove(); led.innerHTML = `<div class="stg"><div class="stg__main" style="display:grid;place-items:center;color:#cfd3da;font:600 3.2cqi/1.2 var(--font-display);text-align:center">Dù qua trũng bóng tối tăm<br>Tôi chẳng sợ điều chi</div><div class="stg__hidden"><span>Phần khuất, chỉ có nền</span></div></div>`; return; }
+    if (led.querySelector(".stg__main[style]")) led.innerHTML = "";
+    paint(led, { guides: true, dots: S.layout === "grid" && t === "page2" });
+  }
+
+  function renderCenter() {
+    const t = st(), c = $("#center"), ph = phase();
+    if (t === "dot1") { c.innerHTML = `<div class="slides-ph" style="height:100%"><div><b style="color:var(--text-2)">Vùng giữa giữ nội dung mục đang chiếu</b><br>Đợt 1 chưa có Bảng Sân khấu: bấm người trong ô Zoom để tiêu điểm, bấm lại về lưới.</div></div>`; return; }
+    if (ph !== "in") {
+      c.innerHTML = `<div class="board is-empty"><div class="board__head"><h2>Sân khấu Zoom</h2><span class="faint">${ph === "setup" ? "Chưa thiết lập" : ph === "idle" ? "Chưa vào phòng" : "Đang vào phòng"}</span><span class="mocktag">Đợt 2</span></div><div></div>
+        <div class="board__body"><div class="empty-board">${I("people")}<h3>${ph === "permission" ? "Đang chờ quyền nhận hình" : ph === "joining" ? "Đang vào phòng" : "Chưa có ai trên sân khấu"}</h3>
+        <p>${ph === "permission" ? "Hệ thống đã ở trong phòng. Khi máy quản lý phòng cho quyền, người dự hiện ở đây theo thứ tự lưới của Zoom." : "Vào phòng ở ô Zoom phía trên. Bố cục đã lưu được gọi lại theo tên người dự, kể cả người vào phòng sau."}</p></div></div><div></div></div>`;
+      return;
+    }
+    const pages = Math.ceil((S.layout === "grid" ? visible().length / 25 : 1)) || 1;
+    const vis = visible();
+    const groups = [["Trên sân khấu", S.order.filter((id) => vis.includes(id))], ["Đang ẩn", S.order.filter((id) => S.hidden.has(id) || (S.hideNoCam && P(id).nocam))]];
+    if (t === "locked") groups.push(["Mới vào, chờ mở khoá", people.filter((p) => p.waiting).map((p) => p.id)]);
+    const row = (id, grp) => {
+      const p = P(id), hidden = grp === 1, spot = S.layout !== "grid" && S.spot.includes(id), talk = id === S.talk;
+      const sub = talk ? "đang nói" : p.nocam ? "tắt camera" : p.phone ? "điện thoại dọc · vừa ô" : p.waiting ? "vào lúc 9:14" : p.where;
+      return `<div class="p ${hidden ? "is-hidden" : ""} ${spot ? "is-spot" : ""} ${p.waiting ? "is-new" : ""}" data-id="${id}"><svg class="i grip"><use href="#i-grip"/></svg><span class="av" style="--c:${p.c}">${esc(ini(p.name))}</span>
+        <span class="who"><b title="${esc(p.name)}">${esc(p.name)}</b><span class="${talk ? "is-talk" : ""}">${sub}</span></span>
+        <span class="acts"><button class="ibtn ibtn--bare ${spot ? "is-on" : ""}" data-act="spot" aria-label="Tiêu điểm" title="Tiêu điểm">${I("star")}</button><button class="ibtn ibtn--bare" data-act="hide" aria-label="${hidden ? "Hiện" : "Ẩn"}" title="${hidden ? "Hiện lại" : "Ẩn khỏi sân khấu (H)"}">${I(hidden ? "eye" : "eye")}</button></span></div>`;
+    };
+    const presets = [["Lưới cả phòng", "⌥1"], ["Mục sư An tiêu điểm", "⌥2"], ["Phỏng vấn hai người", "⌥3"], ["Chia sẻ bài giảng", "⌥4"]];
+    c.innerHTML = `<div class="board">
+      <div class="board__head"><h2>Sân khấu Zoom</h2><span class="faint">Chúa Nhật sáng · ${t === "page2" ? 31 : people.length} người dự</span><span class="sp"></span>
+        ${S.led ? `<span class="pill pill--live">Đang trên LED</span>` : `<span class="pill pill--neutral">Chưa lên màn</span>`}
+        <button class="btn btn--sm ${S.locked ? "btn--primary" : ""}" id="lock" data-tip="Khoá: người vào, ra phòng không làm xô bố cục đang lên LED" data-kbd="⌥L">${I(S.locked ? "lock" : "unlock")}${S.locked ? "Đang khoá" : "Khoá"}</button>
+        <span class="mocktag">Đợt 2</span></div>
+      <div class="board__tools">
+        <span class="seg seg--sm" role="radiogroup" aria-label="Bố cục">${LAYOUTS.map(([k, l, ic], i) => `<button class="${S.layout === k ? "is-selected" : ""}" data-l="${k}" data-tip="${l}" data-kbd="${i + 1}">${I(ic)}${l}</button>`).join("")}</span>
+        <span class="sep"></span>
+        <label class="tg"><span class="switch"><input type="checkbox" ${S.followSpeaker ? "checked" : ""} id="tg-follow"><span></span></span>Tự theo người nói</label>
+        <label class="tg"><span class="switch"><input type="checkbox" ${S.hideNoCam ? "checked" : ""} id="tg-nocam"><span></span></span>Ẩn người tắt camera</label>
+      </div>
+      ${t === "lost" ? `<div class="note">${I("warning")}<span><b>Cầu nối Lưới 2 mất kết nối.</b> 12 khung của nó giữ khung cuối, đang nối lại lần 2. Phần còn lại vẫn chạy.</span></div>` : t === "locked" ? `<div class="note">${I("lock")}<span><b>Sân khấu đang khoá.</b> 2 người mới vào chưa lên LED; ai rời phòng vẫn giữ chỗ trống.</span><button class="btn btn--sm">Mở khoá</button></div>` : ""}
+      <div class="board__body">
+        <div class="canvas"><div class="canvas__fit"><div class="canvas__frame" id="bframe"></div></div>
+          <div class="canvas__foot">${S.layout === "grid" || S.layout === "spot" ? `<span class="pager"><button class="ibtn ibtn--sm" aria-label="Trang trước" ${S.page === 0 ? "disabled" : ""} data-page="-1">‹</button>Trang ${S.page + 1} / ${pages}<button class="ibtn ibtn--sm" aria-label="Trang sau" ${S.page >= pages - 1 ? "disabled" : ""} data-page="1">›</button></span>` : ""}
+            <span class="hint" title="Bấm khung: tiêu điểm. Bấm lại: về lưới. Chuột phải: ẩn, đổi tên hiện. Kéo: đổi chỗ. ← → lướt trang">Bấm khung: tiêu điểm · bấm lại: về lưới · chuột phải: ẩn, đổi tên · kéo: đổi chỗ · <span class="kbd">←</span><span class="kbd">→</span> lướt trang</span></div></div>
+        <div class="rail"><div class="rail__head"><div class="row1" title="Không tính các người dự Oneway Studio của Hệ thống">Người dự<span class="faint">${t === "page2" ? 31 : people.length}</span></div><label class="search"><input class="input" placeholder="Tìm tên" style="height:26px"></label></div>
+          <div class="rail__list">${groups.filter(([, ids]) => ids.length).map(([g, ids], gi) => `<div class="rgrp">${g}<span class="n">${ids.length}</span></div>` + ids.slice(0, 40).map((id) => row(id, gi)).join("")).join("")}</div></div>
+      </div>
+      <div class="board__tools presets"><span class="lbl">Bố cục đã lưu</span>${presets.map(([n, k], i) => `<button class="chip ${i === (S.layout === "spot" ? 1 : S.layout === "side" ? 2 : S.layout === "share" ? 3 : 0) ? "is-selected" : ""}" title="${n}">${n}<span class="n">${k}</span></button>`).join("")}<button class="chip chip--add" id="save">${I("plus")}Lưu bố cục</button></div>
+    </div>`;
+    const drag = t === "drag" ? "tuan" : null;
+    paint($("#bframe"), { guides: true, dots: false, pos: true, drag: t === "menu" ? null : drag });
+    if (t === "menu") {
+      const tile = $('#bframe .tile[data-id="john"]');
+      const r = tile.getBoundingClientRect(), cr = c.getBoundingClientRect();
+      c.style.position = "relative";
+      c.insertAdjacentHTML("beforeend", `<div class="menu pop cmenu" style="left:${r.left - cr.left + r.width * 0.55}px;top:${r.top - cr.top + r.height * 0.45}px">
+        <button>${I("star")}Tiêu điểm<span class="kbd">↩</span></button><button>${I("plus")}Thêm vào tiêu điểm<span class="kbd">⇧↩</span></button><button>${I("cols")}Cạnh nhau với Mục sư An</button><hr>
+        <button>${I("eye")}Ẩn khỏi sân khấu<span class="kbd">H</span></button><button>${I("pencil")}Đổi tên hiện…</button><button>${I("pin")}Giữ chỗ này</button><hr>
+        <button disabled style="opacity:.5">${I("mute")}Tắt tiếng người này (đợt 3)</button></div>`);
+    }
+    if (t === "save") c.insertAdjacentHTML("beforeend", `<div class="pop saver" role="dialog" aria-label="Lưu bố cục"><h3>Lưu bố cục sân khấu</h3><p>Lưu bố cục, thứ tự, người ẩn và tiêu điểm theo tên người dự. Gọi lại một chạm hoặc gắn vào mục chương trình.</p><input class="input" value="Mục sư An tiêu điểm"><div class="acts"><button class="btn btn--sm">Huỷ</button><button class="btn btn--sm btn--primary">Lưu</button></div></div>`);
+    c.style.position = "relative";
+  }
+
+  function applyState() {
+    const t = st();
+    resetPeople(t === "page2" ? 31 : 14);
+    Object.assign(S, { layout: "grid", spot: ["an"], hidden: new Set(["phuc"]), talk: "an", page: 0, led: true, locked: false });
+    if (t === "spot") S.layout = "spot";
+    if (t === "side") { S.layout = "side"; S.spot = ["an", "john"]; }
+    if (t === "share") { S.layout = "share"; S.talk = "duc"; }
+    if (t === "page2") S.page = 1;
+    if (t === "locked") { S.locked = true; people.push({ id: "w1", name: "Chị Uyên", where: "Zoom", c: "#3a3346", waiting: true }, { id: "w2", name: "Peter Ong", where: "Zoom", c: "#2f3d3a", waiting: true }); S.order.push("w1", "w2"); }
+    if (t === "lost") people.forEach((p, i) => { p.half = i >= 7; });
+    if (t === "dot1") S.hidden = new Set(["phuc"]);
+    if (["idle", "joining", "permission", "setup"].includes(t)) S.led = false;
+    render();
+  }
+  function render() { renderZoomCell(); renderLed(); renderCenter(); }
+
+  // Thao tác thật trong mẫu: đổi bố cục, bấm khung để tiêu điểm, ẩn hiện, kéo đổi chỗ, lướt trang, Lên LED
+  document.addEventListener("click", (e) => {
+    const l = e.target.closest("[data-l]");
+    if (l && !l.disabled) { const k = l.dataset.l === "speaker" ? "spot" : l.dataset.l; S.layout = k; if (l.dataset.l === "speaker") S.spot = [S.talk]; S.page = 0; return render(); }
+    const tile = e.target.closest(".zframe .tile, .canvas__frame .tile");
+    if (tile && tile.dataset.id !== "share") { const id = tile.dataset.id; if (S.layout === "spot" && S.spot[0] === id) { S.layout = "grid"; } else { S.layout = "spot"; S.spot = [id]; } S.page = 0; return render(); }
+    const act = e.target.closest("[data-act]");
+    if (act) { const id = act.closest(".p").dataset.id; if (act.dataset.act === "hide") { if (S.hidden.has(id)) S.hidden.delete(id); else S.hidden.add(id); if (P(id).nocam) S.hideNoCam = false; } else { if (S.layout === "spot" && S.spot.includes(id)) S.spot = S.spot.filter((x) => x !== id); else { S.layout = "spot"; S.spot = [...S.spot.filter((x) => x !== id), id].slice(-4); } if (!S.spot.length) S.layout = "grid"; } return render(); }
+    const pg = e.target.closest("[data-page]");
+    if (pg) { S.page = Math.max(0, S.page + Number(pg.dataset.page)); return render(); }
+    if (e.target.closest("#z-led")) { S.led = !S.led; return render(); }
+    if (e.target.closest("#lock")) { S.locked = !S.locked; return render(); }
+    if (e.target.closest("#room-btn, [data-open-rooms]")) { const open = st() === "rooms"; if (open) root.removeAttribute("data-state"); else root.setAttribute("data-state", "rooms"); return applyState(); }
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "tg-nocam") { S.hideNoCam = e.target.checked; if (!S.hideNoCam) S.hidden.delete("phuc"); render(); }
+    if (e.target.id === "tg-follow") { S.followSpeaker = e.target.checked; render(); }
+  });
+  document.addEventListener("contextmenu", (e) => { const tile = e.target.closest(".canvas__frame .tile"); if (tile) { e.preventDefault(); root.setAttribute("data-state", "menu"); applyState(); } });
+  let dragId = null;
+  document.addEventListener("pointerdown", (e) => { const tile = e.target.closest(".canvas__frame .tile"); dragId = tile && tile.dataset.id !== "share" ? tile.dataset.id : null; });
+  document.addEventListener("pointerup", (e) => {
+    const tile = e.target.closest(".canvas__frame .tile");
+    if (dragId && tile && tile.dataset.id !== dragId && tile.dataset.id !== "share") { const a = S.order.indexOf(dragId), b = S.order.indexOf(tile.dataset.id); S.order.splice(a, 1); S.order.splice(b, 0, dragId); dragId = null; render(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input")) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") { S.page = Math.max(0, S.page + (e.key === "ArrowRight" ? 1 : -1)); render(); }
+    const i = ["1", "2", "3", "4"].indexOf(e.key); if (i >= 0 && !e.altKey) { S.layout = LAYOUTS[i][0]; render(); }
+    if (e.key === "F5") { e.preventDefault(); S.led = !S.led; render(); }
+  });
+  document.addEventListener("mockstate", applyState);
+  window.addEventListener("resize", render);
+  applyState();
+})();
+</script>
+</body>
+</html>

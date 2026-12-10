@@ -1,0 +1,371 @@
+import CoreModel
+import Foundation
+import Observation
+import os
+
+/// Phòng Zoom trong Hệ thống (TZ.8 đợt 1a, `plans/giai-doan-1b/TZ.8-TZ.12-giao-som.md`): danh sách phòng đã lưu, vào
+/// và rời phòng bằng Cầu nối Chính, chọn luồng người đang nói và màn chia sẻ đưa vào Nguồn vào `zoom-speaker`,
+/// `zoom-share`; đợt 1b thêm ``StageDirector`` cho Sân khấu (`zoom-stage`, vẽ ở ``ZoomStageSource``).
+///
+/// Mật khẩu phòng ở Keychain (``ZoomRoom/passcodeKey``), danh sách ở cài đặt máy (`UserDefaults`, khoá
+/// ``roomsKey``). Mọi việc nặng (mở cầu nối, kiểm chữ ký, vào phòng) chạy trong ``ZoomBridgeClient`` có thời hạn,
+/// không chặn luồng chính. Cầu nối chết thì Hub giữ khung cuối; Hệ thống không bị kéo theo.
+@MainActor @Observable final class ZoomMeetingController {
+    static let roomsKey = "zoom.rooms"
+    /// Nhịp chọn lại luồng theo người đang nói (quán tính 1,5 giây nằm ở ``ActiveSpeakerTracker``).
+    static let pickInterval: Duration = .milliseconds(250)
+    /// Đợt 1b chỉ có Cầu nối Chính: mọi luồng ở đây, hết ngân sách thì khung hiện thẻ tên.
+    static let receive = ZoomReceiveConfig(maxGridTiles: 25, gridResolution: .p180, gridBridgeCount: 0)
+
+    /// Ba kiểu Sân khấu của ô Zoom (mẫu `design/zoom-stage.html`, trạng thái "dot1").
+    enum StageMode: String, CaseIterable, Sendable {
+        /// Lưới, người nói được nhấn.
+        case grid
+        /// Tiêu điểm kèm dải: người được bấm.
+        case spotlight
+        /// Tiêu điểm kèm dải, tự theo người đang nói.
+        case speaker
+
+        var title: String {
+            switch self {
+            case .grid: return "Lưới"
+            case .spotlight: return "Tiêu điểm"
+            case .speaker: return "Người nói"
+            }
+        }
+    }
+
+    private(set) var book: ZoomRoomBook
+    /// Phòng đang vào hoặc đang trong; `nil` khi chưa vào. Phòng tạm không lưu thì có mã riêng, không nằm trong sổ.
+    private(set) var currentRoom: ZoomRoom?
+    /// Người đang nói hiện ở `zoom-speaker`.
+    private(set) var speakerID: UInt32?
+    /// Đã có Client ID và Client Secret trong Keychain.
+    private(set) var hasCredentials: Bool
+    /// Kiểu Sân khấu đang dùng.
+    private(set) var stageMode: StageMode = .grid
+    /// Trạng thái và ô đích của Sân khấu cho Bảng Sân khấu (chỉ gán khi đổi thật, không theo nhịp 250 ms).
+    private(set) var board = StageBoardSnapshot()
+
+    @ObservationIgnored private let feeds: ZoomFeedHub
+    /// Bộ dựng Sân khấu (`zoom-stage`).
+    @ObservationIgnored let stage: ZoomStageSource
+    @ObservationIgnored private(set) var director = StageDirector(area: ZoomStageSource.area)
+    @ObservationIgnored private var plan = ZoomSubscriptionPlan.empty
+    @ObservationIgnored private var budgets = ZoomBridgeBudgets()
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let makeClient: @MainActor () -> ZoomBridgeClient
+    @ObservationIgnored private(set) var client: ZoomBridgeClient?
+    @ObservationIgnored private var tracker = ActiveSpeakerTracker()
+    @ObservationIgnored private var pickTask: Task<Void, Never>?
+    @ObservationIgnored private let startedAt = ContinuousClock.now
+    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomMeeting")
+
+    init(
+        feeds: ZoomFeedHub, stage: ZoomStageSource? = nil, defaults: UserDefaults = .standard,
+        makeClient: (@MainActor () -> ZoomBridgeClient)? = nil
+    ) {
+        self.feeds = feeds
+        self.stage = stage ?? ZoomStageSource(feeds: feeds)
+        self.defaults = defaults
+        self.book = Self.loadBook(defaults)
+        self.hasCredentials = Self.storedCredentials
+        self.makeClient =
+            makeClient ?? {
+                ZoomBridgeClient(feedHub: feeds, makeConnection: ZoomBridgeClient.serviceConnection) {
+                    ZoomMeetingController.token()
+                }
+            }
+    }
+
+    // MARK: Trạng thái
+
+    /// Trạng thái để hiện: chưa có khoá ứng dụng Zoom thì ``ZoomSessionStatus/notConfigured``.
+    var status: ZoomSessionStatus {
+        if let client { return client.status }
+        return hasCredentials ? .idle : .notConfigured
+    }
+
+    var roster: ZoomRoster { client?.roster ?? .empty }
+
+    /// Đã vào phòng (kể cả đang chờ quyền, đang nối lại): nút Lên LED dùng hình SDK thay chụp cửa sổ.
+    var isInMeeting: Bool {
+        guard currentRoom != nil else { return false }
+        switch status {
+        case .idle, .notConfigured, .failed, .meetingEnded, .sdkOutdated: return false
+        default: return true
+        }
+    }
+
+    /// Người dự thật (không tính các người dự "Oneway Studio" của Hệ thống).
+    var guests: [ZoomParticipant] { roster.participants.filter { !$0.isSelf } }
+
+    static var storedCredentials: Bool {
+        KeychainSecrets.read(ZoomJWT.clientIDKey) != nil && KeychainSecrets.read(ZoomJWT.clientSecretKey) != nil
+    }
+
+    /// Lưu khoá ứng dụng Zoom (Client ID, Client Secret) vào Keychain. `false` khi Keychain từ chối.
+    @discardableResult func saveCredentials(clientID: String, clientSecret: String) -> Bool {
+        let saved =
+            KeychainSecrets.write(ZoomJWT.clientIDKey, value: clientID)
+            && KeychainSecrets.write(ZoomJWT.clientSecretKey, value: clientSecret)
+        hasCredentials = Self.storedCredentials
+        return saved
+    }
+
+    // MARK: Phòng đã lưu
+
+    /// Lưu hoặc cập nhật phòng; `passcode` khác `nil` thì cất vào Keychain (rỗng là xoá). Trả phòng đã lưu.
+    @discardableResult func save(_ room: ZoomRoom, passcode: String?) -> ZoomRoom? {
+        var room = room
+        if let passcode { room.hasPasscode = !passcode.isEmpty }
+        guard let saved = book.save(room) else { return nil }
+        if let passcode {
+            KeychainSecrets.write(saved.passcodeKey, value: passcode)
+            if passcode.isEmpty, let index = book.rooms.firstIndex(where: { $0.id == saved.id }) {
+                var cleared = book.rooms[index]
+                cleared.hasPasscode = false
+                book.save(cleared)
+            }
+        }
+        persist()
+        return book[saved.id] ?? saved
+    }
+
+    func remove(_ id: UUID) {
+        guard let room = book[id] else { return }
+        KeychainSecrets.write(room.passcodeKey, value: "")
+        book.remove(id)
+        persist()
+    }
+
+    // MARK: Vào, rời
+
+    /// Vào phòng đã lưu (mật khẩu đọc từ Keychain). Đang trong phòng khác thì rời trước.
+    func join(_ room: ZoomRoom) {
+        let passcode = room.hasPasscode ? (KeychainSecrets.read(room.passcodeKey) ?? "") : ""
+        start(room, passcode: passcode)
+        book.markJoined(room.id, at: Date())
+        persist()
+    }
+
+    /// Vào phòng tạm từ số phòng hoặc lời mời đã dán. `saveAs` khác rỗng thì lưu vào danh sách với tên đó.
+    /// `nil` khi không đọc được số phòng.
+    @discardableResult func joinTemporary(text: String, passcode: String, saveAs name: String?) -> ZoomRoom? {
+        guard let invite = ZoomInvite.parse(text) else { return nil }
+        let code = passcode.isEmpty ? (invite.passcode ?? "") : passcode
+        guard var room = ZoomRoom(name: name ?? "", meetingNumber: invite.meetingNumber, hasPasscode: !code.isEmpty)
+        else { return nil }
+        if let name, !name.isEmpty, let saved = save(room, passcode: code) {
+            room = saved
+            join(saved)
+        } else {
+            start(room, passcode: code)
+        }
+        return room
+    }
+
+    func leave() {
+        pickTask?.cancel()
+        pickTask = nil
+        client?.leave()
+        currentRoom = nil
+        speakerID = nil
+        tracker.reset()
+        plan = .empty
+        budgets.reset()
+        let now = stage.now()
+        director.update(roster: .empty, speaker: nil, at: now)
+        director = StageDirector(area: ZoomStageSource.area, state: director.state, now: now)
+        stage.publish(nil, names: [:])
+        board = StageBoardSnapshot(state: director.state, frame: director.frame)
+        feeds.assign(.zoomFeed(.speaker), to: nil)
+        feeds.assign(.zoomFeed(.share), to: nil)
+    }
+
+    // MARK: Sân khấu
+
+    /// Lệnh của Bảng Sân khấu (đợt 2): bố cục, tiêu điểm, ẩn, kéo đổi chỗ, khoá, trang, đổi tên, gọi bố cục đã lưu.
+    func performStage(_ command: StageDirector.Command) {
+        let now = stage.now()
+        // Bấm chọn một người là ý của người trực: thôi tự theo người nói.
+        if case .tap = command {
+            director.perform(.setFollowsSpeaker(false), at: now)
+        }
+        director.perform(command, at: now)
+        stageChanged()
+    }
+
+    /// Chụp cách xếp hiện tại thành Bố cục sân khấu có tên.
+    func stagePreset(named name: String) -> StagePreset {
+        director.state.preset(name: name)
+    }
+
+    /// Đổi kiểu Sân khấu từ hàng nút của ô Zoom.
+    func setStageMode(_ mode: StageMode) {
+        let now = stage.now()
+        switch mode {
+        case .grid:
+            director.perform(.setFollowsSpeaker(false), at: now)
+            director.perform(.setLayout(.grid), at: now)
+        case .spotlight:
+            director.perform(.setFollowsSpeaker(false), at: now)
+            if director.state.spotlit.isEmpty, let first = speakerID ?? guests.first?.id {
+                director.perform(.tap(.participant(first)), at: now)
+            } else {
+                director.perform(.setLayout(.spotlightStrip), at: now)
+            }
+        case .speaker:
+            director.perform(.setFollowsSpeaker(true), at: now)
+            director.perform(.setLayout(.spotlightStrip), at: now)
+            director.update(roster: roster, speaker: tracker.current, excluded: selfIDs, at: now)
+        }
+        stageChanged()
+    }
+
+    /// Bấm một điểm trên Sân khấu (toạ độ của mặt dựng 1920 × 1080): người ở đó lên tiêu điểm, bấm lại thì về Lưới.
+    func tapStage(at point: CGPoint) {
+        let hit = director.frame.targets.last { target in
+            let rect = target.rect
+            return point.x >= rect.x && point.x <= rect.x + rect.width && point.y >= rect.y
+                && point.y <= rect.y + rect.height
+        }
+        guard let hit else { return }
+        let now = stage.now()
+        director.perform(.setFollowsSpeaker(false), at: now)
+        director.perform(.tap(hit.id), at: now)
+        stageChanged()
+    }
+
+    private var selfIDs: Set<UInt32> {
+        Set(roster.participants.filter(\.isSelf).map(\.id))
+    }
+
+    /// Sau một lệnh: cập nhật nút, đưa lần chuyển mới cho bộ dựng, xin luồng nét ngay (không chờ nhịp chọn sau).
+    private func stageChanged() {
+        let state = director.state
+        let mode: StageMode =
+            state.layout == .grid ? .grid : (state.followsSpeaker ? .speaker : .spotlight)
+        if mode != stageMode { stageMode = mode }
+        publishStage()
+        pickStreams()
+    }
+
+    private func publishStage() {
+        let snapshot = StageBoardSnapshot(state: director.state, frame: director.frame)
+        if snapshot != board { board = snapshot }
+        guard currentRoom != nil else { return }
+        let state = director.state
+        var names: [StageTileID: String] = [:]
+        for id in state.order {
+            let name = state.displayName(of: id)
+            if case .share = id {
+                names[id] = name.isEmpty ? "Màn chia sẻ" : "Màn chia sẻ · \(name)"
+            } else {
+                names[id] = name
+            }
+        }
+        stage.publish(director.transition, names: names)
+    }
+
+    /// Thoát Hệ thống: rời phòng và đóng cầu nối.
+    func shutdown() {
+        leave()
+        client?.shutdown()
+        client = nil
+    }
+
+    private func start(_ room: ZoomRoom, passcode: String) {
+        if currentRoom != nil { leave() }
+        let bridge = client ?? makeClient()
+        client = bridge
+        currentRoom = room
+        bridge.join(meeting: room.meetingNumber, passcode: passcode)
+        logger.info("Vào phòng Zoom \(room.formattedNumber, privacy: .private)")
+        pickTask?.cancel()
+        pickTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                self?.pickStreams()
+                try? await Task.sleep(for: Self.pickInterval)
+            }
+        }
+    }
+
+    // MARK: Chọn luồng (người đang nói 720p, màn chia sẻ, các khung của Sân khấu theo cỡ khung)
+
+    private func pickStreams() {
+        guard let bridge = client, bridge.status == .receiving else { return }
+        let now = ContinuousClock.now - startedAt
+        let excluded = Set(bridge.roster.participants.filter(\.isSelf).map(\.id))
+        tracker.excluded = excluded
+        let tracked = tracker.observe(bridge.roster, now: now)
+        let others = guests
+        let speaker =
+            others.first { bridge.spotlight.contains($0.id) }?.id ?? tracked
+            ?? others.first { $0.hasVideo }?.id
+        let share = bridge.roster.latestShare
+
+        let stageNow = stage.now()
+        director.update(roster: bridge.roster, speaker: tracked, excluded: excluded, at: stageNow)
+        publishStage()
+        var demands = director.streamDemands(at: stageNow)
+        if let share {
+            demands.insert(ZoomStreamDemand(target: .share(share.id), resolution: .p1080, placement: .prominent), at: 0)
+        }
+        if let speaker {
+            let demand = ZoomStreamDemand(target: .participant(speaker), resolution: .p720, placement: .prominent)
+            demands.insert(demand, at: 0)
+        }
+        plan = ZoomSubscriptionPlanner.plan(demands: demands, config: Self.receive, budgets: budgets, previous: plan)
+        var wanted: [ZoomStreamTarget: ZoomResolution] = [:]
+        for item in plan.subscriptions where item.bridge == .main {
+            wanted[item.target] = max(wanted[item.target] ?? item.resolution, item.resolution)
+        }
+        guard wanted != bridge.subscriptions || speaker != speakerID else { return }
+        bridge.subscribe(wanted)
+        speakerID = speaker
+        feeds.assign(.zoomFeed(.speaker), to: speaker.map { ZoomStreamKey(bridge: .main, target: .participant($0)) })
+        feeds.assign(.zoomFeed(.share), to: share.map { ZoomStreamKey(bridge: .main, target: .share($0.id)) })
+    }
+
+    // MARK: Lưu
+
+    private func persist() {
+        guard let data = try? JSONEncoder().encode(book) else { return }
+        defaults.set(data, forKey: Self.roomsKey)
+    }
+
+    /// Đọc khoan dung: dữ liệu hỏng thì giữ một bản `.bak` trong cài đặt rồi bắt đầu danh sách trống.
+    private static func loadBook(_ defaults: UserDefaults) -> ZoomRoomBook {
+        guard let data = defaults.data(forKey: roomsKey) else { return ZoomRoomBook() }
+        if let book = try? JSONDecoder().decode(ZoomRoomBook.self, from: data) { return book }
+        defaults.set(data, forKey: roomsKey + ".bak")
+        return ZoomRoomBook()
+    }
+
+    private static func token() -> String? {
+        if let preset = ProcessInfo.processInfo.environment["ZOOM_BRIDGE_JWT"], !preset.isEmpty { return preset }
+        guard let id = KeychainSecrets.read(ZoomJWT.clientIDKey),
+            let secret = KeychainSecrets.read(ZoomJWT.clientSecretKey)
+        else { return nil }
+        return ZoomJWT.make(clientID: id, clientSecret: secret)
+    }
+}
+
+/// Ảnh chụp Sân khấu cho Bảng Sân khấu: trạng thái (thứ tự, ẩn, tiêu điểm, khoá, tên hiện) và ô đích đã giải.
+struct StageBoardSnapshot: Equatable {
+    var state = StageState()
+    var frame = StageFrame(area: ZoomStageSource.area, layout: .grid, targets: [])
+
+    /// Người đang trên Sân khấu, đang ẩn (kể cả tắt camera khi bật "Ẩn người tắt camera"), và người mới vào lúc khoá.
+    var onStage: [StageTileID] { state.order.filter { state.isVisible($0) } }
+    var hidden: [StageTileID] {
+        state.order.filter { id in
+            !state.isVisible(id) && (state.hidden.contains(id) || !state.isLocked)
+        }
+    }
+    var waiting: [StageTileID] {
+        guard state.isLocked else { return [] }
+        return state.order.filter { !state.isVisible($0) && !state.hidden.contains($0) }
+    }
+}

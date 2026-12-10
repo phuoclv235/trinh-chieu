@@ -298,3 +298,12 @@ Theo `plans/giai-doan-1b/TA.1-goi-y-cau-kinh-thanh.md` mục 5. Tệp `live.html
 - **Thao tác (Phuoc chọn 2026-12-10):** bấm thẻ là mở câu trong tab Kinh Thánh để xem trước, màn LED không đổi, dòng nhắc "Xem trước, LED chưa đổi · ↩ Lên màn"; `↩` hoặc bấm đúp là lên màn và thẻ mất; `⌥G` mở gợi ý mới nhất, bấm lần nữa để lên màn; "Bỏ" thì không gợi ý lại câu đó trong 10 phút. Không có hẹn giờ nào tự lên màn.
 - **Chỉ nghe để gợi ý câu:** công tắc trong khối Phiên dịch khi phiên dịch Tắt; bật thì trạng thái ghi "Chỉ nghe để gợi ý", đèn gửi tiếng sáng, chú thích nói rõ tiếng vẫn được gửi đi để nhận dạng, không dịch, không có phụ đề.
 - Lệch đặc tả: nhãn thẻ rút gọn cho vừa cột 288 điểm ("Nghe địa chỉ", "Nói tiếp", "Chưa chắc"); câu đầy đủ "Nghe được địa chỉ…", "Nghe đọc nguyên văn…" nằm ở chú giải khi rê chuột. Không thêm màu, cỡ chữ, bo góc mới.
+
+## TZ.8 + TZ.12 Zoom trong app và Bảng Sân khấu (mẫu, Phuoc duyệt theo khuyến nghị 2026-12-10)
+
+Theo `plans/giai-doan-1b/TZ.8-TZ.12-giao-som.md`. Tệp `zoom-stage.html`; ảnh `zoom-stage-*-toi.png`. Trang mẫu chỉ vẽ ô Zoom, khung Đầu ra chính và vùng giữa của bố trí B; các ô khác để mờ. Nhãn "Đợt 1", "Đợt 2" chỉ có trong mẫu.
+
+- **Ô Zoom (đợt 1):** nút phòng ở đầu ô mở lớp nổi **Phòng Zoom**: phòng đã lưu (tên, số phòng 3-4-4, "mật khẩu đã cất", Vào hoặc Rời phòng), phòng tạm (dán cả lời mời, Hệ thống tự tách số phòng và mật khẩu, lưu với tên gợi nhớ), Lưới tối đa 16 hoặc 25 kèm đèn từng Cầu nối. Khung ô hiện Sân khấu thu nhỏ, bấm người là tiêu điểm, bấm lại về lưới; hàng bố cục; "Trên LED F5". Trạng thái chưa thiết lập, chưa vào, đang vào, chờ quyền hiện ngay trong khung. Rời phòng lúc Sân khấu đang trên LED thì hỏi một lần.
+- **Bảng Sân khấu (đợt 2, `⌥S`, ở vùng giữa):** bốn bố cục (phím `1` đến `4`), Tự theo người nói, Ẩn người tắt camera, Khoá; khung Sân khấu lớn đúng như LED kèm vạch phần khuất 1/6 dưới, số thứ tự từng khung; bấm, chuột phải, kéo đổi chỗ, `←` `→` lướt trang; cột Người dự (trên sân khấu, đang ẩn, mới vào chờ mở khoá) có nút tiêu điểm và ẩn; hàng Bố cục đã lưu `⌥1` đến `⌥9`.
+- Khung Sân khấu ở ô Zoom, Bảng và Đầu ra chính dựng bằng cùng một hàm (xem trước = LED). Bấm thật được trong mẫu: đổi bố cục, bấm người, ẩn hiện, kéo, lướt trang, F5; chuyển động CSS 0,45 giây chỉ để cảm nhịp.
+- Không thêm màu, cỡ chữ, bo góc mới. Người nói: phóng 104%, viền trắng mảnh, ô khác sáng 82% (mục 3.3b).

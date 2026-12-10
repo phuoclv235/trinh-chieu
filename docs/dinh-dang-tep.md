@@ -540,6 +540,7 @@ Từ TZ.10. **Tệp mới ở gốc thư viện, không tăng `schemaVersion`, k
 | `stripEdge` | Cạnh của dải nhỏ: `bottom`, `right`, `top` |
 | `order`, `hidden`, `spotlit` | **Tên hiện** của người dự (mã người dự đổi mỗi lần vào phòng). Tối đa 200 tên; `spotlit` tối đa 4 |
 | `hidesNoVideo`, `followsSpeaker` | Ẩn người tắt camera; tiêu điểm tự theo người nói |
+| `displayNames` | (TZ.12 đợt 2, có thể thiếu) Tên hiện người trực đặt, theo tên Zoom: `{ "iPhone của Lan": "Chị Lan" }`. Tối đa 200 cặp, mỗi tên tối đa 80 ký tự; cặp rỗng hay trùng nhau bị bỏ. Bản cũ không có trường này đọc thành rỗng; trường rỗng không ghi ra tệp |
 
 - Gọi bố cục: người có tên trong bố cục mà chưa vào phòng thì giữ chỗ, vào sau về đúng chỗ và đúng ẩn hiện. Đang khoá sân khấu thì người mới vào không hiện.
 - Tên bố cục: tối đa 80 ký tự, rỗng thành "Bố cục sân khấu", trùng thì thêm số ("Phỏng vấn 2"). Tối đa 50 bố cục.

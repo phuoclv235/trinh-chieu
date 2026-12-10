@@ -37,6 +37,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let zoomSource = ZoomSourceController()
     /// Khung hình Zoom nhận riêng qua Cầu nối (TZ.7), cùng vào Hub Nguồn vào với chụp cửa sổ.
     let zoomFeeds = ZoomFeedHub()
+    /// Sân khấu Zoom dựng sẵn (`zoom-stage`, TZ.8 + TZ.12 đợt 1b).
+    @ObservationIgnored private(set) lazy var zoomStage = ZoomStageSource(feeds: zoomFeeds)
+    /// Phòng Zoom vào bằng Cầu nối (TZ.8): phòng đã lưu, vào, rời, người đang nói lên `zoom-speaker`.
+    @ObservationIgnored private(set) lazy var zoomMeeting = ZoomMeetingController(feeds: zoomFeeds, stage: zoomStage)
     /// Nguồn bắt hình của máy: cửa sổ, ứng dụng, màn hình (TZ.4).
     let captureSources = CaptureSourcesController()
     /// Camera ảo cho Zoom, Meet, Teams (TZ.2).
@@ -116,6 +120,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 settings: { [weak self] in self?.settings.value.zoomSource ?? ZoomSourceSettings() },
                 save: { [weak self] in self?.settings.value.zoomSource = $0 })
             zoomFeeds.register(in: zoomSource.hub)
+            zoomSource.hub.register(zoomStage)
             captureSources.start(
                 hub: zoomSource.hub,
                 load: { [weak self] in self?.settings.value.inputSources ?? InputSourceList() },
@@ -372,6 +377,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Ghi mọi thứ xuống đĩa và dừng đầu ra (khi thoát).
     func shutdown() async {
+        zoomMeeting.shutdown()
         await captureSources.stop()
         logger.info("Thoát Hệ thống: ghi thư viện và nhật ký buổi nhóm")
         await library?.flush()
@@ -521,17 +527,6 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         }
         for source in list.sources {
             content.inputs[source.id] = source.ref
-        }
-    }
-
-    /// Đưa một Nguồn vào không thuộc danh sách Nguồn bắt hình (Sân khấu Zoom, TZ.11) lên Nền.
-    func showInputOnBackground(_ id: InputSourceID) {
-        guard let show, let content else { return }
-        if content.inputs[id] == nil {
-            content.inputs[id] = InputRef(id: id)
-        }
-        if show.state.pinnedInput?.id != id {
-            show.send(.setInputLive(id, true))
         }
     }
 

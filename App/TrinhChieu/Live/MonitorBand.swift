@@ -1,4 +1,5 @@
 import CoreModel
+import IOSurface
 import RenderEngine
 import SwiftUI
 
@@ -407,6 +408,7 @@ struct ZoomCell: View {
                 BandFoldButton()
                 Lamp(style: lampStyle)
                 Text(verbatim: "Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                ZoomRoomButton()
                 Spacer(minLength: 0)
                 SegmentPair(
                     left: "Nhận về", right: "Gửi đi", isRight: $showsSending)
@@ -415,12 +417,17 @@ struct ZoomCell: View {
             Group {
                 if showsSending {
                     OutputPreviewCard(role: .broadcast, inset: 0, showsHeader: false)
+                } else if environment.zoomMeeting.currentRoom != nil {
+                    ZoomMeetingFrame()
                 } else {
                     ZoomReceiveFrame()
                 }
             }
             .frame(maxWidth: 290)
             .aspectRatio(16 / 9, contentMode: .fit)
+            if !showsSending, environment.zoomMeeting.isInMeeting {
+                StageModeRow()
+            }
             HStack(spacing: 6) {
                 Button {
                     Task { await environment.toggleZoomSource() }
@@ -454,6 +461,13 @@ struct ZoomCell: View {
     }
 
     private var lampStyle: Lamp.Style {
+        if environment.zoomMeeting.currentRoom != nil {
+            switch environment.zoomMeeting.status {
+            case .receiving: return environment.isZoomSourceLive ? .breathing(Palette.ok) : .steady(Palette.ok)
+            case .failed, .meetingEnded, .sdkOutdated: return .steady(Palette.danger)
+            default: return .steady(Palette.late)
+            }
+        }
         switch environment.zoomSource.phase {
         case .lost: return .steady(Palette.late)
         case .ready: return environment.isZoomSourceLive ? .breathing(Palette.ok) : .steady(Palette.ok)
@@ -467,6 +481,92 @@ struct ZoomCell: View {
         case .corner: return "Màn nhắc: góc"
         case .full: return "Màn nhắc: kín"
         }
+    }
+}
+
+/// Khung "Nhận về" khi đã vào phòng bằng Cầu nối (TZ.8 đợt 1a): hình người đang nói nhận qua SDK, đúng Nguồn vào
+/// `zoom-speaker` sẽ lên LED khi bấm F5. Chưa có hình thì hiện trạng thái phòng (đang vào, chờ quyền, lỗi).
+/// Hàng Lưới, Tiêu điểm, Người nói dưới khung Sân khấu (mẫu `zoom-stage.html`, trạng thái "dot1").
+private struct StageModeRow: View {
+    @Environment(AppEnvironment.self) private var environment
+    @AppStorage("live.stageBoard") private var showsStageBoard = false
+
+    var body: some View {
+        let meeting = environment.zoomMeeting
+        HStack(spacing: 6) {
+            SegmentedChoice(
+                options: ZoomMeetingController.StageMode.allCases.map { .init(value: $0, title: $0.title) },
+                selection: Binding(get: { meeting.stageMode }, set: { meeting.setStageMode($0) }),
+                accessibilityTitle: Text(verbatim: "Bố cục Sân khấu")
+            )
+            .disabled(meeting.status != .receiving)
+            Button {
+                showsStageBoard.toggle()
+            } label: {
+                HStack(spacing: 4) {
+                    Text(verbatim: "Bảng")
+                    KeyCap(keys: "⌥S", bare: true)
+                }
+            }
+            .buttonStyle(ControlButtonStyle(kind: showsStageBoard ? .primary : .standard, small: true))
+            .help(Text(verbatim: "Mở Bảng Sân khấu ở vùng giữa (⌥S)"))
+        }
+        .frame(maxWidth: 290, alignment: .leading)
+        .frame(height: 24)
+    }
+}
+
+/// Khung Sân khấu thu nhỏ khi đã vào phòng bằng Cầu nối: đúng hình `zoom-stage` (xem trước = LED). Bấm một người
+/// để đưa lên tiêu điểm, bấm lại để về Lưới.
+private struct ZoomMeetingFrame: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let meeting = environment.zoomMeeting
+        let stage = environment.zoomStage
+        ZStack {
+            Palette.bgWindow
+            GeometryReader { proxy in
+                ZoomLiveView { stage.latestSurface() }
+                    .contentShape(Rectangle())
+                    .onTapGesture(coordinateSpace: .local) { location in
+                        guard proxy.size.width > 0, proxy.size.height > 0 else { return }
+                        let point = CGPoint(
+                            x: location.x / proxy.size.width * Double(ZoomStageSource.width),
+                            y: location.y / proxy.size.height * Double(ZoomStageSource.height))
+                        meeting.tapStage(at: point)
+                    }
+            }
+            if meeting.status != .receiving || meeting.speakerID == nil {
+                Text(verbatim: ZoomStatusText.detail(meeting.status))
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text2)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .padding(8)
+                    .allowsHitTesting(false)
+            }
+            if meeting.status == .receiving, let name = speakerName(meeting) {
+                VStack {
+                    Spacer()
+                    HStack {
+                        Text(verbatim: "\(meeting.guests.count) người · \(name)")
+                            .font(Typography.small).foregroundStyle(.white).lineLimit(1)
+                            .padding(.horizontal, 6).padding(.vertical, 1)
+                            .background(RoundedRectangle(cornerRadius: 3).fill(.black.opacity(0.66)))
+                        Spacer()
+                    }
+                }
+                .padding(6)
+                .allowsHitTesting(false)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+    }
+
+    private func speakerName(_ meeting: ZoomMeetingController) -> String? {
+        meeting.speakerID.flatMap { meeting.roster[$0]?.displayName }
     }
 }
 

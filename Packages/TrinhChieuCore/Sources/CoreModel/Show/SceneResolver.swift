@@ -470,7 +470,7 @@ import Foundation
         // Ô chữ có thẻ thời gian: chữ số đều để chữ không nhảy ngang mỗi giây.
         resolved.tabularDigits = DynamicText.hasTimeTags(element.text)
         if let parts = BilingualLyrics.split(text) {
-            let frames = BilingualLyrics.frames(in: frame)
+            let frames = BilingualLyrics.frames(in: frame, mainFontSize: resolved.fontSize)
             let styles = BilingualLyrics.styles(resolved)
             return [
                 .text(

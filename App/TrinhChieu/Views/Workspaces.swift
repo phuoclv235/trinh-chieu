@@ -13,6 +13,8 @@ struct LiveWorkspace: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("live.mediaPanel") private var showsMediaPanel = true
+    /// Bảng Sân khấu Zoom ở vùng giữa (TZ.12, `⌥S`).
+    @AppStorage("live.stageBoard") private var showsStageBoard = false
     @AppStorage("live.paneSizes") private var paneSizesRaw = ""
     /// Phần cột trái đang được dùng (cao 68%): `plan` hoặc `library`. Mặc định Chương trình (Phuoc 2026-12-03).
     @AppStorage("live.leftFocus") private var leftFocusRaw = LeftFocus.plan.rawValue
@@ -79,6 +81,9 @@ struct LiveWorkspace: View {
                     showsMediaPanel.toggle()
                     return true
                 }
+                if let handled = handleStageKey(key) {
+                    return handled
+                }
                 return environment.perform(key)
             }
         }
@@ -139,11 +144,43 @@ struct LiveWorkspace: View {
         }
     }
 
+    /// Phím của Bảng Sân khấu: `⌥S` luôn chạy; các phím khác chỉ khi Bảng đang mở (đóng thì phím đi tiếp như cũ).
+    private func handleStageKey(_ key: LiveKey) -> Bool? {
+        let meeting = environment.zoomMeeting
+        switch key {
+        case .toggleStageBoard:
+            showsStageBoard.toggle()
+            return true
+        case .stageLayout(let index):
+            guard showsStageBoard, StageBoard.layouts.indices.contains(index) else { return false }
+            meeting.performStage(.setLayout(StageBoard.layouts[index].kind))
+            return true
+        case .stageLock:
+            guard showsStageBoard else { return false }
+            meeting.performStage(meeting.board.state.isLocked ? .unlock : .lock)
+            return true
+        case .stagePreset(let index):
+            guard showsStageBoard, let presets = environment.library?.stagePresets.presets,
+                presets.indices.contains(index)
+            else { return false }
+            meeting.performStage(.apply(presets[index]))
+            return true
+        case .stagePage(let step):
+            guard showsStageBoard else { return false }
+            meeting.performStage(.stepPage(step))
+            return true
+        default:
+            return nil
+        }
+    }
+
     private func center(sizes: PaneSizes, bucket: String) -> some View {
         VStack(spacing: 0) {
             GeometryReader { proxy in
                 let width = proxy.size.width
-                if showsMediaPanel {
+                if showsStageBoard {
+                    StageBoard { showsStageBoard = false }
+                } else if showsMediaPanel {
                     let slidesWidth = LivePaneSizes.slidesWidth(split: sizes.split, width: width)
                     HStack(spacing: 0) {
                         SlideStage(onEdit: onEdit)

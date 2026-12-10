@@ -12,6 +12,13 @@ public enum BilingualLyrics {
     public static let translationScale = 0.7
     /// Độ đậm màu lời dịch so với lời chính.
     public static let translationOpacity = 0.74
+    /// Khoảng hở giữa hai khối, theo cỡ chữ lời chính (Phuoc 2026-12-10: "Chữ Việt - Anh bị dính nhau"). Hai khối
+    /// căn sát vạch giữa theo độ cao (ascent) và độ sâu (descent) mà phông khai báo; nhiều phông trình bày khai báo
+    /// thấp hơn phần dấu tiếng Việt thật (dấu nặng dưới "Ợ", dấu chồng trên "Ẳ"), nên dòng dịch chạm dấu dòng cuối.
+    /// Khoảng hở này đủ chứa dấu nặng dưới (khoảng 0,15 cỡ chữ) và vẫn chừa một quãng thở, không phụ thuộc phông.
+    public static let gapRatio = 0.35
+    /// Khoảng hở không vượt phần này của chiều cao khung, để chữ quá to trong khung thấp không mất chỗ cho lời.
+    public static let maxGapShare = 0.2
 
     /// Lời chính và lời dịch, hoặc `nil` khi không có dòng tách hoặc một bên rỗng. Chỉ dòng tách đầu tiên được dùng.
     public static func split(_ text: String) -> (main: String, translation: String)? {
@@ -28,12 +35,22 @@ public enum BilingualLyrics {
         return (main, translation)
     }
 
-    /// Khung của lời chính (trên) và lời dịch (dưới) trong `frame`.
-    public static func frames(in frame: PixelRect) -> (main: PixelRect, translation: PixelRect) {
-        let mainHeight = (frame.height * mainShare).rounded()
+    /// Khoảng hở giữa hai khối cho lời chính cỡ `mainFontSize` trong khung cao `frameHeight` (cùng đơn vị khung vẽ).
+    public static func gap(mainFontSize: Double, frameHeight: Double) -> Double {
+        max(0, min(mainFontSize * gapRatio, frameHeight * maxGapShare)).rounded()
+    }
+
+    /// Khung của lời chính (trên) và lời dịch (dưới) trong `frame`, cách nhau ``gap(mainFontSize:frameHeight:)``
+    /// chia đều hai bên vạch giữa (vạch giữa vẫn ở `mainShare` chiều cao khung).
+    public static func frames(in frame: PixelRect, mainFontSize: Double) -> (main: PixelRect, translation: PixelRect) {
+        let divider = (frame.height * mainShare).rounded()
+        let spacing = gap(mainFontSize: mainFontSize, frameHeight: frame.height)
+        let half = (spacing / 2).rounded(.down)
+        let mainHeight = divider - half
+        let translationTop = divider + (spacing - half)
         let main = PixelRect(x: frame.x, y: frame.y, width: frame.width, height: mainHeight)
         let translation = PixelRect(
-            x: frame.x, y: frame.y + mainHeight, width: frame.width, height: frame.height - mainHeight)
+            x: frame.x, y: frame.y + translationTop, width: frame.width, height: frame.height - translationTop)
         return (main, translation)
     }
 
