@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nguồn vào · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["add-menu", "Thêm nguồn: chọn loại"], ["setup", "Thiết lập nguồn cửa sổ"], ["setup-display", "Thiết lập nguồn cả màn hình"], ["limit", "Đang dùng hết 2 nguồn"], ["lost", "Mất cửa sổ: giữ khung cuối"], ["denied", "Chưa có quyền Ghi màn hình"], ["menu", "Chuột phải thẻ nguồn"], ["empty", "Chưa có nguồn nào"]];</script>
+<script src="ui.js"></script>
+<style>
+/* TZ.4 PR 2: Nguồn bắt hình trong khung Media (bộ lọc "Nguồn vào", theo T1.17) và hộp thiết lập nguồn.
+   Trang mẫu đặt khung Media cạnh vùng trống của màn Trực tiếp; bề rộng khung như bố trí A. */
+body { min-height: 100%; background: var(--bg-window); display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 46%); }
+.stage-hint { display: grid; place-items: center; padding: var(--sp-6); color: var(--text-3); font-size: var(--fs-12); text-align: center; border-right: 1px solid var(--line); background: var(--bg-stage); }
+.stage-hint b { color: var(--text-2); font-weight: var(--fw-semibold); }
+.pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 100vh; background: var(--bg-panel); container: media / inline-size; }
+.mhead { display: grid; gap: var(--sp-2); padding: 10px var(--sp-4) var(--sp-2); border-bottom: 1px solid var(--line); }
+.mhead__row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mhead h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-bold); letter-spacing: -0.01em; }
+.mhead .seg--sm button { font-size: var(--fs-125); padding: 0 8px; }
+.mfilter { overflow-x: auto; scrollbar-width: none; }
+.mbody { flex: 1 1 auto; overflow: auto; padding: var(--sp-3) var(--sp-4) var(--sp-5); }
+.mlabel { display: flex; align-items: baseline; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; min-width: 0; }
+.mlabel span { font-weight: var(--fw-regular); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mlabel .btn { margin-left: auto; flex: none; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-4) var(--sp-3); }
+/* Sự cố của cả nhóm nguồn (quyền, giới hạn): một dòng ngay dưới đầu khung, màu Trễ giờ (không dùng hồng Tập dượt) */
+.inote { display: flex; align-items: center; gap: var(--sp-2); padding: 6px var(--sp-4); font-size: var(--fs-12); color: var(--text-2); border-bottom: 1px solid var(--line); background: var(--bg-raised); }
+.inote > svg.i { color: var(--late); flex: none; }
+.inote b { color: var(--text); font-weight: var(--fw-semibold); }
+.inote span { flex: 1 1 auto; min-width: 0; }
+.inote .btn { flex: none; }
+/* Thẻ nguồn: dùng .mcard; thêm dòng trạng thái thứ hai */
+.pane .mcard__meta { grid-template-columns: auto minmax(0, 1fr); }
+.mcard__state { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mcard__state .lamp { width: 6px; height: 6px; }
+.mcard.is-waiting .mcard__frame > .art { opacity: 0.35; filter: grayscale(0.6); }
+.mcard.is-waiting .pane .mcard__meta { grid-template-columns: auto minmax(0, 1fr); }
+.mcard__state { color: var(--late); }
+.mcard.is-held .pane .mcard__meta { grid-template-columns: auto minmax(0, 1fr); }
+.mcard__state { color: var(--late); }
+.mcard__fps { position: absolute; left: 4px; bottom: 6px; z-index: 3; padding: 0 5px; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.66); color: #fff; font: var(--fw-medium) 10.5px/16px var(--font-num); }
+.mcard__whole { position: absolute; right: 4px; bottom: 6px; z-index: 3; padding: 0 5px; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.66); color: var(--late); font-size: var(--fs-11); line-height: 16px; display: inline-flex; gap: 4px; align-items: center; }
+.mcard__whole svg.i { width: 11px; height: 11px; }
+.mcard__hold { position: absolute; inset: auto 0 0 0; height: 3px; background: rgb(255 255 255 / 0.18); z-index: 3; }
+.mcard__hold i { display: block; height: 100%; width: 40%; background: var(--late); }
+.addcard { display: grid; place-items: center; gap: 6px; aspect-ratio: 16 / 9; border: 1px dashed var(--line-strong); border-radius: var(--r); background: none; color: var(--text-2); font-size: var(--fs-12); }
+.addcard:hover { border-color: var(--accent-line); color: var(--text); }
+.addcard svg.i { width: 16px; height: 16px; }
+/* Ảnh giả của nguồn: cửa sổ trình duyệt, Keynote, màn điều khiển */
+.art-web { background: linear-gradient(180deg, #e9e6e1 0 9%, #fbfaf7 9% 100%); }
+.art-web::before { content: ""; position: absolute; left: 8%; right: 8%; top: 20%; height: 34%; border-radius: 4px; background: radial-gradient(60% 80% at 30% 60%, rgb(240 129 74 / 0.55), transparent 70%), #3b4a5c; }
+.art-web::after { content: ""; position: absolute; left: 8%; right: 30%; top: 62%; height: 6%; border-radius: 2px; background: #c9c5bd; box-shadow: 0 9px 0 #dcd8d0, 0 18px 0 #dcd8d0; }
+.art-key { background: radial-gradient(70% 90% at 50% 40%, #2c3d52, #0f1620); display: grid; place-items: center; }
+.art-key b { font: var(--fw-bold) 15cqi/1 var(--font-display); color: #f3efe7; letter-spacing: -0.02em; }
+.art-desk { background: linear-gradient(180deg, #1b1f26 0 6%, #2a3038 6% 100%); }
+.art-desk::before { content: ""; position: absolute; left: 4%; top: 12%; width: 56%; height: 62%; border-radius: 3px; background: #14171c; box-shadow: inset 0 0 0 1px #3a4049; }
+.art-desk::after { content: ""; position: absolute; right: 4%; top: 12%; width: 32%; height: 40%; border-radius: 3px; background: #1d2128; box-shadow: inset 0 0 0 1px #3a4049; }
+.menu { position: absolute; z-index: 40; }
+.menu__hint { padding: 4px var(--sp-2) 2px; font-size: var(--fs-11); color: var(--text-3); }
+/* Hộp thiết lập nguồn */
+.scrim { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--scrim); padding: 24px; }
+.setup { width: min(620px, 100%); padding: var(--sp-5); border-radius: var(--r-pop); border: 1px solid var(--line-strong); background: var(--bg-overlay); box-shadow: var(--shadow-pop); display: grid; gap: var(--sp-4); }
+.setup__title { margin: 0; font-size: var(--fs-15); font-weight: var(--fw-bold); }
+.setup__sub { margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-12); }
+.setup__grid { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: var(--sp-4); align-items: start; }
+.crop { position: relative; aspect-ratio: 16 / 10; border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line-strong); container-type: inline-size; }
+.crop__shade { position: absolute; background: rgb(0 0 0 / 0.62); }
+.crop__box { position: absolute; border: 2px solid var(--accent); }
+.crop__h { position: absolute; width: 12px; height: 12px; border-radius: 3px; background: var(--accent); border: 2px solid var(--bg-overlay); translate: -50% -50%; }
+.crop__label { position: absolute; left: 8px; bottom: 8px; padding: 2px 6px; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.6); color: #fff; font: var(--fw-medium) var(--fs-11)/1.4 var(--font-num); }
+.side { display: grid; gap: var(--sp-3); }
+.row-inline { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); font-size: var(--fs-125); }
+.facts { display: grid; gap: 4px; font-size: var(--fs-11); color: var(--text-3); }
+.facts b { color: var(--text-2); font-weight: var(--fw-medium); }
+.whole { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--late); background: var(--bg-raised); font-size: var(--fs-12); color: var(--text-2); }
+.whole svg.i { color: var(--late); margin-top: 1px; }
+.whole b { color: var(--text); }
+.empty-src { display: grid; gap: var(--sp-2); justify-items: start; padding: var(--sp-4); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); color: var(--text-2); font-size: var(--fs-125); }
+.empty-src h3 { margin: 0; font-size: var(--fs-13); color: var(--text); }
+.empty-src p { margin: 0; }
+@media (max-width: 1400px) { body { grid-template-columns: minmax(0, 1fr) minmax(420px, 56%); } }
+</style>
+</head>
+<body>
+<div class="stage-hint"><div><b>Màn Trực tiếp</b><br>Trang mẫu này chỉ vẽ khung Media (bên phải) với bộ lọc Nguồn vào.<br>Các phần khác giữ như <b>live.html</b>.</div></div>
+<section class="pane" aria-label="Khung Media">
+  <header class="mhead">
+    <div class="mhead__row"><h2>Media</h2><span class="faint" style="margin-left:auto;font-size:var(--fs-12)">Lần bấm kế lên</span>
+      <div class="seg seg--sm" role="radiogroup" aria-label="Lớp đích"><button class="is-selected" aria-checked="true">Nền</button><button aria-checked="false">Lớp phủ</button></div></div>
+    <div class="seg seg--sm mfilter" role="tablist" aria-label="Lọc media"><button>Tất cả</button><button>Ảnh</button><button>Video</button><button class="is-selected">Nguồn vào</button><button>Âm thanh</button></div>
+  </header>
+  <div id="inote"></div>
+  <div class="mbody" id="mbody"></div>
+  <div id="menu-host"></div>
+</section>
+<div id="scrim-host"></div>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s), root = document.documentElement;
+  const st = () => root.getAttribute("data-state") || "";
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const zoomArt = `<span class="art art-zoom">${"<span></span>".repeat(6)}</span>`;
+  // Nguồn của máy này. kind: zoom | window | app | display
+  const SOURCES = [
+    { id: "zoom", name: "Nguồn Zoom", kind: "zoom", art: zoomArt, fps: 30, live: true, state: "Trên nền · cửa sổ Cuộc họp Zoom" },
+    { id: "web", name: "Trang chủ Hội Thánh", kind: "window", art: '<span class="art art-web"></span>', fps: 30, state: "Sẵn sàng · Safari", ready: true },
+    { id: "key", name: "Thông báo tuần này", kind: "window", art: '<span class="art art-key"><b>Thông báo</b></span>', fps: 15, state: "Chờ cửa sổ · Keynote chưa mở", waiting: true },
+    { id: "desk", name: "Màn điều khiển", kind: "display", art: '<span class="art art-desk"></span>', fps: 30, state: "Sẵn sàng · cả màn hình", ready: true },
+  ];
+  const ICON = { zoom: "people", window: "window", app: "window", display: "display" };
+  function card(s) {
+    const t = st();
+    let live = s.live, waiting = s.waiting, held = false, stateText = s.state, lampCls = live ? "is-on" : s.ready ? "is-ok" : "is-idle";
+    if (t === "limit" && s.id === "desk") { waiting = true; live = false; stateText = "Đang dùng hết 2 nguồn bắt hình"; lampCls = "is-late"; }
+    if (t === "limit" && s.id === "web") { live = true; stateText = "Trên lớp phủ · Safari"; lampCls = "is-on"; }
+    if (t === "lost" && s.id === "web") { held = true; live = true; stateText = "Mất cửa sổ · giữ khung cuối 3 giây nữa"; lampCls = "is-late"; }
+    if (t === "denied" && s.kind !== "zoom") { waiting = true; stateText = "Chưa được phép"; lampCls = "is-late"; }
+    if (waiting && lampCls !== "is-late") lampCls = "is-late";
+    const tag = live ? `<span class="pill pill--live mcard__tag">${t === "limit" && s.id === "web" ? "Trên lớp phủ" : "Trên nền"}</span>` : "";
+    const whole = s.kind === "display" ? `<span class="mcard__whole" title="Mọi thứ trên màn này sẽ lên màn chiếu, kể cả thông báo">${TC.icon("warning")}Cả màn</span>` : "";
+    const fps = s.kind !== "zoom" ? `<span class="mcard__fps">${s.fps} k/g</span>` : "";
+    const hold = held ? '<span class="mcard__hold"><i></i></span>' : "";
+    const cls = ["mcard", live && !held && "is-live", (waiting || held) && "is-waiting", held && "is-held", t === "menu" && s.id === "web" && "is-cursor"].filter(Boolean).join(" ");
+    return `<button class="${cls}" data-src="${s.id}" title="${esc(s.name + " · " + stateText)}">` +
+      `<span class="mcard__frame">${s.art}${tag}${fps}${whole}${hold}</span>` +
+      `<span class="mcard__meta">${TC.icon(ICON[s.kind])}<span class="mcard__name">${esc(s.name)}</span></span>` +
+      `<span class="mcard__state"><span class="lamp ${lampCls}"></span>${esc(stateText)}</span></button>`;
+  }
+  function render() {
+    const t = st();
+    const notes = {
+      denied: `${TC.icon("warning")}<span><b>Chưa có quyền Ghi màn hình.</b> Nguồn Zoom vẫn chạy; các nguồn khác chờ tới khi bạn cho phép.</span><button class="btn btn--sm">Mở Cài đặt hệ thống</button>`,
+      limit: `${TC.icon("warning")}<span><b>Đang dùng hết 2 nguồn bắt hình.</b> “Màn điều khiển” chưa lên được; gỡ một nguồn khỏi cảnh để dùng nguồn này.</span>`,
+    };
+    $("#inote").innerHTML = notes[t] ? `<div class="inote" role="status">${notes[t]}</div>` : "";
+    const list = t === "empty" ? SOURCES.slice(0, 1) : SOURCES;
+    const add = `<button class="addcard" id="add">${TC.icon("plus")}Thêm nguồn</button>`;
+    $("#mbody").innerHTML =
+      `<div class="mlabel">Nguồn vào<span title="Chỉ bắt hình khi nguồn đang có trong cảnh lên màn hoặc xem trước · tối đa 2 nguồn cùng lúc · hình thu nhỏ 5 khung mỗi giây">chỉ bắt khi đang dùng · tối đa 2 nguồn cùng lúc · ${list.length} nguồn</span></div>` +
+      `<div class="mgrid">${list.map(card).join("")}${add}</div>` +
+      (t === "empty" ? `<div class="empty-src" style="margin-top:var(--sp-5)"><h3>Đưa cửa sổ hay màn hình khác lên màn chiếu</h3><p>Trình duyệt, Keynote, PowerPoint, ứng dụng nhận màn của máy khác: bấm Thêm nguồn, chọn trong bảng chọn của macOS, đặt tên và cắt bớt phần thừa. Nguồn dùng như ảnh, video: lên Nền, Lớp phủ hay một vùng của Cảnh đầu ra.</p><p class="faint" style="font-size:var(--fs-12)">Nguồn bắt hình chưa lấy tiếng của ứng dụng (làm ở lõi âm thanh).</p></div>` : "");
+    renderMenu(t);
+    renderSetup(t);
+    TC.fill(document.body);
+  }
+  function renderMenu(t) {
+    const host = $("#menu-host"); host.innerHTML = "";
+    if (t !== "add-menu" && t !== "menu") return;
+    const pane = document.querySelector(".pane"), pr = pane.getBoundingClientRect();
+    const tgt = t === "add-menu" ? $("#add") : document.querySelector('[data-src="web"] .mcard__frame');
+    const r = tgt.getBoundingClientRect();
+    const left = Math.min(r.left - pr.left + r.width * 0.4, pr.width - 248), top = r.top - pr.top + r.height * 0.6;
+    const items = t === "add-menu"
+      ? `<div class="menu__hint">macOS mở bảng chọn để bạn chọn đúng thứ cần bắt</div><button data-icon="window">Một cửa sổ…</button><button data-icon="layers">Mọi cửa sổ của một ứng dụng…</button><button data-icon="display">Cả màn hình…</button>`
+      : `<button data-icon="photo">Lên Nền<span class="kbd">↵</span></button><button data-icon="layers">Lên Lớp phủ<span class="kbd">⇧↵</span></button><hr><button data-icon="sliders">Thiết lập: tên, cắt, tần số…</button><button data-icon="window">Đổi cửa sổ…</button><button data-icon="pin">Ghim vào Bảng bấm nhanh</button><hr><button class="is-danger" data-icon="trash">Xoá nguồn “Trang chủ Hội Thánh”…</button>`;
+    host.innerHTML = `<div class="menu" role="menu" style="left:${left}px;top:${top}px">${items}</div>`;
+  }
+  function renderSetup(t) {
+    const host = $("#scrim-host"); host.innerHTML = "";
+    if (t !== "setup" && t !== "setup-display") return;
+    const display = t === "setup-display";
+    const art = display ? '<span class="art art-desk"></span>' : '<span class="art art-web"></span>';
+    const crop = display
+      ? `<span class="crop__box" style="left:0;top:0;width:100%;height:100%"></span>${[[0, 0], [100, 0], [0, 100], [100, 100]].map(([x, y]) => `<span class="crop__h" style="left:${x}%;top:${y}%"></span>`).join("")}<span class="crop__label">Toàn màn hình</span>`
+      : `<span class="crop__shade" style="left:0;top:0;right:0;height:9%"></span><span class="crop__box" style="left:0;top:9%;width:100%;height:91%"></span>${[[0, 9], [100, 9], [0, 100], [100, 100], [50, 9], [50, 100]].map(([x, y]) => `<span class="crop__h" style="left:${x}%;top:${y}%"></span>`).join("")}<span class="crop__label">Bỏ thanh địa chỉ · trên 9%</span>`;
+    host.innerHTML = `<div class="scrim"><div class="setup" role="dialog" aria-labelledby="su-title">
+      <div><h2 class="setup__title" id="su-title">${display ? "Thiết lập nguồn: cả màn hình" : "Thiết lập nguồn: cửa sổ"}</h2>
+      <p class="setup__sub">${display ? "Màn điều khiển · 1920 × 1080. Cửa sổ của Hệ thống được loại khỏi hình." : "Safari · “Trang chủ Hội Thánh Tin Lành”. Đóng mở lại cửa sổ, Hệ thống tự nhận lại theo tiêu đề."}</p></div>
+      ${display ? `<div class="whole">${TC.icon("warning")}<span><b>Mọi thứ trên màn này sẽ lên màn chiếu</b>, kể cả thông báo, tin nhắn và cửa sổ bạn mở sau. Nên chọn một cửa sổ nếu được.</span></div>` : ""}
+      <div class="setup__grid">
+        <div style="display:grid;gap:var(--sp-2)"><div class="crop">${art}${crop}</div>
+          <div style="display:flex;gap:var(--sp-2)"><button class="btn btn--sm">Toàn hình</button>${display ? "" : '<button class="btn btn--sm">Bỏ thanh trên của trình duyệt</button>'}</div></div>
+        <div class="side">
+          <label class="field"><span class="field__label">Tên</span><input class="input" value="${display ? "Màn điều khiển" : "Trang chủ Hội Thánh"}"></label>
+          <div class="field"><span class="field__label">Tần số</span><div class="seg seg--sm seg--block" role="radiogroup" aria-label="Tần số"><button aria-checked="false">15</button><button class="is-selected" aria-checked="true">30</button><button aria-checked="false">60</button></div><span class="field__hint">Trang chiếu: 15 là đủ. Video trong trình duyệt: 30.</span></div>
+          <div class="row-inline"><span>Hiện con trỏ chuột</span><label class="switch"><input type="checkbox" aria-label="Hiện con trỏ chuột"><span></span></label></div>
+          <div class="facts"><span>Cỡ hình ra <b>${display ? "1920 × 1080" : "1920 × 1052"}</b></span><span>Mất hình: giữ khung cuối <b>5 giây</b> rồi trống</span><span>Không lấy tiếng của ứng dụng</span></div>
+        </div>
+      </div>
+      <div class="dialog__actions"><button class="btn">Huỷ</button><button class="btn btn--primary">Lưu nguồn</button></div>
+    </div></div>`;
+  }
+  document.addEventListener("mockstate", render);
+  addEventListener("resize", render);
+  render();
+})();
+</script>
+</body>
+</html>

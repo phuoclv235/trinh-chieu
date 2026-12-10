@@ -16,6 +16,10 @@
 // `--zoom-url <mã API phụ đề>` (TP.6): gửi dòng phụ đề đã chốt vào nút CC của một cuộc họp Zoom thật, phát lại theo
 // thời gian thật để thử tay. Ngôn ngữ gửi: tiếng Anh nếu có trong `--targets`, không thì ngôn ngữ đích đầu tiên. Mã
 // chỉ đọc từ dòng lệnh, không lưu, không in ra.
+// `--suggest <tệp ra>` (TA.1): cho các câu của phiên qua bộ gợi ý câu Kinh Thánh, ghi mỗi sự kiện gợi ý một dòng JSON.
+// Có `--bible` thì kiểm địa chỉ và dò câu đọc nguyên văn theo bản dịch đầu tiên của mỗi ngôn ngữ. `--suggest-expect
+// <tệp>`: tệp JSONL `{"at": giây, "reference": "Giăng 3:16", "kind": "spokenReference"}`, in số đúng, sót, thừa theo
+// từng loại cùng thời gian dựng chỉ mục và thời gian xét mỗi câu. `--no-quotes`: tắt dò câu đọc nguyên văn.
 // Không đưa bản chép lời của buổi nhóm thật vào repo.
 
 import CaptionWeb
@@ -29,7 +33,8 @@ let usage = """
                               [--translator echo|table:<tệp json>|delay:<giây>]
                               [--bible <thư mục bibles>] [--glossary <tệp json>] [--sse vi|en|src]
                               [--stabilize] [--stats] [--plan <tệp json> --slide-times <tệp>]
-                              [--no-prepared] [--zoom-url <mã API phụ đề Zoom>] [tệp.jsonl]
+                              [--no-prepared] [--zoom-url <mã API phụ đề Zoom>]
+                              [--suggest <tệp ra> [--suggest-expect <tệp>] [--no-quotes]] [tệp.jsonl]
     """
 
 func fail(_ message: String) -> Never {
@@ -53,6 +58,9 @@ struct Options {
     var slideTimes: URL?
     var prepared = true
     var zoom: ZoomCaptionEndpoint?
+    var suggest: URL?
+    var suggestExpect: URL?
+    var quotes = true
 }
 
 func parseOptions(_ arguments: [String]) -> Options {
@@ -103,6 +111,12 @@ func parseOptions(_ arguments: [String]) -> Options {
             } catch {
                 fail("--zoom-url: \(error)")
             }
+        case "--suggest":
+            options.suggest = URL(fileURLWithPath: value())
+        case "--suggest-expect":
+            options.suggestExpect = URL(fileURLWithPath: value())
+        case "--no-quotes":
+            options.quotes = false
         case "-h", "--help":
             print(usage)
             exit(0)
@@ -111,6 +125,9 @@ func parseOptions(_ arguments: [String]) -> Options {
             options.input = URL(fileURLWithPath: argument)
         }
         index += 1
+    }
+    if options.suggest == nil, options.suggestExpect != nil || !options.quotes {
+        fail("--suggest-expect và --no-quotes cần --suggest.")
     }
     if (options.plan == nil) != (options.slideTimes == nil) {
         fail("--plan và --slide-times phải đi cùng nhau.")
@@ -355,14 +372,16 @@ if let url = options.glossary {
 }
 
 let scripture: any ScriptureTextProviding
+var bibleStore: BibleStore?
+var bibleCodes: [CaptionLanguage: String] = [:]
 if let directory = options.bible {
     let store = BibleStore(directory: directory)
     let translations = (try? await store.translations()) ?? []
-    var codes: [CaptionLanguage: String] = [:]
-    for info in translations where codes[CaptionLanguage(rawValue: info.language)] == nil {
-        codes[CaptionLanguage(rawValue: info.language)] = info.code
+    for info in translations where bibleCodes[CaptionLanguage(rawValue: info.language)] == nil {
+        bibleCodes[CaptionLanguage(rawValue: info.language)] = info.code
     }
-    scripture = BibleDirectoryScripture(store: store, codes: codes)
+    bibleStore = store
+    scripture = BibleDirectoryScripture(store: store, codes: bibleCodes)
 } else {
     scripture = NoScripture()
 }
@@ -374,6 +393,102 @@ let session = CaptionSession(
     translator: meter, scripture: scripture, glossary: glossary, clock: clock, origin: origin)
 
 let slides = loadSlides(options)
+
+// MARK: - Gợi ý câu Kinh Thánh (TA.1)
+
+/// Câu lời gốc của phiên, nhận từ luồng sự kiện ở nền, lấy ra theo thứ tự ở mỗi nhịp.
+final class UnitInbox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var units: [SourceUnit] = []
+
+    func push(_ unit: SourceUnit) {
+        lock.lock()
+        defer { lock.unlock() }
+        units.append(unit)
+    }
+
+    func drain() -> [SourceUnit] {
+        lock.lock()
+        defer { lock.unlock() }
+        let taken = units
+        units = []
+        return taken
+    }
+}
+
+struct SuggestionLine: Encodable {
+    var type: String
+    var t: Double
+    var suggestion: ScriptureSuggestion?
+    var id: UUID?
+    var reason: String?
+}
+
+struct ExpectedSuggestion: Decodable {
+    var at: Double
+    var reference: String
+    var kind: ScriptureSuggestion.Kind?
+}
+
+var suggester = ScriptureSuggester()
+var suggestionLines: [SuggestionLine] = []
+var observeDurations: [Duration] = []
+var indexReport: [String] = []
+let unitInbox = UnitInbox()
+var unitReader: Task<Void, Never>?
+if options.suggest != nil {
+    var limits = ScriptureSuggester.Limits()
+    limits.useQuotes = options.quotes
+    suggester = ScriptureSuggester(limits: limits)
+    if let bibleStore {
+        var boundsSet = false
+        for language in [CaptionLanguage.vietnamese, .english] {
+            guard let code = bibleCodes[language], let translation = try? await bibleStore.open(code) else { continue }
+            if !boundsSet {
+                suggester.setBounds(ScriptureBounds(translation: translation))
+                boundsSet = true
+            }
+            guard options.quotes else { continue }
+            let started = ContinuousClock.now
+            let index = VerseQuoteIndex(verses: translation.allVerses(), language: language)
+            let elapsed = ContinuousClock.now - started
+            suggester.setIndex(index, for: language)
+            indexReport.append(
+                "Chỉ mục \(code)".padding(toLength: 21, withPad: " ", startingAt: 0)
+                    + "\(index?.verseCount ?? 0) câu, \(index?.byteCount ?? 0) byte, dựng \(elapsed)")
+        }
+    }
+    let events = session.events
+    let inbox = unitInbox
+    unitReader = Task {
+        for await event in events {
+            if case .unit(let unit) = event { inbox.push(unit) }
+        }
+    }
+}
+
+/// Cho các câu mới qua bộ gợi ý và ghi sự kiện.
+@MainActor func feedSuggester(at seconds: TimeInterval) {
+    guard options.suggest != nil else { return }
+    let t = (seconds * 1000).rounded() / 1000
+    var events: [ScriptureSuggestionEvent] = []
+    for unit in unitInbox.drain() {
+        let started = ContinuousClock.now
+        events += suggester.observe(unit)
+        observeDurations.append(ContinuousClock.now - started)
+    }
+    events += suggester.tick(now: seconds)
+    for event in events {
+        switch event {
+        case .added(let suggestion):
+            suggestionLines.append(SuggestionLine(type: "added", t: t, suggestion: suggestion))
+        case .updated(let suggestion):
+            suggestionLines.append(SuggestionLine(type: "updated", t: t, suggestion: suggestion))
+        case .removed(let id, let reason):
+            suggestionLines.append(SuggestionLine(type: "removed", t: t, id: id, reason: reason.rawValue))
+        }
+    }
+}
 var nextSlideChange = 0
 var slideRevision = 0
 /// Đưa bối cảnh của các mốc đổi trang đã tới vào phiên.
@@ -430,6 +545,7 @@ if let language = options.sse, case .subscribed(let subscription) = await hub.su
     await applySlideChanges(upTo: seconds)
     for _ in 0..<20 { await Task.yield() }
     await session.tick()
+    feedSuggester(at: seconds)
     let frame = await session.frame()
     guard frame != lastFrame else { return }
     lastFrame = frame
@@ -580,4 +696,75 @@ if slides != nil {
     report.append("Ký tự dịch sẵn gửi   \(stats.preparedCharactersSent)")
 }
 report += zoomReport
+if let url = options.suggest {
+    for _ in 0..<50 { await Task.yield() }
+    feedSuggester(at: now)
+    unitReader?.cancel()
+    let lineEncoder = JSONEncoder()
+    lineEncoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    let body = suggestionLines.compactMap { line in
+        (try? lineEncoder.encode(line)).map { String(decoding: $0, as: UTF8.self) }
+    }.joined(separator: "\n")
+    do {
+        try Data((body.isEmpty ? "" : body + "\n").utf8).write(to: url)
+    } catch {
+        fail("Không ghi được tệp gợi ý \(url.path): \(error.localizedDescription)")
+    }
+    report += indexReport
+    let sortedObserve = observeDurations.sorted()
+    let medianObserve = sortedObserve.isEmpty ? Duration.zero : sortedObserve[sortedObserve.count / 2]
+    let largestObserve = sortedObserve.last ?? .zero
+    report.append(
+        "Gợi ý: câu xét       \(observeDurations.count), trung vị \(medianObserve), lớn nhất \(largestObserve)")
+    let added = suggestionLines.compactMap { $0.type == "added" ? $0.suggestion : nil }
+    let updatedCount = suggestionLines.filter { $0.type == "updated" }.count
+    report.append("Gợi ý: thêm          \(added.count) (cập nhật \(updatedCount))")
+    if let expectURL = options.suggestExpect {
+        guard let text = try? String(contentsOf: expectURL, encoding: .utf8) else {
+            fail("Không đọc được tệp gợi ý mong đợi \(expectURL.path).")
+        }
+        var expected: [ExpectedSuggestion] = []
+        for (number, line) in text.split(whereSeparator: \.isNewline).enumerated() {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard !trimmed.isEmpty else { continue }
+            guard let item = try? decoder.decode(ExpectedSuggestion.self, from: Data(trimmed.utf8)) else {
+                fail("Dòng \(number + 1) của tệp mong đợi không đúng dạng.")
+            }
+            expected.append(item)
+        }
+        // Một gợi ý khớp một dòng mong đợi khi cùng địa chỉ (tên gốc hoặc sau khi nối dải) và tới trong 15 giây sau.
+        var used = Set<UUID>()
+        var hits: [String: Int] = [:]
+        var misses: [String: Int] = [:]
+        for item in expected {
+            let kind = item.kind?.rawValue ?? "any"
+            let match = suggestionLines.first { line in
+                guard let suggestion = line.suggestion, !used.contains(suggestion.id), line.t >= item.at - 1,
+                    line.t <= item.at + 15
+                else { return false }
+                return suggestion.reference.canonical == item.reference
+                    && (item.kind == nil || item.kind == suggestion.kind)
+            }
+            if let suggestion = match?.suggestion {
+                used.insert(suggestion.id)
+                hits[kind, default: 0] += 1
+            } else {
+                misses[kind, default: 0] += 1
+            }
+        }
+        let extra = added.filter { !used.contains($0.id) }
+        var extraByKind: [String: Int] = [:]
+        for suggestion in extra { extraByKind[suggestion.kind.rawValue, default: 0] += 1 }
+        for kind in Set(hits.keys).union(misses.keys).union(extraByKind.keys).sorted() {
+            let hit = hits[kind] ?? 0
+            let miss = misses[kind] ?? 0
+            let more = extraByKind[kind] ?? 0
+            let precision = hit + more == 0 ? "-" : String(format: "%.0f%%", Double(hit) / Double(hit + more) * 100)
+            let recall = hit + miss == 0 ? "-" : String(format: "%.0f%%", Double(hit) / Double(hit + miss) * 100)
+            report.append(
+                "Gợi ý \(kind)".padding(toLength: 21, withPad: " ", startingAt: 0)
+                    + "đúng \(hit), sót \(miss), thừa \(more), chính xác \(precision), phủ \(recall)")
+        }
+    }
+}
 FileHandle.standardError.write(Data((report.joined(separator: "\n") + "\n").utf8))
