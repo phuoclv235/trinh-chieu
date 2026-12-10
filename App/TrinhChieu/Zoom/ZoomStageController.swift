@@ -10,25 +10,40 @@ import os
 ///
 /// Chưa có bảng điều khiển (TZ.12, cần mẫu được duyệt): thử bằng tham số dòng lệnh, xem ``ZoomBridgeDebug``.
 @MainActor final class ZoomStageController {
-    /// `nil` khi không có GPU: Sân khấu không có hình, phần còn lại chạy như thường.
-    let source: StageSource?
+    /// Có sau ``start(canvas:)``; vẫn `nil` khi không có GPU: Sân khấu không có hình, phần còn lại chạy như thường.
+    private(set) var source: StageSource?
     private(set) var state = StageState()
     private(set) var frame: StageFrame?
+    private(set) var area = PixelRect(x: 0, y: 0, width: 1920, height: 1080)
     private var transition: StageTransition?
+    private let frames: @Sendable (StageTileID) -> InputFrame?
     private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomStage")
 
-    /// Mặt dựng 1920×1080; vùng xem chính là 5/6 phía trên (LED cao 3 m, phần dưới dễ bị khuất), chừa lề.
-    static let canvas = (width: 1920, height: 1080)
-    static let area = PixelRect(x: 32, y: 28, width: 1920 - 64, height: 900 - 40)
+    /// Chiều cao mặt dựng; bề rộng theo tỉ lệ khung vẽ của LED (màn rộng 21:9 thì rộng hơn), tối đa 3840.
+    static let canvasHeight = 1080
 
     init(frames: @escaping @Sendable (StageTileID) -> InputFrame?) {
+        self.frames = frames
+    }
+
+    /// Tạo mặt dựng cùng tỉ lệ khung vẽ của đầu ra (Sân khấu phủ kín khung vẽ, không bị cắt trên dưới). Vùng xem chính
+    /// là 5/6 phía trên (LED cao 3 m, phần dưới dễ bị khuất), chừa lề.
+    func start(canvas: PixelSize) -> StageSource? {
+        if let source { return source }
+        let aspect = canvas.width > 0 && canvas.height > 0 ? canvas.width / canvas.height : 16.0 / 9
+        let height = Self.canvasHeight
+        let width = min(3840, max(640, Int((Double(height) * aspect).rounded())))
+        let margin = (x: Double(height) * 0.03, y: Double(height) * 0.026)
+        area = PixelRect(
+            x: margin.x, y: margin.y, width: Double(width) - 2 * margin.x,
+            height: Double(height) * 5 / 6 - 2 * margin.y)
         do {
-            source = try StageSource(width: Self.canvas.width, height: Self.canvas.height, frames: frames)
+            source = try StageSource(width: width, height: height, frames: frames)
         } catch {
-            source = nil
-            Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomStage")
-                .error("Không tạo được mặt dựng Sân khấu Zoom: \(String(describing: error), privacy: .public)")
+            logger.error("Không tạo được mặt dựng Sân khấu Zoom: \(String(describing: error), privacy: .public)")
         }
+        resolve()
+        return source
     }
 
     /// Đổi trạng thái Sân khấu; bố cục mới khác bố cục đang hiện thì chuyển động từ đúng dáng đang thấy.
@@ -44,7 +59,7 @@ import os
 
     private func resolve() {
         guard let source else { return }
-        let next = StageLayoutSolver.solve(state, in: Self.area)
+        let next = StageLayoutSolver.solve(state, in: area)
         guard next != frame else { return }
         frame = next
         let made = StageTransition.make(from: transition, to: next, at: source.now())
@@ -73,16 +88,57 @@ import os
         let images = DemoImages(names: names)
         let stage = ZoomStageController { id in images.frame(for: id) }
         controller = stage
-        guard let source = stage.source else { return }
-        environment.zoomSource.hub.register(source)
         task = Task { @MainActor in
-            // Chờ thư viện mở xong rồi đưa Sân khấu lên Nền.
-            while environment.show == nil || environment.content == nil {
-                try? await Task.sleep(for: .milliseconds(300))
-                if Task.isCancelled { return }
-            }
-            environment.showInputOnBackground(source.id)
+            guard await present(stage, environment: environment) else { return }
             await run(stage, names: names)
+        }
+    }
+
+    /// Chờ thư viện mở và đầu ra gắn xong, tạo mặt dựng theo khung vẽ của LED, đăng ký nguồn rồi đưa lên Nền.
+    static func present(_ stage: ZoomStageController, environment: AppEnvironment) async -> Bool {
+        while environment.show == nil || environment.content == nil {
+            try? await Task.sleep(for: .milliseconds(300))
+            if Task.isCancelled { return false }
+        }
+        let canvas = environment.outputCanvas(for: .program) ?? PixelSize(width: 1920, height: 1080)
+        guard let source = stage.start(canvas: canvas) else { return false }
+        environment.zoomSource.hub.register(source)
+        Task { @MainActor in await putOnBackground(source.id, environment: environment) }
+        return true
+    }
+
+    /// Chờ thư viện mở rồi đưa Sân khấu lên Nền. Khôi phục buổi nhóm sau khi thoát đột ngột có thể ghi đè Nền ngay sau
+    /// đó, nên kiểm lại vài giây đầu tới khi Sân khấu đứng yên trên Nền.
+    static func putOnBackground(_ id: InputSourceID, environment: AppEnvironment) async {
+        var steady = 0
+        var declared = false
+        for _ in 0..<60 where steady < 4 {
+            try? await Task.sleep(for: .milliseconds(500))
+            if Task.isCancelled { return }
+            guard let show = environment.show, environment.content != nil else { continue }
+            if !declared || show.state.pinnedInput?.id != id {
+                if !declared {
+                    // Cảnh đầu ra chỉ vẽ nguồn ghim ở vùng nguồn của chính nó; chưa có Cảnh có vùng Sân khấu (TZ.12)
+                    // thì thử trên "Toàn màn", nơi nguồn ghim phủ cả khung vẽ.
+                    let look = environment.currentLookID(for: .program)
+                    if look != OutputLook.fullScreenID,
+                        environment.content?.look(look)?.regions.contains(where: { $0.component == .input(id) }) != true
+                    {
+                        environment.setOutputLook(.program, lookID: OutputLook.fullScreenID)
+                    }
+                }
+                if !declared, show.state.pinnedInput?.id == id {
+                    // Khôi phục buổi nhóm đã ghim Sân khấu trước khi nguồn kịp đăng ký: lõi dựng hình đã bỏ qua nguồn
+                    // lúc dựng cảnh. Gỡ rồi ghim lại để cảnh dựng lại với nguồn đã có khung.
+                    show.send(.setInputLive(id, false))
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+                declared = true
+                steady = 0
+                environment.showInputOnBackground(id)
+            } else {
+                steady += 1
+            }
         }
     }
 

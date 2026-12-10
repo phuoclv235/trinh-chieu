@@ -98,10 +98,12 @@ struct StageSourceTests {
     }
 
     /// Gọi `latestFrame()` như luồng dựng hình (đồng hồ tiến mỗi lần) tới khi có khung đã dựng xong.
-    private static func firstFrame(_ source: StageSource, clock: OSAllocatedUnfairLock<Double>) -> InputFrame? {
+    private static func firstFrame(
+        _ source: StageSource, clock: OSAllocatedUnfairLock<Double>, after: Double = -.infinity
+    ) -> InputFrame? {
         for _ in 0..<200 {
             clock.withLock { $0 += 0.02 }
-            if let frame = source.latestFrame() { return frame }
+            if let frame = source.latestFrame(), frame.timestamp > after { return frame }
             Thread.sleep(forTimeInterval: 0.01)
         }
         return nil
@@ -118,7 +120,10 @@ struct StageSourceTests {
             width: 320, height: 180,
             frames: { id in id == .participant(1) ? InputFrame(texture: red, timestamp: 0, retain: nil) : nil },
             clock: { clock.withLock { $0 } })
-        #expect(source.latestFrame() == nil, "Chưa có chuyển động: không có hình, lớp dưới lộ ra")
+        // Chưa có chuyển động: vẫn có khung (trong suốt), để lõi dựng hình không bỏ qua nguồn lúc dựng cảnh.
+        let empty = try #require(Self.firstFrame(source, clock: clock))
+        let emptyPixels = try #require(Self.readBack(empty.texture, device: device))
+        #expect(emptyPixels.allSatisfy { $0 == 0 }, "Sân khấu trống: trong suốt, lớp dưới lộ ra")
 
         var state = StageState()
         state.update(
@@ -130,7 +135,7 @@ struct StageSourceTests {
         let first = try #require(frame.targets.first { $0.id == .participant(1) })
         let second = try #require(frame.targets.first { $0.id == .participant(2) })
 
-        let output = try #require(Self.firstFrame(source, clock: clock))
+        let output = try #require(Self.firstFrame(source, clock: clock, after: clock.withLock { $0 } + 0.02))
         #expect(output.texture.width == 320)
         let pixels = try #require(Self.readBack(output.texture, device: device))
         func pixel(_ x: Double, _ y: Double) -> [UInt8] {
@@ -144,7 +149,7 @@ struct StageSourceTests {
         #expect(pixel(1, 1)[3] == 0, "Ngoài ô: trong suốt")
     }
 
-    @Test("Nguồn hình trả về khung rỗng hay chuyển động bị bỏ: không treo, không vỡ", .enabled(if: hasMetal))
+    @Test("Nguồn hình không có khung hay chuyển động bị bỏ: không treo, không vỡ", .enabled(if: hasMetal))
     func survivesMissingFrames() throws {
         let clock = OSAllocatedUnfairLock(initialState: 5.0)
         let source = try StageSource(width: 64, height: 36, frames: { _ in nil }, clock: { clock.withLock { $0 } })
@@ -154,6 +159,6 @@ struct StageSourceTests {
             StageTransition(resting: StageLayoutSolver.solve(state, in: PixelRect(x: 0, y: 0, width: 64, height: 36))))
         #expect(Self.firstFrame(source, clock: clock) != nil)
         source.setTransition(nil)
-        #expect(source.latestFrame() == nil)
+        #expect(Self.firstFrame(source, clock: clock) != nil, "Bỏ chuyển động: vẫn trả khung (trong suốt)")
     }
 }

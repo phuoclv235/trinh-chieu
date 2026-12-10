@@ -37,16 +37,7 @@ import IOSurface
                 feeds.latestFrame(of: ZoomStreamKey(bridge: .main, target: id))
             }
             stage = controller
-            if let source = controller.source {
-                environment.zoomSource.hub.register(source)
-                Task { @MainActor in
-                    while environment.show == nil || environment.content == nil {
-                        try? await Task.sleep(for: .milliseconds(300))
-                        if Task.isCancelled { return }
-                    }
-                    environment.showInputOnBackground(source.id)
-                }
-            }
+            Task { @MainActor in _ = await ZoomStageDemo.present(controller, environment: environment) }
         }
         bridge.join(meeting: number, passcode: parts.count > 1 ? parts[1] : "")
         Task { @MainActor in
@@ -76,6 +67,12 @@ import IOSurface
 
     /// Sân khấu theo phòng: người nói có quán tính, tiêu điểm của phòng thành tiêu điểm của Sân khấu.
     private static func driveStage(_ stage: ZoomStageController, bridge: ZoomBridgeClient) {
+        // Cầu nối đang nối lại (danh sách tạm rỗng) hay chưa vào phòng: giữ nguyên Sân khấu đang hiện, không cho LED
+        // trống rồi hiện lại.
+        switch bridge.status {
+        case .receiving, .needsRecordingPermission: break
+        default: return
+        }
         let speaker = tracker.observe(bridge.roster, now: .seconds(ProcessInfo.processInfo.systemUptime))
         let spotlit = bridge.spotlight.map { StageTileID.participant($0) }
         stage.update { state in

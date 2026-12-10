@@ -115,9 +115,12 @@ public final class StageSource: InputFrameSource, @unchecked Sendable {
         self.style = style
         self.frames = frames
         self.clock = clock
+        // Lõi dựng hình bỏ qua Nguồn vào chưa từng có khung lúc dựng cảnh và không hỏi lại tới lần đổi cảnh sau: dựng
+        // ngay một khung trong suốt để Sân khấu luôn có khung, kể cả khi lên màn trước lúc có người dự.
+        _ = latestFrame()
     }
 
-    /// Chuyển động mới (lần giải bố cục mới); `nil` là Sân khấu trống (nguồn không có hình, lớp dưới lộ ra).
+    /// Chuyển động mới (lần giải bố cục mới); `nil` là Sân khấu trống (khung trong suốt, lớp dưới lộ ra).
     public func setTransition(_ transition: StageTransition?) {
         state.withLock { $0.transition = transition }
     }
@@ -133,8 +136,8 @@ public final class StageSource: InputFrameSource, @unchecked Sendable {
 
     public func latestFrame() -> InputFrame? {
         let time = clock()
-        let plan = state.withLock { state -> (index: Int, transition: StageTransition)? in
-            guard let transition = state.transition else { return nil }
+        let plan = state.withLock { state -> (index: Int, transition: StageTransition?)? in
+            let transition = state.transition
             guard time - state.lastSubmit >= Self.minimumInterval, state.inFlight.count < 2 else { return nil }
             guard
                 let index = (0..<textures.count).first(where: { $0 != state.completed && !state.inFlight.contains($0) })
@@ -147,13 +150,13 @@ public final class StageSource: InputFrameSource, @unchecked Sendable {
             submit(index: plan.index, transition: plan.transition, at: time + Self.lookAhead)
         }
         return state.withLock { state -> InputFrame? in
-            guard state.transition != nil, let completed = state.completed else { return nil }
+            guard let completed = state.completed else { return nil }
             return InputFrame(texture: textures[completed], timestamp: state.completedTime, retain: nil)
         }
     }
 
-    private func submit(index: Int, transition: StageTransition, at time: CFTimeInterval) {
-        let visuals = transition.sample(at: .seconds(time))
+    private func submit(index: Int, transition: StageTransition?, at time: CFTimeInterval) {
+        let visuals = transition?.sample(at: .seconds(time)) ?? []
         var images: [StageTileID: InputFrame] = [:]
         for visual in visuals where images[visual.id] == nil {
             if let frame = frames(visual.id) { images[visual.id] = frame }
