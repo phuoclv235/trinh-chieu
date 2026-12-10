@@ -269,6 +269,11 @@ public final class RenderEngine {
         videoPool.setAudioOutputDevice(uniqueID)
     }
 
+    /// Tắt tiếng mọi video khi thiết bị phát đã chọn đang vắng (TR.6 PR 2): không để tiếng rơi về loa máy.
+    public func setAudioSilenced(_ silenced: Bool) {
+        videoPool.setAudioSilenced(silenced)
+    }
+
     /// Vẽ số thứ tự lớn lên giữa từng màn trong `duration` giây (cho Cài đặt chọn màn).
     public func identifyScreens(_ screens: [NSScreen], duration: TimeInterval) {
         for window in identifyWindows {

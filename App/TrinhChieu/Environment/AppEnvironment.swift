@@ -89,6 +89,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let mediaThumbnails = MediaThumbnails()
     /// Bộ phát lớp Âm thanh (T1.18).
     let audioPlayer = AudioLayerPlayer()
+    /// Nghe cắm, rút thiết bị âm thanh (TR.6 PR 2).
+    @ObservationIgnored let deviceWatcher = DeviceWatcher()
+    /// Giữ vai thiết bị âm thanh đã chọn: vắng thì im lặng, có lại thì gắn lại (TR.6 PR 2).
+    @ObservationIgnored let audioOutputGuard = AudioOutputGuard()
     /// Chương trình buổi nhóm đang mở ở chế độ Trực tiếp.
     let planEditing = PlanEditing()
     /// Bộ trình chiếu đang mở ở chế độ Soạn thảo (T1.9).
@@ -144,6 +148,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             engine.setAudioOutputDevice(settings.value.audioOutputDeviceID)
             audioPlayer.setDevice(settings.value.audioOutputDeviceID)
             self.engine = engine
+            watchAudioDevice()
             listen(to: engine)
             virtualCamera.start(engine: engine)
             zoomSend.start(engine: engine, meeting: zoomMeeting)
@@ -383,6 +388,45 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         settings.value.audioOutputDeviceID = uniqueID
         engine?.setAudioOutputDevice(uniqueID)
         audioPlayer.setDevice(uniqueID)
+        // Trước khi lõi dựng hình chạy thì `watchAudioDevice` sẽ kiểm; kiểm sớm hơn làm bộ giữ nhớ trạng thái mà chưa
+        // có ai nhận báo.
+        if engine != nil { audioOutputGuard.evaluate(wanted: uniqueID) }
+    }
+
+    // MARK: - Thiết bị âm thanh (TR.6 PR 2)
+
+    /// Bắt đầu nghe cắm, rút thiết bị âm thanh và kiểm ngay thiết bị đã chọn (máy mở khi Wing chưa cắm).
+    private func watchAudioDevice() {
+        audioOutputGuard.onLost = { [weak self] uid in self?.audioDeviceLost(uid) }
+        audioOutputGuard.onRegained = { [weak self] uid in self?.audioDeviceRegained(uid) }
+        deviceWatcher.onAudioDevicesChanged = { [weak self] in
+            guard let self else { return }
+            audioOutputGuard.evaluate(wanted: settings.value.audioOutputDeviceID)
+        }
+        deviceWatcher.start()
+        audioOutputGuard.evaluate(wanted: settings.value.audioOutputDeviceID)
+    }
+
+    /// Thiết bị đã chọn vắng: tắt tiếng video, tạm dừng lớp Âm thanh (bấm Phát tiếp khi muốn), cảnh báo nhẹ. Không tự
+    /// chuyển sang loa máy; các lớp hình và phím điều khiển chạy như thường.
+    private func audioDeviceLost(_ uniqueID: String) {
+        engine?.setAudioSilenced(true)
+        audioPlayer.setSilenced(true)
+        if let audio = show?.state.audio, !audio.isPaused {
+            show?.send(.setAudioPaused(true))
+        }
+        warnings.audioDeviceMissing = audioOutputGuard.displayName(of: uniqueID)
+        logger.warning("Thiết bị âm thanh đã chọn vắng, giữ im lặng")
+    }
+
+    /// Thiết bị có lại (hoặc bạn chọn thiết bị khác): gắn lại đúng thiết bị khi còn tắt tiếng, rồi mở tiếng.
+    private func audioDeviceRegained(_ uniqueID: String?) {
+        engine?.setAudioOutputDevice(uniqueID)
+        audioPlayer.setDevice(uniqueID)
+        engine?.setAudioSilenced(false)
+        audioPlayer.setSilenced(false)
+        warnings.audioDeviceMissing = nil
+        logger.info("Thiết bị âm thanh đã có lại, mở tiếng")
     }
 
     /// Hệ thống chỉ có giao diện tối (Phuoc chốt 2026-11-28), không theo chế độ sáng của macOS.

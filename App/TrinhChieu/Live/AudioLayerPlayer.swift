@@ -26,6 +26,8 @@ import os
     private var fading: [Deck] = []
     private var deviceID: String?
     private var isMuted = false
+    /// Thiết bị phát đã chọn đang vắng (TR.6 PR 2): tắt tiếng, không để tiếng rơi về loa máy.
+    private var isSilenced = false
     private var timer: Timer?
     /// Trạng thái đã nhận lần cuối, để biết tua, tạm dừng hay mờ dần.
     private var lastState: AudioLayerState?
@@ -64,6 +66,10 @@ import os
     func setDevice(_ uniqueID: String?) {
         deviceID = uniqueID
         for deck in [current].compactMap({ $0 }) + fading {
+            if isSilenced, uniqueID != nil, deck.player.audioOutputDeviceUniqueID == uniqueID {
+                // Thiết bị vừa cắm lại: đặt lại để AVFoundation dựng lại đường tiếng (đang tắt tiếng, không lọt ra loa máy).
+                deck.player.audioOutputDeviceUniqueID = nil
+            }
             deck.player.audioOutputDeviceUniqueID = uniqueID
         }
     }
@@ -72,8 +78,19 @@ import os
     func setMuted(_ muted: Bool) {
         guard muted != isMuted else { return }
         isMuted = muted
+        applyMute()
+    }
+
+    /// Thiết bị phát đã chọn vắng hoặc có lại (TR.6 PR 2).
+    func setSilenced(_ silenced: Bool) {
+        guard silenced != isSilenced else { return }
+        isSilenced = silenced
+        applyMute()
+    }
+
+    private func applyMute() {
         for deck in [current].compactMap({ $0 }) + fading {
-            deck.player.isMuted = muted
+            deck.player.isMuted = isMuted || isSilenced
         }
     }
 
@@ -81,7 +98,9 @@ import os
 
     private func start(_ audio: AudioLayerState, fadeIn: Double, now: Date) {
         let playbackID = audio.playbackID
-        guard let url = url(audio.mediaID), FileManager.default.fileExists(atPath: url.path) else {
+        // Không hỏi đĩa trên luồng chính (ổ NAS treo làm khựng màn điều khiển): tệp thiếu thì `AVPlayerItem` báo hỏng
+        // ở nền, hoặc quá `openDeadline`.
+        guard let url = url(audio.mediaID) else {
             logger.error("Thiếu tệp âm thanh \(audio.mediaID.rawValue, privacy: .public)")
             fail(audio.mediaID, playbackID: playbackID)
             return
@@ -90,7 +109,7 @@ import os
         let player = AVPlayer(playerItem: item)
         player.automaticallyWaitsToMinimizeStalling = false
         player.audioOutputDeviceUniqueID = deviceID
-        player.isMuted = isMuted
+        player.isMuted = isMuted || isSilenced
         let deck = Deck(playbackID: playbackID, mediaID: audio.mediaID, player: player)
         deck.volume = fadeIn > 0 ? 0 : 1
         if fadeIn > 0 {

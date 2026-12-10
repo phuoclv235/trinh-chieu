@@ -22,6 +22,8 @@ struct AppWarning: Identifiable, Equatable {
         case scriptureQuotes
         /// Sự cố đứng hình, thoát không sạch (TR.4): lần chạy trước, hoặc vừa hết đứng.
         case diagnostics
+        /// Thiết bị âm thanh đã chọn bị rút (TR.6 PR 2): Hệ thống giữ im lặng.
+        case audioDeviceMissing
     }
 
     enum Remedy: Equatable {
@@ -35,6 +37,8 @@ struct AppWarning: Identifiable, Equatable {
         case chooseZoomWindow
         /// "Mở thư mục chẩn đoán" (TR.4).
         case openDiagnostics(URL)
+        /// "Chọn thiết bị âm thanh": mở Cài đặt > Âm thanh để phát tạm qua thiết bị khác.
+        case chooseAudioDevice
     }
 
     let id: Source
@@ -59,6 +63,8 @@ struct AppWarning: Identifiable, Equatable {
     func reportDiagnostic(_ message: String, folder: URL) {
         diagnosticNotice = (message, folder)
     }
+    /// Tên thiết bị âm thanh đã chọn đang bị rút (TR.6 PR 2); `nil` là thiết bị đang cắm hoặc theo hệ thống.
+    var audioDeviceMissing: String?
 
     func audioFailed(_ id: MediaID) {
         audioFailures.removeAll { $0 == id }
@@ -96,6 +102,13 @@ struct AppWarning: Identifiable, Equatable {
                 AppWarning(
                     id: .zoomLost, message: String(localized: "Lost the picture from Zoom; holding the last frame."),
                     remedy: .chooseZoomWindow))
+        }
+        if let device = audioDeviceMissing {
+            let format = String(
+                localized: "Audio device \"%@\" is disconnected; staying silent instead of the Mac speakers.")
+            result.append(
+                AppWarning(
+                    id: .audioDeviceMissing, message: String(format: format, device), remedy: .chooseAudioDevice))
         }
         for assignment in outputs.missing {
             let source = Source.outputMissing(assignment.displayUUID)
@@ -183,6 +196,8 @@ struct AppWarning: Identifiable, Equatable {
             scriptureQuoteProblem = nil
         case .diagnostics:
             diagnosticNotice = nil
+        case .audioDeviceMissing:
+            audioDeviceMissing = nil
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:
             dismissedOutputs.insert(warning.id)
         }
