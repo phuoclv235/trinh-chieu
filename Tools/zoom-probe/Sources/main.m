@@ -315,6 +315,14 @@ static BOOL ReadTimeBar(const uint8_t *y, int width, int height, uint32_t *ms) {
             PLog(@"Âm lượng loa SDK %d: %@ (trước %.0f)", value, ErrName([as setAudioDeviceVolume:NO Volume:value]), [as getAudioDeviceVolume:NO]);
             continue;
         }
+        if ([cmd isEqualToString:@"setres"] && w.count > 2) {
+            // "setres HD 720": đổi cỡ những luồng có tên chứa chữ này (đo trộn cỡ trong một tiến trình).
+            int r = [w[2] intValue];
+            ZoomSDKResolution zr = r >= 1080 ? ZoomSDKResolution_1080P : r >= 720 ? ZoomSDKResolution_720P : r >= 360 ? ZoomSDKResolution_360P : r >= 180 ? ZoomSDKResolution_180P : ZoomSDKResolution_90P;
+            for (PSubscription *sub in _subs.allValues)
+                if ([sub.key containsString:w[1]]) PLog(@"setResolution %@ %d: %@", sub.key, r, ErrName([sub.renderer setResolution:zr]));
+            continue;
+        }
         if ([cmd isEqualToString:@"defres"]) { _overrides[@"res"] = @(value); continue; }
         if ([cmd isEqualToString:@"page"]) { _pageMs = PNowMs(); PLog(@"Lướt sang trang %d", value); }
         if ([cmd isEqualToString:@"stopIncomingAudio"]) {

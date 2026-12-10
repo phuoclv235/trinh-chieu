@@ -70,7 +70,45 @@
 
 ### 4.3. Việc còn treo, không chặn TZ.6
 
-- Thử tổ hợp trộn cỡ trong một tiến trình (TZ.6).
+- ~~Thử tổ hợp trộn cỡ trong một tiến trình (TZ.6).~~ Đã đo 2026-12-10, xem mục 5.
 - Notarize bản có SDK qua CI (TZ.7).
 - Loa ảo: **Phuoc chọn BlackHole** và đã cài (2026-12-09). Cầu nối Zoom chọn "BlackHole 2ch" làm loa của SDK; thiếu thiết bị này thì cảnh báo nhẹ ở màn điều khiển, không phát ra loa thật.
 - Thứ tự lưới của chủ phòng (`onHostVideoOrderUpdated`) chưa thử.
+
+## 5. Buổi đo ngắn trước TZ.7 (2026-12-10)
+
+Phòng thử thứ hai của Phuoc (921 7281 6505), 24 người dự ảo gửi 640×480, một người dự ảo "Ảo HD" gửi 1280×720 (HD đã bật), một tiến trình nhận. Công cụ thêm lệnh `setres <tên> <cỡ>` (đổi cỡ trên bộ nhận đang có), `defres`, `page`, `reuse` và dòng "Khung đầu" (thời gian từ lúc đăng ký đến khung hình đầu tiên).
+
+### 5.1. Trộn cỡ trong một tiến trình
+
+| Thử | Kết quả |
+| --- | --- |
+| 25 luồng 90p | Đạt cả 25 (12 khung/giây). Sức chứa 90p ít nhất 25 |
+| Từ 25 luồng 90p, nâng tất cả lên 180p bằng `setResolution` | 10 luồng lên 180p, 15 luồng bị `WrongUsage` và **vẫn chạy 90p** (không mất hình) |
+| Thêm nâng 1 luồng lên 720p | Đạt: **1 × 720p + 9 × 180p + 15 × 90p = 25 luồng** trong một tiến trình |
+| Nâng luồng thứ hai lên 720p | Đạt (2 × 720p + 9 × 180p + 14 × 90p). Luồng thứ ba: `WrongUsage` |
+| Hạ hết về 90p rồi xin 3 × 720p và 3 × 360p | 2 × 720p đạt, cái thứ ba bị từ chối; 2 × 360p đạt, cái thứ ba bị từ chối (cùng 21 × 90p) |
+| Chỉ giữ 4 luồng, xin cả 4 lên 720p | Vẫn chỉ 2 luồng 720p; 2 luồng còn lại bị từ chối và giữ cỡ cũ |
+
+Kết luận cho `ZoomStreamBudget` (TZ.6):
+
+1. **720p có trần riêng là 2 luồng mỗi tiến trình**, kể cả khi tiến trình gần như trống. Con số "khoảng 3" ở câu 2 là do tính cả chủ phòng không bật hình.
+2. 720p **không ăn nhiều ngân sách chung**: thêm 2 luồng 720p vào 9 × 180p + 15 × 90p vẫn vừa. Mô hình cộng tuyến tính với 720p = 1/3 ngân sách là sai. Nên coi 720p là một trần riêng (2), còn 360p, 180p, 90p dùng chung một ngân sách.
+3. Ngân sách chung đo được (các tổ hợp đạt): 5 × 360p; 17 × 180p; 25 × 90p trở lên; 10 × 180p + 15 × 90p; 2 × 360p + 21 × 90p. Bị từ chối: 11 × 180p + 14 × 90p; 3 × 360p + 20 × 90p. Gần đúng với chi phí 360p = 1/5, 180p = 1/17, 90p = 1/38 ngân sách (sai lệch nằm trong một luồng).
+4. **Đổi cỡ bằng `setResolution` trên bộ nhận đang có**: hạ cỡ luôn được và giải phóng ngân sách ngay; nâng cỡ có thể bị `WrongUsage`, khi đó luồng **giữ cỡ cũ, không mất hình**. Bộ lập kế hoạch nên đổi cỡ bằng `setResolution` thay vì huỷ rồi đăng ký lại, và nâng cỡ theo thứ tự ưu tiên rồi dừng ở lần bị từ chối đầu tiên.
+5. CPU tiến trình nhận với 25 luồng (gồm 1 luồng 720p, đã đổi sang BGRA) 14 đến 21% một nhân, RAM khoảng 300 MB.
+
+### 5.2. Lướt trang và đổi người
+
+| Thử | Kết quả |
+| --- | --- |
+| Người dự mới vào phòng, đăng ký luồng của họ | Khung đầu sau 0,5 đến 0,8 giây |
+| Lướt trang 12 ô 180p, huỷ bộ nhận cũ rồi tạo bộ nhận mới | Không có `WrongUsage`; **cả 12 ô có khung đầu sau 0,13 đến 0,15 giây** |
+| Lướt trang 12 ô, đổi người trên cùng bộ nhận (`unSubscribe` rồi `subscribe` người khác) | Cả hai lệnh chạy dưới 1 ms; cả 12 ô có khung đầu sau 0,12 đến 0,27 giây |
+| Lướt trang 13 ô 180p (cỡ của Lưới 1 khi có ba Cầu nối), huỷ rồi tạo | Cả 13 ô có khung đầu sau 0,13 đến 0,21 giây |
+
+Kết luận: **lướt trang gần như tức thì** (dưới 0,3 giây), không cần hiện ảnh đại diện chờ lâu như dự kiến ở `TZ.10-san-khau-zoom.md` mục 8.3. Hai cách đổi người nhanh như nhau. Nên dùng cách đổi trên cùng bộ nhận vì không tạo, huỷ đối tượng và không vướng `WrongUsage` khi huỷ chưa xong (TZ.5 từng gặp khi huỷ rồi đăng ký lại ngay cùng một người). Hiệu ứng trôi trang 0,5 giây che được thời gian chờ này.
+
+### 5.3. Còn chưa đo
+
+- Thứ tự lưới của chủ phòng (`onHostVideoOrderUpdated`): cần chủ phòng bật "Follow host's video order" và kéo đổi chỗ. Để lại cho buổi thử TZ.7.
