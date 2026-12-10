@@ -106,11 +106,18 @@ echo "$SPARKLE_SHA256  $work/sparkle.tar.xz" | shasum -a 256 -c - >/dev/null
 mkdir -p "$work/sparkle"
 tar -xJf "$work/sparkle.tar.xz" -C "$work/sparkle" ./bin/generate_keys
 # Có khoá trong Keychain rồi thì dùng lại (không tạo khoá mới, để các bản đã cài vẫn nhận bản sau).
+# generate_keys -p in lỗi "No existing signing key found!" ra stdout khi chưa có khoá, nên chỉ nhận chuỗi đúng dạng khoá
+# công khai EdDSA (base64, 44 ký tự).
+sparkle_key_pattern='^[A-Za-z0-9+/]{43}=$'
 public_key="$("$work/sparkle/bin/generate_keys" -p 2>/dev/null || true)"
-if [[ -z "$public_key" ]]; then
+if [[ ! "$public_key" =~ $sparkle_key_pattern ]]; then
   echo "Tạo khoá mới (macOS có thể hỏi quyền Keychain: bấm Cho phép)."
   "$work/sparkle/bin/generate_keys" >/dev/null
   public_key="$("$work/sparkle/bin/generate_keys" -p)"
+  if [[ ! "$public_key" =~ $sparkle_key_pattern ]]; then
+    echo "Không tạo được khoá Sparkle: $public_key" >&2
+    exit 1
+  fi
 fi
 "$work/sparkle/bin/generate_keys" -x "$work/sparkle-private"
 
