@@ -56,7 +56,7 @@ struct AudioSettingsTab: View {
                 }
                 SettingsRow(
                     title: "Kênh",
-                    detail: "Thiết bị nhiều kênh: chọn cặp kênh về bàn trộn (ví dụ Wing USB 5–6).",
+                    detail: "Cặp kênh về bàn trộn (ví dụ Wing USB 27–28); gửi và về được cùng số.",
                     showsDivider: false
                 ) {
                     Picker(selection: zoomChannel) {
@@ -93,7 +93,7 @@ struct AudioSettingsTab: View {
                 }
                 SettingsRow(
                     title: "Kênh",
-                    detail: "Cặp kênh mang tiếng hội trường (ví dụ Wing USB 7–8); hai kênh được trộn về một.",
+                    detail: "Cặp kênh mang tiếng hội trường (ví dụ Wing USB 25–26); hai kênh được trộn về một.",
                     showsDivider: false
                 ) {
                     Picker(selection: sendChannel) {
@@ -125,8 +125,10 @@ struct AudioSettingsTab: View {
             get: { sendRoute.deviceUID },
             set: { uid in
                 inputs = AudioDevices.inputs()
-                sendRoute = (uid, 0)
-                environment.zoomSend.audioCapture.setRoute(deviceUID: uid, firstChannel: 0)
+                // Giữ cặp kênh đã chọn khi đổi thiết bị (Phuoc 2026-12-11, đang live): thiết bị mới ít kênh hơn
+                // thì bộ thu tự lùi về kênh 1–2, không phải chọn lại kênh mỗi lần cắm lại hay đổi thiết bị.
+                sendRoute = (uid, sendRoute.firstChannel)
+                environment.zoomSend.audioCapture.setRoute(deviceUID: uid, firstChannel: sendRoute.firstChannel)
                 environment.zoomSend.update()
             }
         )
@@ -159,8 +161,9 @@ struct AudioSettingsTab: View {
             get: { zoomRoute.deviceUID },
             set: { uid in
                 devices = AudioDevices.outputs()
-                zoomRoute = (uid, 0)
-                environment.zoomAudio.setRoute(deviceUID: uid, firstChannel: 0)
+                // Giữ cặp kênh đã chọn khi đổi thiết bị; thiết bị ít kênh hơn thì bộ phát tự lùi về kênh 1–2.
+                zoomRoute = (uid, zoomRoute.firstChannel)
+                environment.zoomAudio.setRoute(deviceUID: uid, firstChannel: zoomRoute.firstChannel)
             }
         )
     }
