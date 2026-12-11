@@ -49,9 +49,13 @@
     // Bật dần chế độ tiếng gốc, mỗi bước đo 15 giây (chỉ đụng trên _micQueueThread): 0 đo nền, 1 đang thử âm thanh gốc,
     // 2 đang thử nhạc chất lượng cao, 3 xong.
     int _soundPhase;
-    BOOL _soundBaselineOK;
     double _soundPhaseAt;
     uint64_t _soundSentAt, _soundPushedAt;
+    // Dò cách gửi SDK nhận đủ (chỉ đụng trên _micQueueThread, trừ _pauseVideo khoá _sendLock): mỗi cách 12 giây.
+    int _micMode;  // 0: 48k một kênh, 1: 48k hai kênh, 2: 16k một kênh, 5: 32k một kênh
+    double _probeRatio[6];
+    BOOL _pauseVideo;
+    id _activity;
     ZoomSDKError _micLastError;
     dispatch_source_t _micTimer;  // chỉ đụng trên luồng chính
     dispatch_queue_t _micQueueThread;
@@ -571,9 +575,12 @@
     }
 }
 
-/// Trên `_micQueueThread`, mỗi nhịp: hết 15 giây của bước đang đo thì chấm và sang bước sau.
+/// Dò cách gửi (đo 11/12 trên Mac mini: SDK chỉ nhận đúng 1/4 lượng tiếng 48 kHz một kênh, bất kể cỡ gói, chế độ
+/// tiếng và micro thật). Trên `_micQueueThread`, mỗi nhịp; mỗi cách đo 12 giây rồi ghi tỉ lệ SDK nhận:
+/// 0: 48k một kênh · 1: 48k hai kênh · 2: 16k một kênh · 3: 48k một kênh, tạm ngưng gửi hình · 4: 48k một kênh, giữ
+/// tiến trình không bị macOS hãm · 5: 32k một kênh. Xong thì dùng định dạng được nhận nhiều nhất và bật âm thanh gốc.
 - (void)stepSoundMode:(double)now {
-    if (_soundPhase >= 3) return;
+    if (_soundPhase >= 6) return;
     os_unfair_lock_lock(&_sendLock);
     uint64_t sent = _sentAudio * kMicPacket, pushed = _micPushed;
     os_unfair_lock_unlock(&_sendLock);
@@ -583,33 +590,40 @@
         _soundPushedAt = pushed;
         return;
     }
-    if (now - _soundPhaseAt < 15) return;
+    if (now - _soundPhaseAt < 12) return;
     uint64_t pushedDelta = pushed - _soundPushedAt, sentDelta = sent - _soundSentAt;
     _soundPhaseAt = now;
     _soundSentAt = sent;
     _soundPushedAt = pushed;
-    // Hệ thống chưa đưa đủ tiếng (dưới 10 giây trong 15 giây): chưa chấm được, đo lại.
-    if (pushedDelta < kMicPacket * 1000) return;
-    double ratio = (double)sentDelta / (double)pushedDelta;
-    BOOL ok = ratio >= 0.85;
+    // Hệ thống chưa đưa đủ tiếng (dưới 8 giây trong 12 giây): chưa chấm được, đo lại.
+    if (pushedDelta < kMicPacket * 800) return;
     int phase = _soundPhase;
-    NSLog(@"Cầu nối Zoom: bước tiếng %d, SDK nhận %.0f%% lượng tiếng", phase, ratio * 100);
-    if (phase == 0) {
-        _soundBaselineOK = ok;
-        _soundPhase = 1;
-        dispatch_async(dispatch_get_main_queue(), ^{ [self setSoundStep:1 on:YES]; });
-    } else if (phase == 1) {
-        if (_soundBaselineOK && !ok) {
-            _soundPhase = 3;
-            dispatch_async(dispatch_get_main_queue(), ^{ [self setSoundStep:1 on:NO]; });
-        } else {
-            _soundPhase = 2;
-            dispatch_async(dispatch_get_main_queue(), ^{ [self setSoundStep:2 on:YES]; });
-        }
-    } else {
-        _soundPhase = 3;
-        if (_soundBaselineOK && !ok) dispatch_async(dispatch_get_main_queue(), ^{ [self setSoundStep:2 on:NO]; });
+    double ratio = (double)sentDelta / (double)pushedDelta;
+    _probeRatio[phase] = ratio;
+    static NSString *const names[] = {@"48k một kênh", @"48k hai kênh", @"16k một kênh", @"48k một kênh, ngưng hình",
+        @"48k một kênh, không hãm tiến trình", @"32k một kênh"};
+    NSLog(@"Cầu nối Zoom: dò tiếng %d (%@): SDK nhận %.0f%%", phase, names[phase], ratio * 100);
+    _soundPhase = ++phase;
+    BOOL pause = phase == 3;
+    os_unfair_lock_lock(&_sendLock);
+    _pauseVideo = pause;
+    os_unfair_lock_unlock(&_sendLock);
+    if (phase == 4 && !_activity) {
+        _activity = [NSProcessInfo.processInfo
+            beginActivityWithOptions:NSActivityUserInitiated | NSActivityLatencyCritical
+                              reason:@"Gửi tiếng và hình lên Zoom"];
     }
+    if (phase < 6) {
+        _micMode = phase == 1 ? 1 : phase == 2 ? 2 : phase == 5 ? 5 : 0;
+        return;
+    }
+    int best = 0;
+    for (int mode = 1; mode < 6; mode++) {
+        if ((mode == 1 || mode == 2 || mode == 5) && _probeRatio[mode] > _probeRatio[best] + 0.1) best = mode;
+    }
+    _micMode = best;
+    NSLog(@"Cầu nối Zoom: dò tiếng xong, dùng cách %d (%@)", best, names[best]);
+    dispatch_async(dispatch_get_main_queue(), ^{ [self setSoundStep:1 on:YES]; });
 }
 
 - (void)resetAudioSending {
@@ -617,11 +631,13 @@
     [self stopMicTimer];
     _soundPhase = 0;
     _soundPhaseAt = 0;
+    _micMode = 0;
     os_unfair_lock_lock(&_sendLock);
     _micSender = nil;
     _micSending = NO;
     _micQueue.length = 0;
     _micPrimed = NO;
+    _pauseVideo = NO;
     os_unfair_lock_unlock(&_sendLock);
     [self emit:@{@"ev": @"sendAudio", @"state": @"off"}];
 }
@@ -731,7 +747,7 @@ static const NSUInteger kMicPrime = kMicPacket * 4;
     if (!_micPrimed && _micQueue.length >= kMicPrime) _micPrimed = YES;
     if (_micPrimed && _micQueue.length >= kMicPacket) {
         length = MIN(_micQueue.length, (NSUInteger)kMicMaxSend);
-        length -= length % 2;
+        length -= length % kMicPacket;
         memcpy(chunk, _micQueue.bytes, length);
     } else if (_micPrimed) {
         // Hết đệm: chờ đầy lại 40 ms rồi mới nhả tiếp (thay vì nhả lắt nhắt từng gói).
@@ -740,8 +756,33 @@ static const NSUInteger kMicPrime = kMicPacket * 4;
     }
     os_unfair_lock_unlock(&_sendLock);
     if (!sender || length == 0) return;
-    ZoomSDKError e = [sender send:chunk dataLength:(unsigned int)length sampleRate:48000
-                          channel:ZoomSDKAudioChannel_Mono];
+    // Đổi sang định dạng đang dò (nguồn luôn là 48 kHz một kênh, 16 bit).
+    static int16_t out[kMicMaxSend];  // đủ cho hai kênh
+    const int16_t *in = (const int16_t *)chunk;
+    NSUInteger frames = length / 2, outBytes = length;
+    const char *payload = chunk;
+    int rate = 48000;
+    ZoomSDKAudioChannel channel = ZoomSDKAudioChannel_Mono;
+    if (_micMode == 1) {
+        for (NSUInteger i = 0; i < frames; i++) out[2 * i] = out[2 * i + 1] = in[i];
+        payload = (const char *)out;
+        outBytes = length * 2;
+        channel = ZoomSDKAudioChannel_Stereo;
+    } else if (_micMode == 2) {
+        for (NSUInteger i = 0; i < frames / 3; i++) out[i] = (int16_t)((in[3 * i] + in[3 * i + 1] + in[3 * i + 2]) / 3);
+        payload = (const char *)out;
+        outBytes = length / 3;
+        rate = 16000;
+    } else if (_micMode == 5) {
+        for (NSUInteger i = 0; i < frames / 3; i++) {
+            out[2 * i] = in[3 * i];
+            out[2 * i + 1] = (int16_t)((in[3 * i + 1] + in[3 * i + 2]) / 2);
+        }
+        payload = (const char *)out;
+        outBytes = length * 2 / 3;
+        rate = 32000;
+    }
+    ZoomSDKError e = [sender send:(char *)payload dataLength:(unsigned int)outBytes sampleRate:rate channel:channel];
     os_unfair_lock_lock(&_sendLock);
     if (e == ZoomSDKError_TooFrequentCall) {
         _micBusy++;  // giữ phần chờ, lần sau gửi
@@ -864,7 +905,7 @@ static const NSUInteger kMicPrime = kMicPacket * 4;
 
 - (void)pushFrame:(IOSurface *)surface {
     os_unfair_lock_lock(&_sendLock);
-    BOOL ready = _sendingVideo && _videoSender && !_frameBusy && _sendWidth > 0 && _sendHeight > 0;
+    BOOL ready = _sendingVideo && _videoSender && !_frameBusy && !_pauseVideo && _sendWidth > 0 && _sendHeight > 0;
     if (ready) _frameBusy = YES;
     _framesIn++;
     if (_sendingVideo && _frameBusy && !ready) _framesBusy++;
