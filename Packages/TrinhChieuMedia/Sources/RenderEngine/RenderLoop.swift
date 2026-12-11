@@ -63,7 +63,7 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
             cache: cache,
             blocking: false,
             video: video,
-            consumer: VideoConsumer(role: role, audible: audible),
+            consumer: VideoConsumer(role: role, audible: audible, isPreview: !onDemand),
             inputs: inputs
         )
         self.mailbox = mailbox
