@@ -27,6 +27,8 @@ final class ZoomAudioCapture: @unchecked Sendable {
     /// Lúc gắn gần nhất: đổi cấu hình ngay sau khi gắn là do chính việc chọn thiết bị, không gắn lại (tránh vòng lặp).
     private var attachedAt = Date.distantPast
     private var restartPending = false
+    /// Số lần gắn lại liền nhau do bộ thu tự dừng ngay sau khi mở.
+    private var quickRestarts = 0
     /// Mức đỉnh từ lần ghi trước (0…1) và lúc ghi: mỗi phút ghi một dòng để biết đang gửi tiếng thật hay im lặng
     /// (quyền Micrô bị từ chối, bus trên bàn trộn trống) mà không cần nghe trong phòng Zoom.
     private var levelPeak: Float = 0
@@ -65,6 +67,7 @@ final class ZoomAudioCapture: @unchecked Sendable {
         }
         wantsRunning = true
         self.sink = sink
+        quickRestarts = 0
         lock.unlock()
         if devicesListener == nil {
             let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.devicesChanged() }
@@ -175,11 +178,13 @@ final class ZoomAudioCapture: @unchecked Sendable {
         }
     }
 
-    /// Đổi cấu hình (đổi tần số, thiết bị ngủ dậy): gắn lại một lần sau 1 giây; bỏ qua tin ngay sau khi gắn.
+    /// Đổi cấu hình (đổi tần số, thiết bị ngủ dậy): gắn lại một lần sau 1 giây. Tin tới ngay sau khi gắn thường do chính
+    /// việc chọn thiết bị, nhưng AVAudioEngine vẫn tự dừng khi nhận tin đó (đo 11/12: bộ thu chết im ngay lúc vào phòng,
+    /// không gói tiếng nào lên Zoom): khi ấy chỉ gắn lại nếu bộ thu đã dừng thật, tối đa 3 lần liền để không lặp vô hạn.
     private func configurationChanged() {
         lock.lock()
         let recent = Date().timeIntervalSince(attachedAt) < 2
-        let skip = recent || restartPending || !wantsRunning
+        let skip = restartPending || !wantsRunning
         if !skip { restartPending = true }
         lock.unlock()
         guard !skip else { return }
@@ -188,8 +193,13 @@ final class ZoomAudioCapture: @unchecked Sendable {
             self.lock.lock()
             self.restartPending = false
             let running = self.wantsRunning
+            let stopped = self.engine?.isRunning != true
+            if !recent { self.quickRestarts = 0 }
+            let allowed = !recent || (stopped && self.quickRestarts < 3)
+            if recent && allowed { self.quickRestarts += 1 }
             self.lock.unlock()
-            guard running else { return }
+            guard running, allowed else { return }
+            if recent { self.logger.notice("Tiếng gửi lên Zoom: bộ thu tự dừng ngay sau khi mở, mở lại") }
             self.detach()
             self.attach()
         }
