@@ -64,7 +64,7 @@ private func frameProblem(_ frame: StageFrame, _ parameters: StageLayoutParamete
     if Set(ids).count != ids.count {
         return "trùng khung \(ids)"
     }
-    if frame.layout == .grid, frame.targets.count > parameters.maxGridTiles {
+    if frame.layout == .grid, frame.targets.filter({ $0.role == .grid }).count > parameters.maxGridTiles {
         return "lưới \(frame.targets.count) ô"
     }
     for target in frame.targets {
@@ -304,6 +304,69 @@ struct StageLayoutTests {
 
         stage.showGridPage(0)
         #expect(StageLayoutSolver.solve(state(30), in: area).streamDemands().count == 25)
+    }
+
+    @Test("Hàng thẻ tên mặc định: lưới cho người bật camera, hàng thẻ tên ở mép dưới vùng, không xin luồng hình")
+    func nameRow() {
+        let parameters = StageLayoutParameters.standard
+        for area in areas {
+            for count in [3, 5, 13, 30] {
+                var stage = StageState()
+                let people = (1...UInt32(count)).map { person($0, video: $0 % 3 != 0) }
+                stage.update(roster: ZoomRoster(participants: people), speaker: 3)
+                let frame = StageLayoutSolver.solve(stage, in: area, parameters: parameters)
+                #expect(frameProblem(frame, parameters) == nil, "\(count) người trong \(area)")
+                let cards = frame.targets.filter { $0.role == .nameCard }
+                #expect(!cards.isEmpty)
+                #expect(cards.allSatisfy { stage.isCameraOff($0.id) })
+                #expect(frame.targets.filter { $0.role == .grid }.allSatisfy { !stage.isCameraOff($0.id) })
+                let bandTop = area.y + area.height * (1 - parameters.nameRowFraction)
+                #expect(cards.allSatisfy { $0.rect.y >= bandTop - 1e-6 })
+                #expect(frame.targets.filter { $0.role == .grid }.allSatisfy { $0.rect.maxY <= bandTop + 1e-6 })
+                // Người nói tắt camera: thẻ của họ ở trang đang hiện và được nhấn viền.
+                #expect(cards.contains { $0.id == .participant(3) && $0.emphasis == 1 })
+                let demanded = Set(frame.streamDemands().map(\.target))
+                #expect(cards.allSatisfy { !demanded.contains($0.id) })
+            }
+        }
+
+        // Ai cũng tắt camera (hay không ai tắt) thì về Lưới thường.
+        var allOff = StageState()
+        let dark = ZoomRoster(participants: [person(1, video: false), person(2, video: false)])
+        allOff.update(roster: dark, speaker: nil)
+        let area = PixelRect(x: 0, y: 0, width: 1920, height: 900)
+        #expect(StageLayoutSolver.solve(allOff, in: area).targets.allSatisfy { $0.role == .grid })
+        var allOn = StageState()
+        allOn.update(roster: roster(4), speaker: nil)
+        #expect(StageLayoutSolver.solve(allOn, in: area).targets.allSatisfy { $0.role == .grid })
+    }
+
+    @Test("Ẩn người tắt camera thắng hàng thẻ tên: người tắt camera không còn trên Sân khấu")
+    func hideBeatsNameRow() {
+        var stage = StageState(hidesNoVideo: true)
+        stage.update(roster: ZoomRoster(participants: [person(1), person(2, video: false)]), speaker: nil)
+        let frame = StageLayoutSolver.solve(stage, in: PixelRect(x: 0, y: 0, width: 1920, height: 900))
+        #expect(frame.targets.map(\.id) == [.participant(1)])
+    }
+
+    @Test("Trong lưới: Lưới đủ mọi người như cũ; lựa chọn lưu cùng Bố cục sân khấu, tệp cũ đọc thành Hàng dưới")
+    func fullGridOptionAndPreset() throws {
+        let area = PixelRect(x: 0, y: 0, width: 1920, height: 900)
+        var director = StageDirector(area: area)
+        #expect(director.state.rowsNoVideo)
+        director.update(
+            roster: ZoomRoster(participants: [person(1), person(2, video: false), person(3)]), speaker: nil, at: .zero)
+        #expect(director.frame.targets.contains { $0.role == .nameCard })
+        director.perform(.setRowsNoVideo(false), at: .zero)
+        #expect(director.frame.targets.allSatisfy { $0.role == .grid } && director.frame.targets.count == 3)
+
+        let preset = director.state.preset(name: "Đủ mọi người")
+        #expect(!preset.rowsNoVideo)
+        let decoded = try JSONDecoder().decode(StagePreset.self, from: try JSONEncoder().encode(preset))
+        #expect(!decoded.rowsNoVideo)
+        let fresh = try JSONEncoder().encode(StageState().preset(name: "Mặc định"))
+        #expect(!String(decoding: fresh, as: UTF8.self).contains("rowsNoVideo"))
+        #expect(try JSONDecoder().decode(StagePreset.self, from: fresh).rowsNoVideo)
     }
 
     @Test("Con số ngoài khoảng được kẹp lại")

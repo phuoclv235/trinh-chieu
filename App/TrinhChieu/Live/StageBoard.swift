@@ -132,12 +132,21 @@ struct StageBoard: View {
                 Text(verbatim: "Tự theo người nói").font(Typography.control)
             }
             .toggleStyle(.switch).controlSize(.mini)
-            Toggle(
-                isOn: Binding(get: { state.hidesNoVideo }, set: { meeting.performStage(.setHidesNoVideo($0)) })
-            ) {
-                Text(verbatim: "Ẩn người tắt camera").font(Typography.control)
-            }
-            .toggleStyle(.switch).controlSize(.mini)
+            Text(verbatim: "Người tắt camera").font(Typography.control).foregroundStyle(Palette.text2)
+            SegmentedChoice(
+                options: NoVideoPlacement.allCases.map { .init(value: $0, title: $0.title) },
+                selection: Binding(
+                    get: { NoVideoPlacement(state) },
+                    set: { placement in
+                        meeting.performStage(.setHidesNoVideo(placement == .hidden))
+                        if placement != .hidden {
+                            meeting.performStage(.setRowsNoVideo(placement == .row))
+                        }
+                    }),
+                accessibilityTitle: Text(verbatim: "Người tắt camera")
+            )
+            .frame(height: 26)
+            .help(Text(verbatim: "Hàng dưới: lưới chỉ còn người có hình, người tắt camera thành thẻ tên ở mép dưới"))
             Spacer(minLength: 0)
             Button {
                 showsMotion.toggle()
@@ -628,6 +637,29 @@ struct StageMotionPanel: View {
                 accessibilityTitle: Text(verbatim: title)
             )
             .frame(height: 26)
+        }
+    }
+}
+
+/// Người tắt camera ở Lưới (Phuoc 2026-12-11): mặc định thành hàng thẻ tên ở dưới; vẫn chọn được Lưới đủ mọi người.
+private enum NoVideoPlacement: CaseIterable, Hashable {
+    case row
+    case grid
+    case hidden
+
+    init(_ state: StageState) {
+        if state.hidesNoVideo {
+            self = .hidden
+        } else {
+            self = state.rowsNoVideo ? .row : .grid
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .row: "Hàng dưới"
+        case .grid: "Trong lưới"
+        case .hidden: "Ẩn"
         }
     }
 }

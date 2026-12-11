@@ -65,6 +65,10 @@ public struct StageState: Sendable, Equatable {
     public var stripEdge: StageStripEdge
     /// "Ẩn người tắt camera". Không áp cho màn chia sẻ và người đang được tiêu điểm.
     public var hidesNoVideo: Bool
+    /// Hàng thẻ tên người tắt camera (Phuoc 2026-12-11, mặc định): ở Lưới, người bật camera chiếm lưới, người tắt camera
+    /// thành một hàng thẻ tên mỏng ở mép dưới vùng xem chính (không lấy luồng hình). Tắt đi ("Trong lưới") thì Lưới đủ
+    /// mọi người như cũ. "Ẩn người tắt camera" bật thì họ bị ẩn hẳn.
+    public var rowsNoVideo: Bool
     /// "Tự theo người nói": ở bố cục Tiêu điểm và Tiêu điểm kèm dải, người nói (đã có quán tính của
     /// ``ActiveSpeakerTracker``) tự thành người được tiêu điểm.
     public var followsSpeaker: Bool
@@ -98,11 +102,12 @@ public struct StageState: Sendable, Equatable {
 
     public init(
         layout: StageLayoutKind = .grid, stripEdge: StageStripEdge = .bottom, hidesNoVideo: Bool = false,
-        followsSpeaker: Bool = false, pullsSpeakerIntoView: Bool = true
+        followsSpeaker: Bool = false, pullsSpeakerIntoView: Bool = true, rowsNoVideo: Bool = true
     ) {
         self.layout = layout
         self.stripEdge = stripEdge
         self.hidesNoVideo = hidesNoVideo
+        self.rowsNoVideo = rowsNoVideo
         self.followsSpeaker = followsSpeaker
         self.pullsSpeakerIntoView = pullsSpeakerIntoView
         order = []
@@ -375,6 +380,7 @@ public struct StageState: Sendable, Equatable {
         layout = preset.layout
         stripEdge = preset.stripEdge
         hidesNoVideo = preset.hidesNoVideo
+        rowsNoVideo = preset.rowsNoVideo
         followsSpeaker = preset.followsSpeaker
         displayNames = preset.displayNames
         gridPage = 0
@@ -413,6 +419,14 @@ public struct StageState: Sendable, Equatable {
 
     public mutating func showStripPage(_ page: Int) {
         stripPage = max(0, page)
+    }
+
+    /// Người dự đang tắt camera (màn chia sẻ không tính).
+    public func isCameraOff(_ id: StageTileID) -> Bool {
+        guard let member = members[id] else {
+            return false
+        }
+        return !member.hasVideo && !isShare(id)
     }
 
     private func isShare(_ id: StageTileID) -> Bool {

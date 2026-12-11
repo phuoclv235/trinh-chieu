@@ -20,6 +20,9 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
     /// Người được tiêu điểm, theo thứ tự chọn (tối đa ``StageState/maxSideBySide``).
     public var spotlit: [String]
     public var hidesNoVideo: Bool
+    /// Hàng thẻ tên người tắt camera ở Lưới (``StageState/rowsNoVideo``). Thiếu trong tệp là bật (mặc định); chỉ ghi
+    /// khi tắt ("Trong lưới").
+    public var rowsNoVideo: Bool
     public var followsSpeaker: Bool
     /// Tên hiện người trực đặt, theo tên Zoom (``StageState/displayNames``).
     public var displayNames: [String: String]
@@ -29,7 +32,8 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
     public init(
         id: UUID = UUID(), name: String, layout: StageLayoutKind = .grid, stripEdge: StageStripEdge = .bottom,
         order: [String] = [], hidden: [String] = [], spotlit: [String] = [], hidesNoVideo: Bool = false,
-        followsSpeaker: Bool = false, displayNames: [String: String] = [:], motion: StageMotion? = nil
+        followsSpeaker: Bool = false, displayNames: [String: String] = [:], motion: StageMotion? = nil,
+        rowsNoVideo: Bool = true
     ) {
         self.id = id
         self.name = Self.normalizedName(name) ?? "Bố cục sân khấu"
@@ -39,6 +43,7 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
         self.hidden = Self.cleaned(hidden, limit: Self.maxNames)
         self.spotlit = Self.cleaned(spotlit, limit: StageState.maxSideBySide)
         self.hidesNoVideo = hidesNoVideo
+        self.rowsNoVideo = rowsNoVideo
         self.followsSpeaker = followsSpeaker
         self.displayNames = Self.cleaned(displayNames)
         self.motion = motion
@@ -96,6 +101,7 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
         case hidden
         case spotlit
         case hidesNoVideo
+        case rowsNoVideo
         case followsSpeaker
         case displayNames
         case motion
@@ -115,7 +121,8 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
             hidesNoVideo: (try? container.decodeIfPresent(Bool.self, forKey: .hidesNoVideo)) ?? false,
             followsSpeaker: (try? container.decodeIfPresent(Bool.self, forKey: .followsSpeaker)) ?? false,
             displayNames: (try? container.decodeIfPresent([String: String].self, forKey: .displayNames)) ?? [:],
-            motion: (try? container.decodeIfPresent(StageMotion.self, forKey: .motion)) ?? nil)
+            motion: (try? container.decodeIfPresent(StageMotion.self, forKey: .motion)) ?? nil,
+            rowsNoVideo: (try? container.decodeIfPresent(Bool.self, forKey: .rowsNoVideo)) ?? true)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -128,6 +135,9 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
         try container.encode(hidden, forKey: .hidden)
         try container.encode(spotlit, forKey: .spotlit)
         try container.encode(hidesNoVideo, forKey: .hidesNoVideo)
+        if !rowsNoVideo {
+            try container.encode(rowsNoVideo, forKey: .rowsNoVideo)
+        }
         try container.encode(followsSpeaker, forKey: .followsSpeaker)
         if !displayNames.isEmpty {
             try container.encode(displayNames, forKey: .displayNames)
@@ -250,6 +260,6 @@ extension StageState {
         return StagePreset(
             id: id, name: name, layout: layout, stripEdge: stripEdge, order: names(order),
             hidden: names(order.filter(hidden.contains)), spotlit: names(spotlit), hidesNoVideo: hidesNoVideo,
-            followsSpeaker: followsSpeaker, displayNames: displayNames)
+            followsSpeaker: followsSpeaker, displayNames: displayNames, rowsNoVideo: rowsNoVideo)
     }
 }

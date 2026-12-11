@@ -29,6 +29,8 @@ public struct StageDirector: Sendable, Equatable {
         /// Lướt trang theo bước (`+1`, `-1`) của bố cục đang dùng: Lưới lướt trang lưới, Tiêu điểm kèm dải lướt dải.
         case stepPage(Int)
         case setHidesNoVideo(Bool)
+        /// Người tắt camera ở Lưới: `true` thành hàng thẻ tên ở dưới (mặc định), `false` ở trong lưới như mọi người.
+        case setRowsNoVideo(Bool)
         case setFollowsSpeaker(Bool)
         case setStripEdge(StageStripEdge)
         case apply(StagePreset)
@@ -117,6 +119,8 @@ public struct StageDirector: Sendable, Equatable {
             }
         case .setHidesNoVideo(let value):
             state.hidesNoVideo = value
+        case .setRowsNoVideo(let value):
+            state.rowsNoVideo = value
         case .setFollowsSpeaker(let value):
             state.followsSpeaker = value
         case .setStripEdge(let edge):
