@@ -1,10 +1,37 @@
 # Mảng Điều khiển đèn (TL)
 
-**Lập kế hoạch:** Fable 5.2 · **Code:** Opus 5.5 · **Ngày:** 2026-12-11 · **Trạng thái:** kế hoạch kiến trúc, chờ Phuoc duyệt hướng ở mục 12. Đợt 1 (TL.0 đến TL.3, chỉ lõi, chạy trên Linux) không phụ thuộc câu trả lời nào nên có thể mở ngay sau khi duyệt.
+**Lập kế hoạch:** Fable 5.2 · **Code:** Opus 5.5 · **Ngày:** 2026-12-11 · **Trạng thái:** Phuoc đã trả lời mục 12 (2026-12-11): làm **bản gọn ở mục 0**, xếp sau Zoom, phiên dịch, bố cục LED. Chờ Phuoc chọn đường xuất USB.
 
 Lời Phuoc (2026-12-11): "Tôi muốn build phần mềm control lighting trên MAC thay thế cho grandMA2 đang dùng trên PC, có khả thi không vì không biết có driver tương thích không". Rồi: "Tôi muốn module đủ mạnh để custom scene và riêng lẻ đèn, tích hợp với phần mềm này luôn." Rồi gửi bàn đang dùng: MA2 Command Wing của Mitek & HBK (trang bán của Hoàng Bảo Khoa).
 
 Kế hoạch này **đảo một quyết định cũ**: `docs/doi-chieu-tinh-nang.md` từng ghi đèn DMX là "cố ý bỏ, chỉ gửi lệnh đổi cảnh đèn (ĐC14)". Từ hôm nay điều khiển đèn là một mảng của Hệ thống.
+
+## 0. Bản gọn theo trả lời của Phuoc (2026-12-11, thay phạm vi các mục dưới)
+
+Lời Phuoc: "Có 6 đèn rgb và 12 đèn 2 màu. Có bộ chia tín hiệu dmx ra 6 dây đèn. Không muốn mua bộ chuyển. Đèn ko chỉnh gì nhiều nên gom lại tự động theo scene cũng đc. Xếp sau".
+
+Hệ quả:
+
+- **Quy mô:** 18 đèn, dưới 100 kênh, **một Đường DMX** đi vào bộ chia sẵn có. Không cần nhiều đường, không cần đường mạng.
+- **Đường xuất:** không mua bộ chuyển mạng. Mac không có cổng DMX nên vẫn cần một thiết bị đổi tín hiệu, hoặc giữ PC. Ba cách đã đưa Phuoc chọn trên thẻ: (1) dây USB-DMX có chip (ENTTEC DMX USB Pro hoặc tương thích, 1 đến 1,5 triệu): **khuyến nghị**, cắm thẳng vào đầu vào của bộ chia; (2) dây USB-DMX rẻ không chip (Open DMX, 0,3 đến 0,5 triệu): Hệ thống tự giữ nhịp tín hiệu trên luồng riêng, app thoát đột ngột thì đèn có thể tắt hoặc nháy; (3) không mua gì: Hệ thống ra lệnh cho grandMA2 trên PC (TL.13), PC và bàn phải luôn bật. **Đang làm theo (1)**, chờ Phuoc chọn. Art-Net, sACN vẫn giữ trong lõi (rẻ, đã đặc tả) để về sau đổi sang mạng không phải viết lại, nhưng không thử tay.
+- **Cách dùng:** đèn gom theo Cảnh đèn và tự đổi theo trang, mục chương trình. Không cần Bàn chỉnh đèn đầy đủ, đầu quay, hiệu ứng, bàn gạt MIDI, nhập Open Fixture Library hay GDTF.
+- **Thứ tự:** xếp sau các việc Zoom, phiên dịch, bố cục LED.
+
+**Phạm vi gọn ("TL gọn"):**
+
+| Mã | Việc | Chạy | Công |
+| --- | --- | --- | --- |
+| TL.0 | Bản thử đường xuất, như đặc tả, thêm ENTTEC Open DMX nếu Phuoc chọn (2) | Linux, thử tay Mac | 1,5 |
+| TL.1 | Lõi mô hình như đặc tả, bỏ `ProfileBuilder` đoán tên kênh và đèn nhiều đầu chưa cần (giữ trường `head` trong định dạng) | Linux | 2 |
+| TL.2 | Máy đèn như đặc tả (một đường DMX là đủ nhưng không cấm nhiều đường) | Linux | 3,5 |
+| TL.3 | Lõi Cảnh đèn: mỗi cảnh đặt **độ sáng và màu cho từng Nhóm đèn** (sửa riêng một đèn khi cần), thời gian mờ; chạy, nhả, Tắt đèn, cần tổng; sổ trạng thái đèn. Bỏ Chuỗi đèn, Mẫu đèn | Linux | 2,5 |
+| TL.4m | Mẫu giao diện gọn: Cài đặt › Đèn (dây USB, Giàn đèn dạng bảng, hai nhóm "RGB" và "Hai màu"), trình soạn Cảnh đèn (một hàng mỗi nhóm: thanh độ sáng, chọn màu), ô Đèn ở Trực tiếp. Phuoc duyệt | Linux | 1,5 |
+| TL.5 | Nối vào ứng dụng: dây USB, tự nhận lại khi cắm, quyền, Giàn đèn và Cảnh đèn trong Cài đặt | Mac | 3 |
+| TL.8 | Tích hợp: Cảnh đèn khi vào mục, hành động theo trang, Thao tác nhanh, ô Đèn ở Trực tiếp, Kiểm tra trước buổi nhóm | lõi Linux 1,5, Mac 2 | 3,5 |
+
+**Tổng khoảng 17,5 ngày công** (trước đây 32 tới mốc dùng được). TL.6, TL.7, TL.9 đến TL.11, TL.14 đến TL.16 hoãn vô thời hạn; mở lại khi Phuoc thêm đèn hoặc muốn chỉnh sâu. TL.12 (tiến trình Giữ đèn) chỉ mở nếu Phuoc chọn dây rẻ (2). Kiến trúc mục 4 và quy tắc an toàn mục 7 giữ nguyên.
+
+Câu hỏi còn lại (không chặn đợt 1): "đèn 2 màu" là loại hai kênh trắng ấm / trắng lạnh, hay màu khác? Cho biết tên model hoặc chế độ kênh của hai loại đèn (xem trên grandMA2, phần Patch) để TL.1 dựng sẵn đúng loại.
 
 ## 1. Trả lời ngắn
 
