@@ -318,3 +318,13 @@ Theo `plans/giai-doan-1b/TA.2-tro-ly-soan.md` mục 5 và yêu cầu Phuoc 2026-
 - **Sửa một trang**: bấm trang, ô sửa hai cột Việt, Anh ở dưới, có Tách trang, Gộp với trang sau.
 - **Chương trình**: tab thứ hai, dán tin nhắn chương trình; mỗi mục có chấm Đã khớp, Chưa chắc (mở danh sách ứng viên), Chưa khớp.
 - Bài hát và chương trình chưa đổi cho tới khi bấm Áp dụng (`⌘↩`). Không thêm màu, cỡ chữ, bo góc mới.
+
+## T1.23 Ngăn media theo lớp (mẫu, PR 1, chờ Phuoc duyệt)
+
+Theo `plans/giai-doan-1b/T1.23-ngan-media-theo-lop.md` và yêu cầu Phuoc 2026-12-11 ("phân loại ra Nền, Clip, Lớp phủ riêng luôn, mỗi Media chỉ thuộc 1 trong 3 loại thôi"). Tệp `media-roles.html`; ảnh `media-ngan-*-toi.png`. Chỉ vẽ khung Media, khung Trang chiếu bên trái giữ nguyên.
+
+- **Một hàng đầu khung:** bốn ngăn Nền B, Clip C, Lớp phủ O, Âm thanh A (biểu tượng tầng như dải lớp, chấm cam khi lớp đang có trên màn), Tìm mọi ngăn, Nhập, Ẩn. Bỏ công tắc "Bấm để lên" và bộ lọc Ảnh / Video / Nguồn vào.
+- **Bảng bấm nhanh** thành dải 9 ô gọn chung cho mọi ngăn, ô có biểu tượng lớp.
+- **Ngăn Nền** có Nguồn vào ở đầu; **ngăn Lớp phủ** vẽ nền ô cờ; thẻ video có nhãn Khi phát hết.
+- Chuyển ngăn bằng chuột phải › Chuyển sang, hoặc kéo thẻ lên tên ngăn; thả tệp khi mở ngăn nào thì vào ngăn đó.
+- Không thêm màu, cỡ chữ, bo góc mới.

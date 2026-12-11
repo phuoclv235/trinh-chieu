@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khung Media theo Nền, Clip, Lớp phủ · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["bg", "Ngăn Nền"], ["clip", "Ngăn Clip"], ["ov", "Ngăn Lớp phủ"], ["audio", "Ngăn Âm thanh"], ["menu", "Chuột phải: chuyển ngăn"], ["drag", "Kéo thẻ sang ngăn khác"], ["import", "Thả tệp vào ngăn Clip"], ["first", "Lần đầu mở: đã tự xếp"], ["search", "Tìm: thấy ở ngăn khác"]];</script>
+<script src="ui.js"></script>
+<style>
+/* Phuoc 2026-12-11: "Giao diện nhìn lôm côm quá. phân loại ra Nền, Clip, Lớp phủ riêng luôn, mỗi Media chỉ thuộc 1
+   trong 3 loại thôi, mục tiêu để thao tác nhanh, ít lúng túng".
+   Phương án A "Ba ngăn theo lớp": mỗi media có MỘT ngăn (Nền, Clip, Lớp phủ; âm thanh tự ở ngăn Âm thanh). Bấm thẻ là
+   lên đúng lớp của ngăn: bỏ công tắc "Bấm để lên", bỏ bộ lọc Ảnh / Video, bỏ ⇧ bấm lớp khác. Một hàng đầu khung thay
+   cho hai hàng. Nguồn vào (Zoom, máy quay, cửa sổ) nằm đầu ngăn Nền vì chỉ lên được Nền. */
+body { min-height: 100%; }
+.win { height: 100vh; }
+.top { height: 38px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 var(--sp-4); border-bottom: 1px solid var(--line); color: var(--text-3); font-size: var(--fs-12); }
+.cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); }
+.ghost { background: var(--bg-stage); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: var(--sp-3); padding: 52px var(--sp-4) var(--sp-4); }
+.ghost i { aspect-ratio: 16/9; border-radius: var(--r); background: #101116; box-shadow: 0 0 0 1px var(--line); }
+.ghost i:nth-child(2) { box-shadow: 0 0 0 2px var(--accent); }
+
+.pm { container: pm / inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--line); background: var(--bg-panel); position: relative; }
+/* Một hàng đầu khung */
+.pm__head { display: flex; align-items: center; gap: var(--sp-2); padding: 10px var(--sp-4); border-bottom: 1px solid var(--line); }
+.pm__head h2 { margin: 0 6px 0 0; font: var(--fw-bold) var(--fs-16) var(--font-display); letter-spacing: -0.01em; }
+.roles { display: flex; gap: 4px; padding: 3px; border-radius: calc(var(--r) + 3px); background: var(--bg-window); border: 1px solid var(--line); min-width: 0; }
+.role { position: relative; height: 30px; display: inline-flex; align-items: center; gap: 7px; padding: 0 10px 0 9px; border: 0; border-radius: var(--r); background: none; color: var(--text-2); font-size: var(--fs-13); font-weight: var(--fw-medium); white-space: nowrap; }
+.role:hover { color: var(--text); background: var(--bg-hover); }
+.role.is-on { color: var(--text); background: var(--bg-pressed); box-shadow: inset 0 -2px 0 var(--accent); }
+.role .lvl { width: 11px; color: var(--accent); }
+.role:not(.is-on) .lvl { color: var(--text-2); }
+.role__n { font: var(--fs-11) var(--font-num); color: var(--text-3); }
+.role .kbd { height: 16px; min-width: 16px; font-size: 10.5px; }
+.role__live { position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg-window); }
+.role.is-drop { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.pm__tools { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.pm__tools .search { width: 200px; height: var(--control-h-sm); }
+@container pm (max-width: 720px) { .role .kbd, .role__n { display: none; } .pm__tools .search { display: none; } .pm__tools .sbtn { display: inline-grid !important; } }
+@container pm (max-width: 600px) { .pm__head h2 { display: none; } .role { padding: 0 8px; gap: 5px; } }
+
+/* Bảng bấm nhanh: một dải gọn, chung cho mọi ngăn */
+.qb { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-3); padding: 8px var(--sp-4); border-bottom: 1px solid var(--line); background: var(--bg-window); }
+.qb__t { font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); line-height: 1.25; }
+.qb__t span { display: block; font: var(--fs-11) var(--font-num); color: var(--text-3); font-weight: var(--fw-regular); }
+.qb__row { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+.qs { position: relative; aspect-ratio: 16/9; border-radius: var(--r-xs); overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); container-type: inline-size; padding: 0; border: 0; background: #0b0c0f; }
+.qs.is-live { box-shadow: 0 0 0 2px var(--accent); }
+.qs__k { position: absolute; left: 0; top: 0; z-index: 3; padding: 0 4px; border-radius: 0 0 var(--r-xs) 0; background: rgb(0 0 0 / .7); color: #fff; font: var(--fw-medium) 10px/1.5 var(--font-num); }
+.qs__r { position: absolute; right: 2px; bottom: 2px; z-index: 3; width: 14px; height: 12px; display: grid; place-items: center; border-radius: 2px; background: rgb(0 0 0 / .7); color: #fff; }
+.qs__r .lvl { width: 8px; }
+.qs--empty { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+
+.pm__body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 172px minmax(0, 1fr); }
+@container pm (max-width: 600px) { .pm__body { grid-template-columns: 44px minmax(0, 1fr); } .pl__name, .pl__n, .pl__h, .pl__new span { display: none; } .pl__row { justify-content: center; padding: 0; } }
+.pl { border-right: 1px solid var(--line); padding: var(--sp-3) 6px; overflow: auto; display: grid; align-content: start; gap: 2px; }
+.pl__h { font-size: var(--fs-11); color: var(--text-3); padding: 10px 8px 4px; }
+.pl__row { height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border: 0; border-radius: var(--r); background: none; color: var(--text-2); text-align: left; font-size: var(--fs-13); }
+.pl__row:hover { background: var(--bg-hover); color: var(--text); }
+.pl__row.is-on { background: var(--bg-pressed); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+.pl__row svg.i { width: 14px; height: 14px; color: var(--text-3); flex: none; }
+.pl__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl__n { font: var(--fs-11) var(--font-num); color: var(--text-3); }
+.pl__row.is-zero { opacity: .45; }
+.pl__new { margin-top: 6px; color: var(--text-3); }
+
+.grid-wrap { overflow: auto; padding: var(--sp-3) var(--sp-4) var(--sp-6); scrollbar-width: thin; }
+.sec { display: flex; align-items: baseline; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; }
+.sec span { font-weight: var(--fw-regular); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; }
+.sec .lvl { width: 10px; color: var(--accent); align-self: center; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--sp-4) var(--sp-3); }
+.mgrid + .sec { margin-top: var(--sp-5); }
+.is-alpha { background: repeating-conic-gradient(#2a2c33 0 25%, #1d1f25 0 50%) 0 0 / 12px 12px; }
+.mcard__end { position: absolute; left: 4px; bottom: 6px; z-index: 3; height: 16px; padding: 0 5px; border-radius: var(--r-xs); background: rgb(0 0 0 / .66); color: #fff; display: inline-flex; align-items: center; gap: 4px; font: var(--fs-11)/16px var(--font-num); }
+.mcard__end svg.i { width: 11px; height: 11px; }
+.icard { display: grid; gap: 5px; min-width: 0; padding: 0; border: 0; background: none; text-align: left; color: inherit; }
+.icard .mcard__frame { box-shadow: 0 0 0 1px var(--line-strong); }
+.icard__sub { display: flex; align-items: center; gap: 5px; font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; overflow: hidden; }
+.icard__sub i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: none; }
+.sec__add { margin-left: auto; flex: none; height: 22px; padding: 0 8px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); background: none; color: var(--text-2); display: inline-flex; gap: 5px; align-items: center; font-size: var(--fs-11); }
+.sec__add svg.i { width: 11px; height: 11px; }
+.sec__add:hover { color: var(--text); background: var(--bg-hover); }
+.add { aspect-ratio: 16/9; border-radius: var(--r); border: 1px dashed var(--line-strong); background: none; color: var(--text-3); display: grid; place-items: center; font-size: var(--fs-12); }
+.add:hover { color: var(--text); border-color: var(--text-3); }
+
+.alist { display: grid; gap: 2px; }
+.arow { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-3); height: 42px; padding: 0 var(--sp-2); border-radius: var(--r); }
+.arow:hover { background: var(--bg-hover); }
+.arow.is-live { background: var(--accent-soft); }
+.arow.is-live .arow__n { color: var(--accent); }
+.arow__ic { width: 30px; height: 30px; border-radius: var(--r); background: var(--bg-raised); display: grid; place-items: center; color: var(--text-2); }
+.arow__n { font-size: var(--fs-13); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arow__t { font: var(--fs-12) var(--font-num); color: var(--text-3); }
+
+.banner { margin: var(--sp-3) var(--sp-4) 0; padding: 10px 12px; border-radius: var(--r-lg); border: 1px solid var(--accent-line); background: var(--accent-soft); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; font-size: var(--fs-12); color: var(--text); line-height: 1.45; }
+.banner b { font-weight: var(--fw-semibold); }
+.banner .btn { height: 26px; }
+.drop { position: absolute; inset: 52px 8px 8px; border: 2px dashed var(--accent); border-radius: var(--r-lg); background: rgb(240 129 74 / 0.07); display: grid; place-items: center; z-index: 30; pointer-events: none; }
+.drop b { padding: 8px 14px; border-radius: var(--r); background: var(--bg-overlay); border: 1px solid var(--line-strong); font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.ctx { position: absolute; z-index: 40; width: 260px; }
+.ctx .sub { position: absolute; left: calc(100% - 6px); top: 34px; width: 200px; }
+.ctx .menu button .lvl { width: 10px; }
+.ctx .menu .is-cur { color: var(--text-3); }
+.ctx .menu .is-cur::after { content: "đang ở đây"; margin-left: auto; font-size: var(--fs-11); }
+.ctx .menu .is-hot { background: var(--accent-fill); color: var(--on-accent); }
+.ghostcard { position: absolute; z-index: 45; width: 120px; pointer-events: none; transform: rotate(-3deg); opacity: .92; }
+.ghostcard .mcard__frame { display: block; box-shadow: 0 0 0 2px var(--accent), var(--shadow-pop); }
+.found { margin-top: var(--sp-5); padding: 10px 12px; border-radius: var(--r); border: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-2); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.found button { height: 24px; padding: 0 8px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--text); display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-12); }
+.found .lvl { width: 9px; }
+</style>
+</head>
+<body>
+<div class="win" id="win">
+  <div class="top"><span>Trực tiếp</span><span>·</span><span>Khung Trang chiếu bên trái giữ nguyên</span></div>
+  <div class="cols">
+    <div class="ghost" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <section class="pm" id="pm" aria-label="Khung Media">
+      <div class="pm__head">
+        <h2>Media</h2>
+        <div class="roles" id="roles" role="tablist" aria-label="Ngăn media theo lớp"></div>
+        <div class="pm__tools">
+          <label class="search" id="search"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="Tìm mọi ngăn" aria-label="Tìm media ở mọi ngăn"><span class="kbd">⌘F</span></label>
+          <button class="ibtn ibtn--sm sbtn" style="display:none" aria-label="Tìm media" data-tip="Tìm media ở mọi ngăn" data-kbd="⌘F" data-tip-pos="left" data-icon="search"></button>
+          <button class="ibtn ibtn--sm" aria-label="Nhập media vào ngăn này" data-tip="Nhập vào ngăn đang mở" data-kbd="⌘I" data-tip-pos="left" data-icon="import"></button>
+          <button class="ibtn ibtn--sm" aria-label="Ẩn khung Media" data-tip="Ẩn khung Media" data-kbd="⌥⌘M" data-tip-pos="left" data-icon="x"></button>
+        </div>
+      </div>
+      <div class="qb">
+        <div class="qb__t">Bảng bấm nhanh<span>⌃1 đến ⌃9</span></div>
+        <div class="qb__row" id="qb"></div>
+      </div>
+      <div id="banner"></div>
+      <div class="pm__body">
+        <nav class="pl" id="pl" aria-label="Danh sách phát"></nav>
+        <div class="grid-wrap" id="body"></div>
+      </div>
+      <div id="float"></div>
+    </section>
+  </div>
+</div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // Thứ tự lớp từ dưới lên: Nền, Trang chiếu (chữ), Clip, Lớp phủ. Biểu tượng tầng dùng chung với dải lớp.
+  const lvl = (k) => { const at = { bg: 3, clip: 1, ov: 0 }[k]; return `<span class="lvl" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<i class="${i === at ? "is-me" : ""}"></i>`).join("")}</span>`; };
+  const ROLES = [
+    { k: "bg", label: "Nền", key: "B", hint: "Bấm là lên Nền, dưới chữ, ghim qua các trang" },
+    { k: "clip", label: "Clip", key: "C", hint: "Bấm là lên Clip, phủ kín trên chữ, dưới Lớp phủ" },
+    { k: "ov", label: "Lớp phủ", key: "O", hint: "Bấm là lên Lớp phủ, trên cùng; bấm lại để gỡ" },
+    { k: "audio", label: "Âm thanh", key: "A", hint: "Bấm là phát ở lớp Âm thanh; ⌥ bấm để xếp hàng" },
+  ];
+  const MEDIA = [
+    { id: "m1", role: "bg", kind: "video", name: "Sóng biển êm", art: "sea", dur: "2:30", end: "loop", pl: ["Christmas"] },
+    { id: "m2", role: "bg", kind: "video", name: "Ánh sáng ấm", art: "warm", dur: "3:00", end: "loop", pl: ["Christmas", "Cầu nguyện"] },
+    { id: "m3", role: "bg", kind: "video", name: "Mây trời buổi sáng", art: "cloud", dur: "1:45", end: "loop", pl: ["Welcome"] },
+    { id: "m4", role: "bg", kind: "video", name: "Hạt sáng chậm", art: "dust", dur: "4:10", end: "loop", pl: ["Christmas"] },
+    { id: "m5", role: "bg", kind: "image", name: "Thập tự lúc bình minh", art: "cross", pl: ["QSTK"] },
+    { id: "m8", role: "bg", kind: "image", name: "Đồng cỏ xanh", art: "meadow", pl: [] },
+    { id: "m9", role: "bg", kind: "image", name: "Mặt nước tĩnh", art: "water", pl: ["QSTK"] },
+    { id: "m10", role: "bg", kind: "image", name: "Gỗ ấm", art: "wood", pl: [] },
+    { id: "c1", role: "clip", kind: "video", name: "Phim Giáng Sinh đầu tiên", art: "warm", dur: "4:12", end: "hold", pl: ["Christmas"] },
+    { id: "c2", role: "clip", kind: "video", name: "THE ZOO.mp4", art: "meadow", dur: "1:58", end: "hold", pl: ["Christmas"] },
+    { id: "m6", role: "clip", kind: "video", name: "Đếm ngược 2 phút", art: "count", dur: "2:00", end: "clear", pl: ["Welcome"] },
+    { id: "m7", role: "clip", kind: "image", name: "Thông báo tuần này", art: "announce", pl: ["Welcome"] },
+    { id: "m14", role: "clip", kind: "video", name: "Trại hè thiếu nhi 2026", art: "dark", dur: "2:00", missing: true, pl: ["QSTK"] },
+    { id: "m11", role: "ov", kind: "image", name: "Khung tên diễn giả", art: "lower", pl: [] },
+    { id: "m12", role: "ov", kind: "image", name: "Biểu trưng Mùa Vọng 2026", art: "logo", pl: ["Christmas"] },
+    { id: "m13", role: "ov", kind: "image", name: "Xin tắt chuông điện thoại", art: "phone", pl: ["Welcome"] },
+    { id: "o4", role: "ov", kind: "video", name: "Tuyết rơi trong suốt.mov", art: "dust", dur: "0:20", end: "loop", pl: ["Christmas"] },
+    { id: "a1", role: "audio", kind: "audio", name: "Nhạc dạo piano", dur: "6:20", pl: ["Cầu nguyện"] },
+    { id: "a2", role: "audio", kind: "audio", name: "Thánh ca hoà tấu", dur: "12:05", pl: ["Christmas"] },
+    { id: "a3", role: "audio", kind: "audio", name: "Đêm Thánh vô cùng (nhạc nền)", dur: "3:48", pl: ["Christmas"] },
+  ];
+  const INPUTS = [
+    { name: "Nguồn Zoom", art: "zoom", sub: "Cầu nối Zoom", key: "F5" },
+    { name: "Máy quay giữa", art: "cam", sub: "Bộ bắt hình USB" },
+    { name: "Khoi — Múa: Phước Cho Nhân…", art: "dark", sub: "Sẵn sàng · cửa sổ Safari" },
+  ];
+  const PLAYLISTS = ["Cầu nguyện", "Christmas", "QSTK", "Welcome"];
+  const QUICK = ["c1", "m6", "m1", "m2", "m11", "m13", "m12", "a1", null];
+  const S = { role: "bg", list: "all", live: { bg: "m1", clip: null, ov: "m11", audio: null }, q: "" };
+  const M = Object.fromEntries(MEDIA.map((m) => [m.id, m]));
+
+  function art(m) {
+    const a = m.art;
+    if (a === "announce") return `<span class="art art-announce"><b>Thông báo</b><i></i><i></i><i></i></span>`;
+    if (a === "count") return `<span class="art art-count">2:00</span>`;
+    if (a === "zoom") return `<span class="art art-zoom">${"<span></span>".repeat(6)}</span>`;
+    if (a === "lower") return `<span class="ov ov-lower"><b>Mục sư Trần Minh Đức</b><span>Diễn giả khách</span></span>`;
+    if (a === "logo") return `<span class="ov ov-logo">Mùa Vọng<br>2026</span>`;
+    if (a === "phone") return `<span class="ov ov-phone">Xin tắt chuông điện thoại</span>`;
+    if (m.kind === "audio") return `<span class="art art-audio">${[0.3, 0.6, 0.9, 0.5, 0.75, 0.4, 0.85, 0.55].map((h) => `<i style="--h:${h}"></i>`).join("")}</span>`;
+    return `<span class="art art-${a}"></span>`;
+  }
+  const END = { loop: ["loop", "Lặp"], hold: ["pause", "Dừng ở khung cuối"], clear: ["x", "Trả lớp"] };
+  const inList = (m) => S.list === "all" || m.pl.includes(S.list);
+  const ofRole = (r) => MEDIA.filter((m) => m.role === r);
+
+  function card(m) {
+    const live = S.live[m.role] === m.id;
+    const endBadge = m.kind === "video" ? `<span class="mcard__end" title="Khi phát hết: ${END[m.end || "hold"][1]}">${TC.icon(END[m.end || "hold"][0])}${m.dur}</span>` : "";
+    const tag = live ? `<span class="pill pill--live mcard__tag">Trên màn</span>` : m.missing ? `<span class="pill pill--warn mcard__tag">Thiếu tệp</span>` : "";
+    return `<button class="mcard${live ? " is-live" : ""}${m.missing ? " is-missing" : ""}" data-id="${m.id}" title="${esc(m.name)}">` +
+      `<span class="mcard__frame${m.role === "ov" ? " is-alpha" : ""}">${art(m)}${tag}${endBadge}${live && m.kind === "video" ? `<span class="mcard__bar"><i style="--p:.38"></i></span>` : ""}</span>` +
+      `<span class="mcard__meta">${TC.icon(m.kind === "video" ? "film" : "photo")}<span class="mcard__name">${esc(m.name)}</span><span></span></span></button>`;
+  }
+
+  function renderRoles() {
+    $("#roles").innerHTML = ROLES.map((r) => {
+      const n = ofRole(r.k).length;
+      const ic = r.k === "audio" ? TC.icon("speaker", "i--sm") : lvl(r.k);
+      const drop = document.documentElement.dataset.state === "drag" && r.k === "ov";
+      return `<button class="role${S.role === r.k ? " is-on" : ""}${drop ? " is-drop" : ""}" role="tab" aria-selected="${S.role === r.k}" data-role="${r.k}" data-tip="${r.hint}" data-kbd="${r.key}">${ic}${r.label}<span class="role__n">${n}</span><span class="kbd">${r.key}</span>${S.live[r.k] ? `<span class="role__live" aria-label="Đang có trên màn"></span>` : ""}</button>`;
+    }).join("");
+  }
+  function renderQuick() {
+    $("#qb").innerHTML = QUICK.map((id, i) => {
+      if (!id) return `<span class="qs qs--empty" title="Ô trống: chuột phải thẻ media, Ghim vào Bảng bấm nhanh"><span class="qs__k">⌃${i + 1}</span></span>`;
+      const m = M[id];
+      const live = S.live[m.role] === id;
+      return `<button class="qs${live ? " is-live" : ""}" data-id="${id}" title="⌃${i + 1} · ${esc(m.name)} · ${ROLES.find((r) => r.k === m.role).label}"><span class="mcard__frame${m.role === "ov" ? " is-alpha" : ""}" style="position:absolute;inset:0;border-radius:0;box-shadow:none">${art(m)}</span><span class="qs__k">⌃${i + 1}</span><span class="qs__r">${m.role === "audio" ? TC.icon("speaker", "i--sm") : lvl(m.role)}</span></button>`;
+    }).join("");
+  }
+  function renderLists() {
+    const r = S.role;
+    const row = (key, name, n, icon) => `<button class="pl__row${S.list === key ? " is-on" : ""}${n === 0 ? " is-zero" : ""}" data-list="${esc(key)}" title="${esc(name)}">${TC.icon(icon)}<span class="pl__name">${esc(name)}</span><span class="pl__n">${n}</span></button>`;
+    $("#pl").innerHTML = row("all", "Tất cả", ofRole(r).length, "grid") + `<div class="pl__h">Danh sách phát</div>` +
+      PLAYLISTS.map((p) => row(p, p, ofRole(r).filter((m) => m.pl.includes(p)).length, "list")).join("") +
+      `<button class="pl__row pl__new">${TC.icon("plus")}<span>Danh sách mới</span></button>`;
+  }
+  function renderBody() {
+    const st = document.documentElement.dataset.state;
+    const r = ROLES.find((x) => x.k === S.role);
+    let out = "";
+    if (st === "search") {
+      const hits = MEDIA.filter((m) => m.role === S.role && /giáng|giang/i.test(m.name));
+      out += `<div class="sec">Kết quả “giáng sinh” trong ngăn ${r.label}<span>${hits.length} media</span></div><div class="mgrid">${hits.map(card).join("")}</div>`;
+      out += `<div class="found">Cũng có ở ngăn khác: <button data-role="audio">${TC.icon("speaker", "i--sm")}Âm thanh · 1</button><button data-role="ov">${lvl("ov")}Lớp phủ · 1</button></div>`;
+      $("#body").innerHTML = out; return;
+    }
+    if (S.role === "audio") {
+      const list = ofRole("audio").filter(inList);
+      out += `<div class="sec">Âm thanh<span>${r.hint}</span></div><div class="alist">` + list.map((m) =>
+        `<div class="arow${S.live.audio === m.id ? " is-live" : ""}"><span class="arow__ic">${TC.icon(S.live.audio === m.id ? "pause" : "play")}</span><span class="arow__n">${esc(m.name)}</span><span class="arow__t">${m.dur}</span><span class="ibtn ibtn--sm ibtn--bare" title="Lặp khi hết">${TC.icon("loop")}</span></div>`).join("") + `</div>`;
+      $("#body").innerHTML = out; return;
+    }
+    if (S.role === "bg" && S.list === "all") {
+      out += `<div class="sec">Nguồn vào<span>chỉ lên Nền · tối đa 2 nguồn cùng lúc</span><button class="sec__add">${TC.icon("plus")}Thêm nguồn</button></div><div class="mgrid">` +
+        INPUTS.map((i) => `<button class="icard" title="${esc(i.name)}"><span class="mcard__frame">${art(i)}</span><span class="mcard__meta">${TC.icon(i.art === "zoom" ? "people" : i.art === "cam" ? "cam" : "window")}<span class="mcard__name">${esc(i.name)}</span><span class="mcard__time">${i.key || ""}</span></span><span class="icard__sub"><i></i>${esc(i.sub)}</span></button>`).join("") + `</div>`;
+    }
+    const list = ofRole(S.role).filter(inList);
+    out += `<div class="sec">${lvl(S.role)}${S.list === "all" ? r.label : esc(S.list)}<span>${r.hint}</span></div><div class="mgrid">${list.map(card).join("")}</div>`;
+    $("#body").innerHTML = out;
+  }
+  function renderBanner() {
+    const st = document.documentElement.dataset.state;
+    $("#banner").innerHTML = st === "first" ?
+      `<div class="banner"><span><b>Hệ thống đã xếp 20 media vào bốn ngăn</b> theo loại tệp: ảnh và video lặp ngắn không tiếng vào Nền, video có tiếng hoặc dài hơn 90 giây vào Clip, ảnh trong suốt vào Lớp phủ. Xếp sai thì chuột phải thẻ, Chuyển sang, hoặc kéo thẻ thả lên tên ngăn.</span><button class="btn btn--sm">Đã hiểu</button></div>` : "";
+  }
+  function renderFloat() {
+    const st = document.documentElement.dataset.state;
+    const pm = $("#pm").getBoundingClientRect();
+    const at = (sel) => { const el = document.querySelector(sel); return el ? el.getBoundingClientRect() : null; };
+    let out = "";
+    if (st === "menu") {
+      const r = at('.mcard[data-id="m8"] .mcard__frame');
+      if (r) {
+        const left = Math.min(r.left - pm.left + r.width * 0.5, pm.width - 480), top = Math.min(r.top - pm.top + r.height * 0.5, pm.height - 300);
+        out += `<div class="ctx" style="left:${left}px;top:${top}px"><div class="menu">` +
+          `<button>${TC.icon("live")}Lên Nền ngay<span class="kbd">↩</span></button>` +
+          `<button class="is-hot">${TC.icon("layers")}Chuyển sang<span class="kbd">›</span></button>` +
+          `<button>${TC.icon("pin")}Ghim vào Bảng bấm nhanh</button><button>${TC.icon("list")}Thêm vào danh sách phát</button><button>${TC.icon("calendar")}Thêm vào chương trình</button>` +
+          `<hr><button>${TC.icon("photo")}Ảnh đại diện<span class="kbd">›</span></button><button>${TC.icon("folder")}Hiện trong Finder</button><hr><button class="is-danger">${TC.icon("trash")}Xoá khỏi thư viện…</button></div>` +
+          `<div class="menu sub"><button class="is-cur">${lvl("bg")}Nền</button><button>${lvl("clip")}Clip<span class="kbd">⌥C</span></button><button>${lvl("ov")}Lớp phủ<span class="kbd">⌥O</span></button></div></div>`;
+      }
+    }
+    if (st === "drag") {
+      const t = at('.role[data-role="ov"]');
+      if (t) out += `<div class="ghostcard" style="left:${t.left - pm.left + 10}px;top:${t.bottom - pm.top + 2}px"><span class="mcard__frame">${art(M.m10)}</span></div>` +
+        `<div class="toast-host" style="bottom:16px"><div class="toast">Thả để chuyển “Gỗ ấm” sang <b>Lớp phủ</b></div></div>`;
+    }
+    if (st === "import") out += `<div class="drop"><b>Thả 3 video vào ngăn Clip</b></div>`;
+    $("#float").innerHTML = out;
+  }
+  function render() { renderRoles(); renderQuick(); renderLists(); renderBanner(); renderBody(); requestAnimationFrame(renderFloat); }
+
+  function applyState(st) {
+    if (["bg", "clip", "ov", "audio"].includes(st)) S.role = st;
+    if (st === "menu" || st === "first") S.role = "bg";
+    if (st === "drag") S.role = "bg";
+    if (st === "import") S.role = "clip";
+    if (st === "search") { S.role = "clip"; $("#q").value = "giáng sinh"; } else $("#q").value = "";
+    S.list = "all";
+    render();
+  }
+  $("#roles").addEventListener("click", (e) => { const b = e.target.closest(".role"); if (b) { S.role = b.dataset.role; S.list = "all"; render(); } });
+  $("#pl").addEventListener("click", (e) => { const b = e.target.closest("[data-list]"); if (b) { S.list = b.dataset.list; render(); } });
+  $("#body").addEventListener("click", (e) => {
+    const f = e.target.closest(".found [data-role]"); if (f) { S.role = f.dataset.role; render(); return; }
+    const c = e.target.closest(".mcard"); if (!c) return;
+    const m = M[c.dataset.id]; if (m.missing) return;
+    S.live[m.role] = S.live[m.role] === m.id && m.role === "ov" ? null : m.id; render();
+  });
+  $("#qb").addEventListener("click", (e) => { const c = e.target.closest(".qs[data-id]"); if (!c) return; const m = M[c.dataset.id]; S.live[m.role] = m.id; render(); });
+  document.addEventListener("keydown", (e) => {
+    if (TC.isTyping?.(e)) return;
+    const k = { KeyB: "bg", KeyC: "clip", KeyO: "ov", KeyA: "audio" }[e.code];
+    if (k && !e.metaKey && !e.ctrlKey) { S.role = k; S.list = "all"; render(); }
+    if (e.ctrlKey && /^Digit[1-9]$/.test(e.code)) { const id = QUICK[+e.code.slice(5) - 1]; if (id) { S.live[M[id].role] = id; render(); } }
+  });
+  document.addEventListener("mockstate", (e) => applyState(e.detail));
+  addEventListener("resize", () => requestAnimationFrame(renderFloat));
+  addEventListener("DOMContentLoaded", () => applyState(document.documentElement.dataset.state || ""));
+})();
+</script>
+</body>
+</html>
