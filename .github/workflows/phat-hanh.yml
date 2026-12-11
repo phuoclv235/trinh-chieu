@@ -119,7 +119,9 @@ jobs:
           OUT: ${{ runner.temp }}/ket-qua
         run: |
           set -euo pipefail
-          gh release create "v$PHIEN_BAN" "$OUT/TrinhChieu-$PHIEN_BAN.dmg" "$OUT/appcast.xml" \
+          dsym=()
+          [[ -f "$OUT/TrinhChieu-$PHIEN_BAN-dSYM.zip" ]] && dsym=("$OUT/TrinhChieu-$PHIEN_BAN-dSYM.zip")
+          gh release create "v$PHIEN_BAN" "$OUT/TrinhChieu-$PHIEN_BAN.dmg" "$OUT/appcast.xml" ${dsym[@]+"${dsym[@]}"} \
             --title "TrinhChieu $PHIEN_BAN" --notes-file "$OUT/ghi-chu.md" --target "$GITHUB_SHA" --latest
 
       - name: Dọn keychain và hồ sơ
