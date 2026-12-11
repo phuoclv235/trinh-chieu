@@ -33,8 +33,7 @@ struct ZoomBridgeClientTests {
     func joinsWithZAK() async throws {
         let fake = FakeBridge()
         let client = ZoomBridgeClient(
-            timing: Self.fastTiming, makeConnection: fake.connect, zak: { "zak-thu" }
-        ) { "jwt" }
+            timing: Self.fastTiming, makeConnection: fake.connect, zak: { "zak-thu" }, token: { "jwt" })
         client.join(meeting: "1", passcode: "")
         try await until { client.status == .receiving }
         #expect(fake.commands.last { $0.cmd == "join" }?.zak == "zak-thu")

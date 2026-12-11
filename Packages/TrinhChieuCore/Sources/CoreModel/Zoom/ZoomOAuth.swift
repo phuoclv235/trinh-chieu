@@ -24,7 +24,10 @@ public enum ZoomOAuth {
 
     /// Trang đăng nhập Zoom mở trong trình duyệt mặc định.
     public static func authorizeURL(clientID: String, redirectURI: String, challenge: String, state: String) -> URL {
-        var parts = URLComponents(url: authorizeEndpoint, resolvingAgainstBaseURL: false)!
+        var parts = URLComponents()
+        parts.scheme = "https"
+        parts.host = "zoom.us"
+        parts.path = "/oauth/authorize"
         parts.queryItems = [
             URLQueryItem(name: "response_type", value: "code"),
             URLQueryItem(name: "client_id", value: clientID),
@@ -33,7 +36,7 @@ public enum ZoomOAuth {
             URLQueryItem(name: "code_challenge_method", value: "S256"),
             URLQueryItem(name: "state", value: state),
         ]
-        return parts.url!
+        return parts.url ?? authorizeEndpoint
     }
 
     /// Mã PKCE (code verifier) từ 32 byte ngẫu nhiên: base64url không dấu `=`, 43 ký tự.

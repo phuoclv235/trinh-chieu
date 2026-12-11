@@ -95,10 +95,7 @@ import os
             makeClient ?? {
                 ZoomBridgeClient(
                     feedHub: feeds, audioSink: audio, makeConnection: ZoomBridgeClient.serviceConnection,
-                    zak: { await account.zakForJoin() }
-                ) {
-                    await ZoomMeetingController.token()
-                }
+                    zak: { await account.zakForJoin() }, token: { await ZoomMeetingController.token() })
             }
         if let data = defaults.data(forKey: Self.stageMotionKey),
             let motion = try? JSONDecoder().decode(StageMotion.self, from: data)
