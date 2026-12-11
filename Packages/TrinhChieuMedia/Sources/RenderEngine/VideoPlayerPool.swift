@@ -38,6 +38,10 @@ import os
 ///   không bỏ phần tử; thử lại theo `RetrySchedule` (1, 2, 5 giây, tiếp từ chỗ hỏng), hết lượt thì đứng ở khung cuối và
 ///   báo hỏng một lần. Các video khác trong bể không bị ảnh hưởng.
 /// - Thiết bị phát tiếng vắng (TR.6 PR 2): `setAudioSilenced(true)` tắt tiếng mọi player, không để tiếng rơi về loa máy.
+/// - Tiếng mờ dần khi rời màn (Phuoc báo 2026-12-11): cảnh mới của vai chính không còn video đang có tiếng
+///   (`programSceneDidChange`) thì tiếng mờ về 0 trong ``VideoAudioFade/duration(for:)`` giây rồi mới tắt, thay vì
+///   tắt ngang khi vai chính thôi lấy khung. Âm lượng chỉnh bằng một đồng hồ 30 lần mỗi giây trên luồng chính, chỉ chạy
+///   khi có video đang mờ; player đang mờ không bị bỏ dù đã quá `idleTimeout`. Video quay lại cảnh thì tiếng về như cũ.
 ///
 /// Luồng vẽ chỉ đọc trạng thái dưới khoá và không bao giờ chờ; tạo, gắn và bỏ player làm trên luồng chính.
 final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
@@ -73,6 +77,17 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     static func shouldMute(_ video: VideoRef, programLastUse: CFTimeInterval?, now: CFTimeInterval) -> Bool {
         guard !video.muted, let programLastUse else { return true }
         return now - programLastUse > programGrace
+    }
+
+    /// Tắt tiếng hay không, tính cả lần mờ khi rời màn: đang mờ thì còn tiếng (đồng hồ mờ tự hạ âm lượng), mờ xong thì
+    /// tắt; còn lại theo ``shouldMute(_:programLastUse:now:)``.
+    static func shouldMute(
+        _ video: VideoRef, programLastUse: CFTimeInterval?, fading: Bool, released: Bool, silenced: Bool,
+        now: CFTimeInterval
+    ) -> Bool {
+        if silenced || video.muted || released { return true }
+        if fading { return false }
+        return shouldMute(video, programLastUse: programLastUse, now: now)
     }
 
     /// Ghi lần lấy khung của một bên dùng vào `roleLastUse` (chỉ bên phát tiếng được, bản xem trước thì bỏ qua).
@@ -147,6 +162,11 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         var taps: [VideoConsumer: PoolTap] = [:]
         /// Lần cuối mỗi vai lấy khung; vai chính thôi lấy quá `programGrace` giây thì tắt tiếng.
         var roleLastUse: [OutputRole: CFTimeInterval] = [:]
+        /// Tiếng đang mờ dần vì video đã rời cảnh của vai chính: lúc bắt đầu, số giây, âm lượng lúc bắt đầu.
+        var audioFade: (start: CFTimeInterval, duration: Double, from: Float)?
+        /// Video đã rời cảnh của vai chính và tiếng đã mờ hết (hoặc đang tắt sẵn): giữ tắt tiếng dù vai chính còn lấy
+        /// khung (đang hoà tan ra), tới khi video quay lại cảnh.
+        var audioReleased = false
         /// Hỏng hẳn: không giải mã được, không có tệp, hoặc quá `hardOpenTimeout`.
         var failed = false
         /// Player đang bị dừng theo `video.pausedAt` (T1.22).
@@ -191,6 +211,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "VideoPlayerPool")
     /// Chỉ dùng trên luồng chính.
     private var sweepTimer: Timer?
+    /// Đồng hồ mờ tiếng, 30 lần mỗi giây, chỉ chạy khi có video đang mờ. Chỉ dùng trên luồng chính.
+    private var fadeTimer: Timer?
     /// Thông báo hết, hỏng giữa chừng của `AVPlayerItem` (đăng ký một lần cho cả bể). Chỉ dùng trên luồng chính.
     private var itemObservers: [any NSObjectProtocol] = []
     /// Nhận báo phát hết (`failed == false`) hoặc hỏng hẳn (`failed == true`), gọi trên luồng chính.
@@ -389,8 +411,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         let live: [(AVQueuePlayer, Bool)] = entries.withLockUnchecked { entries in
             entries.values.compactMap { entry -> (AVQueuePlayer, Bool)? in
                 guard let player = entry.player else { return nil }
-                let mute = Self.shouldMute(entry.video, programLastUse: entry.roleLastUse[.program], now: now)
-                return (player, silenced || mute)
+                return (player, Self.mute(entry, silenced: silenced, now: now))
             }
         }
         for (player, mute) in live where player.isMuted != mute {
@@ -592,10 +613,10 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             return (entry, player, taps, entry.roleLastUse[.program], entry.naturalSize)
         }
         guard let snapshot else { return }
-        let (entry, player, taps, programLastUse, naturalSize) = snapshot
+        let (entry, player, taps, _, naturalSize) = snapshot
         let silenced = audioSilenced.withLockUnchecked { $0 }
-        player.isMuted =
-            silenced || Self.shouldMute(entry.video, programLastUse: programLastUse, now: CACurrentMediaTime())
+        let mute = entries.withLockUnchecked { _ in Self.mute(entry, silenced: silenced, now: CACurrentMediaTime()) }
+        if player.isMuted != mute { player.isMuted = mute }
         // Tạm dừng, chạy tiếp (T1.22): chỉ khi đổi, để không gọi `play()` lên clip đã hết.
         let pauseChange = entries.withLockUnchecked { _ -> Bool? in
             let wanted = entry.video.pausedAt != nil
@@ -914,6 +935,109 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         rebuildPlayer(playbackID)
     }
 
+    // MARK: - Tiếng mờ dần khi rời màn
+
+    /// Tắt tiếng hay không cho `entry` (gọi dưới khoá `entries`).
+    private static func mute(_ entry: Entry, silenced: Bool, now: CFTimeInterval) -> Bool {
+        shouldMute(
+            entry.video, programLastUse: entry.roleLastUse[.program], fading: entry.audioFade != nil,
+            released: entry.audioReleased, silenced: silenced, now: now)
+    }
+
+    /// Cảnh mới của vai chính có các video `present`, chuyển bằng `transition`. Video đang có tiếng mà không còn trong
+    /// cảnh thì tiếng mờ dần rồi tắt; video quay lại cảnh thì tiếng về như cũ.
+    @MainActor
+    func programSceneDidChange(present: Set<UUID>, transition: TransitionSpec) {
+        let now = CACurrentMediaTime()
+        let duration = VideoAudioFade.duration(for: transition)
+        let silenced = audioSilenced.withLockUnchecked { $0 }
+        var restore: [(AVQueuePlayer, Bool)] = []
+        var start: [(AVQueuePlayer, Entry)] = []
+        entries.withLockUnchecked { entries in
+            for (playbackID, entry) in entries {
+                if present.contains(playbackID) {
+                    guard entry.audioFade != nil || entry.audioReleased else { continue }
+                    entry.audioFade = nil
+                    entry.audioReleased = false
+                    if let player = entry.player {
+                        restore.append((player, Self.mute(entry, silenced: silenced, now: now)))
+                    }
+                } else if entry.audioFade == nil, !entry.audioReleased {
+                    if let player = entry.player, !player.isMuted, !silenced {
+                        start.append((player, entry))
+                    } else {
+                        // Đang tắt tiếng sẵn (bản xem trước, tắt tiếng, chưa mở xong): giữ tắt tới khi quay lại cảnh.
+                        entry.audioReleased = true
+                    }
+                }
+            }
+        }
+        for (player, mute) in restore {
+            player.volume = 1
+            if player.isMuted != mute { player.isMuted = mute }
+        }
+        guard !start.isEmpty else { return }
+        entries.withLockUnchecked { _ in
+            for (player, entry) in start {
+                entry.audioFade = (now, duration, player.volume)
+            }
+        }
+        startFading()
+    }
+
+    @MainActor
+    private func startFading() {
+        guard fadeTimer == nil else { return }
+        let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.stepFades() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        fadeTimer = timer
+    }
+
+    /// Một bước của đồng hồ mờ: hạ âm lượng các player đang mờ; mờ xong thì tắt tiếng, trả âm lượng về 1.
+    @MainActor
+    func stepFades(now: CFTimeInterval = CACurrentMediaTime()) {
+        let steps: [(AVQueuePlayer, Float, Bool)] = entries.withLockUnchecked { entries in
+            entries.values.compactMap { entry -> (AVQueuePlayer, Float, Bool)? in
+                guard let fade = entry.audioFade else { return nil }
+                let elapsed = now - fade.start
+                let done = elapsed >= fade.duration
+                if done {
+                    entry.audioFade = nil
+                    entry.audioReleased = true
+                }
+                guard let player = entry.player else { return nil }
+                return (player, fade.from * VideoAudioFade.gain(elapsed: elapsed, duration: fade.duration), done)
+            }
+        }
+        for (player, volume, done) in steps {
+            if done {
+                player.isMuted = true
+                player.volume = 1
+            } else {
+                player.volume = volume
+            }
+        }
+        let fading = entries.withLockUnchecked { entries in entries.values.contains { $0.audioFade != nil } }
+        if !fading {
+            fadeTimer?.invalidate()
+            fadeTimer = nil
+        }
+    }
+
+    /// Tiếng của video `playbackID` đang mờ dần (cho test).
+    func isFadingAudio(_ playbackID: UUID) -> Bool {
+        entries.withLockUnchecked { $0[playbackID]?.audioFade != nil }
+    }
+
+    /// Player của video `playbackID` đang có tiếng (cho test); `nil` khi chưa có player.
+    @MainActor
+    func isAudible(_ playbackID: UUID) -> Bool? {
+        guard let player = entries.withLockUnchecked({ $0[playbackID]?.player }) else { return nil }
+        return !player.isMuted
+    }
+
     @MainActor
     private func startSweeping() {
         guard sweepTimer == nil else { return }
@@ -928,7 +1052,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     @MainActor
     func sweep(now: CFTimeInterval = CACurrentMediaTime()) {
         let stale: [Entry] = entries.withLockUnchecked { entries in
-            let stale = entries.values.filter { now - $0.lastUse > Self.idleTimeout }
+            // Player đang mờ tiếng được giữ tới khi mờ xong, dù không còn ai lấy khung.
+            let stale = entries.values.filter { now - $0.lastUse > Self.idleTimeout && $0.audioFade == nil }
             for entry in stale {
                 entries[entry.video.playbackID] = nil
             }
@@ -944,8 +1069,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         let live: [(AVQueuePlayer, Bool)] = entries.withLockUnchecked { entries in
             entries.values.compactMap { entry -> (AVQueuePlayer, Bool)? in
                 guard let player = entry.player else { return nil }
-                let mute = Self.shouldMute(entry.video, programLastUse: entry.roleLastUse[.program], now: now)
-                return (player, silenced || mute)
+                return (player, Self.mute(entry, silenced: silenced, now: now))
             }
         }
         for (player, mute) in live where player.isMuted != mute {
@@ -960,6 +1084,11 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     /// Dừng mọi player (khi tắt lõi dựng hình).
     @MainActor
     func invalidate() {
+        fadeTimer?.invalidate()
+        fadeTimer = nil
+        entries.withLockUnchecked { entries in
+            for entry in entries.values { entry.audioFade = nil }
+        }
         sweep(now: .infinity)
         for observer in itemObservers {
             NotificationCenter.default.removeObserver(observer)
