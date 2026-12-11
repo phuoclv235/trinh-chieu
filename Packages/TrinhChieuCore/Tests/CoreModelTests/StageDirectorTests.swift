@@ -52,6 +52,35 @@ struct StageDirectorTests {
         #expect(director.frame == grid)
     }
 
+    @Test("Tiêu điểm kiểu Trượt: phóng từ đúng ô, nảy nhẹ khi tới nơi; bỏ tiêu điểm thu êm về đúng ô cũ")
+    func spotlightBouncesAndReturns() throws {
+        var director = StageDirector(area: main)
+        director.setMotion(.standard, at: at(0))
+        director.update(roster: guests(6), speaker: nil, at: at(0))
+        let three = StageTileID.participant(3)
+        let cell = try #require(director.frame.target(for: three)).rect
+        director.perform(.tap(three), at: at(10))
+        let goal = try #require(director.frame.target(for: three)).rect
+        let start = try #require(director.transition.sample(at: at(10)).first { $0.id == three })
+        #expect(start.rect.isClose(to: cell, tolerance: 1e-6))
+        let widths = (0...100).map { step in
+            director.transition.sample(at: at(10 + Double(step) / 100)).first { $0.id == three }?.rect.width ?? 0
+        }
+        let peak = widths.max() ?? 0
+        #expect(peak > goal.width + 1 && peak < goal.width * 1.03)
+        let settled = try #require(director.transition.sample(at: director.transition.end).first { $0.id == three })
+        #expect(settled.rect.isClose(to: goal, tolerance: 1e-6))
+
+        director.perform(.tap(three), at: at(20))
+        let shrinking = (0...100).map { step in
+            director.transition.sample(at: at(20 + Double(step) / 100)).first { $0.id == three }?.rect.width ?? 0
+        }
+        let smallest = shrinking.min() ?? 0
+        #expect(smallest >= cell.width - 1e-6)
+        let back = try #require(director.transition.sample(at: director.transition.end).first { $0.id == three })
+        #expect(back.rect.isClose(to: cell, tolerance: 1e-6))
+    }
+
     @Test("Thêm vào tiêu điểm từ Lưới: một người thành Tiêu điểm kèm dải, hai người thành Cạnh nhau; bỏ hết về Lưới")
     func toggleSpotlight() {
         var director = StageDirector(area: main)
