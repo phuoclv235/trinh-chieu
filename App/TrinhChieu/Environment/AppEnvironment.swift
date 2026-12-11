@@ -44,6 +44,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         feeds: zoomFeeds, stage: zoomStage, audio: zoomAudio)
     /// Tiếng Zoom ra hội trường (TZ.13a): chỉ khi hình Zoom đang trên LED, không tập dượt.
     @ObservationIgnored let zoomAudio = ZoomAudioOutput()
+    /// Sân khấu đang tản ra trước khi rời LED (`F5`), chặn bấm lại giữa chừng.
+    @ObservationIgnored var zoomStageLeaving = false
     /// Gửi hình gửi Zoom lên phòng qua Cầu nối (TZ.14).
     @ObservationIgnored private(set) lazy var zoomSend = ZoomSendController()
     /// Nguồn bắt hình của máy: cửa sổ, ứng dụng, màn hình (TZ.4).

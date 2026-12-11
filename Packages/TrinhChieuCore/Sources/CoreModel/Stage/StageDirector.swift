@@ -143,6 +143,19 @@ public struct StageDirector: Sendable, Equatable {
         transition = StageTransition.make(from: nil, to: frame, at: now, timing: timing, parameters: parameters)
     }
 
+    /// Sân khấu sắp rời LED: các khung tản ra và mờ hẳn theo kiểu, tốc độ đang chọn. Trả số giây của hiệu ứng (0 khi
+    /// kiểu Cắt) để người gọi gỡ Sân khấu khỏi LED sau chừng đó.
+    @discardableResult
+    public mutating func playExit(at now: Duration) -> Double {
+        transition = StageTransition.exit(from: transition, at: now, timing: timing, parameters: parameters)
+        return (transition.end - transition.start).stageSeconds
+    }
+
+    /// Sau khi đã gỡ khỏi LED: về đứng yên ở ô đích (ô Zoom thu nhỏ, Bảng Sân khấu lại thấy đủ khung).
+    public mutating func settle(at now: Duration) {
+        transition = StageTransition(resting: frame, at: now, parameters: parameters)
+    }
+
     /// Đổi nhịp (Cài đặt): áp từ lần chuyển sau.
     public mutating func setPace(_ pace: StagePace) {
         timing.pace = pace

@@ -91,6 +91,7 @@ public struct StageMotion: Sendable, Hashable, Codable {
         var result = timing
         result.pace = style == .cut ? .cut : pace
         result.crossfades = style == .crossfade
+        result.bounces = style == .glide
         return result
     }
 
