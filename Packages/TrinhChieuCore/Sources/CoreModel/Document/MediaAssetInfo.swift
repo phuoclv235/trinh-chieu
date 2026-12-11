@@ -51,12 +51,15 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
     public var endAction: EndAction?
     /// Video có rãnh tiếng (do `MediaProbe` đo khi nhập). `nil`: chưa biết (media nhập trước T1.19).
     public var hasAudio: Bool?
+    /// Ngăn media (T1.23). `nil`: theo ngăn gợi ý (``MediaRole/suggested(kind:duration:hasAudio:hasAlpha:)``). Thiếu
+    /// hoặc giá trị lạ trong tệp là `nil`, `nil` thì không ghi ra: tệp cũ đọc rồi ghi lại y nguyên.
+    public var role: MediaRole?
 
     public init(
         schemaVersion: Int = DocumentMigration.currentSchemaVersion, id: MediaID, kind: MediaKind,
         originalName: String, fileExtension: String, byteCount: Int? = nil, pixelSize: PixelSize? = nil,
         duration: Double? = nil, tags: [String] = [], importedAt: Date, origin: MediaOrigin = .copied,
-        endAction: EndAction? = nil, hasAudio: Bool? = nil
+        endAction: EndAction? = nil, hasAudio: Bool? = nil, role: MediaRole? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -71,6 +74,7 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
         self.origin = origin
         self.endAction = endAction?.normalized(for: id)
         self.hasAudio = hasAudio
+        self.role = role
     }
 
     /// Khi phát hết đang có hiệu lực: đặt tay, không thì mặc định gợi ý.
@@ -92,9 +96,10 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
         case origin
         case endAction
         case hasAudio
+        case role
     }
 
-    /// Như mã hoá tự sinh, trừ `endAction`: giá trị hỏng hoặc `type` lạ (bản Hệ thống mới hơn ghi) thành `nil`, không
+    /// Như mã hoá tự sinh, trừ `endAction` và `role`: giá trị hỏng hoặc `type` lạ (bản Hệ thống mới hơn ghi) thành `nil`, không
     /// làm hỏng cả tệp media; "Phát tiếp" trỏ về chính nó thành Lặp.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -112,6 +117,7 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
         let action = (try? container.decodeIfPresent(EndAction.self, forKey: .endAction)) ?? nil
         endAction = action?.normalized(for: id)
         hasAudio = (try? container.decodeIfPresent(Bool.self, forKey: .hasAudio)) ?? nil
+        role = (try? container.decodeIfPresent(MediaRole.self, forKey: .role)) ?? nil
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -129,5 +135,6 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
         try container.encode(origin, forKey: .origin)
         try container.encodeIfPresent(endAction, forKey: .endAction)
         try container.encodeIfPresent(hasAudio, forKey: .hasAudio)
+        try container.encodeIfPresent(role, forKey: .role)
     }
 }

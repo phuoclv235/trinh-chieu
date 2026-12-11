@@ -551,3 +551,22 @@ Từ TZ.10. **Tệp mới ở gốc thư viện, không tăng `schemaVersion`, k
 - Tệp hỏng, cụt, 0 byte, hay do phiên bản Hệ thống mới hơn tạo: danh sách trống, báo trong danh sách vấn đề của thư viện, bản trên đĩa được giữ ở `stage-presets.json.bak` (đã có thì `stage-presets.json.<thời điểm>.bak`); tệp gốc chỉ bị thay khi bạn lưu.
 - Tệp đổi ngoài Hệ thống (iCloud Drive, Dropbox) thì nạp lại; khi còn thay đổi chưa ghi thì giữ bản của bạn và ghi bản trên đĩa thành `stage-presets.conflict-<thời điểm>.json`.
 - Là của thư viện: không đi theo gói mang đi, không vào chỉ mục tìm kiếm.
+
+## 20. Ngăn media (`media/<id>.json`, trường `role`)
+
+Từ T1.23. **Thay đổi cộng thêm, không tăng `schemaVersion`, không có bước chuyển đổi, không cần `.bak`:** trường tuỳ chọn của thông tin media; thiếu là `null`, `null` thì không ghi ra, nên tệp cũ đọc rồi ghi lại y nguyên. Bản Hệ thống cũ đọc tệp mới bỏ qua khoá lạ.
+
+```json
+{ "schemaVersion": 1, "id": "0123456789ab", "kind": "image", "originalName": "Thong-bao.png", "fileExtension": "png",
+  "tags": [], "importedAt": "2026-12-11T10:00:00Z", "origin": { "kind": "copied" }, "role": "clip" }
+```
+
+| `role` | Ngăn trong khung Media | Bấm thẻ thì lên |
+| --- | --- | --- |
+| `background` | Nền | Nền, dưới chữ, ghim qua các trang |
+| `clip` | Clip | Clip, phủ kín trên chữ |
+| `overlay` | Lớp phủ | Lớp phủ, trên cùng |
+
+- `role` vắng: ngăn gợi ý, tính lúc chạy (không ghi xuống tệp). Ảnh có kênh trong suốt: `overlay`; ảnh khác: `background`; video có tiếng hoặc dài hơn 90 giây: `clip`; video còn lại: `background`.
+- Âm thanh không có ngăn; `role` trong tệp âm thanh bị bỏ qua.
+- Đọc khoan dung: giá trị lạ (bản Hệ thống mới hơn ghi) hoặc sai kiểu thì `role` là `null`; tệp media vẫn đọc.
