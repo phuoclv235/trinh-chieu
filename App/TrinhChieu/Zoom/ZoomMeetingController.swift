@@ -53,6 +53,8 @@ import os
     /// Lời báo nhận hình cho dòng trạng thái của ô Zoom (TZ.15 mục 4.5): thiếu hình, hạ độ nét. Chỉ gán khi đổi thật.
     private(set) var receiveNotice: ZoomReceiveFeedback.Notice?
 
+    /// Tài khoản Zoom đã đăng nhập (TZ.17): có thì Cầu nối vào phòng bằng ZAK, đi thẳng qua phòng chờ.
+    @ObservationIgnored let account: ZoomAccount
     @ObservationIgnored private let feeds: ZoomFeedHub
     /// Tiếng của phòng ra hội trường (TZ.13a).
     @ObservationIgnored let audio: ZoomAudioOutput?
@@ -77,8 +79,11 @@ import os
 
     init(
         feeds: ZoomFeedHub, stage: ZoomStageSource? = nil, audio: ZoomAudioOutput? = nil,
-        defaults: UserDefaults = .standard, makeClient: (@MainActor () -> ZoomBridgeClient)? = nil
+        defaults: UserDefaults = .standard, account: ZoomAccount? = nil,
+        makeClient: (@MainActor () -> ZoomBridgeClient)? = nil
     ) {
+        let account = account ?? ZoomAccount(defaults: defaults)
+        self.account = account
         self.audio = audio
         self.feeds = feeds
         self.stage = stage ?? ZoomStageSource(feeds: feeds)
@@ -89,7 +94,8 @@ import os
         self.makeClient =
             makeClient ?? {
                 ZoomBridgeClient(
-                    feedHub: feeds, audioSink: audio, makeConnection: ZoomBridgeClient.serviceConnection
+                    feedHub: feeds, audioSink: audio, makeConnection: ZoomBridgeClient.serviceConnection,
+                    zak: { await account.zakForJoin() }
                 ) {
                     await ZoomMeetingController.token()
                 }
@@ -125,6 +131,11 @@ import os
     // MARK: Trạng thái
 
     /// Trạng thái để hiện: chưa có khoá ứng dụng Zoom thì ``ZoomSessionStatus/notConfigured``.
+    /// Lần vào phòng này Cầu nối dùng tài khoản Zoom (ZAK), TZ.17.
+    var joinedAsAccount: Bool { client?.joinedWithZAK ?? false }
+    /// Zoom từ chối ZAK, Cầu nối đã vào lại như khách.
+    var accountRejected: Bool { client?.zakRejected ?? false }
+
     var status: ZoomSessionStatus {
         if let client { return client.status }
         return hasCredentials ? .idle : .notConfigured

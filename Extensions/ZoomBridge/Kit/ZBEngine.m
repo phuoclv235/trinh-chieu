@@ -24,6 +24,8 @@
     int _tickCount;
     NSString *_name;
     NSDictionary *_pendingJoin;
+    /// TZ.17: lần vào phòng đang dùng ZAK; Zoom từ chối thì vào lại một lần như khách (không ZAK).
+    NSDictionary *_zakJoin;
     NSString *_lastState;
     /// Luồng Hệ thống muốn nhận (lệnh `subscribe` cuối), áp lại khi có quyền ghi.
     NSArray<NSDictionary *> *_wanted;
@@ -93,7 +95,7 @@
     if (![c isKindOfClass:NSDictionary.class]) return;
     NSString *cmd = c[@"cmd"];
     if ([cmd isEqualToString:@"configure"]) [self configureWithJWT:c[@"jwt"] name:c[@"name"]];
-    else if ([cmd isEqualToString:@"join"]) [self joinMeeting:c[@"meeting"] passcode:c[@"passcode"]];
+    else if ([cmd isEqualToString:@"join"]) [self joinMeeting:c[@"meeting"] passcode:c[@"passcode"] zak:c[@"zak"]];
     else if ([cmd isEqualToString:@"leave"]) [self leave];
     else if ([cmd isEqualToString:@"send"]) {
         NSNumber *video = c[@"video"];
@@ -144,7 +146,7 @@
             if (_pendingJoin) {
                 NSDictionary *j = _pendingJoin;
                 _pendingJoin = nil;
-                [self joinMeeting:j[@"meeting"] passcode:j[@"passcode"]];
+                [self joinMeeting:j[@"meeting"] passcode:j[@"passcode"] zak:j[@"zak"]];
             }
             return;
         case ZoomSDKAuthError_KeyOrSecretWrong:
@@ -166,9 +168,14 @@
     // JWT hết hạn khi đang ở trong phòng thì không sao; lần nối sau Hệ thống ký mã mới.
 }
 
-- (void)joinMeeting:(NSString *)meeting passcode:(NSString *)passcode {
+- (void)joinMeeting:(NSString *)meeting passcode:(NSString *)passcode zak:(NSString *)zak {
     if (![meeting isKindOfClass:NSString.class]) return;
-    if (!_authed) { _pendingJoin = @{@"meeting": meeting, @"passcode": passcode ?: @""}; [self status:@"joining"]; return; }
+    BOOL hasZak = [zak isKindOfClass:NSString.class] && zak.length > 0;
+    if (!_authed) {
+        _pendingJoin = @{@"meeting": meeting, @"passcode": passcode ?: @"", @"zak": hasZak ? zak : @""};
+        [self status:@"joining"];
+        return;
+    }
     ZoomSDK *sdk = ZoomSDK.sharedSDK;
     ZoomSDKMeetingService *ms = sdk.getMeetingService;
     ms.delegate = self;
@@ -183,6 +190,10 @@
     el.password = [passcode isKindOfClass:NSString.class] ? passcode : @"";
     el.displayName = _name;
     el.userType = ZoomSDKUserType_WithoutLogin;
+    // TZ.17: có ZAK thì Zoom nhận Cầu nối là người trong tài khoản (qua phòng chờ, tự duyệt quyền ghi theo cài đặt phòng).
+    // Không ghi ZAK ra nhật ký.
+    if (hasZak) el.zak = zak;
+    _zakJoin = hasZak ? @{@"meeting": meeting, @"passcode": el.password ?: @""} : nil;
     el.isNoVideo = !_wantVideo;
     _audioJoined = (_audioWanted || _wantAudioSend) && [self selectMuteSpeaker];
     if ((_audioWanted || _wantAudioSend) && !_audioJoined) [self emit:@{@"ev": @"audio", @"state": @"noMuteSpeaker"}];
@@ -194,11 +205,18 @@
     _leaving = NO;
     [self status:@"joining"];
     ZoomSDKError e = [ms joinMeeting:el];
+    if (e != ZoomSDKError_Success && hasZak) {
+        _zakJoin = nil;
+        [self emit:@{@"ev": @"zak", @"state": @"rejected", @"code": @(e)}];
+        [self joinMeeting:meeting passcode:passcode zak:nil];
+        return;
+    }
     if (e != ZoomSDKError_Success) [self fail:@"sdk" code:e];
 }
 
 - (void)leave {
     _pendingJoin = nil;
+    _zakJoin = nil;
     if (!_sdkReady) { [self status:@"idle"]; return; }
     _leaving = YES;
     ZoomSDKMeetingService *ms = ZoomSDK.sharedSDK.getMeetingService;
@@ -244,6 +262,15 @@
             [self resetSending];
             [self resetAudioSending];
             [self stopAudio];
+            if (_zakJoin && ![self isRoomError:error]) {
+                // ZAK hết hạn hay không hợp lệ: không để mất hình, vào lại như khách và báo Hệ thống.
+                NSDictionary *j = _zakJoin;
+                _zakJoin = nil;
+                [self emit:@{@"ev": @"zak", @"state": @"rejected", @"code": @(error)}];
+                [self joinMeeting:j[@"meeting"] passcode:j[@"passcode"] zak:nil];
+                break;
+            }
+            _zakJoin = nil;
             [self failForMeetingError:error];
             break;
         case ZoomSDKMeetingStatus_Ended:
@@ -259,6 +286,21 @@
             break;
         default:
             break;
+    }
+}
+
+/// Lỗi do chính phòng (sai mật khẩu, không có phòng, đã kết thúc, SDK cũ): vào lại không ZAK cũng không giúp gì.
+- (BOOL)isRoomError:(ZoomSDKMeetingError)error {
+    switch (error) {
+        case ZoomSDKMeetingError_PasswordError:
+        case ZoomSDKMeetingError_MeetingNotStart:
+        case ZoomSDKMeetingError_MeetingNotExist:
+        case ZoomSDKMeetingError_vanityNotExist:
+        case ZoomSDKMeetingError_MeetingOver:
+        case ZoomSDKMeetingError_ClientIncompatible:
+            return YES;
+        default:
+            return NO;
     }
 }
 
@@ -285,6 +327,7 @@
 
 - (void)inMeeting {
     _inMeeting = YES;
+    _zakJoin = nil;
     [self emitRosterNow];
     [self emitSpotlight];
     [self startTick];

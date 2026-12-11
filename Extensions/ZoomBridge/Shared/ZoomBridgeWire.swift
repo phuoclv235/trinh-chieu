@@ -11,6 +11,8 @@ enum ZoomBridgeWire {
         var name: String?
         var meeting: String?
         var passcode: String?
+        /// Với `join` (TZ.17): mã ZAK của tài khoản Zoom đã đăng nhập; có thì Cầu nối vào như người trong tài khoản.
+        var zak: String?
         var streams: [Stream]?
         /// Với `send` (TZ.14): gửi hình của Hệ thống lên phòng như camera của Cầu nối; `audio` để dành cho TZ.13b.
         var video: Bool?
@@ -22,8 +24,8 @@ enum ZoomBridgeWire {
             Command(cmd: "configure", jwt: jwt, name: name)
         }
 
-        static func join(meeting: String, passcode: String) -> Command {
-            Command(cmd: "join", meeting: meeting, passcode: passcode)
+        static func join(meeting: String, passcode: String, zak: String? = nil) -> Command {
+            Command(cmd: "join", meeting: meeting, passcode: passcode, zak: zak)
         }
 
         static let leave = Command(cmd: "leave")

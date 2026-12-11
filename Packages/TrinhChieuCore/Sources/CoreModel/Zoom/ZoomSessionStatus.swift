@@ -79,7 +79,8 @@ public enum ZoomSessionStatus: Sendable, Hashable {
         case .joining:
             return "Đang vào phòng Zoom…"
         case .waitingRoom:
-            return "Đang ở phòng chờ. Máy quản lý phòng cần cho Oneway Studio vào."
+            return "Đang ở phòng chờ. Máy quản lý phòng cần cho Oneway Studio vào, "
+                + "hoặc bạn đăng nhập Zoom ở Phòng Zoom để lần sau tự vào thẳng."
         case .needsRecordingPermission:
             return "Máy quản lý phòng cần cho Oneway Studio quyền ghi cục bộ hoặc làm đồng chủ phòng."
         case .permissionRevoked:

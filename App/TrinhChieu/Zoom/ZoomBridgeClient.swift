@@ -29,6 +29,9 @@ import os
     typealias ConnectionFactory = @MainActor () -> NSXPCConnection
     /// Mã JWT cho lần vào phòng; `nil` khi chưa có khoá ứng dụng Zoom.
     typealias TokenProvider = @MainActor () async -> String?
+    /// Mã ZAK của tài khoản Zoom đã đăng nhập (TZ.17); `nil` khi chưa đăng nhập hoặc Zoom không trả: vào như khách.
+    /// Người gọi tự giữ thời hạn (không chặn lâu lần vào phòng).
+    typealias ZAKProvider = @MainActor () async -> String?
 
     let role: ZoomBridgeRole
     private(set) var status: ZoomSessionStatus = .idle
@@ -51,6 +54,10 @@ import os
     private(set) var failed: Set<ZoomStreamTarget> = []
     /// Số tin `streams` đã nhận; tăng mỗi lần Cầu nối áp xong một lệnh `subscribe` (kể cả khi kết quả không đổi).
     private(set) var streamReports = 0
+    /// Lần vào phòng gần nhất có dùng ZAK (vào như người trong tài khoản), TZ.17.
+    private(set) var joinedWithZAK = false
+    /// Zoom từ chối ZAK, Cầu nối đã vào lại như khách (tin `zak` của Cầu nối).
+    private(set) var zakRejected = false
 
     @ObservationIgnored private let feedHub: ZoomFeedHub?
     /// Nơi nhận tiếng trộn của phòng (TZ.13a); `nil` thì không xin tiếng.
@@ -61,6 +68,7 @@ import os
     @ObservationIgnored private(set) var subscriptionOrder: [ZoomStreamTarget] = []
     @ObservationIgnored private let makeConnection: ConnectionFactory
     @ObservationIgnored private let token: TokenProvider
+    @ObservationIgnored private let zak: ZAKProvider
     @ObservationIgnored private let baseName: String
     @ObservationIgnored private let timing: Timing
     @ObservationIgnored private let clock = ContinuousClock()
@@ -81,8 +89,9 @@ import os
     init(
         role: ZoomBridgeRole = .main, baseName: String = "Oneway Studio", timing: Timing = .standard,
         feedHub: ZoomFeedHub? = nil, audioSink: ZoomAudioOutput? = nil, makeConnection: @escaping ConnectionFactory,
-        token: @escaping TokenProvider
+        zak: @escaping ZAKProvider = { nil }, token: @escaping TokenProvider
     ) {
+        self.zak = zak
         self.role = role
         self.feedHub = feedHub
         self.audioSink = audioSink
@@ -202,6 +211,7 @@ import os
             status = .notConfigured
             return
         }
+        let zakToken = await zak()
         guard self.meeting != nil else { return }
         let conn = connect()
         let opened = await open(conn)
@@ -215,7 +225,9 @@ import os
         send(.configure(jwt: jwt, name: role.participantName(base: baseName)))
         if sendsVideo || sendsAudio { send(.sending(video: sendsVideo, audio: sendsAudio)) }
         if audioSink != nil { send(.audio(on: true)) }
-        send(.join(meeting: meeting.number, passcode: meeting.passcode))
+        joinedWithZAK = zakToken != nil
+        zakRejected = false
+        send(.join(meeting: meeting.number, passcode: meeting.passcode, zak: zakToken))
         if !subscriptions.isEmpty { sendSubscriptions() }
         armJoinDeadline()
     }
@@ -412,6 +424,12 @@ import os
         case "streams":
             guard let reports = event.streams?.elements else { break }
             applyStreams(reports)
+        case "zak":
+            if event.state == "rejected" {
+                zakRejected = true
+                joinedWithZAK = false
+                logger.info("Zoom từ chối ZAK (mã \(event.code ?? 0, privacy: .public)), vào lại như khách")
+            }
         default:
             break
         }
