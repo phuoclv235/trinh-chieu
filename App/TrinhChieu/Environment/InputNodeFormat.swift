@@ -13,12 +13,11 @@ enum InputNodeFormat {
         let device = node.inputFormat(forBus: 0)
         let current = node.outputFormat(forBus: 0)
         guard let unit = node.audioUnit, device.sampleRate > 0, device.channelCount > 0,
-            device.channelCount != current.channelCount || device.sampleRate != current.sampleRate,
-            let wanted = AVAudioFormat(
-                commonFormat: .pcmFormatFloat32, sampleRate: device.sampleRate, channels: device.channelCount,
-                interleaved: false)
+            device.channelCount != current.channelCount || device.sampleRate != current.sampleRate
         else { return current }
-        var description = wanted.streamDescription.pointee
+        // Dùng thẳng mô tả của thiết bị (Float32, tách kênh): `AVAudioFormat(commonFormat:channels:)` trả nil khi quá 2
+        // kênh mà không có sơ đồ kênh, nên không dựng lại định dạng 48 kênh của Wing.
+        var description = device.streamDescription.pointee
         let status = AudioUnitSetProperty(
             unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 1, &description,
             UInt32(MemoryLayout<AudioStreamBasicDescription>.size))
