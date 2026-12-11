@@ -202,6 +202,7 @@ struct SettingsTransferCommands: Commands {
 
     private static let knownKeyTitles = [
         "gemini": "Khoá Gemini (nhận dạng giọng nói)", "anthropic": "Khoá Anthropic (dịch bằng Claude)",
+        ZoomJWT.clientIDKey: "Client ID của Zoom", ZoomJWT.clientSecretKey: "Client Secret của Zoom",
     ]
 
     /// Mọi mã bản này biết ghi: các mục cố định và mọi khoá API có tên hợp lệ (ví dụ khoá Zoom sau này).
@@ -364,7 +365,12 @@ struct SettingsTransferCommands: Commands {
             }
             if !ok { failed.append(entry.title) }
         }
-        if keysChanged { interpretation.keysDidChange() }
+        if keysChanged {
+            interpretation.keysDidChange()
+            // Ô Zoom nhớ "đã có khoá" từ lúc mở app: đọc lại ngay để khỏi bắt thiết lập khoá vừa nhập.
+            let meeting = environment.zoomMeeting
+            Task { await meeting.refreshCredentials() }
+        }
         if contextsChanged { interpretation.reloadEventContext(environment) }
         environment.show?.updateSettings(environment.showSettings)
         return failed
