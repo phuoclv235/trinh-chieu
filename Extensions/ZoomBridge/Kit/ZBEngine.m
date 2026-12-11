@@ -11,6 +11,9 @@
 #import <Accelerate/Accelerate.h>
 #import <os/lock.h>
 
+/// Gói tiếng gửi: 10 ms ở 48 kHz một kênh, PCM 16 bit.
+#define kMicPacket ((NSUInteger)960)
+
 @interface ZBEngine () <ZoomSDKAuthDelegate, ZoomSDKMeetingServiceDelegate,
     ZoomSDKMeetingActionControllerDelegate, ZoomSDKMeetingRecordDelegate, ZoomSDKASControllerDelegate,
     ZoomSDKVirtualVideoSourceDelegate, ZoomSDKAudioRawDataDelegate, ZoomSDKVirtualAudioMicDelegate>
@@ -42,6 +45,13 @@
     NSMutableData *_micQueue;
     BOOL _micPrimed;
     uint64_t _micUnderruns, _micOverflows, _micFailures, _micBusy;
+    uint64_t _micPushed;  // byte Hệ thống đưa tới, khoá _sendLock
+    // Bật dần chế độ tiếng gốc, mỗi bước đo 15 giây (chỉ đụng trên _micQueueThread): 0 đo nền, 1 đang thử âm thanh gốc,
+    // 2 đang thử nhạc chất lượng cao, 3 xong.
+    int _soundPhase;
+    BOOL _soundBaselineOK;
+    double _soundPhaseAt;
+    uint64_t _soundSentAt, _soundPushedAt;
     ZoomSDKError _micLastError;
     dispatch_source_t _micTimer;  // chỉ đụng trên luồng chính
     dispatch_queue_t _micQueueThread;
@@ -530,7 +540,6 @@
             _micAttached = YES;
         }
         if (me) [ac actionMeetingWithCmd:ActionMeetingCmd_UnMuteAudio userID:me onScreen:ScreenType_First];
-        [self useOriginalSound];
         [self emit:@{@"ev": @"sendAudio", @"state": @"waiting"}];
     } else if (_micAttached) {
         if (me) [ac actionMeetingWithCmd:ActionMeetingCmd_MuteAudio userID:me onScreen:ScreenType_First];
@@ -541,23 +550,71 @@
     }
 }
 
-/// Tiếng hội trường (nhạc, hát, giảng) đi lên nguyên bản: tắt khử ồn, tự chỉnh micro của Zoom (chúng cắt nhạc thành
-/// từng mảng nghe như giật). Cần chủ tài khoản bật "Âm thanh gốc" (Original sound) trong cài đặt Zoom trên web; chưa bật
-/// thì SDK báo không hỗ trợ, ghi nhật ký và vẫn gửi như cũ.
-- (void)useOriginalSound {
+/// Tiếng hội trường (nhạc, hát, giảng) đi lên nguyên bản cần "Âm thanh gốc" (không thì Zoom lọc nhạc như tiếng ồn).
+/// Đo 11/12 trên Mac mini: bật cả âm thanh gốc lẫn nhạc chất lượng cao một lúc thì SDK chỉ nhận 1/4 lượng tiếng (trước
+/// khi bật nhận đủ), nghe giật đều. Vì vậy bật từng bước, mỗi bước đo tỉ lệ SDK nhận trong 15 giây; bước nào làm tỉ lệ
+/// tụt thì tắt lại bước đó và ghi nhật ký. Bước 1: âm thanh gốc (kèm tắt tự chỉnh micro). Bước 2: nhạc chất lượng cao.
+- (void)setSoundStep:(int)step on:(BOOL)on {
     ZoomSDKAudioSetting *settings = ZoomSDK.sharedSDK.getSettingService.getAudioSetting;
-    ZoomSDKError music = [settings setHighFideMusicMode:YES];
-    ZoomSDKError adjust = [settings enableAutoAdjustMic:NO];
-    ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
-    BOOL supported = [ac isSupportUseOriginalSound];
-    ZoomSDKError original = supported ? [ac enableUseOriginalSound:YES] : ZoomSDKError_UnSupportedFeature;
-    NSLog(@"Cầu nối Zoom: âm thanh gốc = %d (hỗ trợ %d), nhạc chất lượng cao = %d, tự chỉnh micro tắt = %d", original,
-        supported, music, adjust);
+    if (step == 1) {
+        ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
+        BOOL supported = [ac isSupportUseOriginalSound];
+        ZoomSDKError adjust = on ? [settings enableAutoAdjustMic:NO] : ZoomSDKError_Success;
+        ZoomSDKError original = supported ? [ac enableUseOriginalSound:on] : ZoomSDKError_UnSupportedFeature;
+        NSLog(@"Cầu nối Zoom: âm thanh gốc %@ = %d (hỗ trợ %d), tắt tự chỉnh micro = %d", on ? @"bật" : @"tắt lại",
+            original, supported, adjust);
+    } else {
+        ZoomSDKError music = [settings setHighFideMusicMode:on];
+        NSLog(@"Cầu nối Zoom: nhạc chất lượng cao %@ = %d", on ? @"bật" : @"tắt lại", music);
+    }
+}
+
+/// Trên `_micQueueThread`, mỗi nhịp: hết 15 giây của bước đang đo thì chấm và sang bước sau.
+- (void)stepSoundMode:(double)now {
+    if (_soundPhase >= 3) return;
+    os_unfair_lock_lock(&_sendLock);
+    uint64_t sent = _sentAudio * kMicPacket, pushed = _micPushed;
+    os_unfair_lock_unlock(&_sendLock);
+    if (_soundPhaseAt == 0) {
+        _soundPhaseAt = now;
+        _soundSentAt = sent;
+        _soundPushedAt = pushed;
+        return;
+    }
+    if (now - _soundPhaseAt < 15) return;
+    uint64_t pushedDelta = pushed - _soundPushedAt, sentDelta = sent - _soundSentAt;
+    _soundPhaseAt = now;
+    _soundSentAt = sent;
+    _soundPushedAt = pushed;
+    // Hệ thống chưa đưa đủ tiếng (dưới 10 giây trong 15 giây): chưa chấm được, đo lại.
+    if (pushedDelta < kMicPacket * 1000) return;
+    double ratio = (double)sentDelta / (double)pushedDelta;
+    BOOL ok = ratio >= 0.85;
+    int phase = _soundPhase;
+    NSLog(@"Cầu nối Zoom: bước tiếng %d, SDK nhận %.0f%% lượng tiếng", phase, ratio * 100);
+    if (phase == 0) {
+        _soundBaselineOK = ok;
+        _soundPhase = 1;
+        dispatch_async(dispatch_get_main_queue(), ^{ [self setSoundStep:1 on:YES]; });
+    } else if (phase == 1) {
+        if (_soundBaselineOK && !ok) {
+            _soundPhase = 3;
+            dispatch_async(dispatch_get_main_queue(), ^{ [self setSoundStep:1 on:NO]; });
+        } else {
+            _soundPhase = 2;
+            dispatch_async(dispatch_get_main_queue(), ^{ [self setSoundStep:2 on:YES]; });
+        }
+    } else {
+        _soundPhase = 3;
+        if (_soundBaselineOK && !ok) dispatch_async(dispatch_get_main_queue(), ^{ [self setSoundStep:2 on:NO]; });
+    }
 }
 
 - (void)resetAudioSending {
     _micAttached = NO;
     [self stopMicTimer];
+    _soundPhase = 0;
+    _soundPhaseAt = 0;
     os_unfair_lock_lock(&_sendLock);
     _micSender = nil;
     _micSending = NO;
@@ -603,8 +660,6 @@
     os_unfair_lock_unlock(&_sendLock);
 }
 
-/// 10 ms ở 48 kHz một kênh, PCM 16 bit.
-#define kMicPacket ((NSUInteger)960)
 /// Đệm tối đa 200 ms (quá thì bỏ phần cũ để độ trễ không dồn); bắt đầu nhả khi có 40 ms (đủ đỡ nhịp thu 21 ms).
 static const NSUInteger kMicMaxQueue = kMicPacket * 20;
 static const NSUInteger kMicPrime = kMicPacket * 4;
@@ -614,6 +669,7 @@ static const NSUInteger kMicPrime = kMicPacket * 4;
     if (pcm.length < 2 || pcm.length > 3840 || pcm.length % 2) return;
     os_unfair_lock_lock(&_sendLock);
     if (_micSending) {
+        _micPushed += pcm.length;
         [_micQueue appendData:pcm];
         if (_micQueue.length > kMicMaxQueue) {
             NSUInteger extra = _micQueue.length - kMicMaxQueue;
@@ -625,9 +681,8 @@ static const NSUInteger kMicPrime = kMicPacket * 4;
     os_unfair_lock_unlock(&_sendLock);
 }
 
-/// Đồng hồ nhả tiếng: mỗi 10 ms thử gửi phần đang chờ. SDK chỉ nhận một lần gửi sau mỗi khoảng nó tự định (trên Mac
-/// mini 11/12 khoảng 40 ms; gọi dày hơn thì trả TooFrequentCall), nên mỗi lần gửi hết phần đang chờ (tới 90 ms) và
-/// bị từ chối vì dày quá thì giữ nguyên để lần sau gửi, không bỏ (bỏ là mất 3/4 tiếng, nghe giật đều).
+/// Đồng hồ nhả tiếng: mỗi 10 ms gửi phần đang chờ, tối đa 30 ms một lần (đúng khuyến nghị của SDK). SDK trả
+/// TooFrequentCall khi đệm của nó còn đầy: không phải lỗi, giữ nguyên phần chờ để nhịp sau gửi, không bỏ.
 - (void)startMicTimer {
     if (_micTimer) return;
     _micTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, DISPATCH_TIMER_STRICT, _micQueueThread);
@@ -641,6 +696,7 @@ static const NSUInteger kMicPrime = kMicPacket * 4;
         double now = CACurrentMediaTime();
         if (start == 0) start = now;
         [strong sendQueuedMic];
+        [strong stepSoundMode:now];
         if (now - start - logged * 60.0 >= 60.0) {
             logged++;
             [strong logMicStats];
@@ -655,8 +711,8 @@ static const NSUInteger kMicPrime = kMicPacket * 4;
     _micTimer = nil;
 }
 
-/// Gửi tối đa 90 ms một lần (SDK giới hạn 100 ms).
-#define kMicMaxSend (kMicPacket * 9)
+/// Gửi tối đa 30 ms một lần (SDK khuyên 10, 20 hoặc 30 ms; quá 100 ms thì từ chối).
+#define kMicMaxSend (kMicPacket * 3)
 
 /// Chạy trên `_micQueueThread`.
 - (void)sendQueuedMic {
