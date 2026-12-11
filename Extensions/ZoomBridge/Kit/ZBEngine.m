@@ -561,11 +561,12 @@
         BOOL supported = [ac isSupportUseOriginalSound];
         ZoomSDKError adjust = on ? [settings enableAutoAdjustMic:NO] : ZoomSDKError_Success;
         ZoomSDKError original = supported ? [ac enableUseOriginalSound:on] : ZoomSDKError_UnSupportedFeature;
-        NSLog(@"Cầu nối Zoom: âm thanh gốc %@ = %d (hỗ trợ %d), tắt tự chỉnh micro = %d", on ? @"bật" : @"tắt lại",
-            original, supported, adjust);
+        NSLog(@"Cầu nối Zoom: âm thanh gốc %@ = %d (hỗ trợ %d, đang %d), tắt tự chỉnh micro = %d",
+            on ? @"bật" : @"tắt lại", original, supported, [ac isUseOriginalSoundOn], adjust);
     } else {
         ZoomSDKError music = [settings setHighFideMusicMode:on];
-        NSLog(@"Cầu nối Zoom: nhạc chất lượng cao %@ = %d", on ? @"bật" : @"tắt lại", music);
+        NSLog(@"Cầu nối Zoom: nhạc chất lượng cao %@ = %d (đang %d)", on ? @"bật" : @"tắt lại", music,
+            settings.isHighFideMusicMode);
     }
 }
 
@@ -636,6 +637,12 @@
     os_unfair_lock_unlock(&_sendLock);
     NSLog(@"Cầu nối Zoom: micro ảo bắt đầu gửi");
     dispatch_async(dispatch_get_main_queue(), ^{
+        // SDK nhớ cài đặt tiếng giữa các lần chạy (đo 11/12: sau khi một bản trước bật nhạc chất lượng cao, bản sau vào
+        // phòng đã chỉ nhận 25% ngay từ đầu). Tắt hẳn cả hai trước khi đo nền.
+        if (self->_soundPhase == 0) {
+            [self setSoundStep:2 on:NO];
+            [self setSoundStep:1 on:NO];
+        }
         [self startMicTimer];
         [self emit:@{@"ev": @"sendAudio", @"state": @"sending"}];
     });
