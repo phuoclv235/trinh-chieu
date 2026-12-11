@@ -658,6 +658,54 @@ struct DynamicSceneTests {
         #expect(!strings(try #require(sink.outputs.last).program).contains("Clip: Sóng biển"))
     }
 
+    @Test("Màn nhắc theo bố cục khung LED 3840x2160: đếm ngược clip, giờ, thông báo vẫn hiện, nhân đôi theo khung")
+    func stageLookOtherCanvas() throws {
+        let library = DynamicLibrary()
+        let id: MediaID = "abcdef012345"
+        library.base.provider.mediaURLs[id] = URL(fileURLWithPath: "/tmp/abcdef012345.mp4")
+        library.base.provider.mediaInfos[id] = MediaAssetInfo(
+            id: id, kind: .video, originalName: "Sóng biển.mp4", fileExtension: "mp4", duration: 30,
+            importedAt: Date(timeIntervalSince1970: 0), endAction: .hold)
+        let led = PixelSize(width: 3840, height: 2160)
+        let look = OutputLook(
+            id: fixedID(960), name: "LED", canvasSize: led,
+            regions: [
+                LookRegion(id: fixedID(961), component: .background),
+                LookRegion(id: fixedID(962), component: .slide),
+            ])
+        library.base.provider.looks = [look.id: look]
+        let (controller, sink, _) = makeHarness(library)
+        controller.send(.goLive(library.source, slideIndex: 2))
+        #expect(controller.send(.setLayerMedia(.background, id)) == .applied)
+        let prompt = try #require(sink.outputs.last).stage
+        let promptValue = try #require(
+            prompt.layers.flatMap(\.items).first { item in
+                if case .text(let block, _) = item { return block.string == "00:30" }
+                return false
+            })
+        #expect(controller.send(.setLook(.stage, lookID: look.id)) == .applied)
+        controller.send(.setStageMessage("Còn 5 phút"))
+        let stage = try #require(sink.outputs.last).stage
+        #expect(stage.canvasSize == led)
+        #expect(stage.layers.last?.contentID == StageLayout.clockContentID)
+        let texts = blocks(stage).map(\.string)
+        #expect(texts.contains("Clip: Sóng biển"))
+        #expect(texts.contains("Còn 5 phút"))
+        #expect(texts.contains("Chữ tĩnh"))
+        let value = try #require(
+            stage.layers.last?.items.first { item in
+                if case .text(let block, _) = item { return block.string == "00:30" }
+                return false
+            })
+        guard case .text(let before, let beforeFrame) = promptValue, case .text(let after, let afterFrame) = value
+        else {
+            Issue.record("Thiếu khối chữ đếm ngược clip")
+            return
+        }
+        #expect(after.style.fontSize == before.style.fontSize * 2)
+        #expect(afterFrame == beforeFrame.transformed(scale: 2, offset: .zero))
+    }
+
     @Test("Thông báo chỉ hiện trên màn hình nhắc; xoá bằng nil hoặc khoảng trắng; cắt khi quá dài")
     func stageMessage() throws {
         let library = DynamicLibrary()

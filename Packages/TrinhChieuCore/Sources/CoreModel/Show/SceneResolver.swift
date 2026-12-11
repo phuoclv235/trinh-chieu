@@ -525,8 +525,9 @@ import Foundation
 
     /// Màn hình nhắc theo một Cảnh đầu ra (Phuoc 2026-12-10: "màn nhắc cũng có nhiều layout, nhiều lớp"): dựng như
     /// đầu ra chính (nền, trang, nguồn vào đang ghim, phụ đề của màn nhắc), rồi giữ lớp đè của bố cục màn nhắc mặc
-    /// định `prompt`: đồng hồ, đếm ngược, clip, thông báo, hình Zoom của ⌃⌘Z. Lớp đè chỉ giữ khi khung vẽ của cảnh
-    /// bằng khung màn nhắc (vị trí lớp đè tính trên khung đó).
+    /// định `prompt`: đồng hồ, đếm ngược, clip, thông báo, hình Zoom của ⌃⌘Z. Lớp đè tính trên khung màn nhắc
+    /// 1920x1080; bố cục khung vẽ khác (Cảnh đầu ra soạn cho LED 3840x2160…) thì lớp đè co giãn vừa khung đó, căn giữa
+    /// (Phuoc 2026-12-11: "trên bố cục cũng hiện được thông tin đếm ngược clip").
     private func lookStageScene(
         prompt: RenderScene, state: ShowState, live: LiveContext, theme: Theme, provider: any ShowContentProvider,
         now: Date
@@ -538,18 +539,19 @@ import Foundation
             look: look, area: provider.viewingArea(for: .stage), state: state, live: live, theme: theme,
             provider: provider, now: now, showsInputs: true)
         addCaptions(to: &scene, target: .stage, state: state, provider: provider, theme: theme)
-        guard scene.canvasSize == prompt.canvasSize,
-            var overlay = prompt.layers.first(where: { $0.contentID == StageLayout.clockContentID })
-        else {
+        guard var overlay = prompt.layers.first(where: { $0.contentID == StageLayout.clockContentID }) else {
             return scene
         }
+        let transform = RegionTransform(
+            content: prompt.canvasSize, region: PixelRect(size: scene.canvasSize), fit: .fit)
+        overlay.items = overlay.items.map { $0.transformed(by: transform) }
         if state.stageInput == .full {
-            // Zoom toàn màn của ⌃⌘Z nằm ở lớp nền của bố cục mặc định: đưa lên đầu lớp đè, trên nền đen.
+            // Zoom toàn màn của ⌃⌘Z nằm ở lớp nền của bố cục mặc định: đưa lên đầu lớp đè, trên nền đen phủ kín khung.
             let zoomItems = prompt.layers.filter { $0.contentID == StageLayout.backgroundContentID }
                 .flatMap(\.items).filter { if case .input = $0 { true } else { false } }
             if !zoomItems.isEmpty {
-                let black = RenderItem.color(.black, frame: PixelRect(size: prompt.canvasSize))
-                overlay.items.insert(contentsOf: [black] + zoomItems, at: 0)
+                let black = RenderItem.color(.black, frame: PixelRect(size: scene.canvasSize))
+                overlay.items.insert(contentsOf: [black] + zoomItems.map { $0.transformed(by: transform) }, at: 0)
             }
         }
         scene.layers.append(overlay)
