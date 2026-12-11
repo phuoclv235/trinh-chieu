@@ -27,6 +27,10 @@ final class ZoomAudioCapture: @unchecked Sendable {
     /// Lúc gắn gần nhất: đổi cấu hình ngay sau khi gắn là do chính việc chọn thiết bị, không gắn lại (tránh vòng lặp).
     private var attachedAt = Date.distantPast
     private var restartPending = false
+    /// Mức đỉnh từ lần ghi trước (0…1) và lúc ghi: mỗi phút ghi một dòng để biết đang gửi tiếng thật hay im lặng
+    /// (quyền Micrô bị từ chối, bus trên bàn trộn trống) mà không cần nghe trong phòng Zoom.
+    private var levelPeak: Float = 0
+    private var levelLoggedAt = Date()
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -231,9 +235,18 @@ final class ZoomAudioCapture: @unchecked Sendable {
         var packets: [Data] = []
         lock.lock()
         pending.reserveCapacity(pending.count + count)
+        var peak = levelPeak
         for index in 0..<count {
             let value = max(-1, min(1, samples[index]))
+            peak = max(peak, abs(value))
             pending.append(Int16(value * 32_767))
+        }
+        levelPeak = peak
+        let now = Date()
+        let logPeak: Float? = now.timeIntervalSince(levelLoggedAt) >= 60 ? peak : nil
+        if logPeak != nil {
+            levelPeak = 0
+            levelLoggedAt = now
         }
         while pending.count >= Self.packet {
             packets.append(pending.prefix(Self.packet).withUnsafeBufferPointer { Data(buffer: $0) })
@@ -243,7 +256,16 @@ final class ZoomAudioCapture: @unchecked Sendable {
         if pending.count > 4_800 { pending.removeFirst(pending.count - 4_800) }
         let sink = sink
         lock.unlock()
+        if let logPeak { logLevel(logPeak) }
         guard let sink else { return }
         for packet in packets { sink(packet) }
+    }
+
+    /// Dòng nhật ký mức tiếng mỗi phút. Dưới −60 dBFS coi như im lặng.
+    private func logLevel(_ peak: Float) {
+        let db = peak > 0 ? 20 * log10(peak) : -120
+        let text = db < -60 ? "im lặng" : "có tiếng"
+        let line = "\(Int(db.rounded())) dBFS (\(text))"
+        logger.notice("Tiếng gửi lên Zoom: mức đỉnh \(line, privacy: .public)")
     }
 }
