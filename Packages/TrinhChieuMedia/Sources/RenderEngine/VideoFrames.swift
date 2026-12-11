@@ -27,11 +27,16 @@ struct VideoConsumer: Hashable, Sendable {
     let role: OutputRole
     /// Đầu ra thật thì `true`; bản xem trước thì `false`: xem trước không bao giờ làm video phát tiếng.
     let audible: Bool
+    /// Bản xem trước trên màn điều khiển (640 điểm ảnh, 15 khung/giây). Mọi bản xem trước của một video dùng chung
+    /// một nguồn khung ở cỡ giải mã cố định, nên mở thêm bản xem trước (bấm "Gửi đi" ở ô Zoom) không gắn thêm
+    /// `AVPlayerItemVideoOutput` vào item đang phát: gắn output giữa chừng làm clip trên đầu ra khựng.
+    let isPreview: Bool
 
-    init(role: OutputRole, audible: Bool = true, id: UUID = UUID()) {
+    init(role: OutputRole, audible: Bool = true, isPreview: Bool = false, id: UUID = UUID()) {
         self.id = id
         self.role = role
         self.audible = audible
+        self.isPreview = isPreview
     }
 }
 

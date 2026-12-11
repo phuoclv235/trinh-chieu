@@ -23,8 +23,9 @@ TrinhChieu/
   quick-board.json             Bảng bấm nhanh, xem mục 15
   media-playlists/<uuid>.json  Mỗi danh sách phát của khung Media một tệp, xem mục 17
   stage-presets.json           Bố cục sân khấu Zoom đã lưu, xem mục 19
+  media-thumbs/<sha256-12>.jpg Ảnh đại diện video người dùng chọn (2026-12-11); xoá thì về ảnh tự tạo
   .cache/index.sqlite          Chỉ mục tìm kiếm; xoá được, tự dựng lại
-  .cache/thumbs/               Ảnh thu nhỏ; xoá được
+  .cache/thumbs/               Ảnh thu nhỏ (`<id>.3s.jpg`; video: khung giây thứ 3, ngắn hơn thì khung giữa); xoá được
   .cache/drafts/<uuid>.json    Bản nháp của bộ trình chiếu đang sửa khi đang lên màn (T1.14a); xoá được
   .trash/                      Tệp đã xoá, giữ 30 ngày để hoàn tác
 ```

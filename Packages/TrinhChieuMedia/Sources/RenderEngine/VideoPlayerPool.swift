@@ -10,8 +10,11 @@ import os
 ///
 /// - `playbackID` mới thì phát từ đầu; cùng `playbackID` thì giữ nguyên (đổi chữ trên nền video không khởi động lại).
 /// - Lặp bằng `AVPlayerLooper`, không `seek` khi hết bài (bản thử T0.4: rớt khung dồn quanh điểm tua).
-/// - Mỗi bên dùng (đầu ra, bản xem trước) có `AVPlayerItemVideoOutput` riêng trên từng item trong hàng đợi của
-///   player (looper nhân bản item), nên không giành khung của nhau và có khung sẵn ngay lúc chuyển vòng lặp.
+/// - Mỗi đầu ra có `AVPlayerItemVideoOutput` riêng trên từng item trong hàng đợi của player (looper nhân bản item), nên
+///   không giành khung của nhau và có khung sẵn ngay lúc chuyển vòng lặp. Các bản xem trước trên màn điều khiển dùng
+///   chung một nguồn khung (`PoolTap`) ở cỡ giải mã cố định ``previewDecodeFrame``: mở thêm bản xem trước giữa lúc
+///   clip đang phát (bấm "Gửi đi" ở ô Zoom) không gắn thêm, không thay output trên item đang phát, vì việc đó làm
+///   clip trên LED khựng (Phuoc báo 2026-12-11).
 /// - Tiếng: theo `VideoRef.muted`; chỉ phát khi đầu ra thật của vai chính đang chiếu video.
 /// - Tạm dừng (T1.22): `VideoRef.pausedAt` khác `nil` thì player dừng, các bên dùng giữ khung đang hiện; về `nil` thì
 ///   chạy tiếp. Cùng `playbackID` nên không nạp lại. Nạp nguội một video đang dừng (mở lại app): tua tới `pausedAt` ở
@@ -46,6 +49,25 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     /// Thời hạn bỏ hẳn player chưa cho khung nào. Một video 30 giây chưa lên màn thì không còn dùng được trong buổi
     /// nhóm; trước đó player còn giữ thì video chậm vẫn tự lên được.
     static let defaultHardOpenTimeout: TimeInterval = 30
+    /// Khung vẽ cố định mà các bản xem trước xin (bằng `RenderEngine.previewSize`, phủ kín): cỡ giải mã của nguồn khung
+    /// chung không đổi theo bố cục từng vai, nên không bao giờ phải thay output khi một bản xem trước mới gắn vào.
+    static let previewDecodeFrame = CGSize(width: 640, height: 360)
+
+    /// Khung vẽ và cách đặt mà bên dùng xin để tính cỡ giải mã: bản xem trước luôn xin ``previewDecodeFrame``.
+    static func decodeRequest(
+        for consumer: VideoConsumer, frame: CGSize, fit: ContentFit
+    ) -> (frame: CGSize, fit: ContentFit) {
+        consumer.isPreview ? (previewDecodeFrame, .fill) : (frame, fit)
+    }
+
+    /// Bên dùng đã có nguồn khung mà bản xem trước `consumer` dùng chung được: một bản xem trước khác của cùng video.
+    /// Đầu ra thật luôn có nguồn riêng (`nil`).
+    static func sharedTapOwner<Tap>(
+        for consumer: VideoConsumer, in taps: [VideoConsumer: Tap]
+    ) -> VideoConsumer? {
+        guard consumer.isPreview else { return nil }
+        return taps.keys.filter { $0.isPreview && $0 != consumer }.min { $0.id.uuidString < $1.id.uuidString }
+    }
 
     /// Tiếng chỉ phát khi `VideoRef` không tắt tiếng và vai chính đang chiếu video này.
     static func shouldMute(_ video: VideoRef, programLastUse: CFTimeInterval?, now: CFTimeInterval) -> Bool {
@@ -218,12 +240,13 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
         // Mục đang mở muộn (đã báo hỏng, player còn giữ): số khung của bên dùng này trước player hiện tại.
         var lateBaseline: Int?
+        let request = Self.decodeRequest(for: consumer, frame: frame, fit: fit)
         let (result, action): (VideoAvailability, Action) = entries.withLockUnchecked { entries in
             guard let entry = entries[video.playbackID] else {
                 let entry = Entry(video: video, now: now)
                 Self.noteUse(&entry.roleLastUse, by: consumer, now: now)
                 let tap = PoolTap(textureCache: gpu.textureCache)
-                tap.want(frame: frame, fit: fit, now: now)
+                tap.want(frame: request.frame, fit: request.fit, now: now)
                 entry.taps[consumer] = tap
                 entries[video.playbackID] = entry
                 return (.pending, .createPlayer)
@@ -258,12 +281,24 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             if entry.failed { return (.failed, .none) }
             if Self.noteUse(&entry.roleLastUse, by: consumer, now: now) { action = .refresh }
             guard let tap = entry.taps[consumer] else {
+                if let owner = Self.sharedTapOwner(for: consumer, in: entry.taps), let shared = entry.taps[owner] {
+                    // Bản xem trước mới (bấm "Gửi đi"): dùng chung nguồn khung của bản xem trước đã có. Output đã gắn
+                    // sẵn trên mọi item, cỡ giải mã như nhau: không đụng tới player đang phát.
+                    entry.taps[consumer] = shared
+                    entry.openBaseline[consumer] = entry.openBaseline[owner]
+                    shared.want(frame: request.frame, fit: request.fit, now: now)
+                    if entry.lateOpen {
+                        lateBaseline = entry.openBaseline[consumer, default: 0]
+                        return (.failed, action)
+                    }
+                    return (shared.hasFrame ? .ready : .pending, action)
+                }
                 let tap = PoolTap(textureCache: gpu.textureCache)
-                tap.want(frame: frame, fit: fit, now: now)
+                tap.want(frame: request.frame, fit: request.fit, now: now)
                 entry.taps[consumer] = tap
                 return (.pending, .refresh)
             }
-            if tap.want(frame: frame, fit: fit, now: now), action == .none { action = .refresh }
+            if tap.want(frame: request.frame, fit: request.fit, now: now), action == .none { action = .refresh }
             if entry.lateOpen {
                 lateBaseline = entry.openBaseline[consumer, default: 0]
                 return (.failed, action)
@@ -303,6 +338,14 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             return .ready
         }
         return result
+    }
+
+    /// Số nguồn khung (`PoolTap`) khác nhau đang gắn vào video `playbackID`; mỗi nguồn là một bộ output trên item.
+    func tapCount(for playbackID: UUID) -> Int {
+        entries.withLockUnchecked { entries in
+            guard let entry = entries[playbackID] else { return 0 }
+            return Set(entry.taps.values.map(ObjectIdentifier.init)).count
+        }
     }
 
     private func tap(_ playbackID: UUID, _ consumer: VideoConsumer) -> PoolTap? {
@@ -543,7 +586,10 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         typealias Snapshot = (Entry, AVQueuePlayer, [PoolTap], CFTimeInterval?, CGSize?)
         let snapshot: Snapshot? = entries.withLockUnchecked { entries in
             guard let entry = entries[playbackID], let player = entry.player else { return nil }
-            return (entry, player, Array(entry.taps.values), entry.roleLastUse[.program], entry.naturalSize)
+            // Bản xem trước dùng chung một nguồn khung: mỗi nguồn chỉ đồng bộ một lần.
+            var seen: Set<ObjectIdentifier> = []
+            let taps = entry.taps.values.filter { seen.insert(ObjectIdentifier($0)).inserted }
+            return (entry, player, taps, entry.roleLastUse[.program], entry.naturalSize)
         }
         guard let snapshot else { return }
         let (entry, player, taps, programLastUse, naturalSize) = snapshot
@@ -923,7 +969,9 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
 }
 
 /// Nguồn khung của một bên dùng cho một player: một `AVPlayerItemVideoOutput` trên mỗi item trong hàng đợi.
-/// `sync` gọi trên luồng chính; `frame` gọi trên luồng vẽ của bên dùng.
+/// `sync` gọi trên luồng chính; `frame` gọi trên luồng vẽ của bên dùng. Các bản xem trước dùng chung một nguồn, nên
+/// `frame` có thể được gọi từ vài luồng vẽ: lần lấy khung nằm dưới khoá riêng (vài micro giây, chỉ các bản xem trước
+/// 15 khung/giây tranh nhau; đầu ra thật có nguồn riêng nên không bao giờ chờ).
 final class PoolTap: @unchecked Sendable {
     private struct Attached {
         let item: AVPlayerItem
@@ -946,8 +994,8 @@ final class PoolTap: @unchecked Sendable {
 
     private let textureCache: CVMetalTextureCache
     private let state = OSAllocatedUnfairLock(uncheckedState: State())
-    /// Khung gần nhất; chỉ luồng vẽ đọc ghi.
-    private var last: CVMetalTexture?
+    /// Khung gần nhất; đọc ghi dưới khoá này cùng lần lấy khung từ output.
+    private let last = OSAllocatedUnfairLock<CVMetalTexture?>(uncheckedState: nil)
 
     init(textureCache: CVMetalTextureCache) {
         self.textureCache = textureCache
@@ -1032,34 +1080,38 @@ final class PoolTap: @unchecked Sendable {
         let output: AVPlayerItemVideoOutput? = state.withLockUnchecked { state in
             state.current.flatMap { state.outputs[$0]?.output }
         }
-        if let output {
-            let itemTime = output.itemTime(forHostTime: hostTime)
-            if output.hasNewPixelBuffer(forItemTime: itemTime),
-                let pixelBuffer = output.copyPixelBuffer(forItemTime: itemTime, itemTimeForDisplay: nil)
-            {
-                var texture: CVMetalTexture?
-                let status = CVMetalTextureCacheCreateTextureFromImage(
-                    kCFAllocatorDefault,
-                    textureCache,
-                    pixelBuffer,
-                    nil,
-                    .bgra8Unorm,
-                    CVPixelBufferGetWidth(pixelBuffer),
-                    CVPixelBufferGetHeight(pixelBuffer),
-                    0,
-                    &texture
-                )
-                if status == kCVReturnSuccess, let texture {
-                    last = texture
-                    state.withLockUnchecked { state in
-                        state.hasFrame = true
-                        state.frameCount += 1
+        let latest: CVMetalTexture? = last.withLockUnchecked { last in
+            if let output {
+                let itemTime = output.itemTime(forHostTime: hostTime)
+                if output.hasNewPixelBuffer(forItemTime: itemTime),
+                    let pixelBuffer = output.copyPixelBuffer(forItemTime: itemTime, itemTimeForDisplay: nil)
+                {
+                    var texture: CVMetalTexture?
+                    let status = CVMetalTextureCacheCreateTextureFromImage(
+                        kCFAllocatorDefault,
+                        textureCache,
+                        pixelBuffer,
+                        nil,
+                        .bgra8Unorm,
+                        CVPixelBufferGetWidth(pixelBuffer),
+                        CVPixelBufferGetHeight(pixelBuffer),
+                        0,
+                        &texture
+                    )
+                    if status == kCVReturnSuccess, let texture {
+                        last = texture
+                        state.withLockUnchecked { state in
+                            state.hasFrame = true
+                            state.frameCount += 1
+                        }
                     }
                 }
             }
+            return last
         }
-        // Tệp bị xoá hay item lỗi: giữ khung cuối, không bao giờ trả về khung trống.
-        guard let last, let texture = CVMetalTextureGetTexture(last) else { return nil }
-        return VideoFrame(texture: texture, retain: last)
+        // Tệp bị xoá hay item lỗi: giữ khung cuối, không bao giờ trả về khung trống. Bản xem trước lấy sau trong cùng
+        // nhịp (khung đã được bản kia lấy) nhận đúng khung mới nhất này.
+        guard let latest, let texture = CVMetalTextureGetTexture(latest) else { return nil }
+        return VideoFrame(texture: texture, retain: latest)
     }
 }
