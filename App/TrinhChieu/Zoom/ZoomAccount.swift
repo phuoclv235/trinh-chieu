@@ -55,11 +55,12 @@ import os
         config.timeoutIntervalForResource = Self.requestTimeout * 2
         config.urlCache = nil
         session = URLSession(configuration: config)
-        profile = defaults.data(forKey: Self.profileKey).flatMap {
+        let saved = defaults.data(forKey: Self.profileKey).flatMap {
             try? JSONDecoder().decode(ZoomAccountProfile.self, from: $0)
         }
         // Không đọc Keychain trên luồng chính: dựa vào hồ sơ đã lưu, rồi kiểm lại ở nền.
-        phase = profile != nil || KeychainSecrets.cachedValue(Self.refreshKey) != nil ? .signedIn : .signedOut
+        phase = saved != nil || KeychainSecrets.cachedValue(Self.refreshKey) != nil ? .signedIn : .signedOut
+        profile = saved
         Task { await self.refreshPhase() }
     }
 
