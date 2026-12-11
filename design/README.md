@@ -319,7 +319,7 @@ Theo `plans/giai-doan-1b/TA.2-tro-ly-soan.md` mục 5 và yêu cầu Phuoc 2026-
 - **Chương trình**: tab thứ hai, dán tin nhắn chương trình; mỗi mục có chấm Đã khớp, Chưa chắc (mở danh sách ứng viên), Chưa khớp.
 - Bài hát và chương trình chưa đổi cho tới khi bấm Áp dụng (`⌘↩`). Không thêm màu, cỡ chữ, bo góc mới.
 
-## T1.23 Ngăn media theo lớp (mẫu, PR 1, chờ Phuoc duyệt)
+## T1.23 Ngăn media theo lớp (mẫu, Phuoc duyệt phương án A 2026-12-11)
 
 Theo `plans/giai-doan-1b/T1.23-ngan-media-theo-lop.md` và yêu cầu Phuoc 2026-12-11 ("phân loại ra Nền, Clip, Lớp phủ riêng luôn, mỗi Media chỉ thuộc 1 trong 3 loại thôi"). Tệp `media-roles.html`; ảnh `media-ngan-*-toi.png`. Chỉ vẽ khung Media, khung Trang chiếu bên trái giữ nguyên.
 
