@@ -12,6 +12,10 @@ public struct StageLayoutParameters: Sendable, Hashable {
     public var gapFraction: Double
     /// Bề dày dải nhỏ của Tiêu điểm kèm dải, theo chiều cao vùng (dải trên, dưới) hay bề rộng vùng (dải phải).
     public var stripFraction: Double
+    /// Bề dày "Dải người tắt camera" ở mép dưới vùng, theo chiều cao vùng.
+    public var nameRowFraction: Double
+    /// Tỉ lệ ngang trên dọc của một thẻ tên trong dải người tắt camera.
+    public var nameCardAspect: Double
     /// Bề rộng cột người nói của bố cục Chia sẻ kèm người nói, theo bề rộng vùng.
     public var sideColumnFraction: Double
     /// Khung người nói trong Lưới phóng quanh tâm ô, 1 đến 1,08.
@@ -24,7 +28,8 @@ public struct StageLayoutParameters: Sendable, Hashable {
     public init(
         maxGridTiles: Int = 25, tileAspect: Double = 16.0 / 9.0, gapFraction: Double = 0.05,
         stripFraction: Double = 0.2, sideColumnFraction: Double = 0.24, speakerScale: Double = 1.04,
-        othersBrightness: Double = 0.82, emphasizesSpeaker: Bool = true
+        othersBrightness: Double = 0.82, emphasizesSpeaker: Bool = true, nameRowFraction: Double = 0.11,
+        nameCardAspect: Double = 3.4
     ) {
         self.maxGridTiles = min(max(maxGridTiles, 1), ZoomReceiveConfig.maxGridTilesLimit)
         self.tileAspect = Self.clamp(tileAspect, 0.5...4, fallback: 16.0 / 9.0)
@@ -34,6 +39,8 @@ public struct StageLayoutParameters: Sendable, Hashable {
         self.speakerScale = Self.clamp(speakerScale, 1...1.08, fallback: 1.04)
         self.othersBrightness = Self.clamp(othersBrightness, 0.7...1, fallback: 0.82)
         self.emphasizesSpeaker = emphasizesSpeaker
+        self.nameRowFraction = Self.clamp(nameRowFraction, 0.06...0.2, fallback: 0.11)
+        self.nameCardAspect = Self.clamp(nameCardAspect, 1.5...6, fallback: 3.4)
     }
 
     public static let standard = StageLayoutParameters()
@@ -55,6 +62,8 @@ public struct StageTarget: Sendable, Hashable {
         case main
         /// Ô của dải nhỏ.
         case strip
+        /// Thẻ tên của "Dải người tắt camera": không cần luồng hình.
+        case nameCard
     }
 
     public var id: StageTileID
@@ -117,7 +126,8 @@ public struct StageFrame: Sendable, Hashable {
     /// trên mặt dựng, người lớn vào Cầu nối Chính trước, ô lưới và dải vào Cầu nối lưới trước. Gọi ngay khi bắt đầu
     /// chuyển (không chờ chuyển xong), để khung sắp lớn lên có luồng nét sớm nhất (mục 3.3, 8.3).
     public func streamDemands(maximum: ZoomResolution = .p720) -> [ZoomStreamDemand] {
-        let ordered = targets.filter { $0.role == .main } + targets.filter { $0.role != .main }
+        let streamed = targets.filter { $0.role != .nameCard }
+        let ordered = streamed.filter { $0.role == .main } + streamed.filter { $0.role != .main }
         return ordered.map { target in
             ZoomStreamDemand(
                 target: target.id,
@@ -172,6 +182,19 @@ public enum StageLayoutSolver {
     private static func grid(
         _ state: StageState, _ visible: [StageTileID], _ area: PixelRect, _ parameters: StageLayoutParameters
     ) -> StageFrame {
+        if state.rowsNoVideo {
+            let cards = visible.filter(state.isCameraOff)
+            if !cards.isEmpty, cards.count < visible.count {
+                return gridWithNameRow(state, visible, cards, area, parameters)
+            }
+        }
+        let (targets, page) = gridTargets(state, visible, area, parameters)
+        return StageFrame(area: area, layout: .grid, targets: targets, gridPage: page)
+    }
+
+    private static func gridTargets(
+        _ state: StageState, _ visible: [StageTileID], _ area: PixelRect, _ parameters: StageLayoutParameters
+    ) -> (targets: [StageTarget], page: StagePageInfo) {
         let capacity = parameters.maxGridTiles
         let pageCount = (visible.count + capacity - 1) / capacity
         let page = min(state.gridPage, pageCount - 1)
@@ -188,8 +211,49 @@ public enum StageLayoutSolver {
                 id: id, rect: rect, role: .grid, emphasis: id == emphasized ? 1 : 0,
                 brightness: emphasized == nil || id == emphasized ? 1 : parameters.othersBrightness)
         }
+        return (targets, StagePageInfo(index: page, count: pageCount))
+    }
+
+    /// Lưới kèm "Dải người tắt camera": người bật camera (và màn chia sẻ) chia lưới ở phần trên, người tắt camera thành
+    /// một hàng thẻ tên ở mép dưới vùng (vẫn trong vùng xem chính, nên không vào phần khuất của LED). Hàng dài hơn bề
+    /// rộng thì chia trang theo trang dải; người nói tắt camera được kéo vào trang đang hiện và được nhấn viền.
+    private static func gridWithNameRow(
+        _ state: StageState, _ visible: [StageTileID], _ cards: [StageTileID], _ area: PixelRect,
+        _ parameters: StageLayoutParameters
+    ) -> StageFrame {
+        let thickness = area.height * parameters.nameRowFraction
+        let band = PixelRect(x: area.x, y: area.y + area.height - thickness, width: area.width, height: thickness)
+        let upper = PixelRect(x: area.x, y: area.y, width: area.width, height: area.height - thickness)
+        let video = visible.filter { !cards.contains($0) }
+        let solved = gridTargets(state, video, upper, parameters)
+        var targets = solved.targets
+        // Người nói bật camera đang được nhấn thì thẻ tên cũng tối đi như các khung khác.
+        let dimmed = solved.targets.contains { $0.emphasis > 0 }
+
+        let spacing = thickness * 0.14
+        let height = thickness - 2 * spacing
+        let width = min(height * parameters.nameCardAspect, area.width - 2 * spacing)
+        let capacity = max(1, Int(((area.width - spacing) / (width + spacing)).rounded(.down)))
+        let pageCount = (cards.count + capacity - 1) / capacity
+        var page = min(state.stripPage, pageCount - 1)
+        if state.pullsSpeakerIntoView, let speaker = state.speaker, let position = cards.firstIndex(of: speaker) {
+            page = position / capacity
+        }
+        let shown = Array(cards[(page * capacity)..<min(cards.count, (page + 1) * capacity)])
+        let rowWidth = Double(shown.count) * width + Double(shown.count - 1) * spacing
+        let left = area.x + (area.width - rowWidth) / 2
+        let talking = parameters.emphasizesSpeaker ? state.speaker : nil
+        for (offset, id) in shown.enumerated() {
+            let rect = PixelRect(
+                x: left + Double(offset) * (width + spacing), y: band.y + spacing, width: width, height: height)
+            targets.append(
+                StageTarget(
+                    id: id, rect: rect, role: .nameCard, emphasis: id == talking ? 1 : 0,
+                    brightness: dimmed ? parameters.othersBrightness : 1))
+        }
         return StageFrame(
-            area: area, layout: .grid, targets: targets, gridPage: StagePageInfo(index: page, count: pageCount))
+            area: area, layout: .grid, targets: targets, gridPage: solved.page,
+            stripPage: StagePageInfo(index: page, count: pageCount))
     }
 
     private static func emphasizedSpeaker(

@@ -91,6 +91,8 @@ body { display: grid; grid-template-rows: 44px auto minmax(0, 1fr); background: 
 .tile.is-nocam svg.face { display: none; }
 .tile .ini { position: absolute; left: 50%; top: 44%; translate: -50% -50%; width: 26%; max-width: 90px; aspect-ratio: 1; border-radius: 50%; display: none; place-items: center; background: #2a2d34; color: #d8d6d2; font: var(--fw-semibold) clamp(7px, 2.2cqi, 22px)/1 var(--font-ui); }
 .tile.is-nocam .ini { display: grid; }
+.tile.is-chip .ini { display: none; }
+.tile.is-chip .nm { left: 50%; bottom: 50%; translate: -50% 50%; background: none; font-size: clamp(6px, 1.6cqi, 16px); }
 .tile.is-held { filter: grayscale(0.7) brightness(0.6); }
 .tile .nm { position: absolute; left: 4%; bottom: 5%; max-width: 92%; padding: 0.15em 0.5em; border-radius: 0.3em; background: rgb(0 0 0 / 0.55); color: #f3f1ec; font: var(--fw-medium) clamp(5px, 1.25cqi, 13px)/1.35 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-flex; gap: 0.35em; align-items: center; }
 .tile .nm svg.i { width: 1em; height: 1em; color: #f28b82; }
@@ -258,14 +260,14 @@ body { display: grid; grid-template-rows: 44px auto minmax(0, 1fr); background: 
   const BASE = [
     ["an", "Mục sư An", "Singapore"], ["john", "Pastor John Miller", "Houston"], ["duc", "Mục sư Minh Đức", "Sài Gòn"], ["hanh", "Cô Hạnh", "Đà Lạt"],
     ["grace", "Grace Tan", "Singapore"], ["tuan", "Anh Tuấn", "Biên Hoà"], ["lan", "Chị Lan", "Huế"], ["david", "David Lee", "California"],
-    ["phuc", "Ông bà Phúc", "Cần Thơ", { nocam: true }], ["ngoc", "Em Ngọc", "điện thoại", { phone: true }], ["phong", "Thầy Phong", "Hà Nội"], ["houston", "Hội Thánh Houston", "phòng nhóm"],
+    ["phuc", "Ông bà Phúc", "Cần Thơ", { nocam: true }], ["ngoc", "Em Ngọc", "điện thoại", { phone: true }], ["phong", "Thầy Phong", "Hà Nội", { nocam: true }], ["houston", "Hội Thánh Houston", "phòng nhóm"],
     ["thao", "Chị Thảo", "Nha Trang"], ["khoa", "Gia đình Khoa", "Sydney"],
   ];
   const MORE = ["Anh Bình", "Chị Mai", "Joseph Ng", "Cô Liên", "Anh Hùng", "Chị Vy", "Samuel Koh", "Anh Lộc", "Chị Diễm", "Ruth Lim", "Anh Khải", "Chị Hằng", "Daniel Wu", "Em Phúc", "Cô Tâm", "Anh Quang", "Chị Nhung"];
   const ini = (n) => n.replace(/^(Mục sư|Pastor|Cô|Anh|Chị|Em|Thầy|Ông bà|Gia đình|Hội Thánh)\s+/, "").split(/\s+/).slice(-2).map((w) => w[0]).join("").toUpperCase();
 
   // Trạng thái Sân khấu của mẫu. layout: grid | spot | side | share
-  const S = { layout: "grid", spot: ["an"], order: [], hidden: new Set(["phuc"]), talk: "an", page: 0, led: true, followSpeaker: false, hideNoCam: true, locked: false };
+  const S = { layout: "grid", spot: ["an"], order: [], hidden: new Set(), talk: "an", page: 0, led: true, followSpeaker: false, hideNoCam: false, nameRow: true, locked: false };
   let people = [];
   function resetPeople(n) {
     people = BASE.map(([id, name, where, o], i) => ({ id, name, where, c: COLORS[i % COLORS.length], ...(o || {}) }));
@@ -295,13 +297,23 @@ body { display: grid; grid-template-rows: 44px auto minmax(0, 1fr); background: 
     });
     return out;
   }
+  const CHIPS = new Set();
   function layout() {
     const vis = visible(), L = {};
+    CHIPS.clear();
     let pages = 1;
     if (S.layout === "grid") {
       pages = Math.ceil(vis.length / 25) || 1;
-      const pg = vis.slice(S.page * 25, S.page * 25 + 25);
-      Object.assign(L, gridRects(pg, 24, 24, W - 48, H - 48));
+      // Người tắt camera (2026-12-11): mặc định thành hàng thẻ tên ở mép dưới vùng xem chính, không lấy luồng hình;
+      // "Trong lưới" giữ Lưới đủ mọi người.
+      const cards = S.nameRow ? vis.filter((id) => P(id).nocam) : [], cams = vis.filter((id) => !cards.includes(id));
+      const band = cards.length && cams.length ? Math.round(H * 0.11) : 0;
+      const pg = (band ? cams : vis).slice(S.page * 25, S.page * 25 + 25);
+      Object.assign(L, gridRects(pg, 24, 24, W - 48, H - 48 - band));
+      if (band) {
+        const ch = band * 0.72, cw = ch * 3.4, g = band * 0.14, rw = cards.length * cw + (cards.length - 1) * g;
+        cards.forEach((id, i) => { L[id] = [(W - rw) / 2 + i * (cw + g), H - band + g, cw, ch]; CHIPS.add(id); });
+      }
     } else if (S.layout === "spot") {
       const spots = S.spot.filter((id) => vis.includes(id)), rest = vis.filter((id) => !spots.includes(id));
       const sh = 150, sw = sh * 16 / 9, g = 12, per = Math.floor((W - 48 + g) / (sw + g));
@@ -339,7 +351,7 @@ body { display: grid; grid-template-rows: 44px auto minmax(0, 1fr); background: 
       t.title = p.name;
       t.style.left = x / W * 100 + "%"; t.style.top = y / H * 100 + "%"; t.style.width = w / W * 100 + "%"; t.style.height = h / H * 100 + "%";
       const talking = S.layout === "grid" && id === S.talk;
-      t.className = "tile" + (id === "share" ? " is-share" : "") + (p.nocam ? " is-nocam" : "") + (p.phone ? " is-phone" : "") + (talking ? " is-talk" : "") +
+      t.className = "tile" + (id === "share" ? " is-share" : "") + (p.nocam ? " is-nocam" : "") + (CHIPS.has(id) ? " is-chip" : "") + (p.phone ? " is-phone" : "") + (talking ? " is-talk" : "") +
         (S.layout === "grid" && S.talk && !talking ? " is-dim" : "") + (S.layout === "spot" && S.spot.includes(id) ? " is-top" + (opts.pos ? " is-spot" : "") : "") +
         (held && p.half ? " is-held" : "") + (opts.drag === id ? " is-drag" : "") + (opts.drop === id ? " is-drop" : "");
     });
@@ -496,7 +508,7 @@ body { display: grid; grid-template-rows: 44px auto minmax(0, 1fr); background: 
         <span class="seg seg--sm" role="radiogroup" aria-label="Bố cục">${LAYOUTS.map(([k, l, ic], i) => `<button class="${S.layout === k ? "is-selected" : ""}" data-l="${k}" data-tip="${l}" data-kbd="${i + 1}">${I(ic)}${l}</button>`).join("")}</span>
         <span class="sep"></span>
         <label class="tg"><span class="switch"><input type="checkbox" ${S.followSpeaker ? "checked" : ""} id="tg-follow"><span></span></span>Tự theo người nói</label>
-        <label class="tg"><span class="switch"><input type="checkbox" ${S.hideNoCam ? "checked" : ""} id="tg-nocam"><span></span></span>Ẩn người tắt camera</label>
+        <span class="lbl">Người tắt camera</span><span class="seg seg--sm" role="radiogroup" aria-label="Người tắt camera">${[["row", "Hàng dưới"], ["grid", "Trong lưới"], ["hide", "Ẩn"]].map(([k, l]) => `<button class="${(S.hideNoCam ? "hide" : S.nameRow ? "row" : "grid") === k ? "is-selected" : ""}" data-nocam="${k}">${l}</button>`).join("")}</span>
       </div>
       ${t === "lost" ? `<div class="note">${I("warning")}<span><b>Cầu nối Lưới 2 mất kết nối.</b> 12 khung của nó giữ khung cuối, đang nối lại lần 2. Phần còn lại vẫn chạy.</span></div>` : t === "locked" ? `<div class="note">${I("lock")}<span><b>Sân khấu đang khoá.</b> 2 người mới vào chưa lên LED; ai rời phòng vẫn giữ chỗ trống.</span><button class="btn btn--sm">Mở khoá</button></div>` : ""}
       <div class="board__body">
@@ -526,7 +538,7 @@ body { display: grid; grid-template-rows: 44px auto minmax(0, 1fr); background: 
   function applyState() {
     const t = st();
     resetPeople(t === "page2" ? 31 : 14);
-    Object.assign(S, { layout: "grid", spot: ["an"], hidden: new Set(["phuc"]), talk: "an", page: 0, led: true, locked: false });
+    Object.assign(S, { layout: "grid", spot: ["an"], hidden: new Set(), talk: "an", page: 0, led: true, locked: false });
     if (t === "spot") S.layout = "spot";
     if (t === "side") { S.layout = "side"; S.spot = ["an", "john"]; }
     if (t === "share") { S.layout = "share"; S.talk = "duc"; }
@@ -549,6 +561,8 @@ body { display: grid; grid-template-rows: 44px auto minmax(0, 1fr); background: 
     if (tile && tile.dataset.id !== "share") { const id = tile.dataset.id; if (S.layout === "spot" && S.spot[0] === id) { S.layout = "grid"; } else { S.layout = "spot"; S.spot = [id]; } S.page = 0; return render(); }
     const act = e.target.closest("[data-act]");
     if (act) { const id = act.closest(".p").dataset.id; if (act.dataset.act === "hide") { if (S.hidden.has(id)) S.hidden.delete(id); else S.hidden.add(id); if (P(id).nocam) S.hideNoCam = false; } else { if (S.layout === "spot" && S.spot.includes(id)) S.spot = S.spot.filter((x) => x !== id); else { S.layout = "spot"; S.spot = [...S.spot.filter((x) => x !== id), id].slice(-4); } if (!S.spot.length) S.layout = "grid"; } return render(); }
+    const nc = e.target.closest("[data-nocam]");
+    if (nc) { const k = nc.dataset.nocam; S.hideNoCam = k === "hide"; if (k !== "hide") S.nameRow = k === "row"; return render(); }
     const pg = e.target.closest("[data-page]");
     if (pg) { S.page = Math.max(0, S.page + Number(pg.dataset.page)); return render(); }
     const dir = e.target.closest("[data-dir]");
@@ -562,7 +576,6 @@ body { display: grid; grid-template-rows: 44px auto minmax(0, 1fr); background: 
     if (e.target.closest("#room-btn, [data-open-rooms]")) { const open = st() === "rooms"; if (open) root.removeAttribute("data-state"); else root.setAttribute("data-state", "rooms"); return applyState(); }
   });
   document.addEventListener("change", (e) => {
-    if (e.target.id === "tg-nocam") { S.hideNoCam = e.target.checked; if (!S.hideNoCam) S.hidden.delete("phuc"); render(); }
     if (e.target.id === "tg-follow") { S.followSpeaker = e.target.checked; render(); }
   });
   document.addEventListener("contextmenu", (e) => { const tile = e.target.closest(".canvas__frame .tile"); if (tile) { e.preventDefault(); root.setAttribute("data-state", "menu"); applyState(); } });

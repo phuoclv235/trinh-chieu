@@ -51,7 +51,7 @@ struct StageRendererRenderTests {
     func rendersTiles() throws {
         let gpu = try GPUContext()
         let renderer = try StageRenderer(gpu: gpu)
-        var state = StageState()
+        var state = StageState(rowsNoVideo: false)
         let roster = ZoomRoster(participants: [
             ZoomParticipant(id: 1, displayName: "Anh Minh", hasVideo: true),
             ZoomParticipant(id: 2, displayName: "Chị Lan", hasVideo: false),

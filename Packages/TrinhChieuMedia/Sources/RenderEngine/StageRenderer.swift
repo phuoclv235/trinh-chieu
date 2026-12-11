@@ -157,7 +157,9 @@ public final class StageRenderer: @unchecked Sendable {
     ) {
         let text = Self.shortened(name)
         guard !text.isEmpty else { return }
-        let fontSize = Self.bucket(Double(rect.height) * 0.09, range: 14...48)
+        // Thẻ dẹt của "Dải người tắt camera" thì chữ theo chiều cao thẻ; khung 16:9 thì chữ vừa phải giữa khung.
+        let isChip = rect.width > rect.height * 2.4
+        let fontSize = Self.bucket(Double(rect.height) * (isChip ? 0.4 : 0.09), range: 14...48)
         let padding = (Double(fontSize) * TextRasterizer.paddingRatio).rounded(.up)
         let width = min(measure(text, size: fontSize) + padding * 2 + 4, Double(rect.width) * 0.92)
         let height = (Double(fontSize) * 1.15 + padding * 2).rounded(.up)

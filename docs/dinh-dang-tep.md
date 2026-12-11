@@ -540,6 +540,7 @@ Từ TZ.10. **Tệp mới ở gốc thư viện, không tăng `schemaVersion`, k
 | `stripEdge` | Cạnh của dải nhỏ: `bottom`, `right`, `top` |
 | `order`, `hidden`, `spotlit` | **Tên hiện** của người dự (mã người dự đổi mỗi lần vào phòng). Tối đa 200 tên; `spotlit` tối đa 4 |
 | `hidesNoVideo`, `followsSpeaker` | Ẩn người tắt camera; tiêu điểm tự theo người nói |
+| `rowsNoVideo` | (2026-12-11, có thể thiếu) Người tắt camera ở Lưới: thiếu hoặc `true` là hàng thẻ tên ở mép dưới (mặc định), `false` là trong lưới như mọi người. Chỉ ghi `false`. Thay đổi cộng thêm, không tăng `schemaVersion` |
 | `displayNames` | (TZ.12 đợt 2, có thể thiếu) Tên hiện người trực đặt, theo tên Zoom: `{ "iPhone của Lan": "Chị Lan" }`. Tối đa 200 cặp, mỗi tên tối đa 80 ký tự; cặp rỗng hay trùng nhau bị bỏ. Bản cũ không có trường này đọc thành rỗng; trường rỗng không ghi ra tệp |
 | `motion` | (2026-12-10, có thể thiếu) Chuyển động và dáng ô lúc lưu: `{ "pace": "fast" \| "smooth" \| "slow", "style": "glide" \| "crossfade" \| "cut", "gap": "narrow" \| "medium" \| "wide", "corner": "square" \| "soft" \| "round" }`. Giá trị lạ về mặc định của trường đó (`smooth`, `glide`, `narrow`, `soft`). Thiếu là `null`, không ghi ra tệp; gọi lại bố cục không có trường này giữ chuyển động đang dùng. Thay đổi cộng thêm, không tăng `schemaVersion` |
 
