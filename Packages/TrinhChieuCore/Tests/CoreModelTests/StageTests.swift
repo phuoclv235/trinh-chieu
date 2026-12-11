@@ -310,7 +310,7 @@ struct StageLayoutTests {
     func nameRow() {
         let parameters = StageLayoutParameters.standard
         for area in areas {
-            for count in [2, 5, 13, 30] {
+            for count in [3, 5, 13, 30] {
                 var stage = StageState()
                 let people = (1...UInt32(count)).map { person($0, video: $0 % 3 != 0) }
                 stage.update(roster: ZoomRoster(participants: people), speaker: 3)
