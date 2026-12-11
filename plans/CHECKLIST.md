@@ -261,7 +261,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
     - [ ] TZ.13a Tiếng về: lõi âm thanh tối thiểu, tiếng từng người, chọn nguồn tiếng ra hội trường, vào phiên dịch (6 đến 7 ngày); gộp TZ.9
     - [ ] TZ.13b Tiếng đi: thu từ Wing, gửi lên Zoom qua SDK (4 ngày). Máy trình chiếu chỉ bỏ ứng dụng Zoom sau một buổi chạy thử trọn
     - [ ] **TZ.15 Nhận đủ luồng hình: ai bật camera cũng có hình** (Phuoc 2026-12-11). [Đặc tả](giai-doan-1b/TZ.15-du-luong-hinh-zoom.md). **Phuoc duyệt A kèm lưới 16 ô mỗi trang 2026-12-11.** PR 1 (lõi: chia đều ngân sách sàn 180p/90p rồi nâng theo ưu tiên, bỏ nhu cầu người tắt camera, lưới 16 ô mỗi trang) đã merge (#211). PR 0 xong 2026-12-11: nhật ký buổi 11/12 không ghi lần xin luồng nào (Cầu nối không ghi, Hệ thống bỏ qua tin `stream failed`), nên không xác nhận được bằng số liệu; mã khớp nguyên nhân mục 2. PR 2 (Cầu nối báo cỡ thật, tự hạ ngân sách, nhật ký, dòng trạng thái) đang làm. PR 0 đối chiếu nhật ký buổi 11/12 (Mac, 15 phút); PR 1 lõi chia đều ngân sách, bỏ nhu cầu của người tắt camera (Linux, 1 ngày); PR 2 Cầu nối báo cỡ thật, tự hạ trần và lập lại kế hoạch, dòng "Đang hiện N trên M người bật camera" (Mac, 1 ngày); PR 3 Cầu nối Lưới 1 (tuỳ Phuoc)
-    - [ ] **TZ.16 Cài Cầu nối Zoom ngay trong app** (Phuoc chọn B 2026-12-11). [Đặc tả](giai-doan-1b/TZ.16-cai-cau-noi-trong-app.md). PR 1 (bộ cài trong app, phiên bản gói, script `dong-goi-zoom-bridge-kit.sh`) đang làm. Còn: Phuoc cho tạo kho riêng tư và mã truy cập, đưa gói đầu tiên lên kho, thử tay 9 bước
+    - [ ] **TZ.16 Cài Cầu nối Zoom ngay trong app** (Phuoc chọn B 2026-12-11). [Đặc tả](giai-doan-1b/TZ.16-cai-cau-noi-trong-app.md). PR 1 (#216: bộ cài trong app, phiên bản gói, script `dong-goi-zoom-bridge-kit.sh`). Kho riêng tư `trinh-chieu-zoom-kit` đã tạo 2026-12-11, gói `kit-012bcebeedfb` (279 MB, Team E79BN6L7M2) đã lên. Còn: Phuoc tạo mã truy cập chỉ đọc, thử tay 9 bước
 
 ### 4.3 Dùng thường xuyên: dòng chảy buổi nhóm (chặng 1c, từ đối chiếu tính năng)
 
@@ -354,7 +354,8 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 Không việc nào chặn chuỗi Linux.
 
 - [x] Duyệt phương án A của [TZ.15](giai-doan-1b/TZ.15-du-luong-hinh-zoom.md) (nhận đủ luồng hình Zoom): **Phuoc duyệt 2026-12-11**, kèm lưới 16 ô mỗi trang
-- [ ] TZ.16: cho phép tạo kho riêng tư `phuoclv235/trinh-chieu-zoom-kit` (chứa gói Cầu nối, không công khai) và tạo mã truy cập fine-grained chỉ đọc kho đó (đặc tả mục 7)
+- [x] TZ.16: cho phép tạo kho riêng tư (Phuoc đồng ý 2026-12-11, kho đã tạo, gói đã lên) `phuoclv235/trinh-chieu-zoom-kit` (chứa gói Cầu nối, không công khai) 
+- [ ] TZ.16: tạo mã truy cập fine-grained chỉ đọc kho `trinh-chieu-zoom-kit`, dán vào dòng Cầu nối Zoom (đặc tả mục 7)
 - [ ] Cho biết buổi nhóm thường có bao nhiêu người bật camera cùng lúc (trên 12 thì làm thêm Cầu nối Lưới 1, TZ.15 PR 3)
 - [x] Chọn phương án sắp xếp màn Trực tiếp (T1.20): **B Tường màn hình** (Phuoc 2026-12-03), cột trái bấm phần nào phần đó cao lên, mặc định Chương trình cao hơn (Phuoc sửa lại cùng ngày)
 - [ ] Chọn cách chống crash: A + C (lưu trạng thái, tự mở lại, Màn chắn giữ khung cuối; khuyến nghị) hay B (tách tiến trình dựng hình ngay). Không chặn TR.1, TR.2

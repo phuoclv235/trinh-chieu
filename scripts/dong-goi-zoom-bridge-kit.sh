@@ -20,7 +20,7 @@ if [ -z "${NO_UPLOAD:-}" ]; then
     command -v gh >/dev/null || { echo "Cần gh (brew install gh) và gh auth login."; exit 1; }
     if ! gh repo view "$REPO" >/dev/null 2>&1; then
         echo "Kho $REPO chưa có: tạo kho RIÊNG TƯ."
-        gh repo create "$REPO" --private --description "Gói Cầu nối Zoom của TrinhChieu (riêng tư, không phát hành công khai)"
+        gh repo create "$REPO" --private --add-readme --description "Gói Cầu nối Zoom của TrinhChieu (riêng tư, không phát hành công khai)"
     fi
     [ "$(gh repo view "$REPO" --json visibility -q .visibility)" = "PRIVATE" ] ||
         { echo "Kho $REPO không phải riêng tư. Dừng để không lộ SDK Zoom."; exit 1; }
