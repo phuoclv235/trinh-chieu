@@ -45,12 +45,20 @@ import os
     private(set) var sendAudioState: String?
     /// Tiếng về (TZ.13a): `receiving`, `failed`, `noMuteSpeaker` (không có loa câm, Cầu nối không nối tiếng).
     private(set) var audioState: String?
+    /// Cỡ đang chạy thật của từng luồng, theo tin `streams` cuối của Cầu nối (TZ.15). Luồng Cầu nối chưa báo thì không có.
+    private(set) var actual: [ZoomStreamTarget: ZoomResolution] = [:]
+    /// Luồng Hệ thống xin mà Cầu nối không tạo được bộ nhận (Zoom từ chối), theo tin `streams` cuối.
+    private(set) var failed: Set<ZoomStreamTarget> = []
+    /// Số tin `streams` đã nhận; tăng mỗi lần Cầu nối áp xong một lệnh `subscribe` (kể cả khi kết quả không đổi).
+    private(set) var streamReports = 0
 
     @ObservationIgnored private let feedHub: ZoomFeedHub?
     /// Nơi nhận tiếng trộn của phòng (TZ.13a); `nil` thì không xin tiếng.
     @ObservationIgnored private let audioSink: ZoomAudioOutput?
     /// Luồng đang muốn nhận; gửi lại sau mỗi lần cầu nối mở lại.
     @ObservationIgnored private(set) var subscriptions: [ZoomStreamTarget: ZoomResolution] = [:]
+    /// Thứ tự ưu tiên của `subscriptions` (Cầu nối tạo, nâng cỡ theo thứ tự này và dừng ở lần bị từ chối đầu tiên).
+    @ObservationIgnored private(set) var subscriptionOrder: [ZoomStreamTarget] = []
     @ObservationIgnored private let makeConnection: ConnectionFactory
     @ObservationIgnored private let token: TokenProvider
     @ObservationIgnored private let baseName: String
@@ -100,16 +108,35 @@ import os
     }
 
     /// Đặt các luồng hình muốn nhận (thay toàn bộ). Luồng bỏ đi thì Hub giữ khung cuối 5 giây.
-    func subscribe(_ wanted: [ZoomStreamTarget: ZoomResolution]) {
+    ///
+    /// `priority`: thứ tự ưu tiên của kế hoạch (TZ.15 mục 4.4); Cầu nối tạo và nâng cỡ theo thứ tự này. Luồng không có
+    /// trong `priority` đi sau, theo mã.
+    func subscribe(_ wanted: [ZoomStreamTarget: ZoomResolution], priority: [ZoomStreamTarget] = []) {
         for target in subscriptions.keys where wanted[target] == nil {
             feedHub?.forget(ZoomStreamKey(bridge: role, target: target))
         }
         subscriptions = wanted
+        subscriptionOrder = Self.ordered(wanted, priority: priority)
         sendSubscriptions()
     }
 
+    /// Mỗi luồng của `wanted` đúng một lần: theo `priority` trước, phần còn lại theo mã.
+    static func ordered(
+        _ wanted: [ZoomStreamTarget: ZoomResolution], priority: [ZoomStreamTarget]
+    ) -> [ZoomStreamTarget] {
+        var seen: Set<ZoomStreamTarget> = []
+        var result: [ZoomStreamTarget] = []
+        for target in priority where wanted[target] != nil && seen.insert(target).inserted {
+            result.append(target)
+        }
+        result += wanted.keys.filter { !seen.contains($0) }.sorted()
+        return result
+    }
+
     private func sendSubscriptions() {
-        let streams = subscriptions.sorted { $0.key < $1.key }.map { target, resolution in
+        let streams = subscriptionOrder.compactMap { target in
+            subscriptions[target].map { (target, $0) }
+        }.map { target, resolution in
             switch target {
             case .participant(let id): ZoomBridgeWire.Stream(kind: "participant", id: id, res: resolution.rawValue)
             case .share(let id): ZoomBridgeWire.Stream(kind: "share", id: id, res: resolution.rawValue)
@@ -149,6 +176,9 @@ import os
             feedHub?.forget(ZoomStreamKey(bridge: role, target: target))
         }
         subscriptions = [:]
+        subscriptionOrder = []
+        actual = [:]
+        failed = []
         send(.leave)
         roster = .empty
         spotlight = []
@@ -266,6 +296,9 @@ import os
         connection = nil
         framePort.withLockUnchecked { $0 = nil }
         sendState = .off
+        // Cầu nối mới chưa có bộ nhận nào; tin `streams` sau lệnh `subscribe` gửi lại sẽ báo lại.
+        actual = [:]
+        failed = []
         old?.invalidate()
     }
 
@@ -376,9 +409,33 @@ import os
         case "sendAudio":
             sendAudioState = event.state
             logger.info("Gửi tiếng lên phòng: \(event.state ?? "?", privacy: .public)")
+        case "streams":
+            guard let reports = event.streams?.elements else { break }
+            applyStreams(reports)
         default:
             break
         }
+    }
+
+    /// Tin `streams`: luồng có mã lạ hoặc cỡ lạ thì bỏ luồng đó; luồng Hệ thống không còn xin thì bỏ qua (tin cũ).
+    private func applyStreams(_ reports: [ZoomBridgeWire.StreamReport]) {
+        var running: [ZoomStreamTarget: ZoomResolution] = [:]
+        var rejected: Set<ZoomStreamTarget> = []
+        for report in reports {
+            guard let target = ZoomFeedHub.target(fromKey: report.key), subscriptions[target] != nil else { continue }
+            switch report.state {
+            case "ok":
+                guard let resolution = ZoomResolution(rawValue: report.res) else { continue }
+                running[target] = resolution
+            case "failed":
+                rejected.insert(target)
+            default:
+                continue
+            }
+        }
+        if running != actual { actual = running }
+        if rejected != failed { failed = rejected }
+        streamReports += 1
     }
 
     private func apply(state: String, failure: String?, code: Int?) {

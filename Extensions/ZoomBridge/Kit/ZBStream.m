@@ -24,9 +24,13 @@ static ZoomSDKResolution SDKResolution(int resolution) {
 }
 
 + (instancetype)streamWithKey:(NSString *)key targetID:(unsigned int)targetID type:(ZoomSDKRawDataType)type
-                   resolution:(int)resolution frameSink:(ZBFrameSink)sink {
+                   resolution:(int)resolution frameSink:(ZBFrameSink)sink error:(ZoomSDKError *)error {
     ZoomSDKRenderer *renderer = nil;
-    if ([ZoomSDK.sharedSDK.getRawDataController createRender:&renderer] != ZoomSDKError_Success || !renderer) return nil;
+    ZoomSDKError created = [ZoomSDK.sharedSDK.getRawDataController createRender:&renderer];
+    if (created != ZoomSDKError_Success || !renderer) {
+        if (error) *error = created != ZoomSDKError_Success ? created : ZoomSDKError_Failed;
+        return nil;
+    }
     ZBStream *s = [ZBStream new];
     s->_key = [key copy];
     s->_targetID = targetID;
@@ -39,17 +43,23 @@ static ZoomSDKResolution SDKResolution(int resolution) {
         kvImage420Yp8_Cb8_Cr8, kvImageARGB8888, kvImageNoFlags);
     renderer.delegate = s;
     [renderer setResolution:type == ZoomSDKRawDataType_Share ? ZoomSDKResolution_1080P : SDKResolution(resolution)];
-    if ([renderer subscribe:targetID rawDataType:type] != ZoomSDKError_Success) {
+    ZoomSDKError subscribed = [renderer subscribe:targetID rawDataType:type];
+    if (subscribed != ZoomSDKError_Success) {
+        renderer.delegate = nil;
         [ZoomSDK.sharedSDK.getRawDataController destroyRender:renderer];
+        if (error) *error = subscribed;
         return nil;
     }
     s->_lastActivity = CACurrentMediaTime();
     return s;
 }
 
-- (void)setResolution:(int)resolution {
-    if (resolution == _resolution || _type == ZoomSDKRawDataType_Share) return;
-    if ([_renderer setResolution:SDKResolution(resolution)] == ZoomSDKError_Success) _resolution = resolution;
+- (ZoomSDKError)setResolution:(int)resolution {
+    if (resolution == _resolution || _type == ZoomSDKRawDataType_Share) return ZoomSDKError_Success;
+    if (!_renderer) return ZoomSDKError_Uninit;
+    ZoomSDKError e = [_renderer setResolution:SDKResolution(resolution)];
+    if (e == ZoomSDKError_Success) _resolution = resolution;
+    return e;
 }
 
 - (void)resubscribe {

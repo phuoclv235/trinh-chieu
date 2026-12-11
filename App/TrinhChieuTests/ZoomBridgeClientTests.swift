@@ -233,6 +233,73 @@ struct ZoomBridgeClientTests {
         #expect(ZoomBridgeClient.status(forFailure: nil, code: 3) == .failed(.sdk(code: 3)))
     }
 
+    @Test("TZ.15: lệnh subscribe giữ thứ tự ưu tiên của kế hoạch; luồng ngoài danh sách đi sau theo mã")
+    func subscribeKeepsPriority() async throws {
+        #expect(
+            ZoomBridgeClient.ordered(
+                [.participant(5): .p180, .participant(1): .p360, .share(9): .p720, .participant(3): .p90],
+                priority: [.share(9), .participant(5), .participant(5), .participant(42)])
+                == [.share(9), .participant(5), .participant(1), .participant(3)])
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        client.subscribe(
+            [.participant(1): .p360, .participant(7): .p720], priority: [.participant(7), .participant(1)])
+        try await until { fake.commands.last?.cmd == "subscribe" }
+        #expect(fake.commands.last?.streams?.map(\.id) == [7, 1])
+    }
+
+    @Test("TZ.15: tin streams cho cỡ thật và luồng bị từ chối; tin hỏng, phần tử hỏng, luồng lạ bị bỏ")
+    func streamReports() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        client.subscribe([.participant(1): .p720, .participant(2): .p360, .share(9): .p720])
+        try await until { fake.commands.last?.cmd == "subscribe" }
+
+        let good =
+            Data(
+                #"{"ev":"streams","streams":[{"key":"p:1","res":360,"state":"ok"},{"key":"s:9","res":1080,"state":"ok"},"#
+                    .utf8)
+            + Data(#"{"key":"p:2","res":0,"state":"failed"},{"key":"p:77","res":360,"state":"ok"}]}"#.utf8)
+        fake.emit(good)
+        try await until { client.streamReports == 1 }
+        #expect(client.actual == [.participant(1): .p360, .share(9): .p1080])
+        #expect(client.failed == [.participant(2)])
+
+        // Phần tử hỏng (thiếu trường, sai kiểu, mã lạ, cỡ lạ, trạng thái lạ) bị bỏ; phần tử tốt vẫn đọc.
+        let mixed =
+            Data(
+                #"{"ev":"streams","streams":[{"key":"p:1"},{"key":7,"res":"a","state":1},{"key":"x:1","res":360,"state":"ok"},"#
+                    .utf8)
+            + Data(#"{"key":"p:2","res":333,"state":"ok"},{"key":"p:2","res":180,"state":"lạ"},"#.utf8)
+            + Data(#"{"key":"p:1","res":720,"state":"ok"}]}"#.utf8)
+        fake.emit(mixed)
+        try await until { client.streamReports == 2 }
+        #expect(client.actual == [.participant(1): .p720])
+        #expect(client.failed.isEmpty)
+
+        // Cả mảng hỏng hoặc không phải JSON: bỏ tin, giữ kết quả cũ, không sập.
+        fake.emit(Data(#"{"ev":"streams","streams":"hỏng"}"#.utf8))
+        fake.emit(Data(#"{"ev":"streams"}"#.utf8))
+        fake.emit(Data("không phải JSON".utf8))
+        fake.emit(Data(#"{"ev":"streams","streams":[]}"#.utf8))
+        try await until { client.streamReports == 3 }
+        #expect(client.actual.isEmpty)
+        #expect(ZoomBridgeWire.Event.decode(Data(#"{"ev":"streams","streams":"hỏng"}"#.utf8))?.streams == nil)
+
+        // Cầu nối mở lại: chưa có bộ nhận nào cho tới tin streams mới.
+        fake.emit(good)
+        try await until { client.streamReports == 4 }
+        fake.crash()
+        try await until { fake.opens == 2 }
+        #expect(client.actual.isEmpty && client.failed.isEmpty)
+        client.leave()
+        #expect(client.actual.isEmpty)
+    }
+
     @Test("Mã JWT: đúng dạng HS256, hạn 2 giờ, chữ ký kiểm lại được")
     func jwt() throws {
         let token = ZoomJWT.make(clientID: "abc", clientSecret: "bí mật", now: Date(timeIntervalSince1970: 1_000_000))
@@ -273,10 +340,12 @@ extension Data {
     }
 }
 
-/// Cầu nối giả: dịch vụ XPC ẩn danh trong cùng tiến trình.
+/// Cầu nối giả: dịch vụ XPC ẩn danh trong cùng tiến trình (dùng chung với `ZoomMeetingControllerTests`).
 @MainActor
-private final class FakeBridge {
+final class FakeBridge {
     var openEvent = ZoomBridgeWire.Event.status("loaded")
+    /// Trả lời lệnh `subscribe` (TZ.15: tin `streams`); `nil` là không trả lời.
+    var subscribeReply: ((ZoomBridgeWire.Command) -> [ZoomBridgeWire.Event])?
     /// Sự kiện trả cho lệnh `join`; `nil` là vào phòng trơn tru.
     var joinReply: [ZoomBridgeWire.Event]?
     var crashOnOpen = false
@@ -330,6 +399,10 @@ private final class FakeBridge {
 
     fileprivate func received(_ command: ZoomBridgeWire.Command) {
         commands.append(command)
+        if command.cmd == "subscribe", let reply = subscribeReply {
+            for event in reply(command) { emit(event.encoded()) }
+            return
+        }
         guard command.cmd == "join" else { return }
         let replies =
             joinReply ?? [

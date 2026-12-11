@@ -97,6 +97,46 @@ enum ZoomBridgeWire {
         var owner: UInt32
     }
 
+    /// Một luồng trong tin `streams` (TZ.15): `key` là `p:<mã>` hoặc `s:<mã>`, `res` là cỡ đang chạy thật (0 khi
+    /// không có bộ nhận), `state` là `ok` hoặc `failed`.
+    struct StreamReport: Codable, Equatable, Sendable {
+        var key: String
+        var res: Int
+        var state: String
+    }
+
+    /// Mảng giải mã khoan dung: phần tử hỏng thì bỏ phần tử đó, không bỏ cả tin.
+    struct Lossy<Element: Codable & Equatable & Sendable>: Codable, Equatable, Sendable {
+        var elements: [Element]
+
+        init(_ elements: [Element]) {
+            self.elements = elements
+        }
+
+        init(from decoder: any Decoder) throws {
+            var container = try decoder.unkeyedContainer()
+            var result: [Element] = []
+            while !container.isAtEnd {
+                if let element = try? container.decode(Element.self) {
+                    result.append(element)
+                } else {
+                    _ = try? container.decode(Skip.self)
+                }
+            }
+            elements = result
+        }
+
+        func encode(to encoder: any Encoder) throws {
+            var container = encoder.singleValueContainer()
+            try container.encode(elements)
+        }
+
+        /// Đọc qua một phần tử bất kỳ để đi tiếp.
+        private struct Skip: Decodable {
+            init(from decoder: any Decoder) throws {}
+        }
+    }
+
     struct Event: Codable, Equatable {
         /// `status`, `roster`, `spotlight`, `send`, `audio` (`state`: `receiving`, `failed`, `noMuteSpeaker`).
         var ev: String
@@ -113,6 +153,9 @@ enum ZoomBridgeWire {
         /// Với `send`: `state` là `off`, `waiting` (đã gắn nguồn, chờ Zoom cho gửi), `sending`, `failed`; cỡ Zoom nhận.
         var width: Int?
         var height: Int?
+        /// Với `streams` (TZ.15): cỡ đang chạy thật của từng luồng Hệ thống xin, sau mỗi lần Cầu nối áp lệnh
+        /// `subscribe`. Phần tử hỏng bị bỏ; cả mảng hỏng thì `nil`.
+        var streams: Lossy<StreamReport>?
 
         static func status(_ state: String, failure: String? = nil, code: Int? = nil) -> Event {
             Event(ev: "status", state: state, failure: failure, code: code)
@@ -126,5 +169,22 @@ enum ZoomBridgeWire {
         static func decode(_ data: Data) -> Event? {
             try? JSONDecoder().decode(Event.self, from: data)
         }
+    }
+}
+
+extension ZoomBridgeWire.Event {
+    /// Khoan dung với `streams`: mảng hỏng thì bỏ trường đó, các trường khác giải mã như thường.
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(ev: try c.decode(String.self, forKey: .ev))
+        state = try c.decodeIfPresent(String.self, forKey: .state)
+        failure = try c.decodeIfPresent(String.self, forKey: .failure)
+        code = try c.decodeIfPresent(Int.self, forKey: .code)
+        participants = try c.decodeIfPresent([ZoomBridgeWire.Participant].self, forKey: .participants)
+        shares = try c.decodeIfPresent([ZoomBridgeWire.Share].self, forKey: .shares)
+        ids = try c.decodeIfPresent([UInt32].self, forKey: .ids)
+        width = try c.decodeIfPresent(Int.self, forKey: .width)
+        height = try c.decodeIfPresent(Int.self, forKey: .height)
+        streams = try? c.decodeIfPresent(ZoomBridgeWire.Lossy<ZoomBridgeWire.StreamReport>.self, forKey: .streams)
     }
 }

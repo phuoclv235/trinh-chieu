@@ -338,9 +338,16 @@
 
 // MARK: Luồng hình
 
-/// Tạo, đổi cỡ, huỷ bộ nhận cho khớp `_wanted`. Mỗi mục: `{"kind":"participant"|"share","id":N,"res":360}`.
+/// Tạo, đổi cỡ, huỷ bộ nhận cho khớp `_wanted`. Mỗi mục: `{"kind":"participant"|"share","id":N,"res":360}`, theo thứ
+/// tự ưu tiên của kế hoạch (TZ.15 mục 4.4).
+///
+/// Thứ tự áp để không vượt ngân sách giữa chừng: huỷ bộ nhận thừa, hạ cỡ, tạo mới, nâng cỡ sau cùng, mỗi bước theo thứ
+/// tự `_wanted`. Lần đầu SDK từ chối một bước tạo mới hay nâng cỡ (`WrongUsage`: hết ngân sách) thì dừng các bước tạo,
+/// nâng còn lại: luồng bị từ chối giữ cỡ cũ (hoặc không có), luồng sau nó cũng vậy. Xong phát tin `streams` báo cỡ
+/// đang chạy thật của từng luồng, để Hệ thống tự hạ ngân sách và lập lại kế hoạch.
 - (void)applySubscriptions {
     if (!_rawStarted) return;
+    NSMutableArray<NSDictionary *> *entries = [NSMutableArray new];
     NSMutableSet<NSString *> *keep = [NSMutableSet new];
     for (NSDictionary *w in _wanted) {
         if (![w isKindOfClass:NSDictionary.class]) continue;
@@ -349,29 +356,102 @@
         if (![kind isKindOfClass:NSString.class] || ![target isKindOfClass:NSNumber.class]) continue;
         BOOL share = [kind isEqualToString:@"share"];
         NSString *key = [NSString stringWithFormat:@"%@:%u", share ? @"s" : @"p", target.unsignedIntValue];
+        if ([keep containsObject:key]) continue;
         int resolution = [res isKindOfClass:NSNumber.class] ? res.intValue : 360;
         [keep addObject:key];
-        ZBStream *existing = _streams[key];
-        if (existing) {
-            [existing setResolution:resolution];
-            continue;
-        }
-        __weak ZBEngine *weakSelf = self;
-        ZBStream *stream = [ZBStream streamWithKey:key targetID:target.unsignedIntValue
-            type:share ? ZoomSDKRawDataType_Share : ZoomSDKRawDataType_Video resolution:resolution
-            frameSink:^(NSString *k, NSInteger index, NSArray<IOSurface *> *surfaces) {
-                ZBEngine *strong = weakSelf;
-                if (strong && strong->_frameSink) strong->_frameSink(k, index, surfaces);
-            }];
-        if (stream) _streams[key] = stream;
-        else [self emit:@{@"ev": @"stream", @"key": key, @"state": @"failed"}];
+        [entries addObject:@{@"key": key, @"id": target, @"share": @(share), @"res": @(resolution)}];
     }
+
+    // 1. Huỷ bộ nhận thừa.
     for (NSString *key in _streams.allKeys) {
         if ([keep containsObject:key]) continue;
         [_streams[key] destroy];
         [_streams removeObjectForKey:key];
     }
+    NSMutableDictionary<NSString *, NSNumber *> *errors = [NSMutableDictionary new];
+    // 2. Hạ cỡ (hạ luôn được; lỗi thì ghi lại, luồng giữ cỡ cũ).
+    for (NSDictionary *e in entries) {
+        ZBStream *existing = _streams[e[@"key"]];
+        int resolution = [e[@"res"] intValue];
+        if (!existing || [e[@"share"] boolValue] || resolution >= existing.resolution) continue;
+        ZoomSDKError err = [existing setResolution:resolution];
+        if (err != ZoomSDKError_Success) errors[e[@"key"]] = @(err);
+    }
+    // 3. Tạo mới, 4. nâng cỡ: dừng ở lần từ chối đầu tiên.
+    BOOL stopped = NO;
+    for (NSDictionary *e in entries) {
+        NSString *key = e[@"key"];
+        if (_streams[key]) continue;
+        if (stopped) {
+            errors[key] = @(ZoomSDKError_WrongUsage);
+            continue;
+        }
+        BOOL share = [e[@"share"] boolValue];
+        __weak ZBEngine *weakSelf = self;
+        ZoomSDKError err = ZoomSDKError_Success;
+        ZBStream *stream = [ZBStream streamWithKey:key targetID:[e[@"id"] unsignedIntValue]
+            type:share ? ZoomSDKRawDataType_Share : ZoomSDKRawDataType_Video resolution:[e[@"res"] intValue]
+            frameSink:^(NSString *k, NSInteger index, NSArray<IOSurface *> *surfaces) {
+                ZBEngine *strong = weakSelf;
+                if (strong && strong->_frameSink) strong->_frameSink(k, index, surfaces);
+            } error:&err];
+        if (stream) {
+            _streams[key] = stream;
+        } else {
+            errors[key] = @(err);
+            if (err == ZoomSDKError_WrongUsage) stopped = YES;
+        }
+    }
+    for (NSDictionary *e in entries) {
+        NSString *key = e[@"key"];
+        ZBStream *existing = _streams[key];
+        int resolution = [e[@"res"] intValue];
+        if (!existing || [e[@"share"] boolValue] || resolution <= existing.resolution) continue;
+        if (stopped) {
+            errors[key] = @(ZoomSDKError_WrongUsage);
+            continue;
+        }
+        ZoomSDKError err = [existing setResolution:resolution];
+        if (err != ZoomSDKError_Success) {
+            errors[key] = @(err);
+            if (err == ZoomSDKError_WrongUsage) stopped = YES;
+        }
+    }
+    [self emitStreams:entries errors:errors];
     [self startTick];
+}
+
+/// Tin `streams` (TZ.15): mỗi luồng Hệ thống xin, cỡ đang chạy thật và `ok`/`failed`; kèm một dòng nhật ký tóm tắt
+/// (số luồng mỗi cỡ, luồng bị từ chối với mã lỗi; không có tên người dự).
+- (void)emitStreams:(NSArray<NSDictionary *> *)entries errors:(NSDictionary<NSString *, NSNumber *> *)errors {
+    NSMutableArray *items = [NSMutableArray arrayWithCapacity:entries.count];
+    NSMutableDictionary<NSNumber *, NSNumber *> *counts = [NSMutableDictionary new];
+    NSMutableArray<NSString *> *rejected = [NSMutableArray new];
+    for (NSDictionary *e in entries) {
+        NSString *key = e[@"key"];
+        ZBStream *stream = _streams[key];
+        if (stream) {
+            // Luồng chia sẻ luôn đăng ký 1080p (ZBStream), báo đúng cỡ đó.
+            int actual = [e[@"share"] boolValue] ? 1080 : stream.resolution;
+            counts[@(actual)] = @(counts[@(actual)].intValue + 1);
+            [items addObject:@{@"key": key, @"res": @(actual), @"state": @"ok"}];
+        } else {
+            [items addObject:@{@"key": key, @"res": @0, @"state": @"failed"}];
+        }
+        NSNumber *err = errors[key];
+        if (err) {
+            int wanted = [e[@"res"] intValue];
+            [rejected addObject:[NSString stringWithFormat:@"%@@%d=%d", key, wanted, err.intValue]];
+        }
+    }
+    NSMutableArray<NSString *> *parts = [NSMutableArray new];
+    for (NSNumber *res in [counts.allKeys sortedArrayUsingSelector:@selector(compare:)].reverseObjectEnumerator) {
+        [parts addObject:[NSString stringWithFormat:@"%@x%dp", counts[res], res.intValue]];
+    }
+    NSLog(@"Cầu nối Zoom: áp %lu luồng xin, đang nhận %@; từ chối %lu%@%@", (unsigned long)entries.count,
+        parts.count ? [parts componentsJoinedByString:@" + "] : @"0", (unsigned long)rejected.count,
+        rejected.count ? @": " : @"", [rejected componentsJoinedByString:@", "]);
+    [self emit:@{@"ev": @"streams", @"streams": items}];
 }
 
 - (void)dropStreams {
