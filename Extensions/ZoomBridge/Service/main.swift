@@ -7,8 +7,10 @@ import Foundation
 let failure: KitLoader.Failure
 if let problem = KitLoader.verify(ZoomBridgeIdentity.kitApp) {
     failure = problem
-    if case .invalid(let reason) = problem {
-        NSLog("Cầu nối Zoom: thành phần không đạt: %@", reason)
+    switch problem {
+    case .invalid(let reason): NSLog("Cầu nối Zoom: thành phần không đạt: %@", reason)
+    case .outdated(let found): NSLog("Cầu nối Zoom: gói bản %@, Hệ thống cần %@", found, ZoomBridgeKitVersion.expected)
+    case .missing: break
     }
 } else {
     let path = ZoomBridgeIdentity.kitExecutable.path

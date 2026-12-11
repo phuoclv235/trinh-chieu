@@ -10,6 +10,7 @@ final class ZoomBridgeFallbackService: NSObject, NSXPCListenerDelegate, ZoomBrid
         switch failure {
         case .missing: self.failure = .status("failed", failure: "kitMissing")
         case .invalid: self.failure = .status("failed", failure: "kitInvalid")
+        case .outdated: self.failure = .status("failed", failure: "kitOutdated")
         }
     }
 

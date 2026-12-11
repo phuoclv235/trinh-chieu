@@ -355,6 +355,10 @@ struct LiveSettingsTab: View {
 
     var body: some View {
         SettingsPage {
+            SectionHeader(title: "Cầu nối Zoom") { EmptyView() }
+            SettingsGroup {
+                ZoomBridgeKitPanel().padding(16)
+            }
             SectionHeader(title: "Presenting")
             SettingsGroup {
                 SettingsRow(

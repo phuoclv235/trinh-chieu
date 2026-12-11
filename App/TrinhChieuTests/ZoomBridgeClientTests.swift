@@ -229,6 +229,7 @@ struct ZoomBridgeClientTests {
         #expect(ZoomBridgeClient.status(forFailure: "invalidCredentials", code: 7) == .failed(.invalidCredentials))
         #expect(ZoomBridgeClient.status(forFailure: "meetingNotFound", code: 8) == .failed(.meetingNotFound))
         #expect(ZoomBridgeClient.status(forFailure: "kitInvalid", code: nil) == .failed(.bridgeMissing))
+        #expect(ZoomBridgeClient.status(forFailure: "kitOutdated", code: nil) == .failed(.bridgeOutdated))
         #expect(ZoomBridgeClient.status(forFailure: "sdkOutdated", code: 6) == .sdkOutdated)
         #expect(ZoomBridgeClient.status(forFailure: nil, code: 3) == .failed(.sdk(code: 3)))
     }

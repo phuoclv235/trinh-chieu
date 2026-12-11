@@ -13,6 +13,8 @@ public enum ZoomFailure: Sendable, Hashable, Codable {
     case bridgeCrashedRepeatedly
     /// Bản cài chưa có thành phần Cầu nối Zoom (SDK tải riêng).
     case bridgeMissing
+    /// Gói Cầu nối trên máy khác phiên bản bản Hệ thống này cần (TZ.16).
+    case bridgeOutdated
     /// Không có thiết bị loa câm cho SDK: không nối tiếng, để SDK khỏi phát tiếng Zoom ra loa thật.
     case silentOutputMissing
     /// Mã lỗi khác của SDK.
@@ -109,7 +111,9 @@ extension ZoomFailure {
         case .bridgeCrashedRepeatedly:
             return "Cầu nối Zoom dừng nhiều lần. Hệ thống đã ngừng nối lại; dùng chụp cửa sổ Zoom."
         case .bridgeMissing:
-            return "Bản này chưa có phần Cầu nối Zoom. Tải phần Zoom trong Cài đặt."
+            return "Máy này chưa có Cầu nối Zoom. Bấm \"Cài Cầu nối Zoom\" trong Phòng Zoom hoặc Cài đặt."
+        case .bridgeOutdated:
+            return "Cầu nối Zoom trên máy chưa khớp bản Hệ thống này. Bấm \"Cập nhật Cầu nối Zoom\"."
         case .silentOutputMissing:
             return "Chưa có loa câm cho Zoom. Tiếng Zoom vẫn đi qua ứng dụng Zoom."
         case .sdk(let code):

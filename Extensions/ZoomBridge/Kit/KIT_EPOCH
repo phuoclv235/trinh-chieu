@@ -1,0 +1,3 @@
+# Tăng số dưới đây khi đổi phiên bản Zoom SDK mà không sửa mã trong thư mục Kit, để phiên bản Cầu nối đổi theo
+# (scripts/zoom-kit-version.sh băm cả thư mục này) và máy cài sẽ được nhắc cập nhật.
+1
