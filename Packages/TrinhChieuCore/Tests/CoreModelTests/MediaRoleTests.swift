@@ -47,7 +47,8 @@ struct MediaRoleTests {
             let data = try DocumentCoding.encode(info)
             let decoded = try DocumentCoding.decode(MediaAssetInfo.self, from: data)
             #expect(decoded == info)
-            #expect(String(decoding: data, as: UTF8.self).contains(#""role":"\#(role.rawValue)""#))
+            let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+            #expect(object?["role"] as? String == role.rawValue)
             #expect(try DocumentCoding.encode(decoded) == data)
         }
     }
