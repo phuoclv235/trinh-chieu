@@ -37,6 +37,14 @@
     ZoomSDKAudioRawDataSender *_micSender;  // khoá _sendLock
     BOOL _micSending;                        // khoá _sendLock
     uint64_t _sentAudio;
+    // Nhịp gửi tiếng: Hệ thống đẩy gói theo từng đợt của vòng thu (2 tới 10 gói dồn một lúc); SDK cần đều 10 ms một gói,
+    // dồn cục thì phía Zoom nghe giật (Mac mini 11/12). Gói chờ trong `_micQueue`, đồng hồ riêng nhả đều. Khoá _sendLock.
+    NSMutableData *_micQueue;
+    BOOL _micPrimed;
+    uint64_t _micUnderruns, _micOverflows, _micFailures;
+    ZoomSDKError _micLastError;
+    dispatch_source_t _micTimer;  // chỉ đụng trên luồng chính
+    dispatch_queue_t _micQueueThread;
     os_unfair_lock _sendLock;
     ZoomSDKRawDataSender *_videoSender;  // khoá _sendLock
     BOOL _sendingVideo;                  // khoá _sendLock
@@ -49,6 +57,9 @@
     size_t _scaledSize;
     vImage_ARGBToYpCbCr _toYUV;
     uint64_t _sentFrames;  // chỉ dùng trên _sendQueue
+    // Thống kê hình gửi mỗi phút (khoá _sendLock): khung Hệ thống đưa tới, khung bỏ vì khung trước chưa gửi xong.
+    uint64_t _framesIn, _framesBusy;
+    double _frameStatsAt;
 }
 
 @synthesize frameSink = _frameSink;
@@ -61,6 +72,9 @@
         _streams = [NSMutableDictionary new];
         _wanted = @[];
         _sendLock = OS_UNFAIR_LOCK_INIT;
+        _micQueue = [NSMutableData data];
+        _micQueueThread = dispatch_queue_create("app.trinhchieu.zoombridge.mic",
+            dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
         _sendQueue = dispatch_queue_create("app.trinhchieu.zoombridge.send", DISPATCH_QUEUE_SERIAL);
         vImage_YpCbCrPixelRange range = {16, 128, 235, 240, 235, 16, 240, 16};
         vImageConvert_ARGBToYpCbCr_GenerateConversion(kvImage_ARGBToYpCbCrMatrix_ITU_R_709_2, &range, &_toYUV,
@@ -516,6 +530,7 @@
             _micAttached = YES;
         }
         if (me) [ac actionMeetingWithCmd:ActionMeetingCmd_UnMuteAudio userID:me onScreen:ScreenType_First];
+        [self useOriginalSound];
         [self emit:@{@"ev": @"sendAudio", @"state": @"waiting"}];
     } else if (_micAttached) {
         if (me) [ac actionMeetingWithCmd:ActionMeetingCmd_MuteAudio userID:me onScreen:ScreenType_First];
@@ -526,11 +541,28 @@
     }
 }
 
+/// Tiếng hội trường (nhạc, hát, giảng) đi lên nguyên bản: tắt khử ồn, tự chỉnh micro của Zoom (chúng cắt nhạc thành
+/// từng mảng nghe như giật). Cần chủ tài khoản bật "Âm thanh gốc" (Original sound) trong cài đặt Zoom trên web; chưa bật
+/// thì SDK báo không hỗ trợ, ghi nhật ký và vẫn gửi như cũ.
+- (void)useOriginalSound {
+    ZoomSDKAudioSetting *settings = ZoomSDK.sharedSDK.getSettingService.getAudioSetting;
+    ZoomSDKError music = [settings setHighFideMusicMode:YES];
+    ZoomSDKError adjust = [settings enableAutoAdjustMic:NO];
+    ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
+    BOOL supported = [ac isSupportUseOriginalSound];
+    ZoomSDKError original = supported ? [ac enableUseOriginalSound:YES] : ZoomSDKError_UnSupportedFeature;
+    NSLog(@"Cầu nối Zoom: âm thanh gốc = %d (hỗ trợ %d), nhạc chất lượng cao = %d, tự chỉnh micro tắt = %d", original,
+        supported, music, adjust);
+}
+
 - (void)resetAudioSending {
     _micAttached = NO;
+    [self stopMicTimer];
     os_unfair_lock_lock(&_sendLock);
     _micSender = nil;
     _micSending = NO;
+    _micQueue.length = 0;
+    _micPrimed = NO;
     os_unfair_lock_unlock(&_sendLock);
     [self emit:@{@"ev": @"sendAudio", @"state": @"off"}];
 }
@@ -546,14 +578,20 @@
     _micSending = YES;
     os_unfair_lock_unlock(&_sendLock);
     NSLog(@"Cầu nối Zoom: micro ảo bắt đầu gửi");
-    dispatch_async(dispatch_get_main_queue(), ^{ [self emit:@{@"ev": @"sendAudio", @"state": @"sending"}]; });
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self startMicTimer];
+        [self emit:@{@"ev": @"sendAudio", @"state": @"sending"}];
+    });
 }
 
 - (void)onMicStopSend {
     os_unfair_lock_lock(&_sendLock);
     _micSending = NO;
+    _micQueue.length = 0;
+    _micPrimed = NO;
     os_unfair_lock_unlock(&_sendLock);
     dispatch_async(dispatch_get_main_queue(), ^{
+        [self stopMicTimer];
         if (self->_micAttached) [self emit:@{@"ev": @"sendAudio", @"state": @"waiting"}];
     });
 }
@@ -565,15 +603,99 @@
     os_unfair_lock_unlock(&_sendLock);
 }
 
+/// 10 ms ở 48 kHz một kênh, PCM 16 bit.
+#define kMicPacket ((NSUInteger)960)
+/// Đệm tối đa 200 ms (quá thì bỏ phần cũ để độ trễ không dồn); bắt đầu nhả khi có 40 ms (đủ đỡ nhịp thu 21 ms).
+static const NSUInteger kMicMaxQueue = kMicPacket * 20;
+static const NSUInteger kMicPrime = kMicPacket * 4;
+
 - (void)pushAudio:(NSData *)pcm {
+    // Nhận tới 40 ms một lần; gói lạ thì bỏ.
+    if (pcm.length < 2 || pcm.length > 3840 || pcm.length % 2) return;
+    os_unfair_lock_lock(&_sendLock);
+    if (_micSending) {
+        [_micQueue appendData:pcm];
+        if (_micQueue.length > kMicMaxQueue) {
+            NSUInteger extra = _micQueue.length - kMicMaxQueue;
+            extra -= extra % 2;
+            [_micQueue replaceBytesInRange:NSMakeRange(0, extra) withBytes:NULL length:0];
+            _micOverflows++;
+        }
+    }
+    os_unfair_lock_unlock(&_sendLock);
+}
+
+/// Đồng hồ nhả gói: mỗi 10 ms một gói, bám theo đồng hồ tuyệt đối (lỡ nhịp thì bù tối đa 3 gói, không dồn).
+- (void)startMicTimer {
+    if (_micTimer) return;
+    _micTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, DISPATCH_TIMER_STRICT, _micQueueThread);
+    dispatch_source_set_timer(_micTimer, dispatch_time(DISPATCH_TIME_NOW, 0), 10 * NSEC_PER_MSEC, NSEC_PER_MSEC);
+    __block double start = 0;
+    __block uint64_t due = 0, logged = 0;
+    __weak ZBEngine *weakSelf = self;
+    dispatch_source_set_event_handler(_micTimer, ^{
+        ZBEngine *strong = weakSelf;
+        if (!strong) return;
+        double now = CACurrentMediaTime();
+        if (start == 0) start = now;
+        uint64_t target = (uint64_t)((now - start) / 0.010) + 1;
+        if (target > due + 3) due = target - 3;  // máy bận lâu: bỏ nhịp cũ, không gửi dồn
+        while (due < target) {
+            due++;
+            [strong sendOneMicPacket];
+        }
+        if (now - start - logged * 60.0 >= 60.0) {
+            logged++;
+            [strong logMicStats];
+        }
+    });
+    dispatch_resume(_micTimer);
+}
+
+- (void)stopMicTimer {
+    if (!_micTimer) return;
+    dispatch_source_cancel(_micTimer);
+    _micTimer = nil;
+}
+
+/// Chạy trên `_micQueueThread`.
+- (void)sendOneMicPacket {
+    char packet[kMicPacket];
     os_unfair_lock_lock(&_sendLock);
     ZoomSDKAudioRawDataSender *sender = _micSending ? _micSender : nil;
+    BOOL ready = NO;
+    if (!_micPrimed && _micQueue.length >= kMicPrime) _micPrimed = YES;
+    if (_micPrimed && _micQueue.length >= kMicPacket) {
+        memcpy(packet, _micQueue.bytes, kMicPacket);
+        [_micQueue replaceBytesInRange:NSMakeRange(0, kMicPacket) withBytes:NULL length:0];
+        ready = YES;
+    } else if (_micPrimed) {
+        // Hết đệm: chờ đầy lại 40 ms rồi mới nhả tiếp (thay vì nhả lắt nhắt từng gói).
+        _micPrimed = NO;
+        _micUnderruns++;
+    }
     os_unfair_lock_unlock(&_sendLock);
-    // 10 ms ở 48 kHz một kênh là 960 byte; nhận tới 40 ms, gói lạ thì bỏ.
-    if (!sender || pcm.length < 2 || pcm.length > 3840 || pcm.length % 2) return;
-    ZoomSDKError e = [sender send:(char *)pcm.bytes dataLength:(unsigned int)pcm.length sampleRate:48000
+    if (!sender || !ready) return;
+    ZoomSDKError e = [sender send:packet dataLength:(unsigned int)kMicPacket sampleRate:48000
                           channel:ZoomSDKAudioChannel_Mono];
-    if (_sentAudio++ % 6000 == 0) NSLog(@"Cầu nối Zoom: đã gửi %llu gói tiếng, lần cuối = %d", _sentAudio, e);
+    os_unfair_lock_lock(&_sendLock);
+    _sentAudio++;
+    if (e != ZoomSDKError_Success) {
+        _micFailures++;
+        _micLastError = e;
+    }
+    os_unfair_lock_unlock(&_sendLock);
+}
+
+/// Mỗi phút một dòng: đã gửi, hụt đệm (Hệ thống gửi chậm), tràn đệm (gửi dồn), SDK từ chối.
+- (void)logMicStats {
+    os_unfair_lock_lock(&_sendLock);
+    uint64_t sent = _sentAudio, under = _micUnderruns, over = _micOverflows, failed = _micFailures;
+    ZoomSDKError last = _micLastError;
+    NSUInteger queued = _micQueue.length / kMicPacket;
+    os_unfair_lock_unlock(&_sendLock);
+    NSLog(@"Cầu nối Zoom: đã gửi %llu gói tiếng, hụt đệm %llu, tràn đệm %llu, lỗi %llu (mã %d), đang chờ %lu gói",
+        sent, under, over, failed, last, (unsigned long)queued);
 }
 
 // MARK: Gửi hình (TZ.14)
@@ -673,7 +795,23 @@
     os_unfair_lock_lock(&_sendLock);
     BOOL ready = _sendingVideo && _videoSender && !_frameBusy && _sendWidth > 0 && _sendHeight > 0;
     if (ready) _frameBusy = YES;
+    _framesIn++;
+    if (_sendingVideo && _frameBusy && !ready) _framesBusy++;
+    double now = CACurrentMediaTime();
+    if (_frameStatsAt == 0) _frameStatsAt = now;
+    BOOL report = now - _frameStatsAt >= 60;
+    uint64_t framesIn = _framesIn, framesBusy = _framesBusy;
+    double span = now - _frameStatsAt;
+    if (report) {
+        _framesIn = 0;
+        _framesBusy = 0;
+        _frameStatsAt = now;
+    }
     os_unfair_lock_unlock(&_sendLock);
+    if (report) {
+        NSLog(@"Cầu nối Zoom: hình gửi %.1f khung/giây từ Hệ thống, bỏ %llu khung vì đang bận (%dx%d)",
+            framesIn / span, framesBusy, _sendWidth, _sendHeight);
+    }
     if (!ready) return;
     dispatch_async(_sendQueue, ^{
         [self sendSurface:surface];
