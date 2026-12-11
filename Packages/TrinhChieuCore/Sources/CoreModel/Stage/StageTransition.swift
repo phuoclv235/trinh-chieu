@@ -295,7 +295,7 @@ struct StageTrack: Sendable, Hashable {
         let emphasis = Self.eased(time, 0, emphasisSeconds)
         let brightness = Self.eased(time, 0, brightnessSeconds)
         return StagePose(
-            base: from.interpolated(to: to, move),
+            base: moveBounces ? from.overshooting(to: to, move) : from.interpolated(to: to, move),
             opacity: Self.mix(opacityFrom, opacityTo, fade),
             scale: Self.mix(scaleFrom, scaleTo, scaleProgress),
             emphasis: Self.mix(emphasisFrom, emphasisTo, emphasis),
@@ -741,6 +741,17 @@ extension PixelRect {
         }
         guard progress < 1 else {
             return other
+        }
+        return PixelRect(
+            x: x + (other.x - x) * progress, y: y + (other.y - y) * progress,
+            width: width + (other.width - width) * progress, height: height + (other.height - height) * progress)
+    }
+
+    /// Như ``interpolated(to:_:)`` nhưng tiến độ được vượt 1 (đường nảy): đi quá đích rồi về. Hết đường (1) là đúng
+    /// `other`.
+    func overshooting(to other: PixelRect, _ progress: Double) -> PixelRect {
+        guard progress != 1, progress.isFinite else {
+            return progress.isFinite ? other : self
         }
         return PixelRect(
             x: x + (other.x - x) * progress, y: y + (other.y - y) * progress,
