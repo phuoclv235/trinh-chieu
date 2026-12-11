@@ -101,7 +101,7 @@ struct ZoomSubscriptionPlannerTests {
         }
     }
 
-    @Test("Hết trần 720p thì hạ xuống 360p; hết ngân sách chung thì từ chối luồng cuối, không đụng luồng trước")
+    @Test("Hết trần 720p thì hạ xuống 360p; hết ngân sách chung thì mọi người cùng hạ về 180p, không ai bị từ chối")
     func degradeThenDeny() {
         let big = (UInt32(1)...3).map {
             ZoomStreamDemand(target: .participant($0), resolution: .p720, placement: .prominent)
@@ -115,9 +115,10 @@ struct ZoomSubscriptionPlannerTests {
         #expect(plan.subscription(for: .participant(1))?.resolution == .p720)
         #expect(plan.subscription(for: .participant(2))?.resolution == .p720)
         #expect(plan.subscription(for: .participant(3))?.resolution == .p360)
-        #expect(plan.subscription(for: .participant(7))?.resolution == .p360)
-        #expect(plan.degraded == [.participant(3)])
-        #expect(plan.denied == [.participant(8), .participant(9)])
+        #expect(plan.subscription(for: .participant(6))?.resolution == .p360)
+        #expect(plan.subscription(for: .participant(7))?.resolution == .p180)
+        #expect(plan.degraded == [3, 7, 8, 9].map { ZoomStreamTarget.participant($0) })
+        #expect(plan.denied.isEmpty)
     }
 
     @Test("Màn chia sẻ: màn người trực chọn, màn đó thôi chia sẻ thì lấy màn mới nhất")

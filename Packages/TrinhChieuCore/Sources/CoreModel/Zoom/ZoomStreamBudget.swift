@@ -24,6 +24,10 @@ public enum ZoomResolution: Int, Sendable, Hashable, Codable, CaseIterable, Comp
 
     /// Cỡ nhỏ nhất vẫn đủ nét cho ô cao `height` điểm ảnh (trên mặt dựng của Sân khấu), chặn trong `minimum...maximum`.
     /// Ô cao không hợp lệ (âm, không hữu hạn) thì `minimum`.
+    ///
+    /// Cố ý **làm tròn lên**: đây là cỡ *mong muốn*, không phải cỡ được nhận. Đông người thì
+    /// ``ZoomSubscriptionPlanner/plan(demands:config:budgets:previous:cooling:)`` cho mọi người cùng cỡ sàn rồi mới
+    /// nâng nếu còn chỗ (TZ.15 mục 4.3), nên đừng đổi thành làm tròn xuống: ô ít người sẽ mất nét mà không lợi gì.
     public static func fitting(height: Double, minimum: ZoomResolution = .p90, maximum: ZoomResolution = .p720)
         -> ZoomResolution
     {
@@ -256,6 +260,11 @@ public struct ZoomReceiveConfig: Sendable, Hashable, Codable {
     public static let sixteenTiles180p = ZoomReceiveConfig(maxGridTiles: 16, gridResolution: .p180, gridBridgeCount: 1)
     /// Cách nhận mặc định: phương án B.
     public static let standard = threeBridges180p
+    /// Chỉ Cầu nối Chính, lưới 16 ô mỗi trang (TZ.15 mục 4.6, Phuoc 2026-12-11): 16 ô 180p dùng 16 trên 17 chỗ của
+    /// ngân sách chung, người nói và tiêu điểm hoặc màn chia sẻ ở trần 720p riêng. Lưới 25 ô trở lại khi có Cầu nối
+    /// lưới.
+    public static let mainBridge16Tiles = ZoomReceiveConfig(
+        maxGridTiles: 16, gridResolution: .p180, gridBridgeCount: 0)
     /// Chỉ Cầu nối Chính: khe và người đang nói, không có Sân khấu lưới lớn.
     public static let mainOnly = ZoomReceiveConfig(maxGridTiles: 4, gridResolution: .p360, gridBridgeCount: 0)
 

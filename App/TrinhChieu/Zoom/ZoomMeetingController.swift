@@ -14,8 +14,10 @@ import os
     static let roomsKey = "zoom.rooms"
     /// Nhịp chọn lại luồng theo người đang nói (quán tính 1,5 giây nằm ở ``ActiveSpeakerTracker``).
     static let pickInterval: Duration = .milliseconds(250)
-    /// Đợt 1b chỉ có Cầu nối Chính: mọi luồng ở đây, hết ngân sách thì khung hiện thẻ tên.
-    static let receive = ZoomReceiveConfig(maxGridTiles: 25, gridResolution: .p180, gridBridgeCount: 0)
+    /// Chỉ có Cầu nối Chính: lưới 16 ô mỗi trang (TZ.15 mục 4.6), mọi người bật camera đều có luồng.
+    static let receive = ZoomReceiveConfig.mainBridge16Tiles
+    /// Bố cục Sân khấu lấy số ô mỗi trang từ ``receive`` (một nguồn sự thật).
+    static let stageParameters = StageLayoutParameters(maxGridTiles: receive.maxGridTiles)
 
     /// Ba kiểu Sân khấu của ô Zoom (mẫu `design/zoom-stage.html`, trạng thái "dot1").
     enum StageMode: String, CaseIterable, Sendable {
@@ -54,7 +56,8 @@ import os
     @ObservationIgnored let audio: ZoomAudioOutput?
     /// Bộ dựng Sân khấu (`zoom-stage`).
     @ObservationIgnored let stage: ZoomStageSource
-    @ObservationIgnored private(set) var director = StageDirector(area: ZoomStageSource.area)
+    @ObservationIgnored private(set) var director = StageDirector(
+        area: ZoomStageSource.area, parameters: ZoomMeetingController.stageParameters)
     @ObservationIgnored private var plan = ZoomSubscriptionPlan.empty
     @ObservationIgnored private var budgets = ZoomBridgeBudgets()
     @ObservationIgnored private let defaults: UserDefaults
@@ -230,7 +233,8 @@ import os
         budgets.reset()
         let now = stage.now()
         director.update(roster: .empty, speaker: nil, at: now)
-        director = StageDirector(area: ZoomStageSource.area, state: director.state, now: now)
+        director = StageDirector(
+            area: ZoomStageSource.area, state: director.state, parameters: Self.stageParameters, now: now)
         director.setMotion(stageMotion, at: now)
         stage.publish(nil, names: [:])
         board = StageBoardSnapshot(state: director.state, frame: director.frame)
@@ -399,6 +403,8 @@ import os
             let demand = ZoomStreamDemand(target: .participant(speaker), resolution: .p720, placement: .prominent)
             demands.insert(demand, at: 0)
         }
+        // Người tắt camera vẫn giữ ô (hiện tên) nhưng không chiếm chỗ trong ngân sách luồng (TZ.15 mục 4.2).
+        demands = ZoomSubscriptionPlanner.droppingVideoOff(demands, roster: bridge.roster)
         plan = ZoomSubscriptionPlanner.plan(demands: demands, config: Self.receive, budgets: budgets, previous: plan)
         var wanted: [ZoomStreamTarget: ZoomResolution] = [:]
         for item in plan.subscriptions where item.bridge == .main {
