@@ -287,9 +287,10 @@ struct StageBoardCommandTests {
         director.setMotion(.standard, at: at(0))
         director.update(roster: guests(4), speaker: nil, at: at(0))
         director.replayEntrance(at: at(10))
-        let peak = (0...45).map { step in
+        let widths = (0...45).map { step in
             director.transition.sample(at: at(10 + Double(step) / 100)).map(\.rect.width).max() ?? 0
-        }.max() ?? 0
+        }
+        let peak = widths.max() ?? 0
         let goal = director.frame.targets.map(\.rect.width).max() ?? 0
         #expect(peak > goal && peak < goal * 1.03)
 
