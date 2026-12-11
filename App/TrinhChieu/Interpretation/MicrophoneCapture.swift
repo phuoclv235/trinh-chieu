@@ -153,7 +153,7 @@ final class MicrophoneCapture: @unchecked Sendable {
         if let device = chosen ?? AudioDevices.defaultInputID() {
             select(device, on: node)
         }
-        let format = node.outputFormat(forBus: 0)
+        let format = InputNodeFormat.matchDevice(node)
         guard format.sampleRate > 0, format.channelCount > 0 else { return false }
         let channels = Int(format.channelCount)
         let current = currentDevice(of: node)
