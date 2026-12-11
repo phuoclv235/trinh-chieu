@@ -27,19 +27,16 @@ struct MediaPlaylistPanelTests {
         #expect(MediaListSelection.quick.playlistID == nil)
     }
 
-    @Test("Lớp mặc định của danh sách điều khiển công tắc; Âm thanh và Theo công tắc thì không")
+    @Test("Lớp mặc định của danh sách (trước T1.23) đổi ra lớp; Âm thanh và Theo công tắc thì không")
     func defaultLayer() {
         #expect(MediaTarget(playlistLayer: .background) == .background)
         #expect(MediaTarget(playlistLayer: .clip) == .clip)
         #expect(MediaTarget(playlistLayer: .overlay) == .overlay)
         #expect(MediaTarget(playlistLayer: .audio) == nil)
         #expect(MediaTarget(playlistLayer: nil) == nil)
-        // Danh sách Lớp phủ: công tắc ở lại Lớp phủ sau khi bấm.
-        #expect(MediaPanelRules.switchAfterSend(.overlay, sent: .overlay, keepOverlay: true) == .overlay)
-        #expect(MediaPanelRules.switchAfterSend(.overlay, sent: .overlay, keepOverlay: false) == .background)
     }
 
-    @Test("Lọc trong danh sách giữ thứ tự danh sách; media đã xoá chỉ hiện khi không lọc")
+    @Test("Lọc trong danh sách theo ngăn, giữ thứ tự danh sách; media đã xoá hiện ở mọi ngăn khi không tìm")
     func filterKeepsOrder() {
         let media: [MediaID: MediaAssetInfo] = [
             "aaaaaaaaaaaa": info("aaaaaaaaaaaa", .image, name: "Zebra"),
@@ -47,16 +44,17 @@ struct MediaPlaylistPanelTests {
             "cccccccccccc": info("cccccccccccc", .audio, name: "Nhạc nền"),
         ]
         let items: [MediaID] = ["aaaaaaaaaaaa", "dddddddddddd", "bbbbbbbbbbbb", "cccccccccccc"]
-        let all = MediaPlaylistRules.filter(items, media: media, filter: .all, query: "")
-        #expect(all.map(\.id.rawValue) == ["aaaaaaaaaaaa", "dddddddddddd", "bbbbbbbbbbbb"])
-        #expect(all[1] == .removed("dddddddddddd"))
-        #expect(all.compactMap(\.info).count == 2)
-        let videos = MediaPlaylistRules.filter(items, media: media, filter: .videos, query: "")
-        #expect(videos.map(\.id.rawValue) == ["bbbbbbbbbbbb"])
-        let audio = MediaPlaylistRules.filter(items, media: media, filter: .audio, query: "")
-        #expect(audio.map(\.id.rawValue) == ["cccccccccccc"])
+        let none: (MediaID) -> Bool? = { _ in nil }
+        let pictures = MediaPlaylistRules.filter(items, media: media, tab: .background, hasAlpha: none, query: "")
+        #expect(pictures.map(\.id.rawValue) == ["aaaaaaaaaaaa", "dddddddddddd", "bbbbbbbbbbbb"])
+        #expect(pictures[1] == .removed("dddddddddddd"))
+        #expect(pictures.compactMap(\.info).count == 2)
+        let overlays = MediaPlaylistRules.filter(items, media: media, tab: .overlay, hasAlpha: none, query: "")
+        #expect(overlays.map(\.id.rawValue) == ["dddddddddddd"])
+        let audio = MediaPlaylistRules.filter(items, media: media, tab: .audio, hasAlpha: none, query: "")
+        #expect(audio.map(\.id.rawValue) == ["dddddddddddd", "cccccccccccc"])
         // Tìm không dấu; mục đã xoá không hiện khi đang tìm.
-        let found = MediaPlaylistRules.filter(items, media: media, filter: .all, query: "ao")
+        let found = MediaPlaylistRules.filter(items, media: media, tab: .background, hasAlpha: none, query: "ao")
         #expect(found.map(\.id.rawValue) == ["bbbbbbbbbbbb"])
     }
 

@@ -69,12 +69,15 @@ public enum QuickBoardResolver {
         }
         let active = isActive(target, state: state, provider: provider)
         switch target {
-        case .media(let id, .background):
-            return active ? [] : [.setLayerMedia(.background, id)]
-        case .media(let id, .overlay):
-            return [.setLayerMedia(.overlay, active ? nil : id)]
         case .media(let id, .audio):
             return active ? [.stopAudio(fade: state.settings.audioFadeDuration)] : [.playAudio(id, loop: true)]
+        case .media(let id, let stored):
+            // Lớp theo ngăn của media (T1.23). Lớp phủ bật tắt; Nền và Clip đang lên thì bấm lại không làm gì.
+            let layer = visualLayer(id, stored: stored, provider: provider)
+            if layer == .overlay {
+                return [.setLayerMedia(.overlay, active ? nil : id)]
+            }
+            return active ? [] : [.setLayerMedia(layer, id)]
         case .slide(let document, let slideID):
             let source = LiveSource.presentation(id: document, arrangementID: nil)
             let slides = provider.sequence(for: source)?.slides ?? []
@@ -128,15 +131,17 @@ public enum QuickBoardResolver {
     @MainActor static func isActive(_ target: QuickTarget, state: ShowState, provider: any ShowContentProvider) -> Bool
     {
         switch target {
-        case .media(let id, .background):
-            return state.backgroundOverride == id
-        case .media(let id, .overlay):
-            return state.overlayMedia == id
         case .media(let id, .audio):
             guard let audio = state.audio else {
                 return false
             }
             return audio.mediaID == id && audio.fadeOutUntil == nil
+        case .media(let id, let stored):
+            switch visualLayer(id, stored: stored, provider: provider) {
+            case .overlay: return state.overlayMedia == id
+            case .clip: return state.clipMedia == id
+            default: return state.backgroundOverride == id
+            }
         case .slide(let document, let slideID):
             return state.live?.slideID == slideID && liveDocument(state: state, provider: provider) == document
         case .document(let document):
@@ -144,6 +149,25 @@ public enum QuickBoardResolver {
         case .macro:
             return false
         }
+    }
+
+    /// Lớp hình của một ô media (T1.23): ngăn xếp tay của media thắng lớp lưu trong ô (ô lưu được Nền, Lớp phủ; chưa
+    /// có Clip). Media chưa xếp tay: ô Lớp phủ giữ Lớp phủ, ô Nền theo ngăn gợi ý (video có tiếng hoặc dài thành Clip).
+    /// Không tra được thông tin media thì giữ lớp lưu trong ô.
+    @MainActor static func visualLayer(
+        _ id: MediaID, stored: QuickMediaLayer, provider: any ShowContentProvider
+    ) -> LayerKind {
+        let fallback: LayerKind = stored == .overlay ? .overlay : .background
+        guard let info = provider.mediaInfo(id), info.kind != .audio else {
+            return fallback
+        }
+        if let role = info.role {
+            return role.layer
+        }
+        if stored == .overlay {
+            return .overlay
+        }
+        return info.effectiveRole(hasAlpha: nil)?.layer ?? fallback
     }
 
     /// Bộ trình chiếu hoặc bài hát đang lên (trực tiếp hoặc qua mục chương trình). Nguồn khác: `nil`.

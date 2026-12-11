@@ -2,7 +2,7 @@ import CoreGraphics
 import CoreModel
 import Foundation
 
-/// Lớp đích của khung Media: công tắc "Nền | Lớp phủ" (T1.17 mục 1a).
+/// Lớp hình mà khung Media đưa media lên (Nền, Clip, Lớp phủ). Từ T1.23 do ngăn của media quyết.
 enum MediaTarget: String, Sendable, CaseIterable {
     case background
     /// Lớp Clip: trên chữ, dưới lớp phủ (chiếu clip mà chữ không đè lên).
@@ -23,51 +23,128 @@ enum MediaTarget: String, Sendable, CaseIterable {
     }
 }
 
-/// Bộ lọc của khung Media.
-enum MediaFilter: String, Sendable, CaseIterable {
-    case all
-    case images
-    case videos
+/// Ngăn đang mở ở đầu khung Media (T1.23, mẫu `design/media-roles.html`): ba ngăn hình theo ``MediaRole`` và ngăn
+/// Âm thanh. Bấm thẻ là lên đúng lớp của ngăn; không còn công tắc đích hay bộ lọc loại tệp.
+enum MediaRoleTab: String, Sendable, CaseIterable, Identifiable {
+    case background
+    case clip
+    case overlay
     case audio
-    case inputs
 
-    func includes(_ kind: MediaKind) -> Bool {
+    var id: String { rawValue }
+
+    init(role: MediaRole) {
+        switch role {
+        case .background: self = .background
+        case .clip: self = .clip
+        case .overlay: self = .overlay
+        }
+    }
+
+    /// Ngăn hình; Âm thanh là `nil`.
+    var role: MediaRole? {
         switch self {
-        case .all: return kind != .audio
-        case .images: return kind == .image
-        case .videos: return kind == .video
-        case .audio: return kind == .audio
-        case .inputs: return false
+        case .background: return .background
+        case .clip: return .clip
+        case .overlay: return .overlay
+        case .audio: return nil
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .background: return "Nền"
+        case .clip: return "Clip"
+        case .overlay: return "Lớp phủ"
+        case .audio: return "Âm thanh"
+        }
+    }
+
+    /// Phím đổi ngăn khi khung Media nhận phím (trùng phím lớp quen thuộc B, C, O).
+    var key: String {
+        switch self {
+        case .background: return "B"
+        case .clip: return "C"
+        case .overlay: return "O"
+        case .audio: return "A"
+        }
+    }
+
+    /// Tác dụng của bấm thẻ, ghi ở tiêu đề lưới.
+    var hint: String {
+        switch self {
+        case .background: return "Bấm là lên Nền, dưới chữ, ghim qua các trang"
+        case .clip: return "Bấm là lên Clip, phủ kín trên chữ, dưới Lớp phủ"
+        case .overlay: return "Bấm là lên Lớp phủ, trên cùng; bấm lại để gỡ"
+        case .audio: return "Bấm là phát ở lớp Âm thanh; ⌥ bấm để xếp hàng"
+        }
+    }
+
+    /// Media thuộc ngăn này. `hasAlpha`: ảnh có kênh trong suốt (chỉ biết khi đã đọc ảnh); `nil` coi như không.
+    func includes(_ info: MediaAssetInfo, hasAlpha: Bool?) -> Bool {
+        if self == .audio {
+            return info.kind == .audio
+        }
+        return info.effectiveRole(hasAlpha: hasAlpha) == role
+    }
+}
+
+extension MediaTarget {
+    /// Lớp đích của một ngăn.
+    init(role: MediaRole) {
+        switch role {
+        case .background: self = .background
+        case .clip: self = .clip
+        case .overlay: self = .overlay
         }
     }
 }
 
 /// Quy tắc thuần của khung Media, test được.
 enum MediaPanelRules {
-    /// Lớp một lần bấm đưa media lên.
-    ///
-    /// - Công tắc quyết lớp; `⇧` bấm là lớp còn lại.
-    /// - Ảnh có kênh trong suốt (PNG khung tên, biểu trưng) mặc định lên Lớp phủ khi công tắc ở Nền (đề xuất 1 của
-    ///   mẫu T1.17, Phuoc không phản đối); `⇧` để lên Nền.
-    static func target(switch current: MediaTarget, shift: Bool, hasAlpha: Bool) -> MediaTarget {
-        let base: MediaTarget = hasAlpha && current == .background ? .overlay : current
-        return shift ? base.other : base
-    }
-
-    /// Công tắc sau một lần đưa lên: tự về Nền sau khi lên Lớp phủ (tránh lỡ tay phủ hình lên chữ ở lần bấm sau).
-    static func switchAfterSend(_ current: MediaTarget, sent: MediaTarget, keepOverlay: Bool) -> MediaTarget {
-        guard !keepOverlay, sent == .overlay else { return current }
-        return .background
-    }
-
-    /// Lọc theo bộ lọc và chữ tìm không dấu, sắp theo tên.
-    static func filter(_ media: [MediaAssetInfo], filter: MediaFilter, query: String) -> [MediaAssetInfo] {
+    /// Lọc theo ngăn và chữ tìm không dấu, sắp theo tên.
+    static func filter(
+        _ media: [MediaAssetInfo], tab: MediaRoleTab, hasAlpha: (MediaID) -> Bool?, query: String
+    ) -> [MediaAssetInfo] {
         let needle = SearchFold.fold(query)
         return
             media
-            .filter { filter.includes($0.kind) }
+            .filter { tab.includes($0, hasAlpha: hasAlpha($0.id)) }
             .filter { needle.isEmpty || SearchFold.fold($0.originalName).contains(needle) }
             .sorted { $0.originalName.localizedStandardCompare($1.originalName) == .orderedAscending }
+    }
+
+    /// Số media mỗi ngăn (khớp chữ tìm nếu có), để hiện trên tên ngăn và dòng "Cũng có ở ngăn khác".
+    static func counts(
+        _ media: [MediaAssetInfo], hasAlpha: (MediaID) -> Bool?, query: String
+    ) -> [MediaRoleTab: Int] {
+        let needle = SearchFold.fold(query)
+        var result: [MediaRoleTab: Int] = [:]
+        for info in media where needle.isEmpty || SearchFold.fold(info.originalName).contains(needle) {
+            let tab: MediaRoleTab
+            if info.kind == .audio {
+                tab = .audio
+            } else if let role = info.effectiveRole(hasAlpha: hasAlpha(info.id)) {
+                tab = MediaRoleTab(role: role)
+            } else {
+                continue
+            }
+            result[tab, default: 0] += 1
+        }
+        return result
+    }
+
+    /// Ảnh chưa xếp tay mà có thể có kênh trong suốt (chưa đọc ảnh): cần đọc ảnh để biết nên ở Nền hay Lớp phủ.
+    /// JPEG không có kênh trong suốt nên không cần đọc.
+    static func needsAlphaProbe(_ info: MediaAssetInfo, hasAlpha: Bool?) -> Bool {
+        guard info.kind == .image, info.role == nil, hasAlpha == nil else { return false }
+        return !["jpg", "jpeg"].contains(info.fileExtension.lowercased())
+    }
+
+    /// Ảnh chưa xếp tay mà đã biết có kênh trong suốt: ghi ngăn Lớp phủ vào thư viện, để lần mở sau không phải đọc
+    /// lại ảnh mới xếp đúng.
+    static func detectedOverlays(_ media: [MediaAssetInfo], hasAlpha: (MediaID) -> Bool?) -> [MediaID] {
+        media.filter { $0.kind == .image && $0.role == nil && hasAlpha($0.id) == true }.map(\.id)
     }
 }
 
@@ -180,17 +257,18 @@ extension MediaTarget {
 
 /// Quy tắc thuần của cột Danh sách phát (T1.21), test được.
 enum MediaPlaylistRules {
-    /// Lọc các mục của danh sách theo bộ lọc loại và chữ tìm, **giữ thứ tự của danh sách** (khác "Tất cả" sắp theo
-    /// tên). Mục không còn trong thư viện chỉ hiện khi không tìm chữ và bộ lọc là Tất cả, để bạn bỏ nó khỏi danh sách.
+    /// Lọc các mục của danh sách theo ngăn và chữ tìm, **giữ thứ tự của danh sách** (khác "Tất cả" sắp theo tên).
+    /// Mục không còn trong thư viện chỉ hiện khi không tìm chữ (ở mọi ngăn), để bạn bỏ nó khỏi danh sách.
     static func filter(
-        _ items: [MediaID], media: [MediaID: MediaAssetInfo], filter: MediaFilter, query: String
+        _ items: [MediaID], media: [MediaID: MediaAssetInfo], tab: MediaRoleTab, hasAlpha: (MediaID) -> Bool?,
+        query: String
     ) -> [MediaPlaylistRow] {
         let needle = SearchFold.fold(query)
         return items.compactMap { id in
             guard let info = media[id] else {
-                return needle.isEmpty && filter == .all ? .removed(id) : nil
+                return needle.isEmpty ? .removed(id) : nil
             }
-            guard filter.includes(info.kind) else { return nil }
+            guard tab.includes(info, hasAlpha: hasAlpha(id)) else { return nil }
             guard needle.isEmpty || SearchFold.fold(info.originalName).contains(needle) else { return nil }
             return .media(info)
         }

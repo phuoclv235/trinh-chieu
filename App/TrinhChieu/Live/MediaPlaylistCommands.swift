@@ -86,6 +86,7 @@ extension AppEnvironment {
         guard alert.runModal() == .alertFirstButtonReturn else { return false }
         do {
             playlistUndo = try library.moveToTrash([id])
+            mediaRoleUndo = nil
             return true
         } catch {
             playlistLog.error("Không xoá được danh sách phát: \(String(describing: error), privacy: .public)")

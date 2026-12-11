@@ -126,9 +126,9 @@ extension AppEnvironment {
         case .media(let id):
             let info = library?.media[id]
             let duration = info?.duration
-            // Ảnh, video mặc định chiếu ở lớp Clip: trên chữ, dưới lớp phủ, trang đang chiếu giữ nguyên (Phuoc
-            // 2026-12-03). Âm thanh không có lớp hình: giữ cách cũ.
-            let layer: LayerKind? = info.map { $0.kind == .audio } == false ? .clip : nil
+            // Ảnh, video chiếu ở lớp theo ngăn của media (T1.23; trước đó luôn là Clip, Phuoc 2026-12-03). Âm thanh
+            // không có lớp hình: giữ cách cũ.
+            let layer: LayerKind? = info.flatMap { mediaRole(of: $0) }?.layer
             return .media(
                 PlanMediaItem(
                     mediaID: id, plannedDuration: duration.map { ($0 / 60).rounded(.up) * 60 }, layer: layer))

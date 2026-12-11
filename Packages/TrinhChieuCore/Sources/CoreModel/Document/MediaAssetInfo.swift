@@ -99,8 +99,8 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
         case role
     }
 
-    /// Như mã hoá tự sinh, trừ `endAction` và `role`: giá trị hỏng hoặc `type` lạ (bản Hệ thống mới hơn ghi) thành `nil`, không
-    /// làm hỏng cả tệp media; "Phát tiếp" trỏ về chính nó thành Lặp.
+    /// Như mã hoá tự sinh, trừ `endAction` và `role`: giá trị hỏng hoặc lạ (bản Hệ thống mới hơn ghi) thành `nil`,
+    /// không làm hỏng cả tệp media; "Phát tiếp" trỏ về chính nó thành Lặp.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
