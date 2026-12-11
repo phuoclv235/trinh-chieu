@@ -145,7 +145,7 @@ Cột "Kế hoạch" ghi giai đoạn đã có trong lộ trình duyệt ngày 2
 | NDI, SDI ra | PP, VM, RS, QL | Có, giai đoạn 3 | Đủ |
 | Syphon | PP, RS, QL | Không | Thấp: ĐC16 |
 | HDR, 10 bit, 16K | ML | Không (đã chốt 8 bit sRGB) | Cố ý bỏ |
-| Đèn DMX, dải LED điểm ảnh, laser | RS, QL, ML | Không | Cố ý bỏ; chỉ gửi lệnh đổi cảnh đèn (ĐC14) |
+| Đèn DMX, dải LED điểm ảnh, laser | RS, QL, ML | Đèn DMX: có, mảng TL (Phuoc yêu cầu 2026-12-11, `plans/den/README.md`). Dải LED điểm ảnh: TL.15. Laser: không | Đổi quyết định cũ "cố ý bỏ" |
 
 ### 5.4 Nguồn vào, trộn hình, âm thanh
 
@@ -189,7 +189,7 @@ Cột "Kế hoạch" ghi giai đoạn đã có trong lộ trình duyệt ngày 2
 | --- | --- | --- | --- |
 | Ghép mép máy chiếu, uốn lưới, ánh xạ lên vật thể | PP, RS, ML | Hội trường dùng LED qua bộ xử lý và máy chiếu phụ lặp hình. Kéo bốn góc và mặt nạ ở giai đoạn 2 là đủ | Khi có hội trường ghép hai máy chiếu thành một màn rộng |
 | Đồng bộ nhịp DJ, hiệu ứng theo âm thanh, kho hiệu ứng | RS | Dành cho trình diễn hình theo nhạc. Trong buổi nhóm, hình nhảy theo nhạc làm phân tâm khỏi lời | Không dự kiến |
-| Bàn đèn DMX, dải LED điểm ảnh, laser | RS, QL, ML | Là một sản phẩm khác. Hội Thánh có bàn đèn riêng; ta chỉ gửi lệnh đổi cảnh (ĐC14) | Không dự kiến |
+| Laser | RS, QL, ML | Là một sản phẩm khác, rủi ro an toàn mắt. (Đèn DMX đã chuyển thành mảng TL ngày 2026-12-11) | Không dự kiến |
 | Mã thời gian LTC, MTC | PP, RS, QL, ML | Chỉ cần khi chạy theo nhạc nền dựng sẵn từng khung. Buổi nhóm đi theo người, không theo băng | Khi có chương trình Giáng Sinh dàn dựng với nhạc nền khoá sẵn |
 | Dòng thời gian khoá hình, dựng hoạt cảnh | ML | Đây là việc của phần mềm dựng phim. Video dựng sẵn nhập vào là xong | Không dự kiến |
 | Phát lại chậm, vẽ lên hình, bảng tỉ số | VM | Dành cho thể thao | Không dự kiến |
