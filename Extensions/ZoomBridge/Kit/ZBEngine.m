@@ -539,6 +539,7 @@
             }
             _micAttached = YES;
         }
+        [self selectSteadyMic];
         if (me) [ac actionMeetingWithCmd:ActionMeetingCmd_UnMuteAudio userID:me onScreen:ScreenType_First];
         [self emit:@{@"ev": @"sendAudio", @"state": @"waiting"}];
     } else if (_micAttached) {
@@ -942,6 +943,37 @@ static const NSUInteger kMicPrime = kMicPacket * 4;
 
 /// Chọn loa của SDK là một thiết bị ra ảo. SDK phát tiếng người dự ra loa đang chọn; loa ảo giữ loa thật im, tiếng thô
 /// vẫn tới (bản thử TZ.5 câu 3). Thứ tự ưu tiên: BlackHole, NDI Audio, Loopback, Soundflower.
+/// Micro thật của SDK khi gửi tiếng ảo. Đo 11/12 trên Mac mini: SDK nhận đúng 10 ms tiếng mỗi 41,7 ms (24 lần mỗi
+/// giây, tức 2000 khung ở 48 kHz) bất kể cỡ gói và chế độ tiếng: SDK rút tiếng ảo theo nhịp micro thật đang chọn, và
+/// micro đó chạy nhịp 2000 khung. Ghi danh sách micro, rồi chọn theo khoá `sdkMic` (một phần tên; "-" là giữ nguyên);
+/// không có khoá thì chọn thiết bị ảo (BlackHole...) cho nhịp đều. Tiếng thật của micro này không đi lên phòng vì đã
+/// thay bằng nguồn ảo.
+- (void)selectSteadyMic {
+    ZoomSDKAudioSetting *as = ZoomSDK.sharedSDK.getSettingService.getAudioSetting;
+    NSArray *devices = [as getAudioDeviceList:YES] ?: @[];
+    NSMutableArray<NSString *> *names = [NSMutableArray new];
+    for (SDKDeviceInfo *d in devices) {
+        NSString *name = d.getDeviceName;
+        if (![name isKindOfClass:NSString.class]) continue;
+        [names addObject:d.isSelectedDevice ? [name stringByAppendingString:@" (đang chọn)"] : name];
+    }
+    NSLog(@"Cầu nối Zoom: micro SDK thấy: %@", [names componentsJoinedByString:@" | "]);
+    NSString *forced = [NSUserDefaults.standardUserDefaults stringForKey:@"sdkMic"];
+    if ([forced isEqualToString:@"-"]) return;
+    NSArray<NSString *> *wantedList = forced.length ? @[forced] : @[@"BlackHole", @"NDI Audio", @"Loopback", @"Soundflower"];
+    for (NSString *wanted in wantedList) {
+        for (SDKDeviceInfo *d in devices) {
+            NSString *name = d.getDeviceName;
+            if (![name isKindOfClass:NSString.class] || [name rangeOfString:wanted options:NSCaseInsensitiveSearch].location == NSNotFound) continue;
+            ZoomSDKError e = d.isSelectedDevice ? ZoomSDKError_Success
+                                                : [as selectAudioDevice:YES DeviceID:d.getDeviceID DeviceName:name];
+            NSLog(@"Cầu nối Zoom: chọn micro SDK '%@' = %d", name, e);
+            return;
+        }
+    }
+    NSLog(@"Cầu nối Zoom: không có micro khớp để chọn");
+}
+
 - (BOOL)selectMuteSpeaker {
     ZoomSDKAudioSetting *as = ZoomSDK.sharedSDK.getSettingService.getAudioSetting;
     NSArray *devices = [as getAudioDeviceList:NO] ?: @[];
