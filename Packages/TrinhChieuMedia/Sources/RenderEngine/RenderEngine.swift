@@ -218,6 +218,11 @@ public final class RenderEngine {
     /// Gửi cảnh mới cho một vai. Không chặn: vòng vẽ lấy cảnh mới nhất ở khung kế tiếp.
     public func setScene(_ scene: RenderScene, for role: OutputRole) {
         mailboxes[role]?.post(scene)
+        // Video rời đầu ra chính thì tiếng mờ dần, không cắt ngang (Phuoc báo 2026-12-11).
+        if role == .program {
+            videoPool.programSceneDidChange(
+                present: VideoAudioFade.playbackIDs(in: scene), transition: scene.transition)
+        }
     }
 
     /// Gửi cảnh cho bản xem trước của một vai. Không chặn. Thường giống cảnh của đầu ra; khác khi tập dượt hoặc
