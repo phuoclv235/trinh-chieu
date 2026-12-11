@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tuỳ chỉnh màn hình nhắc · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["look", "Màn nhắc theo bố cục LED"], ["no-clip", "Không có clip đang phát"], ["message", "Có thông báo"]];</script>
+<script src="ui.js"></script>
+<style>
+/* Phương án A (Phuoc 2026-12-11: "trên bố cục cũng hiện được thông tin đếm ngược clip, bố cục to nhỏ"):
+   bảng chỉnh nhanh trong Cài đặt › Màn hình nhắc. Áp cho mọi bố cục của màn nhắc, lưu theo máy. */
+body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
+.win.sset { width: min(1240px, 100%); height: min(760px, calc(100vh - 48px)); display: grid; grid-template-rows: auto minmax(0, 1fr);
+  border-radius: var(--r-pop); border: 1px solid var(--line-strong); box-shadow: var(--shadow-pop); overflow: hidden; }
+.sset__body { display: grid; grid-template-columns: 440px minmax(0, 1fr); min-height: 0; }
+.sset__ctl { overflow: auto; padding: var(--sp-4); display: grid; gap: var(--sp-4); align-content: start; border-right: 1px solid var(--line); }
+.sset__pre { padding: var(--sp-5); display: grid; align-content: center; gap: var(--sp-3); background: var(--bg-stage); }
+.blk { display: grid; grid-template-columns: 30px minmax(0, 1fr) 132px 46px; gap: var(--sp-3); align-items: center; padding: 7px var(--sp-3); }
+.blk + .blk { border-top: 1px solid var(--line); }
+.blk__name b { display: block; font-weight: var(--fw-semibold); }
+.blk__name span { font-size: var(--fs-11); color: var(--text-3); }
+.blk__v { font: var(--fw-semibold) var(--fs-12) var(--font-num); color: var(--text-2); text-align: right; }
+.blk.is-off .blk__name, .blk.is-off .slider, .blk.is-off .blk__v { opacity: 0.4; }
+.blk.is-off .slider { pointer-events: none; }
+.blk.is-hot { background: var(--bg-hover); }
+.pre__head { display: flex; justify-content: space-between; align-items: baseline; color: var(--text-2); font-size: var(--fs-12); }
+.pre__head b { color: var(--text); font-weight: var(--fw-semibold); }
+
+/* Khung xem trước màn nhắc 1920x1080: mọi toạ độ quy ra phần trăm, cỡ chữ theo cqw. */
+.sp { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: var(--r); overflow: hidden; container-type: inline-size;
+  box-shadow: 0 0 0 1px var(--line-strong); color: #fff; font-family: var(--font-display, system-ui); }
+.sp.is-look { background: radial-gradient(120% 90% at 30% 20%, #3b2a1d 0%, #14100c 60%, #000 100%); }
+.sp > * { position: absolute; margin: 0; transition: all var(--dur) var(--ease); }
+.sp .hot { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: 4px; }
+.sp__title { color: rgb(255 255 255 / .7); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp__clock { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sp__cur { font-weight: 600; line-height: 1.15; overflow: hidden; }
+.sp__next { color: rgb(255 255 255 / .59); font-weight: 500; line-height: 1.15; overflow: hidden; }
+.sp__note { color: #ffbf00; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp__w { text-align: right; }
+.sp__w i { display: block; font-style: normal; color: #ffbf00; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp__w b { display: block; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.sp__w.is-warn b { color: #ffd60a; }
+.sp__msg { left: 0; right: 0; bottom: 0; height: 26.85%; background: #c01c28; display: grid; place-items: center; font-weight: 700; font-size: 6.25cqw; }
+.sp__look-text { left: 8%; right: 8%; top: 30%; text-align: center; font-weight: 600; font-size: 4.2cqw; line-height: 1.2; text-shadow: 0 2px 8px #000; }
+</style>
+</head>
+<body>
+<div class="win sset">
+  <header class="toolbar">
+    <div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>
+    <span class="toolbar__title">Cài đặt › Màn hình nhắc</span>
+    <span class="toolbar__spacer"></span>
+    <button class="btn btn--sm btn--quiet" id="reset">Về mặc định</button>
+  </header>
+  <div class="sset__body">
+    <div class="sset__ctl">
+      <section>
+        <div class="block__label" style="margin-bottom:var(--sp-2)">Bố cục<span>Chọn được cả ở ô Màn hình nhắc trên màn Trực tiếp</span></div>
+        <div class="seg seg--block" role="radiogroup" aria-label="Bố cục màn nhắc" id="look">
+          <button class="is-selected" data-look="prompt">Màn nhắc mặc định</button><button data-look="led">LED · Nền và chữ</button>
+        </div>
+      </section>
+
+      <section>
+        <div class="block__label" style="margin-bottom:var(--sp-2)">Khối thông tin<span>Bật tắt, kéo to nhỏ. Áp cho mọi bố cục</span></div>
+        <div class="form-group" id="blocks" style="padding:0"></div>
+      </section>
+
+      <section class="form-group">
+        <div class="form-row"><span class="form-row__label"><b>Hàng ô lớn</b><span>Đếm ngược và clip còn lại</span></span>
+          <span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Vị trí hàng ô lớn" id="row"><button class="is-selected" data-row="top">Trên</button><button data-row="bottom">Dưới</button></div></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Clip sắp hết</b><span>Số giây còn lại chuyển vàng</span></span>
+          <span class="form-row__control"><span class="input-unit"><input class="input input--num" id="warn" value="10" aria-label="Giây cảnh báo clip" style="width:56px"><span>giây</span></span></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Phím tắt</b><span>Chữ trang to nhỏ khi đang chiếu</span></span>
+          <span class="form-row__control"><span class="kbd">⌃⌘+</span> <span class="kbd">⌃⌘−</span> <span class="kbd">⌃⌘0</span></span></div>
+      </section>
+    </div>
+
+    <div class="sset__pre">
+      <div class="pre__head"><span><b>Xem trước</b> · giống hệt màn hình nhắc</span><span class="num" id="canvas">1920 × 1080</span></div>
+      <div class="sp" id="sp" role="img" aria-label="Xem trước màn hình nhắc"></div>
+      <p class="faint" style="font-size:var(--fs-12);margin:0">Rê chuột lên một khối bên trái để thấy khối đó trên màn. Lưu theo máy này, không đổi tệp chương trình.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const BLOCKS = [
+    { id: "title", name: "Tiêu đề", sub: "Tên mục và nhãn đoạn", on: true, s: 100 },
+    { id: "clock", name: "Giờ thật", sub: "HH:mm:ss", on: true, s: 100 },
+    { id: "countdown", name: "Đếm ngược", sub: "Menu Đồng hồ", on: true, s: 100 },
+    { id: "clip", name: "Clip còn lại", sub: "Tên clip và số giây còn lại", on: true, s: 100 },
+    { id: "cur", name: "Chữ trang", sub: "Trang đang chiếu", on: true, s: 100 },
+    { id: "next", name: "Trang kế", sub: "Chữ trang sau", on: true, s: 100 },
+    { id: "note", name: "Ghi chú", sub: "Ghi chú của trang", on: true, s: 100 },
+  ];
+  const DEFAULTS = JSON.parse(JSON.stringify(BLOCKS));
+  const st = { look: "prompt", row: "top", warn: 10, hot: null };
+  const root = document.documentElement;
+  const $ = (id) => document.getElementById(id);
+  const B = (id) => BLOCKS.find((b) => b.id === id);
+  const k = (id) => (B(id).on ? B(id).s / 100 : 0);
+
+  function controls() {
+    $("blocks").innerHTML = BLOCKS.map((b) => `
+      <div class="blk ${b.on ? "" : "is-off"}" data-id="${b.id}">
+        <label class="switch"><input type="checkbox" ${b.on ? "checked" : ""} aria-label="Hiện ${b.name}"><span></span></label>
+        <span class="blk__name"><b>${b.name}</b><span>${b.sub}</span></span>
+        <input class="slider" type="range" min="50" max="200" step="5" value="${b.s}" style="--v:${((b.s - 50) / 150) * 100}%" aria-label="Cỡ ${b.name}">
+        <span class="blk__v">${b.s}%</span>
+      </div>`).join("");
+  }
+
+  // Toạ độ theo StageLayout (khung 1920x1080), quy ra % để vẽ trong khung xem trước.
+  const px = (x, y, w, h) => `left:${x / 19.2}%;top:${y / 10.8}%;width:${w / 19.2}%;height:${h / 10.8}%`;
+  const cq = (size) => `font-size:${size / 19.2}cqw`;
+
+  function render() {
+    const state = root.getAttribute("data-state");
+    const look = st.look === "led" || state === "look";
+    const clip = state !== "no-clip";
+    const hot = (id) => (st.hot === id ? " hot" : "");
+    const widgets = [];
+    if (B("countdown").on) widgets.push({ id: "countdown", label: "Đếm ngược", value: "04:32", warn: false });
+    if (B("clip").on && clip) widgets.push({ id: "clip", label: "Clip: Sóng biển", value: "00:08", warn: 8 < st.warn });
+    const ws = widgets.map((w) => B(w.id).s / 100);
+    const rowH = widgets.length ? 212 * Math.max(...ws) : 0;
+    const widths = ws.map((s) => 680 * s);
+    const used = widths.reduce((a, b) => a + b + 24, 0);
+    const top = st.row === "top";
+    const leftW = Math.max(320, 1824 - used);
+    let html = "";
+    let x = 1872;
+    const wy = top ? 8 : 1080 - rowH - 8;
+    widgets.forEach((w, i) => {
+      x -= widths[i];
+      const s = ws[i];
+      html += `<div class="sp__w${w.warn ? " is-warn" : ""}${hot(w.id)}" style="${px(x, wy, widths[i], 212 * s)}"><i style="${cq(40 * s)}">${w.label}</i><b style="${cq(160 * s)}">${w.value}</b></div>`;
+      x -= 24;
+    });
+    const shift = top && widgets.length ? rowH + 16 - 120 : 0;
+    const bottomCut = !top && widgets.length ? rowH + 16 : 0;
+    if (B("title").on) html += `<p class="sp__title${hot("title")}" style="${px(48, 24, top && widgets.length ? leftW : 1240, 64)};${cq(44 * k("title"))}">Ngợi Khen Chúa Cứu Thế · Điệp khúc</p>`;
+    if (B("clock").on) {
+      const cs = k("clock");
+      html += top && widgets.length
+        ? `<p class="sp__clock${hot("clock")}" style="${px(48, 104, leftW, 88)};${cq(72 * cs)}">09:12:48</p>`
+        : `<p class="sp__clock${hot("clock")}" style="${px(1312, 16, 560, 88)};${cq(72 * cs)};text-align:right">09:12:48</p>`;
+    }
+    if (look) {
+      html += `<p class="sp__look-text">Ngợi khen Chúa, Đấng Cứu Thế,<br>danh Ngài thật lớn thay</p>`;
+    } else {
+      if (B("cur").on) html += `<p class="sp__cur${hot("cur")}" style="${px(48, 120 + shift, 1824, 664 - shift - (bottomCut ? Math.max(0, bottomCut - 296) : 0))};${cq(110 * k("cur"))}">Ngợi khen Chúa, Đấng Cứu Thế,<br>danh Ngài thật lớn thay</p>`;
+      if (B("next").on) html += `<p class="sp__next${hot("next")}" style="${px(48, 800, bottomCut ? 1824 - used : 1824, 184)};${cq(60 * k("next"))}">Muôn dân hãy cùng hát lên<br>tôn vinh Vua muôn vua</p>`;
+      if (B("note").on) html += `<p class="sp__note${hot("note")}" style="${px(48, 996, bottomCut ? 1824 - used : 1824, 72)};${cq(48 * k("note"))}">Lặp điệp khúc 2 lần, nhạc dừng sau câu cuối</p>`;
+    }
+    if (state === "message") html += `<div class="sp__msg">Còn 5 phút</div>`;
+    $("sp").className = "sp" + (look ? " is-look" : "");
+    $("sp").innerHTML = html;
+    $("canvas").textContent = look ? "3840 × 2160 · bố cục LED" : "1920 × 1080";
+  }
+
+  $("blocks").addEventListener("input", (e) => {
+    const row = e.target.closest(".blk");
+    const b = B(row.dataset.id);
+    if (e.target.type === "checkbox") { b.on = e.target.checked; row.classList.toggle("is-off", !b.on); }
+    else { b.s = +e.target.value; e.target.style.setProperty("--v", ((b.s - 50) / 150) * 100 + "%"); row.querySelector(".blk__v").textContent = b.s + "%"; }
+    render();
+  });
+  $("blocks").addEventListener("mouseover", (e) => { const r = e.target.closest(".blk"); st.hot = r ? r.dataset.id : null; render(); });
+  $("blocks").addEventListener("mouseleave", () => { st.hot = null; render(); });
+  $("look").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; st.look = b.dataset.look; [...$("look").children].forEach((c) => c.classList.toggle("is-selected", c === b)); render(); });
+  $("row").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; st.row = b.dataset.row; [...$("row").children].forEach((c) => c.classList.toggle("is-selected", c === b)); render(); });
+  $("warn").addEventListener("input", (e) => { st.warn = +e.target.value || 0; render(); });
+  $("reset").addEventListener("click", () => { BLOCKS.forEach((b, i) => Object.assign(b, DEFAULTS[i])); st.row = "top"; controls(); render(); });
+  document.addEventListener("mockstate", render);
+  controls();
+  render();
+})();
+</script>
+</body>
+</html>
