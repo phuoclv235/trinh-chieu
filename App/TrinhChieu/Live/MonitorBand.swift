@@ -462,6 +462,13 @@ struct ZoomCell: View {
             if case .lost = zoom.phase {
                 Text(verbatim: zoom.detail(isLive: environment.isZoomSourceLive))
                     .font(Typography.caption).foregroundStyle(Palette.late).lineLimit(1)
+            } else if !showsSending, environment.zoomMeeting.isInMeeting,
+                let notice = environment.zoomMeeting.receiveNotice
+            {
+                // TZ.15 mục 4.5: thiếu hình thì cảnh báo nhẹ, hạ độ nét thì chỉ chú thích.
+                Text(verbatim: notice.text)
+                    .font(Typography.caption).foregroundStyle(notice.isWarning ? Palette.late : Palette.text2)
+                    .lineLimit(1)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -1,0 +1,2 @@
+patch
+Zoom (TZ.15 PR 2): Cầu nối báo cỡ luồng hình đang chạy thật sau mỗi lần đổi luồng. Khi Zoom từ chối một luồng, Hệ thống tự hạ ngân sách và lập lại kế hoạch ngay, có giới hạn để không lặp mãi. Cầu nối áp đổi luồng theo thứ tự an toàn (huỷ, hạ cỡ, tạo mới, nâng cỡ theo ưu tiên) và ghi nhật ký số luồng mỗi cỡ, luồng bị từ chối. Ô Zoom báo "Đang hiện N trên M người bật camera" khi còn thiếu hình, "Đang hạ độ nét vì đông người" khi có luồng bị hạ.

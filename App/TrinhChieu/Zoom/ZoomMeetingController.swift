@@ -50,6 +50,8 @@ import os
     private(set) var board = StageBoardSnapshot()
     /// Chuyển động và dáng ô của Sân khấu (Bảng Sân khấu › Chuyển động). Nhớ qua các lần mở, lưu cùng bố cục.
     private(set) var stageMotion = StageMotion.standard
+    /// Lời báo nhận hình cho dòng trạng thái của ô Zoom (TZ.15 mục 4.5): thiếu hình, hạ độ nét. Chỉ gán khi đổi thật.
+    private(set) var receiveNotice: ZoomReceiveFeedback.Notice?
 
     @ObservationIgnored private let feeds: ZoomFeedHub
     /// Tiếng của phòng ra hội trường (TZ.13a).
@@ -60,6 +62,11 @@ import os
         area: ZoomStageSource.area, parameters: ZoomMeetingController.stageParameters)
     @ObservationIgnored private var plan = ZoomSubscriptionPlan.empty
     @ObservationIgnored private var budgets = ZoomBridgeBudgets()
+    /// Kế hoạch đã gửi Cầu nối lần cuối (tin `streams` kế tiếp là kết quả của nó) và số tin `streams` lúc gửi.
+    @ObservationIgnored private var sentPlan = ZoomSubscriptionPlan.empty
+    @ObservationIgnored private var reportsAtSend = 0
+    @ObservationIgnored private var handledReports = 0
+    @ObservationIgnored private var rejectionGuard = ZoomRejectionGuard()
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let makeClient: @MainActor () -> ZoomBridgeClient
     @ObservationIgnored private(set) var client: ZoomBridgeClient?
@@ -231,6 +238,11 @@ import os
         tracker.reset()
         plan = .empty
         budgets.reset()
+        sentPlan = .empty
+        reportsAtSend = 0
+        handledReports = 0
+        rejectionGuard.reset()
+        receiveNotice = nil
         let now = stage.now()
         director.update(roster: .empty, speaker: nil, at: now)
         director = StageDirector(
@@ -405,16 +417,96 @@ import os
         }
         // Người tắt camera vẫn giữ ô (hiện tên) nhưng không chiếm chỗ trong ngân sách luồng (TZ.15 mục 4.2).
         demands = ZoomSubscriptionPlanner.droppingVideoOff(demands, roster: bridge.roster)
-        plan = ZoomSubscriptionPlanner.plan(demands: demands, config: Self.receive, budgets: budgets, previous: plan)
-        var wanted: [ZoomStreamTarget: ZoomResolution] = [:]
-        for item in plan.subscriptions where item.bridge == .main {
-            wanted[item.target] = max(wanted[item.target] ?? item.resolution, item.resolution)
+        let rejected = learnRejection(from: bridge)
+        let next = ZoomSubscriptionPlanner.plan(
+            demands: demands, config: Self.receive, budgets: budgets, previous: plan)
+        let (wanted, order) = Self.wanted(next)
+        if rejected {
+            rejectionGuard.replanned(changed: wanted != bridge.subscriptions)
         }
+        if next != plan {
+            logPlan(next)
+        }
+        plan = next
+        updateNotice(demands: demands, bridge: bridge)
         guard wanted != bridge.subscriptions || speaker != speakerID else { return }
-        bridge.subscribe(wanted)
+        if wanted != bridge.subscriptions {
+            sentPlan = plan
+            reportsAtSend = bridge.streamReports
+        }
+        bridge.subscribe(wanted, priority: order)
         speakerID = speaker
         feeds.assign(.zoomFeed(.speaker), to: speaker.map { ZoomStreamKey(bridge: .main, target: .participant($0)) })
         feeds.assign(.zoomFeed(.share), to: share.map { ZoomStreamKey(bridge: .main, target: .share($0.id)) })
+    }
+
+    /// Luồng của Cầu nối Chính theo kế hoạch, cỡ lớn nhất mỗi luồng, kèm thứ tự ưu tiên của kế hoạch.
+    static func wanted(_ plan: ZoomSubscriptionPlan) -> ([ZoomStreamTarget: ZoomResolution], [ZoomStreamTarget]) {
+        var wanted: [ZoomStreamTarget: ZoomResolution] = [:]
+        var order: [ZoomStreamTarget] = []
+        for item in plan.subscriptions where item.bridge == .main {
+            if wanted[item.target] == nil { order.append(item.target) }
+            wanted[item.target] = max(wanted[item.target] ?? item.resolution, item.resolution)
+        }
+        return (wanted, order)
+    }
+
+    /// Đọc tin `streams` mới (kết quả của kế hoạch đã gửi, TZ.15 mục 4.4): luồng bị từ chối hoặc chạy thấp hơn kế hoạch
+    /// thì hạ ngân sách đã học của Cầu nối Chính để lần lập kế hoạch ngay sau vừa với trần thật của Zoom. Mỗi tin chỉ đọc
+    /// một lần, nên tối đa một lần mỗi nhịp; ``ZoomRejectionGuard`` chặn lặp vô hạn. `true` khi đã hạ.
+    private func learnRejection(from bridge: ZoomBridgeClient) -> Bool {
+        let reports = bridge.streamReports
+        guard reports > handledReports else { return false }
+        handledReports = reports
+        // Tin của lệnh trước lệnh đang chờ: chưa phải kết quả của kế hoạch đã gửi.
+        guard reports > reportsAtSend else { return false }
+        let (planned, order) = Self.wanted(sentPlan)
+        let items = order.compactMap { target in planned[target].map { (target: target, resolution: $0) } }
+        guard
+            let resolution = ZoomReceiveFeedback.shortfall(
+                planned: items, actual: bridge.actual, failed: bridge.failed)
+        else {
+            rejectionGuard.satisfied()
+            return false
+        }
+        guard rejectionGuard.allows(rosterKey: Self.rosterKey(bridge.roster)) else { return false }
+        budgets.recordRejection(on: .main, applying: sentPlan, resolution: resolution)
+        logger.notice(
+            "Zoom từ chối luồng \(resolution.rawValue, privacy: .public)p: hạ ngân sách, lập lại kế hoạch (\(bridge.failed.count, privacy: .public) luồng không có)"
+        )
+        return true
+    }
+
+    /// Dấu của danh sách người dự (ai, bật camera hay không) để ``ZoomRejectionGuard`` cho báo lại khi phòng đổi.
+    static func rosterKey(_ roster: ZoomRoster) -> Int {
+        var hasher = Hasher()
+        for person in roster.participants {
+            hasher.combine(person.id)
+            hasher.combine(person.hasVideo)
+        }
+        return hasher.finalize()
+    }
+
+    private func updateNotice(demands: [ZoomStreamDemand], bridge: ZoomBridgeClient) {
+        // Chưa có kết quả của kế hoạch đang chờ thì giữ lời báo cũ (không nháy "thiếu hình" lúc vừa đổi người).
+        guard bridge.streamReports > reportsAtSend else { return }
+        let degraded =
+            !plan.degraded.isEmpty
+            || sentPlan.subscriptions.contains { item in
+                bridge.actual[item.target].map { $0 < item.resolution } ?? false
+            }
+        let notice = ZoomReceiveFeedback.notice(
+            wanted: demands.map(\.target), actual: bridge.actual, degraded: degraded)
+        if notice != receiveNotice { receiveNotice = notice }
+    }
+
+    /// Một dòng nhật ký mỗi lần kế hoạch đổi: số luồng mỗi cỡ, số bị hạ, số bị từ chối (không có tên người dự).
+    private func logPlan(_ plan: ZoomSubscriptionPlan) {
+        let counts = plan.counts(on: .main).filter { $0.count > 0 }
+            .map { "\($0.count)x\($0.resolution.rawValue)p" }.joined(separator: " + ")
+        logger.notice(
+            "Kế hoạch nhận Zoom: \(counts.isEmpty ? "0" : counts, privacy: .public); hạ \(plan.degraded.count, privacy: .public), từ chối \(plan.denied.count, privacy: .public)"
+        )
     }
 
     // MARK: Lưu
