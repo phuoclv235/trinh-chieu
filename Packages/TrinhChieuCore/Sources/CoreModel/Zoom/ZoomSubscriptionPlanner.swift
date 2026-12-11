@@ -4,6 +4,14 @@ import Foundation
 public enum ZoomStreamTarget: Sendable, Hashable, Codable, Comparable {
     case participant(UInt32)
     case share(UInt32)
+
+    /// Màn chia sẻ (không phải hình một người).
+    public var isShare: Bool {
+        if case .share = self {
+            return true
+        }
+        return false
+    }
 }
 
 /// Một luồng mà Hệ thống đang cần, trước khi chia vào Cầu nối.
@@ -340,59 +348,73 @@ public enum ZoomSubscriptionPlanner {
         return result
     }
 
-    /// Chia `demands` vào các Cầu nối của `config`.
+    /// Chia `demands` vào các Cầu nối của `config` (TZ.15 mục 4.1): **ai có nhu cầu cũng có hình trước**, phần ngân
+    /// sách còn dư mới dùng để nâng nét theo thứ tự ưu tiên.
     ///
     /// - Nhu cầu trùng luồng gộp lại ở vị trí đầu, lấy cỡ lớn nhất; có một nhu cầu `prominent` thì cả luồng là
     ///   `prominent`.
-    /// - Theo thứ tự ưu tiên, mỗi luồng thử cỡ mong muốn ở mọi Cầu nối theo thứ tự ưu tiên chỗ, rồi mới hạ một bậc và
-    ///   thử lại, tới 90p. Không vừa ở đâu: từ chối.
+    /// - **Lượt trần riêng.** Cỡ có trần riêng (720p) gần như không ăn ngân sách chung, nên giao trước theo thứ tự ưu
+    ///   tiên: màn chia sẻ trước (chữ trên màn chia sẻ luôn nét), rồi nhu cầu `prominent` khác, rồi ô lưới. Hệ quả: có
+    ///   màn chia sẻ và một người nói thì hết trần 720p của Cầu nối Chính, tiêu điểm thứ hai dừng ở 360p.
+    /// - **Lượt sàn.** Mọi nhu cầu còn lại cùng nhận cỡ sàn: 180p nếu tất cả vừa (17 luồng trở xuống mỗi Cầu nối),
+    ///   không thì 90p (tới 38). Không vừa cả ở 90p mới bị từ chối (theo thứ tự ưu tiên, người cuối bị từ chối trước).
+    /// - **Lượt nâng.** Lặp theo bậc từ thấp lên cao: ở mỗi bậc, duyệt nhu cầu `prominent` rồi tới ô lưới, theo thứ tự
+    ///   ưu tiên; nhu cầu mong muốn từ bậc đó trở lên và Cầu nối của nó còn chỗ thì nâng lên bậc đó. Hết một vòng các
+    ///   bậc mà còn đổi thì lặp lại, tới khi không ai nâng được nữa. Nhờ đi từng bậc cho mọi người, không ai lên bậc
+    ///   cao khi người khác còn chưa có bậc thấp hơn mà ngân sách còn cho phép.
     /// - Luồng đã có ở một Cầu nối trong `previous` thì thử Cầu nối đó trước (đổi Cầu nối là huỷ rồi đăng ký lại, chậm
-    ///   vài giây). Giữa các Cầu nối lưới thì Cầu nối đang nhẹ hơn trước.
+    ///   vài giây). Giữa các Cầu nối lưới thì Cầu nối đang nhẹ hơn trước. Cùng đầu vào thì cùng kết quả.
     /// - Cặp Cầu nối và luồng trong `cooling` (vừa huỷ, Zoom chưa cho đăng ký lại) thì không dùng.
     public static func plan(
         demands: [ZoomStreamDemand], config: ZoomReceiveConfig, budgets: ZoomBridgeBudgets = ZoomBridgeBudgets(),
         previous: ZoomSubscriptionPlan = .empty, cooling: Set<ZoomStreamKey> = []
     ) -> ZoomSubscriptionPlan {
-        let bridges = config.bridges
-        var previousBridge: [ZoomStreamTarget: ZoomBridgeRole] = [:]
-        for item in previous.subscriptions where previousBridge[item.target] == nil {
-            previousBridge[item.target] = item.bridge
+        var allocator = Allocator(bridges: config.bridges, budgets: budgets, previous: previous, cooling: cooling)
+        let merged = merge(demands)
+        let ceilings: [ZoomResolution?] = merged.map { demand in
+            config.bridges.compactMap { budgets[$0].supportedResolution(atMost: demand.resolution) }.max()
         }
-        var load: [ZoomBridgeRole: [ZoomResolution: Int]] = [:]
-        var result = ZoomSubscriptionPlan()
+        let candidates = merged.indices.filter { ceilings[$0] != nil }
+        let prominent = candidates.filter { merged[$0].placement == .prominent }
+        let grid = candidates.filter { merged[$0].placement == .grid }
+        let shares = prominent.filter { merged[$0].target.isShare }
+        let upgradeOrder = prominent + grid
 
-        for demand in merge(demands) {
-            let ceiling = bridges.compactMap { budgets[$0].supportedResolution(atMost: demand.resolution) }.max()
-            guard let ceiling else {
-                result.denied.append(demand.target)
-                continue
+        // Lượt trần riêng.
+        for index in shares + prominent.filter({ !shares.contains($0) }) + grid {
+            allocator.placeSeparate(merged[index])
+        }
+        // Lượt sàn.
+        let rest = candidates.filter { allocator.placed[merged[$0].target] == nil }
+        let start = allocator
+        for level in floorLevels {
+            allocator = start
+            var allFit = true
+            for index in rest {
+                if !allocator.placeShared(merged[index], atMost: level) {
+                    allFit = false
+                }
             }
-            let ladder = ZoomResolution.allCases.filter { $0 <= ceiling }.sorted(by: >)
-            let order = bridgeOrder(
-                for: demand, bridges: bridges, previous: previousBridge[demand.target], load: load, budgets: budgets)
-            var placed: ZoomSubscription?
-            search: for resolution in ladder {
-                for bridge in order {
-                    let key = ZoomStreamKey(bridge: bridge, target: demand.target)
-                    let alreadyThere = previousBridge[demand.target] == bridge
-                    guard alreadyThere || !cooling.contains(key) else {
-                        continue
-                    }
-                    let budget = budgets[bridge]
-                    guard budget.cost(resolution) != nil else {
-                        continue
-                    }
-                    var counts = load[bridge, default: [:]]
-                    counts[resolution, default: 0] += 1
-                    let items = counts.map { ZoomStreamBudget.ResolutionCount($0.key, $0.value) }
-                    if budget.fits(items) {
-                        load[bridge] = counts
-                        placed = ZoomSubscription(bridge: bridge, target: demand.target, resolution: resolution)
-                        break search
+            if allFit {
+                break
+            }
+        }
+        // Lượt nâng: mỗi lần nâng là một luồng lên cao hơn, nên vòng lặp luôn dừng.
+        var changed = true
+        while changed {
+            changed = false
+            for tier in ZoomResolution.allCases {
+                for index in upgradeOrder {
+                    if allocator.upgrade(merged[index], to: tier) {
+                        changed = true
                     }
                 }
             }
-            guard let placed else {
+        }
+
+        var result = ZoomSubscriptionPlan()
+        for (index, demand) in merged.enumerated() {
+            guard let ceiling = ceilings[index], let placed = allocator.placed[demand.target] else {
                 result.denied.append(demand.target)
                 continue
             }
@@ -402,6 +424,138 @@ public enum ZoomSubscriptionPlanner {
             }
         }
         return result
+    }
+
+    /// Cỡ sàn thử lần lượt: mọi người cùng 180p, không vừa thì cùng 90p.
+    static let floorLevels: [ZoomResolution] = [.p180, .p90]
+
+    /// Bỏ nhu cầu hình của người không bật camera (hoặc không còn trong phòng): ô của họ vẫn ở Sân khấu, hiện tên,
+    /// nhưng không chiếm chỗ trong ngân sách (TZ.15 mục 4.2). Màn chia sẻ giữ nguyên.
+    public static func droppingVideoOff(_ demands: [ZoomStreamDemand], roster: ZoomRoster) -> [ZoomStreamDemand] {
+        demands.filter { demand in
+            guard case .participant(let id) = demand.target else {
+                return true
+            }
+            return roster[id]?.hasVideo == true
+        }
+    }
+
+    /// Số luồng mỗi Cầu nối đang giữ trong lúc lập kế hoạch.
+    private struct Allocator {
+        let bridges: [ZoomBridgeRole]
+        let budgets: ZoomBridgeBudgets
+        let previousBridge: [ZoomStreamTarget: ZoomBridgeRole]
+        let cooling: Set<ZoomStreamKey>
+        var load: [ZoomBridgeRole: [ZoomResolution: Int]] = [:]
+        var placed: [ZoomStreamTarget: ZoomSubscription] = [:]
+
+        init(
+            bridges: [ZoomBridgeRole], budgets: ZoomBridgeBudgets, previous: ZoomSubscriptionPlan,
+            cooling: Set<ZoomStreamKey>
+        ) {
+            self.bridges = bridges
+            self.budgets = budgets
+            self.cooling = cooling
+            var previousBridge: [ZoomStreamTarget: ZoomBridgeRole] = [:]
+            for item in previous.subscriptions where previousBridge[item.target] == nil {
+                previousBridge[item.target] = item.bridge
+            }
+            self.previousBridge = previousBridge
+        }
+
+        /// Giao ở cỡ có trần riêng cao nhất không vượt cỡ mong muốn, nếu Cầu nối nào còn chỗ.
+        mutating func placeSeparate(_ demand: ZoomStreamDemand) {
+            for bridge in usableBridges(for: demand) {
+                let budget = budgets[bridge]
+                guard let resolution = budget.supportedResolution(atMost: demand.resolution),
+                    budget.cap(resolution) != nil
+                else {
+                    continue
+                }
+                if add(demand.target, resolution, on: bridge) {
+                    return
+                }
+            }
+        }
+
+        /// Giao ở ngân sách chung, cỡ không quá `level` (và không quá cỡ mong muốn). `false` khi không Cầu nối nào vừa.
+        mutating func placeShared(_ demand: ZoomStreamDemand, atMost level: ZoomResolution) -> Bool {
+            let wanted = min(demand.resolution, level)
+            for bridge in usableBridges(for: demand) {
+                let budget = budgets[bridge]
+                guard let resolution = budget.supportedResolution(atMost: wanted), budget.cost(resolution) != nil
+                else {
+                    continue
+                }
+                if add(demand.target, resolution, on: bridge) {
+                    return true
+                }
+            }
+            return false
+        }
+
+        /// Nâng luồng đã giao lên đúng cỡ `tier` trên Cầu nối của nó, nếu nhu cầu muốn và Cầu nối còn chỗ.
+        mutating func upgrade(_ demand: ZoomStreamDemand, to tier: ZoomResolution) -> Bool {
+            guard let current = placed[demand.target], current.resolution < tier, tier <= demand.resolution else {
+                return false
+            }
+            let budget = budgets[current.bridge]
+            guard budget.supported.contains(tier) else {
+                return false
+            }
+            var counts = load[current.bridge, default: [:]]
+            counts[current.resolution, default: 0] -= 1
+            counts[tier, default: 0] += 1
+            guard budget.fits(Self.items(counts)) else {
+                return false
+            }
+            load[current.bridge] = counts
+            placed[demand.target] = ZoomSubscription(bridge: current.bridge, target: demand.target, resolution: tier)
+            return true
+        }
+
+        private mutating func add(_ target: ZoomStreamTarget, _ resolution: ZoomResolution, on bridge: ZoomBridgeRole)
+            -> Bool
+        {
+            var counts = load[bridge, default: [:]]
+            counts[resolution, default: 0] += 1
+            guard budgets[bridge].fits(Self.items(counts)) else {
+                return false
+            }
+            load[bridge] = counts
+            placed[target] = ZoomSubscription(bridge: bridge, target: target, resolution: resolution)
+            return true
+        }
+
+        /// Cầu nối theo thứ tự thử, đã bỏ cặp đang chờ sau khi huỷ.
+        private func usableBridges(for demand: ZoomStreamDemand) -> [ZoomBridgeRole] {
+            let previous = previousBridge[demand.target]
+            return order(for: demand, previous: previous).filter { bridge in
+                previous == bridge || !cooling.contains(ZoomStreamKey(bridge: bridge, target: demand.target))
+            }
+        }
+
+        private func order(for demand: ZoomStreamDemand, previous: ZoomBridgeRole?) -> [ZoomBridgeRole] {
+            func used(_ bridge: ZoomBridgeRole) -> Int {
+                budgets[bridge].units(Self.items(load[bridge] ?? [:]))
+            }
+            let grids = bridges.filter { $0 != .main }.sorted { lhs, rhs in
+                let left = used(lhs)
+                let right = used(rhs)
+                return left != right ? left < right : lhs < rhs
+            }
+            let mains = bridges.filter { $0 == .main }
+            var order = demand.placement == .prominent ? mains + grids : grids + mains
+            if let previous, let position = order.firstIndex(of: previous) {
+                order.remove(at: position)
+                order.insert(previous, at: 0)
+            }
+            return order
+        }
+
+        private static func items(_ counts: [ZoomResolution: Int]) -> [ZoomStreamBudget.ResolutionCount] {
+            counts.filter { $0.value > 0 }.map { ZoomStreamBudget.ResolutionCount($0.key, $0.value) }
+        }
     }
 
     /// Gộp nhu cầu trùng luồng, giữ vị trí đầu.
@@ -420,27 +574,5 @@ public enum ZoomSubscriptionPlanner {
             }
         }
         return result
-    }
-
-    private static func bridgeOrder(
-        for demand: ZoomStreamDemand, bridges: [ZoomBridgeRole], previous: ZoomBridgeRole?,
-        load: [ZoomBridgeRole: [ZoomResolution: Int]], budgets: ZoomBridgeBudgets
-    ) -> [ZoomBridgeRole] {
-        func used(_ bridge: ZoomBridgeRole) -> Int {
-            let counts = (load[bridge] ?? [:]).map { ZoomStreamBudget.ResolutionCount($0.key, $0.value) }
-            return budgets[bridge].units(counts)
-        }
-        let grids = bridges.filter { $0 != .main }.sorted { lhs, rhs in
-            let left = used(lhs)
-            let right = used(rhs)
-            return left != right ? left < right : lhs < rhs
-        }
-        let mains = bridges.filter { $0 == .main }
-        var order = demand.placement == .prominent ? mains + grids : grids + mains
-        if let previous, let position = order.firstIndex(of: previous) {
-            order.remove(at: position)
-            order.insert(previous, at: 0)
-        }
-        return order
     }
 }
