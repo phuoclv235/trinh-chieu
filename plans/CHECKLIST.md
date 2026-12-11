@@ -154,6 +154,9 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-11 | "làm sao để tự vào zoom được cấp quyền mà không cần chủ phòng thao tác", rồi "Làm A" (Cầu nối vào bằng tài khoản Zoom, mã ZAK) | [TZ.17](giai-doan-1b/TZ.17-tu-vao-phong-zoom.md): đăng nhập Zoom một lần ở Phòng Zoom (OAuth PKCE, trả về 127.0.0.1), trước mỗi lần vào phòng lấy ZAK; Oneway Studio vào như người trong tài khoản, qua phòng chờ và tự duyệt quyền ghi theo cài đặt phòng; lỗi thì vào như khách. Khuyến nghị người dùng Zoom riêng "Oneway Studio" |
 | 2026-12-11 | "Sửa lỗi xoá clip khỏi màn thì tiếng bị cắt ngang, phải cho fadeout" | Nguyên nhân: tiếng video chỉ tắt bằng cờ tắt tiếng khi đầu ra chính thôi lấy khung (sau 0,5 giây ân hạn, kiểm mỗi giây), không có mờ. Sửa: mỗi cảnh mới của vai chính, video đang có tiếng mà không còn trong cảnh thì tiếng mờ dần (đường cong bình phương, đồng hồ 30 lần/giây chỉ chạy khi đang mờ) rồi mới tắt; thời lượng 1,5 giây (bằng mờ ra của lớp Âm thanh) hoặc bằng chuyển cảnh nếu dài hơn, tối đa 4 giây (`VideoAudioFade`, `VideoPlayerPool.programSceneDidChange`). Áp cho mọi lớp có video (nền, Clip), cả xoá lớp, F1, thay clip khác. Video quay lại cảnh giữa lúc mờ thì tiếng về như cũ. Còn: thử tay trên Mac |
 | 2026-12-11 | "Setting cho stage được không"; "Chỉnh để trên bố cục cũng hiện được thông tin đếm ngược clip, bố cục to nhỏ..." (màn hình nhắc) | Sửa ngay: màn nhắc theo Cảnh đầu ra soạn ở khung khác 1920x1080 (bố cục LED 3840x2160) trước đây bỏ mất lớp đè; nay giờ, đếm ngược, clip còn lại, thông báo, Zoom ⌃⌘Z co giãn theo khung bố cục. Sửa này ở #220 (merge). Phuoc chọn C 2026-12-11: A trước, bảng chỉnh nhanh Cài đặt › Màn hình nhắc (bật tắt và 50 đến 200% từng khối, hàng ô lớn trên hoặc dưới, giây cảnh báo clip; lưu theo máy, không đổi định dạng tệp), mẫu `design/stage-settings.html` chờ duyệt; B sau, khối thông tin thành vùng kéo thả trong trình soạn bố cục (mục "Màn hình nhắc tuỳ biến", cần đặc tả Fable 5.2) |
+| 2026-12-11 | "Tôi muốn build phần mềm control lighting trên MAC thay thế cho grandMA2 đang dùng trên PC, có khả thi không vì không biết có driver tương thích không" | Trả lời: khả thi, không cần driver (Art-Net, sACN qua mạng; ENTTEC USB Pro dùng driver có sẵn của macOS). Kế hoạch mảng TL ở [plans/den/README.md](den/README.md) |
+| 2026-12-11 | "Tôi muốn module đủ mạnh để custom scene và riêng lẻ đèn, tích hợp với phần mềm này luôn." | Mảng TL Điều khiển đèn (mục 4.6): lõi `Lighting` riêng trong `TrinhChieuCore`, Giàn đèn, loại đèn tự tạo và nhập (Open Fixture Library, GDTF), Bàn chỉnh đèn từng đèn và từng thuộc tính, Cảnh đèn, Chuỗi đèn, hiệu ứng, đèn đổi theo trang và mục. Đặc tả TL.0, TL.1, TL.2. Chờ Phuoc duyệt hướng và trả lời 7 câu ở README mục 12 (không chặn đợt 1) |
+| 2026-12-11 | Gửi bàn đang dùng: MA2 Command Wing của Mitek & HBK (trang Hoàng Bảo Khoa) | Bàn nối PC bằng giao thức USB riêng của MA, không dùng được từ Mac; cần mua bộ chuyển Art-Net / sACN sang DMX (README mục 3.1). Bàn và PC giữ làm dự phòng khi chuyển |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -313,6 +316,19 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [ ] Giai đoạn 8: lớp web, kịch bản, tách tiến trình, ký và notarize, tự cập nhật
 - Ngoài lộ trình: ĐC18 phát trực tiếp YouTube, Facebook (xem mục 6, dòng 3)
 
+### 4.6 Điều khiển đèn (mảng TL, Phuoc yêu cầu 2026-12-11)
+
+[Kế hoạch](den/README.md), chờ Phuoc duyệt. Đợt 1 là chuỗi Linux riêng "Chuỗi Đèn" (target mới, không đụng tệp của chuỗi khác); đợt 2 cần Mac, xếp sau việc Mac của Zoom và phiên dịch trừ khi Phuoc đổi.
+
+- [ ] TL.0 Bản thử đường xuất DMX (`dmx-probe`; cổng: đèn thật sáng theo lệnh từ Mac, bộ chuyển có giữ cảnh cuối không). [Đặc tả](den/TL.0-ban-thu-duong-xuat.md). Linux 1,5 ngày; thử tay cần bộ chuyển DMX
+- [ ] TL.1 Lõi mô hình đèn: loại đèn, Giàn đèn, nhóm, định dạng tệp, thuật ngữ. [Đặc tả](den/TL.1-loi-mo-hinh-den.md). Linux 3 ngày
+- [ ] TL.2 Máy đèn: trộn, mờ, khung DMX, đường gửi sACN, Art-Net, ENTTEC. [Đặc tả](den/TL.2-may-den-va-ma-hoa.md). Linux 4 ngày, hai PR
+- [ ] TL.3 Lõi soạn và phát: Bàn chỉnh đèn, Mẫu đèn, Cảnh đèn, Chuỗi đèn, sổ trạng thái đèn. Linux 4 ngày. *Chờ đặc tả*
+- [ ] TL.4m Mẫu giao diện `design/lighting.html` (chế độ Đèn, ô Đèn ở Trực tiếp, Cài đặt › Đèn). 2,5 ngày. *Chờ đặc tả; Phuoc duyệt mẫu trước khi code giao diện*
+- [ ] TL.5 đến TL.8 (đợt 2, Mac): nối vào ứng dụng, Giàn đèn, Bàn chỉnh đèn và Sơ đồ sân khấu, phát và tích hợp với trang, mục, Thao tác nhanh. 17 ngày. Mốc "dùng được trong buổi nhóm" là hết TL.8
+- [ ] TL.9 đến TL.13 (đợt 3): hiệu ứng, nhập loại đèn, MIDI và OSC (gộp ĐC13, ĐC14 phần lõi), tiến trình Giữ đèn (nếu TL.0 cho thấy cần), cầu sang grandMA2 (tuỳ chọn)
+- [ ] TL.14 đến TL.16 (đợt 4): đèn theo màu hình, phủ hình lên dải LED điểm ảnh, trợ lý soạn cảnh đèn
+
 ## 5. Hai chuỗi và các đợt Mac
 
 ```
@@ -376,6 +392,7 @@ Không việc nào chặn chuỗi Linux.
 - [ ] Một buổi ở hội trường với Mac mini M4 và màn LED (chặn T1.11a, T1.16)
 - [ ] Ba bản ghi âm 10 đến 15 phút và khoá API dùng thử (chặn TP.0 và nửa sau phiên dịch). Đã có 2 bản ngắn và khoá Gemini, Anthropic (2026-12-01); đủ để đo bước đầu
 - [x] Cất khoá phát hành vào GitHub Secrets theo `docs/phat-hanh.md` mục 2, gửi Claude dòng `TC_SPARKLE_PUBLIC_KEY` (Phuoc xong 2026-12-10; TU.1 PR 2 điền khoá)
+- [ ] Điều khiển đèn: duyệt hướng ở [plans/den/README.md](den/README.md) và 7 câu ở mục 12 (số đèn và loại; số cổng DMX đang dùng trên bàn MA2; mua bộ chuyển Art-Net / sACN; ai chạy đèn; thứ tự so với Zoom và phiên dịch; bàn gạt MIDI; cầu sang grandMA2). Không chặn TL.0 đến TL.3
 - [ ] Tệp Bản Hiệu Đính 2010 (chặn T1.13)
 - [x] Đăng ký ứng dụng trên Zoom Marketplace theo mục 6 của kế hoạch và báo gói Zoom đang dùng. *Xong 2026-12-09: đã đăng ký, gói Zoom Workplace Pro, ghi cục bộ đã bật*
 - [x] Sân khấu Zoom: cách nhận hình cho lưới 25 ô: **B, ba người dự "Oneway Studio", lưới 180p** (Phuoc chọn trên thẻ 2026-12-09), `TZ.10-san-khau-zoom.md` mục 8.2
