@@ -152,6 +152,13 @@ const SHOTS = [
   { file: "zoom-stage", name: "zoom-stage-khoa", state: "locked", sizes: [MAC[1]] },
   { file: "zoom-stage", name: "zoom-stage-luu-bo-cuc", state: "save", sizes: [MAC[1]] },
   { file: "zoom-stage", name: "zoom-stage-mat-cau-noi", state: "lost", sizes: [MAC[1]] },
+  // T1.23 Ngăn media theo lớp (Phuoc 2026-12-11)
+  { file: "media-roles", name: "media-ngan-nen", state: "bg", sizes: [MAC[0], MAC[2]] },
+  { file: "media-roles", name: "media-ngan-clip", state: "clip", sizes: [MAC[2]] },
+  { file: "media-roles", name: "media-ngan-lop-phu", state: "ov", sizes: [MAC[2]] },
+  { file: "media-roles", name: "media-ngan-chuyen", state: "menu", sizes: [MAC[0]] },
+  { file: "media-roles", name: "media-ngan-keo", state: "drag", sizes: [MAC[2]] },
+  { file: "media-roles", name: "media-ngan-tu-xep", state: "first", sizes: [MAC[1]] },
 ];
 const only = process.argv.slice(2);
 (async () => {

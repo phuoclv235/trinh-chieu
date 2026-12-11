@@ -8,44 +8,53 @@ import Testing
 
 @Suite("Khung Media (T1.17)")
 struct MediaPanelTests {
-    @Test("Công tắc quyết lớp; ⇧ là lớp còn lại; ảnh trong suốt mặc định lên Lớp phủ")
-    func targetRules() {
-        #expect(MediaPanelRules.target(switch: .background, shift: false, hasAlpha: false) == .background)
-        #expect(MediaPanelRules.target(switch: .background, shift: true, hasAlpha: false) == .overlay)
-        #expect(MediaPanelRules.target(switch: .overlay, shift: false, hasAlpha: false) == .overlay)
-        #expect(MediaPanelRules.target(switch: .overlay, shift: true, hasAlpha: false) == .background)
-        #expect(MediaPanelRules.target(switch: .background, shift: false, hasAlpha: true) == .overlay)
-        #expect(MediaPanelRules.target(switch: .background, shift: true, hasAlpha: true) == .background)
-    }
-
-    @Test("Công tắc tự về Nền sau một lần lên Lớp phủ, trừ khi chọn giữ nguyên")
-    func switchReturns() {
-        #expect(MediaPanelRules.switchAfterSend(.overlay, sent: .overlay, keepOverlay: false) == .background)
-        #expect(MediaPanelRules.switchAfterSend(.overlay, sent: .overlay, keepOverlay: true) == .overlay)
-        #expect(MediaPanelRules.switchAfterSend(.background, sent: .background, keepOverlay: false) == .background)
-        // Ảnh trong suốt lên Lớp phủ khi công tắc ở Nền: công tắc vẫn ở Nền.
-        #expect(MediaPanelRules.switchAfterSend(.background, sent: .overlay, keepOverlay: false) == .background)
-    }
-
-    @Test("Lọc theo loại, tìm không dấu, bỏ âm thanh, sắp theo tên")
-    func filtering() {
+    @Test("Ngăn (T1.23): ảnh vào Nền, ảnh trong suốt vào Lớp phủ, video có tiếng vào Clip; xếp tay thắng")
+    func tabFiltering() {
+        var clipPicture = info("e1", .image, "Thông báo.png")
+        clipPicture.role = .clip
+        var talk = info("f1", .video, "Bài chia sẻ.mp4")
+        talk.hasAudio = true
         let items = [
             info("b1", .video, "Sóng biển êm.mp4"),
             info("a1", .image, "Đồng cỏ xanh.jpg"),
             info("c1", .audio, "Nhạc dạo.m4a"),
-            info("d1", .image, "anh-sang-am.jpg"),
+            info("d1", .image, "Logo.png"),
+            clipPicture,
+            talk,
         ]
-        #expect(
-            MediaPanelRules.filter(items, filter: .all, query: "").map(\.originalName) == [
-                "anh-sang-am.jpg", "Đồng cỏ xanh.jpg", "Sóng biển êm.mp4",
-            ])
-        #expect(MediaPanelRules.filter(items, filter: .images, query: "").count == 2)
-        #expect(MediaPanelRules.filter(items, filter: .videos, query: "").map(\.id.rawValue) == ["b1"])
-        #expect(MediaPanelRules.filter(items, filter: .inputs, query: "").isEmpty)
-        #expect(MediaPanelRules.filter(items, filter: .audio, query: "").map(\.id.rawValue) == ["c1"])
-        #expect(MediaPanelRules.filter(items, filter: .all, query: "dong co").map(\.id.rawValue) == ["a1"])
-        #expect(MediaPanelRules.filter(items, filter: .all, query: "  SONG bien ").map(\.id.rawValue) == ["b1"])
-        #expect(MediaPanelRules.filter(items, filter: .all, query: "nhac").isEmpty)
+        let alpha: (MediaID) -> Bool? = { $0 == "d1" ? true : nil }
+        func names(_ tab: MediaRoleTab, _ query: String = "") -> [String] {
+            MediaPanelRules.filter(items, tab: tab, hasAlpha: alpha, query: query).map(\.id.rawValue)
+        }
+        #expect(names(.background) == ["a1", "b1"])
+        #expect(names(.clip) == ["f1", "e1"])
+        #expect(names(.overlay) == ["d1"])
+        #expect(names(.audio) == ["c1"])
+        #expect(names(.background, "dong co") == ["a1"])
+        #expect(names(.background, "  SONG bien ") == ["b1"])
+        #expect(names(.background, "nhac").isEmpty)
+        let counts = MediaPanelRules.counts(items, hasAlpha: alpha, query: "")
+        #expect(counts == [.background: 2, .clip: 2, .overlay: 1, .audio: 1])
+        let found = MediaPanelRules.counts(items, hasAlpha: alpha, query: "o")
+        #expect(found == [.background: 2, .overlay: 1, .clip: 1, .audio: 1])
+        #expect(MediaRoleTab.clip.role == .clip)
+        #expect(MediaRoleTab.audio.role == nil)
+        #expect(MediaTarget(role: .overlay) == .overlay)
+    }
+
+    @Test("Ảnh cần đọc để biết trong suốt: PNG chưa xếp; JPEG, ảnh đã xếp, đã biết thì không")
+    func alphaProbe() {
+        var placed = info("p2", .image, "Khung.png")
+        placed.role = .background
+        #expect(MediaPanelRules.needsAlphaProbe(info("p1", .image, "Logo.png"), hasAlpha: nil))
+        #expect(!MediaPanelRules.needsAlphaProbe(info("j1", .image, "Anh.jpg"), hasAlpha: nil))
+        #expect(!MediaPanelRules.needsAlphaProbe(placed, hasAlpha: nil))
+        #expect(!MediaPanelRules.needsAlphaProbe(info("p1", .image, "Logo.png"), hasAlpha: false))
+        #expect(!MediaPanelRules.needsAlphaProbe(info("v1", .video, "Clip.mov"), hasAlpha: nil))
+        let found = MediaPanelRules.detectedOverlays(
+            [info("p1", .image, "Logo.png"), info("p3", .image, "Nen.png"), placed]
+        ) { $0 == "p1" || $0 == "p2" ? true : false }
+        #expect(found == ["p1"])
     }
 
     @Test("Vạch giữa: mỗi khung tối thiểu 340, hút về 50%, vùng hẹp thì chia đôi")
@@ -88,7 +97,6 @@ struct MediaPanelTests {
         #expect(!LiveKey.clearClip.worksWhileTyping)
         #expect(MediaTarget.clip.layer == .clip)
         #expect(MediaTarget.clip.other == .background)
-        #expect(MediaPanelRules.switchAfterSend(.clip, sent: .clip, keepOverlay: false) == .clip)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f3, modifiers: .shift) == .unpinBackground)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f3, modifiers: []) == .clearBackground)
         #expect(LiveKeyMap.key(keyCode: 18, modifiers: .control) == .quickSlot(0))
@@ -183,7 +191,7 @@ struct MediaPanelTests {
 
     private func info(_ id: String, _ kind: MediaKind, _ name: String) -> MediaAssetInfo {
         MediaAssetInfo(
-            id: MediaID(id), kind: kind, originalName: name, fileExtension: "x",
+            id: MediaID(id), kind: kind, originalName: name, fileExtension: (name as NSString).pathExtension,
             importedAt: Date(timeIntervalSince1970: 0))
     }
 

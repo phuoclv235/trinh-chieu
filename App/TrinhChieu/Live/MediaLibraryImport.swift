@@ -41,9 +41,12 @@ extension AppEnvironment {
     static let mediaProbeDeadline: Duration = .seconds(8)
 
     /// Nhập tệp và thư mục vào thư viện media (khung Media: kéo thả, nút Nhập…). Tệp đã có thì dùng bản có sẵn.
-    /// `playlist`: thêm vào cuối danh sách phát này (T1.21). Trả số tệp nhập được và tên các tệp lỗi.
+    /// `playlist`: thêm vào cuối danh sách phát này (T1.21). `role`: ngăn đang mở khi nhập (T1.23); ảnh, video nhập
+    /// vào ngăn đó (ý bạn thắng ngăn gợi ý), âm thanh luôn ở ngăn Âm thanh. Trả số tệp nhập được và tên các tệp lỗi.
     @discardableResult
-    func importLibraryMedia(_ urls: [URL], playlist: UUID?) async -> (imported: Int, failed: [String]) {
+    func importLibraryMedia(
+        _ urls: [URL], playlist: UUID?, role: MediaRole? = nil
+    ) async -> (imported: Int, failed: [String]) {
         guard let library else { return (0, []) }
         let files = MediaFiles.mediaFiles(in: urls)
         var imported = 0
@@ -68,11 +71,23 @@ extension AppEnvironment {
         if let playlist, !importedIDs.isEmpty {
             library.addMedia(importedIDs, toPlaylist: playlist)
         }
+        if let role {
+            var change: [MediaID: MediaRole?] = [:]
+            for id in importedIDs where library.media[id]?.kind != .audio {
+                change[id] = .some(role)
+            }
+            do {
+                try await library.setMediaRoles(change)
+            } catch {
+                let reason = String(describing: error)
+                mediaImportLog.error("Không xếp được ngăn cho media vừa nhập: \(reason, privacy: .public)")
+            }
+        }
         return (imported, failed)
     }
 
     /// Hộp chọn tệp hoặc thư mục, chọn được nhiều.
-    func chooseLibraryMedia(playlist: UUID?) {
+    func chooseLibraryMedia(playlist: UUID?, role: MediaRole? = nil) {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
@@ -81,11 +96,11 @@ extension AppEnvironment {
         panel.prompt = "Nhập"
         guard panel.runModal() == .OK else { return }
         let urls = panel.urls
-        Task { [weak self] in await self?.reportImport(urls, playlist: playlist) }
+        Task { [weak self] in await self?.reportImport(urls, playlist: playlist, role: role) }
     }
 
-    func reportImport(_ urls: [URL], playlist: UUID?) async {
-        let result = await importLibraryMedia(urls, playlist: playlist)
+    func reportImport(_ urls: [URL], playlist: UUID?, role: MediaRole? = nil) async {
+        let result = await importLibraryMedia(urls, playlist: playlist, role: role)
         if !result.failed.isEmpty {
             let alert = NSAlert()
             alert.messageText = "Hệ thống nhập được \(result.imported) tệp, \(result.failed.count) tệp lỗi"

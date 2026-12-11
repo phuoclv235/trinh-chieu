@@ -84,6 +84,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     private(set) var editRequest = 0
     /// Danh sách phát vừa xoá (T1.21): `⌘Z` ở chế độ Trực tiếp khôi phục từ thùng rác. Sửa chương trình thì bỏ.
     @ObservationIgnored var playlistUndo: TrashTicket?
+    /// Ngăn cũ của các media vừa chuyển ngăn (T1.23): `⌘Z` ở chế độ Trực tiếp trả về. Xoá danh sách phát thì bỏ.
+    @ObservationIgnored var mediaRoleUndo: [MediaID: MediaRole?]?
+    /// Ảnh trong suốt đang được ghi ngăn Lớp phủ (tránh ghi trùng khi ảnh thu nhỏ đổi liên tục).
+    @ObservationIgnored var pendingOverlayRoles: Set<MediaID> = []
 
     /// Mở bộ trình chiếu trong Soạn thảo từ màn trình chiếu. Chỉ mở để sửa, không đổi gì trên màn.
     func requestEdit(_ id: UUID) {

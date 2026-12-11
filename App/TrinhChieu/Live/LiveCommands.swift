@@ -157,7 +157,7 @@ extension AppEnvironment {
         case .clearAudio: clearAudio()
         case .cutAudio: cutAudio()
         case .toggleAudioPause: toggleAudioPause()
-        case .undo: return undoPlaylistDelete() || undoPlan()
+        case .undo: return undoPlaylistDelete() || undoMediaRole() || undoPlan()
         case .redo: return redoPlan()
         case .delete: return deleteSelectedPlanItem()
         case .toggleZoomSource: Task { await toggleZoomSource() }

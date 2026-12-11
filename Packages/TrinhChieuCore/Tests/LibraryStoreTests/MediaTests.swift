@@ -124,6 +124,40 @@ struct MediaTests {
         await reopened.close()
     }
 
+    @Test("Xếp ngăn (T1.23): ghi tệp, trả ngăn cũ để hoàn tác, bỏ qua âm thanh và mã lạ, mở lại vẫn giữ")
+    func setsMediaRoles() async throws {
+        let dir = try TemporaryDirectory()
+        let library = try dir.child("thu-vien")
+        let store = try await LibraryStore.open(
+            at: library, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: FakeClock()))
+        let videoURL = dir.url.appendingPathComponent("clip.mp4")
+        try Data((0..<2_000).map { UInt8($0 % 197) }).write(to: videoURL)
+        let audioURL = dir.url.appendingPathComponent("nhac.mp3")
+        try Data((0..<1_500).map { UInt8($0 % 193) }).write(to: audioURL)
+        let video = try await store.importMedia(from: videoURL)
+        let audio = try await store.importMedia(from: audioURL)
+        #expect(video.role == nil)
+
+        let stranger = MediaID("000000000000")
+        let previous = try await store.setMediaRoles([video.id: .clip, audio.id: .overlay, stranger: .background])
+        #expect(previous.count == 1)
+        #expect(previous[video.id] == .some(nil))
+        #expect(store.media[video.id]?.role == .clip)
+        #expect(store.media[audio.id]?.role == nil)
+        #expect(try await store.setMediaRoles([video.id: .clip]).isEmpty)
+
+        let undone = try await store.setMediaRoles(previous)
+        #expect(undone[video.id] == .some(.clip))
+        #expect(store.media[video.id]?.role == nil)
+        try await store.setMediaRoles([video.id: .overlay])
+        await store.close()
+
+        let reopened = try await LibraryStore.open(
+            at: library, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: FakeClock()))
+        #expect(reopened.media[video.id]?.role == .overlay)
+        await reopened.close()
+    }
+
     @Test("Loại tệp không nhận làm media thì báo lỗi, không chép gì")
     func rejectsUnsupportedType() async throws {
         let dir = try TemporaryDirectory()

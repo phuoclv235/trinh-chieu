@@ -55,6 +55,24 @@ extension LibraryStore {
         try await addMediaInfo(updated)
     }
 
+    /// Xếp media vào ngăn (T1.23): mỗi mục là mã media và ngăn mới (`nil` là trả về ngăn gợi ý). Âm thanh, mã không có
+    /// trong thư viện và mục không đổi được bỏ qua. Trả ngăn cũ của các media đã đổi, để Hoàn tác gọi lại hàm này.
+    ///
+    /// Ghi từng tệp: một tệp ghi hỏng thì dừng và ném lỗi, các tệp đã ghi trước đó giữ ngăn mới.
+    @discardableResult
+    public func setMediaRoles(_ roles: [MediaID: MediaRole?]) async throws -> [MediaID: MediaRole?] {
+        var previous: [MediaID: MediaRole?] = [:]
+        for id in roles.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
+            guard let existing = media[id], existing.kind != .audio, let role = roles[id] else { continue }
+            guard existing.role != role else { continue }
+            var updated = existing
+            updated.role = role
+            try await addMediaInfo(updated)
+            previous[id] = existing.role
+        }
+        return previous
+    }
+
     /// Ghi `media/<mã>.json`, cập nhật bộ nhớ, chỉ mục và phát thay đổi.
     func addMediaInfo(_ info: MediaAssetInfo) async throws {
         try await writeDataNow(try DocumentCoding.encode(info), to: LibraryLayout.mediaInfoPath(info.id))

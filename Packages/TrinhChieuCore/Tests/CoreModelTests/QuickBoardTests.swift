@@ -193,6 +193,28 @@ struct QuickBoardResolverTests {
         #expect(world.state.overlayMedia == nil)
     }
 
+    @Test("Ngăn media (T1.23): ngăn xếp tay thắng lớp của ô; video có tiếng chưa xếp lên Clip; ô Lớp phủ giữ Lớp phủ")
+    func roleDecidesLayer() {
+        let world = QuickWorld()
+        let clip: MediaID = "aaaaaaaaaaaa"
+        world.library.provider.mediaURLs[clip] = URL(fileURLWithPath: "/tmp/aaaaaaaaaaaa.mp4")
+        let created = Date(timeIntervalSince1970: 1_764_151_200)
+        world.library.provider.mediaInfos[clip] = MediaAssetInfo(
+            id: clip, kind: .video, originalName: "Clip.mp4", fileExtension: "mp4", duration: 30,
+            importedAt: created, hasAudio: true)
+        let target = QuickTarget.media(clip, layer: .background)
+        #expect(world.tap(target) == [.setLayerMedia(.clip, clip)])
+        #expect(world.state.clipMedia == clip)
+        #expect(world.slots(QuickBoard(pinned: [QuickWorld.item(1, target)])).first?.isActive == true)
+        #expect(world.tap(target).isEmpty)
+
+        world.library.provider.mediaInfos[world.image] = MediaAssetInfo(
+            id: world.image, kind: .image, originalName: "Logo.png", fileExtension: "png", importedAt: created)
+        #expect(world.commands(.media(world.image, layer: .overlay)) == [.setLayerMedia(.overlay, world.image)])
+        world.library.provider.mediaInfos[world.image]?.role = .background
+        #expect(world.commands(.media(world.image, layer: .overlay)) == [.setLayerMedia(.background, world.image)])
+    }
+
     @Test("Bấm hai lần ô nhạc: phát lặp rồi mờ dần; đang mờ dần thì bấm lại là phát")
     func audioToggle() {
         let world = QuickWorld()
