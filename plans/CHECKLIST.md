@@ -149,6 +149,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-11 | "Hiện tại trong app chỉ có cho chọn Wing ko thấy bus"; "Dùng chung 25 26 thì sao" (đang live) | Ô chọn cặp kênh đã có từ 0.9.1 ở Cài đặt › Âm thanh, mục "Tiếng gửi lên Zoom" và "Tiếng Zoom về" (dòng Kênh, theo số kênh thiết bị, Wing tới 48). Dùng chung USB 25–26 cho cả hai chiều được (vào và ra là hai đường riêng), miễn bus nguồn USB OUT 25–26 không có kênh nhận tiếng Zoom về. Sửa nhỏ: đổi thiết bị không còn đưa kênh về 1–2. Còn thiếu: chọn cặp kênh cho tiếng clip/media (đang luôn ra kênh 1–2), cần đặc tả vì `AVPlayer` không có channel map (hướng: tap âm thanh hoặc đưa qua `AVAudioEngine`). **Chưa code phần này** |
 | 2026-12-11 | "Sửa app luôn đi, nhóm xong rồi" (sau buổi nhóm: chọn Wing kênh 25–26 cho Tiếng gửi lên Zoom mà Zoom không có tiếng) | Nguyên nhân: nút vào của `AVAudioEngine` giữ định dạng của micrô mặc định (1 kênh) dù đã đổi thiết bị, nên chỉ kênh 1 của Wing đi qua. Sửa chung `InputNodeFormat.matchDevice` cho Tiếng gửi lên Zoom và Phiên dịch (kênh 3). Tiếng Zoom về không dính lỗi này. PR mới, cần thử tay với Wing |
 | 2026-12-11 | "Gửi lại hướng dẫn cải trên Mac Mini m4"; "Cập nhật lại hướng dẫn theo những thay đổi của appp đến hiện tại" | `docs/huong-dan-lap-dat.md` viết lại cho Mac mini M4, bản 0.9.6: định tuyến Wing thật (USB 48 kênh, kênh 25 RETURN nguồn USB 1/2, bus B2 ZOOM DI ra USB OUT 25–26, kênh ZOOM VỀ không vào B2; app chọn WING 25–26 cho hai chiều), dựng lại Cầu nối Zoom ký Developer ID để chép sang, lưới 16 ô/trang và thẻ tên, ảnh đại diện video, tệp chẩn đoán `treo-*.txt` |
+| 2026-12-11 | "sao không gộp zoombridge vào installer luôn?", rồi "B" (gói Cầu nối riêng, tải một lần ngay trong app) | [TZ.16](giai-doan-1b/TZ.16-cai-cau-noi-trong-app.md): nút "Cài Cầu nối Zoom" ở Cài đặt › Trực tiếp và lớp nổi Phòng Zoom; tải từ kho GitHub riêng tư `trinh-chieu-zoom-kit` (mã truy cập chỉ đọc trong Keychain, theo `.tccfg`) hoặc chọn tệp .zip (USB, NAS); phiên bản gói tự tính từ mã Kit, chỉ tải lại khi đổi; dịch vụ Cầu nối từ chối gói lệch bản. Không gộp vào .dmg vì repo công khai (điều khoản Zoom) và SDK 633 MB |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -260,6 +261,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
     - [ ] TZ.13a Tiếng về: lõi âm thanh tối thiểu, tiếng từng người, chọn nguồn tiếng ra hội trường, vào phiên dịch (6 đến 7 ngày); gộp TZ.9
     - [ ] TZ.13b Tiếng đi: thu từ Wing, gửi lên Zoom qua SDK (4 ngày). Máy trình chiếu chỉ bỏ ứng dụng Zoom sau một buổi chạy thử trọn
     - [ ] **TZ.15 Nhận đủ luồng hình: ai bật camera cũng có hình** (Phuoc 2026-12-11). [Đặc tả](giai-doan-1b/TZ.15-du-luong-hinh-zoom.md). **Phuoc duyệt A kèm lưới 16 ô mỗi trang 2026-12-11.** PR 1 (lõi: chia đều ngân sách sàn 180p/90p rồi nâng theo ưu tiên, bỏ nhu cầu người tắt camera, lưới 16 ô mỗi trang) đã merge (#211). PR 0 xong 2026-12-11: nhật ký buổi 11/12 không ghi lần xin luồng nào (Cầu nối không ghi, Hệ thống bỏ qua tin `stream failed`), nên không xác nhận được bằng số liệu; mã khớp nguyên nhân mục 2. PR 2 (Cầu nối báo cỡ thật, tự hạ ngân sách, nhật ký, dòng trạng thái) đang làm. PR 0 đối chiếu nhật ký buổi 11/12 (Mac, 15 phút); PR 1 lõi chia đều ngân sách, bỏ nhu cầu của người tắt camera (Linux, 1 ngày); PR 2 Cầu nối báo cỡ thật, tự hạ trần và lập lại kế hoạch, dòng "Đang hiện N trên M người bật camera" (Mac, 1 ngày); PR 3 Cầu nối Lưới 1 (tuỳ Phuoc)
+    - [ ] **TZ.16 Cài Cầu nối Zoom ngay trong app** (Phuoc chọn B 2026-12-11). [Đặc tả](giai-doan-1b/TZ.16-cai-cau-noi-trong-app.md). PR 1 (bộ cài trong app, phiên bản gói, script `dong-goi-zoom-bridge-kit.sh`) đang làm. Còn: Phuoc cho tạo kho riêng tư và mã truy cập, đưa gói đầu tiên lên kho, thử tay 9 bước
 
 ### 4.3 Dùng thường xuyên: dòng chảy buổi nhóm (chặng 1c, từ đối chiếu tính năng)
 
@@ -352,6 +354,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 Không việc nào chặn chuỗi Linux.
 
 - [x] Duyệt phương án A của [TZ.15](giai-doan-1b/TZ.15-du-luong-hinh-zoom.md) (nhận đủ luồng hình Zoom): **Phuoc duyệt 2026-12-11**, kèm lưới 16 ô mỗi trang
+- [ ] TZ.16: cho phép tạo kho riêng tư `phuoclv235/trinh-chieu-zoom-kit` (chứa gói Cầu nối, không công khai) và tạo mã truy cập fine-grained chỉ đọc kho đó (đặc tả mục 7)
 - [ ] Cho biết buổi nhóm thường có bao nhiêu người bật camera cùng lúc (trên 12 thì làm thêm Cầu nối Lưới 1, TZ.15 PR 3)
 - [x] Chọn phương án sắp xếp màn Trực tiếp (T1.20): **B Tường màn hình** (Phuoc 2026-12-03), cột trái bấm phần nào phần đó cao lên, mặc định Chương trình cao hơn (Phuoc sửa lại cùng ngày)
 - [ ] Chọn cách chống crash: A + C (lưu trạng thái, tự mở lại, Màn chắn giữ khung cuối; khuyến nghị) hay B (tách tiến trình dựng hình ngay). Không chặn TR.1, TR.2

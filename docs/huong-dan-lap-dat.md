@@ -8,7 +8,7 @@ Thứ tự làm: **A** cài app và chuyển dữ liệu từ MacBook → **B** 
 
 ## A. Cài app trên Mac mini M4 và chuyển dữ liệu từ MacBook
 
-Cần mang từ MacBook sang (ổ USB): tệp cấu hình `.tccfg` cùng mật khẩu, thư mục thư viện, thành phần Cầu nối Zoom.
+Cần mang từ MacBook sang (ổ USB): tệp cấu hình `.tccfg` cùng mật khẩu, thư mục thư viện; tệp gói Cầu nối Zoom chỉ khi hội trường không có mạng.
 
 ### A1. Trên MacBook (máy cũ)
 
@@ -17,12 +17,10 @@ Cần mang từ MacBook sang (ổ USB): tệp cấu hình `.tccfg` cùng mật k
    - **Không** có trong tệp (gắn với máy, phải làm lại ở Mac mini): màn gán vai, thư mục thư viện, thiết bị và kênh âm thanh, vị trí cửa sổ, danh sách phòng Zoom đã lưu.
    - Tệp mã hoá bằng mật khẩu. Giữ tệp và mật khẩu ở hai nơi; quên mật khẩu là không mở được.
 2. **Thư viện:** xem vị trí ở **Cài đặt (`⌘,`) › Thư viện › Thư mục thư viện › Vị trí** (mặc định `~/Documents/TrinhChieu`). Chép nguyên thư mục. Ảnh đại diện video tự chọn nằm trong thư mục này (`media-thumbs`), nên đi theo. **[kiểm tại chỗ]** video, ảnh liên kết từ ổ khác thì chép cả và kiểm đường dẫn.
-3. **Cầu nối Zoom** (lấy hình từng người lên Sân khấu, đưa tiếng Zoom qua app): thành phần này **không có trong tệp .dmg** (SDK nặng 633 MB) và phải **khớp phiên bản app** (từ 0.9.3 trở đi). Dựng lại trên MacBook, ký Developer ID, xuất ra ổ USB:
-   ```bash
-   cd /Volumes/DATA/Projects/Claude/TrinhChieu && git pull
-   SIGN_IDENTITY="Developer ID Application" OUT=/Volumes/<ổ USB>/ZoomBridge scripts/dung-zoom-bridge-kit.sh
-   ```
-   Kiểm: `codesign -dv /Volumes/<ổ USB>/ZoomBridge/ZoomBridgeHost.app 2>&1 | grep TeamIdentifier` phải ra `E79BN6L7M2`. Sau này cập nhật app mà ô Zoom báo "Cầu nối cần cập nhật" thì dựng lại như trên. **[kiểm tại chỗ]**
+3. **Cầu nối Zoom** (lấy hình từng người lên Sân khấu, đưa tiếng Zoom qua app): thành phần này **không có trong tệp .dmg** (SDK nặng 633 MB, không được phát hành công khai). Từ bản có TZ.16, Mac mini tự tải ngay trong app (bước A2.5), không cần chép tay. Chỉ cần chuẩn bị một lần trên MacBook:
+   - Mã truy cập kho Cầu nối đã dán ở **Cài đặt › Trực tiếp › Cầu nối Zoom** (mã nằm trong Keychain nên đi theo tệp `.tccfg` ở bước 1).
+   - Kho đã có gói khớp bản app: `cd /Volumes/DATA/Projects/Claude/TrinhChieu && git pull && scripts/dong-goi-zoom-bridge-kit.sh` (tự bỏ qua khi kho đã có).
+   - Phòng khi hội trường không có mạng: thêm `NO_UPLOAD=1` vào đầu lệnh trên để có tệp `dist/ZoomBridgeKit-<bản>.zip`, chép ra ổ USB. **[kiểm tại chỗ]**
 
 ### A2. Trên Mac mini M4
 
@@ -31,7 +29,7 @@ Cần mang từ MacBook sang (ổ USB): tệp cấu hình `.tccfg` cùng mật k
 3. **Thư viện:** chép thư mục từ USB vào máy, rồi **Cài đặt › Thư viện › Đổi thư mục…** chọn nó. Kết quả tìm kiếm có vẻ sai thì bấm **Dựng lại chỉ mục tìm kiếm**.
 4. **Cấu hình:** **Tệp › Nhập cấu hình…**, chọn tệp `.tccfg`, gõ mật khẩu, xem danh sách rồi đồng ý. Khoá API vào thẳng Keychain của Mac mini, **không phải gõ lại**. Hệ thống tự giữ bản sao cấu hình cũ của máy; muốn trả lại thì nhập tệp sao lưu đó.
    - Cần đặt tay khoá: menu **Phiên dịch › Đặt khoá Gemini…**, **Đặt khoá Anthropic…**; khoá Zoom ở ô Zoom của màn Trực tiếp, nút **Thiết lập**.
-5. **Cầu nối Zoom:** chép thư mục `ZoomBridge` từ USB vào `~/Library/Application Support/TrinhChieu/` (Finder: **Đi › Đi tới thư mục…**). Chép qua AirDrop hay mạng thì gỡ cờ cách ly: `xattr -dr com.apple.quarantine ~/Library/Application\ Support/TrinhChieu/ZoomBridge`.
+5. **Cầu nối Zoom:** **Cài đặt (`⌘,`) › Trực tiếp › Cầu nối Zoom › Cài Cầu nối Zoom** (khoảng 250 MB, có thanh tiến độ, bấm Huỷ được; app vẫn dùng bình thường trong lúc tải). Không có mạng thì bấm **Chọn tệp gói…** và chọn tệp .zip trên ổ USB. Xong hiện "Đã cài". Sau này cập nhật app mà dòng này báo **Cần cập nhật** thì bấm **Cập nhật Cầu nối Zoom** (phải rời phòng Zoom trước). Hệ thống tự kiểm chữ ký và gỡ cờ cách ly, không phải gõ lệnh.
 6. **BlackHole 2ch:** cài một lần (Existential Audio, bản 2 kênh). Cầu nối dùng nó làm loa câm cho SDK để tiếng phòng Zoom không lọt ra loa lần thứ hai. Không chọn BlackHole ở chỗ nào khác. Thiếu thì màn điều khiển báo nhẹ.
 7. **Phòng Zoom** (không theo tệp cấu hình): ô Zoom › **Chọn phòng** › **Phòng tạm**, dán số phòng hoặc lời mời, đánh dấu **Lưu**.
 8. Làm tiếp B, C, D (phần gắn với máy).
