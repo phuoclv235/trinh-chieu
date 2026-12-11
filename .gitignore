@@ -12,3 +12,4 @@ App/Signing.xcconfig
 
 # Zoom Meeting SDK (TZ.5): tải về máy, không đưa vào repo
 Vendor/ZoomSDK/
+dist/

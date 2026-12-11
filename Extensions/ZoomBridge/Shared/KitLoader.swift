@@ -5,18 +5,25 @@ import Security
 ///
 /// Quy tắc: bundle phải ký hợp lệ, cùng Team ID với chính dịch vụ này. Dịch vụ không có Team ID (bản dựng cục bộ ký
 /// ad hoc) thì chỉ đòi chữ ký hợp lệ, vì khi đó không bật hardened runtime và mọi bản dựng đều là của máy này.
+/// Dùng chung cho dịch vụ XPC (trước khi chuyển tiến trình) và bộ cài trong ứng dụng (TZ.16, trước khi đặt gói mới).
 enum KitLoader {
     enum Failure: Error, Equatable {
         /// Chưa tải thành phần Cầu nối.
         case missing
         /// Có nhưng chữ ký sai hoặc khác Team ID.
         case invalid(String)
+        /// Gói ghi phiên bản khác ``ZoomBridgeKitVersion/expected`` (giao thức với Hệ thống có thể đã đổi).
+        case outdated(found: String)
     }
 
-    /// Thành phần có và chữ ký đạt (kiểm 600 MB mất vài giây).
+    /// Thành phần có, đúng phiên bản và chữ ký đạt (kiểm 600 MB mất vài giây). Gói dựng trước TZ.16 không ghi phiên
+    /// bản thì vẫn cho chạy (bộ cài nhắc cập nhật), để bản Hệ thống mới không làm hỏng máy đang có gói cũ chạy tốt.
     static func verify(_ url: URL) -> Failure? {
         guard FileManager.default.fileExists(atPath: url.path) else {
             return .missing
+        }
+        if let found = ZoomBridgeKitVersion.installedVersion(of: url), found != ZoomBridgeKitVersion.expected {
+            return .outdated(found: found)
         }
         if let problem = signatureProblem(at: url) {
             return .invalid(problem)

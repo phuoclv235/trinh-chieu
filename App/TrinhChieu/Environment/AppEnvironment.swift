@@ -52,6 +52,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let captureSources = CaptureSourcesController()
     /// Camera ảo cho Zoom, Meet, Teams (TZ.2).
     let virtualCamera = VirtualCameraController()
+    /// Cài, cập nhật gói Cầu nối Zoom ngay trong app (TZ.16).
+    let zoomKit = ZoomBridgeKitInstaller()
     let warnings = WarningCenter()
     /// Giám sát treo và nhật ký sự cố cục bộ (TR.4).
     let diagnostics = AppDiagnostics()
@@ -164,6 +166,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             listen(to: engine)
             virtualCamera.start(engine: engine)
             zoomSend.start(engine: engine, meeting: zoomMeeting)
+            zoomKit.meetingActive = { [weak self] in self?.zoomMeeting.currentRoom != nil }
+            zoomKit.refresh()
         } catch {
             logger.fault("Không tạo được lõi dựng hình: \(String(describing: error), privacy: .public)")
             phase = .renderUnavailable(String(describing: error))
@@ -483,6 +487,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Ghi mọi thứ xuống đĩa và dừng đầu ra (khi thoát).
     func shutdown() async {
         zoomMeeting.shutdown()
+        zoomKit.cancel()
         await captureSources.stop()
         logger.info("Thoát Hệ thống: ghi thư viện và nhật ký buổi nhóm")
         await library?.flush()

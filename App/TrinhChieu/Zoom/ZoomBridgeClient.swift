@@ -477,6 +477,7 @@ import os
     static func status(forFailure failure: String?, code: Int?) -> ZoomSessionStatus {
         switch failure {
         case "kitMissing", "kitInvalid": return .failed(.bridgeMissing)
+        case "kitOutdated": return .failed(.bridgeOutdated)
         case "invalidCredentials": return .failed(.invalidCredentials)
         case "meetingNotFound": return .failed(.meetingNotFound)
         case "wrongPasscode": return .failed(.wrongPasscode)

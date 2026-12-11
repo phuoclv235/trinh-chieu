@@ -222,6 +222,17 @@ struct ZoomRoomsPopover: View {
                 .lineLimit(1)
         }
         .padding(14)
+        if showsKitPanel(meeting) {
+            Hairline()
+            ZoomBridgeKitPanel(compact: true).padding(14)
+        }
+    }
+
+    /// Hiện dòng cài Cầu nối khi gói thiếu, lệch bản, đang cài, vừa lỗi, hoặc Cầu nối vừa báo thiếu gói (TZ.16).
+    private func showsKitPanel(_ meeting: ZoomMeetingController) -> Bool {
+        let kit = environment.zoomKit
+        if kit.status != .current || kit.isBusy || kit.failure != nil || kit.justInstalled { return true }
+        return meeting.status == .failed(.bridgeMissing) || meeting.status == .failed(.bridgeOutdated)
     }
 
     private func lamp(_ status: ZoomSessionStatus) -> Lamp.Style {
@@ -286,7 +297,9 @@ enum ZoomStatusText {
         case .permissionRevoked: return "Bị thu quyền nhận hình"
         case .reconnecting(let attempt): return "Đang nối lại (lần \(attempt))"
         case .meetingEnded: return "Phòng đã kết thúc"
-        case .sdkOutdated: return "Cầu nối cần cập nhật"
+        case .sdkOutdated: return "Zoom SDK cần cập nhật"
+        case .failed(.bridgeMissing): return "Chưa cài Cầu nối"
+        case .failed(.bridgeOutdated): return "Cầu nối cần cập nhật"
         case .failed: return "Lỗi, xem ô Zoom"
         }
     }

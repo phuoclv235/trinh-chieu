@@ -52,6 +52,8 @@ step "Định dạng (swift format lint)" lint_swift
 # TR.1: cấm try!, fatalError, ép mở `!` trong mã chạy thật; kèm test tự kiểm của chính kịch bản.
 step "Cấm mã tự sập (lint-do-ben)" scripts/lint-do-ben.sh
 step "Test tự kiểm lint-do-ben" scripts/tests/lint-do-ben-test.sh
+# TZ.16: mã Cầu nối (Extensions/ZoomBridge/Kit) đổi thì phải ghi lại phiên bản gói mà Hệ thống đòi.
+step "Phiên bản gói Cầu nối Zoom" scripts/zoom-kit-version.sh --check
 step "Build TrinhChieuCore" swift build --package-path Packages/TrinhChieuCore
 # Test đo hiệu năng (tên suite có "PerformanceTests") đo thời gian thật, nên chạy riêng, tuần tự, sau các test
 # khác: chạy chung thì các test nặng tranh CPU và luồng chính của nhau, số đo lệch và test hẹn giờ trễ.

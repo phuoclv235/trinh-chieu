@@ -22,6 +22,10 @@ clang -Wno-protocol -fobjc-arc -fmodules -O2 -arch arm64 -mmacosx-version-min=15
     -Wl,-rpath,@executable_path/../Frameworks \
     "$SRC/Kit/ZBHost.m" "$SRC/Kit/ZBEngine.m" "$SRC/Kit/ZBStream.m" -o "$B/Contents/MacOS/ZoomBridgeHost"
 cp "$SRC/Kit/Info.plist" "$B/Contents/Info.plist"
+# TZ.16: ghi phiên bản gói (băm mã Kit) để dịch vụ Cầu nối và bộ cài trong app kiểm khớp bản Hệ thống.
+"$ROOT/scripts/zoom-kit-version.sh" --check
+KIT_VERSION=$("$ROOT/scripts/zoom-kit-version.sh")
+/usr/libexec/PlistBuddy -c "Add :TCKitVersion string $KIT_VERSION" "$B/Contents/Info.plist"
 rsync -a --exclude .DS_Store --exclude fipsmodule.cnf "$SDK"/ "$B/Contents/Frameworks/"
 # Ký từ trong ra ngoài (hardened runtime), như bản thử TZ.5.
 find "$B/Contents/Frameworks" -depth \( -name "*.dylib" -o -name "*.framework" -o -name "*.bundle" -o -name "*.app" \) -print0 |
@@ -33,4 +37,4 @@ codesign --verify --deep --strict "$B"
 mkdir -p "$OUT"
 rm -rf "$KIT" "$OUT/ZoomBridgeKit.bundle"
 mv "$B" "$KIT"
-echo "Đã đặt $KIT ($(du -sh "$KIT" | cut -f1)), ký bằng: $IDENTITY"
+echo "Đã đặt $KIT ($(du -sh "$KIT" | cut -f1)), bản $KIT_VERSION, ký bằng: $IDENTITY"
