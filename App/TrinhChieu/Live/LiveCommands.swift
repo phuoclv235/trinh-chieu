@@ -191,7 +191,11 @@ extension AppEnvironment {
     /// `zoom-speaker`); chưa thì chụp cửa sổ Zoom như cũ (TZ.3, lần đầu mở hộp chọn cửa sổ).
     func toggleZoomSource() async {
         if let live = liveZoomInput {
-            send(.setInputLive(live, false))
+            if live == .zoomFeed(.stage), !zoomStageLeaving {
+                await leaveZoomStage()
+            } else if !zoomStageLeaving {
+                send(.setInputLive(live, false))
+            }
             return
         }
         if zoomMeeting.isInMeeting {
@@ -206,6 +210,23 @@ extension AppEnvironment {
         guard await zoomSource.prepare() else { return }
         content?.inputs[.zoomWindow] = zoomSource.inputRef
         send(.setInputLive(.zoomWindow, true))
+    }
+
+    /// Gỡ Sân khấu khỏi LED sau hiệu ứng tản ra (Phuoc 2026-12-11: "animation out"); kiểu Cắt thì gỡ ngay. Trong
+    /// lúc tản ra, bấm `F5` lần nữa không làm gì. Sau khi gỡ, đợi lớp Zoom mờ hết rồi cho khung về đứng yên để ô Zoom
+    /// thu nhỏ lại thấy đủ người.
+    private func leaveZoomStage() async {
+        zoomStageLeaving = true
+        defer { zoomStageLeaving = false }
+        let seconds = zoomMeeting.playStageExit()
+        if seconds > 0 {
+            try? await Task.sleep(for: .seconds(min(seconds, 2)))
+        }
+        if show?.state.pinnedInput?.id == .zoomFeed(.stage) {
+            send(.setInputLive(.zoomFeed(.stage), false))
+        }
+        try? await Task.sleep(for: .seconds(1))
+        zoomMeeting.settleStage()
     }
 
     /// Sau lần thiết lập đầu (chọn cửa sổ, cắt khung): lên màn luôn như lần bấm `F5` đã định.

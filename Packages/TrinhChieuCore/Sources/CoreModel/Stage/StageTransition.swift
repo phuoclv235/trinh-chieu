@@ -45,6 +45,11 @@ public struct StageTiming: Sendable, Hashable {
     /// Kiểu Mờ chéo (``StageMotionStyle/crossfade``): khung đổi chỗ mờ ở ô cũ rồi hiện ở ô mới, không trôi; lướt
     /// trang và tụ lại cũng chỉ mờ.
     public var crossfades = false
+    /// Nảy nhẹ khi Sân khấu hiện ra (Phuoc 2026-12-11): khung lớn dần từ ``bounceScale`` và vượt đích chừng 1% rồi
+    /// về đúng cỡ. Mặc định tắt (giữ bất biến khe hở); kiểu Trượt của Bảng Sân khấu bật.
+    public var bounces = false
+    /// Cỡ lúc bắt đầu tụ lại khi nảy.
+    public static let bounceScale = 0.88
 
     public init(
         pace: StagePace = .smooth, leaveSeconds: Double = 0.2, enterSeconds: Double = 0.3, staggerStep: Double = 0.04,
@@ -197,6 +202,22 @@ public struct StageTransition: Sendable, Hashable {
             frame: frame, start: now, length: length, tracks: builder.tracks, speakerScale: parameters.speakerScale)
     }
 
+    /// Sân khấu rời LED: từ dáng đang hiện lúc `now`, các khung tản ra và mờ hẳn. Ô đích giữ nguyên để luồng hình
+    /// không bị huỷ đăng ký giữa chừng.
+    public static func exit(
+        from previous: StageTransition, at now: Duration, timing: StageTiming = .standard,
+        parameters: StageLayoutParameters = .standard
+    ) -> StageTransition {
+        var builder = StageTransitionBuilder(
+            frame: previous.frame, starts: previous.currentPoses(at: now), timing: timing,
+            speakerScale: parameters.speakerScale)
+        builder.scatter()
+        let length = builder.tracks.map(\.finish).max() ?? 0
+        return StageTransition(
+            frame: previous.frame, start: now, length: length, tracks: builder.tracks,
+            speakerScale: parameters.speakerScale)
+    }
+
     private static func isPageTurn(from previous: StageTransition, to frame: StageFrame, at now: Duration) -> Bool {
         previous.isSettled(at: now) && previous.frame.layout == .grid && frame.layout == .grid
             && previous.frame.area == frame.area && previous.frame.gridPage.index != frame.gridPage.index
@@ -247,6 +268,8 @@ struct StageTrack: Sendable, Hashable {
     var brightnessFrom: Double
     var brightnessTo: Double
     var brightnessSeconds = 0.0
+    /// Cỡ đi theo đường cong có nảy nhẹ (``StageTiming/bounces``).
+    var scaleBounces = false
 
     /// Lúc mọi thứ của đường này đã tới đích (giây, tính từ đầu lần chuyển).
     var finish: Double {
@@ -263,12 +286,13 @@ struct StageTrack: Sendable, Hashable {
     func pose(at time: Double) -> StagePose {
         let move = Self.eased(time, moveStart, moveSeconds)
         let fade = Self.eased(time, fadeStart, fadeSeconds)
+        let scaleProgress = scaleBounces ? Self.bounced(time, fadeStart, fadeSeconds) : fade
         let emphasis = Self.eased(time, 0, emphasisSeconds)
         let brightness = Self.eased(time, 0, brightnessSeconds)
         return StagePose(
             base: from.interpolated(to: to, move),
             opacity: Self.mix(opacityFrom, opacityTo, fade),
-            scale: Self.mix(scaleFrom, scaleTo, fade),
+            scale: Self.mix(scaleFrom, scaleTo, scaleProgress),
             emphasis: Self.mix(emphasisFrom, emphasisTo, emphasis),
             brightness: Self.mix(brightnessFrom, brightnessTo, brightness))
     }
@@ -286,6 +310,17 @@ struct StageTrack: Sendable, Hashable {
             return time >= start ? 1 : 0
         }
         return ease(min(max((time - start) / seconds, 0), 1))
+    }
+
+    /// Tiến độ có nảy nhẹ (ease-out-back): vượt đích chừng 10% quãng rồi về, chỉ dùng cho cỡ khi tụ lại.
+    static func bounced(_ time: Double, _ start: Double, _ seconds: Double) -> Double {
+        guard time.isFinite, seconds > 0 else {
+            return time >= start ? 1 : 0
+        }
+        let progress = min(max((time - start) / seconds, 0), 1)
+        let overshoot = 1.70158
+        let rest = progress - 1
+        return 1 + (overshoot + 1) * rest * rest * rest + overshoot * rest * rest
     }
 
     static func ease(_ progress: Double) -> Double {
@@ -349,6 +384,39 @@ struct StageTransitionBuilder {
             track.opacityFrom = 0
             track.fadeSeconds = pace
             track.scaleFrom = timing.enterScale
+            if timing.bounces, !timing.crossfades {
+                track.scaleFrom = StageTiming.bounceScale
+                track.scaleBounces = true
+            }
+            tracks.append(track)
+        }
+    }
+
+    // MARK: Tản ra
+
+    /// Ngược với tụ lại, khi Sân khấu rời LED: mọi khung đang hiện trôi ra theo tia từ tâm vùng (phép giãn, không chồng
+    /// nhau), thu nhỏ và mờ hẳn. Mờ chéo thì chỉ mờ tại chỗ.
+    mutating func scatter() {
+        let area = frame.area
+        let centerX = area.x + area.width / 2
+        let centerY = area.y + area.height / 2
+        var farthest = 0.0
+        for start in starts.values {
+            let rect = start.pose.base
+            farthest = max(farthest, hypot(rect.x + rect.width / 2 - centerX, rect.y + rect.height / 2 - centerY))
+        }
+        let factor = farthest > 0.5 ? 1 + timing.gatherDrift * area.width / farthest : 1
+        for (id, start) in starts.sorted(by: { $0.key < $1.key }) {
+            let rect = start.pose.base
+            var track = StageTrack.fixed(StageTarget(id: id, rect: rect, role: start.role), pose: start.pose)
+            if !timing.crossfades {
+                track.to.x = centerX + (rect.x + rect.width / 2 - centerX) * factor - rect.width / 2
+                track.to.y = centerY + (rect.y + rect.height / 2 - centerY) * factor - rect.height / 2
+            }
+            track.moveSeconds = pace
+            track.opacityTo = 0
+            track.scaleTo = timing.enterScale
+            track.fadeSeconds = pace
             tracks.append(track)
         }
     }

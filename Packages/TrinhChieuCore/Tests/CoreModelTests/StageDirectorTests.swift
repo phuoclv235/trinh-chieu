@@ -280,4 +280,28 @@ struct StageBoardCommandTests {
         director.replayEntrance(at: at(30))
         #expect(director.transition.isSettled(at: at(30)))
     }
+
+    @Test("Kiểu Trượt nảy nhẹ khi hiện ra; rời LED thì tản ra, mờ hẳn rồi về đứng yên")
+    func bounceAndExit() {
+        var director = StageDirector(area: main)
+        director.setMotion(.standard, at: at(0))
+        director.update(roster: guests(4), speaker: nil, at: at(0))
+        director.replayEntrance(at: at(10))
+        let peak = (0...45).map { step in
+            director.transition.sample(at: at(10 + Double(step) / 100)).map(\.rect.width).max() ?? 0
+        }.max() ?? 0
+        let goal = director.frame.targets.map(\.rect.width).max() ?? 0
+        #expect(peak > goal && peak < goal * 1.03)
+
+        let seconds = director.playExit(at: at(20))
+        #expect(seconds > 0.3 && seconds < 1)
+        #expect(director.transition.sample(at: at(21)).isEmpty)
+        let frame = director.frame
+        director.settle(at: at(22))
+        #expect(director.frame == frame)
+        #expect(director.transition.sample(at: at(22)).count == 4)
+
+        director.setMotion(StageMotion(style: .cut), at: at(30))
+        #expect(director.playExit(at: at(31)) == 0)
+    }
 }

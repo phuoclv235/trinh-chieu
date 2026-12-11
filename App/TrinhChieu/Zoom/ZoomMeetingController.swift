@@ -262,6 +262,21 @@ import os
         publishStage()
     }
 
+    /// Sân khấu sắp rời LED (`F5`): các khung tản ra, mờ hẳn. Trả số giây cần chờ trước khi gỡ khỏi LED.
+    func playStageExit() -> Double {
+        guard currentRoom != nil else { return 0 }
+        let seconds = director.playExit(at: stage.now())
+        publishStage()
+        return seconds
+    }
+
+    /// Đã gỡ Sân khấu khỏi LED: các khung về đứng yên (cho ô Zoom thu nhỏ, Bảng Sân khấu).
+    func settleStage() {
+        guard currentRoom != nil else { return }
+        director.settle(at: stage.now())
+        publishStage()
+    }
+
     /// Chụp cách xếp hiện tại thành Bố cục sân khấu có tên.
     func stagePreset(named name: String) -> StagePreset {
         var preset = director.state.preset(name: name)
