@@ -826,6 +826,7 @@ struct MediaCard: View {
                     isOn: Binding(get: { environment.isLooping(info) }, set: { _ in environment.toggleLoop(info) })
                 )
                 .disabled(isMissing)
+                thumbnailMenu.disabled(isMissing)
             }
             Menu {
                 ForEach(playlists) { playlist in
@@ -882,6 +883,42 @@ struct MediaCard: View {
     }
 }
 
+/// Menu "Ảnh đại diện" của thẻ video: lấy khung đang chiếu, lấy khung ở một mốc, chọn ảnh từ tệp, dùng lại mặc định.
+extension MediaCard {
+    @ViewBuilder var thumbnailMenu: some View {
+        Menu {
+            if let position = environment.liveMediaPosition(of: info.id) {
+                Button {
+                    environment.setMediaThumbnail(info, frameAt: position)
+                } label: {
+                    Text(verbatim: "Lấy khung đang chiếu (\(MediaThumbnailMarks.clock(position)))")
+                }
+            }
+            ForEach(MediaThumbnailMarks.marks(duration: info.duration), id: \.self) { mark in
+                Button {
+                    environment.setMediaThumbnail(info, frameAt: mark)
+                } label: {
+                    Text(verbatim: "Lấy khung ở \(MediaThumbnailMarks.clock(mark))")
+                }
+            }
+            Button {
+                environment.chooseMediaThumbnailImage(info)
+            } label: {
+                Text(verbatim: "Chọn ảnh từ tệp…")
+            }
+            Divider()
+            Button {
+                environment.resetMediaThumbnail(info)
+            } label: {
+                Text(verbatim: "Dùng lại ảnh mặc định (giây thứ 3)")
+            }
+            .disabled(!environment.mediaThumbnails.isCustom(info.id))
+        } label: {
+            Text(verbatim: "Ảnh đại diện")
+        }
+    }
+}
+
 /// Hình thu nhỏ 16:9 của một media; chưa có ảnh thì nền tối với biểu tượng loại.
 struct MediaThumbnailView: View {
     let info: MediaAssetInfo
@@ -902,6 +939,15 @@ struct MediaThumbnailView: View {
                     .font(.system(size: 18, weight: .light))
                     .foregroundStyle(Palette.text3)
                     .accessibilityHidden(true)
+            }
+            if thumbs.settingCustom.contains(info.id) {
+                ProgressView().controlSize(.small)
+            }
+        }
+        .overlay(alignment: .bottomLeading) {
+            if thumbs.customFailed.contains(info.id) {
+                Pill(text: "Không lấy được ảnh", foreground: Palette.text2, background: Palette.bgRaised)
+                    .padding(6)
             }
         }
         .aspectRatio(16 / 9, contentMode: .fit)

@@ -142,6 +142,45 @@ struct MediaPanelTests {
         #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("d.jpg").path))
     }
 
+    @Test("Ảnh đại diện riêng được dùng trước ảnh đệm; ảnh riêng hỏng thì quay về ảnh tự tạo")
+    func customThumbnail() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let png = folder.appendingPathComponent("logo.png")
+        try Self.transparentPNG().write(to: png)
+        let chosen = folder.appendingPathComponent("rieng.png")
+        try FileManager.default.copyItem(at: png, to: chosen)
+
+        let withCustom = await MediaThumbnails.load(
+            .init(
+                id: MediaID("eeeeeeeeeeee"), kind: .image, file: png, cache: folder.appendingPathComponent("e.jpg"),
+                custom: chosen))
+        #expect(withCustom?.isCustom == true)
+        #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("e.jpg").path))
+
+        let brokenCustom = folder.appendingPathComponent("hong.jpg")
+        try Data("hỏng".utf8).write(to: brokenCustom)
+        let fallback = await MediaThumbnails.load(
+            .init(
+                id: MediaID("ffffffffffff"), kind: .image, file: png, cache: folder.appendingPathComponent("f.jpg"),
+                custom: brokenCustom))
+        #expect(fallback != nil)
+        #expect(fallback?.isCustom == false)
+    }
+
+    @Test("Mốc gợi ý của menu Ảnh đại diện và cách ghi giờ")
+    func thumbnailMarks() {
+        #expect(MediaThumbnailMarks.marks(duration: 100) == [25, 50, 75])
+        #expect(MediaThumbnailMarks.marks(duration: 1).isEmpty)
+        #expect(MediaThumbnailMarks.marks(duration: nil).isEmpty)
+        #expect(MediaThumbnailMarks.marks(duration: .infinity).isEmpty)
+        #expect(MediaThumbnailMarks.clock(0) == "0:00")
+        #expect(MediaThumbnailMarks.clock(83.9) == "1:23")
+        #expect(MediaThumbnailMarks.clock(3_725) == "1:02:05")
+        #expect(MediaThumbnailMarks.clock(-4) == "0:00")
+    }
+
     private func info(_ id: String, _ kind: MediaKind, _ name: String) -> MediaAssetInfo {
         MediaAssetInfo(
             id: MediaID(id), kind: kind, originalName: name, fileExtension: "x",

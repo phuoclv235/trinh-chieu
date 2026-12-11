@@ -69,26 +69,56 @@ public enum MediaProbe {
         return updated
     }
 
-    /// `.cache/thumbs/<mã>.jpg` trong thư mục thư viện.
+    /// Ảnh đại diện mặc định của video lấy khung ở giây này (Phuoc 2026-12-11: "lấy frame lúc 3s"): giây đầu thường
+    /// là màn đen hay chữ mờ dần.
+    public static let defaultVideoThumbnailSeconds = 3.0
+
+    /// `.cache/thumbs/<mã>.3s.jpg` trong thư mục thư viện: ảnh đệm tạo lại được. Tên có `.3s` để ảnh đệm cũ (khung
+    /// giây thứ 1) tự bị bỏ qua, không cần xoá.
     public static func thumbnailURL(libraryRoot: URL, id: MediaID) -> URL {
         libraryRoot.appendingPathComponent(".cache/thumbs", isDirectory: true)
+            .appendingPathComponent(id.rawValue + ".3s.jpg")
+    }
+
+    /// `media-thumbs/<mã>.jpg`: ảnh đại diện người dùng chọn. Nằm ngoài `.cache` vì không dựng lại được; có tệp này
+    /// thì thẻ dùng nó thay ảnh tự tạo. Thư mục chỉ có ảnh, không đổi định dạng tệp nào có sẵn.
+    public static func customThumbnailURL(libraryRoot: URL, id: MediaID) -> URL {
+        libraryRoot.appendingPathComponent("media-thumbs", isDirectory: true)
             .appendingPathComponent(id.rawValue + ".jpg")
     }
 
-    /// Tạo ảnh thu nhỏ JPEG cạnh dài tối đa 320 px. Video lấy khung ở giây thứ 1 (hoặc 1/10 thời lượng nếu ngắn
-    /// hơn). Trả `false` khi không tạo được (âm thanh, tệp hỏng, video không giải mã được).
+    /// Thời điểm (giây) lấy khung làm ảnh đại diện mặc định: giây thứ 3; video ngắn hơn 3 giây lấy khung giữa;
+    /// chưa biết thời lượng thì vẫn thử giây thứ 3 (bộ tạo ảnh tự lùi về khung cuối nếu video ngắn hơn).
+    public static func videoThumbnailTime(duration: Double?) -> Double {
+        guard let duration, duration.isFinite, duration > 0 else { return defaultVideoThumbnailSeconds }
+        return duration >= defaultVideoThumbnailSeconds ? defaultVideoThumbnailSeconds : duration / 2
+    }
+
+    /// Đưa một thời điểm người dùng chọn về trong video: âm hay không hợp lệ thành 0, quá cuối thành khung giữa của
+    /// đoạn cuối (lấy đúng khung cuối hay bị đen ở vài bộ mã hoá).
+    public static func clampedThumbnailTime(_ seconds: Double, duration: Double?) -> Double {
+        guard seconds.isFinite, seconds > 0 else { return 0 }
+        guard let duration, duration.isFinite, duration > 0 else { return seconds }
+        return min(seconds, max(0, duration - 0.1))
+    }
+
+    /// Tạo ảnh thu nhỏ JPEG cạnh dài tối đa 320 px. Video lấy khung ở `seconds` (mặc định:
+    /// ``videoThumbnailTime(duration:)``). Trả `false` khi không tạo được (âm thanh, tệp hỏng, video không giải mã
+    /// được).
     @discardableResult
-    public static func makeThumbnail(for url: URL, kind: MediaKind, to destination: URL) async -> Bool {
+    public static func makeThumbnail(
+        for url: URL, kind: MediaKind, to destination: URL, at seconds: Double? = nil
+    ) async -> Bool {
         let image: CGImage?
         switch kind {
         case .image:
             image = imageThumbnail(url)
         case .video:
-            image = await videoThumbnail(url)
+            image = await videoThumbnail(url, at: seconds)
         case .audio:
             image = nil
         }
-        guard let image else { return false }
+        guard let image, !Task.isCancelled else { return false }
         return writeJPEG(image, to: destination)
     }
 
@@ -108,6 +138,13 @@ public enum MediaProbe {
         let hasAlpha = (properties[kCGImagePropertyHasAlpha] as? Bool) ?? false
         let codec = CGImageSourceGetType(source).map { $0 as String }
         return MediaProbeResult(pixelSize: pixelSize, codec: codec, hasAlpha: hasAlpha, playable: true)
+    }
+
+    /// Ảnh đại diện từ một tệp ảnh người dùng chọn: thu nhỏ rồi ghi JPEG. `false` khi ảnh không đọc được.
+    @discardableResult
+    public static func makeThumbnail(fromImage url: URL, to destination: URL) -> Bool {
+        guard let image = imageThumbnail(url) else { return false }
+        return writeJPEG(image, to: destination)
     }
 
     static func imageThumbnail(_ url: URL) -> CGImage? {
@@ -148,18 +185,29 @@ public enum MediaProbe {
         return result
     }
 
-    static func videoThumbnail(_ url: URL) async -> CGImage? {
+    /// Một bộ tạo ảnh riêng trên một `AVURLAsset` riêng: không đụng bộ phát của clip đang chiếu.
+    static func videoThumbnail(_ url: URL, at requested: Double? = nil) async -> CGImage? {
         let asset = AVURLAsset(url: url)
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         let edge = CGFloat(thumbnailMaxPixelSize)
         generator.maximumSize = CGSize(width: edge, height: edge)
-        var seconds = 1.0
-        if let duration = try? await asset.load(.duration), duration.isNumeric, duration.seconds > 0 {
-            seconds = min(1.0, duration.seconds / 10)
+        // Lệch tối đa một phần tư giây: đủ gần khung muốn lấy mà không phải giải mã cả nhóm khung dài.
+        let tolerance = CMTime(seconds: 0.25, preferredTimescale: 600)
+        generator.requestedTimeToleranceBefore = tolerance
+        generator.requestedTimeToleranceAfter = tolerance
+        var duration: Double?
+        if let loaded = try? await asset.load(.duration), loaded.isNumeric, loaded.seconds > 0 {
+            duration = loaded.seconds
         }
-        let time = CMTime(seconds: seconds, preferredTimescale: 600)
-        return try? await generator.image(at: time).image
+        let seconds =
+            requested.map { clampedThumbnailTime($0, duration: duration) } ?? videoThumbnailTime(duration: duration)
+        if let image = try? await generator.image(at: CMTime(seconds: seconds, preferredTimescale: 600)).image {
+            return image
+        }
+        // Thời lượng ghi sai trong tệp: thử khung đầu trước khi chịu không có ảnh.
+        guard seconds > 0, !Task.isCancelled else { return nil }
+        return try? await generator.image(at: .zero).image
     }
 
     /// Định dạng có kênh trong suốt: cờ `ContainsAlphaChannel` (HEVC có alpha) hoặc độ sâu 32 bit (ProRes 4444).
