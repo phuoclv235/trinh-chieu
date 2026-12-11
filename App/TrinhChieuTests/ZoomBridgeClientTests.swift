@@ -29,6 +29,27 @@ struct ZoomBridgeClientTests {
         #expect(fake.commands.first?.name == "Oneway Studio")
     }
 
+    @Test("Tài khoản Zoom (TZ.17): có ZAK thì gửi kèm lệnh join; Zoom từ chối thì đánh dấu, không có thì vào như khách")
+    func joinsWithZAK() async throws {
+        let fake = FakeBridge()
+        let client = ZoomBridgeClient(
+            timing: Self.fastTiming, makeConnection: fake.connect, zak: { "zak-thu" }, token: { "jwt" })
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        #expect(fake.commands.last { $0.cmd == "join" }?.zak == "zak-thu")
+        #expect(client.joinedWithZAK)
+        fake.emit(Data(#"{"ev":"zak","state":"rejected","code":63}"#.utf8))
+        try await until { client.zakRejected }
+        #expect(!client.joinedWithZAK)
+
+        let guest = FakeBridge()
+        let plain = guest.makeClient()
+        plain.join(meeting: "1", passcode: "")
+        try await until { plain.status == .receiving }
+        #expect(guest.commands.last { $0.cmd == "join" }?.zak == nil)
+        #expect(!plain.joinedWithZAK)
+    }
+
     @Test("Gửi hình (TZ.14): lệnh send trước join, trạng thái theo tin send, khung qua XPC, mở lại thì gửi lại lệnh")
     func sendsVideo() async throws {
         let fake = FakeBridge()

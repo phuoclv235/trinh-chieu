@@ -223,7 +223,10 @@ struct SettingsTransferCommands: Commands {
     /// trí cửa sổ).
     private func currentEntries() async -> [SettingsEntry] {
         var entries: [SettingsEntry] = []
-        let names = Set(await KeychainSecrets.storedNames()).union(Self.knownKeyTitles.keys).sorted()
+        // Mã làm mới đăng nhập Zoom (TZ.17) gắn với máy này: Zoom đổi mã sau mỗi lần dùng, hai máy dùng chung sẽ làm hỏng
+        // nhau. Không đưa vào tệp cấu hình; máy mới đăng nhập lại một lần.
+        let names = Set(await KeychainSecrets.storedNames()).union(Self.knownKeyTitles.keys)
+            .subtracting([ZoomAccount.refreshKey]).sorted()
         for name in names {
             guard let value = await KeychainSecrets.value(name) else { continue }
             entries.append(

@@ -222,6 +222,8 @@ struct ZoomRoomsPopover: View {
                 .lineLimit(1)
         }
         .padding(14)
+        Hairline()
+        ZoomAccountRow(account: meeting.account, meeting: meeting).padding(14)
         if showsKitPanel(meeting) {
             Hairline()
             ZoomBridgeKitPanel(compact: true).padding(14)
@@ -280,6 +282,64 @@ struct ZoomRoomsPopover: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: label).font(Typography.small).foregroundStyle(Palette.text2)
             content()
+        }
+    }
+}
+
+/// Dòng Tài khoản Zoom trong lớp nổi Phòng Zoom (TZ.17): đăng nhập một lần để Oneway Studio tự vào phòng như người
+/// trong tài khoản (qua phòng chờ, tự có quyền nhận hình theo cài đặt phòng), không cần chủ phòng bấm.
+struct ZoomAccountRow: View {
+    let account: ZoomAccount
+    let meeting: ZoomMeetingController
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Lamp(style: account.phase == .signedIn ? .steady(Palette.ok) : .idle)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: "Tài khoản Zoom").font(Typography.caption).foregroundStyle(Palette.text)
+                    Text(verbatim: summary).font(Typography.small).foregroundStyle(Palette.text3)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                actions
+            }
+            if let notice = account.notice {
+                Text(verbatim: notice).font(Typography.small).foregroundStyle(Palette.late)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var summary: String {
+        switch account.phase {
+        case .signingIn:
+            return "Đang chờ bạn đăng nhập trong trình duyệt…"
+        case .signedOut:
+            return "Chưa đăng nhập: Oneway Studio vào như khách, có thể phải chờ chủ phòng cho vào."
+        case .signedIn:
+            let who = account.profile?.label ?? "Đã đăng nhập"
+            if meeting.accountRejected { return "\(who) · Zoom từ chối, lần này vào như khách" }
+            if meeting.joinedAsAccount { return "\(who) · đã vào bằng tài khoản" }
+            return "\(who) · tự vào thẳng phòng"
+        }
+    }
+
+    @ViewBuilder private var actions: some View {
+        switch account.phase {
+        case .signingIn:
+            HStack(spacing: 6) {
+                Button("Mở lại trang") { account.signIn() }.buttonStyle(ControlButtonStyle(small: true))
+                Button("Huỷ") { account.cancelSignIn() }.buttonStyle(ControlButtonStyle(small: true))
+            }
+        case .signedOut:
+            Button("Đăng nhập Zoom") { account.signIn() }
+                .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+                .help(Text(verbatim: "Mở trang đăng nhập Zoom trong trình duyệt. Chỉ cần làm một lần trên máy này."))
+        case .signedIn:
+            Button("Đăng xuất") { account.signOut() }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .help(Text(verbatim: "Quên tài khoản Zoom trên máy này. Lần sau Oneway Studio vào như khách."))
         }
     }
 }
