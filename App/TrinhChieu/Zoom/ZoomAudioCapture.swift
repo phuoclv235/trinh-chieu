@@ -138,7 +138,7 @@ final class ZoomAudioCapture: @unchecked Sendable {
                 return
             }
         }
-        let format = node.outputFormat(forBus: 0)
+        let format = InputNodeFormat.matchDevice(node)
         guard format.sampleRate > 0, format.channelCount > 0,
             let mono = AVAudioFormat(standardFormatWithSampleRate: format.sampleRate, channels: 1),
             let target = AVAudioFormat(standardFormatWithSampleRate: Self.sampleRate, channels: 1)
@@ -163,7 +163,8 @@ final class ZoomAudioCapture: @unchecked Sendable {
         engine.prepare()
         do {
             try engine.start()
-            logger.info("Tiếng gửi lên Zoom: thu kênh \(left + 1, privacy: .public)–\(right + 1, privacy: .public)")
+            let pair = "\(left + 1)–\(right + 1) / \(channels)"
+            logger.info("Tiếng gửi lên Zoom: thu kênh \(pair, privacy: .public)")
         } catch {
             logger.error("Tiếng gửi lên Zoom: không mở được thiết bị (\(String(describing: error), privacy: .public))")
             detach()
