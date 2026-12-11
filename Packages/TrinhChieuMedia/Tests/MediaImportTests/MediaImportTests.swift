@@ -223,7 +223,7 @@ struct MediaProbeTests {
         #expect(result.codec == UTType.png.identifier)
 
         let thumbnail = MediaProbe.thumbnailURL(libraryRoot: dir.url, id: MediaID("abcdefabcdef"))
-        #expect(thumbnail.path.hasSuffix(".cache/thumbs/abcdefabcdef.jpg"))
+        #expect(thumbnail.path.hasSuffix(".cache/thumbs/abcdefabcdef.3s.jpg"))
         #expect(await MediaProbe.makeThumbnail(for: png, kind: .image, to: thumbnail))
         let info = try imageInfo(thumbnail)
         #expect(info.width == 320 && info.height == 180)
