@@ -79,6 +79,7 @@ final class DiagnosticsContext: Sendable {
         let activity = activity
         let breadcrumbs = breadcrumbs
         let context = context
+        let sampler = HangSampler(directory: directory)
         let watchdog = MainThreadWatchdog(
             // Giữ `self` mạnh: `AppDiagnostics` sống suốt phiên chạy cùng `AppEnvironment`; `shutdown()` dừng bộ canh.
             onFinding: { finding, startedAt in
@@ -88,6 +89,10 @@ final class DiagnosticsContext: Sendable {
                     activity: activity.current, recentCommands: breadcrumbs.names(), mode: context.modeName,
                     isShowing: context.isShowing, appVersion: Self.appVersion, osVersion: Self.osVersion)
                 log.record(record)
+                // Đứng vừa quá ngưỡng, còn đang diễn ra: chụp stack ngay lúc này (chạy tiến trình con, trả về ngay).
+                if finding.kind == .stall, !finding.hasEnded {
+                    sampler.capture(startedAt: startedAt)
+                }
                 if finding.kind == .stall, let duration = finding.duration {
                     let text = IncidentNotice.stallEnded(duration: duration, activity: record.activity)
                     Task { @MainActor in

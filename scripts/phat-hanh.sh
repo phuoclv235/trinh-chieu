@@ -117,6 +117,11 @@ xcodebuild -project "$repo/App/TrinhChieu.xcodeproj" -scheme TrinhChieu -configu
   -destination 'generic/platform=macOS' -archivePath "$archive" ${provisioning[@]+"${provisioning[@]}"} \
   "${settings[@]}" archive -quiet
 
+# Tệp ký hiệu (dSYM) để dịch địa chỉ trong báo cáo treo, crash ra tên hàm (vụ đứng 0.9.4 không dịch được).
+if [[ -d "$archive/dSYMs" ]]; then
+  ditto -c -k --keepParent "$archive/dSYMs" "$out/TrinhChieu-$version-dSYM.zip"
+fi
+
 echo "=== Xuất bản ký Developer ID ==="
 cat >"$work/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -205,4 +210,4 @@ XML
 xmllint --noout "$out/appcast.xml"
 
 rm -rf "$work"
-echo "Xong: $dmg, $out/appcast.xml, $out/ghi-chu.md"
+echo "Xong: $dmg, $out/appcast.xml, $out/ghi-chu.md, $out/TrinhChieu-$version-dSYM.zip"

@@ -50,8 +50,11 @@ final class ZoomAudioOutput: @unchecked Sendable {
 
     private let ring = OSAllocatedUnfairLock(initialState: Ring())
     private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomAudio")
+    /// Hàng đợi mở, đóng bộ máy tiếng (các lệnh Core Audio có thể chờ lâu; không chạy trên luồng chính).
+    private let engineQueue = DispatchQueue(label: "TrinhChieu.ZoomAudioOutput", qos: .userInitiated)
+    /// Chỉ dùng trên `engineQueue`.
+    private var engine: AVAudioEngine?
     // Chỉ dùng trên luồng chính.
-    @MainActor private var engine: AVAudioEngine?
     @MainActor private var deviceUID: String?
     /// Thiết bị riêng cho tiếng Zoom (`nil`: theo thiết bị media) và kênh đầu của cặp (từ 0).
     @MainActor private var zoomDeviceUID: String?
@@ -59,7 +62,6 @@ final class ZoomAudioOutput: @unchecked Sendable {
     static let deviceKey = "zoom.audio.device"
     static let channelKey = "zoom.audio.channel"
     @MainActor private var isOpen = false
-    @MainActor private var startTask: Task<Void, Never>?
 
     @MainActor init(defaults: UserDefaults = .standard) {
         zoomDeviceUID = defaults.string(forKey: Self.deviceKey)
@@ -111,14 +113,32 @@ final class ZoomAudioOutput: @unchecked Sendable {
         }
     }
 
+    /// Mở bộ máy tiếng ở hàng đợi riêng: dựng, chọn thiết bị và `start()` của `AVAudioEngine` gọi xuống Core Audio,
+    /// có thể chờ hàng chục giây khi thiết bị (bàn trộn USB) bận. Luồng chính chỉ gửi việc rồi đi tiếp (vụ đứng app
+    /// 39,6 giây khi live 2026-12-11).
     @MainActor private func startEngineIfNeeded() {
-        guard engine == nil else { return }
+        let target = zoomDeviceUID ?? deviceUID
+        let channel = firstChannel
+        engineQueue.async { [self] in
+            guard engine == nil else { return }
+            engine = makeEngine(target: target, firstChannel: channel)
+        }
+    }
+
+    @MainActor private func stopEngine() {
+        engineQueue.async { [self] in
+            engine?.stop()
+            engine = nil
+        }
+    }
+
+    /// Chạy trên `engineQueue`.
+    private func makeEngine(target: String?, firstChannel: Int) -> AVAudioEngine? {
         let engine = AVAudioEngine()
-        guard let format = AVAudioFormat(standardFormatWithSampleRate: Self.sampleRate, channels: 1) else { return }
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: Self.sampleRate, channels: 1) else { return nil }
         let source = Self.makeSource(format: format, ring: ring)
         engine.attach(source)
         engine.connect(source, to: engine.mainMixerNode, format: format)
-        let target = zoomDeviceUID ?? deviceUID
         if let uid = target, let device = Self.deviceID(forUID: uid), let unit = engine.outputNode.audioUnit {
             var id = device
             let status = AudioUnitSetProperty(
@@ -128,23 +148,22 @@ final class ZoomAudioOutput: @unchecked Sendable {
                 logger.error("Không chọn được thiết bị ra cho tiếng Zoom: \(status, privacy: .public)")
             }
         }
-        applyChannelMap(engine)
+        applyChannelMap(engine, target: target, firstChannel: firstChannel)
         engine.prepare()
         do {
             try engine.start()
-            self.engine = engine
             logger.info("Tiếng Zoom: bắt đầu phát")
+            return engine
         } catch {
             logger.error("Không mở được bộ máy tiếng Zoom: \(String(describing: error), privacy: .public)")
+            return nil
         }
     }
 
     /// Đưa cặp kênh trái, phải của bộ trộn vào kênh `firstChannel`, `firstChannel + 1` của thiết bị; kênh khác im.
-    /// Thiết bị ít kênh hơn lựa chọn (đã rút, đổi thiết bị) thì về kênh 1–2.
-    @MainActor private func applyChannelMap(_ engine: AVAudioEngine) {
-        let device =
-            (zoomDeviceUID ?? deviceUID).flatMap(Self.deviceID(forUID:))
-            ?? AudioDevices.defaultOutputID()
+    /// Thiết bị ít kênh hơn lựa chọn (đã rút, đổi thiết bị) thì về kênh 1–2. Chạy trên `engineQueue`.
+    private func applyChannelMap(_ engine: AVAudioEngine, target: String?, firstChannel: Int) {
+        let device = target.flatMap(Self.deviceID(forUID:)) ?? AudioDevices.defaultOutputID()
         let count = device.map(AudioDevices.outputChannelCount) ?? 2
         guard count > 2 else { return }
         let first = firstChannel + 1 < count ? firstChannel : 0
@@ -155,11 +174,6 @@ final class ZoomAudioOutput: @unchecked Sendable {
         logger.info(
             "Tiếng Zoom: kênh \(first + 1, privacy: .public)–\(first + 2, privacy: .public) / \(count, privacy: .public)"
         )
-    }
-
-    @MainActor private func stopEngine() {
-        engine?.stop()
-        engine = nil
     }
 
     // MARK: Nhận (hàng đợi XPC)
