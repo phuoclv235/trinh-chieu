@@ -1,6 +1,6 @@
 # Checklist dự án: yêu cầu của Phuoc, lộ trình, việc đang chờ
 
-Cập nhật: 2026-12-10. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
+Cập nhật: 2026-12-11. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
 
 **Quy tắc cập nhật:** mỗi PR làm xong, mở mới hoặc đổi thứ tự một task phải sửa tệp này trong cùng PR. Mỗi yêu cầu mới của Phuoc được chép **nguyên văn kèm ngày** vào mục 1 ngay trong lượt nhận. Phần lập luận và đặc tả vẫn ở `plans/giai-doan-0-1/`, `plans/giai-doan-1b/`, `docs/doi-chieu-tinh-nang.md`; khi lệch nhau về thứ tự hoặc trạng thái thì tệp này đúng.
 
@@ -140,6 +140,8 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-10 | "Hướng dẫn kết nối màn hình & âm thanh vào thế nào luôn. Và có thể cài app trên Mac Mini khác để chạy đc không" | `docs/huong-dan-lap-dat.md` (màn hình, âm thanh Wing, cài sang Mac mini khác bằng .dmg + Xuất/Nhập cấu hình). Phiên dịch chọn Wing kênh 3 ở Cài đặt › Phiên dịch › Nguồn tiếng (PR 189, cần bản 0.9.1 trở lên); .dmg 0.9.0 thiếu các sửa Zoom sau đó và không kèm Cầu nối Zoom |
 | 2026-12-10 | "Hướng dẫn kết nối màn hình & âm thanh vào thế nào luôn. Và có thể cài app trên Mac Mini khác để chạy đc không" | `docs/huong-dan-lap-dat.md` (màn hình, âm thanh Wing, cài sang Mac mini khác bằng .dmg + Xuất/Nhập cấu hình). Phiên dịch chọn Wing kênh 3 ở Cài đặt › Phiên dịch › Nguồn tiếng (PR 189, cần bản 0.9.1 trở lên); .dmg 0.9.0 thiếu các sửa Zoom sau đó và không kèm Cầu nối Zoom. Sau PR 192: cách nối chính là một sợi USB (tiếng Zoom về USB vào 5–6, gửi lên Zoom từ bus "Gửi Zoom" USB ra 1–2), app Zoom + dây 3,5 mm làm dự phòng |
 | 2026-12-10 | "deploy" (trước khi đi ngủ; Phuoc: "tôi đi ngủ, bạn thì không, tiếp tục làm cho xong để app hoạt động tốt và ổn định vào sáng mai") | Phát hành qua CI [v0.9.1](https://github.com/phuoclv235/trinh-chieu/releases/tag/v0.9.1) (`dea4a32`: Chuyển động Bảng Sân khấu, gửi hình lên Zoom, Nguồn tiếng phiên dịch, màn hình nhắc theo bố cục, sửa sau buổi thử Zoom) và [v0.9.2](https://github.com/phuoclv235/trinh-chieu/releases/tag/v0.9.2) (`d86589c`: thêm #196 nhật ký sự cố, #197 rút cắm loa chạy tiếp). Sau khi Phuoc merge #192: [v0.9.3](https://github.com/phuoclv235/trinh-chieu/releases/tag/v0.9.3) (`3a23786`: tiếng Zoom hai chiều qua Cầu nối, sửa tự thoát ở lưới Media; máy khác phải dựng lại Kit bằng `scripts/dung-zoom-bridge-kit.sh`). MacBook (máy chiếu 11/12) đã cài 0.9.2 bản release (Phuoc chọn thẻ), bản cũ ở `~/TrinhChieuDo/app-cu-20261211`; sáng 11/12 đã cài 0.9.3 (build 282), 0.9.2 giữ ở `~/TrinhChieuDo/app-cu-0.9.2`. Lỗi: app treo cả giao diện khi chờ hộp thoại Keychain lần đầu (đọc Keychain trên luồng chính), đã báo coordinator mở task |
+| 2026-12-11 | "Chưa xử lý liền nhưng tìm hướng xử lý đủ luồng video trước" (buổi nhóm 11/12, bản 0.9.3: 12 người, 7 bật camera, Sân khấu chỉ có 4 hình) | [TZ.15](giai-doan-1b/TZ.15-du-luong-hinh-zoom.md): nguyên nhân là bộ chia luồng của Hệ thống (5 ô đầu lấy hết ngân sách ở 360p, người tắt camera vẫn chiếm chỗ, luồng bị từ chối không thử lại), không phải giới hạn của Zoom. Khuyến nghị A: chia đều ngân sách trong Cầu nối Chính; B (Cầu nối Lưới 1) làm sau. **Chờ Phuoc duyệt, chưa code** |
+| 2026-12-11 | "Vậy cho layout mỗi trang 16 video đc ko" | Được: TZ.15 mục 4.6. Lưới 16 ô mỗi trang (4 × 4, mỗi ô 180p) vừa một Cầu nối, còn chỗ cho người nói và tiêu điểm 720p; quá 16 người thì lướt trang. Lưới 25 ô trở lại khi có Cầu nối Lưới 1. Chưa code |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -248,6 +250,7 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
     - [ ] TZ.14 **Bản tối thiểu 2026-12-10 (viết trên Linux, Kit chưa dựng thử):** `ZoomSendController` (đầu ra bề mặt `zoom-send` 1280×720@25 của vai broadcast) → XPC `pushFrame` → `ZBEngine` BGRA→I420 (vImage) → `sendRawData`; lệnh `send`, tin `send`. Chờ thread Mac dựng Kit và thử. Gửi hình của đầu ra phát lên Zoom qua SDK (Mac, 3 ngày), thay camera ảo. Gửi 1280×720 ở 25 khung/giây (đo lại 2026-12-09 sau khi bật HD video; 1080p chưa có)
     - [ ] TZ.13a Tiếng về: lõi âm thanh tối thiểu, tiếng từng người, chọn nguồn tiếng ra hội trường, vào phiên dịch (6 đến 7 ngày); gộp TZ.9
     - [ ] TZ.13b Tiếng đi: thu từ Wing, gửi lên Zoom qua SDK (4 ngày). Máy trình chiếu chỉ bỏ ứng dụng Zoom sau một buổi chạy thử trọn
+    - [ ] **TZ.15 Nhận đủ luồng hình: ai bật camera cũng có hình** (Phuoc 2026-12-11). [Đặc tả](giai-doan-1b/TZ.15-du-luong-hinh-zoom.md). *Chờ Phuoc duyệt phương án A.* PR 0 đối chiếu nhật ký buổi 11/12 (Mac, 15 phút); PR 1 lõi chia đều ngân sách, bỏ nhu cầu của người tắt camera (Linux, 1 ngày); PR 2 Cầu nối báo cỡ thật, tự hạ trần và lập lại kế hoạch, dòng "Đang hiện N trên M người bật camera" (Mac, 1 ngày); PR 3 Cầu nối Lưới 1 (tuỳ Phuoc)
 
 ### 4.3 Dùng thường xuyên: dòng chảy buổi nhóm (chặng 1c, từ đối chiếu tính năng)
 
@@ -339,6 +342,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 
 Không việc nào chặn chuỗi Linux.
 
+- [ ] Duyệt phương án A của [TZ.15](giai-doan-1b/TZ.15-du-luong-hinh-zoom.md) (nhận đủ luồng hình Zoom) và cho biết buổi nhóm thường có bao nhiêu người bật camera (trên 12 thì làm thêm Cầu nối Lưới 1)
 - [x] Chọn phương án sắp xếp màn Trực tiếp (T1.20): **B Tường màn hình** (Phuoc 2026-12-03), cột trái bấm phần nào phần đó cao lên, mặc định Chương trình cao hơn (Phuoc sửa lại cùng ngày)
 - [ ] Chọn cách chống crash: A + C (lưu trạng thái, tự mở lại, Màn chắn giữ khung cuối; khuyến nghị) hay B (tách tiến trình dựng hình ngay). Không chặn TR.1, TR.2
 - [x] Chọn bố trí khung Media: **A** (Phuoc 2026-12-02), kèm co giãn bề rộng các khung. Ba đề xuất thêm của mẫu (PNG trong suốt mặc định lên Lớp phủ; dải lớp thay Luồng tín hiệu khi cột phải hẹp; nền ghim tự nhả khi sang mục có nền riêng) Phuoc không phản đối: làm theo khuyến nghị, đổi được nếu Phuoc nói khác
