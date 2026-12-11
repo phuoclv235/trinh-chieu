@@ -10,6 +10,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import <Accelerate/Accelerate.h>
 #import <os/lock.h>
+#import <CoreAudio/CoreAudio.h>
 
 /// Gói tiếng gửi: 10 ms ở 48 kHz một kênh, PCM 16 bit.
 #define kMicPacket ((NSUInteger)960)
@@ -575,6 +576,46 @@
     }
 }
 
+/// Cỡ đệm vào/ra của từng thiết bị tiếng, nhìn từ trong tiến trình Cầu nối (cỡ đệm tính theo tiến trình: SDK tự đặt
+/// lớn thì ngoài không thấy). Nghi SDK rút một khung 10 ms tiếng ảo mỗi vòng thiết bị: vòng 2048 khung ở 48 kHz là
+/// 23,4 lần mỗi giây, khớp số đo 11/12. `fix`: thiết bị nào đệm trên 512 khung thì đặt về 512.
+- (void)logDeviceBuffers:(BOOL)fix {
+    AudioObjectPropertyAddress addr = {kAudioHardwarePropertyDevices, kAudioObjectPropertyScopeGlobal,
+        kAudioObjectPropertyElementMain};
+    UInt32 size = 0;
+    if (AudioObjectGetPropertyDataSize(kAudioObjectSystemObject, &addr, 0, NULL, &size) != noErr || size == 0) return;
+    NSMutableData *ids = [NSMutableData dataWithLength:size];
+    if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &addr, 0, NULL, &size, ids.mutableBytes) != noErr) return;
+    NSMutableArray<NSString *> *parts = [NSMutableArray new];
+    for (NSUInteger i = 0; i < size / sizeof(AudioObjectID); i++) {
+        AudioObjectID device = ((AudioObjectID *)ids.bytes)[i];
+        CFStringRef name = NULL;
+        UInt32 n = sizeof name;
+        AudioObjectPropertyAddress a = {kAudioObjectPropertyName, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+        AudioObjectGetPropertyData(device, &a, 0, NULL, &n, &name);
+        UInt32 frames = 0, running = 0;
+        n = sizeof frames;
+        a.mSelector = kAudioDevicePropertyBufferFrameSize;
+        AudioObjectGetPropertyData(device, &a, 0, NULL, &n, &frames);
+        n = sizeof running;
+        a.mSelector = kAudioDevicePropertyDeviceIsRunning;
+        AudioObjectGetPropertyData(device, &a, 0, NULL, &n, &running);
+        NSString *text = [NSString stringWithFormat:@"%@ %u%@", (__bridge NSString *)name ?: @"?", frames, running ? @"*" : @""];
+        if (fix && frames > 512) {
+            UInt32 wanted = 512;
+            a.mSelector = kAudioDevicePropertyBufferFrameSize;
+            OSStatus status = AudioObjectSetPropertyData(device, &a, 0, NULL, sizeof wanted, &wanted);
+            UInt32 now = 0;
+            n = sizeof now;
+            AudioObjectGetPropertyData(device, &a, 0, NULL, &n, &now);
+            text = [text stringByAppendingFormat:@"→%u(mã %d)", now, (int)status];
+        }
+        [parts addObject:text];
+        if (name) CFRelease(name);
+    }
+    NSLog(@"Cầu nối Zoom: đệm thiết bị (khung, * là đang chạy trong Cầu nối): %@", [parts componentsJoinedByString:@" | "]);
+}
+
 /// Dò cách gửi (đo 11/12 trên Mac mini: SDK chỉ nhận đúng 1/4 lượng tiếng 48 kHz một kênh, bất kể cỡ gói, chế độ
 /// tiếng và micro thật). Trên `_micQueueThread`, mỗi nhịp; mỗi cách đo 12 giây rồi ghi tỉ lệ SDK nhận:
 /// 0: 48k một kênh · 1: 48k hai kênh · 2: 16k một kênh · 3: 48k một kênh, tạm ngưng gửi hình · 4: 48k một kênh, giữ
@@ -600,11 +641,14 @@
     int phase = _soundPhase;
     double ratio = (double)sentDelta / (double)pushedDelta;
     _probeRatio[phase] = ratio;
-    static NSString *const names[] = {@"48k một kênh", @"48k hai kênh", @"16k một kênh", @"48k một kênh, ngưng hình",
+    static NSString *const names[] = {@"48k một kênh", @"sau khi đặt đệm thiết bị 512 khung", @"16k một kênh", @"48k một kênh, ngưng hình",
         @"48k một kênh, không hãm tiến trình", @"32k một kênh"};
     NSLog(@"Cầu nối Zoom: dò tiếng %d (%@): SDK nhận %.0f%%", phase, names[phase], ratio * 100);
     _soundPhase = ++phase;
-    BOOL pause = phase == 3;
+    // Bản đo đệm thiết bị: sau bước nền thì đặt đệm về 512 khung và đo lại; bỏ các bước dò định dạng (đã đo, không khác).
+    if (phase == 1) [self logDeviceBuffers:YES];
+    if (phase == 2) phase = _soundPhase = 6;
+    BOOL pause = NO;
     os_unfair_lock_lock(&_sendLock);
     _pauseVideo = pause;
     os_unfair_lock_unlock(&_sendLock);
@@ -614,7 +658,7 @@
                               reason:@"Gửi tiếng và hình lên Zoom"];
     }
     if (phase < 6) {
-        _micMode = phase == 1 ? 1 : phase == 2 ? 2 : phase == 5 ? 5 : 0;
+        _micMode = 0;
         return;
     }
     int best = 0;
@@ -724,6 +768,7 @@ static const NSUInteger kMicPrime = kMicPacket * 4;
         if (now - start - logged * 60.0 >= 60.0) {
             logged++;
             [strong logMicStats];
+            [strong logDeviceBuffers:NO];
         }
     });
     dispatch_resume(_micTimer);
