@@ -270,6 +270,8 @@ struct StageTrack: Sendable, Hashable {
     var brightnessSeconds = 0.0
     /// Cỡ đi theo đường cong có nảy nhẹ (``StageTiming/bounces``).
     var scaleBounces = false
+    /// Đường trôi vượt đích rất nhẹ rồi về (khung phóng lên tiêu điểm khi ``StageTiming/bounces``).
+    var moveBounces = false
 
     /// Lúc mọi thứ của đường này đã tới đích (giây, tính từ đầu lần chuyển).
     var finish: Double {
@@ -284,7 +286,10 @@ struct StageTrack: Sendable, Hashable {
     }
 
     func pose(at time: Double) -> StagePose {
-        let move = Self.eased(time, moveStart, moveSeconds)
+        let move =
+            moveBounces
+            ? Self.bounced(time, moveStart, moveSeconds, overshoot: Self.focusOvershoot)
+            : Self.eased(time, moveStart, moveSeconds)
         let fade = Self.eased(time, fadeStart, fadeSeconds)
         let scaleProgress = scaleBounces ? Self.bounced(time, fadeStart, fadeSeconds) : fade
         let emphasis = Self.eased(time, 0, emphasisSeconds)
@@ -313,15 +318,20 @@ struct StageTrack: Sendable, Hashable {
     }
 
     /// Tiến độ có nảy nhẹ (ease-out-back): vượt đích chừng 10% quãng rồi về, chỉ dùng cho cỡ khi tụ lại.
-    static func bounced(_ time: Double, _ start: Double, _ seconds: Double) -> Double {
+    static func bounced(
+        _ time: Double, _ start: Double, _ seconds: Double, overshoot: Double = 1.70158
+    ) -> Double {
         guard time.isFinite, seconds > 0 else {
             return time >= start ? 1 : 0
         }
         let progress = min(max((time - start) / seconds, 0), 1)
-        let overshoot = 1.70158
         let rest = progress - 1
         return 1 + (overshoot + 1) * rest * rest * rest + overshoot * rest * rest
     }
+
+    /// Độ nảy của khung phóng lên tiêu điểm: vượt chừng 1,25% quãng (ô 350 điểm phóng lên 1.920 điểm thì vượt
+    /// khoảng 20 điểm), nhẹ hơn nhiều so với lúc tụ lại vì quãng đi dài.
+    static let focusOvershoot = 0.6
 
     static func ease(_ progress: Double) -> Double {
         let rest = 1 - progress
@@ -532,6 +542,8 @@ struct StageTransitionBuilder {
         }
         var track = StageTrack.fixed(target, pose: start.pose)
         track.isFocus = isFocus
+        // Phóng lên tiêu điểm (khung lớn dần) thì nảy nhẹ khi tới nơi; thu về ô cũ thì êm, không nảy.
+        track.moveBounces = isFocus && timing.bounces && target.role == .main
         track.to = target.rect
         track.moveStart = moveStart
         track.moveSeconds = moveSeconds
