@@ -163,6 +163,31 @@ struct PlanEditingTests {
         #expect(!VerseList.range(across, contains: verse(4, 3)))
         #expect(!VerseList.range(.verse("Rom", 3, 16), contains: verse(3, 16)))
     }
+
+    @Test("Bấm câu: từ câu bấm đến hết chương; ⇧ bấm chọn đoạn giữa mốc và câu bấm, theo thứ tự nào cũng được")
+    func pickedRange() {
+        #expect(
+            VerseList.pickedRange(book: "John", chapter: 3, verse: 16, lastVerse: 36, anchor: nil)
+                == .verses("John", 3, 16, 36))
+        #expect(
+            VerseList.pickedRange(book: "John", chapter: 3, verse: 36, lastVerse: 36, anchor: nil)
+                == .verse("John", 3, 36))
+        #expect(
+            VerseList.pickedRange(book: "John", chapter: 3, verse: 18, lastVerse: 36, anchor: 16)
+                == .verses("John", 3, 16, 18))
+        #expect(
+            VerseList.pickedRange(book: "John", chapter: 3, verse: 14, lastVerse: 36, anchor: 16)
+                == .verses("John", 3, 14, 16))
+        #expect(
+            VerseList.pickedRange(book: "John", chapter: 3, verse: 16, lastVerse: 36, anchor: 16)
+                == .verse("John", 3, 16))
+        let reference = ScriptureReference(ranges: [.verses("John", 3, 16, 36)])
+        guard case .reference(let parsed) = ReferenceParser().parse(reference.canonical) else {
+            Issue.record("Chuỗi chuẩn hoá phải gõ lại được: \(reference.canonical)")
+            return
+        }
+        #expect(parsed.ranges == reference.ranges)
+    }
 }
 
 @Suite("Tiến độ buổi nhóm ở cột Chương trình (T1.20)")
