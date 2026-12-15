@@ -102,6 +102,7 @@ import Foundation
         switch layer {
         case .background: return "lớp Nền"
         case .slide: return "chữ"
+        case .zoom: return "lớp Zoom"
         case .clip: return "lớp Clip"
         case .overlay: return "lớp phủ"
         case .message: return "thông báo"

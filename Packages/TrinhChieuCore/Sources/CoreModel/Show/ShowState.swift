@@ -17,11 +17,13 @@ public struct ShowState: Sendable, Equatable {
     public var looks: [OutputTarget: UUID]
     /// Phụ đề trực tiếp (TP.1). Mặc định: tắt, không nơi nào hiện.
     public var captions: CaptionState
-    /// Nguồn vào đang ghim làm lớp nền (TZ.3). Khác `nil` thì `layers[.background]` là `.input` và lệnh đổi trang
-    /// không thay lớp nền.
+    /// Nguồn vào đang ghim (TZ.3). Khác `nil` thì `layers[.zoom]` là `.input` của chính nguồn này. Từ T1.25 nguồn vào
+    /// nằm ở lớp Zoom riêng (trên chữ, dưới Clip), không còn chiếm lớp nền; ảnh chụp cũ có `.input` ở lớp nền được
+    /// chuyển khi khôi phục (``ShowSnapshot/restoredState(provider:now:)``).
     public var pinnedInput: InputRef?
-    /// Nền theo trang nằm dưới thứ đang ghim ở lớp nền (nguồn vào, TZ.3, hoặc media, T1.17): vẫn đổi theo trang như
-    /// khi không ghim, bố cục có vùng nguồn vẽ nó dưới nguồn, và lớp nền trở lại nó khi bỏ ghim. `nil` khi không ghim.
+    /// Nền theo trang nằm dưới media đang ghim ở lớp nền (T1.17): vẫn đổi theo trang như khi không ghim, và lớp nền
+    /// trở lại nó khi bỏ ghim. `nil` khi không ghim. Tên giữ từ TZ.3 (khi nguồn vào còn ghim ở lớp nền) để không đổi
+    /// khoá của ảnh chụp khôi phục.
     public var backgroundUnderInput: LayerState?
     /// Tiếng media đang bị tắt bằng lệnh (T1.15): video nền và video trong trang phát im lặng, hình không đổi. Tự về
     /// `false` khi một video mới bắt đầu phát, khi xoá lớp nền và khi xoá tất cả.
@@ -99,14 +101,13 @@ public struct ShowState: Sendable, Equatable {
         return nil
     }
 
-    /// Lớp nền đang ghim (nguồn vào hoặc media): nền theo trang nằm ở ``backgroundUnderInput``.
+    /// Lớp nền đang ghim media: nền theo trang nằm ở ``backgroundUnderInput``. Nguồn vào không còn ghim ở lớp nền
+    /// (T1.25: lớp Zoom riêng).
     public var isBackgroundPinned: Bool {
-        switch layers[.background] {
-        case .input?, .media?:
+        if case .media? = layers[.background] {
             return true
-        default:
-            return false
         }
+        return false
     }
 
     /// Số bản tối đa trong hàng chờ.

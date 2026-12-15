@@ -7,7 +7,7 @@ public enum ItemRestoreKey: Sendable, Hashable, Codable {
     case look(OutputTarget)
     /// Media ghim ở lớp Nền, Clip hoặc Lớp phủ.
     case layerMedia(LayerKind)
-    /// Nguồn vào (Zoom) đang ghim ở lớp nền.
+    /// Nguồn vào (Zoom) đang ghim ở lớp Zoom (T1.25).
     case input
     /// Phụ đề dịch hiện trên một đầu ra.
     case captions(OutputTarget)
@@ -85,12 +85,9 @@ extension ShowState {
         Dictionary(uniqueKeysWithValues: ItemRestoreKey.all.map { ($0, restoreValue($0)) })
     }
 
-    /// Media ghim ở `layer`. Lớp nền đang ghim nguồn vào thì là media nằm dưới nguồn (vẫn trở lại khi gỡ nguồn).
+    /// Media ghim ở `layer`.
     func pinnedMedia(_ layer: LayerKind) -> MediaID? {
         if case .media(let id, _)? = layers[layer] {
-            return id
-        }
-        if layer == .background, case .input? = layers[.background], case .media(let id, _)? = backgroundUnderInput {
             return id
         }
         return nil
@@ -104,14 +101,17 @@ extension SlideAction {
         case .setLook(let target, _):
             return [.look(target)]
         case .clearLayer(let layer):
+            if layer == .zoom {
+                // Xoá lớp Zoom là gỡ nguồn vào (T1.25).
+                return [.input]
+            }
             guard LayerKind.pinnable.contains(layer) else {
                 return []
             }
-            // Xoá nền cũng gỡ nguồn vào và trả tiếng media về mặc định.
-            return layer == .background ? [.layerMedia(layer), .input, .mediaMuted] : [.layerMedia(layer)]
+            // Xoá nền trả tiếng media về mặc định. Lớp Zoom riêng nên không bị gỡ (T1.25).
+            return layer == .background ? [.layerMedia(layer), .mediaMuted] : [.layerMedia(layer)]
         case .setLayerMedia(let layer, _):
-            // Ghim media vào nền thì gỡ nguồn vào.
-            return layer == .background ? [.layerMedia(layer), .input] : [.layerMedia(layer)]
+            return [.layerMedia(layer)]
         case .setInputLive:
             return [.input]
         case .setCaptionsVisible(let target, _):

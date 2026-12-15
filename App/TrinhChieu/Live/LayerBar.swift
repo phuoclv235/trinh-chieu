@@ -173,8 +173,6 @@ struct LayerItem: Equatable {
         switch state.layers[.background] {
         case .media(let id, let startedAt)?:
             background = media(id, startedAt: startedAt, layer: .background)
-        case .input?:
-            background = LayerItem(text: "Nguồn Zoom")
         case .background(let value, _)?:
             switch value.kind {
             case .none: break
@@ -185,6 +183,10 @@ struct LayerItem: Equatable {
             }
         default:
             break
+        }
+        if case .input? = state.layers[.zoom] {
+            // Lớp Zoom riêng từ T1.25 (trên chữ); ô Lớp có hàng Zoom ở PR sau, tạm ghi chung hàng Nền.
+            background = LayerItem(text: background.map { "Nguồn Zoom · " + $0.text } ?? "Nguồn Zoom")
         }
         if let playing = state.audio {
             let info = library?.media[playing.mediaID]

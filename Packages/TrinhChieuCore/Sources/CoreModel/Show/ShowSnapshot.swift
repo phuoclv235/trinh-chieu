@@ -581,33 +581,48 @@ extension ShowSnapshot {
         return auto
     }
 
-    /// Lớp nền đang ghim (nguồn vào hoặc media): giữ nền theo trang nằm dưới; media ghim không còn thì lớp nền trở lại
-    /// nền nằm dưới như khi bỏ ghim.
+    /// Nguồn vào và lớp nền đang ghim.
+    ///
+    /// - Nguồn vào nằm ở lớp Zoom (T1.25). Ảnh chụp ghi trước T1.25 để nguồn vào ở lớp nền và nền nằm dưới nó ở
+    ///   ``backgroundUnderInput``: chuyển nguồn sang lớp Zoom, nền nằm dưới trở lại lớp nền (media ghim dưới Zoom
+    ///   thành media ghim ở lớp nền). Ảnh chụp cũ không ghi lại; lần ghi kế tiếp đã theo dạng mới.
+    /// - Media ghim ở lớp nền: giữ nền theo trang nằm dưới; media ghim không còn thì lớp nền trở lại nền nằm dưới như
+    ///   khi bỏ ghim.
     @MainActor private func restorePinnedBackground(
         into state: inout ShowState, provider: any ShowContentProvider, now: Date, dropped: inout [DroppedItem]
     ) {
-        let pinned: Bool
+        func under() -> LayerState? {
+            guard let saved = backgroundUnderInput else {
+                return nil
+            }
+            let value = Self.validated(saved, provider: provider, now: now)
+            if value == nil, !dropped.contains(.layer(.background)) {
+                dropped.append(.layer(.background))
+            }
+            return value
+        }
         switch layers[.background] {
         case .input(let ref)?:
-            state.pinnedInput = pinnedInput ?? ref
-            pinned = true
+            // Dạng trước T1.25.
+            state.layers[.zoom] = .input(pinnedInput ?? ref)
+            state.layers[.background] = under()
+            state.backgroundUnderInput = nil
         case .media?:
-            pinned = true
+            if state.layers[.background] != nil {
+                state.backgroundUnderInput = under()
+            } else {
+                // Media ghim không còn: lớp nền trở lại nền nằm dưới, như khi bỏ ghim.
+                state.layers[.background] = under()
+            }
         default:
-            pinned = false
+            break
         }
-        guard pinned, let saved = backgroundUnderInput else {
-            return
-        }
-        let under = Self.validated(saved, provider: provider, now: now)
-        if under == nil, !dropped.contains(.layer(.background)) {
-            dropped.append(.layer(.background))
-        }
-        if state.layers[.background] != nil {
-            state.backgroundUnderInput = under
+        if case .input(let ref)? = state.layers[.zoom] {
+            let pinned = pinnedInput.map { $0.id == ref.id ? $0 : ref } ?? ref
+            state.pinnedInput = pinned
+            state.layers[.zoom] = .input(pinned)
         } else {
-            // Media ghim không còn: lớp nền trở lại nền nằm dưới, như khi bỏ ghim.
-            state.layers[.background] = under
+            state.pinnedInput = nil
         }
     }
 
@@ -627,9 +642,6 @@ extension ShowSnapshot {
         }
         let background = LayerState.background(slide.background, origin: slide.id)
         if state.isBackgroundPinned {
-            if case .media? = state.backgroundUnderInput {
-                return  // Media ghim nằm dưới Zoom: giữ nguyên.
-            }
             state.backgroundUnderInput = background
         } else {
             state.layers[.background] = background
