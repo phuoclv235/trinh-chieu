@@ -97,7 +97,16 @@ struct KeychainSecrets: SecretProviding {
         return value.isEmpty ? nil : value
     }
 
+    /// Gồm cả khoá ở mục cũ ``probeService``: máy cài từ bản thử (lệnh `security` hồi đầu) chỉ có khoá ở đó, Hệ thống
+    /// vẫn đọc được nên phải xuất được (Phuoc gặp 11/12: chuyển sang Mac mini thiếu khoá Zoom).
     private static func blockingStoredNames() -> [String] {
+        var seen = Set<String>()
+        return (blockingStoredNames(service: service) + blockingStoredNames(service: probeService)).filter {
+            seen.insert($0).inserted
+        }
+    }
+
+    private static func blockingStoredNames(service: String) -> [String] {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
             kSecReturnAttributes as String: true, kSecMatchLimit as String: kSecMatchLimitAll,

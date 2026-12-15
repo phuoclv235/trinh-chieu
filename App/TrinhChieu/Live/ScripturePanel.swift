@@ -1,3 +1,4 @@
+import AppKit
 import CoreModel
 import Scripture
 import SwiftUI
@@ -6,11 +7,18 @@ import SwiftUI
 ///
 /// `Enter`: xem lưới trang của đoạn. `⌘Enter`: lên màn trang đầu ngay. `⌘⇧Enter`: thêm vào chương trình. Tên sách
 /// gõ chưa rõ (ví dụ "gi" khớp nhiều sách) thì hiện các sách để chọn bằng phím mũi tên.
+///
+/// Danh sách câu (cùng cách bấm thẻ ở dải Gợi ý câu): bấm một câu là xem trước lưới trang từ câu đó đến hết chương
+/// (như `Enter`), bấm đúp là lên màn ngay (như `⌘Enter`), `⇧` bấm là chọn đoạn từ câu bấm trước đến câu này.
 struct ScripturePanel: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(InterpretationController.self) private var interpretation
     @SceneStorage("live.scriptureReference") private var text = ""
     @State private var candidateIndex = 0
+    /// Câu bấm gần nhất (mốc của `⇧` bấm).
+    @State private var anchor: VerseAnchor?
+    /// Địa chỉ vừa đặt bằng cách bấm câu: danh sách không cuộn theo, để lần bấm thứ hai của bấm đúp trúng đúng dòng.
+    @State private var pickedText: String?
     @FocusState private var fieldFocused: Bool
 
     private let parser = ReferenceParser()
@@ -140,9 +148,10 @@ struct ScripturePanel: View {
             case .ambiguousBook(let candidates, let rest)?:
                 candidateList(candidates, rest: rest)
             case .reference(let reference)?:
-                VerseList(reference: reference, translation: environment.bibleTranslation(code)) { verse in
-                    text = "\(verse.bookName) \(verse.chapter):\(verse.verse)"
-                }
+                VerseList(
+                    reference: reference, translation: environment.bibleTranslation(code),
+                    followSelection: text != pickedText
+                ) { self.pick($0, code: code) }
             }
         }
     }
@@ -214,6 +223,31 @@ struct ScripturePanel: View {
         }
     }
 
+    // MARK: - Bấm câu
+
+    /// Bấm câu trong danh sách: đặt địa chỉ vào ô và gửi lệnh như `Enter` (xem trước) hoặc `⌘Enter` (lên màn).
+    /// Cùng đường lệnh với phím `Enter`: dựng trang do lõi làm, không đọc tệp hay chờ gì trên luồng chính.
+    private func pick(_ pick: VerseList.Pick, code: String?) {
+        let line = pick.line
+        let here = VerseAnchor(book: line.book, chapter: line.chapter, verse: line.verse)
+        var anchorVerse: Int?
+        if pick.action == .extend, let anchor, anchor.book == here.book, anchor.chapter == here.chapter {
+            anchorVerse = anchor.verse
+        } else {
+            anchor = here
+        }
+        let range = VerseList.pickedRange(
+            book: line.book, chapter: line.chapter, verse: line.verse, lastVerse: pick.lastVerse, anchor: anchorVerse)
+        let reference = ScriptureReference(ranges: [range])
+        text = reference.canonical
+        pickedText = reference.canonical
+        guard let code else { return }
+        environment.send(.selectItem(.scripture(translation: code, reference: reference.canonical)))
+        if pick.action == .live {
+            environment.goToFirst()
+        }
+    }
+
     private func choose(_ book: Book, rest: String) {
         let tail = rest.trimmingCharacters(in: .whitespaces)
         text = tail.isEmpty ? book.nameVi + " " : book.nameVi + " " + tail
@@ -221,11 +255,20 @@ struct ScripturePanel: View {
     }
 }
 
-/// Câu của chương đang gõ; câu thuộc địa chỉ được tô phiến chọn. Bấm một câu để chọn câu đó.
+/// Mốc của `⇧` bấm trong danh sách câu.
+struct VerseAnchor: Equatable {
+    let book: String
+    let chapter: Int
+    let verse: Int
+}
+
+/// Câu của chương đang gõ; câu thuộc địa chỉ được tô phiến chọn. Bấm câu để xem trước, bấm đúp để lên màn.
 struct VerseList: View {
     struct Line: Identifiable {
         let verse: Int
         let chapter: Int
+        /// Mã OSIS của sách.
+        let book: String
         let bookName: String
         let text: String
         let isSelected: Bool
@@ -233,12 +276,31 @@ struct VerseList: View {
         var id: Int { verse }
     }
 
+    /// Bấm một lần (`preview`), `⇧` bấm (`extend`) hay bấm đúp (`live`).
+    enum PickAction: Equatable {
+        case preview
+        case extend
+        case live
+    }
+
+    struct Pick {
+        let line: Line
+        /// Câu cuối của chương: lưới trang chạy từ câu bấm đến đây.
+        let lastVerse: Int
+        let action: PickAction
+    }
+
+    private static let rowHelp = "Bấm để xem trước từ câu này, bấm đúp để lên màn, ⇧ bấm để chọn đoạn câu"
+
     let reference: ScriptureReference
     let translation: BibleTranslation?
-    let onPick: (Line) -> Void
+    /// Cuộn tới câu chọn đầu khi địa chỉ đổi; tắt khi địa chỉ đổi do bấm câu (dòng không chạy khỏi con trỏ).
+    var followSelection = true
+    let onPick: (Pick) -> Void
 
     var body: some View {
         let lines = Self.lines(reference: reference, translation: translation)
+        let last = lines.last?.verse ?? 0
         if lines.isEmpty {
             Text("No verses found for this reference in the chosen translation.")
                 .font(Typography.caption)
@@ -270,14 +332,31 @@ struct VerseList: View {
                                 Rectangle().fill(line.isSelected ? Palette.accent : Color.clear).frame(width: 2)
                             }
                             .contentShape(Rectangle())
-                            .onTapGesture { onPick(line) }
+                            // Một lần: xem trước ngay (không chờ xem có bấm đúp). Lần thứ hai của bấm đúp: lên màn.
+                            .onTapGesture {
+                                let extend = NSEvent.modifierFlags.contains(.shift)
+                                onPick(Pick(line: line, lastVerse: last, action: extend ? .extend : .preview))
+                            }
+                            .simultaneousGesture(
+                                TapGesture(count: 2).onEnded {
+                                    onPick(Pick(line: line, lastVerse: last, action: .live))
+                                }
+                            )
+                            .help(Text(verbatim: Self.rowHelp))
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(line.isSelected ? [.isSelected, .isButton] : .isButton)
+                            .accessibilityAction(named: Text(verbatim: "Lên màn")) {
+                                onPick(Pick(line: line, lastVerse: last, action: .live))
+                            }
                             .id(line.verse)
                         }
                     }
                     .padding(.vertical, 4)
                 }
                 .onAppear { scroll(proxy, lines) }
-                .onChange(of: reference) { _, _ in scroll(proxy, lines) }
+                .onChange(of: reference) { _, _ in
+                    if followSelection { scroll(proxy, lines) }
+                }
             }
         }
     }
@@ -296,9 +375,26 @@ struct VerseList: View {
         let bookName = BookCatalog.standard.book(osis: first.book)?.nameVi ?? first.book
         return verses.map { verse in
             Line(
-                verse: verse.verse, chapter: verse.chapter, bookName: bookName, text: verse.text,
+                verse: verse.verse, chapter: verse.chapter, book: first.book, bookName: bookName, text: verse.text,
                 isSelected: reference.ranges.contains { Self.range($0, contains: verse) })
         }
+    }
+
+    /// Đoạn câu khi bấm: không có mốc thì từ câu bấm đến hết chương (`→` đọc tiếp được); có mốc (`⇧` bấm cùng
+    /// chương) thì từ câu nhỏ đến câu lớn trong hai câu.
+    nonisolated static func pickedRange(book: String, chapter: Int, verse: Int, lastVerse: Int, anchor: Int?)
+        -> VerseRange
+    {
+        let from: Int
+        let to: Int
+        if let anchor {
+            from = min(anchor, verse)
+            to = max(anchor, verse)
+        } else {
+            from = verse
+            to = max(verse, lastVerse)
+        }
+        return from == to ? .verse(book, chapter, from) : .verses(book, chapter, from, to)
     }
 
     /// Câu có thuộc đoạn không (đoạn không có số câu là trọn chương).

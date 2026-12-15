@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dòng chảy buổi nhóm · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>
+  window.MOCK_STATES = [
+    ["", "Tất cả"], ["lock", "Khoá khi đang nhóm"], ["check", "Kiểm tra trước buổi nhóm"],
+    ["templates", "Chương trình mẫu"], ["actions", "Hành động theo trang"], ["timers", "Đồng hồ và chữ động"],
+  ];
+</script>
+<script src="ui.js"></script>
+<style>
+/*
+ * Mẫu chặng 1c (TD.1, TD.2, TD.4, TD.5, TD.8): mỗi phần là các mảnh giao diện đúng bề rộng thật
+ * (cột trái 288, cột phải 320, thanh công cụ, hộp thoại), đặt cạnh nhau theo trạng thái.
+ * Chỉ dàn trang và vài lớp riêng của mẫu này; màu, cỡ chữ, bo góc lấy từ tokens.css.
+ */
+body { background: var(--bg-window); height: auto; }
+svg:has(> use) { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.page { max-width: 1880px; margin: 0 auto; padding: var(--sp-6) var(--sp-6) 96px; display: grid; gap: var(--sp-8); }
+.page > header h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-26); font-weight: var(--fw-bold); letter-spacing: -0.025em; }
+.page > header p { margin: 6px 0 0; color: var(--text-2); max-width: 880px; }
+html[data-state] .page > header { display: none; }
+html[data-state="lock"] .sec:not(#lock), html[data-state="check"] .sec:not(#check),
+html[data-state="templates"] .sec:not(#templates), html[data-state="actions"] .sec:not(#actions),
+html[data-state="timers"] .sec:not(#timers) { display: none; }
+
+.sec { display: grid; gap: var(--sp-4); }
+.sec__head { display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap; }
+.sec__head h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-bold); }
+.sec__head .pill { align-self: center; }
+.sec__lead { margin: 0; color: var(--text-2); max-width: 980px; font-size: var(--fs-125); }
+.states { display: flex; flex-wrap: wrap; gap: var(--sp-6) var(--sp-5); align-items: flex-start; }
+.state { display: grid; gap: var(--sp-2); align-content: start; }
+.state__name { font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.state__name span { font-weight: var(--fw-regular); color: var(--text-3); }
+.frame { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-panel); overflow: hidden; position: relative; }
+.frame--left { width: var(--rail-left); }
+.frame--right { width: var(--rail-right); }
+.frame--stage { background: var(--bg-stage); padding: var(--sp-4); }
+.frame--bare { border: 0; background: none; overflow: visible; }
+.frame > .block:last-child { border-bottom: 0; }
+.notes { margin: 0; padding-left: 18px; color: var(--text-3); font-size: var(--fs-12); display: grid; gap: 4px; max-width: 980px; }
+.notes b { color: var(--text-2); font-weight: var(--fw-semibold); }
+
+/* Thanh công cụ thu nhỏ: chỉ nhóm bên phải nơi đặt công tắc khoá */
+.tb { height: var(--toolbar-h); display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3); background: var(--bg-window); border-bottom: 1px solid var(--line); width: 620px; }
+.tb__title { font-family: var(--font-display); font-weight: var(--fw-bold); font-size: var(--fs-15); margin-right: auto; display: flex; align-items: center; gap: var(--sp-2); }
+.tb__clock { font-family: var(--font-num); font-size: var(--fs-13); color: var(--text-2); }
+.lockbtn { height: var(--control-h); display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-raised); color: var(--text-2); font-size: var(--fs-125); font-weight: var(--fw-medium); }
+.lockbtn .kbd { margin-left: 2px; }
+/* Đang khoá: không dùng cam đất (cam đất là "đang lên màn"); dùng chữ sáng + gạch chân trung tính như phiến đã chọn */
+.lockbtn.is-on { color: var(--text); background: var(--bg-pressed); border-color: var(--text-3); box-shadow: inset 0 -2px 0 var(--text-2); }
+.lockbtn.is-shake { animation: shake 360ms var(--ease) 1; }
+@keyframes shake { 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
+
+/* Dòng giải thích khi bị chặn: nằm dưới thanh công cụ, không phải hộp thoại */
+.hint-line { display: flex; align-items: center; gap: var(--sp-2); height: 30px; padding: 0 var(--sp-3); border-bottom: 1px solid var(--line); background: var(--bg-raised); font-size: var(--fs-125); color: var(--text-2); width: 620px; }
+.hint-line svg { color: var(--text); }
+
+/* Dải nhắc khoá: mảnh, nằm trên lưới trang, không che trang */
+.remind { width: 620px; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: var(--sp-3); padding: 7px var(--sp-3) 7px var(--sp-4); border-bottom: 1px solid var(--line); background: var(--bg-raised); position: relative; font-size: var(--fs-125); }
+.remind__t b { font-weight: var(--fw-semibold); }
+.remind__t span { color: var(--text-3); }
+.remind__bar { position: absolute; left: 0; bottom: -1px; height: 2px; width: 62%; background: var(--text-3); }
+
+/* Hàng mục chương trình khi khoá: ẩn tay nắm, giữ thời lượng */
+.grip { color: var(--text-disabled); width: 14px; flex: none; display: grid; place-items: center; }
+.is-locked .grip { visibility: hidden; }
+.plan-head { display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3) 0 var(--sp-4); min-height: 44px; border-bottom: 1px solid var(--line); }
+.plan-head__title { font-family: var(--font-display); font-weight: var(--fw-bold); font-size: var(--fs-15); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
+.plan-head .lamp { margin-left: -2px; }
+.lock-tag { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-11); color: var(--text-2); }
+.menu .is-blocked { color: var(--text-disabled); pointer-events: none; }
+.menu .is-blocked .kbd { color: var(--text-disabled); }
+.menu__note { font-size: var(--fs-11); color: var(--text-3); padding: 2px var(--sp-2) 4px; }
+.menu__head { font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text-3); padding: 6px var(--sp-2) 2px; }
+.menu__sub { white-space: nowrap; padding-left: var(--sp-3); color: var(--text-3); font-family: var(--font-num); font-size: var(--fs-11); margin-left: auto; }
+.menu button:hover .menu__sub { color: inherit; }
+
+/* Kiểm tra trước buổi nhóm */
+.pf { width: 420px; border-radius: var(--r-pop); border: 1px solid var(--line-strong); background: var(--bg-overlay); box-shadow: var(--shadow-pop); overflow: hidden; }
+.pf__head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); }
+.pf__title { font-weight: var(--fw-bold); font-size: var(--fs-13); flex: 1 1 auto; white-space: nowrap; }
+.pf__meta { white-space: nowrap; font-size: var(--fs-11); color: var(--text-3); font-family: var(--font-num); }
+.pf__body { display: grid; }
+.pf__group { padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.pf__group:last-child { border-bottom: 0; }
+.pf__label { display: flex; align-items: center; gap: 6px; padding: 2px var(--sp-4) 4px; font-size: var(--fs-11); font-weight: var(--fw-semibold); letter-spacing: 0.02em; }
+.pf__label.is-block { color: var(--danger); }
+.pf__label.is-fix { color: var(--late); }
+.pf__label.is-info { color: var(--text-3); }
+.pf__row { display: grid; grid-template-columns: 16px 1fr auto; gap: var(--sp-2); align-items: start; padding: 5px var(--sp-3) 5px var(--sp-4); }
+.pf__row:hover { background: var(--bg-hover); }
+.pf__row > svg { margin-top: 2px; color: var(--text-3); }
+.pf__what { display: grid; gap: 1px; min-width: 0; }
+.pf__what b { font-weight: var(--fw-medium); font-size: var(--fs-125); }
+.pf__what span { font-size: var(--fs-11); color: var(--text-3); }
+.pf__sub { padding: 0 var(--sp-3) 4px 40px; display: grid; gap: 2px; }
+.pf__sub div { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); min-height: 22px; }
+.pf__sub div span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf__foot { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); font-size: var(--fs-11); color: var(--text-3); }
+.pf__progress { height: 3px; border-radius: 2px; background: var(--bg-pressed); overflow: hidden; margin: var(--sp-3) var(--sp-4) var(--sp-2); }
+.pf__progress i { display: block; height: 100%; width: 45%; background: var(--text-2); }
+.pf__ok { display: grid; justify-items: center; gap: 6px; padding: var(--sp-6) var(--sp-4); text-align: center; }
+.pf__ok svg { width: 22px; height: 22px; color: var(--ok); }
+.pf__ok b { font-size: var(--fs-13); }
+.pf__ok span { font-size: var(--fs-12); color: var(--text-3); }
+.lamp.is-danger { background: var(--danger); }
+
+/* Chương trình mẫu */
+.tpl-dialog { width: 420px; }
+.tpl-sum { display: grid; gap: 2px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-stage); font-size: var(--fs-12); color: var(--text-2); }
+.tpl-sum div { display: flex; gap: var(--sp-2); }
+.tpl-sum div span:last-child { margin-left: auto; font-family: var(--font-num); color: var(--text-3); }
+.tpl-sum .is-hold { color: var(--text-3); font-style: italic; }
+.sw-row { display: flex; align-items: flex-start; gap: var(--sp-3); }
+.sw-row > div { display: grid; gap: 2px; }
+.sw-row b { font-weight: var(--fw-medium); font-size: var(--fs-125); }
+.sw-row span { font-size: var(--fs-12); color: var(--text-3); }
+.row__title.is-editing { margin-bottom: 4px; outline: 1px solid var(--accent); outline-offset: 2px; border-radius: 2px; background: var(--bg-stage); }
+.row__title.is-editing mark { background: rgb(240 129 74 / 0.32); color: inherit; }
+
+/* Hành động theo trang */
+.grid4 { display: grid; grid-template-columns: repeat(4, 200px); gap: var(--sp-4); }
+.act-badge { position: absolute; left: 6px; top: 6px; z-index: 3; height: 18px; display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.66); color: #fff; font: var(--fw-semibold) 10.5px/1 var(--font-num); }
+.act-badge svg { width: 11px; height: 11px; }
+.ring { position: absolute; right: 6px; top: 6px; z-index: 3; width: 30px; height: 30px; }
+.ring circle { fill: none; stroke-width: 2.5; }
+.ring .bg { stroke: rgb(255 255 255 / 0.22); }
+.ring .fg { stroke: #fff; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.ring text { fill: #fff; font: var(--fw-semibold) 10.5px var(--font-num); text-anchor: middle; dominant-baseline: central; }
+.peek-acts { width: 260px; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--line-strong); background: var(--bg-overlay); box-shadow: var(--shadow-pop); display: grid; gap: 4px; font-size: var(--fs-12); }
+.peek-acts b { font-weight: var(--fw-semibold); font-size: var(--fs-11); color: var(--text-3); }
+.peek-acts div { display: flex; gap: 6px; align-items: flex-start; color: var(--text-2); }
+.peek-acts div svg { margin-top: 1px; color: var(--text-3); flex: none; }
+.peek-acts .is-bad { color: var(--late); }
+.peek-acts .is-bad svg { color: var(--late); }
+.act-row { display: flex; align-items: center; gap: var(--sp-2); min-height: 32px; padding: 4px var(--sp-2) 4px 6px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-raised); font-size: var(--fs-125); }
+.act-row + .act-row { margin-top: 6px; }
+.act-row > span:not(.grip) { flex: 1 1 auto; min-width: 0; }
+.act-row em { font-style: normal; color: var(--text); font-weight: var(--fw-medium); }
+.act-row.is-bad { border-color: rgb(232 207 85 / 0.45); }
+.act-row.is-bad small { display: block; color: var(--late); font-size: var(--fs-11); }
+.auto-status { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--sp-2); align-items: center; padding: var(--sp-2) var(--sp-3); border-radius: var(--r); background: var(--bg-stage); border: 1px solid var(--line); margin-bottom: var(--sp-2); }
+.auto-status b { font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.auto-status b span { font-family: var(--font-num); font-size: var(--fs-15); color: var(--text); grid-column: auto; }
+.auto-status span { font-size: var(--fs-12); color: var(--text-3); grid-column: 2; }
+.line-sw { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-125); min-height: 28px; }
+.line-sw > span { flex: 1 1 auto; }
+
+/* Đồng hồ */
+.timer { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--sp-2); align-items: center; padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
+.timer:first-of-type { border-top: 0; padding-top: 0; }
+.timer__name { font-size: var(--fs-12); color: var(--text-2); display: flex; align-items: center; gap: 6px; min-width: 0; }
+.timer__name span { color: var(--text-3); }
+.timer__val { font-family: var(--font-num); font-size: 26px; font-weight: var(--fw-semibold); letter-spacing: -0.01em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.timer__val.is-idle { color: var(--text-disabled); }
+.timer__val.is-warn { color: var(--late); }
+.timer__val.is-over { color: var(--danger); }
+.timer__tools { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 4px; }
+.quick { display: flex; flex-wrap: wrap; gap: 4px; margin-top: var(--sp-2); }
+.quick .chip { height: 22px; font-family: var(--font-num); font-weight: var(--fw-medium); }
+.tok-pop { width: 300px; }
+.tok { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; margin: 0 1px; border-radius: 10px; background: var(--bg-pressed); border: 1px solid var(--line-strong); color: var(--text); font-size: 0.8em; font-weight: var(--fw-medium); vertical-align: 0.1em; }
+.textbox { width: 420px; padding: var(--sp-4); border-radius: var(--r); background: var(--bg-stage); border: 1px solid var(--accent); font-size: 22px; font-family: var(--font-display); font-weight: var(--fw-semibold); line-height: 1.5; }
+.textbox .caret { display: inline-block; width: 1.5px; height: 1.1em; background: var(--accent); vertical-align: -0.15em; }
+
+.decide { display: grid; gap: var(--sp-3); max-width: 1180px; }
+.decide table { border-collapse: collapse; font-size: var(--fs-125); }
+.decide th, .decide td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.decide th { font-size: var(--fs-12); color: var(--text-3); font-weight: var(--fw-semibold); }
+.decide td:first-child { color: var(--text-3); font-family: var(--font-num); }
+.decide td b { font-weight: var(--fw-semibold); }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>Dòng chảy buổi nhóm (chặng 1c)</h1>
+    <p>Một lần duyệt cho năm giao diện: Khoá khi đang nhóm (TD.2), Kiểm tra trước buổi nhóm (TD.8), Chương trình mẫu (TD.1), Hành động theo trang (TD.4), Đồng hồ và chữ động (TD.5). Mỗi mảnh đúng bề rộng thật trong màn Trực tiếp hoặc Soạn thảo. Phần lõi của cả năm đã có; duyệt xong là code giao diện ngay. Cuối trang là các điểm cần bạn quyết, mỗi điểm có khuyến nghị.</p>
+  </header>
+
+  <!-- ===================== TD.2 ===================== -->
+  <section class="sec" id="lock">
+    <div class="sec__head"><h2>Khoá khi đang nhóm</h2><span class="pill pill--neutral">TD.2</span><span class="kbd">⌘L</span></div>
+    <p class="sec__lead">Một công tắc trên thanh công cụ, cạnh Tập dượt và Đóng băng. Khi khoá, mọi thao tác chiếu vẫn như thường; chỉ chặn xoá, kéo, sửa mục của chương trình đang chạy và đổi sang chương trình khác. Thêm bài hát bất chợt vẫn được.</p>
+    <div class="states">
+      <div class="state">
+        <div class="state__name">Thanh công cụ <span>· chưa khoá</span></div>
+        <div class="frame frame--bare">
+          <div class="tb">
+            <div class="tb__title">Chúa Nhật 20/12/2026</div>
+            <span class="tb__clock">08:58</span>
+            <button class="state-btn" type="button"><svg width="14" height="14"><use href="#i-rehearsal"/></svg>Tập dượt</button>
+            <button class="state-btn" type="button"><svg width="14" height="14"><use href="#i-snowflake"/></svg>Đóng băng</button>
+            <button class="lockbtn" type="button" title="Khoá khi đang nhóm (⌘L)"><svg width="14" height="14"><use href="#i-unlock"/></svg>Khoá</button>
+          </div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Thanh công cụ <span>· đang khoá</span></div>
+        <div class="frame frame--bare">
+          <div class="tb">
+            <div class="tb__title">Chúa Nhật 20/12/2026</div>
+            <span class="tb__clock">09:04</span>
+            <button class="state-btn" type="button"><svg width="14" height="14"><use href="#i-rehearsal"/></svg>Tập dượt</button>
+            <button class="state-btn" type="button"><svg width="14" height="14"><use href="#i-snowflake"/></svg>Đóng băng</button>
+            <button class="lockbtn is-on" type="button" title="Đang khoá. Bấm ⌘L để mở khoá"><svg width="14" height="14"><use href="#i-lock"/></svg>Đang khoá</button>
+          </div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Tới giờ nhóm mà chưa khoá <span>· tự ẩn sau 20 giây, không tự khoá</span></div>
+        <div class="frame frame--bare">
+          <div class="remind">
+            <svg width="14" height="14"><use href="#i-clock"/></svg>
+            <div class="remind__t"><b>Đã tới giờ nhóm 09:00.</b> <span>Khoá chương trình để không lỡ tay xoá, kéo mục?</span></div>
+            <button class="btn btn--sm" type="button"><svg width="12" height="12"><use href="#i-lock"/></svg>Khoá</button>
+            <button class="btn btn--sm btn--quiet" type="button">Bỏ qua</button>
+            <i class="remind__bar"></i>
+          </div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Thao tác bị chặn <span>· nút khoá rung nhẹ, một dòng giải thích, không hộp thoại</span></div>
+        <div class="frame frame--bare">
+          <div class="tb" style="border-bottom:0">
+            <div class="tb__title">Chúa Nhật 20/12/2026</div>
+            <button class="lockbtn is-on is-shake" type="button" title="Đang khoá. Bấm ⌘L để mở khoá"><svg width="14" height="14"><use href="#i-lock"/></svg>Đang khoá</button>
+          </div>
+          <div class="hint-line"><svg width="13" height="13"><use href="#i-lock"/></svg>Đang khoá khi đang nhóm. Bấm <span class="kbd">⌘L</span> để mở khoá.</div>
+        </div>
+      </div>
+    </div>
+    <div class="states">
+      <div class="state">
+        <div class="state__name">Chương trình đang khoá <span>· tay nắm kéo ẩn, menu mục bị chặn mờ đi</span></div>
+        <div class="frame frame--left is-locked">
+          <div class="plan-head"><span class="plan-head__title">Chúa Nhật 20/12/2026</span><span class="lock-tag" title="Đang khoá khi đang nhóm"><svg width="12" height="12"><use href="#i-lock"/></svg>Khoá</span></div>
+          <div class="list">
+            <div class="row row--heading">Ca ngợi và thờ phượng</div>
+            <div class="row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span class="row__icon"><svg width="14" height="14"><use href="#i-song"/></svg></span><span class="row__main"><span class="row__title">Chúa Là Tình Yêu</span><span class="row__sub">Thánh ca 12</span></span><span class="row__trail">4:00</span></div>
+            <div class="row is-selected"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span class="row__icon"><svg width="14" height="14"><use href="#i-song"/></svg></span><span class="row__main"><span class="row__title">Ân Điển Diệu Kỳ</span><span class="row__sub">Thánh ca 255</span></span><span class="row__trail">5:00</span></div>
+            <div class="row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span class="row__icon"><svg width="14" height="14"><use href="#i-book"/></svg></span><span class="row__main"><span class="row__title">Giăng 3:16–18</span><span class="row__sub">Truyền Thống 1925</span></span><span class="row__trail">3:00</span></div>
+            <div class="row row--heading">Giảng luận</div>
+            <div class="row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span class="row__icon"><svg width="14" height="14"><use href="#i-person"/></svg></span><span class="row__main"><span class="row__title">Sống Trong Ân Điển</span><span class="row__sub">Mục sư Quản nhiệm</span></span><span class="row__trail">35:00</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Chuột phải một mục khi khoá</div>
+        <div class="menu" style="width:260px">
+          <button type="button"><svg width="14" height="14"><use href="#i-eye"/></svg>Xem trước</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-pencil"/></svg>Sửa lời trong Cửa sổ Soạn thảo</button>
+          <hr>
+          <button type="button" class="is-blocked"><svg width="14" height="14"><use href="#i-clock"/></svg>Đổi thời lượng…</button>
+          <button type="button" class="is-blocked"><svg width="14" height="14"><use href="#i-trash"/></svg>Xoá khỏi chương trình<span class="kbd">⌫</span></button>
+          <div class="menu__note">Đang khoá khi đang nhóm. Bấm ⌘L để mở khoá.</div>
+          <hr>
+          <button type="button"><svg width="14" height="14"><use href="#i-plus"/></svg>Thêm bài hát sau mục này…</button>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>Màu:</b> đang khoá dùng chữ sáng và gạch chân trung tính, không dùng cam đất (cam đất chỉ nghĩa "đang lên màn"), không dùng đỏ (khoá là trạng thái an toàn, không phải lỗi).</li>
+      <li><b>Không nhớ qua lần mở app:</b> mở lại là chưa khoá, theo đặc tả. Lời nhắc chỉ hiện từ giờ bắt đầu tới 10 phút sau, mỗi chương trình một lần.</li>
+    </ul>
+  </section>
+
+  <!-- ===================== TD.8 ===================== -->
+  <section class="sec" id="check">
+    <div class="sec__head"><h2>Kiểm tra trước buổi nhóm</h2><span class="pill pill--neutral">TD.8</span><span class="kbd">⌥⌘P</span></div>
+    <p class="sec__lead">Nút ở đầu khung Chương trình. Tự kiểm phần Nội dung mỗi khi nạp chương trình và đặt đèn cạnh tên; bấm nút thì kiểm cả phần Máy (màn, âm thanh, phông, giải mã thử). Không bao giờ chặn chiếu, không tự sửa: mỗi dòng có một việc để bạn bấm.</p>
+    <div class="states">
+      <div class="state">
+        <div class="state__name">Đèn cạnh tên chương trình <span>· theo mức nặng nhất</span></div>
+        <div class="frame frame--left">
+          <div class="plan-head"><span class="lamp is-ok" style="animation:none"></span><span class="plan-head__title">Chúa Nhật 13/12</span><button class="btn btn--sm" type="button" title="Kiểm tra trước buổi nhóm (⌥⌘P)"><svg width="12" height="12"><use href="#i-check"/></svg>Kiểm tra</button></div>
+          <div class="plan-head"><span class="lamp is-late"></span><span class="plan-head__title">Tiệc Thánh 20/12</span><button class="btn btn--sm" type="button" title="Kiểm tra trước buổi nhóm (⌥⌘P)"><svg width="12" height="12"><use href="#i-check"/></svg>Kiểm tra</button></div>
+          <div class="plan-head" style="border-bottom:0"><span class="lamp is-danger"></span><span class="plan-head__title">Giáng Sinh 24/12</span><button class="btn btn--sm" type="button" title="Kiểm tra trước buổi nhóm (⌥⌘P)"><svg width="12" height="12"><use href="#i-check"/></svg>Kiểm tra</button></div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Đang kiểm</div>
+        <div class="pf">
+          <div class="pf__head"><span class="pf__title">Kiểm tra trước buổi nhóm</span><span class="pf__meta">14/31 mục</span></div>
+          <div class="pf__progress"><i></i></div>
+          <div class="pf__foot" style="border-top:0">Đang giải mã thử “Vòng trước giờ nhóm.mp4”<button class="btn btn--sm btn--quiet" type="button" style="margin-left:auto">Dừng</button></div>
+        </div>
+        <div class="state__name" style="margin-top:var(--sp-4)">Sẵn sàng</div>
+        <div class="pf">
+          <div class="pf__head"><span class="pf__title">Kiểm tra trước buổi nhóm</span><span class="pf__meta">kiểm lúc 21:04 · 6 giây</span></div>
+          <div class="pf__ok"><svg><use href="#i-check"/></svg><b>Sẵn sàng cho buổi nhóm</b><span>31 mục, 3 màn đầu ra, Wing USB, phiên dịch: không có gì cần xem.</span></div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Có điểm cần xem <span>· gộp theo loại, nặng nhất lên đầu</span></div>
+        <div class="pf">
+          <div class="pf__head"><span class="pf__title">Kiểm tra trước buổi nhóm</span><span class="pf__meta">kiểm lúc 21:06 · 8 giây</span><button class="ibtn ibtn--sm" type="button" title="Kiểm lại"><svg width="13" height="13"><use href="#i-undo"/></svg></button></div>
+          <div class="pf__body">
+            <div class="pf__group">
+              <div class="pf__label is-block"><span class="lamp is-danger"></span>CHẶN · sẽ hỏng trên màn</div>
+              <div class="pf__row"><svg width="14" height="14"><use href="#i-film"/></svg><span class="pf__what"><b>2 mục thiếu tệp media</b><span>Ổ NAS chưa gắn hoặc tệp đã dời</span></span><svg width="12" height="12" style="color:var(--text-3)"><use href="#i-chevron-down"/></svg></div>
+              <div class="pf__sub">
+                <div><span>Clip Báp-têm 2026.mp4 · mục 6</span><button class="btn btn--sm" type="button">Tới mục</button></div>
+                <div><span>Nền Giáng Sinh tuyết.mov · mục 1</span><button class="btn btn--sm" type="button">Chọn lại tệp…</button></div>
+              </div>
+              <div class="pf__row"><svg width="14" height="14"><use href="#i-display"/></svg><span class="pf__what"><b>Màn LED chưa gắn</b><span>Đầu ra chính không thấy màn “HDMI 2”</span></span><button class="btn btn--sm" type="button">Mở Cài đặt đầu ra</button></div>
+            </div>
+            <div class="pf__group">
+              <div class="pf__label is-fix"><span class="lamp is-late"></span>NÊN SỬA · có thể xấu</div>
+              <div class="pf__row"><svg width="14" height="14"><use href="#i-text"/></svg><span class="pf__what"><b>Phông “Be Vietnam Pro” chưa cài</b><span>3 bài sẽ dùng SF Pro thay thế</span></span><button class="btn btn--sm" type="button">Tới mục</button></div>
+              <div class="pf__row"><svg width="14" height="14"><use href="#i-song"/></svg><span class="pf__what"><b>Chữ tràn ô ở cỡ nhỏ nhất</b><span>Hát Lên Mừng Chúa · trang 4</span></span><button class="btn btn--sm" type="button">Mở trang</button></div>
+            </div>
+            <div class="pf__group">
+              <div class="pf__label is-info"><span class="lamp"></span>BIẾT THÔI</div>
+              <div class="pf__row"><svg width="14" height="14"><use href="#i-clock"/></svg><span class="pf__what"><b>Dự kiến quá giờ kết thúc 12 phút</b><span>Tổng 1:42, giờ kết thúc 10:30</span></span><span></span></div>
+            </div>
+          </div>
+          <div class="pf__foot"><svg width="12" height="12"><use href="#i-warning"/></svg>Đang chiếu nên chỉ kiểm Nội dung; phần Máy sẽ kiểm khi màn trống.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TD.1 ===================== -->
+  <section class="sec" id="templates">
+    <div class="sec__head"><h2>Chương trình mẫu</h2><span class="pill pill--neutral">TD.1</span></div>
+    <p class="sec__lead">Nút + ở khung Chương trình mở danh sách mẫu. Chọn mẫu là có chương trình mới mang tên và ngày Chúa Nhật gần nhất, tên đang ở chế độ sửa để gõ đè. "Lưu thành mẫu…" nằm trong menu của chương trình.</p>
+    <div class="states">
+      <div class="state">
+        <div class="state__name">Bấm + ở khung Chương trình</div>
+        <div class="menu" style="width:350px">
+          <button type="button"><svg width="14" height="14"><use href="#i-plus"/></svg>Chương trình trống<span class="kbd">⌥⌘N</span></button>
+          <hr>
+          <div class="menu__head">Mẫu dựng sẵn</div>
+          <button type="button"><svg width="14" height="14"><use href="#i-calendar"/></svg>Chúa Nhật thường<span class="menu__sub">9 phần · 1:23</span></button>
+          <button type="button"><svg width="14" height="14"><use href="#i-calendar"/></svg>Tiệc Thánh<span class="menu__sub">10 phần · 1:38</span></button>
+          <button type="button"><svg width="14" height="14"><use href="#i-calendar"/></svg>Giáng Sinh<span class="menu__sub">7 phần · 1:27</span></button>
+          <hr>
+          <div class="menu__head">Mẫu của bạn</div>
+          <button type="button"><svg width="14" height="14"><use href="#i-star"/></svg>Chúa Nhật có Báp-têm<span class="menu__sub">11 phần · 1:45</span></button>
+          <button type="button"><svg width="14" height="14"><use href="#i-star"/></svg>Nhóm thanh niên tối thứ Bảy<span class="menu__sub">6 phần · 1:10</span></button>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Chuột phải mẫu của bạn <span>· mẫu dựng sẵn không xoá được</span></div>
+        <div class="menu" style="width:240px">
+          <button type="button"><svg width="14" height="14"><use href="#i-plus"/></svg>Tạo chương trình từ mẫu này</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-pencil"/></svg>Đổi tên…</button>
+          <hr>
+          <button type="button" class="is-danger"><svg width="14" height="14"><use href="#i-trash"/></svg>Xoá vào thùng rác</button>
+        </div>
+        <div class="state__name" style="margin-top:var(--sp-4)">Vừa tạo từ mẫu <span>· tên chọn sẵn để gõ đè</span></div>
+        <div class="frame frame--left">
+          <div class="list">
+            <div class="row is-selected"><span class="row__icon"><svg width="14" height="14"><use href="#i-calendar"/></svg></span><span class="row__main"><span class="row__title is-editing"><mark>Chúa Nhật thường 20/12/2026</mark></span><span class="row__sub">9 phần · 1:23 · bắt đầu 09:00</span></span></div>
+            <div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-calendar"/></svg></span><span class="row__main"><span class="row__title">Chúa Nhật 13/12/2026</span><span class="row__sub">12 mục · 1:31</span></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Lưu thành mẫu…</div>
+        <div class="dialog tpl-dialog">
+          <h3 class="dialog__title">Lưu “Chúa Nhật 13/12/2026” thành mẫu</h3>
+          <label class="field"><span class="field__label">Tên mẫu</span><input class="input" value="Chúa Nhật có Báp-têm"></label>
+          <div class="sw-row"><label class="switch"><input type="checkbox"><span></span></label><div><b>Giữ cả bài hát và Kinh Thánh</b><span>Tắt: bài hát, Kinh Thánh, media thành chỗ trống cùng thời lượng để mỗi tuần điền mới.</span></div></div>
+          <div class="tpl-sum">
+            <div><span>Chào mừng</span><span>3:00</span></div>
+            <div class="is-hold"><span>Bài hát · chỗ trống</span><span>4:00</span></div>
+            <div class="is-hold"><span>Bài hát · chỗ trống</span><span>5:00</span></div>
+            <div><span>Cầu nguyện</span><span>5:00</span></div>
+            <div class="is-hold"><span>Kinh Thánh · chỗ trống</span><span>3:00</span></div>
+            <div><span>… 7 phần nữa</span><span>1:45</span></div>
+          </div>
+          <div class="dialog__actions"><button class="btn" type="button">Huỷ</button><button class="btn btn--primary" type="button">Lưu mẫu</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TD.4 ===================== -->
+  <section class="sec" id="actions">
+    <div class="sec__head"><h2>Hành động theo trang</h2><span class="pill pill--neutral">TD.4</span></div>
+    <p class="sec__lead">Một trang mang theo việc cần làm khi nó lên màn: đổi Cảnh đầu ra, đổi nền, phát nhạc, chạy đồng hồ, tự sang trang sau N giây. An toàn trước tiện lợi: giữ ⌥ khi bấm thẻ là chiếu trần (không chạy hành động), một công tắc tổng tắt tất cả, bấm tay hoặc F1 là huỷ tự sang trang.</p>
+    <div class="states">
+      <div class="state">
+        <div class="state__name">Lưới trang ở Trực tiếp <span>· dấu số hành động; vòng đếm trên thẻ đang hẹn giờ</span></div>
+        <div class="frame frame--stage">
+          <div class="grid4" id="act-grid"></div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Di chuột lên dấu <span>· đọc bằng lời</span></div>
+        <div class="peek-acts">
+          <b>KHI TRANG NÀY LÊN MÀN</b>
+          <div><svg width="12" height="12"><use href="#i-look"/></svg>Đổi Cảnh đầu ra của Màn LED thành “Thông báo”</div>
+          <div><svg width="12" height="12"><use href="#i-speaker"/></svg>Phát nhạc “Nhạc chờ nhẹ” (lặp)</div>
+          <div class="is-bad"><svg width="12" height="12"><use href="#i-warning"/></svg>Đổi nền thành “Nền mùa Vọng.mp4”: tệp không còn, sẽ bỏ qua</div>
+          <div><svg width="12" height="12"><use href="#i-clock"/></svg>Tự sang trang sau 8 giây</div>
+        </div>
+      </div>
+    </div>
+    <div class="states">
+      <div class="state">
+        <div class="state__name">Cột phải Trực tiếp: khối Tự chạy <span>· đang hẹn giờ</span></div>
+        <div class="frame frame--right">
+          <div class="block">
+            <div class="block__label">Tự chạy <span>Thông báo · trang 2/3</span></div>
+            <div class="auto-status"><svg width="14" height="14"><use href="#i-loop"/></svg><b>Sang trang sau <span>4</span> giây</b><span>Trang 3 về lại trang 1</span></div>
+            <button class="btn btn--block" type="button"><svg width="13" height="13"><use href="#i-pause"/></svg>Tạm dừng tự chạy<span class="kbd">⌘.</span></button>
+            <div class="line-sw" style="margin-top:var(--sp-2)"><span>Chạy hành động theo trang</span><label class="switch"><input type="checkbox" checked><span></span></label></div>
+            <div class="field__hint">Giữ <span class="kbd">⌥</span> khi bấm thẻ để chiếu trần.</div>
+          </div>
+        </div>
+        <div class="state__name" style="margin-top:var(--sp-4)">Công tắc tổng tắt</div>
+        <div class="frame frame--right">
+          <div class="block">
+            <div class="block__label">Tự chạy</div>
+            <div class="line-sw"><span>Chạy hành động theo trang</span><label class="switch"><input type="checkbox"><span></span></label></div>
+            <div class="field__hint">Đang tắt: bấm trang chỉ lên chữ. Dấu trên thẻ mờ đi.</div>
+          </div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Soạn thảo: mục Hành động của trang</div>
+        <div class="frame frame--right">
+          <div class="block">
+            <div class="block__label">Hành động <span>3 / 16</span></div>
+            <div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span>Đổi Cảnh đầu ra của <em>Màn LED</em> thành <em>Thông báo</em></span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá hành động"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+            <div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span>Phát nhạc <em>Nhạc chờ nhẹ</em>, lặp</span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá hành động"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+            <div class="act-row is-bad"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span>Đổi nền thành <em>Nền mùa Vọng.mp4</em><small>Tệp không còn trong thư viện: sẽ bỏ qua</small></span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá hành động"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+            <div class="line-sw" style="margin-top:var(--sp-3)"><span>Tự sang trang sau</span><span class="input-unit" style="width:92px"><input class="input input--num" value="8"><span>giây</span></span></div>
+            <button class="btn btn--sm btn--quiet" type="button" style="margin-top:var(--sp-2)"><svg width="12" height="12"><use href="#i-plus"/></svg>Thêm hành động</button>
+          </div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Thêm hành động</div>
+        <div class="menu" style="width:290px">
+          <button type="button"><svg width="14" height="14"><use href="#i-look"/></svg>Đổi Cảnh đầu ra…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-photo"/></svg>Đổi nền…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-layers"/></svg>Đưa lớp phủ lên…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-speaker"/></svg>Phát nhạc…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-fade"/></svg>Mờ dần rồi dừng nhạc</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-clock"/></svg>Chạy, dừng hoặc đặt Đồng hồ…</button>
+          <hr>
+          <button type="button"><svg width="14" height="14"><use href="#i-list"/></svg>Chạy Thao tác nhanh…</button>
+          <div class="menu__note">Không có lệnh sang trang trong danh sách này, để không tạo vòng lặp. Tự sang trang đặt riêng ở dưới.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TD.5 ===================== -->
+  <section class="sec" id="timers">
+    <div class="sec__head"><h2>Đồng hồ và chữ động</h2><span class="pill pill--neutral">TD.5</span></div>
+    <p class="sec__lead">Khối Đồng hồ ở cột phải Trực tiếp có bốn khe, mỗi khe một tên (Giảng, Làm chứng…). Giá trị sống chèn vào ô chữ bằng "Chèn giá trị", hiện như viên thuốc, xoá bằng một lần Backspace. Đồng hồ trên đầu ra đứng khi Đóng băng; trên màn điều khiển vẫn chạy.</p>
+    <div class="states">
+      <div class="state">
+        <div class="state__name">Cột phải Trực tiếp: khối Đồng hồ</div>
+        <div class="frame frame--right">
+          <div class="block">
+            <div class="block__label">Đồng hồ <span>bấm tên để đổi tên</span></div>
+            <div class="timer"><span class="timer__name"><span class="lamp is-ok"></span>1 · Giảng <span>đếm ngược 35:00</span></span><span class="timer__val">24:59</span><span class="timer__tools"><button class="ibtn ibtn--sm" type="button" title="Dừng"><svg width="12" height="12"><use href="#i-pause"/></svg></button><button class="ibtn ibtn--sm" type="button" title="Đặt lại"><svg width="12" height="12"><use href="#i-undo"/></svg></button></span></div>
+            <div class="timer"><span class="timer__name"><span class="lamp is-late"></span>2 · Làm chứng <span>còn dưới 2 phút</span></span><span class="timer__val is-warn">01:12</span><span class="timer__tools"><button class="ibtn ibtn--sm" type="button" title="Dừng"><svg width="12" height="12"><use href="#i-pause"/></svg></button><button class="ibtn ibtn--sm" type="button" title="Đặt lại"><svg width="12" height="12"><use href="#i-undo"/></svg></button></span></div>
+            <div class="timer"><span class="timer__name"><span class="lamp is-danger"></span>3 · Thông báo <span>quá giờ</span></span><span class="timer__val is-over">-01:20</span><span class="timer__tools"><button class="ibtn ibtn--sm" type="button" title="Dừng"><svg width="12" height="12"><use href="#i-pause"/></svg></button><button class="ibtn ibtn--sm" type="button" title="Đặt lại"><svg width="12" height="12"><use href="#i-undo"/></svg></button></span></div>
+            <div class="timer"><span class="timer__name"><span class="lamp is-idle"></span>4 <span>chưa đặt</span></span><span class="timer__val is-idle">--:--</span><span class="timer__tools"><button class="ibtn ibtn--sm" type="button" title="Chạy"><svg width="12" height="12"><use href="#i-play"/></svg></button></span></div>
+            <div class="quick" aria-label="Đặt nhanh Đồng hồ 4"><span class="chip">5′</span><span class="chip">10′</span><span class="chip">15′</span><span class="chip">30′</span><span class="chip">45′</span><span class="chip">Tới giờ…</span><span class="chip">Đếm lên</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Soạn thảo: Chèn giá trị <span>· nút trong thanh công cụ ô chữ</span></div>
+        <div class="menu tok-pop">
+          <button type="button">Giờ hiện tại<span class="menu__sub">09:27</span></button>
+          <button type="button">Ngày<span class="menu__sub">CN, 20/12</span></button>
+          <button type="button">Đếm ngược tới giờ nhóm<span class="menu__sub">04:12</span></button>
+          <hr>
+          <button type="button">Đồng hồ 1 · Giảng<span class="menu__sub">24:59</span></button>
+          <button type="button">Đồng hồ 2 · Làm chứng<span class="menu__sub">01:12</span></button>
+          <hr>
+          <button type="button">Video còn lại<span class="menu__sub">01:07</span></button>
+          <button type="button">Nhạc còn lại<span class="menu__sub">02:40</span></button>
+          <button type="button">Mục đang chiếu, mục kế tiếp<span class="menu__sub">Thánh ca 12</span></button>
+          <button type="button">Địa chỉ câu đang chiếu<span class="menu__sub">Giăng 3:16</span></button>
+          <button type="button">Trang trên tổng số<span class="menu__sub">3/7</span></button>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Ô chữ sau khi chèn</div>
+        <div class="textbox">Buổi nhóm bắt đầu sau <span class="tok">Đếm ngược tới giờ nhóm</span><span class="caret"></span></div>
+        <div class="state__name" style="margin-top:var(--sp-3)">Trên đầu ra</div>
+        <div style="width:420px"><div class="slide-render slide-render--announce" style="aspect-ratio:16/9;border-radius:var(--r);container-type:inline-size;display:grid;place-items:center"><div class="slide-render__text">Buổi nhóm bắt đầu sau 04:12</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== Quyết định ===================== -->
+  <section class="sec decide" id="decide">
+    <div class="sec__head"><h2>Điểm cần bạn quyết</h2></div>
+    <table>
+      <thead><tr><th>#</th><th>Câu hỏi</th><th>Khuyến nghị</th><th>Ưu</th><th>Khuyết</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Khi khoá có chặn cả <b>thêm mục</b> không?</td><td><b>Không chặn</b> (như đặc tả)</td><td>Bài hát bất chợt, câu Kinh Thánh Mục sư đọc thêm vẫn đưa vào được ngay</td><td>Người trực có thể lỡ tay thả thêm mục; nhưng thêm là vô hại, xoá mới nguy hiểm</td></tr>
+        <tr><td>2</td><td>Đồng hồ có <b>bốn khe</b> hay hai?</td><td><b>Bốn khe</b>, khe chưa đặt chỉ một dòng</td><td>Đủ cho Giảng, Làm chứng, Thông báo, Ca đoàn; khớp thẻ <code>timer:1…4</code> đã có ở lõi</td><td>Khối cao hơn khoảng 60 điểm; bù lại khe trống thu gọn</td></tr>
+        <tr><td>3</td><td>Kiểm tra trước buổi nhóm có <b>tự chạy phần Máy</b> mỗi lần nạp chương trình?</td><td><b>Chỉ Nội dung tự chạy</b>, Máy khi bấm</td><td>Không giải mã video sau lưng khi đang chiếu, không gây rớt khung</td><td>Rút cáp LED sau khi nạp thì phải bấm kiểm mới thấy</td></tr>
+        <tr><td>4</td><td>Phím tắt mới</td><td><span class="kbd">⌘L</span> khoá, <span class="kbd">⌥⌘P</span> kiểm tra, <span class="kbd">⌘.</span> tạm dừng tự chạy</td><td>Không trùng phím đang dùng (⌥Space đã là phím lớp Âm thanh, ⌥⌘L là trình soạn Cảnh, ⌃Space là phím đổi bộ gõ tiếng Việt); ⌘. là phím "dừng" quen thuộc của macOS</td><td>Hai phím mới cần nhớ; cả ba cũng có trong Bảng lệnh ⌘K và nút bấm nên không bắt buộc nhớ</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+<script src="data.js"></script>
+<script>
+(function () {
+  // Bốn thẻ trang thông báo: trang 1 có hai hành động, trang 2 đang lên màn và đang hẹn giờ, trang 3 có tự sang trang
+  const cards = [
+    { n: 1, label: "Chào mừng", acts: 3, text: "Chào mừng quý vị\nđến với buổi nhóm" },
+    { n: 2, label: "Thông báo tuần này", acts: 1, live: true, ring: 4, text: "Tiệc Thánh\nChúa Nhật 27/12" },
+    { n: 3, label: "Lịch Giáng Sinh", acts: 1, text: "Đêm Giáng Sinh\n19:00 · 24/12" },
+    { n: 4, label: "Dâng hiến", acts: 0, text: "Dâng hiến" },
+  ];
+  const ring = (s, total) => {
+    const r = 12, c = 2 * Math.PI * r, f = c * (s / total);
+    return `<svg class="ring" viewBox="0 0 30 30" aria-label="Sang trang sau ${s} giây"><circle class="bg" cx="15" cy="15" r="${r}"/><circle class="fg" cx="15" cy="15" r="${r}" stroke-dasharray="${f} ${c}"/><text x="15" y="15">${s}</text></svg>`;
+  };
+  document.getElementById("act-grid").innerHTML = cards.map((c) =>
+    `<button type="button" class="slide-card${c.live ? " is-live" : ""}" style="--c:var(--g-intro)">` +
+    `<span class="slide-card__frame"><span class="slide-render slide-render--announce"><span class="slide-render__text">${c.text}</span></span>` +
+    (c.acts ? `<span class="act-badge" title="${c.acts} hành động khi lên màn"><svg><use href="#i-list"/></svg>${c.acts}</span>` : "") +
+    (c.ring ? ring(c.ring, 8) : "") + `</span>` +
+    `<span class="slide-card__meta"><span class="slide-card__num">${c.n}</span><span class="slide-card__label">${c.label}</span></span></button>`
+  ).join("");
+})();
+</script>
+</body>
+</html>

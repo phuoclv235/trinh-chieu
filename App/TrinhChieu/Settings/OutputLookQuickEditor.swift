@@ -93,7 +93,8 @@ struct OutputLookQuickEditor: View {
     }
 
     private func row(_ region: LookRegion, in look: OutputLook) -> some View {
-        let frame = look.pixelFrame(of: region.id) ?? PixelRect(x: 0, y: 0, width: 0, height: 0)
+        let area = environment.viewingArea(for: .program)
+        let frame = look.pixelFrame(of: region.id, area: area) ?? PixelRect(x: 0, y: 0, width: 0, height: 0)
         let editable = !look.builtIn && !region.locked
         return HStack(spacing: 8) {
             Text(verbatim: Self.title(of: region))
@@ -143,7 +144,7 @@ struct OutputLookQuickEditor: View {
     private func update(_ regionID: UUID, from frame: PixelRect, _ change: (inout PixelRect) -> Void) {
         var updated = frame
         change(&updated)
-        draft?.setPixelFrame(updated, of: regionID)
+        draft?.setPixelFrame(updated, of: regionID, area: environment.viewingArea(for: .program))
         dirty = true
     }
 

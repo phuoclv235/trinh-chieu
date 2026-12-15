@@ -159,6 +159,12 @@ const SHOTS = [
   { file: "media-roles", name: "media-ngan-chuyen", state: "menu", sizes: [MAC[0]] },
   { file: "media-roles", name: "media-ngan-keo", state: "drag", sizes: [MAC[2]] },
   { file: "media-roles", name: "media-ngan-tu-xep", state: "first", sizes: [MAC[1]] },
+  // Chặng 1c: một lần duyệt cho TD.2, TD.8, TD.1, TD.4, TD.5 (Phuoc đồng ý thứ tự 2026-12-08)
+  { file: "service-flow", name: "dong-chay-khoa", state: "lock", sizes: [MAC[2]] },
+  { file: "service-flow", name: "dong-chay-kiem-tra", state: "check", sizes: [MAC[2]] },
+  { file: "service-flow", name: "dong-chay-mau", state: "templates", sizes: [MAC[2]] },
+  { file: "service-flow", name: "dong-chay-hanh-dong", state: "actions", sizes: [MAC[2]] },
+  { file: "service-flow", name: "dong-chay-dong-ho", state: "timers", sizes: [MAC[2]] },
 ];
 const only = process.argv.slice(2);
 (async () => {

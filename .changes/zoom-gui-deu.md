@@ -1,0 +1,2 @@
+patch
+Sửa tiếng và hình gửi lên Zoom bị giật: macOS xếp tiến trình Cầu nối Zoom vào hạng chạy nền và hãm nó, nên Zoom chỉ kịp nhận khoảng 1/4 tiếng. Cầu nối nay luôn được chạy ở hạng của Hệ thống. Tiếng được xếp hàng và nhả đều 10 ms một gói; bật "Âm thanh gốc" để nhạc không bị Zoom lọc. Sửa bộ thu tiếng đôi khi tự dừng ngay lúc vào phòng làm Zoom không có tiếng. Nhật ký mỗi phút ghi số gói, hụt đệm, tràn đệm của tiếng và khung/giây của hình gửi lên Zoom.

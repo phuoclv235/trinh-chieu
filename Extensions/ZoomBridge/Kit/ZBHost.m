@@ -8,6 +8,7 @@
 
 @implementation ZBHost {
     NSXPCConnection *_connection;
+    void (^_heldPing)(void);  // chỉ đụng trên luồng chính
     ZBEngine *_engine;
 }
 
@@ -74,7 +75,14 @@
 
 - (void)pingWithReply:(void (^)(void))reply {
     // Trả lời từ luồng chính: luồng chính kẹt (SDK treo) thì không trả lời, Hệ thống biết là treo.
-    dispatch_async(dispatch_get_main_queue(), ^{ reply(); });
+    // Luôn giữ lại một lời hỏi chưa trả (trả lời hỏi trước khi lời hỏi sau tới): dịch vụ XPC chỉ được macOS cho chạy
+    // ở hạng của ứng dụng gọi trong lúc còn nợ trả lời; không nợ gì thì bị xếp hạng nền, mọi luồng ưu tiên 4, SDK
+    // Zoom chạy chậm (11/12: chỉ nhận 1/4 tiếng gửi lên, hình giật).
+    dispatch_async(dispatch_get_main_queue(), ^{
+        void (^previous)(void) = self->_heldPing;
+        self->_heldPing = [reply copy];
+        if (previous) previous();
+    });
 }
 
 - (void)forward:(NSData *)event {

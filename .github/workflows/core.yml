@@ -8,6 +8,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Mã thông báo của CI chỉ được đọc mã (repo công khai, rà soát 2026-12-08): không workflow nào cần ghi.
+permissions:
+  contents: read
+
 concurrency:
   group: core-${{ github.ref }}
   cancel-in-progress: true

@@ -36,7 +36,9 @@ struct OutputLookEditorWindow: View {
                 header
                 Divider()
                 if let look {
-                    LookCanvas(look: look, selection: $selectedRegionID) { updated in
+                    LookCanvas(
+                        look: look, area: area, hiddenLabel: hiddenLabel, selection: $selectedRegionID
+                    ) { updated in
                         commit(updated)
                     } preview: { updated in
                         self.look = updated
@@ -231,7 +233,12 @@ struct OutputLookEditorWindow: View {
                     if let id = selectedRegionID, let region = look.regions.first(where: { $0.id == id }) {
                         regionActions(region, in: look)
                     }
-                    if let id = selectedRegionID, let frame = look.pixelFrame(of: id) {
+                    if let id = selectedRegionID, let region = look.regions.first(where: { $0.id == id }),
+                        region.component.allowsBleed
+                    {
+                        bleedToggle(region, in: look)
+                    }
+                    if let id = selectedRegionID, let frame = look.pixelFrame(of: id, area: area) {
                         Divider()
                         frameFields(frame, regionID: id, in: look)
                             // Đổi vùng: dựng lại ô số, để ô đang gõ không giữ số vùng cũ rồi ghi nhầm.
@@ -252,8 +259,14 @@ struct OutputLookEditorWindow: View {
                             }
                         }
                     }
+                    Divider()
+                    blindZoneToggle(look)
                     ForEach(LookEditing.check(look).filter { $0.severity == .warning }) { issue in
                         Text(verbatim: OutputLookQuickEditor.message(for: issue.kind))
+                            .font(Typography.caption).foregroundStyle(Palette.warn)
+                    }
+                    if look.usesBlindZone && Self.showsText(look) {
+                        Text(verbatim: "Chữ có thể bị che ở phần khuất.")
                             .font(Typography.caption).foregroundStyle(Palette.warn)
                     }
                 }
@@ -393,11 +406,89 @@ struct OutputLookEditorWindow: View {
                         var updated = look
                         var rect = frame
                         field.2(&rect, value)
-                        updated.setPixelFrame(rect, of: regionID)
+                        updated.setPixelFrame(rect, of: regionID, area: area)
                         commit(updated)
                     }
                 }
             }
+        }
+    }
+
+    // MARK: - Phần khuất (TB.4)
+
+    /// Vùng xem chính của đầu ra chính theo Cài đặt: trình soạn dàn vùng trong phần này.
+    private var area: ViewingArea {
+        environment.viewingArea(for: .program)
+    }
+
+    /// Nhãn của dải phần khuất trên khung vẽ, theo số mét trong Cài đặt.
+    private var hiddenLabel: String {
+        let metres = environment.blindZone(for: .program).hiddenHeight
+        return "Phần khuất · " + Self.metres(metres)
+    }
+
+    static func metres(_ value: Double) -> String {
+        var text = String(format: "%.2f", value)
+        while text.hasSuffix("0") { text.removeLast() }
+        if text.hasSuffix(".") { text.removeLast() }
+        return text.replacingOccurrences(of: ".", with: ",") + " m"
+    }
+
+    static let bleedNote =
+        "Chỉ có tác dụng khi mép dưới vùng chạm đáy vùng xem chính. Chữ trên vùng vẫn nằm trên phần khuất."
+    static let blindZoneNote =
+        "Chỉ bật cho cảnh chiếu video toàn màn chấp nhận bị che. Bình thường mọi vùng nằm trong vùng xem chính."
+
+    /// Cảnh có trang chiếu hoặc phụ đề đang hiện.
+    static func showsText(_ look: OutputLook) -> Bool {
+        look.regions.contains { $0.visible && $0.component.carriesText }
+    }
+
+    /// "Tràn xuống phần khuất" của vùng: chỉ nền, mảng màu, ảnh, nguồn vào.
+    private func bleedToggle(_ region: LookRegion, in look: OutputLook) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle(
+                isOn: Binding(
+                    get: { region.bleeds },
+                    set: { bleeds in
+                        var updated = look
+                        if let index = updated.regions.firstIndex(where: { $0.id == region.id }) {
+                            updated.regions[index].bleed = bleeds == region.component.bleedsByDefault ? nil : bleeds
+                        }
+                        commit(updated)
+                    })
+            ) {
+                Text(verbatim: "Tràn xuống phần khuất").font(Typography.body).foregroundStyle(Palette.text)
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .disabled(look.builtIn || region.locked)
+            Text(verbatim: Self.bleedNote)
+                .font(Typography.caption).foregroundStyle(Palette.text3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// "Dùng cả phần khuất" của cảnh: cảnh chiếu video toàn màn chấp nhận bị che.
+    private func blindZoneToggle(_ look: OutputLook) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle(
+                isOn: Binding(
+                    get: { look.usesBlindZone },
+                    set: { uses in
+                        var updated = look
+                        updated.usesBlindZone = uses
+                        commit(updated)
+                    })
+            ) {
+                Text(verbatim: "Dùng cả phần khuất").font(Typography.body).foregroundStyle(Palette.text)
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .disabled(look.builtIn)
+            Text(verbatim: Self.blindZoneNote)
+                .font(Typography.caption).foregroundStyle(Palette.text3)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -479,6 +570,9 @@ struct OutputLookEditorWindow: View {
 /// kéo, `commit` khi thả tay.
 private struct LookCanvas: View {
     let look: OutputLook
+    /// Vùng xem chính của đầu ra (TB.4): vùng dàn trong phần trên, phần khuất là dải kẻ sọc ở dưới.
+    let area: ViewingArea
+    let hiddenLabel: String
     @Binding var selection: UUID?
     let commit: (OutputLook) -> Void
     let preview: (OutputLook) -> Void
@@ -494,11 +588,12 @@ private struct LookCanvas: View {
             ZStack(alignment: .topLeading) {
                 Rectangle().fill(Color.black)
                     .onTapGesture { selection = nil }
-                safeArea(size: size)
+                blindZone(size: size, scale: scale)
+                safeArea(size: size, scale: scale)
                 ForEach(look.regions.filter(\.visible)) { region in
                     regionView(region, scale: scale)
                 }
-                if let id = selection, let frame = look.pixelFrame(of: id), Self.canEdit(id, in: look) {
+                if let id = selection, let frame = look.pixelFrame(of: id, area: area), Self.canEdit(id, in: look) {
                     ForEach(ResizeHandle.all, id: \.rawValue) { handle in
                         handleView(handle, regionID: id, frame: frame, scale: scale)
                     }
@@ -524,20 +619,51 @@ private struct LookCanvas: View {
         return max(0.0001, min(size.width / canvas.width, size.height / canvas.height))
     }
 
-    private func safeArea(size: CGSize) -> some View {
+    /// Vùng an toàn 3% của vùng xem chính.
+    private func safeArea(size: CGSize, scale: Double) -> some View {
         let inset = LookEditing.safeInset
+        let height = look.editingCanvas(area: area).height * scale
         return Rectangle()
             .strokeBorder(Palette.line, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-            .frame(width: size.width * (1 - 2 * inset), height: size.height * (1 - 2 * inset))
-            .offset(x: size.width * inset, y: size.height * inset)
+            .frame(width: size.width * (1 - 2 * inset), height: height * (1 - 2 * inset))
+            .offset(x: size.width * inset, y: height * inset)
             .allowsHitTesting(false)
     }
 
+    /// Phần khuất: dải kẻ sọc mờ ở đáy khung vẽ, có nhãn số mét. Cảnh dùng cả phần khuất hoặc đầu ra không khuất
+    /// thì không vẽ.
+    @ViewBuilder private func blindZone(size: CGSize, scale: Double) -> some View {
+        let viewHeight = look.editingCanvas(area: area).height * scale
+        let height = size.height - viewHeight
+        if height > 0.5 {
+            ZStack(alignment: .bottomTrailing) {
+                HatchPattern()
+                    .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                    .clipped()
+                Rectangle().fill(Color.white.opacity(0.03))
+                Rectangle().fill(Palette.lineStrong).frame(height: 1)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                Text(verbatim: hiddenLabel)
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text2)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(Color.black.opacity(0.6))
+                    .padding(6)
+            }
+            .frame(width: size.width, height: height)
+            .offset(y: viewHeight)
+            .allowsHitTesting(false)
+        }
+    }
+
     private func regionView(_ region: LookRegion, scale: Double) -> some View {
-        let frame = (look.pixelFrame(of: region.id) ?? PixelRect(x: 0, y: 0, width: 0, height: 0))
+        // Kéo, ô số theo khung an toàn (trong vùng xem chính); vùng tràn vẽ thân kéo xuống phần khuất.
+        let frame = (look.pixelFrame(of: region.id, area: area) ?? PixelRect(x: 0, y: 0, width: 0, height: 0))
+        let shown = look.placement(of: region, area: area).frame
         let selected = region.id == selection
         let shape = RoundedRectangle(
-            cornerRadius: region.filters.cornerRadius * min(frame.width, frame.height) * scale)
+            cornerRadius: region.filters.cornerRadius * min(shown.width, shown.height) * scale)
         return ZStack(alignment: .topLeading) {
             shape.fill(Self.color(for: region.component).opacity(0.28))
             shape.strokeBorder(
@@ -551,11 +677,11 @@ private struct LookCanvas: View {
                 .background(Color.black.opacity(0.5))
                 .padding(4)
         }
-        .frame(width: max(1, frame.width * scale), height: max(1, frame.height * scale))
+        .frame(width: max(1, shown.width * scale), height: max(1, shown.height * scale))
         // Vùng bấm phải đặt trước `offset`: đặt sau thì vùng bấm nằm ở góc trên trái (chỗ chưa dời), bấm giữa
         // Nguồn Zoom lại trúng Nền.
         .contentShape(Rectangle())
-        .offset(x: frame.x * scale, y: frame.y * scale)
+        .offset(x: shown.x * scale, y: shown.y * scale)
         .onTapGesture {
             selection = region.id
             focused = true
@@ -573,9 +699,9 @@ private struct LookCanvas: View {
                     var moved = start.frame
                     moved.x += value.translation.width / scale
                     moved.y += value.translation.height / scale
-                    let snapped = LookEditing.snapMove(moved, in: start.look, moving: region.id)
+                    let snapped = LookEditing.snapMove(moved, in: start.look, moving: region.id, area: area)
                     var updated = start.look
-                    updated.setPixelFrame(snapped.rect, of: region.id)
+                    updated.setPixelFrame(snapped.rect, of: region.id, area: area)
                     guides = snapped.guides
                     preview(updated)
                 }
@@ -605,13 +731,14 @@ private struct LookCanvas: View {
                         let keepAspect = NSEvent.modifierFlags.contains(.shift)
                         let resized = LookEditing.resized(
                             start.frame, handle: handle, dx: value.translation.width / scale,
-                            dy: value.translation.height / scale, keepAspect: keepAspect, in: start.look)
+                            dy: value.translation.height / scale, keepAspect: keepAspect, in: start.look, area: area)
                         let snapped =
                             keepAspect
                             ? (rect: resized, guides: [])
-                            : LookEditing.snapResize(resized, handle: handle, in: start.look, moving: regionID)
+                            : LookEditing.snapResize(
+                                resized, handle: handle, in: start.look, moving: regionID, area: area)
                         var updated = start.look
-                        updated.setPixelFrame(snapped.rect, of: regionID)
+                        updated.setPixelFrame(snapped.rect, of: regionID, area: area)
                         guides = snapped.guides
                         preview(updated)
                     }
@@ -657,7 +784,7 @@ private struct LookCanvas: View {
         default: return .ignored
         }
         var updated = look
-        updated.nudge(id, dx: dx, dy: dy)
+        updated.nudge(id, dx: dx, dy: dy, area: area)
         commit(updated)
         return .handled
     }
@@ -672,6 +799,22 @@ private struct LookCanvas: View {
         case .clip: return Palette.warn
         case .image, .color: return Palette.groupBridge
         }
+    }
+}
+
+/// Sọc chéo 45° của dải phần khuất.
+private struct HatchPattern: Shape {
+    var spacing: CGFloat = 10
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        var x = rect.minX - rect.height
+        while x < rect.maxX {
+            path.move(to: CGPoint(x: x, y: rect.maxY))
+            path.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
+            x += spacing
+        }
+        return path
     }
 }
 
