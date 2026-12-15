@@ -173,7 +173,7 @@ const SHOTS = [
   { file: "live-glance", name: "glance-a-tam-dung", state: "a-paused", sizes: [MAC[2]] },
   { file: "live-glance", name: "glance-b", state: "b", sizes: [MAC[2]] },
   { file: "live-glance", name: "glance-khong-mau", state: "mono", sizes: [MAC[2]] },
-  { file: "live-glance", name: "glance-bam-nhanh-vua", state: "qb-m", sizes: [MAC[2]] },
+  { file: "live-glance", name: "glance-media-lon", state: "media-lon", sizes: [MAC[2]] },
   { file: "live-glance", name: "glance-tim", state: "search", sizes: [MAC[0], MAC[2]] },
 ];
 const only = process.argv.slice(2);
