@@ -403,6 +403,34 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
     }
 
+    /// Thiết bị ra tiếng cho player mới: đang im lặng vì thiết bị đã chọn vắng thì theo hệ thống (`nil`).
+    static func outputDevice(_ uniqueID: String?, silenced: Bool) -> String? {
+        silenced ? nil : uniqueID
+    }
+
+    /// Lời báo khi item hỏng. `-12746` (gốc của `-11800`) là thiết bị ra tiếng không có mặt, không phải tệp hỏng.
+    static func failureReason(for error: (any Error)?) -> String {
+        let underlying = (error as NSError?)?.userInfo[NSUnderlyingErrorKey] as? NSError
+        if underlying?.domain == NSOSStatusErrorDomain, underlying?.code == -12746 {
+            return "Loa đã chọn không có mặt nên chưa mở được video"
+        }
+        return "Không giải mã được video"
+    }
+
+    private static let errorLogger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "VideoPlayerPool")
+
+    /// Ghi lỗi thật của AVFoundation khi item hỏng, để lần sau đọc được nguyên nhân trong nhật ký.
+    private static func logItemError(_ error: (any Error)?, playbackID: UUID) {
+        guard let error else {
+            errorLogger.error("Video \(playbackID, privacy: .public) hỏng, không có mã lỗi")
+            return
+        }
+        let ns = error as NSError
+        let underlying = (ns.userInfo[NSUnderlyingErrorKey] as? NSError).map { "\($0.domain) \($0.code)" } ?? "-"
+        let detail = "\(ns.domain) \(ns.code), gốc \(underlying): \(ns.localizedDescription)"
+        errorLogger.error("Video \(playbackID, privacy: .public) hỏng: \(detail, privacy: .public)")
+    }
+
     /// Tắt tiếng mọi player khi thiết bị phát đã chọn vắng (TR.6 PR 2); `false` thì tiếng theo `shouldMute` như cũ.
     @MainActor
     func setAudioSilenced(_ silenced: Bool) {
@@ -473,7 +501,11 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         let player = AVQueuePlayer()
         player.automaticallyWaitsToMinimizeStalling = false
         player.preventsDisplaySleepDuringVideoPlayback = false
-        player.audioOutputDeviceUniqueID = audioDevice.withLockUnchecked { $0 }
+        // Thiết bị đã chọn đang vắng (Wing rút dây): không gắn player mới vào thiết bị không có, vì AVFoundation báo
+        // hỏng item và clip không lên hình (Phuoc báo 2026-12-15). Player tắt tiếng nên theo hệ thống không lọt tiếng;
+        // cắm lại thì `setAudioOutputDevice` gắn đúng thiết bị.
+        player.audioOutputDeviceUniqueID = Self.outputDevice(
+            audioDevice.withLockUnchecked { $0 }, silenced: audioSilenced.withLockUnchecked { $0 })
         player.isMuted = true
         var looper: AVPlayerLooper?
         if video.loop {
@@ -488,9 +520,11 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             }
         }
         let status = player.observe(\.currentItem?.status, options: [.new]) { [weak self] player, _ in
-            guard player.currentItem?.status == .failed else { return }
+            guard let item = player.currentItem, item.status == .failed else { return }
+            Self.logItemError(item.error, playbackID: playbackID)
+            let reason = Self.failureReason(for: item.error)
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { self?.markFailed(playbackID, reason: "Không giải mã được video") }
+                MainActor.assumeIsolated { self?.markFailed(playbackID, reason: reason) }
             }
         }
         entries.withLockUnchecked { _ in
