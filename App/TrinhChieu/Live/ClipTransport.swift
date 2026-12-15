@@ -12,6 +12,17 @@ enum TransportLayer: String, CaseIterable, Sendable {
     case overlay
     case audio
 
+    /// Thứ tự trong menu chọn lớp, khớp hàng lớp T1.25 (trên xuống: Âm thanh, Lớp phủ, Clip, Nền).
+    /// Thứ tự `allCases` là thứ tự tự chọn khi chưa chọn lớp nào.
+    var menuOrder: Int {
+        switch self {
+        case .audio: 0
+        case .overlay: 1
+        case .clip: 2
+        case .background: 3
+        }
+    }
+
     var title: String {
         switch self {
         case .clip: "Clip"

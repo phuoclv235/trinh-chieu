@@ -81,7 +81,7 @@ private struct LayerPicker: View {
 
     var body: some View {
         Menu {
-            ForEach(infos, id: \.layer) { info in
+            ForEach(infos.sorted { $0.layer.menuOrder < $1.layer.menuOrder }, id: \.layer) { info in
                 Button {
                     environment.transportChoice = info.layer
                 } label: {
