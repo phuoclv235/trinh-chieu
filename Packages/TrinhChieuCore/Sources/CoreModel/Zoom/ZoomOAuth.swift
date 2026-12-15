@@ -1,7 +1,7 @@
 import Foundation
 
-/// Đăng nhập tài khoản Zoom cho Cầu nối (TZ.17): OAuth cấp người dùng, mã PKCE, trả về qua địa chỉ vòng lặp
-/// ``registeredRedirect`` (cổng cố định, phải khớp nguyên văn trên Zoom Marketplace), rồi lấy mã ZAK trước mỗi lần
+/// Đăng nhập tài khoản Zoom cho Cầu nối (TZ.17): OAuth cấp người dùng, mã PKCE, Zoom trả về trang https
+/// ``registeredRedirect``, trang đó chuyển về cổng cố định trên máy này; rồi lấy mã ZAK trước mỗi lần
 /// vào phòng. Có ZAK, Cầu nối vào phòng như người trong tài khoản: đi thẳng qua phòng chờ khi phòng cho "người trong
 /// tài khoản" vào thẳng, và được tự duyệt quyền ghi cục bộ khi phòng tự duyệt cho người trong tài khoản.
 ///
@@ -17,8 +17,12 @@ public enum ZoomOAuth {
     /// Cổng cố định của máy chủ vòng lặp. Zoom so địa chỉ trả về nguyên văn, kể cả cổng (bản 0.9.8 dùng cổng ngẫu
     /// nhiên nên Zoom báo "Invalid redirect" 4700), nên cổng phải cố định và đăng ký đúng trên Marketplace.
     public static let callbackPort: UInt16 = 47823
-    /// Địa chỉ trả về đăng ký trên Zoom Marketplace (Redirect URL và Allow List), chép nguyên văn.
-    public static let registeredRedirect = redirectURI(port: callbackPort)
+    /// Địa chỉ trả về đăng ký trên Zoom Marketplace (Redirect URL và Allow List), chép nguyên văn. Zoom không nhận địa
+    /// chỉ `http://127.0.0.1` (0.9.10 vẫn bị "Invalid redirect URL"), nên Zoom trả mã về trang https tĩnh của dự án
+    /// (`docs/zoom/callback.html`, GitHub Pages), trang đó chuyển ngay sang ``loopbackRedirect`` trên chính máy này.
+    public static let registeredRedirect = "https://phuoclv235.github.io/trinh-chieu/zoom/callback.html"
+    /// Nơi máy chủ vòng lặp của Hệ thống nhận mã (trang trung gian chuyển tới đây, giữ nguyên phần `?code=…&state=…`).
+    public static let loopbackRedirect = redirectURI(port: callbackPort)
 
     /// Địa chỉ trả về cho một lần đăng nhập, theo cổng máy chủ vòng lặp đang nghe.
     public static func redirectURI(port: UInt16) -> String {

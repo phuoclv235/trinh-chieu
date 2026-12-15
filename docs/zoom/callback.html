@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Hệ thống · Đăng nhập Zoom</title>
+<!--
+  TZ.17: trang trung gian https cho đăng nhập Zoom. Zoom chỉ nhận địa chỉ trả về https, nên Zoom trả mã về đây rồi trang
+  chuyển ngay sang máy chủ vòng lặp của Hệ thống trên chính máy này (127.0.0.1:47823). Trang không gửi gì đi đâu khác;
+  mã một lần này vô dụng nếu thiếu Client Secret và mã PKCE chỉ Hệ thống trên máy đó giữ.
+-->
+<body style="font:16px -apple-system,system-ui,sans-serif;background:#141210;color:#eee;padding:48px">
+<p id="msg">Đang chuyển về Hệ thống…</p>
+<p><a id="link" style="color:#e0915a" href="#">Bấm vào đây nếu trang không tự chuyển.</a></p>
+<script>
+  var target = "http://127.0.0.1:47823/zoom/callback" + window.location.search;
+  document.getElementById("link").href = target;
+  window.location.replace(target);
+</script>
+</body>
+</html>
