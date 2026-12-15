@@ -361,5 +361,7 @@ struct PreflightCommands: Commands {
             .keyboardShortcut("p", modifiers: [.command, .option])
             .disabled(environment.activePlan == nil)
         }
+        // Tự chạy (TD.4) đi kèm ở đây: khối `.commands` của ứng dụng đã đủ mười mục.
+        AutoRunCommands(environment: environment)
     }
 }
