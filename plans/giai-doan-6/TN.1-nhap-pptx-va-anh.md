@@ -25,7 +25,7 @@ Nơi thả quyết định ý nghĩa, không hỏi thêm:
 | Soạn thảo khi chưa mở bộ nào, hoặc `⌘I` chọn ảnh | Tạo một bộ trình chiếu mới, mỗi ảnh một trang, mở ngay trong trình soạn |
 | Danh sách trang của bộ đang mở (`SectionList`) | Chèn mỗi ảnh thành một trang mới tại chỗ thả, trong đoạn đó; một bước hoàn tác cho cả loạt |
 | Khung vẽ của trang đang mở | Một tệp: như hiện nay (thành phần tử trên trang). Từ hai ảnh trở lên: mỗi ảnh một trang mới ngay sau trang đang mở |
-| Chương trình ở chế độ Trực tiếp (`PlanPanel`), tệp từ Finder | Tạo bộ trình chiếu từ các ảnh rồi thêm vào chương trình tại chỗ thả. Bị chặn khi Khoá khi đang nhóm (TD.2) |
+| Chương trình ở chế độ Trực tiếp (`PlanPanel`), tệp từ Finder | Tạo bộ trình chiếu từ các ảnh (PPTX theo hộp chọn mục 4) rồi thêm vào chương trình tại chỗ thả. Khoá khi đang nhóm vẫn cho thêm, như thả bài từ thư viện (TD.2, mẫu chặng 1c đã duyệt) |
 | Khung Media | Như hiện nay: chỉ vào Media |
 
 Quy tắc:
@@ -53,7 +53,7 @@ Quy tắc:
 
 ## 4. Chế độ "Giữ nguyên hình" (Mac)
 
-`PPTXConverter` (gói `TrinhChieuMedia`, target `MediaImport`): tìm app chuyển đổi theo thứ tự PowerPoint (`com.microsoft.Powerpoint`, đúng phông nhất), Keynote (`com.apple.Keynote`, `com.apple.iWork.Keynote`), LibreOffice (`soffice --headless --convert-to pdf`, không cần quyền). Chạy `osascript` hoặc `soffice` ở **tiến trình con** có thời hạn 120 giây; hết hạn thì dừng tiến trình con và báo lỗi của riêng tệp đó. App chuyển đổi mở không lấy tiêu điểm, đóng tài liệu không lưu, không thoát app nếu người dùng đang mở sẵn.
+`PPTXConverter` (gói `TrinhChieuMedia`, target `MediaImport`): tìm app chuyển đổi theo thứ tự Keynote (`com.apple.Keynote`, `com.apple.iWork.Keynote`; xuất PDF ra mọi thư mục), PowerPoint (`com.microsoft.Powerpoint`; đúng phông nhất nhưng hộp cát chỉ cho ghi vào thư mục riêng của nó, nên xuất vào đó rồi chuyển ra), LibreOffice (`soffice --headless --convert-to pdf`, không cần quyền). Lệch so với bản đầu (PowerPoint trước): đổi khi code vì hộp cát của PowerPoint hay hỏi quyền tệp. Chạy `osascript` hoặc `soffice` ở **tiến trình con** có thời hạn 120 giây; hết hạn thì dừng tiến trình con và báo lỗi của riêng tệp đó. App chuyển đổi mở không lấy tiêu điểm, đóng tài liệu không lưu, không thoát app nếu người dùng đang mở sẵn.
 
 - Sau khi có PDF: `PDFImporter` với khung vẽ của mẫu đang dùng (LED 3840×2160 thì ảnh đủ nét), tên đoạn "PowerPoint".
 - Ghép kết quả `PPTXReader` theo số trang: `label` = tiêu đề trang, `notes` = ghi chú diễn giả (lên màn hình nhắc), trang ẩn → `enabled = false`. Số trang PDF lệch số trang PPTX (app xuất bỏ trang ẩn) thì ghép theo các trang không ẩn; vẫn lệch thì bỏ ghép và cảnh báo.
@@ -74,7 +74,7 @@ Nơi nhận PPTX: mọi nơi đang nhận lời và PDF (`⌘I`, thả vào So�
 | 2 | Mac: kéo thả ảnh theo bảng mục 2; nhập PPTX chế độ "Lấy lời thành bài hát" | Mac, CI macOS |
 | 3 | Mac: `PPTXConverter`, chế độ "Giữ nguyên hình", hộp chọn, quyền Tự động hoá | Mac, cần thử tay với Keynote và PowerPoint |
 
-Phuoc chọn C nên làm cả ba PR.
+Phuoc chọn C nên làm cả ba phần. Khi code, ba phần gộp vào một PR để chạy CI một lần (lõi test trên Linux, phần Mac build trên CI macOS).
 
 ## 6. Nghiệm thu
 

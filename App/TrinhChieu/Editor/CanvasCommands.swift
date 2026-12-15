@@ -1,5 +1,6 @@
 import CoreModel
 import Foundation
+import Importers
 import LibraryStore
 
 /// Loại phần tử thêm từ thanh công cụ.
@@ -132,8 +133,16 @@ extension AppEnvironment {
     /// Nhập tệp ảnh hoặc video (kéo vào khung vẽ, "Chọn tệp…") rồi thêm thành phần tử.
     func addMediaElements(from urls: [URL], at point: PixelPoint?) async {
         guard let library, let slideID = presentationEditing.selectedSlideID else { return }
+        // Từ hai ảnh trở lên: mỗi ảnh một trang mới ngay sau trang đang mở (TN.1); một ảnh vẫn thành phần tử.
+        let batch = ImageBatch.collect(urls)
+        var rest = urls
+        if batch.images.count >= 2, let location = editingPresentation?.location(ofSlide: slideID) {
+            await insertImageSlides(
+                from: batch.images, at: SlideLocation(group: location.group, slide: location.slide + 1))
+            rest = batch.others
+        }
         var failures: [EditorImportReport.Row] = []
-        for url in urls {
+        for url in rest {
             do {
                 let info = try await library.importMedia(from: url)
                 switch info.kind {

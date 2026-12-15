@@ -28,8 +28,13 @@ struct ServicePlanPanel: View {
                         message: "Double-click a song or media in the library below, or drag it here."
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .dropDestination(for: String.self) { values, _ in
-                        insert(values, at: 0)
+                    .dropDestination(for: DropItem.self) { items, _ in
+                        let (texts, files) = DropItem.split(items)
+                        guard files.isEmpty else {
+                            Task { await environment.importFilesIntoPlan(files, at: 0) }
+                            return true
+                        }
+                        return insert(texts, at: 0)
                     }
                 } else {
                     PlanList(plan: plan, scrollToken: scrollToken, onPrompt: show, onDrop: insert)
@@ -435,8 +440,15 @@ private struct PlanList: View {
             }
             // Đang khoá khi đang nhóm: tắt kéo để sắp xếp (tay nắm ẩn), thả bài mới vào vẫn được (TD.2).
             .onMove(perform: moveAction)
-            .dropDestination(for: String.self) { values, index in
-                _ = onDrop(values, index)
+            .dropDestination(for: DropItem.self) { items, index in
+                let (texts, files) = DropItem.split(items)
+                if !files.isEmpty {
+                    // Ảnh, PowerPoint từ Finder: thành bộ trình chiếu rồi vào chương trình (TN.1).
+                    Task { await environment.importFilesIntoPlan(files, at: index) }
+                }
+                if !texts.isEmpty {
+                    _ = onDrop(texts, index)
+                }
             }
         }
         .listStyle(.plain)
