@@ -25,6 +25,8 @@ struct LiveMonitorBand: View {
 
     /// Tiêu đề ô cộng khoảng cách tới khung, và lề trên dưới của ô LED: dải 315 cho khung 440 × 248.
     private static let chrome: CGFloat = 67
+    /// Chỗ của dải tua clip dưới khung LED (T1.24): cao dải cộng khoảng cách.
+    private static let transportRoom: CGFloat = ClipTransportStrip.height + 8
     /// Bề rộng nhỏ nhất của ô Phiên dịch (và ô thẻ ở cửa sổ hẹp) khi mở: đủ "Bật dịch" và ba nút LED, Zoom, Nhắc.
     private static let interpretationMinimum: CGFloat = 196
 
@@ -51,7 +53,8 @@ struct LiveMonitorBand: View {
 
     var body: some View {
         let bigRole: OutputRole = swapsStage ? .stage : .program
-        let frameHeight = max(90, height - Self.chrome)
+        // Dải tua clip dưới khung LED (T1.24) luôn giữ chỗ, để khung không nhảy khi clip lên hay xuống.
+        let frameHeight = max(90, height - Self.chrome - Self.transportRoom)
         let ledWidth = (frameHeight * 16 / 9).rounded() + 24
         let folded = Set(foldedRaw.split(separator: ",").compactMap { Cell(rawValue: String($0)) })
         // Từ trái sang phải; khung LED ở cuối, sát mép phải (T1.20 bản 5).
@@ -76,15 +79,22 @@ struct LiveMonitorBand: View {
             // Khung LED sát mép phải, ngay dưới các nút Tập dượt, Đóng băng (Phuoc 2026-12-03).
             // Khung LED co lại (không dưới 240) khi dải thiếu chỗ, để ô Phiên dịch không bị ép còn vài điểm (thử trên
             // Mac 2026-12-03: dải cao, ô Zoom mở ở 1920 thì ô Phiên dịch chỉ còn 25 điểm).
-            OutputPreviewCard(role: bigRole, inset: 12, frameAlignment: isLEDExpanded ? .top : .topLeading)
-                .frame(
-                    minWidth: isLEDExpanded ? nil : min(240, ledWidth),
-                    maxWidth: isLEDExpanded ? .infinity : ledWidth
-                )
-                .layoutPriority(isLEDExpanded ? 0 : 1)
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2) { isLEDExpanded.toggle() }
-                .help(Text(verbatim: isLEDExpanded ? "Bấm đúp hoặc Esc để thu lại" : "Bấm đúp để phóng to"))
+            // Dải tua clip (T1.24) ngay dưới khung; bấm đúp chỉ phóng khi bấm vào khung, không vào dải tua.
+            VStack(spacing: 0) {
+                OutputPreviewCard(role: bigRole, inset: 12, frameAlignment: isLEDExpanded ? .top : .topLeading)
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2) { isLEDExpanded.toggle() }
+                    .help(Text(verbatim: isLEDExpanded ? "Bấm đúp hoặc Esc để thu lại" : "Bấm đúp để phóng to"))
+                ClipTransportStrip()
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 12)
+                    .padding(.top, -4)
+            }
+            .frame(
+                minWidth: isLEDExpanded ? nil : min(240, ledWidth),
+                maxWidth: isLEDExpanded ? .infinity : ledWidth
+            )
+            .layoutPriority(isLEDExpanded ? 0 : 1)
         }
         .frame(height: height)
         .frame(maxWidth: .infinity, alignment: .trailing)
