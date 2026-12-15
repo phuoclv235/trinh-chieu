@@ -117,6 +117,7 @@ struct CompactLibrary: View {
                                     } label: {
                                         Text(verbatim: "Sửa bài hát…")
                                     }
+                                    QuickPinButton(target: .document(id))
                                 }
                             }
                     }

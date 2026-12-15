@@ -237,7 +237,9 @@ struct CommandPalette: View {
         let parse = trimmed.isEmpty ? nil : Self.ranker.parser.parse(trimmed)
         let kinds = environment.palettePresentationKinds(hits)
         let settings = environment.settings.value
-        let commands = Self.commands + environment.paletteLookCommands() + environment.paletteTemplateCommands()
+        let commands =
+            Self.commands + environment.paletteLookCommands() + environment.paletteTemplateCommands()
+            + environment.paletteQuickBoardCommands()
         return Self.ranker.rank(
             query: text, scriptureParse: parse, scripture: environment.paletteScriptureContext(for: parse),
             hits: hits, presentationKind: { kinds[$0] },
@@ -303,6 +305,7 @@ struct CommandPalette: View {
         case .command: return "command"
         case .look: return "rectangle.3.group"
         case .planTemplate: return "doc.on.doc"
+        case .quickItem: return "square.grid.3x3"
         }
     }
 
@@ -328,6 +331,7 @@ struct CommandPalette: View {
         case .command: return "Run"
         case .look: return "Apply"
         case .planTemplate: return "Create"
+        case .quickItem: return "Run"
         }
     }
 
