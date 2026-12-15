@@ -376,7 +376,7 @@ struct LayerItem: Equatable {
     }
 
     /// Tên nguồn của hàng Zoom: "Sân khấu · 4 người", "Cửa sổ Zoom"…
-    static func inputName(_ id: InputSourceID, guests: Int) -> String {
+    nonisolated static func inputName(_ id: InputSourceID, guests: Int) -> String {
         let people = guests > 0 ? " · \(guests) người" : ""
         if id == .zoomFeed(.stage) { return "Sân khấu" + people }
         if id == .zoomFeed(.speaker) { return "Người đang nói" }
