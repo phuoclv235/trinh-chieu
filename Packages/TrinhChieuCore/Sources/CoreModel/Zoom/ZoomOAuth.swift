@@ -1,9 +1,9 @@
 import Foundation
 
 /// Đăng nhập tài khoản Zoom cho Cầu nối (TZ.17): OAuth cấp người dùng, mã PKCE, trả về qua địa chỉ vòng lặp
-/// `http://127.0.0.1:<cổng>/zoom/callback` (Zoom bỏ qua cổng của địa chỉ vòng lặp), rồi lấy mã ZAK trước mỗi lần vào
-/// phòng. Có ZAK, Cầu nối vào phòng như người trong tài khoản: đi thẳng qua phòng chờ khi phòng cho "người trong tài
-/// khoản" vào thẳng, và được tự duyệt quyền ghi cục bộ khi phòng tự duyệt cho người trong tài khoản.
+/// ``registeredRedirect`` (cổng cố định, phải khớp nguyên văn trên Zoom Marketplace), rồi lấy mã ZAK trước mỗi lần
+/// vào phòng. Có ZAK, Cầu nối vào phòng như người trong tài khoản: đi thẳng qua phòng chờ khi phòng cho "người trong
+/// tài khoản" vào thẳng, và được tự duyệt quyền ghi cục bộ khi phòng tự duyệt cho người trong tài khoản.
 ///
 /// Phần này chỉ dựng địa chỉ, thân yêu cầu và đọc câu trả lời (chạy và test được trên Linux). Băm SHA-256 của mã PKCE,
 /// mạng, máy chủ vòng lặp và Keychain ở phía ứng dụng (`ZoomAccount`). Không bao giờ ghi mã truy cập, mã làm mới hay
@@ -13,9 +13,12 @@ public enum ZoomOAuth {
     public static let tokenEndpoint = URL(string: "https://zoom.us/oauth/token")!
     public static let zakEndpoint = URL(string: "https://api.zoom.us/v2/users/me/token?type=zak")!
     public static let profileEndpoint = URL(string: "https://api.zoom.us/v2/users/me")!
-    /// Đường dẫn trả về đăng ký trên Zoom Marketplace (không kèm cổng).
     public static let callbackPath = "/zoom/callback"
-    public static let registeredRedirect = "http://127.0.0.1" + callbackPath
+    /// Cổng cố định của máy chủ vòng lặp. Zoom so địa chỉ trả về nguyên văn, kể cả cổng (bản 0.9.8 dùng cổng ngẫu
+    /// nhiên nên Zoom báo "Invalid redirect" 4700), nên cổng phải cố định và đăng ký đúng trên Marketplace.
+    public static let callbackPort: UInt16 = 47823
+    /// Địa chỉ trả về đăng ký trên Zoom Marketplace (Redirect URL và Allow List), chép nguyên văn.
+    public static let registeredRedirect = redirectURI(port: callbackPort)
 
     /// Địa chỉ trả về cho một lần đăng nhập, theo cổng máy chủ vòng lặp đang nghe.
     public static func redirectURI(port: UInt16) -> String {

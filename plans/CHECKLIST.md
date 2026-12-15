@@ -390,7 +390,7 @@ Không việc nào chặn chuỗi Linux.
 - [x] Duyệt phương án A của [TZ.15](giai-doan-1b/TZ.15-du-luong-hinh-zoom.md) (nhận đủ luồng hình Zoom): **Phuoc duyệt 2026-12-11**, kèm lưới 16 ô mỗi trang
 - [x] TZ.16: cho phép tạo kho riêng tư (Phuoc đồng ý 2026-12-11, kho đã tạo, gói đã lên) `phuoclv235/trinh-chieu-zoom-kit` (chứa gói Cầu nối, không công khai) 
 - [ ] TZ.16: tạo mã truy cập fine-grained chỉ đọc kho `trinh-chieu-zoom-kit`, dán vào dòng Cầu nối Zoom (đặc tả mục 7)
-- [ ] TZ.17: trên Zoom Marketplace thêm địa chỉ trả về `http://127.0.0.1/zoom/callback` và quyền lấy ZAK; trên zoom.us cho người trong tài khoản vào thẳng phòng chờ và tự duyệt quyền ghi cục bộ; (nên) tạo người dùng Zoom riêng "Oneway Studio" (đặc tả mục 3)
+- [ ] TZ.17: trên Zoom Marketplace thêm địa chỉ trả về `http://127.0.0.1:47823/zoom/callback` (đúng nguyên văn, có cổng) và quyền lấy ZAK; trên zoom.us cho người trong tài khoản vào thẳng phòng chờ và tự duyệt quyền ghi cục bộ; (nên) tạo người dùng Zoom riêng "Oneway Studio" (đặc tả mục 3)
 - [ ] Cho biết buổi nhóm thường có bao nhiêu người bật camera cùng lúc (trên 12 thì làm thêm Cầu nối Lưới 1, TZ.15 PR 3)
 - [x] Chọn phương án sắp xếp màn Trực tiếp (T1.20): **B Tường màn hình** (Phuoc 2026-12-03), cột trái bấm phần nào phần đó cao lên, mặc định Chương trình cao hơn (Phuoc sửa lại cùng ngày)
 - [ ] Chọn cách chống crash: A + C (lưu trạng thái, tự mở lại, Màn chắn giữ khung cuối; khuyến nghị) hay B (tách tiến trình dựng hình ngay). Không chặn TR.1, TR.2

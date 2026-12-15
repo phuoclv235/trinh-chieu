@@ -24,6 +24,12 @@ struct ZoomOAuthTests {
         #expect(items["state"] == "ST")
     }
 
+    @Test("Địa chỉ trả về cố định cổng 47823: phải khớp nguyên văn Redirect URL trên Zoom Marketplace")
+    func fixedRedirect() {
+        #expect(ZoomOAuth.callbackPort == 47823)
+        #expect(ZoomOAuth.registeredRedirect == "http://127.0.0.1:47823/zoom/callback")
+    }
+
     @Test("Mã PKCE: base64url, không dấu =, 43 ký tự từ 32 byte")
     func verifier() {
         let bytes = [UInt8](repeating: 0xFB, count: 32)

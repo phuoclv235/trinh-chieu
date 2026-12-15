@@ -120,7 +120,9 @@ import os
         let listener = ZoomLoopbackServer(expectedState: state)
         server = listener
         guard let port = await listener.start() else {
-            finishSignIn(failure: "Hệ thống chưa mở được cổng nhận trả về của Zoom trên máy này. Thử lại.")
+            finishSignIn(
+                failure: "Hệ thống chưa mở được cổng \(ZoomOAuth.callbackPort) để nhận trả về của Zoom "
+                    + "(có thể ứng dụng khác đang dùng). Thử lại sau ít giây.")
             return
         }
         guard !Task.isCancelled else { return }
@@ -326,8 +328,8 @@ import os
     }
 }
 
-/// Máy chủ HTTP tối giản trên `127.0.0.1`, cổng ngẫu nhiên, chỉ để nhận một lần trình duyệt quay về từ Zoom
-/// (TZ.17). Chỉ đọc dòng đầu của yêu cầu, trả một trang ngắn, rồi đóng. Không nghe trên mạng nội bộ.
+/// Máy chủ HTTP tối giản trên `127.0.0.1`, cổng cố định ``ZoomOAuth/callbackPort``, chỉ để nhận một lần trình duyệt
+/// quay về từ Zoom (TZ.17). Chỉ đọc dòng đầu của yêu cầu, trả một trang ngắn, rồi đóng. Không nghe trên mạng nội bộ.
 final class ZoomLoopbackServer: @unchecked Sendable {
     private let expectedState: String
     private let queue = DispatchQueue(label: "app.trinhchieu.zoom-oauth")
@@ -343,7 +345,10 @@ final class ZoomLoopbackServer: @unchecked Sendable {
     /// Mở cổng; trả số cổng, hoặc `nil` khi không mở được trong 5 giây.
     func start() async -> UInt16? {
         let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: .any)
+        // Cổng cố định: Zoom so địa chỉ trả về nguyên văn với Redirect URL đã đăng ký (TZ.17, bản 0.9.8 bị 4700).
+        guard let fixed = NWEndpoint.Port(rawValue: ZoomOAuth.callbackPort) else { return nil }
+        parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: fixed)
+        parameters.allowLocalEndpointReuse = true
         parameters.acceptLocalOnly = true
         guard let listener = try? NWListener(using: parameters) else { return nil }
         self.listener = listener
