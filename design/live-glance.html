@@ -21,8 +21,9 @@
   --ly-slide: #d9d6cf;
   --ly-bg: var(--g-verse);
   --ly-audio: var(--g-ending);
+  --ly-zoom: var(--g-chorus);
 }
-html[data-state="mono"] { --ly-overlay: var(--text-2); --ly-clip: var(--text-2); --ly-slide: var(--text-2); --ly-bg: var(--text-2); --ly-audio: var(--text-2); }
+html[data-state="mono"] { --ly-overlay: var(--text-2); --ly-clip: var(--text-2); --ly-slide: var(--text-2); --ly-bg: var(--text-2); --ly-audio: var(--text-2); --ly-zoom: var(--text-2); }
 html, body { height: 100%; }
 body { background: var(--bg-desk); overflow: hidden; }
 .win { height: 100vh; display: grid; grid-template-rows: 46px auto minmax(0, 1fr); background: var(--bg-window); }
@@ -72,7 +73,7 @@ svg.g { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-widt
 /* Nhãn lớp: biểu tượng riêng từng lớp, mang màu lớp */
 .ly { width: 16px; height: 16px; flex: none; display: grid; place-items: center; color: var(--lc, var(--text-3)); }
 .ly svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-[data-l="overlay"] { --lc: var(--ly-overlay); } [data-l="clip"] { --lc: var(--ly-clip); } [data-l="slide"] { --lc: var(--ly-slide); } [data-l="bg"] { --lc: var(--ly-bg); } [data-l="audio"] { --lc: var(--ly-audio); }
+[data-l="overlay"] { --lc: var(--ly-overlay); } [data-l="clip"] { --lc: var(--ly-clip); } [data-l="slide"] { --lc: var(--ly-slide); } [data-l="bg"] { --lc: var(--ly-bg); } [data-l="audio"] { --lc: var(--ly-audio); } [data-l="zoom"] { --lc: var(--ly-zoom); }
 
 /* ---------- 1. Lớp đang lên màn · phương án A: hàng có hình ---------- */
 .lyr { display: grid; gap: 4px; }
@@ -335,8 +336,8 @@ html:not([data-state="search"]) .only-search, html[data-state="search"] .not-sea
     <!-- 1. Lớp đang lên màn -->
     <div class="blk" id="layers">
       <div class="blk__h">Lớp đang lên màn
-        <span class="sum when-on"><span class="lamp is-on"></span><b>4 lớp</b> đang lên · tiếng: <b>Clip</b></span>
-        <span class="sum when-off"><span class="lamp"></span><b>Live tắt</b> · 4 lớp đang giữ</span>
+        <span class="sum when-on"><span class="lamp is-on"></span><b>5 lớp</b> đang lên · tiếng: <b>Clip</b></span>
+        <span class="sum when-off"><span class="lamp"></span><b>Live tắt</b> · 5 lớp đang giữ</span>
       </div>
       <div class="lyr only-a" id="lyr"></div>
       <div class="tiles only-b" id="tiles"></div>
@@ -444,6 +445,7 @@ html:not([data-state="search"]) .only-search, html[data-state="search"] .not-sea
     clip: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M6.6 5.7v4.6L10.4 8z" fill="currentColor"/>',
     slide: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M5 6.4h6M4.2 9.4h7.6"/>',
     bg: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="m2.2 11.6 3.6-3.4 2.6 2.2 2-1.6 3.4 2.6"/><circle cx="10.6" cy="5.8" r="1" fill="currentColor" stroke="none"/>',
+    zoom: '<rect x="1.75" y="4" width="8.6" height="8" rx="2"/><path d="m10.35 7 3.9-2.2v6.4l-3.9-2.2z"/>',
     audio: '<path d="M3 6.2v3.6h2.3L8.5 12.5v-9L5.3 6.2zM11 5.8a3.2 3.2 0 0 1 0 4.4M12.8 4a5.8 5.8 0 0 1 0 8"/>',
   };
   const ly = (l) => `<span class="ly" data-l="${l}"><svg viewBox="0 0 16 16">${LI[l]}</svg></span>`;
@@ -457,12 +459,13 @@ html:not([data-state="search"]) .only-search, html[data-state="search"] .not-sea
       { l: "overlay", t: "Lớp phủ", k: "F6" },
       { l: "clip", t: "Clip", k: "F7", on: 1, art: "art--warm", w: "Mùa Vọng 2026.mp4", tm: paused || off ? "1:23" : "2:47", sub: off ? "đang giữ" : paused ? "tạm dừng" : "còn lại", p: 33, seek: 1, video: 1 },
       { l: "slide", t: "Trang chiếu", k: "F2", on: 1, art: "art--slide", inner: "Dù qua trũng bóng tối tăm", w: "03 · Dù qua trũng bóng tối tăm" },
+      { l: "zoom", t: "Zoom", k: "F5", on: 1, art: "art--zoom", inner: "<i></i><i></i><i></i><i></i>", w: "Sân khấu · 4 người" },
       { l: "bg", t: "Nền", k: "F3", on: 1, art: "", w: "Hoàng hôn núi · ghim", pin: 1 },
     ];
     const row = (r) => `<div class="lr ${r.on ? "is-on" : ""} ${r.seek ? "is-seek" : ""} ${r.video && paused ? "is-paused" : ""}" data-l="${r.l}" title="${r.on ? r.t + ": " + r.w : "Lớp " + r.t + " đang trống. Bấm để mở ngăn " + r.t + ", hoặc thả media vào đây"}">
       ${ly(r.l)}<span class="lr__ph ph">${r.on ? ph(r.art, r.inner) : G.plus}</span>
       <span><span class="lr__t">${r.t}${r.seek ? '<span class="jkl">J K L</span>' : ""}</span><span class="lr__w">${r.on ? r.w : (r.l === "audio" ? "Không phát" : "Trống")}</span></span>
-      <span class="lr__r">${r.tm ? `<span class="lr__tm">${r.tm}<small>${r.sub}</small></span><button class="ib2" title="${paused ? "Phát tiếp" : "Tạm dừng"}">${paused ? G.play : G.pause}</button><button class="ib2" title="Phát lại từ đầu">${G.restart}</button>` : ""}${r.pin ? `<button class="ib2 is-pin" title="Đang ghim: bấm để nền trở về theo trang (⇧F3)">${G.pin}</button>` : ""}<button class="lr__x" title="Xoá ${r.t} (${r.k})">${G.x}${r.k}</button></span>
+      <span class="lr__r">${r.tm ? `<span class="lr__tm">${r.tm}<small>${r.sub}</small></span><button class="ib2" title="${paused ? "Phát tiếp" : "Tạm dừng"}">${paused ? G.play : G.pause}</button><button class="ib2" title="Phát lại từ đầu">${G.restart}</button>` : ""}${r.pin ? `<button class="ib2 is-pin" title="Đang ghim: bấm để nền trở về theo trang (⇧F3)">${G.pin}</button>` : ""}<button class="lr__x" title="Xoá ${r.t}${r.k ? " (" + r.k + ")" : ""}">${G.x}${r.k}</button></span>
       ${r.p ? `<span class="lr__p"><i style="width:${r.p}%"></i></span>` : ""}</div>`;
     document.getElementById("lyr").innerHTML = row({ l: "audio", t: "Âm thanh", k: "F4" }) + '<div class="sep"></div>' + L.map(row).join("");
 
@@ -470,7 +473,7 @@ html:not([data-state="search"]) .only-search, html[data-state="search"] .not-sea
       <span class="ph" style="display:${r.on ? "block" : "grid"}">${r.on ? ph(r.art, r.inner) : "Trống"}</span>
       ${r.tm ? `<span class="tile__tm">${r.tm}</span><span class="tile__p" style="width:${r.p}%"></span>` : ""}${r.on ? `<span class="tile__n">${r.w}</span>` : ""}
       <span class="tile__b">${ly(r.l)}${r.t}<span class="kbd kbd--bare">${r.k}</span></span></div>`;
-    document.getElementById("tiles").innerHTML = `<div class="tile tile--audio" data-l="audio"><span style="display:flex;gap:6px;align-items:center">${ly("audio")}Âm thanh · Không phát</span><span class="kbd kbd--bare">F4</span></div>` + [L[0], L[1], L[2], L[3]].map(tile).join("");
+    document.getElementById("tiles").innerHTML = `<div class="tile tile--audio" data-l="audio"><span style="display:flex;gap:6px;align-items:center">${ly("audio")}Âm thanh · Không phát</span><span class="kbd kbd--bare">F4</span></div>` + [L[0], L[1], L[2], L[4]].map(tile).join("");
   }
 
   /* 2. Bảng bấm nhanh */
