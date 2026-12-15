@@ -2,6 +2,7 @@ import CoreModel
 import Foundation
 import Metal
 import Testing
+import os
 
 @testable import RenderEngine
 
@@ -89,5 +90,55 @@ struct TextureCacheTests {
         #expect(ImageLoader.decodeLongEdge(imageSize: image, frame: frame, fit: .fill) == 2000)
         // Ảnh nhỏ hơn khung: không phóng to khi giải mã.
         #expect(ImageLoader.decodeLongEdge(imageSize: CGSize(width: 400, height: 200), frame: frame, fit: .fill) == 400)
+    }
+
+    /// Cổng chặn lần đọc giả lập ổ NAS treo, mở bằng tay.
+    final class Gate: @unchecked Sendable {
+        private let semaphore = DispatchSemaphore(value: 0)
+        func wait() { semaphore.wait() }
+        func open() { semaphore.signal() }
+    }
+
+    @Test("Ảnh trên ổ treo (TR.6): báo lỗi trong thời hạn, lần sau báo ngay; ổ trả lời lại thì ảnh lên")
+    func imageOnHangingVolume() async throws {
+        let device = try #require(MTLCreateSystemDefaultDevice())
+        let gate = Gate()
+        let hanging = OSAllocatedUnfairLock(initialState: true)
+        let reader = BoundedFileReader(timeout: 0.2) { url in
+            if hanging.withLock({ $0 }) { gate.wait() }
+            return try Data(contentsOf: url)
+        }
+        let health = SourceHealth()
+        let cache = TextureCache(
+            device: device, mediaLocator: TestMedia.locator, health: health, imageReader: reader)
+        let key = TextureKey.image(ImageKey(media: TestMedia.splitID, pixelWidth: 200, pixelHeight: 100, fit: .fit))
+        // Hỏi chặn (như dựng ngoài màn hình): trả lỗi nhờ hạn chót chứ không chờ mãi.
+        guard case .failed = cache.lookup(key, blocking: true) else {
+            Issue.record("Ổ treo phải báo lỗi")
+            return
+        }
+        #expect(
+            health.drain().contains {
+                $0.issue == .imageFailed(TestMedia.splitID) && $0.message == "Không đọc được ổ chứa ảnh"
+            })
+        // Ổ vẫn treo: lần đọc khác trên cùng ổ báo ngay, không thêm luồng chờ.
+        let other = TextureKey.image(ImageKey(media: TestMedia.splitID, pixelWidth: 100, pixelHeight: 50, fit: .fit))
+        guard case .failed = cache.lookup(other, blocking: true) else {
+            Issue.record("Ổ đang treo phải báo ngay")
+            return
+        }
+        // Ổ trả lời lại: lần đọc kẹt trả về, gỡ dấu; ảnh lên khi hỏi lại.
+        hanging.withLock { $0 = false }
+        gate.open()
+        var waited = 0
+        while !reader.unresponsiveVolumes.isEmpty, waited < 500 {
+            try await Task.sleep(for: .milliseconds(10))
+            waited += 1
+        }
+        let fresh = TextureKey.image(ImageKey(media: TestMedia.splitID, pixelWidth: 210, pixelHeight: 100, fit: .fit))
+        guard case .ready = cache.lookup(fresh, blocking: true) else {
+            Issue.record("Ổ có lại thì ảnh phải lên")
+            return
+        }
     }
 }

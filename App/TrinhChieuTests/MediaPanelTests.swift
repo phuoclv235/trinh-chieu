@@ -143,7 +143,7 @@ struct MediaPanelTests {
 
         let png = folder.appendingPathComponent("logo.png")
         try Self.transparentPNG().write(to: png)
-        #expect(MediaThumbnails.imageHasAlpha(png))
+        #expect(await MediaThumbnails.imageHasAlpha(png))
         let pngResult = await MediaThumbnails.load(
             .init(id: MediaID("dddddddddddd"), kind: .image, file: png, cache: folder.appendingPathComponent("d.jpg")))
         #expect(pngResult?.hasAlpha == true)

@@ -38,6 +38,19 @@ struct MediaDecodeCheck: PreflightCheck {
         for (index, use) in uses.enumerated() {
             try Task.checkCancellation()
             progress(index, uses.count, use.url.lastPathComponent)
+            // Hỏi ổ có thời hạn trước: ổ NAS treo không giữ luồng của bước kiểm này mãi.
+            // Tệp thiếu đã có `MediaFileCheck` báo; ổ không trả lời thì báo không giải được.
+            switch await MediaFileAccess.existence.read(use.url) {
+            case .success:
+                break
+            case .failure(.timedOut), .failure(.volumeUnresponsive):
+                found.append(
+                    PreflightFinding(
+                        kind: .undecodableMedia, severity: .blocking, planItemID: use.itemID, subject: use.url.path))
+                continue
+            case .failure:
+                continue
+            }
             guard Self.isPresent(use.url) else { continue }
             let url = use.url
             let outcome = await Preflight.withDeadline(perFileTimeout, priority: .utility) {
@@ -75,7 +88,8 @@ struct MediaDecodeCheck: PreflightCheck {
     static func probe(_ url: URL) async -> Outcome {
         let type = UTType(filenameExtension: url.pathExtension.lowercased())
         if type?.conforms(to: .image) == true {
-            return probeImage(url)
+            guard case .success(let data) = await MediaFileAccess.images.read(url) else { return .failed }
+            return probeImage(data: data)
         }
         if type?.conforms(to: .audio) == true {
             return await probeAudio(url)
@@ -84,7 +98,18 @@ struct MediaDecodeCheck: PreflightCheck {
     }
 
     static func probeImage(_ url: URL) -> Outcome {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(source) > 0,
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return .failed }
+        return probeImage(source: source)
+    }
+
+    /// Như ``probeImage(_:)`` nhưng từ dữ liệu đã đọc sẵn (qua bộ đọc có thời hạn).
+    static func probeImage(data: Data) -> Outcome {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return .failed }
+        return probeImage(source: source)
+    }
+
+    private static func probeImage(source: CGImageSource) -> Outcome {
+        guard CGImageSourceGetCount(source) > 0,
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
             let width = properties[kCGImagePropertyPixelWidth] as? Int,
             let height = properties[kCGImagePropertyPixelHeight] as? Int, width > 0, height > 0

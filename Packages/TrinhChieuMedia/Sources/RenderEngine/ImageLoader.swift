@@ -33,11 +33,24 @@ enum ImageLoader {
     }
 
     /// Giải mã ảnh ở `url` cho khung `frame` (điểm ảnh đầu ra). `nil` khi tệp mất hoặc hỏng.
+    ///
+    /// Đọc thẳng từ đĩa, không có thời hạn: chỉ dùng cho tệp chắc chắn trên ổ máy (test, công cụ). Đường trình chiếu đọc
+    /// tệp qua ``MediaFileAccess`` rồi gọi ``load(data:frame:fit:)``.
     static func load(url: URL, frame: CGSize, fit: ContentFit) -> BGRABitmap? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, options),
-            let size = pixelSize(of: source)
-        else { return nil }
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, options) else { return nil }
+        return load(source: source, frame: frame, fit: fit)
+    }
+
+    /// Giải mã ảnh từ dữ liệu đã đọc sẵn trong bộ nhớ (không chạm đĩa nữa). `nil` khi dữ liệu hỏng.
+    static func load(data: Data, frame: CGSize, fit: ContentFit) -> BGRABitmap? {
+        let options = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, options) else { return nil }
+        return load(source: source, frame: frame, fit: fit)
+    }
+
+    private static func load(source: CGImageSource, frame: CGSize, fit: ContentFit) -> BGRABitmap? {
+        guard let size = pixelSize(of: source) else { return nil }
         let longEdge = decodeLongEdge(imageSize: size, frame: frame, fit: fit)
         let thumbnailOptions: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
