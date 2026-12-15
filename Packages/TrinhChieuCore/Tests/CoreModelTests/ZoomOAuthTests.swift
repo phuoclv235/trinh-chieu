@@ -123,14 +123,15 @@ struct ZoomOAuthTests {
         #expect(ZoomOAuth.parseProfile(status: 200, body: Data("{}".utf8)) == nil)
     }
 
-    @Test("Đệm ZAK: dùng lại trong 30 phút, quá hạn hoặc đồng hồ lùi thì lấy mới")
+    @Test("Đệm ZAK: dùng lại trong 60 giây (ZAK sống khoảng 5 phút), quá hạn hoặc đồng hồ lùi thì lấy mới")
     func cache() {
         var cache = ZoomZAKCache()
         let start = Date(timeIntervalSince1970: 1_000_000)
         #expect(cache.valid(now: start) == nil)
         cache.store("Z", now: start)
-        #expect(cache.valid(now: start.addingTimeInterval(60)) == "Z")
-        #expect(cache.valid(now: start.addingTimeInterval(31 * 60)) == nil)
+        #expect(cache.valid(now: start.addingTimeInterval(30)) == "Z")
+        #expect(cache.valid(now: start.addingTimeInterval(61)) == nil)
+        #expect(ZoomOAuth.zakEndpoint.path == "/v2/users/me/zak")
         #expect(cache.valid(now: start.addingTimeInterval(-5)) == nil)
         cache.clear()
         #expect(cache.valid(now: start) == nil)
