@@ -127,6 +127,11 @@ private struct QuickBoardAddMenu: View {
             Text(verbatim: "Ghim Thao tác nhanh")
         }
         .disabled(!environment.canEditQuickBoard)
+        Button {
+            environment.openMacroManager()
+        } label: {
+            Text(verbatim: "Quản lý Thao tác nhanh… (⌥⌘M)")
+        }
     }
 }
 
@@ -331,6 +336,14 @@ struct QuickSlotCard: View {
                 Text(verbatim: "Ghim vào Bảng bấm nhanh")
             }
             .disabled(!editable)
+        }
+        if case .macro(let id) = slot.item.target {
+            Divider()
+            Button {
+                environment.openMacroManager(selecting: id)
+            } label: {
+                Text(verbatim: "Sửa Thao tác nhanh…")
+            }
         }
     }
 }

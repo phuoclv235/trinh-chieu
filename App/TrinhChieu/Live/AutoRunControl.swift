@@ -192,6 +192,14 @@ struct AutoRunCommands: Commands {
                 Text(verbatim: environment.runsSlideActions ? "Tắt hành động theo trang" : "Bật hành động theo trang")
             }
             .disabled(environment.show == nil)
+            // Thao tác nhanh (TD.4 PR 2b) đi kèm ở đây: khối `.commands` của ứng dụng đã đủ mười mục.
+            Button {
+                environment.openMacroManager()
+            } label: {
+                Text(verbatim: "Thao tác nhanh…")
+            }
+            .keyboardShortcut("m", modifiers: [.command, .option])
+            .disabled(environment.library == nil)
         }
     }
 }

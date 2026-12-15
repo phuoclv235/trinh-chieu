@@ -56,12 +56,16 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case toggleSlideActions
     /// Mở hộp thoại Tạo Vòng trước giờ nhóm (TD.6).
     case newPreServiceLoop
+    /// Mở hộp Quản lý Thao tác nhanh (TD.4 PR 2b).
+    case manageMacros
     /// "Chương trình mới từ mẫu <tên>" (TD.1): mỗi mẫu một dòng mang đích ``PaletteTarget/planTemplate(id:)``, không
     /// có trong danh sách lệnh cố định.
     case newPlanFromTemplate
     /// Bấm một ô của Bảng bấm nhanh (TD.7): mỗi ô một dòng mang đích ``PaletteTarget/quickItem(id:)``, không có trong
     /// danh sách lệnh cố định.
     case runQuickItem
+    /// "Chạy Thao tác nhanh: <tên>" (TD.4 PR 2b): mỗi Thao tác nhanh một dòng mang đích ``PaletteTarget/macro(id:)``.
+    case runMacro
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]
@@ -83,13 +87,15 @@ public enum PaletteTarget: Sendable, Hashable, Codable {
     case planTemplate(id: UUID)
     /// Bấm một ô của Bảng bấm nhanh (TD.7), theo mã ô.
     case quickItem(id: UUID)
+    /// Chạy một Thao tác nhanh (TD.4 PR 2b).
+    case macro(id: UUID)
 
     /// Có hành động phụ (`⌘Enter`) không.
     public var hasSecondaryAction: Bool {
         switch self {
         case .scripture(let translation, _): return translation != nil
         case .presentation, .media, .planItem: return true
-        case .bookCompletion, .command, .look, .planTemplate, .quickItem: return false
+        case .bookCompletion, .command, .look, .planTemplate, .quickItem, .macro: return false
         }
     }
 
@@ -98,7 +104,7 @@ public enum PaletteTarget: Sendable, Hashable, Codable {
         switch self {
         case .scripture(let translation, _): return translation != nil
         case .presentation, .media, .planItem: return true
-        case .bookCompletion, .command, .look, .planTemplate, .quickItem: return false
+        case .bookCompletion, .command, .look, .planTemplate, .quickItem, .macro: return false
         }
     }
 
@@ -114,6 +120,7 @@ public enum PaletteTarget: Sendable, Hashable, Codable {
         case .look(let id): return "look:\(id.uuidString)"
         case .planTemplate(let id): return "plan-template:\(id.uuidString)"
         case .quickItem(let id): return "quick:\(id.uuidString)"
+        case .macro(let id): return "macro:\(id.uuidString)"
         }
     }
 }
@@ -132,10 +139,12 @@ public struct PaletteCommand: Sendable, Hashable {
     public var templateID: UUID?
     /// Ô Bảng bấm nhanh lệnh ``PaletteCommandID/runQuickItem`` bấm.
     public var quickItemID: UUID?
+    /// Thao tác nhanh lệnh ``PaletteCommandID/runMacro`` chạy.
+    public var macroID: UUID?
 
     public init(
         id: PaletteCommandID, title: String, keywords: [String] = [], shortcut: String? = nil, lookID: UUID? = nil,
-        templateID: UUID? = nil, quickItemID: UUID? = nil
+        templateID: UUID? = nil, quickItemID: UUID? = nil, macroID: UUID? = nil
     ) {
         self.id = id
         self.title = title
@@ -144,6 +153,7 @@ public struct PaletteCommand: Sendable, Hashable {
         self.lookID = lookID
         self.templateID = templateID
         self.quickItemID = quickItemID
+        self.macroID = macroID
     }
 
     /// Đích của dòng lệnh này.
@@ -157,12 +167,15 @@ public struct PaletteCommand: Sendable, Hashable {
         if let quickItemID {
             return .quickItem(id: quickItemID)
         }
+        if let macroID {
+            return .macro(id: macroID)
+        }
         return .command(id)
     }
 
     /// Lệnh cố định (không phải một dòng cho mỗi cảnh hay mỗi mẫu).
     public var isFixed: Bool {
-        lookID == nil && templateID == nil && quickItemID == nil
+        lookID == nil && templateID == nil && quickItemID == nil && macroID == nil
     }
 }
 

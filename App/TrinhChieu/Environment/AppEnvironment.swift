@@ -86,6 +86,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var playlistUndo: TrashTicket?
     /// Mẫu chương trình vừa xoá vào thùng rác, để `⌘Z` lấy lại (TD.1).
     @ObservationIgnored var templateUndo: TrashTicket?
+    /// Thao tác nhanh vừa xoá vào thùng rác (TD.4 PR 2b), để Hoàn tác.
+    @ObservationIgnored var macroUndo: TrashTicket?
+    /// Hộp Quản lý Thao tác nhanh đang mở; giá trị là Thao tác nhanh chọn sẵn (`nil` trong hộp: chọn cái đầu).
+    var macroManager: MacroManagerRequest?
     /// Hộp thoại "Tạo Vòng trước giờ nhóm" đang mở (TD.6), kèm media chọn sẵn.
     var preServiceLoopDraft: PreServiceLoopDraft?
     /// Lần tới giờ nhóm người trực đã bấm "Bỏ qua" ở dải báo (TD.6), theo giờ bắt đầu.
