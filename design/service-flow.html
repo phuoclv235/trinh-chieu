@@ -9,7 +9,7 @@
 <script>
   window.MOCK_STATES = [
     ["", "Tất cả"], ["lock", "Khoá khi đang nhóm"], ["check", "Kiểm tra trước buổi nhóm"],
-    ["templates", "Chương trình mẫu"], ["actions", "Hành động theo trang"], ["timers", "Đồng hồ và chữ động"],
+    ["templates", "Chương trình mẫu"], ["actions", "Hành động theo trang"], ["timers", "Đồng hồ và chữ động"], ["macros", "Thao tác nhanh"],
   ];
 </script>
 <script src="ui.js"></script>
@@ -27,7 +27,8 @@ svg:has(> use) { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-lin
 html[data-state] .page > header { display: none; }
 html[data-state="lock"] .sec:not(#lock), html[data-state="check"] .sec:not(#check),
 html[data-state="templates"] .sec:not(#templates), html[data-state="actions"] .sec:not(#actions),
-html[data-state="timers"] .sec:not(#timers) { display: none; }
+html[data-state="timers"] .sec:not(#timers),
+html[data-state="macros"] .sec:not(#macros) { display: none; }
 
 .sec { display: grid; gap: var(--sp-4); }
 .sec__head { display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap; }
@@ -176,6 +177,24 @@ html[data-state="timers"] .sec:not(#timers) { display: none; }
 .decide th { font-size: var(--fs-12); color: var(--text-3); font-weight: var(--fw-semibold); }
 .decide td:first-child { color: var(--text-3); font-family: var(--font-num); }
 .decide td b { font-weight: var(--fw-semibold); }
+
+/* ---------- TD.4 PR 2b: Thao tác nhanh ---------- */
+.mc-dialog { width: 760px; padding: 0; gap: 0; overflow: hidden; }
+.mc-dialog > header { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5) var(--sp-3); border-bottom: 1px solid var(--line); }
+.mc-dialog > header .dialog__title { flex: none; }
+.mc-dialog > header .field__hint { flex: 1 1 auto; }
+.mc-body { display: grid; grid-template-columns: 248px 1fr; min-height: 380px; }
+.mc-list { border-right: 1px solid var(--line); background: var(--bg-panel); display: grid; align-content: start; padding: var(--sp-2) 0; }
+.mc-list .row { padding: 0 var(--sp-3); }
+.mc-list__foot { padding: var(--sp-2) var(--sp-3) 0; }
+.mc-edit { padding: var(--sp-4) var(--sp-5); display: grid; gap: var(--sp-3); align-content: start; }
+.act-row > span.step-no { width: 18px; flex: none; font-family: var(--font-num); font-size: var(--fs-11); color: var(--text-3); text-align: right; }
+.act-row > span.tools { display: inline-flex; gap: 2px; flex: none; }
+.mc-foot { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5); border-top: 1px solid var(--line); }
+.mc-foot .spacer { flex: 1 1 auto; }
+.mc-lockbar { display: flex; align-items: center; gap: var(--sp-2); padding: 6px var(--sp-5); background: var(--bg-stage); border-bottom: 1px solid var(--line); color: var(--text-2); font-size: var(--fs-12); }
+.mc-empty { display: grid; justify-items: center; gap: var(--sp-2); text-align: center; padding: var(--sp-8) var(--sp-5); color: var(--text-2); }
+.mc-empty b { color: var(--text); }
 </style>
 </head>
 <body>
@@ -455,6 +474,93 @@ html[data-state="timers"] .sec:not(#timers) { display: none; }
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- ===================== TD.4 PR 2b ===================== -->
+  <section class="sec" id="macros">
+    <div class="sec__head"><h2>Thao tác nhanh</h2><span class="pill pill--neutral">TD.4 PR 2b</span></div>
+    <p class="sec__lead">Một hộp thoại riêng để tạo, sửa bước, đổi tên, xoá Thao tác nhanh. Mở từ menu Trực tiếp › Thao tác nhanh… (⌥⌘M), từ ⌘K, hoặc chuột phải ô Thao tác nhanh trên Bảng bấm nhanh › Sửa. Bước dùng chung danh sách với Hành động theo trang, trừ lệnh sang trang và lệnh chạy Thao tác nhanh khác.</p>
+    <div class="states">
+      <div class="state"><div class="state__name">Hộp Thao tác nhanh <span>· đang sửa "Đầu giờ nhóm"; sửa là lưu ngay, ⌘Z hoàn tác</span></div><div class="dialog mc-dialog">
+          <header><h3 class="dialog__title">Thao tác nhanh</h3><span class="field__hint">Chuỗi việc có tên, bấm một lần làm hết.</span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Đóng (Esc)"><svg width="14" height="14"><use href="#i-x"/></svg></button></header>
+          
+          <div class="mc-body">
+            <div class="mc-list"><div class="row is-selected"><span class="row__icon"><svg width="14" height="14"><use href="#i-play"/></svg></span><span class="row__main"><span class="row__title">Đầu giờ nhóm</span><span class="row__sub">4 bước · ⌃3</span></span><span class="row__trail" title="Đã ghim vào Bảng bấm nhanh"><svg width="12" height="12"><use href="#i-pin"/></svg></span></div><div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-play"/></svg></span><span class="row__main"><span class="row__title">Đếm ngược 5 phút</span><span class="row__sub">2 bước · ⌃2</span></span><span class="row__trail" title="Đã ghim vào Bảng bấm nhanh"><svg width="12" height="12"><use href="#i-pin"/></svg></span></div><div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-play"/></svg></span><span class="row__main"><span class="row__title">Mờ dần xoá mọi lớp</span><span class="row__sub">3 bước</span></span></div><div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-play"/></svg></span><span class="row__main"><span class="row__title">Kết thúc buổi nhóm</span><span class="row__sub">5 bước · 1 bước mất đích</span></span></div><div class="mc-list__foot"><button class="btn btn--sm btn--quiet" type="button"><svg width="12" height="12"><use href="#i-plus"/></svg>Thao tác nhanh mới<span class="kbd">⌘N</span></button></div></div>
+            <div class="mc-edit">
+              <label class="field"><span class="field__label">Tên</span><input class="input" value="Đầu giờ nhóm"></label>
+              <div class="block__label" style="padding:0">Các bước <span>4 / 32 · chạy lần lượt từ trên xuống, cùng một khung hình</span></div>
+              <div><div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span class="step-no">1</span><span>Đổi Cảnh đầu ra của <em>Màn LED</em> thành <em>Toàn màn</em></span><span class="tools"><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời lên"><svg width="12" height="12" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời xuống"><svg width="12" height="12"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá bước"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div><div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span class="step-no">2</span><span>Đổi nền thành <em>Nền Chúa Nhật.mp4</em></span><span class="tools"><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời lên"><svg width="12" height="12" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời xuống"><svg width="12" height="12"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá bước"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div><div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span class="step-no">3</span><span>Mờ dần rồi dừng nhạc trong <em>3 giây</em></span><span class="tools"><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời lên"><svg width="12" height="12" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời xuống"><svg width="12" height="12"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá bước"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div><div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span class="step-no">4</span><span>Đặt <em>Đồng hồ 1</em> đếm ngược <em>5:00</em> rồi chạy</span><span class="tools"><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời lên"><svg width="12" height="12" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời xuống"><svg width="12" height="12"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá bước"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div></div>
+              <button class="btn btn--sm btn--quiet" type="button" style="justify-self:start"><svg width="12" height="12"><use href="#i-plus"/></svg>Thêm bước</button>
+            </div>
+          </div>
+          <div class="mc-foot">
+            <button class="btn btn--sm" type="button"><svg width="12" height="12"><use href="#i-play"/></svg>Chạy thử</button>
+            <button class="btn btn--sm btn--quiet" type="button"><svg width="12" height="12"><use href="#i-pin"/></svg>Đã ghim vào Bảng bấm nhanh · ô 3</button>
+            <span class="spacer"></span>
+            <button class="btn btn--sm btn--quiet is-danger" type="button"><svg width="12" height="12"><use href="#i-trash"/></svg>Xoá vào thùng rác</button>
+          </div>
+        </div></div>
+      <div class="state"><div class="state__name">Thêm bước</div><div class="menu" style="width:290px">
+          <button type="button"><svg width="14" height="14"><use href="#i-look"/></svg>Đổi Cảnh đầu ra…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-photo"/></svg>Đổi nền…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-layers"/></svg>Đưa lớp phủ lên…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-x"/></svg>Xoá một lớp…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-speaker"/></svg>Phát nhạc…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-fade"/></svg>Mờ dần rồi dừng nhạc</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-clock"/></svg>Chạy, dừng hoặc đặt Đồng hồ…</button>
+          <div class="menu__note">Không có "Chạy Thao tác nhanh" (không lồng nhau) và không có lệnh sang trang, để không tạo vòng lặp.</div>
+        </div>
+        <div class="state__name" style="margin-top:var(--sp-4)">Chuột phải một Thao tác nhanh trong danh sách</div><div class="menu" style="width:250px">
+          <button type="button"><svg width="14" height="14"><use href="#i-play"/></svg>Chạy</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-pin"/></svg>Gỡ khỏi Bảng bấm nhanh</button>
+          <hr>
+          <button type="button"><svg width="14" height="14"><use href="#i-pencil"/></svg>Đổi tên…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-list"/></svg>Nhân bản</button>
+          <hr>
+          <button type="button" class="is-danger"><svg width="14" height="14"><use href="#i-trash"/></svg>Xoá vào thùng rác</button>
+        </div></div>
+    </div>
+    <div class="states">
+      <div class="state"><div class="state__name">Bước mất đích <span>· vàng nhẹ, không chặn lưu hay chạy</span></div><div class="frame" style="width:440px;padding:var(--sp-3)"><div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span class="step-no">1</span><span>Đổi Cảnh đầu ra của <em>Màn LED</em> thành <em>Thông báo</em></span><span class="tools"><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời lên"><svg width="12" height="12" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời xuống"><svg width="12" height="12"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá bước"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div><div class="act-row is-bad"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span class="step-no">2</span><span>Đổi nền thành <em>Nền mùa Vọng.mp4</em><small>Tệp không còn trong thư viện: bước này sẽ bỏ qua, các bước khác vẫn chạy</small></span><span class="tools"><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời lên"><svg width="12" height="12" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời xuống"><svg width="12" height="12"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá bước"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div></div>
+        <div class="state__name" style="margin-top:var(--sp-4)">⌘K</div><div class="palette" style="width:560px">
+          <div class="palette__input"><svg width="16" height="16"><use href="#i-search"/></svg><input value="thao tac" aria-label="Tìm"></div>
+          <div class="palette__group"><div class="palette__label">Lệnh</div>
+            <div class="row is-selected"><span class="row__icon"><svg width="14" height="14"><use href="#i-play"/></svg></span><span class="row__main"><span class="row__title">Chạy Thao tác nhanh: Đầu giờ nhóm</span></span><span class="row__trail">⌃3</span></div>
+            <div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-play"/></svg></span><span class="row__main"><span class="row__title">Chạy Thao tác nhanh: Mờ dần xoá mọi lớp</span></span></div>
+            <div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-list"/></svg></span><span class="row__main"><span class="row__title">Quản lý Thao tác nhanh…</span></span><span class="row__trail">⌥⌘M</span></div>
+          </div>
+        </div></div>
+      <div class="state"><div class="state__name">Thư viện chưa có Thao tác nhanh</div><div class="dialog mc-dialog" style="width:520px">
+          <header><h3 class="dialog__title">Thao tác nhanh</h3><span class="field__hint"></span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Đóng (Esc)"><svg width="14" height="14"><use href="#i-x"/></svg></button></header>
+          <div class="mc-empty"><svg width="22" height="22"><use href="#i-play"/></svg><b>Chưa có Thao tác nhanh nào</b><span>Gom vài việc hay làm cùng lúc (đổi cảnh, đổi nền, dừng nhạc, chạy đồng hồ) thành một nút bấm.</span><button class="btn btn--primary" type="button"><svg width="12" height="12"><use href="#i-plus"/></svg>Thao tác nhanh mới</button></div>
+        </div></div>
+    </div>
+    <div class="states">
+      <div class="state"><div class="state__name">Đang Khoá khi đang nhóm <span>· xem và Chạy thử được, sửa bị tắt</span></div><div class="dialog mc-dialog">
+          <header><h3 class="dialog__title">Thao tác nhanh</h3><span class="field__hint">Chuỗi việc có tên, bấm một lần làm hết.</span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Đóng (Esc)"><svg width="14" height="14"><use href="#i-x"/></svg></button></header>
+          <div class="mc-lockbar"><svg width="12" height="12"><use href="#i-lock"/></svg>Đang Khoá khi đang nhóm: xem và Chạy thử được, sửa bị tắt. Mở khoá bằng <span class="kbd">⌘L</span>.</div>
+          <div class="mc-body">
+            <div class="mc-list"><div class="row is-selected"><span class="row__icon"><svg width="14" height="14"><use href="#i-play"/></svg></span><span class="row__main"><span class="row__title">Đầu giờ nhóm</span><span class="row__sub">4 bước · ⌃3</span></span><span class="row__trail" title="Đã ghim vào Bảng bấm nhanh"><svg width="12" height="12"><use href="#i-pin"/></svg></span></div><div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-play"/></svg></span><span class="row__main"><span class="row__title">Đếm ngược 5 phút</span><span class="row__sub">2 bước · ⌃2</span></span><span class="row__trail" title="Đã ghim vào Bảng bấm nhanh"><svg width="12" height="12"><use href="#i-pin"/></svg></span></div><div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-play"/></svg></span><span class="row__main"><span class="row__title">Mờ dần xoá mọi lớp</span><span class="row__sub">3 bước</span></span></div><div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-play"/></svg></span><span class="row__main"><span class="row__title">Kết thúc buổi nhóm</span><span class="row__sub">5 bước · 1 bước mất đích</span></span></div><div class="mc-list__foot"><button class="btn btn--sm btn--quiet" type="button" disabled><svg width="12" height="12"><use href="#i-plus"/></svg>Thao tác nhanh mới<span class="kbd">⌘N</span></button></div></div>
+            <div class="mc-edit">
+              <label class="field"><span class="field__label">Tên</span><input class="input" value="Đầu giờ nhóm" disabled></label>
+              <div class="block__label" style="padding:0">Các bước <span>4 / 32 · chạy lần lượt từ trên xuống, cùng một khung hình</span></div>
+              <div><div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span class="step-no">1</span><span>Đổi Cảnh đầu ra của <em>Màn LED</em> thành <em>Toàn màn</em></span><span class="tools"><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời lên"><svg width="12" height="12" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời xuống"><svg width="12" height="12"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá bước"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div><div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span class="step-no">2</span><span>Đổi nền thành <em>Nền Chúa Nhật.mp4</em></span><span class="tools"><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời lên"><svg width="12" height="12" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời xuống"><svg width="12" height="12"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá bước"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div><div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span class="step-no">3</span><span>Mờ dần rồi dừng nhạc trong <em>3 giây</em></span><span class="tools"><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời lên"><svg width="12" height="12" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời xuống"><svg width="12" height="12"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá bước"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div><div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span class="step-no">4</span><span>Đặt <em>Đồng hồ 1</em> đếm ngược <em>5:00</em> rồi chạy</span><span class="tools"><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời lên"><svg width="12" height="12" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Dời xuống"><svg width="12" height="12"><use href="#i-chevron-down"/></svg></button><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá bước"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div></div>
+              <button class="btn btn--sm btn--quiet" type="button" style="justify-self:start" disabled><svg width="12" height="12"><use href="#i-plus"/></svg>Thêm bước</button>
+            </div>
+          </div>
+          <div class="mc-foot">
+            <button class="btn btn--sm" type="button"><svg width="12" height="12"><use href="#i-play"/></svg>Chạy thử</button>
+            <button class="btn btn--sm btn--quiet" type="button" disabled><svg width="12" height="12"><use href="#i-pin"/></svg>Đã ghim vào Bảng bấm nhanh · ô 3</button>
+            <span class="spacer"></span>
+            <button class="btn btn--sm btn--quiet is-danger" type="button" disabled><svg width="12" height="12"><use href="#i-trash"/></svg>Xoá vào thùng rác</button>
+          </div>
+        </div></div>
+    </div>
+    <ul class="notes">
+      <li>Chạy thử đi qua đúng đường lệnh như bấm thật: đang Tập dượt thì chỉ lên xem trước; đang Đóng băng thì đầu ra giữ nguyên.</li>
+      <li>Xoá vào thùng rác: ô ghim trên Bảng bấm nhanh và hành động theo trang trỏ tới nó thành "mất đích", có Hoàn tác.</li>
+      <li>Tối đa 32 bước; đủ 32 thì nút Thêm bước mờ, kèm chú giải lý do.</li>
+    </ul>
   </section>
 
   <!-- ===================== TD.5 ===================== -->
