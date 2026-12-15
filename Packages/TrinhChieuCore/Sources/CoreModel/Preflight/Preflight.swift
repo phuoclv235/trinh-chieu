@@ -70,15 +70,15 @@ public struct Preflight: Sendable {
             let task = Task(priority: priority) {
                 once.resume(await work())
             }
-            let timer = Task {
-                try? await Task.sleep(for: timeout)
-                guard !Task.isCancelled else {
-                    return
-                }
+            // Đồng hồ hẹn giờ chạy trên hàng đợi Dispatch, không trên bể luồng của Swift concurrency: khi mọi luồng
+            // của bể đang bị tác vụ treo giữ (bộ giải mã kẹt, máy CI ít nhân), hạn vẫn tới đúng giờ. Bắn sau khi
+            // `work` đã xong thì không làm gì (`ResumeOnce`).
+            let parts = timeout.components
+            let seconds = max(0, Double(parts.seconds) + Double(parts.attoseconds) / 1e18)
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + seconds) {
                 task.cancel()
                 once.resume(nil)
             }
-            once.onResume { timer.cancel() }
         }
     }
 

@@ -200,7 +200,11 @@ struct QuickSlotCard: View {
             } label: {
                 Text(verbatim: "Đổi tên")
             }
-            Button(role: .cancel) {} label: { Text(verbatim: "Huỷ") }
+            Button(role: .cancel) {
+                isRenaming = false
+            } label: {
+                Text(verbatim: "Huỷ")
+            }
         } message: {
             Text(verbatim: "Để trống thì dùng lại tên của đích.")
         }
