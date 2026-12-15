@@ -10,7 +10,7 @@ Phuoc hỏi 2026-12-11: "làm sao để tự vào zoom được cấp quyền m�
 
 ## 2. Cách làm
 
-1. **Đăng nhập một lần** ở lớp nổi Phòng Zoom, dòng "Tài khoản Zoom", nút "Đăng nhập Zoom": Hệ thống mở trang đăng nhập Zoom trong trình duyệt mặc định (OAuth cấp người dùng, PKCE S256, `state` ngẫu nhiên), nghe trả về ở `http://127.0.0.1:<cổng ngẫu nhiên>/zoom/callback` (Zoom bỏ qua cổng của địa chỉ vòng lặp, chỉ nghe trên máy này), đổi mã lấy mã truy cập bằng Client ID và Client Secret đã có (cùng ứng dụng General với Meeting SDK).
+1. **Đăng nhập một lần** ở lớp nổi Phòng Zoom, dòng "Tài khoản Zoom", nút "Đăng nhập Zoom": Hệ thống mở trang đăng nhập Zoom trong trình duyệt mặc định (OAuth cấp người dùng, PKCE S256, `state` ngẫu nhiên), nghe trả về ở `http://127.0.0.1:47823/zoom/callback` (cổng cố định, chỉ nghe trên máy này; bản 0.9.8 dùng cổng ngẫu nhiên và Zoom báo "Invalid redirect" 4700 vì Zoom so địa chỉ nguyên văn, kể cả cổng), đổi mã lấy mã truy cập bằng Client ID và Client Secret đã có (cùng ứng dụng General với Meeting SDK).
 2. Mã làm mới cất ở Keychain, tên `zoom-oauth-refresh`, **gắn với máy**: không xuất ra `.tccfg` (Zoom đổi mã làm mới sau mỗi lần dùng, hai máy dùng chung sẽ làm hỏng nhau). Tên, email tài khoản lưu ở cài đặt máy chỉ để hiện.
 3. **Trước mỗi lần vào phòng** (kể cả nối lại), `ZoomAccount.zakForJoin()` làm mới mã truy cập khi cần và gọi `GET https://api.zoom.us/v2/users/me/token?type=zak`, thời hạn 8 giây. ZAK dùng lại trong 30 phút. Lời gọi song song dùng chung một lần lấy (mã làm mới chỉ dùng được một lần).
 4. Lệnh `join` gửi Cầu nối thêm trường `zak`; Cầu nối đặt `ZoomSDKJoinMeetingElements.zak` (vẫn `ZoomSDKUserType_WithoutLogin`, vai 0 trong JWT).
@@ -21,7 +21,7 @@ Phuoc hỏi 2026-12-11: "làm sao để tự vào zoom được cấp quyền m�
 
 Trên Zoom Marketplace, ứng dụng General đã đăng ký cho Meeting SDK:
 
-1. **OAuth Redirect URL** và **OAuth Allow List**: thêm `http://127.0.0.1/zoom/callback`.
+1. **OAuth Redirect URL** và **OAuth Allow List**: thêm đúng nguyên văn `http://127.0.0.1:47823/zoom/callback` (có cổng 47823).
 2. **Scopes**: thêm quyền lấy ZAK (tìm "zak": `user:read:zak`, tên cũ `user_zak:read`). Nên thêm `user:read:user` để Hệ thống hiện tên tài khoản (không bắt buộc).
 3. Trên zoom.us › Settings › Meeting:
    - **Waiting Room › Edit Options**: chọn cho "Users in your account" (người trong tài khoản) vào thẳng, không qua phòng chờ.
