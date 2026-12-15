@@ -1,6 +1,6 @@
 # Checklist dự án: yêu cầu của Phuoc, lộ trình, việc đang chờ
 
-Cập nhật: 2026-12-11. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
+Cập nhật: 2026-12-15. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
 
 **Quy tắc cập nhật:** mỗi PR làm xong, mở mới hoặc đổi thứ tự một task phải sửa tệp này trong cùng PR. Mỗi yêu cầu mới của Phuoc được chép **nguyên văn kèm ngày** vào mục 1 ngay trong lượt nhận. Phần lập luận và đặc tả vẫn ở `plans/giai-doan-0-1/`, `plans/giai-doan-1b/`, `docs/doi-chieu-tinh-nang.md`; khi lệch nhau về thứ tự hoặc trạng thái thì tệp này đúng.
 
@@ -163,6 +163,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-11 | Gửi bàn đang dùng: MA2 Command Wing của Mitek & HBK (trang Hoàng Bảo Khoa) | Bàn nối PC bằng giao thức USB riêng của MA, không dùng được từ Mac; cần mua bộ chuyển Art-Net / sACN sang DMX (README mục 3.1). Bàn và PC giữ làm dự phòng khi chuyển |
 | 2026-12-11 | "Có 6 đèn rgb và 12 đèn 2 màu. Có bộ chia tín hiệu dmx ra 6 dây đèn. Không muốn mua bộ chuyển. Đèn ko chỉnh gì nhiều nên gom lại tự động theo scene cũng đc. Xếp sau" | Mảng TL thu thành bản gọn (`plans/den/README.md` mục 0): một Đường DMX, Cảnh đèn theo nhóm tự đổi theo trang và mục, khoảng 17,5 ngày công; xếp sau Zoom, phiên dịch, bố cục LED. Đường xuất chờ Phuoc chọn trên thẻ (khuyến nghị dây USB-DMX có chip, ENTTEC Pro hoặc tương thích) |
 | 2026-12-08 | "App này đang ở trạng thái Public github, hãy đảm bảo không có thông tin nào bị rò rỉ mất an toàn" | Rà soát mã và toàn bộ lịch sử: không lộ khoá hay tệp bí mật; lộ email công việc trong 47 commit. CI chỉ còn quyền đọc. Kết quả và quy tắc cho mọi PR: `docs/bao-mat-repo-cong-khai.md` |
+| 2026-12-15 | "Tiếp tục hoàn thiện App" | Trước hết đưa bốn PR đã xong mà kẹt vào main trong một PR gộp: #215 (Zoom hết giật tiếng và hình, xuất cấu hình mang khoá Zoom; đỏ chỉ vì chưa ghi phiên bản gói Cầu nối, nay ghi `c75e40c4c16e`), #217 (bấm câu Kinh Thánh là chiếu), #160 (TB.4 PR 2 Vùng xem chính trong app), #151 (rà soát rò rỉ, quyền CI chỉ đọc). Gói Cầu nối đổi mã nên trước bản phát hành kế tiếp phải đóng gói lại Kit trên MacBook. Sau đó làm tiếp chuỗi Linux theo mục 4 |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
