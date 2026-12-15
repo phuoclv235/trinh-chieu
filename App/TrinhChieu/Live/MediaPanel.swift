@@ -640,6 +640,13 @@ private struct PlaylistColumn: View {
             Text(verbatim: "Thêm cả danh sách vào Chương trình")
         }
         .disabled(playlist.items.isEmpty)
+        // TD.6: mỗi ảnh, video của danh sách thành một trang của vòng.
+        Button {
+            environment.beginPreServiceLoop(media: playlist.items)
+        } label: {
+            Text(verbatim: "Tạo Vòng trước giờ nhóm từ danh sách…")
+        }
+        .disabled(playlist.items.isEmpty)
         Divider()
         Button {
             if environment.deleteMediaPlaylist(playlist.id), isSelected {
@@ -921,6 +928,13 @@ struct MediaCard: View {
                 )
                 .disabled(isMissing)
                 thumbnailMenu.disabled(isMissing)
+            }
+            if info.kind != .audio {
+                Button {
+                    environment.beginPreServiceLoop(media: [info.id])
+                } label: {
+                    Text(verbatim: "Tạo Vòng trước giờ nhóm…")
+                }
             }
             Menu {
                 ForEach(playlists) { playlist in

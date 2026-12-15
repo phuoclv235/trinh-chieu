@@ -206,6 +206,8 @@ private struct PlanHeader: View {
                     .padding(.top, 5)
             }
             Spacer(minLength: 0)
+            PlannedStartCountdown()
+                .padding(.top, 6)
             PreflightButton()
             Menu {
                 Button("Add section heading…") {
@@ -213,6 +215,13 @@ private struct PlanHeader: View {
                 }
                 Button("Add note…") {
                     onPrompt(TextPrompt(kind: .addNote, title: "Add note", confirm: "Add"))
+                }
+                Divider()
+                // TD.6: dựng vòng tự lặp từ ảnh, video rồi chèn lên đầu chương trình.
+                Button {
+                    environment.beginPreServiceLoop()
+                } label: {
+                    Text(verbatim: "Tạo Vòng trước giờ nhóm…")
                 }
             } label: {
                 Image(systemName: "plus")
@@ -558,9 +567,14 @@ private struct PlanRow: View {
                             Lamp(style: .breathing(Palette.accent))
                                 .accessibilityLabel(Text("On screen"))
                         }
-                        Text(verbatim: PlanSchedule.durationText(item.plannedDuration))
-                            .font(Typography.numberSmall)
-                            .foregroundStyle(Palette.text3)
+                        if info.isLoop {
+                            Pill(text: "Vòng", foreground: Palette.text2, background: Palette.bgRaised)
+                                .help(Text(verbatim: "Vòng tự lặp, bấm mục khác là rời vòng"))
+                        } else {
+                            Text(verbatim: PlanSchedule.durationText(item.plannedDuration))
+                                .font(Typography.numberSmall)
+                                .foregroundStyle(Palette.text3)
+                        }
                     }
                 }
                 .padding(.leading, 14)
@@ -633,6 +647,21 @@ private struct PlanRow: View {
                 Text(verbatim: "Sửa bài hát…")
             }
             .disabled(environment.library?.presentations[presentation.presentationID] == nil)
+            // TD.6: việc làm khi tới giờ bắt đầu của chương trình mà mục này đang chiếu.
+            Picker(
+                selection: Binding(
+                    get: { presentation.atPlannedStart },
+                    set: { environment.setAtPlannedStart($0, for: item.id) })
+            ) {
+                Text(verbatim: "Không làm gì").tag(PlannedStartBehavior?.none)
+                Divider()
+                Text(verbatim: "Chờ bấm (báo trên màn điều khiển)").tag(PlannedStartBehavior?.some(.wait))
+                Text(verbatim: "Dừng ở trang đang chiếu").tag(PlannedStartBehavior?.some(.stop))
+                Text(verbatim: "Sang mục kế").tag(PlannedStartBehavior?.some(.goNext))
+            } label: {
+                Text(verbatim: "Khi tới giờ bắt đầu")
+            }
+            .disabled(locked)
             Divider()
         case .media(let media):
             Picker(
@@ -703,6 +732,23 @@ private struct PlanRow: View {
     var subtitle: String
     var symbol: String
     var isMissing = false
+    /// Vòng trước giờ nhóm (TD.6): biểu tượng lặp, dòng phụ "Lặp 6 trang · tới 8:50 thì chờ bấm", nhãn "Vòng".
+    var isLoop = false
+
+    /// "Lặp 6 trang · tới 8:50 thì chờ bấm".
+    static func loopSubtitle(slides: Int, start: Date?, behavior: PlannedStartBehavior?) -> String {
+        var text = "Lặp \(slides) trang"
+        if let start, let behavior {
+            let verb =
+                switch behavior {
+                case .wait: "chờ bấm"
+                case .stop: "dừng"
+                case .goNext: "sang mục kế"
+                }
+            text += " · tới \(LiveClock.shortTime(start)) thì \(verb)"
+        }
+        return text
+    }
 
     init(item: ServicePlanItem, environment: AppEnvironment) {
         let library = environment.library
@@ -723,7 +769,13 @@ private struct PlanRow: View {
             title = presentation?.title ?? notFound
             symbol = presentation?.kind == .generic ? "rectangle.stack" : "music.note"
             let kind = presentation?.kind == .generic ? String(localized: "Presentation") : String(localized: "Song")
-            if let sequence {
+            if let sequence, environment.isPreServiceLoop(item) {
+                isLoop = true
+                symbol = "repeat"
+                subtitle = Self.loopSubtitle(
+                    slides: sequence.slides.count, start: environment.activePlanStartDate,
+                    behavior: entry.atPlannedStart)
+            } else if let sequence {
                 subtitle = kind + " · " + String(format: String(localized: "%lld slides"), sequence.slides.count)
             } else {
                 subtitle = notFound

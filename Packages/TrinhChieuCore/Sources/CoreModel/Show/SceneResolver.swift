@@ -953,7 +953,7 @@ import Foundation
     }
 
     /// Giờ bắt đầu của chương trình: ngày `yyyy-MM-dd` cộng giờ `HH:mm`, theo múi giờ của bộ dựng. Sai dạng: `nil`.
-    static func plannedStart(of plan: ServicePlan, calendar: Calendar) -> Date? {
+    public static func plannedStart(of plan: ServicePlan, calendar: Calendar) -> Date? {
         let day = plan.date.split(separator: "-").compactMap { Int($0) }
         guard day.count == 3, let time = plan.plannedStart?.split(separator: ":").compactMap({ Int($0) }),
             time.count == 2, (0..<24).contains(time[0]), (0..<60).contains(time[1])

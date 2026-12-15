@@ -54,6 +54,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     /// Tạm dừng hoặc chạy tiếp tự sang trang (TD.4, `⌘.`); bật hoặc tắt công tắc tổng hành động theo trang.
     case toggleAutoAdvancePause
     case toggleSlideActions
+    /// Mở hộp thoại Tạo Vòng trước giờ nhóm (TD.6).
+    case newPreServiceLoop
     /// "Chương trình mới từ mẫu <tên>" (TD.1): mỗi mẫu một dòng mang đích ``PaletteTarget/planTemplate(id:)``, không
     /// có trong danh sách lệnh cố định.
     case newPlanFromTemplate

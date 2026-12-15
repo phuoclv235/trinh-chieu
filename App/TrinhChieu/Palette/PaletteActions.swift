@@ -87,6 +87,9 @@ extension AppEnvironment {
             PaletteCommand(
                 id: .toggleSlideActions, title: "Bật hoặc tắt hành động theo trang",
                 keywords: ["slide actions", "hanh dong theo trang", "chieu tran"], shortcut: nil),
+            PaletteCommand(
+                id: .newPreServiceLoop, title: "Tạo Vòng trước giờ nhóm",
+                keywords: ["pre-service loop", "vong truoc gio nhom", "thong bao lap"], shortcut: nil),
         ]
     }
 
@@ -294,6 +297,7 @@ extension AppEnvironment {
         case .runPreflight: preflight.runFull(self)
         case .toggleAutoAdvancePause: toggleAutoAdvancePause()
         case .toggleSlideActions: setRunSlideActions(!runsSlideActions)
+        case .newPreServiceLoop: Task { @MainActor [weak self] in self?.beginPreServiceLoop() }
         }
     }
 }

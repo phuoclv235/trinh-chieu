@@ -86,6 +86,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var playlistUndo: TrashTicket?
     /// Mẫu chương trình vừa xoá vào thùng rác, để `⌘Z` lấy lại (TD.1).
     @ObservationIgnored var templateUndo: TrashTicket?
+    /// Hộp thoại "Tạo Vòng trước giờ nhóm" đang mở (TD.6), kèm media chọn sẵn.
+    var preServiceLoopDraft: PreServiceLoopDraft?
+    /// Lần tới giờ nhóm người trực đã bấm "Bỏ qua" ở dải báo (TD.6), theo giờ bắt đầu.
+    var dismissedPlannedStart: Date?
     /// Vòng báo giây còn lại của video, nhạc cho chữ động (TD.5 PR 2).
     @ObservationIgnored var mediaRemainingTask: Task<Void, Never>?
     /// Ngăn cũ của các media vừa chuyển ngăn (T1.23): `⌘Z` ở chế độ Trực tiếp trả về. Xoá danh sách phát thì bỏ.

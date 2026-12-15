@@ -1,0 +1,2 @@
+minor
+Vòng trước giờ nhóm: tạo vòng tự lặp từ ảnh, video (nút + của chương trình, chuột phải thẻ media hoặc danh sách phát, Bảng lệnh). Hộp thoại sắp thứ tự, số giây chung và riêng từng ảnh, đồng hồ đếm ngược tới giờ nhóm ở một góc, chọn việc khi tới giờ (Chờ bấm, Dừng, Sang mục kế). Mục vòng trong chương trình có dấu lặp và nhãn "Vòng", đầu cột hiện thời gian còn lại; tới giờ nhóm có dải báo vàng nhẹ kèm nút "Sang mục kế", không có chuông.
