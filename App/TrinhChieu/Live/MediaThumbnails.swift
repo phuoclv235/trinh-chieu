@@ -135,7 +135,9 @@ import os
         let made: Bool
         switch source {
         case .image(let url):
-            made = MediaProbe.makeThumbnail(fromImage: url, to: temporary)
+            // Ảnh người dùng chọn có thể nằm trên ổ NAS: đọc qua bộ đọc có thời hạn rồi thu nhỏ trong bộ nhớ.
+            guard case .success(let data) = await MediaFileAccess.images.read(url) else { return nil }
+            made = MediaProbe.makeThumbnail(fromImageData: data, to: temporary)
         case .frame(let video, let seconds):
             made = await MediaProbe.makeThumbnail(for: video, kind: .video, to: temporary, at: seconds)
         }
@@ -235,7 +237,9 @@ import os
     }
 
     nonisolated private static func make(_ request: Request) async -> LoadResult? {
-        let hasAlpha = request.kind == .image && imageHasAlpha(request.file)
+        // Tệp gốc có thể nằm trên ổ NAS: mọi lần đọc tệp gốc qua bộ đọc có thời hạn (`MediaFileAccess`), không đọc
+        // thẳng trên luồng của hồ async. Ổ treo chỉ làm thẻ này thiếu ảnh, không giữ luồng nào quá 5 giây.
+        let hasAlpha = request.kind == .image ? await imageHasAlpha(request.file) : false
         if let custom = request.custom, let chosen = readImage(custom) {
             return LoadResult(image: chosen, hasAlpha: false, isCustom: true)
         }
@@ -244,9 +248,15 @@ import os
         }
         try? FileManager.default.createDirectory(
             at: request.cache.deletingLastPathComponent(), withIntermediateDirectories: true)
-        guard await MediaProbe.makeThumbnail(for: request.file, kind: request.kind, to: request.cache),
-            let made = readImage(request.cache)
-        else { return nil }
+        let madeThumbnail: Bool
+        switch request.kind {
+        case .image:
+            guard case .success(let data) = await MediaFileAccess.images.read(request.file) else { return nil }
+            madeThumbnail = MediaProbe.makeThumbnail(fromImageData: data, to: request.cache)
+        case .video, .audio:
+            madeThumbnail = await MediaProbe.makeThumbnail(for: request.file, kind: request.kind, to: request.cache)
+        }
+        guard madeThumbnail, let made = readImage(request.cache) else { return nil }
         return LoadResult(image: made, hasAlpha: hasAlpha)
     }
 
@@ -258,11 +268,9 @@ import os
     }
 
     /// Ảnh có kênh trong suốt (đọc thuộc tính tệp, không giải mã ảnh).
-    nonisolated static func imageHasAlpha(_ url: URL) -> Bool {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(source) > 0,
-            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        else { return false }
-        return (properties[kCGImagePropertyHasAlpha] as? Bool) ?? false
+    nonisolated static func imageHasAlpha(_ url: URL) async -> Bool {
+        guard case .success(let header) = await MediaFileAccess.imageHeaders.read(url) else { return false }
+        return MediaProbe.imageHasAlpha(headerData: header)
     }
 }
 

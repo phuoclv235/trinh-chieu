@@ -147,8 +147,37 @@ public enum MediaProbe {
         return writeJPEG(image, to: destination)
     }
 
+    /// Ảnh thu nhỏ từ dữ liệu ảnh đã đọc sẵn (qua ``MediaFileAccess``): không chạm đĩa, ổ NAS treo không giữ luồng.
+    /// `false` khi dữ liệu hỏng.
+    @discardableResult
+    public static func makeThumbnail(fromImageData data: Data, to destination: URL) -> Bool {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+            let image = imageThumbnail(source)
+        else { return false }
+        return writeJPEG(image, to: destination)
+    }
+
+    /// Ảnh có kênh trong suốt, đọc từ phần đầu tệp (thuộc tính, không giải mã ảnh). `false` khi không đọc được.
+    public static func imageHasAlpha(headerData data: Data) -> Bool {
+        // Tệp nhỏ hơn phần đầu đã đọc thì dữ liệu là cả tệp; tệp lớn hơn thì dữ liệu bị cắt: đọc theo kiểu nạp dần.
+        var properties: [CFString: Any]?
+        if let source = CGImageSourceCreateWithData(data as CFData, nil), CGImageSourceGetCount(source) > 0 {
+            properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        }
+        if properties == nil {
+            let source = CGImageSourceCreateIncremental(nil)
+            CGImageSourceUpdateData(source, data as CFData, false)
+            properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        }
+        return (properties?[kCGImagePropertyHasAlpha] as? Bool) ?? false
+    }
+
     static func imageThumbnail(_ url: URL) -> CGImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return imageThumbnail(source)
+    }
+
+    static func imageThumbnail(_ source: CGImageSource) -> CGImage? {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,

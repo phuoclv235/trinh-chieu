@@ -164,6 +164,103 @@ struct BoundedFileReaderTests {
         #expect(results.count == 64 && results.allSatisfy { $0 })
     }
 
+    @Test("Đọc đồng bộ (giải mã ảnh trên hàng đợi nền): tệp thật đọc đủ, ổ treo trả timedOut rồi volumeUnresponsive")
+    func readNowHangingVolume() throws {
+        let gate = Gate()
+        let reader = BoundedFileReader(
+            timeout: 0.2,
+            readData: { url in
+                if url.path.hasPrefix("/Volumes/NAS") { gate.wait() }
+                return Data("ok".utf8)
+            })
+        let nasImage = URL(fileURLWithPath: "/Volumes/NAS/anh/nen.jpg")
+        // Cổng còn đóng: lần đọc chỉ trả về được nhờ hạn chót.
+        #expect(reader.readNow(nasImage) == .failure(.timedOut(seconds: 0.2)))
+        #expect(reader.readNow(nasImage) == .failure(.volumeUnresponsive(volume: "/Volumes/NAS")))
+        #expect(reader.readNow(URL(fileURLWithPath: "/Users/a.png")) == .success(Data("ok".utf8)))
+        gate.open()
+        var waited = 0
+        while !reader.unresponsiveVolumes.isEmpty, waited < 500 {
+            Thread.sleep(forTimeInterval: 0.01)
+            waited += 1
+        }
+        #expect(reader.unresponsiveVolumes.isEmpty)
+        gate.open()
+        #expect(reader.readNow(nasImage) == .success(Data("ok".utf8)))
+    }
+
+    @Test("Đọc đồng bộ nhiều luồng cùng lúc trên ổ treo: mọi lần đều trả về, không lần nào chờ mãi")
+    func readNowManyThreadsOnHangingVolume() async {
+        let gate = Gate()
+        defer { for _ in 0..<64 { gate.open() } }
+        let reader = BoundedFileReader(
+            timeout: 0.2,
+            readData: { _ in
+                gate.wait()
+                return Data()
+            })
+        let results = await withTaskGroup(of: Bool.self, returning: [Bool].self) { group in
+            for index in 0..<16 {
+                group.addTask {
+                    let url = URL(fileURLWithPath: "/Volumes/NAS/anh-\(index).png")
+                    let result = await Task.detached { reader.readNow(url) }.value
+                    switch result {
+                    case .failure(.timedOut), .failure(.volumeUnresponsive): return true
+                    default: return false
+                    }
+                }
+            }
+            var collected: [Bool] = []
+            for await value in group { collected.append(value) }
+            return collected
+        }
+        #expect(results.count == 16 && results.allSatisfy { $0 })
+    }
+
+    @Test("Bộ đọc media dùng chung: ảnh đọc đủ, phần đầu tệp chỉ đọc tối đa 512 KB, tệp hỏng và thiếu báo gọn")
+    func mediaFileAccess() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let big = Data((0..<(MediaFileAccess.headerBytes + 10_000)).map { UInt8(truncatingIfNeeded: $0 &* 7) })
+        let bigURL = directory.appendingPathComponent("lon.png")
+        try big.write(to: bigURL)
+        #expect(await MediaFileAccess.images.read(bigURL) == .success(big))
+        #expect(await MediaFileAccess.imageHeaders.read(bigURL) == .success(big.prefix(MediaFileAccess.headerBytes)))
+
+        let small = Data("PNG nho".utf8)
+        let smallURL = directory.appendingPathComponent("nho.png")
+        try small.write(to: smallURL)
+        #expect(await MediaFileAccess.imageHeaders.read(smallURL) == .success(small))
+
+        for variant in CorruptCorpus.all(for: small, kind: .binary) {
+            let url = directory.appendingPathComponent("\(variant.name).jpg")
+            try variant.data.write(to: url)
+            #expect(
+                await MediaFileAccess.imageHeaders.read(url)
+                    == .success(variant.data.prefix(MediaFileAccess.headerBytes)))
+        }
+        let missing = directory.appendingPathComponent("thieu.jpg")
+        for reader in [MediaFileAccess.images, MediaFileAccess.imageHeaders, MediaFileAccess.existence] {
+            if case .failure(.unreadable) = await reader.read(missing) {
+            } else {
+                Issue.record("Tệp thiếu phải báo unreadable")
+            }
+        }
+        let oddities = try CorruptCorpus.writeFileSystemOddities(in: directory, fileExtension: "png", content: small)
+        for oddity in oddities {
+            switch await MediaFileAccess.imageHeaders.read(oddity.url) {
+            case .success, .failure(.unreadable):
+                break
+            case let other:
+                Issue.record("\(oddity): \(other)")
+            }
+        }
+        #expect(MediaFileAccess.imageMessage(for: .timedOut(seconds: 5)) == "Không đọc được ổ chứa ảnh")
+        #expect(
+            MediaFileAccess.imageMessage(for: .volumeUnresponsive(volume: "/Volumes/NAS"))
+                == "Không đọc được ổ chứa ảnh")
+    }
+
     @Test("Lịch thử lại: 1, 2, 5 giây rồi thôi")
     func retrySchedule() {
         let schedule = RetrySchedule()

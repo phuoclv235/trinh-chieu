@@ -90,6 +90,8 @@ final class TextureCache: Sendable {
     private let mediaLocator: any MediaLocator
     private let byteLimit: Int
     private let health: SourceHealth?
+    /// Đọc tệp ảnh có thời hạn: ổ treo không giữ luồng của hàng đợi ảnh quá `imageReader.timeout` giây.
+    private let imageReader: BoundedFileReader
     private let state = OSAllocatedUnfairLock(initialState: State())
     private let textQueue = DispatchQueue(label: "TrinhChieu.TextureCache.text", qos: .userInitiated)
     private let imageQueue = DispatchQueue(
@@ -103,12 +105,14 @@ final class TextureCache: Sendable {
         device: any MTLDevice,
         mediaLocator: any MediaLocator,
         byteLimit: Int = TextureCache.defaultByteLimit,
-        health: SourceHealth? = nil
+        health: SourceHealth? = nil,
+        imageReader: BoundedFileReader = MediaFileAccess.images
     ) {
         self.device = UncheckedSendableBox(device)
         self.mediaLocator = mediaLocator
         self.byteLimit = byteLimit
         self.health = health
+        self.imageReader = imageReader
     }
 
     /// Dung lượng texture đang giữ (byte).
@@ -229,9 +233,23 @@ final class TextureCache: Sendable {
                 CachedTexture(texture: $0, padding: result.padding, truncated: result.truncated)
             }
         case .image(let imageKey):
-            guard let url = mediaLocator.url(for: imageKey.media),
+            guard let url = mediaLocator.url(for: imageKey.media) else {
+                health?.report(.imageFailed(imageKey.media), message: "Không mở được ảnh")
+                return nil
+            }
+            // Đọc cả tệp qua bộ đọc có thời hạn rồi giải mã trong bộ nhớ: ổ NAS treo chỉ làm ảnh này hỏng (lớp giữ
+            // khung cuối, thử lại sau `failureRetryInterval`), không giữ luồng nền mãi mãi.
+            let data: Data
+            switch imageReader.readNow(url) {
+            case .success(let read):
+                data = read
+            case .failure(let error):
+                health?.report(.imageFailed(imageKey.media), message: MediaFileAccess.imageMessage(for: error))
+                return nil
+            }
+            guard
                 let bitmap = ImageLoader.load(
-                    url: url,
+                    data: data,
                     frame: CGSize(width: imageKey.pixelWidth, height: imageKey.pixelHeight),
                     fit: imageKey.fit
                 )
