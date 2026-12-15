@@ -69,6 +69,7 @@
 | Một bản Kinh Thánh | Bản dịch | `BibleTranslation` | Phiên bản (dễ nhầm) |
 | Địa chỉ câu Kinh Thánh (Giăng 3:16) | Địa chỉ câu | `ScriptureReference` | Tham chiếu |
 | Ô tìm mọi thứ bằng ⌘K | Bảng lệnh | `CommandPalette` | Spotlight |
+| Một ô tìm cùng lúc media, bài hát, Kinh Thánh (cả lời câu), mẫu, bằng ⌘F; kết quả gom theo nhóm | Tìm mọi thứ | `EverythingSearch` | Tìm toàn cục, global search |
 | Gói xuất kèm media để mang sang máy khác | Gói mang đi | `PortableBundle` | Export, archive |
 | Ghi mốc giờ từng mục, từng lần lên màn | Nhật ký buổi nhóm | `ServiceLog` | Log |
 | Khung của một buổi nhóm để tạo chương trình mới | Chương trình mẫu | `PlanTemplate` | Template, bản mẫu (không nhầm với Mẫu trình bày) |
