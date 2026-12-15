@@ -1,5 +1,6 @@
 import CoreModel
 import Foundation
+import SwiftUI
 
 /// Yêu cầu mở bảng "Hành động của mục" (TD.9 PR 2).
 struct ItemActionsRequest: Identifiable, Equatable {
