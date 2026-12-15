@@ -31,6 +31,7 @@
 | Nguồn vào loại chụp cửa sổ Zoom | Nguồn Zoom | `InputSource` (`kind == .windowCapture`), mã `zoom-window` | Zoom feed |
 | Tầng hình trong bộ trộn | Lớp | `Layer` | Layer |
 | Hình đè lên trên (logo, đồng hồ, tên diễn giả) | Lớp phủ | `Overlay`, `LayerKind.overlay`, `overlayMedia` | Overlay, prop |
+| Lớp mang nguồn vào đang ghim (Zoom, cửa sổ, màn hình), trên chữ, dưới Clip (T1.25) | Lớp Zoom | `LayerKind.zoom`, `pinnedInput` | Lớp nguồn, lớp input |
 | Chuỗi lệnh gộp một nút | Thao tác nhanh | `Macro` | Macro |
 | Việc một trang chiếu làm khi lên màn: đổi Cảnh đầu ra, phát nhạc, chạy đồng hồ | Hành động theo trang | `SlideAction`, `Slide.actions` | Slide action, cue |
 | Việc một mục chương trình làm khi lên màn (đổi bố cục, nền, nhạc, Zoom, đồng hồ), trả lại như trước khi rời mục | Hành động theo mục ("Khi vào mục", "Khi rời mục: Trả lại như trước") | `ServicePlanItem.entryActions`, `restoreOnLeave`, `ItemRestore` | Item cue, cue của tiết mục |

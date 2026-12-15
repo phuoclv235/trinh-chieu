@@ -736,11 +736,9 @@ public enum IgnoreReason: Sendable, Equatable {
                 record(ServiceLogEvent(at: now, type: .layerMedia, layer: layer, mediaID: media))
                 return .applied
             }
-            if layer == .background {
-                if !state.isBackgroundPinned {
-                    state.backgroundUnderInput = current
-                }
-                state.pinnedInput = nil
+            if layer == .background, !state.isBackgroundPinned {
+                // Nguồn vào nằm ở lớp Zoom riêng (T1.25): ghim media vào nền không gỡ Zoom.
+                state.backgroundUnderInput = current
             }
             state.layers[layer] = .media(media, startedAt: now)
         } else {
@@ -1200,21 +1198,14 @@ public enum IgnoreReason: Sendable, Equatable {
     /// `playbackID`), video trong trang theo phần tử và lúc trang lên màn. Khoá mới xuất hiện là video mới bắt đầu.
     private func liveVideos() -> Set<String> {
         var keys: Set<String> = []
-        var background = state.layers[.background]
-        if case .input? = background {
-            background = state.backgroundUnderInput
-        }
-        if case .background(let value, let origin)? = background, value.kind == .media, let mediaID = value.mediaID,
+        if case .background(let value, let origin)? = state.layers[.background], value.kind == .media,
+            let mediaID = value.mediaID,
             let url = provider.mediaURL(mediaID), SceneResolver.isVideo(url)
         {
             keys.insert("background:\(origin.uuidString):\(mediaID.rawValue)")
         }
         for kind in LayerKind.pinnable {
-            var layer = state.layers[kind]
-            if kind == .background, case .input? = layer, case .media? = state.backgroundUnderInput {
-                layer = state.backgroundUnderInput
-            }
-            guard case .media(let mediaID, let since)? = layer, let url = provider.mediaURL(mediaID),
+            guard case .media(let mediaID, let since)? = state.layers[kind], let url = provider.mediaURL(mediaID),
                 SceneResolver.isVideo(url)
             else {
                 continue
@@ -1238,43 +1229,32 @@ public enum IgnoreReason: Sendable, Equatable {
 
     // MARK: - Nguồn vào
 
-    /// Bật: ghim nguồn làm lớp nền (vùng cắt lấy từ `provider`). Tắt: bỏ ghim, lớp nền trở lại đúng nền sẽ có nếu
-    /// chưa từng ghim (kể cả nền riêng còn giữ từ trang trước); không có nền nào thì để trống.
+    /// Bật: ghim nguồn vào lớp Zoom (T1.25; vùng cắt lấy từ `provider`), thay nguồn đang ghim nếu có. Tắt: bỏ ghim,
+    /// lớp Zoom trống. Lớp nền không bị đụng tới: nền theo trang, media ghim vẫn chạy bên dưới.
     private func setInputLive(_ id: InputSourceID, enabled: Bool) -> CommandResult {
         if enabled {
             guard let ref = provider.inputRef(for: id) else {
                 return .ignored(.notFound)
             }
-            if !state.isBackgroundPinned {
-                state.backgroundUnderInput = state.layers[.background]
-            } else if case .media? = state.layers[.background], id.keepsBackgroundUnder {
-                // Zoom nằm trên lớp nền (Phuoc 2026-12-10): ảnh, video đang ghim ở lớp nền ở lại dưới Zoom, lộ ra giữa
-                // các ô Sân khấu, và trở lại lớp nền khi gỡ Zoom.
-                state.backgroundUnderInput = state.layers[.background]
-            }
             state.pinnedInput = ref
-            state.layers[.background] = .input(ref)
+            state.layers[.zoom] = .input(ref)
         } else {
             guard state.pinnedInput?.id == id else {
                 return .ignored(.nothingLive)
             }
             state.pinnedInput = nil
-            state.layers[.background] = state.backgroundUnderInput
-            state.backgroundUnderInput = nil
+            state.layers[.zoom] = nil
         }
         record(ServiceLogEvent(at: clock.now, type: .inputLive, enabled: enabled, inputID: id))
         return .applied
     }
 
-    /// Sửa nền theo trang: đang ghim (nguồn vào hoặc media) thì sửa nền nằm dưới, không thì sửa lớp nền.
+    /// Sửa nền theo trang: đang ghim media ở lớp nền thì sửa nền nằm dưới, không thì sửa lớp nền.
     private func updatePageBackground(_ body: (inout LayerState?) -> Void) {
-        if !state.isBackgroundPinned {
-            body(&state.layers[.background])
-        } else if case .media? = state.backgroundUnderInput {
-            // Media ghim đang nằm dưới Zoom: giữ nguyên như khi chỉ ghim media (đổi trang không thay).
-            return
-        } else {
+        if state.isBackgroundPinned {
             body(&state.backgroundUnderInput)
+        } else {
+            body(&state.layers[.background])
         }
     }
 
@@ -1572,9 +1552,12 @@ public enum IgnoreReason: Sendable, Equatable {
             state.live = nil
             state.autoAdvance = nil
         }
-        if layer == .background {
-            // Xoá nền cũng bỏ ghim nguồn vào; lớp nền để trống như trước. Tiếng media trở lại mặc định.
+        if layer == .zoom {
+            // Xoá lớp Zoom (T1.25): bỏ ghim nguồn vào, không rời phòng Zoom; nền ở yên.
             state.pinnedInput = nil
+        }
+        if layer == .background {
+            // Xoá nền: lớp nền để trống. Tiếng media trở lại mặc định. Lớp Zoom là lớp riêng, ở yên (T1.25).
             state.backgroundUnderInput = nil
             state.releasedBackgroundOverride = nil
             state.mediaMuted = false
