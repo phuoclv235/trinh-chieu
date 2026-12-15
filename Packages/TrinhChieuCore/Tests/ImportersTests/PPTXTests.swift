@@ -96,9 +96,11 @@ struct PPTXFixture {
     }
 
     private static func shape(nvPr: String, text: String, frame: (Int, Int, Int, Int)?) -> String {
-        let xfrm = frame.map {
-            "<a:xfrm><a:off x=\"\($0.0)\" y=\"\($0.1)\"/><a:ext cx=\"\($0.2)\" cy=\"\($0.3)\"/></a:xfrm>"
-        } ?? ""
+        var xfrm = ""
+        if let frame {
+            let offset = "<a:off x=\"\(frame.0)\" y=\"\(frame.1)\"/>"
+            xfrm = "<a:xfrm>\(offset)<a:ext cx=\"\(frame.2)\" cy=\"\(frame.3)\"/></a:xfrm>"
+        }
         let paragraphs = text.split(separator: "\n", omittingEmptySubsequences: false).map { line in
             "<a:p><a:r><a:rPr lang=\"vi-VN\"/><a:t>\(line)</a:t></a:r></a:p>"
         }

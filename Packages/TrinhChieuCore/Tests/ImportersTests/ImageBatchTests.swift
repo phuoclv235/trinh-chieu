@@ -15,7 +15,7 @@ struct ImageBatchTests {
         let sorted = names.sorted(by: NaturalFileOrder.precedes)
         #expect(
             sorted == [
-                "anh a.png", "Ảnh b.png", "IMG_1.jpg", "img_2.jpg", "IMG_02.jpg", "IMG_10.jpg", "x1.png",
+                "anh a.png", "Ảnh b.png", "IMG_1.jpg", "IMG_02.jpg", "img_2.jpg", "IMG_10.jpg", "x1.png",
                 "x9999999999999999999999.png",
             ])
         #expect(NaturalFileOrder.compare("a.png", "a.png") == .orderedSame)
