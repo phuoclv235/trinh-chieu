@@ -84,6 +84,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     private(set) var editRequest = 0
     /// Danh sách phát vừa xoá (T1.21): `⌘Z` ở chế độ Trực tiếp khôi phục từ thùng rác. Sửa chương trình thì bỏ.
     @ObservationIgnored var playlistUndo: TrashTicket?
+    /// Mẫu chương trình vừa xoá vào thùng rác, để `⌘Z` lấy lại (TD.1).
+    @ObservationIgnored var templateUndo: TrashTicket?
+    /// Vòng báo giây còn lại của video, nhạc cho chữ động (TD.5 PR 2).
+    @ObservationIgnored var mediaRemainingTask: Task<Void, Never>?
     /// Ngăn cũ của các media vừa chuyển ngăn (T1.23): `⌘Z` ở chế độ Trực tiếp trả về. Xoá danh sách phát thì bỏ.
     @ObservationIgnored var mediaRoleUndo: [MediaID: MediaRole?]?
     /// Ảnh trong suốt đang được ghi ngăn Lớp phủ (tránh ghi trùng khi ảnh thu nhỏ đổi liên tục).
@@ -106,6 +110,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored let audioOutputGuard = AudioOutputGuard()
     /// Chương trình buổi nhóm đang mở ở chế độ Trực tiếp.
     let planEditing = PlanEditing()
+    /// Phản hồi của Khoá khi đang nhóm: thao tác bị chặn, lời nhắc đã bỏ qua (TD.2).
+    let lockFeedback = LockFeedback()
+    /// Kiểm tra trước buổi nhóm (TD.8): tự kiểm phần Nội dung, bấm thì kiểm cả phần Máy.
+    let preflight = PreflightController()
     /// Bộ trình chiếu đang mở ở chế độ Soạn thảo (T1.9).
     let presentationEditing = PresentationEditing()
     /// Cửa sổ Trợ lý soạn (TA.2): chữ đang dán và bản nháp, giữ tới khi thoát ứng dụng.
@@ -209,8 +217,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             let initialState = await recoveredState(
                 journal: journal, content: content, forced: forcedRecovery,
                 fallback: ShowState(settings: showSettings))
+            let resolver = SceneResolver(log: log)
             let show = ShowController(
-                provider: content, sink: sink, resolver: SceneResolver(log: log), log: store, clock: clock,
+                provider: content, sink: sink, resolver: resolver, log: store, clock: clock,
                 state: initialState,
                 audioSink: audioPlayer, journal: journal, commandObserver: diagnostics.breadcrumbs)
             if let check = pendingLaunchCheck {
@@ -239,6 +248,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             self.sink = sink
             self.clock = clock
             self.show = show
+            startMediaRemainingFeed(resolver: resolver)
             mediaLocator.update(from: store)
             let locator = mediaLocator
             audioPlayer.url = { locator.url(for: $0) }

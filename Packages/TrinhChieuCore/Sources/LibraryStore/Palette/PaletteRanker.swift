@@ -116,7 +116,7 @@ public struct PaletteRanker: Sendable {
         if !recentRows.isEmpty {
             sections.append(PaletteSection(group: .recent, rows: Array(recentRows)))
         }
-        let fixed = commands.filter { $0.lookID == nil }
+        let fixed = commands.filter(\.isFixed)
         let available = Dictionary(fixed.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let frequent = PaletteHistory.frequent(commandUsage, count: PaletteCommandID.allCases.count)
             .compactMap { available[$0] }

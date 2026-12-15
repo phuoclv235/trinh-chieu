@@ -503,6 +503,7 @@ final class EditorCanvasView: NSView, NSTextViewDelegate {
         editingVerticalAlignment = style.verticalAlignment
         editingFrame = viewRect(rect)
         applyEditorMetrics()
+        highlightTags()
         window?.makeFirstResponder(view)
         view.selectAll(nil)
         startClickMonitor()
@@ -582,6 +583,27 @@ final class EditorCanvasView: NSView, NSTextViewDelegate {
 
     func textDidChange(_ notification: Notification) {
         applyEditorMetrics()
+        highlightTags()
+    }
+
+    /// Menu con "Chèn giá trị" của menu chuột phải khi đang sửa chữ.
+    private func insertValueItem(into view: NSTextView) -> NSMenuItem {
+        let parent = NSMenuItem(title: "Chèn giá trị", action: nil, keyEquivalent: "")
+        let submenu = NSMenu(title: "Chèn giá trị")
+        for (index, section) in DynamicTagMenu.sections().enumerated() {
+            if index > 0 {
+                submenu.addItem(.separator())
+            }
+            for entry in section {
+                submenu.addItem(
+                    item(entry.title, key: "") { [weak view] in
+                        guard let view else { return }
+                        view.insertText(DynamicTagMenu.token(entry.tag), replacementRange: view.selectedRange())
+                    })
+            }
+        }
+        parent.submenu = submenu
+        return parent
     }
 
     private func startClickMonitor() {
@@ -664,10 +686,45 @@ final class EditorCanvasView: NSView, NSTextViewDelegate {
             endTextEditing(commit: true)
             return true
         }
+        // Thẻ chữ động xoá bằng một lần Backspace (TD.5 PR 2), vẫn hoàn tác được.
+        if selector == #selector(NSResponder.deleteBackward(_:)) {
+            let selection = textView.selectedRange()
+            if selection.length == 0,
+                let tag = DynamicTagMenu.tagRange(endingAt: selection.location, in: textView.string),
+                textView.shouldChangeText(in: tag, replacementString: "")
+            {
+                textView.replaceCharacters(in: tag, with: "")
+                textView.didChangeText()
+                return true
+            }
+        }
         return false
     }
 
+    /// Chèn thẻ chữ động vào ô chữ đang sửa tại con trỏ. `false` khi không có ô nào đang sửa.
+    static func insertIntoActiveText(_ token: String) -> Bool {
+        guard let view = NSApp.keyWindow?.firstResponder as? NSTextView,
+            let canvas = view.delegate as? EditorCanvasView, canvas.editor === view
+        else { return false }
+        view.insertText(token, replacementRange: view.selectedRange())
+        return true
+    }
+
+    /// Tô nền các thẻ chữ động trong ô đang sửa, như viên thuốc của mẫu (không đổi chữ, chỉ thuộc tính tạm).
+    private func highlightTags() {
+        guard let editor, let layout = editor.layoutManager else { return }
+        let whole = NSRange(location: 0, length: (editor.string as NSString).length)
+        layout.removeTemporaryAttribute(.backgroundColor, forCharacterRange: whole)
+        for range in DynamicTagMenu.tagRanges(in: editor.string) {
+            layout.addTemporaryAttribute(
+                .backgroundColor, value: NSColor(Palette.accentSoft), forCharacterRange: range)
+        }
+    }
+
     func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+        guard editingID != nil else { return menu }
+        menu.insertItem(insertValueItem(into: view), at: 0)
+        menu.insertItem(.separator(), at: 1)
         guard let editingID, slide?.primaryTextIndex.map({ slide?.elements[$0].id == editingID }) == true else {
             return menu
         }

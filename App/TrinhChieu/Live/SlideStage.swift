@@ -28,9 +28,10 @@ struct SlideStage: View {
                 } else {
                     SlideGrid(
                         cards: cards, liveIndex: live, nextIndex: SlideCards.nextEnabled(after: live, in: cards),
-                        columns: Self.columns(forCardSize: cardSize), thumbnails: environment.thumbnails
-                    ) { index in
-                        environment.goLive(source, slideIndex: index)
+                        columns: Self.columns(forCardSize: cardSize), thumbnails: environment.thumbnails,
+                        countdown: live.flatMap { cards.indices.contains($0) ? countdown(for: cards[$0]) : nil }
+                    ) { index, bare in
+                        environment.goLive(source, slideIndex: index, runActions: !bare)
                     }
                     .onAppear { environment.prepareThumbnails(cards, sequence: sequence) }
                     .onChange(of: cards) { _, updated in environment.prepareThumbnails(updated, sequence: sequence) }
@@ -65,6 +66,13 @@ struct SlideStage: View {
     /// Cỡ thẻ càng lớn, càng ít cột: 3 → 8 cột, 8 → 3 cột.
     static func columns(forCardSize size: Int) -> Int {
         11 - min(8, max(3, size))
+    }
+
+    /// Vòng đếm của thẻ đang lên màn: chỉ khi hẹn giờ tự sang trang thuộc đúng trang đó.
+    private func countdown(for card: SlideCard) -> SlideCountdown? {
+        guard let auto = environment.show?.state.autoAdvance, auto.slideID == card.slideID else { return nil }
+        return SlideCountdown(
+            dueAt: auto.dueAt, remaining: auto.remaining, total: card.autoAdvanceAfter ?? max(1, auto.remaining))
     }
 
     private func liveIndex(of source: LiveSource, in sequence: SlideSequence) -> Int? {
@@ -317,6 +325,8 @@ private struct GridFooter: View {
                 .help(Text(verbatim: "Trang kế tiếp (Space)"))
             }
             .disabled(environment.show == nil)
+            // Tự chạy (TD.4): giây đếm tự sang trang, Tạm dừng (⌘.), công tắc tổng hành động theo trang.
+            AutoRunButton()
             Spacer(minLength: 8)
             // Khung hẹp: bỏ chữ và thanh trượt cỡ thẻ, giữ hai nút ⌘− ⌘+ (giữ phím tắt).
             ViewThatFits(in: .horizontal) {

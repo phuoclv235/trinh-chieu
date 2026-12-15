@@ -1,0 +1,282 @@
+import CoreModel
+import SwiftUI
+
+/// Mục "Hành động" của trang trong trình soạn (TD.4 PR 2, mẫu `design/service-flow.html`, "Soạn thảo: mục Hành động
+/// của trang"): danh sách hành động đọc bằng lời, nút xếp lên xuống và xoá, dòng "Tự sang trang sau N giây", nút
+/// "Thêm hành động". Hành động trỏ tới thứ không còn hiện màu trễ kèm "sẽ bỏ qua". Lệch mẫu có chủ ý: xếp thứ tự bằng
+/// hai nút lên, xuống thay cho kéo tay nắm (danh sách tối đa 16 dòng, bấm chắc tay hơn kéo trong cột hẹp).
+struct SlideActionsSection: View {
+    let actions: [SlideAction]
+    @Environment(AppEnvironment.self) private var environment
+
+    /// Các hành động trừ tự sang trang (tự sang trang có dòng riêng).
+    private var listed: [(offset: Int, element: SlideAction)] {
+        Array(actions.enumerated()).filter { !$0.element.advancesSlide }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(verbatim: "Hành động")
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text2)
+                Spacer()
+                Text(verbatim: "\(actions.count) / \(SlideAction.maxPerSlide)")
+                    .font(Typography.small)
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.text3)
+            }
+            if listed.isEmpty {
+                Text(verbatim: "Chưa có hành động. Khi trang lên màn, chỉ đổi chữ.")
+                    .font(Typography.small)
+                    .foregroundStyle(Palette.text3)
+            }
+            ForEach(listed, id: \.offset) { entry in
+                row(entry.element, at: entry.offset)
+            }
+            autoAdvanceRow
+            addMenu
+        }
+        .padding(.top, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .top) { Hairline() }
+    }
+
+    // MARK: - Một dòng
+
+    private func row(_ action: SlideAction, at index: Int) -> some View {
+        let line = SlideActionText.line(action, environment: environment)
+        let tint = line.isMissing ? Palette.late : Palette.text2
+        return HStack(alignment: .top, spacing: 6) {
+            Image(systemName: line.isMissing ? "exclamationmark.triangle" : line.icon)
+                .font(.system(size: 11))
+                .foregroundStyle(line.isMissing ? Palette.late : Palette.text3)
+                .frame(width: 14)
+                .padding(.top, 2)
+            Text(verbatim: line.text)
+                .font(Typography.small)
+                .foregroundStyle(tint)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            IconButton(systemImage: "chevron.up", label: "Lên trên", small: true) {
+                move(from: index, by: -1)
+            }
+            .disabled(!canMove(index, by: -1))
+            IconButton(systemImage: "chevron.down", label: "Xuống dưới", small: true) {
+                move(from: index, by: 1)
+            }
+            .disabled(!canMove(index, by: 1))
+            IconButton(systemImage: "xmark", label: "Xoá hành động", small: true) {
+                change("Xoá hành động") { $0.remove(at: index) }
+            }
+        }
+        .padding(.vertical, 4)
+        .padding(.horizontal, 6)
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+    }
+
+    // MARK: - Tự sang trang
+
+    @ViewBuilder private var autoAdvanceRow: some View {
+        let current = actions.first(where: \.advancesSlide)
+        let parts = Self.autoParts(current)
+        Toggle(
+            isOn: Binding(
+                get: { current != nil },
+                set: { on in
+                    change(on ? "Bật tự sang trang" : "Tắt tự sang trang") { list in
+                        list.removeAll(where: \.advancesSlide)
+                        if on { list.append(.autoAdvance(after: 8, then: .next)) }
+                    }
+                })
+        ) {
+            Text(verbatim: "Tự sang trang")
+                .font(Typography.body)
+                .foregroundStyle(Palette.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .padding(.top, 4)
+        if let parts {
+            HStack(spacing: 6) {
+                Text(verbatim: parts.onMediaEnd ? "Chậm nhất sau" : "Sau")
+                    .font(Typography.small)
+                    .foregroundStyle(Palette.text2)
+                TextField(
+                    "", value: Binding(get: { Int(parts.after.rounded()) }, set: { setAuto(after: Double($0)) }),
+                    format: .number
+                )
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 56)
+                .multilineTextAlignment(.trailing)
+                Stepper(
+                    "", value: Binding(get: { Int(parts.after.rounded()) }, set: { setAuto(after: Double($0)) }),
+                    in: 1...3_600
+                )
+                .labelsHidden()
+                Text(verbatim: "giây").font(Typography.small).foregroundStyle(Palette.text2)
+            }
+            Picker(
+                selection: Binding(get: { parts.then }, set: { setAuto(then: $0) })
+            ) {
+                Text(verbatim: "Rồi sang trang kế").tag(AdvanceTarget.next)
+                Text(verbatim: "Rồi về trang đầu của mục (vòng lặp)").tag(AdvanceTarget.firstSlideOfItem)
+            } label: {
+                EmptyView()
+            }
+            .labelsHidden()
+            .controlSize(.small)
+            Toggle(
+                isOn: Binding(get: { parts.onMediaEnd }, set: { setAuto(onMediaEnd: $0) })
+            ) {
+                Text(verbatim: "Chờ video của trang phát hết")
+                    .font(Typography.small)
+                    .foregroundStyle(Palette.text2)
+            }
+            .toggleStyle(.checkbox)
+        }
+    }
+
+    private static func autoParts(_ action: SlideAction?) -> (after: Double, then: AdvanceTarget, onMediaEnd: Bool)? {
+        guard case .autoAdvance(let after, let then, let onMediaEnd) = action else { return nil }
+        return (after, then, onMediaEnd)
+    }
+
+    private func setAuto(after: Double? = nil, then: AdvanceTarget? = nil, onMediaEnd: Bool? = nil) {
+        change("Đổi tự sang trang", coalescing: "actions.auto") { list in
+            guard let index = list.firstIndex(where: \.advancesSlide),
+                let parts = Self.autoParts(list[index])
+            else { return }
+            let range = SlideAction.autoAdvanceRange
+            let seconds = min(max(after ?? parts.after, range.lowerBound), range.upperBound)
+            list[index] = .autoAdvance(
+                after: seconds, then: then ?? parts.then, onMediaEnd: onMediaEnd ?? parts.onMediaEnd)
+        }
+    }
+
+    // MARK: - Thêm hành động
+
+    private var addMenu: some View {
+        Menu {
+            submenu("Đổi Cảnh đầu ra") {
+                ForEach(AppEnvironment.lookTargets, id: \.self) { target in
+                    Section(SlideActionText.outputName(target)) {
+                        ForEach(environment.availableLooks(for: target)) { look in
+                            Button(look.name) { add(.setLook(target, lookID: look.id)) }
+                        }
+                    }
+                }
+            }
+            mediaMenu("Đổi nền", layer: .background, kinds: [.image, .video])
+            mediaMenu("Đổi lớp Clip", layer: .clip, kinds: [.video, .image])
+            mediaMenu("Đổi lớp phủ", layer: .overlay, kinds: [.image, .video])
+            submenu("Xoá một lớp") {
+                ForEach([LayerKind.background, .slide, .clip, .overlay], id: \.self) { layer in
+                    item("Xoá \(SlideActionText.layerName(layer))") { add(.clearLayer(layer)) }
+                }
+            }
+            submenu("Âm thanh") {
+                let audio = environment.libraryMedia(.audio)
+                if audio.isEmpty {
+                    Text(verbatim: "Thư viện chưa có tệp âm thanh")
+                }
+                ForEach(audio, id: \.id) { info in
+                    Menu(info.originalName) {
+                        item("Phát một lần") { add(.playAudio(info.id, loop: false)) }
+                        item("Phát lặp lại") { add(.playAudio(info.id, loop: true)) }
+                    }
+                }
+                Divider()
+                item("Dừng nhạc ngay") { add(.stopAudio(fade: 0)) }
+                item("Dừng nhạc, mờ dần 3 giây") { add(.stopAudio(fade: 3)) }
+            }
+            submenu("Đồng hồ") {
+                ForEach(Array(TimerState.slots), id: \.self) { slot in
+                    Menu(TimerNames.title(slot)) {
+                        item("Chạy") { add(.startTimer(slot)) }
+                        item("Dừng") { add(.pauseTimer(slot)) }
+                        item("Đặt lại") { add(.resetTimer(slot)) }
+                        Divider()
+                        ForEach(TimersPanel.quickMinutes, id: \.self) { minutes in
+                            item("Đếm ngược \(minutes) phút") {
+                                add(.setTimer(slot, .countdown(duration: Double(minutes * 60))))
+                            }
+                        }
+                        item("Đếm lên") { add(.setTimer(slot, .countUp)) }
+                    }
+                }
+            }
+            let macros = (environment.library?.macros.values).map(Array.init) ?? []
+            if !macros.isEmpty {
+                submenu("Thao tác nhanh") {
+                    ForEach(macros.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) { macro in
+                        Button(macro.name) { add(.runMacro(macro.id)) }
+                    }
+                }
+            }
+        } label: {
+            Label {
+                Text(verbatim: "Thêm hành động")
+            } icon: {
+                Image(systemName: "plus")
+            }
+        }
+        .menuStyle(.button)
+        .controlSize(.small)
+        .fixedSize()
+        .disabled(actions.count >= SlideAction.maxPerSlide)
+    }
+
+    private func mediaMenu(_ title: String, layer: LayerKind, kinds: [MediaKind]) -> some View {
+        let items = kinds.flatMap { environment.libraryMedia($0) }
+        return Menu(title) {
+            if items.isEmpty {
+                Text(verbatim: "Thư viện Media trống")
+            }
+            ForEach(items, id: \.id) { info in
+                Button(info.originalName) { add(.setLayerMedia(layer, info.id)) }
+            }
+            Divider()
+            item("Bỏ ghim") { add(.setLayerMedia(layer, nil)) }
+        }
+    }
+
+    // MARK: - Trình đơn
+
+    private func item(_ title: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(verbatim: title) }
+    }
+
+    private func submenu<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        Menu(content: content) { Text(verbatim: title) }
+    }
+
+    // MARK: - Sửa
+
+    /// Hành động mới chèn trước dòng tự sang trang, để tự sang trang luôn ở cuối danh sách.
+    private func add(_ action: SlideAction) {
+        change("Thêm hành động") { list in
+            let index = list.firstIndex(where: \.advancesSlide) ?? list.endIndex
+            list.insert(action, at: index)
+        }
+    }
+
+    private func canMove(_ index: Int, by step: Int) -> Bool {
+        let target = index + step
+        return actions.indices.contains(target) && !actions[target].advancesSlide
+    }
+
+    private func move(from index: Int, by step: Int) {
+        guard canMove(index, by: step) else { return }
+        change("Đổi thứ tự hành động") { $0.swapAt(index, index + step) }
+    }
+
+    private func change(_ name: String, coalescing: String? = nil, _ edit: @escaping (inout [SlideAction]) -> Void) {
+        environment.editSlide(name, coalescingKey: coalescing) { slide in
+            var list = slide.actions
+            edit(&list)
+            slide.setActions(list)
+        }
+    }
+}

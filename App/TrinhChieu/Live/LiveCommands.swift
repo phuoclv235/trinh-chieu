@@ -27,7 +27,16 @@ extension AppEnvironment {
         guard let content else { return [] }
         let presentationID = sequence.slides.first?.presentationID
         let colors = SlideCards.groupColors(presentationID.flatMap { library?.presentations[$0] })
-        return SlideCards.make(sequence, theme: content.theme(sequence.themeID), groupColors: colors)
+        var cards = SlideCards.make(sequence, theme: content.theme(sequence.themeID), groupColors: colors)
+        // Hành động theo trang (TD.4): câu đọc bằng lời cho dấu trên thẻ, mờ đi khi công tắc tổng tắt.
+        let muted = show?.state.settings.runSlideActions == false
+        for index in cards.indices where cards[index].actionCount > 0 {
+            let actions = sequence.slides[index].slide.actions
+            cards[index].actionTooltip = SlideActionText.tooltip(actions, environment: self)
+            cards[index].actionsMissing = actions.contains { SlideActionText.line($0, environment: self).isMissing }
+            cards[index].actionsMuted = muted
+        }
+        return cards
     }
 
     /// Xếp hàng dựng ảnh thu nhỏ cho các thẻ chưa có ảnh (gọi khi danh sách thẻ đổi).
@@ -63,9 +72,10 @@ extension AppEnvironment {
         }
     }
 
-    /// Bấm thẻ: trang đó lên màn.
-    func goLive(_ source: LiveSource, slideIndex: Int) {
-        send(.goLive(source, slideIndex: slideIndex))
+    /// Bấm thẻ: trang đó lên màn. `runActions` `false` (giữ `⌥` khi bấm) là chiếu trần, không chạy hành động theo
+    /// trang (TD.4).
+    func goLive(_ source: LiveSource, slideIndex: Int, runActions: Bool = true) {
+        send(.goLive(source, slideIndex: slideIndex, runActions: runActions))
     }
 
     /// Trang kế. Chưa có gì trên màn: nếu vừa xoá chữ (F2, F1) của chính nguồn đang xem thì trang sau trang vừa xoá
@@ -157,7 +167,7 @@ extension AppEnvironment {
         case .clearAudio: clearAudio()
         case .cutAudio: cutAudio()
         case .toggleAudioPause: toggleAudioPause()
-        case .undo: return undoPlaylistDelete() || undoMediaRole() || undoPlan()
+        case .undo: return undoPlanTemplateDelete() || undoPlaylistDelete() || undoMediaRole() || undoPlan()
         case .redo: return redoPlan()
         case .delete: return deleteSelectedPlanItem()
         case .toggleZoomSource: Task { await toggleZoomSource() }

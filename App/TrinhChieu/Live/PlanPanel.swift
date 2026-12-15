@@ -12,10 +12,11 @@ struct ServicePlanPanel: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var prompt: TextPrompt?
     @State private var promptText = ""
+    @State private var savingTemplate = false
 
     var body: some View {
         VStack(spacing: 0) {
-            PlanHeader(onPrompt: show)
+            PlanHeader(onPrompt: show, onSaveTemplate: { savingTemplate = true })
             if let plan = environment.activePlan, !plan.items.isEmpty {
                 PlanProgressBar(plan: plan)
             }
@@ -51,6 +52,9 @@ struct ServicePlanPanel: View {
         .task(id: environment.library.map { ObjectIdentifier($0) }) {
             environment.openDefaultPlanIfNeeded()
         }
+        .sheet(isPresented: $savingTemplate) {
+            SaveTemplateSheet()
+        }
         .alert(prompt?.title ?? "", isPresented: isPrompting, presenting: prompt) { prompt in
             TextField(text: $promptText) { Text(prompt.title) }
             Button(prompt.confirm) { commit(prompt) }
@@ -79,6 +83,7 @@ struct ServicePlanPanel: View {
         case .rename(let id): environment.setText(promptText, for: id)
         case .renamePlan: environment.renamePlan(promptText)
         case .startTime: environment.setPlannedStart(promptText)
+        case .renameTemplate(let id): environment.renamePlanTemplate(id, to: promptText)
         }
     }
 
@@ -145,6 +150,7 @@ struct TextPrompt {
         case rename(UUID)
         case renamePlan
         case startTime
+        case renameTemplate(UUID)
     }
 
     let kind: Kind
@@ -157,6 +163,7 @@ struct TextPrompt {
 /// Đầu khối chương trình: tên, ngày và giờ bắt đầu, chọn chương trình, nút "+".
 private struct PlanHeader: View {
     let onPrompt: (TextPrompt) -> Void
+    let onSaveTemplate: () -> Void
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -167,6 +174,10 @@ private struct PlanHeader: View {
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
+                        if plan != nil {
+                            PreflightLamp(planID: plan?.id)
+                                .padding(.trailing, 3)
+                        }
                         Text(verbatim: plan?.title ?? String(localized: "Service plan"))
                             .font(.system(size: 19, weight: .bold))
                             .tracking(-0.2)
@@ -190,7 +201,12 @@ private struct PlanHeader: View {
             .menuIndicator(.hidden)
             .fixedSize(horizontal: false, vertical: true)
             .help(Text("Choose a service plan"))
+            if environment.isActivePlanLocked {
+                LockTag()
+                    .padding(.top, 5)
+            }
             Spacer(minLength: 0)
+            PreflightButton()
             Menu {
                 Button("Add section heading…") {
                     onPrompt(TextPrompt(kind: .addHeader, title: "Add section heading", confirm: "Add"))
@@ -220,6 +236,13 @@ private struct PlanHeader: View {
         .padding(.leading, 16)
         .padding(.trailing, 12)
         .padding(.vertical, 12)
+        // Tự kiểm phần Nội dung khi nạp hoặc sửa chương trình (TD.8), chờ 1 giây cho thôi gõ rồi mới kiểm.
+        .task(id: plan) {
+            guard plan != nil else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            await environment.preflight.autoCheck(environment)
+        }
     }
 
     @ViewBuilder private func planMenu(current: ServicePlan?) -> some View {
@@ -238,8 +261,12 @@ private struct PlanHeader: View {
         if !plans.isEmpty {
             Divider()
         }
-        Button("New service plan") {
-            environment.createPlan()
+        Section {
+            Button("New service plan") {
+                environment.createPlan()
+            }
+            .keyboardShortcut("n", modifiers: [.command, .option])
+            templateButtons
         }
         ComposePlanOpenButton {
             Text(verbatim: "Dựng từ văn bản…")
@@ -250,6 +277,11 @@ private struct PlanHeader: View {
                     TextPrompt(
                         kind: .renamePlan, title: "Rename service plan", confirm: "Rename", initial: current.title))
             }
+            Button {
+                onSaveTemplate()
+            } label: {
+                Text(verbatim: "Lưu thành mẫu…")
+            }
             Button("Change start time…") {
                 onPrompt(
                     TextPrompt(
@@ -258,6 +290,59 @@ private struct PlanHeader: View {
                         initial: current.plannedStart.map(PlanSchedule.displayClock) ?? "9:00"))
             }
         }
+    }
+
+    /// Mẫu dựng sẵn rồi mẫu của bạn (TD.1). Chọn là tạo chương trình, tên mở sẵn để gõ đè. Mẫu của bạn có menu con
+    /// để đổi tên, xoá (SwiftUI không có chuột phải trên mục menu).
+    @ViewBuilder private var templateButtons: some View {
+        let choices = environment.planTemplateChoices
+        Text(verbatim: "Mẫu dựng sẵn")
+        ForEach(choices.builtIn) { template in
+            Button {
+                create(from: template)
+            } label: {
+                Text(verbatim: "\(template.name)  ·  \(template.summary)")
+            }
+        }
+        if !choices.mine.isEmpty {
+            Text(verbatim: "Mẫu của bạn")
+            ForEach(choices.mine) { template in
+                Button {
+                    create(from: template)
+                } label: {
+                    Text(verbatim: "\(template.name)  ·  \(template.summary)")
+                }
+            }
+            Menu {
+                ForEach(choices.mine) { template in
+                    Menu {
+                        Button {
+                            onPrompt(
+                                TextPrompt(
+                                    kind: .renameTemplate(template.id), title: "Đổi tên mẫu", confirm: "Rename",
+                                    initial: template.name))
+                        } label: {
+                            Text(verbatim: "Đổi tên…")
+                        }
+                        Button(role: .destructive) {
+                            environment.trashPlanTemplate(template.id)
+                        } label: {
+                            Text(verbatim: "Xoá vào thùng rác")
+                        }
+                    } label: {
+                        Text(verbatim: template.name)
+                    }
+                }
+            } label: {
+                Text(verbatim: "Quản lý mẫu của bạn")
+            }
+        }
+    }
+
+    /// Tạo từ mẫu rồi mở ô đổi tên với tên mặc định để gõ đè.
+    private func create(from template: PlanTemplate) {
+        guard let plan = environment.createPlan(fromTemplate: template.id) else { return }
+        onPrompt(TextPrompt(kind: .renamePlan, title: "Rename service plan", confirm: "Rename", initial: plan.title))
     }
 
     /// "Chúa Nhật 29/11/2026 · bắt đầu 8:50".
@@ -274,12 +359,35 @@ private struct PlanHeader: View {
 }
 
 /// Danh sách mục (kéo thả sắp xếp, nhận dòng thư viện kéo vào).
+/// Nhãn "Khoá" cạnh tên chương trình khi đang khoá khi đang nhóm (TD.2).
+private struct LockTag: View {
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "lock.fill")
+                .font(.system(size: 10, weight: .medium))
+            Text(verbatim: "Khoá")
+                .font(Typography.small)
+        }
+        .foregroundStyle(Palette.text2)
+        .fixedSize()
+        .help(Text(verbatim: "Đang khoá khi đang nhóm"))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(verbatim: "Đang khoá khi đang nhóm"))
+    }
+}
+
 private struct PlanList: View {
     let plan: ServicePlan
     let scrollToken: Int
     let onPrompt: (TextPrompt) -> Void
     let onDrop: ([String], Int) -> Bool
     @Environment(AppEnvironment.self) private var environment
+
+    /// Đang khoá khi đang nhóm: không có hành động kéo xếp.
+    private var moveAction: ((IndexSet, Int) -> Void)? {
+        guard !environment.isActivePlanLocked else { return nil }
+        return { offsets, destination in environment.movePlanItems(from: offsets, to: destination) }
+    }
 
     var body: some View {
         let schedule = PlanSchedule(plan: plan)
@@ -316,9 +424,8 @@ private struct PlanList: View {
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
-            .onMove { offsets, destination in
-                environment.movePlanItems(from: offsets, to: destination)
-            }
+            // Đang khoá khi đang nhóm: tắt kéo để sắp xếp (tay nắm ẩn), thả bài mới vào vẫn được (TD.2).
+            .onMove(perform: moveAction)
             .dropDestination(for: String.self) { values, index in
                 _ = onDrop(values, index)
             }
@@ -503,6 +610,9 @@ private struct PlanRow: View {
         }
     }
 
+    /// Đang khoá khi đang nhóm: các lệnh sửa mục mờ đi (TD.2). "Sửa bài hát…" vẫn được.
+    private var locked: Bool { environment.isActivePlanLocked }
+
     @ViewBuilder private var contextMenu: some View {
         switch item {
         case .header(let header):
@@ -510,10 +620,12 @@ private struct PlanRow: View {
                 onPrompt(
                     TextPrompt(kind: .rename(item.id), title: "Rename item", confirm: "Rename", initial: header.title))
             }
+            .disabled(locked)
         case .note(let note):
             Button("Edit note…") {
                 onPrompt(TextPrompt(kind: .rename(item.id), title: "Edit note", confirm: "Save", initial: note.text))
             }
+            .disabled(locked)
         case .presentation(let presentation):
             Button {
                 environment.requestEdit(presentation.presentationID)
@@ -536,6 +648,7 @@ private struct PlanRow: View {
             } label: {
                 Text(verbatim: "Chiếu ở lớp")
             }
+            .disabled(locked)
         case .scripture:
             EmptyView()
         }
@@ -558,6 +671,7 @@ private struct PlanRow: View {
             } label: {
                 Text(verbatim: "Cảnh khi vào mục")
             }
+            .disabled(locked)
         }
         Menu("Planned duration") {
             ForEach([1, 2, 3, 4, 5, 8, 10, 15, 20, 30, 45, 60], id: \.self) { minutes in
@@ -570,9 +684,15 @@ private struct PlanRow: View {
                 environment.setPlannedDuration(minutes: nil, for: item.id)
             }
         }
+        .disabled(locked)
         Divider()
         Button("Remove from service plan") {
             environment.removePlanItem(item.id)
+        }
+        .disabled(locked)
+        if locked {
+            Divider()
+            Text(verbatim: "Đang khoá khi đang nhóm. Bấm ⌘L để mở khoá.")
         }
     }
 }

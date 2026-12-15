@@ -60,6 +60,28 @@ public struct Preflight: Sendable {
         return await run(content, now: now)
     }
 
+    /// Chạy `work` trong một tác vụ riêng, chạy đua với thời hạn `timeout`. Quá hạn thì huỷ `work` và trả `nil` ngay,
+    /// không chờ tác vụ treo không nhận huỷ (tầng Mac dùng khi giải mã thử từng tệp, TD.8 PR 2).
+    public static func withDeadline<Value: Sendable>(
+        _ timeout: Duration, priority: TaskPriority? = nil, _ work: @escaping @Sendable () async -> Value?
+    ) async -> Value? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Value?, Never>) in
+            let once = ResumeOnce(continuation)
+            let task = Task(priority: priority) {
+                once.resume(await work())
+            }
+            let timer = Task {
+                try? await Task.sleep(for: timeout)
+                guard !Task.isCancelled else {
+                    return
+                }
+                task.cancel()
+                once.resume(nil)
+            }
+            once.onResume { timer.cancel() }
+        }
+    }
+
     private enum Outcome: Sendable {
         case found([PreflightFinding])
         case failed

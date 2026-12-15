@@ -1451,6 +1451,16 @@
         }
       }
     },
+    "Create": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo"
+          }
+        }
+      }
+    },
     "Create a plan for the coming Lord's Day, then add songs, Bible passages and media.": {
       "localizations": {
         "vi": {

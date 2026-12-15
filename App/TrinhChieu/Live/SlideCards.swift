@@ -32,6 +32,16 @@ struct SlideCard: Equatable, Sendable, Identifiable {
     let text: String
     let enabled: Bool
     let thumbnail: ThumbnailKey
+    /// Số hành động theo trang (TD.4); 0 là không có dấu.
+    var actionCount = 0
+    /// Các hành động đọc bằng lời, hiện khi di chuột lên dấu.
+    var actionTooltip = ""
+    /// Có hành động trỏ tới thứ không còn (sẽ bỏ qua).
+    var actionsMissing = false
+    /// Công tắc tổng "Chạy hành động theo trang" đang tắt: dấu mờ đi.
+    var actionsMuted = false
+    /// Giây tự sang trang của trang (để vẽ vòng đếm trên thẻ đang lên màn); `nil` khi trang không tự sang.
+    var autoAdvanceAfter: Double?
 
     var id: Int { index }
 
@@ -55,7 +65,9 @@ enum SlideCards {
                 groupColor: entry.groupID.flatMap { groupColors[$0] },
                 text: plainText(slide),
                 enabled: slide.enabled,
-                thumbnail: ThumbnailKey(slide: slide, theme: theme)
+                thumbnail: ThumbnailKey(slide: slide, theme: theme),
+                actionCount: slide.actions.count,
+                autoAdvanceAfter: slide.actions.lazy.compactMap(\.autoAdvanceSeconds).first
             )
         }
     }
@@ -94,5 +106,18 @@ enum SlideCards {
     /// Trang bật đầu tiên của chuỗi (phím `Home`, phím sang trang khi chưa có gì trên màn).
     static func firstEnabled(in sequence: SlideSequence) -> Int? {
         sequence.slides.indices.first { sequence.slides[$0].slide.enabled }
+    }
+}
+
+extension SlideAction {
+    /// Giây của hành động tự sang trang; `nil` với hành động khác.
+    var autoAdvanceSeconds: Double? {
+        if case .autoAdvance(let after, _, _) = self { return after }
+        return nil
+    }
+
+    /// Hành động tự sang trang (bản của lõi là `internal`).
+    var advancesSlide: Bool {
+        autoAdvanceSeconds != nil
     }
 }

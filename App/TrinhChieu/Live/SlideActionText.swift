@@ -1,0 +1,104 @@
+import CoreModel
+import Foundation
+
+/// Hành động theo trang đọc bằng lời (TD.4 PR 2): một câu tiếng Việt cho mỗi hành động, dùng ở dấu trên thẻ trang
+/// (di chuột lên), ở mục "Hành động" của trình soạn và ở Bảng lệnh. Thứ hành động trỏ tới mà không còn thì câu báo
+/// "sẽ bỏ qua" (bộ điều khiển bỏ qua đúng hành động đó, các hành động khác vẫn chạy).
+@MainActor enum SlideActionText {
+    struct Line: Equatable {
+        var text: String
+        var icon: String
+        /// Thứ được trỏ tới không còn: sẽ bỏ qua.
+        var isMissing = false
+    }
+
+    static func line(_ action: SlideAction, environment: AppEnvironment) -> Line {
+        switch action {
+        case .setLook(let target, let lookID):
+            let name = environment.availableLooks(for: target).first { $0.id == lookID }?.name
+            guard let name else {
+                return Line(
+                    text: "Đổi Cảnh đầu ra của \(outputName(target)): cảnh không còn, sẽ bỏ qua",
+                    icon: "rectangle.3.group", isMissing: true)
+            }
+            return Line(text: "Đổi Cảnh đầu ra của \(outputName(target)) thành “\(name)”", icon: "rectangle.3.group")
+        case .clearLayer(let layer):
+            return Line(text: "Xoá \(layerName(layer))", icon: "eraser")
+        case .setLayerMedia(let layer, let media):
+            guard let media else {
+                return Line(text: "Bỏ ghim \(layerName(layer))", icon: "pin.slash")
+            }
+            let verb =
+                switch layer {
+                case .background: "Đổi nền thành"
+                case .clip: "Đổi lớp Clip thành"
+                default: "Đổi lớp phủ thành"
+                }
+            guard let name = environment.library?.media[media]?.originalName else {
+                return Line(text: "\(verb) media đã xoá: sẽ bỏ qua", icon: "photo", isMissing: true)
+            }
+            return Line(text: "\(verb) “\(name)”", icon: "photo")
+        case .playAudio(let media, let loop):
+            guard let name = environment.library?.media[media]?.originalName else {
+                return Line(text: "Phát nhạc đã xoá: sẽ bỏ qua", icon: "speaker.wave.2", isMissing: true)
+            }
+            return Line(text: "Phát nhạc “\(name)”" + (loop ? " (lặp)" : ""), icon: "speaker.wave.2")
+        case .stopAudio(let fade):
+            let tail = fade > 0 ? ", mờ dần \(Int(fade.rounded())) giây" : ""
+            return Line(text: "Dừng nhạc\(tail)", icon: "speaker.slash")
+        case .setTimer(let slot, let setup):
+            return Line(text: "Đặt \(TimerNames.title(slot)): \(setupText(setup))", icon: "stopwatch")
+        case .startTimer(let slot):
+            return Line(text: "Chạy \(TimerNames.title(slot))", icon: "stopwatch")
+        case .pauseTimer(let slot):
+            return Line(text: "Dừng \(TimerNames.title(slot))", icon: "stopwatch")
+        case .resetTimer(let slot):
+            return Line(text: "Đặt lại \(TimerNames.title(slot))", icon: "stopwatch")
+        case .runMacro(let id):
+            guard let name = environment.library?.macros[id]?.name else {
+                return Line(text: "Chạy Thao tác nhanh đã xoá: sẽ bỏ qua", icon: "bolt", isMissing: true)
+            }
+            return Line(text: "Chạy Thao tác nhanh “\(name)”", icon: "bolt")
+        case .autoAdvance(let after, let then, let onMediaEnd):
+            let target = then == .next ? "" : ", về trang đầu của mục"
+            let seconds = Int(after.rounded())
+            if onMediaEnd {
+                return Line(text: "Tự sang trang khi video hết (chậm nhất \(seconds) giây)\(target)", icon: "timer")
+            }
+            return Line(text: "Tự sang trang sau \(seconds) giây\(target)", icon: "timer")
+        }
+    }
+
+    /// Các dòng của một trang, để hiện khi di chuột lên dấu trên thẻ.
+    static func tooltip(_ actions: [SlideAction], environment: AppEnvironment) -> String {
+        (["KHI TRANG NÀY LÊN MÀN"] + actions.map { "• " + line($0, environment: environment).text })
+            .joined(separator: "\n")
+    }
+
+    static func outputName(_ target: OutputTarget) -> String {
+        switch target {
+        case .program: return "Màn LED"
+        case .stage: return "màn hình nhắc"
+        case .broadcast: return "cửa sổ phát"
+        }
+    }
+
+    static func layerName(_ layer: LayerKind) -> String {
+        switch layer {
+        case .background: return "lớp Nền"
+        case .slide: return "chữ"
+        case .clip: return "lớp Clip"
+        case .overlay: return "lớp phủ"
+        case .message: return "thông báo"
+        case .mask: return "mặt nạ"
+        }
+    }
+
+    static func setupText(_ setup: TimerSetup) -> String {
+        switch setup {
+        case .countdown(let duration): return "đếm ngược \(DynamicText.duration(duration, roundingUp: true))"
+        case .countdownTo(let hour, let minute): return String(format: "đếm ngược tới %02ld:%02ld", hour, minute)
+        case .countUp: return "đếm lên"
+        }
+    }
+}

@@ -40,6 +40,8 @@ struct MainToolbar: View {
             BroadcastMeter()
             RehearsalToggle()
             FreezeToggle()
+            LockToggle()
+            TimersButton()
             IconButton(
                 systemImage: "rectangle.tophalf.inset.filled",
                 label: "Ẩn hoặc hiện dải màn hình",
@@ -256,6 +258,74 @@ struct FreezeToggle: View {
         .help(Text("Hold the picture currently shown") + Text(verbatim: " (⌘⇧F)"))
         .accessibilityLabel(Text("Freeze"))
         .accessibilityValue(Text(isOn ? LocalizedStringKey("On") : LocalizedStringKey("Off")))
+    }
+}
+
+/// Khoá khi đang nhóm (`⌘L`, TD.2): chặn xoá, kéo, sửa mục của chương trình đang chạy; chiếu vẫn như thường.
+/// Đang khoá dùng chữ sáng và gạch chân trung tính, không cam đất (cam đất chỉ nghĩa "đang lên màn"), không đỏ.
+/// Thao tác bị chặn thì nút rung nhẹ.
+struct LockToggle: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovered = false
+    @State private var shake: CGFloat = 0
+
+    var body: some View {
+        let isOn = environment.isShowLocked
+        Button {
+            environment.toggleShowLock()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: isOn ? "lock.fill" : "lock.open")
+                    .font(.system(size: 11, weight: .semibold))
+                    .accessibilityHidden(true)
+                Text(verbatim: isOn ? "Đang khoá" : "Khoá").font(Typography.controlStrong)
+                KeyCap(keys: "⌘L", bare: true)
+            }
+            .foregroundStyle(isOn ? Palette.text : Palette.text2)
+            .padding(.horizontal, 10)
+            .frame(height: Metrics.controlHeight)
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.bgPressed : Palette.bgRaised)
+            )
+            .overlay(alignment: .bottom) {
+                if isOn {
+                    Rectangle().fill(Palette.text2).frame(height: 2).padding(.horizontal, 1)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .strokeBorder(isOn || isHovered ? Palette.text3 : Palette.lineStrong, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
+        }
+        .buttonStyle(.plain)
+        .modifier(ShakeEffect(amount: shake))
+        .keyboardShortcut("l", modifiers: .command)
+        .disabled(environment.show == nil)
+        .help(Text(verbatim: isOn ? "Đang khoá khi đang nhóm. Bấm để mở khoá (⌘L)" : "Khoá khi đang nhóm (⌘L)"))
+        .accessibilityLabel(Text(verbatim: "Khoá khi đang nhóm"))
+        .accessibilityValue(Text(isOn ? LocalizedStringKey("On") : LocalizedStringKey("Off")))
+        .onChange(of: environment.lockFeedback.blockCount) { _, _ in
+            guard !reduceMotion else { return }
+            shake = 0
+            withAnimation(.linear(duration: 0.36)) { shake = 1 }
+        }
+    }
+}
+
+/// Rung ngang hai nhịp, biên độ 3 điểm (`@keyframes shake` của mẫu).
+private struct ShakeEffect: GeometryEffect {
+    var amount: CGFloat
+    var animatableData: CGFloat {
+        get { amount }
+        set { amount = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 3 * sin(amount * .pi * 4), y: 0))
     }
 }
 

@@ -140,6 +140,7 @@ extension AppEnvironment {
     }
 
     func removePlanItem(_ id: UUID) {
+        guard allowsPlanEdit(GuardedEdit.removePlanItem) else { return }
         guard let position = activePlan?.items.firstIndex(where: { $0.id == id }) else { return }
         let planID = activePlan?.id
         editPlan(String(localized: "Remove item")) { $0.items.remove(at: position) }
@@ -160,6 +161,7 @@ extension AppEnvironment {
     }
 
     func movePlanItems(from offsets: IndexSet, to destination: Int) {
+        guard allowsPlanEdit(GuardedEdit.movePlanItem) else { return }
         editPlan(String(localized: "Move item")) { plan in
             PlanEditing.move(&plan.items, from: offsets, to: destination)
         }
@@ -167,6 +169,7 @@ extension AppEnvironment {
 
     /// Thời lượng dự kiến (phút); `nil` là bỏ.
     func setPlannedDuration(minutes: Int?, for id: UUID) {
+        guard allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
         let seconds = minutes.map { Double($0 * 60) }
         editPlan(String(localized: "Change duration")) { plan in
             guard let index = plan.items.firstIndex(where: { $0.id == id }) else { return }
@@ -177,6 +180,7 @@ extension AppEnvironment {
     /// Cảnh đầu ra chính khi vào mục; `nil` là giữ cảnh đang chiếu.
     /// Lớp chiếu của mục media: `nil` là chiếu thay trang (toàn màn).
     func setPlanItemLayer(_ layer: LayerKind?, for id: UUID) {
+        guard allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
         editPlan("Đổi lớp chiếu của mục") { plan in
             guard let index = plan.items.firstIndex(where: { $0.id == id }),
                 case .media(var item) = plan.items[index]
@@ -187,6 +191,7 @@ extension AppEnvironment {
     }
 
     func setPlanItemLook(_ lookID: UUID?, for id: UUID) {
+        guard allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
         editPlan("Đổi cảnh của mục") { plan in
             guard let index = plan.items.firstIndex(where: { $0.id == id }) else { return }
             plan.items[index].lookID = lookID
@@ -196,13 +201,14 @@ extension AppEnvironment {
     /// Giờ bắt đầu "HH:mm"; trả `false` khi sai dạng.
     @discardableResult func setPlannedStart(_ text: String) -> Bool {
         guard let stored = PlanSchedule.storedClock(text) else { return false }
+        guard allowsPlanEdit(GuardedEdit.renamePlan) else { return true }
         editPlan(String(localized: "Change start time")) { $0.plannedStart = stored }
         return true
     }
 
     func renamePlan(_ title: String) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty, allowsPlanEdit(GuardedEdit.renamePlan) else { return }
         editPlan(String(localized: "Rename service plan")) { $0.title = trimmed }
     }
 
@@ -223,7 +229,7 @@ extension AppEnvironment {
     /// Đổi chữ của tiêu đề phần hoặc ghi chú.
     func setText(_ text: String, for id: UUID) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty, allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
         editPlan(String(localized: "Rename item")) { plan in
             guard let index = plan.items.firstIndex(where: { $0.id == id }) else { return }
             switch plan.items[index] {
@@ -241,6 +247,7 @@ extension AppEnvironment {
 
     /// Thứ tự hát riêng cho một mục chương trình (không sửa bộ trình chiếu).
     func setArrangement(_ arrangementID: UUID, forPlanItem id: UUID) {
+        guard allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
         editPlan(String(localized: "Change song order")) { plan in
             guard let index = plan.items.firstIndex(where: { $0.id == id }),
                 case .presentation(var entry) = plan.items[index]

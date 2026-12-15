@@ -75,6 +75,18 @@ extension AppEnvironment {
             PaletteCommand(
                 id: .toggleOverlayVideoPause, title: "Tạm dừng hoặc phát tiếp video lớp phủ",
                 keywords: ["pause resume overlay video", "tam dung lop phu"], shortcut: nil),
+            PaletteCommand(
+                id: .toggleLock, title: "Khoá hoặc mở khoá khi đang nhóm",
+                keywords: ["lock show", "khoa chuong trinh"], shortcut: "⌘L"),
+            PaletteCommand(
+                id: .runPreflight, title: "Kiểm tra trước buổi nhóm",
+                keywords: ["preflight check", "kiem tra"], shortcut: "⌥⌘P"),
+            PaletteCommand(
+                id: .toggleAutoAdvancePause, title: "Tạm dừng hoặc chạy tiếp tự sang trang",
+                keywords: ["pause auto advance", "tu chay", "tam dung tu chay"], shortcut: "⌘."),
+            PaletteCommand(
+                id: .toggleSlideActions, title: "Bật hoặc tắt hành động theo trang",
+                keywords: ["slide actions", "hanh dong theo trang", "chieu tran"], shortcut: nil),
         ]
     }
 
@@ -176,6 +188,10 @@ extension AppEnvironment {
             outcome = performPlanItem(id, secondary: secondary)
         case .look(let id):
             return setOutputLook(.program, lookID: id) ? .close : .unavailable
+        case .planTemplate(let id):
+            guard createPlan(fromTemplate: id) != nil else { return .unavailable }
+            host.setMode(.live)
+            return .close
         }
         if outcome == .close {
             host.setMode(.live)
@@ -260,7 +276,7 @@ extension AppEnvironment {
         case .openSettings: host.openSettings()
         case .identifyScreens: outputs.identifyScreens()
         // Mỗi cảnh một dòng, đích `.look(id:)`; không có dòng nào mang đích `.command(.setLook)`.
-        case .setLook: break
+        case .setLook, .newPlanFromTemplate: break
         case .toggleZoomSource: Task { await toggleZoomSource() }
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.
         case .setCountdown: Task { @MainActor [weak self] in self?.askCountdown() }
@@ -274,6 +290,10 @@ extension AppEnvironment {
         case .toggleBackgroundVideoPause: toggleMediaPause(on: .background)
         case .toggleClipVideoPause: toggleMediaPause(on: .clip)
         case .toggleOverlayVideoPause: toggleMediaPause(on: .overlay)
+        case .toggleLock: toggleShowLock()
+        case .runPreflight: preflight.runFull(self)
+        case .toggleAutoAdvancePause: toggleAutoAdvancePause()
+        case .toggleSlideActions: setRunSlideActions(!runsSlideActions)
         }
     }
 }

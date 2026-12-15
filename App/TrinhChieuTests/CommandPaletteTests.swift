@@ -22,7 +22,8 @@ struct CommandPaletteTests {
     func commandsAreComplete() {
         let commands = AppEnvironment.paletteCommands()
         // "Đổi cảnh đầu ra" là một dòng cho mỗi cảnh, thêm lúc xếp hạng (TB.1), không nằm trong danh sách cố định.
-        #expect(commands.map(\.id) == PaletteCommandID.allCases.filter { $0 != .setLook })
+        let perDocument: Set<PaletteCommandID> = [.setLook, .newPlanFromTemplate]
+        #expect(commands.map(\.id) == PaletteCommandID.allCases.filter { !perDocument.contains($0) })
         #expect(commands.allSatisfy { !$0.title.isEmpty && !$0.keywords.isEmpty })
     }
 
