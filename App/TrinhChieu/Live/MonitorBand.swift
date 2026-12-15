@@ -119,9 +119,10 @@ struct LiveMonitorBand: View {
     @ViewBuilder private func content(for cell: Cell, looksGrows: Bool) -> some View {
         switch cell {
         case .layers:
+            // T1.25: ô rộng hơn cho hình nhỏ 57 × 32 và thời gian cỡ 15 (356 ở cửa sổ 1920).
             LayerBar(compact: !isWide)
                 .padding(12)
-                .frame(width: isWide ? 300 : 280)
+                .frame(width: isWide ? 356 : 330)
         case .looks:
             LookStrip(compact: !isWide)
                 .padding(12)
@@ -441,12 +442,12 @@ struct ZoomCell: View {
                 } label: {
                     HStack(spacing: 4) {
                         Text(verbatim: "Lên LED").lineLimit(1)
-                        KeyCap(keys: "F5", bare: true)
+                        KeyCap(keys: "F4", bare: true)
                     }
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(ControlButtonStyle(kind: environment.isZoomSourceLive ? .primary : .standard, small: true))
-                .help(Text(verbatim: "Đưa hoặc gỡ hình Zoom làm nền LED (F5)"))
+                .help(Text(verbatim: "Đưa hoặc gỡ lớp Zoom trên LED (F4)"))
                 Button {
                     Task { await environment.cycleStageZoom() }
                 } label: {

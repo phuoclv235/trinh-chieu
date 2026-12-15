@@ -279,14 +279,14 @@ import os
         stageChanged()
     }
 
-    /// Sân khấu vừa được đưa lên LED (`F5`): các khung tụ lại và rõ dần thay vì hiện sẵn.
+    /// Sân khấu vừa được đưa lên LED (`F4`): các khung tụ lại và rõ dần thay vì hiện sẵn.
     func replayStageEntrance() {
         guard currentRoom != nil else { return }
         director.replayEntrance(at: stage.now())
         publishStage()
     }
 
-    /// Sân khấu sắp rời LED (`F5`): các khung tản ra, mờ hẳn. Trả số giây cần chờ trước khi gỡ khỏi LED.
+    /// Sân khấu sắp rời LED (`F4`): các khung tản ra, mờ hẳn. Trả số giây cần chờ trước khi gỡ khỏi LED.
     func playStageExit() -> Double {
         guard currentRoom != nil else { return 0 }
         let seconds = director.playExit(at: stage.now())

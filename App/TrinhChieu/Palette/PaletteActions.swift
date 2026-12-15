@@ -32,8 +32,8 @@ extension AppEnvironment {
         }
         return [
             command(.clearAll, "Clear all", "clear all", "F1"),
-            command(.clearText, "Clear text", "clear text", "F2"),
-            command(.clearBackground, "Clear background", "clear background", "F3"),
+            command(.clearText, "Clear text", "clear text", "F3"),
+            command(.clearBackground, "Clear background", "clear background", "F2"),
             command(.toggleRehearsal, "Turn Rehearsal on or off", "rehearsal", "⌘R"),
             command(.toggleFreeze, "Turn Freeze on or off", "freeze", "⇧⌘F"),
             command(.liveMode, "Live mode", "live mode", "⌘1"),
@@ -42,7 +42,7 @@ extension AppEnvironment {
             command(.importFiles, "Import files", "import files", "⌘I"),
             command(.openSettings, "Open Settings", "open settings", "⌘,"),
             command(.identifyScreens, "Show numbers on screens", "identify screens", nil),
-            command(.toggleZoomSource, "Turn Zoom source on or off", "zoom source", "F5"),
+            command(.toggleZoomSource, "Turn Zoom source on or off", "zoom source", "F4"),
             PaletteCommand(
                 id: .setCountdown, title: "Đặt đếm ngược màn hình nhắc", keywords: ["countdown timer", "dong ho"],
                 shortcut: nil),

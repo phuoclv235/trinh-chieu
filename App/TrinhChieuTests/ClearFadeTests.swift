@@ -8,14 +8,15 @@ import Testing
 @Suite("Mờ dần khi xoá lớp trên Mac (TD.3 PR 2)")
 @MainActor
 struct ClearFadeTests {
-    @Test("⇧F2, ⇧F6, ⇧F7 là cắt ngay; ⇧F3 vẫn là bỏ ghim nền; phím trơn vẫn là xoá mờ dần")
+    @Test("⇧F3 đến ⇧F6 là cắt ngay; ⇧F2 là bỏ ghim nền; ⇧F7 cắt nhạc; phím trơn vẫn là xoá mờ dần (T1.25)")
     func shiftKeysCut() {
-        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f2, modifiers: .shift) == .cutLayer(.slide))
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f3, modifiers: .shift) == .cutLayer(.slide))
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f4, modifiers: .shift) == .cutLayer(.zoom))
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f5, modifiers: [.shift, .function]) == .cutLayer(.clip))
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f6, modifiers: .shift) == .cutLayer(.overlay))
-        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f7, modifiers: [.shift, .function]) == .cutLayer(.clip))
-        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f3, modifiers: .shift) == .unpinBackground)
-        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f4, modifiers: .shift) == .cutAudio)
-        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f2, modifiers: []) == .clearText)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f2, modifiers: .shift) == .unpinBackground)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f7, modifiers: .shift) == .cutAudio)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f3, modifiers: []) == .clearText)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f1, modifiers: .shift) == nil)
     }
 
