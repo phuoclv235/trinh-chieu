@@ -283,6 +283,8 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 
 Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` được Phuoc duyệt rồi vào đợt Mac.
 
+**Mẫu chung cho năm giao diện (TD.1, TD.2, TD.4, TD.5, TD.8) dựng 2026-12-15:** `design/service-flow.html`, ảnh `design/screenshots/dong-chay-*`. *Chờ Phuoc duyệt*; duyệt xong code PR 2 của cả năm task.
+
 - [x] TD.1 PR 1 (lõi) Chương trình mẫu (ĐC4) (#60). [Đặc tả](giai-doan-1c/TD.1-chuong-trinh-mau.md)
 - [ ] TD.1 PR 2 (Mac): giao diện tạo chương trình từ mẫu, "Lưu thành mẫu". *Cần mẫu `design/` được Phuoc duyệt*
 - [x] TD.2 PR 1 (lõi) Khoá khi đang nhóm (ĐC6) (#62). [Đặc tả](giai-doan-1c/TD.2-khoa-khi-dang-nhom.md)
@@ -380,6 +382,8 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 ## 7. Việc đang chờ Phuoc
 
 Không việc nào chặn chuỗi Linux.
+
+- [ ] Duyệt mẫu chặng 1c `design/service-flow.html` (Khoá, Kiểm tra trước buổi nhóm, Chương trình mẫu, Hành động theo trang, Đồng hồ) và bốn điểm cuối trang (chặn PR 2 của TD.1, TD.2, TD.4, TD.5, TD.8)
 
 - [x] Duyệt phương án A của [TZ.15](giai-doan-1b/TZ.15-du-luong-hinh-zoom.md) (nhận đủ luồng hình Zoom): **Phuoc duyệt 2026-12-11**, kèm lưới 16 ô mỗi trang
 - [x] TZ.16: cho phép tạo kho riêng tư (Phuoc đồng ý 2026-12-11, kho đã tạo, gói đã lên) `phuoclv235/trinh-chieu-zoom-kit` (chứa gói Cầu nối, không công khai) 

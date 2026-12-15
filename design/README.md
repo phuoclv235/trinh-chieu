@@ -328,3 +328,17 @@ Theo `plans/giai-doan-1b/T1.23-ngan-media-theo-lop.md` và yêu cầu Phuoc 2026
 - **Ngăn Nền** có Nguồn vào ở đầu; **ngăn Lớp phủ** vẽ nền ô cờ; thẻ video có nhãn Khi phát hết.
 - Chuyển ngăn bằng chuột phải › Chuyển sang, hoặc kéo thẻ lên tên ngăn; thả tệp khi mở ngăn nào thì vào ngăn đó.
 - Không thêm màu, cỡ chữ, bo góc mới.
+
+## Chặng 1c: dòng chảy buổi nhóm (mẫu, chờ Phuoc duyệt)
+
+Một lần duyệt cho năm giao diện, theo thứ tự Phuoc đồng ý 2026-12-08. Tệp `service-flow.html` (`?state=lock|check|templates|actions|timers` mở từng phần); ảnh `screenshots/dong-chay-*-1920-toi.png`.
+
+| Phần | Đặc tả | Nơi đặt |
+| --- | --- | --- |
+| Khoá khi đang nhóm | `plans/giai-doan-1c/TD.2-khoa-khi-dang-nhom.md` | Nút trên thanh công cụ cạnh Tập dượt, Đóng băng (`⌘L`); dải nhắc tới giờ nhóm; dòng giải thích khi bị chặn; menu mục mờ đi |
+| Kiểm tra trước buổi nhóm | `plans/giai-doan-1c/TD.8-kiem-tra-truoc-buoi-nhom.md` | Nút đầu khung Chương trình (`⌥⌘P`), đèn cạnh tên; tấm kết quả ba mức Chặn, Nên sửa, Biết thôi |
+| Chương trình mẫu | `plans/giai-doan-1c/TD.1-chuong-trinh-mau.md` | Nút + khung Chương trình: Chương trình trống, mẫu dựng sẵn, mẫu của bạn; hộp "Lưu thành mẫu…" |
+| Hành động theo trang | `plans/giai-doan-1c/TD.4-hanh-dong-theo-trang.md` | Dấu số hành động và vòng đếm trên thẻ; khối Tự chạy ở cột phải (`⌘.` tạm dừng); mục Hành động trong Soạn thảo |
+| Đồng hồ và chữ động | `plans/giai-doan-1c/TD.5-chu-dong-va-bo-dong-ho.md` | Khối Đồng hồ bốn khe ở cột phải; "Chèn giá trị" trong Soạn thảo, thẻ hiện như viên thuốc |
+
+Không thêm màu, cỡ chữ, bo góc mới. Đang khoá dùng gạch chân trung tính, không cam đất (cam đất chỉ nghĩa "đang lên màn"). Bốn điểm cần quyết ở cuối trang mẫu, mỗi điểm có khuyến nghị.
