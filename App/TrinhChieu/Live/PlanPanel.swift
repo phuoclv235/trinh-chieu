@@ -428,10 +428,11 @@ private struct PlanList: View {
                     if index == nowIndex {
                         NowLine()
                     }
-                    PlanRow(
-                        item: item, start: schedule.starts[item.id],
-                        stage: PlanRow.Stage(item: item.id, progress: progress, liveID: environment.livePlanItemID),
-                        onPrompt: onPrompt)
+                    let stage = PlanRow.Stage(item: item.id, progress: progress, liveID: environment.livePlanItemID)
+                    PlanRow(item: item, start: schedule.starts[item.id], stage: stage, onPrompt: onPrompt)
+                    if stage == .next, environment.livePlanItemID != nil {
+                        UpcomingBox(item: item)
+                    }
                 }
                 .id(item.id)
                 .listRowInsets(EdgeInsets())
@@ -462,6 +463,54 @@ private struct PlanList: View {
             now >= start, now < end
         else { return nil }
         return plan.items.firstIndex { (schedule.starts[$0.id] ?? .distantPast) > now }
+    }
+}
+
+/// Ô "Sắp đổi" dưới mục kế tiếp (TD.9, `.next-box`): những gì đổi khi bấm mục đó. Không có gì đổi thì không hiện.
+private struct UpcomingBox: View {
+    let item: ServicePlanItem
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let lines = ItemActionText.upcomingLines(next: item, environment: environment)
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: "Sắp đổi khi bấm “\(PlanItemInfo(item: item, environment: environment).title)”")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Palette.text2)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    HStack(spacing: 6) {
+                        Image(systemName: line.icon)
+                            .font(.system(size: 10))
+                            .frame(width: 12)
+                            .accessibilityHidden(true)
+                        Text(verbatim: line.text)
+                            .strikethrough(line.isMissing)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                    .font(Typography.small)
+                    .foregroundStyle(line.isMissing ? Palette.late : Palette.text3)
+                }
+                Text(verbatim: "Bấm giữ ⌥ để chiếu trần, không chạy hành động.")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Palette.text3)
+                    .padding(.top, 2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .strokeBorder(Palette.line, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            )
+            .padding(.leading, 40)
+            .padding(.trailing, 12)
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .combine)
+        }
     }
 }
 
@@ -579,6 +628,7 @@ private struct PlanRow: View {
                             Lamp(style: .breathing(Palette.accent))
                                 .accessibilityLabel(Text("On screen"))
                         }
+                        actionMarks(isSelected: isSelected)
                         if info.isLoop {
                             Pill(text: "Vòng", foreground: Palette.text2, background: Palette.bgRaised)
                                 .help(Text(verbatim: "Vòng tự lặp, bấm mục khác là rời vòng"))
@@ -633,6 +683,29 @@ private struct PlanRow: View {
         case .live: return Palette.accent
         case .next: return Palette.accentLine
         case .past, .later: return isSelected ? Palette.accent : Color.clear
+        }
+    }
+
+    /// Dấu hành động theo mục (TD.9): mỗi loại một biểu tượng, bấm mở bảng, di chuột thấy câu đầy đủ.
+    @ViewBuilder private func actionMarks(isSelected: Bool) -> some View {
+        let marks = ItemActionText.marks(item, environment: environment)
+        if !marks.isEmpty {
+            Button {
+                environment.openItemActions(for: item.id)
+            } label: {
+                HStack(spacing: 3) {
+                    ForEach(marks, id: \.self) { mark in
+                        Image(systemName: mark.icon)
+                            .font(.system(size: 10))
+                            .foregroundStyle(
+                                mark.isMissing ? Palette.late : (isSelected ? Palette.text2 : Palette.text3))
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(Text(verbatim: ItemActionText.tooltip(item, environment: environment)))
+            .accessibilityLabel(Text(verbatim: "Hành động của mục"))
         }
     }
 
@@ -694,25 +767,12 @@ private struct PlanRow: View {
             EmptyView()
         }
         if item.isLiveable {
-            Picker(
-                selection: Binding(
-                    get: { item.lookID },
-                    set: { environment.setPlanItemLook($0, for: item.id) })
-            ) {
-                Text(verbatim: "Giữ nguyên").tag(UUID?.none)
-                Divider()
-                // Chỉ các cảnh đã tick ở dải Cảnh, cộng cảnh mục đang dùng (nếu đã ẩn) để không mất lựa chọn.
-                ForEach(
-                    environment.availableLooks(for: .program).filter { look in
-                        look.id == item.lookID || !environment.settings.value.hiddenStripLooks.contains(look.id)
-                    }, id: \.id
-                ) { look in
-                    Text(verbatim: look.name).tag(UUID?.some(look.id))
-                }
+            // TD.9: bảng thay dòng "Cảnh khi vào mục" cũ (Cảnh Màn LED nằm trong bảng).
+            Button {
+                environment.openItemActions(for: item.id)
             } label: {
-                Text(verbatim: "Cảnh khi vào mục")
+                Text(verbatim: "Hành động của mục…")
             }
-            .disabled(locked)
         }
         Menu("Planned duration") {
             ForEach([1, 2, 3, 4, 5, 8, 10, 15, 20, 30, 45, 60], id: \.self) { minutes in
