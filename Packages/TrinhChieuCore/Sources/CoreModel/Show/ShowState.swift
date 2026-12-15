@@ -53,6 +53,9 @@ public struct ShowState: Sendable, Equatable {
     /// Hành động theo trang hoặc bước Thao tác nhanh của lần chạy gần nhất bị bỏ qua vì không dùng được (media đã xoá,
     /// Cảnh đầu ra không còn, Thao tác nhanh không còn). Rỗng là không có gì để cảnh báo. Không khôi phục.
     public var failedActions: [SlideAction] = []
+    /// Những gì mục chương trình đang chiếu đã đổi khi vào mục và sẽ trả lại khi sang mục khác (TD.9). `nil`: không có
+    /// gì để trả. Khôi phục sau crash.
+    public var itemRestore: ItemRestore?
     /// Lần tới giờ bắt đầu của chương trình gần nhất đã xử lý khi mục đang chiếu có hành vi "khi tới giờ" (TD.6):
     /// để không làm lại, và để màn điều khiển báo "Đã tới giờ nhóm". `nil`: chưa có.
     public var plannedStartEvent: PlannedStartEvent?

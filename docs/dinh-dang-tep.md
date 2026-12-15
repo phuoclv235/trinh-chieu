@@ -198,6 +198,21 @@ Vòng trước giờ nhóm (TD.6): mục `presentation` có thể mang trường
 
 Thiếu là mục thường; giá trị lạ (bản Hệ thống mới hơn ghi) hoặc sai kiểu đọc thành thiếu, mục vẫn đọc được. Thay đổi cộng thêm: cùng `schemaVersion` 1, không cần bước chuyển đổi, tệp cũ ghi lại y nguyên. Bản thân vòng là một bộ trình chiếu thường (mỗi trang nền media, hành động `autoAdvance`, trang cuối `firstSlideOfItem`), mang nhãn `vong-truoc-gio-nhom` trong `tags`.
 
+Hành động theo mục (TD.9): mục `presentation`, `scripture`, `media` có thể mang hai trường tuỳ chọn:
+
+```json
+{ "id": "UUID", "type": "presentation", "presentationID": "UUID", "lookID": "UUID",
+  "entryActions": [ { "type": "setLayerMedia", "layer": "background", "media": "sha256-12" },
+                    { "type": "playAudio", "media": "sha256-12", "loop": true },
+                    { "type": "startItemCountdown", "slot": 2 } ],
+  "restoreOnLeave": true }
+```
+
+- `entryActions`: hành động chạy khi mục lên màn (cùng danh sách kiểu ở mục 14, trừ `autoAdvance` bị bỏ khi đọc), tối đa 16. Đọc khoan dung như hành động theo trang: phần tử lạ hoặc hỏng bị bỏ từng cái, trường sai kiểu là rỗng. Chỉ ghi khi khác rỗng.
+- `restoreOnLeave`: rời mục thì trả lại những gì mục đã đổi (Cảnh từng đầu ra, media từng lớp, Zoom, phụ đề, thông báo màn hình nhắc, tắt tiếng), trừ thứ người trực đã tự tay đổi. Vắng là `true` khi có `entryActions`, `false` khi không (mục cũ chỉ có `lookID` chạy như trước). Chỉ ghi khi có giá trị.
+- Thứ tự khi vào mục: `lookID`, `audio`, `entryActions`, rồi hành động của trang đầu; cái sau thắng. Chiếu trần (`⌥`) và công tắc tổng `runSlideActions` tắt cả hai cấp hành động.
+- Thay đổi cộng thêm: cùng `schemaVersion` 1, không cần bước chuyển đổi, tệp cũ ghi lại y nguyên. Bản Hệ thống cũ đọc tệp mới bỏ qua hai trường; chỉ khi bản cũ lưu lại chương trình thì hành động của mục bị mất.
+
 ## 5. Bản dịch Kinh Thánh (`bibles/<code>.sqlite`)
 
 Nhập từ OSIS, USFM hoặc Zefania một lần, sau đó chỉ đọc.
@@ -385,6 +400,7 @@ Tệp mới từ TR.2, **không** nằm trong thư mục thư viện: ứng dụ
 - Tới giờ bắt đầu (`plannedStartEvent`, từ TD.6): lần tới giờ đã xử lý (`planID`, `itemID`, `startAt`, `at`, `outcome` là `waiting`, `stopped`, `wentNext`, `deferred`, `expired`, `missed` hoặc `noNextItem`) để mở lại không làm lại; `deferred` (đang hoãn vì Đóng băng) mở lại thành `expired`. Hỏng thì bỏ.
 - Trang chương trình đang dở (`planResume`, từ TD.7): vị trí (`source`, `slideIndex`, `slideID`, `wentLiveAt`) của mục chương trình đang chiếu dở khi người trực bấm ô Bảng bấm nhanh sang trang ngoài chương trình; hết trang thì trở về đây. Chỉ khôi phục khi thuộc chương trình đang chọn. Hỏng thì bỏ.
 - Khi phát hết (từ T1.19): `layerEndOverride` (khoá `background`, `overlay`; giá trị như `endAction` ở mục 16) là đổi ý tại chỗ của lớp, chỉ khôi phục cho lớp còn media ghim; `endedLayers` (mảng tên lớp) là lớp có clip ghim đã phát hết lúc ghi: mở lại **không** phát lại clip đó (nền về theo trang, lớp phủ trống). Hai trường chỉ ghi khi khác rỗng. `autoAdvance` thêm `onMediaEnd`, `mediaEnded` (chỉ ghi khi `true`; mở lại thì `mediaEnded` về `false` vì video của trang phát lại từ đầu). Giá trị hỏng bỏ từng cái.
+- Trả lại khi rời mục (`itemRestore`, từ TD.9): `planID`, `itemID` của mục đã chạy hành động khi vào mục và `changes`, mỗi phần tử gồm `key` (Cảnh một đầu ra, media một lớp, nguồn vào, phụ đề một đầu ra, thông báo màn hình nhắc, tắt tiếng), `before` và `after`. Mở lại giữ nguyên, **không** chạy lại hành động; sang mục khác thì trả từng thứ còn đúng giá trị `after` về `before`. Hỏng hoặc vắng: không có gì để trả. Chỉ ghi khi có.
 - Không lưu: Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy hay tạm dừng, mốc xoá có mờ, media vừa tự nhả, cảnh báo hành động lỗi, cảnh báo "Phát tiếp…" không chạy được (`ShowSnapshot.notRestoredFields`).
 - Khi mở (`ShowJournal.loadForRecovery`): lần trước thoát sạch, chưa có `session.json` hoặc ảnh chụp lệch giờ máy quá 12 giờ thì mở màn trống; 2 lần thoát không sạch trong 60 giây thì vào chế độ an toàn (`RecoveryDecision.safeMode`); còn lại thì khôi phục. Khôi phục đối chiếu thư viện: trang tra lại trong bài (đã sửa thì lấy trang cùng chỉ số), media, nhạc hay Cảnh đầu ra không còn thì bỏ và ghi một cảnh báo; nhạc mở lại ở trạng thái tạm dừng đúng vị trí; video nền chạy lại từ đầu.
 
@@ -427,6 +443,11 @@ Mỗi hành động là một đối tượng có `type`. Danh sách đóng, **k
 | `startTimer`, `pauseTimer`, `resetTimer` | `slot` | Chạy, dừng, đặt lại Đồng hồ |
 | `runMacro` | `macro` (UUID) | Chạy một Thao tác nhanh |
 | `autoAdvance` | `after` (giây, kẹp 1...3600), `then` (`next` hoặc `firstSlideOfItem`; vắng là `next`), `onMediaEnd` (T1.19; chỉ ghi khi `true`, vắng hay sai kiểu là `false`) | Tự sang trang sau thời gian đó; có `onMediaEnd` thì sang khi video của trang phát hết, `after` thành trần chờ |
+| `setInputLive` (TD.9) | `input` (mã nguồn, ví dụ `zoom-window`), `enabled` | Đưa nguồn vào lên lớp nền hoặc hạ xuống |
+| `setCaptionsVisible` (TD.9) | `target`, `enabled` | Hiện, ẩn phụ đề dịch trên một đầu ra (không bật, tắt phiên dịch) |
+| `setStageMessage` (TD.9) | `text` (vắng: xoá; cắt còn 200 ký tự) | Thông báo trên màn hình nhắc |
+| `setMediaMuted` (TD.9) | `enabled` | Tắt, mở tiếng media |
+| `startItemCountdown` (TD.9) | `slot` (1...4) | Đặt Đồng hồ đếm ngược bằng `plannedDuration` của mục đang chiếu rồi chạy; mục không có thời lượng thì bỏ qua |
 
 - Đọc khoan dung: phần tử có `type` lạ (bản Hệ thống mới hơn ghi) hoặc hỏng bị bỏ từng cái, phần còn lại vẫn đọc. Giá trị không hữu hạn bị bỏ.
 - Mỗi trang tối đa 16 hành động và một `autoAdvance` (giữ cái đầu tiên); phần thừa bị bỏ khi đọc.

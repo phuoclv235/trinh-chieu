@@ -27,15 +27,19 @@ public struct PreflightContent: Sendable {
         public var media: [MediaUse]
         /// Mẫu mà mục hoặc bài trỏ tới nhưng thư viện không có.
         public var missingThemes: [UUID]
+        /// Đích của hành động khi vào mục (TD.9) không còn: `look:<mã>`, `input:<mã>`, `macro:<mã>`, mỗi đích một lần.
+        public var brokenActions: [String]
 
         public init(
-            index: Int, item: ServicePlanItem, sequence: SlideSequence?, media: [MediaUse], missingThemes: [UUID]
+            index: Int, item: ServicePlanItem, sequence: SlideSequence?, media: [MediaUse], missingThemes: [UUID],
+            brokenActions: [String] = []
         ) {
             self.index = index
             self.item = item
             self.sequence = sequence
             self.media = media
             self.missingThemes = missingThemes
+            self.brokenActions = brokenActions
         }
 
         public var id: UUID { item.id }
@@ -96,6 +100,18 @@ public struct PreflightContent: Sendable {
                 use(mediaItem.mediaID)
             }
             use(item.audio?.mediaID)
+            // Hành động khi vào mục (TD.9): media đi theo kiểm media; Cảnh, nguồn, Thao tác nhanh đã mất ghi riêng.
+            var brokenActions: [String] = []
+            for target in Self.actionTargets(item.entryActions, provider: provider) {
+                switch target {
+                case .media(let id):
+                    use(id)
+                case .broken(let subject):
+                    if !brokenActions.contains(subject) {
+                        brokenActions.append(subject)
+                    }
+                }
+            }
             for entry in sequence?.slides ?? [] {
                 use(entry.slide.background.mediaID)
                 for element in entry.slide.elements {
@@ -114,7 +130,10 @@ public struct PreflightContent: Sendable {
             where !missingThemes.contains(themeID) && provider.theme(themeID).id != themeID {
                 missingThemes.append(themeID)
             }
-            items.append(Item(index: index, item: item, sequence: sequence, media: media, missingThemes: missingThemes))
+            items.append(
+                Item(
+                    index: index, item: item, sequence: sequence, media: media, missingThemes: missingThemes,
+                    brokenActions: brokenActions))
         }
         var missingLooks: [OutputTarget: UUID] = [:]
         var missingInputs: Set<InputSourceID> = []
@@ -131,6 +150,44 @@ public struct PreflightContent: Sendable {
         return PreflightContent(
             plan: plan, items: items, missingLooks: missingLooks, missingInputs: missingInputs.sorted(),
             translations: translations, plannedEnd: plannedEnd)
+    }
+}
+
+extension PreflightContent {
+    fileprivate enum ActionTarget {
+        case media(MediaID)
+        case broken(String)
+    }
+
+    /// Đích của các hành động, theo thứ tự; bước của Thao tác nhanh còn tồn tại cũng được xét (không lồng nhau).
+    @MainActor fileprivate static func actionTargets(
+        _ actions: [SlideAction], provider: any ShowContentProvider, inMacro: Bool = false
+    ) -> [ActionTarget] {
+        var targets: [ActionTarget] = []
+        for action in actions {
+            switch action {
+            case .setLayerMedia(_, let media?), .playAudio(let media, _):
+                targets.append(.media(media))
+            case .setLook(let target, let lookID):
+                let known =
+                    OutputLook.builtIn(id: lookID, canvas: .fullHD) != nil || provider.look(lookID) != nil
+                    || (target == .stage && lookID == StageLayout.promptLookID)
+                if !known {
+                    targets.append(.broken("look:\(lookID.uuidString)"))
+                }
+            case .setInputLive(let id, true) where provider.inputRef(for: id) == nil:
+                targets.append(.broken("input:\(id.rawValue)"))
+            case .runMacro(let id) where !inMacro:
+                guard let macro = provider.macro(id) else {
+                    targets.append(.broken("macro:\(id.uuidString)"))
+                    continue
+                }
+                targets += actionTargets(macro.steps, provider: provider, inMacro: true)
+            default:
+                break
+            }
+        }
+        return targets
     }
 }
 

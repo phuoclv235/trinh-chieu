@@ -35,6 +35,9 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case missingLook
         /// Cảnh đầu ra đang dùng có vùng Nguồn vào mà máy này không có trong danh sách Nguồn bắt hình (TZ.4).
         case missingInput
+        /// Hành động khi vào mục (TD.9) trỏ tới Cảnh đầu ra, nguồn vào hay Thao tác nhanh không còn: hành động đó sẽ bị
+        /// bỏ qua. `subject` là `look:<mã>`, `input:<mã>` hoặc `macro:<mã>`. Media đã mất đi theo ``missingMedia``.
+        case brokenItemAction
         /// Thời lượng dự kiến cộng lại vượt giờ kết thúc dự kiến.
         case overPlannedTime
         /// Mục có việc "Khi tới giờ bắt đầu" (Vòng trước giờ nhóm, TD.6) mà chương trình chưa đặt giờ bắt đầu.

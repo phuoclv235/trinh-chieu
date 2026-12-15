@@ -1,5 +1,8 @@
 import Foundation
 
+// Tệp nguy hiểm: định dạng tệp chương trình (docs/dinh-dang-tep.md). Trường thêm sau phải tuỳ chọn, tệp cũ đọc và ghi
+// lại y nguyên.
+
 /// Mục tiêu đề trong chương trình (không lên màn được).
 public struct PlanHeaderItem: Sendable, Hashable, Codable, Identifiable {
     public var id: UUID
@@ -52,11 +55,17 @@ public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
     /// Cảnh đầu ra chính khi vào mục (Phuoc 2026-12-02). Thiếu là giữ cảnh đang chiếu. Trường tuỳ chọn: tệp cũ
     /// đọc và ghi lại y nguyên.
     public var lookID: UUID?
+    /// Hành động khi vào mục (TD.9). Thiếu là rỗng; tệp không có trường này đọc và ghi lại y nguyên.
+    public var entryActions: [SlideAction] {
+        didSet { entryActions = SlideAction.normalizedForItem(entryActions).actions }
+    }
+    /// Rời mục thì trả lại những gì mục đã đổi (TD.9). `nil`: trả lại khi mục có ``entryActions``.
+    public var restoreOnLeave: Bool?
 
     public init(
         id: UUID = UUID(), presentationID: UUID, arrangementID: UUID? = nil, themeID: UUID? = nil,
         plannedDuration: Double? = nil, audio: PlanItemAudio? = nil, atPlannedStart: PlannedStartBehavior? = nil,
-        lookID: UUID? = nil
+        lookID: UUID? = nil, entryActions: [SlideAction] = [], restoreOnLeave: Bool? = nil
     ) {
         self.id = id
         self.presentationID = presentationID
@@ -66,6 +75,8 @@ public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
         self.audio = audio
         self.atPlannedStart = atPlannedStart
         self.lookID = lookID
+        self.entryActions = SlideAction.normalizedForItem(entryActions).actions
+        self.restoreOnLeave = restoreOnLeave
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -77,6 +88,8 @@ public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
         case audio
         case atPlannedStart
         case lookID
+        case entryActions
+        case restoreOnLeave
     }
 
     public init(from decoder: any Decoder) throws {
@@ -89,6 +102,41 @@ public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
         audio = try container.decodeIfPresent(PlanItemAudio.self, forKey: .audio)
         atPlannedStart = (try? container.decodeIfPresent(PlannedStartBehavior.self, forKey: .atPlannedStart)) ?? nil
         lookID = (try? container.decodeIfPresent(UUID.self, forKey: .lookID)) ?? nil
+        entryActions = PlanItemActionsCoding.decode(container, forKey: .entryActions)
+        restoreOnLeave = (try? container.decodeIfPresent(Bool.self, forKey: .restoreOnLeave)) ?? nil
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(presentationID, forKey: .presentationID)
+        try container.encodeIfPresent(arrangementID, forKey: .arrangementID)
+        try container.encodeIfPresent(themeID, forKey: .themeID)
+        try container.encodeIfPresent(plannedDuration, forKey: .plannedDuration)
+        try container.encodeIfPresent(audio, forKey: .audio)
+        try container.encodeIfPresent(atPlannedStart, forKey: .atPlannedStart)
+        try container.encodeIfPresent(lookID, forKey: .lookID)
+        try PlanItemActionsCoding.encode(entryActions, restoreOnLeave, into: &container, .entryActions, .restoreOnLeave)
+    }
+}
+
+/// Đọc, ghi ``PlanPresentationItem/entryActions`` và `restoreOnLeave` chung cho ba kiểu mục (TD.9).
+enum PlanItemActionsCoding {
+    /// Phần tử hỏng hoặc kiểu lạ (bản mới hơn ghi) bị bỏ từng cái; trường sai kiểu thì rỗng, mục vẫn đọc được.
+    static func decode<Key: CodingKey>(_ container: KeyedDecodingContainer<Key>, forKey key: Key) -> [SlideAction] {
+        let raw = (try? container.decodeIfPresent([LossyAction].self, forKey: key)) ?? nil
+        return SlideAction.normalizedForItem((raw ?? []).compactMap(\.value)).actions
+    }
+
+    /// Chỉ ghi khi có: tệp cũ ghi lại y nguyên.
+    static func encode<Key: CodingKey>(
+        _ actions: [SlideAction], _ restore: Bool?, into container: inout KeyedEncodingContainer<Key>,
+        _ actionsKey: Key, _ restoreKey: Key
+    ) throws {
+        if !actions.isEmpty {
+            try container.encode(actions, forKey: actionsKey)
+        }
+        try container.encodeIfPresent(restore, forKey: restoreKey)
     }
 }
 
@@ -105,10 +153,17 @@ public struct PlanScriptureItem: Sendable, Hashable, Codable, Identifiable {
     public var audio: PlanItemAudio?
     /// Cảnh đầu ra chính khi vào mục. Thiếu là giữ cảnh đang chiếu.
     public var lookID: UUID?
+    /// Hành động khi vào mục (TD.9), như ``PlanPresentationItem/entryActions``.
+    public var entryActions: [SlideAction] {
+        didSet { entryActions = SlideAction.normalizedForItem(entryActions).actions }
+    }
+    /// Như ``PlanPresentationItem/restoreOnLeave``.
+    public var restoreOnLeave: Bool?
 
     public init(
         id: UUID = UUID(), reference: String, translation: String, themeID: UUID? = nil,
-        plannedDuration: Double? = nil, audio: PlanItemAudio? = nil, lookID: UUID? = nil
+        plannedDuration: Double? = nil, audio: PlanItemAudio? = nil, lookID: UUID? = nil,
+        entryActions: [SlideAction] = [], restoreOnLeave: Bool? = nil
     ) {
         self.id = id
         self.reference = reference
@@ -117,6 +172,45 @@ public struct PlanScriptureItem: Sendable, Hashable, Codable, Identifiable {
         self.plannedDuration = plannedDuration
         self.audio = audio
         self.lookID = lookID
+        self.entryActions = SlideAction.normalizedForItem(entryActions).actions
+        self.restoreOnLeave = restoreOnLeave
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case reference
+        case translation
+        case themeID
+        case plannedDuration
+        case audio
+        case lookID
+        case entryActions
+        case restoreOnLeave
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        reference = try container.decode(String.self, forKey: .reference)
+        translation = try container.decode(String.self, forKey: .translation)
+        themeID = try container.decodeIfPresent(UUID.self, forKey: .themeID)
+        plannedDuration = try container.decodeIfPresent(Double.self, forKey: .plannedDuration)
+        audio = try container.decodeIfPresent(PlanItemAudio.self, forKey: .audio)
+        lookID = try container.decodeIfPresent(UUID.self, forKey: .lookID)
+        entryActions = PlanItemActionsCoding.decode(container, forKey: .entryActions)
+        restoreOnLeave = (try? container.decodeIfPresent(Bool.self, forKey: .restoreOnLeave)) ?? nil
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(reference, forKey: .reference)
+        try container.encode(translation, forKey: .translation)
+        try container.encodeIfPresent(themeID, forKey: .themeID)
+        try container.encodeIfPresent(plannedDuration, forKey: .plannedDuration)
+        try container.encodeIfPresent(audio, forKey: .audio)
+        try container.encodeIfPresent(lookID, forKey: .lookID)
+        try PlanItemActionsCoding.encode(entryActions, restoreOnLeave, into: &container, .entryActions, .restoreOnLeave)
     }
 }
 
@@ -132,10 +226,17 @@ public struct PlanMediaItem: Sendable, Hashable, Codable, Identifiable {
     /// Lớp chiếu media khi bấm mục (Nền, Clip, Lớp phủ; Phuoc 2026-12-03): media ghim vào lớp đó, trang chữ đang chiếu
     /// giữ nguyên. Thiếu là chiếu thay trang (toàn màn) như trước. Trường thêm sau: tệp cũ không có vẫn đọc được.
     public var layer: LayerKind?
+    /// Hành động khi vào mục (TD.9), như ``PlanPresentationItem/entryActions``.
+    public var entryActions: [SlideAction] {
+        didSet { entryActions = SlideAction.normalizedForItem(entryActions).actions }
+    }
+    /// Như ``PlanPresentationItem/restoreOnLeave``. Mục có lớp chiếu riêng (``layer``) không thay trang đang chiếu nên
+    /// không có lúc rời mục: không trả lại.
+    public var restoreOnLeave: Bool?
 
     public init(
         id: UUID = UUID(), mediaID: MediaID, plannedDuration: Double? = nil, audio: PlanItemAudio? = nil,
-        lookID: UUID? = nil, layer: LayerKind? = nil
+        lookID: UUID? = nil, layer: LayerKind? = nil, entryActions: [SlideAction] = [], restoreOnLeave: Bool? = nil
     ) {
         self.id = id
         self.mediaID = mediaID
@@ -143,6 +244,42 @@ public struct PlanMediaItem: Sendable, Hashable, Codable, Identifiable {
         self.audio = audio
         self.lookID = lookID
         self.layer = layer
+        self.entryActions = SlideAction.normalizedForItem(entryActions).actions
+        self.restoreOnLeave = restoreOnLeave
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case mediaID
+        case plannedDuration
+        case audio
+        case lookID
+        case layer
+        case entryActions
+        case restoreOnLeave
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        mediaID = try container.decode(MediaID.self, forKey: .mediaID)
+        plannedDuration = try container.decodeIfPresent(Double.self, forKey: .plannedDuration)
+        audio = try container.decodeIfPresent(PlanItemAudio.self, forKey: .audio)
+        lookID = try container.decodeIfPresent(UUID.self, forKey: .lookID)
+        layer = try container.decodeIfPresent(LayerKind.self, forKey: .layer)
+        entryActions = PlanItemActionsCoding.decode(container, forKey: .entryActions)
+        restoreOnLeave = (try? container.decodeIfPresent(Bool.self, forKey: .restoreOnLeave)) ?? nil
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(mediaID, forKey: .mediaID)
+        try container.encodeIfPresent(plannedDuration, forKey: .plannedDuration)
+        try container.encodeIfPresent(audio, forKey: .audio)
+        try container.encodeIfPresent(lookID, forKey: .lookID)
+        try container.encodeIfPresent(layer, forKey: .layer)
+        try PlanItemActionsCoding.encode(entryActions, restoreOnLeave, into: &container, .entryActions, .restoreOnLeave)
     }
 }
 
@@ -241,6 +378,75 @@ public enum ServicePlanItem: Sendable, Hashable, Codable, Identifiable {
                 break
             }
         }
+    }
+
+    /// Hành động khi vào mục (TD.9). `header` và `note` không mang hành động; gán cho chúng thì bỏ qua.
+    public var entryActions: [SlideAction] {
+        get {
+            switch self {
+            case .presentation(let item):
+                return item.entryActions
+            case .scripture(let item):
+                return item.entryActions
+            case .media(let item):
+                return item.entryActions
+            case .header, .note:
+                return []
+            }
+        }
+        set {
+            switch self {
+            case .presentation(var item):
+                item.entryActions = newValue
+                self = .presentation(item)
+            case .scripture(var item):
+                item.entryActions = newValue
+                self = .scripture(item)
+            case .media(var item):
+                item.entryActions = newValue
+                self = .media(item)
+            case .header, .note:
+                break
+            }
+        }
+    }
+
+    /// Giá trị lưu trong tệp của "Trả lại như trước khi rời mục" (TD.9). Dùng ``restoresOnLeave`` để biết có trả
+    /// lại không.
+    public var restoreOnLeave: Bool? {
+        get {
+            switch self {
+            case .presentation(let item):
+                return item.restoreOnLeave
+            case .scripture(let item):
+                return item.restoreOnLeave
+            case .media(let item):
+                return item.restoreOnLeave
+            case .header, .note:
+                return nil
+            }
+        }
+        set {
+            switch self {
+            case .presentation(var item):
+                item.restoreOnLeave = newValue
+                self = .presentation(item)
+            case .scripture(var item):
+                item.restoreOnLeave = newValue
+                self = .scripture(item)
+            case .media(var item):
+                item.restoreOnLeave = newValue
+                self = .media(item)
+            case .header, .note:
+                break
+            }
+        }
+    }
+
+    /// Rời mục thì trả lại những gì mục đã đổi (TD.9): giá trị trong tệp; thiếu thì trả lại khi mục có hành động.
+    /// Mục cũ chỉ có ``lookID`` giữ cách chạy trước TD.9 (không trả).
+    public var restoresOnLeave: Bool {
+        restoreOnLeave ?? !entryActions.isEmpty
     }
 
     /// `header` và `note` không lên màn được.
