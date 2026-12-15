@@ -1,3 +1,4 @@
+import AppKit
 import CoreModel
 import SwiftUI
 import UniformTypeIdentifiers
@@ -396,6 +397,8 @@ private struct PlanList: View {
     let onPrompt: (TextPrompt) -> Void
     let onDrop: ([String], Int) -> Bool
     @Environment(AppEnvironment.self) private var environment
+    /// Dòng mục đang có thẻ kéo ngang qua (viền nhạt và dòng chữ giải thích bên dưới).
+    @State private var dropTargetID: UUID?
 
     /// Đang khoá khi đang nhóm: không có hành động kéo xếp.
     private var moveAction: ((IndexSet, Int) -> Void)? {
@@ -430,6 +433,26 @@ private struct PlanList: View {
                     }
                     let stage = PlanRow.Stage(item: item.id, progress: progress, liveID: environment.livePlanItemID)
                     PlanRow(item: item, start: schedule.starts[item.id], stage: stage, onPrompt: onPrompt)
+                        .overlay {
+                            if dropTargetID == item.id, item.isLiveable {
+                                Rectangle().strokeBorder(Palette.accentLine, lineWidth: 1.5)
+                                    .background(Palette.accentSoft.opacity(0.5))
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                        // TD.9 PR 2b: thả thẻ Nền, Lớp phủ, Âm thanh, Cảnh lên dòng mục là gắn vào mục (thẻ Clip: thêm mục mới).
+                        .dropDestination(for: DropItem.self) { items, _ in
+                            dropOnRow(items, item: item, index: index)
+                        } isTargeted: { targeted in
+                            if targeted {
+                                dropTargetID = item.id
+                            } else if dropTargetID == item.id {
+                                dropTargetID = nil
+                            }
+                        }
+                    if dropTargetID == item.id, item.isLiveable {
+                        DropTip(locked: !environment.canEditItemActions)
+                    }
                     if stage == .next, environment.livePlanItemID != nil {
                         UpcomingBox(item: item)
                     }
@@ -457,12 +480,58 @@ private struct PlanList: View {
         .environment(\.defaultMinListRowHeight, 1)
     }
 
+    /// Thả lên một dòng mục: thẻ Nền, Lớp phủ, Âm thanh, Cảnh thì gắn vào mục (giữ `⌥` khi thả là thêm thành mục mới như cũ);
+    /// dòng thư viện (bài hát, Kinh Thánh, media), tệp từ Finder thì thêm thành mục ngay sau dòng đó.
+    private func dropOnRow(_ items: [DropItem], item: ServicePlanItem, index: Int) -> Bool {
+        dropTargetID = nil
+        let (texts, files) = DropItem.split(items)
+        if !files.isEmpty {
+            Task { await environment.importFilesIntoPlan(files, at: index + 1) }
+            return true
+        }
+        let asNewItem = NSEvent.modifierFlags.contains(.option)
+        if !asNewItem, item.isLiveable,
+            let attachment = texts.lazy.compactMap({ environment.itemAttachment(fromDrag: $0) }).first
+        {
+            return environment.attachToItem(attachment, itemID: item.id)
+        }
+        // Thẻ Cảnh không thành mục được.
+        let insertable = texts.filter { !$0.hasPrefix(AppEnvironment.lookDragPrefix) }
+        return !insertable.isEmpty && onDrop(insertable, index + 1)
+    }
+
     /// Vạch "bây giờ" nằm trước mục đầu tiên có giờ dự kiến sau lúc này (chỉ trong ngày nhóm).
     static func nowIndex(plan: ServicePlan, schedule: PlanSchedule, now: Date) -> Int? {
         guard let start = schedule.start, let end = schedule.end, Calendar.current.isDate(start, inSameDayAs: now),
             now >= start, now < end
         else { return nil }
         return plan.items.firstIndex { (schedule.starts[$0.id] ?? .distantPast) > now }
+    }
+}
+
+/// Dòng chữ dưới dòng mục khi kéo thẻ ngang qua (TD.9 PR 2b, `.drop-tip`).
+private struct DropTip: View {
+    let locked: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: locked ? "lock.fill" : "plus.circle")
+                .font(.system(size: 10))
+                .accessibilityHidden(true)
+            Text(
+                verbatim: locked
+                    ? "Đang khoá khi đang nhóm: không gắn hành động mới được. Bấm ⌘L để mở khoá."
+                    : "Thả để gắn vào mục: thẻ chạy khi vào mục. Giữ ⌥ khi thả để thêm thành mục mới."
+            )
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(Typography.small)
+        .foregroundStyle(locked ? Palette.text2 : Palette.accent)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, 40)
+        .padding(.trailing, 12)
+        .padding(.vertical, 4)
     }
 }
 

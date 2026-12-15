@@ -882,6 +882,7 @@ struct MediaCard: View {
             onSend()
         }
         .contextMenu {
+            AttachToItemMenuItem(attachment: environment.mediaAttachment(info))
             if isLive {
                 let target: MediaTarget = onClip ? .clip : (onOverlay ? .overlay : .background)
                 if environment.canPauseMedia(on: target) {
@@ -1295,6 +1296,7 @@ private struct AudioRow: View {
                 info.id, inPlaylist: playlistID, enqueue: NSEvent.modifierFlags.contains(.option))
         }
         .contextMenu {
+            AttachToItemMenuItem(attachment: .audio(info.id))
             Button("Play now") { environment.send(.playAudio(info.id, loop: false)) }
                 .disabled(isMissing)
             Button("Play on loop") { environment.send(.playAudio(info.id, loop: true)) }

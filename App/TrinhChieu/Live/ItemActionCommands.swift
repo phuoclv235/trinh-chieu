@@ -54,6 +54,76 @@ extension AppEnvironment {
     }
 }
 
+/// Gắn thẻ vào mục và chạy thử (TD.9 PR 2b, mẫu `service-flow.html?state=item-actions`): kéo thẻ Nền, Lớp phủ,
+/// Âm thanh hay Cảnh thả lên dòng mục, chuột phải thẻ › "Gắn vào mục đang chọn", nút "Chạy thử trên xem trước".
+extension AppEnvironment {
+    /// Mã kéo của thẻ Cảnh (dải Cảnh).
+    static let lookDragPrefix = LibraryDrag.prefix + "look:"
+
+    /// Thứ gắn được từ một mã kéo: thẻ media (mã media trần, theo ngăn của thẻ) hoặc thẻ Cảnh. Dòng thư viện
+    /// (`trinhchieu:media:`, bài hát, Kinh Thánh) không gắn: thả lên dòng mục là thêm mục như trước.
+    func itemAttachment(fromDrag payload: String) -> ItemActionsEditing.Attachment? {
+        if payload.hasPrefix(Self.lookDragPrefix) {
+            let value = String(payload.dropFirst(Self.lookDragPrefix.count))
+            return UUID(uuidString: value).map { .look($0) }
+        }
+        guard !payload.hasPrefix(LibraryDrag.prefix), let info = library?.media[MediaID(payload)] else {
+            return nil
+        }
+        return mediaAttachment(info)
+    }
+
+    /// Thẻ media gắn vào mục theo ngăn của nó (thẻ Clip: `nil`, thả lên dòng mục là thêm mục mới).
+    func mediaAttachment(_ info: MediaAssetInfo) -> ItemActionsEditing.Attachment? {
+        .media(info.id, kind: info.kind, role: mediaRole(of: info))
+    }
+
+    /// Gắn thẻ vào mục. Đang Khoá thì bị chặn như mọi sửa mục (có lời nhắc mở khoá).
+    @discardableResult
+    func attachToItem(_ attachment: ItemActionsEditing.Attachment, itemID: UUID) -> Bool {
+        guard let item = planItem(id: itemID), item.isLiveable else { return false }
+        var probe = item
+        guard ItemActionsEditing.attach(attachment, to: &probe) else { return false }
+        editPlanItem("Gắn vào mục", id: itemID) { ItemActionsEditing.attach(attachment, to: &$0) }
+        return true
+    }
+
+    /// Mục đang chọn ở cột Chương trình, nếu chiếu được (đích của "Gắn vào mục đang chọn").
+    var attachTargetItem: ServicePlanItem? {
+        planEditing.selectedItemID.flatMap { planItem(id: $0) }.flatMap { $0.isLiveable ? $0 : nil }
+    }
+
+    /// Chạy thử trên xem trước: bật Tập dượt (Màn LED, cửa sổ phát giữ nguyên) rồi chiếu mục từ trang đầu, để thấy
+    /// Cảnh, nền, hành động chạy ở khung xem trước. Nhạc không phát khi Tập dượt. Tắt Tập dượt để quay lại.
+    func testRunItem(_ itemID: UUID) {
+        guard let plan = activePlan, plan.items.first(where: { $0.id == itemID })?.isLiveable == true else { return }
+        if show?.state.isRehearsal != true {
+            send(.setRehearsal(true))
+        }
+        goLive(.planItem(planID: plan.id, itemID: itemID), slideIndex: 0)
+    }
+}
+
+/// Chuột phải thẻ Cảnh hoặc thẻ media › "Gắn vào mục đang chọn" (tên mục ở sau). Không có mục chọn, hoặc thẻ không
+/// gắn được (thẻ Clip), thì không hiện.
+struct AttachToItemMenuItem: View {
+    let attachment: ItemActionsEditing.Attachment?
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        if let attachment, let item = environment.attachTargetItem {
+            let title = PlanItemInfo(item: item, environment: environment).title
+            Button {
+                environment.attachToItem(attachment, itemID: item.id)
+            } label: {
+                Text(verbatim: "Gắn vào mục đang chọn: \(title)")
+            }
+            .disabled(!environment.canEditItemActions)
+            Divider()
+        }
+    }
+}
+
 /// Câu chữ của hành động theo mục: dấu trên dòng mục, câu khi di chuột, ô "Sắp đổi".
 @MainActor enum ItemActionText {
     /// Một dấu trên dòng mục.
