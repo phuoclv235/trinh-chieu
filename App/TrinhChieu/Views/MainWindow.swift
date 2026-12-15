@@ -137,6 +137,7 @@ struct MainWindowView: View {
                 .zIndex(1)
             RecoveryBanner()
             WarningBanner()
+            LockStrip()
             Group {
                 switch mode {
                 case .live:

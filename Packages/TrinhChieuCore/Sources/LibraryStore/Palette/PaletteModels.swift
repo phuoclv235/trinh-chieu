@@ -47,6 +47,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case toggleBackgroundVideoPause
     case toggleClipVideoPause
     case toggleOverlayVideoPause
+    /// Khoá hoặc mở khoá chương trình khi đang nhóm (TD.2, `⌘L`).
+    case toggleLock
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]

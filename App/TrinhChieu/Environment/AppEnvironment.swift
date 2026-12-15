@@ -106,6 +106,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored let audioOutputGuard = AudioOutputGuard()
     /// Chương trình buổi nhóm đang mở ở chế độ Trực tiếp.
     let planEditing = PlanEditing()
+    /// Phản hồi của Khoá khi đang nhóm: thao tác bị chặn, lời nhắc đã bỏ qua (TD.2).
+    let lockFeedback = LockFeedback()
     /// Bộ trình chiếu đang mở ở chế độ Soạn thảo (T1.9).
     let presentationEditing = PresentationEditing()
     /// Cửa sổ Trợ lý soạn (TA.2): chữ đang dán và bản nháp, giữ tới khi thoát ứng dụng.

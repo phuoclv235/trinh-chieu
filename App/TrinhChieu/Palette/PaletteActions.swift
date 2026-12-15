@@ -75,6 +75,9 @@ extension AppEnvironment {
             PaletteCommand(
                 id: .toggleOverlayVideoPause, title: "Tạm dừng hoặc phát tiếp video lớp phủ",
                 keywords: ["pause resume overlay video", "tam dung lop phu"], shortcut: nil),
+            PaletteCommand(
+                id: .toggleLock, title: "Khoá hoặc mở khoá khi đang nhóm",
+                keywords: ["lock show", "khoa chuong trinh"], shortcut: "⌘L"),
         ]
     }
 
@@ -274,6 +277,7 @@ extension AppEnvironment {
         case .toggleBackgroundVideoPause: toggleMediaPause(on: .background)
         case .toggleClipVideoPause: toggleMediaPause(on: .clip)
         case .toggleOverlayVideoPause: toggleMediaPause(on: .overlay)
+        case .toggleLock: toggleShowLock()
         }
     }
 }

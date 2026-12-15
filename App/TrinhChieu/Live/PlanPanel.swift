@@ -190,6 +190,10 @@ private struct PlanHeader: View {
             .menuIndicator(.hidden)
             .fixedSize(horizontal: false, vertical: true)
             .help(Text("Choose a service plan"))
+            if environment.isActivePlanLocked {
+                LockTag()
+                    .padding(.top, 5)
+            }
             Spacer(minLength: 0)
             Menu {
                 Button("Add section heading…") {
@@ -274,6 +278,23 @@ private struct PlanHeader: View {
 }
 
 /// Danh sách mục (kéo thả sắp xếp, nhận dòng thư viện kéo vào).
+/// Nhãn "Khoá" cạnh tên chương trình khi đang khoá khi đang nhóm (TD.2).
+private struct LockTag: View {
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "lock.fill")
+                .font(.system(size: 10, weight: .medium))
+            Text(verbatim: "Khoá")
+                .font(Typography.small)
+        }
+        .foregroundStyle(Palette.text2)
+        .fixedSize()
+        .help(Text(verbatim: "Đang khoá khi đang nhóm"))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(verbatim: "Đang khoá khi đang nhóm"))
+    }
+}
+
 private struct PlanList: View {
     let plan: ServicePlan
     let scrollToken: Int
@@ -316,9 +337,10 @@ private struct PlanList: View {
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
-            .onMove { offsets, destination in
+            // Đang khoá khi đang nhóm: tắt kéo để sắp xếp (tay nắm ẩn), thả bài mới vào vẫn được (TD.2).
+            .onMove(perform: environment.isActivePlanLocked ? nil : { offsets, destination in
                 environment.movePlanItems(from: offsets, to: destination)
-            }
+            })
             .dropDestination(for: String.self) { values, index in
                 _ = onDrop(values, index)
             }
@@ -503,6 +525,9 @@ private struct PlanRow: View {
         }
     }
 
+    /// Đang khoá khi đang nhóm: các lệnh sửa mục mờ đi (TD.2). "Sửa bài hát…" vẫn được.
+    private var locked: Bool { environment.isActivePlanLocked }
+
     @ViewBuilder private var contextMenu: some View {
         switch item {
         case .header(let header):
@@ -510,10 +535,12 @@ private struct PlanRow: View {
                 onPrompt(
                     TextPrompt(kind: .rename(item.id), title: "Rename item", confirm: "Rename", initial: header.title))
             }
+            .disabled(locked)
         case .note(let note):
             Button("Edit note…") {
                 onPrompt(TextPrompt(kind: .rename(item.id), title: "Edit note", confirm: "Save", initial: note.text))
             }
+            .disabled(locked)
         case .presentation(let presentation):
             Button {
                 environment.requestEdit(presentation.presentationID)
@@ -536,6 +563,7 @@ private struct PlanRow: View {
             } label: {
                 Text(verbatim: "Chiếu ở lớp")
             }
+            .disabled(locked)
         case .scripture:
             EmptyView()
         }
@@ -558,6 +586,7 @@ private struct PlanRow: View {
             } label: {
                 Text(verbatim: "Cảnh khi vào mục")
             }
+            .disabled(locked)
         }
         Menu("Planned duration") {
             ForEach([1, 2, 3, 4, 5, 8, 10, 15, 20, 30, 45, 60], id: \.self) { minutes in
@@ -570,9 +599,15 @@ private struct PlanRow: View {
                 environment.setPlannedDuration(minutes: nil, for: item.id)
             }
         }
+        .disabled(locked)
         Divider()
         Button("Remove from service plan") {
             environment.removePlanItem(item.id)
+        }
+        .disabled(locked)
+        if locked {
+            Divider()
+            Text(verbatim: "Đang khoá khi đang nhóm. Bấm ⌘L để mở khoá.")
         }
     }
 }

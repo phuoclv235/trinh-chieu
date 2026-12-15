@@ -1,0 +1,117 @@
+import SwiftUI
+
+/// Dải dưới thanh công cụ của Khoá khi đang nhóm (TD.2 PR 2, mẫu `design/service-flow.html` phần "Khoá"):
+/// - dòng giải thích khi một thao tác bị chặn, hiện ``LockFeedback/hintDuration`` giây rồi tự ẩn;
+/// - lời nhắc lúc tới giờ nhóm mà chưa khoá, có nút "Khoá" và "Bỏ qua", tự ẩn sau ``reminderDuration`` giây,
+///   không bao giờ tự khoá.
+/// Chỉ đọc trạng thái, không chặn luồng chính: đồng hồ của `TimelineView` mỗi giây một lần.
+struct LockStrip: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    /// Lời nhắc tự ẩn sau bao lâu.
+    static let reminderDuration: TimeInterval = 20
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            content(now: context.date)
+        }
+    }
+
+    @ViewBuilder private func content(now: Date) -> some View {
+        if environment.isShowLocked, environment.lockFeedback.showsHint(now: now) {
+            LockHintLine()
+        } else if environment.showsLockReminder(now: now), let plan = environment.activePlan {
+            LockReminderLine(planID: plan.id, start: plan.plannedStart ?? "")
+        }
+    }
+}
+
+/// "Đang khoá khi đang nhóm. Bấm ⌘L để mở khoá."
+private struct LockHintLine: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "lock.fill")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Palette.text)
+                .accessibilityHidden(true)
+            Text(verbatim: "Đang khoá khi đang nhóm. Bấm")
+                .font(Typography.control)
+                .foregroundStyle(Palette.text2)
+            KeyCap(keys: "⌘L")
+            Text(verbatim: "để mở khoá.")
+                .font(Typography.control)
+                .foregroundStyle(Palette.text2)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 30)
+        .background(Palette.bgRaised)
+        .overlay(alignment: .bottom) { Hairline() }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(verbatim: "Đang khoá khi đang nhóm. Bấm Command L để mở khoá."))
+    }
+}
+
+/// "Đã tới giờ nhóm 09:00. Khoá chương trình để không lỡ tay xoá, kéo mục?" kèm vạch đếm lùi 20 giây.
+private struct LockReminderLine: View {
+    let planID: UUID
+    let start: String
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var remaining: CGFloat = 1
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "clock")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Palette.text2)
+                .accessibilityHidden(true)
+            (Text(verbatim: "Đã tới giờ nhóm \(start). ").font(Typography.controlStrong).foregroundStyle(Palette.text)
+                + Text(verbatim: "Khoá chương trình để không lỡ tay xoá, kéo mục?").font(Typography.control)
+                .foregroundStyle(Palette.text3))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                environment.toggleShowLock()
+            } label: {
+                Label {
+                    Text(verbatim: "Khoá")
+                } icon: {
+                    Image(systemName: "lock.fill")
+                }
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            Button {
+                environment.lockFeedback.dismissReminder(for: planID)
+            } label: {
+                Text(verbatim: "Bỏ qua")
+            }
+            .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 12)
+        .padding(.vertical, 4)
+        .frame(minHeight: 38)
+        .background(Palette.bgRaised)
+        .overlay(alignment: .bottom) {
+            GeometryReader { proxy in
+                Rectangle()
+                    .fill(Palette.text3)
+                    .frame(width: proxy.size.width * remaining, height: 2)
+            }
+            .frame(height: 2)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: "Nhắc khoá chương trình"))
+        .task(id: planID) {
+            remaining = 1
+            if !reduceMotion {
+                withAnimation(.linear(duration: LockStrip.reminderDuration)) { remaining = 0 }
+            }
+            // Tự ẩn sau 20 giây: coi như "Bỏ qua", không tự khoá. Bị huỷ (bấm Khoá, đổi chương trình) thì thôi.
+            try? await Task.sleep(for: .seconds(LockStrip.reminderDuration))
+            guard !Task.isCancelled else { return }
+            environment.lockFeedback.dismissReminder(for: planID)
+        }
+    }
+}

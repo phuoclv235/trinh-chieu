@@ -164,6 +164,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-11 | "Có 6 đèn rgb và 12 đèn 2 màu. Có bộ chia tín hiệu dmx ra 6 dây đèn. Không muốn mua bộ chuyển. Đèn ko chỉnh gì nhiều nên gom lại tự động theo scene cũng đc. Xếp sau" | Mảng TL thu thành bản gọn (`plans/den/README.md` mục 0): một Đường DMX, Cảnh đèn theo nhóm tự đổi theo trang và mục, khoảng 17,5 ngày công; xếp sau Zoom, phiên dịch, bố cục LED. Đường xuất chờ Phuoc chọn trên thẻ (khuyến nghị dây USB-DMX có chip, ENTTEC Pro hoặc tương thích) |
 | 2026-12-08 | "App này đang ở trạng thái Public github, hãy đảm bảo không có thông tin nào bị rò rỉ mất an toàn" | Rà soát mã và toàn bộ lịch sử: không lộ khoá hay tệp bí mật; lộ email công việc trong 47 commit. CI chỉ còn quyền đọc. Kết quả và quy tắc cho mọi PR: `docs/bao-mat-repo-cong-khai.md` |
 | 2026-12-15 | "Tiếp tục hoàn thiện App" | Trước hết đưa bốn PR đã xong mà kẹt vào main trong một PR gộp: #215 (Zoom hết giật tiếng và hình, xuất cấu hình mang khoá Zoom; đỏ chỉ vì chưa ghi phiên bản gói Cầu nối, nay ghi `c75e40c4c16e`), #217 (bấm câu Kinh Thánh là chiếu), #160 (TB.4 PR 2 Vùng xem chính trong app), #151 (rà soát rò rỉ, quyền CI chỉ đọc). Gói Cầu nối đổi mã nên trước bản phát hành kế tiếp phải đóng gói lại Kit trên MacBook. Sau đó làm tiếp chuỗi Linux theo mục 4 |
+| 2026-12-15 | Bấm thẻ "Duyệt như mẫu và khuyến nghị" (mẫu chặng 1c) | Duyệt `design/service-flow.html` và bốn khuyến nghị: khoá không chặn thêm mục; đồng hồ 4 khe; Kiểm tra chỉ tự chạy phần Nội dung; phím `⌘L` (khoá), `⌥⌘P` (kiểm tra), `⌘.` (tạm dừng tự chạy). Code PR 2 lần lượt: TD.2, TD.8, TD.1, TD.5, TD.4, mỗi phần một PR kèm danh sách thử tay |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -283,12 +284,12 @@ Bị đẩy lùi: kéo góc, mặt nạ, nhiều đầu ra cùng lúc (2), 2b, c
 
 Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` được Phuoc duyệt rồi vào đợt Mac.
 
-**Mẫu chung cho năm giao diện (TD.1, TD.2, TD.4, TD.5, TD.8) dựng 2026-12-15:** `design/service-flow.html`, ảnh `design/screenshots/dong-chay-*`. *Chờ Phuoc duyệt*; duyệt xong code PR 2 của cả năm task.
+**Mẫu chung cho năm giao diện (TD.1, TD.2, TD.4, TD.5, TD.8) dựng 2026-12-15:** `design/service-flow.html`, ảnh `design/screenshots/dong-chay-*`. Phuoc duyệt 2026-12-15 (như mẫu và khuyến nghị); code PR 2 lần lượt TD.2, TD.8, TD.1, TD.5, TD.4.
 
 - [x] TD.1 PR 1 (lõi) Chương trình mẫu (ĐC4) (#60). [Đặc tả](giai-doan-1c/TD.1-chuong-trinh-mau.md)
 - [ ] TD.1 PR 2 (Mac): giao diện tạo chương trình từ mẫu, "Lưu thành mẫu". *Cần mẫu `design/` được Phuoc duyệt*
 - [x] TD.2 PR 1 (lõi) Khoá khi đang nhóm (ĐC6) (#62). [Đặc tả](giai-doan-1c/TD.2-khoa-khi-dang-nhom.md)
-- [ ] TD.2 PR 2 (Mac): công tắc, phím `⌘L`, lời nhắc bật khoá. *Cần mẫu `design/` được Phuoc duyệt*
+- [ ] TD.2 PR 2 (Mac): công tắc, phím `⌘L`, lời nhắc bật khoá, dòng giải thích khi bị chặn, nhãn Khoá và menu mục mờ đi, lệnh ở Bảng lệnh. *Đang code (mẫu duyệt 2026-12-15)*
 - [x] TD.3 PR 1 (lõi) Mờ dần khi xoá lớp (ĐC7) (#69): `clearLayer(_:fade:)`, `clearFadeDuration` 0,5 giây, F1 cắt, bấm lặp khi đang mờ thì cắt. [Đặc tả](giai-doan-1c/TD.3-mo-dan-khi-xoa-lop.md)
 - [ ] TD.3 PR 2 (Mac, đợt 2): hạ tiếng video, phím `⇧`, Cài đặt. *Sẵn sàng*
 - [ ] **TD.8 Kiểm tra trước buổi nhóm** (ĐC8 và đề xuất 13): quét chương trình báo media thiếu, phông thiếu, bản dịch chưa nhập, đầu ra chưa gắn; cảnh báo tải máy. PR 1 lõi (Linux) **xong** PR #75 (`CoreModel/Preflight`; tràn chữ dời sang PR 2). [Đặc tả](giai-doan-1c/TD.8-kiem-tra-truoc-buoi-nhom.md). PR 2 Mac: *cần mẫu `design/` được Phuoc duyệt*
@@ -383,7 +384,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 
 Không việc nào chặn chuỗi Linux.
 
-- [ ] Duyệt mẫu chặng 1c `design/service-flow.html` (Khoá, Kiểm tra trước buổi nhóm, Chương trình mẫu, Hành động theo trang, Đồng hồ) và bốn điểm cuối trang (chặn PR 2 của TD.1, TD.2, TD.4, TD.5, TD.8)
+- [x] Duyệt mẫu chặng 1c `design/service-flow.html` (Phuoc duyệt 2026-12-15) (Khoá, Kiểm tra trước buổi nhóm, Chương trình mẫu, Hành động theo trang, Đồng hồ) và bốn điểm cuối trang (chặn PR 2 của TD.1, TD.2, TD.4, TD.5, TD.8)
 
 - [x] Duyệt phương án A của [TZ.15](giai-doan-1b/TZ.15-du-luong-hinh-zoom.md) (nhận đủ luồng hình Zoom): **Phuoc duyệt 2026-12-11**, kèm lưới 16 ô mỗi trang
 - [x] TZ.16: cho phép tạo kho riêng tư (Phuoc đồng ý 2026-12-11, kho đã tạo, gói đã lên) `phuoclv235/trinh-chieu-zoom-kit` (chứa gói Cầu nối, không công khai) 
