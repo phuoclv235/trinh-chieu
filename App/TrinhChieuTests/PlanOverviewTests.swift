@@ -5,7 +5,7 @@ import Testing
 @testable import TrinhChieu
 
 @Suite("Khung Chương trình to: tổng quan, dòng thời gian, giờ dồn (T1.25 PR 6)")
-struct PlanOverviewTests {
+@MainActor struct PlanOverviewTests {
     private let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 7 * 3600) ?? .current
