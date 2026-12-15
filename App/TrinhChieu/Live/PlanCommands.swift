@@ -198,6 +198,18 @@ extension AppEnvironment {
         }
     }
 
+    /// "Khi tới giờ" của một mục bộ trình chiếu; `nil` là không làm gì.
+    func setAtPlannedStart(_ behavior: PlannedStartBehavior?, for id: UUID) {
+        guard allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
+        editPlan("Đổi việc khi tới giờ") { plan in
+            guard let index = plan.items.firstIndex(where: { $0.id == id }),
+                case .presentation(var entry) = plan.items[index]
+            else { return }
+            entry.atPlannedStart = behavior
+            plan.items[index] = .presentation(entry)
+        }
+    }
+
     /// Giờ bắt đầu "HH:mm"; trả `false` khi sai dạng.
     @discardableResult func setPlannedStart(_ text: String) -> Bool {
         guard let stored = PlanSchedule.storedClock(text) else { return false }

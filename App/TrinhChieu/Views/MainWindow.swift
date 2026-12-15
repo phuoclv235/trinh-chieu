@@ -138,6 +138,7 @@ struct MainWindowView: View {
             RecoveryBanner()
             WarningBanner()
             LockStrip()
+            PlannedStartStrip()
             Group {
                 switch mode {
                 case .live:
@@ -166,6 +167,12 @@ struct MainWindowView: View {
         }
         .sheet(item: captureSetupBinding) { source in
             CaptureSourceSheet(initial: source)
+        }
+        .sheet(
+            item: Binding(
+                get: { environment.preServiceLoopDraft }, set: { environment.preServiceLoopDraft = $0 })
+        ) { draft in
+            PreServiceLoopSheet(draft: draft)
         }
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
         .overlay {
