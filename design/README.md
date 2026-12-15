@@ -347,3 +347,7 @@ Không thêm màu, cỡ chữ, bo góc mới. Đang khoá dùng gạch chân tru
 ## T1.24 Tua clip khi đang chiếu (mẫu)
 
 Theo `plans/giai-doan-1b/T1.24-tua-clip.md` và yêu cầu Phuoc 2026-12-15 ("Chức năng tua clip khi đang chiếu"). Tệp `clip-seek.html`; ảnh `screenshots/clip-seek-*-1920-toi.png` (cắt 1920 × 560, chỉ dải màn hình phía trên, các khối không đổi để mờ). Ba phương án chỗ đặt: A tua trên dòng lớp, B dải tua dưới khung Đầu ra chính (khuyến nghị), C ô tua bật lên; trạng thái của B: rê chuột (hình điểm tới), đang kéo (LED chưa đổi), vừa bấm L ba lần, dừng để chuẩn bị điểm, hai lớp video, chưa tua được, không có clip. Không thêm màu, cỡ chữ, bo góc mới.
+
+## T1.25 Lớp đang lên màn, Bảng bấm nhanh, Thư viện, nút Live (mẫu `live-glance.html`)
+
+Theo `plans/giai-doan-1b/T1.25-lop-bam-nhanh-thu-vien.md` (Phuoc 2026-12-15). Vẽ cả màn Trực tiếp; khối mờ là phần không đổi. Trạng thái: A hàng có hình, Live tắt, Clip tạm dừng, B ô bàn trộn, không màu lớp, Bảng bấm nhanh cỡ Vừa, Tìm mọi thứ. Ảnh `glance-*.png`. Thêm năm biến `--ly-*` (nhãn lớp, dùng lại màu đoạn) ngay trong tệp mẫu; chỉ chuyển vào `tokens.css` và `docs/ui-rules.md` khi Phuoc duyệt. Chưa duyệt.
