@@ -86,6 +86,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var playlistUndo: TrashTicket?
     /// Mẫu chương trình vừa xoá vào thùng rác, để `⌘Z` lấy lại (TD.1).
     @ObservationIgnored var templateUndo: TrashTicket?
+    /// Vòng báo giây còn lại của video, nhạc cho chữ động (TD.5 PR 2).
+    @ObservationIgnored var mediaRemainingTask: Task<Void, Never>?
     /// Ngăn cũ của các media vừa chuyển ngăn (T1.23): `⌘Z` ở chế độ Trực tiếp trả về. Xoá danh sách phát thì bỏ.
     @ObservationIgnored var mediaRoleUndo: [MediaID: MediaRole?]?
     /// Ảnh trong suốt đang được ghi ngăn Lớp phủ (tránh ghi trùng khi ảnh thu nhỏ đổi liên tục).
@@ -215,8 +217,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             let initialState = await recoveredState(
                 journal: journal, content: content, forced: forcedRecovery,
                 fallback: ShowState(settings: showSettings))
+            let resolver = SceneResolver(log: log)
             let show = ShowController(
-                provider: content, sink: sink, resolver: SceneResolver(log: log), log: store, clock: clock,
+                provider: content, sink: sink, resolver: resolver, log: store, clock: clock,
                 state: initialState,
                 audioSink: audioPlayer, journal: journal, commandObserver: diagnostics.breadcrumbs)
             if let check = pendingLaunchCheck {
@@ -245,6 +248,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             self.sink = sink
             self.clock = clock
             self.show = show
+            startMediaRemainingFeed(resolver: resolver)
             mediaLocator.update(from: store)
             let locator = mediaLocator
             audioPlayer.url = { locator.url(for: $0) }

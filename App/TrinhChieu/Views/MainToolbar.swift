@@ -41,6 +41,7 @@ struct MainToolbar: View {
             RehearsalToggle()
             FreezeToggle()
             LockToggle()
+            TimersButton()
             IconButton(
                 systemImage: "rectangle.tophalf.inset.filled",
                 label: "Ẩn hoặc hiện dải màn hình",

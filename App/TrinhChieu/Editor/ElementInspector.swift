@@ -33,6 +33,12 @@ private struct TextFields: View {
         VStack(alignment: .leading, spacing: 14) {
             // Mẫu chữ đứng đầu thẻ Chữ cho dễ thấy (Phuoc 2026-12-03: "Chưa thấy template text").
             TextTemplatesSection(text: text, theme: theme)
+            // Chữ động (TD.5 PR 2): giờ, đếm ngược, đồng hồ, video còn lại…
+            InsertDynamicValueButton { token in
+                environment.editTextElement("Chèn giá trị") { element in
+                    element.text += token
+                }
+            }
             InspectorField("Font", reset: reset(\.fontFamily, \.fontFamily)) {
                 Picker("Font", selection: value(\.fontFamily, \.fontFamily, key: "fontFamily")) {
                     Text("System").tag("system")
