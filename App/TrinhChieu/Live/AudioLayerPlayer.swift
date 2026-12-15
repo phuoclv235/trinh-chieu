@@ -108,7 +108,8 @@ import os
         let item = AVPlayerItem(url: url)
         let player = AVPlayer(playerItem: item)
         player.automaticallyWaitsToMinimizeStalling = false
-        player.audioOutputDeviceUniqueID = deviceID
+        // Thiết bị đã chọn vắng: theo hệ thống (đang tắt tiếng) để item không hỏng; cắm lại thì `setDevice` gắn lại.
+        player.audioOutputDeviceUniqueID = isSilenced ? nil : deviceID
         player.isMuted = isMuted || isSilenced
         let deck = Deck(playbackID: playbackID, mediaID: audio.mediaID, player: player)
         deck.volume = fadeIn > 0 ? 0 : 1
