@@ -16,6 +16,10 @@ struct SlideGrid: NSViewRepresentable {
     let thumbnails: SlideThumbnailCache?
     /// Vòng đếm tự sang trang của thẻ đang lên màn.
     var countdown: SlideCountdown?
+    /// Chữ của mục "Ghim trang vào Bảng bấm nhanh" trong trình đơn chuột phải của thẻ (TD.7); `nil`: không có mục.
+    var pinTitle: (@MainActor (Int) -> String?)?
+    /// Bấm mục ghim của thẻ thứ `index`.
+    var onPin: (@MainActor (Int) -> Void)?
     /// Chỉ số thẻ và `bare` (giữ `⌥`: chiếu trần).
     let onActivate: @MainActor (Int, Bool) -> Void
 
@@ -43,6 +47,8 @@ struct SlideGrid: NSViewRepresentable {
     private weak var thumbnails: SlideThumbnailCache?
     private var countdown: SlideCountdown?
     private var onActivate: @MainActor (Int, Bool) -> Void = { _, _ in }
+    private var pinTitle: (@MainActor (Int) -> String?)?
+    private var onPin: (@MainActor (Int) -> Void)?
 
     func makeScrollView() -> NSScrollView {
         let collection = SlideCollectionView()
@@ -69,6 +75,8 @@ struct SlideGrid: NSViewRepresentable {
 
     func update(_ grid: SlideGrid) {
         onActivate = grid.onActivate
+        pinTitle = grid.pinTitle
+        onPin = grid.onPin
         if thumbnails !== grid.thumbnails {
             thumbnails = grid.thumbnails
         }
@@ -113,6 +121,8 @@ struct SlideGrid: NSViewRepresentable {
                 card: card, state: state(of: card.index), image: thumbnails?.image(for: card.thumbnail))
             cardItem.cardView.setCountdown(card.index == liveIndex ? countdown : nil)
             cardItem.cardView.onActivate = { [weak self] index, bare in self?.onActivate(index, bare) }
+            cardItem.cardView.pinTitle = { [weak self] index in self?.pinTitle?(index) }
+            cardItem.cardView.onPin = { [weak self] index in self?.onPin?(index) }
         }
         return item
     }
@@ -239,6 +249,8 @@ final class SlideCardView: NSView {
     }
 
     var onActivate: (@MainActor (Int, Bool) -> Void)?
+    var pinTitle: (@MainActor (Int) -> String?)?
+    var onPin: (@MainActor (Int) -> Void)?
 
     private let frameView = FlippedView()
     private let imageView = NSView()
@@ -532,6 +544,21 @@ final class SlideCardView: NSView {
     private func activate(bare: Bool) {
         guard let card else { return }
         onActivate?(card.index, bare)
+    }
+
+    /// Trình đơn chuột phải: ghim hoặc gỡ trang khỏi Bảng bấm nhanh (TD.7).
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard let card, let title = pinTitle?(card.index) else { return nil }
+        let menu = NSMenu()
+        let item = NSMenuItem(title: title, action: #selector(pinFromMenu), keyEquivalent: "")
+        item.target = self
+        menu.addItem(item)
+        return menu
+    }
+
+    @objc private func pinFromMenu() {
+        guard let card else { return }
+        onPin?(card.index)
     }
 }
 

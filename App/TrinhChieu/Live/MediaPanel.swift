@@ -975,10 +975,26 @@ struct MediaCard: View {
             .disabled(isMissing || environment.activePlan == nil)
             if environment.isQuickPinned(info.id) {
                 Button("Unpin from the quick board") { environment.toggleQuickPin(info.id, layer: .background) }
+                    .disabled(!environment.canEditQuickBoard)
             } else {
-                Button("Pin to the quick board") {
+                // TD.7 (mẫu `design/live.html`): ghim vào ô kế sau các ô đã ghim, chọn lớp đích.
+                Menu {
+                    Button {
+                        environment.toggleQuickPin(info.id, layer: .background)
+                    } label: {
+                        Text(verbatim: "Lên Nền")
+                    }
+                    Button {
+                        environment.toggleQuickPin(info.id, layer: .overlay)
+                    } label: {
+                        Text(verbatim: "Lên Lớp phủ")
+                    }
+                } label: {
+                    Text(verbatim: "Ghim vào Bảng bấm nhanh")
+                } primaryAction: {
                     environment.toggleQuickPin(info.id, layer: role == .overlay ? .overlay : .background)
                 }
+                .disabled(!environment.canEditQuickBoard)
             }
         }
         .help(Text(verbatim: info.originalName))
@@ -1147,168 +1163,6 @@ struct ZoomSourceCard: View {
     }
 }
 
-/// Dải Bảng bấm nhanh dưới đầu khung Media (TD.7; T1.23 thành dải gọn chung cho mọi ngăn): chín ô cùng cỡ, `⌃1` đến
-/// `⌃9`, tên ô ở chú giải khi rê chuột.
-private struct QuickBoardStrip: View {
-    @Environment(AppEnvironment.self) private var environment
-
-    var body: some View {
-        let slots = environment.quickSlots
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Quick board").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
-                Text("⌃1 to ⌃9").font(Typography.caption).foregroundStyle(Palette.text3)
-            }
-            .fixedSize()
-            if slots.isEmpty {
-                Text("Media in today's service plan appears here. Right-click a media card to pin it.")
-                    .font(Typography.caption)
-                    .foregroundStyle(Palette.text3)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                HStack(spacing: 6) {
-                    ForEach(0..<QuickBoardResolver.rowSize, id: \.self) { index in
-                        if let slot = slots.first(where: { $0.index == index }) {
-                            QuickSlotCard(slot: slot, compact: true)
-                        } else {
-                            RoundedRectangle(cornerRadius: 4)
-                                .strokeBorder(Palette.line, lineWidth: 1)
-                                .aspectRatio(16 / 9, contentMode: .fit)
-                                .frame(maxWidth: .infinity)
-                                .help(Text(verbatim: "Ô trống: chuột phải thẻ media, Ghim vào Bảng bấm nhanh"))
-                        }
-                    }
-                }
-                .frame(maxWidth: 760)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(Palette.bgWindow)
-        .overlay(alignment: .bottom) { Hairline() }
-    }
-}
-
-/// Một ô của Bảng bấm nhanh.
-private struct QuickSlotCard: View {
-    let slot: QuickBoardResolver.Slot
-    /// Dải gọn: không có dòng tên dưới hình.
-    var compact = false
-    @Environment(AppEnvironment.self) private var environment
-    @State private var isHovered = false
-
-    var body: some View {
-        let title = Self.title(for: slot, environment: environment)
-        VStack(alignment: .leading, spacing: 4) {
-            ZStack {
-                Palette.bgStage
-                content
-            }
-            .aspectRatio(16 / 9, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(
-                        slot.isActive ? Palette.accent : (isHovered ? Palette.text3 : Palette.lineStrong),
-                        lineWidth: slot.isActive ? 2 : 1)
-            )
-            .overlay(alignment: .topLeading) {
-                Text(verbatim: "⌃\(slot.index + 1)")
-                    .font(Typography.numberSmall)
-                    .foregroundStyle(Palette.text)
-                    .padding(.horizontal, 4)
-                    .frame(height: 16)
-                    .background(RoundedRectangle(cornerRadius: 3).fill(Palette.bgStage.opacity(0.85)))
-                    .padding(4)
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if let role = slotRole {
-                    LayerGlyph(role: role)
-                        .foregroundStyle(Palette.text)
-                        .padding(.horizontal, 3).frame(height: 14)
-                        .background(RoundedRectangle(cornerRadius: 3).fill(Palette.bgStage.opacity(0.85)))
-                        .padding(3)
-                }
-            }
-            if !compact {
-                HStack(spacing: 4) {
-                    Text(verbatim: title)
-                        .font(Typography.small)
-                        .foregroundStyle(
-                            slot.isActive ? Palette.accent : (slot.isAvailable ? Palette.text2 : Palette.text3)
-                        )
-                        .strikethrough(!slot.isAvailable)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    Spacer(minLength: 0)
-                    if slot.isPinned {
-                        Image(systemName: "pin.fill").font(.system(size: 8)).foregroundStyle(Palette.text3)
-                            .accessibilityLabel(Text("Pinned"))
-                    }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .opacity(slot.isAvailable ? 1 : 0.55)
-        .contentShape(Rectangle())
-        .onHover { isHovered = $0 }
-        .onTapGesture { environment.runQuickSlot(slot.index) }
-        // Kéo ô media lên hàng Lớp phủ, Clip, Nền của ô Lớp như thẻ media bên dưới (thử trên Mac 2026-12-03).
-        .draggableMedia(mediaID)
-        .help(Text(verbatim: "\(title) (⌃\(slot.index + 1))"))
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(slot.isActive ? [.isButton, .isSelected] : .isButton)
-    }
-
-    private var mediaID: String? {
-        if case .media(let id, _) = slot.item.target { return id.rawValue }
-        return nil
-    }
-
-    /// Ngăn của media trong ô (biểu tượng tầng ở góc). Ô âm thanh, trang, bài, Thao tác nhanh: `nil`.
-    private var slotRole: MediaRole? {
-        guard case .media(let id, let layer) = slot.item.target, layer != .audio,
-            let info = environment.library?.media[id]
-        else { return nil }
-        if info.role == nil && layer == .overlay { return .overlay }
-        return environment.mediaRole(of: info)
-    }
-
-    @ViewBuilder private var content: some View {
-        switch slot.item.target {
-        case .media(let id, _):
-            if let info = environment.library?.media[id] {
-                MediaThumbnailView(info: info, isMissing: !slot.isAvailable)
-                    .onAppear {
-                        environment.mediaThumbnails.request(
-                            info, file: environment.content?.mediaURL(id), libraryRoot: environment.library?.root)
-                    }
-            } else {
-                Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.text3)
-            }
-        case .slide, .document:
-            Image(systemName: "text.alignleft").font(.system(size: 16, weight: .light)).foregroundStyle(Palette.text3)
-        case .macro:
-            Image(systemName: "bolt").font(.system(size: 16, weight: .light)).foregroundStyle(Palette.text3)
-        }
-    }
-
-    @MainActor static func title(for slot: QuickBoardResolver.Slot, environment: AppEnvironment) -> String {
-        if let title = slot.item.title, !title.isEmpty {
-            return title
-        }
-        switch slot.item.target {
-        case .media(let id, _):
-            return environment.library?.media[id]?.originalName ?? String(localized: "Missing file")
-        case .slide(let document, _), .document(let document):
-            return environment.library?.presentations[document]?.title ?? String(localized: "Missing")
-        case .macro(let id):
-            return environment.content?.macro(id)?.name ?? String(localized: "Missing")
-        }
-    }
-}
-
 /// Danh sách âm thanh của khung Media (T1.18): bấm là phát ngay (mờ chéo bản đang phát), `⌥` bấm thêm vào hàng chờ.
 private struct AudioList: View {
     let items: [MediaAssetInfo]
@@ -1447,6 +1301,15 @@ private struct AudioRow: View {
                 .disabled(isMissing)
             Button("Add to queue") { environment.playAudioMedia(info.id, enqueue: true) }
                 .disabled(isMissing)
+            Divider()
+            Button {
+                environment.toggleQuickPin(info.id, layer: .audio)
+            } label: {
+                Text(
+                    verbatim: environment.isQuickPinned(info.id)
+                        ? "Gỡ khỏi Bảng bấm nhanh" : "Ghim vào Bảng bấm nhanh (bấm là phát, bấm lại là tắt)")
+            }
+            .disabled(!environment.canEditQuickBoard)
             if let playlistID {
                 Divider()
                 Button {

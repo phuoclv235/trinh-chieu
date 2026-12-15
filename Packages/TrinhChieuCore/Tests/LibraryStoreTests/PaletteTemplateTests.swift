@@ -23,4 +23,20 @@ struct PaletteTemplateTests {
         let targets = sections.flatMap(\.rows).map(\.target)
         #expect(!targets.contains(.planTemplate(id: id)))
     }
+
+    @Test("Dòng ô Bảng bấm nhanh (TD.7) mang đích quickItem, không vào danh sách dùng gần đây")
+    func quickItemRows() {
+        let id = UUID()
+        let row = PaletteCommand(
+            id: .runQuickItem, title: "Bảng bấm nhanh: Biểu trưng", keywords: ["bang bam nhanh"], shortcut: "⌃1",
+            quickItemID: id)
+        #expect(row.target == .quickItem(id: id))
+        #expect(!row.isFixed)
+        #expect(row.target.key == "quick:\(id.uuidString)")
+        #expect(!row.target.hasSecondaryAction && !row.target.isRecordable)
+        let sections = PaletteRanker().rank(
+            query: "", scriptureParse: nil, scripture: nil, hits: [], commands: [row], planItems: [], recents: [],
+            commandUsage: [:])
+        #expect(!sections.flatMap(\.rows).map(\.target).contains(.quickItem(id: id)))
+    }
 }
