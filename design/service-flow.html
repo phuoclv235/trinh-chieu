@@ -9,7 +9,7 @@
 <script>
   window.MOCK_STATES = [
     ["", "Tất cả"], ["lock", "Khoá khi đang nhóm"], ["check", "Kiểm tra trước buổi nhóm"],
-    ["templates", "Chương trình mẫu"], ["actions", "Hành động theo trang"], ["timers", "Đồng hồ và chữ động"], ["macros", "Thao tác nhanh"],
+    ["templates", "Chương trình mẫu"], ["actions", "Hành động theo trang"], ["timers", "Đồng hồ và chữ động"], ["macros", "Thao tác nhanh"], ["item-actions", "Hành động theo mục"],
   ];
 </script>
 <script src="ui.js"></script>
@@ -28,7 +28,8 @@ html[data-state] .page > header { display: none; }
 html[data-state="lock"] .sec:not(#lock), html[data-state="check"] .sec:not(#check),
 html[data-state="templates"] .sec:not(#templates), html[data-state="actions"] .sec:not(#actions),
 html[data-state="timers"] .sec:not(#timers),
-html[data-state="macros"] .sec:not(#macros) { display: none; }
+html[data-state="macros"] .sec:not(#macros),
+html[data-state="item-actions"] .sec:not(#item-actions) { display: none; }
 
 .sec { display: grid; gap: var(--sp-4); }
 .sec__head { display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap; }
@@ -195,6 +196,41 @@ html[data-state="macros"] .sec:not(#macros) { display: none; }
 .mc-lockbar { display: flex; align-items: center; gap: var(--sp-2); padding: 6px var(--sp-5); background: var(--bg-stage); border-bottom: 1px solid var(--line); color: var(--text-2); font-size: var(--fs-12); }
 .mc-empty { display: grid; justify-items: center; gap: var(--sp-2); text-align: center; padding: var(--sp-8) var(--sp-5); color: var(--text-2); }
 .mc-empty b { color: var(--text); }
+
+/* ---------- TD.9: Hành động theo mục ---------- */
+.mk { display: inline-flex; gap: 3px; color: var(--text-3); margin-right: 4px; }
+.row.is-selected .mk { color: var(--text-2); }
+.next-box { margin: 2px var(--sp-3) var(--sp-2) 36px; padding: var(--sp-2) var(--sp-3); border: 1px dashed var(--line-strong); border-radius: var(--r); background: var(--bg-stage); display: grid; gap: 3px; font-size: var(--fs-12); color: var(--text-2); }
+.next-box b { font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text-3); }
+.next-box div { display: flex; gap: 6px; align-items: flex-start; }
+.next-box div svg { margin-top: 2px; color: var(--text-3); }
+.next-box small { color: var(--text-3); font-size: var(--fs-11); }
+.ia-dialog { width: 500px; padding: 0; gap: 0; overflow: hidden; }
+.ia-head { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-4) var(--sp-4) var(--sp-3); border-bottom: 1px solid var(--line); }
+.ia-head > div { flex: 1 1 auto; display: grid; gap: 2px; }
+.ia-sec { padding: var(--sp-3) var(--sp-4); display: grid; gap: 6px; border-bottom: 1px solid var(--line); }
+.ia-q { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: var(--sp-2); min-height: 28px; font-size: var(--fs-125); }
+.ia-q__k { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
+.ia-q__v.select { height: var(--control-h-sm, 26px); }
+.ia-q__v.is-none { color: var(--text-3); }
+.ia-thumb { display: flex; align-items: center; gap: var(--sp-2); }
+.ia-thumb .ibtn { margin-left: auto; }
+.ia-th { width: 34px; height: 20px; border-radius: 2px; flex: none; box-shadow: 0 0 0 1px var(--line-strong); background: linear-gradient(135deg, #12304a, #1b5a78 55%, #0e2233); }
+.ia-opts { display: flex; gap: var(--sp-5); }
+.ia-opts .line-sw { gap: 8px; }
+.ia-foot { border-top: 0; }
+.menu__sub.new { color: var(--text-2); font-size: var(--fs-11); }
+.dnd { position: relative; width: 340px; padding-bottom: 80px; }
+.row.is-drop { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.drop-tip { display: flex; gap: 6px; align-items: center; padding: 4px var(--sp-3) 4px 36px; font-size: var(--fs-12); color: var(--accent); }
+.drop-tip em { font-style: normal; font-weight: var(--fw-medium); }
+.ghost { position: absolute; right: 24px; bottom: 6px; display: grid; gap: 3px; width: 96px; padding: 4px; border-radius: var(--r); background: var(--bg-overlay); box-shadow: 0 0 0 2px var(--accent), var(--shadow-pop); font-size: var(--fs-11); text-align: center; transform: rotate(-3deg); }
+.ghost__f { display: block; aspect-ratio: 16/9; border-radius: 2px; overflow: hidden; }
+.ghost__f .ia-th { display: block; width: 100%; height: 100%; box-shadow: none; }
+.map { width: 100%; border-collapse: collapse; font-size: var(--fs-12); }
+.map td { padding: 5px 4px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--text-2); }
+.map td:first-child { color: var(--text); font-weight: var(--fw-medium); white-space: nowrap; padding-right: var(--sp-3); }
+.map tr:last-child td { border-bottom: 0; }
 </style>
 </head>
 <body>
@@ -560,6 +596,143 @@ html[data-state="macros"] .sec:not(#macros) { display: none; }
       <li>Chạy thử đi qua đúng đường lệnh như bấm thật: đang Tập dượt thì chỉ lên xem trước; đang Đóng băng thì đầu ra giữ nguyên.</li>
       <li>Xoá vào thùng rác: ô ghim trên Bảng bấm nhanh và hành động theo trang trỏ tới nó thành "mất đích", có Hoàn tác.</li>
       <li>Tối đa 32 bước; đủ 32 thì nút Thêm bước mờ, kèm chú giải lý do.</li>
+    </ul>
+  </section>
+
+  <!-- ===================== TD.9 ===================== -->
+  <section class="sec" id="item-actions">
+    <div class="sec__head"><h2>Hành động theo mục</h2><span class="pill pill--neutral">TD.9</span></div>
+    <p class="sec__lead">Bấm một lần vào tiết mục là Cảnh LED, nền, nhạc, đồng hồ đổi cùng lúc, không nháy; rời mục thì trả lại gọn. Bảng "Hành động của mục" mở từ dấu trên dòng mục hoặc chuột phải mục. Ở màn Trực tiếp có thể kéo thẻ Nền, Clip, Lớp phủ, Âm thanh hoặc Cảnh thả thẳng lên dòng mục. Dòng "Cảnh khi vào mục" cũ được bảng thay thế (tệp cũ đọc nguyên vẹn).</p>
+    <div class="states">
+      <div class="state">
+        <div class="state__name">Cột trái Trực tiếp <span>· dấu trên dòng mục, ô "Sắp đổi" dưới mục kế tiếp</span></div>
+        <div class="frame frame--left">
+          <div class="plan-head"><span class="plan-head__title">Chúa Nhật 20/12/2026</span></div>
+          <div class="list">
+            <div class="row row--heading">Ca ngợi và thờ phượng</div>
+            <div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-song"/></svg></span><span class="row__main"><span class="row__title">Chúa Là Tình Yêu</span><span class="row__sub">Thánh ca 12</span></span><span class="row__trail"><span class="mk"><svg width="12" height="12"><use href="#i-look"/></svg></span>4:00</span></div>
+            <div class="row is-selected"><span class="row__icon"><svg width="14" height="14"><use href="#i-song"/></svg></span><span class="row__main"><span class="row__title">Ân Điển Diệu Kỳ</span><span class="row__sub">Thánh ca 255</span></span><span class="row__trail"><span class="mk" title="Vào mục: Màn LED đổi sang Cảnh Thánh ca; nền Sóng xanh; phát nhạc dạo (lặp)"><svg width="12" height="12"><use href="#i-look"/></svg><svg width="12" height="12"><use href="#i-photo"/></svg><svg width="12" height="12"><use href="#i-speaker"/></svg></span>5:00</span></div>
+            <div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-book"/></svg></span><span class="row__main"><span class="row__title">Giăng 3:16–18</span><span class="row__sub">Truyền Thống 1925</span></span><span class="row__trail"><span class="mk"><svg width="12" height="12"><use href="#i-look"/></svg><svg width="12" height="12"><use href="#i-clock"/></svg></span>3:00</span></div>
+            <div class="next-box">
+              <b>Sắp đổi khi bấm "Giăng 3:16–18"</b>
+              <div><svg width="12" height="12"><use href="#i-look"/></svg>Màn LED → Cảnh Kinh Thánh; Màn hình nhắc → Ghi chú</div>
+              <div><svg width="12" height="12"><use href="#i-fade"/></svg>Nhạc dạo mờ dần rồi dừng</div>
+              <div><svg width="12" height="12"><use href="#i-clock"/></svg>Đồng hồ 2 đếm ngược 3:00</div>
+              <small>Bấm giữ <span class="kbd">⌥</span> để chiếu trần, không chạy hành động.</small>
+            </div>
+            <div class="row row--heading">Giảng luận</div>
+            <div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-person"/></svg></span><span class="row__main"><span class="row__title">Sống Trong Ân Điển</span><span class="row__sub">Mục sư Quản nhiệm</span></span><span class="row__trail"><span class="mk"><svg width="12" height="12"><use href="#i-photo"/></svg><svg width="12" height="12"><use href="#i-clock"/></svg></span>35:00</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="state">
+        <div class="state__name">Bảng "Hành động của mục" <span>· sửa là lưu ngay, ⌘Z hoàn tác</span></div>
+        <div class="dialog ia-dialog">
+          <header class="ia-head"><div><h3 class="dialog__title">Hành động của mục</h3><span class="field__hint">Ân Điển Diệu Kỳ · Thánh ca 255 · 5:00</span></div><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Đóng (Esc)"><svg width="14" height="14"><use href="#i-x"/></svg></button></header>
+          <div class="ia-sec">
+            <div class="block__label" style="padding:0">Khi vào mục <span>chạy cùng một khung hình</span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-look"/></svg>Màn LED</span><span class="select ia-q__v">Cảnh Thánh ca</span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-look"/></svg>Màn hình nhắc</span><span class="select ia-q__v is-none">Giữ nguyên</span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-look"/></svg>Gửi Zoom</span><span class="select ia-q__v is-none">Giữ nguyên</span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-photo"/></svg>Nền</span><span class="ia-q__v ia-thumb"><i class="ia-th ia-th--bg"></i>Sóng xanh.mp4<button class="ibtn ibtn--sm ibtn--bare" type="button" title="Bỏ nền"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-speaker"/></svg>Nhạc</span><span class="ia-q__v ia-thumb">Nhạc dạo nhẹ.mp3<button class="ibtn ibtn--sm ibtn--bare" type="button" title="Bỏ nhạc"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div>
+            <div class="ia-q ia-q--sub"><span class="ia-q__k"></span><span class="ia-opts"><label class="line-sw"><label class="switch"><input type="checkbox" checked><span></span></label>Tự phát</label><label class="line-sw"><label class="switch"><input type="checkbox" checked><span></span></label>Lặp</label></span></div>
+            <div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span>Đồng hồ 2 đếm ngược <em>theo thời lượng mục</em> (5:00)</span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá hành động"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+            <div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span>Hiện phụ đề dịch trên <em>Màn LED</em></span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá hành động"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+            <div class="act-row is-bad"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span>Chạy Thao tác nhanh <em>Mờ dần xoá mọi lớp</em><small>Thao tác đã bị xoá: sẽ bỏ qua, các hành động khác vẫn chạy</small></span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá hành động"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+            <button class="btn btn--sm btn--quiet" type="button" style="justify-self:start"><svg width="12" height="12"><use href="#i-plus"/></svg>Thêm hành động</button>
+          </div>
+          <div class="ia-sec">
+            <div class="block__label" style="padding:0">Khi rời mục</div>
+            <div class="line-sw"><span>Trả lại như trước khi vào mục</span><label class="switch"><input type="checkbox" checked><span></span></label></div>
+            <div class="field__hint">Chỉ trả những thứ mục này đã đổi, và không trả thứ bạn đã tự tay đổi trong lúc mục đang chiếu hay thứ mục kế tiếp tự đặt. Nhạc luôn mờ dần. Đồng hồ không trả.</div>
+          </div>
+          <div class="mc-foot ia-foot"><span class="field__hint">6 / 16 hành động</span><span class="spacer"></span><button class="btn btn--sm" type="button"><svg width="12" height="12"><use href="#i-play"/></svg>Chạy thử trên xem trước</button></div>
+        </div>
+      </div>
+
+      <div class="state">
+        <div class="state__name">Thêm hành động <span>· theo mục và theo trang dùng chung; mục mới có chấm</span></div>
+        <div class="menu" style="width:310px">
+          <button type="button"><svg width="14" height="14"><use href="#i-look"/></svg>Đổi Cảnh đầu ra…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-photo"/></svg>Đổi nền…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-layers"/></svg>Đưa lớp phủ lên…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-x"/></svg>Xoá một lớp…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-speaker"/></svg>Phát nhạc…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-fade"/></svg>Mờ dần rồi dừng nhạc</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-clock"/></svg>Chạy, dừng hoặc đặt Đồng hồ…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-clock"/></svg>Đếm ngược theo mục<span class="menu__sub">chỉ ở mục</span></button>
+          <hr>
+          <div class="menu__head">Mới</div>
+          <button type="button"><svg width="14" height="14"><use href="#i-eye"/></svg>Đưa Zoom lên hoặc hạ xuống…<span class="menu__sub new">●</span></button>
+          <button type="button"><svg width="14" height="14"><use href="#i-song"/></svg>Hiện hoặc ẩn phụ đề dịch…<span class="menu__sub new">●</span></button>
+          <button type="button"><svg width="14" height="14"><use href="#i-pencil"/></svg>Thông báo trên Màn hình nhắc…<span class="menu__sub new">●</span></button>
+          <button type="button"><svg width="14" height="14"><use href="#i-speaker"/></svg>Tắt hoặc mở tiếng media<span class="menu__sub new">●</span></button>
+          <hr>
+          <button type="button"><svg width="14" height="14"><use href="#i-list"/></svg>Chạy Thao tác nhanh…</button>
+          <div class="menu__note">Không có lệnh sang trang hay sang mục, để không tạo vòng lặp. Phiên dịch chỉ hiện, ẩn phụ đề; không tự bật hay tắt phiên dịch (tốn tiền API).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="states">
+      <div class="state">
+        <div class="state__name">Kéo thẻ thả lên dòng mục <span>· viền cam nhạt, dòng chữ nói rõ sẽ tạo gì</span></div>
+        <div class="dnd">
+          <div class="frame frame--left">
+            <div class="list">
+              <div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-song"/></svg></span><span class="row__main"><span class="row__title">Chúa Là Tình Yêu</span><span class="row__sub">Thánh ca 12</span></span><span class="row__trail">4:00</span></div>
+              <div class="row is-drop"><span class="row__icon"><svg width="14" height="14"><use href="#i-song"/></svg></span><span class="row__main"><span class="row__title">Ân Điển Diệu Kỳ</span><span class="row__sub">Thánh ca 255</span></span><span class="row__trail">5:00</span></div>
+              <div class="drop-tip"><svg width="12" height="12"><use href="#i-photo"/></svg><span>Thả để: khi vào mục, đổi nền thành <em>Sóng xanh</em></span></div>
+              <div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-book"/></svg></span><span class="row__main"><span class="row__title">Giăng 3:16–18</span><span class="row__sub">Truyền Thống 1925</span></span><span class="row__trail">3:00</span></div>
+            </div>
+          </div>
+          <div class="ghost"><span class="ghost__f"><i class="ia-th ia-th--bg"></i></span><span>Sóng xanh</span></div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Kéo thẻ đúng loại <span>· cùng một cú thả, kết quả theo ngăn của thẻ</span></div>
+        <div class="frame" style="width:380px;padding:var(--sp-3)">
+          <table class="map">
+            <tr><td>Thẻ Nền</td><td>Đổi nền thành…</td></tr>
+            <tr><td>Thẻ Clip</td><td>Phát Clip… (một lần)</td></tr>
+            <tr><td>Thẻ Lớp phủ</td><td>Đưa lớp phủ lên…</td></tr>
+            <tr><td>Thẻ Âm thanh</td><td>Phát nhạc…, giữ Tự phát và Lặp đã chọn lần trước</td></tr>
+            <tr><td>Thẻ Cảnh</td><td>Đổi Cảnh của đầu ra đang chọn ở xem trước</td></tr>
+          </table>
+          <div class="field__hint" style="margin-top:var(--sp-2)">Thả lên thẻ trang thì thành hành động theo trang như hiện nay. Hoàn tác được bằng ⌘Z.</div>
+        </div>
+        <div class="state__name" style="margin-top:var(--sp-4)">Chuột phải thẻ Cảnh hoặc thẻ media</div>
+        <div class="menu" style="width:340px">
+          <button type="button"><svg width="14" height="14"><use href="#i-eye"/></svg>Xem trước</button>
+          <hr>
+          <button type="button"><svg width="14" height="14"><use href="#i-plus"/></svg>Gắn vào mục đang chọn<span class="menu__sub">Ân Điển Diệu Kỳ</span></button>
+          <button type="button"><svg width="14" height="14"><use href="#i-plus"/></svg>Gắn vào trang đang chọn</button>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Đang Khoá khi đang nhóm <span>· kéo thả không nhận, một dòng giải thích</span></div>
+        <div class="frame frame--bare" style="width:620px">
+          <div class="hint-line"><svg width="13" height="13"><use href="#i-lock"/></svg>Đang khoá khi đang nhóm: không gắn hành động mới được. Bấm <span class="kbd">⌘L</span> để mở khoá.</div>
+        </div>
+        <div class="state__name" style="margin-top:var(--sp-4)">Tooltip khi di chuột vào dấu trên dòng mục</div>
+        <div class="peek-acts">
+          <b>Vào mục</b>
+          <div><svg width="12" height="12"><use href="#i-look"/></svg>Màn LED đổi sang Cảnh Thánh ca</div>
+          <div><svg width="12" height="12"><use href="#i-photo"/></svg>Nền Sóng xanh</div>
+          <div><svg width="12" height="12"><use href="#i-speaker"/></svg>Phát nhạc dạo nhẹ (lặp)</div>
+          <div class="is-bad"><svg width="12" height="12"><use href="#i-list"/></svg>1 hành động mất đích, sẽ bỏ qua</div>
+          <b>Rời mục</b>
+          <div><svg width="12" height="12"><use href="#i-undo"/></svg>Trả lại Cảnh và nền như trước</div>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>Màu:</b> dấu trên dòng mục dùng chữ phụ (không dùng cam đất, vì cam đất chỉ nghĩa "đang lên màn"); vàng nhẹ chỉ cho hành động mất đích, giống Hành động theo trang.</li>
+      <li><b>Thứ tự khi vào mục:</b> Cảnh, nền, nhạc, rồi các hành động theo hàng; hành động của trang đầu chạy sau cùng và thắng. Tất cả gộp một lần dựng cảnh, nên không nháy.</li>
+      <li><b>An toàn:</b> chỉ chạy khi mục lên màn thật (không chạy khi xem trước, Tập dượt hay Đóng băng); một hành động hỏng bị bỏ qua, có cảnh báo nhẹ; <span class="kbd">⌥</span>bấm là chiếu trần; công tắc "Chạy hành động" tắt được cả hai cấp.</li>
+      <li><b>Giả định:</b> giao diện gọi là "Hành động", không dùng từ "cue". Đèn và snapshot bàn trộn Wing để giai đoạn 5.</li>
     </ul>
   </section>
 
