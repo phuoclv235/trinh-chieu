@@ -85,7 +85,11 @@ import os
                 installer.phase = .verifying
                 if let expected = asset.sha256 {
                     let actual = try await Self.sha256(of: zip)
-                    guard actual == expected else { throw .checksumMismatch }
+                    guard actual == expected else {
+                        installer.logger.error(
+                            "Tổng kiểm lệch: kho \(expected, privacy: .public), tệp \(actual, privacy: .public)")
+                        throw .checksumMismatch
+                    }
                 }
                 try await installer.installArchive(zip, staging: staging)
             } catch {
@@ -295,20 +299,30 @@ import os
     }
 
     nonisolated private static func sha256(of file: URL) async throws(ZoomBridgeKitFailure) -> String {
-        let result = await Task.detached(priority: .utility) { () -> String? in
-            guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
-            defer { try? handle.close() }
-            var hasher = SHA256()
-            while true {
-                if Task.isCancelled { return nil }
-                guard let chunk = try? handle.read(upToCount: 8 << 20) else { return nil }
-                if chunk.isEmpty { break }
-                hasher.update(data: chunk)
-            }
-            return hasher.finalize().map { String(format: "%02x", $0) }.joined()
-        }.value
-        guard let result else { throw .checksumMismatch }
+        let result = await Task.detached(priority: .utility) { sha256Hex(ofFileAt: file) }.value
+        guard let result else { throw .installFailed("không đọc được tệp tải về") }
         return result
+    }
+
+    /// SHA-256 dạng hex thường của tệp, đọc từng khúc 8 MB. `nil` khi không mở hoặc không đọc được tệp.
+    ///
+    /// `FileHandle.read(upToCount:)` của Apple trả `nil` (không phải `Data` rỗng) khi tới cuối tệp: phải coi đó là hết
+    /// tệp. Bản 0.9.7 coi `nil` là lỗi nên mọi lần tải từ kho đều báo "Tệp tải về bị hỏng" (Phuoc gặp 2026-12-15).
+    nonisolated static func sha256Hex(ofFileAt file: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while true {
+            let chunk: Data?
+            do {
+                chunk = try handle.read(upToCount: 8 << 20)
+            } catch {
+                return nil
+            }
+            guard let chunk, !chunk.isEmpty else { break }
+            hasher.update(data: chunk)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     nonisolated private static func removeInBackground(_ url: URL) {
