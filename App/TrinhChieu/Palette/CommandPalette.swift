@@ -302,6 +302,7 @@ struct CommandPalette: View {
         case .planItem: return "list.bullet"
         case .command: return "command"
         case .look: return "rectangle.3.group"
+        case .planTemplate: return "doc.on.doc"
         }
     }
 
