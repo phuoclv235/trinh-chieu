@@ -74,9 +74,11 @@ extension AppEnvironment {
         return QuickBoardResolver.slots(board: library.quickBoard, plan: plan, provider: content, state: state)
     }
 
-    /// `⌃1` đến `⌃9`: bấm ô thứ `index` (0 là `⌃1`) của Bảng bấm nhanh. Ô không có hoặc mất đích: không làm gì.
+    /// `⌃1` đến `⌃9` (và ô 10 trở đi khi mở rộng): bấm ô thứ `index` (0 là `⌃1`) của Bảng bấm nhanh. Ô không có
+    /// hoặc mất đích: không làm gì.
     @discardableResult func runQuickSlot(_ index: Int) -> Bool {
-        guard let content, let state = show?.state, let slot = quickSlots.first(where: { $0.index == index })
+        let slots = index < QuickBoardResolver.rowSize ? quickSlots : quickBoardAllSlots
+        guard let content, let state = show?.state, let slot = slots.first(where: { $0.index == index })
         else { return false }
         let commands = QuickBoardResolver.commands(for: slot, state: state, provider: content)
         for command in commands {

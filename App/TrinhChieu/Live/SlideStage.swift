@@ -29,7 +29,13 @@ struct SlideStage: View {
                     SlideGrid(
                         cards: cards, liveIndex: live, nextIndex: SlideCards.nextEnabled(after: live, in: cards),
                         columns: Self.columns(forCardSize: cardSize), thumbnails: environment.thumbnails,
-                        countdown: live.flatMap { cards.indices.contains($0) ? countdown(for: cards[$0]) : nil }
+                        countdown: live.flatMap { cards.indices.contains($0) ? countdown(for: cards[$0]) : nil },
+                        pinTitle: { pinTitle(sequence, index: $0) },
+                        onPin: { index in
+                            if sequence.slides.indices.contains(index) {
+                                environment.toggleSlidePin(sequence.slides[index])
+                            }
+                        }
                     ) { index, bare in
                         environment.goLive(source, slideIndex: index, runActions: !bare)
                     }
@@ -73,6 +79,15 @@ struct SlideStage: View {
         guard let auto = environment.show?.state.autoAdvance, auto.slideID == card.slideID else { return nil }
         return SlideCountdown(
             dueAt: auto.dueAt, remaining: auto.remaining, total: card.autoAdvanceAfter ?? max(1, auto.remaining))
+    }
+
+    /// Chữ mục ghim của thẻ (TD.7): trang không thuộc bộ trình chiếu nào (Kinh Thánh) hoặc đang Khoá: không có mục.
+    private func pinTitle(_ sequence: SlideSequence, index: Int) -> String? {
+        guard environment.canEditQuickBoard, sequence.slides.indices.contains(index),
+            let document = sequence.slides[index].presentationID
+        else { return nil }
+        let pinned = environment.isQuickPinned(.slide(document: document, slideID: sequence.slides[index].slide.id))
+        return pinned ? "Gỡ trang khỏi Bảng bấm nhanh" : "Ghim trang vào Bảng bấm nhanh"
     }
 
     private func liveIndex(of source: LiveSource, in sequence: SlideSequence) -> Int? {
@@ -140,6 +155,7 @@ struct SourceHeader: View {
                     Text(verbatim: "Sửa bài hát…")
                 }
                 TextTemplateMenu(presentationID: presentationID)
+                QuickPinButton(target: .document(presentationID))
             }
         }
     }

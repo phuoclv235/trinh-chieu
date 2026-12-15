@@ -70,23 +70,16 @@ public struct Preflight: Sendable {
             let task = Task(priority: priority) {
                 once.resume(await work())
             }
-            // Hẹn giờ bằng GCD trên hàng đợi riêng, không bằng `Task.sleep`: tác vụ treo không nhận huỷ (bộ giải mã kẹt,
-            // ổ NAS treo) có thể giữ hết luồng của hồ async, khi đó đồng hồ dạng `Task` không được chạy và thời hạn mất
-            // tác dụng đúng lúc cần nó nhất.
-            // Xong trước hạn thì lần gọi này không làm gì (huỷ tác vụ đã xong, tiếp tục lần hai đều bị bỏ qua).
-            Self.deadlineQueue.asyncAfter(deadline: .now() + Self.seconds(timeout)) {
+            // Đồng hồ hẹn giờ chạy trên hàng đợi Dispatch, không trên bể luồng của Swift concurrency: khi mọi luồng
+            // của bể đang bị tác vụ treo giữ (bộ giải mã kẹt, máy CI ít nhân), hạn vẫn tới đúng giờ. Bắn sau khi
+            // `work` đã xong thì không làm gì (`ResumeOnce`).
+            let parts = timeout.components
+            let seconds = max(0, Double(parts.seconds) + Double(parts.attoseconds) / 1e18)
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + seconds) {
                 task.cancel()
                 once.resume(nil)
             }
         }
-    }
-
-    /// Hàng đợi chỉ để hẹn giờ của ``withDeadline(_:priority:_:)``: không bao giờ bị chặn.
-    private static let deadlineQueue = DispatchQueue(label: "TrinhChieu.Preflight.deadline", qos: .userInitiated)
-
-    static func seconds(_ duration: Duration) -> Double {
-        let parts = duration.components
-        return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
     }
 
     private enum Outcome: Sendable {
