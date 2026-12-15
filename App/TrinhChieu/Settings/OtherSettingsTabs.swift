@@ -363,14 +363,29 @@ struct LiveSettingsTab: View {
             SettingsGroup {
                 SettingsRow(
                     title: "Move to the next item after the last slide",
-                    detail: String(localized: "Next slide on the last slide goes to the next service plan item."),
-                    showsDivider: false
+                    detail: String(localized: "Next slide on the last slide goes to the next service plan item.")
                 ) {
                     Toggle(isOn: advance) {
                         Text("Move to the next item after the last slide")
                     }
                     .labelsHidden()
                     .toggleStyle(.switch)
+                }
+                // TD.3: mờ dần khi xoá từng lớp (F2, F3, F6, F7 và nút xoá ở dải lớp).
+                SettingsRow(
+                    title: "Mờ dần khi xoá lớp",
+                    detail: "0 là cắt ngay. Giữ ⇧ cùng phím xoá để cắt ngay một lần. F1 luôn cắt ngay.",
+                    showsDivider: false
+                ) {
+                    HStack(spacing: 8) {
+                        Slider(value: clearFade, in: ShowSettings.clearFadeRange, step: 0.1)
+                            .frame(width: 140)
+                        Text(verbatim: String(format: "%.1f giây", clearFade.wrappedValue))
+                            .font(Typography.body)
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.text2)
+                            .frame(width: 56, alignment: .trailing)
+                    }
                 }
             }
             SectionHeader(title: "Keyboard shortcuts")
@@ -393,6 +408,18 @@ struct LiveSettingsTab: View {
         }
     }
 
+    @State private var clearFadeValue = AppEnvironment.storedClearFade
+
+    private var clearFade: Binding<Double> {
+        Binding(
+            get: { clearFadeValue },
+            set: { value in
+                clearFadeValue = value
+                environment.setClearFade(value)
+            }
+        )
+    }
+
     private var advance: Binding<Bool> {
         Binding(
             get: { environment.settings.value.advanceToNextItem },
@@ -409,6 +436,7 @@ struct LiveSettingsTab: View {
         ("Clear all", "F1"),
         ("Clear text", "F2"),
         ("Clear background", "F3"),
+        ("Xoá lớp cắt ngay, không mờ", "⇧F2  ⇧F6  ⇧F7"),
         ("Rehearsal", "⌘R"),
         ("Freeze", "⌘⇧F"),
         ("Show or hide right column", "⌥⌘0"),

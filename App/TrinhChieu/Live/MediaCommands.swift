@@ -48,16 +48,14 @@ extension AppEnvironment {
         return send(.setLayerMediaPaused(target.layer, !state.isLayerMediaPaused(target.layer))) == .applied
     }
 
-    /// `F6`: xoá lớp phủ.
+    /// `F6`: xoá lớp phủ (mờ dần; bấm lặp khi đang mờ thì cắt).
     @discardableResult func clearOverlay() -> Bool {
-        guard show?.state.layers[.overlay] != nil else { return false }
-        return send(.clearLayer(.overlay)) == .applied
+        clearLayer(.overlay, cut: false)
     }
 
     /// `F7`: xoá lớp Clip.
     @discardableResult func clearClip() -> Bool {
-        guard show?.state.layers[.clip] != nil else { return false }
-        return send(.clearLayer(.clip)) == .applied
+        clearLayer(.clip, cut: false)
     }
 
     /// `⇧F3`, nút ghim của ô Nền: nền trở về theo trang (bỏ ghim media hoặc nguồn vào).

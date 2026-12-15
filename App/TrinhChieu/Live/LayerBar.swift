@@ -29,7 +29,7 @@ struct LayerBar: View {
                         onPause: pauseAction(.overlay),
                         onRestart: { _ = environment.restartMedia(on: .overlay) }
                     ) {
-                        environment.clearOverlay()
+                        environment.clearLayerFromButton(.overlay)
                     }
                     LayerRow(
                         title: "Clip", stackIndex: 1, item: summary.clip, keys: "F7",
@@ -37,13 +37,13 @@ struct LayerBar: View {
                         onPause: pauseAction(.clip),
                         onRestart: { _ = environment.restartMedia(on: .clip) }
                     ) {
-                        environment.clearClip()
+                        environment.clearLayerFromButton(.clip)
                     }
                     LayerRow(
                         title: "Trang chiếu", stackIndex: 2, item: summary.slide, keys: "F2",
                         clearHelp: "Xoá lớp chữ", compact: compact
                     ) {
-                        environment.send(.clearLayer(.slide))
+                        environment.clearLayerFromButton(.slide)
                     }
                     LayerRow(
                         title: "Nền", stackIndex: 3, item: summary.background, keys: "F3",
@@ -52,7 +52,7 @@ struct LayerBar: View {
                         onPause: pauseAction(.background),
                         onRestart: { _ = environment.restartMedia(on: .background) }
                     ) {
-                        environment.send(.clearLayer(.background))
+                        environment.clearLayerFromButton(.background)
                     }
                     Rectangle().fill(Palette.line).frame(height: 1).padding(.vertical, 2)
                     LayerRow(
@@ -225,6 +225,11 @@ private struct LayerRow: View {
     let onClear: () -> Void
     @State private var isDropTargeted = false
 
+    /// Lớp hình mờ dần khi xoá (TD.3); lớp Âm thanh (`F4`) có đường mờ riêng.
+    private var clearHelpText: String {
+        keys == "F4" ? "\(clearHelp) (F4)" : "\(clearHelp) (\(keys)). Mờ dần; giữ ⇧ khi bấm: cắt ngay"
+    }
+
     var body: some View {
         let isOn = item != nil
         HStack(spacing: 6) {
@@ -291,7 +296,7 @@ private struct LayerRow: View {
             }
             .buttonStyle(.plain)
             .disabled(!isOn)
-            .help(Text(verbatim: "\(clearHelp) (\(keys))"))
+            .help(Text(verbatim: clearHelpText))
             .accessibilityLabel(Text(verbatim: clearHelp))
         }
         .padding(.leading, 10)

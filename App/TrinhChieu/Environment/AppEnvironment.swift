@@ -425,6 +425,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         var value = show?.state.settings ?? ShowSettings()
         value.advanceToNextItem = settings.value.advanceToNextItem
         value.stageTextScale = Self.storedStageTextScale
+        value.clearFadeDuration = Self.storedClearFade
         return value
     }
 
@@ -574,6 +575,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         guard let snapshot else { return fallback }
         var (state, dropped) = snapshot.restoredState(provider: content, now: now)
         state.settings.advanceToNextItem = settings.value.advanceToNextItem
+        state.settings.clearFadeDuration = Self.storedClearFade
         logger.notice("Khôi phục buổi nhóm, bỏ \(dropped.count) mục không còn")
         recovery = RecoveryNotice(
             kind: .restored(hasAudio: state.audio != nil, droppedCount: dropped.count), savedAt: snapshot.savedAt,
