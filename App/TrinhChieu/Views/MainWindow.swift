@@ -179,6 +179,11 @@ struct MainWindowView: View {
         ) { request in
             MacroManagerSheet(request: request)
         }
+        .sheet(
+            item: Binding(get: { environment.itemActions }, set: { environment.itemActions = $0 })
+        ) { request in
+            ItemActionsSheet(request: request)
+        }
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
         .overlay {
             if environment.show?.state.isRehearsal == true {

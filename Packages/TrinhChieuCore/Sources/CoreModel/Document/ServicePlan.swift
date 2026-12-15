@@ -335,17 +335,34 @@ public enum ServicePlanItem: Sendable, Hashable, Codable, Identifiable {
         }
     }
 
-    /// Nhạc của mục. `header` và `note` không mang nhạc.
+    /// Nhạc của mục. `header` và `note` không mang nhạc; gán cho chúng thì bỏ qua.
     public var audio: PlanItemAudio? {
-        switch self {
-        case .presentation(let item):
-            return item.audio
-        case .scripture(let item):
-            return item.audio
-        case .media(let item):
-            return item.audio
-        case .header, .note:
-            return nil
+        get {
+            switch self {
+            case .presentation(let item):
+                return item.audio
+            case .scripture(let item):
+                return item.audio
+            case .media(let item):
+                return item.audio
+            case .header, .note:
+                return nil
+            }
+        }
+        set {
+            switch self {
+            case .presentation(var item):
+                item.audio = newValue
+                self = .presentation(item)
+            case .scripture(var item):
+                item.audio = newValue
+                self = .scripture(item)
+            case .media(var item):
+                item.audio = newValue
+                self = .media(item)
+            case .header, .note:
+                break
+            }
         }
     }
 
