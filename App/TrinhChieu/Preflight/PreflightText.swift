@@ -20,6 +20,7 @@ enum PreflightText {
         case .missingTranslation, .unresolvedReference: return "book"
         case .missingTheme, .missingLook, .missingInput: return "rectangle.on.rectangle"
         case .overPlannedTime: return "clock"
+        case .loopWithoutPlannedStart: return "repeat"
         case .checkIncomplete: return "hourglass"
         case .missingFont: return "textformat"
         case .outputUnattached, .outputUnavailable, .outputSharedScreen: return "display"
@@ -63,6 +64,11 @@ enum PreflightText {
             return ("\(count) nguồn vào chưa có trên máy này", "Thêm lại ở Nguồn bắt hình")
         case .overPlannedTime:
             return ("Dự kiến kết thúc lúc \(first)", "Tổng thời lượng các mục vượt giờ kết thúc dự kiến")
+        case .loopWithoutPlannedStart:
+            return (
+                "\(count) vòng trước giờ nhóm chưa có giờ bắt đầu",
+                "Đặt giờ bắt đầu cho chương trình để đếm ngược và việc khi tới giờ chạy được"
+            )
         case .checkIncomplete:
             return ("Chưa kiểm xong \(count) phần", "Quá thời hạn hoặc gặp lỗi; bấm Kiểm lại")
         case .missingFont:

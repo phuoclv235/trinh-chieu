@@ -18,7 +18,7 @@ public struct Preflight: Sendable {
     /// Các phép kiểm nhóm Nội dung (PR 1). PR 2 thêm nhóm Máy ở tầng Mac.
     public static let contentChecks: [any PreflightCheck] = [
         MissingContentCheck(), MediaFileCheck(), EmptyContentCheck(), ThemeLookCheck(), InputSourceCheck(),
-        PlannedTimeCheck(),
+        PlannedTimeCheck(), LoopStartCheck(),
     ]
 
     public init(checks: [any PreflightCheck] = Preflight.contentChecks, perCheckTimeout: Duration = .seconds(5)) {
