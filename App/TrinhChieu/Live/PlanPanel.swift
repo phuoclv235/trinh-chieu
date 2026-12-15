@@ -12,10 +12,11 @@ struct ServicePlanPanel: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var prompt: TextPrompt?
     @State private var promptText = ""
+    @State private var savingTemplate = false
 
     var body: some View {
         VStack(spacing: 0) {
-            PlanHeader(onPrompt: show)
+            PlanHeader(onPrompt: show, onSaveTemplate: { savingTemplate = true })
             if let plan = environment.activePlan, !plan.items.isEmpty {
                 PlanProgressBar(plan: plan)
             }
@@ -51,6 +52,9 @@ struct ServicePlanPanel: View {
         .task(id: environment.library.map { ObjectIdentifier($0) }) {
             environment.openDefaultPlanIfNeeded()
         }
+        .sheet(isPresented: $savingTemplate) {
+            SaveTemplateSheet()
+        }
         .alert(prompt?.title ?? "", isPresented: isPrompting, presenting: prompt) { prompt in
             TextField(text: $promptText) { Text(prompt.title) }
             Button(prompt.confirm) { commit(prompt) }
@@ -79,6 +83,7 @@ struct ServicePlanPanel: View {
         case .rename(let id): environment.setText(promptText, for: id)
         case .renamePlan: environment.renamePlan(promptText)
         case .startTime: environment.setPlannedStart(promptText)
+        case .renameTemplate(let id): environment.renamePlanTemplate(id, to: promptText)
         }
     }
 
@@ -145,6 +150,7 @@ struct TextPrompt {
         case rename(UUID)
         case renamePlan
         case startTime
+        case renameTemplate(UUID)
     }
 
     let kind: Kind
@@ -157,6 +163,7 @@ struct TextPrompt {
 /// Đầu khối chương trình: tên, ngày và giờ bắt đầu, chọn chương trình, nút "+".
 private struct PlanHeader: View {
     let onPrompt: (TextPrompt) -> Void
+    let onSaveTemplate: () -> Void
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -254,8 +261,12 @@ private struct PlanHeader: View {
         if !plans.isEmpty {
             Divider()
         }
-        Button("New service plan") {
-            environment.createPlan()
+        Section {
+            Button("New service plan") {
+                environment.createPlan()
+            }
+            .keyboardShortcut("n", modifiers: [.command, .option])
+            templateButtons
         }
         ComposePlanOpenButton {
             Text(verbatim: "Dựng từ văn bản…")
@@ -266,6 +277,11 @@ private struct PlanHeader: View {
                     TextPrompt(
                         kind: .renamePlan, title: "Rename service plan", confirm: "Rename", initial: current.title))
             }
+            Button {
+                onSaveTemplate()
+            } label: {
+                Text(verbatim: "Lưu thành mẫu…")
+            }
             Button("Change start time…") {
                 onPrompt(
                     TextPrompt(
@@ -274,6 +290,59 @@ private struct PlanHeader: View {
                         initial: current.plannedStart.map(PlanSchedule.displayClock) ?? "9:00"))
             }
         }
+    }
+
+    /// Mẫu dựng sẵn rồi mẫu của bạn (TD.1). Chọn là tạo chương trình, tên mở sẵn để gõ đè. Mẫu của bạn có menu con
+    /// để đổi tên, xoá (SwiftUI không có chuột phải trên mục menu).
+    @ViewBuilder private var templateButtons: some View {
+        let choices = environment.planTemplateChoices
+        Text(verbatim: "Mẫu dựng sẵn")
+        ForEach(choices.builtIn) { template in
+            Button {
+                create(from: template)
+            } label: {
+                Text(verbatim: "\(template.name)  ·  \(template.summary)")
+            }
+        }
+        if !choices.mine.isEmpty {
+            Text(verbatim: "Mẫu của bạn")
+            ForEach(choices.mine) { template in
+                Button {
+                    create(from: template)
+                } label: {
+                    Text(verbatim: "\(template.name)  ·  \(template.summary)")
+                }
+            }
+            Menu {
+                ForEach(choices.mine) { template in
+                    Menu {
+                        Button {
+                            onPrompt(
+                                TextPrompt(
+                                    kind: .renameTemplate(template.id), title: "Đổi tên mẫu", confirm: "Rename",
+                                    initial: template.name))
+                        } label: {
+                            Text(verbatim: "Đổi tên…")
+                        }
+                        Button(role: .destructive) {
+                            environment.trashPlanTemplate(template.id)
+                        } label: {
+                            Text(verbatim: "Xoá vào thùng rác")
+                        }
+                    } label: {
+                        Text(verbatim: template.name)
+                    }
+                }
+            } label: {
+                Text(verbatim: "Quản lý mẫu của bạn")
+            }
+        }
+    }
+
+    /// Tạo từ mẫu rồi mở ô đổi tên với tên mặc định để gõ đè.
+    private func create(from template: PlanTemplate) {
+        guard let plan = environment.createPlan(fromTemplate: template.id) else { return }
+        onPrompt(TextPrompt(kind: .renamePlan, title: "Rename service plan", confirm: "Rename", initial: plan.title))
     }
 
     /// "Chúa Nhật 29/11/2026 · bắt đầu 8:50".

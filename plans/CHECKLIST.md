@@ -287,7 +287,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 **Mẫu chung cho năm giao diện (TD.1, TD.2, TD.4, TD.5, TD.8) dựng 2026-12-15:** `design/service-flow.html`, ảnh `design/screenshots/dong-chay-*`. Phuoc duyệt 2026-12-15 (như mẫu và khuyến nghị); code PR 2 lần lượt TD.2, TD.8, TD.1, TD.5, TD.4.
 
 - [x] TD.1 PR 1 (lõi) Chương trình mẫu (ĐC4) (#60). [Đặc tả](giai-doan-1c/TD.1-chuong-trinh-mau.md)
-- [ ] TD.1 PR 2 (Mac): giao diện tạo chương trình từ mẫu, "Lưu thành mẫu". *Cần mẫu `design/` được Phuoc duyệt*
+- [ ] TD.1 PR 2 (Mac): giao diện tạo chương trình từ mẫu, "Lưu thành mẫu". *Đang code (mẫu duyệt 2026-12-15)*: danh sách mẫu nằm trong menu tên chương trình (nút + của khung vẫn là thêm tiêu đề phần, ghi chú), `⌥⌘N` chương trình trống, mẫu của bạn đổi tên và xoá qua menu con "Quản lý mẫu của bạn" (SwiftUI không có chuột phải trên mục menu), `⌘Z` lấy lại mẫu vừa xoá, Bảng lệnh có "Chương trình mới từ mẫu <tên>" (đích `PaletteTarget.planTemplate`)
 - [x] TD.2 PR 1 (lõi) Khoá khi đang nhóm (ĐC6) (#62). [Đặc tả](giai-doan-1c/TD.2-khoa-khi-dang-nhom.md)
 - [ ] TD.2 PR 2 (Mac): công tắc, phím `⌘L`, lời nhắc bật khoá, dòng giải thích khi bị chặn, nhãn Khoá và menu mục mờ đi, lệnh ở Bảng lệnh. *Đang code (mẫu duyệt 2026-12-15)*
 - [x] TD.3 PR 1 (lõi) Mờ dần khi xoá lớp (ĐC7) (#69): `clearLayer(_:fade:)`, `clearFadeDuration` 0,5 giây, F1 cắt, bấm lặp khi đang mờ thì cắt. [Đặc tả](giai-doan-1c/TD.3-mo-dan-khi-xoa-lop.md)

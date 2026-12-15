@@ -182,6 +182,10 @@ extension AppEnvironment {
             outcome = performPlanItem(id, secondary: secondary)
         case .look(let id):
             return setOutputLook(.program, lookID: id) ? .close : .unavailable
+        case .planTemplate(let id):
+            guard createPlan(fromTemplate: id) != nil else { return .unavailable }
+            host.setMode(.live)
+            return .close
         }
         if outcome == .close {
             host.setMode(.live)
@@ -266,7 +270,7 @@ extension AppEnvironment {
         case .openSettings: host.openSettings()
         case .identifyScreens: outputs.identifyScreens()
         // Mỗi cảnh một dòng, đích `.look(id:)`; không có dòng nào mang đích `.command(.setLook)`.
-        case .setLook: break
+        case .setLook, .newPlanFromTemplate: break
         case .toggleZoomSource: Task { await toggleZoomSource() }
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.
         case .setCountdown: Task { @MainActor [weak self] in self?.askCountdown() }
