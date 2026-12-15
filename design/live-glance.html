@@ -6,7 +6,7 @@
 <title>Lớp đang lên màn, Bảng bấm nhanh, Thư viện, nút Live · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["a", "A · Hàng có hình"], ["a-off", "A · Live tắt"], ["a-paused", "A · Clip tạm dừng"], ["b", "B · Ô bàn trộn"], ["mono", "A · Không màu lớp"], ["media-lon", "Thẻ Media phóng to"], ["pl-20", "20 danh sách: bảng chọn"], ["pl-cot", "20 danh sách: ghim thành cột"], ["search", "Tìm mọi thứ"]];</script>
+<script>window.MOCK_STATES = [["a", "A · Hàng có hình"], ["a-off", "A · Live tắt"], ["a-paused", "A · Clip tạm dừng"], ["b", "B · Ô bàn trộn"], ["mono", "A · Không màu lớp"], ["media-lon", "Thẻ Media phóng to"], ["chu", "Lưới trang: chỉ chữ"], ["pl-20", "20 danh sách: bảng chọn"], ["pl-cot", "20 danh sách: ghim thành cột"], ["search", "Tìm mọi thứ"]];</script>
 <script src="ui.js"></script>
 <style>
 /* T1.25 (Phuoc 2026-12-15): "điều chỉnh lại giao diện ở ô Lớp Đang Lên Màn để nhìn trực quan hơn ... thumbnail [bấm
@@ -177,7 +177,24 @@ html:not([data-state="a-off"]) .when-off, html[data-state="a-off"] .when-on { di
 .sgrid { padding: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-content: start; overflow: hidden; }
 .sgrid .ph { aspect-ratio: 16/9; border-radius: var(--r); box-shadow: 0 0 0 1px var(--line-strong); }
 .sgrid .ph.is-live { box-shadow: 0 0 0 2px var(--accent); }
-.col__h { padding: 10px 14px 0; font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.col__h { display: flex; align-items: center; padding: 8px 14px 0; height: 34px; font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; }
+.vw { margin-left: auto; height: 24px; }
+.vw button { font-size: var(--fs-11); padding: 0 9px; }
+html:not([data-state="chu"]) #mid > :not(.col__h), html:not([data-state="chu"]) #mid .col__h > span:first-child { opacity: .42; }
+html:not([data-state="chu"]) .vw-h, html[data-state="chu"] .vw-c { color: var(--text); background: var(--bg-pressed); box-shadow: inset 0 -2px 0 var(--accent); }
+html:not([data-state="chu"]) .tgrid, html[data-state="chu"] .sgrid { display: none; }
+/* Chỉ chữ: thẻ hiện nguyên văn chữ của trang, cỡ đọc được, không theo bố cục trang */
+.tgrid { padding: 12px 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; align-content: start; overflow: hidden; }
+.tc { display: grid; grid-template-rows: auto 1fr; min-height: 104px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-panel); overflow: hidden; }
+.tc__h { display: flex; align-items: center; gap: 7px; height: 24px; padding: 0 9px; font-size: var(--fs-11); color: var(--text-3); border-bottom: 1px solid var(--line); }
+.tc__h b { font: var(--fw-medium) var(--fs-11) var(--font-num); color: var(--text-2); }
+.tc__h i { width: 7px; height: 7px; border-radius: 2px; background: var(--sc); }
+.tc__h span:last-child { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; }
+.tc__b { padding: 8px 10px 10px; font-size: var(--fs-15); line-height: 1.42; color: var(--text); white-space: pre-line; }
+.tc__b em { font-style: normal; color: var(--text-3); font-size: var(--fs-125); }
+.tc.is-live { border: 2px solid var(--accent); background: var(--accent-soft); }
+.tc.is-live .tc__h { color: var(--accent); border-bottom-color: var(--accent-line); }
+.tc.is-next { border-color: var(--accent); }
 
 /* ---------- 3a. Thư viện (cột trái dưới): tab có biểu tượng và số, dòng 30 px ---------- */
 .lib { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -372,9 +389,12 @@ html:not([data-state="search"]) .only-search, html[data-state="search"] .not-sea
       </div>
     </div>
 
-    <div class="col col--mid dim">
-      <div class="col__h">Thi Thiên 23 · 6 trang</div>
+    <div class="col col--mid" id="mid">
+      <div class="col__h"><span>Thi Thiên 23 · 6 trang</span>
+        <span class="seg vw" title="Cách xem lưới trang: Hình (như trên LED) hoặc Chỉ chữ (⌘T)"><button class="vw-h">Hình</button><button class="vw-c">Chỉ chữ</button></span>
+      </div>
       <div class="sgrid" id="sgrid"></div>
+      <div class="tgrid" id="tgrid"></div>
     </div>
 
     <div class="col" id="media">
@@ -444,15 +464,13 @@ html:not([data-state="search"]) .only-search, html[data-state="search"] .not-sea
       <span><span class="lr__t">${r.t}${r.seek ? '<span class="jkl">J K L</span>' : ""}</span><span class="lr__w">${r.on ? r.w : (r.l === "audio" ? "Không phát" : "Trống")}</span></span>
       <span class="lr__r">${r.tm ? `<span class="lr__tm">${r.tm}<small>${r.sub}</small></span><button class="ib2" title="${paused ? "Phát tiếp" : "Tạm dừng"}">${paused ? G.play : G.pause}</button><button class="ib2" title="Phát lại từ đầu">${G.restart}</button>` : ""}${r.pin ? `<button class="ib2 is-pin" title="Đang ghim: bấm để nền trở về theo trang (⇧F3)">${G.pin}</button>` : ""}<button class="lr__x" title="Xoá ${r.t} (${r.k})">${G.x}${r.k}</button></span>
       ${r.p ? `<span class="lr__p"><i style="width:${r.p}%"></i></span>` : ""}</div>`;
-    document.getElementById("lyr").innerHTML = L.map(row).join("") + '<div class="sep"></div>' +
-      row({ l: "audio", t: "Âm thanh", k: "F4" });
+    document.getElementById("lyr").innerHTML = row({ l: "audio", t: "Âm thanh", k: "F4" }) + '<div class="sep"></div>' + L.map(row).join("");
 
     const tile = (r) => `<div class="tile ${r.on ? "is-on" : ""}" data-l="${r.l}" title="Bấm ô là xoá ${r.t} (${r.k})">
       <span class="ph" style="display:${r.on ? "block" : "grid"}">${r.on ? ph(r.art, r.inner) : "Trống"}</span>
       ${r.tm ? `<span class="tile__tm">${r.tm}</span><span class="tile__p" style="width:${r.p}%"></span>` : ""}${r.on ? `<span class="tile__n">${r.w}</span>` : ""}
       <span class="tile__b">${ly(r.l)}${r.t}<span class="kbd kbd--bare">${r.k}</span></span></div>`;
-    document.getElementById("tiles").innerHTML = [L[0], L[1], L[2], L[3]].map(tile).join("") +
-      `<div class="tile tile--audio" data-l="audio"><span style="display:flex;gap:6px;align-items:center">${ly("audio")}Âm thanh · Không phát</span><span class="kbd kbd--bare">F4</span></div>`;
+    document.getElementById("tiles").innerHTML = `<div class="tile tile--audio" data-l="audio"><span style="display:flex;gap:6px;align-items:center">${ly("audio")}Âm thanh · Không phát</span><span class="kbd kbd--bare">F4</span></div>` + [L[0], L[1], L[2], L[3]].map(tile).join("");
   }
 
   /* 2. Bảng bấm nhanh */
@@ -482,6 +500,9 @@ html:not([data-state="search"]) .only-search, html[data-state="search"] .not-sea
 
   /* Lưới trang (mờ) */
   document.getElementById("sgrid").innerHTML = ["Đức Giê-hô-va là Đấng chăn giữ tôi", "Ngài khiến tôi an nghỉ nơi đồng cỏ xanh tươi", "Dù qua trũng bóng tối tăm", "Chúa dọn bàn cho tôi", "Quả thật phước hạnh", "Tôi sẽ ở trong nhà Đức Giê-hô-va"].map((t, i) => `<span class="ph ${i === 2 ? "is-live" : ""}">${ph("art--slide", t)}</span>`).join("");
+
+  const T = [["Câu 1", "--g-verse", "Đức Giê-hô-va là Đấng chăn giữ tôi\nTôi sẽ chẳng thiếu thốn gì", ""], ["Câu 1", "--g-verse", "Ngài khiến tôi an nghỉ nơi đồng cỏ xanh tươi\nDẫn tôi đến mé nước bình tịnh", ""], ["Điệp khúc", "--g-chorus", "Dù qua trũng bóng tối tăm\nTôi chẳng sợ điều chi", "live"], ["Câu 2", "--g-verse", "Chúa dọn bàn cho tôi\nTrước mặt kẻ thù nghịch tôi", "next"], ["Điệp khúc", "--g-chorus", "Quả thật phước hạnh và sự thương xót\nSẽ theo tôi trọn đời", ""], ["Kết", "--g-ending", "Tôi sẽ ở trong nhà Đức Giê-hô-va\nCho đến lâu dài", ""], ["Trang ảnh", "--line-strong", "<em>Trang không có chữ: ảnh Thông báo tuần này</em>", ""]];
+  document.getElementById("tgrid").innerHTML = T.map(([sec, c, t, f], i) => `<div class="tc ${f === "live" ? "is-live" : f === "next" ? "is-next" : ""}" style="--sc:var(${c})"><div class="tc__h"><b>${String(i + 1).padStart(2, "0")}</b><i></i>${sec}<span>${f === "live" ? "Đang lên màn" : f === "next" ? 'Kế tiếp <span class="kbd">→</span>' : ""}</span></div><div class="tc__b">${t}</div></div>`).join("");
 
   /* 3b. Khung Media */
   const M = [["art--warm", "Mùa Vọng 2026.mp4", "4:10", "film", "live"], ["art--field", "THE ZOO.mp4", "1:58", "film"], ["art--count", "Đếm ngược 2 phút", "2:00", "film", "", "2:00"], ["art--note", "Thông báo tuần này", "", "photo", "", "Thông báo"], ["art--sea", "Phim Giáng Sinh đầy đủ.mov", "12:40", "film"], ["art--night", "Trại hè thiếu nhi 2026", "2:00", "film", "missing"], ["", "Chào mừng tân tín hữu.mp4", "0:45", "film"], ["art--warm", "Giới thiệu ban hát.mp4", "3:05", "film"]];
