@@ -163,15 +163,37 @@ html[data-state="a-off"] .out__meta .lamp { background: none; box-shadow: inset 
 html:not([data-state="a-off"]) .when-off, html[data-state="a-off"] .when-on { display: none; }
 
 /* ---------- Thân: ba cột ---------- */
-.body { display: grid; grid-template-columns: 292px minmax(0, 1fr) minmax(0, 53%); min-height: 0; }
+.body { display: grid; grid-template-columns: 348px minmax(0, 1fr) minmax(0, 52%); min-height: 0; }
 .col { min-height: 0; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
 .col:last-child { border-right: 0; }
 .col--left { background: var(--bg-panel); }
 .col--mid { background: var(--bg-stage); }
-.plan { flex: none; padding: 10px 12px 12px; border-bottom: 1px solid var(--line); }
-.plan__i { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: var(--r); font-size: var(--fs-125); color: var(--text-2); white-space: nowrap; overflow: hidden; }
-.plan__i span { font: var(--fs-11) var(--font-num); color: var(--text-3); }
-.plan__i.is-live { background: var(--accent-soft); color: var(--text); font-weight: var(--fw-semibold); }
+.plan { flex: 1.6; min-height: 0; display: flex; flex-direction: column; padding: 10px 10px 8px; border-bottom: 1px solid var(--line); overflow: hidden; }
+.plan .blk__h { padding: 0 4px; }
+.pstat { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px; padding: 0 4px 8px; }
+.pstat b { display: block; font: var(--fw-medium) var(--fs-15)/1.1 var(--font-num); color: var(--text); white-space: nowrap; }
+.pstat span { font-size: 10.5px; color: var(--text-3); white-space: nowrap; }
+.pstat .is-late b, .pstat .is-late span { color: var(--late); }
+.ptl { position: relative; display: flex; gap: 2px; height: 14px; margin: 0 4px 10px; }
+.ptl i { height: 100%; border-radius: 2px; background: var(--bg-pressed); }
+.ptl i.is-done { background: var(--text-3); opacity: .55; }
+.ptl i.is-live { background: linear-gradient(90deg, var(--accent) var(--p), var(--accent-soft) var(--p)); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.ptl u { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: #fff; }
+.pl { flex: 1; min-height: 0; overflow: hidden; display: grid; gap: 1px; align-content: start; }
+.pi { position: relative; display: grid; grid-template-columns: 38px 16px minmax(0, 1fr) auto; align-items: center; gap: 7px; height: 30px; padding: 0 8px 0 6px; border-radius: var(--r); font-size: var(--fs-125); color: var(--text); }
+.pi__t { font: var(--fs-11) var(--font-num); color: var(--text-3); }
+.pi svg.g { width: 14px; height: 14px; color: var(--text-3); }
+.pi__d { font: var(--fs-11) var(--font-num); color: var(--text-3); white-space: nowrap; }
+.pi.is-done { color: var(--text-3); }
+.pi.is-done .pi__d { color: var(--text-disabled); }
+.pi.is-live { height: 52px; background: var(--accent-soft); align-content: center; row-gap: 5px; font-weight: var(--fw-semibold); }
+.pi.is-live .pi__t, .pi.is-live svg.g { color: var(--accent); }
+.pi.is-live .pi__d { font-size: var(--fs-13); font-weight: var(--fw-medium); color: var(--text); }
+.pi__bar { grid-column: 3 / -1; height: 3px; border-radius: 2px; background: rgb(255 255 255 / .1); }
+.pi__bar b { display: block; height: 100%; width: 58%; border-radius: 2px; background: var(--accent); }
+.pi.is-next .pi__d { color: var(--text-2); }
+.pi__tag { margin-left: 6px; font-size: 10.5px; font-weight: 400; color: var(--text-3); }
+.pi.is-late .pi__t { color: var(--late); }
 .sgrid { padding: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-content: start; overflow: hidden; }
 .sgrid .ph { aspect-ratio: 16/9; border-radius: var(--r); box-shadow: 0 0 0 1px var(--line-strong); }
 .sgrid .ph.is-live { box-shadow: 0 0 0 2px var(--accent); }
@@ -297,12 +319,13 @@ html:not([data-state="search"]) .only-search, html[data-state="search"] .not-sea
   .band { grid-template-columns: minmax(0, 1fr) 340px 420px; }
   .band .blk--zoom, .band .blk--stage { display: none; }
   .tabs3 { display: flex; gap: 12px; margin-left: 10px; font-weight: 400; color: var(--text-3); }
-  .body { grid-template-columns: 272px minmax(0, 1fr) minmax(0, 52%); }
+  .body { grid-template-columns: 312px minmax(0, 1fr) minmax(0, 50%); }
   .sgrid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 }
 @media (max-width: 1399px) {
   .band { grid-template-columns: minmax(0, 1fr) 322px 372px; }
-  .body { grid-template-columns: 248px minmax(0, 1fr) minmax(0, 52%); }
+  .body { grid-template-columns: 280px minmax(0, 1fr) minmax(0, 49%); }
+  .pstat div:nth-child(2) { display: none; }
   .out__bar .btn .kbd, .live .kbd, .jkl { display: none; }
   .mtab { padding: 0 7px; gap: 5px; }
   .mfind { width: 150px; }
@@ -359,12 +382,17 @@ html:not([data-state="search"]) .only-search, html[data-state="search"] .not-sea
 
   <div class="body">
     <div class="col col--left">
-      <div class="plan dim">
-        <div class="blk__h">Chương trình<small>Chúa Nhật 20/12</small></div>
-        <div class="plan__i"><span>08:30</span>Chào mừng</div>
-        <div class="plan__i is-live"><span>08:35</span>Thi Thiên 23</div>
-        <div class="plan__i"><span>08:42</span>Thông báo</div>
-        <div class="plan__i"><span>08:50</span>Giảng luận</div>
+      <!-- 5. Chương trình: to hơn, có timeline tổng quan -->
+      <div class="plan" id="plan">
+        <div class="blk__h">Chương trình<small>Chúa Nhật 20/12 · 08:30 đến 10:00</small></div>
+        <div class="pstat">
+          <div><b>3 / 9</b><span>mục</span></div>
+          <div><b>0:21</b><span>đã chạy</span></div>
+          <div><b>1:11</b><span>còn lại</span></div>
+          <div class="is-late"><b>+2 phút</b><span>trễ · xong 10:02</span></div>
+        </div>
+        <div class="ptl" id="ptl" title="Timeline buổi nhóm: mỗi đoạn là một mục, rộng theo thời lượng. Bấm một đoạn để chọn mục đó"></div>
+        <div class="pl" id="pl"></div>
       </div>
       <!-- 3a. Thư viện -->
       <div class="lib" id="lib">
@@ -484,6 +512,12 @@ html:not([data-state="search"]) .only-search, html[data-state="search"] .not-sea
     host.innerHTML = items.map((q, i) => i > 8 ? `<div class="q is-empty" title="Ô 10: chưa có phím"><span class="ph" style="display:grid">${G.plus}</span><div class="q__n"><span>Ô 10 · chưa có phím</span></div></div>` : !q ? `<div class="q is-empty" title="Ô trống: kéo media, trang, bài hát vào để ghim"><span class="ph" style="display:grid">⌃${i + 1}</span><div class="q__n"><span>Trống</span></div></div>` :
       `<div class="q ${q.live ? "is-live" : ""}" title="${q.n} · ⌃${i + 1}"><span class="ph" style="display:block">${ph(q.art, q.inner)}<span class="q__k">⌃${i + 1}</span>${large ? `<span class="q__l">${ly(q.l)}</span>` : ""}${q.d ? `<span class="q__d">${q.d}</span>` : ""}${q.p ? `<span class="q__p" style="width:${q.p}%"></span>` : ""}</span><div class="q__n">${large ? "" : ly(q.l)}<span>${q.n}</span></div></div>`).join("");
   }
+
+  /* 5. Chương trình */
+  const IC = { song: '<svg class="g"><use href="#i-song"/></svg>', book: '<svg class="g"><use href="#i-book"/></svg>', film: '<svg class="g"><use href="#i-film"/></svg>', photo: '<svg class="g"><use href="#i-photo"/></svg>', mic: '<svg class="g" viewBox="0 0 16 16"><rect x="6" y="2" width="4" height="7.5" rx="2"/><path d="M3.8 8a4.2 4.2 0 0 0 8.4 0M8 12.2V14"/></svg>' };
+  const P = [["08:30", "film", "Vòng trước giờ nhóm", 5, "done"], ["08:35", "song", "Thánh Chúa Siêu Việt", 6, "done"], ["08:41", "book", "Thi Thiên 23", 10, "live"], ["08:51", "photo", "Thông báo", 5, "next"], ["08:56", "song", "Chúa Vẫn Luôn Thành Tín", 6], ["09:02", "song", "Đêm Yên Lặng", 5], ["09:07", "mic", "Giảng luận · Lu-ca 2", 40], ["09:47", "song", "Phước Cho Nhân Loại", 6], ["09:53", "film", "Chúc phước · nhạc kết", 7]];
+  document.getElementById("pl").innerHTML = P.map(([t, ic, n, d, f]) => `<div class="pi ${f ? "is-" + f : ""}" title="${n}"><span class="pi__t">${t}</span>${IC[ic]}<span class="lrow__t">${n}${f === "next" ? '<span class="pi__tag">kế tiếp</span>' : ""}</span><span class="pi__d">${f === "live" ? "còn 4:12" : f === "done" ? "xong" : d + " phút"}</span>${f === "live" ? '<span class="pi__bar"><b></b></span>' : ""}</div>`).join("");
+  document.getElementById("ptl").innerHTML = P.map(([, , n, d, f]) => `<i class="${f === "done" ? "is-done" : f === "live" ? "is-live" : ""}" style="flex:${d};--p:58%" title="${n} · ${d} phút"></i>`).join("") + '<u style="left:18.6%"></u>';
 
   /* 3a. Thư viện */
   const S = [["001", "Cúi Xin Vua Thánh Ngự Lai", "TC"], ["012", "Thánh Chúa Siêu Việt", "TC", "plan"], ["023", "Chúa Là Đấng Chăn Giữ Tôi", "TC", "sel"], ["045", "Ngợi Khen Chúa", "TC"], ["101", "Đêm Yên Lặng", "TC", "plan"], ["102", "Phước Cho Nhân Loại", "TC"], ["", "Ân Điển Diệu Kỳ", "TV"], ["", "Chúa Vẫn Luôn Thành Tín", "TV", "plan"], ["", "Hãy Đến Tôn Vinh", "TV"], ["", "Mười Nghìn Lý Do", "TV"], ["", "Nguyện Chúa Dẫn Lối", "TV"], ["", "Tôn Cao Danh Chúa", "TV"], ["", "Vững Tin Nơi Ngài", "TV"]];
