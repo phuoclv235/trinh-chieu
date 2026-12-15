@@ -29,6 +29,13 @@
 - [ ] Có test tệp hỏng hoặc thiếu (nếu task đọc tệp hoặc nguồn ngoài)
 - [ ] Thiết bị cắm lại thì chạy tiếp (nếu task đụng thiết bị)
 
+## Bản đồ mã
+
+<!-- docs/ban-do-ma.md mục 5. CI tự kiểm tên tệp, đường dẫn và kiểu chính; hai ô sau CI không kiểm được. -->
+
+- [ ] Đã đọc lại mô tả tự sinh của tệp mới, mục "Việc" và "Kiểu chính" của module có thay đổi
+- [ ] Sửa lỗi có triệu chứng mới: đã thêm dòng vào `docs/ban-do-ma.md` mục 1 (hoặc ghi "không áp dụng")
+
 ## Danh sách thử tay trên Mac
 
 <!-- 5 đến 10 bước nếu đụng macOS; ghi "Không đụng macOS" nếu không. -->

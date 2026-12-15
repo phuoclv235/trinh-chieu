@@ -1,0 +1,180 @@
+# Bản đồ mã
+
+Đọc tệp này **trước khi mở mã**. Khi có lỗi hay việc mới: tra mục 1 theo triệu chứng, mở `CLAUDE.md` của module ở mục 2, rồi chỉ mở 2 đến 3 tệp được chỉ. Bảng "Tệp" trong `CLAUDE.md` của mỗi module liệt kê mọi tệp kèm các kiểu khai báo trong đó, nên tìm "kiểu X nằm đâu" bằng `grep -rn '`X`' --include=CLAUDE.md App Packages Extensions Tools` thay vì đọc mã.
+
+Bản đồ được CI giữ đúng (mục 5): thêm, xoá, đổi tên tệp hay kiểu chính mà không sửa bản đồ thì CI đỏ.
+
+## 1. Tra theo triệu chứng
+
+Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và tệp chẩn đoán (mục 4).
+
+| Triệu chứng | Mở trước | Nhật ký |
+| --- | --- | --- |
+| App đứng, quay cầu vồng, "Không phản hồi" | `treo-*.txt` và `incidents.jsonl` (mục 4) trước, rồi `App/TrinhChieu/Diagnostics/HangSampler.swift`, `App/TrinhChieu/Diagnostics/AppDiagnostics.swift` | `diag` |
+| App sập, mở lại hỏi khôi phục | `Packages/TrinhChieuCore/Sources/LibraryStore/ShowJournal.swift`, `App/TrinhChieu/Status/RecoveryBanner.swift` | `diag`, `lib` |
+| Bấm trang mà đầu ra không đổi hoặc chậm | `Packages/TrinhChieuCore/Sources/CoreModel/Show/ShowController.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/SceneResolver.swift`, `App/TrinhChieu/Environment/CoreBridges.swift` (`AppSceneSink`), `Packages/TrinhChieuMedia/Sources/RenderEngine/SceneMailbox.swift` | `show`, `render` |
+| Phím tắt khi chiếu không ăn, ăn nhầm | `App/TrinhChieu/Live/LiveKeyMonitor.swift`, `App/TrinhChieu/Live/LiveCommands.swift` | `live` |
+| Khung hình rớt, giật, đèn khung đỏ | `Packages/TrinhChieuMedia/Sources/RenderEngine/RenderLoop.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/FramePacer.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/RenderStallMonitor.swift`, `App/TrinhChieu/Status/FrameHealth.swift` | `render` |
+| Chữ sai cỡ, sai font, tràn, mất dấu | `Packages/TrinhChieuMedia/Sources/RenderEngine/TextRenderer.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/TextRasterizer.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Render/RenderItemTransform.swift` | `render` |
+| Clip, video nền không lên hình, "không giải mã được" | `Packages/TrinhChieuMedia/Sources/RenderEngine/VideoPlayerPool.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/VideoSource.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/SourceHealth.swift`; loa vắng làm hỏng clip: test `AbsentAudioDevicePoolTests` | `media` |
+| Clip giật, đứng hình khi bấm Gửi đi hay mở xem trước | `Packages/TrinhChieuMedia/Sources/RenderEngine/VideoFrames.swift`, `App/TrinhChieu/Views/OutputPreview.swift` | `media`, `render` |
+| Clip hết rồi làm gì (dừng, lặp, sang mục) | `Packages/TrinhChieuCore/Sources/CoreModel/Document/EndAction.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/SceneResolver+EndAction.swift` | `show`, `media` |
+| Khung Media: ngăn Nền, Clip, Lớp phủ, danh sách phát, ảnh thu nhỏ | `App/TrinhChieu/Live/MediaPanel.swift`, `App/TrinhChieu/Live/MediaPanelModel.swift`, `App/TrinhChieu/Live/MediaRoleCommands.swift`, `App/TrinhChieu/Live/MediaThumbnails.swift` | `media` |
+| Không có tiếng clip, tiếng nền, sai loa | `App/TrinhChieu/Live/AudioLayerPlayer.swift`, `App/TrinhChieu/Environment/AudioDevices.swift`, `App/TrinhChieu/Environment/DeviceWatcher.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Render/VideoAudioFade.swift` | `audio` |
+| Wing (bàn trộn USB) mất kết nối, cắm lại không nhận | `App/TrinhChieu/Environment/DeviceWatcher.swift` (`AudioOutputGuard`), `Packages/TrinhChieuCore/Sources/CoreModel/Diagnostics/DeviceIncidentTracker.swift`; xem thêm `/usr/bin/log` của `coreaudiod` | `audio` |
+| Thu sai kênh của Wing (chỉ được kênh 1) | `App/TrinhChieu/Environment/InputNodeFormat.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/Audio/AudioFormatConverter.swift` | `audio`, `caption` |
+| LED, màn nhắc không lên, lên sai màn, cắm lại không về | `App/TrinhChieu/Outputs/OutputPlanner.swift`, `App/TrinhChieu/Outputs/OutputRouter.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/OutputWindow.swift` | `output` |
+| Bố cục LED (Cảnh đầu ra) sai vùng, sai lớp, phần khuất dưới LED | `Packages/TrinhChieuCore/Sources/CoreModel/Document/OutputLook.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/ViewingArea.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/SceneResolver+Layers.swift`, `App/TrinhChieu/Outputs/OutputLookEditorWindow.swift` | `show`, `output` |
+| Màn nhắc thiếu lớp phủ, đồng hồ, lời nhắn | `Packages/TrinhChieuCore/Sources/CoreModel/Show/SceneResolver+Layers.swift`, `App/TrinhChieu/Live/StageCommands.swift`, `App/TrinhChieu/Settings/OutputLookQuickEditor.swift` | `show` |
+| Bản xem trước khác đầu ra thật | `App/TrinhChieu/Views/OutputPreview.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/RenderEngine.swift` (`overlayHosts(for:)`) | `render` |
+| Cửa sổ phát (gửi Zoom bằng chia sẻ cửa sổ) đen, chậm | `Packages/TrinhChieuMedia/Sources/RenderEngine/BroadcastWindow.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Render/BroadcastPacing.swift`, `App/TrinhChieu/Outputs/BroadcastStatus.swift` | `output` |
+| Camera ảo không hiện trong Zoom, hiện "chưa phát hình" | `App/TrinhChieu/Outputs/VirtualCameraController.swift`, `App/TrinhChieu/Outputs/VirtualCameraSink.swift`, `Extensions/VirtualCamera/CameraProvider.swift` | `output`; tiện ích: `app.trinhchieu.TrinhChieu.Camera` |
+| Cầu nối Zoom không mở, "Cầu nối cần cập nhật", thiếu thành phần | `App/TrinhChieu/Zoom/ZoomBridgeClient.swift`, `App/TrinhChieu/Zoom/ZoomBridgeKitInstaller.swift`, `Extensions/ZoomBridge/Shared/KitLoader.swift`, `Extensions/ZoomBridge/Shared/ZoomBridgeKitVersion.swift` | `zoom`; Kit: `app.trinhchieu.ZoomBridgeHost` |
+| Không vào được phòng Zoom, đăng nhập, ZAK | `App/TrinhChieu/Zoom/ZoomMeetingController.swift`, `App/TrinhChieu/Zoom/ZoomAccount.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Zoom/ZoomOAuth.swift`, `App/TrinhChieu/Zoom/ZoomJWT.swift` | `zoom` |
+| Sân khấu Zoom thiếu hình người dự, sai thứ tự | `Packages/TrinhChieuCore/Sources/CoreModel/Zoom/ZoomSubscriptionPlanner.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Zoom/ZoomStreamBudget.swift`, `App/TrinhChieu/Zoom/ZoomFeedHub.swift`, `Extensions/ZoomBridge/Kit/ZBStream.m` | `zoom` |
+| Sân khấu Zoom sai bố cục, thiếu tên, chuyển cảnh lạ | `Packages/TrinhChieuCore/Sources/CoreModel/Stage/StageLayoutSolver.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Stage/StageTransition.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/StageRenderer.swift`, `App/TrinhChieu/Live/StageBoard.swift` | `zoom`, `render` |
+| Hình gửi lên Zoom (Gửi đi) sai, tiếng gửi Zoom | `App/TrinhChieu/Zoom/ZoomSendController.swift`, `App/TrinhChieu/Zoom/ZoomAudioCapture.swift` | `zoom` |
+| Tiếng Zoom ra hội trường | `App/TrinhChieu/Zoom/ZoomAudioOutput.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Stage/StageAudioPolicy.swift` | `zoom`, `audio` |
+| Nguồn bắt cửa sổ (cửa sổ Zoom, trình duyệt) mất hình | `App/TrinhChieu/Inputs/CaptureSourcesController.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Input/WindowMatcher.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/WindowCaptureSource.swift` | `input` |
+| Phiên dịch không ra chữ, mất chữ, chậm | `App/TrinhChieu/Interpretation/InterpretationController.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/CaptionSession.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/Audio/GeminiLiveTranscriber.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/ClaudeTranslator.swift`; bản chép lời: `TranscriptLog` | `caption` |
+| Bản dịch sai thuật ngữ, sai giọng Tin Lành | `Packages/TrinhChieuCore/Sources/LiveCaption/TranslationPrompt.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/Glossary.swift` | `caption` |
+| Phụ đề trên LED sai vị trí, hiệu ứng, chồng chữ | `App/TrinhChieu/Interpretation/CaptionOverlay.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/CaptionComposer.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/Captions.swift` | `caption` |
+| Phụ đề Zoom, trang phụ đề điện thoại | `Packages/TrinhChieuCore/Sources/LiveCaption/ZoomCaptionSender.swift`, `Packages/TrinhChieuCore/Sources/CaptionWeb/CaptionBroadcastHub.swift` | `caption` |
+| Gợi ý câu Kinh Thánh khi giảng | `Packages/TrinhChieuCore/Sources/LiveCaption/Suggestion/ScriptureSuggester.swift`, `App/TrinhChieu/Interpretation/ScriptureSuggestionCoordinator.swift` | `caption` |
+| Tìm Kinh Thánh sai câu, sai sách, chia trang | `Packages/TrinhChieuCore/Sources/Scripture/ReferenceParser.swift`, `Packages/TrinhChieuCore/Sources/Scripture/ScriptureSlideBuilder.swift`, `App/TrinhChieu/Live/ScripturePanel.swift` | `scripture` |
+| Thư viện không mở, mất bài, xung đột tệp | `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryLoader.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryStore+Watching.swift`, `App/TrinhChieu/Environment/FSEventsWatcher.swift` | `lib` |
+| Tìm kiếm không ra | `Packages/TrinhChieuCore/Sources/LibraryIndex/LibraryIndex.swift`, `Packages/TrinhChieuCore/Sources/VietText/VietText.swift` | `lib` |
+| Tệp cũ mở lỗi sau khi nâng cấp | `Packages/TrinhChieuCore/Sources/CoreModel/Document/Migration.swift`, `docs/dinh-dang-tep.md` | `doc` |
+| Sửa bài đang chiếu, bản nháp, Khoá khi đang nhóm | `Packages/TrinhChieuCore/Sources/CoreModel/Editing/DraftPolicy.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/DraftStore.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Editing/EditGuard.swift` | `editor`, `lib` |
+| Trình soạn: khung vẽ, hút, đoạn, thứ tự hát | `App/TrinhChieu/Editor/CanvasView.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Editing/CanvasEditing.swift`, `App/TrinhChieu/Editor/SectionList.swift`, `App/TrinhChieu/Editor/ArrangementBar.swift` | `editor` |
+| Hành động theo trang, Thao tác nhanh | `Packages/TrinhChieuCore/Sources/CoreModel/Document/SlideAction.swift`, `App/TrinhChieu/Editor/SlideActionsInspector.swift`, `App/TrinhChieu/Live/MacroCommands.swift` | `show`, `editor` |
+| Chương trình buổi nhóm, giờ dự kiến, chương trình mẫu | `Packages/TrinhChieuCore/Sources/CoreModel/Document/ServicePlan.swift`, `App/TrinhChieu/Live/PlanPanel.swift`, `App/TrinhChieu/Live/PlanSchedule.swift` | `live` |
+| Đồng hồ, đếm ngược, thẻ chữ động | `Packages/TrinhChieuCore/Sources/CoreModel/Show/ShowTimers.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/DynamicText.swift`, `App/TrinhChieu/Live/TimersPanel.swift` | `show` |
+| Nhập lời bài hát, PDF, ảnh | `Packages/TrinhChieuCore/Sources/Importers/PlainLyricsImporter.swift`, `Packages/TrinhChieuMedia/Sources/MediaImport/PDFImporter.swift`, `App/TrinhChieu/Live/MediaLibraryImport.swift` | `import`, `media` |
+| Trợ lý soạn chia trang sai, AI song ngữ | `Packages/TrinhChieuCore/Sources/ComposeAssistant/LyricsComposer.swift`, `Packages/TrinhChieuCore/Sources/ComposeAssistant/BilingualArranger.swift`, `App/TrinhChieu/ComposeAssistant/ComposeAssistantModel.swift` | `compose` |
+| Kiểm tra trước buổi nhóm báo sai | `Packages/TrinhChieuCore/Sources/CoreModel/Preflight/PreflightChecks.swift`, `App/TrinhChieu/Preflight/PreflightController.swift` | `app` |
+| Thanh cảnh báo làm nhảy giao diện, cảnh báo sai | `App/TrinhChieu/Status/WarningCenter.swift`, `App/TrinhChieu/Views/WarningBanner.swift` | `app` |
+| Cài đặt không lưu, xuất nhập `.tccfg` | `App/TrinhChieu/Environment/AppSettings.swift`, `Packages/TrinhChieuCore/Sources/SettingsTransfer/SettingsArchive.swift` | `settings` |
+| Tự cập nhật không chạy, quay về bản trước | `App/TrinhChieu/Updates/AppUpdater.swift`, `App/TrinhChieu/Updates/UpdateGate.swift`, `docs/phat-hanh.md` | `update` |
+
+Không có dòng nào khớp: tìm tên kiểu hay chữ trên giao diện trong các `CLAUDE.md` (mục 2), rồi Graphify (`graphify_find`, `graphify_callers`) nếu repo đã lập chỉ mục. Sửa xong một lỗi mới thì **thêm dòng vào bảng này** trong cùng PR.
+
+## 2. Module
+
+Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, test, mã nhật ký, bảng mọi tệp. Claude Code tự nạp tệp này khi mở mã trong thư mục.
+
+| Module | Việc | Nhật ký |
+| --- | --- | --- |
+| `Packages/TrinhChieuCore/Sources/CoreModel/` | Mô hình, lệnh, trạng thái, giải cảnh, Sân khấu và Zoom thuần, chẩn đoán thuần | `show`, `doc`, `diag` |
+| `Packages/TrinhChieuCore/Sources/LibraryStore/` | Đọc ghi thư viện, bản nháp, sổ khôi phục, nhật ký sự cố | `lib` |
+| `Packages/TrinhChieuCore/Sources/LibraryIndex/` | Tìm kiếm FTS5 | `lib` |
+| `Packages/TrinhChieuCore/Sources/Scripture/` | Kinh Thánh | `scripture` |
+| `Packages/TrinhChieuCore/Sources/Importers/` | Nhập lời bài hát, bản dịch Kinh Thánh | `import` |
+| `Packages/TrinhChieuCore/Sources/LiveCaption/` | Phiên dịch, phụ đề, gợi ý câu | `caption` |
+| `Packages/TrinhChieuCore/Sources/CaptionWeb/` | Trang phụ đề điện thoại | `caption` |
+| `Packages/TrinhChieuCore/Sources/ComposeAssistant/` | Trợ lý soạn | `compose` |
+| `Packages/TrinhChieuCore/Sources/SettingsTransfer/` | Xuất nhập cấu hình | `settings` |
+| `Packages/TrinhChieuCore/Sources/VietText/` | Chữ tiếng Việt | |
+| `Packages/TrinhChieuCore/Sources/CorruptCorpus/` | Tệp hỏng cho test | |
+| `Packages/TrinhChieuCore/Sources/CaptionReplay/` | Công cụ `caption-replay` | |
+| `Packages/TrinhChieuCore/Sources/ComposeDraft/` | Công cụ `compose-draft` | |
+| `Packages/TrinhChieuCore/Sources/TranslateProbe/` | Công cụ `translate-probe` | |
+| `Packages/TrinhChieuMedia/Sources/RenderEngine/` | Dựng hình Metal, video, chữ, đầu ra, bắt màn | `render`, `media`, `input` |
+| `Packages/TrinhChieuMedia/Sources/MediaImport/` | Nhập PDF, ảnh, đọc video | `media` |
+| `Packages/TrinhChieuMedia/Sources/ProbeApp/` | Bản thử Metal | |
+| `Packages/TrinhChieuMedia/Sources/SpeechProbe/` | Công cụ đo giọng nói | |
+| `Packages/TrinhChieuMedia/Sources/SpeechProbeKit/` | Phần thuần của công cụ đo giọng nói | |
+| `App/TrinhChieu/` | Gốc ứng dụng | `app` |
+| `App/TrinhChieu/Environment/` | Khởi tạo, cầu nối lõi, thiết bị âm thanh | `app`, `audio` |
+| `App/TrinhChieu/Live/` | Chế độ Trực tiếp | `live`, `media`, `audio` |
+| `App/TrinhChieu/Editor/` | Chế độ Soạn thảo | `editor` |
+| `App/TrinhChieu/Outputs/` | Đầu ra, Cảnh đầu ra, camera ảo | `output` |
+| `App/TrinhChieu/Zoom/` | Cầu nối Zoom phía ứng dụng | `zoom` |
+| `App/TrinhChieu/Inputs/` | Nguồn bắt cửa sổ | `input` |
+| `App/TrinhChieu/Interpretation/` | Phiên dịch phía ứng dụng | `caption` |
+| `App/TrinhChieu/Diagnostics/` | Canh treo, sự cố | `diag` |
+| `App/TrinhChieu/Status/` | Chỉ báo khung, cảnh báo | `app` |
+| `App/TrinhChieu/Views/` | Cửa sổ chính, xem trước | `app` |
+| `App/TrinhChieu/Settings/` | Cài đặt | `settings` |
+| `App/TrinhChieu/Preflight/` | Kiểm tra trước buổi nhóm | `app` |
+| `App/TrinhChieu/Palette/` | Bảng lệnh ⌘K | `app` |
+| `App/TrinhChieu/ComposeAssistant/` | Cửa sổ Trợ lý soạn | `compose` |
+| `App/TrinhChieu/Updates/` | Tự cập nhật | `update` |
+| `App/TrinhChieu/Design/` | Màu, chữ, thành phần chung | |
+| `Extensions/VirtualCamera/` | Tiện ích camera ảo | riêng |
+| `Extensions/ZoomBridge/` | Cầu nối Zoom (XPC và Kit) | riêng |
+| `Tools/zoom-probe/` | Công cụ đo luồng Zoom | |
+
+Phụ thuộc giữa target và thư mục con của `App/TrinhChieu`: `docs/kien-truc.md` mục 3.
+
+## 3. Mã module trong nhật ký hệ thống
+
+Mỗi dòng nhật ký mang mã module ở đầu mục (category), dạng `<mã>.<Tên>`, ví dụ `zoom.ZoomFeed`, `media.VideoPlayerPool`. Mọi dòng của ứng dụng dùng subsystem `app.trinhchieu`. Hai tiến trình riêng giữ subsystem của mình: Kit Cầu nối `app.trinhchieu.ZoomBridgeHost`, tiện ích camera ảo `app.trinhchieu.TrinhChieu.Camera`.
+
+| Mã | Phạm vi | Module chính |
+| --- | --- | --- |
+| `app` | Khởi động, cửa sổ, cảnh báo, kiểm tra trước buổi nhóm | `App/TrinhChieu/`, `Views`, `Status`, `Preflight`, `Palette`, `Environment` |
+| `show` | Lệnh trình chiếu, trạng thái, giải cảnh, hành động theo trang | `CoreModel/Show`, `CoreModel/Document/SlideAction.swift` |
+| `doc` | Định dạng tệp, migration | `CoreModel/Document` |
+| `lib` | Thư viện, chỉ mục, bản nháp, sổ khôi phục | `LibraryStore`, `LibraryIndex` |
+| `scripture` | Kinh Thánh | `Scripture` |
+| `import` | Nhập lời bài hát, Kinh Thánh | `Importers` |
+| `media` | Video, ảnh, khung Media, nhập media | `RenderEngine` (video), `MediaImport`, `Live` (khung Media) |
+| `audio` | Thiết bị âm thanh, lớp Âm thanh, Wing | `Environment`, `Live/AudioLayerPlayer.swift` |
+| `render` | Vòng vẽ, chữ, bộ trộn, khung đứng | `RenderEngine` |
+| `output` | Gắn màn, Cảnh đầu ra, Cửa sổ phát, camera ảo | `Outputs` |
+| `input` | Nguồn bắt màn hình, cửa sổ | `Inputs`, `RenderEngine` (bắt màn) |
+| `zoom` | Cầu nối, phòng, luồng hình, Sân khấu, gửi Zoom | `App/TrinhChieu/Zoom`, `CoreModel/Zoom`, `CoreModel/Stage` |
+| `caption` | Phiên dịch, phụ đề, gợi ý câu | `LiveCaption`, `CaptionWeb`, `Interpretation` |
+| `compose` | Trợ lý soạn | `ComposeAssistant` (lõi và ứng dụng) |
+| `editor` | Chế độ Soạn thảo | `Editor` |
+| `live` | Thao tác màn Trực tiếp, chương trình | `Live` |
+| `settings` | Cài đặt, xuất nhập cấu hình | `Settings`, `SettingsTransfer` |
+| `update` | Tự cập nhật | `Updates` |
+| `diag` | Canh treo, sự cố, MetricKit | `Diagnostics`, `CoreModel/Diagnostics` |
+
+Đọc nhật ký trên Mac (qua Remote Control):
+
+```sh
+# Mọi dòng của ứng dụng trong 2 giờ qua
+/usr/bin/log show --last 2h --style compact --predicate 'subsystem BEGINSWITH "app.trinhchieu"'
+# Chỉ một module, chỉ lỗi và cảnh báo
+/usr/bin/log show --last 2h --style compact --predicate 'subsystem BEGINSWITH "app.trinhchieu" AND category BEGINSWITH "zoom." AND messageType >= error'
+# Theo dõi trực tiếp
+/usr/bin/log stream --style compact --predicate 'subsystem BEGINSWITH "app.trinhchieu"'
+```
+
+Dùng `/usr/bin/log`, không gõ `log` trần (zsh có lệnh `log` riêng). Bản phát hành trước khi có mã module ghi subsystem `app.trinhchieu.TrinhChieu`, `app.trinhchieu.RenderEngine` và mục không có tiền tố mã; lọc `subsystem BEGINSWITH "app.trinhchieu"` vẫn bắt được cả hai kiểu.
+
+## 4. Tệp chẩn đoán trên máy
+
+Thư mục `~/Library/Application Support/TrinhChieu/Diagnostics/` (menu Trợ giúp > Mở thư mục chẩn đoán):
+
+| Tệp | Nội dung | Mã nguồn |
+| --- | --- | --- |
+| `incidents.jsonl` (và `.1`, `.2`) | Mỗi sự cố một dòng JSON: loại, thời lượng, việc đang làm (`activity`), module (`module`), 20 lệnh gần nhất (`recentCommands`), chế độ, có đang chiếu không | `Packages/TrinhChieuCore/Sources/LibraryStore/IncidentLog.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Diagnostics/IncidentRecord.swift` |
+| `treo-*.txt` | Stack luồng chính chụp khi app đứng | `App/TrinhChieu/Diagnostics/HangSampler.swift` |
+| Tệp MetricKit | Báo cáo crash, treo của macOS | `App/TrinhChieu/Diagnostics/MetricKitReceiver.swift` |
+
+Thứ tự đọc khi có sự cố: `incidents.jsonl` (biết lúc nào, module nào, lệnh gì vừa bấm), rồi `treo-*.txt` nếu là `stall`, rồi nhật ký hệ thống lọc theo mã module quanh thời điểm đó.
+
+## 5. Giữ bản đồ đúng
+
+**Luật cho mọi PR (CLAUDE.md gốc mục 1):**
+
+1. Thêm, xoá, đổi tên tệp mã: chạy `scripts/ban-do.py --sync`, rồi đọc lại mô tả tự sinh của dòng mới và sửa cho đúng.
+2. Đổi việc của module, thêm kiểu chính hay tệp nguy hiểm: sửa các mục đầu `CLAUDE.md` của module.
+3. Sửa một lỗi có triệu chứng mới: thêm một dòng vào mục 1.
+4. Thêm module mới (thư mục con mới dưới `Packages/*/Sources`, `App/TrinhChieu`): `--sync` tạo `CLAUDE.md` mẫu; điền các mục và thêm module vào mục 2. Thư mục ngoài các gốc đó: sửa `WHOLE_MODULES` trong `scripts/ban-do.py`.
+5. Ghi log mới: dùng mã module ở mục 3, không tạo subsystem mới.
+
+**Phép kiểm `scripts/ban-do.py --check`** chạy trong `scripts/check.sh --quick`, tức CI `core.yml` mỗi lần đẩy. CI đỏ khi:
+
+- một tệp mã không có dòng trong `CLAUDE.md` của module, hoặc dòng trỏ tới tệp đã xoá, đã đổi tên;
+- một module thiếu `CLAUDE.md`, hay chưa có trong mục 2;
+- mô tả tệp trống hoặc còn `TODO`;
+- một tên kiểu ở mục "Kiểu chính" không còn khai báo trong module;
+- một đường dẫn trong dấu `` ` `` ở tệp này, `CLAUDE.md` gốc hay `CLAUDE.md` module không còn tồn tại;
+- một tệp mã nằm ngoài mọi module.
+
+**Rà định kỳ:** phép kiểm chỉ bắt được tên sai, không bắt được mô tả đã lỗi thời về ý nghĩa. Mỗi lần phát hành (Deploy), thread phát hành đọc lại mục 1 và mục "Việc" của các module có tệp đổi nhiều nhất từ bản trước (`git diff --stat <tag trước>..HEAD`), sửa chỗ sai trong một PR tài liệu.

@@ -1,0 +1,77 @@
+# App/Live: chế độ Trực tiếp
+
+Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`. Thêm, xoá, đổi tên tệp thì chạy `scripts/ban-do.py --sync` rồi sửa mô tả.
+
+**Mã nhật ký:** `live` (thao tác), `media` (khung Media, ảnh thu nhỏ), `audio` (lớp Âm thanh).
+
+## Việc
+
+Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi nhóm, thư viện thu gọn, Kinh Thánh, khung Media và dải lớp, lớp Âm thanh, Đồng hồ, Bảng bấm nhanh, Thao tác nhanh, Khoá khi đang nhóm, Bảng Sân khấu Zoom, ô Zoom.
+
+## Kiểu chính
+
+`SlideGrid`, `SlideStage`, `LiveKeyMonitor`, `ServicePlanPanel`, `MediaPanel`, `LayerBar`, `AudioLayerPlayer`, `StageBoard`, `QuickBoardStrip`, `ZoomLiveView`, `TimersPanel`
+
+## Tệp nguy hiểm
+
+`LiveKeyMonitor.swift` (phím khi chiếu), `AudioLayerPlayer.swift` (tiếng ra hội trường).
+
+## Test
+
+`App/TrinhChieuTests/LiveControlTests.swift`, `App/TrinhChieuTests/MediaPanelTests.swift`, `App/TrinhChieuTests/ServicePlanTests.swift`, `App/TrinhChieuTests/AudioLayerPlayerTests.swift`, `App/TrinhChieuTests/StageCommandsTests.swift`, `App/TrinhChieuTests/TimersPanelTests.swift`, `App/TrinhChieuTests/QuickBoardUITests.swift`.
+
+## Tệp
+
+<!-- ban-do:tep -->
+
+| Tệp | Nội dung |
+| --- | --- |
+| `AudioLayerPlayer.swift` | `AudioLayerPlayer`, `Deck`: Bộ phát lớp Âm thanh (T1.18 PR 2): nhận ``AudioLayerState`` từ `ShowController` và phát bằng `AVPlayer`. |
+| `AutoRunControl.swift` | `AppEnvironment` (mở rộng), `AutoRunText`, `AutoRunButton`, `AutoRunPanel`, `AutoRunCommands`: Câu trạng thái của khối Tự chạy, tách riêng để test. |
+| `CaptureSourceViews.swift` | `InputSourcesSection`, `NoteRow`, `CaptureSourceCard`, `Badge`, `AddSourceCard`, `CaptureSourceSheet`: Bộ lọc "Nguồn vào" của khung Media (TZ.4 PR 2b, mẫu `design/input-sources.html`): thẻ Nguồn Zoom, thẻ từng Nguồn bắt hình, ô Thêm nguồn |
+| `ClearFade.swift` | `AppEnvironment` (mở rộng): Mờ dần khi xoá lớp (TD.3 PR 2): phím xoá từng lớp và nút xoá ở dải lớp mờ dần theo Cài đặt |
+| `CompactLibrary.swift` | `LibraryTab`, `LibraryRow`, `CompactLibrary`, `LibraryRows`, `LibraryRowView`, `LibraryTabs`, ...: Thư viện thu gọn ở cột trái dưới (mẫu `design/live.html`, `.lib-body`): tab, ô tìm không dấu, danh sách. |
+| `LayerBar.swift` | `LayerBar`, `LayerItem`, `LayerBarSummary`, `LayerRow`, `ProgressStripe`, `MediaDropModifier`, ...: Ô "Lớp đang lên màn" của dải màn hình (T1.20, thay dải lớp nằm ngang và khối Luồng tín hiệu) |
+| `LiveClock.swift` | `LiveClockBlock`, `ClockRow`, `LiveClock`: Định dạng giờ cho khối đồng hồ. |
+| `LiveCommands.swift` | `AppEnvironment` (mở rộng): Thao tác của chế độ Trực tiếp. |
+| `LiveKeyMonitor.swift` | `LiveKey`, `LiveKeyMap`, `LiveKeyMonitor`, `KeyMonitorView`: Nghe phím cho cả cửa sổ chính khi đang ở chế độ Trực tiếp. |
+| `LockCommands.swift` | `LockFeedback`, `AppEnvironment` (mở rộng): Phản hồi của Khoá khi đang nhóm trên màn điều khiển (TD.2 PR 2, mẫu `design/service-flow.html` phần "Khoá"): lần gần nhất một thao tác bị chặn (nút khoá rung, một dòng giải thích) và các chương trình |
+| `LockStrip.swift` | `LockStrip`, `LockHintLine`, `LockReminderLine`: Dải dưới thanh công cụ của Khoá khi đang nhóm (TD.2 PR 2, mẫu `design/service-flow.html` phần "Khoá"): - dòng giải thích khi một thao tác bị chặn, hiện ``LockFeedback/hintDuration`` giây rồi tự ẩn |
+| `LookStrip.swift` | `LookStrip`, `LookTile`, `LookThumbnailView`: Ô Cảnh ở dải màn hình (T1.20): lưới ba cột, mỗi ô có hình thu nhỏ vẽ từ các vùng của cảnh (``LookThumbnail``), tên một dòng, số phím ở góc. |
+| `MacroCommands.swift` | `MacroManagerRequest`, `AppEnvironment` (mở rộng): Yêu cầu mở hộp Quản lý Thao tác nhanh (TD.4 PR 2b). |
+| `MacroManagerSheet.swift` | `MacroManagerSheet`, `MacroListRow`: Hộp Quản lý Thao tác nhanh (TD.4 PR 2b, mẫu `design/service-flow.html?state=macros`, Phuoc duyệt như mẫu 2026-12-15): danh sách bên trái, tên và các bước bên phải (dời lên xuống, xoá), "Thêm bước" dùn |
+| `MediaCommands.swift` | `AppEnvironment` (mở rộng): Thao tác của khung Media và dải lớp (T1.17). |
+| `MediaLibraryImport.swift` | `MediaFiles`, `AppEnvironment` (mở rộng), `ProbeOnce`: Tệp media khi nhập vào thư viện (khung Media: kéo thả, nút Nhập…). |
+| `MediaPanel.swift` | `MediaPanel`, `RoleTabs`, `RoleDropModifier`, `LayerGlyph`, `PlaylistColumn`, `PlaylistRowView`, ...: Khung Media cạnh khung Trang chiếu ở chế độ Trực tiếp (T1.17, sắp lại theo ngăn ở T1.23, mẫu `design/media-roles.html`). |
+| `MediaPanelModel.swift` | `MediaTarget`, `MediaRoleTab`, `MediaPanelRules`, `LivePaneSizes`, `SearchFold`, `MediaListSelection`, ...: Lớp hình mà khung Media đưa media lên (Nền, Clip, Lớp phủ). |
+| `MediaPlaylistCommands.swift` | `AppEnvironment` (mở rộng), `MediaPlaylistPrompt`: Hộp hỏi tên danh sách phát. |
+| `MediaRemainingFeed.swift` | `AppEnvironment` (mở rộng): Thẻ chữ động `{{video}}`, `{{audio}}` (TD.5 PR 2): mỗi giây báo cho bộ dựng số giây còn lại của video đang lên (Clip, rồi Nền, rồi Lớp phủ) và của bản nhạc ở lớp Âm thanh, tính từ mốc phát đã có trong |
+| `MediaRoleCommands.swift` | `AppEnvironment` (mở rộng): Ngăn media của khung Media (T1.23): đọc ngăn đang có hiệu lực, chuyển ngăn có Hoàn tác, ghi ngăn Lớp phủ cho ảnh trong suốt vừa đọc xong. |
+| `MediaThumbnailCommands.swift` | `AppEnvironment` (mở rộng), `MediaThumbnailMarks`: Các mốc gợi ý trong menu "Ảnh đại diện": phần tư, giữa, ba phần tư video. |
+| `MediaThumbnails.swift` | `MediaThumbnails`, `OnceGate`: Ảnh thu nhỏ của thẻ media trong khung Media (T1.17), cạnh dài 320 px. |
+| `MonitorBand.swift` | `LiveMonitorBand`, `BandFoldAction`, `BandFoldKey`, `EnvironmentValues` (mở rộng), `BandFoldButton`, `FoldedBar`, ...: Dải màn hình trên cùng của chế độ Trực tiếp (T1.20 phương án B, thay cột phải). |
+| `PaneDivider.swift` | `PaneDivider`: Vạch co giãn giữa hai khung (T1.17 mục 3b): vùng bấm 9 điểm, con trỏ mũi tên, đang kéo thì vạch cam và có số đo nhỏ. |
+| `PlanCommands.swift` | `PlanEditing`, `AppEnvironment` (mở rộng), `ServicePlanItem` (mở rộng): Chương trình buổi nhóm đang mở ở cột trái: bản soạn có hoàn tác, mục đang chọn, giờ bắt đầu thật của từng mục. |
+| `PlanPanel.swift` | `ServicePlanPanel`, `PlanProgressBar`, `TextPrompt`, `PlanHeader`, `LockTag`, `PlanList`, ...: Chương trình buổi nhóm ở cột trái trên (mẫu `design/live.html`, `.plan-head` và `#plan`). |
+| `PlanSchedule.swift` | `PlanSchedule`, `Punctuality`, `PlanDefaults`, `PlanProgress`, `ServicePlanItem` (mở rộng): Giờ dự kiến của chương trình buổi nhóm: giờ bắt đầu của từng mục tính dồn từ `plannedStart` theo thời lượng dự kiến của các mục trước (mục chưa đặt thời lượng tính là 0). |
+| `PlanTemplateCommands.swift` | `AppEnvironment` (mở rộng), `PlanTemplate` (mở rộng): Chương trình mẫu (TD.1 PR 2, mẫu `design/service-flow.html` phần "Chương trình mẫu"): tạo chương trình từ mẫu, "Lưu thành mẫu…", đổi tên, xoá vào thùng rác (hoàn tác bằng `⌘Z`). |
+| `PlannedStartStrip.swift` | `PlannedStartStrip`, `PlannedStartCountdown`: Dải báo "Đã tới giờ nhóm" (TD.6 PR 2, mẫu `design/live.html` trạng thái "Vòng: đã tới giờ nhóm"): cảnh báo vàng nhẹ, không chuông (Phuoc duyệt 2026-12-02). |
+| `PreServiceLoopCommands.swift` | `PreServiceLoopDraft`, `AppEnvironment` (mở rộng): Bản nháp của hộp thoại "Tạo Vòng trước giờ nhóm" (TD.6 PR 2): media chọn sẵn khi mở. |
+| `PreServiceLoopSheet.swift` | `PreServiceLoopSheet`: Hộp thoại "Tạo Vòng trước giờ nhóm" (TD.6 PR 2, mẫu `design/live.html` trạng thái "Vòng: hộp thoại tạo", Phuoc duyệt 2026-12-02): tên, thứ tự media (kéo để đổi, số giây riêng từng ảnh, chữ cam đất khi |
+| `QuickBoardCommands.swift` | `AppEnvironment` (mở rộng), `QuickBoardEdit`: Phần thuần của việc sửa Bảng bấm nhanh (test được không cần thư viện). |
+| `QuickBoardStrip.swift` | `QuickBoardStrip`, `EmptyQuickSlot`, `QuickBoardAddMenu`, `QuickSlotCard`, `QuickPinButton`: Dải Bảng bấm nhanh dưới đầu khung Media (TD.7 |
+| `SaveTemplateSheet.swift` | `SaveTemplateSheet`: "Lưu thành mẫu…" (TD.1 PR 2, mẫu `design/service-flow.html`, `.tpl-dialog`): tên mẫu, công tắc "Giữ cả bài hát và Kinh Thánh" (mặc định tắt) và bản tóm tắt các phần sẽ lưu, chỗ trống in nghiêng mờ. |
+| `ScripturePanel.swift` | `ScripturePanel`, `VerseAnchor`, `VerseList`: Tab Kinh Thánh của thư viện thu gọn: ô địa chỉ câu (phân tích khi gõ), chọn bản dịch, danh sách câu của chương. |
+| `ScriptureSuggestionStrip.swift` | `ScriptureSuggestionStrip`, `SuggestionCardView`, `VerticalLine`: Dải "Gợi ý câu" ở đầu tab Kinh Thánh (TA.1, phương án A Phuoc duyệt 2026-12-10 |
+| `SlideActionText.swift` | `SlideActionText`: Hành động theo trang đọc bằng lời (TD.4 PR 2): một câu tiếng Việt cho mỗi hành động, dùng ở dấu trên thẻ trang (di chuột lên), ở mục "Hành động" của trình soạn và ở Bảng lệnh. |
+| `SlideCards.swift` | `ThumbnailKey`, `SlideCard`, `SlideCards`, `SlideAction` (mở rộng): Khoá ảnh thu nhỏ của một trang: mã trang, băm nội dung (trang và mẫu đang áp), mã mẫu. |
+| `SlideGrid.swift` | `SlideGrid`, `SlideGridController`, `SlideGridScrollView`, `SlideCollectionView`, `SlideGridLayout`, `SlideCardItem`, ...: Lưới trang chiếu (mẫu `design/live.html`, `.grid`): `NSCollectionView` để hàng trăm thẻ vẫn cuộn nhẹ. |
+| `SlideStage.swift` | `SlideStage`, `SourceHeader`, `ArrangementControls`, `GroupChip`, `GridFooter`: Cột giữa của chế độ Trực tiếp: tiêu đề nguồn đang xem, lưới trang chiếu, thanh cỡ thẻ. |
+| `SlideThumbnailCache.swift` | `SlideThumbnailCache`, `RenderedImage`: Ảnh thu nhỏ 320x180 của thẻ trang chiếu, dựng bằng `RenderEngine.renderOffscreen` ở nền. |
+| `StageBoard.swift` | `StageBoard`, `StageBoardCanvas`, `StageTileMenu`, `StageBoardRail`, `StageBoardRow`, `StageMotionPanel`, ...: Bảng Sân khấu Zoom (TZ.12 đợt 2, mẫu `design/zoom-stage.html`): mở ở vùng giữa bằng `⌥S`. |
+| `StageCommands.swift` | `StageCommands`, `CountdownInput`, `StageInputTitles`, `AppEnvironment` (mở rộng): Menu "Đồng hồ": đếm ngược lớn và thông báo một dòng trên màn hình nhắc. |
+| `TimersPanel.swift` | `TimerNames`, `TimersButton`, `TimersPanel`: Khối Đồng hồ: bốn khe, mỗi khe tên, giá trị lớn, Chạy hoặc Dừng, Đặt lại |
+| `ZoomLiveView.swift` | `ZoomLiveView`, `ZoomLiveLayerView`: Hình Zoom "Nhận về" ở ô Zoom: lấy thẳng khung mới nhất của luồng bắt hình đang chạy (dùng chung, không chụp thêm), gắn bề mặt IOSurface của khung vào một lớp Core Animation 15 lần mỗi giây. |
+| `ZoomRoomsPopover.swift` | `ZoomRoomButton`, `ZoomRoomsPopover`, `ZoomAccountRow`, `ZoomStatusText`: Lớp nổi Phòng Zoom: phòng đã lưu (Vào, Rời), phòng tạm (dán cả lời mời), trạng thái Cầu nối. |
+
+<!-- /ban-do:tep -->

@@ -1,0 +1,55 @@
+# LibraryStore: đọc ghi thư viện
+
+Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`. Thêm, xoá, đổi tên tệp thì chạy `scripts/ban-do.py --sync` rồi sửa mô tả.
+
+**Mã nhật ký:** `lib`.
+
+## Việc
+
+Đọc ghi thư mục thư viện, theo dõi thay đổi tệp, thùng rác, gói mang đi, bản nháp khi sửa bộ đang lên màn (`DraftStore`), sổ trạng thái buổi nhóm để mở lại sau crash (`ShowJournal`), nhật ký sự cố (`IncidentLog`), bảng lệnh (`Palette/`).
+
+## Kiểu chính
+
+`LibraryStore`, `LibraryLoader`, `LibraryContentProvider`, `DraftStore`, `ShowJournal`, `IncidentLog`, `AtomicFile`, `PaletteRanker`
+
+## Tệp nguy hiểm
+
+`LibraryFiles.swift` (ghi nguyên tử, sao lưu), `ShowJournal.swift` (khôi phục sau crash).
+
+## Test
+
+`Packages/TrinhChieuCore/Tests/LibraryStoreTests/`.
+
+## Tệp
+
+<!-- ban-do:tep -->
+
+| Tệp | Nội dung |
+| --- | --- |
+| `DefaultThemes.swift` | `DefaultThemes`: Ba mẫu trình bày tạo sẵn cho thư viện mới, đọc từ `Resources/default-themes/*.json` (thứ tự theo tên tệp). |
+| `DraftStore.swift` | `EditingDraft`, `DraftHeader`, `DraftStatus`, `DraftStore`: Kho bản nháp: `<thư viện>/.cache/drafts/<mã bộ>.json`, mỗi bộ một tệp, ghi nguyên tử. |
+| `FileWatching.swift` | `FileChangeEvent`, `FileWatching`, `NoFileWatching`, `ManualFileWatcher`: Theo dõi thay đổi trong thư mục thư viện do chương trình khác gây ra (iCloud Drive, Dropbox). |
+| `IncidentLog.swift` | `IncidentLog`: Nhật ký sự cố cục bộ (TR.4 mục 2): mỗi sự cố một dòng JSON trong `incidents.jsonl`. |
+| `LibraryContentProvider.swift` | `LibraryContentProvider`, `CacheEntry`: Nguồn nội dung thật cho `ShowController` và `SceneResolver`: đọc `LibraryStore` và các bản dịch Kinh Thánh đã mở. |
+| `LibraryFiles.swift` | `LibraryLayout`, `FileTimestamp`, `Date` (mở rộng), `FileFingerprint`, `AtomicFile`, `WriteGate`, ...: Đường dẫn trong thư mục thư viện (`docs/dinh-dang-tep.md` mục 1). |
+| `LibraryLoader.swift` | `LibraryLoader`, `TrashNaming`: Đọc toàn bộ thư mục thư viện ngoài luồng chính (quy tắc 1 của T1.3). |
+| `LibraryModels.swift` | `LibraryDocumentKind`, `LoadProblem`, `LibraryChange`, `TrashTicket`, `ConflictResolution`, `PortableBundleKind`, ...: Loại tài liệu có mã UUID, mỗi tài liệu một tệp JSON trong thư mục riêng. |
+| `LibraryStore+Bundle.swift` | `LibraryStore` (mở rộng) |
+| `LibraryStore+Index.swift` | `IndexEntries`, `LibraryStore` (mở rộng): Dựng mục chỉ mục từ tài liệu (quy tắc 3 của T1.3). |
+| `LibraryStore+Media.swift` | `LibraryStore` (mở rộng) |
+| `LibraryStore+MediaPlaylists.swift` | `MediaPlaylistEntry`, `LibraryStore` (mở rộng): Một mục của danh sách phát như khung Media hiện (T1.21). |
+| `LibraryStore+QuickBoard.swift` | `LibraryStore` (mở rộng) |
+| `LibraryStore+ServiceLog.swift` | `ServiceLogState`, `LibraryStore` (mở rộng): Nhật ký buổi nhóm đang ghi. |
+| `LibraryStore+Settings.swift` | `LibraryStore` (mở rộng) |
+| `LibraryStore+StagePresets.swift` | `LibraryStore` (mở rộng) |
+| `LibraryStore+Trash.swift` | `LibraryStore` (mở rộng) |
+| `LibraryStore+Watching.swift` | `FileRead`, `WatchedFile`, `LibraryStore` (mở rộng): Kết quả đọc một tệp khi có sự kiện thay đổi. |
+| `LibraryStore.swift` | `LibraryStore`, `DocumentKey`: Thư viện trên đĩa: nguồn sự thật duy nhất (`docs/dinh-dang-tep.md`). |
+| `LockedValue.swift` | `LockedValue`: Giá trị có khoá, thay `Synchronization.Mutex` (TR.1). |
+| `Palette/PaletteModels.swift` | `PaletteGroup`, `PaletteCommandID`, `PaletteTarget`, `PaletteCommand`, `PaletteItem`, `PaletteScriptureContext`, ...: Nhóm kết quả của Bảng lệnh (đặc tả T1.10). |
+| `Palette/PaletteRanker.swift` | `PaletteRanker`: Xếp hạng kết quả của Bảng lệnh (đặc tả T1.10 mục "Xếp hạng"). |
+| `PortableBundle.swift` | `PortableBundleArchive`: Đọc ghi tệp ZIP của gói mang đi (`.tcbundle`, `docs/dinh-dang-tep.md` mục 7). |
+| `SHA256.swift` | `StreamingSHA256`, `MediaHasher`, `Hasher256`: SHA-256 tính theo luồng, viết bằng Swift thuần để chạy được trên Linux (không có CryptoKit). |
+| `ShowJournal.swift` | `RecoveryDecision`, `ShowJournalWarning`, `ShowJournal`: Sổ trạng thái buổi nhóm (TR.2): giữ ảnh chụp mới nhất trên đĩa để mở lại sau crash, và dấu thoát sạch. |
+
+<!-- /ban-do:tep -->

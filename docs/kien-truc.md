@@ -40,6 +40,8 @@ Quy tắc bắt buộc:
 
 ## 3. Bản đồ module
 
+Tra theo triệu chứng, mã nhật ký và danh sách mọi tệp: `docs/ban-do-ma.md` và `CLAUDE.md` trong từng module. Mục này giữ bảng target và phụ thuộc.
+
 | Đường dẫn | Target | Chạy trên | Nội dung |
 | --- | --- | --- | --- |
 | `Packages/TrinhChieuCore` | `VietText` | Linux, Mac | Gộp dấu tiếng Việt, chuẩn hoá Unicode, so khớp không dấu |
