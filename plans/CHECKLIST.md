@@ -162,6 +162,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-11 | "Tôi muốn module đủ mạnh để custom scene và riêng lẻ đèn, tích hợp với phần mềm này luôn." | Mảng TL Điều khiển đèn (mục 4.6): lõi `Lighting` riêng trong `TrinhChieuCore`, Giàn đèn, loại đèn tự tạo và nhập (Open Fixture Library, GDTF), Bàn chỉnh đèn từng đèn và từng thuộc tính, Cảnh đèn, Chuỗi đèn, hiệu ứng, đèn đổi theo trang và mục. Đặc tả TL.0, TL.1, TL.2. Chờ Phuoc duyệt hướng và trả lời 7 câu ở README mục 12 (không chặn đợt 1) |
 | 2026-12-11 | Gửi bàn đang dùng: MA2 Command Wing của Mitek & HBK (trang Hoàng Bảo Khoa) | Bàn nối PC bằng giao thức USB riêng của MA, không dùng được từ Mac; cần mua bộ chuyển Art-Net / sACN sang DMX (README mục 3.1). Bàn và PC giữ làm dự phòng khi chuyển |
 | 2026-12-11 | "Có 6 đèn rgb và 12 đèn 2 màu. Có bộ chia tín hiệu dmx ra 6 dây đèn. Không muốn mua bộ chuyển. Đèn ko chỉnh gì nhiều nên gom lại tự động theo scene cũng đc. Xếp sau" | Mảng TL thu thành bản gọn (`plans/den/README.md` mục 0): một Đường DMX, Cảnh đèn theo nhóm tự đổi theo trang và mục, khoảng 17,5 ngày công; xếp sau Zoom, phiên dịch, bố cục LED. Đường xuất chờ Phuoc chọn trên thẻ (khuyến nghị dây USB-DMX có chip, ENTTEC Pro hoặc tương thích) |
+| 2026-12-08 | "App này đang ở trạng thái Public github, hãy đảm bảo không có thông tin nào bị rò rỉ mất an toàn" | Rà soát mã và toàn bộ lịch sử: không lộ khoá hay tệp bí mật; lộ email công việc trong 47 commit. CI chỉ còn quyền đọc. Kết quả và quy tắc cho mọi PR: `docs/bao-mat-repo-cong-khai.md` |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -405,3 +406,4 @@ Không việc nào chặn chuỗi Linux.
 - [x] Loa câm cho SDK: **BlackHole 2ch** (Phuoc đã cài 2026-12-09). Mac mini buổi nhóm cần cài lại một lần trước TZ.13a
 - [x] Bật "HD video" trong cài đặt tài khoản Zoom (Phuoc bật 2026-12-09). Đo lại: gửi được 1280×720 ở 25 khung/giây, TZ.14 hết treo
 - [x] TA.1: ba câu hỏi ở mục 12 của `giai-doan-1b/TA.1-goi-y-cau-kinh-thanh.md`: **Phuoc chọn "Theo khuyến nghị" 2026-12-10** (chưa dùng AI diễn ý, đo trước rồi mới quyết PR 4; có công tắc "Chỉ nghe để gợi ý câu" khi không bật dịch; bấm thẻ là xem trước, `Enter` hoặc bấm đúp mới lên màn). Mẫu "Gợi ý câu": Phuoc chọn A 2026-12-10
+- [ ] Bật các cài đặt bảo mật GitHub và đổi email commit trên máy Mac sang email ẩn (`docs/bao-mat-repo-cong-khai.md` mục 3, 4). Không chặn task nào
