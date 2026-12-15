@@ -77,10 +77,17 @@ let package = Package(
             exclude: ["Fixtures"], swiftSettings: commonSettings
         ),
         .target(
-            name: "Importers", dependencies: ["CoreModel", "Scripture", "VietText"], swiftSettings: commonSettings
+            name: "Importers",
+            dependencies: [
+                "CoreModel", "Scripture", "VietText",
+                // Đọc PPTX (TN.1).
+                .product(name: "ZIPFoundation", package: "ZIPFoundation"),
+            ],
+            swiftSettings: commonSettings
         ),
         .testTarget(
-            name: "ImportersTests", dependencies: ["Importers", "CoreModel", "Scripture", "VietText", "CorruptCorpus"],
+            name: "ImportersTests",
+            dependencies: ["Importers", "CoreModel", "Scripture", "VietText", "CorruptCorpus", "ZIPFoundation"],
             resources: [.copy("Fixtures")], swiftSettings: commonSettings
         ),
         // Phiên dịch trực tiếp (TP.1): phần thuần, không thu tiếng. Đường mạng ra ngoài duy nhất: ClaudeTranslator
