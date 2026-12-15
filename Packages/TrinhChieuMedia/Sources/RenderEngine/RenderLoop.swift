@@ -2,6 +2,7 @@ import CoreModel
 import Foundation
 import Metal
 import QuartzCore
+import Synchronization
 import os
 
 /// Vòng vẽ của một đầu ra (hoặc một bản xem trước) của `RenderEngine`.
@@ -25,6 +26,9 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
     private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "RenderLoop")
 
     private let stopped = OSAllocatedUnfairLock(initialState: false)
+    /// Mốc bắt đầu (`CACurrentMediaTime`, dạng bit của `Double`) của lần vẽ đang chạy; 0 khi luồng vẽ rảnh. Luồng vẽ
+    /// ghi, bộ canh đứng hình (``RenderStallMonitor``) đọc; số nguyên tử, không thêm khoá vào vòng vẽ (TR.4 mục 3).
+    private let callbackStartedBits = Atomic<UInt64>(0)
     private let finished = DispatchSemaphore(value: 0)
     private var thread: Thread?
     /// Chỉ đọc ghi trên luồng vẽ.
@@ -112,8 +116,16 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
         finished.signal()
     }
 
+    /// Lần vẽ đang chạy bắt đầu từ lúc nào (`CACurrentMediaTime`); `nil` khi luồng vẽ rảnh. Đọc từ luồng bất kỳ.
+    var callbackStartedAt: CFTimeInterval? {
+        let bits = callbackStartedBits.load(ordering: .relaxed)
+        return bits == 0 ? nil : Double(bitPattern: bits)
+    }
+
     func metalDisplayLink(_ link: CAMetalDisplayLink, needsUpdate update: CAMetalDisplayLink.Update) {
         let callbackTime = CACurrentMediaTime()
+        callbackStartedBits.store(callbackTime.bitPattern, ordering: .relaxed)
+        defer { callbackStartedBits.store(0, ordering: .relaxed) }
         let targetTime = update.targetPresentationTimestamp
         let drawable = update.drawable
         let texture = drawable.texture

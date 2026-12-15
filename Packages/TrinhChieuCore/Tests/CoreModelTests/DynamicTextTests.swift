@@ -616,6 +616,25 @@ struct DynamicSceneTests {
         #expect(try #require(sink.outputs.last).stage.layers.count == before.layers.count)
     }
 
+    @Test("Màn nhắc theo Cảnh đầu ra có lớp phủ đang ghim: lớp đè đồng hồ có khe riêng, không trùng khe lớp phủ")
+    func stageLookKeepsPinnedOverlay() throws {
+        let library = DynamicLibrary()
+        let image: MediaID = "0123456789ab"
+        library.base.provider.mediaURLs[image] = URL(fileURLWithPath: "/tmp/0123456789ab.png")
+        let (controller, sink, _) = makeHarness(library)
+        controller.send(.goLive(library.source, slideIndex: 2))
+        controller.send(.setLayerMedia(.overlay, image))
+        #expect(controller.send(.setLook(.stage, lookID: OutputLook.fullScreenID)) == .applied)
+        let stage = try #require(sink.outputs.last).stage
+        let overlays = stage.layers.filter { $0.kind == .overlay }
+        #expect(overlays.count == 2)
+        // Mỗi lớp một khe của bộ trộn: theo `key` khi có, không thì theo loại lớp.
+        let slots = stage.layers.map { $0.key.map(\.uuidString) ?? $0.kind.rawValue }
+        #expect(Set(slots).count == slots.count)
+        #expect(stage.layers.last?.contentID == StageLayout.clockContentID)
+        #expect(stage.layers.last?.key == StageLayout.clockContentID)
+    }
+
     @Test("Bố cục Chỉ nền: hình gửi lên Zoom chỉ có nền, không chữ bài, không hình Zoom")
     func backgroundOnlyBroadcast() throws {
         let library = DynamicLibrary()

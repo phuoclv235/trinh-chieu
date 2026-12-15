@@ -104,6 +104,8 @@ final class LayerCompositor {
     private var slots: [SlotKey: LayerSlot<LayerTarget, ResolvedLayer>] = [:]
     /// Loại lớp của từng khe, để xếp khe đang biến mất vào đúng tầng.
     private var slotKinds: [SlotKey: LayerKind] = [:]
+    /// Khe trùng đã cảnh báo, giữ tới khi cảnh hết trùng khe đó.
+    private var warnedDuplicates: Set<SlotKey> = []
     private var scene: RenderScene?
     private var intermediates: [any MTLTexture] = []
     /// Làm mờ lớp ở độ phân giải giảm; chỉ tạo khi có lớp mờ.
@@ -152,10 +154,11 @@ final class LayerCompositor {
         self.scene = scene
         let layout = CanvasLayout(canvasSize: scene.canvasSize.cgSize, targetSize: targetSize)
         var present: Set<SlotKey> = []
+        var duplicates: Set<SlotKey> = []
         var pending = false
         for layer in scene.layers {
             let key = SlotKey(layer)
-            if !present.insert(key).inserted {
+            if !present.insert(key).inserted, duplicates.insert(key).inserted, !warnedDuplicates.contains(key) {
                 logger.warning("Cảnh có hai lớp \(layer.kind.rawValue, privacy: .public) cùng khe: chỉ vẽ lớp sau")
             }
             slotKinds[key] = layer.kind
@@ -168,6 +171,9 @@ final class LayerCompositor {
             if slots[key]?.target.source != source { pending = true }
         }
         hasPendingLayers = pending
+        // `update` chạy mỗi khung: chỉ cảnh báo khi khe trùng mới xuất hiện, không ghi lại mỗi khung (trận nhật ký
+        // 75 dòng mỗi giây trên Mac mini 15/12).
+        warnedDuplicates = duplicates
         for key in slots.keys where !present.contains(key) {
             slots[key]?.update(source: nil, spec: scene.transition, time: time) { _ in nil }
             if slots[key]?.isIdle == true {
