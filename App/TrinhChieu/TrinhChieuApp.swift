@@ -17,6 +17,7 @@ struct TrinhChieuApp: App {
                 .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
                 .onAppear {
                     delegate.environment = environment
+                    environment.preflight.interpretation = interpretation
                     startUpdater()
                     ZoomBridgeDebug.startIfRequested(feeds: environment.zoomFeeds)
                 }
@@ -31,6 +32,7 @@ struct TrinhChieuApp: App {
             OutputLookCommands()
             ComposeAssistantCommands(environment: environment)
             StageCommands(environment: environment)
+            PreflightCommands(environment: environment)
             DiagnosticsCommands(environment: environment)
             #if DEBUG
                 DebugCaptionCommands(environment: environment)

@@ -1,0 +1,365 @@
+import AppKit
+import CoreModel
+import SwiftUI
+
+/// Đèn cạnh tên chương trình theo mức nặng nhất của lần kiểm (TD.8): xanh là sạch, vàng là Nên sửa, đỏ là Chặn,
+/// vòng rỗng là chưa kiểm.
+struct PreflightLamp: View {
+    let planID: UUID?
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let state = environment.preflight.lampState(for: planID)
+        Lamp(style: style(state))
+            .help(Text(verbatim: help(state)))
+    }
+
+    private func style(_ state: (checked: Bool, worst: PreflightFinding.Severity?)) -> Lamp.Style {
+        guard state.checked else { return .idle }
+        switch state.worst {
+        case nil, .info: return .steady(Palette.ok)
+        case .shouldFix: return .steady(Palette.late)
+        case .blocking: return .steady(Palette.danger)
+        }
+    }
+
+    private func help(_ state: (checked: Bool, worst: PreflightFinding.Severity?)) -> String {
+        guard state.checked else { return "Chưa kiểm tra" }
+        switch state.worst {
+        case nil, .info: return "Kiểm tra: sẵn sàng"
+        case .shouldFix: return "Kiểm tra: có điểm nên sửa"
+        case .blocking: return "Kiểm tra: có điểm sẽ hỏng trên màn"
+        }
+    }
+}
+
+/// Nút "Kiểm tra" ở đầu khung Chương trình; tấm kết quả mở ngay dưới nút.
+struct PreflightButton: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        @Bindable var preflight = environment.preflight
+        Button {
+            environment.preflight.runFull(environment)
+        } label: {
+            Label {
+                Text(verbatim: "Kiểm tra")
+            } icon: {
+                Image(systemName: "checkmark.circle")
+            }
+        }
+        .buttonStyle(ControlButtonStyle(small: true))
+        .fixedSize()
+        .disabled(environment.activePlan == nil)
+        .help(Text(verbatim: "Kiểm tra trước buổi nhóm (⌥⌘P)"))
+        .popover(isPresented: $preflight.isPanelShown, arrowEdge: .bottom) {
+            PreflightPanel()
+                .environment(environment)
+        }
+    }
+}
+
+/// Tấm kết quả: đang kiểm, sẵn sàng, hoặc các điểm cần xem gộp theo loại, nặng nhất lên đầu.
+struct PreflightPanel: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let preflight = environment.preflight
+        VStack(alignment: .leading, spacing: 0) {
+            header(preflight)
+            Hairline()
+            switch preflight.phase {
+            case .running(let done, let total, let file):
+                running(done: done, total: total, file: file)
+            case .idle, .finished:
+                if let report = preflight.report {
+                    if report.findings.isEmpty {
+                        ready(report)
+                    } else {
+                        findings(report)
+                    }
+                }
+                if preflight.machineDeferred {
+                    Hairline()
+                    footnote(
+                        "Đang chiếu nên chưa giải mã thử media; bấm Kiểm lại khi màn trống.",
+                        icon: "exclamationmark.triangle")
+                }
+            }
+        }
+        .frame(width: 420)
+        .background(Palette.bgOverlay)
+    }
+
+    private func header(_ preflight: PreflightController) -> some View {
+        HStack(spacing: 8) {
+            Text(verbatim: "Kiểm tra trước buổi nhóm")
+                .font(Typography.bodyStrong)
+                .foregroundStyle(Palette.text)
+            Spacer(minLength: 8)
+            Text(verbatim: meta(preflight))
+                .font(Typography.numberSmall)
+                .foregroundStyle(Palette.text3)
+            if case .finished = preflight.phase {
+                IconButton(systemImage: "arrow.clockwise", label: "Kiểm lại", small: true) {
+                    preflight.runFull(environment)
+                }
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 40)
+    }
+
+    private func meta(_ preflight: PreflightController) -> String {
+        switch preflight.phase {
+        case .running(let done, let total, _):
+            return total > 0 ? "\(min(done, total))/\(total) tệp" : "đang kiểm"
+        case .idle, .finished:
+            guard let report = preflight.report else { return "" }
+            let time = report.checkedAt.formatted(date: .omitted, time: .shortened)
+            return "kiểm lúc \(time) · \(max(1, Int(preflight.elapsed.rounded()))) giây"
+        }
+    }
+
+    private func running(done: Int, total: Int, file: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            GeometryReader { proxy in
+                Rectangle()
+                    .fill(Palette.text2)
+                    .frame(width: total > 0 ? proxy.size.width * CGFloat(min(done, total)) / CGFloat(total) : 0)
+            }
+            .frame(height: 2)
+            .background(Palette.line)
+            HStack(spacing: 8) {
+                Text(verbatim: file.isEmpty ? "Đang kiểm nội dung và máy…" : "Đang giải mã thử “\(file)”")
+                    .font(Typography.control)
+                    .foregroundStyle(Palette.text2)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 8)
+                Button {
+                    environment.preflight.stop()
+                } label: {
+                    Text(verbatim: "Dừng")
+                }
+                .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 40)
+        }
+    }
+
+    private func ready(_ report: PreflightReport) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 15))
+                .foregroundStyle(Palette.ok)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "Sẵn sàng cho buổi nhóm")
+                    .font(Typography.bodyStrong)
+                    .foregroundStyle(Palette.text)
+                Text(verbatim: "\(report.itemCount) mục, đầu ra, âm thanh, phiên dịch: không có gì cần xem.")
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+            }
+        }
+        .padding(14)
+    }
+
+    private func findings(_ report: PreflightReport) -> some View {
+        let groups = report.grouped()
+        let order: [PreflightFinding.Severity] = [.blocking, .shouldFix, .info]
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(order, id: \.self) { severity in
+                    let members = groups.filter { $0.severity == severity }
+                    if !members.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            severityLabel(severity)
+                            ForEach(members, id: \.kind) { group in
+                                PreflightGroupRow(group: group)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(14)
+        }
+        .frame(maxHeight: 460)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func severityLabel(_ severity: PreflightFinding.Severity) -> some View {
+        HStack(spacing: 6) {
+            switch severity {
+            case .blocking: Lamp(style: .steady(Palette.danger))
+            case .shouldFix: Lamp(style: .steady(Palette.late))
+            case .info: Lamp(style: .off)
+            }
+            Text(verbatim: PreflightText.severityLabel(severity))
+                .font(.system(size: 10.5, weight: .semibold))
+                .tracking(0.4)
+                .foregroundStyle(severity == .blocking ? Palette.danger : Palette.text3)
+        }
+        .padding(.bottom, 2)
+    }
+
+    private func footnote(_ text: String, icon: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 11))
+                .foregroundStyle(Palette.text3)
+                .accessibilityHidden(true)
+            Text(verbatim: text)
+                .font(Typography.caption)
+                .foregroundStyle(Palette.text2)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+}
+
+/// Một dòng gộp theo loại; có nhiều điểm hoặc điểm gắn với mục thì mở ra được, mỗi dòng con một việc để bấm.
+private struct PreflightGroupRow: View {
+    let group: PreflightGroup
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.openSettings) private var openSettings
+    @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.outputs.rawValue
+    @State private var isOpen = false
+
+    private var expandable: Bool {
+        group.findings.contains { $0.planItemID != nil } && group.findings.count > 1
+    }
+
+    var body: some View {
+        let lines = PreflightText.lines(for: group)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: PreflightText.icon(group.kind))
+                    .font(.system(size: 12))
+                    .foregroundStyle(Palette.text2)
+                    .frame(width: 16)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: lines.title)
+                        .font(Typography.controlStrong)
+                        .foregroundStyle(Palette.text)
+                    Text(verbatim: lines.detail)
+                        .font(Typography.small)
+                        .foregroundStyle(Palette.text3)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                trailing
+            }
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if expandable { isOpen.toggle() }
+            }
+            if expandable, isOpen {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(group.findings) { finding in
+                        HStack(spacing: 8) {
+                            Text(verbatim: PreflightText.subLine(finding, itemNumber: itemNumber(finding)))
+                                .font(Typography.caption)
+                                .foregroundStyle(Palette.text2)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            actionButton(for: finding)
+                        }
+                    }
+                }
+                .padding(.leading, 26)
+                .padding(.bottom, 6)
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private var trailing: some View {
+        if expandable {
+            Image(systemName: isOpen ? "chevron.up" : "chevron.down")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Palette.text3)
+                .accessibilityLabel(Text(verbatim: isOpen ? "Thu gọn" : "Mở ra"))
+        } else if let action = PreflightText.groupAction(group.kind) {
+            Button {
+                perform(action, finding: group.findings.first)
+            } label: {
+                Text(verbatim: PreflightText.actionTitle(action))
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+        } else if let finding = group.findings.first {
+            actionButton(for: finding)
+        }
+    }
+
+    @ViewBuilder private func actionButton(for finding: PreflightFinding) -> some View {
+        if finding.planItemID != nil {
+            Button {
+                perform(.goToItem, finding: finding)
+            } label: {
+                Text(verbatim: PreflightText.actionTitle(.goToItem))
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+        } else if finding.subject.hasPrefix("/") {
+            Button {
+                perform(.revealInFinder, finding: finding)
+            } label: {
+                Text(verbatim: PreflightText.actionTitle(.revealInFinder))
+            }
+            .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+        }
+    }
+
+    private func itemNumber(_ finding: PreflightFinding) -> Int? {
+        guard let id = finding.planItemID, let plan = environment.activePlan,
+            let index = plan.items.firstIndex(where: { $0.id == id })
+        else { return nil }
+        return index + 1
+    }
+
+    private func perform(_ action: PreflightText.Action, finding: PreflightFinding?) {
+        switch action {
+        case .goToItem:
+            guard let id = finding?.planItemID, let item = environment.activePlan?.items.first(where: { $0.id == id })
+            else { return }
+            environment.preflight.isPanelShown = false
+            environment.selectPlanItem(item)
+        case .openOutputSettings:
+            environment.preflight.isPanelShown = false
+            settingsTab = SettingsTab.outputs.rawValue
+            openSettings()
+        case .openAudioSettings:
+            environment.preflight.isPanelShown = false
+            settingsTab = SettingsTab.audio.rawValue
+            openSettings()
+        case .openScreenCapturePrivacy:
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+                NSWorkspace.shared.open(url)
+            }
+        case .revealInFinder:
+            guard let path = finding?.subject, path.hasPrefix("/") else { return }
+            FilePicker.revealInFinder(URL(fileURLWithPath: path))
+        }
+    }
+}
+
+/// Mục menu "Tệp > Kiểm tra trước buổi nhóm" (`⌥⌘P`).
+struct PreflightCommands: Commands {
+    let environment: AppEnvironment
+
+    var body: some Commands {
+        CommandGroup(after: .importExport) {
+            Button {
+                environment.preflight.runFull(environment)
+            } label: {
+                Text(verbatim: "Kiểm tra trước buổi nhóm")
+            }
+            .keyboardShortcut("p", modifiers: [.command, .option])
+            .disabled(environment.activePlan == nil)
+        }
+    }
+}

@@ -1,0 +1,154 @@
+import Foundation
+
+/// Những gì tầng Mac đọc được về máy lúc bấm "Kiểm tra" (TD.8 PR 2). Dữ liệu thuần, chụp trên luồng chính rồi đưa
+/// sang ``MachineFactsCheck`` để quy ra điểm cần xem; nhờ vậy cách quy được test trên Linux.
+public struct PreflightMachineFacts: Sendable, Equatable {
+    /// Một đầu ra đã gán màn: tên đầu ra (đã dịch) và tên màn lúc gán.
+    public struct Output: Sendable, Equatable {
+        public var role: String
+        public var screen: String
+
+        public init(role: String, screen: String) {
+            self.role = role
+            self.screen = screen
+        }
+    }
+
+    /// Đầu ra gán cho màn không có mặt.
+    public var unattachedOutputs: [Output] = []
+    /// Đầu ra có màn nhưng không hiện được (màn đang chứa cửa sổ điều khiển, hoặc gắn lỗi).
+    public var unavailableOutputs: [Output] = []
+    /// Tên các màn bị hai đầu ra trở lên cùng gán.
+    public var sharedScreens: [String] = []
+    /// Tên thiết bị phát âm thanh đã chọn mà không có mặt.
+    public var missingAudioDevice: String?
+    /// Phiên dịch: có cần kiểm không (đang chạy, đang nghe, hoặc đã có khoá, tức là định dùng).
+    public var interpretationInUse = false
+    /// Tên các khoá API phiên dịch còn thiếu (`gemini`, `anthropic`).
+    public var missingInterpretationKeys: [String] = []
+    public var isOnline = true
+    /// Tên micro đã chọn cho phiên dịch mà không có mặt.
+    public var missingMicrophone: String?
+    /// Chương trình hoặc Cài đặt dùng Nguồn Zoom hay nguồn bắt hình.
+    public var needsScreenCapture = false
+    public var hasScreenCapturePermission = true
+    /// Dung lượng trống của ổ thư viện (byte); `nil` khi không đọc được.
+    public var freeDiskBytes: Int64?
+    /// `ProcessInfo.thermalState` từ `serious` trở lên.
+    public var isHot = false
+    public var isOnBattery = false
+    /// Họ phông đã cài trên máy; `nil` khi chưa đọc được (bỏ qua phép kiểm phông).
+    public var installedFonts: Set<String>?
+
+    public init() {}
+
+    /// Ngưỡng báo đĩa đầy: 2 GB.
+    public static let lowDiskThreshold: Int64 = 2_000_000_000
+}
+
+/// Phông được dùng trong chương trình: họ phông và các mục dùng nó.
+public struct PreflightFontUse: Sendable, Equatable {
+    public var family: String
+    public var itemIDs: [UUID]
+
+    public init(family: String, itemIDs: [UUID]) {
+        self.family = family
+        self.itemIDs = itemIDs
+    }
+}
+
+extension PreflightContent {
+    /// Họ phông mà các ô chữ của chương trình dùng (kiểu ô mẫu đã áp phần đè), theo thứ tự gặp. Bỏ phông hệ thống.
+    @MainActor public static func fonts(plan: ServicePlan, provider: any ShowContentProvider) -> [PreflightFontUse] {
+        var order: [String] = []
+        var byFamily: [String: [UUID]] = [:]
+        let saved = provider.plan(plan.id) == plan
+        for item in plan.items where item.isLiveable {
+            let byItem = saved ? provider.sequence(for: .planItem(planID: plan.id, itemID: item.id)) : nil
+            guard let sequence = byItem ?? item.preflightSource.flatMap({ provider.sequence(for: $0) }) else {
+                continue
+            }
+            let theme = provider.theme(sequence.themeID)
+            for entry in sequence.slides {
+                for case .text(let text) in entry.slide.elements {
+                    let family = text.resolvedStyle(in: theme).fontFamily.trimmingCharacters(in: .whitespaces)
+                    guard !family.isEmpty, family.lowercased() != "system" else { continue }
+                    if byFamily[family] == nil {
+                        order.append(family)
+                    }
+                    if byFamily[family]?.contains(item.id) != true {
+                        byFamily[family, default: []].append(item.id)
+                    }
+                }
+            }
+        }
+        return order.map { PreflightFontUse(family: $0, itemIDs: byFamily[$0] ?? []) }
+    }
+}
+
+/// Quy ``PreflightMachineFacts`` và phông của chương trình ra điểm cần xem nhóm Máy (bảng mục 2 của đặc tả TD.8).
+public struct MachineFactsCheck: PreflightCheck {
+    public let name = "machine"
+    public var facts: PreflightMachineFacts
+    public var fonts: [PreflightFontUse]
+
+    public init(facts: PreflightMachineFacts, fonts: [PreflightFontUse] = []) {
+        self.facts = facts
+        self.fonts = fonts
+    }
+
+    public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
+        var found: [PreflightFinding] = []
+        for output in facts.unattachedOutputs {
+            found.append(
+                PreflightFinding(
+                    kind: .outputUnattached, severity: .blocking, subject: "\(output.role)\u{1F}\(output.screen)"))
+        }
+        for output in facts.unavailableOutputs {
+            found.append(
+                PreflightFinding(
+                    kind: .outputUnavailable, severity: .blocking, subject: "\(output.role)\u{1F}\(output.screen)"))
+        }
+        for screen in facts.sharedScreens {
+            found.append(PreflightFinding(kind: .outputSharedScreen, severity: .blocking, subject: screen))
+        }
+        if let device = facts.missingAudioDevice {
+            found.append(PreflightFinding(kind: .audioDeviceMissing, severity: .blocking, subject: device))
+        }
+        if facts.interpretationInUse {
+            for key in facts.missingInterpretationKeys {
+                found.append(PreflightFinding(kind: .interpretationKeyMissing, severity: .blocking, subject: key))
+            }
+            if !facts.isOnline {
+                found.append(PreflightFinding(kind: .interpretationOffline, severity: .blocking, subject: "network"))
+            }
+            if let microphone = facts.missingMicrophone {
+                found.append(
+                    PreflightFinding(kind: .interpretationMicrophoneMissing, severity: .blocking, subject: microphone))
+            }
+        }
+        if facts.needsScreenCapture, !facts.hasScreenCapturePermission {
+            found.append(PreflightFinding(kind: .screenCaptureDenied, severity: .blocking, subject: "screen-capture"))
+        }
+        if let installed = facts.installedFonts {
+            let lowered = Set(installed.map { $0.lowercased() })
+            for use in fonts where !lowered.contains(use.family.lowercased()) {
+                for item in use.itemIDs {
+                    found.append(
+                        PreflightFinding(
+                            kind: .missingFont, severity: .shouldFix, planItemID: item, subject: use.family))
+                }
+            }
+        }
+        if let free = facts.freeDiskBytes, free >= 0, free < PreflightMachineFacts.lowDiskThreshold {
+            found.append(PreflightFinding(kind: .lowDiskSpace, severity: .info, subject: String(free)))
+        }
+        if facts.isHot {
+            found.append(PreflightFinding(kind: .thermalPressure, severity: .info, subject: "thermal"))
+        }
+        if facts.isOnBattery {
+            found.append(PreflightFinding(kind: .onBattery, severity: .info, subject: "battery"))
+        }
+        return found
+    }
+}

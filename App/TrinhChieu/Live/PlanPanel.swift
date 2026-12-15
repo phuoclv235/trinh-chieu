@@ -167,6 +167,10 @@ private struct PlanHeader: View {
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
+                        if plan != nil {
+                            PreflightLamp(planID: plan?.id)
+                                .padding(.trailing, 3)
+                        }
                         Text(verbatim: plan?.title ?? String(localized: "Service plan"))
                             .font(.system(size: 19, weight: .bold))
                             .tracking(-0.2)
@@ -195,6 +199,7 @@ private struct PlanHeader: View {
                     .padding(.top, 5)
             }
             Spacer(minLength: 0)
+            PreflightButton()
             Menu {
                 Button("Add section heading…") {
                     onPrompt(TextPrompt(kind: .addHeader, title: "Add section heading", confirm: "Add"))
@@ -224,6 +229,13 @@ private struct PlanHeader: View {
         .padding(.leading, 16)
         .padding(.trailing, 12)
         .padding(.vertical, 12)
+        // Tự kiểm phần Nội dung khi nạp hoặc sửa chương trình (TD.8), chờ 1 giây cho thôi gõ rồi mới kiểm.
+        .task(id: plan) {
+            guard plan != nil else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            await environment.preflight.autoCheck(environment)
+        }
     }
 
     @ViewBuilder private func planMenu(current: ServicePlan?) -> some View {

@@ -1,0 +1,151 @@
+import CoreModel
+import Foundation
+
+/// Câu chữ tiếng Việt cho từng loại điểm cần xem (TD.8): một dòng gộp theo loại, ngắn để đọc trong 10 giây.
+enum PreflightText {
+    /// Việc bạn bấm được ở một dòng.
+    enum Action: Equatable {
+        case goToItem
+        case openOutputSettings
+        case openAudioSettings
+        case openScreenCapturePrivacy
+        case revealInFinder
+    }
+
+    static func icon(_ kind: PreflightFinding.Kind) -> String {
+        switch kind {
+        case .missingDocument, .emptyPresentation, .emptyTextBox: return "music.note.list"
+        case .missingMedia, .missingMediaFile, .undecodableMedia, .softwareDecode: return "film"
+        case .oversizedImage: return "photo"
+        case .missingTranslation, .unresolvedReference: return "book"
+        case .missingTheme, .missingLook, .missingInput: return "rectangle.on.rectangle"
+        case .overPlannedTime: return "clock"
+        case .checkIncomplete: return "hourglass"
+        case .missingFont: return "textformat"
+        case .outputUnattached, .outputUnavailable, .outputSharedScreen: return "display"
+        case .audioDeviceMissing: return "speaker.wave.2"
+        case .interpretationKeyMissing: return "key"
+        case .interpretationOffline: return "wifi.slash"
+        case .interpretationMicrophoneMissing: return "mic.slash"
+        case .screenCaptureDenied: return "rectangle.dashed.badge.record"
+        case .lowDiskSpace: return "internaldrive"
+        case .thermalPressure: return "thermometer.high"
+        case .onBattery: return "battery.25"
+        }
+    }
+
+    /// Dòng chính và dòng phụ của một nhóm.
+    static func lines(for group: PreflightGroup) -> (title: String, detail: String) {
+        let count = group.findings.count
+        let first = group.findings.first?.subject ?? ""
+        let subjects = Array(Set(group.findings.map(\.subject)))
+        switch group.kind {
+        case .missingDocument:
+            return ("\(count) mục trỏ tới bài không còn", "Bài hát hoặc bài trình chiếu đã bị xoá khỏi thư viện")
+        case .missingMedia:
+            return ("\(count) mục thiếu media trong thư viện", "Media đã bị xoá khỏi thư viện")
+        case .missingMediaFile:
+            return ("\(count) mục thiếu tệp media", "Ổ NAS chưa gắn hoặc tệp đã dời")
+        case .missingTranslation:
+            let codes = subjects.sorted().joined(separator: ", ")
+            return ("Bản dịch \(codes) chưa nhập", "\(count) mục Kinh Thánh sẽ trống")
+        case .unresolvedReference:
+            return ("\(count) địa chỉ Kinh Thánh không đọc được", "Kiểm lại tên sách, chương, câu")
+        case .emptyPresentation:
+            return ("\(count) bài không có trang nào", "Lên màn sẽ trống")
+        case .emptyTextBox:
+            return ("\(count) bài có trang trống chữ", "Mọi ô chữ của trang đều rỗng")
+        case .missingTheme:
+            return ("\(count) mục dùng mẫu trình bày đã xoá", "Sẽ dùng mẫu mặc định")
+        case .missingLook:
+            return ("Cảnh đầu ra đã xoá vẫn đang dùng", "\(count) đầu ra sẽ về bố cục mặc định")
+        case .missingInput:
+            return ("\(count) nguồn vào chưa có trên máy này", "Thêm lại ở Nguồn bắt hình")
+        case .overPlannedTime:
+            return ("Dự kiến kết thúc lúc \(first)", "Tổng thời lượng các mục vượt giờ kết thúc dự kiến")
+        case .checkIncomplete:
+            return ("Chưa kiểm xong \(count) phần", "Quá thời hạn hoặc gặp lỗi; bấm Kiểm lại")
+        case .missingFont:
+            let title = subjects.count == 1 ? "Phông “\(first)” chưa cài" : "\(subjects.count) phông chưa cài"
+            return (title, "\(Set(group.findings.compactMap(\.planItemID)).count) mục sẽ dùng phông thay thế")
+        case .undecodableMedia:
+            return ("\(count) tệp media không giải mã được", "Tệp hỏng, định dạng lạ hoặc mở quá 5 giây")
+        case .softwareDecode:
+            return ("\(count) video không giải bằng phần cứng", "Tốn CPU, dễ rớt khung; nên chuyển sang H.264, HEVC")
+        case .oversizedImage:
+            return ("\(count) ảnh lớn hơn 8192 px", "Nên thu nhỏ để nạp nhanh, đỡ tốn bộ nhớ")
+        case .outputUnattached:
+            if count == 1 {
+                let (role, screen) = outputParts(first)
+                return ("Màn “\(screen)” chưa gắn", "\(role) không thấy màn này")
+            }
+            return ("\(count) đầu ra chưa gắn màn", "Cắm màn hoặc chọn lại màn trong Cài đặt")
+        case .outputUnavailable:
+            return ("\(count) đầu ra chưa hiện được", "Màn đang chứa cửa sổ điều khiển, hoặc gắn lỗi")
+        case .outputSharedScreen:
+            return ("Hai đầu ra cùng màn “\(first)”", "Mỗi màn chỉ nên giữ một đầu ra")
+        case .audioDeviceMissing:
+            return ("Thiết bị âm thanh “\(first)” không có mặt", "Media sẽ im lặng thay vì phát ra loa máy Mac")
+        case .interpretationKeyMissing:
+            return ("Phiên dịch thiếu khoá API", "Menu Phiên dịch › Đặt khoá")
+        case .interpretationOffline:
+            return ("Phiên dịch cần mạng mà máy chưa có mạng", "Kiểm Wi‑Fi hoặc dây mạng")
+        case .interpretationMicrophoneMissing:
+            return ("Micro của phiên dịch không có mặt", "Cắm lại hoặc chọn micro khác ở bảng Phiên dịch")
+        case .screenCaptureDenied:
+            return ("Chưa cấp quyền Ghi màn hình", "Nguồn Zoom, nguồn bắt hình sẽ không có hình")
+        case .lowDiskSpace:
+            let bytes = Int64(first) ?? 0
+            let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+            return ("Đĩa thư viện còn \(size)", "Dưới 2 GB: ghi tệp lời phiên dịch, bản ghi có thể lỗi")
+        case .thermalPressure:
+            return ("Máy đang nóng", "macOS có thể hạ xung, dễ rớt khung")
+        case .onBattery:
+            return ("Máy đang chạy pin", "Cắm sạc trước buổi nhóm")
+        }
+    }
+
+    /// Việc chung của cả nhóm (nút ở dòng gộp), khi các điểm không gắn với mục nào.
+    static func groupAction(_ kind: PreflightFinding.Kind) -> Action? {
+        switch kind {
+        case .outputUnattached, .outputUnavailable, .outputSharedScreen, .missingLook: return .openOutputSettings
+        case .audioDeviceMissing: return .openAudioSettings
+        case .screenCaptureDenied: return .openScreenCapturePrivacy
+        default: return nil
+        }
+    }
+
+    static func actionTitle(_ action: Action) -> String {
+        switch action {
+        case .goToItem: return "Tới mục"
+        case .openOutputSettings: return "Mở Cài đặt đầu ra"
+        case .openAudioSettings: return "Mở Cài đặt âm thanh"
+        case .openScreenCapturePrivacy: return "Mở quyền Ghi màn hình"
+        case .revealInFinder: return "Hiện trong Finder"
+        }
+    }
+
+    /// Dòng con của một điểm gắn với mục: tên tệp hay tên bài, kèm số mục.
+    static func subLine(_ finding: PreflightFinding, itemNumber: Int?) -> String {
+        var subject = finding.subject
+        if subject.hasPrefix("/") {
+            subject = URL(fileURLWithPath: subject).lastPathComponent
+        }
+        guard let itemNumber else { return subject }
+        return subject.isEmpty ? "Mục \(itemNumber)" : "\(subject) · mục \(itemNumber)"
+    }
+
+    /// Tên đầu ra và tên màn ghép trong `subject` của điểm đầu ra.
+    static func outputParts(_ subject: String) -> (role: String, screen: String) {
+        let parts = subject.split(separator: "\u{1F}", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+        return (parts.first ?? "", parts.count > 1 ? parts[1] : "")
+    }
+
+    static func severityLabel(_ severity: PreflightFinding.Severity) -> String {
+        switch severity {
+        case .blocking: return "CHẶN · sẽ hỏng trên màn"
+        case .shouldFix: return "NÊN SỬA · có thể xấu"
+        case .info: return "BIẾT THÔI"
+        }
+    }
+}

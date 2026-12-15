@@ -78,6 +78,9 @@ extension AppEnvironment {
             PaletteCommand(
                 id: .toggleLock, title: "Khoá hoặc mở khoá khi đang nhóm",
                 keywords: ["lock show", "khoa chuong trinh"], shortcut: "⌘L"),
+            PaletteCommand(
+                id: .runPreflight, title: "Kiểm tra trước buổi nhóm",
+                keywords: ["preflight check", "kiem tra"], shortcut: "⌥⌘P"),
         ]
     }
 
@@ -278,6 +281,7 @@ extension AppEnvironment {
         case .toggleClipVideoPause: toggleMediaPause(on: .clip)
         case .toggleOverlayVideoPause: toggleMediaPause(on: .overlay)
         case .toggleLock: toggleShowLock()
+        case .runPreflight: preflight.runFull(self)
         }
     }
 }

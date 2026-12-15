@@ -39,6 +39,39 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case overPlannedTime
         /// Một phép kiểm quá thời hạn hoặc gặp lỗi: chưa kiểm được phần đó.
         case checkIncomplete
+
+        // Nhóm Máy (PR 2): phép kiểm chạy trên máy Mac, chỉ khi bấm nút.
+
+        /// Phông dùng trong chương trình không cài trên máy (sẽ thay phông).
+        case missingFont
+        /// Mở hoặc giải mã thử media thất bại, hoặc quá thời hạn.
+        case undecodableMedia
+        /// Video không giải được bằng phần cứng (tốn CPU, dễ rớt khung).
+        case softwareDecode
+        /// Ảnh lớn hơn 8192 px một chiều.
+        case oversizedImage
+        /// Đầu ra đã gán cho một màn mà màn đó không có mặt.
+        case outputUnattached
+        /// Màn đầu ra đang chứa cửa sổ điều khiển, hoặc không hiện được đầu ra lên màn đó.
+        case outputUnavailable
+        /// Hai đầu ra cùng gán một màn.
+        case outputSharedScreen
+        /// Thiết bị phát âm thanh đã chọn không có mặt.
+        case audioDeviceMissing
+        /// Phiên dịch thiếu khoá API.
+        case interpretationKeyMissing
+        /// Phiên dịch cần mạng mà máy không có mạng.
+        case interpretationOffline
+        /// Micro đã chọn cho phiên dịch không có mặt.
+        case interpretationMicrophoneMissing
+        /// Chương trình hoặc Cài đặt dùng Nguồn Zoom, nguồn bắt hình mà chưa cấp quyền Ghi màn hình.
+        case screenCaptureDenied
+        /// Đĩa của thư viện còn dưới 2 GB.
+        case lowDiskSpace
+        /// Máy đang nóng (`thermalState` từ `serious`).
+        case thermalPressure
+        /// Máy đang chạy pin.
+        case onBattery
     }
 
     /// Ổn định qua các lần kiểm: loại, mục và đối tượng. Giao diện dùng để giữ trạng thái mở, đóng.
@@ -65,6 +98,12 @@ public struct PreflightGroup: Sendable, Hashable {
     /// Mức nặng nhất trong nhóm.
     public var severity: PreflightFinding.Severity
     public var findings: [PreflightFinding]
+
+    public init(kind: PreflightFinding.Kind, severity: PreflightFinding.Severity, findings: [PreflightFinding]) {
+        self.kind = kind
+        self.severity = severity
+        self.findings = findings
+    }
 }
 
 /// Kết quả một lần kiểm tra trước buổi nhóm.
@@ -100,6 +139,15 @@ public struct PreflightReport: Sendable, Hashable, Codable {
             let severity = members.map(\.severity).max() ?? .info
             return PreflightGroup(kind: kind, severity: severity, findings: members)
         }
+    }
+
+    /// Gộp báo cáo nhóm Máy vào báo cáo nhóm Nội dung: bỏ điểm trùng `id`, sắp lại, giữ giờ kiểm của `self`.
+    public func merging(_ other: PreflightReport, itemOrder: [UUID: Int]) -> PreflightReport {
+        var seen: Set<String> = []
+        let unique = (findings + other.findings).filter { seen.insert($0.id).inserted }
+        return PreflightReport(
+            findings: Self.sorted(unique, itemOrder: itemOrder), checkedAt: checkedAt,
+            itemCount: max(itemCount, other.itemCount))
     }
 
     /// Sắp các điểm: mức nặng trước, rồi thứ tự mục trong chương trình (điểm chung sau cùng), rồi loại, rồi `id`.

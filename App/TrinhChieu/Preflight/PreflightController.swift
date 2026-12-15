@@ -1,0 +1,225 @@
+import CoreGraphics
+import CoreModel
+import CoreText
+import Foundation
+import IOKit.ps
+import Network
+import Observation
+
+/// Kiểm tra trước buổi nhóm trên máy Mac (TD.8 PR 2, mẫu `design/service-flow.html` phần "Kiểm tra"):
+/// - tự kiểm phần Nội dung mỗi khi nạp hoặc sửa chương trình, đặt đèn cạnh tên chương trình;
+/// - bấm "Kiểm tra" (`⌥⌘P`) thì kiểm cả phần Máy: đầu ra, âm thanh, phiên dịch, quyền, phông, giải mã thử media.
+/// Không bao giờ chặn chiếu, không tự sửa. Đang có gì trên màn thì không giải mã thử (tránh rớt khung).
+@MainActor @Observable final class PreflightController {
+    enum Phase: Equatable {
+        case idle
+        /// Đang kiểm: đã xong bao nhiêu tệp, tổng số tệp, tên tệp đang giải mã thử.
+        case running(done: Int, total: Int, file: String)
+        case finished
+    }
+
+    private(set) var phase: Phase = .idle
+    /// Kết quả lần bấm gần nhất và chương trình của nó.
+    private(set) var report: PreflightReport?
+    private(set) var reportPlanID: UUID?
+    /// Lần bấm gần nhất kiểm mất bao lâu (giây).
+    private(set) var elapsed: TimeInterval = 0
+    /// Lần bấm gần nhất bỏ phần giải mã thử vì đang chiếu.
+    private(set) var machineDeferred = false
+    /// Kết quả tự kiểm phần Nội dung theo chương trình (đèn cạnh tên).
+    private(set) var autoReports: [UUID: PreflightReport] = [:]
+    /// Tấm kết quả đang mở.
+    var isPanelShown = false
+
+    @ObservationIgnored private var task: Task<Void, Never>?
+    /// Bộ phiên dịch của cửa sổ chính (gắn lúc mở app), để kiểm micro và trạng thái phiên dịch.
+    @ObservationIgnored weak var interpretation: InterpretationController?
+
+    /// Mức nặng nhất của lần tự kiểm (hoặc lần bấm, nếu mới hơn) cho chương trình `planID`; `nil` là sạch hoặc chưa
+    /// kiểm. Trả về cả trạng thái đã kiểm chưa để đèn phân biệt "sạch" với "chưa kiểm".
+    func lampState(for planID: UUID?) -> (checked: Bool, worst: PreflightFinding.Severity?) {
+        guard let planID else { return (false, nil) }
+        if reportPlanID == planID, let report, let auto = autoReports[planID], report.checkedAt >= auto.checkedAt {
+            return (true, report.worst)
+        }
+        guard let auto = autoReports[planID] else { return (false, nil) }
+        return (true, auto.worst)
+    }
+
+    // MARK: - Tự kiểm phần Nội dung
+
+    /// Tự kiểm phần Nội dung của chương trình đang mở (chỉ đọc thư viện, thời hạn 5 giây mỗi phép).
+    func autoCheck(_ environment: AppEnvironment) async {
+        guard let plan = environment.activePlan, let provider = environment.content else { return }
+        let content = Self.capture(plan: plan, provider: provider, environment: environment)
+        let report = await Preflight().run(content, now: Date())
+        guard !Task.isCancelled else { return }
+        autoReports[plan.id] = report
+    }
+
+    // MARK: - Bấm "Kiểm tra"
+
+    /// Kiểm đầy đủ chương trình đang mở. Bấm lại khi đang kiểm thì bắt đầu lại.
+    func runFull(_ environment: AppEnvironment) {
+        guard let plan = environment.activePlan, let provider = environment.content else { return }
+        task?.cancel()
+        isPanelShown = true
+        let started = Date()
+        let content = Self.capture(plan: plan, provider: provider, environment: environment)
+        let fonts = PreflightContent.fonts(plan: plan, provider: provider)
+        let screenBusy = environment.isScreenBusy
+        let facts = MachineFactsReader.capture(environment, interpretation: interpretation)
+        let libraryRoot = environment.library?.root
+        let mediaCount = Set(content.items.flatMap { $0.media.compactMap(\.url) }).count
+        phase = .running(done: 0, total: screenBusy ? 0 : mediaCount, file: "")
+        // Bộ điều khiển sống suốt phiên ứng dụng: giữ mạnh `self` trong tác vụ (có hạn) là an toàn.
+        task = Task {
+            let complete = await MachineFactsReader.complete(facts, libraryRoot: libraryRoot)
+            let checks = Preflight.contentChecks + [MachineFactsCheck(facts: complete, fonts: fonts)]
+            var report = await Preflight(checks: checks).run(content, now: started)
+            if !screenBusy {
+                let decode = MediaDecodeCheck(progress: { done, total, file in
+                    Task { @MainActor in self.noteProgress(done: done, total: total, file: file) }
+                })
+                let decoded: [PreflightFinding]
+                do {
+                    decoded = try await decode.run(content)
+                } catch {
+                    decoded = Task.isCancelled
+                        ? [] : [PreflightFinding(kind: .checkIncomplete, severity: .info, subject: decode.name)]
+                }
+                let decodeReport = PreflightReport(findings: decoded, checkedAt: started, itemCount: 0)
+                report = report.merging(decodeReport, itemOrder: content.itemOrder)
+            }
+            guard !Task.isCancelled else { return }
+            self.finish(report, planID: plan.id, started: started, deferred: screenBusy)
+        }
+    }
+
+    /// Dừng lần kiểm đang chạy; giữ kết quả cũ.
+    func stop() {
+        task?.cancel()
+        task = nil
+        phase = report == nil ? .idle : .finished
+    }
+
+    private func noteProgress(done: Int, total: Int, file: String) {
+        guard case .running = phase else { return }
+        phase = .running(done: done, total: total, file: file)
+    }
+
+    private func finish(_ report: PreflightReport, planID: UUID, started: Date, deferred: Bool) {
+        self.report = report
+        reportPlanID = planID
+        elapsed = Date().timeIntervalSince(started)
+        machineDeferred = deferred
+        phase = .finished
+        task = nil
+    }
+
+    private static func capture(
+        plan: ServicePlan, provider: any ShowContentProvider, environment: AppEnvironment
+    ) -> PreflightContent {
+        PreflightContent.capture(
+            plan: plan, provider: provider, looks: environment.show?.state.looks ?? [:],
+            translations: Set(environment.translations.map(\.code)))
+    }
+}
+
+extension AppEnvironment {
+    /// Có gì đang lên màn (trang, lớp media): giải mã thử lúc này có thể làm rớt khung.
+    var isScreenBusy: Bool {
+        guard let state = show?.state else { return false }
+        return !state.layers.isEmpty || state.live != nil
+    }
+}
+
+/// Đọc các điều kiện của máy cho ``MachineFactsCheck``: phần đọc nhanh trên luồng chính, phần chậm (Keychain, mạng,
+/// đĩa, danh sách phông) ở nền có thời hạn.
+enum MachineFactsReader {
+    /// Tên các khoá phiên dịch cần có.
+    static let interpretationKeys = ["gemini", "anthropic"]
+
+    @MainActor static func capture(
+        _ environment: AppEnvironment, interpretation: InterpretationController?
+    ) -> PreflightMachineFacts {
+        var facts = PreflightMachineFacts()
+        let outputs = environment.outputs
+        facts.unattachedOutputs = outputs.missing.map {
+            PreflightMachineFacts.Output(role: $0.role.localizedName, screen: $0.displayName)
+        }
+        let failedUUIDs = Set(outputs.attachFailures.keys)
+        let assignments = environment.settings.value.outputAssignments
+        facts.unavailableOutputs =
+            outputs.blocked.map { PreflightMachineFacts.Output(role: $0.role.localizedName, screen: $0.displayName) }
+            + assignments.filter { failedUUIDs.contains($0.displayUUID) }.map {
+                PreflightMachineFacts.Output(role: $0.role.localizedName, screen: $0.displayName)
+            }
+        let byScreen = Dictionary(grouping: assignments, by: \.displayUUID)
+        facts.sharedScreens = byScreen.values.filter { $0.count > 1 }.compactMap { $0.first?.displayName }.sorted()
+        if let device = environment.settings.value.audioOutputDeviceID,
+            AudioDevices.deviceID(forUniqueID: device) == nil
+        {
+            facts.missingAudioDevice = environment.warnings.audioDeviceMissing ?? device
+        }
+        if let interpretation {
+            facts.interpretationInUse =
+                interpretation.isRunning || interpretation.listensOnly || interpretation.listensWhenOff
+            if let uid = interpretation.inputDeviceUID, !uid.isEmpty,
+                !AudioDevices.inputs().contains(where: { $0.uniqueID == uid })
+            {
+                facts.missingMicrophone = uid
+            }
+        }
+        facts.needsScreenCapture =
+            environment.settings.value.zoomSource.windowTitle != nil
+            || !environment.captureSources.list.sources.isEmpty
+        facts.hasScreenCapturePermission = CGPreflightScreenCaptureAccess()
+        facts.isHot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+        facts.isOnBattery = isOnBattery()
+        return facts
+    }
+
+    /// Phần chậm, chạy ở nền: khoá trong Keychain (đọc tên, không đọc giá trị), mạng, đĩa, phông đã cài.
+    static func complete(_ captured: PreflightMachineFacts, libraryRoot: URL?) async -> PreflightMachineFacts {
+        var facts = captured
+        let stored = Set(await KeychainSecrets.storedNames())
+        facts.missingInterpretationKeys = interpretationKeys.filter { !stored.contains($0) }
+        // Đã lưu một trong hai khoá là định dùng phiên dịch: kiểm luôn, kể cả khi đang tắt.
+        if !stored.isDisjoint(with: interpretationKeys) {
+            facts.interpretationInUse = true
+        }
+        if facts.interpretationInUse {
+            facts.isOnline = await isOnline()
+        }
+        if let libraryRoot {
+            let values = try? libraryRoot.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+            facts.freeDiskBytes = values?.volumeAvailableCapacityForImportantUsage
+        }
+        let families = await Preflight.withDeadline(.seconds(3), priority: .utility) {
+            CTFontManagerCopyAvailableFontFamilyNames() as? [String]
+        }
+        facts.installedFonts = families.map(Set.init)
+        return facts
+    }
+
+    /// Máy đang chạy pin (không cắm sạc).
+    static func isOnBattery() -> Bool {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+            let source = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue()
+        else { return false }
+        return (source as String) == kIOPMBatteryPowerKey
+    }
+
+    /// Có mạng không: đọc trạng thái đường mạng một lần, thời hạn 1 giây (quá hạn coi như có mạng, không báo nhầm).
+    static func isOnline() async -> Bool {
+        let result = await Preflight.withDeadline(.seconds(1), priority: .utility) { () async -> Bool? in
+            // Lần cập nhật đầu tiên là trạng thái hiện tại; ra khỏi vòng lặp thì bộ theo dõi tự dừng.
+            for await path in NWPathMonitor() {
+                return path.status == .satisfied
+            }
+            return nil
+        }
+        return result ?? true
+    }
+}
