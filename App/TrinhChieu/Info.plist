@@ -24,6 +24,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Hệ thống nhờ Keynote hoặc PowerPoint chuyển tệp trình chiếu thành ảnh từng trang.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Hệ thống thu tiếng người giảng để phiên dịch và hiện phụ đề trực tiếp.</string>
 	<key>NSPrincipalClass</key>

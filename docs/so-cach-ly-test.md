@@ -11,3 +11,10 @@ Quy tắc:
 1. Chỉ cách ly khi đã chạy lặp (`swift test --repeat 3`) và thấy kết quả không ổn định.
 2. Quá hạn mà chưa sửa thì nêu trong PR kế tiếp để Phuoc quyết định.
 3. Khi test được sửa, xoá hàng khỏi bảng trong cùng PR.
+
+## Đã sửa (không cách ly)
+
+| Test | Ngày | Triệu chứng | Nguyên nhân | Sửa |
+| --- | --- | --- | --- | --- |
+| `ZoomCaptionTests.randomized` ("20 hạt giống khung ngẫu nhiên xen lỗi mạng…", `ZoomCaptionTests.swift`) | 11/12 (PR 225), 15/12 (PR 251) | Số thứ tự lùi, ví dụ `[42,42,42,43,44,45,45,42,…]` | Lỗi mã thật: khi một lần gửi quá hạn, `DeadlineRequest` trả kết quả cho bộ gửi rồi mới huỷ việc gửi cũ; yêu cầu cũ chưa kịp đi có thể đi sau lần gửi lại và các dòng mới (Zoom thấy `seq` lùi). Máy CI bận làm lộ ra | Huỷ việc gửi và đồng hồ trước khi trả kết quả, gắn continuation sau cùng; `FakeZoom` kiểm huỷ trong khoá như URLSession |
+| `CaptionSessionPerformanceTests.replayOneHour` | 15/12 (PR 251) | 3,88 giây, vượt 3 giây (Linux) | Không phải thoái lui: cùng mã, CI đo 2,1 đến 4,6 giây trong ngày 15/12. Bước hiệu năng vốn chỉ cảnh báo | Đo tối đa 3 vòng, lấy vòng tốt nhất (như các test hiệu năng khác) |

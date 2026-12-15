@@ -6020,6 +6020,146 @@
           }
         }
       }
+    },
+    "Only the first %lld images were imported; %lld were skipped.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hệ thống chỉ nhập %lld ảnh đầu, bỏ %lld ảnh còn lại."
+          }
+        }
+      }
+    },
+    "Only images can be dropped here to become slides.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ thả ảnh vào đây để thành trang chiếu."
+          }
+        }
+      }
+    },
+    "Drop images or PowerPoint files here; import other files in Edit.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thả ảnh hoặc tệp PowerPoint vào đây; tệp khác bạn nhập ở Soạn thảo."
+          }
+        }
+      }
+    },
+    "Added %lld items to the service plan": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã thêm %lld mục vào chương trình"
+          }
+        }
+      }
+    },
+    "Add image slides": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm trang ảnh"
+          }
+        }
+      }
+    },
+    "Videos and audio go in the Media panel, not in a slide set.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video và âm thanh thêm ở khung Media, không vào bộ trình chiếu."
+          }
+        }
+      }
+    },
+    "Choose lyrics (text, OpenLyrics), PDF, PowerPoint or image files to import": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn tệp lời bài hát (văn bản, OpenLyrics), PDF, PowerPoint hoặc ảnh để nhập"
+          }
+        }
+      }
+    },
+    "How should %@ be imported?": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập %@ theo cách nào?"
+          }
+        }
+      }
+    },
+    "Keep the look: every slide becomes a picture exactly like the original (%@ opens briefly and the Mac may slow down for a few seconds). Lyrics as a song: the text becomes an editable song that follows your theme.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ nguyên hình: mỗi trang thành ảnh y như bản gốc (%@ mở trong chốc lát, máy có thể chậm vài giây). Lấy lời thành bài hát: chữ thành bài hát sửa được, theo mẫu của Hệ thống."
+          }
+        }
+      }
+    },
+    "Keep the look": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ nguyên hình"
+          }
+        }
+      }
+    },
+    "Keeping the look needs Keynote (free on the App Store) or PowerPoint on this Mac. Lyrics as a song turns the text into an editable song that follows your theme.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ nguyên hình cần Keynote (miễn phí trên App Store) hoặc PowerPoint trên máy này. Lấy lời thành bài hát biến chữ thành bài hát sửa được, theo mẫu của Hệ thống."
+          }
+        }
+      }
+    },
+    "Lyrics as a song": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lấy lời thành bài hát"
+          }
+        }
+      }
+    },
+    "Use this for the remaining PowerPoint files": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng cách này cho các tệp PPTX còn lại"
+          }
+        }
+      }
+    },
+    "No library is open.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa mở thư viện nào."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
