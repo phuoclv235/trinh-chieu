@@ -261,6 +261,9 @@ import os
     }
 
     nonisolated static func readImage(_ url: URL) -> CGImage? {
+        // Ảnh đại diện riêng và ảnh đệm nằm trong thư viện trên ổ trong: hỏi có tệp trước, để ImageIO không ghi lỗi
+        // "can't open" mỗi lần thẻ không có ảnh riêng (nhật ký Mac mini 14/12: thư mục `media-thumbs` chưa từng có).
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(source) > 0 else {
             return nil
         }
