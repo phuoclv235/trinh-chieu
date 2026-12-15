@@ -343,3 +343,7 @@ Một lần duyệt cho năm giao diện, theo thứ tự Phuoc đồng ý 2026-
 | Thao tác nhanh (TD.4 PR 2b, thêm và Phuoc duyệt như mẫu 2026-12-15) | `plans/giai-doan-1c/TD.4-hanh-dong-theo-trang.md` | Hộp thoại riêng (⌥⌘M, ⌘K, chuột phải ô trên Bảng bấm nhanh): danh sách bên trái, tên và các bước bên phải (dời lên xuống, xoá), Thêm bước dùng chung danh sách với Hành động theo trang trừ lệnh sang trang và chạy Thao tác nhanh; Chạy thử, ghim, xoá vào thùng rác; khi Khoá chỉ xem và chạy. `?state=macros` |
 
 Không thêm màu, cỡ chữ, bo góc mới. Đang khoá dùng gạch chân trung tính, không cam đất (cam đất chỉ nghĩa "đang lên màn"). Bốn điểm cần quyết ở cuối trang mẫu, mỗi điểm có khuyến nghị.
+
+## T1.24 Tua clip khi đang chiếu (mẫu)
+
+Theo `plans/giai-doan-1b/T1.24-tua-clip.md` và yêu cầu Phuoc 2026-12-15 ("Chức năng tua clip khi đang chiếu"). Tệp `clip-seek.html`; ảnh `screenshots/clip-seek-*-1920-toi.png` (cắt 1920 × 560, chỉ dải màn hình phía trên, các khối không đổi để mờ). Ba phương án chỗ đặt: A tua trên dòng lớp, B dải tua dưới khung Đầu ra chính (khuyến nghị), C ô tua bật lên; trạng thái của B: rê chuột (hình điểm tới), đang kéo (LED chưa đổi), vừa bấm L ba lần, dừng để chuẩn bị điểm, hai lớp video, chưa tua được, không có clip. Không thêm màu, cỡ chữ, bo góc mới.
