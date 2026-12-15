@@ -57,10 +57,22 @@ enum LiveKey: Equatable, Sendable {
     /// chuyển trang không dây gửi mũi tên), nên trang Sân khấu dùng thêm `⌥`.
     case stagePage(Int)
 
-    /// Phím vẫn chạy khi con trỏ gõ đang ở ô chữ (ô địa chỉ câu, ô tìm): chỉ phím đổi cảnh.
+    /// Phím vẫn chạy khi con trỏ gõ đang ở ô chữ (ô địa chỉ câu, ô tìm): phím đổi cảnh và phím xoá lớp.
     var worksWhileTyping: Bool {
         if case .look = self { return true }
-        return false
+        return clearsLayer
+    }
+
+    /// Phím xoá lớp (`F1` đến `F4`, `F6`, `F7`, kèm `⇧`): chạy ở mọi cửa sổ của Hệ thống, kể cả Cửa sổ Soạn thảo và
+    /// Cảnh đầu ra, kể cả khi đang gõ (T1.14 mục Phím; không ô chữ nào dùng các phím này). Phím sang trang thì chỉ
+    /// chạy ở cửa sổ chính.
+    var clearsLayer: Bool {
+        switch self {
+        case .clearAll, .clearText, .clearBackground, .clearAudio, .cutAudio, .clearOverlay, .clearClip, .cutLayer:
+            return true
+        default:
+            return false
+        }
     }
 }
 
@@ -234,14 +246,26 @@ final class KeyMonitorView: NSView {
     }
 
     private func handle(keyCode: UInt16, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
-        guard let window, window.isKeyWindow, window.windowNumber == windowNumber, window.attachedSheet == nil else {
+        guard let window, let key = LiveKeyMap.key(keyCode: keyCode, modifiers: flags), let handler else {
             return false
         }
-        guard let key = LiveKeyMap.key(keyCode: keyCode, modifiers: flags), let handler else { return false }
+        guard window.isKeyWindow, window.windowNumber == windowNumber, window.attachedSheet == nil else {
+            // Cửa sổ khác của Hệ thống (Soạn thảo, Cảnh đầu ra, Trợ lý soạn) đang nhận phím: chỉ phím xoá lớp.
+            guard key.clearsLayer, Self.acceptsLayerKeys(windowNumber: windowNumber, main: window) else { return false }
+            return handler(key)
+        }
         // Đang gõ trong ô chữ: chỉ phím đổi cảnh `⌃⌥1` đến `⌃⌥9` vẫn chạy (không ô chữ nào dùng tổ hợp này).
         if let text = window.firstResponder as? NSTextView, text.isEditable, !key.worksWhileTyping {
             return false
         }
         return handler(key)
+    }
+
+    /// Cửa sổ `windowNumber` là một cửa sổ có thanh tiêu đề của Hệ thống, đang nhận phím, không phải hộp thoại hay
+    /// tấm trượt, không phải cửa sổ đầu ra (không viền).
+    private static func acceptsLayerKeys(windowNumber: Int, main: NSWindow) -> Bool {
+        guard let other = NSApp.keyWindow, other !== main, other.windowNumber == windowNumber else { return false }
+        return other.styleMask.contains(.titled) && other.sheetParent == nil && other.attachedSheet == nil
+            && NSApp.modalWindow == nil
     }
 }

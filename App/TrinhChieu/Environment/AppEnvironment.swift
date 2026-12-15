@@ -307,6 +307,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         openedTranslations = [:]
         editingPresentationID = nil
         planEditing.reset()
+        // Bản sửa chưa lên màn ghi ra tệp nháp trước khi bỏ, để lần mở sau khôi phục được.
+        writeHeldDraft(waitUntilWritten: true)
         presentationEditing.reset()
         thumbnails.removeAll()
         mediaLocator.update(from: nil)
