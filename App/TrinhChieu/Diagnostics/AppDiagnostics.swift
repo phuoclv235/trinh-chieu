@@ -2,6 +2,8 @@ import AppKit
 import CoreModel
 import Foundation
 import LibraryStore
+import QuartzCore
+import RenderEngine
 import Synchronization
 import UniformTypeIdentifiers
 import os
@@ -149,6 +151,31 @@ final class DiagnosticsContext: Sendable {
             let text = IncidentNotice.previousRun(pending, recoveryShown: recoveryShown, now: Date())
         else { return }
         onNotice?(text)
+    }
+
+    // MARK: - Đầu ra đứng hình (TR.4 mục 3)
+
+    /// Nhận báo đứng hình của lõi dựng hình: ghi `renderStall` (dòng lúc vượt 0,5 giây, dòng cùng `id` lúc hết) và báo
+    /// nhẹ khi hết. Bộ canh chạy trên hàng đợi riêng; ở đây chỉ đổi mốc giờ rồi chuyển về luồng chính.
+    func watchRenderStalls(_ monitor: RenderStallMonitor) {
+        // Giữ `self` mạnh như bộ canh luồng chính: `AppDiagnostics` sống suốt phiên chạy cùng `AppEnvironment`.
+        monitor.onEvent = { event in
+            let startedAt = Date().addingTimeInterval(-(CACurrentMediaTime() - event.startedAt))
+            Task { @MainActor in
+                self.recordRenderStall(event, startedAt: startedAt)
+            }
+        }
+    }
+
+    private func recordRenderStall(_ event: RenderStallEvent, startedAt: Date) {
+        let record = IncidentRecord(
+            id: event.id, kind: .renderStall, startedAt: startedAt, duration: event.duration,
+            activity: activity.current, recentCommands: breadcrumbs.names(), mode: context.modeName,
+            isShowing: context.isShowing, appVersion: Self.appVersion, osVersion: Self.osVersion)
+        log?.record(record)
+        if let duration = event.duration {
+            onNotice?(IncidentNotice.renderStallEnded(duration: duration))
+        }
     }
 
     // MARK: - Thiết bị rớt (TR.6)

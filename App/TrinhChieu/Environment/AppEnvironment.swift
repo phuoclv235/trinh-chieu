@@ -178,6 +178,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             audioPlayer.setDevice(settings.value.audioOutputDeviceID)
             zoomAudio.setDevice(settings.value.audioOutputDeviceID)
             self.engine = engine
+            diagnostics.watchRenderStalls(engine.renderStalls)
             watchAudioDevice()
             listen(to: engine)
             virtualCamera.start(engine: engine)
