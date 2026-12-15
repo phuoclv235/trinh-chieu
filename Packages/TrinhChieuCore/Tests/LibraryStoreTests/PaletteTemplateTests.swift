@@ -39,4 +39,14 @@ struct PaletteTemplateTests {
             commandUsage: [:])
         #expect(!sections.flatMap(\.rows).map(\.target).contains(.quickItem(id: id)))
     }
+
+    @Test("Dòng Thao tác nhanh (TD.4 PR 2b) mang đích macro, không vào danh sách dùng gần đây")
+    func macroRows() {
+        let id = UUID()
+        let row = PaletteCommand(id: .runMacro, title: "Chạy Thao tác nhanh: Đầu giờ", macroID: id)
+        #expect(row.target == .macro(id: id))
+        #expect(!row.isFixed)
+        #expect(row.target.key == "macro:\(id.uuidString)")
+        #expect(!row.target.hasSecondaryAction && !row.target.isRecordable)
+    }
 }

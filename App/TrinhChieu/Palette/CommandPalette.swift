@@ -239,7 +239,7 @@ struct CommandPalette: View {
         let settings = environment.settings.value
         let commands =
             Self.commands + environment.paletteLookCommands() + environment.paletteTemplateCommands()
-            + environment.paletteQuickBoardCommands()
+            + environment.paletteQuickBoardCommands() + environment.paletteMacroCommands()
         return Self.ranker.rank(
             query: text, scriptureParse: parse, scripture: environment.paletteScriptureContext(for: parse),
             hits: hits, presentationKind: { kinds[$0] },
@@ -306,6 +306,7 @@ struct CommandPalette: View {
         case .look: return "rectangle.3.group"
         case .planTemplate: return "doc.on.doc"
         case .quickItem: return "square.grid.3x3"
+        case .macro: return "bolt"
         }
     }
 
@@ -332,6 +333,7 @@ struct CommandPalette: View {
         case .look: return "Apply"
         case .planTemplate: return "Create"
         case .quickItem: return "Run"
+        case .macro: return "Run"
         }
     }
 

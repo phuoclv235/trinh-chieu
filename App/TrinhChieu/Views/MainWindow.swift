@@ -174,6 +174,11 @@ struct MainWindowView: View {
         ) { draft in
             PreServiceLoopSheet(draft: draft)
         }
+        .sheet(
+            item: Binding(get: { environment.macroManager }, set: { environment.macroManager = $0 })
+        ) { request in
+            MacroManagerSheet(request: request)
+        }
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
         .overlay {
             if environment.show?.state.isRehearsal == true {

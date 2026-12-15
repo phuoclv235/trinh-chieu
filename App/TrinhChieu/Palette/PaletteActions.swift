@@ -90,6 +90,9 @@ extension AppEnvironment {
             PaletteCommand(
                 id: .newPreServiceLoop, title: "Tạo Vòng trước giờ nhóm",
                 keywords: ["pre-service loop", "vong truoc gio nhom", "thong bao lap"], shortcut: nil),
+            PaletteCommand(
+                id: .manageMacros, title: "Quản lý Thao tác nhanh…",
+                keywords: ["macros", "thao tac nhanh", "quan ly thao tac"], shortcut: "⌥⌘M"),
         ]
     }
 
@@ -197,6 +200,10 @@ extension AppEnvironment {
             return .close
         case .quickItem(let id):
             return runQuickItem(id) ? .close : .unavailable
+        case .macro(let id):
+            guard library?.macros[id] != nil else { return .unavailable }
+            runMacroNow(id)
+            return .close
         }
         if outcome == .close {
             host.setMode(.live)
@@ -281,7 +288,7 @@ extension AppEnvironment {
         case .openSettings: host.openSettings()
         case .identifyScreens: outputs.identifyScreens()
         // Mỗi cảnh một dòng, đích `.look(id:)`; không có dòng nào mang đích `.command(.setLook)`.
-        case .setLook, .newPlanFromTemplate, .runQuickItem: break
+        case .setLook, .newPlanFromTemplate, .runQuickItem, .runMacro: break
         case .toggleZoomSource: Task { await toggleZoomSource() }
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.
         case .setCountdown: Task { @MainActor [weak self] in self?.askCountdown() }
@@ -300,6 +307,7 @@ extension AppEnvironment {
         case .toggleAutoAdvancePause: toggleAutoAdvancePause()
         case .toggleSlideActions: setRunSlideActions(!runsSlideActions)
         case .newPreServiceLoop: Task { @MainActor [weak self] in self?.beginPreServiceLoop() }
+        case .manageMacros: Task { @MainActor [weak self] in self?.openMacroManager() }
         }
     }
 }

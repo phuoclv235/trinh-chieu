@@ -158,98 +158,8 @@ struct SlideActionsSection: View {
     // MARK: - Thêm hành động
 
     private var addMenu: some View {
-        Menu {
-            submenu("Đổi Cảnh đầu ra") {
-                ForEach(AppEnvironment.lookTargets, id: \.self) { target in
-                    Section(SlideActionText.outputName(target)) {
-                        ForEach(environment.availableLooks(for: target)) { look in
-                            Button(look.name) { add(.setLook(target, lookID: look.id)) }
-                        }
-                    }
-                }
-            }
-            mediaMenu("Đổi nền", layer: .background, kinds: [.image, .video])
-            mediaMenu("Đổi lớp Clip", layer: .clip, kinds: [.video, .image])
-            mediaMenu("Đổi lớp phủ", layer: .overlay, kinds: [.image, .video])
-            submenu("Xoá một lớp") {
-                ForEach([LayerKind.background, .slide, .clip, .overlay], id: \.self) { layer in
-                    item("Xoá \(SlideActionText.layerName(layer))") { add(.clearLayer(layer)) }
-                }
-            }
-            submenu("Âm thanh") {
-                let audio = environment.libraryMedia(.audio)
-                if audio.isEmpty {
-                    Text(verbatim: "Thư viện chưa có tệp âm thanh")
-                }
-                ForEach(audio, id: \.id) { info in
-                    Menu(info.originalName) {
-                        item("Phát một lần") { add(.playAudio(info.id, loop: false)) }
-                        item("Phát lặp lại") { add(.playAudio(info.id, loop: true)) }
-                    }
-                }
-                Divider()
-                item("Dừng nhạc ngay") { add(.stopAudio(fade: 0)) }
-                item("Dừng nhạc, mờ dần 3 giây") { add(.stopAudio(fade: 3)) }
-            }
-            submenu("Đồng hồ") {
-                ForEach(Array(TimerState.slots), id: \.self) { slot in
-                    Menu(TimerNames.title(slot)) {
-                        item("Chạy") { add(.startTimer(slot)) }
-                        item("Dừng") { add(.pauseTimer(slot)) }
-                        item("Đặt lại") { add(.resetTimer(slot)) }
-                        Divider()
-                        ForEach(TimersPanel.quickMinutes, id: \.self) { minutes in
-                            item("Đếm ngược \(minutes) phút") {
-                                add(.setTimer(slot, .countdown(duration: Double(minutes * 60))))
-                            }
-                        }
-                        item("Đếm lên") { add(.setTimer(slot, .countUp)) }
-                    }
-                }
-            }
-            let macros = (environment.library?.macros.values).map(Array.init) ?? []
-            if !macros.isEmpty {
-                submenu("Thao tác nhanh") {
-                    ForEach(macros.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) { macro in
-                        Button(macro.name) { add(.runMacro(macro.id)) }
-                    }
-                }
-            }
-        } label: {
-            Label {
-                Text(verbatim: "Thêm hành động")
-            } icon: {
-                Image(systemName: "plus")
-            }
-        }
-        .menuStyle(.button)
-        .controlSize(.small)
-        .fixedSize()
-        .disabled(actions.count >= SlideAction.maxPerSlide)
-    }
-
-    private func mediaMenu(_ title: String, layer: LayerKind, kinds: [MediaKind]) -> some View {
-        let items = kinds.flatMap { environment.libraryMedia($0) }
-        return Menu(title) {
-            if items.isEmpty {
-                Text(verbatim: "Thư viện Media trống")
-            }
-            ForEach(items, id: \.id) { info in
-                Button(info.originalName) { add(.setLayerMedia(layer, info.id)) }
-            }
-            Divider()
-            item("Bỏ ghim") { add(.setLayerMedia(layer, nil)) }
-        }
-    }
-
-    // MARK: - Trình đơn
-
-    private func item(_ title: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(verbatim: title) }
-    }
-
-    private func submenu<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        Menu(content: content) { Text(verbatim: title) }
+        SlideActionAddMenu(title: "Thêm hành động", includeMacros: true, onAdd: add)
+            .disabled(actions.count >= SlideAction.maxPerSlide)
     }
 
     // MARK: - Sửa
@@ -278,5 +188,106 @@ struct SlideActionsSection: View {
             edit(&list)
             slide.setActions(list)
         }
+    }
+}
+
+/// Trình đơn "Thêm hành động" (TD.4): dùng ở mục Hành động của trang và ở hộp Thao tác nhanh (TD.4 PR 2b; ở đó không
+/// có "Thao tác nhanh" vì không lồng nhau). Tự sang trang có dòng riêng, không nằm trong trình đơn này.
+struct SlideActionAddMenu: View {
+    let title: String
+    let includeMacros: Bool
+    let onAdd: (SlideAction) -> Void
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        Menu {
+            submenu("Đổi Cảnh đầu ra") {
+                ForEach(AppEnvironment.lookTargets, id: \.self) { target in
+                    Section(SlideActionText.outputName(target)) {
+                        ForEach(environment.availableLooks(for: target)) { look in
+                            Button(look.name) { onAdd(.setLook(target, lookID: look.id)) }
+                        }
+                    }
+                }
+            }
+            mediaMenu("Đổi nền", layer: .background, kinds: [.image, .video])
+            mediaMenu("Đổi lớp Clip", layer: .clip, kinds: [.video, .image])
+            mediaMenu("Đổi lớp phủ", layer: .overlay, kinds: [.image, .video])
+            submenu("Xoá một lớp") {
+                ForEach([LayerKind.background, .slide, .clip, .overlay], id: \.self) { layer in
+                    item("Xoá \(SlideActionText.layerName(layer))") { onAdd(.clearLayer(layer)) }
+                }
+            }
+            submenu("Âm thanh") {
+                let audio = environment.libraryMedia(.audio)
+                if audio.isEmpty {
+                    Text(verbatim: "Thư viện chưa có tệp âm thanh")
+                }
+                ForEach(audio, id: \.id) { info in
+                    Menu(info.originalName) {
+                        item("Phát một lần") { onAdd(.playAudio(info.id, loop: false)) }
+                        item("Phát lặp lại") { onAdd(.playAudio(info.id, loop: true)) }
+                    }
+                }
+                Divider()
+                item("Dừng nhạc ngay") { onAdd(.stopAudio(fade: 0)) }
+                item("Dừng nhạc, mờ dần 3 giây") { onAdd(.stopAudio(fade: 3)) }
+            }
+            submenu("Đồng hồ") {
+                ForEach(Array(TimerState.slots), id: \.self) { slot in
+                    Menu(TimerNames.title(slot)) {
+                        item("Chạy") { onAdd(.startTimer(slot)) }
+                        item("Dừng") { onAdd(.pauseTimer(slot)) }
+                        item("Đặt lại") { onAdd(.resetTimer(slot)) }
+                        Divider()
+                        ForEach(TimersPanel.quickMinutes, id: \.self) { minutes in
+                            item("Đếm ngược \(minutes) phút") {
+                                onAdd(.setTimer(slot, .countdown(duration: Double(minutes * 60))))
+                            }
+                        }
+                        item("Đếm lên") { onAdd(.setTimer(slot, .countUp)) }
+                    }
+                }
+            }
+            let macros = includeMacros ? ((environment.library?.macros.values).map(Array.init) ?? []) : []
+            if !macros.isEmpty {
+                submenu("Thao tác nhanh") {
+                    ForEach(macros.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) { macro in
+                        Button(macro.name) { onAdd(.runMacro(macro.id)) }
+                    }
+                }
+            }
+        } label: {
+            Label {
+                Text(verbatim: title)
+            } icon: {
+                Image(systemName: "plus")
+            }
+        }
+        .menuStyle(.button)
+        .controlSize(.small)
+        .fixedSize()
+    }
+
+    private func mediaMenu(_ title: String, layer: LayerKind, kinds: [MediaKind]) -> some View {
+        let items = kinds.flatMap { environment.libraryMedia($0) }
+        return Menu(title) {
+            if items.isEmpty {
+                Text(verbatim: "Thư viện Media trống")
+            }
+            ForEach(items, id: \.id) { info in
+                Button(info.originalName) { onAdd(.setLayerMedia(layer, info.id)) }
+            }
+            Divider()
+            item("Bỏ ghim") { onAdd(.setLayerMedia(layer, nil)) }
+        }
+    }
+
+    private func item(_ title: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(verbatim: title) }
+    }
+
+    private func submenu<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        Menu(content: content) { Text(verbatim: title) }
     }
 }

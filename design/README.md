@@ -340,5 +340,6 @@ Một lần duyệt cho năm giao diện, theo thứ tự Phuoc đồng ý 2026-
 | Chương trình mẫu | `plans/giai-doan-1c/TD.1-chuong-trinh-mau.md` | Nút + khung Chương trình: Chương trình trống, mẫu dựng sẵn, mẫu của bạn; hộp "Lưu thành mẫu…" |
 | Hành động theo trang | `plans/giai-doan-1c/TD.4-hanh-dong-theo-trang.md` | Dấu số hành động và vòng đếm trên thẻ; khối Tự chạy ở cột phải (`⌘.` tạm dừng); mục Hành động trong Soạn thảo |
 | Đồng hồ và chữ động | `plans/giai-doan-1c/TD.5-chu-dong-va-bo-dong-ho.md` | Khối Đồng hồ bốn khe ở cột phải; "Chèn giá trị" trong Soạn thảo, thẻ hiện như viên thuốc |
+| Thao tác nhanh (TD.4 PR 2b, thêm và Phuoc duyệt như mẫu 2026-12-15) | `plans/giai-doan-1c/TD.4-hanh-dong-theo-trang.md` | Hộp thoại riêng (⌥⌘M, ⌘K, chuột phải ô trên Bảng bấm nhanh): danh sách bên trái, tên và các bước bên phải (dời lên xuống, xoá), Thêm bước dùng chung danh sách với Hành động theo trang trừ lệnh sang trang và chạy Thao tác nhanh; Chạy thử, ghim, xoá vào thùng rác; khi Khoá chỉ xem và chạy. `?state=macros` |
 
 Không thêm màu, cỡ chữ, bo góc mới. Đang khoá dùng gạch chân trung tính, không cam đất (cam đất chỉ nghĩa "đang lên màn"). Bốn điểm cần quyết ở cuối trang mẫu, mỗi điểm có khuyến nghị.
