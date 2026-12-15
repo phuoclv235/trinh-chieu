@@ -67,6 +67,11 @@ public enum IncidentNotice {
         return text + "; nay đã chạy lại."
     }
 
+    /// Lời báo ngay khi một đầu ra hết đứng hình (`renderStall`).
+    public static func renderStallEnded(duration: Double) -> String {
+        "Một đầu ra vừa đứng hình \(secondsText(duration)); nay đã chạy lại."
+    }
+
     /// "3 giây"; dưới 10 giây không tròn thì một chữ số thập phân ("2,5 giây").
     static func secondsText(_ duration: Double) -> String {
         let value = max(0, duration)

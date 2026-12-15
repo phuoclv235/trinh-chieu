@@ -240,4 +240,10 @@ struct DiagnosticsTests {
         controller.send(.next)
         #expect(crumbs.names() == ["goLive", "next", "setLocked", "next"])
     }
+
+    @Test("Lời báo khi một đầu ra hết đứng hình")
+    func renderStallEndedNotice() {
+        #expect(IncidentNotice.renderStallEnded(duration: 1.2) == "Một đầu ra vừa đứng hình 1,2 giây; nay đã chạy lại.")
+        #expect(IncidentNotice.renderStallEnded(duration: 12.4) == "Một đầu ra vừa đứng hình 12 giây; nay đã chạy lại.")
+    }
 }

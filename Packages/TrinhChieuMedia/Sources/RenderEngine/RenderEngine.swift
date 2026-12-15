@@ -43,6 +43,8 @@ public final class RenderEngine {
     public static let broadcastFrameRate: Float = 30
 
     private var displays: [OutputID: DisplayOutput] = [:]
+    /// Canh đứng hình của các đầu ra màn hình và cửa sổ phát (TR.4 mục 3). Ứng dụng đặt `onEvent` để ghi nhật ký.
+    nonisolated public let renderStalls = RenderStallMonitor()
     /// Đầu ra bề mặt (camera ảo).
     private var surfaces: [OutputID: SurfaceLoop] = [:]
     private var previews: [OutputRole: (layer: CAMetalLayer, loop: RenderLoop)] = [:]
@@ -136,6 +138,7 @@ public final class RenderEngine {
             window: window, loop: loop, screenNumber: Self.screenNumber(screen), role: role)
         window.show()
         loop.start()
+        renderStalls.watch(id, role: role) { [weak loop] in loop?.callbackStartedAt }
     }
 
     /// Gắn một cửa sổ phát (TZ.1): cửa sổ 16:9 có thanh tiêu đề, drawable cố định `pixelSize`, 30 khung/giây,
@@ -169,6 +172,7 @@ public final class RenderEngine {
         displays[id] = DisplayOutput(window: window, loop: loop, screenNumber: nil, role: role)
         window.show()
         loop.start()
+        renderStalls.watch(id, role: role) { [weak loop] in loop?.callbackStartedAt }
         return window
     }
 
@@ -198,6 +202,7 @@ public final class RenderEngine {
             surface.stop()
         }
         guard let output = displays.removeValue(forKey: id) else { return }
+        renderStalls.unwatch(id)
         output.loop.stop()
         output.window.close()
     }
