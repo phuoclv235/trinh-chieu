@@ -1,6 +1,6 @@
 # TD.9 Hành động theo mục (cue của tiết mục)
 
-**Trạng thái:** đề xuất, chờ Phuoc chọn phương án (mục 3) · **Model:** đặc tả Fable 5.2; code Opus 5.5 · **Nguồn:** Phuoc 2026-12-15 "Cho phép cue slide với background, cue tiết mục với bố cục LED, với nhạc, các loại cue cần thiết để tiết mục mượt" · **Phụ thuộc:** TD.4 (xong), T1.18 (lõi xong), T1.23 (xong), TD.8 lõi (xong) · **Tệp nguy hiểm:** `CoreModel/Document/ServicePlan.swift`, `SlideAction.swift`, `docs/thuat-ngu.md` (thay đổi cộng thêm, không cần migration)
+**Trạng thái:** Phuoc chọn **B. Làm thẳng Bảng hành động đầy đủ** (thẻ, 2026-12-15); PR 1 lõi mở được ngay, giao diện chờ mẫu được duyệt · **Model:** đặc tả Fable 5.2; code Opus 5.5 · **Nguồn:** Phuoc 2026-12-15 "Cho phép cue slide với background, cue tiết mục với bố cục LED, với nhạc, các loại cue cần thiết để tiết mục mượt" · **Phụ thuộc:** TD.4 (xong), T1.18 (lõi xong), T1.23 (xong), TD.8 lõi (xong) · **Tệp nguy hiểm:** `CoreModel/Document/ServicePlan.swift`, `SlideAction.swift`, `docs/thuat-ngu.md` (thay đổi cộng thêm, không cần migration)
 
 Mục tiêu: người trực bấm **một lần** vào tiết mục (hoặc một trang) là LED đổi bố cục, nền, nhạc, đồng hồ cùng lúc, không nháy; rời tiết mục thì mọi thứ trở về gọn gàng. Chữ "cue" của Phuoc trong Hệ thống gọi là **Hành động** (đã có "Hành động theo trang"); Bảng lệnh `⌘K` nhận cả từ "cue".
 
@@ -35,8 +35,8 @@ Kết luận: động cơ chạy hành động đã chắc (một lần dựng c
 
 | Phương án | Ưu | Khuyết |
 | --- | --- | --- |
-| **A. Hai bước (khuyến nghị).** Bước 1 bản nhanh: menu chuột phải của mục thêm "Nhạc khi vào mục", "Nền khi vào mục", "Cảnh màn nhắc", "Cảnh gửi Zoom", dấu cue trên dòng mục. Bước 2 "Bảng hành động của mục" đầy đủ theo mẫu được duyệt, kéo thả, hành động khi rời mục, các loại mới | Dùng được sớm (khoảng 2 ngày) đúng ba thứ Phuoc gọi tên; bước 1 theo đúng mẫu menu "Cảnh khi vào mục" đã có nên không cần mẫu mới; dữ liệu bước 1 chính là dữ liệu bước 2, không làm lại lõi | Menu chuột phải dài thêm bốn dòng trong lúc chờ bước 2; phần giao diện menu sẽ được thay bằng bảng |
-| B. Làm thẳng Bảng hành động đầy đủ | Một giao diện, không có bản tạm | Chờ dựng mẫu và duyệt rồi mới có gì dùng (khoảng 5 đến 6 ngày); đang xếp sau trình soạn bố cục LED |
+| A. Hai bước. Bước 1 bản nhanh: menu chuột phải của mục thêm "Nhạc khi vào mục", "Nền khi vào mục", "Cảnh màn nhắc", "Cảnh gửi Zoom", dấu cue trên dòng mục. Bước 2 "Bảng hành động của mục" đầy đủ theo mẫu được duyệt, kéo thả, hành động khi rời mục, các loại mới | Dùng được sớm (khoảng 2 ngày) đúng ba thứ Phuoc gọi tên; bước 1 theo đúng mẫu menu "Cảnh khi vào mục" đã có nên không cần mẫu mới; dữ liệu bước 1 chính là dữ liệu bước 2, không làm lại lõi | Menu chuột phải dài thêm bốn dòng trong lúc chờ bước 2; phần giao diện menu sẽ được thay bằng bảng |
+| **B. Làm thẳng Bảng hành động đầy đủ (Phuoc chọn 2026-12-15)** | Một giao diện, không có bản tạm | Chờ dựng mẫu và duyệt rồi mới có gì dùng (khoảng 5 đến 6 ngày); đang xếp sau trình soạn bố cục LED |
 | C. Chỉ bản nhanh | Rẻ nhất | Không có kéo thả, không trả lại khi rời mục, không có Zoom, phụ đề, đồng hồ theo mục: chưa đạt "tiết mục mượt" |
 | D. Danh sách cue riêng kiểu QLab | Nhìn toàn bộ dòng thời gian | Đã loại ở TD.4: mô hình thứ hai song song chương trình, quá nặng cho người trực tình nguyện |
 
@@ -63,12 +63,11 @@ case startItemCountdown(Int)                // khe đồng hồ; số giây lấ
 
 ## 5. Giao diện
 
-**Bước 1, bản nhanh (không cần mẫu mới, theo mẫu menu đã có):**
-- Chuột phải mục: "Cảnh khi vào mục" tách ba dòng con (Màn LED, Màn hình nhắc, Gửi Zoom); thêm "Nền khi vào mục" (chọn từ ngăn Nền), "Nhạc khi vào mục" (chọn tệp, Tự phát, Lặp).
-- Dòng mục hiện dấu nhỏ cho từng loại đã gắn (bố cục, nền, nhạc); di chuột đọc bằng lời: "Vào mục: Màn LED đổi sang Cảnh Thánh ca, nền Sóng xanh, phát nhạc dạo (lặp)".
+Phuoc chọn B nên không làm bản tạm qua menu chuột phải; dòng "Cảnh khi vào mục" hiện có giữ tới khi bảng thay nó.
 
-**Bước 2, bảng đầy đủ (cần mẫu `design/service-flow.html?state=item-actions` được Phuoc duyệt):**
-- Bảng "Hành động của mục" mở từ dấu trên dòng mục: hai phần "Khi vào mục" và "Khi rời mục" (công tắc "Trả lại như trước"), dùng lại `SlideActionAddMenu`.
+**Bảng đầy đủ (cần mẫu `design/service-flow.html?state=item-actions` được Phuoc duyệt):**
+- Dòng mục hiện dấu nhỏ cho từng loại đã gắn (bố cục, nền, nhạc…); di chuột đọc bằng lời: "Vào mục: Màn LED đổi sang Cảnh Thánh ca, nền Sóng xanh, phát nhạc dạo (lặp)".
+- Bảng "Hành động của mục" mở từ dấu trên dòng mục hoặc chuột phải mục; có sẵn ba dòng hay dùng (Cảnh từng đầu ra, Nền, Nhạc kèm Tự phát và Lặp) rồi tới "Thêm hành động"; hai phần "Khi vào mục" và "Khi rời mục" (công tắc "Trả lại như trước"), dùng lại `SlideActionAddMenu`.
 - **Kéo thả ở màn Trực tiếp:** kéo thẻ Nền, Clip, Lớp phủ, Âm thanh hoặc thẻ Cảnh thả lên dòng mục hay lên thẻ trang là tạo hành động đúng loại; Hoàn tác được; khi Khoá thì không nhận.
 - Ô "Sắp đổi" cạnh mục kế tiếp: liệt kê bằng lời những gì sẽ đổi khi bấm, để người trực không bị bất ngờ.
 - Thẻ Cảnh và thẻ media: chuột phải › "Gắn vào mục đang chọn".
@@ -77,13 +76,11 @@ case startItemCountdown(Int)                // khe đồng hồ; số giây lấ
 
 | PR | Việc | Chạy | Model | Ước lượng |
 | --- | --- | --- | --- | --- |
-| 1 | Lõi bước 1: `entryActions` (đọc, ghi, chạy khi vào mục), Cảnh cho ba đầu ra, quét TD.8, `docs/dinh-dang-tep.md`, `docs/thuat-ngu.md` | Linux | Opus 5.5 | 1 ngày |
-| 2 | Mac bước 1: menu chuột phải, ô chọn nhạc (đóng việc dở T1.18), dấu trên dòng mục | Mac | Opus 5.5 | 1 ngày |
-| M | Mẫu bảng hành động, kéo thả, ô "Sắp đổi" (1280, 1512, 1920, tối) | Linux | Sonnet 5.5 | 0,5 ngày, rồi chờ Phuoc duyệt |
-| 3 | Lõi bước 2: năm kiểu hành động mới, `restoreOnLeave` và bản ghi trả lại trong `ShowState`, khôi phục TR.2 | Linux | Opus 5.5 | 2 ngày |
-| 4 | Mac bước 2: bảng, kéo thả, "Sắp đổi" | Mac | Opus 5.5 | 2 ngày |
+| 1 | Lõi: `entryActions` (đọc, ghi, chạy khi vào mục), Cảnh cho ba đầu ra, năm kiểu hành động mới, `restoreOnLeave` và bản ghi trả lại trong `ShowState`, khôi phục TR.2, quét TD.8, `docs/dinh-dang-tep.md`, `docs/thuat-ngu.md` | Linux | Opus 5.5 | 3 ngày |
+| M | Mẫu `design/service-flow.html?state=item-actions`: bảng, dấu trên dòng mục, kéo thả, ô "Sắp đổi" (1280, 1512, 1920, tối). Chạy song song PR 1 | Linux | Sonnet 5.5 | 0,5 ngày, rồi chờ Phuoc duyệt |
+| 2 | Mac: bảng, ô chọn nhạc (đóng việc dở T1.18), dấu, kéo thả, "Sắp đổi" | Mac | Opus 5.5 | 3 ngày, sau PR 1 và sau khi mẫu được duyệt |
 
-**Test bắt buộc (PR 1, 3):** tệp cũ khứ hồi y nguyên; kiểu lạ bị bỏ từng phần tử; thứ tự mục rồi trang; một lần xuất cảnh cho cả chuỗi; media, Cảnh, nguồn đã xoá không chặn phần còn lại; trả lại đúng khi rời mục, không trả thứ người trực đã đổi tay, không trả thứ mục kế tự đặt; đi lùi về mục trước; Đóng băng, Tập dượt, Khoá; khôi phục sau crash không chạy lại; bộ thử lệnh ngẫu nhiên 20 hạt giống.
+**Test bắt buộc (PR 1):** tệp cũ khứ hồi y nguyên; kiểu lạ bị bỏ từng phần tử; thứ tự mục rồi trang; một lần xuất cảnh cho cả chuỗi; media, Cảnh, nguồn đã xoá không chặn phần còn lại; trả lại đúng khi rời mục, không trả thứ người trực đã đổi tay, không trả thứ mục kế tự đặt; đi lùi về mục trước; Đóng băng, Tập dượt, Khoá; khôi phục sau crash không chạy lại; bộ thử lệnh ngẫu nhiên 20 hạt giống.
 
 **Thử tay trên Mac (PR 2):** 1) gắn Cảnh, nền, nhạc cho một bài rồi bấm trang đầu: ba thứ đổi cùng lúc, không nháy; 2) `⌥` bấm: chỉ chữ lên; 3) sang mục kế: nhạc mờ dần; 4) xoá tệp nhạc rồi vào mục: hình vẫn đổi, có cảnh báo nhẹ, không treo; 5) rút màn LED rồi cắm lại giữa mục: đúng cảnh; 6) bản xem trước LED giống hệt LED trong cả quá trình; 7) dấu trên dòng mục và câu đọc bằng lời đúng; 8) Khoá: menu mờ, hành động vẫn chạy.
 
