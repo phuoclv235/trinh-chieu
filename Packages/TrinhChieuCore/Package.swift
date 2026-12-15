@@ -25,6 +25,7 @@ let package = Package(
         .executable(name: "translate-probe", targets: ["TranslateProbe"]),
         .library(name: "ComposeAssistant", targets: ["ComposeAssistant"]),
         .executable(name: "compose-draft", targets: ["ComposeDraft"]),
+        .library(name: "CurtainKit", targets: ["CurtainKit"]),
     ],
     dependencies: [
         // Thư viện ngoài đã duyệt (docs/kien-truc.md mục 6).
@@ -33,6 +34,11 @@ let package = Package(
         .package(url: "https://github.com/weichsel/ZIPFoundation", from: "0.9.20"),
     ],
     targets: [
+        // Màn chắn (TR.3): giao thức, chính sách mở lại, nhịp chụp, ngăn. Chỉ Foundation, không phụ thuộc target nào,
+        // để tiến trình phụ TrinhChieuCurtain không kéo theo CoreModel.
+        .target(name: "CurtainKit", swiftSettings: commonSettings),
+        .testTarget(
+            name: "CurtainKitTests", dependencies: ["CurtainKit", "CorruptCorpus"], swiftSettings: commonSettings),
         // Xuất, nhập cấu hình mã hoá bằng mật khẩu (TC.1): chỉ dùng Foundation; mã hoá thật dùng CryptoKit và
         // CommonCrypto của macOS, Linux chỉ chạy phần định dạng và xem trước.
         .target(name: "SettingsTransfer", swiftSettings: commonSettings),
