@@ -427,7 +427,11 @@ struct BackgroundInspector: View {
 
     var body: some View {
         if let slide = environment.editingSlide {
-            BackgroundFields(background: slide.background)
+            VStack(alignment: .leading, spacing: 14) {
+                BackgroundFields(background: slide.background)
+                // Hành động theo trang (TD.4): việc chạy khi trang lên màn.
+                SlideActionsSection(actions: slide.actions)
+            }
         } else {
             InspectorHint(message: "Choose a slide on the left")
         }

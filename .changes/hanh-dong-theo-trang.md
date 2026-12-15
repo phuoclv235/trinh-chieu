@@ -1,0 +1,2 @@
+minor
+Hành động theo trang: thẻ trang có dấu số hành động (di chuột lên để đọc từng việc, màu cam khi có thứ không còn, mờ khi công tắc tổng tắt); vòng đếm trên thẻ đang lên màn khi trang tự sang trang. Giữ ⌥ khi bấm thẻ để chiếu trần. Nút Tự chạy dưới lưới trang: giây còn lại, Tạm dừng tự chạy (⌘.), công tắc "Chạy hành động theo trang". Trình soạn, thẻ Nền trang có mục Hành động: thêm đổi Cảnh đầu ra, nền, Clip, lớp phủ, xoá lớp, phát hoặc dừng nhạc, đồng hồ, Thao tác nhanh; xếp lên xuống, xoá; Tự sang trang sau N giây, vòng lặp, chờ video hết.

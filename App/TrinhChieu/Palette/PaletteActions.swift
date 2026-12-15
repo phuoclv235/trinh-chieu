@@ -81,6 +81,12 @@ extension AppEnvironment {
             PaletteCommand(
                 id: .runPreflight, title: "Kiểm tra trước buổi nhóm",
                 keywords: ["preflight check", "kiem tra"], shortcut: "⌥⌘P"),
+            PaletteCommand(
+                id: .toggleAutoAdvancePause, title: "Tạm dừng hoặc chạy tiếp tự sang trang",
+                keywords: ["pause auto advance", "tu chay", "tam dung tu chay"], shortcut: "⌘."),
+            PaletteCommand(
+                id: .toggleSlideActions, title: "Bật hoặc tắt hành động theo trang",
+                keywords: ["slide actions", "hanh dong theo trang", "chieu tran"], shortcut: nil),
         ]
     }
 
@@ -286,6 +292,8 @@ extension AppEnvironment {
         case .toggleOverlayVideoPause: toggleMediaPause(on: .overlay)
         case .toggleLock: toggleShowLock()
         case .runPreflight: preflight.runFull(self)
+        case .toggleAutoAdvancePause: toggleAutoAdvancePause()
+        case .toggleSlideActions: setRunSlideActions(!runsSlideActions)
         }
     }
 }

@@ -4,8 +4,8 @@ import SwiftUI
 
 /// Lưới trang chiếu (mẫu `design/live.html`, `.grid`): `NSCollectionView` để hàng trăm thẻ vẫn cuộn nhẹ.
 ///
-/// Bấm một thẻ là lên màn (hành vi chuẩn của phần mềm trình chiếu). Lưới không nhận phím: phím sang trang do
-/// ``LiveKeyMonitor`` xử lý cho cả cửa sổ.
+/// Bấm một thẻ là lên màn (hành vi chuẩn của phần mềm trình chiếu); giữ `⌥` khi bấm là chiếu trần, không chạy hành
+/// động theo trang (TD.4). Lưới không nhận phím: phím sang trang do ``LiveKeyMonitor`` xử lý cho cả cửa sổ.
 struct SlideGrid: NSViewRepresentable {
     let cards: [SlideCard]
     /// Thẻ đang lên màn (chỉ khi nguồn đang xem là nguồn đang chiếu).
@@ -14,7 +14,10 @@ struct SlideGrid: NSViewRepresentable {
     /// Số cột, 3 đến 8.
     let columns: Int
     let thumbnails: SlideThumbnailCache?
-    let onActivate: @MainActor (Int) -> Void
+    /// Vòng đếm tự sang trang của thẻ đang lên màn.
+    var countdown: SlideCountdown?
+    /// Chỉ số thẻ và `bare` (giữ `⌥`: chiếu trần).
+    let onActivate: @MainActor (Int, Bool) -> Void
 
     func makeCoordinator() -> SlideGridController {
         SlideGridController()
@@ -38,7 +41,8 @@ struct SlideGrid: NSViewRepresentable {
     private var liveIndex: Int?
     private var nextIndex: Int?
     private weak var thumbnails: SlideThumbnailCache?
-    private var onActivate: @MainActor (Int) -> Void = { _ in }
+    private var countdown: SlideCountdown?
+    private var onActivate: @MainActor (Int, Bool) -> Void = { _, _ in }
 
     func makeScrollView() -> NSScrollView {
         let collection = SlideCollectionView()
@@ -84,6 +88,10 @@ struct SlideGrid: NSViewRepresentable {
             nextIndex = grid.nextIndex
             refreshVisibleStates()
         }
+        if countdown != grid.countdown {
+            countdown = grid.countdown
+            refreshVisibleCountdown()
+        }
         if liveChanged, let live = grid.liveIndex {
             reveal(live)
         }
@@ -103,7 +111,8 @@ struct SlideGrid: NSViewRepresentable {
             let card = cards[indexPath.item]
             cardItem.cardView.configure(
                 card: card, state: state(of: card.index), image: thumbnails?.image(for: card.thumbnail))
-            cardItem.cardView.onActivate = { [weak self] index in self?.onActivate(index) }
+            cardItem.cardView.setCountdown(card.index == liveIndex ? countdown : nil)
+            cardItem.cardView.onActivate = { [weak self] index, bare in self?.onActivate(index, bare) }
         }
         return item
     }
@@ -121,6 +130,15 @@ struct SlideGrid: NSViewRepresentable {
         for indexPath in collectionView.indexPathsForVisibleItems() {
             guard let item = collectionView.item(at: indexPath) as? SlideCardItem else { continue }
             item.cardView.setState(state(of: indexPath.item))
+        }
+        refreshVisibleCountdown()
+    }
+
+    private func refreshVisibleCountdown() {
+        guard let collectionView else { return }
+        for indexPath in collectionView.indexPathsForVisibleItems() {
+            guard let item = collectionView.item(at: indexPath) as? SlideCardItem else { continue }
+            item.cardView.setCountdown(indexPath.item == liveIndex ? countdown : nil)
         }
     }
 
@@ -220,7 +238,7 @@ final class SlideCardView: NSView {
         case live
     }
 
-    var onActivate: (@MainActor (Int) -> Void)?
+    var onActivate: (@MainActor (Int, Bool) -> Void)?
 
     private let frameView = FlippedView()
     private let imageView = NSView()
@@ -229,6 +247,10 @@ final class SlideCardView: NSView {
     private let ring = NSView()
     private let glow = NSView()
     private let badge = PaddedLabel()
+    /// Dấu số hành động theo trang ở góc trên trái (`.act-badge`).
+    private let actionMark = ActionMark()
+    /// Vòng đếm tự sang trang (`.ring`), dưới nhãn "Trên màn".
+    private let countdownRing = CountdownRing()
     private let numberLabel = NSTextField(labelWithString: "")
     private let groupLabel = NSTextField(labelWithString: "")
 
@@ -274,6 +296,10 @@ final class SlideCardView: NSView {
         frameView.addSubview(fallbackText)
         frameView.addSubview(groupBar)
         frameView.addSubview(badge)
+        frameView.addSubview(actionMark)
+        frameView.addSubview(countdownRing)
+        actionMark.isHidden = true
+        countdownRing.isHidden = true
         addSubview(ring)
         addSubview(numberLabel)
         addSubview(groupLabel)
@@ -302,6 +328,8 @@ final class SlideCardView: NSView {
         fallbackText.alphaValue = disabled
         let label = String(format: String(localized: "Slide %@, %@"), card.number, card.label)
         setAccessibilityLabel(card.enabled ? label : label + ", " + String(localized: "disabled"))
+        actionMark.configure(count: card.actionCount, missing: card.actionsMissing, muted: card.actionsMuted)
+        setAccessibilityHelp(card.actionCount > 0 ? card.actionTooltip : nil)
         applyAppearance()
         needsLayout = true
     }
@@ -310,6 +338,12 @@ final class SlideCardView: NSView {
         guard state != self.state else { return }
         self.state = state
         applyAppearance()
+    }
+
+    /// Vòng đếm chỉ hiện trên thẻ đang lên màn có hẹn giờ tự sang trang.
+    func setCountdown(_ countdown: SlideCountdown?) {
+        countdownRing.countdown = countdown
+        countdownRing.isHidden = countdown == nil
     }
 
     func setImage(_ image: CGImage?) {
@@ -329,6 +363,16 @@ final class SlideCardView: NSView {
         groupBar.frame = NSRect(x: 8, y: frameHeight - 8, width: max(0, bounds.width - 16), height: 2)
         let badgeWidth = badge.fittingWidth
         badge.frame = NSRect(x: bounds.width - badgeWidth, y: 0, width: badgeWidth, height: 20)
+        let markWidth = actionMark.fittingWidth
+        actionMark.frame = NSRect(x: 6, y: 6, width: markWidth, height: 18)
+        // Thẻ nhỏ (8 cột): vòng đếm thu lại để không che hết hình.
+        let ringSide: CGFloat = frameHeight < 90 ? 24 : 30
+        countdownRing.frame = NSRect(x: bounds.width - ringSide - 6, y: 26, width: ringSide, height: ringSide)
+        // Câu đọc bằng lời hiện khi di chuột lên dấu (cả thẻ là một nút nên dùng vùng gợi ý thay cho `toolTip`).
+        removeAllToolTips()
+        if let card, card.actionCount > 0 {
+            addToolTip(actionMark.frame, owner: card.actionTooltip as NSString, userData: nil)
+        }
         ring.frame = frameRect.insetBy(dx: -2, dy: -2)
         glow.frame = frameRect.insetBy(dx: -5, dy: -5)
         let metaY = frameHeight + SlideGridLayout.metaGap
@@ -464,11 +508,12 @@ final class SlideCardView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        activate()
+        // Giữ ⌥: chiếu trần, không chạy hành động theo trang (TD.4).
+        activate(bare: event.modifierFlags.contains(.option))
     }
 
     override func accessibilityPerformPress() -> Bool {
-        activate()
+        activate(bare: false)
         return true
     }
 
@@ -476,6 +521,7 @@ final class SlideCardView: NSView {
     func resetForReuse() {
         isHovered = false
         setImage(nil)
+        setCountdown(nil)
     }
 
     /// Cả thẻ là một nút: bấm vào hình, viền hay nhãn đều lên màn.
@@ -483,10 +529,169 @@ final class SlideCardView: NSView {
         super.hitTest(point) != nil ? self : nil
     }
 
-    private func activate() {
+    private func activate(bare: Bool) {
         guard let card else { return }
-        onActivate?(card.index)
+        onActivate?(card.index, bare)
     }
+}
+
+/// Dấu số hành động theo trang (`.act-badge`): nền đen 66 %, biểu tượng danh sách và số. Có hành động trỏ tới thứ
+/// không còn: chữ màu trễ (cam). Công tắc tổng tắt: mờ đi.
+final class ActionMark: NSView {
+    private let icon = NSImageView()
+    private let label = NSTextField(labelWithString: "")
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.cornerRadius = 3
+        layer?.backgroundColor = NSColor.black.withAlphaComponent(0.66).cgColor
+        icon.image = NSImage(systemSymbolName: "list.bullet", accessibilityDescription: nil)
+        icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
+        label.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
+        addSubview(icon)
+        addSubview(label)
+        setAccessibilityElement(false)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        return nil
+    }
+
+    var fittingWidth: CGFloat {
+        5 + 11 + 3 + label.intrinsicContentSize.width.rounded(.up) + 5
+    }
+
+    func configure(count: Int, missing: Bool, muted: Bool) {
+        isHidden = count == 0
+        label.stringValue = "\(count)"
+        let color = missing ? NSColor(Palette.late) : NSColor.white
+        label.textColor = color
+        icon.contentTintColor = color
+        alphaValue = muted ? 0.4 : 1
+        needsLayout = true
+    }
+
+    override func layout() {
+        super.layout()
+        icon.frame = NSRect(x: 5, y: (bounds.height - 11) / 2, width: 11, height: 11)
+        let size = label.intrinsicContentSize
+        label.frame = NSRect(
+            x: 19, y: ((bounds.height - size.height) / 2).rounded(), width: size.width.rounded(.up),
+            height: size.height)
+    }
+}
+
+/// Vòng đếm tự sang trang (`.ring`): vòng nền mờ, cung trắng ngắn dần, số giây ở giữa. Chỉ chạy đồng hồ 4 Hz khi
+/// thẻ đang hiện và hẹn giờ đang chạy; tạm dừng thì vòng đứng yên và số giây có dấu "‖".
+final class CountdownRing: NSView {
+    private let track = CAShapeLayer()
+    private let arc = CAShapeLayer()
+    private let label = NSTextField(labelWithString: "")
+    private var timer: Timer?
+
+    var countdown: SlideCountdown? {
+        didSet {
+            guard countdown != oldValue else { return }
+            refresh()
+            updateTimer()
+        }
+    }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        track.fillColor = nil
+        track.strokeColor = NSColor.white.withAlphaComponent(0.22).cgColor
+        track.lineWidth = 2.5
+        arc.fillColor = nil
+        arc.strokeColor = NSColor.white.cgColor
+        arc.lineWidth = 2.5
+        arc.lineCap = .round
+        layer?.addSublayer(track)
+        layer?.addSublayer(arc)
+        label.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
+        label.textColor = .white
+        label.alignment = .center
+        addSubview(label)
+        setAccessibilityElement(false)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        return nil
+    }
+
+    override func layout() {
+        super.layout()
+        let rect = bounds.insetBy(dx: 2, dy: 2)
+        let path = CGPath(ellipseIn: rect, transform: nil)
+        track.frame = bounds
+        track.path = path
+        // Cung bắt đầu ở đỉnh, chạy theo chiều kim đồng hồ.
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        let arcPath = CGMutablePath()
+        arcPath.addArc(
+            center: center, radius: rect.width / 2, startAngle: .pi / 2, endAngle: .pi / 2 - 2 * .pi, clockwise: true)
+        arc.frame = bounds
+        arc.path = arcPath
+        let size = label.intrinsicContentSize
+        label.frame = NSRect(
+            x: 0, y: ((bounds.height - size.height) / 2).rounded(), width: bounds.width, height: size.height)
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateTimer()
+    }
+
+    override var isHidden: Bool {
+        didSet { updateTimer() }
+    }
+
+    /// Giây còn lại lúc `now`.
+    static func remaining(_ countdown: SlideCountdown, now: Date) -> Double {
+        guard let dueAt = countdown.dueAt else { return max(0, countdown.remaining) }
+        return max(0, dueAt.timeIntervalSince(now))
+    }
+
+    private func refresh() {
+        guard let countdown else { return }
+        let left = Self.remaining(countdown, now: Date())
+        let fraction = countdown.total > 0 ? min(1, left / countdown.total) : 0
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        arc.strokeEnd = fraction
+        CATransaction.commit()
+        let seconds = Int(left.rounded(.up))
+        label.stringValue = countdown.dueAt == nil ? "‖\(seconds)" : "\(seconds)"
+        needsLayout = true
+    }
+
+    private func updateTimer() {
+        let running = countdown?.dueAt != nil && window != nil && !isHidden
+        if running, timer == nil {
+            let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refresh() }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
+        } else if !running {
+            timer?.invalidate()
+            timer = nil
+        }
+    }
+}
+
+/// Hẹn giờ tự sang trang của trang đang lên màn, rút từ `ShowState.autoAdvance` (TD.4).
+struct SlideCountdown: Equatable {
+    /// Lúc tới hạn; `nil` khi đang tạm dừng.
+    var dueAt: Date?
+    /// Giây còn lại lúc tạm dừng.
+    var remaining: Double
+    /// Tổng giây đặt trên trang, để vẽ cung.
+    var total: Double
 }
 
 /// Nhãn nhỏ có nền và lề (`.pill`), bo góc dưới trái như `.slide-card__tag`.

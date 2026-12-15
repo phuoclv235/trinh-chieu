@@ -33,6 +33,7 @@ struct TrinhChieuApp: App {
             ComposeAssistantCommands(environment: environment)
             StageCommands(environment: environment)
             PreflightCommands(environment: environment)
+            AutoRunCommands(environment: environment)
             DiagnosticsCommands(environment: environment)
             #if DEBUG
                 DebugCaptionCommands(environment: environment)
