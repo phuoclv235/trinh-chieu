@@ -11,7 +11,9 @@ import Foundation
 public enum ZoomOAuth {
     public static let authorizeEndpoint = URL(string: "https://zoom.us/oauth/authorize")!
     public static let tokenEndpoint = URL(string: "https://zoom.us/oauth/token")!
-    public static let zakEndpoint = URL(string: "https://api.zoom.us/v2/users/me/token?type=zak")!
+    /// `GET /v2/users/me/zak` (quyền `user:read:zak`). Đường cũ `/users/me/token?type=zak` đòi quyền đọc người dùng
+    /// rộng hơn nên bản 0.9.11 bị báo thiếu quyền dù đã thêm `user:read:zak`. ZAK sống khoảng 5 phút kể từ lúc nhận.
+    public static let zakEndpoint = URL(string: "https://api.zoom.us/v2/users/me/zak")!
     public static let profileEndpoint = URL(string: "https://api.zoom.us/v2/users/me")!
     public static let callbackPath = "/zoom/callback"
     /// Cổng cố định của máy chủ vòng lặp. Zoom so địa chỉ trả về nguyên văn, kể cả cổng (bản 0.9.8 dùng cổng ngẫu
@@ -151,7 +153,7 @@ public enum ZoomOAuth {
             case .signInExpired:
                 return "Phiên đăng nhập Zoom đã hết hạn. Bạn đăng nhập lại để Oneway Studio tự vào phòng."
             case .missingScope:
-                return "Ứng dụng Zoom chưa được cấp quyền lấy mã vào phòng (ZAK). Thêm quyền user_zak:read trên "
+                return "Ứng dụng Zoom chưa được cấp quyền lấy mã vào phòng (ZAK). Thêm quyền user:read:zak trên "
                     + "Zoom Marketplace rồi đăng nhập lại."
             case .badApp(let detail):
                 return "Zoom từ chối ứng dụng (\(detail)). Kiểm Client ID, Client Secret và địa chỉ trả về "
@@ -248,10 +250,10 @@ public struct ZoomAccountProfile: Codable, Equatable, Sendable {
     }
 }
 
-/// Giữ ZAK vừa lấy để các lần nối lại liền nhau không gọi Zoom mỗi lần. ZAK sống 2 giờ; Hệ thống chỉ dùng lại trong
-/// ``reuseWindow`` để còn dư khi Cầu nối nối lại giữa buổi nhóm.
+/// Giữ ZAK vừa lấy để các lời gọi liền nhau không gọi Zoom mỗi lần. ZAK của `/users/me/zak` sống khoảng 5 phút, nên
+/// Hệ thống chỉ dùng lại trong ``reuseWindow``; lần nối lại sau đó lấy mã mới.
 public struct ZoomZAKCache: Sendable {
-    public static let reuseWindow: TimeInterval = 30 * 60
+    public static let reuseWindow: TimeInterval = 60
     private var token: String?
     private var fetchedAt: Date?
 
