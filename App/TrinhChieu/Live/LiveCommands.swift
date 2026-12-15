@@ -162,8 +162,8 @@ extension AppEnvironment {
         case .previous: send(.previous)
         case .first: goToFirst()
         case .clearAll: send(.clearAll)
-        case .clearText: send(.clearLayer(.slide))
-        case .clearBackground: send(.clearLayer(.background))
+        case .clearText: clearLayer(.slide, cut: false)
+        case .clearBackground: clearLayer(.background, cut: false)
         case .clearAudio: clearAudio()
         case .cutAudio: cutAudio()
         case .toggleAudioPause: toggleAudioPause()
@@ -174,6 +174,7 @@ extension AppEnvironment {
         case .clearOverlay: clearOverlay()
         case .clearClip: clearClip()
         case .unpinBackground: unpinBackground()
+        case .cutLayer(let layer): clearLayer(layer, cut: true)
         case .quickSlot(let index): runQuickSlot(index)
         case .toggleMediaPanel: return false
         // Phím của Bảng Sân khấu do khung Trực tiếp xử lý (chỉ khi Bảng đang mở).

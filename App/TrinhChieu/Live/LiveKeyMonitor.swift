@@ -1,4 +1,5 @@
 import AppKit
+import CoreModel
 import SwiftUI
 
 /// Phím của chế độ Trực tiếp (đặc tả T1.8 mục 3, 4).
@@ -35,6 +36,9 @@ enum LiveKey: Equatable, Sendable {
     case clearClip
     /// `⇧F3`: nền trở về theo trang (bỏ ghim).
     case unpinBackground
+    /// `⇧F2`, `⇧F6`, `⇧F7`: xoá lớp cắt ngay, không mờ dần (TD.3). `⇧F3` đã là bỏ ghim nền nên nền cắt ngay bằng
+    /// `⇧` bấm nút xoá ở dải lớp.
+    case cutLayer(LayerKind)
     /// `⌃1` đến `⌃9`: ô của Bảng bấm nhanh, 0 là `⌃1`.
     case quickSlot(Int)
     /// `⌥⌘M`: hiện, ẩn khung Media.
@@ -120,6 +124,14 @@ enum LiveKeyMap {
         }
         if relevant == .shift, keyCode == f4 {
             return .cutAudio
+        }
+        if relevant == .shift {
+            switch keyCode {
+            case f2: return .cutLayer(.slide)
+            case f6: return .cutLayer(.overlay)
+            case f7: return .cutLayer(.clip)
+            default: break
+            }
         }
         if relevant == .option, keyCode == space {
             return .toggleAudioPause

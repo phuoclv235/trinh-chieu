@@ -1,0 +1,37 @@
+import AppKit
+import CoreModel
+import Foundation
+import Testing
+
+@testable import TrinhChieu
+
+@Suite("Mờ dần khi xoá lớp trên Mac (TD.3 PR 2)")
+@MainActor
+struct ClearFadeTests {
+    @Test("⇧F2, ⇧F6, ⇧F7 là cắt ngay; ⇧F3 vẫn là bỏ ghim nền; phím trơn vẫn là xoá mờ dần")
+    func shiftKeysCut() {
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f2, modifiers: .shift) == .cutLayer(.slide))
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f6, modifiers: .shift) == .cutLayer(.overlay))
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f7, modifiers: [.shift, .function]) == .cutLayer(.clip))
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f3, modifiers: .shift) == .unpinBackground)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f4, modifiers: .shift) == .cutAudio)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f2, modifiers: []) == .clearText)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f1, modifiers: .shift) == nil)
+    }
+
+    @Test("Thời lượng mờ máy nhớ: mặc định 0,5; kẹp 0 đến 3; giá trị hỏng về mặc định")
+    func storedClearFade() {
+        let defaults = UserDefaults.standard
+        let key = AppEnvironment.clearFadeKey
+        let saved = defaults.object(forKey: key)
+        defer { defaults.set(saved, forKey: key) }
+        defaults.removeObject(forKey: key)
+        #expect(AppEnvironment.storedClearFade == 0.5)
+        defaults.set(9.0, forKey: key)
+        #expect(AppEnvironment.storedClearFade == 3)
+        defaults.set(-1.0, forKey: key)
+        #expect(AppEnvironment.storedClearFade == 0)
+        defaults.set("nửa giây", forKey: key)
+        #expect(AppEnvironment.storedClearFade == 0.5)
+    }
+}
