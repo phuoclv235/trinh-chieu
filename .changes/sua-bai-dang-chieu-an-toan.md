@@ -1,0 +1,2 @@
+minor
+Sửa bài đang chiếu an toàn hơn: mặc định bản sửa vào nháp, màn không đổi tới khi bấm Lên màn (nút Live vẫn bật được cập nhật ngay); bản sửa chưa lên màn được ghi ra đĩa nên app sập hay thoát vẫn khôi phục khi mở lại bài; phím F1 đến F4, F6, F7 xoá lớp được cả khi đang ở cửa sổ Soạn thảo, Cảnh đầu ra hay đang gõ chữ; bài đang làm nền hay lớp phủ cũng được coi là đang lên màn; cửa sổ phụ không tự bật khi mở app.

@@ -69,7 +69,7 @@ Thử tay chi tiết từng PR ghi trong mô tả PR khi mở.
 
 ## 3. Quyết định cần Phuoc (đều có mặc định)
 
-- **Q1. Công tắc "Live bật/tắt" và dải nháp.** Khuyến nghị A: một cơ chế, dải nháp là nơi báo và Áp dụng; công tắc Live là lối tắt của cài đặt "Sửa bài đang lên màn"; **mặc định đổi thành Live tắt cho bài đang chiếu** (an toàn: hội chúng không thấy chữ gõ dở). B: giữ mặc định Live bật. C: bỏ công tắc. Chặn PR M, PR 4.
+- **Q1. Công tắc "Live bật/tắt" và dải nháp.** **Phuoc chọn A 2026-12-15 ("Nháp mặc định, giữ nút Live").** Khuyến nghị A: một cơ chế, dải nháp là nơi báo và Áp dụng; công tắc Live là lối tắt của cài đặt "Sửa bài đang lên màn"; **mặc định đổi thành Live tắt cho bài đang chiếu** (an toàn: hội chúng không thấy chữ gõ dở). B: giữ mặc định Live bật. C: bỏ công tắc. Chặn PR M, PR 4.
 - **Q2. Trình soạn cảnh: nháp cho mọi cảnh hay chỉ cảnh đang lên màn.** Mặc định A: chỉ cảnh đang lên màn mới nháp; cảnh khác tự lưu, nút "Lên LED". Khớp quyết định 12-03 "trình soạn chỉ soạn". Làm theo A ở PR 2.
 - **Q3. Thẻ Màn hình nhắc trong trình soạn cảnh.** Mặc định giữ mờ như mẫu, làm cùng việc vùng riêng của màn nhắc.
 
