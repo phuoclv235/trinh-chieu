@@ -63,58 +63,76 @@ public final class BoundedFileReader: Sendable {
 
     /// Đọc toàn bộ tệp, trả về trong vòng `timeout` giây.
     public func read(_ url: URL) async -> Result<Data, BoundedReadError> {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Result<Data, BoundedReadError>, Never>) in
+            start(url) { continuation.resume(returning: $0) }
+        }
+    }
+
+    /// Đọc toàn bộ tệp cho mã đồng bộ (giải mã ảnh trên hàng đợi nền): chặn luồng gọi tối đa `timeout` giây, không bao
+    /// giờ lâu hơn dù ổ treo. Không gọi trên luồng chính.
+    public func readNow(_ url: URL) -> Result<Data, BoundedReadError> {
+        let done = DispatchSemaphore(value: 0)
+        let outcome = Guarded<Result<Data, BoundedReadError>?>(nil)
+        start(url) { result in
+            outcome.withLock { $0 = result }
+            done.signal()
+        }
+        done.wait()
+        return outcome.withLock { $0 } ?? .failure(.timedOut(seconds: timeout))
+    }
+
+    /// Bắt đầu một lần đọc; `deliver` được gọi đúng một lần, trong vòng `timeout` giây.
+    private func start(_ url: URL, deliver: @escaping @Sendable (Result<Data, BoundedReadError>) -> Void) {
         let volume = Self.volume(of: url)
         if state.withLock({ ($0.stuck[volume] ?? 0) > 0 }) {
-            return .failure(.volumeUnresponsive(volume: volume))
+            deliver(.failure(.volumeUnresponsive(volume: volume)))
+            return
         }
         let once = Guarded(false)
         let timeout = self.timeout
         let maxBytes = self.maxBytes
         let readData = self.readData
         let state = self.state
-        typealias Outcome = Result<Data, BoundedReadError>
-        return await withCheckedContinuation { (continuation: CheckedContinuation<Outcome, Never>) in
-            let finish: @Sendable (Result<Data, BoundedReadError>) -> Bool = { result in
-                let first = once.withLock { done -> Bool in
-                    guard !done else { return false }
-                    done = true
-                    return true
-                }
-                if first { continuation.resume(returning: result) }
-                return first
+        let finish: @Sendable (Result<Data, BoundedReadError>) -> Bool = { result in
+            let first = once.withLock { done -> Bool in
+                guard !done else { return false }
+                done = true
+                return true
             }
-            // Lần đọc chặn chạy trên luồng riêng, không chiếm luồng của hồ GCD hay hồ async: ổ NAS treo hàng phút
-            // chỉ giữ đúng một luồng ngủ.
-            let worker = Thread {
-                let result: Result<Data, BoundedReadError>
-                do {
-                    let data = try readData(url)
-                    result =
-                        data.count > maxBytes
-                        ? .failure(.tooLarge(bytes: data.count, limit: maxBytes)) : .success(data)
-                } catch {
-                    result = .failure(.unreadable(reason: "\(error)"))
-                }
-                if !finish(result) {
-                    // Lần đọc này đã bị tính là kẹt: ổ đã trả lời, gỡ dấu.
-                    state.withLock { $0.stuck[volume, default: 1] -= 1 }
-                }
+            if first { deliver(result) }
+            return first
+        }
+        // Lần đọc chặn chạy trên luồng riêng, không chiếm luồng của hồ GCD hay hồ async: ổ NAS treo hàng phút chỉ giữ
+        // đúng một luồng ngủ.
+        let worker = Thread {
+            let result: Result<Data, BoundedReadError>
+            do {
+                let data = try readData(url)
+                result =
+                    data.count > maxBytes
+                    ? .failure(.tooLarge(bytes: data.count, limit: maxBytes)) : .success(data)
+            } catch {
+                result = .failure(.unreadable(reason: "\(error)"))
             }
-            worker.name = "TrinhChieu.BoundedFileReader"
-            worker.qualityOfService = .userInitiated
-            worker.start()
-            timerQueue.asyncAfter(deadline: .now() + timeout) {
-                // Giành lượt trả lời và đánh dấu kẹt trong cùng một khoá: lần đọc trả về ngay sau đó thấy lượt đã mất
-                // và gỡ đúng dấu này. Đánh dấu trước khi trả lời, để lần đọc kế tiếp thấy ngay.
-                let marked = once.withLock { done -> Bool in
-                    guard !done else { return false }
-                    done = true
-                    state.withLock { $0.stuck[volume, default: 0] += 1 }
-                    return true
-                }
-                if marked {
-                    continuation.resume(returning: .failure(.timedOut(seconds: timeout)))
-                }
+            if !finish(result) {
+                // Lần đọc này đã bị tính là kẹt: ổ đã trả lời, gỡ dấu.
+                state.withLock { $0.stuck[volume, default: 1] -= 1 }
+            }
+        }
+        worker.name = "TrinhChieu.BoundedFileReader"
+        worker.qualityOfService = .userInitiated
+        worker.start()
+        timerQueue.asyncAfter(deadline: .now() + timeout) {
+            // Giành lượt trả lời và đánh dấu kẹt trong cùng một khoá: lần đọc trả về ngay sau đó thấy lượt đã mất và gỡ
+            // đúng dấu này. Đánh dấu trước khi trả lời, để lần đọc kế tiếp thấy ngay.
+            let marked = once.withLock { done -> Bool in
+                guard !done else { return false }
+                done = true
+                state.withLock { $0.stuck[volume, default: 0] += 1 }
+                return true
+            }
+            if marked {
+                deliver(.failure(.timedOut(seconds: timeout)))
             }
         }
     }
