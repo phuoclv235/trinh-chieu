@@ -453,24 +453,24 @@ html:not([data-state="search"]) .only-search, html[data-state="search"] .not-sea
   function layers(st) {
     const paused = st === "a-paused";
     const L = [
-      { l: "overlay", t: "Lớp phủ", k: "F3" },
-      { l: "clip", t: "Clip", k: "F4", on: 1, art: "art--warm", w: "Mùa Vọng 2026.mp4", tm: paused ? "1:23" : "2:47", sub: paused ? "tạm dừng" : "còn lại", p: 33, seek: 1, video: 1 },
-      { l: "zoom", t: "Zoom", k: "F5", on: 1, art: "art--zoom", inner: "<i></i><i></i><i></i><i></i>", w: "Sân khấu · 4 người" },
-      { l: "slide", t: "Trang chiếu", k: "F6", on: 1, art: "art--slide", inner: "Dù qua trũng bóng tối tăm", w: "03 · Dù qua trũng bóng tối tăm" },
-      { l: "bg", t: "Nền", k: "F7", on: 1, art: "", w: "Hoàng hôn núi · ghim", pin: 1 },
+      { l: "overlay", t: "Lớp phủ", k: "F6" },
+      { l: "clip", t: "Clip", k: "F5", on: 1, art: "art--warm", w: "Mùa Vọng 2026.mp4", tm: paused ? "1:23" : "2:47", sub: paused ? "tạm dừng" : "còn lại", p: 33, seek: 1, video: 1 },
+      { l: "zoom", t: "Zoom", k: "F4", on: 1, art: "art--zoom", inner: "<i></i><i></i><i></i><i></i>", w: "Sân khấu · 4 người" },
+      { l: "slide", t: "Trang chiếu", k: "F3", on: 1, art: "art--slide", inner: "Dù qua trũng bóng tối tăm", w: "03 · Dù qua trũng bóng tối tăm" },
+      { l: "bg", t: "Nền", k: "F2", on: 1, art: "", w: "Hoàng hôn núi · ghim", pin: 1 },
     ];
     const row = (r) => `<div class="lr ${r.on ? "is-on" : ""} ${r.seek ? "is-seek" : ""} ${r.video && paused ? "is-paused" : ""}" data-l="${r.l}" title="${r.on ? r.t + ": " + r.w : "Lớp " + r.t + " đang trống. Bấm để mở ngăn " + r.t + ", hoặc thả media vào đây"}">
       ${ly(r.l)}<span class="lr__ph ph">${r.on ? ph(r.art, r.inner) : G.plus}</span>
       <span><span class="lr__t">${r.t}${r.seek ? '<span class="jkl">J K L</span>' : ""}</span><span class="lr__w">${r.on ? r.w : (r.l === "audio" ? "Không phát" : "Trống")}</span></span>
-      <span class="lr__r">${r.tm ? `<span class="lr__tm">${r.tm}<small>${r.sub}</small></span><button class="ib2" title="${paused ? "Phát tiếp" : "Tạm dừng"}">${paused ? G.play : G.pause}</button><button class="ib2" title="Phát lại từ đầu">${G.restart}</button>` : ""}${r.pin ? `<button class="ib2 is-pin" title="Đang ghim: bấm để nền trở về theo trang (⇧F7)">${G.pin}</button>` : ""}<button class="lr__x" title="Xoá ${r.t}${r.k ? " (" + r.k + ")" : ""}">${G.x}${r.k}</button></span>
+      <span class="lr__r">${r.tm ? `<span class="lr__tm">${r.tm}<small>${r.sub}</small></span><button class="ib2" title="${paused ? "Phát tiếp" : "Tạm dừng"}">${paused ? G.play : G.pause}</button><button class="ib2" title="Phát lại từ đầu">${G.restart}</button>` : ""}${r.pin ? `<button class="ib2 is-pin" title="Đang ghim: bấm để nền trở về theo trang (⇧F2)">${G.pin}</button>` : ""}<button class="lr__x" title="Xoá ${r.t}${r.k ? " (" + r.k + ")" : ""}">${G.x}${r.k}</button></span>
       ${r.p ? `<span class="lr__p"><i style="width:${r.p}%"></i></span>` : ""}</div>`;
-    document.getElementById("lyr").innerHTML = row({ l: "audio", t: "Âm thanh", k: "F2" }) + '<div class="sep"></div>' + L.map(row).join("");
+    document.getElementById("lyr").innerHTML = row({ l: "audio", t: "Âm thanh", k: "F7" }) + '<div class="sep"></div>' + L.map(row).join("");
 
     const tile = (r) => `<div class="tile ${r.on ? "is-on" : ""}" data-l="${r.l}" title="Bấm ô là xoá ${r.t} (${r.k})">
       <span class="ph" style="display:${r.on ? "block" : "grid"}">${r.on ? ph(r.art, r.inner) : "Trống"}</span>
       ${r.tm ? `<span class="tile__tm">${r.tm}</span><span class="tile__p" style="width:${r.p}%"></span>` : ""}${r.on ? `<span class="tile__n">${r.w}</span>` : ""}
       <span class="tile__b">${ly(r.l)}${r.t}<span class="kbd kbd--bare">${r.k}</span></span></div>`;
-    document.getElementById("tiles").innerHTML = `<div class="tile tile--audio" data-l="audio"><span style="display:flex;gap:6px;align-items:center">${ly("audio")}Âm thanh · Không phát</span><span class="kbd kbd--bare">F2</span></div>` + [L[0], L[1], L[3], L[4]].map(tile).join("");
+    document.getElementById("tiles").innerHTML = `<div class="tile tile--audio" data-l="audio"><span style="display:flex;gap:6px;align-items:center">${ly("audio")}Âm thanh · Không phát</span><span class="kbd kbd--bare">F7</span></div>` + [L[0], L[1], L[3], L[4]].map(tile).join("");
   }
 
   /* 2. Bảng bấm nhanh */
