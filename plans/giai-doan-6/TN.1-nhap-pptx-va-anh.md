@@ -14,7 +14,7 @@ macOS không có bộ dựng PPTX công khai (Quick Look chỉ cho ảnh trang �
 | B. Tự đọc PPTX (ZIP + XML): lấy chữ, ảnh, ghi chú thành trang sửa được | Không cần app nào khác; chạy và test được trên Linux; chữ sửa được, tìm được, dùng mẫu của Hệ thống (rất hợp thánh ca PPTX); lấy được ghi chú diễn giả cho màn hình nhắc | Không giống bản gốc (mất nền, biểu đồ, SmartArt, bảng); muốn giống phải viết bộ dựng rất lớn |
 | **C. Cả hai, chọn khi nhập: "Giữ nguyên hình" (A, kèm tên trang và ghi chú lấy bằng bộ đọc của B) hoặc "Lấy lời thành bài hát" (B bản gọn)** | Bài giảng của khách giữ đúng hình; thánh ca PPTX thành bài hát thật của thư viện (đổi mẫu, song ngữ, tìm kiếm, phiên dịch theo bối cảnh TP.8); máy không có Keynote vẫn nhập được chữ | Nhiều việc hơn (3 PR); thêm một bước hỏi khi nhập |
 
-**Khuyến nghị C.** Phần chung của cả ba phương án (bộ đọc PPTX ở lõi, kéo thả ảnh) làm trước, không phụ thuộc lựa chọn. Chế độ thứ ba "Trang sửa được giữ vị trí chữ và ảnh" (B đầy đủ) để sau, ghi ở `docs/de-xuat.md`.
+**Phuoc chọn C (bấm thẻ 2026-12-15 20:28 giờ VN).** Phần chung của cả ba phương án (bộ đọc PPTX ở lõi, kéo thả ảnh) làm trước, không phụ thuộc lựa chọn. Chế độ thứ ba "Trang sửa được giữ vị trí chữ và ảnh" (B đầy đủ) để sau, ghi ở `docs/de-xuat.md`.
 
 ## 2. Kéo thả loạt ảnh
 
@@ -74,7 +74,7 @@ Nơi nhận PPTX: mọi nơi đang nhận lời và PDF (`⌘I`, thả vào So�
 | 2 | Mac: kéo thả ảnh theo bảng mục 2; nhập PPTX chế độ "Lấy lời thành bài hát" | Mac, CI macOS |
 | 3 | Mac: `PPTXConverter`, chế độ "Giữ nguyên hình", hộp chọn, quyền Tự động hoá | Mac, cần thử tay với Keynote và PowerPoint |
 
-PR 3 chỉ làm khi Phuoc chọn A hoặc C; chọn B thì PR 2 nhập thẳng, không hộp chọn.
+Phuoc chọn C nên làm cả ba PR.
 
 ## 6. Nghiệm thu
 
