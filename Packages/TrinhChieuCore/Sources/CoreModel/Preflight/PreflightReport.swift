@@ -37,6 +37,8 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case missingInput
         /// Thời lượng dự kiến cộng lại vượt giờ kết thúc dự kiến.
         case overPlannedTime
+        /// Mục có việc "Khi tới giờ bắt đầu" (Vòng trước giờ nhóm, TD.6) mà chương trình chưa đặt giờ bắt đầu.
+        case loopWithoutPlannedStart
         /// Một phép kiểm quá thời hạn hoặc gặp lỗi: chưa kiểm được phần đó.
         case checkIncomplete
 

@@ -314,6 +314,20 @@ struct PreflightTests {
         #expect(await fixture.report([long], start: "23:00", end: "00:15").kinds == [.overPlannedTime])
     }
 
+    @Test("Vòng trước giờ nhóm chưa có giờ bắt đầu: Nên sửa, gắn mục; có giờ thì im")
+    func loopWithoutPlannedStart() async throws {
+        let fixture = try PreflightFixture()
+        let loop = ServicePlanItem.presentation(
+            PlanPresentationItem(id: fixedID(320), presentationID: fixture.library.song.id, atPlannedStart: .wait))
+        let missing = await fixture.report([loop])
+        #expect(kinds(missing) == [.loopWithoutPlannedStart])
+        #expect(missing.findings.first?.severity == .shouldFix)
+        #expect(missing.findings.first?.planItemID == fixedID(320))
+        #expect(await fixture.report([loop], start: "09:00").findings.isEmpty)
+        #expect(await fixture.report([loop], start: "9h").kinds == [.loopWithoutPlannedStart])
+        #expect(await fixture.report([]).findings.isEmpty)
+    }
+
     @Test("Phép kiểm treo vô hạn và phép kiểm ném lỗi: mỗi cái một dòng, báo cáo vẫn đủ, đúng hạn")
     func isolatesFailingChecks() async throws {
         let fixture = try PreflightFixture()

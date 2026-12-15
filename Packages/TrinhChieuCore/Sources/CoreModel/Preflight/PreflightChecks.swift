@@ -203,3 +203,26 @@ public struct PlannedTimeCheck: PreflightCheck {
         return hour * 60 + minute
     }
 }
+
+/// Mục có việc "Khi tới giờ bắt đầu" (Vòng trước giờ nhóm, TD.6) trong chương trình chưa có giờ bắt đầu đọc được:
+/// tới giờ không có gì xảy ra, đồng hồ đếm ngược trống (mức Nên sửa). `subject` là tên bài của mục, không tra được
+/// thì rỗng. Media thiếu của vòng đã do ``MissingContentCheck`` và ``MediaFileCheck`` báo theo mục.
+public struct LoopStartCheck: PreflightCheck {
+    public let name = "loop-start"
+
+    public init() {}
+
+    public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
+        guard content.plan.plannedStart.flatMap(PlannedTimeCheck.minutes) == nil else {
+            return []
+        }
+        return content.items.compactMap { entry in
+            guard case .presentation(let presentation) = entry.item, presentation.atPlannedStart != nil else {
+                return nil
+            }
+            return PreflightFinding(
+                kind: .loopWithoutPlannedStart, severity: .shouldFix, planItemID: entry.id,
+                subject: entry.sequence?.title ?? "")
+        }
+    }
+}
