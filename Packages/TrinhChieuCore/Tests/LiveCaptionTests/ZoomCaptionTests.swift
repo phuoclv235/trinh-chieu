@@ -132,9 +132,12 @@ final class FakeZoom: HTTPTransport, @unchecked Sendable {
         fallbackPost = reply
     }
 
-    private func take(_ request: URLRequest) -> Reply {
+    private func take(_ request: URLRequest) -> Reply? {
         lock.lock()
         defer { lock.unlock() }
+        // Như URLSession: việc gửi đã bị huỷ (quá hạn) thì không đi. Kiểm trong khoá để thứ tự ghi khớp thứ tự gửi
+        // thật: hoặc ghi trước lúc bị huỷ (tức trước lần gửi lại), hoặc không ghi.
+        if Task.isCancelled { return nil }
         let method = request.httpMethod ?? "GET"
         recorded.append(
             Recorded(
@@ -146,7 +149,8 @@ final class FakeZoom: HTTPTransport, @unchecked Sendable {
     }
 
     func send(_ request: URLRequest) async throws -> HTTPResponse {
-        switch take(request) {
+        guard let reply = take(request) else { throw CancellationError() }
+        switch reply {
         case .status(let code, let body):
             return HTTPResponse(status: code, body: Data(body.utf8))
         case .failure:
