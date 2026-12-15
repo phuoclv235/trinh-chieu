@@ -554,6 +554,10 @@ import Foundation
                 overlay.items.insert(contentsOf: [black] + zoomItems.map { $0.transformed(by: transform) }, at: 0)
             }
         }
+        // Khe riêng cho lớp đè của màn nhắc: không có `key` thì trùng khe `overlay` với lớp phủ đang ghim của bố cục,
+        // bộ trộn chỉ vẽ lớp sau (lớp phủ mất trên màn nhắc) và ghi cảnh báo mỗi khung (nhật ký Mac mini 15/12: 22 629
+        // dòng trong 9 phút).
+        overlay.key = StageLayout.clockContentID
         scene.layers.append(overlay)
         return scene
     }
