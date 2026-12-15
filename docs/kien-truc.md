@@ -135,7 +135,7 @@ public struct RenderScene: Sendable, Equatable, Codable {
 }
 
 public enum LayerKind: String, Sendable, Codable, CaseIterable {
-    case background, slide, overlay, message, mask   // giai đoạn 1 dùng background, slide
+    case background, slide, zoom, clip, overlay, message, mask   // thứ tự khai báo = thứ tự chồng (T1.25)
 }
 
 public struct RenderLayer: Sendable, Equatable, Codable {
