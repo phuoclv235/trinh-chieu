@@ -14,10 +14,30 @@ public enum IncidentKind: String, Sendable, Hashable, Codable, CaseIterable {
     case crashReport
     /// MetricKit báo treo.
     case hangReport
+    /// Thiết bị đang mang một vai (loa đã chọn, màn của một đầu ra) bị rút hoặc rớt (TR.6). Bản ghi có `device`; dòng
+    /// ghi lúc rớt chưa có thời lượng, dòng ghi lúc cắm lại cùng `id` có thời lượng (như `stall`).
+    case deviceLost
 
-    /// Sự cố đáng báo cho người trực lúc mở lần sau (`hitch` thì không).
+    /// Sự cố đáng báo cho người trực lúc mở lần sau. `hitch` thì không; `deviceLost` cũng không vì lúc xảy ra thanh
+    /// cảnh báo đã báo, và rút màn, rút loa sau buổi nhóm là việc bình thường. Cả hai vẫn nằm trong gói chẩn đoán.
     public var isSerious: Bool {
-        self != .hitch
+        self != .hitch && self != .deviceLost
+    }
+}
+
+/// Vai của thiết bị trong bản ghi `deviceLost`. Không ghi tên hay mã thiết bị (riêng tư).
+public enum DeviceRole: String, Sendable, Hashable, Codable, CaseIterable {
+    /// Thiết bị âm thanh đã chọn trong Cài đặt (ví dụ bàn trộn qua USB).
+    case audioOutput
+    /// Màn đang mang một vai đầu ra (LED, màn hình nhắc...).
+    case display
+
+    /// Tên tiếng Việt cho lời báo.
+    public var localizedName: String {
+        switch self {
+        case .audioOutput: return "thiết bị âm thanh đã chọn"
+        case .display: return "màn của một đầu ra"
+        }
     }
 }
 
@@ -46,11 +66,13 @@ public struct IncidentRecord: Sendable, Hashable, Codable, Identifiable {
     public var attachment: String?
     /// Số lần đã gộp vào bản ghi này (giới hạn tần suất).
     public var count: Int
+    /// Vai của thiết bị, chỉ có ở `deviceLost`.
+    public var device: DeviceRole?
 
     public init(
         id: UUID = UUID(), kind: IncidentKind, startedAt: Date, duration: Double? = nil, activity: String? = nil,
         recentCommands: [String] = [], mode: String? = nil, isShowing: Bool = false, appVersion: String = "",
-        osVersion: String = "", attachment: String? = nil, count: Int = 1
+        osVersion: String = "", attachment: String? = nil, count: Int = 1, device: DeviceRole? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -64,6 +86,7 @@ public struct IncidentRecord: Sendable, Hashable, Codable, Identifiable {
         self.osVersion = osVersion
         self.attachment = attachment
         self.count = count
+        self.device = device
     }
 
     /// Bản ghi đọc từ tệp có trường thiếu thì lấy mặc định, không coi là hỏng (đọc khoan dung).
@@ -81,6 +104,8 @@ public struct IncidentRecord: Sendable, Hashable, Codable, Identifiable {
         osVersion = try container.decodeIfPresent(String.self, forKey: .osVersion) ?? ""
         attachment = try container.decodeIfPresent(String.self, forKey: .attachment)
         count = max(1, try container.decodeIfPresent(Int.self, forKey: .count) ?? 1)
+        // Vai lạ (bản mới hơn ghi) thì bỏ trường, không bỏ cả dòng.
+        device = (try? container.decodeIfPresent(DeviceRole.self, forKey: .device)) ?? nil
     }
 }
 

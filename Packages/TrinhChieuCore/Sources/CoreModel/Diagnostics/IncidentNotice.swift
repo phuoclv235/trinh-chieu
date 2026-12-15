@@ -36,12 +36,26 @@ public enum IncidentNotice {
             text = "Lần chạy trước Hệ thống bị dừng đột ngột lúc \(time)"
         case .uncleanExit:
             text = "Lần chạy trước Hệ thống không thoát bình thường (lần cuối còn chạy lúc \(time))"
+        case .deviceLost:
+            text = deviceLost(worst, time: time)
         }
         let others = relevant.reduce(0) { $0 + $1.count } - worst.count
         if others > 0 {
             text += ", cùng \(others) sự cố khác"
         }
         return text + "."
+    }
+
+    /// "Lần chạy trước thiết bị âm thanh đã chọn bị rớt lúc 10:42, có lại sau 3 giây".
+    static func deviceLost(_ record: IncidentRecord, time: String) -> String {
+        let device = record.device?.localizedName ?? "một thiết bị"
+        var text = "Lần chạy trước \(device) bị rớt lúc \(time)"
+        if let duration = record.duration {
+            text += ", có lại sau \(secondsText(duration))"
+        } else {
+            text += " và chưa có lại"
+        }
+        return text
     }
 
     /// Lời báo ngay sau khi luồng chính hết đứng (chỉ cho `stall`; `hitch` không báo gì).
