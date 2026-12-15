@@ -47,6 +47,13 @@ import Scripture
         outputCanvases[target]
     }
 
+    /// Vùng xem chính của từng đầu ra (TB.4, Cài đặt, Đầu ra). Thiếu khoá là không có phần khuất.
+    public var viewingAreas: [OutputTarget: ViewingArea] = [:]
+
+    public func viewingArea(for target: OutputTarget) -> ViewingArea {
+        viewingAreas[target] ?? .full
+    }
+
     public func look(_ id: UUID) -> OutputLook? {
         store.looks[id]
     }

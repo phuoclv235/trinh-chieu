@@ -103,6 +103,7 @@ struct OutputPreviewCard: View {
     /// Chỗ đặt hình khi khung rộng hơn hình 16:9: phóng khung LED thì đặt giữa, không dồn trái.
     var frameAlignment: Alignment = .topLeading
     @Environment(AppEnvironment.self) private var environment
+    @AppStorage(BlindZoneGuide.storageKey) private var showsBlindZoneGuide = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -112,10 +113,22 @@ struct OutputPreviewCard: View {
             if let engine = environment.engine {
                 OutputPreview(layer: engine.previewLayer(for: role))
                     .aspectRatio(16 / 9, contentMode: .fit)
+                    .overlay {
+                        if role == .program {
+                            BlindZoneGuide()
+                        }
+                    }
                     .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
                     .overlay(
                         RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(frameTint, lineWidth: 1)
                     )
+                    .contextMenu {
+                        if role == .program {
+                            Toggle(isOn: $showsBlindZoneGuide) {
+                                Text(verbatim: "Hiện vạch phần khuất")
+                            }
+                        }
+                    }
                     .overlay(alignment: .bottomLeading) {
                         if let badge {
                             Pill(text: badge.text, foreground: badge.tint, background: badge.soft)
@@ -201,6 +214,11 @@ struct MiniOutputPreview: View {
     var body: some View {
         if let engine = environment.engine {
             OutputPreview(layer: engine.previewLayer(for: .program))
+                .overlay {
+                    if large {
+                        BlindZoneGuide()
+                    }
+                }
                 .frame(width: large ? 240 : 64, height: large ? 135 : 36)
                 .clipShape(RoundedRectangle(cornerRadius: large ? Metrics.radius : 4))
                 .overlay(
@@ -212,6 +230,29 @@ struct MiniOutputPreview: View {
                 .accessibilityElement()
                 .accessibilityLabel(Text(verbatim: OutputRole.program.localizedName))
                 .padding(12)
+        }
+    }
+}
+
+/// Vạch nét đứt mảnh ở mép phần khuất của đầu ra chính (TB.4), vẽ trên lớp giao diện của ô xem trước: hình gửi ra
+/// màn không bao giờ có vạch. Bật tắt ở menu chuột phải ô xem trước, mặc định bật; đầu ra không khuất thì không vẽ.
+struct BlindZoneGuide: View {
+    static let storageKey = "live.showsBlindZoneGuide"
+    @Environment(AppEnvironment.self) private var environment
+    @AppStorage(BlindZoneGuide.storageKey) private var shows = true
+
+    var body: some View {
+        let inset = environment.viewingArea(for: .program).bottomInset
+        if shows && inset > 0 {
+            GeometryReader { proxy in
+                let y = (proxy.size.height * (1 - inset)).rounded() + 0.5
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: y))
+                    path.addLine(to: CGPoint(x: proxy.size.width, y: y))
+                }
+                .stroke(Palette.accent.opacity(0.8), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            }
+            .allowsHitTesting(false)
         }
     }
 }

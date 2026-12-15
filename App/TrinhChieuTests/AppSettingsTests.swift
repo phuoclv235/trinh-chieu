@@ -33,6 +33,7 @@ struct AppSettingsTests {
         settings.outputLooks["program"] = OutputLook.BuiltIn.textCaptions.id
         settings.outputCanvases["program"] = PixelSize(width: 3840, height: 1152)
         settings.hiddenStripLooks = [OutputLook.BuiltIn.textCaptions.id]
+        settings.blindZones["program"] = BlindZoneSettings(screenHeight: 3.2, hiddenHeight: 0.6)
         let data = try JSONEncoder().encode(settings)
         #expect(try JSONDecoder().decode(AppSettings.self, from: data) == settings)
     }
@@ -48,6 +49,19 @@ struct AppSettingsTests {
         #expect(settings.outputLooks.isEmpty)
         #expect(settings.outputCanvases.isEmpty)
         #expect(settings.hiddenStripLooks.isEmpty)
+        #expect(settings.blindZones.isEmpty)
+    }
+
+    @Test("Phần khuất (TB.4): mặc định đầu ra chính 0,5 m trên màn 3 m, cửa sổ phát không khuất; số lạ không khuất")
+    func blindZoneDefaults() throws {
+        #expect(BlindZoneSettings.defaults(for: .program).viewingArea == .hallLED)
+        #expect(BlindZoneSettings.defaults(for: .broadcast).viewingArea == .full)
+        #expect(BlindZoneSettings(screenHeight: 0, hiddenHeight: 0.5).viewingArea == .full)
+        #expect(BlindZoneSettings(screenHeight: .nan, hiddenHeight: 0.5).viewingArea == .full)
+        #expect(BlindZoneSettings(screenHeight: 3, hiddenHeight: 9).viewingArea.bottomInset == 0.5)
+        let json = #"{"screenHeight":"ba mét"}"#
+        let zone = try JSONDecoder().decode(BlindZoneSettings.self, from: Data(json.utf8))
+        #expect(zone == BlindZoneSettings(screenHeight: 3, hiddenHeight: 0))
     }
 
     @Test("Một trường sai kiểu chỉ trường đó về mặc định, không mất các trường khác")
