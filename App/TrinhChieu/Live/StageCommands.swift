@@ -94,6 +94,36 @@ extension AppEnvironment {
     /// Khoá cài đặt máy; Xuất / Nhập cấu hình (TC.1) cũng đọc, ghi hai khoá này.
     static let lastCountdownKey = "stage.countdown.last"
     static let stageTextScaleKey = "stage.textScale"
+    /// Tuỳ chỉnh khối của màn hình nhắc (``StageDisplayOptions``, JSON), Cài đặt › Màn hình nhắc.
+    static let stageDisplayKey = "stage.display"
+
+    /// Tuỳ chỉnh khối máy này nhớ; chưa có hoặc hỏng thì mặc định.
+    static var storedStageDisplay: StageDisplayOptions {
+        guard let data = UserDefaults.standard.data(forKey: stageDisplayKey),
+            let value = try? JSONDecoder().decode(StageDisplayOptions.self, from: data)
+        else {
+            return StageDisplayOptions()
+        }
+        return value
+    }
+
+    /// Lưu tuỳ chỉnh khối của màn hình nhắc; có hiệu lực ngay trên màn nhắc và bản xem trước.
+    func setStageDisplay(_ options: StageDisplayOptions) {
+        if let data = try? JSONEncoder().encode(options) {
+            UserDefaults.standard.set(data, forKey: Self.stageDisplayKey)
+        }
+        show?.updateSettings(showSettings)
+        show?.tick()
+    }
+
+    /// Đặt cỡ chữ trang (thanh "Chữ trang" ở Cài đặt › Màn hình nhắc), cùng giá trị với ⌃⌘+, ⌃⌘−.
+    func setStageTextScale(_ value: Double) {
+        let range = ShowSettings.stageTextScaleRange
+        let next = value.isFinite ? min(max(value, range.lowerBound), range.upperBound) : 1
+        UserDefaults.standard.set((next * 20).rounded() / 20, forKey: Self.stageTextScaleKey)
+        show?.updateSettings(showSettings)
+        show?.tick()
+    }
 
     /// Cỡ chữ màn hình nhắc máy này nhớ, mặc định 1.
     static var storedStageTextScale: Double {

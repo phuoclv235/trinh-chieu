@@ -725,6 +725,92 @@ struct DynamicSceneTests {
         #expect(afterFrame == beforeFrame.transformed(scale: 2, offset: .zero))
     }
 
+    @Test("Tuỳ chỉnh màn nhắc: ẩn ô clip, cỡ ô clip, hàng ô ở đáy, giây cảnh báo clip, ẩn giờ")
+    func stageOptions() throws {
+        let library = DynamicLibrary()
+        let id: MediaID = "abcdef012345"
+        library.base.provider.mediaURLs[id] = URL(fileURLWithPath: "/tmp/abcdef012345.mp4")
+        library.base.provider.mediaInfos[id] = MediaAssetInfo(
+            id: id, kind: .video, originalName: "Sóng biển.mp4", fileExtension: "mp4", duration: 30,
+            importedAt: Date(timeIntervalSince1970: 0), endAction: .hold)
+        let (controller, sink, clock) = makeHarness(library)
+        controller.send(.goLive(library.source, slideIndex: 2))
+        #expect(controller.send(.setLayerMedia(.background, id)) == .applied)
+        func item(_ string: String) throws -> (TextBlock, PixelRect)? {
+            for case .text(let block, let frame) in try #require(sink.outputs.last).stage.layers.flatMap(\.items)
+            where block.string == string {
+                return (block, frame)
+            }
+            return nil
+        }
+        let base = try #require(try item("00:30"))
+        let row = StageLayout.Layout(widgets: 1).widgetFrame(0)
+        #expect(base.1 == PixelRect(x: row.x, y: row.y + 52, width: row.width, height: row.height - 52))
+
+        controller.updateSettings(ShowSettings(stage: StageDisplayOptions(hidden: [.clip])))
+        controller.tick()
+        #expect(try item("00:30") == nil)
+        #expect(try item("Clip: Sóng biển") == nil)
+
+        controller.updateSettings(ShowSettings(stage: StageDisplayOptions(scales: [.clip: 1.5])))
+        controller.tick()
+        let big = try #require(try item("00:30"))
+        #expect(big.0.style.fontSize == base.0.style.fontSize * 1.5)
+        #expect(big.1.height == base.1.height * 1.5)
+        #expect(big.1.x + big.1.width == 1872)
+
+        controller.updateSettings(
+            ShowSettings(stage: StageDisplayOptions(hidden: [.clock], widgetsAtBottom: true, clipWarning: 60)))
+        controller.tick()
+        let bottom = try #require(try item("00:30"))
+        #expect(bottom.1.y + bottom.1.height == 1072)
+        #expect(bottom.0.style.color != .white)
+        // Ô ở đáy, giờ ẩn: chữ trang lên sát dưới tiêu đề (88 + 16).
+        #expect(try item("Chữ tĩnh")?.1.y == 104)
+        let texts = blocks(try #require(sink.outputs.last).stage).map(\.string)
+        #expect(!texts.contains { $0.count == 8 && $0.filter { $0 == ":" }.count == 2 })
+        _ = clock
+    }
+
+    @Test("Bố cục màn nhắc: mặc định giữ khung cũ; ẩn trang kế và ghi chú thì chữ trang dài xuống đáy; cỡ tiêu đề")
+    func stageLayoutOptions() {
+        let plain = StageLayout.Layout()
+        for region in StageLayout.Region.allCases {
+            #expect(plain.frame(region) == region.frame)
+        }
+        let widgets = StageLayout.Layout(widgets: 2)
+        #expect(widgets.frame(.current).y == 228)
+        #expect(widgets.frame(.clock) == PixelRect(x: 48, y: 104, width: widgets.leftWidth, height: 88))
+        let hidden = StageLayout.Layout(
+            widgetScales: [], scale: 1, options: StageDisplayOptions(hidden: [.next, .notes]))
+        #expect(hidden.frame(.current).y + hidden.frame(.current).height == 1068)
+        let bigTitle = StageLayout.Layout(
+            widgetScales: [], scale: 1, options: StageDisplayOptions(scales: [.title: 2, .notes: 9]))
+        #expect(bigTitle.frame(.title).height == 128)
+        #expect(bigTitle.frame(.current).y == 24 + 128 + 16)
+        #expect(bigTitle.style(.title).fontSize == StageLayout.Region.title.style.fontSize * 2)
+        #expect(bigTitle.frame(.notes).height == 72 * StageDisplayOptions.scaleRange.upperBound)
+    }
+
+    @Test("Tuỳ chỉnh màn nhắc lưu JSON khứ hồi; khối lạ và trường thiếu đọc khoan dung")
+    func stageOptionsCoding() throws {
+        let options = StageDisplayOptions(
+            hidden: [.notes, .title], scales: [.clip: 1.4], widgetsAtBottom: true, clipWarning: 20)
+        let settings = ShowSettings(stageTextScale: 1.2, stage: options)
+        let data = try JSONEncoder().encode(settings)
+        #expect(try JSONDecoder().decode(ShowSettings.self, from: data) == settings)
+        let odd = Data(#"{"hidden":["notes","lich"],"scales":{"clip":1.5,"lich":2},"clipWarning":"x"}"#.utf8)
+        let decoded = try JSONDecoder().decode(StageDisplayOptions.self, from: odd)
+        #expect(decoded.hidden == [.notes])
+        #expect(decoded.scales == [.clip: 1.5])
+        #expect(decoded.clipWarning == 10)
+        #expect(!decoded.widgetsAtBottom)
+        let old = Data(#"{"advanceToNextItem":false}"#.utf8)
+        #expect(try JSONDecoder().decode(ShowSettings.self, from: old).stage == StageDisplayOptions())
+        #expect(StageDisplayOptions(scales: [.current: 2]).scale(.current) == 1)
+        #expect(StageDisplayOptions(clipWarning: .infinity).effectiveClipWarning == 10)
+    }
+
     @Test("Thông báo chỉ hiện trên màn hình nhắc; xoá bằng nil hoặc khoảng trắng; cắt khi quá dài")
     func stageMessage() throws {
         let library = DynamicLibrary()
