@@ -1,0 +1,220 @@
+# Nhật ký lỗi CI và cách xử lý
+
+Phuoc yêu cầu 2026-12-16: "lưu lại log các lỗi CI và cách xử lý qua các lần để lần sau không bị lỗi CI lặp lại"; "ghi nhớ để các lỗi CI khác trong tương lai cũng được cập nhật vào".
+
+Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác với `docs/so-cach-ly-test.md` (chỉ ghi test chập chờn đang cách ly hoặc đã sửa), ở đây ghi **mọi kiểu CI đỏ**: định dạng, biên dịch, test, workflow, máy CI.
+
+## 1. Quy tắc bắt buộc
+
+1. **Trước khi đẩy:** đọc mục 3 "Mười điều kiểm trước khi đẩy". Mã viết trong container đám mây không chạy được `swift` (xem CI-00), nên đây là hàng rào duy nhất trước CI.
+2. **Khi CI đỏ:** chạy `scripts/tra-loi-ci.sh <số PR | mã run | tệp log>`. Kịch bản lấy log các job lỗi, rút ra bước lỗi, test hỏng, dòng `error:`, rồi so với cột "Dấu hiệu" của từng mục dưới đây và in mã mục khớp (CI-xx). Làm theo "Cách sửa" của mục đó.
+3. **Lỗi chưa có trong nhật ký** (kịch bản báo "LỖI MỚI") hoặc cách sửa trong nhật ký không đủ: sửa xong thì **thêm hoặc bổ sung mục trong cùng PR sửa lỗi**, theo mẫu ở mục 5. Lỗi đã có: chỉ cần tăng cột "Lần gặp" và ngày gần nhất khi PR đó vốn đã đụng tệp này; không bắt buộc sửa riêng.
+4. Mô tả PR có dòng "Lỗi CI đã gặp" (mẫu PR): ghi mã CI-xx đã gặp hoặc "Không".
+5. Test chập chờn vẫn theo `docs/so-cach-ly-test.md` (không tắt, không bỏ qua lặng lẽ); ghi ở cả hai nơi, nhật ký này trỏ sang sổ đó.
+
+## 2. Thống kê 26/11 đến 15/12/2026
+
+326 lần chạy đỏ (core 194, macos 129), 306 job lỗi. Một job có thể đỏ ở nhiều bước.
+
+| Bước lỗi | Số job | Mục |
+| --- | --- | --- |
+| Test TrinhChieuCore | 110 | CI-07 đến CI-16 |
+| Định dạng (swift format lint) | 89 | CI-01 |
+| Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
+| Test hiệu năng TrinhChieuCore | 38 | CI-13 |
+| Build và test App (macOS) | 27 | CI-10, CI-11, CI-12, CI-23 |
+| Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22 |
+| Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
+| Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09 |
+| Phát lại phụ đề, SSE, compose-draft | 17 | CI-17 |
+
+Bài học lớn nhất: **khoảng một phần ba số job đỏ là lỗi định dạng**, gần như luôn do mã viết ở container không có `swift format`. Từ 14/12, lỗi thường gặp nhất chuyển sang test hẹn giờ dưới TSan (CI-14).
+
+## 3. Mười điều kiểm trước khi đẩy
+
+1. Dòng dài tối đa **120 ký tự**, thụt lề **4 dấu cách** (`.swift-format`). Xuống dòng giữa danh sách tham số thì mỗi tham số một dòng, dấu `)` cùng thụt với dòng mở; mảng, từ điển nhiều dòng có dấu phẩy cuối (CI-01).
+2. Không `.forEach { }` (dùng `for in`), không ngoặc quanh điều kiện `if (x)`, `case let (a, b)` thay vì `case (let a, let b)` (CI-01).
+3. Mã trong `Packages/TrinhChieuCore` không `import AppKit/UIKit/AVFoundation/Metal`, không dùng API chỉ Foundation của Apple mới có (CI-04, CI-05).
+4. `#expect` / `#require` gọi hàm ném lỗi thì có `try` trong ngoặc; hàm async thì có `await` (CI-08). Không gọi hàm `mutating` bên trong `#require` / `#expect`: gán ra biến trước (CI-07).
+5. Biểu thức dài trong `#expect` (nhiều phép so sánh, literal lồng nhau) tách thành biến có ghi kiểu (CI-09).
+6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12).
+7. Test có hạn giờ (`withDeadline`, `eventually`, đếm nhịp) nhân hạn với `CorpusBudget.timeFactor` (CI-14).
+8. Đổi kiểu trong `CoreModel/Document/*` hoặc cách dựng hình: cập nhật giá trị chốt cứng (dấu vân tay, ảnh chuẩn) trong cùng PR (CI-16).
+9. Đổi mã `Extensions/ZoomBridge/Kit`: chạy `scripts/zoom-kit-version.sh --write` và commit tệp phiên bản (CI-03).
+10. Không `try!`, `fatalError`, ép mở `!` trong mã chạy thật (lint-do-ben, CI-02), kể cả `try!` của thư viện qua dữ liệu NULL (CI-18).
+
+## 4. Các mục lỗi
+
+Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi-ci.sh` dò trong log. Giữ đúng định dạng dòng `- **Dấu hiệu:**` để kịch bản đọc được.
+
+### CI-00. Container đám mây không có Swift (nguyên nhân gốc)
+
+- **Dấu hiệu:** `swift: command not found`
+- **Lần gặp:** mọi thread Linux từ 26/11.
+- **Nguyên nhân:** container đám mây không cài Swift; `download.swift.org` không nằm trong danh sách mạng cho phép, Docker Hub giới hạn lượt tải ẩn danh. Thread không chạy được `scripts/check.sh --quick` trước khi đẩy, nên CI là lần biên dịch đầu tiên.
+- **Cách sửa hiện tại:** theo mục 3; khi cần chắc chắn thì nhờ thread Mac chạy `scripts/check.sh --quick` qua Remote Control trước khi đẩy.
+- **Phòng lâu dài:** đề xuất ở `docs/de-xuat.md` (cho phép `download.swift.org` trong cài đặt môi trường và cài Swift 6.1 ở kịch bản khởi tạo).
+
+### CI-01. Định dạng swift format lint
+
+- **Dấu hiệu:** `LỖI +Định dạng \(swift format lint\)|warning: \[(AddLines|Indentation|LineLength|TrailingComma|ReplaceForEachWithForLoop|NoParensAroundConditions|UseLetInEveryBoundCaseVariable|AlwaysUseLowerCamelCase)\]`
+- **Lần gặp:** 89 job, 26/11 đến 15/12 (nhiều nhất 02/12: 28).
+- **Quy tắc hay vi phạm:** `AddLines` "add 1 line break" (86 chỗ: tham số xuống dòng nửa vời, closure `isTargeted:` một dòng), `Indentation` (80), `LineLength` (34), `ReplaceForEachWithForLoop` (6), `TrailingComma` (3).
+- **Cách sửa:** sửa đúng dòng log chỉ ra. Trên Mac: `swift format --in-place <tệp>` rồi commit. Tên tham số giữ lowerCamelCase kể cả khi bắt chước API C (`cdataBlock`).
+- **Phòng:** mục 3, điều 1 và 2.
+
+### CI-02. lint-do-ben (mã tự sập)
+
+- **Dấu hiệu:** `lint-do-ben: [0-9]+ chỗ có thể làm sập`
+- **Lần gặp:** 1 (11/12).
+- **Cách sửa:** thay `try!` bằng `try?` hoặc `do/catch` kèm trạng thái hỏng; `fatalError` bằng trả lỗi; `!` bằng `guard let`. Xem `plans/do-ben/README.md` mục 5.
+
+### CI-03. Phiên bản gói Cầu nối Zoom chưa ghi
+
+- **Dấu hiệu:** `Mã Cầu nối \(Kit\) đã đổi: phiên bản`
+- **Lần gặp:** 9 (11/12, TZ.16, TZ.17).
+- **Cách sửa:** `scripts/zoom-kit-version.sh --write`, commit `Extensions/ZoomBridge/Shared/ZoomBridgeKitVersion.swift`. Nhớ: trước Deploy kế tiếp phải đóng gói lại Kit trên MacBook (`scripts/dong-goi-zoom-bridge-kit.sh`).
+
+### CI-04. Gói lõi dùng module chỉ có trên Apple
+
+- **Dấu hiệu:** `no such module '(AppKit|UIKit|AVFoundation|Metal|CoreGraphics|CoreText|Security)'`
+- **Lần gặp:** 2 (26/11).
+- **Cách sửa:** chuyển mã sang `TrinhChieuMedia` hoặc App; nếu bắt buộc ở lõi thì bọc `#if canImport(AppKit)`.
+
+### CI-05. API Foundation khác giữa Linux và macOS
+
+- **Dấu hiệu:** `waitsForConnectivity' is a get-only property|has no member 'subtracting'|is unavailable from asynchronous contexts|could not decode String from database`
+- **Lần gặp:** 6 (02/12, LiveCaption).
+- **Ví dụ đã gặp:** `URLSessionConfiguration.waitsForConnectivity` chỉ đọc trên FoundationNetworking (bọc `#if canImport(Darwin)`); `[String].subtracting` không có (đổi sang `Set`); `NSLock.lock()` cấm trong hàm async trên Linux (dùng `withLock` hoặc `Mutex`).
+- **Phòng:** API mạng, khoá, tập hợp trong lõi: tra cả Foundation Linux (swift-corelibs-foundation) trước khi dùng.
+
+### CI-06. Máy CI không tải được gói hệ thống (SQLite, zlib)
+
+- **Dấu hiệu:** `sqlite3\.h' file not found|Could not connect to archive\.ubuntu\.com|could not build C module 'GRDBSQLite'`
+- **Lần gặp:** 6 (01/12).
+- **Cách sửa:** đã sửa trong `core.yml`: bước "Cài SQLite" thử lại 4 lần, nghỉ tăng dần, dừng hẳn nếu vẫn lỗi. Gặp lại thì chạy lại job một lần, không sửa mã.
+
+### CI-07. Gọi hàm mutating trong `#require` / `#expect`
+
+- **Dấu hiệu:** `cannot use mutating member on immutable value: '\$0' is immutable`
+- **Lần gặp:** 12 job (28/11 đến 10/12).
+- **Nguyên nhân:** macro của swift-testing bọc lời gọi trong closure `$0.f($1)` nên `$0` là hằng.
+- **Cách sửa:** `let id = presentation.duplicateSlide(x)` rồi `let value = try #require(id)`.
+
+### CI-08. Thiếu `try` / `await` trong macro test
+
+- **Dấu hiệu:** `call can throw, but it is not marked with 'try'|is 'async' but is not marked with 'await'`
+- **Lần gặp:** 18 job (27/11 đến 08/12).
+- **Cách sửa:** `#expect(try f())`, `#expect(await g())`; hàm test thêm `throws` / `async` tương ứng. Hàm `@Test` gọi async thì phải `async`.
+
+### CI-09. Trình biên dịch không suy được kiểu kịp
+
+- **Dấu hiệu:** `unable to type-check this expression in reasonable time|generic parameter '[A-Za-z]+' could not be inferred`
+- **Lần gặp:** 8 (27/11 đến 02/12; `ProbeReport.swift`, test phụ đề).
+- **Cách sửa:** tách biểu thức thành biến có ghi kiểu; literal số trộn `Double`/`Int` thì ghi rõ kiểu.
+
+### CI-10. Swift 6 strict concurrency (chủ yếu App, chỉ thấy ở CI macOS)
+
+- **Dấu hiệu:** `is not concurrency-safe because|risks causing data races|reference to captured var .* in concurrently-executing code|main actor-isolated .* in a synchronous nonisolated context|actor-isolated property .* nonisolated autoclosure|capture of .* with non-sendable type`
+- **Lần gặp:** 17 job (27/11 đến 10/12).
+- **Cách sửa:** `static let` chứa kiểu không Sendable (ví dụ `LocalizedStringKey`) thêm `@MainActor`; biến bắt trong `Task` đổi thành `let` chụp trước; đọc thuộc tính actor trong `#expect` thì `let x = await actor.x` trước.
+- **Phòng:** mã App không build được trên Linux, nên tự soát từng `Task {}` / closure `@Sendable` trước khi đẩy.
+
+### CI-11. Trùng tên kiểu
+
+- **Dấu hiệu:** `is ambiguous for type lookup in this context|invalid redeclaration of`
+- **Lần gặp:** 6 (`TextAlignment`, `VerticalAlignment`, `EdgeInsets`, `TextStyle`, `StageLayout`).
+- **Cách sửa:** trong App ghi `CoreModel.TextStyle`; trong lõi tra `docs/thuat-ngu.md` trước khi đặt tên kiểu mới (bài học TZ.10: dùng `StageLayoutSolver`).
+
+### CI-12. App dùng API không public của gói
+
+- **Dấu hiệu:** `is inaccessible due to '(internal|private|fileprivate)' protection level`
+- **Lần gặp:** 2.
+- **Cách sửa:** thêm `public` ở gói (kể cả `init` của struct, Swift không tự sinh `init` public). Lỗi này chỉ thấy ở CI macOS vì App không build trên Linux.
+
+### CI-13. Test hiệu năng vượt ngưỡng
+
+- **Dấu hiệu:** `LỖI +Test hiệu năng|✘ Test "[^"]*dưới [0-9,.]+ ?(giây|ms|ns)`
+- **Lần gặp:** 38 job (28/11 đến 10/12). Hay gặp nhất: "1 giờ lời nói (9.000 đoạn)" (32), "observe: trung vị dưới 1 ms" (10), "CommandBreadcrumbs record dưới 200 ns" (8), "Chèn 5.000 bài hát" (7).
+- **Nguyên nhân:** máy CI dùng chung, số đo dao động 2 lần trong ngày (ví dụ 2,1 đến 4,6 giây cùng mã).
+- **Cách sửa:** từ 10/12 bước hiệu năng **chỉ cảnh báo** (`continue-on-error`), không chặn merge, nhưng vẫn phải đọc. Test mới đo thời gian: đặt tên suite có `PerformanceTests`, đo tối đa 3 vòng lấy vòng tốt nhất. Chỉ coi là thoái lui khi cả 3 vòng đều vượt hoặc số đo tăng hơn 50% so với main.
+
+### CI-14. Test hẹn giờ đỏ dưới Thread Sanitizer hoặc khi máy bận
+
+- **Dấu hiệu:** `PreflightMachineTests\.swift:1[23][0-9]|GeminiLiveTranscriberTests\.swift:(18|29)[0-9]|await eventually \{|✘ Test "[^"]*(đúng hạn|đúng thời hạn|Đếm nhịp mỗi giây|không treo)`
+- **Lần gặp:** khoảng 60 job; riêng "Thời hạn từng tệp" (`PreflightMachineTests`) 14 lần trong ngày 15/12, chỉ ở job tsan trên main.
+- **Nguyên nhân:** TSan chậm 5 đến 15 lần; test chặn luồng (`usleep`) chiếm luồng của bể hợp tác, đồng hồ hạn trễ. Job tsan chỉ chạy khi đẩy lên main, nên PR xanh rồi main mới đỏ.
+- **Cách sửa:** nhân mọi hạn trong test với `CorpusBudget.timeFactor` (TSan đặt `TRINHCHIEU_TIME_FACTOR=10`). Đã sửa `PreflightMachineTests.deadline` ngày 16/12. Muốn chạy tsan trước khi merge: `gh api -X POST repos/phuoclv235/trinh-chieu/actions/workflows/core.yml/dispatches -f ref=<nhánh>`.
+
+### CI-15. Lỗi đua thật lộ ra khi máy bận
+
+- **Dấu hiệu:** `✘ Test "20 hạt giống khung ngẫu nhiên|✘ Test "Mọi hạt giống chạy hết|✘ Test "300 kịch bản ngẫu nhiên`
+- **Lần gặp:** 9.
+- **Cách xử lý:** không coi là chập chờn ngay. Chạy `--repeat 3`; xem `docs/so-cach-ly-test.md` mục "Đã sửa" (ví dụ `ZoomCaptionTests.randomized`: lỗi thật ở `DeadlineRequest`).
+
+### CI-16. Giá trị chốt cứng lệch sau khi đổi mô hình hoặc dựng hình
+
+- **Dấu hiệu:** `✘ Test "Dấu vân tay chốt cứng|lệch ảnh chuẩn|✘ Test "Bốn bố cục dựng sẵn|keyNotFound\(Codi`
+- **Lần gặp:** 6.
+- **Nguyên nhân:** `DraftStore.fingerprint` băm JSON của `Presentation`: thêm trường vào `CoreModel/Document/*` thì dấu vân tay đổi. Ảnh chuẩn (golden) đổi khi đổi cách vẽ. Thêm khoá JSON bắt buộc thì tệp cũ thiếu khoá (`keyNotFound`).
+- **Cách sửa:** cập nhật giá trị trong test cùng PR và ghi lý do; ảnh chuẩn dựng lại bằng `scripts/update-golden.sh` trên Mac. Khoá mới phải `decodeIfPresent` kèm giá trị mặc định (quy tắc migration, `CLAUDE.md` mục 3).
+
+### CI-17. Bước caption-replay, SSE, compose-draft đỏ
+
+- **Dấu hiệu:** `LỖI +(Phát lại|Luồng SSE|Gợi ý câu Kinh Thánh trên phiên mẫu|Trợ lý soạn trên tệp mẫu)`
+- **Lần gặp:** 17.
+- **Nguyên nhân:** gần như luôn là hệ quả của "Build TrinhChieuCore" lỗi trước đó (các bước này gọi `swift run`).
+- **Cách xử lý:** sửa lỗi build trước rồi xem lại; chỉ khi build xanh mà vẫn đỏ mới so đầu ra với tệp mẫu trong `Tools/`.
+
+### CI-18. `try!` trong thư viện vỡ vì dữ liệu NULL
+
+- **Dấu hiệu:** `Fatal error: 'try!' expression unexpectedly raised an error`
+- **Lần gặp:** 4 (02/12, GRDB `Row` đọc cột NULL của `max(verse)` khi bảng rỗng).
+- **Cách sửa:** đọc cột có thể NULL bằng kiểu tuỳ chọn (`row["book"] as String?`); truy vấn gộp trên bảng rỗng luôn trả một hàng NULL.
+
+### CI-19. Lỗi mẫu workflow, cache
+
+- **Dấu hiệu:** `The template is not valid|hashFiles\(.*failed`
+- **Lần gặp:** 2 (26/11).
+- **Cách sửa:** đã sửa: tính khoá cache bằng `find ... | sha256sum` thay cho `hashFiles` (thư mục `.build` lớn làm `hashFiles` lỗi).
+
+### CI-20. Job macOS bị huỷ hoặc chờ máy lâu
+
+- **Dấu hiệu:** `The job was not started because|The operation was canceled|exceeded the maximum execution time`
+- **Lần gặp:** nhiều lần 10/12 (hết máy arm64).
+- **Cách xử lý (Phuoc 2026-12-10):** không chạy lại job bị huỷ vì hết máy; chạy `scripts/check.sh --full` trên MacBook qua Remote Control, core xanh + check local đạt thì merge, ghi kết quả vào PR.
+
+### CI-21. Máy ảo macOS hết bộ nhớ GPU
+
+- **Dấu hiệu:** `MTLCommandBufferErrorDomain Code=8|Insufficient Memory \(00000008`
+- **Lần gặp:** 6 (02/12 đến 10/12; `GoldenSceneTests`, "Hoà tan ở t = 0").
+- **Nguyên nhân:** máy CI macOS là máy ảo ít bộ nhớ GPU; nhiều test Metal chạy song song.
+- **Cách sửa:** đã sửa 10/12: `TRINHCHIEU_SERIAL_GPU=1` trong `macos.yml` cho test dựng hình chạy tuần tự. Test Metal mới phải đi qua cơ chế tuần tự đó (xem `scripts/check.sh`).
+
+### CI-22. Test media có thời hạn trên máy ảo macOS
+
+- **Dấu hiệu:** `CorruptMediaRenderTests\.swift:[0-9]+:[0-9]+: Expectation failed: \(state → \.pending\)|AVFoundationErrorDomain Code=-11800|✘ Test "VideoPlayerPool:`
+- **Lần gặp:** 8 (02/12 đến 10/12).
+- **Nguyên nhân:** AVFoundation trên máy ảo mở tệp chậm, tệp hỏng chưa kịp chuyển "hỏng" trước hạn của test.
+- **Cách sửa:** chờ trạng thái bằng vòng hỏi có hạn nhân `CorpusBudget.timeFactor`, không so ngay sau một khoảng ngủ cố định. Lỗi -11800 khi máy không có thiết bị âm thanh ra: PR 238 (loa vắng thì clip vẫn lên hình).
+
+### CI-23. Đổi chữ ký hàm hoặc thêm case enum mà quên chỗ dùng
+
+- **Dấu hiệu:** `error: (extra argument|missing argument for parameter|switch must be exhaustive|overriding declaration requires an 'override'|cannot find '[A-Za-z_]+' in scope|has no member)`
+- **Lần gặp:** khoảng 12, phần lớn ở App (chỉ CI macOS mới thấy).
+- **Nguyên nhân:** sửa API ở gói lõi, chỗ gọi trong `App/`, `Extensions/`, `Tests/` không được biên dịch trên Linux.
+- **Cách sửa và phòng:** trước khi đẩy, `grep -rn "<tên hàm hoặc kiểu>" App Extensions Packages` và sửa mọi chỗ gọi; thêm case enum thì tìm mọi `switch` trên kiểu đó.
+
+## 5. Mẫu thêm mục mới
+
+```
+### CI-NN. Tên ngắn của lỗi
+
+- **Dấu hiệu:** `biểu thức grep -E khớp dòng log đặc trưng`
+- **Lần gặp:** số lần (ngày đầu đến ngày gần nhất; PR).
+- **Nguyên nhân:** một hai câu.
+- **Cách sửa:** việc cụ thể, có tên tệp hoặc lệnh.
+- **Phòng:** điều gì phải làm trước khi đẩy để không gặp lại (thêm vào mục 3 nếu đáng).
+```
+
+Số mục tăng dần, không dùng lại số đã xoá. Dấu hiệu phải đủ hẹp để không khớp dòng test đạt (dùng `✘ Test` thay vì chỉ tên test).
