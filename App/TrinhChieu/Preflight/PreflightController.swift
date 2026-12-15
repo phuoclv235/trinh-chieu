@@ -85,8 +85,8 @@ import Observation
                 do {
                     decoded = try await decode.run(content)
                 } catch {
-                    decoded = Task.isCancelled
-                        ? [] : [PreflightFinding(kind: .checkIncomplete, severity: .info, subject: decode.name)]
+                    let incomplete = PreflightFinding(kind: .checkIncomplete, severity: .info, subject: decode.name)
+                    decoded = Task.isCancelled ? [] : [incomplete]
                 }
                 let decodeReport = PreflightReport(findings: decoded, checkedAt: started, itemCount: 0)
                 report = report.merging(decodeReport, itemOrder: content.itemOrder)

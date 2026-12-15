@@ -383,6 +383,12 @@ private struct PlanList: View {
     let onDrop: ([String], Int) -> Bool
     @Environment(AppEnvironment.self) private var environment
 
+    /// Đang khoá khi đang nhóm: không có hành động kéo xếp.
+    private var moveAction: ((IndexSet, Int) -> Void)? {
+        guard !environment.isActivePlanLocked else { return nil }
+        return { offsets, destination in environment.movePlanItems(from: offsets, to: destination) }
+    }
+
     var body: some View {
         let schedule = PlanSchedule(plan: plan)
         let nowIndex = Self.nowIndex(plan: plan, schedule: schedule, now: Date())
@@ -419,9 +425,7 @@ private struct PlanList: View {
                 .listRowBackground(Color.clear)
             }
             // Đang khoá khi đang nhóm: tắt kéo để sắp xếp (tay nắm ẩn), thả bài mới vào vẫn được (TD.2).
-            .onMove(perform: environment.isActivePlanLocked ? nil : { offsets, destination in
-                environment.movePlanItems(from: offsets, to: destination)
-            })
+            .onMove(perform: moveAction)
             .dropDestination(for: String.self) { values, index in
                 _ = onDrop(values, index)
             }

@@ -286,7 +286,8 @@ struct LockToggle: View {
             .padding(.horizontal, 10)
             .frame(height: Metrics.controlHeight)
             .background(
-                RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.bgPressed : Palette.bgRaised))
+                RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.bgPressed : Palette.bgRaised)
+            )
             .overlay(alignment: .bottom) {
                 if isOn {
                     Rectangle().fill(Palette.text2).frame(height: 2).padding(.horizontal, 1)

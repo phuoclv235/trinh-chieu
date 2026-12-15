@@ -137,7 +137,7 @@ public struct PreflightContent: Sendable {
 extension ServicePlanItem {
     /// Mẫu riêng của mục (bài trình chiếu, Kinh Thánh).
     /// Nguồn chiếu thẳng của mục, không qua chương trình.
-    fileprivate var preflightSource: LiveSource? {
+    var preflightSource: LiveSource? {
         switch self {
         case .presentation(let item):
             return .presentation(id: item.presentationID, arrangementID: item.arrangementID)
