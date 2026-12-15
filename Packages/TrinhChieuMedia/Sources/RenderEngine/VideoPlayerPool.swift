@@ -783,7 +783,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.seekTimeout) { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                let late = entries.withLockUnchecked { entries -> Bool in
+                let late = self.entries.withLockUnchecked { entries -> Bool in
                     guard let entry = entries[playbackID], entry.seekToken == token else { return false }
                     entry.seekToken = nil
                     return true
@@ -791,7 +791,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 guard late else { return }
                 player.currentItem?.cancelPendingSeeks()
                 if ducked { Self.rampVolumeUp(player) }
-                health?.report(.videoFailed(media), message: "Chưa tua được clip, clip vẫn chạy tiếp")
+                self.health?.report(.videoFailed(media), message: "Chưa tua được clip, clip vẫn chạy tiếp")
             }
         }
     }
