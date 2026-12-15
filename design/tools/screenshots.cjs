@@ -165,6 +165,8 @@ const SHOTS = [
   { file: "service-flow", name: "dong-chay-mau", state: "templates", sizes: [MAC[2]] },
   { file: "service-flow", name: "dong-chay-hanh-dong", state: "actions", sizes: [MAC[2]] },
   { file: "service-flow", name: "dong-chay-dong-ho", state: "timers", sizes: [MAC[2]] },
+  // TD.9 Hành động theo mục (Phuoc chọn B 2026-12-15)
+  { file: "service-flow", name: "hanh-dong-muc", state: "item-actions", full: true },
 ];
 const only = process.argv.slice(2);
 (async () => {
@@ -191,7 +193,7 @@ const only = process.argv.slice(2);
       });
       if (r.overflow) problems.push(`${tag}: tràn ngang`);
       if (r.clipped.length) problems.push(`${tag}: chữ bị cắt không chú giải: ${r.clipped.slice(0, 4).join(" | ")}${r.clipped.length > 4 ? ` (+${r.clipped.length - 4})` : ""}`);
-      await page.screenshot({ path: `${dir}/screenshots/${name}-${w}${(shot.sizes || MAC).every((s) => MAC.includes(s)) ? "-toi" : ""}.png` });
+      await page.screenshot({ fullPage: !!shot.full, path: `${dir}/screenshots/${name}-${w}${(shot.sizes || MAC).every((s) => MAC.includes(s)) ? "-toi" : ""}.png` });
       await page.close();
     }
   }
