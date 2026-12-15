@@ -33,6 +33,16 @@ enum MediaRoleTab: String, Sendable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Nhãn lớp của ngăn (T1.25).
+    var layerTag: LayerTagKind {
+        switch self {
+        case .background: .background
+        case .clip: .clip
+        case .overlay: .overlay
+        case .audio: .audio
+        }
+    }
+
     init(role: MediaRole) {
         switch role {
         case .background: self = .background
@@ -328,10 +338,11 @@ enum MediaPlaylistRules {
         }
     }
 
-    /// Bề rộng cột Danh sách phát: 176, khung Media hẹp (cửa sổ dưới 1500) thì 132; thu gọn thì 30.
+    /// Bề rộng cột Danh sách phát: 150 (T1.25, Phuoc 2026-12-15 "giữ một cột nhỏ"), khung Media hẹp (cửa sổ dưới
+    /// 1500) thì 124; thu gọn thì 30.
     static func columnWidth(panelWidth: CGFloat, folded: Bool) -> CGFloat {
         if folded { return 30 }
-        return panelWidth >= 640 ? 176 : 132
+        return panelWidth >= 640 ? 150 : 124
     }
 }
 
@@ -351,5 +362,26 @@ enum MediaPlaylistRow: Hashable, Identifiable {
     var info: MediaAssetInfo? {
         if case .media(let info) = self { return info }
         return nil
+    }
+}
+
+/// Phóng to, thu nhỏ thẻ Media (T1.25, Phuoc 2026-12-15 "Thumbnail của Media library có thể phóng to thu nhỏ"): bề rộng
+/// thẻ 96 đến 260, mặc định 132, nhớ riêng từng ngăn trong cài đặt máy.
+enum MediaCardZoom {
+    static let range: ClosedRange<Double> = 96...260
+    static let defaultWidth: Double = 132
+
+    static func key(_ tab: MediaRoleTab) -> String {
+        "live.media.cardWidth.\(tab.rawValue)"
+    }
+
+    /// Giá trị đã lưu; chưa lưu, hỏng hay ngoài khoảng thì kẹp về khoảng, 0 là mặc định.
+    static func width(_ tab: MediaRoleTab, defaults: UserDefaults = .standard) -> Double {
+        clamp(defaults.double(forKey: key(tab)))
+    }
+
+    static func clamp(_ value: Double) -> Double {
+        guard value.isFinite, value > 0 else { return defaultWidth }
+        return min(range.upperBound, max(range.lowerBound, value))
     }
 }

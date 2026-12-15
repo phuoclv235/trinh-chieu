@@ -32,6 +32,8 @@ struct MediaPanel: View {
     @State private var libraryTabCount = 0
     @State private var panelWidth: CGFloat = 800
     @State private var isDropTargeted = false
+    /// Bề rộng thẻ đã kéo trong lần mở này, theo ngăn (đọc lại từ cài đặt máy khi chưa có).
+    @State private var cardWidths: [MediaRoleTab: Double] = [:]
     @FocusState private var searchFocused: Bool
 
     private var tab: MediaRoleTab {
@@ -46,6 +48,21 @@ struct MediaPanel: View {
             return .all
         }
         return value == .quick ? .all : value
+    }
+
+    private var cardWidth: Double {
+        cardWidths[tab] ?? MediaCardZoom.width(tab)
+    }
+
+    private func setCardWidth(_ value: Double) {
+        let width = MediaCardZoom.clamp(value)
+        cardWidths[tab] = width
+        UserDefaults.standard.set(width, forKey: MediaCardZoom.key(tab))
+    }
+
+    /// Lưới thẻ theo bề rộng thẻ của ngăn đang mở.
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: cardWidth, maximum: cardWidth * 1.3), spacing: 12, alignment: .top)]
     }
 
     private var currentPlaylist: MediaPlaylist? {
@@ -123,7 +140,7 @@ struct MediaPanel: View {
 
     @ViewBuilder private var content: some View {
         if tab == .background && selection == .all && query.isEmpty {
-            InputSourcesSection(columns: Self.columns)
+            InputSourcesSection(columns: columns)
         }
         sectionTitle
         if items.isEmpty && rows.isEmpty {
@@ -201,9 +218,7 @@ struct MediaPanel: View {
 
     private var sectionTitle: some View {
         HStack(spacing: 8) {
-            if let role = tab.role {
-                LayerGlyph(role: role).foregroundStyle(Palette.accent)
-            }
+            LayerTag(kind: tab.layerTag, size: 14)
             Text(verbatim: currentPlaylist?.name ?? tab.title)
                 .font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
                 .lineLimit(1)
@@ -219,9 +234,42 @@ struct MediaPanel: View {
                     .lineLimit(1)
                     .fixedSize()
             }
+            if tab != .audio {
+                cardZoom
+            }
         }
         .padding(.top, 12)
         .padding(.bottom, 8)
+    }
+
+    /// Thanh phóng thẻ: hình nhỏ, thanh trượt, hình lớn (bấm hai đầu là bước 24).
+    private var cardZoom: some View {
+        HStack(spacing: 5) {
+            Button {
+                setCardWidth(cardWidth - 24)
+            } label: {
+                Image(systemName: "photo").font(.system(size: 9))
+            }
+            .buttonStyle(.plain)
+            .help(Text(verbatim: "Thẻ nhỏ hơn"))
+            Slider(
+                value: Binding(get: { cardWidth }, set: { setCardWidth($0) }), in: MediaCardZoom.range
+            )
+            .controlSize(.mini)
+            .tint(Palette.accent)
+            .frame(width: 80)
+            .accessibilityLabel(Text(verbatim: "Cỡ thẻ media"))
+            Button {
+                setCardWidth(cardWidth + 24)
+            } label: {
+                Image(systemName: "photo").font(.system(size: 13))
+            }
+            .buttonStyle(.plain)
+            .help(Text(verbatim: "Thẻ lớn hơn"))
+        }
+        .foregroundStyle(Palette.text3)
+        .fixedSize()
+        .help(Text(verbatim: "Phóng to, thu nhỏ thẻ; nhớ riêng từng ngăn"))
     }
 
     /// Đang tìm: ngăn khác cũng có media khớp thì có nút sang ngăn đó.
@@ -252,19 +300,17 @@ struct MediaPanel: View {
 
     // MARK: - Lưới
 
-    private static let columns = [GridItem(.adaptive(minimum: 150, maximum: 260), spacing: 12, alignment: .top)]
-
     @ViewBuilder private var mediaGrid: some View {
         if tab == .audio {
             AudioList(items: items, playlistID: currentPlaylist?.id)
         } else if let playlist = currentPlaylist {
-            LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 14) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
                 ForEach(rows) { row in
                     playlistCell(row, playlist: playlist)
                 }
             }
         } else {
-            LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 14) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
                 ForEach(items) { info in
                     MediaCard(info: info, playlists: playlists) {
                         send(info)
@@ -424,11 +470,7 @@ private struct RoleTabs: View {
             tab = value
         } label: {
             HStack(spacing: 6) {
-                if let role = value.role {
-                    LayerGlyph(role: role).foregroundStyle(selected ? Palette.accent : Palette.text2)
-                } else {
-                    Image(systemName: "speaker.wave.2").font(.system(size: 10)).accessibilityHidden(true)
-                }
+                LayerTag(kind: value.layerTag, size: 14)
                 Text(verbatim: value.title)
                     .font(selected ? Typography.controlStrong : Typography.control)
                 Text(verbatim: "\(counts[value] ?? 0)")
@@ -445,7 +487,8 @@ private struct RoleTabs: View {
             )
             .overlay(alignment: .bottom) {
                 if selected {
-                    Rectangle().fill(Palette.accent).frame(height: 2)
+                    // T1.25: gạch chân màu lớp của ngăn đang mở.
+                    Rectangle().fill(value.layerTag.color).frame(height: 2)
                         .clipShape(RoundedRectangle(cornerRadius: 1))
                 }
             }
@@ -493,31 +536,6 @@ private struct RoleDropModifier: ViewModifier {
         } else {
             content
         }
-    }
-}
-
-/// Biểu tượng tầng của một lớp (như `.lvl` của mẫu và dải lớp): bốn vạch từ trên xuống Lớp phủ, Clip, chữ, Nền;
-/// vạch của lớp này đậm màu chữ hiện tại.
-struct LayerGlyph: View {
-    let role: MediaRole
-
-    private var index: Int {
-        switch role {
-        case .overlay: return 0
-        case .clip: return 1
-        case .background: return 3
-        }
-    }
-
-    var body: some View {
-        VStack(spacing: 2) {
-            ForEach(0..<4, id: \.self) { row in
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(row == index ? AnyShapeStyle(ForegroundStyle()) : AnyShapeStyle(Palette.lineStrong))
-                    .frame(width: 10, height: 2)
-            }
-        }
-        .accessibilityHidden(true)
     }
 }
 
@@ -658,7 +676,8 @@ private struct PlaylistColumn: View {
     }
 }
 
-/// Một dòng của cột Danh sách phát: tên, nhãn lớp mặc định, số mục; dòng đang chọn nền `accentSoft`, vạch trái 2.
+/// Một dòng của cột Danh sách phát (T1.25: một tầng cao 23 cho nhiều danh sách): tên, số mục ở mép phải; nhãn lớp
+/// mặc định ở chú giải. Dòng đang chọn nền `accentSoft` viền mảnh, không vạch trái.
 private struct PlaylistRowView: View {
     let title: String
     let meta: String?
@@ -674,47 +693,37 @@ private struct PlaylistRowView: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 6) {
                 Text(verbatim: title)
-                    .font(Typography.control.weight(.medium))
+                    .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
                     .lineLimit(1)
                     .truncationMode(.tail)
-                if meta != nil || count != nil {
-                    HStack(spacing: 4) {
-                        if let meta {
-                            Text(verbatim: meta)
-                        }
-                        Spacer(minLength: 0)
-                        if let count {
-                            Text(verbatim: "\(count)").font(Typography.numberSmall)
-                        }
-                    }
-                    .font(Typography.small)
-                    .foregroundStyle(Palette.text3)
+                Spacer(minLength: 0)
+                if let count {
+                    Text(verbatim: "\(count)").font(Typography.numberSmall).foregroundStyle(Palette.text3)
                 }
             }
             .foregroundStyle(isSelected || isHovered ? Palette.text : (isSecondary ? Palette.text3 : Palette.text2))
             .opacity(isDimmed && !isSelected && !isHovered ? 0.5 : 1)
-            .padding(.leading, 14)
-            .padding(.trailing, 12)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isSelected ? Palette.accentSoft : (isHovered ? Palette.bgHover : Color.clear))
-            .overlay(alignment: .leading) {
-                if isSelected {
-                    Rectangle().fill(Palette.accent).frame(width: 2)
-                }
-            }
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 23, maxHeight: 23, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(isSelected ? Palette.accentSoft : (isHovered ? Palette.bgHover : Color.clear))
+            )
             .overlay {
                 if isTargeted {
-                    Rectangle().strokeBorder(Palette.accent, lineWidth: 1.5)
+                    RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accent, lineWidth: 1.5)
+                } else if isSelected {
+                    RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accentLine, lineWidth: 1)
                 }
             }
+            .padding(.horizontal, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .help(Text(verbatim: title))
+        .help(Text(verbatim: [title, meta].compactMap { $0 }.joined(separator: " · ")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .modifier(MediaDropModifier(onDrop: onDrop, isTargeted: $isTargeted))
     }

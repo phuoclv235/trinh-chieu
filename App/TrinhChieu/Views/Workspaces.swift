@@ -81,6 +81,10 @@ struct LiveWorkspace: View {
                     showsMediaPanel.toggle()
                     return true
                 }
+                if key == .focusLibrarySearch {
+                    NotificationCenter.default.post(name: .focusLibrarySearch, object: nil)
+                    return true
+                }
                 if let handled = handleStageKey(key) {
                     return handled
                 }
