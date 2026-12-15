@@ -108,12 +108,18 @@ struct LayerBar: View {
         .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
     }
 
-    /// "4 lớp đang lên · tiếng: Clip", đèn cam thở; không có gì thì "Chưa có lớp nào".
+    /// "4 lớp đang lên · tiếng: Clip", đèn cam thở; không có gì thì "Chưa có lớp nào"; Live tắt thì "4 lớp sẵn sàng ·
+    /// chưa ra LED", đèn rỗng.
     @ViewBuilder private func headline(_ summary: LayerBarSummary) -> some View {
         let count = summary.visibleCount
+        let isLive = environment.isMainOutputLive
         HStack(spacing: 5) {
-            Lamp(style: count > 0 ? .breathing(Palette.accent) : .idle)
-            if count > 0 {
+            Lamp(style: count > 0 && isLive ? .breathing(Palette.accent) : .idle)
+            if !isLive {
+                // Nút LIVE tắt (T1.25): lớp vẫn chạy, chưa ra màn LED.
+                Text(verbatim: "\(count) lớp").fontWeight(.medium).foregroundStyle(Palette.text2)
+                    + Text(verbatim: " sẵn sàng · chưa ra LED")
+            } else if count > 0 {
                 let strong = { (text: String) in
                     Text(verbatim: text).fontWeight(.medium).foregroundStyle(Palette.text2)
                 }

@@ -284,7 +284,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             outputs.start(
                 engine: engine,
                 assignments: { [weak self] in self?.settings.value.outputAssignments ?? [] },
-                broadcast: { [weak self] in self?.settings.value.broadcastWindow ?? BroadcastWindowSettings() })
+                broadcast: { [weak self] in self?.settings.value.broadcastWindow ?? BroadcastWindowSettings() },
+                mainHold: { [weak self] in self?.mainOutputHold ?? .attached })
             logger.info("Đã mở thư viện \(url.path, privacy: .private)")
         } catch {
             logger.error("Mở thư viện lỗi: \(String(describing: error), privacy: .public)")
