@@ -54,6 +54,8 @@ final class DiagnosticsContext: Sendable {
     private(set) var log: IncidentLog?
     private var watchdog: MainThreadWatchdog?
     private var metricKit: MetricKitReceiver?
+    /// Thiết bị đang vắng (TR.6): khoá chỉ giữ trong bộ nhớ, bản ghi không mang tên hay mã thiết bị.
+    private var devices = DeviceIncidentTracker()
     private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "Diagnostics")
 
     nonisolated static let appVersion: String = {
@@ -147,6 +149,39 @@ final class DiagnosticsContext: Sendable {
             let text = IncidentNotice.previousRun(pending, recoveryShown: recoveryShown, now: Date())
         else { return }
         onNotice?(text)
+    }
+
+    // MARK: - Thiết bị rớt (TR.6)
+
+    /// Thiết bị âm thanh đã chọn vừa vắng: ghi `deviceLost` (chưa có thời lượng).
+    func audioDeviceLost(_ uniqueID: String) {
+        guard let record = devices.lost(uniqueID, role: .audioOutput, at: Date(), context: deviceContext()) else {
+            return
+        }
+        log?.record(record)
+    }
+
+    /// Thiết bị âm thanh có lại, hoặc bạn chọn thiết bị khác hay "theo hệ thống": vai âm thanh hết vắng, đóng bản ghi
+    /// đang mở (chỉ có tối đa một, vì chỉ có một thiết bị được chọn).
+    func audioDeviceRegained() {
+        let now = Date()
+        for key in devices.missing(.audioOutput).sorted() {
+            if let record = devices.regained(key, at: now) { log?.record(record) }
+        }
+    }
+
+    /// Danh sách màn đã gán mà đang vắng đổi (OutputRouter tính lại sau cắm, rút, đổi cài đặt). Lúc mở máy mà màn đã gán
+    /// chưa cắm cũng ghi (đúng sự thật: màn vắng); bỏ gán một màn đang vắng thì bản ghi được đóng như có lại.
+    func displaysMissingChanged(_ uuids: Set<String>) {
+        for record in devices.reconcile(missing: uuids, role: .display, at: Date(), context: deviceContext()) {
+            log?.record(record)
+        }
+    }
+
+    private func deviceContext() -> DeviceIncidentTracker.Context {
+        DeviceIncidentTracker.Context(
+            activity: activity.current, recentCommands: breadcrumbs.names(), mode: context.modeName,
+            isShowing: context.isShowing, appVersion: Self.appVersion, osVersion: Self.osVersion)
     }
 
     /// Mở thư mục chẩn đoán trong Finder.

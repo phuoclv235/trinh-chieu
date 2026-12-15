@@ -19,6 +19,8 @@ import os
     private(set) var controlDisplayUUID: String?
     /// Gọi khi màn mang một vai đổi (gắn, gỡ, đổi độ phân giải), để khung vẽ theo màn được tính lại.
     @ObservationIgnored var onAttachedChange: (@MainActor () -> Void)?
+    /// Gọi khi danh sách màn đã gán mà đang vắng đổi (để ghi thiết bị rớt vào nhật ký sự cố, TR.6).
+    @ObservationIgnored var onMissingChange: (@MainActor ([OutputAssignment]) -> Void)?
     /// Tình trạng cửa sổ phát (TZ.1), cho đèn "Phát" trên thanh công cụ.
     private(set) var broadcast: BroadcastStatus = .off
     /// Gọi khi cửa sổ phát dời hoặc đổi cỡ (đã gộp 0,5 giây), để lưu khung.
@@ -118,7 +120,10 @@ import os
         }
         attachFailures = failures
         refreshBroadcast(engine: engine)
-        missing = plan.missing
+        if plan.missing != missing {
+            missing = plan.missing
+            onMissingChange?(missing)
+        }
         blocked = plan.blocked
         var roles: [OutputRole: DisplayDescriptor] = [:]
         for target in current.values {

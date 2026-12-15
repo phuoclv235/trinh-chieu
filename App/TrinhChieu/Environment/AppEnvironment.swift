@@ -268,6 +268,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             phase = .ready
             warmUpCommandPalette()
             outputs.onAttachedChange = { [weak self] in self?.syncOutputCanvases() }
+            outputs.onMissingChange = { [weak self] missing in
+                self?.diagnostics.displaysMissingChanged(Set(missing.map(\.displayUUID)))
+            }
             outputs.onBroadcastFrameChange = { [weak self] frame in
                 self?.settings.value.broadcastWindow.frame = frame
             }
@@ -474,6 +477,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         }
         warnings.audioDeviceMissing = audioOutputGuard.displayName(of: uniqueID)
         logger.warning("Thiết bị âm thanh đã chọn vắng, giữ im lặng")
+        diagnostics.audioDeviceLost(uniqueID)
     }
 
     /// Thiết bị có lại (hoặc bạn chọn thiết bị khác): gắn lại đúng thiết bị khi còn tắt tiếng, rồi mở tiếng.
@@ -484,6 +488,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         audioPlayer.setSilenced(false)
         warnings.audioDeviceMissing = nil
         logger.info("Thiết bị âm thanh đã có lại, mở tiếng")
+        diagnostics.audioDeviceRegained()
     }
 
     /// Hệ thống chỉ có giao diện tối (Phuoc chốt 2026-11-28), không theo chế độ sáng của macOS.

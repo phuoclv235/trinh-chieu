@@ -4,7 +4,8 @@ import Foundation
 ///
 /// - `hitch` cùng nhãn việc trong 10 giây gộp vào một bản ghi: `count` cộng dồn, `duration` giữ giá trị lớn nhất. Bản
 ///   gộp được giữ lại tới khi hết cửa sổ rồi mới ghi.
-/// - Tối đa 200 bản ghi mỗi lần chạy; sau đó chỉ ghi các loại nghiêm trọng (`stall` trở lên).
+/// - Tối đa 200 bản ghi mỗi lần chạy; sau đó chỉ ghi các loại nghiêm trọng (`stall` trở lên): `hitch` và `deviceLost`
+///   (dây cáp lỏng làm thiết bị rớt liên tục) bị bỏ.
 public struct IncidentThrottle: Sendable {
     public static let mergeWindow: TimeInterval = 10
     public static let maxRecordsPerRun = 200
@@ -13,7 +14,7 @@ public struct IncidentThrottle: Sendable {
     private var pending: [String: IncidentRecord] = [:]
     /// Số bản ghi đã cho ghi trong lần chạy này.
     public private(set) var emittedCount = 0
-    /// Số `hitch` bị bỏ vì đã chạm trần.
+    /// Số bản ghi không nghiêm trọng (`hitch`, `deviceLost`) bị bỏ vì đã chạm trần.
     public private(set) var droppedCount = 0
 
     public init() {}
@@ -61,7 +62,7 @@ public struct IncidentThrottle: Sendable {
     private mutating func emit(_ records: [IncidentRecord]) -> [IncidentRecord] {
         var result: [IncidentRecord] = []
         for record in records {
-            if record.kind == .hitch, emittedCount >= Self.maxRecordsPerRun {
+            if !record.kind.isSerious, emittedCount >= Self.maxRecordsPerRun {
                 droppedCount += 1
                 continue
             }
