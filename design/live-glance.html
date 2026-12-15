@@ -6,7 +6,7 @@
 <title>Lớp đang lên màn, Bảng bấm nhanh, Thư viện, nút Live · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["a", "A · Hàng có hình"], ["a-off", "A · Live tắt"], ["a-paused", "A · Clip tạm dừng"], ["b", "B · Ô bàn trộn"], ["mono", "A · Không màu lớp"], ["media-lon", "Thẻ Media phóng to"], ["search", "Tìm mọi thứ"]];</script>
+<script>window.MOCK_STATES = [["a", "A · Hàng có hình"], ["a-off", "A · Live tắt"], ["a-paused", "A · Clip tạm dừng"], ["b", "B · Ô bàn trộn"], ["mono", "A · Không màu lớp"], ["media-lon", "Thẻ Media phóng to"], ["pl-20", "20 danh sách: bảng chọn"], ["pl-cot", "20 danh sách: ghim thành cột"], ["search", "Tìm mọi thứ"]];</script>
 <script src="ui.js"></script>
 <style>
 /* T1.25 (Phuoc 2026-12-15): "điều chỉnh lại giao diện ở ô Lớp Đang Lên Màn để nhìn trực quan hơn ... thumbnail [bấm
@@ -252,6 +252,25 @@ html[data-state="media-lon"] .mgrid { --mw: 214px; }
 .m.is-live .m__n { color: var(--accent); font-weight: var(--fw-semibold); }
 .m.is-missing .ph { opacity: .45; } .m.is-missing .m__n { text-decoration: line-through; color: var(--text-3); }
 
+.mwrap { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.plcol { display: none; border-right: 1px solid var(--line); padding: 8px 6px; overflow: hidden; }
+.pli { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: 28px; padding: 0 8px; border-radius: var(--r); font-size: var(--fs-125); color: var(--text-2); }
+.pli small { font: 10.5px var(--font-num); color: var(--text-3); }
+.pli.is-on { background: var(--bg-pressed); color: var(--text); }
+.plh { display: flex; align-items: center; height: 24px; padding: 0 8px; font-size: var(--fs-11); color: var(--text-3); }
+.plh .ib2 { margin-left: auto; width: 22px; height: 22px; }
+.fchip--more { color: var(--text); }
+.only-many { display: none; }
+html[data-state^="pl-"] .only-many { display: inline-flex; }
+html[data-state="pl-20"] .fchip--more { background: var(--bg-pressed); border-color: var(--text-3); }
+.plpop { display: none; position: absolute; z-index: 20; width: 264px; padding: 6px; border-radius: var(--r-pop); background: var(--bg-overlay); box-shadow: var(--shadow-pop); }
+html[data-state="pl-20"] .plpop { display: block; }
+.plpop .lfind { margin: 2px 2px 6px; }
+.plpop__l { max-height: 316px; overflow: hidden; }
+html[data-state="pl-cot"] .mwrap { grid-template-columns: 186px minmax(0, 1fr); }
+html[data-state="pl-cot"] .plcol { display: block; }
+html[data-state="pl-cot"] .pls .fchip { display: none; }
+#media { position: relative; }
 /* Tìm mọi thứ: kết quả gom theo thể loại, mỗi nhóm một dòng tiêu đề có nhãn */
 .res { padding: 4px 14px 14px; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-content: start; }
 .rrow { display: grid; grid-template-columns: 50px 14px minmax(0, 1fr) auto; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 4px; border-radius: var(--r); font-size: var(--fs-125); }
@@ -378,10 +397,10 @@ html:not([data-state="search"]) .only-search, html[data-state="search"] .not-sea
         <span class="mfind is-typing only-search"><svg class="g"><use href="#i-search"/></svg>giang sinh<span class="kbd">esc</span></span>
       </div>
       <div class="pls not-search">
-        <span class="fchip is-on">Tất cả <small>5</small></span><span class="fchip">Christmas <small>2</small></span><span class="fchip">QSTK <small>1</small></span><span class="fchip">Welcome <small>2</small></span><span class="fchip">+ Danh sách phát</span>
+        <span class="fchip is-on">Tất cả <small>5</small></span><span class="fchip">Christmas <small>2</small></span><span class="fchip">QSTK <small>1</small></span><span class="fchip">Welcome <small>2</small></span><span class="fchip only-many">Giáng Sinh <small>6</small></span><span class="fchip only-many">Thiếu nhi <small>3</small></span><span class="fchip fchip--more" id="plmore">Danh sách phát <small class="plcount">4</small> ▾</span>
         <span class="zoom" title="Cỡ thẻ: kéo để phóng to, thu nhỏ (⌘+ và ⌘−). Nhớ riêng từng ngăn"><svg class="g"><use href="#i-photo"/></svg><i></i><svg class="g"><use href="#i-photo"/></svg></span>
       </div>
-      <div class="mgrid not-search" id="mgrid"></div>
+      <div class="mwrap not-search"><div class="plcol" id="plcol"></div><div class="mgrid" id="mgrid"></div></div><div class="plpop" id="plpop"></div>
       <div class="res only-search" id="res"></div>
     </div>
   </div>
@@ -482,9 +501,19 @@ html:not([data-state="search"]) .only-search, html[data-state="search"] .not-sea
     head("", "Kinh Thánh", 0, '<svg class="g"><use href="#i-book"/></svg>') + `<div class="lrow" style="color:var(--text-3);grid-template-columns:minmax(0,1fr)"><span class="lrow__t" title="Không có câu nào chứa giang sinh">Không có câu nào chứa "giang sinh". Thử "Lu-ca 2".</span></div>` +
     head("", "Mẫu trình bày", 1, '<svg class="g" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6.5h12M6 6.5V13"/></svg>') + `<div class="lrow"><span class="lrow__n">·</span><span class="lrow__t">${GS} đỏ ấm</span><span class="lrow__m">Mẫu</span></div></div>`;
 
-  function render() { layers(root.getAttribute("data-state") || "a"); quick(); }
+  const PL = [["Cầu nguyện", 0], ["Christmas", 2], ["Chào mừng", 4], ["Giáng Sinh", 6], ["Hôn lễ", 5], ["Lễ Báp-têm", 3], ["Lễ Tiệc Thánh", 4], ["Mùa Vọng", 7], ["Phục Sinh", 8], ["QSTK", 1], ["Tang lễ", 2], ["Thanh niên", 9], ["Thiếu nhi", 3], ["Thông báo", 12], ["Truyền giảng", 6], ["Trại hè", 4], ["Tạ ơn", 3], ["Tôn vinh", 11], ["Welcome", 2], ["Đêm thánh", 5]];
+  const pli = ([n, c], i) => `<div class="pli ${i < 0 ? "is-on" : ""}"><span class="lrow__t" title="${n}">${n}</span><small>${c}</small></div>`;
+  document.getElementById("plcol").innerHTML = `<div class="plh">Danh sách phát · 20<button class="ib2 is-pin" title="Bỏ ghim: trở về hàng nút">${G.pin}</button></div>` + pli(["Tất cả", 5], -1) + PL.map(pli).join("") + `<div class="pli" style="color:var(--text-3)"><span>+ Danh sách mới</span></div>`;
+  document.getElementById("plpop").innerHTML = `<div class="plh">Danh sách phát · 20<button class="ib2" title="Ghim thành cột bên trái">${G.pin}</button></div><div class="lfind"><svg class="g"><use href="#i-search"/></svg>Tìm danh sách</div><div class="plpop__l">${PL.slice(0, 11).map(pli).join("")}</div><div class="plh">còn 9 danh sách · cuộn để xem</div>`;
+  function place() {
+    const many = (root.getAttribute("data-state") || "").startsWith("pl-");
+    document.querySelectorAll(".plcount").forEach((e) => e.textContent = many ? 20 : 4);
+    const b = document.getElementById("plmore").getBoundingClientRect(), m = document.getElementById("media").getBoundingClientRect(), pop = document.getElementById("plpop");
+    pop.style.left = Math.max(8, b.left - m.left) + "px"; pop.style.top = (b.bottom - m.top + 6) + "px";
+  }
+  function render() { layers(root.getAttribute("data-state") || "a"); quick(); place(); }
   document.addEventListener("mockstate", render);
-  addEventListener("resize", quick);
+  addEventListener("resize", () => { quick(); place(); });
   render();
 })();
 </script>
