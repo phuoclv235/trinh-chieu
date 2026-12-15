@@ -52,13 +52,15 @@ public struct ShowSnapshot: Sendable, Equatable {
     /// Video ghim đang tạm dừng lúc ghi (T1.22): mở lại vẫn dừng đúng vị trí. Chỉ giữ mục đang dừng; mục đang chạy thì
     /// video chạy lại như trước.
     public var layerTransport: [LayerKind: LayerTransport]
+    /// Bản ghi trả lại khi rời mục (TD.9): mở lại vẫn trả lại đúng khi sang mục khác; không chạy lại hành động.
+    public var itemRestore: ItemRestore?
 
     /// Trường của ``ShowState`` được khôi phục.
     public static let restoredFields: Set<String> = [
         "activePlanID", "selected", "live", "layers", "settings", "looks", "captions", "pinnedInput",
         "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers", "autoAdvance",
         "plannedStartEvent", "planResume", "layerEndOverride", "endedPlaybacks",
-        "stageMessage", "layerTransport",
+        "stageMessage", "layerTransport", "itemRestore",
     ]
     /// Trường của ``ShowState`` cố ý không khôi phục: mở lại luôn về mặc định.
     public static let notRestoredFields: Set<String> = [
@@ -103,6 +105,7 @@ public struct ShowSnapshot: Sendable, Equatable {
             }
         }
         layerTransport = paused
+        itemRestore = state.itemRestore
     }
 
     /// Lớp có clip ghim mà lần phát đã nằm trong ``ShowState/endedPlaybacks``.
@@ -287,6 +290,7 @@ extension ShowSnapshot: Codable {
         case endedLayers
         case stageMessage
         case layerTransport
+        case itemRestore
     }
 
     /// Phần tử hỏng hoặc loại lạ (bản sau thêm) thì bỏ, phần còn lại vẫn đọc.
@@ -351,6 +355,7 @@ extension ShowSnapshot: Codable {
         endedLayers = Set(ended.compactMap(LayerKind.init(rawValue:)))
         let rawTransport = try? container.decodeIfPresent([String: Lossy<LayerTransport>].self, forKey: .layerTransport)
         layerTransport = Self.keyed(((rawTransport ?? nil) ?? [:]).compactMapValues(\.value), LayerKind.init(rawValue:))
+        itemRestore = (try? container.decodeIfPresent(Lossy<ItemRestore>.self, forKey: .itemRestore))??.value
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -388,6 +393,7 @@ extension ShowSnapshot: Codable {
         if !layerTransport.isEmpty {
             try container.encode(Self.raw(layerTransport), forKey: .layerTransport)
         }
+        try container.encodeIfPresent(itemRestore, forKey: .itemRestore)
     }
 
     private static func keyed<Key: Hashable, Value>(_ raw: [String: Value], _ key: (String) -> Key?) -> [Key: Value] {
@@ -509,6 +515,9 @@ extension ShowSnapshot {
         }
         state.timers = timers
         state.stageMessage = stageMessage.map { String($0.prefix(ShowState.maxStageMessage)) }
+        // Giữ cả khi đã chọn chương trình khác: mục của chương trình cũ có thể vẫn đang chiếu, và sang mục khác vẫn
+        // phải trả lại. Không chạy lại hành động.
+        state.itemRestore = itemRestore
         state.autoAdvance = restoredAutoAdvance(live: state.live)
         if var event = plannedStartEvent {
             // Hoãn vì Đóng băng mà Hệ thống đã thoát: không tự sang mục khi vừa mở lại.

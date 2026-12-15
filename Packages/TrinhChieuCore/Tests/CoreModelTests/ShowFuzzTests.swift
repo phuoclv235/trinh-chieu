@@ -122,8 +122,25 @@ struct FuzzRandom: RandomNumberGenerator {
                     id: UUID(hashing: "fuzz:plan:\(behavior.rawValue)"), presentationID: loopID, audio: music,
                     atPlannedStart: behavior))
         }
-        let songItem = PlanPresentationItem(id: UUID(hashing: "fuzz:plan:song"), presentationID: library.song.id)
+        let songItem = PlanPresentationItem(
+            id: UUID(hashing: "fuzz:plan:song"), presentationID: library.song.id, plannedDuration: 240,
+            lookID: look,
+            // TD.9: hành động khi vào mục đủ loại, cả đích đã mất; rời mục thì trả lại.
+            entryActions: [
+                .setLook(.broadcast, lookID: look), .setLayerMedia(.background, clip), .setInputLive(.zoomWindow, true),
+                .setCaptionsVisible(.program, true), .setStageMessage("Mời đứng"), .setMediaMuted(true),
+                .startItemCountdown(2), .playAudio(audio, loop: true), .setLayerMedia(.overlay, missing),
+                .runMacro(macro.id),
+            ])
         planItems.append(.presentation(songItem))
+        // Mục thứ hai đặt lại một phần cùng thứ (nền, thông báo), không trả lại.
+        let noticeItem = PlanPresentationItem(
+            id: UUID(hashing: "fuzz:plan:notice"), presentationID: loopID,
+            entryActions: [
+                .setLayerMedia(.background, image), .setStageMessage(nil), .setInputLive(.zoomWindow, false),
+            ],
+            restoreOnLeave: false)
+        planItems.append(.presentation(noticeItem))
         // Đồng hồ giả bắt đầu lúc 2027-01-15 08:00:00 UTC.
         loopPlan = ServicePlan(
             id: UUID(hashing: "fuzz:plan"), title: "Chúa Nhật", date: "2027-01-15", plannedStart: "08:01",
@@ -584,6 +601,15 @@ struct FuzzFailure: CustomStringConvertible {
     static func checkState(_ state: ShowState) -> String? {
         if let problem = checkTransport(state) {
             return problem
+        }
+        if let restore = state.itemRestore {
+            // TD.9: bản trả lại chỉ có khi mục thật sự đổi gì đó, mỗi khoá một lần, giá trị trước khác giá trị mục đặt.
+            let keys = restore.changes.map(\.key)
+            if keys.isEmpty || Set(keys).count != keys.count
+                || restore.changes.contains(where: { $0.before == $0.after })
+            {
+                return "bản trả lại khi rời mục không hợp lệ: \(restore)"
+            }
         }
         if let live = state.live {
             guard case .slide(let slideID)? = state.layers[.slide], slideID == live.slideID else {

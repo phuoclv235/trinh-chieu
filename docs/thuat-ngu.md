@@ -33,6 +33,7 @@
 | Hình đè lên trên (logo, đồng hồ, tên diễn giả) | Lớp phủ | `Overlay`, `LayerKind.overlay`, `overlayMedia` | Overlay, prop |
 | Chuỗi lệnh gộp một nút | Thao tác nhanh | `Macro` | Macro |
 | Việc một trang chiếu làm khi lên màn: đổi Cảnh đầu ra, phát nhạc, chạy đồng hồ | Hành động theo trang | `SlideAction`, `Slide.actions` | Slide action, cue |
+| Việc một mục chương trình làm khi lên màn (đổi bố cục, nền, nhạc, Zoom, đồng hồ), trả lại như trước khi rời mục | Hành động theo mục ("Khi vào mục", "Khi rời mục: Trả lại như trước") | `ServicePlanItem.entryActions`, `restoreOnLeave`, `ItemRestore` | Item cue, cue của tiết mục |
 | Trang tự sang trang kế (hoặc về trang đầu của mục) sau một số giây, hoặc khi video của trang phát hết | Tự sang trang | `SlideAction.autoAdvance` (`onMediaEnd`), `AutoAdvanceState` | Auto-advance, timer to next |
 | Việc một video làm khi chạy tới cuối: Lặp, Dừng ở khung cuối, Trả lớp, Phát tiếp… | Khi phát hết | `EndAction`, `MediaAssetInfo.endAction` | End action, end behavior |
 | Bộ trình chiếu ảnh, video thông báo tự lặp trước giờ nhóm, có nhạc và đếm ngược | Vòng trước giờ nhóm | `PreServiceLoop`, `PlanPresentationItem.atPlannedStart` | Pre-service loop, walk-in loop |
