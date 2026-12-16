@@ -5,21 +5,35 @@ import LocalWeb
 import Observation
 import os
 
-/// Nối remote web với ứng dụng (giai đoạn 5, X3): tạo `ControlWebRouter`, máy chủ `LocalWebServer`, nạp và lưu thiết
-/// bị đã ghép, chép trạng thái cho remote (gộp 100 ms) và chạy lệnh remote trên luồng chính qua
+/// Nối remote web với ứng dụng (giai đoạn 5, X3, X5): tạo `ControlWebRouter`, máy chủ `LocalWebServer`, nạp và lưu
+/// thiết bị đã ghép, chép trạng thái cho remote (gộp 100 ms) và chạy lệnh remote trên luồng chính qua
 /// ``AppEnvironment/perform(_:origin:)``.
 ///
-/// Remote mặc định tắt. Bản này chưa có giao diện (thẻ Từ xa ở X5): bật bằng tham số khởi động `-remoteWeb YES`, mã
-/// ghép in ra nhật ký (`remote.RemoteBridge`) và mở lại mỗi 2 phút khi còn bật.
+/// Remote mặc định tắt; bật ở Cài đặt > Từ xa (`AppSettings.remoteWeb.enabled`). Mã ghép chỉ mở khi hộp Ghép đang mở
+/// (tự đổi khi hết hạn), không ghi nhật ký, không lên đầu ra.
 @MainActor @Observable final class RemoteBridge {
     /// Tình trạng máy chủ cho Cài đặt và cảnh báo.
     private(set) var status: LocalWebServer.Status = .stopped
     /// Danh sách thiết bị lưu được đọc không được (đã báo nhẹ, coi như chưa ghép).
     private(set) var devicesUnreadable = false
+    /// Thiết bị đã ghép, theo thứ tự ghép. Khi remote tắt là bản đọc từ Keychain (chỉ để xem).
+    private(set) var devices: [RemoteDevice] = []
+    /// Id các thiết bị đang nối luồng trạng thái.
+    private(set) var connected: Set<String> = []
+    /// Địa chỉ của máy, đọc lại mỗi giây khi remote bật.
+    private(set) var addresses: [String] = []
+    /// Mã đang mở khi hộp Ghép đang mở; `nil` khi đóng.
+    private(set) var pairing: PairingCode?
+    /// Quyền của thiết bị sắp ghép (chọn trong hộp Ghép).
+    private(set) var pairingRole: RemoteRole = .advance
+    /// Thiết bị vừa ghép lúc hộp Ghép mở: hộp tự đóng và thẻ Từ xa báo "Đã ghép …". Thẻ xoá sau khi báo.
+    var justPaired: RemoteDevice?
 
     @ObservationIgnored private var router: ControlWebRouter?
     @ObservationIgnored private var server: LocalWebServer?
     @ObservationIgnored private var loop: Task<Void, Never>?
+    @ObservationIgnored private weak var warnings: WarningCenter?
+    @ObservationIgnored private var pairingOpen = false
     @ObservationIgnored private var lastInput: RemoteStateInput?
     @ObservationIgnored private var lastContent: RemoteContentInput?
     /// Nội dung (chương trình, trang của mục, Bảng bấm nhanh) chỉ dựng lại khi khoá này đổi hoặc mỗi 5 giây.
@@ -29,18 +43,37 @@ import os
     @ObservationIgnored private var lastSave = Date.distantPast
     @ObservationIgnored private let logger = Logger(.remote, "RemoteBridge")
 
-    /// Khoá tham số khởi động (`-remoteWeb YES`) cho tới khi có công tắc ở Cài đặt (X5).
-    nonisolated static let launchFlag = "remoteWeb"
+    /// Cổng mặc định (để báo "đã chuyển cổng").
+    nonisolated static let preferredPort = ConnectionPolicy.standard.ports.lowerBound
+    /// Thời gian sống của một mã ghép.
+    nonisolated static let codeLifetime = PairingRegistry.Limits().codeLifetime
 
     var isRunning: Bool { router != nil }
 
-    func startIfRequested(_ environment: AppEnvironment) {
-        guard UserDefaults.standard.bool(forKey: Self.launchFlag) else { return }
+    /// Cổng đang nghe, nếu có.
+    var port: Int? {
+        if case .listening(let port) = status { port } else { nil }
+    }
+
+    /// Bật remote nếu Cài đặt > Từ xa đang bật (lúc mở ứng dụng).
+    func startIfEnabled(_ environment: AppEnvironment) {
+        guard environment.settings.value.remoteWeb.enabled else { return }
         start(environment)
+    }
+
+    /// Công tắc "Cho điện thoại điều khiển": lưu và bật hoặc tắt máy chủ ngay.
+    func setEnabled(_ enabled: Bool, environment: AppEnvironment) {
+        environment.settings.value.remoteWeb.enabled = enabled
+        if enabled {
+            start(environment)
+        } else {
+            stop()
+        }
     }
 
     func start(_ environment: AppEnvironment) {
         guard router == nil else { return }
+        warnings = environment.warnings
         let registry = PairingRegistry()
         let hub = RemoteHub()
         let router = ControlWebRouter(registry: registry, hub: hub) { [weak environment] action, device in
@@ -51,27 +84,27 @@ import os
         }
         self.router = router
         let server = LocalWebServer(router: router) { [weak self] status in
-            Task { @MainActor in self?.status = status }
+            Task { @MainActor in self?.update(status) }
         }
         self.server = server
         loop = Task { [weak self, weak environment] in
             await self?.loadDevices(into: registry)
             server.start()
-            await self?.openCode(registry)
+            await self?.refresh(router)
             var ticks = 0
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(100))
                 guard let self, let environment else { return }
                 await self.push(environment, hub: hub)
                 ticks += 1
+                if ticks % 10 == 0 {
+                    await self.refresh(router)
+                }
                 if ticks % 20 == 0 {
                     await self.saveDevicesIfNeeded(registry)
                 }
                 if ticks % 50 == 0 {
                     await hub.sendKeepAlives()
-                }
-                if ticks % 1_200 == 0 {
-                    await self.openCode(registry)
                 }
             }
         }
@@ -82,10 +115,18 @@ import os
         loop = nil
         server?.stop()
         server = nil
+        if let router {
+            // Lưu lần cuối (lần cuối thấy) trước khi bỏ bộ ghép.
+            Task { [weak self] in await self?.saveDevicesIfNeeded(router.registry, force: true) }
+        }
         router = nil
+        pairingOpen = false
+        pairing = nil
+        connected = []
         lastInput = nil
         lastContent = nil
         contentKey = nil
+        update(.stopped)
     }
 
     private struct ContentKey: Equatable {
@@ -101,7 +142,110 @@ import os
         }
     }
 
+    // MARK: - Hộp Ghép
+
+    /// Mở hộp Ghép: mở mã mới với quyền đã chọn; mã tự đổi khi hết hạn cho tới khi đóng hộp.
+    func beginPairing(role: RemoteRole) {
+        guard let router else { return }
+        pairingOpen = true
+        pairingRole = role
+        justPaired = nil
+        Task { [weak self] in
+            let code = await router.registry.openCode(role: role)
+            guard let self, self.pairingOpen else { return }
+            self.pairing = code
+        }
+    }
+
+    func setPairingRole(_ role: RemoteRole) {
+        pairingRole = role
+        guard let router else { return }
+        Task { await router.registry.setPairingRole(role) }
+    }
+
+    /// Đóng hộp Ghép: huỷ mã đang mở (mã cũ không ghép được nữa).
+    func endPairing() {
+        pairingOpen = false
+        pairing = nil
+        guard let router else { return }
+        Task { await router.registry.closeCode() }
+    }
+
     // MARK: - Thiết bị
+
+    /// Đổi quyền một thiết bị: trang trên máy đó nối lại với quyền mới.
+    func setRole(_ role: RemoteRole, for id: String) {
+        guard let router else { return }
+        if let index = devices.firstIndex(where: { $0.id == id }) {
+            devices[index].role = role
+        }
+        Task { [weak self] in
+            await router.setRole(role, deviceID: id)
+            await self?.refresh(router)
+            await self?.saveDevicesIfNeeded(router.registry, force: true)
+        }
+    }
+
+    /// Gỡ một thiết bị: mất quyền ngay, phải ghép lại bằng mã mới.
+    func revoke(_ id: String) {
+        guard let router else { return }
+        devices.removeAll { $0.id == id }
+        connected.remove(id)
+        Task { [weak self] in
+            await router.revoke(deviceID: id)
+            await self?.refresh(router)
+            await self?.saveDevicesIfNeeded(router.registry, force: true)
+        }
+    }
+
+    /// Khi remote tắt, đọc danh sách đã lưu để thẻ Từ xa vẫn hiện (mờ, chỉ xem).
+    func loadStoredDevicesForDisplay() {
+        guard router == nil else { return }
+        Task { [weak self] in
+            let loaded = await RemoteDeviceStore.load()
+            guard let self, self.router == nil else { return }
+            switch loaded {
+            case .devices(let list): self.devices = list
+            case .empty: self.devices = []
+            case .unreadable: self.devicesUnreadable = true
+            }
+        }
+    }
+
+    /// Mỗi giây: danh sách thiết bị, máy đang nối, địa chỉ; nhận ra thiết bị vừa ghép; mở lại mã khi hết hạn.
+    private func refresh(_ router: ControlWebRouter) async {
+        let list = await router.registry.devices
+        let online = await router.hub.connectedDevices
+        if pairingOpen, let fresh = list.first(where: { device in !devices.contains { $0.id == device.id } }) {
+            justPaired = fresh
+            endPairing()
+        }
+        if list != devices { devices = list }
+        if online != connected { connected = online }
+        let current = LocalAddresses.current()
+        if current != addresses { addresses = current }
+        if pairingOpen, await router.registry.currentCode == nil {
+            let code = await router.registry.openCode(role: pairingRole)
+            if pairingOpen { pairing = code }
+        }
+    }
+
+    private func update(_ status: LocalWebServer.Status) {
+        self.status = status
+        warnings?.remoteProblem = Self.problem(status: status, devicesUnreadable: devicesUnreadable)
+    }
+
+    /// Lời cảnh báo cho thanh cảnh báo; `nil` khi ổn hay remote tắt.
+    nonisolated static func problem(status: LocalWebServer.Status, devicesUnreadable: Bool) -> String? {
+        switch status {
+        case .failed(let reason):
+            return "Không mở được điều khiển từ xa: \(reason) Trình chiếu vẫn chạy bình thường."
+        case .listening where devicesUnreadable:
+            return "Không đọc được danh sách điện thoại đã ghép; các máy cần ghép lại ở Cài đặt > Từ xa."
+        case .listening, .stopped:
+            return nil
+        }
+    }
 
     private func loadDevices(into registry: PairingRegistry) async {
         switch await RemoteDeviceStore.load() {
@@ -117,29 +261,28 @@ import os
         case .unreadable:
             devicesUnreadable = true
             savedDevices = []
+            update(status)
         }
     }
 
-    private func saveDevicesIfNeeded(_ registry: PairingRegistry) async {
+    private func saveDevicesIfNeeded(_ registry: PairingRegistry, force: Bool = false) async {
         let current = await registry.devices
         let now = Date()
-        guard RemoteDeviceArchive.needsSave(saved: savedDevices, current: current, lastSave: lastSave, now: now) else {
+        guard
+            force
+                ? current != savedDevices
+                : RemoteDeviceArchive.needsSave(saved: savedDevices, current: current, lastSave: lastSave, now: now)
+        else {
             return
         }
         if await RemoteDeviceStore.save(current) {
             savedDevices = current
             lastSave = now
-            devicesUnreadable = false
+            if devicesUnreadable {
+                devicesUnreadable = false
+                update(status)
+            }
         }
-    }
-
-    /// Mở mã ghép và in ra nhật ký gỡ lỗi (chưa có giao diện ở bản này). Mã sống 2 phút, dùng một lần.
-    private func openCode(_ registry: PairingRegistry) async {
-        let code = await registry.openCode()
-        let port: Int? = if case .listening(let port) = status { port } else { nil }
-        let url = port.flatMap { JoinInfo.url(addresses: LocalAddresses.current(), port: $0) }
-        logger.debug(
-            "Mã ghép remote: \(code.code, privacy: .public) tại \(url?.absoluteString ?? "-", privacy: .public)remote/")
     }
 
     // MARK: - Trạng thái

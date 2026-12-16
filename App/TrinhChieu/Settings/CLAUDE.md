@@ -6,7 +6,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Các tab Cài đặt: Đầu ra (vai màn, phần khuất LED, Cảnh đầu ra, Cửa sổ phát, camera ảo), Âm thanh, Thư viện, Trực tiếp, Phiên dịch; xuất nhập cấu hình.
+Các tab Cài đặt: Đầu ra (vai màn, phần khuất LED, Cảnh đầu ra, Cửa sổ phát, camera ảo), Âm thanh, Thư viện, Trực tiếp, Phiên dịch, Từ xa, Phím tắt; xuất nhập cấu hình.
 
 ## Kiểu chính
 
@@ -34,6 +34,7 @@ Không.
 | `OutputLookQuickEditor.swift` | `OutputLookQuickEditor`, `PixelField`: Sửa nhanh bố cục đang áp cho đầu ra chính (bản tối giản trước trình soạn kéo thả TB.2, cho sự kiện 2026-12-03): bố cục dựng sẵn thì nhân bản |
 | `OutputLookSettings.swift` | `OutputLookSettings`, `CanvasSizeField`: Cài đặt > Đầu ra > Cảnh đầu ra (TB.1): chọn bố cục và khung vẽ của đầu ra chính. |
 | `OutputsSettingsTab.swift` | `OutputsSettingsTab`, `RoleChoice`, `ScreenRow`, `MissingScreenRow`, `NumberBadge`, `ScreenArrangement`, ...: Cài đặt > Đầu ra: sơ đồ màn theo vị trí thật, gán vai cho từng màn, hiện số trên từng màn. |
+| `RemoteSettingsTab.swift` | `RemoteSettingsTab`, `JoinInfoProbe`, `RemotePairSheet`, `ProgressBar`, `QRCodeView`, `QRCodeRenderer`: Cài đặt > Từ xa (giai đoạn 5, X5, mẫu `design/settings-remote.html`): bật tắt, địa chỉ, thiết bị đã ghép (quyền, gỡ), hộp Ghép có mã QR Core Image và đếm ngược. |
 | `SettingsTransfer.swift` | `SettingsTransferCommands`, `SettingsTransferController`, `TransferColumnView`: Menu Tệp: "Xuất cấu hình…", "Nhập cấu hình…" (TC.1). |
 | `SettingsView.swift` | `SettingsTab`, `SettingsView`, `SettingsPage`, `SettingsGroup`, `SettingsRow`: Tab của cửa sổ Cài đặt (`⌘,`). |
 | `ShortcutsSettingsTab.swift` | `ShortcutsSettingsTab`, `ShortcutMessage`: Cài đặt > Phím tắt (giai đoạn 5, K3; mẫu `design/settings-shortcuts.html`): bảng việc theo nhóm, tìm, ghi phím, báo trùng, trả mặc định từng dòng và cả bảng (hoàn tác) |

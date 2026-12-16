@@ -38,6 +38,7 @@ Remote chỉ gửi `ControlAction` đã qua `RemoteRole.allows` (danh sách cho 
 | `RemoteDeviceArchive.swift` | `RemoteDeviceArchive`: Danh sách thiết bị đã ghép dạng lưu được (giai đoạn 5, X3): ứng dụng cất chuỗi này trong Keychain (mục `remote.devices`), không vào `AppSettings`, không ra `.tccfg`, không ghi nhật ký. |
 | `RemoteHub.swift` | `RemoteHub`: Phát trạng thái tới các remote đang nối (giai đoạn 5, mục 2.5). |
 | `RemoteRole.swift` | `RemoteRole`: Quyền của một thiết bị đã ghép (giai đoạn 5, mục 2.3). |
+| `RemoteSettingsText.swift` | `RemoteSettingsText`: Chữ và địa chỉ cho Cài đặt > Từ xa (giai đoạn 5, X5): địa chỉ, đường dẫn mã QR `#c=`, mã tách nhóm, đếm ngược, lần cuối thấy, lời báo chuyển cổng. |
 | `RemoteState.swift` | `RemoteStateInput`, `RemoteAudio`, `RemoteTimer`, `RemoteContentInput`, `RemotePlanItem`, `RemoteSlidePreview`, ...: Trạng thái đẩy về remote (giai đoạn 5, mục 2.5), phần nhỏ đổi thường xuyên. |
 | `RemoteStateBuilder.swift` | `RemoteStateBuilder`: Dựng JSON trạng thái và nội dung cho remote theo quyền (giai đoạn 5, mục 2.5). |
 | `RemoteStateMapper.swift` | `RemoteStateMapper`: Chép `ShowState` và chuỗi trang đang lên thành đầu vào của remote (giai đoạn 5, X3). |
