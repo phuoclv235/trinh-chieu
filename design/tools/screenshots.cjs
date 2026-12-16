@@ -89,6 +89,7 @@ const SHOTS = [
   // T1.14 PR 1: Cửa sổ Soạn thảo riêng và bản nháp
   { file: "editor", name: "editor-cua-so-rieng", state: "win" },
   { file: "editor", name: "editor-ban-nhap", state: "win-draft" },
+  { file: "editor", name: "editor-live-bat", state: "win-live" },
   { file: "editor", name: "editor-sua-noi-khac", state: "win-conflict", sizes: [MAC[0]] },
   { file: "editor", name: "editor-khoi-phuc-nhap", state: "win-restored", sizes: [MAC[1]] },
   { file: "editor", name: "editor-bo-nhap", state: "win-discard", sizes: [MAC[0]] },

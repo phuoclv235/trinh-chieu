@@ -1,0 +1,2 @@
+minor
+Tìm mọi thứ (⌘F, T1.25): ô tìm ở khung Media nay tìm cùng lúc media, bài hát, Kinh Thánh (cả lời câu) và mẫu trình bày; kết quả hai cột gom theo nhóm, media có hình nhỏ và nhãn lớp, chữ khớp tô cam. Bấm là làm như ở chỗ gốc (media lên lớp của ngăn, bài hát và câu xem lưới trang, bấm đúp hoặc ⌘Enter lên màn), ↑↓ chọn dòng, Esc trả lại lưới thẻ. Khi khung Media ẩn, ⌘F vẫn vào ô tìm Thư viện; phím / luôn vào ô tìm Thư viện.

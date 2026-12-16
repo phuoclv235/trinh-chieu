@@ -49,6 +49,7 @@
 | Chặn sửa chương trình đang chạy trong buổi nhóm | Khoá khi đang nhóm | `isLocked`, `setLocked` | Lock, Show mode |
 | Tệp ghi trạng thái buổi nhóm để mở lại đúng chỗ sau khi thoát đột ngột | Sổ trạng thái | `ShowJournal`, `ShowSnapshot` | Show state journal, crash recovery |
 | Nhật ký cục bộ các lần Hệ thống đứng, khựng, thoát không sạch; không gửi đi đâu | Nhật ký sự cố | `IncidentLog`, `IncidentRecord` | Crash log, telemetry, báo cáo lỗi |
+| Tiến trình phụ giữ khung hình cuối trên màn đầu ra khi Hệ thống dừng đột ngột và tự mở lại Hệ thống | Màn chắn | `Curtain`, `CurtainKit` | Curtain, màn che, watchdog |
 | Nhãn việc nặng đang chạy trên luồng chính, ghi kèm sự cố | Dấu việc | `ActivityMarker` | Breadcrumb, nhãn hoạt động |
 | Cảnh của một đầu ra không có gì đổi theo thời gian (không video, nguồn vào, chuyển cảnh, chữ động, phụ đề đang chạy) | Cảnh đứng yên | `SceneActivity.isStatic` | Idle scene, cảnh tĩnh (trong mã) |
 | Số khung mỗi giây Cửa sổ phát được vẽ, tự hạ khi cảnh chỉ có chữ | Nhịp Cửa sổ phát | `BroadcastPacing` | Broadcast FPS |
@@ -71,6 +72,7 @@
 | Một bản Kinh Thánh | Bản dịch | `BibleTranslation` | Phiên bản (dễ nhầm) |
 | Địa chỉ câu Kinh Thánh (Giăng 3:16) | Địa chỉ câu | `ScriptureReference` | Tham chiếu |
 | Ô tìm mọi thứ bằng ⌘K | Bảng lệnh | `CommandPalette` | Spotlight |
+| Một ô tìm cùng lúc media, bài hát, Kinh Thánh (cả lời câu), mẫu, bằng ⌘F; kết quả gom theo nhóm | Tìm mọi thứ | `EverythingSearch` | Tìm toàn cục, global search |
 | Gói xuất kèm media để mang sang máy khác | Gói mang đi | `PortableBundle` | Export, archive |
 | Ghi mốc giờ từng mục, từng lần lên màn | Nhật ký buổi nhóm | `ServiceLog` | Log |
 | Khung của một buổi nhóm để tạo chương trình mới | Chương trình mẫu | `PlanTemplate` | Template, bản mẫu (không nhầm với Mẫu trình bày) |

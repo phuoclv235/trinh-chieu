@@ -199,6 +199,8 @@ Phuoc (2026-12-01) muốn tự dàn vị trí các thành phần trên màn LED,
 - `live.html`: nút Soạn ở lưới trang thành biểu tượng tách cửa sổ, chú giải "Soạn ở cửa sổ riêng ⌘E"; trạng thái `editing` hiện chấm nhỏ cạnh tên bài đang mở ở cửa sổ riêng và nhãn viền đứt "Có bản nháp" (chương trình và thư viện).
 - Cài đặt, thẻ Trực tiếp: dòng "Sửa bài đang lên màn" (Áp dụng thủ công, Cập nhật ngay từng thay đổi), xem ở cuối `components.html`.
 
+**Bổ sung 2026-12-15 (kế hoạch `plans/giai-doan-1b/TB.2-T1.14-phan-con-lai.md`, Q1: Phuoc chọn "Nháp mặc định, giữ nút Live"):** công tắc **Live** (Phuoc xin 2026-12-03, đang ở thanh công cụ của app) chuyển vào dải nháp, chỉ hiện khi bài đang lên màn. Live tắt là mặc định: sửa vào bản nháp, "Áp dụng" mới lên màn. Live bật (`editor.html?state=win-live`): dải có vạch cam bên trái, chữ "Live bật: mỗi thay đổi lên màn ngay, hội chúng thấy chữ đang gõ.", không có Bỏ nháp, Áp dụng; bật Live khi đang có nháp là áp dụng nháp rồi lên màn ngay. Ảnh `editor-live-bat-*-toi.png`, chụp lại `editor-ban-nhap-*`, `editor-cua-so-rieng-*`. **Phuoc duyệt như mẫu 2026-12-16** (cả mục T1.14 này, kể cả mẫu #45).
+
 Lệch đặc tả: đặc tả ghi "chấm đỏ đang chiếu"; `docs/ui-rules.md` quy định đang lên màn là màu cam đất `--accent`, nên dải nháp dùng đèn cam đất thở như ở mọi chỗ khác. Màu đỏ chỉ dành cho Xoá.
 
 ## Hướng 5 · Bàn trộn

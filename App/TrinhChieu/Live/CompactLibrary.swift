@@ -143,6 +143,9 @@ struct LibraryRow: Identifiable, Equatable, Sendable {
 struct CompactLibrary: View {
     /// Khung Media đang hiện cạnh lưới trang: bỏ tab Media (một thứ một chỗ, T1.17 mục 3 điểm 11).
     var hidesMedia = false
+    /// Ô tìm của Thư viện nhận `⌘F`: chỉ khi khung Media (nơi có ô Tìm mọi thứ, T1.25 PR 5) không hiện. Phím `/` luôn
+    /// đưa con trỏ vào ô này.
+    var ownsFindShortcut = true
     /// Bấm đúp một dòng: thêm vào chương trình đang mở.
     var onAdd: ((LibraryRow) -> Void)?
     @Environment(AppEnvironment.self) private var environment
@@ -170,7 +173,8 @@ struct CompactLibrary: View {
                 ScripturePanel()
             } else {
                 SearchField(
-                    text: $query, prompt: "Search without accents", isFocused: $searchFocused
+                    text: $query, prompt: "Search without accents", isFocused: $searchFocused,
+                    shortcut: ownsFindShortcut
                 )
                 .padding(.horizontal, 12)
                 .padding(.top, 8)

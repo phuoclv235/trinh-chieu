@@ -182,7 +182,10 @@ private struct LookTile: View {
         .help(Text(verbatim: number.map { "\(look.name) (⌃⌥\($0))" } ?? look.name))
         .accessibilityLabel(Text(verbatim: "Cảnh \(look.name)"))
         .accessibilityAddTraits(isOnAir ? .isSelected : [])
+        // TD.9 PR 2b: kéo thẻ Cảnh thả lên dòng mục là Cảnh Màn LED khi vào mục.
+        .draggable(AppEnvironment.lookDragPrefix + look.id.uuidString)
         .contextMenu {
+            AttachToItemMenuItem(attachment: .look(look.id))
             Button(action: edit) { Text(verbatim: "Sửa trong trình soạn cảnh") }
             Button(action: duplicate) { Text(verbatim: "Nhân bản") }
             Button(action: hide) { Text(verbatim: "Ẩn khỏi ô Cảnh") }

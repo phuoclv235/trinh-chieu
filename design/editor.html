@@ -9,7 +9,7 @@
 <script>window.MOCK_STATES = [["menu", "Menu ngữ cảnh"], ["confirm", "Hộp xoá đoạn"], ["lyrics-closed", "Thu gọn ô lời"],
   ["win", "Cửa sổ riêng: đang lên màn"], ["win-draft", "Cửa sổ riêng: bản nháp"], ["win-conflict", "Cửa sổ riêng: sửa ở nơi khác"],
   ["win-restored", "Cửa sổ riêng: khôi phục nháp"], ["win-discard", "Hộp bỏ nháp"], ["win-close", "Hộp đóng cửa sổ"],
-  ["win-drawer", "Cửa sổ hẹp: ngăn thuộc tính"]];</script>
+  ["win-drawer", "Cửa sổ hẹp: ngăn thuộc tính"], ["win-live", "Cửa sổ riêng: Live bật"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Dàn trang riêng của màn Soạn thảo */
@@ -95,6 +95,14 @@ html.is-win .wintitle { display: flex; }
 .draftbar__count { font-family: var(--font-num); color: var(--text); }
 .draftbar.is-conflict { box-shadow: inset 2px 0 0 var(--late); }
 .draftbar.is-conflict > svg { color: var(--late); flex: none; }
+/* Công tắc Live (Phuoc 2026-12-03, gộp vào dải nháp 2026-12-15): tắt là bản nháp (mặc định), bật là lên màn ngay */
+.livesw { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 24px; padding: 0 8px 0 6px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: transparent; color: var(--text-2); font: inherit; cursor: pointer; }
+.livesw__knob { width: 22px; height: 12px; border-radius: 6px; background: var(--line-strong); position: relative; flex: none; }
+.livesw__knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--text-2); transition: left var(--dur-fast) ease; }
+.livesw.is-on { border-color: var(--accent); color: var(--text); }
+.livesw.is-on .livesw__knob { background: var(--accent-fill); }
+.livesw.is-on .livesw__knob::after { left: 12px; background: var(--on-accent); }
+.draftbar.is-live { box-shadow: inset 2px 0 0 var(--accent); }
 .draft-tag { position: absolute; right: 8px; top: 26px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: var(--r); border: 1px dashed var(--text-3); background: rgb(18 19 24 / 0.78); color: var(--text); font-size: var(--fs-11); font-weight: var(--fw-semibold); }
 .draft-tag[hidden] { display: none; }
 .cols { position: relative; }
@@ -294,11 +302,14 @@ html.is-win .wintitle { display: flex; }
     `<span class="tag" style="--c:${g.c}">[${g.label}]</span>\n` + g.slides.map((t, i) => k === "ch" && i === 0 ? `<span class="cur">${esc(t)}</span>` : esc(t)).join("\n\n")).join("\n\n");
   // Dải nháp: 1 đang lên màn chưa sửa; 2 có bản nháp; 3 bản thư viện đổi từ nơi khác (T1.14)
   const ONAIR = `<span class="draftbar__onair"><i class="lamp is-on" aria-hidden="true"></i>Đang lên màn</span><span class="draftbar__sep" aria-hidden="true"></span>`;
+  const LIVE_OFF = `<button class="livesw" data-tip="Live tắt (mặc định): sửa vào bản nháp. Bật để mỗi thay đổi lên màn ngay" data-tip-pos="left" aria-pressed="false"><i class="livesw__knob" aria-hidden="true"></i>Live</button>`;
+  const LIVE_ON = `<button class="livesw is-on" data-tip="Live bật: mỗi thay đổi lên màn ngay. Tắt để sửa vào bản nháp" data-tip-pos="left" aria-pressed="true"><i class="livesw__knob" aria-hidden="true"></i>Live</button>`;
   const BARS = {
-    win: `${ONAIR}<span class="draftbar__text">Thay đổi của bạn nằm ở bản nháp cho tới khi bấm Áp dụng.</span>`,
-    draft: `${ONAIR}<span class="draftbar__text" title="Bản nháp: 3 thay đổi chưa lên màn"><b>Bản nháp:</b> <span class="draftbar__count">3</span> thay đổi chưa lên màn</span>` +
+    win: `${ONAIR}<span class="draftbar__text">Thay đổi của bạn nằm ở bản nháp cho tới khi bấm Áp dụng.</span>${LIVE_OFF}`,
+    live: `${ONAIR}<span class="draftbar__text"><b>Live bật:</b> mỗi thay đổi lên màn ngay, hội chúng thấy chữ đang gõ.</span>${LIVE_ON}`,
+    draft: `${ONAIR}<span class="draftbar__text" title="Bản nháp: 3 thay đổi chưa lên màn"><b>Bản nháp:</b> <span class="draftbar__count">3</span> thay đổi chưa lên màn</span>${LIVE_OFF}` +
       `<button class="btn btn--sm btn--quiet" id="discard-btn">Bỏ nháp</button><button class="btn btn--sm btn--primary" data-tip="Đưa bản nháp lên màn, chữ hoà tan, giữ trang đang chiếu" data-kbd="⌘↩" data-tip-pos="left">Áp dụng<span class="kbd">⌘↩</span></button>`,
-    restored: `${ONAIR}<span class="draftbar__text" title="Khôi phục từ bản nháp lúc 9:41"><b>Bản nháp:</b> <span class="draftbar__count">3</span> thay đổi chưa lên màn · khôi phục từ bản nháp lúc <span class="num">9:41</span></span>` +
+    restored: `${ONAIR}<span class="draftbar__text" title="Khôi phục từ bản nháp lúc 9:41"><b>Bản nháp:</b> <span class="draftbar__count">3</span> thay đổi chưa lên màn · khôi phục từ bản nháp lúc <span class="num">9:41</span></span>${LIVE_OFF}` +
       `<button class="btn btn--sm btn--quiet" id="discard-btn">Bỏ nháp</button><button class="btn btn--sm btn--primary" data-kbd="⌘↩">Áp dụng<span class="kbd">⌘↩</span></button>`,
     conflict: `<svg class="i" aria-hidden="true"><use href="#i-warning"/></svg><span class="draftbar__text"><b>Bài này vừa được sửa ở nơi khác.</b> Bản nháp của bạn vẫn còn, chưa lên màn.</span>` +
       `<button class="btn btn--sm">Lấy bản mới</button><button class="btn btn--sm btn--primary">Giữ bản nháp của tôi</button>`,
@@ -311,17 +322,20 @@ html.is-win .wintitle { display: flex; }
     $("#confirm").hidden = st !== "confirm";
     $("#discard").hidden = st !== "win-discard";
     $("#close").hidden = st !== "win-close";
-    const bar = st === "win" ? "win" : st === "win-conflict" ? "conflict" : st === "win-restored" ? "restored" : win ? "draft" : "";
+    const bar = st === "win" ? "win" : st === "win-live" ? "live" : st === "win-conflict" ? "conflict" : st === "win-restored" ? "restored" : win ? "draft" : "";
     $("#draftbar").hidden = !bar;
-    $("#draftbar").className = "draftbar" + (bar === "conflict" ? " is-conflict" : "");
+    $("#draftbar").className = "draftbar" + (bar === "conflict" ? " is-conflict" : bar === "live" ? " is-live" : "");
     $("#draftbar").innerHTML = BARS[bar] || "";
-    const drafting = win && bar !== "win";
+    const drafting = win && bar !== "win" && bar !== "live";
     $("#draft-tag").hidden = !drafting;
     $("#save-meter").innerHTML = drafting ? '<i class="lamp is-idle"></i>Bản nháp lúc 9:41' : '<i class="lamp is-ok"></i>Đã lưu 9:41';
     // Có bản nháp thì "Áp dụng" là nút chính duy nhất; "Lên màn" áp dụng rồi mới lên màn
     $("#go-live").classList.toggle("btn--primary", !drafting);
     $("#go-live-kbd").textContent = win ? "⇧⌘↩" : "⌘↵";
     if (window.TC) TC.fill($("#draftbar"));
+    // Bấm công tắc Live: bật thì áp bản nháp (nếu có) rồi lên màn ngay; tắt thì về bản nháp
+    const sw = $("#draftbar .livesw");
+    if (sw) sw.onclick = () => { root.setAttribute("data-state", bar === "live" ? "win" : "win-live"); apply(); };
     const d = $("#discard-btn");
     if (d) d.onclick = () => { root.setAttribute("data-state", "win-discard"); apply(); };
   }
