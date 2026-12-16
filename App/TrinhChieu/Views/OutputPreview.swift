@@ -27,6 +27,8 @@ struct OutputPreview: NSViewRepresentable {
 
 final class PreviewHostView: NSView {
     private var hosted: CALayer?
+    /// Lớp chỗ này muốn giữ, còn nhớ sau khi trả lớp lúc đóng cửa sổ để nhận lại khi cửa sổ mở lại.
+    private weak var wanted: CALayer?
 
     /// Các chỗ đang muốn giữ từng lớp xem trước, theo thứ tự gắn: chỗ gắn sau cùng giữ lớp. Khi chỗ đó bị huỷ, lớp
     /// về lại chỗ còn sống gắn ngay trước nó. Cần vì SwiftUI có thể gọi `updateNSView` của chỗ cũ (đang rời màn hình)
@@ -54,6 +56,7 @@ final class PreviewHostView: NSView {
             releaseHostedLayer()
         }
         hosted = preview
+        wanted = preview
         let key = ObjectIdentifier(preview)
         var hosts = Self.claims[key, default: []].filter { $0.view != nil }
         if !hosts.contains(where: { $0.view === self }) {
@@ -79,6 +82,42 @@ final class PreviewHostView: NSView {
             nextLayer.addSublayer(hosted)
             next.needsLayout = true
         }
+    }
+
+    // Cửa sổ đóng mà SwiftUI chưa huỷ view (cửa sổ Cài đặt chỉ ẩn đi khi đóng): chỗ này vẫn là chỗ gắn sau cùng nên giữ
+    // lớp trong cửa sổ khuất, ô cùng vai ở màn Trực tiếp đen, lúc lên lúc không (0.9.15, thẻ Cài đặt › Màn hình nhắc).
+    // Đóng hay rời cửa sổ thì trả lớp; mở lại thì SwiftUI gọi `updateNSView`, `host` nhận lại lớp.
+    private var windowObservers: [NSObjectProtocol] = []
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        for observer in windowObservers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        windowObservers = []
+        guard let window else {
+            releaseHostedLayer()
+            return
+        }
+        reclaimIfReleased()
+        windowObservers.append(
+            NotificationCenter.default.addObserver(
+                forName: NSWindow.willCloseNotification, object: window, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.releaseHostedLayer() }
+            })
+        windowObservers.append(
+            NotificationCenter.default.addObserver(
+                forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reclaimIfReleased() }
+            })
+    }
+
+    /// Cửa sổ mở lại sau khi đã trả lớp: nhận lại lớp (chỗ đang giữ lớp thì không làm gì).
+    private func reclaimIfReleased() {
+        guard hosted == nil, let wanted else { return }
+        host(wanted)
     }
 
     /// Chỉ để xem: bấm, bấm đúp đi qua tới giao diện bên trên (bấm đúp khung LED để phóng to, T1.20).
