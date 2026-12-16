@@ -40,6 +40,12 @@ import UniformTypeIdentifiers
     /// Bản sửa của bài đang chiếu đang được giữ, chưa lưu vào thư viện (chưa lên màn). Ghi ra
     /// `.cache/drafts/` sau 1 giây để sập hay thoát không mất (T1.14a).
     fileprivate(set) var heldChanges: Presentation?
+    /// Lúc bản giữ được khôi phục từ tệp nháp (dải nháp ghi "khôi phục từ bản nháp lúc…").
+    fileprivate(set) var restoredAt: Date?
+    /// Lúc ghi bản giữ gần nhất (thanh công cụ ghi "Bản nháp lúc…").
+    fileprivate(set) var heldAt: Date?
+    /// Thư viện đổi từ ngoài trong lúc đang giữ bản sửa (dải nháp hỏi "Lấy bản mới" hay "Giữ bản nháp của tôi").
+    fileprivate(set) var externalChange = false
     /// Độ sâu chồng hoàn tác lúc bắt đầu giữ, để đếm số thay đổi chưa lên màn.
     @ObservationIgnored fileprivate var heldBaseDepth = 0
     /// Lần ghi nháp đang hoãn.
@@ -62,6 +68,9 @@ import UniformTypeIdentifiers
         draftSaveTask = nil
         draftCheckID = nil
         heldChanges = nil
+        restoredAt = nil
+        heldAt = nil
+        externalChange = false
         lyricsTask = nil
         pendingLyrics = nil
         editor = nil
@@ -156,10 +165,13 @@ extension AppEnvironment {
                 presentationEditing.heldBaseDepth = max(0, (presentationEditing.editor?.undoDepth ?? 1) - 1)
             }
             presentationEditing.heldChanges = presentation
+            presentationEditing.heldAt = Date()
             scheduleDraftSave()
             return
         }
         presentationEditing.heldChanges = nil
+        presentationEditing.restoredAt = nil
+        presentationEditing.externalChange = false
         removeDraftFile(presentation.id)
         library.save(presentation)
         presentationEditing.lastSaved = library.presentations[presentation.id]
@@ -249,7 +261,10 @@ extension AppEnvironment {
             // Bạn đã sửa trước khi đọc xong thì không đè.
             guard !editor.canUndo, presentationEditing.heldChanges == nil else { return }
             // Bài đang lên màn: nạp lại thành bản giữ ("Chưa lên màn"), màn không đổi. Bài không lên màn: lưu luôn.
-            if isOnAir(presentationID) { presentationEditing.holdsLive = true }
+            if isOnAir(presentationID) {
+                presentationEditing.holdsLive = true
+                presentationEditing.restoredAt = draft.savedAt
+            }
             editor.apply({ $0 = draft.presentation }, actionName: "Khôi phục bản nháp")
             presentationEditing.lyricsRevision &+= 1
             keepSelectionValid()
@@ -263,10 +278,54 @@ extension AppEnvironment {
         if !holds { releaseHeldChanges() }
     }
 
+    // MARK: - Dải nháp (T1.14 PR 3, mẫu `editor.html` Phuoc duyệt 2026-12-16)
+
+    /// Bài đang soạn đang lên màn ở bất kỳ lớp nào.
+    var editingIsOnAir: Bool {
+        guard let id = editingPresentation?.id else { return false }
+        return isOnAir(id)
+    }
+
+    /// Số thay đổi chưa lên màn, cho dải nháp.
+    var heldChangeCount: Int {
+        guard let held = presentationEditing.heldChanges else { return 0 }
+        let steps = presentationEditing.editor?.changeCount(sinceDepth: presentationEditing.heldBaseDepth) ?? 1
+        return DraftPolicy.displayedChangeCount(
+            steps: steps, differsFromSaved: held != (presentationEditing.lastSaved ?? held))
+    }
+
+    /// "Áp dụng" (`⌘↩`): đưa bản giữ lên màn, Live vẫn tắt.
+    func applyHeldChanges() {
+        flushLyrics()
+        releaseHeldChanges()
+    }
+
+    /// "Bỏ nháp": về đúng bản đang trên màn (bản thư viện), xoá tệp nháp.
+    func discardHeldChanges() {
+        flushLyrics()
+        guard let held = presentationEditing.heldChanges, let stored = library?.presentations[held.id] else { return }
+        presentationEditing.heldChanges = nil
+        removeDraftFile(held.id)
+        attachEditor(stored)
+        keepSelectionValid()
+    }
+
+    /// "Lấy bản mới" khi bài vừa được sửa ở nơi khác: bỏ bản giữ, mở bản thư viện.
+    func takeExternalVersion() {
+        discardHeldChanges()
+    }
+
+    /// "Giữ bản nháp của tôi": bản giữ sẽ thắng khi Áp dụng.
+    func keepHeldDraft() {
+        presentationEditing.externalChange = false
+    }
+
     /// Lưu bản sửa đang giữ (nếu có) vào thư viện.
     func releaseHeldChanges() {
         guard let held = presentationEditing.heldChanges, let library else { return }
         presentationEditing.heldChanges = nil
+        presentationEditing.restoredAt = nil
+        presentationEditing.externalChange = false
         removeDraftFile(held.id)
         library.save(held)
         presentationEditing.lastSaved = library.presentations[held.id]
@@ -302,6 +361,7 @@ extension AppEnvironment {
             // hoặc bản sửa của bạn mất. Bản giữ thắng khi lên màn; giao diện chọn bản ở PR dải nháp (T1.14 PR 3).
             if presentationEditing.heldChanges != nil {
                 presentationEditing.lastSaved = stored
+                presentationEditing.externalChange = true
                 OSLogSink().log(
                     .warning, "Bài \(stored.id) đổi từ ngoài trong lúc giữ bản sửa chưa lên màn: giữ bản sửa.",
                     category: "drafts")
