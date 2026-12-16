@@ -10,6 +10,20 @@ struct LayerTarget: LayerSource {
     let scale: Double
 
     var contentID: UUID { layer.contentID }
+
+    /// Thời lượng hoà tan khi lớp chỉ bật hoặc tắt làm mờ (phông Zoom, Phuoc 2026-12-16), nội dung giữ nguyên.
+    static let blurFade: Double = 0.4
+
+    /// Lớp chỉ bật hoặc tắt làm mờ, phần tử giữ nguyên: hoà tan ``blurFade`` giây thay vì đổi tức thì. Kéo thanh
+    /// làm mờ (mờ vẫn lớn hơn 0) vẫn thay tại chỗ để bảng chỉnh Cảnh phản hồi ngay.
+    func inPlaceFade(from previous: LayerTarget) -> Double {
+        let wasBlurred = (previous.layer.effects?.blurRadius ?? 0) > 0
+        let isBlurred = (layer.effects?.blurRadius ?? 0) > 0
+        guard wasBlurred != isBlurred, previous.layer.items == layer.items else {
+            return 0
+        }
+        return Self.blurFade
+    }
 }
 
 /// Một lệnh vẽ. `rect` tính theo điểm ảnh, gốc ở góc trên trái của khung vẽ (chưa cộng lề).

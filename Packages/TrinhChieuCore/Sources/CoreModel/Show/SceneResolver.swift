@@ -79,6 +79,7 @@ import Foundation
                 provider: provider, now: now, showsInputs: false)
         }
         var program = base
+        Self.applyZoomBackdrop(to: &program, settings: state.settings)
         addCaptions(to: &program, target: .program, state: state, provider: provider, theme: theme)
         addCaptions(to: &broadcast, target: .broadcast, state: state, provider: provider, theme: theme)
         var stage = stageScene(state: state, live: live, theme: theme, provider: provider, now: now)
