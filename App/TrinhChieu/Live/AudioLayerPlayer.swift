@@ -21,7 +21,7 @@ import os
     /// Thời hạn mở một tệp.
     static let openDeadline: Duration = .seconds(8)
 
-    private let logger = Logger(subsystem: "app.trinhchieu", category: "AudioLayerPlayer")
+    private let logger = Logger(.audio, "AudioLayerPlayer")
     private var current: Deck?
     private var fading: [Deck] = []
     private var deviceID: String?

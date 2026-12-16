@@ -2,7 +2,7 @@ import CoreModel
 import Foundation
 import os
 
-private let transcriptLog = Logger(subsystem: "app.trinhchieu", category: "Transcript")
+private let transcriptLog = Logger(.caption, "Transcript")
 
 /// Ghi lời gốc và bản dịch của một lần phiên dịch ra tệp văn bản (Tài liệu › TrinhChieu › Phiên dịch), để xem lại
 /// hay dùng làm bối cảnh cho buổi sau. Ghi ở hàng đợi nền; lỗi ghi chỉ ghi nhật ký, không bao giờ làm phiền trình

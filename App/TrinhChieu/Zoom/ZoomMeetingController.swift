@@ -75,7 +75,7 @@ import os
     @ObservationIgnored private var tracker = ActiveSpeakerTracker()
     @ObservationIgnored private var pickTask: Task<Void, Never>?
     @ObservationIgnored private let startedAt = ContinuousClock.now
-    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomMeeting")
+    @ObservationIgnored private let logger = Logger(.zoom, "ZoomMeeting")
 
     init(
         feeds: ZoomFeedHub, stage: ZoomStageSource? = nil, audio: ZoomAudioOutput? = nil,

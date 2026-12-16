@@ -42,7 +42,7 @@ import os
     var repository: String { ZoomBridgeKit.defaultRepository }
 
     @ObservationIgnored private var job: Task<Void, Never>?
-    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomBridgeKit")
+    @ObservationIgnored private let logger = Logger(.zoom, "ZoomBridgeKit")
 
     /// Đọc lại gói trên máy và mã truy cập (ở nền). Gọi lúc mở app, khi mở dòng Cầu nối, sau khi Cầu nối báo thiếu gói.
     func refresh() {

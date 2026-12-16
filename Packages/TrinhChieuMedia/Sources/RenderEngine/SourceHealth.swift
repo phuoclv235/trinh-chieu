@@ -24,7 +24,7 @@ public struct RenderWarning: Hashable, Sendable {
 /// hoặc không vẽ; ở đây chỉ gom cảnh báo (mỗi vấn đề một lần mỗi chu kỳ) để `statistics` phát ra.
 public final class SourceHealth: Sendable {
     private let pending = OSAllocatedUnfairLock<[RenderWarning]>(initialState: [])
-    private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "SourceHealth")
+    private let logger = Logger(.render, "SourceHealth")
 
     public init() {}
 

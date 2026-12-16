@@ -3,7 +3,7 @@ import CoreModel
 import LibraryStore
 import os
 
-private let playlistLog = Logger(subsystem: "app.trinhchieu", category: "MediaPlaylist")
+private let playlistLog = Logger(.media, "MediaPlaylist")
 
 /// Lệnh của cột Danh sách phát trong khung Media (T1.21 PR 2, PR 3). Danh sách lưu trong thư viện
 /// (`media-playlists/<mã>.json`, lõi ở `LibraryStore+MediaPlaylists.swift`).

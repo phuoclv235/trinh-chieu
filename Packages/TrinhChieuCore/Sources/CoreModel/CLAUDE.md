@@ -10,7 +10,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 
 ## Kiểu chính
 
-`ShowController`, `ShowCommand`, `ShowState`, `SceneResolver`, `RenderScene`, `Presentation`, `ServicePlan`, `OutputLook`, `SlideAction`, `ControlAction`, `KeyBindingSet`, `StageLayoutSolver`, `ZoomSubscriptionPlanner`, `IncidentRecord`, `LogSink`
+`ShowController`, `ShowCommand`, `ShowState`, `SceneResolver`, `RenderScene`, `Presentation`, `ServicePlan`, `OutputLook`, `SlideAction`, `ControlAction`, `KeyBindingSet`, `StageLayoutSolver`, `ZoomSubscriptionPlanner`, `IncidentRecord`, `LogSink`, `LogModule`
 
 ## Tệp nguy hiểm
 
@@ -70,6 +70,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Input/CaptureSupervisor.swift` | `CaptureSupervisor`: Vòng đời các luồng bắt hình (TZ.4 PR 2): khi nào bắt đầu, dừng, thử lại. |
 | `Input/InputSource.swift` | `InputSource`, `Unicode` (mở rộng), `InputSourceList`: Một Nguồn bắt hình (TZ.4): cửa sổ, ứng dụng hay màn hình của **máy này** thành một Nguồn vào, đưa lên Nền, Lớp phủ hay một vùng của Cảnh đầu ra như mọi media khác. |
 | `Input/WindowMatcher.swift` | `WindowCandidate`, `WindowMatcher`, `InputDemand`: Nhận lại đúng cửa sổ của một Nguồn bắt hình sau khi ứng dụng kia đóng mở (TZ.4). |
+| `Logging/LogModule.swift` | `LogModule`: Mã module trong nhật ký hệ thống và nhật ký sự cố (`docs/ban-do-ma.md` mục 3). |
 | `Logging/LogSink.swift` | `LogLevel`, `LogEntry`, `LogSink`, `NullLogSink`, `InMemoryLogSink`: Nơi ghi log của lõi. |
 | `Preflight/Preflight.swift` | `PreflightCheck`, `Preflight`, `ResumeOnce`: Kiểm tra trước buổi nhóm (TD.8): chạy các phép kiểm song song, mỗi phép có thời hạn, gộp và sắp kết quả. |
 | `Preflight/PreflightChecks.swift` | `MissingContentCheck`, `MediaFileCheck`, `EmptyContentCheck`, `ThemeLookCheck`, `InputSourceCheck`, `PlannedTimeCheck`, ...: Mục trỏ tới bài, media, bản dịch Kinh Thánh không còn (mức Chặn). |

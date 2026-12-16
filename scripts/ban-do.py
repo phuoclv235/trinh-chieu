@@ -13,6 +13,7 @@ Luật kiểm (docs/ban-do-ma.md mục 5):
   4. Mọi đường dẫn trong dấu `...` ở CLAUDE.md gốc, docs/ban-do-ma.md và CLAUDE.md module phải tồn tại.
   5. Mọi tên kiểu ở mục "Kiểu chính" của module phải còn được khai báo trong mã của module đó.
   6. Thư mục mã mới không thuộc module nào thì đỏ.
+  7. Mã ứng dụng không gọi thẳng `Logger(subsystem:)`: dùng `Logger(.<mã module>, "Tên")`.
 """
 
 from __future__ import annotations
@@ -255,6 +256,27 @@ def check_key_types(mod: Path, text: str, errors: list[str]) -> None:
         errors.append(f"{mod}/CLAUDE.md: kiểu `{name}` ở mục Kiểu chính không còn khai báo trong module")
 
 
+# Luật 7: nhật ký trong ứng dụng mang mã module (docs/ban-do-ma.md mục 3), không tự đặt subsystem.
+LOGGER_ROOTS = ["App/TrinhChieu", "Packages/TrinhChieuMedia/Sources/RenderEngine"]
+LOGGER_ALLOWED = {"ModuleLogger.swift"}
+RAW_LOGGER = re.compile(r"\bLogger\(\s*subsystem:")
+
+
+def check_loggers(errors: list[str]) -> None:
+    for r in LOGGER_ROOTS:
+        base = ROOT / r
+        if not base.is_dir():
+            continue
+        for p in walk_code(base):
+            if p.name in LOGGER_ALLOWED or p.suffix != ".swift":
+                continue
+            for n, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                if RAW_LOGGER.search(line) and not line.lstrip().startswith("//"):
+                    errors.append(
+                        f"{p.relative_to(ROOT)}:{n}: dùng `Logger(.<mã>, \"Tên\")` thay cho `Logger(subsystem:)`"
+                    )
+
+
 def run(sync: bool) -> int:
     errors: list[str] = []
     mods = all_modules()
@@ -315,6 +337,8 @@ def run(sync: bool) -> int:
             errors.append(f"{mod}/CLAUDE.md: còn mục TODO")
         check_key_types(mod, text, errors)
         check_paths(claude, errors)
+
+    check_loggers(errors)
 
     for doc in (ROOT / "CLAUDE.md", INDEX):
         if doc.exists():

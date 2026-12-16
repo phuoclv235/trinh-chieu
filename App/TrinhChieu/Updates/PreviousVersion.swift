@@ -1,4 +1,5 @@
 import AppKit
+import CoreModel
 import os
 
 /// Bản trước của ứng dụng để quay về khi bản mới có lỗi (TU.1). Không cần mạng.
@@ -13,7 +14,7 @@ enum PreviousVersion {
         let url: URL
     }
 
-    private static let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "Update")
+    private static let logger = Logger(.update, "Update")
     static let appName = "TrinhChieu.app"
 
     /// Thư mục chứa bản trước. Bản thử (mã gói khác) dùng thư mục riêng.

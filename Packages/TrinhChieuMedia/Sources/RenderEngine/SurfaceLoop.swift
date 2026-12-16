@@ -26,7 +26,7 @@ final class SurfaceLoop: @unchecked Sendable {
     private let queue: DispatchQueue
     private let timerLock = NSLock()
     private var timer: (any DispatchSourceTimer)?
-    private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "SurfaceLoop")
+    private let logger = Logger(.render, "SurfaceLoop")
     /// Chỉ đọc ghi trên `queue`.
     private var lastRevision: UInt64?
 

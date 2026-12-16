@@ -66,7 +66,7 @@ enum ZoomSendState: Equatable, Sendable {
     @ObservationIgnored private var attachedSize: PixelSize?
     @ObservationIgnored private weak var attachedClient: ZoomBridgeClient?
     @ObservationIgnored private var loop: Task<Void, Never>?
-    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomSend")
+    @ObservationIgnored private let logger = Logger(.zoom, "ZoomSend")
 
     /// Tiếng hội trường gửi lên phòng cùng hình (TZ.13b), khi đã chọn thiết bị ở Cài đặt › Âm thanh.
     @ObservationIgnored let audioCapture: ZoomAudioCapture

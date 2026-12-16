@@ -12,20 +12,20 @@ public final class ActivityMarker: @unchecked Sendable {
     }
 
     private let lock = NSLock()
-    private var open: [(id: UInt64, label: StaticString)] = []
+    private var open: [(id: UInt64, label: StaticString, module: LogModule?)] = []
     private var nextID: UInt64 = 1
 
     public init() {
         open.reserveCapacity(16)
     }
 
-    /// Mở một nhãn việc.
-    public func begin(_ label: StaticString) -> Token {
+    /// Mở một nhãn việc. `module` là module làm việc này (`docs/ban-do-ma.md` mục 3), ghi vào bản ghi sự cố.
+    public func begin(_ label: StaticString, module: LogModule? = nil) -> Token {
         lock.lock()
         defer { lock.unlock() }
         let id = nextID
         nextID &+= 1
-        open.append((id, label))
+        open.append((id, label, module))
         return Token(id: id)
     }
 
@@ -41,8 +41,8 @@ public final class ActivityMarker: @unchecked Sendable {
     }
 
     /// Chạy `body` trong một nhãn việc.
-    public func run<T>(_ label: StaticString, _ body: () throws -> T) rethrows -> T {
-        let token = begin(label)
+    public func run<T>(_ label: StaticString, module: LogModule? = nil, _ body: () throws -> T) rethrows -> T {
+        let token = begin(label, module: module)
         defer { end(token) }
         return try body()
     }
@@ -53,6 +53,14 @@ public final class ActivityMarker: @unchecked Sendable {
         let label = open.last?.label
         lock.unlock()
         return label.map { $0.description }
+    }
+
+    /// Module của nhãn trong cùng đang mở, `nil` khi không có nhãn hoặc nhãn không ghi module.
+    public var currentModule: LogModule? {
+        lock.lock()
+        let module = open.last?.module
+        lock.unlock()
+        return module
     }
 
     /// Số nhãn đang mở (cho test).

@@ -151,7 +151,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored private var playbackEndTask: Task<Void, Never>?
     @ObservationIgnored private var mediaTask: Task<Void, Never>?
     @ObservationIgnored private let log = OSLogSink()
-    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "App")
+    @ObservationIgnored private let logger = Logger(.app, "App")
 
     init(settings: SettingsStore = SettingsStore()) {
         self.settings = settings
@@ -222,7 +222,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             let store = try await LibraryStore.open(
                 at: url, fileWatcher: FSEventsWatcher(), configuration: LibraryStoreConfiguration(log: log))
             let bible = BibleStore(directory: url.appendingPathComponent("bibles", isDirectory: true))
-            let content = diagnostics.activity.run("mở thư viện") {
+            let content = diagnostics.activity.run("mở thư viện", module: .lib) {
                 let content = LibraryProvider(store: store, log: log)
                 Self.syncInputRefs(captureSources.list, into: content)
                 return content
@@ -276,7 +276,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             audioPlayer.onFailed = { [weak self] id in self?.warnings.audioFailed(id) }
             settings.value.libraryPath = url == AppSettings.defaultLibraryURL ? nil : url.path
             await loadTranslations()
-            diagnostics.activity.run("áp cảnh đầu ra") {
+            diagnostics.activity.run("áp cảnh đầu ra", module: .output) {
                 restoreOutputLooks()
                 // Giao cảnh đầu tiên (nền đen của mẫu) để đầu ra vừa gắn có hình ngay.
                 show.tick()
@@ -645,7 +645,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     func importLyrics(from urls: [URL]) async -> String {
         guard let library else { return "" }
         let report = await ImportRegistry.standard.importFiles(at: urls)
-        diagnostics.activity.run("nhập tệp") {
+        diagnostics.activity.run("nhập tệp", module: .importer) {
             for presentation in report.presentations {
                 library.save(presentation)
             }
