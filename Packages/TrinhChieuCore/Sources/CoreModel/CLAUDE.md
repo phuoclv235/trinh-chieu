@@ -48,7 +48,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Document/MediaPlaylist.swift` | `PlaylistLayer`, `PlaylistEndBehavior`, `MediaPlaylist`: Danh sách phát của khung Media (T1.21): tên, thứ tự và các media bất kỳ loại. |
 | `Document/MediaRole.swift` | `MediaRole`, `MediaAssetInfo` (mở rộng): Ngăn media (T1.23): lớp mà một ảnh hoặc video thuộc về trong khung Media. |
 | `Document/Migration.swift` | `DocumentKind`, `DocumentMigration`: Loại tài liệu trong thư viện. |
-| `Document/OutputLook.swift` | `LookComponent`, `LookFilters`, `LookRegion`, `OutputLook`: Cảnh đầu ra: thành phần nào hiện ở đâu, lớn bao nhiêu, trên dưới thế nào trên một đầu ra. |
+| `Document/OutputLook.swift` | `LookComponent`, `LookFilters`, `LookRegion`, `OutputLook`, `SlideTextLayout`: Cảnh đầu ra: thành phần nào hiện ở đâu, lớn bao nhiêu, trên dưới thế nào trên một đầu ra; "Chữ dàn theo vùng" của vùng trang chiếu (TV.2). |
 | `Document/PlanTemplate.swift` | `PlanTemplate`, `ServicePlanItem` (mở rộng): Chương trình mẫu: khung của một buổi nhóm (tiêu đề phần, ghi chú, thời lượng dự kiến, mục cố định) để mỗi tuần tạo chương trình mới trong vài giây (TD.1). |
 | `Document/Presentation.swift` | `PresentationKind`, `GroupLabelKind`, `GroupLabel`, `SlideGroup`, `Arrangement`, `SongInfo`, ...: Bộ trình chiếu: một bài hát, một bài giảng. |
 | `Document/QuickBoard.swift` | `QuickBoard`, `QuickItem`, `QuickMediaLayer`, `QuickTarget`: Bảng bấm nhanh (TD.7): các ô ghim của thư viện, tệp `quick-board.json` ở gốc thư viện. |
@@ -106,6 +106,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/OutputTarget.swift` | `OutputTarget`: Đầu ra đích: nơi một cảnh được đưa tới. |
 | `Show/QuickBoardResolver.swift` | `QuickBoardResolver`: Giải Bảng bấm nhanh (TD.7) thành các ô hiện trên màn điều khiển và thành lệnh khi bấm. |
 | `Show/QuickMedia.swift` | `QuickMedia`: Hàng "Hay dùng" ở đầu khung Media (T1.17): bấm hoặc `⌃1` đến `⌃9` là lên lớp. |
+| `Show/SceneResolver+Camera.swift` | `SceneResolver` (mở rộng): Cảnh "camera + lời" (TV.2): vùng camera luôn bật và "Chữ dàn theo vùng". |
 | `Show/SceneResolver+EndAction.swift` | `LivePlayback`, `LayerKind` (mở rộng), `SceneResolver` (mở rộng): Một lần phát video đang trên màn (T1.19): bộ phát báo hết theo `playbackID`, bộ điều khiển tra ở đây để biết video đó nằm đâu và phải làm gì. |
 | `Show/SceneResolver+Layers.swift` | `SceneResolver` (mở rộng), `RenderItem` (mở rộng): Cảnh đầu ra nhiều lớp và bộ lọc (TB.3 PR 2). |
 | `Show/SceneResolver.swift` | `SceneResolver`, `BackgroundPlayback`, `LiveContext`, `StageLayout`, `RenderScene` (mở rộng): Biến `ShowState` thành ba cảnh: đầu ra chính, cửa sổ phát và màn hình nhắc. |
