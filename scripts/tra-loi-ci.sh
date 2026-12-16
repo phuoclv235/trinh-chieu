@@ -22,9 +22,15 @@ trap 'rm -rf "$work"' EXIT
 fetch_run() {
   local run="$1"
   gh api "repos/$repo/actions/runs/$run/jobs?per_page=50" \
-    --jq '.jobs[] | select(.conclusion=="failure") | .id' | while read -r job; do
-    gh api "repos/$repo/actions/jobs/$job/logs" >"$work/job-$job.log" 2>/dev/null || true
-  done
+    --jq '.jobs[] | select(.conclusion=="failure" or .conclusion=="cancelled") | [.id, .conclusion] | @tsv' |
+    while IFS=$'\t' read -r job conclusion; do
+      # Job bị huỷ thường không có log (chưa có máy chạy): lấy lời chú thích của GitHub thay cho log.
+      if [[ "$conclusion" == "failure" ]] && gh api "repos/$repo/actions/jobs/$job/logs" >"$work/job-$job.log" 2>/dev/null; then
+        continue
+      fi
+      gh api "repos/$repo/check-runs/$job/annotations" --jq '.[].message' >>"$work/job-$job.log" 2>/dev/null || true
+      [[ -s "$work/job-$job.log" ]] || rm -f "$work/job-$job.log"
+    done
 }
 
 logs=()
