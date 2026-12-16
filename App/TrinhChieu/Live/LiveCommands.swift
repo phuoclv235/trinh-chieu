@@ -176,7 +176,7 @@ extension AppEnvironment {
         case .unpinBackground: unpinBackground()
         case .cutLayer(let layer): clearLayer(layer, cut: true)
         case .quickSlot(let index): runQuickSlot(index)
-        case .toggleMediaPanel: return false
+        case .toggleMediaPanel, .focusLibrarySearch: return false
         // Phím của Bảng Sân khấu do khung Trực tiếp xử lý (chỉ khi Bảng đang mở).
         case .toggleStageBoard, .stageLayout, .stageLock, .stagePreset, .stagePage: return false
         case .look(let index): switchLook(at: index)

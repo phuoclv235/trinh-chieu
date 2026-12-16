@@ -48,6 +48,8 @@ enum LiveKey: Equatable, Sendable {
     case toggleMediaPanel
     /// `⌃⌥1` đến `⌃⌥9`: đổi sang cảnh thứ mấy của dải nút Cảnh, 0 là `⌃⌥1`.
     case look(Int)
+    /// `/`: đưa con trỏ vào ô tìm của Thư viện (T1.25 mục 5 điểm 4).
+    case focusLibrarySearch
     /// `⌥S`: hiện, ẩn Bảng Sân khấu Zoom ở vùng giữa (TZ.12).
     case toggleStageBoard
     /// `1` đến `4` khi Bảng Sân khấu đang mở: Lưới, Tiêu điểm, Cạnh nhau, Chia sẻ kèm người nói; 0 là `1`.
@@ -104,6 +106,7 @@ enum LiveKeyMap {
     static let z: UInt16 = 6
     static let backspace: UInt16 = 51
     static let forwardDelete: UInt16 = 117
+    static let slash: UInt16 = 44
 
     /// Phím ứng với một lần bấm. Bỏ qua cờ `fn` và bàn phím số: `F2` gõ thẳng hay giữ `fn` đều là `F2`
     /// (máy đặt phím F làm phím đặc biệt thì phải giữ `fn`).
@@ -161,6 +164,7 @@ enum LiveKeyMap {
         case f6: return .clearOverlay
         case f7: return .clearAudio
         case backspace, forwardDelete: return .delete
+        case slash: return .focusLibrarySearch
         default:
             if let index = digits.prefix(4).firstIndex(of: keyCode) { return .stageLayout(index) }
             return nil

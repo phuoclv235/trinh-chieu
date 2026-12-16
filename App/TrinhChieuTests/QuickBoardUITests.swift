@@ -49,7 +49,16 @@ struct QuickBoardUITests {
         #expect(QuickBoardEdit.rows([Int]()).isEmpty)
     }
 
-    @Test("Nhãn loại ô ở góc: media không có, trang, bài, thao tác có")
+    @Test("Cỡ ô Bảng bấm nhanh: Nhỏ, Vừa (T1.25)")
+    func boardSizes() {
+        // T1.25: hai cỡ, mặc định Vừa có tên; Lớn hai hàng đã bỏ.
+        #expect(QuickBoardSize.allCases == [.small, .medium])
+        #expect(QuickBoardSize(rawValue: "large") == nil)
+        #expect(QuickBoardSize.medium.showsName)
+        #expect(!QuickBoardSize.small.showsName)
+    }
+
+    @Test("Nhãn loại ô ở chú giải: media không có, trang, bài, thao tác có")
     func kindLabel() {
         #expect(QuickBoardEdit.kindLabel(.media(MediaID("a"), layer: .background)) == nil)
         #expect(QuickBoardEdit.kindLabel(.slide(document: UUID(), slideID: UUID())) == "Trang")
