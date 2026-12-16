@@ -84,6 +84,14 @@ Mac mini M4 base trong buổi nhóm đã chạy: LED 4K, màn hình nhắc, Zoom
 2. Trong phòng có chấp nhận thêm hai tên người dự phụ ("Oneway Studio Camera 1, 2") không?
 3. Tách nền: người giảng thường đứng yên ở bục hay đi lại; sau lưng là màn LED hay phông tường?
 
+### Phuoc trả lời 2026-12-16 (19:45 giờ VN)
+
+"3 luồng có thể cho người xem tự chọn hoặc đc ghim", "Thêm tên phụ trong phòng", "Đoạn clip chưa có".
+
+- **TZ.18 chốt hướng A:** ba người dự riêng, mỗi người một luồng, để người xem tự ghim và chủ phòng làm tiêu điểm được. Thêm tên người dự phụ là chấp nhận. Luồng đã ghép (C) vẫn là một trong các nguồn chọn được cho mỗi Cầu nối gửi. B (trang chiếu qua đường chia sẻ) chỉ thử trong PR 0, làm hay không tuỳ kết quả.
+- **TV.5:** bản thử PR 0 chờ đoạn quay 2 phút bằng FX30 đúng chỗ đặt thật; chưa có thì thread Mac thử tạm bằng camera sẵn của máy để lấy số đo tải, chưa kết luận về chất lượng viền.
+- Câu 3 (người giảng đứng yên hay đi lại, phông sau lưng) còn mở.
+
 ## 6. Nguồn đã tra (2026-12-16)
 
 - Zoom Meeting SDK cho macOS, `ZoomSDKRawDataShareSourceController` (`setExternalShareSource:shareAudioSource:`): <https://marketplacefront.zoom.us/sdk/meeting/macos/interface_zoom_s_d_k_raw_data_share_source_controller.html>
