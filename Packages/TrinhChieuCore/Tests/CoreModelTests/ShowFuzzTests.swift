@@ -182,7 +182,7 @@ struct FuzzRandom: RandomNumberGenerator {
 /// Bộ sinh lệnh: mọi case của `ShowCommand`, tham số trộn hợp lệ, không tồn tại và biên.
 @MainActor enum FuzzCommands {
     /// Số loại lệnh. Thêm case vào `ShowCommand` mà quên ở đây thì `kind(of:)` không biên dịch.
-    static let kindCount = 41
+    static let kindCount = 42
 
     /// Chỉ số loại của lệnh. `switch` vét cạn: trình biên dịch báo khi có case mới.
     static func kind(of command: ShowCommand) -> Int {
@@ -228,6 +228,7 @@ struct FuzzRandom: RandomNumberGenerator {
         case .setStageInput: return 38
         case .restartLayerMedia: return 39
         case .setLayerMediaPaused: return 40
+        case .seekLayerMedia: return 41
         }
     }
 
@@ -343,6 +344,10 @@ struct FuzzRandom: RandomNumberGenerator {
             // Phần lớn vào lớp ghim được (T1.22), đôi khi lớp sai.
             let layer = rng.chance(85) ? rng.pick(LayerKind.pinnable) : rng.pick(LayerKind.allCases)
             return .setLayerMediaPaused(layer, bool)
+        case 41:
+            // T1.24: phần lớn vào lớp ghim được, đích trộn hợp lệ, âm, rất lớn, không hữu hạn.
+            let layer = rng.chance(85) ? rng.pick(LayerKind.pinnable) : rng.pick(LayerKind.allCases)
+            return .seekLayerMedia(layer, to: rng.pick(doubles))
         case 38:
             return .setStageInput(rng.pick(StageInputMode.allCases))
         case 37:
@@ -533,7 +538,9 @@ struct FuzzFailure: CustomStringConvertible {
             guard case .media(let id, let since)? = state.layers[layer],
                 before.state.layers[layer] == .media(id, startedAt: since),
                 let old = before.state.pinnedPosition(layer, at: now),
-                let new = state.pinnedPosition(layer, at: now)
+                let new = state.pinnedPosition(layer, at: now),
+                // Tua (T1.24) được lùi: chỉ xét khi mã tua không đổi.
+                before.state.layerTransport[layer]?.seekID == state.layerTransport[layer]?.seekID
             else {
                 continue
             }
@@ -547,8 +554,13 @@ struct FuzzFailure: CustomStringConvertible {
             return nil
         }
         let paused = SceneResolver.pausedVideos(state: state)
+        let seeks = SceneResolver.seekedVideos(state: state)
         for layer in output.program.layers {
             for case .video(let video, _, _) in layer.items {
+                // T1.24 bất biến (f): cảnh mang đúng lần tua còn hiệu lực của lần phát.
+                if video.seek?.id != seeks[video.playbackID]?.id {
+                    return "video \(video.playbackID) có lần tua \(String(describing: video.seek?.id)) khác mốc"
+                }
                 if let position = paused[video.playbackID], video.pausedAt != position {
                     let shown = String(describing: video.pausedAt)
                     return "video \(video.playbackID) đang dừng mà cảnh có pausedAt \(shown)"

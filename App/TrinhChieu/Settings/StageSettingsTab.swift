@@ -1,0 +1,231 @@
+import CoreModel
+import RenderEngine
+import SwiftUI
+
+/// Cài đặt › Màn hình nhắc: bảng chỉnh nhanh từng khối thông tin (bước A của phương án C, Phuoc chọn 2026-12-11,
+/// mẫu `design/stage-settings.html` duyệt 2026-12-15). Bên trái bật tắt và kéo to nhỏ, bên phải là bản xem trước của
+/// chính màn hình nhắc nên đổi gì thấy ngay. Áp cho mọi bố cục của màn nhắc, lưu theo máy.
+struct StageSettingsTab: View {
+    @Environment(AppEnvironment.self) private var environment
+    @State private var options = AppEnvironment.storedStageDisplay
+    @State private var textScale = AppEnvironment.storedStageTextScale
+
+    private static let blocks: [(block: StageDisplayOptions.Block, title: String, detail: String)] = [
+        (.title, "Tiêu đề", "Tên mục và nhãn đoạn"),
+        (.clock, "Giờ thật", "HH:mm:ss"),
+        (.countdown, "Đếm ngược", "Menu Đồng hồ"),
+        (.clip, "Clip còn lại", "Tên clip và số giây còn lại"),
+        (.current, "Chữ trang", "Trang đang chiếu"),
+        (.next, "Trang kế", "Chữ trang sau"),
+        (.notes, "Ghi chú", "Ghi chú của trang"),
+    ]
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    lookSection
+                    blocksSection
+                    moreSection
+                    Button {
+                        options = StageDisplayOptions()
+                        textScale = 1
+                        environment.setStageDisplay(options)
+                        environment.setStageTextScale(1)
+                    } label: {
+                        Text(verbatim: "Về mặc định")
+                    }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                }
+                .padding(24)
+            }
+            .frame(width: 460)
+            Rectangle().fill(Palette.line).frame(width: 1)
+            preview
+        }
+        .frame(minHeight: 560, idealHeight: 660)
+        .background(Palette.bgPanel)
+        .onAppear {
+            options = AppEnvironment.storedStageDisplay
+            textScale = AppEnvironment.storedStageTextScale
+        }
+    }
+
+    // MARK: - Các phần
+
+    private var lookSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: "Bố cục") {
+                Text(verbatim: "Chọn được cả ở ô Màn hình nhắc trên màn Trực tiếp")
+            }
+            let current = environment.stageLookID
+            let looks = environment.availableLooks(for: .stage)
+            Picker(
+                selection: Binding(
+                    get: { current },
+                    set: { environment.setOutputLook(.stage, lookID: $0) })
+            ) {
+                Text(verbatim: "Màn nhắc mặc định").tag(StageLayout.promptLookID)
+                ForEach(looks, id: \.id) { look in
+                    Text(verbatim: look.name).tag(look.id)
+                }
+            } label: {
+                Text(verbatim: "Bố cục")
+            }
+            .labelsHidden()
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private var blocksSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: "Khối thông tin") {
+                Text(verbatim: "Bật tắt, kéo to nhỏ. Áp cho mọi bố cục")
+            }
+            SettingsGroup {
+                ForEach(Array(Self.blocks.enumerated()), id: \.offset) { index, item in
+                    blockRow(item.block, title: item.title, detail: item.detail, last: index == Self.blocks.count - 1)
+                }
+            }
+        }
+    }
+
+    private func blockRow(
+        _ block: StageDisplayOptions.Block, title: String, detail: String, last: Bool
+    ) -> some View {
+        let visible = options.isVisible(block)
+        let scale = block == .current ? textScale : options.scale(block)
+        return HStack(spacing: 12) {
+            Toggle(isOn: visibleBinding(block)) {
+                Text(verbatim: "Hiện \(title)")
+            }
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title).font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text(verbatim: detail).font(Typography.caption).foregroundStyle(Palette.text3).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .opacity(visible ? 1 : 0.4)
+            Slider(value: scaleBinding(block), in: StageDisplayOptions.scaleRange, step: 0.05)
+                .frame(width: 132)
+                .disabled(!visible)
+                .accessibilityLabel(Text(verbatim: "Cỡ \(title)"))
+            Text(verbatim: "\(Int((scale * 100).rounded()))%")
+                .font(Typography.number)
+                .foregroundStyle(Palette.text2)
+                .frame(width: 44, alignment: .trailing)
+                .opacity(visible ? 1 : 0.4)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .overlay(alignment: .bottom) {
+            if !last {
+                Hairline()
+            }
+        }
+    }
+
+    private var moreSection: some View {
+        SettingsGroup {
+            SettingsRow(title: "Hàng ô lớn", detail: "Đếm ngược và clip còn lại") {
+                SegmentedChoice(
+                    options: [.init(value: false, title: "Trên"), .init(value: true, title: "Dưới")],
+                    selection: Binding(
+                        get: { options.widgetsAtBottom },
+                        set: { value in update { $0.widgetsAtBottom = value } }),
+                    accessibilityTitle: Text(verbatim: "Vị trí hàng ô lớn")
+                )
+                .fixedSize()
+            }
+            SettingsRow(title: "Clip sắp hết", detail: "Số giây còn lại chuyển vàng") {
+                HStack(spacing: 6) {
+                    TextField(
+                        "",
+                        value: Binding(
+                            get: { Int(options.effectiveClipWarning) },
+                            set: { value in update { $0.clipWarning = Double(value) } }),
+                        format: .number
+                    )
+                    .multilineTextAlignment(.trailing)
+                    .font(Typography.number)
+                    .frame(width: 56)
+                    .accessibilityLabel(Text(verbatim: "Giây cảnh báo clip"))
+                    Text(verbatim: "giây").font(Typography.caption).foregroundStyle(Palette.text3)
+                }
+            }
+            SettingsRow(title: "Phím tắt", detail: "Chữ trang to nhỏ khi đang chiếu", showsDivider: false) {
+                HStack(spacing: 4) {
+                    KeyCap(keys: "⌃⌘+")
+                    KeyCap(keys: "⌃⌘−")
+                    KeyCap(keys: "⌃⌘0")
+                }
+            }
+        }
+    }
+
+    private var preview: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: "Xem trước").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text(verbatim: "· giống hệt màn hình nhắc").font(Typography.caption).foregroundStyle(Palette.text2)
+                Spacer()
+            }
+            if environment.engine != nil {
+                OutputPreviewCard(role: .stage, inset: 0, showsHeader: false)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+            } else {
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .fill(Color.black)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+            }
+            Text(
+                verbatim:
+                    "Lưu theo máy này, không đổi tệp chương trình. Khi bảng này mở, ô Màn hình nhắc ở màn Trực tiếp "
+                    + "tạm trống vì bản xem trước chỉ hiện ở một chỗ."
+            )
+            .font(Typography.caption)
+            .foregroundStyle(Palette.text3)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        .background(Palette.bgWindow)
+    }
+
+    // MARK: - Ràng buộc
+
+    private func update(_ change: (inout StageDisplayOptions) -> Void) {
+        change(&options)
+        environment.setStageDisplay(options)
+    }
+
+    private func visibleBinding(_ block: StageDisplayOptions.Block) -> Binding<Bool> {
+        Binding(
+            get: { options.isVisible(block) },
+            set: { visible in
+                update { value in
+                    if visible {
+                        value.hidden.remove(block)
+                    } else {
+                        value.hidden.insert(block)
+                    }
+                }
+            })
+    }
+
+    private func scaleBinding(_ block: StageDisplayOptions.Block) -> Binding<Double> {
+        if block == .current {
+            return Binding(
+                get: { textScale },
+                set: { value in
+                    textScale = value
+                    environment.setStageTextScale(value)
+                })
+        }
+        return Binding(
+            get: { options.scale(block) },
+            set: { value in update { $0.scales[block] = (value * 20).rounded() / 20 } })
+    }
+}

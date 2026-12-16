@@ -35,6 +35,7 @@ Không.
 | `OutputsSettingsTab.swift` | `OutputsSettingsTab`, `RoleChoice`, `ScreenRow`, `MissingScreenRow`, `NumberBadge`, `ScreenArrangement`, ...: Cài đặt > Đầu ra: sơ đồ màn theo vị trí thật, gán vai cho từng màn, hiện số trên từng màn. |
 | `SettingsTransfer.swift` | `SettingsTransferCommands`, `SettingsTransferController`, `TransferColumnView`: Menu Tệp: "Xuất cấu hình…", "Nhập cấu hình…" (TC.1). |
 | `SettingsView.swift` | `SettingsTab`, `SettingsView`, `SettingsPage`, `SettingsGroup`, `SettingsRow`: Tab của cửa sổ Cài đặt (`⌘,`). |
+| `StageSettingsTab.swift` | `StageSettingsTab`: Cài đặt › Màn hình nhắc: bảng chỉnh nhanh từng khối thông tin (bước A của phương án C, Phuoc chọn 2026-12-11, mẫu `design/stage-settings.html` duyệt 2026-12-15). |
 | `VirtualCameraSettings.swift` | `VirtualCameraRow`, `VirtualCameraApprovalSteps`: Dòng "Camera ảo" trong Cài đặt > Đầu ra > Phát cho Zoom (TZ.2), theo mẫu `design/settings-outputs.html`. |
 
 <!-- /ban-do:tep -->

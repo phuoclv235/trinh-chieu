@@ -236,6 +236,32 @@ struct VideoMutingTests {
         #expect(VideoPlayerPool.seekPosition(pausedAt: -3, duration: 10, loop: false) == 0)
     }
 
+    @Test("T1.24: lần tua mới thì tua tại chỗ; tạm dừng giữ mã tua thì không tua lại")
+    func seekChange() {
+        let base = TestVideo.ref()
+        var seeked = base
+        seeked.seek = VideoSeek(id: UUID(), offset: 30, at: Date(timeIntervalSince1970: 0))
+        #expect(VideoPlayerPool.settingsChange(from: base, to: seeked) == .seek)
+        var again = seeked
+        again.seek?.id = UUID()
+        #expect(VideoPlayerPool.settingsChange(from: seeked, to: again) == .seek)
+        var paused = seeked
+        paused.pausedAt = 31
+        #expect(VideoPlayerPool.settingsChange(from: seeked, to: paused) == .pause)
+        var later = seeked
+        later.seek?.offset = 40
+        #expect(VideoPlayerPool.settingsChange(from: seeked, to: later) == .none)
+    }
+
+    @Test("T1.24: đích tua quấn khi lặp, kẹp trước cuối 0,1 s khi không lặp, số hỏng thì đầu clip")
+    func seekTarget() {
+        #expect(VideoPlayerPool.seekTarget(25, duration: 10, loop: true) == 5)
+        #expect(VideoPlayerPool.seekTarget(25, duration: 10, loop: false) == 9.9)
+        #expect(VideoPlayerPool.seekTarget(4, duration: nil, loop: false) == 4)
+        #expect(VideoPlayerPool.seekTarget(.nan, duration: 10, loop: true) == 0)
+        #expect(VideoPlayerPool.seekTarget(-3, duration: 10, loop: false) == 0)
+    }
+
     @Test("Bản xem trước vai chính không ghi lần dùng của vai chính, nên không làm video phát tiếng")
     func previewNeverUnmutes() {
         var video = TestVideo.ref()

@@ -35,6 +35,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `LibraryLoader.swift` | `LibraryLoader`, `TrashNaming`: Đọc toàn bộ thư mục thư viện ngoài luồng chính (quy tắc 1 của T1.3). |
 | `LibraryModels.swift` | `LibraryDocumentKind`, `LoadProblem`, `LibraryChange`, `TrashTicket`, `ConflictResolution`, `PortableBundleKind`, ...: Loại tài liệu có mã UUID, mỗi tài liệu một tệp JSON trong thư mục riêng. |
 | `LibraryStore+Bundle.swift` | `LibraryStore` (mở rộng) |
+| `LibraryStore+EverythingSearch.swift` | `LibraryStore` (mở rộng): Tìm mọi thứ (`⌘F`) trên chỉ mục của thư viện. |
 | `LibraryStore+Index.swift` | `IndexEntries`, `LibraryStore` (mở rộng): Dựng mục chỉ mục từ tài liệu (quy tắc 3 của T1.3). |
 | `LibraryStore+Media.swift` | `LibraryStore` (mở rộng) |
 | `LibraryStore+MediaPlaylists.swift` | `MediaPlaylistEntry`, `LibraryStore` (mở rộng): Một mục của danh sách phát như khung Media hiện (T1.21). |
@@ -50,6 +51,8 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `Palette/PaletteRanker.swift` | `PaletteRanker`: Xếp hạng kết quả của Bảng lệnh (đặc tả T1.10 mục "Xếp hạng"). |
 | `PortableBundle.swift` | `PortableBundleArchive`: Đọc ghi tệp ZIP của gói mang đi (`.tcbundle`, `docs/dinh-dang-tep.md` mục 7). |
 | `SHA256.swift` | `StreamingSHA256`, `MediaHasher`, `Hasher256`: SHA-256 tính theo luồng, viết bằng Swift thuần để chạy được trên Linux (không có CryptoKit). |
+| `Search/EverythingSearch.swift` | `EverythingSearch`: Dựng kết quả Tìm mọi thứ (`⌘F`) từ kết quả chỉ mục. |
+| `Search/EverythingSearchModels.swift` | `EverythingGroup`, `EverythingColumn`, `EverythingTarget`, `EverythingRow`, `EverythingSection`, `EverythingResult`: Nhóm kết quả của Tìm mọi thứ (`⌘F`, đặc tả T1.25 mục 5 điểm 8). |
 | `ShowJournal.swift` | `RecoveryDecision`, `ShowJournalWarning`, `ShowJournal`: Sổ trạng thái buổi nhóm (TR.2): giữ ảnh chụp mới nhất trên đĩa để mở lại sau crash, và dấu thoát sạch. |
 
 <!-- /ban-do:tep -->

@@ -129,7 +129,8 @@ struct LiveWorkspace: View {
                     },
                     measure: String(format: "Chương trình %lld%%", Int((fraction * 100).rounded())),
                     accessibilityLabel: "Chiều cao khung Chương trình")
-                CompactLibrary(hidesMedia: showsMediaPanel) { row in
+                CompactLibrary(hidesMedia: showsMediaPanel, ownsFindShortcut: !showsMediaPanel || showsStageBoard) {
+                    row in
                     if let item = environment.planItem(for: row) {
                         environment.appendToPlan(item)
                     }

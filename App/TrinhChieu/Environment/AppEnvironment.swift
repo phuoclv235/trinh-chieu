@@ -46,6 +46,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored let zoomAudio = ZoomAudioOutput()
     /// Sân khấu đang tản ra trước khi rời LED (`F4`), chặn bấm lại giữa chừng.
     @ObservationIgnored var zoomStageLeaving = false
+    /// Dải tua dưới khung LED (T1.24): lớp người dùng chọn để tua; `nil` thì tự chọn (Clip, Nền, Lớp phủ, Âm thanh).
+    var transportChoice: TransportLayer?
+    /// Đích tua đang gộp từ phím J, L (chưa gửi): dải tua hiện kim mờ ở đó.
+    var transportPending: TransportPending?
+    @ObservationIgnored var transportPendingTask: Task<Void, Never>?
     /// Gửi hình gửi Zoom lên phòng qua Cầu nối (TZ.14).
     @ObservationIgnored private(set) lazy var zoomSend = ZoomSendController()
     /// Nguồn bắt hình của máy: cửa sổ, ứng dụng, màn hình (TZ.4).
@@ -134,6 +139,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     var isCommandPalettePresented = false
     /// Lúc bấm `⌘K` (hoặc bấm ô tìm), để đo thời gian mở Bảng lệnh (tiêu chí 4 của T1.10).
     @ObservationIgnored var commandPaletteRequestedAt: ContinuousClock.Instant?
+    /// Bản dịch (mã và lần nhập) đã gửi lập chỉ mục lời câu cho Tìm mọi thứ (T1.25), để khỏi gửi lại mỗi lần tìm.
+    @ObservationIgnored var indexedScriptureKey: String??
     /// Trang chiếu gần nhất (giữ lại sau khi xoá chữ F2 hoặc xoá tất cả F1), để `→` đi tiếp trang kế thay vì về trang đầu.
     @ObservationIgnored var lastLivePosition: LivePosition?
 
@@ -310,6 +317,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         bible = nil
         translations = []
         openedTranslations = [:]
+        indexedScriptureKey = nil
         editingPresentationID = nil
         planEditing.reset()
         // Bản sửa chưa lên màn ghi ra tệp nháp trước khi bỏ, để lần mở sau khôi phục được.
@@ -363,6 +371,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         if !opened.contains(where: { $0.code == current }) {
             settings.value.defaultTranslation = opened.first?.code
         }
+        // Bản dịch vừa nhập lại hoặc đổi bản đang chọn: lập lại chỉ mục lời câu cho Tìm mọi thứ (chạy ở nền).
+        syncScriptureIndex(force: true)
     }
 
     private func listen(to engine: RenderEngine) {
@@ -444,6 +454,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         var value = show?.state.settings ?? ShowSettings()
         value.advanceToNextItem = settings.value.advanceToNextItem
         value.stageTextScale = Self.storedStageTextScale
+        value.stage = Self.storedStageDisplay
         value.clearFadeDuration = Self.storedClearFade
         return value
     }

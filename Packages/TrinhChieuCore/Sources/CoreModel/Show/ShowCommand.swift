@@ -158,6 +158,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     /// đang hiện, tiếng của video im. Lần phát không đổi. Lớp không ghim video, hoặc clip đã hết:
     /// `.ignored(.nothingLive)`.
     case setLayerMediaPaused(LayerKind, Bool)
+    /// Tua video đang ghim ở `layer` (Nền, Clip, Lớp phủ) tới `to` giây từ đầu clip (T1.24). Giữ trạng thái tạm dừng;
+    /// clip đã hết (đứng ở khung cuối) thì thành tạm dừng ở điểm tua. Lần phát không đổi. Âm: 0. Không phải số hữu
+    /// hạn: `.ignored(.notLiveable)`. Lõi không biết độ dài clip: giao diện và bộ phát kẹp phía trên.
+    case seekLayerMedia(LayerKind, to: Double)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -232,6 +236,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case setStageInput
         case restartLayerMedia
         case setLayerMediaPaused
+        case seekLayerMedia
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -342,6 +347,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .setLayerMediaPaused:
             self = .setLayerMediaPaused(
                 try container.decode(LayerKind.self, forKey: .layer), try container.decode(Bool.self, forKey: .enabled))
+        case .seekLayerMedia:
+            self = .seekLayerMedia(
+                try container.decode(LayerKind.self, forKey: .layer),
+                to: try container.decode(Double.self, forKey: .position))
         }
     }
 
@@ -486,6 +495,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             try container.encode(Kind.setLayerMediaPaused, forKey: .type)
             try container.encode(layer, forKey: .layer)
             try container.encode(enabled, forKey: .enabled)
+        case .seekLayerMedia(let layer, let position):
+            try container.encode(Kind.seekLayerMedia, forKey: .type)
+            try container.encode(layer, forKey: .layer)
+            try container.encode(position, forKey: .position)
         }
     }
 }

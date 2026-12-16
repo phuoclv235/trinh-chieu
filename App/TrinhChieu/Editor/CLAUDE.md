@@ -29,6 +29,7 @@ Không.
 | `ArrangementBar.swift` | `DocumentHeader`, `ArrangementBar`, `ArrangementChip`, `ArrangementNaming`, `ArrangementNameSheet`, `GroupOccurrence`, ...: Thanh thứ tự hát: chọn thứ tự đang dùng, các chip đoạn kéo thả để đổi chỗ, thêm một đoạn (nhiều lần cũng được), tạo thứ tự hát mới, đổi tên, xoá. |
 | `CanvasCommands.swift` | `NewElementKind`, `AppEnvironment` (mở rộng): Loại phần tử thêm từ thanh công cụ. |
 | `CanvasView.swift` | `CanvasView`, `EditorCanvasView`, `ClosureMenuItem`: Khung vẽ của trình soạn (đặc tả T1.9 mục 2): ảnh dựng của trang ở dưới, lớp điều khiển AppKit ở trên vẽ khung chọn, tay nắm, đường gióng. |
+| `DraftBar.swift` | `DraftBar`, `LiveSwitch`, `DraftBarModel`: Dải nháp cao 36 px dưới thanh công cụ của trình soạn (T1.14, mẫu `design/editor.html` Phuoc duyệt 2026-12-16). |
 | `DynamicTagMenu.swift` | `DynamicTagMenu`, `InsertDynamicValueButton`: "Chèn giá trị" (TD.5 PR 2, mẫu `design/service-flow.html` phần "Đồng hồ và chữ động"): danh sách thẻ chữ động theo tên trên giao diện, chèn vào ô chữ đang sửa tại con trỏ |
 | `EditorCommands.swift` | `PresentationEditing`, `InspectorTab`, `EditorImportReport`, `AppEnvironment` (mở rộng), `DraftDiskQueue`: Bộ trình chiếu đang mở ở chế độ Soạn thảo: bản soạn có hoàn tác, trang đang chọn, giờ lưu gần nhất. |
 | `EditorContent.swift` | `EditorContentProvider`, `AppEnvironment` (mở rộng): Nguồn nội dung cho ảnh thu nhỏ và khung vẽ của trình soạn: mọi thứ lấy từ thư viện, riêng bộ đang soạn lấy từ bản soạn và trải phẳng theo thứ tự gốc (mọi đoạn, kể cả đoạn không có trong thứ tự hát). |

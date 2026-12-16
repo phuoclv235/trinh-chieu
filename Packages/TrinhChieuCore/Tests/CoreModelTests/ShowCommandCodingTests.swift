@@ -106,6 +106,7 @@ struct ShowCommandCodingTests {
             #"{"enabled":true,"layer":"background","type":"setLayerMediaPaused"}"#
         ),
         (.setLayerMediaPaused(.clip, false), #"{"enabled":false,"layer":"clip","type":"setLayerMediaPaused"}"#),
+        (.seekLayerMedia(.clip, to: 91.5), #"{"layer":"clip","position":91.5,"type":"seekLayerMedia"}"#),
     ]
 
     @Test("Mỗi case mã hoá đúng chuỗi JSON cố định", arguments: 0..<cases.count)
@@ -135,7 +136,7 @@ struct ShowCommandCodingTests {
             "setCaptionsVisible", "setCaptionLanguage", "setCaptionStyle", "updateCaptions", "clearCaptions",
             "setInputLive", "setMediaMuted", "setLocked", "playAudio", "setAudioPaused", "stopAudio", "seekAudio",
             "setAudioQueue", "advanceAudio", "setLayerMedia", "runMacro", "setAutoAdvancePaused", "cancelAutoAdvance",
-            "mediaDidEnd", "setLayerEndAction", "setLayerMediaPaused",
+            "mediaDidEnd", "setLayerEndAction", "setLayerMediaPaused", "seekLayerMedia",
         ]
         #expect(types == expected)
     }

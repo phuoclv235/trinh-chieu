@@ -6,6 +6,7 @@ enum SettingsTab: String, CaseIterable {
     case audio
     case library
     case live
+    case stage
     case interpretation
 
     static let storageKey = "settings.tab"
@@ -29,11 +30,15 @@ struct SettingsView: View {
             LiveSettingsTab()
                 .tabItem { Label("Live", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(SettingsTab.live.rawValue)
+            StageSettingsTab()
+                .tabItem { Label("Màn hình nhắc", systemImage: "rectangle.on.rectangle") }
+                .tag(SettingsTab.stage.rawValue)
             InterpretationSettingsTab()
                 .tabItem { Label("Phiên dịch", systemImage: "captions.bubble") }
                 .tag(SettingsTab.interpretation.rawValue)
         }
-        .frame(width: 760)
+        // Màn hình nhắc có bản xem trước bên phải nên rộng hơn (mẫu `design/stage-settings.html`).
+        .frame(width: tab == SettingsTab.stage.rawValue ? 1180 : 760)
         .tint(Palette.accent)
         .background(Palette.bgPanel)
     }
