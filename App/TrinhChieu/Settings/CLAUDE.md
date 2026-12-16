@@ -37,6 +37,7 @@ Không.
 | `RemoteSettingsTab.swift` | `RemoteSettingsTab`, `JoinInfoProbe`, `RemotePairSheet`, `ProgressBar`, `QRCodeView`, `QRCodeRenderer`: Cài đặt > Từ xa (giai đoạn 5, X5, mẫu `design/settings-remote.html`): bật tắt, địa chỉ, thiết bị đã ghép (quyền, gỡ), hộp Ghép có mã QR Core Image và đếm ngược. |
 | `SettingsTransfer.swift` | `SettingsTransferCommands`, `SettingsTransferController`, `TransferColumnView`: Menu Tệp: "Xuất cấu hình…", "Nhập cấu hình…" (TC.1). |
 | `SettingsView.swift` | `SettingsTab`, `SettingsView`, `SettingsPage`, `SettingsGroup`, `SettingsRow`: Tab của cửa sổ Cài đặt (`⌘,`). |
+| `ShortcutAssignment.swift` | `AppEnvironment` (mở rộng), `AssignShortcutMenuItem`: Mục "Gán phím tắt…" (hoặc "Đổi phím tắt (⌃1)…") trong menu chuột phải của Thao tác nhanh, ô Bảng bấm nhanh, ô Cảnh (giai đoạn 5, K3b): mở Cài đặt > Phím tắt, lọc tới đúng dòng và bật sẵn ô ghi phím. |
 | `ShortcutsSettingsTab.swift` | `ShortcutsSettingsTab`, `ShortcutMessage`: Cài đặt > Phím tắt (giai đoạn 5, K3; mẫu `design/settings-shortcuts.html`): bảng việc theo nhóm, tìm, ghi phím, báo trùng, trả mặc định từng dòng và cả bảng (hoàn tác) |
 | `StageSettingsTab.swift` | `StageSettingsTab`: Cài đặt › Màn hình nhắc: bảng chỉnh nhanh từng khối thông tin (bước A của phương án C, Phuoc chọn 2026-12-11, mẫu `design/stage-settings.html` duyệt 2026-12-15). |
 | `VirtualCameraSettings.swift` | `VirtualCameraRow`, `VirtualCameraApprovalSteps`: Dòng "Camera ảo" trong Cài đặt > Đầu ra > Phát cho Zoom (TZ.2), theo mẫu `design/settings-outputs.html`. |

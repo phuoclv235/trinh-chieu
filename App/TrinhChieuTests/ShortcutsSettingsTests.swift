@@ -1,5 +1,6 @@
 import CoreModel
 import Foundation
+import LibraryStore
 import Testing
 
 @testable import TrinhChieu
@@ -8,6 +9,26 @@ import Testing
 @Suite("Cài đặt > Phím tắt")
 @MainActor
 struct ShortcutsSettingsTests {
+    @Test("K3b: chữ phím của ô Bảng bấm nhanh, Cảnh, Bảng lệnh đọc từ bảng phím của máy")
+    func keyLabels() throws {
+        let suite = "app.trinhchieu.tests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let environment = AppEnvironment(settings: SettingsStore(defaults: defaults))
+        #expect(environment.keyLabel(.quickSlot(0)) == "⌃1")
+        #expect(environment.keyLabel(.look(0)) == "⌃⌥1")
+        var set = KeyBindingSet()
+        set.unassign(.key(KeyCode.digits[0], .control, .quickSlot(0)))
+        set.assign(.key(KeyCode.f9, [], .clearLayer(.slide)))
+        environment.settings.value.keyBindings = set
+        #expect(environment.keyLabel(.quickSlot(0)) == nil)
+        let commands = PaletteShortcuts.resolve(
+            AppEnvironment.paletteCommands(), bindings: environment.settings.value.effectiveKeyBindings)
+        #expect(commands.first { $0.id == .clearText }?.shortcut == "F3")
+        #expect(commands.first { $0.id == .clearAll }?.shortcut == "F1")
+        #expect(commands.first { $0.id == .toggleLock }?.shortcut == "⌘L")
+    }
+
     @Test("Ô ghi phím: Esc trơn huỷ, ⌫ trơn gỡ, còn lại là tổ hợp")
     func recorderOutcome() {
         #expect(KeyRecorder.outcome(keyCode: KeyCode.escape, modifiers: []) == .cancel)
