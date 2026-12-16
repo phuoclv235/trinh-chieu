@@ -443,11 +443,14 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     /// Công tắc tổng "Chạy hành động theo trang" (TD.4). Tắt: trang lên màn không chạy hành động, không đặt hẹn giờ tự
     /// sang trang.
     public var runSlideActions: Bool = true
-    /// Cỡ chữ trang trên màn hình nhắc so với mặc định (⌃⌘+, ⌃⌘−), ``stageTextScaleRange``.
+    /// Cỡ chữ trang trên màn hình nhắc so với mặc định (⌃⌘+, ⌃⌘−, thanh "Chữ trang" ở Cài đặt › Màn hình nhắc),
+    /// ``stageTextScaleRange``. Trang kế và ghi chú nhân thêm cỡ riêng của chúng trong ``stage``.
     public var stageTextScale: Double = 1
+    /// Bật tắt, cỡ từng khối thông tin của màn hình nhắc (Phuoc 2026-12-11, mẫu `design/stage-settings.html`).
+    public var stage: StageDisplayOptions = StageDisplayOptions()
 
     /// Khoảng nhận của ``stageTextScale``.
-    public static let stageTextScaleRange: ClosedRange<Double> = 0.5...1.8
+    public static let stageTextScaleRange: ClosedRange<Double> = 0.5...2
 
     /// ``stageTextScale`` kẹp trong khoảng; không phải số thì 1.
     public var effectiveStageTextScale: Double {
@@ -462,13 +465,14 @@ public struct ShowSettings: Sendable, Equatable, Codable {
 
     public init(
         advanceToNextItem: Bool = true, audioFadeDuration: Double = 1.5, clearFadeDuration: Double = 0.5,
-        runSlideActions: Bool = true, stageTextScale: Double = 1
+        runSlideActions: Bool = true, stageTextScale: Double = 1, stage: StageDisplayOptions = StageDisplayOptions()
     ) {
         self.advanceToNextItem = advanceToNextItem
         self.audioFadeDuration = audioFadeDuration
         self.clearFadeDuration = clearFadeDuration
         self.runSlideActions = runSlideActions
         self.stageTextScale = stageTextScale
+        self.stage = stage
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -477,6 +481,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         case clearFadeDuration
         case runSlideActions
         case stageTextScale
+        case stage
     }
 
     /// Thiết lập lưu trước T1.18, TD.3, TD.4 thiếu trường mới: lấy mặc định.
@@ -487,6 +492,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         clearFadeDuration = try container.decodeIfPresent(Double.self, forKey: .clearFadeDuration) ?? 0.5
         runSlideActions = try container.decodeIfPresent(Bool.self, forKey: .runSlideActions) ?? true
         stageTextScale = (try? container.decodeIfPresent(Double.self, forKey: .stageTextScale)) ?? 1
+        stage = (try? container.decodeIfPresent(StageDisplayOptions.self, forKey: .stage)) ?? StageDisplayOptions()
     }
 
     /// Thời lượng mờ hiệu lực của một lệnh xoá lớp: `fade` của lệnh, không có thì thiết lập; kẹp trong 0...3, giá trị
@@ -497,6 +503,99 @@ public struct ShowSettings: Sendable, Equatable, Codable {
             return 0
         }
         return min(max(value, Self.clearFadeRange.lowerBound), Self.clearFadeRange.upperBound)
+    }
+}
+
+/// Tuỳ chỉnh nhanh màn hình nhắc (bước A của phương án C, Phuoc chọn 2026-12-11): bật tắt và cỡ từng khối thông tin,
+/// hàng ô lớn ở trên hay dưới, giây cảnh báo clip. Áp cho mọi bố cục của màn nhắc; máy lưu trong cài đặt của máy, không
+/// nằm trong tệp chương trình.
+public struct StageDisplayOptions: Sendable, Equatable, Codable {
+    /// Các khối thông tin. Cỡ của `current` (chữ trang) là ``ShowSettings/stageTextScale``, không lưu ở đây.
+    public enum Block: String, Sendable, Hashable, Codable, CaseIterable {
+        case title
+        case clock
+        case countdown
+        case clip
+        case current
+        case next
+        case notes
+    }
+
+    /// Khoảng nhận của cỡ từng khối.
+    public static let scaleRange: ClosedRange<Double> = 0.5...2
+    /// Khoảng nhận của giây cảnh báo clip.
+    public static let clipWarningRange: ClosedRange<Double> = 0...600
+
+    /// Khối đang ẩn.
+    public var hidden: Set<Block>
+    /// Cỡ từng khối so với mặc định (1). Thiếu là 1.
+    public var scales: [Block: Double]
+    /// Hàng ô lớn (đếm ngược, clip còn lại) ở đáy màn thay vì đỉnh.
+    public var widgetsAtBottom: Bool
+    /// Clip còn dưới số giây này thì chữ chuyển vàng.
+    public var clipWarning: Double
+
+    public init(
+        hidden: Set<Block> = [], scales: [Block: Double] = [:], widgetsAtBottom: Bool = false,
+        clipWarning: Double = 10
+    ) {
+        self.hidden = hidden
+        self.scales = scales
+        self.widgetsAtBottom = widgetsAtBottom
+        self.clipWarning = clipWarning
+    }
+
+    public func isVisible(_ block: Block) -> Bool {
+        !hidden.contains(block)
+    }
+
+    /// Cỡ hiệu lực của `block`, kẹp trong ``scaleRange``; không phải số thì 1. `current` luôn 1.
+    public func scale(_ block: Block) -> Double {
+        guard block != .current, let value = scales[block], value.isFinite else {
+            return 1
+        }
+        return min(max(value, Self.scaleRange.lowerBound), Self.scaleRange.upperBound)
+    }
+
+    /// Giây cảnh báo clip kẹp trong ``clipWarningRange``; không phải số thì 10.
+    public var effectiveClipWarning: Double {
+        guard clipWarning.isFinite else {
+            return 10
+        }
+        return min(max(clipWarning, Self.clipWarningRange.lowerBound), Self.clipWarningRange.upperBound)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case hidden
+        case scales
+        case widgetsAtBottom
+        case clipWarning
+    }
+
+    /// Đọc khoan dung: khối lạ (bản sau thêm) bỏ qua, trường thiếu lấy mặc định.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let hidden = (try? container.decodeIfPresent([String].self, forKey: .hidden)) ?? []
+        self.hidden = Set(hidden.compactMap(Block.init(rawValue:)))
+        let scales = (try? container.decodeIfPresent([String: Double].self, forKey: .scales)) ?? [:]
+        var parsed: [Block: Double] = [:]
+        for (key, value) in scales {
+            if let block = Block(rawValue: key) {
+                parsed[block] = value
+            }
+        }
+        self.scales = parsed
+        widgetsAtBottom = (try? container.decodeIfPresent(Bool.self, forKey: .widgetsAtBottom)) ?? false
+        clipWarning = (try? container.decodeIfPresent(Double.self, forKey: .clipWarning)) ?? 10
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(hidden.map(\.rawValue).sorted(), forKey: .hidden)
+        try container.encode(
+            Dictionary(uniqueKeysWithValues: scales.map { ($0.key.rawValue, $0.value) }), forKey: .scales)
+        try container.encode(widgetsAtBottom, forKey: .widgetsAtBottom)
+        try container.encode(clipWarning, forKey: .clipWarning)
     }
 }
 

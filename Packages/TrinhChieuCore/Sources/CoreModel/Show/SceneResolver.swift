@@ -608,15 +608,26 @@ import Foundation
         }
         let background = RenderLayer(
             kind: .background, contentID: StageLayout.backgroundContentID, items: backgroundItems)
+        let options = state.settings.stage
         let widgets = [
             StageLayout.countdownWidget(state.timers[StageLayout.countdownSlot], now: now),
             StageLayout.clipWidget(state: state, provider: provider, now: now),
-        ].compactMap { $0 }
-        let layout = StageLayout.Layout(widgets: widgets.count, scale: state.settings.effectiveStageTextScale)
-        func text(_ string: String, _ region: StageLayout.Region, above: PixelRect? = nil) -> RenderItem {
-            StageLayout.text(string, region, above: above, layout: layout, avoiding: corner)
+        ].compactMap { $0 }.filter { options.isVisible($0.block) }
+        let layout = StageLayout.Layout(
+            widgetScales: widgets.map { options.scale($0.block) }, scale: state.settings.effectiveStageTextScale,
+            options: options)
+        // Chữ tránh khung Zoom ở góc và hàng ô lớn khi ô ở dưới.
+        var avoid: [PixelRect] = corner.map { [$0] } ?? []
+        if !layout.widgetsOnTop, let row = layout.rowFrame {
+            avoid.append(row)
         }
-        var items: [RenderItem] = []
+        func text(_ string: String, _ region: StageLayout.Region, above: PixelRect? = nil) -> RenderItem? {
+            guard layout.isVisible(region) else {
+                return nil
+            }
+            return StageLayout.text(string, region, above: above, layout: layout, avoiding: avoid)
+        }
+        var items: [RenderItem?] = []
         let contentID: UUID
         if let sequence = live.sequence, let index = live.index, state.live != nil {
             let entry = sequence.slides[index]
@@ -648,19 +659,21 @@ import Foundation
                 items.append(text(Self.upNext(title), .next, above: captionRegion))
             }
         }
-        items = items.filter { item in
+        let shown = items.compactMap { $0 }.filter { item in
             guard case .text(let block, _) = item else {
                 return true
             }
             return !block.string.allSatisfy(\.isWhitespace)
         }
-        let content = RenderLayer(kind: .slide, contentID: contentID, items: items)
+        let content = RenderLayer(kind: .slide, contentID: contentID, items: shown)
         var overlayItems: [RenderItem] = []
         if let corner, let zoom {
             overlayItems.append(.color(.black, frame: corner))
             overlayItems.append(.input(zoom, frame: corner, fit: .fit))
         }
-        overlayItems.append(text(dynamic(Self.stageClockTag), .clock))
+        if let clockText = text(dynamic(Self.stageClockTag), .clock) {
+            overlayItems.append(clockText)
+        }
         for (index, widget) in widgets.enumerated() {
             overlayItems += StageLayout.widgetItems(widget, frame: layout.widgetFrame(index))
         }
@@ -1146,38 +1159,136 @@ public enum StageLayout {
         }
     }
 
-    /// Bố cục một lần dựng: số ô lớn ở hàng trên và cỡ chữ người trực chỉnh.
+    /// Bố cục một lần dựng: các ô lớn (cỡ từng ô), cỡ chữ trang người trực chỉnh, và tuỳ chỉnh khối
+    /// (``StageDisplayOptions``). Mặc định (mọi khối hiện, cỡ 1, ô lớn ở trên) cho đúng khung cũ.
     struct Layout {
-        var widgets: Int = 0
+        /// Cỡ của từng ô lớn, đếm từ phải sang.
+        var widgetScales: [Double] = []
         var scale: Double = 1
+        var options = StageDisplayOptions()
 
         static let widgetWidth: Double = 680
         static let widgetGap: Double = 24
         static let rowHeight: Double = 212
+        static let bottomEdge: Double = 1068
+        static let gap: Double = 16
 
-        /// Bề rộng còn lại bên trái cho tiêu đề và giờ thật.
+        init(widgets: Int = 0, scale: Double = 1) {
+            self.widgetScales = Array(repeating: 1, count: widgets)
+            self.scale = scale
+        }
+
+        init(widgetScales: [Double], scale: Double, options: StageDisplayOptions) {
+            self.widgetScales = widgetScales
+            self.scale = scale
+            self.options = options
+        }
+
+        var widgets: Int { widgetScales.count }
+        var widgetsOnTop: Bool { widgets > 0 && !options.widgetsAtBottom }
+        /// Chiều cao hàng ô lớn: ô cao nhất.
+        var rowHeight: Double { (widgetScales.max() ?? 0) * Self.rowHeight }
+
+        /// Khung hàng ô lớn (gộp mọi ô); không có ô thì `nil`.
+        var rowFrame: PixelRect? {
+            guard widgets > 0 else {
+                return nil
+            }
+            let left = widgetFrame(widgets - 1).x
+            let y = widgetsOnTop ? 8 : 1080 - 8 - rowHeight
+            return PixelRect(x: left, y: y, width: 1872 - left, height: rowHeight)
+        }
+
+        /// Bề rộng còn lại bên trái cho tiêu đề và giờ thật khi ô lớn ở trên.
         var leftWidth: Double {
-            max(320, 1872 - 48 - Double(widgets) * (Self.widgetWidth + Self.widgetGap))
+            guard let row = rowFrame else {
+                return 1824
+            }
+            return max(320, row.x - Self.widgetGap - 48)
+        }
+
+        func blockScale(_ region: Region) -> Double {
+            switch region {
+            case .title: return options.scale(.title)
+            case .clock: return options.scale(.clock)
+            case .current: return 1
+            case .next: return options.scale(.next)
+            case .notes: return options.scale(.notes)
+            }
+        }
+
+        static func block(_ region: Region) -> StageDisplayOptions.Block {
+            switch region {
+            case .title: return .title
+            case .clock: return .clock
+            case .current: return .current
+            case .next: return .next
+            case .notes: return .notes
+            }
+        }
+
+        func isVisible(_ region: Region) -> Bool {
+            options.isVisible(Self.block(region))
+        }
+
+        private var titleBottom: Double {
+            isVisible(.title) ? 24 + 64 * blockScale(.title) : 24
+        }
+
+        /// Khung giờ thật: dưới tiêu đề khi ô lớn ở trên, không thì góc phải trên.
+        private var clockFrame: PixelRect {
+            let height = 88 * blockScale(.clock)
+            if widgetsOnTop {
+                let y = isVisible(.title) ? titleBottom + Self.gap : 24
+                return PixelRect(x: 48, y: y, width: leftWidth, height: height)
+            }
+            let width = 560 * max(1, blockScale(.clock))
+            return PixelRect(x: 1872 - width, y: 16, width: width, height: height)
+        }
+
+        /// Mép trên vùng chữ trang: dưới tiêu đề, giờ và hàng ô lớn ở trên.
+        private var currentTop: Double {
+            var bottom: Double = 88
+            if isVisible(.title) { bottom = max(bottom, titleBottom) }
+            if isVisible(.clock) { bottom = max(bottom, clockFrame.y + clockFrame.height) }
+            if widgetsOnTop { bottom = max(bottom, rowHeight) }
+            return bottom + Self.gap
+        }
+
+        private var notesFrame: PixelRect {
+            let height = 72 * blockScale(.notes)
+            return PixelRect(x: 48, y: Self.bottomEdge - height, width: 1824, height: height)
+        }
+
+        private var nextFrame: PixelRect {
+            let bottom = isVisible(.notes) ? notesFrame.y - 12 : Self.bottomEdge
+            let height = isVisible(.notes) ? 184 * blockScale(.next) : 268 * blockScale(.next)
+            return PixelRect(x: 48, y: bottom - height, width: 1824, height: height)
         }
 
         func frame(_ region: Region) -> PixelRect {
-            var frame = region.frame
-            guard widgets > 0 else {
-                return frame
-            }
-            let shift = Self.rowHeight + 16 - Region.current.frame.y
             switch region {
             case .title:
-                frame.width = leftWidth
+                let width = widgetsOnTop ? leftWidth : (isVisible(.clock) ? clockFrame.x - 24 - 48 : 1824)
+                return PixelRect(x: 48, y: 24, width: max(320, width), height: 64 * blockScale(.title))
             case .clock:
-                frame = PixelRect(x: 48, y: 104, width: leftWidth, height: 88)
+                return clockFrame
             case .current:
-                frame.y += shift
-                frame.height -= shift
-            case .next, .notes:
-                break
+                let top = currentTop
+                let bottom: Double
+                if isVisible(.next) {
+                    bottom = nextFrame.y - Self.gap
+                } else if isVisible(.notes) {
+                    bottom = notesFrame.y - Self.gap
+                } else {
+                    bottom = Self.bottomEdge
+                }
+                return PixelRect(x: 48, y: top, width: 1824, height: max(0, bottom - top))
+            case .next:
+                return nextFrame
+            case .notes:
+                return notesFrame
             }
-            return frame
         }
 
         func style(_ region: Region) -> ResolvedTextStyle {
@@ -1185,16 +1296,29 @@ public enum StageLayout {
             if region.scales {
                 style.fontSize *= scale
             }
-            if region == .clock, widgets > 0 {
+            style.fontSize *= blockScale(region)
+            if region == .clock, widgetsOnTop {
                 style.alignment = .left
             }
             return style
         }
 
-        /// Ô lớn thứ `index`, đếm từ phải sang.
+        /// Ô lớn thứ `index`, đếm từ phải sang. Ô ở trên canh đỉnh, ở dưới canh đáy.
         func widgetFrame(_ index: Int) -> PixelRect {
-            let x = 1872 - Double(index + 1) * Self.widgetWidth - Double(index) * Self.widgetGap
-            return PixelRect(x: x, y: 8, width: Self.widgetWidth, height: Self.rowHeight)
+            var x: Double = 1872
+            for position in 0...index {
+                x -= Self.widgetWidth * widgetScale(position)
+                if position < index {
+                    x -= Self.widgetGap
+                }
+            }
+            let height = Self.rowHeight * widgetScale(index)
+            let y = widgetsOnTop ? 8 : 1080 - 8 - height
+            return PixelRect(x: x, y: y, width: Self.widgetWidth * widgetScale(index), height: height)
+        }
+
+        private func widgetScale(_ index: Int) -> Double {
+            widgetScales.indices.contains(index) ? widgetScales[index] : 1
         }
     }
 
@@ -1203,21 +1327,29 @@ public enum StageLayout {
         var label: String
         var value: String
         var color: RGBA
+        /// Khối tuỳ chỉnh của ô (đếm ngược hay clip).
+        var block: StageDisplayOptions.Block = .countdown
     }
 
     static func widgetItems(_ widget: Widget, frame: PixelRect) -> [RenderItem] {
+        // Cỡ ô suy từ chiều cao khung (ô mặc định cao 212).
+        let scale = frame.height / Layout.rowHeight
+        let labelHeight = 52 * scale
         let label = TextBlock(
-            string: widget.label, style: style(size: 40, weight: 600, color: amber, alignment: .right),
+            string: widget.label, style: style(size: 40 * scale, weight: 600, color: amber, alignment: .right),
             autoFit: AutoFit(mode: .shrink, minScale: 0.6), maxLines: 1)
         let value = TextBlock(
             string: widget.value,
             style: style(
-                size: 160, weight: 700, color: widget.color, alignment: .right,
+                size: 160 * scale, weight: 700, color: widget.color, alignment: .right,
                 fontFamily: SceneResolver.monospacedDigitFontFamily),
             autoFit: AutoFit(mode: .shrink, minScale: 0.5), maxLines: 1)
         return [
-            .text(label, frame: PixelRect(x: frame.x, y: frame.y, width: frame.width, height: 52)),
-            .text(value, frame: PixelRect(x: frame.x, y: frame.y + 52, width: frame.width, height: frame.height - 52)),
+            .text(label, frame: PixelRect(x: frame.x, y: frame.y, width: frame.width, height: labelHeight)),
+            .text(
+                value,
+                frame: PixelRect(
+                    x: frame.x, y: frame.y + labelHeight, width: frame.width, height: frame.height - labelHeight)),
         ]
     }
 
@@ -1227,7 +1359,7 @@ public enum StageLayout {
     public static let countdownSlot = 1
     /// Còn dưới số giây này thì chữ đếm ngược chuyển vàng.
     public static let countdownWarning: Double = 120
-    /// Clip còn dưới số giây này thì chuyển vàng.
+    /// Clip còn dưới số giây này thì chuyển vàng (mặc định của ``StageDisplayOptions/clipWarning``).
     public static let clipWarning: Double = 10
     /// Dải thông báo: ngang đáy màn hình, nổi trên mọi chữ.
     static let messageFrame = PixelRect(x: 0, y: 790, width: 1920, height: 290)
@@ -1280,8 +1412,10 @@ public enum StageLayout {
         return (name, remaining)
     }
 
-    /// Clip đang phát (Lớp phủ trước, rồi Nền): tên, giây còn lại, vàng khi còn dưới 10 giây.
+    /// Clip đang phát (Lớp phủ trước, rồi Nền): tên, giây còn lại, vàng khi còn dưới giây cảnh báo (mặc định 10,
+    /// chỉnh ở Cài đặt › Màn hình nhắc).
     @MainActor static func clipWidget(state: ShowState, provider: any ShowContentProvider, now: Date) -> Widget? {
+        let warning = state.settings.stage.effectiveClipWarning
         for layer in [LayerKind.overlay, .background] {
             guard let clip = clipRemaining(layer, state: state, provider: provider, now: now) else {
                 continue
@@ -1289,7 +1423,7 @@ public enum StageLayout {
             let shown = clip.remaining.rounded(.up)
             return Widget(
                 label: "Clip: " + clip.name, value: DynamicText.duration(clip.remaining, roundingUp: true),
-                color: shown < clipWarning ? yellow : .white)
+                color: shown < warning ? yellow : .white, block: .clip)
         }
         return nil
     }
@@ -1338,7 +1472,7 @@ public enum StageLayout {
     /// `rightOf` bớt bề rộng để chừa khung hình Zoom ở góc.
     static func text(
         _ string: String, _ region: Region, above caption: PixelRect? = nil, layout: Layout = Layout(),
-        avoiding corner: PixelRect? = nil
+        avoiding corners: [PixelRect] = []
     ) -> RenderItem {
         let block = TextBlock(
             string: string, style: layout.style(region), autoFit: region.autoFit, maxLines: region.maxLines)
@@ -1346,7 +1480,7 @@ public enum StageLayout {
         if let caption {
             frame.height = min(frame.height, max(0, caption.y - captionGap - frame.y))
         }
-        if let corner, frame.y + frame.height > corner.y, frame.x + frame.width > corner.x {
+        for corner in corners where frame.y + frame.height > corner.y && frame.x + frame.width > corner.x {
             frame.width = max(0, corner.x - captionGap - frame.x)
         }
         return .text(block, frame: frame)

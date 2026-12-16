@@ -454,6 +454,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         var value = show?.state.settings ?? ShowSettings()
         value.advanceToNextItem = settings.value.advanceToNextItem
         value.stageTextScale = Self.storedStageTextScale
+        value.stage = Self.storedStageDisplay
         value.clearFadeDuration = Self.storedClearFade
         return value
     }
