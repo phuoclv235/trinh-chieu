@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f13">
+<meta name="referrer" content="no-referrer">
+<title>Điều khiển từ xa</title>
+<link rel="stylesheet" href="/remote/app.css">
+<script src="/remote/app.js" defer></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-phone" viewBox="0 0 16 16"><rect x="4.25" y="1.75" width="7.5" height="12.5" rx="1.75"/><path d="M7 12h2"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 5.8-1"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="i-left" viewBox="0 0 16 16"><path d="m10 4-4 4 4 4"/></symbol>
+  <symbol id="i-right" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4"/></symbol>
+</svg>
+<header class="rm-head">
+  <div class="rm-head__name"><b id="rm-church">Điều khiển từ xa</b><span id="rm-service">Máy trình chiếu</span></div>
+  <span class="rm-conn" id="rm-conn" role="status"><i class="lamp is-idle" id="rm-lamp"></i><span id="rm-conn-text">Chưa ghép</span></span>
+  <span class="pill pill--neutral rm-role" id="rm-role" hidden></span>
+</header>
+
+<main class="rm-pair" id="rm-pair" hidden>
+  <span class="empty__icon"><svg class="i i--lg"><use href="#i-phone"/></svg></span>
+  <h1>Ghép điện thoại với Hệ thống</h1>
+  <p>Trên máy trình chiếu, mở Cài đặt › Điều khiển từ xa › Ghép thiết bị, rồi nhập mã 6 số đang hiện.</p>
+  <label class="rm-code" id="rm-code" aria-label="Mã ghép 6 số">
+    <input id="rm-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="Mã ghép 6 số">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </label>
+  <div class="rm-pair__err" id="rm-pair-err" role="alert"></div>
+  <label class="rm-pair__name">Tên thiết bị này<input class="input" id="rm-name" maxlength="40" autocomplete="off" aria-label="Tên thiết bị"></label>
+  <button class="btn btn--primary" id="rm-pair-go" disabled>Ghép</button>
+  <span class="rm-pair__hint">Chỉ dùng được trong Wi-Fi của ban kỹ thuật. Mã đổi sau 2 phút.</span>
+</main>
+
+<main class="rm-pair" id="rm-revoked" hidden>
+  <span class="empty__icon"><svg class="i i--lg"><use href="#i-unlock"/></svg></span>
+  <h1>Thiết bị này đã bị gỡ</h1>
+  <p>Người trực ở máy trình chiếu đã gỡ quyền điều khiển của điện thoại này. Muốn điều khiển lại thì xin một mã ghép mới.</p>
+  <button class="btn btn--primary" id="rm-repair">Nhập mã ghép mới</button>
+</main>
+
+<div class="rm-ctl" id="rm-ctl" hidden>
+  <div class="rm-banner is-late" id="rm-offline" role="alert" hidden><i class="lamp is-late"></i><span><b>Mất kết nối với máy trình chiếu</b>Đang nối lại. Nút tạm mờ, lệnh bấm lúc này không được gửi dồn.</span></div>
+  <div class="rm-banner" id="rm-locked" role="status" hidden><svg class="i"><use href="#i-lock"/></svg><span><b>Máy trình chiếu đang Khoá</b>Vẫn sang trang được. Đổi mục, bấm nhanh và xoá lớp tạm bị chặn tới khi người trực mở Khoá.</span></div>
+  <div class="rm-toast" id="rm-toast" role="status" hidden></div>
+  <main class="rm-main">
+    <section class="rm-now" aria-label="Đang lên màn">
+      <div class="rm-now__top"><i class="lamp is-on"></i><span>Đang lên màn</span><span class="num" id="rm-num"></span></div>
+      <div class="rm-now__title" id="rm-title"></div>
+      <div class="rm-slide"><span class="rm-slide__label" id="rm-label"></span><span class="rm-slide__text" id="rm-text"></span></div>
+      <div class="rm-next" id="rm-next-row"><b>Kế</b><span id="rm-next"></span></div>
+    </section>
+    <div class="rm-side">
+      <nav class="rm-tabs" role="tablist" aria-label="Điều khiển" id="rm-tabs">
+        <button role="tab" data-tab="slides" class="is-selected" aria-selected="true">Trang</button>
+        <button role="tab" data-tab="plan" aria-selected="false">Chương trình</button>
+        <button role="tab" data-tab="quick" aria-selected="false">Bấm nhanh</button>
+        <button role="tab" data-tab="layers" aria-selected="false">Lớp</button>
+      </nav>
+      <section class="rm-pane" id="rm-pane"></section>
+    </div>
+    <div class="rm-pad">
+      <button class="rm-back" id="rm-back" aria-label="Trang trước"><svg class="i"><use href="#i-left"/></svg>Trước</button>
+      <button class="rm-go" id="rm-go" aria-label="Trang kế">Trang kế<svg class="i"><use href="#i-right"/></svg></button>
+    </div>
+  </main>
+</div>
+<noscript><p class="rm-note">Trang điều khiển cần JavaScript.</p></noscript>
+</body>
+</html>

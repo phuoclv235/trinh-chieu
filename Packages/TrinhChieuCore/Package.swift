@@ -118,8 +118,14 @@ let package = Package(
         // Trang phụ đề (TP.7) và remote web dùng chung. Target lá, chỉ Foundation.
         .target(name: "LocalWeb", swiftSettings: commonSettings),
         .testTarget(name: "LocalWebTests", dependencies: ["LocalWeb"], swiftSettings: commonSettings),
-        // Remote web, phần không đụng mạng (giai đoạn 5, X2): ghép thiết bị, quyền, lọc máy gọi, chống bấm đúp.
-        .target(name: "ControlWeb", dependencies: ["CoreModel", "LocalWeb"], swiftSettings: commonSettings),
+        // Remote web, phần không đụng mạng (giai đoạn 5, X2): ghép thiết bị, quyền, lọc máy gọi, chống bấm đúp; trang ở
+        // `Resources/remote` (X4).
+        .target(
+            name: "ControlWeb",
+            dependencies: ["CoreModel", "LocalWeb"],
+            resources: [.copy("Resources/remote")],
+            swiftSettings: commonSettings
+        ),
         .testTarget(
             name: "ControlWebTests", dependencies: ["ControlWeb", "CoreModel"], exclude: ["Fixtures"],
             swiftSettings: commonSettings

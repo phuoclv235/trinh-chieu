@@ -6,7 +6,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Lõi remote web (giai đoạn 5, X2): ghép thiết bị bằng mã 6 số, mã thiết bị, quyền "Chỉ sang trang" và "Điều khiển đầy đủ", giữ trong mạng nội bộ (địa chỉ, `Host`, `Origin`), chống bấm đúp theo `seq`, giới hạn tốc độ, dựng trạng thái đẩy về theo quyền, bảng đường `/remote/…`. Giao thức: `docs/giao-thuc-remote-web.md`. Kế hoạch: `plans/giai-doan-5/remote-web-va-phim-gan.md`.
+Lõi remote web (giai đoạn 5, X2): ghép thiết bị bằng mã 6 số, mã thiết bị, quyền "Chỉ sang trang" và "Điều khiển đầy đủ", giữ trong mạng nội bộ (địa chỉ, `Host`, `Origin`), chống bấm đúp theo `seq`, giới hạn tốc độ, dựng trạng thái đẩy về theo quyền, bảng đường `/remote/…`, trang remote ở `Resources/remote` (X4, chuyển từ `design/remote-web.html`). Giao thức: `docs/giao-thuc-remote-web.md`. Kế hoạch: `plans/giai-doan-5/remote-web-va-phim-gan.md`.
 
 Remote chỉ gửi `ControlAction` đã qua `RemoteRole.allows` (danh sách cho phép `ControlAction.isRemoteSafe`); ứng dụng chạy nó cùng đường với phím bấm nên Khoá, Đóng băng, Tập dượt áp y như bấm tay. Mã thiết bị là bí mật: không ghi nhật ký, ứng dụng lưu trong Keychain.
 

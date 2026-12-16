@@ -16,6 +16,13 @@ public enum RemoteResponse: Sendable, Hashable {
         }
     }
 
+    public var headers: [String: String] {
+        switch self {
+        case .full(_, let headers, _): headers
+        case .eventStream(let headers, _): headers
+        }
+    }
+
     public var body: Data {
         if case .full(_, _, let body) = self {
             return body
@@ -40,7 +47,7 @@ public struct RemotePeer: Sendable, Hashable {
     }
 }
 
-/// Ba tệp của trang remote (X4 đưa vào `Resources/remote`). Thiếu thì trang trả `503`.
+/// Ba tệp của trang remote (`Resources/remote`, X4). Thiếu thì trang trả `503`.
 public struct RemoteAssets: Sendable, Hashable {
     public var index: Data?
     public var script: Data?
@@ -53,6 +60,20 @@ public struct RemoteAssets: Sendable, Hashable {
     }
 
     public static let missing = RemoteAssets(index: nil, script: nil, style: nil)
+
+    /// Đọc từ `Resources/remote` (X4). Thiếu tệp thì đường tương ứng trả 503, không làm sập máy chủ.
+    public static let bundled: RemoteAssets = {
+        func load(_ name: String, _ ext: String) -> Data? {
+            let url =
+                Bundle.module.url(forResource: name, withExtension: ext, subdirectory: "remote")
+                ?? Bundle.module.url(forResource: name, withExtension: ext)
+            guard let url else {
+                return nil
+            }
+            return try? Data(contentsOf: url)
+        }
+        return RemoteAssets(index: load("index", "html"), script: load("app", "js"), style: load("app", "css"))
+    }()
 }
 
 /// Bảng đường của remote web (giai đoạn 5, mục 2.2), phần không đụng mạng. Hợp đồng: `docs/giao-thuc-remote-web.md`.
@@ -76,7 +97,7 @@ public actor ControlWebRouter {
     private var inFlight = 0
 
     public init(
-        registry: PairingRegistry, hub: RemoteHub, assets: RemoteAssets = .missing,
+        registry: PairingRegistry, hub: RemoteHub, assets: RemoteAssets = .bundled,
         now: @escaping @Sendable () -> Date = { Date() }, perform: @escaping Performer
     ) {
         self.registry = registry

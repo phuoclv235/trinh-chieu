@@ -162,7 +162,10 @@ func send(_ method: String, _ path: String, body: String = "", device: Int? = ni
         tokens.append(token)
         deviceIDs.append(id)
     }
-    let shown = String(decoding: response.body, as: UTF8.self)
+    let isJSON = response.headers["Content-Type"]?.hasPrefix("application/json") ?? false
+    // Trang và tài nguyên chỉ in loại, để tệp mẫu không đổi mỗi lần sửa trang.
+    let type = response.headers["Content-Type"] ?? ""
+    let shown = isJSON ? String(decoding: response.body, as: UTF8.self) : (type.isEmpty ? "" : "<\(type)>")
     print("> \(method) \(masked(path)) \(response.status) \(masked(shown))")
     return response
 }

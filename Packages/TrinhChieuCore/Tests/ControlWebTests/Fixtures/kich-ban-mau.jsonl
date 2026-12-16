@@ -18,5 +18,7 @@
 {"op":"state","itemTitle":"Thánh ca 1","slideIndex":1,"slideCount":3,"slideText":"Câu 2","nextText":"Câu 3","locked":true}
 {"op":"raw","method":"GET","path":"/remote/state","device":0}
 {"op":"raw","method":"GET","path":"/remote/","device":0}
+{"op":"raw","method":"GET","path":"/remote/app.js"}
+{"op":"raw","method":"DELETE","path":"/remote/do","device":0}
 {"op":"revoke","device":0}
 {"op":"do","device":0,"seq":3,"action":{"type":"next"}}
