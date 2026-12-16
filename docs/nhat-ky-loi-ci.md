@@ -6,7 +6,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 
 ## 1. Quy tắc bắt buộc
 
-1. **Trước khi đẩy:** đọc mục 3 "Mười điều kiểm trước khi đẩy". Mã viết trong container đám mây không chạy được `swift` (xem CI-00), nên đây là hàng rào duy nhất trước CI.
+1. **Trước khi đẩy:** chạy `scripts/check.sh --quick` (container đám mây có Swift từ 16/12, khoảng 5 phút; chỉ sửa định dạng thì `swift format lint --strict <tệp>` vài giây) và soát mục 3 "Mười điều kiểm trước khi đẩy" cho phần Linux không kiểm được (mã App, CI macOS). Không có `swift` (phiên cũ, cài lỗi) thì mục 3 là hàng rào duy nhất.
 2. **Khi CI đỏ:** chạy `scripts/tra-loi-ci.sh <số PR | mã run | tệp log>`. Kịch bản lấy log các job lỗi, rút ra bước lỗi, test hỏng, dòng `error:`, rồi so với cột "Dấu hiệu" của từng mục dưới đây và in mã mục khớp (CI-xx). Làm theo "Cách sửa" của mục đó.
 3. **Lỗi chưa có trong nhật ký** (kịch bản báo "LỖI MỚI") hoặc cách sửa trong nhật ký không đủ: sửa xong thì **thêm hoặc bổ sung mục trong cùng PR sửa lỗi**, theo mẫu ở mục 5. Lỗi đã có: chỉ cần tăng cột "Lần gặp" và ngày gần nhất khi PR đó vốn đã đụng tệp này; không bắt buộc sửa riêng.
 4. Mô tả PR có dòng "Lỗi CI đã gặp" (mẫu PR): ghi mã CI-xx đã gặp hoặc "Không".
@@ -47,13 +47,13 @@ Bài học lớn nhất: **khoảng một phần ba số job đỏ là lỗi đ�
 
 Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi-ci.sh` dò trong log. Giữ đúng định dạng dòng `- **Dấu hiệu:**` để kịch bản đọc được.
 
-### CI-00. Container đám mây không có Swift (nguyên nhân gốc)
+### CI-00. Container đám mây không có Swift (nguyên nhân gốc, đã xử lý 16/12)
 
 - **Dấu hiệu:** `swift: command not found`
-- **Lần gặp:** mọi thread Linux từ 26/11.
-- **Nguyên nhân:** container đám mây không cài Swift; `download.swift.org` không nằm trong danh sách mạng cho phép, Docker Hub giới hạn lượt tải ẩn danh. Thread không chạy được `scripts/check.sh --quick` trước khi đẩy, nên CI là lần biên dịch đầu tiên.
-- **Cách sửa hiện tại:** theo mục 3; khi cần chắc chắn thì nhờ thread Mac chạy `scripts/check.sh --quick` qua Remote Control trước khi đẩy.
-- **Phòng lâu dài:** đề xuất ở `docs/de-xuat.md` (cho phép `download.swift.org` trong cài đặt môi trường và cài Swift 6.1 ở kịch bản khởi tạo).
+- **Lần gặp:** mọi thread Linux từ 26/11 đến 15/12.
+- **Nguyên nhân:** container đám mây không cài Swift; `download.swift.org` không nằm trong danh sách mạng cho phép, Docker Hub giới hạn lượt tải ẩn danh (429), bản sao ECR báo "Data limit exceeded". Thread không chạy được `scripts/check.sh --quick` trước khi đẩy, nên CI là lần biên dịch đầu tiên.
+- **Cách sửa (Phuoc chọn A 2026-12-16):** môi trường cho phép `download.swift.org`; kịch bản khởi tạo cài Swift 6.1.3 vào `/opt/swift` (khoảng 30 giây) và nối `swift` vào `/usr/local/bin`. Đã chạy thử: `scripts/check.sh --quick` đủ bước trong 5 phút trên container 4 nhân.
+- **Gặp lại:** phiên mở trước 16/12 hoặc cài lỗi (kịch bản chỉ ghi cảnh báo, không chặn phiên). Cài tay bằng đúng các lệnh trong kịch bản khởi tạo (cài đặt môi trường đám mây của dự án), hoặc theo mục 3.
 
 ### CI-01. Định dạng swift format lint
 
