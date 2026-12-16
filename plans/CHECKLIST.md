@@ -386,7 +386,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [ ] TL.0 Bản thử đường xuất (`dmx-probe`, dây USB-DMX). [Đặc tả](den/TL.0-ban-thu-duong-xuat.md). Linux 1,5 ngày; thử tay cần dây USB-DMX. *Chờ Phuoc chọn loại dây*
 - [ ] TL.1 Lõi mô hình đèn (gọn). [Đặc tả](den/TL.1-loi-mo-hinh-den.md) và README mục 0. Linux 2 ngày
 - [ ] TL.2 Máy đèn và đường gửi. [Đặc tả](den/TL.2-may-den-va-ma-hoa.md). Linux 3,5 ngày
-- [ ] TL.3 Lõi Cảnh đèn theo nhóm, Tắt đèn, cần tổng, sổ trạng thái. Linux 2,5 ngày. *Chờ đặc tả*
+- [ ] TL.3 Lõi Cảnh đèn theo nhóm, Tắt đèn, cần tổng, sổ trạng thái. [Đặc tả](den/TL.3-loi-canh-den-theo-nhom.md) (Fable 5.2, 2026-12-16): cảnh đặt độ sáng và màu hoặc Sắc trắng theo Nhóm đèn, sửa riêng từng đèn; một Cảnh đèn nền mờ chéo, Cảnh đèn chồng nhả được; Tắt đèn mờ 1 giây; `LightingController`, `LightingStore`, sổ `Journal/lighting.json` (dưới 12 giờ thì tự khôi phục); gom nhóm tự động và năm cảnh khởi đầu. Linux 2,5 ngày, hai PR. *Chờ PR #293 (TL.1, TL.2 PR 1) merge rồi code*
 - [ ] TL.4m Mẫu giao diện gọn (Cài đặt › Đèn, trình soạn Cảnh đèn, ô Đèn ở Trực tiếp). 1,5 ngày. *Chờ đặc tả; Phuoc duyệt mẫu trước khi code*
 - [ ] TL.5 Nối vào ứng dụng (Mac, 3 ngày); TL.8 Tích hợp trang, mục, Thao tác nhanh (3,5 ngày). Mốc dùng được là hết TL.8
 - Hoãn: TL.6, TL.7, TL.9 đến TL.11, TL.13 đến TL.16; TL.12 chỉ khi chọn dây rẻ

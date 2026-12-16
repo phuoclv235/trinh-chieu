@@ -24,7 +24,7 @@ Hệ quả:
 | TL.0 | Bản thử đường xuất, như đặc tả, thêm ENTTEC Open DMX nếu Phuoc chọn (2) | Linux, thử tay Mac | 1,5 |
 | TL.1 | Lõi mô hình như đặc tả, bỏ `ProfileBuilder` đoán tên kênh và đèn nhiều đầu chưa cần (giữ trường `head` trong định dạng) | Linux | 2 |
 | TL.2 | Máy đèn như đặc tả (một đường DMX là đủ nhưng không cấm nhiều đường) | Linux | 3,5 |
-| TL.3 | Lõi Cảnh đèn: mỗi cảnh đặt **độ sáng và màu cho từng Nhóm đèn** (sửa riêng một đèn khi cần), thời gian mờ; chạy, nhả, Tắt đèn, cần tổng; sổ trạng thái đèn. Bỏ Chuỗi đèn, Mẫu đèn | Linux | 2,5 |
+| [TL.3](TL.3-loi-canh-den-theo-nhom.md) | Lõi Cảnh đèn: mỗi cảnh đặt **độ sáng và màu cho từng Nhóm đèn** (sửa riêng một đèn khi cần), thời gian mờ; chạy, nhả, Tắt đèn, cần tổng; sổ trạng thái đèn. Bỏ Chuỗi đèn, Mẫu đèn | Linux | 2,5 |
 | TL.4m | Mẫu giao diện gọn: Cài đặt › Đèn (dây USB, Giàn đèn dạng bảng, hai nhóm "RGB" và "Hai màu"), trình soạn Cảnh đèn (một hàng mỗi nhóm: thanh độ sáng, chọn màu), ô Đèn ở Trực tiếp. Phuoc duyệt | Linux | 1,5 |
 | TL.5 | Nối vào ứng dụng: dây USB, tự nhận lại khi cắm, quyền, Giàn đèn và Cảnh đèn trong Cài đặt | Mac | 3 |
 | TL.8 | Tích hợp: Cảnh đèn khi vào mục, hành động theo trang, Thao tác nhanh, ô Đèn ở Trực tiếp, Kiểm tra trước buổi nhóm | lõi Linux 1,5, Mac 2 | 3,5 |
