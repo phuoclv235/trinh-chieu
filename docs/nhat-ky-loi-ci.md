@@ -22,7 +22,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
-| Build và test App (macOS) | 27 | CI-10, CI-11, CI-12, CI-23 |
+| Build và test App (macOS) | 27 | CI-10, CI-11, CI-12, CI-23, CI-24 |
 | Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22 |
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
 | Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09 |
@@ -204,6 +204,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Lần gặp:** khoảng 12, phần lớn ở App (chỉ CI macOS mới thấy).
 - **Nguyên nhân:** sửa API ở gói lõi, chỗ gọi trong `App/`, `Extensions/`, `Tests/` không được biên dịch trên Linux.
 - **Cách sửa và phòng:** trước khi đẩy, `grep -rn "<tên hàm hoặc kiểu>" App Extensions Packages` và sửa mọi chỗ gọi; thêm case enum thì tìm mọi `switch` trên kiểu đó.
+
+### CI-24. Tệp không phải mã trong thư mục nguồn bị chép trùng vào gói ứng dụng
+
+- **Dấu hiệu:** `error: Multiple commands produce '.*\.app/Contents/Resources/`
+- **Lần gặp:** 1 (2026-12-16; PR 259, `CLAUDE.md` của bản đồ mã trong mọi thư mục con của `App/TrinhChieu`).
+- **Nguyên nhân:** XcodeGen coi mọi tệp lạ trong `sources` là tài nguyên và chép vào `Contents/Resources` theo tên tệp; nhiều tệp cùng tên ở các thư mục con thì trùng đích.
+- **Cách sửa:** thêm mẫu loại trừ vào `excludes` của target trong `App/project.yml` (ví dụ `"**/CLAUDE.md"`).
+- **Phòng:** thêm tệp tài liệu hay tệp cùng tên vào thư mục mã của ứng dụng thì sửa `excludes` trong cùng PR.
 
 ## 5. Mẫu thêm mục mới
 
