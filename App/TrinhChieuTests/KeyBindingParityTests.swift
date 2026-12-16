@@ -1,0 +1,114 @@
+import AppKit
+import CoreModel
+import Foundation
+import Testing
+
+@testable import TrinhChieu
+
+/// Giai đoạn 5 K2: phím đọc từ bảng phím phải chạy y như bảng viết cứng trước K2.
+@Suite("Phím tắt gán được: bảng mặc định khớp phím cũ (K2)")
+@MainActor
+struct KeyBindingParityTests {
+    /// Bản sao `LiveKeyMap.key` trước K2 (T1.25, TD.3 PR 2, T1.24), giữ để so.
+    static func legacyKey(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> LiveKey? {
+        typealias K = LiveKeyMap
+        let relevant = modifiers.intersection([.command, .option, .control, .shift])
+        if relevant == .command, keyCode == K.z { return .undo }
+        if relevant == [.command, .shift], keyCode == K.z { return .redo }
+        if relevant == [.command, .option], keyCode == K.m { return .toggleMediaPanel }
+        if relevant == [.control, .option], let index = K.digits.firstIndex(of: keyCode) { return .look(index) }
+        if relevant == .control, let index = K.digits.firstIndex(of: keyCode) { return .quickSlot(index) }
+        if relevant == .option {
+            switch keyCode {
+            case K.s: return .toggleStageBoard
+            case K.l: return .stageLock
+            case K.leftArrow: return .stagePage(-1)
+            case K.rightArrow: return .stagePage(1)
+            default:
+                if let index = K.digits.firstIndex(of: keyCode) { return .stagePreset(index) }
+            }
+        }
+        if relevant == .shift {
+            switch keyCode {
+            case K.j: return .nudgeTransport(-30)
+            case K.l: return .nudgeTransport(30)
+            case K.f2: return .unpinBackground
+            case K.f3: return .cutLayer(.slide)
+            case K.f4: return .cutLayer(.zoom)
+            case K.f5: return .cutLayer(.clip)
+            case K.f6: return .cutLayer(.overlay)
+            case K.f7: return .cutAudio
+            default: break
+            }
+        }
+        if relevant == .option, keyCode == K.space { return .toggleAudioPause }
+        guard relevant.isEmpty else { return nil }
+        switch keyCode {
+        case K.rightArrow, K.space, K.downArrow, K.pageDown: return .next
+        case K.leftArrow, K.upArrow, K.pageUp: return .previous
+        case K.home: return .first
+        case K.f1: return .clearAll
+        case K.f2: return .clearBackground
+        case K.f3: return .clearText
+        case K.f4: return .toggleZoomSource
+        case K.f5: return .clearClip
+        case K.f6: return .clearOverlay
+        case K.f7: return .clearAudio
+        case K.backspace, K.forwardDelete: return .delete
+        case K.j: return .nudgeTransport(-10)
+        case K.k: return .toggleTransportPause
+        case K.l: return .nudgeTransport(10)
+        case K.slash: return .focusLibrarySearch
+        default:
+            if let index = K.digits.prefix(4).firstIndex(of: keyCode) { return .stageLayout(index) }
+            return nil
+        }
+    }
+
+    @Test("Mọi mã phím 0 đến 127 với mọi tổ hợp ⌘ ⌥ ⌃ ⇧ (và fn): bảng mặc định cho đúng phím cũ")
+    func parity() {
+        let flags: [NSEvent.ModifierFlags] = [.command, .option, .control, .shift]
+        var mismatches: [String] = []
+        for keyCode in UInt16(0)..<128 {
+            for mask in 0..<16 {
+                var modifiers: NSEvent.ModifierFlags = []
+                for (bit, flag) in flags.enumerated() where mask & (1 << bit) != 0 {
+                    modifiers.insert(flag)
+                }
+                for extra in [NSEvent.ModifierFlags(), .function] {
+                    let all = modifiers.union(extra)
+                    let old = Self.legacyKey(keyCode: keyCode, modifiers: all)
+                    let new = LiveKeyMap.key(keyCode: keyCode, modifiers: all)
+                    if old != new {
+                        mismatches.append(
+                            "\(keyCode) \(mask): cũ \(String(describing: old)), mới \(String(describing: new))")
+                    }
+                }
+            }
+        }
+        #expect(mismatches.isEmpty, "\(mismatches.prefix(10))")
+    }
+
+    @Test("Bảng đã đổi: gán F8 cho Xoá tất cả thì F8 chạy, F1 bỏ gán thì không còn")
+    func customBindings() {
+        var set = KeyBindingSet()
+        set.assign(.key(KeyCode.f8, [], .clearAll))
+        set.unassign(.key(KeyCode.f1, [], .clearAll))
+        let bindings = set.effective()
+        #expect(LiveKeyMap.key(keyCode: KeyCode.f8, modifiers: [], bindings: bindings) == .clearAll)
+        #expect(LiveKeyMap.key(keyCode: KeyCode.f1, modifiers: [], bindings: bindings) == nil)
+        // Phím thuần giao diện không đổi theo bảng.
+        #expect(LiveKeyMap.key(keyCode: KeyCode.z, modifiers: .command, bindings: []) == .undo)
+    }
+
+    @Test("keyBindings hỏng trong cài đặt: Hệ thống mở với phím mặc định, các trường khác giữ nguyên")
+    func corruptSettings() throws {
+        let json = #"{"advanceToNextItem": false, "keyBindings": {"added": 42, "removed": "rác"}}"#
+        let settings = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
+        #expect(settings.advanceToNextItem == false)
+        #expect(settings.effectiveKeyBindings == KeyBindingDefaults.table)
+        let garbage = #"{"keyBindings": "không phải bảng phím"}"#
+        let fallback = try JSONDecoder().decode(AppSettings.self, from: Data(garbage.utf8))
+        #expect(fallback.keyBindings == nil)
+    }
+}
