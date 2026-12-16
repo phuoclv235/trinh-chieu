@@ -139,6 +139,11 @@
     "layers" : [
       {
         "contentID" : "AB97EC9D-867B-866B-B3FE-A785E8609E9A",
+        "effects" : {
+          "blurRadius" : 28,
+          "cornerRadius" : 0,
+          "opacity" : 0.55
+        },
         "items" : [
           {
             "frame" : [
