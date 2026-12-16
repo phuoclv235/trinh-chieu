@@ -4,6 +4,13 @@ import Foundation
 /// Nguồn của một lớp: thứ cần dựng, kèm mã nội dung để quyết định chuyển cảnh.
 protocol LayerSource: Equatable {
     var contentID: UUID { get }
+    /// Cùng nội dung nhưng đổi cách hiện (bật, tắt làm mờ của phông Zoom): thời lượng hoà tan từ `previous` sang
+    /// nguồn này; 0 là thay tại chỗ như trước.
+    func inPlaceFade(from previous: Self) -> Double
+}
+
+extension LayerSource {
+    func inPlaceFade(from previous: Self) -> Double { 0 }
 }
 
 /// Trạng thái hiển thị của một `LayerKind`: một lớp đang hiện và (khi đang chuyển cảnh) một lớp đang tới.
@@ -70,7 +77,13 @@ struct LayerSlot<Source: LayerSource, Content> {
             next = .empty
         }
 
-        if let currentID = current.source?.contentID, currentID == source?.contentID {
+        if let currentSource = current.source, let source, currentSource.contentID == source.contentID {
+            let fade = source.inPlaceFade(from: currentSource)
+            if fade > 0, fade.isFinite {
+                // Cùng nội dung, đổi cách hiện (phông Zoom): hoà tan ngắn từ hình đang hiện sang hình mới.
+                transition = Transition(from: current, to: next, start: time, duration: fade)
+                return
+            }
             // Cùng nội dung, chỉ dựng lại: thay tại chỗ, không chuyển cảnh.
             if transition != nil {
                 transition?.to = next

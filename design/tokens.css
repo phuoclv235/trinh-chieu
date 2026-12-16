@@ -56,6 +56,9 @@
   --danger: #f47272;
   --danger-fill: #c93a3a;
   --on-danger: #ffffff;
+  /* Đang ghi hình (TG.1): đỏ ghi, chỉ cho chấm ghi và viền nút Ghi; không dùng cho nút xoá */
+  --rec: #ff5a52;
+  --rec-soft: rgb(255 90 82 / 0.12);
   --ok: #6fcf86;             /* đúng giờ, khung hình đều */
   --ok-glow: rgb(111 207 134 / 0.35);
 

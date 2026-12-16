@@ -137,6 +137,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let composeAssistant = ComposeAssistantModel()
     /// Remote web (giai đoạn 5, X3, X5): mặc định tắt; bật ở Cài đặt > Từ xa.
     let remoteWeb = RemoteBridge()
+    /// Việc menu chuột phải "Gán phím tắt…" nhờ thẻ Cài đặt > Phím tắt mở sẵn ô ghi phím (giai đoạn 5, K3b). Thẻ
+    /// xoá sau khi nhận.
+    var shortcutRequest: ControlAction?
     /// Bảng lệnh (`⌘K`) đang mở.
     var isCommandPalettePresented = false
     /// Lúc bấm `⌘K` (hoặc bấm ô tìm), để đo thời gian mở Bảng lệnh (tiêu chí 4 của T1.10).
@@ -460,12 +463,19 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         value.stage = Self.storedStageDisplay
         value.clearFadeDuration = Self.storedClearFade
         value.zoomLookID = settings.value.zoomLookID
+        value.zoomBackdrop = settings.value.zoomBackdrop
         return value
     }
 
     /// Cảnh Màn LED khi bật Zoom; `nil` là bật Zoom không đổi Cảnh. Có hiệu lực từ lần bật Zoom kế tiếp.
     func setZoomLook(_ lookID: UUID?) {
         settings.value.zoomLookID = lookID
+        show?.updateSettings(showSettings)
+    }
+
+    /// Bật, tắt phông Zoom (mờ, tối Nền và Trang chiếu dưới khung Zoom). Có hiệu lực ngay.
+    func setZoomBackdrop(_ isOn: Bool) {
+        settings.value.zoomBackdrop = isOn
         show?.updateSettings(showSettings)
     }
 
