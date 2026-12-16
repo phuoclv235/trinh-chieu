@@ -1,4 +1,5 @@
 import Foundation
+import Lighting
 import LightingIO
 
 // Thử tay đường xuất DMX (TL.0, `plans/den/TL.0-ban-thu-duong-xuat.md`). Dừng bằng Ctrl-C; không bao giờ gửi khung 0 khi
@@ -15,6 +16,11 @@ let usage = """
       chase --via … --universe N --from A --to B --step ms  từng kênh sáng lần lượt
       listen --via sacn|artnet [--universe N] [--seconds S] in nguồn đang gửi vào
       jitter --via … --universe N --seconds S              đo độ lệch nhịp 40 khung/giây
+      fade --via … --universe N [--to <ip>|--port <đường dẫn>] --fixture-profile <loại> [--mode M]
+           --address A --color r,g,b [--seconds S] [--hold giây]
+                                                     mờ một đèn lên màu qua máy đèn và vòng gửi thật
+           <loại>: dimmer, hai-mau, rgb, rgbw, rgba, rgbaw, rgbawuv, spot8, spot16, wash16, bar8
+           --mode: số thứ tự chế độ, từ 1 (mặc định chế độ cuối, thường đủ kênh nhất)
     """
 
 /// Đọc tuỳ chọn dạng `--tên giá trị`.
@@ -137,6 +143,86 @@ func channels(_ text: String?) -> ClosedRange<Int> {
     return low...high
 }
 
+/// Loại đèn dựng sẵn theo tên gọn cho `fade`.
+let probeProfiles: [String: UUID] = [
+    "dimmer": BuiltInProfiles.dimmer, "hai-mau": BuiltInProfiles.warmCoolWhite, "rgb": BuiltInProfiles.rgb,
+    "rgbw": BuiltInProfiles.rgbw, "rgba": BuiltInProfiles.rgba, "rgbaw": BuiltInProfiles.rgbaw,
+    "rgbawuv": BuiltInProfiles.rgbawuv, "spot8": BuiltInProfiles.spot8, "spot16": BuiltInProfiles.spot16,
+    "wash16": BuiltInProfiles.wash16, "bar8": BuiltInProfiles.bar8,
+]
+
+/// `fade`: dựng giàn một đèn, một nguồn mờ vào, chạy qua ``LightingRunner`` thật (TL.2 mục 3).
+func runFade(_ options: Options) {
+    let universe = options.int("universe", 1)
+    guard let profileID = probeProfiles[options.string("fixture-profile") ?? "rgb"],
+        let profile = BuiltInProfiles.byID[profileID]
+    else { fail("--fixture-profile phải là một trong: \(probeProfiles.keys.sorted().joined(separator: ", "))") }
+    let modeIndex = min(max(options.int("mode", profile.modes.count), 1), profile.modes.count) - 1
+    let mode = profile.modes[modeIndex]
+    let address = min(max(options.int("address", 1), 1), 512)
+    let parts = (options.string("color") ?? "255,255,255").split(separator: ",").compactMap { Double($0) }
+    let color = LightColor(
+        red: (parts.first ?? 255) / 255, green: (parts.dropFirst().first ?? 255) / 255,
+        blue: (parts.dropFirst(2).first ?? 255) / 255)
+    let destination: OutputDestination
+    let host = options.string("to")
+    switch options.string("via") ?? "sacn" {
+    case "sacn": destination = .sacn(universe: universe, unicastHost: host, priority: 100)
+    case "artnet": destination = .artNet(host: host ?? "255.255.255.255", portAddress: universe)
+    case "enttec": destination = .enttecPro(serial: options.string("port") ?? "", port: 1)
+    default: fail("--via phải là sacn, artnet hoặc enttec")
+    }
+    let fixtureID = UUID()
+    let rig = LightRig(
+        name: "dmx-probe",
+        fixtures: [
+            Fixture(
+                id: fixtureID, number: 1, name: profile.name, profileID: profileID, modeID: mode.id,
+                address: DMXAddress(universe: universe, channel: address))
+        ], routes: [OutputRoute(universe: universe, destination: destination)])
+    let cid = Array(UUID().uuidString.utf8.prefix(16))
+    let runner = LightingRunner { route in
+        switch route.destination {
+        case .sacn(_, let unicastHost, let priority):
+            SACNTransport(
+                universe: route.universe, unicastHost: unicastHost, priority: priority, cid: cid,
+                sourceName: "dmx-probe", interface: options.string("interface"))
+        case .artNet(let host, let portAddress):
+            ArtNetTransport(host: host, portAddress: portAddress, interface: options.string("interface"))
+        case .enttecPro(let serial, _):
+            EnttecProTransport(serial: serial) { path in
+                path.isEmpty ? SerialPort.candidatePorts().first : path
+            }
+        }
+    }
+    let seconds = max(options.double("seconds", 3), 0)
+    let source = ActiveSource(
+        activatedAt: runner.now(),
+        values: [
+            AttributeKey(fixtureID: fixtureID, attribute: .dimmer): .level(1),
+            AttributeKey(fixtureID: fixtureID, attribute: .color): .color(color),
+        ], fadeIn: seconds)
+    runner.submit(
+        LightingSnapshot(revision: 1, rig: rig, profiles: [profileID: profile], sources: [source]))
+    runner.start()
+    print(
+        "Mờ \(profile.name) (\(mode.name)) ở \(DMXAddress(universe: universe, channel: address)) lên màu "
+            + "\(parts.map { String(Int($0)) }.joined(separator: ",")) trong \(seconds) giây. Ctrl-C để dừng (giữ khung)."
+    )
+    let hold = options.string("hold").flatMap(Double.init)
+    let started = monotonicSeconds()
+    var lastHealth = ""
+    while hold.map({ monotonicSeconds() - started < seconds + $0 }) ?? true {
+        Thread.sleep(forTimeInterval: 0.5)
+        let health = runner.healthSummary().values.map { "\($0)" }.joined(separator: ", ")
+        if health != lastHealth {
+            print("Đường gửi: \(health)")
+            lastHealth = health
+        }
+    }
+    runner.stop(mode: .hold)
+}
+
 let arguments = CommandLine.arguments.dropFirst()
 let options = Options(arguments.dropFirst())
 switch arguments.first {
@@ -227,6 +313,8 @@ case "jitter":
         String(
             format: "Độ lệch nhịp (ms): p50 %.2f, p99 %.2f, lớn nhất %.2f, %d khung", percentile(0.5), percentile(0.99),
             (lateness.last ?? 0) * 1_000, lateness.count))
+case "fade":
+    runFade(options)
 default:
     print(usage)
 }

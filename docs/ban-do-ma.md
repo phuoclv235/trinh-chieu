@@ -12,7 +12,8 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | --- | --- | --- |
 | App đứng, quay cầu vồng, "Không phản hồi" | `treo-*.txt` và `incidents.jsonl` (mục 4) trước, rồi `App/TrinhChieu/Diagnostics/HangSampler.swift`, `App/TrinhChieu/Diagnostics/AppDiagnostics.swift` | `diag` |
 | Đầu ra đen hoặc mất khung khi Hệ thống sập, khởi động lại (Màn chắn) | `Packages/TrinhChieuCore/Sources/CurtainKit/CurtainSlots.swift`, `Packages/TrinhChieuCore/Sources/CurtainKit/CurtainRelaunchPolicy.swift`, `Packages/TrinhChieuCore/Sources/CurtainKit/CurtainMessage.swift` | `output` |
-| Đèn không nhận tín hiệu, dây USB-DMX không thấy, báo quyền Mạng cục bộ | `Packages/TrinhChieuCore/Sources/LightingIO/Packets.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/SerialPort.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/UDPSocket.swift` | |
+| Đèn không nhận tín hiệu, dây USB-DMX không thấy, báo quyền Mạng cục bộ | `Packages/TrinhChieuCore/Sources/LightingIO/Packets.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/SerialPort.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/UDPSocket.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/Transports.swift` | |
+| Đèn giật, khựng nhịp, tắt phụt khi dừng, rút dây USB-DMX cắm lại không chạy tiếp | `Packages/TrinhChieuCore/Sources/LightingIO/LightingRunner.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/Transports.swift` | |
 | Đèn ra sai màu, sai độ sáng, mờ giật, nhả cảnh không về cảnh cũ | `Packages/TrinhChieuCore/Sources/Lighting/Engine/LightingEngine.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Engine/LightingSnapshot.swift` | |
 | Giàn đèn báo chồng địa chỉ, tràn kênh 512, tệp `lighting/` đọc mất đèn | `Packages/TrinhChieuCore/Sources/Lighting/Checks/RigValidator.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Codec/LightingCodec.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Codec/LenientDecoding.swift` | |
 | App sập, mở lại hỏi khôi phục | `Packages/TrinhChieuCore/Sources/LibraryStore/ShowJournal.swift`, `App/TrinhChieu/Status/RecoveryBanner.swift` | `diag`, `lib` |
@@ -94,7 +95,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Packages/TrinhChieuCore/Sources/SettingsTransfer/` | Xuất nhập cấu hình | `settings` |
 | `Packages/TrinhChieuCore/Sources/CurtainKit/` | Màn chắn: giữ khung cuối khi Hệ thống sập | `output` |
 | `Packages/TrinhChieuCore/Sources/Lighting/` | Điều khiển đèn: loại đèn, Giàn đèn, định dạng `lighting/` | `light` (từ TL.5) |
-| `Packages/TrinhChieuCore/Sources/LightingIO/` | Đường xuất DMX: gói sACN, Art-Net, ENTTEC Pro, UDP, cổng nối tiếp | `light` (từ TL.5) |
+| `Packages/TrinhChieuCore/Sources/LightingIO/` | Đường xuất DMX: gói sACN, Art-Net, ENTTEC Pro, UDP, cổng nối tiếp, đường gửi, vòng gửi 40 Hz | `light` (từ TL.5) |
 | `Packages/TrinhChieuCore/Sources/DMXProbe/` | Công cụ `dmx-probe` | |
 | `Packages/TrinhChieuCore/Sources/VietText/` | Chữ tiếng Việt | |
 | `Packages/TrinhChieuCore/Sources/CorruptCorpus/` | Tệp hỏng cho test | |
