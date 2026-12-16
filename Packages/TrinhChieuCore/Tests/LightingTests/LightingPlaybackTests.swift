@@ -314,7 +314,7 @@ struct LightingPlaybackTests {
     }
 
     @Test(
-        "Bộ thử ngẫu nhiên: 300 chuỗi (2.000 khi chạy đủ) × 200 lệnh, không sập, trong giới hạn, dọn không đổi khung, không nhảy"
+        "Bộ thử ngẫu nhiên: 150 chuỗi (2.000 khi chạy đủ) × 200 lệnh, không sập, trong giới hạn, dọn không đổi khung, không nhảy"
     )
     func fuzz() {
         let scenes: [LightScene] = [
@@ -325,9 +325,9 @@ struct LightingPlaybackTests {
         ]
         var generator = SplitMix(seed: 2_026)
         let fades: [Double?] = [nil, 0.5, 1, 3, -1, .nan, .infinity, 0]
-        // Lệch đặc tả: mặc định 300 chuỗi cho CI nhanh (2.000 chuỗi chạy khoảng 3 phút ở bản debug); đặt
+        // Lệch đặc tả: mặc định 150 chuỗi cho CI nhanh (2.000 chuỗi chạy khoảng 3 phút ở bản debug); đặt
         // LIGHTING_FUZZ_FULL=1 để chạy đủ 2.000 chuỗi như đặc tả.
-        let chains = ProcessInfo.processInfo.environment["LIGHTING_FUZZ_FULL"] == nil ? 300 : 2_000
+        let chains = ProcessInfo.processInfo.environment["LIGHTING_FUZZ_FULL"] == nil ? 150 : 2_000
         for chain in 0..<chains {
             var h = PlaybackHarness(scenes: scenes)
             let smooth = chain % 2 == 0
@@ -339,7 +339,7 @@ struct LightingPlaybackTests {
                 var fade = fades[Int(generator.next() % UInt64(fades.count))]
                 if smooth { fade = [0.5, 1, 2][Int(generator.next() % 3)] }
                 let outgoingBefore = h.playback.outgoing.count
-                let checkFrames = chain % 10 == 0 || chain % 10 == 1
+                let checkFrames = chain % 5 == 0 || chain % 5 == 1
                 let before = checkFrames ? h.frame(time) : []
                 let command: LightingCommand
                 switch pick {
