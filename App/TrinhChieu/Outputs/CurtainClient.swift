@@ -43,6 +43,8 @@ final class CurtainClient {
 
     /// Màn chắn tắt sẵn ở bản Debug (dừng trong Xcode không được tự mở lại), trừ khi đặt `TC_CURTAIN=1`.
     static var allowedInThisBuild: Bool {
+        // `TC_CURTAIN=0`: tắt cho lần đo hay lần thử cần app chết hẳn (kịch bản đo CPU, T1.16).
+        if ProcessInfo.processInfo.environment["TC_CURTAIN"] == "0" { return false }
         #if DEBUG
             return ProcessInfo.processInfo.environment["TC_CURTAIN"] == "1"
         #else

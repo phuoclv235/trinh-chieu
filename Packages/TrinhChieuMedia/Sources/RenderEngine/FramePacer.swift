@@ -1,3 +1,4 @@
+import Foundation
 import os
 
 /// Vẽ theo nhu cầu, dạng giữ ấm (T0.6, biện pháp B1 được giữ; `docs/ket-qua-ban-thu-metal.md`, lần chạy 7).
@@ -9,7 +10,8 @@ import os
 ///
 /// `tick` gọi trên luồng vẽ; `presented` gọi từ `presentedHandler` (luồng bất kỳ).
 final class FramePacer: @unchecked Sendable {
-    static let keepWarmEvery = 4
+    /// `TC_DIAG_NO_KEEPWARM=1` (đo CPU lúc đứng yên, T1.16 PR 1): không đưa lại khung nào khi đã đứng yên.
+    static let keepWarmEvery = ProcessInfo.processInfo.environment["TC_DIAG_NO_KEEPWARM"] == "1" ? Int.max : 4
 
     /// Một khung được vẽ ở nhịp này.
     struct Frame: Equatable {

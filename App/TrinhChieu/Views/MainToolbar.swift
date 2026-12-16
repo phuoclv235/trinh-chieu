@@ -146,7 +146,7 @@ struct ToolbarClock: View {
         Button {
             showsDetails.toggle()
         } label: {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+            TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
                 HStack(spacing: 8) {
                     Text(verbatim: LiveClock.timeText(context.date))
                         .font(.system(size: 13, weight: .semibold, design: .monospaced))

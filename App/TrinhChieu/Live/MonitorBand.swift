@@ -320,7 +320,7 @@ struct StageCell: View {
             Button {
                 environment.askCountdown()
             } label: {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
+                TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
                     Text(verbatim: countdownText(at: context.date))
                         .font(.system(size: 15, weight: .semibold, design: .monospaced))
                         .foregroundStyle(countdownTint(at: context.date))

@@ -68,7 +68,7 @@ struct TimersPanel: View {
             .padding(.horizontal, 14)
             .padding(.top, 12)
             .padding(.bottom, 6)
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+            TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
                 VStack(spacing: 2) {
                     ForEach(Array(TimerState.slots), id: \.self) { slot in
                         row(slot: slot, now: context.date)

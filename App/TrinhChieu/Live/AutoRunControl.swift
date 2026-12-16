@@ -72,7 +72,7 @@ struct AutoRunButton: View {
         Button {
             isShown.toggle()
         } label: {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+            TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
                 HStack(spacing: 5) {
                     Image(systemName: auto == nil ? "repeat" : (auto?.dueAt == nil ? "pause.circle" : "timer"))
                         .font(.system(size: 11, weight: .semibold))
@@ -106,7 +106,7 @@ struct AutoRunPanel: View {
                 .font(Typography.bodyStrong)
                 .foregroundStyle(Palette.text)
             if runs {
-                TimelineView(.periodic(from: .now, by: 0.5)) { context in
+                TimelineView(DiagnosticSwitches.periodic(by: 0.5)) { context in
                     statusView(auto, now: context.date)
                 }
                 Button {

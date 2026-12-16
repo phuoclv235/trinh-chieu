@@ -285,7 +285,8 @@ public final class RenderEngine {
         layer.backgroundColor = CGColor(gray: 0, alpha: 1)
         layer.contentsGravity = .resizeAspect
         layer.drawableSize = Self.previewSize.cgSize
-        if let mailbox = previewMailboxes[role],
+        // `TC_DIAG_NO_PREVIEW=1` (đo CPU lúc đứng yên, T1.16 PR 1): ô xem trước đen, không vòng vẽ.
+        if ProcessInfo.processInfo.environment["TC_DIAG_NO_PREVIEW"] != "1", let mailbox = previewMailboxes[role],
             let loop = try? RenderLoop(
                 label: "preview.\(role.rawValue)",
                 role: role,

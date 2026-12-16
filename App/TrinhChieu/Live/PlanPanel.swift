@@ -113,7 +113,7 @@ private struct PlanOverviewBar: View {
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 5)) { context in
+        TimelineView(DiagnosticSwitches.periodic(by: 5)) { context in
             let live = environment.livePlanItemID
             let liveStart = live.flatMap { environment.actualStart(of: $0) }
             let schedule = PlanSchedule(plan: plan)
@@ -672,7 +672,7 @@ private struct UpcomingBox: View {
 /// Vạch giờ hiện tại (`.now-line`).
 private struct NowLine: View {
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { context in
+        TimelineView(DiagnosticSwitches.periodic(by: 30)) { context in
             ZStack(alignment: .trailing) {
                 Rectangle().fill(Palette.late).frame(height: 1)
                 Text(verbatim: LiveClock.shortTime(context.date))
@@ -958,7 +958,7 @@ struct LiveItemClock: View {
     let startedAt: Date?
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
             let state = Self.text(
                 duration: duration, elapsed: context.date.timeIntervalSince(startedAt ?? context.date))
             Text(verbatim: state.text)
@@ -985,7 +985,7 @@ private struct LiveItemProgress: View {
 
     var body: some View {
         if let duration, duration > 0, let startedAt {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+            TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
                 GeometryReader { proxy in
                     let fraction = min(1, max(0, context.date.timeIntervalSince(startedAt) / duration))
                     ZStack(alignment: .leading) {
