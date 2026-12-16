@@ -1,0 +1,37 @@
+# App/Web: máy chủ web nội bộ, remote web
+
+Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`. Thêm, xoá, đổi tên tệp thì chạy `scripts/ban-do.py --sync` rồi sửa mô tả.
+
+**Mã nhật ký:** `remote`.
+
+## Việc
+
+Tầng mạng của trang web trong mạng nội bộ (giai đoạn 5, X3; kế hoạch `plans/giai-doan-5/remote-web-va-phim-gan.md`): `NWListener` cổng 8717 tới 8726, mỗi kết nối giao cho `RemoteConnection` (lõi `ControlWeb`, test trên Linux); nghe lại khi mạng có lại; nạp, lưu thiết bị đã ghép trong Keychain (mục riêng `TrinhChieu.remote`, không ra `.tccfg`); chép trạng thái cho remote mỗi 100 ms khi đổi; lệnh remote chạy qua `AppEnvironment.perform(_:origin:)` (`Environment/AppEnvironment+ControlActions.swift`), cùng đường với phím. Trang phụ đề TP.7 PR 2 sẽ gắn vào cùng máy chủ (`RemoteConnection.OtherRoutes`).
+
+Remote mặc định tắt. Chưa có giao diện (thẻ Từ xa ở X5): bật bằng `-remoteWeb YES`, mã ghép in ở nhật ký `remote.RemoteBridge` mức debug.
+
+Độ bền: luồng chính chỉ chép trạng thái và chạy lệnh; đọc, ghi mạng, mã hoá JSON, Keychain chạy ở nền. Cổng bận thì thử cổng kế; hết cổng hay lỗi chỉ đổi `RemoteBridge.status`, đầu ra không đổi.
+
+## Kiểu chính
+
+`LocalWebServer`, `NWTransport`, `RemoteBridge`, `RemoteDeviceStore`
+
+## Tệp nguy hiểm
+
+Không. Hợp đồng với trang remote nằm ở `ControlWeb` (`ControlWebRouter.swift`, `RemoteStateBuilder.swift`).
+
+## Test
+
+`App/TrinhChieuTests/RemoteBridgeTests.swift`; phần lõi ở `Packages/TrinhChieuCore/Tests/ControlWebTests/RemoteConnectionTests.swift`, `RemoteStateMapperTests.swift`.
+
+## Tệp
+
+<!-- ban-do:tep -->
+
+| Tệp | Nội dung |
+| --- | --- |
+| `LocalWebServer.swift` | `LocalWebServer`, `NWTransport`, `TransportOnce`: Máy chủ web nội bộ (giai đoạn 5, X3): một `NWListener` trên cổng 8717 (bận thì 8718 tới 8726), mỗi kết nối giao cho ``RemoteConnection`` (lõi, đã test trên Linux). |
+| `RemoteBridge.swift` | `RemoteBridge`: Nối remote web với ứng dụng (giai đoạn 5, X3): tạo `ControlWebRouter`, máy chủ `LocalWebServer`, nạp và lưu thiết bị đã ghép, chép trạng thái cho remote (gộp 100 ms), chạy lệnh remote trên luồng chính |
+| `RemoteDeviceStore.swift` | `RemoteDeviceStore`: Danh sách thiết bị đã ghép trong Keychain (giai đoạn 5, X3), mục riêng ``service`` để không lẫn với khoá API (Xuất cấu hình `.tccfg` chỉ đọc mục của khoá API, nên mã thiết bị không bao giờ ra tệp). |
+
+<!-- /ban-do:tep -->

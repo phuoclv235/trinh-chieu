@@ -1,0 +1,109 @@
+import CoreModel
+import Foundation
+
+/// Ai gửi một hành động (giai đoạn 5, X3): phím trên máy hay remote web (mã thiết bị công khai, không phải mã bí mật).
+enum ControlOrigin: Equatable, Sendable {
+    case keyboard
+    case remote(deviceID: String)
+}
+
+/// Kết quả của một hành động. `ignored` mang lý do theo giao thức remote (`locked`, `unavailable`, `forbidden`).
+enum ControlOutcome: Equatable, Sendable {
+    case applied
+    case ignored(String)
+}
+
+/// Chạy một ``ControlAction`` (giai đoạn 5, mục 3.1): cùng đường với phím bấm nên Khoá, Đóng băng, Tập dượt áp y như
+/// bấm tay (lõi điều phối từ chối lệnh). Remote chỉ được hành động trong danh sách cho phép
+/// (`ControlAction.isRemoteSafe`), kiểm lại ở đây dù máy chủ đã lọc.
+extension AppEnvironment {
+    func perform(_ action: ControlAction, origin: ControlOrigin) -> ControlOutcome {
+        guard show != nil else { return .ignored("unavailable") }
+        if case .remote = origin, !action.isRemoteSafe {
+            return .ignored("forbidden")
+        }
+        let done: Bool
+        switch action {
+        case .next: done = advance()
+        case .previous: done = send(.previous) == .applied
+        case .firstSlide: done = goToFirst()
+        case .goToSlide(let index): done = goToLiveSlide(index)
+        case .goToPlanItem(let id): done = goToPlanItem(id)
+        case .clearAll: done = send(.clearAll) == .applied
+        case .clearLayer(let layer): done = clearLayerByAction(layer)
+        case .quickSlot(let index): done = runQuickSlot(index)
+        case .look(let index): done = switchLook(at: index)
+        case .runMacro(let id): done = runMacroByAction(id)
+        case .toggleAudioPause: done = toggleAudioPause()
+        case .toggleLayerMediaPause(let layer): done = toggleLayerMediaPauseByAction(layer)
+        case .toggleTimer(let slot): done = toggleTimerByAction(slot)
+        case .toggleAutoAdvancePause: done = toggleAutoAdvanceByAction()
+        case .toggleFreeze: done = send(.setFreeze(!(show?.state.isFrozen ?? false))) == .applied
+        case .setStageMessage(let text): done = send(.setStageMessage(text)) == .applied
+        default:
+            // Hành động chỉ của phím (Bảng Sân khấu, tua, Zoom…): đi đường phím như cũ.
+            guard case .keyboard = origin, let key = LiveKey(action) else { return .ignored("unavailable") }
+            done = perform(key)
+        }
+        if done {
+            return .applied
+        }
+        return show?.state.isLocked == true ? .ignored("locked") : .ignored("unavailable")
+    }
+
+    /// Tới trang `index` của nguồn đang lên (không có gì trên màn thì nguồn đang xem). Trang tắt hay ngoài chuỗi: không.
+    private func goToLiveSlide(_ index: Int) -> Bool {
+        guard let source = show?.state.live?.source ?? browsedSource, let sequence = sequence(for: source),
+            sequence.slides.indices.contains(index), sequence.slides[index].slide.enabled
+        else { return false }
+        return send(.goLive(source, slideIndex: index)) == .applied
+    }
+
+    /// Đưa trang bật đầu tiên của một mục trong chương trình đang mở lên màn (như `⌥↩` ở Bảng lệnh).
+    private func goToPlanItem(_ id: UUID) -> Bool {
+        guard let plan = activePlan, let item = plan.items.first(where: { $0.id == id }) else { return false }
+        let source = LiveSource.planItem(planID: plan.id, itemID: id)
+        guard let sequence = sequence(for: source), let first = SlideCards.firstEnabled(in: sequence) else {
+            return false
+        }
+        selectPlanItem(item)
+        return send(.goLive(source, slideIndex: first)) == .applied
+    }
+
+    /// Xoá một lớp có mờ dần, như phím F của lớp đó.
+    private func clearLayerByAction(_ layer: LayerKind) -> Bool {
+        switch layer {
+        case .clip: return clearClip()
+        case .overlay: return clearOverlay()
+        default:
+            guard ControlAction.clearableLayers.contains(layer) else { return false }
+            return clearLayer(layer, cut: false)
+        }
+    }
+
+    private func runMacroByAction(_ id: UUID) -> Bool {
+        guard library?.macros[id] != nil else { return false }
+        return send(.runMacro(id)) == .applied
+    }
+
+    private func toggleLayerMediaPauseByAction(_ layer: LayerKind) -> Bool {
+        let target: MediaTarget
+        switch layer {
+        case .background: target = .background
+        case .clip: target = .clip
+        case .overlay: target = .overlay
+        default: return false
+        }
+        return toggleMediaPause(on: target)
+    }
+
+    private func toggleTimerByAction(_ slot: Int) -> Bool {
+        guard let timer = show?.state.timers[slot] else { return false }
+        return send(timer.isRunning ? .pauseTimer(slot) : .startTimer(slot)) == .applied
+    }
+
+    private func toggleAutoAdvanceByAction() -> Bool {
+        guard let auto = show?.state.autoAdvance else { return false }
+        return send(.setAutoAdvancePaused(auto.dueAt != nil)) == .applied
+    }
+}

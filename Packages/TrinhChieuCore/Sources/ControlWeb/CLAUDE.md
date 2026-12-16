@@ -33,10 +33,13 @@ Remote chỉ gửi `ControlAction` đã qua `RemoteRole.allows` (danh sách cho 
 | `PairingRegistry.swift` | `PairingRegistry`: Ghép thiết bị và xác thực mã thiết bị (giai đoạn 5, mục 2.3). |
 | `PeerPolicy.swift` | `PeerPolicy`: Giữ remote trong mạng nội bộ (giai đoạn 5, mục 2.3 bước 5). |
 | `RemoteCommandLedger.swift` | `RemoteActionResult`, `RemoteCommandLedger`: Chống bấm đúp và giới hạn tốc độ lệnh remote theo từng thiết bị (giai đoạn 5, mục 2.4). |
+| `RemoteConnection.swift` | `WebTransport`, `RemoteConnection`: Phục vụ một kết nối của máy chủ web nội bộ (giai đoạn 5, X3), phần không đụng mạng: đọc một yêu cầu có trần và hạn giờ, chuyển đường `/remote/…` cho ``ControlWebRouter``, ghi trả lời hay giữ luồng SSE |
 | `RemoteDevice.swift` | `RemoteDevice`, `PairingCode`: Một thiết bị đã ghép (giai đoạn 5, mục 2.3). |
+| `RemoteDeviceArchive.swift` | `RemoteDeviceArchive`: Danh sách thiết bị đã ghép dạng lưu được (giai đoạn 5, X3): ứng dụng cất chuỗi này trong Keychain (mục `remote.devices`), không vào `AppSettings`, không ra `.tccfg`, không ghi nhật ký. |
 | `RemoteHub.swift` | `RemoteHub`: Phát trạng thái tới các remote đang nối (giai đoạn 5, mục 2.5). |
 | `RemoteRole.swift` | `RemoteRole`: Quyền của một thiết bị đã ghép (giai đoạn 5, mục 2.3). |
 | `RemoteState.swift` | `RemoteStateInput`, `RemoteAudio`, `RemoteTimer`, `RemoteContentInput`, `RemotePlanItem`, `RemoteSlidePreview`, ...: Trạng thái đẩy về remote (giai đoạn 5, mục 2.5), phần nhỏ đổi thường xuyên. |
 | `RemoteStateBuilder.swift` | `RemoteStateBuilder`: Dựng JSON trạng thái và nội dung cho remote theo quyền (giai đoạn 5, mục 2.5). |
+| `RemoteStateMapper.swift` | `RemoteStateMapper`: Chép `ShowState` và chuỗi trang đang lên thành đầu vào của remote (giai đoạn 5, X3). |
 
 <!-- /ban-do:tep -->

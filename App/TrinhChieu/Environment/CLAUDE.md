@@ -26,6 +26,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 | Tệp | Nội dung |
 | --- | --- |
+| `AppEnvironment+ControlActions.swift` | `ControlOrigin`, `ControlOutcome`, `AppEnvironment` (mở rộng): Chạy một ``ControlAction`` (giai đoạn 5, mục 3.1): cùng đường với phím bấm nên Khoá, Đóng băng, Tập dượt áp y như bấm tay (lõi điều phối từ chối lệnh). |
 | `AppEnvironment.swift` | `WorkspaceMode`, `AppEnvironment`: Mọi thành phần sống suốt phiên chạy, tạo đúng thứ tự ở ``start()`` và truyền qua `environment`. |
 | `AppSettings.swift` | `OutputAssignment`, `AppSettings`, `OutputRole` (mở rộng), `BlindZoneSettings`, `BroadcastWindowSettings`, `SettingsStore`, ...: Toàn bộ cài đặt của ứng dụng, lưu một khoá `app.settings.v1` trong `UserDefaults`. |
 | `AudioDevices.swift` | `AudioOutputDevice`, `AudioInputDevice`, `AudioDevices`: Một thiết bị Core Audio có đầu ra (loa, giao diện âm thanh, HDMI). |

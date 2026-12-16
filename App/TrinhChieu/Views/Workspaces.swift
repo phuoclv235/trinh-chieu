@@ -72,7 +72,7 @@ struct LiveWorkspace: View {
             }
         }
         .background {
-            LiveKeyMonitor { key in
+            LiveKeyMonitor(bindings: environment.settings.value.effectiveKeyBindings) { key in
                 if key == .toggleMediaPanel {
                     showsMediaPanel.toggle()
                     return true
