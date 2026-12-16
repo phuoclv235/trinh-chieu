@@ -655,6 +655,47 @@ struct LookEditingTests {
         #expect(abs((issue?.share ?? 0) - 0.25) < 1e-9)
     }
 
+    @Test("Sửa nhanh phụ đề đè chữ: còn chỗ thì dời phụ đề xuống ngay dưới trang chiếu")
+    func moveCaptionsBelowSlideFits() {
+        var look = Self.custom([
+            (.slide, PixelRect(x: 0, y: 117, width: 3840, height: 1080), true),
+            (.captions, PixelRect(x: 400, y: 980, width: 1000, height: 400), true),
+        ])
+        look.moveCaptionsBelowSlide()
+        let captions = Self.rounded(look.pixelFrame(of: Self.id(look, .captions)))
+        let slide = Self.rounded(look.pixelFrame(of: Self.id(look, .slide)))
+        #expect(captions?.y == 1197)
+        #expect(captions?.height == 400 && captions?.x == 400)
+        #expect(slide?.height == 1080)
+        #expect(!LookEditing.check(look).contains { $0.kind == .captionsOverSlide })
+    }
+
+    @Test("Sửa nhanh phụ đề đè chữ: hết chỗ thì thu trang chiếu, phụ đề sát mép dưới vùng an toàn")
+    func moveCaptionsBelowSlideShrinks() {
+        for canvas in Self.canvases {
+            var look = Self.editable(.fullScreen, canvas: canvas)
+            #expect(LookEditing.check(look).contains { $0.kind == .captionsOverSlide })
+            look.moveCaptionsBelowSlide()
+            #expect(!LookEditing.check(look).contains { $0.kind == .captionsOverSlide }, "\(canvas)")
+            let captions = Self.rounded(look.pixelFrame(of: Self.id(look, .captions)))
+            let bottom = (canvas.height * (1 - LookEditing.safeInset)).rounded(.down)
+            #expect((captions?.y ?? 0) + (captions?.height ?? 0) <= bottom)
+        }
+    }
+
+    @Test("Sửa nhanh phụ đề đè chữ: phụ đề khoá hoặc bố cục dựng sẵn thì không đổi")
+    func moveCaptionsBelowSlideLocked() {
+        var look = Self.editable(.fullScreen)
+        look.setLocked(true, of: Self.id(look, .captions))
+        let before = look
+        look.moveCaptionsBelowSlide()
+        #expect(look == before)
+        var builtIn = OutputLook.BuiltIn.fullScreen.look(canvas: .fullHD)
+        let original = builtIn
+        builtIn.moveCaptionsBelowSlide()
+        #expect(builtIn == original)
+    }
+
     @Test("Phụ đề hoặc trang chiếu đang ẩn thì không báo đè")
     func hiddenNoOverlap() {
         let look = Self.custom([
