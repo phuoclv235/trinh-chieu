@@ -45,6 +45,8 @@ public enum LogModule: String, Sendable, Hashable, Codable, CaseIterable {
     case diag
     /// Máy chủ web nội bộ, remote web (giai đoạn 5).
     case remote
+    /// Ghi hình (TG.1): bộ ghi, đổi ổ, chỗ trống, sổ ghi dở.
+    case rec
 
     /// Subsystem chung của mọi dòng nhật ký trong tiến trình ứng dụng.
     public static let subsystem = "app.trinhchieu"
