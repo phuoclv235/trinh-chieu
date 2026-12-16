@@ -148,7 +148,7 @@ private struct EmptyQuickSlot: View {
                 )
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay {
-                    Text(verbatim: index < QuickBoardResolver.rowSize ? "⌃\(index + 1)" : "")
+                    Text(verbatim: environment.keyLabel(.quickSlot(index)) ?? "")
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(Palette.textDisabled)
                 }
@@ -283,11 +283,9 @@ struct QuickSlotCard: View {
         )
         .shadow(color: slot.isActive ? Palette.glow : .clear, radius: 7)
         .overlay(alignment: .topLeading) {
-            if slot.index < QuickBoardResolver.rowSize {
-                badge(
-                    Text(verbatim: "⌃\(slot.index + 1)").font(.system(size: 10, weight: .medium, design: .monospaced))
-                )
-                .padding(4)
+            if let key = environment.keyLabel(.quickSlot(slot.index)) {
+                badge(Text(verbatim: key).font(.system(size: 10, weight: .medium, design: .monospaced)))
+                    .padding(4)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -352,7 +350,7 @@ struct QuickSlotCard: View {
     private func helpText(_ title: String) -> String {
         var parts = [title]
         if let kind = QuickBoardEdit.kindLabel(slot.item.target) { parts.append(kind) }
-        if slot.index < QuickBoardResolver.rowSize { parts.append("⌃\(slot.index + 1)") }
+        if let key = environment.keyLabel(.quickSlot(slot.index)) { parts.append(key) }
         if !slot.isAvailable { parts.append("đích đã xoá") }
         if slot.isPinned { parts.append("đã ghim") }
         return parts.joined(separator: " · ")
@@ -472,6 +470,10 @@ struct QuickSlotCard: View {
             } label: {
                 Text(verbatim: "Sửa Thao tác nhanh…")
             }
+        }
+        if slot.index < QuickBoardResolver.rowSize {
+            Divider()
+            AssignShortcutMenuItem(action: .quickSlot(slot.index))
         }
     }
 }

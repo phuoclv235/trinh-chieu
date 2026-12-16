@@ -140,7 +140,13 @@ private struct LookTile: View {
     let hide: () -> Void
     let delete: () -> Void
 
+    @Environment(AppEnvironment.self) private var environment
     @State private var isHovered = false
+
+    /// Phím của ô theo bảng phím (`⌃⌥1` mặc định); đã gỡ thì không có.
+    private var keyLabel: String? {
+        number.flatMap { environment.keyLabel(.look($0 - 1)) }
+    }
 
     var body: some View {
         Button(action: select) {
@@ -179,7 +185,7 @@ private struct LookTile: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .help(Text(verbatim: number.map { "\(look.name) (⌃⌥\($0))" } ?? look.name))
+        .help(Text(verbatim: keyLabel.map { "\(look.name) (\($0))" } ?? look.name))
         .accessibilityLabel(Text(verbatim: "Cảnh \(look.name)"))
         .accessibilityAddTraits(isOnAir ? .isSelected : [])
         // TD.9 PR 2b: kéo thẻ Cảnh thả lên dòng mục là Cảnh Màn LED khi vào mục.
@@ -189,6 +195,9 @@ private struct LookTile: View {
             Button(action: edit) { Text(verbatim: "Sửa trong trình soạn cảnh") }
             Button(action: duplicate) { Text(verbatim: "Nhân bản") }
             Button(action: hide) { Text(verbatim: "Ẩn khỏi ô Cảnh") }
+            if let number {
+                AssignShortcutMenuItem(action: .look(number - 1))
+            }
             if !look.builtIn {
                 Button(action: rename) { Text(verbatim: "Đổi tên…") }
                 Divider()

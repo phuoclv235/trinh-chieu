@@ -137,6 +137,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let composeAssistant = ComposeAssistantModel()
     /// Remote web (giai đoạn 5, X3, X5): mặc định tắt; bật ở Cài đặt > Từ xa.
     let remoteWeb = RemoteBridge()
+    /// Việc menu chuột phải "Gán phím tắt…" nhờ thẻ Cài đặt > Phím tắt mở sẵn ô ghi phím (giai đoạn 5, K3b). Thẻ
+    /// xoá sau khi nhận.
+    var shortcutRequest: ControlAction?
     /// Bảng lệnh (`⌘K`) đang mở.
     var isCommandPalettePresented = false
     /// Lúc bấm `⌘K` (hoặc bấm ô tìm), để đo thời gian mở Bảng lệnh (tiêu chí 4 của T1.10).

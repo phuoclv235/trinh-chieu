@@ -24,16 +24,17 @@ enum PaletteOutcome: Equatable {
 extension AppEnvironment {
     // MARK: - Dữ liệu đưa vào xếp hạng
 
-    /// Các lệnh, tên tiếng Việt; tên tiếng Anh làm tên khác để tìm.
+    /// Các lệnh, tên tiếng Việt; tên tiếng Anh làm tên khác để tìm. Lệnh có phím Trực tiếp gán được (F1 đến F4, tạm
+    /// dừng video) để trống phím ở đây: Bảng lệnh điền theo bảng phím đang dùng qua ``PaletteShortcuts`` (K3b).
     nonisolated static func paletteCommands() -> [PaletteCommand] {
         typealias Key = String.LocalizationValue
         func command(_ id: PaletteCommandID, _ key: Key, _ en: String, _ keys: String?) -> PaletteCommand {
             PaletteCommand(id: id, title: String(localized: key), keywords: [en], shortcut: keys)
         }
         return [
-            command(.clearAll, "Clear all", "clear all", "F1"),
-            command(.clearText, "Clear text", "clear text", "F3"),
-            command(.clearBackground, "Clear background", "clear background", "F2"),
+            command(.clearAll, "Clear all", "clear all", nil),
+            command(.clearText, "Clear text", "clear text", nil),
+            command(.clearBackground, "Clear background", "clear background", nil),
             command(.toggleRehearsal, "Turn Rehearsal on or off", "rehearsal", "⌘R"),
             command(.toggleFreeze, "Turn Freeze on or off", "freeze", "⇧⌘F"),
             command(.liveMode, "Live mode", "live mode", "⌘1"),
@@ -42,7 +43,7 @@ extension AppEnvironment {
             command(.importFiles, "Import files", "import files", "⌘I"),
             command(.openSettings, "Open Settings", "open settings", "⌘,"),
             command(.identifyScreens, "Show numbers on screens", "identify screens", nil),
-            command(.toggleZoomSource, "Turn Zoom source on or off", "zoom source", "F4"),
+            command(.toggleZoomSource, "Turn Zoom source on or off", "zoom source", nil),
             PaletteCommand(
                 id: .setCountdown, title: "Đặt đếm ngược màn hình nhắc", keywords: ["countdown timer", "dong ho"],
                 shortcut: nil),
