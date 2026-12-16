@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ô Lớp đang lên màn gọn hơn · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<style>
+/* T1.25 góp ý sau bản 0.9.14 (Phuoc 2026-12-16): "Chiều dọc của Lớp lên màn đang cao quá, chiếm không gian".
+   So sánh ô Lớp hiện tại với ba cách thu gọn, vẽ đúng cỡ trong dải màn hình (bề rộng 330, cửa sổ 1512). */
+:root { --ly-overlay: var(--g-bridge); --ly-clip: var(--g-intro); --ly-slide: #d9d6cf; --ly-bg: var(--g-verse); --ly-audio: var(--g-ending); --ly-zoom: var(--g-chorus); }
+body { background: var(--bg-desk); padding: 24px; font-family: var(--font-ui); color: var(--text); }
+svg.g { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.cols { display: grid; grid-template-columns: repeat(4, 330px); gap: 28px; align-items: start; }
+.opt h2 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.opt p { margin: 0 0 10px; font-size: 12px; color: var(--text-3); line-height: 1.45; min-height: 52px; }
+.opt.is-rec h2::after { content: "Khuyến nghị"; margin-left: 8px; padding: 1px 6px; border-radius: 4px; font-size: 11px; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line); }
+.blk { padding: 10px 12px 12px; background: var(--bg-panel); border: 1px solid var(--line); border-radius: var(--r); }
+.blk__h { display: flex; align-items: center; gap: 7px; height: 22px; margin-bottom: 8px; font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; }
+.h { margin-top: 8px; font: 500 12px var(--font-num); color: var(--text-2); }
+.h b { color: var(--accent); }
+/* Hình minh hoạ dùng chung (là nội dung media, không phải màu giao diện) */
+.art { position: absolute; inset: 0; background:
+  radial-gradient(60% 55% at 70% 78%, rgb(255 196 120 / .85), transparent 60%),
+  radial-gradient(90% 70% at 30% 110%, rgb(214 98 54 / .9), transparent 70%),
+  linear-gradient(180deg, #1b2440 0%, #44365a 38%, #b4664a 72%, #e9a35e 100%); }
+.art--sea { background: linear-gradient(180deg, #0c2034 0%, #1c5c86 48%, #0b3350 52%, #071a2a 100%); }
+.art--field { background: linear-gradient(180deg, #9cc7ec 0%, #dbeaf5 46%, #6ea044 47%, #3f6b28 100%); }
+.art--warm { background: radial-gradient(70% 80% at 68% 30%, #c79a6b 0%, #5a3622 45%, #1a1210 85%); }
+.art--night { background: radial-gradient(130% 110% at 0% 100%, #3a2116 0%, #1a1414 45%, #0e1014 80%); }
+.art--count { background: #0b0c10; display: grid; place-items: center; color: #fff; font: 600 30cqw/1 var(--font-num); }
+.art--slide { background: var(--slide-bg); display: grid; place-items: center; text-align: center; color: #fff; font: 600 8.2cqw/1.3 var(--font-display); padding: 0 8%; }
+.art--lower { background: repeating-conic-gradient(#15171c 0 25%, #1c1f26 0 50%) 0 0 / 12px 12px; }
+.art--lower::after { content: ""; position: absolute; left: 7%; right: 34%; bottom: 12%; height: 20%; border-left: 3px solid #f0814a; background: rgb(12 13 17 / .88); }
+.art--logo { background: repeating-conic-gradient(#15171c 0 25%, #1c1f26 0 50%) 0 0 / 12px 12px; }
+.art--logo::after { content: ""; position: absolute; right: 7%; top: 10%; width: 13%; aspect-ratio: 1; border-radius: 50%; border: 2px solid #fff; }
+.art--wave { background: #0c0d11; display: grid; place-items: center; }
+.art--wave::after { content: ""; width: 56%; height: 44%; background: repeating-linear-gradient(90deg, #cfd2da 0 2px, transparent 2px 5px); -webkit-mask: radial-gradient(60% 100% at 50% 50%, #000 30%, transparent 100%); mask: radial-gradient(60% 100% at 50% 50%, #000 30%, transparent 100%); }
+.art--note { background: linear-gradient(160deg, #1d2230, #0d0f12); display: grid; align-content: center; padding: 0 10%; color: #fff; font: 600 8cqw/1.2 var(--font-display); }
+.art--zoom { background: #0b0c10; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; }
+.art--zoom i { background: linear-gradient(160deg, #2b3345, #171a22); border-radius: 2px; }
+.ph { position: relative; overflow: hidden; container-type: inline-size; background: #000; }
+
+/* Nhãn lớp: biểu tượng riêng từng lớp, mang màu lớp */
+.ly { width: 16px; height: 16px; flex: none; display: grid; place-items: center; color: var(--lc, var(--text-3)); }
+.ly svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+[data-l="overlay"] { --lc: var(--ly-overlay); } [data-l="clip"] { --lc: var(--ly-clip); } [data-l="slide"] { --lc: var(--ly-slide); } [data-l="bg"] { --lc: var(--ly-bg); } [data-l="audio"] { --lc: var(--ly-audio); } [data-l="zoom"] { --lc: var(--ly-zoom); }
+
+/* ---------- 1. Lớp đang lên màn · phương án A: hàng có hình ---------- */
+.lyr { display: grid; gap: 4px; }
+.lr { position: relative; display: grid; grid-template-columns: 22px 57px minmax(0, 1fr) auto; align-items: center; gap: 8px; height: 40px; padding: 0 4px 0 8px; border: 1px solid var(--line); border-radius: var(--r); background: none; overflow: hidden; }
+.lr.is-on { border-color: var(--line-strong); background: var(--bg-window); }
+.lr > .ly { width: 22px; height: 22px; opacity: .5; }
+.lr > .ly svg { width: 18px; height: 18px; }
+.lr.is-on > .ly { opacity: 1; }
+.lr__ph { width: 57px; height: 32px; border-radius: 3px; box-shadow: 0 0 0 1px rgb(255 255 255 / .1); }
+.lr:not(.is-on) .lr__ph { background: none; box-shadow: none; border: 1px dashed var(--line-strong); display: grid; place-items: center; color: var(--text-disabled); }
+.lr > span:nth-child(3) { min-width: 0; overflow: hidden; }
+.lr__t { display: flex; align-items: center; gap: 6px; font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-3); white-space: nowrap; }
+.lr.is-on .lr__t { color: var(--text); }
+.lr__w { margin-top: 1px; font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lr.is-on .lr__w { color: var(--text-2); }
+.lr__r { display: flex; align-items: center; gap: 2px; }
+.lr__tm { font: var(--fw-medium) var(--fs-15)/1 var(--font-num); color: var(--text); margin-right: 4px; letter-spacing: -.01em; }
+.lr__tm small { display: block; margin-top: 3px; font: 10px/1 var(--font-ui); color: var(--text-3); text-align: right; letter-spacing: 0; }
+.lr.is-paused .lr__tm { color: var(--late); }
+.lr.is-paused .lr__tm small { color: var(--late); }
+.ib2 { width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-xs); color: var(--text-2); border: 1px solid transparent; background: none; }
+.ib2:hover { border-color: var(--line-strong); background: var(--bg-hover); color: var(--text); }
+.ib2 svg.g { width: 12px; height: 12px; }
+.ib2.is-pin { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+.lr__x { height: 28px; min-width: 30px; margin-left: 2px; display: grid; justify-items: center; align-content: center; gap: 2px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); background: var(--bg-window); color: var(--text-2); font: 10px/1 var(--font-num); }
+.lr__x svg.g { width: 10px; height: 10px; stroke-width: 1.8; }
+.lr:not(.is-on) .lr__x { border-color: transparent; background: none; color: var(--text-disabled); }
+.lr__p { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(255 255 255 / .07); }
+.lr__p i { display: block; height: 100%; background: var(--accent); }
+.lr.is-paused .lr__p i { background: var(--late); }
+.lr.is-seek { box-shadow: 0 0 0 1px var(--accent-line); border-color: var(--accent-line); }
+.jkl { font: var(--fw-medium) 10px/15px var(--font-num); color: var(--accent); padding: 0 4px; border-radius: 3px; background: var(--accent-soft); }
+.sep { height: 1px; background: var(--line); margin: 1px 0; }
+.sum { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-11); font-weight: var(--fw-regular); color: var(--text-3); }
+.sum b { font-weight: var(--fw-medium); color: var(--text-2); }
+.clearall { margin-top: 6px; height: 28px; width: 100%; display: flex; align-items: center; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-raised); font-size: var(--fs-12); color: var(--text-2); }
+.clearall .kbd { margin-left: auto; }
+
+
+/* B · Hàng mỏng 28 px */
+.thin .lr { height: 28px; grid-template-columns: 18px 40px minmax(0, 1fr) auto; gap: 7px; }
+.thin .lr > .ly { width: 18px; height: 18px; } .thin .lr > .ly svg { width: 15px; height: 15px; }
+.thin .lr__ph { width: 40px; height: 22px; }
+.thin .lr > span:nth-child(3) { display: flex; gap: 6px; align-items: baseline; }
+.thin .lr__w { margin: 0; }
+.thin .lr__tm { font-size: 13px; } .thin .lr__tm small { display: none; }
+.thin .ib2 { width: 22px; height: 22px; }
+.thin .lr__x { height: 22px; min-width: 26px; grid-auto-flow: column; gap: 3px; }
+.thin .lyr { gap: 3px; }
+/* C · Ẩn lớp trống */
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px; border: 1px dashed var(--line-strong); border-radius: var(--r-xs); font-size: 11px; color: var(--text-3); }
+.chip .ly svg { width: 13px; height: 13px; }
+/* D · Hai cỡ hàng */
+.two .lr.is-on { height: 34px; grid-template-columns: 20px 48px minmax(0, 1fr) auto; }
+.two .lr.is-on .lr__ph { width: 48px; height: 27px; }
+.two .lr.is-on > span:nth-child(3) { display: flex; gap: 6px; align-items: baseline; }
+.two .lr.is-on .lr__w { margin: 0; }
+.two .lr.is-on .lr__tm { font-size: 14px; } .two .lr.is-on .lr__tm small { display: none; }
+.two .lr.is-on .ib2 { width: 24px; height: 24px; }
+.two .lr.is-on .lr__x { height: 24px; min-width: 28px; grid-auto-flow: column; gap: 3px; }
+.two .lr:not(.is-on) { height: 20px; grid-template-columns: 20px minmax(0, 1fr) auto; border-color: transparent; }
+.two .lr:not(.is-on) .lr__ph { display: none; }
+.two .lr:not(.is-on) > span:nth-child(3) { display: flex; gap: 6px; align-items: baseline; }
+.two .lr:not(.is-on) .lr__t { font-weight: 500; font-size: 11.5px; }
+.two .lr:not(.is-on) .lr__w { margin: 0; font-size: 11px; color: var(--text-disabled); }
+.two .lr:not(.is-on) .lr__x { height: 18px; min-width: 26px; font-size: 10px; } .two .lr:not(.is-on) .lr__x svg { display: none; }
+.two .lr:not(.is-on) > .ly svg { width: 14px; height: 14px; }
+.two .lyr { gap: 3px; }
+.hclear { margin-left: 8px; height: 22px; display: inline-flex; align-items: center; gap: 6px; padding: 0 7px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: var(--bg-raised); font-size: 11px; font-weight: 500; color: var(--text-2); }
+.blk:not([data-v="cur"]) .sum b + * { }
+</style>
+</head>
+<body>
+<div class="cols">
+  <div class="opt"><h2>Hiện tại (0.9.14)</h2><p>Sáu hàng 40 px có hình 57 × 32, hai dòng chữ; hàng trống cũng cao 40.</p><div class="blk" data-v="cur"></div><div class="h"></div></div>
+  <div class="opt"><h2>A · Hàng mỏng 28 px</h2><p>Mọi hàng 28 px, một dòng chữ "tên lớp · nội dung", hình 40 × 22, giờ còn lại 13 px. Thứ tự và chỗ cố định. Xoá tất cả lên đầu ô.</p><div class="blk thin" data-v="thin"></div><div class="h"></div></div>
+  <div class="opt"><h2>B · Ẩn lớp trống</h2><p>Chỉ hiện lớp đang có (giữ hàng 40 px như hiện tại); lớp trống gom thành hàng thẻ nhỏ. Xoá tất cả lên đầu ô.</p><div class="blk hide" data-v="hide"></div><div class="h"></div></div>
+  <div class="opt is-rec"><h2>C · Hai cỡ hàng</h2><p>Hàng có nội dung 34 px (hình 48 × 27, một dòng chữ); hàng trống chỉ 20 px, một dòng mờ kèm phím. Thứ tự và chỗ cố định. Xoá tất cả lên đầu ô.</p><div class="blk two" data-v="two"></div><div class="h"></div></div>
+</div>
+<script>
+(function () {
+  const G = {
+    x: '<svg class="g" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>',
+    pause: '<svg class="g" viewBox="0 0 16 16"><path d="M5.5 3.5v9M10.5 3.5v9" stroke-width="2.2"/></svg>',
+    restart: '<svg class="g" viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.8v2.6h2.6"/></svg>',
+    pin: '<svg class="g" viewBox="0 0 16 16"><path d="M10 2 6.5 5.5 4 6l6 6 .5-2.5L14 6zM7 9l-4 4"/></svg>',
+    plus: '<svg class="g" viewBox="0 0 16 16"><path d="M8 4v8M4 8h8"/></svg>',
+  };
+  const LI = {
+    overlay: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2" stroke-dasharray="2 1.8"/><rect x="3.6" y="8.9" width="6.4" height="2.6" rx=".6" fill="currentColor" stroke="none"/>',
+    clip: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M6.6 5.7v4.6L10.4 8z" fill="currentColor"/>',
+    slide: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M5 6.4h6M4.2 9.4h7.6"/>',
+    bg: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="m2.2 11.6 3.6-3.4 2.6 2.2 2-1.6 3.4 2.6"/><circle cx="10.6" cy="5.8" r="1" fill="currentColor" stroke="none"/>',
+    zoom: '<rect x="1.75" y="4" width="8.6" height="8" rx="2"/><path d="m10.35 7 3.9-2.2v6.4l-3.9-2.2z"/>',
+    audio: '<path d="M3 6.2v3.6h2.3L8.5 12.5v-9L5.3 6.2zM11 5.8a3.2 3.2 0 0 1 0 4.4M12.8 4a5.8 5.8 0 0 1 0 8"/>',
+  };
+  const ly = (l) => `<span class="ly" data-l="${l}"><svg viewBox="0 0 16 16">${LI[l]}</svg></span>`;
+  const ph = (cls, inner) => `<span class="art ${cls}">${inner || ""}</span>`;
+  // Buổi nhóm điển hình: Clip, Trang chiếu, Nền đang lên; Lớp phủ, Zoom, Âm thanh trống.
+  const L = [
+    { l: "audio", t: "Âm thanh", k: "F7" },
+    { l: "overlay", t: "Lớp phủ", k: "F6" },
+    { l: "clip", t: "Clip", k: "F5", on: 1, art: "art--warm", w: "Mùa Vọng 2026.mp4", tm: "2:47", p: 33 },
+    { l: "zoom", t: "Zoom", k: "F4" },
+    { l: "slide", t: "Trang chiếu", k: "F3", on: 1, art: "art--slide", inner: "Dù qua trũng bóng tối tăm", w: "03 · Dù qua trũng bóng tối tăm" },
+    { l: "bg", t: "Nền", k: "F2", on: 1, art: "", w: "Hoàng hôn núi · ghim", pin: 1 },
+  ];
+  const row = (r) => `<div class="lr ${r.on ? "is-on" : ""}" data-l="${r.l}">
+      ${ly(r.l)}<span class="lr__ph ph">${r.on ? ph(r.art, r.inner) : G.plus}</span>
+      <span><span class="lr__t">${r.t}</span><span class="lr__w">${r.on ? r.w : (r.l === "audio" ? "Không phát" : "Trống")}</span></span>
+      <span class="lr__r">${r.tm ? `<span class="lr__tm">${r.tm}<small>còn lại</small></span><button class="ib2">${G.pause}</button><button class="ib2">${G.restart}</button>` : ""}${r.pin ? `<button class="ib2 is-pin">${G.pin}</button>` : ""}<button class="lr__x">${G.x}${r.k}</button></span>
+      ${r.p ? `<span class="lr__p"><i style="width:${r.p}%"></i></span>` : ""}</div>`;
+  const head = '<div class="blk__h">Lớp đang lên màn<span class="sum"><span class="lamp is-on"></span><b>3 lớp</b> đang lên · tiếng: <b>Clip</b></span></div>';
+  const clear = '<button class="clearall" type="button">Xoá tất cả <span class="kbd">F1</span></button>';
+  // Ba cách gọn: nút Xoá tất cả lên đầu ô (tiết kiệm 34 px), câu tóm tắt rút còn số lớp.
+  const headC = '<div class="blk__h">Lớp đang lên màn<span class="sum"><span class="lamp is-on"></span><b>3 lớp</b> · tiếng <b>Clip</b></span><button class="hclear" type="button">Xoá tất cả <span class="kbd kbd--bare">F1</span></button></div>';
+  const full = () => `<div class="lyr">${row(L[0])}<div class="sep"></div>${L.slice(1).map(row).join("")}</div>`;
+  document.querySelectorAll(".blk").forEach((el) => {
+    const v = el.dataset.v;
+    if (v === "hide") {
+      const on = L.filter((r) => r.on), off = L.filter((r) => !r.on);
+      el.innerHTML = headC + `<div class="lyr">${on.map(row).join("")}</div><div class="chips">${off.map((r) => `<span class="chip" data-l="${r.l}">${ly(r.l)}${r.t}<span class="kbd kbd--bare">${r.k}</span></span>`).join("")}</div>`;
+    } else if (v === "cur") {
+      el.innerHTML = head + full() + clear;
+    } else {
+      el.innerHTML = headC + full();
+    }
+  });
+  document.querySelectorAll(".opt").forEach((o) => {
+    const h = o.querySelector(".blk").getBoundingClientRect().height;
+    o.querySelector(".h").innerHTML = `Cao <b>${Math.round(h)} px</b> (3 lớp đang lên, 3 lớp trống)`;
+  });
+})();
+</script>
+</body>
+</html>
