@@ -7,8 +7,10 @@ import SwiftUI
 /// sách cảnh (tạo mới, nhân bản, đổi tên, xoá), giữa là khung vẽ thu nhỏ của đầu ra chính để kéo dời và kéo tám tay
 /// nắm đổi cỡ từng vùng, phải là thuộc tính vùng đang chọn (ô số, ẩn hiện).
 ///
-/// Khác đặc tả TB.2 (có chủ đích, để kịp sự kiện): chọn cảnh là áp ngay lên đầu ra chính; mỗi lần thả tay hoặc gõ số
-/// là lưu vào thư viện và đầu ra dựng lại ngay, không có bản nháp và nút "Áp dụng lên màn"; chưa có hoàn tác.
+/// Bản nháp (TB.2 PR 2 theo kế hoạch `plans/giai-doan-1b/TB.2-T1.14-phan-con-lai.md`, Q2 phương án A): cảnh đang lên
+/// ít nhất một đầu ra thì mọi chỉnh sửa nằm ở bản nháp, đầu ra không đổi cho tới khi bấm "Áp dụng lên màn" (`⌘↩`);
+/// cảnh không lên màn thì tự lưu như trước. Hoàn tác, làm lại (`⌘Z`, `⇧⌘Z`) một bước mỗi lần thả tay. Đóng cửa sổ thì
+/// bản nháp giữ trong bộ nhớ (`AppEnvironment.lookEditorDraft`), mở lại là còn.
 struct OutputLookEditorWindow: View {
     static let windowID = "output-looks"
     /// Cảnh đang mở trong trình soạn (UUID dạng chuỗi), chung với dải Cảnh: "Sửa trong trình soạn cảnh" đặt khoá này
@@ -17,6 +19,16 @@ struct OutputLookEditorWindow: View {
 
     @Environment(AppEnvironment.self) private var environment
     @State private var look: OutputLook?
+    /// Bản soạn có hoàn tác của cảnh đang mở; `look` là bản đang hiện (kể cả lúc đang kéo, chưa thả tay).
+    @State private var editor: DocumentEditor<OutputLook>?
+    /// Bản thư viện của cảnh đang mở: khác bản soạn là có bản nháp.
+    @State private var saved: OutputLook?
+    /// Độ sâu chồng hoàn tác lúc lưu hoặc áp dụng gần nhất, để đếm "n thay đổi".
+    @State private var savedDepth = 0
+    /// Việc đang chờ bạn quyết vì cảnh đang mở còn bản nháp.
+    @State private var pendingAction: PendingAction?
+    /// Dòng báo sau lần Áp dụng (đang đóng băng).
+    @State private var applyNote: String?
     @AppStorage(OutputLookEditorWindow.selectionKey) private var requestedID = ""
     @State private var selectedRegionID: UUID?
     @State private var confirmDelete = false
@@ -36,6 +48,10 @@ struct OutputLookEditorWindow: View {
                 header
                 Divider()
                 if let look {
+                    if hasDraft || applyNote != nil {
+                        draftBar(look)
+                        Divider()
+                    }
                     LookCanvas(
                         look: look, area: area, hiddenLabel: hiddenLabel, selection: $selectedRegionID
                     ) { updated in
@@ -43,6 +59,8 @@ struct OutputLookEditorWindow: View {
                     } preview: { updated in
                         self.look = updated
                     }
+                    .onDeleteCommand { deleteSelectedRegion() }
+                    .onExitCommand { selectedRegionID = nil }
                     .padding(24)
                 } else {
                     Spacer()
@@ -59,7 +77,33 @@ struct OutputLookEditorWindow: View {
         .disabled(environment.show == nil)
         .onAppear { load(UUID(uuidString: requestedID) ?? onAirID) }
         .onChange(of: requestedID) { _, raw in
-            if let id = UUID(uuidString: raw), look?.id != id { load(id) }
+            if let id = UUID(uuidString: raw), look?.id != id { perform(.select(id)) }
+        }
+        .onChange(of: environment.show?.state.isFrozen) { _, frozen in
+            // Bỏ đóng băng: đưa bản đã áp dụng lên màn.
+            if frozen == false, applyNote != nil { pushToOutputs() }
+        }
+        .confirmationDialog(
+            Text(verbatim: "Cảnh \"\(look?.name ?? "")\" còn \(changeCount) thay đổi chưa lên màn"),
+            isPresented: Binding(get: { pendingAction != nil }, set: { if !$0 { pendingAction = nil } })
+        ) {
+            Button {
+                applyDraft()
+                runPending()
+            } label: {
+                Text(verbatim: "Áp dụng lên màn rồi tiếp")
+            }
+            Button(role: .destructive) {
+                discardDraft()
+                runPending()
+            } label: {
+                Text(verbatim: "Bỏ thay đổi")
+            }
+            Button(role: .cancel) {
+                pendingAction = nil
+            } label: {
+                Text(verbatim: "Ở lại cảnh này")
+            }
         }
         .confirmationDialog(
             Text(verbatim: "Xoá cảnh \"\(look?.name ?? "")\"?"), isPresented: $confirmDelete
@@ -101,7 +145,7 @@ struct OutputLookEditorWindow: View {
             Divider()
             HStack(spacing: 6) {
                 Button {
-                    createNew()
+                    perform(.create)
                 } label: {
                     Text(verbatim: "Cảnh mới")
                 }
@@ -189,12 +233,14 @@ struct OutputLookEditorWindow: View {
                 }
             }
             Spacer()
+            undoButtons
             if let look {
                 if environment.currentLookID(for: .program) == look.id {
                     Text(verbatim: "Đang lên LED").font(Typography.caption).foregroundStyle(Palette.accent)
                 } else {
                     // Soạn không đổi LED; muốn chiếu cảnh này thì bấm hẳn nút này (hoặc dùng dải Cảnh).
                     Button {
+                        if hasDraft { saveDocument() }
                         environment.setOutputLook(.program, lookID: look.id)
                     } label: {
                         Text(verbatim: "Lên LED")
@@ -498,21 +544,19 @@ struct OutputLookEditorWindow: View {
         let looks = environment.availableLooks(for: .program)
         // Cảnh đã chọn không còn (đã xoá ở nơi khác): mở cảnh đang lên LED thay vì để trống.
         let onAir = environment.currentLookID(for: .program)
-        look = looks.first { $0.id == id } ?? looks.first { $0.id == onAir }
+        let stored = looks.first { $0.id == id } ?? looks.first { $0.id == onAir }
+        attach(stored)
         deleteError = nil
         if let look, !look.regions.contains(where: { $0.id == selectedRegionID }) {
             selectedRegionID = nil
         }
     }
 
-    /// Lưu cảnh tự tạo và dựng lại đầu ra nếu cảnh đang lên màn.
+    /// Một lần thả tay, gõ số, bấm nút: một bước hoàn tác. Cảnh đang lên màn thì vào bản nháp, không thì lưu.
     private func commit(_ updated: OutputLook) {
-        guard !updated.builtIn, let library = environment.library else { return }
-        look = updated
-        library.save(updated)
-        if environment.currentLookID(for: .program) == updated.id {
-            environment.setOutputLook(.program, lookID: updated.id)
-        }
+        guard !updated.builtIn, let editor else { return }
+        editor.apply({ $0 = updated }, actionName: "Sửa cảnh")
+        documentDidChange()
     }
 
     private var canvas: PixelSize {
@@ -523,15 +567,15 @@ struct OutputLookEditorWindow: View {
     private func adopt(_ copy: OutputLook) {
         guard let library = environment.library else { return }
         library.save(copy)
-        look = copy
+        attach(copy)
         selectedRegionID = nil
         requestedID = copy.id.uuidString
     }
 
-    /// Mở một cảnh để soạn, không đổi LED.
+    /// Mở một cảnh để soạn, không đổi LED. Cảnh đang mở còn bản nháp thì hỏi trước.
     private func select(_ id: UUID) {
-        requestedID = id.uuidString
-        load(id)
+        guard id != look?.id else { return }
+        perform(.select(id))
     }
 
     private func createNew() {
@@ -556,10 +600,239 @@ struct OutputLookEditorWindow: View {
             return
         }
         deleteError = nil
+        // Cảnh đã vào thùng rác: bỏ bản nháp của nó, không hỏi lại khi mở cảnh khác.
+        if environment.lookEditorDraft?.id == look.id { environment.lookEditorDraft = nil }
+        editor = nil
+        saved = nil
         if environment.currentLookID(for: .program) == look.id {
             environment.setOutputLook(.program, lookID: OutputLook.fullScreenID)
         }
         select(environment.currentLookID(for: .program))
+    }
+}
+
+// MARK: - Bản nháp và hoàn tác
+
+extension OutputLookEditorWindow {
+    /// Việc đổi cảnh đang mở, chờ bạn quyết khi còn bản nháp.
+    enum PendingAction: Equatable {
+        case select(UUID)
+        case create
+    }
+
+    /// Có thay đổi chưa lên màn.
+    var hasDraft: Bool {
+        guard let document = editor?.document, let saved else { return false }
+        return !document.builtIn && document != saved
+    }
+
+    var changeCount: Int {
+        guard let editor else { return 0 }
+        return DraftPolicy.displayedChangeCount(
+            steps: editor.changeCount(sinceDepth: savedDepth), differsFromSaved: hasDraft)
+    }
+
+    /// Các đầu ra đang dùng cảnh đang mở.
+    var onAirTargets: Set<OutputTarget> {
+        guard let id = look?.id, let state = environment.show?.state else { return [] }
+        return state.targets(showingLook: id)
+    }
+
+    /// Mở `stored` để soạn; còn bản nháp trong bộ nhớ của đúng cảnh này thì nạp lại (hoàn tác về bản thư viện được).
+    func attach(_ stored: OutputLook?) {
+        applyNote = nil
+        guard let stored else {
+            editor = nil
+            saved = nil
+            look = nil
+            return
+        }
+        let editor = DocumentEditor(document: stored)
+        saved = stored
+        savedDepth = 0
+        if let draft = environment.lookEditorDraft, draft.id == stored.id, !stored.builtIn {
+            editor.apply({ $0 = draft }, actionName: "Bản nháp")
+        }
+        self.editor = editor
+        look = editor.document
+        if let selected = selectedRegionID, !editor.document.regions.contains(where: { $0.id == selected }) {
+            selectedRegionID = nil
+        }
+    }
+
+    /// Sau mỗi thay đổi của bản soạn (sửa, hoàn tác, làm lại): cập nhật hình và chọn nơi đi theo `DraftPolicy`.
+    func documentDidChange() {
+        guard let editor else { return }
+        let document = editor.document
+        look = document
+        if let selected = selectedRegionID, !document.regions.contains(where: { $0.id == selected }) {
+            selectedRegionID = nil
+        }
+        guard !document.builtIn, let saved else { return }
+        let differs = document != saved
+        let route = DraftPolicy.route(
+            mode: .manualApply, isOnAir: !onAirTargets.isEmpty,
+            hasDraft: environment.lookEditorDraft?.id == document.id)
+        if route == .saveToLibrary || !differs {
+            if differs { saveDocument() }
+            environment.lookEditorDraft = nil
+        } else {
+            environment.lookEditorDraft = document
+        }
+    }
+
+    /// Ghi bản soạn vào thư viện, không đụng đầu ra.
+    func saveDocument() {
+        guard let editor, !editor.document.builtIn, let library = environment.library else { return }
+        library.save(editor.document)
+        saved = editor.document
+        savedDepth = editor.undoDepth
+        environment.lookEditorDraft = nil
+    }
+
+    /// "Áp dụng lên màn": lưu rồi dựng lại mọi đầu ra đang dùng cảnh (hoà tan theo mẫu trình bày).
+    func applyDraft() {
+        guard hasDraft else { return }
+        saveDocument()
+        pushToOutputs()
+    }
+
+    func pushToOutputs() {
+        guard let id = look?.id else { return }
+        applyNote = nil
+        for target in onAirTargets.sorted(by: { $0.rawValue < $1.rawValue }) {
+            let applied = environment.setOutputLook(target, lookID: id)
+            if !applied, environment.show?.state.isFrozen == true {
+                applyNote = "Đang đóng băng, bố cục sẽ lên màn khi bỏ đóng băng."
+            }
+        }
+    }
+
+    /// "Bỏ thay đổi": về đúng bản đang trên màn (bản thư viện).
+    func discardDraft() {
+        guard let saved, let editor else { return }
+        editor.reset(to: saved)
+        savedDepth = 0
+        environment.lookEditorDraft = nil
+        documentDidChange()
+    }
+
+    func undo() {
+        editor?.undo()
+        documentDidChange()
+    }
+
+    func redo() {
+        editor?.redo()
+        documentDidChange()
+    }
+
+    /// `⌫` trên khung vẽ: xoá vùng đang chọn (không áp cho vùng khoá, cảnh dựng sẵn).
+    func deleteSelectedRegion() {
+        guard let look, let id = selectedRegionID, LookCanvasRules.canEdit(id, in: look) else { return }
+        var updated = look
+        updated.removeRegion(id)
+        selectedRegionID = nil
+        commit(updated)
+    }
+
+    /// Đổi cảnh hoặc tạo cảnh: còn bản nháp thì hỏi trước.
+    func perform(_ action: PendingAction) {
+        if hasDraft {
+            pendingAction = action
+            return
+        }
+        pendingAction = action
+        runPending()
+    }
+
+    func runPending() {
+        guard let action = pendingAction else { return }
+        pendingAction = nil
+        switch action {
+        case .select(let id):
+            requestedID = id.uuidString
+            load(id)
+        case .create:
+            createNew()
+        }
+    }
+
+    var undoButtons: some View {
+        HStack(spacing: 4) {
+            Button {
+                undo()
+            } label: {
+                Image(systemName: "arrow.uturn.backward")
+            }
+            .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+            .keyboardShortcut("z", modifiers: .command)
+            .disabled(!(editor?.canUndo ?? false))
+            .help(Text(verbatim: "Hoàn tác ⌘Z"))
+            Button {
+                redo()
+            } label: {
+                Image(systemName: "arrow.uturn.forward")
+            }
+            .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+            .keyboardShortcut("z", modifiers: [.command, .shift])
+            .disabled(!(editor?.canRedo ?? false))
+            .help(Text(verbatim: "Làm lại ⇧⌘Z"))
+        }
+    }
+
+    /// Dải bản nháp trên khung vẽ (mẫu `looks.html`: "Trên màn: …", "Bản nháp · n thay đổi").
+    func draftBar(_ look: OutputLook) -> some View {
+        HStack(spacing: 10) {
+            Circle().fill(Palette.accent).frame(width: 6, height: 6)
+            Text(verbatim: "Trên màn: " + Self.targetNames(onAirTargets))
+                .font(Typography.caption).foregroundStyle(Palette.text2)
+                .lineLimit(1)
+            if hasDraft {
+                Text(verbatim: "Bản nháp · \(changeCount) thay đổi")
+                    .font(Typography.caption).foregroundStyle(Palette.text)
+            }
+            if let applyNote {
+                Text(verbatim: applyNote).font(Typography.caption).foregroundStyle(Palette.warn).lineLimit(1)
+            }
+            Spacer()
+            if hasDraft {
+                Button {
+                    discardDraft()
+                } label: {
+                    Text(verbatim: "Bỏ thay đổi")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                Button {
+                    applyDraft()
+                } label: {
+                    Text(verbatim: "Áp dụng lên màn")
+                }
+                .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+                .keyboardShortcut(.return, modifiers: .command)
+                .help(Text(verbatim: "Áp dụng lên màn ⌘↩"))
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 36)
+        .background(Palette.bgPanel)
+    }
+
+    /// Tên đầu ra cho dải nháp, theo thứ tự cố định.
+    nonisolated static func targetNames(_ targets: Set<OutputTarget>) -> String {
+        let names: [(OutputTarget, String)] = [
+            (.program, "LED"), (.broadcast, "Cửa sổ phát"), (.stage, "Màn hình nhắc"),
+        ]
+        let shown = names.filter { targets.contains($0.0) }.map(\.1)
+        return shown.isEmpty ? "không đầu ra nào" : shown.joined(separator: ", ")
+    }
+}
+
+/// Quy tắc sửa vùng dùng chung cho khung vẽ và cửa sổ.
+enum LookCanvasRules {
+    /// Vùng sửa được: cảnh tự tạo và vùng không khoá.
+    static func canEdit(_ regionID: UUID, in look: OutputLook) -> Bool {
+        !look.builtIn && look.regions.first { $0.id == regionID }?.locked == false
     }
 }
 
@@ -768,7 +1041,7 @@ private struct LookCanvas: View {
 
     /// Vùng sửa được: cảnh tự tạo và vùng không khoá (vùng khoá không có tay nắm, không dời bằng phím).
     static func canEdit(_ regionID: UUID, in look: OutputLook) -> Bool {
-        !look.builtIn && look.regions.first { $0.id == regionID }?.locked == false
+        LookCanvasRules.canEdit(regionID, in: look)
     }
 
     private func nudge(_ press: KeyPress) -> KeyPress.Result {
