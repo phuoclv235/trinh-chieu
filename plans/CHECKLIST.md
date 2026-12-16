@@ -379,7 +379,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 
 [Kế hoạch](den/README.md), bản gọn ở mục 0 (Phuoc trả lời 2026-12-11: 6 đèn RGB, 12 đèn hai màu, không mua bộ chuyển mạng, đèn gom theo cảnh, **xếp sau** Zoom, phiên dịch, bố cục LED). Chuỗi Linux riêng khi tới lượt (target mới, không đụng tệp của chuỗi khác).
 
-- [ ] TL.0 Bản thử đường xuất (`dmx-probe`, dây USB-DMX). [Đặc tả](den/TL.0-ban-thu-duong-xuat.md). Linux 1,5 ngày; thử tay cần dây USB-DMX. *Chờ Phuoc chọn loại dây*
+- [ ] TL.0 Bản thử đường xuất (`dmx-probe`, dây USB-DMX). [Đặc tả](den/TL.0-ban-thu-duong-xuat.md). Linux 1,5 ngày; thử tay cần dây USB-DMX. *Chờ Phuoc chọn loại dây*. *Phần mã (LightingIO, dmx-probe) xong 16/12; thử tay chờ dây, bảng kết quả ở `docs/ket-qua-ban-thu-dmx.md`*
 - [ ] TL.1 Lõi mô hình đèn (gọn). [Đặc tả](den/TL.1-loi-mo-hinh-den.md) và README mục 0. Linux 2 ngày. *Code xong 16/12, PR đang chờ CI* (target `Lighting`, 11 loại đèn dựng sẵn có "Đèn LED trắng ấm lạnh" cho 12 đèn hai màu)
 - [ ] TL.2 Máy đèn và đường gửi. [Đặc tả](den/TL.2-may-den-va-ma-hoa.md). Linux 3,5 ngày. *PR 1 (máy đèn thuần) code xong 16/12*
 - [ ] TL.3 Lõi Cảnh đèn theo nhóm, Tắt đèn, cần tổng, sổ trạng thái. Linux 2,5 ngày. *Chờ đặc tả*
