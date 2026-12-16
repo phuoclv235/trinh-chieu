@@ -42,6 +42,7 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Bản dịch sai thuật ngữ, sai giọng Tin Lành | `Packages/TrinhChieuCore/Sources/LiveCaption/TranslationPrompt.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/Glossary.swift` | `caption` |
 | Phụ đề trên LED sai vị trí, hiệu ứng, chồng chữ | `App/TrinhChieu/Interpretation/CaptionOverlay.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/CaptionComposer.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/Captions.swift` | `caption` |
 | Phụ đề Zoom, trang phụ đề điện thoại | `Packages/TrinhChieuCore/Sources/LiveCaption/ZoomCaptionSender.swift`, `Packages/TrinhChieuCore/Sources/CaptionWeb/CaptionBroadcastHub.swift` | `caption` |
+| Trang web nội bộ trả 400, 413, 431; SSE mất sự kiện khi nối lại | `Packages/TrinhChieuCore/Sources/LocalWeb/HTTPRequestParser.swift`, `Packages/TrinhChieuCore/Sources/LocalWeb/SSEFanout.swift` | |
 | Gợi ý câu Kinh Thánh khi giảng | `Packages/TrinhChieuCore/Sources/LiveCaption/Suggestion/ScriptureSuggester.swift`, `App/TrinhChieu/Interpretation/ScriptureSuggestionCoordinator.swift` | `caption` |
 | Tìm Kinh Thánh sai câu, sai sách, chia trang | `Packages/TrinhChieuCore/Sources/Scripture/ReferenceParser.swift`, `Packages/TrinhChieuCore/Sources/Scripture/ScriptureSlideBuilder.swift`, `App/TrinhChieu/Live/ScripturePanel.swift` | `scripture` |
 | Thư viện không mở, mất bài, xung đột tệp | `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryLoader.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryStore+Watching.swift`, `App/TrinhChieu/Environment/FSEventsWatcher.swift` | `lib` |
@@ -77,6 +78,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Packages/TrinhChieuCore/Sources/Scripture/` | Kinh Thánh | `scripture` |
 | `Packages/TrinhChieuCore/Sources/Importers/` | Nhập lời bài hát, bản dịch Kinh Thánh | `import` |
 | `Packages/TrinhChieuCore/Sources/LiveCaption/` | Phiên dịch, phụ đề, gợi ý câu | `caption` |
+| `Packages/TrinhChieuCore/Sources/LocalWeb/` | Máy chủ web nội bộ, phần thuần: bộ đọc HTTP, SSE chung, mã QR | |
 | `Packages/TrinhChieuCore/Sources/CaptionWeb/` | Trang phụ đề điện thoại | `caption` |
 | `Packages/TrinhChieuCore/Sources/ComposeAssistant/` | Trợ lý soạn | `compose` |
 | `Packages/TrinhChieuCore/Sources/SettingsTransfer/` | Xuất nhập cấu hình | `settings` |

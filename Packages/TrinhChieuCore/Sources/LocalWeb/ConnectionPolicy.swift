@@ -1,6 +1,7 @@
 import Foundation
 
-/// Các hằng số tầng mạng (PR 2, `NWListener`) áp cho máy chủ phụ đề. Đặt ở lõi để test và tài liệu dùng chung.
+/// Các hằng số tầng mạng (`NWListener` ở ứng dụng) áp cho máy chủ web nội bộ: trang phụ đề và remote web. Đặt ở lõi
+/// để test và tài liệu dùng chung.
 public struct ConnectionPolicy: Sendable, Hashable {
     /// Thời gian tối đa để gửi xong phần đầu yêu cầu.
     public var headerTimeout: TimeInterval = 10

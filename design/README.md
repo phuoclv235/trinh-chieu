@@ -354,7 +354,7 @@ Theo `plans/giai-doan-1b/T1.24-tua-clip.md` và yêu cầu Phuoc 2026-12-15 ("Ch
 
 Theo `plans/giai-doan-1b/T1.25-lop-bam-nhanh-thu-vien.md` (Phuoc 2026-12-15). Vẽ cả màn Trực tiếp; khối mờ là phần không đổi. Trạng thái: A hàng có hình, Live tắt, Clip tạm dừng, B ô bàn trộn, không màu lớp, Bảng bấm nhanh cỡ Vừa, Tìm mọi thứ. Ảnh `glance-*.png`. Thêm năm biến `--ly-*` (nhãn lớp, dùng lại màu đoạn) ngay trong tệp mẫu; chỉ chuyển vào `tokens.css` và `docs/ui-rules.md` khi Phuoc duyệt. Chưa duyệt.
 
-## Giai đoạn 5 M1: remote web và phím tắt gán được (mẫu, chờ Phuoc duyệt)
+## Giai đoạn 5 M1: remote web và phím tắt gán được (Phuoc duyệt như mẫu 2026-12-16)
 
 Theo `plans/giai-doan-5/remote-web-va-phim-gan.md`, làm theo khuyến nghị của 4 câu hỏi (hai quyền; Wi-Fi riêng của ban kỹ thuật; mọi phím Trực tiếp sửa được, phím menu cố định; bảng phím lưu theo máy).
 

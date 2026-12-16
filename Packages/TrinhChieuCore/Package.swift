@@ -17,6 +17,7 @@ let package = Package(
         .library(name: "LibraryStore", targets: ["LibraryStore"]),
         .library(name: "Importers", targets: ["Importers"]),
         .library(name: "LiveCaption", targets: ["LiveCaption"]),
+        .library(name: "LocalWeb", targets: ["LocalWeb"]),
         .library(name: "CaptionWeb", targets: ["CaptionWeb"]),
         .library(name: "SettingsTransfer", targets: ["SettingsTransfer"]),
         .executable(name: "caption-replay", targets: ["CaptionReplay"]),
@@ -111,10 +112,14 @@ let package = Package(
         ),
         // Thử tay bộ dịch Claude với khoá thật (TP.3b); không chạy trong CI.
         .executableTarget(name: "TranslateProbe", dependencies: ["LiveCaption"], swiftSettings: commonSettings),
-        // Trang phụ đề trên điện thoại (TP.7): hub phát SSE, bộ đọc HTTP, bảng đường, trang. Không đụng mạng.
+        // Máy chủ web nội bộ, phần không đụng mạng (giai đoạn 5, X1): bộ đọc HTTP, hằng số tầng mạng, luồng SSE chung.
+        // Trang phụ đề (TP.7) và remote web dùng chung. Target lá, chỉ Foundation.
+        .target(name: "LocalWeb", swiftSettings: commonSettings),
+        .testTarget(name: "LocalWebTests", dependencies: ["LocalWeb"], swiftSettings: commonSettings),
+        // Trang phụ đề trên điện thoại (TP.7): hub phát SSE, bảng đường, trang. Không đụng mạng.
         .target(
             name: "CaptionWeb",
-            dependencies: ["LiveCaption", "CoreModel"],
+            dependencies: ["LiveCaption", "CoreModel", "LocalWeb"],
             resources: [.copy("Resources/phone")],
             swiftSettings: commonSettings
         ),
