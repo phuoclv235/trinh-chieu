@@ -27,6 +27,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
 | Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09 |
 | Phát lại phụ đề, SSE, compose-draft | 17 | CI-17 |
+| Bản đồ mã khớp với mã | 1 | CI-25 |
 
 Bài học lớn nhất: **khoảng một phần ba số job đỏ là lỗi định dạng**, gần như luôn do mã viết ở container không có `swift format`. Từ 14/12, lỗi thường gặp nhất chuyển sang test hẹn giờ dưới TSan (CI-14).
 
@@ -212,6 +213,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** XcodeGen coi mọi tệp lạ trong `sources` là tài nguyên và chép vào `Contents/Resources` theo tên tệp; nhiều tệp cùng tên ở các thư mục con thì trùng đích.
 - **Cách sửa:** thêm mẫu loại trừ vào `excludes` của target trong `App/project.yml` (ví dụ `"**/CLAUDE.md"`).
 - **Phòng:** thêm tệp tài liệu hay tệp cùng tên vào thư mục mã của ứng dụng thì sửa `excludes` trong cùng PR.
+
+### CI-25. Bản đồ mã lệch với mã
+
+- **Dấu hiệu:** `Bản đồ mã lệch với mã`
+- **Lần gặp:** 1 (2026-12-16; PR 259: gộp main có module mới `CurtainKit` chưa có `CLAUDE.md`).
+- **Nguyên nhân:** PR thêm, xoá, đổi tên tệp mã hay module mà chưa sửa bản đồ; CI chạy trên bản gộp với main nên tệp mới của PR khác cũng tính.
+- **Cách sửa:** gộp main, chạy `scripts/ban-do.py --sync`, đọc lại mô tả tự sinh; module mới thì điền các mục `TODO` của `CLAUDE.md` và thêm dòng vào `docs/ban-do-ma.md` mục 2. Lỗi kiểu chính hay đường dẫn thì sửa tay theo dòng báo.
+- **Phòng:** chạy `scripts/ban-do.py --check` trước khi đẩy (có trong `scripts/check.sh --quick`).
 
 ## 5. Mẫu thêm mục mới
 
