@@ -1,0 +1,2 @@
+patch
+Lõi Cảnh đèn theo nhóm (TL.3, chưa có giao diện): Cảnh đèn đặt độ sáng và màu hoặc Sắc trắng cho từng Nhóm đèn, sửa riêng từng đèn; Cảnh đèn nền mờ chéo và giữ nguyên nhóm không nhắc tới; Cảnh đèn chồng nhả được; Tắt đèn mờ 1 giây; cần tổng; Xem thử trên đèn; lưu cảnh ở `lighting/scenes/`; sổ `Journal/lighting.json` để mở lại app đèn về đúng cảnh cũ. Máy đèn sửa cách cộng độ sáng của nhiều cảnh chồng để không nhảy khi bấm cảnh mới.

@@ -393,10 +393,10 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 
 [Kế hoạch](den/README.md), bản gọn ở mục 0 (Phuoc trả lời 2026-12-11: 6 đèn RGB, 12 đèn hai màu, không mua bộ chuyển mạng, đèn gom theo cảnh, **xếp sau** Zoom, phiên dịch, bố cục LED). Chuỗi Linux riêng khi tới lượt (target mới, không đụng tệp của chuỗi khác).
 
-- [ ] TL.0 Bản thử đường xuất (`dmx-probe`, dây USB-DMX). [Đặc tả](den/TL.0-ban-thu-duong-xuat.md). Linux 1,5 ngày; thử tay cần dây USB-DMX. *Chờ Phuoc chọn loại dây*
+- [ ] TL.0 Bản thử đường xuất (`dmx-probe`, dây USB-DMX). [Đặc tả](den/TL.0-ban-thu-duong-xuat.md). Linux 1,5 ngày; thử tay cần dây USB-DMX. *Chờ Phuoc chọn loại dây*. *Phần mã (LightingIO, dmx-probe) xong 16/12; thử tay chờ dây, bảng kết quả ở `docs/ket-qua-ban-thu-dmx.md`*
 - [ ] TL.1 Lõi mô hình đèn (gọn). [Đặc tả](den/TL.1-loi-mo-hinh-den.md) và README mục 0. Linux 2 ngày. *Code xong 16/12, PR đang chờ CI* (target `Lighting`, 11 loại đèn dựng sẵn có "Đèn LED trắng ấm lạnh" cho 12 đèn hai màu)
-- [ ] TL.2 Máy đèn và đường gửi. [Đặc tả](den/TL.2-may-den-va-ma-hoa.md). Linux 3,5 ngày. *PR 1 (máy đèn thuần) code xong 16/12*
-- [ ] TL.3 Lõi Cảnh đèn theo nhóm, Tắt đèn, cần tổng, sổ trạng thái. [Đặc tả](den/TL.3-loi-canh-den-theo-nhom.md) (Fable 5.2, 2026-12-16): cảnh đặt độ sáng và màu hoặc Sắc trắng theo Nhóm đèn, sửa riêng từng đèn; một Cảnh đèn nền mờ chéo, Cảnh đèn chồng nhả được; Tắt đèn mờ 1 giây; `LightingController`, `LightingStore`, sổ `Journal/lighting.json` (dưới 12 giờ thì tự khôi phục); gom nhóm tự động và năm cảnh khởi đầu. Linux 2,5 ngày, hai PR. *Chờ PR #293 (TL.1, TL.2 PR 1) merge rồi code*
+- [ ] TL.2 Máy đèn và đường gửi. [Đặc tả](den/TL.2-may-den-va-ma-hoa.md). Linux 3,5 ngày. *PR 1 (máy đèn thuần) code xong 16/12 (PR 293). PR 2 (đường gửi sACN, Art-Net, ENTTEC tự mở lại; `LightingRunner` 40 Hz; dò Art-Net, nguồn lạ; `dmx-probe fade`) code xong 16/12; còn test 30 phút trên Mac và đèn thật khi có dây*
+- [ ] TL.3 Lõi Cảnh đèn theo nhóm, Tắt đèn, cần tổng, sổ trạng thái. [Đặc tả](den/TL.3-loi-canh-den-theo-nhom.md). Linux 2,5 ngày. *Code xong 16/12 (gộp PR cùng TL.0 và TL.2 PR 2): Cảnh đèn nền, chồng, nhả, Tắt đèn, Xem thử trên đèn, `LightingController`, `LightingStore`, sổ và khôi phục; máy đèn đổi HTP độ sáng trong cùng mức ưu tiên sang kiểu bàn đèn (góp `mức × f` từ 0) để cảnh chồng mới không làm đèn nhảy. Phuoc xác nhận đèn hai màu là trắng ấm và trắng lạnh (16/12)*
 - [ ] TL.4m Mẫu giao diện gọn (Cài đặt › Đèn, trình soạn Cảnh đèn, ô Đèn ở Trực tiếp). 1,5 ngày. *Chờ đặc tả; Phuoc duyệt mẫu trước khi code*
 - [ ] TL.5 Nối vào ứng dụng (Mac, 3 ngày); TL.8 Tích hợp trang, mục, Thao tác nhanh (3,5 ngày). Mốc dùng được là hết TL.8
 - Hoãn: TL.6, TL.7, TL.9 đến TL.11, TL.13 đến TL.16; TL.12 chỉ khi chọn dây rẻ

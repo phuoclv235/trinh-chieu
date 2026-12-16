@@ -30,6 +30,8 @@ let package = Package(
         .executable(name: "compose-draft", targets: ["ComposeDraft"]),
         .library(name: "CurtainKit", targets: ["CurtainKit"]),
         .library(name: "Lighting", targets: ["Lighting"]),
+        .library(name: "LightingIO", targets: ["LightingIO"]),
+        .executable(name: "dmx-probe", targets: ["DMXProbe"]),
     ],
     dependencies: [
         // Thư viện ngoài đã duyệt (docs/kien-truc.md mục 6).
@@ -50,6 +52,14 @@ let package = Package(
             name: "LightingTests", dependencies: ["Lighting", "CorruptCorpus"], exclude: ["Fixtures"],
             swiftSettings: commonSettings
         ),
+        // Đường xuất DMX (TL.0, TL.2): mã hoá gói sACN, Art-Net, khung ENTTEC Pro; UDP và cổng nối tiếp bằng POSIX.
+        .target(name: "LightingIO", dependencies: ["Lighting"], swiftSettings: commonSettings),
+        .testTarget(
+            name: "LightingIOTests", dependencies: ["LightingIO", "Lighting", "CorruptCorpus"],
+            swiftSettings: commonSettings
+        ),
+        // Thử tay đường xuất từ dòng lệnh (TL.0): `swift run --package-path Packages/TrinhChieuCore dmx-probe`.
+        .executableTarget(name: "DMXProbe", dependencies: ["LightingIO", "Lighting"], swiftSettings: commonSettings),
         // Xuất, nhập cấu hình mã hoá bằng mật khẩu (TC.1): chỉ dùng Foundation; mã hoá thật dùng CryptoKit và
         // CommonCrypto của macOS, Linux chỉ chạy phần định dạng và xem trước.
         .target(name: "SettingsTransfer", swiftSettings: commonSettings),

@@ -337,7 +337,8 @@ public final class LightingEngine {
                 var set = false
                 for s in order {
                     let target = sourceLevels[s * count + k]
-                    if target.isNaN { continue }
+                    // Nguồn chưa có mặt hoặc đã nhả hết coi như vắng (TL.3: dọn nó đi không đổi byte nào).
+                    if target.isNaN || factors[s] <= 0 { continue }
                     set = true
                     let f = factors[s]
                     if plan.kind == .snap {
@@ -354,19 +355,37 @@ public final class LightingEngine {
                 var i = 0
                 while i < sourceCount {
                     let priority = sources[order[i]].priority
-                    let base = value
-                    var best = -1.0
+                    // HTP kiểu bàn đèn trong cùng mức ưu tiên: mỗi nguồn góp `mức × f` (tính từ 0), nhóm có mặt
+                    // F = max f, đích nhóm H = max(mức × f) / F, rồi mờ từ giá trị nền về H theo F. Một nguồn: đúng
+                    // lerp(nền, mức, f). Có mặt đủ: đúng HTP. Nguồn mới (f ≈ 0) góp ≈ 0 nên không làm kết quả nhảy.
+                    var presence = 0.0
+                    var highest = 0.0
+                    var highestLevel = 0.0
+                    var highestFactor = 0.0
+                    var anyPresent = false
                     while i < sourceCount, sources[order[i]].priority == priority {
                         let s = order[i]
                         let target = sourceLevels[s * count + k]
-                        if !target.isNaN {
+                        // Nguồn vắng (f = 0) không giữ HTP ở giá trị nền.
+                        if !target.isNaN && factors[s] > 0 {
                             set = true
-                            let candidate = lerp(base, target * unitClamp(sources[s].level), factors[s])
-                            if candidate > best { best = candidate }
+                            let f = factors[s]
+                            let level = target * unitClamp(sources[s].level)
+                            presence = max(presence, f)
+                            if level * f > highest || !anyPresent {
+                                highest = level * f
+                                highestLevel = level
+                                highestFactor = f
+                            }
+                            anyPresent = true
                         }
                         i += 1
                     }
-                    if best >= 0 { value = best }
+                    if anyPresent {
+                        // Nguồn thắng cũng là nguồn có mặt nhiều nhất thì dùng thẳng mức của nó (tránh lệch làm tròn).
+                        let groupTarget = highestFactor == presence ? highestLevel : min(1, highest / presence)
+                        value = lerp(value, groupTarget, presence)
+                    }
                 }
                 resolved[k] = value
                 keySet[k] = set
@@ -374,7 +393,7 @@ public final class LightingEngine {
                 var color = LightColor.black
                 var set = false
                 for s in order {
-                    guard let target = sourceColors[s * count + k] else { continue }
+                    guard let target = sourceColors[s * count + k], factors[s] > 0 else { continue }
                     set = true
                     color = LightColor.mix(color, target, factors[s])
                 }

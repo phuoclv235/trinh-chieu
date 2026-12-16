@@ -6,11 +6,17 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Mảng Điều khiển đèn (kế hoạch `plans/den/README.md`, bản gọn ở mục 0; đặc tả `plans/den/TL.1-loi-mo-hinh-den.md`). TL.1: mô hình loại đèn, chế độ kênh, Giàn đèn, nhóm, đường xuất; kiểm và sửa Giàn đèn bằng hàm thuần; loại đèn dựng sẵn; đọc ghi `lighting/` khoan dung (định dạng: `docs/dinh-dang-tep.md` mục 21). TL.2 PR 1 (`plans/den/TL.2-may-den-va-ma-hoa.md`): máy đèn `LightingEngine` biến `LightingSnapshot` (giàn, nguồn đang chạy, cần tổng, Tắt đèn) thành khung DMX 512 byte mỗi đường: mờ, trễ, HTP độ sáng, LTP thuộc tính khác, ưu tiên, đổi màu ra RGBW, RGBA, CMY, trắng ấm lạnh, độ sáng ảo, 16 bit. Chỉ Foundation, **không phụ thuộc `CoreModel`**, chạy trên Linux. Quy tắc kiến trúc: `docs/kien-truc.md` mục 9.
+Mảng Điều khiển đèn (kế hoạch `plans/den/README.md`, bản gọn ở mục 0; đặc tả `plans/den/TL.1-loi-mo-hinh-den.md`). TL.1: mô hình loại đèn, chế độ kênh, Giàn đèn, nhóm, đường xuất; kiểm và sửa Giàn đèn bằng hàm thuần; loại đèn dựng sẵn; đọc ghi `lighting/` khoan dung (định dạng: `docs/dinh-dang-tep.md` mục 21). TL.2 PR 1 (`plans/den/TL.2-may-den-va-ma-hoa.md`): máy đèn `LightingEngine` biến `LightingSnapshot` (giàn, nguồn đang chạy, cần tổng, Tắt đèn) thành khung DMX 512 byte mỗi đường: mờ, trễ, HTP độ sáng, LTP thuộc tính khác, ưu tiên, đổi màu ra RGBW, RGBA, CMY, trắng ấm lạnh, độ sáng ảo, 16 bit. TL.3 (`plans/den/TL.3-loi-canh-den-theo-nhom.md`): Cảnh đèn theo Nhóm đèn (nền, chồng), `SceneResolver` đổi cảnh thành giá trị, `LightingReducer` hàm thuần phát cảnh (mờ chéo nền, kế thừa khoá, nhả, Tắt đèn, cần tổng, Xem thử trên đèn), `LightingController` (`@MainActor`) giao ảnh chụp cho vòng gửi, `LightingStore` đọc ghi `lighting/`, `LightingJournal` sổ `Journal/lighting.json` và `LightingRecovery` khôi phục khi mở lại. Chỉ Foundation (thêm Observation cho bộ điều phối), **không phụ thuộc `CoreModel`**, chạy trên Linux. Quy tắc kiến trúc: `docs/kien-truc.md` mục 9.
 
 ## Kiểu chính
 
-`LightAttribute`, `FixtureProfile`, `FixtureMode`, `ChannelDefinition`, `LightRig`, `Fixture`, `FixtureGroup`, `OutputRoute`, `OutputDestination`, `DMXAddress`, `RigValidator`, `RigIssue`, `RigEditing`, `ProfileValidator`, `BuiltInProfiles`, `LightingCodec`, `LightingDecodeNote`, `LightingEngine`, `LightingSnapshot`, `ActiveSource`, `LightValue`, `UniverseFrame`
+`LightAttribute`, `FixtureProfile`, `FixtureMode`, `ChannelDefinition`, `LightRig`, `Fixture`, `FixtureGroup`, `OutputRoute`, `OutputDestination`, `DMXAddress`, `RigValidator`, `RigIssue`, `RigEditing`, `ProfileValidator`, `BuiltInProfiles`, `LightingCodec`, `LightingDecodeNote`, `LightingEngine`, `LightingSnapshot`, `ActiveSource`, `LightValue`, `UniverseFrame`, `LightScene`, `SceneResolver`, `LightingPlayback`, `LightingReducer`, `LightingCommand`, `LightingController`, `LightingState`, `LightingStore`, `LightingJournal`, `LightingRecovery`, `LightingClock`, `LightingSnapshotSink`
+
+## Quy tắc phát (TL.3)
+
+- Dải ưu tiên ở `LightingSnapshotBuilder` (bảng ở `docs/kien-truc.md` mục 9). Cảnh nền mới cao hơn mọi cảnh nền cũ một mức và mang theo (`carried`) mọi khoá cảnh trước đã đặt, nên nhóm không nhắc tới giữ nguyên.
+- Bộ điều phối không giao ảnh chụp khi chưa từng có nguồn. `settle` không được đổi byte nào của khung (có test).
+- Độ sáng trong cùng mức ưu tiên: HTP kiểu bàn đèn, mỗi nguồn góp `mức × f` từ 0 (`LightingEngine.resolveKeys`, nhánh `.dimmer`). Nguồn có mặt 0 bị bỏ qua hẳn.
 
 ## Tệp nguy hiểm
 
@@ -37,6 +43,20 @@ Mảng Điều khiển đèn (kế hoạch `plans/den/README.md`, bản gọn �
 | `Model/FixtureProfile.swift` | `ChannelRange`, `ChannelDefinition`, `FixtureMode`, `ProfileSource`, `FixtureProfile`: Loại đèn: hãng, tên, các chế độ kênh (`lighting/profiles/<uuid>.json`). |
 | `Model/LightAttribute.swift` | `LightAttribute`, `AttributeFamily`: Thứ chỉnh được của một đèn: độ sáng, một kênh màu, góc quay, gobo (TL.1 mục 2). |
 | `Model/LightRig.swift` | `DMXAddress`, `Fixture`, `HeadRef`, `FixtureGroup`, `OutputDestination`, `OutputRoute`, `LightRig`: Giàn đèn, mọi đèn, nhóm và đường xuất của một nơi (`lighting/rig.json`). |
+| `Model/LightScene.swift` | `LightTone`, `LightLook`, `GroupLook`, `FixtureLook`, `LightScene`: Cảnh đèn (TL.3 mục 4.1): độ sáng và màu cho từng Nhóm đèn, kèm sửa riêng từng đèn. |
+| `Playback/LightingClock.swift` | `LightingClock`, `LightingSnapshotSink`, `MonotonicLightingClock`, `ManualLightingClock`: đồng hồ chung của bộ điều phối và vòng gửi; nơi nhận ảnh chụp. |
+| `Playback/LightingCommand.swift` | `LightingCommand`, `LightingNote`, `LightingEffect`: Lệnh của mảng đèn (TL.3 mục 6). |
+| `Playback/LightingController.swift` | `SceneSummary`, `RunSummary`, `LightingState`, `LightingExitMode`, `LightingController`: Bộ điều phối của mảng đèn (TL.3 mục 6): nhận lệnh, chạy ``LightingReducer``, giao ảnh chụp cho vòng gửi, ghi tệp và sổ ở nền. |
+| `Playback/LightingPlayback.swift` | `RunningScene`, `BlackoutRun`, `LightingPlayback`: Trạng thái phát của mảng đèn (TL.3 mục 5.1). |
+| `Playback/LightingReducer.swift` | `LightingContext`, `LightingReducer`: Bộ giảm của mảng đèn (TL.3 mục 5): hàm thuần trên trạng thái phát. |
+| `Playback/LightingSnapshotBuilder.swift` | `LightingSnapshotBuilder`: Dựng ảnh chụp cho máy đèn từ trạng thái phát (TL.3 mục 5.6). |
 | `Profiles/BuiltInProfiles.swift` | `BuiltInProfiles`: Loại đèn dựng sẵn bằng mã (TL.1 mục 3), không ghi ra tệp. |
+| `Scene/GroupSuggestions.swift` | `GroupSuggestions`, `SceneTemplates`: Gom nhóm tự động theo khả năng của chế độ kênh (TL.3 mục 4.3). |
+| `Scene/SceneEditing.swift` | `SceneEditing`, `LightLook` (mở rộng): Phép sửa Cảnh đèn (TL.3 mục 4.3): hàm thuần trả cảnh mới. |
+| `Scene/ScenePreview.swift` | `GroupSwatch`, `ScenePreview`: Xem trước cảnh khi chưa cắm dây (TL.3 mục 4.3): vẽ đúng thứ sẽ ra đèn. |
+| `Scene/SceneResolver.swift` | `FixtureCapabilities`, `SceneResolver`: Đổi Cảnh đèn thành giá trị cho máy đèn (TL.3 mục 4.2). |
+| `Scene/SceneValidator.swift` | `SceneIssue`, `SceneValidator`: Kiểm một Cảnh đèn. |
+| `Store/LightingJournal.swift` | `JournalValue`, `JournalScene`, `LightingJournalEntry`, `LightingJournaling`, `LightingJournal`, `LightingRecovery`: Sổ đèn trên đĩa (theo mẫu `ShowJournal` nhưng không dùng chung mã để `Lighting` chỉ phụ thuộc Foundation). |
+| `Store/LightingStore.swift` | `LightingStoreNote`, `LightingLibrary`, `LightingStoring`, `LightingStore`: Thư mục `lighting/` của thư viện (TL.3 mục 7.1). |
 
 <!-- /ban-do:tep -->

@@ -156,4 +156,7 @@ public struct UniverseFrame: Sendable, Hashable {
     value.isFinite ? min(max(value, 0), 1) : 0
 }
 
-@inline(__always) func lerp(_ from: Double, _ to: Double, _ t: Double) -> Double { from + (to - from) * t }
+/// Nội suy; `t >= 1` trả đúng `to` (không sai số làm tròn: nguồn mờ xong phải ra cùng byte dù dưới nó có gì).
+@inline(__always) func lerp(_ from: Double, _ to: Double, _ t: Double) -> Double {
+    t >= 1 ? to : from + (to - from) * t
+}

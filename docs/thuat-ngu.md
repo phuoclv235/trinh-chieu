@@ -118,10 +118,15 @@
 | Toàn bộ đèn của một địa điểm kèm địa chỉ và đường xuất | Giàn đèn | `LightRig` | Patch, sơ đồ đấu nối |
 | Tập đèn có tên và thứ tự | Nhóm đèn | `FixtureGroup` | Group |
 | Thứ chỉnh được của đèn (độ sáng, màu, pan…) | Thuộc tính | `LightAttribute` | Parameter, kênh (kênh là của DMX) |
-| Nơi đặt giá trị cho đèn đang chọn trước khi lưu | Bàn chỉnh đèn | `LightProgrammer` | Programmer, bộ lập trình |
-| Bộ giá trị có tên của Màu, Vị trí hoặc Chùm, cảnh tham chiếu tới | Mẫu đèn | `LightPreset` | Preset, palette |
+| Nơi đặt giá trị cho đèn đang chọn trước khi lưu (hoãn ở bản gọn) | Bàn chỉnh đèn | `LightProgrammer` | Programmer, bộ lập trình |
+| Bộ giá trị có tên của Màu, Vị trí hoặc Chùm, cảnh tham chiếu tới (hoãn ở bản gọn) | Mẫu đèn | `LightPreset` | Preset, palette |
 | Trạng thái đèn đã lưu, bấm là chạy ("Cảnh" đứng riêng vẫn là Cảnh đầu ra) | Cảnh đèn | `LightScene` | Scene, look, cue |
-| Dãy Cảnh đèn có thứ tự, bấm Kế tiếp để đi | Chuỗi đèn | `LightCueList` | Cue list, sequence |
+| Cảnh đèn thay cảnh nền trước bằng mờ chéo; luôn có tối đa một cảnh nền | Cảnh đèn nền | `LightScene.Stacking.base` | Base look |
+| Cảnh đèn chồng lên cảnh nền, nhả ra là về như cũ | Cảnh đèn chồng | `LightScene.Stacking.overlay` | Layer, overlay |
+| Cho một Cảnh đèn chồng mờ dần rồi thôi tác động | Nhả | `release` | Release, off |
+| Tỉ lệ trắng ấm và trắng lạnh của đèn hai màu, 0 ấm, 0,5 trung tính, 1 lạnh | Sắc trắng | `LightTone.white(balance:)` | Nhiệt độ màu, CCT |
+| Cho đèn thật chạy thử cảnh đang soạn, chưa lưu | Xem thử trên đèn | `preview` | Preview, live preview |
+| Dãy Cảnh đèn có thứ tự, bấm Kế tiếp để đi (hoãn ở bản gọn) | Chuỗi đèn | `LightCueList` | Cue list, sequence |
 | Một dòng của Chuỗi đèn | Bước | `LightCue` | Cue |
 | Chuyển động lặp của thuộc tính (đuổi, sóng, xoay tròn) | Hiệu ứng đèn | `LightEffect` | Effect, chase, FX |
 | Mức nhân độ sáng của mọi đèn | Cần tổng | `grandMaster` | Grand master |

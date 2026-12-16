@@ -600,11 +600,14 @@ Từ T1.23. **Thay đổi cộng thêm, không tăng `schemaVersion`, không có
 
 ## 21. Đèn (`lighting/`)
 
-Từ TL.1 (target `Lighting`, `LightingCodec`). Thư viện chưa đọc ghi thư mục này cho tới TL.3; định dạng chốt trước để các task sau dùng chung.
+Từ TL.1 (target `Lighting`, `LightingCodec`). Từ TL.3, `LightingStore` (actor trong `Lighting`) đọc ghi thư mục này, không đi qua `LibraryStore`.
 
 ```
 <thư viện>/lighting/rig.json                    LightRig: Giàn đèn
 <thư viện>/lighting/profiles/<uuid>.json        FixtureProfile do người dùng tạo hoặc nhập (loại dựng sẵn không ghi ra tệp)
+<thư viện>/lighting/scenes/<uuid>.json          LightScene: Cảnh đèn (TL.3)
+<thư viện>/lighting/scenes/.trash/              Cảnh đã xoá, giữ 20 tệp mới nhất
+<thư viện>/Journal/lighting.json                Sổ trạng thái đèn (TL.3), bản trước ở lighting.prev.json
 ```
 
 JSON khoá sắp xếp, thụt lề, như các tài liệu khác. Mỗi loại tệp có `schemaVersion` riêng, hiện là 1, khung chuyển đổi `LightingMigration` (chưa có bước nào).
@@ -637,4 +640,27 @@ JSON khoá sắp xếp, thụt lề, như các tài liệu khác. Mỗi loại t
 - **Thuộc tính lạ** (`attribute` bản mới hơn thêm) giữ nguyên chuỗi; **trường lạ ở cấp tệp** giữ lại khi ghi. Loại đích xuất lạ thì bỏ đường xuất đó kèm ghi chú.
 - **Tệp của bản mới hơn** (`schemaVersion` lớn hơn bản hiểu được): báo lỗi "tệp của bản Hệ thống mới hơn", không đọc nửa chừng, không ghi đè. Thiếu `schemaVersion` thì coi là 1 kèm ghi chú. Khi đã có bước chuyển đổi, người gọi giữ bản `.bak` trước khi ghi đè (`LightingDecoded.migratedFrom`).
 - JSON lồng quá 64 tầng bị từ chối trước khi phân tích (chống tràn ngăn xếp).
+
+**`scenes/<uuid>.json`** (TL.3, `schemaVersion` 1):
+
+```json
+{ "fadeIn": 2,
+  "fixtures": [ { "fixtureID": "…", "intensity": 0 } ],
+  "groups": [ { "groupID": "…", "intensity": 0.8, "tone": { "white": 0.35 } },
+              { "groupID": "…", "intensity": 0.4, "tone": { "color": { "blue": 0.2, "green": 0.6, "red": 1 } } } ],
+  "id": "…", "name": "Giảng luận", "position": 2, "schemaVersion": 1, "stacking": "base" }
+```
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `stacking` | `base` (Cảnh đèn nền, mặc định) hoặc `overlay` (Cảnh đèn chồng); chuỗi lạ đọc thành `base` kèm ghi chú |
+| `groups[]` | Một dòng mỗi Nhóm đèn, ghi phẳng `groupID`, `intensity` 0…1, `tone`; dòng trùng giữ dòng sau. Nhóm không nhắc tới thì giữ nguyên |
+| `fixtures[]` | Sửa riêng một đèn (`fixtureID`, `head` tuỳ chọn), thắng dòng nhóm |
+| `tone` | `{"color": {…}}` cho đèn màu, `{"white": t}` là Sắc trắng 0 ấm, 0,5 trung tính, 1 lạnh |
+| `fadeIn`, `fadeOut` | Giây, 0…300; `fadeOut` vắng là bằng `fadeIn` |
+| `rigID` | Giàn lúc soạn, chưa dùng để lọc |
+
+Tệp cảnh hỏng chỉ mất đúng cảnh đó: tệp giữ dưới tên `<tên>.bak`, các cảnh khác vẫn nạp.
+
+**`Journal/lighting.json`** (sổ, không phải tài liệu người dùng): `schemaVersion` 1, `savedAt` (ISO 8601), `rigID`, `base` và `overlays[]` (mỗi mục `sceneID`, `name`, `values[]` là mảng sắp xếp `{fixtureID, head, attribute, level | color}`, giá trị đã tính), `grandMaster`, `blackout`. Sổ ghi giá trị đã tính, không chỉ mã cảnh, nên khôi phục không phụ thuộc tệp cảnh. Không ghi cảnh nền cũ đang mờ ra, Xem thử trên đèn, Cảnh đèn chồng đang nhả. Ghi gộp trong 0,5 giây, ghi lại mỗi 15 phút khi đang có nguồn. Mở lại dưới 12 giờ: tự gửi lại trạng thái cuối, không mờ từ 0; cũ hơn hoặc ghi "ở tương lai" quá 5 phút: chỉ mời chạy lại. Tệp hỏng thì đọc `lighting.prev.json`.
 
