@@ -277,3 +277,15 @@ Năm quy tắc bắt buộc:
 | `App/TrinhChieu` | `Lighting/` | Mac | Cài đặt › Đèn, trình soạn Cảnh đèn, ô Đèn ở Trực tiếp | TL.5 |
 
 Phụ thuộc: `Lighting ← LightingIO`, `Lighting ← LightingImport`, `Lighting, LightingIO ← DMXProbe`, mọi target `← App`. `CoreModel` và `Lighting` không dùng nhau. Định dạng tệp: `docs/dinh-dang-tep.md` mục 21.
+
+**Phát Cảnh đèn (TL.3).** `LightingReducer` là hàm thuần trên `LightingPlayback`; `LightingSnapshotBuilder` đổi trạng thái phát thành các nguồn của ảnh chụp theo dải ưu tiên:
+
+| Nguồn | Mức ưu tiên | Ghi chú |
+| --- | --- | --- |
+| Cảnh đèn nền cũ đang mờ ra | `0 ..< n` | Cũ nhất thấp nhất; dọn khi cảnh nền mới đủ sáng |
+| Cảnh đèn nền hiện tại | `n` (số cảnh nền cũ) | Luôn cao hơn mọi cảnh nền cũ nên độ sáng mờ chéo thẳng; kế thừa mọi khoá cảnh trước đã đặt |
+| Cảnh đèn chồng | 1000 | Tối đa 8; độ sáng HTP trong nhóm, mỗi nguồn góp `mức × f` từ 0 nên cảnh chồng mới không làm đèn nhảy |
+| Xem thử trên đèn | 9000 | Một cảnh, mờ 0,3 giây |
+| Tắt đèn | 10000 | Độ sáng 0 cho mọi đèn trừ `keepsOnBlackout`, mờ 1 giây; `snapshot.blackout` luôn `false` |
+
+Quy tắc an toàn: `LightingController` **không giao ảnh chụp nào cho vòng gửi khi chưa từng có nguồn** (mở app không làm đèn tắt), và việc dọn (`settle`) không được đổi một byte nào của khung.

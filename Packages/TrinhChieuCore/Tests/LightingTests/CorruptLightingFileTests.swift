@@ -56,4 +56,31 @@ struct CorruptLightingFileTests {
             }
         }
     }
+
+    @Test("Biến thể của tệp cảnh và Journal/lighting.json: không sập, không treo; sổ đọc được thì luôn quyết được")
+    func sceneAndJournalCorpus() throws {
+        let sceneSample = try LightingCodec.encode(SceneTemplates.starter(rig: PhuocRig.make(), profiles: PhuocRig.profiles)[0])
+        for variant in CorruptCorpus.all(for: sceneSample, kind: .json) {
+            check(variant) { _ = try LightingCodec.decodeScene($0) }
+        }
+        var h = PlaybackHarness(scenes: [groupScene(1, white: 0.6, color: 0.3)])
+        h.send(.runScene(testID(8_001), fade: 0), at: 0)
+        let journalSample = try LightingJournalEntry.encode(
+            LightingJournalEntry(playback: h.playback, rigID: testID(2), savedAt: Date(timeIntervalSince1970: 0)))
+        var variants = CorruptCorpus.all(for: journalSample, kind: .json)
+        var seed: UInt64 = 1
+        while variants.count < 200 {
+            variants += CorruptCorpus.variants(of: journalSample, seed: seed).dropFirst()
+            seed += 1
+        }
+        for variant in variants {
+            let (entry, measurement) = CorpusBudget.measure { LightingJournalEntry.decode(variant.data) }
+            #expect(measurement.isWithin(limitSeconds: CorpusBudget.coreFileSeconds), "\(variant.name)")
+            guard let entry else { continue }
+            let decision = LightingRecovery.decide(entry: entry, now: Date(timeIntervalSince1970: 60), clock: 1)
+            if case .restore(let playback) = decision {
+                #expect(playbackFrame(playback, h.context, at: 2).count == 512, "\(variant.name)")
+            }
+        }
+    }
 }
