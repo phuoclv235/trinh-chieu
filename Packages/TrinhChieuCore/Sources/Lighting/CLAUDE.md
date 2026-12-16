@@ -37,6 +37,7 @@ Mảng Điều khiển đèn (kế hoạch `plans/den/README.md`, bản gọn �
 | `Model/FixtureProfile.swift` | `ChannelRange`, `ChannelDefinition`, `FixtureMode`, `ProfileSource`, `FixtureProfile`: Loại đèn: hãng, tên, các chế độ kênh (`lighting/profiles/<uuid>.json`). |
 | `Model/LightAttribute.swift` | `LightAttribute`, `AttributeFamily`: Thứ chỉnh được của một đèn: độ sáng, một kênh màu, góc quay, gobo (TL.1 mục 2). |
 | `Model/LightRig.swift` | `DMXAddress`, `Fixture`, `HeadRef`, `FixtureGroup`, `OutputDestination`, `OutputRoute`, `LightRig`: Giàn đèn, mọi đèn, nhóm và đường xuất của một nơi (`lighting/rig.json`). |
+| `Playback/LightingClock.swift` | `LightingClock`, `LightingSnapshotSink`, `MonotonicLightingClock`, `ManualLightingClock`: đồng hồ chung của bộ điều phối và vòng gửi; nơi nhận ảnh chụp. |
 | `Profiles/BuiltInProfiles.swift` | `BuiltInProfiles`: Loại đèn dựng sẵn bằng mã (TL.1 mục 3), không ghi ra tệp. |
 
 <!-- /ban-do:tep -->

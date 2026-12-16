@@ -6,7 +6,7 @@ import Lighting
 ///
 /// Quy tắc an toàn: không gửi gì cho tới khi nhận ảnh chụp đầu tiên có ít nhất một nguồn (đèn giữ nguyên như lúc mở
 /// Hệ thống); dừng kiểu `.hold` thì không gửi thêm gì (thiết bị giữ khung cuối), không bao giờ gửi khung toàn 0 khi dừng.
-public final class LightingRunner: @unchecked Sendable {
+public final class LightingRunner: LightingSnapshotSink, @unchecked Sendable {
     public enum StopMode: Sendable {
         /// Ngừng gửi ngay, không gửi gì thêm.
         case hold
@@ -22,7 +22,7 @@ public final class LightingRunner: @unchecked Sendable {
     public static let maximumLag = 0.1
 
     private let makeTransport: TransportFactory
-    private let clock: @Sendable () -> Double
+    private let clock: any LightingClock
     private let lock = NSLock()
     private var pending: LightingSnapshot?
     private var running = false
@@ -43,13 +43,14 @@ public final class LightingRunner: @unchecked Sendable {
     private let loopLock = NSLock()
     private var lastRoutes: [OutputRoute] = []
 
-    public init(clock: @escaping @Sendable () -> Double = monotonicSeconds, makeTransport: @escaping TransportFactory) {
+    /// - Parameter clock: phải là đồng hồ của bộ điều phối (`LightingController`), để quãng mờ không lệch.
+    public init(clock: any LightingClock = MonotonicLightingClock(), makeTransport: @escaping TransportFactory) {
         self.clock = clock
         self.makeTransport = makeTransport
     }
 
     /// Giờ của máy đèn (dùng cho `ActiveSource.activatedAt`).
-    public func now() -> Double { clock() }
+    public func now() -> Double { clock.now() }
 
     /// Giao ảnh chụp mới; nhịp sau dùng. Không chặn (chỉ giữ khoá rất ngắn).
     public func submit(_ snapshot: LightingSnapshot) {
@@ -83,7 +84,7 @@ public final class LightingRunner: @unchecked Sendable {
         case .fadeTo(let snapshot, let seconds):
             submit(snapshot)
             lock.lock()
-            stopAt = clock() + max(0, seconds)
+            stopAt = clock.now() + max(0, seconds)
             lock.unlock()
         }
     }
@@ -134,11 +135,11 @@ public final class LightingRunner: @unchecked Sendable {
             loopLock.unlock()
         }
         syncTransports()
-        let start = clock()
+        let start = clock.now()
         var tick: Double = 0
         while true {
             let target = start + tick * Self.interval
-            let wait = target - clock()
+            let wait = target - clock.now()
             if wait > 0 { Thread.sleep(forTimeInterval: wait) }
             lock.lock()
             let keepGoing = running && generation == mine
@@ -147,7 +148,7 @@ public final class LightingRunner: @unchecked Sendable {
             let deadline = stopAt
             lock.unlock()
             guard keepGoing else { break }
-            let now = clock()
+            let now = clock.now()
             if let snapshot { apply(snapshot) }
             if armed {
                 let frames = engine.render(at: now)
@@ -161,7 +162,7 @@ public final class LightingRunner: @unchecked Sendable {
                 break
             }
             tick += 1
-            let behind = clock() - (start + tick * Self.interval)
+            let behind = clock.now() - (start + tick * Self.interval)
             if behind > Self.maximumLag { tick += (behind / Self.interval).rounded(.down) }
         }
     }

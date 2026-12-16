@@ -24,7 +24,7 @@ public protocol DMXTransport: AnyObject, Sendable {
 }
 
 /// Đồng hồ đơn điệu, giây.
-public func monotonicSeconds() -> Double { Double(DispatchTime.now().uptimeNanoseconds) / 1e9 }
+public func monotonicSeconds() -> Double { MonotonicLightingClock().now() }
 
 /// Phần chung: giữ sức khoẻ dưới khoá. Chỉ các đường gửi trong module kế thừa.
 public class HealthHolder: @unchecked Sendable {
