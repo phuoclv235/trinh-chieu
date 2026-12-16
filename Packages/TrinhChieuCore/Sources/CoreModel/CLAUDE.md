@@ -69,9 +69,11 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Editing/PreServiceLoop.swift` | `PreServiceLoop`: Vòng trước giờ nhóm (TD.6): dựng một bộ trình chiếu thường từ danh sách ảnh, video. |
 | `Editing/PresentationEdits.swift` | `SlideLocation`, `Presentation` (mở rộng), `Arrangement` (mở rộng): Vị trí của một trang trong bộ trình chiếu: chỉ số đoạn và chỉ số trang trong đoạn. |
 | `Editing/SlideText.swift` | `Slide` (mở rộng), `Element` (mở rộng) |
+| `Input/CameraFormatPicker.swift` | `CameraFormat`, `CameraFormatPicker`: Chọn định dạng xin camera (TV.1): mặc định 1080p 30, không tự lấy định dạng dưới 24 khung (FX30 qua USB khai cả 4K 15). |
+| `Input/CameraMatcher.swift` | `CameraIdentity`, `CameraCandidate`, `CameraMatcher`: Nhận lại đúng camera của một nguồn sau khi rút cắm, đổi cổng hay khởi động lại (TV.1): khớp mã, rồi kiểu máy + tên; `assign` cho cả danh sách, `missing` cho phép kiểm trước buổi nhóm. |
 | `Input/CaptureSupervisor.swift` | `CaptureSupervisor`: Vòng đời các luồng bắt hình (TZ.4 PR 2): khi nào bắt đầu, dừng, thử lại. |
-| `Input/InputSource.swift` | `InputSource`, `Unicode` (mở rộng), `InputSourceList`: Một Nguồn bắt hình (TZ.4): cửa sổ, ứng dụng hay màn hình của **máy này** thành một Nguồn vào, đưa lên Nền, Lớp phủ hay một vùng của Cảnh đầu ra như mọi media khác. |
-| `Input/WindowMatcher.swift` | `WindowCandidate`, `WindowMatcher`, `InputDemand`: Nhận lại đúng cửa sổ của một Nguồn bắt hình sau khi ứng dụng kia đóng mở (TZ.4). |
+| `Input/InputSource.swift` | `InputSource`, `Unicode` (mở rộng), `InputSourceList`: Một Nguồn vào của **máy này**: cửa sổ, ứng dụng, màn hình (TZ.4), luồng Zoom, camera (TV.1); danh sách giữ Camera chính và đổi bí danh `camera-main` ra mã thật (`resolved`, `inputRef`). |
+| `Input/WindowMatcher.swift` | `WindowCandidate`, `WindowMatcher`, `InputDemand`: Nhận lại đúng cửa sổ của một Nguồn bắt hình sau khi ứng dụng kia đóng mở (TZ.4); `InputDemand` tính nguồn cần chạy, ngân sách camera riêng (TV.1). |
 | `Logging/LogModule.swift` | `LogModule`: Mã module trong nhật ký hệ thống và nhật ký sự cố (`docs/ban-do-ma.md` mục 3). |
 | `Logging/LogSink.swift` | `LogLevel`, `LogEntry`, `LogSink`, `NullLogSink`, `InMemoryLogSink`: Nơi ghi log của lõi. |
 | `Preflight/Preflight.swift` | `PreflightCheck`, `Preflight`, `ResumeOnce`: Kiểm tra trước buổi nhóm (TD.8): chạy các phép kiểm song song, mỗi phép có thời hạn, gộp và sắp kết quả. |

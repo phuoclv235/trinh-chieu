@@ -44,6 +44,16 @@ struct PreflightMachineTests {
         #expect(try await run(facts).contains { $0.kind == .screenCaptureDenied } == false)
     }
 
+    @Test("Camera cần dùng mà chưa cắm: mức Nên sửa, mỗi camera một điểm (TV.1)")
+    func missingCamera() async throws {
+        var facts = PreflightMachineFacts()
+        facts.missingCameras = ["Máy giữa", "Webcam"]
+        let found = try await run(facts)
+        #expect(found.map(\.kind) == [.cameraMissing, .cameraMissing])
+        #expect(found.map(\.subject) == ["Máy giữa", "Webcam"])
+        #expect(found.allSatisfy { $0.severity == .shouldFix && $0.planItemID == nil })
+    }
+
     @Test("Phiên dịch chỉ kiểm khi đang dùng: thiếu khoá, không mạng, mất micro")
     func interpretation() async throws {
         var facts = PreflightMachineFacts()

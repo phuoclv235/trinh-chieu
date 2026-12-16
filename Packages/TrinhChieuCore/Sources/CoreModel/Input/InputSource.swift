@@ -1,7 +1,8 @@
 import Foundation
 
-/// Một Nguồn bắt hình (TZ.4): cửa sổ, ứng dụng hay màn hình của **máy này** thành một Nguồn vào, đưa lên Nền, Lớp phủ
-/// hay một vùng của Cảnh đầu ra như mọi media khác. Lưu trong cài đặt ứng dụng, không đi theo thư viện sang máy khác.
+/// Một Nguồn vào của **máy này**: cửa sổ, ứng dụng hay màn hình bắt được (TZ.4), luồng Zoom (TZ.6) hoặc camera (TV.1),
+/// đưa lên Nền, Lớp phủ hay một vùng của Cảnh đầu ra như mọi media khác. Lưu trong cài đặt ứng dụng, không đi theo thư
+/// viện sang máy khác.
 public struct InputSource: Sendable, Hashable, Codable, Identifiable {
     /// Thứ được bắt.
     public enum Kind: Sendable, Hashable, Codable {
@@ -13,6 +14,16 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         case display(stableID: String)
         /// Một luồng Zoom nhận riêng qua Cầu nối (TZ.6); mã nguồn là ``InputSourceID/zoomFeed(_:)``.
         case zoomFeed(ZoomFeed)
+        /// Một camera cắm vào máy (TV.1), nhận lại bằng ``CameraMatcher``; mã nguồn bắt đầu bằng `camera-`.
+        case camera(CameraIdentity)
+
+        /// Nguồn camera: đi theo ngân sách riêng (``InputDemand/defaultCameraLimit``), không qua ScreenCaptureKit.
+        public var isCamera: Bool {
+            if case .camera = self {
+                return true
+            }
+            return false
+        }
 
         private enum CodingKeys: String, CodingKey {
             case type
@@ -21,6 +32,7 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             case lastSize
             case stableID
             case feed
+            case camera
         }
 
         private enum Tag: String, Codable {
@@ -28,6 +40,7 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             case application
             case display
             case zoomFeed
+            case camera
         }
 
         public init(from decoder: any Decoder) throws {
@@ -44,6 +57,8 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
                 self = .display(stableID: try container.decode(String.self, forKey: .stableID))
             case .zoomFeed:
                 self = .zoomFeed(try container.decode(ZoomFeed.self, forKey: .feed))
+            case .camera:
+                self = .camera(try container.decode(CameraIdentity.self, forKey: .camera))
             }
         }
 
@@ -64,6 +79,9 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             case .zoomFeed(let feed):
                 try container.encode(Tag.zoomFeed, forKey: .type)
                 try container.encode(feed, forKey: .feed)
+            case .camera(let identity):
+                try container.encode(Tag.camera, forKey: .type)
+                try container.encode(identity, forKey: .camera)
             }
         }
     }
@@ -83,10 +101,15 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
     public var frameRate: Int
     /// Hiện con trỏ chuột trong hình bắt được. Mặc định ẩn.
     public var showsCursor: Bool
+    /// Camera: định dạng xin thiết bị; `nil` là tự chọn (``CameraFormatPicker``). Nguồn khác luôn `nil`.
+    public var cameraFormat: CameraFormat?
+    /// Camera: lật gương ngang. Mặc định tắt. Nguồn khác bỏ qua.
+    public var mirrored: Bool
 
     public init(
         id: InputSourceID = InputSource.newID(), name: String, kind: Kind, crop: UnitRect = .full,
-        frameRate: Int = InputSource.defaultFrameRate, showsCursor: Bool = false
+        frameRate: Int = InputSource.defaultFrameRate, showsCursor: Bool = false, cameraFormat: CameraFormat? = nil,
+        mirrored: Bool = false
     ) {
         self.id = id
         self.name = Self.cleanName(name)
@@ -94,11 +117,19 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         self.crop = crop.clamped
         self.frameRate = Self.frameRates.contains(frameRate) ? frameRate : Self.defaultFrameRate
         self.showsCursor = showsCursor
+        let isCamera = kind.isCamera
+        self.cameraFormat = isCamera ? cameraFormat.flatMap { $0.isValid ? $0 : nil } : nil
+        self.mirrored = isCamera && mirrored
     }
 
     /// Mã cho nguồn mới: `capture-<uuid>`. Nguồn Zoom giữ mã ``InputSourceID/zoomWindow``.
     public static func newID() -> InputSourceID {
         InputSourceID("capture-" + UUID().uuidString.lowercased())
+    }
+
+    /// Mã cho camera mới: `camera-<uuid>` (tiền tố để ``InputSourceID/isCamera`` nhận ra).
+    public static func newCameraID() -> InputSourceID {
+        InputSourceID("camera-" + UUID().uuidString.lowercased())
     }
 
     /// Tham chiếu đưa vào cảnh (`LayerState.input`, vùng của Cảnh đầu ra).
@@ -128,9 +159,12 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         case crop
         case frameRate
         case showsCursor
+        case cameraFormat
+        case mirrored
     }
 
-    /// Giải mã khoan dung: chỉ `id` và `kind` bắt buộc; tần số lạ về 30, vùng cắt hỏng về toàn hình.
+    /// Giải mã khoan dung: chỉ `id` và `kind` bắt buộc; tần số lạ về 30, vùng cắt hỏng về toàn hình, định dạng camera
+    /// hỏng về tự chọn.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
@@ -139,7 +173,9 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             kind: try container.decode(Kind.self, forKey: .kind),
             crop: (try? container.decodeIfPresent(UnitRect.self, forKey: .crop)) ?? .full,
             frameRate: (try? container.decodeIfPresent(Int.self, forKey: .frameRate)) ?? Self.defaultFrameRate,
-            showsCursor: (try? container.decodeIfPresent(Bool.self, forKey: .showsCursor)) ?? false)
+            showsCursor: (try? container.decodeIfPresent(Bool.self, forKey: .showsCursor)) ?? false,
+            cameraFormat: (try? container.decodeIfPresent(CameraFormat.self, forKey: .cameraFormat)) ?? nil,
+            mirrored: (try? container.decodeIfPresent(Bool.self, forKey: .mirrored)) ?? false)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -150,6 +186,10 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         try container.encode(crop, forKey: .crop)
         try container.encode(frameRate, forKey: .frameRate)
         try container.encode(showsCursor, forKey: .showsCursor)
+        if kind.isCamera {
+            try container.encodeIfPresent(cameraFormat, forKey: .cameraFormat)
+            try container.encode(mirrored, forKey: .mirrored)
+        }
     }
 }
 
@@ -160,24 +200,47 @@ extension Unicode.Scalar.Properties {
     }
 }
 
-/// Danh sách Nguồn bắt hình của máy (TZ.4), lưu trong cài đặt ứng dụng. Mã không trùng, tối đa ``maxSources``.
+/// Danh sách Nguồn vào của máy (TZ.4, TV.1), lưu trong cài đặt ứng dụng. Mã không trùng, tối đa ``maxSources``.
 public struct InputSourceList: Sendable, Hashable, Codable {
     public static let maxSources = 12
 
     public private(set) var sources: [InputSource]
+    /// Camera được đánh dấu là "Camera chính" (bí danh ``InputSourceID/mainCamera``). Có thể trỏ tới camera đã xoá:
+    /// ``resolved(_:)`` khi đó lấy camera đầu tiên.
+    public var mainCameraID: InputSourceID?
 
-    public init(sources: [InputSource] = []) {
+    public init(sources: [InputSource] = [], mainCameraID: InputSourceID? = nil) {
         var seen: Set<InputSourceID> = []
         self.sources = Array(sources.filter { seen.insert($0.id).inserted }.prefix(Self.maxSources))
+        self.mainCameraID = mainCameraID
     }
 
     public subscript(id: InputSourceID) -> InputSource? {
         sources.first { $0.id == id }
     }
 
-    /// Tham chiếu của nguồn `id` cho `ShowContentProvider.inputRef(for:)`. `nil`: máy này không có nguồn đó.
+    /// Các nguồn camera, theo thứ tự danh sách.
+    public var cameras: [InputSource] {
+        sources.filter { $0.kind.isCamera }
+    }
+
+    /// Mã thật của nguồn `id`. ``InputSourceID/mainCamera``: camera chính nếu còn, không thì camera đầu tiên, không có
+    /// camera thì `nil`. Mã khác: chính nó nếu có trong danh sách, không thì `nil`.
+    public func resolved(_ id: InputSourceID) -> InputSourceID? {
+        if id == .mainCamera {
+            let cameras = self.cameras
+            if let main = mainCameraID, cameras.contains(where: { $0.id == main }) {
+                return main
+            }
+            return cameras.first?.id
+        }
+        return self[id] == nil ? nil : id
+    }
+
+    /// Tham chiếu của nguồn `id` cho `ShowContentProvider.inputRef(for:)`, đã đổi bí danh ra mã thật (để hub khung
+    /// tìm được hình). `nil`: máy này không có nguồn đó.
     public func inputRef(for id: InputSourceID) -> InputRef? {
-        self[id]?.ref
+        resolved(id).flatMap { self[$0]?.ref }
     }
 
     /// Thêm nguồn mới vào cuối hoặc thay nguồn cùng mã tại chỗ. `false`: đã đủ ``maxSources`` nguồn, không thêm.
@@ -201,6 +264,9 @@ public struct InputSourceList: Sendable, Hashable, Codable {
             return false
         }
         sources.remove(at: index)
+        if mainCameraID == id {
+            mainCameraID = nil
+        }
         return true
     }
 
@@ -216,6 +282,7 @@ public struct InputSourceList: Sendable, Hashable, Codable {
 
     private enum CodingKeys: String, CodingKey {
         case sources
+        case mainCamera
     }
 
     private struct Lossy: Decodable {
@@ -230,11 +297,14 @@ public struct InputSourceList: Sendable, Hashable, Codable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let raw = try container.decodeIfPresent([Lossy].self, forKey: .sources) ?? []
-        self.init(sources: raw.compactMap(\.value))
+        self.init(
+            sources: raw.compactMap(\.value),
+            mainCameraID: (try? container.decodeIfPresent(InputSourceID.self, forKey: .mainCamera)) ?? nil)
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(sources, forKey: .sources)
+        try container.encodeIfPresent(mainCameraID, forKey: .mainCamera)
     }
 }
