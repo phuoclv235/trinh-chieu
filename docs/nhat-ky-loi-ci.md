@@ -22,11 +22,12 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
-| Build và test App (macOS) | 27 | CI-10, CI-11, CI-12, CI-23 |
+| Build và test App (macOS) | 27 | CI-10, CI-11, CI-12, CI-23, CI-24 |
 | Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22 |
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
 | Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09 |
 | Phát lại phụ đề, SSE, compose-draft | 17 | CI-17 |
+| Bản đồ mã khớp với mã | 1 | CI-25 |
 
 Bài học lớn nhất: **khoảng một phần ba số job đỏ là lỗi định dạng**, gần như luôn do mã viết ở container không có `swift format`. Từ 14/12, lỗi thường gặp nhất chuyển sang test hẹn giờ dưới TSan (CI-14).
 
@@ -141,8 +142,8 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 
 ### CI-14. Test hẹn giờ đỏ dưới Thread Sanitizer hoặc khi máy bận
 
-- **Dấu hiệu:** `PreflightMachineTests\.swift:1[23][0-9]|GeminiLiveTranscriberTests\.swift:(18|29)[0-9]|await eventually \{|✘ Test "[^"]*(đúng hạn|đúng thời hạn|Đếm nhịp mỗi giây|không treo)`
-- **Lần gặp:** khoảng 60 job; riêng "Thời hạn từng tệp" (`PreflightMachineTests`) 14 lần trong ngày 15/12, chỉ ở job tsan trên main.
+- **Dấu hiệu:** `PreflightMachineTests\.swift:1[23][0-9]|GeminiLiveTranscriberTests\.swift:(18|29)[0-9]|CaptionSessionStabilizerTests\.swift:2[0-9][0-9]|await eventually \{|✘ Test "[^"]*(đúng hạn|đúng thời hạn|Đếm nhịp mỗi giây|không treo)`
+- **Lần gặp:** khoảng 60 job; riêng "Thời hạn từng tệp" (`PreflightMachineTests`) 14 lần trong ngày 15/12, chỉ ở job tsan trên main. 16/12 PR 259 (chỉ tài liệu): `CaptionSessionStabilizerTests.swift:263` "Sự kiện sửa tới khi câu còn chờ nguồn Kinh Thánh", đạt ở lần chạy đầu cùng job, đỏ ở lần chạy sau (`eventually` hết hạn).
 - **Nguyên nhân:** TSan chậm 5 đến 15 lần; test chặn luồng (`usleep`) chiếm luồng của bể hợp tác, đồng hồ hạn trễ. Job tsan chỉ chạy khi đẩy lên main, nên PR xanh rồi main mới đỏ.
 - **Cách sửa:** nhân mọi hạn trong test với `CorpusBudget.timeFactor` (TSan đặt `TRINHCHIEU_TIME_FACTOR=10`). Đã sửa `PreflightMachineTests.deadline` ngày 16/12. Muốn chạy tsan trước khi merge: `gh api -X POST repos/phuoclv235/trinh-chieu/actions/workflows/core.yml/dispatches -f ref=<nhánh>`.
 
@@ -204,6 +205,22 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Lần gặp:** khoảng 12, phần lớn ở App (chỉ CI macOS mới thấy).
 - **Nguyên nhân:** sửa API ở gói lõi, chỗ gọi trong `App/`, `Extensions/`, `Tests/` không được biên dịch trên Linux.
 - **Cách sửa và phòng:** trước khi đẩy, `grep -rn "<tên hàm hoặc kiểu>" App Extensions Packages` và sửa mọi chỗ gọi; thêm case enum thì tìm mọi `switch` trên kiểu đó.
+
+### CI-24. Tệp không phải mã trong thư mục nguồn bị chép trùng vào gói ứng dụng
+
+- **Dấu hiệu:** `error: Multiple commands produce '.*\.app/Contents/Resources/`
+- **Lần gặp:** 1 (2026-12-16; PR 259, `CLAUDE.md` của bản đồ mã trong mọi thư mục con của `App/TrinhChieu`).
+- **Nguyên nhân:** XcodeGen coi mọi tệp lạ trong `sources` là tài nguyên và chép vào `Contents/Resources` theo tên tệp; nhiều tệp cùng tên ở các thư mục con thì trùng đích.
+- **Cách sửa:** thêm mẫu loại trừ vào `excludes` của target trong `App/project.yml` (ví dụ `"**/CLAUDE.md"`).
+- **Phòng:** thêm tệp tài liệu hay tệp cùng tên vào thư mục mã của ứng dụng thì sửa `excludes` trong cùng PR.
+
+### CI-25. Bản đồ mã lệch với mã
+
+- **Dấu hiệu:** `Bản đồ mã lệch với mã`
+- **Lần gặp:** 1 (2026-12-16; PR 259: gộp main có module mới `CurtainKit` chưa có `CLAUDE.md`).
+- **Nguyên nhân:** PR thêm, xoá, đổi tên tệp mã hay module mà chưa sửa bản đồ; CI chạy trên bản gộp với main nên tệp mới của PR khác cũng tính.
+- **Cách sửa:** gộp main, chạy `scripts/ban-do.py --sync`, đọc lại mô tả tự sinh; module mới thì điền các mục `TODO` của `CLAUDE.md` và thêm dòng vào `docs/ban-do-ma.md` mục 2. Lỗi kiểu chính hay đường dẫn thì sửa tay theo dòng báo.
+- **Phòng:** chạy `scripts/ban-do.py --check` trước khi đẩy (có trong `scripts/check.sh --quick`).
 
 ## 5. Mẫu thêm mục mới
 
