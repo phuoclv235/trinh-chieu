@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghi hình · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["ready", "Nút Ghi: sẵn sàng"], ["rec", "Nút Ghi: đang ghi"], ["warn", "Nút Ghi: sắp đầy"], ["warn-audio", "Nút Ghi: không có tiếng"], ["error", "Nút Ghi: đã dừng vì lỗi"], ["stop", "Hỏi lại khi dừng"], ["quit", "Hỏi lại khi thoát"], ["crash", "Dải báo sau khi sập"], ["settings", "Cài đặt › Ghi hình"], ["settings-own", "Ghi hình: tiếng riêng, ổ mạng"], ["audio", "Cài đặt › Âm thanh: kênh tiếng clip"], ["audio-2ch", "Âm thanh: loa chỉ 2 kênh"]];</script>
+<script src="ui.js"></script>
+<style>
+/* TG.1 PR 3 + TK.1 PR 2 (mẫu TV.0m): nút Ghi trên thanh công cụ màn Trực tiếp, bảng chi tiết khi bấm,
+   hộp hỏi lại, dải báo sau khi sập, Cài đặt › Ghi hình, dòng "Kênh" cho tiếng clip ở Cài đặt › Âm thanh.
+   Màu đỏ ghi (--rec) chỉ cho chấm ghi; cảnh báo dùng vàng chanh (--late) như mọi cảnh báo khác; lỗi dùng --danger. */
+html, body { height: 100%; }
+body { background: var(--bg-desk); }
+.win { height: 100vh; }
+
+/* ---------- Nút Ghi ---------- */
+.rec-btn { height: var(--control-h); display: inline-flex; align-items: center; gap: var(--sp-2); padding: 0 10px 0 9px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-raised); color: var(--text); font-size: var(--fs-12); font-weight: var(--fw-semibold); white-space: nowrap; flex: none; }
+.rec-btn:hover { border-color: var(--text-3); }
+.rec-btn[aria-expanded="true"] { background: var(--bg-pressed); }
+.rec-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1.5px var(--text-2); }
+.rec-time { font-family: var(--font-num); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.rec-sep { width: 1px; height: 14px; background: var(--line-strong); }
+.rec-left { color: var(--text-2); font-weight: var(--fw-medium); }
+.rec-btn > svg.i { width: 13px; height: 13px; }
+.rec-btn.is-rec { border-color: rgb(255 90 82 / 0.55); }
+.rec-btn.is-rec .rec-dot, .rec-btn.is-warn .rec-dot { background: var(--rec); box-shadow: none; --glow: rgb(255 90 82 / 0.45); animation: breath var(--breath) ease-in-out infinite; }
+.rec-btn.is-warn { border-color: var(--late); }
+.rec-btn.is-warn .rec-left, .rec-btn.is-warn > svg.i { color: var(--late); }
+.rec-btn.is-error { border-color: var(--danger); color: var(--danger); }
+.rec-btn.is-error > svg.i { color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .rec-dot { animation: none !important; } }
+
+/* ---------- Bảng chi tiết khi bấm nút ---------- */
+.rec-pop { position: absolute; z-index: 50; width: 360px; border-radius: var(--r-pop); border: 1px solid var(--line-strong); background: var(--bg-overlay); box-shadow: var(--shadow-pop); animation: pop-in var(--dur-slow) var(--ease); }
+.rec-pop::before { content: ""; position: absolute; top: -6px; right: var(--arrow, 40px); width: 10px; height: 10px; rotate: 45deg; background: var(--bg-overlay); border-left: 1px solid var(--line-strong); border-top: 1px solid var(--line-strong); }
+.rp-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); padding: var(--sp-4) var(--sp-4) var(--sp-3); }
+.rp-head b { font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.rp-head .sub { grid-column: 2 / 4; font-size: var(--fs-12); color: var(--text-3); margin-top: -2px; }
+.rp-big { font: var(--fw-medium) 22px/1 var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.rp-facts { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 7px var(--sp-3); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); font-size: var(--fs-12); }
+.rp-facts dt { color: var(--text-3); }
+.rp-facts dd { margin: 0; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-facts dd .faint { color: var(--text-3); }
+.rp-facts dd.is-late { color: var(--late); }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.lvl-mini { display: inline-flex; gap: 2px; vertical-align: -1px; margin-left: 6px; }
+.lvl-mini i { width: 3px; height: 10px; border-radius: 1px; background: var(--ok); }
+.lvl-mini i:nth-child(n+5) { background: var(--bg-pressed); }
+.rp-warn { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); }
+.rp-warn__row { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); line-height: 1.45; }
+.rp-warn__row svg.i { width: 13px; height: 13px; color: var(--late); margin-top: 2px; }
+.rp-warn__row.is-error svg.i { color: var(--danger); }
+.rp-warn__row b { color: var(--text); font-weight: var(--fw-semibold); }
+.rp-actions { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-4); border-top: 1px solid var(--line); }
+.rp-actions .grow { flex: 1 1 auto; }
+.rp-actions .linkish { border: 0; background: none; padding: 0; color: var(--text-2); font-size: var(--fs-12); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+
+/* ---------- Trang trình bày trạng thái (chỉ có trong mẫu) ---------- */
+.body { position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--bg-stage); }
+.sheet { max-width: min(1120px, calc(100% - 420px)); margin: 0 0 0 max(var(--sp-6), calc((100% - 1540px) / 2)); padding: var(--sp-8) var(--sp-6) var(--sp-8); display: grid; gap: var(--sp-6); }
+.sheet__head h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-bold); letter-spacing: -0.01em; }
+.sheet__head p { margin: 6px 0 0; color: var(--text-2); font-size: var(--fs-125); max-width: 760px; text-wrap: pretty; }
+.states { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+.st-card { display: grid; grid-template-rows: auto auto 1fr; gap: var(--sp-3); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-panel); min-width: 0; }
+.st-card.is-current { border-color: var(--line-strong); background: var(--bg-raised); }
+.st-card__label { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.st-card__label .faint { margin-left: auto; font-weight: var(--fw-regular); color: var(--text-3); }
+.st-card__strip { display: flex; align-items: center; justify-content: flex-end; height: 48px; padding: 0 var(--sp-3); border-radius: var(--r); background: var(--bg-window); border: 1px solid var(--line); overflow: hidden; }
+.st-card p { margin: 0; font-size: var(--fs-12); color: var(--text-2); line-height: 1.5; text-wrap: pretty; }
+.st-card p b { color: var(--text); font-weight: var(--fw-semibold); }
+.rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
+.rule { padding: var(--sp-3) var(--sp-4); border-left: 1px solid var(--line-strong); font-size: var(--fs-12); color: var(--text-2); line-height: 1.5; }
+.rule b { display: block; color: var(--text); font-size: var(--fs-125); margin-bottom: 4px; font-weight: var(--fw-semibold); }
+@media (max-width: 1400px) {
+  .states { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sheet { padding-top: var(--sp-6); }
+  .rec-left, .rec-sep { display: none; }
+  .rec-btn.is-warn .rec-left, .rec-btn.is-warn .rec-sep { display: inline; }
+  .rec-btn.is-warn .rec-sep { display: inline-block; }
+  .st-card .rec-left, .st-card .rec-sep { display: inline; }
+  .st-card .rec-sep { display: inline-block; }
+  #win .state-btn .kbd { display: none; }
+}
+
+/* ---------- Dải báo sau khi sập (vàng chanh, như mọi cảnh báo của thiết bị) ---------- */
+.inote { display: flex; align-items: center; gap: var(--sp-3); min-height: 40px; padding: 4px var(--sp-3) 4px var(--sp-4); border-bottom: 1px solid var(--line); background: var(--bg-raised); font-size: var(--fs-125); color: var(--text-2); flex: none; }
+.inote > svg.i { color: var(--late); flex: none; }
+.inote b { color: var(--text); font-weight: var(--fw-semibold); }
+.inote span { flex: 1 1 auto; min-width: 0; }
+
+/* ---------- Hộp hỏi lại ---------- */
+.scrim { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--scrim); padding: 24px; }
+.dialog { width: min(440px, calc(100% - 32px)); }
+.dialog__file { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px var(--sp-3); padding: var(--sp-3); border-radius: var(--r-lg); background: var(--bg-raised); border: 1px solid var(--line); font-size: var(--fs-12); }
+.dialog__file span { color: var(--text-3); }
+.dialog__file b { font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Cài đặt ---------- */
+body.is-settings { display: grid; place-items: center; padding: 24px; }
+body.is-settings .win:not(.settings) { display: none; }
+.settings { width: min(800px, 100%); }
+.settings__tabs button { width: 86px; }
+.form-row__label b .pill { margin-left: var(--sp-2); vertical-align: 1px; }
+.pill--new { background: transparent; border: 1px solid var(--line-strong); color: var(--text-2); height: 18px; padding: 0 6px; }
+.pill--late { background: transparent; border: 1px solid var(--late); color: var(--late); height: 18px; padding: 0 6px; }
+.path { font-family: var(--font-num); font-size: var(--fs-12); color: var(--text-2); }
+.space { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-3); }
+.space__bar { width: 120px; height: 4px; border-radius: 2px; background: var(--bg-pressed); overflow: hidden; }
+.space__bar i { display: block; height: 100%; background: var(--text-2); }
+.note { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-12); color: var(--text-3); padding: 0 var(--sp-1); margin-top: var(--sp-2); line-height: 1.45; }
+.note svg { flex: none; margin-top: 1px; }
+.note.is-late svg { color: var(--late); }
+.note.is-late b { color: var(--late); font-weight: var(--fw-semibold); }
+.sub-row { padding-left: calc(var(--sp-4) + 14px); }
+.sub-row .form-row__label b { font-weight: var(--fw-regular); color: var(--text-2); }
+.settings .input-unit { width: 116px; }
+.map-ch { display: inline-flex; gap: 3px; margin-left: var(--sp-2); vertical-align: -2px; }
+.map-ch i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line-strong); font: var(--fw-medium) 8.5px/12px var(--font-num); font-style: normal; color: var(--text-3); text-align: center; }
+.map-ch i.is-on { border-color: var(--text-2); color: var(--text); background: var(--bg-pressed); }
+</style>
+</head>
+<body>
+<div class="win" id="win">
+  <header class="toolbar">
+    <div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="seg" role="tablist" aria-label="Chế độ">
+      <a class="is-selected" href="live.html" role="tab" aria-selected="true">Trực tiếp</a>
+      <a href="editor.html" role="tab" aria-selected="false">Soạn thảo</a>
+    </div>
+    <div class="toolbar__spacer"></div>
+    <button class="search search--toolbar" aria-label="Mở bảng lệnh" data-icon="search">
+      <span class="truncate" style="flex:1;text-align:left">Tìm bài hát, câu Kinh Thánh, lệnh…</span><span class="kbd">⌘K</span>
+    </button>
+    <div class="toolbar__spacer"></div>
+    <div class="toolbar__group">
+      <span id="rec-host"></span>
+      <span class="meter" data-tip="Khung hình đều, không rớt khung" data-tip-pos="left"><i class="lamp is-ok"></i>60 khung/giây</span>
+      <span class="meter meter--text" role="status" data-tip="Cửa sổ phát đang mở, Zoom chia sẻ được" data-tip-pos="left"><i class="lamp is-ok"></i>Phát</span>
+      <button class="state-btn state-btn--rehearsal" aria-pressed="false" data-tip="Chạy thật nhưng đầu ra chính không đổi" data-kbd="⌘R" data-tip-pos="left"><i class="lamp"></i><span>Tập dượt</span><span class="kbd kbd--bare">⌘R</span></button>
+      <button class="state-btn state-btn--freeze" aria-pressed="false" data-tip="Giữ nguyên hình đang chiếu" data-kbd="⌘⇧F" data-tip-pos="left"><i class="lamp"></i>Đóng băng<span class="kbd kbd--bare">⌘⇧F</span></button>
+      <button class="ibtn" aria-label="Ẩn hoặc hiện cột phải" data-tip="Ẩn hoặc hiện cột phải" data-kbd="⌥⌘0" data-tip-pos="left" data-icon="sidebar"></button>
+    </div>
+  </header>
+  <div id="note-host"></div>
+  <div class="body" id="body">
+    <div class="sheet" id="sheet"></div>
+    <div id="pop-host"></div>
+  </div>
+</div>
+<div id="settings-host"></div>
+<div id="dialog-host"></div>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s), root = document.documentElement;
+  const st = () => root.getAttribute("data-state") || "";
+  const I = (n) => TC.icon(n);
+  const FILE = "2026-12-20 08.30 Thờ phượng Chúa Nhật.mov";
+
+  // Bốn trạng thái của nút Ghi; "warn-audio" là một kiểu cảnh báo khác của cùng trạng thái
+  const BTN = {
+    ready: { cls: "", html: `<span class="rec-dot"></span>Ghi`, tip: "Ghi hình gửi Zoom vào ~/Movies/TrinhChieu · còn khoảng 61 giờ" },
+    rec: { cls: "is-rec", html: `<span class="rec-dot"></span><span class="rec-time">1:12:08</span><span class="rec-sep"></span><span class="rec-left">còn 58 giờ</span>`, tip: "Đang ghi hình gửi Zoom · còn khoảng 58 giờ trên ổ trong" },
+    warn: { cls: "is-warn", html: `<span class="rec-dot"></span><span class="rec-time">1:46:51</span><span class="rec-sep"></span>${I("warning")}<span class="rec-left">còn 14 phút</span>`, tip: "Vẫn đang ghi · ổ sắp đầy, còn khoảng 14 phút" },
+    "warn-audio": { cls: "is-warn", html: `<span class="rec-dot"></span><span class="rec-time">0:24:30</span><span class="rec-sep"></span>${I("warning")}<span class="rec-left">Không có tiếng</span>`, tip: "Vẫn đang ghi hình · thiết bị tiếng vắng, bản ghi đang im" },
+    error: { cls: "is-error", html: `${I("warning")}Đã dừng ghi`, tip: "Đã dừng ghi vì ổ đầy · bấm để xem lý do" },
+  };
+  const btnKey = (t) => (t === "ready" ? "ready" : t === "warn" ? "warn" : t === "warn-audio" ? "warn-audio" : t === "error" ? "error" : t === "crash" ? "ready" : "rec");
+  const button = (k, id) => `<button class="rec-btn ${BTN[k].cls}" ${id ? `id="${id}" aria-haspopup="dialog" aria-expanded="true"` : 'tabindex="-1"'} aria-label="Ghi hình" title="${BTN[k].tip}">${BTN[k].html}</button>`;
+
+  function pop(k) {
+    const facts = (rows) => `<dl class="rp-facts">${rows.map(([a, b, c]) => `<dt>${a}</dt><dd class="${c || ""}" title="${String(b).replace(/<[^>]+>/g, "")}">${b}</dd>`).join("")}</dl>`;
+    const audio = `Wing · kênh 25–26 <span class="lvl-mini" aria-hidden="true">${"<i></i>".repeat(8)}</span>`;
+    if (k === "ready") return `<div class="rp-head"><span class="rec-dot" style="box-shadow:inset 0 0 0 1.5px var(--text-2);width:9px;height:9px;border-radius:50%"></span><b>Chưa ghi</b><span></span><span class="sub">Bấm Bắt đầu ghi. Đầu ra chính không bị ảnh hưởng.</span></div>` +
+      facts([["Ghi", "Hình gửi Zoom · 1920 × 1080 · 30 k/g"], ["Lưu vào", `~/Movies/TrinhChieu <span class="faint">· Macintosh HD</span>`], ["Còn trống", `<span class="num">412 GB</span> <span class="faint">· khoảng 61 giờ</span>`], ["Tiếng", audio], ["Tên tệp", FILE]]) +
+      `<div class="rp-actions"><button class="linkish">Cài đặt ghi hình…</button><span class="grow"></span><button class="btn btn--primary" data-icon="rec">Bắt đầu ghi</button></div>`;
+    const head = (label, big, sub) => `<div class="rp-head"><span class="rec-dot" style="width:9px;height:9px;border-radius:50%;background:var(--rec)"></span><b>${label}</b><span class="rp-big">${big}</span><span class="sub">${sub}</span></div>`;
+    const stopRow = `<div class="rp-actions"><button class="btn btn--sm" data-icon="folder">Hiện trong Finder</button><span class="grow"></span><button class="btn">Dừng ghi…</button></div>`;
+    if (k === "rec") return head("Đang ghi", "1:12:08", "Hình gửi Zoom · bắt đầu 08:30") +
+      facts([["Tệp", FILE], ["Lưu vào", `~/Movies/TrinhChieu <span class="faint">· Macintosh HD</span>`], ["Còn trống", `<span class="num">406 GB</span> <span class="faint">· khoảng 58 giờ</span>`], ["Tiếng", audio], ["Khung rớt", `<span class="num">0,01%</span> <span class="faint">· 12 khung, dưới ngưỡng 0,1%</span>`]]) + stopRow;
+    if (k === "warn") return head("Đang ghi", "1:46:51", "Hình gửi Zoom · bắt đầu 08:30") +
+      `<div class="rp-warn"><div class="rp-warn__row">${I("warning")}<span><b>Ổ sắp đầy: còn khoảng 14 phút.</b> Còn dưới 2 GB thì Hệ thống dừng ghi sạch, tệp vẫn xem được.</span></div>` +
+      `<div class="rp-warn__row">${I("warning")}<span><b>Đã chuyển sang ổ trong lúc 09:42</b> vì ổ “Samsung T7” bị rút. Phần 1 (1 giờ 12 phút) vẫn nằm trên ổ đó.</span></div></div>` +
+      facts([["Đang ghi", FILE.replace(".mov", " (phần 2).mov")], ["Lưu vào", `~/Movies/TrinhChieu <span class="faint">· thư mục dự phòng</span>`], ["Còn trống", `<span class="num">3,4 GB</span> <span class="faint">· khoảng 14 phút</span>`, "is-late"], ["Tiếng", audio]]) + stopRow;
+    if (k === "warn-audio") return head("Đang ghi", "0:24:30", "Hình gửi Zoom · bắt đầu 08:30") +
+      `<div class="rp-warn"><div class="rp-warn__row">${I("warning")}<span><b>Không có tiếng: “Wing” đang không cắm.</b> Hình vẫn ghi, phần này im. Cắm lại là tiếng tự về trong bản ghi.</span></div></div>` +
+      facts([["Tệp", FILE], ["Còn trống", `<span class="num">411 GB</span> <span class="faint">· khoảng 61 giờ</span>`], ["Tiếng", `Wing · kênh 25–26 <span class="faint">· chờ cắm lại</span>`, "is-late"]]) + stopRow;
+    // Lỗi
+    return `<div class="rp-head">${I("warning").replace('class="i "', 'class="i" style="color:var(--danger)"')}<b>Đã dừng ghi lúc 10:05</b><span class="rp-big" style="color:var(--text-2)">1:35:12</span><span class="sub">Buổi chiếu không bị ảnh hưởng. Bấm Ghi để ghi tiếp vào tệp mới.</span></div>` +
+      `<div class="rp-warn"><div class="rp-warn__row is-error">${I("warning")}<span><b>Ổ trong còn dưới 2 GB.</b> Hệ thống dừng ghi sạch để máy không đầy ổ hệ thống. Giải phóng chỗ hoặc chọn thư mục ở ổ khác.</span></div></div>` +
+      facts([["Phần 1", `${FILE} <span class="faint">· 1:12:08 · Samsung T7</span>`], ["Phần 2", `${FILE.replace(".mov", " (phần 2).mov")} <span class="faint">· 0:23:04</span>`]]) +
+      `<div class="rp-actions"><button class="btn btn--sm" data-icon="folder">Hiện trong Finder</button><span class="grow"></span><button class="btn btn--sm">Cài đặt ghi hình…</button></div>`;
+  }
+
+  function sheet(cur) {
+    const cards = [
+      ["ready", "Sẵn sàng", "Vòng rỗng, chữ “Ghi”. Chú giải nêu ghi gì, lưu ở đâu, còn bao nhiêu giờ.", ""],
+      ["rec", "Đang ghi", "<b>Chấm đỏ thở</b>, thời lượng, giờ ghi còn lại của ổ. Cửa sổ hẹp 1280 chỉ còn chấm và thời lượng.", ""],
+      ["warn", "Cảnh báo, vẫn đang ghi", "Chấm đỏ giữ nguyên, viền và lời vàng chanh: <b>sắp đầy</b> (dưới 15 phút), <b>đã chuyển ổ dự phòng</b>, <b>không có tiếng</b>, <b>rớt khung trên 0,1%</b>.", ""],
+      ["error", "Lỗi, đã dừng", "Không còn chấm đỏ. Viền và chữ đỏ cảnh báo; bấm xem lý do và nút Hiện trong Finder. Bấm Bắt đầu ghi là thử lại.", ""],
+    ];
+    const curKey = btnKey(cur) === "warn-audio" ? "warn" : btnKey(cur);
+    return `<div class="sheet__head"><h1>Nút Ghi trên thanh công cụ</h1><p>Một nút cạnh đồng hồ khung hình: bấm là mở bảng chi tiết (bên phải, ngay dưới nút), không ghi ngay, để không lỡ tay. “Bắt đầu / Dừng ghi hình” cũng có trong ⌘K, Phím tắt và remote web. Dừng ghi và thoát app khi đang ghi luôn hỏi lại.</p></div>` +
+      `<div class="states">${cards.map(([k, label, text]) => `<div class="st-card${k === curKey ? " is-current" : ""}"><div class="st-card__label">${label}<span class="faint">${k === curKey ? "đang xem" : ""}</span></div><div class="st-card__strip">${button(k)}</div><p>${text}</p></div>`).join("")}</div>` +
+      `<div class="rules">` +
+      `<div class="rule"><b>Màu</b>Đỏ ghi chỉ cho chấm đang ghi. Cảnh báo là vàng chanh như mọi cảnh báo thiết bị; cam đất vẫn chỉ là “đang lên màn”.</div>` +
+      `<div class="rule"><b>Không bao giờ chặn buổi chiếu</b>Ổ rút: chuyển sang ổ trong trong 2 giây. Ổ đầy: dừng sạch. Bộ mã hoá không kịp: bỏ khung của bản ghi, đầu ra chính không đợi.</div>` +
+      `<div class="rule"><b>App sập vẫn còn tệp</b>Tệp .mov ghi từng đoạn 2 giây. Lần mở sau có dải báo và nút Hiện trong Finder, không tự ghi tiếp.</div>` +
+      `</div>`;
+  }
+
+  function settingsWin(tab) {
+    const own = st() === "settings-own", two = st() === "audio-2ch";
+    const tabs = [["outputs", "display", "Đầu ra"], ["audio", "speaker", "Âm thanh"], ["record", "rec", "Ghi hình"], ["library", "folder", "Thư viện"], ["live", "live", "Trực tiếp"]];
+    const row = (label, sub, control, extra = "") => `<div class="form-row ${extra}"><span class="form-row__label"><b>${label}</b>${sub ? `<span>${sub}</span>` : ""}</span><span class="form-row__control">${control}</span></div>`;
+    const seg = (name, opts, sel) => `<div class="seg seg--sm" role="radiogroup" aria-label="${name}">${opts.map((o) => `<button role="radio" aria-checked="${o === sel}" class="${o === sel ? "is-selected" : ""}">${o}</button>`).join("")}</div>`;
+    const sel = (name, opts, w = 260) => `<select class="select" style="width:${w}px" aria-label="${name}">${opts.map((o) => `<option>${o}</option>`).join("")}</select>`;
+    let body;
+    if (tab === "record") {
+      body =
+        `<section><h2 class="form-title">Ghi gì</h2><div class="form-group">` +
+        row("Hình", "Hình gửi Zoom: camera kèm lời ở dải dưới, đúng như người dự Zoom thấy. Màn LED: đúng hình chiếu trong hội trường.", seg("Hình ghi", ["Hình gửi Zoom", "Màn LED"], "Hình gửi Zoom")) +
+        row("Cỡ hình", "Luôn 1920 × 1080, kể cả khi màn LED là 4K.", `<span class="path">1920 × 1080</span>`) +
+        `</div></section>` +
+        `<section><h2 class="form-title">Lưu vào</h2><div class="form-group">` +
+        row(`Thư mục${own ? '<span class="pill pill--late">Ổ mạng</span>' : ""}`, `<span class="path">${own ? "/Volumes/NAS-HoiThanh/Ghi hinh" : "~/Movies/TrinhChieu"}</span>`,
+          `<button class="btn btn--sm" data-icon="folder">Mở thư mục ghi</button><button class="btn btn--sm">Đổi thư mục…</button>`) +
+        row("Còn trống", own ? "NAS-HoiThanh · ổ mạng, tốc độ tuỳ mạng" : "Macintosh HD",
+          `<span class="space"><span class="space__bar"><i style="width:${own ? 38 : 58}%"></i></span><span class="num" style="color:var(--text)">${own ? "2,1 TB" : "412 GB"}</span>· khoảng ${own ? "380" : "61"} giờ</span>`) +
+        row("Tên tệp", "Theo ngày, giờ và tên chương trình. Không bao giờ ghi đè.", `<span class="path">${FILE}</span>`) +
+        `</div>` +
+        (own ? `<p class="note is-late">${I("warning")}<span><b>Ghi thẳng lên ổ mạng dễ rớt khung khi mạng chậm.</b> Nên ghi vào ổ trong rồi chép sang NAS sau buổi nhóm.</span></p>` : "") +
+        `<p class="note">${I("drive")}<span>Ổ ghi bị rút hoặc lỗi: Hệ thống ghi tiếp phần 2 vào ~/Movies/TrinhChieu trong vòng 2 giây. Còn dưới 15 phút thì báo vàng; dưới 2 GB thì dừng ghi sạch.</span></p></section>` +
+        `<section><h2 class="form-title">Chất lượng</h2><div class="form-group">` +
+        row("Mã hoá", "H.264 mở và dựng được ở mọi máy, khoảng 5,5 GB mỗi giờ. HEVC khoảng 3,7 GB mỗi giờ, máy cũ có thể không mở được.", seg("Mã hoá", ["H.264", "HEVC"], "H.264")) +
+        row("Tần số", "Chọn 25 khi camera để hệ 25 hoặc 50 khung, để hình không giật.", seg("Tần số", ["30 k/g", "25 k/g"], "30 k/g")) +
+        `</div></section>` +
+        `<section><h2 class="form-title">Tiếng</h2><div class="form-group">` +
+        row("Nguồn tiếng", own ? "Lấy riêng một cặp kênh khác tiếng gửi Zoom." : "Lấy chung bộ thu “Tiếng gửi lên Zoom”: không phải cấu hình hai lần.",
+          `<select class="select" style="width:280px" aria-label="Nguồn tiếng">${own ? "<option>Thiết bị và cặp kênh riêng</option><option>Giống tiếng gửi lên Zoom</option>" : "<option>Giống tiếng gửi Zoom · Wing 25–26</option><option>Thiết bị và cặp kênh riêng</option>"}<option>Không ghi tiếng</option></select>`) +
+        (own ? row("Thiết bị", "", sel("Thiết bị tiếng ghi", ["Wing · USB (48 kênh)", "MacBook Pro · micrô"]), "sub-row") +
+          row("Kênh", "Bus riêng cho bản ghi, ví dụ có thêm micrô hội chúng.", sel("Kênh tiếng ghi", ["Kênh 29–30", "Kênh 25–26", "Kênh 27–28"]), "sub-row") : "") +
+        row("Bù trễ tiếng", "Tiếng nghe sớm hơn môi người nói thì tăng. Camera qua card thu thường cần 40 đến 120 ms.",
+          `<div class="input-unit"><input class="input input--num" value="${own ? "80" : "0"}" aria-label="Bù trễ tiếng"><span>ms</span></div>`) +
+        `</div></section>`;
+    } else {
+      body =
+        `<section><h2 class="form-title">Âm thanh của media</h2><div class="form-group">` +
+        row("Thiết bị phát", "Tiếng clip, video nền, video trong trang và lớp Âm thanh", sel("Thiết bị phát", two ? ["Loa ngoài USB (2 kênh)", "Wing · USB (đang không cắm)", "Theo hệ thống"] : ["Wing · USB", "Theo hệ thống (MacBook Pro)", "HDMI · Bộ xử lý LED"], 280)) +
+        row(`Kênh<span class="pill pill--new">Mới</span>`, two
+          ? `Đã lưu <b style="color:var(--late);font-weight:var(--fw-semibold)">Kênh 3–4</b>, loa này chỉ có 2 kênh: đang phát ra 1–2. Cắm lại Wing là tự về 3–4.`
+          : `Cặp kênh vào bàn trộn, ví dụ Wing USB 3–4 về kênh “RETURN”. Âm báo của macOS vẫn ra 1–2.`,
+          `${sel("Kênh tiếng clip", two ? ["Kênh 3–4", "Kênh 1–2"] : ["Kênh 3–4", "Kênh 1–2", "Kênh 5–6", "Kênh 7–8"], 280)}`) +
+        `</div>` +
+        (two ? `<p class="note is-late">${I("warning")}<span><b>Không báo lỗi khi đang chiếu.</b> Hệ thống chỉ ghi chú ở đây; clip vẫn phát bình thường.</span></p>` : `<p class="note">${I("speaker")}<span>Đổi kênh khi clip đang phát: tiếng chuyển ngay, hình không khựng. Rút Wing giữa chừng: hình vẫn chạy, tiếng tạm theo hệ thống, cắm lại tự về đúng cặp.</span></p>`) +
+        `</section>` +
+        `<section><h2 class="form-title">Tiếng Zoom về</h2><div class="form-group">` +
+        row("Thiết bị", "Tiếng người dự trong phòng Zoom (bật, tắt ở ô Zoom). Chọn bàn trộn để khỏi cần dây 3.5.", sel("Thiết bị tiếng Zoom về", ["Theo thiết bị media", "Wing · USB"], 280)) +
+        row("Kênh", "Cặp kênh về bàn trộn (ví dụ Wing USB 27–28); gửi và về được cùng số.", sel("Kênh tiếng Zoom về", ["Kênh 27–28"], 280)) +
+        `</div></section>` +
+        `<section><h2 class="form-title">Tiếng gửi lên Zoom</h2><div class="form-group">` +
+        row("Thiết bị", "Gửi cùng hình khi bật “Gửi lên phòng”. Dùng bus không có tiếng Zoom về để khỏi vọng.", sel("Thiết bị tiếng gửi Zoom", ["Wing · USB"], 280)) +
+        row("Kênh", "Cặp kênh mang tiếng hội trường (ví dụ Wing USB 25–26); hai kênh được trộn về một. Bản ghi hình cũng lấy cặp này.", sel("Kênh tiếng gửi Zoom", ["Kênh 25–26"], 280)) +
+        `</div></section>`;
+    }
+    return `<div class="win settings"><header class="toolbar"><div class="settings__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="toolbar__title">${tab === "record" ? "Ghi hình" : "Âm thanh"}</span></div>` +
+      `<nav class="settings__tabs" aria-label="Nhóm cài đặt">${tabs.map(([k, ic, l]) => `<button class="${k === tab ? "is-selected" : ""}" data-icon="${ic}" data-icon-class="i--lg">${l}</button>`).join("")}</nav></header>` +
+      `<div class="settings__body">${body}</div></div>`;
+  }
+
+  function dialog(t) {
+    if (t === "stop") return `<div class="scrim"><div class="dialog" role="alertdialog" aria-labelledby="d-t"><h3 class="dialog__title" id="d-t">Dừng ghi hình?</h3>` +
+      `<p class="dialog__body">Bản ghi đóng lại và xem được ngay. Bấm Ghi lần nữa sẽ thành tệp mới.</p>` +
+      `<div class="dialog__file"><span>Tệp</span><b>${FILE}</b><span>Đã ghi</span><b class="num">1:12:08 · 5,6 GB</b></div>` +
+      `<div class="dialog__actions"><button class="btn" autofocus>Ghi tiếp</button><button class="btn btn--danger">Dừng ghi</button></div></div></div>`;
+    if (t === "quit") return `<div class="scrim"><div class="dialog" role="alertdialog" aria-labelledby="d-t"><h3 class="dialog__title" id="d-t">Đang ghi hình. Thoát Hệ thống?</h3>` +
+      `<p class="dialog__body">Hệ thống đóng bản ghi trước khi thoát (tối đa 10 giây). Màn LED và hình gửi Zoom sẽ tắt.</p>` +
+      `<div class="dialog__file"><span>Tệp</span><b>${FILE}</b><span>Đã ghi</span><b class="num">1:12:08</b></div>` +
+      `<div class="dialog__actions"><button class="btn" autofocus>Ở lại</button><button class="btn btn--danger">Dừng ghi và thoát</button></div></div></div>`;
+    return "";
+  }
+
+  function placePop() {
+    const b = $("#rec-btn"), host = $("#pop-host"), p = host.firstElementChild;
+    if (!b || !p) return;
+    const br = b.getBoundingClientRect(), body = $("#body").getBoundingClientRect();
+    const right = Math.max(12, body.right - br.right - 8);
+    p.style.right = right + "px"; p.style.top = "8px";
+    p.style.setProperty("--arrow", Math.max(16, br.width / 2 - 5 + 8) + "px");
+  }
+
+  function render() {
+    const t = st();
+    const settingsTab = t === "settings" || t === "settings-own" ? "record" : t === "audio" || t === "audio-2ch" ? "audio" : "";
+    document.body.classList.toggle("is-settings", !!settingsTab);
+    $("#settings-host").innerHTML = settingsTab ? settingsWin(settingsTab) : "";
+    const k = btnKey(t);
+    $("#rec-host").innerHTML = button(k, "rec-btn");
+    const popOpen = !settingsTab && !["stop", "quit", "crash"].includes(t);
+    $("#rec-btn").setAttribute("aria-expanded", String(popOpen));
+    $("#pop-host").innerHTML = popOpen ? `<div class="rec-pop" role="dialog" aria-label="Ghi hình">${pop(k)}</div>` : "";
+    $("#note-host").innerHTML = t === "crash" ? `<div class="inote" role="status">${I("warning")}<span><b>Lần ghi trước chưa kết thúc đúng cách.</b> Tệp vẫn xem được tới 09:42 (“${FILE}”, 1 giờ 12 phút).</span><button class="btn btn--sm" data-icon="folder">Hiện trong Finder</button><button class="btn btn--sm btn--quiet">Bỏ qua</button></div>` : "";
+    $("#sheet").innerHTML = sheet(t);
+    $("#dialog-host").innerHTML = dialog(t);
+    TC.fill(document.body);
+    placePop();
+  }
+  document.addEventListener("mockstate", render);
+  addEventListener("resize", placePop);
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#rec-btn")) { const p = $("#pop-host"); p.hidden = !p.hidden; $("#rec-btn").setAttribute("aria-expanded", String(!p.hidden)); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -190,6 +190,27 @@ const SHOTS = [
   { file: "live-glance", name: "glance-chi-chu", state: "chu", sizes: [MAC[0], MAC[2]] },
   { file: "live-glance", name: "glance-20-danh-sach", state: "pl-20", sizes: [MAC[2]] },
   { file: "live-glance", name: "glance-tim", state: "search", sizes: [MAC[0], MAC[2]] },
+  // TV.0m camera và ghi hình (giai đoạn 3, mẫu chờ Phuoc duyệt)
+  { file: "input-sources", name: "input-sources-camera-them", state: "cam-setup" },
+  { file: "input-sources", name: "input-sources-camera-chua-cam", state: "cam-unplugged", sizes: [MAC[0]] },
+  { file: "input-sources", name: "input-sources-camera-chua-phep", state: "cam-denied", sizes: [MAC[1]] },
+  { file: "input-sources", name: "input-sources-camera-bi-dung", state: "cam-busy", sizes: [MAC[0]] },
+  { file: "input-sources", name: "input-sources-camera-chuot-phai", state: "cam-menu", sizes: [MAC[2]] },
+  { file: "looks", name: "looks-camera-gui-zoom", state: "cam-send" },
+  { file: "looks", name: "looks-camera-them-vung", state: "cam-add", sizes: [MAC[1], MAC[2]] },
+  { file: "looks", name: "looks-camera-chua-co", state: "cam-none", sizes: [MAC[0]] },
+  { file: "recording", name: "recording-dang-ghi" },
+  { file: "recording", name: "recording-san-sang", state: "ready", sizes: [MAC[1]] },
+  { file: "recording", name: "recording-sap-day", state: "warn", sizes: [MAC[0], MAC[2]] },
+  { file: "recording", name: "recording-khong-tieng", state: "warn-audio", sizes: [MAC[1]] },
+  { file: "recording", name: "recording-loi", state: "error", sizes: [MAC[2]] },
+  { file: "recording", name: "recording-hoi-dung", state: "stop", sizes: [MAC[1]] },
+  { file: "recording", name: "recording-hoi-thoat", state: "quit", sizes: [MAC[0]] },
+  { file: "recording", name: "recording-sau-khi-sap", state: "crash", sizes: [MAC[0]] },
+  { file: "recording", name: "settings-recording", state: "settings" },
+  { file: "recording", name: "settings-recording-rieng", state: "settings-own", sizes: [MAC[1]] },
+  { file: "recording", name: "settings-audio-kenh-clip", state: "audio" },
+  { file: "recording", name: "settings-audio-loa-2-kenh", state: "audio-2ch", sizes: [MAC[0]] },
 ];
 const only = process.argv.slice(2);
 (async () => {

@@ -94,6 +94,9 @@
     rows: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M1.75 9.5h12.5"/>',
     fade: '<path d="M2 12.5C6 12.5 9 3.5 14 3.5"/><path d="M2 3.5h2M2 6.5h2" stroke-dasharray="1 1.5"/>',
     people: '<circle cx="5.5" cy="5.5" r="2"/><circle cx="11" cy="5.5" r="2"/><path d="M1.75 13c.5-2.2 2-3.5 3.75-3.5S8.75 10.8 9.25 13M8.9 10.2c.6-.5 1.3-.7 2.1-.7 1.75 0 3.25 1.3 3.75 3.5"/>',
+    rec: '<circle cx="8" cy="8" r="5.75"/><circle cx="8" cy="8" r="2.5" fill="currentColor" stroke="none"/>',
+    drive: '<rect x="1.75" y="4.25" width="12.5" height="7.5" rx="1.5"/><path d="M4.25 9h.01M6.75 9h.01"/>',
+    flip: '<path d="M8 1.75v12.5"/><path d="M5.75 4.5 2 8l3.75 3.5zM10.25 4.5 14 8l-3.75 3.5"/>',
     window: '<path d="M7 2.75H3.25a1.5 1.5 0 0 0-1.5 1.5v8.5a1.5 1.5 0 0 0 1.5 1.5h8.5a1.5 1.5 0 0 0 1.5-1.5V9"/><path d="M9.75 1.75h4.5v4.5M14.25 1.75 7.5 8.5"/>',
   };
   const sprite = '<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">' +

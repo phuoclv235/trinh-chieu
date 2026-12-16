@@ -369,3 +369,25 @@ Theo `plans/giai-doan-5/remote-web-va-phim-gan.md`, làm theo khuyến nghị c�
 - **Mất kết nối:** khung vàng chanh, mọi nút mờ, không dồn lệnh. **Đang Khoá:** vẫn sang trang, chọn trang được; đổi mục, bấm nhanh, xoá lớp mờ. **Bị gỡ:** về màn ghép.
 - **Phím tắt:** mỗi việc một dòng, phím là các ô phím bấm vào để đổi, "+" gán thêm, nút trả mặc định từng dòng. Phím bạn gán viền cam nhạt. Báo trùng hiện ngay dưới dòng: vàng chanh là hỏi (trùng, đè Bảng Sân khấu, gỡ phím bấm chuyển trang), đỏ là từ chối (phím macOS, phím menu). Thao tác nhanh đã xoá thì dòng mờ, phím không làm gì.
 - Không thêm màu, cỡ chữ, bo góc mới; thêm tab "Từ xa" và "Phím tắt" vào thanh tab Cài đặt (rộng 84 px để đủ 7 tab).
+
+## TV.0m Camera, ghi hình, "Chữ dàn theo vùng" (mẫu, chờ Phuoc duyệt)
+
+Theo `plans/giai-doan-3/README.md` mục 4 và đặc tả TV.1 mục 4, TV.2 mục 3, TG.1 mục 4, TK.1 mục 5. Ảnh ở `screenshots/` (1280, 1512, 1920, giao diện tối).
+
+| Màn | Tệp, trạng thái | Ảnh |
+| --- | --- | --- |
+| Camera trong khung Media › Nguồn vào: nhóm "Camera" riêng (ngân sách 2 camera, không tính vào 2 nguồn bắt hình), dấu "Chính", định dạng trên thẻ, chưa cắm, chưa được phép, bị ứng dụng khác dùng, chuột phải | `input-sources.html` `cam-unplugged`, `cam-denied`, `cam-busy`, `cam-menu` | `input-sources-camera-*.png`, `input-sources-*.png` |
+| Hộp Thêm camera: danh sách thiết bị có hình sống (chỉ khi hộp mở), đặt tên, định dạng (chỉ từ 24 khung, dòng "Tự chọn"), lật gương, Camera chính; camera ảo của Hệ thống không có trong danh sách | `input-sources.html` `cam-setup` | `input-sources-camera-them-*.png` |
+| Nút Ghi trên thanh công cụ, bốn trạng thái và bảng chi tiết khi bấm | `recording.html` `ready`, `rec`, `warn`, `warn-audio`, `error` | `recording-*.png` |
+| Hỏi lại khi dừng, khi thoát; dải báo sau khi sập | `recording.html` `stop`, `quit`, `crash` | `recording-hoi-*.png`, `recording-sau-khi-sap-*.png` |
+| Cài đặt › Ghi hình (tab mới giữa Âm thanh và Thư viện) | `recording.html` `settings`, `settings-own` (tiếng riêng, ổ mạng) | `settings-recording-*.png` |
+| Cài đặt › Âm thanh: dòng "Kênh" cho tiếng clip và nhạc (TK.1), loa chỉ 2 kênh | `recording.html` `audio`, `audio-2ch` | `settings-audio-*.png` |
+| Cảnh đầu ra: vùng "Camera chính" luôn hiện, "Thêm vùng › Nguồn vào", công tắc "Chữ dàn theo vùng", hai bố cục dựng sẵn "Camera, chữ dải dưới", "Chỉ camera", máy chưa có camera | `looks.html` `cam-send`, `cam-add`, `cam-none` | `looks-camera-*.png` |
+
+### Điểm lệch và điều cần bạn quyết
+
+1. **Màu mới `--rec` (#FF5A52, đỏ ghi)** chỉ cho chấm "đang ghi" và viền nút Ghi. Không dùng `--danger` vì đó là nghĩa "xoá"; không dùng cam đất vì đó là "đang lên màn". Cảnh báo khi đang ghi dùng vàng chanh như mọi cảnh báo thiết bị; lỗi đã dừng dùng `--danger` (chữ, viền).
+2. **Bấm nút Ghi mở bảng chi tiết, không ghi ngay** (khuyến nghị). Ưu: không lỡ tay, thấy trước ghi gì, ở đâu, còn bao nhiêu giờ. Khuyết: bắt đầu ghi mất hai lần bấm; người cần một chạm gán phím cho "Bắt đầu / Dừng ghi hình" ở Phím tắt hoặc bấm trên remote web. Cách khác: bấm là ghi ngay (một chạm, dễ ghi nhầm hay ghi khi ổ sắp đầy mà không biết).
+3. **Biểu tượng Nguồn Zoom trong Cảnh đầu ra đổi từ máy quay sang người** (giống khung Media) để máy quay chỉ còn nghĩa camera thật.
+4. Biểu tượng mới trong `ui.js`: `rec`, `drive`, `flip`. Không thêm cỡ chữ, bo góc mới.
+5. Tên, số trong mẫu là ví dụ (Sony FX30, Elgato Cam Link 4K, ổ Samsung T7, dung lượng ước theo TG.1: H.264 khoảng 5,5 GB mỗi giờ, HEVC khoảng 3,7 GB).
