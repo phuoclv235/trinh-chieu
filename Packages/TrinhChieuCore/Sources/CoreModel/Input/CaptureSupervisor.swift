@@ -29,6 +29,8 @@ public struct CaptureSupervisor: Sendable, Equatable {
         case lost
         /// Quyền Ghi màn hình (nguồn bắt hình) hoặc quyền Camera (TV.1) bị chặn hay thu hồi.
         case notPermitted
+        /// Camera đang được ứng dụng khác dùng (TV.1 PR 2); vẫn thử lại theo nhịp cũ.
+        case inUse
     }
 
     public enum Phase: Sendable, Hashable {
@@ -133,6 +135,16 @@ public struct CaptureSupervisor: Sendable, Equatable {
             forget(id)
         case .starting, .waiting, nil:
             break
+        }
+    }
+
+    /// Thiết bị vừa cắm vào (camera, màn hình): mọi nguồn đang chờ thử lại ngay ở lần ``update(demanded:now:)`` kế
+    /// tiếp, không đợi hết nhịp 5 giây. Không đổi số lần hỏng (cắm vào mà vẫn hỏng thì nhịp vẫn giãn như cũ).
+    public mutating func retryWaitingNow(now: Double) {
+        for (id, phase) in phases {
+            if case .waiting(let retryAt, let reason) = phase, retryAt > now {
+                phases[id] = .waiting(retryAt: now, reason: reason)
+            }
         }
     }
 

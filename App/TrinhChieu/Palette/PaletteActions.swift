@@ -100,6 +100,9 @@ extension AppEnvironment {
             PaletteCommand(
                 id: .detachMainOutput, title: "Gỡ màn LED", keywords: ["live off", "detach led", "tat live"],
                 shortcut: "⌘B"),
+            PaletteCommand(
+                id: .addCamera, title: "Thêm camera…", keywords: ["add camera", "them camera", "webcam", "fx30"],
+                shortcut: nil),
         ]
     }
 
@@ -299,6 +302,7 @@ extension AppEnvironment {
         case .toggleZoomSource: Task { await toggleZoomSource() }
         case .attachMainOutput: setMainOutputLive(true)
         case .detachMainOutput: setMainOutputLive(false)
+        case .addCamera: Task { @MainActor [weak self] in await self?.chooseCamera() }
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.
         case .setCountdown: Task { @MainActor [weak self] in self?.askCountdown() }
         case .toggleCountdown: toggleCountdown()

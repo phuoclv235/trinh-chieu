@@ -69,6 +69,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     /// Nút LIVE (T1.25, `⌘B`): gắn lại hoặc gỡ màn LED của Đầu ra chính. Hai dòng riêng để gõ được đúng việc.
     case attachMainOutput
     case detachMainOutput
+    /// "Thêm camera…" (TV.1 PR 2): chọn một camera đang cắm làm Nguồn vào, tạm trước khi có giao diện TV.1 PR 3.
+    case addCamera
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]

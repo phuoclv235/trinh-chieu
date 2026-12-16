@@ -39,6 +39,8 @@ import os
     var notice: String?
 
     @ObservationIgnored private var supervisor: ScreenCaptureSupervisor?
+    /// Camera (TV.1 PR 2): ngân sách và đường bắt riêng, cùng bảng trạng thái với Nguồn bắt hình.
+    @ObservationIgnored private var cameraSupervisor: CameraCaptureSupervisor?
     @ObservationIgnored private var load: @MainActor () -> InputSourceList = { InputSourceList() }
     @ObservationIgnored private var save: @MainActor (InputSourceList) -> Void = { _ in }
     @ObservationIgnored private var onListChange: @MainActor (InputSourceList) -> Void = { _ in }
@@ -63,8 +65,18 @@ import os
             self?.hasPermission = CGPreflightScreenCaptureAccess()
         }
         self.supervisor = supervisor
+        let cameras = CameraCaptureSupervisor(hub: hub, device: device)
+        cameras.onStatusChange = { [weak self] id, status in
+            self?.statuses[id] = status
+        }
+        cameras.onIdentityChange = { [weak self] id, identity in
+            self?.rebind(id, to: identity)
+        }
+        cameras.watchDevices()
+        cameraSupervisor = cameras
         list = load()
         supervisor.sources = list
+        cameras.sources = list
         onListChange(list)
     }
 
@@ -77,6 +89,7 @@ import os
     func stop() async {
         thumbnailTask?.cancel()
         await supervisor?.stopAll()
+        await cameraSupervisor?.stopAll()
     }
 
     // MARK: - Cảnh đang lên
@@ -84,20 +97,72 @@ import os
     /// Nguồn có trong cảnh đầu ra chính, Cửa sổ phát, rồi xem trước. Chỉ tính nguồn của danh sách này.
     func updateDemand(program: RenderScene?, broadcast: RenderScene?, preview: RenderScene?) {
         var ordered: [InputSourceID] = []
+        var orderedCameras: [InputSourceID] = []
         var seen: Set<InputSourceID> = []
         for scene in [program, broadcast, preview] {
-            for id in InputDemand.inputs(in: scene) where seen.insert(id).inserted {
-                guard let source = list[id] else { continue }
+            for raw in InputDemand.inputs(in: scene) {
+                guard let id = list.resolved(raw), seen.insert(id).inserted, let source = list[id] else { continue }
                 switch source.kind {
-                case .zoomFeed, .camera: continue
-                case .window, .application, .display: break
+                case .zoomFeed: continue
+                case .camera: orderedCameras.append(id)
+                case .window, .application, .display: ordered.append(id)
                 }
-                ordered.append(id)
             }
         }
         let result = InputDemand.split(ordered, limit: InputDemand.defaultLimit)
-        if denied != result.denied { denied = result.denied }
+        let cameraResult = InputDemand.split(orderedCameras, limit: InputDemand.defaultCameraLimit)
+        let allDenied = result.denied + cameraResult.denied
+        if denied != allDenied { denied = allDenied }
         supervisor?.setDemand(result.active)
+        cameraSupervisor?.setDemand(cameraResult.active)
+    }
+
+    // MARK: - Camera
+
+    /// Camera đang cắm (đã loại camera ảo của Hệ thống). Xin quyền Camera lần đầu (chỉ khi người dùng muốn thêm
+    /// camera); bị từ chối thì báo một dòng và trả rỗng.
+    func cameraCandidates() async -> [CameraCandidate] {
+        notice = nil
+        guard await CameraCaptureSupervisor.requestAccess() else {
+            notice = "Hệ thống chưa được phép dùng camera. Bật trong Cài đặt hệ thống, Quyền riêng tư, Camera."
+            return []
+        }
+        let found = await cameraSupervisor?.candidates() ?? []
+        if found.isEmpty {
+            notice = "Không thấy camera nào. Kiểm dây cắm hoặc card thu hình rồi thử lại."
+        }
+        return found
+    }
+
+    /// Thêm camera `candidate` vào cuối danh sách (đã có nguồn cho đúng thiết bị đó thì thôi). Trả mã nguồn.
+    @discardableResult
+    func addCamera(_ candidate: CameraCandidate) -> InputSourceID? {
+        if let existing = list.cameras.first(where: { source in
+            if case .camera(let identity) = source.kind { return identity.uniqueID == candidate.uniqueID }
+            return false
+        }) {
+            return existing.id
+        }
+        let source = InputSource(
+            id: InputSource.newCameraID(), name: candidate.name,
+            kind: .camera(candidate.identity))
+        var next = list
+        guard next.upsert(source) else {
+            notice = "Đã đủ \(InputSourceList.maxSources) nguồn. Xoá bớt một nguồn để thêm nguồn mới."
+            return nil
+        }
+        apply(next)
+        return source.id
+    }
+
+    /// Camera được nhận lại qua thiết bị có mã khác (đổi cổng cắm): lưu định danh mới, giữ mọi thiết lập khác.
+    private func rebind(_ id: InputSourceID, to identity: CameraIdentity) {
+        guard var source = list[id], case .camera = source.kind else { return }
+        source.kind = .camera(identity)
+        var next = list
+        guard next.upsert(source) else { return }
+        logger.info("Camera \(id.rawValue, privacy: .public) nhận lại qua thiết bị mới")
+        apply(next)
     }
 
     // MARK: - Sửa danh sách
@@ -137,6 +202,7 @@ import os
     private func apply(_ next: InputSourceList) {
         list = next
         supervisor?.sources = next
+        cameraSupervisor?.sources = next
         save(next)
         onListChange(next)
     }
