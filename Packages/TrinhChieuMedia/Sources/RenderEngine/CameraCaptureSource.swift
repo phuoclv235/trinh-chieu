@@ -111,7 +111,6 @@ public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSample
         }
         let session = AVCaptureSession()
         session.beginConfiguration()
-        session.sessionPreset = .inputPriority
         let input: AVCaptureDeviceInput
         do {
             input = try AVCaptureDeviceInput(device: device)
@@ -136,7 +135,10 @@ public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSample
             throw CameraCaptureError.failed("Không thêm được đầu ra khung hình")
         }
         session.addOutput(output)
-        let chosen = Self.apply(format: format, to: device)
+        // macOS không có preset `.inputPriority`: phiên tự chọn lại định dạng khi chạy, trừ khi thiết bị còn bị khoá cấu hình
+        // tới sau `startRunning()` (lời khuyên ở `AVCaptureDevice.lockForConfiguration()`). `apply` giữ khoá, mở ở dưới.
+        let (chosen, locked) = Self.apply(format: format, to: device)
+        defer { if locked { device.unlockForConfiguration() } }
         if let connection = output.connection(with: .video), connection.isVideoMirroringSupported {
             connection.automaticallyAdjustsVideoMirroring = false
             connection.isVideoMirrored = mirrored
@@ -152,20 +154,21 @@ public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSample
         return chosen
     }
 
-    /// Đặt định dạng và tần số khung lên thiết bị; trả định dạng thật. Không khoá được thiết bị thì giữ định dạng hiện
-    /// có (camera vẫn lên hình).
-    private static func apply(format wanted: CameraFormat?, to device: AVCaptureDevice) -> CameraFormat {
+    /// Đặt định dạng và tần số khung lên thiết bị; trả định dạng thật và việc thiết bị còn bị khoá cấu hình (bên gọi mở
+    /// khoá sau `startRunning()`). Không khoá được thiết bị thì giữ định dạng hiện có (camera vẫn lên hình).
+    private static func apply(
+        format wanted: CameraFormat?, to device: AVCaptureDevice
+    ) -> (format: CameraFormat, locked: Bool) {
         let options = CameraDevices.formats(of: device)
         let current = CameraDevices.describe(device.activeFormat, frameRate: nil)
         guard let target = CameraFormatPicker.pick(wanted: wanted, available: options.map(\.format)),
             let match = options.first(where: { $0.format == target })
-        else { return current }
+        else { return (current, false) }
         do {
             try device.lockForConfiguration()
         } catch {
-            return current
+            return (current, false)
         }
-        defer { device.unlockForConfiguration() }
         device.activeFormat = match.native
         let duration = CMTime(value: 1, timescale: CMTimeScale(target.frameRate))
         if match.native.videoSupportedFrameRateRanges.contains(where: {
@@ -174,7 +177,7 @@ public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSample
             device.activeVideoMinFrameDuration = duration
             device.activeVideoMaxFrameDuration = duration
         }
-        return target
+        return (target, true)
     }
 
     private func observe(_ session: AVCaptureSession) {
