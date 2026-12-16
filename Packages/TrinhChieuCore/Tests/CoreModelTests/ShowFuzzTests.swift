@@ -631,6 +631,22 @@ struct FuzzFailure: CustomStringConvertible {
         } else if state.layers[.slide] != nil {
             return "không có trang đang chiếu nhưng lớp trang chiếu không trống"
         }
+        // T1.25: nguồn vào chỉ ở lớp Zoom, và lớp Zoom chỉ mang đúng nguồn đang ghim.
+        if case .input? = state.layers[.background] {
+            return "nguồn vào nằm ở lớp nền"
+        }
+        switch state.layers[.zoom] {
+        case .input(let ref)?:
+            if state.pinnedInput != ref {
+                return "lớp Zoom \(ref.id) khác nguồn đang ghim \(String(describing: state.pinnedInput?.id))"
+            }
+        case nil:
+            if state.pinnedInput != nil {
+                return "đang ghim nguồn mà lớp Zoom trống"
+            }
+        case let other?:
+            return "lớp Zoom mang \(other)"
+        }
         if state.audioQueue.count > ShowState.maxAudioQueue {
             return "hàng chờ âm thanh \(state.audioQueue.count) bản"
         }

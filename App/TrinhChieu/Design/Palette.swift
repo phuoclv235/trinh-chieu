@@ -51,6 +51,14 @@ enum Palette {
     static let groupEnding = dynamic(dark: 0x98AD6C, light: 0x788F4B)
     static let groupIntro = dynamic(dark: 0x6FC1C9, light: 0x3F9AA3)
 
+    /// Nhãn lớp (`--ly-*`, T1.25): biểu tượng nhỏ của từng lớp ở ô Lớp, Bảng bấm nhanh, Media. Dùng lại màu đoạn.
+    static let layerOverlay = groupBridge
+    static let layerClip = groupIntro
+    static let layerZoom = groupChorus
+    static let layerSlide = dynamic(dark: 0xD9D6CF, light: 0x6B6760)
+    static let layerBackground = groupVerse
+    static let layerAudio = groupEnding
+
     /// Bản `NSColor` của một màu (cho lớp Core Animation).
     static func nsColor(_ color: Color) -> NSColor {
         NSColor(color)

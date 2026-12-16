@@ -44,7 +44,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         feeds: zoomFeeds, stage: zoomStage, audio: zoomAudio)
     /// Tiếng Zoom ra hội trường (TZ.13a): chỉ khi hình Zoom đang trên LED, không tập dượt.
     @ObservationIgnored let zoomAudio = ZoomAudioOutput()
-    /// Sân khấu đang tản ra trước khi rời LED (`F5`), chặn bấm lại giữa chừng.
+    /// Sân khấu đang tản ra trước khi rời LED (`F4`), chặn bấm lại giữa chừng.
     @ObservationIgnored var zoomStageLeaving = false
     /// Dải tua dưới khung LED (T1.24): lớp người dùng chọn để tua; `nil` thì tự chọn (Clip, Nền, Lớp phủ, Âm thanh).
     var transportChoice: TransportLayer?
@@ -289,7 +289,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             outputs.start(
                 engine: engine,
                 assignments: { [weak self] in self?.settings.value.outputAssignments ?? [] },
-                broadcast: { [weak self] in self?.settings.value.broadcastWindow ?? BroadcastWindowSettings() })
+                broadcast: { [weak self] in self?.settings.value.broadcastWindow ?? BroadcastWindowSettings() },
+                mainHold: { [weak self] in self?.mainOutputHold ?? .attached })
             logger.info("Đã mở thư viện \(url.path, privacy: .private)")
         } catch {
             logger.error("Mở thư viện lỗi: \(String(describing: error), privacy: .public)")

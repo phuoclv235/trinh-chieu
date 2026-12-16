@@ -136,6 +136,7 @@ struct MainWindowView: View {
                 // Nền các cột tràn lên vùng an toàn trên cùng: thanh công cụ phải vẽ sau để không bị đè.
                 .zIndex(1)
             RecoveryBanner()
+            LiveOffReminder()
             WarningBanner()
             LockStrip()
             PlannedStartStrip()

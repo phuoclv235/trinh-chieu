@@ -33,10 +33,12 @@ public struct RenderScene: Sendable, Equatable, Codable {
 }
 
 /// Lớp trong bộ trộn, theo thứ tự vẽ dưới lên trên. `clip` (2026-12-03): clip ghim từ khung Media, trên chữ, dưới
-/// lớp phủ.
+/// lớp phủ. `zoom` (T1.25, Phuoc 2026-12-15): nguồn vào đang ghim (Zoom, cửa sổ, màn hình), trên chữ, dưới Clip.
+/// Thứ tự khai báo là thứ tự chồng (bộ trộn xếp lớp đang biến mất theo thứ tự này): thêm loại mới phải đặt đúng tầng.
 public enum LayerKind: String, Sendable, Hashable, Codable, CaseIterable {
     case background
     case slide
+    case zoom
     case clip
     case overlay
     case message

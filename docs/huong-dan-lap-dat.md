@@ -118,7 +118,7 @@ Cầu nối lấy hình từng người qua quyền ghi: tài khoản chủ phò
 2. Phát một clip có tiếng: kênh 25 RETURN trên Wing nhảy, ra loa hội trường. Ảnh đại diện thẻ video lấy khung giây thứ 3; muốn đổi: chuột phải thẻ › **Ảnh đại diện**.
 3. Vào phòng Zoom bằng điện thoại, bật **Gửi lên phòng**: điện thoại thấy hình, nghe rõ tiếng hội trường và clip, **không** nghe lại chính mình.
 4. Người trên điện thoại nói, tiếng Zoom về đặt **Bật**: tiếng ra kênh ZOOM VỀ.
-5. **F5** đưa Sân khấu Zoom lên LED: lưới tối đa **16 ô mỗi trang**, quá 16 người thì lướt trang; người tắt camera thành **hàng thẻ tên** dưới lưới. **[kiểm tại chỗ]** đủ hình mọi người bật camera.
+5. **F4** đưa Sân khấu Zoom lên LED: lưới tối đa **16 ô mỗi trang**, quá 16 người thì lướt trang; người tắt camera thành **hàng thẻ tên** dưới lưới. **[kiểm tại chỗ]** đủ hình mọi người bật camera.
 6. Bật phiên dịch, nói thử tiếng Việt và tiếng Anh: phụ đề hiện trên LED và khung xem trước.
 7. Rút cáp màn hình nhắc rồi cắm lại; rút USB của Wing 5 giây rồi cắm lại: tự chạy tiếp, LED không giật.
 8. Thử dự phòng C4 một lần (2 phút).
