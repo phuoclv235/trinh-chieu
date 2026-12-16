@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreAudio
+import CoreModel
 import Foundation
 import os
 
@@ -15,7 +16,7 @@ final class ZoomAudioCapture: @unchecked Sendable {
     static let sampleRate: Double = 48_000
     static let packet = 480  // 10 ms
 
-    private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomAudioSend")
+    private let logger = Logger(.zoom, "ZoomAudioSend")
     private let lock = NSLock()
     private var engine: AVAudioEngine?
     private var converter: AVAudioConverter?

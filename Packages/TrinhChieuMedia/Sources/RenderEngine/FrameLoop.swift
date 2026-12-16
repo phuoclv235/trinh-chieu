@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import Metal
 import QuartzCore
@@ -58,7 +59,7 @@ public final class FrameLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked S
     private let renderer: any FrameRenderer
     private let preferredFrameRate: Float
     private let frameLatency: Int
-    private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "FrameLoop")
+    private let logger = Logger(.render, "FrameLoop")
 
     private let stopped = OSAllocatedUnfairLock(initialState: false)
     private let finished = DispatchSemaphore(value: 0)

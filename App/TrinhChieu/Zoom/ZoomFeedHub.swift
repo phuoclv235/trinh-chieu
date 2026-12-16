@@ -32,7 +32,7 @@ final class ZoomFeedHub: @unchecked Sendable {
     private let device: (any MTLDevice)?
     private let now: @Sendable () -> CFTimeInterval
     private let state = OSAllocatedUnfairLock(initialState: State())
-    private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomFeed")
+    private let logger = Logger(.zoom, "ZoomFeed")
     /// Nguồn vào của từng luồng Zoom, đăng ký vào ``InputFrameHub``.
     private(set) lazy var sources: [ZoomFeedSource] = ZoomFeed.all.filter { $0 != .stage }.compactMap { feed in
         feed.inputID.map { ZoomFeedSource(id: $0, hub: self) }

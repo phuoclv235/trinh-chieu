@@ -7,7 +7,7 @@ import RenderEngine
 import Scripture
 import os
 
-private let interpretationLog = Logger(subsystem: "app.trinhchieu", category: "Interpretation")
+private let interpretationLog = Logger(.caption, "Interpretation")
 
 /// Chiều dịch chọn ở menu Phiên dịch.
 enum InterpretationDirection: String, CaseIterable, Identifiable {

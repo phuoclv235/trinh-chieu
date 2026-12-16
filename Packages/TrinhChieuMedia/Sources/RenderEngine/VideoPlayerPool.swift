@@ -231,7 +231,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     private let audioSilenced = OSAllocatedUnfairLock<Bool>(initialState: false)
     /// Kiểm tệp có mặt ở nền, có thời hạn.
     private let existence = BoundedFileReader.existenceProbe()
-    private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "VideoPlayerPool")
+    private let logger = Logger(.media, "VideoPlayerPool")
     /// Chỉ dùng trên luồng chính.
     private var sweepTimer: Timer?
     /// Đồng hồ mờ tiếng, 30 lần mỗi giây, chỉ chạy khi có video đang mờ. Chỉ dùng trên luồng chính.
@@ -440,7 +440,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         return "Không giải mã được video"
     }
 
-    private static let errorLogger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "VideoPlayerPool")
+    private static let errorLogger = Logger(.media, "VideoPlayerPool")
 
     /// Ghi lỗi thật của AVFoundation khi item hỏng, để lần sau đọc được nguyên nhân trong nhật ký.
     private static func logItemError(_ error: (any Error)?, playbackID: UUID) {

@@ -133,7 +133,7 @@ extension AppEnvironment {
             do {
                 try await library.updateMediaInfo(updated)
             } catch {
-                Logger(subsystem: "app.trinhchieu", category: "Media").error(
+                Logger(.media, "Media").error(
                     "Không lưu được Khi phát hết: \(String(describing: error), privacy: .public)")
             }
         }

@@ -37,7 +37,7 @@ import os
     @ObservationIgnored private var queue: [Request] = []
     @ObservationIgnored private var queued: Set<MediaID> = []
     @ObservationIgnored private var worker: Task<Void, Never>?
-    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "MediaThumbs")
+    @ObservationIgnored private let logger = Logger(.media, "MediaThumbs")
 
     struct Request: Sendable {
         let id: MediaID

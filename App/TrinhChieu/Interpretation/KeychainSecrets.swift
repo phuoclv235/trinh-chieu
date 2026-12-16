@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import LiveCaption
 import Security
@@ -124,7 +125,7 @@ struct KeychainSecrets: SecretProviding {
 final class KeychainVault: Sendable {
     private let queue = DispatchQueue(label: "app.trinhchieu.keychain", qos: .userInitiated, attributes: .concurrent)
     private let pending = Mutex<[String: KeychainPendingRead]>([:])
-    private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "Keychain")
+    private let logger = Logger(.app, "Keychain")
 
     func read(_ name: String, timeout: Duration) async -> String? {
         let (read, isNew) = pending.withLock { table -> (KeychainPendingRead, Bool) in
@@ -155,7 +156,7 @@ final class KeychainVault: Sendable {
                 return store.slow.insert(name).inserted
             }
             if becameSlow {
-                Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "Keychain")
+                Logger(.app, "Keychain")
                     .warning("Đọc Keychain quá hạn (có thể macOS đang hỏi quyền)")
                 KeychainSecrets.notifyWaitingChange()
             }

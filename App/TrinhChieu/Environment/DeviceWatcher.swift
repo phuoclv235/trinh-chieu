@@ -1,4 +1,5 @@
 import CoreAudio
+import CoreModel
 import Foundation
 import os
 
@@ -17,7 +18,7 @@ import os
     /// Gọi trên luồng chính, một lần sau mỗi đợt thay đổi.
     var onAudioDevicesChanged: () -> Void = {}
 
-    private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "DeviceWatcher")
+    private let logger = Logger(.audio, "DeviceWatcher")
     private var listener: AudioObjectPropertyListenerBlock?
     private var pending: DispatchWorkItem?
 

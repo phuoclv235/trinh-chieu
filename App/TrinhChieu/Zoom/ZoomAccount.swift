@@ -46,7 +46,7 @@ import os
     @ObservationIgnored private var inFlight: Task<String?, Never>?
     @ObservationIgnored private var signInTask: Task<Void, Never>?
     @ObservationIgnored private var server: ZoomLoopbackServer?
-    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomAccount")
+    @ObservationIgnored private let logger = Logger(.zoom, "ZoomAccount")
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

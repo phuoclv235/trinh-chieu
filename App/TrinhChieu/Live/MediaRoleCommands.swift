@@ -3,7 +3,7 @@ import Foundation
 import LibraryStore
 import os
 
-private let mediaRoleLog = Logger(subsystem: "app.trinhchieu", category: "MediaRole")
+private let mediaRoleLog = Logger(.media, "MediaRole")
 
 /// Ngăn media của khung Media (T1.23): đọc ngăn đang có hiệu lực, chuyển ngăn có Hoàn tác, ghi ngăn Lớp phủ cho ảnh
 /// trong suốt vừa đọc xong.

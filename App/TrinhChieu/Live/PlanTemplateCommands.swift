@@ -3,7 +3,7 @@ import Foundation
 import LibraryStore
 import OSLog
 
-private let templateLog = Logger(subsystem: "app.trinhchieu", category: "plan-template")
+private let templateLog = Logger(.live, "PlanTemplate")
 
 /// Chương trình mẫu (TD.1 PR 2, mẫu `design/service-flow.html` phần "Chương trình mẫu"): tạo chương trình từ mẫu,
 /// "Lưu thành mẫu…", đổi tên, xoá vào thùng rác (hoàn tác bằng `⌘Z`). Mẫu dựng sẵn không sửa, không xoá được.

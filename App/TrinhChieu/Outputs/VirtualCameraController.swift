@@ -75,7 +75,7 @@ enum VirtualCameraState: Equatable, Sendable {
     @ObservationIgnored private var installedThisRun = false
     @ObservationIgnored private var delegate: RequestDelegate?
     @ObservationIgnored private let pollQueue = DispatchQueue(label: "app.trinhchieu.virtualcamera.poll", qos: .utility)
-    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "VirtualCamera")
+    @ObservationIgnored private let logger = Logger(.output, "VirtualCamera")
 
     /// Mã gói của tiện ích đi kèm bản ứng dụng đang chạy.
     private static var extensionID: String {

@@ -49,6 +49,12 @@ printf '# Gốc\n\nXem `docs/khong-co.md`.\n' >"$tmp/CLAUDE.md"
 expect 1 "đường dẫn hỏng ở CLAUDE.md gốc" "docs/khong-co.md"
 printf '# Gốc\n' >"$tmp/CLAUDE.md"
 
+printf '/// Mẫu.\nstruct Log { let l = Logger(subsystem: "x", category: "y") }\n' >"$mod/Log.swift"
+mkdir -p "$tmp/App/TrinhChieu/Demo"
+mv "$mod/Log.swift" "$tmp/App/TrinhChieu/Demo/Log.swift"
+expect 1 "Logger(subsystem:) trong mã ứng dụng" "Log.swift:2: dùng"
+rm -rf "$tmp/App"
+
 mkdir -p "$tmp/Packages/TrinhChieuCore/Sources/Moi"
 printf 'struct Moi {}\n' >"$tmp/Packages/TrinhChieuCore/Sources/Moi/Moi.swift"
 expect 1 "module mới thiếu CLAUDE.md" "Moi: thiếu CLAUDE.md"

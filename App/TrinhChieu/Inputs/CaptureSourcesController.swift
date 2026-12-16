@@ -45,7 +45,7 @@ import os
     @ObservationIgnored private var picker: PickerObserver?
     @ObservationIgnored private var thumbnailTask: Task<Void, Never>?
     @ObservationIgnored private let ciContext = CIContext(options: [.cacheIntermediates: false])
-    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "CaptureSources")
+    @ObservationIgnored private let logger = Logger(.input, "CaptureSources")
 
     /// Gắn đọc ghi cài đặt và Hub nguồn vào. Gọi một lần khi khởi động.
     func start(

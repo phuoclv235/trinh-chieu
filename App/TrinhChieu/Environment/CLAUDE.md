@@ -34,5 +34,6 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `DeviceWatcher.swift` | `DeviceWatcher`, `AudioOutputGuard`: Chỗ duy nhất nghe cắm, rút thiết bị âm thanh (TR.6 PR 2, `plans/do-ben/README.md` quy tắc 0b). |
 | `FSEventsWatcher.swift` | `FSEventsWatcher`, `EventSink`, `StreamHandle`: Theo dõi thư mục thư viện bằng FSEvents, để thay đổi do chương trình khác gây ra (iCloud Drive, Dropbox, sửa tay) được `LibraryStore` nạp lại. |
 | `InputNodeFormat.swift` | `InputNodeFormat`: Khớp định dạng phía app của nút vào với thiết bị vừa gắn. |
+| `ModuleLogger.swift` | `Logger` (mở rộng): `Logger(.zoom, "Tên")` ghi subsystem `app.trinhchieu`, mục `<mã>.<tên>` (`docs/ban-do-ma.md` mục 3). |
 
 <!-- /ban-do:tep -->

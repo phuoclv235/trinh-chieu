@@ -82,7 +82,7 @@ import os
     @ObservationIgnored private var joinDeadline: Task<Void, Never>?
     @ObservationIgnored private var restartTask: Task<Void, Never>?
     @ObservationIgnored private var lastPong = ContinuousClock.now
-    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomBridge")
+    @ObservationIgnored private let logger = Logger(.zoom, "ZoomBridge")
     /// Kết nối hiện tại cho khung gửi đi, đọc từ hàng đợi của đầu ra bề mặt (không qua luồng chính).
     @ObservationIgnored private let framePort = OSAllocatedUnfairLock<NSXPCConnection?>(uncheckedState: nil)
 

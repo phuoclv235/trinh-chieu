@@ -112,7 +112,7 @@ final class LayerCompositor {
     private var blurrer: LayerBlurrer?
     /// Ô làm mờ kế tiếp trong lần `encode` đang ghi.
     private var blurIndex = 0
-    private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "LayerCompositor")
+    private let logger = Logger(.render, "LayerCompositor")
 
     init(
         gpu: GPUContext,
