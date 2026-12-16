@@ -56,6 +56,9 @@ public struct LightAttribute: RawRepresentable, Sendable, Hashable, Codable, Cus
     public static let effectSpeed = LightAttribute(rawValue: "effectSpeed")
     /// Kênh điều khiển: đặt lại đèn, bật tắt bóng.
     public static let control = LightAttribute(rawValue: "control")
+    /// Thuộc tính ảo: màu trộn của cả một đầu (``LightValue/color(_:)``). Không có kênh DMX nào mang tên này; máy đèn
+    /// đổi nó ra các kênh màu thật của chế độ (RGB, RGBW, RGBA, CMY, trắng ấm lạnh).
+    public static let color = LightAttribute(rawValue: "color")
     /// Kênh chưa biết là gì (người dùng tạo loại đèn mà không gọi tên được).
     public static let other = LightAttribute(rawValue: "other")
 
@@ -63,7 +66,7 @@ public struct LightAttribute: RawRepresentable, Sendable, Hashable, Codable, Cus
     public static let known: [LightAttribute] = [
         .dimmer, .red, .green, .blue, .white, .amber, .lime, .uv, .cyan, .magenta, .yellow, .warmWhite, .coolWhite,
         .colorTemperature, .colorWheel, .colorMacro, .pan, .tilt, .panTiltSpeed, .zoom, .focus, .iris, .frost, .prism,
-        .prismRotation, .gobo, .goboRotation, .shutter, .strobe, .effectMacro, .effectSpeed, .control, .other,
+        .prismRotation, .gobo, .goboRotation, .shutter, .strobe, .effectMacro, .effectSpeed, .control, .other, .color,
     ]
 
     /// Thuộc tính do bản Hệ thống này định nghĩa (không phải chuỗi lạ đọc từ tệp).
@@ -75,7 +78,7 @@ public struct LightAttribute: RawRepresentable, Sendable, Hashable, Codable, Cus
         case .dimmer, .shutter, .strobe:
             return .intensity
         case .red, .green, .blue, .white, .amber, .lime, .uv, .cyan, .magenta, .yellow, .warmWhite, .coolWhite,
-            .colorTemperature, .colorWheel, .colorMacro:
+            .colorTemperature, .colorWheel, .colorMacro, .color:
             return .color
         case .pan, .tilt, .panTiltSpeed:
             return .position

@@ -6,11 +6,11 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Mảng Điều khiển đèn (kế hoạch `plans/den/README.md`, bản gọn ở mục 0; đặc tả `plans/den/TL.1-loi-mo-hinh-den.md`). TL.1: mô hình loại đèn, chế độ kênh, Giàn đèn, nhóm, đường xuất; kiểm và sửa Giàn đèn bằng hàm thuần; loại đèn dựng sẵn; đọc ghi `lighting/` khoan dung (định dạng: `docs/dinh-dang-tep.md` mục 21). Chỉ Foundation, **không phụ thuộc `CoreModel`**, chạy trên Linux. Quy tắc kiến trúc: `docs/kien-truc.md` mục 9.
+Mảng Điều khiển đèn (kế hoạch `plans/den/README.md`, bản gọn ở mục 0; đặc tả `plans/den/TL.1-loi-mo-hinh-den.md`). TL.1: mô hình loại đèn, chế độ kênh, Giàn đèn, nhóm, đường xuất; kiểm và sửa Giàn đèn bằng hàm thuần; loại đèn dựng sẵn; đọc ghi `lighting/` khoan dung (định dạng: `docs/dinh-dang-tep.md` mục 21). TL.2 PR 1 (`plans/den/TL.2-may-den-va-ma-hoa.md`): máy đèn `LightingEngine` biến `LightingSnapshot` (giàn, nguồn đang chạy, cần tổng, Tắt đèn) thành khung DMX 512 byte mỗi đường: mờ, trễ, HTP độ sáng, LTP thuộc tính khác, ưu tiên, đổi màu ra RGBW, RGBA, CMY, trắng ấm lạnh, độ sáng ảo, 16 bit. Chỉ Foundation, **không phụ thuộc `CoreModel`**, chạy trên Linux. Quy tắc kiến trúc: `docs/kien-truc.md` mục 9.
 
 ## Kiểu chính
 
-`LightAttribute`, `FixtureProfile`, `FixtureMode`, `ChannelDefinition`, `LightRig`, `Fixture`, `FixtureGroup`, `OutputRoute`, `OutputDestination`, `DMXAddress`, `RigValidator`, `RigIssue`, `RigEditing`, `ProfileValidator`, `BuiltInProfiles`, `LightingCodec`, `LightingDecodeNote`
+`LightAttribute`, `FixtureProfile`, `FixtureMode`, `ChannelDefinition`, `LightRig`, `Fixture`, `FixtureGroup`, `OutputRoute`, `OutputDestination`, `DMXAddress`, `RigValidator`, `RigIssue`, `RigEditing`, `ProfileValidator`, `BuiltInProfiles`, `LightingCodec`, `LightingDecodeNote`, `LightingEngine`, `LightingSnapshot`, `ActiveSource`, `LightValue`, `UniverseFrame`
 
 ## Tệp nguy hiểm
 
@@ -32,6 +32,8 @@ Mảng Điều khiển đèn (kế hoạch `plans/den/README.md`, bản gọn �
 | `Codec/LenientDecoding.swift` | `LightingDecodeNote`, `LenientContainer`: đọc khoan dung (bỏ phần tử hỏng, kẹp số, trường sai kiểu lấy mặc định) kèm ghi chú; giữ trường lạ ở cấp tệp. |
 | `Codec/LightingCodec.swift` | `LightingFileKind`, `LightingCodecError`, `LightingDecoded`, `LightingMigration`, `LightingCodec`: Đọc ghi tệp đèn (TL.1 mục 4), kiểm `schemaVersion`, khung chuyển đổi. |
 | `Editing/RigEditing.swift` | `RigEditError`, `SlotOwner`, `RigEditing`: Phép sửa Giàn đèn (TL.1 mục 3). |
+| `Engine/LightingEngine.swift` | `LightingEngine`, `LightingMeter`, `HeadMeter`: máy đèn, dựng khung DMX mỗi nhịp từ ảnh chụp; bảng tra dựng ở `update`, đường nóng chỉ tính trên mảng cấp sẵn. Đèn ra sai màu, sai độ sáng, mờ giật: mở tệp này. |
+| `Engine/LightingSnapshot.swift` | `AttributeKey`, `LightColor`, `LightValue`, `ActiveSource`, `LightingSnapshot`, `UniverseFrame`: đầu vào của máy đèn (nguồn đang chạy, mức có mặt khi trễ, mờ vào, nhả). |
 | `Model/FixtureProfile.swift` | `ChannelRange`, `ChannelDefinition`, `FixtureMode`, `ProfileSource`, `FixtureProfile`: Loại đèn: hãng, tên, các chế độ kênh (`lighting/profiles/<uuid>.json`). |
 | `Model/LightAttribute.swift` | `LightAttribute`, `AttributeFamily`: Thứ chỉnh được của một đèn: độ sáng, một kênh màu, góc quay, gobo (TL.1 mục 2). |
 | `Model/LightRig.swift` | `DMXAddress`, `Fixture`, `HeadRef`, `FixtureGroup`, `OutputDestination`, `OutputRoute`, `LightRig`: Giàn đèn, mọi đèn, nhóm và đường xuất của một nơi (`lighting/rig.json`). |
