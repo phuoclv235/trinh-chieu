@@ -60,6 +60,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Cài, cập nhật gói Cầu nối Zoom ngay trong app (TZ.16).
     let zoomKit = ZoomBridgeKitInstaller()
     let warnings = WarningCenter()
+    /// Màn chắn (TR.3): giữ hình trên màn đầu ra và mở lại Hệ thống khi sập.
+    let curtain = CurtainClient()
     /// Giám sát treo và nhật ký sự cố cục bộ (TR.4).
     let diagnostics = AppDiagnostics()
     private(set) var frameHealth = FrameHealth()
@@ -202,6 +204,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             watchAudioDevice()
             listen(to: engine)
             virtualCamera.start(engine: engine)
+            startCurtain(engine: engine)
             zoomSend.start(engine: engine, meeting: zoomMeeting)
             zoomKit.meetingActive = { [weak self] in self?.zoomMeeting.currentRoom != nil }
             zoomKit.refresh()
@@ -561,12 +564,30 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         await closeLibrary()
         await journal?.flush()
         await journal?.markCleanExit()
+        // Sau khi sổ đã ghi thoát sạch: Màn chắn đóng cửa sổ, không mở lại.
+        curtain.shutdown()
         outputs.stop()
         virtualCamera.stop()
         statisticsTask?.cancel()
         playbackEndTask?.cancel()
         engine?.shutdown()
         await diagnostics.shutdown()
+    }
+
+    // MARK: - Màn chắn (TR.3)
+
+    private func startCurtain(engine: RenderEngine) {
+        curtain.onProblem = { [weak self] text in self?.warnings.curtainProblem = text }
+        outputs.onDisplayOutputsChange = { [weak self] displays in self?.curtain.update(displays: displays) }
+        outputs.revealNextAttachWhenSettled = CurtainClient.relaunchedByCurtain
+        curtain.setEnabled(settings.value.curtainEnabled, engine: engine)
+    }
+
+    /// Công tắc trong Cài đặt > Đầu ra.
+    func setCurtainEnabled(_ value: Bool) {
+        settings.value.curtainEnabled = value
+        guard let engine else { return }
+        curtain.setEnabled(value, engine: engine)
     }
 
     // MARK: - Chẩn đoán cục bộ (TR.4)
@@ -618,6 +639,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 return fallback
             case .safeMode(let saved):
                 logger.notice("Mở ở chế độ an toàn sau hai lần thoát đột ngột")
+                // Đầu ra đen là chủ ý của chế độ an toàn: không chờ khung đứng yên (TR.3 mục 1.7).
+                outputs.revealNextAttachWhenSettled = false
                 recovery = RecoveryNotice(kind: .safeMode, savedAt: saved?.savedAt, snapshot: saved)
                 return fallback
             case .restore(let saved):

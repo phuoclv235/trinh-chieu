@@ -34,6 +34,13 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
     /// Chỉ đọc ghi trên luồng vẽ.
     private var lastRevision: UInt64 = 0
     private var lastTargetSize: CGSize = .zero
+    /// Bộ nhận khung của Màn chắn (TR.3). `hasFrameTap` để nhịp không có bộ nhận chỉ đọc một cờ nguyên tử.
+    private let frameTap = OSAllocatedUnfairLock<(any OutputFrameTap)?>(initialState: nil)
+    private let hasFrameTap = Atomic<Bool>(false)
+    /// Một lần chụp đang chờ GPU: lần sau bỏ, không xếp hàng.
+    private let captureBusy = Atomic<Bool>(false)
+    /// Texture chụp, chỉ luồng vẽ đọc ghi (dùng lại khi cùng cỡ).
+    private var captureTexture: (any MTLTexture)?
 
     /// - Parameters:
     ///   - frameRate: tần số display link (đầu ra: tối đa 60; bản xem trước: 15).
@@ -116,6 +123,15 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
         finished.signal()
     }
 
+    /// Gắn, gỡ bộ nhận khung (gọi từ luồng bất kỳ).
+    func setFrameTap(_ tap: (any OutputFrameTap)?) {
+        frameTap.withLock { $0 = tap }
+        hasFrameTap.store(tap != nil, ordering: .releasing)
+    }
+
+    /// Đã xác nhận một khung đứng yên lên màn (bản xem trước luôn `true`).
+    var isSettled: Bool { pacer?.isSettled ?? true }
+
     /// Lần vẽ đang chạy bắt đầu từ lúc nào (`CACurrentMediaTime`); `nil` khi luồng vẽ rảnh. Đọc từ luồng bất kỳ.
     var callbackStartedAt: CFTimeInterval? {
         let bits = callbackStartedBits.load(ordering: .relaxed)
@@ -158,6 +174,8 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
         guard let commandBuffer = commandQueue.makeCommandBuffer() else { return }
         commandBuffer.label = "Frame.\(label)"
         compositor.encode(into: commandBuffer, target: texture, time: targetTime)
+        let capture = encodeCapture(
+            commandBuffer, matching: texture, settled: paced?.settled ?? !active, now: callbackTime, time: targetTime)
         let encodeEnd = CACurrentMediaTime()
 
         let stats = stats
@@ -178,12 +196,53 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
                 stats.recordSceneLatency(presentedTime - scenePostedAt)
             }
         }
-        commandBuffer.addCompletedHandler { buffer in
+        let captured = capture.map { UncheckedSendableBox($0) }
+        commandBuffer.addCompletedHandler { [self] buffer in
             stats.recordGPUTime(buffer.gpuEndTime - buffer.gpuStartTime)
+            if let captured {
+                if buffer.status == .completed {
+                    captured.value.tap.captured(captured.value.texture) { [self] in
+                        captureBusy.store(false, ordering: .releasing)
+                    }
+                } else {
+                    captureBusy.store(false, ordering: .releasing)
+                }
+            }
         }
         commandBuffer.present(drawable)
         commandBuffer.commit()
         stats.recordCallback(start: callbackTime, encodeEnd: encodeEnd, end: CACurrentMediaTime())
+    }
+
+    /// Nhịp có chụp (TR.3 mục 1.3): dựng khung này thêm một lần vào texture chụp `.shared`. Gọi `encode` hai lần
+    /// trong một nhịp cho cùng hình: khung video lấy theo thời điểm (không bị lấy mất), texture hoà tan và làm mờ được
+    /// ghi lại theo thứ tự trong cùng command buffer. Không đổi `framebufferOnly` của lớp đầu ra.
+    private func encodeCapture(
+        _ commandBuffer: any MTLCommandBuffer, matching drawable: any MTLTexture, settled: Bool,
+        now: CFTimeInterval, time: Double
+    ) -> (tap: any OutputFrameTap, texture: any MTLTexture)? {
+        guard hasFrameTap.load(ordering: .acquiring), let tap = frameTap.withLock({ $0 }) else { return nil }
+        let busy = captureBusy.load(ordering: .acquiring)
+        guard tap.shouldCapture(settled: settled, busy: busy, now: now), !busy else { return nil }
+        let texture: any MTLTexture
+        if let existing = captureTexture, existing.width == drawable.width, existing.height == drawable.height {
+            texture = existing
+        } else {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: .bgra8Unorm, width: drawable.width, height: drawable.height, mipmapped: false)
+            descriptor.usage = [.renderTarget]
+            descriptor.storageMode = .shared
+            guard let made = commandQueue.device.makeTexture(descriptor: descriptor) else {
+                logger.error("Không tạo được texture chụp cho Màn chắn \(drawable.width)x\(drawable.height)")
+                return nil
+            }
+            made.label = "CurtainCapture.\(label)"
+            captureTexture = made
+            texture = made
+        }
+        compositor.encode(into: commandBuffer, target: texture, time: time)
+        captureBusy.store(true, ordering: .releasing)
+        return (tap, texture)
     }
 
     /// Số đo của chu kỳ vừa qua, rồi bắt đầu chu kỳ mới (để bộ đếm không phình theo thời gian chạy).

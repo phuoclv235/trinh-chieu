@@ -43,6 +43,8 @@ public final class RenderEngine {
     public static let broadcastFrameRate: Float = 30
 
     private var displays: [OutputID: DisplayOutput] = [:]
+    /// Bộ nhận khung của Màn chắn theo đầu ra (TR.3); giữ qua các lần gắn lại (đổi độ phân giải, rút cắm màn).
+    private var frameTaps: [OutputID: any OutputFrameTap] = [:]
     /// Canh đứng hình của các đầu ra màn hình và cửa sổ phát (TR.4 mục 3). Ứng dụng đặt `onEvent` để ghi nhật ký.
     nonisolated public let renderStalls = RenderStallMonitor()
     /// Đầu ra bề mặt (camera ảo).
@@ -116,7 +118,13 @@ public final class RenderEngine {
     }
 
     /// Gắn một đầu ra phủ kín `screen`. Mã đã gắn thì gỡ bản cũ trước.
-    public func attachDisplayOutput(id: OutputID, screen: NSScreen, role: OutputRole) throws {
+    ///
+    /// - Parameter revealWhenSettled: chỉ hiện hình khi khung đứng yên đầu tiên đã lên (tối đa
+    ///   ``revealTimeout`` giây): lần mở lại sau khi sập, để hình Màn chắn đang giữ không bị một khung đen thay
+    ///   (TR.3 mục 1.7). Cửa sổ vẫn nằm trên màn (trong suốt) để display link chạy.
+    public func attachDisplayOutput(
+        id: OutputID, screen: NSScreen, role: OutputRole, revealWhenSettled: Bool = false
+    ) throws {
         detachOutput(id)
         guard let mailbox = mailboxes[role] else { return }
         let window = OutputWindow(screen: screen, device: gpu.device)
@@ -136,9 +144,34 @@ public final class RenderEngine {
         )
         displays[id] = DisplayOutput(
             window: window, loop: loop, screenNumber: Self.screenNumber(screen), role: role)
-        window.show()
+        loop.setFrameTap(frameTaps[id])
+        if revealWhenSettled {
+            window.showTransparent()
+            revealAfterSettled(window, loop: loop)
+        } else {
+            window.show()
+        }
         loop.start()
         renderStalls.watch(id, role: role) { [weak loop] in loop?.callbackStartedAt }
+    }
+
+    /// Hạn chờ khung đứng yên đầu tiên trước khi hiện đầu ra dù thế nào (TR.3 mục 1.7).
+    public static let revealTimeout: TimeInterval = 2
+
+    /// Gắn, gỡ bộ nhận khung của Màn chắn cho đầu ra màn hình `id` (TR.3). Giữ qua các lần gắn lại đầu ra.
+    public func setFrameTap(_ tap: (any OutputFrameTap)?, for id: OutputID) {
+        frameTaps[id] = tap
+        displays[id]?.loop.setFrameTap(tap)
+    }
+
+    private func revealAfterSettled(_ window: OutputWindow, loop: RenderLoop) {
+        Task { @MainActor [weak window, weak loop] in
+            let deadline = Date().addingTimeInterval(Self.revealTimeout)
+            while Date() < deadline, let loop, !loop.isSettled {
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            window?.reveal()
+        }
     }
 
     /// Gắn một cửa sổ phát (TZ.1): cửa sổ 16:9 có thanh tiêu đề, drawable cố định `pixelSize`, 30 khung/giây,

@@ -44,10 +44,22 @@ struct OutputsSettingsTab: View {
                     title: "Khi Live tắt: để màn LED đen",
                     detail: "Nút LIVE (⌘B) gỡ màn LED khỏi Đầu ra chính. Bật ô này: giữ một cửa sổ đen trên màn LED. "
                         + "Tắt: trả hẳn màn cho macOS (hiện nền máy Mac).",
-                    showsDivider: false
+                    showsDivider: true
                 ) {
                     Toggle(isOn: blackBinding) {
                         Text(verbatim: "Khi Live tắt: để màn LED đen")
+                    }
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
+                SettingsRow(
+                    title: "Giữ hình và tự mở lại khi Hệ thống dừng đột ngột",
+                    detail: "Màn chắn giữ khung cuối trên màn LED và màn hình nhắc, rồi mở lại Hệ thống về đúng trang. "
+                        + "Tắt nếu Màn chắn trục trặc: Hệ thống sập thì màn đầu ra về nền máy Mac như trước.",
+                    showsDivider: false
+                ) {
+                    Toggle(isOn: curtainBinding) {
+                        Text(verbatim: "Giữ hình và tự mở lại khi Hệ thống dừng đột ngột")
                     }
                     .labelsHidden()
                     .toggleStyle(.switch)
@@ -63,6 +75,12 @@ struct OutputsSettingsTab: View {
         Binding(
             get: { environment.settings.value.blackWhenLiveOff },
             set: { environment.setBlackWhenLiveOff($0) })
+    }
+
+    private var curtainBinding: Binding<Bool> {
+        Binding(
+            get: { environment.settings.value.curtainEnabled },
+            set: { environment.setCurtainEnabled($0) })
     }
 
     private var missingAssignments: [OutputAssignment] {

@@ -21,6 +21,11 @@ import os
     @ObservationIgnored var onAttachedChange: (@MainActor () -> Void)?
     /// Gọi khi danh sách màn đã gán mà đang vắng đổi (để ghi thiết bị rớt vào nhật ký sự cố, TR.6).
     @ObservationIgnored var onMissingChange: (@MainActor ([OutputAssignment]) -> Void)?
+    /// Gọi sau mỗi lần tính lại với các đầu ra màn hình đang gắn và cỡ điểm ảnh của chúng (Màn chắn, TR.3).
+    @ObservationIgnored var onDisplayOutputsChange: (@MainActor ([CurtainClient.Display]) -> Void)?
+    /// Lần gắn kế tiếp chờ khung đứng yên đầu tiên rồi mới hiện (mở lại sau khi sập, TR.3 mục 1.7). Tự tắt sau lần
+    /// tính lại đầu tiên.
+    @ObservationIgnored var revealNextAttachWhenSettled = false
     /// Tình trạng cửa sổ phát (TZ.1), cho đèn "Phát" trên thanh công cụ.
     private(set) var broadcast: BroadcastStatus = .off
     /// Gọi khi cửa sổ phát dời hoặc đổi cỡ (đã gộp 0,5 giây), để lưu khung.
@@ -133,7 +138,8 @@ import os
         for (id, target) in plan.outputs where current[id] == nil {
             guard let screen = screens[target.display.uuid] else { continue }
             do {
-                try engine.attachDisplayOutput(id: id, screen: screen, role: target.role)
+                try engine.attachDisplayOutput(
+                    id: id, screen: screen, role: target.role, revealWhenSettled: revealNextAttachWhenSettled)
                 current[id] = target
                 logger.info(
                     "Gắn \(target.role.rawValue, privacy: .public) lên \(target.display.name, privacy: .public)")
@@ -143,6 +149,8 @@ import os
             }
         }
         attachFailures = failures
+        revealNextAttachWhenSettled = false
+        onDisplayOutputsChange?(curtainDisplays())
         refreshBlackout(uuid: hold == .black ? heldUUID : nil)
         refreshBroadcast(engine: engine)
         if plan.missing != missing {
@@ -159,6 +167,17 @@ import os
         onAttachedChange?()
     }
 
+    /// Đầu ra màn hình đang gắn kèm cỡ drawable (như `OutputWindow`), theo thứ tự mã cho tên vùng nhớ ổn định.
+    private func curtainDisplays() -> [CurtainClient.Display] {
+        current.sorted { $0.key.rawValue < $1.key.rawValue }.compactMap { id, target in
+            guard let screen = screens[target.display.uuid] else { return nil }
+            let scale = screen.backingScaleFactor
+            return CurtainClient.Display(
+                id: id, displayUUID: target.display.uuid, width: Int(screen.frame.width * scale),
+                height: Int(screen.frame.height * scale))
+        }
+    }
+
     /// Gỡ mọi đầu ra (khi thoát).
     func stop() {
         for id in current.keys {
@@ -168,6 +187,7 @@ import os
         refreshBlackout(uuid: nil)
         current.removeAll()
         attached.removeAll()
+        onDisplayOutputsChange?([])
         for observer in observers {
             NotificationCenter.default.removeObserver(observer)
         }

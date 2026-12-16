@@ -10,6 +10,8 @@ Từ TU.1 (2026-12-08). Đặc tả: `plans/giai-doan-8/TU.1-tu-cap-nhat.md`.
 - Lần cài đầu trên một máy: tải `.dmg` ở trang Releases, kéo TrinhChieu vào Applications (thay bản cũ). Từ đó về sau là tự cập nhật.
 - Quay về bản trước: **TrinhChieu › Quay về bản …** (có sau lần cập nhật đầu). Không có mạng vẫn chạy được. Mọi bản cũ hơn: **Mọi bản phát hành…**.
 
+- Gói có tiến trình phụ Màn chắn (TR.3) ở `Contents/Helpers/TrinhChieuCurtain.app`. `scripts/phat-hanh.sh` kiểm nó cùng nhóm ký với ứng dụng và bật Hardened Runtime trước khi notarize; lệch thì dừng. Cập nhật, `cai-app.sh` và ⌘Q đều gửi lời thoát sạch nên Màn chắn không mở lại bản đang bị thay.
+
 Bản dựng tại máy (`scripts/cai-app.sh`, Xcode) không tự cập nhật và vẫn cập nhật bằng `cai-app.sh` như trước. Nên dùng bản phát hành trên Mac mini chạy buổi nhóm, bản dựng tại máy trên MacBook phát triển.
 
 ### Keychain lần đầu chuyển sang bản phát hành

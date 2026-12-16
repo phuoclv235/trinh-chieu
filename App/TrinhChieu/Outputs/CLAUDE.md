@@ -10,7 +10,7 @@ Vai nào lên màn nào theo UUID màn, gắn gỡ khi cắm rút, Cảnh đầu
 
 ## Kiểu chính
 
-`OutputPlanner`, `OutputRouter`, `OutputLookEditorWindow`, `BroadcastStatus`, `VirtualCameraController`, `VirtualCameraSink`
+`OutputPlanner`, `OutputRouter`, `OutputLookEditorWindow`, `BroadcastStatus`, `VirtualCameraController`, `VirtualCameraSink`, `CurtainClient`, `CurtainConnection`
 
 ## Tệp nguy hiểm
 
@@ -27,6 +27,8 @@ Vai nào lên màn nào theo UUID màn, gắn gỡ khi cắm rút, Cảnh đầu
 | Tệp | Nội dung |
 | --- | --- |
 | `BroadcastStatus.swift` | `BroadcastStatus`: Tình trạng cửa sổ phát trên thanh công cụ (đèn "Phát", TZ.1). |
+| `CurtainClient.swift` | `CurtainClient`, `CurtainTap`: Phía Hệ thống của Màn chắn (TR.3 PR 2): mở tiến trình phụ `TrinhChieuCurtain`, nói chuyện qua ổ cắm Unix, cấp vùng nhớ chung hai ngăn cho mỗi đầu ra màn hình và giao khung chụp từ vòng vẽ. |
+| `CurtainConnection.swift` | `CurtainConnection`: Ổ cắm từ Hệ thống tới Màn chắn (TR.3 PR 2), chạy trên một hàng đợi nền riêng. |
 | `LookEffectsPanel.swift` | `LookEffectsPanel`, `LookFilters` (mở rộng): Mục "Hiệu ứng" trong bảng thuộc tính của trình soạn cảnh: bo góc, viền, đổ bóng mềm và bốn kiểu đặt sẵn. |
 | `MainOutputLive.swift` | `AppEnvironment` (mở rộng), `LiveOffReminder`: Thanh nhắc khi mở app mà nút LIVE đang tắt (T1.25): lần trước bạn đã gỡ màn LED, Hệ thống giữ nguyên lựa chọn. |
 | `OutputLookCommands.swift` | `OutputLookCommands`: Mục menu "Cửa sổ > Cảnh đầu ra…" (⌥⌘L): mở trình soạn cảnh kéo thả của màn LED. |
