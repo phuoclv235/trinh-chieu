@@ -81,17 +81,25 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Preflight/PreflightContent.swift` | `PreflightContent`, `ServicePlanItem` (mở rộng): Dữ liệu một chương trình cần cho kiểm tra trước buổi nhóm (TD.8), chụp một lần trên luồng chính rồi kiểm ở nền. |
 | `Preflight/PreflightMachine.swift` | `PreflightMachineFacts`, `PreflightFontUse`, `PreflightContent` (mở rộng), `MachineFactsCheck`: Những gì tầng Mac đọc được về máy lúc bấm "Kiểm tra" (TD.8 PR 2). |
 | `Preflight/PreflightReport.swift` | `PreflightFinding`, `PreflightGroup`, `PreflightReport`: Kết quả một lần kiểm tra trước buổi nhóm. |
+| `Primitives/ChannelPair.swift` | `ChannelPair`: Một cặp kênh liền nhau của thiết bị âm thanh (TK.1): kênh `first` là trái, `first + 1` là phải, đếm từ 0. |
 | `Primitives/Geometry.swift` | `PixelSize`, `PixelPoint`, `PixelRect`, `EdgeInsets`, `ContentFit`: Kích thước tính bằng điểm ảnh. |
 | `Primitives/Identifiers.swift` | `MediaID`, `UUID` (mở rộng), `InputSourceID`: Mã media trong thư viện: 12 ký tự đầu của SHA-256 nội dung, hoặc `l-` + 10 ký tự cho media liên kết. |
 | `Primitives/MediaKind+FileExtension.swift` | `MediaKind` (mở rộng) |
 | `Primitives/RGBA.swift` | `RGBA`: Màu 8 bit mỗi kênh. |
 | `Primitives/UnitRect.swift` | `UnitRect`: Hình chữ nhật theo tỉ lệ của một khung (0...1 mỗi chiều), gốc ở góc trên trái. |
+| `Recording/RecordingChapterLog.swift` | `RecordingChapterLog`: Mốc chương của bản ghi (TG.1): mỗi lần mục chương trình đang lên đổi thì thêm một mốc. |
+| `Recording/RecordingFileNamer.swift` | `RecordingFileNamer`: Tên tệp của bản ghi (TG.1): `yyyy-MM-dd HH.mm <tên chương trình>.mov`, phần sau khi đổi ổ thêm ` (phần 2)`, trùng tên thì thêm ` 2`, ` 3`. |
+| `Recording/RecordingMachine.swift` | `RecordingMachine`: Máy trạng thái của bản ghi (TG.1). |
+| `Recording/RecordingSession.swift` | `RecordingSession`, `RecordingRecovery`, `RecordingStats`: Sổ ghi dở (TG.1): ghi ra `recording-session.json` khi bắt đầu và sau mỗi lần mở phần mới, xoá khi dừng sạch. |
+| `Recording/RecordingSettings.swift` | `RecordingSettings`: Cài đặt ghi hình (TG.1), lưu trong cài đặt ứng dụng của máy. |
+| `Recording/RecordingSpaceGuard.swift` | `RecordingSpaceGuard`: Canh chỗ trống của thư mục ghi (TG.1). |
 | `Render/BroadcastPacing.swift` | `BroadcastPacing`: Nhịp vẽ riêng của Cửa sổ phát (TR.7, biện pháp B2) |
 | `Render/LookThumbnail.swift` | `LookThumbnail`: Hình thu nhỏ của một Cảnh đầu ra cho ô Cảnh ở dải màn hình (T1.20 PR 4): danh sách hình chữ nhật chuẩn hoá, vẽ theo thứ tự, không giải mã media nào. |
 | `Render/RenderItemTransform.swift` | `RegionTransform`, `PixelRect` (mở rộng), `ResolvedTextStyle` (mở rộng), `TextBlock` (mở rộng), `RenderItem` (mở rộng): Hệ số co và độ dời đưa nội dung soạn trên khung `content` vào vùng `region` (điểm ảnh), căn giữa. |
 | `Render/RenderScene.swift` | `RenderScene`, `LayerKind`, `RenderLayer`, `LayerEffects`, `LayerBorder`, `LayerShadow`, ...: Cảnh cần vẽ cho một đầu ra. |
 | `Render/SceneActivity.swift` | `SceneActivity`: Cảnh của một đầu ra đang đứng yên hay đang đổi (T1.16 mục 3): **định nghĩa duy nhất**, mọi biện pháp tiết kiệm (nhịp giữ ấm chỉ đưa lại khung cũ, ô xem trước vẽ theo thay đổi, nhịp của Cửa sổ phát ở T |
 | `Render/SceneSink.swift` | `ScenePublication`, `SceneResolving`, `SceneSink`: Nơi nhận cảnh: lõi dựng hình (đầu ra) và giao diện (xem trước). |
+| `Render/TestPattern.swift` | `TestPattern`: Ảnh thử cho một đầu ra (N6, chặng K2): dùng khi lắp đặt, chỉnh bộ xử lý LED, máy chiếu, kiểm khung hình bị cắt hay méo. |
 | `Render/VideoAudioFade.swift` | `VideoAudioFade`: Tiếng của video mờ dần khi video rời đầu ra chính (Phuoc báo 2026-12-11: xoá clip khỏi màn thì tiếng bị cắt ngang). |
 | `Resilience/BoundedFileReader.swift` | `BoundedReadError`, `BoundedFileReader`, `RetrySchedule`, `Guarded`: Đọc tệp ở nền, có thời hạn (TR.6 mục 3.1, quy tắc độ bền 0 và 1). |
 | `Resilience/MediaFileAccess.swift` | `MediaFileAccess`: Đọc tệp media ở nền, có thời hạn, dùng chung cho cả tiến trình (TR.6 mục 3.1, quy tắc độ bền 1). |
@@ -102,7 +110,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/GroupLabel+DisplayName.swift` | `GroupLabel` (mở rộng) |
 | `Show/ItemRestore.swift` | `ItemRestoreKey`, `ItemRestoreValue`, `ItemRestore`, `ShowState` (mở rộng), `SlideAction` (mở rộng): Bản ghi trả lại khi rời mục (TD.9): những gì lúc vào mục đã đổi, giá trị trước và giá trị mục đặt. |
 | `Show/LiveReferences.swift` | `LiveReferences`: Các mã mà nội dung đang chiếu dựa vào: bộ trình chiếu (nguồn trực tiếp, mục chương trình trỏ tới, mọi trang của chuỗi), và mã khác (trang đang chiếu, chương trình, mục, mẫu, media). |
-| `Show/MeetingLoad.swift` | `MeetingLoad`: Cờ "đang dưới tải họp" (TR.7, biện pháp B6): phần mềm họp đang chạy **và** hình của Hệ thống đang được đưa sang nó (Cửa sổ phát đang mở hoặc camera ảo đang có ứng dụng dùng). |
+| `Show/MeetingLoad.swift` | `MeetingLoad`: Cờ "đang dưới tải họp" (TR.7, biện pháp B6): Hệ thống trong phòng Zoom qua Cầu nối, hoặc phần mềm họp đang chạy và hình đang đi sang nó; `hasMeeting` là cờ rộng cho việc nền nặng. |
 | `Show/OutputTarget.swift` | `OutputTarget`: Đầu ra đích: nơi một cảnh được đưa tới. |
 | `Show/QuickBoardResolver.swift` | `QuickBoardResolver`: Giải Bảng bấm nhanh (TD.7) thành các ô hiện trên màn điều khiển và thành lệnh khi bấm. |
 | `Show/QuickMedia.swift` | `QuickMedia`: Hàng "Hay dùng" ở đầu khung Media (T1.17): bấm hoặc `⌃1` đến `⌃9` là lên lớp. |

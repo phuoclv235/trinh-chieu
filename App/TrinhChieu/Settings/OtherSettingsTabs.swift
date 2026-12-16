@@ -60,8 +60,8 @@ struct AudioSettingsTab: View {
                     showsDivider: false
                 ) {
                     Picker(selection: zoomChannel) {
-                        ForEach(Array(stride(from: 0, to: zoomChannelCount - 1, by: 2)), id: \.self) { first in
-                            Text(verbatim: "Kênh \(first + 1)–\(first + 2)").tag(first)
+                        ForEach(ChannelPair.all(channelCount: zoomChannelCount).map(\.first), id: \.self) { first in
+                            Text(verbatim: "Kênh \(ChannelPair(first: first).title)").tag(first)
                         }
                     } label: {
                         Text(verbatim: "Kênh")
@@ -97,8 +97,8 @@ struct AudioSettingsTab: View {
                     showsDivider: false
                 ) {
                     Picker(selection: sendChannel) {
-                        ForEach(Array(stride(from: 0, to: sendChannelCount - 1, by: 2)), id: \.self) { first in
-                            Text(verbatim: "Kênh \(first + 1)–\(first + 2)").tag(first)
+                        ForEach(ChannelPair.all(channelCount: sendChannelCount).map(\.first), id: \.self) { first in
+                            Text(verbatim: "Kênh \(ChannelPair(first: first).title)").tag(first)
                         }
                     } label: {
                         Text(verbatim: "Kênh")

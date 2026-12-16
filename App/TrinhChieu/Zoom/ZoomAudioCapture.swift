@@ -152,8 +152,9 @@ final class ZoomAudioCapture: @unchecked Sendable {
             let target = AVAudioFormat(standardFormatWithSampleRate: Self.sampleRate, channels: 1)
         else { return }
         let channels = Int(format.channelCount)
-        let left = first < channels ? first : 0
-        let right = left + 1 < channels ? left + 1 : left
+        guard let picked = ChannelPair(first: first).inputChannels(channelCount: channels) else { return }
+        let left = picked.left
+        let right = picked.right
         let converter = format.sampleRate == Self.sampleRate ? nil : AVAudioConverter(from: mono, to: target)
         lock.lock()
         self.converter = converter

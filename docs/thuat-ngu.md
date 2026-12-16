@@ -62,6 +62,8 @@
 | Webcam, máy quay (FX30 qua USB hoặc card thu) cắm vào máy này, đưa lên như một Nguồn vào | Camera | `InputSource` với `kind` `.camera`, `CameraIdentity` | Webcam, máy quay (trên giao diện) |
 | Vùng trang chiếu chỉ lấy chữ của trang, dàn lại cho vừa vùng (dải chữ dưới hình camera gửi lên Zoom) | Chữ dàn theo vùng | `SlideTextLayout.band`, `LookRegion.textLayout` | Lower third (trên giao diện) |
 | Camera được đánh dấu để bố cục trỏ vào mà không cần biết camera nào | Camera chính | `InputSourceID.mainCamera` (`camera-main`), `InputSourceList.mainCameraID` | Main camera |
+| Ghi hình gửi Zoom (hoặc Màn LED) kèm tiếng ra tệp trên máy này | Ghi hình | `RecordingSettings`, `RecordingMachine`, `RecordingSession`, `toggleRecording` | Record, thu hình |
+| Một tệp của bản ghi; bản ghi sang phần mới khi đổi ổ dự phòng | Phần (của bản ghi) | `RecordingSession.part`, `RecordingFileNamer` | Segment |
 | Cửa sổ, ứng dụng hay màn hình của máy này đưa lên màn như một Nguồn vào | Nguồn bắt hình | `InputSource` với `kind` `.window`, `.application`, `.display`; `InputSourceList` | Screen capture source, window capture |
 | Lớp không hình phát một bản nhạc, độc lập với các lớp hình | Lớp Âm thanh | `AudioLayerState`, `playAudio`, `stopAudio` | Audio layer, Audio bin |
 | Bản nhạc gắn với một mục chương trình (nhạc đệm, bài thu sẵn), có thể tự phát khi lên màn | Nhạc của mục | `PlanItemAudio` | Slide audio, Item soundtrack |
@@ -107,6 +109,7 @@
 | Cửa sổ dán văn bản để Hệ thống chia trang lời bài hát (và sắp song ngữ bằng AI), dựng chương trình | Trợ lý soạn | `ComposeAssistant` | Trình soạn AI, wizard |
 | Kết quả của Trợ lý soạn, chưa ghi vào thư viện cho tới khi bấm Áp dụng | Bản nháp của Trợ lý soạn | `LyricsDraft`, `PlanDraft` | Bản tạm, preview |
 | Thiết bị Core Audio phát tiếng của video và lớp Âm thanh (Wing qua USB, loa), nhận theo `uniqueID` | Thiết bị âm thanh | `AudioOutputDevice`, giữ vai bằng `AudioOutputGuard` | Sound card, loa ngoài |
+| Hai kênh liền nhau của thiết bị âm thanh mang trái, phải (ví dụ Wing USB 25–26), ghi từ 1 trên giao diện | Cặp kênh | `ChannelPair` (`first` đếm từ 0) | Channel pair, output channels |
 | Chỗ duy nhất nghe cắm, rút thiết bị ngoại vi, gộp sự kiện dồn dập trong 500 ms | (không hiện trên giao diện) | `DeviceWatcher` | Device monitor |
 | Một việc gán được vào phím, nút cứng hay remote (xoá lớp, sang trang, chạy Thao tác nhanh) | Hành động điều khiển (khác Hành động theo trang, theo mục) | `ControlAction` | Action, lệnh (lệnh là `ShowCommand`) |
 | Tổ hợp phím gán cho một hành động | Phím tắt | `KeyChord`, `ControlBinding`, `KeyBindingSet` | Hotkey, phím nóng |
