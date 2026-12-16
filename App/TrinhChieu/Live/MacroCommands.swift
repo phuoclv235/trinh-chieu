@@ -101,7 +101,8 @@ extension AppEnvironment {
             let slot = quickSlotIndex(ofMacro: macro.id).flatMap { $0 < QuickBoardResolver.rowSize ? $0 : nil }
             return PaletteCommand(
                 id: .runMacro, title: "Chạy Thao tác nhanh: \(macro.name)",
-                keywords: ["thao tac nhanh", "macro \(macro.name)"], shortcut: slot.map { "⌃\($0 + 1)" },
+                keywords: ["thao tac nhanh", "macro \(macro.name)"],
+                shortcut: slot.flatMap { keyLabel(.quickSlot($0)) },
                 macroID: macro.id)
         }
     }
