@@ -390,8 +390,11 @@ public enum IgnoreReason: Sendable, Equatable {
                 perform(step, slideID: nil)
             }
         default:
-            guard let command = action.command() else {
+            guard var command = action.command() else {
                 return
+            }
+            if case .setInputLive(.zoomWindow, let enabled) = action {
+                command = zoomActionCommand(enabled: enabled)
             }
             if case .ignored(let reason) = apply(command), reason == .notFound || reason == .notLiveable {
                 state.failedActions.append(action)
@@ -1238,15 +1241,65 @@ public enum IgnoreReason: Sendable, Equatable {
             }
             state.pinnedInput = ref
             state.layers[.zoom] = .input(ref)
+            if id.isZoom {
+                applyZoomLook()
+            } else {
+                // Nguồn khác thay chỗ Zoom: Zoom đã rời Màn LED.
+                restoreZoomLook()
+            }
         } else {
             guard state.pinnedInput?.id == id else {
                 return .ignored(.nothingLive)
             }
             state.pinnedInput = nil
             state.layers[.zoom] = nil
+            restoreZoomLook()
         }
         record(ServiceLogEvent(at: clock.now, type: .inputLive, enabled: enabled, inputID: id))
         return .applied
+    }
+
+    /// Bật Zoom: Màn LED đổi sang Cảnh khi bật Zoom (nếu đã chọn) và ghi Cảnh cũ để trả lại. Đã có bản ghi (đổi từ
+    /// cửa sổ Zoom sang Sân khấu) thì giữ bản ghi cũ. Cảnh đã xoá thì bỏ qua, Zoom vẫn lên.
+    private func applyZoomLook() {
+        guard let lookID = state.settings.zoomLookID, state.zoomLookRestore == nil else {
+            return
+        }
+        let previous = state.looks[.program]
+        guard previous != lookID, setLook(.program, lookID: lookID) == .applied else {
+            return
+        }
+        state.zoomLookRestore = ZoomLookRestore(previousLookID: previous, lookID: lookID)
+    }
+
+    /// Tắt Zoom: trả Màn LED về Cảnh trước khi bật Zoom, chỉ khi Màn LED vẫn ở Cảnh Zoom.
+    private func restoreZoomLook() {
+        guard let restore = state.zoomLookRestore else {
+            return
+        }
+        state.zoomLookRestore = nil
+        guard state.looks[.program] == restore.lookID else {
+            return
+        }
+        if let previous = restore.previousLookID, setLook(.program, lookID: previous) == .applied {
+            return
+        }
+        state.looks[.program] = nil
+    }
+
+    /// Bước "Bật Zoom" của hành động và Thao tác nhanh (`setInputLive(.zoomWindow, …)`) nghĩa là "nguồn Zoom": đã vào
+    /// phòng bằng Cầu nối thì dùng Sân khấu, rồi người đang nói, rồi hình chụp cửa sổ Zoom. Tắt thì gỡ nguồn Zoom nào
+    /// đang lên.
+    private func zoomActionCommand(enabled: Bool) -> ShowCommand {
+        if enabled {
+            let order: [InputSourceID] = [.zoomFeed(.stage), .zoomFeed(.speaker), .zoomWindow]
+            let id = order.first { provider.inputRef(for: $0) != nil } ?? .zoomWindow
+            return .setInputLive(id, true)
+        }
+        if let live = state.pinnedInput?.id, live.isZoom {
+            return .setInputLive(live, false)
+        }
+        return .setInputLive(.zoomWindow, false)
     }
 
     /// Sửa nền theo trang: đang ghim media ở lớp nền thì sửa nền nằm dưới, không thì sửa lớp nền.
@@ -1553,8 +1606,9 @@ public enum IgnoreReason: Sendable, Equatable {
             state.autoAdvance = nil
         }
         if layer == .zoom {
-            // Xoá lớp Zoom (T1.25): bỏ ghim nguồn vào, không rời phòng Zoom; nền ở yên.
+            // Xoá lớp Zoom (T1.25): bỏ ghim nguồn vào, không rời phòng Zoom; nền ở yên. Cảnh khi bật Zoom trả lại.
             state.pinnedInput = nil
+            restoreZoomLook()
         }
         if layer == .background {
             // Xoá nền: lớp nền để trống. Tiếng media trở lại mặc định. Lớp Zoom là lớp riêng, ở yên (T1.25).
@@ -1590,6 +1644,7 @@ public enum IgnoreReason: Sendable, Equatable {
         state.live = nil
         state.autoAdvance = nil
         state.pinnedInput = nil
+        restoreZoomLook()
         state.backgroundUnderInput = nil
         state.releasedBackgroundOverride = nil
         state.mediaMuted = false

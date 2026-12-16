@@ -57,6 +57,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var mainOutputAttached: Bool
     /// Khi Live tắt: giữ một cửa sổ đen không viền trên màn LED thay vì lộ nền máy Mac (mặc định bật).
     var blackWhenLiveOff: Bool
+    /// Cảnh Màn LED khi bật Zoom (Phuoc 2026-12-16 chọn A). `nil`: bật Zoom không đổi Cảnh.
+    var zoomLookID: UUID?
 
     init(
         libraryPath: String? = nil, outputAssignments: [OutputAssignment] = [], audioOutputDeviceID: String? = nil,
@@ -85,6 +87,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.blindZones = [:]
         self.mainOutputAttached = true
         self.blackWhenLiveOff = true
+        self.zoomLookID = nil
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -113,6 +116,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         blindZones = field(.blindZones, defaults.blindZones)
         mainOutputAttached = field(.mainOutputAttached, defaults.mainOutputAttached)
         blackWhenLiveOff = field(.blackWhenLiveOff, defaults.blackWhenLiveOff)
+        zoomLookID = field(.zoomLookID, defaults.zoomLookID)
     }
 
     /// Thư mục thư viện mặc định.

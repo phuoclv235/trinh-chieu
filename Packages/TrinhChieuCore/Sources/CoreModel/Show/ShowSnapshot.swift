@@ -54,13 +54,15 @@ public struct ShowSnapshot: Sendable, Equatable {
     public var layerTransport: [LayerKind: LayerTransport]
     /// Bản ghi trả lại khi rời mục (TD.9): mở lại vẫn trả lại đúng khi sang mục khác; không chạy lại hành động.
     public var itemRestore: ItemRestore?
+    /// Bản ghi trả Cảnh Màn LED khi tắt Zoom: mở lại vẫn trả đúng Cảnh cũ.
+    public var zoomLookRestore: ZoomLookRestore?
 
     /// Trường của ``ShowState`` được khôi phục.
     public static let restoredFields: Set<String> = [
         "activePlanID", "selected", "live", "layers", "settings", "looks", "captions", "pinnedInput",
         "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers", "autoAdvance",
         "plannedStartEvent", "planResume", "layerEndOverride", "endedPlaybacks",
-        "stageMessage", "layerTransport", "itemRestore",
+        "stageMessage", "layerTransport", "itemRestore", "zoomLookRestore",
     ]
     /// Trường của ``ShowState`` cố ý không khôi phục: mở lại luôn về mặc định.
     public static let notRestoredFields: Set<String> = [
@@ -106,6 +108,7 @@ public struct ShowSnapshot: Sendable, Equatable {
         }
         layerTransport = paused
         itemRestore = state.itemRestore
+        zoomLookRestore = state.zoomLookRestore
     }
 
     /// Lớp có clip ghim mà lần phát đã nằm trong ``ShowState/endedPlaybacks``.
@@ -291,6 +294,7 @@ extension ShowSnapshot: Codable {
         case stageMessage
         case layerTransport
         case itemRestore
+        case zoomLookRestore
     }
 
     /// Phần tử hỏng hoặc loại lạ (bản sau thêm) thì bỏ, phần còn lại vẫn đọc.
@@ -356,6 +360,8 @@ extension ShowSnapshot: Codable {
         let rawTransport = try? container.decodeIfPresent([String: Lossy<LayerTransport>].self, forKey: .layerTransport)
         layerTransport = Self.keyed(((rawTransport ?? nil) ?? [:]).compactMapValues(\.value), LayerKind.init(rawValue:))
         itemRestore = (try? container.decodeIfPresent(Lossy<ItemRestore>.self, forKey: .itemRestore))??.value
+        zoomLookRestore =
+            (try? container.decodeIfPresent(Lossy<ZoomLookRestore>.self, forKey: .zoomLookRestore))??.value
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -394,6 +400,7 @@ extension ShowSnapshot: Codable {
             try container.encode(Self.raw(layerTransport), forKey: .layerTransport)
         }
         try container.encodeIfPresent(itemRestore, forKey: .itemRestore)
+        try container.encodeIfPresent(zoomLookRestore, forKey: .zoomLookRestore)
     }
 
     private static func keyed<Key: Hashable, Value>(_ raw: [String: Value], _ key: (String) -> Key?) -> [Key: Value] {
@@ -518,6 +525,8 @@ extension ShowSnapshot {
         // Giữ cả khi đã chọn chương trình khác: mục của chương trình cũ có thể vẫn đang chiếu, và sang mục khác vẫn
         // phải trả lại. Không chạy lại hành động.
         state.itemRestore = itemRestore
+        // Chỉ giữ khi Zoom vẫn đang ghim: không có Zoom thì không còn gì để trả.
+        state.zoomLookRestore = state.pinnedInput?.id.isZoom == true ? zoomLookRestore : nil
         state.autoAdvance = restoredAutoAdvance(live: state.live)
         if var event = plannedStartEvent {
             // Hoãn vì Đóng băng mà Hệ thống đã thoát: không tự sang mục khi vừa mở lại.

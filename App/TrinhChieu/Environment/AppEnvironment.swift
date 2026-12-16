@@ -450,7 +450,14 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         value.advanceToNextItem = settings.value.advanceToNextItem
         value.stageTextScale = Self.storedStageTextScale
         value.clearFadeDuration = Self.storedClearFade
+        value.zoomLookID = settings.value.zoomLookID
         return value
+    }
+
+    /// Cảnh Màn LED khi bật Zoom; `nil` là bật Zoom không đổi Cảnh. Có hiệu lực từ lần bật Zoom kế tiếp.
+    func setZoomLook(_ lookID: UUID?) {
+        settings.value.zoomLookID = lookID
+        show?.updateSettings(showSettings)
     }
 
     /// Gán vai cho một màn rồi gắn lại đầu ra.

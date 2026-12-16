@@ -205,6 +205,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** sửa API ở gói lõi, chỗ gọi trong `App/`, `Extensions/`, `Tests/` không được biên dịch trên Linux.
 - **Cách sửa và phòng:** trước khi đẩy, `grep -rn "<tên hàm hoặc kiểu>" App Extensions Packages` và sửa mọi chỗ gọi; thêm case enum thì tìm mọi `switch` trên kiểu đó.
 
+### CI-24. Tệp App thiếu `import SwiftUI`
+
+- **Dấu hiệu:** `error: (cannot find type 'View' in scope|unknown attribute 'Environment'|cannot find '(Button|Text|Divider)' in scope)`
+- **Lần gặp:** 1 (15/12, PR 266).
+- **Nguyên nhân:** thêm một `struct ...: View` vào tệp App vốn chỉ `import CoreModel` và `Foundation`; Linux không biên dịch App nên chỉ CI macOS thấy.
+- **Cách sửa:** thêm `import SwiftUI` (và `import AppKit` nếu dùng `NSEvent`, `NSWorkspace`) ở đầu tệp.
+- **Phòng:** thêm View hay dùng kiểu SwiftUI vào tệp App nào thì soát dòng `import` đầu tệp đó trước khi đẩy.
+
 ## 5. Mẫu thêm mục mới
 
 ```
