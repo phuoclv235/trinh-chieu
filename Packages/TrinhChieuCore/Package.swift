@@ -39,7 +39,9 @@ let package = Package(
     targets: [
         // Màn chắn (TR.3): giao thức, chính sách mở lại, nhịp chụp, ngăn. Chỉ Foundation, không phụ thuộc target nào,
         // để tiến trình phụ TrinhChieuCurtain không kéo theo CoreModel.
-        .target(name: "CurtainKit", swiftSettings: commonSettings),
+        .target(name: "CurtainKit", dependencies: ["CCurtainShm"], swiftSettings: commonSettings),
+        // Ba hàm C bọc `shm_open` (hàm nhận số đối số thay đổi, Swift không gọi thẳng được), TR.3 PR 2.
+        .target(name: "CCurtainShm", exclude: ["CLAUDE.md"]),
         .testTarget(
             name: "CurtainKitTests", dependencies: ["CurtainKit", "CorruptCorpus"], swiftSettings: commonSettings),
         // Xuất, nhập cấu hình mã hoá bằng mật khẩu (TC.1): chỉ dùng Foundation; mã hoá thật dùng CryptoKit và
