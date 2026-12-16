@@ -118,7 +118,8 @@ struct DraftBar: View {
             return Text(verbatim: "Live bật: ").fontWeight(.semibold)
                 + Text(verbatim: "mỗi thay đổi lên màn ngay, hội chúng thấy chữ đang gõ.")
         case .draft:
-            let base = Text(verbatim: "Bản nháp: ").fontWeight(.semibold)
+            let base =
+                Text(verbatim: "Bản nháp: ").fontWeight(.semibold)
                 + Text(verbatim: "\(environment.heldChangeCount) thay đổi chưa lên màn")
             guard let restored = editing.restoredAt else { return base }
             return base + Text(verbatim: " · khôi phục từ bản nháp lúc \(DraftBarModel.time(restored))")
@@ -151,7 +152,8 @@ private struct LiveSwitch: View {
             .frame(height: 24)
             .overlay(
                 RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isOn ? Palette.accent : Palette.lineStrong, lineWidth: 1))
+                    .strokeBorder(isOn ? Palette.accent : Palette.lineStrong, lineWidth: 1)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
