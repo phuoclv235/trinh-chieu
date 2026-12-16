@@ -46,6 +46,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored let zoomAudio = ZoomAudioOutput()
     /// Sân khấu đang tản ra trước khi rời LED (`F4`), chặn bấm lại giữa chừng.
     @ObservationIgnored var zoomStageLeaving = false
+    /// Dải tua dưới khung LED (T1.24): lớp người dùng chọn để tua; `nil` thì tự chọn (Clip, Nền, Lớp phủ, Âm thanh).
+    var transportChoice: TransportLayer?
+    /// Đích tua đang gộp từ phím J, L (chưa gửi): dải tua hiện kim mờ ở đó.
+    var transportPending: TransportPending?
+    @ObservationIgnored var transportPendingTask: Task<Void, Never>?
     /// Gửi hình gửi Zoom lên phòng qua Cầu nối (TZ.14).
     @ObservationIgnored private(set) lazy var zoomSend = ZoomSendController()
     /// Nguồn bắt hình của máy: cửa sổ, ứng dụng, màn hình (TZ.4).

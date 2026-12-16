@@ -93,6 +93,13 @@ import Foundation
             broadcast.markPaused(paused)
             stage.markPaused(paused)
         }
+        let seeks = Self.seekedVideos(state: state)
+        if !seeks.isEmpty {
+            // T1.24: cùng một chỗ như tạm dừng, nên xem trước tua y như LED.
+            program.markSeeks(seeks)
+            broadcast.markSeeks(seeks)
+            stage.markSeeks(seeks)
+        }
         return ScenePublication(program: program, broadcast: broadcast, stage: stage)
     }
 
@@ -119,6 +126,19 @@ import Foundation
                 continue
             }
             result[transport.playbackID] = transport.safeOffset
+        }
+        return result
+    }
+
+    /// Lần tua của video ghim còn hiệu lực, theo `playbackID` (T1.24). Mốc đã tạm dừng hay phát tiếp sau lần tua thì
+    /// vị trí lấy từ mốc mới nhất, mã tua giữ nguyên.
+    nonisolated static func seekedVideos(state: ShowState) -> [UUID: VideoSeek] {
+        var result: [UUID: VideoSeek] = [:]
+        for layer in LayerKind.pinnable {
+            guard let transport = state.transport(of: layer), let id = transport.seekID else {
+                continue
+            }
+            result[transport.playbackID] = VideoSeek(id: id, offset: transport.safeOffset, at: transport.startedAt)
         }
         return result
     }
@@ -1334,6 +1354,21 @@ public enum StageLayout {
 }
 
 extension RenderScene {
+    /// Đặt `seek` cho các video có `playbackID` trong `seeks` (T1.24).
+    mutating func markSeeks(_ seeks: [UUID: VideoSeek]) {
+        for layerIndex in layers.indices {
+            for itemIndex in layers[layerIndex].items.indices {
+                guard case .video(var video, let frame, let fit) = layers[layerIndex].items[itemIndex],
+                    let seek = seeks[video.playbackID]
+                else {
+                    continue
+                }
+                video.seek = seek
+                layers[layerIndex].items[itemIndex] = .video(video, frame: frame, fit: fit)
+            }
+        }
+    }
+
     /// Đặt `pausedAt` cho các video có `playbackID` trong `positions` (T1.22).
     mutating func markPaused(_ positions: [UUID: Double]) {
         for layerIndex in layers.indices {

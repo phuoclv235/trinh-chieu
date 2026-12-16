@@ -318,6 +318,8 @@ public enum IgnoreReason: Sendable, Equatable {
             return restartLayerMedia(layer)
         case .setLayerMediaPaused(let layer, let paused):
             return setLayerMediaPaused(layer, paused: paused)
+        case .seekLayerMedia(let layer, let position):
+            return seekLayerMedia(layer, to: position)
         }
     }
 
@@ -941,10 +943,47 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         let position = current.position(at: now)
         state.layerTransport[layer] = LayerTransport(
-            playbackID: playbackID, startedAt: now, offset: position, isPaused: paused)
+            playbackID: playbackID, startedAt: now, offset: position, isPaused: paused, seekID: current.seekID)
         pendingTransition = .cut
         var event = ServiceLogEvent(at: now, type: .layerPause, layer: layer, enabled: paused, mediaID: id)
         event.position = position
+        record(event)
+        return .applied
+    }
+
+    /// Tua video ghim ở `layer` (T1.24). Chỉ đổi mốc thời gian và mã lần tua; lần phát giữ nguyên nên bộ phát không
+    /// nạp lại, chỉ tua. Clip đã hết (đứng ở khung cuối) thì sống lại ở trạng thái tạm dừng tại điểm tua, để không tự
+    /// bật tiếng; bấm Phát tiếp mới chạy.
+    private func seekLayerMedia(_ layer: LayerKind, to target: Double) -> CommandResult {
+        guard LayerKind.pinnable.contains(layer), target.isFinite else {
+            return .ignored(.notLiveable)
+        }
+        guard case .media(let id, let since)? = state.layers[layer], let url = provider.mediaURL(id),
+            SceneResolver.isVideo(url)
+        else {
+            return .ignored(.nothingLive)
+        }
+        let playbackID = SceneResolver.pinnedPlaybackID(id, since: since, layer: layer)
+        let now = clock.now
+        let ended = state.endedPlaybacks.contains(playbackID)
+        let from = state.pinnedPosition(layer, at: now)
+        let current = state.transport(of: layer)
+        let paused = ended || (current?.isPaused ?? false)
+        let position = max(0, target)
+        if ended {
+            state.endedPlaybacks.remove(playbackID)
+        }
+        // Mã tua tất định (cùng lệnh, cùng giờ thì cùng mã: máy con và bản chạy lại nhật ký khớp nhau), luôn khác mã
+        // trước nhờ gộp mã cũ vào.
+        let seekID = UUID(
+            hashing: "seek:\(playbackID.uuidString):\(current?.seekID?.uuidString ?? "-"):"
+                + "\(now.timeIntervalSinceReferenceDate.bitPattern):\(position.bitPattern)")
+        state.layerTransport[layer] = LayerTransport(
+            playbackID: playbackID, startedAt: now, offset: position, isPaused: paused, seekID: seekID)
+        pendingTransition = .cut
+        var event = ServiceLogEvent(at: now, type: .layerSeek, layer: layer, mediaID: id)
+        event.position = position
+        event.fromPosition = from
         record(event)
         return .applied
     }

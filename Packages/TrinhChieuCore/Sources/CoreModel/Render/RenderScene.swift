@@ -373,9 +373,13 @@ public struct VideoRef: Sendable, Hashable, Codable {
     public var startedAt: Date
     /// Đang tạm dừng ở vị trí này (giây từ đầu clip), T1.22. `nil`: đang chạy. Cảnh cũ không có khoá này: đang chạy.
     public var pausedAt: Double?
+    /// Lần tua gần nhất của lần phát này (T1.24). `nil`: chưa tua. Bộ phát tua khi `seek.id` khác lần trước đã áp.
+    /// Cảnh cũ không có khoá này: không tua.
+    public var seek: VideoSeek?
 
     public init(
-        media: MediaRef, loop: Bool, muted: Bool, playbackID: UUID, startedAt: Date, pausedAt: Double? = nil
+        media: MediaRef, loop: Bool, muted: Bool, playbackID: UUID, startedAt: Date, pausedAt: Double? = nil,
+        seek: VideoSeek? = nil
     ) {
         self.media = media
         self.loop = loop
@@ -383,6 +387,33 @@ public struct VideoRef: Sendable, Hashable, Codable {
         self.playbackID = playbackID
         self.startedAt = startedAt
         self.pausedAt = pausedAt
+        self.seek = seek
+    }
+}
+
+/// Một lần tua video (T1.24): vị trí `offset` (giây từ đầu clip) tại thời điểm `at` (đồng hồ máy chủ). Đang chạy thì
+/// vị trí lúc `now` là `offset + (now − at)`; đang tạm dừng thì đứng ở `pausedAt`.
+public struct VideoSeek: Sendable, Hashable, Codable {
+    /// Đổi mỗi lần tua; tạm dừng, phát tiếp giữ nguyên.
+    public var id: UUID
+    public var offset: Double
+    public var at: Date
+
+    public init(id: UUID, offset: Double, at: Date) {
+        self.id = id
+        self.offset = offset
+        self.at = at
+    }
+
+    /// Vị trí (giây từ đầu clip, chưa quấn vòng, chưa kẹp theo độ dài) lúc `now`. Số hỏng (remote, tệp trạng thái) thì
+    /// coi như 0; thời gian lùi thì không trừ.
+    public func position(at now: Date, paused: Bool) -> Double {
+        let base = offset.isFinite && offset > 0 ? offset : 0
+        guard !paused else {
+            return base
+        }
+        let elapsed = now.timeIntervalSince(at)
+        return base + (elapsed.isFinite ? max(0, elapsed) : 0)
     }
 }
 

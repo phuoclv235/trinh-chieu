@@ -349,12 +349,17 @@ public struct LayerTransport: Sendable, Equatable, Codable {
     /// Vị trí (giây từ đầu clip) tại `startedAt`.
     public var offset: Double
     public var isPaused: Bool
+    /// Mã lần tua gần nhất (T1.24); `nil`: chưa tua. Tạm dừng, phát tiếp giữ nguyên. Tệp cũ không có khoá này.
+    public var seekID: UUID?
 
-    public init(playbackID: UUID, startedAt: Date, offset: Double = 0, isPaused: Bool = false) {
+    public init(
+        playbackID: UUID, startedAt: Date, offset: Double = 0, isPaused: Bool = false, seekID: UUID? = nil
+    ) {
         self.playbackID = playbackID
         self.startedAt = startedAt
         self.offset = offset
         self.isPaused = isPaused
+        self.seekID = seekID
     }
 
     /// `offset` dùng được: không hữu hạn hoặc âm (tệp trạng thái hỏng, remote gửi bậy) thì 0.

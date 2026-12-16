@@ -1,0 +1,2 @@
+minor
+Tua clip khi đang chiếu (T1.24 PR 2): dải tua ngay dưới khung Đầu ra chính, gồm chọn lớp, −10, Tạm dừng, +10, thanh tua và giờ. Rê chuột lên thanh thì hiện hình của điểm sẽ tới. Lúc kéo, LED chưa đổi; thả tay mới tua, bấm Esc thì huỷ. Phím J, K, L (thêm ⇧ để nhảy 30 giây), bấm liên tiếp thì gộp thành một lần tua. Bộ phát tua ngay trên player đang chạy, không nạp lại tệp: tiếng hạ trong lúc tua rồi lên lại, hình giữ khung cũ tới khi có khung mới. Nếu quá 2 giây chưa tua được thì clip chạy tiếp chỗ cũ và có cảnh báo nhẹ.
