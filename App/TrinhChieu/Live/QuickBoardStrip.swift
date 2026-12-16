@@ -498,7 +498,7 @@ private struct QuickProgress: View {
     let playback: LayerItem.Playback
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
             GeometryReader { proxy in
                 Rectangle()
                     .fill(playback.pausedAt == nil ? Palette.accent : Palette.late)

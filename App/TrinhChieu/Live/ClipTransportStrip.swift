@@ -18,7 +18,7 @@ struct ClipTransportStrip: View {
             if let active {
                 LayerPicker(infos: infos, active: active.layer)
                 buttons(active)
-                TimelineView(.periodic(from: .now, by: 0.25)) { context in
+                TimelineView(DiagnosticSwitches.periodic(by: 0.25)) { context in
                     let pending = environment.transportPending.flatMap { $0.layer == active.layer ? $0.target : nil }
                     let position = active.position(at: context.date)
                     HStack(spacing: 8) {

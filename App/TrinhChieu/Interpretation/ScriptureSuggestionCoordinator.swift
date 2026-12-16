@@ -398,11 +398,10 @@ actor SuggestionWorker {
         }
     }
 
-    /// Đang có phần mềm họp chạy: dựng chỉ mục chậm lại, nhường máy cho hình và tiếng.
+    /// Có cuộc họp trên máy (phần mềm họp chạy hoặc Hệ thống đang trong phòng Zoom): dựng chỉ mục chậm lại, nhường
+    /// máy cho hình và tiếng.
     private static func underMeetingLoad() -> Bool {
-        let running = NSWorkspace.shared.runningApplications.map(\.bundleIdentifier)
-        return !MeetingLoad(runningBundleIDs: running, broadcastWindowOpen: true, virtualCameraInUse: false)
-            .meetingApps.isEmpty
+        MeetingLoadProbe.shared.current().hasMeeting
     }
 
     // MARK: - Câu đang trên màn

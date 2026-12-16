@@ -62,6 +62,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Lần gặp:** 89 job, 26/11 đến 15/12 (nhiều nhất 02/12: 28).
 - **Quy tắc hay vi phạm:** `AddLines` "add 1 line break" (86 chỗ: tham số xuống dòng nửa vời, closure `isTargeted:` một dòng), `Indentation` (80), `LineLength` (34), `ReplaceForEachWithForLoop` (6), `TrailingComma` (3).
 - **Cách sửa:** sửa đúng dòng log chỉ ra. Trên Mac: `swift format --in-place <tệp>` rồi commit. Tên tham số giữ lowerCamelCase kể cả khi bắt chước API C (`cdataBlock`).
+- **Lệch bản công cụ (16/12):** core Linux xanh mà `check.sh --full` trên MacBook (swift-format 6.4) đỏ ở kiểu bộ (tuple) xuống nhiều dòng trong `typealias` (`RemoteConnection.swift`, `AddLines`, `Indentation`). Sửa: đặt tên cho kiểu bộ bằng `typealias` riêng để mỗi dòng ngắn, cả hai bản cùng nhận. Tránh viết kiểu bộ nhiều dòng.
 - **Phòng:** mục 3, điều 1 và 2.
 
 ### CI-02. lint-do-ben (mã tự sập)

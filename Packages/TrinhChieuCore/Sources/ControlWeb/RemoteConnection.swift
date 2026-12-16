@@ -16,9 +16,9 @@ public protocol WebTransport: Sendable {
 /// máy kia đi. Mỗi kết nối một yêu cầu. Không ném lỗi: yêu cầu hỏng trả mã HTTP rồi đóng.
 public enum RemoteConnection {
     /// Trả lời các đường không phải remote (trang phụ đề TP.7 PR 2 sẽ gắn vào đây); `nil` là `404`.
-    public typealias OtherRoutes = @Sendable (HTTPRequest) async -> (
-        status: Int, headers: [String: String], body: Data
-    )?
+    /// Hai bản swift-format (6.1 ở CI Linux, 6.4 trên Mac) xếp kiểu bộ nhiều dòng khác nhau: tách tên để mỗi dòng ngắn.
+    public typealias OtherResponse = (status: Int, headers: [String: String], body: Data)
+    public typealias OtherRoutes = @Sendable (HTTPRequest) async -> OtherResponse?
 
     /// Kết quả của một kết nối, cho nhật ký và test (không mang đường dẫn hay mã thiết bị).
     public enum Outcome: Sendable, Hashable {

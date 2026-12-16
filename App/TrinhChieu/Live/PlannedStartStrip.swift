@@ -58,7 +58,7 @@ struct PlannedStartCountdown: View {
 
     var body: some View {
         if environment.isPreServiceLoopLive, let start = environment.activePlanStartDate {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+            TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
                 let text = Self.text(start: start, now: context.date)
                 Text(verbatim: text.value)
                     .font(Typography.numberSmall)

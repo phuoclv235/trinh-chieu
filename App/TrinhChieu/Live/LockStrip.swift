@@ -12,7 +12,7 @@ struct LockStrip: View {
     static let reminderDuration: TimeInterval = 20
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
             content(now: context.date)
         }
     }

@@ -264,4 +264,19 @@ struct MeetingLoadTests {
         let load = MeetingLoad(runningBundleIDs: running, broadcastWindowOpen: true, virtualCameraInUse: false)
         #expect(load.meetingApps == ["com.microsoft.teams2", "Cisco-Systems.Spark"])
     }
+
+    @Test("Trong phòng Zoom qua Cầu nối thì bật, dù app Zoom không chạy và không chia sẻ cửa sổ")
+    func inAppMeeting() {
+        let none: [String?] = ["com.google.Chrome"]
+        let bridge = MeetingLoad(
+            runningBundleIDs: none, broadcastWindowOpen: false, virtualCameraInUse: false, inAppMeeting: true)
+        #expect(bridge.isActive)
+        #expect(bridge.hasMeeting)
+        #expect(bridge.meetingApps.isEmpty)
+        let zoomOnly = MeetingLoad(
+            runningBundleIDs: ["us.zoom.xos"], broadcastWindowOpen: false, virtualCameraInUse: false)
+        #expect(zoomOnly.hasMeeting)
+        #expect(!zoomOnly.isActive)
+        #expect(!MeetingLoad().hasMeeting)
+    }
 }

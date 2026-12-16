@@ -8,7 +8,7 @@ struct LiveClockBlock: View {
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Real time").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)

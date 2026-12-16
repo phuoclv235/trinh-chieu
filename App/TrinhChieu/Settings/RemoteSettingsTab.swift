@@ -204,7 +204,7 @@ struct RemoteSettingsTab: View {
             .frame(maxWidth: .infinity)
             deviceFooter(text: "Tối đa \(PairingRegistry.Limits().maxDevices) thiết bị")
         } else {
-            TimelineView(.periodic(from: .now, by: 30)) { context in
+            TimelineView(DiagnosticSwitches.periodic(by: 30)) { context in
                 VStack(spacing: 0) {
                     ForEach(devices) { device in
                         deviceRow(device, now: context.date)
@@ -324,7 +324,7 @@ struct RemotePairSheet: View {
                             .textSelection(.enabled)
                             .accessibilityLabel(
                                 Text(verbatim: "Mã ghép " + pairing.code.map(String.init).joined(separator: " ")))
-                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
                             let remaining = pairing.expiresAt.timeIntervalSince(context.date)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(verbatim: "Mã đổi sau \(RemoteSettingsText.countdown(remaining))")

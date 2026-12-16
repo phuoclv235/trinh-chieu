@@ -624,7 +624,7 @@ private struct RemainingClock: View {
 
     var body: some View {
         let paused = playback.pausedAt != nil
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
             Text(verbatim: LayerRow.clock(playback.progress(at: context.date).remaining))
                 .font(.system(size: 14, weight: .medium, design: .monospaced))
                 .foregroundStyle(paused ? Palette.late : Palette.text)
@@ -759,7 +759,7 @@ private struct ProgressStripe: View {
     let playback: LayerItem.Playback
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Rectangle().fill(Color.white.opacity(0.07))

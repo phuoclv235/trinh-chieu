@@ -112,7 +112,8 @@ import os
         controlDisplayUUID = mainWindow?.screen.flatMap(Self.uuid(of:))
         guard let engine else { return }
         // Nút LIVE tắt: bỏ vai Đầu ra chính khỏi bản tính, cửa sổ đầu ra chính đóng; vai khác giữ nguyên.
-        var wanted = assignments()
+        // Đo CPU lúc đứng yên (T1.16): không gắn đầu ra nào.
+        var wanted = DiagnosticSwitches.noOutputs ? [] : assignments()
         let hold = mainHold()
         var heldUUID: String?
         if hold != .attached, let index = wanted.firstIndex(where: { $0.role == .program }) {

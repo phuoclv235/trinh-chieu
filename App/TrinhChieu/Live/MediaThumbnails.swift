@@ -166,6 +166,8 @@ import os
             while let next = self?.dequeue() {
                 let result = await Self.load(next)
                 self?.finish(next.id, result: result)
+                // TR.7 B6: đang họp thì nghỉ giữa hai ảnh, nhường máy cho hình và Cầu nối Zoom.
+                await MeetingLoadProbe.shared.pauseIfUnderLoad()
             }
             self?.worker = nil
         }

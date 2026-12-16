@@ -53,7 +53,7 @@ struct ScriptureSuggestionStrip: View {
     private var list: some View {
         ScrollView {
             VStack(spacing: 4) {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
+                TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
                     VStack(spacing: 4) {
                         ForEach(coordinator.cards) { card in
                             SuggestionCardView(
