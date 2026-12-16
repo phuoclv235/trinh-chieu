@@ -1,0 +1,147 @@
+import Foundation
+
+/// Một vấn đề của Cảnh đèn (TL.3 mục 4.3), theo mẫu ``RigIssue``.
+public struct SceneIssue: Sendable, Hashable, Identifiable {
+    /// Thứ tự khai báo là thứ tự hiện trong mỗi mức.
+    public enum Kind: String, Sendable, Hashable, CaseIterable {
+        /// Tên rỗng.
+        case emptyName
+        /// Hàng trỏ tới nhóm không còn trong giàn.
+        case missingGroup
+        /// Sửa riêng trỏ tới đèn không còn trong giàn.
+        case missingFixture
+        /// Cảnh không đặt gì.
+        case emptyScene
+        /// Trùng tên với cảnh khác.
+        case duplicateName
+        /// Cảnh nền đặt độ sáng cho đèn màu mà không chọn màu.
+        case intensityWithoutColor
+        /// Cảnh nền bỏ trống một nhóm: nhóm giữ nguyên theo cảnh trước.
+        case groupUntouched
+        /// Cảnh nền đưa mọi đèn về 0.
+        case darkStage
+    }
+
+    public enum Severity: String, Sendable, Hashable {
+        /// Chặn: không lưu được.
+        case blocking
+        /// Nên sửa.
+        case warning
+        /// Gợi ý.
+        case hint
+    }
+
+    public var kind: Kind
+    public var severity: Severity
+    /// Nhóm liên quan (để giao diện đánh dấu hàng).
+    public var groupIDs: [UUID]
+    /// Đèn liên quan.
+    public var fixtureIDs: [UUID]
+    public var message: String
+
+    public var id: String {
+        "\(kind.rawValue)-" + (groupIDs + fixtureIDs).map(\.uuidString).joined(separator: ",") + "-\(message)"
+    }
+}
+
+/// Kiểm một Cảnh đèn. Hàm thuần.
+public enum SceneValidator {
+    public static func issues(
+        scene: LightScene, rig: LightRig, profiles: RigValidator.ProfileLookup, allScenes: [LightScene] = []
+    ) -> [SceneIssue] {
+        var result: [SceneIssue] = []
+        let name = scene.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty {
+            result.append(issue(.emptyName, .blocking, message: "Cảnh đèn chưa có tên."))
+        }
+        let groupIDs = Set(rig.groups.map(\.id))
+        for row in scene.groups where !groupIDs.contains(row.groupID) {
+            result.append(
+                issue(
+                    .missingGroup, .warning, groups: [row.groupID],
+                    message: "Cảnh trỏ tới một nhóm đèn không còn trong Giàn đèn; hàng này bị bỏ qua."))
+        }
+        for row in scene.fixtures where rig.fixture(row.target.fixtureID) == nil {
+            result.append(
+                issue(
+                    .missingFixture, .warning, fixtures: [row.target.fixtureID],
+                    message: "Cảnh sửa riêng một đèn không còn trong Giàn đèn; dòng này bị bỏ qua."))
+        }
+        let setsAnything = scene.groups.contains { !$0.look.isEmpty } || scene.fixtures.contains { !$0.look.isEmpty }
+        if !setsAnything {
+            result.append(issue(.emptyScene, .warning, message: "Cảnh chưa đặt độ sáng hay màu cho nhóm nào."))
+        }
+        if !name.isEmpty {
+            let folded = name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            let clash = allScenes.contains { other in
+                other.id != scene.id
+                    && other.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) == folded
+            }
+            if clash {
+                result.append(issue(.duplicateName, .warning, message: "Đã có Cảnh đèn khác tên \"\(name)\"."))
+            }
+        }
+        if scene.stacking == .base {
+            result += baseIssues(scene: scene, rig: rig, profiles: profiles)
+        }
+        let order = Dictionary(uniqueKeysWithValues: SceneIssue.Kind.allCases.enumerated().map { ($1, $0) })
+        let rank: [SceneIssue.Severity: Int] = [.blocking: 0, .warning: 1, .hint: 2]
+        return result.enumerated().sorted { lhs, rhs in
+            let left = (rank[lhs.element.severity] ?? 3, order[lhs.element.kind] ?? 0, lhs.offset)
+            let right = (rank[rhs.element.severity] ?? 3, order[rhs.element.kind] ?? 0, rhs.offset)
+            return left < right
+        }.map(\.element)
+    }
+
+    private static func baseIssues(
+        scene: LightScene, rig: LightRig, profiles: RigValidator.ProfileLookup
+    ) -> [SceneIssue] {
+        var result: [SceneIssue] = []
+        for group in rig.groups {
+            guard let look = scene.look(group: group.id), !look.isEmpty else {
+                guard !group.members.isEmpty else { continue }
+                result.append(
+                    issue(
+                        .groupUntouched, .hint, groups: [group.id],
+                        message: "Nhóm \(group.name) giữ nguyên theo cảnh trước."))
+                continue
+            }
+            let colorMembers = group.members.contains { member in
+                guard let fixture = rig.fixture(member.fixtureID),
+                    let caps = FixtureCapabilities.of(fixture, profiles: profiles)
+                else { return false }
+                return caps.hasColorEmitter
+            }
+            if let intensity = look.intensity, intensity > 0, look.tone == nil, colorMembers {
+                result.append(
+                    issue(
+                        .intensityWithoutColor, .warning, groups: [group.id],
+                        message: "Nhóm \(group.name) chưa chọn màu: đèn có thể không sáng nếu trước đó chưa có cảnh "
+                            + "nào đặt màu."))
+            }
+        }
+        // Tối sân khấu: mọi đèn có độ sáng sau cảnh này đều 0.
+        let values = SceneResolver.values(scene: scene, rig: rig, profiles: profiles)
+        let dimmers = values.filter { $0.key.attribute == .dimmer }.map(\.value)
+        let coversAll = rig.fixtures.allSatisfy { fixture in
+            FixtureCapabilities.of(fixture, profiles: profiles) == nil
+                || values.keys.contains { $0.fixtureID == fixture.id && $0.attribute == .dimmer }
+        }
+        let allZero = dimmers.allSatisfy { value in
+            if case .level(let level) = value { return level <= 0 }
+            return false
+        }
+        if !rig.fixtures.isEmpty, !dimmers.isEmpty, coversAll, allZero {
+            result.append(issue(.darkStage, .hint, message: "Cảnh này làm tối sân khấu."))
+        }
+        return result
+    }
+
+    private static func issue(
+        _ kind: SceneIssue.Kind, _ severity: SceneIssue.Severity, groups: [UUID] = [], fixtures: [UUID] = [],
+        message: String
+    ) -> SceneIssue {
+        SceneIssue(kind: kind, severity: severity, groupIDs: groups, fixtureIDs: fixtures, message: message)
+    }
+}

@@ -114,6 +114,29 @@
 | Điện thoại, máy tính bảng đã được cho điều khiển | Thiết bị đã ghép | `RemoteDevice` | Client, người dùng |
 | Mã 6 số để ghép thiết bị | Mã ghép | `PairingCode` | PIN, mã OTP |
 | Quyền của thiết bị đã ghép: chỉ sang trang, hoặc điều khiển đầy đủ | Chỉ sang trang, Điều khiển đầy đủ | `RemoteRole.advance`, `RemoteRole.operator` | Vai trò, cấp quyền |
+| Một thiết bị đèn đã gán địa chỉ | Đèn | `Fixture` | Fixture, thiết bị |
+| Mô tả một mẫu đèn của hãng: có những kênh nào | Loại đèn | `FixtureProfile` | Fixture type, thư viện đèn |
+| Một cách bố trí kênh của loại đèn (7 kênh, 14 kênh) | Chế độ kênh | `FixtureMode` | Mode, personality |
+| Một đường tín hiệu DMX 512 kênh | Đường DMX | `DMXUniverse` (số đường trong `DMXAddress.universe`) | Universe, vũ trụ |
+| Toàn bộ đèn của một địa điểm kèm địa chỉ và đường xuất | Giàn đèn | `LightRig` | Patch, sơ đồ đấu nối |
+| Tập đèn có tên và thứ tự | Nhóm đèn | `FixtureGroup` | Group |
+| Thứ chỉnh được của đèn (độ sáng, màu, pan…) | Thuộc tính | `LightAttribute` | Parameter, kênh (kênh là của DMX) |
+| Nơi đặt giá trị cho đèn đang chọn trước khi lưu (hoãn ở bản gọn) | Bàn chỉnh đèn | `LightProgrammer` | Programmer, bộ lập trình |
+| Bộ giá trị có tên của Màu, Vị trí hoặc Chùm, cảnh tham chiếu tới (hoãn ở bản gọn) | Mẫu đèn | `LightPreset` | Preset, palette |
+| Trạng thái đèn đã lưu, bấm là chạy ("Cảnh" đứng riêng vẫn là Cảnh đầu ra) | Cảnh đèn | `LightScene` | Scene, look, cue |
+| Cảnh đèn thay cảnh nền trước bằng mờ chéo; luôn có tối đa một cảnh nền | Cảnh đèn nền | `LightScene.Stacking.base` | Base look |
+| Cảnh đèn chồng lên cảnh nền, nhả ra là về như cũ | Cảnh đèn chồng | `LightScene.Stacking.overlay` | Layer, overlay |
+| Cho một Cảnh đèn chồng mờ dần rồi thôi tác động | Nhả | `release` | Release, off |
+| Tỉ lệ trắng ấm và trắng lạnh của đèn hai màu, 0 ấm, 0,5 trung tính, 1 lạnh | Sắc trắng | `LightTone.white(balance:)` | Nhiệt độ màu, CCT |
+| Cho đèn thật chạy thử cảnh đang soạn, chưa lưu | Xem thử trên đèn | `preview` | Preview, live preview |
+| Dãy Cảnh đèn có thứ tự, bấm Kế tiếp để đi (hoãn ở bản gọn) | Chuỗi đèn | `LightCueList` | Cue list, sequence |
+| Một dòng của Chuỗi đèn | Bước | `LightCue` | Cue |
+| Chuyển động lặp của thuộc tính (đuổi, sóng, xoay tròn) | Hiệu ứng đèn | `LightEffect` | Effect, chase, FX |
+| Mức nhân độ sáng của mọi đèn | Cần tổng | `grandMaster` | Grand master |
+| Đưa mọi đèn sân khấu về tối, bấm lại là về như cũ | Tắt đèn | `blackout` | Blackout, B.O. |
+| Soạn và lưu mà không đổi đèn thật | Soạn không ra đèn | `isBlind` | Blind |
+| Bộ chuyển tín hiệu mạng sang DMX | Bộ chuyển DMX | `DMXNode` | Node, gateway |
+| Hình vẽ 2D vị trí đèn, tô màu đang ra | Sơ đồ sân khấu | `StagePlot` | Visualizer, layout (không nhầm Sân khấu của Zoom) |
 
 ## Phân biệt các từ dễ nhầm
 

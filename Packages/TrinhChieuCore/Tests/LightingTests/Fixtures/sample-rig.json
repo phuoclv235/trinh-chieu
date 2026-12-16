@@ -1,0 +1,263 @@
+{
+  "fixtures" : [
+    {
+      "address" : {
+        "channel" : 1,
+        "universe" : 1
+      },
+      "id" : "00000000-0000-4000-8000-000000000064",
+      "invertPan" : false,
+      "invertTilt" : false,
+      "keepsOnBlackout" : false,
+      "modeID" : "6C1A0000-0000-4000-8001-000000030002",
+      "name" : "RGB 1",
+      "number" : 1,
+      "profileID" : "6C1A0000-0000-4000-8000-000000000003",
+      "swapPanTilt" : false
+    },
+    {
+      "address" : {
+        "channel" : 5,
+        "universe" : 1
+      },
+      "id" : "00000000-0000-4000-8000-000000000065",
+      "invertPan" : false,
+      "invertTilt" : false,
+      "keepsOnBlackout" : false,
+      "modeID" : "6C1A0000-0000-4000-8001-000000030002",
+      "name" : "RGB 2",
+      "number" : 2,
+      "profileID" : "6C1A0000-0000-4000-8000-000000000003",
+      "swapPanTilt" : false
+    },
+    {
+      "address" : {
+        "channel" : 9,
+        "universe" : 1
+      },
+      "id" : "00000000-0000-4000-8000-000000000066",
+      "invertPan" : false,
+      "invertTilt" : false,
+      "keepsOnBlackout" : false,
+      "modeID" : "6C1A0000-0000-4000-8001-000000030002",
+      "name" : "RGB 3",
+      "number" : 3,
+      "profileID" : "6C1A0000-0000-4000-8000-000000000003",
+      "swapPanTilt" : false
+    },
+    {
+      "address" : {
+        "channel" : 13,
+        "universe" : 1
+      },
+      "id" : "00000000-0000-4000-8000-000000000067",
+      "invertPan" : false,
+      "invertTilt" : false,
+      "keepsOnBlackout" : false,
+      "modeID" : "6C1A0000-0000-4000-8001-000000030002",
+      "name" : "RGB 4",
+      "number" : 4,
+      "profileID" : "6C1A0000-0000-4000-8000-000000000003",
+      "swapPanTilt" : false
+    },
+    {
+      "address" : {
+        "channel" : 17,
+        "universe" : 1
+      },
+      "id" : "00000000-0000-4000-8000-000000000068",
+      "invertPan" : false,
+      "invertTilt" : false,
+      "keepsOnBlackout" : false,
+      "modeID" : "6C1A0000-0000-4000-8001-000000030002",
+      "name" : "RGB 5",
+      "number" : 5,
+      "profileID" : "6C1A0000-0000-4000-8000-000000000003",
+      "swapPanTilt" : false
+    },
+    {
+      "address" : {
+        "channel" : 21,
+        "universe" : 1
+      },
+      "id" : "00000000-0000-4000-8000-000000000069",
+      "invertPan" : false,
+      "invertTilt" : false,
+      "keepsOnBlackout" : false,
+      "modeID" : "6C1A0000-0000-4000-8001-000000030002",
+      "name" : "RGB 6",
+      "number" : 6,
+      "profileID" : "6C1A0000-0000-4000-8000-000000000003",
+      "swapPanTilt" : false
+    },
+    {
+      "address" : {
+        "channel" : 101,
+        "universe" : 1
+      },
+      "id" : "00000000-0000-4000-8000-0000000000C8",
+      "invertPan" : false,
+      "invertTilt" : false,
+      "keepsOnBlackout" : false,
+      "modeID" : "6C1A0000-0000-4000-8001-000000020001",
+      "name" : "Hai màu 1",
+      "number" : 11,
+      "profileID" : "6C1A0000-0000-4000-8000-000000000002",
+      "swapPanTilt" : false
+    },
+    {
+      "address" : {
+        "channel" : 103,
+        "universe" : 1
+      },
+      "id" : "00000000-0000-4000-8000-0000000000C9",
+      "invertPan" : false,
+      "invertTilt" : false,
+      "keepsOnBlackout" : false,
+      "modeID" : "6C1A0000-0000-4000-8001-000000020001",
+      "name" : "Hai màu 2",
+      "number" : 12,
+      "profileID" : "6C1A0000-0000-4000-8000-000000000002",
+      "swapPanTilt" : false
+    },
+    {
+      "address" : {
+        "channel" : 105,
+        "universe" : 1
+      },
+      "id" : "00000000-0000-4000-8000-0000000000CA",
+      "invertPan" : false,
+      "invertTilt" : false,
+      "keepsOnBlackout" : false,
+      "modeID" : "6C1A0000-0000-4000-8001-000000020001",
+      "name" : "Hai màu 3",
+      "number" : 13,
+      "profileID" : "6C1A0000-0000-4000-8000-000000000002",
+      "swapPanTilt" : false
+    },
+    {
+      "address" : {
+        "channel" : 107,
+        "universe" : 1
+      },
+      "id" : "00000000-0000-4000-8000-0000000000CB",
+      "invertPan" : false,
+      "invertTilt" : false,
+      "keepsOnBlackout" : true,
+      "modeID" : "6C1A0000-0000-4000-8001-000000020001",
+      "name" : "Hai màu 4",
+      "number" : 14,
+      "profileID" : "6C1A0000-0000-4000-8000-000000000002",
+      "swapPanTilt" : false
+    },
+    {
+      "address" : {
+        "channel" : 1,
+        "universe" : 2
+      },
+      "id" : "00000000-0000-4000-8000-00000000012C",
+      "invertPan" : false,
+      "invertTilt" : false,
+      "keepsOnBlackout" : false,
+      "modeID" : "6C1A0000-0000-4000-8001-000000090001",
+      "name" : "Spot 1",
+      "number" : 21,
+      "plot" : {
+        "rotation" : 180,
+        "x" : 0.25,
+        "y" : 0.1
+      },
+      "profileID" : "6C1A0000-0000-4000-8000-000000000009",
+      "swapPanTilt" : false
+    },
+    {
+      "address" : {
+        "channel" : 17,
+        "universe" : 2
+      },
+      "id" : "00000000-0000-4000-8000-00000000012D",
+      "invertPan" : true,
+      "invertTilt" : false,
+      "keepsOnBlackout" : false,
+      "modeID" : "6C1A0000-0000-4000-8001-000000090001",
+      "name" : "Spot 2",
+      "number" : 22,
+      "plot" : {
+        "rotation" : 180,
+        "x" : 0.75,
+        "y" : 0.1
+      },
+      "profileID" : "6C1A0000-0000-4000-8000-000000000009",
+      "swapPanTilt" : false
+    }
+  ],
+  "groups" : [
+    {
+      "id" : "00000000-0000-4000-8000-00000000000A",
+      "members" : [
+        {
+          "fixtureID" : "00000000-0000-4000-8000-000000000064"
+        },
+        {
+          "fixtureID" : "00000000-0000-4000-8000-000000000065"
+        },
+        {
+          "fixtureID" : "00000000-0000-4000-8000-000000000066"
+        },
+        {
+          "fixtureID" : "00000000-0000-4000-8000-000000000067"
+        },
+        {
+          "fixtureID" : "00000000-0000-4000-8000-000000000068"
+        },
+        {
+          "fixtureID" : "00000000-0000-4000-8000-000000000069"
+        }
+      ],
+      "name" : "RGB"
+    },
+    {
+      "id" : "00000000-0000-4000-8000-00000000000B",
+      "members" : [
+        {
+          "fixtureID" : "00000000-0000-4000-8000-0000000000C8"
+        },
+        {
+          "fixtureID" : "00000000-0000-4000-8000-0000000000C9"
+        },
+        {
+          "fixtureID" : "00000000-0000-4000-8000-0000000000CA"
+        },
+        {
+          "fixtureID" : "00000000-0000-4000-8000-0000000000CB"
+        }
+      ],
+      "name" : "Hai màu"
+    }
+  ],
+  "id" : "00000000-0000-4000-8000-000000000001",
+  "name" : "Hội trường chính",
+  "routes" : [
+    {
+      "destination" : {
+        "kind" : "enttecPro",
+        "port" : 1,
+        "serial" : "EN000001"
+      },
+      "id" : "00000000-0000-4000-8000-000000000014",
+      "isEnabled" : true,
+      "universe" : 1
+    },
+    {
+      "destination" : {
+        "kind" : "sacn",
+        "priority" : 100,
+        "universe" : 2
+      },
+      "id" : "00000000-0000-4000-8000-000000000015",
+      "isEnabled" : true,
+      "universe" : 2
+    }
+  ],
+  "schemaVersion" : 1
+}

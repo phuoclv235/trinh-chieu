@@ -598,3 +598,70 @@ Từ T1.23. **Thay đổi cộng thêm, không tăng `schemaVersion`, không có
 - `role` vắng: ngăn gợi ý, tính lúc chạy (không ghi xuống tệp). Ảnh có kênh trong suốt: `overlay`; ảnh khác: `background`; video có tiếng hoặc dài hơn 90 giây: `clip`; video còn lại: `background`.
 - Âm thanh không có ngăn; `role` trong tệp âm thanh bị bỏ qua.
 - Đọc khoan dung: giá trị lạ (bản Hệ thống mới hơn ghi) hoặc sai kiểu thì `role` là `null`; tệp media vẫn đọc.
+
+## 21. Đèn (`lighting/`)
+
+Từ TL.1 (target `Lighting`, `LightingCodec`). Từ TL.3, `LightingStore` (actor trong `Lighting`) đọc ghi thư mục này, không đi qua `LibraryStore`.
+
+```
+<thư viện>/lighting/rig.json                    LightRig: Giàn đèn
+<thư viện>/lighting/profiles/<uuid>.json        FixtureProfile do người dùng tạo hoặc nhập (loại dựng sẵn không ghi ra tệp)
+<thư viện>/lighting/scenes/<uuid>.json          LightScene: Cảnh đèn (TL.3)
+<thư viện>/lighting/scenes/.trash/              Cảnh đã xoá, giữ 20 tệp mới nhất
+<thư viện>/Journal/lighting.json                Sổ trạng thái đèn (TL.3), bản trước ở lighting.prev.json
+```
+
+JSON khoá sắp xếp, thụt lề, như các tài liệu khác. Mỗi loại tệp có `schemaVersion` riêng, hiện là 1, khung chuyển đổi `LightingMigration` (chưa có bước nào).
+
+**`rig.json`** (rút gọn):
+
+```json
+{ "schemaVersion": 1, "id": "…", "name": "Hội trường chính",
+  "fixtures": [ { "id": "…", "number": 1, "name": "RGB 1", "profileID": "6C1A0000-0000-4000-8000-000000000003",
+                  "modeID": "6C1A0000-0000-4000-8001-000000030002", "address": { "universe": 1, "channel": 1 },
+                  "invertPan": false, "invertTilt": false, "swapPanTilt": false, "keepsOnBlackout": false,
+                  "plot": { "x": 0.25, "y": 0.1, "rotation": 180 } } ],
+  "groups": [ { "id": "…", "name": "RGB", "members": [ { "fixtureID": "…" } ] } ],
+  "routes": [ { "id": "…", "universe": 1, "isEnabled": true, "destination": { "kind": "enttecPro", "serial": "EN000001", "port": 1 } } ] }
+```
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `fixtures[].number` | Số đèn người dùng gõ, 1 trở lên, nên duy nhất (trùng là lỗi Nên sửa) |
+| `fixtures[].address` | Đường DMX 1…63999 và kênh đầu 1…512; vắng là chưa gán địa chỉ (soạn được, không ra đèn) |
+| `fixtures[].keepsOnBlackout` | Đèn hội trường: Tắt đèn không đụng tới |
+| `fixtures[].plot` | Vị trí trên Sơ đồ sân khấu, x và y 0…1; vắng là chưa đặt |
+| `groups[].members[].head` | Vắng là cả đèn; 0, 1… là một đầu của đèn nhiều đầu |
+| `routes[].destination.kind` | `sacn` (`universe`, `unicastHost` tuỳ chọn, `priority` 0…200, mặc định 100), `artNet` (`host`, `portAddress` 0…32767), `enttecPro` (`serial`, `port` 1 hoặc 2) |
+
+**`profiles/<uuid>.json`**: `schemaVersion`, `id`, `manufacturer`, `name`, `source` (`{ "kind": "user" }`, `builtIn`, `openFixtureLibrary` kèm `key`, `gdtf` kèm `fixtureTypeID`), `notes`, `modes[]`. Mỗi chế độ: `id`, `name`, `channelCount` 1…512, `headCount` 1 trở lên, `channels[]`. Mỗi kênh: `attribute` (chuỗi, ví dụ `dimmer`, `red`, `warmWhite`, `pan`), `head` (tuỳ chọn), `offset` (0 là kênh đầu), `fineOffset` (tuỳ chọn, kênh mịn 16 bit), `defaultValue` 0…1, `highlightValue` (tuỳ chọn), `snaps`, `inverted`, `ranges[]` (`from`, `to` 0…255, `name`, `kind` `fixed` hoặc `continuous`; rỗng thì không ghi).
+
+- **Loại đèn dựng sẵn** (`BuiltInProfiles`, 11 loại, 22 chế độ) có mã cố định `6C1A0000-0000-4000-8000-0000000000NN`, chế độ `6C1A0000-0000-4000-8001-0000NNNNMMMM`. Không bao giờ đổi mã cũ, chỉ thêm loại mới vào cuối; có test ảnh chụp.
+- **Đọc khoan dung:** phần tử hỏng của một danh sách (đèn, nhóm, đường xuất, chế độ, kênh) bị bỏ riêng phần tử đó; trường sai kiểu lấy mặc định; số ngoài khoảng bị kẹp. Mỗi chỗ tự sửa thành một `LightingDecodeNote` (đường dẫn trong tệp, lời tiếng Việt) để ghi nhật ký. Thiếu trường bắt buộc ở cấp tệp (`id`) thì cả tệp lỗi.
+- **Thuộc tính lạ** (`attribute` bản mới hơn thêm) giữ nguyên chuỗi; **trường lạ ở cấp tệp** giữ lại khi ghi. Loại đích xuất lạ thì bỏ đường xuất đó kèm ghi chú.
+- **Tệp của bản mới hơn** (`schemaVersion` lớn hơn bản hiểu được): báo lỗi "tệp của bản Hệ thống mới hơn", không đọc nửa chừng, không ghi đè. Thiếu `schemaVersion` thì coi là 1 kèm ghi chú. Khi đã có bước chuyển đổi, người gọi giữ bản `.bak` trước khi ghi đè (`LightingDecoded.migratedFrom`).
+- JSON lồng quá 64 tầng bị từ chối trước khi phân tích (chống tràn ngăn xếp).
+
+**`scenes/<uuid>.json`** (TL.3, `schemaVersion` 1):
+
+```json
+{ "fadeIn": 2,
+  "fixtures": [ { "fixtureID": "…", "intensity": 0 } ],
+  "groups": [ { "groupID": "…", "intensity": 0.8, "tone": { "white": 0.35 } },
+              { "groupID": "…", "intensity": 0.4, "tone": { "color": { "blue": 0.2, "green": 0.6, "red": 1 } } } ],
+  "id": "…", "name": "Giảng luận", "position": 2, "schemaVersion": 1, "stacking": "base" }
+```
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `stacking` | `base` (Cảnh đèn nền, mặc định) hoặc `overlay` (Cảnh đèn chồng); chuỗi lạ đọc thành `base` kèm ghi chú |
+| `groups[]` | Một dòng mỗi Nhóm đèn, ghi phẳng `groupID`, `intensity` 0…1, `tone`; dòng trùng giữ dòng sau. Nhóm không nhắc tới thì giữ nguyên |
+| `fixtures[]` | Sửa riêng một đèn (`fixtureID`, `head` tuỳ chọn), thắng dòng nhóm |
+| `tone` | `{"color": {…}}` cho đèn màu, `{"white": t}` là Sắc trắng 0 ấm, 0,5 trung tính, 1 lạnh |
+| `fadeIn`, `fadeOut` | Giây, 0…300; `fadeOut` vắng là bằng `fadeIn` |
+| `rigID` | Giàn lúc soạn, chưa dùng để lọc |
+
+Tệp cảnh hỏng chỉ mất đúng cảnh đó: tệp giữ dưới tên `<tên>.bak`, các cảnh khác vẫn nạp.
+
+**`Journal/lighting.json`** (sổ, không phải tài liệu người dùng): `schemaVersion` 1, `savedAt` (ISO 8601), `rigID`, `base` và `overlays[]` (mỗi mục `sceneID`, `name`, `values[]` là mảng sắp xếp `{fixtureID, head, attribute, level | color}`, giá trị đã tính), `grandMaster`, `blackout`. Sổ ghi giá trị đã tính, không chỉ mã cảnh, nên khôi phục không phụ thuộc tệp cảnh. Không ghi cảnh nền cũ đang mờ ra, Xem thử trên đèn, Cảnh đèn chồng đang nhả. Ghi gộp trong 0,5 giây, ghi lại mỗi 15 phút khi đang có nguồn. Mở lại dưới 12 giờ: tự gửi lại trạng thái cuối, không mờ từ 0; cũ hơn hoặc ghi "ở tương lai" quá 5 phút: chỉ mời chạy lại. Tệp hỏng thì đọc `lighting.prev.json`.
+

@@ -58,6 +58,9 @@ Tra theo triệu chứng, mã nhật ký và danh sách mọi tệp: `docs/ban-d
 | | `ComposeAssistant` | Linux, Mac | Trợ lý soạn (TA.2), phần luật thuần, không gọi mạng, không ghi đĩa: làm sạch văn bản dán (`PastedText.clean`), chia trang lời bài hát kể cả song ngữ, gỡ hợp âm và dấu lặp, thứ tự hát gợi ý (`LyricsComposer`, `LyricsDraft`), dựng chương trình buổi nhóm từ văn bản (`PlanComposer`, `PlanDraft`: giờ, người phụ trách, bài hát nối với `SongCatalog`, địa chỉ Kinh Thánh kiểm bằng `ScriptureBounds`). Kết quả luôn là bản nháp, chỉ ghi vào thư viện khi bạn Áp dụng. Không phụ thuộc `LibraryStore`. Lớp AI "Sắp song ngữ bằng AI" (TA.2 PR 4, bấm tay): `BilingualSource` (lời đã làm sạch, tách từ), `BilingualPrompt`, `BilingualArranger` (gọi Claude Sonnet 5.5 qua `HTTPTransport`), `BilingualAssembler` (kiểm vị trí từ AI trả về, dựng bản nháp từ chính các từ gốc) |
 | | `ComposeDraft` (công cụ `compose-draft`) | Linux, Mac | Chạy trợ lý soạn trên một tệp: `swift run --package-path Packages/TrinhChieuCore compose-draft lyrics <tệp.txt>` hoặc `compose-draft plan <tệp.txt> --songs <danh-muc.json> [--bounds <gioi-han.json>]`, tuỳ chọn `--expect <tệp mong đợi>`, `--repeat <n>` để đo |
 | | `CaptionReplay` (công cụ `caption-replay`) | Linux, Mac | Phát lại bản chép lời JSONL qua `CaptionSession` với đồng hồ giả: `swift run --package-path Packages/TrinhChieuCore caption-replay --targets vi,en --translator <echo, table:tệp hoặc delay:giây> [--mode interleaved] [--bible <thư mục>] [--glossary <tệp>] [--sse vi|en|src] <tệp.jsonl>`; khung JSONL ra stdout (hoặc luồng SSE của trang điện thoại khi có `--sse`), thống kê ra stderr. Không đưa bản chép lời buổi nhóm thật vào repo |
+| | `Lighting` | Linux, Mac | Điều khiển đèn (mảng TL, `plans/den/`): loại đèn, chế độ kênh, Giàn đèn, nhóm, đường xuất (`FixtureProfile`, `LightRig`), kiểm Giàn đèn (`RigValidator`), sửa Giàn đèn thuần (`RigEditing`), loại đèn dựng sẵn (`BuiltInProfiles`), đọc ghi `lighting/` (`LightingCodec`). Chỉ Foundation, không phụ thuộc `CoreModel`. Xem mục 9 |
+| | `LightingIO` | Linux, Mac | Đường xuất DMX (TL.0, TL.2): mã hoá gói sACN, Art-Net 4, khung ENTTEC DMX USB Pro; gửi UDP và cổng nối tiếp bằng POSIX; đường gửi và vòng gửi `LightingRunner` 40 Hz. Xem mục 9 |
+| | `DMXProbe` (công cụ `dmx-probe`) | Linux, Mac | Thử tay đường xuất từ dòng lệnh: `swift run --package-path Packages/TrinhChieuCore dmx-probe` |
 | `Packages/TrinhChieuMedia` | `RenderEngine` | Mac | Thiết bị Metal, bộ trộn, dựng chữ, ảnh, video, chuyển cảnh, cửa sổ đầu ra, dựng ngoài màn hình để test |
 | | `MediaImport` | Mac | Nhập PDF (PDFKit), tạo ảnh thu nhỏ, đọc thông tin video |
 | `App` | `TrinhChieu` (ứng dụng) | Mac | Giao diện, cài đặt, bảng lệnh, nối `ShowController` với `RenderEngine` |
@@ -94,6 +97,7 @@ LocalWeb    ← CaptionWeb
 CoreModel, LocalWeb ← ControlWeb ← RemoteReplay
 Importers, LiveCaption ← ComposeAssistant ← ComposeDraft
 CoreModel   ← RenderEngine
+Lighting    ← LightingIO ← DMXProbe (sau này Lighting ← LightingImport)
 Mọi target  ← App
 ```
 
@@ -240,3 +244,50 @@ Mục đích: biết lúc nào Hệ thống bị khựng hay đứng, bao lâu, 
 - **Không ghi:** lời bài hát, câu Kinh Thánh, tên bài, tên tệp, đường dẫn, tên Hội Thánh, lời phiên dịch. Có test dò chuỗi đánh dấu để giữ điều này.
 - **Xuất:** `exportBundle(to:)` gom nhật ký và tệp MetricKit thành ZIP để người dùng tự tay gửi khi muốn.
 - **Phần Mac (TR.4 PR 2, `App/TrinhChieu/Diagnostics/`):** `MainThreadWatchdog` gắn hai `CFRunLoopObserver` vào vòng chạy chính (chế độ chung; một bộ chạy đầu mỗi bước ghi mốc bận, một bộ chạy cuối trước khi nghỉ ghi mốc rảnh, bằng số nguyên tử, không đánh thức thêm luồng chính); một `DispatchSourceTimer` ưu tiên thấp mỗi 50 ms đưa mốc vào `WatchdogSampler` (lõi, bỏ mẫu khi máy vừa ngủ hoặc trình gỡ lỗi dừng chương trình). `MetricKitReceiver` lưu JSON gốc vào `Diagnostics/metrickit/` (giữ 20 tệp). Lúc mở: cờ thoát không sạch của `ShowJournal` thành bản ghi `uncleanExit`; sự cố nghiêm trọng của lần chạy trước thành một cảnh báo nhẹ qua `WarningCenter` (`IncidentNotice`), mỗi sự cố báo một lần. Thư mục: `Application Support/TrinhChieu/Diagnostics`. Trình đơn Trợ giúp: "Mở thư mục chẩn đoán", "Xuất gói chẩn đoán…". `renderStall` chưa gắn vào vòng dựng hình (để PR sau).
+
+## 9. Điều khiển đèn
+
+Kế hoạch và đặc tả: `plans/den/README.md` (bản gọn ở mục 0). Đèn sân khấu nhận DMX512; Hệ thống đưa DMX ra qua dây USB-DMX có chip (ENTTEC DMX USB Pro) hoặc qua mạng (sACN, Art-Net) tới bộ chuyển DMX.
+
+```
+Giao diện Đèn (App/TrinhChieu/Lighting)        ShowController (hình)
+        │ LightingCommand   ▲ LightingState          │ LightingSink (4 lệnh phát)
+        ▼                   │                         ▼
+   LightingController (Lighting, @MainActor) ◄────────┘
+        │ LightingSnapshot (giá trị thuần, qua hộp thư khoá nhẹ)
+        ▼
+   LightingEngine: vòng 40 Hz trên luồng riêng
+        │ UniverseFrame (512 byte mỗi đường DMX)
+        ▼
+   DMXTransport: sACN · Art-Net · ENTTEC Pro (LightingIO, ổ cắm POSIX)
+```
+
+Năm quy tắc bắt buộc:
+
+1. Giao diện không gọi thẳng `LightingEngine` hay `DMXTransport`. Mọi thao tác là một `LightingCommand` gửi tới `LightingController.send(_:)`; giao diện chỉ đọc `LightingState`.
+2. `ShowController` không biết gì về đèn ngoài giao thức `LightingSink` đặt ở `CoreModel` (bốn việc: chạy Cảnh đèn, chạy bước kế của Chuỗi đèn, nhả một cảnh, đặt cần tổng). Không có `LightingSink` thì các hành động đèn là việc rỗng.
+3. `Lighting` và `LightingIO` không import AppKit, SwiftUI, Metal, AVFoundation, Network. Chúng build và test được trên Linux. `Lighting` không phụ thuộc `CoreModel` (hai bên chỉ trao nhau `UUID` và số).
+4. `LightingEngine` không đọc đĩa, không chờ khoá, không cấp phát bộ nhớ trong vòng 40 Hz; mỗi nhịp dưới 1 ms cho 4 đường DMX.
+5. Lệnh và trạng thái `Codable`, `Sendable`, tên ổn định (dùng cho MIDI, OSC, remote về sau).
+
+| Đường dẫn | Target | Chạy trên | Nội dung | Có từ |
+| --- | --- | --- | --- | --- |
+| `Packages/TrinhChieuCore` | `Lighting` | Linux, Mac | Mô hình đèn, Giàn đèn, kiểm và sửa Giàn đèn, định dạng tệp; về sau Cảnh đèn, `LightingController`, `LightingEngine` | TL.1 |
+| | `LightingIO` | Linux, Mac | Mã hoá gói Art-Net 4, sACN E1.31, khung ENTTEC Pro; gửi UDP và cổng nối tiếp bằng POSIX | TL.0, TL.2 |
+| | `LightingImport` | Linux, Mac | Nhập loại đèn từ Open Fixture Library và GDTF | TL.10 (hoãn) |
+| | `DMXProbe` (công cụ `dmx-probe`) | Linux, Mac | Thử tay đường xuất từ dòng lệnh | TL.0 |
+| `App/TrinhChieu` | `Lighting/` | Mac | Cài đặt › Đèn, trình soạn Cảnh đèn, ô Đèn ở Trực tiếp | TL.5 |
+
+Phụ thuộc: `Lighting ← LightingIO`, `Lighting ← LightingImport`, `Lighting, LightingIO ← DMXProbe`, mọi target `← App`. `CoreModel` và `Lighting` không dùng nhau. Định dạng tệp: `docs/dinh-dang-tep.md` mục 21.
+
+**Phát Cảnh đèn (TL.3).** `LightingReducer` là hàm thuần trên `LightingPlayback`; `LightingSnapshotBuilder` đổi trạng thái phát thành các nguồn của ảnh chụp theo dải ưu tiên:
+
+| Nguồn | Mức ưu tiên | Ghi chú |
+| --- | --- | --- |
+| Cảnh đèn nền cũ đang mờ ra | `0 ..< n` | Cũ nhất thấp nhất; dọn khi cảnh nền mới đủ sáng |
+| Cảnh đèn nền hiện tại | `n` (số cảnh nền cũ) | Luôn cao hơn mọi cảnh nền cũ nên độ sáng mờ chéo thẳng; kế thừa mọi khoá cảnh trước đã đặt |
+| Cảnh đèn chồng | 1000 | Tối đa 8; độ sáng HTP trong nhóm, mỗi nguồn góp `mức × f` từ 0 nên cảnh chồng mới không làm đèn nhảy |
+| Xem thử trên đèn | 9000 | Một cảnh, mờ 0,3 giây |
+| Tắt đèn | 10000 | Độ sáng 0 cho mọi đèn trừ `keepsOnBlackout`, mờ 1 giây; `snapshot.blackout` luôn `false` |
+
+Quy tắc an toàn: `LightingController` **không giao ảnh chụp nào cho vòng gửi khi chưa từng có nguồn** (mở app không làm đèn tắt), và việc dọn (`settle`) không được đổi một byte nào của khung.

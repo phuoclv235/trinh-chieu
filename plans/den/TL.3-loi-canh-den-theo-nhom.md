@@ -414,7 +414,7 @@ Không đụng macOS nên không có danh sách thử tay. Bước nhìn bằng 
 
 | # | Giả định | Nếu sai thì đổi gì |
 | --- | --- | --- |
-| 1 | "Đèn 2 màu" là trắng ấm và trắng lạnh, hai kênh | Chỉ đổi loại đèn gán trong giàn; `LightTone.color` vẫn dùng được cho đèn hai màu khác |
+| 1 | "Đèn 2 màu" là trắng ấm và trắng lạnh, hai kênh (**Phuoc xác nhận 2026-12-16**) | Chỉ đổi loại đèn gán trong giàn; `LightTone.color` vẫn dùng được cho đèn hai màu khác |
 | 2 | Đèn RGB chạy chế độ 3 hoặc 4 kênh có sẵn trong `BuiltInProfiles` | Thêm chế độ kênh (TL.1), cảnh không đổi |
 | 3 | Sắc trắng trung tính là cả hai kênh hết cỡ (sáng nhất; đổi sắc thì tổng sáng đổi tới gấp đôi) | Phuoc muốn độ sáng đều khi đổi sắc: đổi công thức ở `SceneResolver` thành `ấm = 1 − t`, `lạnh = t`, một dòng, cảnh đã lưu không cần chuyển đổi |
 | 4 | Quãng mờ mặc định 2 giây; Tắt đèn 1 giây | Hằng số; về sau thành thiết lập ở Cài đặt › Đèn |
