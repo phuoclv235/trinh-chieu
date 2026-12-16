@@ -65,6 +65,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var remoteWeb: RemoteWebSettings
     /// Cảnh Màn LED khi bật Zoom (Phuoc 2026-12-16 chọn A). `nil`: bật Zoom không đổi Cảnh.
     var zoomLookID: UUID?
+    /// Làm mờ, tối Nền và Trang chiếu dưới khung Zoom khi Zoom đang trên Màn LED (Phuoc 2026-12-16). Mặc định bật.
+    var zoomBackdrop: Bool
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -101,6 +103,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.keyBindings = nil
         self.remoteWeb = RemoteWebSettings()
         self.zoomLookID = nil
+        self.zoomBackdrop = true
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -132,6 +135,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         keyBindings = field(.keyBindings, defaults.keyBindings)
         remoteWeb = field(.remoteWeb, defaults.remoteWeb)
         zoomLookID = field(.zoomLookID, defaults.zoomLookID)
+        zoomBackdrop = field(.zoomBackdrop, defaults.zoomBackdrop)
     }
 
     /// Thư mục thư viện mặc định.
