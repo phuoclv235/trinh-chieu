@@ -454,6 +454,9 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     /// Cảnh Màn LED khi bật Zoom (F4, hàng Zoom, hành động "Bật Zoom"): bật Zoom thì Màn LED đổi sang Cảnh này, tắt
     /// Zoom thì trả về Cảnh trước đó. `nil`: bật Zoom không đổi Cảnh (như trước).
     public var zoomLookID: UUID?
+    /// Làm mờ và tối Nền, Trang chiếu dưới khung Zoom khi Zoom đang trên Màn LED (Phuoc 2026-12-16: "Khi chuyển Zoom
+    /// thì tự động blur và tối nền đang chiếu để làm BG cho màn Zoom"). Mặc định bật; tắt Zoom là rõ lại.
+    public var zoomBackdrop: Bool = true
 
     /// Khoảng nhận của ``stageTextScale``.
     public static let stageTextScaleRange: ClosedRange<Double> = 0.5...2
@@ -472,7 +475,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     public init(
         advanceToNextItem: Bool = true, audioFadeDuration: Double = 1.5, clearFadeDuration: Double = 0.5,
         runSlideActions: Bool = true, stageTextScale: Double = 1, stage: StageDisplayOptions = StageDisplayOptions(),
-        zoomLookID: UUID? = nil
+        zoomLookID: UUID? = nil, zoomBackdrop: Bool = true
     ) {
         self.advanceToNextItem = advanceToNextItem
         self.audioFadeDuration = audioFadeDuration
@@ -481,6 +484,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         self.stageTextScale = stageTextScale
         self.stage = stage
         self.zoomLookID = zoomLookID
+        self.zoomBackdrop = zoomBackdrop
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -491,6 +495,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         case stageTextScale
         case stage
         case zoomLookID
+        case zoomBackdrop
     }
 
     /// Thiết lập lưu trước T1.18, TD.3, TD.4 thiếu trường mới: lấy mặc định.
@@ -503,6 +508,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         stageTextScale = (try? container.decodeIfPresent(Double.self, forKey: .stageTextScale)) ?? 1
         stage = (try? container.decodeIfPresent(StageDisplayOptions.self, forKey: .stage)) ?? StageDisplayOptions()
         zoomLookID = (try? container.decodeIfPresent(UUID.self, forKey: .zoomLookID)) ?? nil
+        zoomBackdrop = (try? container.decodeIfPresent(Bool.self, forKey: .zoomBackdrop)) ?? true
     }
 
     /// Thời lượng mờ hiệu lực của một lệnh xoá lớp: `fade` của lệnh, không có thì thiết lập; kẹp trong 0...3, giá trị
