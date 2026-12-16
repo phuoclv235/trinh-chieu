@@ -113,7 +113,10 @@ enum PreflightText {
             let title = count == 1 ? "Camera “\(first)” chưa cắm" : "\(count) camera chưa cắm"
             return (title, "Chưa cắm hoặc chưa bật chế độ phát qua USB")
         case .recordingFolderUnavailable:
-            return ("Thư mục ghi hình không ghi được", "Ổ chưa cắm hoặc thư mục đã dời; bản ghi sẽ vào thư mục mặc định")
+            return (
+                "Thư mục ghi hình không ghi được",
+                "Ổ chưa cắm hoặc thư mục đã dời; bản ghi sẽ vào thư mục mặc định"
+            )
         case .recordingSpaceLow:
             let minutes = Int(first) ?? 0
             return ("Thư mục ghi hình chỉ còn đủ \(minutes / 60) giờ \(minutes % 60) phút", "Nên còn đủ 3 giờ ghi")
