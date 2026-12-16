@@ -1,3 +1,4 @@
+import CoreModel
 import Darwin
 import Foundation
 import os
@@ -23,7 +24,7 @@ final class HangSampler: @unchecked Sendable {
     private let tool: URL
     private let now: @Sendable () -> Date
     private let state = OSAllocatedUnfairLock<Date?>(initialState: nil)
-    private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "HangSampler")
+    private let logger = Logger(.diag, "HangSampler")
 
     init(directory: URL, tool: URL = HangSampler.tool, now: @escaping @Sendable () -> Date = Date.init) {
         self.directory = directory

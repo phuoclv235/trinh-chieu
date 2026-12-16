@@ -99,7 +99,7 @@ final class TextureCache: Sendable {
         qos: .userInitiated,
         attributes: .concurrent
     )
-    private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "TextureCache")
+    private let logger = Logger(.render, "TextureCache")
 
     init(
         device: any MTLDevice,

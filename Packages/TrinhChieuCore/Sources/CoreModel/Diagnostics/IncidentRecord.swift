@@ -39,6 +39,14 @@ public enum DeviceRole: String, Sendable, Hashable, Codable, CaseIterable {
         case .display: return "màn của một đầu ra"
         }
     }
+
+    /// Module lo thiết bị của vai này (`docs/ban-do-ma.md` mục 3).
+    public var module: LogModule {
+        switch self {
+        case .audioOutput: return .audio
+        case .display: return .output
+        }
+    }
 }
 
 /// Một dòng của nhật ký sự cố.
@@ -68,11 +76,15 @@ public struct IncidentRecord: Sendable, Hashable, Codable, Identifiable {
     public var count: Int
     /// Vai của thiết bị, chỉ có ở `deviceLost`.
     public var device: DeviceRole?
+    /// Module nên mở trước khi tìm nguyên nhân (`docs/ban-do-ma.md` mục 3): module của nhãn việc đang mở, hoặc suy từ
+    /// loại sự cố (`renderStall` là `render`, `deviceLost` theo vai thiết bị). `nil` là không rõ.
+    public var module: LogModule?
 
     public init(
         id: UUID = UUID(), kind: IncidentKind, startedAt: Date, duration: Double? = nil, activity: String? = nil,
         recentCommands: [String] = [], mode: String? = nil, isShowing: Bool = false, appVersion: String = "",
-        osVersion: String = "", attachment: String? = nil, count: Int = 1, device: DeviceRole? = nil
+        osVersion: String = "", attachment: String? = nil, count: Int = 1, device: DeviceRole? = nil,
+        module: LogModule? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -87,6 +99,16 @@ public struct IncidentRecord: Sendable, Hashable, Codable, Identifiable {
         self.attachment = attachment
         self.count = count
         self.device = device
+        self.module = module ?? Self.inferredModule(kind: kind, device: device)
+    }
+
+    /// Module suy từ loại sự cố khi không có nhãn việc mang module.
+    static func inferredModule(kind: IncidentKind, device: DeviceRole?) -> LogModule? {
+        switch kind {
+        case .renderStall: return .render
+        case .deviceLost: return device?.module
+        case .hitch, .stall, .uncleanExit, .crashReport, .hangReport: return nil
+        }
     }
 
     /// Bản ghi đọc từ tệp có trường thiếu thì lấy mặc định, không coi là hỏng (đọc khoan dung).
@@ -106,6 +128,9 @@ public struct IncidentRecord: Sendable, Hashable, Codable, Identifiable {
         count = max(1, try container.decodeIfPresent(Int.self, forKey: .count) ?? 1)
         // Vai lạ (bản mới hơn ghi) thì bỏ trường, không bỏ cả dòng.
         device = (try? container.decodeIfPresent(DeviceRole.self, forKey: .device)) ?? nil
+        // Bản ghi cũ chưa có trường này thì suy lại; mã lạ (bản mới hơn ghi) thì bỏ trường, không bỏ cả dòng.
+        let decodedModule = (try? container.decodeIfPresent(LogModule.self, forKey: .module)) ?? nil
+        module = decodedModule ?? Self.inferredModule(kind: kind, device: device)
     }
 }
 

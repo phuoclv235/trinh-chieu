@@ -6,7 +6,7 @@ import Observation
 import Scripture
 import os
 
-private let suggestionLog = Logger(subsystem: "app.trinhchieu", category: "ScriptureSuggestion")
+private let suggestionLog = Logger(.caption, "ScriptureSuggestion")
 
 /// Một thẻ gợi ý trên màn điều khiển: gợi ý của lõi kèm chữ câu (bản dịch mặc định) để người trực đọc lướt.
 struct SuggestionCard: Identifiable, Equatable, Sendable {

@@ -35,7 +35,7 @@ import os
     private var captures: [InputSourceID: ScreenCaptureSource] = [:]
     private var timer: Task<Void, Never>?
     private var lastStatuses: [InputSourceID: Status] = [:]
-    private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "ScreenCapture")
+    private let logger = Logger(.input, "ScreenCapture")
 
     public init(hub: InputFrameHub, device: any MTLDevice, ownBundleID: String? = Bundle.main.bundleIdentifier) {
         self.hub = hub

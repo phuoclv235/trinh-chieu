@@ -533,7 +533,9 @@ import Foundation
     func locate(_ id: MediaID, provider: any ShowContentProvider) -> URL? {
         guard let url = provider.mediaURL(id) else {
             if reportedMissingMedia.insert(id).inserted {
-                log.log(.warning, "Media \(id.rawValue) không còn trên đĩa, bỏ khỏi cảnh.", category: "SceneResolver")
+                log.log(
+                    .warning, "Media \(id.rawValue) không còn trên đĩa, bỏ khỏi cảnh.", category: "SceneResolver",
+                    module: .show)
             }
             return nil
         }

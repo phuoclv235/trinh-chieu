@@ -23,7 +23,7 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
     private let frameRate: Float
     /// `nil`: vẽ mỗi nhịp (bản xem trước).
     private let pacer: FramePacer?
-    private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "RenderLoop")
+    private let logger = Logger(.render, "RenderLoop")
 
     private let stopped = OSAllocatedUnfairLock(initialState: false)
     /// Mốc bắt đầu (`CACurrentMediaTime`, dạng bit của `Double`) của lần vẽ đang chạy; 0 khi luồng vẽ rảnh. Luồng vẽ

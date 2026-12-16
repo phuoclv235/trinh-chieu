@@ -1,5 +1,6 @@
 import CoreMedia
 import CoreMediaIO
+import CoreModel
 import CoreVideo
 import Foundation
 import os
@@ -29,7 +30,7 @@ final class VirtualCameraSink: @unchecked Sendable {
     /// Hàng đợi đầy liên tục quá thời hạn này mà không nhận khung nào: tiện ích không lấy khung (ví dụ tiện ích vừa
     /// khởi động lại và bỏ lỡ lệnh mở luồng), nên đóng và mở lại luồng nhận.
     static let stallAfterNanoseconds: UInt64 = 2_000_000_000
-    private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "VirtualCamera")
+    private let logger = Logger(.output, "VirtualCamera")
 
     /// Dò thiết bị, mở luồng nhận nếu chưa mở, đọc số phần mềm đang dùng.
     func poll() -> Probe {

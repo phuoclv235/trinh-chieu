@@ -29,7 +29,7 @@ struct CommandPalette: View {
 
     private static let ranker = PaletteRanker()
     @MainActor private static let commands = AppEnvironment.paletteCommands()
-    private static let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "Palette")
+    private static let logger = Logger(.app, "Palette")
     /// Số dòng hiện được trước khi phải cuộn.
     static let visibleRows = 8
     static let rowHeight: CGFloat = 40

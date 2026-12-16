@@ -51,7 +51,7 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
     private let origin = ContinuousClock.now
     private let state = OSAllocatedUnfairLock(initialState: State())
     private let queue = DispatchQueue(label: "TrinhChieu.ZoomStage", qos: .userInteractive)
-    private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomStage")
+    private let logger = Logger(.zoom, "ZoomStage")
     // Chỉ dùng trên `queue`.
     private var gpu: GPUContext?
     private var renderer: StageRenderer?

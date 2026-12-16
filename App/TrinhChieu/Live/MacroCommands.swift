@@ -3,7 +3,7 @@ import Foundation
 import LibraryStore
 import OSLog
 
-private let macroLog = Logger(subsystem: "app.trinhchieu", category: "Macro")
+private let macroLog = Logger(.live, "Macro")
 
 /// Yêu cầu mở hộp Quản lý Thao tác nhanh (TD.4 PR 2b).
 struct MacroManagerRequest: Identifiable, Equatable {

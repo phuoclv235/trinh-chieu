@@ -30,11 +30,14 @@ public struct LogEntry: Sendable, Hashable {
     public var level: LogLevel
     public var category: String
     public var message: String
+    /// Module ghi dòng này (`docs/ban-do-ma.md` mục 3). `nil` thì phía Mac ghi vào mã `app`.
+    public var module: LogModule?
 
-    public init(level: LogLevel, category: String, message: String) {
+    public init(level: LogLevel, category: String, message: String, module: LogModule? = nil) {
         self.level = level
         self.category = category
         self.message = message
+        self.module = module
     }
 }
 
@@ -44,8 +47,8 @@ public protocol LogSink: Sendable {
 }
 
 extension LogSink {
-    public func log(_ level: LogLevel, _ message: String, category: String) {
-        log(LogEntry(level: level, category: category, message: message))
+    public func log(_ level: LogLevel, _ message: String, category: String, module: LogModule? = nil) {
+        log(LogEntry(level: level, category: category, message: message, module: module))
     }
 }
 

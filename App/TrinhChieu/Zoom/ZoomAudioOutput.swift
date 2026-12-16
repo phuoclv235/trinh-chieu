@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreAudio
+import CoreModel
 import Foundation
 import os
 
@@ -49,7 +50,7 @@ final class ZoomAudioOutput: @unchecked Sendable {
     }
 
     private let ring = OSAllocatedUnfairLock(initialState: Ring())
-    private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomAudio")
+    private let logger = Logger(.zoom, "ZoomAudio")
     /// Hàng đợi mở, đóng bộ máy tiếng (các lệnh Core Audio có thể chờ lâu; không chạy trên luồng chính).
     private let engineQueue = DispatchQueue(label: "TrinhChieu.ZoomAudioOutput", qos: .userInitiated)
     /// Chỉ dùng trên `engineQueue`.
