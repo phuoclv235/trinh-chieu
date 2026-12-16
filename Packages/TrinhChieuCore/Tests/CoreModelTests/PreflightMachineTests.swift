@@ -1,3 +1,4 @@
+import CorruptCorpus
 import Foundation
 import Testing
 
@@ -126,16 +127,19 @@ struct PreflightMachineTests {
 
     @Test("Thời hạn từng tệp: xong trước hạn trả kết quả; treo không nhận huỷ thì trả nil đúng hạn")
     func deadline() async {
-        let quick = await Preflight.withDeadline(.seconds(5)) { 42 }
+        // Thread Sanitizer chậm 5 đến 15 lần và bể luồng bị test khác chiếm: nhân mọi hạn với hệ số thời gian
+        // (docs/nhat-ky-loi-ci.md CI-14). Chạy thường hệ số là 1, giữ nguyên số cũ.
+        let factor = CorpusBudget.timeFactor
+        let quick = await Preflight.withDeadline(.seconds(5 * factor)) { 42 }
         #expect(quick == 42)
         let clock = ContinuousClock()
         let start = clock.now
         let hung: Int? = await Preflight.withDeadline(.milliseconds(100)) {
-            // Kẹt một giây, không nhận huỷ (như một bộ giải mã treo).
-            usleep(1_000_000)
+            // Kẹt một giây (nhân hệ số), không nhận huỷ (như một bộ giải mã treo).
+            usleep(UInt32(1_000_000 * factor))
             return 1
         }
         #expect(hung == nil)
-        #expect(clock.now - start < .seconds(3))
+        #expect(clock.now - start < .seconds(3 * factor))
     }
 }

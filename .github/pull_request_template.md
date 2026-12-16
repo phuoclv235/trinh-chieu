@@ -16,6 +16,10 @@
 
 <!-- Lệnh đã chạy, kết quả, mã commit. -->
 
+## Lỗi CI đã gặp
+
+<!-- docs/nhat-ky-loi-ci.md: ghi mã CI-xx đã gặp trong PR này (tra bằng scripts/tra-loi-ci.sh <số PR>), hoặc "Không". Lỗi mới chưa có trong nhật ký thì thêm mục trong chính PR này. -->
+
 ## Điểm lệch so với đặc tả
 
 <!-- Ghi "Không" nếu làm đúng đặc tả. -->

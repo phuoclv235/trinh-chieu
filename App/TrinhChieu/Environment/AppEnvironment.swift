@@ -88,6 +88,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var templateUndo: TrashTicket?
     /// Thao tác nhanh vừa xoá vào thùng rác (TD.4 PR 2b), để Hoàn tác.
     @ObservationIgnored var macroUndo: TrashTicket?
+    /// Bản nháp của trình soạn Cảnh đầu ra (cảnh đang lên màn, chưa áp dụng); giữ khi đóng cửa sổ (TB.2).
+    @ObservationIgnored var lookEditorDraft: OutputLook?
     /// Hộp Quản lý Thao tác nhanh đang mở; giá trị là Thao tác nhanh chọn sẵn (`nil` trong hộp: chọn cái đầu).
     var macroManager: MacroManagerRequest?
     /// Bảng "Hành động của mục" đang mở (TD.9 PR 2), kèm mục chương trình.
