@@ -6,7 +6,7 @@
 <title>Nguồn vào · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["add-menu", "Thêm nguồn: chọn loại"], ["setup", "Thiết lập nguồn cửa sổ"], ["setup-display", "Thiết lập nguồn cả màn hình"], ["limit", "Đang dùng hết 2 nguồn"], ["lost", "Mất cửa sổ: giữ khung cuối"], ["denied", "Chưa có quyền Ghi màn hình"], ["menu", "Chuột phải thẻ nguồn"], ["empty", "Chưa có nguồn nào"]];</script>
+<script>window.MOCK_STATES = [["add-menu", "Thêm nguồn: chọn loại"], ["setup", "Thiết lập nguồn cửa sổ"], ["setup-display", "Thiết lập nguồn cả màn hình"], ["limit", "Đang dùng hết 2 nguồn"], ["lost", "Mất cửa sổ: giữ khung cuối"], ["denied", "Chưa có quyền Ghi màn hình"], ["menu", "Chuột phải thẻ nguồn"], ["empty", "Chưa có nguồn nào"], ["cam-setup", "Thêm camera"], ["cam-unplugged", "Camera chưa cắm"], ["cam-denied", "Chưa có quyền Camera"], ["cam-busy", "Camera bị ứng dụng khác dùng"], ["cam-menu", "Chuột phải thẻ camera"]];</script>
 <script src="ui.js"></script>
 <style>
 /* TZ.4 PR 2: Nguồn bắt hình trong khung Media (bộ lọc "Nguồn vào", theo T1.17) và hộp thiết lập nguồn.
@@ -80,6 +80,44 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
 .empty-src { display: grid; gap: var(--sp-2); justify-items: start; padding: var(--sp-4); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); color: var(--text-2); font-size: var(--fs-125); }
 .empty-src h3 { margin: 0; font-size: var(--fs-13); color: var(--text); }
 .empty-src p { margin: 0; }
+/* TV.1 (mẫu TV.0m): Camera là Nguồn vào, nhóm riêng vì có ngân sách riêng (tối đa 2 camera chạy cùng lúc) */
+.mgroup + .mgroup { margin-top: var(--sp-5); }
+.mcard__main { position: absolute; left: 4px; top: 4px; z-index: 3; padding: 0 6px; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.66); color: #fff; font-size: var(--fs-11); font-weight: var(--fw-semibold); line-height: 17px; }
+.mcard__mirror { position: absolute; right: 4px; bottom: 6px; z-index: 3; width: 19px; height: 17px; display: grid; place-items: center; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.66); color: #fff; }
+.mcard__mirror svg.i { width: 11px; height: 11px; }
+/* Ảnh giả của camera: bục giảng (người đứng sau bục, đèn sân khấu ấm) và toàn cảnh hội trường */
+.art-pulpit { background: radial-gradient(60% 70% at 50% 18%, rgb(255 214 170 / 0.28), transparent 70%), linear-gradient(180deg, #2a2320 0%, #1a1715 62%, #120f0e 100%); }
+.art-pulpit::before { content: ""; position: absolute; left: 50%; top: 24%; width: 13%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: #c9a184; box-shadow: 0 0 0 0.6cqi #3b2c25 inset; }
+.art-pulpit::after { content: ""; position: absolute; left: 50%; top: 42%; width: 34%; height: 60%; translate: -50% 0; border-radius: 40% 40% 0 0 / 30% 30% 0 0; background: linear-gradient(180deg, #2c3442, #1f2531); }
+.art-pulpit i { position: absolute; left: 50%; bottom: 0; width: 30%; height: 34%; translate: -50% 0; z-index: 1; border-radius: 2px 2px 0 0; background: linear-gradient(180deg, #6b4a32, #4c3423); box-shadow: inset 0 0.8cqi 0 #8a6446; }
+.art-hall { background: linear-gradient(180deg, #2b2824 0 38%, #1c1916 38% 100%); }
+.art-hall::before { content: ""; position: absolute; left: 34%; top: 14%; width: 32%; height: 24%; border-radius: 2px; background: radial-gradient(70% 90% at 50% 40%, #3e5672, #1a2433); box-shadow: 0 0 2cqi rgb(120 160 210 / 0.25); }
+.art-hall::after { content: ""; position: absolute; inset: 48% 6% 0; background: repeating-linear-gradient(180deg, #3a332d 0 7%, transparent 7% 17%); clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); opacity: 0.9; }
+.art-face { background: radial-gradient(50% 60% at 50% 38%, #3a4350, #1b1f26); }
+.art-face::before { content: ""; position: absolute; left: 50%; top: 26%; width: 16%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: #9c8577; }
+.art-face::after { content: ""; position: absolute; left: 50%; top: 52%; width: 40%; height: 50%; translate: -50% 0; border-radius: 45% 45% 0 0 / 35% 35% 0 0; background: #2d3440; }
+/* Hộp Thêm camera: danh sách thiết bị bên trái (hình xem trước sống 5 khung mỗi giây), xem lớn và thiết lập bên phải */
+.camsetup { width: min(820px, 100%); }
+.cam-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr) 220px; gap: var(--sp-4); align-items: start; }
+.devs { display: grid; gap: 6px; }
+.dev { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--sp-2); align-items: center; padding: 5px; border: 1px solid transparent; border-radius: var(--r-lg); background: none; color: inherit; text-align: left; }
+.dev:hover { background: var(--bg-hover); }
+.dev.is-selected { background: var(--accent-soft); border-color: var(--accent-line); }
+.dev__thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); container-type: inline-size; }
+.dev__name { display: grid; min-width: 0; font-size: var(--fs-12); }
+.dev__name b { font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dev__name span { font-size: var(--fs-11); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dev.is-added { opacity: 0.55; }
+.devs__note { font-size: var(--fs-11); color: var(--text-3); padding: 4px 6px 0; line-height: 1.45; }
+.cam-big { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line-strong); container-type: inline-size; }
+.cam-big .art { position: absolute; inset: 0; }
+.cam-big.is-mirror .art { transform: scaleX(-1); }
+.cam-big__tag { z-index: 2; position: absolute; left: 8px; bottom: 8px; padding: 2px 6px; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.6); color: #fff; font: var(--fw-medium) var(--fs-11)/1.4 var(--font-num); }
+.cam-big__live { z-index: 2; position: absolute; right: 8px; top: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 2px 6px; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.6); color: #fff; font-size: var(--fs-11); }
+.cam-big__live .lamp { width: 6px; height: 6px; }
+.fmt-note { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 6px; font-size: var(--fs-11); color: var(--text-3); line-height: 1.45; }
+.fmt-note svg.i { width: 12px; height: 12px; color: var(--late); margin-top: 1px; }
+@media (max-width: 1400px) { .cam-grid { grid-template-columns: 190px minmax(0, 1fr) 200px; } }
 @media (max-width: 1400px) { body { grid-template-columns: minmax(0, 1fr) minmax(420px, 56%); } }
 </style>
 </head>
@@ -103,13 +141,17 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const zoomArt = `<span class="art art-zoom">${"<span></span>".repeat(6)}</span>`;
   // Nguồn của máy này. kind: zoom | window | app | display
+  const CAMS = [
+    { id: "fx30", name: "Camera bục giảng", kind: "camera", main: true, art: '<span class="art art-pulpit"><i></i></span>', fmt: "1080p 30", state: "Trên hình gửi Zoom · Sony FX30 qua card thu", live: true },
+    { id: "hall", name: "Camera toàn cảnh", kind: "camera", art: '<span class="art art-hall"></span>', fmt: "1080p 30", state: "Sẵn sàng · Elgato Cam Link 4K", ready: true, mirror: false },
+  ];
   const SOURCES = [
     { id: "zoom", name: "Nguồn Zoom", kind: "zoom", art: zoomArt, fps: 30, live: true, state: "Trên nền · cửa sổ Cuộc họp Zoom" },
     { id: "web", name: "Trang chủ Hội Thánh", kind: "window", art: '<span class="art art-web"></span>', fps: 30, state: "Sẵn sàng · Safari", ready: true },
     { id: "key", name: "Thông báo tuần này", kind: "window", art: '<span class="art art-key"><b>Thông báo</b></span>', fps: 15, state: "Chờ cửa sổ · Keynote chưa mở", waiting: true },
     { id: "desk", name: "Màn điều khiển", kind: "display", art: '<span class="art art-desk"></span>', fps: 30, state: "Sẵn sàng · cả màn hình", ready: true },
   ];
-  const ICON = { zoom: "people", window: "window", app: "window", display: "display" };
+  const ICON = { zoom: "people", window: "window", app: "window", display: "display", camera: "cam" };
   function card(s) {
     const t = st();
     let live = s.live, waiting = s.waiting, held = false, stateText = s.state, lampCls = live ? "is-on" : s.ready ? "is-ok" : "is-idle";
@@ -117,14 +159,20 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
     if (t === "limit" && s.id === "web") { live = true; stateText = "Trên lớp phủ · Safari"; lampCls = "is-on"; }
     if (t === "lost" && s.id === "web") { held = true; live = true; stateText = "Mất cửa sổ · giữ khung cuối 3 giây nữa"; lampCls = "is-late"; }
     if (t === "denied" && s.kind !== "zoom") { waiting = true; stateText = "Chưa được phép"; lampCls = "is-late"; }
+    if (s.kind === "camera") {
+      if (t === "cam-unplugged" && s.id === "hall") { waiting = true; stateText = "Chưa cắm · cắm lại là tự chạy, cổng nào cũng được"; }
+      if (t === "cam-denied") { waiting = true; live = false; stateText = "Chưa được phép dùng camera"; }
+      if (t === "cam-busy" && s.id === "fx30") { held = true; live = true; stateText = "zoom.us đang dùng camera này · thử lại sau 5 giây"; lampCls = "is-late"; }
+    } else if (t.startsWith("cam-")) { waiting = s.waiting; }
     if (waiting && lampCls !== "is-late") lampCls = "is-late";
-    const tag = live ? `<span class="pill pill--live mcard__tag">${t === "limit" && s.id === "web" ? "Trên lớp phủ" : "Trên nền"}</span>` : "";
+    const tag = live ? `<span class="pill pill--live mcard__tag">${s.kind === "camera" ? "Gửi Zoom" : t === "limit" && s.id === "web" ? "Trên lớp phủ" : "Trên nền"}</span>` : "";
     const whole = s.kind === "display" ? `<span class="mcard__whole" title="Mọi thứ trên màn này sẽ lên màn chiếu, kể cả thông báo">${TC.icon("warning")}Cả màn</span>` : "";
-    const fps = s.kind !== "zoom" ? `<span class="mcard__fps">${s.fps} k/g</span>` : "";
+    const fps = s.kind === "camera" ? `<span class="mcard__fps">${s.fmt}</span>` : s.kind !== "zoom" ? `<span class="mcard__fps">${s.fps} k/g</span>` : "";
+    const main = s.main ? `<span class="mcard__main" title="Camera chính: mọi bố cục có vùng Camera chính dùng camera này">Chính</span>` : "";
     const hold = held ? '<span class="mcard__hold"><i></i></span>' : "";
-    const cls = ["mcard", live && !held && "is-live", (waiting || held) && "is-waiting", held && "is-held", t === "menu" && s.id === "web" && "is-cursor"].filter(Boolean).join(" ");
+    const cls = ["mcard", live && !held && "is-live", (waiting || held) && "is-waiting", held && "is-held", ((t === "menu" && s.id === "web") || (t === "cam-menu" && s.id === "fx30")) && "is-cursor"].filter(Boolean).join(" ");
     return `<button class="${cls}" data-src="${s.id}" title="${esc(s.name + " · " + stateText)}">` +
-      `<span class="mcard__frame">${s.art}${tag}${fps}${whole}${hold}</span>` +
+      `<span class="mcard__frame">${s.art}${main}${tag}${fps}${whole}${hold}</span>` +
       `<span class="mcard__meta">${TC.icon(ICON[s.kind])}<span class="mcard__name">${esc(s.name)}</span></span>` +
       `<span class="mcard__state"><span class="lamp ${lampCls}"></span>${esc(stateText)}</span></button>`;
   }
@@ -132,33 +180,42 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
     const t = st();
     const notes = {
       denied: `${TC.icon("warning")}<span><b>Chưa có quyền Ghi màn hình.</b> Nguồn Zoom vẫn chạy; các nguồn khác chờ tới khi bạn cho phép.</span><button class="btn btn--sm">Mở Cài đặt hệ thống</button>`,
+      "cam-denied": `${TC.icon("warning")}<span><b>Chưa có quyền Camera.</b> Vùng camera trong các bố cục đang trống, nền trang lộ ra. Lời vẫn chiếu bình thường.</span><button class="btn btn--sm">Mở Cài đặt hệ thống</button>`,
+      "cam-busy": `${TC.icon("warning")}<span><b>“Camera bục giảng” đang bị zoom.us dùng.</b> Giữ khung cuối 5 giây rồi để trống. Trong Zoom chọn camera khác, Hệ thống tự lấy lại hình.</span>`,
       limit: `${TC.icon("warning")}<span><b>Đang dùng hết 2 nguồn bắt hình.</b> “Màn điều khiển” chưa lên được; gỡ một nguồn khỏi cảnh để dùng nguồn này.</span>`,
     };
     $("#inote").innerHTML = notes[t] ? `<div class="inote" role="status">${notes[t]}</div>` : "";
     const list = t === "empty" ? SOURCES.slice(0, 1) : SOURCES;
     const add = `<button class="addcard" id="add">${TC.icon("plus")}Thêm nguồn</button>`;
+    const cams = t === "empty" ? [] : CAMS;
+    const addCam = `<button class="addcard" id="add-cam">${TC.icon("cam")}Thêm camera</button>`;
     $("#mbody").innerHTML =
-      `<div class="mlabel">Nguồn vào<span title="Chỉ bắt hình khi nguồn đang có trong cảnh lên màn hoặc xem trước · tối đa 2 nguồn cùng lúc · hình thu nhỏ 5 khung mỗi giây">chỉ bắt khi đang dùng · tối đa 2 nguồn cùng lúc · ${list.length} nguồn</span></div>` +
-      `<div class="mgrid">${list.map(card).join("")}${add}</div>` +
-      (t === "empty" ? `<div class="empty-src" style="margin-top:var(--sp-5)"><h3>Đưa cửa sổ hay màn hình khác lên màn chiếu</h3><p>Trình duyệt, Keynote, PowerPoint, ứng dụng nhận màn của máy khác: bấm Thêm nguồn, chọn trong bảng chọn của macOS, đặt tên và cắt bớt phần thừa. Nguồn dùng như ảnh, video: lên Nền, Lớp phủ hay một vùng của Cảnh đầu ra.</p><p class="faint" style="font-size:var(--fs-12)">Nguồn bắt hình chưa lấy tiếng của ứng dụng (làm ở lõi âm thanh).</p></div>` : "");
+      `<div class="mgroup"><div class="mlabel">Camera<span title="Camera chạy khi có trong cảnh đang lên (màn LED, hình gửi Zoom, bản ghi, xem trước), dừng sau 2 giây · tối đa 2 camera, không tính vào 2 nguồn bắt hình">chạy khi có trong cảnh · tối đa 2 camera · ${cams.length} camera</span></div>` +
+      `<div class="mgrid">${cams.map(card).join("")}${addCam}</div></div>` +
+      `<div class="mgroup"><div class="mlabel">Zoom và bắt hình<span title="Chỉ bắt hình khi nguồn đang có trong cảnh lên màn hoặc xem trước · tối đa 2 nguồn cùng lúc · hình thu nhỏ 5 khung mỗi giây">chỉ bắt khi đang dùng · tối đa 2 nguồn cùng lúc · ${list.length} nguồn</span></div>` +
+      `<div class="mgrid">${list.map(card).join("")}${add}</div></div>` +
+      (t === "empty" ? `<div class="empty-src" style="margin-top:var(--sp-5)"><h3>Đưa camera, cửa sổ hay màn hình khác lên màn chiếu</h3><p>Trình duyệt, Keynote, PowerPoint, ứng dụng nhận màn của máy khác: bấm Thêm nguồn, chọn trong bảng chọn của macOS, đặt tên và cắt bớt phần thừa. Nguồn dùng như ảnh, video: lên Nền, Lớp phủ hay một vùng của Cảnh đầu ra.</p><p class="faint" style="font-size:var(--fs-12)">Nguồn bắt hình chưa lấy tiếng của ứng dụng (làm ở lõi âm thanh).</p></div>` : "");
     renderMenu(t);
     renderSetup(t);
     TC.fill(document.body);
   }
   function renderMenu(t) {
     const host = $("#menu-host"); host.innerHTML = "";
-    if (t !== "add-menu" && t !== "menu") return;
+    if (t !== "add-menu" && t !== "menu" && t !== "cam-menu") return;
     const pane = document.querySelector(".pane"), pr = pane.getBoundingClientRect();
-    const tgt = t === "add-menu" ? $("#add") : document.querySelector('[data-src="web"] .mcard__frame');
+    const tgt = t === "add-menu" ? $("#add") : document.querySelector(`[data-src="${t === "cam-menu" ? "fx30" : "web"}"] .mcard__frame`);
     const r = tgt.getBoundingClientRect();
     const left = Math.min(r.left - pr.left + r.width * 0.4, pr.width - 248), top = r.top - pr.top + r.height * 0.6;
-    const items = t === "add-menu"
-      ? `<div class="menu__hint">macOS mở bảng chọn để bạn chọn đúng thứ cần bắt</div><button data-icon="window">Một cửa sổ…</button><button data-icon="layers">Mọi cửa sổ của một ứng dụng…</button><button data-icon="display">Cả màn hình…</button>`
+    const items = t === "cam-menu"
+      ? `<button data-icon="photo">Lên Nền<span class="kbd">↵</span></button><button data-icon="layers">Lên Lớp phủ<span class="kbd">⇧↵</span></button><hr><button data-icon="check">Camera chính</button><button data-icon="sliders">Thiết lập: tên, định dạng, lật gương…</button><button data-icon="pin">Ghim vào Bảng bấm nhanh</button><hr><button class="is-danger" data-icon="trash">Xoá camera “Camera bục giảng”…</button>`
+      : t === "add-menu"
+      ? `<div class="menu__hint">macOS mở bảng chọn để bạn chọn đúng thứ cần bắt</div><button data-icon="window">Một cửa sổ…</button><button data-icon="layers">Mọi cửa sổ của một ứng dụng…</button><button data-icon="display">Cả màn hình…</button><hr><button data-icon="cam">Camera…<span class="kbd" style="font-family:var(--font-ui)">3 thiết bị</span></button>`
       : `<button data-icon="photo">Lên Nền<span class="kbd">↵</span></button><button data-icon="layers">Lên Lớp phủ<span class="kbd">⇧↵</span></button><hr><button data-icon="sliders">Thiết lập: tên, cắt, tần số…</button><button data-icon="window">Đổi cửa sổ…</button><button data-icon="pin">Ghim vào Bảng bấm nhanh</button><hr><button class="is-danger" data-icon="trash">Xoá nguồn “Trang chủ Hội Thánh”…</button>`;
     host.innerHTML = `<div class="menu" role="menu" style="left:${left}px;top:${top}px">${items}</div>`;
   }
   function renderSetup(t) {
     const host = $("#scrim-host"); host.innerHTML = "";
+    if (t === "cam-setup") { host.innerHTML = camSetup(); return; }
     if (t !== "setup" && t !== "setup-display") return;
     const display = t === "setup-display";
     const art = display ? '<span class="art art-desk"></span>' : '<span class="art art-web"></span>';
@@ -180,6 +237,36 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
         </div>
       </div>
       <div class="dialog__actions"><button class="btn">Huỷ</button><button class="btn btn--primary">Lưu nguồn</button></div>
+    </div></div>`;
+  }
+  function camSetup() {
+    const devs = [
+      ["pulpit", "Sony FX30", "Card thu HDMI · Cam Link 4K", true],
+      ["hall", "Camera toàn cảnh", "Đã thêm · USB", false, true],
+      ["face", "Camera FaceTime HD", "Sẵn trong máy"],
+      ["face", "iPhone của Ban Truyền thông", "Camera Liền mạch"],
+    ];
+    const art = (k) => k === "pulpit" ? '<span class="art art-pulpit"><i></i></span>' : k === "hall" ? '<span class="art art-hall"></span>' : '<span class="art art-face"></span>';
+    return `<div class="scrim"><div class="setup camsetup" role="dialog" aria-labelledby="cs-title">
+      <div><h2 class="setup__title" id="cs-title">Thêm camera</h2>
+      <p class="setup__sub">Chọn thiết bị bên trái. Hình xem trước chỉ chạy khi hộp này đang mở.</p></div>
+      <div class="cam-grid">
+        <div class="devs" role="listbox" aria-label="Camera đang cắm">${devs.map(([a, n, d, sel, added]) => `<button class="dev${sel ? " is-selected" : ""}${added ? " is-added" : ""}" role="option" aria-selected="${!!sel}"><span class="dev__thumb">${art(a)}</span><span class="dev__name"><b>${n}</b><span>${d}</span></span></button>`).join("")}
+          <p class="devs__note">Camera ảo của Hệ thống không có trong danh sách để tránh hình lặp vòng.</p></div>
+        <div style="display:grid;gap:var(--sp-2)"><div class="cam-big">${art("pulpit")}<span class="cam-big__live"><i class="lamp is-ok"></i>Xem trước</span><span class="cam-big__tag">1920 × 1080 · 30 k/g</span></div>
+          <div class="fmt-note">${TC.icon("warning")}<span>FX30 qua USB khai cả 4K 15 khung: Hệ thống không bao giờ tự chọn định dạng dưới 24 khung để hình khỏi giật. Buổi nhóm nên nối HDMI qua card thu.</span></div></div>
+        <div class="side">
+          <label class="field"><span class="field__label">Tên</span><input class="input" value="Camera bục giảng"></label>
+          <label class="field"><span class="field__label">Định dạng</span><select class="select" aria-label="Định dạng"><option>Tự chọn · 1920 × 1080 · 30</option><option>3840 × 2160 · 30</option><option>1920 × 1080 · 60</option><option>1920 × 1080 · 50</option><option>1920 × 1080 · 25</option><option>1280 × 720 · 30</option></select><span class="field__hint">Chỉ hiện định dạng từ 24 khung trở lên.</span></label>
+          <div class="row-inline"><span>Lật gương</span><label class="switch"><input type="checkbox" aria-label="Lật gương"><span></span></label></div>
+          <div class="row-inline"><span>Luôn sẵn sàng</span><label class="switch"><input type="checkbox" checked aria-label="Luôn sẵn sàng"><span></span></label></div>
+          <span class="field__hint" style="margin-top:-6px">Giữ camera mở cả khi chưa có trong cảnh, để bấm là lên hình ngay. Tắt để camera chỉ chạy khi cần.</span>
+          <div class="row-inline"><span>Camera chính</span><label class="switch"><input type="checkbox" checked aria-label="Camera chính"><span></span></label></div>
+          <span class="field__hint" style="margin-top:-6px">Bố cục có vùng “Camera chính” dùng camera này. Đổi camera chính là mọi bố cục đổi theo.</span>
+          <div class="facts"><span>Camera để hệ 25 khung: nên chọn ghi hình 25 k/g</span><span>Rút cáp: giữ khung cuối <b>5 giây</b>, cắm lại tự chạy</span><span>Không thu tiếng của camera</span></div>
+        </div>
+      </div>
+      <div class="dialog__actions"><button class="btn">Huỷ</button><button class="btn btn--primary">Thêm camera</button></div>
     </div></div>`;
   }
   document.addEventListener("mockstate", render);

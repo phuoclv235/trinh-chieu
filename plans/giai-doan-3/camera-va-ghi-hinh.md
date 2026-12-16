@@ -1,5 +1,7 @@
 # Giai đoạn 3 (đợt đầu): Camera và ghi hình
 
+> **Đã được thay thế (2026-12-16).** Bản dùng để code là [README.md](README.md) cùng bốn đặc tả TV.1, TV.2, TG.1, TK.1 trong thư mục này. Tệp này chỉ giữ để tham khảo: **không code theo tên kiểu, mã nguồn, thứ tự PR (C1 đến D1) hay mẫu `design/camera-source.html` ghi ở đây.** Các ý đã chuyển sang bản chính và các ý để lại cho task sau liệt kê ở README mục 8. Phần còn dùng làm thiết kế gốc cho TV.3: mục 2.2 (chỉnh hình từng nguồn), 4.3 (đo trễ, trễ tiếng).
+
 **Model:** đặc tả Fable 5.2; code Opus 5.5 · **Nguồn:** Phuoc 2026-12-15 "Đồng ý thứ tự theo đề xuất" (CHECKLIST mục 1 và 4.5, việc số 3); ghi chú sau sự kiện 3/12 "ghép camera FX30 + lời lên Zoom"; ĐC11 ở `docs/doi-chieu-tinh-nang.md` · **Phụ thuộc:** TZ.4 (`InputSource`, `CaptureSupervisor`, `InputFrameHub`, thẻ Nguồn vào, đã merge), TZ.2 (`SurfaceLoop`, đầu ra bề mặt), TZ.14 (hình gửi Zoom), TZ.13b (thu cặp kênh Wing) · **Ước lượng:** lõi 6 ngày, mẫu 2 ngày, Mac 13,5 ngày, đo hội trường 1 ngày · **Trạng thái:** chờ Phuoc trả lời mục 8 và duyệt mẫu (PR M1) trước mọi PR giao diện; C1, G1, C4, C2, G2 không chờ.
 
 Không thêm thư viện ngoài (chỉ AVFoundation, VideoToolbox, Metal, CoreMediaIO của macOS). **Không sửa** `ShowCommand.swift`, `ShowState.swift`, `RenderScene.swift`, `CoreModel/Document/*`. Tệp nguy hiểm duy nhất bị đụng: `docs/thuat-ngu.md` (chỉ thêm dòng, mục 4.5).
