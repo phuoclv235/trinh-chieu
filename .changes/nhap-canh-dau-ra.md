@@ -1,0 +1,2 @@
+minor
+Trình soạn Cảnh đầu ra có bản nháp và hoàn tác: sửa cảnh đang lên LED (hay Cửa sổ phát, màn hình nhắc) thì màn không đổi cho tới khi bấm "Áp dụng lên màn" (⌘↩), có "Bỏ thay đổi" và dải "Trên màn: … · Bản nháp · n thay đổi"; cảnh không lên màn vẫn tự lưu. Hoàn tác, làm lại bằng ⌘Z, ⇧⌘Z; ⌫ xoá vùng đang chọn, Esc bỏ chọn. Đổi cảnh khi còn nháp thì hỏi trước; đóng cửa sổ bản nháp vẫn còn khi mở lại.
