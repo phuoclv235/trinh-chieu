@@ -1,6 +1,7 @@
 import Foundation
 
-// Tệp nguy hiểm: định dạng tệp (trường `actions` của trang, tệp `macros/<uuid>.json`; docs/dinh-dang-tep.md mục 14).
+// Tệp nguy hiểm: định dạng tệp (trường `actions` của trang, `entryActions` của mục chương trình, tệp
+// `macros/<uuid>.json`; docs/dinh-dang-tep.md mục 14).
 
 /// Sau khi tự sang trang hết giờ thì đi đâu (TD.4).
 public enum AdvanceTarget: String, Sendable, Hashable, Codable, CaseIterable {
@@ -32,6 +33,17 @@ public enum SlideAction: Sendable, Hashable, Codable {
     /// nhanh. `onMediaEnd` (T1.19): sang trang khi video của trang phát hết; `after` thành trần chờ (không có tín
     /// hiệu thì tới `after` giây vẫn sang). JSON chỉ ghi `onMediaEnd` khi là `true`.
     case autoAdvance(after: Double, then: AdvanceTarget, onMediaEnd: Bool = false)
+    /// Đưa nguồn vào (Zoom) lên lớp nền hoặc hạ xuống (TD.9). Thứ tự lớp giữ nguyên: trên nền, dưới chữ.
+    case setInputLive(InputSourceID, Bool)
+    /// Hiện hoặc ẩn phụ đề dịch trên một đầu ra (TD.9). Không bật, tắt phiên dịch (tốn tiền API).
+    case setCaptionsVisible(OutputTarget, Bool)
+    /// Hiện thông báo trên màn hình nhắc; `nil` xoá (TD.9).
+    case setStageMessage(String?)
+    /// Tắt hoặc mở tiếng media (TD.9).
+    case setMediaMuted(Bool)
+    /// Đặt khe Đồng hồ đếm ngược bằng thời lượng dự kiến của mục đang chiếu rồi chạy (TD.9). Mục không có thời lượng
+    /// thì bỏ qua.
+    case startItemCountdown(Int)
 
     /// Khoảng nhận của thời gian tự sang trang, giây.
     public static let autoAdvanceRange: ClosedRange<Double> = 1...3_600
@@ -59,7 +71,15 @@ public enum SlideAction: Sendable, Hashable, Codable {
             return .pauseTimer(slot)
         case .resetTimer(let slot):
             return .resetTimer(slot)
-        case .runMacro, .autoAdvance:
+        case .setInputLive(let id, let enabled):
+            return .setInputLive(id, enabled)
+        case .setCaptionsVisible(let target, let visible):
+            return .setCaptionsVisible(target, visible)
+        case .setStageMessage(let text):
+            return .setStageMessage(text)
+        case .setMediaMuted(let enabled):
+            return .setMediaMuted(enabled)
+        case .runMacro, .autoAdvance, .startItemCountdown:
             return nil
         }
     }
@@ -74,8 +94,12 @@ public enum SlideAction: Sendable, Hashable, Codable {
                 return nil
             }
             return .setTimer(slot, valid)
-        case .startTimer(let slot), .pauseTimer(let slot), .resetTimer(let slot):
+        case .startTimer(let slot), .pauseTimer(let slot), .resetTimer(let slot), .startItemCountdown(let slot):
             return TimerState.slots.contains(slot) ? self : nil
+        case .setStageMessage(let text):
+            // Cắt như lệnh (``ShowState/maxStageMessage``); chuỗi rỗng là xoá thông báo.
+            let trimmed = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return .setStageMessage(trimmed.isEmpty ? nil : String(trimmed.prefix(ShowState.maxStageMessage)))
         case .setLayerMedia(let layer, _):
             return layer == .background || layer == .overlay ? self : nil
         case .autoAdvance(let after, let then, let onMediaEnd):
@@ -123,6 +147,9 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case after
         case then
         case onMediaEnd
+        case input
+        case enabled
+        case text
     }
 
     private enum Kind: String, Codable {
@@ -137,6 +164,11 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case resetTimer
         case runMacro
         case autoAdvance
+        case setInputLive
+        case setCaptionsVisible
+        case setStageMessage
+        case setMediaMuted
+        case startItemCountdown
     }
 
     public init(from decoder: any Decoder) throws {
@@ -171,6 +203,18 @@ public enum SlideAction: Sendable, Hashable, Codable {
             let then = try container.decodeIfPresent(AdvanceTarget.self, forKey: .then) ?? .next
             let onMediaEnd = (try? container.decodeIfPresent(Bool.self, forKey: .onMediaEnd)) ?? nil
             self = .autoAdvance(after: after, then: then, onMediaEnd: onMediaEnd ?? false)
+        case .setInputLive:
+            let id = try container.decode(InputSourceID.self, forKey: .input)
+            self = .setInputLive(id, try container.decode(Bool.self, forKey: .enabled))
+        case .setCaptionsVisible:
+            let target = try container.decode(OutputTarget.self, forKey: .target)
+            self = .setCaptionsVisible(target, try container.decode(Bool.self, forKey: .enabled))
+        case .setStageMessage:
+            self = .setStageMessage(try container.decodeIfPresent(String.self, forKey: .text))
+        case .setMediaMuted:
+            self = .setMediaMuted(try container.decode(Bool.self, forKey: .enabled))
+        case .startItemCountdown:
+            self = .startItemCountdown(try container.decode(Int.self, forKey: .slot))
         }
     }
 
@@ -219,6 +263,23 @@ public enum SlideAction: Sendable, Hashable, Codable {
                 // Chỉ ghi khi bật: tệp có tự sang trang thường giữ y như trước T1.19.
                 try container.encode(onMediaEnd, forKey: .onMediaEnd)
             }
+        case .setInputLive(let id, let enabled):
+            try container.encode(Kind.setInputLive, forKey: .type)
+            try container.encode(id, forKey: .input)
+            try container.encode(enabled, forKey: .enabled)
+        case .setCaptionsVisible(let target, let visible):
+            try container.encode(Kind.setCaptionsVisible, forKey: .type)
+            try container.encode(target, forKey: .target)
+            try container.encode(visible, forKey: .enabled)
+        case .setStageMessage(let text):
+            try container.encode(Kind.setStageMessage, forKey: .type)
+            try container.encodeIfPresent(text, forKey: .text)
+        case .setMediaMuted(let enabled):
+            try container.encode(Kind.setMediaMuted, forKey: .type)
+            try container.encode(enabled, forKey: .enabled)
+        case .startItemCountdown(let slot):
+            try container.encode(Kind.startItemCountdown, forKey: .type)
+            try container.encode(slot, forKey: .slot)
         }
     }
 }
@@ -245,6 +306,19 @@ extension SlideAction {
             kept.append(valid)
         }
         let capped = Array(kept.prefix(maxPerSlide))
+        return (capped, actions.count - capped.count)
+    }
+}
+
+extension SlideAction {
+    /// Tối đa hành động mỗi mục chương trình (TD.9).
+    public static let maxPerItem = 16
+
+    /// Danh sách hành động khi vào mục như Hệ thống dùng (TD.9): bỏ phần tử không dùng được và tự sang trang (mục tự
+    /// sang mục kế bằng `atPlannedStart`), cắt còn ``maxPerItem``. `dropped` là số phần tử bị bỏ.
+    public static func normalizedForItem(_ actions: [SlideAction]) -> (actions: [SlideAction], dropped: Int) {
+        let kept = actions.compactMap(\.validated).filter { !$0.isAutoAdvance }
+        let capped = Array(kept.prefix(maxPerItem))
         return (capped, actions.count - capped.count)
     }
 }

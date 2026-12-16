@@ -52,13 +52,15 @@ public struct ShowSnapshot: Sendable, Equatable {
     /// Video ghim đang tạm dừng lúc ghi (T1.22): mở lại vẫn dừng đúng vị trí. Chỉ giữ mục đang dừng; mục đang chạy thì
     /// video chạy lại như trước.
     public var layerTransport: [LayerKind: LayerTransport]
+    /// Bản ghi trả lại khi rời mục (TD.9): mở lại vẫn trả lại đúng khi sang mục khác; không chạy lại hành động.
+    public var itemRestore: ItemRestore?
 
     /// Trường của ``ShowState`` được khôi phục.
     public static let restoredFields: Set<String> = [
         "activePlanID", "selected", "live", "layers", "settings", "looks", "captions", "pinnedInput",
         "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers", "autoAdvance",
         "plannedStartEvent", "planResume", "layerEndOverride", "endedPlaybacks",
-        "stageMessage", "layerTransport",
+        "stageMessage", "layerTransport", "itemRestore",
     ]
     /// Trường của ``ShowState`` cố ý không khôi phục: mở lại luôn về mặc định.
     public static let notRestoredFields: Set<String> = [
@@ -103,6 +105,7 @@ public struct ShowSnapshot: Sendable, Equatable {
             }
         }
         layerTransport = paused
+        itemRestore = state.itemRestore
     }
 
     /// Lớp có clip ghim mà lần phát đã nằm trong ``ShowState/endedPlaybacks``.
@@ -287,6 +290,7 @@ extension ShowSnapshot: Codable {
         case endedLayers
         case stageMessage
         case layerTransport
+        case itemRestore
     }
 
     /// Phần tử hỏng hoặc loại lạ (bản sau thêm) thì bỏ, phần còn lại vẫn đọc.
@@ -351,6 +355,7 @@ extension ShowSnapshot: Codable {
         endedLayers = Set(ended.compactMap(LayerKind.init(rawValue:)))
         let rawTransport = try? container.decodeIfPresent([String: Lossy<LayerTransport>].self, forKey: .layerTransport)
         layerTransport = Self.keyed(((rawTransport ?? nil) ?? [:]).compactMapValues(\.value), LayerKind.init(rawValue:))
+        itemRestore = (try? container.decodeIfPresent(Lossy<ItemRestore>.self, forKey: .itemRestore))??.value
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -388,6 +393,7 @@ extension ShowSnapshot: Codable {
         if !layerTransport.isEmpty {
             try container.encode(Self.raw(layerTransport), forKey: .layerTransport)
         }
+        try container.encodeIfPresent(itemRestore, forKey: .itemRestore)
     }
 
     private static func keyed<Key: Hashable, Value>(_ raw: [String: Value], _ key: (String) -> Key?) -> [Key: Value] {
@@ -509,6 +515,9 @@ extension ShowSnapshot {
         }
         state.timers = timers
         state.stageMessage = stageMessage.map { String($0.prefix(ShowState.maxStageMessage)) }
+        // Giữ cả khi đã chọn chương trình khác: mục của chương trình cũ có thể vẫn đang chiếu, và sang mục khác vẫn
+        // phải trả lại. Không chạy lại hành động.
+        state.itemRestore = itemRestore
         state.autoAdvance = restoredAutoAdvance(live: state.live)
         if var event = plannedStartEvent {
             // Hoãn vì Đóng băng mà Hệ thống đã thoát: không tự sang mục khi vừa mở lại.
@@ -572,33 +581,48 @@ extension ShowSnapshot {
         return auto
     }
 
-    /// Lớp nền đang ghim (nguồn vào hoặc media): giữ nền theo trang nằm dưới; media ghim không còn thì lớp nền trở lại
-    /// nền nằm dưới như khi bỏ ghim.
+    /// Nguồn vào và lớp nền đang ghim.
+    ///
+    /// - Nguồn vào nằm ở lớp Zoom (T1.25). Ảnh chụp ghi trước T1.25 để nguồn vào ở lớp nền và nền nằm dưới nó ở
+    ///   ``backgroundUnderInput``: chuyển nguồn sang lớp Zoom, nền nằm dưới trở lại lớp nền (media ghim dưới Zoom
+    ///   thành media ghim ở lớp nền). Ảnh chụp cũ không ghi lại; lần ghi kế tiếp đã theo dạng mới.
+    /// - Media ghim ở lớp nền: giữ nền theo trang nằm dưới; media ghim không còn thì lớp nền trở lại nền nằm dưới như
+    ///   khi bỏ ghim.
     @MainActor private func restorePinnedBackground(
         into state: inout ShowState, provider: any ShowContentProvider, now: Date, dropped: inout [DroppedItem]
     ) {
-        let pinned: Bool
+        func under() -> LayerState? {
+            guard let saved = backgroundUnderInput else {
+                return nil
+            }
+            let value = Self.validated(saved, provider: provider, now: now)
+            if value == nil, !dropped.contains(.layer(.background)) {
+                dropped.append(.layer(.background))
+            }
+            return value
+        }
         switch layers[.background] {
         case .input(let ref)?:
-            state.pinnedInput = pinnedInput ?? ref
-            pinned = true
+            // Dạng trước T1.25.
+            state.layers[.zoom] = .input(pinnedInput ?? ref)
+            state.layers[.background] = under()
+            state.backgroundUnderInput = nil
         case .media?:
-            pinned = true
+            if state.layers[.background] != nil {
+                state.backgroundUnderInput = under()
+            } else {
+                // Media ghim không còn: lớp nền trở lại nền nằm dưới, như khi bỏ ghim.
+                state.layers[.background] = under()
+            }
         default:
-            pinned = false
+            break
         }
-        guard pinned, let saved = backgroundUnderInput else {
-            return
-        }
-        let under = Self.validated(saved, provider: provider, now: now)
-        if under == nil, !dropped.contains(.layer(.background)) {
-            dropped.append(.layer(.background))
-        }
-        if state.layers[.background] != nil {
-            state.backgroundUnderInput = under
+        if case .input(let ref)? = state.layers[.zoom] {
+            let pinned = pinnedInput.map { $0.id == ref.id ? $0 : ref } ?? ref
+            state.pinnedInput = pinned
+            state.layers[.zoom] = .input(pinned)
         } else {
-            // Media ghim không còn: lớp nền trở lại nền nằm dưới, như khi bỏ ghim.
-            state.layers[.background] = under
+            state.pinnedInput = nil
         }
     }
 
@@ -618,9 +642,6 @@ extension ShowSnapshot {
         }
         let background = LayerState.background(slide.background, origin: slide.id)
         if state.isBackgroundPinned {
-            if case .media? = state.backgroundUnderInput {
-                return  // Media ghim nằm dưới Zoom: giữ nguyên.
-            }
             state.backgroundUnderInput = background
         } else {
             state.layers[.background] = background

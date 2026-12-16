@@ -22,8 +22,9 @@ struct LiveKeyMapTests {
     @Test("Phím F có tác dụng cả khi giữ fn")
     func functionKeysWithAndWithoutFn() {
         let pairs: [(UInt16, LiveKey)] = [
-            (LiveKeyMap.f1, .clearAll), (LiveKeyMap.f2, .clearText), (LiveKeyMap.f3, .clearBackground),
-            (LiveKeyMap.f4, .clearAudio),
+            (LiveKeyMap.f1, .clearAll), (LiveKeyMap.f2, .clearBackground), (LiveKeyMap.f3, .clearText),
+            (LiveKeyMap.f4, .toggleZoomSource), (LiveKeyMap.f5, .clearClip), (LiveKeyMap.f6, .clearOverlay),
+            (LiveKeyMap.f7, .clearAudio),
         ]
         for (code, key) in pairs {
             #expect(LiveKeyMap.key(keyCode: code, modifiers: []) == key)

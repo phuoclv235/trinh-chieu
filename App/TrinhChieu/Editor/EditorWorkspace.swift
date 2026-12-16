@@ -143,7 +143,7 @@ private struct RecentRow: View {
 @MainActor enum EditorImport {
     static func choose(_ environment: AppEnvironment) {
         let urls = FilePicker.files(
-            message: String(localized: "Choose lyrics (text, OpenLyrics) or PDF files to import"),
+            message: String(localized: "Choose lyrics (text, OpenLyrics), PDF, PowerPoint or image files to import"),
             prompt: String(localized: "Import"), types: AppEnvironment.importableTypes)
         guard !urls.isEmpty else { return }
         Task { await environment.importIntoEditor(urls) }

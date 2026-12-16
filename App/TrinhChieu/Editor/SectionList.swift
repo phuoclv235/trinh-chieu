@@ -29,8 +29,14 @@ struct SectionList: View {
                         // Thả vào cuối danh sách: đoạn kéo tới cuối thứ tự gốc.
                         Color.clear
                             .frame(height: 40)
-                            .dropDestination(for: String.self) { items, _ in
-                                handleDrop(items, beforeGroup: presentation.groups.count)
+                            .dropDestination(for: DropItem.self) { items, _ in
+                                let (texts, files) = DropItem.split(items)
+                                guard files.isEmpty else {
+                                    let end = SlideLocation(group: presentation.groups.count - 1, slide: Int.max)
+                                    Task { await environment.insertImageSlides(from: files, at: end) }
+                                    return true
+                                }
+                                return handleDrop(texts, beforeGroup: presentation.groups.count)
                             }
                     }
                 }
@@ -197,8 +203,8 @@ private struct GroupSection: View {
                 .id(slide.id)
                 .onTapGesture { onSelect(slide.id) }
                 .draggable(DragPayload.slide(slide.id).string)
-                .dropDestination(for: String.self) { items, location in
-                    dropSlide(items, at: location.y > SlideRow.height / 2 ? index + 1 : index)
+                .dropDestination(for: DropItem.self) { items, location in
+                    dropItems(items, at: location.y > SlideRow.height / 2 ? index + 1 : index)
                 }
                 .contextMenu { SlideMenu(slide: slide, group: group, onRelabel: onRelabel) }
             }
@@ -249,6 +255,17 @@ private struct GroupSection: View {
 
     private func card(for slideID: UUID) -> SlideCard? {
         cards?.cards.first { $0.slideID == slideID }
+    }
+
+    /// Trang kéo trong danh sách thì dời; ảnh từ Finder thì thành trang mới tại chỗ thả (TN.1).
+    private func dropItems(_ items: [DropItem], at index: Int) -> Bool {
+        let (texts, files) = DropItem.split(items)
+        if !files.isEmpty {
+            let location = SlideLocation(group: groupIndex, slide: index)
+            Task { await environment.insertImageSlides(from: files, at: location) }
+            return true
+        }
+        return dropSlide(texts, at: index)
     }
 
     private func dropSlide(_ items: [String], at index: Int) -> Bool {

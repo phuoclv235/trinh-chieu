@@ -38,6 +38,7 @@ struct MainToolbar: View {
             ToolbarClock()
             FrameMeter()
             BroadcastMeter()
+            LiveOutputToggle()
             RehearsalToggle()
             FreezeToggle()
             LockToggle()
@@ -211,6 +212,53 @@ private struct StateToggleLabel: View {
         )
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
+    }
+}
+
+/// Nút LIVE (T1.25, `⌘B`): gắn hoặc gỡ màn LED của Đầu ra chính. Bật: nền cam đặc, chữ "LIVE", công tắc gạt phải.
+/// Tắt: nền tối, chữ "LIVE TẮT", công tắc gạt trái. Không đụng lớp nào: lớp, clip, Zoom vẫn chạy trên xem trước.
+struct LiveOutputToggle: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let isOn = environment.isMainOutputLive
+        Button {
+            environment.toggleMainOutput()
+        } label: {
+            HStack(spacing: 8) {
+                Text(verbatim: isOn ? "LIVE" : "LIVE TẮT")
+                    .font(.system(size: 13, weight: .bold))
+                    .tracking(0.5)
+                ZStack(alignment: isOn ? .trailing : .leading) {
+                    Capsule().fill(isOn ? Color.black.opacity(0.34) : Palette.bgPressed)
+                    Circle().fill(isOn ? Palette.onAccent : Palette.text3).frame(width: 14, height: 14).padding(2)
+                }
+                .frame(width: 30, height: 18)
+                KeyCap(keys: "⌘B", bare: true)
+                    .foregroundStyle(isOn ? Palette.onAccent : Palette.text3)
+            }
+            .foregroundStyle(isOn ? Palette.onAccent : Palette.text2)
+            .padding(.leading, 11)
+            .padding(.trailing, 6)
+            .frame(height: Metrics.controlHeight)
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.accent : Palette.bgStage))
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .strokeBorder(isOn ? Palette.accent : Palette.lineStrong, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut("b", modifiers: .command)
+        .help(
+            Text(
+                verbatim: isOn
+                    ? "Live đang bật: hình đang ra màn LED. Bấm để gỡ màn LED (⌘B)"
+                    : "Live đang tắt: Hệ thống không chiếm màn LED, hình chỉ hiện ở khung xem trước. Bấm để gắn màn LED (⌘B)"
+            )
+        )
+        .accessibilityLabel(Text(verbatim: "Live, gắn màn LED"))
+        .accessibilityValue(Text(isOn ? LocalizedStringKey("On") : LocalizedStringKey("Off")))
     }
 }
 

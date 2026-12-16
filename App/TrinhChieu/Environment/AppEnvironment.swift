@@ -44,7 +44,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         feeds: zoomFeeds, stage: zoomStage, audio: zoomAudio)
     /// Tiếng Zoom ra hội trường (TZ.13a): chỉ khi hình Zoom đang trên LED, không tập dượt.
     @ObservationIgnored let zoomAudio = ZoomAudioOutput()
-    /// Sân khấu đang tản ra trước khi rời LED (`F5`), chặn bấm lại giữa chừng.
+    /// Sân khấu đang tản ra trước khi rời LED (`F4`), chặn bấm lại giữa chừng.
     @ObservationIgnored var zoomStageLeaving = false
     /// Gửi hình gửi Zoom lên phòng qua Cầu nối (TZ.14).
     @ObservationIgnored private(set) lazy var zoomSend = ZoomSendController()
@@ -90,6 +90,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var macroUndo: TrashTicket?
     /// Hộp Quản lý Thao tác nhanh đang mở; giá trị là Thao tác nhanh chọn sẵn (`nil` trong hộp: chọn cái đầu).
     var macroManager: MacroManagerRequest?
+    /// Bảng "Hành động của mục" đang mở (TD.9 PR 2), kèm mục chương trình.
+    var itemActions: ItemActionsRequest?
     /// Hộp thoại "Tạo Vòng trước giờ nhóm" đang mở (TD.6), kèm media chọn sẵn.
     var preServiceLoopDraft: PreServiceLoopDraft?
     /// Lần tới giờ nhóm người trực đã bấm "Bỏ qua" ở dải báo (TD.6), theo giờ bắt đầu.
@@ -282,7 +284,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             outputs.start(
                 engine: engine,
                 assignments: { [weak self] in self?.settings.value.outputAssignments ?? [] },
-                broadcast: { [weak self] in self?.settings.value.broadcastWindow ?? BroadcastWindowSettings() })
+                broadcast: { [weak self] in self?.settings.value.broadcastWindow ?? BroadcastWindowSettings() },
+                mainHold: { [weak self] in self?.mainOutputHold ?? .attached })
             logger.info("Đã mở thư viện \(url.path, privacy: .private)")
         } catch {
             logger.error("Mở thư viện lỗi: \(String(describing: error), privacy: .public)")

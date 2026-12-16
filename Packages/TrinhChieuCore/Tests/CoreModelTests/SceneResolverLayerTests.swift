@@ -265,7 +265,7 @@ struct SceneResolverLayerTests {
 
     // MARK: - Nguồn vào nhiều vùng
 
-    @Test("Hai vùng cùng Nguồn Zoom cạnh nhau, bo góc: hai lớp riêng, mã vùng khác nhau")
+    @Test("Hai vùng cùng Nguồn Zoom cạnh nhau, bo góc: hai lớp riêng, mã vùng khác nhau, đưa lên trên chữ")
     func twoInputsSideBySide() throws {
         var left = Self.region(2, .input(.zoomWindow), UnitRect(x: 0.03, y: 0.1, width: 0.45, height: 0.6))
         var right = Self.region(3, .input(.zoomWindow), UnitRect(x: 0.52, y: 0.1, width: 0.45, height: 0.6))
@@ -273,7 +273,9 @@ struct SceneResolverLayerTests {
         right.filters.cornerRadius = 0.05
         let look = Self.look([Self.region(1, .background), left, right, Self.region(4, .slide)])
         let scene = Self.harness(look, pinZoom: true).program
-        #expect(scene.layers.map(\.key) == [1, 2, 3, 4].map(fixedID))
+        // Vùng nguồn đặt dưới vùng chữ vẫn ra trên chữ (T1.25), giữ thứ tự giữa hai vùng.
+        #expect(scene.layers.map(\.key) == [1, 4, 2, 3].map(fixedID))
+        #expect(scene.layers.map(\.kind) == [.background, .slide, .zoom, .zoom])
         let first = try #require(Self.layer(2, in: scene))
         let second = try #require(Self.layer(3, in: scene))
         #expect(first.contentID != second.contentID)
@@ -294,14 +296,14 @@ struct SceneResolverLayerTests {
         #expect(scene.layers.map(\.key) == [fixedID(1)])
     }
 
-    @Test("Nguồn phủ kín, đặc, nằm trên nền: không vẽ nền trang bên dưới")
+    @Test("Nguồn phủ kín, đặc, nằm trên nền: không vẽ nền trang bên dưới; Zoom trên chữ, dưới mảng màu của bố cục")
     func fullInputSkipsBackground() {
         let look = Self.look([
             Self.region(1, .background), Self.region(2, .input(.zoomWindow)), Self.region(3, .slide),
             Self.region(4, .color(.black), UnitRect(x: 0, y: 0.8, width: 1, height: 0.2)),
         ])
         let scene = Self.harness(look, pinZoom: true).program
-        #expect(scene.layers.map(\.key) == [2, 3, 4].map(fixedID))
+        #expect(scene.layers.map(\.key) == [3, 2, 4].map(fixedID))
     }
 
     @Test("Bố cục không có vùng cho nguồn: nguồn ghim không bị nền trang che, kể cả sau khi tắt trang chiếu")
@@ -314,8 +316,9 @@ struct SceneResolverLayerTests {
         let isInput: (RenderLayer) -> Bool = { layer in
             layer.items.contains { if case .input = $0 { return true } else { return false } }
         }
-        // Phủ kín khung vẽ: không vẽ nền trang (trước đây nền trang nằm trên nguồn).
-        #expect(harness.program.layers.first.map(isInput) == true)
+        // Phủ kín khung vẽ: không vẽ nền trang; nguồn ngay trên chữ, dưới mảng màu của bố cục (T1.25).
+        #expect(harness.program.layers.map(\.kind) == [.slide, .zoom, .overlay])
+        #expect(harness.program.layers.dropFirst().first.map(isInput) == true)
         #expect(!harness.program.layers.contains { $0.key == fixedID(1) })
         harness.controller.send(.clearLayer(.slide))
         let cleared = harness.program
