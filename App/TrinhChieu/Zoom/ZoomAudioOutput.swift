@@ -167,11 +167,9 @@ final class ZoomAudioOutput: @unchecked Sendable {
         let device = target.flatMap(Self.deviceID(forUID:)) ?? AudioDevices.defaultOutputID()
         let count = device.map(AudioDevices.outputChannelCount) ?? 2
         guard count > 2 else { return }
-        let first = firstChannel + 1 < count ? firstChannel : 0
-        var map = [NSNumber](repeating: -1, count: count)
-        map[first] = 0
-        map[first + 1] = 1
-        engine.outputNode.auAudioUnit.channelMap = map
+        let pair = ChannelPair(first: firstChannel)
+        let first = pair.resolved(channelCount: count).first
+        engine.outputNode.auAudioUnit.channelMap = pair.channelMap(channelCount: count).map { NSNumber(value: $0) }
         logger.info(
             "Tiếng Zoom: kênh \(first + 1, privacy: .public)–\(first + 2, privacy: .public) / \(count, privacy: .public)"
         )
