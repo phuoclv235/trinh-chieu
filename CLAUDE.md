@@ -11,6 +11,7 @@
 - **Độ bền khi trình chiếu (Phuoc dặn 2026-12-01: "chạy mượt, chống treo, crash"; "play một file video bị lỗi thì app cũng ko bị treo, lỗi theo"):** mọi PR phải theo `plans/do-ben/README.md` mục 5. Tóm tắt: lỗi của một tệp, nguồn hay dịch vụ chỉ làm hỏng lớp của nó, đầu ra giữ khung cuối, cảnh báo nhẹ ở màn điều khiển; mở, giải mã, tải chạy ở nền có thời hạn; không chặn luồng chính hay vòng dựng hình; không `try!`, `fatalError`, ép mở trong mã chạy khi trình chiếu; có test với tệp hỏng, thiếu, định dạng lạ. Thiết bị ngoại vi rớt ("rớt thiết bị ngoại vi thì gắn vào chạy tiếp liền"): cắm lại là tự nhận, gắn đúng vai cũ theo định danh thiết bị và chạy tiếp, không khởi động lại; phần còn lại không bị ảnh hưởng.
 - **Xem trước = LED (Phuoc hỏi 2026-12-02: "Sao không đồng bộ khung xem trước LED với LED luôn?"):** bản xem trước của một đầu ra phải hiện y như đầu ra đó. Mọi lớp vẽ lên đầu ra, kể cả lớp phủ Core Animation ngoài vòng Metal (như phụ đề hiệu ứng), phải vẽ cả lên bản xem trước (`RenderEngine.overlayHosts(for:)` trả cả lớp xem trước), và vẫn hiện khi chưa cắm màn đầu ra.
 - **Repo công khai (Phuoc dặn 2026-12-08):** không đưa khoá API, mật khẩu, chứng chỉ, mã nhóm Apple thật, tệp cấu hình hay bản ghi thật, thông tin người thật của Hội Thánh vào repo, test, ảnh chụp hay nội dung PR. Quy tắc đầy đủ: `docs/bao-mat-repo-cong-khai.md` mục 2.
+- **Nhật ký lỗi CI (Phuoc dặn 2026-12-16: "lưu lại log các lỗi CI và cách xử lý qua các lần để lần sau không bị lỗi CI lặp lại"; "các lỗi CI khác trong tương lai cũng được cập nhật vào"):** trước khi đẩy, chạy `scripts/check.sh --quick` (container đám mây có Swift từ 16/12) và soát `docs/nhat-ky-loi-ci.md` mục 3 cho phần Linux không kiểm được. CI đỏ thì chạy `scripts/tra-loi-ci.sh <số PR>` và sửa theo mục CI-xx khớp. Lỗi chưa có trong nhật ký (trừ test hỏng đúng phần PR vừa sửa) thì thêm mục mới trong cùng PR sửa lỗi; mô tả PR ghi dòng "Lỗi CI đã gặp".
 - Chỉ code khi task đã được duyệt. Kế hoạch tổng và đặc tả task nằm ở `plans/`. Không tự suy luận lại kiến trúc: nếu đặc tả thiếu hoặc mâu thuẫn, dừng và hỏi coordinator.
 - Không thêm thư viện ngoài danh sách đã duyệt ở `docs/kien-truc.md` mục "Thư viện ngoài".
 - Thuật ngữ theo `docs/thuat-ngu.md`. Một khái niệm một tên, trong code (tên kiểu tiếng Anh theo cột "Tên trong code") và trên giao diện.
@@ -34,7 +35,7 @@ Tối đa 2 chuỗi code song song (xem `plans/giai-doan-0-1/README.md`).
 
 ## 4. Môi trường build
 
-- Container đám mây là Linux: **không build được ứng dụng macOS**. Gói `Packages/TrinhChieuCore` là Swift thuần, build và test được trên Linux.
+- Container đám mây là Linux: **không build được ứng dụng macOS**. Gói `Packages/TrinhChieuCore` là Swift thuần, build và test được trên Linux; kịch bản khởi tạo môi trường cài sẵn Swift 6.1.3 (Phuoc chọn 2026-12-16), nên chạy `scripts/check.sh --quick` trước khi đẩy.
 - Build, chạy và kiểm hình thật trên Mac của Phuoc qua Remote Control (thư mục dự án trên máy Phuoc: `/Volumes/DATA/Projects/Claude/TrinhChieu`), hoặc CI macOS khi PR chuyển Ready.
 - Mỗi PR đụng phần macOS phải kèm **danh sách thử tay** ngắn (5 đến 10 bước) để Phuoc kiểm trên máy thật.
 
