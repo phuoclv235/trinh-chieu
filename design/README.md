@@ -392,7 +392,7 @@ Theo `plans/giai-doan-3/README.md` mục 4 và đặc tả TV.1 mục 4, TV.2 m�
 4. Biểu tượng mới trong `ui.js`: `rec`, `drive`, `flip`. Không thêm cỡ chữ, bo góc mới.
 5. Tên, số trong mẫu là ví dụ (Sony FX30, Elgato Cam Link 4K, ổ Samsung T7, dung lượng ước theo TG.1: H.264 khoảng 5,5 GB mỗi giờ, HEVC khoảng 3,7 GB).
 
-## TL.4m Đèn bản gọn (mẫu chờ Phuoc duyệt)
+## TL.4m Đèn bản gọn (Phuoc duyệt 2026-12-17)
 
 Theo `plans/den/README.md` mục 0 và `plans/den/TL.3-loi-canh-den-theo-nhom.md`. Một tệp `lighting.html`, ba màn chọn bằng `?view=`:
 
