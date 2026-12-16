@@ -165,6 +165,18 @@ const SHOTS = [
   { file: "service-flow", name: "dong-chay-mau", state: "templates", sizes: [MAC[2]] },
   { file: "service-flow", name: "dong-chay-hanh-dong", state: "actions", sizes: [MAC[2]] },
   { file: "service-flow", name: "dong-chay-dong-ho", state: "timers", sizes: [MAC[2]] },
+  // TD.9 Hành động theo mục (Phuoc chọn B 2026-12-15)
+  { file: "service-flow", name: "hanh-dong-muc", state: "item-actions", full: true },
+  // T1.25 Lớp đang lên màn, Bảng bấm nhanh, Thư viện, nút Live (Phuoc 2026-12-15)
+  { file: "live-glance", name: "glance-a", state: "a" },
+  { file: "live-glance", name: "glance-a-live-tat", state: "a-off", sizes: [MAC[2]] },
+  { file: "live-glance", name: "glance-a-tam-dung", state: "a-paused", sizes: [MAC[2]] },
+  { file: "live-glance", name: "glance-b", state: "b", sizes: [MAC[2]] },
+  { file: "live-glance", name: "glance-khong-mau", state: "mono", sizes: [MAC[2]] },
+  { file: "live-glance", name: "glance-media-lon", state: "media-lon", sizes: [MAC[2]] },
+  { file: "live-glance", name: "glance-chi-chu", state: "chu", sizes: [MAC[0], MAC[2]] },
+  { file: "live-glance", name: "glance-20-danh-sach", state: "pl-20", sizes: [MAC[2]] },
+  { file: "live-glance", name: "glance-tim", state: "search", sizes: [MAC[0], MAC[2]] },
 ];
 const only = process.argv.slice(2);
 (async () => {
@@ -191,7 +203,7 @@ const only = process.argv.slice(2);
       });
       if (r.overflow) problems.push(`${tag}: tràn ngang`);
       if (r.clipped.length) problems.push(`${tag}: chữ bị cắt không chú giải: ${r.clipped.slice(0, 4).join(" | ")}${r.clipped.length > 4 ? ` (+${r.clipped.length - 4})` : ""}`);
-      await page.screenshot({ path: `${dir}/screenshots/${name}-${w}${(shot.sizes || MAC).every((s) => MAC.includes(s)) ? "-toi" : ""}.png` });
+      await page.screenshot({ fullPage: !!shot.full, path: `${dir}/screenshots/${name}-${w}${(shot.sizes || MAC).every((s) => MAC.includes(s)) ? "-toi" : ""}.png` });
       await page.close();
     }
   }

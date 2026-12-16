@@ -29,5 +29,6 @@ Không.
 | `MediaProbe.swift` | `MediaProbeResult`, `MediaProbe`: Đọc thông tin media và tạo ảnh thu nhỏ. |
 | `MediaSlides.swift` | `ImageImportMode`, `MediaSlides`: Dựng bộ trình chiếu từ các media đã nhập (trang PDF, ảnh). |
 | `PDFImporter.swift` | `PDFImportError`, `PDFImportResult`, `PDFImporter`: Nhập PDF: mỗi trang dựng thành ảnh PNG vừa khung vẽ (giữ tỉ lệ, nền trắng), nhập ảnh vào thư viện, tạo một bộ trình chiếu mỗi trang một trang chiếu. |
+| `PPTXConverter.swift` | `PPTXConvertError`, `PPTXConverter`, `ProcessHandle`, `ResumeOnce`: Chuyển PPTX thành PDF nhờ app có trên máy (TN.1 mục 4, chế độ "Giữ nguyên hình"). |
 
 <!-- /ban-do:tep -->

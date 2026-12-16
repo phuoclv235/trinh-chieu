@@ -55,6 +55,8 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Editing/DraftPolicy.swift` | `LiveEditMode`, `DraftRoute`, `DraftPolicy`, `ShowState` (mở rộng): Quy tắc chung cho trình soạn bài và trình soạn Cảnh đầu ra: khi nào thay đổi vào bản nháp. |
 | `Editing/EditGuard.swift` | `GuardedEdit`, `EditVerdict`, `ShowState` (mở rộng), `LockReminder`: Một thao tác sửa mà Khoá khi đang nhóm có thể chặn (TD.2). |
 | `Editing/EditorSessions.swift` | `EditorSessions`: Quy tắc "một bộ trình chiếu chỉ có một phiên soạn" (T1.14): chế độ Soạn thảo của cửa sổ chính và các Cửa sổ Soạn thảo. |
+| `Editing/ImageSlides.swift` | `ImageSlideSource`, `Slide` (mở rộng), `Presentation` (mở rộng): Một ảnh sẽ thành một trang chiếu (TN.1): media đã nhập và tên trang. |
+| `Editing/ItemActionsEditing.swift` | `ItemActionsEditing`: Sửa hành động của mục chương trình (TD.9 PR 2, mẫu `design/service-flow.html?state=item-actions`). |
 | `Editing/LookEditing.swift` | `LookAlignment`, `LookIssue`, `LookEditing`, `UnitRect` (mở rộng), `OutputLook` (mở rộng): Phép tính của trình soạn Cảnh đầu ra (đặc tả TB.2a): hút, đổi cỡ, kiểm tra bố cục. |
 | `Editing/OnAir.swift` | `ShowState` (mở rộng) |
 | `Editing/PreServiceLoop.swift` | `PreServiceLoop`: Vòng trước giờ nhóm (TD.6): dựng một bộ trình chiếu thường từ danh sách ảnh, video. |
@@ -88,6 +90,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/Captions.swift` | `CaptionFrameSnapshot`, `CaptionStyle`, `CaptionState`: Khung phụ đề mà dịch vụ phiên dịch đẩy vào lõi (TP.1): mã ngôn ngữ ("vi", "en") tới các dòng chữ, dòng cũ trước. |
 | `Show/DynamicText.swift` | `DynamicText`, `DynamicContext`: Giá trị sống đặt vào ô chữ (TD.5): thẻ dạng `{{clock}}` nằm ngay trong chuỗi chữ. |
 | `Show/GroupLabel+DisplayName.swift` | `GroupLabel` (mở rộng) |
+| `Show/ItemRestore.swift` | `ItemRestoreKey`, `ItemRestoreValue`, `ItemRestore`, `ShowState` (mở rộng), `SlideAction` (mở rộng): Bản ghi trả lại khi rời mục (TD.9): những gì lúc vào mục đã đổi, giá trị trước và giá trị mục đặt. |
 | `Show/LiveReferences.swift` | `LiveReferences`: Các mã mà nội dung đang chiếu dựa vào: bộ trình chiếu (nguồn trực tiếp, mục chương trình trỏ tới, mọi trang của chuỗi), và mã khác (trang đang chiếu, chương trình, mục, mẫu, media). |
 | `Show/MeetingLoad.swift` | `MeetingLoad`: Cờ "đang dưới tải họp" (TR.7, biện pháp B6): phần mềm họp đang chạy **và** hình của Hệ thống đang được đưa sang nó (Cửa sổ phát đang mở hoặc camera ảo đang có ứng dụng dùng). |
 | `Show/OutputTarget.swift` | `OutputTarget`: Đầu ra đích: nơi một cảnh được đưa tới. |

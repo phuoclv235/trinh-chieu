@@ -28,6 +28,7 @@ Vai nào lên màn nào theo UUID màn, gắn gỡ khi cắm rút, Cảnh đầu
 | --- | --- |
 | `BroadcastStatus.swift` | `BroadcastStatus`: Tình trạng cửa sổ phát trên thanh công cụ (đèn "Phát", TZ.1). |
 | `LookEffectsPanel.swift` | `LookEffectsPanel`, `LookFilters` (mở rộng): Mục "Hiệu ứng" trong bảng thuộc tính của trình soạn cảnh: bo góc, viền, đổ bóng mềm và bốn kiểu đặt sẵn. |
+| `MainOutputLive.swift` | `AppEnvironment` (mở rộng), `LiveOffReminder`: Thanh nhắc khi mở app mà nút LIVE đang tắt (T1.25): lần trước bạn đã gỡ màn LED, Hệ thống giữ nguyên lựa chọn. |
 | `OutputLookCommands.swift` | `OutputLookCommands`: Mục menu "Cửa sổ > Cảnh đầu ra…" (⌥⌘L): mở trình soạn cảnh kéo thả của màn LED. |
 | `OutputLookEditorWindow.swift` | `OutputLookEditorWindow`, `LookCanvas`, `HatchPattern`, `LookNameField`, `LookPixelField`: Cửa sổ "Cảnh đầu ra" (TB.2 bản tối giản cho sự kiện 2026-12-03, theo mẫu `design/looks.html`): cột trái là danh sách cảnh (tạo mới, nhân bản, đổi tên, xoá), giữa là khung vẽ thu nhỏ của đầu ra chính đ |
 | `OutputLooks.swift` | `AppEnvironment` (mở rộng), `OutputTarget` (mở rộng): Cảnh đầu ra của từng đầu ra (TB.1): chọn bố cục, khung vẽ, lưu vào ``AppSettings`` và nạp lại khi mở ứng dụng. |

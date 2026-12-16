@@ -11,13 +11,14 @@ struct LiveWorkspace: View {
     /// Mở chế độ Soạn thảo với một bộ trình chiếu.
     let onEdit: (UUID) -> Void
     @Environment(AppEnvironment.self) private var environment
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("live.mediaPanel") private var showsMediaPanel = true
     /// Bảng Sân khấu Zoom ở vùng giữa (TZ.12, `⌥S`).
     @AppStorage("live.stageBoard") private var showsStageBoard = false
     @AppStorage("live.paneSizes") private var paneSizesRaw = ""
-    /// Phần cột trái đang được dùng (cao 68%): `plan` hoặc `library`. Mặc định Chương trình (Phuoc 2026-12-03).
-    @AppStorage("live.leftFocus") private var leftFocusRaw = LeftFocus.plan.rawValue
+    /// Phần của khung Chương trình trong chiều cao cột trái (T1.25 mục 0 điểm 11): mặc định 60%, kéo vạch chia để đổi.
+    @AppStorage("live.planSplit") private var planSplit = LivePaneSizes.planSplitDefault
+    /// Tỉ lệ đang kéo, chưa lưu.
+    @State private var livePlanSplit: CGFloat?
     /// Giá trị lúc bắt đầu kéo một vạch.
     @State private var dragBase: CGFloat = 0
     @State private var liveSizes: PaneSizes?
@@ -25,15 +26,10 @@ struct LiveWorkspace: View {
     /// Tăng mỗi lần phần Chương trình đổi chiều cao, để danh sách cuộn mục đang chiếu vào giữa.
     @State private var planScrollToken = 0
 
-    enum LeftFocus: String {
-        case plan
-        case library
-    }
-
     var body: some View {
         GeometryReader { window in
             let bucket = LivePaneSizes.bucket(windowWidth: window.size.width)
-            let sizes = liveSizes ?? storedSizes[bucket] ?? PaneSizes()
+            let sizes = liveSizes ?? storedSizes[bucket] ?? PaneSizes(bucket: bucket)
             let isWide = window.size.width >= LivePaneSizes.bandWideWidth
             let bandHeight = Self.bandHeight(sizes: sizes, window: window.size, expanded: isLEDExpanded)
             VStack(spacing: 0) {
@@ -67,7 +63,7 @@ struct LiveWorkspace: View {
                             }
                         },
                         onBegin: { dragBase = sizes.left }, onEnd: { commit(bucket) },
-                        onReset: { reset(bucket) { $0.left = LivePaneSizes.railLeftDefault } },
+                        onReset: { reset(bucket) { $0.left = LivePaneSizes.railLeftDefault(bucket: bucket) } },
                         measure: String(format: String(localized: "Plan %lld pt"), Int(sizes.left)),
                         accessibilityLabel: "Service plan column width")
                     center(sizes: sizes, bucket: bucket)
@@ -79,6 +75,10 @@ struct LiveWorkspace: View {
             LiveKeyMonitor { key in
                 if key == .toggleMediaPanel {
                     showsMediaPanel.toggle()
+                    return true
+                }
+                if key == .focusLibrarySearch {
+                    NotificationCenter.default.post(name: .focusLibrarySearch, object: nil)
                     return true
                 }
                 if let handled = handleStageKey(key) {
@@ -100,25 +100,41 @@ struct LiveWorkspace: View {
 
     // MARK: - Cột và khung
 
-    /// Cột trái: phần đang được dùng (bấm chuột hoặc tiêu điểm bàn phím vào nó) chiếm 68% chiều cao, phần kia 32%.
+    /// Cột trái: khung Chương trình to ở trên (mặc định 60% chiều cao), Thư viện thu lại bên dưới; vạch chia kéo được,
+    /// Hệ thống nhớ tỉ lệ (`live.planSplit`, T1.25 mục 0 điểm 11). Thay cách "bấm phần nào phần đó cao lên" của T1.20.
     private var leftRail: some View {
         GeometryReader { proxy in
-            let focus = LeftFocus(rawValue: leftFocusRaw) ?? .plan
-            let usable = max(0, proxy.size.height - 1)
-            let planHeight = (usable * (focus == .plan ? 0.68 : 0.32)).rounded()
+            let usable = max(0, proxy.size.height - 9)
+            let fraction = livePlanSplit ?? LivePaneSizes.clampPlanSplit(planSplit)
+            let planHeight = (usable * fraction).rounded()
             VStack(spacing: 0) {
                 ServicePlanPanel(scrollToken: planScrollToken)
                     .frame(height: planHeight)
                     .background(Palette.bgWindow)
-                    .background(FocusReporter { setLeftFocus(.plan) })
-                Hairline()
+                PaneDivider(
+                    horizontal: true,
+                    onDrag: { delta in
+                        guard usable > 0 else { return }
+                        livePlanSplit = LivePaneSizes.clampPlanSplit(dragBase / usable + delta / usable)
+                    },
+                    onBegin: { dragBase = planHeight },
+                    onEnd: {
+                        if let livePlanSplit { planSplit = livePlanSplit }
+                        livePlanSplit = nil
+                        planScrollToken &+= 1
+                    },
+                    onReset: {
+                        planSplit = LivePaneSizes.planSplitDefault
+                        planScrollToken &+= 1
+                    },
+                    measure: String(format: "Chương trình %lld%%", Int((fraction * 100).rounded())),
+                    accessibilityLabel: "Chiều cao khung Chương trình")
                 CompactLibrary(hidesMedia: showsMediaPanel) { row in
                     if let item = environment.planItem(for: row) {
                         environment.appendToPlan(item)
                     }
                 }
                 .frame(maxHeight: .infinity)
-                .background(FocusReporter { setLeftFocus(.library) })
             }
         }
     }
@@ -130,18 +146,6 @@ struct LiveWorkspace: View {
             sizes.band ?? LivePaneSizes.bandDefault(windowWidth: window.width), to: LivePaneSizes.bandRange)
         guard expanded else { return normal }
         return max(normal, (window.height * 0.6).rounded())
-    }
-
-    private func setLeftFocus(_ focus: LeftFocus) {
-        guard leftFocusRaw != focus.rawValue else { return }
-        withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.18)) {
-            leftFocusRaw = focus.rawValue
-        }
-        // Sau khi đổi chiều cao: đưa mục đang chiếu vào giữa vùng nhìn.
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(200))
-            planScrollToken &+= 1
-        }
     }
 
     /// Phím của Bảng Sân khấu: `⌥S` luôn chạy; các phím khác chỉ khi Bảng đang mở (đóng thì phím đi tiếp như cũ).
@@ -216,9 +220,14 @@ struct LiveWorkspace: View {
     /// Vị trí ba vạch của một nhóm cỡ cửa sổ. `band` là chiều cao dải màn hình, `nil` theo mặc định của cỡ cửa sổ.
     /// Tệp cài đặt cũ có `right` (bề rộng cột phải đã bỏ ở T1.20): khoá thừa được bỏ qua, không lỗi.
     struct PaneSizes: Codable, Equatable {
-        var left = LivePaneSizes.railLeftDefault
+        var left = LivePaneSizes.railLeftDefault(bucket: "l")
         var split = LivePaneSizes.splitDefault
         var band: CGFloat?
+
+        /// Mặc định theo cỡ cửa sổ: cột trái 348 ở 1920, 312 ở 1512, 280 ở 1280.
+        init(bucket: String) {
+            left = LivePaneSizes.railLeftDefault(bucket: bucket)
+        }
     }
 
     private var storedSizes: [String: PaneSizes] {
@@ -229,7 +238,7 @@ struct LiveWorkspace: View {
     }
 
     private func update(_ bucket: String, _ change: (inout PaneSizes) -> Void) {
-        var sizes = liveSizes ?? storedSizes[bucket] ?? PaneSizes()
+        var sizes = liveSizes ?? storedSizes[bucket] ?? PaneSizes(bucket: bucket)
         change(&sizes)
         liveSizes = sizes
     }
@@ -247,68 +256,5 @@ struct LiveWorkspace: View {
     private func reset(_ bucket: String, _ change: (inout PaneSizes) -> Void) {
         update(bucket, change)
         commit(bucket)
-    }
-}
-
-/// Báo khi người dùng bấm chuột vào vùng này hoặc khi tiêu điểm bàn phím vào một ô trong vùng (T1.20 mục 3.3: cột trái
-/// bấm phần nào phần đó cao lên). Nghe sự kiện của cửa sổ nhưng không giữ lại: sự kiện vẫn đi tiếp như bình thường.
-private struct FocusReporter: NSViewRepresentable {
-    let onFocus: () -> Void
-
-    func makeNSView(context: Context) -> ReporterView {
-        ReporterView()
-    }
-
-    func updateNSView(_ view: ReporterView, context: Context) {
-        view.onFocus = onFocus
-    }
-
-    static func dismantleNSView(_ view: ReporterView, coordinator: ()) {
-        view.stopMonitoring()
-    }
-
-    final class ReporterView: NSView {
-        var onFocus: (() -> Void)?
-        private var monitor: Any?
-
-        override func hitTest(_ point: NSPoint) -> NSView? {
-            nil
-        }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            stopMonitoring()
-            guard window != nil else { return }
-            monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) {
-                [weak self] event in
-                let isKey = event.type == .keyDown
-                let location = event.locationInWindow
-                let windowNumber = event.windowNumber
-                MainActor.assumeIsolated {
-                    self?.inspect(isKey: isKey, location: location, windowNumber: windowNumber)
-                }
-                return event
-            }
-        }
-
-        func stopMonitoring() {
-            if let monitor {
-                NSEvent.removeMonitor(monitor)
-            }
-            monitor = nil
-        }
-
-        private func inspect(isKey: Bool, location: NSPoint, windowNumber: Int) {
-            guard let window, window.windowNumber == windowNumber else { return }
-            let area = convert(bounds, to: nil)
-            if !isKey {
-                if area.contains(location) { onFocus?() }
-                return
-            }
-            // Tiêu điểm bàn phím (ô tìm, danh sách) nằm trong vùng này: tính theo tâm của ô đang nhận phím.
-            guard let responder = window.firstResponder as? NSView, responder.window === window else { return }
-            let frame = responder.convert(responder.bounds, to: nil)
-            if area.contains(CGPoint(x: frame.midX, y: frame.midY)) { onFocus?() }
-        }
     }
 }

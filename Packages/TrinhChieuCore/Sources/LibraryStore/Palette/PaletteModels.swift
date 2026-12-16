@@ -66,6 +66,9 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case runQuickItem
     /// "Chạy Thao tác nhanh: <tên>" (TD.4 PR 2b): mỗi Thao tác nhanh một dòng mang đích ``PaletteTarget/macro(id:)``.
     case runMacro
+    /// Nút LIVE (T1.25, `⌘B`): gắn lại hoặc gỡ màn LED của Đầu ra chính. Hai dòng riêng để gõ được đúng việc.
+    case attachMainOutput
+    case detachMainOutput
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]

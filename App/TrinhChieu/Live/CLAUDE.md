@@ -31,6 +31,8 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | `CaptureSourceViews.swift` | `InputSourcesSection`, `NoteRow`, `CaptureSourceCard`, `Badge`, `AddSourceCard`, `CaptureSourceSheet`: Bộ lọc "Nguồn vào" của khung Media (TZ.4 PR 2b, mẫu `design/input-sources.html`): thẻ Nguồn Zoom, thẻ từng Nguồn bắt hình, ô Thêm nguồn |
 | `ClearFade.swift` | `AppEnvironment` (mở rộng): Mờ dần khi xoá lớp (TD.3 PR 2): phím xoá từng lớp và nút xoá ở dải lớp mờ dần theo Cài đặt |
 | `CompactLibrary.swift` | `LibraryTab`, `LibraryRow`, `CompactLibrary`, `LibraryRows`, `LibraryRowView`, `LibraryTabs`, ...: Thư viện thu gọn ở cột trái dưới (mẫu `design/live.html`, `.lib-body`): tab, ô tìm không dấu, danh sách. |
+| `ItemActionCommands.swift` | `ItemActionsRequest`, `AppEnvironment` (mở rộng), `ItemActionText`: Yêu cầu mở bảng "Hành động của mục" (TD.9 PR 2). |
+| `ItemActionsSheet.swift` | `ItemActionsSheet`: Bảng "Hành động của mục" (TD.9 PR 2, mẫu `design/service-flow.html?state=item-actions`, Phuoc duyệt như mẫu 2026-12-15): phần "Khi vào mục" có sẵn dòng Cảnh ba đầu ra, Nền, Nhạc (Tự phát, Lặp) rồi các |
 | `LayerBar.swift` | `LayerBar`, `LayerItem`, `LayerBarSummary`, `LayerRow`, `ProgressStripe`, `MediaDropModifier`, ...: Ô "Lớp đang lên màn" của dải màn hình (T1.20, thay dải lớp nằm ngang và khối Luồng tín hiệu) |
 | `LiveClock.swift` | `LiveClockBlock`, `ClockRow`, `LiveClock`: Định dạng giờ cho khối đồng hồ. |
 | `LiveCommands.swift` | `AppEnvironment` (mở rộng): Thao tác của chế độ Trực tiếp. |

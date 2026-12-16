@@ -173,7 +173,7 @@ if [[ "$mode" == "--full" ]]; then
   # (kIOGPUCommandBufferCallbackErrorOutOfMemory) hoặc sập tiến trình. CI đặt TRINHCHIEU_SERIAL_GPU=1 để chạy tuần tự.
   media_flags=()
   if [[ "${TRINHCHIEU_SERIAL_GPU:-0}" == "1" ]]; then media_flags=(--no-parallel); fi
-  step "Test TrinhChieuMedia" swift test --package-path Packages/TrinhChieuMedia "${media_flags[@]}"
+  step "Test TrinhChieuMedia" swift test --package-path Packages/TrinhChieuMedia ${media_flags[@]+"${media_flags[@]}"}
   step "XcodeGen" xcodegen generate --spec App/project.yml --project App
   step "Build và test App" xcodebuild \
     -project App/TrinhChieu.xcodeproj \

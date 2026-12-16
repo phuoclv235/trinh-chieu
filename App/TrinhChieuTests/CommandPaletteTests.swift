@@ -18,7 +18,7 @@ struct CommandPaletteTests {
         PaletteHost(setMode: { _ in }, openSettings: {})
     }
 
-    @Test("Đủ 11 lệnh của đặc tả, mỗi lệnh một lần, có tên tìm được bằng tiếng Anh")
+    @Test("Đủ lệnh của đặc tả, mỗi lệnh một lần, có tên tìm được bằng tiếng Anh")
     func commandsAreComplete() {
         let commands = AppEnvironment.paletteCommands()
         // "Đổi cảnh đầu ra" là một dòng cho mỗi cảnh, thêm lúc xếp hạng (TB.1), không nằm trong danh sách cố định.

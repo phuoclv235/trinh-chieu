@@ -28,6 +28,7 @@ Không có test riêng.
 | --- | --- |
 | `Components.swift` | `ControlButtonStyle`, `ControlButtonBody`, `IconButton`, `KeyCap`, `SectionHeader`, `where` (mở rộng), ...: Nút khối của `design/ui.css` (`.btn`): viền 1 px `--line-strong`, bo 6 px, nền `--bg-raised`. |
 | `Lamp.swift` | `Lamp`, `LampRepresentable`, `LampView`: Đèn trạng thái 7 px. |
+| `LayerTag.swift` | `LayerTagKind`, `LayerTag`: Biểu tượng riêng của từng lớp, mang màu lớp (mẫu `design/live-glance.html`, nhãn `.ly`). |
 | `Palette.swift` | `Palette`, `Metrics`, `Typography`, `Motion`: Màu của hướng "Bàn trộn", chép đúng từ `design/tokens.css` (nguồn sự thật, xem `docs/ui-rules.md`). |
 
 <!-- /ban-do:tep -->

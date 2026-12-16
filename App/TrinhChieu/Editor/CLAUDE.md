@@ -41,6 +41,7 @@ Không.
 | `PresentationInspector.swift` | `PresentationInspector`, `InspectorTabs`, `PresentationFields`, `ListField`: Cột phải của trình soạn: bốn thẻ thuộc tính (mẫu `design/editor.html`, `.insp`) |
 | `SectionList.swift` | `SectionList`, `DragPayload`, `GroupSection`, `SlideRow`, `SlideActions`, `SlideMenu`, ...: Cột trái của trình soạn (mẫu `design/editor.html`, "Đoạn và trang"): đoạn dạng nhóm có nhãn và màu, trang là thẻ nhỏ. |
 | `SlideActionsInspector.swift` | `SlideActionsSection`, `SlideActionAddMenu`: Mục "Hành động" của trang trong trình soạn (TD.4 PR 2, mẫu `design/service-flow.html`, "Soạn thảo: mục Hành động của trang"): danh sách hành động đọc bằng lời, nút xếp lên xuống và xoá, dòng "Tự sang |
+| `SlideImport.swift` | `DropItem`, `AppEnvironment` (mở rộng), `PPTXImportMode`: Một thứ thả vào danh sách trang hoặc Chương trình: mã kéo trong app (chữ) hoặc tệp từ Finder (TN.1). |
 | `SongEditorWindow.swift` | `SongEditorWindow`: Cửa sổ Soạn thảo riêng (Phuoc 2026-12-03): "Sửa bài hát…" ở màn Trực tiếp mở bài trong cửa sổ này, cửa sổ chính vẫn ở màn Trực tiếp. |
 | `TextTemplatesSection.swift` | `TextTemplatesSection`, `TextTemplateMenu`, `AppEnvironment` (mở rộng): Mục "Mẫu chữ" của thẻ Chữ: lưu kiểu chữ đang thấy thành mẫu có tên, áp mẫu cho ô đang chọn hoặc cho mọi ô cùng vị trong bài (cùng ô mẫu: lời chính, tiêu đề…), xoá mẫu. |
 
