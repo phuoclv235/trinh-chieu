@@ -22,18 +22,22 @@ struct BuiltInProfilesTests {
     func stableIDs() {
         let profileIDs = BuiltInProfiles.all.map(\.id.uuidString)
         let modeIDs = BuiltInProfiles.all.flatMap { $0.modes.map(\.id.uuidString) }
-        #expect(Set(profileIDs + modeIDs).count == profileIDs.count + modeIDs.count)
+        let allIDs: [String] = profileIDs + modeIDs
+        let distinct: Int = Set(allIDs).count
+        #expect(distinct == allIDs.count)
         #expect(BuiltInProfiles.byID.count == BuiltInProfiles.all.count)
         // Ảnh chụp: đổi mã là làm hỏng giàn đèn đã lưu của người dùng. Chỉ được THÊM vào cuối danh sách.
-        #expect(
-            profileIDs == (1...11).map { String(format: "6C1A0000-0000-4000-8000-%012X", $0) })
-        let expectedModes: [(Int, Int)] =
-            [(1, 1), (2, 2)] + (3...7).map { ($0, 3) } + [(8, 1), (9, 1), (10, 1), (11, 1)]
-        #expect(
-            modeIDs
-                == expectedModes.flatMap { profile, count in
-                    (1...count).map { String(format: "6C1A0000-0000-4000-8001-%08X%04X", profile, $0) }
-                })
+        let expectedProfiles: [String] = (1...11).map { String(format: "6C1A0000-0000-4000-8000-%012X", $0) }
+        #expect(profileIDs == expectedProfiles)
+        let middle: [(Int, Int)] = (3...7).map { ($0, 3) }
+        let expectedModes: [(Int, Int)] = [(1, 1), (2, 2)] + middle + [(8, 1), (9, 1), (10, 1), (11, 1)]
+        var expectedModeIDs: [String] = []
+        for (profile, count) in expectedModes {
+            for mode in 1...count {
+                expectedModeIDs.append(String(format: "6C1A0000-0000-4000-8001-%08X%04X", profile, mode))
+            }
+        }
+        #expect(modeIDs == expectedModeIDs)
         #expect(BuiltInProfiles.warmCoolWhite.uuidString == "6C1A0000-0000-4000-8000-000000000002")
     }
 

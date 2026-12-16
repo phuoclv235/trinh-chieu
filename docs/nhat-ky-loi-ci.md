@@ -111,7 +111,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-09. Trình biên dịch không suy được kiểu kịp
 
 - **Dấu hiệu:** `unable to type-check this expression in reasonable time|generic parameter '[A-Za-z]+' could not be inferred`
-- **Lần gặp:** 8 (27/11 đến 02/12; `ProbeReport.swift`, test phụ đề).
+- **Lần gặp:** 9 (27/11 đến 16/12; `ProbeReport.swift`, test phụ đề, `BuiltInProfilesTests.swift` PR 293: `Set(a + b).count == a.count + b.count` trong `#expect`, chỉ macOS chậm, Linux qua).
 - **Cách sửa:** tách biểu thức thành biến có ghi kiểu; literal số trộn `Double`/`Int` thì ghi rõ kiểu.
 
 ### CI-10. Swift 6 strict concurrency (chủ yếu App, chỉ thấy ở CI macOS)
