@@ -18,7 +18,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 
 | Bước lỗi | Số job | Mục |
 | --- | --- | --- |
-| Test TrinhChieuCore | 110 | CI-07 đến CI-16 |
+| Test TrinhChieuCore | 111 | CI-07 đến CI-16, CI-27 |
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
@@ -229,6 +229,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** thêm một `struct ...: View` vào tệp App vốn chỉ `import CoreModel` và `Foundation`; Linux không biên dịch App nên chỉ CI macOS thấy.
 - **Cách sửa:** thêm `import SwiftUI` (và `import AppKit` nếu dùng `NSEvent`, `NSWorkspace`) ở đầu tệp.
 - **Phòng:** thêm View hay dùng kiểu SwiftUI vào tệp App nào thì soát dòng `import` đầu tệp đó trước khi đẩy.
+
+### CI-27. Tiến trình test lõi trên macOS bị bẫy giữa chừng
+
+- **Dấu hiệu:** `error: Exited with unexpected signal code (5|11)`
+- **Lần gặp:** 1 (2026-12-16; PR 289, bước "Test TrinhChieuCore" của job `macos`; job `core` Ubuntu xanh, test mới của PR đều đạt trước lúc bẫy).
+- **Nguyên nhân:** chưa rõ. `swift test` chạy song song hàng trăm test; một test (không phải của PR) trúng bẫy Swift (signal 5) và kéo cả tiến trình chết, nhật ký không in tên test. Chạy lại một lần thì xanh.
+- **Cách sửa:** chạy lại job lỗi đúng một lần (`gh api -X POST repos/<chủ>/<kho>/actions/runs/<run>/rerun-failed-jobs`) và ghi bình luận trên PR. Gặp lần hai thì tìm test gây bẫy: liệt kê test có dòng `started` mà không có `passed` trước dòng lỗi, rồi chạy riêng từng suite trên Mac (`swift test --filter <Suite>`), sửa gốc và ghi vào mục này.
+- **Phòng:** không có bước kiểm trước; test mới tránh ép mở, chỉ số ngoài mảng, tràn số nguyên (đều là bẫy signal 5).
 
 ## 5. Mẫu thêm mục mới
 

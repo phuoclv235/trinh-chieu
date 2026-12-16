@@ -177,6 +177,7 @@ struct MacroManagerSheet: View {
             Text(verbatim: "Chạy")
         }
         QuickPinButton(target: .macro(macro.id))
+        AssignShortcutMenuItem(action: .runMacro(macro.id))
         Divider()
         Button {
             if let copy = environment.duplicateMacro(macro.id) {

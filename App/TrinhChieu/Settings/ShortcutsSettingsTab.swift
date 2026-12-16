@@ -68,7 +68,11 @@ struct ShortcutsSettingsTab: View {
                 undoToast(undo)
             }
         }
-        .onAppear(perform: load)
+        .onAppear {
+            load()
+            takeRequest()
+        }
+        .onChange(of: environment.shortcutRequest) { _, _ in takeRequest() }
         .onDisappear { recorder.stop() }
     }
 
@@ -87,6 +91,16 @@ struct ShortcutsSettingsTab: View {
         guard !loaded else { return }
         loaded = true
         editor = KeyBindingEditor(environment.settings.value.keyBindings)
+    }
+
+    /// Nhận việc "Gán phím tắt…" từ menu chuột phải (K3b): lọc tới đúng dòng và bật ô ghi phím (gán thêm phím).
+    private func takeRequest() {
+        guard let action = environment.shortcutRequest else { return }
+        environment.shortcutRequest = nil
+        let rows = allGroups.flatMap(\.rows)
+        guard let row = rows.first(where: { $0.action == action && $0.context == .live }) else { return }
+        query = row.title
+        beginRecording(row, replacing: nil)
     }
 
     private func save() {
