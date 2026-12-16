@@ -4411,6 +4411,16 @@
         }
       }
     },
+    "Search everything": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm mọi thứ"
+          }
+        }
+      }
+    },
     "Search index": {
       "localizations": {
         "vi": {
