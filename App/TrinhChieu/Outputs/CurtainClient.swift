@@ -263,7 +263,8 @@ final class CurtainTap: OutputFrameTap, @unchecked Sendable {
             }
             let message: CurtainMessage? = bufferLock.withLock {
                 guard let target = buffer.beginWrite() else { return nil }
-                texture.getBytes(
+                // Đọc qua hộp: khoá nhận closure `@Sendable`, `any MTLTexture` không Sendable.
+                box.value.getBytes(
                     target.bytes, bytesPerRow: output.bytesPerRow,
                     from: MTLRegionMake2D(0, 0, output.width, output.height), mipmapLevel: 0)
                 return buffer.finishWrite(slot: target.slot)
