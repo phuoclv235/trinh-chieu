@@ -27,6 +27,33 @@ struct StageRendererHelperTests {
         #expect(StageRenderer.bucket(.nan, range: 14...30) == 14)
     }
 
+    @Test("Ô tên đủ chứa cả dòng chữ: lề hai đầu cộng chiều cao dòng thật")
+    func boxHoldsWholeLine() {
+        // Phông hệ thống cao khoảng 1,19 lần cỡ chữ; trước đây ô chỉ chừa 1,15 lần nên tên mất ở cỡ 16 trở lên.
+        for size in stride(from: 14, through: 48, by: 2) {
+            let padding = (Double(size) * TextRasterizer.paddingRatio).rounded(.up)
+            let line = Double(size) * 1.193
+            let box = StageRenderer.boxHeight(lineHeight: line, padding: padding)
+            #expect(box - padding * 2 >= line, "cỡ \(size)")
+        }
+        #expect(StageRenderer.boxHeight(lineHeight: .nan, padding: 5) == 11)
+    }
+
+    @Test(
+        "Tên người dự luôn có chữ, kể cả khi ô thấp hơn dòng chữ (tên có dấu, chữ Hán, emoji)",
+        arguments: ["Anh Minh", "Nguyễn Thị Ẩn", "王小明", "Pastor John 🙏"])
+    func rasterizesNameInTightBox(_ name: String) {
+        for size in [16, 22, 30] {
+            // Cách tính ô cũ (1,15 lần cỡ chữ): Core Text bỏ cả dòng, ảnh trống.
+            let padding = (Double(size) * TextRasterizer.paddingRatio).rounded(.up)
+            let height = Int((Double(size) * 1.15 + padding * 2).rounded(.up))
+            let bitmap = TextRasterizer.rasterize(
+                name, style: TextStyle(fontSize: CGFloat(size), lineHeightMultiple: 1), width: 600, height: height,
+                scale: 1)
+            #expect(bitmap.inkRows() != nil, "\(name) cỡ \(size) phải có chữ")
+        }
+    }
+
     @Test("Vùng cắt: giao với texture; rỗng hay không hữu hạn thì không vẽ")
     func scissor() throws {
         let size = CGSize(width: 1920, height: 1080)
