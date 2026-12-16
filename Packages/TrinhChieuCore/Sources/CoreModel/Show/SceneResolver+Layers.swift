@@ -45,11 +45,14 @@ extension SceneResolver {
         let canvas = look.canvasSize
         let background = state.layers[.background]
         var input: InputRef?
+        let cameras = regionCameras(in: look, provider: provider)
         if case .input(let ref)? = state.layers[.zoom] {
-            // Nguồn vào ở lớp Zoom riêng (T1.25). Mọi vùng của nguồn đang ẩn thì như không ghim.
+            // Nguồn vào ở lớp Zoom riêng (T1.25). Mọi vùng của nguồn đang ẩn thì như không ghim. Camera đã có vùng
+            // trong bố cục (TV.2) thì vẽ theo vùng, không vẽ hai lần.
             let regions = look.regions(for: .input(ref.id))
             let hidden = !regions.isEmpty && regions.allSatisfy { !$0.visible }
-            input = showsInputs && !hidden ? ref : nil
+            let byRegion = cameras.values.contains { $0.id == ref.id }
+            input = showsInputs && !hidden && !byRegion ? ref : nil
         }
         if background == nil {
             backgroundPlayback = nil
@@ -64,6 +67,7 @@ extension SceneResolver {
         let skipsBackground =
             input.map { Self.inputCoversBackground($0.id, in: look, area: area) } ?? false
             || (implicitInput == PixelRect(size: canvas) && input?.id.keepsBackgroundUnder == false)
+            || cameras.keys.contains { Self.inputCoversBackground($0, in: look, area: area) }
         var layers: [RenderLayer] = []
         var placedOverlay = false
         var placedClip = false
@@ -82,6 +86,11 @@ extension SceneResolver {
                     pageBackground, origin: origin, frame: frame, fit: region.fit, startedAt: startedAt,
                     muted: state.mediaMuted, provider: provider)
                 layer?.contentID = Self.contentID(origin, in: look)
+            case .input(let id) where id.isCamera:
+                guard let ref = cameras[id] else {
+                    continue
+                }
+                layer = Self.cameraLayer(ref, region: region, frame: frame, in: look)
             case .input(let id):
                 guard let input, input.id == id else {
                     continue
@@ -98,11 +107,17 @@ extension SceneResolver {
                 else {
                     continue
                 }
-                let transform = RegionTransform(content: theme.canvasSize, region: frame, fit: region.fit)
-                let items = slideItems(
-                    entry.slide, theme: theme, wentLiveAt: position.wentLiveAt, muted: state.mediaMuted,
-                    provider: provider)
-                let placed = items.map { $0.transformed(by: transform) }
+                let placed: [RenderItem]
+                if region.textLayout == .band {
+                    placed = bandItems(entry.slide, theme: theme, region: frame)
+                    guard !placed.isEmpty else { continue }
+                } else {
+                    let transform = RegionTransform(content: theme.canvasSize, region: frame, fit: region.fit)
+                    let items = slideItems(
+                        entry.slide, theme: theme, wentLiveAt: position.wentLiveAt, muted: state.mediaMuted,
+                        provider: provider)
+                    placed = items.map { $0.transformed(by: transform) }
+                }
                 layer = RenderLayer(kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed)
             case .captions:
                 continue

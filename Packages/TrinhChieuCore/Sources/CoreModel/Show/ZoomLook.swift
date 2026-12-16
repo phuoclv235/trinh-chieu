@@ -44,7 +44,8 @@ extension SceneResolver {
         }
         var coveredArea = 0.0
         var hasZoom = false
-        for layer in scene.layers where layer.kind == .zoom {
+        // Lớp camera (TV.2) cũng mang kiểu `.zoom` nhưng không phải hình Zoom: không làm mờ chữ dải dưới camera.
+        for layer in scene.layers where layer.kind == .zoom && !isCameraLayer(layer) {
             for item in layer.items {
                 guard case .input(_, let frame, _) = item else {
                     continue

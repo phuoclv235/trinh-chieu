@@ -167,7 +167,10 @@ import Foundation
     /// Nguồn vào đang ghim (`showsInputs`, TZ.3): lớp `zoom` riêng (T1.25) gồm mục `.input` ở
     /// ``OutputLook/inputPlacement(for:area:)``, ngay trên lớp chữ, dưới Clip và lớp phủ; nền trang vẫn vẽ bên dưới trừ
     /// khi nguồn đục phủ kín khung vẽ. Bố cục có vùng nguồn đang ẩn thì không vẽ nguồn. Không `showsInputs` (cửa sổ
-    /// phát): bỏ nguồn.
+    /// phát): bỏ nguồn ghim.
+    ///
+    /// Vùng camera (TV.2) luôn bật, ở mọi đầu ra kể cả cửa sổ phát: vẽ theo thứ tự vùng khi máy có camera đó
+    /// (``regionCameras(in:provider:)``); camera vừa ghim vừa có vùng chỉ vẽ theo vùng.
     private func outputScene(
         look: OutputLook, area: ViewingArea, state: ShowState, live: LiveContext, theme: Theme,
         provider: any ShowContentProvider, now: Date, showsInputs: Bool
@@ -190,16 +193,19 @@ import Foundation
         }
         // Nguồn vào ở lớp Zoom riêng (T1.25): trên chữ, dưới Clip và lớp phủ. Vùng của nguồn đang ẩn thì không vẽ.
         var zoom: RenderLayer?
-        var inputCoversCanvas = false
+        let cameras = regionCameras(in: look, provider: provider)
+        var inputCoversCanvas = cameras.keys.contains { Self.inputCoversBackground($0, in: look, area: area) }
         if case .input(let input)? = state.layers[.zoom], showsInputs,
-            look.region(for: .input(input.id))?.visible != false
+            look.region(for: .input(input.id))?.visible != false,
+            !cameras.values.contains(where: { $0.id == input.id })
         {
             let frame = look.inputPlacement(for: input.id, area: area).frame
             let fit = look.region(for: .input(input.id))?.fit ?? .fill
             let contentID = Self.contentID(Self.inputContentID(input.id), in: look)
             zoom = RenderLayer(kind: .zoom, contentID: contentID, items: [.input(input, frame: frame, fit: fit)])
             // Nguồn đục phủ kín: không cần vẽ nền trang bên dưới. Luồng Zoom thì luôn giữ nền.
-            inputCoversCanvas = frame == PixelRect(size: canvas) && !input.id.keepsBackgroundUnder
+            inputCoversCanvas =
+                inputCoversCanvas || (frame == PixelRect(size: canvas) && !input.id.keepsBackgroundUnder)
         }
         var layers: [RenderLayer] = []
         for region in look.regions where region.visible {
@@ -220,20 +226,28 @@ import Foundation
                 }
                 layer.contentID = Self.contentID(origin, in: look)
                 layers.append(layer)
-            case .input:
-                // Lớp Zoom chèn sau vòng này, đúng tầng (``insertZoom(_:into:)``).
-                continue
+            case .input(let id):
+                // Camera theo vùng (TV.2) vẽ tại chỗ; nguồn ghim chèn sau vòng này, đúng tầng (``insertZoom``).
+                if let ref = cameras[id] {
+                    layers.append(Self.cameraLayer(ref, region: region, frame: frame, in: look))
+                }
             case .slide:
                 guard case .slide(let slideID)? = state.layers[.slide], let position = state.live,
                     let entry = live.entry, entry.slide.id == slideID
                 else {
                     continue
                 }
-                let transform = RegionTransform(content: theme.canvasSize, region: frame, fit: region.fit)
-                let items = slideItems(
-                    entry.slide, theme: theme, wentLiveAt: position.wentLiveAt, muted: state.mediaMuted,
-                    provider: provider)
-                let placed = items.map { $0.transformed(by: transform) }
+                let placed: [RenderItem]
+                if region.textLayout == .band {
+                    placed = bandItems(entry.slide, theme: theme, region: frame)
+                    guard !placed.isEmpty else { continue }
+                } else {
+                    let transform = RegionTransform(content: theme.canvasSize, region: frame, fit: region.fit)
+                    let items = slideItems(
+                        entry.slide, theme: theme, wentLiveAt: position.wentLiveAt, muted: state.mediaMuted,
+                        provider: provider)
+                    placed = items.map { $0.transformed(by: transform) }
+                }
                 layers.append(RenderLayer(kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed))
             case .captions:
                 // Phụ đề thêm sau cùng (`addCaptions`).
@@ -361,15 +375,20 @@ import Foundation
 
     /// Đưa các lớp Zoom nằm dưới lớp chữ cuối cùng lên ngay trên lớp chữ đó, giữ thứ tự giữa chúng (T1.25, Phuoc
     /// 2026-12-15: "cho Zoom lên trên lớp Trang chiếu"). Bố cục vẽ vùng nguồn dưới vùng chữ vẫn ra Zoom trên chữ.
+    ///
+    /// Camera theo vùng (TV.2) không bị đưa lên: vùng camera nằm dưới dải chữ thì chữ phải đè lên hình camera.
     nonisolated static func liftZoom(_ layers: inout [RenderLayer]) {
         guard let lastSlide = layers.lastIndex(where: { $0.kind == .slide }) else {
             return
         }
-        let lifted = layers[..<lastSlide].filter { $0.kind == .zoom }
+        func lifts(_ layer: RenderLayer) -> Bool {
+            layer.kind == .zoom && !isCameraLayer(layer)
+        }
+        let lifted = layers[..<lastSlide].filter(lifts)
         guard !lifted.isEmpty else {
             return
         }
-        var rest = layers.enumerated().filter { !($0.offset < lastSlide && $0.element.kind == .zoom) }.map(\.element)
+        var rest = layers.enumerated().filter { !($0.offset < lastSlide && lifts($0.element)) }.map(\.element)
         guard let anchor = rest.lastIndex(where: { $0.kind == .slide }) else {
             return
         }

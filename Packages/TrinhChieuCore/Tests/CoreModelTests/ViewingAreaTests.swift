@@ -222,6 +222,13 @@ struct ViewingAreaTests {
         let region = try #require(look.region(for: .slide))
         let theme = ResolverLibrary().theme.canvasSize
         let view = ViewingArea.hallLED.rect(in: Self.led)
+        if region.textLayout == .band {
+            // "Chữ dàn theo vùng" (TV.2) dàn chữ lại theo vùng, không co trang của mẫu: chỉ cần mọi mục nằm trọn vùng xem chính.
+            for item in program.layers.filter({ $0.kind == .slide }).flatMap(\.items) {
+                #expect(Self.contains(view, item.frame), "\(look.name): dải chữ \(item.frame)")
+            }
+            return
+        }
         let led = look.placement(of: region, area: .hallLED).safeFrame
         let ledTransform = RegionTransform(content: theme, region: led, fit: region.fit)
         let placed = PixelRect(

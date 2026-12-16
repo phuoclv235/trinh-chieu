@@ -60,6 +60,7 @@
 | Giá trị sống đặt vào ô chữ bằng thẻ `{{…}}`: giờ, đếm ngược, đồng hồ, video còn lại, mục kế tiếp | Chữ động | `DynamicText` | Dynamic text, text token |
 | Một trong bốn đồng hồ của người trực: đếm ngược, đếm ngược tới giờ, đếm lên | Đồng hồ | `TimerState`, `TimerSetup` | Timer, stopwatch |
 | Webcam, máy quay (FX30 qua USB hoặc card thu) cắm vào máy này, đưa lên như một Nguồn vào | Camera | `InputSource` với `kind` `.camera`, `CameraIdentity` | Webcam, máy quay (trên giao diện) |
+| Vùng trang chiếu chỉ lấy chữ của trang, dàn lại cho vừa vùng (dải chữ dưới hình camera gửi lên Zoom) | Chữ dàn theo vùng | `SlideTextLayout.band`, `LookRegion.textLayout` | Lower third (trên giao diện) |
 | Camera được đánh dấu để bố cục trỏ vào mà không cần biết camera nào | Camera chính | `InputSourceID.mainCamera` (`camera-main`), `InputSourceList.mainCameraID` | Main camera |
 | Cửa sổ, ứng dụng hay màn hình của máy này đưa lên màn như một Nguồn vào | Nguồn bắt hình | `InputSource` với `kind` `.window`, `.application`, `.display`; `InputSourceList` | Screen capture source, window capture |
 | Lớp không hình phát một bản nhạc, độc lập với các lớp hình | Lớp Âm thanh | `AudioLayerState`, `playAudio`, `stopAudio` | Audio layer, Audio bin |

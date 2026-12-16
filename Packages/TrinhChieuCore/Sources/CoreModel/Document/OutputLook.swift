@@ -2,6 +2,12 @@ import Foundation
 
 // Tệp nguy hiểm: định dạng tệp `looks/<uuid>.json` (docs/dinh-dang-tep.md mục 10).
 
+/// Cách dựng chữ của vùng trang chiếu (TV.2). Mã hoá JSON thành chuỗi; giá trị lạ đọc thành "co cả trang".
+public enum SlideTextLayout: String, Sendable, Hashable, Codable {
+    /// "Chữ dàn theo vùng": chỉ lấy chữ của trang, dàn lại cho vừa vùng (dải chữ dưới hình camera gửi lên Zoom).
+    case band
+}
+
 /// Thành phần đặt được vào một vùng của Cảnh đầu ra. Mã hoá JSON với khoá phân biệt `"type"`.
 public enum LookComponent: Sendable, Hashable, Codable {
     /// Nền của trang đang chiếu (màu, ảnh, video).
@@ -332,11 +338,14 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
     /// "Tràn xuống phần khuất" (TB.4). `nil`: theo mặc định của thành phần (chỉ nền tràn). Chỉ có nghĩa với nền, mảng
     /// màu, ảnh, nguồn vào; xem ``bleeds``.
     public var bleed: Bool?
+    /// Cách dựng chữ (TV.2). `nil`: co cả trang như cũ. Chỉ có nghĩa với ``LookComponent/slide``; vùng khác bị
+    /// ``OutputLook/repaired()`` bỏ.
+    public var textLayout: SlideTextLayout?
 
     public init(
         id: UUID = UUID(), component: LookComponent, frame: UnitRect = .full, visible: Bool = true,
         locked: Bool = false, fit: ContentFit? = nil, opacity: Double = 1, name: String? = nil,
-        filters: LookFilters = .none, bleed: Bool? = nil
+        filters: LookFilters = .none, bleed: Bool? = nil, textLayout: SlideTextLayout? = nil
     ) {
         self.id = id
         self.component = component
@@ -348,6 +357,7 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         self.name = name
         self.filters = filters
         self.bleed = bleed
+        self.textLayout = textLayout
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -361,6 +371,7 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         case name
         case filters
         case bleed
+        case textLayout
     }
 
     /// Trường tuỳ chọn thiếu thì lấy mặc định, để tệp viết tay ngắn gọn vẫn đọc được.
@@ -376,7 +387,9 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
             opacity: try container.decodeIfPresent(Double.self, forKey: .opacity) ?? 1,
             name: try container.decodeIfPresent(String.self, forKey: .name),
             filters: try container.decodeIfPresent(LookFilters.self, forKey: .filters) ?? .none,
-            bleed: try container.decodeIfPresent(Bool.self, forKey: .bleed))
+            bleed: try container.decodeIfPresent(Bool.self, forKey: .bleed),
+            // Giá trị lạ (bản sau thêm cách dựng mới) đọc thành co cả trang, không từ chối cả bố cục.
+            textLayout: (try? container.decodeIfPresent(SlideTextLayout.self, forKey: .textLayout)) ?? nil)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -396,6 +409,8 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         if let bleed, bleed != component.bleedsByDefault {
             try container.encode(bleed, forKey: .bleed)
         }
+        // Chỉ ghi khi có (TV.2), để tệp cũ mở rồi lưu không đổi một byte.
+        try container.encodeIfPresent(textLayout, forKey: .textLayout)
     }
 }
 
@@ -518,7 +533,8 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
     /// - trang chiếu, phụ đề, lớp phủ tối đa một vùng, vùng trùng sau bị bỏ (nền, ảnh, mảng màu, nguồn vào thì được);
     /// - mã vùng trùng thì cấp mã mới tất định;
     /// - khung vùng kẹp trong 0...1, rộng và cao tối thiểu 0,02; độ mờ kẹp trong 0...1;
-    /// - bộ lọc kẹp theo ``LookFilters/clamped(for:)``.
+    /// - bộ lọc kẹp theo ``LookFilters/clamped(for:)``;
+    /// - cách dựng chữ (``LookRegion/textLayout``) trên vùng không phải trang chiếu bị bỏ.
     public func repaired() -> (look: OutputLook, fixes: [String]) {
         var look = self
         var fixes: [String] = []
@@ -557,6 +573,10 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
                 region.filters = filters
                 fixes.append("Bộ lọc của vùng thứ \(index + 1) ngoài khoảng cho phép, đã kẹp lại.")
             }
+            if region.textLayout != nil, region.component != .slide {
+                region.textLayout = nil
+                fixes.append("Vùng thứ \(index + 1) không phải trang chiếu, bỏ cách dựng chữ.")
+            }
             kept.append(region)
         }
         look.regions = kept
@@ -585,6 +605,10 @@ extension OutputLook {
         case captionsTop = "captions-top"
         /// Chỉ nền của trang (và phụ đề khi bật), không chữ bài, không nguồn vào: thường dùng cho hình gửi lên Zoom.
         case backgroundOnly = "background-only"
+        /// Camera chính phủ kín, chữ dàn ở dải dưới (TV.2): hình gửi Zoom và bản ghi. Phụ đề ở mép trên.
+        case cameraLowerThird = "camera-lower-third"
+        /// Chỉ camera chính phủ kín, phụ đề dải dưới (TV.2).
+        case cameraOnly = "camera-only"
 
         public var id: UUID {
             UUID(hashing: "look:builtin:" + rawValue)
@@ -608,6 +632,10 @@ extension OutputLook {
                 return "Phụ đề trên, chữ dưới"
             case .backgroundOnly:
                 return "Chỉ nền"
+            case .cameraLowerThird:
+                return "Camera, chữ dải dưới"
+            case .cameraOnly:
+                return "Chỉ camera"
             }
         }
 
@@ -654,12 +682,30 @@ extension OutputLook {
                 ]
             case .backgroundOnly:
                 return [(.background, .full), (.captions, OutputLook.defaultCaptionFrame)]
+            case .cameraLowerThird:
+                // Nền dưới camera: chưa có camera thì nền trang hiện thay vì khung đen.
+                return [
+                    (.background, .full), (.input(.mainCamera), .full),
+                    (.captions, UnitRect(x: 0.05, y: 0.04, width: 0.9, height: 0.15)),
+                    (.slide, UnitRect(x: 0.05, y: 0.68, width: 0.9, height: 0.27)),
+                ]
+            case .cameraOnly:
+                return [
+                    (.background, .full), (.input(.mainCamera), .full), (.captions, OutputLook.defaultCaptionFrame),
+                ]
             }
+        }
+
+        /// Vùng trang chiếu dùng "Chữ dàn theo vùng".
+        var textLayout: SlideTextLayout? {
+            self == .cameraLowerThird ? .band : nil
         }
 
         public func look(canvas: PixelSize) -> OutputLook {
             let regions = layout.enumerated().map { index, entry in
-                LookRegion(id: UUID(hashing: "look:builtin:\(rawValue):\(index)"), component: entry.0, frame: entry.1)
+                LookRegion(
+                    id: UUID(hashing: "look:builtin:\(rawValue):\(index)"), component: entry.0, frame: entry.1,
+                    textLayout: entry.0 == .slide ? textLayout : nil)
             }
             return OutputLook(id: id, name: name, canvasSize: canvas, regions: regions, builtIn: true)
         }

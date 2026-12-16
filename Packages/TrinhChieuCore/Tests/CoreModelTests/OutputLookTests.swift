@@ -17,10 +17,10 @@ struct OutputLookTests {
             looks.map(\.name) == [
                 "Toàn màn", "Nguồn bên trái, chữ bên phải", "Nguồn toàn màn, chữ dải dưới",
                 "Chữ toàn màn, phụ đề dải dưới", "Chữ bên trái, nguồn bên phải", "Chữ nửa trên, phụ đề khung lớn",
-                "Phụ đề trên, chữ dưới", "Chỉ nền",
+                "Phụ đề trên, chữ dưới", "Chỉ nền", "Camera, chữ dải dưới", "Chỉ camera",
             ])
         #expect(looks.allSatisfy { $0.builtIn })
-        #expect(Set(looks.map(\.id)).count == 8)
+        #expect(Set(looks.map(\.id)).count == 10)
         #expect(OutputLook.fullScreenID == UUID(hashing: "look:builtin:full-screen"))
         #expect(OutputLook.builtIns(canvas: .fullHD) == looks)
     }
