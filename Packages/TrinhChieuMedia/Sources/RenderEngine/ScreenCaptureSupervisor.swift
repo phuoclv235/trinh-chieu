@@ -43,7 +43,7 @@ import os
         self.ownBundleID = ownBundleID
     }
 
-    /// Nguồn đang cần chụp, theo thứ tự ưu tiên (``InputDemand/required(program:broadcast:preview:limit:)``).
+    /// Nguồn đang cần chụp, theo thứ tự ưu tiên (``InputDemand/required(program:broadcast:preview:recording:limit:cameraLimit:)``).
     public func setDemand(_ active: [InputSourceID]) {
         demanded = active
         tick()
@@ -78,8 +78,10 @@ import os
     private var wanted: [InputSourceID] {
         demanded.filter { id in
             guard let source = sources[id] else { return false }
-            if case .zoomFeed = source.kind { return false }
-            return true
+            switch source.kind {
+            case .zoomFeed, .camera: return false
+            case .window, .application, .display: return true
+            }
         }
     }
 
@@ -276,7 +278,7 @@ struct CaptureTarget {
             let own = content.applications.filter { $0.bundleIdentifier == ownBundleID }
             let filter = SCContentFilter(display: display, excludingApplications: own, exceptingWindows: [])
             return make(filter, fallback: display.frame.size)
-        case .zoomFeed:
+        case .zoomFeed, .camera:
             return nil
         }
     }

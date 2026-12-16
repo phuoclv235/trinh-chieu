@@ -27,7 +27,7 @@ public struct CaptureSupervisor: Sendable, Equatable {
         case timedOut
         /// Luồng đang chạy thì dừng (cửa sổ đóng, ứng dụng thoát).
         case lost
-        /// Quyền Ghi màn hình bị chặn hoặc thu hồi.
+        /// Quyền Ghi màn hình (nguồn bắt hình) hoặc quyền Camera (TV.1) bị chặn hay thu hồi.
         case notPermitted
     }
 

@@ -30,7 +30,7 @@ public enum WindowMatcher {
     ///   gần kích thước lần cuối nhất. Cửa sổ đúng tiêu đề đang thu nhỏ: chờ nó hiện lại, không bắt nhầm cửa sổ khác.
     ///   Không còn cửa sổ đúng tiêu đề (trang đổi tên): cửa sổ lớn nhất đang hiện của ứng dụng đó.
     /// - Ứng dụng: cửa sổ lớn nhất đang hiện của nó, để biết ứng dụng đã sẵn sàng.
-    /// - Màn hình, luồng Zoom: luôn `nil` (không bắt theo cửa sổ).
+    /// - Màn hình, luồng Zoom, camera: luôn `nil` (không bắt theo cửa sổ).
     public static func bestMatch(for kind: InputSource.Kind, among candidates: [WindowCandidate]) -> WindowCandidate? {
         switch kind {
         case .window(let bundleID, let lastTitle, let lastSize):
@@ -52,7 +52,7 @@ public enum WindowMatcher {
                 return nil
             }
             return largest(candidates.enumerated().filter { $0.element.bundleID == bundleID && $0.element.isOnScreen })
-        case .display, .zoomFeed:
+        case .display, .zoomFeed, .camera:
             return nil
         }
     }
@@ -92,25 +92,49 @@ public enum WindowMatcher {
     }
 }
 
-/// Nguồn bắt hình nào cần chụp lúc này (TZ.4): chỉ nguồn có mặt trong một cảnh, tối đa `limit` luồng cùng lúc.
+/// Nguồn vào nào cần chạy lúc này (TZ.4, TV.1): chỉ nguồn có mặt trong một cảnh, tối đa `limit` nguồn bắt hình và
+/// `cameraLimit` camera cùng lúc (hai ngân sách riêng).
 public enum InputDemand {
     /// Số luồng chụp cùng lúc mặc định: mỗi luồng tốn GPU và WindowServer.
     public static let defaultLimit = 2
+    /// Số camera chạy cùng lúc mặc định: mỗi camera 1080p là một luồng giải nén và một lần chép lên GPU.
+    public static let defaultCameraLimit = 2
 
-    /// Thứ tự ưu tiên: cảnh đầu ra chính, rồi Cửa sổ phát, rồi xem trước; trong một cảnh theo thứ tự lớp và mục.
-    /// `active` là các nguồn được chụp, `denied` là nguồn cần mà vượt giới hạn (giao diện báo "Đang dùng hết").
+    /// Thứ tự ưu tiên: cảnh đầu ra chính, rồi Cửa sổ phát, rồi cảnh của bản ghi, rồi xem trước; trong một cảnh theo
+    /// thứ tự lớp và mục. `active` là các nguồn được chạy, `denied` là nguồn cần mà vượt giới hạn của ngân sách nó
+    /// (giao diện báo "Đang dùng hết"). Mã bắt đầu bằng `camera-` đi ngân sách camera; bí danh Camera chính đã được
+    /// `inputRef(for:)` đổi ra mã thật khi dựng cảnh.
     public static func required(
-        program: RenderScene?, broadcast: RenderScene?, preview: RenderScene?, limit: Int = defaultLimit
+        program: RenderScene?, broadcast: RenderScene?, preview: RenderScene?, recording: RenderScene? = nil,
+        limit: Int = defaultLimit, cameraLimit: Int = defaultCameraLimit
     ) -> (active: [InputSourceID], denied: [InputSourceID]) {
         var ordered: [InputSourceID] = []
         var seen: Set<InputSourceID> = []
-        for scene in [program, broadcast, preview] {
+        for scene in [program, broadcast, recording, preview] {
             for id in inputs(in: scene) where seen.insert(id).inserted {
                 ordered.append(id)
             }
         }
-        let count = min(max(0, limit), ordered.count)
-        return (Array(ordered.prefix(count)), Array(ordered.dropFirst(count)))
+        var active: [InputSourceID] = []
+        var denied: [InputSourceID] = []
+        var captures = 0
+        var cameras = 0
+        for id in ordered {
+            if id.isCamera {
+                if cameras < max(0, cameraLimit) {
+                    cameras += 1
+                    active.append(id)
+                } else {
+                    denied.append(id)
+                }
+            } else if captures < max(0, limit) {
+                captures += 1
+                active.append(id)
+            } else {
+                denied.append(id)
+            }
+        }
+        return (active, denied)
     }
 
     /// Mã các nguồn vào trong cảnh, theo thứ tự gặp.

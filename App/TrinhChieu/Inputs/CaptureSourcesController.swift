@@ -88,7 +88,10 @@ import os
         for scene in [program, broadcast, preview] {
             for id in InputDemand.inputs(in: scene) where seen.insert(id).inserted {
                 guard let source = list[id] else { continue }
-                if case .zoomFeed = source.kind { continue }
+                switch source.kind {
+                case .zoomFeed, .camera: continue
+                case .window, .application, .display: break
+                }
                 ordered.append(id)
             }
         }
