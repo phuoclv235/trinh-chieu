@@ -147,7 +147,7 @@ public final class RenderEngine {
         loop.setFrameTap(frameTaps[id])
         if revealWhenSettled {
             window.showTransparent()
-            revealWhenSettled(window, loop: loop)
+            revealAfterSettled(window, loop: loop)
         } else {
             window.show()
         }
@@ -164,7 +164,7 @@ public final class RenderEngine {
         displays[id]?.loop.setFrameTap(tap)
     }
 
-    private func revealWhenSettled(_ window: OutputWindow, loop: RenderLoop) {
+    private func revealAfterSettled(_ window: OutputWindow, loop: RenderLoop) {
         Task { @MainActor [weak window, weak loop] in
             let deadline = Date().addingTimeInterval(Self.revealTimeout)
             while Date() < deadline, let loop, !loop.isSettled {
