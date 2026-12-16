@@ -60,4 +60,41 @@ struct ItemActionsEditingTests {
         header.audio = PlanItemAudio(mediaID: wave)
         #expect(header.audio == nil)
     }
+
+    @Test("Gắn thẻ: Cảnh, nền, lớp phủ, nhạc; thẻ Clip không gắn; thả lại là thay, không chồng")
+    func attachCards() {
+        var item = ServicePlanItem.presentation(PlanPresentationItem(presentationID: fixedID(9)))
+        #expect(ItemActionsEditing.attach(.look(look), to: &item))
+        #expect(item.lookID == look)
+        let bg = ItemActionsEditing.Attachment.media(MediaID("bg"), kind: .video, role: nil)
+        #expect(bg == .layerMedia(.background, MediaID("bg")))
+        #expect(bg.map { ItemActionsEditing.attach($0, to: &item) } == true)
+        #expect(ItemActionsEditing.attach(.layerMedia(.background, MediaID("bg2")), to: &item))
+        #expect(ItemActionsEditing.background(in: item.entryActions) == MediaID("bg2"))
+        #expect(ItemActionsEditing.Attachment.media(MediaID("c"), kind: .video, role: .clip) == nil)
+        #expect(!ItemActionsEditing.attach(.layerMedia(.clip, MediaID("c")), to: &item))
+        let overlay = ItemActionsEditing.Attachment.media(MediaID("o"), kind: .image, role: .overlay)
+        #expect(overlay.map { ItemActionsEditing.attach($0, to: &item) } == true)
+        #expect(ItemActionsEditing.attach(.layerMedia(.overlay, MediaID("o2")), to: &item))
+        #expect(
+            item.entryActions == [.setLayerMedia(.background, MediaID("bg2")), .setLayerMedia(.overlay, MediaID("o2"))])
+        #expect(ItemActionsEditing.Attachment.media(wave, kind: .audio, role: .overlay) == .audio(wave))
+        #expect(ItemActionsEditing.attach(.audio(wave), to: &item))
+        #expect(item.audio == PlanItemAudio(mediaID: wave, autoPlay: true, loop: false))
+        item.audio?.loop = true
+        item.audio?.autoPlay = false
+        #expect(ItemActionsEditing.attach(.audio(MediaID("w2")), to: &item))
+        #expect(item.audio == PlanItemAudio(mediaID: MediaID("w2"), autoPlay: false, loop: true))
+    }
+
+    @Test("Gắn thẻ: mục tiêu đề không nhận; đủ 16 hành động thì bỏ qua")
+    func attachLimits() {
+        var header = ServicePlanItem.header(PlanHeaderItem(title: "A"))
+        #expect(!ItemActionsEditing.attach(.look(look), to: &header))
+        var item = ServicePlanItem.presentation(PlanPresentationItem(presentationID: fixedID(9)))
+        item.entryActions = (0..<SlideAction.maxPerItem).map { _ in .setMediaMuted(true) }
+        #expect(!ItemActionsEditing.attach(.layerMedia(.overlay, MediaID("o")), to: &item))
+        #expect(item.entryActions.count == SlideAction.maxPerItem)
+        #expect(ItemActionsEditing.attach(.look(look), to: &item))
+    }
 }
