@@ -117,6 +117,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/ShowTimers.swift` | `TimerSetup`, `TimerState`: Cách chạy của một Đồng hồ (TD.5). |
 | `Show/SlideSequence.swift` | `SlideSequence`, `SequencedSlide`: Chuỗi trang phẳng của một nguồn, theo đúng thứ tự chiếu. |
 | `Show/ViewingArea.swift` | `ViewingArea`, `RegionPlacement`, `LookComponent` (mở rộng), `LookRegion` (mở rộng), `OutputLook` (mở rộng): Vùng xem chính của một đầu ra (TB.4): phần trên của khung vẽ mà người xem thấy rõ. |
+| `Show/ZoomLook.swift` | `ZoomLookRestore`, `InputSourceID` (mở rộng): Bản ghi trả lại Cảnh Màn LED khi tắt Zoom (Phuoc 2026-12-16: "Có cue khi bấm nguồn zoom với scene chưa", chọn A). |
 | `Stage/StageAudioPolicy.swift` | `StageAudioPolicy`, `StageVideoFade`: Ai trong phòng Zoom được nghe ra hội trường, theo Sân khấu đang lên (TZ.10, lõi chọn tiếng cho TZ.13a). |
 | `Stage/StageDirector.swift` | `StageDirector`: Người điều Sân khấu (TZ.8 + TZ.12 đợt 1b, `plans/giai-doan-1b/TZ.8-TZ.12-giao-som.md` L2): nối danh sách người dự của Cầu nối và lệnh của người trực vào ``StageState``, giải bố cục và giữ lần chuyển đ |
 | `Stage/StageLayoutSolver.swift` | `StageLayoutParameters`, `StageTarget`, `StagePageInfo`, `StageFrame`, `StageLayoutSolver`: Giải bố cục Sân khấu (TZ.10): hàm thuần từ ``StageState`` và vùng được giao ra ô đích của từng khung. |

@@ -186,6 +186,7 @@ private struct LookTile: View {
         .draggable(AppEnvironment.lookDragPrefix + look.id.uuidString)
         .contextMenu {
             AttachToItemMenuItem(attachment: .look(look.id))
+            ZoomLookMenuItem(lookID: look.id)
             Button(action: edit) { Text(verbatim: "Sửa trong trình soạn cảnh") }
             Button(action: duplicate) { Text(verbatim: "Nhân bản") }
             Button(action: hide) { Text(verbatim: "Ẩn khỏi ô Cảnh") }
@@ -244,5 +245,23 @@ struct LookThumbnailView: View {
             context.fill(Path(roundedRect: line, cornerRadius: thickness / 2), with: .color(color))
             y += thickness + gap
         }
+    }
+}
+
+/// Chuột phải thẻ Cảnh › "Dùng khi bật Zoom" (có dấu tick khi đang chọn; bấm lại là bỏ).
+private struct ZoomLookMenuItem: View {
+    let lookID: UUID
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let isOn = environment.settings.value.zoomLookID == lookID
+        Toggle(
+            isOn: Binding(
+                get: { isOn },
+                set: { environment.setZoomLook($0 ? lookID : nil) })
+        ) {
+            Text(verbatim: "Dùng khi bật Zoom")
+        }
+        Divider()
     }
 }

@@ -58,6 +58,9 @@ public struct ShowState: Sendable, Equatable {
     /// Những gì mục chương trình đang chiếu đã đổi khi vào mục và sẽ trả lại khi sang mục khác (TD.9). `nil`: không có
     /// gì để trả. Khôi phục sau crash.
     public var itemRestore: ItemRestore?
+    /// Cảnh Màn LED trước khi bật Zoom đổi sang ``ShowSettings/zoomLookID`` (Phuoc 2026-12-16 chọn A): tắt Zoom thì
+    /// trả về. `nil`: không có gì để trả. Khôi phục sau crash.
+    public var zoomLookRestore: ZoomLookRestore?
     /// Lần tới giờ bắt đầu của chương trình gần nhất đã xử lý khi mục đang chiếu có hành vi "khi tới giờ" (TD.6):
     /// để không làm lại, và để màn điều khiển báo "Đã tới giờ nhóm". `nil`: chưa có.
     public var plannedStartEvent: PlannedStartEvent?
@@ -448,6 +451,9 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     public var stageTextScale: Double = 1
     /// Bật tắt, cỡ từng khối thông tin của màn hình nhắc (Phuoc 2026-12-11, mẫu `design/stage-settings.html`).
     public var stage: StageDisplayOptions = StageDisplayOptions()
+    /// Cảnh Màn LED khi bật Zoom (F4, hàng Zoom, hành động "Bật Zoom"): bật Zoom thì Màn LED đổi sang Cảnh này, tắt
+    /// Zoom thì trả về Cảnh trước đó. `nil`: bật Zoom không đổi Cảnh (như trước).
+    public var zoomLookID: UUID?
 
     /// Khoảng nhận của ``stageTextScale``.
     public static let stageTextScaleRange: ClosedRange<Double> = 0.5...2
@@ -465,7 +471,8 @@ public struct ShowSettings: Sendable, Equatable, Codable {
 
     public init(
         advanceToNextItem: Bool = true, audioFadeDuration: Double = 1.5, clearFadeDuration: Double = 0.5,
-        runSlideActions: Bool = true, stageTextScale: Double = 1, stage: StageDisplayOptions = StageDisplayOptions()
+        runSlideActions: Bool = true, stageTextScale: Double = 1, stage: StageDisplayOptions = StageDisplayOptions(),
+        zoomLookID: UUID? = nil
     ) {
         self.advanceToNextItem = advanceToNextItem
         self.audioFadeDuration = audioFadeDuration
@@ -473,6 +480,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         self.runSlideActions = runSlideActions
         self.stageTextScale = stageTextScale
         self.stage = stage
+        self.zoomLookID = zoomLookID
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -482,6 +490,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         case runSlideActions
         case stageTextScale
         case stage
+        case zoomLookID
     }
 
     /// Thiết lập lưu trước T1.18, TD.3, TD.4 thiếu trường mới: lấy mặc định.
@@ -493,6 +502,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         runSlideActions = try container.decodeIfPresent(Bool.self, forKey: .runSlideActions) ?? true
         stageTextScale = (try? container.decodeIfPresent(Double.self, forKey: .stageTextScale)) ?? 1
         stage = (try? container.decodeIfPresent(StageDisplayOptions.self, forKey: .stage)) ?? StageDisplayOptions()
+        zoomLookID = (try? container.decodeIfPresent(UUID.self, forKey: .zoomLookID)) ?? nil
     }
 
     /// Thời lượng mờ hiệu lực của một lệnh xoá lớp: `fade` của lệnh, không có thì thiết lập; kẹp trong 0...3, giá trị

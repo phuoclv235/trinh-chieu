@@ -22,7 +22,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
-| Build và test App (macOS) | 27 | CI-10, CI-11, CI-12, CI-23, CI-24 |
+| Build và test App (macOS) | 28 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26 |
 | Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22 |
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
 | Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09 |
@@ -221,6 +221,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** PR thêm, xoá, đổi tên tệp mã hay module mà chưa sửa bản đồ; CI chạy trên bản gộp với main nên tệp mới của PR khác cũng tính.
 - **Cách sửa:** gộp main, chạy `scripts/ban-do.py --sync`, đọc lại mô tả tự sinh; module mới thì điền các mục `TODO` của `CLAUDE.md` và thêm dòng vào `docs/ban-do-ma.md` mục 2. Lỗi kiểu chính hay đường dẫn thì sửa tay theo dòng báo.
 - **Phòng:** chạy `scripts/ban-do.py --check` trước khi đẩy (có trong `scripts/check.sh --quick`).
+
+### CI-26. Tệp App thiếu `import SwiftUI`
+
+- **Dấu hiệu:** `error: (cannot find type 'View' in scope|unknown attribute 'Environment'|cannot find '(Button|Text|Divider)' in scope)`
+- **Lần gặp:** 1 (15/12, PR 266).
+- **Nguyên nhân:** thêm một `struct ...: View` vào tệp App vốn chỉ `import CoreModel` và `Foundation`; Linux không biên dịch App nên chỉ CI macOS thấy.
+- **Cách sửa:** thêm `import SwiftUI` (và `import AppKit` nếu dùng `NSEvent`, `NSWorkspace`) ở đầu tệp.
+- **Phòng:** thêm View hay dùng kiểu SwiftUI vào tệp App nào thì soát dòng `import` đầu tệp đó trước khi đẩy.
 
 ## 5. Mẫu thêm mục mới
 

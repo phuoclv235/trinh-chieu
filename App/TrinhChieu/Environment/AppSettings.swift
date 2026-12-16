@@ -63,6 +63,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var keyBindings: KeyBindingSet?
     /// Điều khiển từ xa bằng trang web (giai đoạn 5, X5): bật tắt và quyền mặc định. Thiết bị đã ghép ở Keychain.
     var remoteWeb: RemoteWebSettings
+    /// Cảnh Màn LED khi bật Zoom (Phuoc 2026-12-16 chọn A). `nil`: bật Zoom không đổi Cảnh.
+    var zoomLookID: UUID?
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -98,6 +100,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.blackWhenLiveOff = true
         self.keyBindings = nil
         self.remoteWeb = RemoteWebSettings()
+        self.zoomLookID = nil
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -128,6 +131,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         blackWhenLiveOff = field(.blackWhenLiveOff, defaults.blackWhenLiveOff)
         keyBindings = field(.keyBindings, defaults.keyBindings)
         remoteWeb = field(.remoteWeb, defaults.remoteWeb)
+        zoomLookID = field(.zoomLookID, defaults.zoomLookID)
     }
 
     /// Thư mục thư viện mặc định.

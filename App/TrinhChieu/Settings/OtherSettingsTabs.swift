@@ -371,6 +371,27 @@ struct LiveSettingsTab: View {
                     .labelsHidden()
                     .toggleStyle(.switch)
                 }
+                // Phuoc 2026-12-16 chọn A: bật Zoom (F4, hàng Zoom, hành động) thì Màn LED đổi Cảnh, tắt thì trả về.
+                SettingsRow(
+                    title: "Cảnh Màn LED khi bật Zoom",
+                    detail: "Bật Zoom thì Màn LED đổi sang Cảnh này, tắt Zoom thì trả về Cảnh trước đó."
+                ) {
+                    Picker(
+                        selection: Binding(
+                            get: { environment.settings.value.zoomLookID },
+                            set: { environment.setZoomLook($0) })
+                    ) {
+                        Text(verbatim: "Không đổi Cảnh").tag(UUID?.none)
+                        Divider()
+                        ForEach(environment.availableLooks(for: .program), id: \.id) { look in
+                            Text(verbatim: look.name).tag(UUID?.some(look.id))
+                        }
+                    } label: {
+                        Text(verbatim: "Cảnh Màn LED khi bật Zoom")
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
                 // TD.3: mờ dần khi xoá từng lớp (F2, F3, F5, F6 và nút xoá ở ô Lớp).
                 SettingsRow(
                     title: "Mờ dần khi xoá lớp",
