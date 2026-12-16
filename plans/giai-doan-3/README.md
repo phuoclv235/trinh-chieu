@@ -11,6 +11,8 @@ Tệp này là phần lập luận và thứ tự. Bốn đặc tả đi kèm:
 | TG.1 | Ghi hình một đầu ra kèm tiếng | [TG.1](TG.1-ghi-hinh.md) |
 | TK.1 | Chọn cặp kênh cho tiếng clip và nhạc trên thiết bị nhiều kênh (Wing) | [TK.1](TK.1-cap-kenh-tieng-clip.md) |
 
+Tư vấn thiết bị (card thu, cáp 10 m, camera PTZ): [thiet-bi-camera.md](thiet-bi-camera.md). Bản kế hoạch khác cùng chủ đề của PR 292 ([camera-va-ghi-hinh.md](camera-va-ghi-hinh.md)) đã được thay bằng bộ tệp này; đối chiếu ở mục 8.
+
 Số ngày là ước lượng. Chỗ nào ghi "cần đo" hay "cần thử" nghĩa là chưa có số trên máy thật.
 
 ## 1. Bối cảnh rộng: mảnh nào đã có, mảnh nào thiếu
@@ -31,7 +33,7 @@ Ba chỗ thiếu thật sự (không chỉ là "thêm một nguồn"):
 
 ## 2. Ba câu chờ Phuoc: phương án, ưu khuyết, giả định đang dùng
 
-Phuoc chưa trả lời riêng ba câu này nên kế hoạch làm theo khuyến nghị; cả ba đều đổi được về sau mà không phải làm lại (ghi ở `plans/CHECKLIST.md` mục 6).
+Câu 2.1 Phuoc đã trả lời 2026-12-16 (xem cuối mục 2.1). Hai câu 2.2, 2.3 Phuoc chưa trả lời riêng nên làm theo khuyến nghị; đều đổi được về sau mà không phải làm lại (ghi ở `plans/CHECKLIST.md` mục 6).
 
 ### 2.1 FX30 nối vào Mac bằng gì
 
@@ -45,7 +47,14 @@ Theo hướng dẫn của Sony cho ILME-FX30 (mục "USB Streaming", tra 2026-12
 
 **Khuyến nghị và giả định: hỗ trợ cả A và B bằng một đường mã** (cả hai đều hiện ra với macOS như một thiết bị quay phim chuẩn, cùng một lớp `AVCaptureDevice`), mặc định xin 1920×1080 ở 30 khung mỗi giây. Dùng thật trong buổi nhóm thì B đáng hơn vì giữ màu và đặt camera xa được; A để thử nhanh. Thêm không tốn công: iPhone dùng làm camera qua tính năng Camera Liền mạch của macOS cũng hiện trong cùng danh sách.
 
-Điều chỉ Phuoc biết (không chặn việc): camera đặt cách Mac bao xa, đã có card thu chưa, máy đang để hệ 25 hay 30 khung mỗi giây.
+**Phuoc trả lời 2026-12-16 (19:20 giờ VN):** "Camera đặt cách Mac 10m", "chưa có card HDMI", "Tôi cũng định trang bị webcam ptz, chưa biết nên loại nào", "Có thể sẽ chiếu camera lên LED". Hệ quả:
+
+- **Cách nối chính là B (HDMI + card thu).** 10 m vượt xa tầm cáp USB 3 thụ động (vài mét), còn cáp USB nối dài dễ tụt về USB 2.0, khi đó FX30 chỉ còn 720p. A (USB) chỉ còn để thử tại bàn. Mã không đổi: vẫn một đường `AVCaptureDevice`.
+- **Cần mua:** một card thu HDMI chuẩn UVC và một sợi HDMI quang 10 đến 15 m. Chi tiết và giá ở [thiet-bi-camera.md](thiet-bi-camera.md).
+- **Chiếu camera lên LED** làm độ trễ từ ống kính tới LED thành số phải đo (M1, rủi ro ở mục 5), và làm "Luôn sẵn sàng" (camera chạy sẵn để bấm là lên ngay) đáng có: thêm vào TV.1.
+- **Camera PTZ:** app nhận hình PTZ qua HDMI + card thu y như FX30 (ngân sách 2 camera vừa đủ FX30 + một PTZ). Điều khiển quay, zoom, vị trí nhớ từ app là task đề xuất mới TV.4 (mục 8).
+
+Còn chưa biết (không chặn): máy để hệ 25 hay 30 khung mỗi giây. Điện lưới Việt Nam 50 Hz nên thường đặt camera hệ 25 hoặc 50 khung để đèn không nháy trên hình; khi đó đặt bản ghi 25 khung (TG.1 đã có ô chọn).
 
 ### 2.2 Ghi hình cái gì
 
@@ -126,12 +135,49 @@ Tổng: Linux khoảng 4,5 ngày, mẫu 1 ngày, Mac khoảng 10,5 đến 12 ng�
 
 ## 6. Không làm trong đợt này
 
-NDI, card DeckLink, khoá màu, kênh trong suốt, Syphon (N5, cần thư viện ngoài hoặc thiết bị chưa có); bộ trộn và EQ trong app (N4); chỉnh màu từng nguồn vào (ĐC11) và mốc trên video (ĐC10), làm ở K4; ghi nhiều luồng cùng lúc; phát trực tiếp YouTube, Facebook (N17); tự chép bản ghi sang NAS sau buổi nhóm và xuất MP4 (đưa vào `docs/de-xuat.md` khi TG.1 xong); điều khiển camera từ xa (zoom, lấy nét).
+NDI, card DeckLink, khoá màu, kênh trong suốt, Syphon (N5, cần thư viện ngoài hoặc thiết bị chưa có); bộ trộn và EQ trong app (N4); chỉnh màu từng nguồn vào (ĐC11, thành TV.3 ở mục 8) và mốc trên video (ĐC10), làm ở K4; ghi nhiều luồng cùng lúc; phát trực tiếp YouTube, Facebook (N17); tự chép bản ghi sang NAS sau buổi nhóm và xuất MP4 (đưa vào `docs/de-xuat.md` khi TG.1 xong); điều khiển camera PTZ từ app (đề xuất TV.4 ở mục 8, chờ Phuoc mua camera).
 
 ## 7. Nguồn đã tra (2026-12-16)
+
+Nguồn về thiết bị nằm ở cuối [thiet-bi-camera.md](thiet-bi-camera.md).
 
 - Sony, hướng dẫn ILME-FX30, "USB Streaming (movie)": <https://helpguide.sony.net/ilc/2220/v1/sr/contents/TP1000669419.html>
 - Apple Developer Forums, "AVCaptureDevice.uniqueID for UVC devices is unstable": <https://developer.apple.com/forums/thread/836729>
 - Apple, `AVAssetWriter.initialMovieFragmentInterval`: <https://developer.apple.com/documentation/avfoundation/avassetwriter/initialmoviefragmentinterval>
 
 Tên API của Apple trong các đặc tả là theo hiểu biết lúc viết; Opus tra tài liệu hiện hành (Context7 hoặc trang Apple) trước khi dùng, lệch thì ghi ở mục "Điểm lệch so với đặc tả" của PR.
+
+## 8. Đối chiếu với bản kế hoạch của PR 292
+
+Ngày 2026-12-16 có hai bản kế hoạch camera và ghi hình được viết song song. Coordinator chốt bộ tệp này là bản dùng để code (PR 299 lõi TV.1 và PR 300 mẫu TV.0m đã làm theo nó). Bản kia, [camera-va-ghi-hinh.md](camera-va-ghi-hinh.md), giữ lại để tham khảo, có ghi chú "đã được thay thế" ở đầu tệp.
+
+**Khác nhau chính và bên nào thắng:**
+
+| Điểm | Bộ tệp này (dùng) | Bản PR 292 | Vì sao |
+| --- | --- | --- | --- |
+| Kiểu nguồn | `InputSource.Kind.camera(CameraIdentity)`, mã `camera-<uuid>`, bí danh `camera-main` | `Kind.captureDevice`, mã `device-<uuid>` | PR 299 và mẫu đã theo tên này; bí danh Camera chính cần cho bố cục dựng sẵn |
+| Camera trong cảnh gửi Zoom | Vùng camera "luôn bật", có "Chữ dàn theo vùng" | Tạo Cảnh từ mẫu, camera phải ghim | Đúng nhu cầu "camera + lời" mà không phải ghim tay |
+| Mã hoá mặc định | H.264 12 Mbps, chọn được HEVC | HEVC | H.264 mở và dựng được ở mọi máy |
+| Đoạn phân mảnh | 1 giây đầu, rồi mỗi 2 giây | 10 giây | Sập thì mất ít hơn |
+| Sau khi sập | Báo, người dùng bấm ghi lại | Tự ghi tiếp | Tránh tự ghi thứ không mong muốn |
+| Mã nhật ký | `rec` | `record` | Đã có trong đặc tả TG.1 mà thread code đang theo |
+
+**Ý lấy từ bản PR 292 đưa vào bản chính (đã sửa trong đặc tả):**
+
+| Ý | Vào đâu |
+| --- | --- |
+| "Luôn sẵn sàng" (`keepWarm`): camera chạy sẵn để bấm là lên ngay | TV.1 mục 1 và PR 2 |
+| Lý do lỗi riêng "thiết bị đang bị ứng dụng khác dùng" (`Reason.inUse`) | TV.1 PR 2 |
+| Lớp giả thiết bị (`CameraDeviceProviding`) để CI không cần camera thật | TV.1 PR 2 |
+| Gợi ý hệ 25, 50 khung khi camera khai 25 hoặc 50 | TV.1 PR 2, TG.1 |
+| Bộ thu tiếng riêng của bản ghi, **không sửa** `ZoomAudioCapture` | TG.1 mục 1 và PR 2 |
+| Chèn tiếng im khi thiết bị tiếng rớt, theo dõi lệch đồng hồ | TG.1 PR 2 |
+| Tệp mốc chương `<tên>.chapters.txt` theo mục chương trình | TG.1 PR 1 và PR 2 |
+| Giới hạn đã biết: phụ đề hiệu ứng (lớp Core Animation) không có trong đầu ra bề mặt nên không vào bản ghi | TG.1 mục 5 |
+
+**Ý để lại làm task sau (chưa có đặc tả riêng; thiết kế gốc ở bản PR 292):**
+
+| Task | Việc | Khi nào |
+| --- | --- | --- |
+| TV.3 | Chỉnh hình từng nguồn (ĐC11): lật gương đã có ở TV.1; thêm xoay 180 độ, sáng, tương phản, bão hoà, nhiệt màu, sắc xanh tím (`SourceAdjust`). Nút "Đo trễ" (`LatencyProbe`) và "Trễ tiếng" cho tiếng gửi Zoom (`AudioDelayLine`) | Sau khi TV.1 đến TG.1 chạy trên Mac và có số đo trễ thật |
+| TV.4 (đề xuất mới) | Điều khiển camera PTZ từ app bằng VISCA qua mạng: gọi vị trí nhớ bằng nút, bằng Hành động của mục và của trang ("vào mục Giảng thì camera về bục giảng") | Sau khi Phuoc mua camera PTZ; cần mẫu máy cụ thể để thử |
