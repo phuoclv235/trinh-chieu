@@ -165,6 +165,7 @@ final class CurtainAppDelegate: NSObject, NSApplicationDelegate {
     private func showGiveUpAlert() {
         guard policy.phase == .gaveUp, !alertShowing else { return }
         alertShowing = true
+        logger.notice("Thôi mở lại Hệ thống: hiện hộp thoại")
         NSApp.activate()
         let alert = NSAlert()
         alert.alertStyle = .critical
@@ -175,9 +176,15 @@ final class CurtainAppDelegate: NSObject, NSApplicationDelegate {
         let response = alert.runModal()
         alertShowing = false
         switch response {
-        case .alertFirstButtonReturn: apply(.userChoseReopen)
-        case .alertSecondButtonReturn: apply(.userChoseDismiss)
-        default: return  // Hệ thống đã nối lại khi hộp thoại đang hiện.
+        case .alertFirstButtonReturn:
+            logger.notice("Người trực chọn Mở lại Hệ thống")
+            apply(.userChoseReopen)
+        case .alertSecondButtonReturn:
+            logger.notice("Người trực chọn Bỏ hình đang giữ")
+            apply(.userChoseDismiss)
+        default:
+            logger.notice("Hệ thống đã nối lại khi hộp thoại đang hiện: đóng hộp thoại")
+            return
         }
     }
 
