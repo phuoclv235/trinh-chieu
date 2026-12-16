@@ -141,6 +141,18 @@ xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$work/Exp
   -exportPath "$work/xuat" ${provisioning[@]+"${provisioning[@]}"} -quiet
 app="$work/xuat/TrinhChieu.app"
 codesign --verify --deep --strict "$app"
+# Màn chắn (TR.3): tiến trình phụ phải cùng danh tính ký và bật Hardened Runtime, không thì notarize từ chối hoặc
+# macOS chặn mở nó lúc Hệ thống vừa sập.
+curtain="$app/Contents/Helpers/TrinhChieuCurtain.app"
+[[ -d "$curtain" ]] || { echo "Thiếu Màn chắn: $curtain" >&2; exit 1; }
+codesign --verify --strict "$curtain"
+app_team="$(codesign -dv "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
+curtain_team="$(codesign -dv "$curtain" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
+if [[ -z "$app_team" || "$app_team" != "$curtain_team" ]] \
+  || ! codesign -dv "$curtain" 2>&1 | grep -q 'flags=.*runtime'; then
+  echo "Màn chắn ký sai: nhóm '$curtain_team' (ứng dụng '$app_team') hoặc thiếu Hardened Runtime" >&2
+  exit 1
+fi
 got_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
 got_build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")"
 got_channel="$(/usr/libexec/PlistBuddy -c 'Print :TCUpdateChannel' "$app/Contents/Info.plist")"
