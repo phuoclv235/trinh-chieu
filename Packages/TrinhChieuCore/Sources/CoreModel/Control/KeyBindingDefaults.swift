@@ -1,0 +1,97 @@
+/// Phím mặc định, chép đúng bảng `LiveKeyMap` của App (T1.8, T1.24, T1.25, TD.3, TD.7, TZ.12). Người không mở tab
+/// Phím tắt thì không thấy gì đổi. Test `KeyBindingDefaultsTests` khoá từng dòng.
+public enum KeyBindingDefaults {
+    /// Bước tua của `J`, `L` (giây).
+    public static let transportStep: Double = 10
+    /// Bước tua của `⇧J`, `⇧L` (giây).
+    public static let transportLongStep: Double = 30
+
+    public static let table: [ControlBinding] = live + stageBoard
+
+    /// Phím của chế độ Trực tiếp.
+    static let live: [ControlBinding] = {
+        typealias K = KeyCode
+        var list: [ControlBinding] = [
+            .key(K.rightArrow, [], .next), .key(K.space, [], .next), .key(K.downArrow, [], .next),
+            .key(K.pageDown, [], .next),
+            .key(K.leftArrow, [], .previous), .key(K.upArrow, [], .previous), .key(K.pageUp, [], .previous),
+            .key(K.home, [], .firstSlide),
+            .key(K.f1, [], .clearAll),
+            .key(K.f2, [], .clearLayer(.background)),
+            .key(K.f3, [], .clearLayer(.slide)),
+            .key(K.f4, [], .toggleZoomSource),
+            .key(K.f5, [], .clearLayer(.clip)),
+            .key(K.f6, [], .clearLayer(.overlay)),
+            .key(K.f7, [], .clearAudio),
+            .key(K.f2, .shift, .unpinBackground),
+            .key(K.f3, .shift, .cutLayer(.slide)),
+            .key(K.f4, .shift, .cutLayer(.zoom)),
+            .key(K.f5, .shift, .cutLayer(.clip)),
+            .key(K.f6, .shift, .cutLayer(.overlay)),
+            .key(K.f7, .shift, .cutAudio),
+            .key(K.space, .option, .toggleAudioPause),
+            .key(K.j, [], .nudgeTransport(seconds: -transportStep)),
+            .key(K.k, [], .toggleTransportPause),
+            .key(K.l, [], .nudgeTransport(seconds: transportStep)),
+            .key(K.j, .shift, .nudgeTransport(seconds: -transportLongStep)),
+            .key(K.l, .shift, .nudgeTransport(seconds: transportLongStep)),
+            .key(K.s, .option, .toggleStageBoard),
+        ]
+        for (index, digit) in K.digits.enumerated() {
+            list.append(.key(digit, .control, .quickSlot(index)))
+        }
+        for (index, digit) in K.digits.enumerated() {
+            list.append(.key(digit, [.control, .option], .look(index)))
+        }
+        return list
+    }()
+
+    /// Phím chỉ chạy khi Bảng Sân khấu đang mở.
+    static let stageBoard: [ControlBinding] = {
+        typealias K = KeyCode
+        var list: [ControlBinding] = []
+        for (index, digit) in K.digits.prefix(4).enumerated() {
+            list.append(.key(digit, [], .stageLayout(index), context: .stageBoard))
+        }
+        list.append(.key(K.l, .option, .stageLock, context: .stageBoard))
+        for (index, digit) in K.digits.enumerated() {
+            list.append(.key(digit, .option, .stagePreset(index), context: .stageBoard))
+        }
+        list.append(.key(K.leftArrow, .option, .stagePage(-1), context: .stageBoard))
+        list.append(.key(K.rightArrow, .option, .stagePage(1), context: .stageBoard))
+        return list
+    }()
+}
+
+/// Tìm hành động của một lần bấm phím.
+public enum KeyBindingResolver {
+    /// Hành động của `chord` trong `bindings`. Bảng Sân khấu đang mở thì phím của Bảng thắng phím cùng tổ hợp của
+    /// chế độ Trực tiếp; Bảng đóng thì phím của Bảng không chạy.
+    public static func action(
+        for chord: KeyChord, stageBoardOpen: Bool = false, in bindings: [ControlBinding] = KeyBindingDefaults.table
+    ) -> ControlAction? {
+        if stageBoardOpen,
+            let hit = bindings.last(where: { $0.context == .stageBoard && $0.trigger.chord == chord })
+        {
+            return hit.action
+        }
+        return bindings.last { $0.context == .live && $0.trigger.chord == chord }?.action
+    }
+
+    /// Như trên nhưng thêm luật khi đang gõ chữ: chỉ hành động an toàn khi gõ và tổ hợp không sinh ký tự.
+    public static func action(
+        for chord: KeyChord, typing: Bool, stageBoardOpen: Bool = false,
+        in bindings: [ControlBinding] = KeyBindingDefaults.table
+    ) -> ControlAction? {
+        guard let action = action(for: chord, stageBoardOpen: stageBoardOpen, in: bindings) else { return nil }
+        if typing, !action.isSafeWhileTyping || chord.typesText { return nil }
+        return action
+    }
+
+    /// Các phím đang gán cho `action`, theo thứ tự bảng (phím đầu là phím hiện trên nút, Bảng lệnh).
+    public static func chords(for action: ControlAction, in bindings: [ControlBinding] = KeyBindingDefaults.table)
+        -> [KeyChord]
+    {
+        bindings.filter { $0.action == action }.map(\.trigger.chord)
+    }
+}

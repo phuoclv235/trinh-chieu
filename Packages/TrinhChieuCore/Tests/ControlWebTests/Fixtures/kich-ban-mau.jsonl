@@ -1,0 +1,24 @@
+# Kịch bản mẫu của remote-replay (giai đoạn 5, X2). Thiết bị và tên là giả.
+{"op":"state","itemTitle":"Thánh ca 1","slideIndex":0,"slideCount":3,"slideText":"Câu 1","nextText":"Câu 2"}
+{"op":"content","planTitle":"Buổi nhóm Chúa Nhật","items":["Thánh ca 1","Đọc Kinh Thánh"]}
+{"op":"open-code"}
+{"op":"pair","name":"iPhone GIA","code":"000000"}
+{"op":"pair","name":"iPhone GIA"}
+{"op":"listen","device":0}
+{"op":"do","device":0,"seq":1,"action":{"type":"next"}}
+{"op":"state","itemTitle":"Thánh ca 1","slideIndex":1,"slideCount":3,"slideText":"Câu 2","nextText":"Câu 3"}
+{"op":"do","device":0,"seq":1,"action":{"type":"next"}}
+{"op":"do","device":0,"seq":2,"action":{"type":"clearAll"}}
+{"op":"open-code"}
+{"op":"pair","name":"Máy người trực GIA","from":"192.168.1.60"}
+{"op":"role","device":1,"role":"operator"}
+{"op":"listen","device":1}
+{"op":"do","device":1,"seq":1,"action":{"type":"clearAll"},"ignore":true}
+{"op":"do","device":1,"seq":2,"action":{"type":"toggleLock"}}
+{"op":"state","itemTitle":"Thánh ca 1","slideIndex":1,"slideCount":3,"slideText":"Câu 2","nextText":"Câu 3","locked":true}
+{"op":"raw","method":"GET","path":"/remote/state","device":0}
+{"op":"raw","method":"GET","path":"/remote/","device":0}
+{"op":"raw","method":"GET","path":"/remote/app.js"}
+{"op":"raw","method":"DELETE","path":"/remote/do","device":0}
+{"op":"revoke","device":0}
+{"op":"do","device":0,"seq":3,"action":{"type":"next"}}

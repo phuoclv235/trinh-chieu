@@ -1,6 +1,6 @@
 import Foundation
 
-/// Một yêu cầu HTTP/1.x đã đọc xong phần đầu (máy chủ phụ đề không nhận thân).
+/// Một yêu cầu HTTP/1.x đã đọc xong (phần đầu và thân, nếu bộ đọc cho nhận thân).
 public struct HTTPRequest: Sendable, Hashable {
     public var method: String
     /// Phần đường dẫn của đích, chưa giải mã phần trăm.
@@ -9,36 +9,52 @@ public struct HTTPRequest: Sendable, Hashable {
     public var query: [String: String]
     /// Tên tiêu đề viết thường; trùng tên thì lấy cái đầu.
     public var headers: [String: String]
+    /// Thân yêu cầu; rỗng khi không có hoặc bộ đọc không nhận thân.
+    public var body: [UInt8]
 
-    public init(method: String, path: String, query: [String: String] = [:], headers: [String: String] = [:]) {
+    public init(
+        method: String, path: String, query: [String: String] = [:], headers: [String: String] = [:],
+        body: [UInt8] = []
+    ) {
         self.method = method
         self.path = path
         self.query = query
         self.headers = headers
+        self.body = body
     }
 }
 
-/// Bộ đọc yêu cầu HTTP/1.1 kiểu nạp dần, thuần Swift, không đụng mạng (TP.7 mục 2.3).
+/// Bộ đọc yêu cầu HTTP/1.1 kiểu nạp dần, thuần Swift, không đụng mạng (TP.7 mục 2.3; nhận thân từ giai đoạn 5, X1).
 ///
-/// Đưa từng mẩu byte vào `feed`; trả `needMore` tới khi đủ phần đầu, rồi `request` hoặc `reject` (mã lỗi để trả và
-/// đóng kết nối). Sau `request` hay `reject`, bộ đọc giữ nguyên kết quả: tầng mạng đóng kết nối sau mỗi yêu cầu
-/// (trừ `/events`). Giới hạn: dòng yêu cầu 2 KB, toàn bộ phần đầu 8 KB, 64 tiêu đề, không có thân.
+/// Đưa từng mẩu byte vào `feed`; trả `needMore` tới khi đủ phần đầu (và đủ thân), rồi `request` hoặc `reject` (mã lỗi
+/// để trả và đóng kết nối). Sau `request` hay `reject`, bộ đọc giữ nguyên kết quả: tầng mạng đóng kết nối sau mỗi yêu
+/// cầu (trừ `/events`). Giới hạn: dòng yêu cầu 2 KB, toàn bộ phần đầu 8 KB, 64 tiêu đề. Thân chỉ nhận khi `maxBody`
+/// lớn hơn 0 (trang phụ đề không nhận thân: `Content-Length` khác 0 là `400`); thân quá `maxBody` là `413`; không nhận
+/// `Transfer-Encoding` (`400`).
 public struct HTTPRequestParser: Sendable {
     public enum Result: Sendable, Hashable {
         case needMore
         case request(HTTPRequest)
-        /// Mã HTTP để trả (400, 431, 505).
+        /// Mã HTTP để trả (400, 413, 431, 505).
         case reject(Int)
     }
 
     public static let maxRequestLine = 2_048
     public static let maxHead = 8_192
     public static let maxHeaders = 64
+    /// Thân lớn nhất của lệnh remote web (JSON một hành động).
+    public static let remoteBodyLimit = 4_096
+    /// Trần cứng của `maxBody`.
+    public static let maxBodyLimit = 65_536
 
+    /// Thân lớn nhất nhận được; 0 là không nhận thân.
+    public let maxBody: Int
     private var buffer: [UInt8] = []
     private var finished: Result?
 
-    public init() {}
+    public init(maxBody: Int = 0) {
+        self.maxBody = min(max(maxBody, 0), Self.maxBodyLimit)
+    }
 
     public mutating func feed(_ bytes: some Sequence<UInt8>) -> Result {
         if let finished {
@@ -67,7 +83,35 @@ public struct HTTPRequestParser: Sendable {
         guard let first = lines.first, first.count <= Self.maxRequestLine else {
             return .reject(400)
         }
-        return parse(requestLine: first, headerLines: lines.dropFirst())
+        let head = parse(requestLine: first, headerLines: lines.dropFirst())
+        guard case .request(var request) = head else {
+            return head
+        }
+        if request.headers["transfer-encoding"] != nil {
+            return .reject(400)
+        }
+        guard let lengthText = request.headers["content-length"] else {
+            return head
+        }
+        guard !lengthText.isEmpty, lengthText.count <= 9, lengthText.allSatisfy({ $0.isASCII && $0.isNumber }),
+            let length = Int(lengthText)
+        else {
+            return .reject(400)
+        }
+        if length == 0 {
+            return head
+        }
+        guard maxBody > 0 else {
+            return .reject(400)
+        }
+        guard length <= maxBody else {
+            return .reject(413)
+        }
+        guard buffer.count - end >= length else {
+            return .needMore
+        }
+        request.body = Array(buffer[end..<(end + length)])
+        return .request(request)
     }
 
     /// Vị trí ngay sau `\r\n\r\n` kết thúc phần đầu.
@@ -165,12 +209,6 @@ public struct HTTPRequestParser: Sendable {
             if headers[key] == nil {
                 headers[key] = value
             }
-        }
-        if let length = headers["content-length"], length != "0" {
-            return .reject(400)
-        }
-        if headers["transfer-encoding"] != nil {
-            return .reject(400)
         }
         let (path, query) = Self.splitTarget(target)
         return .request(HTTPRequest(method: String(parts[0]), path: path, query: query, headers: headers))

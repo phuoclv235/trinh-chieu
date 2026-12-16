@@ -105,6 +105,12 @@
 | Kết quả của Trợ lý soạn, chưa ghi vào thư viện cho tới khi bấm Áp dụng | Bản nháp của Trợ lý soạn | `LyricsDraft`, `PlanDraft` | Bản tạm, preview |
 | Thiết bị Core Audio phát tiếng của video và lớp Âm thanh (Wing qua USB, loa), nhận theo `uniqueID` | Thiết bị âm thanh | `AudioOutputDevice`, giữ vai bằng `AudioOutputGuard` | Sound card, loa ngoài |
 | Chỗ duy nhất nghe cắm, rút thiết bị ngoại vi, gộp sự kiện dồn dập trong 500 ms | (không hiện trên giao diện) | `DeviceWatcher` | Device monitor |
+| Một việc gán được vào phím, nút cứng hay remote (xoá lớp, sang trang, chạy Thao tác nhanh) | Hành động điều khiển (khác Hành động theo trang, theo mục) | `ControlAction` | Action, lệnh (lệnh là `ShowCommand`) |
+| Tổ hợp phím gán cho một hành động | Phím tắt | `KeyChord`, `ControlBinding`, `KeyBindingSet` | Hotkey, phím nóng |
+| Trang web trên điện thoại để điều khiển buổi nhóm trong mạng nội bộ | Điều khiển từ xa | `ControlWeb`, `ControlWebRouter`, `RemoteHub` | Remote, tay điều khiển |
+| Điện thoại, máy tính bảng đã được cho điều khiển | Thiết bị đã ghép | `RemoteDevice` | Client, người dùng |
+| Mã 6 số để ghép thiết bị | Mã ghép | `PairingCode` | PIN, mã OTP |
+| Quyền của thiết bị đã ghép: chỉ sang trang, hoặc điều khiển đầy đủ | Chỉ sang trang, Điều khiển đầy đủ | `RemoteRole.advance`, `RemoteRole.operator` | Vai trò, cấp quyền |
 
 ## Phân biệt các từ dễ nhầm
 

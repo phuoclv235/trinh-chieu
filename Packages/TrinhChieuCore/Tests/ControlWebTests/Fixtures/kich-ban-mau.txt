@@ -1,0 +1,25 @@
+# mở mã ghép
+> POST /remote/pair 403 {"error":"wrong-code"}
+> POST /remote/pair 200 {"deviceID":"05223f5c7996b3d0","name":"iPhone GIA","role":"advance","token":"<mã>"}
+> GET /remote/events?t=<mã> 200 <text/event-stream; charset=utf-8>
+< 0 resync {"role":"advance","state":{"frozen":false,"itemTitle":"Thánh ca 1","locked":false,"nextText":"Câu 2","rehearsal":false,"rev":1,"serverTime":1765000000000,"slideCount":3,"slideIndex":0,"slideText":"Câu 1"}}
+> POST /remote/do 200 {"result":"applied"}
+< 0 state {"frozen":false,"itemTitle":"Thánh ca 1","locked":false,"nextText":"Câu 3","rehearsal":false,"rev":2,"serverTime":1765000000000,"slideCount":3,"slideIndex":1,"slideText":"Câu 2"}
+> POST /remote/do 200 {"result":"applied"}
+> POST /remote/do 403 {"error":"forbidden"}
+# mở mã ghép
+> POST /remote/pair 200 {"deviceID":"7592afcce9062340","name":"Máy người trực GIA","role":"advance","token":"<mã>"}
+# thiết bị 1 đổi quyền operator
+> GET /remote/events?t=<mã> 200 <text/event-stream; charset=utf-8>
+< 1 resync {"content":{"contentRev":1,"items":[{"id":"00000000-0000-0000-0000-000000000001","kind":"song","title":"Thánh ca 1"},{"id":"00000000-0000-0000-0000-000000000002","kind":"song","title":"Đọc Kinh Thánh"}],"looks":[],"macros":[],"planTitle":"Buổi nhóm Chúa Nhật","quickSlots":[],"slides":[]},"role":"operator","state":{"activeQuickSlots":[],"frozen":false,"itemTitle":"Thánh ca 1","layers":{},"locked":false,"nextText":"Câu 3","rehearsal":false,"rev":2,"serverTime":1765000000000,"slideCount":3,"slideIndex":1,"slideText":"Câu 2","timers":[],"warnings":0}}
+> POST /remote/do 200 {"reason":"locked","result":"ignored"}
+> POST /remote/do 403 {"error":"forbidden"}
+< 0 state {"frozen":false,"itemTitle":"Thánh ca 1","locked":true,"nextText":"Câu 3","rehearsal":false,"rev":3,"serverTime":1765000000000,"slideCount":3,"slideIndex":1,"slideText":"Câu 2"}
+< 1 state {"activeQuickSlots":[],"frozen":false,"itemTitle":"Thánh ca 1","layers":{},"locked":true,"nextText":"Câu 3","rehearsal":false,"rev":3,"serverTime":1765000000000,"slideCount":3,"slideIndex":1,"slideText":"Câu 2","timers":[],"warnings":0}
+> GET /remote/state 200 {"role":"advance","state":{"frozen":false,"itemTitle":"Thánh ca 1","locked":true,"nextText":"Câu 3","rehearsal":false,"rev":3,"serverTime":1765000000000,"slideCount":3,"slideIndex":1,"slideText":"Câu 2"}}
+> GET /remote/ 200 <text/html; charset=utf-8>
+> GET /remote/app.js 200 <text/javascript; charset=utf-8>
+> DELETE /remote/do 405 {"error":"method"}
+# gỡ thiết bị 0
+< 0 revoked {"reason":"revoked"}
+> POST /remote/do 401 {"error":"token"}

@@ -40,25 +40,6 @@ struct InputSourcesSection: View {
                 Text(verbatim: notice).font(Typography.caption).foregroundStyle(Palette.late)
                     .padding(.top, 10)
             }
-            if sources.list.sources.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: "Đưa cửa sổ hay màn hình khác lên màn chiếu")
-                        .font(Typography.bodyStrong).foregroundStyle(Palette.text)
-                    Text(
-                        verbatim:
-                            "Trình duyệt, Keynote, PowerPoint, ứng dụng nhận màn của máy khác: bấm Thêm nguồn, chọn trong bảng chọn của macOS, đặt tên và cắt bớt phần thừa. Nguồn dùng như ảnh, video: lên Nền hay một vùng của Cảnh đầu ra."
-                    )
-                    .font(Typography.control).foregroundStyle(Palette.text2)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(
-                    RoundedRectangle(cornerRadius: Metrics.radiusLarge)
-                        .strokeBorder(Palette.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                )
-                .padding(.top, 20)
-            }
         }
         .onAppear { sources.setThumbnailsVisible(true, hub: environment.zoomSource.hub) }
         .onDisappear { sources.setThumbnailsVisible(false, hub: environment.zoomSource.hub) }
@@ -315,6 +296,13 @@ private struct AddSourceCard: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .onHover { isHovered = $0 }
+        // Lời hướng dẫn cũ dưới lưới đã bỏ (Phuoc 2026-12-16 "Bỏ cụm text này"); giữ ý chính ở chú giải.
+        .help(
+            Text(
+                verbatim:
+                    "Đưa cửa sổ hay màn hình khác lên màn chiếu: trình duyệt, Keynote, PowerPoint, ứng dụng nhận màn của máy khác"
+            )
+        )
         .accessibilityLabel(Text(verbatim: "Thêm nguồn"))
     }
 }

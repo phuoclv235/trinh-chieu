@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cài đặt phím tắt · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["recording", "Đang ghi phím"], ["duplicate", "Trùng phím: hỏi chuyển"], ["system", "Phím của macOS"], ["menu", "Phím của menu"], ["typing", "Phím sinh chữ"], ["stage", "Đè phím Bảng Sân khấu"], ["clicker", "Gỡ phím bấm chuyển trang"], ["missing", "Đích không còn"], ["search", "Tìm “xoá”"], ["reset", "Đã trả mặc định, Hoàn tác"]];</script>
+<script src="ui.js"></script>
+<style>
+/* Cài đặt › Phím tắt (giai đoạn 5, PR M1, ĐC13). Phím chỉ là mã phím vật lý: bộ gõ Telex, VNI không làm đổi phím. */
+body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
+.settings { position: relative; }
+.settings__tabs button { width: 84px; }
+.settings__body { gap: var(--sp-3); }
+.sk-tools { display: flex; align-items: center; gap: var(--sp-2); }
+.sk-tools .search { flex: 1 1 auto; height: 30px; }
+.sk-group + .sk-group { margin-top: var(--sp-2); }
+.sk-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 28px; align-items: center; gap: var(--sp-3); min-height: 40px; padding: 4px var(--sp-2) 4px var(--sp-4); }
+.sk-row + .sk-row, .sk-row + .sk-msg, .sk-msg + .sk-row { border-top: 1px solid var(--line); }
+.sk-row__name { min-width: 0; display: grid; }
+.sk-row__name b { font-weight: var(--fw-regular); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-row__name small { font-size: var(--fs-11); color: var(--text-3); }
+.sk-keys { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.sk-chord { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); background: var(--bg-raised); font: var(--fs-12) var(--font-num); color: var(--text); cursor: pointer; }
+.sk-chord:hover { border-color: var(--text-3); }
+.sk-chord.is-custom { border-color: var(--accent-line); }
+.sk-chord.is-rec { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--accent); font-family: var(--font-ui); min-width: 140px; justify-content: center; }
+.sk-chord.is-bad { border-color: var(--danger); color: var(--danger); }
+.sk-add { height: 24px; width: 24px; display: inline-grid; place-items: center; border-radius: var(--r-xs); border: 1px dashed var(--line-strong); background: transparent; color: var(--text-3); }
+.sk-row .ibtn { opacity: 0; }
+.sk-row:hover .ibtn, .sk-row.is-custom .ibtn { opacity: 1; }
+.sk-row.is-active { background: var(--accent-soft); }
+.sk-row.is-dim .sk-row__name b, .sk-row.is-dim .sk-chord { color: var(--text-disabled); }
+.sk-msg { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4); font-size: var(--fs-12); color: var(--text-2); background: var(--bg-window); }
+.sk-msg > svg { flex: none; }
+.sk-msg.is-danger > svg, .sk-msg.is-danger b { color: var(--danger); }
+.sk-msg.is-late > svg { color: var(--late); }
+.sk-msg span { flex: 1 1 auto; }
+.sk-msg .btn { flex: none; }
+.sk-foot { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-3); }
+.sk-foot .btn { margin-left: auto; }
+.sk-empty { padding: var(--sp-4); text-align: center; color: var(--text-3); font-size: var(--fs-13); }
+mark { background: var(--accent-soft); color: var(--accent); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="win settings">
+  <header class="toolbar">
+    <div class="settings__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="toolbar__title">Phím tắt</span></div>
+    <nav class="settings__tabs" aria-label="Nhóm cài đặt">
+      <button data-icon="display" data-icon-class="i--lg">Đầu ra</button>
+      <button data-icon="speaker" data-icon-class="i--lg">Âm thanh</button>
+      <button data-icon="folder" data-icon-class="i--lg">Thư viện</button>
+      <button data-icon="live" data-icon-class="i--lg">Trực tiếp</button>
+      <button data-icon="caption" data-icon-class="i--lg">Phiên dịch</button>
+      <button data-icon="phone" data-icon-class="i--lg">Từ xa</button>
+      <button class="is-selected" data-icon="key" data-icon-class="i--lg">Phím tắt</button>
+    </nav>
+  </header>
+  <div class="settings__body">
+    <div class="sk-tools">
+      <label class="search"><span data-icon="search"></span><input id="q" placeholder="Tìm việc hoặc phím, ví dụ “F3”" aria-label="Tìm phím tắt"></label>
+      <button class="btn btn--sm" data-icon="undo" id="reset-all">Trả mặc định cả bảng</button>
+    </div>
+    <div id="list"></div>
+    <div class="sk-foot"><span data-icon="key"></span><span>Bấm vào một phím để đổi, “+” để gán thêm. Phím menu như ⌘L, ⌘B giữ cố định; gán thêm phím cho chúng ở nhóm Trạng thái.</span></div>
+  </div>
+  <div id="over"></div>
+</div>
+<script>
+(function () {
+  const root = document.documentElement, $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  // [việc, ghi chú, phím mặc định, phím bạn gán thêm]
+  const GROUPS = [
+    ["Sang trang", [["Trang kế", "Bấm chuyển trang không dây gửi → hoặc PageDown", ["→", "Space", "↓", "PageDown"]], ["Trang trước", "", ["←", "↑", "PageUp"]], ["Trang đầu", "", ["Home"]]]],
+    ["Lớp", [["Xoá tất cả", "", ["F1"]], ["Xoá Nền", "", ["F2"]], ["Bỏ ghim Nền", "", ["⇧F2"]], ["Xoá Trang chiếu", "", ["F3"]], ["Cắt Trang chiếu ngay", "Không mờ dần", ["⇧F3"]], ["Bật, tắt Zoom", "", ["F4"]], ["Xoá Clip", "", ["F5"]], ["Xoá Lớp phủ", "", ["F6"]], ["Xoá Âm thanh", "", ["F7"]], ["Cắt nhạc ngay", "", ["⇧F7"]]]],
+    ["Âm thanh và video", [["Tạm dừng, phát tiếp Âm thanh", "", ["⌥Space"]], ["Tua lùi 10 giây", "", ["J"]], ["Tạm dừng, phát tiếp dải tua", "", ["K"]], ["Tua tới 10 giây", "", ["L"]]]],
+    ["Bấm nhanh, Cảnh, Thao tác nhanh", [["Ô bấm nhanh 1 đến 9", "", ["⌃1 … ⌃9"]], ["Cảnh 1 đến 9", "", ["⌃⌥1 … ⌃⌥9"]], ["Vào giờ cầu nguyện", "Thao tác nhanh", [], ["F9"]], ["Dâng hiến", "Thao tác nhanh", [], []]]],
+    ["Trạng thái", [["Đóng băng", "Phím menu ⌘B giữ nguyên", ["⌘B"], ["F10"]], ["Khoá", "Phím menu ⌘L giữ nguyên", ["⌘L"]], ["Tập dượt", "Phím menu ⌘R giữ nguyên", ["⌘R"]]]],
+    ["Bảng Sân khấu (khi đang mở)", [["Hiện, ẩn Bảng Sân khấu", "", ["⌥S"]], ["Bố cục Lưới, Tiêu điểm, Cạnh nhau, Chia sẻ", "", ["1", "2", "3", "4"]], ["Khoá Sân khấu", "", ["⌥L"]], ["Lướt trang Sân khấu", "", ["⌥←", "⌥→"]]]],
+  ];
+  const MSG = {
+    duplicate: ["Lớp", "Xoá Clip", "F1", `<span><b>F1</b> đang là phím của “Xoá tất cả”. Chuyển F1 sang “Xoá Clip”? “Xoá tất cả” sẽ không còn phím.</span><button class="btn btn--sm">Huỷ</button><button class="btn btn--sm btn--primary">Chuyển phím</button>`, "late", "warning"],
+    system: ["Lớp", "Xoá Clip", "⌘Q", `<span><b>⌘Q</b> là phím thoát ứng dụng của macOS, không gán được. Chọn phím khác.</span>`, "danger", "block"],
+    menu: ["Lớp", "Xoá Clip", "⌘K", `<span><b>⌘K</b> đang mở Bảng lệnh (phím menu, cố định). Chọn phím khác.</span>`, "danger", "block"],
+    typing: ["Bấm nhanh, Cảnh, Thao tác nhanh", "Dâng hiến", "D", `<span>Đã gán <b>D</b>. Phím chữ không chạy khi con trỏ đang ở ô chữ (ô tìm, ô địa chỉ câu).</span>`, "", "key"],
+    stage: ["Bấm nhanh, Cảnh, Thao tác nhanh", "Dâng hiến", "1", `<span>Đã gán <b>1</b>. Khi Bảng Sân khấu đang mở, phím 1 chọn bố cục Lưới thay vì việc này.</span>`, "late", "warning"],
+    clicker: ["Sang trang", "Trang kế", "PageDown", `<span>Gỡ <b>PageDown</b> thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, PageDown). Vẫn gỡ?</span><button class="btn btn--sm">Giữ</button><button class="btn btn--sm btn--danger">Gỡ phím</button>`, "late", "warning"],
+  };
+  function chord(k, cls) { return `<button class="sk-chord ${cls || ""}" title="Bấm để đổi phím">${esc(k)}</button>`; }
+  function render() {
+    const st = root.getAttribute("data-state") || "";
+    const q = st === "search" ? "xoá" : $("#q").value.trim().toLowerCase();
+    $("#q").value = q;
+    const m = MSG[st];
+    let html = "";
+    GROUPS.forEach(([title, rows]) => {
+      const shown = rows.filter((r) => !q || r[0].toLowerCase().includes(q) || r[2].some((k) => k.toLowerCase() === q));
+      if (!shown.length) return;
+      html += `<section class="sk-group"><h2 class="form-title">${esc(title)}</h2><div class="form-group">`;
+      shown.forEach((r) => {
+        const [name, note, keys, added = []] = r;
+        const active = (st === "recording" && name === "Xoá Clip") || (m && m[0] === title && m[1] === name);
+        const dim = st === "missing" && name === "Vào giờ cầu nguyện";
+        const custom = added.length || (st === "typing" || st === "stage") && name === "Dâng hiến";
+        let ks = keys.map((k) => chord(k, st === "clicker" && k === "PageDown" ? "is-bad" : "")).join("") + added.map((k) => chord(k, "is-custom")).join("");
+        if (st === "recording" && name === "Xoá Clip") ks += `<span class="sk-chord is-rec">Bấm tổ hợp phím…</span>`;
+        else if (m && active && st !== "clicker") ks += chord(m[2], m[4] === "danger" ? "is-bad" : "is-custom");
+        const label = q ? esc(name).replace(new RegExp(q, "i"), (x) => `<mark>${x}</mark>`) : esc(name);
+        const sub = dim ? "Thao tác nhanh này đã bị xoá: phím không làm gì" : note;
+        html += `<div class="sk-row${active ? " is-active" : ""}${dim ? " is-dim" : ""}${custom ? " is-custom" : ""}"><span class="sk-row__name"><b title="${esc(name)}">${label}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>
+          <span class="sk-keys">${ks}<button class="sk-add" aria-label="Gán thêm phím cho ${esc(name)}" data-icon="plus"></button></span>
+          <button class="ibtn ibtn--sm" aria-label="Trả mặc định cho ${esc(name)}" title="Trả mặc định" data-icon="undo"></button></div>`;
+        if (active && m) html += `<div class="sk-msg ${m[4] ? "is-" + m[4] : ""}" role="status"><span data-icon="${m[5]}"></span>${m[3]}</div>`;
+        if (active && st === "recording") html += `<div class="sk-msg" role="status"><span data-icon="key"></span><span>Bấm tổ hợp phím mới. <span class="kbd">Esc</span> huỷ, <span class="kbd">⌫</span> gỡ phím. Lúc đang ghi, phím Trực tiếp tạm ngưng.</span></div>`;
+      });
+      html += `</div></section>`;
+    });
+    $("#list").innerHTML = html || `<div class="sk-empty">Không có việc hay phím nào khớp “${esc(q)}”.</div>`;
+    $("#over").innerHTML = st === "reset" ? `<div class="toast-host"><div class="toast" role="status">Đã trả mặc định cả bảng phím<button class="btn btn--sm">Hoàn tác</button></div></div>` : "";
+    TC.fill(document.body);
+  }
+  $("#q").addEventListener("input", () => { root.removeAttribute("data-state"); render(); });
+  $("#reset-all").addEventListener("click", () => { root.setAttribute("data-state", "reset"); render(); });
+  document.addEventListener("mockstate", render);
+  render();
+})();
+</script>
+</body>
+</html>

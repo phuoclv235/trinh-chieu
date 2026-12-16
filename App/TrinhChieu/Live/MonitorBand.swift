@@ -129,7 +129,7 @@ struct LiveMonitorBand: View {
     @ViewBuilder private func content(for cell: Cell, looksGrows: Bool) -> some View {
         switch cell {
         case .layers:
-            // T1.25: ô rộng hơn cho hình nhỏ 57 × 32 và thời gian cỡ 15 (356 ở cửa sổ 1920).
+            // T1.25: ô rộng 356 ở cửa sổ 1920; hàng hai cỡ 34 và 20 (phương án C, 2026-12-16).
             LayerBar(compact: !isWide)
                 .padding(12)
                 .frame(width: isWide ? 356 : 330)

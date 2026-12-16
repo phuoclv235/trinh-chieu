@@ -1,6 +1,7 @@
 import Foundation
 
-/// Các hằng số tầng mạng (PR 2, `NWListener`) áp cho máy chủ phụ đề. Đặt ở lõi để test và tài liệu dùng chung.
+/// Các hằng số tầng mạng (`NWListener` ở ứng dụng) áp cho máy chủ web nội bộ: trang phụ đề và remote web. Đặt ở lõi
+/// để test và tài liệu dùng chung.
 public struct ConnectionPolicy: Sendable, Hashable {
     /// Thời gian tối đa để gửi xong phần đầu yêu cầu.
     public var headerTimeout: TimeInterval = 10
@@ -53,8 +54,8 @@ public enum JoinInfo {
         return URL(string: "http://\(address):\(port)/")
     }
 
-    /// Bốn số của địa chỉ IPv4 dạng chấm, hoặc `nil`.
-    static func ipv4(_ text: String) -> [Int]? {
+    /// Bốn số của địa chỉ IPv4 dạng chấm, hoặc `nil`. Dùng chung với bộ lọc máy gọi của remote web.
+    public static func ipv4(_ text: String) -> [Int]? {
         let parts = text.split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count == 4 else {
             return nil

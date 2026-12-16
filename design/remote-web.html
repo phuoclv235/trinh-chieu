@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f13">
+<title>Điều khiển từ xa · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["pair", "Ghép thiết bị"], ["pair-wrong", "Ghép: mã sai"], ["advance", "Quyền Chỉ sang trang"], ["plan", "Thẻ Chương trình"], ["quick", "Thẻ Bấm nhanh"], ["layers", "Thẻ Lớp"], ["offline", "Mất kết nối"], ["locked", "Đang khoá"], ["revoked", "Bị gỡ"]];</script>
+<script src="ui.js"></script>
+<style>
+/* Trang điều khiển từ xa (giai đoạn 5, PR M1): Hệ thống phục vụ trong Wi-Fi nội bộ, ghép bằng mã QR hoặc mã 6 số.
+   Kiểm 390, 820, 1280 px, chỉ giao diện tối. Vùng chạm tối thiểu 48 px; nút Trang kế chiếm nửa dưới màn điện thoại.
+   Chỉ dùng biến của tokens.css; cam đất vẫn nghĩa là "đang lên màn". */
+html, body { background: var(--bg-window); height: 100%; }
+body { display: flex; flex-direction: column; min-height: 100%; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button { -webkit-user-select: none; user-select: none; }
+
+.rm-head { display: flex; align-items: center; gap: var(--sp-3); padding: calc(var(--sp-3) + env(safe-area-inset-top)) var(--sp-4) var(--sp-3); background: var(--bg-panel); border-bottom: 1px solid var(--line); }
+.rm-head__name { min-width: 0; display: grid; flex: 1 1 auto; }
+.rm-head__name b { font-size: var(--fs-15); font-weight: var(--fw-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rm-head__name span { font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rm-conn { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; }
+.rm-conn.is-late { color: var(--late); }
+.rm-role { height: 24px; font-size: var(--fs-12); }
+
+.rm-main { flex: 1 1 auto; display: grid; grid-template-rows: auto auto 1fr; min-height: 0; }
+.rm-now { padding: var(--sp-4); display: grid; gap: var(--sp-2); border-bottom: 1px solid var(--line); }
+.rm-now__top { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); }
+.rm-now__top .num { margin-left: auto; color: var(--text-2); }
+.rm-now__title { font-size: var(--fs-16); font-weight: var(--fw-semibold); line-height: var(--lh-tight); }
+.rm-slide { border-radius: var(--r-lg); border: 1px solid var(--accent-line); background: var(--bg-stage); padding: var(--sp-3) var(--sp-4); min-height: 76px; display: grid; align-content: center; gap: 2px; }
+.rm-slide__label { font-size: var(--fs-11); color: var(--accent); font-weight: var(--fw-semibold); letter-spacing: .02em; }
+.rm-slide__text { font-size: var(--fs-15); line-height: 1.4; white-space: pre-line; color: var(--text); }
+.rm-next { font-size: var(--fs-13); color: var(--text-3); white-space: pre-line; line-height: 1.4; }
+.rm-next b { color: var(--text-2); font-weight: var(--fw-medium); margin-right: 6px; }
+
+.rm-tabs { display: flex; gap: 2px; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.rm-tabs button { flex: 1 0 auto; height: 40px; padding: 0 var(--sp-3); border: 0; border-radius: var(--r); background: transparent; color: var(--text-2); font: var(--fw-medium) var(--fs-13) var(--font-ui); }
+.rm-tabs button.is-selected { background: var(--bg-pressed); color: var(--text); }
+.rm-pane { overflow: auto; padding: var(--sp-3) var(--sp-3) var(--sp-4); min-height: 0; }
+
+.rm-groups { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.rm-groups button { height: 48px; min-width: 64px; padding: 0 var(--sp-3); border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--text); font: var(--fw-medium) var(--fs-13) var(--font-ui); display: inline-flex; align-items: center; gap: 8px; }
+.rm-groups button i { width: 3px; height: 18px; border-radius: 2px; background: var(--c); }
+.rm-groups button.is-live { border-color: var(--accent); background: var(--accent-soft); }
+.rm-slides { margin-top: var(--sp-3); display: grid; gap: var(--sp-2); }
+.rm-slides button { min-height: 52px; text-align: left; padding: var(--sp-2) var(--sp-3); border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--text-2); font: var(--fs-13)/1.35 var(--font-ui); white-space: pre-line; display: grid; grid-template-columns: 22px 1fr; gap: var(--sp-2); }
+.rm-slides button .num { color: var(--text-3); font-size: var(--fs-12); padding-top: 1px; }
+.rm-slides button.is-live { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.rm-slides button.is-live .num { color: var(--accent); }
+
+.rm-plan { display: grid; }
+.rm-plan button { min-height: 52px; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-2); border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); text-align: left; font: var(--fs-13) var(--font-ui); }
+.rm-plan button .num { color: var(--text-3); font-size: var(--fs-12); }
+.rm-plan button span b { display: block; font-weight: var(--fw-medium); }
+.rm-plan button span small { color: var(--text-3); font-size: var(--fs-12); }
+.rm-plan button.is-live { background: var(--accent-soft); }
+.rm-plan button.is-live .num { color: var(--accent); }
+.rm-plan button:disabled { color: var(--text-disabled); }
+.rm-plan__head { padding: var(--sp-3) var(--sp-2) var(--sp-1); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-3); }
+
+.rm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.rm-tile { min-height: 72px; padding: var(--sp-2); border-radius: var(--r-lg); border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--text); text-align: left; display: grid; align-content: space-between; gap: 4px; font: var(--fw-medium) var(--fs-125)/1.25 var(--font-ui); }
+.rm-tile small { color: var(--text-3); font: var(--fs-11) var(--font-num); }
+.rm-tile.is-live { border-color: var(--accent); background: var(--accent-soft); }
+.rm-tile:disabled { color: var(--text-disabled); }
+
+.rm-layers { display: grid; gap: var(--sp-2); }
+.rm-layer { display: grid; grid-template-columns: 4px 1fr auto; align-items: center; gap: var(--sp-3); min-height: 56px; padding: 0 var(--sp-2) 0 0; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--bg-raised); overflow: hidden; }
+.rm-layer > i { align-self: stretch; background: var(--c); }
+.rm-layer b { display: block; font-size: var(--fs-13); font-weight: var(--fw-medium); }
+.rm-layer small { color: var(--text-3); font-size: var(--fs-12); }
+.rm-layer.is-empty b { color: var(--text-3); }
+.rm-layer .btn { height: 44px; min-width: 72px; }
+.rm-clearall { margin-top: var(--sp-2); height: 52px; width: 100%; }
+
+.rm-pad { display: grid; grid-template-columns: 1fr 2fr; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg-panel); }
+.rm-pad button { height: 88px; border-radius: var(--r-lg); border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--text); font: var(--fw-semibold) var(--fs-16) var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); }
+.rm-pad button.rm-go { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+.rm-pad button:active { transform: translateY(1px); }
+.rm-pad button:disabled { background: var(--bg-raised); border-color: var(--line); color: var(--text-disabled); }
+
+/* Quyền "Chỉ sang trang": trang kế chiếm nửa dưới màn. */
+body.is-advance .rm-tabs, body.is-advance .rm-pane { display: none; }
+body.is-advance .rm-main { grid-template-rows: auto 1fr; }
+body.is-advance .rm-pad { grid-template-columns: 1fr; grid-template-rows: 72px minmax(0, 1fr); flex: 1 1 50%; min-height: 50vh; }
+body.is-advance .rm-pad button { height: auto; }
+body.is-advance .rm-pad .rm-go { font-size: 22px; order: 2; }
+body.is-advance .rm-pad .rm-back { order: 1; }
+
+.rm-banner { display: flex; align-items: flex-start; gap: var(--sp-2); margin: var(--sp-3) var(--sp-3) 0; padding: var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--line-strong); background: var(--bg-panel); font-size: var(--fs-13); color: var(--text-2); }
+.rm-banner b { color: var(--text); font-weight: var(--fw-semibold); display: block; }
+.rm-banner.is-late { border-color: var(--late); }
+.rm-banner.is-late b { color: var(--late); }
+.rm-banner .lamp { margin-top: 6px; }
+
+/* Màn ghép */
+.rm-pair { flex: 1 1 auto; display: grid; align-content: center; justify-items: center; gap: var(--sp-5); padding: var(--sp-8) var(--sp-5); text-align: center; }
+.rm-pair h1 { margin: 0; font-size: 22px; font-weight: var(--fw-semibold); line-height: var(--lh-tight); }
+.rm-pair p { margin: 0; color: var(--text-2); font-size: var(--fs-15); max-width: 320px; line-height: var(--lh-body); }
+.rm-code { display: grid; grid-template-columns: repeat(6, 44px); gap: var(--sp-2); }
+.rm-code span { height: 56px; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--bg-raised); display: grid; place-items: center; font: var(--fw-semibold) 24px var(--font-num); }
+.rm-code span.is-caret { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.rm-code.is-wrong span { border-color: var(--danger); }
+.rm-pair__err { color: var(--danger); font-size: var(--fs-13); min-height: 18px; }
+.rm-pair__name { width: 100%; max-width: 312px; display: grid; gap: 6px; text-align: left; font-size: var(--fs-12); color: var(--text-2); }
+.rm-pair__name .input { height: 44px; font-size: var(--fs-15); }
+.rm-pair .btn { height: 48px; width: 100%; max-width: 312px; font-size: var(--fs-15); }
+.rm-pair__hint { font-size: var(--fs-12); color: var(--text-3); max-width: 312px; }
+
+@media (min-width: 700px) {
+  .rm-head { padding-left: var(--sp-6); padding-right: var(--sp-6); }
+  .rm-main { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr; }
+  .rm-now { grid-column: 1; grid-row: 1; border-bottom: 0; padding: var(--sp-6) var(--sp-6) var(--sp-4); }
+  .rm-pad { grid-column: 1; grid-row: 2; align-self: start; border-top: 0; background: transparent; padding: 0 var(--sp-6) var(--sp-6); grid-template-columns: 1fr 2fr; }
+  .rm-pad button { height: 120px; }
+  .rm-side { grid-column: 2; grid-row: 1 / 3; border-left: 1px solid var(--line); display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+  .rm-tabs { padding: var(--sp-3) var(--sp-4); }
+  .rm-tabs button { flex: 0 0 auto; padding: 0 var(--sp-4); }
+  .rm-pane { padding: var(--sp-4); }
+  .rm-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .rm-slide { min-height: 120px; padding: var(--sp-4) var(--sp-5); }
+  .rm-slide__text { font-size: 20px; }
+  body.is-advance .rm-main { grid-template-columns: minmax(0, 1fr); max-width: 720px; width: 100%; margin: 0 auto; }
+  body.is-advance .rm-pad { min-height: 0; grid-template-rows: 96px 280px; }
+}
+@media (min-width: 1100px) { .rm-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 699px) { .rm-side { display: contents; } }
+</style>
+</head>
+<body>
+<header class="rm-head">
+  <div class="rm-head__name"><b id="rm-church"></b><span id="rm-service"></span></div>
+  <span class="rm-conn" id="rm-conn" role="status"></span>
+  <span class="pill pill--neutral rm-role" id="rm-role"></span>
+</header>
+<div id="rm-body" style="display:contents"></div>
+<script src="data.js"></script>
+<script>
+(function () {
+  const D = window.TC_DATA, root = document.documentElement, $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const song = D.song;
+  const order = song.arrangement.flatMap((g) => song.groups[g].slides.map((text) => ({ g, text })));
+  let live = 5, tab = "slides";
+  $("#rm-church").textContent = D.plan.title;
+  $("#rm-service").textContent = "Buổi nhóm sáng · Máy trình chiếu";
+
+  const QUICK = [
+    ["Thông báo tuần này", "Ảnh · Nền", "⌃1"], ["Đếm ngược 2 phút", "Video · Clip", "⌃2"], ["Nhạc dạo nhẹ", "Âm thanh", "⌃3"],
+    ["Vào giờ cầu nguyện", "Thao tác nhanh", "⌃4"], ["Logo Hội Thánh", "Ảnh · Lớp phủ", "⌃5"], ["Thi Thiên 23:1", "Trang", "⌃6"],
+    ["Dâng hiến", "Thao tác nhanh", "⌃7"], ["Cảnh: Chữ và Zoom", "Cảnh", "⌃⌥2"],
+  ];
+  const LAYERS = [
+    ["Nền", "var(--ly-bg)", "Đồng cỏ buổi sáng · ghim", true], ["Trang chiếu", "var(--ly-slide)", "Đấng Chăn Giữ Tôi · trang 6", true],
+    ["Zoom", "var(--ly-zoom)", "Tắt", false], ["Clip", "var(--ly-clip)", "Trống", false],
+    ["Lớp phủ", "var(--ly-overlay)", "Logo Hội Thánh", true], ["Âm thanh", "var(--ly-audio)", "Trống", false],
+  ];
+
+  function head(st) {
+    const conn = $("#rm-conn"), role = $("#rm-role");
+    const off = st === "offline";
+    conn.className = "rm-conn" + (off ? " is-late" : "");
+    conn.innerHTML = st.startsWith("pair") || st === "revoked" ? '<i class="lamp is-idle"></i><span>Chưa ghép</span>'
+      : off ? '<i class="lamp is-late"></i><span>Đang nối lại</span>' : '<i class="lamp is-ok"></i><span>Đã nối</span>';
+    role.hidden = st.startsWith("pair") || st === "revoked";
+    role.textContent = st === "advance" ? "Chỉ sang trang" : "Điều khiển đầy đủ";
+  }
+
+  function pairView(st) {
+    const wrong = st === "pair-wrong";
+    const digits = wrong ? ["4", "8", "1", "0", "7", "2"] : ["4", "8", "1", "", "", ""];
+    return `<main class="rm-pair">
+      <span class="empty__icon" data-icon="phone" data-icon-class="i--lg"></span>
+      <h1>Ghép điện thoại với Hệ thống</h1>
+      <p>Trên máy trình chiếu, mở Cài đặt › Điều khiển từ xa › Ghép thiết bị, rồi nhập mã 6 số đang hiện.</p>
+      <div class="rm-code${wrong ? " is-wrong" : ""}" role="group" aria-label="Mã ghép 6 số">${digits.map((d, i) => `<span class="${!wrong && i === 3 ? "is-caret" : ""}">${esc(d)}</span>`).join("")}</div>
+      <div class="rm-pair__err" role="alert">${wrong ? "Mã không đúng hoặc đã hết hạn. Bạn còn 3 lần thử." : ""}</div>
+      <label class="rm-pair__name">Tên thiết bị này<input class="input" value="iPhone của người trực" aria-label="Tên thiết bị"></label>
+      <button class="btn btn--primary"${wrong ? "" : " disabled"}>Ghép</button>
+      <span class="rm-pair__hint">Chỉ dùng được trong Wi-Fi của ban kỹ thuật. Mã đổi sau 2 phút.</span>
+    </main>`;
+  }
+
+  function revokedView() {
+    return `<main class="rm-pair">
+      <span class="empty__icon" data-icon="unlock" data-icon-class="i--lg"></span>
+      <h1>Thiết bị này đã bị gỡ</h1>
+      <p>Người trực ở máy trình chiếu đã gỡ quyền điều khiển của điện thoại này. Muốn điều khiển lại thì xin một mã ghép mới.</p>
+      <button class="btn btn--primary">Nhập mã ghép mới</button>
+    </main>`;
+  }
+
+  function nowCard() {
+    const cur = order[live], next = order[live + 1];
+    const g = song.groups[cur.g];
+    return `<section class="rm-now" aria-label="Đang lên màn">
+      <div class="rm-now__top"><i class="lamp is-on"></i><span>Đang lên màn</span><span class="num">${live + 1} / ${order.length}</span></div>
+      <div class="rm-now__title">${esc(song.title)}</div>
+      <div class="rm-slide"><span class="rm-slide__label">${esc(g.label)}</span><span class="rm-slide__text">${esc(cur.text)}</span></div>
+      ${next ? `<div class="rm-next"><b>Kế</b>${esc(next.text.split("\n")[0])}</div>` : `<div class="rm-next"><b>Kế</b>Mục sau: Thi Thiên 23:1-6</div>`}
+    </section>`;
+  }
+
+  function pane(st) {
+    if (tab === "plan") {
+      let n = 0;
+      return `<div class="rm-plan">${D.plan.items.map((it) => it.heading ? `<div class="rm-plan__head">${esc(it.heading)}</div>`
+        : `<button class="${it.live ? "is-live" : ""}"${it.missing ? " disabled" : ""}><span class="num">${esc(it.at)}</span><span><b>${esc(it.title)}</b><small>${esc(it.missing ? "Không tìm thấy tệp" : it.sub)}</small></span>${it.live ? '<i class="lamp is-on"></i>' : ""}</button>`).join("")}</div>`;
+    }
+    if (tab === "quick") {
+      return `<div class="rm-grid">${QUICK.map((q, i) => `<button class="rm-tile${i === 4 ? " is-live" : ""}"><span>${esc(q[0])}</span><small>${esc(q[1])} · ${esc(q[2])}</small></button>`).join("")}</div>`;
+    }
+    if (tab === "layers") {
+      return `<div class="rm-layers">${LAYERS.map((l) => `<div class="rm-layer${l[3] ? "" : " is-empty"}" style="--c:${l[1]}"><i></i><span><b>${esc(l[0])}</b><small>${esc(l[2])}</small></span><button class="btn"${l[3] ? "" : " disabled"}>Xoá</button></div>`).join("")}
+        <button class="btn btn--danger rm-clearall">Xoá tất cả</button></div>`;
+    }
+    const groups = [];
+    song.arrangement.forEach((g, i) => groups.push({ g, i }));
+    let idx = 0;
+    const firstOf = song.arrangement.map((g) => { const s = idx; idx += song.groups[g].slides.length; return s; });
+    const liveGroup = firstOf.findLastIndex((s) => s <= live);
+    return `<div class="rm-groups" role="group" aria-label="Đoạn">${groups.map(({ g, i }) => `<button class="${i === liveGroup ? "is-live" : ""}" style="--c:${song.groups[g].c}"><i></i>${esc(song.groups[g].label)}</button>`).join("")}</div>
+      <div class="rm-slides">${order.map((s, i) => `<button class="${i === live ? "is-live" : ""}"><span class="num">${i + 1}</span><span>${esc(s.text)}</span></button>`).join("")}</div>`;
+  }
+
+  function banner(st) {
+    if (st === "offline") return `<div class="rm-banner is-late" role="alert"><i class="lamp is-late"></i><span><b>Mất kết nối với máy trình chiếu</b>Đang nối lại. Nút tạm mờ, lệnh bấm lúc này không được gửi dồn.</span></div>`;
+    if (st === "locked") return `<div class="rm-banner" role="status"><span data-icon="lock"></span><span><b>Máy trình chiếu đang Khoá</b>Vẫn sang trang được. Đổi mục, bấm nhanh và xoá lớp tạm bị chặn tới khi người trực mở Khoá.</span></div>`;
+    return "";
+  }
+
+  function render() {
+    const st = root.getAttribute("data-state") || "";
+    if (["plan", "quick", "layers"].includes(st)) tab = st;
+    document.body.className = st === "advance" ? "is-advance" : "";
+    head(st);
+    const host = $("#rm-body");
+    if (st.startsWith("pair")) { host.innerHTML = pairView(st); TC.fill(host); return; }
+    if (st === "revoked") { host.innerHTML = revokedView(); TC.fill(host); return; }
+    const off = st === "offline", locked = st === "locked";
+    const tabs = [["slides", "Trang"], ["plan", "Chương trình"], ["quick", "Bấm nhanh"], ["layers", "Lớp"]];
+    host.innerHTML = banner(st) + `<main class="rm-main">${nowCard()}
+      <div class="rm-side">
+        <nav class="rm-tabs" role="tablist" aria-label="Điều khiển">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? "is-selected" : ""}" data-tab="${k}">${t}</button>`).join("")}</nav>
+        <section class="rm-pane" id="rm-pane">${pane(st)}</section>
+      </div>
+      <div class="rm-pad">
+        <button class="rm-back"${off ? " disabled" : ""} aria-label="Trang trước"><span data-icon="chevron-left"></span>Trước</button>
+        <button class="rm-go"${off ? " disabled" : ""} aria-label="Trang kế">Trang kế<span data-icon="chevron-right"></span></button>
+      </div>
+    </main>`;
+    if (off || locked) host.querySelectorAll(".rm-pane button, .rm-tabs button").forEach((b) => { if (off || !b.closest(".rm-tabs")) b.disabled = true; });
+    if (locked) host.querySelectorAll(".rm-slides button, .rm-groups button").forEach((b) => { b.disabled = false; });
+    TC.fill(host);
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-tab]");
+    if (t) { tab = t.dataset.tab; render(); return; }
+    if (e.target.closest(".rm-go") && live < order.length - 1) { live++; render(); }
+    if (e.target.closest(".rm-back") && live > 0) { live--; render(); }
+  });
+  document.addEventListener("mockstate", () => { tab = "slides"; render(); });
+  render();
+})();
+</script>
+</body>
+</html>
