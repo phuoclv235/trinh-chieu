@@ -33,6 +33,8 @@ Hệ quả:
 
 **Nhãn bàn (Phuoc gửi ảnh 2026-12-16):** "Made in China", "Model: MA2 CommandWing", số sê-ri MTMW2510008Y (tiền tố MT khớp hãng Mitek & HBK), có tem chống giả. Xác nhận đây là bàn sản xuất ở Trung Quốc, không phải MA Lighting chính hãng. Bàn bản sao loại này thường được grandMA2 onPC nhận như bàn thật, nghĩa là nó bắt chước đúng giao thức USB riêng của MA. Vì vậy nhãn chưa đổi kết luận ở mục 1: Mac chưa dùng được bàn. Muốn biết chắc phải xem bàn hiện ra thế nào khi cắm vào Mac (Thông tin hệ thống › USB: tên, Vendor ID, Product ID). Nếu là chip USB phổ thông (FTDI, HID) thì mở bước dò TL.17 (3 đến 5 ngày công, cần Phuoc ghi dữ liệu USB trên PC) để dùng bàn làm cần gạt và cổng DMX cho Hệ thống; nếu bàn nhận mình là thiết bị của MA thì bỏ đường này.
 
+**Kết quả phép thử USB (Phuoc gửi ảnh 2026-12-16):** bàn hiện trên Mac là "onPC Wing", Manufacturer "MA Lighting Technology GmbH", Vendor ID 0x03eb (vi điều khiển Atmel), Product ID 0x160b. Bàn tự nhận là thiết bị của MA, không phải chip USB phổ thông (FTDI, HID): bản sao chép nguyên định danh và giao thức riêng của MA để grandMA2 nhận. **Kết luận: bỏ đường dò bàn (không mở TL.17).** Đường xuất cho Mac là dây USB-DMX có chip (mục 0); bàn và PC giữ làm dự phòng.
+
 Câu hỏi còn lại (không chặn đợt 1): "đèn 2 màu" là loại hai kênh trắng ấm / trắng lạnh, hay màu khác? Cho biết tên model hoặc chế độ kênh của hai loại đèn (xem trên grandMA2, phần Patch) để TL.1 dựng sẵn đúng loại.
 
 ## 1. Trả lời ngắn
