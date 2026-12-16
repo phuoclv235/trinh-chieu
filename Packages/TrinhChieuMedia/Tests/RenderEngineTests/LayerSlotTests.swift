@@ -8,6 +8,10 @@ import Testing
 private struct FakeSource: LayerSource {
     let contentID: UUID
     var version = 0
+    /// Thời lượng hoà tan khi cùng nội dung đổi cách hiện (giả lập phông Zoom).
+    var fade: Double = 0
+
+    func inPlaceFade(from previous: FakeSource) -> Double { fade }
 }
 
 private typealias Slot = LayerSlot<FakeSource, String>
@@ -157,5 +161,45 @@ struct LayerSlotTests {
         #expect(smoothstep(1) == 1)
         #expect(smoothstep(-1) == 0)
         #expect(smoothstep(2) == 1)
+    }
+
+    @Test("Cùng nội dung, đổi cách hiện có thời lượng hoà tan (phông Zoom): hoà tan ngắn, cắt cũng vậy")
+    func inPlaceFadeDissolves() {
+        var slot = Slot()
+        slot.update(source: sourceA, spec: .cut, time: 0, resolve: name)
+        var blurred = sourceA
+        blurred.version = 1
+        blurred.fade = 0.4
+        slot.update(source: blurred, spec: .cut, time: 5, resolve: name)
+        guard case .dissolve(let from, let to, _) = slot.plan(at: 5.2) else {
+            Issue.record("Phải đang hoà tan")
+            return
+        }
+        #expect(from == "1v0")
+        #expect(to == "1v1")
+        slot.finishTransitionIfDone(at: 5.4)
+        guard case .steady(let content) = slot.plan(at: 5.4) else {
+            Issue.record("Phải hiện ổn định")
+            return
+        }
+        #expect(content == "1v1")
+    }
+
+    @Test("Lớp thật: chỉ bật hoặc tắt làm mờ thì hoà tan; đổi mức mờ hay đổi phần tử thì thay tại chỗ")
+    func layerTargetFadesOnlyOnBlurToggle() {
+        let frame = PixelRect(x: 0, y: 0, width: 10, height: 10)
+        let items: [RenderItem] = [.color(RGBA(red: 0, green: 0, blue: 0), frame: frame)]
+        func target(_ blur: Double?, items: [RenderItem] = items) -> LayerTarget {
+            LayerTarget(
+                layer: RenderLayer(
+                    kind: .background, contentID: SceneKit.id(9), items: items,
+                    effects: blur.map { LayerEffects(opacity: 0.55, blurRadius: $0) }),
+                scale: 1)
+        }
+        #expect(target(28).inPlaceFade(from: target(nil)) == LayerTarget.blurFade)
+        #expect(target(nil).inPlaceFade(from: target(28)) == LayerTarget.blurFade)
+        #expect(target(40).inPlaceFade(from: target(28)) == 0)
+        #expect(target(nil).inPlaceFade(from: target(nil)) == 0)
+        #expect(target(28, items: []).inPlaceFade(from: target(nil)) == 0)
     }
 }
