@@ -18,9 +18,12 @@ func groupScene(
     fade: Double = 2
 ) -> LightScene {
     var groups: [GroupLook] = []
-    if let white { groups.append(GroupLook(groupID: PhuocRig.white, look: LightLook(intensity: white, tone: .white(balance: 0.5)))) }
+    if let white {
+        groups.append(GroupLook(groupID: PhuocRig.white, look: LightLook(intensity: white, tone: .white(balance: 0.5))))
+    }
     if let color {
-        groups.append(GroupLook(groupID: PhuocRig.color, look: LightLook(intensity: color, tone: tone ?? .color(.white))))
+        groups.append(
+            GroupLook(groupID: PhuocRig.color, look: LightLook(intensity: color, tone: tone ?? .color(.white))))
     }
     return LightScene(id: testID(8_000 + n), name: "Cảnh \(n)", stacking: stacking, groups: groups, fadeIn: fade)
 }
@@ -152,7 +155,8 @@ struct LightingPlaybackTests {
         #expect(h2.notes == [.tooManyOverlays])
     }
 
-    @Test("Tắt đèn: mờ 1 giây về 0 trừ đèn giữ sáng; chạy cảnh trong lúc tối; mở ra cảnh mới; bật hai lần; 0 giây là cắt")
+    @Test(
+        "Tắt đèn: mờ 1 giây về 0 trừ đèn giữ sáng; chạy cảnh trong lúc tối; mở ra cảnh mới; bật hai lần; 0 giây là cắt")
     func blackout() {
         let a = groupScene(1, white: 1, color: 1, fade: 0)
         let b = groupScene(2, white: 0.4, color: 0.4, fade: 0)
@@ -202,7 +206,8 @@ struct LightingPlaybackTests {
     func settleIsInvisible() {
         let a = groupScene(1, white: 1, color: 0.3, fade: 0)
         let b = groupScene(2, white: 0.2, color: nil, fade: 1)
-        let o = groupScene(3, white: 0.1, color: 0.9, tone: .color(LightColor(red: 1, green: 0, blue: 0)), stacking: .overlay)
+        let o = groupScene(
+            3, white: 0.1, color: 0.9, tone: .color(LightColor(red: 1, green: 0, blue: 0)), stacking: .overlay)
         let o2 = groupScene(4, white: 0.05, stacking: .overlay, fade: 0)
         var h = PlaybackHarness(scenes: [a, b, o, o2])
         h.send(.runScene(a.id, fade: nil), at: 0)
@@ -308,7 +313,9 @@ struct LightingPlaybackTests {
         }
     }
 
-    @Test("Bộ thử ngẫu nhiên: 300 chuỗi (2.000 khi chạy đủ) × 200 lệnh, không sập, trong giới hạn, dọn không đổi khung, không nhảy")
+    @Test(
+        "Bộ thử ngẫu nhiên: 300 chuỗi (2.000 khi chạy đủ) × 200 lệnh, không sập, trong giới hạn, dọn không đổi khung, không nhảy"
+    )
     func fuzz() {
         let scenes: [LightScene] = [
             groupScene(1, white: 1, color: 0.2, fade: 0.5), groupScene(2, white: 0.1, color: 1, fade: 1),
@@ -340,7 +347,8 @@ struct LightingPlaybackTests {
                 case 5, 6: command = .releaseScene(id, fade: fade)
                 case 7: command = .releaseAllOverlays(fade: fade)
                 case 8: command = .setGrandMaster(smooth ? 1 : [0, 0.5, .nan, 2][Int(generator.next() % 4)])
-                case 9: command = smooth ? .runScene(id, fade: fade) : .setBlackout(generator.next() % 2 == 0, fade: fade)
+                case 9:
+                    command = smooth ? .runScene(id, fade: fade) : .setBlackout(generator.next() % 2 == 0, fade: fade)
                 case 10: command = smooth ? .releaseAllOverlays(fade: fade) : .toggleBlackout
                 default: command = .runScene(id, fade: fade)
                 }

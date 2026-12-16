@@ -173,7 +173,8 @@ public final class LightingJournal: LightingJournaling, @unchecked Sendable {
 
     public func read() -> LightingJournalEntry? {
         for url in [file, previous] {
-            if let data = FileManager.default.contents(atPath: url.path), let entry = LightingJournalEntry.decode(data) {
+            if let data = FileManager.default.contents(atPath: url.path), let entry = LightingJournalEntry.decode(data)
+            {
                 return entry
             }
         }

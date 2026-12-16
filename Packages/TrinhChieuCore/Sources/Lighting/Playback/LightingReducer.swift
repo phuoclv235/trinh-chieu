@@ -149,7 +149,9 @@ public enum LightingReducer {
         _ id: UUID, fade: Double?, state: inout LightingPlayback, context: LightingContext,
         notes: inout [LightingNote]
     ) {
-        let active = state.overlays.indices.filter { state.overlays[$0].sceneID == id && !state.overlays[$0].isReleasing }
+        let active = state.overlays.indices.filter {
+            state.overlays[$0].sceneID == id && !state.overlays[$0].isReleasing
+        }
         guard !active.isEmpty else {
             if let base = state.base, base.sceneID == id {
                 notes.append(.cannotReleaseBase(base.name))

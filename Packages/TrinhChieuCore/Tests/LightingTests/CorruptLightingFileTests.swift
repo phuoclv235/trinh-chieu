@@ -59,7 +59,8 @@ struct CorruptLightingFileTests {
 
     @Test("Biến thể của tệp cảnh và Journal/lighting.json: không sập, không treo; sổ đọc được thì luôn quyết được")
     func sceneAndJournalCorpus() throws {
-        let sceneSample = try LightingCodec.encode(SceneTemplates.starter(rig: PhuocRig.make(), profiles: PhuocRig.profiles)[0])
+        let sceneSample = try LightingCodec.encode(
+            SceneTemplates.starter(rig: PhuocRig.make(), profiles: PhuocRig.profiles)[0])
         for variant in CorruptCorpus.all(for: sceneSample, kind: .json) {
             check(variant) { _ = try LightingCodec.decodeScene($0) }
         }
