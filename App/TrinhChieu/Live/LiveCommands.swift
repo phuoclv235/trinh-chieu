@@ -183,6 +183,7 @@ extension AppEnvironment {
         // Không có gì tua được: phím đi tiếp (không nuốt chữ j, k, l của nơi khác).
         case .nudgeTransport(let delta): return nudgeTransport(by: delta)
         case .toggleTransportPause: return toggleTransportPause()
+        case .action(let action): return perform(action, origin: .keyboard) == .applied
         }
         return true
     }

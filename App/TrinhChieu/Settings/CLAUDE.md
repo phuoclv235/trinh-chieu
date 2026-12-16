@@ -29,12 +29,14 @@ Không.
 | `BlindZoneSettingsView.swift` | `BlindZoneSettingsView`, `MetreField`: Cài đặt > Đầu ra > Phần khuất của màn (TB.4, mẫu `design/settings-outputs.html`): chiều cao màn và phần khuất phía dưới, nhập theo mét, cho đầu ra chính và cửa sổ phát. |
 | `BroadcastSettings.swift` | `BroadcastSettings`, `ZoomShareHelpSheet`, `BroadcastMeter`: Cài đặt > Đầu ra > Phát cho Zoom và phần mềm họp (TZ.1), theo mẫu `design/settings-outputs.html` (`#bc-title`). |
 | `InterpretationSettingsTab.swift` | `InterpretationSettingsTab`, `InputLevelMeter`: Cài đặt > Phiên dịch > Nguồn tiếng (mẫu `design/settings-translation.html`): thiết bị và kênh phiên dịch nghe. |
+| `KeyRecorder.swift` | `KeyRecorder`: Ô ghi phím của Cài đặt > Phím tắt (giai đoạn 5, K3): bắt một tổ hợp phím vật lý bằng bộ nghe phím cục bộ. |
 | `OtherSettingsTabs.swift` | `AudioSettingsTab`, `LibrarySettingsTab`, `LiveSettingsTab`: Cài đặt > Âm thanh: thiết bị ra cho âm thanh media. |
 | `OutputLookQuickEditor.swift` | `OutputLookQuickEditor`, `PixelField`: Sửa nhanh bố cục đang áp cho đầu ra chính (bản tối giản trước trình soạn kéo thả TB.2, cho sự kiện 2026-12-03): bố cục dựng sẵn thì nhân bản |
 | `OutputLookSettings.swift` | `OutputLookSettings`, `CanvasSizeField`: Cài đặt > Đầu ra > Cảnh đầu ra (TB.1): chọn bố cục và khung vẽ của đầu ra chính. |
 | `OutputsSettingsTab.swift` | `OutputsSettingsTab`, `RoleChoice`, `ScreenRow`, `MissingScreenRow`, `NumberBadge`, `ScreenArrangement`, ...: Cài đặt > Đầu ra: sơ đồ màn theo vị trí thật, gán vai cho từng màn, hiện số trên từng màn. |
 | `SettingsTransfer.swift` | `SettingsTransferCommands`, `SettingsTransferController`, `TransferColumnView`: Menu Tệp: "Xuất cấu hình…", "Nhập cấu hình…" (TC.1). |
 | `SettingsView.swift` | `SettingsTab`, `SettingsView`, `SettingsPage`, `SettingsGroup`, `SettingsRow`: Tab của cửa sổ Cài đặt (`⌘,`). |
+| `ShortcutsSettingsTab.swift` | `ShortcutsSettingsTab`, `ShortcutMessage`: Cài đặt > Phím tắt (giai đoạn 5, K3; mẫu `design/settings-shortcuts.html`): bảng việc theo nhóm, tìm, ghi phím, báo trùng, trả mặc định từng dòng và cả bảng (hoàn tác) |
 | `StageSettingsTab.swift` | `StageSettingsTab`: Cài đặt › Màn hình nhắc: bảng chỉnh nhanh từng khối thông tin (bước A của phương án C, Phuoc chọn 2026-12-11, mẫu `design/stage-settings.html` duyệt 2026-12-15). |
 | `VirtualCameraSettings.swift` | `VirtualCameraRow`, `VirtualCameraApprovalSteps`: Dòng "Camera ảo" trong Cài đặt > Đầu ra > Phát cho Zoom (TZ.2), theo mẫu `design/settings-outputs.html`. |
 

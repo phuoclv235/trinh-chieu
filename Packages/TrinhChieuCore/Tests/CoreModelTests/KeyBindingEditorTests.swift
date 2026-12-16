@@ -1,0 +1,112 @@
+import Foundation
+import Testing
+
+@testable import CoreModel
+
+@Suite("Giai đoạn 5 K3: tab Phím tắt, phần không giao diện")
+struct KeyBindingEditorTests {
+    typealias K = KeyCode
+
+    @Test("Mọi phím mặc định đều có dòng trong danh mục")
+    func catalogCoversDefaults() {
+        let groups = KeyBindingCatalog.groups(macros: [], bindings: KeyBindingDefaults.table)
+        let rows = Set(groups.flatMap(\.rows).map { "\($0.context)|\($0.action)" })
+        for binding in KeyBindingDefaults.table {
+            #expect(rows.contains("\(binding.context)|\(binding.action)"), "thiếu dòng cho \(binding.action)")
+        }
+        let ids = groups.flatMap(\.rows).map(\.id)
+        #expect(Set(ids).count == ids.count)
+    }
+
+    @Test("Thao tác nhanh có dòng; phím trỏ tới Thao tác nhanh đã xoá thành dòng mờ")
+    func macroRows() {
+        let kept = UUID()
+        let gone = UUID()
+        var editor = KeyBindingEditor(nil)
+        _ = editor.assign(KeyChord(K.f9), to: .runMacro(gone), context: .live)
+        let groups = KeyBindingCatalog.groups(macros: [(kept, "Dâng hiến")], bindings: editor.effective)
+        let rows = groups.flatMap(\.rows)
+        #expect(rows.contains { $0.action == .runMacro(kept) && $0.title == "Dâng hiến" && !$0.missing })
+        #expect(rows.contains { $0.action == .runMacro(gone) && $0.missing })
+    }
+
+    @Test("Tìm theo tên không dấu hoặc đúng chữ phím")
+    func search() {
+        let table = KeyBindingDefaults.table
+        let groups = KeyBindingCatalog.groups(macros: [], bindings: table)
+        let byName = KeyBindingCatalog.filter(groups, query: "xoa", bindings: table).flatMap(\.rows)
+        #expect(byName.contains { $0.action == .clearAll })
+        #expect(!byName.contains { $0.action == .next })
+        let byKey = KeyBindingCatalog.filter(groups, query: "F3", bindings: table).flatMap(\.rows)
+        #expect(byKey.map(\.action) == [.clearLayer(.slide)])
+        #expect(KeyBindingCatalog.filter(groups, query: "không có gì", bindings: table).isEmpty)
+    }
+
+    @Test("Gán phím đang của việc khác: hỏi chuyển; đồng ý thì việc cũ mất phím")
+    func moveChord() {
+        var editor = KeyBindingEditor(nil)
+        let result = editor.assign(KeyChord(K.f1), to: .clearLayer(.clip), context: .live)
+        #expect(result == .confirmMove(from: .clearAll))
+        #expect(editor.stored == nil)
+        #expect(
+            editor.assign(KeyChord(K.f1), to: .clearLayer(.clip), context: .live, confirmed: true)
+                == .assigned(notes: []))
+        #expect(KeyBindingResolver.action(for: KeyChord(K.f1), in: editor.effective) == .clearLayer(.clip))
+        #expect(editor.chords(for: .clearAll, context: .live).isEmpty)
+        #expect(editor.isCustomized(.clearLayer(.clip), context: .live))
+    }
+
+    @Test("Phím của macOS, của menu: từ chối, không đổi gì")
+    func reserved() {
+        var editor = KeyBindingEditor(nil)
+        #expect(editor.assign(KeyChord(K.q, .command), to: .next, context: .live) == .rejected(.reservedSystem))
+        let menuK = KeyChord(KeyCode.characters.first { $0.value == "K" }?.key ?? 0, .command)
+        #expect(editor.assign(menuK, to: .next, context: .live) == .rejected(.reservedMenu(title: "Bảng lệnh")))
+        #expect(editor.stored == nil)
+    }
+
+    @Test("Phím sinh chữ, phím đè Bảng Sân khấu: gán được kèm lời báo")
+    func notes() {
+        var editor = KeyBindingEditor(nil)
+        let macro = UUID()
+        let d = KeyCode.characters.first { $0.value == "D" }?.key ?? 0
+        #expect(editor.assign(KeyChord(d), to: .runMacro(macro), context: .live) == .assigned(notes: [.typesText]))
+        let one = KeyCode.digits[0]
+        #expect(
+            editor.assign(KeyChord(one), to: .look(4), context: .live)
+                == .assigned(notes: [.shadowsStageBoard(.stageLayout(0)), .typesText]))
+    }
+
+    @Test("Bấm một phím để đổi: phím cũ của dòng bị thay")
+    func replace() {
+        var editor = KeyBindingEditor(nil)
+        #expect(
+            editor.assign(KeyChord(K.f9), to: .clearAll, context: .live, replacing: KeyChord(K.f1))
+                == .assigned(notes: []))
+        #expect(editor.chords(for: .clearAll, context: .live).map(\.chord) == [KeyChord(K.f9)])
+        #expect(KeyBindingResolver.action(for: KeyChord(K.f1), in: editor.effective) == nil)
+    }
+
+    @Test("Gỡ phím bấm chuyển trang cuối cùng: hỏi trước")
+    func clicker() {
+        var editor = KeyBindingEditor(nil)
+        #expect(editor.remove(KeyChord(K.pageDown), from: .next, context: .live) == .removed)
+        #expect(editor.remove(KeyChord(K.rightArrow), from: .next, context: .live) == .confirmClicker)
+        #expect(editor.remove(KeyChord(K.rightArrow), from: .next, context: .live, confirmed: true) == .removed)
+        #expect(!editor.chords(for: .next, context: .live).contains { $0.chord == KeyChord(K.rightArrow) })
+    }
+
+    @Test("Trả mặc định một dòng, cả bảng rồi hoàn tác")
+    func resets() {
+        var editor = KeyBindingEditor(nil)
+        _ = editor.assign(KeyChord(K.f9), to: .clearAll, context: .live)
+        _ = editor.remove(KeyChord(K.f1), from: .clearAll, context: .live)
+        editor.reset(.clearAll)
+        #expect(editor.stored == nil)
+        _ = editor.assign(KeyChord(K.f9), to: .toggleFreeze, context: .live)
+        let backup = editor.resetAll()
+        #expect(editor.stored == nil)
+        editor.restore(backup)
+        #expect(KeyBindingResolver.action(for: KeyChord(K.f9), in: editor.effective) == .toggleFreeze)
+    }
+}

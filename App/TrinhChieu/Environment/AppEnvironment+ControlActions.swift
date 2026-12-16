@@ -40,9 +40,17 @@ extension AppEnvironment {
         case .toggleAutoAdvancePause: done = toggleAutoAdvanceByAction()
         case .toggleFreeze: done = send(.setFreeze(!(show?.state.isFrozen ?? false))) == .applied
         case .setStageMessage(let text): done = send(.setStageMessage(text)) == .applied
+        case .toggleLock:
+            toggleShowLock()
+            done = true
+        case .toggleRehearsal: done = send(.setRehearsal(!(show?.state.isRehearsal ?? false))) == .applied
+        case .runQuickItem(let id): done = runQuickItem(id)
         default:
-            // Hành động chỉ của phím (Bảng Sân khấu, tua, Zoom…): đi đường phím như cũ.
-            guard case .keyboard = origin, let key = LiveKey(action) else { return .ignored("unavailable") }
+            // Hành động chỉ của phím (Bảng Sân khấu, tua, Zoom…): đi đường phím như cũ. `.action` ở đây sẽ gọi vòng
+            // lại chính hàm này nên chặn.
+            guard case .keyboard = origin, let key = LiveKey(action), key != .action(action) else {
+                return .ignored("unavailable")
+            }
             done = perform(key)
         }
         if done {
