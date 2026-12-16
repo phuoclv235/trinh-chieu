@@ -31,12 +31,12 @@ Kịch bản này kiểm tiêu chí 1 của T1.8 và là danh sách thử tay ch
 | 3 | `→` ở trang cuối bài hát 1 | Sang trang đầu bài hát 2 (tiêu chí 3). Lưới giữa đổi sang bài hát 2. |
 | 4 | `←` | Lùi một trang. `→` để đi tiếp hết bài hát 2. |
 | 5 | `→` ở trang cuối bài hát 2 | Sang Thi Thiên 23. Kiểm số câu và chữ khớp bản dịch. |
-| 6 | `F2` | Chữ tắt, nền còn. `→` để chữ lên lại ở trang kế. |
+| 6 | `F3` | Chữ tắt, nền còn. `→` để chữ lên lại ở trang kế. |
 | 7 | `→` đến hết bài hát 3 và Giăng 3:16-18 | Đi qua mục bài hát 3 đã kéo thả, rồi đoạn Kinh Thánh thứ hai. Tiêu đề phần "Thông báo" bị bỏ qua. |
 | 8 | `→` | Ảnh thông báo lên màn. |
 | 9 | `→` | Video chạy, có tiếng. Nút lớp âm thanh ở cột phải sáng. |
-| 10 | `F4` | Tiếng tắt, hình còn. |
-| 11 | `F3` | Nền (video) tắt. |
+| 10 | `F7` | Tiếng tắt, hình còn. |
+| 11 | `F2` | Nền (video) tắt. |
 | 12 | `F1` | Đầu ra chính đen hoàn toàn. |
 | 13 | `Home` | Trang đầu của mục đang xem lên màn lại. |
 | 14 | `⌘R`, `→`, `⌘R` | Tập dượt bật: viền cửa sổ màu cảnh báo, xem trước ghi "Đang tập dượt, đầu ra không đổi". Bấm `→`: đầu ra chính đứng yên, xem trước và màn hình nhắc đổi (tiêu chí 4). Tắt Tập dượt. |

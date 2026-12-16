@@ -43,20 +43,19 @@ extension SceneResolver {
         provider: any ShowContentProvider, now: Date, showsInputs: Bool
     ) -> [RenderLayer] {
         let canvas = look.canvasSize
-        var background = state.layers[.background]
+        let background = state.layers[.background]
         var input: InputRef?
-        if case .input(let ref)? = background {
-            // Mọi vùng của nguồn đang ẩn thì như không ghim: nền theo trang.
+        if case .input(let ref)? = state.layers[.zoom] {
+            // Nguồn vào ở lớp Zoom riêng (T1.25). Mọi vùng của nguồn đang ẩn thì như không ghim.
             let regions = look.regions(for: .input(ref.id))
             let hidden = !regions.isEmpty && regions.allSatisfy { !$0.visible }
             input = showsInputs && !hidden ? ref : nil
-            background = state.backgroundUnderInput
         }
         if background == nil {
             backgroundPlayback = nil
         }
-        // Bố cục không có vùng cho nguồn: nguồn phủ kín vùng xem chính, ngay trên nền trang (như đường cũ). Phủ kín cả
-        // khung vẽ thì khỏi vẽ nền trang.
+        // Bố cục không có vùng cho nguồn: nguồn phủ kín vùng xem chính, ngay trên lớp chữ (T1.25). Nguồn đục phủ kín
+        // cả khung vẽ thì khỏi vẽ nền trang.
         let implicitInput = input.flatMap { ref -> PixelRect? in
             guard look.regions(for: .input(ref.id)).isEmpty else { return nil }
             return look.implicitPlacement(for: .input(ref.id), area: area).frame
@@ -66,8 +65,6 @@ extension SceneResolver {
             input.map { Self.inputCoversBackground($0.id, in: look, area: area) } ?? false
             || (implicitInput == PixelRect(size: canvas) && input?.id.keepsBackgroundUnder == false)
         var layers: [RenderLayer] = []
-        // Sau lớp nền trang cuối cùng: chỗ của nguồn không có vùng.
-        var implicitInputIndex = 0
         var placedOverlay = false
         var placedClip = false
         for region in look.regions where region.visible {
@@ -94,7 +91,7 @@ extension SceneResolver {
                     origin = UUID(hashing: "input:\(id.rawValue):region:\(region.id.uuidString)")
                 }
                 let item = RenderItem.input(input, frame: frame, fit: region.fit)
-                layer = RenderLayer(kind: .background, contentID: Self.contentID(origin, in: look), items: [item])
+                layer = RenderLayer(kind: .zoom, contentID: Self.contentID(origin, in: look), items: [item])
             case .slide:
                 guard case .slide(let slideID)? = state.layers[.slide], let position = state.live,
                     let entry = live.entry, entry.slide.id == slideID
@@ -132,18 +129,14 @@ extension SceneResolver {
             }
             if let layer {
                 layers.append(Self.styled(layer, region: region, frame: frame, canvas: canvas))
-                if region.component == .background {
-                    implicitInputIndex = layers.count
-                }
             }
         }
+        // Zoom luôn trên chữ (T1.25), kể cả khi bố cục đặt vùng nguồn dưới vùng chữ.
+        Self.liftZoom(&layers)
         if let input, let frame = implicitInput {
-            // Trên nền trang, dưới mọi lớp khác. Trước đây nằm dưới cả nền trang: trang chiếu lên rồi tắt thì nền của
-            // trang (giữ dưới nguồn) che kín nguồn, LED đen (Phuoc báo 2026-12-10).
             let item = RenderItem.input(input, frame: frame, fit: .fill)
             let contentID = Self.contentID(Self.inputContentID(input.id), in: look)
-            layers.insert(
-                RenderLayer(kind: .background, contentID: contentID, items: [item]), at: implicitInputIndex)
+            Self.insertZoom(RenderLayer(kind: .zoom, contentID: contentID, items: [item]), into: &layers)
         }
         let overlayKey = look.regions.first { $0.visible && $0.component == .foreground }?.id
         // Bố cục có vùng Clip mà mọi vùng đang ẩn: không hiện clip (không về phủ kín).

@@ -39,10 +39,30 @@ struct OutputsSettingsTab: View {
             )
             .font(Typography.caption)
             .foregroundStyle(Palette.text3)
+            SettingsGroup {
+                SettingsRow(
+                    title: "Khi Live tắt: để màn LED đen",
+                    detail: "Nút LIVE (⌘B) gỡ màn LED khỏi Đầu ra chính. Bật ô này: giữ một cửa sổ đen trên màn LED. "
+                        + "Tắt: trả hẳn màn cho macOS (hiện nền máy Mac).",
+                    showsDivider: false
+                ) {
+                    Toggle(isOn: blackBinding) {
+                        Text(verbatim: "Khi Live tắt: để màn LED đen")
+                    }
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
+            }
             OutputLookSettings()
             BlindZoneSettingsView()
             BroadcastSettings()
         }
+    }
+
+    private var blackBinding: Binding<Bool> {
+        Binding(
+            get: { environment.settings.value.blackWhenLiveOff },
+            set: { environment.setBlackWhenLiveOff($0) })
     }
 
     private var missingAssignments: [OutputAssignment] {

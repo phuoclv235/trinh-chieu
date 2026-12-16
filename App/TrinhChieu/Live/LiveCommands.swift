@@ -78,7 +78,7 @@ extension AppEnvironment {
         send(.goLive(source, slideIndex: slideIndex, runActions: runActions))
     }
 
-    /// Trang kế. Chưa có gì trên màn: nếu vừa xoá chữ (F2, F1) của chính nguồn đang xem thì trang sau trang vừa xoá
+    /// Trang kế. Chưa có gì trên màn: nếu vừa xoá chữ (F3, F1) của chính nguồn đang xem thì trang sau trang vừa xoá
     /// lên màn; không thì trang bật đầu tiên của nguồn đang xem.
     @discardableResult func advance() -> Bool {
         guard let show else { return false }
@@ -110,7 +110,7 @@ extension AppEnvironment {
         return send(.goLive(source, slideIndex: first)) == .applied
     }
 
-    /// Nền đang chiếu là video (hoặc âm thanh) có tiếng: nút Âm thanh (F4) có tác dụng.
+    /// Nền đang chiếu là video (hoặc âm thanh) có tiếng: nút Âm thanh (F7) có tác dụng.
     var backgroundHasSound: Bool {
         guard show?.state.mediaMuted != true,
             case .background(let background, _)? = show?.state.layers[.background], background.kind == .media,
@@ -120,13 +120,13 @@ extension AppEnvironment {
         return info.kind != .image
     }
 
-    /// `F4`: lớp Âm thanh đang phát thì mờ dần; không thì tắt tiếng video đang lên màn (T1.18).
+    /// `F7`: lớp Âm thanh đang phát thì mờ dần; không thì tắt tiếng video đang lên màn (T1.18).
     @discardableResult func clearAudio() -> Bool {
         guard let action = show?.state.audioClearAction() else { return false }
         return send(action) == .applied
     }
 
-    /// `⇧F4`: cắt nhạc ngay.
+    /// `⇧F7`: cắt nhạc ngay.
     @discardableResult func cutAudio() -> Bool {
         guard show?.state.audio != nil || show?.state.audioQueue.isEmpty == false else { return false }
         return send(.stopAudio(fade: 0)) == .applied
@@ -176,7 +176,7 @@ extension AppEnvironment {
         case .unpinBackground: unpinBackground()
         case .cutLayer(let layer): clearLayer(layer, cut: true)
         case .quickSlot(let index): runQuickSlot(index)
-        case .toggleMediaPanel: return false
+        case .toggleMediaPanel, .focusLibrarySearch: return false
         // Phím của Bảng Sân khấu do khung Trực tiếp xử lý (chỉ khi Bảng đang mở).
         case .toggleStageBoard, .stageLayout, .stageLock, .stagePreset, .stagePage: return false
         case .look(let index): switchLook(at: index)
@@ -197,7 +197,7 @@ extension AppEnvironment {
         isZoomSourceLive ? show?.state.pinnedInput?.id : nil
     }
 
-    /// `F5`, nút lớp, Bảng lệnh: bật thì ghim hình Zoom làm nền, tắt thì trả nền về theo trang đang chiếu. Đã vào
+    /// `F4`, hàng Zoom, Bảng lệnh: bật thì đưa hình Zoom lên lớp Zoom, tắt thì gỡ lớp Zoom (nền không đổi). Đã vào
     /// phòng bằng Cầu nối (TZ.8) thì dùng Sân khấu (`zoom-stage`, đợt 1b; bộ dựng hỏng thì người đang nói
     /// `zoom-speaker`); chưa thì chụp cửa sổ Zoom như cũ (TZ.3, lần đầu mở hộp chọn cửa sổ).
     func toggleZoomSource() async {
@@ -224,7 +224,7 @@ extension AppEnvironment {
     }
 
     /// Gỡ Sân khấu khỏi LED sau hiệu ứng tản ra (Phuoc 2026-12-11: "animation out"); kiểu Cắt thì gỡ ngay. Trong
-    /// lúc tản ra, bấm `F5` lần nữa không làm gì. Sau khi gỡ, đợi lớp Zoom mờ hết rồi cho khung về đứng yên để ô Zoom
+    /// lúc tản ra, bấm `F4` lần nữa không làm gì. Sau khi gỡ, đợi lớp Zoom mờ hết rồi cho khung về đứng yên để ô Zoom
     /// thu nhỏ lại thấy đủ người.
     private func leaveZoomStage() async {
         zoomStageLeaving = true
@@ -240,7 +240,7 @@ extension AppEnvironment {
         zoomMeeting.settleStage()
     }
 
-    /// Sau lần thiết lập đầu (chọn cửa sổ, cắt khung): lên màn luôn như lần bấm `F5` đã định.
+    /// Sau lần thiết lập đầu (chọn cửa sổ, cắt khung): lên màn luôn như lần bấm `F4` đã định.
     func toggleZoomSourceOnIfNeeded() async {
         guard !isZoomSourceLive, zoomSource.isReady else { return }
         content?.inputs[.zoomWindow] = zoomSource.inputRef

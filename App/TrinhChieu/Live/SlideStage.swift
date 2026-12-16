@@ -8,6 +8,8 @@ struct SlideStage: View {
     @Environment(AppEnvironment.self) private var environment
     /// Cỡ thẻ 3 (nhỏ, 8 cột) đến 8 (lớn, 3 cột).
     @AppStorage("live.cardSize") private var cardSize = 6
+    /// "Chỉ chữ" (T1.25, `⌘T`): đọc rõ lời trang, không phụ thuộc bố cục mẫu.
+    @AppStorage("live.slideGrid.textOnly") private var textOnly = false
 
     var body: some View {
         // Thư viện đổi (sửa lời, đổi mẫu) thì dựng lại thẻ.
@@ -30,6 +32,7 @@ struct SlideStage: View {
                         cards: cards, liveIndex: live, nextIndex: SlideCards.nextEnabled(after: live, in: cards),
                         columns: Self.columns(forCardSize: cardSize), thumbnails: environment.thumbnails,
                         countdown: live.flatMap { cards.indices.contains($0) ? countdown(for: cards[$0]) : nil },
+                        textOnly: textOnly,
                         pinTitle: { pinTitle(sequence, index: $0) },
                         onPin: { index in
                             if sequence.slides.indices.contains(index) {
@@ -43,7 +46,7 @@ struct SlideStage: View {
                     .onChange(of: cards) { _, updated in environment.prepareThumbnails(updated, sequence: sequence) }
                 }
                 Hairline()
-                GridFooter(count: cards.count, liveIndex: live, cardSize: $cardSize)
+                GridFooter(count: cards.count, liveIndex: live, cardSize: $cardSize, textOnly: $textOnly)
             } else if source != nil {
                 EmptyStateView(
                     systemImage: "questionmark.square.dashed", title: "Content not found",
@@ -307,6 +310,7 @@ private struct GridFooter: View {
     let count: Int
     let liveIndex: Int?
     @Binding var cardSize: Int
+    @Binding var textOnly: Bool
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -344,6 +348,7 @@ private struct GridFooter: View {
             // Tự chạy (TD.4): giây đếm tự sang trang, Tạm dừng (⌘.), công tắc tổng hành động theo trang.
             AutoRunButton()
             Spacer(minLength: 8)
+            viewSwitch
             // Khung hẹp: bỏ chữ và thanh trượt cỡ thẻ, giữ hai nút ⌘− ⌘+ (giữ phím tắt).
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
@@ -367,6 +372,41 @@ private struct GridFooter: View {
         .padding(.horizontal, 20)
         .frame(height: 36)
         .background(Palette.bgPanel)
+    }
+
+    /// "Hình | Chỉ chữ" (`⌘T`).
+    private var viewSwitch: some View {
+        HStack(spacing: 0) {
+            viewSegment("Hình", selected: !textOnly) { textOnly = false }
+            viewSegment("Chỉ chữ", selected: textOnly) { textOnly = true }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .fixedSize()
+        .background {
+            Button("") { textOnly.toggle() }
+                .keyboardShortcut("t", modifiers: .command)
+                .opacity(0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .help(Text(verbatim: "Xem thẻ dạng hình hay chỉ chữ (⌘T)"))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: "Kiểu thẻ trang"))
+    }
+
+    private func viewSegment(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(.system(size: 11, weight: selected ? .semibold : .regular))
+                .foregroundStyle(selected ? Palette.text : Palette.text3)
+                .padding(.horizontal, 8)
+                .frame(height: 20)
+                .background(selected ? Palette.bgPressed : .clear)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var cardSlider: some View {

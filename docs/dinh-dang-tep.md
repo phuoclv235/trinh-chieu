@@ -393,6 +393,8 @@ Tệp mới từ TR.2, **không** nằm trong thư mục thư viện: ứng dụ
 { "launchedAt": 812345000.0, "cleanExit": false, "uncleanExits": [812344000.0] }
 ```
 
+Lớp Zoom (T1.25, 2026-12-15): nguồn vào đang ghim nằm ở khoá `layers.zoom` (`{ "type": "input", ... }`), `pinnedInput` là cùng nguồn đó; `backgroundUnderInput` từ nay chỉ là nền theo trang nằm dưới media ghim ở lớp nền. Ảnh chụp ghi trước T1.25 để nguồn vào ở `layers.background` và nền dưới nó ở `backgroundUnderInput`: khi khôi phục, nguồn chuyển sang lớp Zoom, nền dưới trở lại lớp nền (media ghim dưới Zoom thành media ghim ở lớp nền). Vẫn `version` 1: bản cũ đọc ảnh chụp mới bỏ khoá lớp lạ `zoom` (chỉ mất Zoom khi khôi phục), không cần `.bak` vì ảnh chụp ghi đè mỗi lần đổi trạng thái. Tệp tài liệu (bài hát, chương trình, Cảnh đầu ra) không đổi; hành động trang `clearLayer` nhận thêm giá trị `zoom`, bản cũ đọc hành động đó thì bỏ riêng hành động đó.
+
 - Mốc giờ là số giây tính từ 2001-01-01 (mặc định của `JSONEncoder`). Lớp: `type` là `background`, `slide`, `input`, `media`.
 - Giải mã khoan dung: trường lạ, lớp lạ, đầu ra lạ, kiểu phụ đề lạ bỏ qua; trường thiếu lấy mặc định; chỉ `version` và `savedAt` bắt buộc. `version` lớn hơn bản đang chạy hiểu (hiện là 1) hoặc nhỏ hơn 1: không đọc (không đoán), mở màn trống.
 - Đồng hồ (`timers`, từ TD.5): khoá là khe `1` đến `4`; chỉ lưu mốc `startedAt` (vắng là đang dừng) và giây đã chạy `accumulated`, nên mở lại thì đồng hồ đang chạy chạy tiếp đúng giờ, tính cả lúc máy tắt. Khe lạ, kiểu lạ, thời lượng ngoài 1 đến 86.400 giây hay `accumulated` âm: bỏ đồng hồ đó. Tệp cũ không có `timers`: không có đồng hồ.
