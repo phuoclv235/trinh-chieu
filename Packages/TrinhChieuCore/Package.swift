@@ -29,6 +29,7 @@ let package = Package(
         .library(name: "ComposeAssistant", targets: ["ComposeAssistant"]),
         .executable(name: "compose-draft", targets: ["ComposeDraft"]),
         .library(name: "CurtainKit", targets: ["CurtainKit"]),
+        .library(name: "Lighting", targets: ["Lighting"]),
     ],
     dependencies: [
         // Thư viện ngoài đã duyệt (docs/kien-truc.md mục 6).
@@ -42,6 +43,13 @@ let package = Package(
         .target(name: "CurtainKit", swiftSettings: commonSettings),
         .testTarget(
             name: "CurtainKitTests", dependencies: ["CurtainKit", "CorruptCorpus"], swiftSettings: commonSettings),
+        // Điều khiển đèn (mảng TL, `plans/den/`): mô hình đèn, Giàn đèn, định dạng tệp. Chỉ Foundation, không phụ thuộc
+        // CoreModel: ShowController gọi đèn qua giao thức hẹp, lỗi của đèn không chạm đường hình.
+        .target(name: "Lighting", swiftSettings: commonSettings),
+        .testTarget(
+            name: "LightingTests", dependencies: ["Lighting", "CorruptCorpus"], exclude: ["Fixtures"],
+            swiftSettings: commonSettings
+        ),
         // Xuất, nhập cấu hình mã hoá bằng mật khẩu (TC.1): chỉ dùng Foundation; mã hoá thật dùng CryptoKit và
         // CommonCrypto của macOS, Linux chỉ chạy phần định dạng và xem trước.
         .target(name: "SettingsTransfer", swiftSettings: commonSettings),

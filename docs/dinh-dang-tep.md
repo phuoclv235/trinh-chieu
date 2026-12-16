@@ -596,3 +596,44 @@ Từ T1.23. **Thay đổi cộng thêm, không tăng `schemaVersion`, không có
 - `role` vắng: ngăn gợi ý, tính lúc chạy (không ghi xuống tệp). Ảnh có kênh trong suốt: `overlay`; ảnh khác: `background`; video có tiếng hoặc dài hơn 90 giây: `clip`; video còn lại: `background`.
 - Âm thanh không có ngăn; `role` trong tệp âm thanh bị bỏ qua.
 - Đọc khoan dung: giá trị lạ (bản Hệ thống mới hơn ghi) hoặc sai kiểu thì `role` là `null`; tệp media vẫn đọc.
+
+## 21. Đèn (`lighting/`)
+
+Từ TL.1 (target `Lighting`, `LightingCodec`). Thư viện chưa đọc ghi thư mục này cho tới TL.3; định dạng chốt trước để các task sau dùng chung.
+
+```
+<thư viện>/lighting/rig.json                    LightRig: Giàn đèn
+<thư viện>/lighting/profiles/<uuid>.json        FixtureProfile do người dùng tạo hoặc nhập (loại dựng sẵn không ghi ra tệp)
+```
+
+JSON khoá sắp xếp, thụt lề, như các tài liệu khác. Mỗi loại tệp có `schemaVersion` riêng, hiện là 1, khung chuyển đổi `LightingMigration` (chưa có bước nào).
+
+**`rig.json`** (rút gọn):
+
+```json
+{ "schemaVersion": 1, "id": "…", "name": "Hội trường chính",
+  "fixtures": [ { "id": "…", "number": 1, "name": "RGB 1", "profileID": "6C1A0000-0000-4000-8000-000000000003",
+                  "modeID": "6C1A0000-0000-4000-8001-000000030002", "address": { "universe": 1, "channel": 1 },
+                  "invertPan": false, "invertTilt": false, "swapPanTilt": false, "keepsOnBlackout": false,
+                  "plot": { "x": 0.25, "y": 0.1, "rotation": 180 } } ],
+  "groups": [ { "id": "…", "name": "RGB", "members": [ { "fixtureID": "…" } ] } ],
+  "routes": [ { "id": "…", "universe": 1, "isEnabled": true, "destination": { "kind": "enttecPro", "serial": "EN000001", "port": 1 } } ] }
+```
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `fixtures[].number` | Số đèn người dùng gõ, 1 trở lên, nên duy nhất (trùng là lỗi Nên sửa) |
+| `fixtures[].address` | Đường DMX 1…63999 và kênh đầu 1…512; vắng là chưa gán địa chỉ (soạn được, không ra đèn) |
+| `fixtures[].keepsOnBlackout` | Đèn hội trường: Tắt đèn không đụng tới |
+| `fixtures[].plot` | Vị trí trên Sơ đồ sân khấu, x và y 0…1; vắng là chưa đặt |
+| `groups[].members[].head` | Vắng là cả đèn; 0, 1… là một đầu của đèn nhiều đầu |
+| `routes[].destination.kind` | `sacn` (`universe`, `unicastHost` tuỳ chọn, `priority` 0…200, mặc định 100), `artNet` (`host`, `portAddress` 0…32767), `enttecPro` (`serial`, `port` 1 hoặc 2) |
+
+**`profiles/<uuid>.json`**: `schemaVersion`, `id`, `manufacturer`, `name`, `source` (`{ "kind": "user" }`, `builtIn`, `openFixtureLibrary` kèm `key`, `gdtf` kèm `fixtureTypeID`), `notes`, `modes[]`. Mỗi chế độ: `id`, `name`, `channelCount` 1…512, `headCount` 1 trở lên, `channels[]`. Mỗi kênh: `attribute` (chuỗi, ví dụ `dimmer`, `red`, `warmWhite`, `pan`), `head` (tuỳ chọn), `offset` (0 là kênh đầu), `fineOffset` (tuỳ chọn, kênh mịn 16 bit), `defaultValue` 0…1, `highlightValue` (tuỳ chọn), `snaps`, `inverted`, `ranges[]` (`from`, `to` 0…255, `name`, `kind` `fixed` hoặc `continuous`; rỗng thì không ghi).
+
+- **Loại đèn dựng sẵn** (`BuiltInProfiles`, 11 loại, 22 chế độ) có mã cố định `6C1A0000-0000-4000-8000-0000000000NN`, chế độ `6C1A0000-0000-4000-8001-0000NNNNMMMM`. Không bao giờ đổi mã cũ, chỉ thêm loại mới vào cuối; có test ảnh chụp.
+- **Đọc khoan dung:** phần tử hỏng của một danh sách (đèn, nhóm, đường xuất, chế độ, kênh) bị bỏ riêng phần tử đó; trường sai kiểu lấy mặc định; số ngoài khoảng bị kẹp. Mỗi chỗ tự sửa thành một `LightingDecodeNote` (đường dẫn trong tệp, lời tiếng Việt) để ghi nhật ký. Thiếu trường bắt buộc ở cấp tệp (`id`) thì cả tệp lỗi.
+- **Thuộc tính lạ** (`attribute` bản mới hơn thêm) giữ nguyên chuỗi; **trường lạ ở cấp tệp** giữ lại khi ghi. Loại đích xuất lạ thì bỏ đường xuất đó kèm ghi chú.
+- **Tệp của bản mới hơn** (`schemaVersion` lớn hơn bản hiểu được): báo lỗi "tệp của bản Hệ thống mới hơn", không đọc nửa chừng, không ghi đè. Thiếu `schemaVersion` thì coi là 1 kèm ghi chú. Khi đã có bước chuyển đổi, người gọi giữ bản `.bak` trước khi ghi đè (`LightingDecoded.migratedFrom`).
+- JSON lồng quá 64 tầng bị từ chối trước khi phân tích (chống tràn ngăn xếp).
+
