@@ -35,6 +35,9 @@ done
 
 bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")"
 executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+# Đường dẫn thật của gói (/tmp là liên kết tới /private/tmp): chỉ khớp tiến trình của đúng gói này, không đụng bản
+# Hệ thống khác cùng tên tiến trình đang chạy trên máy (bản người dùng đang dùng ở /Applications).
+app_real="$(cd "$app" && pwd -P)"
 
 env_for() {
   case "$1" in
@@ -49,7 +52,7 @@ env_for() {
 }
 
 app_pid() {
-  pgrep -x "$executable" | head -1 || true
+  pgrep -f "^$app_real/Contents/MacOS/$executable( |\$)" | head -1 || true
 }
 
 quit_app() {
