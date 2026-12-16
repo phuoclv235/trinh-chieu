@@ -13,24 +13,27 @@ struct EditorWorkspace: View {
         @Bindable var editing = environment.presentationEditing
         Group {
             if let presentation = environment.editingPresentation {
-                HStack(spacing: 0) {
-                    SectionList(presentation: presentation)
-                        .frame(width: 248)
-                        .background(Palette.bgPanel)
-                    Hairline(vertical: true)
-                    VStack(spacing: 0) {
-                        DocumentHeader(presentation: presentation)
-                        EditorStage(presentation: presentation)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        if presentation.kind == .song {
-                            LyricsPanel(presentation: presentation, isOpen: $lyricsOpen)
+                VStack(spacing: 0) {
+                    DraftBar()
+                    HStack(spacing: 0) {
+                        SectionList(presentation: presentation)
+                            .frame(width: 248)
+                            .background(Palette.bgPanel)
+                        Hairline(vertical: true)
+                        VStack(spacing: 0) {
+                            DocumentHeader(presentation: presentation)
+                            EditorStage(presentation: presentation)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            if presentation.kind == .song {
+                                LyricsPanel(presentation: presentation, isOpen: $lyricsOpen)
+                            }
                         }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        Hairline(vertical: true)
+                        PresentationInspector(presentation: presentation)
+                            .frame(width: Metrics.railRight)
+                            .background(Palette.bgPanel)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    Hairline(vertical: true)
-                    PresentationInspector(presentation: presentation)
-                        .frame(width: Metrics.railRight)
-                        .background(Palette.bgPanel)
                 }
             } else {
                 EditorStart()
