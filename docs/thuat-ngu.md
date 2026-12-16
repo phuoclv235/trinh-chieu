@@ -49,6 +49,7 @@
 | Chặn sửa chương trình đang chạy trong buổi nhóm | Khoá khi đang nhóm | `isLocked`, `setLocked` | Lock, Show mode |
 | Tệp ghi trạng thái buổi nhóm để mở lại đúng chỗ sau khi thoát đột ngột | Sổ trạng thái | `ShowJournal`, `ShowSnapshot` | Show state journal, crash recovery |
 | Nhật ký cục bộ các lần Hệ thống đứng, khựng, thoát không sạch; không gửi đi đâu | Nhật ký sự cố | `IncidentLog`, `IncidentRecord` | Crash log, telemetry, báo cáo lỗi |
+| Tiến trình phụ giữ khung hình cuối trên màn đầu ra khi Hệ thống dừng đột ngột và tự mở lại Hệ thống | Màn chắn | `Curtain`, `CurtainKit` | Curtain, màn che, watchdog |
 | Nhãn việc nặng đang chạy trên luồng chính, ghi kèm sự cố | Dấu việc | `ActivityMarker` | Breadcrumb, nhãn hoạt động |
 | Cảnh của một đầu ra không có gì đổi theo thời gian (không video, nguồn vào, chuyển cảnh, chữ động, phụ đề đang chạy) | Cảnh đứng yên | `SceneActivity.isStatic` | Idle scene, cảnh tĩnh (trong mã) |
 | Số khung mỗi giây Cửa sổ phát được vẽ, tự hạ khi cảnh chỉ có chữ | Nhịp Cửa sổ phát | `BroadcastPacing` | Broadcast FPS |
