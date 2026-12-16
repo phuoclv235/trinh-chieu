@@ -15,7 +15,11 @@ struct MediaPanel: View {
     let onHide: () -> Void
     @Environment(AppEnvironment.self) private var environment
     @AppStorage("live.media.tab") private var tabRaw = MediaRoleTab.background.rawValue
+    /// Chữ trong ô Tìm mọi thứ (`⌘F`, T1.25 PR 5). Có chữ thì kết quả gom nhóm thay lưới thẻ.
     @State private var query = ""
+    @State private var everything: EverythingResult = .empty
+    /// Dòng kết quả đang chọn bằng phím mũi tên.
+    @State private var selectedResult: String?
     @State private var items: [MediaAssetInfo] = []
     /// Ô của danh sách phát đang chọn, theo thứ tự danh sách (kể cả media đã xoá khỏi thư viện).
     @State private var rows: [MediaPlaylistRow] = []
@@ -25,8 +29,6 @@ struct MediaPanel: View {
     @State private var playlists: [MediaPlaylist] = []
     /// Số media mỗi ngăn trong phạm vi đang xem (cả thư viện hoặc danh sách đang chọn), không tính chữ tìm.
     @State private var tabCounts: [MediaRoleTab: Int] = [:]
-    /// Số media khớp chữ tìm ở mỗi ngăn (dòng "Cũng có ở ngăn khác").
-    @State private var queryCounts: [MediaRoleTab: Int] = [:]
     /// Số media của ngăn đang mở trong từng danh sách phát.
     @State private var playlistCounts: [UUID: Int] = [:]
     @State private var libraryTabCount = 0
@@ -73,21 +75,28 @@ struct MediaPanel: View {
         VStack(spacing: 0) {
             header
             QuickBoardStrip()
-            HStack(spacing: 0) {
-                PlaylistColumn(
-                    selectionRaw: $listRaw, folded: $listsFolded, playlists: playlists,
-                    width: MediaPlaylistRules.columnWidth(panelWidth: panelWidth, folded: listsFolded),
-                    allCount: libraryTabCount, counts: playlistCounts)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        content
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 16)
+            if isSearching {
+                EverythingResults(result: everything, selectedID: selectedResult) { row, secondary in
+                    perform(row, secondary: secondary)
                 }
-                // Thanh cuộn luôn giữ chỗ: với "Luôn hiện thanh cuộn" của macOS, thanh cuộn tự ẩn hiện làm lưới
-                // co giãn đổi số cột, đổi chiều cao, lại ẩn hiện thanh cuộn: vòng lặp bố cục làm app tự thoát (2026-12-10).
-                .scrollIndicators(.visible)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            } else {
+                HStack(spacing: 0) {
+                    PlaylistColumn(
+                        selectionRaw: $listRaw, folded: $listsFolded, playlists: playlists,
+                        width: MediaPlaylistRules.columnWidth(panelWidth: panelWidth, folded: listsFolded),
+                        allCount: libraryTabCount, counts: playlistCounts)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            content
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 16)
+                    }
+                    // Thanh cuộn luôn giữ chỗ: với "Luôn hiện thanh cuộn" của macOS, thanh cuộn tự ẩn hiện làm lưới
+                    // co giãn đổi số cột, đổi chiều cao, lại ẩn hiện thanh cuộn: vòng lặp bố cục làm app tự thoát (2026-12-10).
+                    .scrollIndicators(.visible)
+                }
             }
         }
         .background(Palette.bgPanel)
@@ -126,8 +135,11 @@ struct MediaPanel: View {
         .task {
             environment.convertLegacyEmptyMediaGroups()
         }
-        .task(id: Reload(tab: tab, query: query, list: listRaw, revision: environment.contentRevision)) {
+        .task(id: Reload(tab: tab, list: listRaw, revision: environment.contentRevision)) {
             reload()
+        }
+        .task(id: SearchKey(query: query, revision: environment.contentRevision)) {
+            await searchEverything()
         }
         // Ảnh vừa đọc xong mà có kênh trong suốt: ghi ngăn Lớp phủ (chỉ ảnh chưa xếp tay).
         .onChange(of: environment.mediaThumbnails.revision) {
@@ -139,23 +151,16 @@ struct MediaPanel: View {
     }
 
     @ViewBuilder private var content: some View {
-        if tab == .background && selection == .all && query.isEmpty {
+        if tab == .background && selection == .all {
             InputSourcesSection(columns: columns)
         }
         sectionTitle
         if items.isEmpty && rows.isEmpty {
-            EmptyStateView(
-                systemImage: query.isEmpty ? "photo.on.rectangle" : "magnifyingglass",
-                title: query.isEmpty ? emptyTitle : "No results",
-                message: query.isEmpty ? emptyMessage : "Try fewer words."
-            )
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 32)
+            EmptyStateView(systemImage: "photo.on.rectangle", title: emptyTitle, message: emptyMessage)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 32)
         } else {
             mediaGrid
-        }
-        if !query.isEmpty {
-            otherTabs
         }
     }
 
@@ -212,8 +217,22 @@ struct MediaPanel: View {
         .fixedSize()
     }
 
+    /// Ô Tìm mọi thứ (`⌘F`): media, bài hát, Kinh Thánh, mẫu. `↑ ↓` chọn dòng, `Enter` làm như bấm, `⌘Enter` lên màn
+    /// trang đầu (bài hát, câu), `Esc` xoá chữ và trả lại lưới thẻ.
     private var searchField: some View {
-        SearchField(text: $query, prompt: "Search without accents", isFocused: $searchFocused, shortcut: false)
+        SearchField(text: $query, prompt: "Search everything", isFocused: $searchFocused)
+            .onKeyPress(.upArrow) { moveResult(-1) }
+            .onKeyPress(.downArrow) { moveResult(1) }
+            .onKeyPress(.return, phases: .down) { press in
+                guard isSearching, let row = selectedRow else { return .ignored }
+                perform(row, secondary: press.modifiers.contains(.command))
+                return .handled
+            }
+            .onKeyPress(.escape) {
+                guard !query.isEmpty else { return .ignored }
+                query = ""
+                return .handled
+            }
     }
 
     private var sectionTitle: some View {
@@ -272,32 +291,6 @@ struct MediaPanel: View {
         .help(Text(verbatim: "Phóng to, thu nhỏ thẻ; nhớ riêng từng ngăn"))
     }
 
-    /// Đang tìm: ngăn khác cũng có media khớp thì có nút sang ngăn đó.
-    @ViewBuilder private var otherTabs: some View {
-        let others = MediaRoleTab.allCases.filter { $0 != tab && (queryCounts[$0] ?? 0) > 0 }
-        if !others.isEmpty {
-            HStack(spacing: 8) {
-                Text(verbatim: "Cũng có ở ngăn khác:").font(Typography.caption).foregroundStyle(Palette.text2)
-                ForEach(others) { other in
-                    Button {
-                        tabRaw = other.rawValue
-                    } label: {
-                        Text(verbatim: "\(other.title) · \(queryCounts[other] ?? 0)")
-                            .font(Typography.caption)
-                            .foregroundStyle(Palette.text)
-                            .padding(.horizontal, 8)
-                            .frame(height: 22)
-                            .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
-                            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
-                    }
-                    .buttonStyle(.plain)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.top, 16)
-        }
-    }
-
     // MARK: - Lưới
 
     @ViewBuilder private var mediaGrid: some View {
@@ -340,26 +333,9 @@ struct MediaPanel: View {
         }
     }
 
-    /// Bấm thẻ: lên lớp của ngăn media đó. Media đang chiếu (ở bất kỳ lớp nào): phát lại từ đầu ở lớp đó; đang tạm
-    /// dừng thì phát tiếp (T1.22).
+    /// Bấm thẻ: lên lớp của ngăn media đó (``AppEnvironment/sendMediaCard(_:)``).
     private func send(_ info: MediaAssetInfo) {
-        guard environment.content?.mediaURL(info.id) != nil else { return }
-        if let state = environment.show?.state {
-            var live: MediaTarget?
-            if state.clipMedia == info.id {
-                live = .clip
-            } else if state.overlayMedia == info.id {
-                live = .overlay
-            } else if state.backgroundOverride == info.id {
-                live = .background
-            }
-            if let live {
-                environment.resumeOrRestartMedia(on: live)
-                return
-            }
-        }
-        guard let role = environment.mediaRole(of: info) else { return }
-        environment.putMedia(info.id, on: MediaTarget(role: role))
+        environment.sendMediaCard(info)
     }
 
     /// Chọn một danh sách không có media nào ở ngăn đang mở mà danh sách có lớp mặc định (đặt trước T1.23): mở ngăn
@@ -381,9 +357,63 @@ struct MediaPanel: View {
 
     private struct Reload: Equatable {
         let tab: MediaRoleTab
-        let query: String
         let list: String
         let revision: Int
+    }
+
+    // MARK: - Tìm mọi thứ
+
+    private struct SearchKey: Equatable {
+        let query: String
+        let revision: Int
+    }
+
+    private var isSearching: Bool {
+        !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var selectedRow: EverythingRow? {
+        let rows = everything.rowsInKeyboardOrder
+        return rows.first { $0.id == selectedResult } ?? rows.first
+    }
+
+    /// Chờ 120 ms sau phím cuối rồi mới tìm; truy vấn mới huỷ lần tìm cũ (task theo khoá), kết quả cũ giữ tới khi có
+    /// kết quả mới để khỏi chớp.
+    private func searchEverything() async {
+        guard isSearching else {
+            everything = .empty
+            selectedResult = nil
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(120))
+        guard !Task.isCancelled else { return }
+        let result = await environment.searchEverything(query)
+        guard !Task.isCancelled else { return }
+        everything = result
+        let rows = result.rowsInKeyboardOrder
+        if !rows.contains(where: { $0.id == selectedResult }) {
+            selectedResult = rows.first?.id
+        }
+    }
+
+    private func moveResult(_ delta: Int) -> KeyPress.Result {
+        let rows = everything.rowsInKeyboardOrder
+        guard isSearching, !rows.isEmpty else { return .ignored }
+        let current = rows.firstIndex { $0.id == selectedResult } ?? 0
+        let next = min(max(current + delta, 0), rows.count - 1)
+        selectedResult = rows[next].id
+        return .handled
+    }
+
+    private func perform(_ row: EverythingRow, secondary: Bool) {
+        selectedResult = row.id
+        switch environment.performEverything(row, secondary: secondary) {
+        case .fill(let text):
+            query = text
+            searchFocused = true
+        case .done, .unavailable:
+            break
+        }
     }
 
     private func reload() {
@@ -392,7 +422,6 @@ struct MediaPanel: View {
             rows = []
             playlists = []
             tabCounts = [:]
-            queryCounts = [:]
             playlistCounts = [:]
             libraryTabCount = 0
             return
@@ -414,16 +443,15 @@ struct MediaPanel: View {
         let scope: [MediaAssetInfo]
         if let id = MediaListSelection(raw: listRaw).playlistID, let playlist = library.mediaPlaylists[id] {
             rows = MediaPlaylistRules.filter(
-                playlist.items, media: library.media, tab: tab, hasAlpha: hasAlpha, query: query)
+                playlist.items, media: library.media, tab: tab, hasAlpha: hasAlpha, query: "")
             items = rows.compactMap(\.info)
             scope = playlist.items.compactMap { library.media[$0] }
         } else {
             rows = []
-            items = MediaPanelRules.filter(all, tab: tab, hasAlpha: hasAlpha, query: query)
+            items = MediaPanelRules.filter(all, tab: tab, hasAlpha: hasAlpha, query: "")
             scope = all
         }
         tabCounts = MediaPanelRules.counts(scope, hasAlpha: hasAlpha, query: "")
-        queryCounts = query.isEmpty ? [:] : MediaPanelRules.counts(scope, hasAlpha: hasAlpha, query: query)
         // Ảnh có thể trong suốt mà chưa đọc: đọc ở nền (hàng đợi ảnh thu nhỏ có thời hạn) để xếp đúng ngăn.
         for info in all where MediaPanelRules.needsAlphaProbe(info, hasAlpha: hasAlpha(info.id)) {
             thumbs.request(info, file: environment.content?.mediaURL(info.id), libraryRoot: library.root)
