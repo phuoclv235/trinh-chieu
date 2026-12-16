@@ -190,7 +190,7 @@ body.is-settings .win:not(.settings) { display: none; }
     // Lỗi
     return `<div class="rp-head">${I("warning").replace('class="i "', 'class="i" style="color:var(--danger)"')}<b>Đã dừng ghi lúc 10:05</b><span class="rp-big" style="color:var(--text-2)">1:35:12</span><span class="sub">Buổi chiếu không bị ảnh hưởng. Bấm Ghi để ghi tiếp vào tệp mới.</span></div>` +
       `<div class="rp-warn"><div class="rp-warn__row is-error">${I("warning")}<span><b>Ổ trong còn dưới 2 GB.</b> Hệ thống dừng ghi sạch để máy không đầy ổ hệ thống. Giải phóng chỗ hoặc chọn thư mục ở ổ khác.</span></div></div>` +
-      facts([["Phần 1", `${FILE} <span class="faint">· 1:12:08 · Samsung T7</span>`], ["Phần 2", `${FILE.replace(".mov", " (phần 2).mov")} <span class="faint">· 0:23:04</span>`]]) +
+      facts([["Phần 1", `${FILE} <span class="faint">· 1:12:08 · Samsung T7</span>`], ["Phần 2", `${FILE.replace(".mov", " (phần 2).mov")} <span class="faint">· 0:23:04</span>`], ["Mốc chương", `${FILE.replace(".mov", ".chapters.txt")} <span class="faint">· 9 mục chương trình</span>`]]) +
       `<div class="rp-actions"><button class="btn btn--sm" data-icon="folder">Hiện trong Finder</button><span class="grow"></span><button class="btn btn--sm">Cài đặt ghi hình…</button></div>`;
   }
 
@@ -273,7 +273,7 @@ body.is-settings .win:not(.settings) { display: none; }
   function dialog(t) {
     if (t === "stop") return `<div class="scrim"><div class="dialog" role="alertdialog" aria-labelledby="d-t"><h3 class="dialog__title" id="d-t">Dừng ghi hình?</h3>` +
       `<p class="dialog__body">Bản ghi đóng lại và xem được ngay. Bấm Ghi lần nữa sẽ thành tệp mới.</p>` +
-      `<div class="dialog__file"><span>Tệp</span><b>${FILE}</b><span>Đã ghi</span><b class="num">1:12:08 · 5,6 GB</b></div>` +
+      `<div class="dialog__file"><span>Tệp</span><b>${FILE}</b><span>Đã ghi</span><b class="num">1:12:08 · 5,6 GB</b><span>Mốc chương</span><b>Tệp .chapters.txt cạnh bản ghi, theo mục chương trình</b></div>` +
       `<div class="dialog__actions"><button class="btn" autofocus>Ghi tiếp</button><button class="btn btn--danger">Dừng ghi</button></div></div></div>`;
     if (t === "quit") return `<div class="scrim"><div class="dialog" role="alertdialog" aria-labelledby="d-t"><h3 class="dialog__title" id="d-t">Đang ghi hình. Thoát Hệ thống?</h3>` +
       `<p class="dialog__body">Hệ thống đóng bản ghi trước khi thoát (tối đa 10 giây). Màn LED và hình gửi Zoom sẽ tắt.</p>` +
