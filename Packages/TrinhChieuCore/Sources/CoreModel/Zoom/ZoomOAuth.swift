@@ -1,7 +1,7 @@
 import Foundation
 
-/// Đăng nhập tài khoản Zoom cho Cầu nối (TZ.17): OAuth cấp người dùng, mã PKCE, trả về qua địa chỉ vòng lặp
-/// ``registeredRedirect`` (cổng cố định, phải khớp nguyên văn trên Zoom Marketplace), rồi lấy mã ZAK trước mỗi lần
+/// Đăng nhập tài khoản Zoom cho Cầu nối (TZ.17): OAuth cấp người dùng, mã PKCE, Zoom trả về trang https
+/// ``registeredRedirect``, trang đó chuyển về cổng cố định trên máy này; rồi lấy mã ZAK trước mỗi lần
 /// vào phòng. Có ZAK, Cầu nối vào phòng như người trong tài khoản: đi thẳng qua phòng chờ khi phòng cho "người trong
 /// tài khoản" vào thẳng, và được tự duyệt quyền ghi cục bộ khi phòng tự duyệt cho người trong tài khoản.
 ///
@@ -11,14 +11,20 @@ import Foundation
 public enum ZoomOAuth {
     public static let authorizeEndpoint = URL(string: "https://zoom.us/oauth/authorize")!
     public static let tokenEndpoint = URL(string: "https://zoom.us/oauth/token")!
-    public static let zakEndpoint = URL(string: "https://api.zoom.us/v2/users/me/token?type=zak")!
+    /// `GET /v2/users/me/zak` (quyền `user:read:zak`). Đường cũ `/users/me/token?type=zak` đòi quyền đọc người dùng
+    /// rộng hơn nên bản 0.9.11 bị báo thiếu quyền dù đã thêm `user:read:zak`. ZAK sống khoảng 5 phút kể từ lúc nhận.
+    public static let zakEndpoint = URL(string: "https://api.zoom.us/v2/users/me/zak")!
     public static let profileEndpoint = URL(string: "https://api.zoom.us/v2/users/me")!
     public static let callbackPath = "/zoom/callback"
     /// Cổng cố định của máy chủ vòng lặp. Zoom so địa chỉ trả về nguyên văn, kể cả cổng (bản 0.9.8 dùng cổng ngẫu
     /// nhiên nên Zoom báo "Invalid redirect" 4700), nên cổng phải cố định và đăng ký đúng trên Marketplace.
     public static let callbackPort: UInt16 = 47823
-    /// Địa chỉ trả về đăng ký trên Zoom Marketplace (Redirect URL và Allow List), chép nguyên văn.
-    public static let registeredRedirect = redirectURI(port: callbackPort)
+    /// Địa chỉ trả về đăng ký trên Zoom Marketplace (Redirect URL và Allow List), chép nguyên văn. Zoom không nhận địa
+    /// chỉ `http://127.0.0.1` (0.9.10 vẫn bị "Invalid redirect URL"), nên Zoom trả mã về trang https tĩnh của dự án
+    /// (`docs/zoom/callback.html`, GitHub Pages), trang đó chuyển ngay sang ``loopbackRedirect`` trên chính máy này.
+    public static let registeredRedirect = "https://phuoclv235.github.io/trinh-chieu/zoom/callback.html"
+    /// Nơi máy chủ vòng lặp của Hệ thống nhận mã (trang trung gian chuyển tới đây, giữ nguyên phần `?code=…&state=…`).
+    public static let loopbackRedirect = redirectURI(port: callbackPort)
 
     /// Địa chỉ trả về cho một lần đăng nhập, theo cổng máy chủ vòng lặp đang nghe.
     public static func redirectURI(port: UInt16) -> String {
@@ -147,7 +153,7 @@ public enum ZoomOAuth {
             case .signInExpired:
                 return "Phiên đăng nhập Zoom đã hết hạn. Bạn đăng nhập lại để Oneway Studio tự vào phòng."
             case .missingScope:
-                return "Ứng dụng Zoom chưa được cấp quyền lấy mã vào phòng (ZAK). Thêm quyền user_zak:read trên "
+                return "Ứng dụng Zoom chưa được cấp quyền lấy mã vào phòng (ZAK). Thêm quyền user:read:zak trên "
                     + "Zoom Marketplace rồi đăng nhập lại."
             case .badApp(let detail):
                 return "Zoom từ chối ứng dụng (\(detail)). Kiểm Client ID, Client Secret và địa chỉ trả về "
@@ -244,10 +250,10 @@ public struct ZoomAccountProfile: Codable, Equatable, Sendable {
     }
 }
 
-/// Giữ ZAK vừa lấy để các lần nối lại liền nhau không gọi Zoom mỗi lần. ZAK sống 2 giờ; Hệ thống chỉ dùng lại trong
-/// ``reuseWindow`` để còn dư khi Cầu nối nối lại giữa buổi nhóm.
+/// Giữ ZAK vừa lấy để các lời gọi liền nhau không gọi Zoom mỗi lần. ZAK của `/users/me/zak` sống khoảng 5 phút, nên
+/// Hệ thống chỉ dùng lại trong ``reuseWindow``; lần nối lại sau đó lấy mã mới.
 public struct ZoomZAKCache: Sendable {
-    public static let reuseWindow: TimeInterval = 30 * 60
+    public static let reuseWindow: TimeInterval = 60
     private var token: String?
     private var fetchedAt: Date?
 

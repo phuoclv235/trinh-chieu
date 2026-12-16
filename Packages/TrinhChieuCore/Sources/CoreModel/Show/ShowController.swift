@@ -64,6 +64,9 @@ public enum IgnoreReason: Sendable, Equatable {
     /// Video của trang vừa phát hết mà hẹn giờ tự sang trang đang chạy (T1.19): sau lệnh, sang trang ngay qua đúng
     /// đường của hẹn giờ tới hạn.
     @ObservationIgnored private var advanceAfterMediaEnd = false
+    /// Mục chương trình mà lần chạy hành động khi vào mục đang thuộc về (TD.9): đếm ngược theo thời lượng mục tra ở đây
+    /// trước, rồi mới tới mục đang chiếu.
+    @ObservationIgnored private var actionItem: (planID: UUID, itemID: UUID)?
 
     /// "Phát tiếp…" chỉ chạy khi clip đã ở trên lớp ít nhất chừng này giây (T1.19): chống quay quá nhanh.
     public static let minimumCueAge: TimeInterval = 1
@@ -222,7 +225,13 @@ public enum IgnoreReason: Sendable, Equatable {
             return .applied
         case .goLive(let source, let slideIndex, let runActions):
             if let cue = layeredMedia(source) {
-                return cueLayeredMedia(cue, restart: true)
+                let result = cueLayeredMedia(cue, restart: true)
+                if result == .applied, runActions, state.settings.runSlideActions, !cue.entryActions.isEmpty {
+                    // Trang đang chiếu không đổi nên không có lúc rời mục: chạy, không ghi bản trả lại.
+                    state.failedActions = []
+                    runItemActions(cue.entryActions, planID: cue.planID, itemID: cue.itemID)
+                }
+                return result
             }
             guard let sequence = provider.sequence(for: source) else {
                 return .ignored(.notFound)
@@ -317,7 +326,7 @@ public enum IgnoreReason: Sendable, Equatable {
     /// Chạy hành động của trang vừa lên màn, theo thứ tự, qua đúng đường xử lý lệnh nội bộ (cùng quy tắc Đóng băng,
     /// Tập dượt như lệnh bấm tay). Lệnh gọi `send` xuất cảnh một lần cho cả chuỗi. Chuyển cảnh của trang được giữ:
     /// lệnh trong chuỗi không ghi đè.
-    private func runSlideActions(_ actions: [SlideAction], slideID: UUID) {
+    private func runSlideActions(_ actions: [SlideAction], slideID: UUID?) {
         let transition = pendingTransition
         let wasRunning = runningSlideActions
         runningSlideActions = true
@@ -360,6 +369,16 @@ public enum IgnoreReason: Sendable, Equatable {
             let dueAt: Date? = state.isFrozen ? nil : now.addingTimeInterval(seconds)
             state.autoAdvance = AutoAdvanceState(
                 slideID: slideID, dueAt: dueAt, remaining: seconds, then: then, onMediaEnd: onMediaEnd)
+        case .startItemCountdown(let slot):
+            // Mục không có thời lượng dự kiến: bỏ qua, không phải lỗi.
+            guard let seconds = currentItemDuration(), seconds.isFinite, seconds > 0 else {
+                return
+            }
+            guard applyTimer(.setTimer(slot, .countdown(duration: seconds))) == .applied else {
+                state.failedActions.append(action)
+                return
+            }
+            _ = applyTimer(.startTimer(slot))
         case .runMacro(let id):
             guard let macro = provider.macro(id) else {
                 state.failedActions.append(action)
@@ -378,6 +397,111 @@ public enum IgnoreReason: Sendable, Equatable {
                 state.failedActions.append(action)
             }
         }
+    }
+
+    // MARK: - Hành động theo mục (TD.9)
+
+    /// Chạy hành động khi vào mục, như hành động theo trang (cùng trần, cùng cô lập lỗi, một lần xuất cảnh).
+    private func runItemActions(_ actions: [SlideAction], planID: UUID, itemID: UUID) {
+        let saved = actionItem
+        actionItem = (planID, itemID)
+        runSlideActions(actions, slideID: nil)
+        actionItem = saved
+    }
+
+    /// Thời lượng dự kiến (giây) của mục đang chạy hành động, không thì của mục đang chiếu.
+    private func currentItemDuration() -> Double? {
+        var ref = actionItem
+        if ref == nil, case .planItem(let planID, let itemID)? = state.live?.source {
+            ref = (planID, itemID)
+        }
+        guard let ref else {
+            return nil
+        }
+        return provider.plan(ref.planID)?.items.first { $0.id == ref.itemID }?.plannedDuration
+    }
+
+    /// Khoá trả lại mà mục sắp vào sẽ tự đặt: Cảnh đầu ra chính của mục và những gì hành động của mục đổi.
+    private func restoreKeys(of item: ServicePlanItem?, actions: [SlideAction]) -> Set<ItemRestoreKey> {
+        var keys: Set<ItemRestoreKey> = item?.lookID == nil ? [] : [.look(.program)]
+        for action in actions {
+            keys.formUnion(action.restoreKeys(macro: { [provider] in provider.macro($0) }))
+        }
+        return keys
+    }
+
+    /// Rời mục có bản ghi trả lại: trả từng thứ về giá trị trước khi vào mục, trừ thứ người trực đã tự tay đổi (giá trị
+    /// không còn là giá trị mục đặt) và thứ mục sắp vào tự đặt (`touched`, để không đổi hai lần trong một lần bấm). Trả
+    /// về các thay đổi của thứ mục sắp vào tự đặt: mục đó ghi tiếp giá trị gốc để khi rời nó vẫn về đúng ban đầu.
+    private func leaveItem(touching touched: Set<ItemRestoreKey>) -> [ItemRestore.Change] {
+        guard let record = state.itemRestore else {
+            return []
+        }
+        state.itemRestore = nil
+        let transition = pendingTransition
+        var carried: [ItemRestore.Change] = []
+        for change in record.changes where state.restoreValue(change.key) == change.after {
+            if touched.contains(change.key) {
+                carried.append(change)
+            } else {
+                restore(change)
+            }
+        }
+        pendingTransition = transition
+        return carried
+    }
+
+    /// Trả một thứ về giá trị cũ qua đúng đường xử lý lệnh. Thứ không còn (Cảnh, media đã xoá) thì giữ nguyên.
+    private func restore(_ change: ItemRestore.Change) {
+        switch (change.key, change.before) {
+        case (.look(let target), .look(let lookID)):
+            if let lookID {
+                _ = setLook(target, lookID: lookID)
+            } else {
+                state.looks[target] = nil
+            }
+        case (.layerMedia(let layer), .media(let media)):
+            _ = setLayerMedia(layer, media: media)
+        case (.input, .input(let id)):
+            if let id {
+                _ = setInputLive(id, enabled: true)
+            } else if let current = state.pinnedInput?.id {
+                _ = setInputLive(current, enabled: false)
+            }
+        case (.captions(let target), .flag(let visible)):
+            _ = applyCaptions(.setCaptionsVisible(target, visible))
+        case (.stageMessage, .text(let text)):
+            state.stageMessage = text
+        case (.mediaMuted, .flag(let muted)):
+            _ = setMediaMuted(muted)
+        default:
+            // Bản ghi lệch kiểu (sổ trạng thái bị sửa tay): bỏ.
+            break
+        }
+    }
+
+    /// Ghi bản trả lại cho mục vừa vào: mọi thứ khác giữa `before` (lúc vào mục) và bây giờ; thứ mang sang từ mục
+    /// trước (`carried`) giữ giá trị gốc của mục trước. Nhạc mà hành động của mục vừa phát được gắn với mục, để mờ dần
+    /// khi rời mục như nhạc của mục (T1.18).
+    private func recordItemRestore(
+        planID: UUID, itemID: UUID, before: [ItemRestoreKey: ItemRestoreValue], carried: [ItemRestore.Change],
+        audioBefore: UUID?
+    ) {
+        if let audio = state.audio, audio.playbackID != audioBefore, audio.autoPlayItemID == nil,
+            audio.fadeOutUntil == nil
+        {
+            state.audio?.autoPlayItemID = itemID
+        }
+        var changes: [ItemRestore.Change] = []
+        for key in ItemRestoreKey.all {
+            let after = state.restoreValue(key)
+            guard let original = carried.first(where: { $0.key == key })?.before ?? before[key], original != after
+            else {
+                continue
+            }
+            changes.append(ItemRestore.Change(key: key, before: original, after: after))
+        }
+        state.itemRestore = changes.isEmpty ? nil : ItemRestore(planID: planID, itemID: itemID, changes: changes)
     }
 
     /// Tạm dừng hoặc chạy tiếp hẹn giờ tự sang trang. Đang Đóng băng thì chạy tiếp khi bỏ Đóng băng.
@@ -612,11 +736,9 @@ public enum IgnoreReason: Sendable, Equatable {
                 record(ServiceLogEvent(at: now, type: .layerMedia, layer: layer, mediaID: media))
                 return .applied
             }
-            if layer == .background {
-                if !state.isBackgroundPinned {
-                    state.backgroundUnderInput = current
-                }
-                state.pinnedInput = nil
+            if layer == .background, !state.isBackgroundPinned {
+                // Nguồn vào nằm ở lớp Zoom riêng (T1.25): ghim media vào nền không gỡ Zoom.
+                state.backgroundUnderInput = current
             }
             state.layers[layer] = .media(media, startedAt: now)
         } else {
@@ -1076,21 +1198,14 @@ public enum IgnoreReason: Sendable, Equatable {
     /// `playbackID`), video trong trang theo phần tử và lúc trang lên màn. Khoá mới xuất hiện là video mới bắt đầu.
     private func liveVideos() -> Set<String> {
         var keys: Set<String> = []
-        var background = state.layers[.background]
-        if case .input? = background {
-            background = state.backgroundUnderInput
-        }
-        if case .background(let value, let origin)? = background, value.kind == .media, let mediaID = value.mediaID,
+        if case .background(let value, let origin)? = state.layers[.background], value.kind == .media,
+            let mediaID = value.mediaID,
             let url = provider.mediaURL(mediaID), SceneResolver.isVideo(url)
         {
             keys.insert("background:\(origin.uuidString):\(mediaID.rawValue)")
         }
         for kind in LayerKind.pinnable {
-            var layer = state.layers[kind]
-            if kind == .background, case .input? = layer, case .media? = state.backgroundUnderInput {
-                layer = state.backgroundUnderInput
-            }
-            guard case .media(let mediaID, let since)? = layer, let url = provider.mediaURL(mediaID),
+            guard case .media(let mediaID, let since)? = state.layers[kind], let url = provider.mediaURL(mediaID),
                 SceneResolver.isVideo(url)
             else {
                 continue
@@ -1114,43 +1229,32 @@ public enum IgnoreReason: Sendable, Equatable {
 
     // MARK: - Nguồn vào
 
-    /// Bật: ghim nguồn làm lớp nền (vùng cắt lấy từ `provider`). Tắt: bỏ ghim, lớp nền trở lại đúng nền sẽ có nếu
-    /// chưa từng ghim (kể cả nền riêng còn giữ từ trang trước); không có nền nào thì để trống.
+    /// Bật: ghim nguồn vào lớp Zoom (T1.25; vùng cắt lấy từ `provider`), thay nguồn đang ghim nếu có. Tắt: bỏ ghim,
+    /// lớp Zoom trống. Lớp nền không bị đụng tới: nền theo trang, media ghim vẫn chạy bên dưới.
     private func setInputLive(_ id: InputSourceID, enabled: Bool) -> CommandResult {
         if enabled {
             guard let ref = provider.inputRef(for: id) else {
                 return .ignored(.notFound)
             }
-            if !state.isBackgroundPinned {
-                state.backgroundUnderInput = state.layers[.background]
-            } else if case .media? = state.layers[.background], id.keepsBackgroundUnder {
-                // Zoom nằm trên lớp nền (Phuoc 2026-12-10): ảnh, video đang ghim ở lớp nền ở lại dưới Zoom, lộ ra giữa
-                // các ô Sân khấu, và trở lại lớp nền khi gỡ Zoom.
-                state.backgroundUnderInput = state.layers[.background]
-            }
             state.pinnedInput = ref
-            state.layers[.background] = .input(ref)
+            state.layers[.zoom] = .input(ref)
         } else {
             guard state.pinnedInput?.id == id else {
                 return .ignored(.nothingLive)
             }
             state.pinnedInput = nil
-            state.layers[.background] = state.backgroundUnderInput
-            state.backgroundUnderInput = nil
+            state.layers[.zoom] = nil
         }
         record(ServiceLogEvent(at: clock.now, type: .inputLive, enabled: enabled, inputID: id))
         return .applied
     }
 
-    /// Sửa nền theo trang: đang ghim (nguồn vào hoặc media) thì sửa nền nằm dưới, không thì sửa lớp nền.
+    /// Sửa nền theo trang: đang ghim media ở lớp nền thì sửa nền nằm dưới, không thì sửa lớp nền.
     private func updatePageBackground(_ body: (inout LayerState?) -> Void) {
-        if !state.isBackgroundPinned {
-            body(&state.layers[.background])
-        } else if case .media? = state.backgroundUnderInput {
-            // Media ghim đang nằm dưới Zoom: giữ nguyên như khi chỉ ghim media (đổi trang không thay).
-            return
-        } else {
+        if state.isBackgroundPinned {
             body(&state.backgroundUnderInput)
+        } else {
+            body(&state.layers[.background])
         }
     }
 
@@ -1238,11 +1342,35 @@ public enum IgnoreReason: Sendable, Equatable {
             at: now, type: .goLive, itemID: itemID, presentationID: entry.presentationID, slideID: entry.slide.id
         )
         record(event)
+        // Vào mục chương trình khác (TD.9): mục trước trả lại những gì nó đã đổi, rồi mục này đặt Cảnh, nhạc, hành
+        // động. Trở về đúng mục đang có bản ghi (sau khi chiếu nguồn ngoài chương trình) không phải vào mục mới.
+        var entering: (planID: UUID, itemID: UUID, item: ServicePlanItem?, actions: [SlideAction])?
+        var carried: [ItemRestore.Change] = []
+        var before: [ItemRestoreKey: ItemRestoreValue] = [:]
+        let audioBefore = state.audio?.playbackID
+        if let planID, let itemID, itemID != previousItemID, state.itemRestore?.itemID != itemID {
+            let item = provider.plan(planID)?.items.first { $0.id == itemID }
+            let actions = runActions && state.settings.runSlideActions ? item?.entryActions ?? [] : []
+            carried = leaveItem(touching: restoreKeys(of: item, actions: actions))
+            before = state.restoreValues()
+            entering = (planID, itemID, item, actions)
+        }
         followItemAudio(entering: itemID, planID: planID, previousItemID: previousItemID)
         followItemLook(entering: itemID, planID: planID, previousItemID: previousItemID)
         // Trang mới lên màn: hẹn giờ của trang trước mất (bấm tay huỷ tự sang trang), cảnh báo cũ bỏ.
         state.autoAdvance = nil
         state.failedActions = []
+        if let entering {
+            // Thứ tự: Cảnh của mục, nhạc của mục, hành động của mục, rồi hành động của trang (cái sau thắng).
+            if !entering.actions.isEmpty {
+                runItemActions(entering.actions, planID: entering.planID, itemID: entering.itemID)
+            }
+            if entering.item?.restoresOnLeave == true {
+                recordItemRestore(
+                    planID: entering.planID, itemID: entering.itemID, before: before, carried: carried,
+                    audioBefore: audioBefore)
+            }
+        }
         if runActions, state.settings.runSlideActions, !entry.slide.actions.isEmpty {
             runSlideActions(entry.slide.actions, slideID: entry.slide.id)
         }
@@ -1309,6 +1437,9 @@ public enum IgnoreReason: Sendable, Equatable {
         let layer: LayerKind
         let lookID: UUID?
         let audio: PlanItemAudio?
+        let planID: UUID
+        let itemID: UUID
+        let entryActions: [SlideAction]
     }
 
     private func layeredMedia(_ source: LiveSource) -> LayeredMediaCue? {
@@ -1320,7 +1451,9 @@ public enum IgnoreReason: Sendable, Equatable {
         else {
             return nil
         }
-        return LayeredMediaCue(mediaID: item.mediaID, layer: layer, lookID: item.lookID, audio: item.audio)
+        return LayeredMediaCue(
+            mediaID: item.mediaID, layer: layer, lookID: item.lookID, audio: item.audio, planID: planID,
+            itemID: itemID, entryActions: item.entryActions)
     }
 
     /// Bấm mục media có lớp chiếu: ghim media vào lớp đó (đang ghim mà `restart` thì phát lại từ đầu), đổi cảnh của
@@ -1419,9 +1552,12 @@ public enum IgnoreReason: Sendable, Equatable {
             state.live = nil
             state.autoAdvance = nil
         }
-        if layer == .background {
-            // Xoá nền cũng bỏ ghim nguồn vào; lớp nền để trống như trước. Tiếng media trở lại mặc định.
+        if layer == .zoom {
+            // Xoá lớp Zoom (T1.25): bỏ ghim nguồn vào, không rời phòng Zoom; nền ở yên.
             state.pinnedInput = nil
+        }
+        if layer == .background {
+            // Xoá nền: lớp nền để trống. Tiếng media trở lại mặc định. Lớp Zoom là lớp riêng, ở yên (T1.25).
             state.backgroundUnderInput = nil
             state.releasedBackgroundOverride = nil
             state.mediaMuted = false

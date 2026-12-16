@@ -18,7 +18,7 @@ struct ServicePlanPanel: View {
         VStack(spacing: 0) {
             PlanHeader(onPrompt: show, onSaveTemplate: { savingTemplate = true })
             if let plan = environment.activePlan, !plan.items.isEmpty {
-                PlanProgressBar(plan: plan)
+                PlanOverviewBar(plan: plan)
             }
             Hairline()
             if let plan = environment.activePlan {
@@ -28,8 +28,13 @@ struct ServicePlanPanel: View {
                         message: "Double-click a song or media in the library below, or drag it here."
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .dropDestination(for: String.self) { values, _ in
-                        insert(values, at: 0)
+                    .dropDestination(for: DropItem.self) { items, _ in
+                        let (texts, files) = DropItem.split(items)
+                        guard files.isEmpty else {
+                            Task { await environment.importFilesIntoPlan(files, at: 0) }
+                            return true
+                        }
+                        return insert(texts, at: 0)
                     }
                 } else {
                     PlanList(plan: plan, scrollToken: scrollToken, onPrompt: show, onDrop: insert)
@@ -100,45 +105,128 @@ struct ServicePlanPanel: View {
     }
 }
 
-/// Thanh tiến độ buổi nhóm dưới tên chương trình (T1.20 mục 3.3b): "Mục 5 / 10", vạch 3 px cam đất theo số mục đã
-/// qua, "còn 53 phút" khi các mục còn lại có thời lượng dự kiến.
-private struct PlanProgressBar: View {
+/// Tổng quan buổi nhóm dưới tên chương trình (T1.25 mục 0 điểm 11): năm số (mục, đã chạy, còn lại, so kế hoạch, giờ
+/// xong) và dải dòng thời gian. Thay thanh tiến độ của T1.20.
+private struct PlanOverviewBar: View {
     let plan: ServicePlan
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { context in
+        TimelineView(.periodic(from: .now, by: 5)) { context in
             let live = environment.livePlanItemID
-            let progress = PlanProgress(
-                plan: plan, liveItemID: live, liveStartedAt: live.flatMap { environment.actualStart(of: $0) },
-                now: context.date)
-            HStack(spacing: 10) {
-                Text(verbatim: "Mục \(progress.position.map(String.init) ?? "–") / \(progress.count)")
-                    .font(Typography.numberSmall)
-                    .foregroundStyle(Palette.text2)
-                    .fixedSize()
-                GeometryReader { proxy in
-                    let fraction = progress.count > 0 ? Double(progress.position ?? 0) / Double(progress.count) : 0
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Palette.lineStrong)
-                        Capsule().fill(Palette.accent).frame(width: proxy.size.width * fraction)
-                    }
-                    .frame(height: 3)
-                    .frame(maxHeight: .infinity)
+            let liveStart = live.flatMap { environment.actualStart(of: $0) }
+            let schedule = PlanSchedule(plan: plan)
+            let overview = PlanOverview(
+                plan: plan, schedule: schedule, liveItemID: live, liveStartedAt: liveStart,
+                firstStartedAt: firstStart, now: context.date)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 0) {
+                    stat(
+                        "\(overview.position.map(String.init) ?? "–")/\(overview.count)", label: "Mục")
+                    stat(PlanOverview.minutesText(overview.elapsed), label: "Đã chạy")
+                    stat(PlanOverview.minutesText(overview.remaining), label: "Còn lại")
+                    stat(
+                        overview.driftText ?? "–", label: "So kế hoạch",
+                        color: overview.isLate ? Palette.late : Palette.text)
+                    stat(overview.finish.map { LiveClock.shortTime($0) } ?? "–", label: "Xong dự kiến")
                 }
-                .frame(height: 12)
-                if let remaining = progress.remaining {
-                    Text(verbatim: "còn \(Int((remaining / 60).rounded())) phút")
-                        .font(Typography.numberSmall)
+                PlanTimelineStrip(
+                    plan: plan, starts: schedule.projected(plan: plan, liveItemID: live, liveStartedAt: liveStart),
+                    liveItemID: live, liveStartedAt: liveStart, now: context.date)
+                if overview.unsetCount > 0 {
+                    Text(verbatim: "\(overview.unsetCount) mục chưa đặt giờ")
+                        .font(Typography.small)
                         .foregroundStyle(Palette.text3)
-                        .fixedSize()
                 }
             }
             .padding(.leading, 16)
             .padding(.trailing, 12)
             .padding(.bottom, 10)
-            .accessibilityElement(children: .combine)
         }
+    }
+
+    /// Giờ mục đầu tiên lên màn trong lần mở chương trình này.
+    private var firstStart: Date? {
+        plan.items.compactMap { environment.actualStart(of: $0.id) }.min()
+    }
+
+    private func stat(_ value: String, label: String, color: Color = Palette.text) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(verbatim: value)
+                .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(verbatim: label)
+                .font(.system(size: 10.5))
+                .foregroundStyle(Palette.text3)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Dải dòng thời gian một hàng: đoạn đã xong mờ, đoạn đang chiếu cam đất có kim vị trí, đoạn chưa đặt thời lượng nét
+/// đứt. Rê chuột thấy tên và giờ; bấm đoạn là chọn mục (không lên màn).
+private struct PlanTimelineStrip: View {
+    let plan: ServicePlan
+    let starts: [UUID: Date]
+    let liveItemID: UUID?
+    let liveStartedAt: Date?
+    let now: Date
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let items = plan.items.filter { !$0.isHeader }
+        let liveIndex = items.firstIndex { $0.id == liveItemID }
+        GeometryReader { proxy in
+            let widths = PlanTimeline.widths(items.map(\.plannedDuration), width: proxy.size.width)
+            HStack(spacing: PlanTimeline.gap) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    segment(item, index: index, liveIndex: liveIndex)
+                        .frame(width: widths.indices.contains(index) ? widths[index] : 0)
+                }
+            }
+        }
+        .frame(height: 10)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "Dòng thời gian chương trình"))
+    }
+
+    @ViewBuilder private func segment(_ item: ServicePlanItem, index: Int, liveIndex: Int?) -> some View {
+        let isLive = index == liveIndex
+        let isPast = liveIndex.map { index < $0 } ?? false
+        let hasDuration = (item.plannedDuration ?? 0) > 0
+        let shape = RoundedRectangle(cornerRadius: 2)
+        ZStack(alignment: .leading) {
+            if hasDuration {
+                shape.fill(isLive ? Palette.accent : (isPast ? Palette.lineStrong : Palette.bgRaised))
+                    .overlay(shape.strokeBorder(isLive ? Color.clear : Palette.line, lineWidth: 1))
+            } else {
+                shape.strokeBorder(Palette.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
+            }
+            if isLive, let duration = item.plannedDuration, duration > 0, let liveStartedAt {
+                GeometryReader { proxy in
+                    let fraction = min(1, max(0, now.timeIntervalSince(liveStartedAt) / duration))
+                    Rectangle().fill(Palette.text)
+                        .frame(width: 2, height: 14)
+                        .offset(x: max(0, proxy.size.width * fraction - 1), y: -2)
+                }
+            }
+        }
+        .opacity(isPast ? 0.55 : 1)
+        .contentShape(Rectangle())
+        .onTapGesture { environment.selectPlanItem(item) }
+        .help(Text(verbatim: helpText(item)))
+    }
+
+    private func helpText(_ item: ServicePlanItem) -> String {
+        let title = PlanItemInfo(item: item, environment: environment).title
+        var parts = [title]
+        if let start = starts[item.id] { parts.append(LiveClock.shortTime(start)) }
+        parts.append(PlanSchedule.durationText(item.plannedDuration))
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -400,11 +488,14 @@ private struct PlanList: View {
 
     var body: some View {
         let schedule = PlanSchedule(plan: plan)
+        let live = environment.livePlanItemID
+        let starts = schedule.projected(
+            plan: plan, liveItemID: live, liveStartedAt: live.flatMap { environment.actualStart(of: $0) })
         let nowIndex = Self.nowIndex(plan: plan, schedule: schedule, now: Date())
         let progress = PlanProgress(
             plan: plan, liveItemID: environment.livePlanItemID, liveStartedAt: nil, now: Date())
         ScrollViewReader { proxy in
-            list(schedule: schedule, nowIndex: nowIndex, progress: progress)
+            list(starts: starts, nowIndex: nowIndex, progress: progress)
                 .onChange(of: environment.livePlanItemID) { _, _ in scrollToLive(proxy) }
                 .onChange(of: scrollToken) { _, _ in scrollToLive(proxy) }
         }
@@ -416,17 +507,18 @@ private struct PlanList: View {
         proxy.scrollTo(id, anchor: .center)
     }
 
-    private func list(schedule: PlanSchedule, nowIndex: Int?, progress: PlanProgress) -> some View {
+    private func list(starts: [UUID: Date], nowIndex: Int?, progress: PlanProgress) -> some View {
         List {
             ForEach(Array(plan.items.enumerated()), id: \.element.id) { index, item in
                 VStack(spacing: 0) {
                     if index == nowIndex {
                         NowLine()
                     }
-                    PlanRow(
-                        item: item, start: schedule.starts[item.id],
-                        stage: PlanRow.Stage(item: item.id, progress: progress, liveID: environment.livePlanItemID),
-                        onPrompt: onPrompt)
+                    let stage = PlanRow.Stage(item: item.id, progress: progress, liveID: environment.livePlanItemID)
+                    PlanRow(item: item, start: starts[item.id], stage: stage, onPrompt: onPrompt)
+                    if stage == .next, environment.livePlanItemID != nil {
+                        UpcomingBox(item: item)
+                    }
                 }
                 .id(item.id)
                 .listRowInsets(EdgeInsets())
@@ -435,8 +527,15 @@ private struct PlanList: View {
             }
             // Đang khoá khi đang nhóm: tắt kéo để sắp xếp (tay nắm ẩn), thả bài mới vào vẫn được (TD.2).
             .onMove(perform: moveAction)
-            .dropDestination(for: String.self) { values, index in
-                _ = onDrop(values, index)
+            .dropDestination(for: DropItem.self) { items, index in
+                let (texts, files) = DropItem.split(items)
+                if !files.isEmpty {
+                    // Ảnh, PowerPoint từ Finder: thành bộ trình chiếu rồi vào chương trình (TN.1).
+                    Task { await environment.importFilesIntoPlan(files, at: index) }
+                }
+                if !texts.isEmpty {
+                    _ = onDrop(texts, index)
+                }
             }
         }
         .listStyle(.plain)
@@ -450,6 +549,54 @@ private struct PlanList: View {
             now >= start, now < end
         else { return nil }
         return plan.items.firstIndex { (schedule.starts[$0.id] ?? .distantPast) > now }
+    }
+}
+
+/// Ô "Sắp đổi" dưới mục kế tiếp (TD.9, `.next-box`): những gì đổi khi bấm mục đó. Không có gì đổi thì không hiện.
+private struct UpcomingBox: View {
+    let item: ServicePlanItem
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let lines = ItemActionText.upcomingLines(next: item, environment: environment)
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: "Sắp đổi khi bấm “\(PlanItemInfo(item: item, environment: environment).title)”")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Palette.text2)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    HStack(spacing: 6) {
+                        Image(systemName: line.icon)
+                            .font(.system(size: 10))
+                            .frame(width: 12)
+                            .accessibilityHidden(true)
+                        Text(verbatim: line.text)
+                            .strikethrough(line.isMissing)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                    .font(Typography.small)
+                    .foregroundStyle(line.isMissing ? Palette.late : Palette.text3)
+                }
+                Text(verbatim: "Bấm giữ ⌥ để chiếu trần, không chạy hành động.")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Palette.text3)
+                    .padding(.top, 2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .strokeBorder(Palette.line, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            )
+            .padding(.leading, 40)
+            .padding(.trailing, 12)
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .combine)
+        }
     }
 }
 
@@ -567,9 +714,13 @@ private struct PlanRow: View {
                             Lamp(style: .breathing(Palette.accent))
                                 .accessibilityLabel(Text("On screen"))
                         }
+                        actionMarks(isSelected: isSelected)
                         if info.isLoop {
                             Pill(text: "Vòng", foreground: Palette.text2, background: Palette.bgRaised)
                                 .help(Text(verbatim: "Vòng tự lặp, bấm mục khác là rời vòng"))
+                        } else if isLive {
+                            LiveItemClock(
+                                duration: item.plannedDuration, startedAt: environment.actualStart(of: item.id))
                         } else {
                             Text(verbatim: PlanSchedule.durationText(item.plannedDuration))
                                 .font(Typography.numberSmall)
@@ -579,23 +730,26 @@ private struct PlanRow: View {
                 }
                 .padding(.leading, 14)
                 .padding(.trailing, 12)
-                .padding(.vertical, isLive ? 9 : 6)
-                .frame(minHeight: isLive ? 56 : 46)
+                .padding(.vertical, isLive ? 7 : 5)
+                .frame(minHeight: isLive ? 52 : 40)
+                .overlay(alignment: .bottom) {
+                    if isLive {
+                        LiveItemProgress(
+                            duration: item.plannedDuration, startedAt: environment.actualStart(of: item.id))
+                    }
+                }
             }
         }
         .background(rowBackground(isSelected: isSelected))
         .overlay {
+            // Phẳng, không vạch trái, không đổ bóng (T1.25 mục 0 điểm 3): đang chiếu viền cam, đang chọn viền 1 px.
             if isLive {
                 RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.accent, lineWidth: 1)
+            } else if isSelected {
+                Rectangle().strokeBorder(Palette.accentLine, lineWidth: 1)
             }
         }
-        .overlay(alignment: .leading) {
-            Rectangle()
-                .fill(leftBarColor(isSelected: isSelected))
-                .frame(width: isLive ? 3 : 2)
-        }
         .clipShape(RoundedRectangle(cornerRadius: isLive ? Metrics.radius : 0))
-        .shadow(color: isLive ? Palette.glow : .clear, radius: isLive ? 8 : 0)
         .padding(.horizontal, isLive ? 6 : 0)
         .padding(.vertical, isLive ? 4 : 0)
         .opacity(stage == .past && !isSelected ? 0.5 : 1)
@@ -616,11 +770,26 @@ private struct PlanRow: View {
         return isHovered ? Palette.bgHover : Color.clear
     }
 
-    private func leftBarColor(isSelected: Bool) -> Color {
-        switch stage {
-        case .live: return Palette.accent
-        case .next: return Palette.accentLine
-        case .past, .later: return isSelected ? Palette.accent : Color.clear
+    /// Dấu hành động theo mục (TD.9): mỗi loại một biểu tượng, bấm mở bảng, di chuột thấy câu đầy đủ.
+    @ViewBuilder private func actionMarks(isSelected: Bool) -> some View {
+        let marks = ItemActionText.marks(item, environment: environment)
+        if !marks.isEmpty {
+            Button {
+                environment.openItemActions(for: item.id)
+            } label: {
+                HStack(spacing: 3) {
+                    ForEach(marks, id: \.self) { mark in
+                        Image(systemName: mark.icon)
+                            .font(.system(size: 10))
+                            .foregroundStyle(
+                                mark.isMissing ? Palette.late : (isSelected ? Palette.text2 : Palette.text3))
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(Text(verbatim: ItemActionText.tooltip(item, environment: environment)))
+            .accessibilityLabel(Text(verbatim: "Hành động của mục"))
         }
     }
 
@@ -682,25 +851,12 @@ private struct PlanRow: View {
             EmptyView()
         }
         if item.isLiveable {
-            Picker(
-                selection: Binding(
-                    get: { item.lookID },
-                    set: { environment.setPlanItemLook($0, for: item.id) })
-            ) {
-                Text(verbatim: "Giữ nguyên").tag(UUID?.none)
-                Divider()
-                // Chỉ các cảnh đã tick ở dải Cảnh, cộng cảnh mục đang dùng (nếu đã ẩn) để không mất lựa chọn.
-                ForEach(
-                    environment.availableLooks(for: .program).filter { look in
-                        look.id == item.lookID || !environment.settings.value.hiddenStripLooks.contains(look.id)
-                    }, id: \.id
-                ) { look in
-                    Text(verbatim: look.name).tag(UUID?.some(look.id))
-                }
+            // TD.9: bảng thay dòng "Cảnh khi vào mục" cũ (Cảnh Màn LED nằm trong bảng).
+            Button {
+                environment.openItemActions(for: item.id)
             } label: {
-                Text(verbatim: "Cảnh khi vào mục")
+                Text(verbatim: "Hành động của mục…")
             }
-            .disabled(locked)
         }
         Menu("Planned duration") {
             ForEach([1, 2, 3, 4, 5, 8, 10, 15, 20, 30, 45, 60], id: \.self) { minutes in
@@ -722,6 +878,56 @@ private struct PlanRow: View {
         if locked {
             Divider()
             Text(verbatim: "Đang khoá khi đang nhóm. Bấm ⌘L để mở khoá.")
+        }
+    }
+}
+
+/// "còn 2:15" của mục đang chiếu (T1.25 mục 0 điểm 11); quá giờ thì "quá 0:40" màu cảnh báo; chưa đặt thời lượng thì
+/// "đã 3:05".
+struct LiveItemClock: View {
+    let duration: Double?
+    let startedAt: Date?
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let state = Self.text(
+                duration: duration, elapsed: context.date.timeIntervalSince(startedAt ?? context.date))
+            Text(verbatim: state.text)
+                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .foregroundStyle(state.isOver ? Palette.late : Palette.accent)
+                .fixedSize()
+        }
+    }
+
+    static func text(duration: Double?, elapsed: Double) -> (text: String, isOver: Bool) {
+        let elapsed = max(0, elapsed)
+        guard let duration, duration > 0 else { return ("đã " + LayerRow.clock(elapsed), false) }
+        if elapsed > duration {
+            return ("quá " + LayerRow.clock(elapsed - duration), true)
+        }
+        return ("còn " + LayerRow.clock(duration - elapsed), false)
+    }
+}
+
+/// Vạch tiến độ 3 px ở đáy mục đang chiếu; chưa đặt thời lượng thì không vẽ.
+private struct LiveItemProgress: View {
+    let duration: Double?
+    let startedAt: Date?
+
+    var body: some View {
+        if let duration, duration > 0, let startedAt {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                GeometryReader { proxy in
+                    let fraction = min(1, max(0, context.date.timeIntervalSince(startedAt) / duration))
+                    ZStack(alignment: .leading) {
+                        Rectangle().fill(Palette.lineStrong)
+                        Rectangle().fill(fraction >= 1 ? Palette.late : Palette.accent)
+                            .frame(width: proxy.size.width * fraction)
+                    }
+                }
+                .frame(height: 3)
+            }
+            .accessibilityHidden(true)
         }
     }
 }

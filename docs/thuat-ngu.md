@@ -31,8 +31,12 @@
 | Nguồn vào loại chụp cửa sổ Zoom | Nguồn Zoom | `InputSource` (`kind == .windowCapture`), mã `zoom-window` | Zoom feed |
 | Tầng hình trong bộ trộn | Lớp | `Layer` | Layer |
 | Hình đè lên trên (logo, đồng hồ, tên diễn giả) | Lớp phủ | `Overlay`, `LayerKind.overlay`, `overlayMedia` | Overlay, prop |
+| Lớp mang nguồn vào đang ghim (Zoom, cửa sổ, màn hình), trên chữ, dưới Clip (T1.25) | Lớp Zoom | `LayerKind.zoom`, `pinnedInput` | Lớp nguồn, lớp input |
+| Công tắc gắn hoặc gỡ màn LED khỏi Đầu ra chính; tắt thì lớp vẫn chạy, chỉ hiện ở xem trước (T1.25, `⌘B`) | Nút LIVE; Live bật, Live tắt; Gắn màn LED, Gỡ màn LED | `AppSettings.mainOutputAttached`, `MainOutputHold` | Live On/Off, ngắt đầu ra |
+| Biểu tượng riêng mang màu của từng lớp (Âm thanh, Lớp phủ, Clip, Zoom, Trang chiếu, Nền) | Nhãn lớp | `LayerTag`, `LayerTagKind` | Huy hiệu lớp |
 | Chuỗi lệnh gộp một nút | Thao tác nhanh | `Macro` | Macro |
 | Việc một trang chiếu làm khi lên màn: đổi Cảnh đầu ra, phát nhạc, chạy đồng hồ | Hành động theo trang | `SlideAction`, `Slide.actions` | Slide action, cue |
+| Việc một mục chương trình làm khi lên màn (đổi bố cục, nền, nhạc, Zoom, đồng hồ), trả lại như trước khi rời mục | Hành động theo mục ("Khi vào mục", "Khi rời mục: Trả lại như trước") | `ServicePlanItem.entryActions`, `restoreOnLeave`, `ItemRestore` | Item cue, cue của tiết mục |
 | Trang tự sang trang kế (hoặc về trang đầu của mục) sau một số giây, hoặc khi video của trang phát hết | Tự sang trang | `SlideAction.autoAdvance` (`onMediaEnd`), `AutoAdvanceState` | Auto-advance, timer to next |
 | Việc một video làm khi chạy tới cuối: Lặp, Dừng ở khung cuối, Trả lớp, Phát tiếp… | Khi phát hết | `EndAction`, `MediaAssetInfo.endAction` | End action, end behavior |
 | Bộ trình chiếu ảnh, video thông báo tự lặp trước giờ nhóm, có nhạc và đếm ngược | Vòng trước giờ nhóm | `PreServiceLoop`, `PlanPresentationItem.atPlannedStart` | Pre-service loop, walk-in loop |

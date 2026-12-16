@@ -196,8 +196,12 @@ struct SlideActionsSection: View {
 struct SlideActionAddMenu: View {
     let title: String
     let includeMacros: Bool
+    /// Menu trong bảng "Hành động của mục" (TD.9): thêm "Đếm ngược theo mục".
+    var forItem = false
     let onAdd: (SlideAction) -> Void
     @Environment(AppEnvironment.self) private var environment
+    @State private var askingStageMessage = false
+    @State private var stageMessageDraft = ""
 
     var body: some View {
         Menu {
@@ -249,6 +253,36 @@ struct SlideActionAddMenu: View {
                     }
                 }
             }
+            submenu("Zoom") {
+                item("Bật Zoom lên đầu ra") { onAdd(.setInputLive(.zoomWindow, true)) }
+                item("Tắt Zoom khỏi đầu ra") { onAdd(.setInputLive(.zoomWindow, false)) }
+            }
+            submenu("Phụ đề dịch") {
+                ForEach(OutputTarget.allCases, id: \.self) { target in
+                    Section(SlideActionText.outputName(target)) {
+                        item("Hiện phụ đề") { onAdd(.setCaptionsVisible(target, true)) }
+                        item("Ẩn phụ đề") { onAdd(.setCaptionsVisible(target, false)) }
+                    }
+                }
+            }
+            submenu("Thông báo màn hình nhắc") {
+                item("Hiện thông báo…") {
+                    stageMessageDraft = ""
+                    askingStageMessage = true
+                }
+                item("Xoá thông báo") { onAdd(.setStageMessage(nil)) }
+            }
+            submenu("Tiếng media") {
+                item("Tắt tiếng media") { onAdd(.setMediaMuted(true)) }
+                item("Bật tiếng media") { onAdd(.setMediaMuted(false)) }
+            }
+            if forItem {
+                submenu("Đếm ngược theo mục") {
+                    ForEach(Array(TimerState.slots), id: \.self) { slot in
+                        item(TimerNames.title(slot)) { onAdd(.startItemCountdown(slot)) }
+                    }
+                }
+            }
             let macros = includeMacros ? ((environment.library?.macros.values).map(Array.init) ?? []) : []
             if !macros.isEmpty {
                 submenu("Thao tác nhanh") {
@@ -267,6 +301,16 @@ struct SlideActionAddMenu: View {
         .menuStyle(.button)
         .controlSize(.small)
         .fixedSize()
+        .alert("Thông báo lên màn hình nhắc", isPresented: $askingStageMessage) {
+            TextField("Nội dung", text: $stageMessageDraft)
+            Button("Thêm") {
+                let text = stageMessageDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty { onAdd(.setStageMessage(text)) }
+            }
+            Button("Huỷ", role: .cancel) {}
+        } message: {
+            Text(verbatim: "Tối đa 200 ký tự. Người đứng trên bục thấy dòng này khi hành động chạy.")
+        }
     }
 
     private func mediaMenu(_ title: String, layer: LayerKind, kinds: [MediaKind]) -> some View {

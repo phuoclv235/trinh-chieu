@@ -34,10 +34,18 @@ import UniformTypeIdentifiers
     fileprivate(set) var isImporting = false
 
     /// "Tắt Live" (Phuoc 2026-12-03): bài đang chiếu sửa mà màn không đổi theo; bản sửa giữ lại tới khi bật Live
-    /// lại hoặc bấm "Lên màn". Bài không đang chiếu vẫn lưu ngay.
-    var holdsLive = false
-    /// Bản sửa của bài đang chiếu đang được giữ, chưa lưu vào thư viện (chưa lên màn).
+    /// lại hoặc bấm "Lên màn". Bài không đang chiếu vẫn lưu ngay. Mặc định tắt Live, tức sửa vào bản nháp (Phuoc chọn
+    /// 2026-12-15 "Nháp mặc định, giữ nút Live").
+    var holdsLive = true
+    /// Bản sửa của bài đang chiếu đang được giữ, chưa lưu vào thư viện (chưa lên màn). Ghi ra
+    /// `.cache/drafts/` sau 1 giây để sập hay thoát không mất (T1.14a).
     fileprivate(set) var heldChanges: Presentation?
+    /// Độ sâu chồng hoàn tác lúc bắt đầu giữ, để đếm số thay đổi chưa lên màn.
+    @ObservationIgnored fileprivate var heldBaseDepth = 0
+    /// Lần ghi nháp đang hoãn.
+    @ObservationIgnored fileprivate var draftSaveTask: Task<Void, Never>?
+    /// Bài vừa mở đang chờ đọc tệp nháp ở nền: lần đọc trả về muộn cho bài khác thì bỏ.
+    @ObservationIgnored fileprivate var draftCheckID: UUID?
 
     /// Bản thư viện ngay sau lần lưu gần nhất của trình soạn: thư viện khác bản này là đã đổi từ ngoài.
     @ObservationIgnored fileprivate var lastSaved: Presentation?
@@ -50,6 +58,9 @@ import UniformTypeIdentifiers
     /// Đóng thư viện: bỏ bản soạn cùng lịch sử hoàn tác.
     func reset() {
         lyricsTask?.cancel()
+        draftSaveTask?.cancel()
+        draftSaveTask = nil
+        draftCheckID = nil
         heldChanges = nil
         lyricsTask = nil
         pendingLyrics = nil
@@ -132,26 +143,117 @@ extension AppEnvironment {
         presentationEditing.editor = editor
         presentationEditing.lastSaved = presentation
         presentationEditing.lyricsRevision &+= 1
+        checkForDraft(of: presentation)
     }
 
     private func saveEditing(_ presentation: Presentation) {
         guard let library else { return }
-        if presentationEditing.holdsLive && isOnAir(presentation.id) {
+        // Đã có bản giữ thì giữ tiếp, kể cả khi bài vừa thôi lên màn: không lặng lẽ lưu nửa chừng (T1.14).
+        let mode: LiveEditMode = presentationEditing.holdsLive ? .manualApply : .immediate
+        let hasHeld = presentationEditing.heldChanges != nil && presentationEditing.holdsLive
+        if DraftPolicy.route(mode: mode, isOnAir: isOnAir(presentation.id), hasDraft: hasHeld) == .holdAsDraft {
+            if presentationEditing.heldChanges == nil {
+                presentationEditing.heldBaseDepth = max(0, (presentationEditing.editor?.undoDepth ?? 1) - 1)
+            }
             presentationEditing.heldChanges = presentation
+            scheduleDraftSave()
             return
         }
         presentationEditing.heldChanges = nil
+        removeDraftFile(presentation.id)
         library.save(presentation)
         presentationEditing.lastSaved = library.presentations[presentation.id]
         presentationEditing.savedAt = Date()
     }
 
-    /// Bài đang có trang trên màn chính.
+    /// Bài đang lên màn ở bất kỳ lớp nào: trang chính, nền lấy từ trang của bài, lớp phủ (T1.14a).
     private func isOnAir(_ presentationID: UUID) -> Bool {
-        guard let slideID = show?.state.live?.slideID,
-            let presentation = library?.presentations[presentationID]
-        else { return false }
-        return presentation.location(ofSlide: slideID) != nil
+        guard let show, let content else { return false }
+        return show.state.presentationsOnAir(provider: content).contains(presentationID)
+    }
+
+    // MARK: - Bản nháp trên đĩa (T1.14a)
+
+    private var draftStore: DraftStore? {
+        library.map { DraftStore(libraryURL: $0.root, log: OSLogSink()) }
+    }
+
+    /// Ghi bản giữ ra đĩa sau 1 giây ngừng sửa, ở hàng ghi nền.
+    private func scheduleDraftSave() {
+        presentationEditing.draftSaveTask?.cancel()
+        presentationEditing.draftSaveTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            self?.writeHeldDraft()
+        }
+    }
+
+    /// Ghi ngay bản giữ (nếu có) ra đĩa. Gọi khi đóng thư viện hoặc thoát: bản giữ không được mất.
+    func writeHeldDraft(waitUntilWritten: Bool = false) {
+        presentationEditing.draftSaveTask?.cancel()
+        presentationEditing.draftSaveTask = nil
+        guard let held = presentationEditing.heldChanges, let store = draftStore else { return }
+        let base = presentationEditing.lastSaved ?? held
+        let steps = presentationEditing.editor?.changeCount(sinceDepth: presentationEditing.heldBaseDepth) ?? 1
+        let count = DraftPolicy.displayedChangeCount(steps: steps, differsFromSaved: held != base)
+        let write: @Sendable () -> Void = {
+            let draft = EditingDraft(
+                presentationID: held.id, baseFingerprint: DraftStore.fingerprint(of: base), savedAt: Date(),
+                changeCount: count, presentation: held)
+            do {
+                try store.save(draft)
+            } catch {
+                OSLogSink().log(.warning, "Chưa ghi được bản nháp: \(error)", category: "drafts")
+            }
+        }
+        if waitUntilWritten {
+            DraftDiskQueue.queue.sync(execute: write)
+        } else {
+            DraftDiskQueue.queue.async(execute: write)
+        }
+    }
+
+    private func removeDraftFile(_ presentationID: UUID) {
+        presentationEditing.draftSaveTask?.cancel()
+        presentationEditing.draftSaveTask = nil
+        guard let store = draftStore else { return }
+        DraftDiskQueue.queue.async { store.remove(presentationID) }
+    }
+
+    /// Mở bài: đọc tệp nháp ở nền. Nháp khớp bản thư viện thì nạp lại thành bản giữ ("Chưa lên màn"); thư viện đã
+    /// đổi từ ngoài thì để nguyên tệp và ghi nhật ký (giao diện xung đột ở PR dải nháp).
+    private func checkForDraft(of presentation: Presentation) {
+        guard let store = draftStore else { return }
+        presentationEditing.draftCheckID = presentation.id
+        DraftDiskQueue.queue.async { [weak self] in
+            let status = store.status(for: presentation)
+            Task { @MainActor [weak self] in
+                self?.restoreDraft(status, for: presentation.id)
+            }
+        }
+    }
+
+    private func restoreDraft(_ status: DraftStatus, for presentationID: UUID) {
+        guard presentationEditing.draftCheckID == presentationID else { return }
+        presentationEditing.draftCheckID = nil
+        guard let editor = presentationEditing.editor, editor.document.id == presentationID else { return }
+        switch status {
+        case .none:
+            return
+        case .conflicting(let draft):
+            OSLogSink().log(
+                .warning,
+                "Bài \(presentationID) có bản nháp lúc \(draft.savedAt) nhưng thư viện đã đổi từ ngoài: giữ tệp nháp.",
+                category: "drafts")
+        case .restorable(let draft):
+            // Bạn đã sửa trước khi đọc xong thì không đè.
+            guard !editor.canUndo, presentationEditing.heldChanges == nil else { return }
+            // Bài đang lên màn: nạp lại thành bản giữ ("Chưa lên màn"), màn không đổi. Bài không lên màn: lưu luôn.
+            if isOnAir(presentationID) { presentationEditing.holdsLive = true }
+            editor.apply({ $0 = draft.presentation }, actionName: "Khôi phục bản nháp")
+            presentationEditing.lyricsRevision &+= 1
+            keepSelectionValid()
+        }
     }
 
     /// Bật, tắt Live của trình soạn. Bật lại: lưu bản sửa đang giữ, màn đổi theo.
@@ -165,6 +267,7 @@ extension AppEnvironment {
     func releaseHeldChanges() {
         guard let held = presentationEditing.heldChanges, let library else { return }
         presentationEditing.heldChanges = nil
+        removeDraftFile(held.id)
         library.save(held)
         presentationEditing.lastSaved = library.presentations[held.id]
         presentationEditing.savedAt = Date()
@@ -195,6 +298,15 @@ extension AppEnvironment {
             return
         }
         if stored != presentationEditing.lastSaved {
+            // Đang giữ bản sửa chưa lên màn: không thay bản đang soạn, kẻo bản giữ cũ ghi đè bản mới ở lần lưu sau
+            // hoặc bản sửa của bạn mất. Bản giữ thắng khi lên màn; giao diện chọn bản ở PR dải nháp (T1.14 PR 3).
+            if presentationEditing.heldChanges != nil {
+                presentationEditing.lastSaved = stored
+                OSLogSink().log(
+                    .warning, "Bài \(stored.id) đổi từ ngoài trong lúc giữ bản sửa chưa lên màn: giữ bản sửa.",
+                    category: "drafts")
+                return
+            }
             attachEditor(stored)
             if let selected = presentationEditing.selectedSlideID, stored.location(ofSlide: selected) == nil {
                 presentationEditing.selectedSlideID = stored.groups.first?.slides.first?.id
@@ -304,19 +416,36 @@ extension AppEnvironment {
 
     // MARK: - Nhập
 
-    /// Loại tệp nhận khi nhập (`⌘I`, kéo thả): văn bản lời, OpenLyrics, PDF.
-    static let importableTypes: [UTType] = [.plainText, .text, .xml, .pdf]
+    /// Loại tệp nhận khi nhập (`⌘I`, kéo thả): văn bản lời, OpenLyrics, PDF, ảnh, PowerPoint (TN.1).
+    static let importableTypes: [UTType] =
+        [.plainText, .text, .xml, .pdf, .image]
+        + ["pptx", "ppsx", "potx"].compactMap { UTType(filenameExtension: $0) }
 
-    /// Nhập nhiều tệp: PDF qua `PDFImporter`, còn lại qua `ImportRegistry`. Bộ đầu tiên nhập được mở trong trình soạn;
-    /// kết quả từng tệp hiện trong bảng báo cáo.
+    /// Nhập nhiều tệp: loạt ảnh thành một bộ mỗi ảnh một trang, PPTX lấy lời thành bài hát (TN.1), PDF qua
+    /// `PDFImporter`, còn lại qua `ImportRegistry`. Bộ đầu tiên nhập được mở trong trình soạn; kết quả từng tệp hiện
+    /// trong bảng báo cáo.
     func importIntoEditor(_ urls: [URL]) async {
         guard let library, !urls.isEmpty, !presentationEditing.isImporting else { return }
         presentationEditing.isImporting = true
         defer { presentationEditing.isImporting = false }
         var rows: [EditorImportReport.Row] = []
         var firstID: UUID?
-        let pdfs = urls.filter { $0.pathExtension.lowercased() == "pdf" }
-        let others = urls.filter { $0.pathExtension.lowercased() != "pdf" }
+        let batch = ImageBatch.collect(urls)
+        let images = await createImagePresentation(batch, canvas: importCanvasSize)
+        firstID = images.presentation?.id
+        rows += images.rows
+        let pptx = await importPPTX(batch.others.filter(PPTXReader.isPPTX), canvas: importCanvasSize)
+        firstID = firstID ?? pptx.ids.first
+        rows += pptx.rows
+        let remaining = batch.others.filter { url in
+            if PPTXReader.isPPTX(url) { return false }
+            guard let kind = MediaKind(fileExtension: url.pathExtension), kind != .image else { return true }
+            let message = String(localized: "Videos and audio go in the Media panel, not in a slide set.")
+            rows.append(.init(filename: url.lastPathComponent, status: .failure, message: message))
+            return false
+        }
+        let pdfs = remaining.filter { $0.pathExtension.lowercased() == "pdf" }
+        let others = remaining.filter { $0.pathExtension.lowercased() != "pdf" }
         if !others.isEmpty {
             let report = await ImportRegistry.standard.importFiles(at: others)
             for file in report.files {
@@ -357,6 +486,12 @@ extension AppEnvironment {
         if let firstID {
             openEditor(firstID)
         }
+        guard !rows.isEmpty else { return }
         presentationEditing.importReport = EditorImportReport(rows: rows)
     }
+}
+
+/// Hàng ghi tệp nháp ở nền: ghi, xoá theo đúng thứ tự gọi, không chặn luồng chính.
+enum DraftDiskQueue {
+    static let queue = DispatchQueue(label: "app.trinhchieu.drafts", qos: .utility)
 }

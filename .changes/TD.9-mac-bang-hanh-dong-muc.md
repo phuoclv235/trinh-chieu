@@ -1,0 +1,2 @@
+minor
+Hành động theo mục: bảng "Hành động của mục" (chuột phải mục › Hành động của mục…, hoặc bấm dấu trên dòng mục) đặt Cảnh cho Màn LED, màn hình nhắc, Gửi Zoom, nền, nhạc tự phát khi vào mục và các hành động khác; rời mục thì trả lại như trước. Dòng mục hiện dấu theo loại hành động, ô "Sắp đổi" dưới mục kế tiếp cho biết bấm mục đó sẽ đổi gì. Menu Thêm hành động có thêm Zoom, phụ đề dịch, thông báo màn hình nhắc, tiếng media và đếm ngược theo thời lượng mục.

@@ -24,10 +24,11 @@ struct ZoomOAuthTests {
         #expect(items["state"] == "ST")
     }
 
-    @Test("Địa chỉ trả về cố định cổng 47823: phải khớp nguyên văn Redirect URL trên Zoom Marketplace")
+    @Test("Địa chỉ trả về: https đăng ký trên Marketplace; trang trung gian chuyển về cổng cố định 47823")
     func fixedRedirect() {
         #expect(ZoomOAuth.callbackPort == 47823)
-        #expect(ZoomOAuth.registeredRedirect == "http://127.0.0.1:47823/zoom/callback")
+        #expect(ZoomOAuth.registeredRedirect.hasPrefix("https://"))
+        #expect(ZoomOAuth.loopbackRedirect == "http://127.0.0.1:47823/zoom/callback")
     }
 
     @Test("Mã PKCE: base64url, không dấu =, 43 ký tự từ 32 byte")
@@ -122,14 +123,15 @@ struct ZoomOAuthTests {
         #expect(ZoomOAuth.parseProfile(status: 200, body: Data("{}".utf8)) == nil)
     }
 
-    @Test("Đệm ZAK: dùng lại trong 30 phút, quá hạn hoặc đồng hồ lùi thì lấy mới")
+    @Test("Đệm ZAK: dùng lại trong 60 giây (ZAK sống khoảng 5 phút), quá hạn hoặc đồng hồ lùi thì lấy mới")
     func cache() {
         var cache = ZoomZAKCache()
         let start = Date(timeIntervalSince1970: 1_000_000)
         #expect(cache.valid(now: start) == nil)
         cache.store("Z", now: start)
-        #expect(cache.valid(now: start.addingTimeInterval(60)) == "Z")
-        #expect(cache.valid(now: start.addingTimeInterval(31 * 60)) == nil)
+        #expect(cache.valid(now: start.addingTimeInterval(30)) == "Z")
+        #expect(cache.valid(now: start.addingTimeInterval(61)) == nil)
+        #expect(ZoomOAuth.zakEndpoint.path == "/v2/users/me/zak")
         #expect(cache.valid(now: start.addingTimeInterval(-5)) == nil)
         cache.clear()
         #expect(cache.valid(now: start) == nil)

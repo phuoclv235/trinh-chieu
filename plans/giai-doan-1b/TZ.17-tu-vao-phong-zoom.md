@@ -12,7 +12,7 @@ Phuoc hỏi 2026-12-11: "làm sao để tự vào zoom được cấp quyền m�
 
 1. **Đăng nhập một lần** ở lớp nổi Phòng Zoom, dòng "Tài khoản Zoom", nút "Đăng nhập Zoom": Hệ thống mở trang đăng nhập Zoom trong trình duyệt mặc định (OAuth cấp người dùng, PKCE S256, `state` ngẫu nhiên), nghe trả về ở `http://127.0.0.1:47823/zoom/callback` (cổng cố định, chỉ nghe trên máy này; bản 0.9.8 dùng cổng ngẫu nhiên và Zoom báo "Invalid redirect" 4700 vì Zoom so địa chỉ nguyên văn, kể cả cổng), đổi mã lấy mã truy cập bằng Client ID và Client Secret đã có (cùng ứng dụng General với Meeting SDK).
 2. Mã làm mới cất ở Keychain, tên `zoom-oauth-refresh`, **gắn với máy**: không xuất ra `.tccfg` (Zoom đổi mã làm mới sau mỗi lần dùng, hai máy dùng chung sẽ làm hỏng nhau). Tên, email tài khoản lưu ở cài đặt máy chỉ để hiện.
-3. **Trước mỗi lần vào phòng** (kể cả nối lại), `ZoomAccount.zakForJoin()` làm mới mã truy cập khi cần và gọi `GET https://api.zoom.us/v2/users/me/token?type=zak`, thời hạn 8 giây. ZAK dùng lại trong 30 phút. Lời gọi song song dùng chung một lần lấy (mã làm mới chỉ dùng được một lần).
+3. **Trước mỗi lần vào phòng** (kể cả nối lại), `ZoomAccount.zakForJoin()` làm mới mã truy cập khi cần và gọi `GET https://api.zoom.us/v2/users/me/zak` (quyền `user:read:zak`; đường cũ `/users/me/token?type=zak` đòi quyền rộng hơn, bản 0.9.11 bị báo thiếu quyền), thời hạn 8 giây. ZAK sống khoảng 5 phút nên chỉ dùng lại trong 60 giây. Lời gọi song song dùng chung một lần lấy (mã làm mới chỉ dùng được một lần).
 4. Lệnh `join` gửi Cầu nối thêm trường `zak`; Cầu nối đặt `ZoomSDKJoinMeetingElements.zak` (vẫn `ZoomSDKUserType_WithoutLogin`, vai 0 trong JWT).
 5. **Zoom từ chối ZAK** (lỗi không phải do phòng: không phải sai mật khẩu, không có phòng, phòng đã kết thúc, SDK cũ): Cầu nối vào lại ngay một lần không ZAK và gửi tin `{"ev":"zak","state":"rejected"}`; Hệ thống hiện "Zoom từ chối, lần này vào như khách".
 6. Mã làm mới hết hạn (`invalid_grant`, ví dụ đổi mật khẩu Zoom hoặc "Đăng xuất khỏi mọi thiết bị"): Hệ thống quên phiên, dòng Tài khoản Zoom về "Chưa đăng nhập" và báo đăng nhập lại.
@@ -21,7 +21,7 @@ Phuoc hỏi 2026-12-11: "làm sao để tự vào zoom được cấp quyền m�
 
 Trên Zoom Marketplace, ứng dụng General đã đăng ký cho Meeting SDK:
 
-1. **OAuth Redirect URL** và **OAuth Allow List**: thêm đúng nguyên văn `http://127.0.0.1:47823/zoom/callback` (có cổng 47823).
+1. **Redirect URL for OAuth** và **OAuth Allow List**: đúng nguyên văn `https://phuoclv235.github.io/trinh-chieu/zoom/callback.html`. Zoom không nhận `http://127.0.0.1` (bản 0.9.10 vẫn bị "Invalid redirect URL" dù địa chỉ gửi đã đúng cổng 47823), nên Zoom trả mã về trang https tĩnh `docs/zoom/callback.html` (GitHub Pages của repo, nguồn `main` › `/docs`), trang chuyển ngay sang `http://127.0.0.1:47823/zoom/callback` trên chính máy đó. Mã một lần đi qua trang không dùng được nếu thiếu Client Secret và mã PKCE. Cần bật GitHub Pages một lần (Settings › Pages › Deploy from a branch › `main` / `/docs`).
 2. **Scopes**: thêm quyền lấy ZAK (tìm "zak": `user:read:zak`, tên cũ `user_zak:read`). Nên thêm `user:read:user` để Hệ thống hiện tên tài khoản (không bắt buộc).
 3. Trên zoom.us › Settings › Meeting:
    - **Waiting Room › Edit Options**: chọn cho "Users in your account" (người trong tài khoản) vào thẳng, không qua phòng chờ.

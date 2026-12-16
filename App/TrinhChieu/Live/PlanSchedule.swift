@@ -202,3 +202,106 @@ extension ServicePlanItem {
         return false
     }
 }
+
+extension PlanSchedule {
+    /// Giờ bắt đầu dự kiến đã dồn theo mục đang chiếu (T1.25 mục 0 điểm 11): từ mục đang chiếu trở đi tính lại từ giờ
+    /// mục đó lên màn thật, cộng thời lượng các mục trước nó. Chưa chiếu hay chương trình chưa có giờ thì giữ nguyên.
+    func projected(plan: ServicePlan, liveItemID: UUID?, liveStartedAt: Date?) -> [UUID: Date] {
+        guard !starts.isEmpty, let liveItemID, let liveStartedAt,
+            let index = plan.items.firstIndex(where: { $0.id == liveItemID })
+        else { return starts }
+        var result = starts
+        var cursor = liveStartedAt
+        for item in plan.items[index...] {
+            result[item.id] = cursor
+            cursor = cursor.addingTimeInterval(max(0, item.plannedDuration ?? 0))
+        }
+        return result
+    }
+}
+
+/// Hàng tổng quan của khung Chương trình (T1.25 mục 0 điểm 11): mục thứ mấy, đã chạy, còn lại, sớm hay trễ, giờ xong
+/// dự kiến, số mục chưa đặt thời lượng.
+struct PlanOverview: Equatable {
+    let position: Int?
+    let count: Int
+    /// Giây đã chạy kể từ mục đầu tiên lên màn; `nil` khi chưa chiếu mục nào.
+    let elapsed: Double?
+    /// Giây dự kiến còn lại (như ``PlanProgress/remaining``).
+    let remaining: Double?
+    /// Giây lệch so với kế hoạch của mục đang chiếu: dương là trễ, âm là sớm; `nil` khi chưa chiếu hoặc chưa có giờ.
+    let drift: Double?
+    /// Giờ xong dự kiến.
+    let finish: Date?
+    /// Mục chiếu được chưa đặt thời lượng (không tính tiêu đề phần, ghi chú).
+    let unsetCount: Int
+
+    init(
+        plan: ServicePlan, schedule: PlanSchedule, liveItemID: UUID?, liveStartedAt: Date?, firstStartedAt: Date?,
+        now: Date
+    ) {
+        let progress = PlanProgress(plan: plan, liveItemID: liveItemID, liveStartedAt: liveStartedAt, now: now)
+        position = progress.position
+        count = progress.count
+        elapsed = firstStartedAt.map { max(0, now.timeIntervalSince($0)) }
+        unsetCount = plan.items.filter { $0.isLiveable && ($0.plannedDuration ?? 0) <= 0 }.count
+        if let liveItemID, let liveStartedAt, let planned = schedule.starts[liveItemID] {
+            drift = liveStartedAt.timeIntervalSince(planned)
+        } else {
+            drift = nil
+        }
+        if progress.position != nil {
+            remaining = progress.remaining
+            finish = progress.remaining.map { now.addingTimeInterval($0) }
+        } else {
+            let total = plan.items.compactMap(\.plannedDuration).reduce(0) { $0 + max(0, $1) }
+            remaining = total > 0 ? total : nil
+            finish = schedule.end
+        }
+    }
+
+    /// "Trễ 3′", "Sớm 2′", "Đúng giờ"; `nil` khi chưa có số.
+    var driftText: String? {
+        guard let drift else { return nil }
+        let minutes = Int((abs(drift) / 60).rounded())
+        if minutes == 0 { return "Đúng giờ" }
+        return drift > 0 ? "Trễ \(minutes)′" : "Sớm \(minutes)′"
+    }
+
+    /// Trễ quá ngưỡng của ``Punctuality`` thì hiện màu cảnh báo.
+    var isLate: Bool {
+        (drift ?? 0) > Punctuality.lateThreshold
+    }
+
+    /// "32′", "1:05′"; chưa có thì "–".
+    static func minutesText(_ seconds: Double?) -> String {
+        guard let seconds else { return "–" }
+        let minutes = Int((max(0, seconds) / 60).rounded())
+        if minutes >= 60 {
+            return String(format: "%d:%02d′", minutes / 60, minutes % 60)
+        }
+        return "\(minutes)′"
+    }
+}
+
+/// Dải dòng thời gian của khung Chương trình: mỗi mục một đoạn dài theo thời lượng dự kiến.
+enum PlanTimeline {
+    /// Bề rộng tối thiểu của một đoạn (mục chưa đặt thời lượng vẽ đúng bề rộng này, nét đứt).
+    static let minimumWidth: CGFloat = 6
+    static let gap: CGFloat = 2
+
+    /// Bề rộng từng đoạn trong `width`: đoạn chưa có thời lượng lấy ``minimumWidth``, phần còn lại chia theo thời lượng
+    /// (đoạn có thời lượng cũng không nhỏ hơn ``minimumWidth``). Không mục nào có thời lượng thì chia đều.
+    static func widths(_ durations: [Double?], width: CGFloat) -> [CGFloat] {
+        guard !durations.isEmpty else { return [] }
+        let usable = max(0, width - gap * CGFloat(durations.count - 1))
+        let known = durations.map { ($0 ?? 0) > 0 ? $0 ?? 0 : 0 }
+        let total = known.reduce(0, +)
+        guard total > 0 else {
+            return Array(repeating: usable / CGFloat(durations.count), count: durations.count)
+        }
+        let unsetCount = known.filter { $0 == 0 }.count
+        let free = max(0, usable - minimumWidth * CGFloat(unsetCount))
+        return known.map { $0 > 0 ? max(minimumWidth, free * CGFloat($0 / total)) : minimumWidth }
+    }
+}

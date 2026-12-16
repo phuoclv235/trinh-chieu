@@ -119,14 +119,14 @@ import os
         let state = ZoomOAuth.verifier(from: Self.randomBytes(16))
         let listener = ZoomLoopbackServer(expectedState: state)
         server = listener
-        guard let port = await listener.start() else {
+        guard await listener.start() != nil else {
             finishSignIn(
                 failure: "Hệ thống chưa mở được cổng \(ZoomOAuth.callbackPort) để nhận trả về của Zoom "
                     + "(có thể ứng dụng khác đang dùng). Thử lại sau ít giây.")
             return
         }
         guard !Task.isCancelled else { return }
-        let redirect = ZoomOAuth.redirectURI(port: port)
+        let redirect = ZoomOAuth.registeredRedirect
         let url = ZoomOAuth.authorizeURL(
             clientID: app.id, redirectURI: redirect, challenge: challenge, state: state)
         NSWorkspace.shared.open(url)
@@ -347,10 +347,11 @@ final class ZoomLoopbackServer: @unchecked Sendable {
         let parameters = NWParameters.tcp
         // Cổng cố định: Zoom so địa chỉ trả về nguyên văn với Redirect URL đã đăng ký (TZ.17, bản 0.9.8 bị 4700).
         guard let fixed = NWEndpoint.Port(rawValue: ZoomOAuth.callbackPort) else { return nil }
-        parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: fixed)
+        // NWListener bỏ qua cổng trong `requiredLocalEndpoint` và tự chọn cổng ngẫu nhiên (bản 0.9.9 vẫn bị 4700):
+        // cổng phải truyền qua `on:`. `acceptLocalOnly` chặn mọi kết nối không đến từ chính máy này.
         parameters.allowLocalEndpointReuse = true
         parameters.acceptLocalOnly = true
-        guard let listener = try? NWListener(using: parameters) else { return nil }
+        guard let listener = try? NWListener(using: parameters, on: fixed) else { return nil }
         self.listener = listener
         listener.newConnectionHandler = { [weak self] connection in
             self?.serve(connection)
@@ -360,7 +361,10 @@ final class ZoomLoopbackServer: @unchecked Sendable {
             once.set(continuation)
             listener.stateUpdateHandler = { [weak self] state in
                 switch state {
-                case .ready: once.resume(self?.listener?.port?.rawValue)
+                case .ready:
+                    // Chỉ nhận khi nghe đúng cổng đã đăng ký; cổng khác thì Zoom sẽ báo Invalid redirect.
+                    let port = self?.listener?.port?.rawValue
+                    once.resume(port == ZoomOAuth.callbackPort ? port : nil)
                 case .failed, .cancelled: once.resume(nil)
                 default: break
                 }

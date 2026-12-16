@@ -88,17 +88,24 @@ struct MediaPanelTests {
         #expect(decoded["l"]?.band == nil)
     }
 
-    @Test("Phím F6, ⇧F3, ⌃1 đến ⌃9, ⌥⌘M")
+    @Test("Phím F2 đến F7 theo hàng ô Lớp (T1.25), ⇧F2, ⌃1 đến ⌃9, ⌥⌘M")
     func keys() {
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f6, modifiers: []) == .clearOverlay)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f6, modifiers: .function) == .clearOverlay)
-        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f7, modifiers: []) == .clearClip)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f5, modifiers: []) == .clearClip)
         #expect(LiveKey.look(0).worksWhileTyping)
-        #expect(!LiveKey.clearClip.worksWhileTyping)
+        // Phím xoá lớp chạy cả khi đang gõ và ở cửa sổ Soạn thảo, Cảnh đầu ra (T1.14); phím sang trang thì không.
+        #expect(LiveKey.clearClip.worksWhileTyping)
+        #expect(LiveKey.clearAll.clearsLayer)
+        #expect(LiveKey.cutLayer(.slide).clearsLayer)
+        #expect(!LiveKey.next.clearsLayer)
+        #expect(!LiveKey.next.worksWhileTyping)
+        #expect(!LiveKey.delete.clearsLayer)
+        #expect(!LiveKey.unpinBackground.clearsLayer)
         #expect(MediaTarget.clip.layer == .clip)
         #expect(MediaTarget.clip.other == .background)
-        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f3, modifiers: .shift) == .unpinBackground)
-        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f3, modifiers: []) == .clearBackground)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f2, modifiers: .shift) == .unpinBackground)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f2, modifiers: []) == .clearBackground)
         #expect(LiveKeyMap.key(keyCode: 18, modifiers: .control) == .quickSlot(0))
         #expect(LiveKeyMap.key(keyCode: 25, modifiers: .control) == .quickSlot(8))
         #expect(LiveKeyMap.key(keyCode: 18, modifiers: []) == .stageLayout(0))
@@ -110,8 +117,8 @@ struct MediaPanelTests {
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.rightArrow, modifiers: []) == .next)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.m, modifiers: [.command, .option]) == .toggleMediaPanel)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.m, modifiers: .command) == nil)
-        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f4, modifiers: []) == .clearAudio)
-        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f4, modifiers: .shift) == .cutAudio)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f7, modifiers: []) == .clearAudio)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f7, modifiers: .shift) == .cutAudio)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.space, modifiers: .option) == .toggleAudioPause)
     }
 

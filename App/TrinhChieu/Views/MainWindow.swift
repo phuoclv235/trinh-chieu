@@ -136,6 +136,7 @@ struct MainWindowView: View {
                 // Nền các cột tràn lên vùng an toàn trên cùng: thanh công cụ phải vẽ sau để không bị đè.
                 .zIndex(1)
             RecoveryBanner()
+            LiveOffReminder()
             WarningBanner()
             LockStrip()
             PlannedStartStrip()
@@ -178,6 +179,11 @@ struct MainWindowView: View {
             item: Binding(get: { environment.macroManager }, set: { environment.macroManager = $0 })
         ) { request in
             MacroManagerSheet(request: request)
+        }
+        .sheet(
+            item: Binding(get: { environment.itemActions }, set: { environment.itemActions = $0 })
+        ) { request in
+            ItemActionsSheet(request: request)
         }
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
         .overlay {
