@@ -18,6 +18,7 @@ final class CurtainAppDelegate: NSObject, NSApplicationDelegate {
     private var sleepAssertion: IOPMAssertionID = 0
     private var tickTimer: Timer?
     private var alertShowing = false
+    private var socketPath: String?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let appBundleID = Self.appBundleID, let appURL = Self.appURL,
@@ -40,6 +41,7 @@ final class CurtainAppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         self.server = server
+        socketPath = path
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(
             self, selector: #selector(powerOff), name: NSWorkspace.willPowerOffNotification, object: nil)
@@ -88,6 +90,8 @@ final class CurtainAppDelegate: NSObject, NSApplicationDelegate {
                 // Sau luồng hiện tại, để hộp thoại không chặn lần xử lý này.
                 DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.showGiveUpAlert() } }
             case .closeWindowsAndExit:
+                // Bỏ tệp ổ cắm để thư mục tạm không còn tệp sót (lần sau vẫn nghe lại được nếu sót).
+                if let socketPath { unlink(socketPath) }
                 for window in windows.values { window.close() }
                 windows.removeAll()
                 setHolding(false)
@@ -171,8 +175,10 @@ final class CurtainAppDelegate: NSObject, NSApplicationDelegate {
         alert.alertStyle = .critical
         alert.messageText = "Hệ thống đã dừng đột ngột và không tự mở lại được."
         alert.informativeText = "Màn đầu ra đang giữ hình cuối."
-        alert.addButton(withTitle: "Mở lại Hệ thống")
-        alert.addButton(withTitle: "Bỏ hình đang giữ")
+        // Không nút nào nhận phím Return hay Esc: hộp thoại giành tiêu điểm, phím người trực đang gõ ở cửa sổ khác
+        // (Zoom, trình duyệt) không được tự chọn thay (thử trên MacBook 2026-12-16). Phải bấm chuột.
+        alert.addButton(withTitle: "Mở lại Hệ thống").keyEquivalent = ""
+        alert.addButton(withTitle: "Bỏ hình đang giữ").keyEquivalent = ""
         let response = alert.runModal()
         alertShowing = false
         switch response {
