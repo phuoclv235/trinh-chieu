@@ -187,6 +187,7 @@ struct SettingsTransferCommands: Commands {
         static let paragraph = "defaults.\(InterpretationController.paragraphKey)"
         static let stageTextScale = "defaults.\(AppEnvironment.stageTextScaleKey)"
         static let lastCountdown = "defaults.\(AppEnvironment.lastCountdownKey)"
+        static let stageDisplay = "defaults.\(AppEnvironment.stageDisplayKey)"
         static let zoomSource = "app.zoomSource"
         static let broadcastWindow = "app.broadcastWindow"
         static let textTemplates = "app.textTemplates"
@@ -196,7 +197,8 @@ struct SettingsTransferCommands: Commands {
 
         static let fixed: Set<String> = [
             eventContexts, legacyEventContext, restDuringSongs, overlay, paragraph, stageTextScale, lastCountdown,
-            zoomSource, broadcastWindow, textTemplates, defaultTranslation, bilingualTranslation, advanceToNextItem,
+            stageDisplay, zoomSource, broadcastWindow, textTemplates, defaultTranslation, bilingualTranslation,
+            advanceToNextItem,
         ]
     }
 
@@ -303,6 +305,11 @@ struct SettingsTransferCommands: Commands {
                 SettingsEntry(
                     id: ID.stageTextScale, group: .general, title: "Cỡ chữ màn hình nhắc", value: .number(scale)))
         }
+        if let data = defaults.data(forKey: AppEnvironment.stageDisplayKey) {
+            entries.append(
+                SettingsEntry(
+                    id: ID.stageDisplay, group: .general, title: "Tuỳ chỉnh khối màn hình nhắc", value: .json(data)))
+        }
         let countdown = defaults.double(forKey: AppEnvironment.lastCountdownKey)
         if countdown > 0 {
             entries.append(
@@ -361,6 +368,12 @@ struct SettingsTransferCommands: Commands {
                 let range = ShowSettings.stageTextScaleRange
                 let clamped = min(max(value, range.lowerBound), range.upperBound)
                 defaults.set(clamped, forKey: AppEnvironment.stageTextScaleKey)
+            case (ID.stageDisplay, .json(let data)):
+                ok = Self.decode(StageDisplayOptions.self, data) { incoming in
+                    if let clean = try? JSONEncoder().encode(incoming) {
+                        defaults.set(clean, forKey: AppEnvironment.stageDisplayKey)
+                    }
+                }
             case (ID.lastCountdown, .number(let value)) where value > 0 && value < 24 * 3600:
                 defaults.set(value, forKey: AppEnvironment.lastCountdownKey)
             default:

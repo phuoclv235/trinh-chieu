@@ -61,6 +61,10 @@ enum LiveKey: Equatable, Sendable {
     /// `⌥←`, `⌥→` khi Bảng Sân khấu đang mở: lướt trang Sân khấu. Phím mũi tên trơn vẫn để sang trang chiếu (bấm
     /// chuyển trang không dây gửi mũi tên), nên trang Sân khấu dùng thêm `⌥`.
     case stagePage(Int)
+    /// `J`, `L` (`⇧`: dài hơn): tua lớp ở dải tua dưới khung LED lùi, tới bấy nhiêu giây (T1.24).
+    case nudgeTransport(Double)
+    /// `K`: tạm dừng hoặc phát tiếp lớp ở dải tua (T1.24).
+    case toggleTransportPause
 
     /// Phím vẫn chạy khi con trỏ gõ đang ở ô chữ (ô địa chỉ câu, ô tìm): phím đổi cảnh và phím xoá lớp.
     var worksWhileTyping: Bool {
@@ -101,6 +105,8 @@ enum LiveKeyMap {
     static let m: UInt16 = 46
     static let s: UInt16 = 1
     static let l: UInt16 = 37
+    static let j: UInt16 = 38
+    static let k: UInt16 = 40
     /// Phím số 1 đến 9 ở hàng trên (không phải bàn phím số).
     static let digits: [UInt16] = [18, 19, 20, 21, 23, 22, 26, 28, 25]
     static let z: UInt16 = 6
@@ -139,6 +145,8 @@ enum LiveKeyMap {
         }
         if relevant == .shift {
             switch keyCode {
+            case j: return .nudgeTransport(-AppEnvironment.transportLongStep)
+            case l: return .nudgeTransport(AppEnvironment.transportLongStep)
             case f2: return .unpinBackground
             case f3: return .cutLayer(.slide)
             case f4: return .cutLayer(.zoom)
@@ -164,6 +172,9 @@ enum LiveKeyMap {
         case f6: return .clearOverlay
         case f7: return .clearAudio
         case backspace, forwardDelete: return .delete
+        case j: return .nudgeTransport(-AppEnvironment.transportStep)
+        case k: return .toggleTransportPause
+        case l: return .nudgeTransport(AppEnvironment.transportStep)
         case slash: return .focusLibrarySearch
         default:
             if let index = digits.prefix(4).firstIndex(of: keyCode) { return .stageLayout(index) }

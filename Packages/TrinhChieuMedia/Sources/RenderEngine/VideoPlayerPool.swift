@@ -114,14 +114,31 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         case startLooping
         /// Tạm dừng hoặc chạy tiếp (T1.22): chỉ đổi tốc độ player, không nạp lại.
         case pause
+        /// Lần tua mới (T1.24): tua player tại chỗ, không nạp lại. Vị trí dừng đổi mà không có lần tua mới thì không tua
+        /// (vị trí dừng của lõi lệch vài phần giây so với player; tua theo nó làm hình giật lùi).
+        case seek
     }
 
     static func settingsChange(from old: VideoRef, to new: VideoRef) -> SettingsChange {
         if old.media != new.media { return .loop }
         if old.loop != new.loop { return new.loop ? .startLooping : .stopLooping }
         if old.muted != new.muted { return .muted }
-        return (old.pausedAt == nil) != (new.pausedAt == nil) ? .pause : .none
+        if (old.pausedAt == nil) != (new.pausedAt == nil) { return .pause }
+        if old.seek?.id != new.seek?.id { return .seek }
+        return .none
     }
+
+    /// Đích tua (T1.24) từ vị trí lõi tính: clip lặp thì quấn theo độ dài; không lặp thì kẹp trước điểm kết thúc 0,1 s
+    /// để tua không sinh tín hiệu "phát hết" giả. Độ dài chưa biết thì giữ nguyên (AVFoundation tự kẹp). Số hỏng: 0.
+    static func seekTarget(_ position: Double, duration: Double?, loop: Bool) -> Double {
+        guard position.isFinite, position > 0 else { return 0 }
+        guard let duration, duration.isFinite, duration > 0 else { return position }
+        if loop { return position.truncatingRemainder(dividingBy: duration) }
+        return min(position, max(0, duration - 0.1))
+    }
+
+    /// Thời hạn một lần tua (T1.24): quá hạn thì bỏ, clip chạy tiếp chỗ cũ, cảnh báo nhẹ.
+    static let seekTimeout: TimeInterval = 2
 
     /// Vị trí tua khi nạp nguội một video đang dừng: clip lặp thì quấn theo độ dài (lõi không quấn), không lặp thì kẹp
     /// trong clip. Độ dài chưa biết hoặc vị trí hỏng: đầu clip.
@@ -171,6 +188,12 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         var failed = false
         /// Player đang bị dừng theo `video.pausedAt` (T1.22).
         var appliedPause = false
+        /// Mã lần tua đã áp (T1.24).
+        var appliedSeekID: UUID?
+        /// Lần tua đang chờ AVFoundation xong; lần tua mới thay mã thì lần cũ về muộn bị bỏ.
+        var seekToken: UUID?
+        /// Độ dài clip (giây), đọc ở nền lúc mở; `nil` khi chưa đọc xong hoặc không đọc được.
+        var duration: Double?
         /// Quá `openTimeout` mà item chưa `readyToPlay`: đã báo hỏng, player còn giữ để tự lên lại khi có khung.
         var lateOpen = false
         /// Số khung mỗi bên dùng đã nhận trước player hiện tại: khung cuối của player cũ (dựng lại khi đổi lặp) không
@@ -278,7 +301,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             switch Self.settingsChange(from: entry.video, to: video) {
             case .none:
                 break
-            case .muted, .pause:
+            case .muted, .pause, .seek:
                 entry.video = video
                 action = .refresh
             case .loop:
@@ -534,6 +557,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             entry.lateOpen = false
             entry.openBaseline = entry.taps.mapValues(\.frameCount)
             entry.appliedPause = video.pausedAt != nil
+            entry.appliedSeekID = video.seek?.id
+            entry.seekToken = nil
             entry.knownItems = [ObjectIdentifier(template)]
             entry.ended = false
         }
@@ -545,13 +570,24 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             if let resumeAt, resumeAt.isFinite, resumeAt > 0 {
                 // Thử lại sau hỏng giữa chừng: phát tiếp từ chỗ hỏng.
                 player.seek(to: CMTime(seconds: resumeAt, preferredTimescale: 600))
+            } else if let seek = video.seek {
+                // Nạp lại lần phát đã tua (player bị dọn rồi dùng lại, máy con): bắt đầu ở vị trí lõi tính (T1.24).
+                let target = Self.seekTarget(seek.position(at: Date(), paused: false), duration: nil, loop: false)
+                if target > 0 { player.seek(to: CMTime(seconds: target, preferredTimescale: 600)) }
             }
             player.play()
         }
         scheduleOpenCheck(playbackID, playerID: playerID, elapsed: 0)
         Task { @MainActor [weak self] in
             let size = await Self.naturalSize(of: url)
-            guard let self, let size else { return }
+            let seconds = await Self.duration(of: url)
+            guard let self else { return }
+            entries.withLockUnchecked { entries in
+                guard let entry = entries[playbackID], let live = entry.player, ObjectIdentifier(live) == playerID
+                else { return }
+                entry.duration = seconds
+            }
+            guard let size else { return }
             let current = entries.withLockUnchecked { entries -> Bool in
                 guard let entry = entries[playbackID], let live = entry.player, ObjectIdentifier(live) == playerID
                 else { return false }
@@ -665,6 +701,17 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 player.play()
             }
         }
+        // Tua (T1.24): chỉ khi có lần tua mới, như tạm dừng chỉ khi đổi. Đang dừng thì đứng đúng ở `pausedAt`.
+        let seekWanted = entries.withLockUnchecked { _ -> (VideoSeek, Bool)? in
+            let video = entry.video
+            guard let seek = video.seek, seek.id != entry.appliedSeekID else { return nil }
+            entry.appliedSeekID = seek.id
+            guard let pausedAt = video.pausedAt else { return (seek, false) }
+            return (VideoSeek(id: seek.id, offset: pausedAt, at: seek.at), true)
+        }
+        if let (seek, paused) = seekWanted {
+            performSeek(playbackID, player: player, seek: seek, paused: paused)
+        }
         let items = player.items()
         let stopped = entries.withLockUnchecked { _ -> Bool in
             if entry.knownItems.count > 16 { entry.knownItems.removeAll() }
@@ -692,6 +739,88 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
         guard time.isNumeric else { return }
         player.seek(to: CMTimeMaximum(time, .zero), toleranceBefore: .zero, toleranceAfter: .zero)
+    }
+
+    // MARK: - Tua (T1.24)
+
+    /// Tua player tại chỗ, không nạp lại tệp, không chờ trên luồng chính. Lần tua mới huỷ lần đang chờ (chỉ lần cuối được
+    /// áp). Tiếng hạ về 0 trong lúc tua rồi lên lại; hình giữ khung cũ tới khi có khung mới (output không bị xoá). Quá
+    /// `seekTimeout` thì bỏ: clip chạy tiếp chỗ cũ, cảnh báo nhẹ ở màn điều khiển. Clip đã hết thì sống lại (đứng ở điểm
+    /// tua theo trạng thái dừng của lõi) và được báo hết lần nữa khi chạy tới cuối.
+    @MainActor
+    private func performSeek(_ playbackID: UUID, player: AVQueuePlayer, seek: VideoSeek, paused: Bool) {
+        guard let item = player.currentItem else {
+            logger.notice("Tua video: player không còn item, bỏ qua")
+            return
+        }
+        let token = UUID()
+        let info = entries.withLockUnchecked { entries -> (Double?, Bool, MediaID, Bool)? in
+            guard let entry = entries[playbackID], !entry.failed else { return nil }
+            entry.seekToken = token
+            entry.ended = false
+            entry.reportedEnd = false
+            return (entry.duration, entry.video.loop, entry.video.media.id, entry.audioFade == nil)
+        }
+        guard let (duration, loop, media, mayDuck) = info else { return }
+        let itemSeconds = CMTimeGetSeconds(item.duration)
+        let known = duration ?? (itemSeconds.isFinite && itemSeconds > 0 ? itemSeconds : nil)
+        let target = Self.seekTarget(seek.position(at: Date(), paused: paused), duration: known, loop: loop)
+        let time = CMTime(seconds: target, preferredTimescale: 600)
+        // Đang dừng: đúng khung (chuẩn bị điểm bắt đầu). Đang chạy: cho lệch 0,1 s để tua nhanh, ít giật.
+        let tolerance = paused ? CMTime.zero : CMTime(value: 1, timescale: 10)
+        let ducked = mayDuck && !player.isMuted
+        if ducked { player.volume = 0 }
+        item.cancelPendingSeeks()
+        let logger = logger
+        player.seek(to: time, toleranceBefore: tolerance, toleranceAfter: tolerance) { [weak self] finished in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    self?.seekDidFinish(playbackID, token: token, finished: finished, ducked: ducked, player: player)
+                }
+            }
+        }
+        logger.info("Tua video tới \(target, privacy: .public) giây")
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.seekTimeout) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let late = self.entries.withLockUnchecked { entries -> Bool in
+                    guard let entry = entries[playbackID], entry.seekToken == token else { return false }
+                    entry.seekToken = nil
+                    return true
+                }
+                guard late else { return }
+                player.currentItem?.cancelPendingSeeks()
+                if ducked { Self.rampVolumeUp(player) }
+                self.health?.report(.videoFailed(media), message: "Chưa tua được clip, clip vẫn chạy tiếp")
+            }
+        }
+    }
+
+    @MainActor
+    private func seekDidFinish(_ playbackID: UUID, token: UUID, finished: Bool, ducked: Bool, player: AVQueuePlayer) {
+        let current = entries.withLockUnchecked { entries -> MediaID? in
+            guard let entry = entries[playbackID], entry.seekToken == token else { return nil }
+            entry.seekToken = nil
+            return entry.video.media.id
+        }
+        // Lần tua khác đã thay (hoặc đã quá hạn): lần đó tự lo tiếng và cảnh báo.
+        guard let media = current else { return }
+        if ducked { Self.rampVolumeUp(player) }
+        if !finished {
+            health?.report(.videoFailed(media), message: "Chưa tua được clip, clip vẫn chạy tiếp")
+        }
+    }
+
+    /// Tiếng lên lại trong 150 ms sau khi tua (5 bước, trên luồng chính, không chặn).
+    @MainActor
+    private static func rampVolumeUp(_ player: AVQueuePlayer) {
+        Task { @MainActor in
+            for step in 1...5 {
+                player.volume = Float(step) / 5
+                try? await Task.sleep(for: .milliseconds(30))
+            }
+            player.volume = 1
+        }
     }
 
     // MARK: - Phát hết (T1.19)

@@ -299,6 +299,8 @@ Gói `plan` mang theo mọi Cảnh đầu ra tự tạo của thư viện (`look
 
 `mediaEnd` (T1.19): một video phát hết hoặc hỏng hẳn. `layer` là nơi chạy (`background`, `overlay`; `slide` là phần tử video trong trang), `mediaID` là video, `endAction` là việc đã làm (như mục 16; "Phát tiếp…" không chạy được ghi `hold`), `failed: true` khi hỏng (khi đó không có `endAction`).
 
+`layerSeek` (T1.24): tua video ghim ở `layer` (`background`, `clip`, `overlay`); `mediaID` là video, `position` là đích (giây từ đầu clip, đã kẹp về 0 nếu âm), `fromPosition` là vị trí lúc bấm (chưa quấn vòng). Nhật ký cũ không có loại này; bản đọc cũ bỏ qua dòng lạ.
+
 `fromSlide` (TD.4, tuỳ chọn, mọi loại sự kiện): `true` khi sự kiện do hành động theo trang, Thao tác nhanh gắn vào trang hay tự sang trang gây ra (ví dụ `goLive` của lần tự sang trang, `audioPlay` của hành động "Phát nhạc"). Vắng là người điều khiển bấm tay (Thao tác nhanh bấm từ Bảng lệnh cũng vắng). Hành động bị bỏ qua vì lỗi không ghi nhật ký, chỉ cảnh báo ở màn điều khiển.
 
 Ghi theo lô mỗi 5 giây và khi đóng ứng dụng. Giai đoạn 1 chỉ ghi, chưa có màn xem lại.

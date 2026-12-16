@@ -180,6 +180,9 @@ extension AppEnvironment {
         // Phím của Bảng Sân khấu do khung Trực tiếp xử lý (chỉ khi Bảng đang mở).
         case .toggleStageBoard, .stageLayout, .stageLock, .stagePreset, .stagePage: return false
         case .look(let index): switchLook(at: index)
+        // Không có gì tua được: phím đi tiếp (không nuốt chữ j, k, l của nơi khác).
+        case .nudgeTransport(let delta): return nudgeTransport(by: delta)
+        case .toggleTransportPause: return toggleTransportPause()
         }
         return true
     }
