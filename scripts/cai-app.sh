@@ -63,6 +63,8 @@ if pgrep -f "$dest/Contents/MacOS/TrinhChieu" >/dev/null; then
   osascript -e 'tell application id "app.trinhchieu.TrinhChieu" to quit' >/dev/null 2>&1 || true
   sleep 2
 fi
+# Màn chắn (TR.3) của bản cũ đã nhận lời thoát sạch; dừng bản còn sót cho chắc, để nó không mở lại bản đang bị thay.
+pkill -f "$dest/Contents/Helpers/TrinhChieuCurtain.app/" >/dev/null 2>&1 || true
 rm -rf "$dest.moi"
 ditto "$built" "$dest.moi"
 rm -rf "$dest"

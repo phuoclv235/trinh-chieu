@@ -71,6 +71,8 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case interpretationMicrophoneMissing
         /// Chương trình hoặc Cài đặt dùng Nguồn Zoom, nguồn bắt hình mà chưa cấp quyền Ghi màn hình.
         case screenCaptureDenied
+        /// Camera đang ghim hoặc nằm trong bố cục đang chọn mà chưa cắm, chưa bật hay chưa nhận ra (TV.1).
+        case cameraMissing
         /// Đĩa của thư viện còn dưới 2 GB.
         case lowDiskSpace
         /// Máy đang nóng (`thermalState` từ `serious`).

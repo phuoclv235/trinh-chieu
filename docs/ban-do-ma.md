@@ -11,7 +11,8 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Triệu chứng | Mở trước | Nhật ký |
 | --- | --- | --- |
 | App đứng, quay cầu vồng, "Không phản hồi" | `treo-*.txt` và `incidents.jsonl` (mục 4) trước, rồi `App/TrinhChieu/Diagnostics/HangSampler.swift`, `App/TrinhChieu/Diagnostics/AppDiagnostics.swift` | `diag` |
-| Đầu ra đen hoặc mất khung khi Hệ thống sập, khởi động lại (Màn chắn) | `Packages/TrinhChieuCore/Sources/CurtainKit/CurtainSlots.swift`, `Packages/TrinhChieuCore/Sources/CurtainKit/CurtainRelaunchPolicy.swift`, `Packages/TrinhChieuCore/Sources/CurtainKit/CurtainMessage.swift` | `output` |
+| Đầu ra đen hoặc mất khung khi Hệ thống sập, khởi động lại (Màn chắn) | `App/TrinhChieu/Outputs/CurtainClient.swift`, `Extensions/Curtain/CurtainServer.swift`, `Packages/TrinhChieuCore/Sources/CurtainKit/CurtainRelaunchPolicy.swift`, `Packages/TrinhChieuCore/Sources/CurtainKit/CurtainSlots.swift` | `output`; Màn chắn: `app.trinhchieu.TrinhChieu.Curtain` |
+| Hệ thống tự mở lại liên tục, hộp thoại "không tự mở lại được", hoặc ⌘Q mà vẫn mở lại | `Extensions/Curtain/CurtainAppDelegate.swift`, `Packages/TrinhChieuCore/Sources/CurtainKit/CurtainRelaunchPolicy.swift`, `App/TrinhChieu/Outputs/CurtainConnection.swift` | `output` |
 | Đèn không nhận tín hiệu, dây USB-DMX không thấy, báo quyền Mạng cục bộ | `Packages/TrinhChieuCore/Sources/LightingIO/Packets.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/SerialPort.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/UDPSocket.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/Transports.swift` | |
 | Đèn giật, khựng nhịp, tắt phụt khi dừng, rút dây USB-DMX cắm lại không chạy tiếp | `Packages/TrinhChieuCore/Sources/LightingIO/LightingRunner.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/Transports.swift` | |
 | Đèn ra sai màu, sai độ sáng, mờ giật, nhả cảnh không về cảnh cũ | `Packages/TrinhChieuCore/Sources/Lighting/Engine/LightingEngine.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Engine/LightingSnapshot.swift` | |
@@ -101,6 +102,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Packages/TrinhChieuCore/Sources/Lighting/` | Điều khiển đèn: loại đèn, Giàn đèn, Cảnh đèn, phát cảnh, sổ, định dạng `lighting/` | `light` (từ TL.5) |
 | `Packages/TrinhChieuCore/Sources/LightingIO/` | Đường xuất DMX: gói sACN, Art-Net, ENTTEC Pro, UDP, cổng nối tiếp, đường gửi, vòng gửi 40 Hz | `light` (từ TL.5) |
 | `Packages/TrinhChieuCore/Sources/DMXProbe/` | Công cụ `dmx-probe` | |
+| `Packages/TrinhChieuCore/Sources/CCurtainShm/` | Ba hàm C bọc `shm_open` cho Màn chắn | `output` |
 | `Packages/TrinhChieuCore/Sources/VietText/` | Chữ tiếng Việt | |
 | `Packages/TrinhChieuCore/Sources/CorruptCorpus/` | Tệp hỏng cho test | |
 | `Packages/TrinhChieuCore/Sources/CaptionReplay/` | Công cụ `caption-replay` | |
@@ -131,6 +133,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `App/TrinhChieu/Web/` | Máy chủ web nội bộ, remote web | `remote` |
 | `App/TrinhChieu/Design/` | Màu, chữ, thành phần chung | |
 | `Extensions/VirtualCamera/` | Tiện ích camera ảo | riêng |
+| `Extensions/Curtain/` | Tiến trình phụ Màn chắn (`TrinhChieuCurtain.app`) | riêng |
 | `Extensions/ZoomBridge/` | Cầu nối Zoom (XPC và Kit) | riêng |
 | `Tools/zoom-probe/` | Công cụ đo luồng Zoom | |
 

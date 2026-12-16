@@ -38,6 +38,7 @@ MODULE_PARENTS = [
 # Module cả cây (một CLAUDE.md cho mọi thư mục con).
 WHOLE_MODULES = [
     "Extensions/VirtualCamera",
+    "Extensions/Curtain",
     "Extensions/ZoomBridge",
     "Tools/zoom-probe",
 ]

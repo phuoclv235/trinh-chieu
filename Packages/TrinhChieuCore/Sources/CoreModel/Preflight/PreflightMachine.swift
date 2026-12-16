@@ -32,6 +32,8 @@ public struct PreflightMachineFacts: Sendable, Equatable {
     /// Chương trình hoặc Cài đặt dùng Nguồn Zoom hay nguồn bắt hình.
     public var needsScreenCapture = false
     public var hasScreenCapturePermission = true
+    /// Tên các camera cần dùng mà không tìm ra thiết bị (``CameraMatcher/missing(needed:in:among:)``).
+    public var missingCameras: [String] = []
     /// Dung lượng trống của ổ thư viện (byte); `nil` khi không đọc được.
     public var freeDiskBytes: Int64?
     /// `ProcessInfo.thermalState` từ `serious` trở lên.
@@ -129,6 +131,9 @@ public struct MachineFactsCheck: PreflightCheck {
         }
         if facts.needsScreenCapture, !facts.hasScreenCapturePermission {
             found.append(PreflightFinding(kind: .screenCaptureDenied, severity: .blocking, subject: "screen-capture"))
+        }
+        for camera in facts.missingCameras {
+            found.append(PreflightFinding(kind: .cameraMissing, severity: .shouldFix, subject: camera))
         }
         if let installed = facts.installedFonts {
             let lowered = Set(installed.map { $0.lowercased() })

@@ -30,6 +30,7 @@ enum PreflightText {
         case .interpretationOffline: return "wifi.slash"
         case .interpretationMicrophoneMissing: return "mic.slash"
         case .screenCaptureDenied: return "rectangle.dashed.badge.record"
+        case .cameraMissing: return "video.slash"
         case .lowDiskSpace: return "internaldrive"
         case .thermalPressure: return "thermometer.high"
         case .onBattery: return "battery.25"
@@ -107,6 +108,9 @@ enum PreflightText {
             return ("Micro của phiên dịch không có mặt", "Cắm lại hoặc chọn micro khác ở bảng Phiên dịch")
         case .screenCaptureDenied:
             return ("Chưa cấp quyền Ghi màn hình", "Nguồn Zoom, nguồn bắt hình sẽ không có hình")
+        case .cameraMissing:
+            let title = count == 1 ? "Camera “\(first)” chưa cắm" : "\(count) camera chưa cắm"
+            return (title, "Chưa cắm hoặc chưa bật chế độ phát qua USB")
         case .lowDiskSpace:
             let bytes = Int64(first) ?? 0
             let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)

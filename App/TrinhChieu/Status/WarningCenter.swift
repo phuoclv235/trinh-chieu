@@ -28,6 +28,8 @@ struct AppWarning: Identifiable, Equatable {
         case keychainWaiting
         /// Điều khiển từ xa không mở được hay mất danh sách thiết bị (giai đoạn 5, X5).
         case remoteWeb
+        /// Màn chắn không chạy (TR.3): Hệ thống dừng đột ngột thì màn đầu ra không giữ được hình.
+        case curtain
     }
 
     enum Remedy: Equatable {
@@ -74,6 +76,9 @@ struct AppWarning: Identifiable, Equatable {
     }
     /// Lời báo của điều khiển từ xa (``RemoteBridge``); `nil` là ổn hoặc đang tắt.
     var remoteProblem: String?
+
+    /// Màn chắn không chạy được (TR.3); `nil` là đang chạy hoặc đã tắt trong Cài đặt.
+    var curtainProblem: String?
 
     /// Tên thiết bị âm thanh đã chọn đang bị rút (TR.6 PR 2); `nil` là thiết bị đang cắm hoặc theo hệ thống.
     var audioDeviceMissing: String?
@@ -182,6 +187,9 @@ struct AppWarning: Identifiable, Equatable {
         if let problem = remoteProblem {
             result.append(AppWarning(id: .remoteWeb, message: problem, remedy: .openRemoteSettings))
         }
+        if let problem = curtainProblem {
+            result.append(AppWarning(id: .curtain, message: problem, remedy: nil))
+        }
         if let problem = scriptureQuoteProblem {
             result.append(AppWarning(id: .scriptureQuotes, message: problem, remedy: nil))
         }
@@ -225,6 +233,8 @@ struct AppWarning: Identifiable, Equatable {
             keychainWaiting = false
         case .remoteWeb:
             remoteProblem = nil
+        case .curtain:
+            curtainProblem = nil
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:
             dismissedOutputs.insert(warning.id)
         }

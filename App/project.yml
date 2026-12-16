@@ -74,6 +74,15 @@ targets:
       - target: TrinhChieuZoomBridge
         embed: true
         codeSign: true
+      # Màn chắn (TR.3): ứng dụng phụ nằm ở Contents/Helpers, ký cùng ứng dụng.
+      - target: TrinhChieuCurtain
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
+      - package: TrinhChieuCore
+        product: CurtainKit
       - package: TrinhChieuCore
         product: VietText
       - package: TrinhChieuCore
@@ -144,6 +153,28 @@ targets:
         CODE_SIGN_ENTITLEMENTS: ../Extensions/ZoomBridge/Service/ZoomBridge.entitlements
         GENERATE_INFOPLIST_FILE: NO
         SKIP_INSTALL: YES
+
+  # Màn chắn (TR.3): ứng dụng phụ rất nhỏ, không hiện ở Dock. Giữ khung cuối trên màn đầu ra khi Hệ thống sập rồi mở
+  # lại nó. Chỉ liên kết CurtainKit và AppKit; không cần quyền (entitlement) nào.
+  TrinhChieuCurtain:
+    type: application
+    platform: macOS
+    sources:
+      - path: ../Extensions/Curtain
+        excludes:
+          - Info.plist
+          - "CLAUDE.md"
+    settings:
+      base:
+        PRODUCT_NAME: TrinhChieuCurtain
+        PRODUCT_BUNDLE_IDENTIFIER: $(TC_APP_BUNDLE_ID).Curtain
+        INFOPLIST_FILE: ../Extensions/Curtain/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: ""
+        SKIP_INSTALL: YES
+    dependencies:
+      - package: TrinhChieuCore
+        product: CurtainKit
 
   TrinhChieuTests:
     type: bundle.unit-test

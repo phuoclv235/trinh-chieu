@@ -59,6 +59,12 @@ struct RecoveryBanner: View {
     }
 
     private func message(_ notice: RecoveryNotice) -> String {
+        // Màn chắn mở lại Hệ thống sau khi sập (TR.3 mục 1.6).
+        let relaunched = CurtainClient.relaunchedByCurtain ? " Hệ thống đã tự mở lại." : ""
+        return baseMessage(notice) + relaunched
+    }
+
+    private func baseMessage(_ notice: RecoveryNotice) -> String {
         let time = notice.savedAt.map { $0.formatted(date: .omitted, time: .shortened) } ?? ""
         switch notice.kind {
         case .safeMode:

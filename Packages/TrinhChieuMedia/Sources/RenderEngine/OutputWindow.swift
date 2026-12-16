@@ -60,7 +60,18 @@ public final class OutputWindow {
     public var maximumFramesPerSecond: Int { screen.maximumFramesPerSecond }
 
     public func show() {
+        window.alphaValue = 1
         window.orderFrontRegardless()
+    }
+
+    /// Đưa lên màn nhưng trong suốt: vòng vẽ chạy, hình bên dưới (Màn chắn) vẫn hiện. Gọi ``reveal()`` để hiện.
+    public func showTransparent() {
+        window.alphaValue = 0
+        window.orderFrontRegardless()
+    }
+
+    public func reveal() {
+        window.alphaValue = 1
     }
 
     /// Chuyển view sang chế độ toàn màn hình của AppKit trên đúng màn này

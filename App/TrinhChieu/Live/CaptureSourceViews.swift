@@ -155,7 +155,9 @@ struct CaptureSourceCard: View {
             Button(isLive ? "Bỏ khỏi Nền" : "Lên Nền") { environment.toggleCaptureSource(source.id) }
             Divider()
             Button("Thiết lập: tên, cắt, tần số…") { sources.edit(source) }
-            Button(Self.changeTitle(source.kind)) { sources.pick(Self.pickKind(source.kind), replacing: source) }
+            if !source.kind.isCamera {
+                Button(Self.changeTitle(source.kind)) { sources.pick(Self.pickKind(source.kind), replacing: source) }
+            }
             Divider()
             Button("Xoá nguồn", role: .destructive) { environment.removeCaptureSource(source.id) }
         }
@@ -209,6 +211,7 @@ struct CaptureSourceCard: View {
         case .application(let bundleID): return "mọi cửa sổ \(appName(bundleID))"
         case .display: return "cả màn hình"
         case .zoomFeed: return "Zoom"
+        case .camera: return "camera"
         }
     }
 
@@ -224,6 +227,7 @@ struct CaptureSourceCard: View {
         case .application: return "square.stack"
         case .display: return "display"
         case .zoomFeed: return "person.3"
+        case .camera: return "video"
         }
     }
 
@@ -231,7 +235,7 @@ struct CaptureSourceCard: View {
         switch kind {
         case .application: return .application
         case .display: return .display
-        case .window, .zoomFeed: return .window
+        case .window, .zoomFeed, .camera: return .window
         }
     }
 
@@ -239,7 +243,7 @@ struct CaptureSourceCard: View {
         switch kind {
         case .display: return "Đổi màn hình…"
         case .application: return "Đổi ứng dụng…"
-        case .window, .zoomFeed: return "Đổi cửa sổ…"
+        case .window, .zoomFeed, .camera: return "Đổi cửa sổ…"
         }
     }
 }
@@ -424,6 +428,8 @@ struct CaptureSourceSheet: View {
             return "Cả màn hình. Cửa sổ của Hệ thống được loại khỏi hình."
         case .zoomFeed:
             return ""
+        case .camera(let identity):
+            return "Camera “\(identity.name)”. Rút cắm hay đổi cổng, Hệ thống tự nhận lại."
         }
     }
 

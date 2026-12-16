@@ -83,6 +83,8 @@ Tiện ích camera ảo `Extensions/VirtualCamera` (target `TrinhChieuCamera`, s
 
 Cầu nối Zoom `Extensions/ZoomBridge` (TZ.7): dịch vụ XPC `TrinhChieuZoomBridge` đóng trong ứng dụng, không liên kết ZoomSDK (`Service`: kiểm chữ ký thành phần cùng Team ID rồi `execv` sang nó; thiếu hay hỏng thì trả lỗi). Thành phần tải riêng `ZoomBridgeHost.app` (`Kit`, Objective-C, mang ZoomSDK, dựng bằng `scripts/dung-zoom-bridge-kit.sh`) đặt ở `~/Library/Application Support/TrinhChieu/ZoomBridge/`. Giao thức JSON qua XPC ở `Shared` (biên dịch vào cả ứng dụng) và `Kit/ZBEngine.h`; khung hình đi riêng: mỗi luồng một bể 3 IOSurface BGRA (`Kit/ZBStream.m` đổi YUV420p bằng vImage), gửi bể một lần rồi chỉ gửi số thứ tự khung.
 
+Màn chắn `Extensions/Curtain` (TR.3, target `TrinhChieuCurtain`): ứng dụng phụ rất nhỏ ở `Contents/Helpers/TrinhChieuCurtain.app`, không hiện ở Dock, ký cùng ứng dụng, chỉ liên kết `CurtainKit`. Hệ thống mở nó bằng `NSWorkspace` nên nó sống độc lập (không như dịch vụ XPC chết theo ứng dụng). Mỗi đầu ra màn hình có một vùng nhớ chung POSIX hai ngăn (`CurtainOutputBuffer`; bọc `shm_open` ở target C `CCurtainShm`); vòng vẽ chụp khung qua `OutputFrameTap` (một lần mỗi lần đổi cảnh, có chuyển động thì tối đa 5 lần mỗi giây), báo bằng tin JSON qua ổ cắm Unix (`CurtainMessage`). Màn chắn giữ một cửa sổ ngay dưới mỗi cửa sổ đầu ra; ổ cắm đóng mà không có `bye` thì hình giữ lộ ra và nó mở lại Hệ thống theo `CurtainRelaunchPolicy`. Phía Hệ thống: `App/TrinhChieu/Outputs/CurtainClient.swift`.
+
 Phụ thuộc giữa target (mũi tên là "dùng"):
 
 ```

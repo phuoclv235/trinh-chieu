@@ -10,7 +10,7 @@ Phần thuần của Màn chắn (TR.3, đặc tả `plans/do-ben/TR.3-man-chan-
 
 ## Kiểu chính
 
-`CurtainMessage`, `CurtainLineDecoder`, `CurtainSlots`, `CurtainCapturePacer`, `CurtainRelaunchPolicy`, `CurtainNames`
+`CurtainMessage`, `CurtainLineDecoder`, `CurtainSlots`, `CurtainCapturePacer`, `CurtainRelaunchPolicy`, `CurtainNames`, `CurtainSharedMemory`, `CurtainSocket`, `CurtainOutputBuffer`
 
 ## Tệp nguy hiểm
 
@@ -30,7 +30,10 @@ Phần thuần của Màn chắn (TR.3, đặc tả `plans/do-ben/TR.3-man-chan-
 | `CurtainLineDecoder.swift` | `CurtainLineDecoder`: Tách luồng byte từ ổ cắm thành các tin. |
 | `CurtainMessage.swift` | `CurtainProtocol`, `CurtainOutput`, `CurtainMessage`, `CurtainText`: Tin trao đổi qua ổ cắm Unix, mỗi tin một dòng JSON. |
 | `CurtainNames.swift` | `CurtainNames`: Tên ổ cắm Unix và vùng nhớ chung của Màn chắn. |
+| `CurtainOutputBuffer.swift` | `CurtainOutputBuffer`: Phía Hệ thống của một đầu ra: vùng nhớ chung hai ngăn và bộ chọn ngăn (TR.3 PR 2). |
 | `CurtainRelaunchPolicy.swift` | `CurtainRelaunchPolicy`: Màn chắn quyết khi nào mở lại Hệ thống (TR.3 mục 1.5). |
+| `CurtainSharedMemory.swift` | `CurtainSharedMemory`: Một vùng nhớ chung POSIX đã ánh xạ (TR.3 mục 1.2). |
 | `CurtainSlots.swift` | `CurtainSlots`: Chọn ngăn để ghi khung (bên Hệ thống), hai ngăn cho mỗi đầu ra, không khoá, không đầu mục trong vùng nhớ. |
+| `CurtainSocket.swift` | `CurtainSocket`: Ổ cắm Unix của Màn chắn (TR.3 mục 1.2) |
 
 <!-- /ban-do:tep -->

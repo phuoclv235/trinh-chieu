@@ -66,7 +66,7 @@ extension UUID {
     }
 }
 
-/// Mã một nguồn vào trực tiếp (cửa sổ Zoom, sau này camera). Mã hoá JSON thành chuỗi.
+/// Mã một nguồn vào trực tiếp (cửa sổ Zoom, nguồn bắt hình, camera). Mã hoá JSON thành chuỗi.
 public struct InputSourceID: RawRepresentable, Sendable, Hashable, Codable, Comparable, CustomStringConvertible {
     public var rawValue: String
 
@@ -80,6 +80,13 @@ public struct InputSourceID: RawRepresentable, Sendable, Hashable, Codable, Comp
 
     /// Nguồn cửa sổ Zoom (TZ.3).
     public static let zoomWindow = InputSourceID("zoom-window")
+
+    /// Bí danh "Camera chính" (TV.1): bố cục trỏ vào đây để đổi camera không phải sửa bố cục. Danh sách nguồn đổi ra
+    /// mã thật bằng ``InputSourceList/resolved(_:)``.
+    public static let mainCamera = InputSourceID("camera-main")
+
+    /// Mã của một camera hoặc bí danh ``mainCamera`` (tiền tố `camera-`).
+    public var isCamera: Bool { rawValue.hasPrefix("camera-") }
 
     public var description: String { rawValue }
 

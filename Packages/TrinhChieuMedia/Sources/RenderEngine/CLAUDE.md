@@ -38,6 +38,7 @@ Thiết bị Metal, bộ trộn lớp, dựng chữ Core Text, ảnh, video AVFo
 | `LayerCompositor.swift` | `LayerTarget`, `DrawCommand`, `ResolvedLayer`, `SlotKey`, `BlurredContent`, `LayerCompositor`: Bộ trộn lớp của một đầu ra: mỗi khe (``SlotKey``) một `LayerSlot`, vẽ dưới lên trên, hoà tan theo khe. |
 | `LayerSlot.swift` | `LayerSource`, `LayerSlot`: Trạng thái hiển thị của một `LayerKind`: một lớp đang hiện và (khi đang chuyển cảnh) một lớp đang tới. |
 | `ModuleLogger.swift` | `Logger` (mở rộng): `Logger(.zoom, "Tên")` ghi subsystem `app.trinhchieu`, mục `<mã>.<tên>` (`docs/ban-do-ma.md` mục 3). |
+| `OutputFrameTap.swift` | `OutputFrameTap`: Nhận bản chụp khung của một đầu ra màn hình, cho Màn chắn giữ hình khi Hệ thống sập (TR.3 mục 1.3). |
 | `OutputWindow.swift` | `OutputWindow`, `OutputNSWindow`, `OutputContentView`: Cửa sổ đầu ra: không viền, phủ kín một màn hình, nằm trên mọi cửa sổ khác, ẩn con trỏ khi rê vào. |
 | `RenderEngine.swift` | `RenderEngine`, `OffscreenRenderer`: Lõi dựng hình: nhận cảnh cho từng vai, vẽ ra các đầu ra trên màn và các bản xem trước. |
 | `RenderEngineModule.swift` | `RenderEngineModule`: Tên mô-đun, dùng làm điểm giữ chỗ cho tới khi task thật thêm mã vào. |

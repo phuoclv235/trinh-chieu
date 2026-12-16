@@ -31,12 +31,15 @@ public enum DeviceRole: String, Sendable, Hashable, Codable, CaseIterable {
     case audioOutput
     /// Màn đang mang một vai đầu ra (LED, màn hình nhắc...).
     case display
+    /// Camera làm Nguồn vào (TV.1): rút cáp, tắt máy, bị ứng dụng khác chiếm.
+    case camera
 
     /// Tên tiếng Việt cho lời báo.
     public var localizedName: String {
         switch self {
         case .audioOutput: return "thiết bị âm thanh đã chọn"
         case .display: return "màn của một đầu ra"
+        case .camera: return "camera"
         }
     }
 
@@ -45,6 +48,7 @@ public enum DeviceRole: String, Sendable, Hashable, Codable, CaseIterable {
         switch self {
         case .audioOutput: return .audio
         case .display: return .output
+        case .camera: return .input
         }
     }
 }
