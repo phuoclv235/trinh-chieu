@@ -38,6 +38,7 @@ struct MainToolbar: View {
             ToolbarClock()
             FrameMeter()
             BroadcastMeter()
+            RemoteIndicator()
             LiveOutputToggle()
             RehearsalToggle()
             FreezeToggle()
@@ -55,6 +56,39 @@ struct MainToolbar: View {
             .disabled(mode != .live)
         }
         .fixedSize()
+    }
+}
+
+/// Chấm điều khiển từ xa (giai đoạn 5, X5): chỉ hiện khi có điện thoại đang nối; bấm mở Cài đặt > Từ xa.
+struct RemoteIndicator: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.openSettings) private var openSettings
+    @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.outputs.rawValue
+
+    var body: some View {
+        let count = environment.remoteWeb.connected.count
+        if count > 0 {
+            let summary = "\(count) điện thoại đang điều khiển từ xa"
+            Button {
+                settingsTab = SettingsTab.remote.rawValue
+                openSettings()
+            } label: {
+                HStack(spacing: 6) {
+                    Lamp(style: .steady(Palette.ok))
+                    Image(systemName: "iphone").font(.system(size: 12)).foregroundStyle(Palette.text2)
+                    if count > 1 {
+                        Text(verbatim: "\(count)").font(Typography.numberSmall).foregroundStyle(Palette.text2)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .frame(height: Metrics.controlHeight)
+                .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(Text(verbatim: summary))
+            .accessibilityLabel(Text(verbatim: summary))
+        }
     }
 }
 

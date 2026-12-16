@@ -79,6 +79,9 @@ struct WarningBanner: View {
         case .chooseAudioDevice:
             settingsTab = SettingsTab.audio.rawValue
             openSettings()
+        case .openRemoteSettings:
+            settingsTab = SettingsTab.remote.rawValue
+            openSettings()
         }
     }
 
@@ -95,6 +98,7 @@ func remedyTitle(_ remedy: AppWarning.Remedy) -> LocalizedStringKey {
     case .chooseZoomWindow: return "Choose the window again"
     case .openDiagnostics: return "Mở thư mục chẩn đoán"
     case .chooseAudioDevice: return "Choose audio device"
+    case .openRemoteSettings: return "Mở Cài đặt Từ xa"
     }
 }
 

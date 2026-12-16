@@ -194,11 +194,12 @@ struct SettingsTransferCommands: Commands {
         static let defaultTranslation = "app.defaultTranslation"
         static let bilingualTranslation = "app.bilingualTranslation"
         static let advanceToNextItem = "app.advanceToNextItem"
+        static let keyBindings = "app.keyBindings"
 
         static let fixed: Set<String> = [
             eventContexts, legacyEventContext, restDuringSongs, overlay, paragraph, stageTextScale, lastCountdown,
             stageDisplay, zoomSource, broadcastWindow, textTemplates, defaultTranslation, bilingualTranslation,
-            advanceToNextItem,
+            advanceToNextItem, keyBindings,
         ]
     }
 
@@ -299,6 +300,14 @@ struct SettingsTransferCommands: Commands {
             SettingsEntry(
                 id: ID.advanceToNextItem, group: .general, title: "Hết trang thì sang mục kế",
                 value: .bool(settings.advanceToNextItem)))
+        // Bảng phím tắt (K3): chỉ phần khác mặc định; chưa đổi gì thì không ghi.
+        if let bindings = settings.keyBindings, !bindings.isEmpty, let data = Self.encode(bindings) {
+            entries.append(
+                SettingsEntry(
+                    id: ID.keyBindings, group: .general,
+                    title: "Phím tắt (\(bindings.added.count) gán thêm, \(bindings.removed.count) gỡ)",
+                    value: .json(data)))
+        }
         let scale = defaults.double(forKey: AppEnvironment.stageTextScaleKey)
         if scale > 0 {
             entries.append(
@@ -364,6 +373,10 @@ struct SettingsTransferCommands: Commands {
                 environment.settings.value.bilingualTranslation = code
             case (ID.advanceToNextItem, .bool(let flag)):
                 environment.settings.value.advanceToNextItem = flag
+            case (ID.keyBindings, .json(let data)):
+                ok = Self.decode(KeyBindingSet.self, data) { incoming in
+                    environment.settings.value.keyBindings = incoming.isEmpty ? nil : incoming
+                }
             case (ID.stageTextScale, .number(let value)):
                 let range = ShowSettings.stageTextScaleRange
                 let clamped = min(max(value, range.lowerBound), range.upperBound)

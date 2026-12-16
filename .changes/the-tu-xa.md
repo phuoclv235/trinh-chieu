@@ -1,0 +1,2 @@
+minor
+Cài đặt có thẻ Từ xa: bật "Cho điện thoại điều khiển", xem địa chỉ, ghép điện thoại bằng mã QR hay mã 6 số (mã tự đổi sau 2 phút, chọn quyền trước khi quét), đổi quyền "Chỉ sang trang" hoặc "Điều khiển đầy đủ", gỡ thiết bị. Thanh công cụ hiện chấm xanh khi có điện thoại đang nối; không mở được điều khiển từ xa thì thanh cảnh báo báo nhẹ, trình chiếu vẫn chạy. Bỏ tham số khởi động `-remoteWeb`.

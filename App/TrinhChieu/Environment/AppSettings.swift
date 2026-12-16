@@ -1,3 +1,4 @@
+import ControlWeb
 import CoreGraphics
 import CoreModel
 import Foundation
@@ -60,6 +61,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Phím tắt bạn đã đổi so với mặc định (giai đoạn 5, K2); `nil` là bảng mặc định. Theo máy vì bàn phím gắn với
     /// máy. Hỏng thì trường này về `nil`, Hệ thống dùng phím mặc định.
     var keyBindings: KeyBindingSet?
+    /// Điều khiển từ xa bằng trang web (giai đoạn 5, X5): bật tắt và quyền mặc định. Thiết bị đã ghép ở Keychain.
+    var remoteWeb: RemoteWebSettings
     /// Cảnh Màn LED khi bật Zoom (Phuoc 2026-12-16 chọn A). `nil`: bật Zoom không đổi Cảnh.
     var zoomLookID: UUID?
 
@@ -96,6 +99,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.mainOutputAttached = true
         self.blackWhenLiveOff = true
         self.keyBindings = nil
+        self.remoteWeb = RemoteWebSettings()
         self.zoomLookID = nil
     }
 
@@ -126,6 +130,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         mainOutputAttached = field(.mainOutputAttached, defaults.mainOutputAttached)
         blackWhenLiveOff = field(.blackWhenLiveOff, defaults.blackWhenLiveOff)
         keyBindings = field(.keyBindings, defaults.keyBindings)
+        remoteWeb = field(.remoteWeb, defaults.remoteWeb)
         zoomLookID = field(.zoomLookID, defaults.zoomLookID)
     }
 
@@ -165,6 +170,25 @@ extension OutputRole {
         case .stage: return 1
         case .broadcast: return 2
         }
+    }
+}
+
+/// Cài đặt > Từ xa (giai đoạn 5, X5). Mặc định tắt: remote chỉ chạy khi bạn bật. Đọc khoan dung.
+struct RemoteWebSettings: Codable, Equatable, Sendable {
+    /// "Cho điện thoại điều khiển".
+    var enabled = false
+    /// Quyền chọn sẵn trong hộp Ghép cho thiết bị mới.
+    var defaultRole: RemoteRole = .advance
+
+    init(enabled: Bool = false, defaultRole: RemoteRole = .advance) {
+        self.enabled = enabled
+        self.defaultRole = defaultRole
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = ((try? container.decodeIfPresent(Bool.self, forKey: .enabled)) ?? nil) ?? false
+        defaultRole = ((try? container.decodeIfPresent(RemoteRole.self, forKey: .defaultRole)) ?? nil) ?? .advance
     }
 }
 

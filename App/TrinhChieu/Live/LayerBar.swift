@@ -19,17 +19,29 @@ struct LayerBar: View {
     /// Đã đọc thông báo "Phím lớp đã đổi" (T1.25, hiện một lần sau khi cập nhật).
     @AppStorage("live.layerKeysNotice.t125") private var keysNoticeSeen = false
     @State private var showsKeyTable = false
+    /// Bề rộng thật của ô (đo lại khi dải đổi cỡ): hẹp thì hàng bỏ hình nhỏ và nút Phát lại, đầu ô bỏ câu tóm tắt.
+    @State private var width: CGFloat = 330
+
+    /// Dưới bề rộng này hàng có nội dung bỏ nút Phát lại (vẫn có ở chuột phải thẻ media), đầu ô gọn tên và nút
+    /// Xoá tất cả, để tên nội dung còn chỗ (lỗi 0.9.15: giờ còn lại bị gãy dòng ở cửa sổ dưới 1700).
+    static let narrowWidth: CGFloat = 320
+    /// Dưới bề rộng này bỏ luôn hình nhỏ.
+    static let tightWidth: CGFloat = 270
+
+    private var isNarrow: Bool { width < Self.narrowWidth }
+    private var isTight: Bool { width < Self.tightWidth }
 
     var body: some View {
         let summary = LayerBarSummary(environment: environment)
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 6) {
                 BandFoldButton()
-                Text(verbatim: "Lớp đang lên màn").font(.system(size: 12, weight: .semibold))
+                Text(verbatim: isNarrow ? "Lớp" : "Lớp đang lên màn").font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Palette.text2)
                     .lineLimit(1)
-                    .layoutPriority(1)
+                    .fixedSize()
                 headline(summary)
+                    .layoutPriority(-1)
                 Spacer(minLength: 4)
                 clearAllButton(summary)
             }
@@ -40,7 +52,7 @@ struct LayerBar: View {
                 VStack(spacing: 3) {
                     LayerRow(
                         kind: .audio, item: summary.audio, keys: "F7", clearHelp: "Tắt tiếng media đang phát",
-                        compact: compact, onOpenEmpty: openAction(.audio),
+                        compact: compact, narrow: isNarrow, tight: isTight, onOpenEmpty: openAction(.audio),
                         onPause: summary.audioIsOwnTrack ? { _ = environment.toggleAudioPause() } : nil,
                         onRestart: summary.audioIsOwnTrack ? { _ = environment.send(.seekAudio(to: 0)) } : nil,
                         onClear: { environment.clearAudio() })
@@ -60,6 +72,12 @@ struct LayerBar: View {
             }
             .scrollIndicators(.never)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { newWidth in
+            width = newWidth
+        }
     }
 
     /// "Xoá tất cả F1" nhỏ ở đầu ô (phương án C: bỏ hàng nút riêng ở đáy).
@@ -68,7 +86,11 @@ struct LayerBar: View {
             environment.send(.clearAll)
         } label: {
             HStack(spacing: 5) {
-                Text(verbatim: "Xoá tất cả")
+                if isNarrow {
+                    Image(systemName: "xmark").font(.system(size: 8, weight: .semibold))
+                } else {
+                    Text(verbatim: "Xoá tất cả")
+                }
                 KeyCap(keys: "F1", bare: true)
             }
             .font(.system(size: 11, weight: .medium))
@@ -154,7 +176,8 @@ struct LayerBar: View {
         _ kind: LayerTagKind, _ item: LayerItem?, keys: String, clearHelp: String, onClear: @escaping () -> Void
     ) -> LayerRow {
         LayerRow(
-            kind: kind, item: item, keys: keys, clearHelp: clearHelp, compact: compact,
+            kind: kind, item: item, keys: keys, clearHelp: clearHelp, compact: compact, narrow: isNarrow,
+            tight: isTight,
             onOpenEmpty: openAction(kind), onClear: onClear)
     }
 
@@ -164,7 +187,9 @@ struct LayerBar: View {
     ) -> LayerRow {
         let layer = kind.layer ?? .background
         return LayerRow(
-            kind: kind, item: item, keys: keys, clearHelp: clearHelp, compact: compact, dropTarget: target,
+            kind: kind, item: item, keys: keys, clearHelp: clearHelp, compact: compact, narrow: isNarrow,
+            tight: isTight,
+            dropTarget: target,
             isPinned: isPinned, onUnpin: { _ = environment.unpinBackground() }, onOpenEmpty: openAction(kind),
             onPause: environment.canPauseMedia(on: target) ? { _ = environment.toggleMediaPause(on: target) } : nil,
             onRestart: { _ = environment.restartMedia(on: target) },
@@ -413,6 +438,10 @@ struct LayerRow: View {
     let keys: String
     let clearHelp: String
     var compact = false
+    /// Ô hẹp: bỏ nút Phát lại (``LayerBar/narrowWidth``).
+    var narrow = false
+    /// Ô rất hẹp: bỏ cả hình nhỏ (``LayerBar/tightWidth``).
+    var tight = false
     var dropTarget: MediaTarget?
     var isPinned = false
     var onUnpin: (() -> Void)?
@@ -479,6 +508,7 @@ struct LayerRow: View {
             Text(verbatim: kind.title)
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(Palette.text3)
+                .layoutPriority(1)
             Text(verbatim: kind == .audio ? "Không phát" : "Trống")
                 .font(.system(size: 11))
                 .foregroundStyle(Palette.textDisabled)
@@ -500,20 +530,24 @@ struct LayerRow: View {
         return HStack(spacing: 8) {
             LayerTag(kind: kind, size: 16, dimmed: false)
                 .frame(width: 20, height: 20)
-            LayerRowThumb(kind: kind, thumb: item?.thumb, isOn: true)
-                .frame(width: thumbSize.width, height: thumbSize.height)
+            if !tight {
+                LayerRowThumb(kind: kind, thumb: item?.thumb, isOn: true)
+                    .frame(width: thumbSize.width, height: thumbSize.height)
+            }
+            // Thiếu chỗ thì tên nội dung cắt trước, rồi tên lớp; giờ và nút không bao giờ bị ép.
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(verbatim: kind.title)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Palette.text)
-                    .fixedSize()
+                    .layoutPriority(1)
                 Text(verbatim: item?.text ?? "")
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.text2)
                     .truncationMode(.middle)
             }
             .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(-1)
             HStack(spacing: 2) {
                 if let playback = item?.playback {
                     RemainingClock(playback: playback)
@@ -523,7 +557,7 @@ struct LayerRow: View {
                             systemImage: paused ? "play.fill" : "pause.fill", help: paused ? "Phát tiếp" : "Tạm dừng",
                             action: onPause)
                     }
-                    if let onRestart {
+                    if let onRestart, !narrow {
                         iconButton(systemImage: "arrow.counterclockwise", help: "Phát lại từ đầu", action: onRestart)
                     }
                 }
@@ -558,6 +592,7 @@ struct LayerRow: View {
                 .help(Text(verbatim: clearHelpText))
                 .accessibilityLabel(Text(verbatim: clearHelp))
             }
+            .fixedSize()
         }
         .padding(.leading, 8)
         .padding(.trailing, 4)
@@ -593,6 +628,8 @@ private struct RemainingClock: View {
             Text(verbatim: LayerRow.clock(playback.progress(at: context.date).remaining))
                 .font(.system(size: 14, weight: .medium, design: .monospaced))
                 .foregroundStyle(paused ? Palette.late : Palette.text)
+                .lineLimit(1)
+                .fixedSize()
         }
         .help(Text(verbatim: paused ? "Tạm dừng, còn lại" : "Còn lại"))
         .accessibilityElement(children: .combine)

@@ -8,6 +8,8 @@ enum SettingsTab: String, CaseIterable {
     case live
     case stage
     case interpretation
+    case remote
+    case shortcuts
 
     static let storageKey = "settings.tab"
 }
@@ -36,6 +38,12 @@ struct SettingsView: View {
             InterpretationSettingsTab()
                 .tabItem { Label("Phiên dịch", systemImage: "captions.bubble") }
                 .tag(SettingsTab.interpretation.rawValue)
+            RemoteSettingsTab()
+                .tabItem { Label("Từ xa", systemImage: "iphone") }
+                .tag(SettingsTab.remote.rawValue)
+            ShortcutsSettingsTab()
+                .tabItem { Label("Phím tắt", systemImage: "keyboard") }
+                .tag(SettingsTab.shortcuts.rawValue)
         }
         // Màn hình nhắc có bản xem trước bên phải nên rộng hơn (mẫu `design/stage-settings.html`).
         .frame(width: tab == SettingsTab.stage.rawValue ? 1180 : 760)

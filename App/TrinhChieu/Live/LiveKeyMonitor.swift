@@ -65,10 +65,14 @@ enum LiveKey: Equatable, Sendable {
     case nudgeTransport(Double)
     /// `K`: tạm dừng hoặc phát tiếp lớp ở dải tua (T1.24).
     case toggleTransportPause
+    /// Hành động chỉ có khi bạn gán phím ở Cài đặt > Phím tắt (Thao tác nhanh, Đóng băng, Khoá...; giai đoạn 5, K3):
+    /// chạy qua ``AppEnvironment/perform(_:origin:)``.
+    case action(ControlAction)
 
     /// Phím vẫn chạy khi con trỏ gõ đang ở ô chữ (ô địa chỉ câu, ô tìm): phím đổi cảnh và phím xoá lớp.
     var worksWhileTyping: Bool {
         if case .look = self { return true }
+        if case .action(let action) = self { return action.isSafeWhileTyping }
         return clearsLayer
     }
 
@@ -79,6 +83,8 @@ enum LiveKey: Equatable, Sendable {
         switch self {
         case .clearAll, .clearText, .clearBackground, .clearAudio, .cutAudio, .clearOverlay, .clearClip, .cutLayer:
             return true
+        case .action(let action):
+            return action.clearsLayer
         default:
             return false
         }
@@ -165,8 +171,8 @@ enum LiveKeyMap {
 }
 
 extension LiveKey {
-    /// Phím của chế độ Trực tiếp ứng với một hành động điều khiển. `nil` với hành động chưa có đường chạy bằng phím
-    /// (sẽ nối ở K3 khi tab Phím tắt cho gán chúng).
+    /// Phím của chế độ Trực tiếp ứng với một hành động điều khiển. Hành động không có phím riêng thì thành
+    /// ``LiveKey/action(_:)`` (K3); `palette` chưa chạy được bằng phím nên `nil`.
     init?(_ action: ControlAction) {
         switch action {
         case .next: self = .next
@@ -192,7 +198,8 @@ extension LiveKey {
         case .stagePage(let step): self = .stagePage(step)
         case .nudgeTransport(let seconds): self = .nudgeTransport(seconds)
         case .toggleTransportPause: self = .toggleTransportPause
-        default: return nil
+        case .palette: return nil
+        default: self = .action(action)
         }
     }
 }
@@ -280,6 +287,8 @@ final class KeyMonitorView: NSView {
     }
 
     private func handle(keyCode: UInt16, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
+        // Đang ghi phím ở Cài đặt > Phím tắt: mọi phím Trực tiếp tạm ngưng (K3).
+        guard !KeyRecorder.isRecording else { return false }
         guard let window, let key = LiveKeyMap.key(keyCode: keyCode, modifiers: flags, bindings: bindings), let handler
         else {
             return false
