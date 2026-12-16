@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cài đặt điều khiển từ xa · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["off", "Đang tắt"], ["pairing", "Hộp Ghép thiết bị"], ["paired", "Vừa ghép xong"], ["confirm", "Hỏi trước khi gỡ"], ["empty", "Chưa ghép thiết bị nào"], ["port", "Cổng 8717 bận"], ["no-net", "Không có mạng"]];</script>
+<script src="ui.js"></script>
+<style>
+/* Cài đặt › Điều khiển từ xa (giai đoạn 5, PR M1). Cửa sổ Cài đặt dùng khung .settings của ui.css. */
+body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
+.settings { position: relative; }
+.settings__tabs button { width: 84px; }
+.addr { font-family: var(--font-num); font-size: var(--fs-125); color: var(--text); user-select: all; }
+.result { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; }
+.result.is-late { color: var(--late); }
+.dev .table td { height: 48px; }
+.dev .table td:nth-child(1) { width: 34%; }
+.dev .table td:nth-child(2) { width: 34%; }
+.dev .table td:nth-child(3) { width: 18%; color: var(--text-2); font-size: var(--fs-12); }
+.dev .table td:last-child { width: 14%; text-align: right; padding-right: var(--sp-2); }
+.dev__name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.dev__name b { font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; }
+.dev .seg { height: 26px; }
+.dev .seg button { font-size: var(--fs-12); padding: 0 var(--sp-2); }
+.dev-empty { padding: var(--sp-5) var(--sp-4); display: grid; gap: var(--sp-2); justify-items: center; text-align: center; color: var(--text-2); font-size: var(--fs-13); }
+.dev-empty b { color: var(--text); }
+.dev-foot { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-3); }
+.dev-foot .btn { margin-left: auto; }
+.is-new td { background: var(--accent-soft); }
+.note { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-12); color: var(--text-3); margin: var(--sp-2) 2px 0; }
+.note svg { flex: none; margin-top: 1px; }
+.is-off .form-group--dim { opacity: .5; pointer-events: none; }
+.banner--late { border: 1px solid var(--late); border-radius: var(--r-lg); background: transparent; color: var(--text-2); padding: var(--sp-2) var(--sp-3); }
+.banner--late > svg { color: var(--late); }
+/* Hộp Ghép thiết bị */
+.pair { width: 460px; }
+.pair__body { display: grid; grid-template-columns: 168px 1fr; gap: var(--sp-5); align-items: center; }
+.pair__qr { width: 168px; height: 168px; border-radius: var(--r-lg); background: #fff; padding: 10px; }
+.pair__qr svg { width: 100%; height: 100%; display: block; }
+.pair__code { font: var(--fw-semibold) 34px/1 var(--font-num); letter-spacing: .14em; color: var(--text); }
+.pair__side { display: grid; gap: var(--sp-2); align-content: center; }
+.pair__side p { margin: 0; color: var(--text-2); font-size: var(--fs-125); line-height: var(--lh-body); }
+.pair__count { display: grid; gap: 4px; font-size: var(--fs-12); color: var(--text-3); }
+.pair__bar { height: 3px; border-radius: 2px; background: var(--bg-pressed); overflow: hidden; }
+.pair__bar i { display: block; height: 100%; width: 62%; background: var(--accent); }
+.pair__role { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-125); color: var(--text-2); padding-top: var(--sp-2); border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="win settings" id="win">
+  <header class="toolbar">
+    <div class="settings__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="toolbar__title">Điều khiển từ xa</span></div>
+    <nav class="settings__tabs" aria-label="Nhóm cài đặt">
+      <button data-icon="display" data-icon-class="i--lg">Đầu ra</button>
+      <button data-icon="speaker" data-icon-class="i--lg">Âm thanh</button>
+      <button data-icon="folder" data-icon-class="i--lg">Thư viện</button>
+      <button data-icon="live" data-icon-class="i--lg">Trực tiếp</button>
+      <button data-icon="caption" data-icon-class="i--lg">Phiên dịch</button>
+      <button class="is-selected" data-icon="phone" data-icon-class="i--lg">Từ xa</button>
+      <button data-icon="key" data-icon-class="i--lg">Phím tắt</button>
+    </nav>
+  </header>
+
+  <div class="settings__body" id="body">
+    <div id="warn"></div>
+    <section aria-labelledby="g-on">
+      <h2 class="form-title" id="g-on">Điều khiển từ xa</h2>
+      <div class="form-group">
+        <div class="form-row"><span class="form-row__label"><b>Cho điện thoại điều khiển</b><span>Điện thoại, máy tính bảng trong cùng Wi-Fi mở trang điều khiển bằng trình duyệt, không cần cài ứng dụng</span></span>
+          <span class="form-row__control"><label class="switch"><input type="checkbox" id="on" checked aria-label="Cho điện thoại điều khiển"><span></span></label></span></div>
+        <div class="form-row form-group--dim" id="row-addr"><span class="form-row__label"><b>Địa chỉ</b><span id="net">Wi-Fi “Ban kỹ thuật” · chỉ nhận máy trong mạng này</span></span>
+          <span class="form-row__control"><span class="result" id="state"><i class="lamp is-ok"></i>Đang nghe</span><span class="addr" id="addr">192.168.1.20:8717/remote</span></span></div>
+      </div>
+      <p class="note"><span data-icon="lock"></span><span>Trang điều khiển không ra Internet. Mỗi điện thoại phải ghép bằng mã 6 số một lần; mã ghép không hiện trên LED, màn hình nhắc hay hình gửi Zoom.</span></p>
+    </section>
+
+    <section aria-labelledby="g-dev">
+      <h2 class="form-title" id="g-dev">Thiết bị đã ghép</h2>
+      <div class="form-group dev form-group--dim" id="dev"></div>
+    </section>
+
+    <section aria-labelledby="g-rule">
+      <h2 class="form-title" id="g-rule">Khi điều khiển từ xa</h2>
+      <div class="form-group form-group--dim">
+        <div class="form-row"><span class="form-row__label"><b>Quyền mặc định của thiết bị mới</b><span>“Chỉ sang trang” hợp cho Mục sư, người dẫn chương trình</span></span>
+          <span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Quyền mặc định"><button class="is-selected">Chỉ sang trang</button><button>Điều khiển đầy đủ</button></div></span></div>
+        <div class="form-row"><span class="form-row__label"><b>Khi Hệ thống đang Khoá</b><span>Như bấm tay: chỉ sang trang, mọi việc khác bị chặn và điện thoại báo “Đang khoá”</span></span>
+          <span class="form-row__control"><span class="pill pill--neutral">Theo Khoá</span></span></div>
+      </div>
+    </section>
+  </div>
+  <div id="over"></div>
+</div>
+<script>
+(function () {
+  const root = document.documentElement, $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const DEVICES = [
+    { name: "iPhone của người trực", role: "full", seen: "Đang nối", on: true },
+    { name: "iPad bục giảng", role: "advance", seen: "Đang nối", on: true },
+    { name: "Điện thoại ban hát", role: "advance", seen: "Chúa Nhật trước", on: false },
+  ];
+  function qr() {
+    const n = 25, cells = [];
+    let seed = 11;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const inFinder = (x, y) => (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!inFinder(x, y) && rnd() > 0.52) cells.push(`<rect x="${x}" y="${y}" width="1" height="1"/>`);
+    const f = [[0, 0], [n - 7, 0], [0, n - 7]].map(([x, y]) => `<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`).join("");
+    return `<svg viewBox="0 0 ${n} ${n}" aria-label="Mã QR để ghép" shape-rendering="crispEdges"><g fill="#121318">${f}${cells.join("")}</g></svg>`;
+  }
+  function devices(st) {
+    let list = st === "empty" ? [] : DEVICES.slice();
+    if (st === "paired") list = [{ name: "Android của ban truyền thông", role: "advance", seen: "Vừa ghép", on: true, isNew: true }, ...list];
+    if (!list.length) return `<div class="dev-empty"><span data-icon="phone" data-icon-class="i--lg"></span><b>Chưa ghép thiết bị nào</b><span>Bấm “Ghép thiết bị”, rồi quét mã QR bằng camera điện thoại.</span></div>
+      <div class="dev-foot"><span>Tối đa 8 thiết bị</span><button class="btn btn--sm btn--primary" data-act="pair" data-icon="qr">Ghép thiết bị</button></div>`;
+    return `<table class="table"><tbody>${list.map((d, i) => `<tr class="${d.isNew ? "is-new" : ""}">
+      <td><span class="dev__name"><i class="lamp ${d.on ? "is-ok" : "is-idle"}" title="${d.on ? "Đang nối" : "Không nối"}"></i><b title="${esc(d.name)}">${esc(d.name)}</b></span></td>
+      <td><div class="seg seg--sm" role="radiogroup" aria-label="Quyền của ${esc(d.name)}"><button class="${d.role === "advance" ? "is-selected" : ""}">Chỉ sang trang</button><button class="${d.role === "full" ? "is-selected" : ""}">Đầy đủ</button></div></td>
+      <td>${esc(d.seen)}</td>
+      <td><button class="btn btn--sm" data-act="remove" data-i="${i}">Gỡ</button></td></tr>`).join("")}</tbody></table>
+      <div class="dev-foot"><span>${list.length} thiết bị · ${list.filter((d) => d.on).length} đang nối</span><button class="btn btn--sm btn--primary" data-act="pair" data-icon="qr">Ghép thiết bị</button></div>`;
+  }
+  function render() {
+    const st = root.getAttribute("data-state") || "";
+    const off = st === "off";
+    $("#win").classList.toggle("is-off", off);
+    $("#on").checked = !off;
+    $("#dev").innerHTML = devices(st);
+    const s = $("#state");
+    s.className = "result" + (st === "port" || st === "no-net" ? " is-late" : "");
+    s.innerHTML = off ? '<i class="lamp is-idle"></i>Đang tắt' : st === "no-net" ? '<i class="lamp is-late"></i>Không có mạng' : '<i class="lamp is-ok"></i>Đang nghe';
+    $("#addr").textContent = st === "port" ? "192.168.1.20:8718/remote" : st === "no-net" ? "Chưa có địa chỉ" : "192.168.1.20:8717/remote";
+    $("#net").textContent = st === "no-net" ? "Máy chưa nối Wi-Fi hay mạng dây nào" : "Wi-Fi “Ban kỹ thuật” · chỉ nhận máy trong mạng này";
+    $("#warn").innerHTML = st === "port" ? `<div class="banner banner--late" role="status"><span data-icon="warning"></span><span class="banner__text">Cổng 8717 đang bị ứng dụng khác dùng nên Hệ thống chuyển sang 8718. Điện thoại đã ghép tự tìm địa chỉ mới; mã QR cũ in ra giấy cần in lại.</span></div>`
+      : st === "no-net" ? `<div class="banner banner--late" role="status"><span data-icon="warning"></span><span class="banner__text">Máy trình chiếu chưa nối mạng. Trình chiếu vẫn chạy bình thường; điện thoại sẽ tự nối lại khi có mạng.</span></div>` : "";
+    let over = "";
+    if (st === "pairing") over = `<div class="scrim"><div class="dialog pair" role="dialog" aria-modal="true" aria-labelledby="pair-t">
+      <h3 class="dialog__title" id="pair-t">Ghép thiết bị</h3>
+      <div class="pair__body"><div class="pair__qr">${qr()}</div>
+        <div class="pair__side"><p>Quét mã QR bằng camera điện thoại, hoặc mở <span class="addr">192.168.1.20:8717/remote</span> rồi nhập mã:</p>
+          <span class="pair__code" aria-label="Mã ghép 4 8 1 0 7 2">481 072</span>
+          <span class="pair__count">Mã đổi sau 1:14<span class="pair__bar"><i></i></span></span></div></div>
+      <div class="pair__role"><span>Quyền của thiết bị này</span><div class="seg seg--sm" role="radiogroup" aria-label="Quyền"><button class="is-selected">Chỉ sang trang</button><button>Điều khiển đầy đủ</button></div></div>
+      <div class="dialog__actions"><button class="btn" data-act="close">Đóng</button></div></div></div>`;
+    if (st === "confirm") over = `<div class="scrim"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="rm-t">
+      <h3 class="dialog__title" id="rm-t">Gỡ “iPad bục giảng”?</h3>
+      <p class="dialog__body">Thiết bị này đang nối. Gỡ thì nó mất quyền điều khiển ngay và phải ghép lại bằng mã mới.</p>
+      <div class="dialog__actions"><button class="btn" data-act="close">Huỷ</button><button class="btn btn--danger" data-act="close">Gỡ thiết bị</button></div></div></div>`;
+    if (st === "paired") over = `<div class="toast-host"><div class="toast" role="status"><span data-icon="check"></span>Đã ghép “Android của ban truyền thông” · Chỉ sang trang</div></div>`;
+    $("#over").innerHTML = over;
+    TC.fill(document.body);
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-act]");
+    if (!a) return;
+    const act = a.dataset.act;
+    if (act === "pair") root.setAttribute("data-state", "pairing");
+    else if (act === "remove") root.setAttribute("data-state", "confirm");
+    else root.removeAttribute("data-state");
+    render();
+  });
+  $("#on").addEventListener("change", (e) => { if (e.target.checked) root.removeAttribute("data-state"); else root.setAttribute("data-state", "off"); render(); });
+  document.addEventListener("mockstate", render);
+  render();
+})();
+</script>
+</body>
+</html>

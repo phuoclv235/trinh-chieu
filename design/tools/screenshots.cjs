@@ -63,6 +63,18 @@ const SHOTS = [
   { file: "live", name: "live-vong-dang-chay", state: "loop-plan" },
   { file: "live", name: "live-vong-toi-gio", state: "loop-due" },
   { file: "stage", name: "stage-phu-de", state: "captions" },
+  // Giai đoạn 5 M1: remote web (điện thoại), Cài đặt › Từ xa, Cài đặt › Phím tắt
+  { file: "remote-web", sizes: PHONE },
+  ...[["pair", "ghep"], ["pair-wrong", "ghep-sai"], ["advance", "chi-sang-trang"], ["plan", "chuong-trinh"], ["quick", "bam-nhanh"],
+    ["layers", "lop"], ["offline", "mat-ket-noi"], ["locked", "dang-khoa"], ["revoked", "bi-go"]].map(([state, n]) =>
+    ({ file: "remote-web", name: `remote-web-${n}`, state, sizes: state === "advance" || state === "plan" ? PHONE : [PHONE[0]] })),
+  { file: "settings-remote" },
+  ...[["pairing", "ghep"], ["confirm", "go"], ["empty", "trong"], ["port", "cong-ban"], ["off", "tat"]].map(([state, n]) =>
+    ({ file: "settings-remote", name: `settings-remote-${n}`, state, sizes: [MAC[0]] })),
+  { file: "settings-shortcuts" },
+  ...[["recording", "ghi-phim"], ["duplicate", "trung"], ["system", "phim-he-thong"], ["menu", "phim-menu"], ["typing", "phim-chu"],
+    ["stage", "de-bang-san-khau"], ["clicker", "phim-bam-chuyen-trang"], ["missing", "mat-dich"], ["search", "tim"], ["reset", "tra-mac-dinh"]].map(([state, n]) =>
+    ({ file: "settings-shortcuts", name: `settings-shortcuts-${n}`, state, sizes: [MAC[0]] })),
   { file: "captions-phone", sizes: PHONE },
   { file: "captions-phone", name: "captions-phone-cho", state: "waiting", sizes: [PHONE[0]] },
   { file: "captions-phone", name: "captions-phone-tam-dung", state: "paused", sizes: [PHONE[0]] },

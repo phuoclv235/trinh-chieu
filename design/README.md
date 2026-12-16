@@ -353,3 +353,19 @@ Theo `plans/giai-doan-1b/T1.24-tua-clip.md` và yêu cầu Phuoc 2026-12-15 ("Ch
 ## T1.25 Lớp đang lên màn, Bảng bấm nhanh, Thư viện, nút Live (mẫu `live-glance.html`)
 
 Theo `plans/giai-doan-1b/T1.25-lop-bam-nhanh-thu-vien.md` (Phuoc 2026-12-15). Vẽ cả màn Trực tiếp; khối mờ là phần không đổi. Trạng thái: A hàng có hình, Live tắt, Clip tạm dừng, B ô bàn trộn, không màu lớp, Bảng bấm nhanh cỡ Vừa, Tìm mọi thứ. Ảnh `glance-*.png`. Thêm năm biến `--ly-*` (nhãn lớp, dùng lại màu đoạn) ngay trong tệp mẫu; chỉ chuyển vào `tokens.css` và `docs/ui-rules.md` khi Phuoc duyệt. Chưa duyệt.
+
+## Giai đoạn 5 M1: remote web và phím tắt gán được (mẫu, chờ Phuoc duyệt)
+
+Theo `plans/giai-doan-5/remote-web-va-phim-gan.md`, làm theo khuyến nghị của 4 câu hỏi (hai quyền; Wi-Fi riêng của ban kỹ thuật; mọi phím Trực tiếp sửa được, phím menu cố định; bảng phím lưu theo máy).
+
+| Màn | Tệp | Trạng thái (thanh duyệt mẫu) | Ảnh |
+| --- | --- | --- | --- |
+| Trang điều khiển trên điện thoại, máy tính bảng | `remote-web.html` (390, 820, 1280) | Ghép, mã sai, Chỉ sang trang, thẻ Chương trình, Bấm nhanh, Lớp, mất kết nối, đang Khoá, bị gỡ | `remote-web-*.png` |
+| Cài đặt › Từ xa | `settings-remote.html` | Đang tắt, hộp Ghép thiết bị (QR + mã 6 số đổi sau 2 phút), vừa ghép, hỏi trước khi gỡ, chưa ghép, cổng bận, không có mạng | `settings-remote-*.png` |
+| Cài đặt › Phím tắt | `settings-shortcuts.html` | Đang ghi phím, trùng (hỏi chuyển), phím macOS, phím menu, phím sinh chữ, đè Bảng Sân khấu, gỡ phím bấm chuyển trang, đích không còn, tìm, trả mặc định có Hoàn tác | `settings-shortcuts-*.png` |
+
+- **Điện thoại:** trên cùng là trang đang lên màn (khung viền cam đất, nhãn đoạn, số trang) và dòng "Kế". Dưới cùng cố định hai nút Trước (1/3) và Trang kế (2/3), cao 88 px. Giữa là bốn thẻ Trang, Chương trình, Bấm nhanh, Lớp; mọi vùng chạm từ 48 px. Từ 700 px chia hai cột: trái trang đang lên và hai nút lớn, phải các thẻ.
+- **Quyền "Chỉ sang trang":** ẩn các thẻ; nút Trang kế chiếm nửa dưới màn, nút Trước là dải ngang phía trên nó.
+- **Mất kết nối:** khung vàng chanh, mọi nút mờ, không dồn lệnh. **Đang Khoá:** vẫn sang trang, chọn trang được; đổi mục, bấm nhanh, xoá lớp mờ. **Bị gỡ:** về màn ghép.
+- **Phím tắt:** mỗi việc một dòng, phím là các ô phím bấm vào để đổi, "+" gán thêm, nút trả mặc định từng dòng. Phím bạn gán viền cam nhạt. Báo trùng hiện ngay dưới dòng: vàng chanh là hỏi (trùng, đè Bảng Sân khấu, gỡ phím bấm chuyển trang), đỏ là từ chối (phím macOS, phím menu). Thao tác nhanh đã xoá thì dòng mờ, phím không làm gì.
+- Không thêm màu, cỡ chữ, bo góc mới; thêm tab "Từ xa" và "Phím tắt" vào thanh tab Cài đặt (rộng 84 px để đủ 7 tab).
