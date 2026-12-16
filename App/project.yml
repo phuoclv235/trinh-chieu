@@ -92,6 +92,10 @@ targets:
         product: SettingsTransfer
       - package: TrinhChieuCore
         product: ComposeAssistant
+      - package: TrinhChieuCore
+        product: LocalWeb
+      - package: TrinhChieuCore
+        product: ControlWeb
       - package: TrinhChieuMedia
         product: RenderEngine
       - package: TrinhChieuMedia

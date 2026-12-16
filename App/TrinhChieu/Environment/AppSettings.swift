@@ -57,8 +57,16 @@ struct AppSettings: Codable, Equatable, Sendable {
     var mainOutputAttached: Bool
     /// Khi Live tắt: giữ một cửa sổ đen không viền trên màn LED thay vì lộ nền máy Mac (mặc định bật).
     var blackWhenLiveOff: Bool
+    /// Phím tắt bạn đã đổi so với mặc định (giai đoạn 5, K2); `nil` là bảng mặc định. Theo máy vì bàn phím gắn với
+    /// máy. Hỏng thì trường này về `nil`, Hệ thống dùng phím mặc định.
+    var keyBindings: KeyBindingSet?
     /// Cảnh Màn LED khi bật Zoom (Phuoc 2026-12-16 chọn A). `nil`: bật Zoom không đổi Cảnh.
     var zoomLookID: UUID?
+
+    /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
+    var effectiveKeyBindings: [ControlBinding] {
+        keyBindings?.effective() ?? KeyBindingDefaults.table
+    }
 
     init(
         libraryPath: String? = nil, outputAssignments: [OutputAssignment] = [], audioOutputDeviceID: String? = nil,
@@ -87,6 +95,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.blindZones = [:]
         self.mainOutputAttached = true
         self.blackWhenLiveOff = true
+        self.keyBindings = nil
         self.zoomLookID = nil
     }
 
@@ -116,6 +125,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         blindZones = field(.blindZones, defaults.blindZones)
         mainOutputAttached = field(.mainOutputAttached, defaults.mainOutputAttached)
         blackWhenLiveOff = field(.blackWhenLiveOff, defaults.blackWhenLiveOff)
+        keyBindings = field(.keyBindings, defaults.keyBindings)
         zoomLookID = field(.zoomLookID, defaults.zoomLookID)
     }
 

@@ -43,7 +43,9 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Phụ đề trên LED sai vị trí, hiệu ứng, chồng chữ | `App/TrinhChieu/Interpretation/CaptionOverlay.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/CaptionComposer.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/Captions.swift` | `caption` |
 | Phụ đề Zoom, trang phụ đề điện thoại | `Packages/TrinhChieuCore/Sources/LiveCaption/ZoomCaptionSender.swift`, `Packages/TrinhChieuCore/Sources/CaptionWeb/CaptionBroadcastHub.swift` | `caption` |
 | Remote web không ghép được, bị chặn, lệnh bị từ chối hay chạy hai lần | `Packages/TrinhChieuCore/Sources/ControlWeb/PairingRegistry.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/ControlWebRouter.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteCommandLedger.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/PeerPolicy.swift` | |
-| Remote hiện sai trang, thiếu trạng thái | `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteStateBuilder.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteHub.swift` | |
+| Remote hiện sai trang, thiếu trạng thái | `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteStateMapper.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteStateBuilder.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteHub.swift`, `App/TrinhChieu/Web/RemoteBridge.swift` | `remote` |
+| Điện thoại không mở được trang remote, cổng bận, mất kết nối khi đổi Wi-Fi, thiết bị đã ghép bị quên | `App/TrinhChieu/Web/LocalWebServer.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteConnection.swift`, `App/TrinhChieu/Web/RemoteDeviceStore.swift` | `remote` |
+| Lệnh remote chạy sai việc, phím và remote khác nhau | `App/TrinhChieu/Environment/AppEnvironment+ControlActions.swift`, `App/TrinhChieu/Live/LiveKeyMonitor.swift` | `remote`, `live` |
 | Trang web nội bộ trả 400, 413, 431; SSE mất sự kiện khi nối lại | `Packages/TrinhChieuCore/Sources/LocalWeb/HTTPRequestParser.swift`, `Packages/TrinhChieuCore/Sources/LocalWeb/SSEFanout.swift` | |
 | Gợi ý câu Kinh Thánh khi giảng | `Packages/TrinhChieuCore/Sources/LiveCaption/Suggestion/ScriptureSuggester.swift`, `App/TrinhChieu/Interpretation/ScriptureSuggestionCoordinator.swift` | `caption` |
 | Tìm Kinh Thánh sai câu, sai sách, chia trang | `Packages/TrinhChieuCore/Sources/Scripture/ReferenceParser.swift`, `Packages/TrinhChieuCore/Sources/Scripture/ScriptureSlideBuilder.swift`, `App/TrinhChieu/Live/ScripturePanel.swift` | `scripture` |
@@ -113,6 +115,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `App/TrinhChieu/Palette/` | Bảng lệnh ⌘K | `app` |
 | `App/TrinhChieu/ComposeAssistant/` | Cửa sổ Trợ lý soạn | `compose` |
 | `App/TrinhChieu/Updates/` | Tự cập nhật | `update` |
+| `App/TrinhChieu/Web/` | Máy chủ web nội bộ, remote web | `remote` |
 | `App/TrinhChieu/Design/` | Màu, chữ, thành phần chung | |
 | `Extensions/VirtualCamera/` | Tiện ích camera ảo | riêng |
 | `Extensions/ZoomBridge/` | Cầu nối Zoom (XPC và Kit) | riêng |
@@ -145,6 +148,7 @@ Mỗi dòng nhật ký mang mã module ở đầu mục (category), dạng `<mã
 | `settings` | Cài đặt, xuất nhập cấu hình | `Settings`, `SettingsTransfer` |
 | `update` | Tự cập nhật | `Updates` |
 | `diag` | Canh treo, sự cố, MetricKit | `Diagnostics`, `CoreModel/Diagnostics` |
+| `remote` | Máy chủ web nội bộ, remote web, thiết bị đã ghép | `App/TrinhChieu/Web`, `ControlWeb`, `LocalWeb` |
 
 Đọc nhật ký trên Mac (qua Remote Control):
 

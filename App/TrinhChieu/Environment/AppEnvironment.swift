@@ -135,6 +135,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let presentationEditing = PresentationEditing()
     /// Cửa sổ Trợ lý soạn (TA.2): chữ đang dán và bản nháp, giữ tới khi thoát ứng dụng.
     let composeAssistant = ComposeAssistantModel()
+    /// Remote web (giai đoạn 5, X3): mặc định tắt; bản này bật bằng `-remoteWeb YES`.
+    let remoteWeb = RemoteBridge()
     /// Bảng lệnh (`⌘K`) đang mở.
     var isCommandPalettePresented = false
     /// Lúc bấm `⌘K` (hoặc bấm ô tìm), để đo thời gian mở Bảng lệnh (tiêu chí 4 của T1.10).
@@ -211,6 +213,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             return
         }
         await openLibrary(at: url)
+        remoteWeb.startIfRequested(self)
     }
 
     /// Mở (hoặc tạo) thư viện tại `url`, thay thư viện đang mở nếu có. Lưu đường dẫn vào cài đặt khi mở được.

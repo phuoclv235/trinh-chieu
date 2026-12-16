@@ -116,8 +116,27 @@ enum LiveKeyMap {
 
     /// Phím ứng với một lần bấm. Bỏ qua cờ `fn` và bàn phím số: `F2` gõ thẳng hay giữ `fn` đều là `F2`
     /// (máy đặt phím F làm phím đặc biệt thì phải giữ `fn`).
-    static func key(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> LiveKey? {
+    ///
+    /// Giai đoạn 5, K2: phím của hành động điều khiển đọc từ bảng phím `bindings` (mặc định ``KeyBindingDefaults``,
+    /// hoặc bảng bạn đã đổi ở Cài đặt) qua ``KeyBindingResolver``; chỉ phím thuần giao diện (hoàn tác, xoá mục, khung
+    /// Media, ô tìm) cố định ở đây. Phím của Bảng Sân khấu luôn được trả (như trước K2); bên xử lý bỏ qua khi Bảng
+    /// đóng.
+    static func key(
+        keyCode: UInt16, modifiers: NSEvent.ModifierFlags, bindings: [ControlBinding] = KeyBindingDefaults.table
+    ) -> LiveKey? {
         let relevant = modifiers.intersection([.command, .option, .control, .shift])
+        if let ui = uiKey(keyCode: keyCode, modifiers: relevant) {
+            return ui
+        }
+        let chord = KeyChord(keyCode, keyModifiers(relevant))
+        guard let action = KeyBindingResolver.action(for: chord, stageBoardOpen: true, in: bindings) else {
+            return nil
+        }
+        return LiveKey(action)
+    }
+
+    /// Phím thuần giao diện, không gán lại được (kế hoạch giai đoạn 5 mục 3.5, `LiveUIKey`).
+    static func uiKey(keyCode: UInt16, modifiers relevant: NSEvent.ModifierFlags) -> LiveKey? {
         if relevant == .command, keyCode == z {
             return .undo
         }
@@ -127,58 +146,53 @@ enum LiveKeyMap {
         if relevant == [.command, .option], keyCode == m {
             return .toggleMediaPanel
         }
-        if relevant == [.control, .option], let index = digits.firstIndex(of: keyCode) {
-            return .look(index)
-        }
-        if relevant == .control, let index = digits.firstIndex(of: keyCode) {
-            return .quickSlot(index)
-        }
-        if relevant == .option {
-            switch keyCode {
-            case s: return .toggleStageBoard
-            case l: return .stageLock
-            case leftArrow: return .stagePage(-1)
-            case rightArrow: return .stagePage(1)
-            default:
-                if let index = digits.firstIndex(of: keyCode) { return .stagePreset(index) }
-            }
-        }
-        if relevant == .shift {
-            switch keyCode {
-            case j: return .nudgeTransport(-AppEnvironment.transportLongStep)
-            case l: return .nudgeTransport(AppEnvironment.transportLongStep)
-            case f2: return .unpinBackground
-            case f3: return .cutLayer(.slide)
-            case f4: return .cutLayer(.zoom)
-            case f5: return .cutLayer(.clip)
-            case f6: return .cutLayer(.overlay)
-            case f7: return .cutAudio
-            default: break
-            }
-        }
-        if relevant == .option, keyCode == space {
-            return .toggleAudioPause
-        }
         guard relevant.isEmpty else { return nil }
         switch keyCode {
-        case rightArrow, space, downArrow, pageDown: return .next
-        case leftArrow, upArrow, pageUp: return .previous
-        case home: return .first
-        case f1: return .clearAll
-        case f2: return .clearBackground
-        case f3: return .clearText
-        case f4: return .toggleZoomSource
-        case f5: return .clearClip
-        case f6: return .clearOverlay
-        case f7: return .clearAudio
         case backspace, forwardDelete: return .delete
-        case j: return .nudgeTransport(-AppEnvironment.transportStep)
-        case k: return .toggleTransportPause
-        case l: return .nudgeTransport(AppEnvironment.transportStep)
         case slash: return .focusLibrarySearch
-        default:
-            if let index = digits.prefix(4).firstIndex(of: keyCode) { return .stageLayout(index) }
-            return nil
+        default: return nil
+        }
+    }
+
+    static func keyModifiers(_ flags: NSEvent.ModifierFlags) -> KeyModifiers {
+        var result: KeyModifiers = []
+        if flags.contains(.command) { result.insert(.command) }
+        if flags.contains(.option) { result.insert(.option) }
+        if flags.contains(.control) { result.insert(.control) }
+        if flags.contains(.shift) { result.insert(.shift) }
+        return result
+    }
+}
+
+extension LiveKey {
+    /// Phím của chế độ Trực tiếp ứng với một hành động điều khiển. `nil` với hành động chưa có đường chạy bằng phím
+    /// (sẽ nối ở K3 khi tab Phím tắt cho gán chúng).
+    init?(_ action: ControlAction) {
+        switch action {
+        case .next: self = .next
+        case .previous: self = .previous
+        case .firstSlide: self = .first
+        case .clearAll: self = .clearAll
+        case .clearLayer(.background): self = .clearBackground
+        case .clearLayer(.slide): self = .clearText
+        case .clearLayer(.clip): self = .clearClip
+        case .clearLayer(.overlay): self = .clearOverlay
+        case .clearAudio: self = .clearAudio
+        case .cutAudio: self = .cutAudio
+        case .toggleAudioPause: self = .toggleAudioPause
+        case .toggleZoomSource: self = .toggleZoomSource
+        case .unpinBackground: self = .unpinBackground
+        case .cutLayer(let layer): self = .cutLayer(layer)
+        case .quickSlot(let index): self = .quickSlot(index)
+        case .look(let index): self = .look(index)
+        case .toggleStageBoard: self = .toggleStageBoard
+        case .stageLayout(let index): self = .stageLayout(index)
+        case .stageLock: self = .stageLock
+        case .stagePreset(let index): self = .stagePreset(index)
+        case .stagePage(let step): self = .stagePage(step)
+        case .nudgeTransport(let seconds): self = .nudgeTransport(seconds)
+        case .toggleTransportPause: self = .toggleTransportPause
+        default: return nil
         }
     }
 }
@@ -186,17 +200,21 @@ enum LiveKeyMap {
 /// Nghe phím cho cả cửa sổ chính khi đang ở chế độ Trực tiếp. Phím chỉ có tác dụng khi cửa sổ chính đang nhận
 /// phím và con trỏ gõ không nằm trong ô nhập chữ; phím đã dùng thì không đi tiếp (không kêu "bíp").
 struct LiveKeyMonitor: NSViewRepresentable {
+    /// Bảng phím đang có hiệu lực (``AppSettings/effectiveKeyBindings``).
+    var bindings: [ControlBinding] = KeyBindingDefaults.table
     /// Trả `true` khi đã xử lý phím.
     let handler: @MainActor (LiveKey) -> Bool
 
     func makeNSView(context: Context) -> KeyMonitorView {
         let view = KeyMonitorView()
         view.handler = handler
+        view.bindings = bindings
         return view
     }
 
     func updateNSView(_ view: KeyMonitorView, context: Context) {
         view.handler = handler
+        view.bindings = bindings
     }
 
     static func dismantleNSView(_ view: KeyMonitorView, coordinator: ()) {
@@ -206,6 +224,7 @@ struct LiveKeyMonitor: NSViewRepresentable {
 
 final class KeyMonitorView: NSView {
     var handler: (@MainActor (LiveKey) -> Bool)?
+    var bindings: [ControlBinding] = KeyBindingDefaults.table
     private var monitor: Any?
     private var clickMonitor: Any?
 
@@ -261,7 +280,8 @@ final class KeyMonitorView: NSView {
     }
 
     private func handle(keyCode: UInt16, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
-        guard let window, let key = LiveKeyMap.key(keyCode: keyCode, modifiers: flags), let handler else {
+        guard let window, let key = LiveKeyMap.key(keyCode: keyCode, modifiers: flags, bindings: bindings), let handler
+        else {
             return false
         }
         guard window.isKeyWindow, window.windowNumber == windowNumber, window.attachedSheet == nil else {
