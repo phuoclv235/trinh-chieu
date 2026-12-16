@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tua clip khi đang chiếu · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["b", "B · Đang chạy"], ["b-hover", "B · Rê chuột: hình điểm tới"], ["b-drag", "B · Đang kéo (LED chưa đổi)"], ["b-keys", "B · Vừa bấm L ba lần"], ["b-paused", "B · Dừng để chuẩn bị điểm"], ["b-pick", "B · Hai lớp video"], ["b-warn", "B · Chưa tua được"], ["b-empty", "B · Không có clip"], ["a", "A · Tua trên dòng lớp"], ["c", "C · Ô tua bật lên"]];</script>
+<script src="ui.js"></script>
+<style>
+/* Phuoc 2026-12-15: "Chức năng tua clip khi đang chiếu". Đặc tả plans/giai-doan-1b/T1.24-tua-clip.md.
+   Mẫu chỉ vẽ dải màn hình phía trên của màn Trực tiếp (bố trí B Tường màn hình, T1.20) ở đúng bề rộng 1920; ba khối
+   bên trái để mờ vì không đổi. Phần dưới là ghi chú cho người duyệt, không có trong app. */
+body { min-height: 100%; background: var(--bg-desk); }
+.win { height: 100vh; display: flex; flex-direction: column; background: var(--bg-window); }
+.tb { height: 46px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 var(--sp-4); border-bottom: 1px solid var(--line); color: var(--text-3); font-size: var(--fs-12); }
+.tb b { color: var(--text-2); font-weight: var(--fw-semibold); }
+.band { flex: none; display: grid; grid-template-columns: 290px 306px minmax(0, 1fr) 286px 470px; border-bottom: 1px solid var(--line); background: var(--bg-panel); }
+.blk { padding: 12px 14px 14px; border-right: 1px solid var(--line); min-width: 0; }
+.blk:last-child { border-right: 0; }
+.blk__h { display: flex; align-items: center; gap: 7px; height: 20px; margin-bottom: 10px; font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; }
+.blk__h small { margin-left: auto; font-weight: var(--fw-regular); color: var(--text-3); font-size: var(--fs-11); overflow: hidden; text-overflow: ellipsis; }
+.ghost { opacity: .32; pointer-events: none; }
+.ghost i { display: block; border-radius: var(--r); background: #101116; box-shadow: 0 0 0 1px var(--line); }
+
+/* Lớp đang lên màn: như LayerBar.swift */
+.rows { display: grid; gap: 4px; }
+.row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: 40px; padding: 0 6px 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-stage); color: var(--text-3); overflow: hidden; }
+.row.is-on { background: var(--bg-raised); color: var(--text); }
+.row.is-target { box-shadow: inset 2px 0 0 var(--accent); }
+.row__t { display: flex; align-items: center; gap: 6px; font-size: var(--fs-12); font-weight: var(--fw-semibold); white-space: nowrap; }
+.row__w { font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.is-on .row__w { color: var(--text-2); }
+.row__w .tm { font-family: var(--font-num); border-bottom: 1px dotted var(--text-3); cursor: pointer; }
+.row__tools { display: flex; align-items: center; gap: 1px; color: var(--text-2); }
+.row__tools .ib { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-xs); }
+.row__tools .ib svg { width: 11px; height: 11px; }
+.row__x { font: var(--fs-11) var(--font-num); color: var(--text-3); display: inline-flex; align-items: center; gap: 2px; padding: 0 3px; }
+.row__x svg { width: 9px; height: 9px; }
+.row__p { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--accent); }
+.sep { height: 1px; background: var(--line); margin: 2px 0; }
+.clearall { margin-top: 8px; height: 30px; display: flex; align-items: center; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-raised); font-size: var(--fs-12); color: var(--text-2); }
+.clearall .kbd { margin-left: auto; }
+.keytag { margin-left: auto; font: var(--fw-medium) 10px/16px var(--font-num); color: var(--accent); padding: 0 5px; border-radius: var(--r-xs); background: var(--accent-soft); }
+
+/* Phương án A: dòng nở thành thanh tua */
+.row--scrub { height: 58px; align-items: start; padding-top: 5px; overflow: visible; border-color: var(--accent-line); }
+.row--scrub .trackA { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; display: flex; align-items: flex-end; }
+.row--scrub .trackA .bar { height: 8px; border-radius: 0 0 var(--r) var(--r); }
+.row--scrub .thumb { bottom: auto; top: 62px; }
+
+/* Khung Đầu ra chính */
+.led { position: relative; aspect-ratio: 16/9; border-radius: var(--r); overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); background: #000; }
+.led--sm { width: 100%; }
+.art { position: absolute; inset: 0; background:
+  radial-gradient(60% 55% at 70% 78%, rgb(255 196 120 / .85), transparent 60%),
+  radial-gradient(90% 70% at 30% 110%, rgb(214 98 54 / .9), transparent 70%),
+  linear-gradient(180deg, #1b2440 0%, #44365a 38%, #b4664a 72%, #e9a35e 100%); }
+.art::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28%; background: linear-gradient(180deg, #2a1a1d, #120c0f); clip-path: polygon(0 40%, 18% 22%, 33% 45%, 52% 15%, 70% 42%, 86% 26%, 100% 38%, 100% 100%, 0 100%); }
+.art--b { filter: hue-rotate(-28deg) saturate(1.15) brightness(1.08); }
+.art--c { filter: hue-rotate(160deg) saturate(.7) brightness(.85); }
+.led__txt { position: absolute; left: 0; right: 0; top: 30%; text-align: center; color: #fff; font: 600 21px/1.35 var(--font-display); text-shadow: 0 1px 10px rgb(0 0 0 / .5); }
+.led__badge { position: absolute; right: 8px; top: 8px; padding: 2px 7px; border-radius: var(--r-xs); background: rgb(0 0 0 / .62); color: #fff; font: 10.5px/1.4 var(--font-num); }
+.led__badge.is-late { color: var(--late-ink); background: var(--late); }
+
+/* Dải tua B */
+.tp { margin-top: 8px; height: 34px; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 8px 0 4px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-window); }
+.tp.is-empty { color: var(--text-3); font-size: var(--fs-11); grid-template-columns: auto 1fr; }
+.tp__who { height: 24px; display: inline-flex; align-items: center; gap: 5px; padding: 0 7px; border-radius: var(--r-xs); background: var(--bg-raised); border: 1px solid var(--line-strong); font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text); white-space: nowrap; }
+.tp__who svg { width: 9px; height: 9px; color: var(--text-3); }
+.tp__btns { display: flex; gap: 2px; }
+.tb2 { height: 24px; min-width: 26px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 0 5px; border: 1px solid transparent; border-radius: var(--r-xs); background: none; color: var(--text-2); font: var(--fw-medium) 10.5px var(--font-num); }
+.tb2:hover { border-color: var(--line-strong); color: var(--text); }
+.tb2 svg { width: 11px; height: 11px; }
+.tb2.is-paused { color: var(--late); }
+.tb2 .k { color: var(--text-3); font-size: 10px; }
+.tp__time { font: 11px var(--font-num); color: var(--text-2); white-space: nowrap; }
+.tp__time b { color: var(--text); font-weight: var(--fw-medium); }
+.track { position: relative; height: 24px; display: flex; align-items: center; cursor: pointer; }
+.bar { position: relative; width: 100%; height: 4px; border-radius: 2px; background: var(--bg-pressed); }
+.bar__fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--accent); }
+.bar__head { position: absolute; top: 50%; width: 3px; height: 14px; margin-left: -1.5px; transform: translateY(-50%); border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px var(--bg-window); }
+.bar__ghost { position: absolute; top: 50%; width: 2px; height: 18px; margin-left: -1px; transform: translateY(-50%); background: var(--text); opacity: .55; }
+.bar__ghostspan { position: absolute; top: 0; bottom: 0; background: rgb(255 255 255 / .16); }
+.track:hover .bar, .track.is-hot .bar { height: 6px; }
+.thumb { position: absolute; bottom: 30px; width: 152px; margin-left: -76px; padding: 4px; border-radius: var(--r); background: var(--bg-overlay); box-shadow: 0 0 0 1px var(--line-strong), 0 10px 24px rgb(0 0 0 / .5); z-index: 5; }
+.thumb .led { border-radius: var(--r-xs); }
+.thumb__t { display: flex; justify-content: space-between; padding: 4px 2px 0; font: 10.5px var(--font-num); color: var(--text-2); }
+.thumb__t b { color: var(--text); font-weight: var(--fw-medium); }
+.hint { position: absolute; top: -26px; white-space: nowrap; padding: 3px 7px; border-radius: var(--r-xs); background: var(--bg-overlay); box-shadow: 0 0 0 1px var(--line-strong); font-size: var(--fs-11); color: var(--text-2); z-index: 5; }
+.hint .kbd { height: 15px; font-size: 10px; }
+.flash { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 4px 10px; border-radius: 999px; background: rgb(0 0 0 / .66); color: #fff; font: 12px var(--font-num); }
+.menu2 { position: absolute; left: 0; bottom: 30px; width: 290px; padding: 4px; border-radius: var(--r); background: var(--bg-overlay); box-shadow: 0 0 0 1px var(--line-strong), 0 10px 24px rgb(0 0 0 / .5); z-index: 6; }
+.menu2 button { white-space: nowrap; width: 100%; height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border: 0; border-radius: var(--r-xs); background: none; color: var(--text-2); font-size: var(--fs-12); }
+.menu2 button.is-on { background: var(--bg-pressed); color: var(--text); }
+.menu2 button span { margin-left: auto; font: 10.5px var(--font-num); color: var(--text-3); }
+.warn { margin-top: 6px; display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-radius: var(--r); background: rgb(232 207 85 / .1); box-shadow: inset 0 0 0 1px rgb(232 207 85 / .35); color: var(--late); font-size: var(--fs-11); }
+.warn svg { width: 12px; height: 12px; flex: none; }
+.warn span { color: var(--text-2); }
+
+/* Phương án C: ô nổi */
+.pop { position: absolute; left: 20px; top: 214px; width: 480px; padding: 12px; border-radius: calc(var(--r) + 2px); background: var(--bg-overlay); box-shadow: 0 0 0 1px var(--line-strong), 0 18px 40px rgb(0 0 0 / .6); z-index: 9; }
+.pop__h { display: flex; align-items: center; gap: 8px; font-size: var(--fs-12); font-weight: var(--fw-semibold); margin-bottom: 10px; }
+.pop__h small { margin-left: auto; font: 11px var(--font-num); color: var(--text-2); font-weight: 400; }
+.strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; margin-bottom: 6px; }
+.strip .led { border-radius: 3px; }
+.pop .tp { margin-top: 8px; }
+
+/* Ghi chú cho người duyệt */
+.notes { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 28px; padding: 26px 32px; background: var(--bg-stage); color: var(--text-2); font-size: var(--fs-13); line-height: 1.55; overflow: auto; }
+.notes h3 { margin: 0 0 8px; font: var(--fw-semibold) var(--fs-14) var(--font-display); color: var(--text); }
+.notes p { margin: 0 0 8px; }
+.notes ul { margin: 0; padding-left: 18px; }
+.notes li { margin-bottom: 4px; }
+.notes .kbd { height: 17px; }
+.tag { display: inline-block; padding: 0 6px; margin-right: 6px; border-radius: var(--r-xs); background: var(--accent-soft); color: var(--accent); font: var(--fw-semibold) 11px/18px var(--font-num); }
+.pos { position: relative; }
+</style>
+</head>
+<body>
+<div class="win" id="win">
+  <div class="tb"><b>Trực tiếp</b><span>· mẫu chỉ vẽ dải màn hình phía trên; khối mờ không đổi</span><span style="margin-left:auto;font-family:var(--font-num)">09:21:06</span></div>
+  <div class="band pos" id="band">
+    <div class="blk ghost"><div class="blk__h">Zoom</div><i style="aspect-ratio:16/10"></i><div style="display:flex;gap:6px;margin-top:8px"><i style="flex:1;height:26px"></i><i style="flex:1;height:26px"></i></div></div>
+    <div class="blk ghost"><div class="blk__h">Màn hình nhắc</div><i style="aspect-ratio:16/9"></i><i style="height:26px;margin-top:8px"></i><i style="height:26px;margin-top:8px"></i></div>
+    <div class="blk ghost"><div class="blk__h">Cảnh</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><i style="height:76px"></i><i style="height:76px"></i><i style="height:76px"></i><i style="height:76px"></i><i style="height:76px"></i><i style="height:76px"></i><i style="height:76px"></i><i style="height:76px"></i><i style="height:76px"></i></div></div>
+    <div class="blk" id="layers"></div>
+    <div class="blk" id="out"></div>
+  </div>
+  <div class="notes" id="notes"></div>
+</div>
+<script>
+(function () {
+  const root = document.documentElement, $ = (s) => document.querySelector(s), ic = (n) => TC.icon(n);
+  const DUR = 250, CLIP = "Mùa Vọng 2026";
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const lvl = '<span class="lvl" aria-hidden="true"><i></i><i class="is-me"></i><i></i></span>';
+
+  function row(title, on, what, tools, opts = {}) {
+    const p = opts.p != null ? `<i class="row__p" style="width:${opts.p * 100}%"></i>` : "";
+    const key = opts.target ? '<span class="keytag" title="Phím J K L đang điều khiển lớp này">J K L</span>' : "";
+    return `<div class="row${on ? " is-on" : ""}${opts.target ? " is-target" : ""}${opts.scrub ? " row--scrub" : ""}"><div><div class="row__t">${lvl}${title}<i class="lamp ${on ? "is-on" : "is-idle"}"></i>${key}</div><div class="row__w">${what}</div></div><div class="row__tools">${tools}</div>${opts.scrub || ""}${opts.scrub ? "" : p}</div>`;
+  }
+  const x = (k) => `<span class="row__x">${ic("x")}${k}</span>`;
+  const ib = (n, t) => `<span class="ib" title="${t}">${ic(n)}</span>`;
+
+  function bar(pos, o = {}) {
+    const pct = (v) => (v / DUR) * 100;
+    let html = `<div class="track${o.hot ? " is-hot" : ""}" data-tip="Bấm để tua tới điểm đó; kéo rồi thả để tua"><div class="bar"><i class="bar__fill" style="width:${pct(pos)}%"></i>`;
+    if (o.ghost != null) html += `<i class="bar__ghostspan" style="left:${pct(Math.min(pos, o.ghost))}%;width:${Math.abs(pct(o.ghost - pos))}%"></i><i class="bar__ghost" style="left:${pct(o.ghost)}%"></i>`;
+    html += `<i class="bar__head" style="left:${pct(pos)}%"></i></div>`;
+    if (o.thumb != null) html += `<div class="thumb" style="left:${Math.min(Math.max(pct(o.thumb), 22), 80)}%"><div class="led led--sm"><span class="art art--b"></span></div><div class="thumb__t"><b>${fmt(o.thumb)}</b><span>${o.thumb > pos ? "+" : "−"}${fmt(Math.abs(o.thumb - pos))}</span></div></div>`;
+    if (o.hint) html += `<div class="hint" style="left:${Math.min(pct(o.ghost), 48)}%">${o.hint}</div>`;
+    return html + `</div>`;
+  }
+  function transport(s) {
+    if (s === "b-empty") return `<div class="tp is-empty"><span class="tp__who" style="opacity:.6">${ic("film")}Clip</span><span>Không có clip đang chạy · bấm thẻ ở ngăn Clip để phát</span></div>`;
+    const paused = s === "b-paused", pos = s === "b-keys" ? 113 : paused ? 90 : 83;
+    const who = s === "b-pick" ? "Clip" : "Clip";
+    const o = s === "b-hover" ? { thumb: 151, hot: true } : s === "b-drag" ? { ghost: 151, hot: true, thumb: 151 } : {};
+    const menu = s === "b-pick" ? `<div class="menu2"><button class="is-on">${ic("film")}Clip · ${CLIP}<span>J K L</span></button><button>${ic("photo")}Nền · Sóng biển êm<span>còn 1:42</span></button><button>${ic("speaker")}Âm thanh · Nhạc dạo piano<span>còn 4:10</span></button></div>` : "";
+    return `<div class="tp pos">${menu}<span class="tp__who" title="Đang tua lớp này; bấm để chọn lớp khác">${ic("film")}${who}${s === "b-pick" ? ic("chevron-down") : ""}</span>` +
+      `<span class="tp__btns"><button class="tb2" title="Lùi 10 giây (J; ⇧J: 30 giây)">−10<span class="k">J</span></button>` +
+      `<button class="tb2${paused ? " is-paused" : ""}" title="${paused ? "Phát tiếp" : "Tạm dừng"} (K)">${ic(paused ? "play" : "pause")}<span class="k">K</span></button>` +
+      `<button class="tb2" title="Tới 10 giây (L; ⇧L: 30 giây)">+10<span class="k">L</span></button></span>` +
+      bar(pos, o) + `<span class="tp__time"><b>${fmt(pos)}</b> / ${fmt(DUR)}</span></div>` +
+      (s === "b-warn" ? `<div class="warn">${ic("warning")}Chưa tua được clip<span>· ổ chứa tệp đọc chậm; clip vẫn chạy tiếp ở 1:23</span></div>` : "");
+  }
+
+  function render() {
+    const s = root.getAttribute("data-state") || "b";
+    const optA = s === "a", optC = s === "c", optB = !optA && !optC;
+    const paused = s === "b-paused", pos = s === "b-keys" ? 113 : paused ? 90 : 83, empty = s === "b-empty";
+    const clipWhat = empty ? "Trống" : paused ? `<span style="color:var(--late)">Tạm dừng</span> · ${CLIP} · còn <span class="tm">${fmt(DUR - pos)}</span>` : `${CLIP} · còn <span class="tm">${fmt(DUR - pos)}</span>`;
+    const clipTools = empty ? x("F7") : ib(paused ? "play" : "pause", paused ? "Phát tiếp" : "Tạm dừng") + ib("undo", "Phát lại từ đầu") + x("F7");
+    const scrubA = optA ? `<div class="trackA"><div class="bar"><i class="bar__fill" style="width:${pos / DUR * 100}%"></i><i class="bar__head" style="left:${pos / DUR * 100}%"></i><i class="bar__ghost" style="left:60%"></i></div><div class="thumb" style="left:60%;width:128px;margin-left:-64px"><div class="led led--sm"><span class="art art--b"></span></div><div class="thumb__t"><b>2:30</b><span>+1:07</span></div></div></div>` : "";
+    const clipToolsA = optA ? `<span class="tb2">−10</span><span class="tb2">+10</span>` + ib("pause", "Tạm dừng") + x("F7") : clipTools;
+    $("#layers").innerHTML = `<div class="blk__h">Lớp đang lên màn<small>trên cùng ở trên</small></div><div class="rows">` +
+      row("Lớp phủ", false, "Trống", x("F6")) +
+      row("Clip", !empty, clipWhat, clipToolsA, { p: empty ? null : pos / DUR, target: optB && !empty, scrub: scrubA }) +
+      row("Trang chiếu", true, "03 · Dù qua trũng bóng tối tăm · Điệp khúc", x("F2")) +
+      row("Nền", true, s === "b-pick" ? "Sóng biển êm · còn 1:42" : "Theo trang · Mẫu Đêm sâu", (s === "b-pick" ? ib("pause", "Tạm dừng") + ib("undo", "Phát lại") : "") + x("F3"), { p: s === "b-pick" ? 0.58 : null }) +
+      `<div class="sep"></div>` + row("Âm thanh", s === "b-pick", s === "b-pick" ? "Nhạc dạo piano · còn 4:10" : "Không phát", x("F4"), { p: s === "b-pick" ? 0.2 : null }) +
+      `</div><div class="clearall">Xoá tất cả<span class="kbd">F1</span></div>`;
+    const ledArt = empty ? "" : `<span class="art${s === "b-keys" ? " art--b" : ""}"></span>`;
+    const badge = empty ? "" : paused ? `<span class="led__badge is-late">Tạm dừng · 1:30</span>` : s === "b-drag" ? `<span class="led__badge">LED chưa đổi khi đang kéo</span>` : "";
+    const flash = s === "b-keys" ? `<span class="flash">+30 s → 1:53</span>` : "";
+    $("#out").innerHTML = `<div class="blk__h"><i class="lamp is-on"></i>Đầu ra chính<small>Bộ xử lý LED · HDMI 1920×1080</small></div>` +
+      `<div class="led">${ledArt}<div class="led__txt">Dù qua trũng bóng tối tăm<br>Tôi chẳng sợ điều chi</div>${badge}${flash}</div>` +
+      (optB ? transport(s) : `<div style="height:42px"></div>`);
+    document.querySelectorAll(".pop").forEach((n) => n.remove());
+    if (optC) {
+      $("#band").insertAdjacentHTML("beforeend", `<div class="pop" style="left:auto;right:300px;top:150px"><div class="pop__h">${ic("film")}Tua clip · ${CLIP}<small>1:23 / 4:10</small></div><div class="strip">` +
+        Array.from({ length: 8 }, (_, i) => `<div class="led"><span class="art${i % 3 === 1 ? " art--b" : i % 3 === 2 ? " art--c" : ""}"></span></div>`).join("") +
+        `</div>${transport("b").replace('class="tp pos"', 'class="tp pos" style="margin-top:4px"')}</div>`);
+    }
+    const NOTES = {
+      b: ["Phương án B: dải tua dưới khung Đầu ra chính", "Dải luôn nằm ngay dưới hình LED, rộng gần gấp đôi dòng lớp. Viền cam bên trái dòng Clip và nhãn <b>J K L</b> cho biết phím đang điều khiển lớp nào."],
+      "b-hover": ["Rê chuột lên thanh", "Thanh dày lên, ô nhỏ hiện <b>hình thật của điểm sẽ tới</b> và khoảng cách (+1:08). Hình lấy ở nền, quá 0,3 giây thì chỉ hiện giờ, không làm chậm app."],
+      "b-drag": ["Đang kéo: LED chưa đổi", "Kim trắng vẫn là vị trí thật; kim mờ là điểm sẽ tới. <b>Thả chuột mới tua, LED nhảy một lần</b>, hội chúng không thấy hình chạy giật. Bấm <span class=\"kbd\">Esc</span> khi đang kéo để huỷ."],
+      "b-keys": ["Phím tắt, gộp lần bấm", "Bấm <span class=\"kbd\">L</span> ba lần nhanh: Hệ thống cộng dồn thành +30 s và tua <b>một lần</b>. Tiếng giảm nhanh rồi lên lại, hình giữ khung cũ tới khi có khung mới (không nháy đen)."],
+      "b-paused": ["Dừng để chuẩn bị điểm bắt đầu", "Đang tạm dừng mà tua thì vẫn dừng, LED hiện khung ở điểm mới. Dùng khi chờ Mục sư ra hiệu: dừng, tua tới 1:30, bấm <span class=\"kbd\">K</span> là chạy."],
+      "b-pick": ["Hai lớp có video hay nhạc", "Bấm tên lớp ở đầu dải để chọn lớp cần tua. Mặc định: Clip, rồi Nền, rồi Lớp phủ. Bấm chữ thời gian trên dòng lớp cũng chọn lớp đó."],
+      "b-warn": ["Tua không được", "Tệp ở ổ chậm hoặc hỏng: quá 2 giây thì bỏ, clip chạy tiếp chỗ cũ, cảnh báo nhẹ ở đây. App và LED không đứng."],
+      "b-empty": ["Không có clip", "Dải giữ chỗ để giao diện không nhảy khi clip lên hay xuống."],
+      a: ["Phương án A: tua ngay trên dòng lớp", "Rê chuột lên dòng Clip: dòng cao lên, vạch tiến độ thành thanh tua 8 px, hiện −10 / +10. Không tốn chỗ, nhưng dòng chỉ ~270 px (clip 5 phút: 1 px ≈ 1 giây) và dòng bị nhảy chiều cao khi rê."],
+      c: ["Phương án C: ô tua bật lên", "Bấm chữ \"còn 2:47\" trên dòng lớp: ô nổi có dải 8 hình để tìm cảnh và thanh tua lớn. Chính xác nhất, nhưng thêm một lần bấm và che các khối khác."],
+    };
+    const [t, d] = NOTES[s] || NOTES.b;
+    $("#notes").innerHTML = `<div><h3><span class="tag">${optA ? "A" : optC ? "C" : "B"}</span>${t}</h3><p>${d}</p></div>` +
+      `<div><h3>Chung cho mọi phương án</h3><ul><li><span class="kbd">J</span> lùi 10 s, <span class="kbd">L</span> tới 10 s, <span class="kbd">K</span> dừng / chạy; thêm <span class="kbd">⇧</span> là 30 s. Không đụng phím sang trang.</li><li>Đang gõ chữ thì phím không tua.</li><li>Clip đã hết: tua vào thì dừng ở điểm tua, bấm K mới chạy.</li><li>Clip lặp: tua quá cuối thì quấn về đầu.</li></ul></div>` +
+      `<div><h3>Đề xuất thêm (chưa trong mẫu)</h3><ul><li>Màn hình nhắc hiện "Clip còn 2:13" để người đứng bục biết lúc clip hết.</li><li>Điểm đánh dấu trong clip đặt sẵn khi soạn chương trình, bấm là nhảy tới.</li></ul></div>`;
+    TC.fill(document);
+  }
+  new MutationObserver(render).observe(root, { attributes: true, attributeFilter: ["data-state"] });
+  render();
+})();
+</script>
+</body>
+</html>

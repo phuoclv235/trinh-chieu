@@ -32,8 +32,8 @@ extension AppEnvironment {
         }
         return [
             command(.clearAll, "Clear all", "clear all", "F1"),
-            command(.clearText, "Clear text", "clear text", "F2"),
-            command(.clearBackground, "Clear background", "clear background", "F3"),
+            command(.clearText, "Clear text", "clear text", "F3"),
+            command(.clearBackground, "Clear background", "clear background", "F2"),
             command(.toggleRehearsal, "Turn Rehearsal on or off", "rehearsal", "⌘R"),
             command(.toggleFreeze, "Turn Freeze on or off", "freeze", "⇧⌘F"),
             command(.liveMode, "Live mode", "live mode", "⌘1"),
@@ -42,7 +42,7 @@ extension AppEnvironment {
             command(.importFiles, "Import files", "import files", "⌘I"),
             command(.openSettings, "Open Settings", "open settings", "⌘,"),
             command(.identifyScreens, "Show numbers on screens", "identify screens", nil),
-            command(.toggleZoomSource, "Turn Zoom source on or off", "zoom source", "F5"),
+            command(.toggleZoomSource, "Turn Zoom source on or off", "zoom source", "F4"),
             PaletteCommand(
                 id: .setCountdown, title: "Đặt đếm ngược màn hình nhắc", keywords: ["countdown timer", "dong ho"],
                 shortcut: nil),
@@ -93,6 +93,12 @@ extension AppEnvironment {
             PaletteCommand(
                 id: .manageMacros, title: "Quản lý Thao tác nhanh…",
                 keywords: ["macros", "thao tac nhanh", "quan ly thao tac"], shortcut: "⌥⌘M"),
+            PaletteCommand(
+                id: .attachMainOutput, title: "Gắn màn LED", keywords: ["live on", "attach led", "bat live"],
+                shortcut: "⌘B"),
+            PaletteCommand(
+                id: .detachMainOutput, title: "Gỡ màn LED", keywords: ["live off", "detach led", "tat live"],
+                shortcut: "⌘B"),
         ]
     }
 
@@ -290,6 +296,8 @@ extension AppEnvironment {
         // Mỗi cảnh một dòng, đích `.look(id:)`; không có dòng nào mang đích `.command(.setLook)`.
         case .setLook, .newPlanFromTemplate, .runQuickItem, .runMacro: break
         case .toggleZoomSource: Task { await toggleZoomSource() }
+        case .attachMainOutput: setMainOutputLive(true)
+        case .detachMainOutput: setMainOutputLive(false)
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.
         case .setCountdown: Task { @MainActor [weak self] in self?.askCountdown() }
         case .toggleCountdown: toggleCountdown()

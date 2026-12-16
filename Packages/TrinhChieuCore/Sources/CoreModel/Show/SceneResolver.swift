@@ -128,7 +128,7 @@ import Foundation
     /// Cửa sổ phát cùng Cảnh đầu ra, cùng khung vẽ đặt và cùng vùng xem chính với đầu ra chính, không ghim nguồn vào:
     /// dùng lại cảnh đã dựng.
     static func broadcastSharesLook(state: ShowState, provider: any ShowContentProvider) -> Bool {
-        if case .input? = state.layers[.background] {
+        if case .input? = state.layers[.zoom] {
             return false
         }
         guard state.looks[.broadcast] == state.looks[.program] else {
@@ -143,9 +143,10 @@ import Foundation
     /// Cảnh theo Cảnh đầu ra `look` trên đầu ra có vùng xem chính `area` (TB.4): mọi vị trí đi qua
     /// ``OutputLook/placement(of:area:)`` hoặc ``OutputLook/implicitPlacement(for:area:)``.
     ///
-    /// Nguồn vào ghim làm nền (`showsInputs`, TZ.3): một lớp `background` gồm nền của trang (khi khung nguồn không phủ
-    /// kín khung vẽ) rồi mục `.input` ở ``OutputLook/inputPlacement(for:area:)``. Bố cục có vùng nguồn đang ẩn thì
-    /// không vẽ nguồn. Không `showsInputs` (cửa sổ phát): bỏ nguồn, nền theo trang đang chiếu.
+    /// Nguồn vào đang ghim (`showsInputs`, TZ.3): lớp `zoom` riêng (T1.25) gồm mục `.input` ở
+    /// ``OutputLook/inputPlacement(for:area:)``, ngay trên lớp chữ, dưới Clip và lớp phủ; nền trang vẫn vẽ bên dưới trừ
+    /// khi nguồn đục phủ kín khung vẽ. Bố cục có vùng nguồn đang ẩn thì không vẽ nguồn. Không `showsInputs` (cửa sổ
+    /// phát): bỏ nguồn.
     private func outputScene(
         look: OutputLook, area: ViewingArea, state: ShowState, live: LiveContext, theme: Theme,
         provider: any ShowContentProvider, now: Date, showsInputs: Bool
@@ -162,71 +163,45 @@ import Foundation
             return RenderScene(canvasSize: look.canvasSize, layers: layers, transition: theme.transition)
         }
         let canvas = look.canvasSize
-        var background = state.layers[.background]
-        var input: InputRef?
-        if case .input(let ref)? = background {
-            // Vùng của nguồn đang ẩn trong bố cục thì như không ghim: nền theo trang.
-            let hidden = look.region(for: .input(ref.id))?.visible == false
-            input = showsInputs && !hidden ? ref : nil
-            background = state.backgroundUnderInput
-        }
+        let background = state.layers[.background]
         if background == nil {
             backgroundPlayback = nil
         }
-        var inputFrame: PixelRect?
-        var inputContentID: UUID?
-        if let input {
-            inputFrame = look.inputPlacement(for: input.id, area: area).frame
-            inputContentID = Self.contentID(Self.inputContentID(input.id), in: look)
+        // Nguồn vào ở lớp Zoom riêng (T1.25): trên chữ, dưới Clip và lớp phủ. Vùng của nguồn đang ẩn thì không vẽ.
+        var zoom: RenderLayer?
+        var inputCoversCanvas = false
+        if case .input(let input)? = state.layers[.zoom], showsInputs,
+            look.region(for: .input(input.id))?.visible != false
+        {
+            let frame = look.inputPlacement(for: input.id, area: area).frame
+            let fit = look.region(for: .input(input.id))?.fit ?? .fill
+            let contentID = Self.contentID(Self.inputContentID(input.id), in: look)
+            zoom = RenderLayer(kind: .zoom, contentID: contentID, items: [.input(input, frame: frame, fit: fit)])
+            // Nguồn đục phủ kín: không cần vẽ nền trang bên dưới. Luồng Zoom thì luôn giữ nền.
+            inputCoversCanvas = frame == PixelRect(size: canvas) && !input.id.keepsBackgroundUnder
         }
         var layers: [RenderLayer] = []
-        // Chỗ của lớp `background` mang nguồn vào trong `layers`.
-        var inputLayerIndex: Int?
         for region in look.regions where region.visible {
             let frame = look.placement(of: region, area: area).frame
             switch region.component {
             case .background:
-                guard let source = Self.backgroundSource(background, state: state, provider: provider, now: now)
+                guard !inputCoversCanvas,
+                    let source = Self.backgroundSource(background, state: state, provider: provider, now: now)
                 else {
                     continue
                 }
                 let (pageBackground, origin, startedAt) = source
-                if let input, let inputFrame, inputFrame == PixelRect(size: canvas), !input.id.keepsBackgroundUnder {
-                    // Nguồn phủ kín: không cần vẽ nền trang bên dưới. Luồng Zoom thì luôn giữ nền.
-                    continue
-                }
                 let layer = backgroundLayer(
                     pageBackground, origin: origin, frame: frame, fit: region.fit, startedAt: startedAt,
                     muted: state.mediaMuted, provider: provider)
                 guard var layer else {
                     continue
                 }
-                if let inputContentID {
-                    // Nền trang nằm dưới nguồn, cùng một lớp nền.
-                    if let index = inputLayerIndex {
-                        layers[index].items.insert(contentsOf: layer.items, at: 0)
-                        continue
-                    }
-                    layer.contentID = inputContentID
-                    inputLayerIndex = layers.count
-                } else {
-                    layer.contentID = Self.contentID(origin, in: look)
-                }
+                layer.contentID = Self.contentID(origin, in: look)
                 layers.append(layer)
-            case .input(let id):
-                // Nguồn đặt ở nhiều vùng (TB.3): bản này chỉ vẽ vùng đầu tiên; vùng sau vẽ từ TB.3 PR 2.
-                guard let input, let inputFrame, let inputContentID, input.id == id,
-                    look.region(for: region.component)?.id == region.id
-                else {
-                    continue
-                }
-                let item = RenderItem.input(input, frame: inputFrame, fit: region.fit)
-                if let index = inputLayerIndex {
-                    layers[index].items.append(item)
-                } else {
-                    inputLayerIndex = layers.count
-                    layers.append(RenderLayer(kind: .background, contentID: inputContentID, items: [item]))
-                }
+            case .input:
+                // Lớp Zoom chèn sau vòng này, đúng tầng (``insertZoom(_:into:)``).
+                continue
             case .slide:
                 guard case .slide(let slideID)? = state.layers[.slide], let position = state.live,
                     let entry = live.entry, entry.slide.id == slideID
@@ -247,15 +222,7 @@ import Foundation
                 continue
             }
         }
-        if let input, let inputFrame, let inputContentID, look.region(for: .input(input.id)) == nil {
-            // Bố cục không có vùng cho nguồn này: nguồn phủ kín khung, dưới mọi lớp khác.
-            let item = RenderItem.input(input, frame: inputFrame, fit: .fill)
-            if let index = inputLayerIndex {
-                layers[index].items.append(item)
-            } else {
-                layers.insert(RenderLayer(kind: .background, contentID: inputContentID, items: [item]), at: 0)
-            }
-        }
+        Self.insertZoom(zoom, into: &layers)
         Self.insertClip(
             clipLayer(state: state, look: look, area: area, provider: provider), into: &layers, overlayKey: nil)
         if let overlay = overlayLayer(state: state, look: look, area: area, provider: provider) {
@@ -341,19 +308,52 @@ import Foundation
         return RenderLayer(kind: .clip, contentID: Self.contentID(origin, in: look), items: items)
     }
 
-    /// Chèn lớp Clip ngay trên lớp chữ; không có lớp chữ thì ngay dưới lớp phủ đặt theo vùng (`overlayKey`), không có
-    /// nữa thì trên cùng (lớp phủ phủ kín khung thêm sau, vẫn nằm trên).
+    /// Chèn lớp Clip ngay trên lớp chữ và lớp Zoom; không có hai lớp này thì ngay dưới lớp phủ đặt theo vùng
+    /// (`overlayKey`), không có nữa thì trên cùng (lớp phủ phủ kín khung thêm sau, vẫn nằm trên).
     nonisolated static func insertClip(_ clip: RenderLayer?, into layers: inout [RenderLayer], overlayKey: UUID?) {
         guard let clip else {
             return
         }
-        if let slide = layers.lastIndex(where: { $0.kind == .slide }) {
+        if let slide = layers.lastIndex(where: { $0.kind == .slide || $0.kind == .zoom }) {
             layers.insert(clip, at: slide + 1)
         } else if let overlayKey, let overlay = layers.firstIndex(where: { $0.key == overlayKey }) {
             layers.insert(clip, at: overlay)
         } else {
             layers.append(clip)
         }
+    }
+
+    /// Chèn lớp Zoom (T1.25) ngay trên lớp chữ cuối cùng; không có lớp chữ thì ngay trên lớp nền cuối cùng, không có
+    /// nữa thì dưới cùng. Gọi trước ``insertClip(_:into:overlayKey:)`` và trước khi thêm lớp phủ phủ kín khung.
+    nonisolated static func insertZoom(_ zoom: RenderLayer?, into layers: inout [RenderLayer]) {
+        guard let zoom else {
+            return
+        }
+        if let anchor = layers.lastIndex(where: { $0.kind == .slide })
+            ?? layers.lastIndex(where: { $0.kind == .background })
+        {
+            layers.insert(zoom, at: anchor + 1)
+        } else {
+            layers.insert(zoom, at: 0)
+        }
+    }
+
+    /// Đưa các lớp Zoom nằm dưới lớp chữ cuối cùng lên ngay trên lớp chữ đó, giữ thứ tự giữa chúng (T1.25, Phuoc
+    /// 2026-12-15: "cho Zoom lên trên lớp Trang chiếu"). Bố cục vẽ vùng nguồn dưới vùng chữ vẫn ra Zoom trên chữ.
+    nonisolated static func liftZoom(_ layers: inout [RenderLayer]) {
+        guard let lastSlide = layers.lastIndex(where: { $0.kind == .slide }) else {
+            return
+        }
+        let lifted = layers[..<lastSlide].filter { $0.kind == .zoom }
+        guard !lifted.isEmpty else {
+            return
+        }
+        var rest = layers.enumerated().filter { !($0.offset < lastSlide && $0.element.kind == .zoom) }.map(\.element)
+        guard let anchor = rest.lastIndex(where: { $0.kind == .slide }) else {
+            return
+        }
+        rest.insert(contentsOf: lifted, at: anchor + 1)
+        layers = rest
     }
 
     /// Cảnh đầu ra đang áp cho `target`. Bố cục dựng sẵn dùng khung vẽ đặt cho đầu ra, không đặt thì khung vẽ của

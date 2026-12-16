@@ -114,8 +114,8 @@ struct MediaPlaylistPanelTests {
     func labelsAndWidth() {
         #expect(MediaPlaylistRules.layerLabel(.overlay) == "Lớp phủ")
         #expect(MediaPlaylistRules.layerLabel(nil) == nil)
-        #expect(MediaPlaylistRules.columnWidth(panelWidth: 800, folded: false) == 176)
-        #expect(MediaPlaylistRules.columnWidth(panelWidth: 420, folded: false) == 132)
+        #expect(MediaPlaylistRules.columnWidth(panelWidth: 800, folded: false) == 150)
+        #expect(MediaPlaylistRules.columnWidth(panelWidth: 420, folded: false) == 124)
         #expect(MediaPlaylistRules.columnWidth(panelWidth: 800, folded: true) == 30)
     }
 

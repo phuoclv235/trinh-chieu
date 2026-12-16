@@ -10,15 +10,18 @@ enum LiveKey: Equatable, Sendable {
     case previous
     /// `Home`: trang đầu của nguồn đang xem.
     case first
+    // Phím lớp đi từ lớp dưới lên, đúng thứ tự hàng của ô Lớp (T1.25, Phuoc 2026-12-15): F1 Xoá tất cả, F2 Nền,
+    // F3 Trang chiếu, F4 Zoom, F5 Clip, F6 Lớp phủ, F7 Âm thanh.
+
     /// `F1`.
     case clearAll
-    /// `F2`.
-    case clearText
     /// `F3`.
+    case clearText
+    /// `F2`.
     case clearBackground
-    /// `F4`.
+    /// `F7`.
     case clearAudio
-    /// `⇧F4`: cắt nhạc ngay, không mờ.
+    /// `⇧F7`: cắt nhạc ngay, không mờ.
     case cutAudio
     /// `⌥Space`: tạm dừng hoặc phát tiếp lớp Âm thanh.
     case toggleAudioPause
@@ -28,16 +31,16 @@ enum LiveKey: Equatable, Sendable {
     case redo
     /// `⌫`, `⌦`: bỏ mục đang chọn khỏi chương trình buổi nhóm.
     case delete
-    /// `F5`: bật, tắt Nguồn Zoom làm nền (TZ.3).
+    /// `F4`: bật, tắt lớp Zoom (TZ.3, T1.25).
     case toggleZoomSource
     /// `F6`: xoá lớp phủ (T1.17).
     case clearOverlay
-    /// `F7`: xoá lớp Clip.
+    /// `F5`: xoá lớp Clip.
     case clearClip
-    /// `⇧F3`: nền trở về theo trang (bỏ ghim).
+    /// `⇧F2`: nền trở về theo trang (bỏ ghim).
     case unpinBackground
-    /// `⇧F2`, `⇧F6`, `⇧F7`: xoá lớp cắt ngay, không mờ dần (TD.3). `⇧F3` đã là bỏ ghim nền nên nền cắt ngay bằng
-    /// `⇧` bấm nút xoá ở dải lớp.
+    /// `⇧F3`, `⇧F4`, `⇧F5`, `⇧F6`: xoá lớp cắt ngay, không mờ dần (TD.3). `⇧F2` đã là bỏ ghim nền nên nền cắt ngay
+    /// bằng `⇧` bấm nút xoá ở ô Lớp.
     case cutLayer(LayerKind)
     /// `⌃1` đến `⌃9`: ô của Bảng bấm nhanh, 0 là `⌃1`.
     case quickSlot(Int)
@@ -45,6 +48,8 @@ enum LiveKey: Equatable, Sendable {
     case toggleMediaPanel
     /// `⌃⌥1` đến `⌃⌥9`: đổi sang cảnh thứ mấy của dải nút Cảnh, 0 là `⌃⌥1`.
     case look(Int)
+    /// `/`: đưa con trỏ vào ô tìm của Thư viện (T1.25 mục 5 điểm 4).
+    case focusLibrarySearch
     /// `⌥S`: hiện, ẩn Bảng Sân khấu Zoom ở vùng giữa (TZ.12).
     case toggleStageBoard
     /// `1` đến `4` khi Bảng Sân khấu đang mở: Lưới, Tiêu điểm, Cạnh nhau, Chia sẻ kèm người nói; 0 là `1`.
@@ -63,7 +68,7 @@ enum LiveKey: Equatable, Sendable {
         return clearsLayer
     }
 
-    /// Phím xoá lớp (`F1` đến `F4`, `F6`, `F7`, kèm `⇧`): chạy ở mọi cửa sổ của Hệ thống, kể cả Cửa sổ Soạn thảo và
+    /// Phím xoá lớp (`F1` đến `F3`, `F5` đến `F7`, kèm `⇧`): chạy ở mọi cửa sổ của Hệ thống, kể cả Cửa sổ Soạn thảo và
     /// Cảnh đầu ra, kể cả khi đang gõ (T1.14 mục Phím; không ô chữ nào dùng các phím này). Phím sang trang thì chỉ
     /// chạy ở cửa sổ chính.
     var clearsLayer: Bool {
@@ -101,6 +106,7 @@ enum LiveKeyMap {
     static let z: UInt16 = 6
     static let backspace: UInt16 = 51
     static let forwardDelete: UInt16 = 117
+    static let slash: UInt16 = 44
 
     /// Phím ứng với một lần bấm. Bỏ qua cờ `fn` và bàn phím số: `F2` gõ thẳng hay giữ `fn` đều là `F2`
     /// (máy đặt phím F làm phím đặc biệt thì phải giữ `fn`).
@@ -131,17 +137,14 @@ enum LiveKeyMap {
                 if let index = digits.firstIndex(of: keyCode) { return .stagePreset(index) }
             }
         }
-        if relevant == .shift, keyCode == f3 {
-            return .unpinBackground
-        }
-        if relevant == .shift, keyCode == f4 {
-            return .cutAudio
-        }
         if relevant == .shift {
             switch keyCode {
-            case f2: return .cutLayer(.slide)
+            case f2: return .unpinBackground
+            case f3: return .cutLayer(.slide)
+            case f4: return .cutLayer(.zoom)
+            case f5: return .cutLayer(.clip)
             case f6: return .cutLayer(.overlay)
-            case f7: return .cutLayer(.clip)
+            case f7: return .cutAudio
             default: break
             }
         }
@@ -154,13 +157,14 @@ enum LiveKeyMap {
         case leftArrow, upArrow, pageUp: return .previous
         case home: return .first
         case f1: return .clearAll
-        case f2: return .clearText
-        case f3: return .clearBackground
-        case f4: return .clearAudio
-        case f5: return .toggleZoomSource
+        case f2: return .clearBackground
+        case f3: return .clearText
+        case f4: return .toggleZoomSource
+        case f5: return .clearClip
         case f6: return .clearOverlay
-        case f7: return .clearClip
+        case f7: return .clearAudio
         case backspace, forwardDelete: return .delete
+        case slash: return .focusLibrarySearch
         default:
             if let index = digits.prefix(4).firstIndex(of: keyCode) { return .stageLayout(index) }
             return nil
