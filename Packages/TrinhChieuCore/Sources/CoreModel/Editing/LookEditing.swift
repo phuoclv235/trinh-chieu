@@ -138,7 +138,7 @@ public enum LookEditing {
 
         if let captions, captions.visible, let slide, slide.visible {
             let overlap = area(captions.frame.intersection(slide.frame))
-            if overlap > 0, area(captions.frame) > 0 {
+            if overlap > tolerance * tolerance, area(captions.frame) > 0 {
                 issues.append(
                     LookIssue(
                         kind: .captionsOverSlide, severity: .warning, regionIDs: [captions.id, slide.id],
@@ -465,6 +465,31 @@ extension OutputLook {
         frame.width = frame.width.rounded()
         frame.height = frame.height.rounded()
         setPixelFrame(frame, of: regionID, area: area)
+    }
+
+    /// Sửa nhanh cảnh báo "phụ đề đè chữ": đặt phụ đề ngay dưới mép dưới trang chiếu, giữ cao phụ đề. Không đủ chỗ
+    /// trong vùng an toàn thì thu chiều cao trang chiếu (nếu trang chiếu không khoá) để phụ đề nằm sát mép dưới vùng
+    /// an toàn. Phụ đề khoá, thiếu vùng, hoặc bố cục dựng sẵn thì không đổi.
+    public mutating func moveCaptionsBelowSlide(area: ViewingArea = .full) {
+        guard let slide = region(for: .slide), let captions = region(for: .captions),
+            let captionIndex = editableIndex(captions.id), !regions[captionIndex].locked,
+            var slideFrame = pixelFrame(of: slide.id, area: area),
+            var captionFrame = pixelFrame(of: captions.id, area: area)
+        else { return }
+        let height = editingCanvas(area: area).height
+        let bottom = (height * (1 - LookEditing.safeInset)).rounded(.down)
+        let captionHeight = captionFrame.height.rounded()
+        var slideBottom = (slideFrame.y + slideFrame.height).rounded()
+        if slideBottom + captionHeight > bottom, !slide.locked {
+            let minimum = (LookEditing.minimumFraction * height).rounded(.up)
+            slideFrame.height = max(minimum, bottom - captionHeight - slideFrame.y.rounded())
+            setPixelFrame(slideFrame, of: slide.id, area: area)
+            if let updated = pixelFrame(of: slide.id, area: area) {
+                slideBottom = (updated.y + updated.height).rounded()
+            }
+        }
+        captionFrame.y = min(slideBottom, height - captionHeight)
+        setPixelFrame(captionFrame, of: captions.id, area: area)
     }
 
     // MARK: - Nội bộ
