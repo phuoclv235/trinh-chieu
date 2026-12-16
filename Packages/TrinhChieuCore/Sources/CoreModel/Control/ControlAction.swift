@@ -67,6 +67,8 @@ public enum ControlAction: Sendable, Hashable, Codable {
     case stagePage(Int)
     /// Lệnh chỉ có ở Bảng lệnh, theo mã lệnh (mở Cài đặt, Kiểm tra...).
     case palette(String)
+    /// Bắt đầu hoặc dừng ghi hình (TG.1). Mặc định không gán phím; dừng luôn hỏi lại một lần.
+    case toggleRecording
 
     /// Thông báo màn hình nhắc dài nhất remote được gửi.
     public static let maximumMessageLength = 200
@@ -91,7 +93,9 @@ public enum ControlAction: Sendable, Hashable, Codable {
     public var isRemoteSafe: Bool {
         switch self {
         case .next, .previous, .firstSlide, .goToSlide, .goToPlanItem, .clearAll, .quickSlot, .runMacro, .look,
-            .toggleAudioPause, .toggleLayerMediaPause, .toggleTimer, .toggleAutoAdvancePause, .toggleFreeze:
+            .toggleAudioPause, .toggleLayerMediaPause, .toggleTimer, .toggleAutoAdvancePause, .toggleFreeze,
+            .toggleRecording:
+            // Ghi hình: chỉ thiết bị quyền đầy đủ (không thuộc ``isAdvance``).
             return true
         case .clearLayer(let layer):
             return Self.clearableLayers.contains(layer)
@@ -156,6 +160,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case stagePreset
         case stagePage
         case palette
+        case toggleRecording
     }
 
     private var kind: Kind {
@@ -192,6 +197,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .stagePreset: return .stagePreset
         case .stagePage: return .stagePage
         case .palette: return .palette
+        case .toggleRecording: return .toggleRecording
         }
     }
 
@@ -237,6 +243,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .stagePreset: self = .stagePreset(try container.decode(Int.self, forKey: .index))
         case .stagePage: self = .stagePage(try container.decode(Int.self, forKey: .index))
         case .palette: self = .palette(try container.decode(String.self, forKey: .command))
+        case .toggleRecording: self = .toggleRecording
         }
     }
 

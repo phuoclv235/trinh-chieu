@@ -73,6 +73,10 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case screenCaptureDenied
         /// Camera đang ghim hoặc nằm trong bố cục đang chọn mà chưa cắm, chưa bật hay chưa nhận ra (TV.1).
         case cameraMissing
+        /// Thư mục ghi hình không có mặt hoặc không ghi được (TG.1).
+        case recordingFolderUnavailable
+        /// Chỗ trống của thư mục ghi hình không đủ 3 giờ ghi (TG.1); `subject` là số phút còn ghi được.
+        case recordingSpaceLow
         /// Đĩa của thư viện còn dưới 2 GB.
         case lowDiskSpace
         /// Máy đang nóng (`thermalState` từ `serious`).

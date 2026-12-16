@@ -62,6 +62,8 @@
 | Webcam, máy quay (FX30 qua USB hoặc card thu) cắm vào máy này, đưa lên như một Nguồn vào | Camera | `InputSource` với `kind` `.camera`, `CameraIdentity` | Webcam, máy quay (trên giao diện) |
 | Vùng trang chiếu chỉ lấy chữ của trang, dàn lại cho vừa vùng (dải chữ dưới hình camera gửi lên Zoom) | Chữ dàn theo vùng | `SlideTextLayout.band`, `LookRegion.textLayout` | Lower third (trên giao diện) |
 | Camera được đánh dấu để bố cục trỏ vào mà không cần biết camera nào | Camera chính | `InputSourceID.mainCamera` (`camera-main`), `InputSourceList.mainCameraID` | Main camera |
+| Ghi hình gửi Zoom (hoặc Màn LED) kèm tiếng ra tệp trên máy này | Ghi hình | `RecordingSettings`, `RecordingMachine`, `RecordingSession`, `toggleRecording` | Record, thu hình |
+| Một tệp của bản ghi; bản ghi sang phần mới khi đổi ổ dự phòng | Phần (của bản ghi) | `RecordingSession.part`, `RecordingFileNamer` | Segment |
 | Cửa sổ, ứng dụng hay màn hình của máy này đưa lên màn như một Nguồn vào | Nguồn bắt hình | `InputSource` với `kind` `.window`, `.application`, `.display`; `InputSourceList` | Screen capture source, window capture |
 | Lớp không hình phát một bản nhạc, độc lập với các lớp hình | Lớp Âm thanh | `AudioLayerState`, `playAudio`, `stopAudio` | Audio layer, Audio bin |
 | Bản nhạc gắn với một mục chương trình (nhạc đệm, bài thu sẵn), có thể tự phát khi lên màn | Nhạc của mục | `PlanItemAudio` | Slide audio, Item soundtrack |

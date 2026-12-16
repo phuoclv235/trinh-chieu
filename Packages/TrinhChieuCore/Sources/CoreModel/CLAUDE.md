@@ -86,6 +86,12 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Primitives/MediaKind+FileExtension.swift` | `MediaKind` (mở rộng) |
 | `Primitives/RGBA.swift` | `RGBA`: Màu 8 bit mỗi kênh. |
 | `Primitives/UnitRect.swift` | `UnitRect`: Hình chữ nhật theo tỉ lệ của một khung (0...1 mỗi chiều), gốc ở góc trên trái. |
+| `Recording/RecordingChapterLog.swift` | `RecordingChapterLog`: Mốc chương của bản ghi (TG.1): mỗi lần mục chương trình đang lên đổi thì thêm một mốc. |
+| `Recording/RecordingFileNamer.swift` | `RecordingFileNamer`: Tên tệp của bản ghi (TG.1): `yyyy-MM-dd HH.mm <tên chương trình>.mov`, phần sau khi đổi ổ thêm ` (phần 2)`, trùng tên thì thêm ` 2`, ` 3`. |
+| `Recording/RecordingMachine.swift` | `RecordingMachine`: Máy trạng thái của bản ghi (TG.1). |
+| `Recording/RecordingSession.swift` | `RecordingSession`, `RecordingRecovery`, `RecordingStats`: Sổ ghi dở (TG.1): ghi ra `recording-session.json` khi bắt đầu và sau mỗi lần mở phần mới, xoá khi dừng sạch. |
+| `Recording/RecordingSettings.swift` | `RecordingSettings`: Cài đặt ghi hình (TG.1), lưu trong cài đặt ứng dụng của máy. |
+| `Recording/RecordingSpaceGuard.swift` | `RecordingSpaceGuard`: Canh chỗ trống của thư mục ghi (TG.1). |
 | `Render/BroadcastPacing.swift` | `BroadcastPacing`: Nhịp vẽ riêng của Cửa sổ phát (TR.7, biện pháp B2) |
 | `Render/LookThumbnail.swift` | `LookThumbnail`: Hình thu nhỏ của một Cảnh đầu ra cho ô Cảnh ở dải màn hình (T1.20 PR 4): danh sách hình chữ nhật chuẩn hoá, vẽ theo thứ tự, không giải mã media nào. |
 | `Render/RenderItemTransform.swift` | `RegionTransform`, `PixelRect` (mở rộng), `ResolvedTextStyle` (mở rộng), `TextBlock` (mở rộng), `RenderItem` (mở rộng): Hệ số co và độ dời đưa nội dung soạn trên khung `content` vào vùng `region` (điểm ảnh), căn giữa. |

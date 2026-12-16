@@ -31,6 +31,7 @@ enum PreflightText {
         case .interpretationMicrophoneMissing: return "mic.slash"
         case .screenCaptureDenied: return "rectangle.dashed.badge.record"
         case .cameraMissing: return "video.slash"
+        case .recordingFolderUnavailable, .recordingSpaceLow: return "record.circle"
         case .lowDiskSpace: return "internaldrive"
         case .thermalPressure: return "thermometer.high"
         case .onBattery: return "battery.25"
@@ -111,6 +112,14 @@ enum PreflightText {
         case .cameraMissing:
             let title = count == 1 ? "Camera “\(first)” chưa cắm" : "\(count) camera chưa cắm"
             return (title, "Chưa cắm hoặc chưa bật chế độ phát qua USB")
+        case .recordingFolderUnavailable:
+            return (
+                "Thư mục ghi hình không ghi được",
+                "Ổ chưa cắm hoặc thư mục đã dời; bản ghi sẽ vào thư mục mặc định"
+            )
+        case .recordingSpaceLow:
+            let minutes = Int(first) ?? 0
+            return ("Thư mục ghi hình chỉ còn đủ \(minutes / 60) giờ \(minutes % 60) phút", "Nên còn đủ 3 giờ ghi")
         case .lowDiskSpace:
             let bytes = Int64(first) ?? 0
             let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)

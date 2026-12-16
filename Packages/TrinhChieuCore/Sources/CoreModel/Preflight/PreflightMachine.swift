@@ -32,6 +32,8 @@ public struct PreflightMachineFacts: Sendable, Equatable {
     /// Chương trình hoặc Cài đặt dùng Nguồn Zoom hay nguồn bắt hình.
     public var needsScreenCapture = false
     public var hasScreenCapturePermission = true
+    /// Thư mục ghi hình (TG.1), chỉ khi bạn đã từng ghi hoặc đã chọn thư mục ghi; `nil` thì bỏ qua phép kiểm.
+    public var recording: RecordingFolderFacts?
     /// Tên các camera cần dùng mà không tìm ra thiết bị (``CameraMatcher/missing(needed:in:among:)``).
     public var missingCameras: [String] = []
     /// Dung lượng trống của ổ thư viện (byte); `nil` khi không đọc được.
@@ -43,6 +45,24 @@ public struct PreflightMachineFacts: Sendable, Equatable {
     public var installedFonts: Set<String>?
 
     public init() {}
+
+    /// Thư mục ghi hình lúc bấm Kiểm tra.
+    public struct RecordingFolderFacts: Sendable, Equatable {
+        /// Đường dẫn hiện cho người dùng.
+        public var path: String
+        /// Thư mục có mặt và ghi được.
+        public var isWritable: Bool
+        /// Chỗ trống (byte); `nil` khi không đọc được.
+        public var freeBytes: Int64?
+        public var settings: RecordingSettings
+
+        public init(path: String, isWritable: Bool, freeBytes: Int64?, settings: RecordingSettings) {
+            self.path = path
+            self.isWritable = isWritable
+            self.freeBytes = freeBytes
+            self.settings = settings
+        }
+    }
 
     /// Ngưỡng báo đĩa đầy: 2 GB.
     public static let lowDiskThreshold: Int64 = 2_000_000_000
@@ -131,6 +151,17 @@ public struct MachineFactsCheck: PreflightCheck {
         }
         if facts.needsScreenCapture, !facts.hasScreenCapturePermission {
             found.append(PreflightFinding(kind: .screenCaptureDenied, severity: .blocking, subject: "screen-capture"))
+        }
+        if let recording = facts.recording {
+            if !recording.isWritable {
+                found.append(
+                    PreflightFinding(kind: .recordingFolderUnavailable, severity: .shouldFix, subject: recording.path))
+            } else if let free = recording.freeBytes,
+                !RecordingSpaceGuard.coversPreflight(freeBytes: free, settings: recording.settings)
+            {
+                let minutes = RecordingSpaceGuard.minutesLeft(freeBytes: free, settings: recording.settings)
+                found.append(PreflightFinding(kind: .recordingSpaceLow, severity: .shouldFix, subject: String(minutes)))
+            }
         }
         for camera in facts.missingCameras {
             found.append(PreflightFinding(kind: .cameraMissing, severity: .shouldFix, subject: camera))
