@@ -200,6 +200,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-16 | "làm hết các PR còn lại song song được không" (06:41 giờ VN, về T1.25) | Chạy song song các PR còn lại của T1.25: PR 5 Tìm mọi thứ làm phần lõi trên Linux ngay (thread "Thêm tìm mọi thứ bằng ⌘F"), phần giao diện Mac chờ PR 4 merge vì cùng sửa `MediaPanel.swift`, `CompactLibrary.swift` |
 | 2026-12-16 | Bấm thẻ "Để sau, chuyển sang remote web" (10:26 giờ VN, câu "Làm nhiều cửa sổ Soạn thảo (tối đa 3) ngay, hay để sau và chuyển sang remote web?") | T1.14 PR 3, PR 5 (nhiều Cửa sổ Soạn thảo) và TB.2 PR 7 (nền "Hình đang chiếu") xuống nhóm việc cuối; giữ một Cửa sổ Soạn thảo. Làm tiếp mục 2: remote web và phím tắt gán được (`plans/giai-doan-5/remote-web-va-phim-gan.md`) |
 | 2026-12-16 | Bấm thẻ "Duyệt như mẫu" (11:42 giờ VN, câu "Duyệt mẫu remote web, Cài đặt Từ xa và Phím tắt để code giao diện?") | Mẫu M1 `design/remote-web.html`, `design/settings-remote.html`, `design/settings-shortcuts.html` đã duyệt: X4 (trang remote), K3 (tab Phím tắt), X5 (tab Từ xa) được code theo mẫu |
+| 2026-12-16 | "Đây là model bàn trộn lighting" (ảnh nhãn: Made in China, Model MA2 CommandWing, sê-ri MTMW2510008Y) | Bàn bản sao của Mitek & HBK, không phải MA chính hãng; chưa đổi kết luận "Mac chưa dùng được bàn". Ghi vào `plans/den/README.md` mục 0; chờ Phuoc gửi ảnh Thông tin hệ thống › USB khi cắm bàn vào Mac để quyết có mở bước dò TL.17 không |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
