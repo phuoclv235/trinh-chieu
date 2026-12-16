@@ -27,9 +27,16 @@ import os
     @ObservationIgnored var onBroadcastFrameChange: (@MainActor (CGRect) -> Void)?
     /// Mã đầu ra cố định của cửa sổ phát.
     static let broadcastID = OutputID("window-broadcast")
+    /// Nút LIVE đang tắt (T1.25): bạn chủ ý gỡ màn LED khỏi Đầu ra chính. Khác "rớt màn": không cảnh báo, cắm lại
+    /// không tự gắn.
+    private(set) var isMainHeld = false
+    /// Màn LED đã gán cho Đầu ra chính, đang cắm, trong lúc Live tắt (`nil` khi Live bật hay màn đã rút).
+    private(set) var heldDisplay: DisplayDescriptor?
 
     @ObservationIgnored private weak var engine: RenderEngine?
     @ObservationIgnored private var assignments: @MainActor () -> [OutputAssignment] = { [] }
+    @ObservationIgnored private var mainHold: @MainActor () -> MainOutputHold = { .attached }
+    @ObservationIgnored private var blackout: NSWindow?
     @ObservationIgnored private var current: [OutputID: OutputPlanner.Target] = [:]
     @ObservationIgnored private var screens: [String: NSScreen] = [:]
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
@@ -49,9 +56,11 @@ import os
     /// Bắt đầu gắn đầu ra. `assignments` đọc cài đặt mới nhất mỗi lần tính lại.
     func start(
         engine: RenderEngine, assignments: @escaping @MainActor () -> [OutputAssignment],
-        broadcast: @escaping @MainActor () -> BroadcastWindowSettings = { BroadcastWindowSettings() }
+        broadcast: @escaping @MainActor () -> BroadcastWindowSettings = { BroadcastWindowSettings() },
+        mainHold: @escaping @MainActor () -> MainOutputHold = { .attached }
     ) {
         self.assignments = assignments
+        self.mainHold = mainHold
         broadcastSettings = broadcast
         guard self.engine == nil else {
             refresh()
@@ -97,8 +106,23 @@ import os
         readScreens()
         controlDisplayUUID = mainWindow?.screen.flatMap(Self.uuid(of:))
         guard let engine else { return }
+        // Nút LIVE tắt: bỏ vai Đầu ra chính khỏi bản tính, cửa sổ đầu ra chính đóng; vai khác giữ nguyên.
+        var wanted = assignments()
+        let hold = mainHold()
+        var heldUUID: String?
+        if hold != .attached, let index = wanted.firstIndex(where: { $0.role == .program }) {
+            heldUUID = wanted[index].displayUUID
+            wanted.remove(at: index)
+        }
+        if isMainHeld != (hold != .attached) {
+            isMainHeld = hold != .attached
+        }
+        let held = heldUUID.flatMap { uuid in displays.first { $0.uuid == uuid } }
+        if heldDisplay != held {
+            heldDisplay = held
+        }
         let plan = OutputPlanner.plan(
-            assignments: assignments(), displays: displays, controlDisplayUUID: controlDisplayUUID,
+            assignments: wanted, displays: displays, controlDisplayUUID: controlDisplayUUID,
             attached: Set(current.keys))
         for (id, target) in current where plan.outputs[id] != target {
             engine.detachOutput(id)
@@ -119,6 +143,7 @@ import os
             }
         }
         attachFailures = failures
+        refreshBlackout(uuid: hold == .black ? heldUUID : nil)
         refreshBroadcast(engine: engine)
         if plan.missing != missing {
             missing = plan.missing
@@ -140,12 +165,43 @@ import os
             engine?.detachOutput(id)
         }
         closeBroadcast()
+        refreshBlackout(uuid: nil)
         current.removeAll()
         attached.removeAll()
         for observer in observers {
             NotificationCenter.default.removeObserver(observer)
         }
         observers.removeAll()
+    }
+
+    // MARK: - Màn LED đen khi Live tắt
+
+    /// Giữ một cửa sổ đen không viền phủ kín màn `uuid` (Live tắt, ô "để màn LED đen" bật); `nil` thì đóng. Không phủ
+    /// màn đang chứa cửa sổ chính, và màn đã rút thì thôi.
+    private func refreshBlackout(uuid: String?) {
+        guard let uuid, uuid != controlDisplayUUID, let screen = screens[uuid] else {
+            blackout?.orderOut(nil)
+            blackout = nil
+            return
+        }
+        if let window = blackout {
+            if window.frame != screen.frame { window.setFrame(screen.frame, display: true) }
+            return
+        }
+        let window = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.level = .screenSaver
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        window.isOpaque = true
+        window.backgroundColor = .black
+        window.hasShadow = false
+        window.ignoresMouseEvents = true
+        window.isReleasedWhenClosed = false
+        window.animationBehavior = .none
+        window.title = "TrinhChieu Blackout"
+        window.setFrame(screen.frame, display: false)
+        window.orderFrontRegardless()
+        blackout = window
+        logger.info("Live tắt: giữ đen màn \(screen.localizedName, privacy: .public)")
     }
 
     // MARK: - Cửa sổ phát
@@ -265,4 +321,13 @@ import os
             isBuiltIn: CGDisplayIsBuiltin(id) != 0
         )
     }
+}
+
+/// Nút LIVE (T1.25): Đầu ra chính gắn lên màn LED, hay đang gỡ (để màn đen hoặc trả màn cho macOS).
+enum MainOutputHold: Equatable, Sendable {
+    case attached
+    /// Gỡ, giữ cửa sổ đen trên màn LED.
+    case black
+    /// Gỡ, trả hẳn màn cho macOS.
+    case released
 }

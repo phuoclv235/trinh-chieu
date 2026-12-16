@@ -1,42 +1,28 @@
 import CoreModel
 import SwiftUI
 
-/// Dải Bảng bấm nhanh dưới đầu khung Media (TD.7; T1.23 thành dải gọn chung cho mọi ngăn): chín ô cùng cỡ, `⌃1` đến
-/// `⌃9`, tên ô ở chú giải khi rê chuột. Nút "Mở rộng · N ô" mở thêm tới hai hàng nữa (tối đa 27 ô); từ ô 10 có dải
-/// phân cách "chưa có phím" (mẫu `design/live.html`, Phuoc duyệt 2026-12-02).
+/// Dải Bảng bấm nhanh dưới đầu khung Media (TD.7; T1.23 dải gọn chung cho mọi ngăn; T1.25 "nhỏ vừa đủ thấy"): tên
+/// bảng một dòng ở trên, lưới chín ô một hàng rộng hết khung (tối đa 1080), `⌃1` đến `⌃9`. Hai cỡ đổi ở đầu bảng, nhớ
+/// theo máy: Nhỏ (chỉ hình), Vừa (tên một dòng dưới hình kèm nhãn lớp, mặc định). Nút "Mở rộng · N ô" mở thêm tới hai
+/// hàng nữa (tối đa 27 ô); từ ô 10 có dải phân cách "chưa có phím".
 struct QuickBoardStrip: View {
     @Environment(AppEnvironment.self) private var environment
     @AppStorage("live.quickBoard.expanded") private var isExpanded = false
+    @AppStorage(QuickBoardSize.storageKey) private var sizeRaw = QuickBoardSize.medium.rawValue
+
+    private var size: QuickBoardSize { QuickBoardSize(rawValue: sizeRaw) ?? .medium }
 
     var body: some View {
         let all = environment.quickBoardAllSlots
         let slots = isExpanded ? all : all.filter { $0.index < QuickBoardResolver.rowSize }
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Quick board").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
-                Text("⌃1 to ⌃9").font(Typography.caption).foregroundStyle(Palette.text3)
-                if all.count > QuickBoardResolver.rowSize || isExpanded {
-                    Button {
-                        isExpanded.toggle()
-                    } label: {
-                        Text(verbatim: QuickBoardEdit.expandTitle(expanded: isExpanded, count: all.count))
-                            .font(Typography.caption)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Palette.accent)
-                    .padding(.top, 4)
-                    .help(Text(verbatim: isExpanded ? "Chỉ hiện hàng ⌃1 đến ⌃9" : "Hiện thêm tới 27 ô"))
-                }
-            }
-            .fixedSize()
-            .contextMenu { QuickBoardAddMenu(index: nil) }
+        VStack(alignment: .leading, spacing: 6) {
+            header(all: all)
             if slots.isEmpty {
                 Text("Media in today's service plan appears here. Right-click a media card to pin it.")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 4)
                     .contextMenu { QuickBoardAddMenu(index: nil) }
                     .dropDestination(for: String.self) { values, _ in
                         guard let value = values.first else { return false }
@@ -46,10 +32,62 @@ struct QuickBoardStrip: View {
                 grid(slots)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 14)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
         .background(Palette.bgWindow)
         .overlay(alignment: .bottom) { Hairline() }
+    }
+
+    /// "Bảng bấm nhanh ⌃1 đến ⌃9 · Mở rộng · N ô · N V".
+    private func header(all: [QuickBoardResolver.Slot]) -> some View {
+        HStack(spacing: 8) {
+            Text("Quick board").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
+            Text("⌃1 to ⌃9").font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.text3)
+            Spacer(minLength: 8)
+            if all.count > QuickBoardResolver.rowSize || isExpanded {
+                Button {
+                    isExpanded.toggle()
+                } label: {
+                    Text(verbatim: QuickBoardEdit.expandTitle(expanded: isExpanded, count: all.count))
+                        .font(.system(size: 11))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Palette.accent)
+                .help(Text(verbatim: isExpanded ? "Chỉ hiện hàng ⌃1 đến ⌃9" : "Hiện thêm tới 27 ô"))
+            }
+            sizeSwitch
+        }
+        .lineLimit(1)
+        .frame(height: 22)
+        .contentShape(Rectangle())
+        .contextMenu { QuickBoardAddMenu(index: nil) }
+    }
+
+    /// Nút cỡ ô N · V.
+    private var sizeSwitch: some View {
+        HStack(spacing: 0) {
+            ForEach(QuickBoardSize.allCases, id: \.self) { value in
+                let selected = value == size
+                Button {
+                    sizeRaw = value.rawValue
+                } label: {
+                    Text(verbatim: value.letter)
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(selected ? Palette.text : Palette.text3)
+                        .frame(width: 20, height: 18)
+                        .background(selected ? Palette.bgPressed : .clear)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(Text(verbatim: value.help))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: "Cỡ ô Bảng bấm nhanh"))
     }
 
     private func grid(_ slots: [QuickBoardResolver.Slot]) -> some View {
@@ -64,42 +102,70 @@ struct QuickBoardStrip: View {
                         Rectangle().fill(Palette.line).frame(height: 1)
                     }
                 }
-                HStack(spacing: 6) {
+                HStack(alignment: .top, spacing: 6) {
                     ForEach(0..<QuickBoardResolver.rowSize, id: \.self) { column in
                         let index = row * QuickBoardResolver.rowSize + column
                         if let slot = slots.first(where: { $0.index == index }) {
-                            QuickSlotCard(slot: slot)
+                            QuickSlotCard(slot: slot, size: size)
                         } else {
-                            EmptyQuickSlot(index: index)
+                            EmptyQuickSlot(index: index, size: size)
                         }
                     }
                 }
             }
         }
-        .frame(maxWidth: 760)
+        .frame(maxWidth: 1080, alignment: .leading)
     }
 }
 
-/// Ô trống: thả media vào để ghim, chuột phải để ghim Thao tác nhanh.
+/// Cỡ ô Bảng bấm nhanh (T1.25): hai cỡ, cùng một hàng chín ô.
+enum QuickBoardSize: String, CaseIterable, Sendable {
+    /// Chỉ hình.
+    case small
+    /// Tên một dòng dưới hình, kèm nhãn lớp (mặc định).
+    case medium
+
+    static let storageKey = "live.quickBoard.size"
+
+    var letter: String { self == .small ? "N" : "V" }
+    var help: String { self == .small ? "Cỡ Nhỏ: chỉ hình" : "Cỡ Vừa: có tên dưới hình" }
+    var showsName: Bool { self == .medium }
+}
+
+/// Ô trống: khung gạch đứt mang phím; thả media vào để ghim, chuột phải để ghim Thao tác nhanh.
 private struct EmptyQuickSlot: View {
     let index: Int
+    var size: QuickBoardSize = .medium
     @Environment(AppEnvironment.self) private var environment
     @State private var isTargeted = false
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 4)
-            .strokeBorder(isTargeted ? Palette.accent : Palette.line, lineWidth: 1)
-            .aspectRatio(16 / 9, contentMode: .fit)
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
-            .help(Text(verbatim: "Ô trống: kéo media vào, hoặc chuột phải thẻ media, trang, bài hát để ghim"))
-            .contextMenu { QuickBoardAddMenu(index: index) }
-            .dropDestination(for: String.self) { values, _ in
-                guard let value = values.first else { return false }
-                return environment.dropOnQuickBoard(value, at: index)
-            } isTargeted: {
-                isTargeted = $0
+        VStack(alignment: .leading, spacing: 4) {
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .strokeBorder(
+                    isTargeted ? Palette.accent : Palette.lineStrong,
+                    style: StrokeStyle(lineWidth: 1, dash: isTargeted ? [] : [3, 2])
+                )
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .overlay {
+                    Text(verbatim: index < QuickBoardResolver.rowSize ? "⌃\(index + 1)" : "")
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(Palette.textDisabled)
+                }
+            if size.showsName {
+                Text(verbatim: "Trống").font(.system(size: 11)).foregroundStyle(Palette.text3).lineLimit(1)
             }
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+        .help(Text(verbatim: "Ô trống: kéo media vào, hoặc chuột phải thẻ media, trang, bài hát để ghim"))
+        .contextMenu { QuickBoardAddMenu(index: index) }
+        .dropDestination(for: String.self) { values, _ in
+            guard let value = values.first else { return false }
+            return environment.dropOnQuickBoard(value, at: index)
+        } isTargeted: {
+            isTargeted = $0
+        }
     }
 }
 
@@ -138,6 +204,7 @@ private struct QuickBoardAddMenu: View {
 /// Một ô của Bảng bấm nhanh: bấm là chạy; chuột phải để đổi tên, đổi lớp đích, dời, gỡ; kéo để sắp lại.
 struct QuickSlotCard: View {
     let slot: QuickBoardResolver.Slot
+    var size: QuickBoardSize = .medium
     @Environment(AppEnvironment.self) private var environment
     @State private var isHovered = false
     @State private var isTargeted = false
@@ -146,40 +213,19 @@ struct QuickSlotCard: View {
 
     var body: some View {
         let title = QuickBoardEdit.title(for: slot, environment: environment)
-        ZStack {
-            Palette.bgStage
-            content(title: title)
-        }
-        .aspectRatio(16 / 9, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(
-            RoundedRectangle(cornerRadius: Metrics.radius)
-                .strokeBorder(borderColor, lineWidth: slot.isActive || isTargeted ? 2 : 1)
-        )
-        .overlay(alignment: .topLeading) {
-            if slot.index < QuickBoardResolver.rowSize {
-                badge(Text(verbatim: "⌃\(slot.index + 1)").font(Typography.numberSmall))
-                    .padding(4)
-            }
-        }
-        .overlay(alignment: .topTrailing) {
-            if !slot.isAvailable {
-                badge(Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 8)))
-                    .foregroundStyle(Palette.late)
-                    .padding(4)
-                    .accessibilityLabel(Text(verbatim: "Mất đích"))
-            } else if slot.isPinned {
-                // Ô ghim phân biệt với ô tự lấp chỉ bằng biểu tượng ghim nhỏ (Phuoc duyệt 2026-12-02).
-                badge(Image(systemName: "pin.fill").font(.system(size: 7)))
-                    .padding(4)
-                    .accessibilityLabel(Text(verbatim: "Đã ghim"))
-            }
-        }
-        .overlay(alignment: .bottomTrailing) {
-            if let role = slotRole {
-                badge(LayerGlyph(role: role)).padding(3)
-            } else if let kind = QuickBoardEdit.kindLabel(slot.item.target) {
-                badge(Text(verbatim: kind).font(.system(size: 9, weight: .medium))).padding(3)
+        VStack(alignment: .leading, spacing: 4) {
+            picture(title: title)
+            if size.showsName {
+                HStack(spacing: 5) {
+                    if let kind = layerKind {
+                        LayerTag(kind: kind, size: 12)
+                    }
+                    Text(verbatim: title)
+                        .font(.system(size: 11, weight: slot.isActive ? .semibold : .regular))
+                        .foregroundStyle(slot.isActive ? Palette.accent : Palette.text2)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
             }
         }
         .frame(maxWidth: .infinity)
@@ -217,6 +263,87 @@ struct QuickSlotCard: View {
         .accessibilityAddTraits(slot.isActive ? [.isButton, .isSelected] : .isButton)
     }
 
+    /// Hình 16:9 của ô: phím góc trên trái, dấu ghim hay mất đích góc trên phải, thời lượng góc dưới phải; ô đang lên
+    /// màn viền cam 2 px kèm quầng và vạch tiến độ.
+    private func picture(title: String) -> some View {
+        ZStack {
+            Palette.bgStage
+            content(title: title)
+        }
+        .aspectRatio(16 / 9, contentMode: .fit)
+        .overlay(alignment: .bottom) {
+            if slot.isActive, let playback = activePlayback {
+                QuickProgress(playback: playback)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        .overlay(
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .strokeBorder(borderColor, lineWidth: slot.isActive || isTargeted ? 2 : 1)
+        )
+        .shadow(color: slot.isActive ? Palette.glow : .clear, radius: 7)
+        .overlay(alignment: .topLeading) {
+            if slot.index < QuickBoardResolver.rowSize {
+                badge(
+                    Text(verbatim: "⌃\(slot.index + 1)").font(.system(size: 10, weight: .medium, design: .monospaced))
+                )
+                .padding(4)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if !slot.isAvailable {
+                badge(Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 8)))
+                    .foregroundStyle(Palette.late)
+                    .padding(4)
+                    .accessibilityLabel(Text(verbatim: "Mất đích"))
+            } else if slot.isPinned {
+                // Ô ghim phân biệt với ô tự lấp chỉ bằng biểu tượng ghim nhỏ (Phuoc duyệt 2026-12-02).
+                badge(Image(systemName: "pin.fill").font(.system(size: 7)))
+                    .padding(4)
+                    .accessibilityLabel(Text(verbatim: "Đã ghim"))
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if let duration {
+                badge(Text(verbatim: duration).font(.system(size: 10, design: .monospaced))).padding(4)
+            } else if !size.showsName, let kind = layerKind {
+                badge(LayerTag(kind: kind, size: 11)).padding(4)
+            }
+        }
+    }
+
+    /// Nhãn lớp của ô: media theo lớp đích hay ngăn, trang và bài là Trang chiếu; Thao tác nhanh không có.
+    private var layerKind: LayerTagKind? {
+        switch slot.item.target {
+        case .media(let id, let layer):
+            if layer == .audio || environment.library?.media[id]?.kind == .audio { return .audio }
+            switch slotRole {
+            case .clip?: return .clip
+            case .overlay?: return .overlay
+            case .background?: return .background
+            case nil: return layer == .overlay ? .overlay : .background
+            }
+        case .slide, .document: return .slide
+        case .macro: return nil
+        }
+    }
+
+    /// Thời lượng video, âm thanh ("4:10").
+    private var duration: String? {
+        guard case .media(let id, _) = slot.item.target, let seconds = environment.library?.media[id]?.duration,
+            seconds.isFinite, seconds > 0
+        else { return nil }
+        return LayerRow.clock(seconds)
+    }
+
+    /// Mốc phát của media trong ô khi đang lên màn, để vẽ vạch tiến độ.
+    private var activePlayback: LayerItem.Playback? {
+        guard case .media(let id, _) = slot.item.target else { return nil }
+        let summary = LayerBarSummary(environment: environment)
+        let items = [summary.clip, summary.overlay, summary.background, summary.audio]
+        return items.compactMap { $0 }.first { $0.thumb == .media(id) && $0.playback != nil }?.playback
+    }
+
     private var borderColor: Color {
         if slot.isActive || isTargeted { return Palette.accent }
         return isHovered ? Palette.text3 : Palette.lineStrong
@@ -224,6 +351,7 @@ struct QuickSlotCard: View {
 
     private func helpText(_ title: String) -> String {
         var parts = [title]
+        if let kind = QuickBoardEdit.kindLabel(slot.item.target) { parts.append(kind) }
         if slot.index < QuickBoardResolver.rowSize { parts.append("⌃\(slot.index + 1)") }
         if !slot.isAvailable { parts.append("đích đã xoá") }
         if slot.isPinned { parts.append("đã ghim") }
@@ -232,10 +360,10 @@ struct QuickSlotCard: View {
 
     private func badge(_ content: some View) -> some View {
         content
-            .foregroundStyle(Palette.text)
+            .foregroundStyle(.white)
             .padding(.horizontal, 4)
             .frame(height: 15)
-            .background(RoundedRectangle(cornerRadius: 3).fill(Palette.bgStage.opacity(0.85)))
+            .background(RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.72)))
     }
 
     /// Ô media: mã media (kéo lên hàng Lớp như thẻ media). Ô ghim khác: `quick:<mã ô>`. Ô tự lấp khác: không kéo.
@@ -360,5 +488,23 @@ struct QuickPinButton: View {
             Text(verbatim: environment.isQuickPinned(target) ? "Gỡ khỏi Bảng bấm nhanh" : "Ghim vào Bảng bấm nhanh")
         }
         .disabled(!environment.canEditQuickBoard)
+    }
+}
+
+/// Vạch tiến độ 3 px ở đáy ô đang phát; cập nhật mỗi giây.
+private struct QuickProgress: View {
+    let playback: LayerItem.Playback
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            GeometryReader { proxy in
+                Rectangle()
+                    .fill(playback.pausedAt == nil ? Palette.accent : Palette.late)
+                    .frame(width: proxy.size.width * playback.progress(at: context.date).fraction, height: 3)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

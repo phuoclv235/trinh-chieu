@@ -66,6 +66,15 @@
   --g-ending: #98ad6c;       /* Kết */
   --g-intro: #6fc1c9;        /* Dạo đầu */
 
+  /* Nhãn lớp (T1.25): biểu tượng nhỏ của từng lớp, dùng lại màu đoạn; không tô nền, không vạch trái.
+     Cam đất (--accent) vẫn chỉ mang nghĩa "đang lên màn". */
+  --ly-overlay: var(--g-bridge);
+  --ly-clip: var(--g-intro);
+  --ly-zoom: var(--g-chorus);
+  --ly-slide: #d9d6cf;
+  --ly-bg: var(--g-verse);
+  --ly-audio: var(--g-ending);
+
   /* Nền mẫu trình bày trên trang chiếu (là hình ra đầu ra, không đổi theo sáng tối) */
   --slide-bg: radial-gradient(130% 110% at 0% 100%, #3a2116 0%, #1a1414 45%, #0e1014 80%);
 
@@ -167,6 +176,7 @@
   --g-bridge: #8a72c0;
   --g-ending: #788f4b;
   --g-intro: #3f9aa3;
+  --ly-slide: #6b6760;
 
   --shadow-pop: 0 0 0 1px rgb(20 16 12 / 0.08), 0 16px 40px rgb(20 16 12 / 0.16);
 }

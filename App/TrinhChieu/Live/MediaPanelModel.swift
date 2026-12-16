@@ -33,6 +33,16 @@ enum MediaRoleTab: String, Sendable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Nhãn lớp của ngăn (T1.25).
+    var layerTag: LayerTagKind {
+        switch self {
+        case .background: .background
+        case .clip: .clip
+        case .overlay: .overlay
+        case .audio: .audio
+        }
+    }
+
     init(role: MediaRole) {
         switch role {
         case .background: self = .background
@@ -151,7 +161,20 @@ enum MediaPanelRules {
 /// Bề rộng các khung ở chế độ Trực tiếp (T1.17 mục 3b): ba vạch co giãn, nhớ theo cỡ cửa sổ.
 enum LivePaneSizes {
     static let railLeftRange: ClosedRange<CGFloat> = 260...420
-    static let railLeftDefault: CGFloat = 328
+    /// Bề rộng cột trái mặc định theo nhóm cỡ cửa sổ (T1.25 mục 0 điểm 11): 348 ở 1920, 312 ở 1512, 280 ở 1280.
+    static func railLeftDefault(bucket: String) -> CGFloat {
+        switch bucket {
+        case "s": return 280
+        case "m": return 312
+        default: return 348
+        }
+    }
+    /// Phần của khung Chương trình trong chiều cao cột trái: mặc định 60%, kéo trong khoảng 25% đến 85%.
+    static let planSplitDefault: Double = 0.6
+    static let planSplitRange: ClosedRange<CGFloat> = 0.25...0.85
+    static func clampPlanSplit(_ value: CGFloat) -> CGFloat {
+        clamp(value, to: planSplitRange)
+    }
     /// Chiều cao dải màn hình (T1.20): kéo mép dưới trong khoảng này. Thấp nhất 270 để ô Cảnh đủ ba hàng và ô Lớp đủ
     /// năm hàng cùng nút "Xoá tất cả" ở cửa sổ 1280 (thử trên Mac 2026-12-03: 250 cắt mất hàng 3 và hàng Âm thanh).
     static let bandRange: ClosedRange<CGFloat> = 270...420
@@ -328,10 +351,11 @@ enum MediaPlaylistRules {
         }
     }
 
-    /// Bề rộng cột Danh sách phát: 176, khung Media hẹp (cửa sổ dưới 1500) thì 132; thu gọn thì 30.
+    /// Bề rộng cột Danh sách phát: 150 (T1.25, Phuoc 2026-12-15 "giữ một cột nhỏ"), khung Media hẹp (cửa sổ dưới
+    /// 1500) thì 124; thu gọn thì 30.
     static func columnWidth(panelWidth: CGFloat, folded: Bool) -> CGFloat {
         if folded { return 30 }
-        return panelWidth >= 640 ? 176 : 132
+        return panelWidth >= 640 ? 150 : 124
     }
 }
 
@@ -351,5 +375,26 @@ enum MediaPlaylistRow: Hashable, Identifiable {
     var info: MediaAssetInfo? {
         if case .media(let info) = self { return info }
         return nil
+    }
+}
+
+/// Phóng to, thu nhỏ thẻ Media (T1.25, Phuoc 2026-12-15 "Thumbnail của Media library có thể phóng to thu nhỏ"): bề rộng
+/// thẻ 96 đến 260, mặc định 132, nhớ riêng từng ngăn trong cài đặt máy.
+enum MediaCardZoom {
+    static let range: ClosedRange<Double> = 96...260
+    static let defaultWidth: Double = 132
+
+    static func key(_ tab: MediaRoleTab) -> String {
+        "live.media.cardWidth.\(tab.rawValue)"
+    }
+
+    /// Giá trị đã lưu; chưa lưu, hỏng hay ngoài khoảng thì kẹp về khoảng, 0 là mặc định.
+    static func width(_ tab: MediaRoleTab, defaults: UserDefaults = .standard) -> Double {
+        clamp(defaults.double(forKey: key(tab)))
+    }
+
+    static func clamp(_ value: Double) -> Double {
+        guard value.isFinite, value > 0 else { return defaultWidth }
+        return min(range.upperBound, max(range.lowerBound, value))
     }
 }
