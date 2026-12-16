@@ -51,12 +51,18 @@ public final class StageRenderer: @unchecked Sendable {
     public var style: Style
     private let compositor: Compositor
     private let texts: TextTextureCache
-    /// Bề rộng chữ đã đo, theo tên và cỡ chữ (chỉ dùng trên hàng đợi vẽ của người gọi).
-    private var widths: [WidthKey: Double] = [:]
+    /// Cỡ chữ đã đo, theo tên và cỡ chữ (chỉ dùng trên hàng đợi vẽ của người gọi).
+    private var metrics: [MetricsKey: TextMetrics] = [:]
 
-    private struct WidthKey: Hashable {
+    private struct MetricsKey: Hashable {
         var text: String
         var size: Int
+    }
+
+    /// Bề rộng và chiều cao dòng thật của một tên (kể cả phông thay thế cho emoji, chữ Hán...).
+    struct TextMetrics: Equatable {
+        var width: Double
+        var lineHeight: Double
     }
 
     public init(gpu: GPUContext, style: Style = .standard) throws {
@@ -139,8 +145,9 @@ public final class StageRenderer: @unchecked Sendable {
         let fontSize = Self.bucket(Double(rect.height) * 0.055, range: 14...30)
         let padding = (Double(fontSize) * TextRasterizer.paddingRatio).rounded(.up)
         let margin = max(6, Double(rect.height) * 0.03)
-        let width = min(measure(text, size: fontSize) + padding * 2 + 4, Double(rect.width) - margin * 2)
-        let height = (Double(fontSize) * 1.15 + padding * 2).rounded(.up)
+        let size = measure(text, size: fontSize)
+        let width = min(size.width + padding * 2 + 4, Double(rect.width) - margin * 2)
+        let height = Self.boxHeight(lineHeight: size.lineHeight, padding: padding)
         guard width > padding * 2 + 8, height < Double(rect.height) - margin * 2 else { return }
         let box = CGRect(
             x: (Double(rect.minX) + margin).rounded(), y: (Double(rect.maxY) - margin - height).rounded(),
@@ -161,8 +168,9 @@ public final class StageRenderer: @unchecked Sendable {
         let isChip = rect.width > rect.height * 2.4
         let fontSize = Self.bucket(Double(rect.height) * (isChip ? 0.4 : 0.09), range: 14...48)
         let padding = (Double(fontSize) * TextRasterizer.paddingRatio).rounded(.up)
-        let width = min(measure(text, size: fontSize) + padding * 2 + 4, Double(rect.width) * 0.92)
-        let height = (Double(fontSize) * 1.15 + padding * 2).rounded(.up)
+        let size = measure(text, size: fontSize)
+        let width = min(size.width + padding * 2 + 4, Double(rect.width) * 0.92)
+        let height = Self.boxHeight(lineHeight: size.lineHeight, padding: padding)
         guard width > padding * 2 + 8, height < Double(rect.height) else { return }
         let box = CGRect(
             x: (Double(rect.midX) - width / 2).rounded(), y: (Double(rect.midY) - height / 2).rounded(),
@@ -192,22 +200,31 @@ public final class StageRenderer: @unchecked Sendable {
         compositor.drawShape(encoder, shape: shape, bounds: rect, targetSize: targetSize)
     }
 
-    /// Bề rộng một dòng chữ cùng phông với ``TextRasterizer`` (đo một lần mỗi tên và cỡ).
-    private func measure(_ text: String, size: Int) -> Double {
-        let key = WidthKey(text: text, size: size)
-        if let known = widths[key] { return known }
+    /// Bề rộng và chiều cao dòng của một tên, cùng phông với ``TextRasterizer`` (đo một lần mỗi tên và cỡ).
+    /// Chiều cao lấy từ chính dòng chữ: tên có emoji hay chữ Hán dùng phông thay thế cao hơn phông hệ thống.
+    private func measure(_ text: String, size: Int) -> TextMetrics {
+        let key = MetricsKey(text: text, size: size)
+        if let known = metrics[key] { return known }
         let font =
             CTFontCreateUIFontForLanguage(.emphasizedSystem, CGFloat(size), "vi" as CFString)
             ?? CTFontCreateWithName("Helvetica Neue" as CFString, CGFloat(size), nil)
         let attributes = [kCTFontAttributeName: font] as CFDictionary
-        var width = Double(size) * Double(text.count) * 0.6
-        if let attributed = CFAttributedStringCreate(nil, text as CFString, attributes) {
+        var result = TextMetrics(
+            width: Double(size) * Double(text.count) * 0.6,
+            lineHeight: Double(CTFontGetAscent(font) + CTFontGetDescent(font) + CTFontGetLeading(font)))
+        let normalized = text.precomposedStringWithCanonicalMapping
+        if let attributed = CFAttributedStringCreate(nil, normalized as CFString, attributes) {
             let line = CTLineCreateWithAttributedString(attributed)
-            width = Double(CTLineGetTypographicBounds(line, nil, nil, nil)).rounded(.up)
+            var ascent: CGFloat = 0
+            var descent: CGFloat = 0
+            var leading: CGFloat = 0
+            let width = CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
+            result.width = Double(width).rounded(.up)
+            result.lineHeight = max(result.lineHeight, Double(ascent + descent + leading))
         }
-        if widths.count > 2_000 { widths.removeAll(keepingCapacity: true) }
-        widths[key] = width
-        return width
+        if metrics.count > 2_000 { metrics.removeAll(keepingCapacity: true) }
+        metrics[key] = result
+        return result
     }
 
     // MARK: Phụ trợ (kiểm được không cần GPU)
@@ -219,6 +236,13 @@ public final class StageRenderer: @unchecked Sendable {
         while let last = text.last, last.isWhitespace { text = text.dropLast() }
         guard text.count > maxNameLength else { return String(text) }
         return String(text.prefix(maxNameLength - 1)) + "…"
+    }
+
+    /// Chiều cao ô chữ một dòng: đủ cả dòng chữ thật (phông hệ thống cao khoảng 1,19 lần cỡ chữ) cộng lề hai đầu.
+    /// Ô thấp hơn dòng chữ thì Core Text bỏ cả dòng và nhãn hiện trống (lỗi tên người dự Zoom bị mất 15/12).
+    static func boxHeight(lineHeight: Double, padding: Double) -> Double {
+        let line = lineHeight.isFinite && lineHeight > 0 ? lineHeight : 0
+        return (line + 1).rounded(.up) + padding * 2
     }
 
     /// Cỡ chữ làm tròn theo bậc 2 điểm ảnh để đệm chữ không phình khi khung đang phóng.

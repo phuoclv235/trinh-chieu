@@ -142,11 +142,23 @@ struct FakeScripture: ScriptureTextProviding {
     }
 }
 
-/// Chờ tới khi điều kiện đúng, nhường luồng giữa các lần thử (không chờ thời gian thật).
+/// Chờ tới khi điều kiện đúng, nhường luồng giữa các lần thử.
+///
+/// Chờ theo đồng hồ thật: tối đa 2 giây nhân `TRINHCHIEU_TIME_FACTOR` (Thread Sanitizer đặt 10). Trước đây chỉ đếm
+/// 20.000 lần nhường luồng nên dưới TSan việc nền chưa kịp chạy đã hết lượt (docs/nhat-ky-loi-ci.md CI-14).
 func eventually(_ condition: () async -> Bool) async -> Bool {
-    for _ in 0..<20_000 {
+    let raw = ProcessInfo.processInfo.environment["TRINHCHIEU_TIME_FACTOR"] ?? ""
+    let factor = max(1, Double(raw) ?? 1)
+    let deadline = ContinuousClock.now + .seconds(2 * factor)
+    var spins = 0
+    while ContinuousClock.now < deadline {
         if await condition() { return true }
-        await Task.yield()
+        spins += 1
+        if spins.isMultiple(of: 1_000) {
+            try? await Task.sleep(for: .milliseconds(1))
+        } else {
+            await Task.yield()
+        }
     }
     return await condition()
 }
