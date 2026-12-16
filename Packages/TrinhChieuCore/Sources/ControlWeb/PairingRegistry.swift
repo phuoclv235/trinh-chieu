@@ -32,6 +32,8 @@ public actor PairingRegistry {
     private let now: @Sendable () -> Date
     private let randomBytes: @Sendable (Int) -> [UInt8]
     private var open: PairingCode?
+    /// Quyền cho thiết bị ghép bằng mã đang mở (hộp Ghép chọn trước khi quét).
+    private var openRole: RemoteRole = .advance
     private var wrongGlobal = 0
     private var wrongByAddress: [String: Int] = [:]
     private var blockedUntil: [String: Date] = [:]
@@ -54,9 +56,10 @@ public actor PairingRegistry {
 
     // MARK: - Mã ghép
 
-    /// Mở một mã ghép mới (thay mã cũ nếu có); xoá đếm sai toàn cục.
+    /// Mở một mã ghép mới (thay mã cũ nếu có); xoá đếm sai toàn cục. `role` là quyền của thiết bị ghép bằng mã này.
     @discardableResult
-    public func openCode() -> PairingCode {
+    public func openCode(role: RemoteRole = .advance) -> PairingCode {
+        openRole = role
         let bytes = randomBytes(8)
         var value: UInt64 = 0
         for byte in bytes.prefix(8) {
@@ -77,6 +80,14 @@ public actor PairingRegistry {
         }
         return open
     }
+
+    /// Đổi quyền cho thiết bị sắp ghép bằng mã đang mở (bạn đổi lựa chọn trong hộp Ghép).
+    public func setPairingRole(_ role: RemoteRole) {
+        openRole = role
+    }
+
+    /// Quyền thiết bị sắp ghép sẽ nhận.
+    public var pairingRole: RemoteRole { openRole }
 
     /// Đóng mã đang mở (đóng hộp Ghép).
     public func closeCode() {
@@ -110,7 +121,7 @@ public actor PairingRegistry {
             id: hex(randomBytes(8)),
             token: hex(randomBytes(32)),
             name: RemoteDevice.cleanName(name),
-            role: .advance,
+            role: openRole,
             pairedAt: current,
             lastSeen: current
         )

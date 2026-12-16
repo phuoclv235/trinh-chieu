@@ -8,7 +8,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 Tầng mạng của trang web trong mạng nội bộ (giai đoạn 5, X3; kế hoạch `plans/giai-doan-5/remote-web-va-phim-gan.md`): `NWListener` cổng 8717 tới 8726, mỗi kết nối giao cho `RemoteConnection` (lõi `ControlWeb`, test trên Linux); nghe lại khi mạng có lại; nạp, lưu thiết bị đã ghép trong Keychain (mục riêng `TrinhChieu.remote`, không ra `.tccfg`); chép trạng thái cho remote mỗi 100 ms khi đổi; lệnh remote chạy qua `AppEnvironment.perform(_:origin:)` (`Environment/AppEnvironment+ControlActions.swift`), cùng đường với phím. Trang phụ đề TP.7 PR 2 sẽ gắn vào cùng máy chủ (`RemoteConnection.OtherRoutes`).
 
-Remote mặc định tắt. Chưa có giao diện (thẻ Từ xa ở X5): bật bằng `-remoteWeb YES`, mã ghép in ở nhật ký `remote.RemoteBridge` mức debug.
+Remote mặc định tắt; bật ở Cài đặt > Từ xa (`AppSettings.remoteWeb`, thẻ `Settings/RemoteSettingsTab.swift`). Mã ghép chỉ mở khi hộp Ghép đang mở, tự đổi khi hết hạn, không ghi nhật ký. Không mở được cổng hay mất danh sách thiết bị thì báo ở `WarningCenter` (`remoteProblem`); có điện thoại đang nối thì thanh công cụ hiện chấm `RemoteIndicator`.
 
 Độ bền: luồng chính chỉ chép trạng thái và chạy lệnh; đọc, ghi mạng, mã hoá JSON, Keychain chạy ở nền. Cổng bận thì thử cổng kế; hết cổng hay lỗi chỉ đổi `RemoteBridge.status`, đầu ra không đổi.
 

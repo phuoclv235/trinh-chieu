@@ -31,11 +31,49 @@ struct RemoteBridgeTests {
         #expect(RemoteBridge.result(.ignored("locked")) == .ignored("locked"))
     }
 
-    @Test("Remote mặc định tắt: không có tham số khởi động thì không nghe cổng nào")
+    @Test("Remote mặc định tắt: chưa bật ở Cài đặt > Từ xa thì không nghe cổng nào")
     func offByDefault() throws {
         let (environment, defaults, suite) = try makeEnvironment()
         defer { defaults.removePersistentDomain(forName: suite) }
+        #expect(!environment.settings.value.remoteWeb.enabled)
+        environment.remoteWeb.startIfEnabled(environment)
         #expect(!environment.remoteWeb.isRunning)
         #expect(environment.remoteWeb.status == .stopped)
+    }
+
+    @Test("X5: tắt công tắc thì dừng hẳn, lưu cài đặt, không còn mã ghép")
+    func switchOff() throws {
+        let (environment, defaults, suite) = try makeEnvironment()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        environment.remoteWeb.setEnabled(false, environment: environment)
+        #expect(!environment.settings.value.remoteWeb.enabled)
+        #expect(!environment.remoteWeb.isRunning)
+        environment.remoteWeb.beginPairing(role: .operator)
+        #expect(environment.remoteWeb.pairing == nil)
+    }
+
+    @Test("X5: cảnh báo chỉ khi không mở được hay mất danh sách thiết bị")
+    func problemText() {
+        #expect(RemoteBridge.problem(status: .stopped, devicesUnreadable: true) == nil)
+        #expect(RemoteBridge.problem(status: .listening(port: 8_717), devicesUnreadable: false) == nil)
+        #expect(RemoteBridge.problem(status: .listening(port: 8_717), devicesUnreadable: true) != nil)
+        let failed = RemoteBridge.problem(status: .failed("Cổng 8717 tới 8726 đều bận."), devicesUnreadable: false)
+        #expect(failed?.contains("Trình chiếu vẫn chạy bình thường") == true)
+    }
+
+    @Test("X5: cài đặt Từ xa đọc khoan dung, mặc định tắt và Chỉ sang trang")
+    func settingsDecode() throws {
+        let broken = Data(#"{"remoteWeb":{"enabled":"có","defaultRole":"admin"}}"#.utf8)
+        let settings = try JSONDecoder().decode(AppSettings.self, from: broken)
+        #expect(settings.remoteWeb == RemoteWebSettings())
+        let good = Data(#"{"remoteWeb":{"enabled":true,"defaultRole":"operator"}}"#.utf8)
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: good)
+        #expect(decoded.remoteWeb == RemoteWebSettings(enabled: true, defaultRole: .operator))
+    }
+
+    @Test("X5: mã QR dựng được, chữ rỗng vẫn không sập")
+    func qrCode() {
+        #expect(QRCodeRenderer.image(for: "http://192.168.1.20:8717/remote/#c=481072") != nil)
+        _ = QRCodeRenderer.image(for: "")
     }
 }

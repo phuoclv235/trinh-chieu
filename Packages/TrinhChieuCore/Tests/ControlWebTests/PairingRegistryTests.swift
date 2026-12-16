@@ -64,6 +64,26 @@ struct PairingRegistryTests {
         #expect(await registry.pair(code: code.code, name: nil, from: "192.168.1.6") == .noCode)
     }
 
+    @Test("Hộp Ghép chọn quyền trước: thiết bị ghép nhận quyền của mã đang mở, đổi được khi mã còn mở (X5)")
+    func pairingRole() async {
+        let registry = makeRegistry()
+        let code = await registry.openCode(role: .operator)
+        #expect(await registry.pairingRole == .operator)
+        await registry.setPairingRole(.advance)
+        await registry.setPairingRole(.operator)
+        guard case .paired(let device) = await registry.pair(code: code.code, name: "iPad", from: "192.168.1.5") else {
+            Issue.record("phải ghép được")
+            return
+        }
+        #expect(device.role == .operator)
+        let next = await registry.openCode()
+        guard case .paired(let other) = await registry.pair(code: next.code, name: nil, from: "192.168.1.6") else {
+            Issue.record("phải ghép được")
+            return
+        }
+        #expect(other.role == .advance)
+    }
+
     @Test("Mã hết hạn sau 2 phút")
     func expiry() async {
         let registry = makeRegistry()
