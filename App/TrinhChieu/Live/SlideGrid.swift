@@ -16,6 +16,8 @@ struct SlideGrid: NSViewRepresentable {
     let thumbnails: SlideThumbnailCache?
     /// Vòng đếm tự sang trang của thẻ đang lên màn.
     var countdown: SlideCountdown?
+    /// Chế độ "Chỉ chữ" (T1.25, `⌘T`): thẻ hiện lời trang chữ rõ trên nền tối, không theo bố cục mẫu.
+    var textOnly = false
     /// Chữ của mục "Ghim trang vào Bảng bấm nhanh" trong trình đơn chuột phải của thẻ (TD.7); `nil`: không có mục.
     var pinTitle: (@MainActor (Int) -> String?)?
     /// Bấm mục ghim của thẻ thứ `index`.
@@ -46,6 +48,7 @@ struct SlideGrid: NSViewRepresentable {
     private var nextIndex: Int?
     private weak var thumbnails: SlideThumbnailCache?
     private var countdown: SlideCountdown?
+    private var textOnly = false
     private var onActivate: @MainActor (Int, Bool) -> Void = { _, _ in }
     private var pinTitle: (@MainActor (Int) -> String?)?
     private var onPin: (@MainActor (Int) -> Void)?
@@ -86,7 +89,9 @@ struct SlideGrid: NSViewRepresentable {
             layout.invalidateLayout()
         }
         let liveChanged = liveIndex != grid.liveIndex
-        if cards != grid.cards {
+        let modeChanged = textOnly != grid.textOnly
+        textOnly = grid.textOnly
+        if cards != grid.cards || modeChanged {
             cards = grid.cards
             liveIndex = grid.liveIndex
             nextIndex = grid.nextIndex
@@ -118,7 +123,8 @@ struct SlideGrid: NSViewRepresentable {
         if let cardItem = item as? SlideCardItem, cards.indices.contains(indexPath.item) {
             let card = cards[indexPath.item]
             cardItem.cardView.configure(
-                card: card, state: state(of: card.index), image: thumbnails?.image(for: card.thumbnail))
+                card: card, state: state(of: card.index),
+                image: textOnly ? nil : thumbnails?.image(for: card.thumbnail), textOnly: textOnly)
             cardItem.cardView.setCountdown(card.index == liveIndex ? countdown : nil)
             cardItem.cardView.onActivate = { [weak self] index, bare in self?.onActivate(index, bare) }
             cardItem.cardView.pinTitle = { [weak self] index in self?.pinTitle?(index) }
@@ -153,7 +159,7 @@ struct SlideGrid: NSViewRepresentable {
     }
 
     private func thumbnailDidRender(_ key: ThumbnailKey) {
-        guard let collectionView, let image = thumbnails?.image(for: key) else { return }
+        guard !textOnly, let collectionView, let image = thumbnails?.image(for: key) else { return }
         for indexPath in collectionView.indexPathsForVisibleItems() {
             guard cards.indices.contains(indexPath.item), cards[indexPath.item].thumbnail == key,
                 let item = collectionView.item(at: indexPath) as? SlideCardItem
@@ -267,6 +273,7 @@ final class SlideCardView: NSView {
     private let groupLabel = NSTextField(labelWithString: "")
 
     private var card: SlideCard?
+    private var isTextOnly = false
     private var state: State = .normal
     private var isHovered = false
     private var tracking: NSTrackingArea?
@@ -327,8 +334,9 @@ final class SlideCardView: NSView {
 
     override var isFlipped: Bool { true }
 
-    func configure(card: SlideCard, state: State, image: CGImage?) {
+    func configure(card: SlideCard, state: State, image: CGImage?, textOnly: Bool = false) {
         self.card = card
+        applyTextMode(textOnly)
         self.state = state
         numberLabel.stringValue = card.number
         groupLabel.stringValue = card.label
@@ -358,6 +366,20 @@ final class SlideCardView: NSView {
         countdownRing.isHidden = countdown == nil
     }
 
+    /// "Chỉ chữ": lời trang cỡ 13, căn trái, nhiều dòng, trên nền than chì; thường thì chữ dự phòng căn giữa khi chưa
+    /// có ảnh.
+    private func applyTextMode(_ textOnly: Bool) {
+        guard textOnly != isTextOnly else { return }
+        isTextOnly = textOnly
+        fallbackText.font = NSFont.systemFont(ofSize: textOnly ? 13 : 11, weight: textOnly ? .medium : .semibold)
+        fallbackText.alignment = textOnly ? .left : .center
+        fallbackText.maximumNumberOfLines = textOnly ? 8 : 4
+        fallbackText.textColor = NSColor.white.withAlphaComponent(textOnly ? 0.95 : 0.85)
+        frameView.layer?.backgroundColor =
+            textOnly ? NSColor(srgbRed: 0.08, green: 0.09, blue: 0.11, alpha: 1).cgColor : NSColor.black.cgColor
+        needsLayout = true
+    }
+
     func setImage(_ image: CGImage?) {
         imageView.layer?.contents = image
         fallbackText.isHidden = image != nil
@@ -371,7 +393,7 @@ final class SlideCardView: NSView {
         let frameRect = NSRect(x: 0, y: 0, width: bounds.width, height: frameHeight)
         frameView.frame = frameRect
         imageView.frame = frameView.bounds
-        fallbackText.frame = frameView.bounds.insetBy(dx: 10, dy: 10)
+        fallbackText.frame = frameView.bounds.insetBy(dx: isTextOnly ? 12 : 10, dy: 10)
         groupBar.frame = NSRect(x: 8, y: frameHeight - 8, width: max(0, bounds.width - 16), height: 2)
         let badgeWidth = badge.fittingWidth
         badge.frame = NSRect(x: bounds.width - badgeWidth, y: 0, width: badgeWidth, height: 20)

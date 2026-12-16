@@ -52,6 +52,11 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Chiều cao màn và phần khuất phía dưới của từng đầu ra, theo `OutputTarget.rawValue` (TB.4). Thiếu khoá là mặc
     /// định của đầu ra (``BlindZoneSettings/defaults(for:)``).
     var blindZones: [String: BlindZoneSettings]
+    /// Nút LIVE (T1.25, đặc tả gọi `outputs.mainAttached`): Đầu ra chính đang gắn lên màn LED. Tắt là bạn chủ ý gỡ:
+    /// cửa sổ đầu ra chính đóng, các lớp và bản xem trước vẫn chạy; cắm lại màn không tự gắn. Không vào `ShowState`.
+    var mainOutputAttached: Bool
+    /// Khi Live tắt: giữ một cửa sổ đen không viền trên màn LED thay vì lộ nền máy Mac (mặc định bật).
+    var blackWhenLiveOff: Bool
 
     init(
         libraryPath: String? = nil, outputAssignments: [OutputAssignment] = [], audioOutputDeviceID: String? = nil,
@@ -78,6 +83,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.textTemplates = []
         self.hiddenStripLooks = []
         self.blindZones = [:]
+        self.mainOutputAttached = true
+        self.blackWhenLiveOff = true
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -104,6 +111,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         textTemplates = field(.textTemplates, defaults.textTemplates)
         hiddenStripLooks = field(.hiddenStripLooks, defaults.hiddenStripLooks)
         blindZones = field(.blindZones, defaults.blindZones)
+        mainOutputAttached = field(.mainOutputAttached, defaults.mainOutputAttached)
+        blackWhenLiveOff = field(.blackWhenLiveOff, defaults.blackWhenLiveOff)
     }
 
     /// Thư mục thư viện mặc định.

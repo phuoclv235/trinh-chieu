@@ -19,6 +19,7 @@ enum PreflightText {
         case .oversizedImage: return "photo"
         case .missingTranslation, .unresolvedReference: return "book"
         case .missingTheme, .missingLook, .missingInput: return "rectangle.on.rectangle"
+        case .brokenItemAction: return "bolt.slash"
         case .overPlannedTime: return "clock"
         case .loopWithoutPlannedStart: return "repeat"
         case .checkIncomplete: return "hourglass"
@@ -62,6 +63,12 @@ enum PreflightText {
             return ("Cảnh đầu ra đã xoá vẫn đang dùng", "\(count) đầu ra sẽ về bố cục mặc định")
         case .missingInput:
             return ("\(count) nguồn vào chưa có trên máy này", "Thêm lại ở Nguồn bắt hình")
+        case .brokenItemAction:
+            let items = Set(group.findings.compactMap(\.planItemID)).count
+            return (
+                "\(items) mục có hành động trỏ tới thứ đã xoá",
+                "Cảnh đầu ra, nguồn vào hoặc Thao tác nhanh không còn; hành động đó sẽ bị bỏ qua"
+            )
         case .overPlannedTime:
             return ("Dự kiến kết thúc lúc \(first)", "Tổng thời lượng các mục vượt giờ kết thúc dự kiến")
         case .loopWithoutPlannedStart:

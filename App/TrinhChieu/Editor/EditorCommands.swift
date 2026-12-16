@@ -416,19 +416,36 @@ extension AppEnvironment {
 
     // MARK: - Nhập
 
-    /// Loại tệp nhận khi nhập (`⌘I`, kéo thả): văn bản lời, OpenLyrics, PDF.
-    static let importableTypes: [UTType] = [.plainText, .text, .xml, .pdf]
+    /// Loại tệp nhận khi nhập (`⌘I`, kéo thả): văn bản lời, OpenLyrics, PDF, ảnh, PowerPoint (TN.1).
+    static let importableTypes: [UTType] =
+        [.plainText, .text, .xml, .pdf, .image]
+        + ["pptx", "ppsx", "potx"].compactMap { UTType(filenameExtension: $0) }
 
-    /// Nhập nhiều tệp: PDF qua `PDFImporter`, còn lại qua `ImportRegistry`. Bộ đầu tiên nhập được mở trong trình soạn;
-    /// kết quả từng tệp hiện trong bảng báo cáo.
+    /// Nhập nhiều tệp: loạt ảnh thành một bộ mỗi ảnh một trang, PPTX lấy lời thành bài hát (TN.1), PDF qua
+    /// `PDFImporter`, còn lại qua `ImportRegistry`. Bộ đầu tiên nhập được mở trong trình soạn; kết quả từng tệp hiện
+    /// trong bảng báo cáo.
     func importIntoEditor(_ urls: [URL]) async {
         guard let library, !urls.isEmpty, !presentationEditing.isImporting else { return }
         presentationEditing.isImporting = true
         defer { presentationEditing.isImporting = false }
         var rows: [EditorImportReport.Row] = []
         var firstID: UUID?
-        let pdfs = urls.filter { $0.pathExtension.lowercased() == "pdf" }
-        let others = urls.filter { $0.pathExtension.lowercased() != "pdf" }
+        let batch = ImageBatch.collect(urls)
+        let images = await createImagePresentation(batch, canvas: importCanvasSize)
+        firstID = images.presentation?.id
+        rows += images.rows
+        let pptx = await importPPTX(batch.others.filter(PPTXReader.isPPTX), canvas: importCanvasSize)
+        firstID = firstID ?? pptx.ids.first
+        rows += pptx.rows
+        let remaining = batch.others.filter { url in
+            if PPTXReader.isPPTX(url) { return false }
+            guard let kind = MediaKind(fileExtension: url.pathExtension), kind != .image else { return true }
+            let message = String(localized: "Videos and audio go in the Media panel, not in a slide set.")
+            rows.append(.init(filename: url.lastPathComponent, status: .failure, message: message))
+            return false
+        }
+        let pdfs = remaining.filter { $0.pathExtension.lowercased() == "pdf" }
+        let others = remaining.filter { $0.pathExtension.lowercased() != "pdf" }
         if !others.isEmpty {
             let report = await ImportRegistry.standard.importFiles(at: others)
             for file in report.files {
@@ -469,6 +486,7 @@ extension AppEnvironment {
         if let firstID {
             openEditor(firstID)
         }
+        guard !rows.isEmpty else { return }
         presentationEditing.importReport = EditorImportReport(rows: rows)
     }
 }

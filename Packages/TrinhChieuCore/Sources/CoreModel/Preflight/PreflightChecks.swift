@@ -155,6 +155,22 @@ public struct ThemeLookCheck: PreflightCheck {
     }
 }
 
+/// Hành động khi vào mục (TD.9) trỏ tới Cảnh, nguồn vào, Thao tác nhanh không còn (mức Nên sửa: hành động đó bị bỏ
+/// qua, phần còn lại vẫn chạy).
+public struct ItemActionCheck: PreflightCheck {
+    public let name = "item-actions"
+
+    public init() {}
+
+    public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
+        content.items.flatMap { entry in
+            entry.brokenActions.map {
+                PreflightFinding(kind: .brokenItemAction, severity: .shouldFix, planItemID: entry.id, subject: $0)
+            }
+        }
+    }
+}
+
 /// Cảnh đầu ra đang dùng có vùng Nguồn vào mà máy này không có (mức Nên sửa: vùng đó trống trên màn). `subject` là
 /// mã nguồn.
 public struct InputSourceCheck: PreflightCheck {

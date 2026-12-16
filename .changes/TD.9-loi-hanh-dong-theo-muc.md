@@ -1,0 +1,2 @@
+minor
+Mỗi mục chương trình có thể mang hành động khi vào mục: đổi bố cục từng đầu ra, đổi nền, phát nhạc, đưa Zoom lên hay hạ xuống, hiện phụ đề dịch, thông báo màn hình nhắc, tắt tiếng media, đếm ngược theo thời lượng mục. Rời mục thì Hệ thống trả lại như trước, trừ thứ bạn đã tự tay đổi. Kiểm tra trước buổi nhóm báo hành động trỏ tới thứ đã xoá. (Phần lõi; bảng soạn trên màn Trực tiếp ra ở bản sau.)

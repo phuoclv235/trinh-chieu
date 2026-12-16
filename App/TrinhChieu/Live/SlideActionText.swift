@@ -66,6 +66,21 @@ import Foundation
                 return Line(text: "Tự sang trang khi video hết (chậm nhất \(seconds) giây)\(target)", icon: "timer")
             }
             return Line(text: "Tự sang trang sau \(seconds) giây\(target)", icon: "timer")
+        case .setInputLive(let id, let enabled):
+            let name = id == .zoomWindow ? "Zoom" : "nguồn “\(id.rawValue)”"
+            return Line(text: enabled ? "Đưa \(name) lên Màn LED" : "Hạ \(name) khỏi Màn LED", icon: "video")
+        case .setCaptionsVisible(let target, let visible):
+            return Line(
+                text: "\(visible ? "Hiện" : "Ẩn") phụ đề dịch trên \(outputName(target))", icon: "captions.bubble")
+        case .setStageMessage(let text):
+            guard let text else {
+                return Line(text: "Xoá thông báo trên màn hình nhắc", icon: "text.bubble")
+            }
+            return Line(text: "Thông báo trên màn hình nhắc: “\(text)”", icon: "text.bubble")
+        case .setMediaMuted(let muted):
+            return Line(text: muted ? "Tắt tiếng media" : "Mở tiếng media", icon: muted ? "speaker.slash" : "speaker")
+        case .startItemCountdown(let slot):
+            return Line(text: "Đếm ngược \(TimerNames.title(slot)) bằng thời lượng dự kiến của mục", icon: "stopwatch")
         }
     }
 
@@ -87,6 +102,7 @@ import Foundation
         switch layer {
         case .background: return "lớp Nền"
         case .slide: return "chữ"
+        case .zoom: return "lớp Zoom"
         case .clip: return "lớp Clip"
         case .overlay: return "lớp phủ"
         case .message: return "thông báo"

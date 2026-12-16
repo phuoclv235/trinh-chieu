@@ -379,7 +379,6 @@ enum DeadlineRequest {
         let race = Race()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { (continuation: CheckedContinuation<HTTPResponse?, Never>) in
-                race.install(continuation)
                 let work = Task {
                     // Hết hạn hay bị huỷ trước khi việc gửi kịp chạy thì không gửi nữa: một yêu cầu cũ gửi muộn
                     // sẽ tới Zoom sau các dòng mới hơn, làm số thứ tự lùi.
@@ -394,6 +393,9 @@ enum DeadlineRequest {
                     work.cancel()
                     timer.cancel()
                 }
+                // Gắn continuation sau cùng: quá hạn thì việc gửi đã bị huỷ trước khi người gọi chạy tiếp và gửi lại,
+                // nên yêu cầu cũ chưa kịp đi không còn đi muộn sau lần gửi lại (số thứ tự lùi, test chập chờn 15/12).
+                race.install(continuation)
             }
         } onCancel: {
             race.finish(nil)
@@ -448,8 +450,9 @@ enum DeadlineRequest {
             let cleanup = self.cleanup
             self.cleanup = nil
             lock.unlock()
-            continuation?.resume(returning: outcome)
+            // Huỷ việc gửi và đồng hồ trước khi trả kết quả, cùng lý do như trên.
             cleanup?()
+            continuation?.resume(returning: outcome)
         }
     }
 }

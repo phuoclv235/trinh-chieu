@@ -371,7 +371,7 @@ struct LiveSettingsTab: View {
                     .labelsHidden()
                     .toggleStyle(.switch)
                 }
-                // TD.3: mờ dần khi xoá từng lớp (F2, F3, F6, F7 và nút xoá ở dải lớp).
+                // TD.3: mờ dần khi xoá từng lớp (F2, F3, F5, F6 và nút xoá ở ô Lớp).
                 SettingsRow(
                     title: "Mờ dần khi xoá lớp",
                     detail: "0 là cắt ngay. Giữ ⇧ cùng phím xoá để cắt ngay một lần. F1 luôn cắt ngay.",
@@ -434,9 +434,14 @@ struct LiveSettingsTab: View {
         ("Next slide", "→  Space"),
         ("Previous slide", "←"),
         ("Clear all", "F1"),
-        ("Clear text", "F2"),
-        ("Clear background", "F3"),
-        ("Xoá lớp cắt ngay, không mờ", "⇧F2  ⇧F6  ⇧F7"),
+        ("Clear background", "F2"),
+        ("Clear text", "F3"),
+        ("Bật, tắt lớp Zoom", "F4"),
+        ("Xoá lớp Clip", "F5"),
+        ("Xoá lớp phủ", "F6"),
+        ("Tắt âm thanh", "F7"),
+        ("Xoá lớp cắt ngay, không mờ", "⇧F3  ⇧F4  ⇧F5  ⇧F6  ⇧F7"),
+        ("Nền trở về theo trang (bỏ ghim)", "⇧F2"),
         ("Rehearsal", "⌘R"),
         ("Freeze", "⌘⇧F"),
         ("Show or hide right column", "⌥⌘0"),

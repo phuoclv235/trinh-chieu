@@ -23,86 +23,6 @@
         "kind" : "background"
       },
       {
-        "contentID" : "93E02D0C-94EE-8C16-996A-E753F6C0101B",
-        "effects" : {
-          "blurRadius" : 0,
-          "clip" : [
-            115.19999999999999,
-            172.8,
-            1766.4,
-            1296
-          ],
-          "cornerRadius" : 64.8,
-          "opacity" : 1
-        },
-        "items" : [
-          {
-            "fit" : "fill",
-            "frame" : [
-              115.19999999999999,
-              172.8,
-              1766.4,
-              1296
-            ],
-            "input" : {
-              "crop" : [
-                0,
-                0.08,
-                1,
-                0.82
-              ],
-              "id" : "zoom-window"
-            },
-            "type" : "input"
-          }
-        ],
-        "key" : "04872D3A-EF9F-8170-864B-92D558720387",
-        "kind" : "background"
-      },
-      {
-        "contentID" : "7F82BF0A-7097-899A-AE77-4CE2BF11FFCF",
-        "effects" : {
-          "blurRadius" : 0,
-          "clip" : [
-            1958.4,
-            172.8,
-            1766.4,
-            1296
-          ],
-          "cornerRadius" : 64.8,
-          "opacity" : 1
-        },
-        "items" : [
-          {
-            "fit" : "fill",
-            "frame" : [
-              1958.4,
-              172.8,
-              1766.4,
-              1296
-            ],
-            "input" : {
-              "crop" : [
-                0,
-                0.08,
-                1,
-                0.82
-              ],
-              "id" : "zoom-window",
-              "source" : [
-                0.2,
-                0,
-                0.8,
-                1
-              ]
-            },
-            "type" : "input"
-          }
-        ],
-        "key" : "04872E3A-EF9F-8323-864B-91D5587201D4",
-        "kind" : "background"
-      },
-      {
         "contentID" : "8AA2A88F-8121-8F33-BCFD-33E2D56CF2D6",
         "items" : [
           {
@@ -156,6 +76,86 @@
         ],
         "key" : "0487333A-EF9F-8BA2-864B-90D558720021",
         "kind" : "slide"
+      },
+      {
+        "contentID" : "93E02D0C-94EE-8C16-996A-E753F6C0101B",
+        "effects" : {
+          "blurRadius" : 0,
+          "clip" : [
+            115.19999999999999,
+            172.8,
+            1766.4,
+            1296
+          ],
+          "cornerRadius" : 64.8,
+          "opacity" : 1
+        },
+        "items" : [
+          {
+            "fit" : "fill",
+            "frame" : [
+              115.19999999999999,
+              172.8,
+              1766.4,
+              1296
+            ],
+            "input" : {
+              "crop" : [
+                0,
+                0.08,
+                1,
+                0.82
+              ],
+              "id" : "zoom-window"
+            },
+            "type" : "input"
+          }
+        ],
+        "key" : "04872D3A-EF9F-8170-864B-92D558720387",
+        "kind" : "zoom"
+      },
+      {
+        "contentID" : "7F82BF0A-7097-899A-AE77-4CE2BF11FFCF",
+        "effects" : {
+          "blurRadius" : 0,
+          "clip" : [
+            1958.4,
+            172.8,
+            1766.4,
+            1296
+          ],
+          "cornerRadius" : 64.8,
+          "opacity" : 1
+        },
+        "items" : [
+          {
+            "fit" : "fill",
+            "frame" : [
+              1958.4,
+              172.8,
+              1766.4,
+              1296
+            ],
+            "input" : {
+              "crop" : [
+                0,
+                0.08,
+                1,
+                0.82
+              ],
+              "id" : "zoom-window",
+              "source" : [
+                0.2,
+                0,
+                0.8,
+                1
+              ]
+            },
+            "type" : "input"
+          }
+        ],
+        "key" : "04872E3A-EF9F-8323-864B-91D5587201D4",
+        "kind" : "zoom"
       }
     ],
     "revision" : 0,

@@ -292,12 +292,90 @@ struct ShowSnapshotTests {
         var state = ShowState()
         let ref = InputRef(id: .zoomWindow)
         state.pinnedInput = ref
-        state.layers[.background] = .input(ref)
-        state.backgroundUnderInput = .background(library.theme.background, origin: library.theme.id)
+        state.layers[.zoom] = .input(ref)
+        state.layers[.background] = .background(library.theme.background, origin: library.theme.id)
         let (restored, dropped) = ShowSnapshot(state: state, savedAt: savedAt, appBuild: "")
             .restoredState(provider: library.provider, now: now)
         #expect(dropped.isEmpty)
         #expect(restored == state)
+    }
+
+    // MARK: - Ảnh chụp trước T1.25 (nguồn vào ở lớp nền)
+
+    /// Ảnh chụp theo dạng cũ: `layers.background` là `.input`, nền nằm dưới ở `backgroundUnderInput`.
+    func legacySnapshotData(under: LayerState?, crop: UnitRect = UnitRect(x: 0, y: 0.1, width: 1, height: 0.8)) throws
+        -> Data
+    {
+        var state = ShowState()
+        let ref = InputRef(id: .zoomWindow, crop: crop)
+        state.pinnedInput = ref
+        state.layers[.background] = .input(ref)
+        state.backgroundUnderInput = under
+        let data = try ShowSnapshot(state: state, savedAt: savedAt, appBuild: "0.9.10").encoded()
+        let json = String(decoding: data, as: UTF8.self)
+        #expect(json.contains("\"background\"") && !json.contains("\"zoom\""))
+        return data
+    }
+
+    @Test("Ảnh chụp cũ: nguồn ở lớp nền chuyển sang lớp Zoom, nền trang trở lại lớp nền")
+    func legacyInputMovesToZoom() throws {
+        let library = SampleLibrary()
+        let page = LayerState.background(library.theme.background, origin: library.theme.id)
+        let snapshot = try #require(ShowSnapshot.decode(try legacySnapshotData(under: page)))
+        let (restored, dropped) = snapshot.restoredState(provider: library.provider, now: now)
+        let ref = InputRef(id: .zoomWindow, crop: UnitRect(x: 0, y: 0.1, width: 1, height: 0.8))
+        #expect(dropped.isEmpty)
+        #expect(restored.layers == [.zoom: .input(ref), .background: page])
+        #expect(restored.pinnedInput == ref && restored.backgroundUnderInput == nil)
+        #expect(!restored.isBackgroundPinned)
+        // Ghi lại theo dạng mới, đọc lại y nguyên.
+        let again = ShowSnapshot(state: restored, savedAt: savedAt, appBuild: "")
+            .restoredState(provider: library.provider, now: now).state
+        #expect(again == restored)
+    }
+
+    @Test("Ảnh chụp cũ: media ghim dưới Zoom thành media ghim ở lớp nền, chạy lại từ lúc mở")
+    func legacyMediaUnderInput() throws {
+        let library = SampleLibrary()
+        let pinned = LayerState.media(library.media, startedAt: savedAt)
+        let snapshot = try #require(ShowSnapshot.decode(try legacySnapshotData(under: pinned)))
+        let (restored, dropped) = snapshot.restoredState(provider: library.provider, now: now)
+        #expect(dropped.isEmpty)
+        #expect(restored.layers[.background] == .media(library.media, startedAt: now))
+        #expect(restored.layers[.zoom] != nil && restored.pinnedInput?.id == .zoomWindow)
+        #expect(restored.isBackgroundPinned)
+    }
+
+    @Test("Ảnh chụp cũ: không có nền dưới nguồn, hoặc nền dưới đã mất: lớp nền trống, Zoom vẫn khôi phục")
+    func legacyWithoutUsableUnder() throws {
+        let library = SampleLibrary()
+        let bare = try #require(ShowSnapshot.decode(try legacySnapshotData(under: nil)))
+        let (restored, dropped) = bare.restoredState(provider: library.provider, now: now)
+        #expect(dropped.isEmpty)
+        #expect(restored.layers.keys.sorted { $0.rawValue < $1.rawValue } == [.zoom])
+
+        let lost = LayerState.media("ffffffffffff", startedAt: savedAt)
+        let gone = try #require(ShowSnapshot.decode(try legacySnapshotData(under: lost)))
+        let (state, missing) = gone.restoredState(provider: library.provider, now: now)
+        #expect(missing == [.layer(.background)])
+        #expect(state.layers[.background] == nil && state.layers[.zoom] != nil)
+    }
+
+    @Test("Lớp Zoom có mà thiếu pinnedInput (tệp sửa tay): pinnedInput lấy từ lớp; pinnedInput thừa thì bỏ")
+    func zoomLayerAndPinnedInputAgree() {
+        let library = SampleLibrary()
+        let ref = InputRef(id: .zoomWindow)
+        var state = ShowState()
+        state.layers[.zoom] = .input(ref)
+        var restored = ShowSnapshot(state: state, savedAt: savedAt, appBuild: "")
+            .restoredState(provider: library.provider, now: now).state
+        #expect(restored.pinnedInput == ref)
+
+        state = ShowState(pinnedInput: ref)
+        restored =
+            ShowSnapshot(state: state, savedAt: savedAt, appBuild: "")
+            .restoredState(provider: library.provider, now: now).state
+        #expect(restored.pinnedInput == nil && restored.layers.isEmpty)
     }
 
     // MARK: - Tệp hỏng

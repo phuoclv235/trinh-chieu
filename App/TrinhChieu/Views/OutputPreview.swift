@@ -120,8 +120,22 @@ struct OutputPreviewCard: View {
                     }
                     .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
                     .overlay(
-                        RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(frameTint, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(
+                            frameTint, style: StrokeStyle(lineWidth: 1, dash: isHeld ? [5, 4] : []))
                     )
+                    .overlay(alignment: .topLeading) {
+                        if isHeld {
+                            // Nút LIVE tắt (T1.25): hình vẫn chạy ở đây nhưng không ra màn LED.
+                            Text(verbatim: "Chưa gắn màn LED · chỉ là xem trước")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(RoundedRectangle(cornerRadius: 4).fill(Color.black.opacity(0.74)))
+                                .padding(8)
+                                .allowsHitTesting(false)
+                        }
+                    }
                     .contextMenu {
                         if role == .program {
                             Toggle(isOn: $showsBlindZoneGuide) {
@@ -138,7 +152,8 @@ struct OutputPreviewCard: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: frameAlignment)
                     .accessibilityElement()
                     .accessibilityLabel(Text(verbatim: role.localizedName))
-                    .accessibilityValue(Text(verbatim: badge?.text ?? ""))
+                    .accessibilityValue(
+                        Text(verbatim: isHeld ? "Chưa gắn màn LED, chỉ là xem trước" : (badge?.text ?? "")))
             }
         }
         .padding(inset)
@@ -191,7 +206,16 @@ struct OutputPreviewCard: View {
         environment.outputs.attached[role] != nil
     }
 
+    /// Đầu ra chính đang gỡ khỏi màn LED bằng nút LIVE.
+    private var isHeld: Bool {
+        role == .program && environment.outputs.isMainHeld
+    }
+
     private var screenDescription: String {
+        if isHeld {
+            guard let display = environment.outputs.heldDisplay else { return "Live tắt · chưa gắn màn LED" }
+            return "\(display.name) đang cắm · chưa gắn"
+        }
         if let display = environment.outputs.attached[role] {
             return "\(display.name) · \(display.pixelWidth)×\(display.pixelHeight)"
         }

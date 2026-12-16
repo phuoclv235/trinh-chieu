@@ -138,7 +138,7 @@
     ],
     "layers" : [
       {
-        "contentID" : "8F2F6D96-2948-8044-840C-BF7EADFB8951",
+        "contentID" : "32E88AFB-33D3-8C91-8071-92F5702AEFF0",
         "items" : [
           {
             "color" : "#000000FF",
@@ -149,25 +149,6 @@
               1080
             ],
             "type" : "color"
-          },
-          {
-            "fit" : "fill",
-            "frame" : [
-              57.599999999999994,
-              32.4,
-              1190.4,
-              669.6
-            ],
-            "input" : {
-              "crop" : [
-                0,
-                0.08,
-                1,
-                0.82
-              ],
-              "id" : "zoom-window"
-            },
-            "type" : "input"
           }
         ],
         "kind" : "background"
@@ -274,6 +255,31 @@
           }
         ],
         "kind" : "slide"
+      },
+      {
+        "contentID" : "8F2F6D96-2948-8044-840C-BF7EADFB8951",
+        "items" : [
+          {
+            "fit" : "fill",
+            "frame" : [
+              57.599999999999994,
+              32.4,
+              1190.4,
+              669.6
+            ],
+            "input" : {
+              "crop" : [
+                0,
+                0.08,
+                1,
+                0.82
+              ],
+              "id" : "zoom-window"
+            },
+            "type" : "input"
+          }
+        ],
+        "kind" : "zoom"
       }
     ],
     "revision" : 0,

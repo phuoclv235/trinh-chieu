@@ -5,7 +5,7 @@ import Testing
 
 @testable import TrinhChieu
 
-/// Nguồn Zoom (TZ.3): tự chọn cửa sổ, cài đặt, khung cắt, phím F5.
+/// Nguồn Zoom (TZ.3): tự chọn cửa sổ, cài đặt, khung cắt, phím F4 (T1.25; trước là F5).
 @Suite("Nguồn Zoom")
 struct ZoomSourceTests {
     @Test("Chỉ một cửa sổ: chọn luôn")
@@ -60,9 +60,28 @@ struct ZoomSourceTests {
         #expect(locked.y >= 0 && locked.y + locked.height <= 1.000_001)
     }
 
-    @Test("F5 là bật, tắt Nguồn Zoom; có modifier thì không")
-    func f5Key() {
-        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f5, modifiers: []) == .toggleZoomSource)
-        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f5, modifiers: .command) == nil)
+    @Test("F4 là bật, tắt lớp Zoom (T1.25); có ⌘ thì không")
+    func f4Key() {
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f4, modifiers: []) == .toggleZoomSource)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f4, modifiers: .command) == nil)
+    }
+
+    @Test("Hàng Zoom của ô Lớp ghi tên nguồn; Sân khấu kèm số người (T1.25)")
+    func zoomRowNames() {
+        #expect(LayerBarSummary.inputName(.zoomFeed(.stage), guests: 4) == "Sân khấu · 4 người")
+        #expect(LayerBarSummary.inputName(.zoomFeed(.stage), guests: 0) == "Sân khấu")
+        #expect(LayerBarSummary.inputName(.zoomWindow, guests: 3) == "Cửa sổ Zoom")
+        #expect(LayerBarSummary.inputName(.zoomFeed(.slot(2)), guests: 0) == "Khe 2")
+        #expect(LayerBarSummary.inputName(InputSourceID("camera-1"), guests: 0) == "Nguồn vào camera-1")
+    }
+
+    @Test("Thứ tự hàng ô Lớp: Âm thanh trên đầu rồi chồng hình từ trên xuống, khớp thứ tự LayerKind")
+    func layerRowOrder() {
+        let rows = LayerTagKind.allCases
+        #expect(rows.first == .audio)
+        let visual = rows.compactMap(\.layer)
+        #expect(visual == [.overlay, .clip, .zoom, .slide, .background])
+        let rank = { (kind: LayerKind) in LayerKind.allCases.firstIndex(of: kind) ?? -1 }
+        #expect(visual.map(rank) == visual.map(rank).sorted(by: >))
     }
 }
