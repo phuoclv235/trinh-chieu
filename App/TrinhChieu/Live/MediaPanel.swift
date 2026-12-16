@@ -1108,7 +1108,7 @@ private struct CheckerboardView: View {
     }
 }
 
-/// Thẻ Nguồn Zoom trong ngăn Nền: bấm là bật, tắt (cùng việc với `F5`).
+/// Thẻ Nguồn Zoom trong ngăn Nền: bấm là bật, tắt (cùng việc với `F4`).
 struct ZoomSourceCard: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var isHovered = false
@@ -1148,7 +1148,7 @@ struct ZoomSourceCard: View {
                 Text("Zoom source").font(Typography.control).foregroundStyle(isLive ? Palette.accent : Palette.text)
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                KeyCap(keys: "F5", bare: true)
+                KeyCap(keys: "F4", bare: true)
             }
         }
         .contentShape(Rectangle())
@@ -1157,7 +1157,7 @@ struct ZoomSourceCard: View {
             if hovering { Task { await environment.zoomSource.refreshPreview() } }
         }
         .onTapGesture { Task { await environment.toggleZoomSource() } }
-        .help(Text("Turn the Zoom source on or off as the background") + Text(verbatim: " (F5)"))
+        .help(Text("Turn the Zoom source on or off as the background") + Text(verbatim: " (F4)"))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isLive ? [.isButton, .isSelected] : .isButton)
     }
@@ -1226,13 +1226,13 @@ private struct NowPlayingBar: View {
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "speaker.slash").font(.system(size: 11))
-                    KeyCap(keys: "F4", bare: true)
+                    KeyCap(keys: "F7", bare: true)
                 }
                 .frame(height: 24)
                 .padding(.horizontal, 4)
             }
             .buttonStyle(.plain)
-            .help(Text("Fade out the music") + Text(verbatim: " (F4, ⇧F4)"))
+            .help(Text("Fade out the music") + Text(verbatim: " (F7, ⇧F7)"))
         }
         .foregroundStyle(Palette.text)
         .padding(.horizontal, 10)
