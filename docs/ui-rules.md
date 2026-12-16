@@ -24,7 +24,7 @@ Chốt theo mẫu T0.3, hướng **Bàn trộn** (Phuoc tạm chọn 2026-11-27,
 - Bo góc: 6 px cho điều khiển, thẻ trang chiếu, nút lớp; 8 px cho phiến chọn và nhóm biểu mẫu; 10 px cho hộp thoại, bảng lệnh.
 - Phiến chọn trong danh sách: nền `--accent-soft` và viền 1 px `--accent-line`. Không dùng vạch trái hay kiểu nổi cho hàng, nút (Phuoc 2026-12-15). Vòng focus 2 px cam đất vẽ vào trong.
 - Nhãn lớp (T1.25): mỗi lớp một biểu tượng riêng mang màu lớp `--ly-*` (Lớp phủ tím nhạt, Clip xanh ngọc, Zoom hồng, Trang chiếu trắng ngà, Nền xanh lam, Âm thanh xanh rêu; dùng lại màu đoạn). Màu lớp chỉ tô biểu tượng nhỏ, không tô nền hay viền. Cam đất vẫn chỉ là "đang lên màn". Cùng một bộ biểu tượng ở ô Lớp, Bảng bấm nhanh, Media.
-- Hàng ô Lớp: cao 40; hàng có nội dung nền `--bg-window` viền `--line-strong`; hàng trống không nền, khung hình gạch đứt. Lớp đang được dải tua điều khiển: viền mảnh `--accent-line`.
+- Hàng ô Lớp (phương án C "hai cỡ hàng", Phuoc 2026-12-16): hàng có nội dung cao 34, một dòng, hình 48 × 27, nền `--bg-window` viền `--line-strong`; hàng trống cao 20, không nền không viền, một dòng mờ kèm phím. "Xoá tất cả F1" ở đầu ô. Lớp đang được dải tua điều khiển: viền mảnh `--accent-line`.
 - Thẻ trang chiếu: vạch màu đoạn ở đáy thẻ; rê chuột viền mảnh `--accent-line`; kế tiếp viền 1 px cam đất; đang lên màn viền 2 px và quầng thở.
 - Bóng chỉ cho lớp nổi (hộp thoại, bảng lệnh, chú giải, thanh chọn).
 
