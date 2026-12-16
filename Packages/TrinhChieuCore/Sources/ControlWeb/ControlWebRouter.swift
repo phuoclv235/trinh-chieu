@@ -1,0 +1,322 @@
+import CoreModel
+import Foundation
+import LocalWeb
+
+/// Trả lời của bảng đường remote.
+public enum RemoteResponse: Sendable, Hashable {
+    /// Trả trọn một lần rồi đóng kết nối.
+    case full(status: Int, headers: [String: String], body: Data)
+    /// Mở luồng `text/event-stream`: tầng mạng đọc `RemoteHub.messages(subscription)` và gọi `unsubscribe` khi đóng.
+    case eventStream(headers: [String: String], subscription: RemoteHub.Subscription)
+
+    public var status: Int {
+        switch self {
+        case .full(let status, _, _): status
+        case .eventStream: 200
+        }
+    }
+
+    public var headers: [String: String] {
+        switch self {
+        case .full(_, let headers, _): headers
+        case .eventStream(let headers, _): headers
+        }
+    }
+
+    public var body: Data {
+        if case .full(_, _, let body) = self {
+            return body
+        }
+        return Data()
+    }
+}
+
+/// Bên gọi của một yêu cầu, do tầng mạng điền.
+public struct RemotePeer: Sendable, Hashable {
+    /// Địa chỉ máy gọi.
+    public var address: String
+    /// Các địa chỉ của chính máy (để kiểm `Host`).
+    public var localAddresses: [String]
+    /// Tên máy trong mạng (`<tên>.local`), nếu có.
+    public var hostName: String?
+
+    public init(address: String, localAddresses: [String], hostName: String? = nil) {
+        self.address = address
+        self.localAddresses = localAddresses
+        self.hostName = hostName
+    }
+}
+
+/// Ba tệp của trang remote (`Resources/remote`, X4). Thiếu thì trang trả `503`.
+public struct RemoteAssets: Sendable, Hashable {
+    public var index: Data?
+    public var script: Data?
+    public var style: Data?
+
+    public init(index: Data?, script: Data?, style: Data?) {
+        self.index = index
+        self.script = script
+        self.style = style
+    }
+
+    public static let missing = RemoteAssets(index: nil, script: nil, style: nil)
+
+    /// Đọc từ `Resources/remote` (X4). Thiếu tệp thì đường tương ứng trả 503, không làm sập máy chủ.
+    public static let bundled: RemoteAssets = {
+        func load(_ name: String, _ ext: String) -> Data? {
+            let url =
+                Bundle.module.url(forResource: name, withExtension: ext, subdirectory: "remote")
+                ?? Bundle.module.url(forResource: name, withExtension: ext)
+            guard let url else {
+                return nil
+            }
+            return try? Data(contentsOf: url)
+        }
+        return RemoteAssets(index: load("index", "html"), script: load("app", "js"), style: load("app", "css"))
+    }()
+}
+
+/// Bảng đường của remote web (giai đoạn 5, mục 2.2), phần không đụng mạng. Hợp đồng: `docs/giao-thuc-remote-web.md`.
+///
+/// Thứ tự kiểm: máy gọi trong mạng nội bộ (`403`), `Host` của chính máy (`421`), `Origin` trùng `Host` với `POST`
+/// (`403`), rồi tới đường. Mọi trả lời mang tiêu đề an toàn và `Cache-Control: no-store`. Không ném lỗi: thân rác,
+/// hành động lạ trả mã lỗi.
+public actor ControlWebRouter {
+    /// Chạy một hành động đã qua kiểm quyền; ứng dụng chuyển sang luồng chính (cùng đường với phím bấm).
+    public typealias Performer = @Sendable (ControlAction, RemoteDevice) async -> RemoteActionResult
+
+    /// Lệnh đang chờ chạy tối đa (hộp thư sang luồng chính); đầy thì `429`.
+    public static let maxInFlight = 32
+
+    public let registry: PairingRegistry
+    public let hub: RemoteHub
+    private let assets: RemoteAssets
+    private let perform: Performer
+    private let now: @Sendable () -> Date
+    private var ledger = RemoteCommandLedger()
+    private var inFlight = 0
+
+    public init(
+        registry: PairingRegistry, hub: RemoteHub, assets: RemoteAssets = .bundled,
+        now: @escaping @Sendable () -> Date = { Date() }, perform: @escaping Performer
+    ) {
+        self.registry = registry
+        self.hub = hub
+        self.assets = assets
+        self.now = now
+        self.perform = perform
+    }
+
+    /// Tiêu đề có trên mọi trả lời.
+    public static let securityHeaders: [String: String] = [
+        "Content-Security-Policy": "default-src 'self'",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "Cache-Control": "no-store",
+    ]
+
+    /// Đường của remote bắt đầu bằng tiền tố này; phần còn lại thuộc trang phụ đề.
+    public static let prefix = "/remote/"
+
+    public static func handles(_ path: String) -> Bool {
+        path == "/remote" || path.hasPrefix(prefix)
+    }
+
+    public func respond(to request: HTTPRequest, from peer: RemotePeer) async -> RemoteResponse {
+        guard PeerPolicy.isLocal(peer.address) else {
+            return Self.json(403, ["error": "not-local"])
+        }
+        guard
+            PeerPolicy.isAllowedHost(
+                request.headers["host"], localAddresses: peer.localAddresses, hostName: peer.hostName)
+        else {
+            return Self.json(421, ["error": "host"])
+        }
+        if request.method == "POST",
+            !PeerPolicy.isAllowedOrigin(request.headers["origin"], host: request.headers["host"])
+        {
+            return Self.json(403, ["error": "origin"])
+        }
+        switch (request.method, request.path) {
+        case ("GET", "/remote"):
+            var headers = Self.securityHeaders
+            headers["Location"] = Self.prefix
+            return .full(status: 301, headers: headers, body: Data())
+        case ("GET", "/remote/"):
+            return asset(assets.index, type: "text/html; charset=utf-8")
+        case ("GET", "/remote/app.js"):
+            return asset(assets.script, type: "text/javascript; charset=utf-8")
+        case ("GET", "/remote/app.css"):
+            return asset(assets.style, type: "text/css; charset=utf-8")
+        case ("POST", "/remote/pair"):
+            return await pair(request, peer: peer)
+        case ("GET", "/remote/events"):
+            return await events(request)
+        case ("GET", "/remote/state"):
+            guard let device = await device(bearer: request) else {
+                return Self.json(401, ["error": "token"])
+            }
+            return Self.raw(200, await hub.resyncJSON(device.role))
+        case ("POST", "/remote/do"):
+            return await act(request)
+        case ("POST", "/remote/unpair"):
+            guard let device = await device(bearer: request) else {
+                return Self.json(401, ["error": "token"])
+            }
+            await registry.revoke(id: device.id)
+            ledger.forget(device: device.id)
+            await hub.disconnect(deviceID: device.id, reason: "unpaired")
+            return Self.json(200, ["result": "unpaired"])
+        default:
+            let known =
+                ["/remote/", "/remote/app.js", "/remote/app.css", "/remote/pair", "/remote/events"]
+                + ["/remote/state", "/remote/do", "/remote/unpair"]
+            guard known.contains(request.path) else {
+                return Self.json(404, ["error": "not-found"])
+            }
+            return Self.json(405, ["error": "method"])
+        }
+    }
+
+    // MARK: - Đường
+
+    struct PairBody: Decodable {
+        var code: String
+        var name: String?
+    }
+
+    struct PairReply: Encodable {
+        var token: String
+        var deviceID: String
+        var role: RemoteRole
+        var name: String
+    }
+
+    private func pair(_ request: HTTPRequest, peer: RemotePeer) async -> RemoteResponse {
+        guard let body = try? JSONDecoder().decode(PairBody.self, from: Data(request.body)) else {
+            return Self.json(400, ["error": "body"])
+        }
+        switch await registry.pair(code: body.code, name: body.name, from: peer.address) {
+        case .paired(let device):
+            let reply = PairReply(token: device.token, deviceID: device.id, role: device.role, name: device.name)
+            return Self.raw(200, RemoteStateBuilder.json(reply))
+        case .wrongCode:
+            return Self.json(403, ["error": "wrong-code"])
+        case .noCode:
+            return Self.json(403, ["error": "no-code"])
+        case .blocked(let retryAfter):
+            var response = Self.json(429, ["error": "blocked"])
+            if case .full(let status, var headers, let data) = response {
+                headers["Retry-After"] = String(retryAfter)
+                response = .full(status: status, headers: headers, body: data)
+            }
+            return response
+        case .full:
+            return Self.json(409, ["error": "too-many-devices"])
+        }
+    }
+
+    private func events(_ request: HTTPRequest) async -> RemoteResponse {
+        guard let token = request.query["t"], let device = await registry.authenticate(token: token) else {
+            return Self.json(401, ["error": "token"])
+        }
+        let lastEventID = request.headers["last-event-id"].flatMap { Int($0) }
+        guard let subscription = await hub.subscribe(device: device, lastEventID: lastEventID) else {
+            var response = Self.json(503, ["error": "busy"])
+            if case .full(let status, var headers, let data) = response {
+                headers["Retry-After"] = "5"
+                response = .full(status: status, headers: headers, body: data)
+            }
+            return response
+        }
+        var headers = Self.securityHeaders
+        headers["Content-Type"] = "text/event-stream; charset=utf-8"
+        headers["X-Accel-Buffering"] = "no"
+        return .eventStream(headers: headers, subscription: subscription)
+    }
+
+    struct DoBody: Decodable {
+        var seq: Int
+        var action: ControlAction
+    }
+
+    private func act(_ request: HTTPRequest) async -> RemoteResponse {
+        guard let device = await device(bearer: request) else {
+            return Self.json(401, ["error": "token"])
+        }
+        guard let body = try? JSONDecoder().decode(DoBody.self, from: Data(request.body)), body.seq > 0 else {
+            return Self.json(400, ["error": "body"])
+        }
+        guard device.role.allows(body.action) else {
+            return Self.json(403, ["error": "forbidden"])
+        }
+        guard inFlight < Self.maxInFlight else {
+            return Self.json(429, ["error": "busy"])
+        }
+        switch ledger.check(device: device.id, seq: body.seq, now: now()) {
+        case .duplicate(let previous):
+            return Self.raw(200, RemoteStateBuilder.json(previous))
+        case .stale:
+            let result = RemoteActionResult(
+                result: "ignored", reason: "stale", lastSeq: ledger.lastSeq(device: device.id))
+            return Self.raw(200, RemoteStateBuilder.json(result))
+        case .rateLimited:
+            var response = Self.json(429, ["error": "rate"])
+            if case .full(let status, var headers, let data) = response {
+                headers["Retry-After"] = "1"
+                response = .full(status: status, headers: headers, body: data)
+            }
+            return response
+        case .proceed:
+            break
+        }
+        inFlight += 1
+        let result = await perform(body.action, device)
+        inFlight -= 1
+        ledger.record(device: device.id, seq: body.seq, result: result)
+        return Self.raw(200, RemoteStateBuilder.json(result))
+    }
+
+    /// Gỡ thiết bị từ Cài đặt: mã chết, luồng nhận `revoked`.
+    public func revoke(deviceID: String) async {
+        await registry.revoke(id: deviceID)
+        ledger.forget(device: deviceID)
+        await hub.disconnect(deviceID: deviceID)
+    }
+
+    /// Đổi quyền từ Cài đặt: luồng cũ đóng (`revoked` lý do `role`), trang nối lại với quyền mới.
+    public func setRole(_ role: RemoteRole, deviceID: String) async {
+        guard await registry.setRole(role, for: deviceID) else {
+            return
+        }
+        await hub.disconnect(deviceID: deviceID, reason: "role")
+    }
+
+    // MARK: - Bên trong
+
+    private func device(bearer request: HTTPRequest) async -> RemoteDevice? {
+        guard let header = request.headers["authorization"], header.hasPrefix("Bearer ") else {
+            return nil
+        }
+        return await registry.authenticate(token: String(header.dropFirst("Bearer ".count)))
+    }
+
+    private func asset(_ data: Data?, type: String) -> RemoteResponse {
+        guard let data else {
+            return Self.json(503, ["error": "page-missing"])
+        }
+        var headers = Self.securityHeaders
+        headers["Content-Type"] = type
+        return .full(status: 200, headers: headers, body: data)
+    }
+
+    static func json(_ status: Int, _ value: [String: String]) -> RemoteResponse {
+        raw(status, RemoteStateBuilder.json(value))
+    }
+
+    static func raw(_ status: Int, _ json: String) -> RemoteResponse {
+        var headers = securityHeaders
+        headers["Content-Type"] = "application/json; charset=utf-8"
+        return .full(status: status, headers: headers, body: Data(json.utf8))
+    }
+}

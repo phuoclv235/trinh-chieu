@@ -1,0 +1,165 @@
+import Foundation
+import Testing
+
+@testable import LocalWeb
+
+/// Đồng hồ giả cho test giữ kết nối.
+private final class FakeClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = Date(timeIntervalSince1970: 1_000)
+
+    var now: Date {
+        lock.lock()
+        defer { lock.unlock() }
+        return value
+    }
+
+    func advance(_ seconds: TimeInterval) {
+        lock.lock()
+        value += seconds
+        lock.unlock()
+    }
+}
+
+@Suite("Giai đoạn 5 X1: phát SSE tới nhiều người nghe")
+struct SSEFanoutTests {
+    private func subscribe(_ fanout: SSEFanout, lastEventID: Int? = nil) async -> Int {
+        guard case .subscribed(let id) = await fanout.subscribe(lastEventID: lastEventID) else {
+            Issue.record("không nối được")
+            return -1
+        }
+        return id
+    }
+
+    /// Chờ tới khi lời gọi `next` đã đăng ký chờ (tối đa vài nghìn lượt nhường).
+    private func waitUntilWaiting(_ fanout: SSEFanout, _ id: Int) async {
+        var turns = 0
+        while turns < 10_000, !(await fanout.isWaiting(id)) {
+            turns += 1
+            await Task.yield()
+        }
+    }
+
+    @Test("Người mới vào nhận resync mang ảnh chụp, rồi các sự kiện theo thứ tự")
+    func newListener() async {
+        let fanout = SSEFanout()
+        await fanout.setSnapshot("{\"slide\":1}")
+        let id = await subscribe(fanout)
+        await fanout.publish(event: "state", data: "{\"slide\":2}")
+        await fanout.publish(event: "state", data: "{\"slide\":3}")
+        let messages = await fanout.takePending(id)
+        #expect(messages.map(\.event) == ["resync", "state", "state"])
+        #expect(messages[0].data == "{\"slide\":1}")
+        #expect(messages.map(\.sequence) == [0, 1, 2])
+    }
+
+    @Test("Nối lại bằng Last-Event-ID còn trong bộ đệm: không lặp, không sót")
+    func reconnect() async {
+        let fanout = SSEFanout(limits: .init(replay: 8))
+        for index in 1...5 {
+            await fanout.publish(event: "state", data: "\(index)")
+        }
+        let id = await subscribe(fanout, lastEventID: 3)
+        #expect(await fanout.takePending(id).map(\.sequence) == [4, 5])
+        let upToDate = await subscribe(fanout, lastEventID: 5)
+        #expect(await fanout.takePending(upToDate).isEmpty)
+    }
+
+    @Test("Last-Event-ID quá cũ hoặc lạ: bắt đầu bằng resync")
+    func staleReconnect() async {
+        let fanout = SSEFanout(limits: .init(replay: 4))
+        for index in 1...10 {
+            await fanout.publish(event: "state", data: "\(index)")
+        }
+        for stale in [1, 99, -3] {
+            let id = await subscribe(fanout, lastEventID: stale)
+            let messages = await fanout.takePending(id)
+            #expect(messages.map(\.event) == ["resync"], "Last-Event-ID \(stale)")
+            #expect(messages.first?.sequence == 10)
+        }
+    }
+
+    @Test("Người nghe chậm: hàng đầy thì thay bằng một resync, không phình bộ nhớ")
+    func slowListener() async {
+        let fanout = SSEFanout(limits: .init(maxQueue: 4))
+        let id = await subscribe(fanout)
+        _ = await fanout.takePending(id)
+        for index in 1...50 {
+            await fanout.setSnapshot("{\"n\":\(index)}")
+            await fanout.publish(event: "state", data: "\(index)")
+        }
+        #expect(await fanout.queuedCount(id) <= 4)
+        let messages = await fanout.takePending(id)
+        #expect(messages.contains { $0.event == SSEMessage.resyncEvent })
+        #expect(messages.last?.data == "50")
+    }
+
+    @Test("Đủ người nghe: trả full; huỷ một người thì nối được")
+    func full() async {
+        let fanout = SSEFanout(limits: .init(maxSubscribers: 2))
+        let first = await subscribe(fanout)
+        _ = await subscribe(fanout)
+        #expect(await fanout.subscribe() == .full)
+        await fanout.unsubscribe(first)
+        await fanout.unsubscribe(first)
+        #expect(await fanout.subscriberCount == 1)
+        if case .full = await fanout.subscribe() {
+            Issue.record("phải nối được sau khi có chỗ")
+        }
+    }
+
+    @Test("Sự kiện cuối (revoked): gửi riêng một người rồi đóng luồng của họ")
+    func finalEvent() async {
+        let fanout = SSEFanout()
+        let target = await subscribe(fanout)
+        let other = await subscribe(fanout)
+        _ = await fanout.takePending(target)
+        _ = await fanout.takePending(other)
+        await fanout.sendFinal(event: "revoked", data: "{}", to: target)
+        await fanout.publish(event: "state", data: "1")
+        #expect(await fanout.next(target)?.event == "revoked")
+        #expect(await fanout.next(target) == nil)
+        #expect(await fanout.subscriberCount == 1)
+        #expect(await fanout.takePending(other).map(\.event) == ["state"])
+    }
+
+    @Test("Người đang chờ nhận ngay sự kiện mới; huỷ đăng ký trả nil")
+    func waiting() async {
+        let fanout = SSEFanout()
+        let id = await subscribe(fanout)
+        _ = await fanout.takePending(id)
+        async let received = fanout.next(id)
+        await waitUntilWaiting(fanout, id)
+        await fanout.publish(event: "state", data: "x")
+        #expect(await received?.data == "x")
+
+        async let ended = fanout.next(id)
+        await waitUntilWaiting(fanout, id)
+        await fanout.unsubscribe(id)
+        #expect(await ended == nil)
+    }
+
+    @Test("Dòng giữ kết nối chỉ gửi khi im lặng quá hạn")
+    func keepAlive() async {
+        let clock = FakeClock()
+        let fanout = SSEFanout(limits: .init(keepAlive: 15), now: { clock.now })
+        let id = await subscribe(fanout)
+        _ = await fanout.next(id)
+        clock.advance(10)
+        await fanout.sendKeepAlives()
+        #expect(await fanout.takePending(id).isEmpty)
+        clock.advance(6)
+        await fanout.sendKeepAlives()
+        let messages = await fanout.takePending(id)
+        #expect(messages.count == 1 && messages[0].isKeepAlive)
+        #expect(messages[0].text == ": giữ kết nối\n\n")
+    }
+
+    @Test("Định dạng SSE: xuống dòng trong data bị làm phẳng, không bẻ được sự kiện")
+    func format() {
+        let message = SSEMessage(sequence: 7, event: "state", data: "{\"a\":1}\nevent: giả\n\ndata: x")
+        #expect(message.text.hasPrefix("id: 7\nevent: state\ndata: "))
+        #expect(message.text.hasSuffix("\n\n"))
+        #expect(message.text.components(separatedBy: "\n\n").count == 2)
+    }
+}

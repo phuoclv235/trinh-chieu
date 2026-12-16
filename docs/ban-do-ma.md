@@ -42,6 +42,9 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Bản dịch sai thuật ngữ, sai giọng Tin Lành | `Packages/TrinhChieuCore/Sources/LiveCaption/TranslationPrompt.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/Glossary.swift` | `caption` |
 | Phụ đề trên LED sai vị trí, hiệu ứng, chồng chữ | `App/TrinhChieu/Interpretation/CaptionOverlay.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/CaptionComposer.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/Captions.swift` | `caption` |
 | Phụ đề Zoom, trang phụ đề điện thoại | `Packages/TrinhChieuCore/Sources/LiveCaption/ZoomCaptionSender.swift`, `Packages/TrinhChieuCore/Sources/CaptionWeb/CaptionBroadcastHub.swift` | `caption` |
+| Remote web không ghép được, bị chặn, lệnh bị từ chối hay chạy hai lần | `Packages/TrinhChieuCore/Sources/ControlWeb/PairingRegistry.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/ControlWebRouter.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteCommandLedger.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/PeerPolicy.swift` | |
+| Remote hiện sai trang, thiếu trạng thái | `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteStateBuilder.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteHub.swift` | |
+| Trang web nội bộ trả 400, 413, 431; SSE mất sự kiện khi nối lại | `Packages/TrinhChieuCore/Sources/LocalWeb/HTTPRequestParser.swift`, `Packages/TrinhChieuCore/Sources/LocalWeb/SSEFanout.swift` | |
 | Gợi ý câu Kinh Thánh khi giảng | `Packages/TrinhChieuCore/Sources/LiveCaption/Suggestion/ScriptureSuggester.swift`, `App/TrinhChieu/Interpretation/ScriptureSuggestionCoordinator.swift` | `caption` |
 | Tìm Kinh Thánh sai câu, sai sách, chia trang | `Packages/TrinhChieuCore/Sources/Scripture/ReferenceParser.swift`, `Packages/TrinhChieuCore/Sources/Scripture/ScriptureSlideBuilder.swift`, `App/TrinhChieu/Live/ScripturePanel.swift` | `scripture` |
 | Thư viện không mở, mất bài, xung đột tệp | `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryLoader.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryStore+Watching.swift`, `App/TrinhChieu/Environment/FSEventsWatcher.swift` | `lib` |
@@ -77,13 +80,16 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Packages/TrinhChieuCore/Sources/Scripture/` | Kinh Thánh | `scripture` |
 | `Packages/TrinhChieuCore/Sources/Importers/` | Nhập lời bài hát, bản dịch Kinh Thánh | `import` |
 | `Packages/TrinhChieuCore/Sources/LiveCaption/` | Phiên dịch, phụ đề, gợi ý câu | `caption` |
+| `Packages/TrinhChieuCore/Sources/LocalWeb/` | Máy chủ web nội bộ, phần thuần: bộ đọc HTTP, SSE chung, mã QR | |
 | `Packages/TrinhChieuCore/Sources/CaptionWeb/` | Trang phụ đề điện thoại | `caption` |
+| `Packages/TrinhChieuCore/Sources/ControlWeb/` | Điều khiển từ xa: ghép thiết bị, quyền, bảng đường, trạng thái đẩy về | |
 | `Packages/TrinhChieuCore/Sources/ComposeAssistant/` | Trợ lý soạn | `compose` |
 | `Packages/TrinhChieuCore/Sources/SettingsTransfer/` | Xuất nhập cấu hình | `settings` |
 | `Packages/TrinhChieuCore/Sources/CurtainKit/` | Màn chắn: giữ khung cuối khi Hệ thống sập | `output` |
 | `Packages/TrinhChieuCore/Sources/VietText/` | Chữ tiếng Việt | |
 | `Packages/TrinhChieuCore/Sources/CorruptCorpus/` | Tệp hỏng cho test | |
 | `Packages/TrinhChieuCore/Sources/CaptionReplay/` | Công cụ `caption-replay` | |
+| `Packages/TrinhChieuCore/Sources/RemoteReplay/` | Công cụ `remote-replay` | |
 | `Packages/TrinhChieuCore/Sources/ComposeDraft/` | Công cụ `compose-draft` | |
 | `Packages/TrinhChieuCore/Sources/TranslateProbe/` | Công cụ `translate-probe` | |
 | `Packages/TrinhChieuMedia/Sources/RenderEngine/` | Dựng hình Metal, video, chữ, đầu ra, bắt màn | `render`, `media`, `input` |

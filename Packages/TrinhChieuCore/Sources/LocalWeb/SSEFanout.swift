@@ -1,0 +1,257 @@
+import Foundation
+
+/// Một sự kiện trên luồng `text/event-stream`.
+public struct SSEMessage: Sendable, Hashable {
+    /// Số thứ tự tăng dần của luồng; `resync` mang số của sự kiện mới nhất lúc dựng. 0 với dòng giữ kết nối.
+    public var sequence: Int
+    /// Tên sự kiện (`state`, `resync`, `revoked`...); rỗng với dòng giữ kết nối.
+    public var event: String
+    /// JSON một dòng.
+    public var data: String
+
+    public init(sequence: Int, event: String, data: String) {
+        self.sequence = sequence
+        self.event = event
+        self.data = data
+    }
+
+    public static let keepAlive = SSEMessage(sequence: 0, event: "", data: "")
+    public static let resyncEvent = "resync"
+
+    public var isKeepAlive: Bool { event.isEmpty }
+
+    /// Văn bản đúng định dạng `text/event-stream`, kết thúc bằng một dòng trống. Ký tự xuống dòng trong `data` hay
+    /// `event` bị thay bằng dấu cách để một sự kiện không thể bẻ thành hai.
+    public var text: String {
+        if isKeepAlive {
+            return ": giữ kết nối\n\n"
+        }
+        return "id: \(sequence)\nevent: \(Self.oneLine(event))\ndata: \(Self.oneLine(data))\n\n"
+    }
+
+    static func oneLine(_ value: String) -> String {
+        value.contains(where: \.isNewline) ? String(value.map { $0.isNewline ? " " : $0 }) : value
+    }
+}
+
+/// Phát một luồng sự kiện SSE tới nhiều người nghe (giai đoạn 5, X1), dùng cho remote web; có thể dùng cho trang khác
+/// cùng kiểu (trạng thái đẩy về, nối lại bằng `Last-Event-ID`).
+///
+/// Độ bền: không ném lỗi; mọi bộ đệm có trần (sự kiện gần đây, hàng đợi mỗi người nghe, số người nghe). Người nghe
+/// chậm không làm phình bộ nhớ hay chậm người khác: hàng đợi đầy thì bỏ cả hàng, thay bằng một `resync` mang ảnh
+/// chụp mới nhất (`setSnapshot`). Nối lại với số còn trong bộ đệm thì nhận tiếp không lặp, không sót.
+public actor SSEFanout {
+    public struct Limits: Sendable, Hashable {
+        /// Số người nghe tối đa.
+        public var maxSubscribers: Int
+        /// Hàng đợi tối đa của một người nghe.
+        public var maxQueue: Int
+        /// Số sự kiện gần đây giữ để nối lại.
+        public var replay: Int
+        /// Không có gì gửi trong chừng này giây thì gửi một dòng giữ kết nối.
+        public var keepAlive: TimeInterval
+
+        public init(maxSubscribers: Int = 16, maxQueue: Int = 32, replay: Int = 64, keepAlive: TimeInterval = 15) {
+            self.maxSubscribers = max(maxSubscribers, 1)
+            self.maxQueue = max(maxQueue, 1)
+            self.replay = max(replay, 1)
+            self.keepAlive = keepAlive.isFinite && keepAlive > 0 ? keepAlive : 15
+        }
+    }
+
+    public enum SubscribeResult: Sendable, Hashable {
+        case subscribed(Int)
+        /// Đã đủ người nghe (HTTP 503).
+        case full
+    }
+
+    final class Listener {
+        var queue: [SSEMessage] = []
+        var waiter: CheckedContinuation<SSEMessage?, Never>?
+        var lastSent: Date
+        var closed = false
+        /// Gửi xong hàng đợi thì đóng (sự kiện cuối như `revoked`).
+        var closeAfterQueue = false
+
+        init(now: Date) {
+            lastSent = now
+        }
+    }
+
+    public let limits: Limits
+    private let now: @Sendable () -> Date
+    private var listeners: [Int: Listener] = [:]
+    private var nextID = 0
+    private var sequence = 0
+    private var recent: [SSEMessage] = []
+    private var snapshot = "{}"
+
+    public init(limits: Limits = Limits(), now: @escaping @Sendable () -> Date = { Date() }) {
+        self.limits = limits
+        self.now = now
+    }
+
+    // MARK: - Phát
+
+    /// Ảnh chụp trạng thái cho `resync` (người mới vào, nối lại quá cũ, người nghe chậm). Không phát gì.
+    public func setSnapshot(_ data: String) {
+        snapshot = data
+    }
+
+    /// Phát một sự kiện tới mọi người nghe; trả số thứ tự của nó.
+    @discardableResult
+    public func publish(event: String, data: String) -> Int {
+        sequence += 1
+        let message = SSEMessage(sequence: sequence, event: event, data: data)
+        recent.append(message)
+        if recent.count > limits.replay {
+            recent.removeFirst(recent.count - limits.replay)
+        }
+        for listener in listeners.values {
+            enqueue(message, to: listener)
+        }
+        return sequence
+    }
+
+    /// Gửi riêng một người nghe một sự kiện cuối (như `revoked`) rồi đóng luồng của họ. Không vào bộ đệm nối lại.
+    public func sendFinal(event: String, data: String, to id: Int) {
+        guard let listener = listeners[id], !listener.closed else {
+            return
+        }
+        listener.queue = [SSEMessage(sequence: sequence, event: event, data: data)]
+        listener.closeAfterQueue = true
+        if let waiter = listener.waiter {
+            listener.waiter = nil
+            listener.lastSent = now()
+            waiter.resume(returning: listener.queue.removeFirst())
+        }
+    }
+
+    // MARK: - Người nghe
+
+    /// Nối một người nghe. `lastEventID` còn trong bộ đệm thì gửi tiếp từ sau nó; không thì bắt đầu bằng `resync`.
+    public func subscribe(lastEventID: Int? = nil) -> SubscribeResult {
+        guard listeners.count < limits.maxSubscribers else {
+            return .full
+        }
+        let listener = Listener(now: now())
+        nextID += 1
+        listeners[nextID] = listener
+        let oldest = recent.first?.sequence ?? (sequence + 1)
+        if let lastEventID, lastEventID >= oldest - 1, lastEventID <= sequence {
+            listener.queue = recent.filter { $0.sequence > lastEventID }
+        } else {
+            listener.queue = [resync()]
+        }
+        return .subscribed(nextID)
+    }
+
+    /// Kết nối đóng. Gọi nhiều lần không sao.
+    public func unsubscribe(_ id: Int) {
+        guard let listener = listeners.removeValue(forKey: id) else {
+            return
+        }
+        listener.closed = true
+        listener.queue = []
+        if let waiter = listener.waiter {
+            listener.waiter = nil
+            waiter.resume(returning: nil)
+        }
+    }
+
+    /// Sự kiện kế tiếp; chờ nếu chưa có. `nil` khi đã huỷ đăng ký hoặc sau sự kiện cuối.
+    public func next(_ id: Int) async -> SSEMessage? {
+        guard let listener = listeners[id] else {
+            return nil
+        }
+        if !listener.queue.isEmpty {
+            listener.lastSent = now()
+            return listener.queue.removeFirst()
+        }
+        if listener.closeAfterQueue {
+            unsubscribe(id)
+            return nil
+        }
+        guard listener.waiter == nil else {
+            // Một người nghe chỉ có một người đọc; lời gọi thứ hai kết thúc ngay.
+            return nil
+        }
+        return await withCheckedContinuation { continuation in
+            listener.waiter = continuation
+        }
+    }
+
+    /// Lấy hết sự kiện đang chờ mà không đợi (cho công cụ phát lại và test).
+    public func takePending(_ id: Int) -> [SSEMessage] {
+        guard let listener = listeners[id] else {
+            return []
+        }
+        defer { listener.queue = [] }
+        return listener.queue
+    }
+
+    /// Luồng sự kiện cho tầng mạng. Huỷ tác vụ đọc hoặc ngừng lặp thì huỷ đăng ký.
+    public nonisolated func messages(_ id: Int) -> AsyncStream<SSEMessage> {
+        AsyncStream { continuation in
+            let task = Task {
+                while let message = await self.next(id) {
+                    continuation.yield(message)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in
+                task.cancel()
+                Task { await self.unsubscribe(id) }
+            }
+        }
+    }
+
+    /// Gửi dòng giữ kết nối cho người nghe không nhận gì trong `limits.keepAlive` giây.
+    public func sendKeepAlives() {
+        let current = now()
+        for listener in listeners.values where listener.queue.isEmpty && !listener.closeAfterQueue {
+            if current.timeIntervalSince(listener.lastSent) >= limits.keepAlive {
+                enqueue(.keepAlive, to: listener)
+            }
+        }
+    }
+
+    public var subscriberCount: Int { listeners.count }
+
+    /// Số thứ tự mới nhất.
+    public var latestSequence: Int { sequence }
+
+    /// Số sự kiện đang chờ của một người nghe (cho test).
+    func queuedCount(_ id: Int) -> Int {
+        listeners[id]?.queue.count ?? 0
+    }
+
+    /// Người nghe đang chờ trong `next` (cho test).
+    func isWaiting(_ id: Int) -> Bool {
+        listeners[id]?.waiter != nil
+    }
+
+    // MARK: - Bên trong
+
+    private func enqueue(_ message: SSEMessage, to listener: Listener) {
+        guard !listener.closed, !listener.closeAfterQueue else {
+            return
+        }
+        if let waiter = listener.waiter {
+            listener.waiter = nil
+            listener.lastSent = now()
+            waiter.resume(returning: message)
+            return
+        }
+        if listener.queue.count >= limits.maxQueue {
+            // Người nghe chậm: bỏ cả hàng, gửi lại toàn bộ trạng thái một lần.
+            listener.queue = [resync()]
+        } else {
+            listener.queue.append(message)
+        }
+    }
+
+    private func resync() -> SSEMessage {
+        SSEMessage(sequence: sequence, event: SSEMessage.resyncEvent, data: snapshot)
+    }
+}
