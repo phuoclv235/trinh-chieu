@@ -4,8 +4,8 @@ import SwiftUI
 /// Bảng "Hành động của mục" (TD.9 PR 2, mẫu `design/service-flow.html?state=item-actions`, Phuoc duyệt như mẫu
 /// 2026-12-15): phần "Khi vào mục" có sẵn dòng Cảnh ba đầu ra, Nền, Nhạc (Tự phát, Lặp) rồi các hành động khác (dời lên
 /// xuống, xoá, "Thêm hành động" dùng chung trình đơn với Hành động theo trang); phần "Khi rời mục" có công tắc "Trả lại
-/// như trước". Sửa là lưu ngay, `⌘Z` hoàn tác. Đang Khoá: chỉ xem. Lệch mẫu có chủ ý: dời thứ tự bằng hai nút lên,
-/// xuống như mục Hành động của trang; nút "Chạy thử trên xem trước" làm ở PR sau cùng kéo thả.
+/// như trước". Sửa là lưu ngay, `⌘Z` hoàn tác. Đang Khoá: chỉ xem (Chạy thử vẫn được). Lệch mẫu có chủ ý: dời thứ tự
+/// bằng hai nút lên, xuống như mục Hành động của trang.
 struct ItemActionsSheet: View {
     let request: ItemActionsRequest
     @Environment(AppEnvironment.self) private var environment
@@ -113,6 +113,21 @@ struct ItemActionsSheet: View {
                 .monospacedDigit()
                 .foregroundStyle(Palette.text3)
             Spacer()
+            Button {
+                environment.testRunItem(item.id)
+            } label: {
+                Label {
+                    Text(verbatim: "Chạy thử trên xem trước")
+                } icon: {
+                    Image(systemName: "play.fill")
+                }
+            }
+            .controlSize(.small)
+            .help(
+                Text(
+                    verbatim:
+                        "Bật Tập dượt rồi chiếu mục: chỉ khung xem trước đổi, Màn LED giữ nguyên, nhạc không phát. "
+                        + "Tắt Tập dượt để quay lại."))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)

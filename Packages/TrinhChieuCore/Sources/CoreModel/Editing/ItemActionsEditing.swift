@@ -81,6 +81,60 @@ public enum ItemActionsEditing {
         return true
     }
 
+    /// Thứ gắn vào mục bằng kéo thẻ thả lên dòng mục hoặc chuột phải thẻ › "Gắn vào mục đang chọn" (TD.9 PR 2b).
+    public enum Attachment: Hashable, Sendable {
+        /// Thẻ Cảnh: Cảnh Màn LED khi vào mục.
+        case look(UUID)
+        /// Thẻ Nền, Lớp phủ: ghim media lên lớp đó khi vào mục.
+        case layerMedia(LayerKind, MediaID)
+        /// Thẻ Âm thanh: nhạc của mục.
+        case audio(MediaID)
+
+        /// Thẻ media theo ngăn của nó; âm thanh luôn là nhạc của mục. Thẻ Clip không gắn (`nil`): lớp Clip phát một lần
+        /// theo mục media riêng (`setLayerMedia` chỉ ghim Nền, Lớp phủ), nên thả thẻ Clip lên dòng mục là thêm mục mới.
+        public static func media(_ id: MediaID, kind: MediaKind, role: MediaRole?) -> Attachment? {
+            switch kind {
+            case .audio:
+                return .audio(id)
+            case .image, .video:
+                switch role ?? .background {
+                case .background: return .layerMedia(.background, id)
+                case .clip: return nil
+                case .overlay: return .layerMedia(.overlay, id)
+                }
+            }
+        }
+    }
+
+    /// Gắn một thẻ vào mục. Cùng lớp, cùng loại thì thay cái cũ (thả lại là đổi, không chồng). Nhạc giữ Tự phát và
+    /// Lặp đã chọn lần trước (mặc định Tự phát). `false` khi mục không chiếu được hoặc đã đủ hành động.
+    @discardableResult
+    public static func attach(_ attachment: Attachment, to item: inout ServicePlanItem) -> Bool {
+        guard item.isLiveable else { return false }
+        switch attachment {
+        case .look(let lookID):
+            item.lookID = lookID
+        case .audio(let media):
+            item.audio = PlanItemAudio(
+                mediaID: media, autoPlay: item.audio?.autoPlay ?? true, loop: item.audio?.loop ?? false)
+        case .layerMedia(let layer, let media):
+            guard layer == .background || layer == .overlay else { return false }
+            var actions = item.entryActions
+            if layer == .background {
+                setBackground(media, in: &actions)
+            } else {
+                actions.removeAll {
+                    if case .setLayerMedia(layer, _?) = $0 { return true }
+                    return false
+                }
+                actions.append(.setLayerMedia(layer, media))
+            }
+            guard actions.count <= SlideAction.maxPerItem else { return false }
+            item.entryActions = actions
+        }
+        return true
+    }
+
     /// Mục có gì chạy khi vào mục không (để vẽ dấu trên dòng mục và ô "Sắp đổi").
     public static func hasEntryChanges(_ item: ServicePlanItem) -> Bool {
         item.lookID != nil || item.audio?.autoPlay == true || !item.entryActions.isEmpty
