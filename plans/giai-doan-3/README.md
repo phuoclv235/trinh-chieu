@@ -180,4 +180,6 @@ Ngày 2026-12-16 có hai bản kế hoạch camera và ghi hình được viết
 | Task | Việc | Khi nào |
 | --- | --- | --- |
 | TV.3 | Chỉnh hình từng nguồn (ĐC11): lật gương đã có ở TV.1; thêm xoay 180 độ, sáng, tương phản, bão hoà, nhiệt màu, sắc xanh tím (`SourceAdjust`). Nút "Đo trễ" (`LatencyProbe`) và "Trễ tiếng" cho tiếng gửi Zoom (`AudioDelayLine`) | Sau khi TV.1 đến TG.1 chạy trên Mac và có số đo trễ thật |
+| TZ.18 (Phuoc hỏi 2026-12-16) | Gửi tới 3 luồng hình lên Zoom (trang chiếu, camera 1, camera 2) bằng thêm "Cầu nối gửi". Đánh giá và phương án: [nhieu-luong-gui-zoom-va-tach-nguoi.md](nhieu-luong-gui-zoom-va-tach-nguoi.md) | Bản thử trên Mac trước (1 ngày), rồi mới đặc tả |
+| TV.5 (Phuoc hỏi 2026-12-16) | Tách nền người bằng Vision của macOS, chồng người lên trang chiếu trong hình gửi Zoom và bản ghi. Cùng tệp trên | Bản thử trên đoạn quay thật trước (1 ngày), rồi mới đặc tả |
 | TV.4 (đề xuất mới) | Điều khiển camera PTZ từ app bằng VISCA qua mạng: gọi vị trí nhớ bằng nút, bằng Hành động của mục và của trang ("vào mục Giảng thì camera về bục giảng") | Sau khi Phuoc mua camera PTZ; cần mẫu máy cụ thể để thử |
