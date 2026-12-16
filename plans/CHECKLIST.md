@@ -356,6 +356,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [ ] Giai đoạn 3: camera, NDI, card thu hình, lõi âm thanh, ghi hình; ĐC10 mốc trên video; ĐC11 chỉnh hình từng nguồn; ĐC7 phần tiếng; đề xuất 21, 22; ĐC15, ĐC16 (thấp)
 - [ ] Giai đoạn 4 phần còn lại: âm thanh ảo, mix-minus bằng phần mềm, trang tương tác hội chúng
 - [ ] Giai đoạn 5: API, remote web, MIDI, OSC, Stream Deck; ĐC13 phím gán được; ĐC14 phát sự kiện và gửi lệnh ra thiết bị
+  - Kế hoạch remote web + phím tắt gán được (Fable 5.2, 2026-12-16): [remote-web-va-phim-gan.md](giai-doan-5/remote-web-va-phim-gan.md). Chín PR: Linux K1 → M1 (mẫu) → X1 → X2 → X4; Mac K2 → X3 → K3 → X5. 4 câu chờ Phuoc (ai cầm remote, mạng Wi-Fi, phạm vi phím gán, nơi lưu bảng phím); chưa trả lời thì theo khuyến nghị. K2 chờ T1.25 và TD.3 PR 2 (cùng sửa `LiveKeyMonitor.swift`); X3 làm tầng mạng dùng chung với TP.7
 - [ ] **TN.1 Nhập PPTX và kéo thả loạt ảnh thành trang chiếu** (Phuoc 2026-12-15, kéo sớm từ giai đoạn 6). [Đặc tả](giai-doan-6/TN.1-nhap-pptx-va-anh.md). PR 1 lõi Linux (`NaturalFileOrder`, `PPTXReader`, `PPTXLyrics`, chèn nhiều trang ảnh); PR 2 Mac kéo thả ảnh và PPTX lấy lời; PR 3 Mac "Giữ nguyên hình" qua Keynote, PowerPoint (Phuoc chọn C 2026-12-15). Đặc tả merge #254. **Code cả ba phần merge #257 (2026-12-15), chờ thử tay** (8 bước trong PR 257). Để sau: chế độ trang sửa được giữ vị trí chữ và ảnh
 - [ ] Giai đoạn 6 phần còn lại: ProPresenter, EasyWorship, SongSelect, ChordPro; ĐC19 xuất ảnh, PDF
 - [ ] Giai đoạn 8: lớp web, kịch bản, tách tiến trình, ký và notarize, tự cập nhật
