@@ -370,7 +370,7 @@ Theo `plans/giai-doan-5/remote-web-va-phim-gan.md`, làm theo khuyến nghị c�
 - **Phím tắt:** mỗi việc một dòng, phím là các ô phím bấm vào để đổi, "+" gán thêm, nút trả mặc định từng dòng. Phím bạn gán viền cam nhạt. Báo trùng hiện ngay dưới dòng: vàng chanh là hỏi (trùng, đè Bảng Sân khấu, gỡ phím bấm chuyển trang), đỏ là từ chối (phím macOS, phím menu). Thao tác nhanh đã xoá thì dòng mờ, phím không làm gì.
 - Không thêm màu, cỡ chữ, bo góc mới; thêm tab "Từ xa" và "Phím tắt" vào thanh tab Cài đặt (rộng 84 px để đủ 7 tab).
 
-## TV.0m Camera, ghi hình, "Chữ dàn theo vùng" (mẫu, chờ Phuoc duyệt)
+## TV.0m Camera, ghi hình, "Chữ dàn theo vùng" (mẫu, Phuoc duyệt như mẫu 2026-12-16: giữ màu `--rec` và bấm nút Ghi mở bảng chi tiết)
 
 Theo `plans/giai-doan-3/README.md` mục 4 và đặc tả TV.1 mục 4, TV.2 mục 3, TG.1 mục 4, TK.1 mục 5. Ảnh ở `screenshots/` (1280, 1512, 1920, giao diện tối).
 
