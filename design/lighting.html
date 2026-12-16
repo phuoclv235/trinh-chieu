@@ -10,9 +10,9 @@
 // TL.4m: ba màn của mảng Đèn bản gọn. ?view=live (ô Đèn ở Trực tiếp), ?view=scenes (cửa sổ Cảnh đèn), ?view=settings (Cài đặt › Đèn).
 window.LT_VIEW = new URLSearchParams(location.search).get("view") || "live";
 window.MOCK_STATES = {
-  live: [["fading", "Đang chuyển cảnh"], ["overlay", "Có Cảnh đèn chồng"], ["blackout", "Tắt đèn"], ["gm", "Cần tổng 60%"], ["lost", "Rớt dây USB-DMX"], ["noroute", "Chưa có đường xuất"], ["offer", "Mời chạy lại cảnh cũ"], ["compact", "Cột phải hẹp"]],
+  live: [["module-off", "Mảng Đèn tắt (mặc định)"], ["fading", "Đang chuyển cảnh"], ["overlay", "Có Cảnh đèn chồng"], ["blackout", "Tắt đèn"], ["gm", "Cần tổng 60%"], ["lost", "Rớt dây USB-DMX"], ["noroute", "Chưa có đường xuất"], ["offer", "Mời chạy lại cảnh cũ"], ["compact", "Cột phải hẹp"]],
   scenes: [["preview", "Xem thử trên đèn"], ["keep", "Nhóm giữ nguyên"], ["override", "Sửa riêng một đèn"], ["overlay", "Soạn Cảnh đèn chồng"], ["issue", "Tên trùng (chặn lưu)"], ["dark", "Sân khấu tối hẳn"]],
-  settings: [["nodevice", "Chưa thấy dây"], ["lost", "Rớt dây"], ["overlap", "Chồng địa chỉ"], ["test", "Thử kênh"], ["grouped", "Vừa gom nhóm"]],
+  settings: [["module-off", "Mảng Đèn tắt (mặc định)"], ["nodevice", "Chưa thấy dây"], ["lost", "Rớt dây"], ["overlap", "Chồng địa chỉ"], ["test", "Thử kênh"], ["grouped", "Vừa gom nhóm"]],
 }[window.LT_VIEW];
 </script>
 <script src="ui.js"></script>
@@ -234,7 +234,7 @@ body[data-view="settings"] #app { display: grid; place-items: center; min-height
           <div class="block"><div class="lt-mini-out"><span><i class="lamp is-on"></i> Đầu ra chính</span><span class="muted">LED</span><div class="lt-frame">Chúa là Đấng chăn giữ tôi</div></div></div>
           <div class="block"><div class="block__label">Luồng tín hiệu<span>giữ nguyên</span></div><div class="muted" style="font-size:var(--fs-12)">Lớp phủ · Chữ · Nền · Âm thanh</div></div>
           <div class="block"><div class="block__label">Phiên dịch<span>thu gọn</span></div></div>
-          ${block}
+          ${s === "module-off" ? "" : block}
           <div class="block" style="border-bottom:0"><div class="block__label">Giờ thật<span>Chúa Nhật</span></div><div class="clock__time" style="font-size:28px">9:14:02</div></div>
         </aside>
       </div></div>`;
@@ -324,7 +324,7 @@ body[data-view="settings"] #app { display: grid; place-items: center; min-height
     for (let i = 0; i < 6; i++) rows.push([i + 1, `RGB ${i + 1}`, "Đèn LED RGB", "3 kênh", `1.${String(1 + i * 3).padStart(3, "0")}`, "RGB", false]);
     for (let i = 0; i < 12; i++) rows.push([11 + i, `Hai màu ${i + 1}`, "Đèn LED trắng ấm lạnh", "2 kênh", `1.${String(19 + i * 2).padStart(3, "0")}`, "Hai màu", false]);
     if (s === "overlap") { rows[7][4] = "1.019"; }
-    const nodev = s === "nodevice", lost = s === "lost";
+    const nodev = s === "nodevice", lost = s === "lost", off = s === "module-off";
     const route = nodev ? `<span class="pill pill--neutral">Chưa thấy dây</span>` : lost ? `<b><i class="lamp is-late"></i>Rớt lúc 9:14 · chờ cắm lại</b>` : `<b><i class="lamp is-ok"></i>Đang gửi · 40 khung/giây</b>`;
     const test = s === "test" ? `<div class="form-row" style="display:block;padding:0"><div class="lr-test">
         <div class="lr-note">Thử kênh: kéo để kiểm từng đèn. Đóng bảng là đèn về cảnh đang chạy.</div>
@@ -348,7 +348,8 @@ body[data-view="settings"] #app { display: grid; place-items: center; min-height
         </nav>
       </header>
       <div class="settings__body">
-        <section><h2 class="form-title">Đường xuất</h2><div class="form-group">
+        <section><div class="form-group"><div class="form-row"><span class="form-row__label"><b>Dùng điều khiển đèn</b><span>${off ? "Đang tắt: Hệ thống không mở dây USB-DMX, không gửi gì ra đèn, màn Trực tiếp không có ô Đèn. Bàn đèn cũ chạy như thường." : "Đang bật: ô Đèn hiện ở màn Trực tiếp, Hệ thống gửi đèn qua dây USB-DMX. Tắt là đèn giữ nguyên cảnh cuối."}</span></span><span class="form-row__control"><span class="switch"><input type="checkbox" ${off ? "" : "checked"} aria-label="Dùng điều khiển đèn"><span></span></span></span></div></div></section>
+        ${off ? "" : `<section><h2 class="form-title">Đường xuất</h2><div class="form-group">
           <div class="form-row lr-route"><span class="form-row__label"><b>Dây USB-DMX</b><span>${nodev ? "Cắm dây USB-DMX (loại có chip, kiểu ENTTEC DMX USB Pro) vào Mac. Cắm vào là tự nhận." : "ENTTEC DMX USB Pro · số máy EN000001 · đường DMX 1"}</span></span><span class="form-row__control">${route}</span></div>
           <div class="form-row"><span class="form-row__label"><b>Kiểm đèn</b><span>Đẩy từng kênh lên để biết đèn nào ở địa chỉ nào</span></span><span class="form-row__control"><button class="btn btn--sm"${nodev ? " disabled" : ""}>Thử kênh…</button></span></div>
           ${test}
@@ -371,7 +372,7 @@ body[data-view="settings"] #app { display: grid; place-items: center; min-height
         <section><h2 class="form-title">Khi mở và thoát</h2><div class="form-group">
           <div class="form-row"><span class="form-row__label"><b>Mở lại Hệ thống</b><span>Dưới 12 giờ: đèn tự về đúng cảnh lúc đóng, không tắt rồi bật. Lâu hơn: chỉ mời chạy lại.</span></span></div>
           <div class="form-row"><span class="form-row__label"><b>Khi thoát</b><span>Dây USB-DMX giữ khung cuối sau khi thoát</span></span><span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Khi thoát"><button class="is-selected">Giữ nguyên đèn</button><button>Chạy cảnh “Nghỉ”</button></div></span></div>
-        </div></section>
+        </div></section>`}
       </div></div>`;
   }
 
