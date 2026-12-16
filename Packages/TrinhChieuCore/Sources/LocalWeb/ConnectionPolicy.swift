@@ -54,8 +54,8 @@ public enum JoinInfo {
         return URL(string: "http://\(address):\(port)/")
     }
 
-    /// Bốn số của địa chỉ IPv4 dạng chấm, hoặc `nil`.
-    static func ipv4(_ text: String) -> [Int]? {
+    /// Bốn số của địa chỉ IPv4 dạng chấm, hoặc `nil`. Dùng chung với bộ lọc máy gọi của remote web.
+    public static func ipv4(_ text: String) -> [Int]? {
         let parts = text.split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count == 4 else {
             return nil

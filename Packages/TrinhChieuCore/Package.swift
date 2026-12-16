@@ -19,6 +19,8 @@ let package = Package(
         .library(name: "LiveCaption", targets: ["LiveCaption"]),
         .library(name: "LocalWeb", targets: ["LocalWeb"]),
         .library(name: "CaptionWeb", targets: ["CaptionWeb"]),
+        .library(name: "ControlWeb", targets: ["ControlWeb"]),
+        .executable(name: "remote-replay", targets: ["RemoteReplay"]),
         .library(name: "SettingsTransfer", targets: ["SettingsTransfer"]),
         .executable(name: "caption-replay", targets: ["CaptionReplay"]),
         // Bộ tệp hỏng chuẩn (TR.6): chỉ dùng trong test, gói TrinhChieuMedia cũng dùng.
@@ -116,6 +118,16 @@ let package = Package(
         // Trang phụ đề (TP.7) và remote web dùng chung. Target lá, chỉ Foundation.
         .target(name: "LocalWeb", swiftSettings: commonSettings),
         .testTarget(name: "LocalWebTests", dependencies: ["LocalWeb"], swiftSettings: commonSettings),
+        // Remote web, phần không đụng mạng (giai đoạn 5, X2): ghép thiết bị, quyền, lọc máy gọi, chống bấm đúp.
+        .target(name: "ControlWeb", dependencies: ["CoreModel", "LocalWeb"], swiftSettings: commonSettings),
+        .testTarget(
+            name: "ControlWebTests", dependencies: ["ControlWeb", "CoreModel"], exclude: ["Fixtures"],
+            swiftSettings: commonSettings
+        ),
+        // Phát lại kịch bản lệnh qua bảng đường remote, in luồng SSE (giai đoạn 5, X2); `scripts/check.sh` so tệp mẫu.
+        .executableTarget(
+            name: "RemoteReplay", dependencies: ["ControlWeb", "CoreModel", "LocalWeb"], swiftSettings: commonSettings
+        ),
         // Trang phụ đề trên điện thoại (TP.7): hub phát SSE, bảng đường, trang. Không đụng mạng.
         .target(
             name: "CaptionWeb",

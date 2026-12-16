@@ -160,6 +160,15 @@ replay_sse() {
   diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$expected")")
 }
 step "Luồng SSE trang phụ đề (caption-replay --sse)" replay_sse
+# Giai đoạn 5 X2: kịch bản lệnh remote web qua bảng đường phải ra đúng tệp mẫu (ghép, quyền, chống bấm đúp, luồng).
+replay_remote() {
+  local fixtures=Packages/TrinhChieuCore/Tests/ControlWebTests/Fixtures
+  local actual
+  actual=$(swift run --package-path Packages/TrinhChieuCore remote-replay "$fixtures/kich-ban-mau.jsonl" 2>/dev/null) \
+    || return 1
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-mau.txt")")
+}
+step "Kịch bản remote web (remote-replay)" replay_remote
 step "Test TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --skip PerformanceTests
 # CI chạy test hiệu năng ở bước riêng chỉ cảnh báo (TRINHCHIEU_SKIP_PERF=1): máy CI dùng chung, số đo dao động.
 if [[ "${TRINHCHIEU_SKIP_PERF:-0}" != "1" ]]; then
