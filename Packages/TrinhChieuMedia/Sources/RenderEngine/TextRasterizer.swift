@@ -179,8 +179,17 @@ public enum TextRasterizer {
         // Gốc toạ độ Core Graphics ở góc dưới trái: căn giữa theo chiều dọc.
         let originY = padding + (available.height - textHeight) / 2
         let frameRect = CGRect(x: padding, y: originY, width: available.width, height: textHeight)
-        let path = CGPath(rect: frameRect, transform: nil)
-        let frame = CTFramesetterCreateFrame(framesetter, CFRange(location: 0, length: 0), path, nil)
+        var path = CGPath(rect: frameRect, transform: nil)
+        var frame = CTFramesetterCreateFrame(framesetter, CFRange(location: 0, length: 0), path, nil)
+        // Vùng chữ thấp hơn một dòng thì Core Text bỏ cả dòng, ảnh trống trơn. Thà lấn vào lề còn hơn mất chữ:
+        // dùng cả chiều cao ảnh, dòng đầu canh giữa theo chiều dọc.
+        if CTFrameGetVisibleStringRange(frame).length == 0, !normalized.isEmpty {
+            let fullHeight = min(CGFloat(height), suggested.height.rounded(.up))
+            let rescue = CGRect(
+                x: padding, y: (CGFloat(height) - fullHeight) / 2, width: available.width, height: fullHeight)
+            path = CGPath(rect: rescue, transform: nil)
+            frame = CTFramesetterCreateFrame(framesetter, CFRange(location: 0, length: 0), path, nil)
+        }
 
         if style.strokeWidthPercent > 0 {
             // Viền chỉ nằm ngoài nét chữ: vẽ viền trước với độ dày gấp đôi (nét viền nằm giữa đường bao,
