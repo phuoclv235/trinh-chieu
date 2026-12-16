@@ -37,7 +37,14 @@ Mảng Điều khiển đèn (kế hoạch `plans/den/README.md`, bản gọn �
 | `Model/FixtureProfile.swift` | `ChannelRange`, `ChannelDefinition`, `FixtureMode`, `ProfileSource`, `FixtureProfile`: Loại đèn: hãng, tên, các chế độ kênh (`lighting/profiles/<uuid>.json`). |
 | `Model/LightAttribute.swift` | `LightAttribute`, `AttributeFamily`: Thứ chỉnh được của một đèn: độ sáng, một kênh màu, góc quay, gobo (TL.1 mục 2). |
 | `Model/LightRig.swift` | `DMXAddress`, `Fixture`, `HeadRef`, `FixtureGroup`, `OutputDestination`, `OutputRoute`, `LightRig`: Giàn đèn, mọi đèn, nhóm và đường xuất của một nơi (`lighting/rig.json`). |
+| `Model/LightScene.swift` | `LightTone`, `LightLook`, `GroupLook`, `FixtureLook`, `LightScene`: Cảnh đèn (TL.3 mục 4.1): độ sáng và màu cho từng Nhóm đèn, kèm sửa riêng từng đèn. |
 | `Playback/LightingClock.swift` | `LightingClock`, `LightingSnapshotSink`, `MonotonicLightingClock`, `ManualLightingClock`: đồng hồ chung của bộ điều phối và vòng gửi; nơi nhận ảnh chụp. |
 | `Profiles/BuiltInProfiles.swift` | `BuiltInProfiles`: Loại đèn dựng sẵn bằng mã (TL.1 mục 3), không ghi ra tệp. |
+| `Scene/GroupSuggestions.swift` | `GroupSuggestions`, `SceneTemplates`: Gom nhóm tự động theo khả năng của chế độ kênh (TL.3 mục 4.3). |
+| `Scene/SceneEditing.swift` | `SceneEditing`, `LightLook` (mở rộng): Phép sửa Cảnh đèn (TL.3 mục 4.3): hàm thuần trả cảnh mới. |
+| `Scene/ScenePreview.swift` | `GroupSwatch`, `ScenePreview`: Xem trước cảnh khi chưa cắm dây (TL.3 mục 4.3): vẽ đúng thứ sẽ ra đèn. |
+| `Scene/SceneResolver.swift` | `FixtureCapabilities`, `SceneResolver`: Đổi Cảnh đèn thành giá trị cho máy đèn (TL.3 mục 4.2). |
+| `Scene/SceneValidator.swift` | `SceneIssue`, `SceneValidator`: Kiểm một Cảnh đèn. |
+| `Store/LightingStore.swift` | `LightingStoreNote`, `LightingLibrary`, `LightingStoring`, `LightingStore`: Thư mục `lighting/` của thư viện (TL.3 mục 7.1). |
 
 <!-- /ban-do:tep -->

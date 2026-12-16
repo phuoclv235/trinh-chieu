@@ -6,12 +6,15 @@ public enum LightingFileKind: String, Sendable, Hashable, CaseIterable {
     case rig
     /// `lighting/profiles/<uuid>.json`.
     case profile
+    /// `lighting/scenes/<uuid>.json` (TL.3).
+    case scene
 
     /// Phiên bản định dạng hiện tại của loại tệp.
     public var currentSchemaVersion: Int {
         switch self {
         case .rig: return LightRig.currentSchemaVersion
         case .profile: return FixtureProfile.currentSchemaVersion
+        case .scene: return LightScene.currentSchemaVersion
         }
     }
 }
@@ -140,6 +143,14 @@ public enum LightingCodec {
 
     /// Ghi một loại đèn.
     public static func encode(_ profile: FixtureProfile) throws -> Data { try encoder().encode(profile) }
+
+    /// Ghi một Cảnh đèn.
+    public static func encode(_ scene: LightScene) throws -> Data { try encoder().encode(scene) }
+
+    /// Đọc một Cảnh đèn.
+    public static func decodeScene(_ data: Data) throws -> LightingDecoded<LightScene> {
+        try decode(LightScene.self, kind: .scene, from: data)
+    }
 
     /// Đọc một Giàn đèn.
     public static func decodeRig(_ data: Data) throws -> LightingDecoded<LightRig> {
