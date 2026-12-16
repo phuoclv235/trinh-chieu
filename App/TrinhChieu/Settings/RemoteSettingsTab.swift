@@ -62,7 +62,7 @@ struct RemoteSettingsTab: View {
                     detail: "“Chỉ sang trang” hợp cho Mục sư, người dẫn chương trình"
                 ) {
                     SegmentedChoice(
-                        options: RemoteRole.allCases.map { SegmentedChoice<RemoteRole>.Option(value: $0, title: RemoteSettingsText.role($0)) },
+                        options: RemoteRole.choices(),
                         selection: defaultRoleBinding,
                         accessibilityTitle: Text("Quyền mặc định"))
                 }
@@ -229,7 +229,7 @@ struct RemoteSettingsTab: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             SegmentedChoice(
-                options: RemoteRole.allCases.map { SegmentedChoice<RemoteRole>.Option(value: $0, title: RemoteSettingsText.role($0, short: true)) },
+                options: RemoteRole.choices(short: true),
                 selection: Binding(get: { device.role }, set: { bridge.setRole($0, for: device.id) }),
                 accessibilityTitle: Text(verbatim: "Quyền của \(device.name)")
             )
@@ -345,7 +345,7 @@ struct RemotePairSheet: View {
                 Text("Quyền của thiết bị này").font(Typography.body).foregroundStyle(Palette.text2)
                 Spacer()
                 SegmentedChoice(
-                    options: RemoteRole.allCases.map { SegmentedChoice<RemoteRole>.Option(value: $0, title: RemoteSettingsText.role($0)) },
+                    options: RemoteRole.choices(),
                     selection: Binding(get: { bridge.pairingRole }, set: { bridge.setPairingRole($0) }),
                     accessibilityTitle: Text("Quyền"))
             }
@@ -434,5 +434,12 @@ enum QRCodeRenderer {
         let scaled = output.transformed(by: CGAffineTransform(scaleX: 8, y: 8))
         let context = CIContext(options: [.useSoftwareRenderer: false])
         return context.createCGImage(scaled, from: scaled.extent)
+    }
+}
+
+extension RemoteRole {
+    /// Các lựa chọn quyền cho điều khiển phân đoạn.
+    static func choices(short: Bool = false) -> [SegmentedChoice<RemoteRole>.Option] {
+        allCases.map { SegmentedChoice<RemoteRole>.Option(value: $0, title: RemoteSettingsText.role($0, short: short)) }
     }
 }
