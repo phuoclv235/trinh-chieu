@@ -61,7 +61,7 @@ extension LibraryStore {
         do {
             return try await index.search(query, kinds: kinds)
         } catch {
-            configuration.log.log(.error, "Tìm kiếm lỗi: \(error)", category: "LibraryStore")
+            configuration.log.log(.error, "Tìm kiếm lỗi: \(error)", category: "LibraryStore", module: .lib)
             return []
         }
     }
@@ -86,7 +86,7 @@ extension LibraryStore {
             do {
                 try await operation(index)
             } catch {
-                log.log(.error, "Cập nhật chỉ mục lỗi: \(error)", category: "LibraryStore")
+                log.log(.error, "Cập nhật chỉ mục lỗi: \(error)", category: "LibraryStore", module: .lib)
             }
         }
     }

@@ -84,7 +84,7 @@ public struct DraftStore: Sendable {
             // Bản mới hơn: để nguyên cho bản Hệ thống mới đọc.
             log.log(
                 .warning, "Bỏ qua bản nháp \(file.lastPathComponent): định dạng mới hơn bản này.",
-                category: Self.logCategory)
+                category: Self.logCategory, module: .lib)
             return nil
         }
         do {
@@ -99,7 +99,7 @@ public struct DraftStore: Sendable {
             try? FileManager.default.moveItem(at: file, to: corrupt)
             log.log(
                 .warning, "Bản nháp \(file.lastPathComponent) hỏng, đã đổi tên thành \(corrupt.lastPathComponent).",
-                category: Self.logCategory)
+                category: Self.logCategory, module: .lib)
             return nil
         }
     }

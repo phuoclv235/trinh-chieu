@@ -75,7 +75,7 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
     @ObservationIgnored private var settings: @MainActor () -> ZoomSourceSettings = { ZoomSourceSettings() }
     @ObservationIgnored private var saveSettings: @MainActor (ZoomSourceSettings) -> Void = { _ in }
-    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "ZoomSource")
+    @ObservationIgnored private let logger = Logger(.input, "ZoomSource")
 
     /// Gắn đọc ghi cài đặt.
     func configure(

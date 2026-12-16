@@ -1,3 +1,4 @@
+import CoreModel
 import SwiftUI
 import os
 
@@ -26,7 +27,7 @@ extension AppEnvironment {
     func setMainOutputLive(_ live: Bool) {
         guard settings.value.mainOutputAttached != live else { return }
         settings.value.mainOutputAttached = live
-        Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "Outputs").notice(
+        Logger(.output, "Outputs").notice(
             "Nút LIVE: \(live ? "gắn" : "gỡ", privacy: .public) màn LED")
         outputs.refresh()
     }

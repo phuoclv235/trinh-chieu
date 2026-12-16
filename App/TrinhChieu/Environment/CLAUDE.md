@@ -1,0 +1,39 @@
+# App/Environment: khởi tạo và cầu nối
+
+Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`. Thêm, xoá, đổi tên tệp thì chạy `scripts/ban-do.py --sync` rồi sửa mô tả.
+
+**Mã nhật ký:** `app` (khởi tạo), `audio` (thiết bị âm thanh).
+
+## Việc
+
+`AppEnvironment` tạo mọi thành phần theo thứ tự và giữ suốt phiên; `AppSettings`; nối lõi với dựng hình (`AppSceneSink`), với nhật ký hệ thống (`OSLogSink`); theo dõi thư viện (FSEvents), cắm rút thiết bị âm thanh.
+
+## Kiểu chính
+
+`AppEnvironment`, `AppSettings`, `OSLogSink`, `AppSceneSink`, `LibraryMediaLocator`, `DeviceWatcher`, `AudioOutputGuard`, `AudioDevices`, `FSEventsWatcher`
+
+## Tệp nguy hiểm
+
+`AppEnvironment.swift` (thứ tự khởi tạo), `AppSettings.swift` (khoá `app.settings.v1`).
+
+## Test
+
+`App/TrinhChieuTests/AppSettingsTests.swift`, `App/TrinhChieuTests/AudioOutputGuardTests.swift`, `App/TrinhChieuTests/InputNodeFormatTests.swift`.
+
+## Tệp
+
+<!-- ban-do:tep -->
+
+| Tệp | Nội dung |
+| --- | --- |
+| `AppEnvironment.swift` | `WorkspaceMode`, `AppEnvironment`: Mọi thành phần sống suốt phiên chạy, tạo đúng thứ tự ở ``start()`` và truyền qua `environment`. |
+| `AppSettings.swift` | `OutputAssignment`, `AppSettings`, `OutputRole` (mở rộng), `BlindZoneSettings`, `BroadcastWindowSettings`, `SettingsStore`, ...: Toàn bộ cài đặt của ứng dụng, lưu một khoá `app.settings.v1` trong `UserDefaults`. |
+| `AudioDevices.swift` | `AudioOutputDevice`, `AudioInputDevice`, `AudioDevices`: Một thiết bị Core Audio có đầu ra (loa, giao diện âm thanh, HDMI). |
+| `CoreBridges.swift` | `OSLogSink`, `LibraryMediaLocator`, `AppSceneSink`: Ghi log của lõi (`LogSink`) vào nhật ký hệ thống (`Logger`). |
+| `DebugCaptionCommands.swift` | `DebugCaptionCommands`, `DebugCaptionFeeder`: Menu "Gỡ lỗi" (chỉ bản Debug, TP.1 PR 2): đẩy phụ đề mẫu vào lõi để thử lớp phụ đề trên đầu ra trước khi có dịch vụ phiên dịch (TP.2). |
+| `DeviceWatcher.swift` | `DeviceWatcher`, `AudioOutputGuard`: Chỗ duy nhất nghe cắm, rút thiết bị âm thanh (TR.6 PR 2, `plans/do-ben/README.md` quy tắc 0b). |
+| `FSEventsWatcher.swift` | `FSEventsWatcher`, `EventSink`, `StreamHandle`: Theo dõi thư mục thư viện bằng FSEvents, để thay đổi do chương trình khác gây ra (iCloud Drive, Dropbox, sửa tay) được `LibraryStore` nạp lại. |
+| `InputNodeFormat.swift` | `InputNodeFormat`: Khớp định dạng phía app của nút vào với thiết bị vừa gắn. |
+| `ModuleLogger.swift` | `Logger` (mở rộng): `Logger(.zoom, "Tên")` ghi subsystem `app.trinhchieu`, mục `<mã>.<tên>` (`docs/ban-do-ma.md` mục 3). |
+
+<!-- /ban-do:tep -->

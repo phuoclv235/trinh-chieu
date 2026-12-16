@@ -179,7 +179,8 @@ import Observation
     /// Ghi log những điều đã sửa khi đọc một cảnh đầu ra (không từ chối tệp).
     nonisolated static func logLookFixes(_ fixes: [String], path: String, log: any LogSink) {
         guard !fixes.isEmpty else { return }
-        log.log(.warning, "Đã sửa \(path) khi đọc: \(fixes.joined(separator: " "))", category: "LibraryStore")
+        log.log(
+            .warning, "Đã sửa \(path) khi đọc: \(fixes.joined(separator: " "))", category: "LibraryStore", module: .lib)
     }
 
     private func didChange(_ key: DocumentKey, entry: IndexEntry) {
@@ -249,7 +250,7 @@ import Observation
 
     func report(_ problem: LoadProblem) {
         loadProblems.append(problem)
-        configuration.log.log(.warning, problem.message, category: "LibraryStore")
+        configuration.log.log(.warning, problem.message, category: "LibraryStore", module: .lib)
     }
 
     func clearProblems(at path: String, kinds: Set<LoadProblem.Kind>) {

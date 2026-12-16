@@ -42,7 +42,7 @@ public final class ScreenCaptureSource: NSObject, SCStreamOutput, SCStreamDelega
     /// Lúc mất hình (`CACurrentMediaTime`); `nil` khi đang có hình hay chưa từng chạy.
     private let lostAt = OSAllocatedUnfairLock<CFTimeInterval?>(initialState: nil)
     private let queue = DispatchQueue(label: "app.trinhchieu.capture", qos: .userInteractive)
-    private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "WindowCapture")
+    private let logger = Logger(.input, "WindowCapture")
     /// Gọi trên một luồng nền khi trạng thái đổi.
     public var onStateChange: (@Sendable (State) -> Void)?
 

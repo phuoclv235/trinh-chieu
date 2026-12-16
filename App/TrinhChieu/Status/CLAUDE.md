@@ -1,0 +1,33 @@
+# App/Status: chỉ báo và cảnh báo
+
+Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`. Thêm, xoá, đổi tên tệp thì chạy `scripts/ban-do.py --sync` rồi sửa mô tả.
+
+**Mã nhật ký:** `app`.
+
+## Việc
+
+Chỉ báo khung hình, thanh cảnh báo gom từ thư viện, đầu ra, thiết bị, dải báo sau khôi phục.
+
+## Kiểu chính
+
+`FrameHealth`, `WarningCenter`, `AppWarning`, `RecoveryBanner`
+
+## Tệp nguy hiểm
+
+Không.
+
+## Test
+
+`App/TrinhChieuTests/FrameHealthTests.swift`.
+
+## Tệp
+
+<!-- ban-do:tep -->
+
+| Tệp | Nội dung |
+| --- | --- |
+| `FrameHealth.swift` | `FrameHealth`: Chỉ báo khung hình trên thanh công cụ, tính từ `RenderStatistics` mỗi giây. |
+| `RecoveryBanner.swift` | `RecoveryNotice`, `RecoveryBanner`: Dải báo sau khi khôi phục (TR.2 mục 3), cùng kiểu thanh cảnh báo. |
+| `WarningCenter.swift` | `AppWarning`, `WarningCenter`, `OutputRole` (mở rộng): Gom cảnh báo từ thư viện (`loadProblems`), lõi dựng hình (nguồn lỗi, phông thiếu, chữ tràn) và đầu ra (màn bị rút, màn đang chứa cửa sổ chính). |
+
+<!-- /ban-do:tep -->

@@ -6,7 +6,7 @@ import MediaImport
 import UniformTypeIdentifiers
 import os
 
-private let mediaImportLog = Logger(subsystem: "app.trinhchieu", category: "MediaImport")
+private let mediaImportLog = Logger(.media, "MediaImport")
 
 /// Tệp media khi nhập vào thư viện (khung Media: kéo thả, nút Nhập…).
 enum MediaFiles {

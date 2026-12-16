@@ -4,12 +4,11 @@ import LibraryStore
 import RenderEngine
 import os
 
-/// Ghi log của lõi (`LogSink`) vào nhật ký hệ thống (`Logger`).
+/// Ghi log của lõi (`LogSink`) vào nhật ký hệ thống (`Logger`), mục `<mã>.<tên>` (`docs/ban-do-ma.md` mục 3). Dòng
+/// không ghi module thì vào mã `app`.
 struct OSLogSink: LogSink {
-    let subsystem = "app.trinhchieu.TrinhChieu"
-
     func log(_ entry: LogEntry) {
-        let logger = Logger(subsystem: subsystem, category: entry.category)
+        let logger = Logger(entry.module ?? .app, entry.category)
         switch entry.level {
         case .debug:
             logger.debug("\(entry.message, privacy: .public)")

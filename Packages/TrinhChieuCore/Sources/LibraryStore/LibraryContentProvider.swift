@@ -311,7 +311,7 @@ import Scripture
 
     private func report(_ message: String) {
         if reportedProblems.insert(message).inserted {
-            log.log(.warning, message, category: "LibraryContentProvider")
+            log.log(.warning, message, category: "LibraryContentProvider", module: .lib)
         }
     }
 

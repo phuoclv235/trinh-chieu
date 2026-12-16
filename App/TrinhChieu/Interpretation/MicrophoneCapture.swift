@@ -1,10 +1,11 @@
 import AVFoundation
 import AudioToolbox
 import CoreAudio
+import CoreModel
 import LiveCaption
 import os
 
-private let captureLog = Logger(subsystem: "app.trinhchieu", category: "Interpretation")
+private let captureLog = Logger(.caption, "Interpretation")
 
 /// Thiết bị và kênh phiên dịch nghe. `deviceUID` `nil` là thiết bị vào mặc định của hệ thống; `channel` tính từ 0.
 struct CaptureInput: Equatable, Sendable {

@@ -1,0 +1,134 @@
+# CoreModel: lõi mô hình và điều khiển trình chiếu
+
+Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`. Thêm, xoá, đổi tên tệp thì chạy `scripts/ban-do.py --sync` rồi sửa mô tả.
+
+**Mã nhật ký:** `show` (lệnh, trạng thái, cảnh), `doc` (định dạng tệp), `diag` (sự cố).
+
+## Việc
+
+Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`Show/`), giải cảnh đầu ra (`SceneResolver`), hợp đồng với lõi dựng hình (`Render/RenderScene.swift`), phép soạn thuần (`Editing/`), Sân khấu Zoom thuần (`Stage/`, `Zoom/`), kiểm tra trước buổi nhóm (`Preflight/`), chẩn đoán thuần (`Diagnostics/`). Swift thuần, chạy được trên Linux.
+
+## Kiểu chính
+
+`ShowController`, `ShowCommand`, `ShowState`, `SceneResolver`, `RenderScene`, `Presentation`, `ServicePlan`, `OutputLook`, `SlideAction`, `StageLayoutSolver`, `ZoomSubscriptionPlanner`, `IncidentRecord`, `LogSink`, `LogModule`
+
+## Tệp nguy hiểm
+
+`Show/ShowCommand.swift`, `Show/ShowState.swift`, `Render/RenderScene.swift`, mọi tệp `Document/` (định dạng tệp: đổi thì phải có migration và giữ `.bak`).
+
+## Test
+
+`Packages/TrinhChieuCore/Tests/CoreModelTests/` (chạy `swift test --package-path Packages/TrinhChieuCore --filter CoreModelTests`).
+
+## Tệp
+
+<!-- ban-do:tep -->
+
+| Tệp | Nội dung |
+| --- | --- |
+| `Diagnostics/ActivityMarker.swift` | `ActivityMarker`, `CommandObserving`, `CommandBreadcrumbs`: Dấu việc đang chạy trên luồng chính (TR.4 mục 1.2): việc nặng tự đặt một nhãn ("mở thư viện", "lưu bài hát") |
+| `Diagnostics/DeviceIncidentTracker.swift` | `DeviceIncidentTracker`: Theo dõi thiết bị rớt và cắm lại để ghi nhật ký sự cố (TR.6, phần ghi vào nhật ký của TR.4). |
+| `Diagnostics/IncidentNotice.swift` | `IncidentNotice`: Lời báo nhẹ ở màn điều khiển về sự cố (TR.4 mục 3), dựng từ bản ghi nhật ký. |
+| `Diagnostics/IncidentRecord.swift` | `IncidentKind`, `DeviceRole`, `IncidentRecord`, `IncidentSummary`: Một dòng của nhật ký sự cố. |
+| `Diagnostics/IncidentThrottle.swift` | `IncidentThrottle`: Giới hạn tần suất của nhật ký sự cố (TR.4 mục 2): nhật ký không được tự trở thành nguồn gây khựng. |
+| `Diagnostics/StallDetector.swift` | `StallEvent`, `StallLimits`, `StallDetector`, `RenderStallDetector`: Phát hiện luồng chính nghẽn từ các mốc do bộ canh đọc (TR.4 mục 2). |
+| `Diagnostics/WatchdogSampler.swift` | `WatchdogFinding`, `WatchdogSampler`: Phần thuần của bộ canh luồng chính (TR.4 PR 2): nhận mẫu mốc bận, rảnh do luồng canh đọc mỗi 50 ms, bỏ mẫu khi máy vừa ngủ hoặc chính luồng canh bị dừng (trình gỡ lỗi, máy quá tải), rồi đưa vào ``Stal |
+| `Document/DocumentCoding.swift` | `DocumentCoding`, `DocumentError`: Bộ mã hoá JSON dùng chung cho mọi tệp tài liệu của thư viện. |
+| `Document/Element.swift` | `ThemeSlotKind`, `ShapeKind`, `TextElement`, `ImageElement`, `VideoElement`, `ShapeElement`, ...: Một phần tử trên trang chiếu. |
+| `Document/EndAction.swift` | `EndAction`: Khi phát hết (T1.19): việc một video làm với lớp của nó khi chạy tới cuối. |
+| `Document/LibraryInfo.swift` | `LibraryInfo`: Thông tin thư viện (`library.json`). |
+| `Document/MediaAssetInfo.swift` | `MediaKind`, `MediaOriginKind`, `MediaOrigin`, `MediaAssetInfo`: Thông tin media (`media/<id>.json`). |
+| `Document/MediaPlaylist.swift` | `PlaylistLayer`, `PlaylistEndBehavior`, `MediaPlaylist`: Danh sách phát của khung Media (T1.21): tên, thứ tự và các media bất kỳ loại. |
+| `Document/MediaRole.swift` | `MediaRole`, `MediaAssetInfo` (mở rộng): Ngăn media (T1.23): lớp mà một ảnh hoặc video thuộc về trong khung Media. |
+| `Document/Migration.swift` | `DocumentKind`, `DocumentMigration`: Loại tài liệu trong thư viện. |
+| `Document/OutputLook.swift` | `LookComponent`, `LookFilters`, `LookRegion`, `OutputLook`: Cảnh đầu ra: thành phần nào hiện ở đâu, lớn bao nhiêu, trên dưới thế nào trên một đầu ra. |
+| `Document/PlanTemplate.swift` | `PlanTemplate`, `ServicePlanItem` (mở rộng): Chương trình mẫu: khung của một buổi nhóm (tiêu đề phần, ghi chú, thời lượng dự kiến, mục cố định) để mỗi tuần tạo chương trình mới trong vài giây (TD.1). |
+| `Document/Presentation.swift` | `PresentationKind`, `GroupLabelKind`, `GroupLabel`, `SlideGroup`, `Arrangement`, `SongInfo`, ...: Bộ trình chiếu: một bài hát, một bài giảng. |
+| `Document/QuickBoard.swift` | `QuickBoard`, `QuickItem`, `QuickMediaLayer`, `QuickTarget`: Bảng bấm nhanh (TD.7): các ô ghim của thư viện, tệp `quick-board.json` ở gốc thư viện. |
+| `Document/ServicePlan.swift` | `PlanHeaderItem`, `PlanItemAudio`, `PlannedStartBehavior`, `PlanPresentationItem`, `PlanScriptureItem`, `PlanMediaItem`, ...: Chương trình buổi nhóm. |
+| `Document/Slide.swift` | `BackgroundKind`, `SlideBackground`, `Slide`: Một trang chiếu. |
+| `Document/SlideAction.swift` | `AdvanceTarget`, `SlideAction`, `LossyAction`, `Macro`: Một việc trang chiếu làm khi nó lên màn (TD.4). |
+| `Document/TextStyle.swift` | `TextAlignment`, `VerticalAlignment`, `TextTransform`, `TextStroke`, `TextShadow`, `TextBox`, ...: Kiểu chữ đầy đủ, mọi trường bắt buộc. |
+| `Document/Theme.swift` | `ThemeSlot`, `ThemeSlots`, `LyricsSettings`, `ReferencePosition`, `VerseNumberStyle`, `ScriptureSettings`, ...: Mẫu trình bày: hình thức áp cho nội dung. |
+| `Editing/CanvasEditing.swift` | `GuideAxis`, `GuideSource`, `CanvasGuide`, `ResizeHandle`, `CanvasSnapping`, `Element` (mở rộng), ...: Hướng của một đường gióng: dọc (theo trục x) hoặc ngang (theo trục y). |
+| `Editing/DocumentEditor.swift` | `DocumentEditor`: Soạn một tài liệu với hoàn tác và làm lại theo ảnh chụp giá trị. |
+| `Editing/DraftPolicy.swift` | `LiveEditMode`, `DraftRoute`, `DraftPolicy`, `ShowState` (mở rộng): Quy tắc chung cho trình soạn bài và trình soạn Cảnh đầu ra: khi nào thay đổi vào bản nháp. |
+| `Editing/EditGuard.swift` | `GuardedEdit`, `EditVerdict`, `ShowState` (mở rộng), `LockReminder`: Một thao tác sửa mà Khoá khi đang nhóm có thể chặn (TD.2). |
+| `Editing/EditorSessions.swift` | `EditorSessions`: Quy tắc "một bộ trình chiếu chỉ có một phiên soạn" (T1.14): chế độ Soạn thảo của cửa sổ chính và các Cửa sổ Soạn thảo. |
+| `Editing/ImageSlides.swift` | `ImageSlideSource`, `Slide` (mở rộng), `Presentation` (mở rộng): Một ảnh sẽ thành một trang chiếu (TN.1): media đã nhập và tên trang. |
+| `Editing/ItemActionsEditing.swift` | `ItemActionsEditing`: Sửa hành động của mục chương trình (TD.9 PR 2, mẫu `design/service-flow.html?state=item-actions`). |
+| `Editing/LookEditing.swift` | `LookAlignment`, `LookIssue`, `LookEditing`, `UnitRect` (mở rộng), `OutputLook` (mở rộng): Phép tính của trình soạn Cảnh đầu ra (đặc tả TB.2a): hút, đổi cỡ, kiểm tra bố cục. |
+| `Editing/OnAir.swift` | `ShowState` (mở rộng) |
+| `Editing/PreServiceLoop.swift` | `PreServiceLoop`: Vòng trước giờ nhóm (TD.6): dựng một bộ trình chiếu thường từ danh sách ảnh, video. |
+| `Editing/PresentationEdits.swift` | `SlideLocation`, `Presentation` (mở rộng), `Arrangement` (mở rộng): Vị trí của một trang trong bộ trình chiếu: chỉ số đoạn và chỉ số trang trong đoạn. |
+| `Editing/SlideText.swift` | `Slide` (mở rộng), `Element` (mở rộng) |
+| `Input/CaptureSupervisor.swift` | `CaptureSupervisor`: Vòng đời các luồng bắt hình (TZ.4 PR 2): khi nào bắt đầu, dừng, thử lại. |
+| `Input/InputSource.swift` | `InputSource`, `Unicode` (mở rộng), `InputSourceList`: Một Nguồn bắt hình (TZ.4): cửa sổ, ứng dụng hay màn hình của **máy này** thành một Nguồn vào, đưa lên Nền, Lớp phủ hay một vùng của Cảnh đầu ra như mọi media khác. |
+| `Input/WindowMatcher.swift` | `WindowCandidate`, `WindowMatcher`, `InputDemand`: Nhận lại đúng cửa sổ của một Nguồn bắt hình sau khi ứng dụng kia đóng mở (TZ.4). |
+| `Logging/LogModule.swift` | `LogModule`: Mã module trong nhật ký hệ thống và nhật ký sự cố (`docs/ban-do-ma.md` mục 3). |
+| `Logging/LogSink.swift` | `LogLevel`, `LogEntry`, `LogSink`, `NullLogSink`, `InMemoryLogSink`: Nơi ghi log của lõi. |
+| `Preflight/Preflight.swift` | `PreflightCheck`, `Preflight`, `ResumeOnce`: Kiểm tra trước buổi nhóm (TD.8): chạy các phép kiểm song song, mỗi phép có thời hạn, gộp và sắp kết quả. |
+| `Preflight/PreflightChecks.swift` | `MissingContentCheck`, `MediaFileCheck`, `EmptyContentCheck`, `ThemeLookCheck`, `InputSourceCheck`, `PlannedTimeCheck`, ...: Mục trỏ tới bài, media, bản dịch Kinh Thánh không còn (mức Chặn). |
+| `Preflight/PreflightContent.swift` | `PreflightContent`, `ServicePlanItem` (mở rộng): Dữ liệu một chương trình cần cho kiểm tra trước buổi nhóm (TD.8), chụp một lần trên luồng chính rồi kiểm ở nền. |
+| `Preflight/PreflightMachine.swift` | `PreflightMachineFacts`, `PreflightFontUse`, `PreflightContent` (mở rộng), `MachineFactsCheck`: Những gì tầng Mac đọc được về máy lúc bấm "Kiểm tra" (TD.8 PR 2). |
+| `Preflight/PreflightReport.swift` | `PreflightFinding`, `PreflightGroup`, `PreflightReport`: Kết quả một lần kiểm tra trước buổi nhóm. |
+| `Primitives/Geometry.swift` | `PixelSize`, `PixelPoint`, `PixelRect`, `EdgeInsets`, `ContentFit`: Kích thước tính bằng điểm ảnh. |
+| `Primitives/Identifiers.swift` | `MediaID`, `UUID` (mở rộng), `InputSourceID`: Mã media trong thư viện: 12 ký tự đầu của SHA-256 nội dung, hoặc `l-` + 10 ký tự cho media liên kết. |
+| `Primitives/MediaKind+FileExtension.swift` | `MediaKind` (mở rộng) |
+| `Primitives/RGBA.swift` | `RGBA`: Màu 8 bit mỗi kênh. |
+| `Primitives/UnitRect.swift` | `UnitRect`: Hình chữ nhật theo tỉ lệ của một khung (0...1 mỗi chiều), gốc ở góc trên trái. |
+| `Render/BroadcastPacing.swift` | `BroadcastPacing`: Nhịp vẽ riêng của Cửa sổ phát (TR.7, biện pháp B2) |
+| `Render/LookThumbnail.swift` | `LookThumbnail`: Hình thu nhỏ của một Cảnh đầu ra cho ô Cảnh ở dải màn hình (T1.20 PR 4): danh sách hình chữ nhật chuẩn hoá, vẽ theo thứ tự, không giải mã media nào. |
+| `Render/RenderItemTransform.swift` | `RegionTransform`, `PixelRect` (mở rộng), `ResolvedTextStyle` (mở rộng), `TextBlock` (mở rộng), `RenderItem` (mở rộng): Hệ số co và độ dời đưa nội dung soạn trên khung `content` vào vùng `region` (điểm ảnh), căn giữa. |
+| `Render/RenderScene.swift` | `RenderScene`, `LayerKind`, `RenderLayer`, `LayerEffects`, `LayerBorder`, `LayerShadow`, ...: Cảnh cần vẽ cho một đầu ra. |
+| `Render/SceneActivity.swift` | `SceneActivity`: Cảnh của một đầu ra đang đứng yên hay đang đổi (T1.16 mục 3): **định nghĩa duy nhất**, mọi biện pháp tiết kiệm (nhịp giữ ấm chỉ đưa lại khung cũ, ô xem trước vẽ theo thay đổi, nhịp của Cửa sổ phát ở T |
+| `Render/SceneSink.swift` | `ScenePublication`, `SceneResolving`, `SceneSink`: Nơi nhận cảnh: lõi dựng hình (đầu ra) và giao diện (xem trước). |
+| `Render/VideoAudioFade.swift` | `VideoAudioFade`: Tiếng của video mờ dần khi video rời đầu ra chính (Phuoc báo 2026-12-11: xoá clip khỏi màn thì tiếng bị cắt ngang). |
+| `Resilience/BoundedFileReader.swift` | `BoundedReadError`, `BoundedFileReader`, `RetrySchedule`, `Guarded`: Đọc tệp ở nền, có thời hạn (TR.6 mục 3.1, quy tắc độ bền 0 và 1). |
+| `Resilience/MediaFileAccess.swift` | `MediaFileAccess`: Đọc tệp media ở nền, có thời hạn, dùng chung cho cả tiến trình (TR.6 mục 3.1, quy tắc độ bền 1). |
+| `Show/AudioSink.swift` | `AudioSink`, `RecordingAudioSink`: Nơi nhận lớp Âm thanh (T1.18): bộ phát tiếng ở `TrinhChieuMedia`. |
+| `Show/BilingualLyrics.swift` | `BilingualLyrics`: Lời song ngữ (sự kiện 2026-12-03, chưa đổi định dạng tệp): trong ô chữ của trang, một dòng chỉ có `//` tách lời chính (trên) và lời dịch (dưới). |
+| `Show/Captions.swift` | `CaptionFrameSnapshot`, `CaptionStyle`, `CaptionState`: Khung phụ đề mà dịch vụ phiên dịch đẩy vào lõi (TP.1): mã ngôn ngữ ("vi", "en") tới các dòng chữ, dòng cũ trước. |
+| `Show/DynamicText.swift` | `DynamicText`, `DynamicContext`: Giá trị sống đặt vào ô chữ (TD.5): thẻ dạng `{{clock}}` nằm ngay trong chuỗi chữ. |
+| `Show/GroupLabel+DisplayName.swift` | `GroupLabel` (mở rộng) |
+| `Show/ItemRestore.swift` | `ItemRestoreKey`, `ItemRestoreValue`, `ItemRestore`, `ShowState` (mở rộng), `SlideAction` (mở rộng): Bản ghi trả lại khi rời mục (TD.9): những gì lúc vào mục đã đổi, giá trị trước và giá trị mục đặt. |
+| `Show/LiveReferences.swift` | `LiveReferences`: Các mã mà nội dung đang chiếu dựa vào: bộ trình chiếu (nguồn trực tiếp, mục chương trình trỏ tới, mọi trang của chuỗi), và mã khác (trang đang chiếu, chương trình, mục, mẫu, media). |
+| `Show/MeetingLoad.swift` | `MeetingLoad`: Cờ "đang dưới tải họp" (TR.7, biện pháp B6): phần mềm họp đang chạy **và** hình của Hệ thống đang được đưa sang nó (Cửa sổ phát đang mở hoặc camera ảo đang có ứng dụng dùng). |
+| `Show/OutputTarget.swift` | `OutputTarget`: Đầu ra đích: nơi một cảnh được đưa tới. |
+| `Show/QuickBoardResolver.swift` | `QuickBoardResolver`: Giải Bảng bấm nhanh (TD.7) thành các ô hiện trên màn điều khiển và thành lệnh khi bấm. |
+| `Show/QuickMedia.swift` | `QuickMedia`: Hàng "Hay dùng" ở đầu khung Media (T1.17): bấm hoặc `⌃1` đến `⌃9` là lên lớp. |
+| `Show/SceneResolver+EndAction.swift` | `LivePlayback`, `LayerKind` (mở rộng), `SceneResolver` (mở rộng): Một lần phát video đang trên màn (T1.19): bộ phát báo hết theo `playbackID`, bộ điều khiển tra ở đây để biết video đó nằm đâu và phải làm gì. |
+| `Show/SceneResolver+Layers.swift` | `SceneResolver` (mở rộng), `RenderItem` (mở rộng): Cảnh đầu ra nhiều lớp và bộ lọc (TB.3 PR 2). |
+| `Show/SceneResolver.swift` | `SceneResolver`, `BackgroundPlayback`, `LiveContext`, `StageLayout`, `RenderScene` (mở rộng): Biến `ShowState` thành ba cảnh: đầu ra chính, cửa sổ phát và màn hình nhắc. |
+| `Show/ServiceLog.swift` | `ServiceLogEventType`, `ServiceLogEvent`, `ServiceLog`, `ServiceLogSink`, `InMemoryServiceLog`: Tệp nhật ký buổi nhóm (`logs/<yyyy-mm-dd>-<uuid>.json`). |
+| `Show/ShowClock.swift` | `ShowClock`, `SystemShowClock`: Đồng hồ của trình chiếu: thời điểm hiện tại và nhịp mỗi giây để màn hình nhắc cập nhật đồng hồ. |
+| `Show/ShowCommand.swift` | `LiveSource`, `ShowCommand`: Lệnh điều khiển trình chiếu. |
+| `Show/ShowContentProvider.swift` | `ShowContentProvider`, `InMemoryContentProvider`: Nguồn nội dung cho `ShowController` và `SceneResolving`. |
+| `Show/ShowController.swift` | `CommandResult`, `IgnoreReason`, `ShowController`, `ShowCommand` (mở rộng): Lõi điều phối: nhận `ShowCommand`, đổi `ShowState`, dựng cảnh và giao cho đầu ra. |
+| `Show/ShowSnapshot.swift` | `ShowSnapshot`, `ShowJournaling`: Ảnh chụp trạng thái buổi nhóm để mở lại sau crash (TR.2). |
+| `Show/ShowState.swift` | `ShowState`, `AutoAdvanceState`, `PlannedStartEvent`, `LayerClear`, `AudioLayerState`, `LayerTransport`, ...: Ảnh chụp trạng thái trình chiếu. |
+| `Show/ShowTimers.swift` | `TimerSetup`, `TimerState`: Cách chạy của một Đồng hồ (TD.5). |
+| `Show/SlideSequence.swift` | `SlideSequence`, `SequencedSlide`: Chuỗi trang phẳng của một nguồn, theo đúng thứ tự chiếu. |
+| `Show/ViewingArea.swift` | `ViewingArea`, `RegionPlacement`, `LookComponent` (mở rộng), `LookRegion` (mở rộng), `OutputLook` (mở rộng): Vùng xem chính của một đầu ra (TB.4): phần trên của khung vẽ mà người xem thấy rõ. |
+| `Show/ZoomLook.swift` | `ZoomLookRestore`, `InputSourceID` (mở rộng): Bản ghi trả lại Cảnh Màn LED khi tắt Zoom (Phuoc 2026-12-16: "Có cue khi bấm nguồn zoom với scene chưa", chọn A). |
+| `Stage/StageAudioPolicy.swift` | `StageAudioPolicy`, `StageVideoFade`: Ai trong phòng Zoom được nghe ra hội trường, theo Sân khấu đang lên (TZ.10, lõi chọn tiếng cho TZ.13a). |
+| `Stage/StageDirector.swift` | `StageDirector`: Người điều Sân khấu (TZ.8 + TZ.12 đợt 1b, `plans/giai-doan-1b/TZ.8-TZ.12-giao-som.md` L2): nối danh sách người dự của Cầu nối và lệnh của người trực vào ``StageState``, giải bố cục và giữ lần chuyển đ |
+| `Stage/StageLayoutSolver.swift` | `StageLayoutParameters`, `StageTarget`, `StagePageInfo`, `StageFrame`, `StageLayoutSolver`: Giải bố cục Sân khấu (TZ.10): hàm thuần từ ``StageState`` và vùng được giao ra ô đích của từng khung. |
+| `Stage/StageMotion.swift` | `StageMotionStyle`, `StageGap`, `StageCorner`, `StageMotion`, `StagePace` (mở rộng): Chuyển động và dáng ô của Sân khấu Zoom mà người trực chỉnh ở Bảng Sân khấu (Phuoc 2026-12-10: "animation cho khung zoom cố định hay có bảng chọn điều chỉnh trên app?"). |
+| `Stage/StagePreset.swift` | `StagePreset`, `StagePresetBook`, `StageState` (mở rộng): Bố cục sân khấu đã lưu có tên (TZ.10): gọi lại một chạm, gắn được vào mục chương trình như "Cảnh khi vào mục". |
+| `Stage/StageState.swift` | `StageLayoutKind`, `StageStripEdge`, `StageMember`, `StageState`: Trạng thái Sân khấu: ai có mặt, thứ tự, ai ẩn, ai được tiêu điểm, bố cục, trang, khoá (TZ.10). |
+| `Stage/StageTransition.swift` | `StagePace`, `StageTiming`, `StageVisual`, `StageTransition`, `StagePose`, `StageTrack`, ...: Chuyển động giữa hai lần giải bố cục (TZ.10): hàm thuần của thời gian, kiểm được bằng đồng hồ giả. |
+| `Zoom/ActiveSpeakerTracker.swift` | `ActiveSpeakerTracker`: Người đang nói có quán tính (TZ.6), cho luồng ``ZoomFeed/speaker`` và cho Sân khấu nhấn ô người nói. |
+| `Zoom/ZoomBridgeKit.swift` | `ZoomBridgeKit`, `ZoomBridgeKitPresence`, `ZoomBridgeKitStatus`, `ZoomBridgeKitAsset`, `ZoomBridgeKitFailure`: Gói Cầu nối Zoom tải riêng (TZ.16, `plans/giai-doan-1b/TZ.16-cai-cau-noi-trong-app.md`): quy ước tên trên kho riêng tư, đọc bản phát hành của GitHub, đánh giá gói trên máy và lời báo lỗi khi cài. |
+| `Zoom/ZoomFeed.swift` | `ZoomFeed`, `InputSourceID` (mở rộng): Một luồng hình Zoom nhận riêng qua Cầu nối (TZ.6), đưa lên như một Nguồn vào có mã cố định. |
+| `Zoom/ZoomOAuth.swift` | `ZoomOAuth`, `ZoomAccountProfile`, `ZoomZAKCache`: Đăng nhập tài khoản Zoom cho Cầu nối (TZ.17) |
+| `Zoom/ZoomReceiveFeedback.swift` | `ZoomReceiveFeedback`, `ZoomRejectionGuard`: Đối chiếu kế hoạch nhận với cỡ Cầu nối báo đang chạy thật (tin `streams`, TZ.15 mục 4.4, 4.5). |
+| `Zoom/ZoomRoom.swift` | `ZoomRoom`, `ZoomRoomBook`, `ZoomInvite`, `String` (mở rộng): Phòng Zoom đã lưu (TZ.8): tên gợi nhớ và số phòng. |
+| `Zoom/ZoomRoster.swift` | `ZoomParticipant`, `ZoomShareSource`, `ZoomRoster`: Danh sách người dự và màn chia sẻ do Cầu nối gửi về. |
+| `Zoom/ZoomSessionStatus.swift` | `ZoomFailure`, `ZoomSessionStatus`: Trạng thái phiên Zoom của một Cầu nối, và của cả phiên khi gộp nhiều Cầu nối (TZ.6). |
+| `Zoom/ZoomSlotAssignments.swift` | `ZoomSlotAssignments`: Ai đang được gán vào Khe 1 đến 4 (TZ.6). |
+| `Zoom/ZoomStreamBudget.swift` | `ZoomResolution`, `ZoomStreamBudget`, `ZoomBridgeRole`, `ZoomReceiveConfig`: Ngân sách luồng nhận của **một** Cầu nối (một tiến trình SDK), theo buổi đo trước TZ.7 (2026-12-10, `docs/ket-qua-ban-thu-zoom-sdk.md` mục 5.1). |
+| `Zoom/ZoomStreamWatch.swift` | `ZoomStreamWatch`, `ZoomBridgeRestartPolicy`: Theo dõi từng luồng đã đăng ký (TZ.6, theo bản thử TZ.5): luồng im quá lâu thì đăng ký lại, luồng vừa huỷ thì chưa đăng ký lại được ngay, ô mất hình giữ khung cuối rồi thành thẻ tên. |
+| `Zoom/ZoomSubscriptionPlanner.swift` | `ZoomStreamTarget`, `ZoomStreamDemand`, `ZoomSubscription`, `ZoomStreamKey`, `ZoomSubscriptionPlan`, `ZoomBridgeBudgets`, ...: Luồng nào cần đăng ký, ở Cầu nối nào, cỡ nào (TZ.6, `TZ.10-san-khau-zoom.md` mục 8.2, 8.3). |
+
+<!-- /ban-do:tep -->

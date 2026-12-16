@@ -29,7 +29,7 @@ import os
     private let mediaLocator: any MediaLocator
     /// Bộ dựng cảnh riêng (bộ dựng nhớ lần phát video nền, không dùng chung với `ShowController`).
     private let resolver = SceneResolver()
-    private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "Thumbnails")
+    private let logger = Logger(.live, "Thumbnails")
 
     /// Gọi khi một ảnh dựng xong, để lưới gán ảnh cho thẻ đang hiện.
     @ObservationIgnored var onRendered: ((ThumbnailKey) -> Void)?

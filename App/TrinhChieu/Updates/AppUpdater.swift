@@ -1,4 +1,5 @@
 import AppKit
+import CoreModel
 import Sparkle
 import os
 
@@ -16,7 +17,7 @@ import os
     @ObservationIgnored private var controller: SPUStandardUpdaterController?
     @ObservationIgnored private var activity: @MainActor () -> UpdateGate.Activity = { .idle }
     @ObservationIgnored private var postponeTask: Task<Void, Never>?
-    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "Update")
+    @ObservationIgnored private let logger = Logger(.update, "Update")
 
     /// Phiên bản đang chạy, dạng "0.9.0 (412)".
     var currentVersion: String {

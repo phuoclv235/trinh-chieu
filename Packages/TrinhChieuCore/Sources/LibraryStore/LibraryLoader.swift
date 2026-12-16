@@ -213,7 +213,8 @@ enum LibraryLoader {
         }
         try writeBackup(of: data, for: url, now: configuration.now())
         try AtomicFile.write(decoded.data, to: url)
-        configuration.log.log(.info, "Đã chuyển đổi \(path) lên định dạng hiện tại", category: "LibraryStore")
+        configuration.log.log(
+            .info, "Đã chuyển đổi \(path) lên định dạng hiện tại", category: "LibraryStore", module: .lib)
         return (decoded.value, FileFingerprint(decoded.data))
     }
 
@@ -286,7 +287,7 @@ enum LibraryLoader {
         let limit = MediaPlaylist.maxItems
         log.log(
             .warning, "Danh sách phát \(path): bỏ \(dropped) mục không đọc được, trùng hoặc quá \(limit) mục.",
-            category: "LibraryStore")
+            category: "LibraryStore", module: .lib)
     }
 
     /// Thư mục tạm khi chuyển Nhóm cũ: ghi đủ tệp ở đây rồi mới đổi tên thành `media-playlists/`.
@@ -341,7 +342,8 @@ enum LibraryLoader {
         }
         guard !playlists.isEmpty else { return }
         configuration.log.log(
-            .info, "Đã chuyển \(playlists.count) nhóm media thành danh sách phát", category: "LibraryStore")
+            .info, "Đã chuyển \(playlists.count) nhóm media thành danh sách phát", category: "LibraryStore",
+            module: .lib)
     }
 
     // MARK: - quick-board.json
@@ -380,7 +382,7 @@ enum LibraryLoader {
             if dropped > 0 {
                 let limit = QuickBoard.maxPinned
                 let message = "Bảng bấm nhanh: bỏ \(dropped) ô không đọc được, trùng hoặc quá \(limit) ô."
-                configuration.log.log(.warning, message, category: "LibraryStore")
+                configuration.log.log(.warning, message, category: "LibraryStore", module: .lib)
             }
             return .success(loaded.value, loaded.fingerprint)
         } catch {
@@ -390,7 +392,7 @@ enum LibraryLoader {
             if let data = try? Data(contentsOf: url), let name = try? writeBackup(of: data, for: url, now: now) {
                 problem.message += " Bản trên đĩa được giữ ở \(name)."
             }
-            configuration.log.log(.warning, problem.message, category: "LibraryStore")
+            configuration.log.log(.warning, problem.message, category: "LibraryStore", module: .lib)
             return .failure(problem)
         }
     }
@@ -434,7 +436,7 @@ enum LibraryLoader {
             if let data = try? Data(contentsOf: url), let name = try? writeBackup(of: data, for: url, now: now) {
                 problem.message += " Bản trên đĩa được giữ ở \(name)."
             }
-            configuration.log.log(.warning, problem.message, category: "LibraryStore")
+            configuration.log.log(.warning, problem.message, category: "LibraryStore", module: .lib)
             return .failure(problem)
         }
     }

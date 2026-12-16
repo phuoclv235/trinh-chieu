@@ -34,12 +34,14 @@ struct OutputLookEditorWindow: View {
     @State private var confirmDelete = false
     /// Lỗi của lần xoá gần nhất; hiện thay dòng hướng dẫn ở đầu khung vẽ.
     @State private var deleteError: String?
+    /// Đầu ra đang soạn (thẻ LED, Cửa sổ phát); máy nhớ.
+    @AppStorage("lookEditor.target") private var targetRaw = OutputTarget.program.rawValue
 
     /// Khung vẽ khi chưa gắn màn: màn LED 4K của hội trường.
     static let ledCanvas = PixelSize(width: 3840, height: 2160)
 
     var body: some View {
-        let onAirID = environment.currentLookID(for: .program)
+        let onAirID = environment.currentLookID(for: target)
         HStack(spacing: 0) {
             lookList(onAirID: onAirID)
                 .frame(width: 252)
@@ -78,6 +80,9 @@ struct OutputLookEditorWindow: View {
         .onAppear { load(UUID(uuidString: requestedID) ?? onAirID) }
         .onChange(of: requestedID) { _, raw in
             if let id = UUID(uuidString: raw), look?.id != id { perform(.select(id)) }
+        }
+        .onChange(of: targetRaw) { _, _ in
+            perform(.select(environment.currentLookID(for: target)))
         }
         .onChange(of: environment.show?.state.isFrozen) { _, frozen in
             // Bỏ đóng băng: đưa bản đã áp dụng lên màn.
@@ -127,7 +132,7 @@ struct OutputLookEditorWindow: View {
     // MARK: - Cột trái
 
     private func lookList(onAirID: UUID) -> some View {
-        let looks = environment.availableLooks(for: .program)
+        let looks = environment.availableLooks(for: target)
         return VStack(alignment: .leading, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
@@ -210,6 +215,7 @@ struct OutputLookEditorWindow: View {
     private var header: some View {
         HStack(spacing: 10) {
             Text(verbatim: "Cảnh đầu ra").font(Typography.columnTitle).foregroundStyle(Palette.text)
+            targetPicker
             if let look {
                 Text(verbatim: "\(Int(look.canvasSize.width.rounded())) × \(Int(look.canvasSize.height.rounded()))")
                     .font(Typography.number).foregroundStyle(Palette.text3)
@@ -235,18 +241,19 @@ struct OutputLookEditorWindow: View {
             Spacer()
             undoButtons
             if let look {
-                if environment.currentLookID(for: .program) == look.id {
-                    Text(verbatim: "Đang lên LED").font(Typography.caption).foregroundStyle(Palette.accent)
+                if environment.currentLookID(for: target) == look.id {
+                    Text(verbatim: "Đang lên " + Self.targetName(target))
+                        .font(Typography.caption).foregroundStyle(Palette.accent)
                 } else {
                     // Soạn không đổi LED; muốn chiếu cảnh này thì bấm hẳn nút này (hoặc dùng dải Cảnh).
                     Button {
                         if hasDraft { saveDocument() }
-                        environment.setOutputLook(.program, lookID: look.id)
+                        environment.setOutputLook(target, lookID: look.id)
                     } label: {
-                        Text(verbatim: "Lên LED")
+                        Text(verbatim: "Lên " + Self.targetName(target))
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
-                    .help(Text(verbatim: "Chiếu cảnh này lên LED ngay"))
+                    .help(Text(verbatim: "Chiếu cảnh này lên " + Self.targetName(target) + " ngay"))
                 }
             }
         }
@@ -289,6 +296,10 @@ struct OutputLookEditorWindow: View {
                         frameFields(frame, regionID: id, in: look)
                             // Đổi vùng: dựng lại ô số, để ô đang gõ không giữ số vùng cũ rồi ghi nhầm.
                             .id(id)
+                        if let region = look.regions.first(where: { $0.id == id }) {
+                            alignButtons(region, in: look)
+                            fitPicker(region, in: look)
+                        }
                     }
                     if let id = selectedRegionID, let region = look.regions.first(where: { $0.id == id }) {
                         Divider()
@@ -310,6 +321,16 @@ struct OutputLookEditorWindow: View {
                     ForEach(LookEditing.check(look).filter { $0.severity == .warning }) { issue in
                         Text(verbatim: OutputLookQuickEditor.message(for: issue.kind))
                             .font(Typography.caption).foregroundStyle(Palette.warn)
+                        if issue.kind == .captionsOverSlide, !look.builtIn {
+                            Button {
+                                var updated = look
+                                updated.moveCaptionsBelowSlide(area: area)
+                                commit(updated)
+                            } label: {
+                                Text(verbatim: "Dời phụ đề xuống dưới chữ")
+                            }
+                            .buttonStyle(ControlButtonStyle(small: true))
+                        }
                     }
                     if look.usesBlindZone && Self.showsText(look) {
                         Text(verbatim: "Chữ có thể bị che ở phần khuất.")
@@ -354,6 +375,17 @@ struct OutputLookEditorWindow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            Button {
+                var updated = look
+                updated.setLocked(!region.locked, of: region.id)
+                commit(updated)
+            } label: {
+                Image(systemName: region.locked ? "lock.fill" : "lock.open")
+                    .foregroundStyle(region.locked ? Palette.text : Palette.text3)
+            }
+            .buttonStyle(.plain)
+            .disabled(look.builtIn)
+            .help(Text(verbatim: region.locked ? "Mở khoá chỗ" : "Khoá chỗ: không kéo, không đổi cỡ"))
         }
     }
 
@@ -460,16 +492,110 @@ struct OutputLookEditorWindow: View {
         }
     }
 
+    // MARK: - Đầu ra, căn, cách đặt (TB.2 PR 6)
+
+    private var target: OutputTarget {
+        let chosen = OutputTarget(rawValue: targetRaw) ?? .program
+        return chosen == .stage ? .program : chosen
+    }
+
+    static func targetName(_ target: OutputTarget) -> String {
+        switch target {
+        case .program: return "LED"
+        case .broadcast: return "Cửa sổ phát"
+        case .stage: return "Màn hình nhắc"
+        }
+    }
+
+    /// Thẻ đầu ra đang soạn. Màn hình nhắc mờ: bố cục riêng của màn nhắc làm sau (mẫu `looks.html`).
+    private var targetPicker: some View {
+        HStack(spacing: 2) {
+            ForEach([OutputTarget.program, .broadcast, .stage], id: \.self) { output in
+                Button {
+                    targetRaw = output.rawValue
+                } label: {
+                    HStack(spacing: 5) {
+                        if environment.currentLookID(for: output) == look?.id, output != .stage {
+                            Circle().fill(Palette.accent).frame(width: 5, height: 5)
+                        }
+                        Text(verbatim: Self.targetName(output))
+                    }
+                    .font(Typography.caption)
+                    .padding(.horizontal, 8)
+                    .frame(height: 22)
+                    .background(
+                        RoundedRectangle(cornerRadius: Metrics.radius)
+                            .fill(output == target ? Palette.accentSoft : Color.clear)
+                    )
+                    .foregroundStyle(output == target ? Palette.text : Palette.text2)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(output == .stage)
+                .help(Text(verbatim: output == .stage ? "Màn hình nhắc dùng bố cục riêng (có ở bản sau)" : ""))
+            }
+        }
+        .padding(2)
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
+    }
+
+    /// Sáu nút căn trong vùng an toàn và "Phủ kín khung".
+    private func alignButtons(_ region: LookRegion, in look: OutputLook) -> some View {
+        let options: [(LookAlignment, String, String)] = [
+            (.left, "align.horizontal.left", "Căn trái"), (.centerX, "align.horizontal.center", "Căn giữa ngang"),
+            (.right, "align.horizontal.right", "Căn phải"), (.top, "align.vertical.top", "Căn trên"),
+            (.centerY, "align.vertical.center", "Căn giữa dọc"), (.bottom, "align.vertical.bottom", "Căn dưới"),
+            (.fill, "arrow.up.left.and.arrow.down.right", "Phủ kín khung"),
+        ]
+        return HStack(spacing: 2) {
+            ForEach(options, id: \.0) { option in
+                Button {
+                    var updated = look
+                    updated.align(region.id, to: option.0, area: area)
+                    commit(updated)
+                } label: {
+                    Image(systemName: option.1)
+                }
+                .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                .help(Text(verbatim: option.2))
+            }
+        }
+        .disabled(look.builtIn || region.locked)
+    }
+
+    /// "Vừa khung" hoặc "Phủ kín" cho nội dung trong vùng; trang chiếu luôn vừa khung.
+    @ViewBuilder
+    private func fitPicker(_ region: LookRegion, in look: OutputLook) -> some View {
+        if region.component != .slide {
+            Picker(
+                selection: Binding(
+                    get: { region.fit == .fill ? ContentFit.fill : ContentFit.fit },
+                    set: { fit in
+                        var updated = look
+                        updated.setFit(fit, of: region.id)
+                        commit(updated)
+                    })
+            ) {
+                Text(verbatim: "Vừa khung").tag(ContentFit.fit)
+                Text(verbatim: "Phủ kín").tag(ContentFit.fill)
+            } label: {
+                Text(verbatim: "Nội dung")
+            }
+            .pickerStyle(.segmented)
+            .disabled(look.builtIn || region.locked)
+        }
+    }
+
     // MARK: - Phần khuất (TB.4)
 
     /// Vùng xem chính của đầu ra chính theo Cài đặt: trình soạn dàn vùng trong phần này.
     private var area: ViewingArea {
-        environment.viewingArea(for: .program)
+        environment.viewingArea(for: target)
     }
 
     /// Nhãn của dải phần khuất trên khung vẽ, theo số mét trong Cài đặt.
     private var hiddenLabel: String {
-        let metres = environment.blindZone(for: .program).hiddenHeight
+        let metres = environment.blindZone(for: target).hiddenHeight
         return "Phần khuất · " + Self.metres(metres)
     }
 
@@ -541,9 +667,9 @@ struct OutputLookEditorWindow: View {
     // MARK: - Việc
 
     private func load(_ id: UUID) {
-        let looks = environment.availableLooks(for: .program)
+        let looks = environment.availableLooks(for: target)
         // Cảnh đã chọn không còn (đã xoá ở nơi khác): mở cảnh đang lên LED thay vì để trống.
-        let onAir = environment.currentLookID(for: .program)
+        let onAir = environment.currentLookID(for: target)
         let stored = looks.first { $0.id == id } ?? looks.first { $0.id == onAir }
         attach(stored)
         deleteError = nil
@@ -560,7 +686,7 @@ struct OutputLookEditorWindow: View {
     }
 
     private var canvas: PixelSize {
-        environment.outputCanvas(for: .program) ?? Self.ledCanvas
+        environment.outputCanvas(for: target) ?? (target == .program ? Self.ledCanvas : .fullHD)
     }
 
     /// Lưu cảnh mới và mở để soạn; LED giữ nguyên cảnh đang chiếu.
@@ -604,10 +730,10 @@ struct OutputLookEditorWindow: View {
         if environment.lookEditorDraft?.id == look.id { environment.lookEditorDraft = nil }
         editor = nil
         saved = nil
-        if environment.currentLookID(for: .program) == look.id {
-            environment.setOutputLook(.program, lookID: OutputLook.fullScreenID)
+        for output in OutputTarget.allCases where environment.currentLookID(for: output) == look.id {
+            environment.setOutputLook(output, lookID: OutputLook.fullScreenID)
         }
-        select(environment.currentLookID(for: .program))
+        select(environment.currentLookID(for: target))
     }
 }
 

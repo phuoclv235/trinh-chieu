@@ -41,7 +41,7 @@ import os
     @ObservationIgnored private var screens: [String: NSScreen] = [:]
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
     @ObservationIgnored private weak var mainWindow: NSWindow?
-    @ObservationIgnored private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "Outputs")
+    @ObservationIgnored private let logger = Logger(.output, "Outputs")
     @ObservationIgnored private var broadcastSettings: @MainActor () -> BroadcastWindowSettings = {
         BroadcastWindowSettings()
     }

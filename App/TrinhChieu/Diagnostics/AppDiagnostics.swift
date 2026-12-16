@@ -58,7 +58,7 @@ final class DiagnosticsContext: Sendable {
     private var metricKit: MetricKitReceiver?
     /// Thiết bị đang vắng (TR.6): khoá chỉ giữ trong bộ nhớ, bản ghi không mang tên hay mã thiết bị.
     private var devices = DeviceIncidentTracker()
-    private let logger = Logger(subsystem: "app.trinhchieu.TrinhChieu", category: "Diagnostics")
+    private let logger = Logger(.diag, "Diagnostics")
 
     nonisolated static let appVersion: String = {
         let info = Bundle.main.infoDictionary
@@ -91,7 +91,8 @@ final class DiagnosticsContext: Sendable {
                 let record = IncidentRecord(
                     id: finding.id, kind: finding.kind, startedAt: startedAt, duration: finding.duration,
                     activity: activity.current, recentCommands: breadcrumbs.names(), mode: context.modeName,
-                    isShowing: context.isShowing, appVersion: Self.appVersion, osVersion: Self.osVersion)
+                    isShowing: context.isShowing, appVersion: Self.appVersion, osVersion: Self.osVersion,
+                    module: activity.currentModule)
                 log.record(record)
                 // Đứng vừa quá ngưỡng, còn đang diễn ra: chụp stack ngay lúc này (chạy tiến trình con, trả về ngay).
                 if finding.kind == .stall, !finding.hasEnded {

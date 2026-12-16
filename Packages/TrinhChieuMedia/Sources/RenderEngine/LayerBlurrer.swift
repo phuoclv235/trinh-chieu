@@ -1,3 +1,4 @@
+import CoreModel
 import Metal
 import MetalPerformanceShaders
 import os
@@ -20,7 +21,7 @@ final class LayerBlurrer {
     private var outputs: [Int: any MTLTexture] = [:]
     private var kernels: [Int: MPSImageGaussianBlur] = [:]
     private var scaler: MPSImageBilinearScale?
-    private let logger = Logger(subsystem: "app.trinhchieu.RenderEngine", category: "LayerBlurrer")
+    private let logger = Logger(.render, "LayerBlurrer")
 
     init(device: any MTLDevice) {
         self.device = device
