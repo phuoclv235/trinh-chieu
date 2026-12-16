@@ -43,6 +43,8 @@ public enum LogModule: String, Sendable, Hashable, Codable, CaseIterable {
     case update
     /// Canh treo, sự cố, MetricKit.
     case diag
+    /// Máy chủ web nội bộ, remote web (giai đoạn 5).
+    case remote
 
     /// Subsystem chung của mọi dòng nhật ký trong tiến trình ứng dụng.
     public static let subsystem = "app.trinhchieu"
