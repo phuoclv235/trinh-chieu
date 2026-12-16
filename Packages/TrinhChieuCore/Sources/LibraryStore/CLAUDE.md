@@ -49,6 +49,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `LockedValue.swift` | `LockedValue`: Giá trị có khoá, thay `Synchronization.Mutex` (TR.1). |
 | `Palette/PaletteModels.swift` | `PaletteGroup`, `PaletteCommandID`, `PaletteTarget`, `PaletteCommand`, `PaletteItem`, `PaletteScriptureContext`, ...: Nhóm kết quả của Bảng lệnh (đặc tả T1.10). |
 | `Palette/PaletteRanker.swift` | `PaletteRanker`: Xếp hạng kết quả của Bảng lệnh (đặc tả T1.10 mục "Xếp hạng"). |
+| `Palette/PaletteShortcuts.swift` | `PaletteShortcuts`: Chữ phím của các dòng lệnh Bảng lệnh đọc từ bảng phím đang dùng (giai đoạn 5, K3b), để đổi phím ở Cài đặt > Phím tắt thì Bảng lệnh hiện đúng phím mới. |
 | `PortableBundle.swift` | `PortableBundleArchive`: Đọc ghi tệp ZIP của gói mang đi (`.tcbundle`, `docs/dinh-dang-tep.md` mục 7). |
 | `SHA256.swift` | `StreamingSHA256`, `MediaHasher`, `Hasher256`: SHA-256 tính theo luồng, viết bằng Swift thuần để chạy được trên Linux (không có CryptoKit). |
 | `Search/EverythingSearch.swift` | `EverythingSearch`: Dựng kết quả Tìm mọi thứ (`⌘F`) từ kết quả chỉ mục. |

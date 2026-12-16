@@ -392,6 +392,21 @@ struct LiveSettingsTab: View {
                     .labelsHidden()
                     .fixedSize()
                 }
+                // Phuoc 2026-12-16: "Khi chuyển Zoom thì tự động blur và tối nền đang chiếu để làm BG cho màn Zoom".
+                SettingsRow(
+                    title: "Làm mờ, tối nền khi bật Zoom",
+                    detail: "Zoom trên Màn LED thì Nền và Trang chiếu mờ, tối đi làm phông; tắt Zoom là rõ lại."
+                ) {
+                    Toggle(
+                        isOn: Binding(
+                            get: { environment.settings.value.zoomBackdrop },
+                            set: { environment.setZoomBackdrop($0) })
+                    ) {
+                        Text(verbatim: "Làm mờ, tối nền khi bật Zoom")
+                    }
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
                 // TD.3: mờ dần khi xoá từng lớp (F2, F3, F5, F6 và nút xoá ở ô Lớp).
                 SettingsRow(
                     title: "Mờ dần khi xoá lớp",

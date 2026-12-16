@@ -68,6 +68,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Màn chắn (TR.3): giữ hình trên màn đầu ra và tự mở lại khi Hệ thống dừng đột ngột. Mặc định bật; tắt là đường
     /// lùi nếu Màn chắn trục trặc giữa buổi nhóm.
     var curtainEnabled: Bool
+    /// Làm mờ, tối Nền và Trang chiếu dưới khung Zoom khi Zoom đang trên Màn LED (Phuoc 2026-12-16). Mặc định bật.
+    var zoomBackdrop: Bool
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -105,6 +107,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.remoteWeb = RemoteWebSettings()
         self.zoomLookID = nil
         self.curtainEnabled = true
+        self.zoomBackdrop = true
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -137,6 +140,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         remoteWeb = field(.remoteWeb, defaults.remoteWeb)
         zoomLookID = field(.zoomLookID, defaults.zoomLookID)
         curtainEnabled = field(.curtainEnabled, defaults.curtainEnabled)
+        zoomBackdrop = field(.zoomBackdrop, defaults.zoomBackdrop)
     }
 
     /// Thư mục thư viện mặc định.

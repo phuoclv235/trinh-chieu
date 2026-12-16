@@ -94,4 +94,12 @@ public enum KeyBindingResolver {
     {
         bindings.filter { $0.action == action }.map(\.trigger.chord)
     }
+
+    /// Chữ phím hiện cạnh một việc (Bảng lệnh, ô Bảng bấm nhanh, ô Cảnh, menu chuột phải): phím đầu của chế độ Trực
+    /// tiếp, `nil` khi việc không còn phím nào (giai đoạn 5, K3b).
+    public static func label(for action: ControlAction, in bindings: [ControlBinding] = KeyBindingDefaults.table)
+        -> String?
+    {
+        bindings.first { $0.context == .live && $0.action == action }?.trigger.chord.displayText
+    }
 }

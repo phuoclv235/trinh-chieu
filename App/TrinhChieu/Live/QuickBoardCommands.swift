@@ -127,7 +127,7 @@ extension AppEnvironment {
             return PaletteCommand(
                 id: .runQuickItem, title: "Bảng bấm nhanh: \(title)",
                 keywords: ["bang bam nhanh", "quick board \(title)"],
-                shortcut: slot.index < QuickBoardResolver.rowSize ? "⌃\(slot.index + 1)" : nil,
+                shortcut: keyLabel(.quickSlot(slot.index)),
                 quickItemID: slot.item.id)
         }
     }
