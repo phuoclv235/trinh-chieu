@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đèn · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>
+// TL.4m: ba màn của mảng Đèn bản gọn. ?view=live (ô Đèn ở Trực tiếp), ?view=scenes (cửa sổ Cảnh đèn), ?view=settings (Cài đặt › Đèn).
+window.LT_VIEW = new URLSearchParams(location.search).get("view") || "live";
+window.MOCK_STATES = {
+  live: [["fading", "Đang chuyển cảnh"], ["overlay", "Có Cảnh đèn chồng"], ["blackout", "Tắt đèn"], ["gm", "Cần tổng 60%"], ["lost", "Rớt dây USB-DMX"], ["noroute", "Chưa có đường xuất"], ["offer", "Mời chạy lại cảnh cũ"], ["compact", "Cột phải hẹp"]],
+  scenes: [["preview", "Xem thử trên đèn"], ["keep", "Nhóm giữ nguyên"], ["override", "Sửa riêng một đèn"], ["overlay", "Soạn Cảnh đèn chồng"], ["issue", "Tên trùng (chặn lưu)"], ["dark", "Sân khấu tối hẳn"]],
+  settings: [["nodevice", "Chưa thấy dây"], ["lost", "Rớt dây"], ["overlap", "Chồng địa chỉ"], ["test", "Thử kênh"], ["grouped", "Vừa gom nhóm"]],
+}[window.LT_VIEW];
+</script>
+<script src="ui.js"></script>
+<style>
+/* Màu đèn trên mẫu (chấm sơ đồ, dải màu cảnh) là màu ánh sáng thật ra đèn, giống nền mẫu trình bày: không phải màu giao diện. */
+body { min-height: 100%; }
+body[data-view="settings"] { padding: 24px; }
+body[data-view="settings"] #app { display: grid; place-items: center; min-height: calc(100vh - 48px); }
+.lt-sw { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: #000; }
+.lt-sw i { flex: 1 1 0; }
+.lt-sw i + i { margin-left: 1px; }
+
+/* ---------- Ô Đèn ở Trực tiếp ---------- */
+.lt-app { height: 100vh; }
+.lt-cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: var(--rail-left) minmax(0, 1fr) var(--rail-right); }
+.lt-cols.is-compact { --rail-right: 232px; }
+.lt-ghost { display: grid; place-items: center; color: var(--text-3); font-size: var(--fs-12); text-align: center; padding: var(--sp-6); border-right: 1px solid var(--line); background: var(--bg-stage); }
+.lt-ghost b { display: block; color: var(--text-2); font-size: var(--fs-13); font-weight: var(--fw-medium); margin-bottom: 4px; }
+.right { border-left: 1px solid var(--line); overflow: auto; }
+.lt-mini-out { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; font-size: var(--fs-12); color: var(--text-2); }
+.lt-mini-out .lt-frame { grid-column: 1 / -1; aspect-ratio: 16 / 9; border-radius: var(--r-xs); background: #0b0c10; border: 1px solid var(--line); display: grid; place-items: center; color: #e9e3d6; font-size: 13px; }
+.lt { display: grid; gap: var(--sp-2); }
+.lt-head { display: flex; align-items: center; gap: var(--sp-2); }
+.lt-head b { font-family: var(--font-display); font-size: var(--fs-15); font-weight: var(--fw-semibold); }
+.lt-head .lt-route { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; }
+.lt-head .ibtn { margin-right: -6px; }
+.lt-now { display: grid; gap: 4px; font-size: var(--fs-12); color: var(--text-2); }
+.lt-now__row { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.lt-now__row b { color: var(--text); font-weight: var(--fw-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt-now__row .num { margin-left: auto; font-family: var(--font-num); font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; }
+.lt-bar { height: 3px; border-radius: 2px; background: var(--bg-pressed); overflow: hidden; }
+.lt-bar i { display: block; height: 100%; width: var(--p, 0%); background: var(--accent); }
+.lt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.lt-tile { position: relative; display: grid; gap: 6px; padding: 7px 8px 8px; min-width: 0; text-align: left; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-raised); color: var(--text); font: inherit; font-size: var(--fs-125); cursor: pointer; }
+.lt-tile:hover { border-color: var(--accent-line); }
+.lt-tile__name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lt-tile__name span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt-tile__name .lamp { display: none; }
+.lt-tile__tag { margin-left: auto; flex: none; font-size: var(--fs-11); color: var(--text-3); }
+.lt-tile.is-on { background: var(--accent-soft); border-color: var(--accent-line); }
+.lt-tile.is-on .lamp { display: inline-block; }
+.lt-tile.is-going { border-color: var(--accent); }
+.lt-tile.is-off-stage .lt-sw { opacity: 0.35; }
+.lt-tile kbd { display: none; }
+.lt-foot { display: grid; grid-template-columns: auto minmax(0, 1fr) 40px; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); }
+.lt-foot .num { font-family: var(--font-num); font-size: var(--fs-12); text-align: right; color: var(--text); }
+.lt-actions { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.lt-actions .btn.is-on { background: var(--danger-fill); border-color: var(--danger-fill); color: var(--on-danger); }
+.lt-msg { display: flex; gap: var(--sp-2); align-items: flex-start; padding: 8px 10px; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--bg-window); font-size: var(--fs-12); color: var(--text-2); }
+.lt-msg > svg { flex: none; margin-top: 1px; }
+.lt-msg.is-late { border-color: color-mix(in srgb, var(--late) 45%, transparent); }
+.lt-msg.is-late > svg { color: var(--late); }
+.lt-msg b { color: var(--text); font-weight: var(--fw-medium); }
+.lt-msg .btn { margin-top: 6px; }
+.lt-blackout { display: flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--danger); font-weight: var(--fw-semibold); }
+.lt-compact { display: none; }
+.is-compact .lt-full { display: none; }
+.is-compact .lt-compact { display: grid; gap: 6px; }
+.lt-compact select { width: 100%; }
+
+/* ---------- Cửa sổ Cảnh đèn ---------- */
+.sc-app { height: 100vh; }
+.sc-cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 248px minmax(0, 1fr) 320px; }
+.sc-list { border-right: 1px solid var(--line); }
+.sc-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; align-items: center; padding: 8px 10px; margin: 2px 6px; border: 1px solid transparent; border-radius: var(--r-lg); cursor: pointer; }
+.sc-item:hover { background: var(--bg-hover); }
+.sc-item.is-selected { background: var(--accent-soft); border-color: var(--accent-line); }
+.sc-item b { font-weight: var(--fw-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-item small { font-size: var(--fs-11); color: var(--text-3); }
+.sc-item .lt-sw { grid-column: 1 / -1; }
+.sc-group-title { padding: 10px 16px 4px; font-size: var(--fs-11); color: var(--text-3); }
+.sc-main { overflow: auto; padding: var(--sp-5) var(--sp-6); display: grid; gap: var(--sp-4); align-content: start; background: var(--bg-window); }
+.sc-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); align-items: end; }
+.sc-name { font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-semibold); height: 34px; }
+.sc-name.is-bad { border-color: var(--danger); }
+.sc-times { display: flex; gap: var(--sp-3); align-items: center; font-size: var(--fs-12); color: var(--text-2); }
+.sc-times .input { width: 64px; }
+.sc-row { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) var(--sp-4); }
+.sc-row + .sc-row { border-top: 1px solid var(--line); }
+.sc-row__who { display: grid; gap: 2px; align-content: start; }
+.sc-row__who b { font-weight: var(--fw-medium); }
+.sc-row__who small { font-size: var(--fs-11); color: var(--text-3); }
+.sc-row__who label { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--fs-12); color: var(--text-2); }
+.sc-row__ctl { display: grid; gap: var(--sp-2); min-width: 0; }
+.sc-line { display: grid; grid-template-columns: 64px minmax(0, 1fr) 52px; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); }
+.sc-line .num { font-family: var(--font-num); text-align: right; color: var(--text); }
+.sc-keep { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 12px; border: 1px dashed var(--line-strong); border-radius: var(--r); font-size: var(--fs-12); color: var(--text-3); }
+.sc-colors { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-color { width: 26px; height: 26px; border-radius: var(--r-xs); border: 1px solid rgb(255 255 255 / 0.12); cursor: pointer; padding: 0; }
+.sc-color.is-selected { box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 3px var(--text); }
+.sc-color--more { background: var(--bg-raised); border-color: var(--line-strong); color: var(--text-2); display: inline-grid; place-items: center; }
+.sc-white { height: 18px; appearance: none; width: 100%; background: transparent; margin: 0; }
+.sc-white::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, #ffb469, #fff4e2 50%, #cfe0ff); }
+.sc-white::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -3px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 2px var(--bg-panel); }
+.sc-ticks { display: flex; justify-content: space-between; font-size: var(--fs-11); color: var(--text-3); margin: -4px 0 0 72px; padding-right: 60px; }
+.sc-ov { display: grid; grid-template-columns: 80px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); padding: 6px 0; }
+.sc-ov + .sc-ov { border-top: 1px solid var(--line); }
+.sc-ov b { color: var(--text); font-weight: var(--fw-medium); }
+.sc-issue { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-12); color: var(--text-2); }
+.sc-issue > svg { flex: none; margin-top: 1px; color: var(--text-3); }
+.sc-issue.is-block > svg { color: var(--danger); }
+.sc-issue.is-warn > svg { color: var(--late); }
+.sc-side { border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.sc-side__body { flex: 1 1 auto; overflow: auto; padding: var(--sp-4); display: grid; gap: var(--sp-4); align-content: start; }
+.sc-plot { position: relative; aspect-ratio: 4 / 3; border-radius: var(--r); border: 1px solid var(--line); background: #08090c; overflow: hidden; }
+.sc-plot__stage { position: absolute; left: 10%; right: 10%; bottom: 8%; height: 34%; border: 1px dashed rgb(255 255 255 / 0.12); border-radius: 3px; display: grid; place-items: center; color: rgb(255 255 255 / 0.28); font-size: 11px; }
+.sc-plot__truss { position: absolute; left: 6%; right: 6%; height: 1px; background: rgb(255 255 255 / 0.10); }
+.sc-dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 1px solid rgb(255 255 255 / 0.18); }
+.sc-dot.is-sel { box-shadow: 0 0 0 2px #08090c, 0 0 0 3px var(--text); }
+.sc-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-11); color: var(--text-3); }
+.sc-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.sc-legend i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgb(255 255 255 / 0.25); }
+.sc-prev { display: grid; gap: 6px; }
+.sc-prev__row { display: flex; align-items: center; gap: var(--sp-2); }
+.sc-prev__row b { font-weight: var(--fw-medium); flex: 1; }
+.sc-prev small { font-size: var(--fs-12); color: var(--text-3); }
+.sc-preview-on { padding: 8px 10px; border-radius: var(--r); background: var(--accent-soft); border: 1px solid var(--accent-line); font-size: var(--fs-12); color: var(--text); display: flex; gap: 8px; align-items: center; }
+.sc-side__foot { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); }
+
+/* ---------- Cài đặt › Đèn ---------- */
+.settings { width: min(900px, 100%); height: min(780px, calc(100vh - 48px)); }
+.settings__tabs button { width: 80px; }
+.lr-table { max-height: 300px; overflow: auto; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-panel); scrollbar-width: thin; }
+.lr-table .table td, .lr-table .table th { padding: 0 10px; }
+.lr-table .table td { height: 34px; }
+.lr-table tr.is-bad td { background: color-mix(in srgb, var(--late) 10%, transparent); }
+.lr-table tr.is-bad .lr-addr { color: var(--late); }
+.lr-addr { font-family: var(--font-num); font-size: var(--fs-12); }
+.lr-tools { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.lr-tools .form-title { margin: 0; flex: 1; }
+.lr-groups { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lr-test { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); }
+.lr-test__row { display: grid; grid-template-columns: 110px minmax(0, 1fr) 44px; gap: var(--sp-2); align-items: center; font-size: var(--fs-12); color: var(--text-2); }
+.lr-test__row .num { font-family: var(--font-num); text-align: right; color: var(--text); }
+.lr-note { font-size: var(--fs-12); color: var(--text-3); }
+.lr-route b { display: inline-flex; align-items: center; gap: 6px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  const root = document.documentElement, $ = (s) => document.querySelector(s);
+  const view = window.LT_VIEW;
+  document.body.dataset.view = view;
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  // Màu ra đèn (ánh sáng thật, không phải màu giao diện)
+  const WHITE = (t, a) => { // Sắc trắng: 0 ấm, 0,5 trung tính, 1 lạnh
+    const warm = [255, 180, 105], neutral = [255, 244, 226], cool = [207, 224, 255];
+    const mix = (x, y, k) => x.map((v, i) => Math.round(v + (y[i] - v) * k));
+    const c = t < 0.5 ? mix(warm, neutral, t * 2) : mix(neutral, cool, (t - 0.5) * 2);
+    return `rgb(${c.map((v) => Math.round(v * a)).join(" ")})`;
+  };
+  const COLOR = (hex, a) => {
+    const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255];
+    return `rgb(${c.map((v) => Math.round(v * a)).join(" ")})`;
+  };
+  // [tên, loại, nhóm RGB: [độ sáng, màu] hoặc null = giữ nguyên, nhóm Hai màu: [độ sáng, sắc trắng] hoặc null, thời gian vào]
+  const SCENES = [
+    ["Sáng đều", "base", [0.6, "#fff1dc"], [1, 0.5], 2],
+    ["Giảng luận", "base", [0.25, "#ffb36b"], [0.85, 0.35], 2],
+    ["Thờ phượng", "base", [0.9, "#5b6cff"], [0.45, 0.7], 2],
+    ["Cầu nguyện", "base", [0.4, "#8a5cff"], [0.2, 0.15], 4],
+    ["Nghỉ", "base", [0.15, "#ffb36b"], [0.35, 0.3], 3],
+    ["Sáng bục giảng", "overlay", null, [1, 0.45], 1],
+  ];
+  const sw = (s) => `<div class="lt-sw" aria-hidden="true"><i style="background:${s[2] ? COLOR(s[2][1], s[2][0]) : "#1b1c22"}"></i><i style="background:${s[3] ? WHITE(s[3][1], s[3][0]) : "#1b1c22"}"></i></div>`;
+  const st = () => root.getAttribute("data-state") || "";
+  const traffic = `<div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>`;
+
+  /* ================= Ô Đèn ở Trực tiếp ================= */
+  function live() {
+    const s = st();
+    const base = s === "fading" ? 2 : 1;               // đang chạy: Giảng luận; chuyển sang Thờ phượng
+    const overlayOn = s === "overlay";
+    const black = s === "blackout";
+    const lost = s === "lost", noroute = s === "noroute", offer = s === "offer";
+    const gm = s === "gm" ? 60 : 100;
+    const lamp = lost ? `<i class="lamp is-late"></i>Rớt dây USB-DMX` : noroute ? `<i class="lamp is-idle"></i>Chưa có đường xuất` : `<i class="lamp is-ok"></i>Dây USB-DMX`;
+    const tiles = SCENES.map((sc, i) => {
+      const on = offer || noroute ? false : (i === base || (i === 5 && overlayOn));
+      const going = s === "fading" && i === 2;
+      const tag = sc[1] === "overlay" ? (on ? "Nhả" : "Chồng") : "";
+      return `<button class="lt-tile${on ? " is-on" : ""}${going ? " is-going" : ""}${black ? " is-off-stage" : ""}" title="${sc[1] === "overlay" ? (on ? "Bấm để nhả" : "Cảnh đèn chồng: bấm để bật, bấm lại để nhả") : "Cảnh đèn nền: mờ chéo " + sc[4] + " giây"}">${sw(sc)}<span class="lt-tile__name"><i class="lamp is-on"></i><span>${esc(sc[0])}</span>${tag ? `<span class="lt-tile__tag">${tag}</span>` : ""}</span></button>`;
+    }).join("");
+    let now;
+    if (offer) now = `<div class="lt-msg"><span data-icon="clock"></span><div><b>Cảnh đèn lần trước: Giảng luận</b><br>Đóng lúc 21:40 hôm qua, quá 12 giờ nên đèn chưa tự bật.<br><button class="btn btn--sm">Chạy lại</button></div></div>`;
+    else if (noroute) now = `<div class="lt-msg"><span data-icon="warning"></span><div>Chưa chọn đường xuất nên đèn chưa nhận gì. Bấm cảnh vẫn được, Hệ thống nhớ để gửi khi cắm dây.<br><button class="btn btn--sm">Mở Cài đặt › Đèn</button></div></div>`;
+    else {
+      const fade = s === "fading";
+      now = `<div class="lt-now">
+        <div class="lt-now__row"><span>Nền</span><b>${fade ? "Giảng luận → Thờ phượng" : "Giảng luận"}</b><span class="num">${fade ? "1,2 / 2 giây" : "đủ sáng"}</span></div>
+        ${fade ? `<div class="lt-bar"><i style="--p:60%"></i></div>` : ""}
+        ${overlayOn ? `<div class="lt-now__row"><span>Chồng</span><b>Sáng bục giảng</b><span class="num">1 cảnh</span></div>` : ""}
+        ${black ? `<div class="lt-blackout"><span data-icon="eye-off"></span>Đèn sân khấu đang tắt · đèn hội trường giữ nguyên</div>` : ""}
+      </div>`;
+      if (lost) now += `<div class="lt-msg is-late"><span data-icon="warning"></span><div><b>Rớt dây USB-DMX lúc 9:14.</b> Đèn giữ cảnh cuối. Cắm lại là Hệ thống tự gửi tiếp, không cần làm gì.</div></div>`;
+    }
+    const block = `<div class="block lt" aria-label="Đèn">
+      <div class="lt-head"><span data-icon="look"></span><b>Đèn</b><span class="lt-route">${lamp}</span><button class="ibtn ibtn--sm" aria-label="Soạn Cảnh đèn" title="Soạn Cảnh đèn" data-icon="pencil"></button></div>
+      <div class="lt-full lt">
+        ${now}
+        <div class="lt-grid">${tiles}</div>
+        <div class="lt-foot"><span>Cần tổng</span><input class="slider" type="range" value="${gm}" style="--v:${gm}%" aria-label="Cần tổng"><span class="num">${gm}%</span></div>
+        <div class="lt-actions"><button class="btn${black ? " is-on" : ""}" data-icon="${black ? "eye" : "eye-off"}">${black ? "Bật lại đèn" : "Tắt đèn"}</button><button class="btn btn--quiet" data-icon="pencil">Soạn cảnh</button></div>
+      </div>
+      <div class="lt-compact">
+        <select class="select" aria-label="Cảnh đèn nền">${SCENES.filter((x) => x[1] === "base").map((x, i) => `<option${i === 1 ? " selected" : ""}>${x[0]}</option>`).join("")}</select>
+        <button class="btn btn--sm${black ? " is-on" : ""}">${black ? "Bật lại đèn" : "Tắt đèn"}</button>
+      </div>
+    </div>`;
+    $("#app").innerHTML = `<div class="win lt-app">
+      <header class="toolbar">${traffic}<span class="toolbar__title" style="margin-left:12px">Trực tiếp</span><span class="toolbar__spacer"></span><span class="muted" style="font-size:var(--fs-12)">Mẫu TL.4m: chỉ ô Đèn là mới, phần còn lại xem live.html</span></header>
+      <div class="lt-cols${s === "compact" ? " is-compact" : ""}">
+        <div class="lt-ghost"><div><b>Chương trình buổi nhóm</b>Cột trái giữ nguyên</div></div>
+        <div class="lt-ghost"><div><b>Trang chiếu của mục đang chọn</b>Giữa giữ nguyên</div></div>
+        <aside class="right panel" aria-label="Đầu ra">
+          <div class="block"><div class="lt-mini-out"><span><i class="lamp is-on"></i> Đầu ra chính</span><span class="muted">LED</span><div class="lt-frame">Chúa là Đấng chăn giữ tôi</div></div></div>
+          <div class="block"><div class="block__label">Luồng tín hiệu<span>giữ nguyên</span></div><div class="muted" style="font-size:var(--fs-12)">Lớp phủ · Chữ · Nền · Âm thanh</div></div>
+          <div class="block"><div class="block__label">Phiên dịch<span>thu gọn</span></div></div>
+          ${block}
+          <div class="block" style="border-bottom:0"><div class="block__label">Giờ thật<span>Chúa Nhật</span></div><div class="clock__time" style="font-size:28px">9:14:02</div></div>
+        </aside>
+      </div></div>`;
+  }
+
+  /* ================= Cửa sổ Cảnh đèn ================= */
+  function scenes() {
+    const s = st();
+    const editing = s === "overlay" ? 5 : 1;
+    const sc = SCENES[editing];
+    const keep = s === "keep" || s === "overlay";
+    const dark = s === "dark";
+    const rgb = dark ? [0, "#ffb36b"] : sc[2] || [0.25, "#ffb36b"];
+    const two = dark ? [0, 0.35] : sc[3];
+    const list = (kind, title) => `<div class="sc-group-title">${title}</div>` + SCENES.map((x, i) => x[1] !== kind ? "" :
+      `<div class="sc-item${i === editing ? " is-selected" : ""}"><b>${esc(x[0])}${i === editing && s === "issue" ? " (2)" : ""}</b><small>${x[4]} giây</small>${sw(x)}</div>`).join("");
+    const COLORS = ["#fff1dc", "#ffb36b", "#ff5a3c", "#ff3d8b", "#8a5cff", "#5b6cff", "#2fb8ff", "#3fe0a0"];
+    const rgbRow = keep ? `<div class="sc-keep"><span data-icon="lock"></span>Giữ nguyên: đèn RGB giữ như cảnh đang chạy trước đó.</div>` : `
+      <div class="sc-line"><span>Độ sáng</span><input class="slider" type="range" value="${rgb[0] * 100}" style="--v:${rgb[0] * 100}%" aria-label="Độ sáng nhóm RGB"><span class="num">${Math.round(rgb[0] * 100)}%</span></div>
+      <div class="sc-line"><span>Màu</span><div class="sc-colors">${COLORS.map((c) => `<button class="sc-color${c === rgb[1] ? " is-selected" : ""}" style="background:${c}" aria-label="Màu ${c}"></button>`).join("")}<button class="sc-color sc-color--more" aria-label="Chọn màu khác" title="Chọn màu khác" data-icon="plus"></button></div><span></span></div>`;
+    const twoRow = `
+      <div class="sc-line"><span>Độ sáng</span><input class="slider" type="range" value="${two[0] * 100}" style="--v:${two[0] * 100}%" aria-label="Độ sáng nhóm Hai màu"><span class="num">${Math.round(two[0] * 100)}%</span></div>
+      <div class="sc-line"><span>Sắc trắng</span><input class="sc-white" type="range" value="${two[1] * 100}" aria-label="Sắc trắng nhóm Hai màu"><span class="num">${two[1] < 0.4 ? "Ấm" : two[1] > 0.6 ? "Lạnh" : "Trung tính"}</span></div>
+      <div class="sc-ticks"><span>Ấm</span><span>Trung tính</span><span>Lạnh</span></div>`;
+    const override = s === "override";
+    const ovRows = override ? `
+      <div class="sc-ov"><b>RGB 3</b><span>Tắt (đèn rọi phông bị chói)</span><button class="ibtn ibtn--sm" aria-label="Bỏ sửa riêng RGB 3" title="Bỏ sửa riêng" data-icon="x"></button></div>
+      <div class="sc-ov"><b>Hai màu 6</b><span>100%, Sắc trắng trung tính</span><button class="ibtn ibtn--sm" aria-label="Bỏ sửa riêng Hai màu 6" title="Bỏ sửa riêng" data-icon="x"></button></div>` :
+      `<div class="muted" style="font-size:var(--fs-12)">Chưa sửa riêng đèn nào. Bấm một chấm trên sơ đồ bên phải để sửa riêng đèn đó.</div>`;
+    const issues = [];
+    if (s === "issue") issues.push(["block", "block", "Đã có cảnh tên “Giảng luận”. Đổi tên để lưu."]);
+    if (keep && s !== "overlay") issues.push(["hint", "lock", "Nhóm RGB giữ nguyên: cảnh này chỉ đổi đèn Hai màu."]);
+    if (dark) issues.push(["warn", "warning", "Mọi đèn sân khấu đều tắt. Muốn tắt hết thì dùng Tắt đèn; cảnh tối hẳn dễ bấm nhầm khi đang giảng."]);
+    if (s === "overlay") issues.push(["hint", "layers", "Cảnh đèn chồng: bật lên trên cảnh nền, nhả ra là về như cũ. Nhóm RGB không nhắc tới nên giữ theo cảnh nền."]);
+    const plotDots = () => {
+      let h = "";
+      for (let i = 0; i < 6; i++) {
+        const c = keep ? "#3a2a1c" : rgb[0] === 0 || (override && i === 2) ? "#111" : COLOR(rgb[1], 0.25 + rgb[0] * 0.75);
+        h += `<span class="sc-dot${override && i === 2 ? " is-sel" : ""}" style="left:${15 + i * 14}%;top:16%;background:${c}" title="RGB ${i + 1}"></span>`;
+      }
+      for (let i = 0; i < 12; i++) {
+        const row = i < 6 ? 0 : 1, col = i % 6;
+        const a = override && i === 5 ? 1 : two[0];
+        const c = a === 0 ? "#111" : WHITE(override && i === 5 ? 0.5 : two[1], 0.25 + a * 0.75);
+        h += `<span class="sc-dot${override && i === 5 ? " is-sel" : ""}" style="left:${15 + col * 14}%;top:${34 + row * 14}%;background:${c}" title="Hai màu ${i + 1}"></span>`;
+      }
+      return h;
+    };
+    const prevOn = s === "preview";
+    $("#app").innerHTML = `<div class="win sc-app">
+      <header class="toolbar">${traffic}<span class="toolbar__title" style="margin-left:12px">Cảnh đèn</span><span class="toolbar__spacer"></span>
+        <button class="btn btn--sm" data-icon="plus">Cảnh mới</button><button class="btn btn--sm">Nhân đôi</button><button class="ibtn" aria-label="Xoá cảnh" title="Xoá cảnh (chuyển vào thùng rác, khôi phục được)" data-icon="trash"></button></header>
+      <div class="sc-cols">
+        <aside class="sc-list panel"><div class="panel__head"><span class="panel__title">Cảnh</span><span class="panel__meta">6</span></div><div class="panel__body">${list("base", "Cảnh đèn nền: bấm là thay cảnh trước")}${list("overlay", "Cảnh đèn chồng: bật lên trên, nhả là về")}</div></aside>
+        <main class="sc-main">
+          <div class="sc-meta">
+            <label class="field"><span class="field__label">Tên cảnh</span><input class="input sc-name${s === "issue" ? " is-bad" : ""}" value="${esc(sc[0])}"></label>
+            <div class="seg seg--sm" role="radiogroup" aria-label="Loại cảnh"><button class="${sc[1] === "base" ? "is-selected" : ""}">Cảnh đèn nền</button><button class="${sc[1] === "overlay" ? "is-selected" : ""}">Cảnh đèn chồng</button></div>
+          </div>
+          <div class="sc-times"><span>Mờ vào</span><span class="input-unit"><input class="input input--num" value="${sc[4]}"><span>giây</span></span><span>${sc[1] === "overlay" ? "Mờ khi nhả" : ""}</span>${sc[1] === "overlay" ? `<span class="input-unit"><input class="input input--num" value="${sc[4]}" placeholder="="><span>giây</span></span>` : ""}</div>
+          <section><h2 class="form-title">Nhóm đèn</h2><div class="form-group">
+            <div class="sc-row"><div class="sc-row__who"><b>RGB</b><small>6 đèn · đổi màu</small><label><span class="switch"><input type="checkbox" ${keep ? "" : "checked"}><span></span></span>Đổi nhóm này</label></div><div class="sc-row__ctl">${rgbRow}</div></div>
+            <div class="sc-row"><div class="sc-row__who"><b>Hai màu</b><small>12 đèn · trắng ấm, trắng lạnh</small><label><span class="switch"><input type="checkbox" checked><span></span></span>Đổi nhóm này</label></div><div class="sc-row__ctl">${twoRow}</div></div>
+          </div></section>
+          <section><h2 class="form-title">Sửa riêng từng đèn${override ? " · 2 đèn" : ""}</h2><div class="form-group" style="padding:6px 16px">${ovRows}</div></section>
+          ${issues.length ? `<section style="display:grid;gap:6px">${issues.map(([k, i, t]) => `<div class="sc-issue is-${k}"><span data-icon="${i}"></span><span>${t}</span></div>`).join("")}</section>` : ""}
+        </main>
+        <aside class="sc-side panel">
+          <div class="panel__head"><span class="panel__title">Xem trước</span><span class="muted" style="font-size:var(--fs-11)">vẽ đúng thứ sẽ ra đèn</span></div>
+          <div class="sc-side__body">
+            <div class="sc-plot"><span class="sc-plot__truss" style="top:16%"></span><span class="sc-plot__truss" style="top:34%"></span><span class="sc-plot__truss" style="top:48%"></span>${plotDots()}<span class="sc-plot__stage">Bục giảng</span></div>
+            <div class="sc-legend"><span><i style="background:${COLOR("#5b6cff", 1)}"></i>RGB 1–6</span><span><i style="background:${WHITE(0.5, 1)}"></i>Hai màu 1–12</span><span>Bấm một chấm để sửa riêng đèn đó</span></div>
+            <div class="sc-prev">
+              <div class="sc-prev__row"><b>Xem thử trên đèn</b><span class="switch"><input type="checkbox" ${prevOn ? "checked" : ""} aria-label="Xem thử trên đèn"><span></span></span></div>
+              ${prevOn ? `<div class="sc-preview-on"><i class="lamp is-on"></i><span>Đèn thật đang theo cảnh đang soạn (chưa lưu). Tắt là đèn về cảnh đang chạy trong 0,3 giây.</span></div>` : `<small>Bật để đèn thật đổi theo từng lần kéo. Không bật khi đang nhóm, trừ khi cần.</small>`}
+            </div>
+          </div>
+          <div class="sc-side__foot"><button class="btn" data-icon="play">Chạy cảnh này</button><button class="btn btn--primary"${s === "issue" ? " disabled" : ""}>Lưu</button></div>
+        </aside>
+      </div></div>`;
+  }
+
+  /* ================= Cài đặt › Đèn ================= */
+  function settings() {
+    const s = st();
+    const rows = [];
+    for (let i = 0; i < 6; i++) rows.push([i + 1, `RGB ${i + 1}`, "Đèn LED RGB", "3 kênh", `1.${String(1 + i * 3).padStart(3, "0")}`, "RGB", false]);
+    for (let i = 0; i < 12; i++) rows.push([11 + i, `Hai màu ${i + 1}`, "Đèn LED trắng ấm lạnh", "2 kênh", `1.${String(19 + i * 2).padStart(3, "0")}`, "Hai màu", false]);
+    if (s === "overlap") { rows[7][4] = "1.019"; }
+    const nodev = s === "nodevice", lost = s === "lost";
+    const route = nodev ? `<span class="pill pill--neutral">Chưa thấy dây</span>` : lost ? `<b><i class="lamp is-late"></i>Rớt lúc 9:14 · chờ cắm lại</b>` : `<b><i class="lamp is-ok"></i>Đang gửi · 40 khung/giây</b>`;
+    const test = s === "test" ? `<div class="form-row" style="display:block;padding:0"><div class="lr-test">
+        <div class="lr-note">Thử kênh: kéo để kiểm từng đèn. Đóng bảng là đèn về cảnh đang chạy.</div>
+        <div class="lr-test__row"><span>RGB 1 · đỏ</span><input class="slider" type="range" value="100" style="--v:100%"><span class="num">255</span></div>
+        <div class="lr-test__row"><span>RGB 1 · lục</span><input class="slider" type="range" value="0" style="--v:0%"><span class="num">0</span></div>
+        <div class="lr-test__row"><span>RGB 1 · lam</span><input class="slider" type="range" value="0" style="--v:0%"><span class="num">0</span></div>
+        <div style="display:flex;gap:6px"><button class="btn btn--sm">Đèn trước</button><button class="btn btn--sm">Đèn kế</button><span style="flex:1"></span><button class="btn btn--sm">Đóng bảng thử</button></div>
+      </div></div>` : "";
+    $("#app").innerHTML = `<div class="win settings">
+      <header class="toolbar">
+        <div class="settings__top">${traffic}<span class="toolbar__title">Đèn</span></div>
+        <nav class="settings__tabs" aria-label="Nhóm cài đặt">
+          <button data-icon="display" data-icon-class="i--lg">Đầu ra</button>
+          <button data-icon="speaker" data-icon-class="i--lg">Âm thanh</button>
+          <button data-icon="folder" data-icon-class="i--lg">Thư viện</button>
+          <button data-icon="live" data-icon-class="i--lg">Trực tiếp</button>
+          <button data-icon="caption" data-icon-class="i--lg">Phiên dịch</button>
+          <button class="is-selected" data-icon="look" data-icon-class="i--lg">Đèn</button>
+          <button data-icon="phone" data-icon-class="i--lg">Từ xa</button>
+          <button data-icon="key" data-icon-class="i--lg">Phím tắt</button>
+        </nav>
+      </header>
+      <div class="settings__body">
+        <section><h2 class="form-title">Đường xuất</h2><div class="form-group">
+          <div class="form-row lr-route"><span class="form-row__label"><b>Dây USB-DMX</b><span>${nodev ? "Cắm dây USB-DMX (loại có chip, kiểu ENTTEC DMX USB Pro) vào Mac. Cắm vào là tự nhận." : "ENTTEC DMX USB Pro · số máy EN000001 · đường DMX 1"}</span></span><span class="form-row__control">${route}</span></div>
+          <div class="form-row"><span class="form-row__label"><b>Kiểm đèn</b><span>Đẩy từng kênh lên để biết đèn nào ở địa chỉ nào</span></span><span class="form-row__control"><button class="btn btn--sm"${nodev ? " disabled" : ""}>Thử kênh…</button></span></div>
+          ${test}
+        </div>${lost ? `<p class="lr-note" style="margin:6px 2px 0">Đèn giữ cảnh cuối khi rớt dây. Cắm lại là Hệ thống tự mở lại và gửi tiếp cảnh đang chạy, không cần bấm gì.</p>` : ""}</section>
+        <section>
+          <div class="lr-tools"><h2 class="form-title">Giàn đèn · 18 đèn</h2><button class="btn btn--sm" data-icon="plus">Thêm đèn</button><button class="btn btn--sm">Thêm nhiều đèn…</button></div>
+          <div class="lr-table"><table class="table">
+            <colgroup><col style="width:52px"><col><col style="width:200px"><col style="width:80px"><col style="width:86px"><col style="width:96px"><col style="width:96px"></colgroup>
+            <thead><tr><th class="col-num">Số</th><th>Tên</th><th>Loại đèn</th><th>Chế độ</th><th>Địa chỉ</th><th>Nhóm</th><th title="Tắt đèn không đụng tới đèn này (đèn hội trường)">Giữ khi tắt</th></tr></thead>
+            <tbody>${rows.map((r, i) => `<tr class="${s === "overlap" && (i === 6 || i === 7) ? "is-bad" : ""}"><td class="col-num">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td class="lr-addr" ${s === "overlap" && (i === 6 || i === 7) ? 'title="Chồng địa chỉ với đèn khác"' : ""}>${r[4]}</td><td>${r[5]}</td><td><input type="checkbox" class="check" aria-label="Giữ ${r[1]} khi Tắt đèn"></td></tr>`).join("")}</tbody>
+          </table></div>
+          ${s === "overlap" ? `<div class="sc-issue is-warn" style="margin-top:8px"><span data-icon="warning"></span><span><b>Hai màu 1</b> và <b>Hai màu 2</b> cùng dùng kênh 1.019. Hai đèn sẽ sáng y nhau. <button class="btn btn--sm">Dời Hai màu 2 sang 1.021</button></span></div>` : ""}
+        </section>
+        <section>
+          <div class="lr-tools"><h2 class="form-title">Nhóm đèn</h2><button class="btn btn--sm">Gom nhóm tự động</button></div>
+          <div class="form-group"><div class="form-row"><span class="form-row__label"><span>Cảnh đèn đặt màu theo nhóm. Gom tự động xếp đèn đổi màu vào RGB, đèn trắng ấm lạnh vào Hai màu.</span></span></div>
+            <div class="form-row"><div class="lr-groups"><span class="chip">RGB · 6 đèn</span><span class="chip">Hai màu · 12 đèn</span><span class="chip chip--add" data-icon="plus">Nhóm mới</span></div></div></div>
+          ${s === "grouped" ? `<div class="toast-host" style="position:static;margin-top:8px"><div class="toast" role="status"><span data-icon="check"></span>Đã gom 2 nhóm: RGB (6 đèn), Hai màu (12 đèn). <button class="btn btn--sm btn--quiet">Hoàn tác</button></div></div>` : ""}
+        </section>
+        <section><h2 class="form-title">Khi mở và thoát</h2><div class="form-group">
+          <div class="form-row"><span class="form-row__label"><b>Mở lại Hệ thống</b><span>Dưới 12 giờ: đèn tự về đúng cảnh lúc đóng, không tắt rồi bật. Lâu hơn: chỉ mời chạy lại.</span></span></div>
+          <div class="form-row"><span class="form-row__label"><b>Khi thoát</b><span>Dây USB-DMX giữ khung cuối sau khi thoát</span></span><span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Khi thoát"><button class="is-selected">Giữ nguyên đèn</button><button>Chạy cảnh “Nghỉ”</button></div></span></div>
+        </div></section>
+      </div></div>`;
+  }
+
+  const draw = () => { ({ live, scenes, settings })[view](); TC.fill($("#app")); };
+  const params = new URLSearchParams(location.search);
+  if (params.get("state")) root.setAttribute("data-state", params.get("state"));
+  document.addEventListener("mockstate", draw);
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", draw) : draw();
+})();
+</script>
+</body>
+</html>
