@@ -103,6 +103,8 @@ import os
             while let job = self?.dequeue() {
                 let rendered = await Self.render(job.scene, locator: locator)
                 self?.finish(job.key, image: rendered?.image)
+                // TR.7 B6: đang họp thì nghỉ giữa hai trang, nhường máy cho hình và Cầu nối Zoom.
+                await MeetingLoadProbe.shared.pauseIfUnderLoad()
             }
             self?.worker = nil
             self?.pump()

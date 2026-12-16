@@ -207,6 +207,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             startCurtain(engine: engine)
             zoomSend.start(engine: engine, meeting: zoomMeeting)
             zoomKit.meetingActive = { [weak self] in self?.zoomMeeting.currentRoom != nil }
+            let probe = MeetingLoadProbe.shared
+            probe.inAppMeeting = { [weak self] in self?.zoomMeeting.currentRoom != nil }
+            probe.broadcastWindowOpen = { [weak self] in self?.settings.value.broadcastWindow.enabled ?? false }
+            probe.virtualCameraInUse = { [weak self] in self?.virtualCamera.state.isInUse ?? false }
             zoomKit.refresh()
         } catch {
             logger.fault("Không tạo được lõi dựng hình: \(String(describing: error), privacy: .public)")
