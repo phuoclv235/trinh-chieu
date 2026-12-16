@@ -53,6 +53,9 @@ targets:
           - Info.plist
           - TrinhChieu.entitlements
           - TrinhChieu-Signed.entitlements
+          # Bản đồ mã (docs/ban-do-ma.md): tài liệu cho người sửa mã, không đóng vào gói ứng dụng.
+          - "CLAUDE.md"
+          - "**/CLAUDE.md"
       - path: Resources
       - path: ../Extensions/VirtualCamera/Shared
       - path: ../Extensions/ZoomBridge/Shared
@@ -107,6 +110,7 @@ targets:
         excludes:
           - Info.plist
           - VirtualCamera.entitlements
+          - "CLAUDE.md"
     settings:
       base:
         PRODUCT_NAME: $(TC_APP_BUNDLE_ID).Camera

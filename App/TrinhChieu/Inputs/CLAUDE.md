@@ -1,0 +1,33 @@
+# App/Inputs: Nguồn vào bắt cửa sổ
+
+Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`. Thêm, xoá, đổi tên tệp thì chạy `scripts/ban-do.py --sync` rồi sửa mô tả.
+
+**Mã nhật ký:** `input`.
+
+## Việc
+
+Nguồn bắt cửa sổ (TZ.4) và Nguồn Zoom từ cửa sổ ứng dụng Zoom: chọn, cắt, nhận lại cửa sổ.
+
+## Kiểu chính
+
+`CaptureSourcesController`, `ZoomSourceController`, `ZoomSourceSheet`
+
+## Tệp nguy hiểm
+
+Không.
+
+## Test
+
+`App/TrinhChieuTests/CaptureSourcesTests.swift`, `App/TrinhChieuTests/ZoomSourceTests.swift`.
+
+## Tệp
+
+<!-- ban-do:tep -->
+
+| Tệp | Nội dung |
+| --- | --- |
+| `CaptureSourcesController.swift` | `CaptureSourcesController`, `InputDemand` (mở rộng), `PickerObserver`: Nguồn bắt hình của máy này (TZ.4 PR 2b): danh sách lưu trong cài đặt, chạy chụp theo cảnh đang lên qua ``ScreenCaptureSupervisor``, thêm nguồn bằng bảng chọn của macOS, hình thu nhỏ cho thẻ trong khun |
+| `ZoomSourceController.swift` | `ZoomWindowCandidate`, `ZoomSourceSettings`, `ZoomSourceController`: Tìm cửa sổ Zoom, xin quyền, chụp cửa sổ làm nguồn vào `zoom-window` (TZ.3). |
+| `ZoomSourceSheet.swift` | `ZoomSourceSheet`, `WindowCard`, `ZoomCropEditor`, `CropCanvas`: Hộp thiết lập Nguồn Zoom (TZ.3), theo mẫu `design/zoom-source.html`: xin quyền, quyền bị từ chối, Zoom chưa mở, chọn cửa sổ, khung cắt. |
+
+<!-- /ban-do:tep -->

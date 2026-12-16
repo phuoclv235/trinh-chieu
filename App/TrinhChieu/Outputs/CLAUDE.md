@@ -1,0 +1,40 @@
+# App/Outputs: đầu ra và camera ảo
+
+Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`. Thêm, xoá, đổi tên tệp thì chạy `scripts/ban-do.py --sync` rồi sửa mô tả.
+
+**Mã nhật ký:** `output`.
+
+## Việc
+
+Vai nào lên màn nào theo UUID màn, gắn gỡ khi cắm rút, Cảnh đầu ra (bố cục LED) và trình soạn của nó, Cửa sổ phát, camera ảo.
+
+## Kiểu chính
+
+`OutputPlanner`, `OutputRouter`, `OutputLookEditorWindow`, `BroadcastStatus`, `VirtualCameraController`, `VirtualCameraSink`
+
+## Tệp nguy hiểm
+
+`OutputRouter.swift` (màn rớt, cắm lại).
+
+## Test
+
+`App/TrinhChieuTests/OutputPlannerTests.swift`, `App/TrinhChieuTests/VirtualCameraTests.swift`, `App/TrinhChieuTests/BroadcastWindowTests.swift`.
+
+## Tệp
+
+<!-- ban-do:tep -->
+
+| Tệp | Nội dung |
+| --- | --- |
+| `BroadcastStatus.swift` | `BroadcastStatus`: Tình trạng cửa sổ phát trên thanh công cụ (đèn "Phát", TZ.1). |
+| `LookEffectsPanel.swift` | `LookEffectsPanel`, `LookFilters` (mở rộng): Mục "Hiệu ứng" trong bảng thuộc tính của trình soạn cảnh: bo góc, viền, đổ bóng mềm và bốn kiểu đặt sẵn. |
+| `MainOutputLive.swift` | `AppEnvironment` (mở rộng), `LiveOffReminder`: Thanh nhắc khi mở app mà nút LIVE đang tắt (T1.25): lần trước bạn đã gỡ màn LED, Hệ thống giữ nguyên lựa chọn. |
+| `OutputLookCommands.swift` | `OutputLookCommands`: Mục menu "Cửa sổ > Cảnh đầu ra…" (⌥⌘L): mở trình soạn cảnh kéo thả của màn LED. |
+| `OutputLookEditorWindow.swift` | `OutputLookEditorWindow`, `LookCanvas`, `HatchPattern`, `LookNameField`, `LookPixelField`: Cửa sổ "Cảnh đầu ra" (TB.2 bản tối giản cho sự kiện 2026-12-03, theo mẫu `design/looks.html`): cột trái là danh sách cảnh (tạo mới, nhân bản, đổi tên, xoá), giữa là khung vẽ thu nhỏ của đầu ra chính đ |
+| `OutputLooks.swift` | `AppEnvironment` (mở rộng), `OutputTarget` (mở rộng): Cảnh đầu ra của từng đầu ra (TB.1): chọn bố cục, khung vẽ, lưu vào ``AppSettings`` và nạp lại khi mở ứng dụng. |
+| `OutputPlanner.swift` | `DisplayDescriptor`, `OutputPlanner`: Tính đầu ra nào cần gắn vào màn nào từ cài đặt và các màn đang cắm. |
+| `OutputRouter.swift` | `OutputRouter`: Gắn đầu ra theo cài đặt và giữ chúng đúng màn: cắm, rút, đổi sắp xếp màn, kéo cửa sổ chính sang màn khác. |
+| `VirtualCameraController.swift` | `VirtualCameraState`, `VirtualCameraController`, `RequestDelegate`: Cài, gỡ và nối camera ảo với đầu ra bề mặt của lõi dựng hình. |
+| `VirtualCameraSink.swift` | `VirtualCameraSink`: Phía ứng dụng của camera ảo (TZ.2): tìm thiết bị "Hệ thống |
+
+<!-- /ban-do:tep -->

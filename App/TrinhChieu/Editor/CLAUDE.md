@@ -1,0 +1,49 @@
+# App/Editor: chế độ Soạn thảo
+
+Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`. Thêm, xoá, đổi tên tệp thì chạy `scripts/ban-do.py --sync` rồi sửa mô tả.
+
+**Mã nhật ký:** `editor`.
+
+## Việc
+
+Trình soạn bộ trình chiếu: danh sách đoạn và trang, khung vẽ, bảng thuộc tính, ô soạn lời, thanh thứ tự hát, hành động theo trang, Cửa sổ Soạn thảo riêng.
+
+## Kiểu chính
+
+`PresentationEditing`, `EditorWorkspace`, `EditorCanvasView`, `SectionList`, `LyricsPanel`, `TextInspector`, `SongEditorWindow`
+
+## Tệp nguy hiểm
+
+Không.
+
+## Test
+
+`App/TrinhChieuTests/EditorTests.swift`, `App/TrinhChieuTests/SlideActionsUITests.swift`.
+
+## Tệp
+
+<!-- ban-do:tep -->
+
+| Tệp | Nội dung |
+| --- | --- |
+| `ArrangementBar.swift` | `DocumentHeader`, `ArrangementBar`, `ArrangementChip`, `ArrangementNaming`, `ArrangementNameSheet`, `GroupOccurrence`, ...: Thanh thứ tự hát: chọn thứ tự đang dùng, các chip đoạn kéo thả để đổi chỗ, thêm một đoạn (nhiều lần cũng được), tạo thứ tự hát mới, đổi tên, xoá. |
+| `CanvasCommands.swift` | `NewElementKind`, `AppEnvironment` (mở rộng): Loại phần tử thêm từ thanh công cụ. |
+| `CanvasView.swift` | `CanvasView`, `EditorCanvasView`, `ClosureMenuItem`: Khung vẽ của trình soạn (đặc tả T1.9 mục 2): ảnh dựng của trang ở dưới, lớp điều khiển AppKit ở trên vẽ khung chọn, tay nắm, đường gióng. |
+| `DraftBar.swift` | `DraftBar`, `LiveSwitch`, `DraftBarModel`: Dải nháp cao 36 px dưới thanh công cụ của trình soạn (T1.14, mẫu `design/editor.html` Phuoc duyệt 2026-12-16). |
+| `DynamicTagMenu.swift` | `DynamicTagMenu`, `InsertDynamicValueButton`: "Chèn giá trị" (TD.5 PR 2, mẫu `design/service-flow.html` phần "Đồng hồ và chữ động"): danh sách thẻ chữ động theo tên trên giao diện, chèn vào ô chữ đang sửa tại con trỏ |
+| `EditorCommands.swift` | `PresentationEditing`, `InspectorTab`, `EditorImportReport`, `AppEnvironment` (mở rộng), `DraftDiskQueue`: Bộ trình chiếu đang mở ở chế độ Soạn thảo: bản soạn có hoàn tác, trang đang chọn, giờ lưu gần nhất. |
+| `EditorContent.swift` | `EditorContentProvider`, `AppEnvironment` (mở rộng): Nguồn nội dung cho ảnh thu nhỏ và khung vẽ của trình soạn: mọi thứ lấy từ thư viện, riêng bộ đang soạn lấy từ bản soạn và trải phẳng theo thứ tự gốc (mọi đoạn, kể cả đoạn không có trong thứ tự hát). |
+| `EditorStage.swift` | `EditorStage`, `RenderKey`, `RenderCounter`: Vùng giữa của trình soạn: trang đang chọn dựng bằng `RenderEngine.renderOffscreen` vừa khung, dựng lại có hoãn 50 ms khi trang đổi. |
+| `EditorStyle.swift` | `GroupColors`, `DeleteConfirmation`, `EditorCaption`: Màu đoạn: màu đặt riêng của đoạn, không thì theo loại đoạn (`--g-*` của mẫu). |
+| `EditorToolbar.swift` | `EditorToolbarItems`, `AddElementButtons`, `LiveHoldToggle`, `SaveMeter`: Phần thanh công cụ của chế độ Soạn thảo (mẫu `design/editor.html`): hoàn tác, làm lại, tạo mới, trạng thái lưu, thêm phần tử (Chữ, Ảnh, Video, Hình), Nhập, Lên màn. |
+| `EditorWorkspace.swift` | `EditorWorkspace`, `EditorStart`, `RecentRow`, `EditorImport`, `ImportReportSheet`: Chế độ Soạn thảo theo mẫu `design/editor.html`: trái là đoạn và trang, giữa là khung vẽ và ô soạn lời, phải là thuộc tính. |
+| `ElementInspector.swift` | `TextInspector`, `TextFields`, `FontFamilies`, `FontWeights`, `LayoutInspector`, `LayoutFields`, ...: Kiểu chữ của phần tử chữ đang chọn. |
+| `LyricsPanel.swift` | `LyricsPanel`, `LyricsTextView`, `LyricsStyle`: Ô soạn lời dạng văn bản dưới khung vẽ (mẫu `design/editor.html`, `.lyrics`). |
+| `PresentationInspector.swift` | `PresentationInspector`, `InspectorTabs`, `PresentationFields`, `ListField`: Cột phải của trình soạn: bốn thẻ thuộc tính (mẫu `design/editor.html`, `.insp`) |
+| `SectionList.swift` | `SectionList`, `DragPayload`, `GroupSection`, `SlideRow`, `SlideActions`, `SlideMenu`, ...: Cột trái của trình soạn (mẫu `design/editor.html`, "Đoạn và trang"): đoạn dạng nhóm có nhãn và màu, trang là thẻ nhỏ. |
+| `SlideActionsInspector.swift` | `SlideActionsSection`, `SlideActionAddMenu`: Mục "Hành động" của trang trong trình soạn (TD.4 PR 2, mẫu `design/service-flow.html`, "Soạn thảo: mục Hành động của trang"): danh sách hành động đọc bằng lời, nút xếp lên xuống và xoá, dòng "Tự sang |
+| `SlideImport.swift` | `DropItem`, `AppEnvironment` (mở rộng), `PPTXImportMode`: Một thứ thả vào danh sách trang hoặc Chương trình: mã kéo trong app (chữ) hoặc tệp từ Finder (TN.1). |
+| `SongEditorWindow.swift` | `SongEditorWindow`: Cửa sổ Soạn thảo riêng (Phuoc 2026-12-03): "Sửa bài hát…" ở màn Trực tiếp mở bài trong cửa sổ này, cửa sổ chính vẫn ở màn Trực tiếp. |
+| `TextTemplatesSection.swift` | `TextTemplatesSection`, `TextTemplateMenu`, `AppEnvironment` (mở rộng): Mục "Mẫu chữ" của thẻ Chữ: lưu kiểu chữ đang thấy thành mẫu có tên, áp mẫu cho ô đang chọn hoặc cho mọi ô cùng vị trong bài (cùng ô mẫu: lời chính, tiêu đề…), xoá mẫu. |
+
+<!-- /ban-do:tep -->
