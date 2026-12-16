@@ -1,0 +1,108 @@
+/// Điều cần báo khi gán hay gỡ một phím (kế hoạch giai đoạn 5 mục 3.3).
+public enum KeyBindingIssue: Sendable, Hashable {
+    /// Tổ hợp đã gán cho hành động khác cùng ngữ cảnh: hỏi chuyển phím, không bao giờ để một phím hai việc.
+    case duplicate(with: ControlAction)
+    /// Trùng một phím của Bảng Sân khấu: khi Bảng mở thì phím chạy việc của Bảng.
+    case shadowsStageBoard(ControlAction)
+    /// Phím macOS giữ (`⌘Q`, `⌘Tab`...): từ chối.
+    case reservedSystem
+    /// Phím của menu Hệ thống: từ chối, nêu tên lệnh đang giữ.
+    case reservedMenu(title: String)
+    /// Phím chữ, số, dấu không kèm `⌘`, `⌃`: cho gán, không chạy khi con trỏ ở ô chữ.
+    case typesText
+    /// Gỡ hết phím bấm chuyển trang không dây gửi (`→`, `PageDown`) khỏi "Trang kế".
+    case clickerKey
+
+    /// Vấn đề chặn hẳn việc gán.
+    public var blocks: Bool {
+        switch self {
+        case .reservedSystem, .reservedMenu: return true
+        default: return false
+        }
+    }
+}
+
+/// Tổ hợp phím đã có chủ, không gán được.
+public enum ReservedChords {
+    /// Phím macOS giữ.
+    public static let system: Set<KeyChord> = [
+        KeyChord(KeyCode.q, .command), KeyChord(KeyCode.w, .command), KeyChord(KeyCode.h, .command),
+        KeyChord(KeyCode.m, .command), KeyChord(KeyCode.tab, .command), KeyChord(KeyCode.space, .command),
+        KeyChord(KeyCode.comma, .command), KeyChord(KeyCode.h, [.command, .option]),
+        KeyChord(KeyCode.escape, [.command, .option]), KeyChord(KeyCode.space, .control),
+    ]
+
+    /// Phím menu và phím thuần giao diện của Hệ thống (`.keyboardShortcut` ở App), kèm tên lệnh.
+    public static let menu: [KeyChord: String] = {
+        typealias K = KeyCode
+        func letter(_ name: String) -> UInt16 {
+            K.characters.first { $0.value == name }?.key ?? 0
+        }
+        var map: [KeyChord: String] = [
+            KeyChord(letter("Z"), .command): "Hoàn tác",
+            KeyChord(letter("Z"), [.command, .shift]): "Làm lại",
+            KeyChord(letter("K"), .command): "Bảng lệnh",
+            KeyChord(letter("L"), .command): "Khoá",
+            KeyChord(letter("R"), .command): "Tập dượt",
+            KeyChord(letter("B"), .command): "Đóng băng",
+            KeyChord(letter("E"), .command): "Sửa bài hát",
+            KeyChord(letter("F"), .command): "Tìm",
+            KeyChord(letter("F"), [.command, .shift]): "Toàn màn hình",
+            KeyChord(letter("N"), .command): "Bài hát mới",
+            KeyChord(letter("D"), .command): "Nhân bản",
+            KeyChord(letter("I"), .command): "Nhập",
+            KeyChord(letter("T"), .command): "Chỉ chữ",
+            KeyChord(letter("."), .command): "Tạm dừng Tự chạy",
+            KeyChord(letter("L"), [.command, .option]): "Cảnh đầu ra",
+            KeyChord(letter("M"), [.command, .option]): "Khung Media",
+            KeyChord(letter("P"), [.command, .option]): "Kiểm tra trước buổi nhóm",
+            KeyChord(letter("G"), .option): "Nhóm thư viện",
+            KeyChord(K.returnKey, .command): "Áp dụng lên màn",
+            KeyChord(K.slash, []): "Tìm trong Thư viện",
+            KeyChord(K.backspace, []): "Xoá mục",
+            KeyChord(K.forwardDelete, []): "Xoá mục",
+        ]
+        for (index, digit) in K.digits.prefix(3).enumerated() {
+            map[KeyChord(digit, .command)] = "Chế độ \(index + 1)"
+        }
+        return map
+    }()
+}
+
+/// Kiểm một phím trước khi gán hay gỡ.
+public enum KeyBindingConflicts {
+    /// Vấn đề khi gán `candidate` vào bảng hiệu lực `bindings`.
+    public static func check(_ candidate: ControlBinding, in bindings: [ControlBinding]) -> [KeyBindingIssue] {
+        let chord = candidate.trigger.chord
+        if ReservedChords.system.contains(chord) { return [.reservedSystem] }
+        if let title = ReservedChords.menu[chord] { return [.reservedMenu(title: title)] }
+        var issues: [KeyBindingIssue] = []
+        if let other = bindings.last(where: {
+            $0.context == candidate.context && $0.trigger.chord == chord && $0.action != candidate.action
+        }) {
+            issues.append(.duplicate(with: other.action))
+        }
+        if candidate.context == .live,
+            let stage = bindings.last(where: { $0.context == .stageBoard && $0.trigger.chord == chord })
+        {
+            issues.append(.shadowsStageBoard(stage.action))
+        }
+        if chord.typesText { issues.append(.typesText) }
+        return issues
+    }
+
+    /// Phím bấm chuyển trang không dây gửi cho "Trang kế".
+    public static let clickerChords: Set<KeyChord> = [
+        KeyChord(KeyCode.rightArrow), KeyChord(KeyCode.pageDown),
+    ]
+
+    /// Vấn đề khi gỡ `binding` khỏi bảng hiệu lực `bindings`.
+    public static func checkRemoval(_ binding: ControlBinding, in bindings: [ControlBinding]) -> [KeyBindingIssue] {
+        guard binding.action == .next, binding.context == .live, clickerChords.contains(binding.trigger.chord)
+        else { return [] }
+        let remaining = bindings.filter {
+            $0 != binding && $0.action == .next && $0.context == .live && clickerChords.contains($0.trigger.chord)
+        }
+        return remaining.isEmpty ? [.clickerKey] : []
+    }
+}
