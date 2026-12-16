@@ -9,7 +9,7 @@ Tệp này là phần lập luận. Thứ tự và trạng thái chính thức v
 ## 1. Kết luận ngắn
 
 1. **Phần lớn kế hoạch gốc cho việc chiếu mỗi Chúa Nhật đã có trên main.** Giai đoạn 0, 1, phần lớn giai đoạn 4 (Zoom hai chiều qua Cầu nối, Sân khấu Zoom), phiên dịch AI, bố cục LED, dòng chảy buổi nhóm (ĐC1 đến ĐC8), remote web và phím gán được đều đã merge.
-2. **Chỗ yếu nhất không phải thiếu tính năng mà là thiếu kiểm:** khoảng 40 hạng mục đã merge đang ghi "chờ thử tay" (mục 2). Mã chồng lên nhau nhanh hơn tốc độ thử.
+2. **(Đã đổi 2026-12-16 tối, xem K1 ở mục 7: Phuoc đã dùng thật trong giờ nhóm.)** Nhận định ban đầu: chỗ yếu nhất không phải thiếu tính năng mà là thiếu kiểm: khoảng 40 hạng mục đã merge đang ghi "chờ thử tay" (mục 2). Mã chồng lên nhau nhanh hơn tốc độ thử.
 3. **Ba việc nền tảng còn hở:** Màn chắn phía Mac (TR.3 PR 2, Phuoc đã chọn "làm ngay" 15/12 nhưng mới có lõi), CPU lúc đứng yên (T1.16, đo 12,8 đến 16,1% so với ngân sách 3%), mượt khi Zoom đang họp phần Mac (TR.7). Theo nguyên tắc Phuoc đặt 2026-12-01 (nền tảng trước, nâng cao sau), ba việc này đứng trước camera.
 4. **Chưa có dòng mã nào:** camera, ghi hình, NDI, lõi âm thanh (bộ trộn), kéo góc, mặt nạ, ảnh thử, nền shader, đồng bộ nhiều máy, MIDI, OSC, Stream Deck, điều khiển đèn, trang tương tác hội chúng, tìm theo nghĩa, dò theo lời hát, nhập ProPresenter và EasyWorship, xuất PDF.
 
@@ -109,7 +109,7 @@ Cột "Hợp với Hội Thánh" là nhận định của tôi theo thiết bị
 | Chặng | Chuỗi Mac | Chuỗi Linux | Xong khi |
 | --- | --- | --- | --- |
 | **K0** (đang chạy, thread khác) | PR 292 (K3b), PR 288 | | Không còn PR mở |
-| **K1 Nghiệm thu gộp** | Trước hết lọc theo dùng thật (Phuoc 2026-12-16: "tôi đã thử nghiệm dùng app cho giờ nhóm rồi"): mục đã chạy trong buổi nhóm thật không lỗi thì ghi Đạt, căn cứ lời Phuoc, Nhật ký buổi nhóm và `incidents.jsonl`; chỉ phần chưa dùng tới mới thử. Một kịch bản thử tay gộp theo dòng chảy một buổi nhóm (thay khoảng 40 danh sách rời): phần tự chạy được qua Remote Control thì thread Mac chạy, phần cần mắt và tai thì gom thành một lần cho Phuoc (khoảng 45 phút); sửa lỗi tìm ra; D11 | Soạn kịch bản gộp từ các danh sách thử tay trong PR; sửa dòng cũ trong CHECKLIST | Mỗi hạng mục ở mục 2 có kết quả Đạt hoặc có PR sửa |
+| **K1 Nghiệm thu gộp: bỏ** | Phuoc 2026-12-16: "tôi đã thử nghiệm dùng app cho giờ nhóm rồi"; "những gì cần sửa tôi đã input sửa trong các ngày qua". Mục ở mục 2 đã có trong bản Phuoc dùng coi là đạt qua dùng thật. Phần buổi nhóm không chạm tới (sập rồi khôi phục, rút cắm thiết bị, máy ngủ rồi thức, quay về bản trước) thread Mac tự thử trong K2; D11 sang K4 | | Không còn là bước riêng |
 | **K2 Độ bền còn hở** | D1 Màn chắn, D2 CPU đứng yên, D3 mượt khi Zoom họp, N6 ảnh thử | Kế hoạch camera và ghi hình (Fable 5.2), gồm D13 cặp kênh tiếng clip; đặc tả; lõi (mô hình nguồn camera, kế hoạch ghi, test tệp ghi dở) | CPU đứng yên trong ngân sách hoặc có ngưỡng mới Phuoc duyệt; kill -9 mà LED không đen |
 | **K3 Camera và ghi hình** | N1 camera, cảnh "camera + lời" gửi Zoom, N2 ghi hình, D13 | Lõi D5, D6 (đã có), mẫu D8, D10 cho Phuoc duyệt | Chiếu camera lên LED và Zoom, ghi trọn một buổi không rớt khung quá ngưỡng |
 | **K4 Việc dở dùng hằng tuần** | D5 trang phụ đề điện thoại, D6 nút CC Zoom, D8, D9, D10, D12, D7 | N3 lõi ĐC10, ĐC11; N13 | Mục 4 hết dòng D5 đến D12 |
