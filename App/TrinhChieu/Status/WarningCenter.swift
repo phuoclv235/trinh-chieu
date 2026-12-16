@@ -26,6 +26,8 @@ struct AppWarning: Identifiable, Equatable {
         case audioDeviceMissing
         /// Đọc Keychain quá hạn: macOS có thể đang chờ bạn bấm hộp hỏi quyền (khoá Zoom, phiên dịch, Trợ lý soạn).
         case keychainWaiting
+        /// Điều khiển từ xa không mở được hay mất danh sách thiết bị (giai đoạn 5, X5).
+        case remoteWeb
     }
 
     enum Remedy: Equatable {
@@ -41,6 +43,8 @@ struct AppWarning: Identifiable, Equatable {
         case openDiagnostics(URL)
         /// "Chọn thiết bị âm thanh": mở Cài đặt > Âm thanh để phát tạm qua thiết bị khác.
         case chooseAudioDevice
+        /// "Mở Cài đặt Từ xa".
+        case openRemoteSettings
     }
 
     let id: Source
@@ -68,6 +72,9 @@ struct AppWarning: Identifiable, Equatable {
     func reportDiagnostic(_ message: String, folder: URL) {
         diagnosticNotice = (message, folder)
     }
+    /// Lời báo của điều khiển từ xa (``RemoteBridge``); `nil` là ổn hoặc đang tắt.
+    var remoteProblem: String?
+
     /// Tên thiết bị âm thanh đã chọn đang bị rút (TR.6 PR 2); `nil` là thiết bị đang cắm hoặc theo hệ thống.
     var audioDeviceMissing: String?
 
@@ -172,6 +179,9 @@ struct AppWarning: Identifiable, Equatable {
                         + "bấm Luôn cho phép trong hộp hỏi để chạy tiếp.",
                     remedy: nil))
         }
+        if let problem = remoteProblem {
+            result.append(AppWarning(id: .remoteWeb, message: problem, remedy: .openRemoteSettings))
+        }
         if let problem = scriptureQuoteProblem {
             result.append(AppWarning(id: .scriptureQuotes, message: problem, remedy: nil))
         }
@@ -213,6 +223,8 @@ struct AppWarning: Identifiable, Equatable {
             audioDeviceMissing = nil
         case .keychainWaiting:
             keychainWaiting = false
+        case .remoteWeb:
+            remoteProblem = nil
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:
             dismissedOutputs.insert(warning.id)
         }
