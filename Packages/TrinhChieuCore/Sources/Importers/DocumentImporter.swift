@@ -95,8 +95,11 @@ public struct ImportRegistry: Sendable {
         self.importers = importers
     }
 
-    /// Bộ nhập mặc định: OpenLyrics trước (XML có dấu hiệu rõ), văn bản lời bài hát sau cùng.
-    public static let standard = ImportRegistry(importers: [OpenLyricsImporter(), PlainLyricsImporter()])
+    /// Bộ nhập mặc định: OpenLyrics trước (XML có dấu hiệu rõ), ChordPro và tệp SongSelect (dò nội dung, TN.2), văn
+    /// bản lời bài hát sau cùng.
+    public static let standard = ImportRegistry(importers: [
+        OpenLyricsImporter(), ChordProImporter(), SongSelectTextImporter(), PlainLyricsImporter(),
+    ])
 
     /// Bộ nhập đầu tiên nhận nội dung này, `nil` khi không bộ nào nhận.
     public func importer(for data: Data, filename: String) -> (any DocumentImporter)? {
