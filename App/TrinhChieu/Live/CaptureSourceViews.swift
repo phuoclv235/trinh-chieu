@@ -99,7 +99,8 @@ struct CaptureSourceCard: View {
         let isLive = environment.show?.state.pinnedInput?.id == source.id
         let state = Self.state(
             source, status: sources.statuses[source.id], denied: sources.denied.contains(source.id),
-            permitted: sources.hasPermission, isLive: isLive)
+            permitted: sources.hasPermission, isLive: isLive, format: sources.cameraFormats[source.id],
+            hint: sources.cadenceHint(for: source.id))
         VStack(alignment: .leading, spacing: 6) {
             ZStack {
                 Palette.bgStage
@@ -161,7 +162,7 @@ struct CaptureSourceCard: View {
             Divider()
             Button("Xoá nguồn", role: .destructive) { environment.removeCaptureSource(source.id) }
         }
-        .help(Text(verbatim: "\(source.name) · \(state.text)"))
+        .help(Text(verbatim: "\(source.name) · \(state.hint ?? state.text)"))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isLive ? [.isButton, .isSelected] : .isButton)
     }
@@ -170,13 +171,19 @@ struct CaptureSourceCard: View {
         let text: String
         let lamp: Lamp.Style
         let isWaiting: Bool
+        /// Gợi ý dài hiện khi rê chuột (hệ khung camera lệch đầu ra).
+        var hint: String? = nil
     }
 
     /// Dòng trạng thái dưới tên thẻ.
     static func state(
-        _ source: InputSource, status: ScreenCaptureSupervisor.Status?, denied: Bool, permitted: Bool, isLive: Bool
+        _ source: InputSource, status: ScreenCaptureSupervisor.Status?, denied: Bool, permitted: Bool, isLive: Bool,
+        format: CameraFormat? = nil, hint: String? = nil
     ) -> CardState {
-        let what = detail(source.kind)
+        var what = detail(source.kind)
+        if let format {
+            what += " \(format.height)p\(format.frameRate)"
+        }
         if !permitted {
             return CardState(text: "Chưa được phép", lamp: .steady(Palette.late), isWaiting: true)
         }
@@ -187,9 +194,10 @@ struct CaptureSourceCard: View {
         case .connecting:
             return CardState(text: "Đang nối · \(what)", lamp: .steady(Palette.late), isWaiting: false)
         case .running:
+            let base = isLive ? "Trên nền · \(what)" : "Đang bắt · \(what)"
             return CardState(
-                text: isLive ? "Trên nền · \(what)" : "Đang bắt · \(what)", lamp: .breathing(Palette.accent),
-                isWaiting: false)
+                text: hint == nil ? base : "\(base) · lệch hệ khung", lamp: .breathing(Palette.accent),
+                isWaiting: false, hint: hint)
         case .waiting(let reason):
             let text: String
             switch reason {

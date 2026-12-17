@@ -17,7 +17,7 @@ extension AppEnvironment {
         let alert = NSAlert()
         alert.messageText = "Thêm camera"
         alert.informativeText =
-            "Camera chỉ chạy khi có trong cảnh đang lên hoặc đang xem trước. Rút ra cắm lại, Hệ thống tự nhận lại."
+            "Camera luôn sẵn sàng: chạy ngay khi Hệ thống mở, bấm là lên hình. Rút ra cắm lại, Hệ thống tự nhận lại."
         alert.addButton(withTitle: "Thêm")
         alert.addButton(withTitle: "Huỷ")
         let popup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 320, height: 26), pullsDown: false)

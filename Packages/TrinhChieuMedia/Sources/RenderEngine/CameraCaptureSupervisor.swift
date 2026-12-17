@@ -26,6 +26,9 @@ import os
 
     private let device: any MTLDevice
     private let provider: any CameraDeviceProviding
+    private let authorized: @MainActor () -> Bool
+    /// Định dạng camera đang chạy thật (sau khi thiết bị nhận), để giao diện hiện trên thẻ và gợi ý hệ khung.
+    private var runningFormats: [InputSourceID: CameraFormat] = [:]
     private var core = CaptureSupervisor()
     private var demanded: [InputSourceID] = []
     private var captures: [InputSourceID: CameraCaptureSource] = [:]
@@ -36,10 +39,15 @@ import os
     private var observers: [any NSObjectProtocol] = []
     private let logger = Logger(.input, "Camera")
 
-    public init(hub: InputFrameHub, device: any MTLDevice, provider: any CameraDeviceProviding = CameraDevices()) {
+    /// `authorized`: quyền Camera đã cho chưa; test thay bằng bản giả để không phụ thuộc quyền của máy CI.
+    public init(
+        hub: InputFrameHub, device: any MTLDevice, provider: any CameraDeviceProviding = CameraDevices(),
+        authorized: @escaping @MainActor () -> Bool = { CameraCaptureSupervisor.isAuthorized }
+    ) {
         self.hub = hub
         self.device = device
         self.provider = provider
+        self.authorized = authorized
     }
 
     /// Theo dõi cắm, rút camera. Gọi một lần khi khởi động (test không gọi).
@@ -93,6 +101,11 @@ import os
         lastStatuses[id]
     }
 
+    /// Định dạng camera `id` đang chạy; `nil` khi chưa chạy.
+    public func runningFormat(of id: InputSourceID) -> CameraFormat? {
+        runningFormats[id]
+    }
+
     /// Dừng mọi camera (khi thoát ứng dụng).
     public func stopAll() async {
         timer?.cancel()
@@ -106,6 +119,7 @@ import os
         let running = captures
         captures.removeAll()
         boundDevice.removeAll()
+        runningFormats.removeAll()
         for (id, capture) in running {
             hub.remove(id)
             await capture.stop()
@@ -188,6 +202,7 @@ import os
         if core.phases[id] == nil {
             captures[id] = nil
             boundDevice[id] = nil
+            runningFormats[id] = nil
             hub.remove(id)
         }
         Task { await capture.stop() }
@@ -198,7 +213,7 @@ import os
             fail(id, .noTarget)
             return
         }
-        guard Self.isAuthorized else {
+        guard authorized() else {
             fail(id, .notPermitted)
             return
         }
@@ -216,8 +231,10 @@ import os
             fail(id, .failed)
             return
         }
+        let format: CameraFormat
         do {
-            try await capture.start(uniqueID: match.uniqueID, format: source.cameraFormat, mirrored: source.mirrored)
+            format = try await capture.start(
+                uniqueID: match.uniqueID, format: source.cameraFormat, mirrored: source.mirrored)
         } catch let error as CameraCaptureError {
             logger.error(
                 "Không chạy được camera \(id.rawValue, privacy: .public): \(String(describing: error), privacy: .public)"
@@ -235,6 +252,7 @@ import os
         }
         if core.didStart(id) {
             boundDevice[id] = match.uniqueID
+            runningFormats[id] = format
             hub.register(capture)
             if match.identity != identity {
                 onIdentityChange?(id, match.identity)
@@ -265,6 +283,7 @@ import os
 
     private func lost(_ id: InputSourceID) {
         boundDevice[id] = nil
+        runningFormats[id] = nil
         core.didLose(id, now: Self.now())
         tick()
     }

@@ -25,6 +25,11 @@ import os
     private(set) var list = InputSourceList()
     /// Trạng thái nguồn đang được cần (không có: nguồn không có trong cảnh nào).
     private(set) var statuses: [InputSourceID: ScreenCaptureSupervisor.Status] = [:]
+    /// Định dạng thật của camera đang chạy (cập nhật khi trạng thái đổi), để thẻ hiện cỡ, số khung và gợi ý hệ khung.
+    private(set) var cameraFormats: [InputSourceID: CameraFormat] = [:]
+    /// Tần số so hệ khung của camera: hình gửi Zoom và camera ảo chạy 30 khung. Khi có Ghi hình (TG.1) thì lấy tần số
+    /// ghi.
+    var outputFrameRate = 30
     /// Nguồn cần mà vượt giới hạn 2 nguồn cùng lúc.
     private(set) var denied: [InputSourceID] = []
     /// Ảnh thu nhỏ từng nguồn: lúc thêm, và mỗi 0,2 giây khi đang chụp mà khung Media đang hiện bộ lọc Nguồn vào.
@@ -66,8 +71,9 @@ import os
         }
         self.supervisor = supervisor
         let cameras = CameraCaptureSupervisor(hub: hub, device: device)
-        cameras.onStatusChange = { [weak self] id, status in
+        cameras.onStatusChange = { [weak self, weak cameras] id, status in
             self?.statuses[id] = status
+            self?.cameraFormats[id] = cameras?.runningFormat(of: id)
         }
         cameras.onIdentityChange = { [weak self] id, identity in
             self?.rebind(id, to: identity)
@@ -110,7 +116,7 @@ import os
             }
         }
         let result = InputDemand.split(ordered, limit: InputDemand.defaultLimit)
-        let cameraResult = InputDemand.split(orderedCameras, limit: InputDemand.defaultCameraLimit)
+        let cameraResult = InputDemand.cameras(inScenes: orderedCameras, keepWarm: list.keepWarmCameras)
         let allDenied = result.denied + cameraResult.denied
         if denied != allDenied { denied = allDenied }
         supervisor?.setDemand(result.active)
@@ -118,6 +124,12 @@ import os
     }
 
     // MARK: - Camera
+
+    /// Gợi ý nhẹ khi camera `id` đang chạy ở hệ khung lệch ``outputFrameRate`` (25 với 30); không tự đổi gì.
+    func cadenceHint(for id: InputSourceID) -> String? {
+        guard let format = cameraFormats[id] else { return nil }
+        return CameraCadenceHint.message(cameraRate: format.frameRate, outputRate: outputFrameRate)
+    }
 
     /// Camera đang cắm (đã loại camera ảo của Hệ thống). Xin quyền Camera lần đầu (chỉ khi người dùng muốn thêm
     /// camera); bị từ chối thì báo một dòng và trả rỗng.
