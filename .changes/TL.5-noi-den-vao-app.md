@@ -1,0 +1,2 @@
+minor
+Đèn (TL.5 PR 2): Cài đặt › Đèn có công tắc "Dùng điều khiển đèn" (mặc định tắt; tắt thì Hệ thống không mở dây, không gửi gì, bàn đèn cũ chạy như thường). Bật thì Hệ thống tự nhận dây USB-DMX, báo trạng thái dây, cho chọn dây khi thấy nhiều dây hoặc cổng lạ ("Dùng dây này"), chọn cách thoát (giữ nguyên đèn hoặc chạy cảnh "Nghỉ"). Rớt dây khi đang chạy cảnh thì báo ở thanh cảnh báo, cắm lại tự gửi tiếp. Tắt công tắc, đổi thư viện, thoát đều giữ đèn ở cảnh cuối. Xuất, nhập cấu hình có thêm nhóm "Đèn".

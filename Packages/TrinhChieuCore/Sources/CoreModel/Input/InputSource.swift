@@ -108,11 +108,20 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
     /// Chỉnh hình nguồn (N3a, mọi loại nguồn): sáng, tương phản, bão hoà, cân trắng, xoay 180. `nil` hoặc
     /// ``SourceAdjust/none`` là không chỉnh, không ghi ra tệp.
     public var adjust: SourceAdjust?
+    /// Camera: "Luôn sẵn sàng" (TV.1 PR 2b): chạy suốt khi Hệ thống mở, để bấm là lên ngay khung đầu. Mặc định bật,
+    /// thiếu trong tệp cũ cũng coi là bật. Nguồn khác luôn `false`.
+    public var keepWarm: Bool
+    /// Camera: "Tách nền" của camera này trên máy này (TV.5). Mặc định tắt: mọi vùng xin tách vẽ nguyên khung. Nguồn
+    /// khác luôn `false`.
+    public var allowsCutout: Bool
+    /// Camera: mức tách nền cao nhất được dùng (TV.5). Mặc định ``CutoutQuality/balanced``.
+    public var cutoutQuality: CutoutQuality
 
     public init(
         id: InputSourceID = InputSource.newID(), name: String, kind: Kind, crop: UnitRect = .full,
         frameRate: Int = InputSource.defaultFrameRate, showsCursor: Bool = false, cameraFormat: CameraFormat? = nil,
-        mirrored: Bool = false, adjust: SourceAdjust? = nil
+        mirrored: Bool = false, keepWarm: Bool = true, allowsCutout: Bool = false,
+        cutoutQuality: CutoutQuality = .balanced, adjust: SourceAdjust? = nil
     ) {
         self.id = id
         self.name = Self.cleanName(name)
@@ -125,6 +134,9 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         self.mirrored = isCamera && mirrored
         let cleaned = adjust?.clamped()
         self.adjust = cleaned?.isNone == false ? cleaned : nil
+        self.keepWarm = isCamera && keepWarm
+        self.allowsCutout = isCamera && allowsCutout
+        self.cutoutQuality = isCamera ? cutoutQuality : .balanced
     }
 
     /// Mã cho nguồn mới: `capture-<uuid>`. Nguồn Zoom giữ mã ``InputSourceID/zoomWindow``.
@@ -167,6 +179,9 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         case cameraFormat
         case mirrored
         case adjust
+        case keepWarm
+        case allowsCutout
+        case cutoutQuality
     }
 
     /// Giải mã khoan dung: chỉ `id` và `kind` bắt buộc; tần số lạ về 30, vùng cắt hỏng về toàn hình, định dạng camera
@@ -182,6 +197,9 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             showsCursor: (try? container.decodeIfPresent(Bool.self, forKey: .showsCursor)) ?? false,
             cameraFormat: (try? container.decodeIfPresent(CameraFormat.self, forKey: .cameraFormat)) ?? nil,
             mirrored: (try? container.decodeIfPresent(Bool.self, forKey: .mirrored)) ?? false,
+            keepWarm: (try? container.decodeIfPresent(Bool.self, forKey: .keepWarm)) ?? true,
+            allowsCutout: (try? container.decodeIfPresent(Bool.self, forKey: .allowsCutout)) ?? false,
+            cutoutQuality: (try? container.decodeIfPresent(CutoutQuality.self, forKey: .cutoutQuality)) ?? .balanced,
             adjust: (try? container.decodeIfPresent(SourceAdjust.self, forKey: .adjust)) ?? nil)
     }
 
@@ -196,11 +214,27 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         if kind.isCamera {
             try container.encodeIfPresent(cameraFormat, forKey: .cameraFormat)
             try container.encode(mirrored, forKey: .mirrored)
+            try container.encode(keepWarm, forKey: .keepWarm)
+            // Chỉ ghi khi khác mặc định (TV.5), để cài đặt cũ ghi lại không đổi.
+            if allowsCutout {
+                try container.encode(allowsCutout, forKey: .allowsCutout)
+            }
+            if cutoutQuality != .balanced {
+                try container.encode(cutoutQuality, forKey: .cutoutQuality)
+            }
         }
         if let adjust, !adjust.isNone {
             try container.encode(adjust, forKey: .adjust)
         }
     }
+}
+
+/// Mức tách nền cao nhất của một camera (TV.5). Không có mức "chính xác": số đo trên M1 Pro (56 ms) không kịp 30 khung.
+public enum CutoutQuality: String, Sendable, Hashable, Codable, CaseIterable {
+    /// Mặc định: khoảng 20 ms, mặt nạ 512 × 384 trên M1 Pro.
+    case balanced
+    /// Máy yếu: 10 đến 15 ms, mặt nạ 256 × 192.
+    case fast
 }
 
 extension Unicode.Scalar.Properties {
@@ -234,6 +268,16 @@ public struct InputSourceList: Sendable, Hashable, Codable {
         sources.filter { $0.kind.isCamera }
     }
 
+    /// Mã các camera "Luôn sẵn sàng", theo thứ tự danh sách (camera chính lên đầu).
+    public var keepWarmCameras: [InputSourceID] {
+        let warm = cameras.filter(\.keepWarm).map(\.id)
+        guard let main = resolved(.mainCamera), let index = warm.firstIndex(of: main) else { return warm }
+        var ordered = warm
+        ordered.remove(at: index)
+        ordered.insert(main, at: 0)
+        return ordered
+    }
+
     /// Mã thật của nguồn `id`. ``InputSourceID/mainCamera``: camera chính nếu còn, không thì camera đầu tiên, không có
     /// camera thì `nil`. Mã khác: chính nó nếu có trong danh sách, không thì `nil`.
     public func resolved(_ id: InputSourceID) -> InputSourceID? {
@@ -249,6 +293,11 @@ public struct InputSourceList: Sendable, Hashable, Codable {
 
     /// Tham chiếu của nguồn `id` cho `ShowContentProvider.inputRef(for:)`, đã đổi bí danh ra mã thật (để hub khung
     /// tìm được hình). `nil`: máy này không có nguồn đó.
+    /// Camera `id` (mã thật hay bí danh) được phép tách nền trên máy này (TV.5).
+    public func allowsCutout(_ id: InputSourceID) -> Bool {
+        resolved(id).flatMap { self[$0] }.map { $0.kind.isCamera && $0.allowsCutout } ?? false
+    }
+
     public func inputRef(for id: InputSourceID) -> InputRef? {
         resolved(id).flatMap { self[$0]?.ref }
     }

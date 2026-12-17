@@ -4,10 +4,12 @@ import SwiftUI
 enum SettingsTab: String, CaseIterable {
     case outputs
     case audio
+    case recording
     case library
     case live
     case stage
     case interpretation
+    case lighting
     case remote
     case shortcuts
 
@@ -26,6 +28,15 @@ struct SettingsView: View {
             AudioSettingsTab()
                 .tabItem { Label("Audio", systemImage: "speaker.wave.2") }
                 .tag(SettingsTab.audio.rawValue)
+            RecordingSettingsTab()
+                .tabItem {
+                    Label {
+                        Text(verbatim: "Ghi hình")
+                    } icon: {
+                        Image(systemName: "record.circle")
+                    }
+                }
+                .tag(SettingsTab.recording.rawValue)
             LibrarySettingsTab()
                 .tabItem { Label("Library", systemImage: "folder") }
                 .tag(SettingsTab.library.rawValue)
@@ -38,6 +49,9 @@ struct SettingsView: View {
             InterpretationSettingsTab()
                 .tabItem { Label("Phiên dịch", systemImage: "captions.bubble") }
                 .tag(SettingsTab.interpretation.rawValue)
+            LightingSettingsTab()
+                .tabItem { Label("Đèn", systemImage: "lightbulb") }
+                .tag(SettingsTab.lighting.rawValue)
             RemoteSettingsTab()
                 .tabItem { Label("Từ xa", systemImage: "iphone") }
                 .tag(SettingsTab.remote.rawValue)

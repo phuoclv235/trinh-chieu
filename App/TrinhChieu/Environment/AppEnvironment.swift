@@ -53,6 +53,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var transportPendingTask: Task<Void, Never>?
     /// Gửi hình gửi Zoom lên phòng qua Cầu nối (TZ.14).
     @ObservationIgnored private(set) lazy var zoomSend = ZoomSendController()
+    /// Ghi hình (TG.1): ghi "hình gửi Zoom" hoặc Màn LED ra tệp .mov kèm tiếng.
+    let recording = RecordingController()
     /// Nguồn bắt hình của máy: cửa sổ, ứng dụng, màn hình (TZ.4).
     let captureSources = CaptureSourcesController()
     /// Camera ảo cho Zoom, Meet, Teams (TZ.2).
@@ -139,6 +141,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let composeAssistant = ComposeAssistantModel()
     /// Remote web (giai đoạn 5, X3, X5): mặc định tắt; bật ở Cài đặt > Từ xa.
     let remoteWeb = RemoteBridge()
+    /// Mảng Đèn (TL.5): mặc định tắt; bật ở Cài đặt › Đèn.
+    let lighting = LightingModule()
     /// Việc menu chuột phải "Gán phím tắt…" nhờ thẻ Cài đặt > Phím tắt mở sẵn ô ghi phím (giai đoạn 5, K3b). Thẻ
     /// xoá sau khi nhận.
     var shortcutRequest: ControlAction?
@@ -206,6 +210,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             virtualCamera.start(engine: engine)
             startCurtain(engine: engine)
             zoomSend.start(engine: engine, meeting: zoomMeeting)
+            startRecording(engine: engine)
             zoomKit.meetingActive = { [weak self] in self?.zoomMeeting.currentRoom != nil }
             let probe = MeetingLoadProbe.shared
             probe.inAppMeeting = { [weak self] in self?.zoomMeeting.currentRoom != nil }
@@ -224,6 +229,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         }
         await openLibrary(at: url)
         remoteWeb.startIfEnabled(self)
+        lighting.startIfEnabled(self)
     }
 
     /// Mở (hoặc tạo) thư viện tại `url`, thay thư viện đang mở nếu có. Lưu đường dẫn vào cài đặt khi mở được.
@@ -309,6 +315,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 broadcast: { [weak self] in self?.settings.value.broadcastWindow ?? BroadcastWindowSettings() },
                 mainHold: { [weak self] in self?.mainOutputHold ?? .attached })
             logger.info("Đã mở thư viện \(url.path, privacy: .private)")
+            await lighting.libraryDidChange(root: url)
         } catch {
             logger.error("Mở thư viện lỗi: \(String(describing: error), privacy: .public)")
             phase = .libraryFailed(url, (error as? LibraryStoreError)?.message ?? error.localizedDescription)
@@ -318,6 +325,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Ghi nốt và đóng thư viện đang mở. Đầu ra vẫn gắn, giữ khung cuối cho tới cảnh kế tiếp.
     private func closeLibrary() async {
         guard let library else { return }
+        await lighting.libraryDidChange(root: nil)
         content?.stopObserving()
         clock?.stopTicking()
         audioPlayer.audioDidChange(nil, crossfade: 0)
@@ -560,10 +568,13 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Ghi mọi thứ xuống đĩa và dừng đầu ra (khi thoát).
     func shutdown() async {
+        // Đóng tệp ghi hình trước khi gỡ nguồn hình, để tệp không mất phần cuối.
+        await recording.stopForQuit()
         zoomMeeting.shutdown()
         zoomKit.cancel()
         await captureSources.stop()
         logger.info("Thoát Hệ thống: ghi thư viện và nhật ký buổi nhóm")
+        await lighting.shutdown()
         await library?.flush()
         await closeLibrary()
         await journal?.flush()
@@ -610,15 +621,20 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Thư mục sổ trạng thái: `Application Support/TrinhChieu/Journal`; bản thử (bundle khác) dùng thư mục riêng để
     /// không đụng sổ của bản thật.
     private static func makeJournal() -> ShowJournal {
+        let directory = journalDirectory()
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+        return ShowJournal(directory: directory, appBuild: build)
+    }
+
+    /// Thư mục `Journal` dùng chung cho sổ buổi nhóm (`show.json`) và sổ đèn (`lighting.json`, TL.5).
+    nonisolated static func journalDirectory() -> URL {
         let support =
             FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
         let bundle = Bundle.main.bundleIdentifier ?? "app.trinhchieu.TrinhChieu"
         let name = bundle == "app.trinhchieu.TrinhChieu" ? "Journal" : "Journal-\(bundle)"
-        let directory = support.appendingPathComponent("TrinhChieu/\(name)", isDirectory: true)
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
-        return ShowJournal(directory: directory, appBuild: build)
+        return support.appendingPathComponent("TrinhChieu/\(name)", isDirectory: true)
     }
 
     /// Trạng thái mở đầu: lần trước thoát không sạch thì khôi phục từ ảnh chụp; hai lần liền trong 60 giây thì chế độ

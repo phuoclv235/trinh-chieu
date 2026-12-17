@@ -232,7 +232,10 @@ import Foundation
             case .input(let id):
                 // Camera theo vùng (TV.2) vẽ tại chỗ; nguồn ghim chèn sau vòng này, đúng tầng (``insertZoom``).
                 if let ref = cameras[id] {
-                    layers.append(Self.cameraLayer(ref, region: region, frame: frame, in: look))
+                    layers.append(
+                        Self.cameraLayer(
+                            ref, region: region, frame: frame, in: look,
+                            allowsCutout: provider.allowsCutout(ref.id)))
                 }
             case .slide:
                 guard case .slide(let slideID)? = state.layers[.slide], let position = state.live,

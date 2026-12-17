@@ -109,6 +109,11 @@ enum RunnerRig {
 }
 
 /// Chờ tới khi điều kiện đúng (tối đa `timeout` giây).
+/// Sai lệch cho phép khi đo quãng mờ bằng đồng hồ thật (CI-28): máy CI dùng chung có nhịp gửi tới muộn 0,1 tới 0,15 giây.
+enum LightingFadeTolerance {
+    static let late = 0.3
+}
+
 func waitUntil(_ timeout: Double, _ condition: () -> Bool) -> Bool {
     let deadline = monotonicSeconds() + timeout
     while monotonicSeconds() < deadline {
@@ -120,7 +125,7 @@ func waitUntil(_ timeout: Double, _ condition: () -> Bool) -> Bool {
 
 @Suite("Vòng gửi đèn", .serialized)
 struct LightingRunnerTests {
-    @Test("sACN và Art-Net qua 127.0.0.1: 2 giây được 70 đến 90 khung mỗi đường, số thứ tự liên tục, đúng quãng mờ")
+    @Test("sACN và Art-Net qua 127.0.0.1: mỗi nhịp một khung mỗi đường, không gửi dồn, số thứ tự liền, đúng quãng mờ")
     func loopback() throws {
         let sacnReceiver = try UDPReceiver(port: 0, bindAddress: "127.0.0.1")
         let artReceiver = try UDPReceiver(port: 0, bindAddress: "127.0.0.1")
@@ -145,18 +150,27 @@ struct LightingRunnerTests {
             }
         }
         runner.submit(RunnerRig.snapshot(revision: 1, routes: routes, at: runner.now(), fade: 1))
+        let started = monotonicSeconds()
         runner.start()
         // Luồng test bị chặn suốt 2 giây: vòng gửi vẫn chạy đều trên luồng riêng.
         Thread.sleep(forTimeInterval: 2)
         runner.stop(mode: .hold)
+        let elapsed = monotonicSeconds() - started
         #expect(waitUntil(1) { !runner.isRunning })
 
         var sacn: [[UInt8]] = []
         while let packet = sacnReceiver.receive(timeout: 0.2) { sacn.append(packet.bytes) }
         var art: [[UInt8]] = []
         while let packet = artReceiver.receive(timeout: 0.2) { art.append(packet.bytes) }
-        #expect((70...90).contains(sacn.count), "sACN: \(sacn.count) khung")
-        #expect((70...90).contains(art.count), "Art-Net: \(art.count) khung")
+        // Đếm theo thời gian thật đã trôi và số nhịp của chính vòng gửi, không theo 2 giây danh nghĩa: máy CI dùng chung
+        // có lúc chỉ cho luồng gửi chạy 50 đến 60 nhịp trong 2 giây (CI-28). Mỗi nhịp đúng một khung mỗi đường; không bao
+        // giờ nhiều hơn số nhịp lý thuyết (không gửi bù dồn); ít nhất một nửa nhịp lý thuyết.
+        let ticks = runner.tickCount
+        let nominal = Int((elapsed / LightingRunner.interval).rounded(.up)) + 1
+        #expect(abs(sacn.count - ticks) <= 1, "sACN: \(sacn.count) khung, \(ticks) nhịp")
+        #expect(abs(art.count - ticks) <= 1, "Art-Net: \(art.count) khung, \(ticks) nhịp")
+        #expect(ticks <= nominal, "\(ticks) nhịp trong \(elapsed) giây")
+        #expect(ticks >= nominal / 2, "\(ticks) nhịp trong \(elapsed) giây")
 
         let sacnSequences = sacn.map { $0[111] }
         #expect(zip(sacnSequences, sacnSequences.dropFirst()).allSatisfy { $1 == $0 &+ 1 })
@@ -185,7 +199,12 @@ struct LightingRunnerTests {
         let sent = box.latest(RunnerRig.routeA)?.sent ?? []
         let full = sent.first { $0.slots[0] == 255 }
         #expect(full != nil)
-        if let full { #expect(abs(full.time - start - 1) < 0.1, "đủ sáng sau \(full.time - start) giây") }
+        // Không bao giờ đủ sáng sớm hơn một nhịp; trễ cho phép rộng vì máy CI dùng chung có nhịp tới muộn (CI-28).
+        if let full {
+            let elapsed = full.time - start
+            #expect(elapsed >= 1 - LightingRunner.interval - 0.005, "đủ sáng sớm: \(elapsed) giây")
+            #expect(elapsed < 1 + LightingFadeTolerance.late, "đủ sáng muộn: \(elapsed) giây")
+        }
         // Giữa chừng ~nửa sáng.
         let middle = sent.min { abs($0.time - start - 0.5) < abs($1.time - start - 0.5) }
         if let middle { #expect((100...155).contains(Int(middle.slots[0]))) }
@@ -264,8 +283,12 @@ struct LightingRunnerTests {
         #expect(waitUntil(1) { box.latest(RunnerRig.routeA)?.closed != nil })
         let first = box.all(RunnerRig.routeA)[0].sent
         let second = box.all(RunnerRig.routeA)[1].sent
-        // Một luồng: khoảng 40 khung mỗi giây, không gấp đôi.
-        #expect((30...50).contains(second.count), "\(second.count) khung")
+        // Một luồng: không quá một khung mỗi nhịp trong quãng đã gửi (hai luồng sẽ gấp đôi). Đo theo giờ của chính các
+        // khung, không theo 1 giây danh nghĩa: máy CI bận có nhịp tới muộn (CI-28).
+        let span = (second.last?.time ?? 0) - (second.first?.time ?? 0)
+        let maxFrames = Int((span / LightingRunner.interval).rounded(.up)) + 2
+        #expect(second.count >= 10, "\(second.count) khung")
+        #expect(second.count <= maxFrames, "\(second.count) khung trong \(span) giây")
         if let last = first.last, let next = second.first { #expect(next.sequence == last.sequence &+ 1) }
     }
 

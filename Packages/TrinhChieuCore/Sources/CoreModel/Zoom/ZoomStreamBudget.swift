@@ -203,14 +203,20 @@ public enum ZoomBridgeRole: Sendable, Hashable, Codable, Comparable {
     case main
     /// "Oneway Studio N+1": một phần lưới. Không nối tiếng, không gửi hình. Số từ 1.
     case grid(Int)
+    /// "Cầu nối gửi N" (TZ.18): người dự phụ chỉ gửi một luồng hình, không nối tiếng, không nhận luồng. Số từ 1. Đứng
+    /// sau `grid` để thứ tự so sánh và mã hoá cũ không đổi.
+    case send(Int)
 
-    /// Tên trong phòng Zoom: tên gốc cho Cầu nối Chính, thêm số 2, 3… cho Cầu nối lưới.
+    /// Tên trong phòng Zoom: tên gốc cho Cầu nối Chính, thêm số 2, 3… cho Cầu nối lưới. Cầu nối gửi: tên mặc định khi
+    /// không có đội hình; tên thật lấy từ ``ZoomSendLineup/participantName(for:base:cameraNames:reserved:)``.
     public func participantName(base: String) -> String {
         switch self {
         case .main:
             return base
         case .grid(let number):
             return "\(base) \(number + 1)"
+        case .send(let number):
+            return "\(base) Camera \(number)"
         }
     }
 
@@ -221,7 +227,15 @@ public enum ZoomBridgeRole: Sendable, Hashable, Codable, Comparable {
             return "Cầu nối chính"
         case .grid(let number):
             return "Cầu nối lưới \(number)"
+        case .send(let number):
+            return "Cầu nối gửi \(number)"
         }
+    }
+
+    /// Cầu nối gửi: không bao giờ nhận luồng.
+    public var isSend: Bool {
+        if case .send = self { return true }
+        return false
     }
 }
 

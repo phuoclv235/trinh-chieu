@@ -230,6 +230,63 @@ const SHOTS = [
   { file: "test-patterns", name: "test-patterns-menu" },
   ...[["on", "dang-len"], ["confirm", "hoi"], ["kinds", "bon-kieu"]].map(([state, n]) =>
     ({ file: "test-patterns", name: `test-patterns-${n}`, state, sizes: state === "kinds" ? [MAC[2]] : [MAC[0]] })),
+  // T1.19 Khi phát hết (mục 6.1 của đặc tả)
+  { file: "end-action" },
+  { file: "end-action", name: "end-action-trinh-don", state: "menu" },
+  { file: "end-action", name: "end-action-chon-dich", state: "pick" },
+  { file: "end-action", name: "end-action-chuoi", state: "chain", sizes: [MAC[1]] },
+  { file: "end-action", name: "end-action-mat-dich", state: "lost", sizes: [MAC[1]] },
+  { file: "end-action", name: "end-action-muoi-giay-cuoi", state: "last10" },
+  { file: "end-action", name: "end-action-da-het", state: "ended" },
+  { file: "end-action", name: "end-action-doi-y", state: "override" },
+  { file: "end-action", name: "end-action-da-doi-y", state: "overridden", sizes: [MAC[1]] },
+  { file: "end-action", name: "end-action-chuot-phai", state: "ctx", sizes: [MAC[1]] },
+  { file: "end-action", name: "end-action-bam-nhanh", state: "quick", sizes: [MAC[1]] },
+  { file: "end-action", name: "end-action-tu-sang-trang", state: "slide", sizes: [MAC[1]] },
+  { file: "end-action", name: "end-action-muc-chuong-trinh", state: "plan", sizes: [MAC[1]] },
+  { file: "end-action", name: "end-action-pa-khac-tu-chon", state: "opt-diff", sizes: [MAC[1]] },
+  { file: "end-action", name: "end-action-pa-man-hinh-nhac", state: "opt-stage", sizes: [MAC[1]] },
+  // TB.3 PR 3: Thêm lớp và Bộ lọc trong trình soạn Cảnh đầu ra (mục 4.2 của đặc tả)
+  { file: "looks", name: "looks-nhieu-lop", state: "l3" },
+  { file: "looks", name: "looks-them-lop", state: "l3-add" },
+  { file: "looks", name: "looks-chon-anh", state: "l3-pick", sizes: [MAC[1]] },
+  { file: "looks", name: "looks-mang-mau", state: "l3-color", sizes: [MAC[1]] },
+  { file: "looks", name: "looks-lam-mo-nen", state: "l3-bg-blur", sizes: [MAC[1]] },
+  { file: "looks", name: "looks-chinh-mau", state: "l3-zoom-bw", sizes: [MAC[1]] },
+  { file: "looks", name: "looks-cat", state: "l3-crop", sizes: [MAC[1]] },
+  { file: "looks", name: "looks-doi-ten-lop", state: "l3-rename", sizes: [MAC[1]] },
+  { file: "looks", name: "looks-chuot-phai-lop", state: "l3-menu", sizes: [MAC[1]] },
+  { file: "looks", name: "looks-bo-loc-chu", state: "l3-text", sizes: [MAC[1]] },
+  { file: "looks", name: "looks-lop-mo-thu-ba", state: "l3-blur-limit", sizes: [MAC[2]] },
+  { file: "looks", name: "looks-du-16-lop", state: "l3-limit16", sizes: [MAC[1]] },
+  { file: "looks", name: "looks-thieu-anh", state: "l3-missing", sizes: [MAC[1]] },
+  { file: "looks", name: "looks-pa-ten-vung", state: "l3-vung", sizes: [MAC[1]] },
+  // TL.4m Đèn bản gọn: ô Đèn ở Trực tiếp, cửa sổ Cảnh đèn, Cài đặt › Đèn (mẫu chờ Phuoc duyệt)
+  { file: "lighting", name: "lighting-live", query: "view=live" },
+  ...[["module-off", "tat-mang-den"], ["fading", "chuyen-canh"], ["overlay", "chong"], ["blackout", "tat-den"], ["gm", "can-tong"], ["lost", "rot-day"], ["noroute", "chua-co-duong"], ["offer", "moi-chay-lai"], ["compact", "cot-hep"]].map(([state, n]) =>
+    ({ file: "lighting", name: `lighting-live-${n}`, state, query: "view=live", sizes: [MAC[0]] })),
+  { file: "lighting", name: "lighting-scenes", query: "view=scenes" },
+  ...[["preview", "xem-thu"], ["keep", "giu-nguyen"], ["override", "sua-rieng"], ["overlay", "canh-chong"], ["issue", "trung-ten"], ["dark", "toi-han"]].map(([state, n]) =>
+    ({ file: "lighting", name: `lighting-scenes-${n}`, state, query: "view=scenes", sizes: [MAC[0]] })),
+  { file: "lighting", name: "lighting-settings", query: "view=settings" },
+  ...[["module-off", "tat-mang-den"], ["nodevice", "chua-thay-day"], ["lost", "rot-day"], ["overlap", "chong-dia-chi"], ["test", "thu-kenh"], ["grouped", "gom-nhom"]].map(([state, n]) =>
+    ({ file: "lighting", name: `lighting-settings-${n}`, state, query: "view=settings", sizes: [MAC[0]] })),
+  // TM.0m Máy con: Cài đặt › Máy con, cụm máy con trên thanh công cụ, cửa sổ và màn ghép của máy con (mẫu chờ Phuoc duyệt)
+  { file: "nodes", name: "nodes-settings", state: "settings" },
+  { file: "nodes", name: "nodes-settings-pair", state: "settings-pair", sizes: [MAC[1]] },
+  { file: "nodes", name: "nodes-settings-pair-wrong", state: "settings-pair-wrong", sizes: [MAC[1]] },
+  { file: "nodes", name: "nodes-settings-issues", state: "settings-issues", sizes: [MAC[1]] },
+  { file: "nodes", name: "nodes-settings-empty", state: "settings-empty", sizes: [MAC[0]] },
+  { file: "nodes", name: "nodes-toolbar", state: "toolbar", sizes: [MAC[1]] },
+  { file: "nodes", name: "nodes-node-window", state: "node-window", sizes: [MAC[0]] },
+  { file: "nodes", name: "nodes-node-window-lost", state: "node-window-lost", sizes: [MAC[0]] },
+  { file: "nodes", name: "nodes-node-window-pair", state: "node-window-pair", sizes: [MAC[0]] },
+  { file: "nodes", name: "nodes-node-window-version", state: "node-window-version", sizes: [MAC[0]] },
+  { file: "nodes", name: "nodes-node-window-leave", state: "node-window-leave", sizes: [MAC[0]] },
+  { file: "nodes", name: "nodes-node-welcome", state: "node-welcome", sizes: [MAC[0]] },
+  { file: "nodes", name: "nodes-node-pairing", state: "node-pairing", sizes: [MAC[2]] },
+  { file: "nodes", name: "nodes-node-pairing-search", state: "node-pairing-search", sizes: [MAC[2]] },
+  { file: "nodes", name: "nodes-node-paired-waiting", state: "node-paired-waiting", sizes: [MAC[2]] },
 ];
 const only = process.argv.slice(2);
 (async () => {

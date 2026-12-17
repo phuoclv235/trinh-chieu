@@ -129,13 +129,20 @@ struct MainWindowView: View {
         )
     }
 
+    private var cameraSetupBinding: Binding<CameraSetupRequest?> {
+        Binding(
+            get: { environment.captureSources.cameraSetup },
+            set: { if $0 == nil { environment.captureSources.closeCameraSetup() } }
+        )
+    }
+
     var body: some View {
         let mode = WorkspaceMode(rawValue: modeRaw) ?? .live
         VStack(spacing: 0) {
             MainToolbar(mode: modeBinding, showsBand: $showsBand)
                 // Nền các cột tràn lên vùng an toàn trên cùng: thanh công cụ phải vẽ sau để không bị đè.
                 .zIndex(1)
-            RecoveryBanner()
+            StartupBanners()
             LiveOffReminder()
             WarningBanner()
             LockStrip()
@@ -168,6 +175,9 @@ struct MainWindowView: View {
         }
         .sheet(item: captureSetupBinding) { source in
             CaptureSourceSheet(initial: source)
+        }
+        .sheet(item: cameraSetupBinding) { request in
+            CameraSetupSheet(request: request)
         }
         .sheet(
             item: Binding(

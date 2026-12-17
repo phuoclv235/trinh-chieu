@@ -137,6 +137,43 @@ public enum InputDemand {
         return (active, denied)
     }
 
+    /// Camera được chạy (TV.1 PR 2b): camera trong cảnh trước (thứ tự ưu tiên của cảnh), rồi camera "Luôn sẵn sàng"
+    /// lấp chỗ còn trống của ngân sách. `denied`: camera trong cảnh vượt ngân sách (camera giữ ấm không được chỗ thì chỉ
+    /// đơn giản là không chạy, không báo).
+    public static func cameras(
+        inScenes: [InputSourceID], keepWarm: [InputSourceID], limit: Int = defaultCameraLimit
+    ) -> (active: [InputSourceID], denied: [InputSourceID]) {
+        let budget = max(0, limit)
+        var active: [InputSourceID] = []
+        var denied: [InputSourceID] = []
+        var seen: Set<InputSourceID> = []
+        for id in inScenes where seen.insert(id).inserted {
+            if active.count < budget {
+                active.append(id)
+            } else {
+                denied.append(id)
+            }
+        }
+        for id in keepWarm where active.count < budget && seen.insert(id).inserted {
+            active.append(id)
+        }
+        return (active, denied)
+    }
+
+    /// Mã thật các camera đang được xin tách nền (TV.5) ở ít nhất một cảnh: bộ tách người chỉ chạy cho các mã này;
+    /// không cảnh nào xin thì rỗng, tải về 0. Bí danh Camera chính đã được `inputRef(for:)` đổi ra mã thật khi dựng cảnh.
+    public static func cutouts(in scenes: [RenderScene]) -> Set<InputSourceID> {
+        var result: Set<InputSourceID> = []
+        for scene in scenes {
+            for layer in scene.layers {
+                for case .input(let ref, _, _) in layer.items where ref.cutout != nil {
+                    result.insert(ref.id)
+                }
+            }
+        }
+        return result
+    }
+
     /// Mã các nguồn vào trong cảnh, theo thứ tự gặp.
     public static func inputs(in scene: RenderScene?) -> [InputSourceID] {
         guard let scene else {

@@ -102,6 +102,9 @@
 | Một luồng hình Zoom nhận riêng (người nói, chia sẻ, khe, Sân khấu), đưa lên như một Nguồn vào | Luồng Zoom | `ZoomFeed` | Zoom feed, stream |
 | Chỗ cố định để gán một người dự lên màn | Khe | `ZoomFeed.slot`, `ZoomSlotAssignments` | Slot, ô |
 | Tiến trình phụ nạp Zoom SDK, vào phòng như một người dự "Oneway Studio" | Cầu nối Zoom | `ZoomBridge`, vai `ZoomBridgeRole` (Chính, lưới) | Bot, helper |
+| Cầu nối chỉ gửi một luồng hình vào phòng (camera, trang chiếu), không nghe, không nói, không nhận hình | Cầu nối gửi | `ZoomBridgeRole.send` | Người dự phụ gửi hình |
+| Danh sách tối đa ba luồng hình Hệ thống gửi vào phòng Zoom, mỗi luồng một người dự | Đội hình gửi | `ZoomSendLineup` | Danh sách luồng gửi Zoom |
+| Bỏ phông sau người trong hình camera để người đứng trên trang chiếu hay nền | Tách nền | `InputCutout`, `cutout` | Xoá phông, người không phông |
 | Số luồng hình một Cầu nối nhận được cùng lúc theo cỡ | Ngân sách luồng | `ZoomStreamBudget` | Quota, giới hạn SDK |
 | Vùng do Hệ thống tự xếp các khung người dự, có chuyển động | Sân khấu | `Stage` (`StageState`, `StageLayoutSolver`, `StageTransition`), nguồn `zoom-stage` | Gallery view, canvas |
 | Ô chứa hình một người dự (hay một màn chia sẻ) trên Sân khấu, giữ danh tính qua mọi lần đổi bố cục | Khung người | `StageTileID`, `StageTarget`, `StageVisual` | Tile, ô |
@@ -130,6 +133,11 @@
 | Điện thoại, máy tính bảng đã được cho điều khiển | Thiết bị đã ghép | `RemoteDevice` | Client, người dùng |
 | Mã 6 số để ghép thiết bị | Mã ghép | `PairingCode` | PIN, mã OTP |
 | Quyền của thiết bị đã ghép: chỉ sang trang, hoặc điều khiển đầy đủ | Chỉ sang trang, Điều khiển đầy đủ | `RemoteRole.advance`, `RemoteRole.operator` | Vai trò, cấp quyền |
+| Máy đang điều khiển buổi nhóm, phát cảnh cho các máy khác | Máy chủ | `NodeHub`, `masterID` | Server, master |
+| Máy Mac nhận cảnh từ máy chủ và tự dựng hình ra màn của nó | Máy con | `Node` | Nút trình chiếu, client, slave |
+| Cách chạy của ứng dụng trên máy con | Chế độ máy con | `AppMode.node` | Node mode |
+| Việc nối một máy con với máy chủ bằng mã 6 số | Ghép máy con | `NodeRegistry` | Pair |
+| Danh sách media và phông máy con cần có | Danh sách cần có | `MediaManifest` | Manifest |
 | Một thiết bị đèn đã gán địa chỉ | Đèn | `Fixture` | Fixture, thiết bị |
 | Mô tả một mẫu đèn của hãng: có những kênh nào | Loại đèn | `FixtureProfile` | Fixture type, thư viện đèn |
 | Một cách bố trí kênh của loại đèn (7 kênh, 14 kênh) | Chế độ kênh | `FixtureMode` | Mode, personality |
@@ -145,6 +153,8 @@
 | Cho một Cảnh đèn chồng mờ dần rồi thôi tác động | Nhả | `release` | Release, off |
 | Tỉ lệ trắng ấm và trắng lạnh của đèn hai màu, 0 ấm, 0,5 trung tính, 1 lạnh | Sắc trắng | `LightTone.white(balance:)` | Nhiệt độ màu, CCT |
 | Cho đèn thật chạy thử cảnh đang soạn, chưa lưu | Xem thử trên đèn | `preview` | Preview, live preview |
+| Dây cắm cổng USB của Mac, có chip, đưa DMX ra đèn | Dây USB-DMX | `DMXCable` | Dongle, interface |
+| Cho từng đèn sáng lần lượt từng màu để kiểm địa chỉ và dây | Thử kênh | `ChannelTest` | Channel check |
 | Dãy Cảnh đèn có thứ tự, bấm Kế tiếp để đi (hoãn ở bản gọn) | Chuỗi đèn | `LightCueList` | Cue list, sequence |
 | Một dòng của Chuỗi đèn | Bước | `LightCue` | Cue |
 | Chuyển động lặp của thuộc tính (đuổi, sóng, xoay tròn) | Hiệu ứng đèn | `LightEffect` | Effect, chase, FX |

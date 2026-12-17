@@ -105,10 +105,16 @@ targets:
         product: LocalWeb
       - package: TrinhChieuCore
         product: ControlWeb
+      - package: TrinhChieuCore
+        product: Lighting
+      - package: TrinhChieuCore
+        product: LightingIO
       - package: TrinhChieuMedia
         product: RenderEngine
       - package: TrinhChieuMedia
         product: MediaImport
+      - package: TrinhChieuMedia
+        product: Recording
       - package: Sparkle
     scheme:
       testTargets:
