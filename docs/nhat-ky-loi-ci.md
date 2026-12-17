@@ -18,7 +18,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 
 | Bước lỗi | Số job | Mục |
 | --- | --- | --- |
-| Test TrinhChieuCore | 111 | CI-07 đến CI-16, CI-27 |
+| Test TrinhChieuCore | 111 | CI-07 đến CI-16, CI-27, CI-28 |
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
@@ -144,7 +144,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-14. Test hẹn giờ đỏ dưới Thread Sanitizer hoặc khi máy bận
 
 - **Dấu hiệu:** `PreflightMachineTests\.swift:1[23][0-9]|GeminiLiveTranscriberTests\.swift:(1[6-9]|29)[0-9]|CaptionSessionStabilizerTests\.swift:2[0-9][0-9]|await eventually \{|✘ Test "[^"]*(đúng hạn|đúng thời hạn|Đếm nhịp mỗi giây|không treo)`
-- **Lần gặp:** khoảng 60 job; riêng "Thời hạn từng tệp" (`PreflightMachineTests`) 14 lần trong ngày 15/12, chỉ ở job tsan trên main. 16/12 PR 259 (chỉ tài liệu): `CaptionSessionStabilizerTests.swift:263` "Sự kiện sửa tới khi câu còn chờ nguồn Kinh Thánh", đạt ở lần chạy đầu cùng job, đỏ ở lần chạy sau (`eventually` hết hạn). 16/12 PR 306 (job core, không đụng LiveCaption): `GeminiLiveTranscriberTests.swift:164` `eventually` hết hạn rồi `connector.sockets[1]` sập "Index out of range" (signal 4) kéo đổ cả bước test; nên đổi chỗ đó sang `#require` trước khi lấy phần tử.
+- **Lần gặp:** khoảng 60 job; riêng "Thời hạn từng tệp" (`PreflightMachineTests`) 14 lần trong ngày 15/12, chỉ ở job tsan trên main. 16/12 PR 259 (chỉ tài liệu): `CaptionSessionStabilizerTests.swift:263` "Sự kiện sửa tới khi câu còn chờ nguồn Kinh Thánh", đạt ở lần chạy đầu cùng job, đỏ ở lần chạy sau (`eventually` hết hạn). 16/12 PR 306 (job core, không đụng LiveCaption): `GeminiLiveTranscriberTests.swift:164` `eventually` hết hạn rồi `connector.sockets[1]` sập "Index out of range" (signal 4) kéo đổ cả bước test; nên đổi chỗ đó sang `#require` trước khi lấy phần tử. 17/12 PR 305 (job core, chỉ đụng đèn): lặp lại đúng chỗ đó; đã đổi mọi `connector.sockets[i]` trong `GeminiLiveTranscriberTests` sang `#require` để hết hạn chỉ làm đỏ một test, không sập cả bước test. Lần sau cùng PR: `CaptionSessionStabilizerTests.swift:263` chạy 23 giây rồi đỏ; nghi các test đèn mới chặn luồng bể hợp tác (`usleep` khi hỏi số máy, `Thread.sleep` khi chờ bộ dò) chạy song song. Đã chuyển hai test đó sang luồng riêng (`offPool` trong `DMXCableTests`), bộ thử ngẫu nhiên phiên đèn mặc định 100 chuỗi. Quy tắc: test mới chờ thật bằng `Thread.sleep`/`usleep` phải chạy trên `Thread` riêng, không trên bể hợp tác. Đã thử đổi `LightingRunnerTests` sang chờ `async`: test phụ đề vẫn 21 đến 22 giây, còn test ENTTEC chờ `Task.sleep` bị trễ tới 16 giây (bể hợp tác bị chặn bởi việc khác, chưa rõ suite nào), nên đã hoàn tác. Còn mở: tìm suite chặn bể hợp tác khoảng 20 giây đầu bước test.
 - **Nguyên nhân:** TSan chậm 5 đến 15 lần; test chặn luồng (`usleep`) chiếm luồng của bể hợp tác, đồng hồ hạn trễ. Job tsan chỉ chạy khi đẩy lên main, nên PR xanh rồi main mới đỏ.
 - **Cách sửa:** nhân mọi hạn trong test với `CorpusBudget.timeFactor` (TSan đặt `TRINHCHIEU_TIME_FACTOR=10`). Đã sửa `PreflightMachineTests.deadline` ngày 16/12. Muốn chạy tsan trước khi merge: `gh api -X POST repos/phuoclv235/trinh-chieu/actions/workflows/core.yml/dispatches -f ref=<nhánh>`.
 
@@ -238,6 +238,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** chưa rõ. `swift test` chạy song song hàng trăm test; một test (không phải của PR) trúng bẫy Swift (signal 5) và kéo cả tiến trình chết, nhật ký không in tên test. Chạy lại một lần thì xanh.
 - **Cách sửa:** chạy lại job lỗi đúng một lần (`gh api -X POST repos/<chủ>/<kho>/actions/runs/<run>/rerun-failed-jobs`) và ghi bình luận trên PR. Gặp lần hai thì tìm test gây bẫy: liệt kê test có dòng `started` mà không có `passed` trước dòng lỗi, rồi chạy riêng từng suite trên Mac (`swift test --filter <Suite>`), sửa gốc và ghi vào mục này.
 - **Phòng:** không có bước kiểm trước; test mới tránh ép mở, chỉ số ngoài mảng, tràn số nguyên (đều là bẫy signal 5).
+
+### CI-28. Vòng gửi đèn đếm khung theo 2 giây danh nghĩa
+
+- **Dấu hiệu:** `LightingRunnerTests\.swift:1[0-9][0-9].*(sACN|Art-Net): [0-9]+ khung`
+- **Lần gặp:** 2 (2026-12-17; main 59 khung, PR 310 52 khung; job `macos`).
+- **Nguyên nhân:** test "sACN và Art-Net qua 127.0.0.1" (TL.2, #293) đòi 70 đến 90 khung trong 2 giây danh nghĩa; máy macOS của CI dùng chung chỉ cho luồng gửi chạy 50 đến 60 nhịp, vòng gửi bỏ nhịp lỡ đúng thiết kế (`maximumLag`).
+- **Cách sửa:** đo theo thời gian thật đã trôi và `runner.tickCount`: mỗi nhịp đúng một khung mỗi đường (lệch tối đa 1), số nhịp không quá số nhịp lý thuyết (không gửi bù dồn) và không dưới một nửa. Sửa ở PR 305.
+- **Phòng:** test đo nhịp thật so với số đếm của chính đối tượng, không với số danh nghĩa theo đồng hồ treo tường.
 
 ## 5. Mẫu thêm mục mới
 

@@ -170,6 +170,44 @@ public enum EnttecProPacket {
         packet.append(end)
         return packet
     }
+
+    /// Nhãn 10: "Get Widget Serial Number Request" (không dữ liệu); dây trả lời cùng nhãn, 4 byte số máy dạng BCD, byte
+    /// thấp trước. Dây đời cũ chưa ghi số máy trả `0x0FFFFFFF`.
+    static let serialNumberLabel: UInt8 = 10
+    static let unprogrammedSerial: [UInt8] = [0xFF, 0xFF, 0xFF, 0x0F]
+
+    /// Gói hỏi số máy: 0x7E, nhãn 10, độ dài 0, 0xE7.
+    public static func serialRequest() -> [UInt8] { [start, serialNumberLabel, 0, 0, end] }
+
+    /// Tìm trong `bytes` gói trả lời số máy đầu tiên hợp lệ. Trả số máy (chữ số thập phân, bỏ số 0 đầu); dây chưa ghi
+    /// số máy thì trả chuỗi rỗng (vẫn là dây ENTTEC). Cụt, rác, sai nhãn: `nil`.
+    public static func parseSerialReply(_ bytes: [UInt8]) -> String? {
+        var index = 0
+        while index + 9 <= bytes.count {
+            guard bytes[index] == start, bytes[index + 1] == serialNumberLabel, bytes[index + 2] == 4,
+                bytes[index + 3] == 0, bytes[index + 8] == end
+            else {
+                index += 1
+                continue
+            }
+            let data = Array(bytes[(index + 4)..<(index + 8)])
+            if data == unprogrammedSerial { return "" }
+            var digits = ""
+            var valid = true
+            for byte in data.reversed() {
+                let high = byte >> 4
+                let low = byte & 0x0F
+                if high > 9 || low > 9 { valid = false }
+                digits += "\(high)\(low)"
+            }
+            if valid {
+                let trimmed = digits.drop { $0 == "0" }
+                return trimmed.isEmpty ? "0" : String(trimmed)
+            }
+            index += 1
+        }
+        return nil
+    }
 }
 
 @inline(__always) func be16(_ value: UInt16) -> [UInt8] { [UInt8(value >> 8), UInt8(value & 0xFF)] }
