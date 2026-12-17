@@ -5,6 +5,7 @@ enum SettingsTab: String, CaseIterable {
     case outputs
     case audio
     case recording
+    case backup
     case library
     case live
     case stage
@@ -38,6 +39,15 @@ struct SettingsView: View {
                     }
                 }
                 .tag(SettingsTab.recording.rawValue)
+            BackupSettingsTab()
+                .tabItem {
+                    Label {
+                        Text(verbatim: "Sao lưu")
+                    } icon: {
+                        Image(systemName: "externaldrive")
+                    }
+                }
+                .tag(SettingsTab.backup.rawValue)
             LibrarySettingsTab()
                 .tabItem { Label("Library", systemImage: "folder") }
                 .tag(SettingsTab.library.rawValue)

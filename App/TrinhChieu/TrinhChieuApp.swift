@@ -25,6 +25,7 @@ struct TrinhChieuApp: App {
                         delegate.environment = environment
                         environment.preflight.interpretation = interpretation
                         startUpdater()
+                        environment.backup.start(environment: environment)
                         ZoomBridgeDebug.startIfRequested(feeds: environment.zoomFeeds)
                     }
             case .some(.node):

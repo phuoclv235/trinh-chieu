@@ -139,6 +139,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let lockFeedback = LockFeedback()
     /// Kiểm tra trước buổi nhóm (TD.8): tự kiểm phần Nội dung, bấm thì kiểm cả phần Máy.
     let preflight = PreflightController()
+    /// Tự xuất gói mang đi của chương trình sắp tới (TS.4 PR 2).
+    let backup = BackupScheduler()
     /// Bộ trình chiếu đang mở ở chế độ Soạn thảo (T1.9).
     let presentationEditing = PresentationEditing()
     /// Cửa sổ Trợ lý soạn (TA.2): chữ đang dán và bản nháp, giữ tới khi thoát ứng dụng.
