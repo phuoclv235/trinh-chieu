@@ -64,6 +64,13 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Bản chép buổi nhóm (lời và bản dịch có mốc giờ): tệp `.jsonl` đọc thiếu dòng, phụ đề `.srt`/`.vtt` lệch giờ, chồng nhau, vắt qua lúc Tạm dừng, văn bản song ngữ ghép sai câu | `Packages/TrinhChieuCore/Sources/LiveCaption/Transcript/TranscriptEntry.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/Transcript/TranscriptExport.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/Transcript/TranscriptRecorder.swift` | `caption` |
 | Nhập tệp ChordPro (`.cho`, `.pro` dạng chữ) hay tệp lời SongSelect: sót hợp âm, sai đoạn, chân trang CCLI lẫn vào lời, tệp `.txt` thường bị nhận nhầm | `Packages/TrinhChieuCore/Sources/Importers/ChordPro.swift`, `Packages/TrinhChieuCore/Sources/Importers/SongSelectText.swift`, `Packages/TrinhChieuCore/Sources/Importers/DocumentImporter.swift` | `import` |
 | Hình gửi lên Zoom (Gửi đi) sai, tiếng gửi Zoom | `App/TrinhChieu/Zoom/ZoomSendController.swift`, `App/TrinhChieu/Zoom/ZoomAudioCapture.swift` | `zoom` |
+| Camera của hội trường, người dự "Oneway Studio Camera" hiện trên Sân khấu Zoom (Hệ thống thấy chính mình) | `Packages/TrinhChieuCore/Sources/CoreModel/Zoom/ZoomSendLineup.swift` (`ZoomOwnParticipants`), `Packages/TrinhChieuCore/Sources/CoreModel/Zoom/ZoomSubscriptionPlanner.swift` | `zoom` |
+| Luồng gửi thứ hai, thứ ba không vào phòng, tên trong phòng sai | `Packages/TrinhChieuCore/Sources/CoreModel/Zoom/ZoomSendJoin.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Zoom/ZoomSendLineup.swift` | `zoom` |
+| Luồng gửi phụ giật, tự hạ khung hay tự tắt hình | `Packages/TrinhChieuCore/Sources/CoreModel/Zoom/ZoomSendGovernor.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Render/OutputPressure.swift` | `zoom` |
+| Luồng gửi phụ mang hình nhận về từ Zoom, sai nguồn | `Packages/TrinhChieuCore/Sources/CoreModel/Zoom/ZoomSendScene.swift` | `zoom` |
+| Người tách nền đứng trên nền đen (nền trang không được vẽ dưới camera) | `Packages/TrinhChieuCore/Sources/CoreModel/Editing/LookEditing.swift` (`isOpaque`), `Packages/TrinhChieuCore/Sources/CoreModel/Show/SceneResolver+Layers.swift` | `show` |
+| Tách nền không lên dù đã chọn bố cục Người cạnh chữ | `Packages/TrinhChieuCore/Sources/CoreModel/Show/SceneResolver+Camera.swift` (`cameraLayer`), `Packages/TrinhChieuCore/Sources/CoreModel/Document/OutputLook.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Input/InputSource.swift` (`allowsCutout`) | `show` |
+| Tách nền tự tắt hay hạ mức giữa buổi | `Packages/TrinhChieuCore/Sources/CoreModel/Input/CutoutGovernor.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Render/OutputPressure.swift` | `show` |
 | Tiếng Zoom ra hội trường | `App/TrinhChieu/Zoom/ZoomAudioOutput.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Stage/StageAudioPolicy.swift` | `zoom`, `audio` |
 | Nguồn bắt cửa sổ (cửa sổ Zoom, trình duyệt) mất hình | `App/TrinhChieu/Inputs/CaptureSourcesController.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Input/WindowMatcher.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/WindowCaptureSource.swift` | `input` |
 | Camera không lên hình, cắm lại không nhận, sai định dạng, "ứng dụng khác đang dùng camera" | `Packages/TrinhChieuMedia/Sources/RenderEngine/CameraCaptureSupervisor.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/CameraCaptureSource.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Input/CameraMatcher.swift`, `App/TrinhChieu/Inputs/CaptureSourcesController.swift` | `input.Camera` |
@@ -82,6 +89,15 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Thẻ Từ xa không hiện mã QR, mã ghép không đổi, gỡ thiết bị không mất quyền, chấm điện thoại trên thanh công cụ sai | `App/TrinhChieu/Settings/RemoteSettingsTab.swift`, `App/TrinhChieu/Web/RemoteBridge.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/PairingRegistry.swift` | `remote`, `settings` |
 | Lệnh remote chạy sai việc, phím và remote khác nhau | `App/TrinhChieu/Environment/AppEnvironment+ControlActions.swift`, `App/TrinhChieu/Live/LiveKeyMonitor.swift` | `remote`, `live` |
 | Trang web nội bộ trả 400, 413, 431; SSE mất sự kiện khi nối lại | `Packages/TrinhChieuCore/Sources/LocalWeb/HTTPRequestParser.swift`, `Packages/TrinhChieuCore/Sources/LocalWeb/SSEFanout.swift` | |
+| Máy con không đổi cảnh, giữ hình cũ, báo khác phiên bản; thiếu ảnh nền hay video | `Packages/TrinhChieuCore/Sources/NodeSync/NodeSceneGate.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeProtocol.swift` | `node` (từ TM.5) |
+| Video hay "Đổi đồng khung" trên máy con lệch máy chủ, độ lệch đồng hồ nhảy | `Packages/TrinhChieuCore/Sources/NodeSync/ClockEstimator.swift` | `node` (từ TM.5) |
+| Máy con nhận sự kiện cụt, mất sự kiện hay nối lại chậm, chấm máy con sai màu | `Packages/TrinhChieuCore/Sources/LocalWeb/SSEParser.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeReconnectPolicy.swift` | `node` (từ TM.5) |
+| Máy con không ghép được, mã 6 số bị từ chối, yêu cầu hết hạn; máy con bị 401, 403, 429 | `Packages/TrinhChieuCore/Sources/NodeSync/NodeRegistry.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeRouter.swift`, `docs/giao-thuc-may-con.md` | `node` (từ TM.5) |
+| Máy con được gán vai mà không nhận cảnh, nhận cảnh của đích khác, chấm trạng thái hay cảnh báo máy con sai | `Packages/TrinhChieuCore/Sources/NodeSync/NodeHub.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeStatus.swift` | `node` (từ TM.5) |
+| Máy con không chép media, chép mãi không xong, đầy ổ | `Packages/TrinhChieuCore/Sources/NodeSync/MediaSyncPlanner.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/MediaManifest.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeHub.swift` (`setManifest`) | `node` (từ TM.5) |
+| Máy con phát tệp hỏng hoặc không nối tiếp khi đứt mạng | `Packages/TrinhChieuCore/Sources/NodeSync/NodeMediaStore.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeMediaResponse.swift`, `Packages/TrinhChieuCore/Sources/LocalWeb/HTTPRange.swift` | `node` (từ TM.5) |
+| Máy con kẹt ở Đang nối, nối lại mãi, tự về màn ghép | `Packages/TrinhChieuCore/Sources/NodeSync/NodeClient.swift` (`401`, `revoked`, im lặng 35 giây, nhịp nối lại), `Packages/TrinhChieuCore/Sources/NodeSync/NodeReconnectPolicy.swift`, `docs/giao-thuc-may-con.md` mục "Hành vi phía máy con" | `node` (từ TM.5) |
+| Cần dựng lại một sự cố máy con trên máy phát triển | `node-replay` (`Packages/TrinhChieuCore/Sources/NodeReplay/`): viết kịch bản JSONL theo `Packages/TrinhChieuCore/Sources/NodeSync/NodeSimulationScript.swift`, mẫu ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/Fixtures/kich-ban-mau.jsonl` | |
 | Gợi ý câu Kinh Thánh khi giảng | `Packages/TrinhChieuCore/Sources/LiveCaption/Suggestion/ScriptureSuggester.swift`, `App/TrinhChieu/Interpretation/ScriptureSuggestionCoordinator.swift` | `caption` |
 | Tìm Kinh Thánh sai câu, sai sách, chia trang | `Packages/TrinhChieuCore/Sources/Scripture/ReferenceParser.swift`, `Packages/TrinhChieuCore/Sources/Scripture/ScriptureSlideBuilder.swift`, `App/TrinhChieu/Live/ScripturePanel.swift` | `scripture` |
 | Thư viện không mở, mất bài, xung đột tệp | `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryLoader.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryStore+Watching.swift`, `App/TrinhChieu/Environment/FSEventsWatcher.swift` | `lib` |
@@ -123,6 +139,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Packages/TrinhChieuCore/Sources/AudienceWeb/` | Trang hội chúng | `audience` |
 | `Packages/TrinhChieuCore/Sources/SemanticSearch/` | Tìm theo nghĩa (kho vectơ) | `lib` |
 | `Packages/TrinhChieuCore/Sources/ControlWeb/` | Điều khiển từ xa: ghép thiết bị, quyền, bảng đường, trạng thái đẩy về | |
+| `Packages/TrinhChieuCore/Sources/NodeSync/` | Máy con trình chiếu đồng bộ, phần thuần: giao thức, đồng hồ, cổng nhận cảnh, nối lại, máy trạng thái phía máy con `NodeClient` và mô phỏng `NodeSimulation`; phía máy chủ: ghép, phát cảnh, tình trạng, bảng đường `/node/`; media: Danh sách cần có, kế hoạch tải, bộ đệm trên đĩa của máy con | `node` (từ TM.5) |
 | `Packages/TrinhChieuCore/Sources/ComposeAssistant/` | Trợ lý soạn | `compose` |
 | `Packages/TrinhChieuCore/Sources/SettingsTransfer/` | Xuất nhập cấu hình | `settings` |
 | `Packages/TrinhChieuCore/Sources/CurtainKit/` | Màn chắn: giữ khung cuối khi Hệ thống sập | `output` |
@@ -134,6 +151,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Packages/TrinhChieuCore/Sources/CorruptCorpus/` | Tệp hỏng cho test | |
 | `Packages/TrinhChieuCore/Sources/CaptionReplay/` | Công cụ `caption-replay` | |
 | `Packages/TrinhChieuCore/Sources/RemoteReplay/` | Công cụ `remote-replay` | |
+| `Packages/TrinhChieuCore/Sources/NodeReplay/` | Công cụ `node-replay` (máy chủ và máy con trong bộ nhớ) | |
 | `Packages/TrinhChieuCore/Sources/ComposeDraft/` | Công cụ `compose-draft` | |
 | `Packages/TrinhChieuCore/Sources/TranslateProbe/` | Công cụ `translate-probe` | |
 | `Packages/TrinhChieuMedia/Sources/RenderEngine/` | Dựng hình Metal, video, chữ, đầu ra, bắt màn | `render`, `media`, `input` |

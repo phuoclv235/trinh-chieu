@@ -194,6 +194,10 @@ public actor SSEFanout {
             return []
         }
         defer { listener.queue = [] }
+        if !listener.queue.isEmpty {
+            // Như `next`: vừa gửi đi, dòng giữ kết nối chỉ cần sau `keepAlive` giây im lặng nữa.
+            listener.lastSent = now()
+        }
         return listener.queue
     }
 

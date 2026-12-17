@@ -1,0 +1,38 @@
+# Kịch bản mẫu của node-replay (giai đoạn 2b, TM.4). Máy, màn và chữ đều là mẫu trung tính.
+# A: màn D1 chiếu Đầu ra chính, đồng hồ nhanh 3,2 giây, đường 2 ms. B: màn D2 chiếu Màn hình nhắc, chậm 0,7 giây,
+# đường 15 ms nhiễu 10 ms.
+{"at":0,"op":"seed","seed":2026}
+{"at":0,"op":"node","name":"A","displays":["D1"],"skew":3.2,"latency":2,"jitter":0}
+{"at":0,"op":"node","name":"B","displays":["D2"],"skew":-0.7,"latency":15,"jitter":10}
+{"at":0.5,"op":"manifest","items":[{"id":"nen-1","bytes":200000},{"id":"nen-2","bytes":300000},{"id":"nen-3","bytes":400000},{"id":"nen-4","bytes":500000}]}
+# Ghép: lần đầu người trực gõ sai mã của A, rồi gõ đúng.
+{"at":1,"op":"approve","node":"A","wrong":true}
+{"at":1.5,"op":"approve","node":"A"}
+{"at":2,"op":"approve","node":"B"}
+{"at":3,"op":"assign","node":"A","display":"D1","target":"program"}
+{"at":3,"op":"assign","node":"B","display":"D2","target":"stage"}
+{"at":3.5,"op":"media-arrive","node":"A","media":"nen-1"}
+{"at":3.5,"op":"media-arrive","node":"B","media":"nen-1"}
+# 50 trang trong 10 giây trên Đầu ra chính.
+{"at":4,"op":"publish","target":"program","layers":["image:nen-1","text:\"Trang {n}\""],"repeat":50,"every":0.2}
+# Cảnh có ảnh nền chưa chép: máy con vẽ chữ ngay, nền giữ cái cũ, tệp tới sau 1,5 giây.
+{"at":5,"op":"publish","target":"stage","layers":["image:nen-2","text:\"Nhắc: mục 1\""]}
+{"at":6.5,"op":"media-arrive","node":"B","media":"nen-2"}
+{"at":7.1,"op":"publish","target":"program","layers":["image:nen-4","text:\"Trang chen\""]}
+{"at":8.6,"op":"media-arrive","node":"A","media":"nen-4"}
+# B đứt mạng 5 giây; trong lúc đó Màn hình nhắc đổi hai lần. Nối lại phải nhận ngay cảnh hiện tại.
+{"at":9,"op":"link-down","node":"B"}
+{"at":10,"op":"publish","target":"stage","layers":["text:\"Nhắc: mục 2\""]}
+{"at":12,"op":"publish","target":"stage","layers":["image:nen-3","text:\"Nhắc: mục 3\""]}
+{"at":14,"op":"link-up","node":"B"}
+{"at":15.5,"op":"media-arrive","node":"B","media":"nen-3"}
+{"at":16,"op":"corrupt","node":"A"}
+{"at":17,"op":"status"}
+# Máy chủ sập rồi mở lại: epoch mới, danh sách máy con giữ từ bản lưu.
+{"at":18,"op":"master-restart"}
+{"at":22,"op":"status"}
+{"at":22.5,"op":"publish","target":"program","layers":["image:nen-1","text:\"Sau khi mở lại\""]}
+# Thu hồi B: B về màn ghép nhưng vẫn giữ cảnh đang vẽ.
+{"at":24,"op":"revoke","node":"B"}
+{"at":27,"op":"status"}
+{"at":30,"op":"end"}

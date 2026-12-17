@@ -65,6 +65,14 @@ import Scripture
         inputs[id]
     }
 
+    /// Mã thật các camera bật "Tách nền" trên máy này (TV.5), do ứng dụng đặt từ ``InputSourceList``.
+    public var cutoutCameras: Set<InputSourceID> = []
+
+    /// Bí danh (`camera-main`) đổi ra mã thật qua ``inputs`` trước khi tra.
+    public func allowsCutout(_ id: InputSourceID) -> Bool {
+        cutoutCameras.contains(inputs[id]?.id ?? id)
+    }
+
     // MARK: - Bản dịch
 
     /// Mã bản dịch thứ hai khi chiếu Kinh Thánh song ngữ (ví dụ `kjv`): câu của bản này hiện dưới câu của bản
