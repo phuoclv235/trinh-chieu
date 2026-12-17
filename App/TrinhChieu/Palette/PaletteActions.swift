@@ -333,10 +333,11 @@ extension AppEnvironment {
         case .startRecording: recording.startRecording()
         case .stopRecording: confirmStopRecording()
         case .disableAllOutputWarps: disableAllOutputWarps()
-        case .testPatternGrid: Task { @MainActor [weak self] in self?.showTestPattern(.grid) }
-        case .testPatternColorBars: Task { @MainActor [weak self] in self?.showTestPattern(.colorBars) }
-        case .testPatternBorder: Task { @MainActor [weak self] in self?.showTestPattern(.border) }
-        case .testPatternWhite: Task { @MainActor [weak self] in self?.showTestPattern(.white) }
+        case .testPatternGrid: Task { @MainActor [weak self] in self?.requestTestPattern(.grid, for: .program) }
+        case .testPatternColorBars:
+            Task { @MainActor [weak self] in self?.requestTestPattern(.colorBars, for: .program) }
+        case .testPatternBorder: Task { @MainActor [weak self] in self?.requestTestPattern(.border, for: .program) }
+        case .testPatternWhite: Task { @MainActor [weak self] in self?.requestTestPattern(.white, for: .program) }
         case .clearTestPatterns: clearTestPatterns()
         case .addBuiltInGeneratedBackgrounds:
             Task { @MainActor [weak self] in await self?.addBuiltInGeneratedBackgrounds() }

@@ -104,36 +104,68 @@ extension AppEnvironment {
         Logger(.output, "Outputs").notice("Tắt kéo góc mọi đầu ra")
         outputs.refresh()
     }
+
+    /// Kéo góc đã lưu của một màn (N8.3), đã sửa nếu số trong cài đặt hỏng.
+    func outputWarp(forDisplay uuid: String) -> OutputWarp {
+        settings.value.outputAssignments.first { $0.displayUUID == uuid }?.warp?.repaired() ?? .identity
+    }
+
+    /// Lưu kéo góc của một màn đã gán vai và đẩy ngay ra màn (N8.3). Màn chưa gán vai thì bỏ qua: kéo góc đi theo
+    /// dòng gán vai trong cài đặt.
+    func saveOutputWarp(_ warp: OutputWarp, forDisplay uuid: String) {
+        var assignments = settings.value.outputAssignments
+        guard let index = assignments.firstIndex(where: { $0.displayUUID == uuid }) else { return }
+        let value: OutputWarp? = warp == .identity ? nil : warp
+        guard assignments[index].warp != value else { return }
+        assignments[index].warp = value
+        settings.value.outputAssignments = assignments
+        outputs.previewWarp(value, forDisplay: uuid)
+    }
 }
 
 extension AppEnvironment {
-    /// Ảnh thử trên LED (N6 PR 2): lớp đè theo đầu ra, không phải lệnh trình chiếu, nên không vào chương trình, sổ
-    /// khôi phục hay nhật ký buổi nhóm; màn hình nhắc và cửa sổ phát chạy tiếp. LED đang gắn thì hỏi lại trước khi
-    /// thay hình (đặc tả N6 mục 2). Bật lần nữa với kiểu khác thì đổi thẳng, không hỏi lại.
-    func showTestPattern(_ pattern: TestPattern) {
-        guard let engine else { return }
-        let display = outputs.attached[.program]
-        if engine.testPattern(for: .program) == nil, display != nil {
-            let alert = NSAlert()
-            alert.messageText = "Hiện ảnh thử trên LED?"
-            alert.informativeText =
-                "Ảnh thử thay hình đang chiếu trên LED cho tới khi bạn chọn \"Tắt ảnh thử\". "
-                + "Màn hình nhắc và hình gửi Zoom không đổi."
-            alert.addButton(withTitle: "Hiện ảnh thử")
-            alert.addButton(withTitle: "Không")
-            guard alert.runModal() == .alertFirstButtonReturn else { return }
+    /// Bật ảnh thử `pattern` (hay tắt khi `nil`) cho đầu ra `role` (N6 PR 2, mẫu `design/test-patterns.html`). Lớp đè
+    /// theo đầu ra, không phải lệnh trình chiếu: không vào chương trình, sổ khôi phục hay nhật ký buổi nhóm; các đầu ra
+    /// khác chạy tiếp. Màn LED đang chiếu chương trình (đã gắn, Live bật) thì hỏi lại trước khi thay hình; đang có ảnh
+    /// thử thì đổi kiểu thẳng, không hỏi lại.
+    func requestTestPattern(_ pattern: TestPattern?, for role: OutputRole) {
+        guard let pattern else {
+            outputs.setTestPattern(nil, for: role, viewingArea: .full)
+            return
         }
-        let label = display?.name ?? "Đầu ra chính"
-        engine.setTestPattern(
-            TestPatternRequest(pattern: pattern, label: label, viewingArea: viewingArea(for: .program)), for: .program)
-        Logger(.output, "Outputs").notice("Ảnh thử LED: \(pattern.rawValue, privacy: .public)")
+        let onAir = outputs.attached[role] != nil && !(role == .program && outputs.isMainHeld)
+        if role == .program, onAir, outputs.testPatterns[.program] == nil,
+            !TestPatternPrompt.confirm(pattern: pattern)
+        {
+            return
+        }
+        let area = role == .program ? viewingArea(for: .program) : .full
+        outputs.setTestPattern(pattern, for: role, viewingArea: area)
     }
 
-    /// Tắt ảnh thử ở mọi vai, đầu ra trở lại cảnh mới nhất (cắt thẳng).
+    /// Tắt ảnh thử ở mọi đầu ra, đầu ra trở lại cảnh đang chiếu (cắt thẳng).
     func clearTestPatterns() {
-        guard let engine else { return }
-        for role in OutputRole.allCases where engine.testPattern(for: role) != nil {
-            engine.setTestPattern(nil, for: role)
+        for role in outputs.testPatterns.keys {
+            outputs.setTestPattern(nil, for: role, viewingArea: .full)
         }
+    }
+}
+
+/// Hộp hỏi lại khi bật ảnh thử trên màn LED đang chiếu (mẫu `test-patterns.html` trạng thái "confirm"): nút mặc định
+/// là Huỷ để Enter vô tình không đưa ảnh thử lên trước hội chúng.
+@MainActor enum TestPatternPrompt {
+    static func confirm(pattern: TestPattern) -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "Màn LED đang chiếu chương trình"
+        alert.informativeText =
+            "Ảnh thử \(pattern.title) sẽ thay hình trên LED cho tới khi bạn tắt. Hội chúng sẽ thấy ảnh thử. "
+            + "Trình chiếu vẫn chạy bên dưới."
+        let cancel = alert.addButton(withTitle: "Huỷ")
+        let show = alert.addButton(withTitle: "Hiện ảnh thử trên LED")
+        show.hasDestructiveAction = true
+        cancel.keyEquivalent = "\r"
+        show.keyEquivalent = ""
+        return alert.runModal() == .alertSecondButtonReturn
     }
 }

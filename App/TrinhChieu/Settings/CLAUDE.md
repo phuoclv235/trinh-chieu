@@ -34,6 +34,7 @@ Không.
 | `OtherSettingsTabs.swift` | `AudioSettingsTab`, `LibrarySettingsTab`, `LiveSettingsTab`: Cài đặt > Âm thanh: thiết bị ra cho âm thanh media. |
 | `OutputLookQuickEditor.swift` | `OutputLookQuickEditor`, `PixelField`: Sửa nhanh bố cục đang áp cho đầu ra chính (bản tối giản trước trình soạn kéo thả TB.2, cho sự kiện 2026-12-03): bố cục dựng sẵn thì nhân bản |
 | `OutputLookSettings.swift` | `OutputLookSettings`, `CanvasSizeField`: Cài đặt > Đầu ra > Cảnh đầu ra (TB.1): chọn bố cục và khung vẽ của đầu ra chính. |
+| `OutputWarpEditor.swift` | `OutputWarpEditor`, `WarpGridPrompt`, `WarpCanvas`: Bảng "Kéo góc và mặt nạ" của một màn (N8.3, mẫu `design/settings-outputs.html` trạng thái `warp`, `warp-drag`, `warp-repaired`, `warp-confirm`). |
 | `OutputsSettingsTab.swift` | `OutputsSettingsTab`, `RoleChoice`, `ScreenRow`, `MissingScreenRow`, `NumberBadge`, `ScreenArrangement`, ...: Cài đặt > Đầu ra: sơ đồ màn theo vị trí thật, gán vai cho từng màn, hiện số trên từng màn. |
 | `RecordingSettingsTab.swift` | `RecordingSettingsTab`: Cài đặt › Ghi hình (TG.1 PR 3, mẫu `design/recording.html` trạng thái "settings"): ghi gì, lưu vào đâu, chất lượng, tiếng. |
 | `RemoteSettingsTab.swift` | `RemoteSettingsTab`, `JoinInfoProbe`, `RemotePairSheet`, `ProgressBar`, `QRCodeView`, `QRCodeRenderer`: Cài đặt > Từ xa (giai đoạn 5, X5, mẫu `design/settings-remote.html`): bật tắt, địa chỉ, thiết bị đã ghép (quyền, gỡ), hộp Ghép có mã QR Core Image và đếm ngược. |

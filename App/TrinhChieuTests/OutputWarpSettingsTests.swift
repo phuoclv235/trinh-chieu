@@ -36,4 +36,36 @@ struct OutputWarpSettingsTests {
         #expect(!warp.enabled)
         #expect(warp.edgeMask.bottom == 0.05)
     }
+
+    @Test("Bảng kéo góc lưu theo màn; về mặc định xoá khoá; màn chưa gán thì không lưu; số hỏng được sửa khi đọc")
+    func editorSaves() throws {
+        let suite = "app.trinhchieu.tests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let environment = AppEnvironment(settings: SettingsStore(defaults: defaults))
+        environment.settings.value.assign(.program, toDisplay: "UUID-A", name: "Máy chiếu")
+        environment.saveOutputWarp(Self.warp, forDisplay: "UUID-A")
+        #expect(environment.outputWarp(forDisplay: "UUID-A") == Self.warp)
+        environment.saveOutputWarp(.identity, forDisplay: "UUID-A")
+        #expect(environment.settings.value.outputAssignments.first?.warp == nil)
+        environment.saveOutputWarp(Self.warp, forDisplay: "UUID-Z")
+        #expect(environment.settings.value.outputAssignments.count == 1)
+        let flipped = OutputWarp.Corners(
+            topLeft: .init(1, 1), topRight: .init(0, 1), bottomRight: .init(0, 0), bottomLeft: .init(1, 0.2))
+        environment.settings.value.outputAssignments[0].warp = OutputWarp(enabled: true, corners: flipped)
+        #expect(environment.outputWarp(forDisplay: "UUID-A").corners == .frame)
+    }
+
+    @Test("Ảnh thử: chưa có bộ dựng hình thì bật không đổi trạng thái; tắt mọi ảnh thử khi chưa bật không sao")
+    func testPatternWithoutEngine() throws {
+        let suite = "app.trinhchieu.tests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let environment = AppEnvironment(settings: SettingsStore(defaults: defaults))
+        environment.requestTestPattern(.grid, for: .stage)
+        #expect(environment.outputs.testPatterns.isEmpty)
+        environment.clearTestPatterns()
+        #expect(environment.outputs.testPatterns.isEmpty)
+        #expect(OutputCommands.menuTitle(.program) == "Đầu ra chính · LED")
+    }
 }

@@ -160,10 +160,16 @@ struct OutputPreviewCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
                     .overlay(
                         RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(
-                            frameTint, style: StrokeStyle(lineWidth: 1, dash: isHeld ? [5, 4] : []))
+                            testPattern != nil ? Palette.danger : frameTint,
+                            style: StrokeStyle(lineWidth: testPattern != nil ? 2 : 1, dash: isHeld ? [5, 4] : []))
                     )
                     .overlay(alignment: .topLeading) {
-                        if isHeld {
+                        if let testPattern {
+                            TestPatternTag(pattern: testPattern) {
+                                environment.requestTestPattern(nil, for: role)
+                            }
+                            .padding(8)
+                        } else if isHeld {
                             // Nút LIVE tắt (T1.25): hình vẫn chạy ở đây nhưng không ra màn LED.
                             Text(verbatim: "Chưa gắn màn LED · chỉ là xem trước")
                                 .font(.system(size: 11, weight: .semibold))
@@ -241,6 +247,11 @@ struct OutputPreviewCard: View {
         return Palette.lineStrong
     }
 
+    /// Ảnh thử đang thay hình của đầu ra này (N6 PR 2).
+    private var testPattern: TestPattern? {
+        environment.outputs.testPatterns[role]
+    }
+
     private var isReceiving: Bool {
         environment.outputs.attached[role] != nil
     }
@@ -265,6 +276,34 @@ struct OutputPreviewCard: View {
             return String(localized: "Waiting for main window to move")
         }
         return String(localized: "No screen assigned")
+    }
+}
+
+/// Nhãn đỏ "Ảnh thử · Lưới" kèm nút Tắt trên ô xem trước (mẫu `design/test-patterns.html` trạng thái "on").
+struct TestPatternTag: View {
+    let pattern: TestPattern
+    let turnOff: () -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(verbatim: "Ảnh thử · \(pattern.title)")
+                .font(.system(size: 12, weight: .semibold))
+            Button(action: turnOff) {
+                Text(verbatim: "Tắt")
+                    .font(.system(size: 11, weight: .medium))
+                    .padding(.horizontal, 6)
+                    .frame(height: 18)
+                    .background(RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.25)))
+            }
+            .buttonStyle(.plain)
+            .help(Text(verbatim: "Tắt ảnh thử, trở lại hình đang chiếu"))
+        }
+        .foregroundStyle(.white)
+        .padding(.leading, 9)
+        .padding(.trailing, 4)
+        .frame(height: 24)
+        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.dangerFill))
+        .accessibilityElement(children: .combine)
     }
 }
 
