@@ -43,6 +43,7 @@ Thiết bị Metal, bộ trộn lớp, dựng chữ Core Text, ảnh, video AVFo
 | `ModuleLogger.swift` | `Logger` (mở rộng): `Logger(.zoom, "Tên")` ghi subsystem `app.trinhchieu`, mục `<mã>.<tên>` (`docs/ban-do-ma.md` mục 3). |
 | `OutputFrameTap.swift` | `OutputFrameTap`: Nhận bản chụp khung của một đầu ra màn hình, cho Màn chắn giữ hình khi Hệ thống sập (TR.3 mục 1.3). |
 | `OutputWindow.swift` | `OutputWindow`, `OutputNSWindow`, `OutputContentView`: Cửa sổ đầu ra: không viền, phủ kín một màn hình, nằm trên mọi cửa sổ khác, ẩn con trỏ khi rê vào. |
+| `PersonMatte.swift` | `CameraPixelFrame`, `PixelBufferFrameSource`, `MatteMath`, `PersonMatteEngine`, `PersonMatteWorker`, `Duration` (mở rộng): Bộ tách người (TV.5 PR 2): mỗi camera xin tách một hàng đợi, Vision person segmentation trên khung mới nhất theo bậc của `CutoutGovernor`, mặt nạ trộn theo thời gian, vòng ba texture một kênh; luồng vẽ đọc qua `InputFrameHub.latestMatte`. |
 | `RenderEngine.swift` | `RenderEngine`, `OffscreenRenderer`: Lõi dựng hình: nhận cảnh cho từng vai, vẽ ra các đầu ra trên màn và các bản xem trước. |
 | `RenderEngineModule.swift` | `RenderEngineModule`: Tên mô-đun, dùng làm điểm giữ chỗ cho tới khi task thật thêm mã vào. |
 | `RenderLoop.swift` | `RenderLoop`: Vòng vẽ của một đầu ra (hoặc một bản xem trước) của `RenderEngine`. |
