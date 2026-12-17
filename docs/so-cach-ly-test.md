@@ -4,7 +4,7 @@ Test chập chờn (lúc xanh lúc đỏ) **không được** tắt hay bỏ qua
 
 | # | Test | Từ ngày | Triệu chứng | Nguyên nhân nghi ngờ | Người xử lý | Hạn |
 | --- | --- | --- | --- | --- | --- | --- |
-| `InputNodeFormatTests` ("Khớp số kênh và tần số với thiết bị vào…", `App/TrinhChieuTests/InputNodeFormatTests.swift`) | 2026-12-17 | Lúc 2 đến 3 giây, lúc 230 đến 720 giây trên MacBook; log có `HALC_ShellObject::HasProperty: call to the proxy failed` mỗi 30 giây | Test hỏi thiết bị âm thanh thật (`AVAudioEngine().inputNode`); coreaudiod hay thiết bị ảo không trả lời thì mỗi lần hỏi chờ 30 giây. Chưa cách ly | Thread camera và ghi hình (ghi nhận); đề xuất tách phần tính định dạng thành hàm thuần, phần chạm phần cứng thành test có thẻ riêng | Khi có thread rảnh |
+| | | | | | | |
 
 Quy tắc:
 
@@ -16,5 +16,6 @@ Quy tắc:
 
 | Test | Ngày | Triệu chứng | Nguyên nhân | Sửa |
 | --- | --- | --- | --- | --- |
+| `InputNodeFormatTests` ("Khớp số kênh và tần số với thiết bị vào…", `App/TrinhChieuTests/InputNodeFormatTests.swift`) | 17/12 | Lúc 2 đến 3 giây, lúc 230 đến 720 giây trên MacBook; log có `HALC_ShellObject::HasProperty: call to the proxy failed` mỗi 30 giây | Test hỏi thiết bị âm thanh thật (`AVAudioEngine().inputNode`); coreaudiod hay thiết bị ảo không trả lời thì mỗi lần hỏi chờ 30 giây | Tách quyết định thành hàm thuần `InputNodeFormat.needsMatch` (test không chạm phần cứng); test thiết bị thật chỉ chạy khi `TRINHCHIEU_AUDIO_HW=1`, giới hạn 1 phút |
 | `ZoomCaptionTests.randomized` ("20 hạt giống khung ngẫu nhiên xen lỗi mạng…", `ZoomCaptionTests.swift`) | 11/12 (PR 225), 15/12 (PR 251) | Số thứ tự lùi, ví dụ `[42,42,42,43,44,45,45,42,…]` | Lỗi mã thật: khi một lần gửi quá hạn, `DeadlineRequest` trả kết quả cho bộ gửi rồi mới huỷ việc gửi cũ; yêu cầu cũ chưa kịp đi có thể đi sau lần gửi lại và các dòng mới (Zoom thấy `seq` lùi). Máy CI bận làm lộ ra | Huỷ việc gửi và đồng hồ trước khi trả kết quả, gắn continuation sau cùng; `FakeZoom` kiểm huỷ trong khoá như URLSession |
 | `CaptionSessionPerformanceTests.replayOneHour` | 15/12 (PR 251) | 3,88 giây, vượt 3 giây (Linux) | Không phải thoái lui: cùng mã, CI đo 2,1 đến 4,6 giây trong ngày 15/12. Bước hiệu năng vốn chỉ cảnh báo | Đo tối đa 3 vòng, lấy vòng tốt nhất (như các test hiệu năng khác) |
