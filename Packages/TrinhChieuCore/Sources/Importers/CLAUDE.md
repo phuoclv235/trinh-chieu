@@ -32,6 +32,9 @@ Không.
 | `Bible/ZefaniaImporter.swift` | `ZefaniaImporter`, `ZefaniaHandler`: Bộ nhập Kinh Thánh dạng Zefania XML (`XMLBIBLE`). |
 | `ChordPro.swift` | `ChordProImporter`, `ChordProParser`: Bộ nhập tệp ChordPro (`.cho`, `.crd`, `.chopro`, `.chordpro`, `.pro`, TN.2): lời có hợp âm trong ngoặc vuông và chỉ thị `{title: …}`. |
 | `DocumentImporter.swift` | `DocumentImporter`, `ImportOutcome`, `ImportWarning`, `ImportError`, `ImportRegistry`, `ImportFileResult`, ...: Bộ nhập một định dạng tài liệu (lời bài hát, OpenLyrics) thành bộ trình chiếu. |
+| `Export/ExportFileNamer.swift` | `ExportFileNamer`, `SlideImagePlan`: Tên tệp xuất an toàn trên macOS, Windows, ổ FAT (TN.4). |
+| `Export/SheetRenderer.swift` | `SheetRenderer`: Kết xuất tờ lời và tờ chương trình ra văn bản, Markdown, HTML in được (TN.4). |
+| `Export/Sheets.swift` | `SheetOptions`, `LyricsSheet`, `PlanSheet`: Tuỳ chọn tờ lời và tờ chương trình (TN.4). |
 | `ImageBatch.swift` | `NaturalFileOrder`, `ImageBatch`: Một loạt ảnh kéo thả hoặc chọn để thành trang chiếu (TN.1 mục 2). |
 | `LyricsMerge.swift` | `LyricsMerge`, `LyricsSplit`: Hợp nhất lời bài hát dạng văn bản vào bộ trình chiếu đang soạn (ô soạn lời, đặc tả T1.9 mục 4). |
 | `LyricsText.swift` | `ParsedLyrics`, `LyricsText`, `LyricsParser`: Phân tích và dựng lại lời bài hát dạng văn bản. |
