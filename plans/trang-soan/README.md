@@ -1,6 +1,6 @@
 # Mảng TW. Trang soạn: nhập liệu thô trên web, AI dàn trang theo mẫu và rà chính tả, duyệt rồi nhập vào Hệ thống
 
-**Model:** kế hoạch này Fable 5.2; code Opus 5.5; mẫu giao diện và tài liệu Sonnet 5.5 · **Nguồn:** lời Phuoc 2026-12-17 08:55 giờ VN: "Tôi muốn có một trang web để user nhập liệu thô, đẩy ra thiết kế slide theo template, có AI thiết kế và rà chính tả, sau khi duyệt thì sẽ push và nhập vào phần mềm chiếu." · **Trạng thái:** kế hoạch chờ Phuoc chọn ở mục 9; chưa code.
+**Model:** kế hoạch này Fable 5.2; code Opus 5.5; mẫu giao diện và tài liệu Sonnet 5.5 · **Nguồn:** lời Phuoc 2026-12-17 08:55 giờ VN: "Tôi muốn có một trang web để user nhập liệu thô, đẩy ra thiết kế slide theo template, có AI thiết kế và rà chính tả, sau khi duyệt thì sẽ push và nhập vào phần mềm chiếu." · **Trạng thái:** Phuoc chọn dịch vụ web riêng 2026-12-17; chờ văn bản mẫu cho TW.0; chưa code.
 
 ## 1. Hiểu yêu cầu và bối cảnh rộng
 
@@ -42,9 +42,20 @@ Người soạn thường làm ở nhà, trước buổi nhóm, nên trang phả
 | **B. Dịch vụ web riêng** (trang tĩnh cộng hàm không máy chủ, ví dụ Cloudflare Pages, Workers, R2) | Độc lập, không phụ thuộc dự án khác; mở ở đâu cũng được; phí gần như bằng không ở quy mô một Hội Thánh | Phải tự làm đăng nhập, phân quyền, lưu trữ, sao lưu; thêm một dịch vụ và một tài khoản để trông coi; mã máy chủ nằm trong repo công khai nên phải giữ kỷ luật khoá chặt hơn |
 | **C. Làm thành một phần của Slate** (khuyến nghị) | Dùng sẵn tài khoản, phân quyền, lưu trữ NAS, tên miền, quy trình triển khai và sao lưu của Slate; ảnh, video người soạn chọn từ Slate đi thẳng vào gói bằng đường dẫn trực tiếp mà app đã đọc được; một nơi đăng nhập cho mọi người; mở đường cho đề xuất 7 "Chọn từ Slate" | Sửa hai dự án; phụ thuộc Slate đang chạy (Slate ngừng thì không soạn mới được, nhưng máy chiếu không ảnh hưởng vì gói đã kéo về); cần một thread làm trong repo Slate theo quy trình của Slate |
 
-**Khuyến nghị: C, kèm lối thoát.** Phần riêng của Trang soạn (bộ dàn trang, mẫu, lời nhắc AI, bộ đóng gói) viết thành một gói TypeScript độc lập, không dính mã Slate; Slate chỉ cấp bốn thứ ở trên. Nếu sau này muốn tách ra thành B thì chỉ thay lớp vỏ. Điều tôi chưa kiểm được từ thread này: mã Slate hiện tại (thread chỉ có quyền repo `trinh-chieu`), nên ước lượng phần Slate ở mục 7 là phỏng đoán.
+**Phuoc chọn B, dịch vụ web riêng (2026-12-17 09:19 giờ VN, bấm thẻ).** Khuyến nghị ban đầu của kế hoạch là C; lý do của C (dùng sẵn đăng nhập và lưu trữ) nay thành việc phải tự làm ở mục 3a. Phần lõi (bộ dàn trang, mẫu, lời nhắc AI, bộ đóng gói) vẫn viết thành gói TypeScript độc lập với lớp vỏ máy chủ.
 
-Dù chọn A, B hay C, **chặng 1 giống nhau**: trang xuất tệp `.tcbundle` để tải về và kéo thả vào app. Vì vậy việc bắt đầu không phải chờ quyết định này.
+### 3a. Dựng dịch vụ riêng thế nào
+
+| Việc | Khuyến nghị | Ưu | Khuyết | Phương án khác |
+| --- | --- | --- | --- | --- |
+| Nơi chạy | Cloudflare: Pages (trang), Workers (hàm gọi AI, hàng chờ), D1 (bản soạn, tài khoản), R2 (ảnh, gói) | Không có máy chủ để trông; quy mô một Hội Thánh nằm trong mức miễn phí; triển khai bằng GitHub Actions | Thêm một tài khoản nhà cung cấp; dữ liệu nằm ngoài NAS của bạn | Tự chạy trên NAS (dữ liệu ở nhà, nhưng phải lo đường vào từ Internet, chứng chỉ, sao lưu); Vercel cộng Supabase (tương đương, hai nhà cung cấp) |
+| Đăng nhập | Liên kết một lần gửi qua email, chỉ địa chỉ trong danh sách mời | Không mật khẩu để quên hay lộ; quản trị mời từng người | Cần dịch vụ gửi thư; người soạn phải mở hộp thư | Đăng nhập Google (nhanh hơn, nhưng buộc mọi người có tài khoản Google) |
+| Mã nguồn | Thư mục `Web/trang-soan/` trong repo này | Một CI, test đối chiếu web và app nằm cùng chỗ | Repo công khai: khoá chỉ ở kho bí mật của nhà cung cấp và GitHub Secrets, lời nhắc AI công khai | Repo riêng tư (kín hơn, nhưng test đối chiếu phải chép gói mẫu qua lại) |
+| Sao lưu | Xuất D1 và R2 hằng đêm về một nơi của bạn | Mất dịch vụ vẫn còn bản soạn | Thêm một việc định kỳ | Không sao lưu: không khuyến nghị |
+
+Giới hạn và giá của nhà cung cấp sẽ tra lại ở đặc tả TW.4, không dựa vào trí nhớ. **Việc cần bạn** trước TW.4: tạo tài khoản nhà cung cấp, một tên miền hoặc tên miền con cho Trang soạn, và cất khoá triển khai cùng khoá Anthropic vào GitHub Secrets (tôi sẽ gửi từng bước khi tới lúc). Chặng TW.0 đến TW.3 không cần các thứ này.
+
+**Chặng 1 không phụ thuộc máy chủ**: trang xuất tệp `.tcbundle` để tải về và kéo thả vào app.
 
 ## 4. Quyết định 2: "AI thiết kế" nghĩa là gì
 
@@ -96,12 +107,12 @@ Chống lệch giữa web và app: repo `trinh-chieu` giữ **bộ gói mẫu** 
 | **TW.1** | Lược đồ Mẫu Trang soạn và bộ dàn trang (TypeScript thuần): bản soạn thành `Presentation`; bộ đóng gói `.tcbundle`; bộ gói mẫu và test đối chiếu Swift | Gói `Web/trang-soan` trong repo này, CI Ubuntu | Opus 5.5 | TW.0 |
 | **TW.2** | Rà chính tả lớp 1, 2 (luật, Kinh Thánh, danh xưng) | cùng gói | Opus 5.5 | TW.1 |
 | **TW.3** | Lớp AI: dàn trang theo vị trí, tóm ý, rà chính tả lớp 3; bộ kiểm trả lời; test bằng trả lời ghi sẵn | cùng gói, phần máy chủ | Opus 5.5 | TW.0, TW.1 |
-| **TW.4** | Trang web: Nhập liệu, Dàn trang, xem trước, Tải gói. **Hết chặng 1: dùng được bằng tệp** | theo quyết định 1 | Opus 5.5 | TW.0m, TW.1 đến TW.3 |
-| **TW.5** | Đăng nhập, vai, dòng duyệt, lịch sử bản | Slate (nếu C) | Opus 5.5 | TW.4 |
-| **TW.6** | Hàng chờ cho máy chiếu, nối máy bằng mã; lõi Hộp nhận trong `TrinhChieuCore` (Linux), giao diện Hộp nhận (Mac) | Slate và repo này | Opus 5.5 | TW.5, mẫu Hộp nhận |
-| **TW.7** | Bản sửa và so bản; ảnh từ Slate; thêm Mẫu Trang soạn; lời bài hát và chương trình buổi nhóm đi qua Trang soạn | cả hai | Opus 5.5 | TW.6 |
+| **TW.4** | Trang web: Nhập liệu, Dàn trang, xem trước, Tải gói; triển khai lên dịch vụ. **Hết chặng 1: dùng được bằng tệp** | `Web/trang-soan`, cần tài khoản dịch vụ của Phuoc | Opus 5.5 | TW.0m, TW.1 đến TW.3 |
+| **TW.5** | Đăng nhập bằng liên kết email, vai, dòng duyệt, lịch sử bản, sao lưu | `Web/trang-soan` (máy chủ) | Opus 5.5 | TW.4 |
+| **TW.6** | Hàng chờ cho máy chiếu, nối máy bằng mã; lõi Hộp nhận trong `TrinhChieuCore` (Linux), giao diện Hộp nhận (Mac) | repo này | Opus 5.5 | TW.5, mẫu Hộp nhận |
+| **TW.7** | Bản sửa và so bản; ảnh chèn bằng đường dẫn trực tiếp của Slate; thêm Mẫu Trang soạn; lời bài hát và chương trình buổi nhóm đi qua Trang soạn | cả hai | Opus 5.5 | TW.6 |
 
-Ước lượng thô: chặng 1 (TW.0 đến TW.4) khoảng 8 đến 10 ngày làm việc của một chuỗi; chặng 2 (TW.5, TW.6) 6 đến 8 ngày, phần Slate chưa chắc vì chưa đọc mã. Mảng này gần như không cần máy Mac cho tới TW.6, nên chạy song song được với các chuỗi đang mở mà không tranh đợt thử tay.
+Ước lượng thô: chặng 1 (TW.0 đến TW.4) khoảng 8 đến 10 ngày làm việc của một chuỗi; chặng 2 (TW.5, TW.6) 8 đến 10 ngày vì tự làm đăng nhập, lưu trữ và sao lưu. Mảng này gần như không cần máy Mac cho tới TW.6, nên chạy song song được với các chuỗi đang mở mà không tranh đợt thử tay.
 
 Thư viện: phần Swift không thêm thư viện nào. Phần web là ngăn xếp mới (TypeScript); danh sách thư viện web sẽ nêu ở đặc tả TW.1 để Phuoc duyệt, theo cùng lệ "không thêm ngoài danh sách đã duyệt".
 
@@ -114,11 +125,11 @@ Thư viện: phần Swift không thêm thư viện nào. Phần web là ngăn x�
 | Nội dung Hội Thánh gửi ra dịch vụ AI | Ghi rõ trên trang; nút tắt AI cho từng bộ (khi đó chỉ chạy luật); không gửi tên người soạn, chỉ gửi văn bản |
 | Người lạ đẩy nội dung vào máy chiếu | Máy chỉ kéo; khoá riêng từng máy, thu hồi được; gói phải qua trạng thái Đã duyệt; nhập luôn cần người trực bấm |
 | Mẫu xấu thì mọi bộ đều xấu | Đầu tư TW.0m: một mẫu làm kỹ, Phuoc duyệt từng bố cục, trước khi viết dòng mã giao diện nào |
-| Phụ thuộc Slate | Gói lõi độc lập; nấc tệp luôn dùng được |
+| Dịch vụ ngoài ngừng hoặc đổi điều khoản | Gói lõi độc lập với lớp vỏ; sao lưu hằng đêm; nấc tệp luôn dùng được |
 
 ## 9. Câu cần Phuoc chọn
 
-1. **Trang soạn đặt ở đâu** (mục 3): A trong mạng nội bộ, B dịch vụ riêng, **C trong Slate (khuyến nghị)**.
+1. ~~Trang soạn đặt ở đâu~~: **Phuoc chọn B, dịch vụ web riêng (2026-12-17).** Còn ba điểm ở mục 3a dùng khuyến nghị nếu bạn không nói khác: Cloudflare, đăng nhập bằng liên kết email, mã nằm trong repo này.
 2. **Ai dùng** (giả định đang dùng nếu chưa trả lời): chỉ người của Hội Thánh mình, có đăng nhập, khoảng dưới 20 người; chưa mở cho Hội Thánh khác.
 3. **Nội dung đợt đầu** (giả định): bài giảng, thông báo, trang chung. Lời bài hát và chương trình buổi nhóm để TW.7 vì app đã có Trợ lý soạn cho hai loại này.
 4. **Mười văn bản mẫu** cho TW.0: Phuoc gửi vào thread, càng lộn xộn như ngoài đời càng tốt.
