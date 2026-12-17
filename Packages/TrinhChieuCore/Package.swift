@@ -159,7 +159,8 @@ let package = Package(
         // cảnh, nhịp nối lại. Chỉ Foundation; không dùng ControlWeb.
         .target(name: "NodeSync", dependencies: ["CoreModel", "LocalWeb"], swiftSettings: commonSettings),
         .testTarget(
-            name: "NodeSyncTests", dependencies: ["NodeSync", "CoreModel", "LocalWeb"], swiftSettings: commonSettings
+            name: "NodeSyncTests", dependencies: ["NodeSync", "CoreModel", "LocalWeb", "CorruptCorpus"],
+            swiftSettings: commonSettings
         ),
         // Trang phụ đề trên điện thoại (TP.7): hub phát SSE, bảng đường, trang. Không đụng mạng.
         .target(

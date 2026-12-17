@@ -149,3 +149,61 @@ extension NodeFixtures {
         )
     }
 }
+
+/// Thư mục tạm riêng cho một test; gọi `remove()` khi xong.
+struct TemporaryDirectory {
+    let url: URL
+
+    init(_ label: String = "node-media") {
+        url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tc-\(label)-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    }
+
+    /// Thư mục bộ đệm bên trong (để kiểm không có tệp nào ghi ra ngoài nó).
+    var cache: URL { url.appendingPathComponent("cache", isDirectory: true) }
+
+    func remove() {
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    /// Mọi tệp dưới thư mục tạm, đường dẫn tương đối, đã xếp.
+    func allFiles() -> [String] {
+        let base = url.standardizedFileURL.path
+        guard let walker = FileManager.default.enumerator(atPath: base) else {
+            return []
+        }
+        var result: [String] = []
+        while let next = walker.nextObject() as? String {
+            var isDirectory: ObjCBool = false
+            if FileManager.default.fileExists(atPath: base + "/" + next, isDirectory: &isDirectory),
+                !isDirectory.boolValue
+            {
+                result.append(next)
+            }
+        }
+        return result.sorted()
+    }
+}
+
+extension NodeFixtures {
+    static func item(
+        _ id: String, bytes: Int, etag: String? = nil, priority: MediaSyncPriority = .rest, ext: String = "mp4"
+    ) -> MediaManifestItem {
+        MediaManifestItem(
+            id: MediaID(id), fileExtension: ext, byteCount: bytes, etag: etag ?? "\(bytes)-1", priority: priority)
+    }
+
+    static func cached(
+        _ id: String, bytes: Int, etag: String? = nil, used: TimeInterval = 0, ext: String = "mp4"
+    ) -> MediaCacheEntry {
+        MediaCacheEntry(
+            id: MediaID(id), fileExtension: ext, byteCount: bytes, etag: etag ?? "\(bytes)-1",
+            lastUsed: t0 + used)
+    }
+
+    /// Nội dung tệp giả tất định.
+    static func payload(_ count: Int, seed: UInt8 = 7) -> Data {
+        Data((0..<count).map { UInt8(truncatingIfNeeded: $0 &* 31) &+ seed })
+    }
+}

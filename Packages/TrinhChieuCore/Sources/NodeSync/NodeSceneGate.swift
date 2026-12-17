@@ -189,7 +189,8 @@ public struct NodeSceneGate: Sendable {
         displays: [NodeDisplay],
         missingFonts: [String] = [],
         clock: ClockEstimator? = nil,
-        health: NodeHealthReport? = nil
+        health: NodeHealthReport? = nil,
+        media: NodeMediaReport? = nil
     ) -> NodeReport {
         NodeReport(
             nodeID: nodeID,
@@ -202,7 +203,8 @@ public struct NodeSceneGate: Sendable {
             incompatibleScenes: incompatibleCount,
             displays: displays,
             clock: clock?.report,
-            health: health
+            health: health,
+            media: media
         )
     }
 

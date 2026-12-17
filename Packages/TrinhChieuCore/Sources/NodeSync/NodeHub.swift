@@ -32,6 +32,10 @@ public actor NodeHub {
     private var published: [OutputTarget: (scene: RenderScene, sentAt: Date)] = [:]
     private var reports: [NodeID: NodeReport] = [:]
     private var lastHeard: [NodeID: Date] = [:]
+    /// Danh sách cần có hiện tại (TM.3), bản JSON dựng sẵn và bảng tra theo mã.
+    private var manifest: MediaManifest?
+    private var manifestLine: String?
+    private var manifestItems: [MediaID: MediaManifestItem] = [:]
 
     /// `clock` chỉ dùng cho nhịp giữ kết nối của `SSEFanout`; giờ trong tin lấy từ tham số `now` của từng lời gọi.
     public init(
@@ -208,6 +212,45 @@ public actor NodeHub {
         listeners = [:]
     }
 
+    // MARK: - Danh sách cần có
+
+    /// Danh sách cần có mới (TM.3; mọi máy con dùng chung một danh sách ở đợt đầu). `version` khác lần trước thì mọi
+    /// máy con nhận sự kiện `manifest` (thân `{"version":n}`) rồi tự lấy `GET /node/manifest`. Cùng `version` thì chỉ
+    /// thay danh sách, không phát.
+    public func setManifest(_ manifest: MediaManifest) async {
+        let changed = self.manifest?.version != manifest.version
+        guard let line = NodeCoding.encodeLine(manifest) else {
+            return
+        }
+        self.manifest = manifest
+        manifestLine = line
+        var items: [MediaID: MediaManifestItem] = [:]
+        items.reserveCapacity(manifest.items.count)
+        for item in manifest.items where items[item.id] == nil {
+            items[item.id] = item
+        }
+        manifestItems = items
+        guard changed else {
+            return
+        }
+        for fanout in fanouts.values {
+            await publishManifestNotice(to: fanout)
+        }
+    }
+
+    /// Danh sách cần có hiện tại.
+    public var currentManifest: MediaManifest? { manifest }
+
+    /// Thân `GET /node/manifest`; `nil` khi chưa có.
+    public func manifestJSON(for nodeID: NodeID) -> String? {
+        manifestLine
+    }
+
+    /// Mục của Danh sách cần có theo mã, cho `NodeMediaResponse.plan` (tầng ứng dụng phục vụ tệp).
+    public func manifestItem(_ id: MediaID) -> MediaManifestItem? {
+        manifestItems[id]
+    }
+
     // MARK: - Tình trạng
 
     /// Báo cáo của máy con (`POST /node/report`).
@@ -266,7 +309,8 @@ public actor NodeHub {
             behind: behind,
             epochMismatch: epochMismatch,
             incompatible: incompatible ?? false,
-            missingMediaCount: report?.missingMedia.count ?? 0,
+            missingMediaCount: report.map { $0.media?.missingCount ?? $0.missingMedia.count } ?? 0,
+            media: report?.media,
             missingFonts: report?.missingFonts ?? [],
             unsupportedInputs: report?.unsupportedInputs ?? [],
             clock: report?.clock,
@@ -305,6 +349,15 @@ public actor NodeHub {
         for target in OutputTarget.allCases where assignment.targets.contains(target) {
             await publishCurrentScene(target, to: fanout)
         }
+        // Đã có Danh sách cần có thì báo luôn phiên bản, máy con khỏi đoán.
+        await publishManifestNotice(to: fanout)
+    }
+
+    private func publishManifestNotice(to fanout: SSEFanout) async {
+        guard let manifest, let data = NodeCoding.encodeLine(NodeManifestNotice(version: manifest.version)) else {
+            return
+        }
+        await fanout.publish(event: NodeEventName.manifest, data: data)
     }
 
     private func publishCurrentScene(_ target: OutputTarget, to fanout: SSEFanout) async {
@@ -335,5 +388,14 @@ public struct NodeResyncNotice: Sendable, Hashable, Codable {
     public init(epoch: UUID, scene: String = "/node/scene") {
         self.epoch = epoch
         self.scene = scene
+    }
+}
+
+/// Thân sự kiện `manifest`: Danh sách cần có vừa đổi, lấy lại bằng `GET /node/manifest`.
+public struct NodeManifestNotice: Sendable, Hashable, Codable {
+    public var version: UInt64
+
+    public init(version: UInt64) {
+        self.version = version
     }
 }

@@ -268,7 +268,9 @@ struct NodeRouterTests {
         let media = await router.respond(
             to: request("GET", "/node/media/nen%20xanh.mp4", token: token2, headers: ["range": "bytes=100-"]),
             from: peer, now: F.t0)
-        #expect(media == .media(nodeID: F.nodeA, mediaID: MediaID("nen xanh.mp4"), range: "bytes=100-"))
+        let expected = NodeResponse.media(
+            nodeID: F.nodeA, request: NodeMediaRequest(id: MediaID("nen xanh.mp4"), range: "bytes=100-"))
+        #expect(media == expected)
         for bad in ["..", "%2E%2E", "a%2Fb", "%00x", "%ZZ"] {
             let response = await router.respond(
                 to: request("GET", "/node/media/" + bad, token: token2), from: peer, now: F.t0)

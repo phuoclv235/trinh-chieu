@@ -11,9 +11,9 @@ public enum NodeResponse: Sendable, Hashable {
     case full(status: Int, headers: [String: String], body: Data)
     /// Mở luồng `text/event-stream`: tầng mạng đọc `NodeHub.messages(subscription)` và gọi `unsubscribe` khi đóng.
     case eventStream(headers: [String: String], subscription: NodeHub.Subscription)
-    /// Phục vụ tệp media (TM.3 và tầng ứng dụng đọc byte ở nền): `range` là tiêu đề `Range` thô, nếu có. Tầng ứng dụng
-    /// tự kiểm tệp có trong Danh sách cần có của máy con đó; không có thì `404`.
-    case media(nodeID: NodeID, mediaID: MediaID, range: String?)
+    /// Phục vụ tệp media: bảng đường không đọc tệp. Tầng ứng dụng (TM.5) gọi `NodeMediaResponse.plan` với mục của
+    /// Danh sách cần có (`NodeHub.manifestItem`) rồi đọc byte ở nền; mã ngoài danh sách là `404`.
+    case media(nodeID: NodeID, request: NodeMediaRequest)
 
     public var status: Int {
         switch self {
@@ -149,7 +149,8 @@ public struct NodeClockReply: Sendable, Hashable, Codable {
 /// Thứ tự kiểm: máy gọi trong mạng nội bộ (`403`), đường (`404`) và phương thức (`405`), giới hạn tốc độ ghép
 /// (`429`), mã thiết bị (`401`), trần thân (`413`), thân (`400`). Không ném lỗi.
 public actor NodeRouter {
-    /// Trả Danh sách cần có (JSON) của một máy con; `nil` khi chưa có (TM.3 nối vào đây).
+    /// Trả Danh sách cần có (JSON) của một máy con; `nil` khi chưa có. Không truyền thì đọc thẳng từ
+    /// `NodeHub.setManifest`.
     public typealias ManifestProvider = @Sendable (NodeID) async -> String?
 
     public static let prefix = "/node/"
@@ -172,7 +173,7 @@ public actor NodeRouter {
 
     public let registry: NodeRegistry
     public let hub: NodeHub
-    private let manifest: ManifestProvider
+    private let manifest: ManifestProvider?
     private let clock: @Sendable () -> Date
     private var pairAttempts: [String: [Date]] = [:]
 
@@ -181,7 +182,7 @@ public actor NodeRouter {
         registry: NodeRegistry,
         hub: NodeHub,
         clock: @escaping @Sendable () -> Date = { Date() },
-        manifest: @escaping ManifestProvider = { _ in nil }
+        manifest: ManifestProvider? = nil
     ) {
         self.registry = registry
         self.hub = hub
@@ -276,8 +277,14 @@ public actor NodeRouter {
         case .report:
             return await report(request, nodeID: nodeID, now: now)
         case .manifest:
-            // Điểm móc cho TM.3: chưa có Danh sách cần có thì 404.
-            guard let json = await manifest(nodeID) else {
+            // Chưa có Danh sách cần có thì 404.
+            let json: String?
+            if let manifest {
+                json = await manifest(nodeID)
+            } else {
+                json = await hub.manifestJSON(for: nodeID)
+            }
+            guard let json else {
                 return Self.error(404, "no-manifest")
             }
             return Self.raw(200, json)
@@ -285,7 +292,10 @@ public actor NodeRouter {
             guard let mediaID = Self.mediaID(raw) else {
                 return Self.error(400, "media-id")
             }
-            return .media(nodeID: nodeID, mediaID: mediaID, range: request.headers["range"])
+            let media = NodeMediaRequest(
+                id: mediaID, range: request.headers["range"], ifRange: request.headers["if-range"],
+                ifNoneMatch: request.headers["if-none-match"])
+            return .media(nodeID: nodeID, request: media)
         case .pair, .pairPoll:
             return Self.error(404, "not-found")
         }

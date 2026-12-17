@@ -35,6 +35,49 @@ public struct NodeHealthReport: Sendable, Hashable, Codable {
     }
 }
 
+/// Tiến độ media máy con gửi trong báo cáo (trường `media` của `NodeReport`).
+public struct NodeMediaReport: Sendable, Hashable, Codable {
+    /// `version` của Danh sách cần có máy con đang theo.
+    public var manifestVersion: UInt64
+    public var bytesRemaining: Int
+    /// Số mục của danh sách chưa có bản đủ đúng phiên bản.
+    public var missingCount: Int
+    /// Số mục để lại vì bộ đệm đã chạm trần.
+    public var overBudgetCount: Int
+
+    /// Số âm thành 0.
+    public init(manifestVersion: UInt64, bytesRemaining: Int, missingCount: Int, overBudgetCount: Int) {
+        self.manifestVersion = manifestVersion
+        self.bytesRemaining = max(bytesRemaining, 0)
+        self.missingCount = max(missingCount, 0)
+        self.overBudgetCount = max(overBudgetCount, 0)
+    }
+
+    /// Từ kế hoạch đồng bộ.
+    public init(manifestVersion: UInt64, plan: MediaSyncPlan) {
+        self.init(
+            manifestVersion: manifestVersion, bytesRemaining: plan.bytesRemaining, missingCount: plan.missingCount,
+            overBudgetCount: plan.overBudgetCount)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case manifestVersion
+        case bytesRemaining
+        case missingCount
+        case overBudgetCount
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            manifestVersion: try container.decode(UInt64.self, forKey: .manifestVersion),
+            bytesRemaining: try container.decodeIfPresent(Int.self, forKey: .bytesRemaining) ?? 0,
+            missingCount: try container.decodeIfPresent(Int.self, forKey: .missingCount) ?? 0,
+            overBudgetCount: try container.decodeIfPresent(Int.self, forKey: .overBudgetCount) ?? 0
+        )
+    }
+}
+
 /// Tình trạng máy con gửi về máy chủ (`POST /node/report`, 2 giây một lần).
 ///
 /// Có trần: mỗi mảng tối đa `maxEntries` mục, phần dư bị cắt và `truncated` bật. Trần áp cả khi dựng lẫn khi giải mã
@@ -56,6 +99,8 @@ public struct NodeReport: Sendable, Equatable, Codable {
     public private(set) var displays: [NodeDisplay]
     public var clock: NodeClockReport?
     public var health: NodeHealthReport?
+    /// Tiến độ chép media (TM.3); `nil` thì không ghi ra JSON, tin cũ thiếu trường vẫn đọc được.
+    public var media: NodeMediaReport?
     /// Có mảng bị cắt bớt vì vượt `maxEntries`.
     public private(set) var truncated: Bool
 
@@ -71,6 +116,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         displays: [NodeDisplay] = [],
         clock: NodeClockReport? = nil,
         health: NodeHealthReport? = nil,
+        media: NodeMediaReport? = nil,
         truncated: Bool = false
     ) {
         self.nodeID = nodeID
@@ -80,6 +126,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         self.incompatibleScenes = max(incompatibleScenes, 0)
         self.clock = clock
         self.health = health
+        self.media = media
         var cut = truncated
         self.missingMedia = Self.capped(missingMedia, &cut)
         self.missingFonts = Self.capped(missingFonts, &cut)
@@ -108,6 +155,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         case displays
         case clock
         case health
+        case media
         case truncated
     }
 
@@ -133,6 +181,8 @@ public struct NodeReport: Sendable, Equatable, Codable {
             displays: try container.decodeIfPresent([NodeDisplay].self, forKey: .displays) ?? [],
             clock: try container.decodeIfPresent(NodeClockReport.self, forKey: .clock),
             health: try container.decodeIfPresent(NodeHealthReport.self, forKey: .health),
+            // Trường hỏng không làm hỏng cả báo cáo.
+            media: try? container.decodeIfPresent(NodeMediaReport.self, forKey: .media),
             truncated: try container.decodeIfPresent(Bool.self, forKey: .truncated) ?? false
         )
     }
@@ -154,6 +204,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         try container.encode(displays, forKey: .displays)
         try container.encodeIfPresent(clock, forKey: .clock)
         try container.encodeIfPresent(health, forKey: .health)
+        try container.encodeIfPresent(media, forKey: .media)
         try container.encode(truncated, forKey: .truncated)
     }
 }

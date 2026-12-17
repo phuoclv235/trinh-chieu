@@ -35,7 +35,11 @@ public struct NodeStatus: Sendable, Equatable {
     public var epochMismatch: Bool
     /// Khác phiên bản giao thức, hoặc có cảnh không giải mã được.
     public var incompatible: Bool
+    /// Số media còn thiếu: `media.missingCount` khi máy con có gửi tiến độ chép media, không thì số media cảnh
+    /// đang vẽ còn thiếu.
     public var missingMediaCount: Int
+    /// Tiến độ chép media gần nhất (TM.3): phiên bản danh sách, số byte còn phải tải, số mục vượt trần.
+    public var media: NodeMediaReport?
     public var missingFonts: [String]
     public var unsupportedInputs: [InputSourceID]
     public var clock: NodeClockReport?
@@ -51,6 +55,7 @@ public struct NodeStatus: Sendable, Equatable {
         epochMismatch: Bool = false,
         incompatible: Bool = false,
         missingMediaCount: Int = 0,
+        media: NodeMediaReport? = nil,
         missingFonts: [String] = [],
         unsupportedInputs: [InputSourceID] = [],
         clock: NodeClockReport? = nil,
@@ -64,6 +69,7 @@ public struct NodeStatus: Sendable, Equatable {
         self.epochMismatch = epochMismatch
         self.incompatible = incompatible
         self.missingMediaCount = missingMediaCount
+        self.media = media
         self.missingFonts = missingFonts
         self.unsupportedInputs = unsupportedInputs
         self.clock = clock
