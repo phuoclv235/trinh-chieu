@@ -244,11 +244,13 @@ struct LightingSessionTests {
         let newName = DMXCableCandidate.name(forPath: replug.path)
         #expect(await waitFor(2, tick: session) { session.link == .sending(newName) })
         await pause(0.1)
-        let bytes = replug.drain()
-        let packet = Array(bytes.suffix(EnttecProPacket.sendDMX(slots: []).count + 512 - 24))
-        #expect(bytes.count > 0)
-        #expect(packet.first == 0x7E)
-        #expect(Array(firstBytes.prefix(packet.count)) != packet)
+        // Bộ đệm cổng giả có thể cắt giữa gói: đọc gói trọn vẹn cuối cùng.
+        let before = enttecFrames(firstBytes).last
+        let after = enttecFrames(replug.drain()).last
+        #expect(before != nil)
+        #expect(after != nil)
+        #expect(after?.contains { $0 != 0 } == true)
+        #expect(after != before, "dây mới phải ra cảnh bấm lúc rớt")
         await session.stop(.hold)
         #expect(session.openTransportCount == 0)
         replug.unplug()
@@ -449,6 +451,27 @@ struct LightingSessionTests {
                 box.all(MachineRouteSink.routeID).map(\.sent.count) == counts, "chuỗi \(chain): còn gửi sau khi tắt")
         }
     }
+}
+
+/// Các khung DMX trọn vẹn (nhãn 6) trong dòng byte của dây ENTTEC; bỏ gói cụt, rác.
+func enttecFrames(_ bytes: [UInt8]) -> [[UInt8]] {
+    var frames: [[UInt8]] = []
+    var index = 0
+    while index + 5 <= bytes.count {
+        guard bytes[index] == 0x7E, bytes[index + 1] == 0x06 else {
+            index += 1
+            continue
+        }
+        let length = Int(bytes[index + 2]) | Int(bytes[index + 3]) << 8
+        let end = index + 4 + length
+        guard length >= 1, end < bytes.count, bytes[end] == 0xE7 else {
+            index += 1
+            continue
+        }
+        frames.append(Array(bytes[(index + 5)..<end]))
+        index = end + 1
+    }
+    return frames
 }
 
 /// Nơi nhận ảnh chụp giả.
