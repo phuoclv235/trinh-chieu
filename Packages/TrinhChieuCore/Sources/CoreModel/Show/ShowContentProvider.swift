@@ -30,11 +30,17 @@ import Foundation
     /// Thông tin media (T1.19: Khi phát hết, có tiếng, thời lượng). `nil` là không tìm thấy hoặc nguồn không giữ thông
     /// tin: Hệ thống dùng mặc định gợi ý như media chưa đặt gì.
     func mediaInfo(_ id: MediaID) -> MediaAssetInfo?
+    /// Nhịp trang đã ghi của một bộ trình chiếu (TA.6), mới ghi trước. Rỗng: không có nhịp.
+    func pageTimings(for presentationID: UUID) -> [PageTimingTrack]
 }
 
 extension ShowContentProvider {
     public func macro(_ id: UUID) -> Macro? {
         nil
+    }
+
+    public func pageTimings(for presentationID: UUID) -> [PageTimingTrack] {
+        []
     }
 
     public func mediaInfo(_ id: MediaID) -> MediaAssetInfo? {
@@ -87,6 +93,8 @@ extension ShowContentProvider {
     public var macros: [UUID: Macro] = [:]
     /// Thông tin media (T1.19). Thiếu là mặc định gợi ý.
     public var mediaInfos: [MediaID: MediaAssetInfo] = [:]
+    /// Nhịp trang (TA.6).
+    public var pageTimingTracks: [PageTimingTrack] = []
 
     public init(
         presentations: [Presentation] = [], plans: [ServicePlan] = [], themes: [Theme] = [],
@@ -126,6 +134,10 @@ extension ShowContentProvider {
 
     public func mediaInfo(_ id: MediaID) -> MediaAssetInfo? {
         mediaInfos[id]
+    }
+
+    public func pageTimings(for presentationID: UUID) -> [PageTimingTrack] {
+        pageTimingTracks.filter { $0.presentationID == presentationID }.sorted { $0.recordedAt > $1.recordedAt }
     }
 
     public func plan(_ id: UUID) -> ServicePlan? {

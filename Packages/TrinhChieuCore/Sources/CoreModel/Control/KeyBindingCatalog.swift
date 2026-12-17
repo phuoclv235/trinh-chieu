@@ -101,6 +101,7 @@ public enum KeyBindingCatalog {
                     KeyBindingRow(.toggleRehearsal, "Tập dượt", note: "Phím menu ⌘R giữ nguyên"),
                     KeyBindingRow(.toggleAutoAdvancePause, "Tạm dừng Tự chạy", note: "Phím menu ⌘. giữ nguyên"),
                     KeyBindingRow(.toggleRecording, "Bắt đầu, dừng ghi hình", note: "Dừng ghi luôn hỏi lại"),
+                    KeyBindingRow(.resumePageTiming, "Theo lại nhịp trang"),
                 ]),
             KeyBindingGroup(
                 "Bảng Sân khấu (khi đang mở)",

@@ -45,6 +45,7 @@ extension AppEnvironment {
             done = true
         case .toggleRehearsal: done = send(.setRehearsal(!(show?.state.isRehearsal ?? false))) == .applied
         case .runQuickItem(let id): done = runQuickItem(id)
+        case .resumePageTiming: done = send(.resumePageTiming) == .applied
         default:
             // Hành động chỉ của phím (Bảng Sân khấu, tua, Zoom…): đi đường phím như cũ. `.action` ở đây sẽ gọi vòng
             // lại chính hàm này nên chặn.

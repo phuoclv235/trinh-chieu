@@ -268,6 +268,15 @@ public struct PageTimingPlayer: Sendable, Hashable, Codable {
         status = .pausedByUser
     }
 
+    /// Đang tự chuyển (hoặc đã qua mốc cuối mà vẫn theo khi tua lùi).
+    public var isFollowing: Bool { status == .following || status == .finished }
+
+    /// Tạm dừng như người trực bấm tay (khôi phục sau crash, TA.6 PR 2). Nhịp đã cũ thì giữ nguyên.
+    public mutating func pauseByUser() {
+        guard status != .stale else { return }
+        status = .pausedByUser
+    }
+
     /// Theo lại: lần ``update(position:isPlaying:)`` kế trả mốc phủ vị trí hiện tại.
     public mutating func resume() {
         guard status == .pausedByUser else { return }
@@ -288,5 +297,35 @@ public struct PageTimingPlayer: Sendable, Hashable, Codable {
             }
         }
         return low == 0 ? nil : low - 1
+    }
+}
+
+extension PageTimingPlayer {
+    /// Thứ tự hát của một chuỗi trang kèm lần xuất hiện của từng trang (điệp khúc lặp: 0, 1, 2…). Bộ ghi (giao diện) và
+    /// bộ điều khiển cùng dùng hàm này, nên `occurrence` khớp nhau. Trang tắt vẫn được đếm để chỉ số không lệch.
+    public static func steps(in sequence: SlideSequence) -> [Step] {
+        var seen: [UUID: Int] = [:]
+        return sequence.slides.map { entry in
+            let occurrence = seen[entry.slide.id, default: 0]
+            seen[entry.slide.id] = occurrence + 1
+            return Step(slideID: entry.slide.id, occurrence: occurrence)
+        }
+    }
+}
+
+/// Nhịp trang đang theo trong buổi nhóm (TA.6 PR 2): gắn một nhịp với đúng một lần phát của lớp Âm thanh và bộ trình
+/// chiếu đang lên màn. Lần phát đổi, bộ khác lên màn hay Xoá tất cả thì bộ điều khiển bỏ.
+public struct PageTimingRun: Sendable, Hashable, Codable {
+    public var trackID: UUID
+    public var presentationID: UUID
+    /// `AudioLayerState.playbackID` của lần phát đang theo.
+    public var playbackID: UUID
+    public var player: PageTimingPlayer
+
+    public init(trackID: UUID, presentationID: UUID, playbackID: UUID, player: PageTimingPlayer) {
+        self.trackID = trackID
+        self.presentationID = presentationID
+        self.playbackID = playbackID
+        self.player = player
     }
 }
