@@ -149,7 +149,10 @@ struct PreflightMachineTests {
             usleep(UInt32(1_000_000 * factor))
             return 1
         }
+        // `nil` chứng minh hạn (đồng hồ Dispatch) thắng trước khi việc treo trả 1. Thời gian đo được còn gồm cả lúc
+        // chờ bể luồng hợp tác gọi lại test này, mà các test khác chạy song song có thể giữ vài giây trên máy CI
+        // (CI-14: đo 3,13 giây dù hạn bắn ở 0,1 giây). Nên chỉ chặn trường hợp treo hẳn.
         #expect(hung == nil)
-        #expect(clock.now - start < .seconds(3 * factor))
+        #expect(clock.now - start < .seconds(30 * factor))
     }
 }

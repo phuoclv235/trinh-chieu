@@ -213,6 +213,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Lần gặp:** 1 (2026-12-16; PR 259, `CLAUDE.md` của bản đồ mã trong mọi thư mục con của `App/TrinhChieu`).
 - **Nguyên nhân:** XcodeGen coi mọi tệp lạ trong `sources` là tài nguyên và chép vào `Contents/Resources` theo tên tệp; nhiều tệp cùng tên ở các thư mục con thì trùng đích.
 - **Cách sửa:** thêm mẫu loại trừ vào `excludes` của target trong `App/project.yml` (ví dụ `"**/CLAUDE.md"`).
+- **17/12 PR 337 (chỉ tài liệu):** `PreflightMachineTests.swift:153` đo 3,13 giây với hệ số 1 ở bước test (hệ số 3 chỉ đặt ở bước Kiểm nhanh). Gốc: phép đo gồm cả lúc chờ bể luồng hợp tác gọi lại test, không phải hạn bắn trễ; `hung == nil` mới là bằng chứng hạn thắng. Sửa: giữ `#expect(hung == nil)`, nới chặn thời gian thành 30 giây (chỉ bắt treo hẳn).
 - **Phòng:** thêm tệp tài liệu hay tệp cùng tên vào thư mục mã của ứng dụng thì sửa `excludes` trong cùng PR.
 
 ### CI-25. Bản đồ mã lệch với mã
