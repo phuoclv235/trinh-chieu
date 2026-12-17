@@ -247,6 +247,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** đo theo thời gian thật đã trôi và `runner.tickCount`: mỗi nhịp đúng một khung mỗi đường (lệch tối đa 1), số nhịp không quá số nhịp lý thuyết (không gửi bù dồn) và không dưới một nửa. Sửa ở PR 305.
 - **Phòng:** test đo nhịp thật so với số đếm của chính đối tượng, không với số danh nghĩa theo đồng hồ treo tường.
 
+### CI-29. Module mới không thấy `Logger(.<mã>, "Tên")`
+
+- **Dấu hiệu:** `missing argument labels 'subsystem:category:' in call|type 'String' has no member '[a-z]+'`
+- **Lần gặp:** 1 (2026-12-17, PR 321, module mới `TrinhChieuMedia/Recording`; chỉ thấy khi build trên Mac vì Linux không dựng gói Media).
+- **Nguyên nhân:** hàm `Logger(_ module: LogModule, _ name:)` là phần mở rộng `internal` trong từng module (`ModuleLogger.swift`), không nằm ở CoreModel. Module mới chỉ phụ thuộc CoreModel thì không thấy hàm này.
+- **Cách sửa:** chép `ModuleLogger.swift` vào thư mục nguồn của module mới (tên tệp này được `scripts/ban-do.py` cho phép gọi `Logger(subsystem:)`).
+- **Phòng:** tạo module mới có ghi nhật ký thì thêm `ModuleLogger.swift` ngay từ đầu; chạy `swift format lint` cả thư mục `Tests/` của module mới.
+
 ## 5. Mẫu thêm mục mới
 
 ```

@@ -18,7 +18,8 @@ struct MovieRecorderTests {
         var buffer: CVPixelBuffer?
         let attributes: [String: Any] = [kCVPixelBufferIOSurfacePropertiesKey as String: [:]]
         CVPixelBufferCreate(
-            kCFAllocatorDefault, size.width, size.height, kCVPixelFormatType_32BGRA, attributes as CFDictionary, &buffer)
+            kCFAllocatorDefault, size.width, size.height, kCVPixelFormatType_32BGRA, attributes as CFDictionary, &buffer
+        )
         return try #require(buffer)
     }
 

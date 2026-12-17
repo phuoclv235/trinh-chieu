@@ -25,6 +25,7 @@ Không.
 
 | Tệp | Nội dung |
 | --- | --- |
+| `ModuleLogger.swift` | `Logger` (mở rộng) |
 | `MovieRecorder.swift` | `MovieRecorderError`, `MovieRecorder`: Ghi một tệp `.mov` phân mảnh (TG.1 PR 2): một đầu vào hình từ đầu ra bề mặt `recording`, một đầu vào tiếng AAC stereo từ ``appendAudio(_:frames:hostTime:)``. |
 
 <!-- /ban-do:tep -->
