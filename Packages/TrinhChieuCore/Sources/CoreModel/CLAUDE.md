@@ -43,6 +43,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Document/DocumentCoding.swift` | `DocumentCoding`, `DocumentError`: Bộ mã hoá JSON dùng chung cho mọi tệp tài liệu của thư viện. |
 | `Document/Element.swift` | `ThemeSlotKind`, `ShapeKind`, `TextElement`, `ImageElement`, `VideoElement`, `ShapeElement`, ...: Một phần tử trên trang chiếu. |
 | `Document/EndAction.swift` | `EndAction`: Khi phát hết (T1.19): việc một video làm với lớp của nó khi chạy tới cuối. |
+| `Document/GeneratedBackground.swift` | `GeneratedBackground`, `GeneratedBackgroundError`, `GeneratedPalette`: Nền chuyển động (N7, ĐC9): nền do Hệ thống tự vẽ bằng shader, không cần tệp video. |
 | `Document/LibraryInfo.swift` | `LibraryInfo`: Thông tin thư viện (`library.json`). |
 | `Document/MediaAssetInfo.swift` | `MediaKind`, `MediaOriginKind`, `MediaOrigin`, `MediaAssetInfo`: Thông tin media (`media/<id>.json`). |
 | `Document/MediaPlaylist.swift` | `PlaylistLayer`, `PlaylistEndBehavior`, `MediaPlaylist`: Danh sách phát của khung Media (T1.21): tên, thứ tự và các media bất kỳ loại. |

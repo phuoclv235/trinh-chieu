@@ -78,8 +78,18 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
     }
 
     /// Khi phát hết đang có hiệu lực: đặt tay, không thì mặc định gợi ý.
+    /// Nền chuyển động (N7) luôn Lặp: không có điểm hết.
     public var effectiveEndAction: EndAction {
-        endAction?.normalized(for: id) ?? EndAction.suggested(kind: kind, duration: duration, hasAudio: hasAudio)
+        if isGeneratedBackground {
+            return .loop
+        }
+        return endAction?.normalized(for: id)
+            ?? EndAction.suggested(kind: kind, duration: duration, hasAudio: hasAudio)
+    }
+
+    /// Media là Nền chuyển động (`media/<mã>.tcbg`, N7): không tiếng, không thời lượng, không dải tua.
+    public var isGeneratedBackground: Bool {
+        GeneratedBackground.isGeneratedBackground(fileExtension: fileExtension)
     }
 
     private enum CodingKeys: String, CodingKey {

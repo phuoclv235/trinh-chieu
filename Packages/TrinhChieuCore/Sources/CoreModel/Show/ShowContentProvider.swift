@@ -30,6 +30,9 @@ import Foundation
     /// Thông tin media (T1.19: Khi phát hết, có tiếng, thời lượng). `nil` là không tìm thấy hoặc nguồn không giữ thông
     /// tin: Hệ thống dùng mặc định gợi ý như media chưa đặt gì.
     func mediaInfo(_ id: MediaID) -> MediaAssetInfo?
+    /// Thông số Nền chuyển động (N7) của media `id`, từ bộ nhớ đệm (không đọc đĩa). `nil`: không phải Nền chuyển
+    /// động, hoặc tệp `.tcbg` hỏng, hoặc chưa đọc xong. Bản mặc định trả `nil`.
+    func generatedBackground(_ id: MediaID) -> GeneratedBackground?
 }
 
 extension ShowContentProvider {
@@ -64,6 +67,10 @@ extension ShowContentProvider {
     public func inputRef(for id: InputSourceID) -> InputRef? {
         nil
     }
+
+    public func generatedBackground(_ id: MediaID) -> GeneratedBackground? {
+        nil
+    }
 }
 
 /// Nguồn nội dung giữ trong bộ nhớ, dùng cho test và bản xem thử.
@@ -87,6 +94,8 @@ extension ShowContentProvider {
     public var macros: [UUID: Macro] = [:]
     /// Thông tin media (T1.19). Thiếu là mặc định gợi ý.
     public var mediaInfos: [MediaID: MediaAssetInfo] = [:]
+    /// Nền chuyển động (N7) theo mã media.
+    public var generatedBackgrounds: [MediaID: GeneratedBackground] = [:]
 
     public init(
         presentations: [Presentation] = [], plans: [ServicePlan] = [], themes: [Theme] = [],
@@ -126,6 +135,10 @@ extension ShowContentProvider {
 
     public func mediaInfo(_ id: MediaID) -> MediaAssetInfo? {
         mediaInfos[id]
+    }
+
+    public func generatedBackground(_ id: MediaID) -> GeneratedBackground? {
+        generatedBackgrounds[id]
     }
 
     public func plan(_ id: UUID) -> ServicePlan? {

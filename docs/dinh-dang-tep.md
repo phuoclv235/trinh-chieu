@@ -665,3 +665,34 @@ Tệp cảnh hỏng chỉ mất đúng cảnh đó: tệp giữ dưới tên `<t
 
 **`Journal/lighting.json`** (sổ, không phải tài liệu người dùng): `schemaVersion` 1, `savedAt` (ISO 8601), `rigID`, `base` và `overlays[]` (mỗi mục `sceneID`, `name`, `values[]` là mảng sắp xếp `{fixtureID, head, attribute, level | color}`, giá trị đã tính), `grandMaster`, `blackout`. Sổ ghi giá trị đã tính, không chỉ mã cảnh, nên khôi phục không phụ thuộc tệp cảnh. Không ghi cảnh nền cũ đang mờ ra, Xem thử trên đèn, Cảnh đèn chồng đang nhả. Ghi gộp trong 0,5 giây, ghi lại mỗi 15 phút khi đang có nguồn. Mở lại dưới 12 giờ: tự gửi lại trạng thái cuối, không mờ từ 0; cũ hơn hoặc ghi "ở tương lai" quá 5 phút: chỉ mời chạy lại. Tệp hỏng thì đọc `lighting.prev.json`.
 
+
+## 22. Nền chuyển động (`media/<mã>.tcbg`, N7)
+
+Một Nền chuyển động là một media loại `video` có tệp mô tả `media/<mã>.tcbg` thay cho tệp video. `media/<mã>.json` ghi như mọi media chép (`kind: "video"`, `fileExtension: "tcbg"`, `hasAudio: false`, `role: "background"`). Thay đổi chỉ cộng thêm: không tăng `schemaVersion` của tệp nào, không cần bước chuyển đổi, không cần `.bak`. Bản Hệ thống cũ gặp tệp này chỉ báo "không giải mã được" ở đúng lớp đó.
+
+```json
+{
+  "dim" : 0.2,
+  "depth" : 0.5,
+  "grain" : 0.3,
+  "palette" : [ "#0B1A2EFF", "#123B5CFF", "#1F6F8BFF" ],
+  "schemaVersion" : 1,
+  "seed" : 2,
+  "speed" : 0.5,
+  "stillOnBroadcast" : true,
+  "style" : "drift"
+}
+```
+
+| Khoá | Kiểu | Giá trị |
+| --- | --- | --- |
+| `style` | chuỗi | `drift` (Chuyển màu chậm), `glow` (Vầng sáng), `silk` (Vân lụa), `dust` (Bụi sáng). Kiểu lạ đọc thành `drift` |
+| `palette` | mảng màu | 2 đến 4 màu, màu đầu là màu nền chính; rỗng dùng bộ màu mặc định, thừa thì cắt, kênh alpha bỏ qua |
+| `speed` | số | 0...2, mặc định 0,5; 0 là đứng yên |
+| `depth` | số | 0...1, mặc định 0,5 |
+| `dim` | số | 0...0,8, mặc định 0,2 |
+| `grain` | số | 0...1, mặc định 0,3 |
+| `seed` | số nguyên không âm | mặc định 0 |
+| `stillOnBroadcast` | bool | mặc định `true`: đứng yên (giây 12) trên Cửa sổ phát và hình gửi Zoom |
+
+Giải mã khoan dung: khoá thiếu hoặc sai kiểu lấy mặc định, số ngoài biên bị kẹp. Tệp 0 byte, không phải đối tượng JSON, hoặc lớn hơn 64 KB là hỏng: thư viện vẫn mở, nền đó không có thông số và lớp của nó trống khi chiếu. Sáu nền dựng sẵn có mã cố định `7cb900000001` đến `7cb900000006` (`GeneratedBackground.builtIns`); thêm lại bộ dựng sẵn không ghi đè tệp đã có.
