@@ -129,6 +129,13 @@ struct MainWindowView: View {
         )
     }
 
+    private var cameraSetupBinding: Binding<CameraSetupRequest?> {
+        Binding(
+            get: { environment.captureSources.cameraSetup },
+            set: { if $0 == nil { environment.captureSources.closeCameraSetup() } }
+        )
+    }
+
     var body: some View {
         let mode = WorkspaceMode(rawValue: modeRaw) ?? .live
         VStack(spacing: 0) {
@@ -169,11 +176,7 @@ struct MainWindowView: View {
         .sheet(item: captureSetupBinding) { source in
             CaptureSourceSheet(initial: source)
         }
-        .sheet(
-            item: Binding(
-                get: { environment.captureSources.cameraSetup },
-                set: { if $0 == nil { environment.captureSources.closeCameraSetup() } })
-        ) { request in
+        .sheet(item: cameraSetupBinding) { request in
             CameraSetupSheet(request: request)
         }
         .sheet(
