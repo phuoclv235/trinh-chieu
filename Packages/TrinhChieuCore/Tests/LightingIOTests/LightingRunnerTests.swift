@@ -194,7 +194,9 @@ struct LightingRunnerTests {
         let sent = box.latest(RunnerRig.routeA)?.sent ?? []
         let full = sent.first { $0.slots[0] == 255 }
         #expect(full != nil)
-        if let full { #expect(abs(full.time - start - 1) < 0.1, "đủ sáng sau \(full.time - start) giây") }
+        // Không bao giờ sáng đủ sớm hơn 1 giây; trễ cho phép tới 0,25 giây vì máy CI dùng chung có thể lỡ
+        // nhịp gửi (CI-30), vòng gửi bỏ nhịp lỡ đúng thiết kế.
+        if let full { #expect((0.95...1.25).contains(full.time - start), "đủ sáng sau \(full.time - start) giây") }
         // Giữa chừng ~nửa sáng.
         let middle = sent.min { abs($0.time - start - 0.5) < abs($1.time - start - 0.5) }
         if let middle { #expect((100...155).contains(Int(middle.slots[0]))) }

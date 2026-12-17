@@ -258,6 +258,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ## 5. Mẫu thêm mục mới
 
 ```
+### CI-30. Quãng mờ đèn 1 giây đủ sáng trễ hơn 0,1 giây
+
+- **Dấu hiệu:** `LightingRunnerTests\.swift:1[0-9][0-9].*abs\(full\.time - start - 1\)`
+- **Lần gặp:** 1 (2026-12-17, PR 324 không đụng đèn, job `macos`: trễ 0,131 giây).
+- **Nguyên nhân:** test "Quãng mờ 1 giây hoàn tất đúng giờ" đòi khung đủ sáng nằm trong ±0,1 giây quanh mốc 1 giây; máy macOS dùng chung của CI lỡ nhịp gửi, vòng gửi bỏ nhịp lỡ đúng thiết kế nên khung đủ sáng đến muộn hơn.
+- **Cách sửa:** giữ chặt phía sớm (không đủ sáng trước 0,95 giây), nới phía trễ tới 0,25 giây. Sửa ở PR 324.
+- **Phòng:** test thời gian thật chỉ chặt về phía sai thiết kế (xong sớm); phía trễ chừa chỗ cho máy CI bận, như CI-28.
+
 ### CI-NN. Tên ngắn của lỗi
 
 - **Dấu hiệu:** `biểu thức grep -E khớp dòng log đặc trưng`
