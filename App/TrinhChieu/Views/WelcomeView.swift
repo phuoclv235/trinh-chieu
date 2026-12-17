@@ -119,7 +119,7 @@ struct WelcomeView: View {
     private func importLyrics() {
         let urls = FilePicker.files(
             message: String(localized: "Choose lyrics files to import"), prompt: String(localized: "Import"),
-            types: [.plainText, .xml, .text])
+            types: [.plainText, .xml, .text] + AppEnvironment.songFileTypes)
         guard !urls.isEmpty else { return }
         isWorking = true
         Task {

@@ -476,10 +476,17 @@ extension AppEnvironment {
 
     // MARK: - Nhập
 
-    /// Loại tệp nhận khi nhập (`⌘I`, kéo thả): văn bản lời, OpenLyrics, PDF, ảnh, PowerPoint (TN.1).
+    /// Loại tệp nhận khi nhập (`⌘I`, kéo thả): văn bản lời, OpenLyrics, PDF, ảnh, PowerPoint (TN.1), ChordPro (TN.2),
+    /// ProPresenter 6 (TN.3).
     static let importableTypes: [UTType] =
         [.plainText, .text, .xml, .pdf, .image]
-        + ["pptx", "ppsx", "potx"].compactMap { UTType(filenameExtension: $0) }
+        + ["pptx", "ppsx", "potx"].compactMap { UTType(filenameExtension: $0) } + songFileTypes
+
+    /// Đuôi bài hát của phần mềm khác mà `ImportRegistry` đọc được: ChordPro (TN.2), ProPresenter 6 (TN.3). Tệp
+    /// SongSelect là `.txt` nên đã nằm trong `.plainText`.
+    static let songFileTypes: [UTType] =
+        (ChordProImporter.fileExtensions + ProPresenter6Importer.fileExtensions)
+        .compactMap { UTType(filenameExtension: $0) }
 
     /// Nhập nhiều tệp: loạt ảnh thành một bộ mỗi ảnh một trang, PPTX lấy lời thành bài hát (TN.1), PDF qua
     /// `PDFImporter`, còn lại qua `ImportRegistry`. Bộ đầu tiên nhập được mở trong trình soạn; kết quả từng tệp hiện

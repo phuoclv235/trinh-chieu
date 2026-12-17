@@ -461,7 +461,7 @@ Theo `plans/den/README.md` mục 0 và `plans/den/TL.3-loi-canh-den-theo-nhom.md
 - **Công tắc mảng Đèn (Phuoc 2026-12-16 "Ẩn toggle module đèn"):** dòng đầu Cài đặt › Đèn "Dùng điều khiển đèn", **mặc định tắt**. Tắt: ẩn mọi phần còn lại của tab, màn Trực tiếp không có ô Đèn, không mở dây USB-DMX, không gửi gì (bàn đèn cũ chạy như thường). Ảnh `lighting-*-tat-mang-den-*`.
 - Màu chấm đèn và dải màu là màu ánh sáng thật ra đèn (như nền mẫu trình bày), không phải màu giao diện. Không thêm biến màu, cỡ chữ, bo góc mới vào `tokens.css`, `ui.css`.
 
-## Giai đoạn 7: mẫu M1 đến M6 (chờ Phuoc duyệt, 2026-12-17)
+## Giai đoạn 7: mẫu M1 đến M6 (Phuoc duyệt 2026-12-17)
 
 Theo `plans/giai-doan-7/README.md` mục 5. Mỗi tệp có thanh duyệt mẫu ở góc dưới để chuyển trạng thái; ảnh trong `screenshots/` mang cùng tên. Không thêm màu, cỡ chữ hay bo góc mới; cam đất vẫn chỉ cho "đang lên màn" và nút chính.
 
