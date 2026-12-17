@@ -133,6 +133,17 @@ public struct NodeClient: Sendable {
     /// Số yêu cầu đang chờ (cho test).
     public var inFlightCount: Int { inFlight.count }
 
+    /// Lời báo rời máy chủ (`POST /node/leave`, TM.7) cho "Rời máy chủ này…": `nil` khi chưa có mã thiết bị hay chưa
+    /// biết máy chủ. Tầng ứng dụng gửi một lần, có thời hạn ngắn, rồi xoá mã; máy chủ bản cũ trả `404` cũng không sao.
+    public func leaveRequest() -> NodeRequest? {
+        guard let token, let endpoint else {
+            return nil
+        }
+        return NodeRequest(
+            id: NodeRequestID(UInt64.max), endpoint: endpoint, method: "POST", path: "/node/leave",
+            headers: ["Authorization": "Bearer " + token], body: "")
+    }
+
     // MARK: - Sự kiện
 
     public mutating func handle(_ event: NodeClientEvent, now: NodeClientTime) -> [NodeClientEffect] {
@@ -494,6 +505,24 @@ public struct NodeClient: Sendable {
             out.append(.masterSaysBye)
             closeStream()
             scheduleReconnect(after: nil, now: now)
+        case NodeEventName.config:
+            guard let value = NodeCoding.decode(NodeOptions.self, from: message.data) else {
+                ignoredEvents += 1
+                return
+            }
+            out.append(.options(value))
+        case NodeEventName.testPattern:
+            guard let value = NodeCoding.decode(NodeTestPattern.self, from: message.data) else {
+                ignoredEvents += 1
+                return
+            }
+            out.append(.testPattern(value))
+        case NodeEventName.videoClock:
+            guard let value = NodeCoding.decode(NodeVideoClock.self, from: message.data) else {
+                ignoredEvents += 1
+                return
+            }
+            out.append(.videoClock(value))
         default:
             // Máy chủ mới hơn có sự kiện máy con này chưa biết.
             ignoredEvents += 1

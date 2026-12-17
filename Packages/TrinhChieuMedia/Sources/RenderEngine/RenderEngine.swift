@@ -323,6 +323,25 @@ public final class RenderEngine {
         videoPool.setAudioSilenced(silenced)
     }
 
+    // MARK: - Khớp video trên máy con (TM.7)
+
+    /// Vị trí, tốc độ của các video đang chạy (không gồm video đang dừng, đã hết, hỏng). Chỉ đọc; gọi ngoài vòng vẽ.
+    public func videoPlaybackStates() -> [VideoPlaybackState] {
+        videoPool.playbackStates()
+    }
+
+    /// Chỉnh tốc độ một video đang chạy (máy con khớp vị trí với máy chủ). Chế độ đầy đủ không gọi.
+    @discardableResult
+    public func setVideoRate(_ rate: Double, for playbackID: UUID) -> Bool {
+        videoPool.setSyncRate(rate, for: playbackID)
+    }
+
+    /// Tua một video đang chạy tới `position` giây (máy con lệch quá xa). Chế độ đầy đủ không gọi.
+    @discardableResult
+    public func seekVideo(_ playbackID: UUID, to position: Double) -> Bool {
+        videoPool.syncSeek(playbackID, to: position)
+    }
+
     /// Vẽ số thứ tự lớn lên giữa từng màn trong `duration` giây (cho Cài đặt chọn màn).
     public func identifyScreens(_ screens: [NSScreen], duration: TimeInterval) {
         for window in identifyWindows {

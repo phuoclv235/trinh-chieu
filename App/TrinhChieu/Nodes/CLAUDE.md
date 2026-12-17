@@ -14,7 +14,7 @@ Danh sách máy con đã ghép và mã thiết bị nằm trong Keychain (mục 
 
 Đổi tên máy con (TM.6): bút chì cạnh tên ở Cài đặt › Máy con, `NodeBridge.rename`, lưu Keychain ngay. Dòng "Chế độ của máy này" (TM.6) mở lại ứng dụng ở Chế độ máy con; phía máy con nằm ở `App/TrinhChieu/NodeMode/`. Yêu cầu ghép kèm địa chỉ và số màn của máy con (trường `displays` tuỳ chọn).
 
-Chưa làm ở đây (TM.7): Ảnh thử trên màn máy con, "Khi máy chủ thoát", "Tiếng trên máy con".
+TM.7: "Khi máy chủ thoát" và "Tiếng trên máy con" (`AppSettings.nodeHost.blackOnExit`, `nodeAudio`, gửi bằng `NodeHub.setOptions`), nút "Ảnh thử" từng màn (`NodeTestPatternSchedule`, tự tắt 30 giây), mỗi giây gửi mốc vị trí video thật đọc từ `RenderEngine.videoPlaybackStates` (`NodeVideoClock.anchors`, `NodeHub.publishVideoClock`); dòng Media báo "Tệp hỏng" khi máy con có tệp giải mã hỏng.
 
 ## Kiểu chính
 

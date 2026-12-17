@@ -103,6 +103,22 @@ struct AppSettingsTests {
         #expect(again.nodeHost.enabled)
     }
 
+    @Test("TM.7: Tiếng trên máy con mặc định tắt, Khi máy chủ thoát mặc định Giữ hình; cài đặt cũ đọc được")
+    func nodeHostOptions() throws {
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"nodeHost":{"enabled":true}}"#.utf8))
+        #expect(old.nodeHost.enabled)
+        #expect(!old.nodeHost.nodeAudio)
+        #expect(!old.nodeHost.blackOnExit)
+        var saved = AppSettings()
+        saved.nodeHost = NodeHostSettings(enabled: true, nodeAudio: true, blackOnExit: true)
+        let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again.nodeHost.nodeAudio)
+        #expect(again.nodeHost.blackOnExit)
+        let broken = #"{"nodeHost":{"nodeAudio":"có","blackOnExit":1}}"#
+        let lenient = try JSONDecoder().decode(AppSettings.self, from: Data(broken.utf8))
+        #expect(!lenient.nodeHost.nodeAudio)
+    }
+
     @Test("Phần khuất (TB.4): mặc định đầu ra chính 0,5 m trên màn 3 m, cửa sổ phát không khuất; số lạ không khuất")
     func blindZoneDefaults() throws {
         #expect(BlindZoneSettings.defaults(for: .program).viewingArea == .hallLED)

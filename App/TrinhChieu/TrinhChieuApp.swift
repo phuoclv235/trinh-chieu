@@ -43,16 +43,13 @@ struct TrinhChieuApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             UpdateCommands(updater: updater)
-            InterpretationCommands(environment: environment, controller: interpretation)
-            SettingsTransferCommands(environment: environment, interpretation: interpretation)
-            OutputLookCommands()
-            ComposeAssistantCommands(environment: environment)
-            StageCommands(environment: environment)
-            PreflightCommands(environment: environment)
-            DiagnosticsCommands(environment: environment)
-            #if DEBUG
-                DebugCaptionCommands(environment: environment)
-            #endif
+            // TM.7: menu và phím tắt của chế độ đầy đủ trỏ vào `AppEnvironment` chưa khởi động; ở Chế độ máy con và màn
+            // chọn chế độ thì ẩn hết để không bấm nhầm vào phần chưa chạy.
+            if launch.mode == .full {
+                FullModeCommands(environment: environment, interpretation: interpretation)
+            } else {
+                EmptyCommands()
+            }
         }
 
         Window(Text(verbatim: "Soạn thảo"), id: SongEditorWindow.windowID) {
@@ -180,5 +177,24 @@ struct TrinhChieuApp: App {
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
+    }
+}
+
+/// Menu chỉ có nghĩa ở chế độ đầy đủ (TM.7 tách ra để ẩn ở Chế độ máy con).
+private struct FullModeCommands: Commands {
+    let environment: AppEnvironment
+    let interpretation: InterpretationController
+
+    var body: some Commands {
+        InterpretationCommands(environment: environment, controller: interpretation)
+        SettingsTransferCommands(environment: environment, interpretation: interpretation)
+        OutputLookCommands()
+        ComposeAssistantCommands(environment: environment)
+        StageCommands(environment: environment)
+        PreflightCommands(environment: environment)
+        DiagnosticsCommands(environment: environment)
+        #if DEBUG
+            DebugCaptionCommands(environment: environment)
+        #endif
     }
 }

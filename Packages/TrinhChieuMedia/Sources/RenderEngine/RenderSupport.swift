@@ -109,3 +109,25 @@ func aspectFitRect(contentSize: CGSize, in frame: CGRect) -> CGRect {
         height: size.height
     )
 }
+
+/// Vị trí một video đang chạy (TM.7): máy con đọc để khớp với máy chủ, máy chủ đọc để gửi `videoClock`.
+public struct VideoPlaybackState: Sendable, Equatable {
+    public let playbackID: UUID
+    /// Giây từ đầu clip (trong vòng hiện tại khi lặp).
+    public let position: Double
+    public let duration: Double?
+    /// Tốc độ player đang chạy (0 khi đứng chờ dữ liệu).
+    public let rate: Double
+    /// Đang có lần tua chưa xong.
+    public let seeking: Bool
+    public let loop: Bool
+
+    public init(playbackID: UUID, position: Double, duration: Double?, rate: Double, seeking: Bool, loop: Bool) {
+        self.playbackID = playbackID
+        self.position = position
+        self.duration = duration
+        self.rate = rate
+        self.seeking = seeking
+        self.loop = loop
+    }
+}

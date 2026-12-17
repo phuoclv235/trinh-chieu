@@ -266,11 +266,20 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     var copyWholeLibrary = false
     /// Mã máy chủ (máy con nhận ra đúng máy chủ đã ghép); tạo lần đầu bật, giữ mãi.
     var masterID: UUID?
+    /// "Tiếng trên máy con" (TM.7): mặc định tắt để tiếng không vọng giữa các phòng.
+    var nodeAudio = false
+    /// "Khi máy chủ thoát" (TM.7): `true` là Về đen; mặc định Giữ hình.
+    var blackOnExit = false
 
-    init(enabled: Bool = false, copyWholeLibrary: Bool = false, masterID: UUID? = nil) {
+    init(
+        enabled: Bool = false, copyWholeLibrary: Bool = false, masterID: UUID? = nil, nodeAudio: Bool = false,
+        blackOnExit: Bool = false
+    ) {
         self.enabled = enabled
         self.copyWholeLibrary = copyWholeLibrary
         self.masterID = masterID
+        self.nodeAudio = nodeAudio
+        self.blackOnExit = blackOnExit
     }
 
     init(from decoder: any Decoder) throws {
@@ -278,6 +287,8 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
         enabled = ((try? container.decodeIfPresent(Bool.self, forKey: .enabled)) ?? nil) ?? false
         copyWholeLibrary = ((try? container.decodeIfPresent(Bool.self, forKey: .copyWholeLibrary)) ?? nil) ?? false
         masterID = (try? container.decodeIfPresent(UUID.self, forKey: .masterID)) ?? nil
+        nodeAudio = ((try? container.decodeIfPresent(Bool.self, forKey: .nodeAudio)) ?? nil) ?? false
+        blackOnExit = ((try? container.decodeIfPresent(Bool.self, forKey: .blackOnExit)) ?? nil) ?? false
     }
 }
 

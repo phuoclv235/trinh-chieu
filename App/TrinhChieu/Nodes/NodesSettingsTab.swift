@@ -76,6 +76,37 @@ struct NodesSettingsTab: View {
                 }
                 .disabled(!enabled)
                 .opacity(enabled ? 1 : 0.5)
+                // TM.7: gửi cho máy con qua sự kiện `config`.
+                SettingsRow(
+                    title: "Khi máy chủ thoát",
+                    detail: "Máy chủ sập hay rớt mạng thì máy con luôn giữ hình cuối"
+                ) {
+                    SegmentedChoice<Bool>(
+                        options: [.init(value: false, title: "Giữ hình"), .init(value: true, title: "Về đen")],
+                        selection: Binding(
+                            get: { environment.settings.value.nodeHost.blackOnExit },
+                            set: { bridge.setBlackOnExit($0, environment: environment) }),
+                        accessibilityTitle: Text(verbatim: "Khi máy chủ thoát")
+                    )
+                    .frame(height: 24)
+                }
+                .disabled(!enabled)
+                .opacity(enabled ? 1 : 0.5)
+                SettingsRow(
+                    title: "Tiếng trên máy con",
+                    detail: "Tắt mặc định để tiếng không vọng giữa các phòng"
+                ) {
+                    SegmentedChoice<Bool>(
+                        options: [.init(value: false, title: "Tắt"), .init(value: true, title: "Bật")],
+                        selection: Binding(
+                            get: { environment.settings.value.nodeHost.nodeAudio },
+                            set: { bridge.setNodeAudio($0, environment: environment) }),
+                        accessibilityTitle: Text(verbatim: "Tiếng trên máy con")
+                    )
+                    .frame(height: 24)
+                }
+                .disabled(!enabled)
+                .opacity(enabled ? 1 : 0.5)
                 // TM.6: đổi máy này thành máy con (mở lại ứng dụng).
                 SettingsRow(
                     title: "Chế độ của máy này",
@@ -229,6 +260,8 @@ struct NodesSettingsTab: View {
                             if folded.contains(row.id) { folded.remove(row.id) } else { folded.insert(row.id) }
                         },
                         setRole: { display, target in bridge.setRole(target, node: row.id, display: display) },
+                        testPatternOn: { display in bridge.isTestPatternOn(node: row.id, display: display) },
+                        toggleTestPattern: { display in bridge.toggleTestPattern(node: row.id, display: display) },
                         rename: {
                             newName = row.name
                             renaming = row
@@ -297,6 +330,8 @@ private struct NodeBlock: View {
     let interactive: Bool
     let toggle: () -> Void
     let setRole: (String, OutputTarget?) -> Void
+    let testPatternOn: (String) -> Bool
+    let toggleTestPattern: (String) -> Void
     let rename: () -> Void
     let remove: () -> Void
 
@@ -438,6 +473,17 @@ private struct NodeBlock: View {
             )
             .frame(height: 24)
             .disabled(!interactive)
+            // TM.7: ảnh thử trên đúng màn đó của máy con; tự tắt sau 30 giây.
+            let patternOn = testPatternOn(display.id)
+            Button {
+                toggleTestPattern(display.id)
+            } label: {
+                Text(verbatim: "Ảnh thử")
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            .disabled(!interactive || display.gone || row.lamp == .lost || display.target == nil)
+            .help(Text(verbatim: "Hiện ảnh thử trên màn này, bấm lần nữa để tắt"))
+            .accessibilityValue(Text(verbatim: patternOn ? "Đang hiện" : "Đang tắt"))
         }
         .padding(.vertical, 6)
         .opacity(display.gone || display.held ? 0.6 : 1)

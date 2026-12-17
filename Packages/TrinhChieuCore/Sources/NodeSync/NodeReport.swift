@@ -44,20 +44,26 @@ public struct NodeMediaReport: Sendable, Hashable, Codable {
     public var missingCount: Int
     /// Số mục để lại vì bộ đệm đã chạm trần.
     public var overBudgetCount: Int
+    /// Số tệp giải mã hỏng hai lần cùng phiên bản, máy con thôi tải tới khi máy chủ có tệp khác (TM.7, tuỳ chọn:
+    /// `nil` hay 0 thì không ghi ra JSON; máy chủ bản cũ bỏ qua).
+    public var brokenCount: Int?
 
     /// Số âm thành 0.
-    public init(manifestVersion: UInt64, bytesRemaining: Int, missingCount: Int, overBudgetCount: Int) {
+    public init(
+        manifestVersion: UInt64, bytesRemaining: Int, missingCount: Int, overBudgetCount: Int, brokenCount: Int? = nil
+    ) {
         self.manifestVersion = manifestVersion
         self.bytesRemaining = max(bytesRemaining, 0)
         self.missingCount = max(missingCount, 0)
         self.overBudgetCount = max(overBudgetCount, 0)
+        self.brokenCount = brokenCount.flatMap { $0 > 0 ? $0 : nil }
     }
 
     /// Từ kế hoạch đồng bộ.
     public init(manifestVersion: UInt64, plan: MediaSyncPlan) {
         self.init(
             manifestVersion: manifestVersion, bytesRemaining: plan.bytesRemaining, missingCount: plan.missingCount,
-            overBudgetCount: plan.overBudgetCount)
+            overBudgetCount: plan.overBudgetCount, brokenCount: plan.blockedCount)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -65,6 +71,7 @@ public struct NodeMediaReport: Sendable, Hashable, Codable {
         case bytesRemaining
         case missingCount
         case overBudgetCount
+        case brokenCount
     }
 
     public init(from decoder: any Decoder) throws {
@@ -73,8 +80,18 @@ public struct NodeMediaReport: Sendable, Hashable, Codable {
             manifestVersion: try container.decode(UInt64.self, forKey: .manifestVersion),
             bytesRemaining: try container.decodeIfPresent(Int.self, forKey: .bytesRemaining) ?? 0,
             missingCount: try container.decodeIfPresent(Int.self, forKey: .missingCount) ?? 0,
-            overBudgetCount: try container.decodeIfPresent(Int.self, forKey: .overBudgetCount) ?? 0
+            overBudgetCount: try container.decodeIfPresent(Int.self, forKey: .overBudgetCount) ?? 0,
+            brokenCount: (try? container.decodeIfPresent(Int.self, forKey: .brokenCount)) ?? nil
         )
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(manifestVersion, forKey: .manifestVersion)
+        try container.encode(bytesRemaining, forKey: .bytesRemaining)
+        try container.encode(missingCount, forKey: .missingCount)
+        try container.encode(overBudgetCount, forKey: .overBudgetCount)
+        try container.encodeIfPresent(brokenCount, forKey: .brokenCount)
     }
 }
 

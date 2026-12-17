@@ -1,0 +1,2 @@
+minor
+Máy con: video trên máy con tự khớp vị trí với máy chủ (lệch nhỏ thì chạy nhanh chậm một chút cho kịp, lệch lớn thì tua, không tua liên tục). Cài đặt › Máy con có thêm "Khi máy chủ thoát" (Giữ hình hoặc Về đen), "Tiếng trên máy con" (mặc định tắt) và nút "Ảnh thử" trên từng màn của máy con (tự tắt sau 30 giây). Máy con rời máy chủ thì máy chủ gỡ ngay; tệp video hỏng trên máy con không làm hỏng các lớp khác và hiện "Tệp hỏng" ở máy chủ; menu của chế độ đầy đủ không còn hiện ở Chế độ máy con.
