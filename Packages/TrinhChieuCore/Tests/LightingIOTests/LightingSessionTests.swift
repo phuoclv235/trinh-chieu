@@ -291,7 +291,7 @@ struct LightingSessionTests {
         let plan = LightingBootstrap.plan(rig: rig, profiles: BuiltInProfiles.byID, sceneCount: 0)
         #expect(plan?.rig.groups.map(\.members.count) == [6, 12])
         #expect(plan?.scenes.count == 5)
-        #expect(plan?.message == "Đã gom 2 nhóm: Đèn màu (6 đèn), Đèn hai màu (12 đèn).")
+        #expect(plan?.message == "Đã gom 2 nhóm: RGB (6 đèn), Hai màu (12 đèn).")
         #expect(LightingBootstrap.plan(rig: rig, profiles: BuiltInProfiles.byID, sceneCount: 3)?.scenes == [])
         #expect(LightingBootstrap.plan(rig: LightRig(name: ""), profiles: BuiltInProfiles.byID, sceneCount: 0) == nil)
         if let grouped = plan?.rig {
@@ -321,6 +321,60 @@ struct LightingSessionTests {
         #expect(empty.bootstrapMessage == nil)
         #expect(empty.controller.state.scenes.isEmpty)
         await empty.stop(.hold)
+    }
+
+    @Test("Sửa giàn (TL.5 PR 3): thêm đèn vào giàn rỗng thì gom nhóm; Hoàn tác trả giàn cũ, bỏ cảnh khởi đầu")
+    func editAndUndoRig() async {
+        let session = makeSession(store: MemoryLightingStore(rig: nil))
+        session.editRig(SessionRig.make())
+        #expect(session.undoRig == nil)
+        await session.start(recovery: .automatic)
+        #expect(session.undoRig == nil)
+        session.editRig(SessionRig.make())
+        #expect(session.controller.rig.groups.count == 2)
+        #expect(session.controller.state.scenes.count == 5)
+        #expect(session.bootstrapMessage != nil)
+        #expect(session.undoRig?.fixtures.isEmpty == true)
+        session.undoRigEdit()
+        #expect(session.controller.rig.fixtures.isEmpty)
+        #expect(session.controller.state.scenes.isEmpty)
+        #expect(session.undoRig == nil)
+        #expect(session.bootstrapMessage == nil)
+
+        session.editRig(SessionRig.make())
+        var renamed = session.controller.rig
+        renamed.fixtures[0].name = "Bục giảng"
+        session.editRig(renamed)
+        #expect(session.controller.state.scenes.count == 5)
+        #expect(session.bootstrapMessage == nil)
+        session.undoRigEdit()
+        #expect(session.controller.rig.fixtures[0].name == "RGB 1")
+        #expect(session.controller.state.scenes.count == 5)
+        session.editRig(session.controller.rig)
+        #expect(session.undoRig == nil)
+
+        var mixed = session.controller.rig
+        mixed.groups = [FixtureGroup(name: "Bục", members: [HeadRef(fixtureID: mixed.fixtures[0].id)])]
+        session.editRig(mixed)
+        session.autoGroup()
+        #expect(session.controller.rig.groups.map(\.name) == ["RGB", "Hai màu"])
+        #expect(session.bootstrapMessage == "Đã gom 2 nhóm: RGB (6 đèn), Hai màu (12 đèn).")
+        session.undoRigEdit()
+        #expect(session.controller.rig.groups.map(\.name) == ["Bục"])
+        #expect(session.controller.state.scenes.count == 5)
+        await session.stop(.hold)
+    }
+
+    @Test("Gom nhóm lúc bật có Hoàn tác: trả giàn chưa gom, bỏ năm cảnh khởi đầu")
+    func undoStartBootstrap() async {
+        let session = makeSession(store: MemoryLightingStore(rig: SessionRig.make()))
+        await session.start(recovery: .automatic)
+        #expect(session.undoRig?.groups.isEmpty == true)
+        session.undoRigEdit()
+        #expect(session.controller.rig.groups.isEmpty)
+        #expect(session.controller.rig.fixtures.count == 18)
+        #expect(session.controller.state.scenes.isEmpty)
+        await session.stop(.hold)
     }
 
     @Test("Thoát: chạy cảnh nghỉ chờ đúng quãng mờ, tối đa 10 giây; cảnh không còn thì như giữ")

@@ -37,7 +37,9 @@ Mảng Điều khiển đèn (kế hoạch `plans/den/README.md`, bản gọn �
 | `Codec/JSONValue.swift` | `JSONValue`: Một giá trị JSON bất kỳ, để giữ nguyên trường lạ ở cấp tệp khi đọc rồi ghi lại (bản cũ không xoá dữ liệu của bản mới). |
 | `Codec/LenientDecoding.swift` | `LightingDecodeNote`, `LenientContainer`: đọc khoan dung (bỏ phần tử hỏng, kẹp số, trường sai kiểu lấy mặc định) kèm ghi chú; giữ trường lạ ở cấp tệp. |
 | `Codec/LightingCodec.swift` | `LightingFileKind`, `LightingCodecError`, `LightingDecoded`, `LightingMigration`, `LightingCodec`: Đọc ghi tệp đèn (TL.1 mục 4), kiểm `schemaVersion`, khung chuyển đổi. |
+| `Editing/ChannelTest.swift` | `ChannelTest`: Thử kênh (TL.5 PR 3): đèn có địa chỉ theo số, mức 0 đến 255 từng thành phần, dựng Cảnh đèn tạm một dòng sửa riêng cho `preview`. |
 | `Editing/RigEditing.swift` | `RigEditError`, `SlotOwner`, `RigEditing`: Phép sửa Giàn đèn (TL.1 mục 3). |
+| `Editing/RigTableEditing.swift` | `AddressMove`, `RigEditing` (mở rộng): Lời gợi ý dời một đèn đang chồng địa chỉ sang chỗ trống (Cài đặt › Đèn, nút "Dời … sang …"). |
 | `Engine/LightingEngine.swift` | `LightingEngine`, `LightingMeter`, `HeadMeter`: máy đèn, dựng khung DMX mỗi nhịp từ ảnh chụp; bảng tra dựng ở `update`, đường nóng chỉ tính trên mảng cấp sẵn. Đèn ra sai màu, sai độ sáng, mờ giật: mở tệp này. |
 | `Engine/LightingSnapshot.swift` | `AttributeKey`, `LightColor`, `LightValue`, `ActiveSource`, `LightingSnapshot`, `UniverseFrame`: đầu vào của máy đèn (nguồn đang chạy, mức có mặt khi trễ, mờ vào, nhả). |
 | `Model/FixtureProfile.swift` | `ChannelRange`, `ChannelDefinition`, `FixtureMode`, `ProfileSource`, `FixtureProfile`: Loại đèn: hãng, tên, các chế độ kênh (`lighting/profiles/<uuid>.json`). |

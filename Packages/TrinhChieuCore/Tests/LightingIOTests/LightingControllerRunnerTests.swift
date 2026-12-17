@@ -54,6 +54,10 @@ struct LightingControllerRunnerTests {
             #expect(elapsed < 1 + LightingFadeTolerance.late, "đủ sáng muộn: \(elapsed) giây")
         }
         let middle = sent.min { abs($0.time - start - 0.5) < abs($1.time - start - 0.5) }
-        if let middle { #expect((100...155).contains(Int(middle.slots[0])), "giữa chừng \(middle.slots[0])") }
+        if let middle {
+            #expect(
+                LightingFadeTolerance.midLevelMatches(level: middle.slots[0], at: middle.time, fadeStart: start),
+                "giữa chừng \(middle.slots[0]) lúc \(middle.time - start) giây")
+        }
     }
 }

@@ -8,7 +8,7 @@ public enum LightingBootstrap {
         public var rig: LightRig
         /// Cảnh khởi đầu (rỗng nếu thư viện đã có cảnh).
         public var scenes: [LightScene]
-        /// "Đã gom 2 nhóm: Đèn màu (6 đèn), Đèn hai màu (12 đèn)."
+        /// "Đã gom 2 nhóm: RGB (6 đèn), Hai màu (12 đèn)."
         public var message: String
     }
 
@@ -21,7 +21,12 @@ public enum LightingBootstrap {
         var next = rig
         next.groups = groups
         let scenes = sceneCount == 0 ? SceneTemplates.starter(rig: next, profiles: profiles) : []
+        return Plan(rig: next, scenes: scenes, message: message(groups: groups))
+    }
+
+    /// "Đã gom 2 nhóm: RGB (6 đèn), Hai màu (12 đèn)." (lời báo kèm Hoàn tác).
+    public static func message(groups: [FixtureGroup]) -> String {
         let list = groups.map { "\($0.name) (\($0.members.count) đèn)" }.joined(separator: ", ")
-        return Plan(rig: next, scenes: scenes, message: "Đã gom \(groups.count) nhóm: \(list).")
+        return "Đã gom \(groups.count) nhóm: \(list)."
     }
 }
