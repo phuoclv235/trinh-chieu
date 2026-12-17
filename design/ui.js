@@ -97,6 +97,7 @@
     rec: '<circle cx="8" cy="8" r="5.75"/><circle cx="8" cy="8" r="2.5" fill="currentColor" stroke="none"/>',
     drive: '<rect x="1.75" y="4.25" width="12.5" height="7.5" rx="1.5"/><path d="M4.25 9h.01M6.75 9h.01"/>',
     flip: '<path d="M8 1.75v12.5"/><path d="M5.75 4.5 2 8l3.75 3.5zM10.25 4.5 14 8l-3.75 3.5"/>',
+    nodes: '<rect x="1.75" y="2.25" width="8" height="5.5" rx="1"/><rect x="6.25" y="7.75" width="8" height="5.5" rx="1"/><path d="M3.75 9.75v2h1.5"/>',
     window: '<path d="M7 2.75H3.25a1.5 1.5 0 0 0-1.5 1.5v8.5a1.5 1.5 0 0 0 1.5 1.5h8.5a1.5 1.5 0 0 0 1.5-1.5V9"/><path d="M9.75 1.75h4.5v4.5M14.25 1.75 7.5 8.5"/>',
   };
   const sprite = '<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">' +

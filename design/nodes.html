@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Máy con · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [
+  ["settings", "Cài đặt: hai máy đang nối"], ["settings-pair", "Có máy muốn ghép"], ["settings-pair-wrong", "Mã chưa đúng"],
+  ["settings-issues", "Máy mất liên lạc, khác bản"], ["settings-empty", "Chưa có máy con"],
+  ["toolbar", "Thanh công cụ: cụm máy con"],
+  ["node-welcome", "Máy con: màn chào"], ["node-window", "Máy con: cửa sổ, đang nối"], ["node-window-pair", "Cửa sổ: chờ ghép"],
+  ["node-window-lost", "Cửa sổ: mất liên lạc"], ["node-window-version", "Cửa sổ: khác phiên bản"], ["node-window-leave", "Cửa sổ: hỏi trước khi rời"],
+  ["node-pairing", "Đầu ra: mã ghép"], ["node-pairing-search", "Đầu ra: đang tìm máy chủ"], ["node-paired-waiting", "Đầu ra: chờ gán vai"],
+];</script>
+<script src="ui.js"></script>
+<style>
+/* TM.0m (plans/giai-doan-2b/README.md mục 4.4, 4.5, 5, 6): Cài đặt › Máy con, cụm máy con trên thanh công cụ,
+   cửa sổ của ứng dụng ở Chế độ máy con, màn ghép hiện trên đầu ra của máy con.
+   Màu: xanh lá = đang nối, vàng chanh = chậm hoặc cần để ý, đỏ chữ (--danger) = mất liên lạc, mã sai.
+   Cam đất chỉ ở chỗ "đang lên màn" (vai đang chiếu trên cửa sổ máy con) và nút chính duy nhất.
+   Không thêm biến màu, cỡ chữ, bo góc mới vào tokens.css. */
+html, body { height: 100%; }
+body { background: var(--bg-desk); }
+body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items: center; padding: 24px; }
+.lamp.is-lost { background: var(--danger); }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.is-danger-text { color: var(--danger); }
+.is-late-text { color: var(--late); }
+
+/* ---------- Cửa sổ Cài đặt ---------- */
+.settings { position: relative; width: min(900px, 100%); height: min(860px, calc(100vh - 48px)); }
+.settings__tabs button { width: 78px; }
+.addr { font-family: var(--font-num); font-size: var(--fs-125); color: var(--text); }
+.result { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; }
+.sec-head { display: flex; align-items: baseline; gap: var(--sp-3); margin-bottom: var(--sp-2); }
+.sec-head .form-title { margin: 0; }
+.sec-head__meta { font-size: var(--fs-12); color: var(--text-3); }
+.sec-head__meta b { color: var(--text-2); font-weight: var(--fw-medium); }
+.note { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-12); color: var(--text-3); margin: var(--sp-2) 2px 0; line-height: 1.45; }
+.note svg { flex: none; margin-top: 1px; }
+
+/* Máy muốn ghép */
+.req { padding: var(--sp-3) var(--sp-4) var(--sp-4); display: grid; gap: var(--sp-3); }
+.req__top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; }
+.req__ic { width: 32px; height: 32px; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--bg-raised); display: grid; place-items: center; color: var(--text-2); }
+.req__who { display: grid; gap: 1px; min-width: 0; }
+.req__who b { font-weight: var(--fw-semibold); }
+.req__who span { font-size: var(--fs-12); color: var(--text-3); }
+.req__time { display: grid; gap: 4px; justify-items: end; font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; }
+.req__time .num { color: var(--text-2); }
+.bar { display: block; height: 3px; border-radius: 2px; background: var(--bg-pressed); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--text-2); }
+.req__time .bar { width: 96px; }
+.req__main { display: flex; align-items: flex-end; gap: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+.req__field { display: grid; gap: 6px; }
+.req__actions { margin-left: auto; display: flex; gap: var(--sp-2); }
+.code { display: flex; align-items: center; gap: 6px; }
+.code__cell { width: 34px; height: 42px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-stage); font: var(--fw-semibold) 22px/1 var(--font-num); color: var(--text); position: relative; }
+.code__cell.is-focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.code__cell.is-focus::after { content: ""; width: 1.5px; height: 20px; background: var(--accent); }
+.code__gap { width: 10px; height: 1.5px; background: var(--text-3); margin: 0 4px; }
+.code.is-wrong .code__cell { border-color: var(--danger); color: var(--danger); }
+.req__hint { font-size: var(--fs-12); color: var(--text-3); }
+.req__err { display: flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--danger); }
+
+/* Danh sách máy con */
+.nodes { overflow: hidden; }
+.nd + .nd { border-top: 1px solid var(--line); }
+.nd__head { display: grid; grid-template-columns: 16px 7px minmax(0, 1fr) 84px 74px 156px auto; align-items: center; gap: 10px 14px; min-height: 50px; padding: 6px var(--sp-3) 6px 10px; }
+.nd__head > .lamp { margin-left: -4px; }
+.nd__who { display: grid; min-width: 0; line-height: 1.35; }
+.nd__fold { width: 16px; height: 16px; padding: 0; border: 0; background: none; color: var(--text-3); display: grid; place-items: center; }
+.nd__fold svg { width: 13px; height: 13px; transition: transform var(--dur) var(--ease); }
+.nd.is-open .nd__fold svg { transform: rotate(90deg); }
+.nd__name { display: flex; align-items: center; gap: 2px; min-width: 0; height: 20px; }
+.nd__name b { font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nd__name .ibtn { opacity: .7; }
+.nd__roles { font-size: var(--fs-12); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.nd__roles b { color: var(--text-2); font-weight: var(--fw-medium); }
+.nd__stat { font: var(--fs-12) var(--font-num); color: var(--text-2); white-space: nowrap; }
+.nd__stat.is-late-text { color: var(--late); }
+.nd__seen { font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nd__seen.is-danger-text { color: var(--danger); font-weight: var(--fw-semibold); }
+.nd__seen.is-late-text { color: var(--late); font-weight: var(--fw-semibold); }
+.nd__body { display: none; padding: 0 var(--sp-4) var(--sp-3) 43px; }
+.nd.is-open .nd__body { display: grid; gap: var(--sp-2); }
+
+.scr { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-window); }
+.scr__row { display: grid; grid-template-columns: 15px minmax(0, 1fr) 104px auto auto; align-items: center; gap: 12px; min-height: 40px; padding: 4px 8px 4px 12px; }
+.scr__row + .scr__row { border-top: 1px solid var(--line); }
+.scr__row > svg.i { color: var(--text-3); }
+.scr__name { display: grid; min-width: 0; line-height: 1.3; }
+.scr__name b { font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scr__name span { font-size: var(--fs-11); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scr__res { font: var(--fs-12) var(--font-num); color: var(--text-2); white-space: nowrap; }
+.scr .seg { height: 26px; }
+.scr .seg button { font-size: var(--fs-12); padding: 0 9px; }
+.scr__row.is-gone .scr__name, .scr__row.is-gone > svg.i { opacity: .5; }
+.scr__row.is-gone .seg { opacity: .55; }
+.scr__res.is-word { font-family: var(--font-ui); color: var(--text-3); }
+
+.facts { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 6px var(--sp-3); margin: 4px 0 0; padding: 0 4px; font-size: var(--fs-125); }
+.facts dt { color: var(--text-3); font-size: var(--fs-12); line-height: 20px; }
+.facts dd { margin: 0; display: flex; align-items: center; gap: var(--sp-2); min-width: 0; color: var(--text-2); line-height: 20px; }
+.facts dd > svg.i { width: 13px; height: 13px; }
+.facts dd .bar { width: 148px; flex: none; }
+.facts dd .bar i { background: var(--accent); }
+.facts dd b { color: var(--text); font-weight: var(--fw-medium); }
+.facts .ok > svg.i { color: var(--ok); }
+.facts .warn > svg.i { color: var(--late); }
+.facts .warn b { color: var(--late); font-weight: var(--fw-semibold); }
+.nd__alert { display: flex; align-items: center; gap: var(--sp-3); padding: 8px 8px 8px 12px; border: 1px solid var(--late); border-radius: var(--r-lg); font-size: var(--fs-125); color: var(--text-2); }
+.nd__alert > svg.i { color: var(--late); }
+.nd__alert span { flex: 1 1 auto; min-width: 0; }
+.nd__alert b { color: var(--text); font-weight: var(--fw-semibold); }
+.nd__alert.is-lost { border-color: var(--line-strong); }
+.nd__alert.is-lost > svg.i { color: var(--danger); }
+.list-foot { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-3); min-height: 38px; }
+
+/* Trạng thái trống */
+.nd-empty { padding: var(--sp-5) var(--sp-5) var(--sp-4); display: grid; gap: var(--sp-2); }
+.nd-empty > b { font-size: var(--fs-15); font-weight: var(--fw-semibold); }
+.nd-empty > p { margin: 0; color: var(--text-2); font-size: var(--fs-125); max-width: 640px; }
+.steps { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.steps li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 2px var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-2) 0; }
+.steps li + li { padding-left: var(--sp-4); border-left: 1px solid var(--line); }
+.steps .num { grid-row: span 2; align-self: start; margin-top: -1px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); display: grid; place-items: center; font-size: var(--fs-12); color: var(--text-2); }
+.steps b { font-weight: var(--fw-semibold); font-size: var(--fs-13); }
+.steps span:not(.num) { font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; }
+
+/* ---------- Thanh công cụ cửa sổ chính (rút gọn) ---------- */
+.mainwin { height: 100vh; display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+.tb-ind { height: var(--control-h); display: inline-flex; align-items: center; gap: 7px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-raised); color: var(--text); font: var(--fw-semibold) var(--fs-12)/1 var(--font-ui); white-space: nowrap; }
+.tb-ind svg.i { width: 14px; height: 14px; color: var(--text-2); }
+.tb-ind .num { font-weight: var(--fw-semibold); }
+.tb-ind--phone { border-color: var(--line); background: transparent; }
+.tb-ind.is-open { background: var(--bg-pressed); }
+.tb-ind.is-late { border-color: var(--late); }
+.tb-ind.is-late .num { color: var(--late); }
+.tb-ind.is-lost { border-color: var(--danger); }
+.tb-ind.is-lost .num { color: var(--danger); }
+.inote { display: flex; align-items: center; gap: var(--sp-3); min-height: 40px; padding: 4px var(--sp-3) 4px var(--sp-4); border-bottom: 1px solid var(--line); background: var(--bg-raised); font-size: var(--fs-125); color: var(--text-2); }
+.inote > svg.i { color: var(--late); flex: none; }
+.inote b { color: var(--text); font-weight: var(--fw-semibold); }
+.inote > span { flex: 1 1 auto; min-width: 0; }
+.mainbody { position: relative; display: grid; grid-template-columns: 288px minmax(0, 1fr) 320px; min-height: 0; }
+.mainbody > .col { border-right: 1px solid var(--line); padding: 14px; display: grid; gap: 10px; align-content: start; opacity: .4; }
+.mainbody > .col:nth-child(3) { border-right: 0; }
+.fake { border-radius: var(--r); background: #101116; box-shadow: 0 0 0 1px var(--line-strong); }
+.fake--169 { aspect-ratio: 16/9; }
+.fake--row { height: 30px; }
+.fakegrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.pop { position: absolute; z-index: 50; width: 400px; border-radius: var(--r-pop); border: 1px solid var(--line-strong); background: var(--bg-overlay); box-shadow: var(--shadow-pop); }
+.pop::before { content: ""; position: absolute; top: -6px; left: var(--arrow, 40px); width: 10px; height: 10px; rotate: 45deg; background: var(--bg-overlay); border-left: 1px solid var(--line-strong); border-top: 1px solid var(--line-strong); }
+.pop__head { display: flex; align-items: baseline; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-2); }
+.pop__head b { font-weight: var(--fw-semibold); }
+.pop__head span { font-size: var(--fs-12); color: var(--text-3); }
+.pop__row { display: grid; grid-template-columns: 7px minmax(0, 1fr) auto; gap: 4px var(--sp-3); align-items: center; padding: 8px var(--sp-4); border-top: 1px solid var(--line); }
+.pop__row > div { display: grid; min-width: 0; line-height: 1.35; }
+.pop__row b { font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pop__row small { font-size: var(--fs-12); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pop__row em { font-style: normal; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; text-align: right; }
+.pop__row em.is-danger-text { color: var(--danger); font-weight: var(--fw-semibold); }
+.pop__row em.is-late-text { color: var(--late); }
+.pop__foot { display: flex; justify-content: flex-end; padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); }
+.legend { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; gap: var(--sp-6); align-items: center; padding: var(--sp-3) var(--sp-4); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); background: var(--bg-window); font-size: var(--fs-12); color: var(--text-3); }
+.legend > span { display: inline-flex; align-items: center; gap: var(--sp-2); white-space: nowrap; }
+.legend .legend__t { color: var(--text-2); }
+
+/* ---------- Cửa sổ của máy con ---------- */
+.nwin { position: relative; width: 560px; height: 440px; border-radius: var(--r-pop); border: 1px solid var(--line-strong); box-shadow: var(--shadow-pop); background: var(--bg-window); overflow: hidden; display: grid; grid-template-rows: 38px auto auto minmax(0, 1fr) auto; }
+.nwin__bar { display: flex; align-items: center; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--bg-panel); font-size: var(--fs-12); color: var(--text-2); font-weight: var(--fw-semibold); }
+.nwin__bar .traffic { margin-right: 0; }
+.nwin__bar span:last-child { flex: 1; text-align: center; margin-right: 52px; }
+.nw-head { display: grid; grid-template-columns: 7px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 14px 18px 12px; }
+.nw-head h1 { margin: 0; font-size: var(--fs-15); font-weight: var(--fw-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nw-head p { grid-column: 2 / 4; margin: 0; font-size: var(--fs-12); color: var(--text-2); }
+.nw-head p b { color: var(--text); font-weight: var(--fw-medium); }
+.pill--line { background: transparent; border: 1px solid var(--line-strong); color: var(--text-2); }
+.pill--ok { background: transparent; border: 1px solid var(--line-strong); color: var(--ok); }
+.pill--late { background: transparent; border: 1px solid var(--late); color: var(--late); }
+.pill--lost { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+.nw-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--bg-panel); }
+.nw-facts > div { padding: 8px 12px 9px 18px; display: grid; gap: 3px; min-width: 0; }
+.nw-facts > div + div { border-left: 1px solid var(--line); padding-left: 12px; }
+.nw-facts dt { font-size: var(--fs-11); color: var(--text-3); }
+.nw-facts dd { margin: 0; font-size: var(--fs-125); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+.nw-facts dd .num { font-size: var(--fs-12); }
+.nw-facts dd .bar { width: 38px; flex: none; }
+.nw-facts dd .bar i { background: var(--accent); }
+.nw-screens { padding: 10px 18px 0; overflow: hidden; display: grid; align-content: start; gap: 8px; }
+.nw-screens h2 { margin: 0; font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.nw-scr { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.nw-scr--slim { grid-template-columns: 15px minmax(0, 1fr) auto; padding: 2px 0; }
+.nw-scr--slim > svg.i { color: var(--text-3); }
+.nw-thumb { width: 112px; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); position: relative; }
+.nw-thumb .slide-render__text { font-size: 7.5cqw; }
+.nw-thumb__tag { position: absolute; left: 4px; bottom: 4px; z-index: 2; height: 15px; padding: 0 4px; border-radius: 3px; background: rgb(0 0 0 / .72); color: #fff; font-size: 9.5px; font-weight: var(--fw-semibold); display: inline-flex; align-items: center; }
+.nw-thumb--none { aspect-ratio: 16/9; background: var(--bg-stage); display: grid; place-items: center; color: var(--text-3); font-size: var(--fs-11); }
+.nw-scr__name { display: grid; min-width: 0; line-height: 1.35; }
+.nw-scr__name b { font-weight: var(--fw-medium); }
+.nw-scr__name span { font-size: var(--fs-11); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.nw-role { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-125); font-weight: var(--fw-semibold); color: var(--text); white-space: nowrap; }
+.nw-role.is-none { color: var(--text-3); font-weight: var(--fw-regular); }
+.nw-code { display: flex; align-items: center; gap: var(--sp-3); padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-panel); font-size: var(--fs-12); color: var(--text-2); }
+.nw-code b { font: var(--fw-semibold) 22px/1 var(--font-num); color: var(--text); letter-spacing: .08em; white-space: nowrap; }
+.nw-code span { line-height: 1.4; }
+.nw-msg { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-12); color: var(--text-2); line-height: 1.45; }
+.nw-msg svg { flex: none; margin-top: 1px; color: var(--late); }
+.nw-msg.is-lost svg { color: var(--danger); }
+.nw-foot { display: flex; align-items: center; gap: var(--sp-2); padding: 10px 14px 12px 18px; border-top: 1px solid var(--line); background: var(--bg-panel); }
+.nw-foot .grow { flex: 1 1 auto; display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-3); }
+.nwin .scrim { border-radius: var(--r-pop); }
+.nwin .dialog { width: 400px; }
+.mock-note { max-width: 560px; margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); font-size: var(--fs-12); color: var(--text-3); line-height: 1.5; }
+.mock-note b { color: var(--text-2); font-weight: var(--fw-semibold); }
+.stack { display: grid; justify-items: center; }
+
+/* Màn chào */
+.welcome { width: 640px; border-radius: var(--r-pop); border: 1px solid var(--line-strong); box-shadow: var(--shadow-pop); background: var(--bg-window); overflow: hidden; }
+.welcome__body { padding: var(--sp-6) var(--sp-6) var(--sp-5); display: grid; gap: var(--sp-4); }
+.welcome h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-bold); }
+.welcome__lead { margin: -8px 0 0; color: var(--text-2); font-size: var(--fs-125); }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.choice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px var(--sp-3); align-items: start; align-content: start; padding: var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-panel); text-align: left; color: var(--text); }
+.choice:hover { border-color: var(--text-3); }
+.choice > svg.i { grid-row: span 2; color: var(--text-2); margin-top: 1px; }
+.choice b { font-size: var(--fs-13); font-weight: var(--fw-semibold); display: flex; align-items: center; gap: var(--sp-2); }
+.choice span { font-size: var(--fs-12); color: var(--text-2); line-height: 1.5; }
+.choice.is-selected { background: var(--accent-soft); border-color: var(--accent-line); }
+.choice.is-selected > svg.i { color: var(--accent); }
+.welcome__foot { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-6); border-top: 1px solid var(--line); background: var(--bg-panel); font-size: var(--fs-12); color: var(--text-3); }
+.welcome__foot .btn { margin-left: auto; }
+
+/* ---------- Màn ghép trên đầu ra của máy con (hình ra, không phải giao diện) ---------- */
+.out { position: fixed; inset: 0; background: #000; color: #fff; overflow: hidden; }
+.out__safe { position: absolute; left: 0; right: 0; top: 0; height: 83.333%; display: grid; place-items: center; text-align: center; }
+.out__box { display: grid; justify-items: center; gap: 1.6vh; }
+.out__kind { font: 500 2.5vh/1 var(--font-ui); color: #9a9aa1; letter-spacing: .02em; }
+.out__name { font: 600 5.4vh/1.15 var(--font-display); color: #fff; }
+.out__screen { font: 400 2.3vh/1 var(--font-ui); color: #8f8e94; }
+.out__code { margin: 3vh 0 2.4vh; font: 600 19vh/1 var(--font-display); font-variant-numeric: tabular-nums lining-nums; letter-spacing: .06em; color: #fff; display: flex; align-items: center; gap: 5vh; }
+.out__code i { width: 4vh; height: .7vh; background: #5a5a61; border-radius: .35vh; }
+.out__how { font: 500 3.3vh/1.3 var(--font-ui); color: #d9d8d4; }
+.out__how b { color: #fff; font-weight: 600; }
+.out__status { margin-top: 2.2vh; display: inline-flex; align-items: center; gap: 1.4vh; font: 400 2.5vh/1 var(--font-ui); color: #a7a6aa; }
+.out__dot { width: 1.2vh; height: 1.2vh; border-radius: 50%; background: #6fcf86; }
+.out__dot.is-idle { background: transparent; box-shadow: inset 0 0 0 .18vh #8f8e94; }
+.out__ring { display: inline-flex; align-items: center; gap: 1.2vh; font: 500 2.3vh/1 var(--font-num); color: #8f8e94; }
+.out__ring svg { width: 3.4vh; height: 3.4vh; transform: rotate(-90deg); }
+.out__sep { width: 1px; height: 2.6vh; background: #36383f; }
+.out__wait { font: 600 4.6vh/1.25 var(--font-display); color: #fff; margin-top: 3vh; }
+.out__waitsub { font: 400 2.8vh/1.35 var(--font-ui); color: #a7a6aa; }
+.out__guide { position: absolute; left: 0; right: 0; top: 83.333%; border-top: 1px dashed rgb(255 255 255 / .22); }
+.out__guide span { position: absolute; left: 24px; top: 10px; font: 500 13px/1.3 var(--font-ui); color: rgb(255 255 255 / .45); }
+@media (prefers-reduced-motion: reduce) { .nd__fold svg { transition: none; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  const root = document.documentElement, app = document.getElementById("app");
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const ROLES = ["Đầu ra chính", "Cửa sổ phát", "Màn hình nhắc", "Không dùng"];
+  const MASTER = { name: "Mac mini hội trường", addr: "192.168.1.20:8717", ver: "0.9.17" };
+
+  /* ---------- Dữ liệu mẫu ---------- */
+  function nodesFor(st) {
+    const sanh = { name: "Mac mini sảnh", lamp: "is-ok", clock: "lệch 0,4 ms", ver: "0.9.17", seen: "Đang nối", open: true,
+      screens: [{ name: "Tivi sảnh", sub: "Màn 1 · HDMI", res: "1920 × 1080", role: 0 }, { name: "Màn quầy đón tiếp", sub: "Màn 2 · USB-C", res: "2560 × 1440", role: 3 }],
+      media: { copying: [38, 42, "còn 1,2 GB · khoảng 2 phút"] }, fonts: "ok" };
+    const phu = { name: "MacBook Pro phòng phụ", lamp: "is-ok", clock: "lệch 0,7 ms", ver: "0.9.17", seen: "Đang nối", open: false,
+      screens: [{ name: "Máy chiếu phòng phụ", sub: "Màn 2 · HDMI", res: "1920 × 1200", role: 0 }, { name: "Màn tích hợp", sub: "Màn 1 · trong máy", res: "3024 × 1964", role: 3 }],
+      media: { done: "Đủ media · 42 tệp, 18,6 GB" }, fonts: "ok" };
+    if (st === "settings-empty") return [];
+    if (st === "settings-issues") {
+      return [
+        Object.assign({}, sanh, { lamp: "is-lost", clock: "lệch —", seen: "Mất liên lạc · 12 giây", seenCls: "is-danger-text", lost: true, open: true,
+          screens: [{ name: "Tivi sảnh", sub: "Màn 1 · HDMI", res: "giữ hình cuối", role: 0, held: true }],
+          media: { done: "Đủ media lúc báo lần cuối (9:41:06)" } }),
+        Object.assign({}, phu, { ver: "0.9.16", verLate: true, open: true, seen: "Đang nối",
+          screens: [{ name: "Máy chiếu phòng phụ", sub: "Màn 2 · HDMI", res: "1920 × 1200", role: 0 },
+            { name: "Tivi cuối phòng", sub: "Màn 3 · cắm lại là chiếu tiếp", res: "đã rút", role: 2, gone: true }],
+          media: { done: "Đủ media · 42 tệp, 18,6 GB" }, fonts: "missing", input: true, version: true }),
+        { name: "Mac mini phòng trẻ", lamp: "is-late", clock: "lệch 1,9 ms", clockLate: true, ver: "0.9.17", seen: "Chậm · trễ 180 ms", seenCls: "is-late-text", open: false,
+          screens: [{ name: "Tivi phòng trẻ", sub: "Màn 1", res: "3840 × 2160", role: 0 }], media: { done: "Đủ media" }, fonts: "ok" },
+      ];
+    }
+    return [sanh, phu];
+  }
+
+  /* ---------- Cài đặt › Máy con ---------- */
+  const seg = (name, opts, sel) => `<div class="seg seg--sm" role="radiogroup" aria-label="${esc(name)}">${opts.map((o, i) => `<button role="radio" aria-checked="${i === sel}" class="${i === sel ? "is-selected" : ""}">${o}</button>`).join("")}</div>`;
+  const row = (label, sub, control) => `<div class="form-row"><span class="form-row__label"><b>${label}</b>${sub ? `<span>${sub}</span>` : ""}</span><span class="form-row__control">${control}</span></div>`;
+
+  function nodeBlock(n, i) {
+    const roles = n.screens.filter((s) => s.role !== 3).map((s) => `${esc(s.name)}: <b>${ROLES[s.role]}</b>`).join(" · ") || "Chưa gán màn nào";
+    const plainRoles = n.screens.filter((s) => s.role !== 3).map((s) => `${s.name}: ${ROLES[s.role]}`).join(" · ");
+    const scr = n.screens.map((s) => `<div class="scr__row ${s.gone ? "is-gone" : ""} ${s.held ? "is-held" : ""}">
+        ${TC.icon("display")}
+        <span class="scr__name"><b title="${esc(s.name)}">${esc(s.name)}</b><span title="${esc(s.sub)}">${esc(s.sub)}</span></span>
+        <span class="scr__res ${/\d/.test(s.res) ? "" : "is-word"}">${esc(s.res)}</span>
+        ${seg(`${n.name} · ${s.name} chiếu gì`, ROLES, s.role)}
+        <button class="btn btn--sm" ${s.gone || n.lost || s.role === 3 ? "disabled" : ""} data-tip="Hiện ảnh thử trên màn này, bấm lần nữa để tắt" data-tip-pos="left">Ảnh thử</button>
+      </div>`).join("");
+    const m = n.media;
+    const media = m.copying
+      ? `<dd><span class="bar" aria-hidden="true"><i style="width:${Math.round(m.copying[0] / m.copying[1] * 100)}%"></i></span><span>Đã chép <b style="font-variant-numeric:tabular-nums">${m.copying[0]} / ${m.copying[1]}</b> media · ${m.copying[2]}</span></dd>`
+      : `<dd class="ok">${TC.icon("check")}<span>${esc(m.done)}</span></dd>`;
+    const fonts = n.fonts === "missing"
+      ? `<dd class="warn">${TC.icon("warning")}<span><b>Thiếu phông:</b> Be Vietnam Pro SemiBold, Lora Italic. Cài tay trên máy con; tạm thời chữ dùng phông thay thế</span></dd>`
+      : `<dd class="ok">${TC.icon("check")}<span>Đủ 3 phông của các mẫu đang dùng</span></dd>`;
+    const input = n.input ? `<dt>Nguồn vào</dt><dd class="warn">${TC.icon("warning")}<span><b>Chưa hiện được Zoom, camera.</b> Cảnh đang có Nguồn Zoom; ô đó trên máy con để trống, chữ và nền vẫn đúng</span></dd>` : "";
+    const alert = n.version
+      ? `<div class="nd__alert" role="status">${TC.icon("warning")}<span><b>Khác phiên bản:</b> máy con 0.9.16, máy chủ 0.9.17. Máy con giữ hình đang chiếu, không nhận cảnh mới tới khi cập nhật.</span><button class="btn btn--sm">Cách cập nhật</button></div>`
+      : n.lost ? `<div class="nd__alert is-lost" role="status">${TC.icon("warning")}<span><b>Mất liên lạc từ 9:41:06.</b> Màn của máy này đang giữ hình cuối, không hiện chữ gì lên màn. Máy con tự nối lại khi có mạng.</span></div>` : "";
+    return `<div class="nd ${n.open ? "is-open" : ""}" data-i="${i}">
+      <div class="nd__head">
+        <button class="nd__fold" aria-expanded="${n.open}" aria-label="${n.open ? "Thu gọn" : "Mở"} ${esc(n.name)}" data-act="fold">${TC.icon("chevron-right")}</button>
+        <i class="lamp ${n.lamp}" title="${n.lamp === "is-ok" ? "Đang nối" : n.lamp === "is-late" ? "Chậm" : "Mất liên lạc"}"></i>
+        <span class="nd__who"><span class="nd__name"><b title="${esc(n.name)}">${esc(n.name)}</b><button class="ibtn ibtn--sm ibtn--bare" aria-label="Đổi tên ${esc(n.name)}" data-tip="Đổi tên" data-icon="pencil"></button></span>
+        <span class="nd__roles" title="${esc(plainRoles)}">${roles}</span></span>
+        <span class="nd__stat ${n.clockLate ? "is-late-text" : ""}" title="Độ lệch đồng hồ so với máy chủ">${n.clock}</span>
+        <span class="nd__stat ${n.verLate ? "is-late-text" : ""}" title="Phiên bản Hệ thống trên máy con">bản ${n.ver}</span>
+        <span class="nd__seen ${n.seenCls || ""}" title="${esc(n.seen)}">${esc(n.seen)}</span>
+        <button class="btn btn--sm" data-act="remove">Gỡ</button>
+      </div>
+      <div class="nd__body">
+        ${alert}
+        <div class="scr">${scr}</div>
+        <dl class="facts"><dt>Media</dt>${media}<dt>Phông</dt>${fonts}${input}</dl>
+      </div>
+    </div>`;
+  }
+
+  function pairBlock(st) {
+    const wrong = st === "settings-pair-wrong";
+    const digits = wrong ? "481027" : "4810";
+    const cells = [0, 1, 2, 3, 4, 5].map((k) => `${k === 3 ? '<span class="code__gap" aria-hidden="true"></span>' : ""}<span class="code__cell ${!wrong && k === digits.length ? "is-focus" : ""}">${digits[k] || ""}</span>`).join("");
+    return `<section aria-labelledby="g-req"><div class="sec-head"><h2 class="form-title" id="g-req">Máy muốn ghép</h2><span class="sec-meta sec-head__meta">yêu cầu tự huỷ sau 5 phút</span></div>
+      <div class="form-group req">
+        <div class="req__top">
+          <span class="req__ic" data-icon="nodes" data-icon-class="i--lg"></span>
+          <span class="req__who"><b>Mac mini phòng trẻ</b><span>Hệ thống 0.9.17 · 192.168.1.34 · 1 màn</span></span>
+          <span class="req__time"><span>còn <span class="num">${wrong ? "3:48" : "4:12"}</span></span><span class="bar"><i style="width:${wrong ? 76 : 84}%"></i></span></span>
+        </div>
+        <div class="req__main">
+          <div class="req__field">
+            <span class="field__label" id="code-l">Mã 6 số</span>
+            <div class="code ${wrong ? "is-wrong" : ""}" role="group" aria-labelledby="code-l">${cells}</div>
+            ${wrong ? `<span class="req__err">${TC.icon("warning", "i--sm")}Mã chưa đúng, còn 2 lần. Sai cả 2 lần thì yêu cầu bị huỷ, máy con hiện mã mới.</span>`
+              : `<span class="req__hint">Gõ mã đang hiện trên màn của máy con. Gõ đủ 6 số là ghép luôn.</span>`}
+          </div>
+          <div class="req__actions"><button class="btn">Từ chối</button><button class="btn btn--primary" disabled>Ghép</button></div>
+        </div>
+      </div></section>`;
+  }
+
+  function settings(st) {
+    const list = nodesFor(st);
+    const on = list.filter((n) => n.lamp !== "is-lost").length;
+    const head = `<section aria-labelledby="g-host"><h2 class="form-title" id="g-host">Máy chủ</h2>
+      <div class="form-group">
+        ${row("Cho máy con nối vào", "Máy Mac khác trong cùng mạng nội bộ chạy Hệ thống ở Chế độ máy con, nhận cảnh từ máy này và tự dựng hình ra màn của nó", `<label class="switch"><input type="checkbox" checked aria-label="Cho máy con nối vào"><span></span></label>`)}
+        ${row("Máy này là Máy chủ", `${MASTER.name} · mạng dây “Ban kỹ thuật” · chỉ nhận máy trong mạng này`, `<span class="result"><i class="lamp is-ok"></i>Đang mở</span><span class="addr">${MASTER.addr}</span>`)}
+      </div></section>`;
+    const meta = list.length ? `<b>${list.length} / 8</b> · ${on} đang nối${st === "settings-issues" ? " · 1 mất liên lạc" : ""}` : "tối đa 8 máy";
+    const listHtml = list.length
+      ? `${list.map(nodeBlock).join("")}<div class="list-foot">${TC.icon("nodes", "i--sm")}<span>Ghép thêm máy: mở Hệ thống trên máy Mac kia, chọn Chế độ máy con. Yêu cầu ghép hiện ở đầu trang này.</span></div>`
+      : `<div class="nd-empty"><b>Chưa có máy con nào</b>
+          <p>Máy con là một máy Mac khác trong cùng mạng, chiếu lại Đầu ra chính, Cửa sổ phát hoặc Màn hình nhắc ra màn cắm vào nó: tivi ở sảnh, máy chiếu phòng phụ, màn nhắc cuối hội trường.</p>
+          <ol class="steps">
+            <li><span class="num">1</span><b>Mở Hệ thống trên máy Mac kia</b><span>Cùng bản ${MASTER.ver}, cùng mạng nội bộ với máy này</span></li>
+            <li><span class="num">2</span><b>Chọn Chế độ máy con</b><span>Ở màn chào, hoặc Cài đặt › Máy con trên máy đó. Mã 6 số hiện lên màn của nó</span></li>
+            <li><span class="num">3</span><b>Gõ mã ở đây</b><span>Yêu cầu ghép hiện ngay ở đầu trang này</span></li>
+          </ol></div>`;
+    const nodesSec = `<section aria-labelledby="g-nodes"><div class="sec-head"><h2 class="form-title" id="g-nodes">Máy con đã ghép</h2><span class="sec-head__meta">${meta}</span></div>
+      <div class="form-group nodes">${listHtml}</div></section>`;
+    const opts = `<section aria-labelledby="g-opt"><h2 class="form-title" id="g-opt">Khi có máy con</h2>
+      <div class="form-group">
+        ${row("Chép cả thư viện media sang máy con", "Tắt: chỉ chép media của chương trình đang mở, Bảng bấm nhanh và thứ đang lên màn. Khi LIVE bật, mỗi lúc chỉ chép một tệp, chậm lại để không tranh với buổi nhóm", `<label class="switch"><input type="checkbox" aria-label="Chép cả thư viện media sang máy con"><span></span></label>`)}
+        ${row("Khi máy chủ thoát", "Máy chủ sập hay rớt mạng thì máy con luôn giữ hình cuối", seg("Khi máy chủ thoát", ["Giữ hình", "Về đen"], 0))}
+        ${row("Tiếng trên máy con", "Tắt mặc định để tiếng không vọng giữa các phòng", seg("Tiếng trên máy con", ["Tắt", "Bật"], 0))}
+        ${row("Chế độ của máy này", "Đang dùng đầy đủ. Máy con không soạn, không điều khiển buổi nhóm", `<button class="btn btn--sm">Chuyển sang Chế độ máy con…</button>`)}
+      </div></section>`;
+    const pair = st === "settings-pair" || st === "settings-pair-wrong" ? pairBlock(st) : "";
+    const tabs = [["display", "Đầu ra"], ["speaker", "Âm thanh"], ["rec", "Ghi hình"], ["folder", "Thư viện"], ["live", "Trực tiếp"], ["caption", "Phiên dịch"], ["look", "Đèn"], ["phone", "Từ xa"], ["nodes", "Máy con"], ["key", "Phím tắt"]];
+    return `<div class="win settings" id="win">
+      <header class="toolbar">
+        <div class="settings__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="toolbar__title">Máy con</span></div>
+        <nav class="settings__tabs" aria-label="Nhóm cài đặt">${tabs.map(([ic, l]) => `<button class="${l === "Máy con" ? "is-selected" : ""}" data-icon="${ic}" data-icon-class="i--lg">${l}</button>`).join("")}</nav>
+      </header>
+      <div class="settings__body">${head}${pair}${nodesSec}${opts}</div>
+    </div>`;
+  }
+
+  /* ---------- Thanh công cụ cửa sổ chính ---------- */
+  function toolbar() {
+    const rows = [
+      { lamp: "is-lost", name: "Mac mini sảnh", sub: "Tivi sảnh: Đầu ra chính", em: "Mất liên lạc 12 giây", cls: "is-danger-text" },
+      { lamp: "is-ok", name: "MacBook Pro phòng phụ", sub: "Máy chiếu phòng phụ: Đầu ra chính", em: "Chép media 38 / 42", cls: "" },
+      { lamp: "is-ok", name: "Mac mini phòng trẻ", sub: "Tivi phòng trẻ: Màn hình nhắc", em: "lệch 0,5 ms", cls: "" },
+    ];
+    return `<div class="win mainwin" id="win">
+      <header class="toolbar">
+        <div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="seg" role="tablist" aria-label="Chế độ"><a class="is-selected" role="tab">Trực tiếp</a><a role="tab">Soạn thảo</a></div>
+        <div class="toolbar__spacer"></div>
+        <button class="search search--toolbar" aria-label="Mở bảng lệnh" data-icon="search"><span class="truncate" style="flex:1;text-align:left">Tìm bài hát, câu Kinh Thánh, lệnh…</span><span class="kbd">⌘K</span></button>
+        <div class="toolbar__spacer"></div>
+        <div class="toolbar__group">
+          <span class="meter" data-tip="Khung hình đều, không rớt khung" data-tip-pos="left"><i class="lamp is-ok"></i>60 khung/giây</span>
+          <span class="meter meter--text" data-tip="Cửa sổ phát đang mở" data-tip-pos="left"><i class="lamp is-ok"></i>Phát</span>
+          <span class="tb-ind tb-ind--phone" data-tip="2 điện thoại đang điều khiển từ xa" data-tip-pos="left" aria-label="2 điện thoại đang nối">${TC.icon("phone")}<span class="num">2</span></span>
+          <button class="tb-ind is-lost is-open" id="nodes-ind" aria-expanded="true" aria-label="Máy con: 2 đang nối, 1 mất liên lạc" data-tip="Máy con: 2 đang nối, 1 mất liên lạc" data-tip-pos="left">${TC.icon("nodes")}<i class="lamp is-lost"></i><span class="num">2</span></button>
+          <button class="state-btn state-btn--rehearsal" aria-pressed="false"><i class="lamp"></i>Tập dượt<span class="kbd kbd--bare">⌘R</span></button>
+          <button class="state-btn state-btn--freeze" aria-pressed="false"><i class="lamp"></i>Đóng băng<span class="kbd kbd--bare">⌘⇧F</span></button>
+        </div>
+      </header>
+      <div class="inote" role="status">${TC.icon("warning")}<span>Máy con <b>Mac mini sảnh</b> mất liên lạc 12 giây. Màn của nó đang giữ hình cuối.</span><button class="btn btn--sm">Mở Cài đặt › Máy con</button><button class="ibtn ibtn--sm ibtn--bare" aria-label="Ẩn cảnh báo" data-icon="x"></button></div>
+      <div class="mainbody">
+        <div class="col"><div class="fake fake--row"></div><div class="fake fake--row"></div><div class="fake fake--row"></div><div class="fake fake--row"></div><div class="fake fake--row"></div><div class="fake fake--row"></div></div>
+        <div class="col"><div class="fakegrid">${'<div class="fake fake--169"></div>'.repeat(12)}</div></div>
+        <div class="col"><div class="fake fake--169"></div><div class="fake fake--row"></div><div class="fake fake--169"></div></div>
+        <div class="pop" id="pop" role="dialog" aria-label="Máy con">
+          <div class="pop__head"><b>Máy con</b><span>2 / 3 đang nối</span></div>
+          ${rows.map((r) => `<div class="pop__row"><i class="lamp ${r.lamp}"></i><div><b>${r.name}</b><small title="${esc(r.sub)}">${r.sub}</small></div><em class="${r.cls}">${r.em}</em></div>`).join("")}
+          <div class="pop__foot"><button class="btn btn--sm">Mở Cài đặt › Máy con</button></div>
+        </div>
+        <div class="legend" aria-label="Cụm máy con, ba trạng thái (chỉ có trong mẫu)"><span class="legend__t">Cụm máy con (chỉ trong mẫu):</span>
+          <span><span class="tb-ind">${TC.icon("nodes")}<i class="lamp is-ok"></i><span class="num">2</span></span>mọi máy đang nối</span>
+          <span><span class="tb-ind is-late">${TC.icon("nodes")}<i class="lamp is-late"></i><span class="num">2</span></span>có máy chậm, thiếu media, khác bản</span>
+          <span><span class="tb-ind is-lost">${TC.icon("nodes")}<i class="lamp is-lost"></i><span class="num">1</span></span>có máy mất liên lạc</span>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* ---------- Cửa sổ máy con ---------- */
+  function thumb(kind, tag) {
+    if (kind === "code") return `<div class="nw-thumb nw-thumb--none" style="background:#000;color:#fff;font:600 13px/1 var(--font-num);letter-spacing:.06em">481 072</div>`;
+    if (kind === "none") return `<div class="nw-thumb nw-thumb--none">Không dùng</div>`;
+    const t = kind === "stage" ? `<div class="slide-render slide-render--black"><span class="slide-render__text" style="font-size:6cqw;text-align:left;justify-self:start">Ơn Chúa xưa nay</span></div>`
+      : `<div class="slide-render"><span class="slide-render__text">Ngợi khen Chúa\nvì ơn Ngài lớn lao</span></div>`;
+    return `<div class="nw-thumb">${t}${tag ? `<span class="nw-thumb__tag">${tag}</span>` : ""}</div>`;
+  }
+  function nodeWindow(st) {
+    const lost = st === "node-window-lost", pair = st === "node-window-pair", ver = st === "node-window-version";
+    const lamp = lost ? "is-lost" : pair ? "is-idle" : ver ? "is-late" : "is-ok";
+    const pill = lost ? `<span class="pill pill--lost">Mất liên lạc, đang thử lại</span>` : pair ? `<span class="pill pill--line">Đang chờ ghép</span>`
+      : ver ? `<span class="pill pill--late">Khác phiên bản</span>` : `<span class="pill pill--ok">Đang nối</span>`;
+    const sub = lost ? `Mất liên lạc với máy chủ <b>${MASTER.name}</b> từ 9:41:06`
+      : pair ? `Đã thấy máy chủ <b>${MASTER.name}</b> · chờ gõ mã ở máy đó`
+      : `Đang nối với máy chủ <b>${MASTER.name}</b> · ${MASTER.addr.split(":")[0]}`;
+    const facts = [
+      ["Trạng thái", lost ? "Thử lại sau 5 giây" : pair ? "Chờ ghép" : ver ? "Giữ hình" : "Đang nhận cảnh"],
+      ["Đồng hồ", pair ? "Chưa đo" : lost ? `<span class="num">—</span>` : `lệch <span class="num">0,4 ms</span>`],
+      ["Media", pair ? "Chưa chép" : `<span class="bar"><i style="width:90%"></i></span><span class="num">38 / 42</span>`],
+      ["Phiên bản", ver ? `<span class="is-late-text num">0.9.16</span>` : `<span class="num">0.9.17</span>`],
+    ];
+    let mid;
+    if (pair) {
+      mid = `<h2>Màn của máy này</h2>
+        <div class="nw-code"><b class="num" aria-label="Mã ghép 4 8 1 0 7 2">481 072</b><span>Mã cũng đang hiện to trên cả hai màn. Gõ mã ở máy chủ: Cài đặt › Máy con. Còn 4:12.</span></div>
+        <div class="nw-scr nw-scr--slim">${TC.icon("display")}<span class="nw-scr__name"><b>Tivi sảnh</b><span>Màn 1 · 1920 × 1080</span></span><span class="nw-role is-none">Đang hiện mã ghép</span></div>
+        <div class="nw-scr nw-scr--slim">${TC.icon("display")}<span class="nw-scr__name"><b>Màn quầy đón tiếp</b><span>Màn 2 · 2560 × 1440</span></span><span class="nw-role is-none">Đang hiện mã ghép</span></div>`;
+    } else {
+      const tag = lost || ver ? "Giữ hình cuối" : "";
+      mid = `<h2>Màn của máy này</h2>
+        ${lost ? `<p class="nw-msg is-lost">${TC.icon("warning", "i--sm")}<span>Màn đầu ra giữ nguyên hình đang chiếu và không hiện chữ gì; hội chúng không thấy sự cố. Video đang phát vẫn chạy.</span></p>` : ""}
+        ${ver ? `<p class="nw-msg">${TC.icon("warning", "i--sm")}<span>Máy chủ đang chạy 0.9.17. Máy này giữ hình đang chiếu, không nhận cảnh mới tới khi cập nhật Hệ thống.</span></p>` : ""}
+        <div class="nw-scr">${thumb("slide", tag)}<span class="nw-scr__name"><b>Tivi sảnh</b><span>Màn 1 · 1920 × 1080</span></span><span class="nw-role"><i class="lamp ${lost || ver ? "" : "is-on"}"></i>Đầu ra chính</span></div>
+        ${lost || ver ? "" : `<div class="nw-scr">${thumb("none")}<span class="nw-scr__name"><b>Màn quầy đón tiếp</b><span>Màn 2 · 2560 × 1440</span></span><span class="nw-role is-none">Không dùng</span></div>`}`;
+    }
+    const dialog = st === "node-window-leave" ? `<div class="scrim"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="lv-t">
+        <h3 class="dialog__title" id="lv-t">Rời máy chủ “${MASTER.name}”?</h3>
+        <p class="dialog__body">Hai màn của máy này sẽ về màn ghép và hiện mã 6 số mới. Muốn nối lại, bạn phải ghép lại ở máy chủ. Media đã chép vẫn giữ.</p>
+        <div class="dialog__actions"><button class="btn">Huỷ</button><button class="btn btn--danger">Rời máy chủ</button></div></div></div>` : "";
+    return `<div class="stack"><div class="nwin" id="win">
+      <div class="nwin__bar"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span>Hệ thống · Chế độ máy con</span></div>
+      <div class="nw-head"><i class="lamp ${lamp}"></i><h1>Mac mini sảnh</h1>${pill}<p>${sub}</p></div>
+      <dl class="nw-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+      <div class="nw-screens">${mid}</div>
+      <div class="nw-foot"><span class="grow"><label class="switch"><input type="checkbox" checked aria-label="Tự mở khi đăng nhập máy"><span></span></label>Tự mở khi đăng nhập máy</span>
+        <button class="btn btn--sm">Về chế độ đầy đủ…</button>${pair ? "" : `<button class="btn btn--sm">Rời máy chủ này…</button>`}</div>
+      ${dialog}
+    </div>${lost ? `<p class="mock-note"><b>Chỉ trong mẫu:</b> mất liên lạc không có màn riêng trên đầu ra. Màn của máy con giữ nguyên hình đang chiếu, không hiện chữ gì lên màn hội chúng nhìn; chỉ cửa sổ này và máy chủ báo sự cố.</p>` : ""}</div>`;
+  }
+
+  function welcome() {
+    return `<div class="welcome" id="win">
+      <div class="nwin__bar" style="height:38px"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span></span></div>
+      <div class="welcome__body">
+        <h1>Máy này dùng để làm gì?</h1>
+        <p class="welcome__lead">Chọn một lần, Hệ thống nhớ cho các lần mở sau. Đổi lại được trong Cài đặt.</p>
+        <div class="choices" role="radiogroup" aria-label="Chế độ của máy này">
+          <button class="choice" role="radio" aria-checked="false">${TC.icon("live", "i--lg")}<b>Dùng đầy đủ</b><span>Soạn bài, điều khiển buổi nhóm và chiếu ra các màn cắm vào máy này.</span></button>
+          <button class="choice is-selected" role="radio" aria-checked="true">${TC.icon("nodes", "i--lg")}<b>Làm máy con</b><span>Chỉ chiếu lại hình từ máy chủ ra màn cắm vào máy này, như tivi ở sảnh. Không có thư viện, không soạn.</span></button>
+        </div>
+      </div>
+      <div class="welcome__foot"><span>Làm máy con cần cùng bản Hệ thống với máy chủ và cùng mạng nội bộ</span><button class="btn btn--primary">Tiếp tục</button></div>
+    </div>`;
+  }
+
+  /* ---------- Đầu ra của máy con ---------- */
+  function output(st) {
+    const ring = (p) => `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#2a2d35" stroke-width="3"/><circle cx="18" cy="18" r="15" fill="none" stroke="#a7a6aa" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(94.2 * p).toFixed(1)} 94.2"/></svg>`;
+    const head = `<span class="out__kind">Máy con</span><span class="out__name">Mac mini sảnh</span><span class="out__screen">Màn 1 / 2 · Tivi sảnh · 1920 × 1080</span>`;
+    let body;
+    if (st === "node-paired-waiting") {
+      body = `${head}<span class="out__wait">Đã ghép. Chờ máy chủ chọn nội dung cho màn này.</span>
+        <span class="out__waitsub">Ở máy chủ ${MASTER.name}: Cài đặt › Máy con › Mac mini sảnh › Tivi sảnh</span>
+        <span class="out__status"><i class="out__dot"></i>Đang nối với ${MASTER.name}</span>`;
+    } else {
+      const search = st === "node-pairing-search";
+      body = `${head}<span class="out__code" aria-label="Mã ghép 4 8 1 0 7 2"><span>481</span><i></i><span>072</span></span>
+        <span class="out__how">Gõ mã này ở máy chủ: <b>Cài đặt › Máy con</b></span>
+        <span class="out__status">${search ? `<i class="out__dot is-idle"></i>Đang tìm máy chủ trong mạng…` : `<i class="out__dot"></i>Đã thấy máy chủ: ${MASTER.name}`}
+          <span class="out__sep"></span><span class="out__ring">${ring(0.84)}còn 4:12</span></span>`;
+    }
+    return `<div class="out" id="win"><div class="out__safe"><div class="out__box">${body}</div></div>
+      <div class="out__guide"><span>Vạch chỉ có trong mẫu: dưới vạch là 1/6 dưới của màn, phần khuất của LED. Màn ghép không đặt gì ở đó.</span></div></div>`;
+  }
+
+  /* ---------- Dựng ---------- */
+  function render() {
+    const st = root.getAttribute("data-state") || "settings";
+    let html, center = true;
+    if (st.startsWith("settings")) html = settings(st);
+    else if (st === "toolbar") { html = toolbar(); center = false; }
+    else if (st.startsWith("node-window")) html = nodeWindow(st);
+    else if (st === "node-welcome") html = welcome();
+    else { html = output(st); center = false; }
+    document.body.classList.toggle("v-center", center);
+    app.innerHTML = html;
+    TC.fill(app);
+    if (st === "toolbar") placePop();
+  }
+  function placePop() {
+    const ind = document.getElementById("nodes-ind"), pop = document.getElementById("pop");
+    const body = pop.parentElement.getBoundingClientRect(), r = ind.getBoundingClientRect();
+    const w = pop.offsetWidth;
+    const left = Math.min(Math.max(8, r.left - body.left - 24), body.width - w - 12);
+    pop.style.left = left + "px";
+    pop.style.top = "6px";
+    pop.style.setProperty("--arrow", (r.left + r.width / 2 - body.left - left - 5) + "px");
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act=fold]");
+    if (b) { const nd = b.closest(".nd"); nd.classList.toggle("is-open"); b.setAttribute("aria-expanded", nd.classList.contains("is-open")); }
+  });
+  window.addEventListener("resize", () => { if (root.getAttribute("data-state") === "toolbar") placePop(); });
+  document.addEventListener("mockstate", render);
+  render();
+})();
+</script>
+</body>
+</html>
