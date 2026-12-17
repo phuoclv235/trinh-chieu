@@ -1,4 +1,6 @@
+import AppKit
 import CoreModel
+import RenderEngine
 import SwiftUI
 import os
 
@@ -83,6 +85,55 @@ struct LiveOffReminder: View {
             if wasOffAtLaunch == nil {
                 wasOffAtLaunch = !environment.isMainOutputLive
             }
+        }
+    }
+}
+
+extension AppEnvironment {
+    /// Lệnh ⌘K "Tắt kéo góc mọi đầu ra" (N8.2): lối thoát khi lỡ kéo góc làm không thấy gì trên màn. Chỉ tắt công tắc,
+    /// giữ số đã chỉnh để bật lại được.
+    func disableAllOutputWarps() {
+        var assignments = settings.value.outputAssignments
+        var changed = false
+        for index in assignments.indices where assignments[index].warp?.enabled == true {
+            assignments[index].warp?.enabled = false
+            changed = true
+        }
+        guard changed else { return }
+        settings.value.outputAssignments = assignments
+        Logger(.output, "Outputs").notice("Tắt kéo góc mọi đầu ra")
+        outputs.refresh()
+    }
+}
+
+extension AppEnvironment {
+    /// Ảnh thử trên LED (N6 PR 2): lớp đè theo đầu ra, không phải lệnh trình chiếu, nên không vào chương trình, sổ
+    /// khôi phục hay nhật ký buổi nhóm; màn hình nhắc và cửa sổ phát chạy tiếp. LED đang gắn thì hỏi lại trước khi
+    /// thay hình (đặc tả N6 mục 2). Bật lần nữa với kiểu khác thì đổi thẳng, không hỏi lại.
+    func showTestPattern(_ pattern: TestPattern) {
+        guard let engine else { return }
+        let display = outputs.attached[.program]
+        if engine.testPattern(for: .program) == nil, display != nil {
+            let alert = NSAlert()
+            alert.messageText = "Hiện ảnh thử trên LED?"
+            alert.informativeText =
+                "Ảnh thử thay hình đang chiếu trên LED cho tới khi bạn chọn \"Tắt ảnh thử\". "
+                + "Màn hình nhắc và hình gửi Zoom không đổi."
+            alert.addButton(withTitle: "Hiện ảnh thử")
+            alert.addButton(withTitle: "Không")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        let label = display?.name ?? "Đầu ra chính"
+        engine.setTestPattern(
+            TestPatternRequest(pattern: pattern, label: label, viewingArea: viewingArea(for: .program)), for: .program)
+        Logger(.output, "Outputs").notice("Ảnh thử LED: \(pattern.rawValue, privacy: .public)")
+    }
+
+    /// Tắt ảnh thử ở mọi vai, đầu ra trở lại cảnh mới nhất (cắt thẳng).
+    func clearTestPatterns() {
+        guard let engine else { return }
+        for role in OutputRole.allCases where engine.testPattern(for: role) != nil {
+            engine.setTestPattern(nil, for: role)
         }
     }
 }

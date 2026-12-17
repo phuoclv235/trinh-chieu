@@ -151,6 +151,11 @@ import os
         }
         attachFailures = failures
         revealNextAttachWhenSettled = false
+        // Kéo góc (N8.2) theo UUID màn: cắm màn khác vào cùng cổng thì không áp nhầm.
+        let warps = Dictionary(assignments().map { ($0.displayUUID, $0.warp) }, uniquingKeysWith: { first, _ in first })
+        for (id, target) in current {
+            engine.setOutputWarp(warps[target.display.uuid] ?? nil, for: id)
+        }
         onDisplayOutputsChange?(curtainDisplays())
         refreshBlackout(uuid: hold == .black ? heldUUID : nil)
         refreshBroadcast(engine: engine)

@@ -109,3 +109,21 @@ func aspectFitRect(contentSize: CGSize, in frame: CGRect) -> CGRect {
         height: size.height
     )
 }
+
+/// Yêu cầu ảnh thử cho một vai (N6 PR 2), xem ``RenderEngine/setTestPattern(_:for:)``.
+public struct TestPatternRequest: Sendable, Hashable {
+    public var pattern: TestPattern
+    /// Tên đầu ra hiện giữa màn.
+    public var label: String
+    /// Vùng xem chính của màn LED, để tô dải "Vùng dễ bị khuất".
+    public var viewingArea: ViewingArea
+    /// Khung vẽ cố định; `nil` thì theo khung của cảnh đang chiếu ở vai đó.
+    public var canvas: PixelSize?
+
+    public init(pattern: TestPattern, label: String = "", viewingArea: ViewingArea = .full, canvas: PixelSize? = nil) {
+        self.pattern = pattern
+        self.label = label
+        self.viewingArea = viewingArea
+        self.canvas = canvas
+    }
+}

@@ -260,6 +260,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** chép `ModuleLogger.swift` vào thư mục nguồn của module mới (tên tệp này được `scripts/ban-do.py` cho phép gọi `Logger(subsystem:)`).
 - **Phòng:** tạo module mới có ghi nhật ký thì thêm `ModuleLogger.swift` ngay từ đầu; chạy `swift format lint` cả thư mục `Tests/` của module mới.
 
+### CI-32. Test đặt `Equatable` cho kiểu `internal` của module khác
+
+- **Dấu hiệu:** `error: method '==' must be declared public because it matches a requirement in public protocol 'Equatable'`
+- **Lần gặp:** 1 (2026-12-17, PR 333, `OutputWarpRenderTests.swift` viết `extension WarpParams: Equatable` để so `WarpParams(...) == nil`; chỉ thấy trên macOS vì Linux không dựng gói Media).
+- **Nguyên nhân:** test dùng `@testable import`; khi mở rộng kiểu `internal` của module khác cho tuân giao thức `public`, Swift đòi hàm yêu cầu cũng có mức truy cập tương ứng.
+- **Cách sửa:** bỏ phần mở rộng; so Optional mà không cần `Equatable`: `#expect(x.map { _ in true } == nil)` hoặc `#expect(x == nil)` chỉ khi kiểu đã `Equatable`.
+- **Phòng:** trong test đừng thêm giao thức cho kiểu của module được thử; cần so sánh thì so từng trường.
+
 ### CI-31. Lỗi biên dịch App chỉ thấy trên macOS: thiếu `import os`, Optional sai, nhãn subscript, case không có
 
 - **Dấu hiệu:** `error: cannot find 'Logger' in scope|error: initializer for conditional binding must have Optional type|error: extraneous argument label '[a-z]+:' in subscript|error: type '[A-Za-z]+' has no member`

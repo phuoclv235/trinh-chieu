@@ -57,6 +57,41 @@ struct SourceParams: Equatable {
     }
 }
 
+/// Kéo góc và mặt nạ của một màn đầu ra (N8.2). Bố cục phải khớp struct `WarpParams` trong shader (208 byte).
+struct WarpParams {
+    typealias Blocks = (
+        SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>,
+        SIMD4<Float>
+    )
+    var h0: SIMD4<Float>
+    var h1: SIMD4<Float>
+    var h2: SIMD4<Float>
+    var edges: SIMD4<Float>
+    var feather: Float
+    var blockCount: Int32
+    var pad: SIMD2<Float> = .zero
+    var blocks: Blocks
+
+    /// Tham số cho `warp`, hoặc `nil` khi không cần lượt vẽ thêm (tắt, bốn góc mặc định, không che) hay ma trận suy
+    /// biến (không bao giờ xảy ra sau `repaired()`, nhưng nếu có thì vẽ thẳng thay vì màn đen).
+    init?(_ warp: OutputWarp) {
+        guard !warp.isIdentity else { return nil }
+        let fixed = warp.repaired()
+        guard let inverse = fixed.homography.inverted else { return nil }
+        let v = inverse.values.map { Float($0) }
+        h0 = SIMD4(v[0], v[1], v[2], 0)
+        h1 = SIMD4(v[3], v[4], v[5], 0)
+        h2 = SIMD4(v[6], v[7], v[8], 0)
+        let e = fixed.edgeMask
+        edges = SIMD4(Float(e.top), Float(e.right), Float(e.bottom), Float(e.left))
+        feather = Float(fixed.feather)
+        var list = fixed.blocks.prefix(8).map { SIMD4(Float($0.x), Float($0.y), Float($0.width), Float($0.height)) }
+        blockCount = Int32(list.count)
+        while list.count < 8 { list.append(.zero) }
+        blocks = (list[0], list[1], list[2], list[3], list[4], list[5], list[6], list[7])
+    }
+}
+
 /// Hình bo góc cho viền, bóng. Bố cục phải khớp struct `ShapeParams` trong shader (48 byte).
 struct ShapeParams {
     var rect: SIMD4<Float>
@@ -129,6 +164,7 @@ public final class Compositor: @unchecked Sendable {
     let mattePipeline: any MTLRenderPipelineState
     let sourcePipeline: any MTLRenderPipelineState
     let sourceMattePipeline: any MTLRenderPipelineState
+    let warpPipeline: any MTLRenderPipelineState
 
     public init(gpu: GPUContext, pixelFormat: MTLPixelFormat = .bgra8Unorm) throws {
         quadPipeline = try Self.makePipeline(
@@ -147,6 +183,7 @@ public final class Compositor: @unchecked Sendable {
         sourcePipeline = try Self.makePipeline(gpu: gpu, fragment: "source_fragment", pixelFormat: pixelFormat)
         sourceMattePipeline = try Self.makePipeline(
             gpu: gpu, fragment: "source_matte_fragment", pixelFormat: pixelFormat)
+        warpPipeline = try Self.makePipeline(gpu: gpu, fragment: "warp_fragment", pixelFormat: pixelFormat)
     }
 
     private static func makePipeline(
@@ -260,6 +297,32 @@ public final class Compositor: @unchecked Sendable {
             encoder.setRenderPipelineState(sourcePipeline)
         }
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+    }
+
+    /// Lượt kéo góc (N8.2): vẽ `texture` (cảnh đã trộn, cỡ màn) phủ cả `target` qua ma trận chiếu và mặt nạ. Xoá
+    /// đích thành đen trước; phần ngoài tứ giác là đen.
+    func encodeWarp(
+        into commandBuffer: any MTLCommandBuffer, from texture: any MTLTexture, to target: any MTLTexture,
+        params: WarpParams
+    ) {
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = target
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        pass.colorAttachments[0].storeAction = .store
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
+        encoder.label = "Warp"
+        let size = CGSize(width: target.width, height: target.height)
+        var quad = Self.params(
+            textureSize: size, rect: CGRect(origin: .zero, size: size), targetSize: size, fit: .stretch, opacity: 1,
+            mixT: 0)
+        var warp = params
+        encoder.setRenderPipelineState(warpPipeline)
+        encoder.setVertexBytes(&quad, length: MemoryLayout<QuadParams>.stride, index: 0)
+        encoder.setFragmentBytes(&warp, length: MemoryLayout<WarpParams>.stride, index: 1)
+        encoder.setFragmentTexture(texture, index: 0)
+        encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        encoder.endEncoding()
     }
 
     /// Vùng uv lấy ngược cả hai chiều: góc trên trái của ô lấy góc dưới phải của texture.
