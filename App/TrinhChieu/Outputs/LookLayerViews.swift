@@ -1,0 +1,202 @@
+import CoreModel
+import LibraryStore
+import SwiftUI
+
+/// Chữ của trình soạn Cảnh đầu ra cho phần Thêm vùng và Bộ lọc (TB.3 PR 3, mẫu `design/looks.html` trạng thái TB.3,
+/// Phuoc duyệt theo khuyến nghị 2026-12-17: giữ tên "Vùng", một mục "Bộ lọc", chặn ở 16 vùng và 2 vùng làm mờ).
+enum LookLayerText {
+    /// Dòng loại dưới tên vùng: "Ảnh · logo.png", "Mảng màu", "Nguồn vào · Camera bục giảng", "Trang chiếu · chỉ có
+    /// một"…
+    static func kind(_ component: LookComponent, mediaName: String?, inputName: String?) -> String {
+        switch component {
+        case .image: return "Ảnh · " + (mediaName ?? "thiếu tệp")
+        case .color: return "Mảng màu"
+        case .input: return "Nguồn vào · " + (inputName ?? "chưa có trong danh sách nguồn")
+        case .background: return "Nền theo trang · chỉ có một"
+        case .slide: return "Trang chiếu · chỉ có một"
+        case .captions: return "Phụ đề · chỉ có một"
+        case .foreground: return "Lớp phủ · chỉ có một"
+        case .clip: return "Clip · chỉ có một"
+        }
+    }
+
+    /// Vai chỉ có một vùng, theo thứ tự trong menu Thêm vùng.
+    static let singleRoles: [(component: LookComponent, title: String, detail: String)] = [
+        (.slide, "Trang chiếu", "chữ của trang"),
+        (.captions, "Phụ đề", "phụ đề phiên dịch"),
+        (.background, "Nền theo trang", "nền của trang đang chiếu"),
+        (.clip, "Clip", "chỗ của Clip khi chiếu"),
+        (.foreground, "Lớp phủ", "chỗ của Lớp phủ khi chiếu"),
+    ]
+
+    /// Dòng cuối menu Thêm vùng.
+    static func capacity(_ count: Int) -> String {
+        "Đang có \(count) / \(LookEditing.maximumRegions) vùng. Vùng mới nằm trên cùng, trong vùng xem chính."
+    }
+
+    static let full =
+        "Đã đủ \(LookEditing.maximumRegions) vùng. Xoá bớt một vùng để thêm vùng mới. Giới hạn này giữ cho màn LED 4K "
+        + "chạy đều khi Zoom đang mở."
+
+    /// Ghi chú khi đã đủ vùng làm mờ, nêu tên các vùng đang mờ.
+    static func blurFull(_ names: [String]) -> String {
+        "Đã có \(LookEditing.maximumBlurredRegions) vùng đang làm mờ: " + names.joined(separator: " và ")
+            + ". Tắt làm mờ ở một vùng để dùng cho vùng này. Giới hạn giữ cho màn LED 4K không rớt khung."
+    }
+
+    static let textOnlyNote =
+        "Làm mờ và Lật ngang không áp cho Trang chiếu và Phụ đề, để chữ lên màn không bao giờ nhoè hay ngược vì lỡ tay."
+    static let previewNote = "Kéo là thấy ngay trên khung vẽ. Hội chúng chỉ thấy khi bạn bấm “Áp dụng lên màn”."
+
+    /// Mã màu `#RRGGBB` của mảng màu.
+    static func hex(_ color: RGBA) -> String {
+        String(format: "#%02X%02X%02X", color.red, color.green, color.blue)
+    }
+
+    /// Đọc `#RRGGBB` hay `RRGGBB` (giữ độ trong cũ); sai dạng thì `nil`.
+    static func color(fromHex text: String, alpha: UInt8) -> RGBA? {
+        var digits = text.trimmingCharacters(in: .whitespaces).uppercased()
+        if digits.hasPrefix("#") { digits.removeFirst() }
+        guard digits.count == 6, let value = UInt32(digits, radix: 16) else { return nil }
+        return RGBA(
+            red: UInt8((value >> 16) & 0xFF), green: UInt8((value >> 8) & 0xFF), blue: UInt8(value & 0xFF),
+            alpha: alpha)
+    }
+}
+
+/// Bảng chọn ảnh cho vùng Ảnh: mở ở ngăn Lớp phủ (logo, khung trang trí PNG trong suốt), chuyển được sang Nền, Clip;
+/// chỉ ảnh tĩnh. Bấm ảnh là chọn; `↩` chọn ảnh đầu.
+struct LookImagePickerSheet: View {
+    let title: String
+    let onPick: (MediaAssetInfo) -> Void
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var tab: MediaRoleTab = .overlay
+
+    static let tabs: [MediaRoleTab] = [.overlay, .background, .clip]
+
+    var body: some View {
+        let results = candidates
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Palette.text)
+            TextField(text: $query, prompt: Text(verbatim: "Tìm ảnh, gõ không dấu")) {
+                Text(verbatim: "Tìm ảnh trong thư viện")
+            }
+            .textFieldStyle(.roundedBorder)
+            .onSubmit {
+                if let first = results.first { choose(first) }
+            }
+            Picker(selection: $tab) {
+                ForEach(Self.tabs) { tab in
+                    Text(verbatim: Self.tabName(tab)).tag(tab)
+                }
+            } label: {
+                Text(verbatim: "Ngăn")
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            ScrollView {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                    ForEach(results, id: \.id) { info in
+                        Button {
+                            choose(info)
+                        } label: {
+                            VStack(spacing: 4) {
+                                MediaThumbnailView(
+                                    info: info, isMissing: environment.content?.mediaURL(info.id) == nil,
+                                    checkerboard: tab == .overlay
+                                )
+                                .aspectRatio(16 / 9, contentMode: .fit)
+                                .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+                                Text(verbatim: info.originalName)
+                                    .font(Typography.caption)
+                                    .foregroundStyle(Palette.text2)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(Text(verbatim: info.originalName))
+                    }
+                }
+            }
+            .frame(minHeight: 240)
+            if results.isEmpty {
+                Text(verbatim: query.isEmpty ? "Ngăn này chưa có ảnh." : "Không có ảnh khớp chữ tìm.")
+                    .font(Typography.caption).foregroundStyle(Palette.text3)
+            }
+            HStack {
+                Text(verbatim: "Ảnh giữ tỉ lệ; nền trong suốt được giữ nguyên.")
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                Spacer()
+                Button("Huỷ") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(16)
+        .frame(width: 440)
+    }
+
+    static func tabName(_ tab: MediaRoleTab) -> String {
+        switch tab {
+        case .overlay: return "Lớp phủ"
+        case .background: return "Nền"
+        case .clip: return "Clip"
+        case .audio: return "Âm thanh"
+        }
+    }
+
+    private var candidates: [MediaAssetInfo] {
+        let all = (environment.library?.media.values).map(Array.init) ?? []
+        let thumbs = environment.mediaThumbnails
+        let images = all.filter { $0.kind == .image }
+        return MediaPanelRules.filter(images, tab: tab, hasAlpha: { thumbs.hasAlpha($0) }, query: query)
+    }
+
+    private func choose(_ info: MediaAssetInfo) {
+        onPick(info)
+        dismiss()
+    }
+}
+
+/// Ô mã màu của mảng màu: `↩` hoặc rời ô thì áp; sai dạng thì trả về mã cũ.
+struct LookHexField: View {
+    let color: RGBA
+    let enabled: Bool
+    let commit: (RGBA) -> Void
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField(text: $text) {
+            Text(verbatim: "Mã màu")
+        }
+        .labelsHidden()
+        .textFieldStyle(.roundedBorder)
+        .font(Typography.number)
+        .frame(width: 84)
+        .disabled(!enabled)
+        .focused($focused)
+        .onSubmit(apply)
+        .onAppear { text = LookLayerText.hex(color) }
+        .onChange(of: color) { _, newValue in
+            if !focused { text = LookLayerText.hex(newValue) }
+        }
+        .onChange(of: focused) { _, isFocused in
+            if !isFocused { apply() }
+        }
+    }
+
+    private func apply() {
+        guard let parsed = LookLayerText.color(fromHex: text, alpha: color.alpha), parsed != color else {
+            text = LookLayerText.hex(color)
+            return
+        }
+        commit(parsed)
+    }
+}

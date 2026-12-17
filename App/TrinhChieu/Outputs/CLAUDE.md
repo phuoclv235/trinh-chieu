@@ -29,7 +29,8 @@ Vai nào lên màn nào theo UUID màn, gắn gỡ khi cắm rút, Cảnh đầu
 | `BroadcastStatus.swift` | `BroadcastStatus`: Tình trạng cửa sổ phát trên thanh công cụ (đèn "Phát", TZ.1). |
 | `CurtainClient.swift` | `CurtainClient`, `CurtainTap`: Phía Hệ thống của Màn chắn (TR.3 PR 2): mở tiến trình phụ `TrinhChieuCurtain`, nói chuyện qua ổ cắm Unix, cấp vùng nhớ chung hai ngăn cho mỗi đầu ra màn hình và giao khung chụp từ vòng vẽ. |
 | `CurtainConnection.swift` | `CurtainConnection`: Ổ cắm từ Hệ thống tới Màn chắn (TR.3 PR 2), chạy trên một hàng đợi nền riêng. |
-| `LookEffectsPanel.swift` | `LookEffectsPanel`, `LookFilters` (mở rộng): Mục "Hiệu ứng" trong bảng thuộc tính của trình soạn cảnh: bo góc, viền, đổ bóng mềm và bốn kiểu đặt sẵn. |
+| `LookEffectsPanel.swift` | `LookEffectsPanel`, `LookPercentField`, `LookOpacitySlider`, `LookFilters` (mở rộng): Mục "Bộ lọc" của trình soạn cảnh (TB.3 PR 3): số đang bật, Đặt lại, kiểu đặt sẵn, bo góc, viền, bóng, cắt bốn cạnh, màu, làm mờ (giới hạn 2 vùng), lật ngang; thanh Độ mờ của vùng. |
+| `LookLayerViews.swift` | `LookLayerText`, `LookImagePickerSheet`, `LookHexField`: Thêm vùng của trình soạn cảnh (TB.3 PR 3): câu chữ (dòng loại, đếm n / 16, đủ vùng mờ), bảng chọn ảnh mở ở ngăn Lớp phủ, ô mã màu của mảng màu. |
 | `MainOutputLive.swift` | `AppEnvironment` (mở rộng), `LiveOffReminder`: Thanh nhắc khi mở app mà nút LIVE đang tắt (T1.25): lần trước bạn đã gỡ màn LED, Hệ thống giữ nguyên lựa chọn. |
 | `OutputLookCommands.swift` | `OutputLookCommands`: Mục menu "Cửa sổ > Cảnh đầu ra…" (⌥⌘L): mở trình soạn cảnh kéo thả của màn LED. |
 | `OutputLookEditorWindow.swift` | `OutputLookEditorWindow`, `LookCanvas`, `HatchPattern`, `LookNameField`, `LookPixelField`: Cửa sổ "Cảnh đầu ra" (TB.2 bản tối giản cho sự kiện 2026-12-03, theo mẫu `design/looks.html`): cột trái là danh sách cảnh (tạo mới, nhân bản, đổi tên, xoá), giữa là khung vẽ thu nhỏ của đầu ra chính đ |

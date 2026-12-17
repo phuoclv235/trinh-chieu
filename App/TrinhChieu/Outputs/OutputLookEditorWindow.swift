@@ -31,6 +31,12 @@ struct OutputLookEditorWindow: View {
     @State private var applyNote: String?
     @AppStorage(OutputLookEditorWindow.selectionKey) private var requestedID = ""
     @State private var selectedRegionID: UUID?
+    /// Bộ lọc đã chép ("Chép bộ lọc" ở menu chuột phải của vùng), để dán sang vùng khác.
+    @State private var copiedFilters: LookFilters?
+    /// Bảng chọn ảnh đang mở: thêm vùng Ảnh mới, hay đổi ảnh của một vùng.
+    @State private var imagePick: ImagePick?
+    /// Vùng đang đổi tên trong cột thuộc tính.
+    @State private var renamingRegionID: UUID?
     @State private var confirmDelete = false
     /// Lỗi của lần xoá gần nhất; hiện thay dòng hướng dẫn ở đầu khung vẽ.
     @State private var deleteError: String?
@@ -276,45 +282,24 @@ struct OutputLookEditorWindow: View {
                             commit(updated)
                         }
                     }
-                    Text(verbatim: "Vùng (trên cùng ở đầu)").font(Typography.caption).foregroundStyle(Palette.text3)
+                    HStack(spacing: 6) {
+                        Text(verbatim: "Vùng (trên cùng ở đầu)").font(Typography.caption).foregroundStyle(Palette.text3)
+                        Spacer()
+                        Text(verbatim: "\(look.regions.count) / \(LookEditing.maximumRegions)")
+                            .font(Typography.numberSmall)
+                            .foregroundStyle(
+                                look.regions.count >= LookEditing.maximumRegions ? Palette.warn : Palette.text3)
+                    }
                     ForEach(Array(look.regions.reversed())) { region in
                         regionRow(region, in: look)
+                            .contextMenu { regionContextMenu(region, in: look) }
                     }
                     if !look.builtIn {
                         addRegionMenu(look)
                     }
                     if let id = selectedRegionID, let region = look.regions.first(where: { $0.id == id }) {
-                        regionActions(region, in: look)
-                    }
-                    if let id = selectedRegionID, let region = look.regions.first(where: { $0.id == id }),
-                        region.component.allowsBleed
-                    {
-                        bleedToggle(region, in: look)
-                    }
-                    if let id = selectedRegionID, let frame = look.pixelFrame(of: id, area: area) {
                         Divider()
-                        frameFields(frame, regionID: id, in: look)
-                            // Đổi vùng: dựng lại ô số, để ô đang gõ không giữ số vùng cũ rồi ghi nhầm.
-                            .id(id)
-                        if let region = look.regions.first(where: { $0.id == id }) {
-                            alignButtons(region, in: look)
-                            fitPicker(region, in: look)
-                        }
-                    }
-                    if let id = selectedRegionID, let region = look.regions.first(where: { $0.id == id }) {
-                        Divider()
-                        LookEffectsPanel(
-                            filters: region.filters, editable: !look.builtIn && !region.locked,
-                            canBlur: look.canBlur(id)
-                        ) { filters, committed in
-                            var updated = look
-                            updated.setFilters(filters, of: id)
-                            if committed {
-                                commit(updated)
-                            } else {
-                                self.look = updated
-                            }
-                        }
+                        regionInspector(region, in: look)
                     }
                     Divider()
                     blindZoneToggle(look)
@@ -341,6 +326,11 @@ struct OutputLookEditorWindow: View {
             .padding(14)
         }
         .background(Palette.bgPanel)
+        .sheet(item: $imagePick) { pick in
+            LookImagePickerSheet(title: pick == .add ? "Thêm vùng ảnh" : "Đổi ảnh của vùng") { info in
+                pickedImage(info, for: pick)
+            }
+        }
     }
 
     private func regionRow(_ region: LookRegion, in look: OutputLook) -> some View {
@@ -389,85 +379,445 @@ struct OutputLookEditorWindow: View {
         }
     }
 
-    /// Thêm vùng Clip hoặc Lớp phủ để bố cục chỗ media của hai lớp này hiện ra (vai đã có vùng thì ẩn).
-    private func addRegionMenu(_ look: OutputLook) -> some View {
-        let options: [(LookComponent, String)] = [(.clip, "Vùng Clip"), (.foreground, "Vùng Lớp phủ")]
-        let missing = options.filter { look.region(for: $0.0) == nil }
-        return Group {
-            if !missing.isEmpty {
-                Menu {
-                    ForEach(missing, id: \.1) { option in
-                        Button {
-                            var updated = look
-                            if let id = updated.addRegion(option.0) {
-                                commit(updated)
-                                selectedRegionID = id
-                            }
-                        } label: {
-                            Text(verbatim: option.1)
-                        }
-                    }
-                } label: {
-                    Text(verbatim: "Thêm vùng")
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                .font(Typography.control)
+    /// Bảng chọn ảnh mở cho việc gì.
+    enum ImagePick: Identifiable, Hashable {
+        case add
+        case replace(UUID)
+
+        var id: String {
+            switch self {
+            case .add: return "add"
+            case .replace(let id): return id.uuidString
             }
         }
     }
 
-    /// Nhân bản, đưa lên, đưa xuống, xoá vùng đang chọn. Nhân bản nền: video dùng chung một lần giải mã, đặt ngay
-    /// trên vùng gốc, để thu nhỏ bản sao và làm tối vùng gốc phía dưới.
-    private func regionActions(_ region: LookRegion, in look: OutputLook) -> some View {
-        let editable = !look.builtIn && !region.locked
-        let index = look.regions.firstIndex { $0.id == region.id } ?? 0
-        return HStack(spacing: 6) {
-            Button {
-                var updated = look
-                if let copy = updated.duplicateRegion(region.id) {
-                    commit(updated)
-                    selectedRegionID = copy
+    /// Menu "Thêm vùng" (mẫu TB.3): nhóm thêm được nhiều lần (ảnh, mảng màu, nguồn vào), nhóm chỉ có một (vai đã có
+    /// thì mờ, ghi "đã có"), dòng cuối đếm "n / 16". Đủ 16 vùng thì nút mờ và có dòng nhắc.
+    private func addRegionMenu(_ look: OutputLook) -> some View {
+        let full = !look.canAddRegion
+        let sources = environment.settings.value.inputSources.sources
+        return VStack(alignment: .leading, spacing: 4) {
+            Menu {
+                Section {
+                    Button {
+                        imagePick = .add
+                    } label: {
+                        Label {
+                            Text(verbatim: "Ảnh, logo…")
+                        } icon: {
+                            Image(systemName: "photo")
+                        }
+                    }
+                    Button {
+                        add(.color(LookComponent.defaultColor), to: look)
+                    } label: {
+                        Label {
+                            Text(verbatim: "Mảng màu")
+                        } icon: {
+                            Image(systemName: "rectangle.fill")
+                        }
+                    }
+                    Menu {
+                        if sources.isEmpty {
+                            Text(verbatim: "Chưa có nguồn vào: thêm ở Cài đặt > Nguồn vào")
+                        }
+                        ForEach(sources) { source in
+                            let used = look.regions.contains { $0.component == .input(source.id) }
+                            Button {
+                                add(.input(source.id), to: look)
+                            } label: {
+                                Text(verbatim: source.name + (used ? " · đã có, thêm nữa" : ""))
+                            }
+                        }
+                    } label: {
+                        Label {
+                            Text(verbatim: "Nguồn vào")
+                        } icon: {
+                            Image(systemName: "display")
+                        }
+                    }
+                } header: {
+                    Text(verbatim: "Thêm được nhiều lần")
+                }
+                Section {
+                    ForEach(LookLayerText.singleRoles, id: \.title) { role in
+                        let exists = look.region(for: role.component) != nil
+                        Button {
+                            add(role.component, to: look)
+                        } label: {
+                            Text(verbatim: role.title + (exists ? " · đã có" : " · " + role.detail))
+                        }
+                        .disabled(exists)
+                    }
+                } header: {
+                    Text(verbatim: "Chỉ có một trong mỗi bố cục")
+                }
+                Section {
+                    Text(verbatim: LookLayerText.capacity(look.regions.count))
                 }
             } label: {
-                Text(verbatim: "Nhân bản vùng")
+                Label {
+                    Text(verbatim: "Thêm vùng")
+                } icon: {
+                    Image(systemName: "plus")
+                }
             }
-            .buttonStyle(ControlButtonStyle(small: true))
-            .disabled(look.builtIn || !region.component.allowsCopies)
-            .help(Text(verbatim: "Bản sao cùng nguồn, nằm ngay trên vùng này"))
-            Button {
-                var updated = look
-                updated.bringForward(region.id)
-                commit(updated)
-            } label: {
-                Image(systemName: "arrow.up")
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .font(Typography.control)
+            .disabled(full)
+            if full {
+                Text(verbatim: LookLayerText.full)
+                    .font(Typography.caption).foregroundStyle(Palette.warn)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-            .disabled(!editable || index >= look.regions.count - 1)
-            .help(Text(verbatim: "Đưa lên trên"))
-            Button {
-                var updated = look
-                updated.sendBackward(region.id)
-                commit(updated)
-            } label: {
-                Image(systemName: "arrow.down")
-            }
-            .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-            .disabled(!editable || index == 0)
-            .help(Text(verbatim: "Đưa xuống dưới"))
-            Spacer()
-            Button {
-                var updated = look
-                updated.removeRegion(region.id)
-                selectedRegionID = nil
-                commit(updated)
-            } label: {
-                Image(systemName: "trash")
-            }
-            .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-            .disabled(!editable)
-            .help(Text(verbatim: "Xoá vùng"))
         }
+    }
+
+    /// Thêm vùng rồi chọn nó; không thêm được (đủ vùng, vai đã có) thì thôi.
+    private func add(_ component: LookComponent, aspect: Double? = nil, to look: OutputLook) {
+        var updated = look
+        guard let id = updated.addRegion(component, aspect: aspect) else { return }
+        commit(updated)
+        selectedRegionID = id
+    }
+
+    /// Ảnh vừa chọn ở bảng chọn ảnh: thêm vùng Ảnh mới theo tỉ lệ ảnh, hay đổi ảnh của vùng đang có.
+    private func pickedImage(_ info: MediaAssetInfo, for pick: ImagePick) {
+        guard let look else { return }
+        let aspect = info.pixelSize.flatMap { $0.height > 0 ? $0.width / $0.height : nil }
+        switch pick {
+        case .add:
+            add(.image(info.id), aspect: aspect, to: look)
+        case .replace(let regionID):
+            var updated = look
+            guard let index = updated.regions.firstIndex(where: { $0.id == regionID }), !updated.builtIn else {
+                return
+            }
+            updated.regions[index].component = .image(info.id)
+            commit(updated)
+        }
+    }
+
+    /// Menu chuột phải của một dòng vùng (mẫu TB.3): đổi tên, nhân bản, chép, dán, đặt lại bộ lọc, lên xuống, xoá.
+    @ViewBuilder
+    private func regionContextMenu(_ region: LookRegion, in look: OutputLook) -> some View {
+        let editable = !look.builtIn
+        let index = look.regions.firstIndex { $0.id == region.id } ?? 0
+        Button {
+            selectedRegionID = region.id
+            renamingRegionID = region.id
+        } label: {
+            Text(verbatim: "Đổi tên")
+        }
+        .disabled(!editable)
+        Button {
+            duplicateRegion(region.id, in: look)
+        } label: {
+            Text(verbatim: "Nhân bản")
+        }
+        .disabled(!editable || !region.component.allowsCopies || !look.canAddRegion)
+        Divider()
+        Button {
+            copiedFilters = region.filters
+        } label: {
+            Text(verbatim: "Chép bộ lọc")
+        }
+        Button {
+            guard let copiedFilters else { return }
+            var updated = look
+            updated.setFilters(copiedFilters, of: region.id)
+            commit(updated)
+        } label: {
+            Text(verbatim: "Dán bộ lọc")
+        }
+        .disabled(!editable || region.locked || copiedFilters == nil)
+        Button {
+            var updated = look
+            updated.resetFilters(of: region.id)
+            commit(updated)
+        } label: {
+            Text(verbatim: "Đặt lại bộ lọc")
+        }
+        .disabled(!editable || region.locked || region.filters == .none)
+        Divider()
+        Button {
+            var updated = look
+            updated.bringForward(region.id)
+            commit(updated)
+        } label: {
+            Text(verbatim: "Lên trên một bậc")
+        }
+        .disabled(!editable || region.locked || index >= look.regions.count - 1)
+        Button {
+            var updated = look
+            updated.sendBackward(region.id)
+            commit(updated)
+        } label: {
+            Text(verbatim: "Xuống dưới một bậc")
+        }
+        .disabled(!editable || region.locked || index == 0)
+        Divider()
+        Button(role: .destructive) {
+            var updated = look
+            updated.removeRegion(region.id)
+            if selectedRegionID == region.id { selectedRegionID = nil }
+            commit(updated)
+        } label: {
+            Text(verbatim: "Xoá vùng")
+        }
+        .disabled(!editable || region.locked)
+    }
+
+    private func duplicateRegion(_ regionID: UUID, in look: OutputLook) {
+        var updated = look
+        guard let copy = updated.duplicateRegion(regionID) else { return }
+        commit(updated)
+        selectedRegionID = copy
+    }
+
+    /// Cột thuộc tính của vùng đang chọn (mẫu TB.3, gọn theo khuyến nghị 7): tên và đổi tên, nhân bản; dòng loại;
+    /// nguồn (ảnh, màu); X, Y, Rộng, Cao một hàng; Vừa khung / Phủ kín; Hiện và Khoá chỗ một hàng; Độ mờ; Bộ lọc.
+    @ViewBuilder
+    private func regionInspector(_ region: LookRegion, in look: OutputLook) -> some View {
+        let editable = !look.builtIn && !region.locked
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: Self.icon(for: region.component))
+                    .foregroundStyle(Palette.text2)
+                if renamingRegionID == region.id && !look.builtIn {
+                    LookNameField(name: OutputLookQuickEditor.title(of: region)) { name in
+                        var updated = look
+                        updated.rename(region.id, to: name)
+                        commit(updated)
+                        renamingRegionID = nil
+                    }
+                } else {
+                    Text(verbatim: OutputLookQuickEditor.title(of: region))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .onTapGesture(count: 2) {
+                            if !look.builtIn { renamingRegionID = region.id }
+                        }
+                }
+                Spacer(minLength: 4)
+                Button {
+                    renamingRegionID = renamingRegionID == region.id ? nil : region.id
+                } label: {
+                    Image(systemName: "pencil")
+                }
+                .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                .disabled(look.builtIn)
+                .help(Text(verbatim: "Đổi tên"))
+                Button {
+                    duplicateRegion(region.id, in: look)
+                } label: {
+                    Image(systemName: "plus.square.on.square")
+                }
+                .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                .disabled(look.builtIn || !region.component.allowsCopies || !look.canAddRegion)
+                .help(Text(verbatim: region.component.allowsCopies ? "Nhân bản" : "Vùng này chỉ có một"))
+            }
+            Text(verbatim: kindLine(region))
+                .font(Typography.caption).foregroundStyle(Palette.text3)
+                .lineLimit(1).truncationMode(.middle)
+            sourceRow(region, in: look, editable: editable)
+            if let frame = look.pixelFrame(of: region.id, area: area) {
+                frameFields(frame, regionID: region.id, in: look)
+                    // Đổi vùng: dựng lại ô số, để ô đang gõ không giữ số vùng cũ rồi ghi nhầm.
+                    .id(region.id)
+            }
+            if region.component != .captions, !Self.isColor(region.component) {
+                fitPicker(region, in: look)
+            }
+            HStack(spacing: 16) {
+                Toggle(
+                    isOn: Binding(
+                        get: { region.visible },
+                        set: { visible in
+                            var updated = look
+                            updated.setVisible(visible, of: region.id)
+                            commit(updated)
+                        })
+                ) {
+                    Text(verbatim: "Hiện").font(Typography.body)
+                }
+                .disabled(look.builtIn)
+                Toggle(
+                    isOn: Binding(
+                        get: { region.locked },
+                        set: { locked in
+                            var updated = look
+                            updated.setLocked(locked, of: region.id)
+                            commit(updated)
+                        })
+                ) {
+                    Text(verbatim: "Khoá chỗ").font(Typography.body)
+                }
+                .disabled(look.builtIn)
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            LookOpacitySlider(opacity: region.opacity, enabled: editable) { opacity, committed in
+                var updated = look
+                updated.setOpacity(opacity, of: region.id)
+                if committed {
+                    commit(updated)
+                } else {
+                    self.look = updated
+                }
+            }
+            if region.component.allowsBleed {
+                bleedToggle(region, in: look)
+            }
+            Divider()
+            LookEffectsPanel(
+                filters: region.filters, editable: editable, carriesText: region.component.carriesText,
+                canBlur: look.canBlur(region.id),
+                blurredNames: look.blurredRegions.filter { $0.id != region.id }.map(OutputLookQuickEditor.title(of:))
+            ) { filters, committed in
+                var updated = look
+                updated.setFilters(filters, of: region.id)
+                if committed {
+                    commit(updated)
+                } else {
+                    self.look = updated
+                }
+            }
+        }
+    }
+
+    /// Dòng nguồn: ảnh (tên tệp, Đổi ảnh…; thiếu tệp thì cảnh báo và "Chọn ảnh khác…"), mảng màu (ô màu, mã màu).
+    @ViewBuilder
+    private func sourceRow(_ region: LookRegion, in look: OutputLook, editable: Bool) -> some View {
+        switch region.component {
+        case .image(let media):
+            let info = environment.library?.media[media]
+            let missing = info == nil || environment.content?.mediaURL(media) == nil
+            if missing {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label {
+                        Text(verbatim: "Thiếu ảnh của vùng “\(OutputLookQuickEditor.title(of: region))”")
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                    }
+                    .font(Typography.caption.weight(.semibold))
+                    .foregroundStyle(Palette.warn)
+                    Text(
+                        verbatim:
+                            "Tệp không còn trong thư viện. Đầu ra bỏ qua vùng này, không hiện ô lỗi; các vùng khác không đổi."
+                    )
+                    .font(Typography.caption).foregroundStyle(Palette.text3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        imagePick = .replace(region.id)
+                    } label: {
+                        Text(verbatim: "Chọn ảnh khác…")
+                    }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                    .disabled(look.builtIn)
+                }
+            } else if let info {
+                HStack(spacing: 8) {
+                    MediaThumbnailView(info: info, checkerboard: true)
+                        .frame(width: 40, height: 28)
+                        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: info.originalName)
+                            .font(Typography.body).foregroundStyle(Palette.text)
+                            .lineLimit(1).truncationMode(.middle)
+                        if let size = info.pixelSize {
+                            Text(verbatim: "\(Int(size.width)) × \(Int(size.height))")
+                                .font(Typography.numberSmall).foregroundStyle(Palette.text3)
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    Button {
+                        imagePick = .replace(region.id)
+                    } label: {
+                        Text(verbatim: "Đổi ảnh…")
+                    }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                    .disabled(look.builtIn)
+                }
+            }
+        case .color(let color):
+            HStack(spacing: 8) {
+                ColorPicker(
+                    selection: Binding(
+                        get: { LookEffectsPanel.swiftUIColor(color) },
+                        set: { picked in
+                            guard let rgba = Self.rgba(picked, alpha: color.alpha) else { return }
+                            setColor(rgba, of: region.id, in: look)
+                        }),
+                    supportsOpacity: false
+                ) {
+                    Text(verbatim: "Màu")
+                }
+                .labelsHidden()
+                .disabled(!editable)
+                Text(verbatim: "Màu").font(Typography.body).foregroundStyle(Palette.text)
+                Spacer(minLength: 4)
+                LookHexField(color: color, enabled: editable) { rgba in
+                    setColor(rgba, of: region.id, in: look)
+                }
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    private func setColor(_ color: RGBA, of regionID: UUID, in look: OutputLook) {
+        var updated = look
+        guard let index = updated.regions.firstIndex(where: { $0.id == regionID }), !updated.builtIn,
+            case .color(let old) = updated.regions[index].component, old != color
+        else { return }
+        updated.regions[index].component = .color(color)
+        commit(updated)
+    }
+
+    /// Màu SwiftUI đổi ra RGBA 8 bit (không gian sRGB), giữ độ trong `alpha`.
+    static func rgba(_ color: Color, alpha: UInt8) -> RGBA? {
+        guard let srgb = NSColor(color).usingColorSpace(.sRGB) else { return nil }
+        func byte(_ value: CGFloat) -> UInt8 { UInt8((min(max(value, 0), 1) * 255).rounded()) }
+        return RGBA(
+            red: byte(srgb.redComponent), green: byte(srgb.greenComponent), blue: byte(srgb.blueComponent),
+            alpha: alpha)
+    }
+
+    static func isColor(_ component: LookComponent) -> Bool {
+        if case .color = component { return true }
+        return false
+    }
+
+    /// Biểu tượng theo loại vùng, dùng ở đầu cột thuộc tính.
+    static func icon(for component: LookComponent) -> String {
+        switch component {
+        case .background: return "photo.on.rectangle"
+        case .slide: return "textformat"
+        case .captions: return "captions.bubble"
+        case .input: return "display"
+        case .foreground: return "square.3.layers.3d.top.filled"
+        case .clip: return "film"
+        case .image: return "photo"
+        case .color: return "rectangle.fill"
+        }
+    }
+
+    /// Dòng loại của vùng, có tên tệp ảnh hay tên nguồn vào.
+    private func kindLine(_ region: LookRegion) -> String {
+        var mediaName: String?
+        var inputName: String?
+        if case .image(let media) = region.component {
+            mediaName = environment.library?.media[media]?.originalName
+        }
+        if case .input(let source) = region.component {
+            inputName = environment.settings.value.inputSources[id: source]?.name
+        }
+        return LookLayerText.kind(region.component, mediaName: mediaName, inputName: inputName)
     }
 
     private func frameFields(_ frame: PixelRect, regionID: UUID, in look: OutputLook) -> some View {
@@ -476,11 +826,11 @@ struct OutputLookEditorWindow: View {
             ("X", frame.x, { $0.x = $1 }), ("Y", frame.y, { $0.y = $1 }),
             ("Rộng", frame.width, { $0.width = $1 }), ("Cao", frame.height, { $0.height = $1 }),
         ]
-        return Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
+        return HStack(spacing: 6) {
             ForEach(fields, id: \.0) { field in
-                GridRow {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: field.0).font(Typography.caption).foregroundStyle(Palette.text2)
-                    LookPixelField(value: field.1, enabled: editable) { value in
+                    LookPixelField(value: field.1, enabled: editable, width: 58) { value in
                         var updated = look
                         var rect = frame
                         field.2(&rect, value)
@@ -537,30 +887,6 @@ struct OutputLookEditorWindow: View {
         }
         .padding(2)
         .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
-    }
-
-    /// Sáu nút căn trong vùng an toàn và "Phủ kín khung".
-    private func alignButtons(_ region: LookRegion, in look: OutputLook) -> some View {
-        let options: [(LookAlignment, String, String)] = [
-            (.left, "align.horizontal.left", "Căn trái"), (.centerX, "align.horizontal.center", "Căn giữa ngang"),
-            (.right, "align.horizontal.right", "Căn phải"), (.top, "align.vertical.top", "Căn trên"),
-            (.centerY, "align.vertical.center", "Căn giữa dọc"), (.bottom, "align.vertical.bottom", "Căn dưới"),
-            (.fill, "arrow.up.left.and.arrow.down.right", "Phủ kín khung"),
-        ]
-        return HStack(spacing: 2) {
-            ForEach(options, id: \.0) { option in
-                Button {
-                    var updated = look
-                    updated.align(region.id, to: option.0, area: area)
-                    commit(updated)
-                } label: {
-                    Image(systemName: option.1)
-                }
-                .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-                .help(Text(verbatim: option.2))
-            }
-        }
-        .disabled(look.builtIn || region.locked)
     }
 
     /// "Vừa khung" hoặc "Phủ kín" cho nội dung trong vùng; trang chiếu luôn vừa khung.
@@ -1257,6 +1583,7 @@ private struct LookNameField: View {
 private struct LookPixelField: View {
     let value: Double
     let enabled: Bool
+    var width: CGFloat = 96
     let commit: (Double) -> Void
     @State private var text = ""
     @FocusState private var focused: Bool
@@ -1269,7 +1596,7 @@ private struct LookPixelField: View {
         .textFieldStyle(.roundedBorder)
         .font(Typography.number)
         .multilineTextAlignment(.trailing)
-        .frame(width: 96)
+        .frame(width: width)
         .disabled(!enabled)
         .focused($focused)
         .onSubmit(apply)
