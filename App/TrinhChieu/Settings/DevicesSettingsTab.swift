@@ -331,7 +331,7 @@ struct DevicesSettingsTab: View {
         if list.isEmpty {
             EmptyStateView(
                 systemImage: "antenna.radiowaves.left.and.right", title: "Chưa có thiết bị ngoài",
-                message: "Thêm máy chiếu (PJLink), bàn trộn hay bàn đèn (OSC) để bật máy chiếu, tắt tiếng một nhóm kênh…"
+                message: "Thêm máy chiếu (PJLink), bàn trộn hay bàn đèn (OSC) để bật máy, tắt tiếng…"
             )
             .frame(maxWidth: .infinity)
         } else {
