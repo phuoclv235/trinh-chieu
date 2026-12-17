@@ -14,6 +14,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
     case macro
     /// Danh sách phát của khung Media (`media-playlists/<uuid>.json`, T1.21).
     case mediaPlaylist
+    /// Nhịp trang của một bộ trình chiếu theo một bản nhạc (`timings/<uuid>.json`, TA.6).
+    case pageTiming
 
     /// Thư mục chứa loại tài liệu này, tính từ gốc thư viện.
     public var directoryName: String {
@@ -32,6 +34,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
             return "macros"
         case .mediaPlaylist:
             return "media-playlists"
+        case .pageTiming:
+            return "timings"
         }
     }
 
@@ -51,6 +55,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
             return .macro
         case .mediaPlaylist:
             return .mediaPlaylist
+        case .pageTiming:
+            return .pageTiming
         }
     }
 }

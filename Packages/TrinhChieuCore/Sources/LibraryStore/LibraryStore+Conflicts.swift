@@ -199,6 +199,10 @@ extension LibraryStore {
         case .mediaPlaylist:
             save(
                 try DocumentDecoding.decode(MediaPlaylist.self, from: data, kind: documentKind, migrate: migrate).value)
+        case .pageTiming:
+            save(
+                try DocumentDecoding.decode(PageTimingTrack.self, from: data, kind: documentKind, migrate: migrate)
+                    .value)
         }
     }
 
@@ -227,6 +231,7 @@ extension LibraryStore {
         case .planTemplate: return check(PlanTemplate.self)
         case .macro: return check(Macro.self)
         case .mediaPlaylist: return check(MediaPlaylist.self)
+        case .pageTiming: return check(PageTimingTrack.self)
         }
     }
 }

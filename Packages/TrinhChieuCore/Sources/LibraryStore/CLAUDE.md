@@ -40,6 +40,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `LibraryStore+Index.swift` | `IndexEntries`, `LibraryStore` (mở rộng): Dựng mục chỉ mục từ tài liệu (quy tắc 3 của T1.3). |
 | `LibraryStore+Media.swift` | `LibraryStore` (mở rộng) |
 | `LibraryStore+MediaPlaylists.swift` | `MediaPlaylistEntry`, `LibraryStore` (mở rộng): Một mục của danh sách phát như khung Media hiện (T1.21). |
+| `LibraryStore+PageTiming.swift` | `LibraryStore` (mở rộng): lưu và tra Nhịp trang (`timings/`, TA.6); xoá bài thì nhịp vào thùng rác cùng (ở `LibraryStore+Trash.swift`). |
 | `LibraryStore+QuickBoard.swift` | `LibraryStore` (mở rộng) |
 | `LibraryStore+RelatedSearch.swift` | `LibraryStore` (mở rộng): `searchRelated`, nhóm "Gần nghĩa" (bài hát, câu Kinh Thánh) của Tìm mọi thứ (TA.5). |
 | `LibraryStore+ServiceLog.swift` | `ServiceLogState`, `LibraryStore` (mở rộng): Nhật ký buổi nhóm đang ghi. |

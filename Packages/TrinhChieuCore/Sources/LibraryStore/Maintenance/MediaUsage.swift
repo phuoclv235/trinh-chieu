@@ -94,6 +94,10 @@ extension LibraryStore {
         for (id, value) in planTemplates { titles[id] = value.name }
         for (id, value) in macros { titles[id] = value.name }
         for (id, value) in mediaPlaylists { titles[id] = value.name }
+        for (id, value) in pageTimings {
+            titles[id] =
+                value.name ?? presentations[value.presentationID].map { "Nhịp trang: \($0.title)" } ?? "Nhịp trang"
+        }
         return titles
     }
 
@@ -106,6 +110,7 @@ extension LibraryStore {
         case .planTemplate: return .planTemplate
         case .macro: return .macro
         case .mediaPlaylist: return .mediaPlaylist
+        case .pageTiming: return .pageTiming
         }
     }
 

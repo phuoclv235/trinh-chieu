@@ -23,6 +23,7 @@ TrinhChieu/
   quick-board.json             Bảng bấm nhanh, xem mục 15
   media-playlists/<uuid>.json  Mỗi danh sách phát của khung Media một tệp, xem mục 17
   stage-presets.json           Bố cục sân khấu Zoom đã lưu, xem mục 19
+  timings/<uuid>.json          Mỗi Nhịp trang một tệp, xem mục 22
   media-thumbs/<sha256-12>.jpg Ảnh đại diện video người dùng chọn (2026-12-11); xoá thì về ảnh tự tạo
   .cache/index.sqlite          Chỉ mục tìm kiếm; xoá được, tự dựng lại
   .cache/thumbs/               Ảnh thu nhỏ (`<id>.3s.jpg`; video: khung giây thứ 3, ngắn hơn thì khung giữa); xoá được
@@ -665,4 +666,21 @@ JSON khoá sắp xếp, thụt lề, như các tài liệu khác. Mỗi loại t
 Tệp cảnh hỏng chỉ mất đúng cảnh đó: tệp giữ dưới tên `<tên>.bak`, các cảnh khác vẫn nạp.
 
 **`Journal/lighting.json`** (sổ, không phải tài liệu người dùng): `schemaVersion` 1, `savedAt` (ISO 8601), `rigID`, `base` và `overlays[]` (mỗi mục `sceneID`, `name`, `values[]` là mảng sắp xếp `{fixtureID, head, attribute, level | color}`, giá trị đã tính), `grandMaster`, `blackout`. Sổ ghi giá trị đã tính, không chỉ mã cảnh, nên khôi phục không phụ thuộc tệp cảnh. Không ghi cảnh nền cũ đang mờ ra, Xem thử trên đèn, Cảnh đèn chồng đang nhả. Ghi gộp trong 0,5 giây, ghi lại mỗi 15 phút khi đang có nguồn. Mở lại dưới 12 giờ: tự gửi lại trạng thái cuối, không mờ từ 0; cũ hơn hoặc ghi "ở tương lai" quá 5 phút: chỉ mời chạy lại. Tệp hỏng thì đọc `lighting.prev.json`.
+
+## 22. Nhịp trang (`timings/<uuid>.json`)
+
+Thêm 2026-12-17 (TA.6, ĐC17). Loại tài liệu mới, không đổi tệp có sẵn nên không cần chuyển đổi; `schemaVersion` bắt đầu ở phiên bản hiện hành (1). Kiểu `PageTimingTrack`.
+
+| Trường | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `schemaVersion`, `id` | số, UUID | Bắt buộc |
+| `presentationID` | UUID | Bộ trình chiếu của nhịp. Xoá bộ trình chiếu thì nhịp vào thùng rác cùng |
+| `arrangementID` | UUID, không bắt buộc | Thứ tự hát lúc ghi |
+| `mediaID` | mã media | Bản nhạc; Dọn media coi là đang dùng |
+| `mediaDuration` | số, không bắt buộc | Giây; dùng để quấn vòng khi bản nhạc phát lặp |
+| `cues` | mảng `{at, slideID, occurrence}` | `at` giây từ đầu bản nhạc (đã trừ độ trễ bấm), `occurrence` lần thứ mấy trang xuất hiện trong thứ tự hát (0 trở lên) |
+| `recordedAt` | ngày giờ | |
+| `name` | chuỗi, không bắt buộc | Tối đa 120 ký tự |
+
+Đọc khoan dung: mốc có `at` âm, không phải số hay thiếu trường bị bỏ; mốc được sắp lại theo `at` (ổn định); quá 2 000 mốc thì cắt. Không vào chỉ mục tìm kiếm. Gói mang đi chứa nhịp của các bộ trình chiếu trong gói và bản nhạc của nhịp; nhập thì nhịp đi theo bộ trình chiếu (bộ được cấp mã mới thì nhịp trỏ theo), nhịp cùng mã khác nội dung được cấp mã mới.
 

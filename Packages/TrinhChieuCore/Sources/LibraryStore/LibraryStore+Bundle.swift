@@ -8,6 +8,7 @@ extension LibraryStore {
         var presentations: [Presentation] = []
         var themes: [Theme] = []
         var looks: [OutputLook] = []
+        var pageTimings: [PageTimingTrack] = []
         var media: [MediaAssetInfo] = []
         var translations: Set<String> = []
     }
@@ -70,6 +71,10 @@ extension LibraryStore {
             selection.presentations.append(presentation)
             themeOrder.append(contentsOf: presentation.themeID.map { [$0] } ?? [])
             mediaOrder.append(contentsOf: Self.mediaReferences(in: presentation))
+            for track in pageTimings(for: id) {
+                selection.pageTimings.append(track)
+                mediaOrder.append(track.mediaID)
+            }
         }
         var seenThemes: Set<UUID> = []
         for id in themeOrder where seenThemes.insert(id).inserted {
@@ -130,6 +135,9 @@ extension LibraryStore {
         }
         for look in selection.looks {
             documents[LibraryLayout.documentPath(.look, look.id)] = try DocumentCoding.encode(look)
+        }
+        for track in selection.pageTimings {
+            documents[LibraryLayout.documentPath(.pageTiming, track.id)] = try DocumentCoding.encode(track)
         }
         var mediaFiles: [PortableBundleArchive.MediaFile] = []
         for info in selection.media {
@@ -287,6 +295,18 @@ extension LibraryStore {
             presentations[presentation.id] = presentation
             indexUpsert([IndexEntries.entry(for: presentation)])
             imported.insert(presentation.id)
+        }
+        for var track in contents.pageTimings {
+            // Nhịp đi theo bộ trình chiếu của nó: bộ không có trong thư viện sau khi nhập thì bỏ nhịp.
+            if let newID = remap[track.presentationID] { track.presentationID = newID }
+            guard presentations[track.presentationID] != nil else { continue }
+            if let existing = pageTimings[track.id] {
+                if existing == track { continue }
+                track.id = UUID()
+            }
+            try await importDocument(DocumentKey(.pageTiming, track.id), data: DocumentCoding.encode(track))
+            pageTimings[track.id] = track
+            imported.insert(track.id)
         }
         for var plan in contents.plans where !skipped.contains(plan.id) {
             if let newID = remap[plan.id] {

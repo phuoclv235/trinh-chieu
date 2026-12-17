@@ -5,6 +5,8 @@ import Foundation
 public struct MediaReference: Sendable, Hashable {
     public enum Owner: String, Sendable, Codable, CaseIterable {
         case presentation, theme, plan, planTemplate, look, macro, mediaPlaylist, quickBoard, stagePreset
+        /// Nhịp trang (TA.6): bản nhạc của nhịp.
+        case pageTiming
         case draft, trashedDocument, conflictFile, liveState, settings
         /// "Phát tiếp" của một media khác (`media/<mã>.json`, trường `endAction`).
         case media

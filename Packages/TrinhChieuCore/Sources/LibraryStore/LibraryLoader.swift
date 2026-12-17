@@ -12,6 +12,7 @@ enum LibraryLoader {
         var planTemplates: [UUID: PlanTemplate] = [:]
         var macros: [UUID: Macro] = [:]
         var mediaPlaylists: [UUID: MediaPlaylist] = [:]
+        var pageTimings: [UUID: PageTimingTrack] = [:]
         var quickBoard = QuickBoard()
         var stagePresets = StagePresetBook()
         var media: [MediaID: MediaAssetInfo] = [:]
@@ -29,6 +30,7 @@ enum LibraryLoader {
         case planTemplate(PlanTemplate, String, FileFingerprint)
         case macro(Macro, String, FileFingerprint)
         case mediaPlaylist(MediaPlaylist, String, FileFingerprint)
+        case pageTiming(PageTimingTrack, String, FileFingerprint)
         case media(MediaAssetInfo, String, FileFingerprint)
         case problem(LoadProblem)
     }
@@ -94,6 +96,9 @@ enum LibraryLoader {
                 snapshot.fingerprints[path] = fingerprint
             case .mediaPlaylist(let value, let path, let fingerprint):
                 snapshot.mediaPlaylists[value.id] = value
+                snapshot.fingerprints[path] = fingerprint
+            case .pageTiming(let value, let path, let fingerprint):
+                snapshot.pageTimings[value.id] = value
                 snapshot.fingerprints[path] = fingerprint
             case .media(let value, let path, let fingerprint):
                 snapshot.media[value.id] = value
@@ -182,6 +187,10 @@ enum LibraryLoader {
                     guard loaded.value.id == id else { return idMismatch(path, now: now) }
                     logDroppedPlaylistItems(loaded.value, path: path, layout: layout, log: configuration.log)
                     return .mediaPlaylist(loaded.value, path, loaded.fingerprint)
+                case .pageTiming:
+                    let loaded = try readDocument(PageTimingTrack.self, path, kind, layout, configuration)
+                    guard loaded.value.id == id else { return idMismatch(path, now: now) }
+                    return .pageTiming(loaded.value, path, loaded.fingerprint)
                 }
             case .media(let id):
                 let loaded = try readFile(MediaAssetInfo.self, path, .media, layout, configuration)
