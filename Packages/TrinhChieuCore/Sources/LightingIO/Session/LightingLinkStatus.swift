@@ -70,7 +70,8 @@ public enum LightingLinkStatus: Sendable, Hashable {
         }
     }
 
-    static func timeText(_ date: Date) -> String {
+    /// Giờ:phút theo múi giờ của máy, ví dụ "9:14".
+    public static func timeText(_ date: Date) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
         let parts = calendar.dateComponents([.hour, .minute], from: date)

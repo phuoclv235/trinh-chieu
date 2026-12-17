@@ -239,4 +239,19 @@ struct SettingsArchiveTests {
         let bundle = try SettingsBundle.decoder().decode(SettingsBundle.self, from: Data(json.utf8))
         #expect(bundle.entries.map(\.id) == ["a", "d"])
     }
+
+    @Test("Nhóm Đèn (TL.5): đi và về qua tệp, xếp sau Zoom và Cửa sổ phát")
+    func lightingGroup() throws {
+        let entry = SettingsEntry(
+            id: "app.lighting", group: .lighting, title: "Điều khiển đèn",
+            value: .json(Data(#"{"isEnabled":true,"cable":"automatic"}"#.utf8)))
+        let bundle = SettingsBundle(
+            createdAt: Date(timeIntervalSince1970: 0), sourceDevice: "Mac", appVersion: "1",
+            entries: [entry])
+        let data = try SettingsBundle.encoder().encode(bundle)
+        let back = try SettingsBundle.decoder().decode(SettingsBundle.self, from: data)
+        #expect(back.entries == [entry])
+        #expect(SettingsGroup.allCases.sorted() == [.apiKeys, .interpretation, .zoom, .lighting, .general])
+        #expect(SettingsGroup.lighting.title == "Đèn")
+    }
 }

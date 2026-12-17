@@ -30,6 +30,8 @@ struct AppWarning: Identifiable, Equatable {
         case remoteWeb
         /// Màn chắn không chạy (TR.3): Hệ thống dừng đột ngột thì màn đầu ra không giữ được hình.
         case curtain
+        /// Rớt dây USB-DMX, dây bị phần mềm khác giữ (TL.5): chỉ khi mảng Đèn bật và đã có cảnh chạy.
+        case lighting
     }
 
     enum Remedy: Equatable {
@@ -47,6 +49,8 @@ struct AppWarning: Identifiable, Equatable {
         case chooseAudioDevice
         /// "Mở Cài đặt Từ xa".
         case openRemoteSettings
+        /// "Mở Cài đặt Đèn".
+        case openLightingSettings
     }
 
     let id: Source
@@ -76,6 +80,10 @@ struct AppWarning: Identifiable, Equatable {
     }
     /// Lời báo của điều khiển từ xa (``RemoteBridge``); `nil` là ổn hoặc đang tắt.
     var remoteProblem: String?
+
+    /// Lời báo dây USB-DMX của ``LightingModule`` (TL.5); `nil` là ổn, đang tắt, hoặc chưa chạy cảnh nào. Dây về thì tự
+    /// mất.
+    var lightingProblem: String?
 
     /// Màn chắn không chạy được (TR.3); `nil` là đang chạy hoặc đã tắt trong Cài đặt.
     var curtainProblem: String?
@@ -190,6 +198,9 @@ struct AppWarning: Identifiable, Equatable {
         if let problem = curtainProblem {
             result.append(AppWarning(id: .curtain, message: problem, remedy: nil))
         }
+        if let problem = lightingProblem {
+            result.append(AppWarning(id: .lighting, message: problem, remedy: .openLightingSettings))
+        }
         if let problem = scriptureQuoteProblem {
             result.append(AppWarning(id: .scriptureQuotes, message: problem, remedy: nil))
         }
@@ -235,6 +246,8 @@ struct AppWarning: Identifiable, Equatable {
             remoteProblem = nil
         case .curtain:
             curtainProblem = nil
+        case .lighting:
+            lightingProblem = nil
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:
             dismissedOutputs.insert(warning.id)
         }
