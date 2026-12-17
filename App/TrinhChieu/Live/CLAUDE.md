@@ -50,6 +50,7 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | `MacroCommands.swift` | `MacroManagerRequest`, `AppEnvironment` (mở rộng): Yêu cầu mở hộp Quản lý Thao tác nhanh (TD.4 PR 2b). |
 | `MacroManagerSheet.swift` | `MacroManagerSheet`, `MacroListRow`: Hộp Quản lý Thao tác nhanh (TD.4 PR 2b, mẫu `design/service-flow.html?state=macros`, Phuoc duyệt như mẫu 2026-12-15): danh sách bên trái, tên và các bước bên phải (dời lên xuống, xoá), "Thêm bước" dùn |
 | `MediaCommands.swift` | `AppEnvironment` (mở rộng): Thao tác của khung Media và dải lớp (T1.17). |
+| `MediaCueEditor.swift` | `MediaCueEditRequest`, `MediaCueText`, `AppEnvironment` (mở rộng), `MediaCueEditor`, `MediaCueRow`, `MediaCueDetail`: Bảng "Mốc của clip" (N3b.2, mẫu `design/clip-seek.html` trạng thái `m-panel`, `m-empty`, `m-broken`). |
 | `MediaLibraryImport.swift` | `MediaFiles`, `AppEnvironment` (mở rộng), `ProbeOnce`: Tệp media khi nhập vào thư viện (khung Media: kéo thả, nút Nhập…). |
 | `MediaPanel.swift` | `MediaPanel`, `RoleTabs`, `RoleDropModifier`, `LayerGlyph`, `PlaylistColumn`, `PlaylistRowView`, ...: Khung Media cạnh khung Trang chiếu ở chế độ Trực tiếp (T1.17, sắp lại theo ngăn ở T1.23, mẫu `design/media-roles.html`). |
 | `MediaPanelModel.swift` | `MediaTarget`, `MediaRoleTab`, `MediaPanelRules`, `LivePaneSizes`, `SearchFold`, `MediaListSelection`, ...: Lớp hình mà khung Media đưa media lên (Nền, Clip, Lớp phủ). |

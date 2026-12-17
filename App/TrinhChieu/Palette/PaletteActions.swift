@@ -130,6 +130,12 @@ extension AppEnvironment {
             PaletteCommand(
                 id: .clearTestPatterns, title: "Tắt ảnh thử",
                 keywords: ["test pattern off", "tat anh thu", "anh thu"], shortcut: nil),
+            PaletteCommand(
+                id: .addMediaCue, title: "Thêm mốc tại vị trí đang chạy của clip",
+                keywords: ["add cue", "marker", "them moc", "moc clip"], shortcut: nil),
+            PaletteCommand(
+                id: .editMediaCues, title: "Mốc của clip đang chạy…",
+                keywords: ["cues", "markers", "moc cua clip", "moc"], shortcut: nil),
         ]
     }
 
@@ -339,6 +345,8 @@ extension AppEnvironment {
         case .testPatternBorder: Task { @MainActor [weak self] in self?.requestTestPattern(.border, for: .program) }
         case .testPatternWhite: Task { @MainActor [weak self] in self?.requestTestPattern(.white, for: .program) }
         case .clearTestPatterns: clearTestPatterns()
+        case .addMediaCue: Task { @MainActor [weak self] in self?.addMediaCueAtTransport() }
+        case .editMediaCues: Task { @MainActor [weak self] in self?.editTransportMediaCues() }
         case .addBuiltInGeneratedBackgrounds:
             Task { @MainActor [weak self] in await self?.addBuiltInGeneratedBackgrounds() }
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.

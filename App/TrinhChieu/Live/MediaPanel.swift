@@ -141,6 +141,15 @@ struct MediaPanel: View {
                 environment.generatedBackgroundEdit = nil
             }
         }
+        .sheet(
+            item: Binding(
+                get: { environment.mediaCueEdit },
+                set: { environment.mediaCueEdit = $0 })
+        ) { request in
+            MediaCueEditor(request: request) {
+                environment.mediaCueEdit = nil
+            }
+        }
         .task {
             environment.convertLegacyEmptyMediaGroups()
         }
@@ -1021,6 +1030,14 @@ struct MediaCard: View {
                     Text(verbatim: "Khi phát hết")
                 }
                 .disabled(isMissing || environment.show?.state.isLocked == true)
+                Button {
+                    environment.editMediaCues(info.id)
+                } label: {
+                    Text(
+                        verbatim: (info.cues?.isEmpty == false)
+                            ? "Mốc của clip (\(info.cues?.count ?? 0))…" : "Mốc của clip…")
+                }
+                .disabled(isMissing)
                 thumbnailMenu.disabled(isMissing)
             }
             if info.kind != .audio {

@@ -69,6 +69,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     private(set) var frameHealth = FrameHealth()
     /// Hộp sửa Nền chuyển động đang mở (N7.3): `media` là `nil` khi tạo nền mới. Khung Media trình bày hộp này.
     var generatedBackgroundEdit: GeneratedBackgroundEditRequest?
+    /// Bảng "Mốc của clip" đang mở (N3b.2). Khung Media trình bày bảng này.
+    var mediaCueEdit: MediaCueEditRequest?
 
     private(set) var engine: RenderEngine?
     private(set) var library: LibraryStore?
