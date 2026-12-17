@@ -96,6 +96,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Recording/RecordingSpaceGuard.swift` | `RecordingSpaceGuard`: Canh chỗ trống của thư mục ghi (TG.1). |
 | `Render/BroadcastPacing.swift` | `BroadcastPacing`: Nhịp vẽ riêng của Cửa sổ phát (TR.7, biện pháp B2) |
 | `Render/LookThumbnail.swift` | `LookThumbnail`: Hình thu nhỏ của một Cảnh đầu ra cho ô Cảnh ở dải màn hình (T1.20 PR 4): danh sách hình chữ nhật chuẩn hoá, vẽ theo thứ tự, không giải mã media nào. |
+| `Render/OutputPressure.swift` | `OutputPressure`, `OutputPressureMeter`: Áp lực lên màn LED (TV.5 mục 3.6, TZ.18 mục 3.5): đo bằng số khung đầu ra chính bị rớt. |
 | `Render/RenderItemTransform.swift` | `RegionTransform`, `PixelRect` (mở rộng), `ResolvedTextStyle` (mở rộng), `TextBlock` (mở rộng), `RenderItem` (mở rộng): Hệ số co và độ dời đưa nội dung soạn trên khung `content` vào vùng `region` (điểm ảnh), căn giữa. |
 | `Render/RenderScene.swift` | `RenderScene`, `LayerKind`, `RenderLayer`, `LayerEffects`, `LayerBorder`, `LayerShadow`, ...: Cảnh cần vẽ cho một đầu ra. |
 | `Render/SceneActivity.swift` | `SceneActivity`: Cảnh của một đầu ra đang đứng yên hay đang đổi (T1.16 mục 3): **định nghĩa duy nhất**, mọi biện pháp tiết kiệm (nhịp giữ ấm chỉ đưa lại khung cũ, ô xem trước vẽ theo thay đổi, nhịp của Cửa sổ phát ở T |
@@ -144,6 +145,10 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Zoom/ZoomReceiveFeedback.swift` | `ZoomReceiveFeedback`, `ZoomRejectionGuard`: Đối chiếu kế hoạch nhận với cỡ Cầu nối báo đang chạy thật (tin `streams`, TZ.15 mục 4.4, 4.5). |
 | `Zoom/ZoomRoom.swift` | `ZoomRoom`, `ZoomRoomBook`, `ZoomInvite`, `String` (mở rộng): Phòng Zoom đã lưu (TZ.8): tên gợi nhớ và số phòng. |
 | `Zoom/ZoomRoster.swift` | `ZoomParticipant`, `ZoomShareSource`, `ZoomRoster`: Danh sách người dự và màn chia sẻ do Cầu nối gửi về. |
+| `Zoom/ZoomSendGovernor.swift` | `ZoomSendTier`, `ZoomSendTuning`, `ZoomSendNotice`, `ZoomSendGovernor`: Bộ điều tiết luồng gửi phụ (TZ.18 mục 3.5): nhường LED khi máy bận. |
+| `Zoom/ZoomSendJoin.swift` | `ZoomJoinIdentity`, `ZoomSendJoinStep`, `ZoomSendJoinPlan`, `ZoomSendRejection`, `ZoomSendLineStatus`, `ZoomSendSummary`: Cách một Cầu nối vào phòng (TZ.18 mục 3.6). |
+| `Zoom/ZoomSendLineup.swift` | `ZoomSendSource`, `ZoomSendLine`, `ZoomSendLineupWarning`, `ZoomSendLineup`, `ZoomOwnParticipants`: Đội hình gửi Zoom (TZ.18): tối đa ba dòng, dòng đầu là Cầu nối Chính, hai dòng sau là Cầu nối gửi 1 và 2. |
+| `Zoom/ZoomSendScene.swift` | `ZoomSendScene`: Cảnh một dòng gửi lên phòng Zoom (TZ.18 mục 3.3), dựng từ cảnh đã xuất bản. |
 | `Zoom/ZoomSessionStatus.swift` | `ZoomFailure`, `ZoomSessionStatus`: Trạng thái phiên Zoom của một Cầu nối, và của cả phiên khi gộp nhiều Cầu nối (TZ.6). |
 | `Zoom/ZoomSlotAssignments.swift` | `ZoomSlotAssignments`: Ai đang được gán vào Khe 1 đến 4 (TZ.6). |
 | `Zoom/ZoomStreamBudget.swift` | `ZoomResolution`, `ZoomStreamBudget`, `ZoomBridgeRole`, `ZoomReceiveConfig`: Ngân sách luồng nhận của **một** Cầu nối (một tiến trình SDK), theo buổi đo trước TZ.7 (2026-12-10, `docs/ket-qua-ban-thu-zoom-sdk.md` mục 5.1). |
