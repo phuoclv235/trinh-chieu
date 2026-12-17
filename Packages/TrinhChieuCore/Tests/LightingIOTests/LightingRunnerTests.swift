@@ -1,3 +1,4 @@
+import CorruptCorpus
 import Foundation
 import Lighting
 import Testing
@@ -111,7 +112,16 @@ enum RunnerRig {
 /// Chờ tới khi điều kiện đúng (tối đa `timeout` giây).
 /// Sai lệch cho phép khi đo quãng mờ bằng đồng hồ thật (CI-28): máy CI dùng chung có nhịp gửi tới muộn 0,1 tới 0,15 giây.
 enum LightingFadeTolerance {
-    static let late = 0.3
+    /// Khung đủ sáng được ra muộn tối đa ngần này (máy CI dùng chung, nhân hệ số TSan như CI-14).
+    static var late: Double { 0.3 * CorpusBudget.timeFactor }
+
+    /// Khung giữa quãng mờ 1 giây đúng mức theo thời điểm nó thật sự đi ra (không theo giờ danh nghĩa): nhịp tới muộn
+    /// chỉ làm khung ra muộn, mức vẫn phải khớp thời điểm đó, lệch tối đa một nhịp cộng 10 bậc.
+    static func midLevelMatches(level: UInt8, at time: Double, fadeStart: Double) -> Bool {
+        let progress = min(max(time - fadeStart, 0), 1)
+        let slack = 255 * LightingRunner.interval + 10
+        return abs(Double(level) - 255 * progress) <= slack * CorpusBudget.timeFactor
+    }
 }
 
 func waitUntil(_ timeout: Double, _ condition: () -> Bool) -> Bool {
@@ -207,7 +217,11 @@ struct LightingRunnerTests {
         }
         // Giữa chừng ~nửa sáng.
         let middle = sent.min { abs($0.time - start - 0.5) < abs($1.time - start - 0.5) }
-        if let middle { #expect((100...155).contains(Int(middle.slots[0]))) }
+        if let middle {
+            #expect(
+                LightingFadeTolerance.midLevelMatches(level: middle.slots[0], at: middle.time, fadeStart: start),
+                "giữa chừng \(middle.slots[0]) lúc \(middle.time - start) giây")
+        }
     }
 
     @Test("Chưa có ảnh chụp, hoặc ảnh chụp chưa có nguồn: không gói nào đi ra")
