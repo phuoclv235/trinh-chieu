@@ -1,5 +1,6 @@
 import CoreModel
 import IOSurface
+import LightingIO
 import RenderEngine
 import SwiftUI
 
@@ -29,6 +30,8 @@ struct LiveMonitorBand: View {
     private static let transportRoom: CGFloat = ClipTransportStrip.height + 8
     /// Bề rộng nhỏ nhất của ô Phiên dịch (và ô thẻ ở cửa sổ hẹp) khi mở: đủ "Bật dịch" và ba nút LED, Zoom, Nhắc.
     private static let interpretationMinimum: CGFloat = 196
+    /// Bề rộng ô Đèn: lưới hai cột Cảnh đèn như cột phải 320 của mẫu TL.4m trừ lề.
+    private static let lightingWidth: CGFloat = 284
 
     /// Các ô gập được. Ô LED không gập.
     enum Cell: String, CaseIterable {
@@ -37,6 +40,8 @@ struct LiveMonitorBand: View {
         case stage
         case zoom
         case interpretation
+        /// Ô Đèn (TL.5 PR 4): chỉ có khi mảng Đèn bật, ngay sau ô Phiên dịch.
+        case lighting
         case tools
 
         var title: String {
@@ -46,6 +51,7 @@ struct LiveMonitorBand: View {
             case .stage: "Màn hình nhắc"
             case .zoom: "Zoom"
             case .interpretation: "Phiên dịch"
+            case .lighting: "Đèn"
             case .tools: "Công cụ"
             }
         }
@@ -58,7 +64,14 @@ struct LiveMonitorBand: View {
         let ledWidth = (frameHeight * 16 / 9).rounded() + 24
         let folded = Set(foldedRaw.split(separator: ",").compactMap { Cell(rawValue: String($0)) })
         // Từ trái sang phải; khung LED ở cuối, sát mép phải (T1.20 bản 5).
-        let cells: [Cell] = isWide ? [.interpretation, .zoom, .stage, .looks, .layers] : [.tools, .looks, .layers]
+        // Ô Đèn chỉ có khi mảng Đèn bật (TL.5 mục 3.6); cửa sổ hẹp thì thành thẻ "Đèn" trong ô thẻ.
+        let lighting = environment.lighting.isEnabled
+        let cells: [Cell] =
+            isWide
+            ? (lighting
+                ? [.interpretation, .lighting, .zoom, .stage, .looks, .layers]
+                : [.interpretation, .zoom, .stage, .looks, .layers])
+            : [.tools, .looks, .layers]
         // Có ô khác đang gập: ô Cảnh nhận phần dư, ô Phiên dịch (hoặc ô thẻ) giữ bề rộng gọn.
         let looksGrows = !folded.contains(.looks) && cells.contains { folded.contains($0) && $0 != .looks }
         HStack(spacing: 0) {
@@ -73,7 +86,9 @@ struct LiveMonitorBand: View {
                         content(for: cell, looksGrows: looksGrows)
                             .environment(\.bandFold, BandFoldAction { toggleFold(cell) })
                     }
-                    divider(strong: cell == .interpretation || cell == .tools || cell == .stage)
+                    divider(
+                        strong: (cell == .interpretation && !lighting) || cell == .lighting || cell == .tools
+                            || cell == .stage)
                 }
             }
             // Khung LED sát mép phải, ngay dưới các nút Tập dượt, Đóng băng (Phuoc 2026-12-03).
@@ -151,6 +166,12 @@ struct LiveMonitorBand: View {
             }
             .scrollIndicators(.never)
             .frame(minWidth: Self.interpretationMinimum, maxWidth: looksGrows ? 215 : .infinity)
+        case .lighting:
+            ScrollView {
+                LightingLiveBlock().padding(12)
+            }
+            .scrollIndicators(.never)
+            .frame(width: Self.lightingWidth)
         case .tools:
             BandTabs()
                 .frame(minWidth: Self.interpretationMinimum, maxWidth: looksGrows ? 232 : .infinity)
@@ -183,6 +204,8 @@ struct LiveMonitorBand: View {
         case .interpretation:
             if interpretation.status == InterpretationController.restingStatus { return .steady(Palette.late) }
             return interpretation.isRunning ? .breathing(Palette.ok) : .off
+        case .lighting:
+            return LightingLiveText.route(environment.lighting.session?.link).lamp
         default:
             return .idle
         }
@@ -848,12 +871,15 @@ private struct SegmentPair: View {
 private struct BandTabs: View {
     enum Tab: String, CaseIterable {
         case interpretation
+        /// Thẻ "Đèn" (TL.5 PR 4): chỉ có khi mảng Đèn bật.
+        case lighting
         case stage
         case zoom
 
         var title: String {
             switch self {
             case .interpretation: "Phiên dịch"
+            case .lighting: "Đèn"
             case .stage: "Màn nhắc"
             case .zoom: "Zoom"
             }
@@ -865,11 +891,12 @@ private struct BandTabs: View {
     @Environment(InterpretationController.self) private var interpretation
 
     var body: some View {
-        let tab = Tab(rawValue: tabRaw) ?? .interpretation
+        let tabs = Tab.allCases.filter { $0 != .lighting || environment.lighting.isEnabled }
+        let tab = Tab(rawValue: tabRaw).flatMap { tabs.contains($0) ? $0 : nil } ?? .interpretation
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 BandFoldButton().padding(.leading, 8)
-                ForEach(Tab.allCases, id: \.self) { item in
+                ForEach(tabs, id: \.self) { item in
                     Button {
                         tabRaw = item.rawValue
                     } label: {
@@ -896,6 +923,8 @@ private struct BandTabs: View {
                 switch tab {
                 case .interpretation:
                     ScrollView { InterpretationCompactBlock().padding(12) }.scrollIndicators(.never)
+                case .lighting:
+                    ScrollView { LightingLiveBlock().padding(12) }.scrollIndicators(.never)
                 case .stage:
                     ScrollView { StageCell().padding(12) }.scrollIndicators(.never)
                 case .zoom:
@@ -912,6 +941,8 @@ private struct BandTabs: View {
         case .interpretation:
             if interpretation.status == InterpretationController.restingStatus { return .steady(Palette.late) }
             return interpretation.isRunning ? .breathing(Palette.ok) : .off
+        case .lighting:
+            return LightingLiveText.route(environment.lighting.session?.link).lamp
         case .stage:
             return environment.show?.state.timers[StageLayout.countdownSlot]?.isRunning == true
                 ? .breathing(Palette.accent) : .off

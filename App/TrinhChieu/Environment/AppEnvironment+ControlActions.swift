@@ -1,10 +1,21 @@
 import CoreModel
 import Foundation
 
-/// Ai gửi một hành động (giai đoạn 5, X3): phím trên máy hay remote web (mã thiết bị công khai, không phải mã bí mật).
+/// Ai gửi một hành động (giai đoạn 5, X3): phím trên máy hay remote web (mã thiết bị công khai, không phải mã bí mật),
+/// nút MIDI (N11.3, tên thiết bị) hay OSC trong mạng nội bộ (N11.3, địa chỉ máy gửi).
 enum ControlOrigin: Equatable, Sendable {
     case keyboard
     case remote(deviceID: String)
+    case midi(device: String)
+    case osc(host: String)
+
+    /// Nút cứng cắm vào máy: được mọi việc của phím (kể cả việc chỉ phím làm được).
+    var isLocalHardware: Bool {
+        switch self {
+        case .keyboard, .midi: return true
+        case .remote, .osc: return false
+        }
+    }
 }
 
 /// Kết quả của một hành động. `ignored` mang lý do theo giao thức remote (`locked`, `unavailable`, `forbidden`).
@@ -19,7 +30,8 @@ enum ControlOutcome: Equatable, Sendable {
 extension AppEnvironment {
     func perform(_ action: ControlAction, origin: ControlOrigin) -> ControlOutcome {
         guard show != nil else { return .ignored("unavailable") }
-        if case .remote = origin, !action.isRemoteSafe {
+        // Remote web và OSC (không xác thực) chỉ được hành động an toàn cho remote.
+        if !origin.isLocalHardware, !action.isRemoteSafe {
             return .ignored("forbidden")
         }
         let done: Bool
@@ -45,6 +57,7 @@ extension AppEnvironment {
             done = true
         case .toggleRehearsal: done = send(.setRehearsal(!(show?.state.isRehearsal ?? false))) == .applied
         case .runQuickItem(let id): done = runQuickItem(id)
+        case .resumePageTiming: done = send(.resumePageTiming) == .applied
         case .toggleRecording:
             // Dừng ghi luôn hỏi lại (bảng phím TK.3): bấm nhầm giữa buổi nhóm không làm mất bản ghi.
             if recording.isRecording { confirmStopRecording() } else { recording.startRecording() }
@@ -52,7 +65,7 @@ extension AppEnvironment {
         default:
             // Hành động chỉ của phím (Bảng Sân khấu, tua, Zoom…): đi đường phím như cũ. `.action` ở đây sẽ gọi vòng
             // lại chính hàm này nên chặn.
-            guard case .keyboard = origin, let key = LiveKey(action), key != .action(action) else {
+            guard origin.isLocalHardware, let key = LiveKey(action), key != .action(action) else {
                 return .ignored("unavailable")
             }
             done = perform(key)

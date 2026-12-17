@@ -1,0 +1,28 @@
+# Bài tự đặt cho test, không có bản quyền
+{title: Bài Ca Thử Nghiệm}
+{artist: Tác Giả Bịa}
+{composer: Nhạc Sĩ Giả}
+{key: G}
+{tempo: 72}
+{ccli: 0000001}
+{copyright: © 2026 Không có thật}
+{capo: 2}
+
+{start_of_verse: Câu 1}
+[G]Hội Thánh cùng [D]nhau ca ngợi
+[Em]Danh Chúa thánh [C]khiết muôn đời
+[G]Lòng ta vui [D]mừng hớn hở
+[C]Ngợi [D]khen Chúa [G]Trời
+[G]Dòng thứ năm [D]sang trang mới
+{end_of_verse}
+
+{start_of_chorus}
+[C]A-[G]men, [D]Ha-lê-[G]lu-gia
+[C]Vinh hiển [D]thuộc về [G]Ngài
+{end_of_chorus}
+
+{start_of_bridge}
+[Am]Đoạn nối [D]ngắn gọn
+{end_of_bridge}
+
+{chorus}

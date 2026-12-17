@@ -69,6 +69,8 @@ public enum ControlAction: Sendable, Hashable, Codable {
     case palette(String)
     /// Bắt đầu hoặc dừng ghi hình (TG.1). Mặc định không gán phím; dừng luôn hỏi lại một lần.
     case toggleRecording
+    /// Theo lại nhịp trang sau khi bấm tay (TA.6). Mặc định không gán phím.
+    case resumePageTiming
 
     /// Thông báo màn hình nhắc dài nhất remote được gửi.
     public static let maximumMessageLength = 200
@@ -94,7 +96,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         switch self {
         case .next, .previous, .firstSlide, .goToSlide, .goToPlanItem, .clearAll, .quickSlot, .runMacro, .look,
             .toggleAudioPause, .toggleLayerMediaPause, .toggleTimer, .toggleAutoAdvancePause, .toggleFreeze,
-            .toggleRecording:
+            .toggleRecording, .resumePageTiming:
             // Ghi hình: chỉ thiết bị quyền đầy đủ (không thuộc ``isAdvance``).
             return true
         case .clearLayer(let layer):
@@ -161,6 +163,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case stagePage
         case palette
         case toggleRecording
+        case resumePageTiming
     }
 
     private var kind: Kind {
@@ -198,6 +201,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .stagePage: return .stagePage
         case .palette: return .palette
         case .toggleRecording: return .toggleRecording
+        case .resumePageTiming: return .resumePageTiming
         }
     }
 
@@ -244,6 +248,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .stagePage: self = .stagePage(try container.decode(Int.self, forKey: .index))
         case .palette: self = .palette(try container.decode(String.self, forKey: .command))
         case .toggleRecording: self = .toggleRecording
+        case .resumePageTiming: self = .resumePageTiming
         }
     }
 

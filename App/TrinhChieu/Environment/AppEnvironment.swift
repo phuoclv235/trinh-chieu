@@ -93,6 +93,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     private(set) var editRequest = 0
     /// Danh sách phát vừa xoá (T1.21): `⌘Z` ở chế độ Trực tiếp khôi phục từ thùng rác. Sửa chương trình thì bỏ.
     @ObservationIgnored var playlistUndo: TrashTicket?
+    /// Bài hát, bộ trình chiếu vừa xoá khỏi thư viện, để `⌘Z` lấy lại (T1.15 PR 2).
+    @ObservationIgnored var presentationUndo: TrashTicket?
     /// Mẫu chương trình vừa xoá vào thùng rác, để `⌘Z` lấy lại (TD.1).
     @ObservationIgnored var templateUndo: TrashTicket?
     /// Thao tác nhanh vừa xoá vào thùng rác (TD.4 PR 2b), để Hoàn tác.
@@ -139,12 +141,20 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let presentationEditing = PresentationEditing()
     /// Cửa sổ Trợ lý soạn (TA.2): chữ đang dán và bản nháp, giữ tới khi thoát ứng dụng.
     let composeAssistant = ComposeAssistantModel()
+    /// Máy chủ web nội bộ dùng chung của remote, trang phụ đề trên điện thoại (TP.7 PR 2) và máy con (TM.5).
+    let webHost = LocalWebHost()
     /// Remote web (giai đoạn 5, X3, X5): mặc định tắt; bật ở Cài đặt > Từ xa.
     let remoteWeb = RemoteBridge()
+    /// Trang phụ đề trên điện thoại (TP.7 PR 2): mặc định tắt; bật ở khối Phiên dịch.
+    let captionWeb = CaptionWebBridge()
+    /// Phụ đề gốc của Zoom, nút CC (TP.6): dán mã API của cuộc họp ở khối Phiên dịch; mã chỉ giữ trong bộ nhớ.
+    let zoomCaptions = ZoomCaptionBridge()
     /// Mảng Đèn (TL.5): mặc định tắt; bật ở Cài đặt › Đèn.
     let lighting = LightingModule()
-    /// Máy chủ của Máy con (TM.5): mặc định tắt; bật ở Cài đặt › Máy con.
+    /// Máy chủ của Máy con (TM.5): mặc định tắt; bật ở Cài đặt › Máy con. Gắn `/node/…` vào ``webHost``.
     let nodes = NodeBridge()
+    /// Nút MIDI và OSC (N11.3): tạm bật bằng tham số `-controlLink YES`.
+    let controlLink = ControlLinkService()
     /// Việc menu chuột phải "Gán phím tắt…" nhờ thẻ Cài đặt > Phím tắt mở sẵn ô ghi phím (giai đoạn 5, K3b). Thẻ
     /// xoá sau khi nhận.
     var shortcutRequest: ControlAction?
@@ -234,9 +244,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         }
         await openLibrary(at: url)
         remoteWeb.startIfEnabled(self)
+        captionWeb.startIfEnabled(self)
         lighting.startIfEnabled(self)
         let locator = mediaLocator
         nodes.startIfEnabled(self, mediaURL: { locator.url(for: $0) })
+        controlLink.startIfRequested(self)
     }
 
     /// Mở (hoặc tạo) thư viện tại `url`, thay thư viện đang mở nếu có. Lưu đường dẫn vào cài đặt khi mở được.
@@ -584,6 +596,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         await recording.stopForQuit()
         zoomMeeting.shutdown()
         zoomKit.cancel()
+        controlLink.stop()
         await captureSources.stop()
         logger.info("Thoát Hệ thống: ghi thư viện và nhật ký buổi nhóm")
         await lighting.shutdown()

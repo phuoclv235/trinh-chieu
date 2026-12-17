@@ -3,7 +3,6 @@ import CoreModel
 import Foundation
 import LibraryStore
 import LocalWeb
-import Network
 import NodeSync
 import Observation
 import SystemConfiguration
@@ -13,8 +12,8 @@ import os
 /// Bonjour `_trinhchieu-node._tcp`, chép cảnh đầu ra cho `NodeHub`, lập Danh sách cần có, phục vụ tệp media ở hàng
 /// đợi riêng, cất danh sách máy con đã ghép trong Keychain, báo cảnh báo qua ``WarningCenter``.
 ///
-/// Mặc định tắt (`AppSettings.nodeHost.enabled`): không mở `/node/`, không quảng bá. Lỗi của một máy con hay một tệp chỉ
-/// làm hỏng phần của nó; luồng chính chỉ chép cảnh (đẩy vào hộp thư giữ bản mới nhất) và đọc tình trạng mỗi giây.
+/// Mặc định tắt (`AppSettings.nodeHost.enabled`): không mở `/node/`, không quảng bá. Lỗi của một máy con hay một tệp
+/// chỉ làm hỏng phần của nó; luồng chính chỉ chép cảnh (đẩy vào hộp thư giữ bản mới nhất) và đọc tình trạng mỗi giây.
 @MainActor @Observable final class NodeBridge {
     struct ApprovalNote: Equatable {
         var text: String
@@ -40,6 +39,7 @@ import os
     private(set) var masterName = NodeBridge.computerName
 
     @ObservationIgnored private var router: NodeRouter?
+    @ObservationIgnored private weak var host: LocalWebHost?
     @ObservationIgnored private var throttle: NodeMediaThrottle?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var publisher: Task<Void, Never>?
@@ -149,11 +149,14 @@ import os
         }
 
         let takeover = Self.takeover(router: router, files: files)
-        let service = Self.service(masterID: masterID, name: name)
-        loop = Task { [weak self, weak environment] in
+        let advertisement = Self.advertisement(masterID: masterID, name: name)
+        // Máy chủ dùng chung với remote và trang phụ đề (``AppEnvironment/webHost``): chỉ gắn `/node/…`.
+        let host = environment.webHost
+        self.host = host
+        loop = Task { [weak self, weak environment, weak host] in
             await self?.loadArchive(into: registry, hub: hub)
             guard !Task.isCancelled else { return }
-            LocalWebHost.shared.setNodes(takeover, service: service)
+            host?.setNodes(takeover, advertisement: advertisement)
             self?.logger.notice("Máy con: đã mở đường /node/ và quảng bá Bonjour")
             self?.gate = NodeWarningGate(startedAt: Date())
             var ticks = 0
@@ -176,7 +179,8 @@ import os
         publications = nil
         manifestTask?.cancel()
         manifestTask = nil
-        LocalWebHost.shared.setNodes(nil, service: nil)
+        host?.setNodes(nil, advertisement: nil)
+        host = nil
         self.router = nil
         throttle = nil
         isRunning = false
@@ -551,10 +555,10 @@ import os
             })
     }
 
-    /// Quảng bá Bonjour: tên máy chủ, TXT có mã máy chủ, tên, phiên bản giao thức.
-    nonisolated static func service(masterID: UUID, name: String) -> NWListener.Service {
-        NWListener.Service(
-            name: name, type: NodeBonjour.serviceType,
-            txtRecord: NWTXTRecord(NodeBonjour.txt(masterID: masterID, name: name)))
+    /// Quảng bá Bonjour: tên máy chủ, TXT có mã máy chủ, tên, phiên bản giao thức. `NWListener.Service` dựng ở hàng
+    /// đợi của máy chủ (``LocalWebServer/Advertisement``).
+    nonisolated static func advertisement(masterID: UUID, name: String) -> LocalWebServer.Advertisement {
+        LocalWebServer.Advertisement(
+            name: name, type: NodeBonjour.serviceType, txt: NodeBonjour.txt(masterID: masterID, name: name))
     }
 }

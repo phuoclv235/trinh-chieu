@@ -40,6 +40,12 @@ public struct ScriptureSuggester: Sendable {
         public var rangeJoin: TimeInterval = 8
         public var useQuotes = true
         public var useFollowUps = true
+        /// Nhận gợi ý diễn ý từ model (TA.1 PR 4). Mặc định tắt.
+        public var useParaphrase = false
+        /// Số từ mang nghĩa tối thiểu mà nguyên văn câu phải chung với lời diễn ý.
+        public var minSharedWords = 3
+        /// Trả lời của model về muộn hơn chừng này giây so với câu nói thì bỏ.
+        public var paraphraseMaxDelay: TimeInterval = 20
 
         public init() {}
 
@@ -74,6 +80,8 @@ public struct ScriptureSuggester: Sendable {
             limits.minDistinctiveness = number(minDistinctiveness, base.minDistinctiveness, 0...10_000)
             limits.maxRangeVerses = count(maxRangeVerses, base.maxRangeVerses, 1...50)
             limits.rangeJoin = number(rangeJoin, base.rangeJoin, 0...600)
+            limits.minSharedWords = count(minSharedWords, base.minSharedWords, 1...50)
+            limits.paraphraseMaxDelay = number(paraphraseMaxDelay, base.paraphraseMaxDelay, 0...600)
             return limits
         }
     }
@@ -89,6 +97,11 @@ public struct ScriptureSuggester: Sendable {
         public var accepted = 0
         public var dismissed = 0
         public var repeatsSkipped = 0
+        /// Số lần hỏi model (người gọi đếm bằng ``ScriptureSuggester/noteParaphraseAsked()``).
+        public var paraphraseAsked = 0
+        public var paraphraseOffered = 0
+        /// Địa chỉ model đề nghị bị bỏ (không có thật, không chung đủ từ, về quá muộn).
+        public var paraphraseRejected = 0
 
         public init() {}
     }
@@ -472,7 +485,8 @@ public struct ScriptureSuggester: Sendable {
         switch candidate.kind {
         case .spokenReference: stats.spoken += 1
         case .followUp: stats.followUps += 1
-        case .quote, .paraphrase: stats.quotes += 1
+        case .quote: stats.quotes += 1
+        case .paraphrase: stats.paraphraseOffered += 1
         }
         events.append(.added(suggestion))
         while suggestions.count > limits.maxVisible, let oldest = suggestions.last {
@@ -516,5 +530,80 @@ public struct ScriptureSuggester: Sendable {
             return (before + piece + after).trimmingCharacters(in: .whitespaces)
         }
         return String(text.suffix(limit)).trimmingCharacters(in: .whitespaces)
+    }
+}
+
+// MARK: - Diễn ý (TA.1 PR 4)
+
+extension ScriptureSuggester {
+    /// Từ không mang nghĩa khi so lời diễn ý với nguyên văn (khoá ``TextWords/key(_:)``). Gồm cả "Chúa", "God" vì có
+    /// ở gần như mọi câu.
+    static let paraphraseStopwords: Set<String> = [
+        "va", "la", "cua", "cho", "nhung", "mot", "cac", "co", "khong", "duoc", "trong", "nay", "do", "thi", "ma", "de",
+        "voi", "nhu", "khi", "ta", "toi", "chung", "ho", "no", "se", "da", "dang", "rang", "vi", "ra", "vao", "len",
+        "xuong", "ay", "kia", "chua", "duc", "troi", "ngai", "nguoi", "the", "and", "of", "to", "in", "that", "for",
+        "is", "was", "are", "be", "he", "you", "it", "not", "with", "as", "they", "them", "shall", "unto", "which",
+        "but", "this", "have", "from", "by", "his", "him", "all", "we", "our", "your", "my", "god", "lord",
+    ]
+
+    /// Các từ mang nghĩa của một đoạn chữ.
+    static func meaningfulWords(_ text: String) -> Set<String> {
+        Set(TextWords.split(String(text.prefix(maxTextCharacters))).map(\.key))
+            .filter { $0.count >= 2 && !paraphraseStopwords.contains($0) }
+    }
+
+    /// Người gọi vừa hỏi model một lần (để đếm thống kê).
+    public mutating func noteParaphraseAsked() {
+        stats.paraphraseAsked += 1
+    }
+
+    /// Nhận địa chỉ model đề nghị cho lời diễn ý `spoken` (câu `unitID`, nói lúc `now`). Mỗi địa chỉ phải:
+    /// 1. có thật theo ``ScriptureBounds`` (dải dài hơn `maxRangeVerses` thì cắt);
+    /// 2. nguyên văn (qua `verseText`) chung ít nhất `minSharedWords` từ mang nghĩa với `spoken`.
+    /// Đạt thì thành gợi ý `paraphrase`, mức `likely`, `confidence` 0,4 đến 0,6 theo số từ chung. Trùng gợi ý đang hiện
+    /// hay vừa bỏ, vừa nhận: không thêm. Trả lời về muộn hơn `paraphraseMaxDelay` giây: bỏ hết.
+    public mutating func offerParaphrase(
+        _ hints: [ScriptureHint], spoken: String, unitID: UUID, language: CaptionLanguage, at now: TimeInterval,
+        verseText: (ScriptureReference) -> String?
+    ) -> [ScriptureSuggestionEvent] {
+        guard limits.useParaphrase, !hints.isEmpty else { return [] }
+        let time = advance(to: now)
+        guard now.isFinite, time - now <= limits.paraphraseMaxDelay else {
+            stats.paraphraseRejected += hints.count
+            return []
+        }
+        let spokenWords = Self.meaningfulWords(spoken)
+        let unit = SourceUnit(
+            id: unitID, sequence: 0, language: language, text: spoken, startTime: now, endTime: now, segmentIDs: [])
+        var events: [ScriptureSuggestionEvent] = []
+        for hint in hints.prefix(2) {
+            guard let bounds, !bounds.isEmpty, let valid = bounds.validated(hint.reference),
+                let reference = Self.trimmed(valid, maxVerses: limits.maxRangeVerses),
+                let text = verseText(reference)
+            else {
+                stats.paraphraseRejected += 1
+                continue
+            }
+            let shared = Self.meaningfulWords(text).intersection(spokenWords).count
+            guard shared >= limits.minSharedWords else {
+                stats.paraphraseRejected += 1
+                continue
+            }
+            let confidence = min(0.6, 0.4 + 0.05 * Double(shared - limits.minSharedWords))
+            let candidate = Candidate(
+                reference: reference, kind: .paraphrase, level: .likely, confidence: confidence,
+                heard: Self.heard(spoken, nil))
+            events += add(candidate, unit: unit, at: time)
+        }
+        return events
+    }
+
+    /// Cắt dải câu còn tối đa `maxVerses` câu đầu; địa chỉ nhiều dải hay cả chương thì giữ nguyên.
+    static func trimmed(_ reference: ScriptureReference, maxVerses: Int) -> ScriptureReference? {
+        guard reference.ranges.count == 1, let range = reference.ranges.first, let first = range.startVerse,
+            let last = range.endVerse, range.startChapter == range.endChapter, last - first + 1 > maxVerses
+        else { return reference }
+        return ScriptureReference(
+            ranges: [.verses(range.book, range.startChapter, first, first + max(1, maxVerses) - 1)])
     }
 }

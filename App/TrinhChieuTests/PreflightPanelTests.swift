@@ -30,6 +30,21 @@ struct PreflightPanelTests {
         #expect(PreflightText.subLine(file, itemNumber: 6) == "Clip Báp-têm.mp4 · mục 6")
     }
 
+    @Test("TD.8 PR 3: chữ tràn ghi số trang, màn dưới 50 Hz, ứng dụng chiếm CPU")
+    func pr3Lines() {
+        let overflow = PreflightFinding(
+            kind: .textOverflow, severity: .shouldFix, planItemID: UUID(), subject: "Chúa Là Đá\u{1F}3")
+        #expect(PreflightText.subLine(overflow, itemNumber: 4) == "Chúa Là Đá · trang 3 · mục 4")
+        let refresh = PreflightFinding(
+            kind: .outputLowRefresh, severity: .shouldFix, subject: "Đầu ra chính\u{1F}LED\u{1F}30")
+        let group = PreflightGroup(kind: .outputLowRefresh, severity: .shouldFix, findings: [refresh])
+        #expect(PreflightText.lines(for: group).title == "Màn “LED” chạy 30 Hz")
+        #expect(PreflightText.groupAction(.outputLowRefresh) == .openOutputSettings)
+        let busy = PreflightFinding(kind: .busyCPU, severity: .info, subject: "Xcode\u{1F}130")
+        let busyGroup = PreflightGroup(kind: .busyCPU, severity: .info, findings: [busy])
+        #expect(PreflightText.lines(for: busyGroup).title == "“Xcode” đang dùng 130% CPU")
+    }
+
     @Test("Chưa mở chương trình: đèn rỗng, bấm Kiểm tra không làm gì")
     func noPlan() throws {
         let suite = "app.trinhchieu.tests.\(UUID().uuidString)"

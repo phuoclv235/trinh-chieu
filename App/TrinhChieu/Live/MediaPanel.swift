@@ -826,6 +826,7 @@ struct MediaCard: View {
     let onSend: () -> Void
     @Environment(AppEnvironment.self) private var environment
     @State private var isHovered = false
+    @State private var picksCue = false
 
     var body: some View {
         let state = environment.show?.state
@@ -879,7 +880,7 @@ struct MediaCard: View {
                 }
                 .overlay(alignment: .bottomLeading) {
                     if info.kind == .video && !isMissing {
-                        LoopToggle(isOn: environment.isLooping(info)) { environment.toggleLoop(info) }
+                        EndActionBadge(info: info) { picksCue = true }
                             .padding(6)
                     }
                 }
@@ -915,6 +916,19 @@ struct MediaCard: View {
         }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
+        .background {
+            // ⌥L (T1.19, mẫu duyệt 2026-12-17): bật tắt Lặp cho thẻ đang trỏ chuột; L, ⇧L đã là tua (T1.24).
+            if isHovered && info.kind == .video && !isMissing {
+                Button("") { environment.toggleLoop(info) }
+                    .keyboardShortcut("l", modifiers: .option)
+                    .hidden()
+            }
+        }
+        .sheet(isPresented: $picksCue) {
+            CuePickerSheet(sourceID: info.id, title: "Hết “\(info.originalName)” thì phát tiếp") { target in
+                environment.setEndAction(info, .cue(target))
+            }
+        }
         .onTapGesture {
             onSend()
         }
@@ -960,11 +974,12 @@ struct MediaCard: View {
                 Divider()
             }
             if info.kind == .video {
-                Toggle(
-                    "Loop when it ends",
-                    isOn: Binding(get: { environment.isLooping(info) }, set: { _ in environment.toggleLoop(info) })
-                )
-                .disabled(isMissing)
+                Menu {
+                    EndActionMenuItems(info: info) { picksCue = true }
+                } label: {
+                    Text(verbatim: "Khi phát hết")
+                }
+                .disabled(isMissing || environment.show?.state.isLocked == true)
                 thumbnailMenu.disabled(isMissing)
             }
             if info.kind != .audio {
@@ -1373,33 +1388,6 @@ private struct AudioRow: View {
 }
 
 /// Nút lặp trên thẻ video (T1.19): sáng là Lặp, tối là Dừng ở khung cuối.
-private struct LoopToggle: View {
-    let isOn: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: isOn ? "repeat" : "arrow.right.to.line")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(isOn ? Palette.onAccent : Palette.text)
-                .frame(width: 24, height: 20)
-                .background(
-                    RoundedRectangle(cornerRadius: 4).fill(isOn ? Palette.accent : Palette.bgStage.opacity(0.85))
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(
-            Text(
-                isOn
-                    ? "Loops when it ends. Click to stop on the last frame." : "Stops on the last frame. Click to loop."
-            )
-        )
-        .accessibilityLabel(Text("Loop when it ends"))
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-}
-
 extension View {
     /// Cho kéo một media (mã media dạng chữ, như ``MediaCard``); `nil` thì không kéo được.
     @ViewBuilder func draggableMedia(_ id: String?) -> some View {

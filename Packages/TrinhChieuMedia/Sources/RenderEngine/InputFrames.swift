@@ -10,11 +10,14 @@ public struct InputFrame: @unchecked Sendable {
     /// Mốc giờ của khung (`CACurrentMediaTime`).
     public let timestamp: CFTimeInterval
     public let retain: AnyObject?
+    /// Chỉnh hình nguồn (N3a.2): ``InputFrameHub`` gắn vào khi trả khung. `nil`: vẽ nguyên khung như trước.
+    public var adjust: SourceAdjust?
 
-    public init(texture: any MTLTexture, timestamp: CFTimeInterval, retain: AnyObject?) {
+    public init(texture: any MTLTexture, timestamp: CFTimeInterval, retain: AnyObject?, adjust: SourceAdjust? = nil) {
         self.texture = texture
         self.timestamp = timestamp
         self.retain = retain
+        self.adjust = adjust
     }
 }
 

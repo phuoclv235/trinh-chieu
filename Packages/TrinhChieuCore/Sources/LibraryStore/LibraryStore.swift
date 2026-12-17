@@ -23,6 +23,8 @@ import Observation
     public internal(set) var macros: [UUID: Macro]
     /// Danh sách phát của khung Media (`media-playlists/`, T1.21).
     public internal(set) var mediaPlaylists: [UUID: MediaPlaylist]
+    /// Nhịp trang (TA.6), theo mã nhịp.
+    public internal(set) var pageTimings: [UUID: PageTimingTrack]
     /// Bảng bấm nhanh của thư viện (`quick-board.json`, TD.7). Chưa có tệp hoặc tệp hỏng: bảng rỗng.
     public internal(set) var quickBoard: QuickBoard
     /// Bố cục sân khấu đã lưu (`stage-presets.json`, TZ.10). Chưa có tệp hoặc tệp hỏng: danh sách trống.
@@ -55,6 +57,8 @@ import Observation
     /// thay đổi ngoài Hệ thống.
     @ObservationIgnored var recentWrites: [String: [FileFingerprint]] = [:]
     @ObservationIgnored var continuations: [UUID: AsyncStream<LibraryChange>.Continuation] = [:]
+    /// Chỉ cho test (TS.3): trả `true` thì lần chuyển media này vào thùng rác báo lỗi, để thử hoàn lại giữa chừng.
+    @ObservationIgnored var mediaTrashFault: ((MediaID) -> Bool)?
     /// Chuỗi việc cập nhật chỉ mục, chạy tuần tự theo thứ tự gửi.
     @ObservationIgnored var indexChain: Task<Void, Never>?
     @ObservationIgnored var watchTask: Task<Void, Never>?
@@ -86,6 +90,7 @@ import Observation
         self.planTemplates = snapshot.planTemplates
         self.macros = snapshot.macros
         self.mediaPlaylists = snapshot.mediaPlaylists
+        self.pageTimings = snapshot.pageTimings
         self.quickBoard = snapshot.quickBoard
         self.stagePresets = snapshot.stagePresets
         self.media = snapshot.media
@@ -310,6 +315,8 @@ import Observation
             return try macros[key.id].map { try DocumentCoding.encode($0) }
         case .mediaPlaylist:
             return try mediaPlaylists[key.id].map { try DocumentCoding.encode($0) }
+        case .pageTiming:
+            return try pageTimings[key.id].map { try DocumentCoding.encode($0) }
         }
     }
 
@@ -399,6 +406,9 @@ import Observation
         }
         if mediaPlaylists[id] != nil {
             return .mediaPlaylist
+        }
+        if pageTimings[id] != nil {
+            return .pageTiming
         }
         return nil
     }

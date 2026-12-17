@@ -104,7 +104,7 @@ struct NodesSettingsTab: View {
             set: { bridge.setCopyWholeLibrary($0, environment: environment) })
     }
 
-    private var hostStatus: LocalWebServer.Status { LocalWebHost.shared.status }
+    private var hostStatus: LocalWebServer.Status { environment.webHost.status }
 
     private var addressText: String? {
         guard enabled, bridge.isRunning, case .listening(let port) = hostStatus,
@@ -115,20 +115,28 @@ struct NodesSettingsTab: View {
         return "\(host):\(port)"
     }
 
-    @ViewBuilder private var statusLabel: some View {
-        let (style, text, tint): (Lamp.Style, String, Color) = {
-            guard enabled else { return (.off, "Đang tắt", Palette.text2) }
-            switch hostStatus {
-            case .listening where bridge.isRunning: return (.steady(Palette.ok), "Đang mở", Palette.text2)
-            case .failed: return (.steady(Palette.late), "Không mở được", Palette.late)
-            case .listening, .stopped: return (.idle, "Đang mở…", Palette.text2)
-            }
-        }()
-        HStack(spacing: 6) {
-            Lamp(style: style)
-            Text(verbatim: text).font(Typography.caption).foregroundStyle(tint)
+    private var statusLabel: some View {
+        let look = statusLook
+        return HStack(spacing: 6) {
+            Lamp(style: look.style)
+            Text(verbatim: look.text).font(Typography.caption).foregroundStyle(look.tint)
         }
         .fixedSize()
+    }
+
+    private var statusLook: (style: Lamp.Style, text: String, tint: Color) {
+        guard enabled else { return (.off, "Đang tắt", Palette.text2) }
+        switch hostStatus {
+        case .listening:
+            if bridge.isRunning {
+                return (.steady(Palette.ok), "Đang mở", Palette.text2)
+            }
+            return (.idle, "Đang mở…", Palette.text2)
+        case .failed:
+            return (.steady(Palette.late), "Không mở được", Palette.late)
+        case .stopped:
+            return (.idle, "Đang mở…", Palette.text2)
+        }
     }
 
     private var notice: String? {
@@ -316,12 +324,18 @@ private struct NodeBlock: View {
         .frame(minHeight: 52)
     }
 
+    private func alertParts(_ alert: NodeRow.Alert) -> (lead: String, text: String, tint: Color) {
+        switch alert {
+        case .lost(let lead, let text): return (lead, text, Palette.danger)
+        case .version(let lead, let text): return (lead, text, Palette.late)
+        }
+    }
+
     private func alertView(_ alert: NodeRow.Alert) -> some View {
-        let (lead, text, tint): (String, String, Color) =
-            switch alert {
-            case .lost(let lead, let text): (lead, text, Palette.danger)
-            case .version(let lead, let text): (lead, text, Palette.late)
-            }
+        let parts = alertParts(alert)
+        let lead = parts.lead
+        let text = parts.text
+        let tint = parts.tint
         return HStack(alignment: .top, spacing: 8) {
             Image(systemName: "exclamationmark.triangle").foregroundStyle(tint).accessibilityHidden(true)
             (Text(verbatim: lead + " ").bold() + Text(verbatim: text))
@@ -348,7 +362,7 @@ private struct NodeBlock: View {
                 .font(display.size.contains("×") ? Typography.number : Typography.caption)
                 .foregroundStyle(Palette.text2)
                 .frame(width: 110, alignment: .trailing)
-            SegmentedChoice(
+            SegmentedChoice<OutputTarget?>(
                 options: NodeHostText.roleChoices.map { .init(value: $0, title: NodeHostText.roleName($0)) },
                 selection: Binding(get: { display.target }, set: { setRole(display.id, $0) }),
                 accessibilityTitle: Text(verbatim: "\(row.name) · \(display.name) chiếu gì")

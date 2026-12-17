@@ -28,6 +28,7 @@ Không.
 | --- | --- |
 | `CaptionBroadcastHub.swift` | `CaptionBroadcastHub`: Phát phụ đề tới các trang điện thoại (TP.7): so ảnh chụp khung phụ đề mới với cái trước theo `CaptionLine.id`, sinh sự kiện `line`, `revise`, `status`, giữ lịch sử có trần cho người vào sau và nối lại |
 | `CaptionWebRouter.swift` | `WebResponse`, `CaptionWebRouter`, `PhoneAssets`: Bảng đường cố định của trang phụ đề (TP.7 mục 2.2). |
+| `CaptionWebService.swift` | `CaptionWebRouter` (mở rộng), `CaptionWebStatus`, `SourceLineBuffer`: Trạng thái trang điện thoại theo phiên dịch trên máy (TP.7 PR 2, mục 3a). |
 | `LocalWebExports.swift` | Xuất lại `LocalWeb` (bộ đọc HTTP, hằng số tầng mạng, chọn địa chỉ QR đã chuyển sang đó ở giai đoạn 5, X1) để mã `import CaptionWeb` không đổi |
 | `WebEvent.swift` | `WebLanguage`, `WebStatus`, `WebLine`, `WebEvent`, `WebJSON`, `RevisePayload`, ...: Một sự kiện trên luồng SSE của một ngôn ngữ. |
 

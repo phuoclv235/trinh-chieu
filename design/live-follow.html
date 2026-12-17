@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhịp trang và dò theo lời hát · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["paused", "Nhịp: tạm dừng vì bấm tay"], ["hint", "Dò lời: gợi ý sang trang"], ["no-asr", "Dò lời: chưa có bộ nghe"], ["editor", "Soạn thảo: mục Nhịp trang"], ["recording", "Soạn thảo: đang ghi nhịp"], ["settings", "Cài đặt › Trực tiếp"]];</script>
+<script src="ui.js"></script>
+<style>
+/* M5 (TA.6 PR 3, TA.7 PR 2): bổ sung cho live.html và editor.html.
+   - Nhịp trang: dải nhỏ trên đầu khung Trang chiếu "Tự chuyển theo nhịp" + vạch tiến tới trang kế. Bấm tay bất kỳ là
+     tạm dừng; dải đổi thành "Đã dừng nhịp" kèm nút "Theo lại nhịp" (⌥N). Không bao giờ tự bật: người trực phải bấm.
+   - Dò theo lời hát: chỉ gợi ý. Thẻ trang kế có viền nháy 3 giây (--accent-line, không phải viền "đang lên màn").
+     Giảm chuyển động: viền tĩnh, không nháy.
+   Không thêm màu mới. */
+html, body { height: 100%; }
+body { background: var(--bg-desk); }
+.sheet { padding: var(--sp-6); display: grid; gap: var(--sp-5); max-width: 1500px; }
+.sheet h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-bold); }
+.sheet > p { margin: -12px 0 0; color: var(--text-2); font-size: var(--fs-125); max-width: 860px; text-wrap: pretty; }
+.stage { display: grid; grid-template-columns: 280px minmax(0, 1fr); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--bg-stage); min-height: 520px; }
+.plan { background: var(--bg-panel); border-right: 1px solid var(--line); }
+.plan .row { min-height: 40px; }
+.plan .row__trail svg.i { width: 13px; height: 13px; color: var(--text-3); }
+.slides { display: flex; flex-direction: column; min-width: 0; }
+.slides__head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); background: var(--bg-window); }
+.slides__head b { font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.slides__head .faint { color: var(--text-3); font-size: var(--fs-12); }
+.slides__head .grow { flex: 1 1 auto; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); padding: var(--sp-4); }
+.slide-render__text { font-size: 7.2cqw; }
+
+/* Dải nhịp */
+.pace { display: inline-flex; align-items: center; gap: var(--sp-2); height: 28px; padding: 0 4px 0 10px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--bg-raised); font-size: var(--fs-12); color: var(--text); white-space: nowrap; }
+.pace svg.i { width: 13px; height: 13px; color: var(--text-2); }
+.pace__bar { width: 64px; height: 3px; border-radius: 2px; background: var(--bg-pressed); overflow: hidden; }
+.pace__bar i { display: block; height: 100%; width: 62%; background: var(--text-2); }
+.pace__t { font-family: var(--font-num); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.pace.is-paused { color: var(--text-2); border-color: var(--line); }
+.pace .btn { height: 22px; border-radius: 11px; font-size: var(--fs-12); padding: 0 8px; }
+
+/* Dò lời */
+.slide-card.is-hint .slide-card__frame { box-shadow: 0 0 0 2px var(--accent-line); animation: hint-blink 1s ease-in-out 3; }
+@keyframes hint-blink { 50% { box-shadow: 0 0 0 2px var(--accent-line), 0 0 0 6px rgb(255 255 255 / 0.06); } }
+@media (prefers-reduced-motion: reduce) { .slide-card.is-hint .slide-card__frame { animation: none; } }
+.hint-tag { position: absolute; left: 6px; top: 6px; z-index: 4; display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border-radius: 9px; background: rgb(0 0 0 / 0.7); color: #fff; font-size: 10.5px; font-weight: var(--fw-medium); }
+.follow { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); }
+.follow .lamp { width: 7px; height: 7px; }
+.asr-note { display: flex; align-items: center; gap: var(--sp-2); margin: 0 var(--sp-4) var(--sp-4); padding: 8px var(--sp-3); border: 1px dashed var(--line-strong); border-radius: var(--r); font-size: var(--fs-12); color: var(--text-3); }
+.asr-note b { color: var(--text-2); font-weight: var(--fw-medium); }
+
+/* Soạn thảo: Nhịp trang */
+.ed { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-window); padding: var(--sp-4) var(--sp-5); display: grid; gap: var(--sp-3); }
+.ed__head { display: flex; align-items: center; gap: var(--sp-3); }
+.ed__head b { font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.ed__head .grow { flex: 1 1 auto; }
+.ed__head .faint { font-size: var(--fs-12); color: var(--text-3); }
+.track { position: relative; height: 74px; border-radius: var(--r); background: var(--bg-panel); border: 1px solid var(--line); overflow: hidden; }
+.wave { position: absolute; left: 0; right: 0; top: 14px; height: 34px; display: flex; align-items: center; gap: 2px; padding: 0 6px; }
+.wave i { flex: 1 1 0; background: var(--line-strong); border-radius: 1px; }
+.tick { position: absolute; top: 6px; bottom: 18px; width: 2px; margin-left: -1px; background: var(--text-2); border-radius: 1px; cursor: ew-resize; }
+.tick::after { content: attr(data-n); position: absolute; top: -2px; left: 4px; font: 10px var(--font-num); color: var(--text-3); }
+.tick.is-drag { background: var(--text); box-shadow: 0 0 0 3px rgb(255 255 255 / 0.08); }
+.playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rec); }
+.scale { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: space-between; padding: 0 6px; font: 10px var(--font-num); color: var(--text-3); }
+.ed__acts { display: flex; gap: var(--sp-2); align-items: center; }
+.ed__acts .grow { flex: 1 1 auto; }
+.recdot { width: 9px; height: 9px; border-radius: 50%; background: var(--rec); animation: breath var(--breath) ease-in-out infinite; --glow: rgb(255 90 82 / 0.45); }
+@media (prefers-reduced-motion: reduce) { .recdot { animation: none; } }
+.kv { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px var(--sp-3); font-size: var(--fs-12); }
+.kv span { color: var(--text-3); }
+.rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
+.rule { padding: var(--sp-3) var(--sp-4); border-left: 1px solid var(--line-strong); font-size: var(--fs-12); color: var(--text-2); line-height: 1.5; }
+.rule b { display: block; color: var(--text); font-size: var(--fs-125); margin-bottom: 4px; font-weight: var(--fw-semibold); }
+body.is-settings { display: grid; place-items: center; padding: 24px; }
+body.is-settings .sheet { display: none; }
+.settings { width: min(800px, 100%); }
+.settings__tabs button { width: 86px; }
+.note { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-12); color: var(--text-3); padding: 0 var(--sp-1); margin-top: var(--sp-2); line-height: 1.45; }
+.note svg { flex: none; margin-top: 1px; }
+@media (max-width: 1400px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stage { grid-template-columns: 230px minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="sheet" id="sheet"></div>
+<div id="settings-host"></div>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s), root = document.documentElement;
+  const st = () => root.getAttribute("data-state") || "";
+  const I = (n) => TC.icon(n);
+  const SL = [["Câu 1", "Chúa là vầng đá muôn đời\nNơi con trú ẩn an bình", "--g-verse"], ["Câu 1", "Dù muôn cơn bão vây quanh\nCon vẫn yên vui trong Ngài", "--g-verse"], ["Điệp khúc", "Ngợi khen Chúa, ngợi khen Chúa\nDanh Ngài cao cả đời đời", "--g-chorus"], ["Điệp khúc", "Vầng đá muôn đời con nương náu\nTình yêu Ngài chẳng hề dời", "--g-chorus"], ["Câu 2", "Dù bao giông tố cuộc đời\nTay Ngài nâng đỡ con luôn", "--g-verse"], ["Câu 2", "Lòng con vững tin nơi Ngài\nNgày mai sáng tươi trong Chúa", "--g-verse"], ["Điệp khúc", "Ngợi khen Chúa, ngợi khen Chúa\nDanh Ngài cao cả đời đời", "--g-chorus"], ["Kết thúc", "A-men, a-men", "--g-ending"]];
+  function slidesPanel() {
+    const t = st(), paced = t === "" || t === "paused", hint = t === "hint", live = 2;
+    const cards = SL.map(([l, txt, c], i) => {
+      const cls = i === live ? " is-live" : i === live + 1 ? (hint ? " is-hint" : " is-next") : "";
+      return `<button class="slide-card${cls}" tabindex="0"><span class="slide-card__frame" style="--c:var(${c})"><span class="slide-render"><span class="slide-render__text">${txt.replace(/\n/g, "<br>")}</span></span>${i === live + 1 && hint ? `<span class="hint-tag">${I("mic")}Đang hát tới đây</span>` : ""}</span>` +
+        `<span class="slide-card__meta"><span class="slide-card__num">${String(i + 1).padStart(2, "0")}</span><span class="slide-card__label">${l}</span></span></button>`;
+    }).join("");
+    let head = `<b>Chúa Là Vầng Đá</b><span class="faint">Tôn vinh · 8 trang</span><span class="grow"></span>`;
+    if (t === "paused") head += `<span class="pace is-paused" role="status">${I("pause")}Đã dừng nhịp vì bạn bấm tay<button class="btn btn--sm" data-tip="Theo lại nhịp đã ghi từ trang đang chiếu" data-kbd="⌥N" data-tip-pos="left">Theo lại nhịp</button></span>`;
+    else if (paced) head += `<span class="pace" role="status" title="Bấm phím bất kỳ để dừng nhịp">${I("clock")}Tự chuyển theo nhịp<span class="pace__bar"><i></i></span><span class="pace__t">trang 04 sau 3,1 s</span><button class="ibtn ibtn--sm ibtn--bare" aria-label="Dừng nhịp" data-tip="Dừng nhịp" data-tip-pos="left" data-icon="pause"></button></span>`;
+    else if (hint) head += `<span class="follow"><i class="lamp is-ok"></i>Dò theo lời hát · gợi ý</span>`;
+    else if (t === "no-asr") head += `<span class="follow"><i class="lamp"></i>Dò theo lời hát · đang chờ</span>`;
+    const note = t === "no-asr" ? `<div class="asr-note">${I("mic")}<span><b>Bật Phiên dịch hoặc Chỉ nghe để dò theo lời hát.</b> Hệ thống không tự bật vì bộ nghe tính phí theo phút.</span><span style="flex:1"></span><button class="btn btn--sm" data-icon="headphones">Chỉ nghe</button></div>` : "";
+    const plan = [["Chào đón", "photo"], ["Thánh ca 15", "song", true], ["Chúa Là Vầng Đá", "song", true, true], ["Cầu nguyện chung", "person"], ["Kinh Thánh", "book"], ["Bài giảng", "theme"]];
+    return `<div class="stage"><aside class="plan"><div class="list">${plan.map(([n, ic, timed, sel]) => `<div class="row${sel ? " is-selected" : ""}"><span class="row__icon" data-icon="${ic}"></span><span class="row__main"><span class="row__title">${n}</span></span>${timed ? `<span class="row__trail" title="Có nhịp trang đã ghi">${I("clock")}</span>` : ""}</div>`).join("")}</div></aside>` +
+      `<section class="slides"><div class="slides__head">${head}</div>${note}<div class="grid">${cards}</div></section></div>`;
+  }
+  function editor() {
+    const rec = st() === "recording";
+    const bars = Array.from({ length: 120 }, (_, i) => `<i style="height:${Math.round(18 + 70 * Math.abs(Math.sin(i * 0.37) * Math.cos(i * 0.11)))}%"></i>`).join("");
+    const ticks = [6, 14, 23, 31, 40, 48, 59, 70].map((p, i) => `<i class="tick${i === 4 && !rec ? " is-drag" : ""}" data-n="${String(i + 1).padStart(2, "0")}" style="left:${p}%"></i>`).slice(0, rec ? 4 : 8).join("");
+    return `<div class="ed"><div class="ed__head"><b>Nhịp trang</b><span class="faint">${rec ? "Đang ghi: bấm → hoặc Space để sang trang như khi chiếu thật" : "Ghi một lần, Hệ thống tự chuyển trang theo bản nhạc ở các buổi sau"}</span><span class="grow"></span>` +
+      `<select class="select" style="width:260px" aria-label="Bản nhạc"><option>Chua La Vang Da (beat).m4a · 4:12</option></select></div>` +
+      `<div class="track"><div class="wave">${bars}</div>${ticks}<i class="playhead" style="left:${rec ? 33 : 41}%;background:${rec ? "var(--rec)" : "var(--text)"}"></i><div class="scale"><span>0:00</span><span>1:00</span><span>2:00</span><span>3:00</span><span>4:12</span></div></div>` +
+      (rec ? `<div class="ed__acts"><span class="recdot"></span><span class="num" style="font-family:var(--font-num)">1:23</span><span style="font-size:var(--fs-12);color:var(--text-3)">Trang 04 / 08 · nhạc phát ở lớp Âm thanh, đầu ra chính không đổi (Tập dượt)</span><span class="grow"></span><button class="btn">Huỷ</button><button class="btn btn--primary">Dừng và lưu</button></div>`
+        : `<div class="ed__acts"><button class="btn btn--sm" data-icon="play">Nghe lại</button><span style="font-size:var(--fs-12);color:var(--text-3)">Kéo mốc để chỉnh · đang kéo mốc 05: 2:02 → 1:58</span><span class="grow"></span><button class="btn btn--sm" data-icon="trash">Xoá nhịp</button><button class="btn btn--sm" data-icon="rec">Ghi lại</button></div>`) +
+      `<div class="kv"><span>Dò theo lời hát</span><span><div class="seg seg--sm" role="radiogroup" aria-label="Dò theo lời hát" style="display:inline-flex"><button role="radio" aria-checked="false">Tắt</button><button class="is-selected" role="radio" aria-checked="true">Gợi ý</button></div> <span style="color:var(--text-3);margin-left:8px">Nhớ theo máy, không đổi tệp bài hát</span></span></div></div>`;
+  }
+  function sheet() {
+    const t = st();
+    if (t === "editor" || t === "recording") return `<h1>Soạn thảo bài hát: mục Nhịp trang</h1><p>Chọn bản nhạc (beat) đã có trong Media, bấm Ghi nhịp rồi sang trang như khi chiếu thật. Mốc kéo được; Nghe lại phát nhạc kèm chuyển trang ở khung xem trước, không lên màn.</p>${editor()}`;
+    const titles = { "": "Màn Trực tiếp: đang tự chuyển theo nhịp", paused: "Màn Trực tiếp: nhịp đã dừng vì bấm tay", hint: "Màn Trực tiếp: dò theo lời hát gợi ý sang trang", "no-asr": "Màn Trực tiếp: dò theo lời hát chưa có bộ nghe" };
+    return `<h1>${titles[t] || titles[""]}</h1><p>Nhịp chỉ chạy khi người trực bấm “Theo nhịp” cho bài đó (hoặc bật mặc định ở Cài đặt › Trực tiếp). Bấm tay bất kỳ là dừng ngay. Dò theo lời hát chỉ gợi ý: viền nháy 3 giây trên trang kế, người trực vẫn bấm.</p>${slidesPanel()}` +
+      `<div class="rules"><div class="rule"><b>Người trực luôn thắng</b>→, ←, bấm thẻ, Xoá tất cả, Đóng băng: nhịp dừng tới khi bấm “Theo lại nhịp”.</div>` +
+      `<div class="rule"><b>Gợi ý không phải “đang lên màn”</b>Viền gợi ý dùng --accent-line mảnh; viền cam đất dày vẫn chỉ cho trang đang chiếu.</div>` +
+      `<div class="rule"><b>Mất tiếng hoặc nhạc dừng</b>Nhịp theo vị trí bản nhạc; nhạc dừng thì nhịp dừng, không đoán tiếp.</div></div>`;
+  }
+  function settingsWin() {
+    const tabs = [["outputs", "display", "Đầu ra"], ["audio", "speaker", "Âm thanh"], ["live", "live", "Trực tiếp"], ["translate", "caption", "Phiên dịch"], ["library", "folder", "Thư viện"]];
+    const row = (label, sub, control) => `<div class="form-row"><span class="form-row__label"><b>${label}</b>${sub ? `<span>${sub}</span>` : ""}</span><span class="form-row__control">${control}</span></div>`;
+    const sw = (on, l) => `<label class="switch"><input type="checkbox"${on ? " checked" : ""} aria-label="${l}"><span></span></label>`;
+    return `<div class="win settings"><header class="toolbar"><div class="settings__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="toolbar__title">Trực tiếp</span></div>` +
+      `<nav class="settings__tabs" aria-label="Nhóm cài đặt">${tabs.map(([k, ic, l]) => `<button class="${k === "live" ? "is-selected" : ""}" data-icon="${ic}" data-icon-class="i--lg">${l}</button>`).join("")}</nav></header>` +
+      `<div class="settings__body"><section><h2 class="form-title">Tự chuyển trang</h2><div class="form-group">` +
+      row("Tự chuyển trang theo nhịp đã ghi", "Khi bài có nhịp và bản nhạc của nhịp đang phát. Tắt: chỉ chạy khi bạn bấm “Theo nhịp” cho từng bài.", sw(false, "Tự chuyển theo nhịp")) +
+      row("Dò theo lời hát", "Gợi ý trang kế khi nghe được lời đang hát. Cần Phiên dịch hoặc Chỉ nghe đang chạy.", `<select class="select" style="width:200px" aria-label="Dò theo lời hát mặc định"><option>Theo từng bài</option><option>Gợi ý cho mọi bài</option><option>Tắt hết</option></select>`) +
+      `</div><p class="note">${I("live")}<span>Bấm tay bất kỳ là dừng nhịp. Phím “Theo lại nhịp” gán được ở Cài đặt › Phím tắt (mặc định ⌥N).</span></p></section></div></div>`;
+  }
+  function render() {
+    const t = st();
+    document.body.classList.toggle("is-settings", t === "settings");
+    $("#settings-host").innerHTML = t === "settings" ? settingsWin() : "";
+    $("#sheet").innerHTML = sheet();
+    TC.fill(document.body);
+  }
+  document.addEventListener("mockstate", render);
+  render();
+})();
+</script>
+</body>
+</html>

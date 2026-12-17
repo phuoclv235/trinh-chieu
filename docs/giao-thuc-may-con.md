@@ -37,7 +37,7 @@ Kiểm theo thứ tự, trước việc của từng đường:
 
 Mọi trả lời mang `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`; thân JSON một dòng, khoá xếp theo chữ cái, ngày là số mili giây từ 1970 (có phần lẻ). Lỗi trả `{"error":"<mã>"}`. Bảng đường không ném lỗi: mọi thân rác thành mã HTTP.
 
-Trần thân (TM.5): máy chủ web chung giữ trần 4 KB cho đường `/remote/…`; riêng đường `/node/…` (giao qua `RemoteConnection.Takeover`) đọc thân tới 64 KB (`HTTPRequestParser.maxBodyLimit`), quá thì `413`. Một báo cáo đủ 4 x 200 mục vẫn dưới 64 KB; trần 256 KB của `NodeRouter.reportBodyLimit` chưa dùng tới. Máy gọi ngoài mạng nội bộ (`PeerPolicy.isLocal` theo địa chỉ) bị đóng kết nối ngay, không trả gì.
+Trần thân (TM.5): máy chủ web chung giữ trần 4 KB cho đường `/remote/…` và trang phụ đề; riêng đường `/node/…` (giao qua `RemoteConnection.Takeover`) đọc thân tới 64 KB (`HTTPRequestParser.maxBodyLimit`), quá thì `413`. Một báo cáo đủ 4 x 200 mục vẫn dưới 64 KB; trần 256 KB của `NodeRouter.reportBodyLimit` chưa dùng tới. Máy gọi ngoài mạng nội bộ (`PeerPolicy.isLocal` theo địa chỉ) bị đóng kết nối ngay, không trả gì.
 
 ## Ví dụ tin (lấy từ đầu ra của test `NodeRouterTests`)
 

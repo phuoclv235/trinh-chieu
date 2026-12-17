@@ -1,73 +1,87 @@
 import ControlWeb
 import Foundation
-import Network
+import LocalWeb
 import Observation
 
-/// Giữ một ``LocalWebServer`` dùng chung cho remote web (``RemoteBridge``) và máy con (``NodeBridge``, TM.5): cùng
-/// cổng 8717, máy chủ chạy khi ít nhất một bên bật, dừng khi cả hai tắt. Mỗi bên chỉ gắn, gỡ phần của mình; bên kia
-/// không bị ngắt.
+/// Chủ của máy chủ web nội bộ (TP.7 PR 2): remote web (``RemoteBridge``), trang phụ đề trên điện thoại
+/// (``CaptionWebBridge``) và máy con (``NodeBridge``, TM.5, đường `/node/…` kèm quảng bá Bonjour) dùng chung một
+/// ``LocalWebServer``, một cổng, một địa chỉ. Máy chủ chạy khi có ít nhất một trang bật, dừng khi mọi trang tắt; bật
+/// tắt một trang không làm rớt kết nối của trang khác.
+///
+/// Độ bền: không mở được cổng chỉ đổi ``status``; mỗi trang tự báo cảnh báo của mình. Đầu ra không đổi.
 @MainActor @Observable final class LocalWebHost {
-    static let shared = LocalWebHost()
-
     private(set) var status: LocalWebServer.Status = .stopped
+
     @ObservationIgnored private var server: LocalWebServer?
-    @ObservationIgnored private var remote: ControlWebRouter?
-    @ObservationIgnored private var nodes: RemoteConnection.Takeover?
-    @ObservationIgnored private var service: NWListener.Service?
-    @ObservationIgnored private var observers: [ObjectIdentifier: (LocalWebServer.Status) -> Void] = [:]
+    @ObservationIgnored private var routes = LocalWebServer.Routes()
+    @ObservationIgnored private var advertisement: LocalWebServer.Advertisement?
+    @ObservationIgnored private var listeners: [String: (LocalWebServer.Status) -> Void] = [:]
 
-    /// Gắn (hay gỡ, `nil`) đường `/remote/…`.
+    var port: Int? {
+        if case .listening(let port) = status { port } else { nil }
+    }
+
+    /// Gắn hay gỡ remote (`nil`).
     func setRemote(_ router: ControlWebRouter?) {
-        remote = router
+        routes.remote = router
         apply()
     }
 
-    /// Gắn (hay gỡ, `nil`) đường `/node/…` và quảng bá Bonjour của máy con.
-    func setNodes(_ takeover: RemoteConnection.Takeover?, service: NWListener.Service?) {
-        nodes = takeover
-        self.service = takeover == nil ? nil : service
+    /// Gắn hay gỡ trang phụ đề (`nil`).
+    func setCaptions(_ other: RemoteConnection.OtherRoutes?) {
+        routes.other = other
         apply()
     }
 
-    /// Đổi quảng bá (tên máy chủ đổi) mà không đụng đường.
-    func advertise(_ service: NWListener.Service?) {
-        guard nodes != nil else { return }
-        self.service = service
-        server?.advertise(service)
+    /// Gắn hay gỡ máy con (`nil`): đường `/node/…` và quảng bá Bonjour. Quảng bá chỉ có khi máy con bật.
+    func setNodes(_ node: RemoteConnection.Takeover?, advertisement: LocalWebServer.Advertisement?) {
+        routes.node = node
+        self.advertisement = node == nil ? nil : advertisement
+        apply()
     }
 
-    /// Nhận tình trạng máy chủ (trên luồng chính). Gọi ngay một lần với tình trạng hiện tại.
-    func observe(_ owner: AnyObject, _ handler: @escaping (LocalWebServer.Status) -> Void) {
-        observers[ObjectIdentifier(owner)] = handler
+    /// Đổi quảng bá (tên máy đổi) mà không đụng đường; bỏ qua khi máy con tắt.
+    func advertise(_ advertisement: LocalWebServer.Advertisement?) {
+        guard routes.node != nil else { return }
+        self.advertisement = advertisement
+        server?.advertise(advertisement)
+    }
+
+    /// Nghe tình trạng máy chủ; gọi ngay một lần với tình trạng hiện tại.
+    func listen(_ name: String, _ handler: @escaping (LocalWebServer.Status) -> Void) {
+        listeners[name] = handler
         handler(status)
     }
 
+    func stopListening(_ name: String) {
+        listeners[name] = nil
+    }
+
     private func apply() {
-        guard remote != nil || nodes != nil else {
+        if routes.isEmpty {
             server?.stop()
             server = nil
             update(.stopped)
             return
         }
         if let server {
-            server.setRoutes(remote: remote, takeover: nodes)
-            server.advertise(service)
+            server.setRoutes(routes)
+            server.advertise(advertisement)
             return
         }
-        let created = LocalWebServer { [weak self] status in
+        let created = LocalWebServer(routes: routes) { [weak self] status in
             Task { @MainActor in self?.update(status) }
         }
-        created.setRoutes(remote: remote, takeover: nodes)
-        created.advertise(service)
         server = created
+        created.advertise(advertisement)
         created.start()
     }
 
     private func update(_ status: LocalWebServer.Status) {
-        // Máy chủ cũ (đã dừng) báo muộn thì bỏ qua khi đã có máy chủ mới.
-        if case .stopped = status, server != nil { return }
+        // Máy chủ cũ báo `stopped` muộn sau khi máy chủ mới đã chạy: bỏ qua.
+        if status == .stopped, server != nil { return }
         self.status = status
-        for handler in observers.values {
+        for handler in listeners.values {
             handler(status)
         }
     }

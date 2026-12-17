@@ -86,6 +86,13 @@ struct MediaDecodeCheck: PreflightCheck {
 
     /// Mở và giải thử một tệp theo loại (đuôi tệp).
     static func probe(_ url: URL) async -> Outcome {
+        if GeneratedBackground.isGeneratedBackground(fileExtension: url.pathExtension) {
+            // Nền chuyển động (N7): tệp mô tả JSON, vẽ bằng shader nên không có gì để giải mã.
+            guard case .success(let data) = await MediaFileAccess.images.read(url),
+                (try? GeneratedBackground.decode(data)) != nil
+            else { return .failed }
+            return .fine
+        }
         let type = UTType(filenameExtension: url.pathExtension.lowercased())
         if type?.conforms(to: .image) == true {
             guard case .success(let data) = await MediaFileAccess.images.read(url) else { return .failed }

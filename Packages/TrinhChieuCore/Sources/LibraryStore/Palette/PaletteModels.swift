@@ -74,6 +74,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     /// Ghi hình (TG.1 PR 2): bắt đầu ghi ngay; dừng thì hỏi lại trước khi đóng tệp.
     case startRecording
     case stopRecording
+    /// Thêm 6 Nền chuyển động dựng sẵn vào thư viện (N7.2), bỏ qua nền đã có.
+    case addBuiltInGeneratedBackgrounds
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]

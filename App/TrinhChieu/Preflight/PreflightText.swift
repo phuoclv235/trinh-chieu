@@ -36,6 +36,9 @@ enum PreflightText {
         case .lowDiskSpace: return "internaldrive"
         case .thermalPressure: return "thermometer.high"
         case .onBattery: return "battery.25"
+        case .textOverflow: return "text.badge.xmark"
+        case .outputLowRefresh, .outputResolutionMismatch: return "display.trianglebadge.exclamationmark"
+        case .busyCPU: return "cpu"
         case .nodeOffline, .nodeVersion, .nodeMissingMedia, .nodeMissingFonts: return "display.2"
         }
     }
@@ -130,6 +133,34 @@ enum PreflightText {
             return ("Máy đang nóng", "macOS có thể hạ xung, dễ rớt khung")
         case .onBattery:
             return ("Máy đang chạy pin", "Cắm sạc trước buổi nhóm")
+        case .textOverflow:
+            let items = Set(group.findings.compactMap(\.planItemID)).count
+            return (
+                "\(count) trang chữ tràn ô", "\(items) mục: co tới cỡ nhỏ nhất vẫn không vừa, dòng cuối bị cắt bằng “…”"
+            )
+        case .outputLowRefresh:
+            let parts = fields(first)
+            if count == 1, parts.count >= 3 {
+                return ("Màn “\(parts[1])” chạy \(parts[2]) Hz", "\(parts[0]) dưới 50 Hz: video, chuyển cảnh sẽ giật")
+            }
+            return (
+                "\(count) màn đầu ra chạy dưới 50 Hz", "Video, chuyển cảnh sẽ giật; chọn 60 Hz trong Cài đặt hệ thống"
+            )
+        case .outputResolutionMismatch:
+            let parts = fields(first)
+            if count == 1, parts.count >= 4 {
+                return (
+                    "Màn “\(parts[1])” \(parts[2]) khác tỉ lệ khung vẽ \(parts[3])",
+                    "\(parts[0]) sẽ có viền đen; sửa khung vẽ hoặc độ phân giải của màn"
+                )
+            }
+            return ("\(count) màn khác tỉ lệ khung vẽ", "Đầu ra sẽ có viền đen; sửa khung vẽ trong Cài đặt đầu ra")
+        case .busyCPU:
+            let parts = fields(first)
+            if count == 1, parts.count >= 2 {
+                return ("“\(parts[0])” đang dùng \(parts[1])% CPU", "Nên thoát trước buổi nhóm để đỡ rớt khung")
+            }
+            return ("\(count) ứng dụng đang chiếm nhiều CPU", "Nên thoát trước buổi nhóm để đỡ rớt khung")
         case .nodeOffline:
             let title = count == 1 ? "Máy con “\(first)” mất liên lạc" : "\(count) máy con mất liên lạc"
             return (title, "Màn của máy con đang giữ hình cuối; kiểm mạng và máy con")
@@ -150,7 +181,9 @@ enum PreflightText {
     /// Việc chung của cả nhóm (nút ở dòng gộp), khi các điểm không gắn với mục nào.
     static func groupAction(_ kind: PreflightFinding.Kind) -> Action? {
         switch kind {
-        case .outputUnattached, .outputUnavailable, .outputSharedScreen, .missingLook: return .openOutputSettings
+        case .outputUnattached, .outputUnavailable, .outputSharedScreen, .missingLook, .outputLowRefresh,
+            .outputResolutionMismatch:
+            return .openOutputSettings
         case .audioDeviceMissing: return .openAudioSettings
         case .nodeOffline, .nodeVersion, .nodeMissingMedia, .nodeMissingFonts: return .openNodeSettings
         case .screenCaptureDenied: return .openScreenCapturePrivacy
@@ -172,11 +205,20 @@ enum PreflightText {
     /// Dòng con của một điểm gắn với mục: tên tệp hay tên bài, kèm số mục.
     static func subLine(_ finding: PreflightFinding, itemNumber: Int?) -> String {
         var subject = finding.subject
+        if finding.kind == .textOverflow {
+            let parts = fields(subject)
+            subject = parts.count >= 2 ? "\(parts[0]) · trang \(parts[1])" : subject
+        }
         if subject.hasPrefix("/") {
             subject = URL(fileURLWithPath: subject).lastPathComponent
         }
         guard let itemNumber else { return subject }
         return subject.isEmpty ? "Mục \(itemNumber)" : "\(subject) · mục \(itemNumber)"
+    }
+
+    /// Các phần của `subject` ngăn bằng U+001F.
+    static func fields(_ subject: String) -> [String] {
+        subject.split(separator: "\u{1F}", omittingEmptySubsequences: false).map(String.init)
     }
 
     /// Tên đầu ra và tên màn ghép trong `subject` của điểm đầu ra.

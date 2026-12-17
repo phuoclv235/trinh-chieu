@@ -26,7 +26,7 @@ public actor LibraryIndex {
     /// Dải `rowid` dành cho câu Kinh Thánh.
     static let verseRowIDBase: Int64 = 1 << 40
 
-    private let dbQueue: DatabaseQueue
+    let dbQueue: DatabaseQueue
 
     /// Tạo hoặc mở chỉ mục tại `databaseURL`. Thư mục cha được tạo nếu chưa có.
     public init(databaseURL: URL) throws {
@@ -282,7 +282,7 @@ public actor LibraryIndex {
 
     /// Điều kiện giới hạn theo loại, nối sau `WHERE`. `rowidColumn` là cột `rowid` của bảng dẫn truy vấn;
     /// bảng `items` luôn có bí danh `i`.
-    private static func kindFilter(_ kinds: Set<IndexKind>, rowidColumn: String) -> (sql: String, args: [String]) {
+    static func kindFilter(_ kinds: Set<IndexKind>, rowidColumn: String) -> (sql: String, args: [String]) {
         let nonVerseKinds = Set(IndexKind.allCases).subtracting([.verse])
         var clauses: [String] = []
         var args: [String] = []

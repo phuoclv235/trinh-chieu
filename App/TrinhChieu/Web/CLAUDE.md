@@ -1,12 +1,12 @@
-# App/Web: máy chủ web nội bộ, remote web
+# App/Web: máy chủ web nội bộ, remote web, trang phụ đề trên điện thoại
 
 Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`. Thêm, xoá, đổi tên tệp thì chạy `scripts/ban-do.py --sync` rồi sửa mô tả.
 
-**Mã nhật ký:** `remote`.
+**Mã nhật ký:** `remote` (máy chủ, remote), `caption` (trang phụ đề); máy con ghi ở `node` (`Nodes/`).
 
 ## Việc
 
-Tầng mạng của trang web trong mạng nội bộ (giai đoạn 5, X3; kế hoạch `plans/giai-doan-5/remote-web-va-phim-gan.md`): `NWListener` cổng 8717 tới 8726, mỗi kết nối giao cho `RemoteConnection` (lõi `ControlWeb`, test trên Linux); nghe lại khi mạng có lại; nạp, lưu thiết bị đã ghép trong Keychain (mục riêng `TrinhChieu.remote`, không ra `.tccfg`); chép trạng thái cho remote mỗi 100 ms khi đổi; lệnh remote chạy qua `AppEnvironment.perform(_:origin:)` (`Environment/AppEnvironment+ControlActions.swift`), cùng đường với phím. Trang phụ đề TP.7 PR 2 sẽ gắn vào cùng máy chủ (`RemoteConnection.OtherRoutes`). Máy con (TM.5) dùng chung máy chủ qua `LocalWebHost`: remote gắn `/remote/…`, máy con gắn `/node/…` (`RemoteConnection.Takeover`) và quảng bá Bonjour; máy chủ chạy khi ít nhất một bên bật.
+Tầng mạng của trang web trong mạng nội bộ (giai đoạn 5, X3; kế hoạch `plans/giai-doan-5/remote-web-va-phim-gan.md`): `NWListener` cổng 8717 tới 8726, mỗi kết nối giao cho `RemoteConnection` (lõi `ControlWeb`, test trên Linux); nghe lại khi mạng có lại; nạp, lưu thiết bị đã ghép trong Keychain (mục riêng `TrinhChieu.remote`, không ra `.tccfg`); chép trạng thái cho remote mỗi 100 ms khi đổi; lệnh remote chạy qua `AppEnvironment.perform(_:origin:)` (`Environment/AppEnvironment+ControlActions.swift`), cùng đường với phím. Trang phụ đề trên điện thoại (TP.7 PR 2, `CaptionWebBridge`) gắn vào cùng máy chủ qua `RemoteConnection.OtherRoutes`; `LocalWebHost` giữ máy chủ chạy khi có ít nhất một trang bật (remote hoặc phụ đề), đổi trang đang mở bằng `LocalWebServer.setRoutes` không rớt kết nối của trang kia. Trang phụ đề bật bằng nút "Điện thoại" ở khối Phiên dịch (`AppSettings.captionPage`); khung phụ đề đầy đủ tới từ `InterpretationEngine` (`onCaptionFrame`); thẻ mã QR là ảnh PNG đưa lên Lớp phủ như mọi media (`QRCardImage`). Máy con (TM.5, `Nodes/NodeBridge.swift`) gắn `/node/…` vào cùng máy chủ qua `LocalWebHost.setNodes`: `RemoteConnection.Takeover` giữ trọn kết nối (thân yêu cầu tới 64 KB, `/remote/` và trang phụ đề giữ 4 KB; luồng SSE; tệp media `200`/`206` có `Content-Length`, đọc ở hàng đợi riêng) vì `OtherRoutes` chỉ trả `LocalWebReply` (thân 4 KB, luồng luôn `200`, không có địa chỉ máy gọi); quảng bá Bonjour (`LocalWebServer.Advertisement`) chỉ khi máy con bật, gán vào listener đang nghe, không đổi cổng.
 
 Remote mặc định tắt; bật ở Cài đặt > Từ xa (`AppSettings.remoteWeb`, thẻ `Settings/RemoteSettingsTab.swift`). Mã ghép chỉ mở khi hộp Ghép đang mở, tự đổi khi hết hạn, không ghi nhật ký. Không mở được cổng hay mất danh sách thiết bị thì báo ở `WarningCenter` (`remoteProblem`); có điện thoại đang nối thì thanh công cụ hiện chấm `RemoteIndicator`.
 
@@ -14,7 +14,7 @@ Remote mặc định tắt; bật ở Cài đặt > Từ xa (`AppSettings.remote
 
 ## Kiểu chính
 
-`LocalWebServer`, `LocalWebHost`, `NWTransport`, `RemoteBridge`, `RemoteDeviceStore`
+`LocalWebHost`, `LocalWebServer`, `NWTransport`, `RemoteBridge`, `RemoteDeviceStore`, `CaptionWebBridge`, `QRCardImage`
 
 ## Tệp nguy hiểm
 
@@ -22,7 +22,7 @@ Không. Hợp đồng với trang remote nằm ở `ControlWeb` (`ControlWebRout
 
 ## Test
 
-`App/TrinhChieuTests/RemoteBridgeTests.swift`; phần lõi ở `Packages/TrinhChieuCore/Tests/ControlWebTests/RemoteConnectionTests.swift`, `RemoteStateMapperTests.swift`.
+`App/TrinhChieuTests/RemoteBridgeTests.swift`, `App/TrinhChieuTests/CaptionWebBridgeTests.swift`; lõi trang phụ đề ở `Packages/TrinhChieuCore/Tests/CaptionWebTests/CaptionWebServiceTests.swift`; phần lõi ở `Packages/TrinhChieuCore/Tests/ControlWebTests/RemoteConnectionTests.swift`, `RemoteStateMapperTests.swift`.
 
 ## Tệp
 
@@ -30,7 +30,8 @@ Không. Hợp đồng với trang remote nằm ở `ControlWeb` (`ControlWebRout
 
 | Tệp | Nội dung |
 | --- | --- |
-| `LocalWebHost.swift` | `LocalWebHost`: Giữ một ``LocalWebServer`` dùng chung cho remote web (``RemoteBridge``) và máy con (``NodeBridge``, TM.5): cùng cổng 8717, máy chủ chạy khi ít nhất một bên bật, dừng khi cả hai tắt. |
+| `CaptionWebBridge.swift` | `CaptionWebBridge`, `QRCardImage`: Trang phụ đề trên điện thoại (TP.7 PR 2): người dự quét mã QR, mở trang trong Wi-Fi của Hội Thánh, chọn Tiếng Việt, English hay Lời gốc. |
+| `LocalWebHost.swift` | `LocalWebHost`: Chủ của máy chủ web nội bộ (TP.7 PR 2): remote web (``RemoteBridge``), trang phụ đề trên điện thoại (``CaptionWebBridge``) và máy con (``NodeBridge``, TM.5, đường `/node/…` kèm quảng bá Bonjour) dùng chung một ``LocalWebServer``, một cổng, một địa chỉ. |
 | `LocalWebServer.swift` | `LocalWebServer`, `NWTransport`, `TransportOnce`: Máy chủ web nội bộ (giai đoạn 5, X3): một `NWListener` trên cổng 8717 (bận thì 8718 tới 8726), mỗi kết nối giao cho ``RemoteConnection`` (lõi, đã test trên Linux). |
 | `RemoteBridge.swift` | `RemoteBridge`: Nối remote web với ứng dụng (giai đoạn 5, X3): tạo `ControlWebRouter`, máy chủ `LocalWebServer`, nạp và lưu thiết bị đã ghép, chép trạng thái cho remote (gộp 100 ms), chạy lệnh remote trên luồng chính |
 | `RemoteDeviceStore.swift` | `RemoteDeviceStore`: Danh sách thiết bị đã ghép trong Keychain (giai đoạn 5, X3), mục riêng ``service`` để không lẫn với khoá API (Xuất cấu hình `.tccfg` chỉ đọc mục của khoá API, nên mã thiết bị không bao giờ ra tệp). |

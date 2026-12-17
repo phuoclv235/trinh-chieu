@@ -222,6 +222,92 @@ struct RemoteConnectionTests {
         #expect(await RemoteConnection.serve(stream, peer: peer, router: router) == .streamed)
         #expect(await router.hub.connectedDevices.isEmpty)
     }
+
+    @Test("Trang khác gắn cùng máy chủ (TP.7 PR 2): trả một lần, giữ luồng, remote tắt thì /remote là 404")
+    func otherRoutes() async throws {
+        let flag = ClosedFlag()
+        let other: RemoteConnection.OtherRoutes = { request in
+            switch request.path {
+            case "/":
+                return .full(status: 200, headers: ["Content-Type": "text/html"], body: Data("trang".utf8))
+            case "/events":
+                let chunks = AsyncStream<Data> { continuation in
+                    continuation.yield(Data("data: a\n\n".utf8))
+                    continuation.yield(Data("data: b\n\n".utf8))
+                    continuation.finish()
+                }
+                return .stream(headers: ["Content-Type": "text/event-stream"], chunks: chunks) {
+                    await flag.mark()
+                }
+            default:
+                return nil
+            }
+        }
+        let page = FakeTransport("GET / HTTP/1.1\r\nHost: 192.168.1.20:8717\r\n\r\n")
+        #expect(await RemoteConnection.serve(page, peer: peer, router: nil, other: other) == .answered(200))
+        #expect(await page.text.hasSuffix("trang"))
+
+        let events = FakeTransport("GET /events HTTP/1.1\r\nHost: 192.168.1.20:8717\r\n\r\n")
+        #expect(await RemoteConnection.serve(events, peer: peer, router: nil, other: other) == .streamed)
+        let text = await events.text
+        #expect(!text.contains("Content-Length"))
+        #expect(text.hasSuffix("data: a\n\ndata: b\n\n"))
+        #expect(await events.closed)
+        #expect(await flag.count == 1)
+
+        let remote = FakeTransport("GET /remote/ HTTP/1.1\r\nHost: 192.168.1.20:8717\r\n\r\n")
+        #expect(await RemoteConnection.serve(remote, peer: peer, router: nil, other: other) == .answered(404))
+        let unknown = FakeTransport("GET /khac HTTP/1.1\r\nHost: 192.168.1.20:8717\r\n\r\n")
+        #expect(await RemoteConnection.serve(unknown, peer: peer, router: nil, other: other) == .answered(404))
+    }
+
+    @Test("Ba trang cùng máy chủ: /node/ tới takeover, trang phụ đề tới other, trang phụ đề vẫn giữ trần 4 KB")
+    func nodeWithOtherRoutes() async {
+        let other: RemoteConnection.OtherRoutes = { request in
+            request.path == "/" ? .full(status: 200, headers: [:], body: Data("trang".utf8)) : nil
+        }
+        let node = FakeTransport("GET /node/scene HTTP/1.1\r\nHost: 192.168.1.20:8717\r\n\r\n")
+        #expect(
+            await RemoteConnection.serve(node, peer: peer, router: nil, other: other, takeover: nodeTakeover())
+                == .answered(299))
+        let page = FakeTransport("GET / HTTP/1.1\r\nHost: 192.168.1.20:8717\r\n\r\n")
+        #expect(
+            await RemoteConnection.serve(page, peer: peer, router: nil, other: other, takeover: nodeTakeover())
+                == .answered(200))
+        let body = "x".repeated(10_000)
+        let large = FakeTransport(
+            "POST / HTTP/1.1\r\nHost: 192.168.1.20:8717\r\nContent-Length: 10000\r\n\r\n" + body, chunkSize: 4_096)
+        #expect(
+            await RemoteConnection.serve(large, peer: peer, router: nil, other: other, takeover: nodeTakeover())
+                == .answered(413))
+    }
+
+    @Test("Luồng của trang khác: điện thoại đi giữa chừng thì đóng và trả chỗ đúng một lần")
+    func otherStreamWriteFailure() async throws {
+        let flag = ClosedFlag()
+        let other: RemoteConnection.OtherRoutes = { _ in
+            let chunks = AsyncStream<Data> { continuation in
+                for index in 0..<100 {
+                    continuation.yield(Data("data: \(index)\n\n".utf8))
+                }
+            }
+            return .stream(headers: [:], chunks: chunks) { await flag.mark() }
+        }
+        let events = FakeTransport("GET /events HTTP/1.1\r\nHost: 192.168.1.20:8717\r\n\r\n")
+        await events.setFailAfterSends(3)
+        #expect(await RemoteConnection.serve(events, peer: peer, router: makeRouter(), other: other) == .streamed)
+        #expect(await events.closed)
+        #expect(await flag.count == 1)
+    }
+}
+
+/// Đếm số lần trang được báo trả chỗ.
+actor ClosedFlag {
+    private(set) var count = 0
+
+    func mark() {
+        count += 1
+    }
 }
 
 extension String {

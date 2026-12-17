@@ -5,9 +5,9 @@ import LocalWeb
 import Observation
 import os
 
-/// Nối remote web với ứng dụng (giai đoạn 5, X3, X5): tạo `ControlWebRouter`, gắn vào máy chủ chung
-/// (``LocalWebHost``), nạp và lưu thiết bị đã ghép, chép trạng thái cho remote (gộp 100 ms) và chạy lệnh remote
-/// trên luồng chính qua ``AppEnvironment/perform(_:origin:)``.
+/// Nối remote web với ứng dụng (giai đoạn 5, X3, X5): tạo `ControlWebRouter`, máy chủ `LocalWebServer`, nạp và lưu
+/// thiết bị đã ghép, chép trạng thái cho remote (gộp 100 ms) và chạy lệnh remote trên luồng chính qua
+/// ``AppEnvironment/perform(_:origin:)``.
 ///
 /// Remote mặc định tắt; bật ở Cài đặt > Từ xa (`AppSettings.remoteWeb.enabled`). Mã ghép chỉ mở khi hộp Ghép đang mở
 /// (tự đổi khi hết hạn), không ghi nhật ký, không lên đầu ra.
@@ -30,6 +30,7 @@ import os
     var justPaired: RemoteDevice?
 
     @ObservationIgnored private var router: ControlWebRouter?
+    @ObservationIgnored private weak var host: LocalWebHost?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private weak var warnings: WarningCenter?
     @ObservationIgnored private var pairingOpen = false
@@ -82,10 +83,14 @@ import os
             }
         }
         self.router = router
-        loop = Task { [weak self, weak environment] in
+        let host = environment.webHost
+        self.host = host
+        loop = Task { [weak self, weak environment, weak host] in
             await self?.loadDevices(into: registry)
             guard !Task.isCancelled else { return }
-            self?.attachToHost(router)
+            // Máy chủ dùng chung với trang phụ đề (TP.7 PR 2): gắn remote vào, không mở máy chủ riêng.
+            host?.listen("remote") { [weak self] status in self?.update(status) }
+            host?.setRemote(router)
             await self?.refresh(router)
             var ticks = 0
             while !Task.isCancelled {
@@ -106,20 +111,12 @@ import os
         }
     }
 
-    /// Máy chủ dùng chung với máy con (TM.5, ``LocalWebHost``): chỉ gắn đường `/remote/…`.
-    private func attachToHost(_ router: ControlWebRouter) {
-        guard self.router === router else { return }
-        LocalWebHost.shared.observe(self) { [weak self] status in
-            guard let self, self.router != nil else { return }
-            self.update(status)
-        }
-        LocalWebHost.shared.setRemote(router)
-    }
-
     func stop() {
         loop?.cancel()
         loop = nil
-        LocalWebHost.shared.setRemote(nil)
+        host?.stopListening("remote")
+        host?.setRemote(nil)
+        host = nil
         if let router {
             // Lưu lần cuối (lần cuối thấy) trước khi bỏ bộ ghép.
             Task { [weak self] in await self?.saveDevicesIfNeeded(router.registry, force: true) }
