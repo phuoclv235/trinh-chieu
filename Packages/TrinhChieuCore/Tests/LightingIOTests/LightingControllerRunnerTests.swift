@@ -43,7 +43,7 @@ struct LightingControllerRunnerTests {
         controller.send(.runScene(scene.id, fade: nil))
         try? await Task.sleep(nanoseconds: 1_400_000_000)
         runner.stop(mode: .hold)
-        #expect(await waitUntilAsync(1) { !runner.isRunning })
+        #expect(waitUntil(1) { !runner.isRunning })
         let sent = box.latest(RunnerRig.routeA)?.sent ?? []
         let full = sent.first { $0.slots[0] == 255 && $0.slots[1] == 255 }
         #expect(full != nil)

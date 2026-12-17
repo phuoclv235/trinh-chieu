@@ -109,23 +109,6 @@ enum RunnerRig {
 }
 
 /// Chờ tới khi điều kiện đúng (tối đa `timeout` giây).
-/// Chờ không chặn luồng của bể hợp tác (test hẹn giờ của module khác chạy song song không bị trễ, CI-14).
-func waitUntilAsync(
-    _ timeout: Double, isolation: isolated (any Actor)? = #isolation, _ condition: () async -> Bool
-) async -> Bool {
-    let deadline = monotonicSeconds() + timeout
-    while monotonicSeconds() < deadline {
-        if await condition() { return true }
-        await pauseAsync(0.005)
-    }
-    return await condition()
-}
-
-func pauseAsync(_ seconds: Double) async {
-    try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1e9))
-}
-
-/// Bản chặn luồng: chỉ dùng trên luồng riêng (`offPool`).
 func waitUntil(_ timeout: Double, _ condition: () -> Bool) -> Bool {
     let deadline = monotonicSeconds() + timeout
     while monotonicSeconds() < deadline {
@@ -138,7 +121,7 @@ func waitUntil(_ timeout: Double, _ condition: () -> Bool) -> Bool {
 @Suite("Vòng gửi đèn", .serialized)
 struct LightingRunnerTests {
     @Test("sACN và Art-Net qua 127.0.0.1: mỗi nhịp một khung mỗi đường, không gửi dồn, số thứ tự liền, đúng quãng mờ")
-    func loopback() async throws {
+    func loopback() throws {
         let sacnReceiver = try UDPReceiver(port: 0, bindAddress: "127.0.0.1")
         let artReceiver = try UDPReceiver(port: 0, bindAddress: "127.0.0.1")
         let sacnPort = sacnReceiver.port
@@ -164,10 +147,11 @@ struct LightingRunnerTests {
         runner.submit(RunnerRig.snapshot(revision: 1, routes: routes, at: runner.now(), fade: 1))
         let started = monotonicSeconds()
         runner.start()
-        await pauseAsync(2)
+        // Luồng test bị chặn suốt 2 giây: vòng gửi vẫn chạy đều trên luồng riêng.
+        Thread.sleep(forTimeInterval: 2)
         runner.stop(mode: .hold)
         let elapsed = monotonicSeconds() - started
-        #expect(await waitUntilAsync(1) { !runner.isRunning })
+        #expect(waitUntil(1) { !runner.isRunning })
 
         var sacn: [[UInt8]] = []
         while let packet = sacnReceiver.receive(timeout: 0.2) { sacn.append(packet.bytes) }
@@ -198,15 +182,15 @@ struct LightingRunnerTests {
     }
 
     @Test("Quãng mờ 1 giây hoàn tất đúng giờ dù luồng gọi bị chặn")
-    func fadeTiming() async {
+    func fadeTiming() {
         let box = TransportBox()
         let runner = LightingRunner(makeTransport: box.make)
         let start = runner.now()
         runner.submit(RunnerRig.snapshot(revision: 1, at: start, fade: 1))
         runner.start()
-        await pauseAsync(1.5)
+        Thread.sleep(forTimeInterval: 1.5)
         runner.stop(mode: .hold)
-        #expect(await waitUntilAsync(1) { !runner.isRunning })
+        #expect(waitUntil(1) { !runner.isRunning })
         let sent = box.latest(RunnerRig.routeA)?.sent ?? []
         let full = sent.first { $0.slots[0] == 255 }
         #expect(full != nil)
@@ -217,34 +201,34 @@ struct LightingRunnerTests {
     }
 
     @Test("Chưa có ảnh chụp, hoặc ảnh chụp chưa có nguồn: không gói nào đi ra")
-    func silentUntilArmed() async {
+    func silentUntilArmed() {
         let box = TransportBox()
         let runner = LightingRunner(makeTransport: box.make)
         runner.start()
-        await pauseAsync(0.5)
+        Thread.sleep(forTimeInterval: 0.5)
         #expect(box.all(RunnerRig.routeA).isEmpty)
         runner.submit(RunnerRig.snapshot(revision: 1))
-        await pauseAsync(0.5)
+        Thread.sleep(forTimeInterval: 0.5)
         #expect(box.latest(RunnerRig.routeA)?.sent.isEmpty == true)
         #expect(runner.tickCount > 20)
         runner.submit(RunnerRig.snapshot(revision: 2, at: runner.now()))
-        #expect(await waitUntilAsync(1) { (box.latest(RunnerRig.routeA)?.sent.count ?? 0) > 0 })
+        #expect(waitUntil(1) { (box.latest(RunnerRig.routeA)?.sent.count ?? 0) > 0 })
         runner.stop(mode: .hold)
     }
 
     @Test("Dừng giữ khung: không gửi thêm gì, gói cuối không toàn 0, đường gửi đóng không gói kết thúc")
-    func stopHold() async {
+    func stopHold() {
         let box = TransportBox()
         let runner = LightingRunner(makeTransport: box.make)
         runner.submit(RunnerRig.snapshot(revision: 1, at: runner.now()))
         runner.start()
-        #expect(await waitUntilAsync(1) { (box.latest(RunnerRig.routeA)?.sent.count ?? 0) >= 5 })
+        #expect(waitUntil(1) { (box.latest(RunnerRig.routeA)?.sent.count ?? 0) >= 5 })
         runner.stop(mode: .hold)
         #expect(!runner.isRunning)
-        #expect(await waitUntilAsync(1) { box.latest(RunnerRig.routeA)?.closed != nil })
+        #expect(waitUntil(1) { box.latest(RunnerRig.routeA)?.closed != nil })
         let transport = box.latest(RunnerRig.routeA)
         let count = transport?.sent.count ?? 0
-        await pauseAsync(0.2)
+        Thread.sleep(forTimeInterval: 0.2)
         #expect(transport?.sent.count == count)
         #expect(transport?.sent.last.map { $0.slots.contains { $0 != 0 } } == true)
         #expect(transport?.closed == false)
@@ -253,20 +237,20 @@ struct LightingRunnerTests {
     }
 
     @Test("Dừng kiểu mờ về: chạy tới hạn rồi tự ngừng; nguồn nhả xong được báo")
-    func stopFade() async {
+    func stopFade() {
         let box = TransportBox()
         let runner = LightingRunner(makeTransport: box.make)
         let sourceStart = runner.now()
         var snapshot = RunnerRig.snapshot(revision: 1, at: sourceStart)
         runner.submit(snapshot)
         runner.start()
-        #expect(await waitUntilAsync(1) { (box.latest(RunnerRig.routeA)?.sent.count ?? 0) >= 2 })
+        #expect(waitUntil(1) { (box.latest(RunnerRig.routeA)?.sent.count ?? 0) >= 2 })
         snapshot.revision = 2
         snapshot.sources[0].releasingSince = runner.now()
         snapshot.sources[0].fadeOut = 0.2
         runner.stop(mode: .fadeTo(snapshot, seconds: 0.3))
         #expect(runner.isRunning)
-        #expect(await waitUntilAsync(2) { !runner.isRunning })
+        #expect(waitUntil(2) { !runner.isRunning })
         #expect(runner.takeFinishedReleases() == [snapshot.sources[0].id])
         #expect(runner.takeFinishedReleases().isEmpty)
         let last = box.latest(RunnerRig.routeA)?.sent.last
@@ -274,19 +258,19 @@ struct LightingRunnerTests {
     }
 
     @Test("Dừng rồi chạy lại ngay: một luồng duy nhất, số thứ tự đếm tiếp")
-    func restart() async {
+    func restart() {
         let box = TransportBox()
         let runner = LightingRunner(makeTransport: box.make)
         runner.submit(RunnerRig.snapshot(revision: 1, at: runner.now()))
         runner.start()
         runner.start()
-        #expect(await waitUntilAsync(1) { (box.latest(RunnerRig.routeA)?.sent.count ?? 0) >= 3 })
+        #expect(waitUntil(1) { (box.latest(RunnerRig.routeA)?.sent.count ?? 0) >= 3 })
         runner.stop(mode: .hold)
         runner.start()
-        #expect(await waitUntilAsync(1) { box.all(RunnerRig.routeA).count == 2 })
-        await pauseAsync(1)
+        #expect(waitUntil(1) { box.all(RunnerRig.routeA).count == 2 })
+        Thread.sleep(forTimeInterval: 1)
         runner.stop(mode: .hold)
-        #expect(await waitUntilAsync(1) { box.latest(RunnerRig.routeA)?.closed != nil })
+        #expect(waitUntil(1) { box.latest(RunnerRig.routeA)?.closed != nil })
         let first = box.all(RunnerRig.routeA)[0].sent
         let second = box.all(RunnerRig.routeA)[1].sent
         // Một luồng: khoảng 40 khung mỗi giây, không gấp đôi.
@@ -295,13 +279,13 @@ struct LightingRunnerTests {
     }
 
     @Test("Đổi đường xuất khi đang chạy: đường gỡ đóng, đường mới nhận khung ngay, đường tắt không gửi")
-    func routeChange() async {
+    func routeChange() {
         let box = TransportBox()
         let runner = LightingRunner(makeTransport: box.make)
         let start = runner.now()
         runner.submit(RunnerRig.snapshot(revision: 1, at: start))
         runner.start()
-        #expect(await waitUntilAsync(1) { (box.latest(RunnerRig.routeA)?.sent.count ?? 0) >= 2 })
+        #expect(waitUntil(1) { (box.latest(RunnerRig.routeA)?.sent.count ?? 0) >= 2 })
         let routes = [
             OutputRoute(
                 id: RunnerRig.routeA, universe: 1, destination: .sacn(universe: 1, unicastHost: nil, priority: 100),
@@ -310,15 +294,15 @@ struct LightingRunnerTests {
             OutputRoute(universe: 9, destination: .artNet(host: "127.0.0.1", portAddress: 8)),
         ]
         runner.submit(RunnerRig.snapshot(revision: 2, routes: routes, at: start))
-        #expect(await waitUntilAsync(1) { (box.latest(RunnerRig.routeB)?.sent.count ?? 0) >= 2 })
+        #expect(waitUntil(1) { (box.latest(RunnerRig.routeB)?.sent.count ?? 0) >= 2 })
         #expect(box.latest(RunnerRig.routeA)?.closed == false)
         #expect(box.latest(RunnerRig.routeB)?.sent.first?.slots[0] == 255)
         runner.stop(mode: .hold)
-        #expect(await waitUntilAsync(1) { box.latest(RunnerRig.routeB)?.closed != nil })
+        #expect(waitUntil(1) { box.latest(RunnerRig.routeB)?.closed != nil })
     }
 
     @Test("Đường gửi tới nơi không tới được: send trở về dưới 1 ms")
-    func unreachableSendIsFast() async {
+    func unreachableSendIsFast() {
         let transport = SACNTransport(
             universe: 1, unicastHost: "192.0.2.1", priority: 100, cid: [UInt8](repeating: 1, count: 16))
         let frame = UniverseFrame(universe: 1)
@@ -333,7 +317,7 @@ struct LightingRunnerTests {
     }
 
     @Test("sACN dừng có gói kết thúc: 3 gói cờ 0x40, cùng nội dung khung cuối")
-    func sacnTermination() async throws {
+    func sacnTermination() throws {
         let receiver = try UDPReceiver(port: 0, bindAddress: "127.0.0.1")
         let transport = SACNTransport(
             universe: 2, unicastHost: "127.0.0.1", priority: 100, cid: [UInt8](repeating: 3, count: 16),
@@ -394,7 +378,7 @@ struct TransportStateTests {
     }
 
     @Test("ENTTEC qua openpty: đúng byte; rút thì .down trong 2 giây; cắm lại thì .ok trong 2 giây, tự mở lại")
-    func enttecUnplugReplug() async {
+    func enttecUnplugReplug() {
         guard let first = Self.pseudoTerminal() else {
             Issue.record("không mở được openpty")
             return
@@ -410,7 +394,7 @@ struct TransportStateTests {
         var bytes: [UInt8] = []
         let expected = EnttecProPacket.sendDMX(slots: frame.slots)
         #expect(
-            await waitUntilAsync(2) {
+            waitUntil(2) {
                 bytes += Self.drain(first.master)
                 return bytes.count >= expected.count
             })
@@ -422,9 +406,9 @@ struct TransportStateTests {
         box.path = nil
         let unplugged = monotonicSeconds()
         #expect(
-            await waitUntilAsync(2) {
+            waitUntil(2) {
                 transport.send(frame: frame, sequence: 1)
-                await pauseAsync(0.025)
+                Thread.sleep(forTimeInterval: 0.025)
                 return !transport.health.isUp
             })
         #expect(monotonicSeconds() - unplugged < 2)
@@ -442,9 +426,9 @@ struct TransportStateTests {
         let replugged = monotonicSeconds()
         var received: [UInt8] = []
         #expect(
-            await waitUntilAsync(2) {
+            waitUntil(2) {
                 transport.send(frame: frame, sequence: 2)
-                await pauseAsync(0.025)
+                Thread.sleep(forTimeInterval: 0.025)
                 received += Self.drain(second.master)
                 return transport.health == .ok && received.count >= expected.count
             })
@@ -453,12 +437,12 @@ struct TransportStateTests {
         transport.close(sendFinal: true)
         // Đã đóng thì không mở lại nữa.
         transport.send(frame: frame, sequence: 3)
-        await pauseAsync(0.05)
+        Thread.sleep(forTimeInterval: 0.05)
         #expect(Self.drain(second.master).isEmpty)
     }
 
     @Test("ENTTEC không thấy dây ngay từ đầu: .down, không sập")
-    func enttecMissing() async {
+    func enttecMissing() {
         let transport = EnttecProTransport(serial: "X") { _ in nil }
         if case .down(.deviceMissing, _) = transport.health {} else { Issue.record("\(transport.health)") }
         transport.send(frame: UniverseFrame(universe: 1), sequence: 0)
@@ -468,7 +452,7 @@ struct TransportStateTests {
     }
 
     @Test("Dò Art-Net: thấy bộ chuyển, vắng sau 10 giây im; gói hỏng bỏ qua")
-    func discovery() async {
+    func discovery() {
         var discovery = ArtNetDiscovery()
         discovery.process([1, 2, 3], at: 0)
         discovery.process(ArtNetPacket.poll(), at: 0)
@@ -487,7 +471,7 @@ struct TransportStateTests {
     }
 
     @Test("Nguồn lạ trên cùng đường: báo bàn khác, không tự báo chính mình")
-    func conflicts() async {
+    func conflicts() {
         let own = [UInt8](repeating: 1, count: 16)
         let other = [UInt8](repeating: 2, count: 16)
         var detector = SourceConflictDetector(ownCID: own, ownAddresses: ["10.0.0.5"], universes: [1])
