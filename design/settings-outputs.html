@@ -6,7 +6,7 @@
 <title>Cài đặt đầu ra · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["identify", "Hiện số trên màn"], ["unplugged", "Màn bị rút"], ["broadcast-off", "Cửa sổ phát tắt"], ["zoom-help", "Cách chia sẻ trong Zoom"], ["cam-move", "Camera ảo: chưa ở thư mục Ứng dụng"], ["cam-approve", "Camera ảo: chờ duyệt"], ["cam-relaunch", "Camera ảo: cần mở lại"], ["cam-installed", "Camera ảo: đã cài"], ["cam-inuse", "Camera ảo: đang dùng"], ["cam-failed", "Camera ảo: lỗi"], ["cam-uninstall", "Camera ảo: xác nhận gỡ"]];</script>
+<script>window.MOCK_STATES = [["identify", "Hiện số trên màn"], ["unplugged", "Màn bị rút"], ["broadcast-off", "Cửa sổ phát tắt"], ["zoom-help", "Cách chia sẻ trong Zoom"], ["cam-move", "Camera ảo: chưa ở thư mục Ứng dụng"], ["cam-approve", "Camera ảo: chờ duyệt"], ["cam-relaunch", "Camera ảo: cần mở lại"], ["cam-installed", "Camera ảo: đã cài"], ["cam-inuse", "Camera ảo: đang dùng"], ["cam-failed", "Camera ảo: lỗi"], ["cam-uninstall", "Camera ảo: xác nhận gỡ"], ["warp", "Kéo góc và mặt nạ"], ["warp-drag", "Kéo góc: đang kéo một góc"], ["warp-repaired", "Kéo góc: vừa sửa lại góc sai"], ["warp-confirm", "Kéo góc: hỏi khi đang chiếu"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Cửa sổ Cài đặt đặt giữa nền mẫu; khung cửa sổ ở ui.css (.settings) */
@@ -29,6 +29,38 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
 .steps { margin: 0; padding-left: 20px; display: grid; gap: var(--sp-2); color: var(--text-2); }
 .steps b { color: var(--text); font-weight: var(--fw-semibold); }
 .path { font-family: var(--font-num); font-size: var(--fs-12); color: var(--text-2); }
+</style>
+<style>
+/* N8.3 (plans/giai-doan-2/N8-keo-goc-mat-na.md mục 6): Kéo góc và mặt nạ theo từng màn vật lý. Bảng chỉnh ở màn điều khiển,
+   mọi thay đổi lên màn thật ngay; màn đó hiện Ảnh thử Lưới trong lúc chỉnh. */
+.warp-btn { position: relative; }
+.warp-btn.is-on::after { content: ""; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.wp { width: calc(100% - 32px); max-width: 940px; padding: 0; gap: 0; }
+.wp__h { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5) var(--sp-3); border-bottom: 1px solid var(--line); }
+.wp__h small { color: var(--text-3); font-size: var(--fs-12); }
+.wp__h .row-inline { margin-left: auto; display: flex; gap: 8px; align-items: center; font-size: var(--fs-12); color: var(--text-2); }
+.wp__main { display: grid; grid-template-columns: minmax(0, 1fr) 250px; }
+.wp__hd { position: absolute; z-index: 2; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #000, 0 2px 6px rgb(0 0 0 / .5); }
+.wp__hd.is-on { width: 16px; height: 16px; margin: -8px 0 0 -8px; background: var(--accent); }
+.wp__view { padding: var(--sp-4) var(--sp-5); display: grid; gap: var(--sp-2); border-right: 1px solid var(--line); background: var(--bg-window); }
+.wp__canvas { position: relative; aspect-ratio: 16 / 9; background: #050506; border-radius: var(--r); box-shadow: 0 0 0 1px var(--line-strong); overflow: visible; }
+.wp__canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.wp__hint { font-size: var(--fs-12); line-height: 1.6; color: var(--text-3); }
+.wp__hint .kbd { height: 17px; }
+.wp__side { padding: var(--sp-4) var(--sp-5); display: grid; gap: var(--sp-4); align-content: start; }
+.wp__lbl { font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); margin-bottom: 6px; display: flex; justify-content: space-between; }
+.wp__edges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.wp__edges label { display: grid; gap: 3px; font-size: var(--fs-11); color: var(--text-3); }
+.wp__edges .input { height: 28px; text-align: right; font-family: var(--font-num); padding: 0 6px; }
+.wp__blocks { display: grid; gap: 4px; }
+.wp__blk { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px 0 8px; border: 1px solid var(--line); border-radius: var(--r); font-size: var(--fs-12); color: var(--text-2); }
+.wp__blk span { flex: 1; text-align: right; font-family: var(--font-num); font-size: var(--fs-11); }
+.wp__blk i { width: 10px; height: 10px; border-radius: 2px; background: rgb(232 120 60 / .5); border: 1px solid var(--accent); flex: none; }
+.wp__f { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5); border-top: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-3); }
+.wp__f .btn:first-of-type { margin-left: auto; }
+.wp__msg { display: flex; gap: var(--sp-2); align-items: flex-start; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--late); border-radius: var(--r); font-size: var(--fs-12); color: var(--text-2); }
+.wp__msg svg { color: var(--late); flex: none; margin-top: 1px; }
+.coord { position: absolute; z-index: 3; padding: 2px 6px; border-radius: var(--r-xs); background: rgb(0 0 0 / .78); color: #fff; font: var(--fs-11)/1.4 var(--font-num); white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -64,10 +96,10 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
         <span class="form-row__control"><span class="pill pill--neutral" data-tip="Kéo cửa sổ Hệ thống sang màn khác nếu muốn dùng màn này làm đầu ra" data-tip-pos="left"><svg class="i i--sm" aria-hidden="true"><use href="#i-lock"/></svg>Không gán được</span></span></div>
       <div class="form-row disp-row"><span class="disp-row__n">2</span>
         <span class="form-row__label"><b>Bộ xử lý LED (HDMI)</b><span>3840 × 2160 · 60 Hz</span></span>
-        <span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Vai của màn 2"><button class="is-selected">Đầu ra chính</button><button>Màn hình nhắc</button><button>Không dùng</button></div></span></div>
+        <span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Vai của màn 2"><button class="is-selected">Đầu ra chính</button><button>Màn hình nhắc</button><button>Không dùng</button></div><button class="btn btn--sm warp-btn" data-warp="2" title="Kéo góc và mặt nạ: bù hình máy chiếu chiếu xiên, che mép, che chỗ vướng">Kéo góc…</button></span></div>
       <div class="form-row disp-row"><span class="disp-row__n">3</span>
         <span class="form-row__label"><b>Màn bục giảng (DisplayPort)</b><span>1920 × 1080 · 60 Hz</span></span>
-        <span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Vai của màn 3"><button>Đầu ra chính</button><button class="is-selected">Màn hình nhắc</button><button>Không dùng</button></div></span></div>
+        <span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Vai của màn 3"><button>Đầu ra chính</button><button class="is-selected">Màn hình nhắc</button><button>Không dùng</button></div><button class="btn btn--sm warp-btn" data-warp="3" title="Kéo góc và mặt nạ: bù hình máy chiếu chiếu xiên, che mép, che chỗ vướng">Kéo góc…</button></span></div>
       <div class="form-row disp-row"><span class="disp-row__n">4</span>
         <span class="form-row__label"><b>Máy chiếu phụ (HDMI qua bộ chia)</b><span>1280 × 800 · 60 Hz</span></span>
         <span class="form-row__control"><div class="seg seg--sm" role="radiogroup" aria-label="Vai của màn 4"><button>Đầu ra chính</button><button>Màn hình nhắc</button><button class="is-selected">Không dùng</button></div></span></div>
@@ -174,6 +206,7 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
       </div>
     </section>
   </div>
+  <div class="scrim" id="warp-dialog" hidden></div>
   <div class="scrim" id="zoom-dialog" hidden>
     <div class="dialog" role="dialog" aria-labelledby="zd-title" style="width:min(460px, calc(100% - 32px))">
       <h3 class="dialog__title" id="zd-title">Chia sẻ Cửa sổ phát trong Zoom</h3>
@@ -210,6 +243,7 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
     setBroadcast(st !== "broadcast-off");
     $("#zoom-dialog").hidden = st !== "zoom-help";
     setCamera(st.startsWith("cam-") ? st : "cam-none");
+    setWarp(st);
   }
   const CAM = {
     "cam-none": ["Zoom thấy Hệ thống như một webcam, không cần chia sẻ màn hình.", '<span class="pill pill--neutral">Chưa cài</span><button class="btn btn--sm">Cài camera ảo…</button>'],
@@ -221,6 +255,55 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
     "cam-failed": ["Bản dựng này chưa được ký cho camera ảo. Hãy dùng bản đã ký.", '<span class="pill" style="background:var(--late);color:var(--late-ink)">Lỗi</span><button class="btn btn--sm">Thử lại</button>'],
   };
   CAM["cam-uninstall"] = CAM["cam-installed"];
+  function warpPanel(st) {
+    const drag = st === "warp-drag", rep = st === "warp-repaired";
+    // Bốn góc (phần trăm khung): máy chiếu đặt thấp lệch trái, hình bị loe lên trên.
+    const C = rep ? [[0, 0], [100, 0], [100, 100], [0, 100]] : [[4, 2], [97, 6], [93, 96], [1, 100]];
+    if (drag) C[1] = [94, 9];
+    const pts = C.map(([x, y]) => `${x},${y}`).join(" ");
+    const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    let grid = "";
+    for (let i = 1; i < 8; i++) { const t = i / 8, a = lerp(C[0], C[1], t), b = lerp(C[3], C[2], t); grid += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" vector-effect="non-scaling-stroke"/>`; }
+    for (let i = 1; i < 6; i++) { const t = i / 6, a = lerp(C[0], C[3], t), b = lerp(C[1], C[2], t); grid += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" vector-effect="non-scaling-stroke"/>`; }
+    const handles = "";
+    const dots = C.map(([x, y], i) => `<span class="wp__hd${drag && i === 1 ? " is-on" : ""}" style="left:${x}%;top:${y}%"></span>`).join("");
+    const blocks = rep ? "" : `<rect x="70" y="72" width="16" height="20" fill="rgb(0 0 0 / .9)" stroke="var(--accent)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke"/><rect x="8" y="80" width="10" height="16" fill="rgb(0 0 0 / .9)" stroke="var(--accent)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    const edge = rep ? "" : `<rect x="0" y="0" width="100" height="3" fill="rgb(0 0 0 / .92)"/>`;
+    return `<div class="dialog wp" role="dialog" aria-labelledby="wp-t">
+      <div class="wp__h"><h2 class="dialog__title" id="wp-t">Kéo góc và mặt nạ</h2><small>Màn 2 · Bộ xử lý LED (HDMI) · 3840 × 2160</small>
+        <span class="row-inline">Bật kéo góc<label class="switch"><input type="checkbox" checked aria-label="Bật kéo góc"><span></span></label></span></div>
+      <div class="wp__main">
+        <div class="wp__view">
+          <div class="wp__canvas"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><g>
+            <polygon points="${pts}" fill="#14161b" stroke="#fff" stroke-width=".35" vector-effect="non-scaling-stroke"/>
+            <g stroke="rgb(255 255 255 / .4)" stroke-width="1" vector-effect="non-scaling-stroke">${grid}</g>
+            ${edge}${blocks}</g></svg>${dots}
+            ${drag ? `<span class="coord" style="right:calc(6% + 14px);top:calc(9% + 12px)">Góc trên phải · 3610, 194 (−230, +194)</span>` : ""}
+          </div>
+          <div class="wp__hint">${drag ? "Thả chuột là xong. Màn thật đổi theo khi đang kéo." : `Kéo bốn chấm trắng cho khớp mép màn thật. Chọn một góc rồi dùng <span class="kbd">←</span><span class="kbd">→</span><span class="kbd">↑</span><span class="kbd">↓</span> dịch 1 điểm ảnh, giữ <span class="kbd">⇧</span> dịch 10.`}</div>
+          ${rep ? `<div class="wp__msg" role="status"><svg class="i i--sm"><use href="#i-warning"/></svg><span><b style="color:var(--text)">Bốn góc vừa nhập làm hình bị lộn.</b> Hệ thống đã đưa về khung đầy để màn không mất hình. Kéo lại từng góc, mỗi lần một ít.</span></div>` : ""}
+        </div>
+        <div class="wp__side">
+          <div><div class="wp__lbl">Che mép <span style="font-weight:400;color:var(--text-3)">phần trăm khung</span></div>
+            <div class="wp__edges"><label>Trên<input class="input" value="${rep ? "0" : "3"}"></label><label>Dưới<input class="input" value="0"></label><label>Trái<input class="input" value="0"></label><label>Phải<input class="input" value="0"></label></div></div>
+          <div><div class="wp__lbl">Ô che <span style="font-weight:400;color:var(--text-3)">${rep ? 0 : 2} / 8</span></div>
+            <div class="wp__blocks">${rep ? "" : `<div class="wp__blk"><i></i>Bục giảng<span>16 × 20%</span><button class="ibtn ibtn--sm ibtn--bare" title="Bỏ ô che"><svg class="i i--sm"><use href="#i-x"/></svg></button></div><div class="wp__blk"><i></i>Loa trái<span>10 × 16%</span><button class="ibtn ibtn--sm ibtn--bare" title="Bỏ ô che"><svg class="i i--sm"><use href="#i-x"/></svg></button></div>`}
+            <button class="btn btn--sm btn--quiet" style="justify-self:start" data-icon="plus">Thêm ô che</button></div></div>
+          <label style="display:grid;gap:4px"><span class="wp__lbl" style="margin:0">Mép mềm <span style="font-weight:400;color:var(--text-3)">2%</span></span><input class="slider" type="range" value="40" style="--v:40%"></label>
+          <div style="display:flex;justify-content:space-between;font-size:var(--fs-12);color:var(--text-2);gap:var(--sp-3);align-items:flex-start"><span>Hiện Ảnh thử Lưới trên màn này khi đang chỉnh</span><label class="switch"><input type="checkbox" checked aria-label="Hiện Ảnh thử Lưới"><span></span></label></div>
+        </div>
+      </div>
+      <div class="wp__f"><span>Lưu theo màn này trên máy này · không đi theo thư viện · hình gửi Zoom và bản ghi không bị kéo góc</span><button class="btn">Về mặc định</button><button class="btn btn--primary">Xong</button></div>
+    </div>`;
+  }
+  function setWarp(st) {
+    const d = $("#warp-dialog");
+    d.hidden = !st.startsWith("warp");
+    document.querySelectorAll(".warp-btn").forEach((b) => b.classList.toggle("is-on", b.dataset.warp === "2" && st.startsWith("warp")));
+    if (d.hidden) { d.innerHTML = ""; return; }
+    d.innerHTML = warpPanel(st) + (st === "warp-confirm" ? `<div class="scrim" style="z-index:70"><div class="dialog" role="alertdialog" aria-labelledby="wc-t"><h2 class="dialog__title" id="wc-t">Màn LED đang chiếu chương trình</h2><p class="dialog__body">Bật Ảnh thử Lưới sẽ thay hình đang chiếu cho tới khi bạn bấm Xong. Có thể chỉnh mà không hiện ảnh thử, nhưng khó khớp mép hơn.</p><div class="dialog__actions"><button class="btn">Chỉnh trên hình đang chiếu</button><button class="btn btn--primary">Hiện ảnh thử</button></div></div></div>` : "");
+    TC.fill(d);
+  }
   function setCamera(st) {
     const [detail, control] = CAM[st];
     $("#cam-detail").textContent = detail;

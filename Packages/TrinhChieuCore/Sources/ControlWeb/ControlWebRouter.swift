@@ -95,6 +95,15 @@ public actor ControlWebRouter {
     private let now: @Sendable () -> Date
     private var ledger = RemoteCommandLedger()
     private var inFlight = 0
+    /// Lần gọi `/api/v1/do` gần nhất theo thiết bị: chống dội và trần tốc độ (N11.2b).
+    private var apiCalls: [String: [(action: ControlAction, at: Date)]] = [:]
+
+    /// Cùng hành động từ cùng thiết bị trong chừng này giây thì bỏ lần sau (nút Stream Deck dội).
+    public static let apiDebounce: TimeInterval = 0.15
+    /// Lần gọi `/api/v1/do` tối đa mỗi giây mỗi thiết bị.
+    public static let apiRatePerSecond = 30
+    /// Đường cho Bộ điều khiển (Companion, kịch bản; N11.2b).
+    public static let apiPrefix = "/api/v1/"
 
     public init(
         registry: PairingRegistry, hub: RemoteHub, assets: RemoteAssets = .bundled,
@@ -119,7 +128,7 @@ public actor ControlWebRouter {
     public static let prefix = "/remote/"
 
     public static func handles(_ path: String) -> Bool {
-        path == "/remote" || path.hasPrefix(prefix)
+        path == "/remote" || path.hasPrefix(prefix) || path.hasPrefix(apiPrefix)
     }
 
     public func respond(to request: HTTPRequest, from peer: RemotePeer) async -> RemoteResponse {
@@ -132,7 +141,10 @@ public actor ControlWebRouter {
         else {
             return Self.json(421, ["error": "host"])
         }
-        if request.method == "POST",
+        // Bộ điều khiển (Companion, curl) không gửi `Origin`; trình duyệt luôn gửi khi POST khác nguồn, nên với
+        // `/api/v1/` chỉ kiểm khi có. Mã thiết bị vẫn bắt buộc.
+        let isAPI = request.path.hasPrefix(Self.apiPrefix)
+        if request.method == "POST", !(isAPI && request.headers["origin"] == nil),
             !PeerPolicy.isAllowedOrigin(request.headers["origin"], host: request.headers["host"])
         {
             return Self.json(403, ["error": "origin"])
@@ -159,6 +171,15 @@ public actor ControlWebRouter {
             return Self.raw(200, await hub.resyncJSON(device.role))
         case ("POST", "/remote/do"):
             return await act(request)
+        case ("POST", "/api/v1/do"):
+            return await apiAct(request)
+        case ("GET", "/api/v1/state"):
+            guard let device = await device(bearer: request) else {
+                return Self.json(401, ["error": "token"])
+            }
+            return Self.raw(200, await hub.resyncJSON(device.role))
+        case ("GET", "/api/v1/events"):
+            return await events(request)
         case ("POST", "/remote/unpair"):
             guard let device = await device(bearer: request) else {
                 return Self.json(401, ["error": "token"])
@@ -170,7 +191,7 @@ public actor ControlWebRouter {
         default:
             let known =
                 ["/remote/", "/remote/app.js", "/remote/app.css", "/remote/pair", "/remote/events"]
-                + ["/remote/state", "/remote/do", "/remote/unpair"]
+                + ["/remote/state", "/remote/do", "/remote/unpair", "/api/v1/do", "/api/v1/state", "/api/v1/events"]
             guard known.contains(request.path) else {
                 return Self.json(404, ["error": "not-found"])
             }
@@ -217,7 +238,14 @@ public actor ControlWebRouter {
     }
 
     private func events(_ request: HTTPRequest) async -> RemoteResponse {
-        guard let token = request.query["t"], let device = await registry.authenticate(token: token) else {
+        // Trang remote gửi mã ở `?t=` (EventSource không đặt được tiêu đề); Bộ điều khiển dùng `Authorization`.
+        var device: RemoteDevice?
+        if let token = request.query["t"] {
+            device = await registry.authenticate(token: token)
+        } else {
+            device = await self.device(bearer: request)
+        }
+        guard let device else {
             return Self.json(401, ["error": "token"])
         }
         let lastEventID = request.headers["last-event-id"].flatMap { Int($0) }
@@ -277,10 +305,60 @@ public actor ControlWebRouter {
         return Self.raw(200, RemoteStateBuilder.json(result))
     }
 
+    struct APIDoBody: Decodable {
+        var action: ControlAction
+    }
+
+    /// `POST /api/v1/do` (N11.2b): như `/remote/do` nhưng không cần `seq`; chống dội 150 ms cho cùng hành động, trần
+    /// 30 lần mỗi giây mỗi thiết bị.
+    private func apiAct(_ request: HTTPRequest) async -> RemoteResponse {
+        guard let device = await device(bearer: request) else {
+            return Self.json(401, ["error": "token"])
+        }
+        guard let body = try? JSONDecoder().decode(APIDoBody.self, from: Data(request.body)) else {
+            return Self.json(400, ["error": "body"])
+        }
+        guard device.role.allows(body.action) else {
+            return Self.json(403, ["error": "forbidden"])
+        }
+        guard inFlight < Self.maxInFlight else {
+            return Self.json(429, ["error": "busy"])
+        }
+        let current = now()
+        var recent = (apiCalls[device.id] ?? []).filter {
+            let age = current.timeIntervalSince($0.at)
+            return age >= 0 && age < 1
+        }
+        if recent.contains(where: { $0.action == body.action && current.timeIntervalSince($0.at) < Self.apiDebounce }) {
+            apiCalls[device.id] = recent
+            let result = RemoteActionResult(result: "ignored", reason: "debounced")
+            return Self.raw(200, RemoteStateBuilder.json(result))
+        }
+        guard recent.count < Self.apiRatePerSecond else {
+            apiCalls[device.id] = recent
+            var response = Self.json(429, ["error": "rate"])
+            if case .full(let status, var headers, let data) = response {
+                headers["Retry-After"] = "1"
+                response = .full(status: status, headers: headers, body: data)
+            }
+            return response
+        }
+        recent.append((body.action, current))
+        if apiCalls[device.id] == nil, apiCalls.count >= 64 {
+            apiCalls.removeAll()
+        }
+        apiCalls[device.id] = recent
+        inFlight += 1
+        let result = await perform(body.action, device)
+        inFlight -= 1
+        return Self.raw(200, RemoteStateBuilder.json(result))
+    }
+
     /// Gỡ thiết bị từ Cài đặt: mã chết, luồng nhận `revoked`.
     public func revoke(deviceID: String) async {
         await registry.revoke(id: deviceID)
         ledger.forget(device: deviceID)
+        apiCalls[deviceID] = nil
         await hub.disconnect(deviceID: deviceID)
     }
 

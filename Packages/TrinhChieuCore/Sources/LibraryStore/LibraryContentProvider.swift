@@ -207,6 +207,10 @@ import Scripture
         store.media[id]
     }
 
+    public func generatedBackground(_ id: MediaID) -> GeneratedBackground? {
+        store.generatedBackgrounds[id]
+    }
+
     public func sequence(for source: LiveSource) -> SlideSequence? {
         if let entry = cache[source] {
             return entry.sequence

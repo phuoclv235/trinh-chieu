@@ -1,0 +1,313 @@
+import Foundation
+
+/// Thiết bị nhận lệnh từ Hệ thống (N11, ĐC14): máy chiếu (PJLink), bàn trộn hay bàn đèn (OSC), thiết bị MIDI. Danh
+/// sách lưu theo máy (`AppSettings.externalDevices`), đi theo `.tccfg`; mật khẩu PJLink ở Keychain, không trong tệp.
+public struct ExternalDevice: Sendable, Hashable, Codable, Identifiable {
+    public static let maxNameLength = 60
+    public static let maxDevices = 32
+    public static let defaultPJLinkPort: UInt16 = 4352
+
+    public enum Link: Sendable, Hashable, Codable {
+        case osc(host: String, port: UInt16)
+        case pjlink(host: String, port: UInt16)
+        case midi(device: String)
+
+        private enum CodingKeys: String, CodingKey {
+            case type, host, port, device
+        }
+
+        private enum Kind: String, Codable {
+            case osc, pjlink, midi
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            switch try container.decode(Kind.self, forKey: .type) {
+            case .osc:
+                self = .osc(
+                    host: try container.decode(String.self, forKey: .host),
+                    port: try container.decode(UInt16.self, forKey: .port))
+            case .pjlink:
+                self = .pjlink(
+                    host: try container.decode(String.self, forKey: .host),
+                    port: (try container.decodeIfPresent(UInt16.self, forKey: .port))
+                        ?? ExternalDevice.defaultPJLinkPort
+                )
+            case .midi:
+                self = .midi(device: try container.decode(String.self, forKey: .device))
+            }
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            switch self {
+            case .osc(let host, let port):
+                try container.encode(Kind.osc, forKey: .type)
+                try container.encode(host, forKey: .host)
+                try container.encode(port, forKey: .port)
+            case .pjlink(let host, let port):
+                try container.encode(Kind.pjlink, forKey: .type)
+                try container.encode(host, forKey: .host)
+                try container.encode(port, forKey: .port)
+            case .midi(let device):
+                try container.encode(Kind.midi, forKey: .type)
+                try container.encode(device, forKey: .device)
+            }
+        }
+
+        /// Lệnh `command` có hợp với đường nối này không (lệnh OSC chỉ gửi tới thiết bị OSC...).
+        public func accepts(_ command: DeviceCommand) -> Bool {
+            switch (self, command) {
+            case (.osc, .osc), (.pjlink, .pjlink), (.midi, .midi): return true
+            default: return false
+            }
+        }
+    }
+
+    public var id: UUID
+    public var name: String
+    public var link: Link
+    /// Nhận Sự kiện phát ra qua OSC (`/trinhchieu/event/…`). Chỉ có nghĩa với thiết bị OSC.
+    public var receivesEvents: Bool
+
+    public init(id: UUID = UUID(), name: String, link: Link, receivesEvents: Bool = false) {
+        self.id = id
+        self.name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxNameLength))
+        self.link = link
+        if case .osc = link {
+            self.receivesEvents = receivesEvents
+        } else {
+            self.receivesEvents = false
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, link, receivesEvents
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try container.decode(UUID.self, forKey: .id),
+            name: (try? container.decodeIfPresent(String.self, forKey: .name)) ?? "",
+            link: try container.decode(Link.self, forKey: .link),
+            receivesEvents: (try? container.decodeIfPresent(Bool.self, forKey: .receivesEvents)) ?? false)
+    }
+
+    /// Đọc danh sách thiết bị khoan dung: mục hỏng hay loại lạ bị bỏ riêng, trùng mã giữ mục đầu, cắt còn
+    /// ``maxDevices``.
+    public static func decodeList(_ data: Data) -> [ExternalDevice] {
+        struct Lossy: Decodable {
+            var value: ExternalDevice?
+            init(from decoder: any Decoder) throws { value = try? ExternalDevice(from: decoder) }
+        }
+        let raw = (try? JSONDecoder().decode([Lossy].self, from: data)) ?? []
+        var seen = Set<UUID>()
+        return Array(raw.compactMap(\.value).filter { seen.insert($0.id).inserted }.prefix(maxDevices))
+    }
+}
+
+/// Lệnh lớp 1 của PJLink cho máy chiếu.
+public enum PJLinkCommand: Sendable, Hashable, Codable {
+    case powerOn
+    case powerOff
+    /// Che hình và tắt tiếng (`AVMT 31`) hoặc mở lại (`AVMT 30`).
+    case shutter(Bool)
+    /// Chọn đầu vào theo mã PJLink hai chữ số (`11` là RGB 1, `31` là số 1...), 11...99.
+    case input(Int)
+
+    private enum CodingKeys: String, CodingKey {
+        case type, closed, input
+    }
+
+    private enum Kind: String, Codable {
+        case powerOn, powerOff, shutter, input
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        switch try container.decode(Kind.self, forKey: .type) {
+        case .powerOn: self = .powerOn
+        case .powerOff: self = .powerOff
+        case .shutter: self = .shutter(try container.decode(Bool.self, forKey: .closed))
+        case .input: self = .input(try container.decode(Int.self, forKey: .input))
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .powerOn: try container.encode(Kind.powerOn, forKey: .type)
+        case .powerOff: try container.encode(Kind.powerOff, forKey: .type)
+        case .shutter(let closed):
+            try container.encode(Kind.shutter, forKey: .type)
+            try container.encode(closed, forKey: .closed)
+        case .input(let input):
+            try container.encode(Kind.input, forKey: .type)
+            try container.encode(input, forKey: .input)
+        }
+    }
+}
+
+/// Tin MIDI gửi ra (nốt, CC, đổi chương trình). Giá trị kẹp 0...127, kênh 0...15.
+public struct MIDIOutMessage: Sendable, Hashable, Codable {
+    public var kind: MIDITrigger.Kind
+    public var channel: UInt8
+    public var number: UInt8
+    /// Lực của nốt hay giá trị CC; bỏ qua với đổi chương trình.
+    public var value: UInt8
+
+    public init(_ kind: MIDITrigger.Kind, channel: UInt8 = 0, number: UInt8, value: UInt8 = 127) {
+        self.kind = kind
+        self.channel = min(channel, 15)
+        self.number = min(number, 127)
+        self.value = min(value, 127)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case kind, channel, number, value
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        func byte(_ key: CodingKeys, _ fallback: Int) throws -> UInt8 {
+            UInt8(clamping: max(0, try container.decodeIfPresent(Int.self, forKey: key) ?? fallback))
+        }
+        self.init(
+            try container.decode(MIDITrigger.Kind.self, forKey: .kind), channel: try byte(.channel, 0),
+            number: try byte(.number, 0), value: try byte(.value, 127))
+    }
+
+    /// Byte MIDI 1.0 của tin (nốt gửi nốt bật; bên nhận tự tắt hay coi là nút nhấn).
+    public var bytes: [UInt8] {
+        switch kind {
+        case .note: return [0x90 | channel, number, value]
+        case .controlChange: return [0xB0 | channel, number, value]
+        case .programChange: return [0xC0 | channel, number]
+        }
+    }
+}
+
+/// Một lệnh gửi tới thiết bị ngoài (N11, "Lệnh ra thiết bị").
+public enum DeviceCommand: Sendable, Hashable, Codable {
+    case osc(OSCMessage)
+    case pjlink(PJLinkCommand)
+    case midi(MIDIOutMessage)
+
+    public static let maxOSCArguments = 8
+    public static let maxOSCString = 200
+
+    private enum CodingKeys: String, CodingKey {
+        case type, message, pjlink, midi
+    }
+
+    private enum Kind: String, Codable {
+        case osc, pjlink, midi
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        switch try container.decode(Kind.self, forKey: .type) {
+        case .osc: self = .osc(try container.decode(OSCMessage.self, forKey: .message))
+        case .pjlink: self = .pjlink(try container.decode(PJLinkCommand.self, forKey: .pjlink))
+        case .midi: self = .midi(try container.decode(MIDIOutMessage.self, forKey: .midi))
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .osc(let message):
+            try container.encode(Kind.osc, forKey: .type)
+            try container.encode(message, forKey: .message)
+        case .pjlink(let command):
+            try container.encode(Kind.pjlink, forKey: .type)
+            try container.encode(command, forKey: .pjlink)
+        case .midi(let message):
+            try container.encode(Kind.midi, forKey: .type)
+            try container.encode(message, forKey: .midi)
+        }
+    }
+
+    /// Câu ngắn hiện ở danh sách hành động: "OSC /wing/ch/1/mute 1", "Máy chiếu: bật", "MIDI: CC 20 = 127".
+    public var summary: String {
+        switch self {
+        case .osc(let message):
+            let arguments = message.arguments.map { argument -> String in
+                switch argument {
+                case .int(let value): return String(value)
+                case .float(let value): return String(value)
+                case .string(let text): return "“\(text.prefix(40))”"
+                case .bool(let value): return value ? "T" : "F"
+                case .null: return "N"
+                }
+            }
+            return (["OSC", message.address] + arguments).joined(separator: " ")
+        case .pjlink(let command):
+            switch command {
+            case .powerOn: return "Máy chiếu: bật"
+            case .powerOff: return "Máy chiếu: tắt"
+            case .shutter(let closed): return closed ? "Máy chiếu: che hình" : "Máy chiếu: mở hình"
+            case .input(let input): return "Máy chiếu: đầu vào \(input)"
+            }
+        case .midi(let message):
+            switch message.kind {
+            case .note: return "MIDI: nốt \(message.number) lực \(message.value), kênh \(Int(message.channel) + 1)"
+            case .controlChange:
+                return "MIDI: CC \(message.number) = \(message.value), kênh \(Int(message.channel) + 1)"
+            case .programChange:
+                return "MIDI: chương trình \(Int(message.number) + 1), kênh \(Int(message.channel) + 1)"
+            }
+        }
+    }
+
+    /// Bản dùng được, `nil` khi không gửi được: địa chỉ OSC không bắt đầu bằng `/` hay có khoảng trắng, quá 8 tham
+    /// số, chuỗi quá 200 ký tự, số thực không hữu hạn; đầu vào PJLink ngoài 11...99.
+    public var validated: DeviceCommand? {
+        switch self {
+        case .osc(let message):
+            let address = message.address.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard address.hasPrefix("/"), address.count <= 128,
+                !address.contains(where: { $0.isWhitespace || $0 == "\0" }),
+                message.arguments.count <= Self.maxOSCArguments
+            else { return nil }
+            for argument in message.arguments {
+                switch argument {
+                case .string(let text) where text.count > Self.maxOSCString || text.contains("\0"): return nil
+                case .float(let value) where !value.isFinite: return nil
+                default: break
+                }
+            }
+            return .osc(OSCMessage(address, message.arguments))
+        case .pjlink(.input(let input)):
+            return (11...99).contains(input) ? self : nil
+        default:
+            return self
+        }
+    }
+}
+
+/// Nơi Hệ thống giao lệnh ra thiết bị khi chạy hành động (như `AudioSink`). Ứng dụng nối `DeviceCommandDispatcher`
+/// (hàng đợi riêng mỗi thiết bị, hạn 2 giây; N11.5). Lệnh ra thiết bị **không đổi `ShowState`**, nên không vào Sổ
+/// trạng thái và khôi phục sau crash không gửi lại (không bật lại máy chiếu ngoài ý muốn; độ bền điểm 3).
+@MainActor public protocol DeviceCommandSink: AnyObject {
+    /// Xếp lệnh vào hàng đợi của thiết bị và trả ngay; `false` khi máy này không có thiết bị `device` hoặc thiết bị
+    /// không nhận loại lệnh đó (Hệ thống ghi vào `failedActions`). Lỗi mạng về sau chỉ báo ở cảnh báo nhẹ.
+    func send(_ command: DeviceCommand, to device: UUID) -> Bool
+}
+
+/// Bản ghi lại lệnh, dùng trong test.
+@MainActor public final class RecordingDeviceCommandSink: DeviceCommandSink {
+    public private(set) var sent: [(device: UUID, command: DeviceCommand)] = []
+    public var knownDevices: Set<UUID>
+
+    public init(knownDevices: Set<UUID> = []) {
+        self.knownDevices = knownDevices
+    }
+
+    public func send(_ command: DeviceCommand, to device: UUID) -> Bool {
+        guard knownDevices.contains(device) else { return false }
+        sent.append((device, command))
+        return true
+    }
+}

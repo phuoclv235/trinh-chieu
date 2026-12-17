@@ -38,6 +38,11 @@ extension LibraryStore {
         let info = MediaAssetInfo(
             id: id, kind: kind, originalName: url.lastPathComponent, fileExtension: fileExtension,
             byteCount: digest.byteCount, importedAt: configuration.now().wholeSeconds, origin: .copied)
+        if info.isGeneratedBackground {
+            // Nền chuyển động chép từ thư viện khác (N7): nạp thông số ngay; tệp hỏng thì lớp trống khi chiếu.
+            let url = destination
+            generatedBackgrounds[id] = await Task.detached { Self.readGeneratedBackground(at: url) }.value
+        }
         try await addMediaInfo(info)
         return info
     }

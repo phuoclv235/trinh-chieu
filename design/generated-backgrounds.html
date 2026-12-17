@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nền chuyển động · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["menu", "Chuột phải thẻ Nền chuyển động"], ["edit", "Hộp sửa"], ["live", "Sửa khi đang lên LED"], ["builtin", "Sửa nền dựng sẵn"], ["warn", "Chữ khó đọc trên nền"], ["broken", "Tệp hỏng"]];</script>
+<script src="ui.js"></script>
+<style>
+/* N7.3 (plans/giai-doan-2/N7-nen-shader.md mục 6): Nền chuyển động là tệp .tcbg trong ngăn Nền của khung Media, vẽ thẳng
+   trên GPU, lặp vô hạn, không có thời lượng. Hình trong mẫu vẽ bằng canvas chỉ để gợi ý chuyển động; trong app là Metal. */
+body { min-height: 100%; }
+.win { height: 100vh; position: relative; }
+.cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+.ghost { background: var(--bg-stage); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: var(--sp-3); padding: 52px var(--sp-4) var(--sp-4); }
+.ghost i { aspect-ratio: 16/9; border-radius: var(--r); background: #101116; box-shadow: 0 0 0 1px var(--line); }
+.pm { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--line); background: var(--bg-panel); position: relative; }
+.pm__head { display: flex; align-items: center; gap: var(--sp-2); padding: 10px var(--sp-4); border-bottom: 1px solid var(--line); }
+.pm__head h2 { margin: 0 6px 0 0; font: var(--fw-bold) var(--fs-16) var(--font-display); letter-spacing: -0.01em; }
+.pm__head .seg { margin-right: auto; }
+.pm__body { flex: 1 1 auto; overflow: auto; padding: var(--sp-3) var(--sp-4) var(--sp-5); display: grid; align-content: start; gap: var(--sp-4); }
+.grp__h { display: flex; align-items: baseline; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.grp__h span { font-weight: var(--fw-regular); color: var(--text-3); font-size: var(--fs-11); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: var(--sp-3) var(--sp-3); }
+.gen-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Dấu nhỏ "∿" ở góc phải dưới: phân biệt Nền chuyển động với video (video có thời lượng ở dòng tên). */
+.gen-badge { position: absolute; right: 4px; bottom: 5px; z-index: 3; height: 16px; padding: 0 5px; display: inline-flex; align-items: center; gap: 3px; border-radius: var(--r-xs); background: rgb(0 0 0 / .62); color: #fff; font: var(--fw-medium) 10.5px/1 var(--font-ui); letter-spacing: .02em; }
+.gen-badge svg { width: 10px; height: 10px; }
+.mcard__lock { position: absolute; left: 4px; top: 4px; z-index: 3; height: 16px; padding: 0 5px; display: inline-flex; align-items: center; border-radius: var(--r-xs); background: rgb(0 0 0 / .62); color: rgb(255 255 255 / .82); font-size: 10.5px; }
+.mcard.is-broken .mcard__frame { background: repeating-linear-gradient(135deg, #15161b 0 8px, #191a20 8px 16px); }
+.mcard.is-broken .mcard__frame canvas { display: none; }
+.mcard.is-broken .mcard__name { color: var(--text-3); }
+.broken-mark { position: absolute; inset: 0; display: grid; place-items: center; color: var(--late); z-index: 2; }
+.new-card { aspect-ratio: 16/9; border-radius: var(--r); border: 1px dashed var(--line-strong); background: none; color: var(--text-2); display: grid; place-content: center; justify-items: center; gap: 4px; font-size: var(--fs-12); }
+.new-card:hover { color: var(--text); border-color: var(--accent-line); }
+.ctx { position: absolute; z-index: 40; }
+.vid-art { position: absolute; inset: 0; }
+
+/* Hộp sửa: xem sống bên trái, điều khiển bên phải. */
+.ge { width: min(940px, calc(100% - 48px)); max-height: calc(100% - 48px); padding: 0; gap: 0; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.ge__head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5) var(--sp-3); border-bottom: 1px solid var(--line); }
+.ge__head .dialog__title { flex: none; }
+.ge__name { flex: 1 1 auto; max-width: 280px; }
+.ge__head .pill { margin-left: auto; }
+.ge__main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); min-height: 0; }
+.ge__view { padding: var(--sp-4) var(--sp-5); display: grid; align-content: start; gap: var(--sp-3); border-right: 1px solid var(--line); background: var(--bg-window); }
+.stage { position: relative; aspect-ratio: 16/9; border-radius: var(--r); overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); container-type: inline-size; }
+.stage__text { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 0 9cqw; z-index: 2; color: #fff; font: 600 5.1cqw/1.32 var(--font-display); text-shadow: 0 .3cqw 1.6cqw rgb(0 0 0 / .35); }
+.stage__text small { display: block; margin-top: 2.6cqw; font: 500 2.6cqw/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; opacity: .78; }
+.stage__tag { position: absolute; left: 8px; top: 8px; z-index: 3; }
+.view-meta { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-3); }
+.view-meta .seg { margin-left: auto; }
+.ge__ctl { padding: var(--sp-4) var(--sp-5); overflow: auto; display: grid; align-content: start; gap: var(--sp-4); }
+.lbl { font-size: var(--fs-12); font-weight: var(--fw-medium); color: var(--text-2); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: baseline; }
+.lbl .num { color: var(--text-3); font-weight: var(--fw-regular); }
+.kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.kind { display: grid; gap: 5px; padding: 0; border: 0; background: none; color: var(--text-2); font-size: var(--fs-11); text-align: center; }
+.kind__f { position: relative; aspect-ratio: 16/10; border-radius: var(--r-sm); overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); }
+.kind:hover .kind__f { box-shadow: 0 0 0 1px var(--accent-line); }
+.kind.is-on { color: var(--text); }
+.kind.is-on .kind__f { box-shadow: 0 0 0 2px var(--accent); }
+.pals { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.pal { height: 26px; border-radius: var(--r-sm); border: 0; padding: 0; box-shadow: 0 0 0 1px var(--line-strong); }
+.pal:hover { box-shadow: 0 0 0 1px var(--accent-line); }
+.pal.is-on { box-shadow: 0 0 0 2px var(--bg-overlay), 0 0 0 4px var(--accent); }
+.own { display: flex; align-items: center; gap: 6px; margin-top: var(--sp-2); }
+.own .swatch { width: 34px; height: 26px; }
+.own .btn { margin-left: auto; }
+.sliders { display: grid; gap: var(--sp-2); }
+.srow { display: grid; grid-template-columns: 74px minmax(0, 1fr) 40px; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); }
+.srow .num { text-align: right; color: var(--text-3); font-size: var(--fs-11); }
+.tog-row { display: flex; align-items: flex-start; gap: var(--sp-3); font-size: var(--fs-12); color: var(--text-2); }
+.tog-row b { display: block; color: var(--text); font-weight: var(--fw-medium); font-size: var(--fs-13); margin-bottom: 2px; }
+.tog-row .switch { margin-left: auto; margin-top: 2px; }
+.msg { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-12); line-height: 1.45; color: var(--text-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r); border: 1px solid var(--line-strong); }
+.msg svg { flex: none; margin-top: 1px; }
+.msg--late { border-color: var(--late); }
+.msg--late svg { color: var(--late); }
+.msg--live { border-color: var(--accent-line); }
+.msg--live svg { color: var(--accent); }
+.ge__foot { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5); border-top: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-3); }
+.ge__foot .btn:first-of-type { margin-left: auto; }
+.toast-bar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; }
+</style>
+</head>
+<body>
+<div class="win" id="win">
+  <header class="toolbar"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="toolbar__title">Buổi nhóm Chúa Nhật · Trực tiếp</span></header>
+  <div class="cols">
+    <div class="ghost" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <section class="pm" aria-label="Khung Media">
+      <div class="pm__head">
+        <h2>Media</h2>
+        <div class="seg seg--sm" role="tablist"><button class="is-selected">Nền</button><button>Clip</button><button>Lớp phủ</button><button>Âm thanh</button></div>
+        <button class="btn btn--sm" data-act="new" data-icon="plus">Nền chuyển động mới</button>
+      </div>
+      <div class="pm__body" id="body"></div>
+    </section>
+  </div>
+  <div id="over"></div>
+</div>
+<script>
+(function () {
+  const root = document.documentElement;
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // Bộ màu dựng sẵn: tông trầm để chữ trắng dễ đọc (tương phản ≥ 4,5:1 ở điểm sáng nhất).
+  const PALS = [
+    ["Biển đêm", ["#0b1f3a", "#12466b", "#1d6f8c"]],
+    ["Hoàng hôn", ["#2a1030", "#6b2140", "#a14a2f"]],
+    ["Rừng sớm", ["#0d2219", "#1f4d36", "#4d6b2f"]],
+    ["Than ấm", ["#17120f", "#3a2418", "#6b4a2a"]],
+    ["Tím lặng", ["#160f2e", "#33215e", "#5b3a7a"]],
+    ["Bạc", ["#121417", "#2a3038", "#4a5361"]],
+  ];
+  const KINDS = [["drift", "Chuyển màu chậm"], ["glow", "Vầng sáng"], ["silk", "Vân lụa"], ["dust", "Bụi sáng"]];
+  const GEN = [
+    { id: "g1", name: "Biển đêm trôi", kind: "drift", pal: 0, builtin: true },
+    { id: "g2", name: "Vầng sáng hoàng hôn", kind: "glow", pal: 1, builtin: true },
+    { id: "g3", name: "Vân lụa tím", kind: "silk", pal: 4, builtin: true },
+    { id: "g4", name: "Bụi sáng than ấm", kind: "dust", pal: 3, builtin: true },
+    { id: "g5", name: "Rừng sớm", kind: "drift", pal: 2, builtin: true },
+    { id: "g6", name: "Bạc lặng", kind: "silk", pal: 5, builtin: true },
+    { id: "g7", name: "Nền Thờ phượng tháng 12", kind: "glow", pal: 0, builtin: false },
+  ];
+
+  // Vẽ gợi ý từng kiểu lên canvas (t: giây).
+  function hexRGB(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function rgba(c, a) { return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+  function draw(cv, kind, pal, t, dark, bright) {
+    const w = cv.width = cv.clientWidth * 2 || 320, h = cv.height = cv.clientHeight * 2 || 180;
+    const g = cv.getContext("2d"); const c = pal.map(hexRGB);
+    const boost = bright ? [80, 70, 60] : [0, 0, 0];
+    const cc = c.map((x) => x.map((v, i) => Math.min(255, v + boost[i])));
+    g.fillStyle = rgba(cc[0], 1); g.fillRect(0, 0, w, h);
+    const blob = (x, y, r, col, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rgba(col, a)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(0, 0, w, h); };
+    if (kind === "drift") {
+      blob(w * (.25 + .08 * Math.sin(t * .2)), h * .35, w * .7, cc[1], .95);
+      blob(w * (.8 + .06 * Math.cos(t * .17)), h * .75, w * .6, cc[2], .8);
+    } else if (kind === "glow") {
+      blob(w * .3, h * .45, w * .42, cc[2], .9); blob(w * .72, h * .3, w * .3, cc[1], .85); blob(w * .62, h * .85, w * .36, cc[2], .55);
+    } else if (kind === "silk") {
+      blob(w * .5, h * .5, w * .8, cc[1], .7);
+      for (let k = 0; k < 7; k++) {
+        g.beginPath();
+        for (let x = 0; x <= w; x += 8) { const y = h * (.3 + k * .07) + Math.sin(x / w * 5 + k * .6 + t * .3) * h * .08; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+        g.strokeStyle = rgba(cc[2], .16 + k * .03); g.lineWidth = h * .05; g.stroke();
+      }
+    } else {
+      blob(w * .7, h * .3, w * .75, cc[1], .9); blob(w * .2, h * .8, w * .5, cc[2], .5);
+      let s = 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+      for (let k = 0; k < 70; k++) { const x = rnd() * w, y = (rnd() * h - t * 6) % h, r = 1 + rnd() * 2.6; g.fillStyle = `rgba(255,240,220,${.15 + rnd() * .45})`; g.beginPath(); g.arc(x, y < 0 ? y + h : y, r, 0, 7); g.fill(); }
+    }
+    g.fillStyle = `rgba(0,0,0,${dark})`; g.fillRect(0, 0, w, h);
+  }
+  function paintAll() {
+    document.querySelectorAll("canvas[data-k]").forEach((cv) => draw(cv, cv.dataset.k, PALS[+cv.dataset.p][1], 3, +(cv.dataset.d || .12), cv.dataset.b === "1"));
+  }
+
+  function card(m, st) {
+    const live = m.id === "g7" && st === "live";
+    const broken = st === "broken" && m.id === "g7";
+    return `<button class="mcard${live ? " is-live" : ""}${broken ? " is-broken" : ""}" title="${esc(m.name)}" data-act="edit" data-id="${m.id}">
+      <span class="mcard__frame"><canvas class="gen-canvas" data-k="${m.kind}" data-p="${m.pal}"></canvas>
+        ${broken ? `<span class="broken-mark" data-icon="warning"></span>` : ""}
+        ${m.builtin ? `<span class="mcard__lock" title="Nền dựng sẵn: sửa là tạo bản sao">Dựng sẵn</span>` : ""}
+        <span class="gen-badge" title="Nền chuyển động: vẽ trực tiếp, lặp vô hạn">∿ Chuyển động</span></span>
+      <span class="mcard__meta"><span data-icon="look"></span><span class="mcard__name">${esc(m.name)}</span><span class="mcard__time">${broken ? "Không đọc được" : "lặp"}</span></span></button>`;
+  }
+  const VIDS = [["Sóng biển êm", "art-sea", "2:14"], ["Đồng cỏ sáng", "art-meadow", "1:48"], ["Nước chảy chậm", "art-water", "3:02"]];
+  function body(st) {
+    return `<div><h3 class="grp__h">Video và ảnh <span>3</span></h3><div class="grid">${VIDS.map(([n, a, d]) => `<button class="mcard" title="${n}"><span class="mcard__frame"><span class="art ${a}"></span></span><span class="mcard__meta"><span data-icon="film"></span><span class="mcard__name">${n}</span><span class="mcard__time">${d}</span></span></button>`).join("")}</div></div>
+    <div><h3 class="grp__h">Nền chuyển động <span>${GEN.length} · vẽ trực tiếp, không tốn ổ đĩa, lặp không thấy mối nối</span></h3><div class="grid">${GEN.map((m) => card(m, st)).join("")}
+      <button class="new-card" data-act="new"><span data-icon="plus"></span>Nền chuyển động mới</button></div></div>`;
+  }
+
+  function editor(st) {
+    const m = st === "builtin" ? GEN[0] : GEN[6];
+    const warn = st === "warn";
+    const kind = m.kind, pal = warn ? 5 : m.pal;
+    const head = `<div class="ge__head"><h2 class="dialog__title" id="ge-t">Nền chuyển động</h2><input class="input ge__name" value="${esc(st === "builtin" ? m.name + " (bản sao)" : m.name)}" aria-label="Tên">
+      ${st === "live" ? `<span class="pill pill--live">Đang lên LED</span>` : st === "builtin" ? `<span class="pill pill--neutral">Bản sao của nền dựng sẵn</span>` : ""}</div>`;
+    const view = `<div class="ge__view">
+      <div class="stage"><canvas class="gen-canvas" data-k="${kind}" data-p="${pal}" data-d="${warn ? 0 : .18}" data-b="${warn ? 1 : 0}"></canvas>
+        <div class="stage__text">Hãy hát cho Đức Giê-hô-va một bài ca mới<small>Thi Thiên 96:1</small></div></div>
+      <div class="view-meta"><span data-icon="eye"></span>Chữ mẫu theo Mẫu trình bày “Thờ phượng”<div class="seg seg--sm"><button class="is-selected">Có chữ</button><button>Chỉ nền</button></div></div>
+      ${warn ? `<div class="msg msg--late" role="status"><span data-icon="warning"></span><span><b style="color:var(--text)">Chữ khó đọc trên nền này.</b> Chỗ sáng nhất của nền chỉ đạt tương phản 2,6:1 với chữ trắng (cần 4,5:1). Tăng Độ tối, chọn màu trầm hơn, hay bấm “Lấy màu theo Mẫu trình bày”.</span></div>` : ""}
+      ${st === "live" ? `<div class="msg msg--live" role="status"><span data-icon="live"></span><span>Nền này đang lên LED. Mỗi lần chỉnh, LED đổi theo ngay, chuyển mềm trong nửa giây.</span></div>` : ""}
+      ${st === "builtin" ? `<div class="msg" role="status"><span data-icon="layers"></span><span>Nền dựng sẵn không bị sửa. Lưu sẽ tạo tệp mới “${esc(m.name)} (bản sao)” trong thư viện.</span></div>` : ""}
+    </div>`;
+    const ctl = `<div class="ge__ctl">
+      <div><div class="lbl">Kiểu</div><div class="kinds">${KINDS.map(([k, n]) => `<button class="kind${k === kind ? " is-on" : ""}"><span class="kind__f"><canvas class="gen-canvas" data-k="${k}" data-p="${pal}"></canvas></span>${n}</button>`).join("")}</div></div>
+      <div><div class="lbl">Bộ màu</div><div class="pals">${PALS.map(([n, cs], i) => `<button class="pal${i === pal ? " is-on" : ""}" title="${n}" style="background:linear-gradient(90deg,${cs.join(",")})"></button>`).join("")}</div>
+        <div class="own">${PALS[pal][1].map((c, i) => `<button class="swatch" style="--c:${warn && i === 2 ? "#c9d3e0" : c}" aria-label="Màu ${i + 1}"><span></span></button>`).join("")}<button class="btn btn--sm" data-icon="theme">Lấy màu theo Mẫu trình bày</button></div></div>
+      <div class="sliders">
+        <label class="srow">Tốc độ<input class="slider" type="range" value="30" style="--v:30%"><span class="num">0,3×</span></label>
+        <label class="srow">Độ tối<input class="slider" type="range" value="${warn ? 0 : 35}" style="--v:${warn ? 0 : 35}%"><span class="num">${warn ? "0%" : "35%"}</span></label>
+        <label class="srow">Hạt mịn<input class="slider" type="range" value="20" style="--v:20%"><span class="num">20%</span></label>
+      </div>
+      <div class="tog-row"><span><b>Đứng yên trên hình gửi Zoom</b>Zoom nén hình chuyển động kém, nên hình gửi Zoom giữ một khung đứng yên. LED vẫn chuyển động.</span><label class="switch"><input type="checkbox" checked aria-label="Đứng yên trên hình gửi Zoom"><span></span></label></div>
+    </div>`;
+    const foot = `<div class="ge__foot"><span>Lặp mỗi 2 phút, không thấy mối nối · chạy trên GPU</span><button class="btn" data-act="close">Huỷ</button><button class="btn btn--primary" data-act="close">${st === "builtin" ? "Lưu bản sao" : "Lưu"}</button></div>`;
+    return `<div class="scrim"><div class="dialog ge" role="dialog" aria-modal="true" aria-labelledby="ge-t">${head}<div class="ge__main">${view}${ctl}</div>${foot}</div></div>`;
+  }
+
+  function render() {
+    const st = root.getAttribute("data-state") || "";
+    $("#body").innerHTML = body(st);
+    let over = "";
+    if (st === "menu") {
+      over = `<div class="menu ctx" style="left:calc(50% + 120px);top:400px" role="menu">
+        <button data-act="edit">Sửa Nền chuyển động…<span class="kbd">↩</span></button><button>Nhân bản<span class="kbd">⌘D</span></button>
+        <button>Đặt làm nền của Mẫu trình bày…</button><button>Ghim vào Bảng bấm nhanh</button><hr><button>Hiện trong Finder</button><button class="is-danger">Xoá khỏi thư viện…<span class="kbd">⌫</span></button></div>`;
+    } else if (["edit", "live", "builtin", "warn"].includes(st)) over = editor(st);
+    else if (st === "broken") over = `<div class="toast-bar"><div class="banner banner--late" role="status" style="border:1px solid var(--late);border-radius:var(--r-lg);background:var(--bg-overlay);padding:var(--sp-2) var(--sp-3)"><span data-icon="warning" style="color:var(--late)"></span><span class="banner__text">Không đọc được “Nền Thờ phượng tháng 12.tcbg”. Nền đang lên vẫn giữ khung cuối; bấm thẻ khác để thay. Các nền khác dùng bình thường.</span></div></div>`;
+    $("#over").innerHTML = over;
+    TC.fill(document.body);
+    requestAnimationFrame(paintAll);
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-act]");
+    if (!a) return;
+    const act = a.dataset.act;
+    if (act === "edit" || act === "new") root.setAttribute("data-state", a.dataset.id && a.dataset.id !== "g7" ? "builtin" : "edit");
+    else if (act === "close") root.removeAttribute("data-state");
+    render();
+  });
+  document.addEventListener("contextmenu", (e) => { if (e.target.closest(".mcard")) { e.preventDefault(); root.setAttribute("data-state", "menu"); render(); } });
+  document.addEventListener("mockstate", render);
+  window.addEventListener("resize", paintAll);
+  render();
+})();
+</script>
+</body>
+</html>

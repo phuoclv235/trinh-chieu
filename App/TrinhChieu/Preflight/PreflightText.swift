@@ -69,7 +69,7 @@ enum PreflightText {
             let items = Set(group.findings.compactMap(\.planItemID)).count
             return (
                 "\(items) mục có hành động trỏ tới thứ đã xoá",
-                "Cảnh đầu ra, nguồn vào hoặc Thao tác nhanh không còn; hành động đó sẽ bị bỏ qua"
+                "Cảnh đầu ra, nguồn vào, Thao tác nhanh hoặc thiết bị ngoài không còn; hành động đó sẽ bị bỏ qua"
             )
         case .overPlannedTime:
             return ("Dự kiến kết thúc lúc \(first)", "Tổng thời lượng các mục vượt giờ kết thúc dự kiến")

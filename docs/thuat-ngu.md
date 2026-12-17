@@ -73,6 +73,11 @@
 | Ảnh, video, âm thanh trong thư viện | Media | `MediaAsset` | Tài nguyên, asset |
 | Danh sách media có tên và thứ tự trong khung Media (thay "Nhóm" cũ), có lớp mặc định và Khi phát hết theo danh sách | Danh sách phát | `MediaPlaylist`, `PlaylistLayer`, `PlaylistEndBehavior` | Playlist, Nhóm, bin |
 | Lớp mà một ảnh hoặc video thuộc về trong khung Media (mỗi media một ngăn: Nền, Clip, Lớp phủ); bấm thẻ là lên lớp đó | Ngăn | `MediaRole`, `MediaAssetInfo.role` | Loại, nhóm, category, đích (công tắc "Bấm để lên" cũ) |
+| Nền do Hệ thống tự vẽ bằng shader, không cần tệp video (N7, ĐC9); một media loại video có tệp `.tcbg` | Nền chuyển động | `GeneratedBackground` | Shader, nền động, motion background, nền sinh |
+| Sáng, tương phản, bão hoà, cân trắng, xoay 180 độ của một Nguồn vào, chỉnh một lần, mọi đầu ra cùng thấy (N3a, ĐC11) | Chỉnh hình nguồn | `SourceAdjust`, `InputSource.adjust` | Bộ lọc nguồn (dễ lẫn Bộ lọc của vùng), color grading |
+| Bấm vào chỗ trắng trong hình để Hệ thống tự cân trắng | Lấy trắng | `SourceAdjust.whiteBalance(sample:keeping:)` | Cân bằng trắng tự động, eyedropper |
+| Làm tiếng chậm lại cho khớp môi với hình camera đến trễ | Trễ tiếng | `AudioDelayLine` | Audio delay, độ trễ âm |
+| Thời điểm đặt trong một clip để Hệ thống tự gửi lời nhắn lên màn hình nhắc, chạy Thao tác nhanh, sang trang hay sang mục kế (N3b, ĐC10) | Mốc | `MediaCue`, `MediaAssetInfo.cues` | Cue, marker, điểm đánh dấu (dễ lẫn mốc chương của bản ghi) |
 | Toàn bộ dữ liệu người dùng trên đĩa | Thư viện | `Library` | Kho, database |
 | Một bản Kinh Thánh | Bản dịch | `BibleTranslation` | Phiên bản (dễ nhầm) |
 | Địa chỉ câu Kinh Thánh (Giăng 3:16) | Địa chỉ câu | `ScriptureReference` | Tham chiếu |
@@ -116,6 +121,14 @@
 | Chỗ duy nhất nghe cắm, rút thiết bị ngoại vi, gộp sự kiện dồn dập trong 500 ms | (không hiện trên giao diện) | `DeviceWatcher` | Device monitor |
 | Một việc gán được vào phím, nút cứng hay remote (xoá lớp, sang trang, chạy Thao tác nhanh) | Hành động điều khiển (khác Hành động theo trang, theo mục) | `ControlAction` | Action, lệnh (lệnh là `ShowCommand`) |
 | Tổ hợp phím gán cho một hành động | Phím tắt | `KeyChord`, `ControlBinding`, `KeyBindingSet` | Hotkey, phím nóng |
+| Nút trên bàn MIDI (hay bàn trộn gửi MIDI) gán cho một hành động | Nút MIDI | `MIDITrigger`, `ControlTrigger.midi` | MIDI mapping, phím MIDI |
+| Lệnh điều khiển gửi qua mạng theo bảng địa chỉ `/trinhchieu/…` | Lệnh OSC | `OSCMessage`, `OSCAddressMap` | Open Sound Control (chỉ dùng chữ OSC) |
+| Thiết bị nhận lệnh từ Hệ thống (máy chiếu, bàn trộn, bàn đèn) | Thiết bị ngoài | `ExternalDevice` | External device, thiết bị phụ |
+| Một lệnh gửi tới thiết bị ngoài | Lệnh ra thiết bị | `DeviceCommand`, `SlideAction.sendDeviceCommand` | Device command, lệnh thiết bị |
+| Tin Hệ thống phát ra khi trang, mục, lớp đổi | Sự kiện phát ra | `ShowEvent`, `ShowEventDeriver` | Event, webhook |
+| Kéo bốn góc hình của một màn đầu ra để bù máy chiếu đặt lệch | Kéo góc | `OutputWarp.corners`, `OutputWarp.homography` | Keystone, warp, corner pin |
+| Che bớt mép của một màn đầu ra | Che mép | `OutputWarp.edgeMask` | Edge mask, crop đầu ra |
+| Che mép cộng các ô che chữ nhật trên một màn đầu ra | Mặt nạ đầu ra | `OutputWarp.blocks`, `OutputWarp.feather` | Output mask, mask đầu ra |
 | Trang web trên điện thoại để điều khiển buổi nhóm trong mạng nội bộ | Điều khiển từ xa | `ControlWeb`, `ControlWebRouter`, `RemoteHub` | Remote, tay điều khiển |
 | Điện thoại, máy tính bảng đã được cho điều khiển | Thiết bị đã ghép | `RemoteDevice` | Client, người dùng |
 | Mã 6 số để ghép thiết bị | Mã ghép | `PairingCode` | PIN, mã OTP |

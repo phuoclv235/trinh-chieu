@@ -105,6 +105,9 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
     public var cameraFormat: CameraFormat?
     /// Camera: lật gương ngang. Mặc định tắt. Nguồn khác bỏ qua.
     public var mirrored: Bool
+    /// Chỉnh hình nguồn (N3a, mọi loại nguồn): sáng, tương phản, bão hoà, cân trắng, xoay 180. `nil` hoặc
+    /// ``SourceAdjust/none`` là không chỉnh, không ghi ra tệp.
+    public var adjust: SourceAdjust?
     /// Camera: "Luôn sẵn sàng" (TV.1 PR 2b): chạy suốt khi Hệ thống mở, để bấm là lên ngay khung đầu. Mặc định bật,
     /// thiếu trong tệp cũ cũng coi là bật. Nguồn khác luôn `false`.
     public var keepWarm: Bool
@@ -118,7 +121,7 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         id: InputSourceID = InputSource.newID(), name: String, kind: Kind, crop: UnitRect = .full,
         frameRate: Int = InputSource.defaultFrameRate, showsCursor: Bool = false, cameraFormat: CameraFormat? = nil,
         mirrored: Bool = false, keepWarm: Bool = true, allowsCutout: Bool = false,
-        cutoutQuality: CutoutQuality = .balanced
+        cutoutQuality: CutoutQuality = .balanced, adjust: SourceAdjust? = nil
     ) {
         self.id = id
         self.name = Self.cleanName(name)
@@ -129,6 +132,8 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         let isCamera = kind.isCamera
         self.cameraFormat = isCamera ? cameraFormat.flatMap { $0.isValid ? $0 : nil } : nil
         self.mirrored = isCamera && mirrored
+        let cleaned = adjust?.clamped()
+        self.adjust = cleaned?.isNone == false ? cleaned : nil
         self.keepWarm = isCamera && keepWarm
         self.allowsCutout = isCamera && allowsCutout
         self.cutoutQuality = isCamera ? cutoutQuality : .balanced
@@ -173,13 +178,14 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         case showsCursor
         case cameraFormat
         case mirrored
+        case adjust
         case keepWarm
         case allowsCutout
         case cutoutQuality
     }
 
     /// Giải mã khoan dung: chỉ `id` và `kind` bắt buộc; tần số lạ về 30, vùng cắt hỏng về toàn hình, định dạng camera
-    /// hỏng về tự chọn.
+    /// hỏng về tự chọn, phép chỉnh hình hỏng về không chỉnh.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
@@ -193,7 +199,8 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             mirrored: (try? container.decodeIfPresent(Bool.self, forKey: .mirrored)) ?? false,
             keepWarm: (try? container.decodeIfPresent(Bool.self, forKey: .keepWarm)) ?? true,
             allowsCutout: (try? container.decodeIfPresent(Bool.self, forKey: .allowsCutout)) ?? false,
-            cutoutQuality: (try? container.decodeIfPresent(CutoutQuality.self, forKey: .cutoutQuality)) ?? .balanced)
+            cutoutQuality: (try? container.decodeIfPresent(CutoutQuality.self, forKey: .cutoutQuality)) ?? .balanced,
+            adjust: (try? container.decodeIfPresent(SourceAdjust.self, forKey: .adjust)) ?? nil)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -215,6 +222,9 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             if cutoutQuality != .balanced {
                 try container.encode(cutoutQuality, forKey: .cutoutQuality)
             }
+        }
+        if let adjust, !adjust.isNone {
+            try container.encode(adjust, forKey: .adjust)
         }
     }
 }

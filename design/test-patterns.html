@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ảnh thử · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["on", "Ảnh thử Lưới đang lên LED"], ["confirm", "Hỏi khi LED đang chiếu chương trình"], ["kinds", "Bốn kiểu ảnh thử"]];</script>
+<script src="ui.js"></script>
+<style>
+/* N6 PR 2 (plans/giai-doan-2/N6-anh-thu.md mục 2): ảnh thử là lớp đè theo đầu ra, không phải lệnh trình chiếu
+   (không vào sổ khôi phục, không vào nhật ký). Chỗ bấm: menu Đầu ra › Ảnh thử, nhãn đỏ trên ô xem trước của đầu ra. */
+body { min-height: 100%; }
+.win { height: 100vh; position: relative; }
+.mbar { height: 28px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 10px; background: #1c1d22; border-bottom: 1px solid var(--line); font-size: var(--fs-13); }
+.mbar span { padding: 2px 9px; border-radius: var(--r-xs); color: var(--text-2); }
+.mbar span.is-open { background: var(--accent-fill); color: var(--on-accent); }
+.mbar b { padding: 2px 9px; font-weight: var(--fw-bold); }
+.stage { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: var(--sp-5); padding: var(--sp-5); background: var(--bg-stage); min-height: 0; }
+.ghost { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); align-content: start; }
+.ghost i { aspect-ratio: 16/9; border-radius: var(--r); background: #101116; box-shadow: 0 0 0 1px var(--line); }
+.out { display: grid; gap: var(--sp-3); align-content: start; }
+.out__h { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); font-weight: var(--fw-semibold); }
+.out__h small { margin-left: auto; color: var(--text-3); font-weight: var(--fw-regular); }
+.pv { position: relative; aspect-ratio: 16/9; border-radius: var(--r); overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); container-type: inline-size; background: linear-gradient(180deg, #2b3a55, #121826); }
+.pv.is-test { box-shadow: 0 0 0 2px var(--danger); }
+.pv__txt { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #fff; font: 600 5cqw/1.3 var(--font-display); }
+.pv__tag { position: absolute; left: 8px; top: 8px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 4px 0 9px; border-radius: var(--r-xs); background: var(--danger-fill); color: var(--on-danger); font-size: var(--fs-12); font-weight: var(--fw-semibold); }
+.pv__tag button { height: 18px; padding: 0 6px; border: 0; border-radius: 3px; background: rgb(0 0 0 / .25); color: inherit; font: inherit; font-weight: var(--fw-medium); font-size: var(--fs-11); }
+.pat { position: absolute; inset: 0; }
+.pat svg { width: 100%; height: 100%; display: block; }
+.note { font-size: var(--fs-12); color: var(--text-3); line-height: 1.5; }
+.menus { position: absolute; left: 170px; top: 28px; z-index: 40; display: flex; align-items: flex-start; }
+.menus .menu { min-width: 250px; }
+.menus .menu + .menu { margin-top: 64px; margin-left: -4px; min-width: 190px; }
+.menus .menu + .menu + .menu { margin-top: 64px; }
+.menu button.is-sel { background: var(--accent-fill); color: var(--on-accent); }
+.menu .chev { margin-left: auto; }
+.menu .chk { width: 14px; flex: none; }
+.kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.kinds figure { margin: 0; display: grid; gap: 6px; font-size: var(--fs-12); color: var(--text-2); }
+.kinds figcaption small { display: block; color: var(--text-3); font-size: var(--fs-11); }
+</style>
+</head>
+<body>
+<div class="win" id="win">
+  <div class="mbar" aria-hidden="true"><b>Hệ thống</b><span>Tệp</span><span>Sửa</span><span>Trình chiếu</span><span class="is-open" id="m-out">Đầu ra</span><span>Cửa sổ</span><span>Trợ giúp</span></div>
+  <div class="stage">
+    <div class="ghost" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="out" id="out"></div>
+  </div>
+  <div id="over"></div>
+</div>
+<script>
+(function () {
+  const root = document.documentElement, $ = (s) => document.querySelector(s);
+  // Bốn ảnh thử (vẽ bằng SVG cho mẫu; app dựng bằng Metal, đúng điểm ảnh của đầu ra).
+  const PAT = {
+    grid: () => { let g = ""; for (let i = 1; i < 16; i++) g += `<line x1="${i * 10}" y1="0" x2="${i * 10}" y2="90"/>`; for (let i = 1; i < 9; i++) g += `<line x1="0" y1="${i * 10}" x2="160" y2="${i * 10}"/>`;
+      return `<svg viewBox="0 0 160 90" preserveAspectRatio="none"><rect width="160" height="90" fill="#111"/><g stroke="#fff" stroke-width=".35">${g}</g><circle cx="80" cy="45" r="40" fill="none" stroke="#fff" stroke-width=".5"/><line x1="0" y1="0" x2="160" y2="90" stroke="#fff" stroke-width=".3"/><line x1="160" y1="0" x2="0" y2="90" stroke="#fff" stroke-width=".3"/><rect x=".4" y=".4" width="159.2" height="89.2" fill="none" stroke="#ff3b30" stroke-width=".8"/><text x="80" y="47.5" fill="#fff" font-size="5" text-anchor="middle" font-family="sans-serif">Màn 2 · 3840 × 2160</text></svg>`; },
+    bars: () => { const c = ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"]; let g = c.map((x, i) => `<rect x="${i * 160 / 7}" y="0" width="${160 / 7 + .2}" height="60" fill="${x}"/>`).join(""); for (let i = 0; i < 16; i++) g += `<rect x="${i * 10}" y="60" width="10.2" height="30" fill="rgb(${i * 17},${i * 17},${i * 17})"/>`; return `<svg viewBox="0 0 160 90" preserveAspectRatio="none">${g}</svg>`; },
+    border: () => `<svg viewBox="0 0 160 90" preserveAspectRatio="none"><rect width="160" height="90" fill="#000"/><rect x=".5" y=".5" width="159" height="89" fill="none" stroke="#fff" stroke-width="1"/><rect x="8" y="4.5" width="144" height="81" fill="none" stroke="#ffd60a" stroke-width=".4" stroke-dasharray="2 1.5"/><text x="80" y="47" fill="#ffd60a" font-size="4" text-anchor="middle" font-family="sans-serif">vùng an toàn 90%</text></svg>`,
+    white: () => `<svg viewBox="0 0 160 90" preserveAspectRatio="none"><rect width="160" height="90" fill="#fff"/></svg>`,
+  };
+  function render() {
+    const st = root.getAttribute("data-state") || "";
+    const on = st === "on" || st === "kinds";
+    const kinds = st === "kinds";
+    $("#m-out").classList.toggle("is-open", !st);
+    $("#out").innerHTML = `<div class="out__h"><i class="lamp is-on"></i>Đầu ra chính<small>Bộ xử lý LED · 3840 × 2160</small></div>
+      <div class="pv${on ? " is-test" : ""}">${on ? `<span class="pat">${PAT.grid()}</span><span class="pv__tag">Ảnh thử · Lưới<button>Tắt</button></span>` : `<div class="pv__txt">Hãy hát cho Đức Giê-hô-va<br>một bài ca mới</div>`}</div>
+      ${on ? `<p class="note">Ảnh thử chỉ thay hình của màn này. Trình chiếu vẫn chạy bên dưới: sang trang, đổi lớp vẫn được, tắt ảnh thử là thấy ngay hình đang chiếu. Hình gửi Zoom, bản ghi và các màn khác không đổi. Không ghi vào sổ khôi phục.</p>` : ""}
+      ${kinds ? `<div class="kinds">${[["grid", "Lưới", "khớp góc, kéo góc, nét"], ["bars", "Dải màu", "màu và 16 bậc xám"], ["border", "Viền khung", "mép màn, vùng an toàn"], ["white", "Toàn trắng", "điểm chết, đều sáng"]].map(([k, n, d]) => `<figure><span class="pv" style="background:none">${`<span class="pat">${PAT[k]()}</span>`}</span><figcaption>${n}<small>${d}</small></figcaption></figure>`).join("")}</div>` : ""}`;
+    let over = "";
+    if (!st) over = `<div class="menus">
+      <div class="menu" role="menu"><button>Màn chắn…</button><button>Đầu ra chính: Live</button><hr><button class="is-sel">Ảnh thử<span class="chev">›</span></button><hr><button>Cài đặt đầu ra…</button></div>
+      <div class="menu" role="menu"><button class="is-sel">Đầu ra chính · LED<span class="chev">›</span></button><button>Màn hình nhắc<span class="chev">›</span></button><hr><button>Tắt mọi ảnh thử</button></div>
+      <div class="menu" role="menu"><button><span class="chk"></span>Lưới</button><button><span class="chk"></span>Dải màu</button><button><span class="chk"></span>Viền khung</button><button><span class="chk"></span>Toàn trắng</button><hr><button><span class="chk" data-icon="check"></span>Tắt</button></div>
+    </div>`;
+    if (st === "confirm") over = `<div class="scrim"><div class="dialog" role="alertdialog" aria-labelledby="cf-t"><h2 class="dialog__title" id="cf-t">Màn LED đang chiếu chương trình</h2><p class="dialog__body">Ảnh thử Lưới sẽ thay hình trên LED cho tới khi bạn tắt. Hội chúng sẽ thấy ảnh thử. Trình chiếu vẫn chạy bên dưới.</p><div class="dialog__actions"><button class="btn">Huỷ</button><button class="btn btn--danger">Hiện ảnh thử trên LED</button></div></div></div>`;
+    $("#over").innerHTML = over;
+    TC.fill(document.body);
+  }
+  document.addEventListener("mockstate", render);
+  render();
+})();
+</script>
+</body>
+</html>

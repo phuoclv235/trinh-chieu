@@ -1,22 +1,37 @@
 import Foundation
 
-/// Cái kích hoạt một hành động. Đợt này chỉ có phím; sau này thêm MIDI, Stream Deck, OSC.
+/// Cái kích hoạt một hành động: phím, nút MIDI (N11) hoặc một địa chỉ OSC ngoài bảng cố định (cho thiết bị chỉ gửi
+/// được địa chỉ của nó). Mã hoá có khoá `type`, nên thêm loại là cộng thêm; bản cũ gặp loại lạ thì bỏ riêng mục đó.
 public enum ControlTrigger: Sendable, Hashable, Codable {
     case key(KeyChord)
+    case midi(MIDITrigger)
+    case osc(String)
 
     private enum CodingKeys: String, CodingKey {
         case type
         case chord
+        case midi
+        case address
     }
 
     private enum Kind: String, Codable {
         case key
+        case midi
+        case osc
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         switch try container.decode(Kind.self, forKey: .type) {
         case .key: self = .key(try container.decode(KeyChord.self, forKey: .chord))
+        case .midi: self = .midi(try container.decode(MIDITrigger.self, forKey: .midi))
+        case .osc:
+            let address = try container.decode(String.self, forKey: .address)
+            guard let normalized = Self.normalizedOSCAddress(address) else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .address, in: container, debugDescription: "Địa chỉ OSC không hợp lệ")
+            }
+            self = .osc(normalized)
         }
     }
 
@@ -26,14 +41,53 @@ public enum ControlTrigger: Sendable, Hashable, Codable {
         case .key(let chord):
             try container.encode(Kind.key, forKey: .type)
             try container.encode(chord, forKey: .chord)
+        case .midi(let midi):
+            try container.encode(Kind.midi, forKey: .type)
+            try container.encode(midi, forKey: .midi)
+        case .osc(let address):
+            try container.encode(Kind.osc, forKey: .type)
+            try container.encode(address, forKey: .address)
         }
     }
 
-    /// Tổ hợp phím của cái kích hoạt.
-    public var chord: KeyChord {
+    /// Tổ hợp phím của cái kích hoạt; `nil` với nút MIDI, địa chỉ OSC.
+    public var chord: KeyChord? {
+        if case .key(let chord) = self { return chord }
+        return nil
+    }
+
+    /// Nút MIDI của cái kích hoạt.
+    public var midi: MIDITrigger? {
+        if case .midi(let midi) = self { return midi }
+        return nil
+    }
+
+    /// Địa chỉ OSC của cái kích hoạt.
+    public var oscAddress: String? {
+        if case .osc(let address) = self { return address }
+        return nil
+    }
+
+    /// Chữ hiện trên ô ở tab Phím tắt.
+    public var displayText: String {
         switch self {
-        case .key(let chord): return chord
+        case .key(let chord): return chord.displayText
+        case .midi(let midi): return midi.displayText
+        case .osc(let address): return "OSC \(address)"
         }
+    }
+
+    /// Địa chỉ OSC hợp lệ để gán: bắt đầu bằng `/`, tối đa 128 ký tự ASCII in được, không khoảng trắng, không ký tự
+    /// mẫu (`*?[]{}#,`). Bỏ `/` thừa ở cuối, so không phân biệt hoa thường (trả chữ thường).
+    public static func normalizedOSCAddress(_ raw: String) -> String? {
+        var text = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        while text.count > 1, text.hasSuffix("/") { text.removeLast() }
+        guard text.hasPrefix("/"), text.count >= 2, text.count <= 128 else { return nil }
+        let banned = Set("*?[]{}#, ")
+        guard text.unicodeScalars.allSatisfy({ $0.value > 32 && $0.value < 127 }),
+            !text.contains(where: { banned.contains($0) }), !text.contains("//")
+        else { return nil }
+        return text
     }
 }
 
@@ -55,6 +109,14 @@ public struct ControlBinding: Sendable, Hashable, Codable {
         self.trigger = trigger
         self.action = action
         self.context = context
+    }
+
+    /// Cùng ngữ cảnh và có thể bắt cùng một lần bấm: cùng phím, cùng địa chỉ OSC, hoặc hai nút MIDI chồng nhau (một
+    /// bên "kênh nào cũng nhận").
+    public func sharesTrigger(with other: ControlBinding) -> Bool {
+        guard context == other.context else { return false }
+        if let a = trigger.midi, let b = other.trigger.midi { return a.overlaps(b) }
+        return trigger == other.trigger
     }
 
     /// Phím `chord` cho `action`.
@@ -90,23 +152,23 @@ public struct KeyBindingSet: Sendable, Hashable, Codable {
     /// hợp trong một ngữ cảnh chỉ chạy một việc: phím gán sau cùng thắng.
     public func effective(defaults: [ControlBinding] = KeyBindingDefaults.table) -> [ControlBinding] {
         var result: [ControlBinding] = []
-        var taken = Set<ChordSlot>()
-        for binding in added.reversed() where taken.insert(ChordSlot(binding)).inserted {
+        var taken = Set<TriggerSlot>()
+        for binding in added.reversed() where taken.insert(TriggerSlot(binding)).inserted {
             result.append(binding)
         }
         result.reverse()
         let removedSet = Set(removed)
-        let kept = defaults.filter { !removedSet.contains($0) && !taken.contains(ChordSlot($0)) }
+        let kept = defaults.filter { !removedSet.contains($0) && !taken.contains(TriggerSlot($0)) }
         return kept + result
     }
 
     /// Gán `binding`: bỏ phím cùng tổ hợp, cùng ngữ cảnh đang có (một phím một việc).
     public mutating func assign(_ binding: ControlBinding, defaults: [ControlBinding] = KeyBindingDefaults.table) {
-        let slot = ChordSlot(binding)
-        added.removeAll { ChordSlot($0) == slot }
+        let slot = TriggerSlot(binding)
+        added.removeAll { TriggerSlot($0) == slot || $0.sharesTrigger(with: binding) }
         removed.removeAll { $0 == binding }
         if defaults.contains(binding) { return }
-        for old in defaults where ChordSlot(old) == slot && !removed.contains(old) {
+        for old in defaults where TriggerSlot(old) == slot && !removed.contains(old) {
             removed.append(old)
         }
         added.append(binding)
@@ -159,13 +221,13 @@ public struct KeyBindingSet: Sendable, Hashable, Codable {
     }
 }
 
-/// Chỗ của một phím: tổ hợp cộng ngữ cảnh.
-struct ChordSlot: Hashable {
-    let chord: KeyChord
+/// Chỗ của một cái kích hoạt: phím, nút MIDI hay địa chỉ OSC cộng ngữ cảnh.
+struct TriggerSlot: Hashable {
+    let trigger: ControlTrigger
     let context: ControlContext
 
     init(_ binding: ControlBinding) {
-        chord = binding.trigger.chord
+        trigger = binding.trigger
         context = binding.context
     }
 }
