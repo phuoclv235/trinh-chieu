@@ -598,7 +598,7 @@ struct DynamicSceneTests {
         #expect(try stageInputs() == [.zoomFeed(.speaker)])
     }
 
-    @Test("Màn nhắc theo Cảnh đầu ra: có nền, chữ trang, hình Zoom đang ghim; vẫn giữ đồng hồ và thông báo")
+    @Test("Màn nhắc theo Cảnh đầu ra: có nền, chữ trang; Zoom ghim lên LED không tự lên màn nhắc; giữ đồng hồ")
     func stageLook() throws {
         let library = DynamicLibrary()
         library.base.provider.inputs[.zoomFeed(.stage)] = InputRef(id: .zoomFeed(.stage))
@@ -609,8 +609,14 @@ struct DynamicSceneTests {
         #expect(!before.layers.flatMap(\.items).contains { if case .input = $0 { true } else { false } })
         #expect(controller.send(.setLook(.stage, lookID: OutputLook.fullScreenID)) == .applied)
         let stage = try #require(sink.outputs.last).stage
-        #expect(stage.layers.flatMap(\.items).contains { if case .input = $0 { true } else { false } })
+        // Phuoc 2026-12-17: bấm Zoom lên LED không được tự lên màn nhắc; bố cục không có vùng Zoom thì không vẽ.
+        #expect(!stage.layers.flatMap(\.items).contains { if case .input = $0 { true } else { false } })
         #expect(strings(stage).contains("Chữ tĩnh"))
+        // Muốn xem Zoom trên màn nhắc thì ⌃⌘Z: khung góc trong lớp đè.
+        controller.send(.setStageInput(.corner))
+        let corner = try #require(sink.outputs.last).stage
+        #expect(corner.layers.last?.items.contains { if case .input = $0 { true } else { false } } == true)
+        controller.send(.setStageInput(.off))
         #expect(stage.layers.last?.contentID == StageLayout.clockContentID)
         controller.send(.setLook(.stage, lookID: StageLayout.promptLookID))
         #expect(try #require(sink.outputs.last).stage.layers.count == before.layers.count)
@@ -660,10 +666,14 @@ struct DynamicSceneTests {
             id: id, kind: .video, originalName: "Sóng biển.mp4", fileExtension: "mp4", duration: 30,
             importedAt: Date(timeIntervalSince1970: 0), endAction: .hold)
         let (controller, sink, clock) = makeHarness(library)
-        #expect(controller.send(.setLayerMedia(.background, id)) == .applied)
         func texts() throws -> [String] {
             blocks(try #require(sink.outputs.last).stage).map(\.string)
         }
+        // Video ở lớp Nền hay lớp phủ không đếm ngược (Phuoc 2026-12-17: chỉ của lớp Clip).
+        #expect(controller.send(.setLayerMedia(.background, id)) == .applied)
+        #expect(try !texts().contains("Clip: Sóng biển"))
+        #expect(controller.send(.setLayerMedia(.background, nil)) == .applied)
+        #expect(controller.send(.setLayerMedia(.clip, id)) == .applied)
         #expect(try texts().contains("Clip: Sóng biển"))
         #expect(try texts().contains("00:30"))
         clock.advance(by: 21.5)
@@ -695,7 +705,7 @@ struct DynamicSceneTests {
         library.base.provider.looks = [look.id: look]
         let (controller, sink, _) = makeHarness(library)
         controller.send(.goLive(library.source, slideIndex: 2))
-        #expect(controller.send(.setLayerMedia(.background, id)) == .applied)
+        #expect(controller.send(.setLayerMedia(.clip, id)) == .applied)
         let prompt = try #require(sink.outputs.last).stage
         let promptValue = try #require(
             prompt.layers.flatMap(\.items).first { item in
@@ -735,7 +745,7 @@ struct DynamicSceneTests {
             importedAt: Date(timeIntervalSince1970: 0), endAction: .hold)
         let (controller, sink, clock) = makeHarness(library)
         controller.send(.goLive(library.source, slideIndex: 2))
-        #expect(controller.send(.setLayerMedia(.background, id)) == .applied)
+        #expect(controller.send(.setLayerMedia(.clip, id)) == .applied)
         func item(_ string: String) throws -> (TextBlock, PixelRect)? {
             for case .text(let block, let frame) in try #require(sink.outputs.last).stage.layers.flatMap(\.items)
             where block.string == string {

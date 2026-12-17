@@ -23,6 +23,8 @@ public struct DMXIOError: Error, Sendable, Hashable, LocalizedError {
         case notSerialPort
         /// Thiết bị bị rút khi đang dùng.
         case deviceLost
+        /// Cổng đang bị phần mềm khác giữ.
+        case deviceBusy
         /// Bộ đệm gửi đầy: bỏ khung này.
         case wouldBlock
         case other
@@ -48,6 +50,7 @@ public struct DMXIOError: Error, Sendable, Hashable, LocalizedError {
         case ENOENT: kind = .deviceMissing
         case ENOTTY: kind = .notSerialPort
         case ENXIO, EIO, ENODEV, EBADF: kind = .deviceLost
+        case EBUSY: kind = .deviceBusy
         case EAGAIN, ENOBUFS: kind = .wouldBlock
         default: kind = .other
         }
@@ -70,6 +73,8 @@ public struct DMXIOError: Error, Sendable, Hashable, LocalizedError {
             return "Đường dẫn không phải cổng nối tiếp (\(detail))."
         case .deviceLost:
             return "Thiết bị bị rút hoặc mất kết nối (\(detail)). Cắm lại là Hệ thống tự nhận."
+        case .deviceBusy:
+            return "Thiết bị đang bị phần mềm khác dùng (\(detail)). Thoát phần mềm đó rồi Hệ thống tự nhận."
         case .wouldBlock:
             return "Bộ đệm gửi đầy, bỏ một khung (\(detail))."
         case .other:
