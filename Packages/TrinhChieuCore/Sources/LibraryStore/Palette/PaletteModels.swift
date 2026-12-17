@@ -71,6 +71,9 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case detachMainOutput
     /// "Thêm camera…" (TV.1 PR 2): chọn một camera đang cắm làm Nguồn vào, tạm trước khi có giao diện TV.1 PR 3.
     case addCamera
+    /// Ghi hình (TG.1 PR 2): bắt đầu ghi ngay; dừng thì hỏi lại trước khi đóng tệp.
+    case startRecording
+    case stopRecording
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]

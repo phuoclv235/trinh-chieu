@@ -49,7 +49,9 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Sân khấu Zoom thiếu hình người dự, sai thứ tự | `Packages/TrinhChieuCore/Sources/CoreModel/Zoom/ZoomSubscriptionPlanner.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Zoom/ZoomStreamBudget.swift`, `App/TrinhChieu/Zoom/ZoomFeedHub.swift`, `Extensions/ZoomBridge/Kit/ZBStream.m` | `zoom` |
 | Sân khấu Zoom sai bố cục, thiếu tên, chuyển cảnh lạ | `Packages/TrinhChieuCore/Sources/CoreModel/Stage/StageLayoutSolver.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Stage/StageTransition.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/StageRenderer.swift`, `App/TrinhChieu/Live/StageBoard.swift` | `zoom`, `render` |
 | Hình gửi Zoom không có camera, dải chữ sai cỡ (bố cục "Camera, chữ dải dưới") | `Packages/TrinhChieuCore/Sources/CoreModel/Show/SceneResolver+Camera.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/SceneResolver.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Document/OutputLook.swift` | `show` |
-| Ghi hình không bắt đầu, tệp hỏng, hết chỗ, đổi sang ổ dự phòng, tên tệp lạ | `Packages/TrinhChieuCore/Sources/CoreModel/Recording/RecordingMachine.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Recording/RecordingSpaceGuard.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Recording/RecordingFileNamer.swift` | `rec` |
+| Ghi hình không bắt đầu, tệp hỏng, hết chỗ, đổi sang ổ dự phòng, tên tệp lạ | `Packages/TrinhChieuCore/Sources/CoreModel/Recording/RecordingMachine.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Recording/RecordingSpaceGuard.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Recording/RecordingFileNamer.swift`; tệp ghi trên Mac: `Packages/TrinhChieuMedia/Sources/Recording/MovieRecorder.swift`, `App/TrinhChieu/Outputs/RecordingController.swift` | `rec` |
+| Nút Ghi, bảng chi tiết, dải báo bản ghi dở, Cài đặt › Ghi hình | `App/TrinhChieu/Views/RecordButton.swift`, `App/TrinhChieu/Views/RecordingPanel.swift`, `App/TrinhChieu/Settings/RecordingSettingsTab.swift`, `App/TrinhChieu/Status/RecordingRecoveryStrip.swift` | `rec` |
+| Bản ghi không có tiếng, tiếng lệch hình, tiếng bị ngắt | `App/TrinhChieu/Outputs/RecordingAudioCapture.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Recording/RecordingAudioTimeline.swift` | `rec` |
 | Hình gửi lên Zoom (Gửi đi) sai, tiếng gửi Zoom | `App/TrinhChieu/Zoom/ZoomSendController.swift`, `App/TrinhChieu/Zoom/ZoomAudioCapture.swift` | `zoom` |
 | Tiếng Zoom ra hội trường | `App/TrinhChieu/Zoom/ZoomAudioOutput.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Stage/StageAudioPolicy.swift` | `zoom`, `audio` |
 | Nguồn bắt cửa sổ (cửa sổ Zoom, trình duyệt) mất hình | `App/TrinhChieu/Inputs/CaptureSourcesController.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Input/WindowMatcher.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/WindowCaptureSource.swift` | `input` |
@@ -119,6 +121,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Packages/TrinhChieuCore/Sources/TranslateProbe/` | Công cụ `translate-probe` | |
 | `Packages/TrinhChieuMedia/Sources/RenderEngine/` | Dựng hình Metal, video, chữ, đầu ra, bắt màn | `render`, `media`, `input` |
 | `Packages/TrinhChieuMedia/Sources/MediaImport/` | Nhập PDF, ảnh, đọc video | `media` |
+| `Packages/TrinhChieuMedia/Sources/Recording/` | Ghi tệp .mov phân mảnh kèm tiếng (TG.1) | `rec` |
 | `Packages/TrinhChieuMedia/Sources/ProbeApp/` | Bản thử Metal | |
 | `Packages/TrinhChieuMedia/Sources/SpeechProbe/` | Công cụ đo giọng nói | |
 | `Packages/TrinhChieuMedia/Sources/SpeechProbeKit/` | Phần thuần của công cụ đo giọng nói | |
@@ -174,7 +177,7 @@ Mỗi dòng nhật ký mang mã module ở đầu mục (category), dạng `<mã
 | `update` | Tự cập nhật | `Updates` |
 | `diag` | Canh treo, sự cố, MetricKit | `Diagnostics`, `CoreModel/Diagnostics` |
 | `remote` | Máy chủ web nội bộ, remote web, thiết bị đã ghép | `App/TrinhChieu/Web`, `ControlWeb`, `LocalWeb` |
-| `rec` | Ghi hình một đầu ra kèm tiếng, đổi ổ dự phòng, sổ ghi dở | `CoreModel/Recording` (ứng dụng ở TG.1 PR 2) |
+| `rec` | Ghi hình một đầu ra kèm tiếng, đổi ổ dự phòng, sổ ghi dở | `CoreModel/Recording`, `TrinhChieuMedia/Recording`, `App/TrinhChieu/Outputs/Recording*` |
 | `light` | Điều khiển đèn: phiên đèn, dây USB-DMX, Cảnh đèn, Cài đặt › Đèn | `Lighting`, `LightingIO`, `App/TrinhChieu/Lighting` |
 
 Đọc nhật ký trên Mac (qua Remote Control):

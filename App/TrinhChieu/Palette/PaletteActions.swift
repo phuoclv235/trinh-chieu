@@ -103,6 +103,12 @@ extension AppEnvironment {
             PaletteCommand(
                 id: .addCamera, title: "Thêm camera…", keywords: ["add camera", "them camera", "webcam", "fx30"],
                 shortcut: nil),
+            PaletteCommand(
+                id: .startRecording, title: "Bắt đầu ghi hình",
+                keywords: ["start recording", "record", "bat dau ghi hinh", "ghi hinh"], shortcut: nil),
+            PaletteCommand(
+                id: .stopRecording, title: "Dừng ghi hình…",
+                keywords: ["stop recording", "dung ghi hinh", "ghi hinh"], shortcut: nil),
         ]
     }
 
@@ -303,6 +309,8 @@ extension AppEnvironment {
         case .attachMainOutput: setMainOutputLive(true)
         case .detachMainOutput: setMainOutputLive(false)
         case .addCamera: Task { @MainActor [weak self] in await self?.chooseCamera() }
+        case .startRecording: recording.startRecording()
+        case .stopRecording: confirmStopRecording()
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.
         case .setCountdown: Task { @MainActor [weak self] in self?.askCountdown() }
         case .toggleCountdown: toggleCountdown()
