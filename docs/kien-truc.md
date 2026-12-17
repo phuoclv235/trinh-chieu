@@ -183,6 +183,7 @@ public struct InputRef: Sendable, Hashable, Codable {
     public var id: InputSourceID
     public var crop: UnitRect                 // vùng cắt trên hình nguồn, 0...1; mặc định toàn hình
     public var source: UnitRect?              // TB.3: vùng nguồn sau crop; bề rộng âm là lật ngang; nil là toàn phần
+    public var cutout: InputCutout?           // TV.5: "person" là tách nền người; nil là nguyên khung; có thì mục không đục
 }
 // MediaRef cũng có `source: UnitRect?` (TB.3), cùng nghĩa, áp cho ảnh và khung video.
 ```

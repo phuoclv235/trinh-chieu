@@ -341,11 +341,15 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
     /// Cách dựng chữ (TV.2). `nil`: co cả trang như cũ. Chỉ có nghĩa với ``LookComponent/slide``; vùng khác bị
     /// ``OutputLook/repaired()`` bỏ.
     public var textLayout: SlideTextLayout?
+    /// Tách nền (TV.5). `nil`: nguyên khung. Chỉ có nghĩa với ``LookComponent/input(_:)`` là camera; vùng khác bị
+    /// ``OutputLook/repaired()`` bỏ. Chỉ thành thật khi camera của máy cho phép (``ShowContentProvider/allowsCutout(_:)``).
+    public var cutout: InputCutout?
 
     public init(
         id: UUID = UUID(), component: LookComponent, frame: UnitRect = .full, visible: Bool = true,
         locked: Bool = false, fit: ContentFit? = nil, opacity: Double = 1, name: String? = nil,
-        filters: LookFilters = .none, bleed: Bool? = nil, textLayout: SlideTextLayout? = nil
+        filters: LookFilters = .none, bleed: Bool? = nil, textLayout: SlideTextLayout? = nil,
+        cutout: InputCutout? = nil
     ) {
         self.id = id
         self.component = component
@@ -358,6 +362,7 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         self.filters = filters
         self.bleed = bleed
         self.textLayout = textLayout
+        self.cutout = cutout
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -372,6 +377,7 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         case filters
         case bleed
         case textLayout
+        case cutout
     }
 
     /// Trường tuỳ chọn thiếu thì lấy mặc định, để tệp viết tay ngắn gọn vẫn đọc được.
@@ -389,7 +395,9 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
             filters: try container.decodeIfPresent(LookFilters.self, forKey: .filters) ?? .none,
             bleed: try container.decodeIfPresent(Bool.self, forKey: .bleed),
             // Giá trị lạ (bản sau thêm cách dựng mới) đọc thành co cả trang, không từ chối cả bố cục.
-            textLayout: (try? container.decodeIfPresent(SlideTextLayout.self, forKey: .textLayout)) ?? nil)
+            textLayout: (try? container.decodeIfPresent(SlideTextLayout.self, forKey: .textLayout)) ?? nil,
+            // Giá trị lạ (bản sau thêm kiểu tách mới) đọc thành nguyên khung.
+            cutout: (try? container.decodeIfPresent(InputCutout.self, forKey: .cutout)) ?? nil)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -411,6 +419,14 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         }
         // Chỉ ghi khi có (TV.2), để tệp cũ mở rồi lưu không đổi một byte.
         try container.encodeIfPresent(textLayout, forKey: .textLayout)
+        // Chỉ ghi khi có (TV.5), cùng lý do.
+        try container.encodeIfPresent(cutout, forKey: .cutout)
+    }
+
+    /// Vùng camera xin tách nền.
+    public var isCameraCutout: Bool {
+        guard cutout != nil, case .input(let id) = component else { return false }
+        return id.isCamera
     }
 }
 
@@ -577,6 +593,10 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
                 region.textLayout = nil
                 fixes.append("Vùng thứ \(index + 1) không phải trang chiếu, bỏ cách dựng chữ.")
             }
+            if region.cutout != nil, !region.isCameraCutout {
+                region.cutout = nil
+                fixes.append("Vùng thứ \(index + 1) không phải camera, bỏ tách nền.")
+            }
             kept.append(region)
         }
         look.regions = kept
@@ -609,6 +629,10 @@ extension OutputLook {
         case cameraLowerThird = "camera-lower-third"
         /// Chỉ camera chính phủ kín, phụ đề dải dưới (TV.2).
         case cameraOnly = "camera-only"
+        /// Trang chiếu bên trái dàn theo vùng, người tách nền đứng bên phải (TV.5, khuyến nghị cho buổi nhóm).
+        case personBesideText = "person-beside-text"
+        /// Trang chiếu phủ kín như thường, người tách nền đứng góc phải dưới (TV.5).
+        case personOverSlide = "person-over-slide"
 
         public var id: UUID {
             UUID(hashing: "look:builtin:" + rawValue)
@@ -636,6 +660,10 @@ extension OutputLook {
                 return "Camera, chữ dải dưới"
             case .cameraOnly:
                 return "Chỉ camera"
+            case .personBesideText:
+                return "Người cạnh chữ"
+            case .personOverSlide:
+                return "Người trước trang chiếu"
             }
         }
 
@@ -693,19 +721,38 @@ extension OutputLook {
                 return [
                     (.background, .full), (.input(.mainCamera), .full), (.captions, OutputLook.defaultCaptionFrame),
                 ]
+            case .personBesideText:
+                // Camera chạm đáy khung: người đứng "trên sàn", không lơ lửng.
+                return [
+                    (.background, .full), (.slide, UnitRect(x: 0.04, y: 0.10, width: 0.52, height: 0.80)),
+                    (.input(.mainCamera), UnitRect(x: 0.56, y: 0.06, width: 0.44, height: 0.94)),
+                    (.captions, OutputLook.defaultCaptionFrame),
+                ]
+            case .personOverSlide:
+                return [
+                    (.background, .full), (.slide, .full),
+                    (.input(.mainCamera), UnitRect(x: 0.62, y: 0.30, width: 0.38, height: 0.70)),
+                    (.captions, OutputLook.defaultCaptionFrame),
+                ]
             }
         }
 
         /// Vùng trang chiếu dùng "Chữ dàn theo vùng".
         var textLayout: SlideTextLayout? {
-            self == .cameraLowerThird ? .band : nil
+            self == .cameraLowerThird || self == .personBesideText ? .band : nil
+        }
+
+        /// Vùng camera xin tách nền (TV.5).
+        var cutout: InputCutout? {
+            self == .personBesideText || self == .personOverSlide ? .person : nil
         }
 
         public func look(canvas: PixelSize) -> OutputLook {
             let regions = layout.enumerated().map { index, entry in
                 LookRegion(
                     id: UUID(hashing: "look:builtin:\(rawValue):\(index)"), component: entry.0, frame: entry.1,
-                    textLayout: entry.0 == .slide ? textLayout : nil)
+                    textLayout: entry.0 == .slide ? textLayout : nil,
+                    cutout: entry.0 == .input(.mainCamera) ? cutout : nil)
             }
             return OutputLook(id: id, name: name, canvasSize: canvas, regions: regions, builtIn: true)
         }
