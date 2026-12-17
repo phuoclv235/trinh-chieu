@@ -258,7 +258,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** chép `ModuleLogger.swift` vào thư mục nguồn của module mới (tên tệp này được `scripts/ban-do.py` cho phép gọi `Logger(subsystem:)`).
 - **Phòng:** tạo module mới có ghi nhật ký thì thêm `ModuleLogger.swift` ngay từ đầu; chạy `swift format lint` cả thư mục `Tests/` của module mới.
 
-### CI-30. Lỗi biên dịch App chỉ thấy trên macOS: thiếu `import os`, Optional sai, nhãn subscript
+### CI-31. Lỗi biên dịch App chỉ thấy trên macOS: thiếu `import os`, Optional sai, nhãn subscript
 
 - **Dấu hiệu:** `error: cannot find 'Logger' in scope|error: initializer for conditional binding must have Optional type|error: extraneous argument label '[a-z]+:' in subscript`
 - **Lần gặp:** 2 (2026-12-17; PR 315, job `macos`: `PresentationTrashCommands.swift` thiếu `import os`; `ZoomCaptionBridge.swift` viết `if let x = CaptionLanguage(rawValue:)` trong khi `CaptionLanguage` là struct có init không trả Optional; `OutputLookEditorWindow.swift` gọi `list[id: x]` trong khi `subscript(id:)` của Swift không có nhãn ngoài).
