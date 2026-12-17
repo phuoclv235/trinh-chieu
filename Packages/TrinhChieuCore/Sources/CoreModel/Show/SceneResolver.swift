@@ -569,7 +569,7 @@ import Foundation
     // MARK: - Màn hình nhắc
 
     /// Màn hình nhắc theo một Cảnh đầu ra (Phuoc 2026-12-10: "màn nhắc cũng có nhiều layout, nhiều lớp"): dựng như
-    /// đầu ra chính (nền, trang, nguồn vào đang ghim, phụ đề của màn nhắc), rồi giữ lớp đè của bố cục màn nhắc mặc
+    /// đầu ra chính (nền, trang, phụ đề của màn nhắc; nguồn vào đang ghim chỉ khi bố cục có vùng cho nó), rồi giữ lớp đè của bố cục màn nhắc mặc
     /// định `prompt`: đồng hồ, đếm ngược, clip, thông báo, hình Zoom của ⌃⌘Z. Lớp đè tính trên khung màn nhắc
     /// 1920x1080; bố cục khung vẽ khác (Cảnh đầu ra soạn cho LED 3840x2160…) thì lớp đè co giãn vừa khung đó, căn giữa
     /// (Phuoc 2026-12-11: "trên bố cục cũng hiện được thông tin đếm ngược clip").
@@ -580,9 +580,15 @@ import Foundation
         // Bố cục dựng sẵn dựng trên khung màn nhắc, để lớp đè (tính trên khung đó) luôn khớp.
         let builtIn = state.looks[.stage].flatMap { OutputLook.builtIn(id: $0, canvas: StageLayout.canvas) }
         let look = builtIn ?? activeLook(for: .stage, state: state, provider: provider, theme: theme)
+        // Màn nhắc theo bố cục của nó (Phuoc 2026-12-17: "nút bấm Zoom lên màn Led cũng đang cho tự lên màn nhắc"):
+        // nguồn ghim lên LED chỉ hiện khi bố cục màn nhắc có vùng hiện cho nguồn đó; muốn xem Zoom thì ⌃⌘Z.
+        var showsInputs = false
+        if case .input(let ref)? = state.layers[.zoom] {
+            showsInputs = look.regions(for: .input(ref.id)).contains(where: \.visible)
+        }
         var scene = outputScene(
             look: look, area: provider.viewingArea(for: .stage), state: state, live: live, theme: theme,
-            provider: provider, now: now, showsInputs: true)
+            provider: provider, now: now, showsInputs: showsInputs)
         addCaptions(to: &scene, target: .stage, state: state, provider: provider, theme: theme)
         guard var overlay = prompt.layers.first(where: { $0.contentID == StageLayout.clockContentID }) else {
             return scene
@@ -1437,11 +1443,12 @@ public enum StageLayout {
         return (name, remaining)
     }
 
-    /// Clip đang phát (Lớp phủ trước, rồi Nền): tên, giây còn lại, vàng khi còn dưới giây cảnh báo (mặc định 10,
-    /// chỉnh ở Cài đặt › Màn hình nhắc).
+    /// Video đang phát ở lớp Clip: tên, giây còn lại, vàng khi còn dưới giây cảnh báo (mặc định 10, chỉnh ở Cài đặt ›
+    /// Màn hình nhắc). Chỉ lớp Clip (Phuoc 2026-12-17: "phải là của video lớp clip, không phải của lớp nền"): nền lặp
+    /// hay lớp phủ không cần đếm ngược.
     @MainActor static func clipWidget(state: ShowState, provider: any ShowContentProvider, now: Date) -> Widget? {
         let warning = state.settings.stage.effectiveClipWarning
-        for layer in [LayerKind.overlay, .background] {
+        for layer in [LayerKind.clip] {
             guard let clip = clipRemaining(layer, state: state, provider: provider, now: now) else {
                 continue
             }
