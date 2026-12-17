@@ -1,0 +1,159 @@
+import CoreModel
+import Foundation
+
+// Tệp nguy hiểm: tên trường JSON là hợp đồng giữa máy con (gửi `POST /node/report`) và máy chủ (TM.2).
+
+/// Độ lệch đồng hồ máy con báo về (giây).
+public struct NodeClockReport: Sendable, Hashable, Codable {
+    /// Giờ máy chủ (giây từ 1970) trừ đồng hồ đơn điệu của máy con.
+    public var offset: Double
+    /// Thời gian khứ hồi nhanh nhất trong cửa sổ.
+    public var roundTrip: Double
+    /// Sai số ước lượng: nửa thời gian khứ hồi nhanh nhất.
+    public var uncertainty: Double
+    /// Số mẫu trong cửa sổ.
+    public var samples: Int
+
+    /// Số không hữu hạn thành 0 để tin luôn mã hoá được.
+    public init(offset: Double, roundTrip: Double, uncertainty: Double, samples: Int) {
+        self.offset = offset.isFinite ? offset : 0
+        self.roundTrip = roundTrip.isFinite ? roundTrip : 0
+        self.uncertainty = uncertainty.isFinite ? uncertainty : 0
+        self.samples = max(samples, 0)
+    }
+}
+
+/// Sức khoẻ vòng dựng hình của máy con.
+public struct NodeHealthReport: Sendable, Hashable, Codable {
+    public var framesPerSecond: Double
+    public var droppedFrames: Int
+
+    /// Số không hữu hạn hay âm thành 0.
+    public init(framesPerSecond: Double, droppedFrames: Int) {
+        self.framesPerSecond = framesPerSecond.isFinite && framesPerSecond > 0 ? framesPerSecond : 0
+        self.droppedFrames = max(droppedFrames, 0)
+    }
+}
+
+/// Tình trạng máy con gửi về máy chủ (`POST /node/report`, 2 giây một lần).
+///
+/// Có trần: mỗi mảng tối đa `maxEntries` mục, phần dư bị cắt và `truncated` bật. Trần áp cả khi dựng lẫn khi giải mã
+/// (máy chủ không tin số mục một máy con gửi lên).
+public struct NodeReport: Sendable, Equatable, Codable {
+    public static let maxEntries = 200
+
+    public var nodeID: NodeID
+    public var app: NodeAppInfo
+    /// `epoch` của máy chủ mà các cảnh đã áp thuộc về; `nil` khi chưa nhận cảnh nào.
+    public var epoch: UUID?
+    /// `revision` của cảnh đang vẽ theo từng Đầu ra đích. JSON là đối tượng khoá chuỗi (`{"program": 12}`).
+    public var applied: [OutputTarget: UInt64]
+    public private(set) var missingMedia: [MediaID]
+    public private(set) var missingFonts: [String]
+    public private(set) var unsupportedInputs: [InputSourceID]
+    /// Số cảnh không giải mã được từ lúc mở (khác phiên bản, tin hỏng).
+    public var incompatibleScenes: Int
+    public private(set) var displays: [NodeDisplay]
+    public var clock: NodeClockReport?
+    public var health: NodeHealthReport?
+    /// Có mảng bị cắt bớt vì vượt `maxEntries`.
+    public private(set) var truncated: Bool
+
+    public init(
+        nodeID: NodeID,
+        app: NodeAppInfo,
+        epoch: UUID? = nil,
+        applied: [OutputTarget: UInt64] = [:],
+        missingMedia: [MediaID] = [],
+        missingFonts: [String] = [],
+        unsupportedInputs: [InputSourceID] = [],
+        incompatibleScenes: Int = 0,
+        displays: [NodeDisplay] = [],
+        clock: NodeClockReport? = nil,
+        health: NodeHealthReport? = nil,
+        truncated: Bool = false
+    ) {
+        self.nodeID = nodeID
+        self.app = app
+        self.epoch = epoch
+        self.applied = applied
+        self.incompatibleScenes = max(incompatibleScenes, 0)
+        self.clock = clock
+        self.health = health
+        var cut = truncated
+        self.missingMedia = Self.capped(missingMedia, &cut)
+        self.missingFonts = Self.capped(missingFonts, &cut)
+        self.unsupportedInputs = Self.capped(unsupportedInputs, &cut)
+        self.displays = Self.capped(displays, &cut)
+        self.truncated = cut
+    }
+
+    private static func capped<T>(_ values: [T], _ truncated: inout Bool) -> [T] {
+        guard values.count > maxEntries else {
+            return values
+        }
+        truncated = true
+        return Array(values.prefix(maxEntries))
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case nodeID
+        case app
+        case epoch
+        case applied
+        case missingMedia
+        case missingFonts
+        case unsupportedInputs
+        case incompatibleScenes
+        case displays
+        case clock
+        case health
+        case truncated
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let raw = try container.decodeIfPresent([String: UInt64].self, forKey: .applied) ?? [:]
+        var applied: [OutputTarget: UInt64] = [:]
+        for (key, revision) in raw {
+            // Đầu ra đích lạ (máy con bản mới hơn) thì bỏ.
+            if let target = OutputTarget(rawValue: key) {
+                applied[target] = revision
+            }
+        }
+        self.init(
+            nodeID: try container.decode(NodeID.self, forKey: .nodeID),
+            app: try container.decode(NodeAppInfo.self, forKey: .app),
+            epoch: try container.decodeIfPresent(UUID.self, forKey: .epoch),
+            applied: applied,
+            missingMedia: try container.decodeIfPresent([MediaID].self, forKey: .missingMedia) ?? [],
+            missingFonts: try container.decodeIfPresent([String].self, forKey: .missingFonts) ?? [],
+            unsupportedInputs: try container.decodeIfPresent([InputSourceID].self, forKey: .unsupportedInputs) ?? [],
+            incompatibleScenes: try container.decodeIfPresent(Int.self, forKey: .incompatibleScenes) ?? 0,
+            displays: try container.decodeIfPresent([NodeDisplay].self, forKey: .displays) ?? [],
+            clock: try container.decodeIfPresent(NodeClockReport.self, forKey: .clock),
+            health: try container.decodeIfPresent(NodeHealthReport.self, forKey: .health),
+            truncated: try container.decodeIfPresent(Bool.self, forKey: .truncated) ?? false
+        )
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(nodeID, forKey: .nodeID)
+        try container.encode(app, forKey: .app)
+        try container.encodeIfPresent(epoch, forKey: .epoch)
+        var raw: [String: UInt64] = [:]
+        for (target, revision) in applied {
+            raw[target.rawValue] = revision
+        }
+        try container.encode(raw, forKey: .applied)
+        try container.encode(missingMedia, forKey: .missingMedia)
+        try container.encode(missingFonts, forKey: .missingFonts)
+        try container.encode(unsupportedInputs, forKey: .unsupportedInputs)
+        try container.encode(incompatibleScenes, forKey: .incompatibleScenes)
+        try container.encode(displays, forKey: .displays)
+        try container.encodeIfPresent(clock, forKey: .clock)
+        try container.encodeIfPresent(health, forKey: .health)
+        try container.encode(truncated, forKey: .truncated)
+    }
+}

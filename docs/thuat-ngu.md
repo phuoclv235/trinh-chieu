@@ -117,6 +117,11 @@
 | Điện thoại, máy tính bảng đã được cho điều khiển | Thiết bị đã ghép | `RemoteDevice` | Client, người dùng |
 | Mã 6 số để ghép thiết bị | Mã ghép | `PairingCode` | PIN, mã OTP |
 | Quyền của thiết bị đã ghép: chỉ sang trang, hoặc điều khiển đầy đủ | Chỉ sang trang, Điều khiển đầy đủ | `RemoteRole.advance`, `RemoteRole.operator` | Vai trò, cấp quyền |
+| Máy đang điều khiển buổi nhóm, phát cảnh cho các máy khác | Máy chủ | `NodeHub`, `masterID` | Server, master |
+| Máy Mac nhận cảnh từ máy chủ và tự dựng hình ra màn của nó | Máy con | `Node` | Nút trình chiếu, client, slave |
+| Cách chạy của ứng dụng trên máy con | Chế độ máy con | `AppMode.node` | Node mode |
+| Việc nối một máy con với máy chủ bằng mã 6 số | Ghép máy con | `NodeRegistry` | Pair |
+| Danh sách media và phông máy con cần có | Danh sách cần có | `MediaManifest` | Manifest |
 | Một thiết bị đèn đã gán địa chỉ | Đèn | `Fixture` | Fixture, thiết bị |
 | Mô tả một mẫu đèn của hãng: có những kênh nào | Loại đèn | `FixtureProfile` | Fixture type, thư viện đèn |
 | Một cách bố trí kênh của loại đèn (7 kênh, 14 kênh) | Chế độ kênh | `FixtureMode` | Mode, personality |

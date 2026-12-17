@@ -379,7 +379,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [ ] Giai đoạn 2b: đồng bộ nhiều máy; rồi ĐC12 máy dự phòng nóng
   - **Kế hoạch máy con (Fable 5.2, 2026-12-17, mảng TM):** [giai-doan-2b/README.md](giai-doan-2b/README.md). Đợt đầu máy con chiếu lại một trong ba Đầu ra đích; ghép bằng mã 6 số hiện trên màn máy con; media chép trước từ máy chủ; áp cảnh ngay khi nhận (không làm chậm màn LED)
   - [ ] **TM.0m** mẫu `design/nodes.html` ► chờ dựng, rồi Phuoc duyệt
-  - [ ] **TM.1** lõi `NodeSync`: giao thức, `ClockEstimator`, `NodeSceneGate`, `NodeReconnectPolicy`, `SSEParser` (Linux)
+  - [ ] **TM.1** lõi `NodeSync`: giao thức, `ClockEstimator`, `NodeSceneGate`, `NodeReconnectPolicy`, `SSEParser` (Linux) ► code xong, PR chờ số. Kiểu chính: `NodeProtocolVersion`, `NodeCoding`, `NodeEventName`, `NodeID`, `NodeDisplay`, `NodeAppInfo`, `NodeAssignment`, `NodeHello`, `NodeSceneEnvelope`, `NodeSceneHeader`, `NodeReport`, `ClockEstimator`, `NodeSceneGate`, `NodeReconnectPolicy`, `NodeLinkHealth`, `SSEParser`. Lệch đặc tả: `NodeCoding` trả hàm dựng bộ mã hoá thay vì giữ một đối tượng dùng chung; mẫu đồng hồ chậm chỉ bị coi là "nhảy" khi lệch quá 50 ms cộng nửa khứ hồi của chính nó; sự kiện SSE không có `event` mang tên `message` như chuẩn; báo cáo tách sang `NodeReport.swift` (cũng là tệp nguy hiểm)
   - [ ] **TM.2** phía máy chủ: `NodeRegistry`, `NodeHub`, `NodeRouter`, `docs/giao-thuc-may-con.md` (Linux)
   - [ ] **TM.3** media: `MediaManifest`, `MediaSyncPlanner`, `NodeMediaStore` (Linux)
   - [ ] **TM.4** `NodeClient` và công cụ `node-replay` (Linux)

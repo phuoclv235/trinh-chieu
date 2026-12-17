@@ -20,6 +20,7 @@ let package = Package(
         .library(name: "LocalWeb", targets: ["LocalWeb"]),
         .library(name: "CaptionWeb", targets: ["CaptionWeb"]),
         .library(name: "ControlWeb", targets: ["ControlWeb"]),
+        .library(name: "NodeSync", targets: ["NodeSync"]),
         .executable(name: "remote-replay", targets: ["RemoteReplay"]),
         .library(name: "SettingsTransfer", targets: ["SettingsTransfer"]),
         .executable(name: "caption-replay", targets: ["CaptionReplay"]),
@@ -153,6 +154,12 @@ let package = Package(
         // Phát lại kịch bản lệnh qua bảng đường remote, in luồng SSE (giai đoạn 5, X2); `scripts/check.sh` so tệp mẫu.
         .executableTarget(
             name: "RemoteReplay", dependencies: ["ControlWeb", "CoreModel", "LocalWeb"], swiftSettings: commonSettings
+        ),
+        // Máy con trình chiếu đồng bộ, phần không đụng mạng (giai đoạn 2b, TM.1): giao thức, ước lượng đồng hồ, cổng nhận
+        // cảnh, nhịp nối lại. Chỉ Foundation; không dùng ControlWeb.
+        .target(name: "NodeSync", dependencies: ["CoreModel", "LocalWeb"], swiftSettings: commonSettings),
+        .testTarget(
+            name: "NodeSyncTests", dependencies: ["NodeSync", "CoreModel", "LocalWeb"], swiftSettings: commonSettings
         ),
         // Trang phụ đề trên điện thoại (TP.7): hub phát SSE, bảng đường, trang. Không đụng mạng.
         .target(
