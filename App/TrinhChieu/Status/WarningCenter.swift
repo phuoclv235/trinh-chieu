@@ -28,6 +28,10 @@ struct AppWarning: Identifiable, Equatable {
         case keychainWaiting
         /// Điều khiển từ xa không mở được hay mất danh sách thiết bị (giai đoạn 5, X5).
         case remoteWeb
+        /// Trang phụ đề trên điện thoại không mở được (TP.7 PR 2).
+        case captionPage
+        /// Phụ đề gốc của Zoom (nút CC) dừng: mã sai hay cuộc họp đã kết thúc (TP.6).
+        case zoomCaptions
         /// Màn chắn không chạy (TR.3): Hệ thống dừng đột ngột thì màn đầu ra không giữ được hình.
         case curtain
     }
@@ -76,6 +80,10 @@ struct AppWarning: Identifiable, Equatable {
     }
     /// Lời báo của điều khiển từ xa (``RemoteBridge``); `nil` là ổn hoặc đang tắt.
     var remoteProblem: String?
+    /// Lời báo của trang phụ đề trên điện thoại (``CaptionWebBridge``); `nil` là ổn hoặc đang tắt.
+    var captionPageProblem: String?
+    /// Lời báo của phụ đề gốc Zoom (``ZoomCaptionBridge``); `nil` là ổn hoặc chưa dán mã.
+    var zoomCaptionProblem: String?
 
     /// Màn chắn không chạy được (TR.3); `nil` là đang chạy hoặc đã tắt trong Cài đặt.
     var curtainProblem: String?
@@ -187,6 +195,13 @@ struct AppWarning: Identifiable, Equatable {
         if let problem = remoteProblem {
             result.append(AppWarning(id: .remoteWeb, message: problem, remedy: .openRemoteSettings))
         }
+        // Cùng máy chủ với remote: cổng hỏng thì một lời báo là đủ.
+        if let problem = captionPageProblem, remoteProblem == nil {
+            result.append(AppWarning(id: .captionPage, message: problem, remedy: nil))
+        }
+        if let problem = zoomCaptionProblem {
+            result.append(AppWarning(id: .zoomCaptions, message: problem, remedy: nil))
+        }
         if let problem = curtainProblem {
             result.append(AppWarning(id: .curtain, message: problem, remedy: nil))
         }
@@ -235,6 +250,10 @@ struct AppWarning: Identifiable, Equatable {
             remoteProblem = nil
         case .curtain:
             curtainProblem = nil
+        case .captionPage:
+            captionPageProblem = nil
+        case .zoomCaptions:
+            zoomCaptionProblem = nil
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:
             dismissedOutputs.insert(warning.id)
         }

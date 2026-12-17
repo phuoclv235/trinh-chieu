@@ -70,6 +70,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var curtainEnabled: Bool
     /// Làm mờ, tối Nền và Trang chiếu dưới khung Zoom khi Zoom đang trên Màn LED (Phuoc 2026-12-16). Mặc định bật.
     var zoomBackdrop: Bool
+    /// Trang phụ đề trên điện thoại (TP.7 PR 2): bật tắt và số người xem tối đa.
+    var captionPage: CaptionPageSettings
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -108,6 +110,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.zoomLookID = nil
         self.curtainEnabled = true
         self.zoomBackdrop = true
+        self.captionPage = CaptionPageSettings()
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -141,6 +144,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         zoomLookID = field(.zoomLookID, defaults.zoomLookID)
         curtainEnabled = field(.curtainEnabled, defaults.curtainEnabled)
         zoomBackdrop = field(.zoomBackdrop, defaults.zoomBackdrop)
+        captionPage = field(.captionPage, defaults.captionPage)
     }
 
     /// Thư mục thư viện mặc định.
@@ -198,6 +202,29 @@ struct RemoteWebSettings: Codable, Equatable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         enabled = ((try? container.decodeIfPresent(Bool.self, forKey: .enabled)) ?? nil) ?? false
         defaultRole = ((try? container.decodeIfPresent(RemoteRole.self, forKey: .defaultRole)) ?? nil) ?? .advance
+    }
+}
+
+/// Trang phụ đề trên điện thoại (TP.7 PR 2). Đọc khoan dung: trường thiếu hay hỏng về mặc định; số người xem kẹp
+/// trong `CaptionBroadcastHub.Limits.viewerRange`.
+struct CaptionPageSettings: Codable, Equatable, Sendable {
+    /// "Phụ đề lên điện thoại".
+    var enabled = false
+    var maxViewers = 300
+
+    init(enabled: Bool = false, maxViewers: Int = 300) {
+        self.enabled = enabled
+        self.maxViewers = Self.clamp(maxViewers)
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = ((try? container.decodeIfPresent(Bool.self, forKey: .enabled)) ?? nil) ?? false
+        maxViewers = Self.clamp(((try? container.decodeIfPresent(Int.self, forKey: .maxViewers)) ?? nil) ?? 300)
+    }
+
+    static func clamp(_ value: Int) -> Int {
+        min(max(value, 50), 1_000)
     }
 }
 

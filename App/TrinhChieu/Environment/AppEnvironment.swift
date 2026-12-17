@@ -137,8 +137,14 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let presentationEditing = PresentationEditing()
     /// Cửa sổ Trợ lý soạn (TA.2): chữ đang dán và bản nháp, giữ tới khi thoát ứng dụng.
     let composeAssistant = ComposeAssistantModel()
+    /// Máy chủ web nội bộ dùng chung của remote và trang phụ đề trên điện thoại (TP.7 PR 2).
+    let webHost = LocalWebHost()
     /// Remote web (giai đoạn 5, X3, X5): mặc định tắt; bật ở Cài đặt > Từ xa.
     let remoteWeb = RemoteBridge()
+    /// Trang phụ đề trên điện thoại (TP.7 PR 2): mặc định tắt; bật ở khối Phiên dịch.
+    let captionWeb = CaptionWebBridge()
+    /// Phụ đề gốc của Zoom, nút CC (TP.6): dán mã API của cuộc họp ở khối Phiên dịch; mã chỉ giữ trong bộ nhớ.
+    let zoomCaptions = ZoomCaptionBridge()
     /// Việc menu chuột phải "Gán phím tắt…" nhờ thẻ Cài đặt > Phím tắt mở sẵn ô ghi phím (giai đoạn 5, K3b). Thẻ
     /// xoá sau khi nhận.
     var shortcutRequest: ControlAction?
@@ -224,6 +230,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         }
         await openLibrary(at: url)
         remoteWeb.startIfEnabled(self)
+        captionWeb.startIfEnabled(self)
     }
 
     /// Mở (hoặc tạo) thư viện tại `url`, thay thư viện đang mở nếu có. Lưu đường dẫn vào cài đặt khi mở được.

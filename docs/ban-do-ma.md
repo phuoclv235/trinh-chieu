@@ -60,6 +60,9 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Gán phím ở Cài đặt > Phím tắt không chạy, báo trùng sai, phím mất sau khi nhập `.tccfg` | `Packages/TrinhChieuCore/Sources/CoreModel/Control/KeyBindingEditor.swift`, `App/TrinhChieu/Settings/ShortcutsSettingsTab.swift`, `App/TrinhChieu/Live/LiveKeyMonitor.swift` | `settings`, `live` |
 | Bảng lệnh, ô Bảng bấm nhanh, ô Cảnh hiện phím cũ sau khi đổi phím; menu "Gán phím tắt…" không mở đúng dòng | `Packages/TrinhChieuCore/Sources/LibraryStore/Palette/PaletteShortcuts.swift`, `App/TrinhChieu/Settings/ShortcutAssignment.swift`, `App/TrinhChieu/Settings/ShortcutsSettingsTab.swift` | `settings` |
 | Thẻ Từ xa không hiện mã QR, mã ghép không đổi, gỡ thiết bị không mất quyền, chấm điện thoại trên thanh công cụ sai | `App/TrinhChieu/Settings/RemoteSettingsTab.swift`, `App/TrinhChieu/Web/RemoteBridge.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/PairingRegistry.swift` | `remote`, `settings` |
+| Trang phụ đề trên điện thoại không mở, không có chữ, báo sai trạng thái (chưa bắt đầu, tạm dừng, đã kết thúc), mã QR sai địa chỉ | `App/TrinhChieu/Web/CaptionWebBridge.swift`, `App/TrinhChieu/Web/LocalWebHost.swift`, `Packages/TrinhChieuCore/Sources/CaptionWeb/CaptionWebService.swift`, `Packages/TrinhChieuCore/Sources/CaptionWeb/CaptionBroadcastHub.swift` | `caption`, `remote` |
+| Thẻ mã QR không lên Lớp phủ hay lên sai chỗ | `App/TrinhChieu/Web/CaptionWebBridge.swift` (`QRCardImage`, `setCardVisible`) | `caption` |
+| Nút CC của Zoom không hiện phụ đề, CC Zoom báo dừng | `App/TrinhChieu/Interpretation/ZoomCaptionBridge.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/ZoomCaptionSender.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/ZoomCaptionEndpoint.swift` | `caption` |
 | Lệnh remote chạy sai việc, phím và remote khác nhau | `App/TrinhChieu/Environment/AppEnvironment+ControlActions.swift`, `App/TrinhChieu/Live/LiveKeyMonitor.swift` | `remote`, `live` |
 | Trang web nội bộ trả 400, 413, 431; SSE mất sự kiện khi nối lại | `Packages/TrinhChieuCore/Sources/LocalWeb/HTTPRequestParser.swift`, `Packages/TrinhChieuCore/Sources/LocalWeb/SSEFanout.swift` | |
 | Gợi ý câu Kinh Thánh khi giảng | `Packages/TrinhChieuCore/Sources/LiveCaption/Suggestion/ScriptureSuggester.swift`, `App/TrinhChieu/Interpretation/ScriptureSuggestionCoordinator.swift` | `caption` |
@@ -134,7 +137,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `App/TrinhChieu/Palette/` | Bảng lệnh ⌘K | `app` |
 | `App/TrinhChieu/ComposeAssistant/` | Cửa sổ Trợ lý soạn | `compose` |
 | `App/TrinhChieu/Updates/` | Tự cập nhật | `update` |
-| `App/TrinhChieu/Web/` | Máy chủ web nội bộ, remote web | `remote` |
+| `App/TrinhChieu/Web/` | Máy chủ web nội bộ, remote web, trang phụ đề trên điện thoại | `remote`, `caption` |
 | `App/TrinhChieu/Design/` | Màu, chữ, thành phần chung | |
 | `Extensions/VirtualCamera/` | Tiện ích camera ảo | riêng |
 | `Extensions/Curtain/` | Tiến trình phụ Màn chắn (`TrinhChieuCurtain.app`) | riêng |

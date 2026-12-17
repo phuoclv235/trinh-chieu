@@ -32,6 +32,7 @@ Không.
 | `HTTPHead.swift` | `HTTPHead`: Dòng trạng thái và tiêu đề của một trả lời HTTP/1.1 (giai đoạn 5, X3), dùng chung cho tầng mạng của mọi trang. |
 | `HTTPRequestParser.swift` | `HTTPRequest`, `HTTPRequestParser`: bộ đọc yêu cầu HTTP/1.1 nạp dần, có trần phần đầu; nhận thân theo `Content-Length` khi `maxBody` lớn hơn 0 (quá trần 413, `Transfer-Encoding` 400) |
 | `LocalAddresses.swift` | `LocalAddresses`: Địa chỉ của chính máy (giai đoạn 5, X3): để kiểm tiêu đề `Host` (chống DNS rebinding) và chọn địa chỉ cho mã QR. |
+| `LocalWebReply.swift` | `LocalWebReply`: Trả lời của một trang gắn vào máy chủ web nội bộ ngoài remote (TP.7 PR 2: trang phụ đề trên điện thoại). |
 | `SSEFanout.swift` | `SSEMessage`, `SSEFanout`: luồng SSE tới nhiều người nghe: số thứ tự, nối lại bằng `Last-Event-ID`, người nghe chậm nhận một `resync`, sự kiện cuối (`revoked`), dòng giữ kết nối |
 
 <!-- /ban-do:tep -->
