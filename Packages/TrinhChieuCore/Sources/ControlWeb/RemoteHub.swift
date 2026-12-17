@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import LocalWeb
 
@@ -61,6 +62,17 @@ public actor RemoteHub {
             await publish(event: "content", data: RemoteStateBuilder.json(payload), role: .operator)
         }
         await refreshSnapshots()
+    }
+
+    /// Sự kiện phát ra (N11.2b): mỗi sự kiện một tin `show` cho mọi quyền (chỉ số trang, tên mục; không có chữ trang).
+    /// Trang remote không nghe tin này; Bộ điều khiển đọc ở `/api/v1/events`.
+    public func publish(showEvents events: [ShowEvent]) async {
+        for event in events.prefix(32) {
+            let data = RemoteStateBuilder.json(event)
+            for role in RemoteRole.allCases {
+                await publish(event: "show", data: data, role: role)
+            }
+        }
     }
 
     /// Gói `resync` cho một quyền (cũng là thân của `GET /remote/state`).
