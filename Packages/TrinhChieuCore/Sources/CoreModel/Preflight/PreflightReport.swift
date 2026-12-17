@@ -36,7 +36,8 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         /// Cảnh đầu ra đang dùng có vùng Nguồn vào mà máy này không có trong danh sách Nguồn bắt hình (TZ.4).
         case missingInput
         /// Hành động khi vào mục (TD.9) trỏ tới Cảnh đầu ra, nguồn vào hay Thao tác nhanh không còn: hành động đó sẽ bị
-        /// bỏ qua. `subject` là `look:<mã>`, `input:<mã>`, `macro:<mã>` hoặc `device:<mã>` (thiết bị ngoài không có trên máy, N11). Media đã mất đi theo ``missingMedia``.
+        /// bỏ qua. `subject` là `look:<mã>`, `input:<mã>`, `macro:<mã>`, `device:<mã>` (thiết bị ngoài không có trên máy, N11),
+        /// `lightScene:<mã>` (Cảnh đèn đã xoá, TL.8) hoặc `lightBase:<mã>` (nhả một Cảnh đèn nền, TL.8). Media đã mất đi theo ``missingMedia``.
         case brokenItemAction
         /// Thời lượng dự kiến cộng lại vượt giờ kết thúc dự kiến.
         case overPlannedTime
@@ -104,6 +105,21 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case nodeMissingMedia
         /// Máy con thiếu phông (TM.5); `subject` là tên máy con, `\u{1F}`, tên các phông.
         case nodeMissingFonts
+
+        // Đèn (TL.8 mục 5.5). Không điểm nào ở mức Chặn: đèn hỏng không được cản việc chiếu.
+
+        /// Chương trình có hành động đèn mà điều khiển đèn đang tắt trên máy này; `subject` là số hành động.
+        case lightingOff
+        /// Chưa thấy dây USB-DMX. Nên sửa khi chương trình có hành động đèn, không thì Biết thôi.
+        case lightCableMissing
+        /// Giàn đèn có vấn đề; `subject` là số vấn đề.
+        case lightRigIssues
+        /// Tắt đèn đang bật.
+        case lightBlackout
+        /// Cần tổng đèn thấp; `subject` là phần trăm.
+        case lightMasterLow
+        /// Đang xem thử một Cảnh đèn chưa lưu.
+        case lightPreviewing
     }
 
     /// Ổn định qua các lần kiểm: loại, mục và đối tượng. Giao diện dùng để giữ trạng thái mở, đóng.

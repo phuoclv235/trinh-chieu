@@ -157,6 +157,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let zoomCaptions = ZoomCaptionBridge()
     /// Mảng Đèn (TL.5): mặc định tắt; bật ở Cài đặt › Đèn.
     let lighting = LightingModule()
+    /// Nơi `ShowController` giao lệnh đèn (TL.8): dựng một lần, tự trả "không có" khi công tắc Đèn tắt.
+    @ObservationIgnored private var lightingBridge: LightingShowBridge?
     /// Máy chủ của Máy con (TM.5): mặc định tắt; bật ở Cài đặt › Máy con. Gắn `/node/…` vào ``webHost``.
     let nodes = NodeBridge()
     /// Nút MIDI và OSC (N11.3, N11.4): MIDI luôn nghe, OSC theo Cài đặt › Thiết bị.
@@ -276,6 +278,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             let content = diagnostics.activity.run("mở thư viện", module: .lib) {
                 let content = LibraryProvider(store: store, log: log)
                 Self.syncInputRefs(captureSources.list, into: content)
+                content.lightSceneSource = { [weak module = self.lighting] in module?.sceneDirectory ?? .unavailable }
                 return content
             }
             let sink = AppSceneSink(engine: engine)
@@ -290,11 +293,13 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 journal: journal, content: content, forced: forcedRecovery,
                 fallback: ShowState(settings: showSettings))
             let resolver = SceneResolver(log: log)
+            let lightingBridge = self.lightingBridge ?? LightingShowBridge(module: lighting)
+            self.lightingBridge = lightingBridge
             let show = ShowController(
                 provider: content, sink: sink, resolver: resolver, log: store, clock: clock,
                 state: initialState,
                 audioSink: audioPlayer, journal: journal, commandObserver: diagnostics.breadcrumbs,
-                deviceSink: devices)
+                deviceSink: devices, lightingSink: lightingBridge)
             if let check = pendingLaunchCheck {
                 pendingLaunchCheck = nil
                 let recoveryShown = recovery != nil

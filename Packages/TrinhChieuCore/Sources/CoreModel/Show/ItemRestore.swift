@@ -53,11 +53,31 @@ public struct ItemRestore: Sendable, Equatable, Codable {
     public var planID: UUID
     public var itemID: UUID
     public var changes: [Change]
+    /// Đèn mục đã đổi (TL.8 mục 5.4); `nil` khi mục không có hành động đèn. Thiếu trong sổ cũ là `nil`.
+    public var light: LightRestore?
 
-    public init(planID: UUID, itemID: UUID, changes: [Change]) {
+    public init(planID: UUID, itemID: UUID, changes: [Change], light: LightRestore? = nil) {
         self.planID = planID
         self.itemID = itemID
         self.changes = changes
+        self.light = light
+    }
+}
+
+/// Đèn lúc vào mục và thứ mục đã bật (TL.8 mục 5.4). Trạng thái đèn không nằm trong ``ShowState`` nên không dùng phép
+/// so ``ItemRestoreKey``: rời mục thì hỏi ``LightingSink`` đèn đang sáng rồi mới trả.
+public struct LightRestore: Sendable, Equatable, Codable {
+    /// Cảnh đèn nền lúc vào mục; `nil` là chưa có cảnh nền (rời mục thì giữ nguyên, không đưa hội trường về tối).
+    public var baseBefore: UUID?
+    /// Cảnh đèn nền mục đã đặt; `nil` là mục không đặt nền.
+    public var baseSet: UUID?
+    /// Cảnh đèn chồng mục đã bật mà trước đó chưa chạy.
+    public var overlaysStarted: [UUID]
+
+    public init(baseBefore: UUID?, baseSet: UUID?, overlaysStarted: [UUID]) {
+        self.baseBefore = baseBefore
+        self.baseSet = baseSet
+        self.overlaysStarted = overlaysStarted
     }
 }
 
@@ -127,7 +147,8 @@ extension SlideAction {
             }
             return keys
         case .playAudio, .stopAudio, .setTimer, .startTimer, .pauseTimer, .resetTimer, .autoAdvance,
-            .startItemCountdown, .sendDeviceCommand:
+            .startItemCountdown, .sendDeviceCommand, .runLightScene, .releaseLightScene:
+            // Đèn đi đường riêng (``LightRestore``, TL.8 mục 5.4).
             return []
         }
     }

@@ -34,6 +34,9 @@ struct PageTimingStoreTests {
         #expect(store.pageTimings(for: song.id) == [track])
         #expect(store.pageTimingHasMedia(track))
         await store.flush()
+        // Đóng bản đầu trước khi mở lại: hai bản cùng ghi một tệp chỉ mục SQLite thì máy bận dễ gặp "database is
+        // locked" (SQLite error 5).
+        await store.close()
 
         let reopened = try await LibraryStore.open(
             at: root, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))

@@ -276,7 +276,7 @@ Giao diện Đèn (App/TrinhChieu/Lighting)        ShowController (hình)
 Năm quy tắc bắt buộc:
 
 1. Giao diện không gọi thẳng `LightingEngine` hay `DMXTransport`. Mọi thao tác là một `LightingCommand` gửi tới `LightingController.send(_:)`; giao diện chỉ đọc `LightingState`.
-2. `ShowController` không biết gì về đèn ngoài giao thức `LightingSink` đặt ở `CoreModel` (TL.6; bản gọn còn ba việc: chạy Cảnh đèn, nhả một cảnh, đặt cần tổng, vì Chuỗi đèn hoãn). Không có `LightingSink` thì các hành động đèn là việc rỗng.
+2. `ShowController` không biết gì về đèn ngoài giao thức `LightingSink` đặt ở `CoreModel` (`Control/LightingSink.swift`, TL.8): chạy Cảnh đèn, nhả một cảnh chồng, hỏi cảnh nền và cảnh chồng đang sáng; danh mục cảnh đi qua `ShowContentProvider.lightSceneDirectory()`. Không có `LightingSink`, hoặc danh mục `.unavailable` (công tắc Đèn tắt), thì các hành động đèn là việc rỗng. Lệnh đèn của một lần bấm gom ở bộ giữ `LightOrderQueue`, xả một lần ở cuối lệnh ngoài cùng, giữ khi Đóng băng.
 3. `Lighting` và `LightingIO` không import AppKit, SwiftUI, Metal, AVFoundation, Network. Chúng build và test được trên Linux. `Lighting` không phụ thuộc `CoreModel` (hai bên chỉ trao nhau `UUID` và số).
 4. `LightingEngine` không đọc đĩa, không chờ khoá, không cấp phát bộ nhớ trong vòng 40 Hz; mỗi nhịp dưới 1 ms cho 4 đường DMX.
 5. Lệnh và trạng thái `Codable`, `Sendable`, tên ổn định (dùng cho MIDI, OSC, remote về sau).

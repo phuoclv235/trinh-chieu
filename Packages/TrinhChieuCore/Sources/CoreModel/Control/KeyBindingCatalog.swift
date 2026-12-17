@@ -41,7 +41,10 @@ public struct KeyBindingGroup: Sendable, Hashable, Identifiable {
 /// tên Thao tác nhanh do ứng dụng đưa vào.
 public enum KeyBindingCatalog {
     /// Các nhóm. `macros` là Thao tác nhanh đang có (id, tên); phím trỏ tới Thao tác nhanh không còn thì thêm dòng mờ.
-    public static func groups(macros: [(id: UUID, name: String)], bindings: [ControlBinding]) -> [KeyBindingGroup] {
+    /// `lightScenes` là tên Cảnh đèn theo thứ tự ở ô Đèn (TL.8); `nil` khi điều khiển đèn tắt: không có nhóm "Đèn".
+    public static func groups(
+        macros: [(id: UUID, name: String)], bindings: [ControlBinding], lightScenes: [String]? = nil
+    ) -> [KeyBindingGroup] {
         var quick: [KeyBindingRow] = (0..<9).map { KeyBindingRow(.quickSlot($0), "Ô bấm nhanh \($0 + 1)") }
         quick += (0..<9).map { KeyBindingRow(.look($0), "Cảnh \($0 + 1)") }
         let known = Set(macros.map(\.id))
@@ -57,7 +60,7 @@ public enum KeyBindingCatalog {
                 .runMacro($0), "Thao tác nhanh đã xoá", note: "Thao tác nhanh này đã bị xoá: phím không làm gì",
                 missing: true)
         }
-        return [
+        var groups = [
             KeyBindingGroup(
                 "Sang trang",
                 [
@@ -118,6 +121,22 @@ public enum KeyBindingCatalog {
                         KeyBindingRow(.stagePreset($0), "Bố cục đã lưu \($0 + 1)", context: .stageBoard)
                     }),
         ]
+        if let lightScenes {
+            groups.append(KeyBindingGroup("Đèn", lightRows(lightScenes)))
+        }
+        return groups
+    }
+
+    /// Số phím Cảnh đèn gán được (TL.8): chín cảnh đầu ở ô Đèn.
+    public static let lightSceneSlots = 9
+
+    /// Chín dòng "Cảnh đèn 1" đến "Cảnh đèn 9", kèm tên cảnh đang ở vị trí đó. Tắt đèn không gán phím được (phải giữ
+    /// 0,5 giây hoặc ⇧ bấm).
+    static func lightRows(_ names: [String]) -> [KeyBindingRow] {
+        (0..<lightSceneSlots).map { index in
+            let note = index < names.count ? names[index] : "Chưa có cảnh ở vị trí này"
+            return KeyBindingRow(.lightScene(index), "Cảnh đèn \(index + 1)", note: note)
+        }
     }
 
     /// Lọc theo chữ tìm: khớp tên việc (không phân biệt hoa thường, dấu) hoặc đúng chữ của một phím đang gán.
