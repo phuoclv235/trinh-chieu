@@ -172,7 +172,7 @@ Hai chuỗi: Linux (TM.1 đến TM.4, làm ngay, không cần Mac) và Mac (TM.5
 
 Phần lõi Linux không phụ thuộc các câu này. Phần Mac và thứ tự đợt sau thì có.
 
-1. **Máy con sẽ là máy gì, mấy máy?** Giả định đang dùng: một đến hai máy Mac Apple Silicon (MacBook Pro M1 Pro làm máy con đầu tiên để thử), nối dây mạng. Nếu bạn định dùng thiết bị rẻ không phải Mac thì phương án C phải lên trước.
+1. **Máy con sẽ là máy gì, mấy máy?** **Phuoc chọn 2026-12-17: máy Mac, hình giống hệt LED (phương án A).** Số máy còn là giả định: một đến hai máy Mac Apple Silicon (MacBook Pro M1 Pro làm máy con đầu tiên để thử), nối dây mạng. Nếu bạn định dùng thiết bị rẻ không phải Mac thì phương án C phải lên trước.
 2. **Máy con chiếu gì trước tiên?** Giả định: chiếu lại màn LED hoặc màn hình nhắc ở một vị trí khác. Nếu việc đầu tiên bạn cần là một màn có bố cục riêng thì TM.8 lên ngay sau TM.6.
 3. **Zoom và camera có cần hiện trên máy con ngay không?** Giả định: chưa, làm ở TM.9 sau khi phần chính chạy ổn.
 
