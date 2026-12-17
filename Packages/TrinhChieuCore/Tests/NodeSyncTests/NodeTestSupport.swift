@@ -72,3 +72,80 @@ enum NodeFixtures {
         return NodeCoding.encodeLine(envelope) ?? ""
     }
 }
+
+/// Nguồn ngẫu nhiên giả: mỗi lần gọi trả byte khác nhau, đoán trước được.
+final class FakeNodeRandom: @unchecked Sendable {
+    private let lock = NSLock()
+    private var counter: UInt8 = 0
+
+    func bytes(_ count: Int) -> [UInt8] {
+        lock.lock()
+        defer { lock.unlock() }
+        return (0..<count).map { _ in
+            counter &+= 37
+            return counter
+        }
+    }
+}
+
+/// Bộ sinh UUID giả: 00000000-0000-0000-0000-000000000001, ...002, ...
+final class FakeUUIDs: @unchecked Sendable {
+    private let lock = NSLock()
+    private var counter = 0
+
+    func next() -> UUID {
+        lock.lock()
+        defer { lock.unlock() }
+        counter += 1
+        let tail = String(counter, radix: 16)
+        let text = "00000000-0000-0000-0000-" + String(repeating: "0", count: 12 - tail.count) + tail
+        return UUID(uuidString: text) ?? UUID()
+    }
+}
+
+/// Đồng hồ giả cho `SSEFanout` và mốc `t3`.
+final class FakeNodeClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Date
+
+    init(_ start: Date = NodeFixtures.t0) {
+        value = start
+    }
+
+    var now: Date {
+        lock.lock()
+        defer { lock.unlock() }
+        return value
+    }
+
+    func advance(_ seconds: TimeInterval) {
+        lock.lock()
+        value += seconds
+        lock.unlock()
+    }
+}
+
+extension NodeFixtures {
+    static let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    static let masterID = UUID(uuidString: "DDDDDDDD-0000-0000-0000-000000000004")!
+    static let nodeA = NodeID(UUID(uuidString: "0000000A-0000-0000-0000-00000000000A")!)
+    static let nodeB = NodeID(UUID(uuidString: "0000000B-0000-0000-0000-00000000000B")!)
+    static let app = NodeAppInfo(version: "1.0", build: "100")
+
+    static func node(_ index: Int) -> NodeID {
+        let tail = String(index, radix: 16)
+        let text = "11111111-0000-0000-0000-" + String(repeating: "0", count: 12 - tail.count) + tail
+        return NodeID(UUID(uuidString: text)!)
+    }
+
+    static func display(_ id: String) -> NodeDisplay {
+        NodeDisplay(id: id, name: "Màn " + id, pixelSize: .fullHD, refreshRate: 60)
+    }
+
+    static func publication(_ program: UInt64, stage: UInt64, text: String = "") -> ScenePublication {
+        ScenePublication(
+            program: scene(program, [textLayer("P\(program)" + text)]),
+            stage: scene(stage, [textLayer("S\(stage)" + text)])
+        )
+    }
+}

@@ -65,6 +65,8 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Máy con không đổi cảnh, giữ hình cũ, báo khác phiên bản; thiếu ảnh nền hay video | `Packages/TrinhChieuCore/Sources/NodeSync/NodeSceneGate.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeProtocol.swift` | `node` (từ TM.5) |
 | Video hay "Đổi đồng khung" trên máy con lệch máy chủ, độ lệch đồng hồ nhảy | `Packages/TrinhChieuCore/Sources/NodeSync/ClockEstimator.swift` | `node` (từ TM.5) |
 | Máy con nhận sự kiện cụt, mất sự kiện hay nối lại chậm, chấm máy con sai màu | `Packages/TrinhChieuCore/Sources/LocalWeb/SSEParser.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeReconnectPolicy.swift` | `node` (từ TM.5) |
+| Máy con không ghép được, mã 6 số bị từ chối, yêu cầu hết hạn; máy con bị 401, 403, 429 | `Packages/TrinhChieuCore/Sources/NodeSync/NodeRegistry.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeRouter.swift`, `docs/giao-thuc-may-con.md` | `node` (từ TM.5) |
+| Máy con được gán vai mà không nhận cảnh, nhận cảnh của đích khác, chấm trạng thái hay cảnh báo máy con sai | `Packages/TrinhChieuCore/Sources/NodeSync/NodeHub.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeStatus.swift` | `node` (từ TM.5) |
 | Gợi ý câu Kinh Thánh khi giảng | `Packages/TrinhChieuCore/Sources/LiveCaption/Suggestion/ScriptureSuggester.swift`, `App/TrinhChieu/Interpretation/ScriptureSuggestionCoordinator.swift` | `caption` |
 | Tìm Kinh Thánh sai câu, sai sách, chia trang | `Packages/TrinhChieuCore/Sources/Scripture/ReferenceParser.swift`, `Packages/TrinhChieuCore/Sources/Scripture/ScriptureSlideBuilder.swift`, `App/TrinhChieu/Live/ScripturePanel.swift` | `scripture` |
 | Thư viện không mở, mất bài, xung đột tệp | `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryLoader.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryStore+Watching.swift`, `App/TrinhChieu/Environment/FSEventsWatcher.swift` | `lib` |
@@ -103,7 +105,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Packages/TrinhChieuCore/Sources/LocalWeb/` | Máy chủ web nội bộ, phần thuần: bộ đọc HTTP, SSE chung, mã QR | |
 | `Packages/TrinhChieuCore/Sources/CaptionWeb/` | Trang phụ đề điện thoại | `caption` |
 | `Packages/TrinhChieuCore/Sources/ControlWeb/` | Điều khiển từ xa: ghép thiết bị, quyền, bảng đường, trạng thái đẩy về | |
-| `Packages/TrinhChieuCore/Sources/NodeSync/` | Máy con trình chiếu đồng bộ, phần thuần: giao thức, đồng hồ, cổng nhận cảnh, nối lại | `node` (từ TM.5) |
+| `Packages/TrinhChieuCore/Sources/NodeSync/` | Máy con trình chiếu đồng bộ, phần thuần: giao thức, đồng hồ, cổng nhận cảnh, nối lại; phía máy chủ: ghép, phát cảnh, tình trạng, bảng đường `/node/` | `node` (từ TM.5) |
 | `Packages/TrinhChieuCore/Sources/ComposeAssistant/` | Trợ lý soạn | `compose` |
 | `Packages/TrinhChieuCore/Sources/SettingsTransfer/` | Xuất nhập cấu hình | `settings` |
 | `Packages/TrinhChieuCore/Sources/CurtainKit/` | Màn chắn: giữ khung cuối khi Hệ thống sập | `output` |

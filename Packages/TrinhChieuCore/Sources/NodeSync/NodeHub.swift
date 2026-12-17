@@ -1,0 +1,339 @@
+import CoreModel
+import Foundation
+import LocalWeb
+
+/// Phát cảnh tới các máy con và giữ bảng tình trạng phía máy chủ (giai đoạn 2b, mục 3, 4.1, 4.2). Không đụng mạng.
+///
+/// Mỗi máy con một `SSEFanout` riêng (tối đa `maxNodes`), tạo lúc nó nối lần đầu và giữ tới khi gỡ, để nối lại bằng
+/// `Last-Event-ID` nhận tiếp không lặp không sót. Không bao giờ chờ máy con: phát là ghi vào hàng đợi có trần của
+/// `SSEFanout`; máy con chậm bị bỏ hàng và nhận một `resync`, máy con khác không bị ảnh hưởng. Không ném lỗi.
+public actor NodeHub {
+    /// Số máy con có luồng tối đa (bằng số máy con đã ghép tối đa).
+    public static let maxNodes = 8
+    /// Số kết nối cùng lúc của một máy con: kết nối cũ chưa kịp đóng khi máy con nối lại. Thừa thì đóng cái cũ nhất.
+    public static let maxConnectionsPerNode = 2
+
+    /// Một luồng `/node/events` đang mở.
+    public struct Subscription: Sendable, Hashable {
+        public var nodeID: NodeID
+        public var listener: Int
+    }
+
+    public let masterID: UUID
+    public let masterName: String
+    public let epoch: UUID
+    private let limits: SSEFanout.Limits
+    private let clock: @Sendable () -> Date
+    private var fanouts: [NodeID: SSEFanout] = [:]
+    /// Người nghe của từng máy con, cũ trước.
+    private var listeners: [NodeID: [Int]] = [:]
+    private var assignments: [NodeID: NodeAssignment] = [:]
+    /// Cảnh đã phát lần trước theo Đầu ra đích, và giờ phát.
+    private var published: [OutputTarget: (scene: RenderScene, sentAt: Date)] = [:]
+    private var reports: [NodeID: NodeReport] = [:]
+    private var lastHeard: [NodeID: Date] = [:]
+
+    /// `clock` chỉ dùng cho nhịp giữ kết nối của `SSEFanout`; giờ trong tin lấy từ tham số `now` của từng lời gọi.
+    public init(
+        masterID: UUID,
+        masterName: String,
+        epoch: UUID,
+        limits: SSEFanout.Limits = SSEFanout.Limits(maxSubscribers: NodeHub.maxConnectionsPerNode),
+        clock: @escaping @Sendable () -> Date = { Date() }
+    ) {
+        self.masterID = masterID
+        self.masterName = masterName
+        self.epoch = epoch
+        // Bộ đệm nối lại phải đủ chứa hello, assign và ba cảnh của một lần nối.
+        self.limits = SSEFanout.Limits(
+            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 8),
+            keepAlive: limits.keepAlive
+        )
+        self.clock = clock
+    }
+
+    // MARK: - Máy con
+
+    /// Báo cho hub một máy con đã ghép (lúc mở ứng dụng) để nó có dòng trong `statuses` dù chưa nối. Không phát gì.
+    public func register(nodeID: NodeID, assignment: NodeAssignment) {
+        guard assignments[nodeID] != nil || assignments.count < Self.maxNodes else {
+            return
+        }
+        assignments[nodeID] = assignment
+    }
+
+    /// Nối luồng của một máy con. Nối mới (hoặc `Last-Event-ID` không dùng được) thì luồng bắt đầu bằng `hello`,
+    /// `assign` rồi cảnh hiện tại của các Đầu ra đích được gán. Nối lại cùng `epoch` (`resumeEpoch`) với số còn trong
+    /// bộ đệm thì nhận tiếp từ sau số đó. `nil` khi đã đủ `maxNodes` máy con (HTTP 503).
+    public func subscribe(
+        nodeID: NodeID,
+        assignment: NodeAssignment,
+        lastEventID: Int?,
+        resumeEpoch: UUID?,
+        now: Date
+    ) async -> Subscription? {
+        guard let fanout = fanout(for: nodeID) else {
+            return nil
+        }
+        assignments[nodeID] = assignment
+        lastHeard[nodeID] = now
+        // Kết nối cũ chưa đóng: đóng cái cũ nhất để chỗ cho kết nối mới.
+        var current = listeners[nodeID] ?? []
+        while current.count >= limits.maxSubscribers, let oldest = current.first {
+            current.removeFirst()
+            await fanout.unsubscribe(oldest)
+        }
+        listeners[nodeID] = current
+        let latest = await fanout.latestSequence
+        let oldest = max(latest - limits.replay + 1, 1)
+        let canResume: Bool
+        if let lastEventID, resumeEpoch == epoch, latest > 0 {
+            canResume = lastEventID >= oldest - 1 && lastEventID <= latest
+        } else {
+            canResume = false
+        }
+        let start: Int
+        if canResume, let lastEventID {
+            start = lastEventID
+        } else {
+            start = latest
+            await publishGreeting(to: fanout, nodeID: nodeID, assignment: assignment, now: now)
+        }
+        guard case .subscribed(let id) = await fanout.subscribe(lastEventID: start) else {
+            return nil
+        }
+        listeners[nodeID, default: []].append(id)
+        return Subscription(nodeID: nodeID, listener: id)
+    }
+
+    /// Kết nối đóng. Gọi nhiều lần không sao.
+    public func unsubscribe(_ subscription: Subscription) async {
+        listeners[subscription.nodeID]?.removeAll { $0 == subscription.listener }
+        await fanouts[subscription.nodeID]?.unsubscribe(subscription.listener)
+    }
+
+    /// Luồng sự kiện cho tầng mạng; dừng đọc thì huỷ đăng ký.
+    public func messages(_ subscription: Subscription) -> AsyncStream<SSEMessage> {
+        guard let fanout = fanouts[subscription.nodeID] else {
+            return AsyncStream { $0.finish() }
+        }
+        return fanout.messages(subscription.listener)
+    }
+
+    /// Lấy hết sự kiện đang chờ của một luồng mà không đợi (cho `node-replay` ở TM.4 và test).
+    public func takePending(_ subscription: Subscription) async -> [SSEMessage] {
+        await fanouts[subscription.nodeID]?.takePending(subscription.listener) ?? []
+    }
+
+    /// Gửi dòng giữ kết nối; tầng mạng gọi định kỳ.
+    public func sendKeepAlives() async {
+        for fanout in fanouts.values {
+            await fanout.sendKeepAlives()
+        }
+    }
+
+    // MARK: - Cảnh
+
+    /// Cảnh mới từ `AppSceneSink`. Với mỗi Đầu ra đích có cảnh khác lần phát trước, gửi `scene` cho các máy con được
+    /// gán đích đó. Không chờ máy con nào.
+    public func publish(_ publication: ScenePublication, now: Date) async {
+        for target in OutputTarget.allCases {
+            let scene = Self.scene(of: publication, target)
+            if let previous = published[target], previous.scene == scene {
+                continue
+            }
+            published[target] = (scene, now)
+            let envelope = NodeSceneEnvelope(epoch: epoch, target: target, scene: scene, sentAt: now)
+            guard let data = NodeCoding.encodeLine(envelope) else {
+                continue
+            }
+            for (nodeID, fanout) in fanouts where assignments[nodeID]?.targets.contains(target) == true {
+                await fanout.publish(event: NodeEventName.scene, data: data)
+            }
+        }
+    }
+
+    /// Cảnh hiện tại của các Đầu ra đích máy con được gán (thân của `GET /node/scene`), theo thứ tự Đầu ra đích.
+    public func currentScenes(for nodeID: NodeID) -> [NodeSceneEnvelope] {
+        let targets = assignments[nodeID]?.targets ?? []
+        return OutputTarget.allCases.compactMap { target in
+            guard targets.contains(target), let entry = published[target] else {
+                return nil
+            }
+            return NodeSceneEnvelope(epoch: epoch, target: target, scene: entry.scene, sentAt: entry.sentAt)
+        }
+    }
+
+    /// Vai của máy con đổi (Cài đặt › Máy con): gửi `assign` và cảnh hiện tại của các Đầu ra đích mới được gán.
+    public func assignmentChanged(nodeID: NodeID, assignment: NodeAssignment, now: Date) async {
+        let before = assignments[nodeID]?.targets ?? []
+        guard assignments[nodeID] != nil || assignments.count < Self.maxNodes else {
+            return
+        }
+        assignments[nodeID] = assignment
+        guard let fanout = fanouts[nodeID] else {
+            return
+        }
+        if let data = NodeCoding.encodeLine(assignment) {
+            await fanout.publish(event: NodeEventName.assign, data: data)
+        }
+        for target in OutputTarget.allCases where assignment.targets.contains(target) && !before.contains(target) {
+            await publishCurrentScene(target, to: fanout)
+        }
+    }
+
+    /// Máy con bị gỡ: mọi luồng của nó nhận `revoked` rồi đóng; hub quên máy con này.
+    public func revoke(_ nodeID: NodeID) async {
+        if let fanout = fanouts[nodeID] {
+            let data = NodeCoding.encodeLine(["reason": "revoked"]) ?? "{}"
+            for listener in listeners[nodeID] ?? [] {
+                await fanout.sendFinal(event: NodeEventName.revoked, data: data, to: listener)
+            }
+        }
+        fanouts[nodeID] = nil
+        listeners[nodeID] = nil
+        assignments[nodeID] = nil
+        reports[nodeID] = nil
+        lastHeard[nodeID] = nil
+    }
+
+    /// Máy chủ thoát có chủ ý: mọi luồng nhận `bye` rồi đóng.
+    public func shutdown() async {
+        let data = NodeCoding.encodeLine(["reason": "shutdown"]) ?? "{}"
+        for (nodeID, fanout) in fanouts {
+            for listener in listeners[nodeID] ?? [] {
+                await fanout.sendFinal(event: NodeEventName.bye, data: data, to: listener)
+            }
+        }
+        listeners = [:]
+    }
+
+    // MARK: - Tình trạng
+
+    /// Báo cáo của máy con (`POST /node/report`).
+    public func record(report: NodeReport, now: Date) {
+        guard reports[report.nodeID] != nil || reports.count < Self.maxNodes else {
+            return
+        }
+        reports[report.nodeID] = report
+        noteHeard(report.nodeID, now: now)
+    }
+
+    /// Vừa nghe được máy con (mọi yêu cầu có mã thiết bị đúng).
+    public func noteHeard(_ nodeID: NodeID, now: Date) {
+        guard lastHeard[nodeID] != nil || lastHeard.count < Self.maxNodes else {
+            return
+        }
+        lastHeard[nodeID] = now
+    }
+
+    /// Tình trạng mọi máy con hub biết (đã `register`, đã nối, đã báo), xếp theo mã.
+    public func statuses(now: Date) -> [NodeStatus] {
+        let known = Set(assignments.keys).union(reports.keys).union(lastHeard.keys).union(listeners.keys)
+        return known.sorted().map { status(of: $0, now: now) }
+    }
+
+    public func status(of nodeID: NodeID, now: Date) -> NodeStatus {
+        let heard = lastHeard[nodeID]
+        let health = NodeLinkHealth.health(
+            secondsSinceLastHeard: heard.map { now.timeIntervalSince($0) } ?? .infinity)
+        let report = reports[nodeID]
+        var behind: [OutputTarget: UInt64] = [:]
+        var epochMismatch = false
+        if let report {
+            if report.epoch == epoch {
+                for target in assignments[nodeID]?.targets ?? [] {
+                    guard let sent = published[target]?.scene.revision else {
+                        continue
+                    }
+                    let applied = report.applied[target] ?? 0
+                    if sent > applied {
+                        behind[target] = sent - applied
+                    }
+                }
+            } else {
+                epochMismatch = report.epoch != nil || !published.isEmpty
+            }
+        }
+        let incompatible = report.map {
+            !NodeProtocolVersion.isCompatible($0.app.proto) || $0.incompatibleScenes > 0
+        }
+        return NodeStatus(
+            nodeID: nodeID,
+            health: health,
+            lastHeard: heard,
+            connected: !(listeners[nodeID] ?? []).isEmpty,
+            behind: behind,
+            epochMismatch: epochMismatch,
+            incompatible: incompatible ?? false,
+            missingMediaCount: report?.missingMedia.count ?? 0,
+            missingFonts: report?.missingFonts ?? [],
+            unsupportedInputs: report?.unsupportedInputs ?? [],
+            clock: report?.clock,
+            report: report
+        )
+    }
+
+    /// Thân của `resync`: máy con lấy lại cảnh bằng `GET /node/scene`.
+    public var resyncJSON: String {
+        NodeCoding.encodeLine(NodeResyncNotice(epoch: epoch)) ?? "{}"
+    }
+
+    // MARK: - Bên trong
+
+    private func fanout(for nodeID: NodeID) -> SSEFanout? {
+        if let fanout = fanouts[nodeID] {
+            return fanout
+        }
+        guard fanouts.count < Self.maxNodes else {
+            return nil
+        }
+        let fanout = SSEFanout(limits: limits, now: clock)
+        fanouts[nodeID] = fanout
+        return fanout
+    }
+
+    private func publishGreeting(to fanout: SSEFanout, nodeID: NodeID, assignment: NodeAssignment, now: Date) async {
+        await fanout.setSnapshot(resyncJSON)
+        let hello = NodeHello(masterID: masterID, masterName: masterName, epoch: epoch, now: now)
+        if let data = NodeCoding.encodeLine(hello) {
+            await fanout.publish(event: NodeEventName.hello, data: data)
+        }
+        if let data = NodeCoding.encodeLine(assignment) {
+            await fanout.publish(event: NodeEventName.assign, data: data)
+        }
+        for target in OutputTarget.allCases where assignment.targets.contains(target) {
+            await publishCurrentScene(target, to: fanout)
+        }
+    }
+
+    private func publishCurrentScene(_ target: OutputTarget, to fanout: SSEFanout) async {
+        guard let entry = published[target] else {
+            return
+        }
+        let envelope = NodeSceneEnvelope(epoch: epoch, target: target, scene: entry.scene, sentAt: entry.sentAt)
+        if let data = NodeCoding.encodeLine(envelope) {
+            await fanout.publish(event: NodeEventName.scene, data: data)
+        }
+    }
+
+    static func scene(of publication: ScenePublication, _ target: OutputTarget) -> RenderScene {
+        switch target {
+        case .program: publication.program
+        case .broadcast: publication.broadcast
+        case .stage: publication.stage
+        }
+    }
+}
+
+/// Thân sự kiện `resync` trên luồng máy con.
+public struct NodeResyncNotice: Sendable, Hashable, Codable {
+    public var epoch: UUID
+    /// Đường để lấy lại cảnh.
+    public var scene: String
+
+    public init(epoch: UUID, scene: String = "/node/scene") {
+        self.epoch = epoch
+        self.scene = scene
+    }
+}
