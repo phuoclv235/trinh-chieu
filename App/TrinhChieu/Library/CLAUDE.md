@@ -27,7 +27,7 @@ Lõi: `Packages/TrinhChieuCore/Tests/LibraryStoreTests` (nhật ký cũ), `CoreM
 | Tệp | Nội dung |
 | --- | --- |
 | `LibraryWindow.swift` | `LibraryWindow`, `LibraryWindowCommands`: Cửa sổ Thư viện: thanh bên các mục, mục menu Cửa sổ › "Nhật ký buổi nhóm…". |
-| `ServiceLogBrowser.swift` | `ServiceLogBrowser`, `ServiceLogFormat`: Quét nhật ký buổi nhóm ở nền, dựng báo cáo buổi đang chọn, xoá có hoàn tác, xuất tóm tắt, CSV, mốc chương. |
+| `ServiceLogBrowser.swift` | `ServiceLogBrowser`, `ServiceLogFormat`: Quét nhật ký buổi nhóm ở nền, dựng báo cáo buổi đang chọn, xoá có hoàn tác, xuất tóm tắt, CSV, mốc chương, Bản chép buổi nhóm (đọc `.jsonl` cùng ngày ở Tài liệu › TrinhChieu › Phiên dịch). |
 | `ServiceLogPane.swift` | `ServiceLogPane`: Mục Nhật ký buổi nhóm: danh sách buổi theo tháng, đầu chi tiết, hộp xác nhận xoá, dải Hoàn tác. |
 | `ServiceLogReportView.swift` | `ServiceLogReportView`, `ServiceLogExportSheet`: Bốn ô số, dòng thời gian dự kiến và thực tế, bài hát đã dùng, sự cố; hộp Xuất. |
 <!-- /ban-do:tep -->

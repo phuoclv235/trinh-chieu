@@ -58,6 +58,30 @@ struct InterpretationSettingsTab: View {
                     .frame(width: 280, alignment: .trailing)
                 }
             }
+            SectionHeader(title: "Lời buổi nhóm")
+            SettingsGroup {
+                SettingsRow(
+                    title: "Lưu lời buổi nhóm",
+                    detail:
+                        "Ghi lời gốc và bản dịch có mốc giờ vào Tài liệu › TrinhChieu › Phiên dịch, để xuất phụ đề .srt, .vtt hay văn bản song ngữ",
+                    showsDivider: false
+                ) {
+                    HStack(spacing: 10) {
+                        Button {
+                            if let folder = TranscriptLog.folder {
+                                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                                FilePicker.revealInFinder(folder)
+                            }
+                        } label: {
+                            Text(verbatim: "Mở thư mục")
+                        }
+                        .buttonStyle(ControlButtonStyle(small: true))
+                        Toggle(isOn: saveTranscriptBinding) { Text(verbatim: "Lưu lời buổi nhóm") }
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                    }
+                }
+            }
             Text(verbatim: controller.status)
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
@@ -67,6 +91,10 @@ struct InterpretationSettingsTab: View {
     }
 
     private var isListening: Bool { controller.isRunning || controller.listensOnly }
+
+    private var saveTranscriptBinding: Binding<Bool> {
+        Binding(get: { controller.saveTranscript }, set: { controller.saveTranscript = $0 })
+    }
 
     private var levelDetail: String {
         if let testNote { return testNote }

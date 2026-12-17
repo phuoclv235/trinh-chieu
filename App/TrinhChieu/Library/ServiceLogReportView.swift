@@ -1,4 +1,5 @@
 import CoreModel
+import LiveCaption
 import SwiftUI
 
 /// Thân báo cáo một buổi (mẫu `design/service-log.html`): bốn ô số, dòng thời gian, bài hát đã dùng, sự cố.
@@ -243,11 +244,16 @@ struct ServiceLogExportSheet: View {
     let title: String
     @Environment(\.dismiss) private var dismiss
     @State private var kind: ServiceLogBrowser.ExportKind = .summary
+    @State private var transcript = ServiceLogBrowser.TranscriptChoice()
+
+    private var kinds: [ServiceLogBrowser.ExportKind] {
+        ServiceLogBrowser.ExportKind.allCases.filter { $0 != .transcript || !browser.transcriptFiles.isEmpty }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(verbatim: "Xuất nhật ký buổi nhóm").font(Typography.blockTitle)
-            ForEach(ServiceLogBrowser.ExportKind.allCases) { option in
+            ForEach(kinds) { option in
                 Button {
                     kind = option
                 } label: {
@@ -273,6 +279,9 @@ struct ServiceLogExportSheet: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(kind == option ? .isSelected : [])
+                if option == .transcript, kind == .transcript {
+                    transcriptForm
+                }
             }
             HStack {
                 Spacer()
@@ -285,7 +294,7 @@ struct ServiceLogExportSheet: View {
                 .keyboardShortcut(.cancelAction)
                 Button {
                     dismiss()
-                    browser.export(kind, report: report, title: title)
+                    browser.export(kind, report: report, title: title, transcript: transcript)
                 } label: {
                     Text(verbatim: kind == .chapters ? "Chép" : "Xuất…")
                 }
@@ -299,11 +308,50 @@ struct ServiceLogExportSheet: View {
         .preferredColorScheme(.dark)
     }
 
+    private var transcriptForm: some View {
+        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
+            GridRow {
+                Text(verbatim: "Định dạng").font(Typography.caption).foregroundStyle(Palette.text3)
+                SegmentedChoice(
+                    options: ServiceLogBrowser.TranscriptFormat.allCases.map {
+                        SegmentedChoice<ServiceLogBrowser.TranscriptFormat>.Option(value: $0, title: ".\($0.rawValue)")
+                    },
+                    selection: $transcript.format, accessibilityTitle: Text(verbatim: "Định dạng"))
+            }
+            if transcript.format == .srt || transcript.format == .vtt {
+                GridRow {
+                    Text(verbatim: "Ngôn ngữ").font(Typography.caption).foregroundStyle(Palette.text3)
+                    SegmentedChoice(
+                        options: [
+                            SegmentedChoice<CaptionLanguage>.Option(
+                                value: CaptionLanguage(rawValue: "vi"), title: "Tiếng Việt"),
+                            SegmentedChoice<CaptionLanguage>.Option(
+                                value: CaptionLanguage(rawValue: "en"), title: "Tiếng Anh"),
+                        ],
+                        selection: $transcript.language, accessibilityTitle: Text(verbatim: "Ngôn ngữ"))
+                }
+                GridRow {
+                    Text(verbatim: "Tính giờ từ").font(Typography.caption).foregroundStyle(Palette.text3)
+                    SegmentedChoice(
+                        options: [
+                            SegmentedChoice<ServiceLogBrowser.TranscriptOrigin>.Option(
+                                value: .serviceStart, title: "Lúc bắt đầu buổi"),
+                            SegmentedChoice<ServiceLogBrowser.TranscriptOrigin>.Option(
+                                value: .interpretationStart, title: "Lúc bật phiên dịch"),
+                        ],
+                        selection: $transcript.origin, accessibilityTitle: Text(verbatim: "Mốc gốc"))
+                }
+            }
+        }
+        .padding(.leading, 34)
+    }
+
     private func name(_ kind: ServiceLogBrowser.ExportKind) -> String {
         switch kind {
         case .summary: "Tóm tắt"
         case .songs: "Bài hát đã dùng"
         case .chapters: "Mốc chương"
+        case .transcript: "Bản chép buổi nhóm"
         }
     }
 
@@ -312,6 +360,7 @@ struct ServiceLogExportSheet: View {
         case .summary: ".txt"
         case .songs: ".csv"
         case .chapters: "bộ nhớ tạm"
+        case .transcript: "phụ đề, văn bản"
         }
     }
 
@@ -320,6 +369,7 @@ struct ServiceLogExportSheet: View {
         case .summary: "Giờ từng mục, lệch giờ, bài hát, sự cố; gửi cho Mục sư hay ban điều hành."
         case .songs: "Ngày, tên, số, tập, tác giả, CCLI, số lần; mở bằng Numbers hay Excel để nộp báo cáo CCLI."
         case .chapters: "Dòng \"0:00 Tên mục\" để dán vào phần mô tả video YouTube."
+        case .transcript: "Lời gốc và bản dịch có mốc giờ: phụ đề cho bản ghi hình, hay văn bản song ngữ."
         }
     }
 }

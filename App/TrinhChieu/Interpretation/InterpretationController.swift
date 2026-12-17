@@ -164,8 +164,14 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     private func openTranscript(_ environment: AppEnvironment) -> TranscriptLog? {
         let day = Calendar.current.startOfDay(for: Date()).timeIntervalSince1970
         let key = "\(Self.contextKey(environment.activePlan?.id))|\(day)"
+        guard saveTranscript else {
+            transcript?.finish()
+            transcript = nil
+            transcriptKey = nil
+            return nil
+        }
         if let transcript, transcriptKey == key {
-            transcript.mark("Bật phiên dịch: \(direction.title)")
+            transcript.mark("Bật phiên dịch: \(direction.title)", entryNote: TranscriptEntry.resumeNote)
             return transcript
         }
         transcript?.finish()
@@ -275,6 +281,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                     "Câu gốc \(unit.language.rawValue, privacy: .public) \(unit.text.count) ký tự: \(text, privacy: .public)"
                 )
                 transcript?.recordSource(unit.text, language: unit.language.rawValue)
+                transcript?.recordSource(unit, sessionStart: origin)
             },
             onSegment: { segment in
                 // Chẩn đoán nhận dạng (Mac thử 2026-12-03: mất đuôi câu tiếng Anh): mọi đoạn nháp và chốt của Gemini.
@@ -290,6 +297,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             onCaptionFrame: { [environment] frame in
                 // Trang phụ đề trên điện thoại (TP.7) và nút CC của Zoom (TP.6) cần id từng dòng.
                 guard !listenOnly else { return }
+                // Bản chép buổi nhóm (TA.3): ghi ở hàng đợi riêng của tệp, không chờ luồng chính.
+                transcript?.recordCaptionFrame(frame)
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
                         environment.captionWeb.feed(frame)
@@ -553,6 +562,17 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
 
     /// Tạm nghỉ dịch khi trang bài hát đang chiếu. Mặc định tắt: luôn dịch, an toàn hơn cho buổi nhóm (thử trên Mac
     /// 2026-12-03: nghỉ nhầm cả buổi). Nhớ qua các lần mở.
+    /// "Lưu lời buổi nhóm" (TA.3 PR 2): ghi tệp lời `.txt` và Bản chép buổi nhóm `.jsonl`. Mặc định bật.
+    var saveTranscript =
+        UserDefaults.standard.object(forKey: InterpretationController.saveTranscriptKey) as? Bool ?? true
+    {
+        didSet {
+            guard saveTranscript != oldValue else { return }
+            UserDefaults.standard.set(saveTranscript, forKey: Self.saveTranscriptKey)
+        }
+    }
+    static let saveTranscriptKey = "interpretation.saveTranscript"
+
     var restsDuringSongs = UserDefaults.standard.bool(forKey: InterpretationController.restDuringSongsKey) {
         didSet {
             guard restsDuringSongs != oldValue else { return }
@@ -683,7 +703,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     func newSpeaker() {
         suggestions.newSpeaker()
         guard isRunning, let engine else { return }
-        transcript?.mark("Người nói mới")
+        transcript?.mark("Người nói mới", entryNote: TranscriptEntry.newSpeakerNote)
         Task { await engine.session.newSpeaker() }
     }
 

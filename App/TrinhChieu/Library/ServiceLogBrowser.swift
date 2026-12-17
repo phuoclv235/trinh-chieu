@@ -2,6 +2,7 @@ import AppKit
 import CoreModel
 import Foundation
 import LibraryStore
+import LiveCaption
 import Observation
 import os
 
@@ -36,9 +37,36 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
         case summary
         case songs
         case chapters
+        /// Bản chép buổi nhóm (TA.3): lời gốc và bản dịch có mốc giờ, khi có tệp `.jsonl` cùng ngày.
+        case transcript
 
         var id: String { rawValue }
     }
+
+    /// Định dạng của Bản chép buổi nhóm.
+    enum TranscriptFormat: String, CaseIterable, Identifiable {
+        case srt, vtt, txt, md
+
+        var id: String { rawValue }
+    }
+
+    /// Mốc 0:00 của phụ đề.
+    enum TranscriptOrigin: Hashable {
+        /// Lúc buổi nhóm bắt đầu (sự kiện Lên màn đầu tiên).
+        case serviceStart
+        /// Lúc bật phiên dịch (dòng đầu tệp).
+        case interpretationStart
+    }
+
+    /// Lựa chọn của mục Bản chép buổi nhóm trong hộp Xuất.
+    struct TranscriptChoice: Hashable {
+        var format: TranscriptFormat = .srt
+        var language = CaptionLanguage(rawValue: "en")
+        var origin: TranscriptOrigin = .serviceStart
+    }
+
+    /// Tệp `.jsonl` của ngày buổi đang mở (Tài liệu › TrinhChieu › Phiên dịch); rỗng khi không có.
+    private(set) var transcriptFiles: [URL] = []
 
     private(set) var summaries: [ServiceLogSummary] = []
     private(set) var hasScanned = false
@@ -95,9 +123,23 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
             let report = await Task.detached(priority: .utility) {
                 ServiceLogReport.build(log, plan: plan, catalog: catalog)
             }.value
+            let files = await Task.detached(priority: .utility) {
+                Self.transcriptFiles(on: report.startedAt)
+            }.value
             guard let self, !Task.isCancelled, selectedID == summary.id else { return }
+            transcriptFiles = files
             detail = .loaded(summary, report)
         }
+    }
+
+    /// Tệp Bản chép buổi nhóm cùng ngày, theo tên tệp do `TranscriptLog` đặt ("Phiên dịch yyyy-MM-dd HH.mm.ss.jsonl").
+    nonisolated static func transcriptFiles(on date: Date) -> [URL] {
+        guard let folder = TranscriptLog.folder else { return [] }
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        let day = String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return names.filter { $0.hasSuffix(".jsonl") && $0.contains(day) }.sorted()
+            .map { folder.appendingPathComponent($0) }
     }
 
     /// Tên buổi: tên chương trình nếu còn, không thì "Buổi nhóm".
@@ -151,8 +193,12 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
     // MARK: - Xuất
 
     /// Xuất báo cáo đang mở. Tóm tắt và CSV qua hộp lưu, mốc chương chép vào bộ nhớ tạm.
-    func export(_ kind: ExportKind, report: ServiceLogReport, title: String) {
+    func export(
+        _ kind: ExportKind, report: ServiceLogReport, title: String, transcript: TranscriptChoice = TranscriptChoice()
+    ) {
         switch kind {
+        case .transcript:
+            exportTranscript(transcript, report: report, title: title)
         case .chapters:
             let text = ServiceLogExport.chapters(report, origin: report.startedAt)
             NSPasteboard.general.clearContents()
@@ -166,6 +212,60 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
             save(
                 ServiceLogExport.songsCSV(report, timeZone: .current),
                 suggestedName: ServiceLogFormat.fileName(title: "Bai hat", date: report.startedAt, ext: "csv"))
+        }
+    }
+
+    /// Trần một tệp `.jsonl` khi đọc để xuất (buổi 3 giờ khoảng 5 MB).
+    nonisolated static let transcriptMaxBytes = 64 * 1_024 * 1_024
+
+    private func exportTranscript(_ choice: TranscriptChoice, report: ServiceLogReport, title: String) {
+        let files = transcriptFiles
+        guard !files.isEmpty else {
+            note = "Không có Bản chép buổi nhóm cho ngày này."
+            return
+        }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = ServiceLogFormat.fileName(
+            title: "Ban chep \(choice.language.rawValue)", date: report.startedAt, ext: choice.format.rawValue)
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let serviceStart = report.startedAt
+        Task { [weak self] in
+            let failure: String? = await Task.detached(priority: .utility) {
+                var data = Data()
+                for file in files {
+                    let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+                    guard size <= Self.transcriptMaxBytes, let chunk = try? Data(contentsOf: file) else { continue }
+                    data.append(chunk)
+                    if data.last != 0x0A { data.append(0x0A) }
+                }
+                let document = TranscriptCoding.decode(data)
+                guard !document.entries.isEmpty else { return "Bản chép buổi nhóm không có dòng nào đọc được." }
+                let origin: Date
+                switch choice.origin {
+                case .serviceStart: origin = serviceStart
+                case .interpretationStart: origin = document.header?.at ?? document.entries[0].at
+                }
+                let text: String
+                switch choice.format {
+                case .srt:
+                    text = TranscriptExport.srt(
+                        TranscriptExport.cues(document, language: choice.language, origin: origin))
+                case .vtt:
+                    text = TranscriptExport.vtt(
+                        TranscriptExport.cues(document, language: choice.language, origin: origin))
+                case .txt: text = TranscriptExport.text(document, timeZone: .current)
+                case .md: text = TranscriptExport.markdown(document, timeZone: .current)
+                }
+                do {
+                    try Data(text.utf8).write(to: url, options: .atomic)
+                    return nil
+                } catch {
+                    return "Không ghi được tệp. Bạn chọn thư mục khác thử lại."
+                }
+            }.value
+            guard let self else { return }
+            note = failure ?? "Đã xuất \(url.lastPathComponent)."
         }
     }
 
