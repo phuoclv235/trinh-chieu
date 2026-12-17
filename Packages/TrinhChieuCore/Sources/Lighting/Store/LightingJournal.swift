@@ -216,6 +216,14 @@ public enum LightingRecovery {
     /// Sổ ghi "ở tương lai" quá ngần này (đồng hồ máy bị chỉnh) thì không tự gửi.
     public static let futureTolerance: TimeInterval = 5 * 60
 
+    /// Cách khôi phục khi mở.
+    public enum Policy: Sendable, Hashable {
+        /// Sổ mới (dưới 12 giờ) thì tự gửi lại; cũ thì mời.
+        case automatic
+        /// Luôn chỉ mời (bật lại công tắc sau khi bạn tự tắt, đổi thư viện).
+        case offerOnly
+    }
+
     public enum Decision: Sendable, Hashable {
         case restore(LightingPlayback)
         /// Chỉ mời chạy lại, kèm tên cảnh nền.
@@ -223,10 +231,12 @@ public enum LightingRecovery {
         case nothing
     }
 
-    public static func decide(entry: LightingJournalEntry?, now: Date, clock: Double) -> Decision {
+    public static func decide(
+        entry: LightingJournalEntry?, now: Date, clock: Double, policy: Policy = .automatic
+    ) -> Decision {
         guard let entry, !entry.isEmpty else { return .nothing }
         let age = now.timeIntervalSince(entry.savedAt)
-        guard age < maxAge, age > -futureTolerance else {
+        guard policy == .automatic, age < maxAge, age > -futureTolerance else {
             return .offer(name: entry.base?.name ?? entry.overlays.first?.name ?? "Tắt đèn")
         }
         return .restore(playback(entry, at: clock, fade: 0))
