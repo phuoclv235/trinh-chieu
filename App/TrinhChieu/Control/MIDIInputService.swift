@@ -1,0 +1,150 @@
+import ControlLink
+import CoreMIDI
+import CoreModel
+import Foundation
+import os
+
+/// Nhận nút từ bàn MIDI (N11.3, đặc tả `plans/giai-doan-5/N11-midi-osc-stream-deck.md` mục 2.2): một `MIDIClient`,
+/// một cổng vào giao thức MIDI 1.0 nối với mọi nguồn đang cắm. Hàm gọi lại của CoreMIDI chạy trên luồng riêng của
+/// CoreMIDI: chỉ đọc gói, đổi thành lần nhấn (``MIDIPressDetector``, có trần tốc độ) rồi chuyển sang luồng chính.
+///
+/// Độ bền: thêm, rút thiết bị thì nối lại mọi nguồn (CoreMIDI báo `setupChanged`); rút ra thì quên trạng thái cần gạt
+/// của thiết bị đó; gói hỏng bị ``MIDIParser`` bỏ qua. Không tạo được client hay cổng (máy không có dịch vụ MIDI): chỉ
+/// ghi nhật ký, phần còn lại chạy bình thường.
+final class MIDIInputService: @unchecked Sendable {
+    /// Một lần nhấn nút, kèm tên thiết bị (đã gán vào `trigger.device`).
+    typealias Handler = @MainActor @Sendable (MIDITrigger) -> Void
+
+    private let logger = Logger(.remote, "MIDI")
+    private let handler: Handler
+    private var client = MIDIClientRef()
+    private var port = MIDIPortRef()
+    /// Nguồn đang nối: mã nối (refCon) → tên thiết bị. Đọc ghi dưới khoá vì hàm gọi lại chạy trên luồng CoreMIDI.
+    private let state = OSAllocatedUnfairLock(uncheckedState: State())
+
+    private struct State {
+        var names: [Int: String] = [:]
+        var connected: [MIDIEndpointRef] = []
+        var nextTag = 1
+        var detector = MIDIPressDetector()
+    }
+
+    init(handler: @escaping Handler) {
+        self.handler = handler
+    }
+
+    /// Tên các bàn MIDI đang nối (cho nhật ký và Cài đặt sau này).
+    var deviceNames: [String] {
+        state.withLockUnchecked { Array(Set($0.names.values)).sorted() }
+    }
+
+    /// Mở client và cổng, nối mọi nguồn. Gọi một lần; gọi lại khi đã mở thì không làm gì.
+    func start() {
+        guard client == 0 else { return }
+        let status = MIDIClientCreateWithBlock("TrinhChieu" as CFString, &client) { [weak self] notification in
+            // Thiết bị thêm, rút, đổi tên: nối lại toàn bộ (vài nguồn, rẻ).
+            if notification.pointee.messageID == .msgSetupChanged {
+                self?.reconnect()
+            }
+        }
+        guard status == noErr else {
+            logger.error("Không mở được MIDI (mã \(status, privacy: .public)): bỏ qua bàn MIDI")
+            client = 0
+            return
+        }
+        let portStatus = MIDIInputPortCreateWithProtocol(
+            client, "TrinhChieu vào" as CFString, ._1_0, &port
+        ) { [weak self] list, refCon in
+            self?.receive(list, tag: Int(bitPattern: refCon))
+        }
+        guard portStatus == noErr else {
+            logger.error("Không mở được cổng MIDI vào (mã \(portStatus, privacy: .public))")
+            MIDIClientDispose(client)
+            client = 0
+            return
+        }
+        reconnect()
+    }
+
+    func stop() {
+        guard client != 0 else { return }
+        MIDIClientDispose(client)
+        client = 0
+        port = 0
+        state.withLockUnchecked { $0 = State() }
+    }
+
+    // MARK: - Nối nguồn
+
+    private func reconnect() {
+        guard port != 0 else { return }
+        let previous = state.withLockUnchecked { $0.connected }
+        for source in previous { MIDIPortDisconnectSource(port, source) }
+        var names: [Int: String] = [:]
+        var connected: [MIDIEndpointRef] = []
+        var tag = state.withLockUnchecked { $0.nextTag }
+        for index in 0..<MIDIGetNumberOfSources() {
+            let source = MIDIGetSource(index)
+            guard source != 0 else { continue }
+            let name = Self.displayName(of: source)
+            let refCon = UnsafeMutableRawPointer(bitPattern: tag)
+            if MIDIPortConnectSource(port, source, refCon) == noErr {
+                names[tag] = name
+                connected.append(source)
+                tag += 1
+            }
+        }
+        let gone = state.withLockUnchecked { state -> Set<String> in
+            let before = Set(state.names.values)
+            state.names = names
+            state.connected = connected
+            state.nextTag = tag
+            let removed = before.subtracting(names.values)
+            for device in removed { state.detector.forget(device: device) }
+            return removed
+        }
+        let list = Set(names.values).sorted().joined(separator: ", ")
+        logger.notice("Bàn MIDI đang nối: \(list.isEmpty ? "không có" : list, privacy: .public)")
+        for device in gone {
+            logger.warning("Mất bàn MIDI \(device, privacy: .public)")
+        }
+    }
+
+    private static func displayName(of endpoint: MIDIEndpointRef) -> String {
+        var value: Unmanaged<CFString>?
+        if MIDIObjectGetStringProperty(endpoint, kMIDIPropertyDisplayName, &value) == noErr,
+            let name = value?.takeRetainedValue() as String?, !name.isEmpty
+        {
+            return name
+        }
+        return "Bàn MIDI"
+    }
+
+    // MARK: - Nhận
+
+    /// Chạy trên luồng của CoreMIDI: chỉ đọc, không chặn.
+    private func receive(_ list: UnsafePointer<MIDIEventList>, tag: Int) {
+        var words: [UInt32] = []
+        for packet in list.unsafeSequence() {
+            var copy = packet.pointee
+            let count = min(Int(copy.wordCount), 64)
+            withUnsafeBytes(of: &copy.words) { raw in
+                words.append(contentsOf: raw.bindMemory(to: UInt32.self).prefix(count))
+            }
+        }
+        let events = MIDIParser.events(fromUMP: words)
+        guard !events.isEmpty else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        let presses = state.withLockUnchecked { state -> [MIDITrigger] in
+            guard let device = state.names[tag] else { return [] }
+            return events.compactMap { state.detector.press(for: $0, device: device, at: now) }
+        }
+        guard !presses.isEmpty else { return }
+        let handler = self.handler
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                for press in presses { handler(press) }
+            }
+        }
+    }
+}

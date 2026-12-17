@@ -151,6 +151,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let zoomCaptions = ZoomCaptionBridge()
     /// Mảng Đèn (TL.5): mặc định tắt; bật ở Cài đặt › Đèn.
     let lighting = LightingModule()
+    /// Nút MIDI và OSC (N11.3): tạm bật bằng tham số `-controlLink YES`.
+    let controlLink = ControlLinkService()
     /// Việc menu chuột phải "Gán phím tắt…" nhờ thẻ Cài đặt > Phím tắt mở sẵn ô ghi phím (giai đoạn 5, K3b). Thẻ
     /// xoá sau khi nhận.
     var shortcutRequest: ControlAction?
@@ -242,6 +244,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         remoteWeb.startIfEnabled(self)
         captionWeb.startIfEnabled(self)
         lighting.startIfEnabled(self)
+        controlLink.startIfRequested(self)
     }
 
     /// Mở (hoặc tạo) thư viện tại `url`, thay thư viện đang mở nếu có. Lưu đường dẫn vào cài đặt khi mở được.
@@ -588,6 +591,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         await recording.stopForQuit()
         zoomMeeting.shutdown()
         zoomKit.cancel()
+        controlLink.stop()
         await captureSources.stop()
         logger.info("Thoát Hệ thống: ghi thư viện và nhật ký buổi nhóm")
         await lighting.shutdown()
