@@ -453,7 +453,8 @@ public enum ZoomSubscriptionPlanner {
             bridges: [ZoomBridgeRole], budgets: ZoomBridgeBudgets, previous: ZoomSubscriptionPlan,
             cooling: Set<ZoomStreamKey>
         ) {
-            self.bridges = bridges
+            // Cầu nối gửi (TZ.18) có ngân sách nhận bằng 0: không bao giờ được giao luồng.
+            self.bridges = bridges.filter { !$0.isSend }
             self.budgets = budgets
             self.cooling = cooling
             var previousBridge: [ZoomStreamTarget: ZoomBridgeRole] = [:]
