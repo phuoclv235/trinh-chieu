@@ -76,3 +76,25 @@ public enum CameraFormatPicker {
         return lhs.frameRate > rhs.frameRate
     }
 }
+
+/// Gợi ý nhẹ khi hệ khung của camera lệch đầu ra (TV.1 PR 2b): camera 25 hay 50 khung mà đầu ra 30 hay 60 (hoặc
+/// ngược lại) thì hình nhảy khung đều đặn. Chỉ gợi ý, không tự đổi.
+public enum CameraCadenceHint {
+    /// Hệ của một tần số: 25 và 50 là hệ 25; 24, 30, 60 (và 29, 59 làm tròn xuống của 29,97, 59,94) là hệ 30.
+    static func family(_ rate: Int) -> Int? {
+        switch rate {
+        case 25, 50: 25
+        case 24, 29, 30, 59, 60: 30
+        default: nil
+        }
+    }
+
+    /// Chữ gợi ý, hoặc `nil` khi cùng hệ hay không nhận ra tần số. `outputRate`: tần số ghi hình hoặc đầu ra.
+    public static func message(cameraRate: Int, outputRate: Int) -> String? {
+        guard let camera = family(cameraRate), let output = family(outputRate), camera != output else {
+            return nil
+        }
+        return "Camera chạy hệ \(camera) khung, đầu ra \(outputRate) khung. "
+            + "Đặt camera hoặc Ghi hình cùng hệ để hình không giật."
+    }
+}

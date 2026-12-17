@@ -392,11 +392,39 @@ struct OutputLookEditorWindow: View {
         }
     }
 
+    /// "Chữ dàn theo vùng" (TV.2): chỉ lấy chữ của trang, dàn lại cho vừa vùng; dùng cho dải chữ dưới hình camera.
+    private func bandToggle(_ region: LookRegion, in look: OutputLook) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle(
+                isOn: Binding(
+                    get: { region.textLayout == .band },
+                    set: { on in
+                        var updated = look
+                        if let index = updated.regions.firstIndex(where: { $0.id == region.id }) {
+                            updated.regions[index].textLayout = on ? .band : nil
+                        }
+                        commit(updated)
+                    })
+            ) {
+                Text(verbatim: "Chữ dàn theo vùng").font(Typography.body).foregroundStyle(Palette.text)
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .disabled(look.builtIn || region.locked)
+            Text(
+                verbatim:
+                    "Lấy chữ của trang, dàn lại vừa vùng này (dải chữ dưới hình camera). Tắt: thu nhỏ cả trang vào vùng."
+            )
+            .font(Typography.caption).foregroundStyle(Palette.text3)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     /// Menu "Thêm vùng" (mẫu TB.3): nhóm thêm được nhiều lần (ảnh, mảng màu, nguồn vào), nhóm chỉ có một (vai đã có
     /// thì mờ, ghi "đã có"), dòng cuối đếm "n / 16". Đủ 16 vùng thì nút mờ và có dòng nhắc.
     private func addRegionMenu(_ look: OutputLook) -> some View {
         let full = !look.canAddRegion
-        let sources = environment.settings.value.inputSources.sources
+        let sources = environment.captureSources.list.sources
         return VStack(alignment: .leading, spacing: 4) {
             Menu {
                 Section {
@@ -419,8 +447,13 @@ struct OutputLookEditorWindow: View {
                         }
                     }
                     Menu {
+                        Button {
+                            add(.input(.mainCamera), to: look)
+                        } label: {
+                            Label("Camera chính", systemImage: "video")
+                        }
                         if sources.isEmpty {
-                            Text(verbatim: "Chưa có nguồn vào: thêm ở Cài đặt > Nguồn vào")
+                            Text(verbatim: "Chưa có nguồn vào. Thêm ở khung Media › Nguồn vào")
                         }
                         ForEach(sources) { source in
                             let used = look.regions.contains { $0.component == .input(source.id) }
@@ -476,9 +509,11 @@ struct OutputLookEditorWindow: View {
     }
 
     /// Thêm vùng rồi chọn nó; không thêm được (đủ vùng, vai đã có) thì thôi.
+    /// Nguồn vào mặc định 16:9 (hình camera, Zoom); ảnh theo tỉ lệ ảnh.
     private func add(_ component: LookComponent, aspect: Double? = nil, to look: OutputLook) {
         var updated = look
-        guard let id = updated.addRegion(component, aspect: aspect) else { return }
+        let ratio: Double? = if case .input = component { aspect ?? 16.0 / 9.0 } else { aspect }
+        guard let id = updated.addRegion(component, aspect: ratio) else { return }
         commit(updated)
         selectedRegionID = id
     }
@@ -673,6 +708,9 @@ struct OutputLookEditorWindow: View {
             if region.component.allowsBleed {
                 bleedToggle(region, in: look)
             }
+            if region.component == .slide {
+                bandToggle(region, in: look)
+            }
             Divider()
             LookEffectsPanel(
                 filters: region.filters, editable: editable, carriesText: region.component.carriesText,
@@ -815,7 +853,8 @@ struct OutputLookEditorWindow: View {
             mediaName = environment.library?.media[media]?.originalName
         }
         if case .input(let source) = region.component {
-            inputName = environment.settings.value.inputSources[id: source]?.name
+            inputName =
+                source == .mainCamera ? "Camera chính" : environment.captureSources.list[id: source]?.name
         }
         return LookLayerText.kind(region.component, mediaName: mediaName, inputName: inputName)
     }

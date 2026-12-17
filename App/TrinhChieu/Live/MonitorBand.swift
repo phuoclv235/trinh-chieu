@@ -652,6 +652,14 @@ private struct SendBridgeRow: View {
 private struct SendLookRow: View {
     @Environment(AppEnvironment.self) private var environment
 
+    /// Bố cục có vùng camera (Camera chính hay một camera cụ thể).
+    static func usesCamera(_ look: OutputLook) -> Bool {
+        look.regions.contains { region in
+            if case .input(let id) = region.component { return id.isCamera }
+            return false
+        }
+    }
+
     private static var quick: [SegmentedChoice<UUID>.Option] {
         [
             .init(value: OutputLook.fullScreenID, title: "Nền và chữ"),
@@ -663,6 +671,7 @@ private struct SendLookRow: View {
         let current = environment.currentLookID(for: .broadcast)
         let looks = environment.availableLooks(for: .broadcast)
         let isQuick = Self.quick.contains { $0.value == current }
+        let hasCamera = !environment.captureSources.list.cameras.isEmpty
         let otherName = isQuick ? nil : looks.first { $0.id == current }?.name
         HStack(spacing: 6) {
             SegmentedChoice(
@@ -683,6 +692,11 @@ private struct SendLookRow: View {
                             Text(verbatim: look.name)
                         }
                     }
+                    // Bố cục có camera mờ khi máy chưa có camera nào (TV.2 PR 2).
+                    .disabled(!hasCamera && Self.usesCamera(look))
+                }
+                if !hasCamera {
+                    Text(verbatim: "Chưa có camera. Thêm ở khung Media › Nguồn vào")
                 }
             } label: {
                 Text(verbatim: otherName ?? "Khác").lineLimit(1)

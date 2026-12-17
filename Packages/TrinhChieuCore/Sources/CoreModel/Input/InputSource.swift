@@ -105,11 +105,14 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
     public var cameraFormat: CameraFormat?
     /// Camera: lật gương ngang. Mặc định tắt. Nguồn khác bỏ qua.
     public var mirrored: Bool
+    /// Camera: "Luôn sẵn sàng" (TV.1 PR 2b): chạy suốt khi Hệ thống mở, để bấm là lên ngay khung đầu. Mặc định bật,
+    /// thiếu trong tệp cũ cũng coi là bật. Nguồn khác luôn `false`.
+    public var keepWarm: Bool
 
     public init(
         id: InputSourceID = InputSource.newID(), name: String, kind: Kind, crop: UnitRect = .full,
         frameRate: Int = InputSource.defaultFrameRate, showsCursor: Bool = false, cameraFormat: CameraFormat? = nil,
-        mirrored: Bool = false
+        mirrored: Bool = false, keepWarm: Bool = true
     ) {
         self.id = id
         self.name = Self.cleanName(name)
@@ -120,6 +123,7 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         let isCamera = kind.isCamera
         self.cameraFormat = isCamera ? cameraFormat.flatMap { $0.isValid ? $0 : nil } : nil
         self.mirrored = isCamera && mirrored
+        self.keepWarm = isCamera && keepWarm
     }
 
     /// Mã cho nguồn mới: `capture-<uuid>`. Nguồn Zoom giữ mã ``InputSourceID/zoomWindow``.
@@ -161,6 +165,7 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         case showsCursor
         case cameraFormat
         case mirrored
+        case keepWarm
     }
 
     /// Giải mã khoan dung: chỉ `id` và `kind` bắt buộc; tần số lạ về 30, vùng cắt hỏng về toàn hình, định dạng camera
@@ -175,7 +180,8 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             frameRate: (try? container.decodeIfPresent(Int.self, forKey: .frameRate)) ?? Self.defaultFrameRate,
             showsCursor: (try? container.decodeIfPresent(Bool.self, forKey: .showsCursor)) ?? false,
             cameraFormat: (try? container.decodeIfPresent(CameraFormat.self, forKey: .cameraFormat)) ?? nil,
-            mirrored: (try? container.decodeIfPresent(Bool.self, forKey: .mirrored)) ?? false)
+            mirrored: (try? container.decodeIfPresent(Bool.self, forKey: .mirrored)) ?? false,
+            keepWarm: (try? container.decodeIfPresent(Bool.self, forKey: .keepWarm)) ?? true)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -189,6 +195,7 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         if kind.isCamera {
             try container.encodeIfPresent(cameraFormat, forKey: .cameraFormat)
             try container.encode(mirrored, forKey: .mirrored)
+            try container.encode(keepWarm, forKey: .keepWarm)
         }
     }
 }
@@ -222,6 +229,16 @@ public struct InputSourceList: Sendable, Hashable, Codable {
     /// Các nguồn camera, theo thứ tự danh sách.
     public var cameras: [InputSource] {
         sources.filter { $0.kind.isCamera }
+    }
+
+    /// Mã các camera "Luôn sẵn sàng", theo thứ tự danh sách (camera chính lên đầu).
+    public var keepWarmCameras: [InputSourceID] {
+        let warm = cameras.filter(\.keepWarm).map(\.id)
+        guard let main = resolved(.mainCamera), let index = warm.firstIndex(of: main) else { return warm }
+        var ordered = warm
+        ordered.remove(at: index)
+        ordered.insert(main, at: 0)
+        return ordered
     }
 
     /// Mã thật của nguồn `id`. ``InputSourceID/mainCamera``: camera chính nếu còn, không thì camera đầu tiên, không có
