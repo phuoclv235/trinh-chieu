@@ -19,9 +19,10 @@ struct SongSelectTextTests {
         #expect(song.song?.authors == ["Tác Giả Bịa", "Nhạc Sĩ Giả"])
         #expect(song.song?.ccli == "0000001")
         #expect(song.song?.copyright == "© 2026 Không có thật")
-        #expect(song.groups.map(\.label) == [
-            GroupLabel(kind: .verse, number: 1), GroupLabel(kind: .chorus), GroupLabel(kind: .verse, number: 2),
-        ])
+        #expect(
+            song.groups.map(\.label) == [
+                GroupLabel(kind: .verse, number: 1), GroupLabel(kind: .chorus), GroupLabel(kind: .verse, number: 2),
+            ])
         #expect(song.orderedGroups().map(\.label.kind) == [.verse, .chorus, .verse, .chorus])
         let lyrics = song.groups.flatMap(\.slides).map { LyricsText.slideText($0) }.joined(separator: "\n")
         #expect(!lyrics.contains("CCLI"))

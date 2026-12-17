@@ -107,11 +107,13 @@ public enum TranscriptCoding {
             joined.append(UInt8(ascii: "]"))
             decoded = try? decoder.decode([TranscriptEntry].self, from: joined)
         }
-        let all: [TranscriptEntry] = decoded ?? lines.compactMap { line in
-            if let entry = try? decoder.decode(TranscriptEntry.self, from: Data(line)) { return entry }
-            document.skipped += 1
-            return nil
-        }
+        let all: [TranscriptEntry] =
+            decoded
+            ?? lines.compactMap { line in
+                if let entry = try? decoder.decode(TranscriptEntry.self, from: Data(line)) { return entry }
+                document.skipped += 1
+                return nil
+            }
         for entry in all {
             if entry.kind == .header {
                 if document.header == nil { document.header = entry }
@@ -182,11 +184,12 @@ public enum TranscriptCoding {
 
     static func parseISO(_ text: String) -> Date? {
         var utf8 = text.utf8
-        return utf8.withContiguousStorageIfAvailable { parseISO(bytes: $0) } ?? {
-            let copy = Array(utf8)
-            utf8 = text.utf8
-            return copy.withUnsafeBufferPointer { parseISO(bytes: $0) }
-        }()
+        return utf8.withContiguousStorageIfAvailable { parseISO(bytes: $0) }
+            ?? {
+                let copy = Array(utf8)
+                utf8 = text.utf8
+                return copy.withUnsafeBufferPointer { parseISO(bytes: $0) }
+            }()
     }
 
     private static func parseISO(bytes: UnsafeBufferPointer<UInt8>) -> Date? {

@@ -48,6 +48,9 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `LibraryStore+Watching.swift` | `FileRead`, `WatchedFile`, `LibraryStore` (mở rộng): Kết quả đọc một tệp khi có sự kiện thay đổi. |
 | `LibraryStore.swift` | `LibraryStore`, `DocumentKey`: Thư viện trên đĩa: nguồn sự thật duy nhất (`docs/dinh-dang-tep.md`). |
 | `LockedValue.swift` | `LockedValue`: Giá trị có khoá, thay `Synchronization.Mutex` (TR.1). |
+| `Maintenance/LibraryStore+MediaTrash.swift` | `MediaTrashTicket`, `MediaCleanupError`, `LibraryStore` (mở rộng): Phiếu một lần dọn media (TS.3): đủ để ``LibraryStore/restoreMedia(_:)`` hoàn tác. |
+| `Maintenance/MediaReferences.swift` | `MediaReference`, `MediaReferences`: Bộ gom mã media mà một tài liệu nhắc tới (TS.3 mục 3.1). |
+| `Maintenance/MediaUsage.swift` | `MediaUsageReport`, `LibraryStore` (mở rộng): Kết quả quét media dùng ở đâu (TS.3 mục 3.2). |
 | `Palette/PaletteModels.swift` | `PaletteGroup`, `PaletteCommandID`, `PaletteTarget`, `PaletteCommand`, `PaletteItem`, `PaletteScriptureContext`, ...: Nhóm kết quả của Bảng lệnh (đặc tả T1.10). |
 | `Palette/PaletteRanker.swift` | `PaletteRanker`: Xếp hạng kết quả của Bảng lệnh (đặc tả T1.10 mục "Xếp hạng"). |
 | `Palette/PaletteShortcuts.swift` | `PaletteShortcuts`: Chữ phím của các dòng lệnh Bảng lệnh đọc từ bảng phím đang dùng (giai đoạn 5, K3b), để đổi phím ở Cài đặt > Phím tắt thì Bảng lệnh hiện đúng phím mới. |

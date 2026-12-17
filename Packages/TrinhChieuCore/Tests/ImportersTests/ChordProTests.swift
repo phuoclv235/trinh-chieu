@@ -16,7 +16,8 @@ struct ChordProTests {
 
     @Test("Đủ chỉ thị: tên, tác giả, khoá, tempo, CCLI, ba đoạn có nhãn, số trang đúng")
     func fullFile() throws {
-        let outcome = try importer.importDocuments(from: try fixtureData("ChordPro/bai-thu.cho"), filename: "bai-thu.cho")
+        let outcome = try importer.importDocuments(
+            from: try fixtureData("ChordPro/bai-thu.cho"), filename: "bai-thu.cho")
         let song = try #require(outcome.presentations.first)
         #expect(outcome.presentations.count == 1)
         #expect(song.title == "Bài Ca Thử Nghiệm")
@@ -25,9 +26,10 @@ struct ChordProTests {
         #expect(song.song?.tempo == 72)
         #expect(song.song?.ccli == "0000001")
         #expect(song.song?.copyright == "© 2026 Không có thật")
-        #expect(song.groups.map(\.label) == [
-            GroupLabel(kind: .verse, number: 1), GroupLabel(kind: .chorus), GroupLabel(kind: .bridge),
-        ])
+        #expect(
+            song.groups.map(\.label) == [
+                GroupLabel(kind: .verse, number: 1), GroupLabel(kind: .chorus), GroupLabel(kind: .bridge),
+            ])
         // Câu 1 có 5 dòng: chia hai trang theo mẫu mặc định 4 dòng.
         #expect(song.groups[0].slides.count == 2)
         #expect(texts(song)[1] == ["A-men, Ha-lê-lu-gia\nVinh hiển thuộc về Ngài"])
@@ -91,7 +93,8 @@ struct ChordProTests {
             Lời điệp khúc
             """
         let parsed = ChordProParser.parse(text)
-        #expect(parsed.lyrics.sections.map(\.label) == [GroupLabel(kind: .verse, number: 2), GroupLabel(kind: .chorus)])
+        #expect(
+            parsed.lyrics.sections.map(\.label) == [GroupLabel(kind: .verse, number: 2), GroupLabel(kind: .chorus)])
         #expect(parsed.lyrics.sections[0].slides == ["Lời câu hai\nvẫn câu hai"])
     }
 
@@ -129,7 +132,9 @@ struct ChordProTests {
         #expect(!ChordProImporter.canImport(binary, filename: "bai.pro"))
         #expect(ChordProImporter.canImport(Data("{title: Thử}\nLời".utf8), filename: "bai.txt"))
         #expect(!ChordProImporter.canImport(try fixtureData("Lyrics/01-nhan-ngoac-vuong.txt"), filename: "bai.txt"))
-        #expect(ImportRegistry.standard.importer(for: Data("{title: Thử}\nLời".utf8), filename: "a.txt") is ChordProImporter)
+        #expect(
+            ImportRegistry.standard.importer(for: Data("{title: Thử}\nLời".utf8), filename: "a.txt") is ChordProImporter
+        )
         #expect(ImportRegistry.standard.importer(for: binary, filename: "a.pro") == nil)
     }
 

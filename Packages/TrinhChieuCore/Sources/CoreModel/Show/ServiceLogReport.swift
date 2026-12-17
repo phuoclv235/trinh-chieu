@@ -354,7 +354,9 @@ public enum ServiceLogExport {
             for incident in report.incidents {
                 lines.append("  \(clock(incident.at, timeZone))  \(incident.detail)")
             }
-            if report.frozenSeconds > 0 { lines.append("  Tổng thời gian đóng băng: \(duration(report.frozenSeconds))") }
+            if report.frozenSeconds > 0 {
+                lines.append("  Tổng thời gian đóng băng: \(duration(report.frozenSeconds))")
+            }
         }
         if report.blankSeconds > 0 { lines.append("Màn trống giữa các mục: \(duration(report.blankSeconds))") }
         if report.captionSeconds > 0 { lines.append("Phiên dịch: \(duration(report.captionSeconds))") }

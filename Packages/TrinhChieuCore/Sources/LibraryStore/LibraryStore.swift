@@ -53,6 +53,8 @@ import Observation
     /// thay đổi ngoài Hệ thống.
     @ObservationIgnored var recentWrites: [String: [FileFingerprint]] = [:]
     @ObservationIgnored var continuations: [UUID: AsyncStream<LibraryChange>.Continuation] = [:]
+    /// Chỉ cho test (TS.3): trả `true` thì lần chuyển media này vào thùng rác báo lỗi, để thử hoàn lại giữa chừng.
+    @ObservationIgnored var mediaTrashFault: ((MediaID) -> Bool)?
     /// Chuỗi việc cập nhật chỉ mục, chạy tuần tự theo thứ tự gửi.
     @ObservationIgnored var indexChain: Task<Void, Never>?
     @ObservationIgnored var watchTask: Task<Void, Never>?

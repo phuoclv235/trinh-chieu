@@ -11,16 +11,23 @@ struct TranscriptTests {
 
     func at(_ seconds: Double) -> Date { t0.addingTimeInterval(seconds) }
 
-    func source(_ text: String, _ start: Double, _ end: Double, _ language: CaptionLanguage = .vietnamese, id: UUID = UUID())
+    func source(
+        _ text: String, _ start: Double, _ end: Double, _ language: CaptionLanguage = .vietnamese, id: UUID = UUID()
+    )
         -> TranscriptEntry
     {
-        TranscriptEntry(kind: .source, at: at(end), start: at(start), end: at(end), language: language, text: text, unitID: id)
+        TranscriptEntry(
+            kind: .source, at: at(end), start: at(start), end: at(end), language: language, text: text, unitID: id)
     }
 
-    func translation(_ text: String, _ start: Double, _ language: CaptionLanguage = .english, unit: UUID? = nil, line: UUID? = nil)
+    func translation(
+        _ text: String, _ start: Double, _ language: CaptionLanguage = .english, unit: UUID? = nil, line: UUID? = nil
+    )
         -> TranscriptEntry
     {
-        TranscriptEntry(kind: .translation, at: at(start), start: at(start), language: language, text: text, unitID: unit, lineID: line ?? UUID())
+        TranscriptEntry(
+            kind: .translation, at: at(start), start: at(start), language: language, text: text, unitID: unit,
+            lineID: line ?? UUID())
     }
 
     func encode(_ entries: [TranscriptEntry]) -> Data {
@@ -41,9 +48,15 @@ struct TranscriptTests {
         #expect(document.skipped == 0)
         #expect(document.languages == [.vietnamese, .english])
         let id = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
-        let line = String(decoding: TranscriptCoding.encodeLine(
-            TranscriptEntry(kind: .source, at: at(0.125), start: at(0), end: at(0.125), language: .vietnamese, text: "Xin chào", unitID: id)), as: UTF8.self)
-        #expect(line == #"{"at":"2026-11-18T11:06:40.125Z","end":"2026-11-18T11:06:40.125Z","kind":"source","language":"vi","start":"2026-11-18T11:06:40.000Z","text":"Xin chào","unitID":"00000000-0000-0000-0000-000000000001"}"# + "\n")
+        let line = String(
+            decoding: TranscriptCoding.encodeLine(
+                TranscriptEntry(
+                    kind: .source, at: at(0.125), start: at(0), end: at(0.125), language: .vietnamese, text: "Xin chào",
+                    unitID: id)), as: UTF8.self)
+        #expect(
+            line
+                == #"{"at":"2026-11-18T11:06:40.125Z","end":"2026-11-18T11:06:40.125Z","kind":"source","language":"vi","start":"2026-11-18T11:06:40.000Z","text":"Xin chào","unitID":"00000000-0000-0000-0000-000000000001"}"#
+                + "\n")
     }
 
     @Test("Tệp hỏng: cắt cụt, rác giữa tệp, dòng dài 5 MB, UTF-8 sai: không sập, dòng lành còn")
@@ -73,9 +86,10 @@ struct TranscriptTests {
     @Test("Dòng cùng lineID lặp: giữ bản sau")
     func revisedLine() {
         let line = UUID()
-        let document = TranscriptCoding.decode(encode([
-            translation("Bản đầu", 1, line: line), translation("Khác", 2), translation("Bản sửa", 1.5, line: line),
-        ]))
+        let document = TranscriptCoding.decode(
+            encode([
+                translation("Bản đầu", 1, line: line), translation("Khác", 2), translation("Bản sửa", 1.5, line: line),
+            ]))
         #expect(document.entries.map(\.text) == ["Bản sửa", "Khác"])
     }
 
@@ -85,8 +99,14 @@ struct TranscriptTests {
             SubtitleCue(index: 1, start: 1, end: 2.5, text: "Xin chào"),
             SubtitleCue(index: 2, start: 62.345, end: 65, text: "Hai dòng\nnè"),
         ]
-        #expect(TranscriptExport.srt(cues) == "1\r\n00:00:01,000 --> 00:00:02,500\r\nXin chào\r\n\r\n2\r\n00:01:02,345 --> 00:01:05,000\r\nHai dòng\r\nnè\r\n\r\n")
-        #expect(TranscriptExport.vtt(cues) == "WEBVTT\n\n1\n00:00:01.000 --> 00:00:02.500\nXin chào\n\n2\n00:01:02.345 --> 00:01:05.000\nHai dòng\nnè\n\n")
+        #expect(
+            TranscriptExport.srt(cues)
+                == "1\r\n00:00:01,000 --> 00:00:02,500\r\nXin chào\r\n\r\n2\r\n00:01:02,345 --> 00:01:05,000\r\nHai dòng\r\nnè\r\n\r\n"
+        )
+        #expect(
+            TranscriptExport.vtt(cues)
+                == "WEBVTT\n\n1\n00:00:01.000 --> 00:00:02.500\nXin chào\n\n2\n00:01:02.345 --> 00:01:05.000\nHai dòng\nnè\n\n"
+        )
     }
 
     @Test("Không chồng giờ: 500 dòng ngẫu nhiên có hạt giống")
@@ -99,7 +119,8 @@ struct TranscriptTests {
             let length = Int(random.next() % 200) + 1
             let text = String(repeating: "chữ ", count: length / 4 + 1)
             if index % 3 == 0 {
-                entries.append(TranscriptEntry(kind: .mark, at: at(time), text: "Tạm dừng", note: TranscriptEntry.pauseNote))
+                entries.append(
+                    TranscriptEntry(kind: .mark, at: at(time), text: "Tạm dừng", note: TranscriptEntry.pauseNote))
             }
             entries.append(translation(text, time))
         }
@@ -114,7 +135,9 @@ struct TranscriptTests {
 
     @Test("Dòng dài 300 ký tự tiếng Việt: tách đúng trần, không cắt giữa chữ, giữ tổng thời gian")
     func longLine() {
-        let words = ["Hội", "Thánh", "cùng", "nhau", "ca", "ngợi", "danh", "Chúa", "trong", "buổi", "nhóm", "Chúa", "Nhật."]
+        let words = [
+            "Hội", "Thánh", "cùng", "nhau", "ca", "ngợi", "danh", "Chúa", "trong", "buổi", "nhóm", "Chúa", "Nhật.",
+        ]
         var text = ""
         var index = 0
         while text.count < 300 {
@@ -140,7 +163,8 @@ struct TranscriptTests {
     @Test("Mốc gốc giữa buổi: dòng trước bị bỏ, mốc đầu không âm")
     func originMidway() {
         let entries = [source("Một", 0, 3), source("Hai", 9, 12), source("Ba", 20, 22)]
-        let cues = TranscriptExport.cues(TranscriptCoding.decode(encode(entries)), language: .vietnamese, origin: at(10))
+        let cues = TranscriptExport.cues(
+            TranscriptCoding.decode(encode(entries)), language: .vietnamese, origin: at(10))
         #expect(cues.map(\.text) == ["Hai", "Ba"])
         #expect(cues[0].start == 0)
         #expect(abs(cues[0].end - 2) < 0.001)
@@ -174,19 +198,20 @@ struct TranscriptTests {
             TranscriptEntry(kind: .mark, at: at(8), text: "Người nói mới", note: TranscriptEntry.newSpeakerNote),
         ]
         let text = TranscriptExport.text(TranscriptCoding.decode(encode(entries)), timeZone: .gmt)
-        #expect(text == """
-            [11:06:40] Chúa yêu thương chúng ta
-                → God loves us
+        #expect(
+            text == """
+                [11:06:40] Chúa yêu thương chúng ta
+                    → God loves us
 
-            [11:06:43] Hãy cầu nguyện
-                → Let us pray
+                [11:06:43] Hãy cầu nguyện
+                    → Let us pray
 
-            [11:06:46] Amen
-                → A-men
+                [11:06:46] Amen
+                    → A-men
 
-            --- Người nói mới · 11:06:48 ---
+                --- Người nói mới · 11:06:48 ---
 
-            """)
+                """)
         let markdown = TranscriptExport.markdown(TranscriptCoding.decode(encode(entries)), timeZone: .gmt)
         #expect(markdown.contains("| 11:06:40 | Chúa yêu thương chúng ta | God loves us |"))
     }
@@ -203,11 +228,15 @@ struct TranscriptTests {
     func recorder() {
         var recorder = TranscriptRecorder(direction: "vi→en", startedAt: t0)
         var data = recorder.header()
-        let unit = SourceUnit(id: UUID(), sequence: 0, language: .vietnamese, text: "Xin chào", startTime: 1, endTime: 2, segmentIDs: [])
+        let unit = SourceUnit(
+            id: UUID(), sequence: 0, language: .vietnamese, text: "Xin chào", startTime: 1, endTime: 2, segmentIDs: [])
         data.append(recorder.source(unit, sessionStart: t0))
         let part = CaptionComposer.partID(unit.id, index: 1)
         let frame = CaptionFrame(lines: [
-            .english: [CaptionLine(id: unit.id, text: "Hello", readyAt: at(2.5)), CaptionLine(id: part, text: "there", readyAt: at(2.6))],
+            .english: [
+                CaptionLine(id: unit.id, text: "Hello", readyAt: at(2.5)),
+                CaptionLine(id: part, text: "there", readyAt: at(2.6)),
+            ],
             .vietnamese: [CaptionLine(id: UUID(), text: "Xin chào", origin: .passthrough, readyAt: at(2.5))],
         ])
         data.append(recorder.frame(frame, at: at(2.6)))
@@ -234,10 +263,13 @@ struct TranscriptPerformanceTests {
         var data = Data()
         for index in 0..<20_000 {
             let time = t0.addingTimeInterval(Double(index) * 0.5)
-            data.append(TranscriptCoding.encodeLine(TranscriptEntry(
-                kind: index % 2 == 0 ? .source : .translation, at: time, start: time,
-                language: index % 2 == 0 ? .vietnamese : .english, text: "Một câu thử số \(index) trong buổi nhóm",
-                lineID: index % 2 == 0 ? nil : UUID())))
+            data.append(
+                TranscriptCoding.encodeLine(
+                    TranscriptEntry(
+                        kind: index % 2 == 0 ? .source : .translation, at: time, start: time,
+                        language: index % 2 == 0 ? .vietnamese : .english,
+                        text: "Một câu thử số \(index) trong buổi nhóm",
+                        lineID: index % 2 == 0 ? nil : UUID())))
         }
         let clock = ContinuousClock()
         let start = clock.now
@@ -245,7 +277,8 @@ struct TranscriptPerformanceTests {
         let decoded = clock.now
         let srt = TranscriptExport.srt(TranscriptExport.cues(document, language: .english, origin: t0))
         let elapsed = start.duration(to: clock.now)
-        FileHandle.standardError.write(Data("ĐO HIỆU NĂNG: bản chép 20000 dòng \(elapsed) (đọc \(start.duration(to: decoded)))\n".utf8))
+        FileHandle.standardError.write(
+            Data("ĐO HIỆU NĂNG: bản chép 20000 dòng \(elapsed) (đọc \(start.duration(to: decoded)))\n".utf8))
         #expect(!srt.isEmpty)
         #expect(elapsed < .seconds(1))
     }

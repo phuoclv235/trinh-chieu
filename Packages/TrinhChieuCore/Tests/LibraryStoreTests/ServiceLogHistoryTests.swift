@@ -23,10 +23,12 @@ struct ServiceLogHistoryTests {
         let clock = FakeClock()
         let song = makeSong(1, title: "Bài thử")
         try writeDocument(song, to: dir.url, path: "presentations/\(song.id.uuidString).json")
-        let old = ServiceLog(startedAt: clock.now.addingTimeInterval(-14 * 86_400), events: [
-            .init(at: clock.now.addingTimeInterval(-14 * 86_400), type: .goLive, presentationID: song.id),
-            .init(at: clock.now.addingTimeInterval(-14 * 86_400 + 60), type: .clearAll),
-        ])
+        let old = ServiceLog(
+            startedAt: clock.now.addingTimeInterval(-14 * 86_400),
+            events: [
+                .init(at: clock.now.addingTimeInterval(-14 * 86_400), type: .goLive, presentationID: song.id),
+                .init(at: clock.now.addingTimeInterval(-14 * 86_400 + 60), type: .clearAll),
+            ])
         let newer = ServiceLog(startedAt: clock.now.addingTimeInterval(-7 * 86_400))
         _ = try writeLog(old, day: "2026-11-04", in: dir.url)
         _ = try writeLog(newer, day: "2026-11-11", in: dir.url)
@@ -66,9 +68,11 @@ struct ServiceLogHistoryTests {
     func corruptFiles() async throws {
         let dir = try TemporaryDirectory()
         let sample = try DocumentCoding.encode(
-            ServiceLog(startedAt: Date(timeIntervalSince1970: 1_790_000_000), events: [
-                .init(at: Date(timeIntervalSince1970: 1_790_000_000), type: .clearAll)
-            ]))
+            ServiceLog(
+                startedAt: Date(timeIntervalSince1970: 1_790_000_000),
+                events: [
+                    .init(at: Date(timeIntervalSince1970: 1_790_000_000), type: .clearAll)
+                ]))
         let variants = CorruptCorpus.variants(of: sample)
         let logs = dir.url.appendingPathComponent("logs")
         try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
@@ -124,10 +128,13 @@ struct ServiceLogHistoryPerformanceTests {
         let logs = dir.url.appendingPathComponent("logs")
         try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
         let t0 = Date(timeIntervalSince1970: 1_790_000_000)
-        let events = (0..<200).map { ServiceLogEvent(at: t0.addingTimeInterval(Double($0)), type: .goLive, presentationID: UUID()) }
+        let events = (0..<200).map {
+            ServiceLogEvent(at: t0.addingTimeInterval(Double($0)), type: .goLive, presentationID: UUID())
+        }
         for index in 0..<200 {
             let log = ServiceLog(startedAt: t0.addingTimeInterval(Double(index) * 86_400), events: events)
-            try DocumentCoding.encode(log).write(to: logs.appendingPathComponent("2026-01-01-\(UUID().uuidString).json"))
+            try DocumentCoding.encode(log).write(
+                to: logs.appendingPathComponent("2026-01-01-\(UUID().uuidString).json"))
         }
         let store = try await LibraryStore.open(
             at: dir.url, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: FakeClock()))

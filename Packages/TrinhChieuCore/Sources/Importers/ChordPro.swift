@@ -49,7 +49,8 @@ public struct ChordProImporter: DocumentImporter {
         }
         let result = ChordProParser.parseSongs(text)
         for issue in result.issues {
-            warnings.append(ImportWarning(filename: filename, location: issue.line.map { "dòng \($0)" }, message: issue.message))
+            warnings.append(
+                ImportWarning(filename: filename, location: issue.line.map { "dòng \($0)" }, message: issue.message))
         }
         var presentations: [Presentation] = []
         let fallback = filename.deletingFileExtension
@@ -62,9 +63,12 @@ public struct ChordProImporter: DocumentImporter {
                 continue
             }
             let name = result.songs.count > 1 && song.lyrics.title == nil ? "\(fallback) \(index + 1)" : fallback
-            presentations.append(ChordProParser.presentation(song.lyrics, info: song.info, fallbackTitle: name, now: now()))
+            presentations.append(
+                ChordProParser.presentation(song.lyrics, info: song.info, fallbackTitle: name, now: now()))
             for issue in song.lyrics.issues {
-                warnings.append(ImportWarning(filename: filename, location: issue.line.map { "dòng \($0)" }, message: issue.message))
+                warnings.append(
+                    ImportWarning(filename: filename, location: issue.line.map { "dòng \($0)" }, message: issue.message)
+                )
             }
         }
         guard !presentations.isEmpty else {
@@ -183,13 +187,15 @@ public enum ChordProParser {
         let lines = VietText.normalize(text).splitLines()
         for (offset, raw) in lines.enumerated() {
             if offset >= maxLines {
-                parser.issues.append(.init(line: offset + 1, message: "Tệp dài hơn \(maxLines) dòng; Hệ thống chỉ đọc phần đầu."))
+                parser.issues.append(
+                    .init(line: offset + 1, message: "Tệp dài hơn \(maxLines) dòng; Hệ thống chỉ đọc phần đầu."))
                 break
             }
             var line = raw
             if line.count > maxLineLength {
                 line = String(line.prefix(maxLineLength))
-                parser.issues.append(.init(line: offset + 1, message: "Dòng dài hơn \(maxLineLength) ký tự bị cắt bớt."))
+                parser.issues.append(
+                    .init(line: offset + 1, message: "Dòng dài hơn \(maxLineLength) ký tự bị cắt bớt."))
             }
             parser.feed(line, number: offset + 1)
         }
@@ -235,7 +241,9 @@ public enum ChordProParser {
         mutating func feed(_ line: String, number: Int) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             if let ending = skipping {
-                if let directive = ChordProParser.directive(trimmed), [ending, Self.shortEnd(ending)].contains(directive.name) {
+                if let directive = ChordProParser.directive(trimmed),
+                    [ending, Self.shortEnd(ending)].contains(directive.name)
+                {
                     skipping = nil
                 }
                 return
@@ -334,7 +342,8 @@ public enum ChordProParser {
 
         mutating func start(_ kind: GroupLabelKind, value: String, number: Int) {
             if let current = open, current.block {
-                issues.append(.init(line: current.line, message: "Đoạn chưa được đóng; Hệ thống tự đóng ở dòng \(number)."))
+                issues.append(
+                    .init(line: current.line, message: "Đoạn chưa được đóng; Hệ thống tự đóng ở dòng \(number)."))
             }
             close()
             let label = value.isEmpty ? nil : (LyricsText.knownLabel(value) ?? GroupLabel(kind: .custom, custom: value))

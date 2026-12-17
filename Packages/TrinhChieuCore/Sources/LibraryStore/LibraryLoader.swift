@@ -463,7 +463,10 @@ enum LibraryLoader {
     private static func purgeTrash(_ layout: LibraryLayout, configuration: LibraryStoreConfiguration) {
         let directory = layout.url(LibraryLayout.trashDirectory)
         let cutoff = configuration.now().addingTimeInterval(-configuration.trashRetention)
-        for name in fileNames(in: directory) {
+        // Thùng rác media (TS.3): xoá theo từng lần dọn, mốc giờ trong tên thư mục.
+        LibraryStore.purgeMediaTrash(
+            root: layout.root, now: configuration.now(), retention: configuration.trashRetention)
+        for name in fileNames(in: directory) where name != "media" {
             let url = directory.appendingPathComponent(name)
             let deletedAt = TrashNaming.deletedAt(fileName: name) ?? modificationDate(of: url)
             if let deletedAt, deletedAt < cutoff {

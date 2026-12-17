@@ -131,7 +131,8 @@ extension LibraryStore {
     }
 
     /// Quét `logs/` (chạy ở nền). Chỉ đọc phần đầu để lấy giờ, mã chương trình và số sự kiện.
-    nonisolated static func scanServiceLogs(in directory: URL, skipping: String?, maxBytes: Int) -> [ServiceLogSummary] {
+    nonisolated static func scanServiceLogs(in directory: URL, skipping: String?, maxBytes: Int) -> [ServiceLogSummary]
+    {
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path) else { return [] }
         let reader = BoundedFileReader(maxBytes: maxBytes)
         var result: [ServiceLogSummary] = []

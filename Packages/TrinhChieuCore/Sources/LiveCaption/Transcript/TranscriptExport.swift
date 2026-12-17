@@ -50,7 +50,8 @@ public enum TranscriptExport {
             let text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
             let chunks = chunk(text, options: options)
             let reading = max(options.minDuration, Double(text.count) / max(1, options.charactersPerSecond))
-            var end = line.end.map { $0.timeIntervalSince1970 - base } ?? (line.time.timeIntervalSince1970 - base + reading)
+            var end =
+                line.end.map { $0.timeIntervalSince1970 - base } ?? (line.time.timeIntervalSince1970 - base + reading)
             // Mỗi phần tách tối đa maxDuration.
             end = min(end, start + options.maxDuration * Double(chunks.count))
             if position + 1 < lines.count {
@@ -95,7 +96,8 @@ public enum TranscriptExport {
             + cues.map { cue in
                 let text = clean(cue.text).replacingOccurrences(of: "&", with: "&amp;")
                     .replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
-                return "\(cue.index)\n\(stamp(cue.start, separator: ".")) --> \(stamp(cue.end, separator: "."))\n\(text)\n\n"
+                return
+                    "\(cue.index)\n\(stamp(cue.start, separator: ".")) --> \(stamp(cue.end, separator: "."))\n\(text)\n\n"
             }.joined()
     }
 

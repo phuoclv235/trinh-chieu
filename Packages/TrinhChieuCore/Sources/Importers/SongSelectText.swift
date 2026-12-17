@@ -40,7 +40,8 @@ public struct SongSelectTextImporter: DocumentImporter {
             warnings.append(ImportWarning(filename: filename, message: message))
         }
         for issue in lyrics.issues {
-            warnings.append(ImportWarning(filename: filename, location: issue.line.map { "dòng \($0)" }, message: issue.message))
+            warnings.append(
+                ImportWarning(filename: filename, location: issue.line.map { "dòng \($0)" }, message: issue.message))
         }
         let presentation = ChordProParser.presentation(
             lyrics, info: info, fallbackTitle: filename.deletingFileExtension, now: now())

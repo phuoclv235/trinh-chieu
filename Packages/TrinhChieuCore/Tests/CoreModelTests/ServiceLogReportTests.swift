@@ -29,7 +29,8 @@ struct ServiceLogReportTests {
         let items: [ServicePlanItem] = [
             .presentation(PlanPresentationItem(id: fixedID(1), presentationID: songA, plannedDuration: 200)),
             .presentation(PlanPresentationItem(id: fixedID(2), presentationID: songB)),
-            .scripture(PlanScriptureItem(id: fixedID(3), reference: "Giăng 3:16", translation: "vi1925", plannedDuration: 60)),
+            .scripture(
+                PlanScriptureItem(id: fixedID(3), reference: "Giăng 3:16", translation: "vi1925", plannedDuration: 60)),
             .presentation(PlanPresentationItem(id: fixedID(4), presentationID: songC)),
         ]
         let plan = ServicePlan(title: "Buổi nhóm thử", date: "2026-12-20", items: items)
@@ -259,7 +260,8 @@ struct ServiceLogReportPerformanceTests {
             #expect(report.segments.count == 200)
         }
         let milliseconds = Double(best.components.attoseconds) / 1e15 + Double(best.components.seconds) * 1_000
-        FileHandle.standardError.write(Data(String(format: "ĐO HIỆU NĂNG: báo cáo nhật ký 5000 sự kiện %.1f ms\n", milliseconds).utf8))
+        FileHandle.standardError.write(
+            Data(String(format: "ĐO HIỆU NĂNG: báo cáo nhật ký 5000 sự kiện %.1f ms\n", milliseconds).utf8))
         #expect(best < .milliseconds(50))
     }
 }

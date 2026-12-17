@@ -186,7 +186,8 @@ let package = Package(
             resources: [.copy("Fixtures")], swiftSettings: commonSettings
         ),
         .testTarget(
-            name: "LiveCaptionTests", dependencies: ["LiveCaption", "CoreModel", "Scripture", "VietText", "CorruptCorpus"],
+            name: "LiveCaptionTests",
+            dependencies: ["LiveCaption", "CoreModel", "Scripture", "VietText", "CorruptCorpus"],
             resources: [.copy("Fixtures")], swiftSettings: commonSettings
         ),
     ]
