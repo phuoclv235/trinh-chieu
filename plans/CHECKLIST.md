@@ -1,6 +1,6 @@
 # Checklist dự án: yêu cầu của Phuoc, lộ trình, việc đang chờ
 
-Cập nhật: 2026-12-16. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
+Cập nhật: 2026-12-17. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
 
 **Quy tắc cập nhật:** mỗi PR làm xong, mở mới hoặc đổi thứ tự một task phải sửa tệp này trong cùng PR. Mỗi yêu cầu mới của Phuoc được chép **nguyên văn kèm ngày** vào mục 1 ngay trong lượt nhận. Phần lập luận và đặc tả vẫn ở `plans/giai-doan-0-1/`, `plans/giai-doan-1b/`, `docs/doi-chieu-tinh-nang.md`; khi lệch nhau về thứ tự hoặc trạng thái thì tệp này đúng.
 
@@ -217,6 +217,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-16 | "ok, tiếp tục bổ sung các tính năng hay, cần thiết" (18:41 giờ VN) | Đi tiếp theo thứ tự mục 4.7 (hai chuỗi song song, đã bỏ K1): K2 độ bền còn hở trên Mac cùng lúc kế hoạch camera và ghi hình trên Linux; ba câu về camera dùng giả định ở mục 6 dòng 17 |
 | 2026-12-17 | "tính năng máy con... nữa" (07:52 giờ VN) | Mở mảng TM, giai đoạn 2b: [kế hoạch và chia PR](giai-doan-2b/README.md). Khuyến nghị đồng bộ cảnh (máy con là máy Mac chạy Hệ thống ở chế độ máy con, tự dựng hình từ `RenderScene`), dùng lại `LocalWeb` cho đường `/node/…`; lõi Linux TM.1 đến TM.4 làm ngay, phần Mac chờ mẫu TM.0m và ba câu hỏi ở mục 9 của kế hoạch. Ghi ở mục 4.5 |
 | 2026-12-17 | "Trên màn hình nhắc, chỗ đếm ngược thời gian của clip phải là của video lớp clip, không phải của lớp nền. Và nút bấm Zoom lên màn Led cũng đang cho tự lên màn nhắc" (bản 0.9.16) | Sửa: ô clip màn nhắc chỉ tính lớp Clip; màn nhắc theo bố cục không tự vẽ nguồn ghim lên LED, chỉ khi bố cục có vùng cho nguồn đó hoặc bật ⌃⌘Z (PR mở 17/12) |
+| 2026-12-17 | "Tôi muốn có một trang web để user nhập liệu thô, đẩy ra thiết kế slide theo template, có AI thiết kế và rà chính tả, sau khi duyệt thì sẽ push và nhập vào phần mềm chiếu." (08:55 giờ VN) | Mở mảng TW Trang soạn: [kế hoạch](trang-soan/README.md) (Fable 5.2). **Phuoc chọn "B. Dịch vụ web riêng" 09:19** (khuyến nghị ban đầu là trong Slate); phần lõi là gói độc lập; AI chọn và điền bố cục trong mẫu, chỉ trả vị trí chứ không viết lại chữ; rà chính tả ba lớp (luật, Kinh Thánh và danh xưng, AI) dạng đề nghị Nhận hoặc Bỏ; xuất đúng `.tcbundle`; máy chiếu kéo về "Hộp nhận", người trực bấm Nhập. Chưa code, chờ các câu còn lại ở mục 9 của kế hoạch. Ghi ở mục 4.5 |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -403,6 +404,7 @@ Phần lõi chạy trên Linux ngay; phần giao diện cần mẫu `design/` đ
 - [ ] Giai đoạn 6 phần còn lại: ProPresenter, EasyWorship, SongSelect, ChordPro; ĐC19 xuất ảnh, PDF
 - [ ] Giai đoạn 8: lớp web, kịch bản, tách tiến trình, ký và notarize, tự cập nhật
 - Ngoài lộ trình: ĐC18 phát trực tiếp YouTube, Facebook (xem mục 6, dòng 3)
+- [ ] **Mảng TW Trang soạn** (Phuoc 2026-12-17): trang web nhập liệu thô, AI dàn trang theo mẫu và rà chính tả, duyệt rồi nhập vào Hệ thống. [Kế hoạch](trang-soan/README.md). Chặng 1 (dùng bằng tệp `.tcbundle`): TW.0 bản thử trên 10 văn bản thật, TW.0m mẫu giao diện (*cần Phuoc duyệt*), TW.1 bộ dàn trang và đóng gói, TW.2 rà chính tả theo luật, TW.3 lớp AI, TW.4 trang web. Chặng 2: TW.5 đăng nhập và dòng duyệt, TW.6 Hộp nhận trong app, TW.7 bản sửa, ảnh từ Slate, thêm mẫu. Nơi đặt: dịch vụ web riêng (Phuoc chọn 2026-12-17), mã ở `Web/trang-soan/`. *Chờ Phuoc gửi 10 văn bản mẫu; trước TW.4 cần tài khoản dịch vụ, tên miền và khoá trong GitHub Secrets.*
 
 ### 4.6 Điều khiển đèn (mảng TL gọn, Phuoc yêu cầu 2026-12-11)
 
@@ -515,3 +517,4 @@ Không việc nào chặn chuỗi Linux.
 - [x] TA.1: ba câu hỏi ở mục 12 của `giai-doan-1b/TA.1-goi-y-cau-kinh-thanh.md`: **Phuoc chọn "Theo khuyến nghị" 2026-12-10** (chưa dùng AI diễn ý, đo trước rồi mới quyết PR 4; có công tắc "Chỉ nghe để gợi ý câu" khi không bật dịch; bấm thẻ là xem trước, `Enter` hoặc bấm đúp mới lên màn). Mẫu "Gợi ý câu": Phuoc chọn A 2026-12-10
 - [ ] Camera và ghi hình (không chặn; chưa trả lời thì theo khuyến nghị ở `giai-doan-3/README.md` mục 2): ghi hình cái gì (khuyến nghị: hình gửi Zoom); ghi vào ổ nào. Cách nối FX30 đã trả lời 2026-12-16
 - [ ] Bật các cài đặt bảo mật GitHub và đổi email commit trên máy Mac sang email ẩn (`docs/bao-mat-repo-cong-khai.md` mục 3, 4). Không chặn task nào
+- [ ] Mảng TW Trang soạn (2026-12-17): mục 9 của [kế hoạch](trang-soan/README.md) (nơi đặt trang đã chọn B dịch vụ riêng): ba điểm ở mục 3a (nhà cung cấp, cách đăng nhập, chỗ để mã); ai dùng; nội dung đợt đầu; 10 văn bản mẫu cho bản thử; bộ nhận diện cho mẫu đầu tiên.

@@ -161,7 +161,8 @@ struct GeminiLiveTranscriberTests {
         first.push(#"{"sessionResumptionUpdate":{"resumable":true,"newHandle":"ma-noi-1"}}"#)
         #expect(await eventually { await transcriber.state == .live })
         first.close()
-        #expect(await eventually { connector.sockets.count == 2 })
+        // #require: hết hạn chờ thì dừng test ở đây, không lấy `sockets[1]` rồi sập cả tiến trình (CI-14).
+        try #require(await eventually { connector.sockets.count == 2 })
         await transcriber.append([Int16](repeating: 5, count: 800))
         let second = try #require(connector.sockets.dropFirst().first)
         #expect(await eventually { second.sentTexts.first?.contains("ma-noi-1") == true })

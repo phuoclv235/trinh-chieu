@@ -53,6 +53,8 @@ jobs:
         run: scripts/check.sh --quick
         env:
           TRINHCHIEU_SKIP_PERF: "1"
+          # CI-14: máy CI bận làm test hẹn giờ (hạn 2 giây) trễ; nới hạn chờ gấp 3 như job tsan nới gấp 10.
+          TRINHCHIEU_TIME_FACTOR: "3"
       # Test đo thời gian thật dao động theo máy CI: chỉ cảnh báo, không chặn merge (vẫn phải đọc kết quả).
       - name: Test hiệu năng (chỉ cảnh báo)
         if: always()
