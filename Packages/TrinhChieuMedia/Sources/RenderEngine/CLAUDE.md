@@ -35,6 +35,7 @@ Thiết bị Metal, bộ trộn lớp, dựng chữ Core Text, ảnh, video AVFo
 | `FramePacer.swift` | `FramePacer`: Vẽ theo nhu cầu, dạng giữ ấm (T0.6, biện pháp B1 được giữ |
 | `FrameStats.swift` | `FrameStats`, `Percentile`: Số đo của một đầu ra. |
 | `GPUContext.swift` | `RenderEngineError`, `GPUContext`: Thiết bị Metal dùng chung cho toàn ứng dụng. |
+| `GeneratedBackgroundPool.swift` | `GeneratedParams`, `GeneratedBackgroundPool`: Nền chuyển động `.tcbg` (N7.2): `VideoPlayerPool` giao media đuôi `.tcbg` cho bể này, vẽ `generated_fragment` (Compose.metal) vào một texture 1280x720 mỗi media, tối đa 30 lần/giây, không mở `AVPlayer`. Tệp hỏng: lớp trống, báo `SourceHealth`. |
 | `ImageLoader.swift` | `ImageLoader`: Giải mã ảnh bằng `CGImageSource` ở đúng kích thước cần vẽ, không giải mã cả ảnh gốc. |
 | `InputFrames.swift` | `InputFrame`, `InputFrameProvider`, `InputFrameSource`, `NoInputFrames`, `CroppedPlacement`: Một khung mới nhất của nguồn vào (cửa sổ chụp, sau này camera, NDI). |
 | `LayerBlurrer.swift` | `LayerBlurrer`: Làm mờ một lớp (TB.3): lớp đã dựng ở cỡ thật trong texture phụ được thu nhỏ còn 1/``downsample`` mỗi chiều, làm mờ Gaussian bằng MPS, rồi bộ trộn phóng lên khi vẽ (lấy mẫu tuyến tính). |
