@@ -9,6 +9,7 @@ enum SettingsTab: String, CaseIterable {
     case live
     case stage
     case interpretation
+    case lighting
     case remote
     case shortcuts
 
@@ -48,6 +49,9 @@ struct SettingsView: View {
             InterpretationSettingsTab()
                 .tabItem { Label("Phiên dịch", systemImage: "captions.bubble") }
                 .tag(SettingsTab.interpretation.rawValue)
+            LightingSettingsTab()
+                .tabItem { Label("Đèn", systemImage: "lightbulb") }
+                .tag(SettingsTab.lighting.rawValue)
             RemoteSettingsTab()
                 .tabItem { Label("Từ xa", systemImage: "iphone") }
                 .tag(SettingsTab.remote.rawValue)

@@ -453,3 +453,21 @@ Theo `plans/giai-doan-7/README.md` mục 5. Mỗi tệp có thanh duyệt mẫu 
 | M6 | `settings-speakers.html` | TA.4 PR 2, TA.1 PR 4, TA.3 PR 2 | Cài đặt › Phiên dịch thêm bảng Người nói (vai, kênh, ngôn ngữ, ghi chú, đèn mức tiếng từng kênh), công tắc diễn ý dùng AI mặc định tắt kèm chi phí, Lưu lời buổi nhóm; bảng Phiên dịch hiện tên người đang nói và thẻ "Diễn ý" |
 
 Lệch so với kế hoạch: M3 phần màn điều khiển, M4, M5, M6 là tệp riêng thay vì sửa thẳng `live.html`, `library.html`, `settings-translation.html` (các tệp đó đã dài, sửa chung dễ đè việc của thread khác). Sau khi duyệt, PR Mac của từng task ghép phần tương ứng vào tệp gốc.
+
+## TM.0m Máy con (mẫu `nodes.html`, chờ Phuoc duyệt)
+
+Theo `plans/giai-doan-2b/README.md` mục 4.4, 4.5, 5, 6. Một tệp, trạng thái chọn bằng `?state=` hoặc thanh duyệt mẫu. Ảnh `screenshots/nodes-*-toi.png`.
+
+| Màn | Trạng thái | Ảnh |
+| --- | --- | --- |
+| Cài đặt › Máy con (tab mới giữa Từ xa và Phím tắt) | `settings` (hai máy đang nối, một máy đang chép media), `settings-pair` (có máy muốn ghép, ô mã đang gõ), `settings-pair-wrong`, `settings-issues` (mất liên lạc, khác phiên bản, màn đã rút, thiếu phông, chưa hiện được Zoom, máy chậm), `settings-empty` | `nodes-settings-{1280,1512,1920}`, `nodes-settings-pair-1512`, `-pair-wrong-1512`, `-issues-1512`, `-empty-1280` |
+| Cụm máy con trên thanh công cụ, bảng nhỏ khi bấm, thanh cảnh báo | `toolbar` | `nodes-toolbar-1512` |
+| Màn chào trên máy mới: Dùng đầy đủ / Làm máy con | `node-welcome` | `nodes-node-welcome-1280` |
+| Cửa sổ của máy con | `node-window`, `node-window-pair`, `node-window-lost`, `node-window-version`, `node-window-leave` | `nodes-node-window-*-1280` |
+| Màn ghép trên đầu ra của máy con (1920 × 1080) | `node-pairing`, `node-pairing-search`, `node-paired-waiting` | `nodes-node-pairing-1920`, `nodes-node-pairing-search-1920`, `nodes-node-paired-waiting-1920` |
+
+- **Màu:** xanh lá đang nối; vàng chanh chậm, thiếu media, thiếu phông, khác phiên bản; đỏ chữ (`--danger`) mất liên lạc và mã sai. Cam đất chỉ ở vai đang chiếu trên cửa sổ máy con, tiến độ chép, công tắc và nút chính.
+- **Mỗi máy con một khối mở ra được:** dòng đầu (chấm, tên đổi được, vai đang chiếu của từng màn, độ lệch đồng hồ, phiên bản, lần cuối thấy, Gỡ) đủ để nhìn một giây khi thu gọn. Mở ra: từng màn một dòng với điều khiển phân đoạn bốn vai và nút Ảnh thử; Media, Phông, Nguồn vào.
+- **Ghép:** ô 6 số tách 3 + 3, gõ đủ 6 số là ghép luôn (nút Ghép chỉ để bấm lại); sai thì chữ và viền ô đỏ, báo số lần còn lại.
+- **Mất liên lạc không có màn riêng trên đầu ra:** màn giữ nguyên hình đang chiếu, không hiện chữ; chỉ cửa sổ máy con và máy chủ báo. Màn ghép trên đầu ra tránh 1/6 dưới (phần khuất của LED); vạch đứt trong ảnh chỉ có trong mẫu.
+- Thêm biểu tượng `nodes` vào `ui.js`. Không thêm biến màu, cỡ chữ, bo góc mới. Chấm điện thoại của remote chưa được vẽ ở mẫu nào trước đây; mẫu này đặt nó (biểu tượng điện thoại + số) ngay trái cụm máy con, sau chỉ báo Phát.

@@ -270,6 +270,22 @@ const SHOTS = [
   ...[["tam-dung", "paused"], ["goi-y", "hint"], ["chua-nghe", "no-asr"], ["soan-thao", "editor"], ["dang-ghi", "recording"], ["cai-dat", "settings"]].map(([n, state]) => ({ file: "live-follow", name: `live-follow-${n}`, state, sizes: [MAC[1]] })),
   { file: "settings-speakers" },
   ...[["tat", "auto-off"], ["thieu-kenh", "missing"], ["chua-co-khoa", "paraphrase-nokey"], ["bang-phien-dich", "panel"]].map(([n, state]) => ({ file: "settings-speakers", name: `settings-speakers-${n}`, state, sizes: [MAC[1]] })),
+  // TM.0m Máy con: Cài đặt › Máy con, cụm máy con trên thanh công cụ, cửa sổ và màn ghép của máy con (mẫu chờ Phuoc duyệt)
+  { file: "nodes", name: "nodes-settings", state: "settings" },
+  { file: "nodes", name: "nodes-settings-pair", state: "settings-pair", sizes: [MAC[1]] },
+  { file: "nodes", name: "nodes-settings-pair-wrong", state: "settings-pair-wrong", sizes: [MAC[1]] },
+  { file: "nodes", name: "nodes-settings-issues", state: "settings-issues", sizes: [MAC[1]] },
+  { file: "nodes", name: "nodes-settings-empty", state: "settings-empty", sizes: [MAC[0]] },
+  { file: "nodes", name: "nodes-toolbar", state: "toolbar", sizes: [MAC[1]] },
+  { file: "nodes", name: "nodes-node-window", state: "node-window", sizes: [MAC[0]] },
+  { file: "nodes", name: "nodes-node-window-lost", state: "node-window-lost", sizes: [MAC[0]] },
+  { file: "nodes", name: "nodes-node-window-pair", state: "node-window-pair", sizes: [MAC[0]] },
+  { file: "nodes", name: "nodes-node-window-version", state: "node-window-version", sizes: [MAC[0]] },
+  { file: "nodes", name: "nodes-node-window-leave", state: "node-window-leave", sizes: [MAC[0]] },
+  { file: "nodes", name: "nodes-node-welcome", state: "node-welcome", sizes: [MAC[0]] },
+  { file: "nodes", name: "nodes-node-pairing", state: "node-pairing", sizes: [MAC[2]] },
+  { file: "nodes", name: "nodes-node-pairing-search", state: "node-pairing-search", sizes: [MAC[2]] },
+  { file: "nodes", name: "nodes-node-paired-waiting", state: "node-paired-waiting", sizes: [MAC[2]] },
 ];
 const only = process.argv.slice(2);
 (async () => {
