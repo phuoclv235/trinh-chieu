@@ -928,15 +928,23 @@ private struct PlanRow: View {
             }
         }
         Menu("Planned duration") {
-            ForEach([1, 2, 3, 4, 5, 8, 10, 15, 20, 30, 45, 60], id: \.self) { minutes in
-                Button(String(format: String(localized: "%lld min"), minutes)) {
-                    environment.setPlannedDuration(minutes: minutes, for: item.id)
-                }
+            // Dấu chọn ở thời lượng hiện có của mục (T1.15 PR 2 mục 6); số lẻ (vd. 7 phút) cũng hiện để thấy giá trị.
+            let current = item.plannedDuration.flatMap { $0 > 0 ? max(1, Int(($0 / 60).rounded())) : nil }
+            let choices = [1, 2, 3, 4, 5, 8, 10, 15, 20, 30, 45, 60]
+            ForEach((choices + [current].compactMap { $0 }.filter { !choices.contains($0) }).sorted(), id: \.self) {
+                minutes in
+                Toggle(
+                    String(format: String(localized: "%lld min"), minutes),
+                    isOn: Binding(
+                        get: { current == minutes },
+                        set: { _ in environment.setPlannedDuration(minutes: minutes, for: item.id) }))
             }
             Divider()
-            Button("No duration") {
-                environment.setPlannedDuration(minutes: nil, for: item.id)
-            }
+            Toggle(
+                "No duration",
+                isOn: Binding(
+                    get: { current == nil },
+                    set: { _ in environment.setPlannedDuration(minutes: nil, for: item.id) }))
         }
         .disabled(locked)
         Divider()

@@ -20,6 +20,8 @@ public enum DocumentKind: String, Sendable, Hashable, Codable, CaseIterable {
     case quickBoard
     /// Bố cục sân khấu đã lưu (`stage-presets.json` ở gốc thư viện, TZ.10).
     case stagePresets
+    /// Nhịp trang (`timings/<uuid>.json`, TA.6).
+    case pageTiming
 }
 
 /// Chuyển đổi tài liệu từ định dạng cũ sang định dạng hiện tại.

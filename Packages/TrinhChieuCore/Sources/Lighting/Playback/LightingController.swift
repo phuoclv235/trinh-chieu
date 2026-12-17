@@ -35,6 +35,8 @@ public struct LightingState: Sendable, Hashable {
     public var rigIssues: [RigIssue] = []
     /// Lời mời "Cảnh đèn lần trước: …" khi sổ đã cũ (mục 7.3).
     public var recoveryOffer: String?
+    /// Lúc ghi sổ của lời mời (ô Đèn: "Đóng lúc 21:40 hôm qua").
+    public var recoverySavedAt: Date?
     /// Ghi chú gần nhất, mới sau; tối đa 20.
     public var notes: [LightingNote] = []
 
@@ -119,6 +121,7 @@ public final class LightingController {
         case .offer(let name):
             recoveryEntry = entry
             state.recoveryOffer = name
+            state.recoverySavedAt = entry?.savedAt
         case .nothing:
             break
         }
@@ -139,6 +142,7 @@ public final class LightingController {
                 restore(entry)
                 recoveryEntry = nil
                 state.recoveryOffer = nil
+                state.recoverySavedAt = nil
                 notes.append(.restored(entry.base?.name ?? ""))
             } else {
                 notes.append(.nothingToRestore)
@@ -153,6 +157,7 @@ public final class LightingController {
             if case .runScene = command, notes.isEmpty {
                 recoveryEntry = nil
                 state.recoveryOffer = nil
+                state.recoverySavedAt = nil
             }
             if context.rig != rigBefore || context.profiles.count != profilesBefore {
                 revision &+= 1

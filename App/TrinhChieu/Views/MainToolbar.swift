@@ -453,6 +453,9 @@ struct FrameMeter: View {
 
     private func headline(_ health: FrameHealth) -> String {
         guard let fps = health.headlineFramesPerSecond else { return String(localized: "No output") }
+        if health.isStill {
+            return "Đứng yên"
+        }
         return String(format: String(localized: "%lld fps"), fps)
     }
 

@@ -123,6 +123,54 @@ fragment float4 matte_fragment(QuadOut in [[stage_in]],
     return adjust_color(tex.sample(s, in.uv), m.adjust) * (p.opacity * m.opacity * cover * keep);
 }
 
+// Chỉnh hình nguồn vào (N3a.2). Bố cục phải khớp `SourceParams` trong Compositor.swift (48 byte): ba hàng của ma
+// trận màu 3x4 (cột cuối là phần cộng). Xoay 180 độ đã đảo toạ độ uv ở phía CPU.
+struct SourceParams {
+    float4 r0;
+    float4 r1;
+    float4 r2;
+};
+
+// Ma trận màu trên màu đã nhân sẵn alpha: bỏ nhân alpha, nhân ma trận, kẹp, nhân lại.
+static float4 source_color(float4 c, constant SourceParams &sp) {
+    if (c.a <= 0.0) {
+        return c;
+    }
+    float4 rgb1 = float4(c.rgb / c.a, 1.0);
+    float3 rgb = float3(dot(sp.r0, rgb1), dot(sp.r1, rgb1), dot(sp.r2, rgb1));
+    return float4(clamp(rgb, 0.0, 1.0) * c.a, c.a);
+}
+
+// Như `masked_fragment`, thêm chỉnh hình nguồn trước chỉnh màu của lớp.
+fragment float4 source_fragment(QuadOut in [[stage_in]],
+                                constant QuadParams &p [[buffer(0)]],
+                                constant MaskParams &m [[buffer(1)]],
+                                constant SourceParams &sp [[buffer(3)]],
+                                texture2d<float> tex [[texture(0)]]) {
+    constexpr sampler s(filter::linear, address::clamp_to_edge);
+    float d = rounded_box_distance(in.position.xy, m.rect, m.radius);
+    float cover = clamp(0.5 - d, 0.0, 1.0);
+    float4 c = source_color(tex.sample(s, in.uv), sp);
+    return adjust_color(c, m.adjust) * (p.opacity * m.opacity * cover);
+}
+
+// Như `matte_fragment`, thêm chỉnh hình nguồn. Mặt nạ dùng chung toạ độ uv với khung (kể cả khi xoay 180 độ).
+fragment float4 source_matte_fragment(QuadOut in [[stage_in]],
+                                      constant QuadParams &p [[buffer(0)]],
+                                      constant MaskParams &m [[buffer(1)]],
+                                      constant MatteParams &t [[buffer(2)]],
+                                      constant SourceParams &sp [[buffer(3)]],
+                                      texture2d<float> tex [[texture(0)]],
+                                      texture2d<float> matte [[texture(1)]]) {
+    constexpr sampler s(filter::linear, address::clamp_to_edge);
+    float d = rounded_box_distance(in.position.xy, m.rect, m.radius);
+    float cover = clamp(0.5 - d, 0.0, 1.0);
+    float person = smoothstep(t.lo, t.hi, matte.sample(s, in.uv).r);
+    float keep = mix(1.0, person, clamp(t.strength, 0.0, 1.0));
+    float4 c = source_color(tex.sample(s, in.uv), sp);
+    return adjust_color(c, m.adjust) * (p.opacity * m.opacity * cover * keep);
+}
+
 // Viền hoặc bóng mềm của một lớp, không cần texture.
 fragment float4 shape_fragment(QuadOut in [[stage_in]], constant ShapeParams &s [[buffer(1)]]) {
     float d = rounded_box_distance(in.position.xy, s.rect, s.radius);
@@ -135,4 +183,92 @@ fragment float4 shape_fragment(QuadOut in [[stage_in]], constant ShapeParams &s 
         alpha = clamp(0.5 - d, 0.0, 1.0);
     }
     return s.color * alpha;
+}
+
+// Nền chuyển động (N7.2). Bố cục phải khớp `GeneratedParams` trong GeneratedBackgroundPool.swift (96 byte).
+// Mọi chuyển động dùng hàm tuần hoàn theo `phase` = 2π · t / 120 với hệ số nguyên, nên t lấy dư 120 giây không có mối
+// nối. Màu ra đã nhân alpha (alpha luôn 1).
+struct GeneratedParams {
+    float4 c0;      // màu nền chính
+    float4 c1;
+    float4 c2;
+    float4 c3;
+    float phase;    // 0 ..< 2π
+    float depth;    // 0...1
+    float dim;      // 0...0,8
+    float grain;    // 0...1
+    int style;      // 0 drift, 1 glow, 2 silk, 3 dust
+    uint seed;
+    float2 size;    // cỡ texture, điểm ảnh
+};
+
+static float gen_hash(float2 p, uint seed) {
+    float3 q = fract(float3(p.xyx) * 0.1031 + float(seed % 9973u) * 0.000173);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+
+// Một quầng mềm quanh `center`, bán kính `r` theo tỉ lệ khung.
+static float gen_blob(float2 uv, float2 center, float r) {
+    float2 d = uv - center;
+    return exp(-dot(d, d) / (r * r));
+}
+
+fragment float4 generated_fragment(QuadOut in [[stage_in]],
+                                   constant GeneratedParams &g [[buffer(1)]]) {
+    float2 uv = in.uv;
+    float aspect = g.size.x / max(g.size.y, 1.0);
+    float2 p = float2(uv.x * aspect, uv.y);
+    float ph = g.phase;
+    float s = float(g.seed % 1000u) * 0.00628;
+    float3 base = g.c0.rgb;
+    float3 col = base;
+    float k = mix(0.35, 1.0, g.depth);
+
+    if (g.style == 1) {
+        // Vầng sáng: ba quầng lớn dần rồi tan, lệch pha nhau.
+        for (int i = 0; i < 3; i++) {
+            float fi = float(i);
+            float life = 0.5 + 0.5 * sin(ph * (1.0 + fi) + s + fi * 2.1);
+            float2 c = float2(aspect * (0.25 + 0.25 * fi + 0.06 * sin(ph + fi)), 0.35 + 0.2 * cos(ph * 2.0 + fi * 1.7));
+            float3 tint = i == 1 ? g.c2.rgb : g.c1.rgb;
+            col = mix(col, tint, k * life * gen_blob(p, c, 0.25 + 0.2 * life));
+        }
+    } else if (g.style == 2) {
+        // Vân lụa: dải sóng mềm chạy ngang.
+        float w = 0.0;
+        for (int i = 0; i < 4; i++) {
+            float fi = float(i);
+            float y = 0.3 + 0.13 * fi + 0.07 * sin(p.x * (2.0 + fi) + ph * (1.0 + fi) + s);
+            w += exp(-pow((uv.y - y) / (0.05 + 0.015 * fi), 2.0)) * (0.55 - 0.08 * fi);
+        }
+        col = mix(base, g.c1.rgb, k * gen_blob(p, float2(aspect * 0.5, 0.5), 0.9));
+        col = mix(col, g.c2.rgb, clamp(w * k, 0.0, 1.0));
+    } else {
+        // Chuyển màu chậm (cả nền của Bụi sáng): hai mảng màu lớn trôi.
+        float2 a = float2(aspect * (0.3 + 0.12 * sin(ph + s)), 0.35 + 0.1 * cos(ph * 2.0 + s));
+        float2 b = float2(aspect * (0.75 + 0.1 * cos(ph + s * 1.3)), 0.7 + 0.1 * sin(ph * 3.0));
+        col = mix(col, g.c1.rgb, k * gen_blob(p, a, 0.75));
+        col = mix(col, g.c2.rgb, k * 0.85 * gen_blob(p, b, 0.6));
+        col = mix(col, g.c3.rgb, k * 0.35 * gen_blob(p, float2(aspect * 0.5, 1.1), 0.5));
+        if (g.style == 3) {
+            // Bụi sáng: hạt nhỏ trôi lên chậm (một vòng trọn mỗi chu kỳ), lấp lánh nhẹ.
+            float2 cell = p * 22.0 + float2(0.0, ph / 6.2831853 * 22.0);
+            float2 id = floor(cell);
+            id.y -= 22.0 * floor(id.y / 22.0);   // tuần hoàn theo chu kỳ trôi, để hết chu kỳ không đổi hạt
+            float2 f = fract(cell) - 0.5;
+            float h = gen_hash(id, g.seed);
+            float2 off = float2(gen_hash(id + 7.0, g.seed), gen_hash(id + 13.0, g.seed)) - 0.5;
+            float d = length(f - off * 0.6);
+            float twinkle = 0.6 + 0.4 * sin(ph * 4.0 + h * 6.2831853);
+            float dot_ = smoothstep(0.09, 0.0, d) * step(0.72, h) * twinkle;
+            col += float3(1.0, 0.95, 0.86) * dot_ * 0.55;
+        }
+    }
+
+    col *= (1.0 - g.dim);
+    // Hạt mịn chống sọc màu trên LED: nhiễu ±1,5/255 theo điểm ảnh, đổi theo pha.
+    float n = gen_hash(in.position.xy + floor(ph * 30.0), g.seed) - 0.5;
+    col += n * g.grain * (3.0 / 255.0);
+    return float4(clamp(col, 0.0, 1.0), 1.0);
 }

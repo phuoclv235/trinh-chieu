@@ -51,4 +51,15 @@ struct FrameHealthTests {
         #expect(health.level == .smooth)
         #expect(health.outputs.first?.droppedLastMinute == 0)
     }
+
+    @Test("Cảnh tĩnh vẽ theo nhu cầu: Đứng yên; đang chạy hình hay có rớt khung thì không (T1.15 PR 2)")
+    func still() {
+        var health = FrameHealth()
+        health.record(second(dropped: 0, presented: 4))
+        #expect(health.isStill)
+        health.record(second(dropped: 1, presented: 20))
+        #expect(!health.isStill)
+        health.record(second(dropped: 0, presented: 60))
+        #expect(!health.isStill)
+    }
 }

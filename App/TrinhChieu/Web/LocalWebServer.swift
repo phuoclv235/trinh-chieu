@@ -6,7 +6,9 @@ import SystemConfiguration
 import os
 
 /// Máy chủ web nội bộ (giai đoạn 5, X3): một `NWListener` trên cổng 8717 (bận thì 8718 tới 8726), mỗi kết nối giao
-/// cho ``RemoteConnection`` (lõi, đã test trên Linux). Chạy trên hàng đợi riêng; luồng chính không chờ mạng.
+/// cho ``RemoteConnection`` (lõi, đã test trên Linux). Chạy trên hàng đợi riêng; luồng chính không chờ mạng. Remote và
+/// trang phụ đề trên điện thoại (TP.7 PR 2) dùng chung máy chủ này qua ``LocalWebHost``: ``Routes`` đổi được khi đang
+/// chạy, kết nối mới đọc bản mới nhất.
 ///
 /// Độ bền: cổng bận thì thử cổng kế; hết cổng hay máy chủ lỗi chỉ báo qua `onStatus`, đầu ra không đổi. Mạng đổi
 /// (rớt Wi-Fi, đổi mạng) thì nghe lại trong 2 giây; thiết bị đã ghép nối lại bằng mã cũ. Máy ngoài mạng nội bộ bị
@@ -19,8 +21,17 @@ final class LocalWebServer: @unchecked Sendable {
         case failed(String)
     }
 
+    /// Các trang đang mở: remote (`nil` là tắt, `/remote/…` trả 404) và trang khác (trang phụ đề).
+    struct Routes: Sendable {
+        var remote: ControlWebRouter?
+        var other: RemoteConnection.OtherRoutes?
+
+        var isEmpty: Bool { remote == nil && other == nil }
+    }
+
     private let queue = DispatchQueue(label: "app.trinhchieu.localweb", qos: .userInitiated)
-    private let router: ControlWebRouter
+    private let routesLock = NSLock()
+    private var routesValue: Routes
     private let policy: ConnectionPolicy
     private let onStatus: @Sendable (Status) -> Void
     private let logger = Logger(.remote, "LocalWebServer")
@@ -33,12 +44,18 @@ final class LocalWebServer: @unchecked Sendable {
     private var restartPending = false
     private var lastPathStatus: NWPath.Status?
 
-    init(router: ControlWebRouter, policy: ConnectionPolicy = .standard, onStatus: @escaping @Sendable (Status) -> Void)
-    {
-        self.router = router
+    init(routes: Routes, policy: ConnectionPolicy = .standard, onStatus: @escaping @Sendable (Status) -> Void) {
+        routesValue = routes
         self.policy = policy
         self.onStatus = onStatus
     }
+
+    /// Đổi trang đang mở; kết nối đang giữ (luồng SSE) chạy tiếp tới khi đóng.
+    func setRoutes(_ routes: Routes) {
+        routesLock.withLock { routesValue = routes }
+    }
+
+    private var routes: Routes { routesLock.withLock { routesValue } }
 
     func start() {
         queue.async { [self] in
@@ -162,11 +179,12 @@ final class LocalWebServer: @unchecked Sendable {
         let transport = NWTransport(connection: connection, queue: queue, writeTimeout: policy.writeTimeout)
         let peer = RemotePeer(
             address: address, localAddresses: LocalAddresses.current(), hostName: Self.localHostName)
-        let router = router
+        let routes = routes
         let policy = policy
         connection.start(queue: queue)
         Task.detached(priority: .userInitiated) { [weak self] in
-            _ = await RemoteConnection.serve(transport, peer: peer, router: router, policy: policy)
+            _ = await RemoteConnection.serve(
+                transport, peer: peer, router: routes.remote, policy: policy, other: routes.other)
             self?.queue.async {
                 guard let self else { return }
                 let left = (self.perAddress[address] ?? 1) - 1

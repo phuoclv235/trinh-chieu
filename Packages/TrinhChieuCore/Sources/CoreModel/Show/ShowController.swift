@@ -63,6 +63,12 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private var actionBudget = 0
     /// Đang chạy hành động theo trang hoặc tự sang trang: nhật ký ghi sự kiện với `fromSlide`.
     @ObservationIgnored private var runningSlideActions = false
+    /// Nhịp trang (TA.6) đang đưa trang lên: lần lên màn này không phải bấm tay.
+    @ObservationIgnored private var drivingPageTiming = false
+    /// Lần phát của lớp Âm thanh mà người trực đã thôi theo nhịp (hoặc đã rời bộ của nhịp): không tự bật lại.
+    @ObservationIgnored private var declinedPageTimingPlayback: UUID?
+    /// Cặp lần phát và bộ trình chiếu đã tra mà không có nhịp: khỏi tra lại mỗi nhịp. Bỏ khi thư viện đổi.
+    @ObservationIgnored private var checkedPageTiming: (playbackID: UUID, presentationID: UUID)?
     /// Video của trang vừa phát hết mà hẹn giờ tự sang trang đang chạy (T1.19): sau lệnh, sang trang ngay qua đúng
     /// đường của hẹn giờ tới hạn.
     @ObservationIgnored private var advanceAfterMediaEnd = false
@@ -134,6 +140,12 @@ public enum IgnoreReason: Sendable, Equatable {
             state.mediaMuted = false
         }
         forgetEndSettings(layersBefore: layersBefore)
+        if !command.isCaptionText {
+            if case .contentDidChange = command {
+                checkedPageTiming = nil
+            }
+            reconcilePageTiming()
+        }
         if advanceAfterMediaEnd {
             advanceAfterMediaEnd = false
             journal?.record(state)
@@ -147,8 +159,8 @@ public enum IgnoreReason: Sendable, Equatable {
             // Không đụng đầu ra: chỉ ô xem trước cập nhật.
             publishPreviewOnly()
         case .setLocked, .playAudio, .setAudioPaused, .stopAudio, .seekAudio, .setAudioQueue, .advanceAudio,
-            .setAutoAdvancePaused, .cancelAutoAdvance:
-            // Khoá, lớp Âm thanh và hẹn giờ tự sang trang không đổi hình nào.
+            .setAutoAdvancePaused, .cancelAutoAdvance, .setPageTiming(trackID: nil):
+            // Khoá, lớp Âm thanh, hẹn giờ tự sang trang và thôi theo nhịp trang không đổi hình nào.
             break
         default:
             publish()
@@ -190,7 +202,7 @@ public enum IgnoreReason: Sendable, Equatable {
             // Nhạc đang phát: sổ ghi lại định kỳ để vị trí khi mở lại sát lúc crash.
             journal.record(state)
         }
-        if handlePlannedStart() || fireAutoAdvanceIfDue() {
+        if handlePlannedStart() || tickPageTiming() || fireAutoAdvanceIfDue() {
             // Lệnh sang trang đã dựng và xuất cảnh.
             return
         }
@@ -326,6 +338,16 @@ public enum IgnoreReason: Sendable, Equatable {
             return setLayerMediaPaused(layer, paused: paused)
         case .seekLayerMedia(let layer, let position):
             return seekLayerMedia(layer, to: position)
+        case .setPageTiming(let trackID):
+            return setPageTiming(trackID)
+        case .resumePageTiming:
+            guard var run = state.pageTiming, run.player.status == .pausedByUser else {
+                return .ignored(.nothingLive)
+            }
+            run.player.resume()
+            state.pageTiming = run
+            followPageTimingNow()
+            return .applied
         }
     }
 
@@ -604,6 +626,11 @@ public enum IgnoreReason: Sendable, Equatable {
         guard let auto = state.autoAdvance else {
             return false
         }
+        if state.pageTiming?.player.isFollowing == true {
+            // Nhịp trang đang theo (TA.6): nhịp thắng, hẹn giờ của trang bị bỏ.
+            state.autoAdvance = nil
+            return false
+        }
         guard let live = state.live, live.slideID == auto.slideID else {
             state.autoAdvance = nil
             journal?.record(state)
@@ -731,6 +758,157 @@ public enum IgnoreReason: Sendable, Equatable {
             event.fromSlide = true
         }
         log.record(event)
+    }
+
+    // MARK: - Nhịp trang (TA.6)
+
+    /// Nhịp nhanh của nhịp trang (TA.6 PR 2): giao diện gọi khoảng 10 lần mỗi giây khi ``ShowState/pageTiming`` khác
+    /// `nil` (nhịp mỗi giây của đồng hồ quá thưa cho chữ lên trước tiếng hát 0,25 giây); nhịp mỗi giây cũng gọi. Tới mốc
+    /// thì trang lên màn qua `send(.goLive)` như bấm tay, hành động theo trang vẫn chạy, Nhật ký buổi nhóm ghi
+    /// `fromSlide`. `true` khi đã sang trang (cảnh đã xuất). Không có nhịp: trả ngay, gần như không tốn gì.
+    @discardableResult public func tickPageTiming() -> Bool {
+        let before = state.pageTiming
+        reconcilePageTiming()
+        guard let (sequence, index) = duePageTimingStep() else {
+            if state.pageTiming != before {
+                journal?.record(state)
+            }
+            return false
+        }
+        let wasRunning = runningSlideActions
+        runningSlideActions = true
+        drivingPageTiming = true
+        defer {
+            runningSlideActions = wasRunning
+            drivingPageTiming = false
+        }
+        return send(.goLive(sequence.source, slideIndex: index)) == .applied
+    }
+
+    /// Bộ trình chiếu đang lên màn và chuỗi trang của nó. `nil`: không có trang, nguồn không còn, hay trang không thuộc
+    /// bộ nào (Kinh Thánh, media).
+    private func livePresentation() -> (id: UUID, sequence: SlideSequence)? {
+        guard let live = state.live, let sequence = provider.sequence(for: live.source),
+            sequence.slides.indices.contains(live.slideIndex), let id = sequence.slides[live.slideIndex].presentationID
+        else {
+            return nil
+        }
+        return (id, sequence)
+    }
+
+    /// Bật, tắt nhịp trang theo lớp Âm thanh và trang đang lên màn. Tắt khi bản nhạc dừng, mờ dần hay đổi lần phát,
+    /// khi bộ khác lên màn (không tự bật lại cho lần phát đó). Tự bật khi thiết lập ``ShowSettings/followPageTiming``
+    /// bật (mặc định tắt), không Tập dượt, bản nhạc của một nhịp đang phát và bộ của nhịp đang lên màn. Bài chưa lên màn thì không tự
+    /// đưa lên.
+    private func reconcilePageTiming() {
+        if let run = state.pageTiming {
+            guard let audio = state.audio, audio.playbackID == run.playbackID, audio.fadeOutUntil == nil else {
+                state.pageTiming = nil
+                return
+            }
+            if livePresentation()?.id != run.presentationID {
+                declinedPageTimingPlayback = run.playbackID
+                state.pageTiming = nil
+            }
+            return
+        }
+        guard state.settings.followPageTiming, !state.isRehearsal, let audio = state.audio, !audio.isPaused,
+            audio.fadeOutUntil == nil, audio.playbackID != declinedPageTimingPlayback,
+            let (presentationID, sequence) = livePresentation()
+        else {
+            return
+        }
+        if let checked = checkedPageTiming, checked.playbackID == audio.playbackID,
+            checked.presentationID == presentationID
+        {
+            return
+        }
+        guard let track = provider.pageTimings(for: presentationID).first(where: { $0.mediaID == audio.mediaID })
+        else {
+            checkedPageTiming = (audio.playbackID, presentationID)
+            return
+        }
+        state.pageTiming = PageTimingRun(
+            trackID: track.id, presentationID: presentationID, playbackID: audio.playbackID,
+            player: PageTimingPlayer(track: track, validSlides: PageTimingPlayer.steps(in: sequence)))
+    }
+
+    /// Mốc tới hạn theo vị trí bản nhạc: chuỗi trang và chỉ số trang cần lên màn. Cập nhật bộ phát trong trạng thái.
+    /// Đóng băng: không cập nhật, bỏ Đóng băng thì theo lại đúng vị trí hiện tại.
+    private func duePageTimingStep() -> (SlideSequence, Int)? {
+        guard var run = state.pageTiming, !state.isFrozen, let audio = state.audio, audio.playbackID == run.playbackID
+        else {
+            return nil
+        }
+        let playing = !audio.isPaused && audio.fadeOutUntil == nil
+        let step = run.player.update(position: audio.position(at: clock.now), isPlaying: playing)
+        if run != state.pageTiming {
+            state.pageTiming = run
+        }
+        guard let step, let live = state.live, let sequence = provider.sequence(for: live.source),
+            let index = PageTimingPlayer.steps(in: sequence).firstIndex(of: step), index != live.slideIndex,
+            sequence.slides[index].slide.enabled
+        else {
+            return nil
+        }
+        return (sequence, index)
+    }
+
+    /// Đưa trang theo nhịp lên ngay, trong lúc đang xử lý một lệnh (bật nhịp, theo lại): lệnh đó xuất cảnh.
+    private func followPageTimingNow() {
+        guard let (sequence, index) = duePageTimingStep() else {
+            return
+        }
+        let wasRunning = runningSlideActions
+        runningSlideActions = true
+        drivingPageTiming = true
+        defer {
+            runningSlideActions = wasRunning
+            drivingPageTiming = false
+        }
+        goLive(sequence, at: index)
+    }
+
+    /// Người trực tự đưa trang lên khi nhịp đang theo: mọi lần bấm tay đều tạm dừng tự chuyển (kể cả bấm lại đúng trang
+    /// nhịp vừa đưa lên); bộ khác thì thôi theo.
+    private func notePageTimingManual(_ sequence: SlideSequence, index: Int) {
+        guard !drivingPageTiming, var run = state.pageTiming else {
+            return
+        }
+        guard sequence.slides[index].presentationID == run.presentationID else {
+            declinedPageTimingPlayback = run.playbackID
+            state.pageTiming = nil
+            return
+        }
+        run.player.pauseByUser()
+        if run != state.pageTiming {
+            state.pageTiming = run
+        }
+    }
+
+    /// Bật nhịp `trackID` cho bộ đang lên màn, hoặc thôi theo (`nil`).
+    private func setPageTiming(_ trackID: UUID?) -> CommandResult {
+        guard let trackID else {
+            guard let run = state.pageTiming else {
+                return .ignored(.nothingLive)
+            }
+            declinedPageTimingPlayback = run.playbackID
+            state.pageTiming = nil
+            return .applied
+        }
+        guard let (presentationID, sequence) = livePresentation(), let audio = state.audio,
+            audio.fadeOutUntil == nil,
+            let track = provider.pageTimings(for: presentationID).first(where: { $0.id == trackID }),
+            track.mediaID == audio.mediaID
+        else {
+            return .ignored(.notFound)
+        }
+        declinedPageTimingPlayback = nil
+        state.pageTiming = PageTimingRun(
+            trackID: track.id, presentationID: presentationID, playbackID: audio.playbackID,
+            player: PageTimingPlayer(track: track, validSlides: PageTimingPlayer.steps(in: sequence)))
+        followPageTimingNow()
+        return .applied
     }
 
     // MARK: - Đồng hồ
@@ -1486,6 +1664,7 @@ public enum IgnoreReason: Sendable, Equatable {
 
     private func goLive(_ sequence: SlideSequence, at index: Int, runActions: Bool = true) {
         let entry = sequence.slides[index]
+        notePageTimingManual(sequence, index: index)
         let now = clock.now
         var previousItemID: UUID?
         if case .planItem(_, let id)? = state.live?.source {
@@ -1755,6 +1934,7 @@ public enum IgnoreReason: Sendable, Equatable {
         state.layers = [:]
         state.live = nil
         state.autoAdvance = nil
+        state.pageTiming = nil
         state.pinnedInput = nil
         restoreZoomLook()
         state.backgroundUnderInput = nil

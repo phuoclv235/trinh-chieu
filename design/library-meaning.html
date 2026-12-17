@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tìm theo nghĩa, xuất tờ lời · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["off", "Tìm theo nghĩa: tắt"], ["building", "Đang dựng chỉ mục"], ["nomatch", "Chỉ có kết quả gần nghĩa"], ["sheet", "Xuất tờ lời"], ["sheet-program", "Xuất tờ chương trình"], ["images", "Xuất ảnh các trang"]];</script>
+<script src="ui.js"></script>
+<style>
+/* M4 (TA.5 PR 3, TN.4 PR 2): bổ sung cho library.html. Ô tìm có công tắc "Tìm theo nghĩa"; dưới kết quả khớp chữ là
+   nhóm "Gần nghĩa", mỗi dòng có nhãn nhỏ "gần nghĩa" và lý do (chủ đề, câu gần). Hộp Xuất tờ lời và Xuất ảnh. Khi
+   duyệt, các phần này ghép vào library.html. Không thêm màu: nhãn "gần nghĩa" là viền mảnh --line-strong. */
+.cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 232px minmax(0, 1fr); }
+.side { border-right: 1px solid var(--line); }
+.side .row { min-height: 30px; }
+.side .row__trail { font-size: var(--fs-11); }
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-window); position: relative; }
+.main__head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5) var(--sp-3); }
+.main__head h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-26); font-weight: var(--fw-bold); letter-spacing: -0.025em; }
+.main__head .panel__meta { font-size: var(--fs-12); }
+.grow { flex: 1 1 auto; }
+.wrap { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 var(--sp-5) 48px; }
+.search--wide { width: min(560px, 46vw); }
+.meaning { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; padding-left: var(--sp-2); border-left: 1px solid var(--line); }
+.meaning .switch { transform: scale(0.86); }
+.group-h { display: flex; align-items: baseline; gap: var(--sp-2); margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.group-h span { font-weight: var(--fw-regular); color: var(--text-3); }
+.res { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 2px var(--sp-3); padding: 9px var(--sp-3); border-radius: var(--r); align-items: start; }
+.res:hover { background: var(--bg-hover); }
+.res.is-selected { background: var(--bg-pressed); }
+.res > svg.i { color: var(--text-3); margin-top: 2px; width: 15px; height: 15px; }
+.res b { font-size: var(--fs-125); font-weight: var(--fw-semibold); }
+.res .where { font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; }
+.res p { grid-column: 2 / 4; margin: 0; font-size: var(--fs-12); color: var(--text-2); line-height: 1.45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.res mark { background: var(--accent-soft); color: var(--text); border-radius: 2px; padding: 0 1px; }
+.near { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 9px; border: 1px solid var(--line-strong); font-size: var(--fs-11); color: var(--text-2); margin-left: var(--sp-2); vertical-align: 1px; font-weight: var(--fw-medium); }
+.why { color: var(--text-3); }
+.band { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-2) 0; padding: 8px var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-panel); font-size: var(--fs-12); color: var(--text-2); }
+.band b { color: var(--text); font-weight: var(--fw-semibold); }
+.prog { width: 140px; height: 4px; border-radius: 2px; background: var(--bg-pressed); overflow: hidden; }
+.prog i { display: block; height: 100%; width: 35%; background: var(--text-2); }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+/* Hộp xuất */
+.scrim { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--scrim); padding: 24px; }
+.xdlg { width: min(920px, calc(100% - 32px)); display: grid; grid-template-columns: 300px minmax(0, 1fr); padding: 0; overflow: hidden; }
+.xdlg__form { padding: var(--sp-5); display: grid; gap: var(--sp-3); align-content: start; border-right: 1px solid var(--line); }
+.xdlg__form h3 { margin: 0 0 var(--sp-1); font-size: var(--fs-15); font-weight: var(--fw-semibold); }
+.xrow { display: grid; gap: 6px; }
+.xrow > span { font-size: var(--fs-12); color: var(--text-3); }
+.xrow .seg { width: 100%; }
+.xrow .seg button { flex: 1 1 0; }
+.xdlg__acts { display: flex; gap: var(--sp-2); justify-content: flex-end; margin-top: var(--sp-3); }
+.xdlg__pv { background: var(--bg-desk); padding: var(--sp-5); display: grid; place-items: start center; overflow: auto; max-height: 640px; }
+.paper { width: 380px; aspect-ratio: 1 / 1.414; background: #fbfaf7; color: #1b1b1b; border-radius: 2px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.45); padding: 30px 30px; box-sizing: border-box; font: 9px/1.5 var(--font-ui); overflow: hidden; }
+.paper h4 { margin: 0 0 2px; font: 700 13px/1.2 var(--font-display); }
+.paper .meta { color: #666; font-size: 7.5px; margin-bottom: 10px; }
+.paper .cols2 { columns: 2; column-gap: 18px; }
+.paper .g { break-inside: avoid; margin-bottom: 8px; }
+.paper .g b { display: block; font-size: 7.5px; letter-spacing: 0.06em; text-transform: uppercase; color: #777; margin-bottom: 1px; }
+.paper .foot { margin-top: 10px; padding-top: 6px; border-top: 0.5px solid #ccc; color: #888; font-size: 7px; }
+.paper ol { margin: 0; padding-left: 14px; }
+.paper ol li { margin-bottom: 4px; }
+.paper ol li span { color: #777; float: right; font-family: var(--font-num); }
+.thumbs { display: grid; grid-template-columns: repeat(3, 150px); gap: 10px; }
+.thumbs div { aspect-ratio: 16 / 9; border-radius: 3px; background: radial-gradient(120% 90% at 30% 20%, #23303a, #0c1014); color: #fff; font: 600 9px/1.3 var(--font-display); display: grid; place-items: center; text-align: center; padding: 8px; box-sizing: border-box; border: 1px solid var(--line); }
+.thumbs span { display: block; font: 400 10px var(--font-num); color: var(--text-3); text-align: center; margin-top: 4px; }
+@media (max-width: 1400px) { .cols { grid-template-columns: 200px minmax(0, 1fr); } .xdlg { grid-template-columns: 270px minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="win">
+  <header class="toolbar">
+    <div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>
+    <span class="toolbar__title">Thư viện</span>
+    <div class="toolbar__spacer"></div>
+    <label class="search search--toolbar search--wide"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" value="bình an giữa cơn bão" aria-label="Tìm trong thư viện"><span class="meaning" id="meaning"></span></label>
+    <div class="toolbar__spacer"></div>
+    <div class="toolbar__group"><button class="btn" data-icon="import">Nhập</button></div>
+  </header>
+  <div class="cols">
+    <aside class="side panel" aria-label="Loại">
+      <div class="panel__body"><div class="list">
+        <div class="row row--heading">Bộ trình chiếu</div>
+        <a class="row is-selected" href="#"><span class="row__icon" data-icon="song"></span><span class="row__main"><span class="row__title">Bài hát</span></span><span class="row__trail">96</span></a>
+        <a class="row" href="#"><span class="row__icon" data-icon="theme"></span><span class="row__main"><span class="row__title">Bài giảng</span></span><span class="row__trail">41</span></a>
+        <a class="row" href="#"><span class="row__icon" data-icon="book"></span><span class="row__main"><span class="row__title">Kinh Thánh</span></span><span class="row__trail">1925</span></a>
+        <div class="row row--heading">Khác</div>
+        <a class="row" href="#"><span class="row__icon" data-icon="film"></span><span class="row__main"><span class="row__title">Media</span></span><span class="row__trail">214</span></a>
+        <a class="row" href="#"><span class="row__icon" data-icon="calendar"></span><span class="row__main"><span class="row__title">Chương trình buổi nhóm</span></span><span class="row__trail">52</span></a>
+      </div></div>
+    </aside>
+    <main class="main">
+      <div class="main__head"><h1>Kết quả</h1><span class="panel__meta" id="meta"></span><span class="grow"></span>
+        <button class="btn btn--sm" data-icon="import" id="x-sheet">Tờ lời…</button><button class="btn btn--sm" data-icon="photo" id="x-img">Ảnh các trang…</button></div>
+      <div class="wrap" id="results"></div>
+    </main>
+  </div>
+</div>
+<div id="dialog-host"></div>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s), root = document.documentElement;
+  const st = () => root.getAttribute("data-state") || "";
+  const I = (n) => TC.icon(n);
+  const res = (ic, title, where, line, near, why, sel) => `<div class="res${sel ? " is-selected" : ""}" tabindex="0">${I(ic)}<b>${title}${near ? `<span class="near">gần nghĩa</span>` : ""}</b><span class="where">${where}</span><p>${line}${why ? ` <span class="why">· ${why}</span>` : ""}</p></div>`;
+  function results() {
+    const t = st(), off = t === "off", nomatch = t === "nomatch";
+    const exact = nomatch ? "" : `<div class="group-h">Khớp chữ <span>2</span></div>` +
+      res("song", "Bình An Của Chúa", "Bài hát · 112", "…ban <mark>bình an</mark> cho con <mark>giữa</mark> muôn <mark>cơn bão</mark> đời…", false, "", true) +
+      res("book", "Mác 4:39", "Kinh Thánh · 1925", "Ngài bèn thức dậy, quở gió và phán cùng biển rằng: Hãy êm đi, lặng đi! Gió bèn dứt và <mark>đều yên lặng</mark> như tờ.");
+    const near = off ? "" : `<div class="group-h">Gần nghĩa <span>${t === "building" ? "chỉ mục đang dựng, kết quả có thể thiếu" : "theo chủ đề và câu gần"}</span></div>` +
+      (t === "building" ? `<div class="band">${I("clock")}<span><b>Đang dựng chỉ mục theo nghĩa</b> · 12 400 / 35 000 câu và lời</span><span class="prog"><i></i></span><span class="grow"></span><span style="color:var(--text-3)">Tạm dừng khi đang Trực tiếp</span></div>` : "") +
+      res("song", "Giữa Phong Ba", "Bài hát", "Khi sóng gió vây quanh, Chúa vẫn ở cùng con…", true, "chủ đề “sóng gió, che chở”") +
+      res("book", "Giăng 14:27", "Kinh Thánh · 1925", "Ta để sự bình an lại cho các ngươi; ta ban sự bình an ta cho các ngươi…", true, "câu gần") +
+      res("book", "Ê-sai 26:3", "Kinh Thánh · 1925", "Người nào để trí mình nương dựa nơi Ngài, thì Ngài sẽ gìn giữ người trong sự bình yên trọn vẹn…", true, "câu gần") +
+      res("song", "Nơi Nương Náu", "Bài hát · 45", "Chúa là nơi nương náu, sức lực con trong cơn gian truân…", true, "chủ đề “nương náu”") +
+      (t === "building" ? "" : res("theme", "Đức tin giữa thử thách", "Bài giảng · 09/11", "Trang 3: “Khi Chúa Giê-xu ngủ trong thuyền…”", true, "chủ đề “thử thách”"));
+    const offNote = off ? `<div class="band">${I("search")}<span>Tìm theo nghĩa đang tắt. Bật công tắc trong ô tìm để thấy thêm bài và câu cùng ý dù không trùng chữ.</span></div>` : "";
+    return exact + near + offNote;
+  }
+  function sheetDialog(program) {
+    return `<div class="scrim"><div class="dialog xdlg" role="dialog" aria-labelledby="x-t"><div class="xdlg__form"><h3 id="x-t">${program ? "Tờ chương trình" : "Tờ lời"} · ${program ? "Chúa Nhật 21/12" : "Bình An Của Chúa"}</h3>` +
+      `<div class="xrow"><span>Định dạng</span><div class="seg seg--sm" role="radiogroup" aria-label="Định dạng"><button class="is-selected" role="radio" aria-checked="true">PDF</button><button role="radio" aria-checked="false">HTML</button><button role="radio" aria-checked="false">MD</button><button role="radio" aria-checked="false">TXT</button></div></div>` +
+      `<div class="xrow"><span>Khổ giấy</span><div class="seg seg--sm" role="radiogroup" aria-label="Khổ giấy"><button class="is-selected" role="radio" aria-checked="true">A4</button><button role="radio" aria-checked="false">A5</button><button role="radio" aria-checked="false">Letter</button></div></div>` +
+      (program ? `<div class="xrow"><span>Gồm</span><label style="display:flex;gap:8px;font-size:var(--fs-12);align-items:center"><label class="switch"><input type="checkbox" checked aria-label="Lời bài hát"><span></span></label>Lời mọi bài theo thứ tự</label><label style="display:flex;gap:8px;font-size:var(--fs-12);align-items:center"><label class="switch"><input type="checkbox" aria-label="Giờ dự kiến"><span></span></label>Giờ dự kiến từng mục</label></div>`
+        : `<div class="xrow"><span>Cột</span><div class="seg seg--sm" role="radiogroup" aria-label="Số cột"><button role="radio" aria-checked="false">1</button><button class="is-selected" role="radio" aria-checked="true">2</button></div></div>` +
+          `<div class="xrow"><span>Thứ tự</span><select class="select" aria-label="Thứ tự"><option>Thứ tự hát “Mặc định” (lặp điệp khúc)</option><option>Mỗi đoạn một lần</option></select></div>`) +
+      `<div class="xrow"><span>Cỡ chữ</span><div class="seg seg--sm" role="radiogroup" aria-label="Cỡ chữ"><button role="radio" aria-checked="false">Nhỏ</button><button class="is-selected" role="radio" aria-checked="true">Vừa</button><button role="radio" aria-checked="false">Lớn</button></div></div>` +
+      `<p style="margin:0;font-size:var(--fs-12);color:var(--text-3);line-height:1.45">Chân trang ghi tác giả và số CCLI nếu bài có. Không ghi lời bài có ghi chú “Không in”.</p>` +
+      `<div class="xdlg__acts"><button class="btn">Huỷ</button><button class="btn btn--primary">Lưu PDF…</button></div></div>` +
+      `<div class="xdlg__pv"><div class="paper">${program
+        ? `<h4>Thờ phượng Chúa Nhật</h4><div class="meta">Hội Thánh Tin Lành · 21/12/2026 · 08:30</div><ol>${["Chào đón, thông báo", "Thánh ca 15 · Chúa Là Vầng Đá", "Tôn vinh", "Cầu nguyện chung", "Kinh Thánh · Thi Thiên 23:1–6", "Bài giảng · Người chăn hiền lành", "Thánh ca 98 · Sẵn Sàng Ra Đi", "Dâng hiến, chúc phước"].map((n) => `<li>${n}</li>`).join("")}</ol><div class="foot" style="margin-top:14px">Lời bài hát ở các trang sau.</div>`
+        : `<h4>Bình An Của Chúa</h4><div class="meta">Số 112 · Lời Việt: Ban Thánh Nhạc</div><div class="cols2">${[["Câu 1", "Bình an của Chúa như dòng sông<br>Chảy tràn trong lòng con hôm nay<br>Dù muôn cơn bão vây quanh<br>Con vẫn yên vui trong tay Ngài"], ["Điệp khúc", "Bình an, bình an<br>Ban bình an cho con giữa muôn cơn bão đời<br>Bình an, bình an<br>Chúa ở cùng con mãi thôi"], ["Câu 2", "Khi đêm tối phủ khắp lối đi<br>Lời Ngài là đèn soi bước chân<br>Con chẳng sợ chi hiểm nguy<br>Vì Chúa luôn luôn ở gần"], ["Điệp khúc", "Bình an, bình an<br>Ban bình an cho con giữa muôn cơn bão đời<br>Bình an, bình an<br>Chúa ở cùng con mãi thôi"]].map(([l, x]) => `<div class="g"><b>${l}</b>${x}</div>`).join("")}</div><div class="foot">Lời: tác giả · CCLI 0000000 · In cho buổi nhóm</div>`}</div></div></div></div>`;
+  }
+  function imagesDialog() {
+    const pages = ["Bình an của Chúa như dòng sông", "Dù muôn cơn bão vây quanh", "Bình an, bình an", "Khi đêm tối phủ khắp lối đi", "Con chẳng sợ chi hiểm nguy", "Bình an, bình an"];
+    return `<div class="scrim"><div class="dialog xdlg" role="dialog" aria-labelledby="x-t"><div class="xdlg__form"><h3 id="x-t">Ảnh các trang · Bình An Của Chúa</h3>` +
+      `<div class="xrow"><span>Cỡ ảnh</span><select class="select" aria-label="Cỡ ảnh"><option>1920 × 1080</option><option>3840 × 2160</option><option>Như Màn LED (3840 × 2400)</option></select></div>` +
+      `<div class="xrow"><span>Định dạng</span><div class="seg seg--sm" role="radiogroup" aria-label="Định dạng ảnh"><button class="is-selected" role="radio" aria-checked="true">PNG</button><button role="radio" aria-checked="false">JPEG</button></div></div>` +
+      `<label style="display:flex;gap:8px;font-size:var(--fs-12);align-items:center"><label class="switch"><input type="checkbox" aria-label="Gộp thành một PDF"><span></span></label>Gộp thành một PDF</label>` +
+      `<p style="margin:0;font-size:var(--fs-12);color:var(--text-3);line-height:1.45">Dựng đúng như trên màn, kể cả nền và mẫu. Đang Trực tiếp thì Hệ thống dựng chậm lại để không giật màn LED.</p>` +
+      `<div class="xdlg__acts"><button class="btn">Huỷ</button><button class="btn btn--primary">Lưu 6 ảnh…</button></div></div>` +
+      `<div class="xdlg__pv"><div class="thumbs">${pages.map((p, i) => `<div>${p}</div>`).join("")}</div><div class="thumbs" style="margin-top:-4px">${pages.map((p, i) => `<span>Bình An Của Chúa ${String(i + 1).padStart(2, "0")}.png</span>`).join("")}</div></div></div></div>`;
+  }
+  function render() {
+    const t = st();
+    $("#meaning").innerHTML = `<label class="switch"><input type="checkbox"${t === "off" ? "" : " checked"} aria-label="Tìm theo nghĩa"><span></span></label>Theo nghĩa`;
+    $("#results").innerHTML = results();
+    $("#meta").textContent = t === "off" ? "2 kết quả" : t === "nomatch" ? "0 khớp chữ · 5 gần nghĩa" : "2 khớp chữ · 5 gần nghĩa";
+    $("#dialog-host").innerHTML = t === "sheet" ? sheetDialog(false) : t === "sheet-program" ? sheetDialog(true) : t === "images" ? imagesDialog() : "";
+    TC.fill(document.body);
+  }
+  document.addEventListener("mockstate", render);
+  render();
+})();
+</script>
+</body>
+</html>

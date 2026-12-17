@@ -127,6 +127,13 @@ public actor SSEFanout {
         }
     }
 
+    /// Gửi mọi người nghe một sự kiện cuối rồi đóng luồng của họ (trang tắt). Không vào bộ đệm nối lại.
+    public func closeAll(event: String, data: String) {
+        for id in listeners.keys.sorted() {
+            sendFinal(event: event, data: data, to: id)
+        }
+    }
+
     // MARK: - Người nghe
 
     /// Nối một người nghe. `lastEventID` còn trong bộ đệm thì gửi tiếp từ sau nó; không thì bắt đầu bằng `resync`.

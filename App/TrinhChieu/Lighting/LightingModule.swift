@@ -30,6 +30,8 @@ import os
     private(set) var rigEditProblem: String?
     /// Bảng Thử kênh đang mở (TL.5 PR 3); `nil` là đóng, đèn theo cảnh đang chạy.
     private(set) var channelTest: ChannelTest?
+    /// Tên Cảnh đèn nền trước lần bấm cảnh gần nhất (ô Đèn: "Giảng luận → Thờ phượng" khi đang chuyển).
+    private(set) var previousBaseName: String?
 
     @ObservationIgnored private weak var store: SettingsStore?
     @ObservationIgnored private weak var warnings: WarningCenter?
@@ -154,6 +156,58 @@ import os
         store?.value.lighting.exitMode = mode
         session?.apply(settings)
     }
+
+    // MARK: - Ô Đèn ở Trực tiếp (TL.5 PR 4)
+
+    /// Bấm một cảnh: cảnh nền thì mờ chéo; cảnh chồng đang chạy thì nhả, chưa chạy thì bật. Lời báo (đủ 8 cảnh chồng,
+    /// cảnh không còn) vào trung tâm cảnh báo của ô.
+    func pressScene(_ id: UUID) {
+        guard let session, session.phase == .running, let scene = session.controller.scenes[id] else { return }
+        let state = session.controller.state
+        let notes: [LightingNote]
+        if scene.stacking == .overlay, state.overlays.contains(where: { $0.sceneID == id && $0.releasingSince == nil })
+        {
+            notes = session.controller.send(.releaseScene(id, fade: nil))
+        } else {
+            if scene.stacking == .base, state.base?.sceneID != id { previousBaseName = state.base?.name }
+            notes = session.controller.send(.runScene(id, fade: nil))
+        }
+        liveNote = notes.first.map(\.message)
+        logger.info("Bấm Cảnh đèn \(scene.name, privacy: .public)")
+    }
+
+    /// Lời báo của lệnh gần nhất ở ô Đèn (`nil` là không có).
+    private(set) var liveNote: String?
+
+    /// Cần tổng 0...1.
+    func setGrandMaster(_ value: Double) {
+        guard let session, session.phase == .running else { return }
+        session.controller.send(.setGrandMaster(min(max(value, 0), 1)))
+    }
+
+    /// Tắt đèn (giữ nút 0,5 giây hoặc ⇧ bấm), "Bật lại đèn" (bấm một lần). Đèn có "Giữ khi tắt" không đổi.
+    func setBlackout(_ on: Bool) {
+        guard let session, session.phase == .running else { return }
+        session.controller.send(.setBlackout(on, fade: nil))
+        logger.notice("\(on ? "Tắt đèn sân khấu" : "Bật lại đèn", privacy: .public)")
+    }
+
+    /// "Chạy lại" cảnh đèn lần trước.
+    func restoreLastSession() {
+        guard let session, session.phase == .running else { return }
+        liveNote = session.controller.send(.restoreLastSession).first.map(\.message)
+    }
+
+    /// "Thôi xem thử": nhả Xem thử trên đèn (kể cả bảng Thử kênh).
+    func stopPreview() {
+        if channelTest != nil {
+            closeChannelTest()
+        } else if let session, session.phase == .running {
+            session.controller.send(.preview(nil))
+        }
+    }
+
+    func dismissLiveNote() { liveNote = nil }
 
     // MARK: - Giàn đèn, Nhóm đèn (Cài đặt › Đèn, TL.5 PR 3)
 
@@ -301,6 +355,8 @@ import os
         self.session = nil
         startProblem = nil
         rigEditProblem = nil
+        liveNote = nil
+        previousBaseName = nil
         // Phiên tự nhả Xem thử khi dừng.
         channelTest = nil
         tickTask?.cancel()

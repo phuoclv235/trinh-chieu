@@ -26,6 +26,7 @@ Chạy tay: `swift run --package-path Packages/TrinhChieuCore caption-replay --h
 
 | Tệp | Nội dung |
 | --- | --- |
+| `FollowCommand.swift` | `FollowCommand`: `caption-replay --follow <bộ trình chiếu.json> --transcript <bản chép.jsonl> --truth <mốc thật.json> [--sweep]` (TA.7 mục 3.2): chấm bộ dò theo lời hát trên một bản ghi buổi hát. |
 | `StabilizerStats.swift` | `StabilizerStats`: Thống kê của bộ chốt sớm khi phát lại (`--stats`, TP.3b): trễ từ lúc một từ xuất hiện lần đầu trong bản nháp tới lúc cụm chứa nó được chốt, số cụm mỗi phút, số lần sửa, số địa chỉ Kinh Thánh bị lỡ so |
 | `main.swift` | `Options`, `ReplayClock`, `TableTranslator`, `BibleDirectoryScripture`, `NoScripture`, `PromptMeter`, ...: Đồng hồ giả: chỉ tiến khi công cụ gọi `advance` |
 

@@ -9,6 +9,8 @@ extension LibraryStore {
     /// chuyển và ném lỗi.
     public func moveToTrash(_ ids: [UUID]) throws -> TrashTicket {
         var entries: [TrashTicket.Entry] = []
+        // Xoá bộ trình chiếu thì nhịp trang của nó vào thùng rác cùng (TA.6), để hoàn tác lấy lại cả hai.
+        let ids = ids + ids.flatMap { pageTimings(for: $0).map(\.id) }
         do {
             for id in ids {
                 guard let kind = documentKind(of: id), !entries.contains(where: { $0.id == id }) else { continue }
@@ -65,6 +67,8 @@ extension LibraryStore {
             macros[key.id] = nil
         case .mediaPlaylist:
             mediaPlaylists[key.id] = nil
+        case .pageTiming:
+            pageTimings[key.id] = nil
         }
         return TrashTicket.Entry(id: key.id, kind: key.kind, trashFileName: name, deletedAt: deletedAt)
     }
@@ -137,6 +141,10 @@ extension LibraryStore {
             let decoded = try DocumentDecoding.decode(MediaPlaylist.self, from: data, kind: kind, migrate: migrate)
             try moveBack(trashURL, decoded.data, to: url, path: path)
             mediaPlaylists[entry.id] = decoded.value
+        case .pageTiming:
+            let decoded = try DocumentDecoding.decode(PageTimingTrack.self, from: data, kind: kind, migrate: migrate)
+            try moveBack(trashURL, decoded.data, to: url, path: path)
+            pageTimings[entry.id] = decoded.value
         }
     }
 

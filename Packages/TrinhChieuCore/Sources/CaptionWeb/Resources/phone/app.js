@@ -63,7 +63,8 @@
     var label = "Trực tiếp", lampClass = "is-ok";
     if (offline) { label = "Mất kết nối"; lampClass = "is-late"; }
     else if (state === "waiting") { label = "Chưa bắt đầu"; lampClass = "is-idle"; }
-    else if (state === "paused" || state === "ended") { label = "Tạm dừng"; lampClass = ""; }
+    else if (state === "ended") { label = "Đã kết thúc"; lampClass = "is-idle"; }
+    else if (state === "paused") { label = "Tạm dừng"; lampClass = ""; }
     live.className = "ph-live" + (offline ? " is-late" : "");
     live.replaceChildren(lamp(lampClass), el("span", null, label));
   }
@@ -93,7 +94,12 @@
       lost.appendChild(lamp("is-late"));
       lost.appendChild(document.createTextNode("Mất kết nối với Hệ thống, đang nối lại. Kiểm tra bạn vẫn dùng Wi-Fi của Hội Thánh."));
       nodes.push(lost);
-    } else if (state === "paused" || state === "ended") {
+    } else if (state === "ended") {
+      var ended = el("div", "ph-note");
+      ended.appendChild(el("b", null, "Buổi nhóm đã kết thúc"));
+      ended.appendChild(el("span", null, "Cảm ơn bạn đã tham dự. Phụ đề sẽ có lại ở buổi nhóm sau."));
+      nodes.push(ended);
+    } else if (state === "paused") {
       var paused = el("div", "ph-status");
       paused.appendChild(lamp(""));
       paused.appendChild(document.createTextNode("Phiên dịch đang tạm dừng. Phụ đề sẽ tiếp tục ngay khi được bật lại."));

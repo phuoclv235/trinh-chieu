@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Người nói, diễn ý, lưu lời · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["auto-off", "Tự nhận người nói: tắt"], ["missing", "Kênh không còn trên thiết bị"], ["paraphrase-nokey", "Diễn ý: chưa có khoá"], ["panel", "Bảng Phiên dịch: tên người nói"]];</script>
+<script src="ui.js"></script>
+<style>
+/* M6 (TA.4 PR 2, TA.1 PR 4, TA.3 PR 2): ba nhóm mới cho Cài đặt › Phiên dịch (settings-translation.html), đặt dưới
+   nhóm "Nguồn tiếng": "Người nói" (mỗi mic một kênh của Wing), "Gợi ý Kinh Thánh" thêm công tắc diễn ý dùng AI
+   (mặc định tắt), "Lưu lời buổi nhóm". Khi duyệt, ghép vào settings-translation.html. Không thêm màu. */
+html, body { height: 100%; }
+body { background: var(--bg-desk); display: grid; place-items: center; padding: 24px; }
+.settings { width: min(860px, 100%); }
+.settings__tabs button { width: 86px; }
+.spk { display: grid; gap: 0; }
+.spk__row { display: grid; grid-template-columns: 22px minmax(0, 1.2fr) 118px 118px minmax(0, 1fr) 70px 28px; gap: var(--sp-3); align-items: center; padding: 8px var(--sp-4); border-bottom: 1px solid var(--line); font-size: var(--fs-12); }
+.spk__row:last-child { border-bottom: 0; }
+.spk__row.is-head { color: var(--text-3); font-weight: var(--fw-medium); padding-top: 10px; padding-bottom: 6px; }
+.spk__row .input, .spk__row .select { width: 100%; height: var(--control-h-sm); font-size: var(--fs-12); }
+.spk__row .grip { color: var(--text-3); cursor: grab; }
+.spk__row.is-missing .ch .select { border-color: var(--late); color: var(--late); }
+.spk__row.is-dim { opacity: 0.5; }
+.lvl { display: inline-flex; gap: 2px; align-items: center; height: 14px; width: max-content; }
+.lvl i { flex: none; width: 4px; height: 100%; border-radius: 1px; background: var(--bg-pressed); }
+.lvl i.is-on { background: var(--ok); }
+.lvl.is-talking i.is-on { box-shadow: 0 0 6px var(--ok-glow); }
+.spk__add { padding: 8px var(--sp-4) 10px; display: flex; gap: var(--sp-2); align-items: center; }
+.note { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-12); color: var(--text-3); padding: 0 var(--sp-1); margin-top: var(--sp-2); line-height: 1.45; }
+.note svg { flex: none; margin-top: 1px; }
+.note.is-late svg { color: var(--late); }
+.note.is-late b { color: var(--late); font-weight: var(--fw-semibold); }
+.pill--new { background: transparent; border: 1px solid var(--line-strong); color: var(--text-2); height: 18px; padding: 0 6px; margin-left: var(--sp-2); vertical-align: 1px; }
+.cost { font-family: var(--font-num); color: var(--text-2); }
+.sub-row { padding-left: calc(var(--sp-4) + 14px); }
+.sub-row .form-row__label b { font-weight: var(--fw-regular); color: var(--text-2); }
+.is-dim { opacity: 0.5; pointer-events: none; }
+
+/* Bảng Phiên dịch (cột phải màn Trực tiếp) */
+body.is-panel { place-items: start center; }
+.trp { width: 360px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-panel); overflow: hidden; }
+.trp__head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); font-size: var(--fs-125); }
+.trp__head b { font-weight: var(--fw-semibold); }
+.trp__head .who { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); }
+.trp__head .who b { color: var(--text); font-weight: var(--fw-semibold); }
+.trp__lines { padding: var(--sp-3) var(--sp-4); display: grid; gap: var(--sp-3); font-size: var(--fs-12); line-height: 1.5; }
+.trp__turn { display: flex; align-items: center; gap: var(--sp-2); color: var(--text-3); font-size: var(--fs-11); }
+.trp__turn::before, .trp__turn::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--line); }
+.trp__l b { font: var(--fw-semibold) 10px var(--font-num); color: var(--text-3); margin-right: 6px; }
+.trp__l.is-tr { color: var(--text); }
+.trp__l .tag { display: inline-flex; height: 16px; align-items: center; padding: 0 5px; border-radius: 8px; border: 1px solid var(--line-strong); font-size: 10px; color: var(--text-2); margin-left: 6px; }
+.trp__foot { display: flex; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); }
+.hintcard { margin: 0 var(--sp-4) var(--sp-3); padding: var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-raised); display: grid; gap: 4px; font-size: var(--fs-12); }
+.hintcard b { font-size: var(--fs-125); font-weight: var(--fw-semibold); }
+.hintcard .tag { justify-self: start; display: inline-flex; height: 18px; align-items: center; padding: 0 6px; border-radius: 9px; border: 1px solid var(--line-strong); color: var(--text-2); font-size: var(--fs-11); }
+.hintcard p { margin: 0; color: var(--text-2); line-height: 1.45; }
+.panel-wrap { display: grid; grid-template-columns: 360px minmax(0, 420px); gap: var(--sp-6); align-items: start; }
+.panel-wrap aside p { margin: 0 0 var(--sp-3); font-size: var(--fs-125); color: var(--text-2); line-height: 1.5; }
+.panel-wrap aside h1 { margin: 0 0 var(--sp-3); font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-bold); }
+</style>
+</head>
+<body>
+<div id="host"></div>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s), root = document.documentElement;
+  const st = () => root.getAttribute("data-state") || "";
+  const I = (n) => TC.icon(n);
+  const lvl = (n, talk) => `<span class="lvl${talk ? " is-talking" : ""}" aria-hidden="true">${Array.from({ length: 8 }, (_, i) => `<i class="${i < n ? "is-on" : ""}"></i>`).join("")}</span>`;
+  function settings() {
+    const t = st(), auto = t !== "auto-off", missing = t === "missing", nokey = t === "paraphrase-nokey";
+    const tabs = [["outputs", "display", "Đầu ra"], ["audio", "speaker", "Âm thanh"], ["live", "live", "Trực tiếp"], ["translate", "caption", "Phiên dịch"], ["library", "folder", "Thư viện"]];
+    const row = (label, sub, control, extra = "") => `<div class="form-row ${extra}"><span class="form-row__label"><b>${label}</b>${sub ? `<span>${sub}</span>` : ""}</span><span class="form-row__control">${control}</span></div>`;
+    const sw = (on, l, dis) => `<label class="switch"><input type="checkbox"${on ? " checked" : ""}${dis ? " disabled" : ""} aria-label="${l}"><span></span></label>`;
+    const ch = (sel, miss) => `<select class="select" aria-label="Kênh">${miss ? `<option>Kênh 9 (không có)</option>` : ""}${[1, 2, 3, 4, 5, 6, 7, 8].map((c) => `<option${c === sel ? " selected" : ""}>Kênh ${c}</option>`).join("")}</select>`;
+    const lang = (sel) => `<select class="select" aria-label="Ngôn ngữ">${["Tiếng Việt", "Tiếng Anh", "Tự nhận"].map((l) => `<option${l === sel ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+    const spk = [["Mục sư quản nhiệm", 1, "Tiếng Việt", "Mic không dây bục giảng", 6, true], ["Diễn giả khách", 2, "Tiếng Anh", "Mic cài áo", 2], ["Người thông dịch", 3, "Tự nhận", "Mic cầm tay", 0], ["Người dẫn chương trình", missing ? 9 : 4, "Tiếng Việt", "Mic bàn MC", 0, false, missing]];
+    const table = `<div class="form-group${auto ? "" : " is-dim"}"><div class="spk"><div class="spk__row is-head"><span></span><span>Vai</span><span>Kênh</span><span>Ngôn ngữ</span><span>Ghi chú</span><span>Mức tiếng</span><span></span></div>` +
+      spk.map(([role, c, l, note, n, talk, miss]) => `<div class="spk__row${miss ? " is-missing" : ""}"><span class="grip" data-icon="grip"></span><input class="input" value="${role}" aria-label="Vai"><span class="ch">${ch(c, miss)}</span><span>${lang(l)}</span><input class="input" value="${note}" aria-label="Ghi chú"><span>${miss ? `<span style="color:var(--late)">không có</span>` : lvl(n, talk)}</span><button class="ibtn ibtn--sm ibtn--bare" aria-label="Xoá người nói" data-icon="x"></button></div>`).join("") +
+      `<div class="spk__add"><button class="btn btn--sm" data-icon="plus">Thêm người nói</button><span style="font-size:var(--fs-12);color:var(--text-3)">Nói thử vào từng mic: đèn mức tiếng của đúng dòng phải sáng.</span></div></div></div>`;
+    const body =
+      `<section><h2 class="form-title">Người nói<span class="pill pill--new">Mới</span></h2><div class="form-group">` +
+      row("Tự nhận người nói theo kênh mic", "Mỗi mic một kênh USB của Wing. Ai đang nói to hơn ngưỡng 0,6 giây là đổi người: bản dịch tự sang dòng mới, tự đổi chiều dịch theo ngôn ngữ của người đó.", sw(auto, "Tự nhận người nói")) +
+      row("Thiết bị", "Cùng thiết bị với Nguồn tiếng.", `<span style="font-size:var(--fs-12);color:var(--text-2)">Wing · USB (48 kênh)</span>`, "sub-row") +
+      `</div>${table}` +
+      (missing ? `<p class="note is-late">${I("warning")}<span><b>“Người dẫn chương trình” dùng kênh 9 nhưng thiết bị đang có 8 kênh.</b> Dòng này tạm bỏ qua; các mic khác vẫn chạy. Chọn lại kênh hoặc cắm lại Wing.</span></p>`
+        : `<p class="note">${I("mic")}<span>Chỉ đo mức tiếng để biết ai nói; bộ nhận dạng vẫn nghe bus “Lời nói” như cũ, không tốn thêm phí. Tắt công tắc thì dùng nút “Người nói mới” như trước.</span></p>`) +
+      `</section>` +
+      `<section><h2 class="form-title">Gợi ý Kinh Thánh</h2><div class="form-group">` +
+      row("Gợi ý câu khi Mục sư đọc", "Đã có: so lời nghe được với bản 1925 trên máy này, không gửi đi đâu.", sw(true, "Gợi ý khi đọc")) +
+      row(`Gợi ý cả khi Mục sư diễn ý (dùng AI)<span class="pill pill--new">Mới</span>`, nokey
+        ? `Cần khoá Anthropic ở mục Dịch vụ.`
+        : `Chỉ câu có dấu hiệu nhắc Kinh Thánh mới được gửi tới Claude để đoán câu, tối đa 120 lần mỗi giờ: <span class="cost">dưới vài nghìn đồng</span> mỗi buổi. Thẻ gợi ý ghi nhãn “Diễn ý”.`,
+        sw(false, "Gợi ý khi diễn ý", nokey)) +
+      `</div></section>` +
+      `<section><h2 class="form-title">Lưu lời buổi nhóm</h2><div class="form-group">` +
+      row(`Lưu lời và bản dịch<span class="pill pill--new">Mới</span>`, "Ghi lời nghe được và bản dịch có mốc giờ vào thư viện, để xuất phụ đề (.srt, .vtt) hoặc văn bản song ngữ sau buổi nhóm. Chỉ trên máy này.", sw(true, "Lưu lời buổi nhóm")) +
+      row("Giữ trong", "Bản cũ hơn tự xoá.", `<select class="select" style="width:140px" aria-label="Giữ trong"><option>90 ngày</option><option>30 ngày</option><option>1 năm</option><option>Luôn giữ</option></select>`, "sub-row") +
+      `</div><p class="note">${I("clock")}<span>Xuất ở Thư viện › Nhật ký buổi nhóm › Xuất, hoặc nút “Xuất lời buổi này…” ở bảng Phiên dịch sau khi tắt.</span></p></section>`;
+    return `<div class="win settings"><header class="toolbar"><div class="settings__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="toolbar__title">Phiên dịch</span></div>` +
+      `<nav class="settings__tabs" aria-label="Nhóm cài đặt">${tabs.map(([k, ic, l]) => `<button class="${k === "translate" ? "is-selected" : ""}" data-icon="${ic}" data-icon-class="i--lg">${l}</button>`).join("")}</nav></header>` +
+      `<div class="settings__body">${body}</div></div>`;
+  }
+  function panel() {
+    return `<div class="panel-wrap"><div class="trp"><div class="trp__head"><i class="lamp is-ok"></i><b>Phiên dịch</b><span class="who">${lvl(5, true)}<b>Diễn giả khách</b> · EN → VI</span></div>` +
+      `<div class="trp__lines"><div class="trp__l"><b>VI</b>Xin mời diễn giả khách lên chia sẻ.</div><div class="trp__l is-tr"><b>EN</b>Please welcome our guest speaker.</div>` +
+      `<div class="trp__turn">Diễn giả khách · 10:14</div>` +
+      `<div class="trp__l"><b>EN</b>The Lord is my shepherd, and in Him I lack nothing.</div><div class="trp__l is-tr"><b>VI</b>Đức Giê-hô-va là Đấng chăn giữ tôi; tôi sẽ chẳng thiếu thốn gì.<span class="tag">Thi Thiên 23:1</span></div></div>` +
+      `<div class="hintcard"><span class="tag">Diễn ý</span><b>Ma-thi-ơ 6:33</b><p>“Nhưng trước hết, hãy tìm kiếm nước Đức Chúa Trời và sự công bình của Ngài…”</p><div style="display:flex;gap:6px;margin-top:4px"><button class="btn btn--sm">Xem trước</button><button class="btn btn--sm btn--quiet">Bỏ qua</button></div></div>` +
+      `<div class="trp__foot"><button class="btn btn--sm" data-icon="person">Người nói mới</button><span style="flex:1"></span><button class="btn btn--sm" data-icon="pause">Tạm dừng</button></div></div>` +
+      `<aside><h1>Bảng Phiên dịch khi tự nhận người nói</h1><p>Tên người đang nói hiện cạnh đèn tiếng, kèm chiều dịch. Đổi người thì có vạch “Diễn giả khách · 10:14” và bản dịch sang dòng mới.</p><p>Nút “Người nói mới” vẫn còn để bấm tay khi hai người nói chung một mic.</p><p>Thẻ gợi ý từ AI có nhãn “Diễn ý”, khác thẻ khớp nguyên văn. Bấm Xem trước như mọi thẻ gợi ý khác; không bao giờ tự lên màn.</p></aside></div>`;
+  }
+  function render() {
+    const p = st() === "panel";
+    document.body.classList.toggle("is-panel", p);
+    $("#host").innerHTML = p ? panel() : settings();
+    TC.fill(document.body);
+  }
+  document.addEventListener("mockstate", render);
+  render();
+})();
+</script>
+</body>
+</html>

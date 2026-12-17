@@ -162,6 +162,13 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     /// clip đã hết (đứng ở khung cuối) thì thành tạm dừng ở điểm tua. Lần phát không đổi. Âm: 0. Không phải số hữu
     /// hạn: `.ignored(.notLiveable)`. Lõi không biết độ dài clip: giao diện và bộ phát kẹp phía trên.
     case seekLayerMedia(LayerKind, to: Double)
+    /// Theo nhịp trang `trackID` (TA.6) cho bộ trình chiếu đang lên màn, theo lần phát bản nhạc của nhịp đang ở lớp Âm
+    /// thanh; trang nhảy ngay tới mốc phủ vị trí hiện tại. `nil`: thôi theo, và không tự bật lại cho lần phát này. Nhịp
+    /// không thuộc bộ đang lên màn hay bản nhạc của nhịp không ở lớp Âm thanh: `.ignored(.notFound)`.
+    case setPageTiming(trackID: UUID?)
+    /// Theo lại nhịp trang sau khi người trực bấm tay sang trang khác: về đúng trang theo vị trí bản nhạc. Nhịp không
+    /// đang tạm dừng bởi người trực: `.ignored(.nothingLive)`.
+    case resumePageTiming
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -192,6 +199,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case endAction
         case text
         case mode
+        case trackID
     }
 
     private enum Kind: String, Codable {
@@ -237,6 +245,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case restartLayerMedia
         case setLayerMediaPaused
         case seekLayerMedia
+        case setPageTiming
+        case resumePageTiming
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -351,6 +361,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .seekLayerMedia(
                 try container.decode(LayerKind.self, forKey: .layer),
                 to: try container.decode(Double.self, forKey: .position))
+        case .setPageTiming:
+            self = .setPageTiming(trackID: try container.decodeIfPresent(UUID.self, forKey: .trackID))
+        case .resumePageTiming:
+            self = .resumePageTiming
         }
     }
 
@@ -499,6 +513,11 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             try container.encode(Kind.seekLayerMedia, forKey: .type)
             try container.encode(layer, forKey: .layer)
             try container.encode(position, forKey: .position)
+        case .setPageTiming(let trackID):
+            try container.encode(Kind.setPageTiming, forKey: .type)
+            try container.encodeIfPresent(trackID, forKey: .trackID)
+        case .resumePageTiming:
+            try container.encode(Kind.resumePageTiming, forKey: .type)
         }
     }
 }
