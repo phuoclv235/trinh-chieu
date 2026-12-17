@@ -391,3 +391,19 @@ Theo `plans/giai-doan-3/README.md` mục 4 và đặc tả TV.1 mục 4, TV.2 m�
 3. **Biểu tượng Nguồn Zoom trong Cảnh đầu ra đổi từ máy quay sang người** (giống khung Media) để máy quay chỉ còn nghĩa camera thật.
 4. Biểu tượng mới trong `ui.js`: `rec`, `drive`, `flip`. Không thêm cỡ chữ, bo góc mới.
 5. Tên, số trong mẫu là ví dụ (Sony FX30, Elgato Cam Link 4K, ổ Samsung T7, dung lượng ước theo TG.1: H.264 khoảng 5,5 GB mỗi giờ, HEVC khoảng 3,7 GB).
+
+## TL.4m Đèn bản gọn (Phuoc duyệt 2026-12-17)
+
+Theo `plans/den/README.md` mục 0 và `plans/den/TL.3-loi-canh-den-theo-nhom.md`. Một tệp `lighting.html`, ba màn chọn bằng `?view=`:
+
+| Màn | Địa chỉ | Ảnh |
+| --- | --- | --- |
+| Ô Đèn ở cột phải màn Trực tiếp, dưới Phiên dịch | `lighting.html?view=live` | `lighting-live-*.png` (chuyển cảnh, chồng, Tắt đèn, cần tổng, rớt dây, chưa có đường xuất, mời chạy lại, cột hẹp) |
+| Cửa sổ Cảnh đèn (soạn) | `lighting.html?view=scenes` | `lighting-scenes-*.png` (Xem thử trên đèn, nhóm giữ nguyên, sửa riêng đèn, Cảnh đèn chồng, tên trùng, tối hẳn) |
+| Cài đặt › Đèn | `lighting.html?view=settings` | `lighting-settings-*.png` (chưa thấy dây, rớt dây, chồng địa chỉ, thử kênh, vừa gom nhóm) |
+
+- **Ô Đèn:** lưới 2 cột các Cảnh đèn, mỗi ô một dải màu hai nửa (nhóm RGB, nhóm Hai màu) vẽ đúng màu và độ sáng ra đèn. Cảnh đang sáng: nền `--accent-soft`, viền `--accent-line`, đèn thở. Đang chuyển: ô đích viền cam đất và thanh tiến độ. Cảnh đèn chồng ghi "Chồng", đang bật ghi "Nhả". Cuối khối: cần tổng, Tắt đèn (bật thì nút đỏ "Bật lại đèn"), Soạn cảnh. Cột phải hẹp (232) chỉ còn ô chọn cảnh nền và Tắt đèn.
+- **Cảnh đèn:** trái danh sách chia Cảnh đèn nền, Cảnh đèn chồng; giữa một hàng mỗi Nhóm đèn (công tắc "Đổi nhóm này", tắt là giữ nguyên), độ sáng, màu (8 màu sẵn + chọn màu) hoặc Sắc trắng (thanh ấm, trung tính, lạnh), sửa riêng từng đèn; phải sơ đồ 18 đèn vẽ đúng màu ra đèn, bấm chấm để sửa riêng, công tắc Xem thử trên đèn.
+- **Cài đặt › Đèn:** tab mới giữa Phiên dịch và Từ xa. Dây USB-DMX (cắm vào là tự nhận), Thử kênh, bảng Giàn đèn (số, tên, loại, chế độ, địa chỉ, nhóm, giữ khi Tắt đèn), Nhóm đèn và Gom nhóm tự động, cách xử lý khi mở lại và khi thoát.
+- **Công tắc mảng Đèn (Phuoc 2026-12-16 "Ẩn toggle module đèn"):** dòng đầu Cài đặt › Đèn "Dùng điều khiển đèn", **mặc định tắt**. Tắt: ẩn mọi phần còn lại của tab, màn Trực tiếp không có ô Đèn, không mở dây USB-DMX, không gửi gì (bàn đèn cũ chạy như thường). Ảnh `lighting-*-tat-mang-den-*`.
+- Màu chấm đèn và dải màu là màu ánh sáng thật ra đèn (như nền mẫu trình bày), không phải màu giao diện. Không thêm biến màu, cỡ chữ, bo góc mới vào `tokens.css`, `ui.css`.
