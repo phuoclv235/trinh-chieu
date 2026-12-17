@@ -192,8 +192,10 @@ import os
                 return
             }
             await environment.importLibraryMedia([file], playlist: nil, role: .overlay)
-            guard let id = environment.library?.media.values.first(where: { $0.originalName == file.lastPathComponent })?.id
-            else { return }
+            let name = file.lastPathComponent
+            guard let id = environment.library?.media.values.first(where: { $0.originalName == name })?.id else {
+                return
+            }
             self.cardMediaID = id
             environment.send(.setLayerMedia(.overlay, id))
         }
