@@ -41,6 +41,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `LibraryStore+Media.swift` | `LibraryStore` (mở rộng) |
 | `LibraryStore+MediaPlaylists.swift` | `MediaPlaylistEntry`, `LibraryStore` (mở rộng): Một mục của danh sách phát như khung Media hiện (T1.21). |
 | `LibraryStore+QuickBoard.swift` | `LibraryStore` (mở rộng) |
+| `LibraryStore+RelatedSearch.swift` | `LibraryStore` (mở rộng): `searchRelated`, nhóm "Gần nghĩa" (bài hát, câu Kinh Thánh) của Tìm mọi thứ (TA.5). |
 | `LibraryStore+ServiceLog.swift` | `ServiceLogState`, `LibraryStore` (mở rộng): Nhật ký buổi nhóm đang ghi. |
 | `LibraryStore+ServiceLogHistory.swift` | `ServiceLogSummary`, `ServiceLogTrashTicket`, `LibraryStore` (mở rộng): Một buổi nhóm đã ghi trong `logs/` (TS.1), cho danh sách ở màn xem lại. |
 | `LibraryStore+Settings.swift` | `LibraryStore` (mở rộng) |

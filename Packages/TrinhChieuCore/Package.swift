@@ -89,6 +89,7 @@ let package = Package(
         .target(
             name: "LibraryIndex",
             dependencies: ["Scripture", "VietText", .product(name: "GRDB", package: "GRDB.swift")],
+            resources: [.process("Resources")],
             swiftSettings: commonSettings
         ),
         .testTarget(name: "LibraryIndexTests", dependencies: ["LibraryIndex"], swiftSettings: commonSettings),
