@@ -12,7 +12,7 @@ public struct SceneIssue: Sendable, Hashable, Identifiable {
         case missingFixture
         /// Cảnh không đặt gì.
         case emptyScene
-        /// Trùng tên với cảnh khác.
+        /// Trùng tên với cảnh khác (mẫu TL.4m: chặn lưu).
         case duplicateName
         /// Cảnh nền đặt độ sáng cho đèn màu mà không chọn màu.
         case intensityWithoutColor
@@ -38,6 +38,14 @@ public struct SceneIssue: Sendable, Hashable, Identifiable {
     /// Đèn liên quan.
     public var fixtureIDs: [UUID]
     public var message: String
+
+    public init(kind: Kind, severity: Severity, groupIDs: [UUID], fixtureIDs: [UUID], message: String) {
+        self.kind = kind
+        self.severity = severity
+        self.groupIDs = groupIDs
+        self.fixtureIDs = fixtureIDs
+        self.message = message
+    }
 
     public var id: String {
         "\(kind.rawValue)-" + (groupIDs + fixtureIDs).map(\.uuidString).joined(separator: ",") + "-\(message)"
@@ -79,7 +87,7 @@ public enum SceneValidator {
                         .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) == folded
             }
             if clash {
-                result.append(issue(.duplicateName, .warning, message: "Đã có Cảnh đèn khác tên \"\(name)\"."))
+                result.append(issue(.duplicateName, .blocking, message: "Đã có cảnh tên “\(name)”. Đổi tên để lưu."))
             }
         }
         if scene.stacking == .base {
@@ -98,13 +106,16 @@ public enum SceneValidator {
         scene: LightScene, rig: LightRig, profiles: RigValidator.ProfileLookup
     ) -> [SceneIssue] {
         var result: [SceneIssue] = []
+        let touched = rig.groups.filter { group in scene.look(group: group.id).map { !$0.isEmpty } ?? false }
+            .map(\.name)
         for group in rig.groups {
             guard let look = scene.look(group: group.id), !look.isEmpty else {
                 guard !group.members.isEmpty else { continue }
+                let rest = touched.isEmpty ? "" : ": cảnh này chỉ đổi đèn \(touched.joined(separator: ", "))"
                 result.append(
                     issue(
                         .groupUntouched, .hint, groups: [group.id],
-                        message: "Nhóm \(group.name) giữ nguyên theo cảnh trước."))
+                        message: "Nhóm \(group.name) giữ nguyên\(rest.isEmpty ? " theo cảnh trước" : rest)."))
                 continue
             }
             let colorMembers = group.members.contains { member in
@@ -133,7 +144,11 @@ public enum SceneValidator {
             return false
         }
         if !rig.fixtures.isEmpty, !dimmers.isEmpty, coversAll, allZero {
-            result.append(issue(.darkStage, .hint, message: "Cảnh này làm tối sân khấu."))
+            result.append(
+                issue(
+                    .darkStage, .warning,
+                    message: "Mọi đèn sân khấu đều tắt. Muốn tắt hết thì dùng Tắt đèn; cảnh tối hẳn dễ bấm nhầm khi "
+                        + "đang giảng."))
         }
         return result
     }

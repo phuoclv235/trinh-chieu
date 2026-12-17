@@ -35,6 +35,7 @@ struct LightingLiveBlock: View {
 /// "Đèn" kèm trạng thái đường xuất ở bên phải.
 private struct LightingLiveHeader: View {
     let module: LightingModule
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         let route = LightingLiveText.route(module.session?.link)
@@ -50,6 +51,10 @@ private struct LightingLiveHeader: View {
                     Text(verbatim: route.text).font(Typography.small).foregroundStyle(Palette.text3).lineLimit(1)
                 }
                 .fixedSize()
+                IconButton(systemImage: "pencil", label: "Soạn Cảnh đèn", small: true) {
+                    openWindow(id: LightSceneEditorWindow.windowID)
+                }
+                .help(Text(verbatim: "Soạn Cảnh đèn"))
             }
         }
     }
@@ -61,6 +66,7 @@ private struct LightingLiveFull: View {
     let module: LightingModule
     let session: LightingSession
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
     @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.outputs.rawValue
     /// Lượt nền đã đủ sáng (dừng thanh tiến độ, không còn đồng hồ nền khi đèn đứng yên).
     @State private var settledRun: UUID?
@@ -103,7 +109,16 @@ private struct LightingLiveFull: View {
                 Text(verbatim: LightingLiveText.noScenes).font(Typography.caption).foregroundStyle(Palette.text3)
             }
             GrandMasterRow(module: module, value: state.grandMaster)
-            BlackoutButton(module: module, isBlackout: state.isBlackout, small: false)
+            HStack(spacing: 6) {
+                BlackoutButton(module: module, isBlackout: state.isBlackout, small: false)
+                Button {
+                    openWindow(id: LightSceneEditorWindow.windowID)
+                } label: {
+                    Label("Soạn cảnh", systemImage: "pencil")
+                }
+                .buttonStyle(ControlButtonStyle(kind: .quiet))
+                .fixedSize()
+            }
         }
         .task(id: state.base?.id) {
             guard let base = state.base else { return }
