@@ -46,12 +46,16 @@ struct OutputWarpRenderTests {
     func layoutAndIdentity() {
         #expect(MemoryLayout<WarpParams>.stride == 208)
         #expect(MemoryLayout<WarpParams>.offset(of: \WarpParams.blocks) == 80)
-        #expect(WarpParams(.identity) == nil)
+        #expect(WarpParams(.identity).map { _ in true } == nil)
         #expect(
-            WarpParams(OutputWarp(enabled: false, edgeMask: EdgeInsets(top: 0.1, right: 0, bottom: 0, left: 0))) == nil)
-        #expect(WarpParams(OutputWarp(enabled: true)) == nil)
+            WarpParams(OutputWarp(enabled: false, edgeMask: EdgeInsets(top: 0.1, right: 0, bottom: 0, left: 0))).map {
+                _ in true
+            } == nil)
+        #expect(WarpParams(OutputWarp(enabled: true)).map { _ in true } == nil)
         #expect(
-            WarpParams(OutputWarp(enabled: true, edgeMask: EdgeInsets(top: 0.1, right: 0, bottom: 0, left: 0))) != nil)
+            WarpParams(OutputWarp(enabled: true, edgeMask: EdgeInsets(top: 0.1, right: 0, bottom: 0, left: 0))).map {
+                _ in true
+            } == true)
     }
 
     @Test("Thu bốn góc vào giữa: ngoài tứ giác đen, trong tứ giác hiện hình")
@@ -75,12 +79,5 @@ struct OutputWarpRenderTests {
         #expect(image[8][2] == 0)
         #expect(image[4][12] > 200)
         #expect(image[14][14] == 0)
-    }
-}
-
-extension WarpParams: Equatable {
-    static func == (lhs: WarpParams, rhs: WarpParams) -> Bool {
-        lhs.h0 == rhs.h0 && lhs.h1 == rhs.h1 && lhs.h2 == rhs.h2 && lhs.edges == rhs.edges
-            && lhs.feather == rhs.feather && lhs.blockCount == rhs.blockCount
     }
 }
