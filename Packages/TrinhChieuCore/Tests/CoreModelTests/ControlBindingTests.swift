@@ -60,12 +60,13 @@ struct ControlBindingTests {
     }
 
     @Test("Bảng mặc định: một tổ hợp một việc trong mỗi ngữ cảnh")
-    func defaultsHaveNoDuplicates() {
-        let slots = KeyBindingDefaults.table.map(ChordSlot.init)
+    func defaultsHaveNoDuplicates() throws {
+        let slots = KeyBindingDefaults.table.map(TriggerSlot.init)
         #expect(Set(slots).count == slots.count)
         for binding in KeyBindingDefaults.table {
-            #expect(ReservedChords.system.contains(binding.trigger.chord) == false)
-            #expect(ReservedChords.menu[binding.trigger.chord] == nil, "\(binding.trigger.chord.displayText)")
+            let chord = try #require(binding.trigger.chord)
+            #expect(ReservedChords.system.contains(chord) == false)
+            #expect(ReservedChords.menu[chord] == nil, "\(chord.displayText)")
         }
     }
 
@@ -103,7 +104,7 @@ struct ControlBindingTests {
         let effective = set.effective()
         #expect(KeyBindingResolver.action(for: KeyChord(K.f1), in: effective) == .toggleFreeze)
         #expect(!effective.contains(.key(K.f1, [], .clearAll)))
-        #expect(effective.filter { ChordSlot($0) == ChordSlot(binding) }.count == 1)
+        #expect(effective.filter { TriggerSlot($0) == TriggerSlot(binding) }.count == 1)
         // Gán lại đúng phím mặc định: trở về như chưa sửa.
         set.assign(.key(K.f1, [], .clearAll))
         #expect(set.effective() == KeyBindingDefaults.table)

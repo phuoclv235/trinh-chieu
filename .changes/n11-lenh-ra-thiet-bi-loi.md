@@ -1,0 +1,2 @@
+minor
+Lệnh ra thiết bị và Sự kiện phát ra (N11.2, lõi): hành động mới "Gửi lệnh ra thiết bị" dùng được ở trang, mục và Thao tác nhanh (bật, tắt, che hình máy chiếu qua PJLink; OSC cho bàn trộn, bàn đèn; MIDI). Lệnh không đổi trạng thái trình chiếu, không gửi khi Tập dượt, thiết bị không có trên máy thì bỏ và báo ở Kiểm tra trước buổi nhóm. Hệ thống tính được sự kiện đổi trang, mục, lớp, Cảnh để phát ra OSC (`docs/giao-thuc-osc.md` mục 5). Phần gửi thật trên Mac và giao diện làm ở N11.5.

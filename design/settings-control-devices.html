@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cài đặt thiết bị điều khiển và thiết bị ngoài · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["token", "Vừa tạo mã cho bộ điều khiển"], ["add", "Thêm thiết bị ngoài"], ["test-ok", "Gửi thử được"], ["test-fail", "Gửi thử không được"], ["midi-away", "Bàn MIDI vắng"], ["osc-off", "Nhận OSC đang tắt"], ["port", "Cổng OSC bận"], ["empty", "Chưa có thiết bị nào"]];</script>
+<script src="ui.js"></script>
+<style>
+/* Cài đặt › Thiết bị (N11.4, N11.5): thiết bị điều khiển Hệ thống (bàn MIDI, OSC, Bộ điều khiển) và Thiết bị ngoài nhận
+   lệnh từ Hệ thống (máy chiếu PJLink, bàn trộn, bàn đèn). Khung .settings của ui.css. */
+body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
+.settings { position: relative; }
+.settings__tabs button { width: 84px; }
+.addr { font-family: var(--font-num); font-size: var(--fs-125); color: var(--text); user-select: all; }
+.result { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; }
+.result.is-late { color: var(--late); }
+.result.is-ok { color: var(--ok); }
+.note { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-12); color: var(--text-3); margin: var(--sp-2) 2px 0; }
+.note svg { flex: none; margin-top: 1px; }
+.note a { color: var(--accent); }
+.is-dim { opacity: .5; pointer-events: none; }
+.banner--late { border: 1px solid var(--late); border-radius: var(--r-lg); background: transparent; color: var(--text-2); padding: var(--sp-2) var(--sp-3); }
+.banner--late > svg { color: var(--late); }
+.dl .table td { height: 46px; }
+.dl .table td:first-child { width: 36%; }
+.dl .table td:last-child { text-align: right; padding-right: var(--sp-2); white-space: nowrap; }
+.dl__name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.dl__name b { font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl__sub { font-size: var(--fs-12); color: var(--text-2); font-family: var(--font-num); }
+.dl__kind { display: inline-flex; height: 20px; align-items: center; padding: 0 6px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); font: var(--fw-medium) var(--fs-11) var(--font-ui); color: var(--text-2); letter-spacing: .02em; }
+.dl-foot { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-3); }
+.dl-foot .btn:first-of-type { margin-left: auto; }
+.dl-empty { padding: var(--sp-4); display: grid; gap: 4px; justify-items: center; text-align: center; color: var(--text-2); font-size: var(--fs-13); }
+.dl-empty b { color: var(--text); }
+.is-new td { background: var(--accent-soft); }
+.row-msg { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); font-size: var(--fs-12); color: var(--text-2); border-top: 1px solid var(--line); }
+.row-msg.is-late > svg { color: var(--late); }
+.row-msg.is-ok > svg { color: var(--ok); }
+.row-msg span { flex: 1 1 auto; }
+.dl .table td.msg-cell { padding: 0; white-space: normal; text-align: left; }
+#ext .table td:first-child { width: 28%; }
+#ext .table td:nth-child(2) { width: 30%; white-space: nowrap; }
+.port-num { width: 76px; font-family: var(--font-num); }
+.token { display: grid; gap: var(--sp-2); }
+.token__value { font: var(--fs-12)/1.5 var(--font-num); color: var(--text); background: var(--bg-input, var(--bg-window)); border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); word-break: break-all; user-select: all; }
+.dialog.wide { width: min(480px, calc(100% - 32px)); }
+.field { display: grid; gap: 4px; font-size: var(--fs-12); color: var(--text-2); }
+.field input, .field select { height: 30px; }
+.field-row { display: grid; grid-template-columns: 1fr 96px; gap: var(--sp-2); }
+</style>
+</head>
+<body>
+<div class="win settings" id="win">
+  <header class="toolbar">
+    <div class="settings__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="toolbar__title">Thiết bị</span></div>
+    <nav class="settings__tabs" aria-label="Nhóm cài đặt">
+      <button data-icon="display" data-icon-class="i--lg">Đầu ra</button>
+      <button data-icon="speaker" data-icon-class="i--lg">Âm thanh</button>
+      <button data-icon="folder" data-icon-class="i--lg">Thư viện</button>
+      <button data-icon="live" data-icon-class="i--lg">Trực tiếp</button>
+      <button data-icon="caption" data-icon-class="i--lg">Phiên dịch</button>
+      <button data-icon="phone" data-icon-class="i--lg">Từ xa</button>
+      <button class="is-selected" data-icon="sliders" data-icon-class="i--lg">Thiết bị</button>
+      <button data-icon="key" data-icon-class="i--lg">Phím tắt</button>
+    </nav>
+  </header>
+
+  <div class="settings__body" id="body">
+    <div id="warn"></div>
+
+    <section aria-labelledby="g-midi">
+      <h2 class="form-title" id="g-midi">Bàn MIDI đang cắm</h2>
+      <div class="form-group dl" id="midi"></div>
+      <p class="note"><span data-icon="key"></span><span>Gán nút cho từng việc ở thẻ <a href="settings-shortcuts.html?state=midi-listen">Phím tắt › Gán nút</a>. Rút bàn ra cắm lại thì nút chạy tiếp, không phải gán lại.</span></p>
+    </section>
+
+    <section aria-labelledby="g-osc">
+      <h2 class="form-title" id="g-osc">Nhận lệnh OSC</h2>
+      <div class="form-group">
+        <div class="form-row"><span class="form-row__label"><b>Cho phần mềm khác điều khiển bằng OSC</b><span>QLab, TouchOSC, bàn đèn trong cùng mạng gửi lệnh theo bảng địa chỉ /trinhchieu/…</span></span>
+          <span class="form-row__control"><label class="switch"><input type="checkbox" id="osc-on" checked aria-label="Nhận lệnh OSC"><span></span></label></span></div>
+        <div class="form-row" id="osc-port"><span class="form-row__label"><b>Cổng</b><span id="osc-state-text">UDP · chỉ nhận máy trong mạng nội bộ</span></span>
+          <span class="form-row__control"><span class="result is-ok" id="osc-state"><i class="lamp is-ok"></i>Đang nghe</span><input class="input port-num" value="9300" aria-label="Cổng OSC"></span></div>
+        <div class="form-row" id="osc-allow"><span class="form-row__label"><b>Chỉ nhận từ</b><span>Để trống là mọi máy trong mạng nội bộ</span></span>
+          <span class="form-row__control"><input class="input" style="width: 220px" value="192.168.1.40, 192.168.1.41" aria-label="Máy được phép gửi OSC"></span></div>
+      </div>
+      <p class="note"><span data-icon="lock"></span><span>OSC không có mật khẩu: ai trong cùng Wi-Fi cũng gửi được. Vì vậy chỉ nhận các việc an toàn như remote (sang trang, xoá lớp, Cảnh, Thao tác nhanh), không nhận Khoá hay đổi đầu ra. Nên dùng Wi-Fi riêng của ban kỹ thuật. <a href="#">Bảng địa chỉ OSC</a></span></p>
+    </section>
+
+    <section aria-labelledby="g-ctl">
+      <h2 class="form-title" id="g-ctl">Bộ điều khiển</h2>
+      <div class="form-group dl" id="ctl"></div>
+      <p class="note"><span data-icon="sliders"></span><span>Bitfocus Companion (Stream Deck), kịch bản gọi <span class="addr">/api/v1/do</span> bằng mã này. Mã tính vào trần 8 thiết bị cùng điện thoại ở thẻ Từ xa.</span></p>
+    </section>
+
+    <section aria-labelledby="g-ext">
+      <h2 class="form-title" id="g-ext">Thiết bị ngoài</h2>
+      <div class="form-group dl" id="ext"></div>
+      <p class="note"><span data-icon="bring"></span><span>Hệ thống gửi lệnh tới các thiết bị này khi chạy hành động “Gửi lệnh ra thiết bị” ở trang, mục hay Thao tác nhanh. Thiết bị tắt hay mất mạng thì buổi nhóm vẫn chạy, chỉ có một dòng báo nhẹ. Tập dượt không gửi lệnh.</span></p>
+    </section>
+  </div>
+  <div id="over"></div>
+</div>
+<script>
+(function () {
+  const root = document.documentElement, $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const MIDI = [
+    { name: "Behringer Wing", sub: "USB · 6 nút đã gán", on: true },
+    { name: "Korg nanoPAD2", sub: "USB · 2 nút đã gán", on: true },
+  ];
+  const CTL = [{ name: "Stream Deck bàn kỹ thuật", sub: "Lần cuối: đang nối", on: true }];
+  const EXT = [
+    { name: "Máy chiếu phòng phụ", kind: "PJLink", addr: "192.168.1.30:4352", ev: false, on: true },
+    { name: "Bàn trộn Wing", kind: "OSC", addr: "192.168.1.40:2223", ev: true, on: true },
+    { name: "Bàn đèn", kind: "OSC", addr: "192.168.1.41:8000", ev: true, on: false },
+  ];
+  function midi(st) {
+    if (st === "empty") return `<div class="dl-empty"><b>Chưa cắm bàn MIDI nào</b><span>Cắm bàn MIDI hay bàn trộn qua USB, Hệ thống tự nhận.</span></div>`;
+    return `<table class="table"><tbody>${MIDI.map((d, i) => {
+      const away = st === "midi-away" && i === 1;
+      return `<tr><td><span class="dl__name"><i class="lamp ${away ? "is-late" : "is-ok"}"></i><b>${esc(d.name)}</b></span></td>
+        <td class="dl__sub">${esc(d.sub)}</td><td><span class="result ${away ? "is-late" : ""}">${away ? "Đã rút lúc 9:41 · nút giữ nguyên" : "Đang cắm"}</span></td></tr>`;
+    }).join("")}</tbody></table>`;
+  }
+  function ctl(st) {
+    let list = st === "empty" ? [] : CTL.slice();
+    if (st === "token") list = [{ name: "Bộ điều khiển", sub: "Vừa tạo", on: false, isNew: true }, ...list];
+    const rows = list.length ? `<table class="table"><tbody>${list.map((d) => `<tr class="${d.isNew ? "is-new" : ""}">
+      <td><span class="dl__name"><i class="lamp ${d.on ? "is-ok" : "is-idle"}"></i><b title="${esc(d.name)}">${esc(d.name)}</b></span></td>
+      <td class="dl__sub">${esc(d.sub)}</td><td><button class="btn btn--sm">Đổi tên</button> <button class="btn btn--sm">Gỡ</button></td></tr>`).join("")}</tbody></table>`
+      : `<div class="dl-empty"><b>Chưa có bộ điều khiển</b><span>Dùng Stream Deck qua Companion? Tạo mã rồi dán vào Companion.</span></div>`;
+    return rows + `<div class="dl-foot"><span>${list.length} bộ điều khiển</span><button class="btn btn--sm btn--primary" data-act="token" data-icon="plus">Tạo mã cho bộ điều khiển</button></div>`;
+  }
+  function ext(st) {
+    if (st === "empty") return `<div class="dl-empty"><b>Chưa có thiết bị ngoài</b><span>Thêm máy chiếu (PJLink), bàn trộn hay bàn đèn (OSC) để Thao tác nhanh bật máy chiếu, tắt tiếng một nhóm kênh…</span></div>
+      <div class="dl-foot"><span></span><button class="btn btn--sm btn--primary" data-act="add" data-icon="plus">Thêm thiết bị</button></div>`;
+    let html = `<table class="table"><tbody>`;
+    EXT.forEach((d, i) => {
+      html += `<tr><td><span class="dl__name"><i class="lamp ${d.on ? "is-ok" : "is-idle"}" title="${d.on ? "Lần gửi cuối được" : "Chưa gửi lần nào"}"></i><b title="${esc(d.name)}">${esc(d.name)}</b></span></td>
+        <td><span class="dl__kind">${d.kind}</span> <span class="dl__sub">${d.addr}</span></td>
+        <td>${d.kind === "OSC" ? `<label class="result" title="Gửi /trinhchieu/event/… khi trang, mục, lớp đổi"><label class="switch switch--sm"><input type="checkbox" ${d.ev ? "checked" : ""} aria-label="Nhận sự kiện"><span></span></label>Nhận sự kiện</label>` : `<span class="dl__sub">—</span>`}</td>
+        <td><button class="btn btn--sm" data-act="${i === 0 ? "test" : ""}">Gửi thử</button> <button class="ibtn ibtn--sm" aria-label="Sửa ${esc(d.name)}" data-icon="pencil"></button></td></tr>`;
+      if (i === 0 && st === "test-ok") html += `<tr><td colspan="4" class="msg-cell"><div class="row-msg is-ok"><span data-icon="check" style="flex:none"></span><span>Máy chiếu trả lời “OK” sau 0,3 giây (lệnh thử: hỏi trạng thái nguồn, không bật tắt gì).</span></div></td></tr>`;
+      if (i === 0 && st === "test-fail") html += `<tr><td colspan="4" class="msg-cell"><div class="row-msg is-late"><span data-icon="warning" style="flex:none"></span><span>Không gửi được tới Máy chiếu phòng phụ: không trả lời sau 2 giây. Kiểm máy chiếu đã bật “Network standby”, đúng địa chỉ 192.168.1.30, cùng mạng với máy này.</span></div></td></tr>`;
+    });
+    html += `</tbody></table><div class="dl-foot"><span>${EXT.length} thiết bị · mật khẩu PJLink giữ trong Keychain của máy</span><button class="btn btn--sm btn--primary" data-act="add" data-icon="plus">Thêm thiết bị</button></div>`;
+    return html;
+  }
+  function render() {
+    const st = root.getAttribute("data-state") || "";
+    $("#midi").innerHTML = midi(st);
+    $("#ctl").innerHTML = ctl(st);
+    $("#ext").innerHTML = ext(st);
+    const off = st === "osc-off";
+    $("#osc-on").checked = !off;
+    $("#osc-port").classList.toggle("is-dim", off);
+    $("#osc-allow").classList.toggle("is-dim", off);
+    const s = $("#osc-state");
+    s.className = "result" + (st === "port" ? " is-late" : off ? "" : " is-ok");
+    s.innerHTML = off ? '<i class="lamp is-idle"></i>Đang tắt' : st === "port" ? '<i class="lamp is-late"></i>Cổng bận, thử lại sau 5 giây' : '<i class="lamp is-ok"></i>Đang nghe';
+    $("#warn").innerHTML = st === "port" ? `<div class="banner banner--late" role="status"><span data-icon="warning"></span><span class="banner__text">Cổng OSC 9300 đang bị ứng dụng khác dùng (có thể là QLab). Đổi sang cổng khác, rồi sửa cổng ở phần mềm gửi lệnh. Trình chiếu vẫn chạy bình thường.</span></div>`
+      : st === "midi-away" ? `<div class="banner banner--late" role="status"><span data-icon="warning"></span><span class="banner__text">Mất bàn MIDI “Korg nanoPAD2”. Nút của bàn này ngừng cho tới khi cắm lại; mọi thứ khác chạy bình thường.</span></div>` : "";
+    let over = "";
+    if (st === "token") over = `<div class="scrim"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="tk-t">
+      <h3 class="dialog__title" id="tk-t">Mã cho bộ điều khiển</h3>
+      <p class="dialog__body">Chép mã này vào Companion (mô đun Generic HTTP, tiêu đề <span class="addr">Authorization: Bearer …</span>). Mã chỉ hiện một lần; mất thì gỡ và tạo mã mới.</p>
+      <div class="token"><span class="token__value">9c41e0a7b25d6f38e1047ac3b9d25e6f0a8c7d41b3e92f56a07c1d84e3b6f29a</span>
+        <span class="addr">http://192.168.1.20:8717/api/v1/do</span></div>
+      <div class="dialog__actions"><button class="btn" data-act="close">Xong</button><button class="btn btn--primary" data-act="close" data-icon="import">Chép mã</button></div></div></div>`;
+    if (st === "add") over = `<div class="scrim"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="add-t">
+      <h3 class="dialog__title" id="add-t">Thêm thiết bị ngoài</h3>
+      <label class="field">Tên<input class="input" value="Máy chiếu sảnh"></label>
+      <div class="field">Loại<div class="seg seg--sm" role="radiogroup" aria-label="Loại thiết bị"><button class="is-selected">Máy chiếu (PJLink)</button><button>OSC</button><button>MIDI</button></div></div>
+      <div class="field-row"><label class="field">Địa chỉ<input class="input" value="192.168.1.31"></label><label class="field">Cổng<input class="input port-num" value="4352"></label></div>
+      <label class="field">Mật khẩu PJLink (nếu máy chiếu đặt)<input class="input" type="password" value="••••••"></label>
+      <div class="dialog__actions"><button class="btn" data-act="close">Huỷ</button><button class="btn" data-act="close">Gửi thử</button><button class="btn btn--primary" data-act="close">Thêm</button></div></div></div>`;
+    $("#over").innerHTML = over;
+    TC.fill(document.body);
+    if (st === "test-ok" || st === "test-fail") $("#ext").scrollIntoView({ block: "end" });
+    else if (st === "token") $("#ctl").scrollIntoView({ block: "center" });
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-act]");
+    if (!a || !a.dataset.act) return;
+    const act = a.dataset.act;
+    if (act === "token" || act === "add") root.setAttribute("data-state", act);
+    else if (act === "test") root.setAttribute("data-state", "test-ok");
+    else root.removeAttribute("data-state");
+    render();
+  });
+  $("#osc-on").addEventListener("change", (e) => { if (e.target.checked) root.removeAttribute("data-state"); else root.setAttribute("data-state", "osc-off"); render(); });
+  document.addEventListener("mockstate", render);
+  render();
+})();
+</script>
+</body>
+</html>

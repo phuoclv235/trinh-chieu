@@ -92,7 +92,7 @@ public enum KeyBindingResolver {
     public static func chords(for action: ControlAction, in bindings: [ControlBinding] = KeyBindingDefaults.table)
         -> [KeyChord]
     {
-        bindings.filter { $0.action == action }.map(\.trigger.chord)
+        bindings.filter { $0.action == action }.compactMap(\.trigger.chord)
     }
 
     /// Chữ phím hiện cạnh một việc (Bảng lệnh, ô Bảng bấm nhanh, ô Cảnh, menu chuột phải): phím đầu của chế độ Trực
@@ -100,6 +100,40 @@ public enum KeyBindingResolver {
     public static func label(for action: ControlAction, in bindings: [ControlBinding] = KeyBindingDefaults.table)
         -> String?
     {
-        bindings.first { $0.context == .live && $0.action == action }?.trigger.chord.displayText
+        bindings.first { $0.context == .live && $0.action == action && $0.trigger.chord != nil }?.trigger
+            .displayText
+    }
+
+    /// Hành động của một lần nhấn nút MIDI `press` (có kênh, thiết bị cụ thể). Bảng Sân khấu mở thì nút của Bảng thắng.
+    public static func action(
+        forMIDI press: MIDITrigger, stageBoardOpen: Bool = false,
+        in bindings: [ControlBinding] = KeyBindingDefaults.table
+    ) -> ControlAction? {
+        func hit(_ context: ControlContext) -> ControlAction? {
+            bindings.last { $0.context == context && $0.trigger.midi?.matches(press) == true }?.action
+        }
+        if stageBoardOpen, let action = hit(.stageBoard) { return action }
+        return hit(.live)
+    }
+
+    /// Hành động gán cho một địa chỉ OSC ngoài bảng cố định (so không phân biệt hoa thường).
+    public static func action(
+        forOSCAddress address: String, stageBoardOpen: Bool = false,
+        in bindings: [ControlBinding] = KeyBindingDefaults.table
+    ) -> ControlAction? {
+        guard let normalized = ControlTrigger.normalizedOSCAddress(address) else { return nil }
+        func hit(_ context: ControlContext) -> ControlAction? {
+            bindings.last { $0.context == context && $0.trigger.oscAddress == normalized }?.action
+        }
+        if stageBoardOpen, let action = hit(.stageBoard) { return action }
+        return hit(.live)
+    }
+
+    /// Các nút MIDI, địa chỉ OSC đang gán cho `action` trong `context` (cột "Nút" ở tab Phím tắt, N11.4).
+    public static func buttons(
+        for action: ControlAction, context: ControlContext = .live,
+        in bindings: [ControlBinding] = KeyBindingDefaults.table
+    ) -> [ControlTrigger] {
+        bindings.filter { $0.action == action && $0.context == context && $0.trigger.chord == nil }.map(\.trigger)
     }
 }

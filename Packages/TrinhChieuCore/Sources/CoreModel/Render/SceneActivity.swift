@@ -28,14 +28,19 @@ public enum SceneActivity {
         public var timeTextRefresh: DynamicText.RefreshInterval?
         /// Phụ đề đang chạy và hiện trên đầu ra này.
         public var captionsLive: Bool
+        /// Media là Nền chuyển động đứng yên (tốc độ 0, N7): ô video của chúng không làm cảnh động. Bên gọi tính từ
+        /// ``GeneratedBackground/isStill`` (với Cửa sổ phát: cộng các nền có ``GeneratedBackground/stillOnBroadcast``),
+        /// qua ``GeneratedBackground/stillMedia(in:target:provider:)``.
+        public var stillGeneratedMedia: Set<MediaID>
 
         public init(
             sinceSceneChange: TimeInterval, timeTextRefresh: DynamicText.RefreshInterval? = nil,
-            captionsLive: Bool = false
+            captionsLive: Bool = false, stillGeneratedMedia: Set<MediaID> = []
         ) {
             self.sinceSceneChange = sinceSceneChange
             self.timeTextRefresh = timeTextRefresh
             self.captionsLive = captionsLive
+            self.stillGeneratedMedia = stillGeneratedMedia
         }
     }
 
@@ -49,7 +54,10 @@ public enum SceneActivity {
         for layer in scene.layers {
             for item in layer.items {
                 switch item {
-                case .video:
+                case .video(let video, _, _):
+                    if context.stillGeneratedMedia.contains(video.media.id) {
+                        break
+                    }
                     reasons.insert(.video)
                 case .input:
                     reasons.insert(.input)
@@ -98,5 +106,27 @@ public enum SceneActivity {
         guard transition.kind != .cut, transition.duration.isFinite, transition.duration > 0 else { return false }
         let elapsed = since.isFinite ? max(0, since) : .infinity
         return elapsed < transition.duration
+    }
+}
+
+extension GeneratedBackground {
+    /// Nền chuyển động trên `scene` mà ``SceneActivity`` coi là đứng yên (N7): tốc độ 0, hoặc đứng yên trên Cửa sổ
+    /// phát khi `target` là ``OutputTarget/broadcast``. Chỉ đọc bộ nhớ đệm của `provider`.
+    @MainActor public static func stillMedia(
+        in scene: RenderScene, target: OutputTarget, provider: any ShowContentProvider
+    ) -> Set<MediaID> {
+        var result: Set<MediaID> = []
+        for layer in scene.layers {
+            for item in layer.items {
+                guard case .video(let video, _, _) = item, let spec = provider.generatedBackground(video.media.id)
+                else {
+                    continue
+                }
+                if spec.isStill || (target == .broadcast && spec.stillOnBroadcast) {
+                    result.insert(video.media.id)
+                }
+            }
+        }
+        return result
     }
 }

@@ -2,6 +2,7 @@ import CoreGraphics
 import CoreModel
 import Foundation
 import Metal
+import QuartzCore
 import os
 
 /// Nguồn của một lớp kèm tỉ lệ đầu ra: cùng lớp nhưng đầu ra khác cỡ thì phải dựng lại chữ và ảnh.
@@ -525,9 +526,17 @@ final class LayerCompositor {
         guard !clip.isNull, clip.width >= 1, clip.height >= 1 else { return }
         encoder.setScissorRect(
             MTLScissorRect(x: Int(clip.minX), y: Int(clip.minY), width: Int(clip.width), height: Int(clip.height)))
-        pipelines.drawQuad(
-            encoder, texture: frame.texture, rect: placement.textureRect, targetSize: targetSize, fit: .stretch,
-            mask: mask)
+        // Tách nền (TV.5): có mặt nạ và đang trộn thì nhân mặt nạ; không thì nguyên khung. Không bao giờ chờ mặt nạ.
+        if ref.cutout != nil, let matte = inputs.latestMatte(for: ref.id, at: CACurrentMediaTime()), matte.strength > 0
+        {
+            pipelines.drawMatted(
+                encoder, texture: frame.texture, matte: matte, rect: placement.textureRect, targetSize: targetSize,
+                mask: mask)
+        } else {
+            pipelines.drawQuad(
+                encoder, texture: frame.texture, rect: placement.textureRect, targetSize: targetSize, fit: .stretch,
+                mask: mask)
+        }
         encoder.setScissorRect(
             MTLScissorRect(x: 0, y: 0, width: Int(targetSize.width), height: Int(targetSize.height)))
     }

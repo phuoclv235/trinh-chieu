@@ -167,6 +167,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored private var sink: AppSceneSink?
     @ObservationIgnored private var clock: SystemShowClock?
     @ObservationIgnored private var statisticsTask: Task<Void, Never>?
+    /// Áp lực lên Màn LED (TV.5 mục 3.6), đo mỗi giây từ thống kê đầu ra.
+    @ObservationIgnored private(set) var outputPressure = OutputPressureMeter()
+    @ObservationIgnored private let pressureEpoch = ContinuousClock.now
     @ObservationIgnored private var playbackEndTask: Task<Void, Never>?
     @ObservationIgnored private var mediaTask: Task<Void, Never>?
     @ObservationIgnored private let log = OSLogSink()
@@ -411,6 +414,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             for await statistics in stream {
                 guard let self else { return }
                 self.frameHealth.record(statistics)
+                // TV.5, TZ.18: áp lực lên Màn LED (khung rớt của đầu ra chính), cho việc phụ nhường LED.
+                let drops = statistics.outputs.filter { $0.role == .program }.reduce(0) { $0 + $1.droppedFrames }
+                self.outputPressure.observe(droppedProgramFrames: drops, now: ContinuousClock.now - self.pressureEpoch)
+                self.captureSources.setOutputPressure(self.outputPressure.pressure)
                 self.warnings.ingest(statistics.warnings)
             }
         }
@@ -778,6 +785,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         for source in list.sources {
             content.inputs[source.id] = source.ref
         }
+        // Bí danh Camera chính (TV.2): bố cục "Camera, chữ dải dưới", "Người cạnh chữ" trỏ tới `camera-main`.
+        content.inputs[.mainCamera] = list.inputRef(for: .mainCamera)
+        // TV.5: camera bật "Tách nền" trên máy này.
+        content.cutoutCameras = Set(list.cameras.filter(\.allowsCutout).map(\.id))
     }
 
     /// Đưa một Nguồn bắt hình lên Nền, hoặc bỏ xuống khi đang ở Nền.

@@ -27,12 +27,16 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | Tệp | Nội dung |
 | --- | --- |
 | `Control/ControlAction.swift` | `ControlAction`: Một việc gán được vào phím, nút cứng hay remote web (giai đoạn 5, `plans/giai-doan-5/remote-web-va-phim-gan.md` mục 3.1). |
-| `Control/ControlBinding.swift` | `ControlTrigger`, `ControlContext`, `ControlBinding`, `KeyBindingSet`, `ChordSlot`: phím gán cho hành động theo ngữ cảnh; bảng phím chỉ lưu phần khác mặc định, giải mã khoan dung. |
+| `Control/ControlBinding.swift` | `ControlTrigger`, `ControlContext`, `ControlBinding`, `KeyBindingSet`, `TriggerSlot`: phím, nút MIDI, địa chỉ OSC gán cho hành động theo ngữ cảnh; bảng phím chỉ lưu phần khác mặc định, giải mã khoan dung. |
+| `Control/ExternalDevice.swift` | `ExternalDevice`, `PJLinkCommand`, `MIDIOutMessage`, `DeviceCommand`, `DeviceCommandSink`, `RecordingDeviceCommandSink`: Thiết bị ngoài và Lệnh ra thiết bị (N11, ĐC14): máy chiếu PJLink, OSC cho bàn trộn, bàn đèn, MIDI; nơi nhận `DeviceCommandSink` (không đổi `ShowState`, không vào Sổ trạng thái). |
 | `Control/KeyBindingCatalog.swift` | `KeyBindingRow`, `KeyBindingGroup`, `KeyBindingCatalog`: Danh mục các việc gán được phím, theo nhóm của mẫu `design/settings-shortcuts.html` (giai đoạn 5, K3). |
 | `Control/KeyBindingConflicts.swift` | `KeyBindingIssue`, `ReservedChords`, `KeyBindingConflicts`: Kiểm một phím trước khi gán hay gỡ. |
 | `Control/KeyBindingDefaults.swift` | `KeyBindingDefaults`, `KeyBindingResolver`: phím mặc định chép đúng `LiveKeyMap` của App; tìm hành động theo phím (Bảng Sân khấu, luật khi gõ chữ). |
 | `Control/KeyBindingEditor.swift` | `KeyBindingEditor`: Phần không giao diện của tab Phím tắt (giai đoạn 5, K3): gán, đổi, gỡ, trả mặc định một phím, kèm báo trùng theo `KeyBindingConflicts`. |
 | `Control/KeyChord.swift` | `KeyModifiers`, `KeyChord`, `KeyCode`: Một tổ hợp phím: mã phím vật lý (Carbon `kVK_*`) cộng phím bổ trợ. |
+| `Control/MIDITrigger.swift` | `MIDITrigger`: Nút MIDI (N11): nốt, CC hay đổi chương trình gán cho một hành động; kênh, thiết bị để trống là nhận mọi; khớp lần nhấn, báo chồng. |
+| `Control/OSCMessage.swift` | `OSCArgument`, `OSCMessage`: thông điệp OSC (địa chỉ, tham số `i f s T F N`), dùng chung cho lệnh vào, ra. |
+| `Control/ShowEvent.swift` | `ShowEvent`, `ShowEventDeriver`: Sự kiện phát ra (N11, ĐC14): so hai trạng thái liền nhau thành tin đổi trang, mục, lớp, Cảnh, đóng băng, khoá, đồng hồ; không mang chữ trang. |
 | `Diagnostics/ActivityMarker.swift` | `ActivityMarker`, `CommandObserving`, `CommandBreadcrumbs`: Dấu việc đang chạy trên luồng chính (TR.4 mục 1.2): việc nặng tự đặt một nhãn ("mở thư viện", "lưu bài hát") |
 | `Diagnostics/DeviceIncidentTracker.swift` | `DeviceIncidentTracker`: Theo dõi thiết bị rớt và cắm lại để ghi nhật ký sự cố (TR.6, phần ghi vào nhật ký của TR.4). |
 | `Diagnostics/IncidentNotice.swift` | `IncidentNotice`: Lời báo nhẹ ở màn điều khiển về sự cố (TR.4 mục 3), dựng từ bản ghi nhật ký. |
@@ -43,8 +47,10 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Document/DocumentCoding.swift` | `DocumentCoding`, `DocumentError`: Bộ mã hoá JSON dùng chung cho mọi tệp tài liệu của thư viện. |
 | `Document/Element.swift` | `ThemeSlotKind`, `ShapeKind`, `TextElement`, `ImageElement`, `VideoElement`, `ShapeElement`, ...: Một phần tử trên trang chiếu. |
 | `Document/EndAction.swift` | `EndAction`: Khi phát hết (T1.19): việc một video làm với lớp của nó khi chạy tới cuối. |
+| `Document/GeneratedBackground.swift` | `GeneratedBackground`, `GeneratedBackgroundError`, `GeneratedPalette`: Nền chuyển động (N7, ĐC9): nền do Hệ thống tự vẽ bằng shader, không cần tệp video. |
 | `Document/LibraryInfo.swift` | `LibraryInfo`: Thông tin thư viện (`library.json`). |
 | `Document/MediaAssetInfo.swift` | `MediaKind`, `MediaOriginKind`, `MediaOrigin`, `MediaAssetInfo`: Thông tin media (`media/<id>.json`). |
+| `Document/MediaCue.swift` | `MediaCue`, `MediaCueSchedule`: Mốc trên video (N3b, ĐC10): thời điểm trong clip để gửi lời nhắn lên màn hình nhắc, chạy Thao tác nhanh, sang trang hay mục kế; lịch thuần. |
 | `Document/MediaPlaylist.swift` | `PlaylistLayer`, `PlaylistEndBehavior`, `MediaPlaylist`: Danh sách phát của khung Media (T1.21): tên, thứ tự và các media bất kỳ loại. |
 | `Document/MediaRole.swift` | `MediaRole`, `MediaAssetInfo` (mở rộng): Ngăn media (T1.23): lớp mà một ảnh hoặc video thuộc về trong khung Media. |
 | `Document/Migration.swift` | `DocumentKind`, `DocumentMigration`: Loại tài liệu trong thư viện. |
@@ -69,11 +75,13 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Editing/PreServiceLoop.swift` | `PreServiceLoop`: Vòng trước giờ nhóm (TD.6): dựng một bộ trình chiếu thường từ danh sách ảnh, video. |
 | `Editing/PresentationEdits.swift` | `SlideLocation`, `Presentation` (mở rộng), `Arrangement` (mở rộng): Vị trí của một trang trong bộ trình chiếu: chỉ số đoạn và chỉ số trang trong đoạn. |
 | `Editing/SlideText.swift` | `Slide` (mở rộng), `Element` (mở rộng) |
+| `Input/AudioDelayLine.swift` | `AudioDelayLine`: Trễ tiếng (N3a, TV.3b): đường trễ một kênh cho tiếng gửi Zoom và tiếng bản ghi, để tiếng khớp môi với hình camera đến chậm hơn. |
 | `Input/CameraFormatPicker.swift` | `CameraFormat`, `CameraFormatPicker`: Chọn định dạng xin camera (TV.1): mặc định 1080p 30, không tự lấy định dạng dưới 24 khung (FX30 qua USB khai cả 4K 15). |
 | `Input/CameraMatcher.swift` | `CameraIdentity`, `CameraCandidate`, `CameraMatcher`: Nhận lại đúng camera của một nguồn sau khi rút cắm, đổi cổng hay khởi động lại (TV.1): khớp mã, rồi kiểu máy + tên; `assign` cho cả danh sách, `missing` cho phép kiểm trước buổi nhóm. |
 | `Input/CaptureSupervisor.swift` | `CaptureSupervisor`: Vòng đời các luồng bắt hình (TZ.4 PR 2): khi nào bắt đầu, dừng, thử lại. |
 | `Input/CutoutGovernor.swift` | `CutoutLevel`, `CutoutSample`, `CutoutNotice`, `CutoutTuning`, `CutoutGovernor`: Bộ điều tiết tách nền của một camera. |
 | `Input/InputSource.swift` | `InputSource`, `Unicode` (mở rộng), `InputSourceList`: Một Nguồn vào của **máy này**: cửa sổ, ứng dụng, màn hình (TZ.4), luồng Zoom, camera (TV.1); danh sách giữ Camera chính và đổi bí danh `camera-main` ra mã thật (`resolved`, `inputRef`). |
+| `Input/SourceAdjust.swift` | `SourceAdjust`, `ColorMatrix3x4`: Chỉnh hình một Nguồn vào (N3a = TV.3, ĐC11): sáng, tương phản, bão hoà, cân trắng, xoay 180, Lấy trắng; gộp thành một ma trận màu cho bộ trộn. |
 | `Input/WindowMatcher.swift` | `WindowCandidate`, `WindowMatcher`, `InputDemand`: Nhận lại đúng cửa sổ của một Nguồn bắt hình sau khi ứng dụng kia đóng mở (TZ.4); `InputDemand` tính nguồn cần chạy, ngân sách camera riêng (TV.1). |
 | `Logging/LogModule.swift` | `LogModule`: Mã module trong nhật ký hệ thống và nhật ký sự cố (`docs/ban-do-ma.md` mục 3). |
 | `Logging/LogSink.swift` | `LogLevel`, `LogEntry`, `LogSink`, `NullLogSink`, `InMemoryLogSink`: Nơi ghi log của lõi. |
@@ -98,6 +106,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Recording/RecordingSpaceGuard.swift` | `RecordingSpaceGuard`: Canh chỗ trống của thư mục ghi (TG.1). |
 | `Render/BroadcastPacing.swift` | `BroadcastPacing`: Nhịp vẽ riêng của Cửa sổ phát (TR.7, biện pháp B2) |
 | `Render/LookThumbnail.swift` | `LookThumbnail`: Hình thu nhỏ của một Cảnh đầu ra cho ô Cảnh ở dải màn hình (T1.20 PR 4): danh sách hình chữ nhật chuẩn hoá, vẽ theo thứ tự, không giải mã media nào. |
+| `Render/OutputWarp.swift` | `Matrix3x3`, `OutputWarp`: Kéo góc, Che mép, Mặt nạ đầu ra của một màn thật (N8): bốn góc, ma trận chiếu và nghịch, sửa tứ giác hỏng, dịch góc theo điểm ảnh; lưu theo máy, không nằm trong `RenderScene`. |
 | `Render/OutputPressure.swift` | `OutputPressure`, `OutputPressureMeter`: Áp lực lên màn LED (TV.5 mục 3.6, TZ.18 mục 3.5): đo bằng số khung đầu ra chính bị rớt. |
 | `Render/RenderItemTransform.swift` | `RegionTransform`, `PixelRect` (mở rộng), `ResolvedTextStyle` (mở rộng), `TextBlock` (mở rộng), `RenderItem` (mở rộng): Hệ số co và độ dời đưa nội dung soạn trên khung `content` vào vùng `region` (điểm ảnh), căn giữa. |
 | `Render/RenderScene.swift` | `RenderScene`, `LayerKind`, `RenderLayer`, `LayerEffects`, `LayerBorder`, `LayerShadow`, ...: Cảnh cần vẽ cho một đầu ra. |
@@ -114,6 +123,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/GroupLabel+DisplayName.swift` | `GroupLabel` (mở rộng) |
 | `Show/ItemRestore.swift` | `ItemRestoreKey`, `ItemRestoreValue`, `ItemRestore`, `ShowState` (mở rộng), `SlideAction` (mở rộng): Bản ghi trả lại khi rời mục (TD.9): những gì lúc vào mục đã đổi, giá trị trước và giá trị mục đặt. |
 | `Show/LiveReferences.swift` | `LiveReferences`: Các mã mà nội dung đang chiếu dựa vào: bộ trình chiếu (nguồn trực tiếp, mục chương trình trỏ tới, mọi trang của chuỗi), và mã khác (trang đang chiếu, chương trình, mục, mẫu, media). |
+| `Show/MediaCueRunner.swift` | `MediaCueRunner`: Bộ chạy Mốc trên video (N3b, ĐC10) của `ShowController`: theo dõi từng lần phát video ghim ở lớp Nền, Clip, Lớp phủ, mỗi nhịp tính mốc tới hạn và trả việc cần làm. |
 | `Show/MeetingLoad.swift` | `MeetingLoad`: Cờ "đang dưới tải họp" (TR.7, biện pháp B6): Hệ thống trong phòng Zoom qua Cầu nối, hoặc phần mềm họp đang chạy và hình đang đi sang nó; `hasMeeting` là cờ rộng cho việc nền nặng. |
 | `Show/OutputTarget.swift` | `OutputTarget`: Đầu ra đích: nơi một cảnh được đưa tới. |
 | `Show/QuickBoardResolver.swift` | `QuickBoardResolver`: Giải Bảng bấm nhanh (TD.7) thành các ô hiện trên màn điều khiển và thành lệnh khi bấm. |

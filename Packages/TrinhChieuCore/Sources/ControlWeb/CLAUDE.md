@@ -29,14 +29,14 @@ Remote chỉ gửi `ControlAction` đã qua `RemoteRole.allows` (danh sách cho 
 | Tệp | Nội dung |
 | --- | --- |
 | `ConstantTime.swift` | `ConstantTime`: So chuỗi bí mật (mã ghép, mã thiết bị) trong thời gian không phụ thuộc vị trí byte khác đầu tiên. |
-| `ControlWebRouter.swift` | `RemoteResponse`, `RemotePeer`, `RemoteAssets`, `ControlWebRouter`: Bảng đường của remote web (giai đoạn 5, mục 2.2), phần không đụng mạng. |
-| `PairingRegistry.swift` | `PairingRegistry`: Ghép thiết bị và xác thực mã thiết bị (giai đoạn 5, mục 2.3). |
+| `ControlWebRouter.swift` | `RemoteResponse`, `RemotePeer`, `RemoteAssets`, `ControlWebRouter`: Bảng đường của remote web (giai đoạn 5, mục 2.2) và `/api/v1/…` cho Bộ điều khiển (N11.2b: không cần `seq`, chống dội 150 ms), phần không đụng mạng. |
+| `PairingRegistry.swift` | `PairingRegistry`: Ghép thiết bị và xác thực mã thiết bị (giai đoạn 5, mục 2.3); tạo mã cho Bộ điều khiển. |
 | `PeerPolicy.swift` | `PeerPolicy`: Giữ remote trong mạng nội bộ (giai đoạn 5, mục 2.3 bước 5). |
 | `RemoteCommandLedger.swift` | `RemoteActionResult`, `RemoteCommandLedger`: Chống bấm đúp và giới hạn tốc độ lệnh remote theo từng thiết bị (giai đoạn 5, mục 2.4). |
 | `RemoteConnection.swift` | `WebTransport`, `RemoteConnection`: Phục vụ một kết nối của máy chủ web nội bộ (giai đoạn 5, X3), phần không đụng mạng: đọc một yêu cầu có trần và hạn giờ, chuyển đường `/remote/…` cho ``ControlWebRouter``, ghi trả lời hay giữ luồng SSE |
-| `RemoteDevice.swift` | `RemoteDevice`, `PairingCode`: Một thiết bị đã ghép (giai đoạn 5, mục 2.3). |
+| `RemoteDevice.swift` | `RemoteDevice`, `PairingCode`: Một thiết bị đã ghép (giai đoạn 5, mục 2.3): trang remote hay Bộ điều khiển (`kind`). |
 | `RemoteDeviceArchive.swift` | `RemoteDeviceArchive`: Danh sách thiết bị đã ghép dạng lưu được (giai đoạn 5, X3): ứng dụng cất chuỗi này trong Keychain (mục `remote.devices`), không vào `AppSettings`, không ra `.tccfg`, không ghi nhật ký. |
-| `RemoteHub.swift` | `RemoteHub`: Phát trạng thái tới các remote đang nối (giai đoạn 5, mục 2.5). |
+| `RemoteHub.swift` | `RemoteHub`: Phát trạng thái tới các remote đang nối (giai đoạn 5, mục 2.5) và Sự kiện phát ra (`show`, N11). |
 | `RemoteRole.swift` | `RemoteRole`: Quyền của một thiết bị đã ghép (giai đoạn 5, mục 2.3). |
 | `RemoteSettingsText.swift` | `RemoteSettingsText`: Chữ và địa chỉ cho Cài đặt > Từ xa (giai đoạn 5, X5): địa chỉ, đường dẫn mã QR `#c=`, mã tách nhóm, đếm ngược, lần cuối thấy, lời báo chuyển cổng. |
 | `RemoteState.swift` | `RemoteStateInput`, `RemoteAudio`, `RemoteTimer`, `RemoteContentInput`, `RemotePlanItem`, `RemoteSlidePreview`, ...: Trạng thái đẩy về remote (giai đoạn 5, mục 2.5), phần nhỏ đổi thường xuyên. |

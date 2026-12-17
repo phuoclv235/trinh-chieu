@@ -10,6 +10,8 @@ Tệp này là phần lập luận và thứ tự. Bốn đặc tả đi kèm:
 | TV.2 | Cảnh "camera + lời": vùng camera luôn bật, chữ dàn theo vùng, hai bố cục dựng sẵn cho hình gửi Zoom | [TV.2](TV.2-canh-camera-va-loi.md) |
 | TG.1 | Ghi hình một đầu ra kèm tiếng | [TG.1](TG.1-ghi-hinh.md) |
 | TK.1 | Chọn cặp kênh cho tiếng clip và nhạc trên thiết bị nhiều kênh (Wing) | [TK.1](TK.1-cap-kenh-tieng-clip.md) |
+| TV.5 | Tách nền người, chồng lên trang chiếu (đặc tả code 2026-12-17) | [TV.5](TV.5-tach-nen-nguoi.md) |
+| TZ.18 | Nhiều luồng hình gửi Zoom, "Cầu nối gửi" (đặc tả code 2026-12-17) | [TZ.18](TZ.18-nhieu-luong-gui-zoom.md) |
 
 Tư vấn thiết bị (card thu, cáp 10 m, camera PTZ): [thiet-bi-camera.md](thiet-bi-camera.md). Bản kế hoạch khác cùng chủ đề của PR 292 ([camera-va-ghi-hinh.md](camera-va-ghi-hinh.md)) đã được thay bằng bộ tệp này; đối chiếu ở mục 8.
 

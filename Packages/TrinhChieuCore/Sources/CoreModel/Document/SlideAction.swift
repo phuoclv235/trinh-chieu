@@ -44,6 +44,9 @@ public enum SlideAction: Sendable, Hashable, Codable {
     /// Đặt khe Đồng hồ đếm ngược bằng thời lượng dự kiến của mục đang chiếu rồi chạy (TD.9). Mục không có thời lượng
     /// thì bỏ qua.
     case startItemCountdown(Int)
+    /// Gửi một lệnh tới thiết bị ngoài (N11, ĐC14): máy chiếu PJLink, OSC cho bàn trộn hay bàn đèn, MIDI. Không đổi
+    /// trạng thái trình chiếu; thiết bị không có trên máy này thì bỏ và ghi `failedActions`.
+    case sendDeviceCommand(device: UUID, DeviceCommand)
 
     /// Khoảng nhận của thời gian tự sang trang, giây.
     public static let autoAdvanceRange: ClosedRange<Double> = 1...3_600
@@ -79,7 +82,7 @@ public enum SlideAction: Sendable, Hashable, Codable {
             return .setStageMessage(text)
         case .setMediaMuted(let enabled):
             return .setMediaMuted(enabled)
-        case .runMacro, .autoAdvance, .startItemCountdown:
+        case .runMacro, .autoAdvance, .startItemCountdown, .sendDeviceCommand:
             return nil
         }
     }
@@ -102,6 +105,8 @@ public enum SlideAction: Sendable, Hashable, Codable {
             return .setStageMessage(trimmed.isEmpty ? nil : String(trimmed.prefix(ShowState.maxStageMessage)))
         case .setLayerMedia(let layer, _):
             return layer == .background || layer == .overlay ? self : nil
+        case .sendDeviceCommand(let device, let command):
+            return command.validated.map { .sendDeviceCommand(device: device, $0) }
         case .autoAdvance(let after, let then, let onMediaEnd):
             guard after.isFinite else {
                 return nil
@@ -150,6 +155,8 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case input
         case enabled
         case text
+        case device
+        case command
     }
 
     private enum Kind: String, Codable {
@@ -169,6 +176,7 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case setStageMessage
         case setMediaMuted
         case startItemCountdown
+        case sendDeviceCommand
     }
 
     public init(from decoder: any Decoder) throws {
@@ -215,6 +223,9 @@ public enum SlideAction: Sendable, Hashable, Codable {
             self = .setMediaMuted(try container.decode(Bool.self, forKey: .enabled))
         case .startItemCountdown:
             self = .startItemCountdown(try container.decode(Int.self, forKey: .slot))
+        case .sendDeviceCommand:
+            let device = try container.decode(UUID.self, forKey: .device)
+            self = .sendDeviceCommand(device: device, try container.decode(DeviceCommand.self, forKey: .command))
         }
     }
 
@@ -280,6 +291,10 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case .startItemCountdown(let slot):
             try container.encode(Kind.startItemCountdown, forKey: .type)
             try container.encode(slot, forKey: .slot)
+        case .sendDeviceCommand(let device, let command):
+            try container.encode(Kind.sendDeviceCommand, forKey: .type)
+            try container.encode(device, forKey: .device)
+            try container.encode(command, forKey: .command)
         }
     }
 }

@@ -24,6 +24,30 @@ public struct InputFrame: @unchecked Sendable {
 /// lớp dưới lộ ra, không tô đen).
 public protocol InputFrameProvider: Sendable {
     func latestTexture(for id: InputSourceID, consumer: OutputRole) -> InputFrame?
+    /// Mặt nạ người mới nhất của camera `id` (TV.5) ở thời điểm `time` (`CACurrentMediaTime`). `nil`: vẽ nguyên khung.
+    /// Gọi từ luồng vẽ: không chặn, không chờ mặt nạ.
+    func latestMatte(for id: InputSourceID, at time: CFTimeInterval) -> InputMatte?
+}
+
+extension InputFrameProvider {
+    public func latestMatte(for id: InputSourceID, at time: CFTimeInterval) -> InputMatte? {
+        nil
+    }
+}
+
+/// Mặt nạ người của một camera (TV.5): texture một kênh phủ đúng cả khung camera, mức trộn và ngưỡng viền.
+public struct InputMatte: @unchecked Sendable {
+    public let texture: any MTLTexture
+    /// 0: nguyên khung, 1: tách hẳn. Đổi dần trong ``CutoutTuning/crossfade`` khi bật, tắt hay về nguyên khung.
+    public let strength: Float
+    /// Ngưỡng viền trên giá trị mặt nạ (0...1).
+    public let edge: (lo: Float, hi: Float)
+
+    public init(texture: any MTLTexture, strength: Float, edge: (lo: Float, hi: Float)) {
+        self.texture = texture
+        self.strength = strength
+        self.edge = edge
+    }
 }
 
 /// Một nguồn khung cho ``InputFrameHub``: chụp màn hình (TZ.4), luồng Zoom qua Cầu nối (TZ.7), sau này camera. Trả

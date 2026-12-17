@@ -26,6 +26,10 @@ import os
     private(set) var session: LightingSession?
     /// Dựng phiên quá hạn (độ bền mục 0): ô Đèn và Cài đặt hiện lời này kèm nút thử lại.
     private(set) var startProblem: String?
+    /// Lần sửa Giàn đèn gần nhất không làm được (ví dụ đường DMX hết chỗ): Cài đặt › Đèn hiện dưới bảng.
+    private(set) var rigEditProblem: String?
+    /// Bảng Thử kênh đang mở (TL.5 PR 3); `nil` là đóng, đèn theo cảnh đang chạy.
+    private(set) var channelTest: ChannelTest?
 
     @ObservationIgnored private weak var store: SettingsStore?
     @ObservationIgnored private weak var warnings: WarningCenter?
@@ -151,6 +155,98 @@ import os
         session?.apply(settings)
     }
 
+    // MARK: - Giàn đèn, Nhóm đèn (Cài đặt › Đèn, TL.5 PR 3)
+
+    /// Sửa giàn bằng một phép của ``RigEditing``; lỗi thì giàn giữ nguyên và hiện lời báo. Bảng thử đang mở thì đi
+    /// theo giàn mới.
+    func editRig(_ change: (LightRig) throws -> LightRig) {
+        guard let session, session.phase == .running else { return }
+        do {
+            let rig = try change(session.controller.rig)
+            rigEditProblem = nil
+            session.editRig(rig)
+            refreshChannelTest()
+        } catch {
+            rigEditProblem = (error as? LocalizedError)?.errorDescription ?? "Không sửa được Giàn đèn."
+        }
+    }
+
+    /// Lời báo của một ô gõ sai (ví dụ địa chỉ không đọc được); giàn không đổi.
+    func reportRigProblem(_ text: String) { rigEditProblem = text }
+
+    /// "Gom nhóm tự động".
+    func autoGroup() {
+        rigEditProblem = nil
+        session?.autoGroup()
+    }
+
+    /// Hoàn tác lần sửa giàn gần nhất (kể cả gom nhóm).
+    func undoRigEdit() {
+        rigEditProblem = nil
+        session?.undoRigEdit()
+        refreshChannelTest()
+    }
+
+    /// Đóng lời báo gom nhóm.
+    func dismissRigMessage() { session?.dismissBootstrapMessage() }
+
+    // MARK: - Thử kênh
+
+    /// Mở bảng thử ở đèn `start` (không có thì đèn số nhỏ nhất). Mức đầu đi ra đèn ngay qua Xem thử trên đèn.
+    func openChannelTest(start: UUID? = nil) {
+        guard let session, session.phase == .running,
+            let test = ChannelTest(rig: session.controller.rig, profiles: session.controller.profiles, start: start)
+        else { return }
+        channelTest = test
+        logger.info("Mở Thử kênh")
+        sendChannelTest()
+    }
+
+    func setChannelTest(_ part: ChannelTest.Part, _ value: Int) {
+        guard channelTest != nil else { return }
+        channelTest?.set(part, value)
+        sendChannelTest()
+    }
+
+    /// "Đèn kế" (`forward`) hoặc "Đèn trước".
+    func stepChannelTest(forward: Bool) {
+        guard let session, var test = channelTest else { return }
+        if forward {
+            test.next(rig: session.controller.rig, profiles: session.controller.profiles)
+        } else {
+            test.previous(rig: session.controller.rig, profiles: session.controller.profiles)
+        }
+        channelTest = test
+        sendChannelTest()
+    }
+
+    /// "Đóng bảng thử", rời tab, đóng Cài đặt: nhả Xem thử, đèn về cảnh đang chạy.
+    func closeChannelTest() {
+        guard channelTest != nil else { return }
+        channelTest = nil
+        logger.info("Đóng Thử kênh")
+        if let session, session.phase == .running { session.controller.send(.preview(nil)) }
+    }
+
+    private func sendChannelTest() {
+        guard let session, session.phase == .running, let test = channelTest else { return }
+        session.controller.send(.preview(test.scene))
+    }
+
+    /// Giàn đổi khi bảng thử mở: giữ đèn đang thử nếu còn, không còn đèn nào có địa chỉ thì đóng bảng.
+    private func refreshChannelTest() {
+        guard let session, let current = channelTest else { return }
+        guard
+            let test = ChannelTest(
+                rig: session.controller.rig, profiles: session.controller.profiles, start: current.fixtureID)
+        else {
+            closeChannelTest()
+            return
+        }
+        channelTest = test
+        sendChannelTest()
+    }
+
     // MARK: - Chẩn đoán (để sẵn cho TL.8)
 
     /// Trạng thái gọn cho Kiểm tra trước buổi nhóm.
@@ -204,6 +300,9 @@ import os
         guard let session else { return }
         self.session = nil
         startProblem = nil
+        rigEditProblem = nil
+        // Phiên tự nhả Xem thử khi dừng.
+        channelTest = nil
         tickTask?.cancel()
         tickTask = nil
         warnings?.lightingProblem = nil

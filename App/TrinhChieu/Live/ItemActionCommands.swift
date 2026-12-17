@@ -169,6 +169,7 @@ struct AttachToItemMenuItem: View {
         case .setCaptionsVisible: return "captions.bubble"
         case .setStageMessage: return "text.bubble"
         case .setMediaMuted: return "speaker.slash"
+        case .sendDeviceCommand: return "antenna.radiowaves.left.and.right"
         case .runMacro, .autoAdvance: return "bolt"
         }
     }

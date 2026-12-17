@@ -50,6 +50,10 @@ import os
     @ObservationIgnored private var supervisor: ScreenCaptureSupervisor?
     /// Camera (TV.1 PR 2): ngân sách và đường bắt riêng, cùng bảng trạng thái với Nguồn bắt hình.
     @ObservationIgnored private var cameraSupervisor: CameraCaptureSupervisor?
+    /// Bộ tách người (TV.5 PR 2): chỉ chạy cho camera đang được xin tách ở cảnh đang lên.
+    @ObservationIgnored private var mattes: PersonMatteEngine?
+    /// Lời báo tách nền theo camera (hạ mức, tạm tắt vì máy bận). Giao diện hiện ở PR 3.
+    private(set) var cutoutNotices: [InputSourceID: CutoutNotice] = [:]
     @ObservationIgnored private var load: @MainActor () -> InputSourceList = { InputSourceList() }
     @ObservationIgnored private var save: @MainActor (InputSourceList) -> Void = { _ in }
     @ObservationIgnored private var onListChange: @MainActor (InputSourceList) -> Void = { _ in }
@@ -84,6 +88,14 @@ import os
         }
         cameras.watchDevices()
         cameraSupervisor = cameras
+        let mattes = PersonMatteEngine(device: device) { [weak hub] id in
+            hub?.source(id) as? any PixelBufferFrameSource
+        }
+        mattes.onNotice = { [weak self] id, notice in
+            Task { @MainActor in self?.cutoutNotices[id] = notice }
+        }
+        hub.setMatteSource(mattes)
+        self.mattes = mattes
         list = load()
         supervisor.sources = list
         cameras.sources = list
@@ -100,6 +112,12 @@ import os
         thumbnailTask?.cancel()
         await supervisor?.stopAll()
         await cameraSupervisor?.stopAll()
+        mattes?.stopAll()
+    }
+
+    /// Áp lực đầu ra chính (rớt khung LED), cho bộ tách người nhường LED trước.
+    func setOutputPressure(_ pressure: OutputPressure) {
+        mattes?.pressure = pressure
     }
 
     // MARK: - Cảnh đang lên
@@ -125,6 +143,15 @@ import os
         if denied != allDenied { denied = allDenied }
         supervisor?.setDemand(result.active)
         cameraSupervisor?.setDemand(cameraResult.active)
+        // TV.5: tách người chỉ cho camera đang chạy và được xin tách ở ít nhất một cảnh (cảnh đã giải bí danh).
+        let running = Set(cameraResult.active)
+        let cutouts = InputDemand.cutouts(in: [program, broadcast, preview].compactMap { $0 })
+            .filter { running.contains($0) && list[$0]?.allowsCutout == true }
+        var ceilings: [InputSourceID: CutoutQuality] = [:]
+        for id in cutouts {
+            ceilings[id] = list[id]?.cutoutQuality
+        }
+        mattes?.setDemand(cutouts, ceilings: ceilings)
     }
 
     // MARK: - Camera

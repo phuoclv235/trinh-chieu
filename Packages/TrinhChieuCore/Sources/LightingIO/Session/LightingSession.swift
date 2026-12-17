@@ -32,6 +32,9 @@ public final class LightingSession {
     public private(set) var sessionIssues: [String] = []
     /// Lời báo gom nhóm lần đầu ("Đã gom 2 nhóm …"), giao diện hiện kèm Hoàn tác.
     public private(set) var bootstrapMessage: String?
+    /// Giàn trước lần sửa gần nhất ở Cài đặt › Đèn (kể cả gom nhóm lần đầu), cho nút Hoàn tác; `nil` là không có gì
+    /// để hoàn tác.
+    public private(set) var undoRig: LightRig?
     public private(set) var settings: LightingSettings
 
     @ObservationIgnored public let runner: LightingRunner
@@ -42,6 +45,8 @@ public final class LightingSession {
     @ObservationIgnored private let openTransports = OpenTransportCounter()
     @ObservationIgnored private var lastUsedCable: String?
     @ObservationIgnored private var lastIssueRig: LightRig?
+    /// Cảnh khởi đầu sinh kèm lần gom nhóm có thể hoàn tác.
+    @ObservationIgnored private var undoScenes: [UUID] = []
 
     /// - Parameters:
     ///   - journalDirectory: thư mục `Journal/` trong Application Support (cùng chỗ `show.json`).
@@ -87,13 +92,8 @@ public final class LightingSession {
         cableMonitor.start()
         await controller.load(now: Date(), recovery: recovery)
         guard phase == .loading else { return }
-        if let plan = LightingBootstrap.plan(
-            rig: controller.rig, profiles: controller.profiles, sceneCount: controller.scenes.count)
-        {
-            controller.send(.replaceRig(plan.rig))
-            for scene in plan.scenes { controller.send(.saveScene(scene)) }
-            bootstrapMessage = plan.message
-        }
+        let before = controller.rig
+        if bootstrapIfNeeded() { undoRig = before }
         runner.start()
         phase = .running
         tick()
@@ -132,6 +132,54 @@ public final class LightingSession {
 
     /// Bỏ lời báo gom nhóm (sau khi bạn đã đọc hoặc bấm Hoàn tác).
     public func dismissBootstrapMessage() { bootstrapMessage = nil }
+
+    /// Sửa Giàn đèn từ Cài đặt › Đèn (TL.5 PR 3): ghi giàn mới, nhớ giàn cũ cho Hoàn tác. Lần đầu thêm đèn vào giàn
+    /// rỗng thì gom nhóm tự động (và năm cảnh khởi đầu nếu chưa có cảnh), báo "Đã gom …".
+    public func editRig(_ rig: LightRig) {
+        guard phase == .running else { return }
+        let previous = controller.rig
+        guard rig != previous else { return }
+        undoRig = previous
+        undoScenes = []
+        bootstrapMessage = nil
+        controller.send(.replaceRig(rig))
+        if previous.fixtures.isEmpty { bootstrapIfNeeded() }
+        tick()
+    }
+
+    /// "Gom nhóm tự động" ở Cài đặt › Đèn: thay mọi nhóm bằng nhóm gom theo khả năng của đèn, báo "Đã gom …" kèm
+    /// Hoàn tác. Giàn không đổi thì chỉ báo lại.
+    public func autoGroup() {
+        guard phase == .running else { return }
+        let grouped = RigEditing.regroup(controller.rig, profiles: controller.profiles)
+        editRig(grouped)
+        bootstrapMessage = grouped.groups.isEmpty ? nil : LightingBootstrap.message(groups: grouped.groups)
+    }
+
+    /// Hoàn tác lần sửa giàn gần nhất: trả giàn cũ, bỏ các cảnh khởi đầu vừa sinh kèm.
+    public func undoRigEdit() {
+        guard phase == .running, let rig = undoRig else { return }
+        for id in undoScenes { controller.send(.deleteScene(id)) }
+        controller.send(.replaceRig(rig))
+        undoRig = nil
+        undoScenes = []
+        bootstrapMessage = nil
+        tick()
+    }
+
+    /// Gom nhóm, sinh cảnh khởi đầu khi giàn có đèn mà chưa có nhóm. Trả `true` nếu đã gom.
+    @discardableResult
+    private func bootstrapIfNeeded() -> Bool {
+        guard
+            let plan = LightingBootstrap.plan(
+                rig: controller.rig, profiles: controller.profiles, sceneCount: controller.scenes.count)
+        else { return false }
+        controller.send(.replaceRig(plan.rig))
+        for scene in plan.scenes { controller.send(.saveScene(scene)) }
+        undoScenes = plan.scenes.map(\.id)
+        bootstrapMessage = plan.message
+        return true
+    }
 
     /// Nhả Xem thử trên đèn, chuẩn bị thoát (chờ cảnh lúc thoát tối đa 10 giây), ghi sổ, dừng giữ khung cuối. Không
     /// bao giờ gửi khung 0. Xong thì không còn gói nào.

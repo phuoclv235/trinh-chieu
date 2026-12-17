@@ -6,7 +6,7 @@
 <title>Tua clip khi đang chiếu · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["b", "B · Đang chạy"], ["b-hover", "B · Rê chuột: hình điểm tới"], ["b-drag", "B · Đang kéo (LED chưa đổi)"], ["b-keys", "B · Vừa bấm L ba lần"], ["b-paused", "B · Dừng để chuẩn bị điểm"], ["b-pick", "B · Hai lớp video"], ["b-warn", "B · Chưa tua được"], ["b-empty", "B · Không có clip"], ["a", "A · Tua trên dòng lớp"], ["c", "C · Ô tua bật lên"]];</script>
+<script>window.MOCK_STATES = [["b", "B · Đang chạy"], ["b-hover", "B · Rê chuột: hình điểm tới"], ["b-drag", "B · Đang kéo (LED chưa đổi)"], ["b-keys", "B · Vừa bấm L ba lần"], ["b-paused", "B · Dừng để chuẩn bị điểm"], ["b-pick", "B · Hai lớp video"], ["b-warn", "B · Chưa tua được"], ["b-empty", "B · Không có clip"], ["a", "A · Tua trên dòng lớp"], ["c", "C · Ô tua bật lên"], ["m-marks", "Mốc · Vạch mốc trên dải tua"], ["m-hover", "Mốc · Rê chuột lên vạch"], ["m-panel", "Mốc · Bảng Mốc của clip"], ["m-empty", "Mốc · Clip chưa có mốc"], ["m-broken", "Mốc · Mốc hỏng"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Phuoc 2026-12-15: "Chức năng tua clip khi đang chiếu". Đặc tả plans/giai-doan-1b/T1.24-tua-clip.md.
@@ -65,7 +65,7 @@ body { min-height: 100%; background: var(--bg-desk); }
 .led__badge.is-late { color: var(--late-ink); background: var(--late); }
 
 /* Dải tua B */
-.tp { margin-top: 8px; height: 34px; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 8px 0 4px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-window); }
+.tp { margin-top: 8px; height: 34px; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 0 8px 0 4px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-window); }
 .tp.is-empty { color: var(--text-3); font-size: var(--fs-11); grid-template-columns: auto 1fr; }
 .tp__who { height: 24px; display: inline-flex; align-items: center; gap: 5px; padding: 0 7px; border-radius: var(--r-xs); background: var(--bg-raised); border: 1px solid var(--line-strong); font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text); white-space: nowrap; }
 .tp__who svg { width: 9px; height: 9px; color: var(--text-3); }
@@ -116,6 +116,37 @@ body { min-height: 100%; background: var(--bg-desk); }
 .notes .kbd { height: 17px; }
 .tag { display: inline-block; padding: 0 6px; margin-right: 6px; border-radius: var(--r-xs); background: var(--accent-soft); color: var(--accent); font: var(--fw-semibold) 11px/18px var(--font-num); }
 .pos { position: relative; }
+/* N3b.2 (plans/giai-doan-3/N3-chinh-hinh-nguon-va-moc-video.md mục 7): Mốc trên clip. Vạch trên dải tua: chưa tới (trắng),
+   đã chạy (mờ), hỏng (vàng). Mốc lưu theo clip, đặt một lần dùng mọi tuần. */
+.cue { position: absolute; top: 50%; width: 2px; height: 12px; margin-left: -1px; transform: translateY(-50%); border-radius: 1px; background: #fff; z-index: 2; box-shadow: 0 0 0 1px var(--bg-window); }
+.cue.is-done { background: rgb(255 255 255 / .35); }
+.cue.is-bad { background: var(--late); }
+.cue.is-hot { width: 4px; margin-left: -2px; height: 16px; }
+.cue-tip { position: absolute; bottom: 22px; translate: -50% 0; z-index: 6; white-space: nowrap; padding: 6px 9px; border-radius: var(--r); background: var(--bg-overlay); border: 1px solid var(--line-strong); box-shadow: var(--shadow-pop); font-size: var(--fs-12); color: var(--text); display: grid; gap: 2px; }
+.cue-tip small { color: var(--text-3); font: var(--fs-11) var(--font-num); }
+.cuep { position: absolute; z-index: 20; left: auto !important; right: 480px; top: 60px !important; width: 700px; border-radius: var(--r-pop); border: 1px solid var(--line-strong); background: var(--bg-overlay); box-shadow: var(--shadow-pop); display: grid; }
+.cuep__h { display: flex; align-items: baseline; gap: var(--sp-2); padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.cuep__h b { font-size: var(--fs-14); }
+.cuep__h small { color: var(--text-3); font-size: var(--fs-12); }
+.cuep__h .ib2 { margin-left: auto; }
+.cuep__list { display: grid; padding: 6px; }
+.cuer { display: grid; grid-template-columns: 74px minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 10px; align-items: center; padding: 7px 8px; border-radius: var(--r); font-size: var(--fs-12); }
+.cuer:hover { background: var(--bg-hover); }
+.cuer__t { font: var(--fs-12) var(--font-num); color: var(--text); }
+.cuer__t small { display: block; color: var(--text-3); font-size: var(--fs-11); }
+.cuer__l { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cuer__e { color: var(--text-2); display: flex; gap: 6px; align-items: center; min-width: 0; }
+.cuer__e span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cuer__e svg { flex: none; width: 13px; height: 13px; color: var(--text-3); }
+.cuer.is-bad .cuer__e { color: var(--late); }
+.cuer.is-bad .cuer__e svg { color: var(--late); }
+.cuer.is-off { opacity: .5; }
+.cuep__f { display: flex; align-items: center; gap: var(--sp-2); padding: 10px 16px 14px; border-top: 1px solid var(--line); font-size: var(--fs-11); color: var(--text-3); }
+.cuep__f .btn:first-of-type { margin-left: auto; }
+.cuep__empty { padding: 22px 16px; display: grid; gap: 6px; justify-items: center; text-align: center; color: var(--text-2); font-size: var(--fs-12); }
+.cuep__empty b { color: var(--text); font-size: var(--fs-13); }
+.addcue { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--text-2); font-size: var(--fs-11); white-space: nowrap; }
+.addcue svg { width: 10px; height: 10px; }
 </style>
 </head>
 <body>
@@ -149,6 +180,8 @@ body { min-height: 100%; background: var(--bg-desk); }
     const pct = (v) => (v / DUR) * 100;
     let html = `<div class="track${o.hot ? " is-hot" : ""}" data-tip="Bấm để tua tới điểm đó; kéo rồi thả để tua"><div class="bar"><i class="bar__fill" style="width:${pct(pos)}%"></i>`;
     if (o.ghost != null) html += `<i class="bar__ghostspan" style="left:${pct(Math.min(pos, o.ghost))}%;width:${Math.abs(pct(o.ghost - pos))}%"></i><i class="bar__ghost" style="left:${pct(o.ghost)}%"></i>`;
+    if (o.cues) html += o.cues.map((c) => `<i class="cue${c.t < pos ? " is-done" : ""}${c.bad ? " is-bad" : ""}${c.hot ? " is-hot" : ""}" style="left:${pct(c.t)}%" title="${c.l}"></i>`).join("");
+    if (o.tip) html += `<div class="cue-tip" style="left:${pct(o.tip.t)}%">${o.tip.l}<small>${o.tip.s}</small></div>`;
     html += `<i class="bar__head" style="left:${pct(pos)}%"></i></div>`;
     if (o.thumb != null) html += `<div class="thumb" style="left:${Math.min(Math.max(pct(o.thumb), 22), 80)}%"><div class="led led--sm"><span class="art art--b"></span></div><div class="thumb__t"><b>${fmt(o.thumb)}</b><span>${o.thumb > pos ? "+" : "−"}${fmt(Math.abs(o.thumb - pos))}</span></div></div>`;
     if (o.hint) html += `<div class="hint" style="left:${Math.min(pct(o.ghost), 48)}%">${o.hint}</div>`;
@@ -158,13 +191,15 @@ body { min-height: 100%; background: var(--bg-desk); }
     if (s === "b-empty") return `<div class="tp is-empty"><span class="tp__who" style="opacity:.6">${ic("film")}Clip</span><span>Không có clip đang chạy · bấm thẻ ở ngăn Clip để phát</span></div>`;
     const paused = s === "b-paused", pos = s === "b-keys" ? 113 : paused ? 90 : 83;
     const who = s === "b-pick" ? "Clip" : "Clip";
-    const o = s === "b-hover" ? { thumb: 151, hot: true } : s === "b-drag" ? { ghost: 151, hot: true, thumb: 151 } : {};
+    const mk = s.startsWith("m-") && s !== "m-empty";
+    const CUES = [{ t: 45, l: "Tắt đèn hội trường" }, { t: 150, l: "Nhắc ban hát lên bục", hot: s === "m-hover" }, { t: 220, l: "Còn 30 giây: Mục sư chuẩn bị", bad: s === "m-broken" }];
+    const o = s === "b-hover" ? { thumb: 151, hot: true } : s === "b-drag" ? { ghost: 151, hot: true, thumb: 151 } : mk ? { cues: CUES, hot: s === "m-hover", tip: s === "m-hover" ? { t: 150, l: "Nhắc ban hát lên bục", s: "2:30 · gửi lời nhắn lên màn hình nhắc" } : null } : {};
     const menu = s === "b-pick" ? `<div class="menu2"><button class="is-on">${ic("film")}Clip · ${CLIP}<span>J K L</span></button><button>${ic("photo")}Nền · Sóng biển êm<span>còn 1:42</span></button><button>${ic("speaker")}Âm thanh · Nhạc dạo piano<span>còn 4:10</span></button></div>` : "";
     return `<div class="tp pos">${menu}<span class="tp__who" title="Đang tua lớp này; bấm để chọn lớp khác">${ic("film")}${who}${s === "b-pick" ? ic("chevron-down") : ""}</span>` +
       `<span class="tp__btns"><button class="tb2" title="Lùi 10 giây (J; ⇧J: 30 giây)">−10<span class="k">J</span></button>` +
       `<button class="tb2${paused ? " is-paused" : ""}" title="${paused ? "Phát tiếp" : "Tạm dừng"} (K)">${ic(paused ? "play" : "pause")}<span class="k">K</span></button>` +
       `<button class="tb2" title="Tới 10 giây (L; ⇧L: 30 giây)">+10<span class="k">L</span></button></span>` +
-      bar(pos, o) + `<span class="tp__time"><b>${fmt(pos)}</b> / ${fmt(DUR)}</span></div>` +
+      bar(pos, o) + `<span class="tp__time"><b>${fmt(pos)}</b> / ${fmt(DUR)}</span>${s.startsWith("m-") ? `<button class="addcue" title="Thêm mốc ở vị trí đang chạy, 1:23 (M)">${ic("plus")}Mốc</button>` : ""}</div>` +
       (s === "b-warn" ? `<div class="warn">${ic("warning")}Chưa tua được clip<span>· ổ chứa tệp đọc chậm; clip vẫn chạy tiếp ở 1:23</span></div>` : "");
   }
 
@@ -195,6 +230,17 @@ body { min-height: 100%; background: var(--bg-desk); }
         Array.from({ length: 8 }, (_, i) => `<div class="led"><span class="art${i % 3 === 1 ? " art--b" : i % 3 === 2 ? " art--c" : ""}"></span></div>`).join("") +
         `</div>${transport("b").replace('class="tp pos"', 'class="tp pos" style="margin-top:4px"')}</div>`);
     }
+    if (s === "m-panel" || s === "m-empty" || s === "m-broken") {
+      const rows = [
+        ["0:45", "từ đầu", "Tắt đèn hội trường", "play", "Thao tác nhanh “Đèn xem clip”", ""],
+        ["2:30", "từ đầu", "Nhắc ban hát lên bục", "phone", "Lời nhắn lên màn hình nhắc · 10 giây", ""],
+        ["còn 0:30", "tính lùi", "Còn 30 giây: Mục sư chuẩn bị", s === "m-broken" ? "warning" : "chevron-right", s === "m-broken" ? "Thao tác nhanh đã bị xoá · bỏ qua" : "Sang mục kế trong chương trình", s === "m-broken" ? " is-bad" : ""],
+      ];
+      const list = s === "m-empty" ? `<div class="cuep__empty"><b>Clip này chưa có mốc</b><span>Mốc làm việc tự động ở một thời điểm: nhắc người trên bục, chạy Thao tác nhanh, sang mục kế.<br>Đặt một lần, tuần sau dùng lại clip vẫn còn.</span><button class="btn btn--sm btn--primary" style="margin-top:6px">${ic("plus")}Thêm mốc tại 1:23</button></div>`
+        : `<div class="cuep__list">${rows.map(([t, a, l, i, e, c]) => `<div class="cuer${c}"><span class="cuer__t">${t}<small>${a}</small></span><span class="cuer__l">${l}</span><span class="cuer__e">${ic(i)}<span>${e}</span></span><label class="switch"><input type="checkbox" checked aria-label="Bật mốc"><span></span></label></div>`).join("")}</div>`;
+      $("#band").insertAdjacentHTML("beforeend", `<div class="pop cuep" role="dialog" aria-label="Mốc của clip"><div class="cuep__h"><b>Mốc của clip</b><small>${CLIP} · 4:10</small></div>${list}` +
+        (s === "m-empty" ? "" : `<div class="cuep__f"><span>Tua nhảy qua mốc thì mốc không chạy · tạm dừng thì chờ</span><button class="btn btn--sm">${ic("plus")}Thêm mốc tại 1:23</button><button class="btn btn--sm btn--primary">Xong</button></div>`) + `</div>`);
+    }
     const NOTES = {
       b: ["Phương án B: dải tua dưới khung Đầu ra chính", "Dải luôn nằm ngay dưới hình LED, rộng gần gấp đôi dòng lớp. Viền cam bên trái dòng Clip và nhãn <b>J K L</b> cho biết phím đang điều khiển lớp nào."],
       "b-hover": ["Rê chuột lên thanh", "Thanh dày lên, ô nhỏ hiện <b>hình thật của điểm sẽ tới</b> và khoảng cách (+1:08). Hình lấy ở nền, quá 0,3 giây thì chỉ hiện giờ, không làm chậm app."],
@@ -205,10 +251,15 @@ body { min-height: 100%; background: var(--bg-desk); }
       "b-warn": ["Tua không được", "Tệp ở ổ chậm hoặc hỏng: quá 2 giây thì bỏ, clip chạy tiếp chỗ cũ, cảnh báo nhẹ ở đây. App và LED không đứng."],
       "b-empty": ["Không có clip", "Dải giữ chỗ để giao diện không nhảy khi clip lên hay xuống."],
       a: ["Phương án A: tua ngay trên dòng lớp", "Rê chuột lên dòng Clip: dòng cao lên, vạch tiến độ thành thanh tua 8 px, hiện −10 / +10. Không tốn chỗ, nhưng dòng chỉ ~270 px (clip 5 phút: 1 px ≈ 1 giây) và dòng bị nhảy chiều cao khi rê."],
+      "m-marks": ["Mốc trên dải tua", "Vạch trắng là mốc chưa tới, vạch mờ là mốc đã chạy. Nút <b>+ Mốc</b> (phím <span class=\"kbd\">M</span>) thêm mốc ở chỗ đang chạy, rồi đặt tên và việc làm sau."],
+      "m-hover": ["Rê chuột lên vạch mốc", "Hiện nhãn, thời điểm và việc làm. Bấm vạch là tua tới ngay trước mốc 2 giây để thử."],
+      "m-panel": ["Bảng Mốc của clip", "Chuột phải thẻ clip, chọn <b>Mốc của clip…</b>. Mỗi mốc: thời điểm (từ đầu hay tính lùi từ cuối), nhãn, việc làm (lời nhắn lên màn hình nhắc, Thao tác nhanh, sang mục kế), bật tắt."],
+      "m-empty": ["Clip chưa có mốc", "Bảng rỗng giải thích mốc để làm gì và cho thêm mốc ngay ở vị trí đang chạy."],
+      "m-broken": ["Mốc hỏng", "Thao tác nhanh của mốc đã bị xoá: vạch vàng, dòng báo “bỏ qua”. Clip vẫn chạy, các mốc khác vẫn chạy. Phép kiểm trước buổi nhóm cũng báo dòng này."],
       c: ["Phương án C: ô tua bật lên", "Bấm chữ \"còn 2:47\" trên dòng lớp: ô nổi có dải 8 hình để tìm cảnh và thanh tua lớn. Chính xác nhất, nhưng thêm một lần bấm và che các khối khác."],
     };
     const [t, d] = NOTES[s] || NOTES.b;
-    $("#notes").innerHTML = `<div><h3><span class="tag">${optA ? "A" : optC ? "C" : "B"}</span>${t}</h3><p>${d}</p></div>` +
+    $("#notes").innerHTML = `<div><h3><span class="tag">${s.startsWith("m-") ? "Mốc" : optA ? "A" : optC ? "C" : "B"}</span>${t}</h3><p>${d}</p></div>` +
       `<div><h3>Chung cho mọi phương án</h3><ul><li><span class="kbd">J</span> lùi 10 s, <span class="kbd">L</span> tới 10 s, <span class="kbd">K</span> dừng / chạy; thêm <span class="kbd">⇧</span> là 30 s. Không đụng phím sang trang.</li><li>Đang gõ chữ thì phím không tua.</li><li>Clip đã hết: tua vào thì dừng ở điểm tua, bấm K mới chạy.</li><li>Clip lặp: tua quá cuối thì quấn về đầu.</li></ul></div>` +
       `<div><h3>Đề xuất thêm (chưa trong mẫu)</h3><ul><li>Màn hình nhắc hiện "Clip còn 2:13" để người đứng bục biết lúc clip hết.</li><li>Điểm đánh dấu trong clip đặt sẵn khi soạn chương trình, bấm là nhảy tới.</li></ul></div>`;
     TC.fill(document);

@@ -15,6 +15,7 @@ enum LibraryLoader {
         var quickBoard = QuickBoard()
         var stagePresets = StagePresetBook()
         var media: [MediaID: MediaAssetInfo] = [:]
+        var generatedBackgrounds: [MediaID: GeneratedBackground] = [:]
         var fingerprints: [String: FileFingerprint] = [:]
         var problems: [LoadProblem] = []
         /// Tài liệu tạo khi mở (chuyển nhóm cũ) mà ghi lỗi: thư viện ghi lại sau khi mở.
@@ -102,6 +103,7 @@ enum LibraryLoader {
                 snapshot.problems.append(problem)
             }
         }
+        loadGeneratedBackgrounds(into: &snapshot, layout: layout)
         try loadLibraryInfo(into: &snapshot, layout: layout, configuration: configuration)
         loadQuickBoard(into: &snapshot, layout: layout, configuration: configuration)
         loadStagePresets(into: &snapshot, layout: layout, configuration: configuration)
@@ -110,6 +112,16 @@ enum LibraryLoader {
         }
         snapshot.problems.sort { $0.relativePath < $1.relativePath }
         return snapshot
+    }
+
+    /// Đọc thông số Nền chuyển động (N7). Tệp quá lớn, hỏng, thiếu: bỏ qua (lớp đó trống khi chiếu, có cảnh báo nhẹ ở
+    /// lõi dựng hình), không chặn việc mở thư viện.
+    static func loadGeneratedBackgrounds(into snapshot: inout Snapshot, layout: LibraryLayout) {
+        for info in snapshot.media.values where info.isGeneratedBackground && info.origin.kind == .copied {
+            let url = layout.url(LibraryLayout.mediaFilePath(info.id, fileExtension: info.fileExtension))
+            guard let spec = LibraryStore.readGeneratedBackground(at: url) else { continue }
+            snapshot.generatedBackgrounds[info.id] = spec
+        }
     }
 
     // MARK: - Từng tệp
