@@ -114,16 +114,21 @@ struct ZoomSendLineupTests {
         ])
         let names = [cam1: "FX30"]
         #expect(team.participantName(for: .main, base: base, cameraNames: names, reserved: []) == base)
-        #expect(team.participantName(for: .send(1), base: base, cameraNames: names, reserved: []) == "Oneway Studio FX30")
-        #expect(team.participantName(for: .send(2), base: base, cameraNames: names, reserved: []) == "Oneway Studio Màn LED")
-        #expect(team.participantName(for: .send(1), base: base, cameraNames: [:], reserved: []) == "Oneway Studio Camera")
+        #expect(
+            team.participantName(for: .send(1), base: base, cameraNames: names, reserved: []) == "Oneway Studio FX30")
+        #expect(
+            team.participantName(for: .send(2), base: base, cameraNames: names, reserved: []) == "Oneway Studio Màn LED"
+        )
+        #expect(
+            team.participantName(for: .send(1), base: base, cameraNames: [:], reserved: []) == "Oneway Studio Camera")
 
         let same = ZoomSendLineup(lines: [
             ZoomSendLine(source: .output(.broadcast)),
             ZoomSendLine(source: .camera(cam1), label: "Bục"),
             ZoomSendLine(source: .camera(cam2), label: "Bục"),
         ])
-        #expect(same.participantName(for: .send(2), base: base, cameraNames: [:], reserved: []) == "Oneway Studio Bục 2")
+        #expect(
+            same.participantName(for: .send(2), base: base, cameraNames: [:], reserved: []) == "Oneway Studio Bục 2")
 
         let clash = ZoomSendLineup(lines: [
             ZoomSendLine(source: .output(.broadcast)), ZoomSendLine(source: .camera(cam1), label: "2"),
@@ -274,7 +279,8 @@ struct ZoomOwnParticipantsTests {
 
     @Test("Người thật trùng tên chỉ bị loại khi Cầu nối chưa báo mã")
     func sameName() {
-        let twin = ZoomRoster(participants: roster.participants + [ZoomParticipant(id: 20, displayName: "Oneway Studio FX30")])
+        let twin = ZoomRoster(
+            participants: roster.participants + [ZoomParticipant(id: 20, displayName: "Oneway Studio FX30")])
         #expect(ZoomOwnParticipants.ids(in: twin, reported: [:], names: names).contains(20))
         #expect(!ZoomOwnParticipants.ids(in: twin, reported: [.send(1): 2], names: names).contains(20))
     }

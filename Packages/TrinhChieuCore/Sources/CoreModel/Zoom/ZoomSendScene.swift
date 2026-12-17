@@ -18,7 +18,8 @@ public enum ZoomSendScene {
             // "Hình gửi Zoom" vốn đã bỏ nguồn Zoom.
             return publication.broadcast
         case .camera(let id):
-            return camera(id: id, ref: provider.inputRef(for: id), name: name, canvas: canvas,
+            return camera(
+                id: id, ref: provider.inputRef(for: id), name: name, canvas: canvas,
                 revision: publication.program.revision)
         }
     }
@@ -52,7 +53,8 @@ public enum ZoomSendScene {
                     items: [.input(clean, frame: full, fit: .fill)]))
         } else {
             let style = TextStyle(fontWeight: 500, fontSize: (canvas.height * 0.05).rounded(), color: RGBA.white)
-            let band = PixelRect(x: canvas.width * 0.1, y: canvas.height * 0.4, width: canvas.width * 0.8,
+            let band = PixelRect(
+                x: canvas.width * 0.1, y: canvas.height * 0.4, width: canvas.width * 0.8,
                 height: canvas.height * 0.2)
             layers.append(
                 RenderLayer(
