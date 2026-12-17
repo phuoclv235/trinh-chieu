@@ -5,6 +5,8 @@ public enum SettingsGroup: String, Codable, Sendable, CaseIterable, Comparable {
     case apiKeys
     case interpretation
     case zoom
+    /// Mảng Đèn (TL.5): công tắc, dây USB-DMX, cách thoát. Bản cũ không biết nhóm này thì bỏ qua mục đó.
+    case lighting
     case general
 
     public var title: String {
@@ -12,6 +14,7 @@ public enum SettingsGroup: String, Codable, Sendable, CaseIterable, Comparable {
         case .apiKeys: return "Khoá API"
         case .interpretation: return "Phiên dịch"
         case .zoom: return "Zoom và Cửa sổ phát"
+        case .lighting: return "Đèn"
         case .general: return "Cài đặt chung"
         }
     }
@@ -21,7 +24,8 @@ public enum SettingsGroup: String, Codable, Sendable, CaseIterable, Comparable {
         case .apiKeys: return 0
         case .interpretation: return 1
         case .zoom: return 2
-        case .general: return 3
+        case .lighting: return 3
+        case .general: return 4
         }
     }
 

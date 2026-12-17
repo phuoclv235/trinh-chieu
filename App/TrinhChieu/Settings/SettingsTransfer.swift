@@ -1,5 +1,6 @@
 import AppKit
 import CoreModel
+import Lighting
 import SettingsTransfer
 import SwiftUI
 import SystemConfiguration
@@ -195,11 +196,12 @@ struct SettingsTransferCommands: Commands {
         static let bilingualTranslation = "app.bilingualTranslation"
         static let advanceToNextItem = "app.advanceToNextItem"
         static let keyBindings = "app.keyBindings"
+        static let lighting = "app.lighting"
 
         static let fixed: Set<String> = [
             eventContexts, legacyEventContext, restDuringSongs, overlay, paragraph, stageTextScale, lastCountdown,
             stageDisplay, zoomSource, broadcastWindow, textTemplates, defaultTranslation, bilingualTranslation,
-            advanceToNextItem, keyBindings,
+            advanceToNextItem, keyBindings, lighting,
         ]
     }
 
@@ -277,6 +279,11 @@ struct SettingsTransferCommands: Commands {
             entries.append(
                 SettingsEntry(id: ID.broadcastWindow, group: .zoom, title: "Cửa sổ phát", value: .json(data)))
         }
+        // Mảng Đèn (TL.5): công tắc, dây, cách thoát; không gồm `handedOff` (gắn với lần tắt trên máy này).
+        if let data = Self.encode(settings.lighting.forExport) {
+            entries.append(
+                SettingsEntry(id: ID.lighting, group: .lighting, title: "Điều khiển đèn", value: .json(data)))
+        }
 
         if !settings.textTemplates.isEmpty, let data = Self.encode(settings.textTemplates) {
             entries.append(
@@ -334,6 +341,7 @@ struct SettingsTransferCommands: Commands {
         var failed: [String] = []
         var keysChanged = false
         var contextsChanged = false
+        var lightingChanged = false
         let defaults = UserDefaults.standard
         for entry in entries {
             var ok = true
@@ -377,6 +385,13 @@ struct SettingsTransferCommands: Commands {
                 ok = Self.decode(KeyBindingSet.self, data) { incoming in
                     environment.settings.value.keyBindings = incoming.isEmpty ? nil : incoming
                 }
+            case (ID.lighting, .json(let data)):
+                ok = Self.decode(LightingSettings.self, data) { incoming in
+                    var value = incoming
+                    value.handedOff = environment.settings.value.lighting.handedOff
+                    environment.settings.value.lighting = value
+                    lightingChanged = true
+                }
             case (ID.stageTextScale, .number(let value)):
                 let range = ShowSettings.stageTextScaleRange
                 let clamped = min(max(value, range.lowerBound), range.upperBound)
@@ -401,6 +416,8 @@ struct SettingsTransferCommands: Commands {
             Task { await meeting.refreshCredentials() }
         }
         if contextsChanged { interpretation.reloadEventContext(environment) }
+        // Phiên đèn dựng hoặc huỷ theo công tắc vừa nhập (sau khi bạn đã xác nhận ở bản xem trước nhập).
+        if lightingChanged { environment.lighting.settingsDidChange() }
         environment.show?.updateSettings(environment.showSettings)
         return failed
     }

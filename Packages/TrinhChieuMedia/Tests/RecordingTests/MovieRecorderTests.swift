@@ -48,7 +48,7 @@ struct MovieRecorderTests {
                 recorder.appendAudio(tone, frames: 960, hostTime: time)
                 recorder.appendAudio(tone, frames: 960, hostTime: time + 0.02)
             }
-            // Đưa khung đúng nhịp thật 30 k/g như vòng vẽ (CI-31): nhồi nhanh hơn thì bộ mã hoá thời gian thực
+            // Đưa khung đúng nhịp thật 30 k/g như vòng vẽ (CI-30): nhồi nhanh hơn thì bộ mã hoá thời gian thực
             // trên máy CI dùng chung chưa sẵn sàng và bộ ghi bỏ khung đúng thiết kế.
             try await Task.sleep(for: .milliseconds(33))
         }

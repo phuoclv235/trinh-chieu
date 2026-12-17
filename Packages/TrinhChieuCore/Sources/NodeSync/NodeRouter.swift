@@ -1,0 +1,468 @@
+import CoreModel
+import Foundation
+import LocalWeb
+
+// Tệp nguy hiểm: tên đường, mã trạng thái và tên trường JSON ở đây là hợp đồng giữa máy chủ và máy con (hai máy có
+// thể khác bản). Đổi thì tăng `NodeProtocolVersion.current` và sửa `docs/giao-thuc-may-con.md`.
+
+/// Trả lời của bảng đường máy con. Tầng mạng (TM.5) ghi ra bằng `HTTPHead`.
+public enum NodeResponse: Sendable, Hashable {
+    /// Trả trọn một lần rồi đóng kết nối.
+    case full(status: Int, headers: [String: String], body: Data)
+    /// Mở luồng `text/event-stream`: tầng mạng đọc `NodeHub.messages(subscription)` và gọi `unsubscribe` khi đóng.
+    case eventStream(headers: [String: String], subscription: NodeHub.Subscription)
+    /// Phục vụ tệp media: bảng đường không đọc tệp. Tầng ứng dụng (TM.5) gọi `NodeMediaResponse.plan` với mục của
+    /// Danh sách cần có (`NodeHub.manifestItem`) rồi đọc byte ở nền; mã ngoài danh sách là `404`.
+    case media(nodeID: NodeID, request: NodeMediaRequest)
+
+    public var status: Int {
+        switch self {
+        case .full(let status, _, _): status
+        case .eventStream, .media: 200
+        }
+    }
+
+    public var headers: [String: String] {
+        switch self {
+        case .full(_, let headers, _): headers
+        case .eventStream(let headers, _): headers
+        case .media: NodeRouter.securityHeaders
+        }
+    }
+
+    public var body: Data {
+        if case .full(_, _, let body) = self {
+            return body
+        }
+        return Data()
+    }
+}
+
+/// Bên gọi của một yêu cầu, do tầng mạng điền. `isLocal` là kết quả lọc máy gọi trong mạng nội bộ (`PeerPolicy` và
+/// kiểm `Host` của tầng ứng dụng, TM.5); bảng đường không tự lọc để `NodeSync` không phụ thuộc `ControlWeb`.
+public struct NodePeer: Sendable, Hashable {
+    /// Địa chỉ máy gọi (khoá giới hạn tốc độ ghép).
+    public var address: String
+    public var isLocal: Bool
+
+    public init(address: String, isLocal: Bool) {
+        self.address = address
+        self.isLocal = isLocal
+    }
+}
+
+/// Thân `POST /node/pair`.
+public struct NodePairBody: Sendable, Hashable, Codable {
+    public var nodeID: NodeID
+    public var name: String?
+    /// Mã 6 số đang hiện trên màn của máy con.
+    public var code: String
+    public var app: NodeAppInfo
+
+    public init(nodeID: NodeID, name: String?, code: String, app: NodeAppInfo) {
+        self.nodeID = nodeID
+        self.name = name
+        self.code = code
+        self.app = app
+    }
+}
+
+/// Trả lời `202` của `POST /node/pair` và `GET /node/pair/<requestID>` khi còn chờ.
+public struct NodePairPending: Sendable, Hashable, Codable {
+    public var requestID: UUID
+    public var status: String
+
+    public init(requestID: UUID, status: String = "pending") {
+        self.requestID = requestID
+        self.status = status
+    }
+}
+
+/// Trả lời `200` của `GET /node/pair/<requestID>`: mã thiết bị, trả đúng một lần.
+public struct NodePairApproved: Sendable, Hashable, Codable {
+    public var token: String
+    public var masterID: UUID
+    public var masterName: String
+    public var proto: Int
+
+    public init(token: String, masterID: UUID, masterName: String, proto: Int = NodeProtocolVersion.current) {
+        self.token = token
+        self.masterID = masterID
+        self.masterName = masterName
+        self.proto = proto
+    }
+}
+
+/// Thân lỗi: `{"error":"<mã>"}`, kèm `proto` của máy chủ khi khác phiên bản.
+public struct NodeErrorBody: Sendable, Hashable, Codable {
+    public var error: String
+    public var proto: Int?
+
+    public init(error: String, proto: Int? = nil) {
+        self.error = error
+        self.proto = proto
+    }
+}
+
+/// Thân `GET /node/scene`.
+public struct NodeSceneSnapshot: Sendable, Equatable, Codable {
+    public var epoch: UUID
+    /// Cảnh của các Đầu ra đích được gán; mỗi phần tử y như `data` của một sự kiện `scene`.
+    public var scenes: [NodeSceneEnvelope]
+
+    public init(epoch: UUID, scenes: [NodeSceneEnvelope]) {
+        self.epoch = epoch
+        self.scenes = scenes
+    }
+}
+
+/// Thân `POST /node/clock`: đồng hồ đơn điệu của máy con lúc gửi (giây).
+public struct NodeClockRequest: Sendable, Hashable, Codable {
+    public var t1: Double
+
+    public init(t1: Double) {
+        self.t1 = t1
+    }
+}
+
+/// Trả lời `POST /node/clock`: `t2`, `t3` là giờ máy chủ (mili giây từ 1970, có phần lẻ).
+public struct NodeClockReply: Sendable, Hashable, Codable {
+    public var t1: Double
+    public var t2: Date
+    public var t3: Date
+
+    public init(t1: Double, t2: Date, t3: Date) {
+        self.t1 = t1
+        self.t2 = t2
+        self.t3 = t3
+    }
+
+    /// Mẫu đo cho `ClockEstimator`, khi máy con nhận trả lời lúc `t4`.
+    public func sample(t4: TimeInterval) -> ClockSample {
+        ClockSample(t1: t1, t2: t2, t3: t3, t4: t4)
+    }
+}
+
+/// Bảng đường `/node/…` của máy chủ (giai đoạn 2b, mục 4.1), phần không đụng mạng. Hợp đồng:
+/// `docs/giao-thuc-may-con.md`.
+///
+/// Thứ tự kiểm: máy gọi trong mạng nội bộ (`403`), đường (`404`) và phương thức (`405`), giới hạn tốc độ ghép
+/// (`429`), mã thiết bị (`401`), trần thân (`413`), thân (`400`). Không ném lỗi.
+public actor NodeRouter {
+    /// Trả Danh sách cần có (JSON) của một máy con; `nil` khi chưa có. Không truyền thì đọc thẳng từ
+    /// `NodeHub.setManifest`.
+    public typealias ManifestProvider = @Sendable (NodeID) async -> String?
+
+    public static let prefix = "/node/"
+    /// Trần thân theo đường.
+    public static let pairBodyLimit = 4 * 1024
+    public static let clockBodyLimit = 1024
+    public static let reportBodyLimit = 256 * 1024
+    /// Số lần `POST /node/pair` tối đa từ một địa chỉ trong `pairWindow` giây.
+    public static let pairAttemptsPerWindow = 6
+    public static let pairWindow: TimeInterval = 60
+    /// Số địa chỉ nhớ để giới hạn tốc độ tối đa.
+    static let maxTrackedAddresses = 256
+    /// Độ dài mã media tối đa trên đường dẫn.
+    static let maxMediaIDLength = 256
+
+    public static let securityHeaders: [String: String] = [
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+    ]
+
+    public let registry: NodeRegistry
+    public let hub: NodeHub
+    private let manifest: ManifestProvider?
+    private let clock: @Sendable () -> Date
+    private var pairAttempts: [String: [Date]] = [:]
+
+    /// `clock` cho mốc `t3` của `POST /node/clock` (lúc trả); mọi việc khác dùng `now` của từng yêu cầu.
+    public init(
+        registry: NodeRegistry,
+        hub: NodeHub,
+        clock: @escaping @Sendable () -> Date = { Date() },
+        manifest: ManifestProvider? = nil
+    ) {
+        self.registry = registry
+        self.hub = hub
+        self.clock = clock
+        self.manifest = manifest
+    }
+
+    public static func handles(_ path: String) -> Bool {
+        path == "/node" || path.hasPrefix(prefix)
+    }
+
+    enum Route: Equatable {
+        case pair
+        case pairPoll(String)
+        case events
+        case scene
+        case clock
+        case report
+        case manifest
+        case media(String)
+
+        var method: String {
+            switch self {
+            case .pair, .clock, .report: "POST"
+            case .pairPoll, .events, .scene, .manifest, .media: "GET"
+            }
+        }
+
+        init?(path: String) {
+            switch path {
+            case "/node/pair": self = .pair
+            case "/node/events": self = .events
+            case "/node/scene": self = .scene
+            case "/node/clock": self = .clock
+            case "/node/report": self = .report
+            case "/node/manifest": self = .manifest
+            default:
+                if let rest = Self.suffix(path, after: "/node/pair/") {
+                    self = .pairPoll(rest)
+                } else if let rest = Self.suffix(path, after: "/node/media/") {
+                    self = .media(rest)
+                } else {
+                    return nil
+                }
+            }
+        }
+
+        private static func suffix(_ path: String, after prefix: String) -> String? {
+            guard path.hasPrefix(prefix) else {
+                return nil
+            }
+            let rest = String(path.dropFirst(prefix.count))
+            return rest.isEmpty || rest.contains("/") ? nil : rest
+        }
+    }
+
+    /// `now`: giờ máy chủ lúc nhận xong yêu cầu (cũng là `t2` của `POST /node/clock`).
+    public func respond(to request: HTTPRequest, from peer: NodePeer, now: Date) async -> NodeResponse {
+        guard peer.isLocal else {
+            return Self.error(403, "not-local")
+        }
+        guard let route = Route(path: request.path) else {
+            return Self.error(404, "not-found")
+        }
+        guard request.method == route.method else {
+            return Self.error(405, "method")
+        }
+        switch route {
+        case .pair:
+            return await pair(request, peer: peer, now: now)
+        case .pairPoll(let raw):
+            guard let requestID = UUID(uuidString: raw) else {
+                return Self.error(400, "request-id")
+            }
+            return await poll(requestID, now: now)
+        default:
+            break
+        }
+        guard let nodeID = await authenticate(request) else {
+            return Self.error(401, "token")
+        }
+        await registry.touch(nodeID, now: now)
+        await hub.noteHeard(nodeID, now: now)
+        switch route {
+        case .events:
+            return await events(request, nodeID: nodeID, now: now)
+        case .scene:
+            let snapshot = NodeSceneSnapshot(epoch: hub.epoch, scenes: await hub.currentScenes(for: nodeID))
+            return Self.encoded(200, snapshot)
+        case .clock:
+            return clockSample(request, now: now)
+        case .report:
+            return await report(request, nodeID: nodeID, now: now)
+        case .manifest:
+            // Chưa có Danh sách cần có thì 404.
+            let json: String?
+            if let manifest {
+                json = await manifest(nodeID)
+            } else {
+                json = await hub.manifestJSON(for: nodeID)
+            }
+            guard let json else {
+                return Self.error(404, "no-manifest")
+            }
+            return Self.raw(200, json)
+        case .media(let raw):
+            guard let mediaID = Self.mediaID(raw) else {
+                return Self.error(400, "media-id")
+            }
+            let media = NodeMediaRequest(
+                id: mediaID, range: request.headers["range"], ifRange: request.headers["if-range"],
+                ifNoneMatch: request.headers["if-none-match"])
+            return .media(nodeID: nodeID, request: media)
+        case .pair, .pairPoll:
+            return Self.error(404, "not-found")
+        }
+    }
+
+    // MARK: - Việc ở Cài đặt › Máy con
+
+    /// Gỡ máy con: mã chết, luồng nhận `revoked`.
+    public func revoke(_ nodeID: NodeID) async {
+        await registry.revoke(nodeID)
+        await hub.revoke(nodeID)
+    }
+
+    /// Gán một màn của máy con; máy con nhận `assign` và cảnh mới ngay. `target` `nil` là Không dùng.
+    @discardableResult
+    public func setAssignment(nodeID: NodeID, displayID: String, target: OutputTarget?, now: Date) async -> Bool {
+        guard let assignment = await registry.setAssignment(nodeID: nodeID, displayID: displayID, target: target)
+        else {
+            return false
+        }
+        await hub.assignmentChanged(nodeID: nodeID, assignment: assignment, now: now)
+        return true
+    }
+
+    // MARK: - Đường
+
+    private func pair(_ request: HTTPRequest, peer: NodePeer, now: Date) async -> NodeResponse {
+        guard allowPairAttempt(from: peer.address, now: now) else {
+            return Self.withHeader(Self.error(429, "rate"), "Retry-After", String(Int(Self.pairWindow)))
+        }
+        guard request.body.count <= Self.pairBodyLimit else {
+            return Self.error(413, "too-large")
+        }
+        guard let body = Self.decode(NodePairBody.self, request.body) else {
+            return Self.error(400, "body")
+        }
+        let result = await registry.requestPairing(
+            nodeID: body.nodeID, name: body.name, code: body.code, app: body.app, now: now)
+        switch result {
+        case .accepted(let requestID):
+            return Self.encoded(202, NodePairPending(requestID: requestID))
+        case .invalidCode:
+            return Self.error(400, "code")
+        case .versionMismatch(let expected):
+            return Self.encoded(409, NodeErrorBody(error: "version", proto: expected))
+        case .full:
+            return Self.error(409, "too-many-nodes")
+        case .busy:
+            return Self.withHeader(Self.error(429, "busy"), "Retry-After", "30")
+        }
+    }
+
+    private func poll(_ requestID: UUID, now: Date) async -> NodeResponse {
+        switch await registry.pollPairing(requestID: requestID, now: now) {
+        case .pending:
+            return Self.encoded(202, NodePairPending(requestID: requestID))
+        case .approved(let token, let masterID, let masterName):
+            return Self.encoded(200, NodePairApproved(token: token, masterID: masterID, masterName: masterName))
+        case .gone:
+            return Self.error(410, "gone")
+        }
+    }
+
+    private func events(_ request: HTTPRequest, nodeID: NodeID, now: Date) async -> NodeResponse {
+        let lastEventID = request.headers["last-event-id"].flatMap { Int($0) }
+        let resumeEpoch = request.headers["x-node-epoch"].flatMap { UUID(uuidString: $0) }
+        let assignment = await registry.node(nodeID)?.assignment ?? NodeAssignment()
+        guard
+            let subscription = await hub.subscribe(
+                nodeID: nodeID, assignment: assignment, lastEventID: lastEventID, resumeEpoch: resumeEpoch, now: now)
+        else {
+            return Self.withHeader(Self.error(503, "busy"), "Retry-After", "5")
+        }
+        var headers = Self.securityHeaders
+        headers["Content-Type"] = "text/event-stream; charset=utf-8"
+        headers["X-Accel-Buffering"] = "no"
+        return .eventStream(headers: headers, subscription: subscription)
+    }
+
+    private func clockSample(_ request: HTTPRequest, now: Date) -> NodeResponse {
+        guard request.body.count <= Self.clockBodyLimit else {
+            return Self.error(413, "too-large")
+        }
+        guard let body = Self.decode(NodeClockRequest.self, request.body), body.t1.isFinite else {
+            return Self.error(400, "body")
+        }
+        return Self.encoded(200, NodeClockReply(t1: body.t1, t2: now, t3: clock()))
+    }
+
+    private func report(_ request: HTTPRequest, nodeID: NodeID, now: Date) async -> NodeResponse {
+        guard request.body.count <= Self.reportBodyLimit else {
+            return Self.error(413, "too-large")
+        }
+        guard let report = Self.decode(NodeReport.self, request.body) else {
+            return Self.error(400, "body")
+        }
+        guard report.nodeID == nodeID else {
+            return Self.error(403, "node-id")
+        }
+        await hub.record(report: report, now: now)
+        await registry.updateDisplays(nodeID, displays: report.displays)
+        return Self.encoded(200, ["result": "ok"])
+    }
+
+    // MARK: - Bên trong
+
+    private func authenticate(_ request: HTTPRequest) async -> NodeID? {
+        guard let header = request.headers["authorization"], header.hasPrefix("Bearer ") else {
+            return nil
+        }
+        return await registry.authenticate(token: String(header.dropFirst("Bearer ".count)))
+    }
+
+    /// Cửa sổ trượt: tối đa `pairAttemptsPerWindow` lần trong `pairWindow` giây mỗi địa chỉ. Bảng có trần.
+    private func allowPairAttempt(from address: String, now: Date) -> Bool {
+        let recent = (pairAttempts[address] ?? []).filter { now.timeIntervalSince($0) < Self.pairWindow }
+        guard recent.count < Self.pairAttemptsPerWindow else {
+            pairAttempts[address] = recent
+            return false
+        }
+        pairAttempts[address] = recent + [now]
+        if pairAttempts.count > Self.maxTrackedAddresses {
+            pairAttempts = pairAttempts.filter { entry in
+                entry.value.contains { now.timeIntervalSince($0) < Self.pairWindow }
+            }
+            // Vẫn quá trần (bị dội từ rất nhiều địa chỉ): quên các địa chỉ khác, giữ địa chỉ đang gọi.
+            if pairAttempts.count > Self.maxTrackedAddresses {
+                pairAttempts = [address: recent + [now]]
+            }
+        }
+        return true
+    }
+
+    /// Mã media trên đường dẫn: giải mã phần trăm; không rỗng, không `/`, không `..`, không ký tự điều khiển.
+    static func mediaID(_ raw: String) -> MediaID? {
+        guard let decoded = raw.removingPercentEncoding, !decoded.isEmpty, decoded.count <= maxMediaIDLength,
+            !decoded.contains("/"), !decoded.contains("\\"), decoded != ".", decoded != "..",
+            !decoded.unicodeScalars.contains(where: { $0.properties.generalCategory == .control })
+        else {
+            return nil
+        }
+        return MediaID(decoded)
+    }
+
+    static func decode<T: Decodable>(_ type: T.Type, _ body: [UInt8]) -> T? {
+        try? NodeCoding.makeDecoder().decode(type, from: Data(body))
+    }
+
+    static func error(_ status: Int, _ code: String) -> NodeResponse {
+        encoded(status, NodeErrorBody(error: code))
+    }
+
+    static func encoded<T: Encodable>(_ status: Int, _ value: T) -> NodeResponse {
+        raw(status, NodeCoding.encodeLine(value) ?? "{\"error\":\"encode\"}")
+    }
+
+    static func raw(_ status: Int, _ json: String) -> NodeResponse {
+        var headers = securityHeaders
+        headers["Content-Type"] = "application/json; charset=utf-8"
+        return .full(status: status, headers: headers, body: Data(json.utf8))
+    }
+
+    static func withHeader(_ response: NodeResponse, _ name: String, _ value: String) -> NodeResponse {
+        guard case .full(let status, var headers, let body) = response else {
+            return response
+        }
+        headers[name] = value
+        return .full(status: status, headers: headers, body: body)
+    }
+}

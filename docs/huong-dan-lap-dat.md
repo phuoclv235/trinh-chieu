@@ -97,6 +97,14 @@ Khi Cầu nối không vào được phòng hoặc tiếng qua Cầu nối trụ
 2. App Zoom: **Micro** = WING. Zoom chỉ đọc kênh 1–2, nên trên Wing đưa B2 ra thêm USB OUT 1–2. **Loa** = tai nghe ngoài → dây 3,5 mm (cổng tai nghe mặt trước Mac mini) → một kênh Aux trên Wing, **không** vào B2. **[kiểm tại chỗ]**
 3. Hình: app Zoom chọn camera **Hệ thống: Camera ảo**, hoặc chia sẻ **Cửa sổ phát** (không đánh dấu "Chia sẻ âm thanh"; đừng ẩn app bằng `⌘H`).
 
+### C5. Đèn qua dây USB-DMX (khi đã mua dây)
+
+Mảng Đèn tắt sẵn; bàn đèn cũ chạy như thường. Khi dùng Hệ thống điều khiển đèn:
+
+1. Cắm dây USB-DMX (loại có chip, kiểu ENTTEC DMX USB Pro) vào Mac, đầu DMX nối vào bộ chia tín hiệu đèn thay cho dây từ bàn đèn cũ.
+2. Cài đặt › Đèn: bật "Dùng điều khiển đèn". Trong 2 giây dòng "Dây USB-DMX" hiện tên dây và số máy. Nếu hiện "Thấy cổng … nhưng chưa chắc là dây USB-DMX" thì bấm "Dùng dây này" (Hệ thống không ghi gì vào cổng lạ cho tới khi bạn bấm).
+3. Bật công tắc không làm đèn đổi; đèn chỉ đổi khi bạn chạy một Cảnh đèn. Tắt công tắc, rút dây hay thoát Hệ thống thì đèn giữ nguyên cảnh cuối, không tắt phụt.
+
 ---
 
 ## D. Quyền macOS

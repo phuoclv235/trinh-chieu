@@ -246,6 +246,8 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** test "sACN và Art-Net qua 127.0.0.1" (TL.2, #293) đòi 70 đến 90 khung trong 2 giây danh nghĩa; máy macOS của CI dùng chung chỉ cho luồng gửi chạy 50 đến 60 nhịp, vòng gửi bỏ nhịp lỡ đúng thiết kế (`maximumLag`).
 - **Cách sửa:** đo theo thời gian thật đã trôi và `runner.tickCount`: mỗi nhịp đúng một khung mỗi đường (lệch tối đa 1), số nhịp không quá số nhịp lý thuyết (không gửi bù dồn) và không dưới một nửa. Sửa ở PR 305.
 - **Phòng:** test đo nhịp thật so với số đếm của chính đối tượng, không với số danh nghĩa theo đồng hồ treo tường.
+- **Biến thể (2026-12-17, PR 312 job `macos` 153996397396):** `LightingRunnerTests.swift:197` "Quãng mờ 1 giây hoàn tất đúng giờ" lệch 0,121 giây, `LightingControllerRunnerTests.swift:50` "cảnh mờ 1 giây" lệch 0,102 giây so với ngưỡng 0,1. Nhịp tới muộn trên máy dùng chung làm khung đủ sáng ra muộn. Sửa ở PR 320: không cho đủ sáng sớm hơn một nhịp (đó mới là lỗi thật), trễ cho phép `LightingFadeTolerance.late` = 0,3 giây.
+- **Còn lại (2026-12-17):** "Dừng rồi chạy lại ngay" đòi 30 tới 50 khung trong 1 giây danh nghĩa; đổi sang không quá một khung mỗi nhịp trong quãng giữa khung đầu và khung cuối (PR 320). Lỗi "67 khung, cần 70–90" là bản test cũ trước PR 305: nhánh đó phải gộp main.
 
 ### CI-29. Module mới không thấy `Logger(.<mã>, "Tên")`
 
@@ -258,15 +260,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ## 5. Mẫu thêm mục mới
 
 ```
-### CI-30. Quãng mờ đèn 1 giây đủ sáng trễ hơn 0,1 giây
-
-- **Dấu hiệu:** `LightingRunnerTests\.swift:1[0-9][0-9].*abs\(full\.time - start - 1\)`
-- **Lần gặp:** 1 (2026-12-17, PR 324 không đụng đèn, job `macos`: trễ 0,131 giây).
-- **Nguyên nhân:** test "Quãng mờ 1 giây hoàn tất đúng giờ" đòi khung đủ sáng nằm trong ±0,1 giây quanh mốc 1 giây; máy macOS dùng chung của CI lỡ nhịp gửi, vòng gửi bỏ nhịp lỡ đúng thiết kế nên khung đủ sáng đến muộn hơn.
-- **Cách sửa:** giữ chặt phía sớm (không đủ sáng trước 0,95 giây), nới phía trễ tới 0,25 giây. Sửa ở PR 324.
-- **Phòng:** test thời gian thật chỉ chặt về phía sai thiết kế (xong sớm); phía trễ chừa chỗ cho máy CI bận, như CI-28.
-
-### CI-31. Bộ ghi hình ghi thiếu khung trong test 2 giây
+### CI-30. Bộ ghi hình ghi thiếu khung trong test 2 giây
 
 - **Dấu hiệu:** `MovieRecorderTests\.swift:[0-9]+.*framesWritten → [0-9]+\) > 50`
 - **Lần gặp:** 3 (2026-12-17, job `macos` trên main và các PR sau PR 321: 46, 47, 50 khung).

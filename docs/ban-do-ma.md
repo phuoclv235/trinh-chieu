@@ -18,6 +18,7 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Cắm dây USB-DMX không nhận, nhận nhầm cổng nối tiếp khác, báo "chưa chắc là dây USB-DMX" | `Packages/TrinhChieuCore/Sources/LightingIO/Cable/DMXCable.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/Cable/DMXCableMonitor.swift` | `light` |
 | Rút dây cắm lại đèn không chạy tiếp, trạng thái dây sai, tắt công tắc đèn bị tối, còn gửi sau khi tắt | `Packages/TrinhChieuCore/Sources/LightingIO/Session/LightingSession.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/Session/MachineRouteSink.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/Session/LightingLinkStatus.swift` | `light` |
 | Bật lại công tắc đèn mà đèn tự đổi, không thấy lời mời "Cảnh đèn lần trước", thiết lập đèn mất | `Packages/TrinhChieuCore/Sources/Lighting/Store/LightingJournal.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Settings/LightingSettings.swift` | `light` |
+| Bật "Dùng điều khiển đèn" mà không thấy gì, tắt công tắc đèn vẫn còn gửi, đổi thư viện đèn bị tối, cảnh báo rớt dây không mất | `App/TrinhChieu/Lighting/LightingModule.swift`, `App/TrinhChieu/Settings/LightingSettingsTab.swift`, `App/TrinhChieu/Environment/AppEnvironment.swift` | `light` |
 | Đèn ra sai màu, sai độ sáng, mờ giật, nhả cảnh không về cảnh cũ | `Packages/TrinhChieuCore/Sources/Lighting/Engine/LightingEngine.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Engine/LightingSnapshot.swift` | |
 | Giàn đèn báo chồng địa chỉ, tràn kênh 512, tệp `lighting/` đọc mất đèn | `Packages/TrinhChieuCore/Sources/Lighting/Checks/RigValidator.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Codec/LightingCodec.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Codec/LenientDecoding.swift` | |
 | Bấm Cảnh đèn mà đèn không đổi, nhóm không nhắc tới bị đổi | `Packages/TrinhChieuCore/Sources/Lighting/Playback/LightingReducer.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Scene/SceneResolver.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Playback/LightingController.swift` | |
@@ -75,6 +76,15 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Thẻ Từ xa không hiện mã QR, mã ghép không đổi, gỡ thiết bị không mất quyền, chấm điện thoại trên thanh công cụ sai | `App/TrinhChieu/Settings/RemoteSettingsTab.swift`, `App/TrinhChieu/Web/RemoteBridge.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/PairingRegistry.swift` | `remote`, `settings` |
 | Lệnh remote chạy sai việc, phím và remote khác nhau | `App/TrinhChieu/Environment/AppEnvironment+ControlActions.swift`, `App/TrinhChieu/Live/LiveKeyMonitor.swift` | `remote`, `live` |
 | Trang web nội bộ trả 400, 413, 431; SSE mất sự kiện khi nối lại | `Packages/TrinhChieuCore/Sources/LocalWeb/HTTPRequestParser.swift`, `Packages/TrinhChieuCore/Sources/LocalWeb/SSEFanout.swift` | |
+| Máy con không đổi cảnh, giữ hình cũ, báo khác phiên bản; thiếu ảnh nền hay video | `Packages/TrinhChieuCore/Sources/NodeSync/NodeSceneGate.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeProtocol.swift` | `node` (từ TM.5) |
+| Video hay "Đổi đồng khung" trên máy con lệch máy chủ, độ lệch đồng hồ nhảy | `Packages/TrinhChieuCore/Sources/NodeSync/ClockEstimator.swift` | `node` (từ TM.5) |
+| Máy con nhận sự kiện cụt, mất sự kiện hay nối lại chậm, chấm máy con sai màu | `Packages/TrinhChieuCore/Sources/LocalWeb/SSEParser.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeReconnectPolicy.swift` | `node` (từ TM.5) |
+| Máy con không ghép được, mã 6 số bị từ chối, yêu cầu hết hạn; máy con bị 401, 403, 429 | `Packages/TrinhChieuCore/Sources/NodeSync/NodeRegistry.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeRouter.swift`, `docs/giao-thuc-may-con.md` | `node` (từ TM.5) |
+| Máy con được gán vai mà không nhận cảnh, nhận cảnh của đích khác, chấm trạng thái hay cảnh báo máy con sai | `Packages/TrinhChieuCore/Sources/NodeSync/NodeHub.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeStatus.swift` | `node` (từ TM.5) |
+| Máy con không chép media, chép mãi không xong, đầy ổ | `Packages/TrinhChieuCore/Sources/NodeSync/MediaSyncPlanner.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/MediaManifest.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeHub.swift` (`setManifest`) | `node` (từ TM.5) |
+| Máy con phát tệp hỏng hoặc không nối tiếp khi đứt mạng | `Packages/TrinhChieuCore/Sources/NodeSync/NodeMediaStore.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeMediaResponse.swift`, `Packages/TrinhChieuCore/Sources/LocalWeb/HTTPRange.swift` | `node` (từ TM.5) |
+| Máy con kẹt ở Đang nối, nối lại mãi, tự về màn ghép | `Packages/TrinhChieuCore/Sources/NodeSync/NodeClient.swift` (`401`, `revoked`, im lặng 35 giây, nhịp nối lại), `Packages/TrinhChieuCore/Sources/NodeSync/NodeReconnectPolicy.swift`, `docs/giao-thuc-may-con.md` mục "Hành vi phía máy con" | `node` (từ TM.5) |
+| Cần dựng lại một sự cố máy con trên máy phát triển | `node-replay` (`Packages/TrinhChieuCore/Sources/NodeReplay/`): viết kịch bản JSONL theo `Packages/TrinhChieuCore/Sources/NodeSync/NodeSimulationScript.swift`, mẫu ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/Fixtures/kich-ban-mau.jsonl` | |
 | Gợi ý câu Kinh Thánh khi giảng | `Packages/TrinhChieuCore/Sources/LiveCaption/Suggestion/ScriptureSuggester.swift`, `App/TrinhChieu/Interpretation/ScriptureSuggestionCoordinator.swift` | `caption` |
 | Tìm Kinh Thánh sai câu, sai sách, chia trang | `Packages/TrinhChieuCore/Sources/Scripture/ReferenceParser.swift`, `Packages/TrinhChieuCore/Sources/Scripture/ScriptureSlideBuilder.swift`, `App/TrinhChieu/Live/ScripturePanel.swift` | `scripture` |
 | Thư viện không mở, mất bài, xung đột tệp | `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryLoader.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryStore+Watching.swift`, `App/TrinhChieu/Environment/FSEventsWatcher.swift` | `lib` |
@@ -113,17 +123,19 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Packages/TrinhChieuCore/Sources/LocalWeb/` | Máy chủ web nội bộ, phần thuần: bộ đọc HTTP, SSE chung, mã QR | |
 | `Packages/TrinhChieuCore/Sources/CaptionWeb/` | Trang phụ đề điện thoại | `caption` |
 | `Packages/TrinhChieuCore/Sources/ControlWeb/` | Điều khiển từ xa: ghép thiết bị, quyền, bảng đường, trạng thái đẩy về | |
+| `Packages/TrinhChieuCore/Sources/NodeSync/` | Máy con trình chiếu đồng bộ, phần thuần: giao thức, đồng hồ, cổng nhận cảnh, nối lại, máy trạng thái phía máy con `NodeClient` và mô phỏng `NodeSimulation`; phía máy chủ: ghép, phát cảnh, tình trạng, bảng đường `/node/`; media: Danh sách cần có, kế hoạch tải, bộ đệm trên đĩa của máy con | `node` (từ TM.5) |
 | `Packages/TrinhChieuCore/Sources/ComposeAssistant/` | Trợ lý soạn | `compose` |
 | `Packages/TrinhChieuCore/Sources/SettingsTransfer/` | Xuất nhập cấu hình | `settings` |
 | `Packages/TrinhChieuCore/Sources/CurtainKit/` | Màn chắn: giữ khung cuối khi Hệ thống sập | `output` |
-| `Packages/TrinhChieuCore/Sources/Lighting/` | Điều khiển đèn: loại đèn, Giàn đèn, Cảnh đèn, phát cảnh, sổ, định dạng `lighting/` | `light` (từ TL.5) |
-| `Packages/TrinhChieuCore/Sources/LightingIO/` | Đường xuất DMX: gói sACN, Art-Net, ENTTEC Pro, UDP, cổng nối tiếp, đường gửi, vòng gửi 40 Hz | `light` (từ TL.5) |
+| `Packages/TrinhChieuCore/Sources/Lighting/` | Điều khiển đèn: loại đèn, Giàn đèn, Cảnh đèn, phát cảnh, sổ, định dạng `lighting/` | `light` |
+| `Packages/TrinhChieuCore/Sources/LightingIO/` | Đường xuất DMX: gói sACN, Art-Net, ENTTEC Pro, UDP, cổng nối tiếp, đường gửi, vòng gửi 40 Hz | `light` |
 | `Packages/TrinhChieuCore/Sources/DMXProbe/` | Công cụ `dmx-probe` | |
 | `Packages/TrinhChieuCore/Sources/CCurtainShm/` | Ba hàm C bọc `shm_open` cho Màn chắn | `output` |
 | `Packages/TrinhChieuCore/Sources/VietText/` | Chữ tiếng Việt | |
 | `Packages/TrinhChieuCore/Sources/CorruptCorpus/` | Tệp hỏng cho test | |
 | `Packages/TrinhChieuCore/Sources/CaptionReplay/` | Công cụ `caption-replay` | |
 | `Packages/TrinhChieuCore/Sources/RemoteReplay/` | Công cụ `remote-replay` | |
+| `Packages/TrinhChieuCore/Sources/NodeReplay/` | Công cụ `node-replay` (máy chủ và máy con trong bộ nhớ) | |
 | `Packages/TrinhChieuCore/Sources/ComposeDraft/` | Công cụ `compose-draft` | |
 | `Packages/TrinhChieuCore/Sources/TranslateProbe/` | Công cụ `translate-probe` | |
 | `Packages/TrinhChieuMedia/Sources/RenderEngine/` | Dựng hình Metal, video, chữ, đầu ra, bắt màn | `render`, `media`, `input` |
@@ -149,6 +161,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `App/TrinhChieu/ComposeAssistant/` | Cửa sổ Trợ lý soạn | `compose` |
 | `App/TrinhChieu/Updates/` | Tự cập nhật | `update` |
 | `App/TrinhChieu/Web/` | Máy chủ web nội bộ, remote web | `remote` |
+| `App/TrinhChieu/Lighting/` | Mảng Đèn trong ứng dụng: công tắc, phiên đèn, cảnh báo dây | `light` |
 | `App/TrinhChieu/Design/` | Màu, chữ, thành phần chung | |
 | `Extensions/VirtualCamera/` | Tiện ích camera ảo | riêng |
 | `Extensions/Curtain/` | Tiến trình phụ Màn chắn (`TrinhChieuCurtain.app`) | riêng |
@@ -184,6 +197,7 @@ Mỗi dòng nhật ký mang mã module ở đầu mục (category), dạng `<mã
 | `diag` | Canh treo, sự cố, MetricKit | `Diagnostics`, `CoreModel/Diagnostics` |
 | `remote` | Máy chủ web nội bộ, remote web, thiết bị đã ghép | `App/TrinhChieu/Web`, `ControlWeb`, `LocalWeb` |
 | `rec` | Ghi hình một đầu ra kèm tiếng, đổi ổ dự phòng, sổ ghi dở | `CoreModel/Recording`, `TrinhChieuMedia/Recording`, `App/TrinhChieu/Outputs/Recording*` |
+| `light` | Điều khiển đèn: phiên đèn, dây USB-DMX, Cảnh đèn, Cài đặt › Đèn | `Lighting`, `LightingIO`, `App/TrinhChieu/Lighting` |
 
 Đọc nhật ký trên Mac (qua Remote Control):
 
