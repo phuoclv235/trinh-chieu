@@ -1,0 +1,391 @@
+import CoreModel
+import Foundation
+
+/// Màn của máy con hiện gì (TM.6, mẫu `design/nodes.html` trạng thái `node-pairing*`, `node-paired-waiting`).
+public enum NodeScreenContent: Sendable, Hashable {
+    /// Vẽ cảnh của Đầu ra đích này (lõi dựng hình, `OutputRouter`).
+    case output(OutputTarget)
+    /// Màn ghép: tên máy và mã 6 số (hoặc "Đang tìm máy chủ").
+    case pairing
+    /// Đã ghép, máy chủ chưa gán vai cho màn nào của máy này.
+    case waiting
+    /// Không dùng: trả màn cho macOS.
+    case unused
+}
+
+/// Chia màn của máy con theo pha và vai được gán (TM.6). Thuần, test trên Linux.
+public enum NodeScreenPlan {
+    /// Pha mà máy con đang (hay sắp) hiện mã ghép: chưa có mã thiết bị.
+    public static func isPairing(phase: NodeClientPhase, hasCredentials: Bool) -> Bool {
+        switch phase {
+        case .pairing, .revoked:
+            return true
+        case .searching, .incompatible:
+            return !hasCredentials
+        case .connecting, .online, .reconnecting:
+            return false
+        }
+    }
+
+    /// - Parameters:
+    ///   - displayIDs: UUID các màn đang cắm, theo thứ tự trái sang phải.
+    ///   - controlDisplayID: màn chứa cửa sổ của máy con. Khi máy có hơn một màn, màn ghép và màn chờ không phủ lên màn
+    ///     này (người trực còn thấy cửa sổ); máy chỉ một màn (máy sảnh không bàn phím) thì vẫn phủ.
+    ///   - assignment: vai đã gán (lần cuối nhận, hay bản lưu lúc mở ứng dụng).
+    /// - Returns: nội dung theo UUID màn. Màn có vai luôn vẽ đầu ra, trừ lúc ghép (về màn ghép, như mẫu
+    ///   `node-window-leave`: "Hai màn của máy này sẽ về màn ghép").
+    public static func plan(
+        displayIDs: [String],
+        controlDisplayID: String?,
+        phase: NodeClientPhase,
+        hasCredentials: Bool,
+        assignment: NodeAssignment
+    ) -> [String: NodeScreenContent] {
+        let free = Set(displayIDs.filter { displayIDs.count < 2 || $0 != controlDisplayID })
+        let pairing = isPairing(phase: phase, hasCredentials: hasCredentials)
+        let anyAssigned = displayIDs.contains { assignment.displays[$0] != nil }
+        var result: [String: NodeScreenContent] = [:]
+        for id in displayIDs {
+            let target = assignment.displays[id]
+            if pairing {
+                result[id] = free.contains(id) || target != nil ? .pairing : .unused
+            } else if let target {
+                result[id] = .output(target)
+            } else if hasCredentials, !anyAssigned, free.contains(id) {
+                result[id] = .waiting
+            } else {
+                result[id] = .unused
+            }
+        }
+        return result
+    }
+}
+
+/// Chữ của màn ghép, màn chờ trên đầu ra máy con (mẫu `node-pairing`, `node-pairing-search`, `node-paired-waiting`).
+public struct NodeScreenCard: Sendable, Equatable {
+    public enum Dot: Sendable, Equatable {
+        /// Xanh: đã thấy máy chủ, đang nối.
+        case ok
+        /// Rỗng: đang tìm.
+        case idle
+    }
+
+    /// "Máy con".
+    public var kind = "Máy con"
+    public var title: String
+    /// "Màn 1 / 2 · Tivi sảnh · 1920 × 1080".
+    public var screenLine: String
+    /// Hai nửa mã 6 số ("481", "072"); `nil` khi chưa có mã (đang tìm máy chủ) hay màn chờ.
+    public var code: [String]?
+    /// "Gõ mã này ở máy chủ:" và phần đậm "Cài đặt › Máy con".
+    public var howTo: String?
+    public var howToEmphasis: String?
+    /// Màn chờ: "Đã ghép. Chờ máy chủ chọn nội dung cho màn này." và dòng phụ.
+    public var waiting: String?
+    public var waitingDetail: String?
+    public var status: String
+    public var dot: Dot
+    /// "còn 4:12" và phần còn lại (0...1) của vòng đếm; `nil` khi không đếm.
+    public var countdown: String?
+    public var countdownFraction: Double?
+}
+
+/// Dữ liệu đầu vào của cửa sổ máy con (mẫu `node-window*`).
+public struct NodeWindowInput: Sendable, Equatable {
+    public var nodeName: String
+    public var phase: NodeClientPhase
+    public var hasCredentials: Bool
+    public var masterName: String?
+    public var masterHost: String?
+    /// Giờ mất liên lạc đã định dạng ("9:41:06"); `nil` khi đang nối.
+    public var lostSince: String?
+    /// Số giây tới lần thử nối kế (làm tròn lên); `nil` khi không biết.
+    public var retryIn: Int?
+    public var clock: ClockEstimate?
+    public var media: NodeMediaReport?
+    /// Số mục của Danh sách cần có; `nil` khi chưa nhận.
+    public var manifestCount: Int?
+    public var appVersion: String
+    /// Số Đầu ra đích đang kẹt ở cảnh không đọc được (máy chủ khác bản).
+    public var unreadableScenes: Int
+
+    public init(
+        nodeName: String, phase: NodeClientPhase, hasCredentials: Bool, masterName: String? = nil,
+        masterHost: String? = nil, lostSince: String? = nil, retryIn: Int? = nil, clock: ClockEstimate? = nil,
+        media: NodeMediaReport? = nil, manifestCount: Int? = nil, appVersion: String, unreadableScenes: Int = 0
+    ) {
+        self.nodeName = nodeName
+        self.phase = phase
+        self.hasCredentials = hasCredentials
+        self.masterName = masterName
+        self.masterHost = masterHost
+        self.lostSince = lostSince
+        self.retryIn = retryIn
+        self.clock = clock
+        self.media = media
+        self.manifestCount = manifestCount
+        self.appVersion = appVersion
+        self.unreadableScenes = unreadableScenes
+    }
+}
+
+/// Chữ của cửa sổ máy con.
+public struct NodeWindowText: Sendable, Equatable {
+    public enum Tone: Sendable, Equatable {
+        /// Xanh lá: đang nối.
+        case ok
+        /// Rỗng, xám: chờ ghép, đang tìm.
+        case idle
+        /// Vàng chanh: khác phiên bản, đang nối lại lần đầu.
+        case late
+        /// Đỏ: mất liên lạc.
+        case lost
+    }
+
+    public struct Fact: Sendable, Equatable {
+        public var label: String
+        public var value: String
+        /// Phần đã chép (0...1) cho thanh tiến độ media; `nil` khi không có thanh.
+        public var progress: Double?
+        public var tone: Tone?
+    }
+
+    public var tone: Tone
+    public var pill: String
+    /// Dòng phụ dưới tên máy: phần thường, tên máy chủ (đậm), phần thường.
+    public var subtitle: [String]
+    public var facts: [Fact]
+    /// Lời báo trên danh sách màn (mất liên lạc, khác phiên bản); `nil` khi không có.
+    public var notice: String?
+    /// Thẻ "Giữ hình cuối" trên ảnh nhỏ của màn đang chiếu.
+    public var holdsLastFrame: Bool
+    /// Nút "Rời máy chủ này…" (chỉ khi đã ghép).
+    public var canLeave: Bool
+}
+
+/// Câu chữ phía máy con (TM.6). Thuần, không đọc giờ, test trên Linux.
+public enum NodeModeText {
+    public static let windowTitle = "Hệ thống · Chế độ máy con"
+
+    /// Ba chữ số đầu và ba chữ số cuối của mã 6 số; mã lạ thì `nil`.
+    public static func codeHalves(_ code: String) -> [String]? {
+        guard code.count == 6, code.allSatisfy({ $0.isASCII && $0.isNumber }) else {
+            return nil
+        }
+        return [String(code.prefix(3)), String(code.suffix(3))]
+    }
+
+    /// "1920 × 1080".
+    public static func size(_ size: PixelSize) -> String {
+        "\(whole(size.width)) × \(whole(size.height))"
+    }
+
+    /// Số nguyên an toàn (không hữu hạn hay quá lớn thì 0), không bao giờ sập khi đổi kiểu.
+    static func whole(_ value: Double) -> Int {
+        guard value.isFinite, abs(value) < 1e9 else {
+            return 0
+        }
+        return Int(value.rounded())
+    }
+
+    /// "Màn 1 · 1920 × 1080" (dòng phụ một màn ở cửa sổ máy con).
+    public static func displayDetail(index: Int, display: NodeDisplay) -> String {
+        "Màn \(index + 1) · " + size(display.pixelSize)
+    }
+
+    /// Chữ bên phải một màn ở cửa sổ máy con.
+    public static func screenRole(_ content: NodeScreenContent) -> String {
+        switch content {
+        case .output(let target): NodeHostText.roleName(target)
+        case .pairing: "Đang hiện mã ghép"
+        case .waiting: "Chờ máy chủ gán vai"
+        case .unused: "Không dùng"
+        }
+    }
+
+    public static func card(
+        content: NodeScreenContent,
+        nodeName: String,
+        display: NodeDisplay,
+        index: Int,
+        count: Int,
+        phase: NodeClientPhase,
+        code: String?,
+        masterName: String?,
+        secondsLeft: Int?,
+        lifetime: TimeInterval = 300
+    ) -> NodeScreenCard? {
+        let screenLine = "Màn \(index + 1) / \(max(count, index + 1)) · \(display.name) · " + size(display.pixelSize)
+        let master = masterName ?? "máy chủ"
+        switch content {
+        case .pairing:
+            let halves = code.flatMap(codeHalves)
+            let found = halves != nil
+            var card = NodeScreenCard(
+                title: nodeName, screenLine: screenLine, code: halves,
+                howTo: found ? "Gõ mã này ở máy chủ:" : nil, howToEmphasis: found ? "Cài đặt › Máy con" : nil,
+                status: found ? "Đã thấy máy chủ: \(master)" : "Đang tìm máy chủ trong mạng…",
+                dot: found ? .ok : .idle)
+            if case .incompatible = phase {
+                card.status = "Máy chủ \(master) khác phiên bản Hệ thống"
+                card.dot = .idle
+            }
+            if found, let secondsLeft {
+                card.countdown = "còn " + NodeHostText.countdown(secondsLeft)
+                card.countdownFraction = lifetime > 0 ? min(max(Double(secondsLeft) / lifetime, 0), 1) : nil
+            }
+            return card
+        case .waiting:
+            return NodeScreenCard(
+                title: nodeName, screenLine: screenLine,
+                waiting: "Đã ghép. Chờ máy chủ chọn nội dung cho màn này.",
+                waitingDetail: "Ở máy chủ \(master): Cài đặt › Máy con › \(nodeName) › \(display.name)",
+                status: statusLine(phase: phase, master: master), dot: isOnline(phase) ? .ok : .idle)
+        case .output, .unused:
+            return nil
+        }
+    }
+
+    private static func isOnline(_ phase: NodeClientPhase) -> Bool {
+        if case .online = phase {
+            return true
+        }
+        return false
+    }
+
+    private static func statusLine(phase: NodeClientPhase, master: String) -> String {
+        switch phase {
+        case .online: "Đang nối với \(master)"
+        case .connecting: "Đang nối tới \(master)…"
+        case .reconnecting: "Mất liên lạc với \(master), đang thử lại"
+        case .searching: "Đang tìm máy chủ trong mạng…"
+        case .incompatible: "Máy chủ \(master) khác phiên bản Hệ thống"
+        case .pairing, .revoked: "Chờ ghép"
+        }
+    }
+
+    public static func window(_ input: NodeWindowInput) -> NodeWindowText {
+        let master = input.masterName ?? "máy chủ"
+        let pairing = NodeScreenPlan.isPairing(phase: input.phase, hasCredentials: input.hasCredentials)
+        let versionProblem: Bool
+        if case .incompatible = input.phase {
+            versionProblem = true
+        } else {
+            versionProblem = input.unreadableScenes > 0
+        }
+        var tone: NodeWindowText.Tone
+        var pill: String
+        var subtitle: [String]
+        var status: String
+        var notice: String?
+        var holds = false
+        switch input.phase {
+        case .online:
+            tone = .ok
+            pill = "Đang nối"
+            subtitle = ["Đang nối với máy chủ ", master, input.masterHost.map { " · " + $0 } ?? ""]
+            status = "Đang nhận cảnh"
+        case .connecting:
+            tone = .idle
+            pill = "Đang nối"
+            subtitle = ["Đang nối tới máy chủ ", master, input.masterHost.map { " · " + $0 } ?? ""]
+            status = "Đang nối"
+        case .reconnecting:
+            tone = .lost
+            pill = "Mất liên lạc, đang thử lại"
+            subtitle = ["Mất liên lạc với máy chủ ", master, input.lostSince.map { " từ " + $0 } ?? ""]
+            status = input.retryIn.map { "Thử lại sau \($0) giây" } ?? "Đang thử lại"
+            notice =
+                "Màn đầu ra giữ nguyên hình đang chiếu và không hiện chữ gì; hội chúng không thấy sự cố. "
+                + "Video đang phát vẫn chạy."
+            holds = true
+        case .searching:
+            tone = .idle
+            pill = input.hasCredentials ? "Đang tìm máy chủ" : "Đang chờ ghép"
+            subtitle = ["Đang tìm máy chủ trong mạng nội bộ", "", ""]
+            status = "Đang tìm máy chủ"
+            holds = input.hasCredentials
+        case .pairing:
+            tone = .idle
+            pill = "Đang chờ ghép"
+            subtitle = ["Đã thấy máy chủ ", master, " · chờ gõ mã ở máy đó"]
+            status = "Chờ ghép"
+        case .revoked:
+            tone = .idle
+            pill = "Đang chờ ghép"
+            subtitle = ["Máy chủ ", master, " đã gỡ máy này"]
+            status = "Chờ ghép"
+        case .incompatible(let proto):
+            tone = .late
+            pill = "Khác phiên bản"
+            subtitle = ["Máy chủ ", master, " khác phiên bản Hệ thống"]
+            status = "Giữ hình"
+            notice =
+                "Máy chủ dùng giao thức máy con bản \(proto), máy này bản \(NodeProtocolVersion.current). Máy này "
+                + "giữ hình đang chiếu, không nhận cảnh mới tới khi hai máy cùng bản Hệ thống."
+            holds = input.hasCredentials
+        }
+        if versionProblem, case .online = input.phase {
+            tone = .late
+            pill = "Khác phiên bản"
+            status = "Giữ hình"
+            notice =
+                "Máy chủ gửi cảnh máy này chưa đọc được. Máy này giữ hình đang chiếu, không nhận cảnh mới tới khi "
+                + "hai máy cùng bản Hệ thống."
+            holds = true
+        }
+        let clock: String
+        if pairing {
+            clock = "Chưa đo"
+        } else if case .reconnecting = input.phase {
+            clock = "—"
+        } else if let estimate = input.clock {
+            clock = "lệch \(NodeHostText.decimal(estimate.uncertainty * 1000)) ms"
+        } else {
+            clock = "Đang đo"
+        }
+        let media: NodeWindowText.Fact
+        if let total = input.manifestCount, !pairing {
+            let missing = min(max(input.media?.missingCount ?? total, 0), total)
+            let have = total - missing
+            media = NodeWindowText.Fact(
+                label: "Media", value: "\(have) / \(total)",
+                progress: total > 0 ? Double(have) / Double(total) : 1, tone: nil)
+        } else {
+            media = NodeWindowText.Fact(label: "Media", value: "Chưa chép", progress: nil, tone: nil)
+        }
+        let facts = [
+            NodeWindowText.Fact(label: "Trạng thái", value: status, progress: nil, tone: nil),
+            NodeWindowText.Fact(label: "Đồng hồ", value: clock, progress: nil, tone: nil),
+            media,
+            NodeWindowText.Fact(
+                label: "Phiên bản", value: input.appVersion, progress: nil, tone: versionProblem ? .late : nil),
+        ]
+        return NodeWindowText(
+            tone: tone, pill: pill, subtitle: subtitle, facts: facts, notice: notice, holdsLastFrame: holds,
+            canLeave: input.hasCredentials && !pairing)
+    }
+
+    // MARK: - Hộp hỏi
+
+    public static func leaveTitle(master: String?) -> String {
+        "Rời máy chủ “\(master ?? "máy chủ")”?"
+    }
+
+    public static func leaveBody(displayCount: Int) -> String {
+        let screens = displayCount == 1 ? "Màn của máy này" : "\(displayCount) màn của máy này"
+        return
+            "\(screens) sẽ về màn ghép và hiện mã 6 số mới. Muốn nối lại, bạn phải ghép lại ở máy chủ. Media đã chép "
+            + "vẫn giữ."
+    }
+
+    public static let toFullTitle = "Về chế độ đầy đủ?"
+    public static let toFullBody =
+        "Hệ thống sẽ thoát rồi mở lại ở chế độ đầy đủ: có thư viện, soạn bài và điều khiển buổi nhóm. Màn của máy này "
+        + "thôi nhận cảnh từ máy chủ. Máy chủ vẫn nhớ máy này; chọn lại Chế độ máy con là nối lại, không cần ghép."
+    public static let toNodeTitle = "Chuyển sang Chế độ máy con?"
+    public static let toNodeBody =
+        "Hệ thống sẽ thoát rồi mở lại ở Chế độ máy con: chỉ chiếu lại hình từ máy chủ ra màn cắm vào máy này, không "
+        + "có thư viện, không soạn, không điều khiển. Thư viện và cài đặt của máy này vẫn giữ; đổi lại được ở cửa sổ "
+        + "của máy con."
+}

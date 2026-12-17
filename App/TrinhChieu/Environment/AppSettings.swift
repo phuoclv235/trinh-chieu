@@ -81,6 +81,14 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Máy chủ của Máy con (TM.5): bật tắt (mặc định tắt), chép cả thư viện, mã máy chủ. Máy con đã ghép ở Keychain.
     /// Theo máy, không ra `.tccfg`.
     var nodeHost: NodeHostSettings
+    /// Chế độ của máy này (TM.6): Dùng đầy đủ (mặc định) hay Chế độ máy con. Thiếu trường (cài đặt từ bản cũ) là đầy đủ.
+    /// Đổi chế độ có hiệu lực ở lần mở kế tiếp (Hệ thống tự thoát và mở lại).
+    var appMode: AppMode
+    /// Đã chọn chế độ ở màn chào "Máy này dùng để làm gì?". Máy mới cài là `false` (hiện màn chào); cài đặt từ bản cũ
+    /// thiếu trường này là `true` (máy đang dùng đầy đủ, không hỏi lại).
+    var appModeChosen: Bool
+    /// Chế độ máy con (TM.6): mã máy con, vai lần cuối của từng màn. Mã thiết bị ở Keychain, không ở đây.
+    var nodeMode: NodeModeSettings
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -123,6 +131,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.lighting = LightingSettings()
         self.recording = RecordingSettings()
         self.nodeHost = NodeHostSettings()
+        self.appMode = .full
+        self.appModeChosen = false
+        self.nodeMode = NodeModeSettings()
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -160,6 +171,10 @@ struct AppSettings: Codable, Equatable, Sendable {
         lighting = field(.lighting, defaults.lighting)
         recording = field(.recording, defaults.recording)
         nodeHost = field(.nodeHost, defaults.nodeHost)
+        // Thiếu hay hỏng là Máy chủ (Dùng đầy đủ): bản cũ chưa có chế độ máy con.
+        appMode = field(.appMode, AppMode.full)
+        appModeChosen = field(.appModeChosen, true)
+        nodeMode = field(.nodeMode, defaults.nodeMode)
     }
 
     /// Thư mục thư viện mặc định.
@@ -263,6 +278,45 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
         enabled = ((try? container.decodeIfPresent(Bool.self, forKey: .enabled)) ?? nil) ?? false
         copyWholeLibrary = ((try? container.decodeIfPresent(Bool.self, forKey: .copyWholeLibrary)) ?? nil) ?? false
         masterID = (try? container.decodeIfPresent(UUID.self, forKey: .masterID)) ?? nil
+    }
+}
+
+/// Chế độ của máy này (TM.6, `docs/thuat-ngu.md`: "Chế độ máy con" là `AppMode.node`).
+enum AppMode: String, Codable, Sendable {
+    /// Dùng đầy đủ: thư viện, soạn bài, điều khiển buổi nhóm (và có thể làm Máy chủ cho máy con).
+    case full
+    /// Chế độ máy con: chỉ chiếu lại hình từ máy chủ ra màn cắm vào máy này.
+    case node
+
+    /// Giá trị lạ (bản mới hơn) đọc là đầy đủ.
+    init(from decoder: any Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = AppMode(rawValue: raw) ?? .full
+    }
+}
+
+/// Cài đặt của Chế độ máy con (TM.6). Đọc khoan dung: trường thiếu hay hỏng về mặc định.
+struct NodeModeSettings: Codable, Equatable, Sendable {
+    /// Mã máy con (`NodeID`), tạo lần đầu vào Chế độ máy con, giữ mãi: máy chủ nhận ra máy này qua các lần mở.
+    var nodeID: UUID?
+    /// Vai lần cuối của từng màn (UUID màn → Đầu ra đích), để lần mở sau (kể cả Màn chắn mở lại sau sập) gắn đầu ra
+    /// ngay, không chờ nối lại máy chủ.
+    var lastAssignment: [String: OutputTarget]
+    /// Tên máy chủ đã ghép lần cuối (hiện khi chưa nối lại).
+    var lastMasterName: String?
+
+    init(nodeID: UUID? = nil, lastAssignment: [String: OutputTarget] = [:], lastMasterName: String? = nil) {
+        self.nodeID = nodeID
+        self.lastAssignment = lastAssignment
+        self.lastMasterName = lastMasterName
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        nodeID = (try? container.decodeIfPresent(UUID.self, forKey: .nodeID)) ?? nil
+        lastAssignment =
+            ((try? container.decodeIfPresent([String: OutputTarget].self, forKey: .lastAssignment)) ?? nil) ?? [:]
+        lastMasterName = (try? container.decodeIfPresent(String.self, forKey: .lastMasterName)) ?? nil
     }
 }
 

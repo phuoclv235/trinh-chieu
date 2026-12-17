@@ -12,7 +12,9 @@ Luồng: `AppSceneSink.onOutputs` (`Environment/CoreBridges.swift`) đẩy cản
 
 Danh sách máy con đã ghép và mã thiết bị nằm trong Keychain (mục `TrinhChieu.node`), không vào `AppSettings`, không ra `.tccfg`, không ghi nhật ký. Kiểm tra trước giờ đọc `NodeBridge.preflightNodes`.
 
-Chưa làm ở đây (TM.6, TM.7): Chế độ máy con, Ảnh thử trên màn máy con, "Khi máy chủ thoát", "Tiếng trên máy con", đổi tên máy con.
+Đổi tên máy con (TM.6): bút chì cạnh tên ở Cài đặt › Máy con, `NodeBridge.rename`, lưu Keychain ngay. Dòng "Chế độ của máy này" (TM.6) mở lại ứng dụng ở Chế độ máy con; phía máy con nằm ở `App/TrinhChieu/NodeMode/`. Yêu cầu ghép kèm địa chỉ và số màn của máy con (trường `displays` tuỳ chọn).
+
+Chưa làm ở đây (TM.7): Ảnh thử trên màn máy con, "Khi máy chủ thoát", "Tiếng trên máy con".
 
 ## Kiểu chính
 

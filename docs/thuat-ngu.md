@@ -137,6 +137,7 @@
 | Máy đang điều khiển buổi nhóm, phát cảnh cho các máy khác | Máy chủ | `NodeHub`, `masterID` | Server, master |
 | Máy Mac nhận cảnh từ máy chủ và tự dựng hình ra màn của nó | Máy con | `Node` | Nút trình chiếu, client, slave |
 | Cách chạy của ứng dụng trên máy con | Chế độ máy con | `AppMode.node` | Node mode |
+| Cách chạy thường của ứng dụng: có thư viện, soạn, điều khiển buổi nhóm | Chế độ đầy đủ | `AppMode.full` | Chế độ chính, full mode |
 | Việc nối một máy con với máy chủ bằng mã 6 số | Ghép máy con | `NodeRegistry` | Pair |
 | Danh sách media và phông máy con cần có | Danh sách cần có | `MediaManifest` | Manifest |
 | Một thiết bị đèn đã gán địa chỉ | Đèn | `Fixture` | Fixture, thiết bị |

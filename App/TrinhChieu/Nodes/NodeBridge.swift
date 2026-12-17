@@ -258,6 +258,16 @@ import os
         }
     }
 
+    /// Đổi tên máy con hiện ở máy chủ (TM.6). Tên rỗng hay chỉ khoảng trắng thì bỏ qua; lưu Keychain ngay.
+    func rename(_ nodeID: NodeID, to name: String) {
+        guard let router, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        Task { [weak self] in
+            guard await router.registry.rename(nodeID, to: name) else { return }
+            await self?.saveArchiveIfNeeded(router.registry, force: true)
+            await self?.refresh(router, now: Date())
+        }
+    }
+
     /// Gỡ máy con: mã chết ngay, phải ghép lại.
     func revoke(_ nodeID: NodeID) {
         guard let router else { return }

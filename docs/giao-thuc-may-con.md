@@ -106,6 +106,8 @@ Máy chủ bật "Cho máy con nối vào" thì quảng bá dịch vụ `_trinhc
 4. Đúng mã: máy chủ cấp mã thiết bị 32 byte ngẫu nhiên, mã hoá base64url không đệm (43 ký tự). Máy con hỏi `GET /node/pair/<requestID>` mỗi 2 giây và nhận mã đúng một lần, kèm `masterID` để tìm lại máy chủ bằng Bonjour khi địa chỉ đổi. Máy con đã ghép mà mất mã (cài lại) ghép lại thì nhận mã mới, giữ vai cũ.
 5. Tối đa 8 máy con. Gỡ máy con: mã chết ngay, luồng nhận `revoked`.
 
+Trường tuỳ chọn của `NodePairBody` (TM.6, tương thích ngược, không đổi `proto`): `displays` là các màn đang cắm vào máy con (như trong báo cáo, tối đa 8 mục). Máy chủ bản cũ bỏ qua trường lạ; máy con bản cũ không gửi thì máy chủ coi như chưa biết màn. Máy chủ ghi thêm địa chỉ máy gọi (đã lọc, bỏ tiền tố `::ffff:`, tối đa 64 ký tự) để thẻ "Máy muốn ghép" hiện "Hệ thống 1.0 · 192.168.1.34 · 2 màn"; khi duyệt, máy mới nhận ngay các màn đó để gán vai không cần chờ báo cáo đầu tiên.
+
 Tên máy con bị bỏ ký tự điều khiển, cắt 64 ký tự; rỗng thì là "Máy con". Danh sách máy con đã ghép (kèm mã thiết bị) cất ở Keychain hai bên dạng `NodeRegistryArchive` (mục `node.paired`), không vào `.tccfg`, không ghi nhật ký; đọc khoan dung (hỏng là danh sách rỗng, mục hỏng bị bỏ).
 
 ## Hành vi phía máy con
@@ -127,6 +129,8 @@ Máy trạng thái `NodeClient` (TM.4) làm đúng các nhịp dưới đây; t�
 | Nhiều cảnh dồn trong một khối byte (vừa nối lại) | Chỉ áp cảnh mới nhất của mỗi Đầu ra đích |
 | `revoked`, `bye`, đứt mạng, máy chủ mở lại | Không bao giờ xoá màn: cảnh đang vẽ giữ nguyên |
 | Trần | Thân trả lời và một sự kiện luồng 4 MB; 16 yêu cầu đang chờ (đầy thì bỏ yêu cầu đồng hồ, báo cáo trước) |
+
+Tầng ứng dụng (TM.6, `App/TrinhChieu/NodeMode`): Bonjour bằng `NWBrowser` kèm TXT, hỏi địa chỉ thật bằng một kết nối thử (ưu tiên IPv4); địa chỉ tay ở khoá `UserDefaults` `TCNodeMasterAddress` (`host:port`, mặc định cổng 8717) khi mạng chặn Bonjour. Yêu cầu thường hạn 10 giây, luồng SSE hạn 45 giây giữa hai gói. Mã thiết bị và `masterID` cất ở Keychain mục `TrinhChieu.nodeClient` (khác mục của máy chủ). Tải media: `NodeMediaSyncer` tải từng tệp theo kế hoạch, nối tiếp bằng `Range: bytes=<n>-` và `If-Range: "<etag>"`; nhận `200` khi đang nối tiếp thì bỏ phần dở, tải lại từ 0; `503` chờ `Retry-After` (trần 120 giây); lỗi mạng chờ theo nhịp nối lại. Máy chủ gửi `bye` (thoát có chủ ý): máy con giữ khung cuối như khi đứt mạng; cài đặt "Khi máy chủ thoát" là việc của TM.7. Máy con rời máy chủ ("Rời máy chủ này…") chỉ xoá mã ở máy con; giao thức chưa có lời báo rời, máy chủ thấy máy đó mất liên lạc tới khi gỡ.
 
 ## Mức bảo vệ
 

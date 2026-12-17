@@ -1,0 +1,459 @@
+import AppKit
+import CoreModel
+import NodeSync
+import SwiftUI
+
+/// Gốc cửa sổ chính khi máy ở Chế độ máy con: khởi động ``NodeModeController`` một lần rồi hiện ``NodeModeWindow``.
+struct NodeModeRoot: View {
+    let controller: NodeModeController
+
+    var body: some View {
+        NodeModeWindow(controller: controller)
+            .task { await controller.start() }
+    }
+}
+
+/// Cửa sổ tình trạng của máy con (mẫu `design/nodes.html` trạng thái `node-window`, `node-window-lost`,
+/// `node-window-pair`, `node-window-version`, `node-window-leave`): tên máy, đường nối, bốn ô thông tin, màn của máy
+/// này, công tắc tự mở và hai nút đổi.
+struct NodeModeWindow: View {
+    let controller: NodeModeController
+    @State private var confirmLeave = false
+    @State private var confirmFull = false
+
+    var body: some View {
+        let text = controller.windowText
+        VStack(alignment: .leading, spacing: 0) {
+            titleBar
+            if case .failed(let reason) = controller.stage {
+                failure(reason)
+            } else {
+                head(text)
+                facts(text)
+                Hairline()
+                screens(text)
+            }
+            Spacer(minLength: 0)
+            Hairline()
+            footer(text)
+        }
+        .frame(width: 560)
+        .frame(minHeight: 420)
+        .background(Palette.bgWindow)
+        .preferredColorScheme(.dark)
+        .background(
+            WindowConfigurator { window in
+                window.title = NodeModeText.windowTitle
+                controller.setControlWindow(window)
+            }
+        )
+        .alert(Text(verbatim: NodeModeText.leaveTitle(master: controller.masterName)), isPresented: $confirmLeave) {
+            Button(role: .cancel) {
+            } label: {
+                Text(verbatim: "Huỷ")
+            }
+            Button(role: .destructive) {
+                controller.leaveMaster()
+            } label: {
+                Text(verbatim: "Rời máy chủ")
+            }
+        } message: {
+            Text(verbatim: NodeModeText.leaveBody(displayCount: max(controller.outputs.displays.count, 1)))
+        }
+        .alert(Text(verbatim: NodeModeText.toFullTitle), isPresented: $confirmFull) {
+            Button(role: .cancel) {
+            } label: {
+                Text(verbatim: "Huỷ")
+            }
+            Button {
+                controller.switchToFullMode()
+            } label: {
+                Text(verbatim: "Thoát và mở lại")
+            }
+        } message: {
+            Text(verbatim: NodeModeText.toFullBody)
+        }
+    }
+
+    private var titleBar: some View {
+        Text(verbatim: NodeModeText.windowTitle)
+            .font(Typography.caption)
+            .foregroundStyle(Palette.text3)
+            .frame(maxWidth: .infinity)
+            .frame(height: 38)
+            .background(WindowDragArea())
+    }
+
+    private func head(_ text: NodeWindowText) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Lamp(style: Self.lamp(text.tone))
+                Text(verbatim: controller.nodeName)
+                    .font(Typography.columnTitle)
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                Pill(text: text.pill, foreground: Self.ink(text.tone), background: Self.fill(text.tone))
+            }
+            subtitle(text.subtitle)
+                .font(Typography.body)
+                .foregroundStyle(Palette.text2)
+                .padding(.leading, 17)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 16)
+    }
+
+    private func subtitle(_ parts: [String]) -> Text {
+        var result = Text(verbatim: "")
+        for (index, part) in parts.enumerated() {
+            let piece = Text(verbatim: part)
+            result = result + (index == 1 ? piece.fontWeight(.semibold).foregroundColor(Palette.text) : piece)
+        }
+        return result
+    }
+
+    private func facts(_ text: NodeWindowText) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(text.facts.enumerated()), id: \.offset) { index, fact in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: fact.label)
+                        .font(Typography.small)
+                        .foregroundStyle(Palette.text3)
+                    if let progress = fact.progress {
+                        ProgressView(value: min(max(progress, 0), 1))
+                            .progressViewStyle(.linear)
+                            .tint(Palette.accent)
+                            .frame(maxWidth: 80)
+                    }
+                    Text(verbatim: fact.value)
+                        .font(Typography.control)
+                        .monospacedDigit()
+                        .foregroundStyle(fact.tone.map(Self.ink) ?? Palette.text)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12)
+                .overlay(alignment: .leading) {
+                    if index > 0 { Rectangle().fill(Palette.line).frame(width: 1) }
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.bottom, 16)
+    }
+
+    private func screens(_ text: NodeWindowText) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: "Màn của máy này")
+                .font(Typography.bodyStrong)
+                .foregroundStyle(Palette.text)
+            if let notice = text.notice {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(text.tone == .lost ? Palette.danger : Palette.late)
+                    Text(verbatim: notice)
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if let code = controller.pairingCode, let halves = NodeModeText.codeHalves(code) {
+                pairingBox(halves)
+            }
+            let rows = controller.screenRows
+            if rows.isEmpty {
+                Text(verbatim: "Chưa cắm màn nào. Cắm màn rồi máy chủ sẽ thấy màn đó.")
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+            }
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                screenRow(index: index, display: row.display, content: row.content, holds: text.holdsLastFrame)
+            }
+        }
+        .padding(20)
+    }
+
+    private func pairingBox(_ halves: [String]) -> some View {
+        HStack(spacing: 14) {
+            Text(verbatim: halves.joined(separator: " "))
+                .font(.system(size: 26, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Palette.text)
+                .accessibilityLabel(
+                    Text(verbatim: "Mã ghép " + halves.joined().map { String($0) }.joined(separator: " ")))
+            Text(verbatim: pairingHint)
+                .font(Typography.caption)
+                .foregroundStyle(Palette.text2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: Metrics.radiusLarge).fill(Palette.bgRaised))
+    }
+
+    private var pairingHint: String {
+        let count = controller.outputs.displays.count
+        let screens = count > 1 ? "trên cả \(count) màn" : "trên màn"
+        let left = controller.pairingCountdown.map { " Còn " + NodeHostText.countdown($0) + "." } ?? ""
+        return "Mã cũng đang hiện to \(screens). Gõ mã ở máy chủ: Cài đặt › Máy con.\(left)"
+    }
+
+    private func screenRow(index: Int, display: DisplayDescriptor, content: NodeScreenContent, holds: Bool)
+        -> some View
+    {
+        HStack(spacing: 12) {
+            thumbnail(content: content, holds: holds)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: display.name)
+                    .font(Typography.bodyStrong)
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                Text(
+                    verbatim: NodeModeText.displayDetail(
+                        index: index,
+                        display: NodeDisplay(
+                            id: display.uuid, name: display.name,
+                            pixelSize: PixelSize(
+                                width: Double(display.pixelWidth), height: Double(display.pixelHeight))))
+                )
+                .font(Typography.caption)
+                .monospacedDigit()
+                .foregroundStyle(Palette.text3)
+            }
+            Spacer(minLength: 8)
+            HStack(spacing: 6) {
+                if case .output = content {
+                    Lamp(style: holds ? .off : .steady(Palette.ok))
+                }
+                Text(verbatim: NodeModeText.screenRole(content))
+                    .font(Typography.control)
+                    .foregroundStyle(isOutput(content) ? Palette.text : Palette.text3)
+            }
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(Palette.line))
+    }
+
+    private func isOutput(_ content: NodeScreenContent) -> Bool {
+        if case .output = content { return true }
+        return false
+    }
+
+    @ViewBuilder private func thumbnail(content: NodeScreenContent, holds: Bool) -> some View {
+        if case .output(let target) = content, let layer = controller.previewLayer(for: target) {
+            OutputPreview(layer: layer)
+                .frame(width: 96, height: 54)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .overlay(alignment: .bottomLeading) {
+                    if holds {
+                        Text(verbatim: "Giữ hình cuối")
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .foregroundStyle(Palette.text)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.7)))
+                            .padding(4)
+                    }
+                }
+        } else {
+            Image(systemName: "display")
+                .font(.system(size: 18))
+                .foregroundStyle(Palette.text3)
+                .frame(width: 96, height: 54)
+                .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
+        }
+    }
+
+    private func failure(_ reason: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: "Hệ thống không mở được phần vẽ hình trên máy này")
+                .font(Typography.blockTitle)
+                .foregroundStyle(Palette.text)
+            Text(
+                verbatim: "Máy con cần GPU dùng được để chiếu. Bạn thử mở lại Hệ thống; nếu vẫn lỗi, về chế độ đầy đủ."
+            )
+            .font(Typography.body)
+            .foregroundStyle(Palette.text2)
+            Text(verbatim: reason)
+                .font(Typography.small)
+                .foregroundStyle(Palette.text3)
+                .textSelection(.enabled)
+        }
+        .padding(20)
+    }
+
+    private func footer(_ text: NodeWindowText) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Toggle(
+                    isOn: Binding(
+                        get: { controller.launchAtLogin }, set: { controller.setLaunchAtLogin($0) })
+                ) {
+                    Text(verbatim: "Tự mở khi đăng nhập máy")
+                        .font(Typography.control)
+                        .foregroundStyle(Palette.text2)
+                }
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .tint(Palette.accent)
+                Spacer(minLength: 8)
+                Button {
+                    confirmFull = true
+                } label: {
+                    Text(verbatim: "Về chế độ đầy đủ…")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                if text.canLeave {
+                    Button {
+                        confirmLeave = true
+                    } label: {
+                        Text(verbatim: "Rời máy chủ này…")
+                    }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                }
+            }
+            if let problem = controller.launchAtLoginProblem {
+                Text(verbatim: problem)
+                    .font(Typography.small)
+                    .foregroundStyle(Palette.late)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+    }
+
+    // MARK: - Màu theo tình trạng
+
+    static func lamp(_ tone: NodeWindowText.Tone) -> Lamp.Style {
+        switch tone {
+        case .ok: .steady(Palette.ok)
+        case .idle: .idle
+        case .late: .steady(Palette.late)
+        case .lost: .breathing(Palette.danger)
+        }
+    }
+
+    static func ink(_ tone: NodeWindowText.Tone) -> Color {
+        switch tone {
+        case .ok: Palette.ok
+        case .idle: Palette.text2
+        case .late: Palette.late
+        case .lost: Palette.danger
+        }
+    }
+
+    static func fill(_ tone: NodeWindowText.Tone) -> Color {
+        switch tone {
+        case .ok: Palette.ok.opacity(0.14)
+        case .idle: Palette.bgRaised
+        case .late: Palette.late.opacity(0.14)
+        case .lost: Palette.danger.opacity(0.14)
+        }
+    }
+}
+
+/// Màn chọn chế độ lần đầu mở (mẫu `node-welcome`): "Dùng đầy đủ" hay "Làm máy con". Chọn một lần, Hệ thống nhớ.
+struct AppModeChooser: View {
+    let onChoose: (AppMode) -> Void
+    @State private var selection: AppMode = .full
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear.frame(height: 38).background(WindowDragArea())
+            VStack(alignment: .leading, spacing: 10) {
+                Text(verbatim: "Máy này dùng để làm gì?")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(Palette.text)
+                Text(verbatim: "Chọn một lần, Hệ thống nhớ cho các lần mở sau. Đổi lại được trong Cài đặt.")
+                    .font(Typography.body)
+                    .foregroundStyle(Palette.text2)
+                HStack(spacing: 12) {
+                    choice(
+                        .full, icon: "play.rectangle", title: "Dùng đầy đủ",
+                        detail: "Soạn bài, điều khiển buổi nhóm và chiếu ra các màn cắm vào máy này.")
+                    choice(
+                        .node, icon: "display.2", title: "Làm máy con",
+                        detail:
+                            "Chỉ chiếu lại hình từ máy chủ ra màn cắm vào máy này, như tivi ở sảnh. Không có thư viện, "
+                            + "không soạn.")
+                }
+                .padding(.top, 10)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text(verbatim: "Chế độ của máy này"))
+            }
+            .padding(.horizontal, 32)
+            .padding(.bottom, 24)
+            Hairline()
+            HStack {
+                Text(verbatim: "Làm máy con cần cùng bản Hệ thống với máy chủ và cùng mạng nội bộ")
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                Spacer(minLength: 12)
+                Button {
+                    onChoose(selection)
+                } label: {
+                    Text(verbatim: "Tiếp tục")
+                }
+                .buttonStyle(ControlButtonStyle(kind: .primary))
+                .keyboardShortcut(.defaultAction)
+            }
+            .padding(.horizontal, 32)
+            .padding(.vertical, 14)
+        }
+        .frame(width: 640)
+        .background(Palette.bgWindow)
+        .preferredColorScheme(.dark)
+    }
+
+    private func choice(_ mode: AppMode, icon: String, title: String, detail: String) -> some View {
+        let selected = selection == mode
+        return Button {
+            selection = mode
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 22))
+                    .foregroundStyle(selected ? Palette.accent : Palette.text2)
+                Text(verbatim: title)
+                    .font(Typography.blockTitle)
+                    .foregroundStyle(Palette.text)
+                Text(verbatim: detail)
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.radiusLarge)
+                    .fill(selected ? Palette.accentSoft : Palette.bgRaised)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radiusLarge)
+                    .strokeBorder(selected ? Palette.accentLine : Palette.line)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+}
+
+/// Cài đặt khi máy ở Chế độ máy con: một trang nhỏ (cửa sổ máy con giữ mọi điều khiển).
+struct NodeModeSettingsView: View {
+    var body: some View {
+        SettingsPage {
+            SettingsGroup {
+                SettingsRow(
+                    title: "Chế độ của máy này",
+                    detail: "Đang là máy con: chỉ chiếu lại hình từ máy chủ. Đổi chế độ, rời máy chủ ở cửa sổ máy con.",
+                    showsDivider: false
+                ) {
+                    EmptyView()
+                }
+            }
+        }
+        .frame(width: 560, height: 200)
+        .preferredColorScheme(.dark)
+    }
+}
