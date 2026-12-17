@@ -608,8 +608,11 @@ Từ TL.1 (target `Lighting`, `LightingCodec`). Từ TL.3, `LightingStore` (acto
 <thư viện>/lighting/profiles/<uuid>.json        FixtureProfile do người dùng tạo hoặc nhập (loại dựng sẵn không ghi ra tệp)
 <thư viện>/lighting/scenes/<uuid>.json          LightScene: Cảnh đèn (TL.3)
 <thư viện>/lighting/scenes/.trash/              Cảnh đã xoá, giữ 20 tệp mới nhất
-<thư viện>/Journal/lighting.json                Sổ trạng thái đèn (TL.3), bản trước ở lighting.prev.json
 ```
+
+Sổ trạng thái đèn (TL.3) không nằm trong thư viện mà theo máy, cùng thư mục với sổ buổi nhóm `show.json`: `~/Library/Application Support/TrinhChieu/Journal/lighting.json`, bản trước ở `lighting.prev.json` (bản thử dùng `Journal-<bundle id>`). Chỉ đọc ghi khi công tắc "Dùng điều khiển đèn" bật (TL.5).
+
+Bản gọn (TL.5) không dùng `rig.routes`: đường xuất do máy quyết (dây USB-DMX lưu trong `AppSettings.lighting`, khoá `app.settings.v1`), luôn là Đường DMX 1. `rig.routes` trong tệp được giữ nguyên, không ghi đè.
 
 JSON khoá sắp xếp, thụt lề, như các tài liệu khác. Mỗi loại tệp có `schemaVersion` riêng, hiện là 1, khung chuyển đổi `LightingMigration` (chưa có bước nào).
 

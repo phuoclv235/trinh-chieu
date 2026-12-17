@@ -18,6 +18,7 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Cắm dây USB-DMX không nhận, nhận nhầm cổng nối tiếp khác, báo "chưa chắc là dây USB-DMX" | `Packages/TrinhChieuCore/Sources/LightingIO/Cable/DMXCable.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/Cable/DMXCableMonitor.swift` | `light` |
 | Rút dây cắm lại đèn không chạy tiếp, trạng thái dây sai, tắt công tắc đèn bị tối, còn gửi sau khi tắt | `Packages/TrinhChieuCore/Sources/LightingIO/Session/LightingSession.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/Session/MachineRouteSink.swift`, `Packages/TrinhChieuCore/Sources/LightingIO/Session/LightingLinkStatus.swift` | `light` |
 | Bật lại công tắc đèn mà đèn tự đổi, không thấy lời mời "Cảnh đèn lần trước", thiết lập đèn mất | `Packages/TrinhChieuCore/Sources/Lighting/Store/LightingJournal.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Settings/LightingSettings.swift` | `light` |
+| Bật "Dùng điều khiển đèn" mà không thấy gì, tắt công tắc đèn vẫn còn gửi, đổi thư viện đèn bị tối, cảnh báo rớt dây không mất | `App/TrinhChieu/Lighting/LightingModule.swift`, `App/TrinhChieu/Settings/LightingSettingsTab.swift`, `App/TrinhChieu/Environment/AppEnvironment.swift` | `light` |
 | Đèn ra sai màu, sai độ sáng, mờ giật, nhả cảnh không về cảnh cũ | `Packages/TrinhChieuCore/Sources/Lighting/Engine/LightingEngine.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Engine/LightingSnapshot.swift` | |
 | Giàn đèn báo chồng địa chỉ, tràn kênh 512, tệp `lighting/` đọc mất đèn | `Packages/TrinhChieuCore/Sources/Lighting/Checks/RigValidator.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Codec/LightingCodec.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Codec/LenientDecoding.swift` | |
 | Bấm Cảnh đèn mà đèn không đổi, nhóm không nhắc tới bị đổi | `Packages/TrinhChieuCore/Sources/Lighting/Playback/LightingReducer.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Scene/SceneResolver.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Playback/LightingController.swift` | |
@@ -106,8 +107,8 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Packages/TrinhChieuCore/Sources/ComposeAssistant/` | Trợ lý soạn | `compose` |
 | `Packages/TrinhChieuCore/Sources/SettingsTransfer/` | Xuất nhập cấu hình | `settings` |
 | `Packages/TrinhChieuCore/Sources/CurtainKit/` | Màn chắn: giữ khung cuối khi Hệ thống sập | `output` |
-| `Packages/TrinhChieuCore/Sources/Lighting/` | Điều khiển đèn: loại đèn, Giàn đèn, Cảnh đèn, phát cảnh, sổ, định dạng `lighting/` | `light` (từ TL.5) |
-| `Packages/TrinhChieuCore/Sources/LightingIO/` | Đường xuất DMX: gói sACN, Art-Net, ENTTEC Pro, UDP, cổng nối tiếp, đường gửi, vòng gửi 40 Hz | `light` (từ TL.5) |
+| `Packages/TrinhChieuCore/Sources/Lighting/` | Điều khiển đèn: loại đèn, Giàn đèn, Cảnh đèn, phát cảnh, sổ, định dạng `lighting/` | `light` |
+| `Packages/TrinhChieuCore/Sources/LightingIO/` | Đường xuất DMX: gói sACN, Art-Net, ENTTEC Pro, UDP, cổng nối tiếp, đường gửi, vòng gửi 40 Hz | `light` |
 | `Packages/TrinhChieuCore/Sources/DMXProbe/` | Công cụ `dmx-probe` | |
 | `Packages/TrinhChieuCore/Sources/CCurtainShm/` | Ba hàm C bọc `shm_open` cho Màn chắn | `output` |
 | `Packages/TrinhChieuCore/Sources/VietText/` | Chữ tiếng Việt | |
@@ -138,6 +139,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `App/TrinhChieu/ComposeAssistant/` | Cửa sổ Trợ lý soạn | `compose` |
 | `App/TrinhChieu/Updates/` | Tự cập nhật | `update` |
 | `App/TrinhChieu/Web/` | Máy chủ web nội bộ, remote web | `remote` |
+| `App/TrinhChieu/Lighting/` | Mảng Đèn trong ứng dụng: công tắc, phiên đèn, cảnh báo dây | `light` |
 | `App/TrinhChieu/Design/` | Màu, chữ, thành phần chung | |
 | `Extensions/VirtualCamera/` | Tiện ích camera ảo | riêng |
 | `Extensions/Curtain/` | Tiến trình phụ Màn chắn (`TrinhChieuCurtain.app`) | riêng |
@@ -173,6 +175,7 @@ Mỗi dòng nhật ký mang mã module ở đầu mục (category), dạng `<mã
 | `diag` | Canh treo, sự cố, MetricKit | `Diagnostics`, `CoreModel/Diagnostics` |
 | `remote` | Máy chủ web nội bộ, remote web, thiết bị đã ghép | `App/TrinhChieu/Web`, `ControlWeb`, `LocalWeb` |
 | `rec` | Ghi hình một đầu ra kèm tiếng, đổi ổ dự phòng, sổ ghi dở | `CoreModel/Recording` (ứng dụng ở TG.1 PR 2) |
+| `light` | Điều khiển đèn: phiên đèn, dây USB-DMX, Cảnh đèn, Cài đặt › Đèn | `Lighting`, `LightingIO`, `App/TrinhChieu/Lighting` |
 
 Đọc nhật ký trên Mac (qua Remote Control):
 

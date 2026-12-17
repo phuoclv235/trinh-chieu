@@ -3,6 +3,7 @@ import CoreGraphics
 import CoreModel
 import Foundation
 import LibraryStore
+import Lighting
 import Observation
 import RenderEngine
 
@@ -70,6 +71,9 @@ struct AppSettings: Codable, Equatable, Sendable {
     var curtainEnabled: Bool
     /// Làm mờ, tối Nền và Trang chiếu dưới khung Zoom khi Zoom đang trên Màn LED (Phuoc 2026-12-16). Mặc định bật.
     var zoomBackdrop: Bool
+    /// Mảng Đèn (TL.5): công tắc "Dùng điều khiển đèn" (mặc định tắt), dây USB-DMX, cách thoát. Theo máy: máy soạn bài
+    /// mở cùng thư viện không tự gửi đèn.
+    var lighting: LightingSettings
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -108,6 +112,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.zoomLookID = nil
         self.curtainEnabled = true
         self.zoomBackdrop = true
+        self.lighting = LightingSettings()
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -141,6 +146,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         zoomLookID = field(.zoomLookID, defaults.zoomLookID)
         curtainEnabled = field(.curtainEnabled, defaults.curtainEnabled)
         zoomBackdrop = field(.zoomBackdrop, defaults.zoomBackdrop)
+        lighting = field(.lighting, defaults.lighting)
     }
 
     /// Thư mục thư viện mặc định.

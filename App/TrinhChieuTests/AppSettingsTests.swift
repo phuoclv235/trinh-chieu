@@ -1,5 +1,6 @@
 import CoreModel
 import Foundation
+import Lighting
 import RenderEngine
 import Testing
 
@@ -34,6 +35,7 @@ struct AppSettingsTests {
         settings.outputCanvases["program"] = PixelSize(width: 3840, height: 1152)
         settings.hiddenStripLooks = [OutputLook.BuiltIn.textCaptions.id]
         settings.blindZones["program"] = BlindZoneSettings(screenHeight: 3.2, hiddenHeight: 0.6)
+        settings.lighting = LightingSettings(isEnabled: true, cable: .fixed("EN000001"), confirmedCables: ["EN000001"])
         let data = try JSONEncoder().encode(settings)
         #expect(try JSONDecoder().decode(AppSettings.self, from: data) == settings)
     }
@@ -50,6 +52,17 @@ struct AppSettingsTests {
         #expect(settings.outputCanvases.isEmpty)
         #expect(settings.hiddenStripLooks.isEmpty)
         #expect(settings.blindZones.isEmpty)
+        // TL.5: mảng Đèn mặc định tắt khi cài đặt cũ chưa có trường `lighting`.
+        #expect(settings.lighting == LightingSettings())
+        #expect(!settings.lighting.isEnabled)
+    }
+
+    @Test("TL.5: trường lighting hỏng chỉ mảng Đèn về mặc định (tắt), các trường khác giữ nguyên")
+    func malformedLightingKeepsOthers() throws {
+        let json = #"{"libraryPath":"/tmp/thu-vien","lighting":"bật"}"#
+        let settings = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
+        #expect(settings.libraryPath == "/tmp/thu-vien")
+        #expect(!settings.lighting.isEnabled)
     }
 
     @Test("Phần khuất (TB.4): mặc định đầu ra chính 0,5 m trên màn 3 m, cửa sổ phát không khuất; số lạ không khuất")
