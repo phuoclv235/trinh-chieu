@@ -1,0 +1,294 @@
+import CoreModel
+import Foundation
+
+/// Một lớp cảnh viết gọn trong kịch bản `node-replay`: `text:"…"`, `image:<MediaID>`, `video:<MediaID>`,
+/// `input:<id>`.
+public enum NodeScriptLayer: Sendable, Hashable {
+    case text(String)
+    case image(MediaID)
+    case video(MediaID)
+    case input(InputSourceID)
+
+    /// Đọc dạng gọn; `nil` khi không hiểu.
+    public init?(compact: String) {
+        guard let colon = compact.firstIndex(of: ":") else {
+            return nil
+        }
+        let kind = String(compact[..<colon])
+        var value = String(compact[compact.index(after: colon)...])
+        switch kind {
+        case "text":
+            if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") {
+                value = String(value.dropFirst().dropLast())
+            }
+            self = .text(value)
+        case "image", "video", "input":
+            guard !value.isEmpty, !value.contains(where: { $0.isWhitespace || $0 == "\"" }) else {
+                return nil
+            }
+            switch kind {
+            case "image": self = .image(MediaID(value))
+            case "video": self = .video(MediaID(value))
+            default: self = .input(InputSourceID(value))
+            }
+        default:
+            return nil
+        }
+    }
+}
+
+/// Một mục Danh sách cần có trong kịch bản.
+public struct NodeScriptMediaItem: Sendable, Hashable {
+    public var id: MediaID
+    public var bytes: Int
+    public var fileExtension: String
+
+    public init(id: MediaID, bytes: Int, fileExtension: String = "jpg") {
+        self.id = id
+        self.bytes = bytes
+        self.fileExtension = fileExtension
+    }
+}
+
+/// Một bước của kịch bản `node-replay` (đã trải `repeat`).
+public struct NodeScriptStep: Sendable, Hashable {
+    public enum Action: Sendable, Hashable {
+        /// Hạt giống cho nhiễu đường nối và mã ghép.
+        case seed(UInt64)
+        /// Thêm một máy con: tên, các màn, lệch đồng hồ (giây), trễ và nhiễu mạng (mili giây, mỗi chiều).
+        case node(name: String, displays: [String], skew: Double, latencyMs: Double, jitterMs: Double)
+        /// Người trực gõ mã đang hiện trên máy con (`wrong`: gõ sai).
+        case approve(node: String, wrong: Bool)
+        /// Gán một màn của máy con; `nil` là Không dùng.
+        case assign(node: String, display: String, target: OutputTarget?)
+        case publish(target: OutputTarget, layers: [NodeScriptLayer])
+        case manifest([NodeScriptMediaItem])
+        case mediaArrive(node: String, media: MediaID)
+        case linkDown(node: String)
+        case linkUp(node: String)
+        case masterRestart
+        case revoke(node: String)
+        case bye
+        case corrupt(node: String)
+        case status
+        case end
+    }
+
+    /// Giây kể từ đầu kịch bản.
+    public var at: TimeInterval
+    /// Số dòng trong tệp (1 trở đi).
+    public var line: Int
+    public var action: Action
+
+    public init(at: TimeInterval, line: Int, action: Action) {
+        self.at = at
+        self.line = line
+        self.action = action
+    }
+}
+
+/// Lỗi cú pháp của kịch bản, kèm số dòng.
+public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertible {
+    public var line: Int
+    public var message: String
+
+    public init(line: Int, message: String) {
+        self.line = line
+        self.message = message
+    }
+
+    public var description: String { "Dòng \(line): \(message)" }
+}
+
+/// Đọc kịch bản JSONL của `node-replay`. Mỗi dòng một đối tượng có `at` (giây) và `op`; dòng trống và dòng bắt đầu
+/// `#` bị bỏ. Các bước:
+///
+/// ```text
+/// {"at":0,"op":"seed","seed":7}
+/// {"at":0,"op":"node","name":"A","displays":["D1"],"skew":3.2,"latency":2,"jitter":0}
+/// {"at":1,"op":"approve","node":"A"}                 ({"wrong":true}: gõ sai)
+/// {"at":2,"op":"assign","node":"A","display":"D1","target":"program"}   (target null: Không dùng)
+/// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\"","image:nen-1"],"repeat":50,"every":0.2}
+/// {"at":3,"op":"manifest","items":[{"id":"nen-1","bytes":1000,"ext":"jpg"}]}
+/// {"at":4,"op":"media-arrive","node":"A","media":"nen-1"}
+/// {"at":5,"op":"link-down","node":"A"}    {"op":"link-up"}    {"op":"master-restart"}    {"op":"revoke"}
+/// {"at":9,"op":"bye"}    {"op":"corrupt","node":"A"}    {"op":"status"}    {"op":"end"}
+/// ```
+///
+/// `repeat` trải bước `publish` thành `repeat` bước cách nhau `every` giây, `{n}` trong lớp thay bằng 1, 2, ...
+public enum NodeScript {
+    public static let maxRepeat = 10_000
+    public static let maxSteps = 100_000
+
+    private struct Raw: Decodable {
+        var at: Double?
+        var op: String?
+        var seed: UInt64?
+        var name: String?
+        var node: String?
+        var displays: [String]?
+        var skew: Double?
+        var latency: Double?
+        var jitter: Double?
+        var wrong: Bool?
+        var display: String?
+        var target: String?
+        var layers: [String]?
+        var items: [RawItem]?
+        var media: String?
+        var `repeat`: Int?
+        var every: Double?
+    }
+
+    private struct RawItem: Decodable {
+        var id: String
+        var bytes: Int
+        var ext: String?
+    }
+
+    public static func parse(_ text: String) -> Result<[NodeScriptStep], NodeScriptError> {
+        var steps: [NodeScriptStep] = []
+        var nodes = Set<String>()
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        for (index, rawLine) in lines.enumerated() {
+            let number = index + 1
+            let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !line.isEmpty, !line.hasPrefix("#") else {
+                continue
+            }
+            guard let raw = try? JSONDecoder().decode(Raw.self, from: Data(line.utf8)) else {
+                return .failure(NodeScriptError(line: number, message: "không đọc được JSON"))
+            }
+            switch parse(raw, line: number, nodes: &nodes) {
+            case .success(let parsed):
+                steps.append(contentsOf: parsed)
+                if steps.count > maxSteps {
+                    return .failure(NodeScriptError(line: number, message: "quá \(maxSteps) bước"))
+                }
+            case .failure(let error):
+                return .failure(error)
+            }
+        }
+        return .success(steps)
+    }
+
+    private static func parse(
+        _ raw: Raw,
+        line: Int,
+        nodes: inout Set<String>
+    ) -> Result<[NodeScriptStep], NodeScriptError> {
+        func fail(_ message: String) -> Result<[NodeScriptStep], NodeScriptError> {
+            .failure(NodeScriptError(line: line, message: message))
+        }
+        guard let at = raw.at, at.isFinite, at >= 0 else {
+            return fail("thiếu `at` (giây, không âm)")
+        }
+        guard let op = raw.op else {
+            return fail("thiếu `op`")
+        }
+        func known(_ name: String?) -> String? {
+            guard let name, nodes.contains(name) else {
+                return nil
+            }
+            return name
+        }
+        let action: NodeScriptStep.Action
+        switch op {
+        case "seed":
+            guard let seed = raw.seed else {
+                return fail("seed cần `seed`")
+            }
+            action = .seed(seed)
+        case "node":
+            guard let name = raw.name, !name.isEmpty, !nodes.contains(name) else {
+                return fail("node cần `name` mới, không trùng")
+            }
+            let latency = raw.latency ?? 1
+            let jitter = raw.jitter ?? 0
+            let skew = raw.skew ?? 0
+            guard latency.isFinite, latency >= 0, jitter.isFinite, jitter >= 0, skew.isFinite else {
+                return fail("latency, jitter không âm, skew hữu hạn")
+            }
+            nodes.insert(name)
+            action = .node(
+                name: name, displays: raw.displays ?? ["D1"], skew: skew, latencyMs: latency, jitterMs: jitter)
+        case "approve":
+            guard let node = known(raw.node) else {
+                return fail("approve cần `node` đã khai báo")
+            }
+            action = .approve(node: node, wrong: raw.wrong ?? false)
+        case "assign":
+            guard let node = known(raw.node), let display = raw.display else {
+                return fail("assign cần `node` đã khai báo và `display`")
+            }
+            var target: OutputTarget?
+            if let name = raw.target {
+                guard let parsed = OutputTarget(rawValue: name) else {
+                    return fail("Đầu ra đích lạ: \(name)")
+                }
+                target = parsed
+            }
+            action = .assign(node: node, display: display, target: target)
+        case "publish":
+            guard let name = raw.target, let target = OutputTarget(rawValue: name) else {
+                return fail("publish cần `target` là program, broadcast hay stage")
+            }
+            let count = raw.repeat ?? 1
+            let every = raw.every ?? 0
+            guard count >= 1, count <= maxRepeat, every.isFinite, every >= 0 else {
+                return fail("repeat từ 1 tới \(maxRepeat), every không âm")
+            }
+            var steps: [NodeScriptStep] = []
+            for n in 1...count {
+                var layers: [NodeScriptLayer] = []
+                for compact in raw.layers ?? [] {
+                    let text = compact.replacingOccurrences(of: "{n}", with: String(n))
+                    guard let layer = NodeScriptLayer(compact: text) else {
+                        return fail("lớp lạ: \(compact)")
+                    }
+                    layers.append(layer)
+                }
+                steps.append(
+                    NodeScriptStep(
+                        at: at + Double(n - 1) * every, line: line, action: .publish(target: target, layers: layers)))
+            }
+            return .success(steps)
+        case "manifest":
+            var items: [NodeScriptMediaItem] = []
+            for item in raw.items ?? [] {
+                guard item.bytes >= 0, !item.id.isEmpty else {
+                    return fail("mục Danh sách cần có cần `id` và `bytes` không âm")
+                }
+                items.append(
+                    NodeScriptMediaItem(id: MediaID(item.id), bytes: item.bytes, fileExtension: item.ext ?? "jpg"))
+            }
+            action = .manifest(items)
+        case "media-arrive":
+            guard let node = known(raw.node), let media = raw.media, !media.isEmpty else {
+                return fail("media-arrive cần `node` đã khai báo và `media`")
+            }
+            action = .mediaArrive(node: node, media: MediaID(media))
+        case "link-down", "link-up", "revoke", "corrupt":
+            guard let node = known(raw.node) else {
+                return fail("\(op) cần `node` đã khai báo")
+            }
+            switch op {
+            case "link-down": action = .linkDown(node: node)
+            case "link-up": action = .linkUp(node: node)
+            case "revoke": action = .revoke(node: node)
+            default: action = .corrupt(node: node)
+            }
+        case "master-restart":
+            action = .masterRestart
+        case "bye":
+            action = .bye
+        case "status":
+            action = .status
+        case "end":
+            action = .end
+        default:
+            return fail("bước lạ: \(op)")
+        }
+        return .success([NodeScriptStep(at: at, line: line, action: action)])
+    }
+}

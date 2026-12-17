@@ -169,6 +169,16 @@ replay_remote() {
   diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-mau.txt")")
 }
 step "Kịch bản remote web (remote-replay)" replay_remote
+
+# Máy con (TM.4): một máy chủ và hai máy con trong bộ nhớ, đồng hồ và mạng giả; so với tệp mẫu từng byte.
+replay_node() {
+  local fixtures=Packages/TrinhChieuCore/Tests/NodeSyncTests/Fixtures
+  local actual
+  actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-mau.jsonl" 2>/dev/null) \
+    || return 1
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-mau.txt")")
+}
+step "Kịch bản máy con (node-replay)" replay_node
 step "Test TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --skip PerformanceTests
 # CI chạy test hiệu năng ở bước riêng chỉ cảnh báo (TRINHCHIEU_SKIP_PERF=1): máy CI dùng chung, số đo dao động.
 if [[ "${TRINHCHIEU_SKIP_PERF:-0}" != "1" ]]; then

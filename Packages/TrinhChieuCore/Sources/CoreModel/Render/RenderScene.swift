@@ -232,11 +232,44 @@ public struct InputRef: Sendable, Hashable, Codable {
     /// ngang. `nil`: toàn phần, không lật. Không ghi ra JSON khi `nil`.
     public var source: UnitRect?
 
-    public init(id: InputSourceID, crop: UnitRect = .full, source: UnitRect? = nil) {
+    /// Tách nền (TV.5): `nil` vẽ nguyên khung như cũ. Khác `nil` thì mục `.input` này **không đục**, kể cả khi phủ kín
+    /// khung vẽ; lõi dựng hình chưa có mặt nạ (máy con, bản cũ) vẫn vẽ nguyên khung. Không ghi ra JSON khi `nil`.
+    public var cutout: InputCutout?
+
+    public init(id: InputSourceID, crop: UnitRect = .full, source: UnitRect? = nil, cutout: InputCutout? = nil) {
         self.id = id
         self.crop = crop.clamped
         self.source = source
+        self.cutout = cutout
     }
+
+    // Mã hoá viết tay (TV.5): ba khoá cũ ghi đúng như bản tự sinh trước đây (cảnh cũ giống từng byte); `cutout` chỉ ghi
+    // khi khác `nil`, giá trị lạ đọc thành `nil` để không làm hỏng cả cảnh.
+    private enum CodingKeys: String, CodingKey {
+        case id, crop, source, cutout
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(InputSourceID.self, forKey: .id)
+        crop = try container.decode(UnitRect.self, forKey: .crop)
+        source = try container.decodeIfPresent(UnitRect.self, forKey: .source)
+        cutout = (try? container.decodeIfPresent(InputCutout.self, forKey: .cutout)) ?? nil
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(crop, forKey: .crop)
+        try container.encodeIfPresent(source, forKey: .source)
+        try container.encodeIfPresent(cutout, forKey: .cutout)
+    }
+}
+
+/// Kiểu tách nền của một nguồn vào (TV.5). Chỉ một giá trị; thêm kiểu mới (khoá màu) thì thêm case.
+public enum InputCutout: String, Sendable, Hashable, Codable {
+    /// Giữ người, bỏ phông.
+    case person
 }
 
 /// Kiểu chữ đã giải xong (không còn tham chiếu tới mẫu), mọi trường bắt buộc.
