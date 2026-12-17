@@ -141,6 +141,9 @@ enum ZoomBridgeWire {
 
     struct Event: Codable, Equatable {
         /// `status`, `roster`, `spotlight`, `send`, `audio` (`state`: `receiving`, `failed`, `noMuteSpeaker`).
+        /// `sendAudio` (`state`: `off`, `waiting`, `sending`, `recovering` kèm `failure` là `stalled`, `notStarted`,
+        /// `roomChange`; `failed` kèm `code`; `noMuteSpeaker`). `room` (`state` `switched`, `code` là mã trạng thái
+        /// đổi phòng của SDK: 14 tới 17).
         var ev: String
         /// Với `status`: `idle`, `loaded`, `joining`, `waitingRoom`, `needsPermission`, `receiving`, `permissionRevoked`,
         /// `reconnecting`, `ended`, `failed`.

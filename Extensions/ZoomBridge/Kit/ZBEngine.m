@@ -49,6 +49,13 @@
     int _micEmptyTicks;  // nhịp liền nhau không có gói để nhả, khoá _sendLock
     uint64_t _micUnderruns, _micOverflows, _micFailures, _micBusy;
     ZoomSDKError _micLastError;
+    // Canh gửi tiếng (sự cố 16/12 và 17/12/2026): mốc lần cuối SDK nhận gói (khoá _sendLock); phần còn lại trên luồng chính.
+    double _micLastSentAt;
+    double _micNotSendingSince;  // 0 khi đang gửi hoặc không muốn gửi
+    double _micNextRecoverAt;    // chưa tới mốc này thì chưa gắn lại lần nữa
+    double _micHealthySince;     // đang gửi đều từ mốc này; đủ lâu thì quên số lần gắn lại
+    int _micRecoveries;
+    BOOL _micReattachPending;
     dispatch_source_t _micTimer;  // chỉ đụng trên luồng chính
     dispatch_queue_t _micQueueThread;
     os_unfair_lock _sendLock;
@@ -272,6 +279,9 @@
             break;
         case ZoomSDKMeetingStatus_Reconnecting:
             [self status:@"reconnecting"];
+            // Nối lại mạng thì SDK dựng lại đường tiếng; bộ gửi cũ có thể không còn nhận gói. Vào lại phòng
+            // (`inMeeting`) sẽ gắn micro ảo mới.
+            if (_micAttached) [self detachMic];
             break;
         case ZoomSDKMeetingStatus_Failed:
             _inMeeting = NO;
@@ -303,11 +313,27 @@
             [self emitRosterNow];
             break;
         default:
+            // Vào, ra phòng phụ hay hậu trường hội thảo: SDK dựng lại đường tiếng nhưng không gọi lại micro ảo.
+            if ([self isRoomSwitch:state]) [self roomSwitched:state];
             break;
     }
 }
 
-/// Lỗi do chính phòng (sai mật khẩu, không có phòng, đã kết thúc, SDK cũ): vào lại không ZAK cũng không giúp gì.
+/// Mã trạng thái đổi phòng trong cùng cuộc họp (đối chiếu tệp header ZoomSDK trên máy chiếu 17/12/2026):
+/// 14 vào phòng phụ, 15 rời phòng phụ, 16 vào hậu trường hội thảo, 17 rời hậu trường. Dùng số vì tên hằng đổi theo bản SDK.
+- (BOOL)isRoomSwitch:(ZoomSDKMeetingStatus)state {
+    int raw = (int)state;
+    return raw >= 14 && raw <= 17;
+}
+
+/// Sự cố 17/12/2026 08:06:49: chủ phòng xếp Cầu nối vào phòng phụ; SDK lấy micro của máy (BlackHole) thay micro ảo,
+/// phòng chính mất tiếng tới khi Cầu nối vào lại. Gỡ hẳn micro ảo rồi gắn lại khi đường tiếng mới sẵn sàng.
+- (void)roomSwitched:(ZoomSDKMeetingStatus)state {
+    NSLog(@"Cầu nối Zoom: đổi phòng (trạng thái %d), gắn lại micro ảo", (int)state);
+    [self emit:@{@"ev": @"room", @"state": @"switched", @"code": @((int)state)}];
+    [self reattachMicAfter:3.0 reason:@"roomChange"];
+}
+ (sai mật khẩu, không có phòng, đã kết thúc, SDK cũ): vào lại không ZAK cũng không giúp gì.
 - (BOOL)isRoomError:(ZoomSDKMeetingError)error {
     switch (error) {
         case ZoomSDKMeetingError_PasswordError:
@@ -532,6 +558,7 @@
         [strong emitRosterNow];
         [strong emitSpotlight];
         if (++strong->_tickCount % 5 == 0) [strong guardSpeaker];
+        [strong checkMicHealth];
         double now = CACurrentMediaTime();
         ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
         for (ZBStream *s in strong->_streams.allValues) {
@@ -601,6 +628,75 @@
         original, supported, [ac isUseOriginalSoundOn], adjust, music);
 }
 
+/// Gỡ micro ảo khỏi SDK (giữ ý muốn gửi): đúng bước bạn làm tay ngày 16/12 khi chọn "Không gửi tiếng".
+- (void)detachMic {
+    ZoomSDKRawDataAudioSourceController *as = nil;
+    [ZoomSDK.sharedSDK.getRawDataController getRawDataAudioSourceHelper:&as];
+    [as setExternalAudioSource:nil];
+    [self resetAudioSending];
+}
+
+/// Gỡ micro ảo rồi `delay` giây sau gắn lại (đúng cách đã cứu tiếng ngày 16/12). Báo Hệ thống `recovering` kèm lý do.
+- (void)reattachMicAfter:(double)delay reason:(NSString *)reason {
+    if (!_wantAudioSend || _leaving) return;
+    _micRecoveries++;
+    NSLog(@"Cầu nối Zoom: gắn lại micro ảo lần %d (%@)", _micRecoveries, reason);
+    if (_micAttached) [self detachMic];
+    [self emit:@{@"ev": @"sendAudio", @"state": @"recovering", @"failure": reason}];
+    if (_micReattachPending) return;
+    _micReattachPending = YES;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        self->_micReattachPending = NO;
+        if (!self->_wantAudioSend || !self->_inMeeting || self->_leaving) return;
+        [self applyAudioSending];
+    });
+}
+
+/// Chờ giữa các lần tự gắn lại: lần đầu ngay, sau đó 10, 30, 60 giây (không dồn dập khi Zoom từ chối lâu).
+static double ZBMicBackoff(int recoveries) {
+    static const double steps[] = {0, 10, 30, 60};
+    return steps[MIN(MAX(recoveries, 0), 3)];
+}
+
+/// Mỗi giây trên luồng chính. Hai tình huống tự gắn lại micro ảo:
+/// 1. Đang gửi mà SDK không nhận gói nào quá 5 giây trong khi có tiếng chờ (sự cố 16/12: SDK bảo chờ mãi).
+/// 2. Muốn gửi, đã ở trong phòng mà quá 15 giây chưa vào trạng thái gửi (gắn hỏng, đổi phòng mà không có tin).
+- (void)checkMicHealth {
+    double now = CACurrentMediaTime();
+    if (!_wantAudioSend || !_inMeeting || _leaving) {
+        _micNotSendingSince = 0;
+        _micHealthySince = 0;
+        _micRecoveries = 0;
+        return;
+    }
+    os_unfair_lock_lock(&_sendLock);
+    BOOL sending = _micSending && _micSender != nil;
+    double lastSent = _micLastSentAt;
+    NSUInteger queued = _micQueue.length / kMicPacket;
+    os_unfair_lock_unlock(&_sendLock);
+    if (_micReattachPending || now < _micNextRecoverAt) return;
+    if (sending) {
+        _micNotSendingSince = 0;
+        if (queued > 0 && lastSent > 0 && now - lastSent > 5) {
+            [self logMicStats];
+            _micHealthySince = 0;
+            _micNextRecoverAt = now + ZBMicBackoff(_micRecoveries + 1);
+            [self reattachMicAfter:1.5 reason:@"stalled"];
+            return;
+        }
+        if (_micHealthySince == 0) _micHealthySince = now;
+        if (now - _micHealthySince > 120) _micRecoveries = 0;
+        return;
+    }
+    _micHealthySince = 0;
+    if (_micNotSendingSince == 0) _micNotSendingSince = now;
+    if (now - _micNotSendingSince > 15) {
+        _micNotSendingSince = 0;
+        _micNextRecoverAt = now + ZBMicBackoff(_micRecoveries + 1);
+        [self reattachMicAfter:1.5 reason:@"notStarted"];
+    }
+}
+
 - (void)resetAudioSending {
     _micAttached = NO;
     [self stopMicTimer];
@@ -622,6 +718,7 @@
 - (void)onMicStartSend {
     os_unfair_lock_lock(&_sendLock);
     _micSending = YES;
+    _micLastSentAt = CACurrentMediaTime();
     os_unfair_lock_unlock(&_sendLock);
     NSLog(@"Cầu nối Zoom: micro ảo bắt đầu gửi");
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -733,6 +830,7 @@ static const NSUInteger kMicPrime = kMicPacket * 4;
         if (_micQueue.length >= length) [_micQueue replaceBytesInRange:NSMakeRange(0, length) withBytes:NULL length:0];
         if (e == ZoomSDKError_Success) {
             _sentAudio += length / kMicPacket;
+            _micLastSentAt = CACurrentMediaTime();
         } else {
             _micFailures++;
             _micLastError = e;

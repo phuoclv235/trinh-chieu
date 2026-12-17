@@ -44,8 +44,11 @@ import os
     private(set) var sendsVideo = false
     /// Hệ thống muốn gửi tiếng hội trường (TZ.13b).
     private(set) var sendsAudio = false
-    /// Gửi tiếng: `waiting`, `sending`, `failed`, `noMuteSpeaker`, `off`.
+    /// Gửi tiếng: `waiting`, `sending`, `recovering`, `failed`, `noMuteSpeaker`, `off`.
     private(set) var sendAudioState: String?
+    /// Kèm tin `sendAudio` cuối: lý do khi `recovering` (`stalled`, `notStarted`, `roomChange`), mã lỗi khi `failed`.
+    private(set) var sendAudioReason: String?
+    private(set) var sendAudioCode: Int?
     /// Tiếng về (TZ.13a): `receiving`, `failed`, `noMuteSpeaker` (không có loa câm, Cầu nối không nối tiếng).
     private(set) var audioState: String?
     /// Cỡ đang chạy thật của từng luồng, theo tin `streams` cuối của Cầu nối (TZ.15). Luồng Cầu nối chưa báo thì không có.
@@ -160,7 +163,11 @@ import os
         sendsVideo = enabled
         sendsAudio = audio
         if !enabled { sendState = .off }
-        if !audio { sendAudioState = nil }
+        if !audio {
+            sendAudioState = nil
+            sendAudioReason = nil
+            sendAudioCode = nil
+        }
         send(.sending(video: enabled, audio: audio))
     }
 
@@ -420,7 +427,21 @@ import os
             audioState = event.state
         case "sendAudio":
             sendAudioState = event.state
-            logger.info("Gửi tiếng lên phòng: \(event.state ?? "?", privacy: .public)")
+            sendAudioReason = event.failure
+            sendAudioCode = event.code
+            if event.state == "recovering" || event.state == "failed" {
+                let state = event.state ?? "?"
+                let reason = event.failure ?? "-"
+                let code = event.code ?? 0
+                logger.error(
+                    "Gửi tiếng lên phòng: \(state, privacy: .public) (\(reason, privacy: .public), \(code, privacy: .public))"
+                )
+            } else {
+                logger.info("Gửi tiếng lên phòng: \(event.state ?? "?", privacy: .public)")
+            }
+        case "room":
+            logger.error(
+                "Cầu nối bị chuyển phòng trong cuộc họp (mã \(event.code ?? 0, privacy: .public)), gắn lại micro ảo")
         case "streams":
             guard let reports = event.streams?.elements else { break }
             applyStreams(reports)

@@ -72,6 +72,11 @@ enum ZoomSendState: Equatable, Sendable {
     @ObservationIgnored let audioCapture: ZoomAudioCapture
     @ObservationIgnored private weak var audioClient: ZoomBridgeClient?
 
+    /// Thanh cảnh báo của màn điều khiển: báo khi phòng Zoom không nhận tiếng (sự cố 16/12, 17/12/2026).
+    @ObservationIgnored weak var warnings: WarningCenter?
+    @ObservationIgnored private var audioWatch = ZoomAudioSendWatch()
+    @ObservationIgnored private let clockOrigin = ContinuousClock.now
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         audioCapture = ZoomAudioCapture(defaults: defaults)
@@ -130,11 +135,13 @@ enum ZoomSendState: Equatable, Sendable {
         let current = isEnabled ? (meeting?.client?.sendState ?? .off) : .off
         if state != current { state = current }
         guard let meeting, let client = meeting.client else {
+            reportAudio(nil)
             detach()
             return
         }
         let sendsAudio = isEnabled && audioCapture.isConfigured
         client.setSendsVideo(isEnabled, audio: sendsAudio)
+        watchAudio(client: client, wanted: sendsAudio, inMeeting: meeting.isInMeeting)
         guard isEnabled, meeting.isInMeeting else {
             detach()
             return
@@ -143,6 +150,25 @@ enum ZoomSendState: Equatable, Sendable {
         let size = client.sendState.pixelSize ?? Self.defaultSize
         guard attachedSize != size || attachedClient !== client else { return }
         attach(size: size, client: client)
+    }
+
+    /// Mỗi nhịp kiểm: phòng Zoom có đang nhận tiếng không. Cầu nối tự gắn lại micro ảo; đây chỉ báo cho người trực.
+    private func watchAudio(client: ZoomBridgeClient, wanted: Bool, inMeeting: Bool) {
+        audioWatch.noteDetail(reason: client.sendAudioReason, code: client.sendAudioCode)
+        let problem = audioWatch.update(
+            wanted: wanted, inMeeting: inMeeting, state: client.sendAudioState, at: ContinuousClock.now - clockOrigin)
+        reportAudio(problem)
+    }
+
+    private func reportAudio(_ problem: ZoomAudioSendWatch.Problem?) {
+        let message = problem?.message
+        guard warnings?.zoomAudioProblem != message else { return }
+        if let message {
+            logger.error("Cảnh báo tiếng gửi Zoom: \(message, privacy: .public)")
+        } else if warnings?.zoomAudioProblem != nil {
+            logger.info("Tiếng gửi Zoom đã chạy lại")
+        }
+        warnings?.zoomAudioProblem = message
     }
 
     private func attach(size: PixelSize, client: ZoomBridgeClient) {
