@@ -391,3 +391,35 @@ Theo `plans/giai-doan-3/README.md` mục 4 và đặc tả TV.1 mục 4, TV.2 m�
 3. **Biểu tượng Nguồn Zoom trong Cảnh đầu ra đổi từ máy quay sang người** (giống khung Media) để máy quay chỉ còn nghĩa camera thật.
 4. Biểu tượng mới trong `ui.js`: `rec`, `drive`, `flip`. Không thêm cỡ chữ, bo góc mới.
 5. Tên, số trong mẫu là ví dụ (Sony FX30, Elgato Cam Link 4K, ổ Samsung T7, dung lượng ước theo TG.1: H.264 khoảng 5,5 GB mỗi giờ, HEVC khoảng 3,7 GB).
+
+## T1.19 Khi phát hết (mẫu bổ sung, PR 2) · chờ Phuoc duyệt
+
+Theo `plans/giai-doan-1b/T1.19-khi-phat-het.md` mục 6.1 và mục 5. Tệp mới `end-action.html`, dùng chung `tokens.css`, `ui.css`, `ui.js`; không thêm màu, cỡ chữ, bo góc, chỉ thêm bốn biểu tượng. Mẫu vẽ hai khối liên quan của màn Trực tiếp đúng theo mẫu đã duyệt: ô "Lớp đang lên màn" hai cỡ hàng (`layer-compact.html` phương án C) ở trái, khung Media ba ngăn (`media-roles.html`) kèm Bảng bấm nhanh ở phải. Câu hỏi cần chọn: `plans/giai-doan-1b/mau-t119-tb3-cau-hoi.md`.
+
+| Điểm của mục 6.1 | Trạng thái trên thanh mẫu | Ảnh |
+| --- | --- | --- |
+| 1. Nút Khi phát hết trên thẻ video, bốn biểu tượng luôn hiện, bấm mở trình đơn, "tự chọn" | (mặc định), "Trình đơn Khi phát hết" | `end-action-*`, `end-action-trinh-don-*` |
+| 2. "Phát tiếp…" mở ô chọn media trong trình đơn; thẻ có chuỗi có vạch nối và tên đích | "Phát tiếp: chọn đích", "Thẻ có chuỗi", "Đích đã mất" | `end-action-chon-dich-*`, `-chuoi-`, `-mat-dich-` |
+| 3. Phím bật tắt Lặp (mẫu vẽ `⌥L`, vì `L` và `⇧L` đã là tua tới 10 và 30 giây của dải tua T1.24), chuột phải "Khi phát hết" | "Chuột phải thẻ, phím ⌥L" | `end-action-chuot-phai-1512-toi.png` |
+| 4. Ô Nền, Clip, Lớp phủ: biểu tượng cạnh giờ còn lại, đổi ý tại chỗ, mười giây cuối, "Đã hết", "Phát lại" | "Dải lớp: mười giây cuối", "Dải lớp: đã hết", "Đổi ý tại chỗ", "Đã đổi ý: dừng sau vòng này" | `end-action-muoi-giay-cuoi-*`, `-da-het-*`, `-doi-y-*`, `-da-doi-y-` |
+| 5. Bảng bấm nhanh: cùng biểu tượng, chuột phải, bấm lại ô đã hết là phát lại | "Bảng bấm nhanh" | `end-action-bam-nhanh-1512-toi.png` |
+| 6. Soạn thảo: "Tự sang trang: sau … giây, khi video của trang phát hết" | "Soạn thảo: Tự sang trang" | `end-action-tu-sang-trang-1512-toi.png` |
+| 7. Mục media trong chương trình: "Dừng ở khung cuối, Sang mục kế" | "Mục media trong chương trình" | `end-action-muc-chuong-trinh-1512-toi.png` |
+
+- **Biểu tượng:** Lặp là vòng mũi tên (biểu tượng `loop` sẵn có); Dừng ở khung cuối là tam giác phát chạm vạch chặn; Trả lớp là mũi tên xuống đáy; Phát tiếp là mũi tên nối sang ô nhỏ. Đích đã mất: biểu tượng cảnh báo màu `--late`, dòng phụ "Mất đích · giữ khung cuối".
+- **Mặc định (mục 5):** trình đơn ghi "tự chọn" ở dòng đang là mặc định gợi ý và nói lý do ở chân ("Hệ thống tự chọn vì clip có tiếng").
+- **Đổi ý tại chỗ** dùng lời theo ngữ cảnh ("Dừng sau vòng này", "Trả lớp sau vòng này"); nút có chấm trắng nhỏ khi đang khác thiết lập của media. Không dùng cam đất cho dấu này (cam đất là "đang lên màn"); riêng số đếm mười giây cuối dùng cam đất vì là việc sắp xảy ra trên màn.
+- **Điểm lệch so với đặc tả:** (a) Lớp Clip (T1.25) có sau đặc tả, mẫu coi Clip như Nền và Lớp phủ: có biểu tượng, đổi ý tại chỗ, báo trước. (b) Hàng ô Lớp chỉ một dòng 34 px, nên dòng báo trước rút còn "rồi" kèm biểu tượng và tên đích; câu đầy đủ ở chú giải. (c) Ở ô Lớp hẹp (cửa sổ 1280) nút "Phát lại" chỉ còn biểu tượng. (d) Tên media hiện theo tên trong thư viện, không theo tên tệp.
+- Hai trạng thái "Phương án: …" chỉ để so sánh cho câu hỏi 1 và 3, không phải đề xuất chính.
+
+## TB.3 PR 3 "Thêm lớp" và "Bộ lọc" (mẫu bổ sung vào `looks.html`) · chờ Phuoc duyệt
+
+Theo `plans/giai-doan-1b/TB.3-nhieu-lop-va-bo-loc.md` mục 4.2. Các trạng thái mới có tiền tố "TB.3 ·" trên thanh mẫu; các trạng thái đã duyệt không đổi (ảnh cũ so từng điểm ảnh vẫn khớp). Ảnh: `looks-nhieu-lop-*`, `looks-them-lop-*`, `looks-chon-anh-`, `looks-mang-mau-`, `looks-lam-mo-nen-`, `looks-chinh-mau-`, `looks-cat-`, `looks-doi-ten-lop-`, `looks-chuot-phai-lop-`, `looks-bo-loc-chu-`, `looks-lop-mo-thu-ba-`, `looks-du-16-lop-`, `looks-thieu-anh-`, `looks-pa-ten-vung-`.
+
+- **Bố cục mẫu** "Giáng Sinh · logo và hai nguồn": 7 lớp, có logo (ảnh PNG trong suốt), tấm nền đen 60% dưới phụ đề, hai nguồn vào (Nguồn Zoom, Camera bục giảng). Mọi lớp nằm trong vùng xem chính, chỉ Nền và tấm nền tràn xuống phần khuất.
+- **Thêm lớp:** trình đơn chia hai nhóm. "Thêm được nhiều lần": Ảnh, logo… (mở bảng chọn media, ngăn Lớp phủ trước), Mảng màu, Nguồn vào (trình đơn con liệt kê nguồn, nguồn đã có vẫn thêm được). "Chỉ có một": Trang chiếu, Phụ đề, Nền theo trang (đã có thì mờ), Lớp phủ. Chân trình đơn ghi "7 / 16 lớp".
+- **Danh sách lớp:** tên sửa tại chỗ (bấm đúp hoặc ↩), dấu ba thanh trượt khi lớp có bộ lọc, dấu cảnh báo khi thiếu ảnh. Chuột phải: Đổi tên, Nhân bản (⌘D), Chép và Dán bộ lọc, Đặt lại bộ lọc, lên xuống một bậc, Xoá lớp.
+- **Mục "Bộ lọc"** trong cột thuộc tính, gộp mục "Hiệu ứng" đang có trong ứng dụng (bốn kiểu Phẳng, Kính, Viền mảnh, Nổi; Bo góc; Viền; Đổ bóng mềm; nút "Nền tối", "Màu gốc") với phần mới: Cắt (bốn ô số, hoặc giữ ⌥ kéo tay nắm), Độ sáng, Tương phản, Bão hoà, Làm mờ, Lật ngang. Mỗi thông số một thanh trượt kèm ô số; "Đặt lại" và số phép lọc đang bật ở đầu mục. Độ mờ nằm ngay trên, nay chỉnh được. Thanh trượt chạy thật trong mẫu: kéo là khung vẽ đổi theo.
+- **Giới hạn:** đủ 16 lớp thì nút "Thêm lớp" tắt, số đếm vàng chanh, có dòng báo. Đã có 2 lớp làm mờ thì thanh Làm mờ của lớp thứ ba tắt, dòng báo nằm ngay dưới thanh và nêu tên hai lớp đang mờ. Trang chiếu và Phụ đề: Làm mờ và Lật ngang tắt, có câu giải thích.
+- **Thiếu ảnh:** vùng trên khung vẽ chỉ còn khung nét đứt vàng chanh (đầu ra bỏ qua lớp, không hiện ô lỗi), danh sách có dấu cảnh báo, cột thuộc tính có nút "Chọn ảnh khác…".
+- **Điểm lệch:** cột thuộc tính của các trạng thái TB.3 gọn hơn mẫu đã duyệt để đủ chỗ cho Bộ lọc: X, Y, Rộng, Cao một hàng; "Hiện" và "Khoá chỗ" một hàng; bỏ hàng nút căn (vẫn có bằng hút và phím). Tên gọi "Lớp" theo đặc tả; ứng dụng và `docs/thuat-ngu.md` hiện gọi "Vùng": xem câu hỏi 4 và trạng thái "Phương án tên: Vùng".
