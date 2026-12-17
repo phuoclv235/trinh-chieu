@@ -39,6 +39,7 @@ struct MainToolbar: View {
             FrameMeter()
             BroadcastMeter()
             RemoteIndicator()
+            RecordingIndicator()
             LiveOutputToggle()
             RehearsalToggle()
             FreezeToggle()
@@ -89,6 +90,42 @@ struct RemoteIndicator: View {
             .help(Text(verbatim: summary))
             .accessibilityLabel(Text(verbatim: summary))
         }
+    }
+}
+
+/// Chấm ghi hình tạm (TG.1 PR 2): chỉ hiện khi đang ghi, đỏ kèm thời lượng; bấm thì hỏi dừng. Nút Ghi đầy đủ ở
+/// TG.1 PR 3 theo `design/recording.html`.
+struct RecordingIndicator: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let recording = environment.recording
+        if recording.isActive, let start = recording.startedAt {
+            Button {
+                environment.confirmStopRecording()
+            } label: {
+                HStack(spacing: 6) {
+                    Lamp(style: .steady(recording.warning == nil ? Palette.rec : Palette.warn))
+                    TimelineView(.periodic(from: start, by: 1)) { context in
+                        Text(verbatim: Self.elapsed(from: start, to: context.date))
+                            .font(Typography.numberSmall)
+                            .foregroundStyle(Palette.text2)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .frame(height: Metrics.controlHeight)
+                .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(Text(verbatim: "Đang ghi hình. Bấm để dừng."))
+            .accessibilityLabel(Text(verbatim: "Đang ghi hình"))
+        }
+    }
+
+    static func elapsed(from start: Date, to now: Date) -> String {
+        let seconds = max(0, Int(now.timeIntervalSince(start)))
+        return String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
     }
 }
 

@@ -63,6 +63,7 @@ Tra theo triệu chứng, mã nhật ký và danh sách mọi tệp: `docs/ban-d
 | | `DMXProbe` (công cụ `dmx-probe`) | Linux, Mac | Thử tay đường xuất từ dòng lệnh: `swift run --package-path Packages/TrinhChieuCore dmx-probe` |
 | `Packages/TrinhChieuMedia` | `RenderEngine` | Mac | Thiết bị Metal, bộ trộn, dựng chữ, ảnh, video, chuyển cảnh, cửa sổ đầu ra, dựng ngoài màn hình để test |
 | | `MediaImport` | Mac | Nhập PDF (PDFKit), tạo ảnh thu nhỏ, đọc thông tin video |
+| | `Recording` | Mac | Ghi hình một đầu ra kèm tiếng (TG.1): `MovieRecorder` bọc `AVAssetWriter`, tệp `.mov` phân mảnh, không chặn vòng vẽ, tiếng đi qua `RecordingAudioTimeline` (CoreModel). Chỉ phụ thuộc `CoreModel` |
 | `App` | `TrinhChieu` (ứng dụng) | Mac | Giao diện, cài đặt, bảng lệnh, nối `ShowController` với `RenderEngine` |
 
 Bên trong `App/TrinhChieu` (T1.7):

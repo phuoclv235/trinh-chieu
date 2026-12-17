@@ -70,6 +70,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var curtainEnabled: Bool
     /// Làm mờ, tối Nền và Trang chiếu dưới khung Zoom khi Zoom đang trên Màn LED (Phuoc 2026-12-16). Mặc định bật.
     var zoomBackdrop: Bool
+    /// Ghi hình (TG.1): ghi đầu ra nào, thư mục, chất lượng, tiếng. Thư mục là đường dẫn của máy này.
+    var recording: RecordingSettings
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -108,6 +110,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.zoomLookID = nil
         self.curtainEnabled = true
         self.zoomBackdrop = true
+        self.recording = RecordingSettings()
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -141,6 +144,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         zoomLookID = field(.zoomLookID, defaults.zoomLookID)
         curtainEnabled = field(.curtainEnabled, defaults.curtainEnabled)
         zoomBackdrop = field(.zoomBackdrop, defaults.zoomBackdrop)
+        recording = field(.recording, defaults.recording)
     }
 
     /// Thư mục thư viện mặc định.
