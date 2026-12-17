@@ -77,6 +77,16 @@ struct TrinhChieuApp: App {
         // Không tự mở lại khi khởi động (T1.14): cửa sổ phụ chỉ mở khi bạn gọi.
         .restorationBehavior(.disabled)
 
+        Window(Text(verbatim: "Thư viện"), id: LibraryWindow.windowID) {
+            LibraryWindow()
+                .environment(environment)
+        }
+        .defaultSize(width: 1512, height: 900)
+        // Không tự mở lại khi khởi động (T1.14): cửa sổ phụ chỉ mở khi bạn gọi. Mục menu tự sinh được thay bằng
+        // `LibraryWindowCommands`.
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
+
         Window(Text(verbatim: "Cảnh đèn"), id: LightSceneEditorWindow.windowID) {
             LightSceneEditorWindow()
                 .environment(environment)
@@ -198,6 +208,7 @@ private struct FullModeCommands: Commands {
         InterpretationCommands(environment: environment, controller: interpretation)
         SettingsTransferCommands(environment: environment, interpretation: interpretation)
         OutputLookCommands()
+        LibraryWindowCommands()
         LightingCommands(environment: environment)
         ComposeAssistantCommands(environment: environment)
         StageCommands(environment: environment)

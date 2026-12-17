@@ -22,6 +22,7 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Đèn ra sai màu, sai độ sáng, mờ giật, nhả cảnh không về cảnh cũ | `Packages/TrinhChieuCore/Sources/Lighting/Engine/LightingEngine.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Engine/LightingSnapshot.swift` | |
 | Bật đèn mà không thấy ô Đèn ở Trực tiếp, bấm Cảnh đèn không đổi, Tắt đèn bấm nhầm là tắt, thanh chuyển cảnh chạy mãi | `App/TrinhChieu/Lighting/LightingLiveBlock.swift`, `App/TrinhChieu/Lighting/SceneButton.swift`, `App/TrinhChieu/Live/MonitorBand.swift` | `light` |
 | Không mở được cửa sổ Cảnh đèn, Lưu cảnh bị khoá, chấm sơ đồ sai màu, đóng cửa sổ mà đèn vẫn theo bản xem thử | `App/TrinhChieu/Lighting/LightSceneEditorWindow.swift`, `App/TrinhChieu/Lighting/LightSceneDraft.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Scene/SceneValidator.swift` | `light` |
+| Nhật ký buổi nhóm trống, buổi vừa chạy không hiện, báo "Không đọc được", Xuất ra sai, xoá không hoàn tác được | `App/TrinhChieu/Library/ServiceLogBrowser.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryStore+ServiceLogHistory.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/ServiceLogReport.swift` | `lib` |
 | Giàn đèn báo chồng địa chỉ, tràn kênh 512, tệp `lighting/` đọc mất đèn | `Packages/TrinhChieuCore/Sources/Lighting/Checks/RigValidator.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Codec/LightingCodec.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Codec/LenientDecoding.swift` | |
 | Bấm Cảnh đèn mà đèn không đổi, nhóm không nhắc tới bị đổi | `Packages/TrinhChieuCore/Sources/Lighting/Playback/LightingReducer.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Scene/SceneResolver.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Playback/LightingController.swift` | |
 | Mở lại app đèn không về cảnh cũ, mời "Cảnh đèn lần trước" sai lúc | `Packages/TrinhChieuCore/Sources/Lighting/Store/LightingJournal.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Playback/LightingController.swift` | |
@@ -218,6 +219,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `App/TrinhChieu/Nodes/` | Máy chủ của Máy con: bật tắt, ghép, gán vai, chép media, Cài đặt › Máy con, chấm trên thanh công cụ | `node` |
 | `App/TrinhChieu/NodeMode/` | Chế độ máy con: tìm máy chủ, ghép, nhận cảnh, chép media, màn ghép, cửa sổ máy con, màn chọn chế độ | `node` |
 | `App/TrinhChieu/Lighting/` | Mảng Đèn trong ứng dụng: công tắc, phiên đèn, cảnh báo dây | `light` |
+| `App/TrinhChieu/Library/` | Cửa sổ Thư viện: Nhật ký buổi nhóm, bảo trì thư viện | `lib` |
 | `App/TrinhChieu/Design/` | Màu, chữ, thành phần chung | |
 | `Extensions/VirtualCamera/` | Tiện ích camera ảo | riêng |
 | `Extensions/Curtain/` | Tiến trình phụ Màn chắn (`TrinhChieuCurtain.app`) | riêng |
