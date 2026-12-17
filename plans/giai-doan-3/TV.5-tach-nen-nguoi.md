@@ -152,7 +152,7 @@ Quy tắc (mọi con số nằm trong `CutoutTuning`, là giá trị khởi đ�
 | Từ `bypassed` thử lại | Sau 30 giây yên ổn (`pressure == .normal`), gấp đôi mỗi lần hụt | Lên `fast` |
 | Thôi thử | 3 lần về `bypassed` trong 10 phút | Ở `bypassed` tới khi `reset`; `notice = .suspended` |
 
-`CutoutNotice`: `.lowered` ("Tách nền đang chạy mức nhẹ vì máy bận"), `.bypassed` ("Tách nền tạm tắt vì máy bận, camera hiện nguyên khung"), `.suspended` ("Tách nền đã tắt cho buổi này. Bật lại ở ô Zoom khi máy rảnh hơn"). Chữ xưng "Hệ thống", "bạn" theo quy chuẩn khi lên giao diện ở PR 3.
+`CutoutNotice`: `.lowered` ("Tách nền đang chạy mức nhẹ vì máy bận"), `.bypassed` ("Tách nền tạm tắt vì máy bận, camera hiện nguyên khung"), `.suspended` ("Tách nền đã tắt cho buổi này vì máy bận nhiều lần. Đổi Mức sang Nhẹ ở Thiết lập camera để bật lại"; đổi mức dựng lại bộ tách nên bộ điều tiết bắt đầu lại). Chữ xưng "Hệ thống", "bạn" theo quy chuẩn khi lên giao diện ở PR 3.
 
 `CutoutTuning` còn mang các số cho bộ vẽ (PR 2 đọc, PR 1 chỉ khai báo và kiểm miền giá trị): bề ngang bản thu nhỏ 512 điểm, tỉ lệ trộn mặt nạ theo thời gian 0,5, độ mềm viền 1,2% bề ngang mặt nạ, co viền vào 0,4%, mờ dần khi đổi giữa tách và nguyên khung 0,3 giây.
 
