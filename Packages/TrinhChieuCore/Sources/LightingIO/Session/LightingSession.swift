@@ -83,6 +83,9 @@ public final class LightingSession {
             journal: journal ?? LightingJournal(directory: journalDirectory))
     }
 
+    /// Giờ của đồng hồ đèn (cùng gốc với `RunSummary.startedAt`), cho thanh tiến độ chuyển cảnh.
+    public func now() -> Double { clock.now() }
+
     /// Số đường gửi đang mở (cho test và chẩn đoán).
     public var openTransportCount: Int { openTransports.open }
 

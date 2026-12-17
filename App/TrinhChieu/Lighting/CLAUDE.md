@@ -10,7 +10,7 @@ Nối lõi `Lighting`, `LightingIO` với ứng dụng (TL.5, đặc tả `plans
 
 Quy tắc an toàn: không bao giờ gửi khung 0 (tắt, đổi dây, đổi thư viện, thoát đều giữ khung cuối); F1 không tắt đèn; lỗi của mảng Đèn không chạm hình, tiếng, phím.
 
-Giao diện: Cài đặt › Đèn ở `Settings/LightingSettingsTab.swift` (PR 2), Giàn đèn, Nhóm đèn, Thử kênh ở `RigTableView`, `GroupsEditor`, `ChannelTestPanel` (PR 3). Sửa giàn qua `LightingModule.editRig` (phép `RigEditing`, lỗi hiện `rigEditProblem`), Hoàn tác qua `LightingSession.undoRigEdit`. Thử kênh không thêm lệnh lõi: `preview(ChannelTest.scene)`, đóng bảng hay rời tab là `preview(nil)`. Ô Đèn ở Trực tiếp, cửa sổ Cảnh đèn thêm ở PR 4, 5.
+Giao diện: Cài đặt › Đèn ở `Settings/LightingSettingsTab.swift` (PR 2), Giàn đèn, Nhóm đèn, Thử kênh ở `RigTableView`, `GroupsEditor`, `ChannelTestPanel` (PR 3). Sửa giàn qua `LightingModule.editRig` (phép `RigEditing`, lỗi hiện `rigEditProblem`), Hoàn tác qua `LightingSession.undoRigEdit`. Thử kênh không thêm lệnh lõi: `preview(ChannelTest.scene)`, đóng bảng hay rời tab là `preview(nil)`. Ô Đèn ở Trực tiếp (PR 4): `LightingLiveBlock` trong ô `lighting` của `Live/MonitorBand.swift` (sau Phiên dịch, chỉ khi bật) và thẻ "Đèn" của ô thẻ cửa sổ hẹp; nút cảnh `SceneButton` là view giá trị `Equatable`; thanh tiến độ chỉ chạy `TimelineView` trong quãng mờ. Cửa sổ Cảnh đèn thêm ở PR 5.
 
 ## Kiểu chính
 
@@ -32,7 +32,9 @@ Không. Ba lời gọi trong `Environment/AppEnvironment.swift` (tệp nguy hi�
 | --- | --- |
 | `ChannelTestPanel.swift` | `ChannelTestPanel`, `ChannelTestText`: bảng Thử kênh ở Cài đặt › Đèn (TL.5 PR 3): thanh kéo 0 đến 255 mỗi thành phần, Đèn trước, Đèn kế, Đóng bảng thử; mức ra đèn qua Xem thử trên đèn. |
 | `GroupsEditor.swift` | `GroupsEditor`, `GroupsText`, `ChipFlow`: Nhóm đèn ở Cài đặt › Đèn (TL.5 PR 3): Gom nhóm tự động, thẻ nhóm đổi tên, xoá, Nhóm mới, lời báo "Đã gom …" kèm Hoàn tác. |
+| `LightingLiveBlock.swift` | `LightingLiveBlock`, `BlackoutButton`, `LightingLiveText` (và view riêng của tệp): ô Đèn ở dải màn hình Trực tiếp (TL.5 PR 4): lưới Cảnh đèn, dòng cảnh đang sáng và tiến độ chuyển, cần tổng, Tắt đèn giữ 0,5 giây hoặc ⇧ bấm, dải rớt dây, chưa có đường xuất, Đang xem thử, lời mời "Cảnh đèn lần trước"; bản hẹp dưới 250. |
 | `LightingModule.swift` | `LightingModule`, `LightingState` (mở rộng): Nối mảng Đèn với ứng dụng (TL.5 mục 3.2, 4.4): công tắc "Dùng điều khiển đèn" ở Cài đặt › Đèn dựng hoặc huỷ ``LightingSession``. |
 | `RigTableView.swift` | `RigTableView`, `RigColumns`, `RigTableHeader`, `FixtureRow`, `AddFixturesSheet`, `RigTableText`: bảng Giàn đèn ở Cài đặt › Đèn (TL.5 PR 3): Thêm đèn, Thêm nhiều đèn, sửa tên, địa chỉ, nhóm, Giữ khi tắt tại chỗ; chồng địa chỉ kèm nút "Dời … sang …". |
+| `SceneButton.swift` | `SceneButton`, `SceneSwatchBar`: Một nút Cảnh đèn trong ô Đèn (mẫu `design/lighting.html?view=live`, `.lt-tile`): dải màu theo nhóm, tên, nhãn "Chồng"/"Nhả" cho Cảnh đèn chồng. |
 
 <!-- /ban-do:tep -->
