@@ -73,6 +73,12 @@ struct InterpretationBlock: View {
                 captionToggle(.broadcast, title: "Zoom")
                 captionToggle(.stage, title: "Màn nhắc")
             }
+            HStack(spacing: 8) {
+                PhoneCaptionToggle(compact: false)
+                ZoomCCToggle(compact: false)
+            }
+            PhoneCaptionDetails()
+            ZoomCCDetails()
         }
     }
 
@@ -174,6 +180,10 @@ struct InterpretationCompactBlock: View {
                 captionToggle(.program, title: "LED")
                 captionToggle(.broadcast, title: "Zoom")
                 captionToggle(.stage, title: "Nhắc")
+            }
+            HStack(spacing: 4) {
+                PhoneCaptionToggle(compact: true)
+                ZoomCCToggle(compact: true)
             }
             Button {
                 controller.newSpeaker()

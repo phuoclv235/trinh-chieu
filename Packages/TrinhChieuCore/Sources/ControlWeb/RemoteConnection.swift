@@ -15,10 +15,8 @@ public protocol WebTransport: Sendable {
 /// hạn giờ, chuyển đường `/remote/…` cho ``ControlWebRouter``, ghi trả lời hay giữ luồng SSE tới khi luồng dừng hoặc
 /// máy kia đi. Mỗi kết nối một yêu cầu. Không ném lỗi: yêu cầu hỏng trả mã HTTP rồi đóng.
 public enum RemoteConnection {
-    /// Trả lời các đường không phải remote (trang phụ đề TP.7 PR 2 sẽ gắn vào đây); `nil` là `404`.
-    /// Hai bản swift-format (6.1 ở CI Linux, 6.4 trên Mac) xếp kiểu bộ nhiều dòng khác nhau: tách tên để mỗi dòng ngắn.
-    public typealias OtherResponse = (status: Int, headers: [String: String], body: Data)
-    public typealias OtherRoutes = @Sendable (HTTPRequest) async -> OtherResponse?
+    /// Trả lời các đường không phải remote (trang phụ đề trên điện thoại, TP.7 PR 2); `nil` là `404`.
+    public typealias OtherRoutes = @Sendable (HTTPRequest) async -> LocalWebReply?
 
     /// Kết quả của một kết nối, cho nhật ký và test (không mang đường dẫn hay mã thiết bị).
     public enum Outcome: Sendable, Hashable {
@@ -31,7 +29,7 @@ public enum RemoteConnection {
     }
 
     public static func serve(
-        _ transport: some WebTransport, peer: RemotePeer, router: ControlWebRouter,
+        _ transport: some WebTransport, peer: RemotePeer, router: ControlWebRouter?,
         policy: ConnectionPolicy = .standard, other: OtherRoutes? = nil
     ) async -> Outcome {
         // Máy ngoài mạng nội bộ: đóng ngay, không đọc gì (mục 2.3 bước 5).
@@ -57,9 +55,17 @@ public enum RemoteConnection {
             await transport.close()
             return .abandoned
         case .request(let request)?:
-            guard ControlWebRouter.handles(request.path) else {
-                if let reply = await other?(request) {
-                    return await answer(transport, status: reply.status, headers: reply.headers, body: reply.body)
+            // Remote tắt (chỉ trang phụ đề đang mở): đường `/remote/…` cũng là 404.
+            guard let router, ControlWebRouter.handles(request.path) else {
+                switch await other?(request) {
+                case .full(let status, let headers, let body)?:
+                    return await answer(transport, status: status, headers: headers, body: body)
+                case .stream(let headers, let chunks, let onClose)?:
+                    await stream(transport, headers: headers, chunks: chunks)
+                    await onClose()
+                    return .streamed
+                case nil:
+                    break
                 }
                 let body = Data("{\"error\":\"not-found\"}".utf8)
                 var headers = ControlWebRouter.securityHeaders
@@ -97,6 +103,18 @@ public enum RemoteConnection {
         _ = await transport.send(HTTPHead.full(status: status, headers: headers, body: body))
         await transport.close()
         return .answered(status)
+    }
+
+    /// Giữ luồng của trang khác: ghi phần đầu rồi từng khúc; ghi lỗi hay luồng dừng thì đóng. Bên gọi trả chỗ.
+    static func stream(_ transport: some WebTransport, headers: [String: String], chunks: AsyncStream<Data>) async {
+        if await transport.send(HTTPHead.data(status: 200, headers: headers, contentLength: nil)) {
+            for await chunk in chunks {
+                guard await transport.send(chunk) else {
+                    break
+                }
+            }
+        }
+        await transport.close()
     }
 
     /// Giữ luồng SSE: ghi phần đầu rồi từng sự kiện; ghi lỗi (máy kia đi) hay luồng dừng (`revoked`) thì huỷ đăng ký

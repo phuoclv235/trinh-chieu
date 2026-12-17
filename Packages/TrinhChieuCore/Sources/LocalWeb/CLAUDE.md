@@ -33,6 +33,7 @@ Không.
 | `HTTPRange.swift` | `HTTPRangeResult`, `HTTPRange`: đọc tiêu đề `Range` một dải (`bytes=a-b`, `a-`, `-n`; chữ hoa, dấu cách, số tràn không sập; nhiều dải hay dạng lạ là cả tệp), dựng `Content-Range` (TM.3: máy con nối tiếp tệp media) |
 | `HTTPRequestParser.swift` | `HTTPRequest`, `HTTPRequestParser`: bộ đọc yêu cầu HTTP/1.1 nạp dần, có trần phần đầu; nhận thân theo `Content-Length` khi `maxBody` lớn hơn 0 (quá trần 413, `Transfer-Encoding` 400) |
 | `LocalAddresses.swift` | `LocalAddresses`: Địa chỉ của chính máy (giai đoạn 5, X3): để kiểm tiêu đề `Host` (chống DNS rebinding) và chọn địa chỉ cho mã QR. |
+| `LocalWebReply.swift` | `LocalWebReply`: Trả lời của một trang gắn vào máy chủ web nội bộ ngoài remote (TP.7 PR 2: trang phụ đề trên điện thoại). |
 | `SSEFanout.swift` | `SSEMessage`, `SSEFanout`: luồng SSE tới nhiều người nghe: số thứ tự, nối lại bằng `Last-Event-ID`, người nghe chậm nhận một `resync`, sự kiện cuối (`revoked`), dòng giữ kết nối |
 | `SSEParser.swift` | `SSEParser`: bộ đọc luồng `text/event-stream` phía khách, nạp dần (TM.1): máy con đọc `/node/events`; LF, CRLF, CR, chú thích, nhiều dòng `data`, cắt byte bất kỳ đâu cho cùng kết quả, sự kiện quá trần bị bỏ và đếm |
 

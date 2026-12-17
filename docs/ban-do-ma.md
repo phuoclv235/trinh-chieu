@@ -42,6 +42,7 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Thu sai kênh của Wing (chỉ được kênh 1) | `App/TrinhChieu/Environment/InputNodeFormat.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/Audio/AudioFormatConverter.swift` | `audio`, `caption` |
 | LED, màn nhắc không lên, lên sai màn, cắm lại không về | `App/TrinhChieu/Outputs/OutputPlanner.swift`, `App/TrinhChieu/Outputs/OutputRouter.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/OutputWindow.swift` | `output` |
 | Bố cục LED (Cảnh đầu ra) sai vùng, sai lớp, phần khuất dưới LED | `Packages/TrinhChieuCore/Sources/CoreModel/Document/OutputLook.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/ViewingArea.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/SceneResolver+Layers.swift`, `App/TrinhChieu/Outputs/OutputLookEditorWindow.swift` | `show`, `output` |
+| Trình soạn cảnh: không thêm được vùng ảnh, mảng màu, nguồn vào; bộ lọc, cắt, làm mờ, chép dán bộ lọc sai | `App/TrinhChieu/Outputs/OutputLookEditorWindow.swift`, `App/TrinhChieu/Outputs/LookEffectsPanel.swift`, `App/TrinhChieu/Outputs/LookLayerViews.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Editing/LookEditing.swift` | `output` |
 | Màn nhắc thiếu lớp phủ, đồng hồ, lời nhắn, khối bật tắt sai | `Packages/TrinhChieuCore/Sources/CoreModel/Show/SceneResolver+Layers.swift`, `App/TrinhChieu/Live/StageCommands.swift`, `App/TrinhChieu/Settings/StageSettingsTab.swift`, `App/TrinhChieu/Settings/OutputLookQuickEditor.swift` | `show` |
 | Bản xem trước khác đầu ra thật | `App/TrinhChieu/Views/OutputPreview.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/RenderEngine.swift` (`overlayHosts(for:)`) | `render` |
 | Cửa sổ phát (gửi Zoom bằng chia sẻ cửa sổ) đen, chậm | `Packages/TrinhChieuMedia/Sources/RenderEngine/BroadcastWindow.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Render/BroadcastPacing.swift`, `App/TrinhChieu/Outputs/BroadcastStatus.swift` | `output` |
@@ -81,6 +82,9 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Gán phím ở Cài đặt > Phím tắt không chạy, báo trùng sai, phím mất sau khi nhập `.tccfg` | `Packages/TrinhChieuCore/Sources/CoreModel/Control/KeyBindingEditor.swift`, `App/TrinhChieu/Settings/ShortcutsSettingsTab.swift`, `App/TrinhChieu/Live/LiveKeyMonitor.swift` | `settings`, `live` |
 | Bảng lệnh, ô Bảng bấm nhanh, ô Cảnh hiện phím cũ sau khi đổi phím; menu "Gán phím tắt…" không mở đúng dòng | `Packages/TrinhChieuCore/Sources/LibraryStore/Palette/PaletteShortcuts.swift`, `App/TrinhChieu/Settings/ShortcutAssignment.swift`, `App/TrinhChieu/Settings/ShortcutsSettingsTab.swift` | `settings` |
 | Thẻ Từ xa không hiện mã QR, mã ghép không đổi, gỡ thiết bị không mất quyền, chấm điện thoại trên thanh công cụ sai | `App/TrinhChieu/Settings/RemoteSettingsTab.swift`, `App/TrinhChieu/Web/RemoteBridge.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/PairingRegistry.swift` | `remote`, `settings` |
+| Trang phụ đề trên điện thoại không mở, không có chữ, báo sai trạng thái (chưa bắt đầu, tạm dừng, đã kết thúc), mã QR sai địa chỉ | `App/TrinhChieu/Web/CaptionWebBridge.swift`, `App/TrinhChieu/Web/LocalWebHost.swift`, `Packages/TrinhChieuCore/Sources/CaptionWeb/CaptionWebService.swift`, `Packages/TrinhChieuCore/Sources/CaptionWeb/CaptionBroadcastHub.swift` | `caption`, `remote` |
+| Thẻ mã QR không lên Lớp phủ hay lên sai chỗ | `App/TrinhChieu/Web/CaptionWebBridge.swift` (`QRCardImage`, `setCardVisible`) | `caption` |
+| Nút CC của Zoom không hiện phụ đề, CC Zoom báo dừng | `App/TrinhChieu/Interpretation/ZoomCaptionBridge.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/ZoomCaptionSender.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/ZoomCaptionEndpoint.swift` | `caption` |
 | Lệnh remote chạy sai việc, phím và remote khác nhau | `App/TrinhChieu/Environment/AppEnvironment+ControlActions.swift`, `App/TrinhChieu/Live/LiveKeyMonitor.swift` | `remote`, `live` |
 | Trang web nội bộ trả 400, 413, 431; SSE mất sự kiện khi nối lại | `Packages/TrinhChieuCore/Sources/LocalWeb/HTTPRequestParser.swift`, `Packages/TrinhChieuCore/Sources/LocalWeb/SSEFanout.swift` | |
 | Máy con không đổi cảnh, giữ hình cũ, báo khác phiên bản; thiếu ảnh nền hay video | `Packages/TrinhChieuCore/Sources/NodeSync/NodeSceneGate.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeProtocol.swift` | `node` (từ TM.5) |
@@ -109,6 +113,7 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Nhập lời bài hát, PDF, ảnh | `Packages/TrinhChieuCore/Sources/Importers/PlainLyricsImporter.swift`, `Packages/TrinhChieuMedia/Sources/MediaImport/PDFImporter.swift`, `App/TrinhChieu/Live/MediaLibraryImport.swift` | `import`, `media` |
 | Trợ lý soạn chia trang sai, AI song ngữ | `Packages/TrinhChieuCore/Sources/ComposeAssistant/LyricsComposer.swift`, `Packages/TrinhChieuCore/Sources/ComposeAssistant/BilingualArranger.swift`, `App/TrinhChieu/ComposeAssistant/ComposeAssistantModel.swift` | `compose` |
 | Kiểm tra trước buổi nhóm báo sai | `Packages/TrinhChieuCore/Sources/CoreModel/Preflight/PreflightChecks.swift`, `App/TrinhChieu/Preflight/PreflightController.swift` | `app` |
+| Kiểm tra báo chữ tràn ô sai trang, hoặc báo màn dưới 50 Hz, lệch tỉ lệ, ứng dụng chiếm CPU sai | `Packages/TrinhChieuCore/Sources/CoreModel/Preflight/PreflightTextFit.swift` (gom ô chữ), `PreflightMachine.swift` (`outputModeFindings`), `App/TrinhChieu/Preflight/ProcessLoadSampler.swift`, đo chữ `TextRenderer.overflows` | `app` |
 | Thanh cảnh báo làm nhảy giao diện, cảnh báo sai | `App/TrinhChieu/Status/WarningCenter.swift`, `App/TrinhChieu/Views/WarningBanner.swift` | `app` |
 | Cài đặt không lưu, xuất nhập `.tccfg` | `App/TrinhChieu/Environment/AppSettings.swift`, `Packages/TrinhChieuCore/Sources/SettingsTransfer/SettingsArchive.swift` | `settings` |
 | Tự cập nhật không chạy, quay về bản trước | `App/TrinhChieu/Updates/AppUpdater.swift`, `App/TrinhChieu/Updates/UpdateGate.swift`, `docs/phat-hanh.md` | `update` |
@@ -168,7 +173,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `App/TrinhChieu/Palette/` | Bảng lệnh ⌘K | `app` |
 | `App/TrinhChieu/ComposeAssistant/` | Cửa sổ Trợ lý soạn | `compose` |
 | `App/TrinhChieu/Updates/` | Tự cập nhật | `update` |
-| `App/TrinhChieu/Web/` | Máy chủ web nội bộ, remote web | `remote` |
+| `App/TrinhChieu/Web/` | Máy chủ web nội bộ, remote web, trang phụ đề trên điện thoại | `remote`, `caption` |
 | `App/TrinhChieu/Lighting/` | Mảng Đèn trong ứng dụng: công tắc, phiên đèn, cảnh báo dây | `light` |
 | `App/TrinhChieu/Design/` | Màu, chữ, thành phần chung | |
 | `Extensions/VirtualCamera/` | Tiện ích camera ảo | riêng |

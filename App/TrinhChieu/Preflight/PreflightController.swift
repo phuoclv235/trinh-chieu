@@ -5,6 +5,7 @@ import Foundation
 import IOKit.ps
 import Network
 import Observation
+import RenderEngine
 
 /// Kiểm tra trước buổi nhóm trên máy Mac (TD.8 PR 2, mẫu `design/service-flow.html` phần "Kiểm tra"):
 /// - tự kiểm phần Nội dung mỗi khi nạp hoặc sửa chương trình, đặt đèn cạnh tên chương trình;
@@ -67,6 +68,7 @@ import Observation
         let started = Date()
         let content = Self.capture(plan: plan, provider: provider, environment: environment)
         let fonts = PreflightContent.fonts(plan: plan, provider: provider)
+        let textBoxes = PreflightContent.textBoxes(plan: plan, provider: provider)
         let screenBusy = environment.isScreenBusy
         let facts = MachineFactsReader.capture(environment, interpretation: interpretation)
         let libraryRoot = environment.library?.root
@@ -75,7 +77,10 @@ import Observation
         // Bộ điều khiển sống suốt phiên ứng dụng: giữ mạnh `self` trong tác vụ (có hạn) là an toàn.
         task = Task {
             let complete = await MachineFactsReader.complete(facts, libraryRoot: libraryRoot)
-            let checks = Preflight.contentChecks + [MachineFactsCheck(facts: complete, fonts: fonts)]
+            let textFit = TextOverflowCheck(boxes: textBoxes) { block, size in
+                TextRenderer.overflows(block, frameSize: CGSize(width: size.width, height: size.height))
+            }
+            let checks = Preflight.contentChecks + [MachineFactsCheck(facts: complete, fonts: fonts), textFit]
             var report = await Preflight(checks: checks).run(content, now: started)
             if !screenBusy {
                 let decode = MediaDecodeCheck(progress: { done, total, file in
@@ -177,7 +182,20 @@ enum MachineFactsReader {
         facts.hasScreenCapturePermission = CGPreflightScreenCaptureAccess()
         facts.isHot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
         facts.isOnBattery = isOnBattery()
+        facts.outputModes = outputModes(environment)
         return facts
+    }
+
+    /// Chế độ hiện tại của các màn đang giữ đầu ra, kèm khung vẽ bạn nhập (nếu có) để so tỉ lệ.
+    @MainActor static func outputModes(_ environment: AppEnvironment) -> [PreflightMachineFacts.OutputMode] {
+        let targets: [OutputTarget] = [.program, .stage]
+        return targets.compactMap { target in
+            guard let role = target.outputRole, let display = environment.outputs.attached[role] else { return nil }
+            return PreflightMachineFacts.OutputMode(
+                role: role.localizedName, screen: display.name,
+                pixelSize: PixelSize(width: Double(display.pixelWidth), height: Double(display.pixelHeight)),
+                refreshRate: display.refreshRate, canvas: environment.customCanvas(for: target))
+        }
     }
 
     /// Phần chậm, chạy ở nền: khoá trong Keychain (đọc tên, không đọc giá trị), mạng, đĩa, phông đã cài.
@@ -200,6 +218,10 @@ enum MachineFactsReader {
             CTFontManagerCopyAvailableFontFamilyNames() as? [String]
         }
         facts.installedFonts = families.map(Set.init)
+        let loads = await Preflight.withDeadline(.seconds(3), priority: .utility) {
+            await ProcessLoadSampler.sample(window: .seconds(1))
+        }
+        facts.processLoads = loads ?? []
         return facts
     }
 

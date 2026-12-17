@@ -83,6 +83,19 @@ struct TextRendererTests {
         #expect(result.lineCount < 24)
     }
 
+    @Test("overflows trùng với render(...).truncated, không vẽ ảnh (TD.8 PR 3)")
+    func overflowsMatchesRender() {
+        let long = Array(repeating: Self.verse, count: 6).joined(separator: "\n")
+        let blocks = [
+            Self.block(Self.verse), Self.block(long), Self.block(long, autoFit: AutoFit(mode: .shrink, minScale: 0.9)),
+            Self.block(long, autoFit: AutoFit(mode: .shrink, minScale: 0.2)), Self.block(Self.verse, maxLines: 2),
+        ]
+        for block in blocks {
+            let rendered = TextRenderer.render(block, frameSize: Self.frame, scale: 1).truncated
+            #expect(TextRenderer.overflows(block, frameSize: Self.frame) == rendered)
+        }
+    }
+
     @Test("maxLines giới hạn số dòng")
     func respectsMaxLines() {
         let result = TextRenderer.render(Self.block(Self.verse, maxLines: 2), frameSize: Self.frame, scale: 1)

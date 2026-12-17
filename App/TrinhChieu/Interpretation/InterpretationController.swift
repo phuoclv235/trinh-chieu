@@ -261,8 +261,15 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                     MainActor.assumeIsolated { self.translationHealth(health, generation) }
                 }
             },
-            onUnit: { unit in
+            onUnit: { [environment] unit in
                 unitSink?.yield(unit)
+                if !listenOnly {
+                    let id = unit.id
+                    let text = unit.text
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated { environment.captionWeb.source(id: id, text: text) }
+                    }
+                }
                 let text = verbose ? unit.text : "(ẩn chữ)"
                 interpretationLog.notice(
                     "Câu gốc \(unit.language.rawValue, privacy: .public) \(unit.text.count) ký tự: \(text, privacy: .public)"
@@ -279,8 +286,22 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 interpretationLog.notice(
                     "Nhận dạng \(kind, privacy: .public) \(id, privacy: .public) \(segment.language.rawValue, privacy: .public) \(time, privacy: .public) \(segment.text.count) ký tự: \(text, privacy: .public)"
                 )
+            },
+            onCaptionFrame: { [environment] frame in
+                // Trang phụ đề trên điện thoại (TP.7) và nút CC của Zoom (TP.6) cần id từng dòng.
+                guard !listenOnly else { return }
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        environment.captionWeb.feed(frame)
+                        environment.zoomCaptions.feed(frame)
+                    }
+                }
             })
         self.engine = engine
+        if !listenOnly {
+            environment.captionWeb.interpretation(running: true, resting: false)
+            environment.zoomCaptions.setLanguage(direction.outputs[.broadcast])
+        }
         contextWatcher?.cancel()
         contextWatcher = Task { [weak self] in
             var lastSlide: UUID?
@@ -294,6 +315,9 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 if song != resting {
                     resting = song
                     await engine.setResting(song)
+                    if self?.isRunning == true {
+                        environment.captionWeb.interpretation(running: true, resting: song)
+                    }
                     self?.status = song ? Self.restingStatus : (self?.liveStatus ?? "")
                     interpretationLog.notice("Nghỉ dịch khi chiếu bài hát: \(song, privacy: .public)")
                 }
@@ -461,6 +485,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         engine = nil
         translator = nil
         guard wasTranslating else { return }
+        environment?.captionWeb.interpretation(running: false, resting: false)
+        environment?.zoomCaptions.interpretationStopped()
         transcript?.pause("Tắt phiên dịch")
         environment?.send(.setCaptionsRunning(false))
         environment?.send(.clearCaptions)

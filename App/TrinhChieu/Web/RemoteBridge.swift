@@ -30,7 +30,7 @@ import os
     var justPaired: RemoteDevice?
 
     @ObservationIgnored private var router: ControlWebRouter?
-    @ObservationIgnored private var server: LocalWebServer?
+    @ObservationIgnored private weak var host: LocalWebHost?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private weak var warnings: WarningCenter?
     @ObservationIgnored private var pairingOpen = false
@@ -83,13 +83,14 @@ import os
             }
         }
         self.router = router
-        let server = LocalWebServer(router: router) { [weak self] status in
-            Task { @MainActor in self?.update(status) }
-        }
-        self.server = server
-        loop = Task { [weak self, weak environment] in
+        let host = environment.webHost
+        self.host = host
+        loop = Task { [weak self, weak environment, weak host] in
             await self?.loadDevices(into: registry)
-            server.start()
+            guard !Task.isCancelled else { return }
+            // Máy chủ dùng chung với trang phụ đề (TP.7 PR 2): gắn remote vào, không mở máy chủ riêng.
+            host?.listen("remote") { [weak self] status in self?.update(status) }
+            host?.setRemote(router)
             await self?.refresh(router)
             var ticks = 0
             while !Task.isCancelled {
@@ -113,8 +114,9 @@ import os
     func stop() {
         loop?.cancel()
         loop = nil
-        server?.stop()
-        server = nil
+        host?.stopListening("remote")
+        host?.setRemote(nil)
+        host = nil
         if let router {
             // Lưu lần cuối (lần cuối thấy) trước khi bỏ bộ ghép.
             Task { [weak self] in await self?.saveDevicesIfNeeded(router.registry, force: true) }

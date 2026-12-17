@@ -26,6 +26,7 @@ Bật tắt phiên dịch, thu micro, khoá API trong Keychain, lớp phụ đ�
 
 | Tệp | Nội dung |
 | --- | --- |
+| `CaptionDestinations.swift` | `PhoneCaptionToggle`, `PhoneCaptionDetails`, `ZoomCCToggle`, `ZoomCCDetails`: Nút "Điện thoại" ở khối Phiên dịch (TP.7 PR 2, mẫu `design/translation.js`: hàng "Phụ đề lên", nút rộng có số người đang xem): bật tắt trang phụ đề trên điện thoại. |
 | `CaptionOverlay.swift` | `CaptionOverlay`: Lớp hiệu ứng phụ đề Hai cột trên cửa sổ đầu ra chính (LED), kiểu ``CaptionStyle/overlay`` (Phuoc chọn phương án A 2026-12-02, mẫu `design/captions-two-way.html`). |
 | `InterpretationBlock.swift` | `InterpretationBlock`, `InterpretationCompactBlock`, `ListenForSuggestionsToggle`: Khối "Phiên dịch" ở cột phải màn Trực tiếp: bản gọn của mẫu `design/translation.js` (TP.1m, TP.4m) cho sự kiện 2026-12-03 (Phuoc: "Nên có các nút bấm để thao tác trực quan"). |
 | `InterpretationCommands.swift` | `InterpretationCommands`: Menu "Phiên dịch" |
@@ -35,5 +36,6 @@ Bật tắt phiên dịch, thu micro, khoá API trong Keychain, lớp phụ đ�
 | `MicrophoneCapture.swift` | `CaptureInput`, `MicrophoneCapture`: Thu tiếng từ thiết bị đã chọn (mặc định: thiết bị vào của hệ thống), lấy một kênh đã chọn, đổi sang PCM 16 kHz một kênh và đẩy ra ``samples`` theo đúng thứ tự. |
 | `ScriptureSuggestionCoordinator.swift` | `SuggestionCard`, `SuggestionWorker`, `ScriptureSuggestionCoordinator`, `YieldingVerses`: Gợi ý câu Kinh Thánh khi nghe lời giảng (TA.1), lớp mỏng trên luồng chính cho giao diện. |
 | `TranscriptLog.swift` | `TranscriptLog`: Ghi lời gốc và bản dịch của một lần phiên dịch ra tệp văn bản (Tài liệu › TrinhChieu › Phiên dịch), để xem lại hay dùng làm bối cảnh cho buổi sau. |
+| `ZoomCaptionBridge.swift` | `ZoomCaptionBridge`: Phụ đề gốc của Zoom (TP.6): người dự họp bật nút "CC" của chính Zoom và thấy phụ đề dịch. |
 
 <!-- /ban-do:tep -->
