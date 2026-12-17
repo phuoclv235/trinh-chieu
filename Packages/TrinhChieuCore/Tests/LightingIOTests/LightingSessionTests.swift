@@ -128,6 +128,14 @@ private func pause(_ seconds: Double) async {
     try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
 }
 
+/// Chờ tới khi điều kiện đúng (máy CI bận thì luồng gửi chạy chậm), tối đa `timeout` giây.
+@MainActor
+private func until(_ timeout: Double, _ condition: () -> Bool) async -> Bool {
+    let deadline = monotonicSeconds() + timeout
+    while !condition(), monotonicSeconds() < deadline { await pause(0.01) }
+    return condition()
+}
+
 @MainActor
 private func waitFor(_ timeout: Double, tick session: LightingSession, _ condition: () -> Bool) async -> Bool {
     let deadline = monotonicSeconds() + timeout
@@ -160,7 +168,7 @@ struct LightingSessionTests {
 
         let first = session.controller.state.scenes[0].id
         session.controller.send(.runScene(first, fade: 0))
-        await pause(0.2)
+        _ = await until(5) { (box.latest(MachineRouteSink.routeID)?.sent.count ?? 0) >= 3 }
         guard let transport = box.latest(MachineRouteSink.routeID) else {
             Issue.record("chạy cảnh mà không dựng đường gửi")
             return
@@ -191,7 +199,7 @@ struct LightingSessionTests {
         let restored = TransportBox()
         let reopened = makeSession(store: store, journal: journal, transports: restored)
         await reopened.start(recovery: .automatic)
-        await pause(0.15)
+        _ = await until(5) { restored.latest(MachineRouteSink.routeID)?.sent.isEmpty == false }
         #expect(restored.latest(MachineRouteSink.routeID)?.sent.first?.slots == lastFrame)
         await reopened.stop(.hold)
         await reopened.stop(.hold)
@@ -296,7 +304,9 @@ struct LightingSessionTests {
         first.dismissBootstrapMessage()
         #expect(first.bootstrapMessage == nil)
         await first.stop(.hold)
-        await pause(0.05)
+        // Lưu cảnh chạy ở nền (tác vụ của bộ điều phối): chờ tới khi kho có đủ, tối đa 5 giây.
+        let deadline = monotonicSeconds() + 5
+        while store.sceneCount < 5, monotonicSeconds() < deadline { await pause(0.01) }
         #expect(store.sceneCount == 5)
         let second = makeSession(store: store)
         await second.start(recovery: .automatic)
