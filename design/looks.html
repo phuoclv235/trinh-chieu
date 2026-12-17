@@ -6,7 +6,7 @@
 <title>Cảnh đầu ra · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["builtin", "Bố cục dựng sẵn"], ["overlap", "Phụ đề đè chữ"], ["applied", "Đã áp dụng"], ["strip", "Dải LED dài"], ["khoi", "Phụ đề dạng khối"], ["broadcast", "Cửa sổ phát"], ["bleed", "Mảng màu tràn phần khuất"], ["blind", "Dùng cả phần khuất"], ["cam-send", "Camera và lời gửi Zoom"], ["cam-add", "Thêm vùng camera trên LED"], ["cam-none", "Chưa có camera"], ["l3", "TB.3 · Nhiều lớp"], ["l3-add", "TB.3 · Thêm lớp"], ["l3-pick", "TB.3 · Chọn ảnh"], ["l3-color", "TB.3 · Mảng màu"], ["l3-bg-blur", "TB.3 · Làm mờ Nền"], ["l3-zoom-bw", "TB.3 · Chỉnh màu một nguồn"], ["l3-crop", "TB.3 · Cắt bằng ⌥"], ["l3-rename", "TB.3 · Đổi tên lớp"], ["l3-menu", "TB.3 · Chuột phải lớp"], ["l3-text", "TB.3 · Bộ lọc của chữ"], ["l3-blur-limit", "TB.3 · Lớp mờ thứ ba"], ["l3-limit16", "TB.3 · Đủ 16 lớp"], ["l3-missing", "TB.3 · Thiếu ảnh"], ["l3-vung", "TB.3 · Phương án tên: Vùng"]];</script>
+<script>window.MOCK_STATES = [["builtin", "Bố cục dựng sẵn"], ["overlap", "Phụ đề đè chữ"], ["applied", "Đã áp dụng"], ["strip", "Dải LED dài"], ["khoi", "Phụ đề dạng khối"], ["broadcast", "Cửa sổ phát"], ["bleed", "Mảng màu tràn phần khuất"], ["blind", "Dùng cả phần khuất"], ["cam-send", "Camera và lời gửi Zoom"], ["cam-add", "Thêm vùng camera trên LED"], ["cam-none", "Chưa có camera"], ["cutout", "TV.5 · Người cạnh chữ"], ["cutout-over", "TV.5 · Người trước trang chiếu"], ["cutout-off", "TV.5 · Camera chưa bật Tách nền"], ["cutout-busy", "TV.5 · Máy bận, tạm nguyên khung"], ["l3", "TB.3 · Nhiều lớp"], ["l3-add", "TB.3 · Thêm lớp"], ["l3-pick", "TB.3 · Chọn ảnh"], ["l3-color", "TB.3 · Mảng màu"], ["l3-bg-blur", "TB.3 · Làm mờ Nền"], ["l3-zoom-bw", "TB.3 · Chỉnh màu một nguồn"], ["l3-crop", "TB.3 · Cắt bằng ⌥"], ["l3-rename", "TB.3 · Đổi tên lớp"], ["l3-menu", "TB.3 · Chuột phải lớp"], ["l3-text", "TB.3 · Bộ lọc của chữ"], ["l3-blur-limit", "TB.3 · Lớp mờ thứ ba"], ["l3-limit16", "TB.3 · Đủ 16 lớp"], ["l3-missing", "TB.3 · Thiếu ảnh"], ["l3-vung", "TB.3 · Phương án tên: Vùng"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Trình soạn Cảnh đầu ra: cột bố cục và thành phần, khung vẽ đúng tỉ lệ đầu ra, cột thuộc tính vùng */
@@ -100,6 +100,9 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
 .camfeed { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; background: radial-gradient(55% 70% at 50% 16%, rgb(255 214 170 / 0.26), transparent 70%), linear-gradient(180deg, #2a2320 0%, #1a1715 62%, #120f0e 100%); }
 .camfeed::before { content: ""; position: absolute; left: 50%; top: 21%; width: 9cqw; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: #c9a184; }
 .camfeed::after { content: ""; position: absolute; left: 50%; top: 21%; margin-top: 10.5cqw; width: 27cqw; height: 60%; translate: -50% 0; border-radius: 40% 40% 0 0 / 22% 22% 0 0; background: linear-gradient(180deg, #2c3442, #1f2531); }
+.camfeed.is-cut { background: none; }
+.camfeed.is-cut i { display: none; }
+.camfeed.is-cut::after { height: 79%; filter: drop-shadow(0 0 0.6cqw rgb(0 0 0 / 0.35)); }
 .camfeed i { position: absolute; left: 50%; bottom: 0; width: 24cqw; height: 30%; translate: -50% 0; z-index: 1; border-radius: 0.3cqw 0.3cqw 0 0; background: linear-gradient(180deg, #6b4a32, #4c3423); box-shadow: inset 0 0.6cqw 0 #8a6446; }
 .band { position: absolute; inset: 8% 4%; display: grid; place-items: center; text-align: center; }
 .band p { margin: 0; display: inline-block; max-width: 100%; padding: 0.35em 0.7em; border-radius: var(--band-r, 0.6cqw); background: rgb(0 0 0 / 0.55); color: #fff; font-family: var(--font-display); font-weight: var(--fw-medium); line-height: 1.3; text-wrap: balance; }
@@ -373,6 +376,9 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
   Object.assign(LOOKS, {
     camLower: { name: "Camera, chữ dải dưới", builtIn: true, regions: [R("background", 0, 0, 1, 1), R("camera", 0, 0, 1, 1), R("captions", 0.05, 0.04, 0.9, 0.15), R("slide", 0.05, 0.68, 0.9, 0.27, { band: true })] },
     camOnly: { name: "Chỉ camera", builtIn: true, regions: [R("background", 0, 0, 1, 1), R("camera", 0, 0, 1, 1), R("captions", 0.05, 0.77, 0.9, 0.18)] },
+    // TV.5: vùng camera xin tách nền (cutout); nền trang luôn vẽ bên dưới
+    personBeside: { name: "Người cạnh chữ", builtIn: true, regions: [R("background", 0, 0, 1, 1), R("slide", 0.04, 0.1, 0.52, 0.8, { band: true }), R("camera", 0.56, 0.06, 0.44, 0.94, { cutout: true }), R("captions", 0.05, 0.77, 0.9, 0.18)] },
+    personOver: { name: "Người trước trang chiếu", builtIn: true, regions: [R("background", 0, 0, 1, 1), R("slide", 0, 0, 1, 1), R("camera", 0.62, 0.3, 0.38, 0.7, { cutout: true }), R("captions", 0.05, 0.77, 0.9, 0.18)] },
     camSend: { name: "Gửi Zoom · camera và lời", regions: [R("background", 0, 0, 1, 1), R("camera", 0, 0, 1, 1), R("captions", 0.05, 0.04, 0.9, 0.15), R("slide", 0.05, 0.68, 0.9, 0.27, { band: true })] },
     camCorner: { name: "Chúa Nhật · camera góc phải", regions: [R("background", 0, 0, 1, 1, { locked: true }), R("slide", 0, 0, 1, 1), R("camera", 0.7, 0.05, 0.27, 0.27), R("captions", 0.05, 0.77, 0.9, 0.18)] },
   });
@@ -385,7 +391,7 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     R("captions", 0.03, 0.75, 0.94, 0.18),
     R("logo", 0.885, 0.05, 0.085, 0.181, { t: "image", name: "Logo góc phải", art: "logo", file: "logo-mua-vong-2026.png", fit: "fit", f: { rad: 50 } }),
   ] };
-  const ORDER_BUILT = ["full", "left", "lower", "text", "camLower", "camOnly"], ORDER_OWN = ["sunday", "christmas", "video"];
+  const ORDER_BUILT = ["full", "left", "lower", "text", "camLower", "camOnly", "personBeside", "personOver"], ORDER_OWN = ["sunday", "christmas", "video"];
   // Phần khuất: 0,5 m trên màn cao 3 m (1/6 chiều cao); cửa sổ phát cho Zoom không có
   const BLIND = 1 / 6;
   const blind = () => (target === "broadcast" ? 0 : BLIND);
@@ -402,16 +408,17 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
   function reset() {
     const s = root.getAttribute("data-state") || "";
     const camB = s === "cam-send" || s === "cam-none";
+    const cut = s.startsWith("cutout");
     target = s === "broadcast" || camB ? "broadcast" : "led";
     const l3 = s === "l3" || s.startsWith("l3-");
-    const key = l3 ? "layers" : camB ? "camSend" : s === "cam-add" ? "camCorner" : s === "builtin" ? "left" : s === "strip" ? "strip" : s === "khoi" ? "module" : s === "broadcast" ? "full" : s === "blind" ? "video" : "sunday";
+    const key = cut ? (s === "cutout-over" ? "personOver" : "personBeside") : l3 ? "layers" : camB ? "camSend" : s === "cam-add" ? "camCorner" : s === "builtin" ? "left" : s === "strip" ? "strip" : s === "khoi" ? "module" : s === "broadcast" ? "full" : s === "blind" ? "video" : "sunday";
     capStyle = s === "strip" || s === "khoi" ? "block" : "band";
     st = { key, s };
     look = clone(LOOKS[key]);
     canvasSize = s === "strip" ? STRIP : s === "broadcast" || camB ? FHD : UHD;
-    selected = l3 ? ({ "l3-color": "block", "l3-bg-blur": "background", "l3-zoom-bw": "cam2", "l3-crop": "cam2", "l3-rename": "cam2", "l3-menu": "cam2", "l3-text": "slide", "l3-blur-limit": "input", "l3-limit16": "block" }[s] || "logo") : s === "cam-send" ? "slide" : camB || s === "cam-add" ? "camera" : s === "overlap" || s === "broadcast" || s === "khoi" ? "captions" : s === "builtin" ? "slide" : s === "bleed" ? "block" : "input";
-    onAir = camB ? "camSend" : s === "broadcast" ? "full" : s === "strip" ? "strip" : s === "khoi" ? "module" : s === "blind" ? "sunday" : "sunday";
-    dirty = s === "applied" || s === "builtin" || s === "broadcast" || s === "khoi" || camB ? 0 : s === "cam-add" ? 1 : 2;
+    selected = l3 ? ({ "l3-color": "block", "l3-bg-blur": "background", "l3-zoom-bw": "cam2", "l3-crop": "cam2", "l3-rename": "cam2", "l3-menu": "cam2", "l3-text": "slide", "l3-blur-limit": "input", "l3-limit16": "block" }[s] || "logo") : s === "cam-send" ? "slide" : camB || cut || s === "cam-add" ? "camera" : s === "overlap" || s === "broadcast" || s === "khoi" ? "captions" : s === "builtin" ? "slide" : s === "bleed" ? "block" : "input";
+    onAir = cut ? key : camB ? "camSend" : s === "broadcast" ? "full" : s === "strip" ? "strip" : s === "khoi" ? "module" : s === "blind" ? "sunday" : "sunday";
+    dirty = s === "applied" || s === "builtin" || s === "broadcast" || s === "khoi" || camB || cut ? 0 : s === "cam-add" ? 1 : 2;
     if (l3) {
       dirty = s === "l3-limit16" ? 9 : 3;
       if (s === "l3-zoom-bw") reg("cam2").f = { rad: 6, bw: 1.5, sh: true, cl: 12, cr: 12, sat: 0, con: 115, bri: 5 };
@@ -450,11 +457,13 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
   const pct = (v) => (v * 100).toFixed(3) + "%";
   const box = (b) => `left:${pct(b.x)};top:${pct(b.y)};width:${pct(b.w)};height:${pct(b.h)}`;
 
+  // TV.5: vùng xin tách nền và camera cho phép, máy không bận → chỉ còn người
+  const cutLive = (r) => r.cutout && st.s !== "cutout-off" && st.s !== "cutout-busy";
   function content(r) {
     if (T(r) === "background") return `<div class="bg-fill"></div>`;
     if (T(r) === "block") return `<div class="bg-fill" style="background:${r.color || "#27456f"}"></div>`;
     if (T(r) === "image") return r.missing ? "" : r.art === "star" ? `<div class="imgc imgc--star"></div>` : r.art === "wreath" ? `<div class="imgc imgc--wreath"></div>` : `<div class="imgc imgc--logo"><span>Mùa Vọng<br>2026</span></div>`;
-    if (T(r) === "camera") return st.s === "cam-none" ? "" : `<div class="camfeed"><i></i></div>`;
+    if (T(r) === "camera") return st.s === "cam-none" ? "" : `<div class="camfeed${cutLive(r) ? " is-cut" : ""}"><i></i></div>`;
     if (T(r) === "slide" && r.band) {
       // Chữ dàn theo vùng: chỉ chữ của trang, cỡ gốc = cao vùng × 0,26 rồi co cho vừa; hộp đen 55% ôm chữ, bo 2% cao vùng
       const hpx = r.h * canvasSize[1] * V(), fsPx = Math.min(hpx * 0.26, 38 * canvasSize[0] / 1920);
@@ -569,7 +578,7 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
   function side() {
     const row = (k) => {
       const l = LOOKS[k], sel = k === st.key, air = k === onAir;
-      const sub = l.builtIn ? (k.startsWith("cam") ? "Dựng sẵn · có camera" : "Dựng sẵn") : k === "strip" ? "3840 × 1152" : sel && dirty ? "Đang sửa, chưa áp dụng" : "Sửa 28/11";
+      const sub = l.builtIn ? (k.startsWith("person") ? "Dựng sẵn · tách nền người" : k.startsWith("cam") ? "Dựng sẵn · có camera" : "Dựng sẵn") : k === "strip" ? "3840 × 1152" : sel && dirty ? "Đang sửa, chưa áp dụng" : "Sửa 28/11";
       return `<div class="lk${sel ? " is-selected" : ""}" tabindex="0" data-look="${k}">${thumb(l, k === "strip")}<span class="lk__name"><b>${esc(l.name)}</b><span>${sub}</span></span>` +
         `<span class="lk__trail">${air ? `<i class="lamp is-on" title="Đang trên màn"></i>` : ""}${l.builtIn ? icon("lock") : ""}</span></div>`;
     };
@@ -684,12 +693,22 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     if (look.usesBlind && blind() > 0 && look.regions.some((x) => (x.k === "slide" || x.k === "captions") && x.visible)) {
       checks.push(`<div class="lint is-late"><i class="lamp is-late"></i><span><b>Chữ có thể bị che ở phần khuất</b><br>Cảnh này dùng cả phần khuất, mà Trang chiếu hoặc Phụ đề đang hiện. Dải 0,5 m dưới cùng bị đầu người, bục che.</span></div>`);
     }
+    if (st.s === "cutout-over") checks.unshift(`<div class="lint is-late"><i class="lamp is-late"></i><span><b>Người có thể che chữ của trang</b><br>Người đứng trước góc phải trang chiếu. Hợp với trang có chữ dồn trái, ảnh, video. Bài hát, câu Kinh Thánh dài nên dùng “Người cạnh chữ”.</span></div>`);
     if (st.s === "cam-none") checks.unshift(`<div class="lint is-late"><i class="lamp is-late"></i><span><b>Máy chưa có camera</b><br>Hình gửi Zoom đang là nền trang và dải lời. Không phải lỗi; cắm camera là tự có hình.</span></div>`);
+    const cutGroup = (r) => {
+      const s = st.s, notice = s === "cutout-off"
+        ? `<div class="lint is-late"><i class="lamp is-late"></i><span><b>Camera bục giảng chưa bật Tách nền</b><br>Vùng đang hiện nguyên khung camera. Bật ở khung Media › Nguồn vào › chuột phải camera › Thiết lập.</span></div>`
+        : s === "cutout-busy"
+        ? `<div class="lint is-late"><i class="lamp is-late"></i><span><b>Tách nền tạm tắt vì máy bận</b><br>Camera hiện nguyên khung để màn LED không giật. Máy rảnh lại là Hệ thống tự bật lại.</span></div>`
+        : r.cutout ? `<div class="lint"><i class="lamp is-ok"></i><span><b>Đang tách nền · mức Cân bằng</b><br>Nền trang vẫn vẽ bên dưới người. Bản xem trước, hình gửi Zoom và bản ghi giống nhau.</span></div>` : "";
+      return `<div class="insp__line" style="margin-top:var(--sp-2)"><span>${icon("cam")}Tách nền người <span class="pill pill--neutral">Thử nghiệm</span></span><label class="switch"><input type="checkbox" ${r.cutout ? "checked" : ""} ${editable() ? "" : "disabled"} aria-label="Tách nền người" data-sw="cutout"><span></span></label></div>` +
+        `<span class="field__hint">${r.cutout ? "Chỉ giữ người, bỏ phông phía sau. Chỉ có tác dụng với camera đã bật Tách nền; máy bận thì tự về nguyên khung." : "Bật để bỏ phông sau người, đặt người lên nền trang và chữ. Cần bật Tách nền ở camera trước."}</span>` + notice;
+    };
     const canBleed = ["background", "block", "input", "camera", "image"].includes(r.k);
     const camGroup = r.k === "camera" ? `<div class="insp__group"><div class="insp__title">Nguồn của vùng</div>` +
       `<div class="field"><select class="select" aria-label="Camera của vùng" ${editable() ? "" : "disabled"}><option>Camera chính</option><option>Camera bục giảng</option><option>Camera toàn cảnh</option></select>` +
       `<span class="field__hint">${st.s === "cam-none" ? "Chưa có camera nào." : "Đang là <b>Camera bục giảng</b>."} Chọn Camera chính để mọi bố cục đổi theo khi bạn đổi camera chính ở khung Media.</span></div>` +
-      `<div class="lint"><i class="lamp ${st.s === "cam-none" ? "is-late" : "is-ok"}"></i><span><b>${st.s === "cam-none" ? "Chưa có camera" : "Luôn hiện, không cần ghim"}</b><br>${st.s === "cam-none" ? "Vùng này đang trống, nền trang lộ ra; lời vẫn hiện. Thêm camera ở khung Media › Nguồn vào." : "Đầu ra nào dùng bố cục này cũng có camera ở vùng này. Ghim camera vẫn dùng được cho màn LED như trước."}</span></div></div>` : "";
+      `<div class="lint"><i class="lamp ${st.s === "cam-none" ? "is-late" : "is-ok"}"></i><span><b>${st.s === "cam-none" ? "Chưa có camera" : "Luôn hiện, không cần ghim"}</b><br>${st.s === "cam-none" ? "Vùng này đang trống, nền trang lộ ra; lời vẫn hiện. Thêm camera ở khung Media › Nguồn vào." : "Đầu ra nào dùng bố cục này cũng có camera ở vùng này. Ghim camera vẫn dùng được cho màn LED như trước."}</span></div>` + cutGroup(r) + `</div>` : "";
     const bandGroup = r.k === "slide" ? `<div class="insp__group"><div class="insp__line"><span>${icon("text")}Chữ dàn theo vùng</span><label class="switch"><input type="checkbox" ${r.band ? "checked" : ""} ${editable() ? "" : "disabled"} aria-label="Chữ dàn theo vùng" data-sw="band"><span></span></label></div>` +
       `<span class="field__hint">${r.band ? "Chỉ lấy chữ của trang, căn giữa, to hết cỡ vừa vùng, có hộp nền mờ. Màn LED vẫn chiếu trang đầy đủ; đầu ra này nhận cùng lời ở dải này." : "Bật để lấy riêng chữ của trang dàn vào vùng, như dải lời dưới hình camera gửi Zoom. Tắt: co cả trang vào vùng."}</span></div>` : "";
     const bleedLine = canBleed ? `<div class="insp__line"><span>${icon("rows")}Tràn xuống phần khuất</span><label class="switch"><input type="checkbox" ${bleeds(r) ? "checked" : ""} ${editable() && !look.usesBlind ? "" : "disabled"} aria-label="Tràn xuống phần khuất" data-sw="bleed"><span></span></label></div>` +
