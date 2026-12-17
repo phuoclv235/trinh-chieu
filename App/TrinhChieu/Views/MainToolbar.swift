@@ -40,6 +40,7 @@ struct MainToolbar: View {
             RecordButton()
             BroadcastMeter()
             RemoteIndicator()
+            NodeIndicator()
             LiveOutputToggle()
             RehearsalToggle()
             FreezeToggle()

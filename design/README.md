@@ -461,6 +461,21 @@ Theo `plans/den/README.md` mục 0 và `plans/den/TL.3-loi-canh-den-theo-nhom.md
 - **Công tắc mảng Đèn (Phuoc 2026-12-16 "Ẩn toggle module đèn"):** dòng đầu Cài đặt › Đèn "Dùng điều khiển đèn", **mặc định tắt**. Tắt: ẩn mọi phần còn lại của tab, màn Trực tiếp không có ô Đèn, không mở dây USB-DMX, không gửi gì (bàn đèn cũ chạy như thường). Ảnh `lighting-*-tat-mang-den-*`.
 - Màu chấm đèn và dải màu là màu ánh sáng thật ra đèn (như nền mẫu trình bày), không phải màu giao diện. Không thêm biến màu, cỡ chữ, bo góc mới vào `tokens.css`, `ui.css`.
 
+## Giai đoạn 7: mẫu M1 đến M6 (chờ Phuoc duyệt, 2026-12-17)
+
+Theo `plans/giai-doan-7/README.md` mục 5. Mỗi tệp có thanh duyệt mẫu ở góc dưới để chuyển trạng thái; ảnh trong `screenshots/` mang cùng tên. Không thêm màu, cỡ chữ hay bo góc mới; cam đất vẫn chỉ cho "đang lên màn" và nút chính.
+
+| Mẫu | Tệp | Cho task | Điểm cần duyệt |
+| --- | --- | --- | --- |
+| M1 | `service-log.html` | TS.1 PR 2, TA.3 PR 2 | Mục "Nhật ký buổi nhóm" trong Thư viện: danh sách buổi, bốn ô số, dòng thời gian dự kiến và thực tế (lố hơn 2 phút tô vàng chanh, sự cố là vạch đỏ), bài hát đã dùng, sự cố. Hộp Xuất bốn loại, "Bản chép buổi nhóm" có định dạng, ngôn ngữ, mốc gốc. Nhật ký hỏng hiện phần đọc được |
+| M2 | `library-care.html` | TS.3, TS.2, TS.4 PR 2 | Thư viện › Bảo trì: Dọn media (dòng được bảo vệ mờ kèm lý do, dải chặn khi có tệp chưa đọc được, thanh tổng dung lượng, Hoàn tác, thùng rác theo lần dọn); Xử lý xung đột hai cột theo đoạn, ba lựa chọn mỗi đoạn, bộ đang lên màn thì áp dụng thành bản nháp; Cài đặt › Sao lưu (lịch, thư mục, số bản, quá lịch thì báo vàng chanh) |
+| M3 | `audience-web.html` (390, 820, 1280) và `audience-control.html` | TI.1 PR 3, PR 4 | Trang người dự: chữ lớn giữa màn, ba thẻ dưới (Đang chiếu, Chương trình, Lời nhắn) trên điện thoại, cột phải trên máy tính bảng và máy tính. Màn điều khiển: khối "Lời nhắn hội chúng" ở cột phải (không có nút đưa lên LED), Cài đặt › Tương tác (mã QR, hiện gì, nhận lời nhắn), mã QR trên LED tránh vùng khuất |
+| M4 | `library-meaning.html` | TA.5 PR 3, TN.4 PR 2 | Công tắc "Theo nghĩa" trong ô tìm, nhóm "Gần nghĩa" có nhãn và lý do, dải đang dựng chỉ mục; hộp Tờ lời và Tờ chương trình có bản xem trước khổ giấy; hộp Ảnh các trang |
+| M5 | `live-follow.html` | TA.6 PR 3, TA.7 PR 2 | Dải "Tự chuyển theo nhịp" trên khung Trang chiếu (vạch tới trang kế, nút dừng), "Đã dừng nhịp vì bạn bấm tay" + "Theo lại nhịp"; viền gợi ý trang kế khi dò theo lời hát (mảnh, nháy 3 giây, tĩnh khi giảm chuyển động); dòng nhắc khi chưa có bộ nghe; mục Nhịp trang trong Soạn thảo; Cài đặt › Trực tiếp |
+| M6 | `settings-speakers.html` | TA.4 PR 2, TA.1 PR 4, TA.3 PR 2 | Cài đặt › Phiên dịch thêm bảng Người nói (vai, kênh, ngôn ngữ, ghi chú, đèn mức tiếng từng kênh), công tắc diễn ý dùng AI mặc định tắt kèm chi phí, Lưu lời buổi nhóm; bảng Phiên dịch hiện tên người đang nói và thẻ "Diễn ý" |
+
+Lệch so với kế hoạch: M3 phần màn điều khiển, M4, M5, M6 là tệp riêng thay vì sửa thẳng `live.html`, `library.html`, `settings-translation.html` (các tệp đó đã dài, sửa chung dễ đè việc của thread khác). Sau khi duyệt, PR Mac của từng task ghép phần tương ứng vào tệp gốc.
+
 ## TM.0m Máy con (mẫu `nodes.html`, chờ Phuoc duyệt)
 
 Theo `plans/giai-doan-2b/README.md` mục 4.4, 4.5, 5, 6. Một tệp, trạng thái chọn bằng `?state=` hoặc thanh duyệt mẫu. Ảnh `screenshots/nodes-*-toi.png`.

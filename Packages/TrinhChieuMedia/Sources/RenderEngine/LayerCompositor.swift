@@ -323,7 +323,10 @@ final class LayerCompositor {
                     block,
                     pixelWidth: size.width,
                     pixelHeight: size.height,
-                    scale: Double(scale)
+                    scale: Double(scale),
+                    // Phụ đề đi ở lớp `message` (`SceneResolver.captionLayer`); thông báo màn nhắc cũng ở lớp này, ít
+                    // và hiếm đổi nên chung ngăn có trần với phụ đề.
+                    caption: target.layer.kind == .message
                 )
                 switch cache.lookup(.text(key), blocking: blocking) {
                 case .ready(let cached):
@@ -527,8 +530,13 @@ final class LayerCompositor {
         encoder.setScissorRect(
             MTLScissorRect(x: Int(clip.minX), y: Int(clip.minY), width: Int(clip.width), height: Int(clip.height)))
         // Tách nền (TV.5): có mặt nạ và đang trộn thì nhân mặt nạ; không thì nguyên khung. Không bao giờ chờ mặt nạ.
-        if ref.cutout != nil, let matte = inputs.latestMatte(for: ref.id, at: CACurrentMediaTime()), matte.strength > 0
-        {
+        let matte = ref.cutout == nil ? nil : inputs.latestMatte(for: ref.id, at: CACurrentMediaTime())
+        if let adjust = frame.adjust, !adjust.isNone {
+            // Chỉnh hình nguồn (N3a.2): cùng một lượt vẽ, thêm ma trận màu và xoay.
+            pipelines.drawSource(
+                encoder, texture: frame.texture, adjust: adjust, matte: matte.flatMap { $0.strength > 0 ? $0 : nil },
+                rect: placement.textureRect, targetSize: targetSize, mask: mask)
+        } else if let matte, matte.strength > 0 {
             pipelines.drawMatted(
                 encoder, texture: frame.texture, matte: matte, rect: placement.textureRect, targetSize: targetSize,
                 mask: mask)

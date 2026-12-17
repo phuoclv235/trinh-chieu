@@ -5,7 +5,8 @@ import Foundation
 ///
 /// Khôi phục: chương trình, mục đang chọn, vị trí đang chiếu, các lớp, nguồn vào ghim, Cảnh đầu ra, cài đặt phụ đề
 /// (nơi hiện, ngôn ngữ, kiểu), Khoá khi đang nhóm, tắt tiếng media, lớp Âm thanh và hàng chờ, thiết lập trình chiếu,
-/// hẹn giờ tự sang trang (ở trạng thái tạm dừng), trang chương trình đang dở (TD.7).
+/// hẹn giờ tự sang trang (ở trạng thái tạm dừng), trang chương trình đang dở (TD.7), nhịp trang
+/// đang theo (TA.6, tạm dừng).
 /// Không khôi phục (``ShowSnapshot/notRestoredFields``): Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy, mốc
 /// xoá có mờ, media vừa tự nhả, cảnh báo hành động lỗi, cảnh báo "Phát tiếp…" không chạy được.
 ///
@@ -56,13 +57,16 @@ public struct ShowSnapshot: Sendable, Equatable {
     public var itemRestore: ItemRestore?
     /// Bản ghi trả Cảnh Màn LED khi tắt Zoom: mở lại vẫn trả đúng Cảnh cũ.
     public var zoomLookRestore: ZoomLookRestore?
+    /// Nhịp trang đang theo (TA.6). Khôi phục ở trạng thái tạm dừng bởi người trực, chỉ khi bản nhạc của nó còn ở lớp
+    /// Âm thanh: người trực bấm "Theo lại nhịp" sau khi phát tiếp.
+    public var pageTiming: PageTimingRun?
 
     /// Trường của ``ShowState`` được khôi phục.
     public static let restoredFields: Set<String> = [
         "activePlanID", "selected", "live", "layers", "settings", "looks", "captions", "pinnedInput",
         "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers", "autoAdvance",
         "plannedStartEvent", "planResume", "layerEndOverride", "endedPlaybacks",
-        "stageMessage", "layerTransport", "itemRestore", "zoomLookRestore",
+        "stageMessage", "layerTransport", "itemRestore", "zoomLookRestore", "pageTiming",
     ]
     /// Trường của ``ShowState`` cố ý không khôi phục: mở lại luôn về mặc định.
     public static let notRestoredFields: Set<String> = [
@@ -109,6 +113,7 @@ public struct ShowSnapshot: Sendable, Equatable {
         layerTransport = paused
         itemRestore = state.itemRestore
         zoomLookRestore = state.zoomLookRestore
+        pageTiming = state.pageTiming
     }
 
     /// Lớp có clip ghim mà lần phát đã nằm trong ``ShowState/endedPlaybacks``.
@@ -295,6 +300,7 @@ extension ShowSnapshot: Codable {
         case layerTransport
         case itemRestore
         case zoomLookRestore
+        case pageTiming
     }
 
     /// Phần tử hỏng hoặc loại lạ (bản sau thêm) thì bỏ, phần còn lại vẫn đọc.
@@ -362,6 +368,7 @@ extension ShowSnapshot: Codable {
         itemRestore = (try? container.decodeIfPresent(Lossy<ItemRestore>.self, forKey: .itemRestore))??.value
         zoomLookRestore =
             (try? container.decodeIfPresent(Lossy<ZoomLookRestore>.self, forKey: .zoomLookRestore))??.value
+        pageTiming = (try? container.decodeIfPresent(Lossy<PageTimingRun>.self, forKey: .pageTiming))??.value
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -401,6 +408,7 @@ extension ShowSnapshot: Codable {
         }
         try container.encodeIfPresent(itemRestore, forKey: .itemRestore)
         try container.encodeIfPresent(zoomLookRestore, forKey: .zoomLookRestore)
+        try container.encodeIfPresent(pageTiming, forKey: .pageTiming)
     }
 
     private static func keyed<Key: Hashable, Value>(_ raw: [String: Value], _ key: (String) -> Key?) -> [Key: Value] {
@@ -528,6 +536,11 @@ extension ShowSnapshot {
         // Chỉ giữ khi Zoom vẫn đang ghim: không có Zoom thì không còn gì để trả.
         state.zoomLookRestore = state.pinnedInput?.id.isZoom == true ? zoomLookRestore : nil
         state.autoAdvance = restoredAutoAdvance(live: state.live)
+        if var run = pageTiming, state.audio?.playbackID == run.playbackID {
+            // Không tự chuyển khi chưa ai nhìn, như hẹn giờ tự sang trang.
+            run.player.pauseByUser()
+            state.pageTiming = run
+        }
         if var event = plannedStartEvent {
             // Hoãn vì Đóng băng mà Hệ thống đã thoát: không tự sang mục khi vừa mở lại.
             if event.outcome == .deferred {

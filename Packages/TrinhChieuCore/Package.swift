@@ -15,11 +15,13 @@ let package = Package(
         .library(name: "Scripture", targets: ["Scripture"]),
         .library(name: "LibraryIndex", targets: ["LibraryIndex"]),
         .library(name: "LibraryStore", targets: ["LibraryStore"]),
+        .library(name: "SemanticSearch", targets: ["SemanticSearch"]),
         .library(name: "Importers", targets: ["Importers"]),
         .library(name: "LiveCaption", targets: ["LiveCaption"]),
         .library(name: "LocalWeb", targets: ["LocalWeb"]),
         .library(name: "CaptionWeb", targets: ["CaptionWeb"]),
         .library(name: "ControlWeb", targets: ["ControlWeb"]),
+        .library(name: "AudienceWeb", targets: ["AudienceWeb"]),
         .library(name: "ControlLink", targets: ["ControlLink"]),
         .library(name: "NodeSync", targets: ["NodeSync"]),
         .executable(name: "remote-replay", targets: ["RemoteReplay"]),
@@ -92,20 +94,29 @@ let package = Package(
         .target(
             name: "LibraryIndex",
             dependencies: ["Scripture", "VietText", .product(name: "GRDB", package: "GRDB.swift")],
+            resources: [.process("Resources")],
             swiftSettings: commonSettings
         ),
         .testTarget(name: "LibraryIndexTests", dependencies: ["LibraryIndex"], swiftSettings: commonSettings),
+        // Tìm theo nghĩa (TA.5 PR 2): giao thức bộ nhúng, bộ nhúng băm tất định, kho vectơ trong `.cache/embeddings/`,
+        // trộn thứ hạng. Target lá, chỉ `VietText`; bộ nhúng thật cắm vào ở ứng dụng.
+        .target(name: "SemanticSearch", dependencies: ["VietText"], swiftSettings: commonSettings),
+        .testTarget(
+            name: "SemanticSearchTests", dependencies: ["SemanticSearch", "CorruptCorpus"],
+            swiftSettings: commonSettings
+        ),
         .target(
             name: "LibraryStore",
             dependencies: [
-                "CoreModel", "Scripture", "LibraryIndex", "VietText",
+                "CoreModel", "Scripture", "LibraryIndex", "VietText", "SemanticSearch",
                 .product(name: "ZIPFoundation", package: "ZIPFoundation"),
             ],
             resources: [.copy("Resources/default-themes")],
             swiftSettings: commonSettings
         ),
         .testTarget(
-            name: "LibraryStoreTests", dependencies: ["LibraryStore", "Scripture", "ZIPFoundation", "CorruptCorpus"],
+            name: "LibraryStoreTests",
+            dependencies: ["LibraryStore", "Scripture", "ZIPFoundation", "CorruptCorpus", "SemanticSearch"],
             exclude: ["Fixtures"], swiftSettings: commonSettings
         ),
         .target(
@@ -132,7 +143,7 @@ let package = Package(
         ),
         // Công cụ phát lại bản chép lời qua CaptionSession (TP.3a), chạy trên Linux.
         .executableTarget(
-            name: "CaptionReplay", dependencies: ["LiveCaption", "Scripture", "CaptionWeb", "CoreModel"],
+            name: "CaptionReplay", dependencies: ["LiveCaption", "Scripture", "CaptionWeb", "CoreModel", "VietText"],
             swiftSettings: commonSettings
         ),
         // Thử tay bộ dịch Claude với khoá thật (TP.3b); không chạy trong CI.
@@ -183,6 +194,18 @@ let package = Package(
             name: "CaptionWebTests", dependencies: ["CaptionWeb", "LiveCaption"], exclude: ["Fixtures"],
             swiftSettings: commonSettings
         ),
+        // Trang hội chúng (TI.1): trạng thái công khai của trang đang chiếu, luồng SSE dưới `/live/`, trang ở
+        // `Resources/audience`. Phần không đụng mạng; tầng nối ở ứng dụng (PR 3).
+        .target(
+            name: "AudienceWeb",
+            dependencies: ["CoreModel", "LocalWeb"],
+            resources: [.copy("Resources/audience")],
+            swiftSettings: commonSettings
+        ),
+        .testTarget(
+            name: "AudienceWebTests", dependencies: ["AudienceWeb", "CoreModel", "LocalWeb"],
+            swiftSettings: commonSettings
+        ),
         // Trợ lý soạn (TA.2): chia trang lời bài hát, dựng chương trình từ văn bản dán. Target lá, thuần: không gọi mạng
         // (PR 1 đến PR 3), không phụ thuộc LibraryStore (thư viện chỉ đổi khi bạn bấm Áp dụng ở ứng dụng). Dùng
         // LiveCaption cho `ScriptureBounds` (PR 4 sẽ dùng thêm `HTTPTransport`).
@@ -204,7 +227,8 @@ let package = Package(
             resources: [.copy("Fixtures")], swiftSettings: commonSettings
         ),
         .testTarget(
-            name: "LiveCaptionTests", dependencies: ["LiveCaption", "CoreModel", "Scripture", "VietText"],
+            name: "LiveCaptionTests",
+            dependencies: ["LiveCaption", "CoreModel", "Scripture", "VietText", "CorruptCorpus"],
             resources: [.copy("Fixtures")], swiftSettings: commonSettings
         ),
     ]

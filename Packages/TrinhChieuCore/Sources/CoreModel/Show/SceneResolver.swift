@@ -1050,16 +1050,9 @@ import Foundation
         "Tiếp theo: " + title
     }
 
-    /// Chữ của mọi phần tử chữ trên trang (NFC), mỗi phần tử một dòng, bỏ phần tử rỗng.
+    /// Chữ của mọi phần tử chữ trên trang (``Slide/plainText``).
     static func plainText(of slide: Slide) -> String {
-        var lines: [String] = []
-        for case .text(let element) in slide.elements {
-            let text = element.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !text.isEmpty {
-                lines.append(text.precomposedStringWithCanonicalMapping)
-            }
-        }
-        return lines.joined(separator: "\n")
+        slide.plainText
     }
 
     nonisolated static func transformed(_ text: String, _ transform: TextTransform) -> String {
@@ -1465,11 +1458,40 @@ public enum StageLayout {
                 continue
             }
             let shown = clip.remaining.rounded(.up)
+            var label = "Clip: " + clip.name
+            if shown < warning, state.settings.stage.clipEndNotice,
+                let notice = clipEndNotice(layer, state: state, provider: provider)
+            {
+                label += " · " + notice
+            }
             return Widget(
-                label: "Clip: " + clip.name, value: DynamicText.duration(clip.remaining, roundingUp: true),
+                label: label, value: DynamicText.duration(clip.remaining, roundingUp: true),
                 color: shown < warning ? yellow : .white, block: .clip)
         }
         return nil
+    }
+
+    /// Việc clip ghim ở `layer` sắp làm khi hết, cho người trên bục (T1.19 PR 3b): "rồi giữ khung cuối", "rồi trả lớp",
+    /// "rồi → tên media". Clip lặp không báo (không có gì đổi trên màn).
+    @MainActor static func clipEndNotice(
+        _ layer: LayerKind, state: ShowState, provider: any ShowContentProvider
+    ) -> String? {
+        guard case .media(let id, _)? = state.layers[layer], let info = provider.mediaInfo(id) else {
+            return nil
+        }
+        switch state.layerEndOverride[layer] ?? info.effectiveEndAction {
+        case .loop:
+            return nil
+        case .hold:
+            return "rồi giữ khung cuối"
+        case .clear:
+            return "rồi trả lớp"
+        case .cue(let target):
+            guard let name = provider.mediaInfo(target)?.originalName else {
+                return "rồi giữ khung cuối"
+            }
+            return "rồi → " + URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent
+        }
     }
 
     /// Dải đỏ và chữ trắng lớn của thông báo; không có thông báo thì rỗng.

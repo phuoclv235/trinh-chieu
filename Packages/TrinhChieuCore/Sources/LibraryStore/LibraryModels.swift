@@ -14,6 +14,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
     case macro
     /// Danh sách phát của khung Media (`media-playlists/<uuid>.json`, T1.21).
     case mediaPlaylist
+    /// Nhịp trang của một bộ trình chiếu theo một bản nhạc (`timings/<uuid>.json`, TA.6).
+    case pageTiming
 
     /// Thư mục chứa loại tài liệu này, tính từ gốc thư viện.
     public var directoryName: String {
@@ -32,6 +34,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
             return "macros"
         case .mediaPlaylist:
             return "media-playlists"
+        case .pageTiming:
+            return "timings"
         }
     }
 
@@ -51,6 +55,8 @@ public enum LibraryDocumentKind: String, Sendable, Hashable, Codable, CaseIterab
             return .macro
         case .mediaPlaylist:
             return .mediaPlaylist
+        case .pageTiming:
+            return .pageTiming
         }
     }
 }
@@ -214,6 +220,10 @@ public enum LibraryStoreError: Error, Sendable, Equatable, CustomStringConvertib
     case unresolvedConflicts([UUID])
     case mediaChecksumMismatch(MediaID)
     case writeFailed(path: String, reason: String)
+    /// Tài liệu đang lên màn: không đổi nội dung tại chỗ (TS.2), đi đường bản nháp.
+    case documentOnAir(UUID)
+    /// Tệp xung đột không dùng được (TS.2).
+    case conflictUnreadable(String)
 
     public var message: String {
         switch self {
@@ -240,6 +250,10 @@ public enum LibraryStoreError: Error, Sendable, Equatable, CustomStringConvertib
             return "Media \(id.rawValue) trong gói bị hỏng (mã băm không khớp)."
         case .writeFailed(let path, let reason):
             return "Hệ thống chưa ghi được tệp \(path): \(reason)"
+        case .documentOnAir:
+            return "Tài liệu đang lên màn nên Hệ thống chưa đổi nội dung; bản gộp được đưa vào bản nháp."
+        case .conflictUnreadable(let reason):
+            return "Không dùng được bản từ máy khác: \(reason)."
         }
     }
 

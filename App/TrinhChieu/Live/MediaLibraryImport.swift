@@ -86,6 +86,22 @@ extension AppEnvironment {
         return (imported, failed)
     }
 
+    /// Thêm 6 Nền chuyển động dựng sẵn vào ngăn Nền (N7.2). Nền đã có (kể cả đã sửa) giữ nguyên.
+    func addBuiltInGeneratedBackgrounds() async {
+        guard let library else { return }
+        do {
+            let created = try await library.seedBuiltInGeneratedBackgrounds()
+            mediaImportLog.info("Đã thêm \(created.count, privacy: .public) Nền chuyển động dựng sẵn")
+        } catch {
+            let reason = String(describing: error)
+            mediaImportLog.error("Không thêm được Nền chuyển động dựng sẵn: \(reason, privacy: .public)")
+            let alert = NSAlert()
+            alert.messageText = "Hệ thống chưa thêm được Nền chuyển động dựng sẵn"
+            alert.informativeText = "Bạn kiểm tra ổ chứa thư viện còn chỗ trống rồi thử lại."
+            alert.runModal()
+        }
+    }
+
     /// Hộp chọn tệp hoặc thư mục, chọn được nhiều.
     func chooseLibraryMedia(playlist: UUID?, role: MediaRole? = nil) {
         let panel = NSOpenPanel()
@@ -109,16 +125,31 @@ extension AppEnvironment {
         }
     }
 
-    /// Đọc thời lượng cho video, âm thanh đã có trong thư viện mà chưa biết (để màn hình nhắc đếm thời gian còn lại
-    /// của clip). Chạy nền, mỗi tệp có thời hạn.
+    /// Quét bù ở nền (T1.19 PR 3b): video, âm thanh đã có trong thư viện mà chưa biết thời lượng (để màn hình nhắc đếm
+    /// thời gian còn lại của clip), hoặc video chưa biết có rãnh tiếng không (nhập trước T1.19; "Khi phát hết" tự chọn
+    /// và ngăn gợi ý dựa vào nó). Ưu tiên thấp, mỗi tệp có thời hạn, nghỉ giữa hai tệp khi đang dưới tải họp
+    /// (`MeetingLoad`) để nhường máy cho đầu ra và Zoom. Thiếu thời lượng làm trước.
     func probeMissingDurations() async {
         guard let library else { return }
-        let missing = library.media.values.filter { $0.kind != .image && $0.duration == nil }
+        let missing = library.media.values.filter(\.needsProbe).sorted { lhs, rhs in
+            (lhs.duration == nil ? 0 : 1, lhs.id.rawValue) < (rhs.duration == nil ? 0 : 1, rhs.id.rawValue)
+        }
+        var updated = 0
         for info in missing {
-            guard let url = library.mediaURL(info.id), let result = await Self.probe(url, kind: info.kind),
-                result.duration != nil
-            else { continue }
-            try? await library.updateMediaInfo(MediaProbe.apply(result, to: info))
+            if Task.isCancelled { return }
+            await MeetingLoadProbe.shared.pauseIfUnderLoad()
+            guard let url = library.mediaURL(info.id), let result = await Self.probe(url, kind: info.kind) else {
+                continue
+            }
+            // Đọc lại bản mới nhất: bạn có thể vừa sửa media trong lúc quét.
+            let current = library.media[info.id] ?? info
+            let probed = MediaProbe.apply(result, to: current)
+            guard probed != current else { continue }
+            try? await library.updateMediaInfo(probed)
+            updated += 1
+        }
+        if updated > 0 {
+            mediaImportLog.info("Quét bù thông tin media: cập nhật \(updated, privacy: .public) tệp")
         }
     }
 

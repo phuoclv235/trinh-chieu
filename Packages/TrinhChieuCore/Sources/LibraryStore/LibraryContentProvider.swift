@@ -157,6 +157,11 @@ import Scripture
         store.presentations[id]
     }
 
+    /// Nhịp trang của bộ trình chiếu (TA.6); nhịp mà bản nhạc không còn trong thư viện bị bỏ (không tự bật).
+    public func pageTimings(for presentationID: UUID) -> [PageTimingTrack] {
+        store.pageTimings(for: presentationID).filter { store.pageTimingHasMedia($0) }
+    }
+
     public func macro(_ id: UUID) -> Macro? {
         store.macros[id]
     }
@@ -247,7 +252,7 @@ import Scripture
                 entry = scriptureEntry(
                     translation: value.translation, reference: value.reference, themeID: value.themeID, source: source)
             case .media(let value):
-                entry = mediaEntry(value.mediaID, source: source)
+                entry = planMediaEntry(value, source: source)
             }
             entry?.documentIDs.formUnion([planID, itemID])
             return entry
@@ -319,6 +324,16 @@ import Scripture
         }
         let sequence = SlideSequence(media: id, source: source, title: info.originalName)
         return CacheEntry(sequence: sequence, documentIDs: [store.info.id], mediaIDs: [id])
+    }
+
+    /// Mục media của chương trình: như media bấm từ Thư viện, cộng "Sang mục kế khi phát hết" (T1.19 PR 3b).
+    private func planMediaEntry(_ item: PlanMediaItem, source: LiveSource) -> CacheEntry? {
+        guard let info = store.media[item.mediaID] else {
+            return nil
+        }
+        let sequence = SlideSequence(
+            planMedia: item, source: source, title: info.originalName, kind: info.kind, duration: info.duration)
+        return CacheEntry(sequence: sequence, documentIDs: [store.info.id], mediaIDs: [item.mediaID])
     }
 
     private func report(_ message: String) {

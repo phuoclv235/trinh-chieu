@@ -156,3 +156,19 @@ public struct EverythingResult: Sendable, Hashable {
         sections(in: .media).flatMap(\.rows) + sections(in: .content).flatMap(\.rows)
     }
 }
+
+/// Nhóm "Gần nghĩa" của Tìm mọi thứ (Tìm rộng, TA.5): bài hát và câu Kinh Thánh liên quan tới ý đã gõ nhưng không khớp
+/// đủ chữ. Không chứa mục đã có trong kết quả khớp chữ.
+public struct RelatedResult: Sendable, Hashable {
+    public var songs: [EverythingRow]
+    public var verses: [EverythingRow]
+
+    public init(songs: [EverythingRow], verses: [EverythingRow]) {
+        self.songs = songs
+        self.verses = verses
+    }
+
+    public static let empty = RelatedResult(songs: [], verses: [])
+
+    public var isEmpty: Bool { songs.isEmpty && verses.isEmpty }
+}

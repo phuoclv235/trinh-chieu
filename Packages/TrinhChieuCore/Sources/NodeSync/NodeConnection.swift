@@ -1,0 +1,259 @@
+import CoreModel
+import Foundation
+import LocalWeb
+
+/// Phục vụ một yêu cầu `/node/…` đã đọc xong trên một kết nối của máy chủ web nội bộ (TM.5), phần không đụng mạng:
+/// hỏi `NodeRouter`, ghi trả lời một lần, giữ luồng SSE tới khi luồng dừng hay máy con đi, hoặc đọc tệp media theo
+/// từng khúc ở hàng đợi riêng rồi ghi ra. Tầng mạng chỉ đưa hàm ghi byte (`send`) và đóng kết nối sau khi hàm này
+/// trả. Không ném lỗi: tệp mất, tệp đổi, đọc lỗi chỉ làm hỏng lượt tải đó.
+public enum NodeConnection {
+    /// Kết quả của một kết nối, cho nhật ký và test (không mang mã thiết bị).
+    public enum Outcome: Sendable, Hashable {
+        /// Đã trả một lần với mã này.
+        case answered(Int)
+        /// Đã giữ luồng sự kiện rồi đóng.
+        case streamed
+        /// Đã gửi tệp media: mã HTTP và số byte thân đã ghi.
+        case media(status: Int, bytes: Int)
+    }
+
+    /// Ghi byte ra kết nối; `false` khi máy kia đã đi.
+    public typealias Send = @Sendable (Data) async -> Bool
+
+    /// Cỡ một khúc đọc tệp.
+    public static let chunkSize = 256 * 1024
+    /// Giây máy con chờ trước khi hỏi lại khi máy chủ đang bận chép (`503`).
+    public static let busyRetryAfter = 5
+
+    public static func serve(
+        _ request: HTTPRequest,
+        peer: NodePeer,
+        router: NodeRouter,
+        files: NodeMediaFiles,
+        now: Date,
+        send: Send
+    ) async -> Outcome {
+        switch await router.respond(to: request, from: peer, now: now) {
+        case .full(let status, let headers, let body):
+            _ = await send(HTTPHead.full(status: status, headers: headers, body: body))
+            return .answered(status)
+        case .eventStream(let headers, let subscription):
+            let hub = router.hub
+            if await send(HTTPHead.data(status: 200, headers: headers, contentLength: nil)) {
+                for await message in await hub.messages(subscription) {
+                    guard await send(Data(message.text.utf8)) else {
+                        break
+                    }
+                }
+            }
+            await hub.unsubscribe(subscription)
+            return .streamed
+        case .media(_, let media):
+            let item = await router.hub.manifestItem(media.id)
+            return await serveMedia(media, item: item, files: files, send: send)
+        }
+    }
+
+    /// Trả một tệp media theo mục của Danh sách cần có. Tách riêng để test không cần bảng đường.
+    public static func serveMedia(
+        _ request: NodeMediaRequest,
+        item: MediaManifestItem?,
+        files: NodeMediaFiles,
+        send: Send
+    ) async -> Outcome {
+        let reply = NodeMediaResponse.plan(
+            item: item, rangeHeader: request.range, ifRange: request.ifRange, ifNoneMatch: request.ifNoneMatch)
+        guard let item, reply.length > 0 else {
+            // Lỗi JSON, 304, 416, tệp rỗng: không đọc tệp.
+            _ = await send(HTTPHead.full(status: reply.status, headers: reply.headers, body: reply.body))
+            return .media(status: reply.status, bytes: 0)
+        }
+        guard let url = files.url(item.id),
+            let reader = NodeMediaFileReader(url: url, queue: files.queue),
+            await reader.size() == item.byteCount
+        else {
+            // Tệp ở máy chủ đã mất hay đã đổi sau khi lập Danh sách cần có: báo để lập lại, máy con hỏi lại sau.
+            files.onStale?(item.id)
+            return await answerError(503, "stale", retryAfter: busyRetryAfter, send: send)
+        }
+        let throttle = files.throttle
+        if let throttle, !(await throttle.acquire()) {
+            reader.close()
+            return await answerError(503, "busy", retryAfter: busyRetryAfter, send: send)
+        }
+        var written = 0
+        if await send(HTTPHead.data(status: reply.status, headers: reply.headers, contentLength: reply.length)) {
+            var offset = reply.offset
+            var remaining = reply.length
+            while remaining > 0 {
+                let count = min(chunkSize, remaining)
+                guard let chunk = await reader.read(offset: offset, count: count), !chunk.isEmpty else {
+                    // Tệp cụt giữa chừng: đóng kết nối; máy con thấy thiếu byte và nối tiếp sau.
+                    files.onStale?(item.id)
+                    break
+                }
+                guard await send(chunk) else {
+                    break
+                }
+                written += chunk.count
+                offset += chunk.count
+                remaining -= chunk.count
+                if let throttle {
+                    let wait = await throttle.delay(afterSending: chunk.count)
+                    if wait > 0 {
+                        try? await Task.sleep(nanoseconds: UInt64(min(wait, 5) * 1_000_000_000))
+                    }
+                }
+            }
+        }
+        reader.close()
+        await throttle?.release()
+        return .media(status: reply.status, bytes: written)
+    }
+
+    static func answerError(_ status: Int, _ code: String, retryAfter: Int?, send: Send) async -> Outcome {
+        var headers = NodeRouter.securityHeaders
+        headers["Content-Type"] = "application/json; charset=utf-8"
+        if let retryAfter {
+            headers["Retry-After"] = String(retryAfter)
+        }
+        let body = Data((NodeCoding.encodeLine(NodeErrorBody(error: code)) ?? "{}").utf8)
+        _ = await send(HTTPHead.full(status: status, headers: headers, body: body))
+        return .media(status: status, bytes: 0)
+    }
+}
+
+/// Tệp media của máy chủ cho `GET /node/media/<MediaID>`: tra tệp theo mã (bảng media của thư viện, an toàn đa luồng),
+/// bộ hãm tốc độ khi đang chiếu, và báo khi tệp không còn khớp Danh sách cần có.
+public struct NodeMediaFiles: Sendable {
+    public var url: @Sendable (MediaID) -> URL?
+    public var throttle: NodeMediaThrottle?
+    /// Tệp mất hay đổi so với Danh sách cần có (tầng ứng dụng lập lại danh sách).
+    public var onStale: (@Sendable (MediaID) -> Void)?
+    /// Hàng đợi đọc tệp: không đọc trên luồng chính, vòng dựng hình hay luồng của Swift Concurrency (ổ NAS chậm có thể
+    /// giữ một lần đọc lâu).
+    public var queue: DispatchQueue
+
+    public init(
+        url: @escaping @Sendable (MediaID) -> URL?,
+        throttle: NodeMediaThrottle? = nil,
+        onStale: (@Sendable (MediaID) -> Void)? = nil,
+        queue: DispatchQueue = DispatchQueue(label: "app.trinhchieu.node.media", qos: .utility)
+    ) {
+        self.url = url
+        self.throttle = throttle
+        self.onStale = onStale
+        self.queue = queue
+    }
+}
+
+/// Đọc một tệp theo khúc trên một hàng đợi riêng. Mọi lần chạm `FileHandle` đều trên `queue`.
+final class NodeMediaFileReader: @unchecked Sendable {
+    private let handle: FileHandle
+    private let queue: DispatchQueue
+
+    init?(url: URL, queue: DispatchQueue) {
+        guard let handle = try? FileHandle(forReadingFrom: url) else {
+            return nil
+        }
+        self.handle = handle
+        self.queue = queue
+    }
+
+    /// Số byte hiện có của tệp; -1 khi đọc lỗi.
+    func size() async -> Int {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                let end = (try? self.handle.seekToEnd()).map { Int(clamping: $0) } ?? -1
+                continuation.resume(returning: end)
+            }
+        }
+    }
+
+    /// Đọc tối đa `count` byte từ `offset`; `nil` khi đọc lỗi.
+    func read(offset: Int, count: Int) async -> Data? {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                do {
+                    try self.handle.seek(toOffset: UInt64(max(offset, 0)))
+                    continuation.resume(returning: try self.handle.read(upToCount: max(count, 0)) ?? Data())
+                } catch {
+                    continuation.resume(returning: nil)
+                }
+            }
+        }
+    }
+
+    func close() {
+        queue.async {
+            try? self.handle.close()
+        }
+    }
+}
+
+/// Hãm việc chép media sang máy con để không tranh với buổi nhóm (kế hoạch giai đoạn 2b mục 5): khi nút LIVE bật chỉ
+/// một lượt tải cùng lúc và giới hạn tốc độ chung; khi không chiếu cho vài lượt, không giới hạn tốc độ. Thuần, đồng hồ
+/// truyền vào.
+public actor NodeMediaThrottle {
+    public struct Limits: Sendable, Hashable {
+        public var maxConcurrent: Int
+        /// Byte mỗi giây cho mọi lượt tải cộng lại; `nil` là không giới hạn.
+        public var bytesPerSecond: Double?
+
+        public init(maxConcurrent: Int, bytesPerSecond: Double?) {
+            self.maxConcurrent = max(maxConcurrent, 1)
+            self.bytesPerSecond = bytesPerSecond.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+        }
+
+        /// Không chiếu: 3 lượt cùng lúc, không giới hạn tốc độ.
+        public static let idle = Limits(maxConcurrent: 3, bytesPerSecond: nil)
+        /// Nút LIVE bật: 1 lượt, 8 MB mỗi giây (khoảng 64 Mbit/s, dưới một phần mười mạng dây gigabit).
+        public static let live = Limits(maxConcurrent: 1, bytesPerSecond: 8_000_000)
+    }
+
+    /// Cho gửi trước chừng này giây mà không chờ (gửi theo khúc nên cần chút khoảng thở).
+    public static let burst: TimeInterval = 0.25
+
+    public private(set) var limits: Limits
+    public private(set) var active = 0
+    private let clock: @Sendable () -> Date
+    /// Lúc sớm nhất byte kế tiếp được đi để giữ tốc độ.
+    private var nextAllowed: Date?
+
+    public init(limits: Limits = .idle, clock: @escaping @Sendable () -> Date = { Date() }) {
+        self.limits = limits
+        self.clock = clock
+    }
+
+    public func setLimits(_ limits: Limits) {
+        self.limits = limits
+        if limits.bytesPerSecond == nil {
+            nextAllowed = nil
+        }
+    }
+
+    /// Xin một lượt tải; `false` khi đã đủ lượt (máy con hỏi lại sau).
+    public func acquire() -> Bool {
+        guard active < limits.maxConcurrent else {
+            return false
+        }
+        active += 1
+        return true
+    }
+
+    public func release() {
+        active = max(active - 1, 0)
+    }
+
+    /// Vừa gửi `bytes` byte: số giây nên chờ trước khúc kế tiếp (0 khi không giới hạn).
+    public func delay(afterSending bytes: Int) -> TimeInterval {
+        guard let rate = limits.bytesPerSecond, bytes > 0 else {
+            return 0
+        }
+        let now = clock()
+        let start = max(nextAllowed ?? now, now)
+        let next = start.addingTimeInterval(Double(bytes) / rate)
+        nextAllowed = next
+        return max(next.timeIntervalSince(now) - Self.burst, 0)
+    }
+}

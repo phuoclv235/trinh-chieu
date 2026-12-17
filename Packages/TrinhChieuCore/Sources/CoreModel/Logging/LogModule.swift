@@ -47,8 +47,12 @@ public enum LogModule: String, Sendable, Hashable, Codable, CaseIterable {
     case remote
     /// Ghi hình (TG.1): bộ ghi, đổi ổ, chỗ trống, sổ ghi dở.
     case rec
+    /// Trang hội chúng (TI.1): trạng thái công khai, bộ phát, lời nhắn.
+    case audience
     /// Điều khiển đèn (TL.5): phiên đèn, dây USB-DMX, Cài đặt › Đèn.
     case light
+    /// Máy con (TM.5 trở đi): máy chủ phát cảnh, ghép, chép media, Bonjour; phía máy con ở TM.6.
+    case node
 
     /// Subsystem chung của mọi dòng nhật ký trong tiến trình ứng dụng.
     public static let subsystem = "app.trinhchieu"

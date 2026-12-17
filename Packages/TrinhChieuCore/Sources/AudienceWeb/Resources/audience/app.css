@@ -1,0 +1,52 @@
+/* Trang hội chúng (TI.1), bản tạm theo kiểu design/captions-phone.html; PR 3 chỉnh theo mẫu M3. */
+:root {
+  --au-size: 26px;
+  --bg: #0e0f13;
+  --fg: #ecedf0;
+  --dim: #8b8f99;
+  --line: #24262d;
+  --accent: #d9b36c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body {
+  font: 16px/1.5 -apple-system, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.au-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 16px; border-bottom: 1px solid var(--line);
+}
+.au-head__item { color: var(--dim); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.au-size { display: flex; gap: 4px; flex: none; }
+.au-size button {
+  min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px;
+  background: transparent; color: var(--fg); font-size: 15px;
+}
+.au-size button:focus-visible, .au-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.au-main {
+  flex: 1; display: flex; flex-direction: column; justify-content: center;
+  max-width: 40em; width: 100%; margin: 0 auto; padding: 24px 20px; text-align: center;
+}
+.au-title { margin: 0 0 16px; font-size: 15px; font-weight: 600; letter-spacing: .02em; color: var(--accent); }
+.au-title:empty { display: none; }
+.au-line { margin: 0 0 .35em; font-size: var(--au-size); line-height: 1.35; font-weight: 500; }
+.au-secondary { margin-top: .8em; }
+.au-line--secondary { font-size: calc(var(--au-size) * .72); color: var(--dim); font-weight: 400; }
+body[data-kind="scripture"] .au-line { text-align: left; }
+.au-wait { color: var(--dim); font-size: 17px; margin: 0; }
+.au-program { border-top: 1px solid var(--line); padding: 12px 20px; }
+.au-program ol { margin: 0 auto; max-width: 40em; padding-left: 1.4em; color: var(--dim); font-size: 14px; }
+.au-program li.is-current { color: var(--fg); font-weight: 600; }
+.au-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--dim);
+}
+.au-link { color: var(--accent); min-height: 44px; display: inline-flex; align-items: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .au-line { transition: opacity .2s ease-out; }
+}

@@ -13,8 +13,11 @@ struct TextBlockKey: Hashable, Sendable {
     let pixelWidth: Int
     let pixelHeight: Int
     let scale: Double
+    /// Dòng phụ đề (lớp `message`, TP.5 PR 2): nằm trong ngăn riêng có trần, vẽ ở hàng đợi ưu tiên thấp hơn, để
+    /// phụ đề đổi vài lần mỗi giây suốt buổi nhóm không đẩy chữ trang chiếu, ảnh ra khỏi đệm.
+    let caption: Bool
 
-    init(_ block: TextBlock, pixelWidth: Int, pixelHeight: Int, scale: Double) {
+    init(_ block: TextBlock, pixelWidth: Int, pixelHeight: Int, scale: Double, caption: Bool = false) {
         string = block.string
         style = block.style
         autoFit = block.autoFit
@@ -22,6 +25,7 @@ struct TextBlockKey: Hashable, Sendable {
         self.pixelWidth = pixelWidth
         self.pixelHeight = pixelHeight
         self.scale = scale
+        self.caption = caption
     }
 
     var block: TextBlock {
@@ -73,6 +77,12 @@ final class TextureCache: Sendable {
     static let defaultByteLimit = 512 * 1024 * 1024
     /// Nguồn lỗi được thử lại sau khoảng này (tệp có thể được chép lại vào thư viện).
     static let failureRetryInterval: TimeInterval = 5
+    /// Trần ngăn dòng phụ đề (TP.5 PR 2): 64 dòng, 48 MB cho mỗi đầu ra, ba đầu ra (Màn LED, Cửa sổ phát, màn nhắc).
+    static let captionEntryLimit = 64 * 3
+    static let captionByteLimit = 48 * 1024 * 1024 * 3
+    /// Vẽ một dòng phụ đề lâu hơn chừng này là chậm: ghi cảnh báo, tối đa một lần mỗi ``slowCaptionLogInterval``.
+    static let slowCaptionLine: TimeInterval = 0.1
+    static let slowCaptionLogInterval: TimeInterval = 60
 
     private enum Entry {
         case ready(CachedTexture, lastUse: UInt64)
@@ -84,6 +94,11 @@ final class TextureCache: Sendable {
         var entries: [TextureKey: Entry] = [:]
         var bytes = 0
         var clock: UInt64 = 0
+        /// Số dòng phụ đề đã dựng xong và dung lượng của chúng (một phần của `bytes`).
+        var captionCount = 0
+        var captionBytes = 0
+        /// Lần gần nhất ghi cảnh báo dòng phụ đề vẽ chậm.
+        var slowCaptionLoggedAt: Date?
     }
 
     private let device: UncheckedSendableBox<any MTLDevice>
@@ -94,6 +109,8 @@ final class TextureCache: Sendable {
     private let imageReader: BoundedFileReader
     private let state = OSAllocatedUnfairLock(initialState: State())
     private let textQueue = DispatchQueue(label: "TrinhChieu.TextureCache.text", qos: .userInitiated)
+    /// Dòng phụ đề: hàng riêng, ưu tiên thấp hơn chữ trang chiếu; vòng dựng hình không bao giờ chờ.
+    private let captionQueue = DispatchQueue(label: "TrinhChieu.TextureCache.caption", qos: .utility)
     private let imageQueue = DispatchQueue(
         label: "TrinhChieu.TextureCache.image",
         qos: .userInitiated,
@@ -159,6 +176,7 @@ final class TextureCache: Sendable {
             let queue: DispatchQueue
             switch key {
             case .image: queue = imageQueue
+            case .text(let text) where text.caption: queue = captionQueue
             case .text, .color: queue = textQueue
             }
             queue.async { [self] in
@@ -170,9 +188,14 @@ final class TextureCache: Sendable {
 
     private func store(_ key: TextureKey, _ made: CachedTexture?) {
         let box = UncheckedSendableBox(made)
+        let isCaption = Self.isCaption(key)
         let failedKey = state.withLock { state -> Bool in
             if case .ready(let old, _) = state.entries[key] {
                 state.bytes -= old.cost
+                if isCaption {
+                    state.captionCount -= 1
+                    state.captionBytes -= old.cost
+                }
             }
             guard let made = box.value else {
                 state.entries[key] = .failed(at: Date())
@@ -181,6 +204,11 @@ final class TextureCache: Sendable {
             state.clock += 1
             state.entries[key] = .ready(made, lastUse: state.clock)
             state.bytes += made.cost
+            if isCaption {
+                state.captionCount += 1
+                state.captionBytes += made.cost
+                evictCaptionsIfNeeded(&state, keep: key)
+            }
             evictIfNeeded(&state, keep: key)
             return false
         }
@@ -204,6 +232,70 @@ final class TextureCache: Sendable {
             guard state.bytes > byteLimit else { break }
             state.entries[candidate.key] = nil
             state.bytes -= candidate.cost
+            if Self.isCaption(candidate.key) {
+                state.captionCount -= 1
+                state.captionBytes -= candidate.cost
+            }
+        }
+    }
+
+    /// Ngăn dòng phụ đề vượt trần: bỏ dòng lâu không dùng nhất trước. Dòng đang trên màn nằm trong lớp đang hiện nên
+    /// không mất hình; dòng cũ trượt lên vẫn còn trong đệm vì vừa được dùng.
+    private func evictCaptionsIfNeeded(_ state: inout State, keep: TextureKey) {
+        guard state.captionCount > Self.captionEntryLimit || state.captionBytes > Self.captionByteLimit else { return }
+        var candidates: [(key: TextureKey, lastUse: UInt64, cost: Int)] = []
+        for (key, entry) in state.entries where key != keep && Self.isCaption(key) {
+            if case .ready(let cached, let lastUse) = entry {
+                candidates.append((key, lastUse, cached.cost))
+            }
+        }
+        candidates.sort { $0.lastUse < $1.lastUse }
+        for candidate in candidates {
+            guard state.captionCount > Self.captionEntryLimit || state.captionBytes > Self.captionByteLimit else {
+                break
+            }
+            state.entries[candidate.key] = nil
+            state.bytes -= candidate.cost
+            state.captionCount -= 1
+            state.captionBytes -= candidate.cost
+        }
+    }
+
+    /// Xoá sạch ngăn dòng phụ đề (tắt phiên dịch). Dòng đang vẽ dở ở nền về sau vẫn được nhận như dòng mới.
+    func purgeCaptions() {
+        state.withLock { state in
+            for (key, entry) in state.entries where Self.isCaption(key) {
+                if case .ready(let cached, _) = entry {
+                    state.bytes -= cached.cost
+                }
+                if case .pending = entry { continue }
+                state.entries[key] = nil
+            }
+            state.captionCount = 0
+            state.captionBytes = 0
+        }
+    }
+
+    private static func isCaption(_ key: TextureKey) -> Bool {
+        if case .text(let text) = key { return text.caption }
+        return false
+    }
+
+    /// Dòng phụ đề vẽ chậm (chữ rất dài, phông dự phòng): vẫn dùng kết quả, cảnh báo tối đa một lần mỗi phút để nhật ký
+    /// không dồn khi phụ đề chạy cả giờ.
+    private func noteCaptionTime(_ seconds: TimeInterval) {
+        guard seconds > Self.slowCaptionLine else { return }
+        let now = Date()
+        let shouldLog = state.withLock { state -> Bool in
+            if let last = state.slowCaptionLoggedAt, now.timeIntervalSince(last) < Self.slowCaptionLogInterval {
+                return false
+            }
+            state.slowCaptionLoggedAt = now
+            return true
+        }
+        if shouldLog {
+            let milliseconds = Int((seconds * 1_000).rounded())
+            logger.warning("Dòng phụ đề vẽ chậm: \(milliseconds, privacy: .public) ms")
         }
     }
 
@@ -216,11 +308,15 @@ final class TextureCache: Sendable {
                 CachedTexture(texture: $0, padding: 0, truncated: false)
             }
         case .text(let textKey):
+            let started = Date()
             let result = TextRenderer.render(
                 textKey.block,
                 frameSize: CGSize(width: textKey.pixelWidth, height: textKey.pixelHeight),
                 scale: textKey.scale
             )
+            if textKey.caption {
+                noteCaptionTime(Date().timeIntervalSince(started))
+            }
             if result.truncated {
                 logger.warning("Chữ tràn khung sau khi co, đã cắt dòng cuối: \(textKey.string, privacy: .private)")
                 health?.report(.textTruncated, message: "Chữ tràn khung sau khi co, đã cắt dòng cuối")

@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhật ký buổi nhóm · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["export", "Hộp Xuất"], ["transcript", "Xuất Bản chép buổi nhóm"], ["loading", "Đang dựng báo cáo"], ["damaged", "Nhật ký hỏng"], ["undo", "Đã xoá, Hoàn tác"], ["empty", "Chưa có nhật ký"]];</script>
+<script src="ui.js"></script>
+<style>
+/* M1 (TS.1 PR 2, TA.3 PR 2): mục "Nhật ký buổi nhóm" trong cửa sổ Thư viện. Ba cột: thanh bên Thư viện, danh sách
+   buổi, chi tiết (dòng thời gian, bài hát, sự cố). Không thêm màu: trễ dùng vàng chanh (--late), sự cố dùng --danger
+   chỉ cho chấm, cam đất không dùng (không có gì "đang lên màn" ở đây). */
+.cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 232px 300px minmax(0, 1fr); }
+.side { border-right: 1px solid var(--line); }
+.side .row { min-height: 30px; }
+.side .row__trail { font-size: var(--fs-11); }
+.sessions { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--bg-panel); }
+.sessions__head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-4) var(--sp-4) var(--sp-2); }
+.sessions__head h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-bold); letter-spacing: -0.01em; }
+.sessions__head .panel__meta { margin-left: auto; font-size: var(--fs-12); }
+.sessions .list { overflow: auto; padding: 0 var(--sp-2) var(--sp-4); }
+.month { padding: var(--sp-3) var(--sp-2) 4px; font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text-3); letter-spacing: 0.04em; text-transform: uppercase; }
+.sess { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--sp-2); padding: 8px var(--sp-3); border-radius: var(--r); cursor: default; }
+.sess:hover { background: var(--bg-hover); }
+.sess.is-selected { background: var(--bg-pressed); }
+.sess b { font-size: var(--fs-125); font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sess .t { font-family: var(--font-num); font-size: var(--fs-12); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.sess .sub { grid-column: 1 / 3; font-size: var(--fs-12); color: var(--text-3); display: flex; gap: var(--sp-2); align-items: center; min-width: 0; }
+.sess .sub span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sess.is-damaged b { color: var(--text-2); }
+.sess.is-damaged .sub { color: var(--late); }
+.dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--text-3); }
+.dot.is-bad { background: var(--danger); }
+
+.detail { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-window); position: relative; }
+.detail__head { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5) var(--sp-3); border-bottom: 1px solid var(--line); }
+.detail__head h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-26); font-weight: var(--fw-bold); letter-spacing: -0.025em; line-height: 1.1; }
+.detail__head p { margin: 6px 0 0; font-size: var(--fs-125); color: var(--text-2); }
+.detail__head .grow { flex: 1 1 auto; min-width: 0; }
+.detail__body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-4) var(--sp-5) var(--sp-8); display: grid; gap: var(--sp-6); align-content: start; }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+.fact { padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-panel); min-width: 0; }
+.fact span { display: block; font-size: var(--fs-12); color: var(--text-3); }
+.fact b { display: block; margin-top: 4px; font: var(--fw-medium) 20px/1.1 var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.fact small { display: block; margin-top: 4px; font-size: var(--fs-12); color: var(--text-2); }
+.fact.is-late b, .fact.is-late small { color: var(--late); }
+.sec h3 { margin: 0 0 var(--sp-3); font-size: var(--fs-13); font-weight: var(--fw-semibold); display: flex; align-items: center; gap: var(--sp-2); }
+.sec h3 .faint { font-weight: var(--fw-regular); color: var(--text-3); font-size: var(--fs-12); }
+
+/* Dòng thời gian: mỗi mục một hàng, thanh xám là dự kiến, thanh sáng là thực tế */
+.tl { display: grid; grid-template-columns: 64px minmax(0, 220px) minmax(0, 1fr) 92px; gap: 0 var(--sp-3); font-size: var(--fs-12); }
+.tl > div { display: contents; }
+.tl .c { padding: 7px 0; border-bottom: 1px solid var(--line); min-width: 0; display: flex; align-items: center; }
+.tl .time { font-family: var(--font-num); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.tl .name { gap: var(--sp-2); }
+.tl .name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl .name svg.i { color: var(--text-3); flex: none; width: 13px; height: 13px; }
+.tl .bar { position: relative; height: 26px; }
+.tl .bar i { position: absolute; top: 9px; height: 8px; border-radius: 2px; }
+.tl .bar .plan { background: transparent; border: 1px dashed var(--line-strong); }
+.tl .bar .real { background: var(--text-3); top: 10px; height: 6px; }
+.tl .bar .real.is-over { background: var(--late); }
+.tl .bar .mark { position: absolute; top: 4px; width: 2px; height: 18px; border-radius: 1px; background: var(--danger); }
+.tl .delta { justify-content: flex-end; font-family: var(--font-num); font-variant-numeric: tabular-nums; color: var(--text-2); }
+.tl .delta.is-over { color: var(--late); }
+.tl .head .c { color: var(--text-3); font-weight: var(--fw-medium); border-bottom-color: var(--line-strong); }
+.tl > div.is-link:hover .c { background: var(--bg-hover); }
+.legend { display: flex; gap: var(--sp-4); margin-top: var(--sp-2); font-size: var(--fs-12); color: var(--text-3); }
+.legend i { display: inline-block; width: 18px; height: 6px; border-radius: 2px; margin-right: 6px; vertical-align: 1px; }
+
+.two { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--sp-6); }
+.table td.num, .table th.num { text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.inc { display: grid; gap: var(--sp-2); }
+.inc__row { display: grid; grid-template-columns: 52px 14px minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-panel); font-size: var(--fs-12); line-height: 1.45; }
+.inc__row .time { font-family: var(--font-num); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.inc__row svg.i { width: 13px; height: 13px; margin-top: 2px; color: var(--late); }
+.inc__row.is-bad svg.i { color: var(--danger); }
+.inc__row b { font-weight: var(--fw-semibold); }
+.inc__row span.faint { color: var(--text-3); }
+.muted-note { font-size: var(--fs-12); color: var(--text-3); margin-top: var(--sp-2); }
+
+/* Đang dựng */
+.skel { border-radius: var(--r); background: var(--bg-panel); border: 1px solid var(--line); }
+.loading .facts .fact b, .loading .facts .fact small { color: transparent; background: var(--bg-pressed); border-radius: 3px; }
+.spin { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--line-strong); border-top-color: var(--text-2); animation: spin 0.9s linear infinite; flex: none; }
+@keyframes spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+/* Hộp Xuất */
+.scrim { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--scrim); padding: 24px; }
+.dialog--wide { width: min(520px, calc(100% - 32px)); }
+.choices { display: grid; gap: 6px; margin: var(--sp-3) 0 var(--sp-2); }
+.choice { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 2px var(--sp-3); align-items: start; padding: 10px var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-raised); }
+.choice.is-on { border-color: var(--text-2); background: var(--bg-pressed); }
+.choice .radio { width: 14px; height: 14px; margin-top: 2px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--text-3); }
+.choice.is-on .radio { box-shadow: inset 0 0 0 4px var(--text); }
+.choice b { font-size: var(--fs-125); font-weight: var(--fw-semibold); }
+.choice .ext { font-family: var(--font-num); font-size: var(--fs-12); color: var(--text-3); }
+.choice p { grid-column: 2 / 4; margin: 0; font-size: var(--fs-12); color: var(--text-2); line-height: 1.45; }
+.choice.is-off { opacity: 0.55; }
+.subform { grid-column: 2 / 4; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px var(--sp-3); align-items: center; margin-top: var(--sp-2); font-size: var(--fs-12); color: var(--text-3); }
+.dialog__hint { font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; margin: 0; }
+.empty-host { flex: 1 1 auto; display: grid; place-items: center; }
+@media (max-width: 1400px) {
+  .cols { grid-template-columns: 200px 260px minmax(0, 1fr); }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .tl { grid-template-columns: 56px minmax(0, 170px) minmax(0, 1fr) 80px; }
+}
+</style>
+</head>
+<body>
+<div class="win">
+  <header class="toolbar">
+    <div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>
+    <span class="toolbar__title">Thư viện</span>
+    <div class="toolbar__spacer"></div>
+    <label class="search search--toolbar"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input placeholder="Tìm tên, lời, tác giả, số thánh ca, không cần dấu" aria-label="Tìm trong thư viện"><span class="kbd">⌘F</span></label>
+    <div class="toolbar__spacer"></div>
+    <div class="toolbar__group"><button class="btn" data-icon="import">Nhập</button></div>
+  </header>
+  <div class="cols">
+    <aside class="side panel" aria-label="Loại">
+      <div class="panel__body"><div class="list">
+        <div class="row row--heading">Bộ trình chiếu</div>
+        <a class="row" href="#"><span class="row__icon" data-icon="song"></span><span class="row__main"><span class="row__title">Bài hát</span></span><span class="row__trail">96</span></a>
+        <a class="row" href="#"><span class="row__icon" data-icon="theme"></span><span class="row__main"><span class="row__title">Bài giảng</span></span><span class="row__trail">41</span></a>
+        <a class="row" href="#"><span class="row__icon" data-icon="book"></span><span class="row__main"><span class="row__title">Kinh Thánh đã lưu</span></span><span class="row__trail">18</span></a>
+        <div class="row row--heading">Khác</div>
+        <a class="row" href="#"><span class="row__icon" data-icon="film"></span><span class="row__main"><span class="row__title">Media</span></span><span class="row__trail">214</span></a>
+        <a class="row" href="#"><span class="row__icon" data-icon="calendar"></span><span class="row__main"><span class="row__title">Chương trình buổi nhóm</span></span><span class="row__trail">52</span></a>
+        <a class="row is-selected" href="#"><span class="row__icon" data-icon="clock"></span><span class="row__main"><span class="row__title">Nhật ký buổi nhóm</span></span><span class="row__trail" id="side-count">38</span></a>
+        <div class="row row--heading">Bảo trì</div>
+        <a class="row" href="library-care.html"><span class="row__icon" data-icon="drive"></span><span class="row__main"><span class="row__title">Dọn media</span></span></a>
+        <a class="row" href="library-care.html?state=conflict"><span class="row__icon" data-icon="split"></span><span class="row__main"><span class="row__title">Xử lý xung đột</span></span><span class="row__trail">1</span></a>
+        <div class="row row--heading"></div>
+        <a class="row" href="#"><span class="row__icon" data-icon="trash"></span><span class="row__main"><span class="row__title">Thùng rác</span><span class="row__sub">Tự dọn sau 30 ngày</span></span><span class="row__trail">3</span></a>
+      </div></div>
+    </aside>
+    <section class="sessions" aria-label="Các buổi nhóm">
+      <div class="sessions__head"><h1>Nhật ký</h1><span class="panel__meta num" id="sess-meta">38 buổi</span></div>
+      <div class="list" id="sessions"></div>
+    </section>
+    <main class="detail" id="detail" aria-label="Chi tiết buổi nhóm"></main>
+  </div>
+</div>
+<div id="dialog-host"></div>
+<div class="toast-host" id="toast" hidden><div class="toast" role="status">Đã chuyển nhật ký “Chúa Nhật 07/12” vào Thùng rác<button class="btn btn--sm">Hoàn tác<span class="kbd kbd--bare">⌘Z</span></button></div></div>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s), root = document.documentElement;
+  const st = () => root.getAttribute("data-state") || "";
+  const I = (n) => TC.icon(n);
+  const SESS = [
+    ["Tháng 12 · 2026"],
+    ["Chúa Nhật 21/12", "08:30", "Thờ phượng Chúa Nhật · 1:52", 1, true],
+    ["Tối thứ Tư 17/12", "19:30", "Nhóm cầu nguyện · 1:04", 0],
+    ["Chúa Nhật 14/12", "08:30", "Thờ phượng Chúa Nhật · 1:47", 0],
+    ["Chúa Nhật 07/12", "08:30", "Thờ phượng Chúa Nhật · 1:58", 2],
+    ["Tối thứ Bảy 06/12", "18:00", "Nhóm thanh niên · 1:31", 0, false, true],
+    ["Tháng 11 · 2026"],
+    ["Chúa Nhật 30/11", "08:30", "Thờ phượng Chúa Nhật · 1:49", 0],
+    ["Tối thứ Tư 26/11", "19:30", "Nhóm cầu nguyện · 0:58", 0],
+    ["Chúa Nhật 23/11", "08:30", "Lễ Tạ Ơn · 2:06", 1],
+  ];
+  function sessions() {
+    const damaged = st() === "damaged";
+    return SESS.map((s) => {
+      if (s.length === 1) return `<div class="month">${s[0]}</div>`;
+      const [name, time, sub, inc, sel, bad] = s;
+      const isBad = bad && damaged;
+      const subHtml = isBad ? `${I("warning")}<span>Tệp hỏng một phần, đọc được tới 19:12</span>` : `<span>${sub}</span>${inc ? `<i class="dot is-bad" title="${inc} sự cố"></i>` : ""}`;
+      return `<div class="sess${sel ? " is-selected" : ""}${isBad ? " is-damaged" : ""}" tabindex="0"><b>${name}</b><span class="t">${time}</span><span class="sub">${subHtml}</span></div>`;
+    }).join("");
+  }
+  // Mục: [giờ, tên, biểu tượng, bắt đầu dự kiến (phút từ 08:30), dự kiến (phút), thực tế bắt đầu, thực tế dài, sự cố ở phút]
+  const ITEMS = [
+    ["08:30", "Chào đón, thông báo", "photo", 0, 5, 0, 6],
+    ["08:36", "Thánh ca 15 · Chúa Là Vầng Đá", "song", 5, 6, 6, 7],
+    ["08:43", "Tôn vinh · ba bài", "song", 11, 16, 13, 19],
+    ["09:02", "Cầu nguyện chung", "person", 27, 5, 32, 6],
+    ["09:08", "Kinh Thánh · Thi Thiên 23:1–6", "book", 32, 4, 38, 4],
+    ["09:12", "Bài giảng · Người chăn hiền lành", "theme", 36, 40, 42, 47, 71],
+    ["09:59", "Thánh ca 98 · Sẵn Sàng Ra Đi", "song", 76, 5, 89, 6],
+    ["10:05", "Dâng hiến, chúc phước", "hymnal", 81, 6, 95, 7, 97],
+  ];
+  const SPAN = 112;
+  function timeline(limit = ITEMS.length) {
+    const rows = ITEMS.slice(0, limit).map(([t, n, ic, ps, pd, rs, rd, mk]) => {
+      const over = rd - pd;
+      const pct = (m) => (m / SPAN * 100).toFixed(2) + "%";
+      return `<div class="is-link" title="Bấm để mở bộ trình chiếu trong Thư viện"><span class="c time">${t}</span><span class="c name">${I(ic)}<span>${n}</span></span>` +
+        `<span class="c bar"><i class="plan" style="left:${pct(ps)};width:${pct(pd)}"></i><i class="real${over > 2 ? " is-over" : ""}" style="left:${pct(rs)};width:${pct(rd)}"></i>${mk ? `<i class="mark" style="left:${pct(mk)}" title="Sự cố"></i>` : ""}</span>` +
+        `<span class="c delta${over > 2 ? " is-over" : ""}">${rd} phút${over ? ` <span style="margin-left:4px">${over > 0 ? "+" : ""}${over}</span>` : ""}</span></div>`;
+    }).join("");
+    return `<div class="tl" role="table" aria-label="Dòng thời gian"><div class="head"><span class="c">Giờ</span><span class="c">Mục chương trình</span><span class="c">08:30 → 10:22</span><span class="c delta">Thực tế</span></div>${rows}</div>` +
+      `<div class="legend"><span><i style="border:1px dashed var(--line-strong)"></i>Dự kiến</span><span><i style="background:var(--text-3)"></i>Thực tế</span><span><i style="background:var(--late)"></i>Lố hơn 2 phút</span><span><i style="background:var(--danger);width:2px;height:12px;vertical-align:-3px"></i>Sự cố</span></div>`;
+  }
+  function songs() {
+    const rows = [["Chúa Là Vầng Đá", "15", "7:12", "08:36"], ["Ngợi Khen Danh Ngài", "–", "6:40", "08:43"], ["Ơn Lạ Lùng", "–", "5:58", "08:50"], ["Hồng Ân Không Dứt", "–", "6:22", "08:56"], ["Sẵn Sàng Ra Đi", "98", "5:47", "09:59"]];
+    return `<table class="table" aria-label="Bài hát đã dùng"><colgroup><col><col style="width:52px"><col style="width:96px"><col style="width:64px"></colgroup>` +
+      `<thead><tr><th>Bài hát</th><th class="num">Số</th><th class="num">Thời lượng</th><th class="num">Lúc</th></tr></thead><tbody>` +
+      rows.map(([n, no, d, t]) => `<tr tabindex="0"><td>${n}</td><td class="num">${no}</td><td class="num">${d}</td><td class="num">${t}</td></tr>`).join("") + `</tbody></table>` +
+      `<p class="muted-note">Chỉ đếm bài lên màn từ 20 giây trở lên. Xuất CSV để nộp báo cáo CCLI.</p>`;
+  }
+  function incidents() {
+    return `<div class="inc">` +
+      `<div class="inc__row is-bad"><span class="time">09:41</span>${I("warning")}<span><b>Video “Nền bài giảng.mov” không giải mã được.</b> <span class="faint">Lớp Nền giữ khung cuối 4 giây, rồi Hệ thống bỏ lớp.</span></span></div>` +
+      `<div class="inc__row"><span class="time">10:07</span>${I("warning")}<span><b>Màn LED trống 6 giây</b> <span class="faint">khi chuyển sang “Dâng hiến”; người trực bấm Xoá tất cả.</span></span></div>` +
+      `<div class="inc__row"><span class="time">09:12</span>${I("caption")}<span><b>Phiên dịch 47 phút</b> <span class="faint">Việt → Anh, 2 lần tạm dừng khi hát. Có Bản chép buổi nhóm.</span></span></div>` +
+      `</div>`;
+  }
+  function detail() {
+    const t = st();
+    if (t === "empty") return `<div class="empty-host"><div class="empty"><div class="empty__icon"><svg class="i i--xl" aria-hidden="true"><use href="#i-clock"/></svg></div><h2 class="empty__title">Chưa có nhật ký buổi nhóm nào</h2><p class="empty__body">Mỗi lần bấm Lên màn đầu tiên trong ngày, Hệ thống tự ghi nhật ký: mục nào chạy lúc nào, bài hát đã dùng, sự cố. Không ghi gì khi Tập dượt.</p></div></div>`;
+    if (t === "damaged") return `<div class="detail__head"><div class="grow"><h2>Tối thứ Bảy 06/12</h2><p>Nhóm thanh niên · 18:00</p></div><button class="btn" data-icon="trash">Xoá…</button></div>` +
+      `<div class="detail__body"><div class="inc"><div class="inc__row"><span class="time">19:12</span>${I("warning")}<span><b>Tệp nhật ký hỏng từ 19:12.</b> <span class="faint">Hệ thống hiện phần đọc được (1 giờ 12 phút đầu). Thường do máy tắt đột ngột; buổi chiếu khi đó không bị ảnh hưởng.</span></span></div></div>` +
+      `<section class="sec"><h3>Dòng thời gian <span class="faint">đến 19:12</span></h3>${timeline(6)}</section></div>`;
+    const loading = t === "loading";
+    const head = `<div class="detail__head"><div class="grow"><h2>Chúa Nhật 21/12</h2><p>Thờ phượng Chúa Nhật · 08:30 đến 10:22 · Mac mini phòng điều khiển</p></div>` +
+      `<button class="btn" data-icon="trash" aria-label="Xoá nhật ký">Xoá…</button><button class="btn btn--primary" data-icon="import" id="exp">Xuất…<span class="kbd">⌘E</span></button></div>`;
+    const facts = `<div class="facts"><div class="fact"><span>Thời lượng</span><b>1:52</b><small>dự kiến 1:27</small></div>` +
+      `<div class="fact is-late"><span>Lệch giờ</span><b>+25 phút</b><small>bài giảng +7, tôn vinh +3</small></div>` +
+      `<div class="fact"><span>Bài hát</span><b>5</b><small>2 thánh ca, 3 tôn vinh</small></div>` +
+      `<div class="fact"><span>Sự cố</span><b>2</b><small>1 video hỏng, 1 màn trống</small></div></div>`;
+    if (loading) return head + `<div class="detail__body loading"><div style="display:flex;gap:var(--sp-2);align-items:center;font-size:var(--fs-12);color:var(--text-3)"><span class="spin"></span>Đang đọc nhật ký (2 400 sự kiện)…</div>${facts}<div class="skel" style="height:300px"></div></div>`;
+    return head + `<div class="detail__body">${facts}<section class="sec"><h3>Dòng thời gian <span class="faint">bấm một mục để mở bộ trình chiếu</span></h3>${timeline()}</section>` +
+      `<div class="two"><section class="sec"><h3>Bài hát đã dùng</h3>${songs()}</section><section class="sec"><h3>Sự cố và ghi chú</h3>${incidents()}</section></div></div>`;
+  }
+  function dialog() {
+    const t = st();
+    if (t !== "export" && t !== "transcript") return "";
+    const tr = t === "transcript";
+    const choice = (on, title, ext, body, extra = "", off = false) => `<div class="choice${on ? " is-on" : ""}${off ? " is-off" : ""}" role="radio" aria-checked="${on}"><span class="radio"></span><b>${title}</b><span class="ext">${ext}</span><p>${body}</p>${extra}</div>`;
+    const sub = tr ? `<div class="subform"><span>Định dạng</span><div class="seg seg--sm" role="radiogroup" aria-label="Định dạng"><button class="is-selected" role="radio" aria-checked="true">.srt</button><button role="radio" aria-checked="false">.vtt</button><button role="radio" aria-checked="false">.txt</button><button role="radio" aria-checked="false">.md</button></div>` +
+      `<span>Ngôn ngữ</span><div class="seg seg--sm" role="radiogroup" aria-label="Ngôn ngữ"><button role="radio" aria-checked="false">Tiếng Việt</button><button class="is-selected" role="radio" aria-checked="true">Tiếng Anh</button><button role="radio" aria-checked="false">Cả hai</button></div>` +
+      `<span>Tính giờ từ</span><select class="select" aria-label="Mốc gốc" style="width:260px"><option>Lúc bắt đầu ghi hình (08:29:52)</option><option>Lúc bật phiên dịch (09:12:04)</option><option>Nhập giờ…</option></select></div>` : "";
+    return `<div class="scrim"><div class="dialog dialog--wide" role="dialog" aria-labelledby="d-t"><h3 class="dialog__title" id="d-t">Xuất nhật ký Chúa Nhật 21/12</h3>` +
+      `<div class="choices" role="radiogroup" aria-label="Loại xuất">` +
+      choice(!tr, "Tóm tắt", ".txt", "Giờ từng mục, lệch so với dự kiến, bài hát và sự cố. Gửi Mục sư hoặc ban điều hành.") +
+      choice(false, "Bài hát đã dùng", ".csv", "Tên, số, tác giả, CCLI, lúc hát. Mở được bằng Numbers, Excel; dùng cho báo cáo CCLI.") +
+      choice(false, "Mốc chương", "chép", "Dán vào mô tả video YouTube: “00:06:12 Thánh ca 15 · Chúa Là Vầng Đá”. Tính từ lúc bắt đầu ghi hình.") +
+      choice(tr, "Bản chép buổi nhóm", ".srt .vtt .txt .md", "Lời nghe được và bản dịch của phiên dịch (47 phút). Phụ đề cho video, hoặc văn bản song ngữ.", sub) +
+      `</div><p class="dialog__hint">Tệp lưu vào thư mục bạn chọn ở bước kế tiếp. Không gửi đi đâu.</p>` +
+      `<div class="dialog__actions"><button class="btn">Huỷ</button><button class="btn btn--primary">${tr ? "Xuất phụ đề…" : "Xuất tóm tắt…"}</button></div></div></div>`;
+  }
+  function render() {
+    const t = st();
+    $("#sessions").innerHTML = t === "empty" ? "" : sessions();
+    $("#sess-meta").textContent = t === "empty" ? "0 buổi" : "38 buổi";
+    $("#side-count").textContent = t === "empty" ? "" : t === "undo" ? "37" : "38";
+    $("#detail").innerHTML = detail();
+    $("#dialog-host").innerHTML = dialog();
+    $("#toast").hidden = t !== "undo";
+    TC.fill(document.body);
+  }
+  document.addEventListener("mockstate", render);
+  document.addEventListener("click", (e) => { if (e.target.closest("#exp")) { root.setAttribute("data-state", "export"); render(); } });
+  render();
+})();
+</script>
+</body>
+</html>

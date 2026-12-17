@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreModel
 import Metal
 import simd
 
@@ -38,6 +39,22 @@ struct MatteParams {
     var lo: Float
     var hi: Float
     var pad: Float = 0
+}
+
+/// Chỉnh hình nguồn vào (N3a.2): ba hàng của ma trận màu 3x4. Bố cục phải khớp struct `SourceParams` trong shader
+/// (48 byte).
+struct SourceParams: Equatable {
+    var r0: SIMD4<Float>
+    var r1: SIMD4<Float>
+    var r2: SIMD4<Float>
+
+    init(_ matrix: ColorMatrix3x4) {
+        // Dựng lại để chắc đủ 12 số (mảng `values` sửa được từ ngoài).
+        let v = ColorMatrix3x4(values: matrix.values).values.map { Float($0) }
+        r0 = SIMD4(v[0], v[1], v[2], v[3])
+        r1 = SIMD4(v[4], v[5], v[6], v[7])
+        r2 = SIMD4(v[8], v[9], v[10], v[11])
+    }
 }
 
 /// Hình bo góc cho viền, bóng. Bố cục phải khớp struct `ShapeParams` trong shader (48 byte).
@@ -110,6 +127,8 @@ public final class Compositor: @unchecked Sendable {
     let maskedPipeline: any MTLRenderPipelineState
     let shapePipeline: any MTLRenderPipelineState
     let mattePipeline: any MTLRenderPipelineState
+    let sourcePipeline: any MTLRenderPipelineState
+    let sourceMattePipeline: any MTLRenderPipelineState
 
     public init(gpu: GPUContext, pixelFormat: MTLPixelFormat = .bgra8Unorm) throws {
         quadPipeline = try Self.makePipeline(
@@ -125,6 +144,9 @@ public final class Compositor: @unchecked Sendable {
         maskedPipeline = try Self.makePipeline(gpu: gpu, fragment: "masked_fragment", pixelFormat: pixelFormat)
         shapePipeline = try Self.makePipeline(gpu: gpu, fragment: "shape_fragment", pixelFormat: pixelFormat)
         mattePipeline = try Self.makePipeline(gpu: gpu, fragment: "matte_fragment", pixelFormat: pixelFormat)
+        sourcePipeline = try Self.makePipeline(gpu: gpu, fragment: "source_fragment", pixelFormat: pixelFormat)
+        sourceMattePipeline = try Self.makePipeline(
+            gpu: gpu, fragment: "source_matte_fragment", pixelFormat: pixelFormat)
     }
 
     private static func makePipeline(
@@ -208,6 +230,41 @@ public final class Compositor: @unchecked Sendable {
         encoder.setFragmentTexture(texture, index: 0)
         encoder.setFragmentTexture(matte.texture, index: 1)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+    }
+
+    /// Vẽ khung nguồn vào có Chỉnh hình nguồn (N3a.2): như ``drawMatted(_:texture:matte:rect:targetSize:mask:)`` hoặc
+    /// vẽ thường kiểu `.stretch`, thêm ma trận màu và xoay 180 độ (đảo toạ độ uv, mặt nạ người xoay theo). Không thêm
+    /// lượt vẽ nào.
+    func drawSource(
+        _ encoder: any MTLRenderCommandEncoder, texture: any MTLTexture, adjust: SourceAdjust, matte: InputMatte?,
+        rect: CGRect, targetSize: CGSize, mask: MaskParams?
+    ) {
+        var params = Self.params(
+            textureSize: CGSize(width: texture.width, height: texture.height), rect: rect, targetSize: targetSize,
+            fit: .stretch, opacity: 1, mixT: 0)
+        if adjust.rotate180 { params.uvRect = Self.rotated180(params.uvRect) }
+        let everywhere = CGRect(x: -1e6, y: -1e6, width: 2e6, height: 2e6)
+        var layerMask = mask ?? MaskParams(rect: everywhere, radius: 0, opacity: 1)
+        var source = SourceParams(adjust.colorMatrix)
+        encoder.setVertexBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
+        encoder.setFragmentBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
+        encoder.setFragmentBytes(&layerMask, length: MemoryLayout<MaskParams>.stride, index: 1)
+        encoder.setFragmentBytes(&source, length: MemoryLayout<SourceParams>.stride, index: 3)
+        encoder.setFragmentTexture(texture, index: 0)
+        if let matte {
+            var matteParams = MatteParams(strength: matte.strength, lo: matte.edge.lo, hi: matte.edge.hi)
+            encoder.setRenderPipelineState(sourceMattePipeline)
+            encoder.setFragmentBytes(&matteParams, length: MemoryLayout<MatteParams>.stride, index: 2)
+            encoder.setFragmentTexture(matte.texture, index: 1)
+        } else {
+            encoder.setRenderPipelineState(sourcePipeline)
+        }
+        encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+    }
+
+    /// Vùng uv lấy ngược cả hai chiều: góc trên trái của ô lấy góc dưới phải của texture.
+    static func rotated180(_ uv: SIMD4<Float>) -> SIMD4<Float> {
+        SIMD4(uv.x + uv.z, uv.y + uv.w, -uv.z, -uv.w)
     }
 
     /// Vẽ hình bo góc `shape` (viền hoặc bóng); quad phủ `bounds` (điểm ảnh của drawable), đủ chứa mép nhoè.

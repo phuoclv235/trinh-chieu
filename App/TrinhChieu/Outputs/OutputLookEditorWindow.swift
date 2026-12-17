@@ -392,6 +392,77 @@ struct OutputLookEditorWindow: View {
         }
     }
 
+    /// "Tách nền người" (TV.5, mẫu `looks.html` trạng thái `cutout`): vùng camera chỉ giữ người, nền trang vẽ bên dưới.
+    /// Dòng trạng thái nói camera của vùng có cho phép không, hay máy đang bận.
+    private func cutoutToggle(_ region: LookRegion, camera: InputSourceID, in look: OutputLook) -> some View {
+        let sources = environment.captureSources
+        let resolved = camera == .mainCamera ? sources.list.mainCameraID : camera
+        let source = resolved.flatMap { sources.list[$0] }
+        let notice = resolved.flatMap { sources.cutoutNotices[$0] }
+        return VStack(alignment: .leading, spacing: 4) {
+            Toggle(
+                isOn: Binding(
+                    get: { region.cutout != nil },
+                    set: { on in
+                        var updated = look
+                        if let index = updated.regions.firstIndex(where: { $0.id == region.id }) {
+                            updated.regions[index].cutout = on ? .person : nil
+                        }
+                        commit(updated)
+                    })
+            ) {
+                HStack(spacing: 6) {
+                    Text(verbatim: "Tách nền người").font(Typography.body).foregroundStyle(Palette.text)
+                    Pill(text: "Thử nghiệm", foreground: Palette.text2, background: Palette.bgHover)
+                }
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .disabled(look.builtIn || region.locked)
+            .accessibilityLabel(Text(verbatim: "Tách nền người"))
+            Text(
+                verbatim: region.cutout != nil
+                    ? "Chỉ giữ người, bỏ phông phía sau. Chỉ có tác dụng với camera đã bật Tách nền; máy bận thì tự về nguyên khung."
+                    : "Bật để bỏ phông sau người, đặt người lên nền trang và chữ. Cần bật Tách nền ở camera trước."
+            )
+            .font(Typography.caption).foregroundStyle(Palette.text3)
+            .fixedSize(horizontal: false, vertical: true)
+            if region.cutout != nil {
+                cutoutStatus(source: source, notice: notice)
+            }
+        }
+    }
+
+    @ViewBuilder private func cutoutStatus(source: InputSource?, notice: CutoutNotice?) -> some View {
+        if let source, !source.allowsCutout {
+            statusLine(
+                "\(source.name.isEmpty ? "Camera" : source.name) chưa bật Tách nền",
+                detail:
+                    "Vùng đang hiện nguyên khung camera. Bật ở khung Media › Nguồn vào › chuột phải camera › Thiết lập.",
+                color: Palette.late)
+        } else if let notice, notice != .lowered {
+            statusLine(
+                notice == .suspended ? "Tách nền đã tắt cho buổi này" : "Tách nền tạm tắt vì máy bận",
+                detail: notice.text, color: Palette.late)
+        } else if let source {
+            statusLine(
+                "Đang tách nền · mức \(notice == .lowered || source.cutoutQuality == .fast ? "Nhẹ" : "Cân bằng")",
+                detail: "Nền trang vẫn vẽ bên dưới người. Bản xem trước, hình gửi Zoom và bản ghi giống nhau.",
+                color: Palette.ok)
+        }
+    }
+
+    private func statusLine(_ title: String, detail: String, color: Color) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Circle().fill(color).frame(width: 7, height: 7).padding(.top, 4)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title).font(Typography.caption.weight(.semibold)).foregroundStyle(Palette.text)
+                Text(verbatim: detail).font(Typography.caption).foregroundStyle(Palette.text3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
     /// "Chữ dàn theo vùng" (TV.2): chỉ lấy chữ của trang, dàn lại cho vừa vùng; dùng cho dải chữ dưới hình camera.
     private func bandToggle(_ region: LookRegion, in look: OutputLook) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -710,6 +781,9 @@ struct OutputLookEditorWindow: View {
             }
             if region.component == .slide {
                 bandToggle(region, in: look)
+            }
+            if case .input(let source) = region.component, source.isCamera {
+                cutoutToggle(region, camera: source, in: look)
             }
             Divider()
             LookEffectsPanel(

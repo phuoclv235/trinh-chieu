@@ -27,6 +27,14 @@ struct InputSourcesSection: View {
                 }
                 AddCameraCard()
             }
+            // TV.5: máy bận thì bộ tách nền hạ mức hay tạm tắt; một dòng nhẹ dưới lưới, không làm nhảy danh sách.
+            ForEach(cameras.filter { sources.cutoutNotices[$0.id] != nil }) { camera in
+                if let notice = sources.cutoutNotices[camera.id] {
+                    Text(verbatim: "\(camera.name.isEmpty ? "Camera" : camera.name): \(notice.text)")
+                        .font(Typography.caption).foregroundStyle(Palette.late)
+                        .padding(.top, 8)
+                }
+            }
             header(
                 "Zoom và bắt hình", "chỉ bắt khi đang dùng · tối đa 2 nguồn cùng lúc · \(captures.count + 1) nguồn",
                 help:

@@ -27,7 +27,7 @@ Hệ quả:
 | [TL.3](TL.3-loi-canh-den-theo-nhom.md) | Lõi Cảnh đèn: mỗi cảnh đặt **độ sáng và màu cho từng Nhóm đèn** (sửa riêng một đèn khi cần), thời gian mờ; chạy, nhả, Tắt đèn, cần tổng; sổ trạng thái đèn. Bỏ Chuỗi đèn, Mẫu đèn | Linux | 2,5 |
 | TL.4m | Mẫu giao diện gọn: Cài đặt › Đèn (dây USB, Giàn đèn dạng bảng, hai nhóm "RGB" và "Hai màu"), trình soạn Cảnh đèn (một hàng mỗi nhóm: thanh độ sáng, chọn màu), ô Đèn ở Trực tiếp. Phuoc duyệt | Linux | 1,5 |
 | TL.5 | Nối vào ứng dụng: dây USB, tự nhận lại khi cắm, quyền, Giàn đèn và Cảnh đèn trong Cài đặt | Mac | 3 |
-| TL.8 | Tích hợp: Cảnh đèn khi vào mục, hành động theo trang, Thao tác nhanh, ô Đèn ở Trực tiếp, Kiểm tra trước buổi nhóm | lõi Linux 1,5, Mac 2 | 3,5 |
+| [TL.8](TL.8-gan-canh-den-vao-trang-va-muc.md) | Tích hợp: Cảnh đèn khi vào mục, hành động theo trang, Thao tác nhanh, ô Đèn ở Trực tiếp, Kiểm tra trước buổi nhóm | lõi Linux 1,5, Mac 2 | 3,5 |
 
 **Tổng khoảng 17,5 ngày công** (trước đây 32 tới mốc dùng được). TL.6, TL.7, TL.9 đến TL.11, TL.14 đến TL.16 hoãn vô thời hạn; mở lại khi Phuoc thêm đèn hoặc muốn chỉnh sâu. TL.12 (tiến trình Giữ đèn) chỉ mở nếu Phuoc chọn dây rẻ (2). Kiến trúc mục 4 và quy tắc an toàn mục 7 giữ nguyên.
 
@@ -210,7 +210,7 @@ Phong cách Bàn trộn, chỉ giao diện tối, theo `docs/ui-rules.md`. **M�
 
 | Điểm nối | Cách làm | Task |
 | --- | --- | --- |
-| Cảnh đèn khi vào mục | `ServicePlanItem.lightSceneID` tuỳ chọn, cạnh `lookID` sẵn có: vào mục là đèn đổi. Chuột phải mục, "Cảnh đèn khi vào mục" | TL.8 |
+| Cảnh đèn khi vào mục | ~~`ServicePlanItem.lightSceneID`~~ Đổi ở đặc tả TL.8 (2026-12-17): dòng "Cảnh đèn" ở bảng Hành động của mục, ghi vào `entryActions` (một cơ chế với TD.9), rời mục thì đèn trả lại | TL.8 |
 | Hành động theo trang | Thêm `SlideAction.runLightScene(UUID, fade: Double?)`, `.lightCueListGo(UUID)`, `.releaseLightScene(UUID)`: điệp khúc sáng lên, câu lắng xuống | TL.8 |
 | Thao tác nhanh, Bảng bấm nhanh, ⌘K | Các hành động trên dùng lại được trong Thao tác nhanh; Cảnh đèn ghim được vào Bảng bấm nhanh; Bảng lệnh tìm được Cảnh đèn theo tên | TL.8 |
 | Tập dượt | Lệnh đèn do trang phát ra bị giữ lại như lệnh hình. Soạn đèn có công tắc riêng "Soạn không ra đèn" | TL.3, TL.8 |

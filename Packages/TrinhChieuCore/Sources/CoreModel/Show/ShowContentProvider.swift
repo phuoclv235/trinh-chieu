@@ -33,6 +33,8 @@ import Foundation
     /// Thông tin media (T1.19: Khi phát hết, có tiếng, thời lượng). `nil` là không tìm thấy hoặc nguồn không giữ thông
     /// tin: Hệ thống dùng mặc định gợi ý như media chưa đặt gì.
     func mediaInfo(_ id: MediaID) -> MediaAssetInfo?
+    /// Nhịp trang đã ghi của một bộ trình chiếu (TA.6), mới ghi trước. Rỗng: không có nhịp.
+    func pageTimings(for presentationID: UUID) -> [PageTimingTrack]
     /// Thông số Nền chuyển động (N7) của media `id`, từ bộ nhớ đệm (không đọc đĩa). `nil`: không phải Nền chuyển
     /// động, hoặc tệp `.tcbg` hỏng, hoặc chưa đọc xong. Bản mặc định trả `nil`.
     func generatedBackground(_ id: MediaID) -> GeneratedBackground?
@@ -47,6 +49,10 @@ extension ShowContentProvider {
 
     public func macro(_ id: UUID) -> Macro? {
         nil
+    }
+
+    public func pageTimings(for presentationID: UUID) -> [PageTimingTrack] {
+        []
     }
 
     public func mediaInfo(_ id: MediaID) -> MediaAssetInfo? {
@@ -107,6 +113,8 @@ extension ShowContentProvider {
     public var macros: [UUID: Macro] = [:]
     /// Thông tin media (T1.19). Thiếu là mặc định gợi ý.
     public var mediaInfos: [MediaID: MediaAssetInfo] = [:]
+    /// Nhịp trang (TA.6).
+    public var pageTimingTracks: [PageTimingTrack] = []
     /// Nền chuyển động (N7) theo mã media.
     public var generatedBackgrounds: [MediaID: GeneratedBackground] = [:]
     /// Thiết bị ngoài (N11) theo mã.
@@ -157,6 +165,10 @@ extension ShowContentProvider {
 
     public func mediaInfo(_ id: MediaID) -> MediaAssetInfo? {
         mediaInfos[id]
+    }
+
+    public func pageTimings(for presentationID: UUID) -> [PageTimingTrack] {
+        pageTimingTracks.filter { $0.presentationID == presentationID }.sorted { $0.recordedAt > $1.recordedAt }
     }
 
     public func generatedBackground(_ id: MediaID) -> GeneratedBackground? {
@@ -234,10 +246,13 @@ extension ShowContentProvider {
             sequence.themeID = entry.themeID ?? sequence.themeID
             return sequence
         case .media(let entry):
-            guard mediaURLs[entry.mediaID] != nil else {
+            guard let url = mediaURLs[entry.mediaID] else {
                 return nil
             }
-            return SlideSequence(media: entry.mediaID, source: source, title: entry.mediaID.rawValue)
+            let info = mediaInfos[entry.mediaID]
+            return SlideSequence(
+                planMedia: entry, source: source, title: entry.mediaID.rawValue,
+                kind: info?.kind ?? MediaKind(fileExtension: url.pathExtension), duration: info?.duration)
         }
     }
 }

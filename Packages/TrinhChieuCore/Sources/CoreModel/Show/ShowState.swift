@@ -52,6 +52,9 @@ public struct ShowState: Sendable, Equatable {
     public var lastClear: LayerClear?
     /// Hẹn giờ tự sang trang đang chờ (TD.4). `nil`: không có hẹn giờ.
     public var autoAdvance: AutoAdvanceState?
+    /// Nhịp trang đang theo (TA.6): trang tự chuyển theo vị trí bản nhạc ở lớp Âm thanh. `nil`: không theo. Khôi phục
+    /// sau crash ở trạng thái tạm dừng bởi người trực.
+    public var pageTiming: PageTimingRun?
     /// Hành động theo trang hoặc bước Thao tác nhanh của lần chạy gần nhất bị bỏ qua vì không dùng được (media đã xoá,
     /// Cảnh đầu ra không còn, Thao tác nhanh không còn). Rỗng là không có gì để cảnh báo. Không khôi phục.
     public var failedActions: [SlideAction] = []
@@ -457,6 +460,10 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     /// Làm mờ và tối Nền, Trang chiếu dưới khung Zoom khi Zoom đang trên Màn LED (Phuoc 2026-12-16: "Khi chuyển Zoom
     /// thì tự động blur và tối nền đang chiếu để làm BG cho màn Zoom"). Mặc định bật; tắt Zoom là rõ lại.
     public var zoomBackdrop: Bool = true
+    /// Tự bật nhịp trang (TA.6, Cài đặt › Trực tiếp): bản nhạc của một nhịp bắt đầu phát khi bộ trình chiếu của nhịp
+    /// đang lên màn thì trang tự chuyển. Mặc định **tắt** (2026-12-17, an toàn cho LED): chỉ theo khi người trực gọi
+    /// `setPageTiming` hoặc bật thiết lập này.
+    public var followPageTiming: Bool = false
 
     /// Khoảng nhận của ``stageTextScale``.
     public static let stageTextScaleRange: ClosedRange<Double> = 0.5...2
@@ -475,7 +482,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     public init(
         advanceToNextItem: Bool = true, audioFadeDuration: Double = 1.5, clearFadeDuration: Double = 0.5,
         runSlideActions: Bool = true, stageTextScale: Double = 1, stage: StageDisplayOptions = StageDisplayOptions(),
-        zoomLookID: UUID? = nil, zoomBackdrop: Bool = true
+        zoomLookID: UUID? = nil, zoomBackdrop: Bool = true, followPageTiming: Bool = false
     ) {
         self.advanceToNextItem = advanceToNextItem
         self.audioFadeDuration = audioFadeDuration
@@ -485,6 +492,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         self.stage = stage
         self.zoomLookID = zoomLookID
         self.zoomBackdrop = zoomBackdrop
+        self.followPageTiming = followPageTiming
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -496,6 +504,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         case stage
         case zoomLookID
         case zoomBackdrop
+        case followPageTiming
     }
 
     /// Thiết lập lưu trước T1.18, TD.3, TD.4 thiếu trường mới: lấy mặc định.
@@ -509,6 +518,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         stage = (try? container.decodeIfPresent(StageDisplayOptions.self, forKey: .stage)) ?? StageDisplayOptions()
         zoomLookID = (try? container.decodeIfPresent(UUID.self, forKey: .zoomLookID)) ?? nil
         zoomBackdrop = (try? container.decodeIfPresent(Bool.self, forKey: .zoomBackdrop)) ?? true
+        followPageTiming = (try? container.decodeIfPresent(Bool.self, forKey: .followPageTiming)) ?? false
     }
 
     /// Thời lượng mờ hiệu lực của một lệnh xoá lớp: `fade` của lệnh, không có thì thiết lập; kẹp trong 0...3, giá trị
@@ -550,15 +560,19 @@ public struct StageDisplayOptions: Sendable, Equatable, Codable {
     public var widgetsAtBottom: Bool
     /// Clip còn dưới số giây này thì chữ chuyển vàng.
     public var clipWarning: Double
+    /// Báo trước việc clip sắp làm khi hết, ở ô Clip trong những giây cảnh báo cuối ("rồi giữ khung cuối", "rồi → tên";
+    /// T1.19 PR 3b, Phuoc duyệt 2026-12-17: mặc định tắt). Chỉ ghi ra JSON khi bật.
+    public var clipEndNotice: Bool
 
     public init(
         hidden: Set<Block> = [], scales: [Block: Double] = [:], widgetsAtBottom: Bool = false,
-        clipWarning: Double = 10
+        clipWarning: Double = 10, clipEndNotice: Bool = false
     ) {
         self.hidden = hidden
         self.scales = scales
         self.widgetsAtBottom = widgetsAtBottom
         self.clipWarning = clipWarning
+        self.clipEndNotice = clipEndNotice
     }
 
     public func isVisible(_ block: Block) -> Bool {
@@ -586,6 +600,7 @@ public struct StageDisplayOptions: Sendable, Equatable, Codable {
         case scales
         case widgetsAtBottom
         case clipWarning
+        case clipEndNotice
     }
 
     /// Đọc khoan dung: khối lạ (bản sau thêm) bỏ qua, trường thiếu lấy mặc định.
@@ -603,6 +618,7 @@ public struct StageDisplayOptions: Sendable, Equatable, Codable {
         self.scales = parsed
         widgetsAtBottom = (try? container.decodeIfPresent(Bool.self, forKey: .widgetsAtBottom)) ?? false
         clipWarning = (try? container.decodeIfPresent(Double.self, forKey: .clipWarning)) ?? 10
+        clipEndNotice = (try? container.decodeIfPresent(Bool.self, forKey: .clipEndNotice)) ?? false
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -612,6 +628,9 @@ public struct StageDisplayOptions: Sendable, Equatable, Codable {
             Dictionary(uniqueKeysWithValues: scales.map { ($0.key.rawValue, $0.value) }), forKey: .scales)
         try container.encode(widgetsAtBottom, forKey: .widgetsAtBottom)
         try container.encode(clipWarning, forKey: .clipWarning)
+        if clipEndNotice {
+            try container.encode(true, forKey: .clipEndNotice)
+        }
     }
 }
 

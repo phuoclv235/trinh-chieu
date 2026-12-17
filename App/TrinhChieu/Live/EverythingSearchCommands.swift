@@ -96,4 +96,49 @@ extension AppEnvironment {
         guard let role = mediaRole(of: info) else { return false }
         return putMedia(info.id, on: MediaTarget(role: role))
     }
+
+    /// Bấm thẻ trong một danh sách phát (T1.21): như ``sendMediaCard(_:)``; video trong danh sách có Khi phát hết là
+    /// "Phát tiếp mục kế" hay "Lặp cả danh sách" thì lớp đó theo danh sách (``PlaylistFollow``).
+    @discardableResult func sendMediaCard(_ info: MediaAssetInfo, inPlaylist playlistID: UUID) -> Bool {
+        guard sendMediaCard(info) else { return false }
+        guard info.kind == .video, let playlist = library?.mediaPlaylists[playlistID],
+            playlist.endBehavior != .perMedia,
+            let state = show?.state
+        else { return true }
+        let layer = MediaTarget.allCases.map(\.layer).first { layer in
+            if case .media(info.id, _)? = state.layers[layer] { return true }
+            return false
+        }
+        if let layer {
+            playlistFollows[layer] = PlaylistFollow(playlistID: playlistID, layer: layer, current: info.id)
+            refreshPlaylistFollows()
+        }
+        return true
+    }
+
+    /// Xét lại các lớp đang theo danh sách phát: đặt "Phát tiếp…" tới mục kế, hoặc thôi theo khi lớp đã đổi sang media
+    /// khác. Gọi sau khi bấm thẻ trong danh sách và sau mỗi tín hiệu hết video.
+    func refreshPlaylistFollows() {
+        guard !playlistFollows.isEmpty, let state = show?.state else { return }
+        for (layer, var follow) in playlistFollows {
+            var live: MediaID?
+            if case .media(let id, _)? = state.layers[layer] { live = id }
+            let playlist = library?.mediaPlaylists[follow.playlistID]
+            switch follow.step(liveMedia: live, playlist: playlist, isPlayable: isPlayableVisual) {
+            case .stop:
+                playlistFollows[layer] = nil
+            case .override(let action):
+                playlistFollows[layer] = follow
+                if state.layerEndOverride[layer] != action {
+                    send(.setLayerEndAction(layer, action))
+                }
+            }
+        }
+    }
+
+    /// Media phát tiếp được trên lớp hình: còn trong thư viện, còn tệp, là ảnh hoặc video.
+    private func isPlayableVisual(_ id: MediaID) -> Bool {
+        guard let kind = library?.media[id]?.kind, kind != .audio else { return false }
+        return content?.mediaURL(id) != nil
+    }
 }

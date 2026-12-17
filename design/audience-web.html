@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f13">
+<title>Theo dõi buổi nhóm · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["scripture", "Đang chiếu Kinh Thánh"], ["waiting", "Đang chờ nội dung"], ["program", "Thứ tự chương trình"], ["message", "Gửi lời nhắn"], ["sent", "Đã gửi"], ["too-soon", "Gửi quá nhanh"], ["closed", "Đã đóng nhận lời nhắn"], ["offline", "Mất kết nối"]];</script>
+<script src="ui.js"></script>
+<style>
+/* M3 (TI.1 PR 3, PR 4): trang người dự mở bằng điện thoại sau khi quét mã QR, cùng Wi-Fi với máy chiếu. Không đăng
+   nhập, không quảng cáo, không tải gì ngoài máy chủ của Hệ thống. Kiểm 390, 820, 1280 px. Chữ lời bài hát và Kinh
+   Thánh là nội dung chính: lớn, giữa, đủ tương phản; mọi thứ khác lùi lại. Cam đất chỉ cho nút gửi (hành động chính). */
+html, body { background: var(--bg-window); }
+body { --lyric: 26px; display: flex; flex-direction: column; min-height: 100%; height: auto; }
+.au-head { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--sp-3); padding: calc(var(--sp-3) + env(safe-area-inset-top)) var(--sp-4) var(--sp-3); background: var(--bg-panel); border-bottom: 1px solid var(--line); }
+.au-head__name { min-width: 0; display: grid; }
+.au-head__name b { font-size: var(--fs-15); font-weight: var(--fw-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.au-head__name span { font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.au-live { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; }
+.au-live.is-late { color: var(--late); }
+.au-size { display: flex; flex: none; }
+.au-size button { width: 40px; height: 34px; border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--text); font-weight: var(--fw-semibold); font-size: var(--fs-13); }
+.au-size button:first-child { border-radius: var(--r) 0 0 var(--r); }
+.au-size button:last-child { border-radius: 0 var(--r) var(--r) 0; border-left: 0; }
+.au-body { flex: 1 1 auto; width: 100%; max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.now { padding: var(--sp-6) var(--sp-5) var(--sp-8); display: grid; gap: var(--sp-4); min-height: 56vh; align-content: center; }
+.now__item { font-size: var(--fs-12); color: var(--text-3); letter-spacing: 0.04em; text-transform: uppercase; font-weight: var(--fw-semibold); }
+.now__title { margin: -8px 0 0; font-family: var(--font-display); font-size: var(--fs-16); font-weight: var(--fw-semibold); color: var(--text-2); }
+.now__lines { display: grid; gap: 0.35em; font-size: var(--lyric); line-height: 1.38; font-weight: var(--fw-medium); color: var(--text); text-wrap: balance; letter-spacing: -0.005em; }
+.now__lines p { margin: 0; }
+.now__lines .sec { color: var(--text-3); font-size: 0.72em; font-weight: var(--fw-regular); margin-top: 0.4em; }
+.now__lines.is-scripture { font-family: var(--font-display); font-weight: var(--fw-regular); line-height: 1.5; text-wrap: pretty; }
+.now__lines.is-scripture sup { font-family: var(--font-num); font-size: 0.5em; color: var(--text-3); margin-right: 4px; vertical-align: 0.7em; }
+.now__note { display: grid; gap: var(--sp-2); justify-items: center; text-align: center; color: var(--text-2); font-size: var(--fs-15); padding: var(--sp-8) 0; }
+.now__note b { font-size: var(--fs-16); color: var(--text); }
+.now__note .lamp { width: 10px; height: 10px; }
+.links { display: flex; gap: var(--sp-2); flex-wrap: wrap; padding: 0 var(--sp-5) var(--sp-5); }
+.links .btn { height: 40px; padding: 0 var(--sp-4); font-size: var(--fs-13); }
+
+.card { margin: 0 var(--sp-4) var(--sp-5); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-panel); display: grid; gap: var(--sp-3); }
+.card h2 { margin: 0; font-size: var(--fs-15); font-weight: var(--fw-semibold); }
+.card p { margin: 0; font-size: var(--fs-13); color: var(--text-2); line-height: 1.5; }
+.prog { list-style: none; margin: 0; padding: 0; display: grid; }
+.prog li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--sp-2); padding: 9px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-13); color: var(--text-3); }
+.prog li:last-child { border-bottom: 0; }
+.prog li i { font-style: normal; font-family: var(--font-num); font-size: var(--fs-12); }
+.prog li.is-done { color: var(--text-3); }
+.prog li.is-now { color: var(--text); font-weight: var(--fw-semibold); }
+.prog li.is-now i { color: var(--text); }
+.kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.kinds button { height: 44px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-raised); color: var(--text-2); font-size: var(--fs-13); font-weight: var(--fw-medium); }
+.kinds button[aria-checked="true"] { border-color: var(--text); color: var(--text); background: var(--bg-pressed); }
+.field { display: grid; gap: 6px; }
+.field label { font-size: var(--fs-12); color: var(--text-2); font-weight: var(--fw-medium); }
+.field textarea, .field input { width: 100%; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-window); color: var(--text); font: inherit; font-size: 16px; padding: 10px 12px; }
+.field textarea { min-height: 120px; resize: vertical; line-height: 1.45; }
+.field .count { justify-self: end; font: var(--fs-11) var(--font-num); color: var(--text-3); margin-top: -2px; }
+.send { height: 46px; font-size: var(--fs-15); justify-content: center; }
+.fineprint { font-size: var(--fs-12); color: var(--text-3); line-height: 1.5; }
+.alert { display: flex; gap: var(--sp-2); align-items: flex-start; padding: var(--sp-3); border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--bg-raised); font-size: var(--fs-13); color: var(--text-2); line-height: 1.45; }
+.alert svg.i { flex: none; margin-top: 2px; color: var(--text-3); }
+.alert.is-late { border-color: var(--late); }
+.alert.is-late svg.i { color: var(--late); }
+.alert.is-ok svg.i { color: var(--ok); }
+.alert b { color: var(--text); font-weight: var(--fw-semibold); }
+.tabs-bottom { position: sticky; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); background: var(--bg-panel); padding-bottom: env(safe-area-inset-bottom); }
+.tabs-bottom button { height: 54px; border: 0; background: none; color: var(--text-3); font-size: var(--fs-12); font-weight: var(--fw-medium); display: grid; place-items: center; gap: 2px; padding: 6px 0; }
+.tabs-bottom button svg.i { width: 18px; height: 18px; }
+.tabs-bottom button[aria-selected="true"] { color: var(--text); }
+.tabs-bottom button:disabled { color: var(--text-disabled); }
+.foot { padding: var(--sp-3) var(--sp-4); font-size: var(--fs-11); color: var(--text-3); text-align: center; }
+.offline { margin: var(--sp-3) var(--sp-4) 0; }
+@media (min-width: 760px) {
+  body { --lyric: 34px; }
+  .au-head { padding-left: var(--sp-6); padding-right: var(--sp-6); }
+  .au-body { grid-template-columns: minmax(0, 1fr) 340px; gap: var(--sp-6); padding: var(--sp-6); }
+  .now { padding: var(--sp-6) 0; min-height: 60vh; }
+  .links { padding: 0; grid-column: 1; }
+  .side { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: var(--sp-4); align-content: start; }
+  .card { margin: 0; }
+  .tabs-bottom { display: none; }
+  .offline { margin: var(--sp-4) var(--sp-6) 0; }
+}
+@media (min-width: 1100px) { body { --lyric: 40px; } }
+@media (max-width: 759px) {
+  .side > .card { display: none; }
+  .side > .card.is-tab { display: grid; }
+  body.tab-msg .now, body.tab-msg .links, body.tab-prog .now, body.tab-prog .links { display: none; }
+  body.tab-msg .card, body.tab-prog .card { margin-top: var(--sp-4); }
+}
+</style>
+</head>
+<body>
+<header class="au-head">
+  <div class="au-head__name"><b>Hội Thánh Tin Lành</b><span>Thờ phượng Chúa Nhật · 21/12</span></div>
+  <span class="au-live" id="live" role="status"></span>
+  <div class="au-size"><button aria-label="Chữ nhỏ hơn">A−</button><button aria-label="Chữ lớn hơn">A+</button></div>
+</header>
+<div id="offline"></div>
+<div class="au-body">
+  <main class="now" id="now" aria-live="polite" aria-label="Đang chiếu"></main>
+  <div class="links" id="links"></div>
+  <aside class="side" id="side"></aside>
+</div>
+<p class="foot">Trang này chỉ có trong mạng Wi-Fi của Hội Thánh. Hệ thống không lưu lời nhắn sau buổi nhóm.</p>
+<nav class="tabs-bottom" id="tabs" aria-label="Trang"></nav>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s), root = document.documentElement;
+  const st = () => root.getAttribute("data-state") || "";
+  const I = (n) => TC.icon(n);
+  const tab = () => (["message", "sent", "too-soon", "closed"].includes(st()) ? "msg" : st() === "program" ? "prog" : "now");
+  function now() {
+    const t = st();
+    if (t === "waiting") return `<div class="now__note"><i class="lamp"></i><b>Đang chờ nội dung</b><span>Lời bài hát và câu Kinh Thánh sẽ hiện ở đây khi được chiếu lên màn.</span></div>`;
+    if (t === "scripture") return `<span class="now__item">Kinh Thánh</span><h1 class="now__title">Thi Thiên 23:1–3</h1>` +
+      `<div class="now__lines is-scripture"><p><sup>1</sup>Đức Giê-hô-va là Đấng chăn giữ tôi; tôi sẽ chẳng thiếu thốn gì.</p><p><sup>2</sup>Ngài khiến tôi an nghỉ nơi đồng cỏ xanh tươi, dẫn tôi đến mé nước bình tịnh.</p><p><sup>3</sup>Ngài bổ lại linh hồn tôi, vì danh Ngài dẫn tôi vào các lối công bình.</p></div>`;
+    return `<span class="now__item">Tôn vinh</span><h1 class="now__title">Chúa Là Vầng Đá · Điệp khúc</h1>` +
+      `<div class="now__lines"><p>Ngợi khen Chúa, ngợi khen Chúa</p><p>Danh Ngài cao cả đời đời</p><p>Vầng đá muôn đời con nương náu</p><p>Tình yêu Ngài chẳng hề dời</p></div>`;
+  }
+  function links() {
+    if (st() === "waiting") return "";
+    return `<a class="btn" href="captions-phone.html" data-icon="caption">Phụ đề tiếng Anh</a>`;
+  }
+  function program() {
+    const items = ["Chào đón, thông báo", "Thánh ca 15", "Tôn vinh", "Cầu nguyện chung", "Kinh Thánh", "Bài giảng", "Thánh ca 98", "Dâng hiến, chúc phước"];
+    const cur = st() === "scripture" ? 4 : 2;
+    return `<div class="card${tab() === "prog" ? " is-tab" : ""}"><h2>Chương trình</h2><ol class="prog">${items.map((n, i) => `<li class="${i < cur ? "is-done" : i === cur ? "is-now" : ""}"${i === cur ? ' aria-current="step"' : ""}><i>${i + 1}</i><span>${n}</span></li>`).join("")}</ol></div>`;
+  }
+  function message() {
+    const t = st();
+    const kinds = (sel) => `<div class="kinds" role="radiogroup" aria-label="Loại lời nhắn">${[["question", "Câu hỏi"], ["thanks", "Cảm tạ"], ["prayer", "Cầu nguyện"]].map(([k, l]) => `<button role="radio" aria-checked="${k === sel}">${l}</button>`).join("")}</div>`;
+    const head = `<h2>Gửi lời nhắn</h2><p>Gửi câu hỏi cho bài giảng, điều cảm tạ, hay nan đề cầu nguyện. Ban điều hành đọc trước; không lời nhắn nào tự hiện lên màn.</p>`;
+    let body;
+    if (t === "closed") body = `<div class="alert">${I("lock")}<span><b>Đã đóng nhận lời nhắn.</b> Ban điều hành sẽ mở lại khi cần. Bạn vẫn theo dõi được lời bài hát.</span></div>`;
+    else if (t === "sent") body = `<div class="alert is-ok">${I("check")}<span><b>Đã gửi.</b> Cảm ơn bạn. Ban điều hành sẽ đọc lời nhắn của bạn.</span></div><button class="btn" style="height:42px;justify-content:center">Gửi lời nhắn khác</button>`;
+    else {
+      const soon = t === "too-soon";
+      body = kinds("prayer") +
+        `<div class="field"><label for="m-text">Lời nhắn</label><textarea id="m-text" maxlength="500">${soon || st() === "" || t === "message" ? "Xin cầu nguyện cho mẹ tôi sắp mổ mắt vào thứ Ba." : ""}</textarea><span class="count">49 / 500</span></div>` +
+        `<div class="field"><label for="m-name">Tên của bạn <span style="color:var(--text-3);font-weight:var(--fw-regular)">(không bắt buộc)</span></label><input id="m-name" maxlength="40" placeholder="Để trống nếu muốn ẩn danh"></div>` +
+        (soon ? `<div class="alert is-late">${I("clock")}<span><b>Bạn vừa gửi.</b> Thử lại sau 8 giây nhé.</span></div>` : "") +
+        `<button class="btn btn--primary send"${soon ? " disabled" : ""}>Gửi lời nhắn</button>` +
+        `<p class="fineprint">Lời nhắn đi qua Wi-Fi của Hội Thánh, không mã hoá; đừng ghi thông tin nhạy cảm. Hệ thống xoá hết khi buổi nhóm kết thúc.</p>`;
+    }
+    return `<div class="card${tab() === "msg" ? " is-tab" : ""}">${head}${body}</div>`;
+  }
+  function render() {
+    const t = st();
+    document.body.classList.toggle("tab-msg", tab() === "msg");
+    document.body.classList.toggle("tab-prog", tab() === "prog");
+    $("#live").className = "au-live" + (t === "offline" ? " is-late" : "");
+    $("#live").innerHTML = t === "offline" ? `${I("warning")}<span>Đang nối lại…</span>` : `<i class="lamp is-ok"></i><span>Trực tiếp</span>`;
+    $("#offline").innerHTML = t === "offline" ? `<div class="alert is-late offline">${I("warning")}<span><b>Mất kết nối với máy chiếu.</b> Trang tự nối lại; kiểm tra bạn đang dùng Wi-Fi của Hội Thánh, không phải 4G.</span></div>` : "";
+    $("#now").innerHTML = now();
+    $("#links").innerHTML = links();
+    $("#side").innerHTML = program() + message();
+    const tb = [["now", "song", "Đang chiếu"], ["prog", "list", "Chương trình"], ["msg", "note", "Lời nhắn"]];
+    $("#tabs").innerHTML = tb.map(([k, ic, l]) => `<button role="tab" aria-selected="${k === tab()}">${I(ic)}<span>${l}</span></button>`).join("");
+    TC.fill(document.body);
+  }
+  document.addEventListener("mockstate", render);
+  render();
+})();
+</script>
+</body>
+</html>

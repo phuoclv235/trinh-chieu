@@ -233,10 +233,15 @@ public struct PlanMediaItem: Sendable, Hashable, Codable, Identifiable {
     /// Như ``PlanPresentationItem/restoreOnLeave``. Mục có lớp chiếu riêng (``layer``) không thay trang đang chiếu nên
     /// không có lúc rời mục: không trả lại.
     public var restoreOnLeave: Bool?
+    /// Khi phát hết (T1.19 PR 3b): `true` là "Sang mục kế" khi video của mục chạy tới cuối; thiếu hay `false` là "Dừng
+    /// ở khung cuối" như trước. Chỉ áp cho mục chiếu thay trang (không có ``layer``) và media là video. Chỉ ghi ra JSON
+    /// khi là `true`: tệp cũ đọc và ghi lại y nguyên.
+    public var advanceOnEnd: Bool?
 
     public init(
         id: UUID = UUID(), mediaID: MediaID, plannedDuration: Double? = nil, audio: PlanItemAudio? = nil,
-        lookID: UUID? = nil, layer: LayerKind? = nil, entryActions: [SlideAction] = [], restoreOnLeave: Bool? = nil
+        lookID: UUID? = nil, layer: LayerKind? = nil, entryActions: [SlideAction] = [], restoreOnLeave: Bool? = nil,
+        advanceOnEnd: Bool? = nil
     ) {
         self.id = id
         self.mediaID = mediaID
@@ -246,6 +251,7 @@ public struct PlanMediaItem: Sendable, Hashable, Codable, Identifiable {
         self.layer = layer
         self.entryActions = SlideAction.normalizedForItem(entryActions).actions
         self.restoreOnLeave = restoreOnLeave
+        self.advanceOnEnd = advanceOnEnd
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -257,6 +263,7 @@ public struct PlanMediaItem: Sendable, Hashable, Codable, Identifiable {
         case layer
         case entryActions
         case restoreOnLeave
+        case advanceOnEnd
     }
 
     public init(from decoder: any Decoder) throws {
@@ -269,6 +276,7 @@ public struct PlanMediaItem: Sendable, Hashable, Codable, Identifiable {
         layer = try container.decodeIfPresent(LayerKind.self, forKey: .layer)
         entryActions = PlanItemActionsCoding.decode(container, forKey: .entryActions)
         restoreOnLeave = (try? container.decodeIfPresent(Bool.self, forKey: .restoreOnLeave)) ?? nil
+        advanceOnEnd = (try? container.decodeIfPresent(Bool.self, forKey: .advanceOnEnd)) ?? nil
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -280,6 +288,9 @@ public struct PlanMediaItem: Sendable, Hashable, Codable, Identifiable {
         try container.encodeIfPresent(lookID, forKey: .lookID)
         try container.encodeIfPresent(layer, forKey: .layer)
         try PlanItemActionsCoding.encode(entryActions, restoreOnLeave, into: &container, .entryActions, .restoreOnLeave)
+        if advanceOnEnd == true {
+            try container.encode(true, forKey: .advanceOnEnd)
+        }
     }
 }
 
