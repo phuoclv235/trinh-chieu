@@ -39,7 +39,10 @@ struct MediaCueScheduleTests {
         let every = Self.cue(.fromStart(2), everyLoop: true)
         let once = Self.cue(.fromStart(3))
         let resolved = MediaCueSchedule.resolved([every, once], duration: 10)
-        #expect(MediaCueSchedule.due(resolved, from: 0, to: 35, loopLength: 10).map(\.cue) == [every, once, every, every, every])
+        #expect(
+            MediaCueSchedule.due(resolved, from: 0, to: 35, loopLength: 10).map(\.cue) == [
+                every, once, every, every, every,
+            ])
         #expect(MediaCueSchedule.due(resolved, from: 12.5, to: 22.5, loopLength: 10).map(\.cue) == [every])
         #expect(MediaCueSchedule.due(resolved, from: 12.5, to: 22.5, loopLength: nil).isEmpty)
     }

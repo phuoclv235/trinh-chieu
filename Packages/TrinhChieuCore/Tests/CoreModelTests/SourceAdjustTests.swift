@@ -97,7 +97,9 @@ struct SourceAdjustTests {
         #expect(SourceAdjust(brightness: .nan, contrast: .infinity).clamped() == .none)
     }
 
-    @Test("InputSource: không chỉnh thì không ghi khoá adjust; tệp cũ đọc và ghi lại y nguyên; adjust hỏng là không chỉnh")
+    @Test(
+        "InputSource: không chỉnh thì không ghi khoá adjust; tệp cũ đọc và ghi lại y nguyên; adjust hỏng là không chỉnh"
+    )
     func inputSourceField() throws {
         let old = Data(
             #"{"crop":{"height":1,"width":1,"x":0,"y":0},"frameRate":30,"id":"capture-1","kind":{"bundleID":"a","type":"application"},"name":"Trình duyệt","showsCursor":false}"#

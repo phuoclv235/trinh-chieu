@@ -27,12 +27,13 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | Tệp | Nội dung |
 | --- | --- |
 | `Control/ControlAction.swift` | `ControlAction`: Một việc gán được vào phím, nút cứng hay remote web (giai đoạn 5, `plans/giai-doan-5/remote-web-va-phim-gan.md` mục 3.1). |
-| `Control/ControlBinding.swift` | `ControlTrigger`, `ControlContext`, `ControlBinding`, `KeyBindingSet`, `ChordSlot`: phím gán cho hành động theo ngữ cảnh; bảng phím chỉ lưu phần khác mặc định, giải mã khoan dung. |
+| `Control/ControlBinding.swift` | `ControlTrigger`, `ControlContext`, `ControlBinding`, `KeyBindingSet`, `TriggerSlot`: phím, nút MIDI, địa chỉ OSC gán cho hành động theo ngữ cảnh; bảng phím chỉ lưu phần khác mặc định, giải mã khoan dung. |
 | `Control/KeyBindingCatalog.swift` | `KeyBindingRow`, `KeyBindingGroup`, `KeyBindingCatalog`: Danh mục các việc gán được phím, theo nhóm của mẫu `design/settings-shortcuts.html` (giai đoạn 5, K3). |
 | `Control/KeyBindingConflicts.swift` | `KeyBindingIssue`, `ReservedChords`, `KeyBindingConflicts`: Kiểm một phím trước khi gán hay gỡ. |
 | `Control/KeyBindingDefaults.swift` | `KeyBindingDefaults`, `KeyBindingResolver`: phím mặc định chép đúng `LiveKeyMap` của App; tìm hành động theo phím (Bảng Sân khấu, luật khi gõ chữ). |
 | `Control/KeyBindingEditor.swift` | `KeyBindingEditor`: Phần không giao diện của tab Phím tắt (giai đoạn 5, K3): gán, đổi, gỡ, trả mặc định một phím, kèm báo trùng theo `KeyBindingConflicts`. |
 | `Control/KeyChord.swift` | `KeyModifiers`, `KeyChord`, `KeyCode`: Một tổ hợp phím: mã phím vật lý (Carbon `kVK_*`) cộng phím bổ trợ. |
+| `Control/MIDITrigger.swift` | `MIDITrigger`: Nút MIDI (N11): nốt, CC hay đổi chương trình gán cho một hành động; kênh, thiết bị để trống là nhận mọi; khớp lần nhấn, báo chồng. |
 | `Diagnostics/ActivityMarker.swift` | `ActivityMarker`, `CommandObserving`, `CommandBreadcrumbs`: Dấu việc đang chạy trên luồng chính (TR.4 mục 1.2): việc nặng tự đặt một nhãn ("mở thư viện", "lưu bài hát") |
 | `Diagnostics/DeviceIncidentTracker.swift` | `DeviceIncidentTracker`: Theo dõi thiết bị rớt và cắm lại để ghi nhật ký sự cố (TR.6, phần ghi vào nhật ký của TR.4). |
 | `Diagnostics/IncidentNotice.swift` | `IncidentNotice`: Lời báo nhẹ ở màn điều khiển về sự cố (TR.4 mục 3), dựng từ bản ghi nhật ký. |
