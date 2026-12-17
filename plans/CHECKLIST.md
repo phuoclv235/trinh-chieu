@@ -228,7 +228,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
-**CI (Phuoc duyệt 2026-12-02, "Đổi cả gói"):** PR chỉ chạy CI một lần mỗi lần đẩy; độ phủ chạy 1 lần ở PR, 3 lần ở main; test hiệu năng chỉ cảnh báo; tsan chỉ chạy khi vào main hoặc bấm tay. Hai bước này không chặn merge nhưng **phải đọc kết quả**: đỏ vì lỗi thật (data race, hiệu năng giảm nhất quán) thì sửa ngay. Sau buổi nhóm thử 2026-12-03 bật lại tsan bắt buộc ở PR (kèm đồng hồ giả cho test hẹn giờ).
+**CI (Phuoc duyệt 2026-12-02, "Đổi cả gói"):** PR chỉ chạy CI một lần mỗi lần đẩy; độ phủ chạy 1 lần ở PR, 3 lần ở main; test hiệu năng chỉ cảnh báo; tsan chỉ chạy khi vào main hoặc bấm tay. Từ 17/12 (CI-34): độ phủ là job `coverage` riêng chạy song song với `core`, cache `.build` lưu lại mỗi lần chạy trên main, timeout 30 phút. Hai bước này không chặn merge nhưng **phải đọc kết quả**: đỏ vì lỗi thật (data race, hiệu năng giảm nhất quán) thì sửa ngay. Sau buổi nhóm thử 2026-12-03 bật lại tsan bắt buộc ở PR (kèm đồng hồ giả cho test hẹn giờ).
 
 **Nguyên tắc xếp thứ tự (Phuoc, 2026-12-01):** nền tảng trước, rồi AI và các chức năng dùng mỗi Chúa Nhật, chức năng nâng cao sau cùng. Áp dụng:
 

@@ -17,9 +17,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # CI-24 (docs/nhat-ky-loi-ci.md): trước 17/12 job này chạy cả độ phủ, test lõi chạy hai lần (bản thường và bản đo
+  # độ phủ, khác cờ nên build lại từ đầu) và chạm 20 phút. Độ phủ nay là job riêng chạy song song; 30 phút là lưới
+  # an toàn, lần chạy bình thường 7 đến 10 phút.
   core:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     container: swift:6.1-noble
     steps:
       - uses: actions/checkout@v4
@@ -43,11 +46,15 @@ jobs:
       - name: Tính khoá cache
         id: cachekey
         run: echo "hash=$(find Packages -maxdepth 2 \( -name Package.swift -o -name Package.resolved \) | sort | xargs sha256sum | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      # CI-24: khoá cũ chỉ theo Package.resolved, trúng hẳn nên không bao giờ lưu lại; cache cũ dần và mỗi lần chạy
+      # build lại gần hết mã (4 đến 5 phút). Nay khoá có mã lần chạy: khôi phục bản mới nhất, main lưu bản mới.
+      - name: Khôi phục cache build
+        uses: actions/cache/restore@v4
         with:
           path: Packages/TrinhChieuCore/.build
-          key: core-build-${{ runner.os }}-${{ steps.cachekey.outputs.hash }}
+          key: core-build-${{ runner.os }}-${{ steps.cachekey.outputs.hash }}-${{ github.run_id }}
           restore-keys: |
+            core-build-${{ runner.os }}-${{ steps.cachekey.outputs.hash }}-
             core-build-${{ runner.os }}-
       - name: Kiểm nhanh
         run: scripts/check.sh --quick
@@ -60,12 +67,61 @@ jobs:
         if: always()
         continue-on-error: true
         run: swift test --package-path Packages/TrinhChieuCore --filter PerformanceTests --no-parallel
-      # PR chạy một lần; main chạy 3 lần để bắt test chập chờn.
+      # Chỉ main lưu cache (PR dùng bản của main); lưu cả khi có test đỏ để lần sau không build lại.
+      - name: Lưu cache build
+        if: always() && github.event_name == 'push'
+        uses: actions/cache/save@v4
+        with:
+          path: Packages/TrinhChieuCore/.build
+          key: core-build-${{ runner.os }}-${{ steps.cachekey.outputs.hash }}-${{ github.run_id }}
+
+  # CI-24: độ phủ chạy song song với job core trên máy riêng, cache riêng (cờ đo độ phủ khác bản build thường).
+  # PR chạy test một lần; main chạy 3 lần để bắt test chập chờn.
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: swift:6.1-noble
+    steps:
+      - uses: actions/checkout@v4
+      # LibraryIndex dùng GRDB, cần SQLite hệ thống (có sẵn FTS5); ZIPFoundation cần zlib trên Linux; scripts/ban-do.py cần python3.
+      # Máy CI có lúc không tới được archive.ubuntu.com (lỗi mạng, 2026-12-01 ba lần): thử lại 4 lần, nghỉ tăng dần,
+      # và dừng hẳn nếu vẫn lỗi thay vì chạy tiếp tới bước build rồi báo "sqlite3.h file not found".
+      - name: Cài SQLite
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4; do
+            if apt-get -o Acquire::Retries=3 update -qq \
+              && apt-get -o Acquire::Retries=3 install -y -qq libsqlite3-dev zlib1g-dev python3; then
+              exit 0
+            fi
+            echo "Tải gói lỗi lần $attempt, thử lại sau $((attempt * 10)) giây"
+            sleep $((attempt * 10))
+          done
+          exit 1
+      # hashFiles() không chạy được trong container, nên tính mã băm bằng shell.
+      - name: Tính khoá cache
+        id: cachekey
+        run: echo "hash=$(find Packages -maxdepth 2 \( -name Package.swift -o -name Package.resolved \) | sort | xargs sha256sum | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - name: Khôi phục cache build
+        uses: actions/cache/restore@v4
+        with:
+          path: Packages/TrinhChieuCore/.build
+          key: core-cov-${{ runner.os }}-${{ steps.cachekey.outputs.hash }}-${{ github.run_id }}
+          restore-keys: |
+            core-cov-${{ runner.os }}-${{ steps.cachekey.outputs.hash }}-
+            core-cov-${{ runner.os }}-
       - name: Test và độ phủ CoreModel/Show
-        if: always()
         run: scripts/coverage.sh Sources/CoreModel/Show 90
         env:
           TRINHCHIEU_COVERAGE_RUNS: ${{ github.event_name == 'pull_request' && '1' || '3' }}
+          TRINHCHIEU_TIME_FACTOR: "3"
+      - name: Lưu cache build
+        if: always() && github.event_name == 'push'
+        uses: actions/cache/save@v4
+        with:
+          path: Packages/TrinhChieuCore/.build
+          key: core-cov-${{ runner.os }}-${{ steps.cachekey.outputs.hash }}-${{ github.run_id }}
 
   # TR.1: test lõi dưới Thread Sanitizer. Chậm 5 đến 15 lần nên test hẹn giờ hay trễ: tạm chỉ chạy khi vào main
   # hoặc bấm tay, không chặn PR (Phuoc duyệt 2026-12-02; bật lại bắt buộc sau buổi nhóm thử).
@@ -86,8 +142,10 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: Packages/TrinhChieuCore/.build
-          key: core-build-tsan-${{ runner.os }}-${{ steps.cachekey.outputs.hash }}
+          # CI-24: có mã lần chạy để cache được lưu lại mỗi lần, không cũ dần.
+          key: core-build-tsan-${{ runner.os }}-${{ steps.cachekey.outputs.hash }}-${{ github.run_id }}
           restore-keys: |
+            core-build-tsan-${{ runner.os }}-${{ steps.cachekey.outputs.hash }}-
             core-build-tsan-${{ runner.os }}-
       - name: Test dưới Thread Sanitizer
         run: |
