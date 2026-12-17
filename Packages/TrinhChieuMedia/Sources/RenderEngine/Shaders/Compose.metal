@@ -99,6 +99,30 @@ fragment float4 masked_fragment(QuadOut in [[stage_in]],
     return adjust_color(tex.sample(s, in.uv), m.adjust) * (p.opacity * m.opacity * cover);
 }
 
+// Tách nền người (TV.5). Bố cục phải khớp `MatteParams` trong Compositor.swift (16 byte).
+struct MatteParams {
+    float strength;  // 0: nguyên khung, 1: tách hẳn (mờ dần 0,3 giây khi đổi)
+    float lo;        // giá trị mặt nạ dưới ngưỡng này là phông
+    float hi;        // trên ngưỡng này là người; giữa hai ngưỡng là viền mềm
+    float pad;
+};
+
+// Như `masked_fragment` nhưng nhân thêm mặt nạ người (texture 1, một kênh, cùng toạ độ uv với khung camera, lọc song
+// tuyến khi phóng). Màu đã nhân sẵn alpha nên chỉ cần nhân cả bốn kênh.
+fragment float4 matte_fragment(QuadOut in [[stage_in]],
+                               constant QuadParams &p [[buffer(0)]],
+                               constant MaskParams &m [[buffer(1)]],
+                               constant MatteParams &t [[buffer(2)]],
+                               texture2d<float> tex [[texture(0)]],
+                               texture2d<float> matte [[texture(1)]]) {
+    constexpr sampler s(filter::linear, address::clamp_to_edge);
+    float d = rounded_box_distance(in.position.xy, m.rect, m.radius);
+    float cover = clamp(0.5 - d, 0.0, 1.0);
+    float person = smoothstep(t.lo, t.hi, matte.sample(s, in.uv).r);
+    float keep = mix(1.0, person, clamp(t.strength, 0.0, 1.0));
+    return adjust_color(tex.sample(s, in.uv), m.adjust) * (p.opacity * m.opacity * cover * keep);
+}
+
 // Viền hoặc bóng mềm của một lớp, không cần texture.
 fragment float4 shape_fragment(QuadOut in [[stage_in]], constant ShapeParams &s [[buffer(1)]]) {
     float d = rounded_box_distance(in.position.xy, s.rect, s.radius);
