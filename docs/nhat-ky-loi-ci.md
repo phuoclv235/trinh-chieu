@@ -247,6 +247,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** đo theo thời gian thật đã trôi và `runner.tickCount`: mỗi nhịp đúng một khung mỗi đường (lệch tối đa 1), số nhịp không quá số nhịp lý thuyết (không gửi bù dồn) và không dưới một nửa. Sửa ở PR 305.
 - **Phòng:** test đo nhịp thật so với số đếm của chính đối tượng, không với số danh nghĩa theo đồng hồ treo tường.
 - **Biến thể (2026-12-17, PR 312 job `macos` 153996397396):** `LightingRunnerTests.swift:197` "Quãng mờ 1 giây hoàn tất đúng giờ" lệch 0,121 giây, `LightingControllerRunnerTests.swift:50` "cảnh mờ 1 giây" lệch 0,102 giây so với ngưỡng 0,1. Nhịp tới muộn trên máy dùng chung làm khung đủ sáng ra muộn. Sửa ở PR 320: không cho đủ sáng sớm hơn một nhịp (đó mới là lỗi thật), trễ cho phép `LightingFadeTolerance.late` = 0,3 giây.
+- **Còn lại (2026-12-17):** "Dừng rồi chạy lại ngay" đòi 30 tới 50 khung trong 1 giây danh nghĩa; đổi sang không quá một khung mỗi nhịp trong quãng giữa khung đầu và khung cuối (PR 320). Lỗi "67 khung, cần 70–90" là bản test cũ trước PR 305: nhánh đó phải gộp main.
 
 ## 5. Mẫu thêm mục mới
 

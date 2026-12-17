@@ -283,8 +283,12 @@ struct LightingRunnerTests {
         #expect(waitUntil(1) { box.latest(RunnerRig.routeA)?.closed != nil })
         let first = box.all(RunnerRig.routeA)[0].sent
         let second = box.all(RunnerRig.routeA)[1].sent
-        // Một luồng: khoảng 40 khung mỗi giây, không gấp đôi.
-        #expect((30...50).contains(second.count), "\(second.count) khung")
+        // Một luồng: không quá một khung mỗi nhịp trong quãng đã gửi (hai luồng sẽ gấp đôi). Đo theo giờ của chính các
+        // khung, không theo 1 giây danh nghĩa: máy CI bận có nhịp tới muộn (CI-28).
+        let span = (second.last?.time ?? 0) - (second.first?.time ?? 0)
+        let maxFrames = Int((span / LightingRunner.interval).rounded(.up)) + 2
+        #expect(second.count >= 10, "\(second.count) khung")
+        #expect(second.count <= maxFrames, "\(second.count) khung trong \(span) giây")
         if let last = first.last, let next = second.first { #expect(next.sequence == last.sequence &+ 1) }
     }
 
