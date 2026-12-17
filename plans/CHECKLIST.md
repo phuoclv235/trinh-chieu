@@ -496,7 +496,7 @@ Không việc nào chặn chuỗi Linux.
 - [x] Xem mẫu bổ sung cho nút "Thêm lớp" và mục "Bộ lọc" (Phuoc duyệt theo khuyến nghị 2026-12-17, PR 316)
 - [x] Xem và duyệt mẫu Cửa sổ Soạn thảo (PR #45 + #274): Phuoc duyệt như mẫu 2026-12-16
 - [x] TA.2: ba câu hỏi ở cuối `giai-doan-1b/TA.2-tro-ly-soan.md`: **Phuoc chọn "Theo khuyến nghị" 2026-12-10** (chưa AI; người phụ trách ghi vào tên tiêu đề phần; "Thánh ca 123" chỉ tự khớp khi duy nhất)
-- [ ] Xem mẫu bổ sung "Khi phát hết" (biểu tượng chế độ trên thẻ video, trình đơn, dải lớp mười giây cuối) khi T1.19 PR 2 xong (chỉ chặn phần giao diện của T1.19 PR 3)
+- [x] Xem mẫu bổ sung "Khi phát hết" (`design/end-action.html`): Phuoc duyệt theo khuyến nghị 2026-12-17, PR 316
 - [x] Duyệt mẫu TV.0m (camera, nút Ghi và Cài đặt › Ghi hình, "Chữ dàn theo vùng"): Phuoc duyệt như mẫu 2026-12-16: chặn phần giao diện của TV.1, TV.2, TG.1, không chặn lõi và bộ ghi
 - [x] Camera FX30: Phuoc trả lời 2026-12-16 (cách Mac 10 m, chưa có card thu, có thể chiếu lên LED). Còn hỏi nhẹ, không chặn: máy để hệ 25 hay 30 khung mỗi giây
 - [ ] Tách nền người (TV.5, không chặn): cho một đoạn quay 2 phút bằng FX30 đúng chỗ đặt thật (người giảng trước màn LED, có đi lại, cầm micro) để thử chất lượng viền. Ba luồng gửi Zoom: Phuoc đã trả lời 2026-12-16 (ba người dự riêng, chấp nhận tên phụ)

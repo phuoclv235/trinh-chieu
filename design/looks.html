@@ -6,7 +6,7 @@
 <title>Cảnh đầu ra · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["builtin", "Bố cục dựng sẵn"], ["overlap", "Phụ đề đè chữ"], ["applied", "Đã áp dụng"], ["strip", "Dải LED dài"], ["khoi", "Phụ đề dạng khối"], ["broadcast", "Cửa sổ phát"], ["bleed", "Mảng màu tràn phần khuất"], ["blind", "Dùng cả phần khuất"], ["cam-send", "Camera và lời gửi Zoom"], ["cam-add", "Thêm vùng camera trên LED"], ["cam-none", "Chưa có camera"]];</script>
+<script>window.MOCK_STATES = [["builtin", "Bố cục dựng sẵn"], ["overlap", "Phụ đề đè chữ"], ["applied", "Đã áp dụng"], ["strip", "Dải LED dài"], ["khoi", "Phụ đề dạng khối"], ["broadcast", "Cửa sổ phát"], ["bleed", "Mảng màu tràn phần khuất"], ["blind", "Dùng cả phần khuất"], ["cam-send", "Camera và lời gửi Zoom"], ["cam-add", "Thêm vùng camera trên LED"], ["cam-none", "Chưa có camera"], ["l3", "TB.3 · Nhiều lớp"], ["l3-add", "TB.3 · Thêm lớp"], ["l3-pick", "TB.3 · Chọn ảnh"], ["l3-color", "TB.3 · Mảng màu"], ["l3-bg-blur", "TB.3 · Làm mờ Nền"], ["l3-zoom-bw", "TB.3 · Chỉnh màu một nguồn"], ["l3-crop", "TB.3 · Cắt bằng ⌥"], ["l3-rename", "TB.3 · Đổi tên lớp"], ["l3-menu", "TB.3 · Chuột phải lớp"], ["l3-text", "TB.3 · Bộ lọc của chữ"], ["l3-blur-limit", "TB.3 · Lớp mờ thứ ba"], ["l3-limit16", "TB.3 · Đủ 16 lớp"], ["l3-missing", "TB.3 · Thiếu ảnh"], ["l3-vung", "TB.3 · Phương án tên: Vùng"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Trình soạn Cảnh đầu ra: cột bố cục và thành phần, khung vẽ đúng tỉ lệ đầu ra, cột thuộc tính vùng */
@@ -174,6 +174,69 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
 .lint.is-late b { color: var(--late); }
 .lint .btn { margin-top: 6px; }
 .field__hint b { color: var(--text-2); font-weight: var(--fw-medium); }
+/* TB.3: nhiều lớp và bộ lọc */
+.cp__fx { color: var(--text-3); display: inline-grid; place-items: center; width: 16px; }
+.cp__fx svg { width: 12px; height: 12px; }
+.cp__fx.is-late { color: var(--late); }
+.cp--l3 { grid-template-columns: 14px 18px minmax(0, 1fr) auto auto; }
+.cp__edit { height: 24px; width: 100%; font-size: var(--fs-125); padding: 0 6px; }
+.cp.is-ctx { background: var(--bg-hover); }
+.l3-count { font: var(--fs-11) var(--font-num); color: var(--text-3); font-weight: var(--fw-regular); margin-left: 6px; }
+.l3-count.is-full { color: var(--late); }
+.insp__name { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.insp__name b { font-size: var(--fs-15); font-weight: var(--fw-bold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.insp__kind { font-size: var(--fs-11); color: var(--text-3); margin-top: -10px; }
+.pos4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pos4 .field { gap: 4px; } .pos4 .input { padding: 0 6px; }
+.fxh { font-size: var(--fs-11); color: var(--text-3); margin-top: 4px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.fxh .btn { height: 20px; font-size: var(--fs-11); padding: 0 6px; }
+.two-sw { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); font-size: var(--fs-125); }
+.two-sw > label { display: flex; align-items: center; gap: 6px; min-height: 26px; white-space: nowrap; }
+.two-sw > label > .switch { margin-left: auto; }
+.fxr { display: grid; grid-template-columns: 74px minmax(0, 1fr) 62px; gap: 8px; align-items: center; font-size: var(--fs-125); min-height: 26px; }
+.fxr .input { height: 24px; padding: 0 6px; }
+.fxr .input-unit { gap: 4px; grid-template-columns: minmax(0, 1fr) 12px; }
+.fxr.is-off { color: var(--text-disabled); }
+.fxr.is-off .slider, .fxr.is-off .input-unit { opacity: .35; pointer-events: none; }
+.fxr.is-set > span:first-child { color: var(--text); font-weight: var(--fw-medium); }
+.crop4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.crop4 label { display: grid; gap: 3px; font-size: var(--fs-11); color: var(--text-3); }
+.crop4 .input { height: 24px; padding: 0 6px; }
+.crop4.is-hot .input { border-color: var(--accent-line); }
+.srcrow { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: var(--fs-125); }
+.srcrow__ph { position: relative; width: 56px; height: 32px; border-radius: var(--r-xs); overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); background: repeating-conic-gradient(#2a2c33 0 25%, #1d1f25 0 50%) 0 0 / 10px 10px; container-type: size; }
+.srcrow small { display: block; font-size: var(--fs-11); color: var(--text-3); }
+.srcrow b { font-weight: var(--fw-medium); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.swatch { width: 56px; height: 24px; border-radius: var(--r-xs); box-shadow: 0 0 0 1px var(--line-strong); background: linear-gradient(var(--sw), var(--sw)), repeating-conic-gradient(#2a2c33 0 25%, #1d1f25 0 50%) 0 0 / 10px 10px; }
+.imgc { position: absolute; inset: 0; container-type: size; display: grid; place-items: center; }
+.imgc--logo::before { content: ""; position: absolute; inset: 4%; border-radius: 50%; border: 3cqmin solid #fff; background: rgb(12 13 17 / .55); }
+.imgc--logo span { position: relative; color: #fff; font: 600 12.5cqmin/1.15 var(--font-display); text-align: center; }
+.imgc--star { clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); background: #f6e2a8; }
+.imgc--wreath::before { content: ""; position: absolute; inset: 6%; border-radius: 50%; border: 9cqmin solid #3f7a4a; box-shadow: inset 0 0 0 2cqmin #8fbf8f; }
+.rg--image .rg__frame { border-color: rgb(255 255 255 / 0.3); }
+.rg.is-missing .rg__frame { border: 1px dashed var(--late); }
+.rg.is-missing .rg__tag { color: var(--late); }
+.rg.is-small .rg__tag { left: auto; right: calc(100% + 8px); top: 0; }
+.rg.is-small .dim { top: calc(100% + 8px); bottom: auto; left: auto; right: 0; transform: none; }
+.rg.is-tiny .rg__tag, .rg.is-tiny .dim { display: none !important; }
+.rg.is-small:not(.is-sel):not(.is-missing) .rg__tag { display: none; }
+.addmenu button { white-space: nowrap; }
+.cropmark { position: absolute; z-index: 25; width: 14px; height: 14px; border: 0 solid #fff; filter: drop-shadow(0 0 1px #000); }
+.cropmark.c-tl { left: -2px; top: -2px; border-left-width: 3px; border-top-width: 3px; } .cropmark.c-tr { right: -2px; top: -2px; border-right-width: 3px; border-top-width: 3px; }
+.cropmark.c-bl { left: -2px; bottom: -2px; border-left-width: 3px; border-bottom-width: 3px; } .cropmark.c-br { right: -2px; bottom: -2px; border-right-width: 3px; border-bottom-width: 3px; }
+.cropghost { position: absolute; z-index: 19; border: 1px dashed rgb(255 255 255 / .45); background: repeating-linear-gradient(135deg, rgb(255 255 255 / .1) 0 2px, transparent 2px 8px); pointer-events: none; }
+.rg.is-crop .handle, .rg.is-crop .dim { display: none !important; }
+.l3-pick { position: fixed; z-index: 40; width: 348px; padding: 8px; border-radius: var(--r-lg); border: 1px solid var(--line-strong); background: var(--bg-overlay); box-shadow: var(--shadow-pop); display: grid; gap: 8px; }
+.l3-pick .search { height: 28px; width: 100%; }
+.l3-pick__g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.l3-pick__c { display: grid; gap: 4px; font-size: var(--fs-11); color: var(--text-2); min-width: 0; }
+.l3-pick__c i { position: relative; display: block; aspect-ratio: 16/9; border-radius: var(--r-xs); overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); background: repeating-conic-gradient(#2a2c33 0 25%, #1d1f25 0 50%) 0 0 / 10px 10px; container-type: size; }
+.l3-pick__c.is-on i { box-shadow: 0 0 0 2px var(--accent); }
+.l3-pick__c span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l3-pick__f { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-11); color: var(--text-3); }
+.addmenu .is-hot { background: var(--accent-fill); color: var(--on-accent); }
+.addmenu .is-hot .sub, .addmenu .is-hot .kbd { color: inherit; }
+.addmenu .menu__foot { padding: 6px var(--sp-2) 4px; font-size: var(--fs-11); color: var(--text-3); line-height: 1.4; }
 .soon { font-size: var(--fs-11); color: var(--text-3); font-weight: var(--fw-regular); }
 @media (max-width: 1400px) {
   .cols { grid-template-columns: 232px minmax(0, 1fr) 268px; }
@@ -217,9 +280,9 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
           <button class="btn btn--sm" data-icon="bring" id="duplicate">Nhân bản</button>
           <button class="btn btn--sm" data-icon="plus">Bố cục mới</button>
         </div>
-        <div class="sec-title" style="position:relative">Thành phần<button class="btn btn--sm" data-icon="plus" id="add-region" aria-haspopup="menu">Thêm vùng</button></div>
+        <div class="sec-title" style="position:relative"><span id="cp-title">Thành phần</span><button class="btn btn--sm" data-icon="plus" id="add-region" aria-haspopup="menu"><span id="add-label">Thêm vùng</span></button></div>
         <div id="components" role="list" aria-label="Thành phần theo thứ tự vẽ"></div>
-        <p class="order-note">Kéo để đổi trên dưới. Thành phần ở đầu danh sách nằm trên cùng.</p>
+        <p class="order-note" id="order-note">Kéo để đổi trên dưới. Thành phần ở đầu danh sách nằm trên cùng.</p>
         <div id="addmenu-host" style="position:relative"></div>
       </div>
     </aside>
@@ -256,7 +319,7 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     </main>
 
     <aside class="right panel" aria-label="Thuộc tính vùng">
-      <div class="panel__head"><span class="panel__title" style="font-size:var(--fs-15)">Vùng</span></div>
+      <div class="panel__head"><span class="panel__title" style="font-size:var(--fs-15)" id="insp-title">Vùng</span></div>
       <div class="panel__body">
         <div class="insp" id="insp"></div>
       </div>
@@ -278,7 +341,20 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     camera: { name: "Camera chính", icon: "cam" },
     slide: { name: "Trang chiếu", icon: "text" },
     captions: { name: "Phụ đề", icon: "caption" },
+    image: { name: "Ảnh", icon: "photo" },
   };
+  // TB.3: một loại thêm được nhiều lần, nên vùng có khoá riêng (k) và loại (t); tên do người dùng đặt (name)
+  const T = (r) => r.t || r.k;
+  const nm = (r) => r.name || COMP[T(r)].name;
+  const MAX_LAYERS = 16, MAX_BLUR = 2;
+  const FX0 = { bri: 0, con: 100, sat: 100, blur: 0, rad: 0, bw: 0, sh: false, flip: false, ct: 0, cr: 0, cb: 0, cl: 0 };
+  // Bốn kiểu đặt sẵn đang có trong ứng dụng (mục "Hiệu ứng" hiện nay): chỉ đổi bo góc, viền, bóng
+  const PRESETS = [["Phẳng", { rad: 0, bw: 0, sh: false }], ["Kính", { rad: 6, bw: 1.5, sh: true }], ["Viền mảnh", { rad: 3, bw: 2, sh: false }], ["Nổi", { rad: 5, bw: 0, sh: true }]];
+  const word = () => (st.s === "l3-vung" ? "Vùng" : "Lớp");
+  const fxOf = (r) => ({ ...FX0, ...(r.f || {}) });
+  // Đếm theo phép lọc (cắt bốn cạnh là một, chỉnh màu ba thông số là một)
+  const fxOn = (r) => { const f = fxOf(r), d = (...ks) => ks.some((k) => f[k] !== FX0[k]); return [["rad"], ["bw"], ["sh"], ["ct", "cr", "cb", "cl"], ["bri", "con", "sat"], ["blur"], ["flip"]].filter((g) => d(...g)); };
+  const tb3 = () => st.key === "layers";
   // Vùng theo toạ độ chuẩn hoá 0...1; thứ tự mảng là thứ tự vẽ, dưới lên trên
   const R = (k, x, y, w, h, o = {}) => ({ k, x, y, w, h, visible: true, locked: false, fit: k === "slide" ? "fit" : "fill", ...o });
   const UHD = [3840, 2160], FHD = [1920, 1080], STRIP = [3840, 1152];
@@ -300,6 +376,15 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     camSend: { name: "Gửi Zoom · camera và lời", regions: [R("background", 0, 0, 1, 1), R("camera", 0, 0, 1, 1), R("captions", 0.05, 0.04, 0.9, 0.15), R("slide", 0.05, 0.68, 0.9, 0.27, { band: true })] },
     camCorner: { name: "Chúa Nhật · camera góc phải", regions: [R("background", 0, 0, 1, 1, { locked: true }), R("slide", 0, 0, 1, 1), R("camera", 0.7, 0.05, 0.27, 0.27), R("captions", 0.05, 0.77, 0.9, 0.18)] },
   });
+  LOOKS.layers = { name: "Giáng Sinh · logo và hai nguồn", regions: [
+    R("background", 0, 0, 1, 1, { locked: true, f: { blur: 20, bri: -35, sat: 70 } }),
+    R("block", 0, 0.72, 1, 0.28, { bleed: true, name: "Tấm nền phụ đề", color: "#000000", op: 60 }),
+    R("input", 0.03, 0.05, 0.62, 0.62, { f: { rad: 3, bw: 2 } }),
+    R("cam2", 0.67, 0.05, 0.2, 0.2, { t: "camera", name: "Camera bục giảng", f: { rad: 6, bw: 1.5, sh: true, cl: 12, cr: 12 } }),
+    R("slide", 0.67, 0.28, 0.3, 0.39),
+    R("captions", 0.03, 0.75, 0.94, 0.18),
+    R("logo", 0.885, 0.05, 0.085, 0.181, { t: "image", name: "Logo góc phải", art: "logo", file: "logo-mua-vong-2026.png", fit: "fit", f: { rad: 50 } }),
+  ] };
   const ORDER_BUILT = ["full", "left", "lower", "text", "camLower", "camOnly"], ORDER_OWN = ["sunday", "christmas", "video"];
   // Phần khuất: 0,5 m trên màn cao 3 m (1/6 chiều cao); cửa sổ phát cho Zoom không có
   const BLIND = 1 / 6;
@@ -318,14 +403,26 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     const s = root.getAttribute("data-state") || "";
     const camB = s === "cam-send" || s === "cam-none";
     target = s === "broadcast" || camB ? "broadcast" : "led";
-    const key = camB ? "camSend" : s === "cam-add" ? "camCorner" : s === "builtin" ? "left" : s === "strip" ? "strip" : s === "khoi" ? "module" : s === "broadcast" ? "full" : s === "blind" ? "video" : "sunday";
+    const l3 = s === "l3" || s.startsWith("l3-");
+    const key = l3 ? "layers" : camB ? "camSend" : s === "cam-add" ? "camCorner" : s === "builtin" ? "left" : s === "strip" ? "strip" : s === "khoi" ? "module" : s === "broadcast" ? "full" : s === "blind" ? "video" : "sunday";
     capStyle = s === "strip" || s === "khoi" ? "block" : "band";
     st = { key, s };
     look = clone(LOOKS[key]);
     canvasSize = s === "strip" ? STRIP : s === "broadcast" || camB ? FHD : UHD;
-    selected = s === "cam-send" ? "slide" : camB || s === "cam-add" ? "camera" : s === "overlap" || s === "broadcast" || s === "khoi" ? "captions" : s === "builtin" ? "slide" : s === "bleed" ? "block" : "input";
+    selected = l3 ? ({ "l3-color": "block", "l3-bg-blur": "background", "l3-zoom-bw": "cam2", "l3-crop": "cam2", "l3-rename": "cam2", "l3-menu": "cam2", "l3-text": "slide", "l3-blur-limit": "input", "l3-limit16": "block" }[s] || "logo") : s === "cam-send" ? "slide" : camB || s === "cam-add" ? "camera" : s === "overlap" || s === "broadcast" || s === "khoi" ? "captions" : s === "builtin" ? "slide" : s === "bleed" ? "block" : "input";
     onAir = camB ? "camSend" : s === "broadcast" ? "full" : s === "strip" ? "strip" : s === "khoi" ? "module" : s === "blind" ? "sunday" : "sunday";
     dirty = s === "applied" || s === "builtin" || s === "broadcast" || s === "khoi" || camB ? 0 : s === "cam-add" ? 1 : 2;
+    if (l3) {
+      dirty = s === "l3-limit16" ? 9 : 3;
+      if (s === "l3-zoom-bw") reg("cam2").f = { rad: 6, bw: 1.5, sh: true, cl: 12, cr: 12, sat: 0, con: 115, bri: 5 };
+      if (s === "l3-blur-limit") reg("cam2").f = { rad: 6, bw: 1.5, sh: true, cl: 12, cr: 12, blur: 6 };
+      if (s === "l3-missing") reg("logo").missing = true;
+      if (s === "l3-limit16") {
+        look.regions = look.regions.filter((r) => r.k !== "cam2");
+        const pos = [[0.675, 0.06], [0.72, 0.12], [0.765, 0.055], [0.81, 0.13], [0.69, 0.19], [0.745, 0.2], [0.8, 0.215], [0.845, 0.07], [0.855, 0.19], [0.705, 0.125]];
+        pos.forEach(([x, y], i) => look.regions.push(R("star" + i, x, y, 0.014 + (i % 3) * 0.004, (0.014 + (i % 3) * 0.004) * 3840 / 1800, { t: "image", name: `Ngôi sao ${i + 1}`, art: "star", file: "ngoi-sao.png", fit: "fit", op: 70 + (i % 3) * 15 })));
+      }
+    }
     if (s === "overlap") { const c = reg("captions"); Object.assign(c, { x: 0.62, y: 0.34, w: 0.36, h: 0.18 }); dirty = 3; }
     document.querySelectorAll("#targets button[data-target]").forEach((b) => b.classList.toggle("is-selected", b.dataset.target === target));
     render();
@@ -354,21 +451,22 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
   const box = (b) => `left:${pct(b.x)};top:${pct(b.y)};width:${pct(b.w)};height:${pct(b.h)}`;
 
   function content(r) {
-    if (r.k === "background") return `<div class="bg-fill"></div>`;
-    if (r.k === "block") return `<div class="bg-fill" style="background:#27456f"></div>`;
-    if (r.k === "camera") return st.s === "cam-none" ? "" : `<div class="camfeed"><i></i></div>`;
-    if (r.k === "slide" && r.band) {
+    if (T(r) === "background") return `<div class="bg-fill"></div>`;
+    if (T(r) === "block") return `<div class="bg-fill" style="background:${r.color || "#27456f"}"></div>`;
+    if (T(r) === "image") return r.missing ? "" : r.art === "star" ? `<div class="imgc imgc--star"></div>` : r.art === "wreath" ? `<div class="imgc imgc--wreath"></div>` : `<div class="imgc imgc--logo"><span>Mùa Vọng<br>2026</span></div>`;
+    if (T(r) === "camera") return st.s === "cam-none" ? "" : `<div class="camfeed"><i></i></div>`;
+    if (T(r) === "slide" && r.band) {
       // Chữ dàn theo vùng: chỉ chữ của trang, cỡ gốc = cao vùng × 0,26 rồi co cho vừa; hộp đen 55% ôm chữ, bo 2% cao vùng
       const hpx = r.h * canvasSize[1] * V(), fsPx = Math.min(hpx * 0.26, 38 * canvasSize[0] / 1920);
       const cq = (v) => (v / canvasSize[0] * 100).toFixed(3) + "cqw";
       return `<div class="band" style="--band-r:${cq(hpx * 0.02)}"><p style="font-size:${cq(fsPx)}">Vì Đức Chúa Trời yêu thương thế gian, đến nỗi đã ban Con một của Ngài, hầu cho hễ ai tin Con ấy không bị hư mất mà được sự sống đời đời.<small>Giăng 3:16</small></p></div>`;
     }
-    if (r.k === "input" && target === "broadcast") return "";
-    if (r.k === "input") {
+    if (T(r) === "input" && target === "broadcast") return "";
+    if (T(r) === "input") {
       const ppl = [["MS", "Mục sư Tâm · bục giảng", 1], ["HT", "Hội Thánh Đà Lạt"], ["NA", "Gia đình Ngọc Anh"], ["TB", "Thanh niên · Buôn Ma Thuột"], ["LH", "Lan Hương · Sydney"], ["QV", "Quang Vinh"]];
       return `<div class="zoom">${ppl.map(([i, n, t]) => `<div class="zoom__tile${t ? " is-talk" : ""}"><i>${i}</i><span>${n}</span></div>`).join("")}</div>`;
     }
-    if (r.k === "slide") {
+    if (T(r) === "slide") {
       const f = fitBox(r);
       // Hộp trang tính theo khung vẽ, đặt lại theo toạ độ của vùng
       const inner = { x: (f.x - r.x) / r.w, y: (f.y - r.y) / r.h, w: f.w / r.w, h: f.h / r.h };
@@ -389,6 +487,27 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     return `<div class="capband"><span class="capband__strip" style="${strip}"></span><p style="font-size:${fs.toFixed(3)}cqw">${lines}</p></div>`;
   }
 
+  // TB.3: bộ lọc của lớp vẽ ngay trên khung vẽ của trình soạn (bản nháp)
+  function fx(r) {
+    const f = fxOf(r), W = canvasSize[0], H = canvasSize[1], out = [], fl = [];
+    if (f.blur) fl.push(`blur(${(f.blur / 1080 * H / W * 100).toFixed(3)}cqw)`);
+    if (f.bri) fl.push(`brightness(${1 + f.bri / 100})`);
+    if (f.con !== 100) fl.push(`contrast(${f.con / 100})`);
+    if (f.sat !== 100) fl.push(`saturate(${f.sat / 100})`);
+    if (fl.length) out.push(`filter:${fl.join(" ")}`);
+    if (f.rad) out.push(`border-radius:${(f.rad / 100 * Math.min(r.w * W, r.h * H * V()) / W * 100).toFixed(3)}cqw`);
+    if (r.op != null && r.op !== 100) out.push(`opacity:${r.op / 100}`);
+    if (f.flip) out.push("transform:scaleX(-1)");
+    const u = (v) => (v / 1080 * H / W * 100).toFixed(3) + "cqw";
+    if (f.bw) out.push(`outline:${u(f.bw * 1.6)} solid rgb(255 255 255 / ${f.bw >= 2 ? 0.78 : 0.3});outline-offset:-${u(f.bw * 1.6)}`);
+    if (f.sh) out.push(`box-shadow:0 ${u(12)} ${u(36)} rgb(0 0 0 / .5)`);
+    return out.join(";");
+  }
+  function cropBox(r) {
+    const f = fxOf(r), w = 1 - (f.cl + f.cr) / 100, h = 1 - (f.ct + f.cb) / 100;
+    return `position:absolute;left:${(-f.cl / 100 / w * 100).toFixed(3)}%;top:${(-f.ct / 100 / h * 100).toFixed(3)}%;width:${(100 / w).toFixed(3)}%;height:${(100 / h).toFixed(3)}%`;
+  }
+
   function render() {
     const canvas = $("#canvas"), W = canvasSize[0], H = canvasSize[1];
     $("#canvas-box").style.setProperty("--ar", `${W} / ${H}`);
@@ -397,17 +516,19 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     canvas.classList.toggle("is-frames", $("#view .is-selected").dataset.v === "frames");
     const parts = [];
     look.regions.forEach((r, i) => {
-      const p = px(r), c = COMP[r.k], sel = r.k === selected, pl = place(r), bl = pl.h > r.h * V() + 1e-6;
+      const p = px(r), c = COMP[T(r)], sel = r.k === selected, pl = place(r), bl = pl.h > r.h * V() + 1e-6;
       // Nhãn của các vùng cùng góc trên trái (bố cục Toàn màn) xếp chồng xuống, không đè nhau
       const stack = look.regions.slice(0, i).filter((o) => o.k !== "background" && Math.abs(o.x - r.x) < 0.005 && Math.abs(o.y - r.y) < 0.005).length;
       let extra = "";
       if (r.k === "slide" && r.band && !sel) extra = `<span class="pill pill--neutral scale-tag">Chữ dàn theo vùng</span>`;
       else if (r.k === "slide" && !sel) extra = `<span class="pill pill--neutral scale-tag num">Trang 1920 × 1080 · co ${fmt(fitBox(r).k.toFixed(2))}×</span>`;
-      parts.push(`<div class="rg rg--${r.k}${sel ? " is-sel" : ""}${r.visible ? "" : " is-hidden"}${r.locked ? " is-locked" : ""}" data-k="${r.k}" style="${box(pl)};z-index:${i + 1}">` +
-        `<div class="rg__content">${content(r)}</div><span class="rg__frame"></span>` + (bl && r.k !== "background" ? `<span class="pill pill--neutral bleed-tag">${icon("rows")}Tràn xuống phần khuất</span>` : "") +
-        `<span class="rg__tag" style="${stack ? `top:${6 + stack * 26}px` : ""}">${icon(c.icon)}${c.name}${r.visible ? "" : " · đang ẩn"}${r.k === "input" && target === "broadcast" ? " · không gửi ngược vào Zoom" : ""}${r.k === "camera" ? (st.s === "cam-none" ? " · chưa có camera, nền lộ ra" : " · Camera bục giảng") : ""}</span><span class="lock-badge" title="Đã khoá">${icon("lock")}</span>${extra}` +
+      const cropping = st.s === "l3-crop" && sel, small = r.w < 0.1, tiny = r.w < 0.03, f0 = fxOf(r);
+      const ghost = cropping ? `<span class="cropghost" style="left:${(-f0.cl / (100 - f0.cl - f0.cr) * 100).toFixed(2)}%;right:${(-f0.cr / (100 - f0.cl - f0.cr) * 100).toFixed(2)}%;top:0;bottom:0"></span>` + ["tl", "tr", "bl", "br"].map((h) => `<i class="cropmark c-${h}"></i>`).join("") + `<span class="pill pill--live guide__tag" style="left:50%;transform:translateX(-50%);bottom:8px;top:auto">Cắt trái 12% · phải 12%</span>` : "";
+      parts.push(`<div class="rg rg--${T(r)}${r.missing ? " is-missing" : ""}${small ? " is-small" : ""}${tiny ? " is-tiny" : ""}${cropping ? " is-crop" : ""}${sel ? " is-sel" : ""}${r.visible ? "" : " is-hidden"}${r.locked ? " is-locked" : ""}" data-k="${r.k}" style="${box(pl)};z-index:${i + 1}">` +
+        `<div class="rg__content" style="${fx(r)}"><div style="${cropBox(r)}">${content(r)}</div></div>${ghost}<span class="rg__frame"></span>` + (bl && r.k !== "background" ? `<span class="pill pill--neutral bleed-tag">${icon("rows")}Tràn xuống phần khuất</span>` : "") +
+        `<span class="rg__tag" style="${stack ? `top:${6 + stack * 26}px` : ""}">${icon(r.missing ? "warning" : c.icon)}${esc(nm(r))}${r.missing ? " · thiếu ảnh" : ""}${r.visible ? "" : " · đang ẩn"}${r.k === "input" && target === "broadcast" ? " · không gửi ngược vào Zoom" : ""}${r.k === "camera" ? (st.s === "cam-none" ? " · chưa có camera, nền lộ ra" : " · Camera bục giảng") : ""}</span><span class="lock-badge" title="Đã khoá">${icon("lock")}</span>${extra}` +
         ["tl", "tm", "tr", "ml", "mr", "bl", "bm", "br"].map((h) => `<i class="handle ${h}" data-h="${h}"></i>`).join("") +
-        (r.k !== "background" && r.k !== "block" ? `<span class="pill pill--neutral dim num">${p.w} × ${p.h}</span>` : "") + `</div>`);
+        (T(r) !== "background" && T(r) !== "block" ? `<span class="pill pill--neutral dim num">${p.w} × ${p.h}</span>` : "") + `</div>`);
     });
     // Chỗ phụ đề đè chữ trang chiếu
     const cap = reg("captions"), sl = reg("slide");
@@ -442,7 +563,7 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
   }
 
   function thumb(l, strip) {
-    return `<span class="lk__thumb${strip ? " is-strip" : ""}">` + l.regions.filter((r) => r.k !== "background" && r.k !== "block" && r.visible).map((r) =>
+    return `<span class="lk__thumb${strip ? " is-strip" : ""}">` + l.regions.filter((r) => ["input", "camera", "slide", "captions"].includes(r.k) && r.visible).map((r) =>
       `<i class="${r.k === "input" ? "t-in" : r.k === "camera" ? "t-cam" : r.k === "slide" ? (r.band ? "t-band" : "t-sl") : "t-cap"}" style="${box(r.k === "slide" && r.band ? { x: r.x + r.w * 0.15, y: r.y + r.h * 0.35, w: r.w * 0.7, h: r.h * 0.3 } : r.k === "slide" && !(r.w === 1 && r.h === 1) ? { x: r.x + r.w * 0.12, y: r.y + r.h * 0.3, w: r.w * 0.76, h: r.h * 0.4 } : r.k === "slide" ? { x: 0.2, y: 0.38, w: 0.6, h: 0.24 } : r.k === "captions" ? { x: r.x + r.w * 0.1, y: r.y + r.h * 0.45, w: r.w * 0.8, h: r.h * 0.4 } : r)}"></i>`).join("") + `</span>`;
   }
   function side() {
@@ -454,10 +575,29 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     };
     $("#builtins").innerHTML = ORDER_BUILT.map(row).join("");
     $("#built-count").textContent = ORDER_BUILT.length;
-    const owns = st.s === "strip" ? ["strip", ...ORDER_OWN] : st.s === "khoi" ? ["module", ...ORDER_OWN] : st.s === "cam-send" || st.s === "cam-none" ? ["camSend", ...ORDER_OWN] : st.s === "cam-add" ? ["camCorner", ...ORDER_OWN] : ORDER_OWN;
+    const owns = st.key === "layers" ? ["layers", ...ORDER_OWN] : st.s === "strip" ? ["strip", ...ORDER_OWN] : st.s === "khoi" ? ["module", ...ORDER_OWN] : st.s === "cam-send" || st.s === "cam-none" ? ["camSend", ...ORDER_OWN] : st.s === "cam-add" ? ["camCorner", ...ORDER_OWN] : ORDER_OWN;
     $("#owns").innerHTML = owns.map(row).join("");
     $("#own-count").textContent = owns.length;
     const ed = editable();
+    const l3 = tb3(), n = look.regions.length, full = n >= MAX_LAYERS;
+    $("#cp-title").innerHTML = l3 ? `${word()}<span class="l3-count${full ? " is-full" : ""}">${n} / ${MAX_LAYERS}</span>` : "Thành phần";
+    $("#add-label").textContent = l3 ? `Thêm ${word().toLowerCase()}` : "Thêm vùng";
+    $("#add-region").disabled = l3 && full;
+    $("#insp-title").textContent = l3 ? word() : "Vùng";
+    $("#order-note").innerHTML = l3 ? (full ? `<span style="color:var(--late)">Đã đủ ${MAX_LAYERS} lớp.</span> Xoá bớt một lớp để thêm lớp mới. Giới hạn này giữ cho màn LED 4K chạy đều khi Zoom đang mở.` : "Kéo để đổi trên dưới, lớp ở đầu danh sách nằm trên cùng. Bấm đúp tên để đổi tên, chuột phải để nhân bản hay xoá.") : "Kéo để đổi trên dưới. Thành phần ở đầu danh sách nằm trên cùng.";
+    if (l3) {
+      $("#components").innerHTML = look.regions.slice().reverse().map((r) => {
+        const c = COMP[T(r)], on = fxOn(r), ren = st.s === "l3-rename" && r.k === selected;
+        return `<div class="cp cp--l3${r.k === selected ? " is-selected" : ""}${st.s === "l3-menu" && r.k === selected ? " is-ctx" : ""}${r.visible ? "" : " is-hidden"}" role="listitem" tabindex="0" data-k="${r.k}" title="${esc(nm(r))}">` +
+          `<span class="cp__grip">${icon("grip")}</span><span class="cp__icon">${icon(c.icon)}</span>` +
+          (ren ? `<input class="input cp__edit" value="${esc(nm(r))}" aria-label="Tên lớp" id="rename-input">` : `<span class="cp__name">${esc(nm(r))}</span>`) +
+          (r.missing ? `<span class="cp__fx is-late" title="Thiếu ảnh: tệp không còn trong thư viện">${icon("warning")}</span>` : on.length ? `<span class="cp__fx" title="Bộ lọc đang bật: ${on.length}">${icon("sliders")}</span>` : `<span></span>`) +
+          `<span class="cp__btns"><button class="ibtn ibtn--sm ibtn--bare${r.visible ? " is-set" : ""}" data-act="eye" aria-label="${r.visible ? "Ẩn" : "Hiện"} ${esc(nm(r))}">${icon(r.visible ? "eye" : "eye-off")}</button>` +
+          `<button class="ibtn ibtn--sm ibtn--bare${r.locked ? " is-set" : ""}" data-act="lock" aria-label="${r.locked ? "Mở khoá" : "Khoá"} ${esc(nm(r))}">${icon(r.locked ? "lock" : "unlock")}</button></span></div>`;
+      }).join("");
+      const ri = $("#rename-input"); if (ri) { ri.focus(); ri.select(); }
+      return;
+    }
     $("#components").innerHTML = look.regions.slice().reverse().map((r) => {
       const c = COMP[r.k];
       return `<div class="cp${r.k === selected ? " is-selected" : ""}${r.visible ? "" : " is-hidden"}" role="listitem" tabindex="0" data-k="${r.k}">` +
@@ -467,7 +607,63 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
     }).join("");
   }
 
+  // TB.3: cột thuộc tính của một lớp, có mục "Bộ lọc"
+  function inspector3(over) {
+    const r = reg(selected), t = T(r), c = COMP[t], p = px(r), f = fxOf(r), on = fxOn(r), s = st.s;
+    const isText = t === "slide" || t === "captions", single = ["background", "slide", "captions"].includes(t);
+    const blurred = look.regions.filter((x) => fxOf(x).blur > 0), blurFull = blurred.length >= MAX_BLUR && !f.blur;
+    const n4 = (l, v, id) => `<div class="field"><span class="field__label">${l}</span><input class="input input--num" value="${v}" aria-label="${l}, điểm ảnh" data-f="${id}"></div>`;
+    const sl = (label, key, min, max, unit, off, tip) => { const v = key === "op" ? (r.op ?? 100) : f[key], set = key !== "op" && v !== FX0[key];
+      return `<div class="fxr${off ? " is-off" : ""}${set ? " is-set" : ""}" ${tip ? `title="${tip}"` : ""}><span>${label}</span><input class="slider" type="range" min="${min}" max="${max}" value="${v}" style="--v:${((v - min) / (max - min) * 100).toFixed(1)}%" aria-label="${label}" data-fx="${key}" ${off ? "disabled" : ""}>` +
+        `<div class="input-unit"><input class="input input--num" value="${v}" aria-label="${label}, nhập số" data-fxn="${key}" ${off ? "disabled" : ""}><span>${unit}</span></div></div>`; };
+    const kind = t === "image" ? `Ảnh · ${r.missing ? "thiếu tệp" : esc(r.file)}` : t === "block" ? "Mảng màu" : t === "camera" || t === "input" ? "Nguồn vào" : t === "background" ? "Nền theo trang · chỉ có một" : t === "slide" ? "Trang chiếu · chỉ có một" : "Phụ đề · chỉ có một";
+    const src = t === "image" ? `<div class="srcrow"><span class="srcrow__ph">${r.missing ? "" : content(r)}</span><span><b>${r.missing ? "Chưa có ảnh" : esc(r.file)}</b><small>${r.missing ? "tệp không còn trong thư viện" : r.art === "star" ? "PNG trong suốt · 256 × 256" : "PNG trong suốt · 1024 × 1024"}</small></span><button class="btn btn--sm" id="pick-image">${r.missing ? "Chọn ảnh…" : "Đổi ảnh…"}</button></div>`
+      : t === "block" ? `<div class="srcrow"><span class="swatch" style="--sw:${r.color}${Math.round((r.op ?? 100) * 2.55).toString(16).padStart(2, "0")}"></span><span><b>Màu</b><small>bấm ô màu để chọn</small></span><input class="input input--num" style="width:84px;height:24px" value="${(r.color || "").toUpperCase()}" aria-label="Mã màu"></div>`
+      : t === "camera" ? `<div class="field"><select class="select" aria-label="Nguồn của lớp"><option>Camera bục giảng</option><option>Camera chính</option><option>Camera toàn cảnh</option><option>Nguồn Zoom</option></select></div>` : "";
+    const checks = [];
+    const near = [];
+    if (r.missing) near.push(`<div class="lint is-late"><i class="lamp is-late"></i><span><b>Thiếu ảnh của lớp “${esc(nm(r))}”</b><br>Tệp không còn trong thư viện. Đầu ra bỏ qua lớp này, không hiện ô lỗi; các lớp khác không đổi.<br><button class="btn btn--sm">Chọn ảnh khác…</button></span></div>`);
+    const blurLint = blurFull && !isText ? (`<div class="lint is-late"><i class="lamp is-late"></i><span><b>Đã có ${MAX_BLUR} lớp đang làm mờ</b><br>${blurred.map((x) => esc(nm(x))).join(" và ")}. Tắt làm mờ ở một lớp để dùng cho lớp này. Giới hạn giữ cho màn LED 4K không rớt khung.</span></div>`) : "";
+    checks.push(over ? `<div class="lint is-late"><i class="lamp is-late"></i><span><b>Phụ đề đè lên chữ của Trang chiếu</b></span></div>` : `<div class="lint"><i class="lamp is-ok"></i><span><b>Phụ đề không đè chữ</b></span></div>`);
+    checks.push(`<div class="lint"><i class="lamp ${look.regions.length >= MAX_LAYERS ? "is-late" : "is-ok"}"></i><span><b>${look.regions.length} / ${MAX_LAYERS} lớp · ${blurred.length} / ${MAX_BLUR} lớp làm mờ</b></span></div>`);
+    $("#insp").innerHTML =
+      `<div class="insp__name">${icon(c.icon, "i")}<b title="${esc(nm(r))}">${esc(nm(r))}</b><button class="ibtn ibtn--sm ibtn--bare" style="margin-left:auto" aria-label="Đổi tên lớp" data-tip="Đổi tên" data-tip-pos="left">${icon("pencil")}</button>` +
+      `<button class="ibtn ibtn--sm ibtn--bare" aria-label="Nhân bản lớp" data-tip="${single ? "Lớp này chỉ có một" : "Nhân bản"}" ${single ? "" : `data-kbd="⌘D"`} data-tip-pos="left" ${single ? "disabled" : ""}>${icon("bring")}</button></div>` +
+      `<div class="insp__kind">${kind}</div>` + src + near.join("") +
+      `<div class="pos4">${n4("X", p.x, "x")}${n4("Y", p.y, "y")}${n4("Rộng", p.w, "w")}${n4("Cao", p.h, "h")}</div>` +
+      (t === "captions" || t === "block" ? "" : `<div class="seg seg--sm seg--block" role="radiogroup" aria-label="Nội dung trong vùng"><button class="${r.fit === "fit" ? "is-selected" : ""}">Vừa khung</button><button class="${r.fit === "fill" ? "is-selected" : ""}" ${t === "slide" ? "disabled style=\"color:var(--text-disabled)\"" : ""}>Phủ kín</button></div>`) +
+      `<div class="insp__group">` +
+      `<div class="two-sw"><label>${icon("eye")}Hiện<label class="switch"><input type="checkbox" ${r.visible ? "checked" : ""} aria-label="Hiện ${esc(nm(r))} trên màn" data-sw="visible"><span></span></label></label>` +
+      `<label>${icon("lock")}Khoá chỗ<label class="switch"><input type="checkbox" ${r.locked ? "checked" : ""} aria-label="Khoá chỗ ${esc(nm(r))}" data-sw="locked"><span></span></label></label></div>` +
+      sl("Độ mờ", "op", 0, 100, "%") + `</div>` +
+      `<div class="insp__group"><div class="insp__title">Bộ lọc<span style="display:inline-flex;align-items:center;gap:8px"><span class="faint">${on.length ? `${on.length} đang bật` : "chưa bật"}</span><button class="btn btn--sm" id="fx-reset" ${on.length ? "" : "disabled"}>Đặt lại</button></span></div>` +
+      `<div class="seg seg--sm seg--block" role="radiogroup" aria-label="Kiểu khung đặt sẵn">${PRESETS.map(([n, v]) => `<button role="radio" data-preset="${n}" class="${f.rad === v.rad && f.bw === v.bw && f.sh === v.sh ? "is-selected" : ""}">${n}</button>`).join("")}</div>` +
+      sl("Bo góc", "rad", 0, 50, "%") + sl("Viền", "bw", 0, 12, "px") +
+      `<div class="fxr${f.sh ? " is-set" : ""}" style="grid-template-columns:minmax(0,1fr) auto"><span>Đổ bóng mềm</span><label class="switch"><input type="checkbox" ${f.sh ? "checked" : ""} aria-label="Đổ bóng mềm" data-fxb="sh"><span></span></label></div>` +
+      `<div class="fxh"><span>Cắt</span><span>hoặc giữ <span class="kbd">⌥</span> kéo tay nắm</span></div>` +
+      `<div class="crop4${s === "l3-crop" ? " is-hot" : ""}">${[["Trên", "ct"], ["Phải", "cr"], ["Dưới", "cb"], ["Trái", "cl"]].map(([l, k]) => `<label>${l}<div class="input-unit" style="gap:3px"><input class="input input--num" value="${f[k]}" aria-label="Cắt ${l.toLowerCase()}, phần trăm" data-fxn="${k}"><span>%</span></div></label>`).join("")}</div>` +
+      `<div class="fxh"><span>Màu</span><span style="display:inline-flex;gap:6px"><button class="btn btn--sm" data-tone="dim" data-tip="Làm tối và giảm màu để chữ hay video nhỏ phía trên nổi lên" data-tip-pos="left">Nền tối</button><button class="btn btn--sm" data-tone="orig">Màu gốc</button></span></div>` + sl("Độ sáng", "bri", -100, 100, "") + sl("Tương phản", "con", 0, 200, "%") + sl("Bão hoà", "sat", 0, 200, "%") +
+      sl("Làm mờ", "blur", 0, 40, "px", isText || blurFull, isText ? "Chữ lên màn luôn nét: không làm mờ Trang chiếu và Phụ đề" : blurFull ? "Đã có 2 lớp đang làm mờ" : "") + blurLint +
+      `<div class="fxr${isText ? " is-off" : ""}${f.flip ? " is-set" : ""}" style="grid-template-columns:minmax(0,1fr) auto"><span>Lật ngang</span><label class="switch"><input type="checkbox" ${f.flip ? "checked" : ""} ${isText ? "disabled" : ""} aria-label="Lật ngang" data-fxb="flip"><span></span></label></div>` +
+      (isText ? `<span class="field__hint">Làm mờ và Lật ngang không áp cho Trang chiếu và Phụ đề, để chữ lên màn không bao giờ nhoè hay ngược vì lỡ tay.</span>` : `<span class="field__hint">Kéo là thấy ngay trên khung vẽ. Hội chúng chỉ thấy khi bạn bấm “Áp dụng lên màn”.</span>`) +
+      `</div>` +
+      `<div class="insp__group"><div class="insp__title">Kiểm tra bố cục</div>${checks.join("")}</div>`;
+    hydrateIcons($("#insp"));
+    const live = () => { const el = document.querySelector(`.rg[data-k="${r.k}"] .rg__content`); if (el) { el.setAttribute("style", fx(r)); el.firstElementChild.setAttribute("style", cropBox(r)); } };
+    $("#insp").querySelectorAll("[data-fx]").forEach((el) => {
+      el.oninput = () => { const v = +el.value, k = el.dataset.fx; if (k === "op") r.op = v; else r.f = { ...(r.f || {}), [k]: v }; el.style.setProperty("--v", ((v - el.min) / (el.max - el.min) * 100) + "%"); el.parentNode.querySelector("[data-fxn]").value = v; live(); };
+      el.onchange = () => { dirty++; render(); };
+    });
+    $("#insp").querySelectorAll("[data-fxn]").forEach((el) => el.onchange = () => { const k = el.dataset.fxn, v = +el.value || 0; if (k === "op") r.op = v; else r.f = { ...(r.f || {}), [k]: v }; dirty++; render(); });
+    $("#insp").querySelectorAll("[data-fxb]").forEach((el) => el.onchange = () => { r.f = { ...(r.f || {}), [el.dataset.fxb]: el.checked }; dirty++; render(); });
+    $("#insp").querySelectorAll("[data-preset]").forEach((el) => el.onclick = () => { r.f = { ...(r.f || {}), ...PRESETS.find(([n]) => n === el.dataset.preset)[1] }; dirty++; render(); });
+    $("#insp").querySelectorAll("[data-tone]").forEach((el) => el.onclick = () => { r.f = { ...(r.f || {}), ...(el.dataset.tone === "dim" ? { bri: -35, sat: 70 } : { bri: 0, con: 100, sat: 100 }) }; dirty++; render(); });
+    $("#insp").querySelectorAll("[data-sw]").forEach((el) => el.onchange = () => { r[el.dataset.sw] = el.checked; dirty++; render(); });
+    $("#fx-reset").onclick = () => { r.f = {}; dirty++; render(); };
+  }
+
   function inspector(over) {
+    if (tb3()) return inspector3(over);
     const r = reg(selected), c = COMP[r.k], p = px(r), ed = editable() && !r.locked;
     const num = (l, v, id) => `<div class="field"><span class="field__label">${l}</span><div class="input-unit"><input class="input input--num" value="${v}" aria-label="${l}" data-f="${id}"><span>px</span></div></div>`;
     const fitHint = r.k === "slide" && r.band ? "Đang dàn chữ theo vùng nên không co cả trang. Tắt “Chữ dàn theo vùng” để co trang 1920 × 1080 vào vùng." : r.k === "camera" ? "Phủ kín: hình camera lấp đầy vùng, cắt bớt mép nếu khác tỉ lệ. Vừa khung: giữ trọn hình, có dải đen." : r.k === "slide" ? `Trang soạn ở 1920 × 1080 co đều vào vùng, giữ tỉ lệ, chữ dựng lại ở cỡ thật của màn. Hệ số lúc này: <b>${fmt(fitBox(r).k.toFixed(2))}×</b>.`
@@ -636,6 +832,7 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
   });
   function addMenu() {
     const host = $("#addmenu-host"); host.innerHTML = "";
+    if (tb3()) return l3Float(host);
     if (st.s !== "cam-add") return;
     const b = $("#add-region"), br = b.getBoundingClientRect();
     const has = (k) => look.regions.some((r) => r.k === k);
@@ -650,6 +847,48 @@ html[data-state="builtin"] .ro-note { display: inline-flex; }
       `<button data-icon="people">Nguồn Zoom</button>` +
       `<button data-icon="window">Trang chủ Hội Thánh</button></div>`;
     hydrateIcons(host);
+  }
+  function l3Float(host) {
+    const s = st.s, n = look.regions.length;
+    if (s === "l3-add") {
+      const br = $("#add-region").getBoundingClientRect(), top = Math.min(br.bottom + 4, innerHeight - 316);
+      host.innerHTML = `<div class="menu addmenu" role="menu" style="position:fixed;z-index:40;left:${br.left}px;top:${top}px;width:268px">` +
+        `<div class="menu__hint">Thêm được nhiều lần</div>` +
+        `<button class="is-hot" data-icon="photo">Ảnh, logo…<span class="sub">chọn từ thư viện</span></button>` +
+        `<button data-icon="shape">Mảng màu<span class="sub">tấm nền sau chữ</span></button>` +
+        `<button data-icon="display">Nguồn vào<span class="kbd">›</span></button>` +
+        `<hr><div class="menu__hint">Chỉ có một trong mỗi bố cục</div>` +
+        `<button disabled data-icon="text">Trang chiếu<span class="sub">đã có</span></button><button disabled data-icon="caption">Phụ đề<span class="sub">đã có</span></button><button disabled data-icon="photo">Nền theo trang<span class="sub">đã có</span></button>` +
+        `<button data-icon="layers">Lớp phủ<span class="sub">chỗ của Lớp phủ khi chiếu</span></button>` +
+        `<hr><div class="menu__foot">Đang có ${n} / ${MAX_LAYERS} lớp. Lớp mới nằm trên cùng, trong vùng xem chính.</div></div>` +
+        `<div class="menu addmenu" role="menu" style="position:fixed;z-index:41;left:${br.left + 264}px;top:${top + 26 * 2 + 22}px;width:286px">` +
+        `<button data-icon="people">Nguồn Zoom<span class="sub">đã có · thêm nữa</span></button><button data-icon="cam">Camera chính</button><button data-icon="cam">Camera bục giảng<span class="sub">đã có · thêm nữa</span></button>` +
+        `<button data-icon="cam">Camera toàn cảnh<span class="sub">chưa cắm</span></button><button data-icon="window">Trang chủ Hội Thánh<span class="sub">cửa sổ</span></button></div>`;
+    }
+    if (s === "l3-pick") {
+      const b = $("#pick-image"), br = b ? b.getBoundingClientRect() : { right: innerWidth - 20, bottom: 160 };
+      const cell = (name, art, on) => `<div class="l3-pick__c${on ? " is-on" : ""}"><i>${art}</i><span title="${name}">${name}</span></div>`;
+      host.innerHTML = `<div class="l3-pick" role="dialog" aria-label="Chọn ảnh cho lớp" style="left:${br.right - 348}px;top:${br.bottom + 6}px">` +
+        `<label class="search"><svg class="i"><use href="#i-search"/></svg><input placeholder="Tìm ảnh, gõ không dấu" aria-label="Tìm ảnh trong thư viện"></label>` +
+        `<div class="seg seg--sm seg--block" role="radiogroup" aria-label="Ngăn"><button class="is-selected">Lớp phủ</button><button>Nền</button><button>Clip</button></div>` +
+        `<div class="l3-pick__g">` + cell("logo-mua-vong-2026.png", `<span class="imgc imgc--logo" style="inset:0 22%"><span>Mùa Vọng<br>2026</span></span>`, true) +
+        cell("vong-nguyet-que.png", `<span class="imgc imgc--wreath" style="inset:0 22%"></span>`) + cell("ngoi-sao.png", `<span class="imgc imgc--star" style="inset:8% 30%"></span>`) +
+        cell("khung-ten-dien-gia.png", `<span style="position:absolute;left:8%;right:34%;bottom:14%;height:22%;border-left:3px solid #f0814a;background:rgb(12 13 17 / .88)"></span>`) +
+        cell("xin-tat-chuong.png", `<span style="position:absolute;left:16%;right:16%;top:14%;height:22%;border-radius:3px;background:rgb(12 13 17 / .88)"></span>`) +
+        cell("vien-vang.png", `<span style="position:absolute;inset:8%;border:2px solid #f6e2a8"></span>`) + `</div>` +
+        `<div class="l3-pick__f"><span>Ảnh giữ tỉ lệ; nền trong suốt được giữ nguyên.</span><button class="btn btn--sm">Nhập ảnh mới…</button></div></div>`;
+    }
+    if (s === "l3-menu") {
+      const row = document.querySelector(`.cp[data-k="${selected}"]`), br = row.getBoundingClientRect();
+      host.innerHTML = `<div class="menu addmenu" role="menu" style="position:fixed;z-index:40;left:${br.left + 96}px;top:${Math.min(br.top + 22, innerHeight - 322)}px;width:244px">` +
+        `<button data-icon="pencil">Đổi tên<span class="kbd">↩</span></button><button class="is-hot" data-icon="bring">Nhân bản<span class="kbd">⌘D</span></button>` +
+        `<button data-icon="sliders">Chép bộ lọc</button><button data-icon="sliders" disabled>Dán bộ lọc</button><button data-icon="undo">Đặt lại bộ lọc</button>` +
+        `<hr><button data-icon="sort">Lên trên một bậc<span class="kbd">⌘]</span></button><button data-icon="sort">Xuống dưới một bậc<span class="kbd">⌘[</span></button>` +
+        `<hr><button class="is-danger" data-icon="trash">Xoá lớp<span class="kbd">⌫</span></button>` +
+        `<div class="menu__foot">Bản sao lệch 2% sang phải, xuống dưới và giữ nguyên bộ lọc. Xoá lớp có Hoàn tác (⌘Z).</div></div>`;
+    }
+    hydrateIcons(host);
+    $("#toast-host").innerHTML = s === "l3-crop" ? `<div class="toast" role="status" style="padding-right:var(--sp-4)"><span class="kbd">⌥</span>Đang cắt “Camera bục giảng”: kéo góc để cắt, thả ⌥ để trở lại đổi cỡ</div>` : s === "l3-limit16" ? `<div class="toast" role="status" style="padding-right:var(--sp-4)"><i class="lamp is-late"></i>Đã đủ ${MAX_LAYERS} lớp. Xoá bớt một lớp để thêm lớp mới.</div>` : "";
   }
   const _render = render;
   render = function () { _render(); addMenu(); };
