@@ -118,7 +118,7 @@ struct GeminiLiveTranscriberTests {
         let connector = FakeConnector()
         let transcriber = transcriber(connector)
         let stream = try await transcriber.start(languages: [.vietnamese], hints: ["Giê-xu"])
-        #expect(await eventually { connector.sockets.count == 1 })
+        try #require(await eventually { connector.sockets.count == 1 })
         let socket = try #require(connector.sockets.first)
         #expect(socket.url.absoluteString.contains("key=khoa-gemini-gia"))
         #expect(await eventually { socket.sentTexts.first?.contains("\"setup\"") == true })
@@ -155,13 +155,13 @@ struct GeminiLiveTranscriberTests {
         let connector = FakeConnector()
         let transcriber = transcriber(connector)
         _ = try await transcriber.start(languages: [.vietnamese, .english], hints: [])
-        #expect(await eventually { connector.sockets.count == 1 })
+        try #require(await eventually { connector.sockets.count == 1 })
         let first = connector.sockets[0]
         first.push(Self.ready)
         first.push(#"{"sessionResumptionUpdate":{"resumable":true,"newHandle":"ma-noi-1"}}"#)
         #expect(await eventually { await transcriber.state == .live })
         first.close()
-        #expect(await eventually { connector.sockets.count == 2 })
+        try #require(await eventually { connector.sockets.count == 2 })
         await transcriber.append([Int16](repeating: 5, count: 800))
         let second = connector.sockets[1]
         #expect(await eventually { second.sentTexts.first?.contains("ma-noi-1") == true })
@@ -169,7 +169,7 @@ struct GeminiLiveTranscriberTests {
         #expect(await eventually { second.sent.count == 2 })
         // goAway: nối phiên mới ngay.
         second.push(#"{"goAway":{"timeLeft":"5s"}}"#)
-        #expect(await eventually { connector.sockets.count == 3 })
+        try #require(await eventually { connector.sockets.count == 3 })
         #expect(await transcriber.reconnects == 2)
         await transcriber.finish()
     }
@@ -183,7 +183,7 @@ struct GeminiLiveTranscriberTests {
         let states = StateRecorder()
         await transcriber.observeState { states.append($0) }
         _ = try await transcriber.start(languages: [.english], hints: [])
-        #expect(await eventually { connector.sockets.count == 1 })
+        try #require(await eventually { connector.sockets.count == 1 })
         connector.sockets[0].push(#"{"error":{"code":403,"message":"API key not valid"}}"#)
         #expect(await eventually { states.contains(.rejected(message: "API key not valid")) })
         await transcriber.finish()
@@ -194,9 +194,9 @@ struct GeminiLiveTranscriberTests {
         let connector = FakeConnector()
         let transcriber = transcriber(connector)
         let stream = try await transcriber.start(languages: [.vietnamese, .english], hints: [])
-        #expect(await eventually { connector.sockets.first?.sentTexts.first?.contains("en-US") == true })
+        try #require(await eventually { connector.sockets.first?.sentTexts.first?.contains("en-US") == true })
         connector.sockets[0].push(#"{"error":{"code":400,"message":"languageCodes"}}"#)
-        #expect(await eventually { connector.sockets.count == 2 })
+        try #require(await eventually { connector.sockets.count == 2 })
         let socket = connector.sockets[1]
         #expect(await eventually { socket.sentTexts.first?.contains("\"languageCodes\":[]") == true })
         socket.push(Self.ready)
@@ -214,7 +214,7 @@ struct GeminiLiveTranscriberTests {
         let connector = FakeConnector()
         let transcriber = transcriber(connector)
         let stream = try await transcriber.start(languages: [.vietnamese], hints: [])
-        #expect(await eventually { connector.sockets.count == 1 })
+        try #require(await eventually { connector.sockets.count == 1 })
         let socket = connector.sockets[0]
         socket.push(Self.ready)
         socket.push("{không phải json")
