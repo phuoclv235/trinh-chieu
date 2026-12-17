@@ -215,6 +215,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-16 | "tôi đã thử nghiệm dùng app cho giờ nhóm rồi"; "những gì cần sửa tôi đã input sửa trong các ngày qua" (18:40, 18:41 giờ VN) | Bỏ bước nghiệm thu gộp K1 (mục 4.7): mục chờ thử tay đã có trong bản Phuoc dùng coi là đạt qua dùng thật; chỉ giữ phần buổi nhóm không chạm tới (sập rồi khôi phục, rút cắm, quay về bản trước), làm kèm K2. Chuyển thẳng sang K2 |
 | 2026-12-16 | "ok, tiếp tục bổ sung các tính năng hay, cần thiết" (18:41 giờ VN) | Đi tiếp theo thứ tự mục 4.7 (hai chuỗi song song, đã bỏ K1): K2 độ bền còn hở trên Mac cùng lúc kế hoạch camera và ghi hình trên Linux; ba câu về camera dùng giả định ở mục 6 dòng 17 |
 | 2026-12-17 | "tính năng máy con... nữa" (07:52 giờ VN) | Mở mảng TM, giai đoạn 2b: [kế hoạch và chia PR](giai-doan-2b/README.md). Khuyến nghị đồng bộ cảnh (máy con là máy Mac chạy Hệ thống ở chế độ máy con, tự dựng hình từ `RenderScene`), dùng lại `LocalWeb` cho đường `/node/…`; lõi Linux TM.1 đến TM.4 làm ngay, phần Mac chờ mẫu TM.0m và ba câu hỏi ở mục 9 của kế hoạch. Ghi ở mục 4.5 |
+| 2026-12-17 | "Trên màn hình nhắc, chỗ đếm ngược thời gian của clip phải là của video lớp clip, không phải của lớp nền. Và nút bấm Zoom lên màn Led cũng đang cho tự lên màn nhắc" (bản 0.9.16) | Sửa: ô clip màn nhắc chỉ tính lớp Clip; màn nhắc theo bố cục không tự vẽ nguồn ghim lên LED, chỉ khi bố cục có vùng cho nguồn đó hoặc bật ⌃⌘Z (PR mở 17/12) |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
