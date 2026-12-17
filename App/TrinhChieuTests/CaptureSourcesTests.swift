@@ -74,6 +74,23 @@ struct CaptureSourcesTests {
                 == "Trên nền · cả màn hình")
     }
 
+    @Test("Thẻ camera: chưa cắm, chưa được phép, bị chiếm, nhãn định dạng; quyền Ghi màn hình không chặn camera")
+    func cameraCardState() {
+        let identity = CameraIdentity(uniqueID: "usb-1", modelID: "UVC", name: "Sony FX30")
+        let camera = InputSource(id: InputSource.newCameraID(), name: "Camera bục giảng", kind: .camera(identity))
+        let state = { (status: ScreenCaptureSupervisor.Status?, denied: Bool) in
+            CaptureSourceCard.state(camera, status: status, denied: denied, permitted: false, isLive: false)
+        }
+        #expect(state(nil, false).text == "Sẵn sàng · Sony FX30")
+        #expect(state(.waiting(.noTarget), false).text.hasPrefix("Chưa cắm"))
+        #expect(state(.waiting(.notPermitted), false).text == "Chưa được phép dùng camera")
+        #expect(state(.waiting(.inUse), false).text.hasPrefix("Ứng dụng khác đang dùng camera"))
+        #expect(state(.running, true).text == "Đang dùng hết 2 camera")
+        #expect(CaptureSourceCard.rateBadge(camera, running: nil) == "Tự chọn")
+        #expect(CaptureSourceCard.rateBadge(camera, running: .preferred) == "1080p 30")
+        #expect(CaptureSourceCard.rateBadge(Self.desk, running: nil) == "\(Self.desk.frameRate) k/g")
+    }
+
     private static func scene(_ ids: [InputSourceID]) -> RenderScene {
         let canvas = PixelSize(width: 1920, height: 1080)
         let items = ids.map {
