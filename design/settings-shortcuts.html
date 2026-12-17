@@ -6,7 +6,7 @@
 <title>Cài đặt phím tắt · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["recording", "Đang ghi phím"], ["duplicate", "Trùng phím: hỏi chuyển"], ["system", "Phím của macOS"], ["menu", "Phím của menu"], ["typing", "Phím sinh chữ"], ["stage", "Đè phím Bảng Sân khấu"], ["clicker", "Gỡ phím bấm chuyển trang"], ["missing", "Đích không còn"], ["search", "Tìm “xoá”"], ["reset", "Đã trả mặc định, Hoàn tác"]];</script>
+<script>window.MOCK_STATES = [["recording", "Đang ghi phím"], ["duplicate", "Trùng phím: hỏi chuyển"], ["system", "Phím của macOS"], ["menu", "Phím của menu"], ["typing", "Phím sinh chữ"], ["stage", "Đè phím Bảng Sân khấu"], ["clicker", "Gỡ phím bấm chuyển trang"], ["missing", "Đích không còn"], ["search", "Tìm “xoá”"], ["reset", "Đã trả mặc định, Hoàn tác"], ["midi-listen", "N11: Gán nút, đang chờ nhấn"], ["midi-assigned", "N11: Đã gán nút MIDI, OSC"], ["midi-dup", "N11: Trùng nút"], ["midi-away", "N11: Bàn MIDI vắng"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Cài đặt › Phím tắt (giai đoạn 5, PR M1, ĐC13). Phím chỉ là mã phím vật lý: bộ gõ Telex, VNI không làm đổi phím. */
@@ -43,6 +43,20 @@ body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
 .sk-foot .btn { margin-left: auto; }
 .sk-empty { padding: var(--sp-4); text-align: center; color: var(--text-3); font-size: var(--fs-13); }
 mark { background: var(--accent-soft); color: var(--accent); border-radius: 2px; }
+/* N11.4: nút MIDI, địa chỉ OSC cạnh phím. Viền chấm phân biệt với phím bàn phím, chữ nhỏ ghi nguồn. */
+.sk-btn { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px 0 6px; border-radius: var(--r-xs); border: 1px dashed var(--line-strong); background: var(--bg-raised); font: var(--fs-12) var(--font-num); color: var(--text); cursor: pointer; white-space: nowrap; }
+.sk-btn small { font: var(--fw-medium) var(--fs-11) var(--font-ui); color: var(--text-3); letter-spacing: .02em; }
+.sk-btn.is-custom { border-color: var(--accent-line); }
+.sk-btn.is-rec { border-style: solid; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--accent); font-family: var(--font-ui); min-width: 172px; justify-content: center; }
+.sk-btn.is-bad { border-color: var(--danger); color: var(--danger); }
+.sk-btn.is-away { color: var(--text-disabled); border-color: var(--line); }
+.sk-btn.is-away small { color: var(--text-disabled); }
+.sk-assign { height: 24px; padding: 0 8px; border-radius: var(--r-xs); border: 1px dashed var(--line-strong); background: transparent; color: var(--text-3); font-size: var(--fs-12); white-space: nowrap; }
+.sk-assign:hover { color: var(--text-2); border-color: var(--text-3); }
+.sk-row .sk-assign { opacity: 0; }
+.sk-row:hover .sk-assign, .sk-row.is-active .sk-assign { opacity: 1; }
+.sk-msg a { color: var(--accent); }
+.sk-sep { width: 1px; height: 16px; background: var(--line); margin: 0 2px; }
 </style>
 </head>
 <body>
@@ -65,7 +79,7 @@ mark { background: var(--accent-soft); color: var(--accent); border-radius: 2px;
       <button class="btn btn--sm" data-icon="undo" id="reset-all">Trả mặc định cả bảng</button>
     </div>
     <div id="list"></div>
-    <div class="sk-foot"><span data-icon="key"></span><span>Bấm vào một phím để đổi, “+” để gán thêm. Phím menu như ⌘L, ⌘B giữ cố định; gán thêm phím cho chúng ở nhóm Trạng thái.</span></div>
+    <div class="sk-foot"><span data-icon="key"></span><span>Bấm vào một phím để đổi, “+” để gán thêm phím, “Gán nút” để gán nút MIDI hay địa chỉ OSC. Phím menu như ⌘L, ⌘B giữ cố định; gán thêm phím cho chúng ở nhóm Trạng thái.</span></div>
   </div>
   <div id="over"></div>
 </div>
@@ -82,12 +96,20 @@ mark { background: var(--accent-soft); color: var(--accent); border-radius: 2px;
     ["Trạng thái", [["Đóng băng", "Phím menu ⌘B giữ nguyên", ["⌘B"], ["F10"]], ["Khoá", "Phím menu ⌘L giữ nguyên", ["⌘L"]], ["Tập dượt", "Phím menu ⌘R giữ nguyên", ["⌘R"]]]],
     ["Bảng Sân khấu (khi đang mở)", [["Hiện, ẩn Bảng Sân khấu", "", ["⌥S"]], ["Bố cục Lưới, Tiêu điểm, Cạnh nhau, Chia sẻ", "", ["1", "2", "3", "4"]], ["Khoá Sân khấu", "", ["⌥L"]], ["Lướt trang Sân khấu", "", ["⌥←", "⌥→"]]]],
   ];
+  // Nút MIDI, OSC đang gán: [việc, nhãn nguồn, chữ nút]
+  const BTN = {
+    "Trang kế": [["MIDI", "Wing: Nốt 36"]],
+    "Xoá tất cả": [["OSC", "/wing/user/4"]],
+    "Vào giờ cầu nguyện": [["MIDI", "nanoPAD: CC 20"]],
+  };
   const MSG = {
     duplicate: ["Lớp", "Xoá Clip", "F1", `<span><b>F1</b> đang là phím của “Xoá tất cả”. Chuyển F1 sang “Xoá Clip”? “Xoá tất cả” sẽ không còn phím.</span><button class="btn btn--sm">Huỷ</button><button class="btn btn--sm btn--primary">Chuyển phím</button>`, "late", "warning"],
     system: ["Lớp", "Xoá Clip", "⌘Q", `<span><b>⌘Q</b> là phím thoát ứng dụng của macOS, không gán được. Chọn phím khác.</span>`, "danger", "block"],
     menu: ["Lớp", "Xoá Clip", "⌘K", `<span><b>⌘K</b> đang mở Bảng lệnh (phím menu, cố định). Chọn phím khác.</span>`, "danger", "block"],
     typing: ["Bấm nhanh, Cảnh, Thao tác nhanh", "Dâng hiến", "D", `<span>Đã gán <b>D</b>. Phím chữ không chạy khi con trỏ đang ở ô chữ (ô tìm, ô địa chỉ câu).</span>`, "", "key"],
     stage: ["Bấm nhanh, Cảnh, Thao tác nhanh", "Dâng hiến", "1", `<span>Đã gán <b>1</b>. Khi Bảng Sân khấu đang mở, phím 1 chọn bố cục Lưới thay vì việc này.</span>`, "late", "warning"],
+    "midi-dup": ["Lớp", "Xoá Clip", "", `<span>Nút <b>Wing: Nốt 36</b> đang là nút của “Trang kế”. Chuyển nút sang “Xoá Clip”? “Trang kế” vẫn còn phím →, Space.</span><button class="btn btn--sm">Huỷ</button><button class="btn btn--sm btn--primary">Chuyển nút</button>`, "late", "warning"],
+    "midi-away": ["Bấm nhanh, Cảnh, Thao tác nhanh", "Vào giờ cầu nguyện", "", `<span>Bàn <b>nanoPAD</b> đang rút. Nút vẫn giữ, cắm lại là chạy tiếp, không phải gán lại.</span>`, "late", "warning"],
     clicker: ["Sang trang", "Trang kế", "PageDown", `<span>Gỡ <b>PageDown</b> thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, PageDown). Vẫn gỡ?</span><button class="btn btn--sm">Giữ</button><button class="btn btn--sm btn--danger">Gỡ phím</button>`, "late", "warning"],
   };
   function chord(k, cls) { return `<button class="sk-chord ${cls || ""}" title="Bấm để đổi phím">${esc(k)}</button>`; }
@@ -103,18 +125,30 @@ mark { background: var(--accent-soft); color: var(--accent); border-radius: 2px;
       html += `<section class="sk-group"><h2 class="form-title">${esc(title)}</h2><div class="form-group">`;
       shown.forEach((r) => {
         const [name, note, keys, added = []] = r;
-        const active = (st === "recording" && name === "Xoá Clip") || (m && m[0] === title && m[1] === name);
+        const active = ((st === "recording" || st === "midi-listen" || st === "midi-assigned") && name === "Xoá Clip") || (m && m[0] === title && m[1] === name);
         const dim = st === "missing" && name === "Vào giờ cầu nguyện";
         const custom = added.length || (st === "typing" || st === "stage") && name === "Dâng hiến";
         let ks = keys.map((k) => chord(k, st === "clicker" && k === "PageDown" ? "is-bad" : "")).join("") + added.map((k) => chord(k, "is-custom")).join("");
         if (st === "recording" && name === "Xoá Clip") ks += `<span class="sk-chord is-rec">Bấm tổ hợp phím…</span>`;
-        else if (m && active && st !== "clicker") ks += chord(m[2], m[4] === "danger" ? "is-bad" : "is-custom");
+        else if (m && active && st !== "clicker" && m[2]) ks += chord(m[2], m[4] === "danger" ? "is-bad" : "is-custom");
+        // N11.4: cột nút. Chỉ hiện khi có nút, hoặc đang gán nút ở dòng này.
+        let bs = (BTN[name] || []).map(([src, text]) => {
+          const away = st === "midi-away" && text.startsWith("nanoPAD");
+          return `<button class="sk-btn is-custom${away ? " is-away" : ""}" title="Bấm để đổi nút"><small>${src}</small>${esc(text)}</button>`;
+        }).join("");
+        if (st === "midi-listen" && name === "Xoá Clip") bs += `<span class="sk-btn is-rec">Nhấn nút trên bàn MIDI… 8 giây</span>`;
+        if (st === "midi-assigned" && name === "Xoá Clip") bs += `<button class="sk-btn is-custom"><small>MIDI</small>Wing: Nốt 41</button>`;
+        if (st === "midi-dup" && name === "Xoá Clip") bs += `<button class="sk-btn is-bad"><small>MIDI</small>Wing: Nốt 36</button>`;
+        if (bs) ks += `<span class="sk-sep" aria-hidden="true"></span>` + bs;
+
         const label = q ? esc(name).replace(new RegExp(q, "i"), (x) => `<mark>${x}</mark>`) : esc(name);
         const sub = dim ? "Thao tác nhanh này đã bị xoá: phím không làm gì" : note;
         html += `<div class="sk-row${active ? " is-active" : ""}${dim ? " is-dim" : ""}${custom ? " is-custom" : ""}"><span class="sk-row__name"><b title="${esc(name)}">${label}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>
-          <span class="sk-keys">${ks}<button class="sk-add" aria-label="Gán thêm phím cho ${esc(name)}" data-icon="plus"></button></span>
+          <span class="sk-keys">${ks}<button class="sk-add" aria-label="Gán thêm phím cho ${esc(name)}" data-icon="plus"></button><button class="sk-assign" title="Nhấn một nút MIDI, hoặc nhập địa chỉ OSC">Gán nút</button></span>
           <button class="ibtn ibtn--sm" aria-label="Trả mặc định cho ${esc(name)}" title="Trả mặc định" data-icon="undo"></button></div>`;
         if (active && m) html += `<div class="sk-msg ${m[4] ? "is-" + m[4] : ""}" role="status"><span data-icon="${m[5]}"></span>${m[3]}</div>`;
+        if (st === "midi-listen" && name === "Xoá Clip") html += `<div class="sk-msg" role="status"><span data-icon="key"></span><span>Nhấn một nút, phím đàn hay cần gạt trên bàn MIDI đang cắm (Wing, nanoPAD). Lần nhấn này không chạy việc nào. <span class="kbd">Esc</span> huỷ. Thiết bị chỉ gửi OSC? <a href="#">Nhập địa chỉ OSC</a></span></div>`;
+        if (st === "midi-assigned" && name === "Xoá Clip") html += `<div class="sk-msg" role="status"><span data-icon="check" style="flex:none;color:var(--ok)"></span><span>Đã gán <b>Wing: Nốt 41</b> (kênh 1). Nút chỉ chạy khi bàn Wing đang cắm; rút ra cắm lại vẫn giữ.</span></div>`;
         if (active && st === "recording") html += `<div class="sk-msg" role="status"><span data-icon="key"></span><span>Bấm tổ hợp phím mới. <span class="kbd">Esc</span> huỷ, <span class="kbd">⌫</span> gỡ phím. Lúc đang ghi, phím Trực tiếp tạm ngưng.</span></div>`;
       });
       html += `</div></section>`;

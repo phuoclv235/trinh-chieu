@@ -37,6 +37,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `LibraryStore+Bundle.swift` | `LibraryStore` (mở rộng) |
 | `LibraryStore+Conflicts.swift` | `ConflictFile`, `ConflictOutcome`, `LibraryStore` (mở rộng): Một tệp `<uuid>.conflict-<thời điểm>[-n].json` chờ xử lý (TS.2). |
 | `LibraryStore+EverythingSearch.swift` | `LibraryStore` (mở rộng): Tìm mọi thứ (`⌘F`) trên chỉ mục của thư viện. |
+| `LibraryStore+GeneratedBackground.swift` | `LibraryStore` (mở rộng): Nền chuyển động (N7, `plans/giai-doan-2/N7-nen-shader.md` mục 2.3): media loại video có tệp mô tả `media/<mã>.tcbg` thay cho tệp video. |
 | `LibraryStore+Index.swift` | `IndexEntries`, `LibraryStore` (mở rộng): Dựng mục chỉ mục từ tài liệu (quy tắc 3 của T1.3). |
 | `LibraryStore+Media.swift` | `LibraryStore` (mở rộng) |
 | `LibraryStore+MediaPlaylists.swift` | `MediaPlaylistEntry`, `LibraryStore` (mở rộng): Một mục của danh sách phát như khung Media hiện (T1.21). |

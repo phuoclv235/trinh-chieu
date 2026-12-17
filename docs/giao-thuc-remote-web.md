@@ -84,6 +84,22 @@ Trường không có giá trị thì không có trong JSON.
 
 Không gửi đường dẫn tệp, tên người dự Zoom, chữ phiên dịch hay khoá: các kiểu đầu vào (`RemoteStateInput`, `RemoteContentInput`) không có chỗ cho chúng.
 
+## Bộ điều khiển: `/api/v1/…` (N11.2b)
+
+Cho phần mềm gọi HTTP như Bitfocus Companion (Stream Deck), kịch bản `curl`. Mã lấy ở Cài đặt › Điều khiển từ xa › "Tạo mã cho bộ điều khiển" (N11.4): không qua mã ghép 6 số, quyền Điều khiển đầy đủ, tính vào trần 8 thiết bị, gỡ được như điện thoại. Mọi luật mạng nội bộ, `Host`, danh sách hành động cho phép, Khoá giữ nguyên.
+
+| Đường | Thân, tiêu đề | Trả |
+| --- | --- | --- |
+| `POST /api/v1/do` | `Authorization: Bearer <mã>`; thân `{"action":{"type":"next"}}` (cùng dạng `ControlAction` như `/remote/do`, **không** cần `seq`) | Như `/remote/do`; cùng hành động từ cùng thiết bị trong 150 ms trả `{"result":"ignored","reason":"debounced"}`; quá 30 lần mỗi giây `429` |
+| `GET /api/v1/state` | `Authorization: Bearer <mã>` | Gói `resync` như `/remote/state` |
+| `GET /api/v1/events` | `Authorization: Bearer <mã>` (hoặc `?t=<mã>`) | Luồng SSE như `/remote/events`, thêm sự kiện `show` (Sự kiện phát ra, JSON phẳng: `{"type":"slide","index":2,"count":5,"item":"Thánh ca 1"}`; danh sách loại ở `docs/giao-thuc-osc.md` mục 5) |
+
+`Origin` chỉ kiểm khi có (trình duyệt luôn gửi khi POST khác nguồn; Companion, `curl` không gửi). Ví dụ:
+
+```sh
+curl -X POST http://192.168.1.20:8717/api/v1/do -H "Authorization: Bearer <mã>" -d '{"action":{"type":"next"}}'
+```
+
 ## Thử không cần mạng
 
 `swift run --package-path Packages/TrinhChieuCore remote-replay <kịch bản.jsonl>` phát lại một kịch bản lệnh qua bảng đường với đồng hồ và nguồn ngẫu nhiên giả, in mỗi yêu cầu và các sự kiện SSE mới. Kịch bản mẫu `Packages/TrinhChieuCore/Tests/ControlWebTests/Fixtures/kich-ban-mau.jsonl`; `scripts/check.sh` so kết quả với `kich-ban-mau.txt` cùng thư mục.

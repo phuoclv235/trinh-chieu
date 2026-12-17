@@ -10,13 +10,15 @@ public enum KeyBindingIssue: Sendable, Hashable {
     case reservedMenu(title: String)
     /// Phím chữ, số, dấu không kèm `⌘`, `⌃`: cho gán, không chạy khi con trỏ ở ô chữ.
     case typesText
+    /// Địa chỉ OSC thuộc bảng cố định `/trinhchieu/…` (`docs/giao-thuc-osc.md`): từ chối, địa chỉ đó đã có việc.
+    case reservedOSCAddress
     /// Gỡ hết phím bấm chuyển trang không dây gửi (`→`, `PageDown`) khỏi "Trang kế".
     case clickerKey
 
     /// Vấn đề chặn hẳn việc gán.
     public var blocks: Bool {
         switch self {
-        case .reservedSystem, .reservedMenu: return true
+        case .reservedSystem, .reservedMenu, .reservedOSCAddress: return true
         default: return false
         }
     }
@@ -73,7 +75,9 @@ public enum ReservedChords {
 public enum KeyBindingConflicts {
     /// Vấn đề khi gán `candidate` vào bảng hiệu lực `bindings`.
     public static func check(_ candidate: ControlBinding, in bindings: [ControlBinding]) -> [KeyBindingIssue] {
-        let chord = candidate.trigger.chord
+        guard let chord = candidate.trigger.chord else {
+            return checkButton(candidate, in: bindings)
+        }
         if ReservedChords.system.contains(chord) { return [.reservedSystem] }
         if let title = ReservedChords.menu[chord] { return [.reservedMenu(title: title)] }
         var issues: [KeyBindingIssue] = []
@@ -91,6 +95,26 @@ public enum KeyBindingConflicts {
         return issues
     }
 
+    /// Nút MIDI, địa chỉ OSC (N11): không có phím hệ thống, phím chữ; chỉ báo trùng (nút MIDI "kênh nào cũng nhận"
+    /// trùng mọi kênh), trùng Bảng Sân khấu, và địa chỉ OSC thuộc bảng cố định `/trinhchieu/…`.
+    static func checkButton(_ candidate: ControlBinding, in bindings: [ControlBinding]) -> [KeyBindingIssue] {
+        if let address = candidate.trigger.oscAddress, address == "/trinhchieu" || address.hasPrefix("/trinhchieu/") {
+            return [.reservedOSCAddress]
+        }
+        var issues: [KeyBindingIssue] = []
+        if let other = bindings.last(where: { $0.sharesTrigger(with: candidate) && $0.action != candidate.action }) {
+            issues.append(.duplicate(with: other.action))
+        }
+        if candidate.context == .live {
+            var stageVersion = candidate
+            stageVersion.context = .stageBoard
+            if let stage = bindings.last(where: { $0.sharesTrigger(with: stageVersion) }) {
+                issues.append(.shadowsStageBoard(stage.action))
+            }
+        }
+        return issues
+    }
+
     /// Phím bấm chuyển trang không dây gửi cho "Trang kế".
     public static let clickerChords: Set<KeyChord> = [
         KeyChord(KeyCode.rightArrow), KeyChord(KeyCode.pageDown),
@@ -98,10 +122,12 @@ public enum KeyBindingConflicts {
 
     /// Vấn đề khi gỡ `binding` khỏi bảng hiệu lực `bindings`.
     public static func checkRemoval(_ binding: ControlBinding, in bindings: [ControlBinding]) -> [KeyBindingIssue] {
-        guard binding.action == .next, binding.context == .live, clickerChords.contains(binding.trigger.chord)
+        guard binding.action == .next, binding.context == .live, let chord = binding.trigger.chord,
+            clickerChords.contains(chord)
         else { return [] }
         let remaining = bindings.filter {
-            $0 != binding && $0.action == .next && $0.context == .live && clickerChords.contains($0.trigger.chord)
+            $0 != binding && $0.action == .next && $0.context == .live
+                && $0.trigger.chord.map { clickerChords.contains($0) } == true
         }
         return remaining.isEmpty ? [.clickerKey] : []
     }

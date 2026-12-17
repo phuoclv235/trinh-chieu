@@ -281,4 +281,15 @@ public final class InputFrameHub: InputFrameProvider, @unchecked Sendable {
     public func latestTexture(for id: InputSourceID, consumer: OutputRole) -> InputFrame? {
         sources.withLock { $0[id] }?.latestFrame()
     }
+
+    private let matteSource = OSAllocatedUnfairLock<PersonMatteEngine?>(initialState: nil)
+
+    /// Gắn bộ tách người (TV.5). `nil`: mọi camera vẽ nguyên khung.
+    public func setMatteSource(_ engine: PersonMatteEngine?) {
+        matteSource.withLock { $0 = engine }
+    }
+
+    public func latestMatte(for id: InputSourceID, at time: CFTimeInterval) -> InputMatte? {
+        matteSource.withLock { $0 }?.latestMatte(for: id, at: time)
+    }
 }

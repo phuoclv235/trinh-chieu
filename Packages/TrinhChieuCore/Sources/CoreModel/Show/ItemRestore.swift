@@ -127,7 +127,7 @@ extension SlideAction {
             }
             return keys
         case .playAudio, .stopAudio, .setTimer, .startTimer, .pauseTimer, .resetTimer, .autoAdvance,
-            .startItemCountdown:
+            .startItemCountdown, .sendDeviceCommand:
             return []
         }
     }

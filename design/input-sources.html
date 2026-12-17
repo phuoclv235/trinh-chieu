@@ -6,7 +6,7 @@
 <title>Nguồn vào · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["add-menu", "Thêm nguồn: chọn loại"], ["setup", "Thiết lập nguồn cửa sổ"], ["setup-display", "Thiết lập nguồn cả màn hình"], ["limit", "Đang dùng hết 2 nguồn"], ["lost", "Mất cửa sổ: giữ khung cuối"], ["denied", "Chưa có quyền Ghi màn hình"], ["menu", "Chuột phải thẻ nguồn"], ["empty", "Chưa có nguồn nào"], ["cam-setup", "Thêm camera"], ["cam-unplugged", "Camera chưa cắm"], ["cam-denied", "Chưa có quyền Camera"], ["cam-busy", "Camera bị ứng dụng khác dùng"], ["cam-menu", "Chuột phải thẻ camera"]];</script>
+<script>window.MOCK_STATES = [["add-menu", "Thêm nguồn: chọn loại"], ["setup", "Thiết lập nguồn cửa sổ"], ["setup-display", "Thiết lập nguồn cả màn hình"], ["limit", "Đang dùng hết 2 nguồn"], ["lost", "Mất cửa sổ: giữ khung cuối"], ["denied", "Chưa có quyền Ghi màn hình"], ["menu", "Chuột phải thẻ nguồn"], ["empty", "Chưa có nguồn nào"], ["cam-setup", "Thêm camera"], ["cam-unplugged", "Camera chưa cắm"], ["cam-denied", "Chưa có quyền Camera"], ["cam-busy", "Camera bị ứng dụng khác dùng"], ["cam-menu", "Chuột phải thẻ camera"], ["adjust", "Chỉnh hình camera"], ["adjust-pick", "Đang Lấy trắng"], ["adjust-compare", "Đang giữ So với gốc"], ["adjust-copy", "Chép chỉnh hình sang nguồn khác"]];</script>
 <script src="ui.js"></script>
 <style>
 /* TZ.4 PR 2: Nguồn bắt hình trong khung Media (bộ lọc "Nguồn vào", theo T1.17) và hộp thiết lập nguồn.
@@ -96,6 +96,44 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
 .art-face { background: radial-gradient(50% 60% at 50% 38%, #3a4350, #1b1f26); }
 .art-face::before { content: ""; position: absolute; left: 50%; top: 26%; width: 16%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: #9c8577; }
 .art-face::after { content: ""; position: absolute; left: 50%; top: 52%; width: 40%; height: 50%; translate: -50% 0; border-radius: 45% 45% 0 0 / 35% 35% 0 0; background: #2d3440; }
+/* N3a.3 (plans/giai-doan-3/N3-chinh-hinh-nguon-va-moc-video.md mục 7): mục Chỉnh hình trong hộp Thiết lập nguồn.
+   Kéo là thấy ngay ở ô xem, LED và hình gửi Zoom (cùng bộ trộn); lưu sau 0,3 giây ngừng kéo. */
+.adjsetup { width: min(860px, 100%); }
+.adj-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--sp-4); align-items: start; }
+.adj-view { display: grid; gap: var(--sp-2); }
+.adj-big { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line-strong); container-type: inline-size; }
+.adj-big .art { position: absolute; inset: 0; }
+.adj-big.is-adjusted .art { filter: brightness(1.12) contrast(1.08) saturate(.92) hue-rotate(-6deg); }
+.adj-big.is-rot .art { rotate: 180deg; }
+.adj-big.is-pick { cursor: crosshair; }
+.adj-big__tag { position: absolute; left: 8px; top: 8px; z-index: 3; padding: 2px 7px; border-radius: var(--r-xs); background: rgb(0 0 0 / .66); color: #fff; font: var(--fw-medium) var(--fs-11)/1.4 var(--font-ui); display: inline-flex; gap: 5px; align-items: center; }
+.adj-big__paper { position: absolute; left: 61%; top: 58%; width: 9%; height: 13%; z-index: 2; background: #e9e2d4; rotate: -8deg; border-radius: 1px; box-shadow: 0 1px 3px rgb(0 0 0 / .4); }
+.adj-big.is-adjusted .adj-big__paper { background: #eeeeee; }
+.dropper { position: absolute; z-index: 4; left: 65%; top: 64%; translate: -50% -50%; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .6), 0 4px 12px rgb(0 0 0 / .5); background: #e9e2d4; }
+.dropper::after { content: "R 233 · G 226 · B 212"; position: absolute; left: 54px; top: 50%; translate: 0 -50%; white-space: nowrap; padding: 2px 6px; border-radius: var(--r-xs); background: rgb(0 0 0 / .72); color: #fff; font: var(--fs-11)/1.4 var(--font-num); }
+.adj-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.adj-tools .hold-btn.is-held { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); }
+.adj-tools .btn.is-on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); }
+.adj-tools .spacer { flex: 1; }
+.adj-side { display: grid; gap: var(--sp-3); }
+.adj-h { display: flex; align-items: baseline; justify-content: space-between; font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.adj-h button { font-weight: var(--fw-regular); }
+.adj-rows { display: grid; gap: 8px; }
+.adj-row { display: grid; grid-template-columns: 78px minmax(0, 1fr) 38px; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); }
+.adj-row .num { text-align: right; color: var(--text-3); font-size: var(--fs-11); }
+.adj-row .slider.is-temp::-webkit-slider-runnable-track { background: linear-gradient(90deg, #5b8bd6, #d9d9d9 50%, #e0a050); }
+.adj-row .slider.is-tint::-webkit-slider-runnable-track { background: linear-gradient(90deg, #5fbf7a, #d9d9d9 50%, #d070b8); }
+.adj-row.is-changed > span:first-child { color: var(--text); }
+.adj-row.is-changed > span:first-child::after { content: " •"; color: var(--accent); }
+.adj-audio { display: grid; gap: 6px; padding: var(--sp-3); border-radius: var(--r-lg); border: 1px dashed var(--line-strong); }
+.adj-audio .adj-row { opacity: .45; }
+.adj-audio p { margin: 0; font-size: var(--fs-11); color: var(--text-3); }
+.copy-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.copy-list label { display: flex; align-items: center; gap: var(--sp-2); padding: 6px var(--sp-2); border-radius: var(--r); font-size: var(--fs-125); }
+.copy-list label:hover { background: var(--bg-hover); }
+.copy-list .dl { margin-left: auto; font-size: var(--fs-11); color: var(--text-3); }
+.copy-list .is-dis { opacity: .45; }
+.copy-list input { accent-color: var(--accent); }
 /* Hộp Thêm camera: danh sách thiết bị bên trái (hình xem trước sống 5 khung mỗi giây), xem lớn và thiết lập bên phải */
 .camsetup { width: min(820px, 100%); }
 .cam-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr) 220px; gap: var(--sp-4); align-items: start; }
@@ -216,6 +254,7 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
   function renderSetup(t) {
     const host = $("#scrim-host"); host.innerHTML = "";
     if (t === "cam-setup") { host.innerHTML = camSetup(); return; }
+    if (t.startsWith("adjust")) { host.innerHTML = adjSetup(t); return; }
     if (t !== "setup" && t !== "setup-display") return;
     const display = t === "setup-display";
     const art = display ? '<span class="art art-desk"></span>' : '<span class="art art-web"></span>';
@@ -238,6 +277,46 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
       </div>
       <div class="dialog__actions"><button class="btn">Huỷ</button><button class="btn btn--primary">Lưu nguồn</button></div>
     </div></div>`;
+  }
+  function adjSetup(t) {
+    const cmp = t === "adjust-compare", pick = t === "adjust-pick";
+    const rows = [["Sáng", 56, "+0,12", true], ["Tương phản", 54, "1,08", true], ["Bão hoà", 46, "0,92", true], ["Nhiệt màu", 42, "−0,16", true, "is-temp"], ["Xanh – hồng", 50, "0", false, "is-tint"]];
+    const tag = cmp ? `${TC.icon("eye")}Gốc, chưa chỉnh` : pick ? `${TC.icon("pencil")}Bấm vào chỗ đáng lẽ màu trắng` : `<i class="lamp is-ok"></i>Đang chỉnh · LED đổi theo`;
+    const main = `<div class="scrim"><div class="setup adjsetup" role="dialog" aria-labelledby="aj-title">
+      <div><h2 class="setup__title" id="aj-title">Thiết lập nguồn: Camera bục giảng</h2>
+      <p class="setup__sub">Sony FX30 · card thu HDMI · 1920 × 1080 · 30 k/g. Chỉnh hình áp cho mọi chỗ dùng camera này: LED, hình gửi Zoom, bản ghi.</p></div>
+      <div class="adj-grid">
+        <div class="adj-view">
+          <div class="adj-big${cmp ? "" : " is-adjusted"}${pick ? " is-pick" : ""}"><span class="art art-pulpit"><i></i></span><span class="adj-big__paper"></span>${pick ? '<span class="dropper"></span>' : ""}<span class="adj-big__tag">${tag}</span></div>
+          <div class="adj-tools">
+            <button class="btn btn--sm${pick ? " is-on" : ""}" data-icon="pencil">Lấy trắng</button>
+            <button class="btn btn--sm hold-btn${cmp ? " is-held" : ""}" data-icon="eye" title="Giữ để xem hình gốc, thả ra về hình đã chỉnh">Giữ: So với gốc</button>
+            <span class="spacer"></span>
+            <div class="row-inline" style="gap:8px"><span style="font-size:var(--fs-12);color:var(--text-2)">Xoay 180°</span><label class="switch"><input type="checkbox" aria-label="Xoay 180 độ"><span></span></label></div>
+          </div>
+          <span class="field__hint">${pick ? "Bấm vào tờ giấy, áo sơ mi trắng hay bức tường trắng. Esc để thôi." : "Lấy trắng: bấm vào một chỗ màu trắng trong hình để Hệ thống tự cân màu."}</span>
+        </div>
+        <div class="adj-side">
+          <div><div class="adj-h">Chỉnh hình<button class="btn btn--sm btn--quiet">Về mặc định</button></div>
+          <div class="adj-rows">${rows.map(([n, v, num, ch, cls]) => `<label class="adj-row${ch ? " is-changed" : ""}"><span>${n}</span><input class="slider ${cls || ""}" type="range" value="${v}" style="--v:${v}%" aria-label="${n}"><span class="num">${num}</span></label>`).join("")}</div></div>
+          <div class="adj-audio" aria-disabled="true"><div class="adj-h">Âm thanh đi kèm hình<button class="btn btn--sm" disabled>Đo trễ…</button></div>
+            <label class="adj-row"><span>Trễ tiếng</span><input class="slider" type="range" value="0" style="--v:0%" disabled aria-label="Trễ tiếng"><span class="num">0 ms</span></label>
+            <p>Dùng được khi có card thu và tiếng gửi Zoom đi qua Hệ thống: làm tiếng khớp miệng người nói trên Zoom và bản ghi.</p></div>
+          <button class="btn btn--sm" data-icon="import" style="justify-self:start">Chép sang nguồn khác…</button>
+        </div>
+      </div>
+      <div class="dialog__actions"><span class="faint" style="margin-right:auto;font-size:var(--fs-11);align-self:center">Tự lưu khi ngừng kéo</span><button class="btn btn--primary">Xong</button></div>
+    </div></div>`;
+    if (t !== "adjust-copy") return main;
+    return main + `<div class="scrim" style="z-index:31"><div class="dialog" role="dialog" aria-labelledby="cp-title">
+      <h2 class="dialog__title" id="cp-title">Chép chỉnh hình sang nguồn khác</h2>
+      <p class="dialog__body" style="font-size:var(--fs-12)">Chép Sáng, Tương phản, Bão hoà, Nhiệt màu, Xanh – hồng. Không chép Xoay 180° và vùng cắt.</p>
+      <ul class="copy-list">
+        <li><label><input type="checkbox" checked>Camera toàn cảnh<span class="dl">USB</span></label></li>
+        <li><label><input type="checkbox">Camera FaceTime HD<span class="dl">sẵn trong máy</span></label></li>
+        <li><label class="is-dis"><input type="checkbox" disabled>Trang chủ Hội Thánh<span class="dl">cửa sổ · không cần chỉnh màu</span></label></li>
+      </ul>
+      <div class="dialog__actions"><button class="btn">Huỷ</button><button class="btn btn--primary">Chép sang 1 nguồn</button></div></div></div>`;
   }
   function camSetup() {
     const devs = [

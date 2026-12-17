@@ -48,7 +48,9 @@ struct MovieRecorderTests {
                 recorder.appendAudio(tone, frames: 960, hostTime: time)
                 recorder.appendAudio(tone, frames: 960, hostTime: time + 0.02)
             }
-            try await Task.sleep(for: .milliseconds(5))
+            // Đưa khung đúng nhịp thật 30 k/g như vòng vẽ (CI-30): nhồi nhanh hơn thì bộ mã hoá thời gian thực
+            // trên máy CI dùng chung chưa sẵn sàng và bộ ghi bỏ khung đúng thiết kế.
+            try await Task.sleep(for: .milliseconds(33))
         }
         #expect(await recorder.finish())
         let asset = AVURLAsset(url: url)
@@ -56,7 +58,9 @@ struct MovieRecorderTests {
         #expect(duration > 1.8 && duration < 2.3)
         #expect(try await asset.loadTracks(withMediaType: .video).count == 1)
         #expect(try await asset.loadTracks(withMediaType: .audio).count == 1)
-        #expect(recorder.stats.framesWritten > 50)
+        // Mọi khung được đếm: ghi hoặc bỏ, không mất lặng lẽ; ở nhịp thật phần lớn được ghi.
+        #expect(recorder.stats.framesWritten + recorder.stats.framesDropped == 60)
+        #expect(recorder.stats.framesWritten >= 45)
     }
 
     @Test("Thư mục không ghi được: đóng tệp trả false, không treo, không sập")

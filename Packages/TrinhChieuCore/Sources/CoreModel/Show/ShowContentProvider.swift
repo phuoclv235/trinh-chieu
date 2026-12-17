@@ -35,6 +35,11 @@ import Foundation
     func mediaInfo(_ id: MediaID) -> MediaAssetInfo?
     /// Nhịp trang đã ghi của một bộ trình chiếu (TA.6), mới ghi trước. Rỗng: không có nhịp.
     func pageTimings(for presentationID: UUID) -> [PageTimingTrack]
+    /// Thông số Nền chuyển động (N7) của media `id`, từ bộ nhớ đệm (không đọc đĩa). `nil`: không phải Nền chuyển
+    /// động, hoặc tệp `.tcbg` hỏng, hoặc chưa đọc xong. Bản mặc định trả `nil`.
+    func generatedBackground(_ id: MediaID) -> GeneratedBackground?
+    /// Thiết bị ngoài (N11) có trên máy này. Bản mặc định trả `nil`: máy chưa gửi được lệnh ra thiết bị.
+    func externalDevice(_ id: UUID) -> ExternalDevice?
 }
 
 extension ShowContentProvider {
@@ -77,6 +82,14 @@ extension ShowContentProvider {
     public func inputRef(for id: InputSourceID) -> InputRef? {
         nil
     }
+
+    public func generatedBackground(_ id: MediaID) -> GeneratedBackground? {
+        nil
+    }
+
+    public func externalDevice(_ id: UUID) -> ExternalDevice? {
+        nil
+    }
 }
 
 /// Nguồn nội dung giữ trong bộ nhớ, dùng cho test và bản xem thử.
@@ -102,6 +115,10 @@ extension ShowContentProvider {
     public var mediaInfos: [MediaID: MediaAssetInfo] = [:]
     /// Nhịp trang (TA.6).
     public var pageTimingTracks: [PageTimingTrack] = []
+    /// Nền chuyển động (N7) theo mã media.
+    public var generatedBackgrounds: [MediaID: GeneratedBackground] = [:]
+    /// Thiết bị ngoài (N11) theo mã.
+    public var externalDevices: [UUID: ExternalDevice] = [:]
 
     public init(
         presentations: [Presentation] = [], plans: [ServicePlan] = [], themes: [Theme] = [],
@@ -152,6 +169,14 @@ extension ShowContentProvider {
 
     public func pageTimings(for presentationID: UUID) -> [PageTimingTrack] {
         pageTimingTracks.filter { $0.presentationID == presentationID }.sorted { $0.recordedAt > $1.recordedAt }
+    }
+
+    public func generatedBackground(_ id: MediaID) -> GeneratedBackground? {
+        generatedBackgrounds[id]
+    }
+
+    public func externalDevice(_ id: UUID) -> ExternalDevice? {
+        externalDevices[id]
     }
 
     public func plan(_ id: UUID) -> ServicePlan? {

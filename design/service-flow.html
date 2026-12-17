@@ -9,7 +9,7 @@
 <script>
   window.MOCK_STATES = [
     ["", "Tất cả"], ["lock", "Khoá khi đang nhóm"], ["check", "Kiểm tra trước buổi nhóm"],
-    ["templates", "Chương trình mẫu"], ["actions", "Hành động theo trang"], ["timers", "Đồng hồ và chữ động"], ["macros", "Thao tác nhanh"], ["item-actions", "Hành động theo mục"],
+    ["templates", "Chương trình mẫu"], ["actions", "Hành động theo trang"], ["timers", "Đồng hồ và chữ động"], ["macros", "Thao tác nhanh"], ["item-actions", "Hành động theo mục"], ["device-cmd", "Lệnh ra thiết bị"],
   ];
 </script>
 <script src="ui.js"></script>
@@ -29,7 +29,8 @@ html[data-state="lock"] .sec:not(#lock), html[data-state="check"] .sec:not(#chec
 html[data-state="templates"] .sec:not(#templates), html[data-state="actions"] .sec:not(#actions),
 html[data-state="timers"] .sec:not(#timers),
 html[data-state="macros"] .sec:not(#macros),
-html[data-state="item-actions"] .sec:not(#item-actions) { display: none; }
+html[data-state="item-actions"] .sec:not(#item-actions),
+html[data-state="device-cmd"] .sec:not(#device-cmd) { display: none; }
 
 .sec { display: grid; gap: var(--sp-4); }
 .sec__head { display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap; }
@@ -231,6 +232,18 @@ html[data-state="item-actions"] .sec:not(#item-actions) { display: none; }
 .map td { padding: 5px 4px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--text-2); }
 .map td:first-child { color: var(--text); font-weight: var(--fw-medium); white-space: nowrap; padding-right: var(--sp-3); }
 .map tr:last-child td { border-bottom: 0; }
+/* N11.5: hành động "Gửi lệnh ra thiết bị" (máy chiếu PJLink, bàn trộn hay bàn đèn qua OSC). Thiết bị khai ở Cài đặt › Thiết bị. */
+.dc { width: 440px; padding: var(--sp-4); display: grid; gap: var(--sp-3); }
+.dc h3 { margin: 0; font-size: var(--fs-14); font-weight: var(--fw-bold); }
+.dc .field { display: grid; gap: 4px; font-size: var(--fs-12); color: var(--text-2); }
+.dc-cmds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dc-cmd { height: 30px; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--text-2); font-size: var(--fs-12); }
+.dc-cmd.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.dc-args { display: grid; grid-template-columns: 70px minmax(0, 1fr) 28px; gap: 6px; align-items: center; }
+.dc-note { font-size: var(--fs-11); color: var(--text-3); line-height: 1.45; }
+.dc-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+.dc-dev { display: flex; align-items: center; gap: 6px; }
+.dc-dev .lamp { flex: none; }
 </style>
 </head>
 <body>
@@ -734,6 +747,59 @@ html[data-state="item-actions"] .sec:not(#item-actions) { display: none; }
       <li><b>An toàn:</b> chỉ chạy khi mục lên màn thật (không chạy khi xem trước, Tập dượt hay Đóng băng); một hành động hỏng bị bỏ qua, có cảnh báo nhẹ; <span class="kbd">⌥</span>bấm là chiếu trần; công tắc "Chạy hành động" tắt được cả hai cấp.</li>
       <li><b>Giả định:</b> giao diện gọi là "Hành động", không dùng từ "cue". Đèn và snapshot bàn trộn Wing để giai đoạn 5.</li>
     </ul>
+  </section>
+
+  <!-- ===================== N11.5 ===================== -->
+  <section class="sec" id="device-cmd">
+    <div class="sec__head"><h2>Lệnh ra thiết bị</h2><span class="pill pill--neutral">N11.5</span></div>
+    <p class="sec__lead">Một hành động theo mục, theo trang hay trong Thao tác nhanh có thể bật máy chiếu phòng phụ, che hình máy chiếu, hay gửi một lệnh OSC tới bàn trộn, bàn đèn. Thiết bị khai một lần ở Cài đặt › Thiết bị. Lệnh gửi không được thì chỉ báo nhẹ, trình chiếu chạy tiếp. Tập dượt thì không gửi.</p>
+    <div class="states">
+      <div class="state">
+        <div class="state__name">Thêm hành động <span>· mục mới ở cuối nhóm Mới</span></div>
+        <div class="menu" style="width:310px">
+          <div class="menu__head">Mới</div>
+          <button type="button"><svg width="14" height="14"><use href="#i-eye"/></svg>Đưa Zoom lên hoặc hạ xuống…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-pencil"/></svg>Thông báo trên Màn hình nhắc…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-display"/></svg>Gửi lệnh ra thiết bị…<span class="menu__sub new">●</span></button>
+          <div class="menu__note">Chỉ hiện khi đã khai ít nhất một thiết bị ngoài.</div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Máy chiếu (PJLink) <span>· bốn lệnh cố định, không gõ tay</span></div>
+        <div class="frame dc" role="dialog" aria-label="Gửi lệnh ra thiết bị">
+          <h3>Gửi lệnh ra thiết bị</h3>
+          <label class="field">Thiết bị<select class="select"><option>Máy chiếu phòng phụ · PJLink</option><option>Bàn trộn Wing · OSC</option><option>Bàn đèn · OSC</option></select></label>
+          <div class="field">Lệnh<div class="dc-cmds"><button class="dc-cmd is-on" type="button">Bật</button><button class="dc-cmd" type="button">Tắt</button><button class="dc-cmd" type="button">Che hình</button><button class="dc-cmd" type="button">Bỏ che</button></div></div>
+          <div class="dc-note">Máy chiếu cần 20 đến 40 giây để sáng. Nên đặt lệnh Bật ở mục trước một mục.</div>
+          <div class="dc-actions"><button class="btn btn--sm" type="button">Gửi thử</button><button class="btn btn--sm" type="button">Huỷ</button><button class="btn btn--sm btn--primary" type="button">Thêm</button></div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Bàn trộn, bàn đèn (OSC) <span>· địa chỉ và tối đa 8 tham số</span></div>
+        <div class="frame dc" role="dialog" aria-label="Gửi lệnh ra thiết bị">
+          <h3>Gửi lệnh ra thiết bị</h3>
+          <label class="field">Thiết bị<select class="select"><option>Bàn trộn Wing · OSC</option></select></label>
+          <label class="field">Địa chỉ OSC<input class="input" value="/ch/25/mix/on" style="font-family:var(--font-num)"></label>
+          <div class="field">Tham số
+            <div class="dc-args"><select class="select"><option>Số</option><option>Số thực</option><option>Chữ</option><option>Đúng / Sai</option></select><input class="input" value="0" style="font-family:var(--font-num)"><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Bỏ tham số"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+            <button class="btn btn--sm btn--quiet" type="button" style="justify-self:start"><svg width="12" height="12"><use href="#i-plus"/></svg>Thêm tham số</button></div>
+          <div class="dc-note">Ví dụ: tắt kênh 25 (tiếng clip) khi vào mục Giảng. Tra địa chỉ trong tài liệu OSC của thiết bị.</div>
+          <div class="dc-actions"><button class="btn btn--sm" type="button">Gửi thử</button><button class="btn btn--sm" type="button">Huỷ</button><button class="btn btn--sm btn--primary" type="button">Thêm</button></div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Trong danh sách hành động <span>· thiết bị không có trên máy này thì vàng nhẹ</span></div>
+        <div class="frame" style="width:440px;padding:var(--sp-3)">
+          <div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span>Gửi <em>Bật</em> tới <em>Máy chiếu phòng phụ</em></span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá hành động"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+          <div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span>Gửi <em>/ch/25/mix/on 0</em> tới <em>Bàn trộn Wing</em></span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá hành động"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+          <div class="act-row is-bad"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span>Gửi <em>/cue/3/go</em> tới <em>Bàn đèn</em><small>Thiết bị không có trên máy này · bỏ qua khi chạy. Khai lại ở Cài đặt › Thiết bị.</small></span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá hành động"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Khi chạy, gửi không được <span>· cảnh báo nhẹ ở màn điều khiển</span></div>
+        <div class="frame" style="width:440px;padding:var(--sp-3);font-size:var(--fs-12);color:var(--text-2);display:flex;gap:8px;align-items:flex-start;border-color:var(--late)"><svg width="14" height="14" style="color:var(--late);margin-top:1px"><use href="#i-warning"/></svg><span><b style="color:var(--text)">Máy chiếu phòng phụ không trả lời.</b> Lệnh Bật của mục “Thông báo” chưa tới. Trình chiếu vẫn chạy bình thường; bật máy chiếu bằng tay hay bấm Gửi lại.</span></div>
+      </div>
+    </div>
   </section>
 
   <!-- ===================== TD.5 ===================== -->

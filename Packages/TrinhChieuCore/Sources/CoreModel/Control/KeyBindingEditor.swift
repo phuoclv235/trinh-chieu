@@ -30,8 +30,8 @@ public struct KeyBindingEditor: Sendable, Equatable {
 
     /// Phím đang gán cho một dòng, kèm cờ "bạn tự gán" (khác mặc định).
     public func chords(for action: ControlAction, context: ControlContext) -> [(chord: KeyChord, isCustom: Bool)] {
-        effective.filter { $0.action == action && $0.context == context }.map { binding in
-            (binding.trigger.chord, !defaults.contains(binding))
+        effective.filter { $0.action == action && $0.context == context }.compactMap { binding in
+            binding.trigger.chord.map { ($0, !defaults.contains(binding)) }
         }
     }
 

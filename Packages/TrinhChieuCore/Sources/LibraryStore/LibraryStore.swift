@@ -30,6 +30,8 @@ import Observation
     /// Bố cục sân khấu đã lưu (`stage-presets.json`, TZ.10). Chưa có tệp hoặc tệp hỏng: danh sách trống.
     public internal(set) var stagePresets: StagePresetBook
     public internal(set) var media: [MediaID: MediaAssetInfo]
+    /// Thông số Nền chuyển động (N7) đã đọc từ `media/<mã>.tcbg`. Tệp hỏng hoặc thiếu thì không có mục: lớp đó trống.
+    public internal(set) var generatedBackgrounds: [MediaID: GeneratedBackground]
     /// Tệp hỏng, tệp từ phiên bản mới hơn, xung đột đồng bộ, lỗi ghi. Hiện trên giao diện.
     public internal(set) var loadProblems: [LoadProblem]
     /// `true` khi chỉ mục đang được dựng hoặc đồng bộ ở nền; tìm kiếm vẫn chạy, kết quả có thể chưa đủ.
@@ -92,6 +94,7 @@ import Observation
         self.quickBoard = snapshot.quickBoard
         self.stagePresets = snapshot.stagePresets
         self.media = snapshot.media
+        self.generatedBackgrounds = snapshot.generatedBackgrounds
         self.loadProblems = snapshot.problems
         self.fingerprints = snapshot.fingerprints
     }

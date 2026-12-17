@@ -461,6 +461,7 @@ Mỗi hành động là một đối tượng có `type`. Danh sách đóng, **k
 | `setStageMessage` (TD.9) | `text` (vắng: xoá; cắt còn 200 ký tự) | Thông báo trên màn hình nhắc |
 | `setMediaMuted` (TD.9) | `enabled` | Tắt, mở tiếng media |
 | `startItemCountdown` (TD.9) | `slot` (1...4) | Đặt Đồng hồ đếm ngược bằng `plannedDuration` của mục đang chiếu rồi chạy; mục không có thời lượng thì bỏ qua |
+| `sendDeviceCommand` (N11) | `device` (mã thiết bị ngoài của máy), `command`: `{"type":"osc","message":{"address":"/ch/01/mix/on","arguments":[{"type":"int","value":0}]}}`, `{"type":"pjlink","pjlink":{"type":"powerOn"}}` (`powerOff`, `shutter` + `closed`, `input` + `input` 11...99), `{"type":"midi","midi":{"kind":"note","channel":0,"number":36,"value":127}}` | Gửi lệnh ra thiết bị ngoài. Không đổi trạng thái trình chiếu, không gửi khi Tập dượt; thiết bị không có trên máy thì bỏ và báo. OSC tối đa 8 tham số, chuỗi 200 ký tự; lệnh hỏng bị bỏ khi đọc |
 
 - Đọc khoan dung: phần tử có `type` lạ (bản Hệ thống mới hơn ghi) hoặc hỏng bị bỏ từng cái, phần còn lại vẫn đọc. Giá trị không hữu hạn bị bỏ.
 - Mỗi trang tối đa 16 hành động và một `autoAdvance` (giữ cái đầu tiên); phần thừa bị bỏ khi đọc.
@@ -674,7 +675,62 @@ Tệp cảnh hỏng chỉ mất đúng cảnh đó: tệp giữ dưới tên `<t
 
 **`Journal/lighting.json`** (sổ, không phải tài liệu người dùng): `schemaVersion` 1, `savedAt` (ISO 8601), `rigID`, `base` và `overlays[]` (mỗi mục `sceneID`, `name`, `values[]` là mảng sắp xếp `{fixtureID, head, attribute, level | color}`, giá trị đã tính), `grandMaster`, `blackout`. Sổ ghi giá trị đã tính, không chỉ mã cảnh, nên khôi phục không phụ thuộc tệp cảnh. Không ghi cảnh nền cũ đang mờ ra, Xem thử trên đèn, Cảnh đèn chồng đang nhả. Ghi gộp trong 0,5 giây, ghi lại mỗi 15 phút khi đang có nguồn. Mở lại dưới 12 giờ: tự gửi lại trạng thái cuối, không mờ từ 0; cũ hơn hoặc ghi "ở tương lai" quá 5 phút: chỉ mời chạy lại. Tệp hỏng thì đọc `lighting.prev.json`.
 
-## 22. Nhịp trang (`timings/<uuid>.json`)
+
+## 22. Nền chuyển động (`media/<mã>.tcbg`, N7)
+
+Một Nền chuyển động là một media loại `video` có tệp mô tả `media/<mã>.tcbg` thay cho tệp video. `media/<mã>.json` ghi như mọi media chép (`kind: "video"`, `fileExtension: "tcbg"`, `hasAudio: false`, `role: "background"`). Thay đổi chỉ cộng thêm: không tăng `schemaVersion` của tệp nào, không cần bước chuyển đổi, không cần `.bak`. Bản Hệ thống cũ gặp tệp này chỉ báo "không giải mã được" ở đúng lớp đó.
+
+```json
+{
+  "dim" : 0.2,
+  "depth" : 0.5,
+  "grain" : 0.3,
+  "palette" : [ "#0B1A2EFF", "#123B5CFF", "#1F6F8BFF" ],
+  "schemaVersion" : 1,
+  "seed" : 2,
+  "speed" : 0.5,
+  "stillOnBroadcast" : true,
+  "style" : "drift"
+}
+```
+
+| Khoá | Kiểu | Giá trị |
+| --- | --- | --- |
+| `style` | chuỗi | `drift` (Chuyển màu chậm), `glow` (Vầng sáng), `silk` (Vân lụa), `dust` (Bụi sáng). Kiểu lạ đọc thành `drift` |
+| `palette` | mảng màu | 2 đến 4 màu, màu đầu là màu nền chính; rỗng dùng bộ màu mặc định, thừa thì cắt, kênh alpha bỏ qua |
+| `speed` | số | 0...2, mặc định 0,5; 0 là đứng yên |
+| `depth` | số | 0...1, mặc định 0,5 |
+| `dim` | số | 0...0,8, mặc định 0,2 |
+| `grain` | số | 0...1, mặc định 0,3 |
+| `seed` | số nguyên không âm | mặc định 0 |
+| `stillOnBroadcast` | bool | mặc định `true`: đứng yên (giây 12) trên Cửa sổ phát và hình gửi Zoom |
+
+Giải mã khoan dung: khoá thiếu hoặc sai kiểu lấy mặc định, số ngoài biên bị kẹp. Tệp 0 byte, không phải đối tượng JSON, hoặc lớn hơn 64 KB là hỏng: thư viện vẫn mở, nền đó không có thông số và lớp của nó trống khi chiếu. Sáu nền dựng sẵn có mã cố định `7cb900000001` đến `7cb900000006` (`GeneratedBackground.builtIns`); thêm lại bộ dựng sẵn không ghi đè tệp đã có.
+
+## 23. Mốc trên video (`media/<id>.json`, trường `cues`, N3b)
+
+Trường tuỳ chọn `cues` của tệp media: tối đa 32 mốc. Không có mốc thì không ghi khoá. Chỉ cộng thêm: không tăng `schemaVersion`, không cần chuyển đổi hay `.bak`.
+
+```json
+"cues" : [
+  { "id" : "…", "at" : 30, "fromEnd" : true, "label" : "Còn 30 giây", "enabled" : true,
+    "effect" : { "type" : "stageMessage", "text" : "Ban hát chuẩn bị", "hold" : 10 } },
+  { "id" : "…", "at" : 4, "label" : "", "enabled" : true, "everyLoop" : true,
+    "effect" : { "type" : "runMacro", "macroID" : "…" } }
+]
+```
+
+| Khoá | Ý nghĩa |
+| --- | --- |
+| `at` | Giây tính từ đầu clip; có `fromEnd: true` thì tính lùi từ cuối (cần thời lượng) |
+| `label` | Nhãn trên dải tua, tối đa 60 ký tự |
+| `effect.type` | `stageMessage` (`text` tối đa 200 ký tự, `hold` 3...120 giây, mặc định 10), `runMacro` (`macroID`), `nextSlide`, `nextItem` |
+| `enabled` | Mặc định `true` |
+| `everyLoop` | Clip lặp: chạy ở mọi vòng; không có khoá là chỉ vòng đầu |
+
+Giải mã khoan dung: mốc hỏng hay kiểu việc lạ (bản Hệ thống mới hơn ghi) bị bỏ riêng, mốc khác giữ; thừa 32 mốc thì cắt. Mốc chạy theo đồng hồ trạng thái trong `ShowController` (`MediaCueRunner`), không vào sổ trạng thái: khôi phục sau crash thì mốc đã qua không chạy lại.
+
+## 24. Nhịp trang (`timings/<uuid>.json`)
 
 Thêm 2026-12-17 (TA.6, ĐC17). Loại tài liệu mới, không đổi tệp có sẵn nên không cần chuyển đổi; `schemaVersion` bắt đầu ở phiên bản hiện hành (1). Kiểu `PageTimingTrack`.
 

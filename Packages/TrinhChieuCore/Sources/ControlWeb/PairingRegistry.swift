@@ -129,6 +129,20 @@ public actor PairingRegistry {
         return .paired(device)
     }
 
+    /// Tạo mã cho Bộ điều khiển (Companion, kịch bản; N11.2b) từ Cài đặt: không cần mã ghép, quyền Điều khiển đầy đủ,
+    /// tính vào trần ``Limits/maxDevices``. `nil` khi đã đủ. Mã hiện một lần để chép.
+    public func createController(name: String?) -> RemoteDevice? {
+        guard list.count < limits.maxDevices else {
+            return nil
+        }
+        let current = now()
+        let device = RemoteDevice(
+            id: hex(randomBytes(8)), token: hex(randomBytes(32)), name: RemoteDevice.cleanName(name ?? "Bộ điều khiển"),
+            role: .operator, pairedAt: current, lastSeen: current, kind: .controller)
+        list.append(device)
+        return device
+    }
+
     private func recordWrong(from address: String, at current: Date) {
         wrongGlobal += 1
         let count = (wrongByAddress[address] ?? 0) + 1

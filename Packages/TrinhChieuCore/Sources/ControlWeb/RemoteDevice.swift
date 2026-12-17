@@ -11,14 +11,42 @@ public struct RemoteDevice: Sendable, Hashable, Codable, Identifiable {
     public var role: RemoteRole
     public var pairedAt: Date
     public var lastSeen: Date
+    /// Trang remote trên điện thoại, hay Bộ điều khiển (Companion, kịch bản) gọi `/api/v1/…` (N11.2b).
+    public var kind: Kind
 
-    public init(id: String, token: String, name: String, role: RemoteRole, pairedAt: Date, lastSeen: Date) {
+    public enum Kind: String, Sendable, Hashable, Codable {
+        case browser
+        case controller
+    }
+
+    public init(
+        id: String, token: String, name: String, role: RemoteRole, pairedAt: Date, lastSeen: Date,
+        kind: Kind = .browser
+    ) {
         self.id = id
         self.token = token
         self.name = name
         self.role = role
         self.pairedAt = pairedAt
         self.lastSeen = lastSeen
+        self.kind = kind
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, token, name, role, pairedAt, lastSeen, kind
+    }
+
+    /// Danh sách lưu trước N11 không có `kind`: là trang remote.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try container.decode(String.self, forKey: .id),
+            token: try container.decode(String.self, forKey: .token),
+            name: try container.decode(String.self, forKey: .name),
+            role: try container.decode(RemoteRole.self, forKey: .role),
+            pairedAt: try container.decode(Date.self, forKey: .pairedAt),
+            lastSeen: try container.decode(Date.self, forKey: .lastSeen),
+            kind: (try? container.decodeIfPresent(Kind.self, forKey: .kind)) ?? .browser)
     }
 
     /// Tên dài nhất giữ lại.

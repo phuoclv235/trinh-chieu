@@ -22,6 +22,7 @@ let package = Package(
         .library(name: "CaptionWeb", targets: ["CaptionWeb"]),
         .library(name: "ControlWeb", targets: ["ControlWeb"]),
         .library(name: "AudienceWeb", targets: ["AudienceWeb"]),
+        .library(name: "ControlLink", targets: ["ControlLink"]),
         .library(name: "NodeSync", targets: ["NodeSync"]),
         .executable(name: "remote-replay", targets: ["RemoteReplay"]),
         .executable(name: "node-replay", targets: ["NodeReplay"]),
@@ -161,6 +162,12 @@ let package = Package(
         ),
         .testTarget(
             name: "ControlWebTests", dependencies: ["ControlWeb", "CoreModel"], exclude: ["Fixtures"],
+            swiftSettings: commonSettings
+        ),
+        // Nút MIDI, OSC vào, sự kiện và lệnh ra thiết bị (N11): phần thuần. Tầng CoreMIDI, mạng ở ứng dụng.
+        .target(name: "ControlLink", dependencies: ["CoreModel", "VietText"], swiftSettings: commonSettings),
+        .testTarget(
+            name: "ControlLinkTests", dependencies: ["ControlLink", "CoreModel", "CorruptCorpus"],
             swiftSettings: commonSettings
         ),
         // Phát lại kịch bản lệnh qua bảng đường remote, in luồng SSE (giai đoạn 5, X2); `scripts/check.sh` so tệp mẫu.

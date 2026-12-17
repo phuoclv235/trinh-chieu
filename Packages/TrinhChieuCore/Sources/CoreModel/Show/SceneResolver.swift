@@ -101,6 +101,9 @@ import Foundation
             broadcast.markSeeks(seeks)
             stage.markSeeks(seeks)
         }
+        // N7: Nền chuyển động đứng yên trên Cửa sổ phát (hình gửi Zoom) cho chữ nét, nhẹ bộ mã hoá. Sau tạm dừng và
+        // tua để không bị hai bước đó ghi đè; LED và màn hình nhắc vẫn chuyển động.
+        broadcast.markGeneratedStill(provider: provider)
         return ScenePublication(program: program, broadcast: broadcast, stage: stage)
     }
 
@@ -1529,6 +1532,23 @@ extension RenderScene {
     }
 
     /// Đặt `pausedAt` cho các video có `playbackID` trong `positions` (T1.22).
+    /// Nền chuyển động có ``GeneratedBackground/stillOnBroadcast`` đứng ở ``GeneratedBackground/stillPosition`` (N7).
+    /// Chỉ áp cho cảnh của Cửa sổ phát. Video thường và Nền chuyển động đã tạm dừng không đổi.
+    @MainActor mutating func markGeneratedStill(provider: any ShowContentProvider) {
+        for layerIndex in layers.indices {
+            for itemIndex in layers[layerIndex].items.indices {
+                guard case .video(var video, let frame, let fit) = layers[layerIndex].items[itemIndex],
+                    video.pausedAt == nil,
+                    let spec = provider.generatedBackground(video.media.id), spec.stillOnBroadcast
+                else {
+                    continue
+                }
+                video.pausedAt = GeneratedBackground.stillPosition
+                layers[layerIndex].items[itemIndex] = .video(video, frame: frame, fit: fit)
+            }
+        }
+    }
+
     mutating func markPaused(_ positions: [UUID: Double]) {
         for layerIndex in layers.indices {
             for itemIndex in layers[layerIndex].items.indices {

@@ -131,7 +131,7 @@ public enum KeyBindingCatalog {
                 if fold(row.title).contains(needle) { return true }
                 return bindings.contains {
                     $0.action == row.action && $0.context == row.context
-                        && fold($0.trigger.chord.displayText) == needle
+                        && fold($0.trigger.displayText) == needle
                 }
             }
             return rows.isEmpty ? nil : KeyBindingGroup(group.title, rows)

@@ -260,6 +260,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ## 5. Mẫu thêm mục mới
 
 ```
+### CI-30. Bộ ghi hình ghi thiếu khung trong test 2 giây
+
+- **Dấu hiệu:** `MovieRecorderTests\.swift:[0-9]+.*framesWritten → [0-9]+\) > 50`
+- **Lần gặp:** 3 (2026-12-17, job `macos` trên main và các PR sau PR 321: 46, 47, 50 khung).
+- **Nguyên nhân:** test nhồi 60 khung cách nhau 5 ms (nhanh gấp 6 lần nhịp 30 k/g) vào bộ ghi đặt `expectsMediaDataInRealTime`; trên máy CI dùng chung bộ mã hoá chưa kịp `isReadyForMoreMediaData` nên bộ ghi bỏ khung đúng thiết kế (không chặn vòng vẽ).
+- **Cách sửa:** đưa khung đúng nhịp thật 33 ms; kiểm mọi khung được đếm (`framesWritten + framesDropped == 60`) và ít nhất 45 khung được ghi. Sửa ở PR 324.
+- **Phòng:** test bộ ghi, bộ mã hoá thời gian thực đưa dữ liệu theo nhịp thật; đừng đòi gần đủ khung khi nhồi nhanh hơn thời gian thực.
+
 ### CI-NN. Tên ngắn của lỗi
 
 - **Dấu hiệu:** `biểu thức grep -E khớp dòng log đặc trưng`
