@@ -236,6 +236,10 @@ struct LightSceneTests {
         twin.id = testID(902)
         twin.name = "SÁNG ĐỀU"
         #expect(kinds(good, [good, twin]).contains(.duplicateName))
+        let clash = SceneValidator.issues(scene: good, rig: rig, profiles: PhuocRig.profiles, allScenes: [good, twin])
+            .first { $0.kind == .duplicateName }
+        #expect(clash?.severity == .blocking)
+        #expect(clash?.message == "Đã có cảnh tên “\(good.name)”. Đổi tên để lưu.")
         #expect(!kinds(good, [good]).contains(.duplicateName))
 
         let noColor = SceneEditing.setLook(LightLook(intensity: 0.5), group: PhuocRig.color, in: good)
@@ -247,6 +251,8 @@ struct LightSceneTests {
 
         let partial = SceneEditing.setLook(LightLook(), group: PhuocRig.white, in: good)
         #expect(kinds(partial) == [.groupUntouched])
+        let untouched = SceneValidator.issues(scene: partial, rig: rig, profiles: PhuocRig.profiles)
+        #expect(untouched.first?.message.hasSuffix("giữ nguyên: cảnh này chỉ đổi đèn RGB.") == true)
 
         var dark = LightScene(
             name: "Tối",
@@ -255,6 +261,8 @@ struct LightSceneTests {
                 GroupLook(groupID: PhuocRig.white, look: LightLook(intensity: 0)),
             ])
         #expect(kinds(dark) == [.darkStage])
+        #expect(
+            SceneValidator.issues(scene: dark, rig: rig, profiles: PhuocRig.profiles).first?.severity == .warning)
         dark.groups[1].look = LightLook(intensity: 0.1, tone: .white(balance: 0.5))
         #expect(kinds(dark).isEmpty)
         // Thứ tự: Chặn trước, Gợi ý sau.
