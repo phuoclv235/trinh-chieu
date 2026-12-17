@@ -93,6 +93,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     private(set) var editRequest = 0
     /// Danh sách phát vừa xoá (T1.21): `⌘Z` ở chế độ Trực tiếp khôi phục từ thùng rác. Sửa chương trình thì bỏ.
     @ObservationIgnored var playlistUndo: TrashTicket?
+    /// Lớp đang phát tiếp theo danh sách phát (T1.21 phần video), theo lớp.
+    @ObservationIgnored var playlistFollows: [LayerKind: PlaylistFollow] = [:]
     /// Bài hát, bộ trình chiếu vừa xoá khỏi thư viện, để `⌘Z` lấy lại (T1.15 PR 2).
     @ObservationIgnored var presentationUndo: TrashTicket?
     /// Mẫu chương trình vừa xoá vào thùng rác, để `⌘Z` lấy lại (TD.1).
@@ -284,8 +286,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             }
             // Thiết lập của máy (cỡ chữ màn hình nhắc) thắng bản khôi phục.
             show.updateSettings(showSettings)
-            // Video, âm thanh chưa biết thời lượng (nhập từ trước): đọc ở nền cho màn hình nhắc.
-            Task { [weak self] in await self?.probeMissingDurations() }
+            // Video, âm thanh chưa biết thời lượng hay rãnh tiếng (nhập từ trước): quét bù ở nền, ưu tiên thấp.
+            Task(priority: .background) { [weak self] in await self?.probeMissingDurations() }
             content.startObserving { [weak self, weak show] change in
                 self?.mediaLocator.update(from: self?.library)
                 show?.send(.contentDidChange(ids: change.documentIDs))
@@ -427,6 +429,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             for await end in ends {
                 guard let self else { return }
                 self.send(.mediaDidEnd(playbackID: end.playbackID, failed: end.failed))
+                // T1.21: clip hết có thể đã phát tiếp mục kế của danh sách: đặt bước sau.
+                self.refreshPlaylistFollows()
             }
         }
     }

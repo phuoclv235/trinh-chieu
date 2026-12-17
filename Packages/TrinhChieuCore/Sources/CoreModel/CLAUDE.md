@@ -107,8 +107,8 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Recording/RecordingSpaceGuard.swift` | `RecordingSpaceGuard`: Canh chỗ trống của thư mục ghi (TG.1). |
 | `Render/BroadcastPacing.swift` | `BroadcastPacing`: Nhịp vẽ riêng của Cửa sổ phát (TR.7, biện pháp B2) |
 | `Render/LookThumbnail.swift` | `LookThumbnail`: Hình thu nhỏ của một Cảnh đầu ra cho ô Cảnh ở dải màn hình (T1.20 PR 4): danh sách hình chữ nhật chuẩn hoá, vẽ theo thứ tự, không giải mã media nào. |
-| `Render/OutputWarp.swift` | `Matrix3x3`, `OutputWarp`: Kéo góc, Che mép, Mặt nạ đầu ra của một màn thật (N8): bốn góc, ma trận chiếu và nghịch, sửa tứ giác hỏng, dịch góc theo điểm ảnh; lưu theo máy, không nằm trong `RenderScene`. |
 | `Render/OutputPressure.swift` | `OutputPressure`, `OutputPressureMeter`: Áp lực lên màn LED (TV.5 mục 3.6, TZ.18 mục 3.5): đo bằng số khung đầu ra chính bị rớt. |
+| `Render/OutputWarp.swift` | `Matrix3x3`, `OutputWarp`: Kéo góc, Che mép, Mặt nạ đầu ra của một màn thật (N8): bốn góc, ma trận chiếu và nghịch, sửa tứ giác hỏng, dịch góc theo điểm ảnh; lưu theo máy, không nằm trong `RenderScene`. |
 | `Render/RenderItemTransform.swift` | `RegionTransform`, `PixelRect` (mở rộng), `ResolvedTextStyle` (mở rộng), `TextBlock` (mở rộng), `RenderItem` (mở rộng): Hệ số co và độ dời đưa nội dung soạn trên khung `content` vào vùng `region` (điểm ảnh), căn giữa. |
 | `Render/RenderScene.swift` | `RenderScene`, `LayerKind`, `RenderLayer`, `LayerEffects`, `LayerBorder`, `LayerShadow`, ...: Cảnh cần vẽ cho một đầu ra. |
 | `Render/SceneActivity.swift` | `SceneActivity`: Cảnh của một đầu ra đang đứng yên hay đang đổi (T1.16 mục 3): **định nghĩa duy nhất**, mọi biện pháp tiết kiệm (nhịp giữ ấm chỉ đưa lại khung cũ, ô xem trước vẽ theo thay đổi, nhịp của Cửa sổ phát ở T |
@@ -128,6 +128,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/MeetingLoad.swift` | `MeetingLoad`: Cờ "đang dưới tải họp" (TR.7, biện pháp B6): Hệ thống trong phòng Zoom qua Cầu nối, hoặc phần mềm họp đang chạy và hình đang đi sang nó; `hasMeeting` là cờ rộng cho việc nền nặng. |
 | `Show/OutputTarget.swift` | `OutputTarget`: Đầu ra đích: nơi một cảnh được đưa tới. |
 | `Show/PageTiming.swift` | `PageTimingTrack`, `PageTimingRecorder`, `PageTimingPlayer`: Nhịp trang (TA.6, ĐC17): các mốc chuyển trang của một bộ trình chiếu theo một bản nhạc thu sẵn. |
+| `Show/PlaylistFollow.swift` | `PlaylistFollow`: phát tiếp video theo danh sách phát (T1.21): mỗi bước đặt đổi ý tại chỗ "Phát tiếp…" tới mục kế; thôi theo khi lớp đổi media khác. |
 | `Show/QuickBoardResolver.swift` | `QuickBoardResolver`: Giải Bảng bấm nhanh (TD.7) thành các ô hiện trên màn điều khiển và thành lệnh khi bấm. |
 | `Show/QuickMedia.swift` | `QuickMedia`: Hàng "Hay dùng" ở đầu khung Media (T1.17): bấm hoặc `⌃1` đến `⌃9` là lên lớp. |
 | `Show/SceneResolver+Camera.swift` | `SceneResolver` (mở rộng): Cảnh "camera + lời" (TV.2): vùng camera luôn bật và "Chữ dàn theo vùng". |

@@ -155,6 +155,18 @@ struct StageSettingsTab: View {
                     Text(verbatim: "giây").font(Typography.caption).foregroundStyle(Palette.text3)
                 }
             }
+            // T1.19 PR 3b (Phuoc duyệt 2026-12-17, phương án B): mặc định tắt.
+            SettingsRow(title: "Báo trước khi clip hết", detail: "Trong những giây cảnh báo: “rồi giữ khung cuối”, “rồi → tên”") {
+                Toggle(
+                    isOn: Binding(
+                        get: { options.clipEndNotice },
+                        set: { value in update { $0.clipEndNotice = value } })
+                ) {
+                    Text(verbatim: "Báo trước khi clip hết")
+                }
+                .labelsHidden()
+                .toggleStyle(.switch)
+            }
             SettingsRow(title: "Phím tắt", detail: "Chữ trang to nhỏ khi đang chiếu", showsDivider: false) {
                 HStack(spacing: 4) {
                     KeyCap(keys: "⌃⌘+")

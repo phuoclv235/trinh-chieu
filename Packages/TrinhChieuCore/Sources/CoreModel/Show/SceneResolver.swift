@@ -1458,11 +1458,40 @@ public enum StageLayout {
                 continue
             }
             let shown = clip.remaining.rounded(.up)
+            var label = "Clip: " + clip.name
+            if shown < warning, state.settings.stage.clipEndNotice,
+                let notice = clipEndNotice(layer, state: state, provider: provider)
+            {
+                label += " · " + notice
+            }
             return Widget(
-                label: "Clip: " + clip.name, value: DynamicText.duration(clip.remaining, roundingUp: true),
+                label: label, value: DynamicText.duration(clip.remaining, roundingUp: true),
                 color: shown < warning ? yellow : .white, block: .clip)
         }
         return nil
+    }
+
+    /// Việc clip ghim ở `layer` sắp làm khi hết, cho người trên bục (T1.19 PR 3b): "rồi giữ khung cuối", "rồi trả lớp",
+    /// "rồi → tên media". Clip lặp không báo (không có gì đổi trên màn).
+    @MainActor static func clipEndNotice(
+        _ layer: LayerKind, state: ShowState, provider: any ShowContentProvider
+    ) -> String? {
+        guard case .media(let id, _)? = state.layers[layer], let info = provider.mediaInfo(id) else {
+            return nil
+        }
+        switch state.layerEndOverride[layer] ?? info.effectiveEndAction {
+        case .loop:
+            return nil
+        case .hold:
+            return "rồi giữ khung cuối"
+        case .clear:
+            return "rồi trả lớp"
+        case .cue(let target):
+            guard let name = provider.mediaInfo(target)?.originalName else {
+                return "rồi giữ khung cuối"
+            }
+            return "rồi → " + URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent
+        }
     }
 
     /// Dải đỏ và chữ trắng lớn của thông báo; không có thông báo thì rỗng.

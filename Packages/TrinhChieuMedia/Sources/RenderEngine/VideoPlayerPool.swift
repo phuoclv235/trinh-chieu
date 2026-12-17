@@ -238,6 +238,11 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     private var fadeTimer: Timer?
     /// Thông báo hết, hỏng giữa chừng của `AVPlayerItem` (đăng ký một lần cho cả bể). Chỉ dùng trên luồng chính.
     private var itemObservers: [any NSObjectProtocol] = []
+    /// Lúc (đồng hồ máy) clip gần nhất phát hết mà chưa có player mới nào cho khung đầu: để ghi số đo nối clip
+    /// (T1.19 mục 7 điểm 5, "Phát tiếp…" không nháy đen). Lớp vẫn giữ khung cuối trong khoảng này.
+    private let pendingJoin = OSAllocatedUnfairLock<CFTimeInterval?>(initialState: nil)
+    /// Quá khoảng này sau khi hết mà mới có khung đầu của player khác thì không coi là nối clip.
+    static let joinWindow: CFTimeInterval = 3
     /// Nhận báo phát hết (`failed == false`) hoặc hỏng hẳn (`failed == true`), gọi trên luồng chính.
     private let endHandler = OSAllocatedUnfairLock<(@Sendable @MainActor (UUID, Bool) -> Void)?>(initialState: nil)
 
@@ -380,9 +385,24 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
         if result == .pending, !fresh, let tap = tap(video.playbackID, consumer), tap.frame(forHostTime: now) != nil {
             // Khung đầu tiên vừa tới: nhận ngay ở khung này.
+            noteJoin(now: now)
             return .ready
         }
         return result
+    }
+
+    /// Ghi số đo nối clip một lần: từ lúc clip trước hết tới khung đầu của player mới (thường là đích "Phát tiếp…"
+    /// hay mục kế của danh sách phát). Đọc bằng `log show --predicate 'category == "VideoPlayerPool"'`.
+    private func noteJoin(now: CFTimeInterval) {
+        guard let endedAt = pendingJoin.withLock({ value -> CFTimeInterval? in
+            defer { value = nil }
+            return value
+        }) else { return }
+        let gap = now - endedAt
+        guard gap >= 0, gap <= Self.joinWindow else { return }
+        let milliseconds = Int((gap * 1_000).rounded())
+        let frames = Int((gap * 60).rounded(.up))
+        logger.notice("Nối clip: \(milliseconds, privacy: .public) ms (khoảng \(frames, privacy: .public) khung 60 Hz)")
     }
 
     /// Số nguồn khung (`PoolTap`) khác nhau đang gắn vào video `playbackID`; mỗi nguồn là một bộ output trên item.
@@ -888,7 +908,10 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             rebuildPlayer(playbackID)
         case .hold(let report):
             holdLastFrame(playbackID)
-            if report { reportEnd(playbackID, failed: false) }
+            if report {
+                pendingJoin.withLock { $0 = CACurrentMediaTime() }
+                reportEnd(playbackID, failed: false)
+            }
         }
     }
 

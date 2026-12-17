@@ -323,7 +323,8 @@ final class LayerCompositor {
                     block,
                     pixelWidth: size.width,
                     pixelHeight: size.height,
-                    scale: Double(scale)
+                    scale: Double(scale),
+                    caption: target.layer.kind == .captions
                 )
                 switch cache.lookup(.text(key), blocking: blocking) {
                 case .ready(let cached):

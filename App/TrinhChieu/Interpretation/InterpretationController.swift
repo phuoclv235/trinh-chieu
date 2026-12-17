@@ -491,6 +491,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         environment?.send(.setCaptionsRunning(false))
         environment?.send(.clearCaptions)
         overlay.clear()
+        // TP.5 PR 2: bỏ ảnh các dòng phụ đề đã dựng, trả bộ nhớ.
+        environment?.engine?.purgeCaptionTextures()
     }
 
     // MARK: - Nguồn tiếng

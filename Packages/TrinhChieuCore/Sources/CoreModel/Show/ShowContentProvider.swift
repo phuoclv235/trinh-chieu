@@ -246,10 +246,13 @@ extension ShowContentProvider {
             sequence.themeID = entry.themeID ?? sequence.themeID
             return sequence
         case .media(let entry):
-            guard mediaURLs[entry.mediaID] != nil else {
+            guard let url = mediaURLs[entry.mediaID] else {
                 return nil
             }
-            return SlideSequence(media: entry.mediaID, source: source, title: entry.mediaID.rawValue)
+            let info = mediaInfos[entry.mediaID]
+            return SlideSequence(
+                planMedia: entry, source: source, title: entry.mediaID.rawValue,
+                kind: info?.kind ?? MediaKind(fileExtension: url.pathExtension), duration: info?.duration)
         }
     }
 }
