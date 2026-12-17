@@ -404,6 +404,12 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
                     : Fact(
                         kind: .warn, lead: "", text: "Thiếu \(missing) media lúc báo lần cuối (\(time))",
                         fraction: nil)
+            } else if let progress, let broken = progress.brokenCount, broken > 0 {
+                // TM.7: tệp giải mã hỏng hai lần trên máy con; lớp đó trống, phần khác vẫn chiếu.
+                media = Fact(
+                    kind: .warn, lead: "Tệp hỏng:",
+                    text: "\(broken) media máy con không giải mã được. Kiểm tệp gốc trên máy chủ rồi thay tệp",
+                    fraction: nil)
             } else if let progress, progress.overBudgetCount > 0 {
                 media = Fact(
                     kind: .warn, lead: "Ổ máy con đầy:",

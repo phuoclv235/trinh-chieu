@@ -481,6 +481,9 @@ public actor NodeSimulation {
                 log("\(node.name) pha: \(Self.describe(phase))")
             case .masterSaysBye:
                 log("\(node.name) máy chủ báo thoát")
+            case .options, .testPattern, .videoClock:
+                // TM.7: mô phỏng không đặt tuỳ chọn, Ảnh thử hay vị trí video; đầu ra mẫu giữ như cũ.
+                break
             }
         }
     }

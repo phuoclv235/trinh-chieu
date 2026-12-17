@@ -850,6 +850,97 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
     }
 
+    // MARK: - Khớp vị trí trên máy con (TM.7)
+
+    /// Player đang chạy được khớp (không hỏng, chưa hết, không dừng, không mở muộn); `nil` khi không có.
+    private func syncablePlayer(_ playbackID: UUID) -> (Entry, AVQueuePlayer)? {
+        entries.withLockUnchecked { entries in
+            guard let entry = entries[playbackID], let player = entry.player, !entry.failed, !entry.ended,
+                !entry.appliedPause, !entry.lateOpen
+            else { return nil }
+            return (entry, player)
+        }
+    }
+
+    /// Vị trí, tốc độ của mọi player đang chạy. Chỉ đọc, gọi trên luồng chính ngoài vòng vẽ (máy con mỗi 250 ms, máy
+    /// chủ mỗi giây cho sự kiện `videoClock`); không đổi gì của player.
+    @MainActor
+    func playbackStates() -> [VideoPlaybackState] {
+        let live: [(UUID, AVQueuePlayer, Double?, Bool, Bool)] = entries.withLockUnchecked { entries in
+            entries.compactMap { id, entry in
+                guard let player = entry.player, !entry.failed, !entry.ended, !entry.appliedPause, !entry.lateOpen
+                else { return nil }
+                return (id, player, entry.duration, entry.seekToken != nil, entry.video.loop)
+            }
+        }
+        return live.compactMap { id, player, duration, seeking, loop in
+            guard let item = player.currentItem else { return nil }
+            let position = CMTimeGetSeconds(item.currentTime())
+            guard position.isFinite else { return nil }
+            let itemSeconds = CMTimeGetSeconds(item.duration)
+            let known = duration ?? (itemSeconds.isFinite && itemSeconds > 0 ? itemSeconds : nil)
+            return VideoPlaybackState(
+                playbackID: id, position: max(position, 0), duration: known, rate: Double(player.rate),
+                seeking: seeking, loop: loop)
+        }
+    }
+
+    /// Đặt tốc độ phát của một video đang chạy (máy con chỉnh nhẹ trong ±5%). Không đụng player đang đứng, đang tua,
+    /// đã hết hay hỏng. Trả `false` khi không áp.
+    @MainActor
+    @discardableResult
+    func setSyncRate(_ rate: Double, for playbackID: UUID) -> Bool {
+        guard rate.isFinite, rate >= 0.5, rate <= 2, let (entry, player) = syncablePlayer(playbackID) else {
+            return false
+        }
+        let seeking = entries.withLockUnchecked { _ in entry.seekToken != nil }
+        guard !seeking, player.rate > 0 else { return false }
+        let value = Float(rate)
+        if abs(player.rate - value) > 0.0005 {
+            player.rate = value
+        }
+        return true
+    }
+
+    /// Tua một video đang chạy tới `position` (máy con lệch quá xa). Không chờ trên luồng chính; tốc độ về 1. Lần tua
+    /// chưa xong sau ``seekTimeout`` giây thì thôi chờ (clip chạy tiếp chỗ cũ). Trả `false` khi không áp.
+    @MainActor
+    @discardableResult
+    func syncSeek(_ playbackID: UUID, to position: Double) -> Bool {
+        guard position.isFinite, position >= 0, let (entry, player) = syncablePlayer(playbackID),
+            let item = player.currentItem, player.rate > 0
+        else {
+            return false
+        }
+        let token = UUID()
+        let started = entries.withLockUnchecked { _ -> Bool in
+            guard entry.seekToken == nil else { return false }
+            entry.seekToken = token
+            return true
+        }
+        guard started else { return false }
+        let target = Self.seekTarget(position, duration: entry.duration, loop: entry.video.loop)
+        player.rate = 1
+        item.cancelPendingSeeks()
+        let clear: @Sendable () -> Void = { [weak self] in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    self?.entries.withLockUnchecked { entries in
+                        if let current = entries[playbackID], current.seekToken == token {
+                            current.seekToken = nil
+                        }
+                    }
+                }
+            }
+        }
+        player.seek(
+            to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero
+        ) { _ in clear() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.seekTimeout) { clear() }
+        logger.info("Khớp máy con: tua video tới \(target, privacy: .public) giây")
+        return true
+    }
+
     // MARK: - Phát hết (T1.19)
 
     /// Đăng ký thông báo hết, hỏng giữa chừng của mọi `AVPlayerItem` (một lần cho cả bể); lọc theo `knownItems`.

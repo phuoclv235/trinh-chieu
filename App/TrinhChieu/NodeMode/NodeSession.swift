@@ -11,7 +11,7 @@ import os
 /// mã thiết bị, Danh sách cần có, pha) chuyển cho ``onEffect``.
 @MainActor final class NodeSession {
     /// Khoá `UserDefaults` cho địa chỉ máy chủ nhập tay (`host:port`), dùng khi Bonjour bị chặn trong mạng. Chưa có ô
-    /// nhập trên giao diện (TM.7): đặt bằng `defaults write`.
+    /// nhập trên giao diện (mẫu `design/nodes.html` chưa có ô nhập, để lại sau TM.7): đặt bằng `defaults write`.
     static let manualAddressKey = "TCNodeMasterAddress"
 
     private(set) var client: NodeClient
@@ -137,7 +137,8 @@ import os
             queue.append(.requestFailed(id))
             return
         }
-        let exchange = http.open(urlRequest)
+        let exchange = http.open(urlRequest, maxPending: NodeStreamBacklog.defaultLimit)
+        let logger = logger
         requests[id] = Task { [weak self] in
             guard let response = await exchange.head() else {
                 exchange.cancel()
@@ -165,7 +166,12 @@ import os
                         return
                     }
                     self.send(.streamBytes(id, chunk))
+                    exchange.consumed(chunk.count)
                 }
+            } catch is NodeStreamOverflow {
+                // TM.7: luồng chính không theo kịp (máy con quá bận): đóng luồng, nối lại nhận cảnh hiện tại.
+                logger.warning(
+                    "Luồng sự kiện vượt trần \(NodeStreamBacklog.defaultLimit, privacy: .public) byte, nối lại")
             } catch {
                 // Đứt mạng, hết giờ: như máy chủ đóng luồng.
             }
