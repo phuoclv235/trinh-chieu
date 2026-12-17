@@ -12,8 +12,8 @@ import os
 /// cuối). Lỗi của mảng Đèn chỉ đổi trạng thái của nó và một cảnh báo; hình, tiếng, phím không đổi.
 @MainActor @Observable final class LightingModule {
     /// Dựng phiên (test thay bằng phiên dùng đường gửi giả).
-    typealias SessionFactory = @MainActor (_ libraryRoot: URL, _ journalDirectory: URL, LightingSettings) ->
-        LightingSession
+    typealias SessionFactory =
+        @MainActor (_ libraryRoot: URL, _ journalDirectory: URL, LightingSettings) -> LightingSession
 
     /// Nhịp gọi `session.tick()`.
     nonisolated static let tickInterval = 0.25

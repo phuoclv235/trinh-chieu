@@ -195,6 +195,9 @@ struct OutputLookQuickEditor: View {
         case .coveredRegion: return "Có vùng bị vùng khác che gần hết."
         case .tooManyBlurs: return "Quá nhiều vùng làm mờ."
         case .missingMedia: return "Ảnh của một lớp không còn trong thư viện."
+        case .personOverSlide:
+            return
+                "Người có thể che chữ của trang. Hợp với trang có chữ dồn trái, ảnh, video; bài hát, câu Kinh Thánh dài nên dùng “Người cạnh chữ”."
         case .outsideSafeArea, .hiddenSlide, .invisibleLayer: return "Bố cục cần xem lại."
         }
     }

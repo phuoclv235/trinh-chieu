@@ -651,6 +651,9 @@ public enum IgnoreReason: Sendable, Equatable {
             let sequence = provider.sequence(for: live.source)
             let first = sequence?.slides.indices.first { sequence?.slides[$0].slide.enabled == true }
             command = first.map { .goLive(live.source, slideIndex: $0) }
+        case .nextItem:
+            // Mục media "Sang mục kế" (T1.19 PR 3b): sang mục kế dù "Hết trang thì sang mục kế" đang tắt.
+            command = nextItemCommand(after: live.source)
         }
         guard let command, send(command) == .applied else {
             // Cuối chương trình hay nguồn không còn: hẹn giờ mất, không làm gì.
@@ -734,21 +737,39 @@ public enum IgnoreReason: Sendable, Equatable {
             journal?.record(state)
             return false
         }
-        for item in plan.items[(position + 1)...] where item.isLiveable {
-            let source = LiveSource.planItem(planID: event.planID, itemID: item.id)
-            guard let sequence = provider.sequence(for: source),
-                let first = sequence.slides.indices.first(where: { sequence.slides[$0].slide.enabled })
-            else {
-                continue
-            }
+        if let command = firstLiveable(in: plan, after: position) {
             event.outcome = .wentNext
             state.plannedStartEvent = event
-            return send(.goLive(source, slideIndex: first)) == .applied
+            return send(command) == .applied
         }
         event.outcome = .noNextItem
         state.plannedStartEvent = event
         journal?.record(state)
         return false
+    }
+
+    /// Lệnh lên trang bật đầu tiên của mục lên màn được đầu tiên sau vị trí `position` của `plan`; `nil` khi hết.
+    private func firstLiveable(in plan: ServicePlan, after position: Int) -> ShowCommand? {
+        for item in plan.items[(position + 1)...] where item.isLiveable {
+            let source = LiveSource.planItem(planID: plan.id, itemID: item.id)
+            guard let sequence = provider.sequence(for: source),
+                let first = sequence.slides.indices.first(where: { sequence.slides[$0].slide.enabled })
+            else {
+                continue
+            }
+            return .goLive(source, slideIndex: first)
+        }
+        return nil
+    }
+
+    /// Lên mục kế của mục chương trình `source`; nguồn ngoài chương trình hay mục cuối: `nil`.
+    private func nextItemCommand(after source: LiveSource) -> ShowCommand? {
+        guard case .planItem(let planID, let itemID) = source, let plan = provider.plan(planID),
+            let position = plan.items.firstIndex(where: { $0.id == itemID })
+        else {
+            return nil
+        }
+        return firstLiveable(in: plan, after: position)
     }
 
     /// Ghi nhật ký; trong lúc chạy hành động theo trang hay tự sang trang thì đánh dấu `fromSlide`.

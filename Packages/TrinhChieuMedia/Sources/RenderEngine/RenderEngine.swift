@@ -326,6 +326,11 @@ public final class RenderEngine {
     }
 
     /// Tắt tiếng mọi video khi thiết bị phát đã chọn đang vắng (TR.6 PR 2): không để tiếng rơi về loa máy.
+    /// Bỏ ảnh các dòng phụ đề đã dựng (tắt phiên dịch, TP.5 PR 2): trả bộ nhớ, buổi sau bắt đầu sạch.
+    public func purgeCaptionTextures() {
+        cache.purgeCaptions()
+    }
+
     public func setAudioSilenced(_ silenced: Bool) {
         videoPool.setAudioSilenced(silenced)
     }

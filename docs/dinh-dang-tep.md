@@ -180,6 +180,8 @@ Thư viện mới tạo có sẵn 3 mẫu: "Lời bài hát giữa màn", "Lời
 
 Lớp chiếu của mục media (2026-12-03): mục `media` có thể mang trường tuỳ chọn `layer` (`background`, `clip`, `overlay`). Có trường: bấm mục thì media ghim vào lớp đó, trang chữ đang chiếu giữ nguyên, cảnh của mục (`lookID`) đổi cùng lúc; sang mục bằng phím kế tiếp lần hai (media còn trên lớp) thì bỏ qua mục. Thiếu trường: chiếu thay trang như trước. Hệ thống không ghi trường khi thiếu, tệp cũ đọc được (cùng `schemaVersion` 1, không cần bước chuyển đổi). Mục media mới thêm từ thư viện, khung Media mặc định `clip`.
 
+Khi phát hết của mục media (T1.19 PR 3b, 2026-12-17): trường tuỳ chọn `advanceOnEnd: true` là "Sang mục kế" khi video của mục chạy tới cuối (trần chờ là thời lượng cộng 2 giây, chưa biết thời lượng thì 3.600 giây; video hỏng hẳn thì sang sau 8 giây). Thiếu trường là "Dừng ở khung cuối" như trước. Chỉ áp cho mục chiếu thay trang (không có `layer`) và media là video. Hệ thống chỉ ghi trường khi bật, tệp cũ đọc và ghi lại y nguyên (cùng `schemaVersion` 1).
+
 Nhạc của mục (T1.18): mục `presentation`, `scripture`, `media` có thể mang trường tuỳ chọn `audio`:
 
 ```json

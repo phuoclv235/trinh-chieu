@@ -37,6 +37,28 @@ public struct SlideSequence: Sendable, Equatable {
         self.init(source: source, title: title, slides: [item])
     }
 
+    /// Trần chờ khi chưa đọc được thời lượng video của mục "Sang mục kế": tín hiệu hết video của bộ phát tới trước.
+    public static let planMediaUnknownCeiling: Double = 3_600
+
+    /// Chuỗi một trang của mục media trong chương trình (chiếu thay trang). Mục bật "Sang mục kế" (``PlanMediaItem/
+    /// advanceOnEnd``) và media là video: trang tự sang mục kế khi video phát hết (T1.19 PR 3b), trần chờ là thời lượng
+    /// cộng ``PreServiceLoop/videoCeilingMargin`` giây (chưa biết thời lượng: ``planMediaUnknownCeiling``). Mục có lớp
+    /// chiếu riêng (``PlanMediaItem/layer``) không thay trang nên không tự sang.
+    public init(planMedia item: PlanMediaItem, source: LiveSource, title: String, kind: MediaKind?, duration: Double?) {
+        self.init(media: item.mediaID, source: source, title: title)
+        guard item.advanceOnEnd == true, item.layer == nil, kind == .video, var first = slides.first else {
+            return
+        }
+        let range = SlideAction.autoAdvanceRange
+        var ceiling = Self.planMediaUnknownCeiling
+        if let duration, duration.isFinite, duration > 0 {
+            ceiling = duration + PreServiceLoop.videoCeilingMargin
+        }
+        ceiling = min(max(ceiling, range.lowerBound), range.upperBound)
+        first.slide.setActions([.autoAdvance(after: ceiling, then: .nextItem, onMediaEnd: true)])
+        slides[0] = first
+    }
+
     /// Chỉ số của trang có `slideID`, `nil` nếu không còn.
     public func index(ofSlide slideID: UUID) -> Int? {
         slides.firstIndex { $0.slide.id == slideID }

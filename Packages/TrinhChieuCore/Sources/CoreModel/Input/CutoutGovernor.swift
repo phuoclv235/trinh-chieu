@@ -77,7 +77,7 @@ public enum CutoutNotice: String, Sendable, Hashable, Codable {
         case .bypassed:
             return "Tách nền tạm tắt vì máy bận, camera hiện nguyên khung."
         case .suspended:
-            return "Tách nền đã tắt cho buổi này. Bạn bật lại ở ô Zoom khi máy rảnh hơn."
+            return "Tách nền đã tắt cho buổi này vì máy bận nhiều lần. Đổi Mức sang Nhẹ ở Thiết lập camera để bật lại."
         }
     }
 }

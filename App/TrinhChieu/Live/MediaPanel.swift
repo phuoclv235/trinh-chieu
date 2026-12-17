@@ -319,7 +319,7 @@ struct MediaPanel: View {
             switch row {
             case .media(let info):
                 MediaCard(info: info, playlists: playlists, inPlaylist: playlist.id) {
-                    send(info)
+                    environment.sendMediaCard(info, inPlaylist: playlist.id)
                 }
             case .removed(let id):
                 RemovedMediaCard(mediaID: id, playlistID: playlist.id)
@@ -675,8 +675,8 @@ private struct PlaylistColumn: View {
             Text(verbatim: "Phát tiếp mục kế").tag(PlaylistEndBehavior.playNext)
             Text(verbatim: "Lặp cả danh sách").tag(PlaylistEndBehavior.loopAll)
         } label: {
-            // Video phát tiếp theo danh sách cần tín hiệu hết video từ bộ phát (T1.19 PR 3): hiện chỉ áp cho âm thanh.
-            Text(verbatim: "Khi phát hết (âm thanh)")
+            // Âm thanh qua hàng chờ (T1.18); video bấm từ danh sách thì lớp theo danh sách (T1.21, ``PlaylistFollow``).
+            Text(verbatim: "Khi phát hết")
         }
         .pickerStyle(.menu)
         Divider()

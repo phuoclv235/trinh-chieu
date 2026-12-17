@@ -62,7 +62,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Lần gặp:** 89 job, 26/11 đến 15/12 (nhiều nhất 02/12: 28).
 - **Quy tắc hay vi phạm:** `AddLines` "add 1 line break" (86 chỗ: tham số xuống dòng nửa vời, closure `isTargeted:` một dòng), `Indentation` (80), `LineLength` (34), `ReplaceForEachWithForLoop` (6), `TrailingComma` (3).
 - **Cách sửa:** sửa đúng dòng log chỉ ra. Trên Mac: `swift format --in-place <tệp>` rồi commit. Tên tham số giữ lowerCamelCase kể cả khi bắt chước API C (`cdataBlock`).
-- **Lệch bản công cụ (16/12):** core Linux xanh mà `check.sh --full` trên MacBook (swift-format 6.4) đỏ ở kiểu bộ (tuple) xuống nhiều dòng trong `typealias` (`RemoteConnection.swift`, `AddLines`, `Indentation`). Sửa: đặt tên cho kiểu bộ bằng `typealias` riêng để mỗi dòng ngắn, cả hai bản cùng nhận. Tránh viết kiểu bộ nhiều dòng.
+- **Lệch bản công cụ (16/12):** core Linux xanh mà `check.sh --full` trên MacBook (swift-format 6.4) đỏ ở kiểu bộ (tuple) xuống nhiều dòng trong `typealias` (`RemoteConnection.swift`, `AddLines`, `Indentation`). Sửa: đặt tên cho kiểu bộ bằng `typealias` riêng để mỗi dòng ngắn, cả hai bản cùng nhận. Tránh viết kiểu bộ nhiều dòng. 17/12 PR 332: lặp lại với kiểu hàm trong `typealias` xuống dòng sau `->` (`LightingModule.swift:15`); sửa: xuống dòng ngay sau `=`, cả kiểu hàm một dòng.
 - **Phòng:** mục 3, điều 1 và 2.
 
 ### CI-02. lint-do-ben (mã tự sập)
@@ -266,13 +266,13 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** bỏ phần mở rộng; so Optional mà không cần `Equatable`: `#expect(x.map { _ in true } == nil)` hoặc `#expect(x == nil)` chỉ khi kiểu đã `Equatable`.
 - **Phòng:** trong test đừng thêm giao thức cho kiểu của module được thử; cần so sánh thì so từng trường.
 
-### CI-31. Lỗi biên dịch App chỉ thấy trên macOS: thiếu `import os`, Optional sai, nhãn subscript
+### CI-31. Lỗi biên dịch App chỉ thấy trên macOS: thiếu `import os`, Optional sai, nhãn subscript, case không có
 
-- **Dấu hiệu:** `error: cannot find 'Logger' in scope|error: initializer for conditional binding must have Optional type|error: extraneous argument label '[a-z]+:' in subscript`
-- **Lần gặp:** 2 (2026-12-17; PR 315, job `macos`: `PresentationTrashCommands.swift` thiếu `import os`; `ZoomCaptionBridge.swift` viết `if let x = CaptionLanguage(rawValue:)` trong khi `CaptionLanguage` là struct có init không trả Optional; `OutputLookEditorWindow.swift` gọi `list[id: x]` trong khi `subscript(id:)` của Swift không có nhãn ngoài).
+- **Dấu hiệu:** `error: cannot find 'Logger' in scope|error: initializer for conditional binding must have Optional type|error: extraneous argument label '[a-z]+:' in subscript|error: type '[A-Za-z]+' has no member`
+- **Lần gặp:** 3 (2026-12-17; PR 336, job `macos`: `LayerCompositor.swift` (`TrinhChieuMedia`) so `layer.kind == .captions` trong khi `LayerKind` không có `captions` (phụ đề đi ở lớp `message`; `captions` là của `LookComponent`). PR 315, job `macos`: `PresentationTrashCommands.swift` thiếu `import os`; `ZoomCaptionBridge.swift` viết `if let x = CaptionLanguage(rawValue:)` trong khi `CaptionLanguage` là struct có init không trả Optional; `OutputLookEditorWindow.swift` gọi `list[id: x]` trong khi `subscript(id:)` của Swift không có nhãn ngoài).
 - **Nguyên nhân:** App chỉ biên dịch trên macOS; container Linux không bắt được. `Logger(.module, "Tên")` nằm trong mở rộng của `os.Logger`, tệp nào dùng cũng phải `import os`.
 - **Cách sửa:** thêm `import os`; bỏ `let` khỏi điều kiện, gán thẳng rồi so sánh.
-- **Phòng:** trước khi đẩy tệp App mới, `grep -L "^import os" $(grep -l "Logger(" <tệp mới>)` phải rỗng; kiểm kiểu của `init(rawValue:)` (enum trả Optional, struct `RawRepresentable` tự viết thường không); `subscript(id: T)` gọi là `x[giá trị]`, chỉ `subscript(id id: T)` mới cần nhãn.
+- **Phòng:** trước khi đẩy tệp App mới, `grep -L "^import os" $(grep -l "Logger(" <tệp mới>)` phải rỗng; mã App hay `TrinhChieuMedia` dùng `.case` của kiểu lõi thì grep định nghĩa kiểu đó (tên giống nhau ở hai enum khác nhau); kiểm kiểu của `init(rawValue:)` (enum trả Optional, struct `RawRepresentable` tự viết thường không); `subscript(id: T)` gọi là `x[giá trị]`, chỉ `subscript(id id: T)` mới cần nhãn.
 
 ## 5. Mẫu thêm mục mới
 

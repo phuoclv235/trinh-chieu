@@ -916,6 +916,20 @@ private struct PlanRow: View {
                 Text(verbatim: "Chiếu ở lớp")
             }
             .disabled(locked)
+            // T1.19 PR 3b: chỉ mục video chiếu thay trang; mục có lớp chiếu riêng không thay trang nên không tự sang.
+            if media.layer == nil, environment.library?.media[media.mediaID]?.kind == .video {
+                Picker(
+                    selection: Binding(
+                        get: { media.advanceOnEnd == true },
+                        set: { environment.setPlanItemAdvanceOnEnd($0, for: item.id) })
+                ) {
+                    Text(verbatim: "Dừng ở khung cuối").tag(false)
+                    Text(verbatim: "Sang mục kế").tag(true)
+                } label: {
+                    Text(verbatim: "Khi phát hết")
+                }
+                .disabled(locked)
+            }
         case .scripture:
             EmptyView()
         }

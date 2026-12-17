@@ -191,6 +191,18 @@ extension AppEnvironment {
         }
     }
 
+    /// Khi phát hết của mục media chiếu thay trang (T1.19 PR 3b): `true` là sang mục kế khi video chạy tới cuối.
+    func setPlanItemAdvanceOnEnd(_ advance: Bool, for id: UUID) {
+        guard allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
+        editPlan("Đổi việc khi phát hết của mục") { plan in
+            guard let index = plan.items.firstIndex(where: { $0.id == id }),
+                case .media(var item) = plan.items[index]
+            else { return }
+            item.advanceOnEnd = advance ? true : nil
+            plan.items[index] = .media(item)
+        }
+    }
+
     func setPlanItemLook(_ lookID: UUID?, for id: UUID) {
         guard allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
         editPlan("Đổi cảnh của mục") { plan in

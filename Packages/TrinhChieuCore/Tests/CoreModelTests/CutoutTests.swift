@@ -114,6 +114,24 @@ struct CutoutLookTests {
             #expect(kind.look(canvas: .fullHD).regions.allSatisfy { $0.cutout == nil })
         }
     }
+
+    @Test("Kiểm bố cục: người tách nền đè trang chiếu thì cảnh báo; người cạnh chữ, ẩn, tắt tách thì không")
+    func personOverSlideIssue() {
+        let beside = OutputLook.BuiltIn.personBesideText.look(canvas: .fullHD)
+        #expect(!LookEditing.check(beside).contains { $0.kind == .personOverSlide })
+        var over = OutputLook.BuiltIn.personOverSlide.look(canvas: .fullHD)
+        let issue = LookEditing.check(over).first { $0.kind == .personOverSlide }
+        #expect(issue?.severity == .warning)
+        #expect(issue?.regionIDs == [over.regions[2].id, over.regions[1].id])
+        over.regions[2].visible = false
+        #expect(!LookEditing.check(over).contains { $0.kind == .personOverSlide })
+        over.regions[2].visible = true
+        over.regions[2].cutout = nil
+        #expect(!LookEditing.check(over).contains { $0.kind == .personOverSlide })
+        over.regions[2].cutout = .person
+        over.regions[1].visible = false
+        #expect(!LookEditing.check(over).contains { $0.kind == .personOverSlide })
+    }
 }
 
 @Suite("Tách nền: Nguồn vào của máy")
