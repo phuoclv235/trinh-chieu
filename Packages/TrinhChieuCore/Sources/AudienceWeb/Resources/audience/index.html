@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f13">
+<meta name="referrer" content="no-referrer">
+<title>Buổi nhóm</title>
+<link rel="stylesheet" href="/live/app.css">
+<script src="/live/app.js" defer></script>
+</head>
+<body>
+<header class="au-head">
+  <div class="au-head__item" id="au-item"></div>
+  <div class="au-size">
+    <button id="au-smaller" aria-label="Chữ nhỏ hơn">A−</button>
+    <button id="au-bigger" aria-label="Chữ lớn hơn">A+</button>
+  </div>
+</header>
+<main class="au-main" aria-live="polite">
+  <h1 class="au-title" id="au-title"></h1>
+  <div class="au-lines" id="au-lines"></div>
+  <div class="au-secondary" id="au-secondary"></div>
+  <p class="au-wait" id="au-wait">Đang chờ nội dung</p>
+</main>
+<nav class="au-program" id="au-program" aria-label="Chương trình buổi nhóm" hidden><ol id="au-program-list"></ol></nav>
+<footer class="au-foot">
+  <a id="au-captions" class="au-link" hidden>Mở phụ đề dịch</a>
+  <span class="au-status" id="au-status" role="status"></span>
+</footer>
+<noscript><p class="au-wait">Trang này cần JavaScript.</p></noscript>
+</body>
+</html>

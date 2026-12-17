@@ -20,6 +20,7 @@ let package = Package(
         .library(name: "LocalWeb", targets: ["LocalWeb"]),
         .library(name: "CaptionWeb", targets: ["CaptionWeb"]),
         .library(name: "ControlWeb", targets: ["ControlWeb"]),
+        .library(name: "AudienceWeb", targets: ["AudienceWeb"]),
         .executable(name: "remote-replay", targets: ["RemoteReplay"]),
         .library(name: "SettingsTransfer", targets: ["SettingsTransfer"]),
         .executable(name: "caption-replay", targets: ["CaptionReplay"]),
@@ -164,6 +165,18 @@ let package = Package(
         ),
         .testTarget(
             name: "CaptionWebTests", dependencies: ["CaptionWeb", "LiveCaption"], exclude: ["Fixtures"],
+            swiftSettings: commonSettings
+        ),
+        // Trang hội chúng (TI.1): trạng thái công khai của trang đang chiếu, luồng SSE dưới `/live/`, trang ở
+        // `Resources/audience`. Phần không đụng mạng; tầng nối ở ứng dụng (PR 3).
+        .target(
+            name: "AudienceWeb",
+            dependencies: ["CoreModel", "LocalWeb"],
+            resources: [.copy("Resources/audience")],
+            swiftSettings: commonSettings
+        ),
+        .testTarget(
+            name: "AudienceWebTests", dependencies: ["AudienceWeb", "CoreModel", "LocalWeb"],
             swiftSettings: commonSettings
         ),
         // Trợ lý soạn (TA.2): chia trang lời bài hát, dựng chương trình từ văn bản dán. Target lá, thuần: không gọi mạng

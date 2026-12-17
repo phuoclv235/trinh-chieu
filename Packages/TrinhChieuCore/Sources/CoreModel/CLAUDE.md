@@ -129,6 +129,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/ShowSnapshot.swift` | `ShowSnapshot`, `ShowJournaling`: Ảnh chụp trạng thái buổi nhóm để mở lại sau crash (TR.2). |
 | `Show/ShowState.swift` | `ShowState`, `AutoAdvanceState`, `PlannedStartEvent`, `LayerClear`, `AudioLayerState`, `LayerTransport`, ...: Ảnh chụp trạng thái trình chiếu. |
 | `Show/ShowTimers.swift` | `TimerSetup`, `TimerState`: Cách chạy của một Đồng hồ (TD.5). |
+| `Show/SlidePlainText.swift` | `Slide.plainText`: chữ các phần tử chữ của trang (không ghi chú), dùng chung cho Màn hình nhắc, remote web, trang hội chúng |
 | `Show/SlideSequence.swift` | `SlideSequence`, `SequencedSlide`: Chuỗi trang phẳng của một nguồn, theo đúng thứ tự chiếu. |
 | `Show/ViewingArea.swift` | `ViewingArea`, `RegionPlacement`, `LookComponent` (mở rộng), `LookRegion` (mở rộng), `OutputLook` (mở rộng): Vùng xem chính của một đầu ra (TB.4): phần trên của khung vẽ mà người xem thấy rõ. |
 | `Show/ZoomLook.swift` | `ZoomLookRestore`, `InputSourceID` (mở rộng): Bản ghi trả lại Cảnh Màn LED khi tắt Zoom (Phuoc 2026-12-16: "Có cue khi bấm nguồn zoom với scene chưa", chọn A). |

@@ -64,6 +64,7 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Bản dịch sai thuật ngữ, sai giọng Tin Lành | `Packages/TrinhChieuCore/Sources/LiveCaption/TranslationPrompt.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/Glossary.swift` | `caption` |
 | Phụ đề trên LED sai vị trí, hiệu ứng, chồng chữ | `App/TrinhChieu/Interpretation/CaptionOverlay.swift`, `Packages/TrinhChieuCore/Sources/LiveCaption/CaptionComposer.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/Captions.swift` | `caption` |
 | Phụ đề Zoom, trang phụ đề điện thoại | `Packages/TrinhChieuCore/Sources/LiveCaption/ZoomCaptionSender.swift`, `Packages/TrinhChieuCore/Sources/CaptionWeb/CaptionBroadcastHub.swift` | `caption` |
+| Trang hội chúng (`/live/`) không cập nhật, hiện "Đang chờ nội dung", lộ chữ không nên lộ, 503 khi đông | `Packages/TrinhChieuCore/Sources/AudienceWeb/AudienceState.swift`, `Packages/TrinhChieuCore/Sources/AudienceWeb/AudienceHub.swift`, `Packages/TrinhChieuCore/Sources/AudienceWeb/AudienceRouter.swift` | `audience` |
 | Remote web không ghép được, bị chặn, lệnh bị từ chối hay chạy hai lần | `Packages/TrinhChieuCore/Sources/ControlWeb/PairingRegistry.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/ControlWebRouter.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteCommandLedger.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/PeerPolicy.swift` | |
 | Remote hiện sai trang, thiếu trạng thái | `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteStateMapper.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteStateBuilder.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteHub.swift`, `App/TrinhChieu/Web/RemoteBridge.swift` | `remote` |
 | Điện thoại không mở được trang remote, cổng bận, mất kết nối khi đổi Wi-Fi, thiết bị đã ghép bị quên | `App/TrinhChieu/Web/LocalWebServer.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteConnection.swift`, `App/TrinhChieu/Web/RemoteDeviceStore.swift` | `remote` |
@@ -109,6 +110,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Packages/TrinhChieuCore/Sources/LiveCaption/` | Phiên dịch, phụ đề, gợi ý câu | `caption` |
 | `Packages/TrinhChieuCore/Sources/LocalWeb/` | Máy chủ web nội bộ, phần thuần: bộ đọc HTTP, SSE chung, mã QR | |
 | `Packages/TrinhChieuCore/Sources/CaptionWeb/` | Trang phụ đề điện thoại | `caption` |
+| `Packages/TrinhChieuCore/Sources/AudienceWeb/` | Trang hội chúng | `audience` |
 | `Packages/TrinhChieuCore/Sources/ControlWeb/` | Điều khiển từ xa: ghép thiết bị, quyền, bảng đường, trạng thái đẩy về | |
 | `Packages/TrinhChieuCore/Sources/ComposeAssistant/` | Trợ lý soạn | `compose` |
 | `Packages/TrinhChieuCore/Sources/SettingsTransfer/` | Xuất nhập cấu hình | `settings` |
@@ -180,6 +182,7 @@ Mỗi dòng nhật ký mang mã module ở đầu mục (category), dạng `<mã
 | `diag` | Canh treo, sự cố, MetricKit | `Diagnostics`, `CoreModel/Diagnostics` |
 | `remote` | Máy chủ web nội bộ, remote web, thiết bị đã ghép | `App/TrinhChieu/Web`, `ControlWeb`, `LocalWeb` |
 | `rec` | Ghi hình một đầu ra kèm tiếng, đổi ổ dự phòng, sổ ghi dở | `CoreModel/Recording` (ứng dụng ở TG.1 PR 2) |
+| `audience` | Trang hội chúng: trạng thái công khai, luồng SSE `/live/`, lời nhắn | `AudienceWeb` (ứng dụng ở TI.1 PR 3) |
 
 Đọc nhật ký trên Mac (qua Remote Control):
 

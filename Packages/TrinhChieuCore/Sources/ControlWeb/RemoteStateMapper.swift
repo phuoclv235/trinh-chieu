@@ -81,15 +81,8 @@ public enum RemoteStateMapper {
         }
     }
 
-    /// Chữ của mọi phần tử chữ trên trang (NFC), mỗi phần tử một dòng, bỏ phần tử rỗng.
+    /// Chữ của mọi phần tử chữ trên trang (``Slide/plainText``, chung với trang hội chúng).
     public static func plainText(of slide: Slide) -> String {
-        var lines: [String] = []
-        for case .text(let element) in slide.elements {
-            let text = element.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !text.isEmpty {
-                lines.append(text.precomposedStringWithCanonicalMapping)
-            }
-        }
-        return lines.joined(separator: "\n")
+        slide.plainText
     }
 }
