@@ -112,7 +112,8 @@ struct SemanticSearchTests {
 @Suite("TA.5 PR 2: SemanticSearchPerformanceTests (chỉ cảnh báo)")
 struct SemanticSearchPerformanceTests {
     @Test(
-        "35 000 vectơ 512 chiều: nearest dưới 30 ms, nạp dưới 150 ms (bản debug nới 50 lần; bản -O đo 5,5 ms và 82 ms)")
+        "35 000 vectơ 512 chiều: nearest dưới 30 ms, nạp dưới 150 ms (debug nới 100 lần, tốt nhất 3 vòng; -O đo 5,5 ms, 82 ms)"
+    )
     func large() async throws {
         let directory = tempDirectory()
         let url = directory.appendingPathComponent("p.tcvec")
@@ -126,14 +127,19 @@ struct SemanticSearchPerformanceTests {
         await store.upsert(batch)
         try await store.save()
         #if DEBUG
-            let factor = 50.0
+            // MacBook đo 2,17 s ở bản debug khi máy bận (17/12, CI-13): nới 100 lần, lấy vòng tốt nhất trong 3.
+            let factor = 100.0
         #else
             let factor = 1.0
         #endif
         let query = batch[7].1
-        let start = ContinuousClock.now
-        let hits = await store.nearest(to: query, kinds: ["verse"], limit: 10)
-        let searchTime = ContinuousClock.now - start
+        var hits: [(id: String, score: Float)] = []
+        var searchTime = Duration.seconds(3600)
+        for _ in 0..<3 {
+            let start = ContinuousClock.now
+            hits = await store.nearest(to: query, kinds: ["verse"], limit: 10)
+            searchTime = min(searchTime, ContinuousClock.now - start)
+        }
         #expect(hits.first?.id == "v7")
         let reloaded = EmbeddingStore(fileURL: url, modelID: "p", dimension: 512)
         let loadStart = ContinuousClock.now
