@@ -365,7 +365,8 @@ final class PersonMatteWorker: @unchecked Sendable {
                 region: MTLRegionMake2D(0, 0, mask.width, mask.height), mipmapLevel: 0, withBytes: base,
                 bytesPerRow: mask.width)
         }
-        published.withLock { $0.texture = texture }
+        // `any MTLTexture` không Sendable; khoá vẫn bảo vệ trạng thái nên dùng bản không kiểm.
+        published.withLockUnchecked { $0.texture = texture }
         return true
     }
 }

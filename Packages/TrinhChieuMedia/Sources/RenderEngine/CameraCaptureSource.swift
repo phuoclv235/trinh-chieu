@@ -261,7 +261,8 @@ public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSample
         let now = CACurrentMediaTime()
         let frame = InputFrame(texture: texture, timestamp: now, retain: cvTexture)
         latest.withLock { $0 = frame }
-        latestBuffer.withLock { $0 = CameraPixelFrame(buffer: pixelBuffer, timestamp: now) }
+        let pixelFrame = CameraPixelFrame(buffer: pixelBuffer, timestamp: now)
+        latestBuffer.withLock { $0 = pixelFrame }
         lostAt.withLock { $0 = nil }
         if state != .running {
             setState(.running)
