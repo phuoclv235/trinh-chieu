@@ -46,6 +46,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Document/GeneratedBackground.swift` | `GeneratedBackground`, `GeneratedBackgroundError`, `GeneratedPalette`: Nền chuyển động (N7, ĐC9): nền do Hệ thống tự vẽ bằng shader, không cần tệp video. |
 | `Document/LibraryInfo.swift` | `LibraryInfo`: Thông tin thư viện (`library.json`). |
 | `Document/MediaAssetInfo.swift` | `MediaKind`, `MediaOriginKind`, `MediaOrigin`, `MediaAssetInfo`: Thông tin media (`media/<id>.json`). |
+| `Document/MediaCue.swift` | `MediaCue`, `MediaCueSchedule`: Mốc trên video (N3b, ĐC10): thời điểm trong clip để gửi lời nhắn lên màn hình nhắc, chạy Thao tác nhanh, sang trang hay mục kế; lịch thuần. |
 | `Document/MediaPlaylist.swift` | `PlaylistLayer`, `PlaylistEndBehavior`, `MediaPlaylist`: Danh sách phát của khung Media (T1.21): tên, thứ tự và các media bất kỳ loại. |
 | `Document/MediaRole.swift` | `MediaRole`, `MediaAssetInfo` (mở rộng): Ngăn media (T1.23): lớp mà một ảnh hoặc video thuộc về trong khung Media. |
 | `Document/Migration.swift` | `DocumentKind`, `DocumentMigration`: Loại tài liệu trong thư viện. |
@@ -113,6 +114,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/GroupLabel+DisplayName.swift` | `GroupLabel` (mở rộng) |
 | `Show/ItemRestore.swift` | `ItemRestoreKey`, `ItemRestoreValue`, `ItemRestore`, `ShowState` (mở rộng), `SlideAction` (mở rộng): Bản ghi trả lại khi rời mục (TD.9): những gì lúc vào mục đã đổi, giá trị trước và giá trị mục đặt. |
 | `Show/LiveReferences.swift` | `LiveReferences`: Các mã mà nội dung đang chiếu dựa vào: bộ trình chiếu (nguồn trực tiếp, mục chương trình trỏ tới, mọi trang của chuỗi), và mã khác (trang đang chiếu, chương trình, mục, mẫu, media). |
+| `Show/MediaCueRunner.swift` | `MediaCueRunner`: Bộ chạy Mốc trên video (N3b, ĐC10) của `ShowController`: theo dõi từng lần phát video ghim ở lớp Nền, Clip, Lớp phủ, mỗi nhịp tính mốc tới hạn và trả việc cần làm. |
 | `Show/MeetingLoad.swift` | `MeetingLoad`: Cờ "đang dưới tải họp" (TR.7, biện pháp B6): Hệ thống trong phòng Zoom qua Cầu nối, hoặc phần mềm họp đang chạy và hình đang đi sang nó; `hasMeeting` là cờ rộng cho việc nền nặng. |
 | `Show/OutputTarget.swift` | `OutputTarget`: Đầu ra đích: nơi một cảnh được đưa tới. |
 | `Show/QuickBoardResolver.swift` | `QuickBoardResolver`: Giải Bảng bấm nhanh (TD.7) thành các ô hiện trên màn điều khiển và thành lệnh khi bấm. |

@@ -54,12 +54,14 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
     /// Ngăn media (T1.23). `nil`: theo ngăn gợi ý (``MediaRole/suggested(kind:duration:hasAudio:hasAlpha:)``). Thiếu
     /// hoặc giá trị lạ trong tệp là `nil`, `nil` thì không ghi ra: tệp cũ đọc rồi ghi lại y nguyên.
     public var role: MediaRole?
+    /// Mốc trên video (N3b, ĐC10), tối đa ``MediaCue/maxCues``. `nil`: không có mốc, không ghi ra tệp.
+    public var cues: [MediaCue]?
 
     public init(
         schemaVersion: Int = DocumentMigration.currentSchemaVersion, id: MediaID, kind: MediaKind,
         originalName: String, fileExtension: String, byteCount: Int? = nil, pixelSize: PixelSize? = nil,
         duration: Double? = nil, tags: [String] = [], importedAt: Date, origin: MediaOrigin = .copied,
-        endAction: EndAction? = nil, hasAudio: Bool? = nil, role: MediaRole? = nil
+        endAction: EndAction? = nil, hasAudio: Bool? = nil, role: MediaRole? = nil, cues: [MediaCue]? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -75,6 +77,7 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
         self.endAction = endAction?.normalized(for: id)
         self.hasAudio = hasAudio
         self.role = role
+        self.cues = cues.flatMap { $0.isEmpty ? nil : Array($0.prefix(MediaCue.maxCues)) }
     }
 
     /// Khi phát hết đang có hiệu lực: đặt tay, không thì mặc định gợi ý.
@@ -107,6 +110,7 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
         case endAction
         case hasAudio
         case role
+        case cues
     }
 
     /// Như mã hoá tự sinh, trừ `endAction` và `role`: giá trị hỏng hoặc lạ (bản Hệ thống mới hơn ghi) thành `nil`,
@@ -128,6 +132,21 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
         endAction = action?.normalized(for: id)
         hasAudio = (try? container.decodeIfPresent(Bool.self, forKey: .hasAudio)) ?? nil
         role = (try? container.decodeIfPresent(MediaRole.self, forKey: .role)) ?? nil
+        cues = Self.decodeCues(container)
+    }
+
+    /// Mốc hỏng hoặc kiểu lạ thì bỏ riêng mốc đó; quá ``MediaCue/maxCues`` thì cắt; rỗng là `nil`.
+    private static func decodeCues(_ container: KeyedDecodingContainer<CodingKeys>) -> [MediaCue]? {
+        guard var list = try? container.nestedUnkeyedContainer(forKey: .cues) else { return nil }
+        var result: [MediaCue] = []
+        while !list.isAtEnd, result.count < MediaCue.maxCues {
+            if let cue = try? list.decode(MediaCue.self) {
+                result.append(cue)
+            } else if (try? list.decode(DiscardedValue.self)) == nil {
+                break
+            }
+        }
+        return result.isEmpty ? nil : result
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -146,5 +165,13 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
         try container.encodeIfPresent(endAction, forKey: .endAction)
         try container.encodeIfPresent(hasAudio, forKey: .hasAudio)
         try container.encodeIfPresent(role, forKey: .role)
+        if let cues, !cues.isEmpty {
+            try container.encode(Array(cues.prefix(MediaCue.maxCues)), forKey: .cues)
+        }
     }
+}
+
+/// Bỏ qua một phần tử JSON bất kỳ trong mảng (mốc hỏng), để đọc tiếp phần tử sau.
+private struct DiscardedValue: Decodable {
+    init(from decoder: any Decoder) throws {}
 }

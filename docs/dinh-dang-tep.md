@@ -696,3 +696,26 @@ Một Nền chuyển động là một media loại `video` có tệp mô tả `
 | `stillOnBroadcast` | bool | mặc định `true`: đứng yên (giây 12) trên Cửa sổ phát và hình gửi Zoom |
 
 Giải mã khoan dung: khoá thiếu hoặc sai kiểu lấy mặc định, số ngoài biên bị kẹp. Tệp 0 byte, không phải đối tượng JSON, hoặc lớn hơn 64 KB là hỏng: thư viện vẫn mở, nền đó không có thông số và lớp của nó trống khi chiếu. Sáu nền dựng sẵn có mã cố định `7cb900000001` đến `7cb900000006` (`GeneratedBackground.builtIns`); thêm lại bộ dựng sẵn không ghi đè tệp đã có.
+
+## 23. Mốc trên video (`media/<id>.json`, trường `cues`, N3b)
+
+Trường tuỳ chọn `cues` của tệp media: tối đa 32 mốc. Không có mốc thì không ghi khoá. Chỉ cộng thêm: không tăng `schemaVersion`, không cần chuyển đổi hay `.bak`.
+
+```json
+"cues" : [
+  { "id" : "…", "at" : 30, "fromEnd" : true, "label" : "Còn 30 giây", "enabled" : true,
+    "effect" : { "type" : "stageMessage", "text" : "Ban hát chuẩn bị", "hold" : 10 } },
+  { "id" : "…", "at" : 4, "label" : "", "enabled" : true, "everyLoop" : true,
+    "effect" : { "type" : "runMacro", "macroID" : "…" } }
+]
+```
+
+| Khoá | Ý nghĩa |
+| --- | --- |
+| `at` | Giây tính từ đầu clip; có `fromEnd: true` thì tính lùi từ cuối (cần thời lượng) |
+| `label` | Nhãn trên dải tua, tối đa 60 ký tự |
+| `effect.type` | `stageMessage` (`text` tối đa 200 ký tự, `hold` 3...120 giây, mặc định 10), `runMacro` (`macroID`), `nextSlide`, `nextItem` |
+| `enabled` | Mặc định `true` |
+| `everyLoop` | Clip lặp: chạy ở mọi vòng; không có khoá là chỉ vòng đầu |
+
+Giải mã khoan dung: mốc hỏng hay kiểu việc lạ (bản Hệ thống mới hơn ghi) bị bỏ riêng, mốc khác giữ; thừa 32 mốc thì cắt. Mốc chạy theo đồng hồ trạng thái trong `ShowController` (`MediaCueRunner`), không vào sổ trạng thái: khôi phục sau crash thì mốc đã qua không chạy lại.

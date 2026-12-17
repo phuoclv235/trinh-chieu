@@ -67,6 +67,8 @@ public enum IgnoreReason: Sendable, Equatable {
     /// Mục chương trình mà lần chạy hành động khi vào mục đang thuộc về (TD.9): đếm ngược theo thời lượng mục tra ở đây
     /// trước, rồi mới tới mục đang chiếu.
     @ObservationIgnored private var actionItem: (planID: UUID, itemID: UUID)?
+    /// Mốc trên video (N3b): bộ theo dõi từng lần phát ghim, không vào ``ShowState``.
+    @ObservationIgnored private var mediaCues = MediaCueRunner()
 
     /// "Phát tiếp…" chỉ chạy khi clip đã ở trên lớp ít nhất chừng này giây (T1.19): chống quay quá nhanh.
     public static let minimumCueAge: TimeInterval = 1
@@ -189,6 +191,7 @@ public enum IgnoreReason: Sendable, Equatable {
             // Lệnh sang trang đã dựng và xuất cảnh.
             return
         }
+        runMediaCues()
         var publication = resolver.resolve(state: state, provider: provider, now: clock.now)
         // Chữ động (TD.5): chỉ xuất lại khi chuỗi kết quả thật sự đổi; cảnh không có thẻ thì giống hệt lần trước.
         let outputsChanged =
@@ -400,6 +403,65 @@ public enum IgnoreReason: Sendable, Equatable {
             }
             if case .ignored(let reason) = apply(command), reason == .notFound || reason == .notLiveable {
                 state.failedActions.append(action)
+            }
+        }
+    }
+
+    // MARK: - Mốc trên video (N3b, ĐC10)
+
+    /// Chạy mốc tới hạn của các video ghim, mỗi nhịp. Mỗi việc đi qua ``send(_:)`` như lệnh bấm tay (cùng luật Tập dượt,
+    /// Khoá). Đóng băng hay tắt "Chạy hành động" (``ShowSettings/runSlideActions``) thì bộ theo dõi vẫn đi tiếp nhưng
+    /// không chạy gì, như hẹn giờ tự sang trang khi Đóng băng.
+    private func runMediaCues() {
+        let now = clock.now
+        if mediaCues.messageExpired(state: state, now: now) {
+            send(.setStageMessage(nil))
+        }
+        let provider = self.provider
+        let firings = mediaCues.step(state: state, now: now) { id in
+            guard let info = provider.mediaInfo(id), let cues = info.cues, !cues.isEmpty else { return nil }
+            return MediaCueRunner.MediaCues(
+                cues: cues, duration: info.duration, loops: info.effectiveEndAction == .loop)
+        }
+        guard !firings.isEmpty, state.settings.runSlideActions, !state.isFrozen else { return }
+        for firing in firings {
+            performCue(firing.cue.effect, now: now)
+        }
+    }
+
+    private func performCue(_ effect: MediaCue.Effect, now: Date) {
+        switch effect {
+        case .stageMessage(let text, let hold):
+            if send(.setStageMessage(text)) == .applied {
+                mediaCues.noteMessage(text, hold: hold, now: now)
+            }
+        case .runMacro(let id):
+            guard provider.macro(id) != nil else {
+                // Thao tác nhanh đã xoá: bỏ qua, màn điều khiển cảnh báo nhẹ như hành động hỏng.
+                state.failedActions = [.runMacro(id)]
+                return
+            }
+            send(.runMacro(id))
+        case .nextSlide:
+            send(.next)
+        case .nextItem:
+            goToNextPlanItem()
+        }
+    }
+
+    /// Sang mục chiếu được kế tiếp của chương trình đang chiếu. Không có chương trình hay đã ở mục cuối: bỏ qua.
+    private func goToNextPlanItem() {
+        guard case .planItem(let planID, let itemID)? = state.live?.source, let plan = provider.plan(planID),
+            let position = plan.items.firstIndex(where: { $0.id == itemID })
+        else {
+            return
+        }
+        for item in plan.items[(position + 1)...] where item.isLiveable {
+            let source = LiveSource.planItem(planID: planID, itemID: item.id)
+            let slides = provider.sequence(for: source)?.slides ?? []
+            let first = slides.indices.first { slides[$0].slide.enabled } ?? 0
+            if send(.goLive(source, slideIndex: first)) == .applied {
+                return
             }
         }
     }
