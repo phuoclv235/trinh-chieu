@@ -324,7 +324,9 @@ final class LayerCompositor {
                     pixelWidth: size.width,
                     pixelHeight: size.height,
                     scale: Double(scale),
-                    caption: target.layer.kind == .captions
+                    // Phụ đề đi ở lớp `message` (`SceneResolver.captionLayer`); thông báo màn nhắc cũng ở lớp này, ít
+                    // và hiếm đổi nên chung ngăn có trần với phụ đề.
+                    caption: target.layer.kind == .message
                 )
                 switch cache.lookup(.text(key), blocking: blocking) {
                 case .ready(let cached):

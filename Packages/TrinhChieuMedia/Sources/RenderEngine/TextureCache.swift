@@ -13,7 +13,7 @@ struct TextBlockKey: Hashable, Sendable {
     let pixelWidth: Int
     let pixelHeight: Int
     let scale: Double
-    /// Dòng phụ đề (lớp `captions`, TP.5 PR 2): nằm trong ngăn riêng có trần, vẽ ở hàng đợi ưu tiên thấp hơn, để
+    /// Dòng phụ đề (lớp `message`, TP.5 PR 2): nằm trong ngăn riêng có trần, vẽ ở hàng đợi ưu tiên thấp hơn, để
     /// phụ đề đổi vài lần mỗi giây suốt buổi nhóm không đẩy chữ trang chiếu, ảnh ra khỏi đệm.
     let caption: Bool
 
