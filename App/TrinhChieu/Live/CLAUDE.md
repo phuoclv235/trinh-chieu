@@ -28,6 +28,7 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | --- | --- |
 | `AudioLayerPlayer.swift` | `AudioLayerPlayer`, `Deck`: Bộ phát lớp Âm thanh (T1.18 PR 2): nhận ``AudioLayerState`` từ `ShowController` và phát bằng `AVPlayer`. |
 | `AutoRunControl.swift` | `AppEnvironment` (mở rộng), `AutoRunText`, `AutoRunButton`, `AutoRunPanel`, `AutoRunCommands`: Câu trạng thái của khối Tự chạy, tách riêng để test. |
+| `CameraSetupSheet.swift` | `CameraSetupSheet`: Hộp Thêm camera và Thiết lập camera (TV.1 PR 3, mẫu `design/input-sources.html` trạng thái `cam-setup`): danh sách thiết bị bên trái, hình xem trước sống 5 khung mỗi giây ở giữa (chỉ khi hộp mở), tên, |
 | `CaptureSourceViews.swift` | `InputSourcesSection`, `NoteRow`, `CaptureSourceCard`, `Badge`, `AddSourceCard`, `CaptureSourceSheet`: Bộ lọc "Nguồn vào" của khung Media (TZ.4 PR 2b, mẫu `design/input-sources.html`): thẻ Nguồn Zoom, thẻ từng Nguồn bắt hình, ô Thêm nguồn |
 | `ClearFade.swift` | `AppEnvironment` (mở rộng): Mờ dần khi xoá lớp (TD.3 PR 2): phím xoá từng lớp và nút xoá ở dải lớp mờ dần theo Cài đặt |
 | `ClipTransport.swift` | `TransportLayer`, `TransportPending`, `TransportInfo`, `AppEnvironment` (mở rộng), `GeneratorBox`, `ClipFrameThumbnailer`: Lớp mà dải tua dưới khung LED điều khiển (T1.24). |

@@ -283,4 +283,66 @@ struct CameraDemandTests {
             cameraLimit: 1)
         #expect(ranked.active == [InputSourceID("camera-r")] && ranked.denied == [InputSourceID("camera-p")])
     }
+
+    @Test("Luôn sẵn sàng: tệp cũ coi là bật, tắt được và khứ hồi; nguồn khác luôn tắt, không ghi trường")
+    func keepWarm() throws {
+        let json = """
+            {"sources":[{"id":"camera-x","kind":{"type":"camera","camera":{"uniqueID":"u"}}},
+            {"id":"camera-y","kind":{"type":"camera","camera":{"uniqueID":"v"}},"keepWarm":false},
+            {"id":"capture-1","name":"Safari","kind":{"type":"application","bundleID":"com.apple.Safari"}}]}
+            """
+        let list = try JSONDecoder().decode(InputSourceList.self, from: Data(json.utf8))
+        #expect(list[InputSourceID("camera-x")]?.keepWarm == true)
+        #expect(list[InputSourceID("camera-y")]?.keepWarm == false)
+        #expect(list[InputSourceID("capture-1")]?.keepWarm == false)
+        let again = try JSONDecoder().decode(InputSourceList.self, from: try JSONEncoder().encode(list))
+        #expect(again == list)
+        let capture = InputSource(name: "Safari", kind: .application(bundleID: "a"), keepWarm: true)
+        #expect(!capture.keepWarm)
+        #expect(!String(decoding: try JSONEncoder().encode(capture), as: UTF8.self).contains("keepWarm"))
+        #expect(list.keepWarmCameras == [InputSourceID("camera-x")])
+    }
+
+    @Test("Camera chính lên đầu danh sách giữ ấm")
+    func keepWarmOrder() {
+        let list = InputSourceList(
+            sources: [CameraSourceTests.camera("camera-a"), CameraSourceTests.camera("camera-b", uid: "usb-2")],
+            mainCameraID: InputSourceID("camera-b"))
+        #expect(list.keepWarmCameras == [InputSourceID("camera-b"), InputSourceID("camera-a")])
+    }
+
+    @Test("Ngân sách camera: camera trong cảnh trước, giữ ấm lấp chỗ trống, không trùng; giữ ấm không bị báo vượt")
+    func keepWarmBudget() {
+        let a = InputSourceID("camera-a")
+        let b = InputSourceID("camera-b")
+        let c = InputSourceID("camera-c")
+        let none = InputDemand.cameras(inScenes: [], keepWarm: [a, b, c])
+        #expect(none.active == [a, b] && none.denied.isEmpty)
+        let scene = InputDemand.cameras(inScenes: [c], keepWarm: [a, b, c])
+        #expect(scene.active == [c, a] && scene.denied.isEmpty)
+        let over = InputDemand.cameras(inScenes: [c, b, a], keepWarm: [a])
+        #expect(over.active == [c, b] && over.denied == [a])
+        let zero = InputDemand.cameras(inScenes: [a], keepWarm: [b], limit: 0)
+        #expect(zero.active.isEmpty && zero.denied == [a])
+    }
+}
+
+@Suite("Camera (TV.1 PR 2b): gợi ý hệ khung")
+struct CameraCadenceHintTests {
+    @Test("Cùng hệ hay tần số lạ: không gợi ý")
+    func sameFamily() {
+        #expect(CameraCadenceHint.message(cameraRate: 30, outputRate: 30) == nil)
+        #expect(CameraCadenceHint.message(cameraRate: 60, outputRate: 30) == nil)
+        #expect(CameraCadenceHint.message(cameraRate: 29, outputRate: 30) == nil)
+        #expect(CameraCadenceHint.message(cameraRate: 50, outputRate: 25) == nil)
+        #expect(CameraCadenceHint.message(cameraRate: 15, outputRate: 30) == nil)
+    }
+
+    @Test("Camera hệ 25 mà đầu ra 30 (và ngược lại): gợi ý nêu đúng số")
+    func mismatch() {
+        let hint = CameraCadenceHint.message(cameraRate: 25, outputRate: 30)
+        #expect(hint?.contains("hệ 25") == true && hint?.contains("đầu ra 30") == true)
+        #expect(CameraCadenceHint.message(cameraRate: 30, outputRate: 25)?.contains("hệ 30") == true)
+        #expect(CameraCadenceHint.message(cameraRate: 50, outputRate: 60) != nil)
+    }
 }
