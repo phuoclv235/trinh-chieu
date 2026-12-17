@@ -12,18 +12,21 @@ struct LibraryWindow: View {
 
     enum Section: String, CaseIterable, Identifiable {
         case serviceLog
+        case mediaCleanup
 
         var id: String { rawValue }
 
         var title: String {
             switch self {
             case .serviceLog: "Nhật ký buổi nhóm"
+            case .mediaCleanup: "Dọn media"
             }
         }
 
         var systemImage: String {
             switch self {
             case .serviceLog: "clock.arrow.circlepath"
+            case .mediaCleanup: "sparkles"
             }
         }
     }
@@ -95,6 +98,8 @@ struct LibraryWindow: View {
                 ServiceLogPane(browser: serviceLog, library: library) { id in
                     environment.requestEdit(id)
                 }
+            case .mediaCleanup:
+                MediaCleanupPane(library: library)
             }
         } else {
             EmptyStateView(
