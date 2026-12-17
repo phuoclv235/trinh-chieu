@@ -65,6 +65,26 @@ struct AppSettingsTests {
         #expect(!settings.lighting.isEnabled)
     }
 
+    @Test("TM.6: thiếu chế độ là Máy chủ đầy đủ, không hỏi lại; máy mới cài thì hỏi; giá trị lạ là đầy đủ")
+    func appModeMigration() throws {
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"libraryPath":"/tmp/a"}"#.utf8))
+        #expect(old.appMode == .full)
+        #expect(old.appModeChosen)
+        #expect(old.nodeMode == NodeModeSettings())
+        #expect(!AppSettings().appModeChosen)
+        let odd = #"{"appMode":"may-moi","appModeChosen":true,"nodeMode":{"lastAssignment":{"D1":"lạ"},"nodeID":"x"}}"#
+        let settings = try JSONDecoder().decode(AppSettings.self, from: Data(odd.utf8))
+        #expect(settings.appMode == .full)
+        #expect(settings.nodeMode.lastAssignment.isEmpty)
+        #expect(settings.nodeMode.nodeID == nil)
+        var saved = AppSettings()
+        saved.appMode = .node
+        saved.appModeChosen = true
+        saved.nodeMode = NodeModeSettings(nodeID: UUID(), lastAssignment: ["D1": .program], lastMasterName: "Máy chủ")
+        let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again == saved)
+    }
+
     @Test("TM.5: Máy con mặc định tắt; trường hỏng chỉ phần đó về mặc định; mã máy chủ đọc lại được")
     func nodeHostDefaultsOff() throws {
         let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"libraryPath":"/tmp/a"}"#.utf8))

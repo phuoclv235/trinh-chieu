@@ -54,13 +54,22 @@ public struct NodePairingRequestInfo: Sendable, Hashable, Identifiable {
     public var app: NodeAppInfo
     /// Số giây còn lại trước khi hết hạn (làm tròn lên).
     public var secondsLeft: Int
+    /// Địa chỉ mạng của máy con lúc gửi yêu cầu (TM.6); `nil` khi không biết.
+    public var address: String?
+    /// Số màn máy con báo kèm yêu cầu (TM.6); `nil` khi máy con bản cũ không gửi.
+    public var displayCount: Int?
 
-    public init(requestID: UUID, nodeID: NodeID, name: String, app: NodeAppInfo, secondsLeft: Int) {
+    public init(
+        requestID: UUID, nodeID: NodeID, name: String, app: NodeAppInfo, secondsLeft: Int, address: String? = nil,
+        displayCount: Int? = nil
+    ) {
         self.requestID = requestID
         self.nodeID = nodeID
         self.name = name
         self.app = app
         self.secondsLeft = secondsLeft
+        self.address = address
+        self.displayCount = displayCount
     }
 }
 
@@ -130,6 +139,9 @@ public actor NodeRegistry {
         var app: NodeAppInfo
         var code: String
         var createdAt: Date
+        /// Địa chỉ máy gọi và các màn máy con báo kèm (TM.6, tuỳ chọn).
+        var address: String?
+        var displays: [NodeDisplay]?
         var wrongAttempts = 0
         /// Mã thiết bị đã cấp, chờ máy con lấy.
         var token: String?
@@ -170,12 +182,15 @@ public actor NodeRegistry {
 
     // MARK: - Yêu cầu ghép
 
-    /// Máy con gửi yêu cầu ghép (`POST /node/pair`). Cùng `nodeID` gửi lại thì thay yêu cầu cũ của nó.
+    /// Máy con gửi yêu cầu ghép (`POST /node/pair`). Cùng `nodeID` gửi lại thì thay yêu cầu cũ của nó. `address` (địa
+    /// chỉ máy gọi) và `displays` (màn máy con báo kèm, TM.6) chỉ để hiện cho người trực; máy con bản cũ không gửi.
     public func requestPairing(
         nodeID: NodeID,
         name: String?,
         code: String,
         app: NodeAppInfo,
+        address: String? = nil,
+        displays: [NodeDisplay]? = nil,
         now: Date
     ) -> NodePairingRequestResult {
         guard Self.isSixDigits(code) else {
@@ -198,7 +213,9 @@ public actor NodeRegistry {
             pending.remove(at: oldest)
         }
         let request = Pending(
-            requestID: makeUUID(), nodeID: nodeID, name: Self.cleanName(name), app: app, code: code, createdAt: now)
+            requestID: makeUUID(), nodeID: nodeID, name: Self.cleanName(name), app: app, code: code, createdAt: now,
+            address: address.flatMap(Self.cleanAddress),
+            displays: displays.map { Array($0.prefix(limits.maxDisplays)) })
         pending.append(request)
         return .accepted(requestID: request.requestID)
     }
@@ -210,7 +227,8 @@ public actor NodeRegistry {
             let left = request.createdAt.addingTimeInterval(limits.requestLifetime).timeIntervalSince(now)
             return NodePairingRequestInfo(
                 requestID: request.requestID, nodeID: request.nodeID, name: request.name, app: request.app,
-                secondsLeft: max(Int(left.rounded(.up)), 0)
+                secondsLeft: max(Int(left.rounded(.up)), 0), address: request.address,
+                displayCount: request.displays?.count
             )
         }
     }
@@ -242,12 +260,18 @@ public actor NodeRegistry {
             entries[existing].token = token
             entries[existing].node.name = request.name
             entries[existing].node.lastSeen = now
+            if let displays = request.displays, !displays.isEmpty {
+                entries[existing].node.displays = displays
+            }
             node = entries[existing].node
         } else {
             guard entries.count < limits.maxNodes else {
                 return .full
             }
-            node = PairedNode(id: request.nodeID, name: request.name, pairedAt: now, lastSeen: now)
+            // Màn máy con báo kèm yêu cầu: người trực gán vai được ngay, không chờ báo cáo đầu tiên.
+            node = PairedNode(
+                id: request.nodeID, name: request.name, pairedAt: now, lastSeen: now,
+                displays: request.displays ?? [])
             entries.append(Entry(node: node, token: token))
         }
         pending[index].token = token
@@ -413,6 +437,23 @@ public actor NodeRegistry {
         view.append(contentsOf: scalars)
         let trimmed = String(String(view).prefix(maxNameLength)).trimmingCharacters(in: .whitespaces)
         return trimmed.isEmpty ? defaultName : trimmed
+    }
+
+    /// Địa chỉ máy gọi để hiện: chỉ chữ số, chữ cái ASCII, `.`, `:`, `%`, `-`, tối đa 64 ký tự; bỏ tiền tố
+    /// `::ffff:` của địa chỉ IPv4 viết kiểu IPv6. Rỗng hay có ký tự lạ thì `nil`.
+    public static func cleanAddress(_ address: String) -> String? {
+        var text = address.trimmingCharacters(in: .whitespaces)
+        if text.lowercased().hasPrefix("::ffff:"), text.dropFirst(7).contains(".") {
+            text = String(text.dropFirst(7))
+        }
+        guard !text.isEmpty, text.count <= 64,
+            text.unicodeScalars.allSatisfy({
+                $0.isASCII && ($0.properties.isAlphabetic || ".:%-0123456789".unicodeScalars.contains($0))
+            })
+        else {
+            return nil
+        }
+        return text
     }
 
     /// Mã màn: không rỗng, tối đa 128 ký tự, không ký tự điều khiển.

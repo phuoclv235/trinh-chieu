@@ -7,23 +7,39 @@ struct TrinhChieuApp: App {
     @State private var environment = AppEnvironment()
     @State private var interpretation = InterpretationController()
     @State private var updater = AppUpdater()
+    /// Chế độ của máy này (TM.6), đọc một lần lúc mở: chế độ đầy đủ, Chế độ máy con, hay chưa chọn (màn chọn).
+    @State private var launch = AppLaunch()
 
     var body: some Scene {
         Window(Text("Main window"), id: "main") {
-            RootView()
-                .environment(environment)
-                .environment(interpretation)
-                // Nền của thanh công cụ rỗng (giữ chỗ cho ba nút cửa sổ) không được che thanh tự vẽ.
-                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-                .onAppear {
-                    delegate.environment = environment
-                    environment.preflight.interpretation = interpretation
-                    startUpdater()
-                    ZoomBridgeDebug.startIfRequested(feeds: environment.zoomFeeds)
-                }
+            switch launch.mode {
+            case .none:
+                AppModeChooser { mode in launch.choose(mode, settings: environment.settings) }
+            case .some(.full):
+                RootView()
+                    .environment(environment)
+                    .environment(interpretation)
+                    // Nền của thanh công cụ rỗng (giữ chỗ cho ba nút cửa sổ) không được che thanh tự vẽ.
+                    .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                    .onAppear {
+                        delegate.environment = environment
+                        environment.preflight.interpretation = interpretation
+                        startUpdater()
+                        ZoomBridgeDebug.startIfRequested(feeds: environment.zoomFeeds)
+                    }
+            case .some(.node):
+                // Chế độ máy con: không khởi động `AppEnvironment` (thư viện, remote, Zoom...), chỉ phần nhận cảnh.
+                let controller = launch.nodeController(settings: environment.settings)
+                NodeModeRoot(controller: controller)
+                    .onAppear {
+                        delegate.nodeMode = controller
+                        startNodeUpdater(controller)
+                    }
+            }
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1512, height: 945)
+        .defaultSize(width: launch.mode == .full ? 1512 : 640, height: launch.mode == .full ? 945 : 520)
+        .windowResizability(launch.mode == .full ? .automatic : .contentSize)
         .commands {
             CommandGroup(replacing: .newItem) {}
             UpdateCommands(updater: updater)
@@ -65,9 +81,13 @@ struct TrinhChieuApp: App {
         .restorationBehavior(.disabled)
 
         Settings {
-            SettingsView()
-                .environment(environment)
-                .environment(interpretation)
+            if launch.mode == .node {
+                NodeModeSettingsView()
+            } else {
+                SettingsView()
+                    .environment(environment)
+                    .environment(interpretation)
+            }
         }
     }
 
@@ -80,18 +100,63 @@ struct TrinhChieuApp: App {
                 virtualCameraInUse: environment.virtualCamera.state.isInUse)
         }
     }
+
+    /// Tự cập nhật ở Chế độ máy con: chặn khi máy đang chiếu ra màn nào đó.
+    private func startNodeUpdater(_ controller: NodeModeController) {
+        updater.start { [controller] in
+            UpdateGate.Activity(
+                showingOnProgram: !controller.outputs.attached.isEmpty, interpreting: false, virtualCameraInUse: false)
+        }
+    }
+}
+
+/// Chế độ của máy lúc mở ứng dụng (TM.6). Đổi chế độ khi đang chạy thì mở lại ứng dụng (`AppRelaunch`), trừ lần chọn
+/// đầu tiên: lúc đó chưa phần nào khởi động nên chuyển thẳng.
+@MainActor @Observable final class AppLaunch {
+    private(set) var mode: AppMode?
+    @ObservationIgnored private var node: NodeModeController?
+
+    init(defaults: UserDefaults = .standard) {
+        let settings = SettingsStore.load(from: defaults)
+        mode = settings.appModeChosen ? settings.appMode : nil
+    }
+
+    func choose(_ mode: AppMode, settings: SettingsStore) {
+        settings.value.appMode = mode
+        settings.value.appModeChosen = true
+        self.mode = mode
+    }
+
+    func nodeController(settings: SettingsStore) -> NodeModeController {
+        if let node { return node }
+        let created = NodeModeController(settings: settings)
+        node = created
+        return created
+    }
 }
 
 /// Hỏi trước khi thoát khi đang chiếu, ghi thư viện và nhật ký buổi nhóm rồi mới thoát.
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var environment: AppEnvironment?
+    /// Chế độ máy con (TM.6); `nil` ở chế độ đầy đủ.
+    weak var nodeMode: NodeModeController?
     private var isTerminating = false
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        true
+        // Máy con: đóng cửa sổ tình trạng không tắt hình trên màn (bấm biểu tượng trên Dock để mở lại cửa sổ).
+        nodeMode == nil
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if let nodeMode {
+            guard !isTerminating else { return .terminateLater }
+            isTerminating = true
+            Task { @MainActor in
+                await nodeMode.shutdown()
+                sender.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
         guard let environment else { return .terminateNow }
         guard !isTerminating else { return .terminateLater }
         if environment.isShowingOnProgram {

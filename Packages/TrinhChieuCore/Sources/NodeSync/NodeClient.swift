@@ -27,6 +27,8 @@ public struct NodeClient: Sendable {
     public static let minReportGap: TimeInterval = 0.25
     public static let maxBodyBytes = 4 * 1024 * 1024
     public static let maxInFlight = 16
+    /// Số màn gửi kèm yêu cầu ghép tối đa.
+    public static let pairDisplayLimit = 8
     /// Yêu cầu đồng hồ, báo cáo chờ quá chừng này thì coi như mất, gửi cái mới.
     public static let staleRequestAge: TimeInterval = 5
 
@@ -265,7 +267,11 @@ public struct NodeClient: Sendable {
         disarm(.pairPoll)
         disarm(.pairRetry)
         setPhase(.pairing(code: pairingCode ?? ""))
-        let body = NodePairBody(nodeID: nodeID, name: name, code: pairingCode ?? "", app: app)
+        // Màn đang cắm đi kèm (tối đa `pairDisplayLimit`, thân `POST /node/pair` có trần 4 KB): máy chủ hiện số màn và
+        // gán vai được ngay sau khi ghép.
+        let shown = Array(displays.prefix(Self.pairDisplayLimit))
+        let body = NodePairBody(
+            nodeID: nodeID, name: name, code: pairingCode ?? "", app: app, displays: shown.isEmpty ? nil : shown)
         send(.pair, method: "POST", path: "/node/pair", body: NodeCoding.encodeLine(body) ?? "{}", now: now)
     }
 

@@ -58,12 +58,16 @@ public struct NodePairBody: Sendable, Hashable, Codable {
     /// Mã 6 số đang hiện trên màn của máy con.
     public var code: String
     public var app: NodeAppInfo
+    /// Các màn đang cắm vào máy con (TM.6, tuỳ chọn): người trực thấy số màn ở yêu cầu ghép và gán vai được ngay sau
+    /// khi ghép. Máy chủ bản cũ bỏ qua trường lạ; máy con bản cũ không gửi.
+    public var displays: [NodeDisplay]?
 
-    public init(nodeID: NodeID, name: String?, code: String, app: NodeAppInfo) {
+    public init(nodeID: NodeID, name: String?, code: String, app: NodeAppInfo, displays: [NodeDisplay]? = nil) {
         self.nodeID = nodeID
         self.name = name
         self.code = code
         self.app = app
+        self.displays = displays
     }
 }
 
@@ -333,7 +337,8 @@ public actor NodeRouter {
             return Self.error(400, "body")
         }
         let result = await registry.requestPairing(
-            nodeID: body.nodeID, name: body.name, code: body.code, app: body.app, now: now)
+            nodeID: body.nodeID, name: body.name, code: body.code, app: body.app, address: peer.address,
+            displays: body.displays, now: now)
         switch result {
         case .accepted(let requestID):
             return Self.encoded(202, NodePairPending(requestID: requestID))

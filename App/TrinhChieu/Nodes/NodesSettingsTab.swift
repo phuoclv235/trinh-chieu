@@ -10,6 +10,9 @@ struct NodesSettingsTab: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var removing: NodeRow?
     @State private var folded: Set<NodeID> = []
+    @State private var renaming: NodeRow?
+    @State private var newName = ""
+    @State private var confirmNodeMode = false
 
     private var bridge: NodeBridge { environment.nodes }
     private var enabled: Bool { environment.settings.value.nodeHost.enabled }
@@ -65,16 +68,63 @@ struct NodesSettingsTab: View {
                     title: "Chép cả thư viện media sang máy con",
                     detail:
                         "Tắt: chỉ chép media của chương trình đang mở, Bảng bấm nhanh và thứ đang lên màn. Khi LIVE "
-                        + "bật, mỗi lúc chỉ chép một tệp, chậm lại để không tranh với buổi nhóm",
-                    showsDivider: false
+                        + "bật, mỗi lúc chỉ chép một tệp, chậm lại để không tranh với buổi nhóm"
                 ) {
                     Toggle(isOn: wholeLibraryBinding) { Text(verbatim: "Chép cả thư viện media sang máy con") }
                         .labelsHidden()
                         .toggleStyle(.switch)
                 }
+                .disabled(!enabled)
+                .opacity(enabled ? 1 : 0.5)
+                // TM.6: đổi máy này thành máy con (mở lại ứng dụng).
+                SettingsRow(
+                    title: "Chế độ của máy này",
+                    detail: "Đang dùng đầy đủ. Máy con không soạn, không điều khiển buổi nhóm",
+                    showsDivider: false
+                ) {
+                    Button {
+                        confirmNodeMode = true
+                    } label: {
+                        Text(verbatim: "Chuyển sang Chế độ máy con…")
+                    }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                }
             }
-            .disabled(!enabled)
-            .opacity(enabled ? 1 : 0.5)
+        }
+        .alert(Text(verbatim: NodeModeText.toNodeTitle), isPresented: $confirmNodeMode) {
+            Button(role: .cancel) {
+            } label: {
+                Text(verbatim: "Huỷ")
+            }
+            Button {
+                environment.settings.value.appMode = .node
+                environment.settings.value.appModeChosen = true
+                AppRelaunch.relaunch()
+            } label: {
+                Text(verbatim: "Thoát và mở lại")
+            }
+        } message: {
+            Text(verbatim: NodeModeText.toNodeBody)
+        }
+        .alert(
+            Text(verbatim: "Đổi tên máy con"),
+            isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
+            presenting: renaming
+        ) { row in
+            TextField(text: $newName) { Text(verbatim: "Tên máy con") }
+            Button(role: .cancel) {
+                renaming = nil
+            } label: {
+                Text(verbatim: "Huỷ")
+            }
+            Button {
+                bridge.rename(row.id, to: newName)
+                renaming = nil
+            } label: {
+                Text(verbatim: "Đổi tên")
+            }
+        } message: { row in
+            Text(verbatim: "Tên mới chỉ đổi ở máy chủ này, thay cho “\(row.name)”.")
         }
         .alert(
             Text(verbatim: "Gỡ “\(removing?.name ?? "")”?"),
@@ -179,6 +229,10 @@ struct NodesSettingsTab: View {
                             if folded.contains(row.id) { folded.remove(row.id) } else { folded.insert(row.id) }
                         },
                         setRole: { display, target in bridge.setRole(target, node: row.id, display: display) },
+                        rename: {
+                            newName = row.name
+                            renaming = row
+                        },
                         remove: { removing = row })
                 }
                 HStack(spacing: 8) {
@@ -243,6 +297,7 @@ private struct NodeBlock: View {
     let interactive: Bool
     let toggle: () -> Void
     let setRole: (String, OutputTarget?) -> Void
+    let rename: () -> Void
     let remove: () -> Void
 
     var body: some View {
@@ -296,10 +351,24 @@ private struct NodeBlock: View {
             .accessibilityLabel(Text(verbatim: "\(open ? "Thu gọn" : "Mở") \(row.name)"))
             Lamp(style: lampStyle)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: row.name)
-                    .font(Typography.body.weight(.medium)).foregroundStyle(Palette.text)
-                    .lineLimit(1).truncationMode(.tail)
-                    .help(Text(verbatim: row.name))
+                HStack(spacing: 4) {
+                    Text(verbatim: row.name)
+                        .font(Typography.body.weight(.medium)).foregroundStyle(Palette.text)
+                        .lineLimit(1).truncationMode(.tail)
+                        .help(Text(verbatim: row.name))
+                    if interactive {
+                        Button(action: rename) {
+                            Image(systemName: "pencil")
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(Palette.text3)
+                                .frame(width: 18, height: 18)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(Text(verbatim: "Đổi tên"))
+                        .accessibilityLabel(Text(verbatim: "Đổi tên \(row.name)"))
+                    }
+                }
                 Text(verbatim: row.rolesText)
                     .font(Typography.caption).foregroundStyle(Palette.text3)
                     .lineLimit(1).truncationMode(.tail)

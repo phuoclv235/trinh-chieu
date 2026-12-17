@@ -1,0 +1,42 @@
+# App/NodeMode: Chế độ máy con
+
+Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`. Thêm, xoá, đổi tên tệp thì chạy `scripts/ban-do.py --sync` rồi sửa mô tả.
+
+**Mã nhật ký:** `node`.
+
+## Việc
+
+Phía máy con của tính năng Máy con (TM.6; giao thức `docs/giao-thuc-may-con.md`, mẫu `design/nodes.html` các trạng thái `node-*`). Máy ở Chế độ máy con (`AppSettings.appMode == .node`) chỉ nhận cảnh từ Máy chủ và vẽ lên màn của nó.
+
+Tách chế độ lúc khởi động (`TrinhChieuApp.swift`, `AppLaunch`): đọc `AppSettings` một lần. Chưa chọn thì hiện `AppModeChooser` (mẫu `node-welcome`); chế độ đầy đủ thì `RootView` như cũ; Chế độ máy con thì `NodeModeRoot`, và `AppEnvironment.start()` không bao giờ được gọi: không thư viện, remote web, trang phụ đề, Zoom, đèn, ghi hình hay Máy chủ của Máy con. `AppEnvironment` vẫn được tạo (thụ động) vì menu và cảnh Cài đặt dùng chung. Đổi chế độ khi đang chạy thì mở lại ứng dụng (`AppRelaunch`); lần chọn đầu chuyển thẳng.
+
+Luồng: `NodeSession` chạy `NodeClient` (lõi) bằng mạng thật: Bonjour (`NodeMasterBrowser`, hoặc địa chỉ tay ở khoá `UserDefaults` `TCNodeMasterAddress`), yêu cầu và luồng SSE (`NodeHTTP`, `NodeHTTPExchange`), hẹn giờ. `NodeModeController` nhận hiệu ứng: cảnh vào `RenderEngine` riêng (cả bản xem trước), vai vào `OutputRouter` riêng qua `NodeScreenPlan` (mỗi màn một đầu ra), màn ghép và màn chờ (`NodeScreenCards`), mã thiết bị vào Keychain (`NodeCredentialStore`, mục `TrinhChieu.nodeClient`, không ra `.tccfg`, không ghi nhật ký), Danh sách cần có vào `NodeMediaSyncer` (lõi) chép ở nền vào `~/Library/Application Support/TrinhChieu/NodeCache/media`, tệp đủ thì `NodeMediaLocator` cho lõi dựng hình thấy. Màn chắn (TR.3) nối như ở chế độ đầy đủ. Mất máy chủ, máy chủ thoát, khác phiên bản: đầu ra giữ khung cuối, chỉ cửa sổ máy con báo. Tiếng video đang tắt cứng (TM.7).
+
+## Kiểu chính
+
+`NodeModeController`, `NodeSession`, `NodeHTTP`, `NodeHTTPExchange`, `NodeMasterBrowser`, `NodeCredentialStore`, `NodeMediaLocator`, `NodeScreenCards`, `NodeModeWindow`, `AppModeChooser`
+
+## Tệp nguy hiểm
+
+Không. Phần chung với chế độ đầy đủ: `TrinhChieuApp.swift` (`AppLaunch`, `AppDelegate.nodeMode`).
+
+## Test
+
+Phần thuần ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/NodeModeTests.swift` (chia màn, chữ, địa chỉ, luật tải media, đồng bộ nối tiếp) và `NodeClientTests.swift`; chuyển cài đặt ở `App/TrinhChieuTests/AppSettingsTests.swift` (`appModeMigration`).
+
+## Tệp
+
+<!-- ban-do:tep -->
+
+| Tệp | Nội dung |
+| --- | --- |
+| `NodeCredentialStore.swift` | `NodeCredentialStore`: mã thiết bị của máy con trong Keychain (mục `TrinhChieu.nodeClient`, khác mục của máy chủ), đọc ghi ở nền có thời hạn; hỏng hay quá hạn thì coi như chưa ghép. |
+| `NodeHTTP.swift` | `NodeHTTP`, `NodeHTTPExchange`, `NodeHTTPMediaTransport`: `URLSession` riêng có thời hạn (yêu cầu 10 giây, luồng SSE 45 giây, media 20 giây); lượt nhận theo khúc bằng bộ uỷ quyền riêng của từng tác vụ; đường tải media cho `NodeMediaSyncer`. |
+| `NodeMasterBrowser.swift` | `NodeMasterBrowser`: Bonjour `_trinhchieu-node._tcp` bằng `NWBrowser` kèm TXT, hỏi địa chỉ thật (ưu tiên IPv4, hạn 5 giây), tự mở lại sau 5 giây khi hỏng. |
+| `NodeMediaLocator.swift` | `NodeMediaLocator`: `MediaLocator` của lõi dựng hình máy con, tra tệp đã chép đủ (bảng thay nguyên khối dưới khoá). |
+| `NodeModeController.swift` | `NodeModeController`, `AppRelaunch`: điều phối Chế độ máy con: lõi dựng hình và `OutputRouter` riêng, vai theo `NodeScreenPlan`, Màn chắn, Keychain, chép media ở nền, sức khoẻ khung hình, rời máy chủ, về chế độ đầy đủ, tự mở khi đăng nhập (`SMAppService`). |
+| `NodeModeWindow.swift` | `NodeModeRoot`, `NodeModeWindow`, `AppModeChooser`, `NodeModeSettingsView`: cửa sổ tình trạng máy con (mẫu `node-window*`), màn chọn chế độ lần đầu (mẫu `node-welcome`), trang Cài đặt nhỏ ở Chế độ máy con. |
+| `NodeScreenCards.swift` | `NodeScreenCards`, `NodeScreenCardView`: màn ghép (mã 6 số, đếm 5 phút) và màn chờ gán vai trên từng màn, cửa sổ đen mức `.screenSaver`, chừa 1/6 dưới (mẫu `node-pairing*`, `node-paired-waiting`). |
+| `NodeSession.swift` | `NodeSession`: chạy `NodeClient` bằng mạng thật: hàng sự kiện không gọi lồng, yêu cầu, luồng SSE, hẹn giờ, Bonjour và địa chỉ tay (`TCNodeMasterAddress`); bỏ kết quả của yêu cầu đã huỷ. |
+
+<!-- /ban-do:tep -->

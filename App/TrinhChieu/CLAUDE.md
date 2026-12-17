@@ -10,7 +10,7 @@ Gốc ứng dụng SwiftUI: cửa sổ chính, menu, hỏi trước khi thoát k
 
 ## Kiểu chính
 
-`TrinhChieuApp`, `AppDelegate`
+`TrinhChieuApp`, `AppDelegate`, `AppLaunch`
 
 ## Tệp nguy hiểm
 
@@ -26,6 +26,6 @@ Không.
 
 | Tệp | Nội dung |
 | --- | --- |
-| `TrinhChieuApp.swift` | `TrinhChieuApp`, `AppDelegate`: Hỏi trước khi thoát khi đang chiếu, ghi thư viện và nhật ký buổi nhóm rồi mới thoát. |
+| `TrinhChieuApp.swift` | `TrinhChieuApp`, `AppLaunch`, `AppDelegate`: tách chế độ lúc mở (màn chọn, chế độ đầy đủ, Chế độ máy con, TM.6); hỏi trước khi thoát khi đang chiếu, ghi thư viện và nhật ký buổi nhóm rồi mới thoát. |
 
 <!-- /ban-do:tep -->

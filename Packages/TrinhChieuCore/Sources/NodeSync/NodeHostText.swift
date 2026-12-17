@@ -186,9 +186,16 @@ public enum NodeHostText {
 
     // MARK: - Ghép
 
-    /// Dòng phụ của một yêu cầu ghép: "Hệ thống 0.9.17".
+    /// Dòng phụ của một yêu cầu ghép: "Hệ thống 0.9.17 · 192.168.1.34 · 1 màn" (địa chỉ, số màn khi máy con gửi).
     public static func pairingDetail(_ request: NodePairingRequestInfo) -> String {
-        "Hệ thống \(request.app.version)"
+        var parts = ["Hệ thống \(request.app.version)"]
+        if let address = request.address {
+            parts.append(address)
+        }
+        if let count = request.displayCount {
+            parts.append(count == 0 ? "chưa cắm màn" : "\(count) màn")
+        }
+        return parts.joined(separator: " · ")
     }
 
     /// Lời báo sau khi gõ mã.
