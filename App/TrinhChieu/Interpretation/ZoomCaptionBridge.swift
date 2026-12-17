@@ -63,7 +63,9 @@ import os
 
     /// Ngôn ngữ đang hiện trên Zoom (đầu ra Cửa sổ phát) theo chiều dịch.
     func setLanguage(_ code: String?) {
-        guard let code, let language = CaptionLanguage(rawValue: code), language != self.language else { return }
+        guard let code else { return }
+        let language = CaptionLanguage(rawValue: code)
+        guard language != self.language else { return }
         self.language = language
         Task { await sender.setLanguage(language) }
     }
