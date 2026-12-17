@@ -20,6 +20,9 @@
 // Có `--bible` thì kiểm địa chỉ và dò câu đọc nguyên văn theo bản dịch đầu tiên của mỗi ngôn ngữ. `--suggest-expect
 // <tệp>`: tệp JSONL `{"at": giây, "reference": "Giăng 3:16", "kind": "spokenReference"}`, in số đúng, sót, thừa theo
 // từng loại cùng thời gian dựng chỉ mục và thời gian xét mỗi câu. `--no-quotes`: tắt dò câu đọc nguyên văn.
+// `--paraphrase` (TA.1 PR 4, cần `--suggest` và `--bible`): bật gợi ý diễn ý. `--key-env <tên biến>` thì hỏi Claude thật
+// bằng khoá trong biến môi trường đó; không thì trả lời giả đọc từ `--hints <tệp.json>` (mảng
+// `{"contains": "chữ trong câu", "refs": ["Luke 15:11"]}`), để chạy lại tất định.
 // Không đưa bản chép lời của buổi nhóm thật vào repo.
 
 import CaptionWeb
@@ -27,6 +30,7 @@ import CoreModel
 import Foundation
 import LiveCaption
 import Scripture
+import VietText
 
 let usage = """
     Cách dùng: caption-replay [--targets vi,en] [--mode machine|interleaved]
@@ -34,7 +38,8 @@ let usage = """
                               [--bible <thư mục bibles>] [--glossary <tệp json>] [--sse vi|en|src]
                               [--stabilize] [--stats] [--plan <tệp json> --slide-times <tệp>]
                               [--no-prepared] [--zoom-url <mã API phụ đề Zoom>]
-                              [--suggest <tệp ra> [--suggest-expect <tệp>] [--no-quotes]] [tệp.jsonl]
+                              [--suggest <tệp ra> [--suggest-expect <tệp>] [--no-quotes]
+                               [--paraphrase [--key-env <biến>] [--hints <tệp json>]]] [tệp.jsonl]
     """
 
 func fail(_ message: String) -> Never {
@@ -61,6 +66,9 @@ struct Options {
     var suggest: URL?
     var suggestExpect: URL?
     var quotes = true
+    var paraphrase = false
+    var keyEnv: String?
+    var hints: URL?
 }
 
 func parseOptions(_ arguments: [String]) -> Options {
@@ -117,6 +125,12 @@ func parseOptions(_ arguments: [String]) -> Options {
             options.suggestExpect = URL(fileURLWithPath: value())
         case "--no-quotes":
             options.quotes = false
+        case "--paraphrase":
+            options.paraphrase = true
+        case "--key-env":
+            options.keyEnv = value()
+        case "--hints":
+            options.hints = URL(fileURLWithPath: value())
         case "-h", "--help":
             print(usage)
             exit(0)
@@ -126,8 +140,11 @@ func parseOptions(_ arguments: [String]) -> Options {
         }
         index += 1
     }
-    if options.suggest == nil, options.suggestExpect != nil || !options.quotes {
-        fail("--suggest-expect và --no-quotes cần --suggest.")
+    if options.suggest == nil, options.suggestExpect != nil || !options.quotes || options.paraphrase {
+        fail("--suggest-expect, --no-quotes và --paraphrase cần --suggest.")
+    }
+    if !options.paraphrase, options.keyEnv != nil || options.hints != nil {
+        fail("--key-env và --hints cần --paraphrase.")
     }
     if (options.plan == nil) != (options.slideTimes == nil) {
         fail("--plan và --slide-times phải đi cùng nhau.")
@@ -430,7 +447,28 @@ struct ExpectedSuggestion: Decodable {
     var kind: ScriptureSuggestion.Kind?
 }
 
+/// Trả lời giả cho gợi ý diễn ý: câu chứa `contains` (so không dấu) thì trả `refs`.
+struct FileScriptureHints: ScriptureHintRequesting {
+    struct Rule: Decodable {
+        var contains: String
+        var refs: [String]
+    }
+    var rules: [Rule]
+    let parser = ReferenceParser()
+
+    func hints(for text: String, language: CaptionLanguage) async -> [ScriptureHint] {
+        let folded = VietText.foldLoose(text)
+        guard let rule = rules.first(where: { folded.contains(VietText.foldLoose($0.contains)) }),
+            let reply = try? JSONSerialization.data(withJSONObject: ["refs": rule.refs])
+        else { return [] }
+        return ScriptureHintPrompt.parse(String(decoding: reply, as: UTF8.self), parser: parser)
+    }
+}
+
 var suggester = ScriptureSuggester()
+var paraphraseGate = ParaphraseGate()
+var hinter: (any ScriptureHintRequesting)?
+var paraphraseTranslations: [CaptionLanguage: BibleTranslation] = [:]
 var suggestionLines: [SuggestionLine] = []
 var observeDurations: [Duration] = []
 var indexReport: [String] = []
@@ -439,11 +477,28 @@ var unitReader: Task<Void, Never>?
 if options.suggest != nil {
     var limits = ScriptureSuggester.Limits()
     limits.useQuotes = options.quotes
+    limits.useParaphrase = options.paraphrase
     suggester = ScriptureSuggester(limits: limits)
+    if options.paraphrase {
+        if let name = options.keyEnv {
+            guard let key = ProcessInfo.processInfo.environment[name], !key.isEmpty else {
+                fail("Biến môi trường \(name) chưa có khoá.")
+            }
+            hinter = ClaudeScriptureHinter(transport: URLSessionTransport(), secrets: StaticSecrets(["anthropic": key]))
+        } else if let url = options.hints {
+            guard let data = try? Data(contentsOf: url),
+                let rules = try? JSONDecoder().decode([FileScriptureHints.Rule].self, from: data)
+            else { fail("Không đọc được tệp --hints \(url.path).") }
+            hinter = FileScriptureHints(rules: rules)
+        } else {
+            fail("--paraphrase cần --key-env hoặc --hints.")
+        }
+    }
     if let bibleStore {
         var boundsSet = false
         for language in [CaptionLanguage.vietnamese, .english] {
             guard let code = bibleCodes[language], let translation = try? await bibleStore.open(code) else { continue }
+            paraphraseTranslations[language] = translation
             if !boundsSet {
                 suggester.setBounds(ScriptureBounds(translation: translation))
                 boundsSet = true
@@ -468,14 +523,32 @@ if options.suggest != nil {
 }
 
 /// Cho các câu mới qua bộ gợi ý và ghi sự kiện.
-@MainActor func feedSuggester(at seconds: TimeInterval) {
+@MainActor func feedSuggester(at seconds: TimeInterval) async {
     guard options.suggest != nil else { return }
     let t = (seconds * 1000).rounded() / 1000
     var events: [ScriptureSuggestionEvent] = []
     for unit in unitInbox.drain() {
         let started = ContinuousClock.now
-        events += suggester.observe(unit)
+        let observed = suggester.observe(unit)
         observeDurations.append(ContinuousClock.now - started)
+        events += observed
+        guard let hinter else { continue }
+        let local = observed.contains { event in
+            if case .added(let suggestion) = event { return suggestion.unitID == unit.id }
+            return false
+        }
+        guard case .ask(let text, _) = paraphraseGate.consider(unit, hadLocalSuggestion: local, now: seconds) else {
+            continue
+        }
+        suggester.noteParaphraseAsked()
+        let hints = await hinter.hints(for: text, language: unit.language)
+        paraphraseGate.finish()
+        let translation = paraphraseTranslations[unit.language]
+        events += suggester.offerParaphrase(
+            hints, spoken: text, unitID: unit.id, language: unit.language, at: unit.startTime,
+            verseText: { reference in
+                (try? translation?.verses(reference))?.map(\.text).joined(separator: " ")
+            })
     }
     events += suggester.tick(now: seconds)
     for event in events {
@@ -545,7 +618,7 @@ if let language = options.sse, case .subscribed(let subscription) = await hub.su
     await applySlideChanges(upTo: seconds)
     for _ in 0..<20 { await Task.yield() }
     await session.tick()
-    feedSuggester(at: seconds)
+    await feedSuggester(at: seconds)
     let frame = await session.frame()
     guard frame != lastFrame else { return }
     lastFrame = frame
@@ -698,7 +771,7 @@ if slides != nil {
 report += zoomReport
 if let url = options.suggest {
     for _ in 0..<50 { await Task.yield() }
-    feedSuggester(at: now)
+    await feedSuggester(at: now)
     unitReader?.cancel()
     let lineEncoder = JSONEncoder()
     lineEncoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -719,6 +792,12 @@ if let url = options.suggest {
     let added = suggestionLines.compactMap { $0.type == "added" ? $0.suggestion : nil }
     let updatedCount = suggestionLines.filter { $0.type == "updated" }.count
     report.append("Gợi ý: thêm          \(added.count) (cập nhật \(updatedCount))")
+    if options.paraphrase {
+        let stats = suggester.stats
+        report.append(
+            "Gợi ý diễn ý         hỏi \(stats.paraphraseAsked), ra thẻ \(stats.paraphraseOffered), "
+                + "bỏ \(stats.paraphraseRejected)")
+    }
     if let expectURL = options.suggestExpect {
         guard let text = try? String(contentsOf: expectURL, encoding: .utf8) else {
             fail("Không đọc được tệp gợi ý mong đợi \(expectURL.path).")

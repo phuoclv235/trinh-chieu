@@ -53,9 +53,11 @@ Nhận dạng lời nói (Gemini Live qua WebSocket, `Audio/`), gom câu, dịch
 | `SlidePhraseBook.swift` | `SlidePhraseBook`: Dịch sẵn các dòng của trang chiếu (TP.8 lớp 2): dịch trước từng dòng của trang đang chiếu và trang kế |
 | `SpokenReferenceDetector.swift` | `SpokenReference`, `SpokenReferenceDetector`: Tìm địa chỉ câu Kinh Thánh trong lời nói đã chép thành chữ: "Giăng đoạn ba câu mười sáu", "John chapter three verse sixteen", "Thi Thiên 23", "Romans 8:28". |
 | `SpokenTokens.swift` | `SpokenToken`, `SpokenTokenizer`, `SpokenNumbers`: Một mẩu của lời nói đã chép thành chữ, sau khi đổi số đọc thành chữ số. |
+| `Suggestion/ParaphraseGate.swift` | `ParaphraseGate`: Cổng của gợi ý diễn ý (TA.1 PR 4): quyết định có hỏi model cho một câu không. |
 | `Suggestion/ReferenceAnchor.swift` | `ReferenceAnchor`: Câu đang được nói tới gần nhất: mốc để hiểu địa chỉ nối tiếp không có tên sách ("câu 17", "chương sau"). |
 | `Suggestion/ReferenceTailDetector.swift` | `ReferenceTailDetector`: Nhận địa chỉ Kinh Thánh trong từng câu nói, có nối các từ cuối của câu trước cùng ngôn ngữ: lớp chốt sớm có thể cắt "Giăng ba" và "câu mười sáu" thành hai câu. |
 | `Suggestion/ScriptureBounds.swift` | `ScriptureBounds`: Số chương của mỗi sách và số câu của mỗi chương, nạp một lần từ bản dịch. |
+| `Suggestion/ScriptureHint.swift` | `ScriptureHint`, `ScriptureHintRequesting`, `ScriptureHintConfiguration`, `ScriptureHintPrompt`, `ClaudeScriptureHinter`: hỏi Claude địa chỉ cho lời diễn ý (TA.1 PR 4), lời nhắc cố định, bộ đọc JSON khoan dung, nghỉ sau lỗi. |
 | `Suggestion/ScriptureSuggester.swift` | `ScriptureSuggester`: Nghe từng câu lời gốc và đưa ra gợi ý câu Kinh Thánh: địa chỉ nói rõ, địa chỉ nối tiếp, câu đọc nguyên văn. |
 | `Suggestion/ScriptureSuggestion.swift` | `ScriptureSuggestion`, `ScriptureSuggestionEvent`: Một gợi ý câu Kinh Thánh trên màn điều khiển. |
 | `Suggestion/SpokenFollowUp.swift` | `SpokenFollowUp`, `ReferenceAnchor` (mở rộng), `SpokenReferenceDetector` (mở rộng): Một địa chỉ không có tên sách trong lời nói, đã hiểu theo mốc: "câu 17", "đoạn 4", "câu kế", "next chapter". |
