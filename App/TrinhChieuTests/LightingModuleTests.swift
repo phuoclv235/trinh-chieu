@@ -208,4 +208,78 @@ struct LightingModuleTests {
         let storage = LightingNote.storage(LightingStoreNote(file: "lighting/rig.json", message: "tệp hỏng"))
         #expect(LightingSettingsText.storageNotes([storage, .nothingToRestore, storage]) == [storage.message])
     }
+
+    // MARK: - TL.5 PR 4: ô Đèn ở Trực tiếp
+
+    @Test("Ô Đèn: bấm cảnh nền nhớ cảnh trước, cảnh chồng bấm lại là nhả, cần tổng kẹp, Tắt đèn và Bật lại đèn")
+    func liveBlock() async throws {
+        let fixture = try makeFixture()
+        defer { fixture.cleanUp() }
+        await fixture.module.libraryDidChange(root: fixture.library)
+        fixture.module.setEnabled(true, environment: fixture.environment)
+        let session = try #require(fixture.module.session)
+        await waitUntil { session.phase == .running }
+        let profiles = session.controller.profiles
+        let rgb = try #require(profiles[BuiltInProfiles.rgb])
+        fixture.module.editRig {
+            try RigEditing.addFixtures(
+                to: $0, profile: rgb, modeID: rgb.modes[0].id, count: 6, universe: 1, profiles: profiles
+            ).rig
+        }
+        let scenes = session.controller.state.scenes
+        let bases = scenes.filter { $0.stacking == .base }
+        try #require(bases.count >= 2)
+        fixture.module.pressScene(bases[0].id)
+        fixture.module.pressScene(bases[1].id)
+        #expect(session.controller.state.base?.sceneID == bases[1].id)
+        #expect(fixture.module.previousBaseName == bases[0].name)
+
+        if let overlay = scenes.first(where: { $0.stacking == .overlay }) {
+            fixture.module.pressScene(overlay.id)
+            #expect(session.controller.state.overlays.contains { $0.sceneID == overlay.id })
+            fixture.module.pressScene(overlay.id)
+            #expect(
+                !session.controller.state.overlays.contains { $0.sceneID == overlay.id && $0.releasingSince == nil })
+        }
+        fixture.module.setGrandMaster(1.4)
+        #expect(session.controller.state.grandMaster == 1)
+        fixture.module.setGrandMaster(0.6)
+        #expect(session.controller.state.grandMaster == 0.6)
+        fixture.module.setBlackout(true)
+        #expect(session.controller.state.isBlackout)
+        fixture.module.setBlackout(false)
+        #expect(!session.controller.state.isBlackout)
+        await fixture.module.shutdown()
+    }
+
+    @Test("Chữ ô Đèn theo mẫu")
+    func liveTexts() throws {
+        #expect(LightingLiveText.fadeText(elapsed: 1.2, total: 2) == "1,2 / 2 giây")
+        #expect(LightingLiveText.fadeText(elapsed: 5, total: 2) == "2 / 2 giây")
+        #expect(LightingLiveText.baseName(previous: "Giảng luận", current: "Thờ phượng") == "Giảng luận → Thờ phượng")
+        #expect(LightingLiveText.baseName(previous: nil, current: "Thờ phượng") == "Thờ phượng")
+        #expect(LightingLiveText.tileTag(stacking: .overlay, isOn: true) == "Nhả")
+        #expect(LightingLiveText.tileTag(stacking: .overlay, isOn: false) == "Chồng")
+        #expect(LightingLiveText.tileTag(stacking: .base, isOn: true) == nil)
+        #expect(LightingLiveText.tileHelp(stacking: .base, isOn: false, fade: 2) == "Cảnh đèn nền: mờ chéo 2 giây")
+        #expect(LightingLiveText.percent(0.6) == "60%")
+        #expect(LightingLiveText.routeKind(.sending("EN1")) == .ok)
+        #expect(LightingLiveText.routeKind(.dropped("EN1", since: Date())) == .late)
+        #expect(LightingLiveText.routeKind(.noCable) == .idle)
+        #expect(LightingLiveText.hasNoRoute(.noCable))
+        #expect(!LightingLiveText.hasNoRoute(.ready("EN1")))
+        #expect(LightingLiveText.droppedText(since: Date()).rest.hasPrefix(" Đèn giữ cảnh cuối."))
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Asia/Ho_Chi_Minh"))
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 9)))
+        let old = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 19, hour: 8)))
+        #expect(
+            LightingLiveText.offerDetail(savedAt: old, now: now, calendar: calendar).hasSuffix(
+                "hôm qua, quá 12 giờ nên đèn chưa tự bật."))
+        let recent = now.addingTimeInterval(-3_600)
+        #expect(
+            LightingLiveText.offerDetail(savedAt: recent, now: now, calendar: calendar).hasSuffix(
+                "Mảng Đèn vừa bật lại nên đèn chưa tự đổi."))
+    }
 }
