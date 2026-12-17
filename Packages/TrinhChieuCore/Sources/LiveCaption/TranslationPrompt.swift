@@ -141,6 +141,8 @@ public struct TranslationPrompt: Sendable, Hashable {
     // MARK: - Bối cảnh buổi nhóm
 
     public static let eventLabel = "EVENT"
+    /// Khối ghi chú người nói (TA.4), chỉ có khi hồ sơ người nói có ghi chú.
+    public static let speakerLabel = "SPEAKER"
     /// Giới hạn ký tự của bối cảnh buổi nhóm, để lời nhắc lưu đệm không phình.
     public static let eventLimit = 1_500
 
@@ -193,6 +195,9 @@ public struct TranslationPrompt: Sendable, Hashable {
         }
         if !glossary.isEmpty {
             blocks.append(([glossaryLabel] + glossary).joined(separator: "\n"))
+        }
+        if let note = request.speakerNote.map(flatten), !note.isEmpty {
+            blocks.append("\(speakerLabel) (who is speaking now, for understanding only; do not translate)\n\(note)")
         }
         let context = request.context.map(flatten).filter { !$0.isEmpty }
         if !context.isEmpty {

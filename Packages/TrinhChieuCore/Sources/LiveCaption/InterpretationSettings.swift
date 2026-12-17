@@ -35,6 +35,8 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
     /// Gợi ý cả khi Mục sư diễn ý, không đọc nguyên văn (TA.1 PR 4): gửi tối đa 600 ký tự lời giảng tới Claude, có trần
     /// lời gọi. Mặc định tắt.
     public var suggestParaphrase: Bool
+    /// Tự nhận người nói theo kênh mic (TA.4). Mặc định tắt, không hồ sơ.
+    public var speakers: SpeakerSettings
 
     public static let defaultLanguages: [CaptionLanguage] = [.vietnamese, .english]
     public static let maxHoldSeconds: TimeInterval = 5
@@ -49,7 +51,8 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
         scriptureTranslations: [CaptionLanguage: String] = [.vietnamese: "vi1925"],
         translationModel: String = ClaudeTranslatorConfiguration.haiku,
         stabilizer: DraftStabilizer.Limits = DraftStabilizer.Limits(), useSlideContext: Bool = true,
-        suggestScripture: Bool = true, suggestQuotes: Bool = true, suggestParaphrase: Bool = false
+        suggestScripture: Bool = true, suggestQuotes: Bool = true, suggestParaphrase: Bool = false,
+        speakers: SpeakerSettings = SpeakerSettings()
     ) {
         self.inputDeviceID = Self.clean(inputDeviceID)
         self.channels = Self.valid(channels) ? channels : .single(0)
@@ -67,6 +70,7 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
         self.suggestScripture = suggestScripture
         self.suggestQuotes = suggestQuotes
         self.suggestParaphrase = suggestParaphrase
+        self.speakers = speakers
     }
 
     /// Một chỗ duy nhất chuyển thiết lập thành cấu hình phiên phụ đề.
@@ -96,7 +100,7 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
     enum CodingKeys: String, CodingKey {
         case inputDeviceID, channels, spokenLanguages, outputLanguages, mode, sameLanguagePolicy, autoRest
         case holdSeconds, scriptureTranslations, translationModel, stabilizer, useSlideContext
-        case suggestScripture, suggestQuotes, suggestParaphrase
+        case suggestScripture, suggestQuotes, suggestParaphrase, speakers
     }
 
     public init(from decoder: any Decoder) throws {
@@ -135,7 +139,8 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
             useSlideContext: field(.useSlideContext, Bool.self) ?? fallback.useSlideContext,
             suggestScripture: field(.suggestScripture, Bool.self) ?? fallback.suggestScripture,
             suggestQuotes: field(.suggestQuotes, Bool.self) ?? fallback.suggestQuotes,
-            suggestParaphrase: field(.suggestParaphrase, Bool.self) ?? fallback.suggestParaphrase)
+            suggestParaphrase: field(.suggestParaphrase, Bool.self) ?? fallback.suggestParaphrase,
+            speakers: field(.speakers, SpeakerSettings.self) ?? fallback.speakers)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -159,6 +164,7 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
         try container.encode(suggestScripture, forKey: .suggestScripture)
         try container.encode(suggestQuotes, forKey: .suggestQuotes)
         try container.encode(suggestParaphrase, forKey: .suggestParaphrase)
+        try container.encode(speakers, forKey: .speakers)
     }
 
     // MARK: - Kiểm giá trị

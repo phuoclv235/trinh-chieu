@@ -51,6 +51,10 @@ Nhận dạng lời nói (Gemini Live qua WebSocket, `Audio/`), gom câu, dịch
 | `SentenceAssembler.swift` | `SourceUnit`, `SentenceAssembler`: Gom các đoạn `isFinal` của bộ nhận dạng (ngắt theo nhịp hơi) thành câu để dịch. |
 | `SlideContext.swift` | `SlideContext`, `SlideContextExtractor`, `ContextRelevance`: Bối cảnh trang chiếu cho bộ dịch (TP.8): chữ của trang đang chiếu, trang kế, tên mục và ghi chú người giảng. |
 | `SlidePhraseBook.swift` | `SlidePhraseBook`: Dịch sẵn các dòng của trang chiếu (TP.8 lớp 2): dịch trước từng dòng của trang đang chiếu và trang kế |
+| `Speaker/SpeakerAudioRouter.swift` | `SpeakerAudioRouter`: Chọn mẫu tiếng của kênh đang giữ lượt để đưa vào bộ nhận dạng (TA.4 mục 4.3): chỉ một luồng tới bộ nhận dạng. |
+| `Speaker/SpeakerPolicy.swift` | `SpeakerTurn`, `SpeakerActions`, `SpeakerPolicy`: Quyết định việc làm khi lượt nói đổi (TA.4 mục 4.4). |
+| `Speaker/SpeakerProfile.swift` | `SpeakerProfile`, `SpeakerSettings`: Một người nói gắn với một kênh mic (TA.4). |
+| `Speaker/SpeakerSwitchDetector.swift` | `SpeakerSwitchDetector`: Phát hiện lượt nói chuyển giữa các kênh mic (TA.4 mục 4.2). |
 | `SpokenReferenceDetector.swift` | `SpokenReference`, `SpokenReferenceDetector`: Tìm địa chỉ câu Kinh Thánh trong lời nói đã chép thành chữ: "Giăng đoạn ba câu mười sáu", "John chapter three verse sixteen", "Thi Thiên 23", "Romans 8:28". |
 | `SpokenTokens.swift` | `SpokenToken`, `SpokenTokenizer`, `SpokenNumbers`: Một mẩu của lời nói đã chép thành chữ, sau khi đổi số đọc thành chữ số. |
 | `Suggestion/ParaphraseGate.swift` | `ParaphraseGate`: Cổng của gợi ý diễn ý (TA.1 PR 4): quyết định có hỏi model cho một câu không. |
