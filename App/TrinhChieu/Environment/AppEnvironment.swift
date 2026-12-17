@@ -143,6 +143,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let remoteWeb = RemoteBridge()
     /// Mảng Đèn (TL.5): mặc định tắt; bật ở Cài đặt › Đèn.
     let lighting = LightingModule()
+    /// Máy chủ của Máy con (TM.5): mặc định tắt; bật ở Cài đặt › Máy con.
+    let nodes = NodeBridge()
     /// Việc menu chuột phải "Gán phím tắt…" nhờ thẻ Cài đặt > Phím tắt mở sẵn ô ghi phím (giai đoạn 5, K3b). Thẻ
     /// xoá sau khi nhận.
     var shortcutRequest: ControlAction?
@@ -233,6 +235,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         await openLibrary(at: url)
         remoteWeb.startIfEnabled(self)
         lighting.startIfEnabled(self)
+        let locator = mediaLocator
+        nodes.startIfEnabled(self, mediaURL: { locator.url(for: $0) })
     }
 
     /// Mở (hoặc tạo) thư viện tại `url`, thay thư viện đang mở nếu có. Lưu đường dẫn vào cài đặt khi mở được.
@@ -253,6 +257,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             sink.onScenes = { [weak self] program, broadcast, preview in
                 self?.captureSources.updateDemand(program: program, broadcast: broadcast, preview: preview)
             }
+            sink.onOutputs = { [weak self] publication in self?.nodes.publish(publication) }
             let clock = SystemShowClock()
             let journal = self.journal ?? Self.makeJournal()
             self.journal = journal
@@ -582,6 +587,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         await captureSources.stop()
         logger.info("Thoát Hệ thống: ghi thư viện và nhật ký buổi nhóm")
         await lighting.shutdown()
+        await nodes.shutdown()
         await library?.flush()
         await closeLibrary()
         await journal?.flush()

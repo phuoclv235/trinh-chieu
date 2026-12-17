@@ -93,6 +93,20 @@ struct PreflightMachineTests {
         #expect(try await run(facts).contains { $0.kind == .lowDiskSpace } == false)
     }
 
+    @Test("Máy con (TM.5): mất liên lạc chỉ báo một điểm Chặn; khác bản Chặn; thiếu media, phông Nên sửa")
+    func nodeFacts() async throws {
+        var facts = PreflightMachineFacts()
+        facts.nodes = [
+            .init(name: "Máy sảnh", offline: true, incompatible: true, missingMedia: 3, missingFonts: ["Lora"]),
+            .init(name: "Máy phụ", offline: false, incompatible: true, missingMedia: 2, missingFonts: ["Lora", "A"]),
+            .init(name: "Máy trẻ", offline: false, incompatible: false, missingMedia: 0, missingFonts: []),
+        ]
+        let found = try await run(facts)
+        #expect(found.map(\.kind) == [.nodeOffline, .nodeVersion, .nodeMissingMedia, .nodeMissingFonts])
+        #expect(found.map(\.severity) == [.blocking, .blocking, .shouldFix, .shouldFix])
+        #expect(found.map(\.subject) == ["Máy sảnh", "Máy phụ", "Máy phụ\u{1F}2", "Máy phụ\u{1F}Lora, A"])
+    }
+
     @Test("Phông của chương trình: lấy kiểu ô mẫu đã áp phần đè, mỗi mục một lần, bỏ phông hệ thống")
     func fontUsage() throws {
         let fixture = try PreflightFixture()

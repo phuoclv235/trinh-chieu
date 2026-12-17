@@ -37,7 +37,7 @@ Kiểm theo thứ tự, trước việc của từng đường:
 
 Mọi trả lời mang `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`; thân JSON một dòng, khoá xếp theo chữ cái, ngày là số mili giây từ 1970 (có phần lẻ). Lỗi trả `{"error":"<mã>"}`. Bảng đường không ném lỗi: mọi thân rác thành mã HTTP.
 
-Lưu ý cho TM.5: bộ đọc yêu cầu của `LocalWeb` hiện có trần cứng 64 KB cho thân (`HTTPRequestParser.maxBodyLimit`). Một báo cáo đủ 4 x 200 mục vẫn dưới 64 KB nên đợt đầu dùng được; muốn nhận tới 256 KB thì TM.5 nâng trần đó cho riêng `/node/report`.
+Trần thân (TM.5): máy chủ web chung giữ trần 4 KB cho đường `/remote/…`; riêng đường `/node/…` (giao qua `RemoteConnection.Takeover`) đọc thân tới 64 KB (`HTTPRequestParser.maxBodyLimit`), quá thì `413`. Một báo cáo đủ 4 x 200 mục vẫn dưới 64 KB; trần 256 KB của `NodeRouter.reportBodyLimit` chưa dùng tới. Máy gọi ngoài mạng nội bộ (`PeerPolicy.isLocal` theo địa chỉ) bị đóng kết nối ngay, không trả gì.
 
 ## Ví dụ tin (lấy từ đầu ra của test `NodeRouterTests`)
 
@@ -93,6 +93,10 @@ data: {"displays":{"D1":"program"}}
 ## Đồng hồ
 
 Máy con gửi `POST /node/clock` với `t1` là đồng hồ đơn điệu của nó (giây). Máy chủ trả `t1` nguyên vẹn, `t2` giờ máy chủ lúc nhận xong yêu cầu và `t3` giờ máy chủ lúc trả (mili giây từ 1970, có phần lẻ). Máy con ghi `t4` lúc nhận trả lời rồi đưa `ClockSample(t1, t2, t3, t4)` vào `ClockEstimator`. Nhịp đo: 8 mẫu cách nhau 50 ms lúc mới nối, sau đó 2 giây một mẫu.
+
+## Tìm máy chủ (Bonjour)
+
+Máy chủ bật "Cho máy con nối vào" thì quảng bá dịch vụ `_trinhchieu-node._tcp` trên cổng của máy chủ web chung (8717, bận thì cổng kế), tên dịch vụ là tên máy. Bản ghi TXT (`NodeBonjour.txt`): `masterID` (UUID của máy chủ, giữ mãi theo máy), `name` (tên máy), `proto` (`NodeProtocolVersion.current`). Máy con đọc bằng `NodeBonjour.parse`; TXT hỏng thì bỏ khoá đó. Tắt công tắc thì thôi quảng bá và đóng `/node/…` (`404`); máy con đang nối nhận `bye` và giữ hình cuối.
 
 ## Ghép máy con
 
@@ -162,6 +166,8 @@ Bảng đường chỉ trả mô tả `NodeResponse.media(nodeID, NodeMediaReque
 | Không có `Range`, `Range` không hiểu hay nhiều dải, hoặc `If-Range` khác `etag` | `200` cả tệp |
 | `Range: bytes=a-b`, `bytes=a-`, `bytes=-n` trong tệp (cuối dải quá cuối tệp thì cắt về cuối) | `206` kèm `Content-Range: bytes a-b/tổng` |
 | Dải ngoài tệp (`a` từ tổng trở lên, tệp rỗng, `bytes=-0`) | `416` kèm `Content-Range: bytes */tổng` |
+| Máy chủ đang chép đủ số lượt (khi rảnh 3 lượt cùng lúc; khi LIVE bật 1 lượt, 8 MB/giây) | `503 {"error":"busy"}` kèm `Retry-After: 5` |
+| Tệp trên máy chủ mất, đổi cỡ hay không đọc được so với Danh sách cần có | `503 {"error":"stale"}` kèm `Retry-After: 5`; máy chủ lập lại danh sách (phiên bản mới, sự kiện `manifest`) |
 
 Mọi trả lời tệp mang `ETag: "<etag>"` (trong ngoặc kép), `Accept-Ranges: bytes`, `Content-Length`, `Content-Type: application/octet-stream` và hai tiêu đề chung. Ví dụ (test `NodeMediaLoopTests`):
 

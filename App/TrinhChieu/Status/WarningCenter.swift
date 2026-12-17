@@ -32,6 +32,8 @@ struct AppWarning: Identifiable, Equatable {
         case curtain
         /// Rớt dây USB-DMX, dây bị phần mềm khác giữ (TL.5): chỉ khi mảng Đèn bật và đã có cảnh chạy.
         case lighting
+        /// Một máy con mất liên lạc, chậm, khác bản, thiếu media hay phông (TM.5); khoá là `NodeHostText.warningKey`.
+        case node(String)
     }
 
     enum Remedy: Equatable {
@@ -51,6 +53,8 @@ struct AppWarning: Identifiable, Equatable {
         case openRemoteSettings
         /// "Mở Cài đặt Đèn".
         case openLightingSettings
+        /// "Mở Cài đặt Máy con".
+        case openNodeSettings
     }
 
     let id: Source
@@ -84,6 +88,25 @@ struct AppWarning: Identifiable, Equatable {
     /// Lời báo dây USB-DMX của ``LightingModule`` (TL.5); `nil` là ổn, đang tắt, hoặc chưa chạy cảnh nào. Dây về thì tự
     /// mất.
     var lightingProblem: String?
+
+    /// Một lời cảnh báo máy con (TM.5).
+    struct NodeProblem: Equatable {
+        var key: String
+        var message: String
+    }
+
+    /// Cảnh báo máy con của ``NodeBridge`` (đã qua ân hạn khởi động 15 giây); rỗng khi ổn hay tắt. Tình trạng hết thì
+    /// tự mất.
+    private(set) var nodeProblems: [NodeProblem] = []
+
+    func setNodeProblems(_ problems: [NodeProblem]) {
+        guard problems != nodeProblems else { return }
+        nodeProblems = problems
+        dismissedNodes.formIntersection(problems.map(\.key))
+    }
+
+    /// Cảnh báo máy con bạn đã ẩn; hiện lại khi tình trạng hết rồi xảy ra lại.
+    private var dismissedNodes: Set<String> = []
 
     /// Màn chắn không chạy được (TR.3); `nil` là đang chạy hoặc đã tắt trong Cài đặt.
     var curtainProblem: String?
@@ -201,6 +224,9 @@ struct AppWarning: Identifiable, Equatable {
         if let problem = lightingProblem {
             result.append(AppWarning(id: .lighting, message: problem, remedy: .openLightingSettings))
         }
+        for problem in nodeProblems where !dismissedNodes.contains(problem.key) {
+            result.append(AppWarning(id: .node(problem.key), message: problem.message, remedy: .openNodeSettings))
+        }
         if let problem = scriptureQuoteProblem {
             result.append(AppWarning(id: .scriptureQuotes, message: problem, remedy: nil))
         }
@@ -248,6 +274,8 @@ struct AppWarning: Identifiable, Equatable {
             curtainProblem = nil
         case .lighting:
             lightingProblem = nil
+        case .node(let key):
+            dismissedNodes.insert(key)
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:
             dismissedOutputs.insert(warning.id)
         }

@@ -8,6 +8,7 @@ enum PreflightText {
         case goToItem
         case openOutputSettings
         case openAudioSettings
+        case openNodeSettings
         case openScreenCapturePrivacy
         case revealInFinder
     }
@@ -35,6 +36,7 @@ enum PreflightText {
         case .lowDiskSpace: return "internaldrive"
         case .thermalPressure: return "thermometer.high"
         case .onBattery: return "battery.25"
+        case .nodeOffline, .nodeVersion, .nodeMissingMedia, .nodeMissingFonts: return "display.2"
         }
     }
 
@@ -128,6 +130,20 @@ enum PreflightText {
             return ("Máy đang nóng", "macOS có thể hạ xung, dễ rớt khung")
         case .onBattery:
             return ("Máy đang chạy pin", "Cắm sạc trước buổi nhóm")
+        case .nodeOffline:
+            let title = count == 1 ? "Máy con “\(first)” mất liên lạc" : "\(count) máy con mất liên lạc"
+            return (title, "Màn của máy con đang giữ hình cuối; kiểm mạng và máy con")
+        case .nodeVersion:
+            let title = count == 1 ? "Máy con “\(first)” khác phiên bản" : "\(count) máy con khác phiên bản"
+            return (title, "Máy con giữ hình đang chiếu, không nhận cảnh mới tới khi cập nhật")
+        case .nodeMissingMedia:
+            let (name, value) = nodeParts(first)
+            let title = count == 1 ? "Máy con “\(name)” còn thiếu \(value) media" : "\(count) máy con còn thiếu media"
+            return (title, "Đang chép; lớp thiếu tạm giữ hình cũ trên máy con")
+        case .nodeMissingFonts:
+            let (name, value) = nodeParts(first)
+            let title = count == 1 ? "Máy con “\(name)” thiếu phông" : "\(count) máy con thiếu phông"
+            return (title, count == 1 ? "\(value). Cài tay trên máy con" : "Cài tay trên từng máy con")
         }
     }
 
@@ -136,6 +152,7 @@ enum PreflightText {
         switch kind {
         case .outputUnattached, .outputUnavailable, .outputSharedScreen, .missingLook: return .openOutputSettings
         case .audioDeviceMissing: return .openAudioSettings
+        case .nodeOffline, .nodeVersion, .nodeMissingMedia, .nodeMissingFonts: return .openNodeSettings
         case .screenCaptureDenied: return .openScreenCapturePrivacy
         default: return nil
         }
@@ -146,6 +163,7 @@ enum PreflightText {
         case .goToItem: return "Tới mục"
         case .openOutputSettings: return "Mở Cài đặt đầu ra"
         case .openAudioSettings: return "Mở Cài đặt âm thanh"
+        case .openNodeSettings: return "Mở Cài đặt Máy con"
         case .openScreenCapturePrivacy: return "Mở quyền Ghi màn hình"
         case .revealInFinder: return "Hiện trong Finder"
         }
@@ -165,6 +183,12 @@ enum PreflightText {
     static func outputParts(_ subject: String) -> (role: String, screen: String) {
         let parts = subject.split(separator: "\u{1F}", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
         return (parts.first ?? "", parts.count > 1 ? parts[1] : "")
+    }
+
+    /// Tên máy con và giá trị (số media thiếu, danh sách phông) của điểm máy con (TM.5).
+    static func nodeParts(_ subject: String) -> (name: String, value: String) {
+        let parts = outputParts(subject)
+        return (parts.role, parts.screen)
     }
 
     static func severityLabel(_ severity: PreflightFinding.Severity) -> String {

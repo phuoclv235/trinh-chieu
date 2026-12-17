@@ -92,6 +92,9 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Máy con phát tệp hỏng hoặc không nối tiếp khi đứt mạng | `Packages/TrinhChieuCore/Sources/NodeSync/NodeMediaStore.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeMediaResponse.swift`, `Packages/TrinhChieuCore/Sources/LocalWeb/HTTPRange.swift` | `node` (từ TM.5) |
 | Máy con kẹt ở Đang nối, nối lại mãi, tự về màn ghép | `Packages/TrinhChieuCore/Sources/NodeSync/NodeClient.swift` (`401`, `revoked`, im lặng 35 giây, nhịp nối lại), `Packages/TrinhChieuCore/Sources/NodeSync/NodeReconnectPolicy.swift`, `docs/giao-thuc-may-con.md` mục "Hành vi phía máy con" | `node` (từ TM.5) |
 | Cần dựng lại một sự cố máy con trên máy phát triển | `node-replay` (`Packages/TrinhChieuCore/Sources/NodeReplay/`): viết kịch bản JSONL theo `Packages/TrinhChieuCore/Sources/NodeSync/NodeSimulationScript.swift`, mẫu ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/Fixtures/kich-ban-mau.jsonl` | |
+| Máy con không thấy máy chủ, bật Máy con mà không mở được `/node/`, remote hỏng khi bật máy con | `App/TrinhChieu/Web/LocalWebHost.swift`, `App/TrinhChieu/Web/LocalWebServer.swift` (`setRoutes`, `advertise`), `App/TrinhChieu/Nodes/NodeBridge.swift` (`start`, `service`), `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteConnection.swift` (`Takeover`) | `node`, `remote` |
+| Máy con tải media lỗi, `503 busy` hay `503 stale` mãi, chép làm giật khi LIVE | `Packages/TrinhChieuCore/Sources/NodeSync/NodeConnection.swift` (`serveMedia`, `NodeMediaThrottle`), `App/TrinhChieu/Nodes/NodeBridge.swift` (`refreshManifest`) | `node` |
+| Cài đặt › Máy con hiện sai, ô mã 6 số không ghép, cảnh báo máy con báo sai hay báo ngay lúc mở ứng dụng, máy con đã ghép bị quên | `App/TrinhChieu/Nodes/NodesSettingsTab.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeHostText.swift` (`NodeRow`), `Packages/TrinhChieuCore/Sources/NodeSync/NodeHostPolicy.swift` (`NodeWarningGate`), `App/TrinhChieu/Nodes/NodeKeychainStore.swift` | `node`, `settings` |
 | Gợi ý câu Kinh Thánh khi giảng | `Packages/TrinhChieuCore/Sources/LiveCaption/Suggestion/ScriptureSuggester.swift`, `App/TrinhChieu/Interpretation/ScriptureSuggestionCoordinator.swift` | `caption` |
 | Tìm Kinh Thánh sai câu, sai sách, chia trang | `Packages/TrinhChieuCore/Sources/Scripture/ReferenceParser.swift`, `Packages/TrinhChieuCore/Sources/Scripture/ScriptureSlideBuilder.swift`, `App/TrinhChieu/Live/ScripturePanel.swift` | `scripture` |
 | Thư viện không mở, mất bài, xung đột tệp | `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryLoader.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryStore+Watching.swift`, `App/TrinhChieu/Environment/FSEventsWatcher.swift` | `lib` |
@@ -169,6 +172,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `App/TrinhChieu/ComposeAssistant/` | Cửa sổ Trợ lý soạn | `compose` |
 | `App/TrinhChieu/Updates/` | Tự cập nhật | `update` |
 | `App/TrinhChieu/Web/` | Máy chủ web nội bộ, remote web | `remote` |
+| `App/TrinhChieu/Nodes/` | Máy chủ của Máy con: bật tắt, ghép, gán vai, chép media, Cài đặt › Máy con, chấm trên thanh công cụ | `node` |
 | `App/TrinhChieu/Lighting/` | Mảng Đèn trong ứng dụng: công tắc, phiên đèn, cảnh báo dây | `light` |
 | `App/TrinhChieu/Design/` | Màu, chữ, thành phần chung | |
 | `Extensions/VirtualCamera/` | Tiện ích camera ảo | riêng |
@@ -208,6 +212,7 @@ Mỗi dòng nhật ký mang mã module ở đầu mục (category), dạng `<mã
 | `remote` | Máy chủ web nội bộ, remote web, thiết bị đã ghép | `App/TrinhChieu/Web`, `ControlWeb`, `LocalWeb` |
 | `rec` | Ghi hình một đầu ra kèm tiếng, đổi ổ dự phòng, sổ ghi dở | `CoreModel/Recording`, `TrinhChieuMedia/Recording`, `App/TrinhChieu/Outputs/Recording*` |
 | `light` | Điều khiển đèn: phiên đèn, dây USB-DMX, Cảnh đèn, Cài đặt › Đèn | `Lighting`, `LightingIO`, `App/TrinhChieu/Lighting` |
+| `node` | Máy con: máy chủ phát cảnh, ghép máy con, chép media, Bonjour, Cài đặt › Máy con (TM.5); phía máy con (TM.6) | `NodeSync`, `App/TrinhChieu/Nodes` |
 
 Đọc nhật ký trên Mac (qua Remote Control):
 

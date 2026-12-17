@@ -177,6 +177,7 @@ enum MachineFactsReader {
         facts.hasScreenCapturePermission = CGPreflightScreenCaptureAccess()
         facts.isHot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
         facts.isOnBattery = isOnBattery()
+        facts.nodes = environment.nodes.preflightNodes
         return facts
     }
 

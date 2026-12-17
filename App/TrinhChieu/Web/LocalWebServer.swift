@@ -8,6 +8,9 @@ import os
 /// Máy chủ web nội bộ (giai đoạn 5, X3): một `NWListener` trên cổng 8717 (bận thì 8718 tới 8726), mỗi kết nối giao
 /// cho ``RemoteConnection`` (lõi, đã test trên Linux). Chạy trên hàng đợi riêng; luồng chính không chờ mạng.
 ///
+/// Dùng chung cho remote web và máy con (TM.5, qua ``LocalWebHost``): đường `/remote/…` theo `router` (`nil` khi
+/// remote tắt), đường `/node/…` theo `takeover` (`nil` khi máy con tắt); `service` là quảng bá Bonjour của máy con.
+///
 /// Độ bền: cổng bận thì thử cổng kế; hết cổng hay máy chủ lỗi chỉ báo qua `onStatus`, đầu ra không đổi. Mạng đổi
 /// (rớt Wi-Fi, đổi mạng) thì nghe lại trong 2 giây; thiết bị đã ghép nối lại bằng mã cũ. Máy ngoài mạng nội bộ bị
 /// đóng ngay; mỗi địa chỉ tối đa `ConnectionPolicy.maxConnectionsPerAddress` kết nối.
@@ -20,7 +23,6 @@ final class LocalWebServer: @unchecked Sendable {
     }
 
     private let queue = DispatchQueue(label: "app.trinhchieu.localweb", qos: .userInitiated)
-    private let router: ControlWebRouter
     private let policy: ConnectionPolicy
     private let onStatus: @Sendable (Status) -> Void
     private let logger = Logger(.remote, "LocalWebServer")
@@ -32,12 +34,33 @@ final class LocalWebServer: @unchecked Sendable {
     private var pathMonitor: NWPathMonitor?
     private var restartPending = false
     private var lastPathStatus: NWPath.Status?
+    /// Đường đang mở, đọc ở mỗi kết nối mới (kết nối đang chạy giữ bản lúc nó tới).
+    private let routes = OSAllocatedUnfairLock<Routes>(initialState: Routes())
+    /// Quảng bá Bonjour (chỉ đụng trên `queue`).
+    private var service: NWListener.Service?
 
-    init(router: ControlWebRouter, policy: ConnectionPolicy = .standard, onStatus: @escaping @Sendable (Status) -> Void)
-    {
-        self.router = router
+    struct Routes: Sendable {
+        var remote: ControlWebRouter?
+        var takeover: RemoteConnection.Takeover?
+    }
+
+    init(policy: ConnectionPolicy = .standard, onStatus: @escaping @Sendable (Status) -> Void) {
         self.policy = policy
         self.onStatus = onStatus
+    }
+
+    /// Đổi đường đang mở; kết nối mới dùng ngay.
+    func setRoutes(remote: ControlWebRouter?, takeover: RemoteConnection.Takeover?) {
+        routes.withLock { $0 = Routes(remote: remote, takeover: takeover) }
+    }
+
+    /// Bật, đổi hay tắt quảng bá Bonjour (`nil`). Gán lại `service` của listener đang nghe, không nghe lại cổng
+    /// (mã QR của remote vẫn đúng cổng).
+    func advertise(_ service: NWListener.Service?) {
+        queue.async { [self] in
+            self.service = service
+            listener?.service = service
+        }
     }
 
     func start() {
@@ -84,6 +107,7 @@ final class LocalWebServer: @unchecked Sendable {
             listen()
             return
         }
+        created.service = service
         listener = created
         created.newConnectionHandler = { [weak self] connection in
             self?.accept(connection)
@@ -162,11 +186,12 @@ final class LocalWebServer: @unchecked Sendable {
         let transport = NWTransport(connection: connection, queue: queue, writeTimeout: policy.writeTimeout)
         let peer = RemotePeer(
             address: address, localAddresses: LocalAddresses.current(), hostName: Self.localHostName)
-        let router = router
+        let current = routes.withLock { $0 }
         let policy = policy
         connection.start(queue: queue)
         Task.detached(priority: .userInitiated) { [weak self] in
-            _ = await RemoteConnection.serve(transport, peer: peer, router: router, policy: policy)
+            _ = await RemoteConnection.serve(
+                transport, peer: peer, router: current.remote, policy: policy, takeover: current.takeover)
             self?.queue.async {
                 guard let self else { return }
                 let left = (self.perAddress[address] ?? 1) - 1

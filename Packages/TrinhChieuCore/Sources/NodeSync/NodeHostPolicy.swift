@@ -1,0 +1,138 @@
+import CoreModel
+import Foundation
+
+/// Quảng bá máy chủ trong mạng nội bộ bằng Bonjour (TM.5 phát, TM.6 tìm): kiểu dịch vụ và bản ghi TXT.
+public enum NodeBonjour {
+    /// Kiểu dịch vụ (`docs/giao-thuc-may-con.md`). Phải có trong `NSBonjourServices` của `Info.plist`.
+    public static let serviceType = "_trinhchieu-node._tcp"
+    public static let masterIDKey = "masterID"
+    public static let nameKey = "name"
+    public static let protoKey = "proto"
+
+    /// Bản ghi TXT của máy chủ: `masterID` để máy con tìm lại khi địa chỉ đổi, tên hiện cạnh mã ghép, phiên bản giao
+    /// thức. Tên đã làm sạch, tối đa 64 ký tự (một mục TXT tối đa 255 byte).
+    public static func txt(masterID: UUID, name: String, proto: Int = NodeProtocolVersion.current) -> [String: String] {
+        [masterIDKey: masterID.uuidString, nameKey: NodeRegistry.cleanName(name), protoKey: String(proto)]
+    }
+
+    /// Đọc bản ghi TXT khoan dung: trường thiếu hay sai dạng là `nil`.
+    public static func parse(_ txt: [String: String]) -> (masterID: UUID?, name: String?, proto: Int?) {
+        let name = txt[nameKey].map { NodeRegistry.cleanName($0) }
+        return (txt[masterIDKey].flatMap(UUID.init(uuidString:)), name, txt[protoKey].flatMap { Int($0) })
+    }
+}
+
+/// Quyết định cảnh báo máy con nào lên thanh cảnh báo của máy chủ (TM.5). Thuần.
+///
+/// - **Ân hạn lúc khởi động:** máy chủ vừa mở (hay vừa bật "Cho máy con nối vào") thì máy con chưa kịp nối lại; trong
+///   `startupGrace` giây không báo "mất liên lạc" hay "chậm".
+/// - Máy con không được gán màn nào (mọi màn "Không dùng") thì không báo mất liên lạc: không có màn nào đứng hình.
+public struct NodeWarningGate: Sendable, Hashable {
+    public static let startupGrace: TimeInterval = 15
+
+    public var startedAt: Date
+
+    public init(startedAt: Date) {
+        self.startedAt = startedAt
+    }
+
+    public func inGrace(now: Date) -> Bool {
+        now.timeIntervalSince(startedAt) < Self.startupGrace
+    }
+
+    /// Cảnh báo cần hiện, theo thứ tự máy con. `assigned`: máy con có ít nhất một màn được gán vai.
+    public func warnings(statuses: [NodeStatus], assigned: Set<NodeID>, now: Date) -> [NodeWarning] {
+        let grace = inGrace(now: now)
+        return statuses.flatMap { status -> [NodeWarning] in
+            status.warnings.filter { warning in
+                switch warning {
+                case .offline(let id):
+                    return !grace && assigned.contains(id)
+                case .lagging:
+                    return !grace
+                case .versionMismatch, .missingMedia, .missingFonts, .noInputs:
+                    return true
+                }
+            }
+        }
+    }
+}
+
+extension NodeRegistryArchive {
+    /// Có nên ghi lại Keychain: tên, vai, màn hay mã thiết bị đổi thì ghi ngay; chỉ "lần cuối thấy" đổi thì tối đa
+    /// mỗi `lastSeenInterval` giây (mỗi yêu cầu của máy con đều đổi giờ đó).
+    public static let lastSeenInterval: TimeInterval = 300
+
+    public static func needsSave(
+        saved: NodeRegistryArchive, current: NodeRegistryArchive, lastSave: Date, now: Date
+    ) -> Bool {
+        guard saved != current else {
+            return false
+        }
+        func stable(_ archive: NodeRegistryArchive) -> [NodeRegistryArchive.Node] {
+            archive.nodes.map { entry in
+                var node = entry
+                node.node.lastSeen = Date(timeIntervalSince1970: 0)
+                return node
+            }
+        }
+        if stable(saved) != stable(current) {
+            return true
+        }
+        return now.timeIntervalSince(lastSave) >= lastSeenInterval
+    }
+}
+
+/// Ba nhóm mã media cho `MediaManifestBuilder` (kế hoạch giai đoạn 2b mục 5): đang lên màn, mục kế tiếp trong chương
+/// trình, phần còn lại. Thuần.
+public enum NodeManifestSources {
+    public struct Groups: Sendable, Equatable {
+        public var onAir: [MediaID]
+        public var next: [MediaID]
+        public var rest: [MediaID]
+
+        public init(onAir: [MediaID], next: [MediaID], rest: [MediaID]) {
+            self.onAir = onAir
+            self.next = next
+            self.rest = rest
+        }
+    }
+
+    /// - `scenes`: cảnh đang trên các Đầu ra đích.
+    /// - `planItems`: media của từng mục chương trình theo thứ tự (mã mục, media).
+    /// - `liveItemID`: mục đang chiếu; `nil` thì "mục kế tiếp" là mục đầu có media.
+    /// - `extra`: Bảng bấm nhanh, danh sách phát đang ghim, cả thư viện khi bật "Chép cả thư viện media".
+    public static func groups(
+        scenes: [RenderScene], planItems: [(id: UUID, media: [MediaID])], liveItemID: UUID?, extra: [MediaID]
+    ) -> Groups {
+        var onAir: [MediaID] = []
+        var seen = Set<MediaID>()
+        for scene in scenes {
+            for id in MediaManifestBuilder.mediaIDs(in: scene) where seen.insert(id).inserted {
+                onAir.append(id)
+            }
+        }
+        var nextIndex: Int?
+        if let liveItemID, let index = planItems.firstIndex(where: { $0.id == liveItemID }) {
+            nextIndex = planItems[(index + 1)...].firstIndex { !$0.media.isEmpty }
+        } else if liveItemID == nil {
+            nextIndex = planItems.firstIndex { !$0.media.isEmpty }
+        }
+        let next = nextIndex.map { planItems[$0].media } ?? []
+        var rest: [MediaID] = []
+        for (index, item) in planItems.enumerated() where index != nextIndex {
+            rest.append(contentsOf: item.media)
+        }
+        rest.append(contentsOf: extra)
+        return Groups(onAir: onAir, next: next, rest: rest)
+    }
+}
+
+extension PreflightMachineFacts.Node {
+    /// Dòng Kiểm tra trước giờ của một máy con từ tình trạng ở máy chủ.
+    public init(name: String, status: NodeStatus) {
+        self.init(
+            name: name, offline: status.health == .offline, incompatible: status.incompatible,
+            missingMedia: status.missingMediaCount, missingFonts: status.missingFonts)
+    }
+}

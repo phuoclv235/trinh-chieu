@@ -83,6 +83,14 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case thermalPressure
         /// Máy đang chạy pin.
         case onBattery
+        /// Máy con đang được gán màn mà mất liên lạc (TM.5); `subject` là tên máy con.
+        case nodeOffline
+        /// Máy con khác phiên bản hay không đọc được cảnh (TM.5); `subject` là tên máy con.
+        case nodeVersion
+        /// Máy con còn thiếu media (TM.5); `subject` là tên máy con, `\u{1F}`, số media.
+        case nodeMissingMedia
+        /// Máy con thiếu phông (TM.5); `subject` là tên máy con, `\u{1F}`, tên các phông.
+        case nodeMissingFonts
     }
 
     /// Ổn định qua các lần kiểm: loại, mục và đối tượng. Giao diện dùng để giữ trạng thái mở, đóng.

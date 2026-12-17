@@ -123,6 +123,50 @@ struct RemoteConnectionTests {
         #expect(await RemoteConnection.serve(tooLarge, peer: peer, router: router) == .answered(413))
     }
 
+    /// Đường `/node/…` giả: ghi lại đường, cỡ thân và trả 299.
+    func nodeTakeover(maxBody: Int = 65_536) -> RemoteConnection.Takeover {
+        RemoteConnection.Takeover(
+            maxBody: maxBody, handles: { $0.hasPrefix("/node/") },
+            serve: { request, _, transport in
+                _ = await transport.send(Data("\(request.path) \(request.body.count)".utf8))
+                return .answered(299)
+            })
+    }
+
+    @Test("Máy con (TM.5): đường /node/ giao cho takeover, nhận thân tới trần riêng, kết nối đóng sau đó")
+    func takeoverRoutes() async {
+        let router = makeRouter()
+        let body = "x".repeated(30_000)
+        let report = FakeTransport(
+            "POST /node/report HTTP/1.1\r\nHost: 192.168.1.20:8717\r\nContent-Length: 30000\r\n\r\n" + body,
+            chunkSize: 4_096)
+        let outcome = await RemoteConnection.serve(report, peer: peer, router: router, takeover: nodeTakeover())
+        #expect(outcome == .answered(299))
+        #expect(await report.text == "/node/report 30000")
+        #expect(await report.closed)
+        // Đường remote vẫn giữ trần 4 KB dù bộ đọc nhận được thân lớn hơn.
+        let remote = FakeTransport(
+            "POST /remote/do HTTP/1.1\r\nHost: 192.168.1.20:8717\r\nContent-Length: 30000\r\n\r\n" + body,
+            chunkSize: 4_096)
+        #expect(
+            await RemoteConnection.serve(remote, peer: peer, router: router, takeover: nodeTakeover())
+                == .answered(413))
+        // Quá trần cứng 64 KB của bộ đọc: 413 trước khi đọc thân.
+        let huge = FakeTransport("POST /node/report HTTP/1.1\r\nHost: a\r\nContent-Length: 70000\r\n\r\n")
+        #expect(
+            await RemoteConnection.serve(huge, peer: peer, router: router, takeover: nodeTakeover())
+                == .answered(413))
+    }
+
+    @Test("Remote tắt, chỉ mở cho máy con: /remote/ trả 404, /node/ vẫn chạy")
+    func remoteOff() async {
+        let remote = FakeTransport("GET /remote/ HTTP/1.1\r\nHost: 192.168.1.20:8717\r\n\r\n")
+        #expect(
+            await RemoteConnection.serve(remote, peer: peer, router: nil, takeover: nodeTakeover()) == .answered(404))
+        let node = FakeTransport("GET /node/scene HTTP/1.1\r\nHost: 192.168.1.20:8717\r\n\r\n")
+        #expect(await RemoteConnection.serve(node, peer: peer, router: nil, takeover: nodeTakeover()) == .answered(299))
+    }
+
     @Test("Máy gọi không gửi hết phần đầu: hết giờ thì đóng")
     func headerTimeout() async {
         let router = makeRouter()

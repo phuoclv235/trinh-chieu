@@ -30,9 +30,30 @@ public enum RemoteConnection {
         case abandoned
     }
 
+    /// Đường do tầng khác giữ trọn kết nối (máy con `/node/…`, TM.5): trả lời có thể là luồng SSE hay tệp lớn nên
+    /// không gói vào ``OtherResponse`` được. `serve` ghi trả lời; ``RemoteConnection`` đóng kết nối sau khi nó xong.
+    /// `maxBody` là trần thân của các đường này (bộ đọc vẫn kẹp ở `HTTPRequestParser.maxBodyLimit`); đường khác giữ
+    /// trần `HTTPRequestParser.remoteBodyLimit` như cũ.
+    public struct Takeover: Sendable {
+        public var maxBody: Int
+        public var handles: @Sendable (String) -> Bool
+        public var serve: @Sendable (HTTPRequest, RemotePeer, any WebTransport) async -> Outcome
+
+        public init(
+            maxBody: Int,
+            handles: @escaping @Sendable (String) -> Bool,
+            serve: @escaping @Sendable (HTTPRequest, RemotePeer, any WebTransport) async -> Outcome
+        ) {
+            self.maxBody = maxBody
+            self.handles = handles
+            self.serve = serve
+        }
+    }
+
+    /// `router` `nil`: remote web đang tắt (máy chủ chỉ mở cho máy con), đường `/remote/…` trả `404`.
     public static func serve(
-        _ transport: some WebTransport, peer: RemotePeer, router: ControlWebRouter,
-        policy: ConnectionPolicy = .standard, other: OtherRoutes? = nil
+        _ transport: some WebTransport, peer: RemotePeer, router: ControlWebRouter?,
+        policy: ConnectionPolicy = .standard, other: OtherRoutes? = nil, takeover: Takeover? = nil
     ) async -> Outcome {
         // Máy ngoài mạng nội bộ: đóng ngay, không đọc gì (mục 2.3 bước 5).
         guard PeerPolicy.isLocal(peer.address) else {
@@ -45,7 +66,8 @@ public enum RemoteConnection {
                 await transport.close()
             }
         }
-        let parsed = await read(transport)
+        let parsed = await read(
+            transport, maxBody: max(HTTPRequestParser.remoteBodyLimit, takeover?.maxBody ?? 0))
         deadline.cancel()
         switch parsed {
         case nil:
@@ -57,7 +79,16 @@ public enum RemoteConnection {
             await transport.close()
             return .abandoned
         case .request(let request)?:
-            guard ControlWebRouter.handles(request.path) else {
+            if let takeover, takeover.handles(request.path) {
+                let outcome = await takeover.serve(request, peer, transport)
+                await transport.close()
+                return outcome
+            }
+            // Bộ đọc có thể đã nhận thân lớn hơn cho đường của `takeover`: đường khác giữ trần cũ.
+            guard request.body.count <= HTTPRequestParser.remoteBodyLimit else {
+                return await answer(transport, status: 413, headers: ControlWebRouter.securityHeaders, body: Data())
+            }
+            guard let router, ControlWebRouter.handles(request.path) else {
                 if let reply = await other?(request) {
                     return await answer(transport, status: reply.status, headers: reply.headers, body: reply.body)
                 }
@@ -77,8 +108,10 @@ public enum RemoteConnection {
     }
 
     /// Đọc tới khi có một yêu cầu đủ, bị từ chối, hay kết nối đóng (`nil`).
-    static func read(_ transport: some WebTransport) async -> HTTPRequestParser.Result? {
-        var parser = HTTPRequestParser(maxBody: HTTPRequestParser.remoteBodyLimit)
+    static func read(
+        _ transport: some WebTransport, maxBody: Int = HTTPRequestParser.remoteBodyLimit
+    ) async -> HTTPRequestParser.Result? {
+        var parser = HTTPRequestParser(maxBody: maxBody)
         while let bytes = await transport.receive(maximum: 8_192) {
             guard !bytes.isEmpty else {
                 continue

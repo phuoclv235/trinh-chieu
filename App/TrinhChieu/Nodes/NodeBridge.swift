@@ -1,0 +1,560 @@
+import ControlWeb
+import CoreModel
+import Foundation
+import LibraryStore
+import LocalWeb
+import Network
+import NodeSync
+import Observation
+import SystemConfiguration
+import os
+
+/// Máy chủ của Máy con (TM.5): gắn `NodeRouter` vào máy chủ web chung (``LocalWebHost``, đường `/node/…`), quảng bá
+/// Bonjour `_trinhchieu-node._tcp`, chép cảnh đầu ra cho `NodeHub`, lập Danh sách cần có, phục vụ tệp media ở hàng
+/// đợi riêng, cất danh sách máy con đã ghép trong Keychain, báo cảnh báo qua ``WarningCenter``.
+///
+/// Mặc định tắt (`AppSettings.nodeHost.enabled`): không mở `/node/`, không quảng bá. Lỗi của một máy con hay một tệp chỉ
+/// làm hỏng phần của nó; luồng chính chỉ chép cảnh (đẩy vào hộp thư giữ bản mới nhất) và đọc tình trạng mỗi giây.
+@MainActor @Observable final class NodeBridge {
+    struct ApprovalNote: Equatable {
+        var text: String
+        var isError: Bool
+    }
+
+    private(set) var isRunning = false
+    /// Dòng của từng máy con đã ghép (Cài đặt › Máy con, bảng nhỏ trên thanh công cụ). Khi tắt là bản đọc từ Keychain.
+    private(set) var rows: [NodeRow] = []
+    /// Máy con đang xin ghép.
+    private(set) var pending: [NodePairingRequestInfo] = []
+    /// Cảnh báo đã qua ân hạn khởi động.
+    private(set) var activeWarnings: [NodeWarning] = []
+    /// Tình trạng theo máy con (cho Kiểm tra trước giờ).
+    private(set) var statuses: [NodeID: NodeStatus] = [:]
+    /// Danh sách cần có hiện tại.
+    private(set) var manifest: MediaManifest?
+    /// Danh sách máy con lưu trong Keychain đọc không được (đã báo nhẹ, coi như chưa ghép).
+    private(set) var archiveUnreadable = false
+    /// Lời báo sau khi gõ mã, theo yêu cầu ghép.
+    private(set) var approvalNotes: [UUID: ApprovalNote] = [:]
+    /// Tên máy chủ máy con thấy.
+    private(set) var masterName = NodeBridge.computerName
+
+    @ObservationIgnored private var router: NodeRouter?
+    @ObservationIgnored private var throttle: NodeMediaThrottle?
+    @ObservationIgnored private var loop: Task<Void, Never>?
+    @ObservationIgnored private var publisher: Task<Void, Never>?
+    @ObservationIgnored private var publications: AsyncStream<ScenePublication>.Continuation?
+    @ObservationIgnored private var lastPublication: ScenePublication?
+    @ObservationIgnored private weak var warnings: WarningCenter?
+    @ObservationIgnored private var gate = NodeWarningGate(startedAt: Date())
+    @ObservationIgnored private var savedArchive = NodeRegistryArchive()
+    @ObservationIgnored private var lastSave = Date.distantPast
+    @ObservationIgnored private var manifestInputs: ManifestInputs?
+    @ObservationIgnored private var manifestBuiltAt = Date.distantPast
+    @ObservationIgnored private var manifestTask: Task<Void, Never>?
+    @ObservationIgnored private var manifestDirty = false
+    @ObservationIgnored private var fontsKey: FontsKey?
+    @ObservationIgnored private var fonts: [String] = []
+    @ObservationIgnored private var mediaURL: (@Sendable (MediaID) -> URL?)?
+    @ObservationIgnored private let logger = Logger(.node, "NodeBridge")
+
+    /// Hàng đợi đọc thông tin tệp cho Danh sách cần có (ổ NAS chậm không giữ luồng chính hay luồng của Swift
+    /// Concurrency).
+    nonisolated private static let factsQueue = DispatchQueue(label: "app.trinhchieu.node.manifest", qos: .utility)
+    /// Danh sách cần có dựng lại ít nhất chừng này giây một lần (tệp đổi trên đĩa).
+    nonisolated static let manifestRefresh: TimeInterval = 30
+
+    /// Bản Hệ thống của máy chủ (so với máy con).
+    nonisolated static var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+    }
+
+    /// Tên máy (Cài đặt hệ thống › Chung › Giới thiệu).
+    nonisolated static var computerName: String {
+        let name = SCDynamicStoreCopyComputerName(nil, nil) as String? ?? ""
+        return name.isEmpty ? "Máy chủ" : name
+    }
+
+    // MARK: - Bật tắt
+
+    /// Bật máy con nếu Cài đặt › Máy con đang bật (lúc mở ứng dụng).
+    func startIfEnabled(_ environment: AppEnvironment, mediaURL: @escaping @Sendable (MediaID) -> URL?) {
+        self.mediaURL = mediaURL
+        guard environment.settings.value.nodeHost.enabled else {
+            loadStoredForDisplay()
+            return
+        }
+        start(environment)
+    }
+
+    /// Công tắc "Cho máy con nhận cảnh": lưu và bật hoặc tắt ngay.
+    func setEnabled(_ enabled: Bool, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.enabled = enabled
+        if enabled {
+            start(environment)
+        } else {
+            stop()
+            loadStoredForDisplay()
+        }
+    }
+
+    /// "Chép cả thư viện media": Danh sách cần có dựng lại ở nhịp kế.
+    func setCopyWholeLibrary(_ value: Bool, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.copyWholeLibrary = value
+        manifestDirty = true
+    }
+
+    func start(_ environment: AppEnvironment) {
+        guard router == nil, let mediaURL else { return }
+        warnings = environment.warnings
+        let masterID: UUID
+        if let saved = environment.settings.value.nodeHost.masterID {
+            masterID = saved
+        } else {
+            masterID = UUID()
+            environment.settings.value.nodeHost.masterID = masterID
+        }
+        let name = Self.computerName
+        masterName = name
+        let registry = NodeRegistry(masterID: masterID, masterName: name)
+        let hub = NodeHub(masterID: masterID, masterName: name, epoch: UUID())
+        let router = NodeRouter(registry: registry, hub: hub)
+        let throttle = NodeMediaThrottle(
+            limits: environment.settings.value.mainOutputAttached ? .live : .idle)
+        let files = NodeMediaFiles(
+            url: mediaURL, throttle: throttle,
+            onStale: { [weak self] _ in
+                Task { @MainActor in self?.manifestDirty = true }
+            })
+        self.router = router
+        self.throttle = throttle
+        isRunning = true
+        archiveUnreadable = false
+        gate = NodeWarningGate(startedAt: Date())
+        manifest = nil
+        manifestInputs = nil
+        manifestDirty = true
+
+        // Cảnh đầu ra: giữ bản mới nhất, hub mã hoá và phát ở actor của nó.
+        let (stream, continuation) = AsyncStream.makeStream(
+            of: ScenePublication.self, bufferingPolicy: .bufferingNewest(1))
+        publications = continuation
+        publisher = Task {
+            for await publication in stream {
+                await hub.publish(publication, now: Date())
+            }
+        }
+        if let lastPublication {
+            continuation.yield(lastPublication)
+        }
+
+        let takeover = Self.takeover(router: router, files: files)
+        let service = Self.service(masterID: masterID, name: name)
+        loop = Task { [weak self, weak environment] in
+            await self?.loadArchive(into: registry, hub: hub)
+            guard !Task.isCancelled else { return }
+            LocalWebHost.shared.setNodes(takeover, service: service)
+            self?.logger.notice("Máy con: đã mở đường /node/ và quảng bá Bonjour")
+            self?.gate = NodeWarningGate(startedAt: Date())
+            var ticks = 0
+            while !Task.isCancelled {
+                guard let self, let environment else { return }
+                await self.tick(environment, router: router, ticks: ticks)
+                ticks += 1
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    func stop() {
+        guard let router else { return }
+        loop?.cancel()
+        loop = nil
+        publisher?.cancel()
+        publisher = nil
+        publications?.finish()
+        publications = nil
+        manifestTask?.cancel()
+        manifestTask = nil
+        LocalWebHost.shared.setNodes(nil, service: nil)
+        self.router = nil
+        throttle = nil
+        isRunning = false
+        pending = []
+        activeWarnings = []
+        statuses = [:]
+        approvalNotes = [:]
+        warnings?.setNodeProblems([])
+        logger.notice("Máy con: đã đóng đường /node/")
+        Task { [weak self] in
+            await router.hub.shutdown()
+            await self?.saveArchiveIfNeeded(router.registry, force: true)
+        }
+    }
+
+    /// Khi thoát: báo `bye` cho máy con (chúng giữ hình cuối) và lưu lần cuối.
+    func shutdown() async {
+        guard let router else { return }
+        await router.hub.shutdown()
+        await saveArchiveIfNeeded(router.registry, force: true)
+    }
+
+    // MARK: - Cảnh
+
+    /// Cảnh vừa giao cho đầu ra (``AppSceneSink``). Chỉ đẩy vào hộp thư; không mã hoá trên luồng chính.
+    func publish(_ publication: ScenePublication) {
+        lastPublication = publication
+        publications?.yield(publication)
+    }
+
+    // MARK: - Ghép, vai, gỡ
+
+    /// Gõ mã 6 số của một yêu cầu ghép.
+    func approve(_ requestID: UUID, code: String) {
+        guard let router else { return }
+        Task { [weak self] in
+            let result = await router.registry.approve(requestID: requestID, typedCode: code, now: Date())
+            if case .approved(let node) = result {
+                await router.hub.register(nodeID: node.id, assignment: node.assignment)
+            }
+            guard let self else { return }
+            let note = NodeHostText.approval(result)
+            self.approvalNotes[requestID] = ApprovalNote(text: note.text, isError: note.isError)
+            if case .approved = result {
+                self.logger.notice("Máy con: đã ghép một máy")
+                await self.saveArchiveIfNeeded(router.registry, force: true)
+            }
+            await self.refresh(router, now: Date())
+        }
+    }
+
+    /// "Từ chối" một yêu cầu ghép.
+    func deny(_ requestID: UUID) {
+        guard let router else { return }
+        pending.removeAll { $0.requestID == requestID }
+        approvalNotes[requestID] = nil
+        Task { [weak self] in
+            _ = await router.registry.deny(requestID: requestID)
+            await self?.refresh(router, now: Date())
+        }
+    }
+
+    /// Xoá lời báo của yêu cầu đã xong (thẻ đã hiện).
+    func clearNote(_ requestID: UUID) {
+        approvalNotes[requestID] = nil
+    }
+
+    /// Gán vai cho một màn của máy con; `nil` là Không dùng.
+    func setRole(_ target: OutputTarget?, node nodeID: NodeID, display displayID: String) {
+        guard let router else { return }
+        Task { [weak self] in
+            await router.setAssignment(nodeID: nodeID, displayID: displayID, target: target, now: Date())
+            await self?.saveArchiveIfNeeded(router.registry, force: true)
+            await self?.refresh(router, now: Date())
+        }
+    }
+
+    /// Gỡ máy con: mã chết ngay, phải ghép lại.
+    func revoke(_ nodeID: NodeID) {
+        guard let router else { return }
+        rows.removeAll { $0.id == nodeID }
+        Task { [weak self] in
+            await router.revoke(nodeID)
+            await self?.saveArchiveIfNeeded(router.registry, force: true)
+            await self?.refresh(router, now: Date())
+        }
+    }
+
+    // MARK: - Thanh công cụ, Kiểm tra trước giờ
+
+    /// Cụm máy con trên thanh công cụ; `nil` khi tắt hay chưa ghép máy nào.
+    var indicator: (level: NodeHostText.IndicatorLevel, connected: Int, summary: String)? {
+        guard isRunning else { return nil }
+        return NodeHostText.indicator(rows: rows, warnings: activeWarnings)
+    }
+
+    /// Dòng máy con cho Kiểm tra trước giờ; rỗng khi tắt.
+    var preflightNodes: [PreflightMachineFacts.Node] {
+        guard isRunning else { return [] }
+        return rows.compactMap { row in
+            guard let status = statuses[row.id] else { return nil }
+            return PreflightMachineFacts.Node(name: row.name, status: status)
+        }
+    }
+
+    // MARK: - Nhịp mỗi giây
+
+    private func tick(_ environment: AppEnvironment, router: NodeRouter, ticks: Int) async {
+        guard self.router === router else { return }
+        let now = Date()
+        if let throttle {
+            await throttle.setLimits(environment.settings.value.mainOutputAttached ? .live : .idle)
+        }
+        await refresh(router, now: now)
+        if ticks % 5 == 0 {
+            await router.hub.sendKeepAlives()
+        }
+        if ticks % 10 == 0 {
+            await saveArchiveIfNeeded(router.registry)
+        }
+        refreshManifest(environment, hub: router.hub, now: now)
+    }
+
+    /// Đọc máy con, tình trạng, yêu cầu ghép; dựng dòng và cảnh báo.
+    private func refresh(_ router: NodeRouter, now: Date) async {
+        let nodes = await router.registry.nodes
+        for node in nodes {
+            await router.hub.register(nodeID: node.id, assignment: node.assignment)
+        }
+        let list = await router.hub.statuses(now: now)
+        let requests = await router.registry.pendingRequests(now: now)
+        guard self.router === router else { return }
+        var byID: [NodeID: NodeStatus] = [:]
+        for status in list {
+            byID[status.nodeID] = status
+        }
+        let known = Set(nodes.map(\.id))
+        let fresh = nodes.map { node in
+            NodeRow(
+                node: node, status: byID[node.id], manifest: manifest, masterVersion: Self.appVersion, now: now)
+        }
+        if fresh != rows { rows = fresh }
+        let filtered = byID.filter { known.contains($0.key) }
+        if filtered != statuses { statuses = filtered }
+        if requests != pending { pending = requests }
+        // Lời báo của yêu cầu đã biến mất (đã ghép, huỷ) giữ tới khi thẻ xoá; yêu cầu còn chờ thì giữ.
+        let assigned = Set(nodes.filter { !$0.assignment.displays.isEmpty }.map(\.id))
+        let current = gate.warnings(statuses: list.filter { known.contains($0.nodeID) }, assigned: assigned, now: now)
+        if current != activeWarnings { activeWarnings = current }
+        let names = Dictionary(nodes.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        let problems = current.map { warning in
+            let id = NodeHostText.nodeID(of: warning)
+            return WarningCenter.NodeProblem(
+                key: NodeHostText.warningKey(warning),
+                message: NodeHostText.warning(
+                    warning, name: names[id] ?? NodeRegistry.defaultName, status: byID[id], now: now))
+        }
+        warnings?.setNodeProblems(problems)
+    }
+
+    // MARK: - Danh sách cần có
+
+    struct ManifestInputs: Equatable, Sendable {
+        var groups: NodeManifestSources.Groups
+        var fonts: [String]
+        var wholeLibrary: Bool
+    }
+
+    private struct FontsKey: Equatable {
+        var revision: Int
+        var planID: UUID?
+    }
+
+    private func refreshManifest(_ environment: AppEnvironment, hub: NodeHub, now: Date) {
+        guard manifestTask == nil, let mediaURL else { return }
+        let inputs = currentManifestInputs(environment)
+        let due = now.timeIntervalSince(manifestBuiltAt) >= Self.manifestRefresh
+        guard inputs != manifestInputs || manifestDirty || due else { return }
+        manifestInputs = inputs
+        manifestDirty = false
+        manifestBuiltAt = now
+        let previous = manifest
+        let ids = inputs.groups.onAir + inputs.groups.next + inputs.groups.rest
+        var urls: [MediaID: URL] = [:]
+        for id in ids where urls[id] == nil {
+            if let url = mediaURL(id) {
+                urls[id] = url
+            }
+        }
+        let table = urls
+        manifestTask = Task { [weak self] in
+            let result = await Self.buildManifest(inputs, urls: table, previous: previous)
+            guard !Task.isCancelled, let self, self.router?.hub === hub else { return }
+            self.manifestTask = nil
+            if result.unresolvedCount > 0 {
+                let count = result.unresolvedCount
+                self.logger.notice("Danh sách cần có: bỏ \(count, privacy: .public) media không tìm thấy tệp")
+            }
+            guard result.manifest != previous else { return }
+            self.manifest = result.manifest
+            await hub.setManifest(result.manifest)
+        }
+    }
+
+    /// Đọc cỡ, ngày sửa của các tệp ở hàng đợi riêng rồi dựng danh sách.
+    nonisolated private static func buildManifest(
+        _ inputs: ManifestInputs, urls: [MediaID: URL], previous: MediaManifest?
+    ) async -> MediaManifestBuildResult {
+        await withCheckedContinuation { continuation in
+            factsQueue.async {
+                var facts: [MediaID: MediaFileFacts] = [:]
+                for (id, url) in urls {
+                    guard let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
+                        let size = values.fileSize
+                    else {
+                        continue
+                    }
+                    facts[id] = MediaFileFacts(
+                        fileExtension: url.pathExtension.lowercased(), byteCount: size,
+                        modifiedAt: values.contentModificationDate ?? Date(timeIntervalSince1970: 0))
+                }
+                let result = MediaManifestBuilder.build(
+                    onAir: inputs.groups.onAir, next: inputs.groups.next, rest: inputs.groups.rest,
+                    facts: { facts[$0] }, fonts: inputs.fonts, wholeLibrary: inputs.wholeLibrary, previous: previous)
+                continuation.resume(returning: result)
+            }
+        }
+    }
+
+    /// Ba nhóm media: cảnh đang lên màn, mục kế tiếp của chương trình, phần còn lại (chương trình, Bảng bấm nhanh, cả
+    /// thư viện khi bật).
+    private func currentManifestInputs(_ environment: AppEnvironment) -> ManifestInputs {
+        let library = environment.library
+        let plan = environment.activePlan
+        let scenes = lastPublication.map { [$0.program, $0.broadcast, $0.stage] } ?? []
+        let planItems = (plan?.items ?? []).map { item in
+            (id: item.id, media: Self.media(of: item, library: library))
+        }
+        var liveItemID: UUID?
+        if case .planItem(let planID, let itemID)? = environment.show?.state.live?.source, planID == plan?.id {
+            liveItemID = itemID
+        }
+        var extra: [MediaID] = []
+        for slot in environment.quickSlots {
+            switch slot.item.target {
+            case .media(let id, _):
+                extra.append(id)
+            case .document(let id), .slide(let id, _):
+                if let presentation = library?.presentations[id] {
+                    extra.append(contentsOf: LibraryStore.mediaReferences(in: presentation))
+                }
+            case .macro:
+                break
+            }
+        }
+        let wholeLibrary = environment.settings.value.nodeHost.copyWholeLibrary
+        if wholeLibrary, let library {
+            extra.append(contentsOf: library.media.keys.sorted { $0.rawValue < $1.rawValue })
+        }
+        let groups = NodeManifestSources.groups(
+            scenes: scenes, planItems: planItems, liveItemID: liveItemID, extra: extra)
+        return ManifestInputs(groups: groups, fonts: programFonts(environment), wholeLibrary: wholeLibrary)
+    }
+
+    /// Phông của chương trình, chỉ tính lại khi nội dung hay chương trình đổi.
+    private func programFonts(_ environment: AppEnvironment) -> [String] {
+        let key = FontsKey(revision: environment.contentRevision, planID: environment.activePlan?.id)
+        guard key != fontsKey else { return fonts }
+        fontsKey = key
+        if let plan = environment.activePlan, let provider = environment.content {
+            fonts = PreflightContent.fonts(plan: plan, provider: provider).map(\.family)
+        } else {
+            fonts = []
+        }
+        return fonts
+    }
+
+    private static func media(of item: ServicePlanItem, library: LibraryStore?) -> [MediaID] {
+        switch item {
+        case .media(let value):
+            return [value.mediaID]
+        case .presentation(let value):
+            guard let library, let presentation = library.presentations[value.presentationID] else { return [] }
+            var ids = LibraryStore.mediaReferences(in: presentation)
+            if let themeID = value.themeID ?? presentation.themeID,
+                let background = library.themes[themeID]?.background.mediaID
+            {
+                ids.append(background)
+            }
+            return ids
+        case .header, .note, .scripture:
+            return []
+        }
+    }
+
+    // MARK: - Keychain
+
+    /// Khi tắt, đọc danh sách đã lưu để thẻ Máy con vẫn hiện (mờ, chỉ xem).
+    func loadStoredForDisplay() {
+        guard router == nil else { return }
+        Task { [weak self] in
+            let loaded = await NodeKeychainStore.load()
+            guard let self, self.router == nil else { return }
+            switch loaded {
+            case .archive(let archive):
+                let now = Date()
+                self.rows = archive.nodes.map {
+                    NodeRow(node: $0.node, status: nil, manifest: nil, masterVersion: Self.appVersion, now: now)
+                }
+            case .empty:
+                self.rows = []
+            case .unreadable:
+                self.archiveUnreadable = true
+            }
+        }
+    }
+
+    private func loadArchive(into registry: NodeRegistry, hub: NodeHub) async {
+        switch await NodeKeychainStore.load() {
+        case .archive(let archive):
+            let dropped = await registry.load(archive)
+            for node in await registry.nodes {
+                await hub.register(nodeID: node.id, assignment: node.assignment)
+            }
+            savedArchive = await registry.archive
+            lastSave = Date()
+            let count = savedArchive.nodes.count
+            logger.notice("Đã nạp \(count, privacy: .public) máy con đã ghép, bỏ \(dropped, privacy: .public)")
+        case .empty:
+            savedArchive = NodeRegistryArchive()
+        case .unreadable:
+            archiveUnreadable = true
+            savedArchive = NodeRegistryArchive()
+        }
+    }
+
+    private func saveArchiveIfNeeded(_ registry: NodeRegistry, force: Bool = false) async {
+        let current = await registry.archive
+        let now = Date()
+        guard
+            force
+                ? current != savedArchive
+                : NodeRegistryArchive.needsSave(saved: savedArchive, current: current, lastSave: lastSave, now: now)
+        else {
+            return
+        }
+        if await NodeKeychainStore.save(current) {
+            savedArchive = current
+            lastSave = now
+            archiveUnreadable = false
+        }
+    }
+
+    // MARK: - Mạng
+
+    /// Đường `/node/…` trên máy chủ chung. `NodePeer.isLocal` theo địa chỉ máy gọi (chỉ mạng nội bộ); mã thiết bị
+    /// đã giữ mọi đường trừ ghép.
+    nonisolated static func takeover(router: NodeRouter, files: NodeMediaFiles) -> RemoteConnection.Takeover {
+        RemoteConnection.Takeover(
+            maxBody: HTTPRequestParser.maxBodyLimit,
+            handles: { NodeRouter.handles($0) },
+            serve: { request, peer, transport in
+                let nodePeer = NodePeer(address: peer.address, isLocal: PeerPolicy.isLocal(peer.address))
+                let outcome = await NodeConnection.serve(
+                    request, peer: nodePeer, router: router, files: files, now: Date(),
+                    send: { data in await transport.send(data) })
+                switch outcome {
+                case .answered(let status): return .answered(status)
+                case .streamed: return .streamed
+                case .media(let status, _): return .answered(status)
+                }
+            })
+    }
+
+    /// Quảng bá Bonjour: tên máy chủ, TXT có mã máy chủ, tên, phiên bản giao thức.
+    nonisolated static func service(masterID: UUID, name: String) -> NWListener.Service {
+        NWListener.Service(
+            name: name, type: NodeBonjour.serviceType,
+            txtRecord: NWTXTRecord(NodeBonjour.txt(masterID: masterID, name: name)))
+    }
+}

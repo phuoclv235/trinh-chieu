@@ -65,6 +65,24 @@ struct AppSettingsTests {
         #expect(!settings.lighting.isEnabled)
     }
 
+    @Test("TM.5: Máy con mặc định tắt; trường hỏng chỉ phần đó về mặc định; mã máy chủ đọc lại được")
+    func nodeHostDefaultsOff() throws {
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"libraryPath":"/tmp/a"}"#.utf8))
+        #expect(old.nodeHost == NodeHostSettings())
+        #expect(!old.nodeHost.enabled)
+        let broken = #"{"libraryPath":"/tmp/a","nodeHost":{"enabled":"bật","copyWholeLibrary":true}}"#
+        let settings = try JSONDecoder().decode(AppSettings.self, from: Data(broken.utf8))
+        #expect(settings.libraryPath == "/tmp/a")
+        #expect(!settings.nodeHost.enabled)
+        #expect(settings.nodeHost.copyWholeLibrary)
+        var saved = AppSettings()
+        let id = UUID()
+        saved.nodeHost = NodeHostSettings(enabled: true, masterID: id)
+        let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again.nodeHost.masterID == id)
+        #expect(again.nodeHost.enabled)
+    }
+
     @Test("Phần khuất (TB.4): mặc định đầu ra chính 0,5 m trên màn 3 m, cửa sổ phát không khuất; số lạ không khuất")
     func blindZoneDefaults() throws {
         #expect(BlindZoneSettings.defaults(for: .program).viewingArea == .hallLED)

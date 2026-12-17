@@ -53,6 +53,8 @@ final class LibraryMediaLocator: MediaLocator {
     private(set) var latestPreview: ScenePublication?
     /// Cảnh đầu ra chính, Cửa sổ phát và xem trước mới nhất: chọn Nguồn bắt hình cần chụp (TZ.4).
     var onScenes: ((RenderScene?, RenderScene?, RenderScene?) -> Void)?
+    /// Cảnh vừa giao cho đầu ra, cho máy con (TM.5). Đóng băng, tập dượt thì không gọi: máy con giữ hình như đầu ra.
+    var onOutputs: ((ScenePublication) -> Void)?
     private var latestOutput: ScenePublication?
 
     init(engine: RenderEngine) {
@@ -65,6 +67,7 @@ final class LibraryMediaLocator: MediaLocator {
         engine.setScene(publication.stage, for: .stage)
         latestOutput = publication
         onScenes?(publication.program, publication.broadcast, latestPreview?.program)
+        onOutputs?(publication)
     }
 
     /// Bản xem trước vẽ cảnh này, kể cả khi tập dượt hay đóng băng (đầu ra giữ hình cũ, xem trước đi theo thao tác).
