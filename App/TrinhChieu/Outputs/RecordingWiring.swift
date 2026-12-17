@@ -42,24 +42,33 @@ extension AppEnvironment {
     /// Dừng ghi luôn hỏi lại; "Ghi tiếp" là nút mặc định để lỡ tay bấm Enter không dừng.
     func confirmStopRecording() {
         guard recording.isActive else { return }
-        if RecordingPrompts.confirmStop() { recording.stopRecording() }
+        if RecordingPrompts.confirmStop(recording) { recording.stopRecording() }
     }
 }
 
-/// Hộp hỏi lại của ghi hình. Tạm dùng NSAlert; TG.1 PR 3 thay bằng hộp theo mẫu `design/recording.html`.
+/// Hộp hỏi lại của ghi hình (mẫu `design/recording.html` trạng thái "stop", "quit"): nút mặc định là ở lại.
 @MainActor enum RecordingPrompts {
-    static func confirmStop() -> Bool {
+    static func confirmStop(_ recording: RecordingController) -> Bool {
         ask(
             title: "Dừng ghi hình?",
-            detail: "Tệp đang ghi sẽ được đóng lại. Bấm Ghi để bắt đầu một tệp mới.",
+            detail: "Bản ghi đóng lại và xem được ngay. Bấm Ghi lần nữa sẽ thành tệp mới.\n\n"
+                + fileLines(recording)
+                + "\nMốc chương: tệp .chapters.txt cạnh bản ghi, theo mục chương trình.",
             confirm: "Dừng ghi", cancel: "Ghi tiếp")
     }
 
-    static func confirmQuitWhileRecording() -> Bool {
+    static func confirmQuitWhileRecording(_ recording: RecordingController) -> Bool {
         ask(
             title: "Đang ghi hình. Thoát Hệ thống?",
-            detail: "Hệ thống sẽ đóng tệp ghi cho xong rồi mới thoát.",
+            detail: "Hệ thống đóng bản ghi trước khi thoát (tối đa 10 giây). Màn LED và hình gửi Zoom sẽ tắt.\n\n"
+                + fileLines(recording),
             confirm: "Dừng ghi và thoát", cancel: "Ở lại")
+    }
+
+    private static func fileLines(_ recording: RecordingController) -> String {
+        let name = recording.currentURL?.lastPathComponent ?? "đang mở tệp"
+        let elapsed = recording.startedAt.map { RecordingFormat.elapsed(Date().timeIntervalSince($0)) } ?? "0:00:00"
+        return "Tệp: \(name)\nĐã ghi: \(elapsed)"
     }
 
     private static func ask(title: String, detail: String, confirm: String, cancel: String) -> Bool {
@@ -70,6 +79,7 @@ extension AppEnvironment {
         alert.addButton(withTitle: confirm)
         alert.addButton(withTitle: cancel)
         alert.buttons[0].keyEquivalent = ""
+        alert.buttons[0].hasDestructiveAction = true
         alert.buttons[1].keyEquivalent = "\r"
         return alert.runModal() == .alertFirstButtonReturn
     }

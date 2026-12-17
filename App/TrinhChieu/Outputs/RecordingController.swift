@@ -32,6 +32,9 @@ import os
     private(set) var minutesLeft: Int?
     /// Tệp của lần ghi trước chưa kết thúc đúng cách (đọc từ sổ ghi dở lúc mở app).
     private(set) var unfinishedFiles: [String] = []
+    /// Lúc dừng vì lỗi và thời lượng đã ghi tới lúc đó (bảng chi tiết: "Đã dừng ghi lúc 10:05").
+    private(set) var failedAt: Date?
+    private(set) var failedDuration: TimeInterval = 0
 
     var isActive: Bool { machine.isActive }
     var isRecording: Bool {
@@ -84,6 +87,7 @@ import os
     func startRecording() {
         guard !machine.isActive else { return }
         lastError = nil
+        failedAt = nil
         let settings = settings()
         guard
             let folder = Self.prepareFolder(Self.folder(for: settings, fallback: false))
@@ -146,8 +150,12 @@ import os
                 warning = nil
             }
         }
-        if case .failed(let failure) = machine.phase, lastError == nil {
-            lastError = Self.describe(failure)
+        if case .failed(let failure) = machine.phase {
+            if lastError == nil { lastError = Self.describe(failure) }
+            if failedAt == nil {
+                failedAt = Date()
+                failedDuration = startedAt.map { Date().timeIntervalSince($0) } ?? 0
+            }
         }
         scheduleDeadline()
         updateWatch()
@@ -198,6 +206,7 @@ import os
                 }
             }
             currentURL = url
+            isOnFallback = fallback
             parts.append(url)
             session?.parts.append(url.path)
             chapters.beginPart(at: Self.now())
@@ -324,6 +333,53 @@ import os
         }
     }
 
+    // MARK: - Cho giao diện
+
+    var isFailed: Bool {
+        if case .failed = phase { return true }
+        return false
+    }
+
+    /// Đang ghi vào thư mục dự phòng (ổ chọn bị rút hay lỗi).
+    private(set) var isOnFallback = false
+
+    /// Thư mục, ổ, chỗ trống, tên tệp sẽ ghi: bảng chi tiết lúc chưa ghi và Cài đặt › Ghi hình.
+    func prospect() -> RecordingProspect {
+        let settings = settings()
+        let folder = currentURL?.deletingLastPathComponent() ?? Self.folder(for: settings, fallback: false)
+        let probe = FileManager.default.fileExists(atPath: folder.path) ? folder : folder.deletingLastPathComponent()
+        let free = Self.freeBytes(at: probe)
+        let volume = (try? probe.resourceValues(forKeys: [.volumeLocalizedNameKey]))?.volumeLocalizedName
+        let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+        let name =
+            currentURL?.lastPathComponent
+            ?? RecordingFileNamer.name(
+                start: Date(), timeZone: .current, planTitle: planTitle(), part: 1, existing: existing)
+        return RecordingProspect(
+            folder: folder, volume: volume, freeBytes: free,
+            minutesLeft: free.map { RecordingSpaceGuard.minutesLeft(freeBytes: $0, settings: settings) },
+            fileName: name, settings: settings, audioDescription: audioDescription())
+    }
+
+    /// "Wing · kênh 25–26", "Không ghi tiếng", "Chưa chọn thiết bị tiếng".
+    private func audioDescription() -> String {
+        guard settings().recordsAudio else { return "Không ghi tiếng" }
+        guard let route = audioRoute() else { return "Chưa chọn thiết bị tiếng" }
+        let name =
+            AudioDevices.deviceID(forUniqueID: route.uid).flatMap(AudioDevices.name(of:)) ?? "Thiết bị đang không cắm"
+        return "\(name) · kênh \(ChannelPair(first: route.firstChannel).title)"
+    }
+
+    /// Hiện các tệp của lần ghi gần nhất (hoặc thư mục ghi) trong Finder.
+    func revealInFinder(_ files: [URL]? = nil) {
+        let urls = (files ?? parts).filter { FileManager.default.fileExists(atPath: $0.path) }
+        if urls.isEmpty {
+            NSWorkspace.shared.open(prospect().folder)
+        } else {
+            NSWorkspace.shared.activateFileViewerSelecting(urls)
+        }
+    }
+
     // MARK: - Tiện ích
 
     static func now() -> Double {
@@ -397,4 +453,15 @@ extension RecordingSettings {
         if case .none = audio { return false }
         return true
     }
+}
+
+/// Ảnh chụp những gì bản ghi kế tiếp (hay đang ghi) sẽ dùng.
+struct RecordingProspect {
+    var folder: URL
+    var volume: String?
+    var freeBytes: Int64?
+    var minutesLeft: Int?
+    var fileName: String
+    var settings: RecordingSettings
+    var audioDescription: String
 }

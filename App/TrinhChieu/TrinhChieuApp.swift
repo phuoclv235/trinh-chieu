@@ -106,7 +106,7 @@ struct TrinhChieuApp: App {
             alert.buttons[1].keyEquivalent = "\r"
             guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
         }
-        if environment.recording.isActive, !RecordingPrompts.confirmQuitWhileRecording() {
+        if environment.recording.isActive, !RecordingPrompts.confirmQuitWhileRecording(environment.recording) {
             return .terminateCancel
         }
         isTerminating = true
