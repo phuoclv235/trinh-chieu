@@ -6,7 +6,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Các tab Cài đặt: Đầu ra (vai màn, phần khuất LED, Cảnh đầu ra, Cửa sổ phát, camera ảo), Âm thanh, Thư viện, Trực tiếp, Phiên dịch, Đèn, Từ xa, Phím tắt; xuất nhập cấu hình.
+Các tab Cài đặt: Đầu ra (vai màn, phần khuất LED, Cảnh đầu ra, Cửa sổ phát, camera ảo), Âm thanh, Thư viện, Trực tiếp, Phiên dịch, Đèn, Từ xa, Thiết bị (bàn MIDI, OSC, bộ điều khiển; N11.4), Phím tắt (cả "Gán nút" MIDI, OSC); xuất nhập cấu hình.
 
 ## Kiểu chính
 
@@ -28,6 +28,7 @@ Không.
 | --- | --- |
 | `BlindZoneSettingsView.swift` | `BlindZoneSettingsView`, `MetreField`: Cài đặt > Đầu ra > Phần khuất của màn (TB.4, mẫu `design/settings-outputs.html`): chiều cao màn và phần khuất phía dưới, nhập theo mét, cho đầu ra chính và cửa sổ phát. |
 | `BroadcastSettings.swift` | `BroadcastSettings`, `ZoomShareHelpSheet`, `BroadcastMeter`: Cài đặt > Đầu ra > Phát cho Zoom và phần mềm họp (TZ.1), theo mẫu `design/settings-outputs.html` (`#bc-title`). |
+| `DevicesSettingsTab.swift` | `DevicesSettingsTab`, `ControllerTokenSheet`: Cài đặt › Thiết bị (N11.4 |
 | `InterpretationSettingsTab.swift` | `InterpretationSettingsTab`, `InputLevelMeter`: Cài đặt > Phiên dịch > Nguồn tiếng (mẫu `design/settings-translation.html`): thiết bị và kênh phiên dịch nghe. |
 | `KeyRecorder.swift` | `KeyRecorder`: Ô ghi phím của Cài đặt > Phím tắt (giai đoạn 5, K3): bắt một tổ hợp phím vật lý bằng bộ nghe phím cục bộ. |
 | `LightingSettingsTab.swift` | `LightingSettingsTab`, `LightingSettingsText`: Cài đặt › Đèn (TL.5 PR 2, mẫu `design/lighting.html?view=settings`): công tắc "Dùng điều khiển đèn", Đường xuất (dây USB-DMX, "Dùng dây này"), Khi mở và thoát. |

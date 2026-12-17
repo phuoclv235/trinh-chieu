@@ -1,3 +1,4 @@
+import ControlLink
 import ControlWeb
 import CoreGraphics
 import CoreModel
@@ -92,6 +93,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var appModeChosen: Bool
     /// Chế độ máy con (TM.6): mã máy con, vai lần cuối của từng màn. Mã thiết bị ở Keychain, không ở đây.
     var nodeMode: NodeModeSettings
+    /// Nhận lệnh OSC (N11.4, Cài đặt › Thiết bị): mặc định tắt, cổng 9300, máy được phép.
+    var oscInbound: OSCInboundSettings
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -137,6 +140,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.appMode = .full
         self.appModeChosen = false
         self.nodeMode = NodeModeSettings()
+        self.oscInbound = OSCInboundSettings()
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -178,6 +182,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         appMode = field(.appMode, AppMode.full)
         appModeChosen = field(.appModeChosen, true)
         nodeMode = field(.nodeMode, defaults.nodeMode)
+        oscInbound = field(.oscInbound, defaults.oscInbound)
     }
 
     /// Thư mục thư viện mặc định.

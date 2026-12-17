@@ -13,6 +13,10 @@ struct ShortcutsSettingsTab: View {
     @State private var message: ShortcutMessage?
     @State private var undo: KeyBindingSet?
     @FocusState private var searchFocused: Bool
+    /// Dòng đang "Gán nút" (N11.4): chờ nhấn nút MIDI hay nhập địa chỉ OSC.
+    @State private var buttonTarget: ButtonTarget?
+    @State private var oscText = ""
+    @State private var oscInvalid = false
 
     /// Bản cũ trước khi trả cả bảng về mặc định (hoàn tác một lần, kế hoạch mục 3.4).
     static let backupKey = "app.settings.keyBindings.bak"
@@ -49,6 +53,9 @@ struct ShortcutsSettingsTab: View {
                             if recorder.target?.rowID == row.id {
                                 recordingHint
                             }
+                            if let target = buttonTarget, target.rowID == row.id {
+                                buttonHint(target)
+                            }
                         }
                     }
                 }
@@ -57,8 +64,8 @@ struct ShortcutsSettingsTab: View {
                 Image(systemName: "keyboard").foregroundStyle(Palette.text3)
                 Text(
                     verbatim:
-                        "Bấm vào một phím để đổi, “+” để gán thêm. Phím menu như ⌘L, ⌘B giữ cố định; gán thêm phím cho "
-                        + "chúng ở nhóm Trạng thái."
+                        "Bấm vào một phím để đổi, “+” để gán thêm phím, “Gán nút” để gán nút MIDI hay địa chỉ OSC. Phím menu "
+                        + "như ⌘L, ⌘B giữ cố định; gán thêm phím cho chúng ở nhóm Trạng thái."
                 )
                 .font(Typography.caption).foregroundStyle(Palette.text3)
             }
@@ -73,7 +80,10 @@ struct ShortcutsSettingsTab: View {
             takeRequest()
         }
         .onChange(of: environment.shortcutRequest) { _, _ in takeRequest() }
-        .onDisappear { recorder.stop() }
+        .onDisappear {
+            recorder.stop()
+            cancelButtonCapture()
+        }
     }
 
     // MARK: - Dữ liệu
@@ -116,7 +126,9 @@ struct ShortcutsSettingsTab: View {
     private func rowView(_ row: KeyBindingRow, divider: Bool) -> some View {
         let chords = editor.chords(for: row.action, context: row.context)
         let recording = recorder.target?.rowID == row.id ? recorder.target : nil
-        let active = recording != nil || message?.rowID == row.id
+        let buttons = editor.buttons(for: row.action, context: row.context)
+        let capturing = buttonTarget?.rowID == row.id ? buttonTarget : nil
+        let active = recording != nil || message?.rowID == row.id || capturing != nil
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: row.title)
@@ -155,6 +167,40 @@ struct ShortcutsSettingsTab: View {
                 .buttonStyle(.plain)
                 .help(Text(verbatim: "Gán thêm phím cho \(row.title)"))
                 .accessibilityLabel(Text(verbatim: "Gán thêm phím cho \(row.title)"))
+                if !buttons.isEmpty || capturing != nil {
+                    Rectangle().fill(Palette.line).frame(width: 1, height: 16)
+                }
+                ForEach(buttons, id: \.self) { trigger in
+                    if capturing?.replacing == trigger {
+                        captureChip
+                    } else {
+                        buttonChip(trigger, dim: row.missing) {
+                            beginButtonCapture(row, replacing: trigger)
+                        } remove: {
+                            editor.remove(trigger: trigger, from: row.action, context: row.context)
+                            message = nil
+                            save()
+                        }
+                    }
+                }
+                if capturing != nil, capturing?.replacing == nil {
+                    captureChip
+                }
+                Button {
+                    beginButtonCapture(row, replacing: nil)
+                } label: {
+                    Text(verbatim: "Gán nút")
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text3)
+                        .padding(.horizontal, 8)
+                        .frame(height: 24)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 4)
+                                .strokeBorder(Palette.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
+                }
+                .buttonStyle(.plain)
+                .help(Text(verbatim: "Nhấn một nút MIDI, hoặc nhập địa chỉ OSC"))
+                .accessibilityLabel(Text(verbatim: "Gán nút cho \(row.title)"))
             }
             IconButton(systemImage: "arrow.uturn.backward", label: "Trả mặc định", small: true) {
                 editor.reset(row.action)
@@ -206,9 +252,152 @@ struct ShortcutsSettingsTab: View {
         }
     }
 
+    // MARK: - Gán nút (N11.4)
+
+    private func buttonChip(
+        _ trigger: ControlTrigger, dim: Bool, change: @escaping () -> Void, remove: @escaping () -> Void
+    ) -> some View {
+        let away = trigger.midi.map { environment.controlLink.isAway($0) } ?? false
+        let faded = dim || away
+        return Button(action: change) {
+            HStack(spacing: 6) {
+                Text(verbatim: trigger.midi != nil ? "MIDI" : "OSC")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(faded ? Palette.textDisabled : Palette.text3)
+                Text(verbatim: Self.buttonText(trigger))
+                    .font(Typography.numberSmall)
+                    .foregroundStyle(faded ? Palette.textDisabled : Palette.text)
+                if away {
+                    Circle().fill(Palette.late).frame(width: 6, height: 6)
+                }
+            }
+            .padding(.leading, 6).padding(.trailing, 8)
+            .frame(height: 24)
+            .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
+            .overlay(
+                RoundedRectangle(cornerRadius: 4)
+                    .strokeBorder(
+                        faded ? Palette.line : Palette.accentLine, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
+        }
+        .buttonStyle(.plain)
+        .help(Text(verbatim: away ? "Bàn MIDI đang rút. Nút vẫn giữ, cắm lại là chạy tiếp." : "Bấm để đổi nút"))
+        .contextMenu {
+            Button("Gỡ nút", action: remove)
+        }
+    }
+
+    /// Chữ ô nút: "Wing: Nốt 36" (bỏ kênh cho gọn, kênh hiện ở lời báo), "/qlab/go".
+    static func buttonText(_ trigger: ControlTrigger) -> String {
+        if let midi = trigger.midi {
+            var short = midi
+            short.channel = nil
+            return short.displayText
+        }
+        return trigger.oscAddress ?? trigger.displayText
+    }
+
+    private var captureChip: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let left = environment.controlLink.capture.map {
+                max(0, Int($0.deadline.timeIntervalSince(context.date).rounded(.up)))
+            }
+            Text(verbatim: left.map { "Nhấn nút trên bàn MIDI… \($0) giây" } ?? "Nhập địa chỉ OSC…")
+                .font(Typography.caption)
+                .foregroundStyle(Palette.accent)
+                .frame(minWidth: 172, minHeight: 24)
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accent, lineWidth: 2))
+        }
+        .onTapGesture { cancelButtonCapture() }
+    }
+
+    private func buttonHint(_ target: ButtonTarget) -> some View {
+        let devices = environment.controlLink.connectedMIDI
+        let deviceText = devices.isEmpty ? "" : " (\(devices.joined(separator: ", ")))"
+        let listening = environment.controlLink.capture != nil
+        let text: String =
+            devices.isEmpty
+            ? "Chưa cắm bàn MIDI nào. Cắm bàn qua USB rồi bấm Gán nút lại, hoặc nhập địa chỉ OSC bên dưới."
+            : listening
+                ? "Nhấn một nút, phím đàn hay cần gạt trên bàn MIDI đang cắm\(deviceText). Lần nhấn này không chạy "
+                    + "việc nào. Esc huỷ."
+                : "Hết 10 giây chưa nhấn nút. Bấm Gán nút để chờ lại, hoặc nhập địa chỉ OSC bên dưới."
+        return VStack(alignment: .leading, spacing: 0) {
+            notice(icon: "pianokeys", tint: Palette.text2) {
+                Text(verbatim: text)
+            } actions: {
+                Button("Huỷ") { cancelButtonCapture() }.buttonStyle(ControlButtonStyle(small: true))
+                    .keyboardShortcut(.cancelAction)
+            }
+            HStack(spacing: 8) {
+                Text(verbatim: "Thiết bị chỉ gửi OSC? Địa chỉ").font(Typography.caption).foregroundStyle(Palette.text3)
+                TextField("", text: $oscText, prompt: Text(verbatim: "/qlab/go"))
+                    .textFieldStyle(.roundedBorder)
+                    .font(Typography.numberSmall)
+                    .frame(width: 200)
+                    .onSubmit { assignOSC(target) }
+                    .onChange(of: oscText) { _, _ in oscInvalid = false }
+                Button("Gán địa chỉ") { assignOSC(target) }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                    .disabled(oscText.trimmingCharacters(in: .whitespaces).isEmpty)
+                if oscInvalid {
+                    Text(verbatim: "Địa chỉ phải bắt đầu bằng “/”, không khoảng trắng")
+                        .font(Typography.caption).foregroundStyle(Palette.danger)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16).padding(.bottom, 8)
+            .background(Palette.bgWindow)
+        }
+    }
+
+    private func beginButtonCapture(_ row: KeyBindingRow, replacing: ControlTrigger?) {
+        recorder.stop()
+        message = nil
+        oscText = replacing?.oscAddress ?? ""
+        oscInvalid = false
+        let target = ButtonTarget(rowID: row.id, action: row.action, context: row.context, replacing: replacing)
+        buttonTarget = target
+        environment.controlLink.beginCapture { press in
+            assignButton(.midi(press), target: target, confirmed: false)
+        }
+    }
+
+    private func cancelButtonCapture() {
+        environment.controlLink.cancelCapture()
+        buttonTarget = nil
+        oscText = ""
+    }
+
+    private func assignOSC(_ target: ButtonTarget) {
+        guard let address = ControlTrigger.normalizedOSCAddress(oscText) else {
+            oscInvalid = true
+            return
+        }
+        environment.controlLink.cancelCapture()
+        assignButton(.osc(address), target: target, confirmed: false)
+    }
+
+    private func assignButton(_ trigger: ControlTrigger, target: ButtonTarget, confirmed: Bool) {
+        buttonTarget = nil
+        oscText = ""
+        let result = editor.assign(
+            trigger: trigger, to: target.action, context: target.context, replacing: target.replacing,
+            confirmed: confirmed)
+        switch result {
+        case .assigned:
+            save()
+            message = ShortcutMessage(rowID: target.rowID, kind: .buttonAssigned(trigger))
+        case .confirmMove(let other):
+            message = ShortcutMessage(rowID: target.rowID, kind: .buttonMove(trigger, target, from: other))
+        case .rejected(let issue):
+            message = ShortcutMessage(rowID: target.rowID, kind: .buttonRejected(issue, trigger))
+        }
+    }
+
     // MARK: - Ghi phím
 
     private func beginRecording(_ row: KeyBindingRow, replacing: KeyChord?) {
+        cancelButtonCapture()
         message = nil
         let target = KeyRecorder.Target(
             rowID: row.id, action: row.action, context: row.context, replacing: replacing)
@@ -284,6 +473,32 @@ struct ShortcutsSettingsTab: View {
                 Text(verbatim: noteText(issue, chord))
             } actions: {
                 Button("Đã hiểu") { self.message = nil }.buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+            }
+        case .buttonAssigned(let trigger):
+            notice(icon: "checkmark", tint: Palette.ok) {
+                Text(verbatim: Self.assignedText(trigger))
+            } actions: {
+                Button("Đã hiểu") { self.message = nil }.buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+            }
+        case .buttonMove(let trigger, let target, let other):
+            notice(icon: "exclamationmark.triangle", tint: Palette.late) {
+                Text(
+                    verbatim:
+                        "Nút \(Self.buttonText(trigger)) đang là nút của “\(title(other))”. Chuyển nút sang "
+                        + "“\(title(target.action))”?")
+            } actions: {
+                Button("Huỷ") { self.message = nil }.buttonStyle(ControlButtonStyle(small: true))
+                Button("Chuyển nút") { assignButton(trigger, target: target, confirmed: true) }
+                    .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+            }
+        case .buttonRejected(_, let trigger):
+            notice(icon: "nosign", tint: Palette.danger) {
+                Text(
+                    verbatim:
+                        "\(Self.buttonText(trigger)) thuộc bảng địa chỉ cố định /trinhchieu/… (đã có việc riêng). "
+                        + "Chọn địa chỉ khác.")
+            } actions: {
+                EmptyView()
             }
         case .clicker(let chord, let target):
             notice(icon: "exclamationmark.triangle", tint: Palette.late) {
@@ -372,8 +587,34 @@ struct ShortcutMessage: Equatable {
         case rejected(KeyBindingIssue, KeyChord)
         case note(KeyBindingIssue, KeyChord)
         case clicker(KeyChord, KeyRecorder.Target)
+        case buttonAssigned(ControlTrigger)
+        case buttonMove(ControlTrigger, ButtonTarget, from: ControlAction)
+        case buttonRejected(KeyBindingIssue, ControlTrigger)
     }
 
     var rowID: String
     var kind: Kind
+}
+
+/// Dòng đang gán nút MIDI hay địa chỉ OSC ở tab Phím tắt (N11.4).
+struct ButtonTarget: Equatable {
+    var rowID: String
+    var action: ControlAction
+    var context: ControlContext
+    /// Nút cũ khi bấm vào ô nút để đổi.
+    var replacing: ControlTrigger?
+}
+
+extension ShortcutsSettingsTab {
+    /// Lời báo gán xong: "Đã gán Wing: Nốt 41 (kênh 1)…".
+    static func assignedText(_ trigger: ControlTrigger) -> String {
+        if let midi = trigger.midi {
+            let channel = midi.channel.map { " (kênh \(Int($0) + 1))" } ?? ""
+            let device = midi.device.map { "bàn \($0)" } ?? "bàn MIDI"
+            return "Đã gán \(buttonText(trigger))\(channel). Nút chỉ chạy khi \(device) đang cắm; rút ra cắm lại vẫn "
+                + "giữ."
+        }
+        return "Đã gán địa chỉ OSC \(buttonText(trigger)). Chạy khi Nhận lệnh OSC đang bật ở Cài đặt › Thiết bị; "
+            + "việc không an toàn cho remote sẽ bị bỏ."
+    }
 }

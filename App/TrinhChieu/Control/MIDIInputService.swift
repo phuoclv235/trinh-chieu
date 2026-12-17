@@ -14,9 +14,12 @@ import os
 final class MIDIInputService: @unchecked Sendable {
     /// Một lần nhấn nút, kèm tên thiết bị (đã gán vào `trigger.device`).
     typealias Handler = @MainActor @Sendable (MIDITrigger) -> Void
+    /// Danh sách bàn đang nối đổi (cắm, rút): tên các bàn, gọi trên luồng chính.
+    typealias DevicesHandler = @MainActor @Sendable ([String]) -> Void
 
     private let logger = Logger(.remote, "MIDI")
     private let handler: Handler
+    private let onDevices: DevicesHandler?
     private var client = MIDIClientRef()
     private var port = MIDIPortRef()
     /// Nguồn đang nối: mã nối (refCon) → tên thiết bị. Đọc ghi dưới khoá vì hàm gọi lại chạy trên luồng CoreMIDI.
@@ -29,8 +32,9 @@ final class MIDIInputService: @unchecked Sendable {
         var detector = MIDIPressDetector()
     }
 
-    init(handler: @escaping Handler) {
+    init(handler: @escaping Handler, onDevices: DevicesHandler? = nil) {
         self.handler = handler
+        self.onDevices = onDevices
     }
 
     /// Tên các bàn MIDI đang nối (cho nhật ký và Cài đặt sau này).
@@ -107,6 +111,12 @@ final class MIDIInputService: @unchecked Sendable {
         logger.notice("Bàn MIDI đang nối: \(list.isEmpty ? "không có" : list, privacy: .public)")
         for device in gone {
             logger.warning("Mất bàn MIDI \(device, privacy: .public)")
+        }
+        if let onDevices {
+            let current = Array(Set(names.values)).sorted()
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { onDevices(current) }
+            }
         }
     }
 

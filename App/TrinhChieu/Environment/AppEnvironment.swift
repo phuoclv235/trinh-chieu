@@ -157,7 +157,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let lighting = LightingModule()
     /// Máy chủ của Máy con (TM.5): mặc định tắt; bật ở Cài đặt › Máy con. Gắn `/node/…` vào ``webHost``.
     let nodes = NodeBridge()
-    /// Nút MIDI và OSC (N11.3): tạm bật bằng tham số `-controlLink YES`.
+    /// Nút MIDI và OSC (N11.3, N11.4): MIDI luôn nghe, OSC theo Cài đặt › Thiết bị.
     let controlLink = ControlLinkService()
     /// Việc menu chuột phải "Gán phím tắt…" nhờ thẻ Cài đặt > Phím tắt mở sẵn ô ghi phím (giai đoạn 5, K3b). Thẻ
     /// xoá sau khi nhận.
@@ -252,7 +252,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         lighting.startIfEnabled(self)
         let locator = mediaLocator
         nodes.startIfEnabled(self, mediaURL: { locator.url(for: $0) })
-        controlLink.startIfRequested(self)
+        controlLink.start(self)
     }
 
     /// Mở (hoặc tạo) thư viện tại `url`, thay thư viện đang mở nếu có. Lưu đường dẫn vào cài đặt khi mở được.

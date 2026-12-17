@@ -109,4 +109,34 @@ struct KeyBindingEditorTests {
         editor.restore(backup)
         #expect(KeyBindingResolver.action(for: KeyChord(K.f9), in: editor.effective) == .toggleFreeze)
     }
+
+    @Test("N11.4: gán nút MIDI, địa chỉ OSC cạnh phím; trùng nút thì hỏi chuyển; gỡ nút")
+    func buttonsAssign() {
+        var editor = KeyBindingEditor(nil)
+        let note = ControlTrigger.midi(MIDITrigger(.note, number: 36, channel: 0, device: "Wing"))
+        #expect(editor.assign(trigger: note, to: .next, context: .live) == .assigned(notes: []))
+        #expect(editor.buttons(for: .next, context: .live) == [note])
+        #expect(!editor.chords(for: .next, context: .live).isEmpty)
+        // Cùng nút cho việc khác: hỏi chuyển, chưa đổi gì.
+        #expect(editor.assign(trigger: note, to: .previous, context: .live) == .confirmMove(from: .next))
+        #expect(editor.buttons(for: .previous, context: .live).isEmpty)
+        // Nút "kênh nào cũng nhận" chồng lên nút kênh 1.
+        let any = ControlTrigger.midi(MIDITrigger(.note, number: 36, device: "Wing"))
+        #expect(editor.assign(trigger: any, to: .previous, context: .live) == .confirmMove(from: .next))
+        #expect(editor.assign(trigger: note, to: .previous, context: .live, confirmed: true) == .assigned(notes: []))
+        #expect(editor.buttons(for: .next, context: .live).isEmpty)
+        #expect(editor.buttons(for: .previous, context: .live) == [note])
+        // Đổi nút của dòng.
+        let cc = ControlTrigger.midi(MIDITrigger(.controlChange, number: 20, channel: 0, device: "nanoPAD"))
+        _ = editor.assign(trigger: cc, to: .previous, context: .live, replacing: note)
+        #expect(editor.buttons(for: .previous, context: .live) == [cc])
+        // OSC: địa chỉ thuộc bảng cố định bị từ chối.
+        #expect(
+            editor.assign(trigger: .osc("/trinhchieu/next"), to: .clearAll, context: .live)
+                == .rejected(.reservedOSCAddress))
+        #expect(editor.assign(trigger: .osc("/qlab/go"), to: .clearAll, context: .live) == .assigned(notes: []))
+        editor.remove(trigger: cc, from: .previous, context: .live)
+        #expect(editor.buttons(for: .previous, context: .live).isEmpty)
+        #expect(editor.buttons(for: .clearAll, context: .live) == [.osc("/qlab/go")])
+    }
 }
