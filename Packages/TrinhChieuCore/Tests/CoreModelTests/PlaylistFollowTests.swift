@@ -11,7 +11,8 @@ struct PlaylistFollowTests {
     let c: MediaID = "cccccccccccc"
 
     func playlist(_ behavior: PlaylistEndBehavior, id: UUID = fixedID(790)) -> MediaPlaylist {
-        MediaPlaylist(id: id, name: "Nền thờ phượng", defaultLayer: .background, endBehavior: behavior, items: [a, b, c])
+        MediaPlaylist(
+            id: id, name: "Nền thờ phượng", defaultLayer: .background, endBehavior: behavior, items: [a, b, c])
     }
 
     @Test("Phát tiếp mục kế: A rồi B rồi C, hết danh sách thì thôi theo")
@@ -57,7 +58,9 @@ struct PlaylistFollowTests {
             items: [world.clipA, world.clipB])
         world.controller.send(.setLayerMedia(.clip, world.clipA))
         var follow = PlaylistFollow(playlistID: list.id, layer: .clip, current: world.clipA)
-        guard case .override(let action) = follow.step(liveMedia: world.state.clipMedia, playlist: list, isPlayable: { _ in true })
+        guard
+            case .override(let action) = follow.step(
+                liveMedia: world.state.clipMedia, playlist: list, isPlayable: { _ in true })
         else {
             Issue.record("Phải đặt đổi ý tại chỗ")
             return

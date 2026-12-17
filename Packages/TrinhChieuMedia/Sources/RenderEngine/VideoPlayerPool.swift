@@ -398,10 +398,12 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     /// Ghi số đo nối clip một lần: từ lúc clip trước hết tới khung đầu của player mới (thường là đích "Phát tiếp…"
     /// hay mục kế của danh sách phát). Đọc bằng `log show --predicate 'category == "VideoPlayerPool"'`.
     private func noteJoin(now: CFTimeInterval) {
-        guard let endedAt = pendingJoin.withLock({ value -> CFTimeInterval? in
-            defer { value = nil }
-            return value
-        }) else { return }
+        guard
+            let endedAt = pendingJoin.withLock({ value -> CFTimeInterval? in
+                defer { value = nil }
+                return value
+            })
+        else { return }
         let gap = now - endedAt
         guard gap >= 0, gap <= Self.joinWindow else { return }
         let milliseconds = Int((gap * 1_000).rounded())

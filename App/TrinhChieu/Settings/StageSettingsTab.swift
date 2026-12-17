@@ -156,7 +156,9 @@ struct StageSettingsTab: View {
                 }
             }
             // T1.19 PR 3b (Phuoc duyệt 2026-12-17, phương án B): mặc định tắt.
-            SettingsRow(title: "Báo trước khi clip hết", detail: "Trong những giây cảnh báo: “rồi giữ khung cuối”, “rồi → tên”") {
+            SettingsRow(
+                title: "Báo trước khi clip hết", detail: "Trong những giây cảnh báo: “rồi giữ khung cuối”, “rồi → tên”"
+            ) {
                 Toggle(
                     isOn: Binding(
                         get: { options.clipEndNotice },

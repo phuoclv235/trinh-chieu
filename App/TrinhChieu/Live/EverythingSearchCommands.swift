@@ -101,7 +101,8 @@ extension AppEnvironment {
     /// "Phát tiếp mục kế" hay "Lặp cả danh sách" thì lớp đó theo danh sách (``PlaylistFollow``).
     @discardableResult func sendMediaCard(_ info: MediaAssetInfo, inPlaylist playlistID: UUID) -> Bool {
         guard sendMediaCard(info) else { return false }
-        guard info.kind == .video, let playlist = library?.mediaPlaylists[playlistID], playlist.endBehavior != .perMedia,
+        guard info.kind == .video, let playlist = library?.mediaPlaylists[playlistID],
+            playlist.endBehavior != .perMedia,
             let state = show?.state
         else { return true }
         let layer = MediaTarget.allCases.map(\.layer).first { layer in
