@@ -108,6 +108,8 @@ public final class PersonMatteEngine: @unchecked Sendable {
             return started
         }
         for worker in toStart {
+            // Bộ tách mới (camera mới hay đổi mức) bắt đầu lại bộ điều tiết: xoá cảnh báo cũ của camera đó.
+            noticeChanged(worker.id, nil)
             worker.start()
         }
     }
@@ -133,11 +135,12 @@ public final class PersonMatteEngine: @unchecked Sendable {
     }
 
     func workerStopped(_ worker: PersonMatteWorker) {
-        workers.withLock { current in
-            if current[worker.id] === worker {
-                current[worker.id] = nil
-            }
+        let removed = workers.withLock { current -> Bool in
+            guard current[worker.id] === worker else { return false }
+            current[worker.id] = nil
+            return true
         }
+        if removed { noticeChanged(worker.id, nil) }
     }
 
     func noticeChanged(_ id: InputSourceID, _ notice: CutoutNotice?) {

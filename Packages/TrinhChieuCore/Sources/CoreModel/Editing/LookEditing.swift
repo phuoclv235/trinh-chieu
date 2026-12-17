@@ -38,6 +38,8 @@ public struct LookIssue: Sendable, Hashable, Identifiable {
         case missingMedia
         /// Vùng đang hiện mà không thấy gì: độ mờ 0 hoặc cắt hết.
         case invisibleLayer
+        /// Người đã tách nền (TV.5) đứng đè lên vùng trang chiếu đang hiện: có thể che chữ của trang.
+        case personOverSlide
     }
 
     public enum Severity: String, Sendable {
@@ -170,6 +172,17 @@ public enum LookEditing {
                     LookIssue(
                         kind: .coveredRegion, severity: .warning, regionIDs: [region.id, best.id],
                         share: min(1, best.share)))
+            }
+        }
+        if let slide, slide.visible {
+            for region in look.regions where region.visible && region.isCameraCutout {
+                let overlap = area(region.frame.intersection(slide.frame))
+                if overlap > tolerance * tolerance {
+                    issues.append(
+                        LookIssue(
+                            kind: .personOverSlide, severity: .warning, regionIDs: [region.id, slide.id],
+                            share: area(slide.frame) > 0 ? min(1, overlap / area(slide.frame)) : 1))
+                }
             }
         }
         let blurred = look.regions.filter { $0.filters.blurs }

@@ -16,6 +16,9 @@ struct CameraSetupSheet: View {
     @State private var format: CameraFormat?
     @State private var mirrored = false
     @State private var keepWarm = true
+    /// TV.5: camera này cho phép bố cục có vùng "Tách nền người" bỏ phông.
+    @State private var allowsCutout = false
+    @State private var cutoutQuality: CutoutQuality = .balanced
     @State private var isMain = false
 
     private var isNew: Bool { request.existing == nil }
@@ -191,6 +194,7 @@ struct CameraSetupSheet: View {
                 "Luôn sẵn sàng", $keepWarm,
                 hint:
                     "Giữ camera mở cả khi chưa có trong cảnh, để bấm là lên hình ngay. Tắt để camera chỉ chạy khi cần.")
+            cutoutControls
             toggle(
                 "Camera chính", $isMain,
                 hint: "Bố cục có vùng “Camera chính” dùng camera này. Đổi camera chính là mọi bố cục đổi theo.")
@@ -202,6 +206,43 @@ struct CameraSetupSheet: View {
                     .foregroundStyle(Palette.text3)
                 Text(verbatim: "Không thu tiếng của camera").font(.system(size: 11)).foregroundStyle(Palette.text3)
             }
+        }
+    }
+
+    /// Công tắc Tách nền (nhãn Thử nghiệm) và Mức (mẫu `design/input-sources.html` trạng thái `cam-cutout`).
+    private var cutoutControls: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: $allowsCutout) {
+                HStack(spacing: 6) {
+                    Text(verbatim: "Tách nền").font(Typography.control)
+                    Pill(text: "Thử nghiệm", foreground: Palette.text2, background: Palette.bgHover)
+                }
+            }
+            .toggleStyle(.switch)
+            .accessibilityLabel(Text(verbatim: "Tách nền"))
+            if allowsCutout {
+                HStack {
+                    Text(verbatim: "Mức").font(Typography.control)
+                    Spacer()
+                    Picker(selection: $cutoutQuality) {
+                        Text(verbatim: "Cân bằng").tag(CutoutQuality.balanced)
+                        Text(verbatim: "Nhẹ").tag(CutoutQuality.fast)
+                    } label: {
+                        EmptyView()
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .accessibilityLabel(Text(verbatim: "Mức tách nền"))
+                }
+            }
+            Text(
+                verbatim: allowsCutout
+                    ? "Cho phép các bố cục có vùng “Tách nền người” bỏ phông sau người. Cân bằng: viền đẹp hơn. Nhẹ: cho máy yếu. Máy bận thì Hệ thống tự hạ mức, rồi tự về nguyên khung để LED không giật."
+                    : "Bật để bố cục có vùng “Tách nền người” bỏ được phông sau người. Tắt thì mọi bố cục hiện nguyên khung camera này."
+            )
+            .font(.system(size: 11)).foregroundStyle(Palette.text3)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -276,6 +317,8 @@ struct CameraSetupSheet: View {
             format = existing.cameraFormat
             mirrored = existing.mirrored
             keepWarm = existing.keepWarm
+            allowsCutout = existing.allowsCutout
+            cutoutQuality = existing.cutoutQuality
             isMain = sources.isMainCamera(existing.id)
             selected =
                 (CameraMatcher.bestMatch(for: identity, among: request.candidates, taken: []))?.uniqueID
@@ -315,7 +358,8 @@ struct CameraSetupSheet: View {
         let source = InputSource(
             id: request.existing?.id ?? InputSource.newCameraID(),
             name: name.isEmpty ? identity.name : name, kind: .camera(identity),
-            cameraFormat: format, mirrored: mirrored, keepWarm: keepWarm)
+            cameraFormat: format, mirrored: mirrored, keepWarm: keepWarm, allowsCutout: allowsCutout,
+            cutoutQuality: cutoutQuality, adjust: request.existing?.adjust)
         sources.saveCamera(source, isMain: isMain)
     }
 }
