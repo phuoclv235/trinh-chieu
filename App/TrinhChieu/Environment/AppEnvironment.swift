@@ -53,6 +53,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var transportPendingTask: Task<Void, Never>?
     /// Gửi hình gửi Zoom lên phòng qua Cầu nối (TZ.14).
     @ObservationIgnored private(set) lazy var zoomSend = ZoomSendController()
+    /// Ghi hình (TG.1): ghi "hình gửi Zoom" hoặc Màn LED ra tệp .mov kèm tiếng.
+    let recording = RecordingController()
     /// Nguồn bắt hình của máy: cửa sổ, ứng dụng, màn hình (TZ.4).
     let captureSources = CaptureSourcesController()
     /// Camera ảo cho Zoom, Meet, Teams (TZ.2).
@@ -214,6 +216,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             virtualCamera.start(engine: engine)
             startCurtain(engine: engine)
             zoomSend.start(engine: engine, meeting: zoomMeeting)
+            startRecording(engine: engine)
             zoomKit.meetingActive = { [weak self] in self?.zoomMeeting.currentRoom != nil }
             let probe = MeetingLoadProbe.shared
             probe.inAppMeeting = { [weak self] in self?.zoomMeeting.currentRoom != nil }
@@ -569,6 +572,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Ghi mọi thứ xuống đĩa và dừng đầu ra (khi thoát).
     func shutdown() async {
+        // Đóng tệp ghi hình trước khi gỡ nguồn hình, để tệp không mất phần cuối.
+        await recording.stopForQuit()
         zoomMeeting.shutdown()
         zoomKit.cancel()
         await captureSources.stop()

@@ -72,6 +72,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var zoomBackdrop: Bool
     /// Trang phụ đề trên điện thoại (TP.7 PR 2): bật tắt và số người xem tối đa.
     var captionPage: CaptionPageSettings
+    /// Ghi hình (TG.1): ghi đầu ra nào, thư mục, chất lượng, tiếng. Thư mục là đường dẫn của máy này.
+    var recording: RecordingSettings
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -111,6 +113,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.curtainEnabled = true
         self.zoomBackdrop = true
         self.captionPage = CaptionPageSettings()
+        self.recording = RecordingSettings()
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -145,6 +148,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         curtainEnabled = field(.curtainEnabled, defaults.curtainEnabled)
         zoomBackdrop = field(.zoomBackdrop, defaults.zoomBackdrop)
         captionPage = field(.captionPage, defaults.captionPage)
+        recording = field(.recording, defaults.recording)
     }
 
     /// Thư mục thư viện mặc định.

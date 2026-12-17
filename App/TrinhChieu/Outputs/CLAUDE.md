@@ -37,6 +37,9 @@ Vai nào lên màn nào theo UUID màn, gắn gỡ khi cắm rút, Cảnh đầu
 | `OutputLooks.swift` | `AppEnvironment` (mở rộng), `OutputTarget` (mở rộng): Cảnh đầu ra của từng đầu ra (TB.1): chọn bố cục, khung vẽ, lưu vào ``AppSettings`` và nạp lại khi mở ứng dụng. |
 | `OutputPlanner.swift` | `DisplayDescriptor`, `OutputPlanner`: Tính đầu ra nào cần gắn vào màn nào từ cài đặt và các màn đang cắm. |
 | `OutputRouter.swift` | `OutputRouter`: Gắn đầu ra theo cài đặt và giữ chúng đúng màn: cắm, rút, đổi sắp xếp màn, kéo cửa sổ chính sang màn khác. |
+| `RecordingAudioCapture.swift` | `RecordingAudioCapture`: Bộ thu tiếng **riêng** của bản ghi (TG.1 PR 2): một `AVAudioEngine` thứ hai trên cùng thiết bị và cặp kênh với "Tiếng gửi lên Zoom" (hoặc thiết bị riêng chọn ở Cài đặt › Ghi hình), lấy stereo, đổi san |
+| `RecordingController.swift` | `RecordingController`, `RecordingSettings` (mở rộng): Ghi hình một đầu ra kèm tiếng (TG.1 PR 2): chạy ``RecordingMachine``, gắn đầu ra bề mặt `recording` chỉ khi đang ghi, mở bộ ghi ``MovieRecorder`` và bộ thu tiếng riêng ``RecordingAudioCapture``, ghi s |
+| `RecordingWiring.swift` | `AppEnvironment` (mở rộng), `RecordingPrompts`: nối bộ ghi với cài đặt, đường tiếng gửi Zoom, mục đang lên; hộp hỏi lại khi dừng ghi, thoát lúc đang ghi. |
 | `VirtualCameraController.swift` | `VirtualCameraState`, `VirtualCameraController`, `RequestDelegate`: Cài, gỡ và nối camera ảo với đầu ra bề mặt của lõi dựng hình. |
 | `VirtualCameraSink.swift` | `VirtualCameraSink`: Phía ứng dụng của camera ảo (TZ.2): tìm thiết bị "Hệ thống |
 

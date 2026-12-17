@@ -37,6 +37,7 @@ struct MainToolbar: View {
         HStack(spacing: 8) {
             ToolbarClock()
             FrameMeter()
+            RecordButton()
             BroadcastMeter()
             RemoteIndicator()
             LiveOutputToggle()

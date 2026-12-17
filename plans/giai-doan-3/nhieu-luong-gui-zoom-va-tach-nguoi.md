@@ -74,6 +74,20 @@ Trên hình gửi Zoom (và bản ghi), người giảng hiện ra **không có 
 
 Phụ thuộc: TV.1 PR 2, TV.2.
 
+### 3.4 Số đo bản thử tải (2026-12-17, MacBook Pro M1 Pro)
+
+Đo `VNGeneratePersonSegmentationRequest` trên 120 khung đầu của một video 1080p30 có một người (khung trung), mỗi khung một lần gọi, chạy hai lượt. Chưa có đoạn quay FX30 nên **chưa kết luận về chất lượng viền**, chỉ có số đo tải.
+
+| Mức chất lượng | Trung bình | p95 | Mặt nạ ra |
+| --- | --- | --- | --- |
+| fast | 10 đến 15 ms | 10 đến 19 ms | 256 × 192 |
+| balanced | 20 đến 22 ms | 26 đến 27 ms | 512 × 384 |
+| accurate | 56 ms | 67 đến 68 ms | 2016 × 1512 |
+
+- CPU của tiến trình gần như không đổi trong lúc tách (dưới 20% một nhân, user + sys khoảng 3,4 s trong 11,6 s chạy, gồm cả biên dịch): việc tách chạy trên GPU hoặc Neural Engine. Chưa đo bằng powermetrics nên chưa biết GPU bị chiếm bao nhiêu, phải đo lại cùng vòng dựng hình LED ở PR 2.
+- **Kết luận cho PR 1, PR 2:** mặc định mức **balanced** (đủ cho camera 30 khung, mặt nạ 512 × 384 vừa với bản thu nhỏ 512 điểm đã định ở 3.2), chạy tách cách khung khi máy bận; quá ngưỡng thì lùi xuống **fast**, rồi mới về khung thường. Không dùng **accurate** khi trực tiếp (không kịp 30 khung).
+- Còn chờ: đoạn quay 2 phút FX30 tại chỗ đặt thật để chấm viền tóc, tay, micro, bục giảng; đo trên Mac mini M4 cùng lúc LED, Zoom và ghi hình.
+
 ## 4. Tải máy: điều phải nói thẳng
 
 Mac mini M4 base trong buổi nhóm đã chạy: LED 4K, màn hình nhắc, Zoom nhận nhiều luồng, phiên dịch AI, và sắp có camera cùng ghi hình. Thêm ba luồng gửi và tách nền người cùng lúc là mức tải chưa từng đo. Vì vậy cả hai task đều có bản thử đo trước, có ngân sách và có bậc lùi tự động; thứ tự ưu tiên khi quá tải luôn là: màn LED, rồi hình gửi chính, rồi bản ghi, rồi luồng gửi phụ, rồi tách nền.
