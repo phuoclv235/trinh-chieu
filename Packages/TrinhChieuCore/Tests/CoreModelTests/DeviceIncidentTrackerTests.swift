@@ -52,11 +52,13 @@ struct DeviceIncidentTrackerTests {
     func privacyAndCoding() throws {
         var tracker = DeviceIncidentTracker()
         let maybeRecord = tracker.lost(
-            "AppleUSBAudioEngine:Behringer:WING:1234", role: .display, at: Self.start, context: Self.context)
+            "AppleUSBAudioEngine:Behringer:WING:SN-QZXW", role: .display, at: Self.start, context: Self.context)
         let record = try #require(maybeRecord)
         let data = try JSONEncoder().encode(record)
         let text = String(decoding: data, as: UTF8.self)
-        #expect(!text.contains("Behringer") && !text.contains("1234"))
+        // Số máy giả có chữ không thể xuất hiện trong mã UUID ngẫu nhiên hay mốc thời gian (từng dùng "1234" và trùng
+        // ngẫu nhiên với chữ số của bản ghi, CI-14 17/12).
+        #expect(!text.contains("Behringer") && !text.contains("SN-QZXW"))
         #expect(try JSONDecoder().decode(IncidentRecord.self, from: data) == record)
 
         let future = text.replacingOccurrences(of: "\"display\"", with: "\"midiController\"")

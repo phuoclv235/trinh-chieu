@@ -213,6 +213,8 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Lần gặp:** 1 (2026-12-16; PR 259, `CLAUDE.md` của bản đồ mã trong mọi thư mục con của `App/TrinhChieu`).
 - **Nguyên nhân:** XcodeGen coi mọi tệp lạ trong `sources` là tài nguyên và chép vào `Contents/Resources` theo tên tệp; nhiều tệp cùng tên ở các thư mục con thì trùng đích.
 - **Cách sửa:** thêm mẫu loại trừ vào `excludes` của target trong `App/project.yml` (ví dụ `"**/CLAUDE.md"`).
+- **17/12 PR 337 (chỉ tài liệu):** `PreflightMachineTests.swift:153` đo 3,13 giây với hệ số 1 ở bước test (hệ số 3 chỉ đặt ở bước Kiểm nhanh). Gốc: phép đo gồm cả lúc chờ bể luồng hợp tác gọi lại test, không phải hạn bắn trễ; `hung == nil` mới là bằng chứng hạn thắng. Sửa: giữ `#expect(hung == nil)`, nới chặn thời gian thành 30 giây (chỉ bắt treo hẳn).
+- **17/12 PR 337, lần chạy sau:** `DeviceIncidentTrackerTests.swift:59` `!text.contains("1234")` sai: chuỗi JSON của bản ghi có mã UUID ngẫu nhiên và mốc thời gian, đôi khi chứa "1234". Không phải test hẹn giờ; sửa: số máy giả "SN-QZXW" (chữ không có trong hex hay số). Quy tắc: test "không lộ khoá" dùng chuỗi không thể sinh ngẫu nhiên.
 - **Phòng:** thêm tệp tài liệu hay tệp cùng tên vào thư mục mã của ứng dụng thì sửa `excludes` trong cùng PR.
 
 ### CI-25. Bản đồ mã lệch với mã
@@ -258,6 +260,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** chép `ModuleLogger.swift` vào thư mục nguồn của module mới (tên tệp này được `scripts/ban-do.py` cho phép gọi `Logger(subsystem:)`).
 - **Phòng:** tạo module mới có ghi nhật ký thì thêm `ModuleLogger.swift` ngay từ đầu; chạy `swift format lint` cả thư mục `Tests/` của module mới.
 
+### CI-32. Test đặt `Equatable` cho kiểu `internal` của module khác
+
+- **Dấu hiệu:** `error: method '==' must be declared public because it matches a requirement in public protocol 'Equatable'`
+- **Lần gặp:** 1 (2026-12-17, PR 333, `OutputWarpRenderTests.swift` viết `extension WarpParams: Equatable` để so `WarpParams(...) == nil`; chỉ thấy trên macOS vì Linux không dựng gói Media).
+- **Nguyên nhân:** test dùng `@testable import`; khi mở rộng kiểu `internal` của module khác cho tuân giao thức `public`, Swift đòi hàm yêu cầu cũng có mức truy cập tương ứng.
+- **Cách sửa:** bỏ phần mở rộng; so Optional mà không cần `Equatable`: `#expect(x.map { _ in true } == nil)` hoặc `#expect(x == nil)` chỉ khi kiểu đã `Equatable`.
+- **Phòng:** trong test đừng thêm giao thức cho kiểu của module được thử; cần so sánh thì so từng trường.
+
 ### CI-31. Lỗi biên dịch App chỉ thấy trên macOS: thiếu `import os`, Optional sai, nhãn subscript, case không có
 
 - **Dấu hiệu:** `error: cannot find 'Logger' in scope|error: initializer for conditional binding must have Optional type|error: extraneous argument label '[a-z]+:' in subscript|error: type '[A-Za-z]+' has no member`
@@ -265,6 +275,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** App chỉ biên dịch trên macOS; container Linux không bắt được. `Logger(.module, "Tên")` nằm trong mở rộng của `os.Logger`, tệp nào dùng cũng phải `import os`.
 - **Cách sửa:** thêm `import os`; bỏ `let` khỏi điều kiện, gán thẳng rồi so sánh.
 - **Phòng:** trước khi đẩy tệp App mới, `grep -L "^import os" $(grep -l "Logger(" <tệp mới>)` phải rỗng; mã App hay `TrinhChieuMedia` dùng `.case` của kiểu lõi thì grep định nghĩa kiểu đó (tên giống nhau ở hai enum khác nhau); kiểm kiểu của `init(rawValue:)` (enum trả Optional, struct `RawRepresentable` tự viết thường không); `subscript(id: T)` gọi là `x[giá trị]`, chỉ `subscript(id id: T)` mới cần nhãn.
+
+### CI-32. Khối `.commands` của App quá 10 phần tử
+
+- **Dấu hiệu:** `TrinhChieuApp\.swift:[0-9]+:[0-9]+: error: extra argument in call`
+- **Lần gặp:** 1 (2026-12-17, PR 334, thêm `LightingCommands` vào `.commands` của `TrinhChieuApp`).
+- **Nguyên nhân:** `CommandsBuilder` (như `ViewBuilder`) chỉ nhận tối đa 10 phần tử mỗi khối; khối đã có 10 (tính cả `#if DEBUG`), thêm một là lỗi "extra argument".
+- **Cách sửa:** gộp các mục cùng chỗ vào `Group { … }` (Group tuân `Commands`); PR 334 gộp `OutputLookCommands` và `LightingCommands`.
+- **Phòng:** thêm `Commands` mới vào `TrinhChieuApp` thì đếm phần tử của khối `.commands`; đủ 10 thì gộp vào `Group`.
 
 ## 5. Mẫu thêm mục mới
 

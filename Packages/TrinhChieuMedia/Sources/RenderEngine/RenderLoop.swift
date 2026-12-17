@@ -19,6 +19,7 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
     private let layer: CAMetalLayer
     private let commandQueue: any MTLCommandQueue
     private let compositor: LayerCompositor
+    private let pipelines: Compositor
     private let mailbox: SceneMailbox<RenderScene>
     private let frameRate: Float
     /// `nil`: vẽ mỗi nhịp (bản xem trước).
@@ -41,6 +42,15 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
     private let captureBusy = Atomic<Bool>(false)
     /// Texture chụp, chỉ luồng vẽ đọc ghi (dùng lại khi cùng cỡ).
     private var captureTexture: (any MTLTexture)?
+    /// Kéo góc của màn này (N8.2): `nil` là vẽ thẳng như cũ, không thêm lượt nào. Ghi từ luồng bất kỳ.
+    private let warp = OSAllocatedUnfairLock<WarpParams?>(uncheckedState: nil)
+    /// Tăng mỗi lần đổi kéo góc, để nhịp sau vẽ lại dù cảnh không đổi.
+    private let warpRevision = Atomic<UInt64>(0)
+    /// Chỉ đọc ghi trên luồng vẽ.
+    private var lastWarpRevision: UInt64 = 0
+    /// Texture trung gian cỡ màn của lượt kéo góc; chỉ luồng vẽ đọc ghi.
+    private var warpSource: (any MTLTexture)?
+    private var warpSourceFailed = false
 
     /// - Parameters:
     ///   - frameRate: tần số display link (đầu ra: tối đa 60; bản xem trước: 15).
@@ -77,6 +87,7 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
             consumer: VideoConsumer(role: role, audible: audible, isPreview: !onDemand),
             inputs: inputs
         )
+        self.pipelines = pipelines
         self.mailbox = mailbox
         self.frameRate = max(1, frameRate)
         pacer = onDemand ? FramePacer() : nil
@@ -129,6 +140,13 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
         hasFrameTap.store(tap != nil, ordering: .releasing)
     }
 
+    /// Đặt kéo góc và mặt nạ cho màn này (N8.2; gọi từ luồng bất kỳ). `nil`, tắt hay bốn góc mặc định: vẽ thẳng.
+    func setWarp(_ value: OutputWarp?) {
+        let params = value.flatMap(WarpParams.init)
+        warp.withLockUnchecked { $0 = params }
+        _ = warpRevision.add(1, ordering: .releasing)
+    }
+
     /// Đã xác nhận một khung đứng yên lên màn (bản xem trước luôn `true`).
     var isSettled: Bool { pacer?.isSettled ?? true }
 
@@ -158,7 +176,11 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
             }
             // Cảnh mới, đổi cỡ, đang hoà tan hay có video, hoặc còn lớp chưa dựng xong (chữ, ảnh, khung video đầu):
             // dựng lại; lớp cũ giữ nguyên tới khi lớp mới xong.
-            let changed = postedAt != nil || sizeChanged
+            let revision = warpRevision.load(ordering: .acquiring)
+            let warpChanged = revision != lastWarpRevision
+            lastWarpRevision = revision
+            if warpChanged { warpSourceFailed = false }
+            let changed = postedAt != nil || sizeChanged || warpChanged
             if changed || pacer == nil || compositor.isAnimating || compositor.hasPendingLayers {
                 compositor.update(scene: entry.scene, targetSize: targetSize, time: targetTime)
             }
@@ -173,9 +195,25 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
         }
         guard let commandBuffer = commandQueue.makeCommandBuffer() else { return }
         commandBuffer.label = "Frame.\(label)"
-        compositor.encode(into: commandBuffer, target: texture, time: targetTime)
-        let capture = encodeCapture(
-            commandBuffer, matching: texture, settled: paced?.settled ?? !active, now: callbackTime, time: targetTime)
+        let warpParams = warp.withLockUnchecked { $0 }
+        let capture: (tap: any OutputFrameTap, texture: any MTLTexture)?
+        if let warpParams, let source = warpSourceTexture(matching: texture) {
+            // Kéo góc: trộn cảnh vào texture trung gian, rồi một lượt chiếu lên màn. Màn chắn chụp hình sau kéo góc.
+            compositor.encode(into: commandBuffer, target: source, time: targetTime)
+            pipelines.encodeWarp(into: commandBuffer, from: source, to: texture, params: warpParams)
+            capture = encodeCapture(
+                commandBuffer, matching: texture, settled: paced?.settled ?? !active, now: callbackTime
+            ) { [pipelines] target in
+                pipelines.encodeWarp(into: commandBuffer, from: source, to: target, params: warpParams)
+            }
+        } else {
+            compositor.encode(into: commandBuffer, target: texture, time: targetTime)
+            capture = encodeCapture(
+                commandBuffer, matching: texture, settled: paced?.settled ?? !active, now: callbackTime
+            ) { [compositor] target in
+                compositor.encode(into: commandBuffer, target: target, time: targetTime)
+            }
+        }
         let encodeEnd = CACurrentMediaTime()
 
         let stats = stats
@@ -219,7 +257,7 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
     /// ghi lại theo thứ tự trong cùng command buffer. Không đổi `framebufferOnly` của lớp đầu ra.
     private func encodeCapture(
         _ commandBuffer: any MTLCommandBuffer, matching drawable: any MTLTexture, settled: Bool,
-        now: CFTimeInterval, time: Double
+        now: CFTimeInterval, draw: (any MTLTexture) -> Void
     ) -> (tap: any OutputFrameTap, texture: any MTLTexture)? {
         guard hasFrameTap.load(ordering: .acquiring), let tap = frameTap.withLock({ $0 }) else { return nil }
         let busy = captureBusy.load(ordering: .acquiring)
@@ -240,9 +278,32 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
             captureTexture = made
             texture = made
         }
-        compositor.encode(into: commandBuffer, target: texture, time: time)
+        draw(texture)
         captureBusy.store(true, ordering: .releasing)
         return (tap, texture)
+    }
+
+    /// Texture trung gian cho lượt kéo góc, cùng cỡ và định dạng với drawable (dùng lại khi cùng cỡ). Không tạo được
+    /// thì `nil`: vẽ thẳng như thường, ghi nhật ký một lần (độ bền, đặc tả N8 mục 4).
+    private func warpSourceTexture(matching drawable: any MTLTexture) -> (any MTLTexture)? {
+        if let existing = warpSource, existing.width == drawable.width, existing.height == drawable.height,
+            existing.pixelFormat == drawable.pixelFormat
+        {
+            return existing
+        }
+        guard !warpSourceFailed else { return nil }
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: drawable.pixelFormat, width: drawable.width, height: drawable.height, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .private
+        guard let made = commandQueue.device.makeTexture(descriptor: descriptor) else {
+            warpSourceFailed = true
+            logger.error("Không tạo được texture kéo góc \(drawable.width)x\(drawable.height): vẽ thẳng")
+            return nil
+        }
+        made.label = "WarpSource.\(label)"
+        warpSource = made
+        return made
     }
 
     /// Số đo của chu kỳ vừa qua, rồi bắt đầu chu kỳ mới (để bộ đếm không phình theo thời gian chạy).

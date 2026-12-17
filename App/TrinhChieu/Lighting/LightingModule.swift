@@ -209,6 +209,45 @@ import os
 
     func dismissLiveNote() { liveNote = nil }
 
+    // MARK: - Cửa sổ Cảnh đèn (TL.5 PR 5)
+
+    /// "Xem thử trên đèn" của trình soạn: đèn thật theo cảnh đang soạn; `nil` nhả, đèn về cảnh đang chạy trong 0,3 giây.
+    /// Bảng Thử kênh đang mở thì đóng trước (một nguồn xem thử tại một lúc).
+    func previewScene(_ scene: LightScene?) {
+        guard let session, session.phase == .running else { return }
+        if scene != nil, channelTest != nil { channelTest = nil }
+        session.controller.send(.preview(scene))
+    }
+
+    /// "Lưu": ghi cảnh (cảnh đang chạy thì đèn đổi theo, mờ 0,5 giây). Trả lời báo khi không lưu được.
+    @discardableResult func saveScene(_ scene: LightScene) -> String? {
+        guard let session, session.phase == .running else { return "Mảng Đèn chưa chạy, chưa lưu được." }
+        let note = session.controller.send(.saveScene(scene)).first.map(\.message)
+        if note == nil { logger.info("Lưu Cảnh đèn \(scene.name, privacy: .public)") }
+        return note
+    }
+
+    /// Xoá cảnh: tệp chuyển vào thùng rác của thư viện (`lighting/scenes/.trash/`), khôi phục được.
+    func deleteScene(_ id: UUID) {
+        guard let session, session.phase == .running else { return }
+        session.controller.send(.deleteScene(id))
+        logger.info("Xoá Cảnh đèn \(id.uuidString, privacy: .public)")
+    }
+
+    /// Kéo đổi thứ tự trong danh sách: thứ tự mới của mọi cảnh.
+    func reorderScenes(_ order: [UUID]) {
+        guard let session, session.phase == .running else { return }
+        session.controller.send(.reorderScenes(order))
+    }
+
+    /// "Chạy cảnh này" (bản đã lưu). Cảnh chồng đang chạy thì giữ nguyên.
+    func runScene(_ id: UUID) {
+        guard let session, session.phase == .running, let scene = session.controller.scenes[id] else { return }
+        let state = session.controller.state
+        if scene.stacking == .base, state.base?.sceneID != id { previousBaseName = state.base?.name }
+        liveNote = session.controller.send(.runScene(id, fade: nil)).first.map(\.message)
+    }
+
     // MARK: - Giàn đèn, Nhóm đèn (Cài đặt › Đèn, TL.5 PR 3)
 
     /// Sửa giàn bằng một phép của ``RigEditing``; lỗi thì giàn giữ nguyên và hiện lời báo. Bảng thử đang mở thì đi

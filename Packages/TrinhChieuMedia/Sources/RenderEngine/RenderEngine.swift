@@ -45,6 +45,13 @@ public final class RenderEngine {
     private var displays: [OutputID: DisplayOutput] = [:]
     /// Bộ nhận khung của Màn chắn theo đầu ra (TR.3); giữ qua các lần gắn lại (đổi độ phân giải, rút cắm màn).
     private var frameTaps: [OutputID: any OutputFrameTap] = [:]
+    /// Kéo góc theo đầu ra màn hình (N8.2), giữ qua các lần gắn lại.
+    private var warps: [OutputID: OutputWarp] = [:]
+    /// Ảnh thử theo vai (N6 PR 2): khi có thì đầu ra và ô xem trước của vai đó vẽ ảnh thử thay cảnh thường.
+    private var testPatterns: [OutputRole: TestPatternRequest] = [:]
+    /// Cảnh thường gửi gần nhất theo vai, để tắt ảnh thử là giao lại ngay (cắt, không hoà tan).
+    private var lastScenes: [OutputRole: RenderScene] = [:]
+    private var lastPreviewScenes: [OutputRole: RenderScene] = [:]
     /// Canh đứng hình của các đầu ra màn hình và cửa sổ phát (TR.4 mục 3). Ứng dụng đặt `onEvent` để ghi nhật ký.
     nonisolated public let renderStalls = RenderStallMonitor()
     /// Đầu ra bề mặt (camera ảo).
@@ -145,6 +152,7 @@ public final class RenderEngine {
         displays[id] = DisplayOutput(
             window: window, loop: loop, screenNumber: Self.screenNumber(screen), role: role)
         loop.setFrameTap(frameTaps[id])
+        loop.setWarp(warps[id])
         if revealWhenSettled {
             window.showTransparent()
             revealAfterSettled(window, loop: loop)
@@ -162,6 +170,15 @@ public final class RenderEngine {
     public func setFrameTap(_ tap: (any OutputFrameTap)?, for id: OutputID) {
         frameTaps[id] = tap
         displays[id]?.loop.setFrameTap(tap)
+    }
+
+    /// Đặt kéo góc và mặt nạ cho đầu ra màn hình `id` (N8.2). `nil`, tắt hay bốn góc mặc định: vẽ thẳng, không thêm
+    /// lượt nào. Chỉ đầu ra màn hình thật; Cửa sổ phát, camera ảo, hình gửi Zoom, bản ghi không bao giờ bị kéo góc.
+    public func setOutputWarp(_ warp: OutputWarp?, for id: OutputID) {
+        let effective = warp.flatMap { $0.isIdentity ? nil : $0 }
+        guard warps[id] != effective else { return }
+        warps[id] = effective
+        displays[id]?.loop.setWarp(effective)
     }
 
     private func revealAfterSettled(_ window: OutputWindow, loop: RenderLoop) {
@@ -255,7 +272,15 @@ public final class RenderEngine {
 
     /// Gửi cảnh mới cho một vai. Không chặn: vòng vẽ lấy cảnh mới nhất ở khung kế tiếp.
     public func setScene(_ scene: RenderScene, for role: OutputRole) {
-        mailboxes[role]?.post(scene)
+        let previousCanvas = lastScenes[role]?.canvasSize
+        lastScenes[role] = scene
+        // Ảnh thử đang bật: giữ cảnh để tắt là giao lại; tiếng và video bên dưới vẫn chạy như thường (N6). Chỉ dựng
+        // lại ảnh thử khi khung vẽ đổi (đổi bố cục), đổi trang thì ảnh thử giữ nguyên.
+        if let pattern = testPatterns[role] {
+            if pattern.canvas == nil, previousCanvas != scene.canvasSize { postTestPattern(for: role) }
+        } else {
+            mailboxes[role]?.post(scene)
+        }
         // Video rời đầu ra chính thì tiếng mờ dần, không cắt ngang (Phuoc báo 2026-12-11).
         if role == .program {
             videoPool.programSceneDidChange(
@@ -266,8 +291,45 @@ public final class RenderEngine {
     /// Gửi cảnh cho bản xem trước của một vai. Không chặn. Thường giống cảnh của đầu ra; khác khi tập dượt hoặc
     /// đóng băng (đầu ra giữ hình cũ, xem trước theo thao tác mới).
     public func setPreviewScene(_ scene: RenderScene, for role: OutputRole) {
+        lastPreviewScenes[role] = scene
+        guard testPatterns[role] == nil else { return }
         previewMailboxes[role]?.post(scene)
     }
+
+    /// Bật (khác `nil`) hay tắt ảnh thử cho một vai (N6 PR 2). Không phải lệnh trình chiếu: không vào `ShowState`,
+    /// sổ khôi phục hay nhật ký buổi nhóm. Đầu ra và ô xem trước của vai hiện ảnh thử, cỡ theo khung của cảnh đang
+    /// chiếu; các vai khác chạy tiếp. Tắt thì giao lại cảnh mới nhất, cắt thẳng (không hoà tan, không nháy đen).
+    public func setTestPattern(_ request: TestPatternRequest?, for role: OutputRole) {
+        testPatterns[role] = request
+        if request != nil {
+            postTestPattern(for: role)
+            return
+        }
+        if var scene = lastScenes[role] {
+            scene.transition = .cut
+            mailboxes[role]?.post(scene)
+        }
+        if var preview = lastPreviewScenes[role] ?? lastScenes[role] {
+            preview.transition = .cut
+            previewMailboxes[role]?.post(preview)
+        }
+    }
+
+    /// Ảnh thử đang bật của một vai.
+    public func testPattern(for role: OutputRole) -> TestPatternRequest? {
+        testPatterns[role]
+    }
+
+    private func postTestPattern(for role: OutputRole) {
+        guard let request = testPatterns[role] else { return }
+        let canvas = request.canvas ?? lastScenes[role]?.canvasSize ?? Self.defaultTestPatternCanvas
+        let scene = request.pattern.scene(canvas: canvas, label: request.label, viewingArea: request.viewingArea)
+        mailboxes[role]?.post(scene)
+        previewMailboxes[role]?.post(scene)
+    }
+
+    /// Khung ảnh thử khi vai chưa nhận cảnh nào.
+    static let defaultTestPatternCanvas = PixelSize(width: 1920, height: 1080)
 
     /// Lớp xem trước của một vai (640 điểm ảnh, 15 khung/giây), để giao diện gắn vào cây lớp của mình.
     /// Vẽ cảnh gửi qua ``setPreviewScene(_:for:)``.

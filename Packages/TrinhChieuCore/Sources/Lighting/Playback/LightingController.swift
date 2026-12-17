@@ -9,6 +9,14 @@ public struct SceneSummary: Sendable, Hashable, Identifiable {
     public var swatches: [GroupSwatch]
     /// Số vấn đề mức Chặn và Nên sửa.
     public var issueCount: Int
+
+    public init(id: UUID, name: String, stacking: LightScene.Stacking, swatches: [GroupSwatch], issueCount: Int) {
+        self.id = id
+        self.name = name
+        self.stacking = stacking
+        self.swatches = swatches
+        self.issueCount = issueCount
+    }
 }
 
 /// Một lượt đang chạy, cho giao diện tự tính tiến độ theo ``LightingClock``.
