@@ -266,6 +266,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** thêm `import os`; bỏ `let` khỏi điều kiện, gán thẳng rồi so sánh.
 - **Phòng:** trước khi đẩy tệp App mới, `grep -L "^import os" $(grep -l "Logger(" <tệp mới>)` phải rỗng; kiểm kiểu của `init(rawValue:)` (enum trả Optional, struct `RawRepresentable` tự viết thường không); `subscript(id: T)` gọi là `x[giá trị]`, chỉ `subscript(id id: T)` mới cần nhãn.
 
+### CI-32. Khối `.commands` của App quá 10 phần tử
+
+- **Dấu hiệu:** `TrinhChieuApp\.swift:[0-9]+:[0-9]+: error: extra argument in call`
+- **Lần gặp:** 1 (2026-12-17, PR 334, thêm `LightingCommands` vào `.commands` của `TrinhChieuApp`).
+- **Nguyên nhân:** `CommandsBuilder` (như `ViewBuilder`) chỉ nhận tối đa 10 phần tử mỗi khối; khối đã có 10 (tính cả `#if DEBUG`), thêm một là lỗi "extra argument".
+- **Cách sửa:** gộp các mục cùng chỗ vào `Group { … }` (Group tuân `Commands`); PR 334 gộp `OutputLookCommands` và `LightingCommands`.
+- **Phòng:** thêm `Commands` mới vào `TrinhChieuApp` thì đếm phần tử của khối `.commands`; đủ 10 thì gộp vào `Group`.
+
 ## 5. Mẫu thêm mục mới
 
 ```

@@ -29,8 +29,11 @@ struct TrinhChieuApp: App {
             UpdateCommands(updater: updater)
             InterpretationCommands(environment: environment, controller: interpretation)
             SettingsTransferCommands(environment: environment, interpretation: interpretation)
-            OutputLookCommands()
-            LightingCommands(environment: environment)
+            // Gộp hai mục menu Cửa sổ thành một: khối `.commands` nhận tối đa 10 phần tử.
+            Group {
+                OutputLookCommands()
+                LightingCommands(environment: environment)
+            }
             ComposeAssistantCommands(environment: environment)
             StageCommands(environment: environment)
             PreflightCommands(environment: environment)
