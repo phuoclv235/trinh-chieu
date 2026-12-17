@@ -88,6 +88,9 @@ struct WarningBanner: View {
         case .openNodeSettings:
             settingsTab = SettingsTab.nodes.rawValue
             openSettings()
+        case .openDeviceSettings:
+            settingsTab = SettingsTab.devices.rawValue
+            openSettings()
         }
     }
 
@@ -107,6 +110,7 @@ func remedyTitle(_ remedy: AppWarning.Remedy) -> LocalizedStringKey {
     case .openRemoteSettings: return "Mở Cài đặt Từ xa"
     case .openLightingSettings: return "Mở Cài đặt Đèn"
     case .openNodeSettings: return "Mở Cài đặt Máy con"
+    case .openDeviceSettings: return "Mở Cài đặt Thiết bị"
     }
 }
 

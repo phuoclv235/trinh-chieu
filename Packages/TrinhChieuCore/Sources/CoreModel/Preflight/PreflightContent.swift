@@ -139,6 +139,13 @@ public struct PreflightContent: Sendable {
                     }
                 }
             }
+            // Mốc trên clip (N3b) trỏ tới Thao tác nhanh đã xoá: khi chiếu mốc bị bỏ qua.
+            for use in media {
+                for subject in Self.brokenCueSubjects(provider.mediaInfo(use.mediaID), provider: provider)
+                where !brokenActions.contains(subject) {
+                    brokenActions.append(subject)
+                }
+            }
             var missingThemes: [UUID] = []
             for themeID in [item.preflightThemeID, sequence?.themeID].compactMap({ $0 })
             where !missingThemes.contains(themeID) && provider.theme(themeID).id != themeID {
@@ -174,6 +181,19 @@ extension PreflightContent {
     fileprivate enum ActionTarget {
         case media(MediaID)
         case broken(String)
+    }
+
+    /// Mốc của clip trỏ tới Thao tác nhanh không còn: `macro:<mã>`, mỗi đích một lần. Mốc tắt không tính.
+    @MainActor static func brokenCueSubjects(_ info: MediaAssetInfo?, provider: any ShowContentProvider) -> [String] {
+        var subjects: [String] = []
+        for cue in info?.cues ?? [] where cue.enabled {
+            guard case .runMacro(let id) = cue.effect, provider.macro(id) == nil else { continue }
+            let subject = "macro:\(id.uuidString)"
+            if !subjects.contains(subject) {
+                subjects.append(subject)
+            }
+        }
+        return subjects
     }
 
     /// Đích của các hành động, theo thứ tự; bước của Thao tác nhanh còn tồn tại cũng được xét (không lồng nhau).

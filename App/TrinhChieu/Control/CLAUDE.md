@@ -8,13 +8,13 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 Tầng Mac của N11 (`plans/giai-doan-5/N11-midi-osc-stream-deck.md`): nhận nút từ bàn MIDI (CoreMIDI) và thông điệp OSC qua UDP trong mạng nội bộ, đổi thành `ControlAction` bằng lõi `ControlLink` (`MIDIPressDetector`, `OSCCodec`, `OSCAddressMap`, `OSCInboundPolicy`) rồi chạy qua `AppEnvironment.perform(_:origin:)` với nguồn gốc `.midi(device:)` hay `.osc(host:)`. MIDI được mọi việc của phím; OSC chỉ việc an toàn cho remote.
 
-Tạm bật bằng tham số khởi động `-controlLink YES` (cổng OSC mặc định 9300, đổi bằng `-controlLink.oscPort <số>`); gán nút bằng bảng phím trong cài đặt. Giao diện Cài đặt › Thiết bị điều khiển, "Gán nút" là N11.4 (chờ mẫu M-N). Gửi lệnh ra thiết bị (PJLink, OSC ra) là N11.5.
+Bàn MIDI luôn nghe từ khi app mở; OSC bật ở Cài đặt › Thiết bị (`AppSettings.oscInbound`, mặc định tắt, cổng 9300; thẻ `Settings/DevicesSettingsTab.swift`). "Gán nút" ở tab Phím tắt gọi `ControlLinkService.beginCapture` (chờ 10 giây, lần nhấn đó không chạy việc nào). Mất bàn MIDI có nút gán hay cổng OSC bận: `WarningCenter.controlProblem`. Gửi lệnh ra thiết bị (N11.5): `DeviceCommandDispatcher` là `DeviceCommandSink` của `ShowController`, mỗi thiết bị một hàng đợi (`DeviceQueue`, tối đa 16 lệnh, hạn 2 giây), gửi bằng `DeviceTransport` (OSC UDP, PJLink TCP có MD5, MIDI ra CoreMIDI); lỗi thành `WarningCenter.deviceProblem`. Danh sách thiết bị ở `AppSettings.externalDevices`, mật khẩu PJLink ở Keychain (`PJLinkPasswordStore`). Sự kiện phát ra: `ShowEventBroadcaster` (OSC tới thiết bị có "Nhận sự kiện", SSE `/api/v1/events`).
 
 Độ bền: hàm gọi lại CoreMIDI và mạng chỉ đọc, lọc, rồi chuyển sang luồng chính; rút cắm bàn MIDI thì nối lại mọi nguồn; cổng OSC bận thì thử lại 1, 2, 5 giây; gói hỏng bị bỏ và đếm.
 
 ## Kiểu chính
 
-`ControlLinkService`, `MIDIInputService`, `OSCServer`
+`ControlLinkService`, `MIDIInputService`, `OSCServer`, `DeviceCommandDispatcher`, `DeviceTransport`, `ShowEventBroadcaster`
 
 ## Tệp nguy hiểm
 
@@ -31,6 +31,8 @@ Không.
 | Tệp | Nội dung |
 | --- | --- |
 | `ControlLinkService.swift` | `ControlLinkService`: Nối nút MIDI và OSC vào hành động của Hệ thống (N11.3). |
+| `DeviceCommandDispatcher.swift` | `DeviceCommandDispatcher`, `DeviceQueue`, `PJLinkPasswordStore`, `ShowEventBroadcaster`, `AppEnvironment` (mở rộng): Giao lệnh ra thiết bị ngoài (N11.5, đặc tả `plans/giai-doan-5/N11-midi-osc-stream-deck.md` mục 2.7): nơi nhận `DeviceCommandSink` của `ShowController`. |
+| `DeviceTransport.swift` | `DeviceSendResult`, `DeviceTransport`, `UDPRequest`, `PJLinkRequest`, `MIDIOutput`: Gửi một lệnh tới một thiết bị ngoài (N11.5) |
 | `MIDIInputService.swift` | `MIDIInputService`: Nhận nút từ bàn MIDI (N11.3, đặc tả `plans/giai-doan-5/N11-midi-osc-stream-deck.md` mục 2.2): một `MIDIClient`, một cổng vào giao thức MIDI 1.0 nối với mọi nguồn đang cắm. |
 | `OSCServer.swift` | `OSCServer`: Nhận OSC qua UDP trong mạng nội bộ (N11.3, đặc tả `plans/giai-doan-5/N11-midi-osc-stream-deck.md` mục 2.3). |
 

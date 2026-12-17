@@ -200,6 +200,32 @@ import os
         }
     }
 
+    /// Sự kiện phát ra (ĐC14) cho `/api/v1/events`.
+    func publish(_ events: [ShowEvent]) {
+        guard let router else { return }
+        Task { await router.hub.publish(showEvents: events) }
+    }
+
+    /// Tạo mã cho Bộ điều khiển (N11.4: Companion, kịch bản gọi `/api/v1/do`). `nil` khi remote đang tắt hay đã đủ
+    /// trần thiết bị. Mã (`token`) chỉ hiện một lần ở Cài đặt › Thiết bị.
+    func createController(name: String? = nil) async -> RemoteDevice? {
+        guard let router else { return nil }
+        guard let device = await router.registry.createController(name: name) else { return nil }
+        await refresh(router)
+        await saveDevicesIfNeeded(router.registry, force: true)
+        return device
+    }
+
+    /// Đổi tên một thiết bị đã ghép hay bộ điều khiển.
+    func rename(_ id: String, to name: String) {
+        guard let router else { return }
+        Task { [weak self] in
+            _ = await router.registry.rename(id, to: name)
+            await self?.refresh(router)
+            await self?.saveDevicesIfNeeded(router.registry, force: true)
+        }
+    }
+
     /// Khi remote tắt, đọc danh sách đã lưu để thẻ Từ xa vẫn hiện (mờ, chỉ xem).
     func loadStoredDevicesForDisplay() {
         guard router == nil else { return }

@@ -198,6 +198,7 @@ private struct FullModeCommands: Commands {
         InterpretationCommands(environment: environment, controller: interpretation)
         SettingsTransferCommands(environment: environment, interpretation: interpretation)
         OutputLookCommands()
+        OutputCommands(environment: environment)
         LightingCommands(environment: environment)
         ComposeAssistantCommands(environment: environment)
         StageCommands(environment: environment)

@@ -81,9 +81,12 @@ import Foundation
             return Line(text: muted ? "Tắt tiếng media" : "Mở tiếng media", icon: muted ? "speaker.slash" : "speaker")
         case .startItemCountdown(let slot):
             return Line(text: "Đếm ngược \(TimerNames.title(slot)) bằng thời lượng dự kiến của mục", icon: "stopwatch")
-        case .sendDeviceCommand(_, let command):
-            // Tên thiết bị hiện ở N11.5 (danh sách thiết bị ngoài của máy).
-            return Line(text: "Gửi lệnh ra thiết bị: \(command.summary)", icon: "antenna.radiowaves.left.and.right")
+        case .sendDeviceCommand(let id, let command):
+            let device = environment.settings.value.externalDevices.first { $0.id == id }
+            let usable = device?.link.accepts(command) == true
+            return Line(
+                text: ExternalDeviceText.actionLine(command, deviceName: usable ? device?.name : nil),
+                icon: "antenna.radiowaves.left.and.right", isMissing: !usable)
         case .runLightScene(let id, let fade), .releaseLightScene(let id, let fade):
             return lightLine(action, sceneID: id, fade: fade, directory: environment.lighting.sceneDirectory)
         }

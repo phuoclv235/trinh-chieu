@@ -49,6 +49,16 @@ extension LibraryStore {
         }
     }
 
+    /// Đổi tên hiển thị của Nền chuyển động `id` (hộp sửa N7.3). Tên rỗng hay không đổi thì bỏ qua.
+    public func renameGeneratedBackground(id: MediaID, to name: String) async throws {
+        guard var info = media[id] else { throw LibraryStoreError.mediaNotFound(id) }
+        guard info.isGeneratedBackground else { throw LibraryStoreError.unsupportedMediaType(info.fileExtension) }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != info.originalName else { return }
+        info.originalName = trimmed
+        try await addMediaInfo(info)
+    }
+
     /// Thêm 6 Nền chuyển động dựng sẵn (``GeneratedBackground/builtIns``) còn thiếu. Không ghi đè tệp đã có (người
     /// dùng có thể đã sửa). Trả mã các nền vừa tạo.
     @discardableResult
