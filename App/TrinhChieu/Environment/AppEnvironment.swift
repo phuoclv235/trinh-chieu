@@ -91,6 +91,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     private(set) var editRequest = 0
     /// Danh sách phát vừa xoá (T1.21): `⌘Z` ở chế độ Trực tiếp khôi phục từ thùng rác. Sửa chương trình thì bỏ.
     @ObservationIgnored var playlistUndo: TrashTicket?
+    /// Bài hát, bộ trình chiếu vừa xoá khỏi thư viện, để `⌘Z` lấy lại (T1.15 PR 2).
+    @ObservationIgnored var presentationUndo: TrashTicket?
     /// Mẫu chương trình vừa xoá vào thùng rác, để `⌘Z` lấy lại (TD.1).
     @ObservationIgnored var templateUndo: TrashTicket?
     /// Thao tác nhanh vừa xoá vào thùng rác (TD.4 PR 2b), để Hoàn tác.

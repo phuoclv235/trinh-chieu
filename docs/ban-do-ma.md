@@ -85,6 +85,7 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Nhập lời bài hát, PDF, ảnh | `Packages/TrinhChieuCore/Sources/Importers/PlainLyricsImporter.swift`, `Packages/TrinhChieuMedia/Sources/MediaImport/PDFImporter.swift`, `App/TrinhChieu/Live/MediaLibraryImport.swift` | `import`, `media` |
 | Trợ lý soạn chia trang sai, AI song ngữ | `Packages/TrinhChieuCore/Sources/ComposeAssistant/LyricsComposer.swift`, `Packages/TrinhChieuCore/Sources/ComposeAssistant/BilingualArranger.swift`, `App/TrinhChieu/ComposeAssistant/ComposeAssistantModel.swift` | `compose` |
 | Kiểm tra trước buổi nhóm báo sai | `Packages/TrinhChieuCore/Sources/CoreModel/Preflight/PreflightChecks.swift`, `App/TrinhChieu/Preflight/PreflightController.swift` | `app` |
+| Kiểm tra báo chữ tràn ô sai trang, hoặc báo màn dưới 50 Hz, lệch tỉ lệ, ứng dụng chiếm CPU sai | `Packages/TrinhChieuCore/Sources/CoreModel/Preflight/PreflightTextFit.swift` (gom ô chữ), `PreflightMachine.swift` (`outputModeFindings`), `App/TrinhChieu/Preflight/ProcessLoadSampler.swift`, đo chữ `TextRenderer.overflows` | `app` |
 | Thanh cảnh báo làm nhảy giao diện, cảnh báo sai | `App/TrinhChieu/Status/WarningCenter.swift`, `App/TrinhChieu/Views/WarningBanner.swift` | `app` |
 | Cài đặt không lưu, xuất nhập `.tccfg` | `App/TrinhChieu/Environment/AppSettings.swift`, `Packages/TrinhChieuCore/Sources/SettingsTransfer/SettingsArchive.swift` | `settings` |
 | Tự cập nhật không chạy, quay về bản trước | `App/TrinhChieu/Updates/AppUpdater.swift`, `App/TrinhChieu/Updates/UpdateGate.swift`, `docs/phat-hanh.md` | `update` |

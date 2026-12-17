@@ -91,6 +91,18 @@ struct FrameHealth: Equatable, Sendable {
 
     /// Số khung mỗi giây hiển thị trên chỉ báo: của đầu ra chính nếu có, không thì đầu ra đầu tiên.
     var headlineFramesPerSecond: Int? {
-        (outputs.first { $0.role == .program } ?? outputs.first)?.framesPerSecond
+        headlineOutput?.framesPerSecond
+    }
+
+    private var headlineOutput: OutputSummary? {
+        outputs.first { $0.role == .program } ?? outputs.first
+    }
+
+    /// Đầu ra chính đang đứng yên (T1.15 PR 2 mục 3): cảnh tĩnh nên lõi dựng hình chỉ vẽ khi cần, số khung mỗi giây
+    /// thấp là đúng, không phải chậm. Nhận ra bằng: dưới nửa tần số màn mà giây vừa qua không rớt khung nào (đang
+    /// chạy hình mà vẽ không kịp thì luôn có khung rớt).
+    var isStill: Bool {
+        guard let output = headlineOutput, output.refreshRate > 0 else { return false }
+        return Double(output.framesPerSecond) < output.refreshRate / 2 && (droppedPerSecond.last ?? 0) == 0
     }
 }

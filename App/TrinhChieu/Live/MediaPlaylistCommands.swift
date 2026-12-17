@@ -86,6 +86,7 @@ extension AppEnvironment {
         guard alert.runModal() == .alertFirstButtonReturn else { return false }
         do {
             playlistUndo = try library.moveToTrash([id])
+            presentationUndo = nil
             mediaRoleUndo = nil
             return true
         } catch {

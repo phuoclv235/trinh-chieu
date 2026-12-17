@@ -64,6 +64,7 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | `PlannedStartStrip.swift` | `PlannedStartStrip`, `PlannedStartCountdown`: Dải báo "Đã tới giờ nhóm" (TD.6 PR 2, mẫu `design/live.html` trạng thái "Vòng: đã tới giờ nhóm"): cảnh báo vàng nhẹ, không chuông (Phuoc duyệt 2026-12-02). |
 | `PreServiceLoopCommands.swift` | `PreServiceLoopDraft`, `AppEnvironment` (mở rộng): Bản nháp của hộp thoại "Tạo Vòng trước giờ nhóm" (TD.6 PR 2): media chọn sẵn khi mở. |
 | `PreServiceLoopSheet.swift` | `PreServiceLoopSheet`: Hộp thoại "Tạo Vòng trước giờ nhóm" (TD.6 PR 2, mẫu `design/live.html` trạng thái "Vòng: hộp thoại tạo", Phuoc duyệt 2026-12-02): tên, thứ tự media (kéo để đổi, số giây riêng từng ảnh, chữ cam đất khi |
+| `PresentationTrashCommands.swift` | `AppEnvironment` (mở rộng): Xoá bài hát, bộ trình chiếu khỏi thư viện (T1.15 PR 2 mục 2): menu chuột phải ở thư viện, `⌘Z` ngay sau đó lấy lại. |
 | `QuickBoardCommands.swift` | `AppEnvironment` (mở rộng), `QuickBoardEdit`: Phần thuần của việc sửa Bảng bấm nhanh (test được không cần thư viện). |
 | `QuickBoardStrip.swift` | `QuickBoardStrip`, `EmptyQuickSlot`, `QuickBoardAddMenu`, `QuickSlotCard`, `QuickPinButton`: Dải Bảng bấm nhanh dưới đầu khung Media (TD.7 |
 | `SaveTemplateSheet.swift` | `SaveTemplateSheet`: "Lưu thành mẫu…" (TD.1 PR 2, mẫu `design/service-flow.html`, `.tpl-dialog`): tên mẫu, công tắc "Giữ cả bài hát và Kinh Thánh" (mặc định tắt) và bản tóm tắt các phần sẽ lưu, chỗ trống in nghiêng mờ. |

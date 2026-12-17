@@ -81,6 +81,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Preflight/PreflightContent.swift` | `PreflightContent`, `ServicePlanItem` (mở rộng): Dữ liệu một chương trình cần cho kiểm tra trước buổi nhóm (TD.8), chụp một lần trên luồng chính rồi kiểm ở nền. |
 | `Preflight/PreflightMachine.swift` | `PreflightMachineFacts`, `PreflightFontUse`, `PreflightContent` (mở rộng), `MachineFactsCheck`: Những gì tầng Mac đọc được về máy lúc bấm "Kiểm tra" (TD.8 PR 2). |
 | `Preflight/PreflightReport.swift` | `PreflightFinding`, `PreflightGroup`, `PreflightReport`: Kết quả một lần kiểm tra trước buổi nhóm. |
+| `Preflight/PreflightTextFit.swift` | `PreflightTextBox`, `PreflightContent` (mở rộng), `TextOverflowCheck`: Một ô chữ của chương trình cần đo xem có tràn không (TD.8 PR 3): khối chữ đúng như lúc lên màn và khung của nó theo điểm ảnh khung vẽ của mẫu. |
 | `Primitives/ChannelPair.swift` | `ChannelPair`: Một cặp kênh liền nhau của thiết bị âm thanh (TK.1): kênh `first` là trái, `first + 1` là phải, đếm từ 0. |
 | `Primitives/Geometry.swift` | `PixelSize`, `PixelPoint`, `PixelRect`, `EdgeInsets`, `ContentFit`: Kích thước tính bằng điểm ảnh. |
 | `Primitives/Identifiers.swift` | `MediaID`, `UUID` (mở rộng), `InputSourceID`: Mã media trong thư viện: 12 ký tự đầu của SHA-256 nội dung, hoặc `l-` + 10 ký tự cho media liên kết. |
