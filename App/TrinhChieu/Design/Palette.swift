@@ -31,6 +31,8 @@ enum Palette {
 
     /// Tập dượt: hồng sen.
     static let warn = dynamic(dark: 0xE6699D, light: 0xB3326B)
+    /// Đỏ ghi (`--rec`): chỉ cho chấm đang ghi hình.
+    static let rec = dynamic(dark: 0xFF5A52, light: 0xFF5A52)
     static let warnSoft = dynamic(dark: 0xE6699D, light: 0xB3326B, darkAlpha: 0.14, lightAlpha: 0.1)
     /// Trễ giờ, mục thiếu tệp: vàng chanh.
     static let late = dynamic(dark: 0xE8CF55, light: 0x8A6D00)

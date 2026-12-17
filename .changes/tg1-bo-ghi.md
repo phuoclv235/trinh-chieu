@@ -1,0 +1,2 @@
+minor
+Ghi hình (TG.1 phần 2): Hệ thống ghi "hình gửi Zoom" (hoặc Màn LED, chọn ở cài đặt) ra tệp .mov kèm tiếng lấy chung đường "Tiếng gửi lên Zoom", vào thư mục Phim › TrinhChieu. Bắt đầu, dừng từ Bảng lệnh (⌘K "Bắt đầu ghi hình", "Dừng ghi hình…") hoặc phím gán "Bắt đầu, dừng ghi hình"; dừng và thoát app khi đang ghi luôn hỏi lại. Khi đang ghi, thanh công cụ hiện chấm đỏ và thời lượng. Tệp ghi theo từng mảnh 2 giây nên app sập vẫn giữ được phần đã ghi; kèm tệp chương .chapters.txt theo các mục của chương trình. Nút Ghi đầy đủ và Cài đặt › Ghi hình đến ở phần 3.

@@ -1,0 +1,467 @@
+import AppKit
+import CoreMedia
+import CoreModel
+import Foundation
+import Observation
+import Recording
+import RenderEngine
+import os
+
+/// Ghi hình một đầu ra kèm tiếng (TG.1 PR 2): chạy ``RecordingMachine``, gắn đầu ra bề mặt `recording` chỉ khi đang
+/// ghi, mở bộ ghi ``MovieRecorder`` và bộ thu tiếng riêng ``RecordingAudioCapture``, ghi sổ ghi dở để báo sau khi sập,
+/// đọc chỗ trống mỗi 10 giây, ghi tệp mốc chương khi dừng.
+///
+/// Trạng thái ghi nằm ngoài `ShowState` (việc của máy, không phải của buổi chiếu). Độ bền: mọi lỗi của bộ ghi chỉ dừng
+/// bản ghi hoặc đổi sang thư mục dự phòng; vòng dựng hình của đầu ra chính không bao giờ chờ bộ ghi.
+@MainActor @Observable final class RecordingController {
+    static let outputID = OutputID("recording")
+
+    /// Pha hiện tại của máy trạng thái (giao diện đọc).
+    private(set) var phase: RecordingMachine.Phase = .idle
+    /// Cảnh báo đang hiện (sắp đầy, đã chuyển ổ, không có tiếng).
+    private(set) var warning: RecordingMachine.Warning?
+    /// Lúc bắt đầu phần đầu của lần ghi này (để hiện thời lượng).
+    private(set) var startedAt: Date?
+    /// Tệp đang ghi (phần mới nhất).
+    private(set) var currentURL: URL?
+    /// Các tệp của lần ghi gần nhất (để "Hiện trong Finder").
+    private(set) var parts: [URL] = []
+    /// Lý do không bắt đầu được hay đã dừng vì lỗi.
+    private(set) var lastError: String?
+    /// Phút ghi còn lại theo chỗ trống của thư mục đang ghi.
+    private(set) var minutesLeft: Int?
+    /// Tệp của lần ghi trước chưa kết thúc đúng cách (đọc từ sổ ghi dở lúc mở app).
+    private(set) var unfinishedFiles: [String] = []
+    /// Lúc dừng vì lỗi và thời lượng đã ghi tới lúc đó (bảng chi tiết: "Đã dừng ghi lúc 10:05").
+    private(set) var failedAt: Date?
+    private(set) var failedDuration: TimeInterval = 0
+
+    var isActive: Bool { machine.isActive }
+    var isRecording: Bool {
+        if case .recording = phase { return true }
+        return false
+    }
+
+    @ObservationIgnored private var machine = RecordingMachine()
+    @ObservationIgnored private weak var engine: RenderEngine?
+    @ObservationIgnored private var settings: () -> RecordingSettings = { RecordingSettings() }
+    @ObservationIgnored private var audioRoute: () -> (uid: String, firstChannel: Int)? = { nil }
+    @ObservationIgnored private var planTitle: () -> String? = { nil }
+    @ObservationIgnored private var currentItem: () -> (title: String, index: Int)? = { nil }
+    @ObservationIgnored private var recorder: MovieRecorder?
+    @ObservationIgnored private let audio = RecordingAudioCapture()
+    @ObservationIgnored private var session: RecordingSession?
+    @ObservationIgnored private var chapters = RecordingChapterLog()
+    @ObservationIgnored private var lastItemTitle: String?
+    @ObservationIgnored private var deadlineTask: Task<Void, Never>?
+    @ObservationIgnored private var watchTask: Task<Void, Never>?
+    @ObservationIgnored private let logger = Logger(.rec, "Recording")
+
+    /// Gắn lõi dựng hình và các nguồn đọc cài đặt; đọc sổ ghi dở của lần trước.
+    func start(
+        engine: RenderEngine, settings: @escaping () -> RecordingSettings,
+        audioRoute: @escaping () -> (uid: String, firstChannel: Int)?, planTitle: @escaping () -> String?,
+        currentItem: @escaping () -> (title: String, index: Int)?
+    ) {
+        self.engine = engine
+        self.settings = settings
+        self.audioRoute = audioRoute
+        self.planTitle = planTitle
+        self.currentItem = currentItem
+        let data = try? Data(contentsOf: Self.journalURL)
+        unfinishedFiles = RecordingRecovery.unfinished(journal: data) { FileManager.default.fileExists(atPath: $0) }
+        if !unfinishedFiles.isEmpty {
+            logger.notice("Lần ghi trước chưa kết thúc đúng cách: \(self.unfinishedFiles.count) tệp")
+        }
+        try? FileManager.default.removeItem(at: Self.journalURL)
+    }
+
+    /// Bỏ dải báo sau khi sập.
+    func dismissUnfinished() {
+        unfinishedFiles = []
+    }
+
+    // MARK: - Bắt đầu, dừng
+
+    /// Bắt đầu ghi (đang ghi thì không làm gì). Kiểm thư mục và chỗ trống trước khi mở.
+    func startRecording() {
+        guard !machine.isActive else { return }
+        lastError = nil
+        failedAt = nil
+        let settings = settings()
+        guard
+            let folder = Self.prepareFolder(Self.folder(for: settings, fallback: false))
+                ?? Self.prepareFolder(Self.defaultFolder)
+        else {
+            lastError = "Không ghi được vào thư mục ghi hình nào. Kiểm lại Cài đặt › Ghi hình."
+            perform(machine.handle(.noFolder, now: Self.now()))
+            return
+        }
+        if let free = Self.freeBytes(at: folder),
+            case .full = RecordingSpaceGuard.level(freeBytes: free, settings: settings)
+        {
+            lastError = "Ổ ghi còn dưới 2 GB. Chọn thư mục ở ổ khác hoặc dọn bớt rồi bấm Ghi lại."
+            return
+        }
+        parts = []
+        chapters = RecordingChapterLog()
+        lastItemTitle = nil
+        startedAt = Date()
+        session = RecordingSession(startedAt: Date(), appVersion: Self.appVersion)
+        perform(machine.handle(.userStart, now: Self.now()))
+    }
+
+    /// Dừng ghi (đóng tệp sạch).
+    func stopRecording() {
+        perform(machine.handle(.userStop, now: Self.now()))
+    }
+
+    func toggle() {
+        machine.isActive ? stopRecording() : startRecording()
+    }
+
+    /// Thoát app khi đang ghi: đóng tệp trong thời hạn rồi mới trả lời.
+    func stopForQuit() async {
+        guard machine.isActive else { return }
+        stopRecording()
+        let deadline = Date().addingTimeInterval(RecordingMachine.stopTimeoutSeconds)
+        while machine.isActive, Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    // MARK: - Làm theo máy trạng thái
+
+    private func perform(_ actions: [RecordingMachine.Action]) {
+        phase = machine.phase
+        for action in actions {
+            switch action {
+            case .openPart(let part, let fallback):
+                openPart(part, fallback: fallback)
+            case .closePart:
+                closePart()
+            case .writeJournal:
+                writeJournal()
+            case .clearJournal:
+                try? FileManager.default.removeItem(at: Self.journalURL)
+            case .warn(let warning):
+                self.warning = warning
+            case .clearWarning:
+                warning = nil
+            }
+        }
+        if case .failed(let failure) = machine.phase {
+            if lastError == nil { lastError = Self.describe(failure) }
+            if failedAt == nil {
+                failedAt = Date()
+                failedDuration = startedAt.map { Date().timeIntervalSince($0) } ?? 0
+            }
+        }
+        scheduleDeadline()
+        updateWatch()
+    }
+
+    private func openPart(_ part: Int, fallback: Bool) {
+        let settings = settings()
+        guard let engine,
+            let folder = Self.prepareFolder(Self.folder(for: settings, fallback: fallback))
+        else {
+            perform(machine.handle(.writerFailed, now: Self.now()))
+            return
+        }
+        let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+        let name = RecordingFileNamer.name(
+            start: startedAt ?? Date(), timeZone: .current, planTitle: planTitle(), part: part, existing: existing)
+        let url = folder.appendingPathComponent(name)
+        let route = settings.recordsAudio ? audioRoute() : nil
+        let recorder: MovieRecorder
+        do {
+            recorder = try MovieRecorder(config: .init(url: url, settings: settings, audio: route != nil))
+        } catch {
+            logger.error("Không tạo được bộ ghi: \(String(describing: error), privacy: .public)")
+            perform(machine.handle(.writerFailed, now: Self.now()))
+            return
+        }
+        recorder.onFailure = { [weak self] _ in
+            Task { @MainActor in self?.recorderFailed(recorder) }
+        }
+        self.recorder = recorder
+        Task { [self] in
+            do {
+                try await recorder.start()
+            } catch {
+                logger.error("Không mở được tệp ghi: \(String(describing: error), privacy: .public)")
+                guard self.recorder === recorder else { return }
+                perform(machine.handle(.writerFailed, now: Self.now()))
+                return
+            }
+            guard self.recorder === recorder else {
+                _ = await recorder.finish(timeout: 2)
+                return
+            }
+            attachSurface(engine: engine, recorder: recorder, settings: settings)
+            if let route {
+                audio.start(uid: route.uid, firstChannel: route.firstChannel) { [weak recorder] samples, frames, time in
+                    recorder?.appendAudio(samples, frames: frames, hostTime: time)
+                }
+            }
+            currentURL = url
+            isOnFallback = fallback
+            parts.append(url)
+            session?.parts.append(url.path)
+            chapters.beginPart(at: Self.now())
+            if let item = currentItem() { chapters.itemChanged(title: item.title, index: item.index, at: Self.now()) }
+            perform(machine.handle(.writerStarted, now: Self.now()))
+            if route == nil, settings.recordsAudio {
+                warning = .noAudio
+            }
+        }
+    }
+
+    private func attachSurface(engine: RenderEngine, recorder: MovieRecorder, settings: RecordingSettings) {
+        let role: OutputRole = settings.target == .program ? .program : .broadcast
+        do {
+            try engine.attachSurfaceOutput(
+                id: Self.outputID, role: role, pixelSize: RecordingSettings.pixelSize,
+                frameRate: Float(settings.frameRate)
+            ) { [weak recorder] buffer, time in
+                recorder?.appendVideo(buffer, time: time)
+            }
+            engine.setSurfaceOutputActive(Self.outputID, true)
+        } catch {
+            logger.error("Không gắn được đầu ra ghi: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    private func closePart() {
+        engine?.detachOutput(Self.outputID)
+        audio.stop()
+        guard let recorder else {
+            perform(machine.handle(.writerFinished, now: Self.now()))
+            return
+        }
+        self.recorder = nil
+        let partIndex = max(0, parts.count - 1)
+        let text = chapters.render(part: partIndex)
+        let url = recorder.config.url
+        let stats = recorder.stats
+        Task { [self] in
+            let ok = await recorder.finish()
+            logger.info(
+                "Đóng phần ghi: \(ok ? "sạch" : "quá hạn hoặc lỗi", privacy: .public), \(stats.framesWritten) khung, bỏ \(stats.framesDropped)"
+            )
+            Self.writeChapters(text, next: url, logger: logger)
+            if case .stopping = machine.phase {
+                perform(machine.handle(.writerFinished, now: Self.now()))
+            }
+        }
+    }
+
+    private func recorderFailed(_ failed: MovieRecorder) {
+        guard recorder === failed else { return }
+        perform(machine.handle(.writerFailed, now: Self.now()))
+    }
+
+    private func writeJournal() {
+        guard let session, let data = try? JSONEncoder().encode(session) else { return }
+        do {
+            try FileManager.default.createDirectory(
+                at: Self.journalURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: Self.journalURL, options: .atomic)
+        } catch {
+            logger.error("Không ghi được sổ ghi dở: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    // MARK: - Hẹn giờ
+
+    private func scheduleDeadline() {
+        deadlineTask?.cancel()
+        guard let deadline = machine.nextDeadline else {
+            deadlineTask = nil
+            return
+        }
+        let delay = max(0.05, deadline - Self.now())
+        deadlineTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self else { return }
+            self.perform(self.machine.handle(.tick, now: Self.now()))
+        }
+    }
+
+    /// Đang ghi: mỗi giây theo dõi mục chương trình (mốc chương), mỗi 10 giây đọc chỗ trống, kiểm có tiếng.
+    private func updateWatch() {
+        guard machine.isActive else {
+            watchTask?.cancel()
+            watchTask = nil
+            minutesLeft = nil
+            return
+        }
+        guard watchTask == nil else { return }
+        watchTask = Task { [weak self] in
+            var second = 0
+            while !Task.isCancelled {
+                self?.watchItem()
+                if second % 10 == 0 { self?.checkSpace() }
+                if second % 5 == 4 { self?.checkAudio() }
+                second += 1
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    private func watchItem() {
+        guard isRecording, let item = currentItem(), item.title != lastItemTitle else { return }
+        lastItemTitle = item.title
+        chapters.itemChanged(title: item.title, index: item.index, at: Self.now())
+    }
+
+    private func checkSpace() {
+        guard let url = currentURL, let free = Self.freeBytes(at: url.deletingLastPathComponent()) else { return }
+        let settings = settings()
+        minutesLeft = RecordingSpaceGuard.minutesLeft(freeBytes: free, settings: settings)
+        perform(machine.handle(.space(RecordingSpaceGuard.level(freeBytes: free, settings: settings)), now: Self.now()))
+    }
+
+    private func checkAudio() {
+        guard isRecording, settings().recordsAudio else { return }
+        let silent = !audio.isReceiving
+        if silent, warning == nil {
+            warning = .noAudio
+        } else if !silent, warning == .noAudio {
+            warning = nil
+        }
+    }
+
+    // MARK: - Cho giao diện
+
+    var isFailed: Bool {
+        if case .failed = phase { return true }
+        return false
+    }
+
+    /// Đang ghi vào thư mục dự phòng (ổ chọn bị rút hay lỗi).
+    private(set) var isOnFallback = false
+
+    /// Thư mục, ổ, chỗ trống, tên tệp sẽ ghi: bảng chi tiết lúc chưa ghi và Cài đặt › Ghi hình.
+    func prospect() -> RecordingProspect {
+        let settings = settings()
+        let folder = currentURL?.deletingLastPathComponent() ?? Self.folder(for: settings, fallback: false)
+        let probe = FileManager.default.fileExists(atPath: folder.path) ? folder : folder.deletingLastPathComponent()
+        let free = Self.freeBytes(at: probe)
+        let volume = (try? probe.resourceValues(forKeys: [.volumeLocalizedNameKey]))?.volumeLocalizedName
+        let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+        let name =
+            currentURL?.lastPathComponent
+            ?? RecordingFileNamer.name(
+                start: Date(), timeZone: .current, planTitle: planTitle(), part: 1, existing: existing)
+        return RecordingProspect(
+            folder: folder, volume: volume, freeBytes: free,
+            minutesLeft: free.map { RecordingSpaceGuard.minutesLeft(freeBytes: $0, settings: settings) },
+            fileName: name, settings: settings, audioDescription: audioDescription())
+    }
+
+    /// "Wing · kênh 25–26", "Không ghi tiếng", "Chưa chọn thiết bị tiếng".
+    private func audioDescription() -> String {
+        guard settings().recordsAudio else { return "Không ghi tiếng" }
+        guard let route = audioRoute() else { return "Chưa chọn thiết bị tiếng" }
+        let name =
+            AudioDevices.deviceID(forUniqueID: route.uid).flatMap(AudioDevices.name(of:)) ?? "Thiết bị đang không cắm"
+        return "\(name) · kênh \(ChannelPair(first: route.firstChannel).title)"
+    }
+
+    /// Hiện các tệp của lần ghi gần nhất (hoặc thư mục ghi) trong Finder.
+    func revealInFinder(_ files: [URL]? = nil) {
+        let urls = (files ?? parts).filter { FileManager.default.fileExists(atPath: $0.path) }
+        if urls.isEmpty {
+            NSWorkspace.shared.open(prospect().folder)
+        } else {
+            NSWorkspace.shared.activateFileViewerSelecting(urls)
+        }
+    }
+
+    // MARK: - Tiện ích
+
+    static func now() -> Double {
+        CMClockGetTime(CMClockGetHostTimeClock()).seconds
+    }
+
+    static var defaultFolder: URL {
+        let movies =
+            FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Movies")
+        return movies.appendingPathComponent("TrinhChieu", isDirectory: true)
+    }
+
+    static func folder(for settings: RecordingSettings, fallback: Bool) -> URL {
+        guard !fallback, let path = settings.folderPath else { return defaultFolder }
+        return URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
+    }
+
+    /// Tạo thư mục nếu chưa có; `nil` khi không tạo hay không ghi được.
+    static func prepareFolder(_ url: URL) -> URL? {
+        do {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        } catch {
+            return nil
+        }
+        return FileManager.default.isWritableFile(atPath: url.path) ? url : nil
+    }
+
+    static func freeBytes(at url: URL) -> Int64? {
+        let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return values?.volumeAvailableCapacityForImportantUsage
+    }
+
+    static var journalURL: URL {
+        let support =
+            FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+        let bundle = Bundle.main.bundleIdentifier ?? "TrinhChieu"
+        return support.appendingPathComponent(bundle, isDirectory: true)
+            .appendingPathComponent(RecordingSession.fileName)
+    }
+
+    static var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+    }
+
+    static func describe(_ failure: RecordingMachine.Failure) -> String {
+        switch failure {
+        case .noFolder: "Không ghi được vào thư mục ghi hình nào."
+        case .diskFull: "Ổ ghi còn dưới 2 GB nên Hệ thống đã dừng ghi sạch. Phần đã ghi vẫn xem được."
+        case .writerFailed: "Bộ ghi lỗi ở cả thư mục dự phòng nên đã dừng. Buổi chiếu không bị ảnh hưởng."
+        case .startTimedOut: "Mở tệp ghi quá lâu nên đã dừng. Bấm Ghi để thử lại."
+        }
+    }
+
+    /// `<tên bản ghi>.chapters.txt` cạnh tệp `.mov`. Lỗi chỉ ghi nhật ký.
+    nonisolated static func writeChapters(_ text: String, next movie: URL, logger: Logger) {
+        guard !text.isEmpty else { return }
+        let url = movie.deletingPathExtension().appendingPathExtension("chapters.txt")
+        do {
+            try text.write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            logger.error("Không ghi được tệp mốc chương: \(String(describing: error), privacy: .public)")
+        }
+    }
+}
+
+extension RecordingSettings {
+    /// Có ghi tiếng (không phải "Không ghi tiếng").
+    var recordsAudio: Bool {
+        if case .none = audio { return false }
+        return true
+    }
+}
+
+/// Ảnh chụp những gì bản ghi kế tiếp (hay đang ghi) sẽ dùng.
+struct RecordingProspect {
+    var folder: URL
+    var volume: String?
+    var freeBytes: Int64?
+    var minutesLeft: Int?
+    var fileName: String
+    var settings: RecordingSettings
+    var audioDescription: String
+}

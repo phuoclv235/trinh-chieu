@@ -27,6 +27,7 @@ Không.
 | Tệp | Nội dung |
 | --- | --- |
 | `FrameHealth.swift` | `FrameHealth`: Chỉ báo khung hình trên thanh công cụ, tính từ `RenderStatistics` mỗi giây. |
+| `RecordingRecoveryStrip.swift` | `RecordingRecoveryStrip`, `StartupBanners`: Dải báo sau khi sập lúc đang ghi (TG.1 PR 3, mẫu `design/recording.html` trạng thái "crash"): tệp ghi dở vẫn xem được tới lúc sập. |
 | `RecoveryBanner.swift` | `RecoveryNotice`, `RecoveryBanner`: Dải báo sau khi khôi phục (TR.2 mục 3), cùng kiểu thanh cảnh báo. |
 | `WarningCenter.swift` | `AppWarning`, `WarningCenter`, `OutputRole` (mở rộng): Gom cảnh báo từ thư viện (`loadProblems`), lõi dựng hình (nguồn lỗi, phông thiếu, chữ tràn) và đầu ra (màn bị rút, màn đang chứa cửa sổ chính). |
 
