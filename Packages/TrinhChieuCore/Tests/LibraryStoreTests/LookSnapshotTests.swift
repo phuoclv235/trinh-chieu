@@ -23,6 +23,10 @@ struct LookSnapshotTests {
             // Máy có Camera chính (TV.2); provider thật đổi bí danh ra mã thật.
             fixture.provider.inputs[.mainCamera] = Self.camera
         }
+        if Self.cutoutLooks.contains(builtIn) {
+            // TV.5: camera của máy bật "Tách nền".
+            fixture.provider.cutoutCameras = [Self.camera.id]
+        }
         for (label, canvas) in Self.canvases {
             fixture.provider.outputCanvases[.program] = canvas
             let harness = ShowHarness(fixture: fixture)
@@ -41,7 +45,10 @@ struct LookSnapshotTests {
     }
 
     static let camera = InputRef(id: InputSourceID("camera-a"))
-    static let cameraLooks: Set<OutputLook.BuiltIn> = [.cameraLowerThird, .cameraOnly]
+    static let cameraLooks: Set<OutputLook.BuiltIn> = [
+        .cameraLowerThird, .cameraOnly, .personBesideText, .personOverSlide,
+    ]
+    static let cutoutLooks: Set<OutputLook.BuiltIn> = [.personBesideText, .personOverSlide]
 
     /// TV.2: hai bố cục camera ở hai trạng thái còn lại, khung vẽ 1920x1080: có camera mà chưa lên trang (không hộp
     /// nền), và máy không có camera (nền trang lộ ra dưới dải chữ).
@@ -60,6 +67,34 @@ struct LookSnapshotTests {
         try expectSnapshot(harness.publication, named: "bo-cuc-\(builtIn.rawValue)-chua-len-trang")
         fixture.provider.inputs[.mainCamera] = nil
         harness.controller.send(.goLive(fixture.item(201), slideIndex: 2))
+        try expectSnapshot(harness.publication, named: "bo-cuc-\(builtIn.rawValue)-khong-camera")
+        await fixture.store.close()
+    }
+
+    /// TV.5: hai bố cục tách nền ở ba trạng thái còn lại, khung vẽ 1920x1080: chưa lên trang (camera vẫn tách, nền
+    /// có), camera chưa bật "Tách nền" (nguyên khung), máy không có camera (vùng bị bỏ, nền lộ ra).
+    @Test(
+        "Bố cục tách nền: chưa lên trang, chưa bật tách, không có camera",
+        arguments: [
+            OutputLook.BuiltIn.personBesideText, .personOverSlide,
+        ])
+    func cutoutLookStates(_ builtIn: OutputLook.BuiltIn) async throws {
+        let dir = try TemporaryDirectory()
+        let fixture = try await ShowLibraryFixture.make(
+            root: try dir.child("thu-vien"), scratch: try dir.child("nguon"), bibles: try dir.child("kinh-thanh"))
+        fixture.provider.outputCanvases[.program] = .fullHD
+        fixture.provider.inputs[.mainCamera] = Self.camera
+        fixture.provider.cutoutCameras = [Self.camera.id]
+        let harness = ShowHarness(fixture: fixture)
+        harness.controller.send(.setLook(.program, lookID: builtIn.id))
+        harness.controller.send(.goLive(fixture.item(201), slideIndex: 2))
+        harness.controller.send(.clearLayer(.slide))
+        try expectSnapshot(harness.publication, named: "bo-cuc-\(builtIn.rawValue)-chua-len-trang")
+        fixture.provider.cutoutCameras = []
+        harness.controller.send(.goLive(fixture.item(201), slideIndex: 2))
+        try expectSnapshot(harness.publication, named: "bo-cuc-\(builtIn.rawValue)-chua-bat-tach")
+        fixture.provider.inputs[.mainCamera] = nil
+        harness.controller.send(.goLive(fixture.item(201), slideIndex: 1))
         try expectSnapshot(harness.publication, named: "bo-cuc-\(builtIn.rawValue)-khong-camera")
         await fixture.store.close()
     }

@@ -90,7 +90,8 @@ extension SceneResolver {
                 guard let ref = cameras[id] else {
                     continue
                 }
-                layer = Self.cameraLayer(ref, region: region, frame: frame, in: look)
+                layer = Self.cameraLayer(
+                    ref, region: region, frame: frame, in: look, allowsCutout: provider.allowsCutout(ref.id))
             case .input(let id):
                 guard let input, input.id == id else {
                     continue
