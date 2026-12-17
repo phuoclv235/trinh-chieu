@@ -9,7 +9,7 @@ import Testing
     let audio = AudioHarness()
     let track: PageTimingTrack
 
-    init(cues: [PageTimingTrack.Cue]? = nil, settings: ShowSettings = ShowSettings()) {
+    init(cues: [PageTimingTrack.Cue]? = nil, settings: ShowSettings = ShowSettings(followPageTiming: true)) {
         let song = audio.library.song
         let slides = song.groups.flatMap(\.slides).map(\.id)
         track = PageTimingTrack(
@@ -92,9 +92,11 @@ struct PageTimingShowTests {
         world.start()
         world.run(25)
         #expect(world.slideIndex == 2)
-        // Bấm tay đúng trang nhịp vừa đưa lên: vẫn theo.
+        // Mọi lần bấm tay đều tạm dừng, kể cả bấm lại đúng trang nhịp vừa đưa lên.
         world.send(.goLive(world.audio.library.songSource, slideIndex: 2))
-        #expect(world.state.pageTiming?.player.status == .following)
+        #expect(world.state.pageTiming?.player.status == .pausedByUser)
+        #expect(world.send(.resumePageTiming) == .applied)
+        #expect(world.slideIndex == 2)
         world.send(.goLive(world.audio.library.songSource, slideIndex: 0))
         #expect(world.state.pageTiming?.player.status == .pausedByUser)
         #expect(!world.run(10))
@@ -142,8 +144,17 @@ struct PageTimingShowTests {
         #expect(world.state.pageTiming?.player.status == .following)
     }
 
-    @Test("Tắt thiết lập, bản nhạc khác, bài khác: không tự bật")
+    @Test("Mặc định, tắt thiết lập, bản nhạc khác, bài khác: không tự bật; lệnh vẫn bật được")
     func noAutoStart() {
+        #expect(!ShowSettings().followPageTiming)
+        let defaults = PageTimingHarness(settings: ShowSettings())
+        defaults.start()
+        #expect(defaults.state.pageTiming == nil)
+        #expect(!defaults.run(15))
+        #expect(defaults.slideIndex == 0)
+        #expect(defaults.send(.setPageTiming(trackID: defaults.track.id)) == .applied)
+        #expect(defaults.slideIndex == 1)
+
         let off = PageTimingHarness(settings: ShowSettings(followPageTiming: false))
         off.start()
         #expect(off.state.pageTiming == nil)
@@ -241,12 +252,12 @@ struct PageTimingShowTests {
             })
     }
 
-    @Test("Thiết lập cũ thiếu trường: mặc định bật")
+    @Test("Thiết lập cũ thiếu trường: mặc định tắt")
     func settingsDefault() throws {
         let decoded = try JSONDecoder().decode(ShowSettings.self, from: Data(#"{"advanceToNextItem":true}"#.utf8))
-        #expect(decoded.followPageTiming)
-        let off = try JSONDecoder().decode(
-            ShowSettings.self, from: JSONEncoder().encode(ShowSettings(followPageTiming: false)))
-        #expect(!off.followPageTiming)
+        #expect(!decoded.followPageTiming)
+        let on = try JSONDecoder().decode(
+            ShowSettings.self, from: JSONEncoder().encode(ShowSettings(followPageTiming: true)))
+        #expect(on.followPageTiming)
     }
 }

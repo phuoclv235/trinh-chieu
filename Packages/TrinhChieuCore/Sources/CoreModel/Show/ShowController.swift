@@ -725,7 +725,7 @@ public enum IgnoreReason: Sendable, Equatable {
 
     /// Bật, tắt nhịp trang theo lớp Âm thanh và trang đang lên màn. Tắt khi bản nhạc dừng, mờ dần hay đổi lần phát,
     /// khi bộ khác lên màn (không tự bật lại cho lần phát đó). Tự bật khi thiết lập ``ShowSettings/followPageTiming``
-    /// bật, không Tập dượt, bản nhạc của một nhịp đang phát và bộ của nhịp đang lên màn. Bài chưa lên màn thì không tự
+    /// bật (mặc định tắt), không Tập dượt, bản nhạc của một nhịp đang phát và bộ của nhịp đang lên màn. Bài chưa lên màn thì không tự
     /// đưa lên.
     private func reconcilePageTiming() {
         if let run = state.pageTiming {
@@ -796,7 +796,8 @@ public enum IgnoreReason: Sendable, Equatable {
         goLive(sequence, at: index)
     }
 
-    /// Người trực tự đưa trang lên khi nhịp đang theo: trang khác thì tạm dừng tự chuyển; bộ khác thì thôi theo.
+    /// Người trực tự đưa trang lên khi nhịp đang theo: mọi lần bấm tay đều tạm dừng tự chuyển (kể cả bấm lại đúng trang
+    /// nhịp vừa đưa lên); bộ khác thì thôi theo.
     private func notePageTimingManual(_ sequence: SlideSequence, index: Int) {
         guard !drivingPageTiming, var run = state.pageTiming else {
             return
@@ -806,8 +807,7 @@ public enum IgnoreReason: Sendable, Equatable {
             state.pageTiming = nil
             return
         }
-        let steps = PageTimingPlayer.steps(in: sequence)
-        run.player.noteManual(steps[index])
+        run.player.pauseByUser()
         if run != state.pageTiming {
             state.pageTiming = run
         }
