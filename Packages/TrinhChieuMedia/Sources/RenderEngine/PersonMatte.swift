@@ -170,7 +170,9 @@ final class PersonMatteWorker: @unchecked Sendable {
     private var lastNotice: CutoutNotice?
     private let startedAt = CACurrentMediaTime()
 
-    private struct Published {
+    /// `any MTLTexture` không Sendable; chỉ đọc ghi qua `published` (có khoá), và texture đã đăng thì
+    /// không bị ghi lại cho tới khi vòng ba texture quay hết, nên đánh dấu không kiểm là an toàn.
+    private struct Published: @unchecked Sendable {
         var texture: (any MTLTexture)?
         /// Đang tách (có mặt nạ mới, bậc khác nguyên khung).
         var active = false
