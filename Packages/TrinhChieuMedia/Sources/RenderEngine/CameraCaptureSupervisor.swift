@@ -26,6 +26,11 @@ import os
 
     private let device: any MTLDevice
     private let provider: any CameraDeviceProviding
+    private let authorized: @MainActor () -> Bool
+    /// Định dạng camera đang chạy thật (sau khi thiết bị nhận), để giao diện hiện trên thẻ và gợi ý hệ khung.
+    private var runningFormats: [InputSourceID: CameraFormat] = [:]
+    /// Phiên xem trước của hộp Thêm camera; chỉ có khi hộp đang mở.
+    private var preview: CameraCaptureSource?
     private var core = CaptureSupervisor()
     private var demanded: [InputSourceID] = []
     private var captures: [InputSourceID: CameraCaptureSource] = [:]
@@ -36,10 +41,15 @@ import os
     private var observers: [any NSObjectProtocol] = []
     private let logger = Logger(.input, "Camera")
 
-    public init(hub: InputFrameHub, device: any MTLDevice, provider: any CameraDeviceProviding = CameraDevices()) {
+    /// `authorized`: quyền Camera đã cho chưa; test thay bằng bản giả để không phụ thuộc quyền của máy CI.
+    public init(
+        hub: InputFrameHub, device: any MTLDevice, provider: any CameraDeviceProviding = CameraDevices(),
+        authorized: @escaping @MainActor () -> Bool = { CameraCaptureSupervisor.isAuthorized }
+    ) {
         self.hub = hub
         self.device = device
         self.provider = provider
+        self.authorized = authorized
     }
 
     /// Theo dõi cắm, rút camera. Gọi một lần khi khởi động (test không gọi).
@@ -93,8 +103,14 @@ import os
         lastStatuses[id]
     }
 
+    /// Định dạng camera `id` đang chạy; `nil` khi chưa chạy.
+    public func runningFormat(of id: InputSourceID) -> CameraFormat? {
+        runningFormats[id]
+    }
+
     /// Dừng mọi camera (khi thoát ứng dụng).
     public func stopAll() async {
+        await stopPreview()
         timer?.cancel()
         timer = nil
         for observer in observers {
@@ -106,11 +122,72 @@ import os
         let running = captures
         captures.removeAll()
         boundDevice.removeAll()
+        runningFormats.removeAll()
         for (id, capture) in running {
             hub.remove(id)
             await capture.stop()
         }
         publishStatuses()
+    }
+
+    // MARK: - Xem trước trong hộp Thêm camera
+
+    /// Mã của hình xem trước trong ``hub`` (không phải nguồn trong danh sách, không tính ngân sách).
+    public static let previewID = InputSourceID("camera-preview")
+
+    /// Định dạng thiết bị `uniqueID` khai, liệt kê ở nền có thời hạn. Quá hạn hay mất thiết bị thì rỗng.
+    public func formats(uniqueID: String) async -> [CameraFormat] {
+        let provider = provider
+        let queue = DispatchQueue(label: "app.trinhchieu.camera.formats", qos: .userInitiated)
+        return
+            (try? await CameraCall.run(seconds: CaptureSupervisor.callTimeoutSeconds, queue: queue) {
+                provider.formats(uniqueID: uniqueID)
+            }) ?? []
+    }
+
+    /// Nguồn đang chạy trên thiết bị `uniqueID` (hộp thiết lập dùng luôn hình của nó thay vì mở phiên thứ hai).
+    public func runningSource(onDevice uniqueID: String) -> InputSourceID? {
+        boundDevice.first { $0.value == uniqueID }?.key
+    }
+
+    /// Mở hình xem trước của thiết bị `uniqueID` dưới mã ``previewID`` (thay phiên xem trước cũ). Thiết bị đang chạy
+    /// cho một nguồn thì không mở phiên mới, trả mã nguồn đó để lấy hình. Hỏng thì trả `nil`, không ném lỗi.
+    public func startPreview(uniqueID: String, format: CameraFormat?, mirrored: Bool) async -> InputSourceID? {
+        if let running = runningSource(onDevice: uniqueID) {
+            await stopPreview()
+            return running
+        }
+        guard authorized() else { return nil }
+        let capture: CameraCaptureSource
+        if let existing = preview {
+            capture = existing
+        } else {
+            guard let made = try? CameraCaptureSource(id: Self.previewID, device: device) else { return nil }
+            capture = made
+            preview = made
+        }
+        do {
+            try await capture.start(uniqueID: uniqueID, format: format, mirrored: mirrored)
+        } catch {
+            logger.error("Không mở được xem trước camera: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+        // Hộp đã đóng trong lúc chờ: dừng ngay.
+        guard preview === capture else {
+            await capture.stop()
+            return nil
+        }
+        hub.register(capture)
+        return Self.previewID
+    }
+
+    /// Đóng hình xem trước (khi hộp đóng hay đổi thiết bị đang chạy).
+    public func stopPreview() async {
+        guard let capture = preview else { return }
+        preview = nil
+        hub.remove(Self.previewID)
+        await capture.stop()
+        capture.clearFrame()
     }
 
     // MARK: - Nhịp
@@ -188,6 +265,7 @@ import os
         if core.phases[id] == nil {
             captures[id] = nil
             boundDevice[id] = nil
+            runningFormats[id] = nil
             hub.remove(id)
         }
         Task { await capture.stop() }
@@ -198,7 +276,7 @@ import os
             fail(id, .noTarget)
             return
         }
-        guard Self.isAuthorized else {
+        guard authorized() else {
             fail(id, .notPermitted)
             return
         }
@@ -216,8 +294,10 @@ import os
             fail(id, .failed)
             return
         }
+        let format: CameraFormat
         do {
-            try await capture.start(uniqueID: match.uniqueID, format: source.cameraFormat, mirrored: source.mirrored)
+            format = try await capture.start(
+                uniqueID: match.uniqueID, format: source.cameraFormat, mirrored: source.mirrored)
         } catch let error as CameraCaptureError {
             logger.error(
                 "Không chạy được camera \(id.rawValue, privacy: .public): \(String(describing: error), privacy: .public)"
@@ -235,6 +315,7 @@ import os
         }
         if core.didStart(id) {
             boundDevice[id] = match.uniqueID
+            runningFormats[id] = format
             hub.register(capture)
             if match.identity != identity {
                 onIdentityChange?(id, match.identity)
@@ -265,6 +346,7 @@ import os
 
     private func lost(_ id: InputSourceID) {
         boundDevice[id] = nil
+        runningFormats[id] = nil
         core.didLose(id, now: Self.now())
         tick()
     }

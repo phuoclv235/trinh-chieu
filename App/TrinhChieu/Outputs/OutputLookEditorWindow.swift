@@ -291,6 +291,11 @@ struct OutputLookEditorWindow: View {
                     {
                         bleedToggle(region, in: look)
                     }
+                    if let id = selectedRegionID, let region = look.regions.first(where: { $0.id == id }),
+                        region.component == .slide
+                    {
+                        bandToggle(region, in: look)
+                    }
                     if let id = selectedRegionID, let frame = look.pixelFrame(of: id, area: area) {
                         Divider()
                         frameFields(frame, regionID: id, in: look)
@@ -389,31 +394,81 @@ struct OutputLookEditorWindow: View {
         }
     }
 
-    /// Thêm vùng Clip hoặc Lớp phủ để bố cục chỗ media của hai lớp này hiện ra (vai đã có vùng thì ẩn).
+    /// Thêm vùng Clip hoặc Lớp phủ để bố cục chỗ media của hai lớp này hiện ra (vai đã có vùng thì ẩn); "Nguồn vào"
+    /// có Camera chính và từng camera của máy (TV.2 PR 2, mẫu `looks.html` `cam-add`).
     private func addRegionMenu(_ look: OutputLook) -> some View {
         let options: [(LookComponent, String)] = [(.clip, "Vùng Clip"), (.foreground, "Vùng Lớp phủ")]
         let missing = options.filter { look.region(for: $0.0) == nil }
-        return Group {
-            if !missing.isEmpty {
-                Menu {
-                    ForEach(missing, id: \.1) { option in
-                        Button {
-                            var updated = look
-                            if let id = updated.addRegion(option.0) {
-                                commit(updated)
-                                selectedRegionID = id
-                            }
-                        } label: {
-                            Text(verbatim: option.1)
-                        }
-                    }
+        let cameras = environment.captureSources.list.cameras
+        return Menu {
+            ForEach(missing, id: \.1) { option in
+                Button {
+                    add(option.0, to: look)
                 } label: {
-                    Text(verbatim: "Thêm vùng")
+                    Text(verbatim: option.1)
                 }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                .font(Typography.control)
             }
+            Section {
+                Button {
+                    add(.input(.mainCamera), to: look)
+                } label: {
+                    Label("Camera chính", systemImage: "video")
+                }
+                ForEach(cameras) { camera in
+                    Button {
+                        add(.input(camera.id), to: look)
+                    } label: {
+                        Text(verbatim: camera.name.isEmpty ? "Camera" : camera.name)
+                    }
+                }
+                if cameras.isEmpty {
+                    Text(verbatim: "Chưa có camera. Thêm ở khung Media › Nguồn vào")
+                }
+            } header: {
+                Text(verbatim: "Nguồn vào")
+            }
+        } label: {
+            Text(verbatim: "Thêm vùng")
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .font(Typography.control)
+    }
+
+    private func add(_ component: LookComponent, to look: OutputLook) {
+        var updated = look
+        let aspect: Double? = if case .input = component { 16.0 / 9.0 } else { nil }
+        if let id = updated.addRegion(component, aspect: aspect) {
+            commit(updated)
+            selectedRegionID = id
+        }
+    }
+
+    /// "Chữ dàn theo vùng" (TV.2): chỉ lấy chữ của trang, dàn lại cho vừa vùng; dùng cho dải chữ dưới hình camera.
+    private func bandToggle(_ region: LookRegion, in look: OutputLook) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle(
+                isOn: Binding(
+                    get: { region.textLayout == .band },
+                    set: { on in
+                        var updated = look
+                        if let index = updated.regions.firstIndex(where: { $0.id == region.id }) {
+                            updated.regions[index].textLayout = on ? .band : nil
+                        }
+                        commit(updated)
+                    })
+            ) {
+                Text(verbatim: "Chữ dàn theo vùng").font(Typography.body).foregroundStyle(Palette.text)
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .disabled(look.builtIn || region.locked)
+            Text(
+                verbatim:
+                    "Lấy chữ của trang, dàn lại vừa vùng này (dải chữ dưới hình camera). Tắt: thu nhỏ cả trang vào vùng."
+            )
+            .font(Typography.caption).foregroundStyle(Palette.text3)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
