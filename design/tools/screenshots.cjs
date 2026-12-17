@@ -252,6 +252,24 @@ const SHOTS = [
   { file: "lighting", name: "lighting-settings", query: "view=settings" },
   ...[["module-off", "tat-mang-den"], ["nodevice", "chua-thay-day"], ["lost", "rot-day"], ["overlap", "chong-dia-chi"], ["test", "thu-kenh"], ["grouped", "gom-nhom"]].map(([state, n]) =>
     ({ file: "lighting", name: `lighting-settings-${n}`, state, query: "view=settings", sizes: [MAC[0]] })),
+  // Giai đoạn 7 (M1–M6): nhật ký buổi nhóm, bảo trì thư viện, trang hội chúng, tìm theo nghĩa và xuất, nhịp trang và dò
+  // lời hát, người nói
+  { file: "service-log" },
+  ...[["xuat", "export"], ["ban-chep", "transcript"], ["hong", "damaged"]].map(([n, state]) => ({ file: "service-log", name: `service-log-${n}`, state, sizes: [MAC[1]] })),
+  { file: "library-care" },
+  ...[["chua-doc-duoc", "blocked"], ["thung-rac", "trash"], ["xung-dot", "conflict"], ["xung-dot-dang-chieu", "conflict-live"], ["xung-dot-chuong-trinh", "conflict-other"], ["sao-luu", "backup"], ["sao-luu-qua-lich", "backup-late"]]
+    .map(([n, state]) => ({ file: "library-care", name: `library-care-${n}`, state, sizes: [MAC[1]] })),
+  { file: "audience-web", sizes: PHONE },
+  ...[["kinh-thanh", "scripture"], ["cho", "waiting"], ["chuong-trinh", "program"], ["loi-nhan", "message"], ["da-gui", "sent"], ["qua-nhanh", "too-soon"], ["da-dong", "closed"], ["mat-ket-noi", "offline"]]
+    .map(([n, state]) => ({ file: "audience-web", name: `audience-web-${n}`, state, sizes: [PHONE[0]] })),
+  { file: "audience-control", sizes: [MAC[1], MAC[2]] },
+  ...[["cai-dat", "settings"], ["qr-tren-led", "qr"], ["chan", "mute"]].map(([n, state]) => ({ file: "audience-control", name: `audience-control-${n}`, state, sizes: [MAC[1]] })),
+  { file: "library-meaning" },
+  ...[["tat", "off"], ["dang-dung", "building"], ["to-loi", "sheet"], ["to-chuong-trinh", "sheet-program"], ["anh", "images"]].map(([n, state]) => ({ file: "library-meaning", name: `library-meaning-${n}`, state, sizes: [MAC[1]] })),
+  { file: "live-follow" },
+  ...[["tam-dung", "paused"], ["goi-y", "hint"], ["chua-nghe", "no-asr"], ["soan-thao", "editor"], ["dang-ghi", "recording"], ["cai-dat", "settings"]].map(([n, state]) => ({ file: "live-follow", name: `live-follow-${n}`, state, sizes: [MAC[1]] })),
+  { file: "settings-speakers" },
+  ...[["tat", "auto-off"], ["thieu-kenh", "missing"], ["chua-co-khoa", "paraphrase-nokey"], ["bang-phien-dich", "panel"]].map(([n, state]) => ({ file: "settings-speakers", name: `settings-speakers-${n}`, state, sizes: [MAC[1]] })),
 ];
 const only = process.argv.slice(2);
 (async () => {
