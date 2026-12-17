@@ -86,6 +86,14 @@ public struct NodeSceneGate: Sendable {
     public private(set) var epoch: UUID?
     /// Số cảnh không giải mã được.
     public private(set) var incompatibleCount = 0
+    /// Đầu ra đích mà cảnh mới nhất nhận được không giải mã nổi. Xoá khi đầu ra đó nhận được cảnh đọc được, hoặc khi
+    /// `epoch` đổi: một tin hỏng lẻ không làm máy chủ báo "khác phiên bản" mãi.
+    private var unreadableTargets: Set<OutputTarget> = []
+    /// Có tin hỏng tới mức không đọc được cả Đầu ra đích; xoá khi nhận được bất kỳ cảnh đọc được nào.
+    private var unreadableUnknown = false
+
+    /// Số Đầu ra đích hiện đang kẹt ở cảnh không đọc được (trạng thái hiện tại, gửi trong báo cáo).
+    public var unreadableSceneCount: Int { unreadableTargets.count + (unreadableUnknown ? 1 : 0) }
 
     public init(assignedTargets: Set<OutputTarget> = []) {
         assigned = assignedTargets
@@ -110,15 +118,24 @@ public struct NodeSceneGate: Sendable {
     public mutating func receive(_ json: String, hasMedia: (MediaID) -> Bool) -> NodeSceneDecision {
         guard let envelope = NodeCoding.decode(NodeSceneEnvelope.self, from: json) else {
             incompatibleCount += 1
-            return .incompatible(NodeCoding.decode(NodeSceneHeader.self, from: json)?.target)
+            let header = NodeCoding.decode(NodeSceneHeader.self, from: json)
+            if let header, header.epoch == epoch || epoch == nil {
+                unreadableTargets.insert(header.target)
+            } else if header == nil {
+                unreadableUnknown = true
+            }
+            return .incompatible(header?.target)
         }
+        unreadableUnknown = false
         if envelope.epoch != epoch {
             epoch = envelope.epoch
+            unreadableTargets = []
             for target in Array(states.keys) {
                 states[target]?.lastRevision = nil
             }
         }
         let target = envelope.target
+        unreadableTargets.remove(target)
         guard assigned.contains(target) else {
             return .unassigned
         }
@@ -200,7 +217,7 @@ public struct NodeSceneGate: Sendable {
             missingMedia: missingMedia,
             missingFonts: missingFonts,
             unsupportedInputs: unsupportedInputs,
-            incompatibleScenes: incompatibleCount,
+            incompatibleScenes: unreadableSceneCount,
             displays: displays,
             clock: clock?.report,
             health: health,

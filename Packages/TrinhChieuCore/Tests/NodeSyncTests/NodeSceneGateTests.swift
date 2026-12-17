@@ -187,6 +187,17 @@ struct NodeSceneGateTests {
         #expect(report.missingFonts == ["Inter"])
     }
 
+    @Test("Tin hỏng lẻ: báo cáo hết báo cảnh không đọc được khi đầu ra đó nhận cảnh đọc được, hoặc khi epoch đổi")
+    func unreadableClears() {
+        var gate = NodeSceneGate(assignedTargets: [.program])
+        _ = gate.receive(F.json(F.scene(1, [])), hasMedia: all)
+        _ = gate.receive("rác", hasMedia: all)
+        #expect(gate.unreadableSceneCount == 1)
+        _ = gate.receive(F.json(F.scene(2, [])), hasMedia: all)
+        #expect(gate.unreadableSceneCount == 0)
+        #expect(gate.incompatibleCount == 1)
+    }
+
     @Test("Xáo thứ tự 200 cảnh: revision đang vẽ không bao giờ giảm trong một epoch", arguments: 0..<20)
     func shuffled(seed: Int) {
         var rng = SeededGenerator(seed: UInt64(seed) &* 1_000_003 &+ 1)

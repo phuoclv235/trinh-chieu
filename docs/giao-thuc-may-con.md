@@ -87,7 +87,7 @@ data: {"displays":{"D1":"program"}}
 
 - `epoch` là UUID mới mỗi lần máy chủ khởi động, có trong `hello`, mọi `scene` và `resync`.
 - `revision` là `RenderScene.revision` của Đầu ra đích đó, tăng khi cảnh đổi. Máy chủ chỉ gửi `scene` khi cảnh của đích khác cảnh đã gửi lần trước; cảnh luôn đầy đủ, không gửi phần chênh.
-- Máy con (`NodeSceneGate`): `epoch` khác thì nhận và đếm `revision` lại; cùng `epoch` mà `revision` không lớn hơn cảnh đã nhận thì bỏ; không giải mã được thì giữ cảnh đang chiếu và đếm `incompatibleScenes`.
+- Máy con (`NodeSceneGate`): `epoch` khác thì nhận và đếm `revision` lại; cùng `epoch` mà `revision` không lớn hơn cảnh đã nhận thì bỏ; không giải mã được thì giữ cảnh đang chiếu và đếm `incompatibleScenes`. Trường `incompatibleScenes` của báo cáo là số Đầu ra đích đang kẹt ở cảnh không đọc được lúc gửi báo cáo (về 0 khi đầu ra đó nhận được cảnh đọc được hoặc khi `epoch` đổi), không phải số đếm cộng dồn.
 - Báo cáo mang `epoch` của các cảnh đã áp và `applied` (`revision` đang vẽ theo Đầu ra đích). Máy chủ tính `behind` = `revision` đã phát trừ `revision` đã áp, chỉ khi cùng `epoch`; khác `epoch` thì báo `epochMismatch`.
 
 ## Đồng hồ

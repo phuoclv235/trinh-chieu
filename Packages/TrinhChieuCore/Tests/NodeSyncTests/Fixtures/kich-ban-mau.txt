@@ -170,9 +170,9 @@
   18.551 B pha: đã nối
   18.551 B vẽ stage e2 r1 đủ
   18.594 B nhận Danh sách cần có v1 (4 mục)
-  19.000 máy chủ cảnh báo A: khác phiên bản; thiếu 2 media
+  19.000 máy chủ cảnh báo A: thiếu 2 media
   19.000 máy chủ cảnh báo B: thiếu 1 media
-  22.000 trạng thái A: online, đang nối, cảnh báo: khác phiên bản; thiếu 2 media
+  22.000 trạng thái A: online, đang nối, cảnh báo: thiếu 2 media
   22.000 trạng thái B: online, đang nối, cảnh báo: thiếu 1 media
   22.000 đồng hồ A: lệch ước lượng +3200.0 ms, thật +3200.0 ms, sai +0.0 ms, khứ hồi 4.0 ms
   22.000 đồng hồ B: lệch ước lượng -700.1 ms, thật -700.0 ms, sai +0.1 ms, khứ hồi 33.7 ms
@@ -183,6 +183,6 @@
   24.016 B pha: bị gỡ
   24.016 B hiện mã ghép 001344
   24.016 B pha: đang ghép
-  27.000 trạng thái A: online, đang nối, cảnh báo: khác phiên bản; thiếu 2 media
+  27.000 trạng thái A: online, đang nối, cảnh báo: thiếu 2 media
   27.000 đồng hồ A: lệch ước lượng +3200.0 ms, thật +3200.0 ms, sai +0.0 ms, khứ hồi 4.0 ms
   27.000 đồng hồ B: lệch ước lượng -699.6 ms, thật -700.0 ms, sai -0.4 ms, khứ hồi 33.7 ms
