@@ -171,6 +171,56 @@ fragment float4 source_matte_fragment(QuadOut in [[stage_in]],
     return adjust_color(c, m.adjust) * (p.opacity * m.opacity * cover * keep);
 }
 
+// Kéo góc và mặt nạ đầu ra (N8.2). Bố cục phải khớp `WarpParams` trong Compositor.swift (208 byte). Quad phủ cả màn,
+// uv 0...1 theo màn; `h0..h2` là ba hàng của ma trận nghịch (màn → khung), toạ độ tỉ lệ, gốc trên trái.
+struct WarpParams {
+    float4 h0;
+    float4 h1;
+    float4 h2;
+    float4 edges;    // che mép trên, phải, dưới, trái (tỉ lệ khung)
+    float feather;   // mép mềm (tỉ lệ khung)
+    int blockCount;  // số ô che dùng trong `blocks`
+    float2 pad;
+    float4 blocks[8]; // ô che: x, y, rộng, cao (tỉ lệ khung)
+};
+
+// Độ phủ mặt nạ tại điểm `p` của khung: 1 là hiện, 0 là che.
+static float warp_mask(float2 p, constant WarpParams &w) {
+    float f = max(w.feather, 1e-5);
+    float keep = smoothstep(w.edges.w, w.edges.w + f, p.x)
+        * smoothstep(w.edges.x, w.edges.x + f, p.y)
+        * smoothstep(w.edges.y, w.edges.y + f, 1.0 - p.x)
+        * smoothstep(w.edges.z, w.edges.z + f, 1.0 - p.y);
+    int count = clamp(w.blockCount, 0, 8);
+    for (int i = 0; i < count; i++) {
+        float4 b = w.blocks[i];
+        float2 lo = b.xy;
+        float2 hi = b.xy + b.zw;
+        float inside = smoothstep(lo.x - f, lo.x, p.x) * smoothstep(lo.y - f, lo.y, p.y)
+            * smoothstep(hi.x + f, hi.x, p.x) * smoothstep(hi.y + f, hi.y, p.y);
+        keep *= 1.0 - inside;
+    }
+    return keep;
+}
+
+// Từ điểm trên màn tìm điểm của khung (chiếu phẳng, đúng phối cảnh), lấy mẫu, nhân mặt nạ. Ngoài tứ giác là đen.
+fragment float4 warp_fragment(QuadOut in [[stage_in]],
+                              constant WarpParams &w [[buffer(1)]],
+                              texture2d<float> tex [[texture(0)]]) {
+    constexpr sampler s(filter::linear, address::clamp_to_edge);
+    float3 q = float3(in.uv, 1.0);
+    float3 m = float3(dot(w.h0.xyz, q), dot(w.h1.xyz, q), dot(w.h2.xyz, q));
+    if (m.z <= 1e-6) {
+        return float4(0.0, 0.0, 0.0, 1.0);
+    }
+    float2 p = m.xy / m.z;
+    if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) {
+        return float4(0.0, 0.0, 0.0, 1.0);
+    }
+    float4 c = tex.sample(s, p);
+    return float4(c.rgb * warp_mask(p, w), 1.0);
+}
+
 // Viền hoặc bóng mềm của một lớp, không cần texture.
 fragment float4 shape_fragment(QuadOut in [[stage_in]], constant ShapeParams &s [[buffer(1)]]) {
     float d = rounded_box_distance(in.position.xy, s.rect, s.radius);

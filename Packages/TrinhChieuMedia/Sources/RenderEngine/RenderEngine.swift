@@ -45,6 +45,8 @@ public final class RenderEngine {
     private var displays: [OutputID: DisplayOutput] = [:]
     /// Bộ nhận khung của Màn chắn theo đầu ra (TR.3); giữ qua các lần gắn lại (đổi độ phân giải, rút cắm màn).
     private var frameTaps: [OutputID: any OutputFrameTap] = [:]
+    /// Kéo góc theo đầu ra màn hình (N8.2), giữ qua các lần gắn lại.
+    private var warps: [OutputID: OutputWarp] = [:]
     /// Canh đứng hình của các đầu ra màn hình và cửa sổ phát (TR.4 mục 3). Ứng dụng đặt `onEvent` để ghi nhật ký.
     nonisolated public let renderStalls = RenderStallMonitor()
     /// Đầu ra bề mặt (camera ảo).
@@ -145,6 +147,7 @@ public final class RenderEngine {
         displays[id] = DisplayOutput(
             window: window, loop: loop, screenNumber: Self.screenNumber(screen), role: role)
         loop.setFrameTap(frameTaps[id])
+        loop.setWarp(warps[id])
         if revealWhenSettled {
             window.showTransparent()
             revealAfterSettled(window, loop: loop)
@@ -162,6 +165,15 @@ public final class RenderEngine {
     public func setFrameTap(_ tap: (any OutputFrameTap)?, for id: OutputID) {
         frameTaps[id] = tap
         displays[id]?.loop.setFrameTap(tap)
+    }
+
+    /// Đặt kéo góc và mặt nạ cho đầu ra màn hình `id` (N8.2). `nil`, tắt hay bốn góc mặc định: vẽ thẳng, không thêm
+    /// lượt nào. Chỉ đầu ra màn hình thật; Cửa sổ phát, camera ảo, hình gửi Zoom, bản ghi không bao giờ bị kéo góc.
+    public func setOutputWarp(_ warp: OutputWarp?, for id: OutputID) {
+        let effective = warp.flatMap { $0.isIdentity ? nil : $0 }
+        guard warps[id] != effective else { return }
+        warps[id] = effective
+        displays[id]?.loop.setWarp(effective)
     }
 
     private func revealAfterSettled(_ window: OutputWindow, loop: RenderLoop) {

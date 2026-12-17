@@ -86,3 +86,20 @@ struct LiveOffReminder: View {
         }
     }
 }
+
+extension AppEnvironment {
+    /// Lệnh ⌘K "Tắt kéo góc mọi đầu ra" (N8.2): lối thoát khi lỡ kéo góc làm không thấy gì trên màn. Chỉ tắt công tắc,
+    /// giữ số đã chỉnh để bật lại được.
+    func disableAllOutputWarps() {
+        var assignments = settings.value.outputAssignments
+        var changed = false
+        for index in assignments.indices where assignments[index].warp?.enabled == true {
+            assignments[index].warp?.enabled = false
+            changed = true
+        }
+        guard changed else { return }
+        settings.value.outputAssignments = assignments
+        Logger(.output, "Outputs").notice("Tắt kéo góc mọi đầu ra")
+        outputs.refresh()
+    }
+}

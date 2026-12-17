@@ -112,6 +112,9 @@ extension AppEnvironment {
             PaletteCommand(
                 id: .addBuiltInGeneratedBackgrounds, title: "Thêm bộ Nền chuyển động dựng sẵn",
                 keywords: ["motion background", "nen chuyen dong", "nen dong", "shader"], shortcut: nil),
+            PaletteCommand(
+                id: .disableAllOutputWarps, title: "Tắt kéo góc mọi đầu ra",
+                keywords: ["keystone", "warp", "keo goc", "mat na", "che mep"], shortcut: nil),
         ]
     }
 
@@ -314,6 +317,7 @@ extension AppEnvironment {
         case .addCamera: Task { @MainActor [weak self] in await self?.chooseCamera() }
         case .startRecording: recording.startRecording()
         case .stopRecording: confirmStopRecording()
+        case .disableAllOutputWarps: disableAllOutputWarps()
         case .addBuiltInGeneratedBackgrounds:
             Task { @MainActor [weak self] in await self?.addBuiltInGeneratedBackgrounds() }
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.

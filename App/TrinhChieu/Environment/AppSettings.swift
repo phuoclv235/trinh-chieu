@@ -14,6 +14,9 @@ struct OutputAssignment: Codable, Equatable, Hashable, Sendable {
     var role: OutputRole
     /// Tên màn lúc gán, để báo "Màn ... đã bị rút ra" khi màn vắng mặt.
     var displayName: String
+    /// Kéo góc và mặt nạ của màn này (N8.2). Thuộc về màn ở địa điểm này nên lưu theo máy, theo UUID màn; cài đặt cũ
+    /// không có khoá này: không kéo góc.
+    var warp: OutputWarp? = nil
 }
 
 /// Toàn bộ cài đặt của ứng dụng, lưu một khoá `app.settings.v1` trong `UserDefaults`.
@@ -177,9 +180,11 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Gán `role` cho màn `uuid` (`nil` là "Không dùng"). Mỗi vai chỉ một màn, mỗi màn chỉ một vai: màn đang giữ vai
     /// đó tự chuyển sang "Không dùng".
     mutating func assign(_ role: OutputRole?, toDisplay uuid: String, name: String) {
+        // Kéo góc đi theo màn, không theo vai: đổi vai của màn vẫn giữ.
+        let warp = outputAssignments.first { $0.displayUUID == uuid }?.warp
         outputAssignments.removeAll { $0.displayUUID == uuid || (role != nil && $0.role == role) }
         if let role {
-            outputAssignments.append(OutputAssignment(displayUUID: uuid, role: role, displayName: name))
+            outputAssignments.append(OutputAssignment(displayUUID: uuid, role: role, displayName: name, warp: warp))
             outputAssignments.sort { $0.role.sortOrder < $1.role.sortOrder }
         }
     }
