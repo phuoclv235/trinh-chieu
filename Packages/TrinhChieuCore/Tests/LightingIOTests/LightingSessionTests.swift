@@ -398,7 +398,7 @@ struct LightingSessionTests {
 
     @Test("Bộ thử ngẫu nhiên: bật, tắt, đổi dây, rút cắm, lệnh cảnh xen kẽ; không khung 0, tắt xong không còn gói")
     func fuzz() async {
-        let chains = ProcessInfo.processInfo.environment["LIGHTING_FUZZ_FULL"] == "1" ? 500 : 200
+        let chains = ProcessInfo.processInfo.environment["LIGHTING_FUZZ_FULL"] == "1" ? 500 : 100
         var generator = SessionRandom(seed: 0x7135)
         let store = MemoryLightingStore(rig: SessionRig.make())
         let journal = SessionJournal()

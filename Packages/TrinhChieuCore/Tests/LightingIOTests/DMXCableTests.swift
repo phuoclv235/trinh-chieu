@@ -162,14 +162,21 @@ struct DMXCableTests {
     }
 
     @Test("Hỏi số máy qua cổng giả: trả lời đúng, cụt, rác, im lặng (hết 300 ms không treo)")
-    func queryOverPseudoTerminal() throws {
+    func queryOverPseudoTerminal() async {
+        let failures = await offPool { Self.queryOverPseudoTerminalBody() }
+        #expect(failures.isEmpty, "\(failures)")
+    }
+
+    /// Chạy trên luồng riêng: phép hỏi chờ thật tới 300 ms, không được chiếm luồng của bể hợp tác (CI-14).
+    private static func queryOverPseudoTerminalBody() -> [String] {
+        var failures: [String] = []
         let reply: [UInt8] = [0x7E, 0x0A, 0x04, 0x00, 0x21, 0x43, 0x65, 0x00, 0xE7]
         for (bytes, expected) in [
             (reply, Optional("654321")), (Array(reply.prefix(6)), nil), ([0x55, 0x66, 0x77], nil), ([], nil),
         ] as [([UInt8], String?)] {
             guard let cable = FakeSerialCable() else {
-                Issue.record("không mở được openpty")
-                return
+                failures.append("không mở được openpty")
+                return failures
             }
             let responder = Thread {
                 let deadline = monotonicSeconds() + 1
@@ -183,11 +190,12 @@ struct DMXCableTests {
             responder.start()
             let start = monotonicSeconds()
             let serial = DMXCableMonitor.querySerial(path: cable.path)
-            #expect(serial == expected)
-            #expect(monotonicSeconds() - start < 0.6)
+            check(serial == expected, &failures)
+            check(monotonicSeconds() - start < 0.6, &failures)
             cable.unplug()
         }
-        #expect(DMXCableMonitor.querySerial(path: "/dev/khong-co") == nil)
+        check(DMXCableMonitor.querySerial(path: "/dev/khong-co") == nil, &failures)
+        return failures
     }
 
     @Test("Bộ dò: thêm, bớt cổng; hỏi cổng mới một lần; không hỏi cổng đang giữ; liệt kê lỗi không làm dừng")
@@ -226,22 +234,29 @@ struct DMXCableTests {
     }
 
     @Test("Bộ dò chạy nền: gọi lại khi đổi cổng, dừng thì thôi dò")
-    func monitorLoop() {
+    func monitorLoop() async {
+        let failures = await offPool { Self.monitorLoopBody() }
+        #expect(failures.isEmpty, "\(failures)")
+    }
+
+    private static func monitorLoopBody() -> [String] {
+        var failures: [String] = []
         let ports = PortList()
         let changes = Counter()
         let monitor = DMXCableMonitor(interval: 0.02, list: { try ports.list() }, query: { _ in nil })
         monitor.start { changes.increment() }
         monitor.start()
-        #expect(monitor.isRunning)
-        #expect(waitUntil(1) { monitor.box.scanCount >= 2 })
+        check(monitor.isRunning, &failures)
+        check(waitUntil(1) { monitor.box.scanCount >= 2 }, &failures)
         ports.set(["/dev/ttyUSB0"])
-        #expect(waitUntil(1) { monitor.box.candidates.count == 1 })
-        #expect(waitUntil(1) { changes.value >= 2 })
+        check(waitUntil(1) { monitor.box.candidates.count == 1 }, &failures)
+        check(waitUntil(1) { changes.value >= 2 }, &failures)
         monitor.stop()
-        #expect(!monitor.isRunning)
+        check(!monitor.isRunning, &failures)
         let scans = monitor.box.scanCount
         Thread.sleep(forTimeInterval: 0.1)
-        #expect(monitor.box.scanCount <= scans + 1)
+        check(monitor.box.scanCount <= scans + 1, &failures)
+        return failures
     }
 }
 
@@ -260,4 +275,18 @@ final class Counter: @unchecked Sendable {
         defer { lock.unlock() }
         return count
     }
+}
+
+/// Chạy việc chờ thật (`Thread.sleep`, `usleep`) trên một luồng riêng để không chiếm luồng của bể hợp tác, làm test hẹn
+/// giờ của module khác chạy song song bị trễ (docs/nhat-ky-loi-ci.md CI-14).
+func offPool<T: Sendable>(_ body: @escaping @Sendable () -> T) async -> T {
+    await withCheckedContinuation { (continuation: CheckedContinuation<T, Never>) in
+        let worker = Thread { continuation.resume(returning: body()) }
+        worker.start()
+    }
+}
+
+/// Ghi lỗi khi chạy ngoài ngữ cảnh test (luồng riêng); test kiểm danh sách sau.
+func check(_ condition: Bool, _ failures: inout [String], line: Int = #line) {
+    if !condition { failures.append("DMXCableTests.swift:\(line)") }
 }
