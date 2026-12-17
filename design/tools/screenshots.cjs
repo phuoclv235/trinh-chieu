@@ -227,6 +227,9 @@ const SHOTS = [
     ({ file: "clip-seek", name: `clip-seek-${n}`, state, sizes: [MAC[2]] })),
   ...[["warp", "keo-goc"], ["warp-drag", "keo-goc-dang-keo"], ["warp-repaired", "keo-goc-sua-lai"], ["warp-confirm", "keo-goc-hoi"]].map(([state, n]) =>
     ({ file: "settings-outputs", name: `settings-outputs-${n}`, state, sizes: state === "warp" ? MAC : [MAC[0]] })),
+  { file: "test-patterns", name: "test-patterns-menu" },
+  ...[["on", "dang-len"], ["confirm", "hoi"], ["kinds", "bon-kieu"]].map(([state, n]) =>
+    ({ file: "test-patterns", name: `test-patterns-${n}`, state, sizes: state === "kinds" ? [MAC[2]] : [MAC[0]] })),
 ];
 const only = process.argv.slice(2);
 (async () => {

@@ -436,8 +436,8 @@ Lập luận, ba phương án và ưu khuyết: [doi-chieu-ke-hoach-goc-2026-12-
 Thứ tự, mẫu cần duyệt và câu hỏi: [README-led-nang-cao-dieu-khien-ngoai.md](giai-doan-2/README-led-nang-cao-dieu-khien-ngoai.md). Kéo N7, N3, N11, N8 ra khỏi K4, K5, K6 và "Ngoài lộ trình". TV.3 = đặc tả N3 phần A; TV.3b (Đo trễ, nối Trễ tiếng) chờ card thu và TG.1 PR 2.
 
 - [ ] N6 PR 2 ảnh thử gắn vào `OutputRouter` (cần mẫu chỗ bấm, gom vào M-N)
-- [ ] M-N mẫu gom (7 tệp `design/`), Phuoc duyệt một lần
-- [ ] Lõi Linux: N7.1 [Nền chuyển động](giai-doan-2/N7-nen-shader.md), N3a.1 [Chỉnh hình nguồn](giai-doan-3/N3-chinh-hinh-nguon-va-moc-video.md), N3b.1 Mốc trên video, N11.1 và N11.2 [MIDI, OSC, thiết bị ngoài](giai-doan-5/N11-midi-osc-stream-deck.md), N8.1 [Kéo góc](giai-doan-2/N8-keo-goc-mat-na.md)
+- [ ] M-N mẫu gom (8 tệp `design/`, kèm ảnh thử N6 `test-patterns.html`), Phuoc duyệt một lần. Mẫu đã vẽ xong 2026-12-17, xem `design/README.md` mục M-N
+- [x] Lõi Linux (xong 2026-12-17, PR 313): N7.1 [Nền chuyển động](giai-doan-2/N7-nen-shader.md), N3a.1 [Chỉnh hình nguồn](giai-doan-3/N3-chinh-hinh-nguon-va-moc-video.md), N3b.1 Mốc trên video, N11.1 và N11.2 [MIDI, OSC, thiết bị ngoài](giai-doan-5/N11-midi-osc-stream-deck.md), N8.1 [Kéo góc](giai-doan-2/N8-keo-goc-mat-na.md)
 - [ ] Mac không chờ mẫu: N7.2, N3a.2, N11.3, N8.2
 - [ ] Mac chờ mẫu: N7.3, N3a.3 (sau TV.1 PR 3), N3b.2, N11.4, N11.5, N8.3; N11.6 hướng dẫn Stream Deck qua Companion
 
