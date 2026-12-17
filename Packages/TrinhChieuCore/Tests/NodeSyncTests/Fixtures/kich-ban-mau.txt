@@ -1,0 +1,188 @@
+   0.000 thêm máy con A: màn D1, lệch +3200.0 ms
+   0.000 thêm máy con B: màn D2, lệch -700.0 ms
+   0.002 A hiện mã ghép 250383
+   0.002 A pha: đang ghép
+   0.022 B hiện mã ghép 684553
+   0.022 B pha: đang ghép
+   0.500 máy chủ đổi Danh sách cần có v1 (4 mục)
+   1.000 máy chủ: người trực gõ sai mã 361494 cho A, còn 2 lần
+   1.500 máy chủ: người trực gõ mã 250383, A ghép xong
+   2.000 máy chủ: người trực gõ mã 684553, B ghép xong
+   2.010 A lưu mã thiết bị
+   2.010 A ẩn mã ghép
+   2.010 A pha: đang nối
+   2.014 A pha: đã nối
+   2.018 A nhận Danh sách cần có v1 (4 mục)
+   2.099 B lưu mã thiết bị
+   2.099 B ẩn mã ghép
+   2.099 B pha: đang nối
+   2.141 B pha: đã nối
+   2.178 B nhận Danh sách cần có v1 (4 mục)
+   3.000 máy chủ gán A·D1 → program
+   3.000 máy chủ gán B·D2 → stage
+   3.000 máy chủ cảnh báo A: thiếu 4 media
+   3.000 máy chủ cảnh báo B: thiếu 4 media
+   3.002 A gán vai: D1→program
+   3.018 B gán vai: D2→stage
+   3.500 A có tệp nen-1
+   3.500 B có tệp nen-1
+   4.000 máy chủ phát program r1
+   4.000 máy chủ cảnh báo A: thiếu 3 media
+   4.000 máy chủ cảnh báo B: thiếu 3 media
+   4.002 A vẽ program e1 r1 đủ
+   4.023 B vẽ stage e1 r0 đủ
+   4.200 máy chủ phát program r2
+   4.202 A vẽ program e1 r2 đủ
+   4.400 máy chủ phát program r3
+   4.402 A vẽ program e1 r3 đủ
+   4.600 máy chủ phát program r4
+   4.602 A vẽ program e1 r4 đủ
+   4.800 máy chủ phát program r5
+   4.802 A vẽ program e1 r5 đủ
+   5.000 máy chủ phát program r6
+   5.000 máy chủ phát stage r1
+   5.002 A vẽ program e1 r6 đủ
+   5.016 B vẽ stage e1 r1 thiếu nen-2
+   5.200 máy chủ phát program r7
+   5.202 A vẽ program e1 r7 đủ
+   5.400 máy chủ phát program r8
+   5.402 A vẽ program e1 r8 đủ
+   5.600 máy chủ phát program r9
+   5.602 A vẽ program e1 r9 đủ
+   5.800 máy chủ phát program r10
+   5.802 A vẽ program e1 r10 đủ
+   6.000 máy chủ phát program r11
+   6.002 A vẽ program e1 r11 đủ
+   6.200 máy chủ phát program r12
+   6.202 A vẽ program e1 r12 đủ
+   6.400 máy chủ phát program r13
+   6.402 A vẽ program e1 r13 đủ
+   6.500 B có tệp nen-2
+   6.500 B vẽ stage e1 r1 đủ
+   6.600 máy chủ phát program r14
+   6.602 A vẽ program e1 r14 đủ
+   6.800 máy chủ phát program r15
+   6.802 A vẽ program e1 r15 đủ
+   7.000 máy chủ phát program r16
+   7.000 máy chủ cảnh báo B: thiếu 2 media
+   7.002 A vẽ program e1 r16 đủ
+   7.100 máy chủ phát program r17
+   7.102 A vẽ program e1 r17 thiếu nen-4
+   7.200 máy chủ phát program r18
+   7.202 A vẽ program e1 r18 đủ
+   7.400 máy chủ phát program r19
+   7.402 A vẽ program e1 r19 đủ
+   7.600 máy chủ phát program r20
+   7.602 A vẽ program e1 r20 đủ
+   7.800 máy chủ phát program r21
+   7.802 A vẽ program e1 r21 đủ
+   8.000 máy chủ phát program r22
+   8.002 A vẽ program e1 r22 đủ
+   8.200 máy chủ phát program r23
+   8.202 A vẽ program e1 r23 đủ
+   8.400 máy chủ phát program r24
+   8.402 A vẽ program e1 r24 đủ
+   8.600 A có tệp nen-4
+   8.600 máy chủ phát program r25
+   8.602 A vẽ program e1 r25 đủ
+   8.800 máy chủ phát program r26
+   8.802 A vẽ program e1 r26 đủ
+   9.000 máy chủ phát program r27
+   9.000 B đứt mạng
+   9.000 máy chủ cảnh báo A: thiếu 2 media
+   9.001 B pha: nối lại lần 1
+   9.002 A vẽ program e1 r27 đủ
+   9.200 máy chủ phát program r28
+   9.202 A vẽ program e1 r28 đủ
+   9.400 máy chủ phát program r29
+   9.402 A vẽ program e1 r29 đủ
+   9.502 B pha: nối lại lần 2
+   9.600 máy chủ phát program r30
+   9.602 A vẽ program e1 r30 đủ
+   9.800 máy chủ phát program r31
+   9.802 A vẽ program e1 r31 đủ
+  10.000 máy chủ phát program r32
+  10.000 máy chủ phát stage r2
+  10.002 A vẽ program e1 r32 đủ
+  10.200 máy chủ phát program r33
+  10.202 A vẽ program e1 r33 đủ
+  10.400 máy chủ phát program r34
+  10.402 A vẽ program e1 r34 đủ
+  10.503 B pha: nối lại lần 3
+  10.600 máy chủ phát program r35
+  10.602 A vẽ program e1 r35 đủ
+  10.800 máy chủ phát program r36
+  10.802 A vẽ program e1 r36 đủ
+  11.000 máy chủ phát program r37
+  11.002 A vẽ program e1 r37 đủ
+  11.200 máy chủ phát program r38
+  11.202 A vẽ program e1 r38 đủ
+  11.400 máy chủ phát program r39
+  11.402 A vẽ program e1 r39 đủ
+  11.600 máy chủ phát program r40
+  11.602 A vẽ program e1 r40 đủ
+  11.800 máy chủ phát program r41
+  11.802 A vẽ program e1 r41 đủ
+  12.000 máy chủ phát program r42
+  12.000 máy chủ phát stage r3
+  12.000 máy chủ cảnh báo B: chậm; thiếu 2 media
+  12.002 A vẽ program e1 r42 đủ
+  12.200 máy chủ phát program r43
+  12.202 A vẽ program e1 r43 đủ
+  12.400 máy chủ phát program r44
+  12.402 A vẽ program e1 r44 đủ
+  12.504 B pha: nối lại lần 4
+  12.600 máy chủ phát program r45
+  12.602 A vẽ program e1 r45 đủ
+  12.800 máy chủ phát program r46
+  12.802 A vẽ program e1 r46 đủ
+  13.000 máy chủ phát program r47
+  13.002 A vẽ program e1 r47 đủ
+  13.200 máy chủ phát program r48
+  13.202 A vẽ program e1 r48 đủ
+  13.400 máy chủ phát program r49
+  13.402 A vẽ program e1 r49 đủ
+  13.600 máy chủ phát program r50
+  13.602 A vẽ program e1 r50 đủ
+  13.800 máy chủ phát program r51
+  13.802 A vẽ program e1 r51 đủ
+  14.000 B nối lại mạng
+  14.059 B pha: đã nối
+  14.059 B vẽ stage e1 r3 thiếu nen-3
+  15.000 máy chủ cảnh báo B: thiếu 2 media
+  15.500 B có tệp nen-3
+  15.500 B vẽ stage e1 r3 đủ
+  16.000 chèn cảnh hỏng vào luồng của A
+  16.000 máy chủ cảnh báo B: thiếu 1 media
+  17.000 trạng thái A: online, đang nối, cảnh báo: khác phiên bản; thiếu 2 media
+  17.000 trạng thái B: online, đang nối, cảnh báo: thiếu 1 media
+  17.000 đồng hồ A: lệch ước lượng +3200.0 ms, thật +3200.0 ms, sai +0.0 ms, khứ hồi 4.0 ms
+  17.000 đồng hồ B: lệch ước lượng -701.1 ms, thật -700.0 ms, sai +1.1 ms, khứ hồi 32.8 ms
+  17.000 máy chủ cảnh báo A: khác phiên bản; thiếu 2 media
+  18.000 máy chủ mở lại
+  18.000 máy chủ cảnh báo A: mất liên lạc
+  18.000 máy chủ cảnh báo B: mất liên lạc
+  18.002 A pha: nối lại lần 1
+  18.006 A pha: đã nối
+  18.006 A vẽ program e2 r1 đủ
+  18.010 A nhận Danh sách cần có v1 (4 mục)
+  18.020 B pha: nối lại lần 1
+  18.551 B pha: đã nối
+  18.551 B vẽ stage e2 r1 đủ
+  18.594 B nhận Danh sách cần có v1 (4 mục)
+  19.000 máy chủ cảnh báo A: khác phiên bản; thiếu 2 media
+  19.000 máy chủ cảnh báo B: thiếu 1 media
+  22.000 trạng thái A: online, đang nối, cảnh báo: khác phiên bản; thiếu 2 media
+  22.000 trạng thái B: online, đang nối, cảnh báo: thiếu 1 media
+  22.000 đồng hồ A: lệch ước lượng +3200.0 ms, thật +3200.0 ms, sai +0.0 ms, khứ hồi 4.0 ms
+  22.000 đồng hồ B: lệch ước lượng -700.1 ms, thật -700.0 ms, sai +0.1 ms, khứ hồi 33.7 ms
+  22.500 máy chủ phát program r2
+  22.502 A vẽ program e2 r2 đủ
+  24.000 máy chủ gỡ B
+  24.016 B xoá mã thiết bị
+  24.016 B pha: bị gỡ
+  24.016 B hiện mã ghép 001344
+  24.016 B pha: đang ghép
+  27.000 trạng thái A: online, đang nối, cảnh báo: khác phiên bản; thiếu 2 media
+  27.000 đồng hồ A: lệch ước lượng +3200.0 ms, thật +3200.0 ms, sai +0.0 ms, khứ hồi 4.0 ms
+  27.000 đồng hồ B: lệch ước lượng -699.6 ms, thật -700.0 ms, sai -0.4 ms, khứ hồi 33.7 ms

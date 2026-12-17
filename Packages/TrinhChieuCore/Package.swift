@@ -22,6 +22,7 @@ let package = Package(
         .library(name: "ControlWeb", targets: ["ControlWeb"]),
         .library(name: "NodeSync", targets: ["NodeSync"]),
         .executable(name: "remote-replay", targets: ["RemoteReplay"]),
+        .executable(name: "node-replay", targets: ["NodeReplay"]),
         .library(name: "SettingsTransfer", targets: ["SettingsTransfer"]),
         .executable(name: "caption-replay", targets: ["CaptionReplay"]),
         // Bộ tệp hỏng chuẩn (TR.6): chỉ dùng trong test, gói TrinhChieuMedia cũng dùng.
@@ -160,8 +161,10 @@ let package = Package(
         .target(name: "NodeSync", dependencies: ["CoreModel", "LocalWeb"], swiftSettings: commonSettings),
         .testTarget(
             name: "NodeSyncTests", dependencies: ["NodeSync", "CoreModel", "LocalWeb", "CorruptCorpus"],
-            swiftSettings: commonSettings
+            exclude: ["Fixtures"], swiftSettings: commonSettings
         ),
+        // Chạy kịch bản máy chủ và máy con trong bộ nhớ (TM.4, `NodeSimulation`); `scripts/check.sh` so tệp mẫu.
+        .executableTarget(name: "NodeReplay", dependencies: ["NodeSync"], swiftSettings: commonSettings),
         // Trang phụ đề trên điện thoại (TP.7): hub phát SSE, bảng đường, trang. Không đụng mạng.
         .target(
             name: "CaptionWeb",

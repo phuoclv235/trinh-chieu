@@ -69,6 +69,8 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Máy con được gán vai mà không nhận cảnh, nhận cảnh của đích khác, chấm trạng thái hay cảnh báo máy con sai | `Packages/TrinhChieuCore/Sources/NodeSync/NodeHub.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeStatus.swift` | `node` (từ TM.5) |
 | Máy con không chép media, chép mãi không xong, đầy ổ | `Packages/TrinhChieuCore/Sources/NodeSync/MediaSyncPlanner.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/MediaManifest.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeHub.swift` (`setManifest`) | `node` (từ TM.5) |
 | Máy con phát tệp hỏng hoặc không nối tiếp khi đứt mạng | `Packages/TrinhChieuCore/Sources/NodeSync/NodeMediaStore.swift`, `Packages/TrinhChieuCore/Sources/NodeSync/NodeMediaResponse.swift`, `Packages/TrinhChieuCore/Sources/LocalWeb/HTTPRange.swift` | `node` (từ TM.5) |
+| Máy con kẹt ở Đang nối, nối lại mãi, tự về màn ghép | `Packages/TrinhChieuCore/Sources/NodeSync/NodeClient.swift` (`401`, `revoked`, im lặng 35 giây, nhịp nối lại), `Packages/TrinhChieuCore/Sources/NodeSync/NodeReconnectPolicy.swift`, `docs/giao-thuc-may-con.md` mục "Hành vi phía máy con" | `node` (từ TM.5) |
+| Cần dựng lại một sự cố máy con trên máy phát triển | `node-replay` (`Packages/TrinhChieuCore/Sources/NodeReplay/`): viết kịch bản JSONL theo `Packages/TrinhChieuCore/Sources/NodeSync/NodeSimulationScript.swift`, mẫu ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/Fixtures/kich-ban-mau.jsonl` | |
 | Gợi ý câu Kinh Thánh khi giảng | `Packages/TrinhChieuCore/Sources/LiveCaption/Suggestion/ScriptureSuggester.swift`, `App/TrinhChieu/Interpretation/ScriptureSuggestionCoordinator.swift` | `caption` |
 | Tìm Kinh Thánh sai câu, sai sách, chia trang | `Packages/TrinhChieuCore/Sources/Scripture/ReferenceParser.swift`, `Packages/TrinhChieuCore/Sources/Scripture/ScriptureSlideBuilder.swift`, `App/TrinhChieu/Live/ScripturePanel.swift` | `scripture` |
 | Thư viện không mở, mất bài, xung đột tệp | `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryLoader.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryStore+Watching.swift`, `App/TrinhChieu/Environment/FSEventsWatcher.swift` | `lib` |
@@ -107,7 +109,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Packages/TrinhChieuCore/Sources/LocalWeb/` | Máy chủ web nội bộ, phần thuần: bộ đọc HTTP, SSE chung, mã QR | |
 | `Packages/TrinhChieuCore/Sources/CaptionWeb/` | Trang phụ đề điện thoại | `caption` |
 | `Packages/TrinhChieuCore/Sources/ControlWeb/` | Điều khiển từ xa: ghép thiết bị, quyền, bảng đường, trạng thái đẩy về | |
-| `Packages/TrinhChieuCore/Sources/NodeSync/` | Máy con trình chiếu đồng bộ, phần thuần: giao thức, đồng hồ, cổng nhận cảnh, nối lại; phía máy chủ: ghép, phát cảnh, tình trạng, bảng đường `/node/`; media: Danh sách cần có, kế hoạch tải, bộ đệm trên đĩa của máy con | `node` (từ TM.5) |
+| `Packages/TrinhChieuCore/Sources/NodeSync/` | Máy con trình chiếu đồng bộ, phần thuần: giao thức, đồng hồ, cổng nhận cảnh, nối lại, máy trạng thái phía máy con `NodeClient` và mô phỏng `NodeSimulation`; phía máy chủ: ghép, phát cảnh, tình trạng, bảng đường `/node/`; media: Danh sách cần có, kế hoạch tải, bộ đệm trên đĩa của máy con | `node` (từ TM.5) |
 | `Packages/TrinhChieuCore/Sources/ComposeAssistant/` | Trợ lý soạn | `compose` |
 | `Packages/TrinhChieuCore/Sources/SettingsTransfer/` | Xuất nhập cấu hình | `settings` |
 | `Packages/TrinhChieuCore/Sources/CurtainKit/` | Màn chắn: giữ khung cuối khi Hệ thống sập | `output` |
@@ -119,6 +121,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Packages/TrinhChieuCore/Sources/CorruptCorpus/` | Tệp hỏng cho test | |
 | `Packages/TrinhChieuCore/Sources/CaptionReplay/` | Công cụ `caption-replay` | |
 | `Packages/TrinhChieuCore/Sources/RemoteReplay/` | Công cụ `remote-replay` | |
+| `Packages/TrinhChieuCore/Sources/NodeReplay/` | Công cụ `node-replay` (máy chủ và máy con trong bộ nhớ) | |
 | `Packages/TrinhChieuCore/Sources/ComposeDraft/` | Công cụ `compose-draft` | |
 | `Packages/TrinhChieuCore/Sources/TranslateProbe/` | Công cụ `translate-probe` | |
 | `Packages/TrinhChieuMedia/Sources/RenderEngine/` | Dựng hình Metal, video, chữ, đầu ra, bắt màn | `render`, `media`, `input` |

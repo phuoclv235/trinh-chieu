@@ -188,10 +188,30 @@ public actor NodeHub {
 
     /// Máy con bị gỡ: mọi luồng của nó nhận `revoked` rồi đóng; hub quên máy con này.
     public func revoke(_ nodeID: NodeID) async {
+        _ = await revoke(nodeID, drain: false)
+    }
+
+    /// Như `revoke`, nhưng lấy luôn hàng đợi còn lại của từng luồng (kết thúc bằng `revoked`) cho `NodeSimulation`
+    /// và test: sau lệnh này hub đã quên máy con nên `takePending` không còn tra được. Tầng mạng thật đọc qua
+    /// `messages(_:)` nên không dùng hàm này (lấy đi là luồng thật mất sự kiện `revoked`).
+    public func revokeAndDrain(_ nodeID: NodeID) async -> [Subscription: [SSEMessage]] {
+        await revoke(nodeID, drain: true)
+    }
+
+    private func revoke(_ nodeID: NodeID, drain: Bool) async -> [Subscription: [SSEMessage]] {
+        var drained: [Subscription: [SSEMessage]] = [:]
         if let fanout = fanouts[nodeID] {
             let data = NodeCoding.encodeLine(["reason": "revoked"]) ?? "{}"
             for listener in listeners[nodeID] ?? [] {
-                await fanout.sendFinal(event: NodeEventName.revoked, data: data, to: listener)
+                if drain {
+                    // Sự kiện còn chờ đi trước `revoked`, như tầng mạng thật đọc.
+                    let before = await fanout.takePending(listener)
+                    await fanout.sendFinal(event: NodeEventName.revoked, data: data, to: listener)
+                    let final = await fanout.takePending(listener)
+                    drained[Subscription(nodeID: nodeID, listener: listener)] = before + final
+                } else {
+                    await fanout.sendFinal(event: NodeEventName.revoked, data: data, to: listener)
+                }
             }
         }
         fanouts[nodeID] = nil
@@ -199,6 +219,7 @@ public actor NodeHub {
         assignments[nodeID] = nil
         reports[nodeID] = nil
         lastHeard[nodeID] = nil
+        return drained
     }
 
     /// Máy chủ thoát có chủ ý: mọi luồng nhận `bye` rồi đóng.

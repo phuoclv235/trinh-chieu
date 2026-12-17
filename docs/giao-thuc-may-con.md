@@ -99,10 +99,30 @@ Máy con gửi `POST /node/clock` với `t1` là đồng hồ đơn điệu củ
 1. Máy con hiện tên máy và mã 6 số lên chính màn đầu ra của nó, rồi gửi `POST /node/pair` kèm mã. Cùng `nodeID` gửi lại thì thay yêu cầu cũ.
 2. Máy chủ hiện "Máy muốn ghép" ở Cài đặt › Máy con (tên, phiên bản, số giây còn lại; không hiện mã). Tối đa 8 yêu cầu chờ; đầy thì bỏ yêu cầu cũ nhất đã quá 30 giây, không có thì từ chối.
 3. Người trực gõ mã thấy trên màn của máy con. So mã trong thời gian cố định. Sai 3 lần hoặc quá 5 phút thì yêu cầu bị huỷ, máy con nhận `410` và hiện mã mới. Người trực bấm Từ chối cũng thành `410`.
-4. Đúng mã: máy chủ cấp mã thiết bị 32 byte ngẫu nhiên, mã hoá base64url không đệm (43 ký tự). Máy con hỏi `GET /node/pair/<requestID>` khoảng mỗi giây và nhận mã đúng một lần, kèm `masterID` để tìm lại máy chủ bằng Bonjour khi địa chỉ đổi. Máy con đã ghép mà mất mã (cài lại) ghép lại thì nhận mã mới, giữ vai cũ.
+4. Đúng mã: máy chủ cấp mã thiết bị 32 byte ngẫu nhiên, mã hoá base64url không đệm (43 ký tự). Máy con hỏi `GET /node/pair/<requestID>` mỗi 2 giây và nhận mã đúng một lần, kèm `masterID` để tìm lại máy chủ bằng Bonjour khi địa chỉ đổi. Máy con đã ghép mà mất mã (cài lại) ghép lại thì nhận mã mới, giữ vai cũ.
 5. Tối đa 8 máy con. Gỡ máy con: mã chết ngay, luồng nhận `revoked`.
 
 Tên máy con bị bỏ ký tự điều khiển, cắt 64 ký tự; rỗng thì là "Máy con". Danh sách máy con đã ghép (kèm mã thiết bị) cất ở Keychain hai bên dạng `NodeRegistryArchive` (mục `node.paired`), không vào `.tccfg`, không ghi nhật ký; đọc khoan dung (hỏng là danh sách rỗng, mục hỏng bị bỏ).
+
+## Hành vi phía máy con
+
+Máy trạng thái `NodeClient` (TM.4) làm đúng các nhịp dưới đây; tầng ứng dụng chỉ thực hiện việc nó yêu cầu. Thử trọn vòng với máy chủ thật trong bộ nhớ bằng `node-replay` (`Packages/TrinhChieuCore/Sources/NodeReplay/`).
+
+| Việc | Nhịp, ngưỡng |
+| --- | --- |
+| Mã ghép | 6 chữ số ngẫu nhiên; mã mới mỗi lần yêu cầu bị huỷ, hết hạn hay sai (`410`, `400`) |
+| Hỏi kết quả ghép | `GET /node/pair/<requestID>` mỗi 2 giây |
+| `409` khi ghép | `{"error":"version"}`: pha "khác phiên bản", thử lại sau 60 giây; `too-many-nodes`: thử lại sau 30 giây |
+| `429`, `503` | Chờ theo `Retry-After` (trần 120 giây; thiếu thì 30 giây với `429`, 5 giây với `503`) |
+| `401` ở bất kỳ đường nào có mã thiết bị | Xoá mã thiết bị, về ghép với mã mới |
+| Nối lại luồng | 0,5, 1, 2, 4 giây rồi 5 giây mãi; đặt lại khi nhận `hello` (hay khi máy chủ nhận nối tiếp cùng `epoch`); máy chủ hiện lại qua Bonjour thì thử ngay |
+| Im lặng | Không nghe gì (kể cả dòng giữ kết nối) quá 35 giây: đóng luồng, nối lại |
+| Đồng hồ | `POST /node/clock` theo `ClockEstimator.nextSampleDelay()` (8 mẫu cách 50 ms rồi 2 giây); `epoch` mới thì đo lại từ đầu |
+| Báo cáo | `POST /node/report` mỗi 2 giây khi đang nối, và ngay khi cảnh vừa áp, media thiếu, phông thiếu hay màn đổi, nhưng không quá 4 lần mỗi giây |
+| `manifest` | `version` khác bản đang có thì lấy `GET /node/manifest` |
+| Nhiều cảnh dồn trong một khối byte (vừa nối lại) | Chỉ áp cảnh mới nhất của mỗi Đầu ra đích |
+| `revoked`, `bye`, đứt mạng, máy chủ mở lại | Không bao giờ xoá màn: cảnh đang vẽ giữ nguyên |
+| Trần | Thân trả lời và một sự kiện luồng 4 MB; 16 yêu cầu đang chờ (đầy thì bỏ yêu cầu đồng hồ, báo cáo trước) |
 
 ## Mức bảo vệ
 
