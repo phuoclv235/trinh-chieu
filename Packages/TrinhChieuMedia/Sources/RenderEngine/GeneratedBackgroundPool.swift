@@ -61,7 +61,7 @@ final class GeneratedBackgroundPool: @unchecked Sendable {
     private let pipeline: (any MTLRenderPipelineState)?
     private let reader = BoundedFileReader(maxBytes: 64 * 1_024)
     /// Mọi trường của `Entry` chỉ đọc ghi dưới khoá này.
-    private let entries = OSAllocatedUnfairLock<[MediaID: Entry]>(initialState: [:])
+    private let entries = OSAllocatedUnfairLock<[MediaID: Entry]>(uncheckedState: [:])
     /// `MediaID` nào là Nền chuyển động (theo đuôi tệp), để khỏi hỏi `MediaLocator` mỗi khung.
     private let kinds = OSAllocatedUnfairLock<[MediaID: Bool]>(initialState: [:])
     private let logger = Logger(.media, "GeneratedBackground")

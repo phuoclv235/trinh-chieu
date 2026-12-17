@@ -299,7 +299,8 @@ public final class InputFrameHub: InputFrameProvider, @unchecked Sendable {
         for source in sources {
             if let adjust = source.adjust?.clamped(), !adjust.isNone { table[source.id] = adjust }
         }
-        adjusts.withLock { $0 = table }
+        let final = table
+        adjusts.withLock { $0 = final }
     }
 
     private let matteSource = OSAllocatedUnfairLock<PersonMatteEngine?>(initialState: nil)
