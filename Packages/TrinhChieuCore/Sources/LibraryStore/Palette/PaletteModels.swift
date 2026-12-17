@@ -78,6 +78,13 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case addBuiltInGeneratedBackgrounds
     /// Lối thoát khi lỡ kéo góc làm không thấy gì trên màn (N8.2): tắt kéo góc của mọi màn, giữ số đã chỉnh.
     case disableAllOutputWarps
+    /// Ảnh thử trên LED (N6 PR 2), tạm qua ⌘K trước khi có chỗ bấm theo mẫu M-N: lưới, dải màu, viền khung, toàn trắng.
+    case testPatternGrid
+    case testPatternColorBars
+    case testPatternBorder
+    case testPatternWhite
+    /// Tắt ảnh thử ở mọi đầu ra, trở lại đúng cảnh đang chiếu.
+    case clearTestPatterns
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]

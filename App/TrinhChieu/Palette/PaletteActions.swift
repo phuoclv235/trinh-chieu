@@ -115,6 +115,21 @@ extension AppEnvironment {
             PaletteCommand(
                 id: .disableAllOutputWarps, title: "Tắt kéo góc mọi đầu ra",
                 keywords: ["keystone", "warp", "keo goc", "mat na", "che mep"], shortcut: nil),
+            PaletteCommand(
+                id: .testPatternGrid, title: "Ảnh thử LED: Lưới",
+                keywords: ["test pattern", "grid", "anh thu", "luoi"], shortcut: nil),
+            PaletteCommand(
+                id: .testPatternColorBars, title: "Ảnh thử LED: Dải màu",
+                keywords: ["test pattern", "color bars", "anh thu", "dai mau", "thang xam"], shortcut: nil),
+            PaletteCommand(
+                id: .testPatternBorder, title: "Ảnh thử LED: Viền khung",
+                keywords: ["test pattern", "border", "anh thu", "vien khung", "cat mep"], shortcut: nil),
+            PaletteCommand(
+                id: .testPatternWhite, title: "Ảnh thử LED: Toàn trắng",
+                keywords: ["test pattern", "white", "anh thu", "toan trang", "diem chet"], shortcut: nil),
+            PaletteCommand(
+                id: .clearTestPatterns, title: "Tắt ảnh thử",
+                keywords: ["test pattern off", "tat anh thu", "anh thu"], shortcut: nil),
         ]
     }
 
@@ -318,6 +333,11 @@ extension AppEnvironment {
         case .startRecording: recording.startRecording()
         case .stopRecording: confirmStopRecording()
         case .disableAllOutputWarps: disableAllOutputWarps()
+        case .testPatternGrid: Task { @MainActor [weak self] in self?.showTestPattern(.grid) }
+        case .testPatternColorBars: Task { @MainActor [weak self] in self?.showTestPattern(.colorBars) }
+        case .testPatternBorder: Task { @MainActor [weak self] in self?.showTestPattern(.border) }
+        case .testPatternWhite: Task { @MainActor [weak self] in self?.showTestPattern(.white) }
+        case .clearTestPatterns: clearTestPatterns()
         case .addBuiltInGeneratedBackgrounds:
             Task { @MainActor [weak self] in await self?.addBuiltInGeneratedBackgrounds() }
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.
