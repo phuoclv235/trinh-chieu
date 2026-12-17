@@ -90,6 +90,15 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
             ?? EndAction.suggested(kind: kind, duration: duration, hasAudio: hasAudio)
     }
 
+    /// Cần đọc lại tệp bằng `MediaProbe` ở nền: video, âm thanh chưa biết thời lượng, hoặc video chưa biết có rãnh tiếng
+    /// không (media nhập trước T1.19, quét bù ở T1.19 PR 3b). Ảnh và Nền chuyển động không cần.
+    public var needsProbe: Bool {
+        guard kind != .image, !isGeneratedBackground else {
+            return false
+        }
+        return duration == nil || (kind == .video && hasAudio == nil)
+    }
+
     /// Media là Nền chuyển động (`media/<mã>.tcbg`, N7): không tiếng, không thời lượng, không dải tua.
     public var isGeneratedBackground: Bool {
         GeneratedBackground.isGeneratedBackground(fileExtension: fileExtension)

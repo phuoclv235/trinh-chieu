@@ -560,15 +560,19 @@ public struct StageDisplayOptions: Sendable, Equatable, Codable {
     public var widgetsAtBottom: Bool
     /// Clip còn dưới số giây này thì chữ chuyển vàng.
     public var clipWarning: Double
+    /// Báo trước việc clip sắp làm khi hết, ở ô Clip trong những giây cảnh báo cuối ("rồi giữ khung cuối", "rồi → tên";
+    /// T1.19 PR 3b, Phuoc duyệt 2026-12-17: mặc định tắt). Chỉ ghi ra JSON khi bật.
+    public var clipEndNotice: Bool
 
     public init(
         hidden: Set<Block> = [], scales: [Block: Double] = [:], widgetsAtBottom: Bool = false,
-        clipWarning: Double = 10
+        clipWarning: Double = 10, clipEndNotice: Bool = false
     ) {
         self.hidden = hidden
         self.scales = scales
         self.widgetsAtBottom = widgetsAtBottom
         self.clipWarning = clipWarning
+        self.clipEndNotice = clipEndNotice
     }
 
     public func isVisible(_ block: Block) -> Bool {
@@ -596,6 +600,7 @@ public struct StageDisplayOptions: Sendable, Equatable, Codable {
         case scales
         case widgetsAtBottom
         case clipWarning
+        case clipEndNotice
     }
 
     /// Đọc khoan dung: khối lạ (bản sau thêm) bỏ qua, trường thiếu lấy mặc định.
@@ -613,6 +618,7 @@ public struct StageDisplayOptions: Sendable, Equatable, Codable {
         self.scales = parsed
         widgetsAtBottom = (try? container.decodeIfPresent(Bool.self, forKey: .widgetsAtBottom)) ?? false
         clipWarning = (try? container.decodeIfPresent(Double.self, forKey: .clipWarning)) ?? 10
+        clipEndNotice = (try? container.decodeIfPresent(Bool.self, forKey: .clipEndNotice)) ?? false
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -622,6 +628,9 @@ public struct StageDisplayOptions: Sendable, Equatable, Codable {
             Dictionary(uniqueKeysWithValues: scales.map { ($0.key.rawValue, $0.value) }), forKey: .scales)
         try container.encode(widgetsAtBottom, forKey: .widgetsAtBottom)
         try container.encode(clipWarning, forKey: .clipWarning)
+        if clipEndNotice {
+            try container.encode(true, forKey: .clipEndNotice)
+        }
     }
 }
 

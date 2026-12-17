@@ -9,6 +9,9 @@ public enum AdvanceTarget: String, Sendable, Hashable, Codable, CaseIterable {
     case next
     /// Trang bật đầu tiên của mục đang chiếu: vòng lặp thông báo.
     case firstSlideOfItem
+    /// Mục kế tiếp của chương trình (bỏ qua mục không lên màn được), dù cài đặt "Hết trang thì sang mục kế" đang tắt.
+    /// Chỉ Hệ thống đặt, cho mục media "Sang mục kế khi phát hết" (T1.19 PR 3b); không có trong trình soạn trang.
+    case nextItem
 }
 
 /// Một việc trang chiếu làm khi nó lên màn (TD.4). Danh sách đóng: không có lệnh điều hướng (`goLive`, `next`,
