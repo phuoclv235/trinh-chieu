@@ -214,6 +214,10 @@ public enum LibraryStoreError: Error, Sendable, Equatable, CustomStringConvertib
     case unresolvedConflicts([UUID])
     case mediaChecksumMismatch(MediaID)
     case writeFailed(path: String, reason: String)
+    /// Tài liệu đang lên màn: không đổi nội dung tại chỗ (TS.2), đi đường bản nháp.
+    case documentOnAir(UUID)
+    /// Tệp xung đột không dùng được (TS.2).
+    case conflictUnreadable(String)
 
     public var message: String {
         switch self {
@@ -240,6 +244,10 @@ public enum LibraryStoreError: Error, Sendable, Equatable, CustomStringConvertib
             return "Media \(id.rawValue) trong gói bị hỏng (mã băm không khớp)."
         case .writeFailed(let path, let reason):
             return "Hệ thống chưa ghi được tệp \(path): \(reason)"
+        case .documentOnAir:
+            return "Tài liệu đang lên màn nên Hệ thống chưa đổi nội dung; bản gộp được đưa vào bản nháp."
+        case .conflictUnreadable(let reason):
+            return "Không dùng được bản từ máy khác: \(reason)."
         }
     }
 

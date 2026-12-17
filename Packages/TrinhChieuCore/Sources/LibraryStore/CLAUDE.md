@@ -35,6 +35,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `LibraryLoader.swift` | `LibraryLoader`, `TrashNaming`: Đọc toàn bộ thư mục thư viện ngoài luồng chính (quy tắc 1 của T1.3). |
 | `LibraryModels.swift` | `LibraryDocumentKind`, `LoadProblem`, `LibraryChange`, `TrashTicket`, `ConflictResolution`, `PortableBundleKind`, ...: Loại tài liệu có mã UUID, mỗi tài liệu một tệp JSON trong thư mục riêng. |
 | `LibraryStore+Bundle.swift` | `LibraryStore` (mở rộng) |
+| `LibraryStore+Conflicts.swift` | `ConflictFile`, `ConflictOutcome`, `LibraryStore` (mở rộng): Một tệp `<uuid>.conflict-<thời điểm>[-n].json` chờ xử lý (TS.2). |
 | `LibraryStore+EverythingSearch.swift` | `LibraryStore` (mở rộng): Tìm mọi thứ (`⌘F`) trên chỉ mục của thư viện. |
 | `LibraryStore+Index.swift` | `IndexEntries`, `LibraryStore` (mở rộng): Dựng mục chỉ mục từ tài liệu (quy tắc 3 của T1.3). |
 | `LibraryStore+Media.swift` | `LibraryStore` (mở rộng) |
