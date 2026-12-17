@@ -11,7 +11,7 @@
   ["idle", "Chưa vào phòng"], ["joining", "Đang vào phòng"], ["permission", "Chờ quyền ghi"], ["setup", "Chưa thiết lập Zoom"], ["leave", "Rời phòng khi đang trên LED"],
   ["spot", "Sân khấu: Tiêu điểm kèm dải"], ["side", "Sân khấu: Cạnh nhau"], ["share", "Sân khấu: Chia sẻ kèm người nói"], ["page2", "Sân khấu: 31 người, trang 2"],
   ["menu", "Sân khấu: chuột phải khung người"], ["locked", "Sân khấu: đang khoá, người mới chờ"], ["save", "Sân khấu: lưu bố cục"], ["lost", "Cầu nối Lưới 2 mất"],
-  ["send", "Gửi đi: Nền và chữ"], ["send-bg", "Gửi đi: Chỉ nền"], ["send-menu", "Gửi đi: chọn bố cục khác"], ["send-onled", "Gửi đi: Sân khấu đang trên LED"], ["prompt-zoom", "Màn nhắc: Sân khấu Zoom ở góc"]];</script>
+  ["send", "Gửi đi: Nền và chữ"], ["send-bg", "Gửi đi: Chỉ nền"], ["send-menu", "Gửi đi: chọn bố cục khác"], ["send-onled", "Gửi đi: Sân khấu đang trên LED"], ["send-lineup", "TZ.18 · Ba luồng gửi"], ["send-lineup-add", "TZ.18 · Thêm luồng (chưa vào phòng)"], ["send-lineup-busy", "TZ.18 · Máy bận: luồng 3 hạ khung"], ["send-lineup-signin", "TZ.18 · Phòng chỉ cho người đã đăng nhập"], ["prompt-zoom", "Màn nhắc: Sân khấu Zoom ở góc"]];</script>
 <script src="ui.js"></script>
 <style>
 /* TZ.8 + TZ.12: ô Zoom (đợt 1) và Bảng Sân khấu (đợt 2) trên màn Trực tiếp bố trí B (T1.20).
@@ -57,6 +57,19 @@ body { display: grid; grid-template-rows: 44px auto minmax(0, 1fr); background: 
 .sendrow .seg { flex: 1 1 auto; }
 .sendnote { margin-top: 6px; font-size: var(--fs-11); color: var(--text-3); display: flex; gap: 6px; align-items: center; }
 .sendnote b { color: var(--text-2); font-weight: var(--fw-medium); }
+/* TZ.18: đội hình gửi, tối đa ba dòng; dòng đầu là Cầu nối Chính */
+.lineup { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 6px; }
+.lineup h4 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text-2); }
+.lineup h4 .faint { margin-left: auto; font-weight: var(--fw-regular); }
+.ln { display: grid; grid-template-columns: 10px 52px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px; align-items: center; }
+.ln > b { font-size: var(--fs-12); font-weight: var(--fw-medium); color: var(--text); white-space: nowrap; }
+.ln .select { height: 24px; font-size: var(--fs-11); min-width: 0; }
+.ln__sub { grid-column: 2 / -1; font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ln__sub.is-late { color: var(--late); }
+.ln__sub em { font-style: normal; color: var(--text-2); }
+.ln--new > b { color: var(--text-2); }
+.lineup__note { font-size: var(--fs-11); color: var(--text-3); display: flex; gap: 6px; align-items: flex-start; }
+.lineup__note .i { flex: none; margin-top: 1px; }
 .lookmenu { position: absolute; left: 12px; right: 12px; top: 100%; margin-top: -40px; z-index: 30; }
 .lookmenu h4 { margin: 4px 8px 2px; font-size: var(--fs-11); color: var(--text-3); font-weight: var(--fw-medium); }
 .prompt { position: relative; margin-top: 8px; aspect-ratio: 16 / 9; border-radius: var(--r); overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); background: #000; container-type: inline-size; color: #fff; }
@@ -459,7 +472,32 @@ body { display: grid; grid-template-rows: 44px auto minmax(0, 1fr); background: 
     if (!n) { $("#z-layout").parentElement.insertAdjacentHTML("afterend", `<div class="sendnote"></div>`); n = $("#zcell .sendnote"); n.style.flexWrap = "wrap"; }
     n.innerHTML = `<span style="display:flex;align-items:center;gap:6px;width:100%"><i class="lamp is-ok"></i>Đang gửi 1280×720 lên phòng<span style="flex:1"></span><label class="tg" title="Gửi hình này lên phòng như camera của Oneway Studio, không cần ứng dụng Zoom"><span class="switch"><input type="checkbox" checked><span></span></span>Gửi lên phòng</label></span>` + (phase() === "in" && S.led
       ? `${I("look")}<span><b>Sân khấu Zoom đang trên LED.</b> Hình gửi đi thay chỗ đó bằng nền của trang, người dự không thấy lại chính mình.</span>`
-      : `${I("look")}<span>Đi qua Cầu nối (hoặc Cửa sổ phát, camera ảo); đổi ở đây không đụng tới LED.</span>`);
+      : `${I("look")}<span>Đi qua Cầu nối (hoặc Cửa sổ phát, camera ảo); đổi ở đây không đụng tới LED.</span>`) + (st().startsWith("send-lineup") ? lineupBlock() : "");
+  }
+  // TZ.18: ba luồng gửi lên phòng (mẫu, chờ duyệt)
+  function lineupBlock() {
+    const t = st(), joined = phase() === "in" && t !== "send-lineup-add";
+    const opts = (sel) => [["Hình gửi Zoom", "broadcast"], ["Màn LED", "program"], ["Camera chính", "main"], ["Camera bục giảng", "pulpit"], ["Camera toàn cảnh", "hall"]]
+      .map(([n, v]) => `<option ${v === sel ? "selected" : ""}>${n}</option>`).join("");
+    const rows = [
+      { name: "Oneway Studio", src: "broadcast", role: "Chính · có tiếng, nhận hình", lamp: joined ? "is-ok" : "is-idle", sub: joined ? "720p · 30 k/g" : "chưa vào phòng" },
+      { name: "Oneway Studio Camera bục giảng", src: "pulpit", lamp: joined ? "is-ok" : "is-idle", sub: joined ? "720p · 30 k/g" : "vào sau Chính 2 giây" },
+      { name: "Oneway Studio Camera toàn cảnh", src: "hall", lamp: joined ? "is-ok" : "is-idle", sub: joined ? "720p · 30 k/g" : "vào sau Chính 4 giây" },
+    ];
+    if (t === "send-lineup-add") rows.pop();
+    if (t === "send-lineup-busy") { rows[2].lamp = "is-late"; rows[2].sub = "máy bận: hạ còn 15 k/g"; rows[2].late = true; }
+    if (t === "send-lineup-signin") { rows[1].lamp = rows[2].lamp = "is-late"; rows[1].sub = rows[2].sub = "không vào được"; rows[1].late = rows[2].late = true; }
+    const row = (r, i) => `<div class="ln${r.isNew ? " ln--new" : ""}"><i class="lamp ${r.lamp}"></i><b>${i === 0 ? "Chính" : "Luồng " + (i + 1)}</b>` +
+      `<select class="select" aria-label="Nguồn hình luồng ${i + 1}">${opts(r.src)}</select>` +
+      (i === 0 ? `<span class="faint" style="font-size:var(--fs-11)">luôn gửi</span>` : `<span style="display:flex;gap:2px;align-items:center"><label class="switch" title="Bật tắt hình, vẫn ở trong phòng"><input type="checkbox" ${r.late && t === "send-lineup-signin" ? "" : "checked"} aria-label="Gửi hình luồng ${i + 1}"><span></span></label><button class="ibtn ibtn--bare" aria-label="Bớt luồng ${i + 1}" title="Bớt luồng (có hiệu lực lần vào phòng sau)">${I("x")}</button></span>`) +
+      `<span class="ln__sub${r.late ? " is-late" : ""}" title="${r.name}"><em>${r.name}</em> · ${i === 0 ? "có tiếng, nhận hình · " : ""}${r.sub}</span></div>`;
+    const note = t === "send-lineup-signin"
+      ? `<div class="lineup__note" style="color:var(--late)">${I("warning")}<span><b>Hai luồng phụ không vào được.</b> Phòng đang bật “Chỉ người đã đăng nhập Zoom”. Tắt tuỳ chọn này trong cài đặt phòng trên zoom.us, rồi rời và vào lại. Hình gửi chính không bị ảnh hưởng.</span></div>`
+      : t === "send-lineup-busy"
+      ? `<div class="lineup__note">${I("look")}<span>Thứ tự nhường khi máy bận: luồng phụ hạ khung trước (25 → 15 → 8 k/g), rồi tạm tắt hình. LED, hình gửi chính và bản ghi không bị đụng.</span></div>`
+      : `<div class="lineup__note">${I("look")}<span>Mỗi luồng là một người dự riêng trong phòng, tên bắt đầu bằng “Oneway Studio” để chủ phòng dễ ghim. ${joined ? "Đổi nguồn hình, bật tắt hình có hiệu lực ngay; thêm, bớt luồng hay sửa tên có hiệu lực ở lần vào phòng sau." : "Luồng phụ không nghe, không nói, không nhận hình, nên tiếng phòng không vọng lại."}</span></div>`;
+    return `<div class="lineup"><h4>Luồng gửi lên phòng<span class="faint">${rows.length} / 3 · ${joined ? "đang trong phòng" : "chưa vào phòng"}</span></h4>${rows.map(row).join("")}` +
+      (rows.length < 3 ? `<button class="btn btn--sm">${I("plus")}Thêm luồng</button>` : "") + note + `</div>`;
   }
   function renderPrompt() {
     const c = $("#prompt-cell");
