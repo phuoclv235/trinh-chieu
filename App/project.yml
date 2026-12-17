@@ -109,6 +109,8 @@ targets:
         product: RenderEngine
       - package: TrinhChieuMedia
         product: MediaImport
+      - package: TrinhChieuMedia
+        product: Recording
       - package: Sparkle
     scheme:
       testTargets:

@@ -17,6 +17,7 @@ let package = Package(
     products: [
         .library(name: "RenderEngine", targets: ["RenderEngine"]),
         .library(name: "MediaImport", targets: ["MediaImport"]),
+        .library(name: "Recording", targets: ["Recording"]),
         .executable(name: "ProbeApp", targets: ["ProbeApp"]),
         .executable(name: "SpeechProbe", targets: ["SpeechProbe"]),
     ],
@@ -37,6 +38,9 @@ let package = Package(
             swiftSettings: commonSettings
         ),
         .target(name: "MediaImport", dependencies: [coreModel], swiftSettings: commonSettings),
+        // Ghi hình một đầu ra kèm tiếng (TG.1 PR 2).
+        .target(name: "Recording", dependencies: [coreModel], swiftSettings: commonSettings),
+        .testTarget(name: "RecordingTests", dependencies: ["Recording"], swiftSettings: commonSettings),
         .testTarget(
             name: "MediaImportTests", dependencies: ["MediaImport", corruptCorpus], swiftSettings: commonSettings
         ),

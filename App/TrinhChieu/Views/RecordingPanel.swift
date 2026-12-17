@@ -1,0 +1,236 @@
+import CoreModel
+import SwiftUI
+
+/// Bảng chi tiết của nút Ghi (mẫu `design/recording.html`): đầu bảng theo trạng thái, các dòng sự thật (ghi gì, lưu
+/// vào đâu, còn trống, tiếng, tên tệp), cảnh báo vàng hay lỗi đỏ, hàng nút cuối.
+struct RecordingPanel: View {
+    var close: () -> Void
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.openSettings) private var openSettings
+    @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.outputs.rawValue
+
+    var body: some View {
+        let recording = environment.recording
+        let prospect = recording.prospect()
+        let look = RecordButton.look(of: recording)
+        VStack(alignment: .leading, spacing: 12) {
+            head(look: look, recording: recording, prospect: prospect)
+            warnings(look: look, recording: recording)
+            facts(look: look, recording: recording, prospect: prospect)
+            actions(look: look, recording: recording)
+        }
+        .padding(14)
+        .frame(width: 380)
+        .background(Palette.bgOverlay)
+    }
+
+    // MARK: - Đầu bảng
+
+    @ViewBuilder private func head(look: RecordButton.Look, recording: RecordingController, prospect: RecordingProspect)
+        -> some View
+    {
+        let target = prospect.settings.target == .program ? "Màn LED" : "Hình gửi Zoom"
+        switch look {
+        case .ready:
+            headRow(dot: RecordDot(isOn: false), title: "Chưa ghi", big: nil) {
+                "Bấm Bắt đầu ghi. Đầu ra chính không bị ảnh hưởng."
+            }
+        case .recording, .warning:
+            headRow(
+                dot: RecordDot(isOn: true), title: "Đang ghi",
+                big: AnyView(
+                    ElapsedText(
+                        start: recording.startedAt, font: .system(size: 20, weight: .medium, design: .monospaced)))
+            ) {
+                "\(target) · bắt đầu \(recording.startedAt.map(RecordingFormat.clock) ?? "")"
+            }
+        case .failed:
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.danger)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(verbatim: "Đã dừng ghi lúc \(recording.failedAt.map(RecordingFormat.clock) ?? "")")
+                            .font(Typography.bodyStrong)
+                        Spacer()
+                        Text(verbatim: RecordingFormat.elapsed(recording.failedDuration))
+                            .font(.system(size: 20, weight: .medium, design: .monospaced))
+                            .foregroundStyle(Palette.text2)
+                    }
+                    Text(verbatim: "Buổi chiếu không bị ảnh hưởng. Bấm Bắt đầu ghi để ghi tiếp vào tệp mới.")
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text3)
+                }
+            }
+        }
+    }
+
+    private func headRow(dot: RecordDot, title: String, big: AnyView?, sub: () -> String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            dot
+            VStack(alignment: .leading, spacing: 2) {
+                HStack {
+                    Text(verbatim: title).font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                    Spacer()
+                    if let big { big }
+                }
+                Text(verbatim: sub()).font(Typography.caption).foregroundStyle(Palette.text3)
+            }
+        }
+    }
+
+    // MARK: - Cảnh báo
+
+    @ViewBuilder private func warnings(look: RecordButton.Look, recording: RecordingController) -> some View {
+        let rows = warningRows(look: look, recording: recording)
+        if !rows.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(rows, id: \.self) { text in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10))
+                        Text(verbatim: text).font(Typography.caption).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .foregroundStyle(look == .failed ? Palette.danger : Palette.late)
+                }
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .fill((look == .failed ? Palette.danger : Palette.late).opacity(0.1))
+            )
+        }
+    }
+
+    private func warningRows(look: RecordButton.Look, recording: RecordingController) -> [String] {
+        if look == .failed { return [recording.lastError ?? "Bộ ghi đã dừng."] }
+        var rows: [String] = []
+        if case .lowSpace(let minutes)? = recording.warning {
+            rows.append(
+                "Ổ sắp đầy: còn khoảng \(minutes) phút. Còn dưới 2 GB thì Hệ thống dừng ghi sạch, tệp vẫn xem được.")
+        }
+        if recording.isOnFallback {
+            rows.append("Đã chuyển sang thư mục dự phòng vì ổ đã chọn bị rút hoặc lỗi. Phần trước vẫn nằm trên ổ đó.")
+        }
+        if recording.warning == .noAudio {
+            rows.append("Không có tiếng: thiết bị tiếng đang vắng. Hình vẫn ghi, phần này im. Cắm lại là tiếng tự về.")
+        }
+        return rows
+    }
+
+    // MARK: - Dòng sự thật
+
+    private func facts(look: RecordButton.Look, recording: RecordingController, prospect: RecordingProspect)
+        -> some View
+    {
+        let target = prospect.settings.target == .program ? "Màn LED" : "Hình gửi Zoom"
+        var rows: [(String, String)] = []
+        switch look {
+        case .ready:
+            rows.append(("Ghi", "\(target) · 1920 × 1080 · \(prospect.settings.frameRate) k/g"))
+            rows.append(("Lưu vào", folderText(prospect)))
+            rows.append(("Còn trống", spaceText(prospect)))
+            rows.append(("Tiếng", prospect.audioDescription))
+            rows.append(("Tên tệp", prospect.fileName))
+        case .recording, .warning:
+            rows.append(("Tệp", prospect.fileName))
+            rows.append(("Lưu vào", folderText(prospect)))
+            rows.append(("Còn trống", spaceText(prospect)))
+            rows.append(("Tiếng", prospect.audioDescription))
+        case .failed:
+            for (index, url) in recording.parts.enumerated() {
+                rows.append(("Phần \(index + 1)", url.lastPathComponent))
+            }
+        }
+        return Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 6) {
+            ForEach(rows.indices, id: \.self) { index in
+                GridRow {
+                    Text(verbatim: rows[index].0).font(Typography.caption).foregroundStyle(Palette.text3)
+                    Text(verbatim: rows[index].1)
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(Text(verbatim: rows[index].1))
+                }
+            }
+        }
+    }
+
+    private func folderText(_ prospect: RecordingProspect) -> String {
+        let path = RecordingFormat.path(prospect.folder)
+        return prospect.volume.map { "\(path) · \($0)" } ?? path
+    }
+
+    private func spaceText(_ prospect: RecordingProspect) -> String {
+        guard let free = prospect.freeBytes else { return "Không đọc được" }
+        let hours = prospect.minutesLeft.map { " · khoảng \(RecordingFormat.hoursLeft(minutes: $0))" } ?? ""
+        return RecordingFormat.bytes(free) + hours
+    }
+
+    // MARK: - Nút
+
+    @ViewBuilder private func actions(look: RecordButton.Look, recording: RecordingController) -> some View {
+        HStack(spacing: 8) {
+            switch look {
+            case .ready:
+                Button("Cài đặt ghi hình…") { showSettings() }
+                    .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                Spacer()
+                Button {
+                    close()
+                    recording.startRecording()
+                } label: {
+                    Label {
+                        Text(verbatim: "Bắt đầu ghi")
+                    } icon: {
+                        Image(systemName: "record.circle")
+                    }
+                }
+                .buttonStyle(ControlButtonStyle(kind: .primary))
+                .keyboardShortcut(.defaultAction)
+            case .recording, .warning:
+                Button {
+                    recording.revealInFinder()
+                } label: {
+                    Label {
+                        Text(verbatim: "Hiện trong Finder")
+                    } icon: {
+                        Image(systemName: "folder")
+                    }
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                Spacer()
+                Button("Dừng ghi…") {
+                    close()
+                    environment.confirmStopRecording()
+                }
+                .buttonStyle(ControlButtonStyle())
+            case .failed:
+                Button {
+                    recording.revealInFinder()
+                } label: {
+                    Label {
+                        Text(verbatim: "Hiện trong Finder")
+                    } icon: {
+                        Image(systemName: "folder")
+                    }
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                Spacer()
+                Button("Cài đặt ghi hình…") { showSettings() }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                Button("Bắt đầu ghi") {
+                    close()
+                    recording.startRecording()
+                }
+                .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+            }
+        }
+    }
+
+    private func showSettings() {
+        close()
+        settingsTab = SettingsTab.recording.rawValue
+        openSettings()
+    }
+}

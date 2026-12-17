@@ -4,6 +4,7 @@ import SwiftUI
 enum SettingsTab: String, CaseIterable {
     case outputs
     case audio
+    case recording
     case library
     case live
     case stage
@@ -26,6 +27,15 @@ struct SettingsView: View {
             AudioSettingsTab()
                 .tabItem { Label("Audio", systemImage: "speaker.wave.2") }
                 .tag(SettingsTab.audio.rawValue)
+            RecordingSettingsTab()
+                .tabItem {
+                    Label {
+                        Text(verbatim: "Ghi hình")
+                    } icon: {
+                        Image(systemName: "record.circle")
+                    }
+                }
+                .tag(SettingsTab.recording.rawValue)
             LibrarySettingsTab()
                 .tabItem { Label("Library", systemImage: "folder") }
                 .tag(SettingsTab.library.rawValue)
