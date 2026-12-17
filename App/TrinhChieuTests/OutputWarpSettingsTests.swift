@@ -50,9 +50,9 @@ struct OutputWarpSettingsTests {
         #expect(environment.settings.value.outputAssignments.first?.warp == nil)
         environment.saveOutputWarp(Self.warp, forDisplay: "UUID-Z")
         #expect(environment.settings.value.outputAssignments.count == 1)
-        let flipped = OutputWarp.Corners(
-            topLeft: .init(1, 1), topRight: .init(0, 1), bottomRight: .init(0, 0), bottomLeft: .init(1, 0.2))
-        environment.settings.value.outputAssignments[0].warp = OutputWarp(enabled: true, corners: flipped)
+        let crossed = OutputWarp.Corners(
+            topLeft: .init(0, 0), topRight: .init(1, 1), bottomRight: .init(1, 0), bottomLeft: .init(0, 1))
+        environment.settings.value.outputAssignments[0].warp = OutputWarp(enabled: true, corners: crossed)
         #expect(environment.outputWarp(forDisplay: "UUID-A").corners == .frame)
     }
 
