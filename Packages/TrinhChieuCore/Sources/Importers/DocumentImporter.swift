@@ -95,10 +95,11 @@ public struct ImportRegistry: Sendable {
         self.importers = importers
     }
 
-    /// Bộ nhập mặc định: OpenLyrics trước (XML có dấu hiệu rõ), ChordPro và tệp SongSelect (dò nội dung, TN.2), văn
-    /// bản lời bài hát sau cùng.
+    /// Bộ nhập mặc định: OpenLyrics và ProPresenter 6 trước (XML có dấu hiệu rõ, TN.3), ChordPro và tệp SongSelect
+    /// (dò nội dung, TN.2), văn bản lời bài hát sau cùng.
     public static let standard = ImportRegistry(importers: [
-        OpenLyricsImporter(), ChordProImporter(), SongSelectTextImporter(), PlainLyricsImporter(),
+        OpenLyricsImporter(), ProPresenter6Importer(), ChordProImporter(), SongSelectTextImporter(),
+        PlainLyricsImporter(),
     ])
 
     /// Bộ nhập đầu tiên nhận nội dung này, `nil` khi không bộ nào nhận.
