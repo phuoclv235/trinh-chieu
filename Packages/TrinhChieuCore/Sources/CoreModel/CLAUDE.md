@@ -119,6 +119,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/SceneResolver+Layers.swift` | `SceneResolver` (mở rộng), `RenderItem` (mở rộng): Cảnh đầu ra nhiều lớp và bộ lọc (TB.3 PR 2). |
 | `Show/SceneResolver.swift` | `SceneResolver`, `BackgroundPlayback`, `LiveContext`, `StageLayout`, `RenderScene` (mở rộng): Biến `ShowState` thành ba cảnh: đầu ra chính, cửa sổ phát và màn hình nhắc. |
 | `Show/ServiceLog.swift` | `ServiceLogEventType`, `ServiceLogEvent`, `ServiceLog`, `ServiceLogSink`, `InMemoryServiceLog`: Tệp nhật ký buổi nhóm (`logs/<yyyy-mm-dd>-<uuid>.json`). |
+| `Show/ServiceLogReport.swift` | `ServiceLogCatalog`, `ServiceLogReport`, `Builder`, `ServiceLogExport`: Báo cáo một buổi nhóm đã qua, dựng từ nhật ký (TS.1): dòng thời gian theo mục, bài hát đã dùng, sự cố. |
 | `Show/ShowClock.swift` | `ShowClock`, `SystemShowClock`: Đồng hồ của trình chiếu: thời điểm hiện tại và nhịp mỗi giây để màn hình nhắc cập nhật đồng hồ. |
 | `Show/ShowCommand.swift` | `LiveSource`, `ShowCommand`: Lệnh điều khiển trình chiếu. |
 | `Show/ShowContentProvider.swift` | `ShowContentProvider`, `InMemoryContentProvider`: Nguồn nội dung cho `ShowController` và `SceneResolving`. |
