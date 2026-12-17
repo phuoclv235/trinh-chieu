@@ -27,7 +27,8 @@ public struct PreflightContent: Sendable {
         public var media: [MediaUse]
         /// Mẫu mà mục hoặc bài trỏ tới nhưng thư viện không có.
         public var missingThemes: [UUID]
-        /// Đích của hành động khi vào mục (TD.9) không còn: `look:<mã>`, `input:<mã>`, `macro:<mã>`, `device:<mã>`, mỗi đích một lần.
+        /// Đích của hành động khi vào mục (TD.9) không còn: `look:<mã>`, `input:<mã>`, `macro:<mã>`, `device:<mã>`,
+        /// `lightScene:<mã>`, `lightBase:<mã>` (TL.8, tính cả hành động đèn của các trang trong mục), mỗi đích một lần.
         public var brokenActions: [String]
 
         public init(
@@ -55,6 +56,10 @@ public struct PreflightContent: Sendable {
     public var translations: Set<String>?
     /// Giờ kết thúc dự kiến dạng `HH:mm` (cài đặt của Hội Thánh). `nil`: không kiểm giờ.
     public var plannedEnd: String?
+    /// Số hành động đèn của chương trình (TL.8): hành động khi vào mục, của trang, bước Thao tác nhanh.
+    public var lightActionCount = 0
+    /// Điều khiển đèn đang bật trên máy này (danh mục Cảnh đèn dùng được).
+    public var lightingAvailable = false
 
     public init(
         plan: ServicePlan, items: [Item], missingLooks: [OutputTarget: UUID] = [:],
@@ -79,6 +84,8 @@ public struct PreflightContent: Sendable {
         translations: Set<String>? = nil, plannedEnd: String? = nil
     ) -> PreflightContent {
         var items: [Item] = []
+        let directory = provider.lightSceneDirectory()
+        var lightActionCount = 0
         // Chỉ tra theo mục của chương trình đã lưu khi bản đang kiểm đúng là bản đã lưu; bản đang soạn khác bản lưu
         // (hay chưa lưu) thì tra thẳng theo nội dung của mục, để không kiểm nhầm bản cũ.
         let saved = provider.plan(plan.id) == plan
@@ -102,7 +109,14 @@ public struct PreflightContent: Sendable {
             use(item.audio?.mediaID)
             // Hành động khi vào mục (TD.9): media đi theo kiểm media; Cảnh, nguồn, Thao tác nhanh đã mất ghi riêng.
             var brokenActions: [String] = []
-            for target in Self.actionTargets(item.entryActions, provider: provider) {
+            // Hành động đèn của các trang trong mục cũng tính (TL.8 mục 5.5); hành động khác của trang chưa kiểm.
+            let slideActions = sequence?.slides.flatMap(\.slide.actions) ?? []
+            lightActionCount += Self.lightActions(in: item.entryActions + slideActions, provider: provider)
+            let slideLightTargets = Self.actionTargets(
+                slideActions, provider: provider, directory: directory, lightOnly: true)
+            for target in Self.actionTargets(item.entryActions, provider: provider, directory: directory)
+                + slideLightTargets
+            {
                 switch target {
                 case .media(let id):
                     use(id)
@@ -147,9 +161,12 @@ public struct PreflightContent: Sendable {
                 missingInputs.insert(inputID)
             }
         }
-        return PreflightContent(
+        var content = PreflightContent(
             plan: plan, items: items, missingLooks: missingLooks, missingInputs: missingInputs.sorted(),
             translations: translations, plannedEnd: plannedEnd)
+        content.lightActionCount = lightActionCount
+        content.lightingAvailable = directory.isAvailable
+        return content
     }
 }
 
@@ -161,11 +178,25 @@ extension PreflightContent {
 
     /// Đích của các hành động, theo thứ tự; bước của Thao tác nhanh còn tồn tại cũng được xét (không lồng nhau).
     @MainActor fileprivate static func actionTargets(
-        _ actions: [SlideAction], provider: any ShowContentProvider, inMacro: Bool = false
+        _ actions: [SlideAction], provider: any ShowContentProvider, directory: LightSceneDirectory,
+        inMacro: Bool = false, lightOnly: Bool = false
     ) -> [ActionTarget] {
         var targets: [ActionTarget] = []
         for action in actions {
+            if lightOnly, action.lightSceneID == nil, !action.isMacro {
+                continue
+            }
             switch action {
+            case .runLightScene(let id, _), .releaseLightScene(let id, _):
+                // Điều khiển đèn tắt: không kiểm đích (một dòng Biết thôi cho cả chương trình).
+                guard case .available = directory else { continue }
+                guard let scene = directory.scene(id) else {
+                    targets.append(.broken("lightScene:\(id.uuidString)"))
+                    continue
+                }
+                if case .releaseLightScene = action, !scene.isOverlay {
+                    targets.append(.broken("lightBase:\(id.uuidString)"))
+                }
             case .setLayerMedia(_, let media?), .playAudio(let media, _):
                 targets.append(.media(media))
             case .setLook(let target, let lookID):
@@ -182,7 +213,8 @@ extension PreflightContent {
                     targets.append(.broken("macro:\(id.uuidString)"))
                     continue
                 }
-                targets += actionTargets(macro.steps, provider: provider, inMacro: true)
+                targets += actionTargets(
+                    macro.steps, provider: provider, directory: directory, inMacro: true, lightOnly: lightOnly)
             case .sendDeviceCommand(let device, let command):
                 // Thiết bị không có trên máy này, hay không nhận loại lệnh đó (N11): lệnh sẽ bị bỏ.
                 if provider.externalDevice(device)?.link.accepts(command) != true {
@@ -193,6 +225,20 @@ extension PreflightContent {
             }
         }
         return targets
+    }
+
+    /// Số hành động đèn trong `actions`, tính cả bước của Thao tác nhanh (không lồng nhau).
+    @MainActor fileprivate static func lightActions(in actions: [SlideAction], provider: any ShowContentProvider) -> Int
+    {
+        actions.reduce(0) { total, action in
+            if action.lightSceneID != nil {
+                return total + 1
+            }
+            guard case .runMacro(let id) = action, let macro = provider.macro(id) else {
+                return total
+            }
+            return total + macro.steps.filter { $0.lightSceneID != nil }.count
+        }
     }
 }
 

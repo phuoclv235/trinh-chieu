@@ -163,11 +163,17 @@ public struct ItemActionCheck: PreflightCheck {
     public init() {}
 
     public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
-        content.items.flatMap { entry in
+        var found = content.items.flatMap { entry in
             entry.brokenActions.map {
                 PreflightFinding(kind: .brokenItemAction, severity: .shouldFix, planItemID: entry.id, subject: $0)
             }
         }
+        if !content.lightingAvailable, content.lightActionCount > 0 {
+            // Điều khiển đèn tắt trên máy này (TL.8 mục 5.5): một dòng Biết thôi cho cả chương trình.
+            found.append(
+                PreflightFinding(kind: .lightingOff, severity: .info, subject: String(content.lightActionCount)))
+        }
+        return found
     }
 }
 

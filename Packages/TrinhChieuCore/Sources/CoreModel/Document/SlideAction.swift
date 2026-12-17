@@ -50,11 +50,19 @@ public enum SlideAction: Sendable, Hashable, Codable {
     /// Gửi một lệnh tới thiết bị ngoài (N11, ĐC14): máy chiếu PJLink, OSC cho bàn trộn hay bàn đèn, MIDI. Không đổi
     /// trạng thái trình chiếu; thiết bị không có trên máy này thì bỏ và ghi `failedActions`.
     case sendDeviceCommand(device: UUID, DeviceCommand)
+    /// Chạy một Cảnh đèn (TL.8). `fade` giây; `nil` là theo thời gian mờ của chính cảnh. Không đổi trạng thái trình
+    /// chiếu: đi qua ``LightingSink``; điều khiển đèn tắt thì bỏ im lặng.
+    case runLightScene(UUID, fade: Double?)
+    /// Nhả một Cảnh đèn chồng (TL.8). `fade` `nil` là theo cảnh. Trỏ tới Cảnh đèn nền thì ghi `failedActions`.
+    case releaseLightScene(UUID, fade: Double?)
 
     /// Khoảng nhận của thời gian tự sang trang, giây.
     public static let autoAdvanceRange: ClosedRange<Double> = 1...3_600
     /// Thời gian mờ dần tối đa khi dừng nhạc, giây.
     public static let maxFade: Double = 30
+    /// Khoảng nhận của thời gian mờ hành động đèn, giây; bằng `LightScene.fadeRange` của target `Lighting` (test ứng
+    /// dụng so hai hằng vì hai target không thấy nhau).
+    public static let lightFadeRange: ClosedRange<Double> = 0...300
 
     /// Lệnh bộ điều khiển tương ứng. `runMacro`, `autoAdvance` do bộ điều khiển tự xử lý: `nil`.
     public func command() -> ShowCommand? {
@@ -85,7 +93,7 @@ public enum SlideAction: Sendable, Hashable, Codable {
             return .setStageMessage(text)
         case .setMediaMuted(let enabled):
             return .setMediaMuted(enabled)
-        case .runMacro, .autoAdvance, .startItemCountdown, .sendDeviceCommand:
+        case .runMacro, .autoAdvance, .startItemCountdown, .sendDeviceCommand, .runLightScene, .releaseLightScene:
             return nil
         }
     }
@@ -110,6 +118,10 @@ public enum SlideAction: Sendable, Hashable, Codable {
             return layer == .background || layer == .overlay ? self : nil
         case .sendDeviceCommand(let device, let command):
             return command.validated.map { .sendDeviceCommand(device: device, $0) }
+        case .runLightScene(let scene, let fade):
+            return .runLightScene(scene, fade: Self.validatedLightFade(fade))
+        case .releaseLightScene(let scene, let fade):
+            return .releaseLightScene(scene, fade: Self.validatedLightFade(fade))
         case .autoAdvance(let after, let then, let onMediaEnd):
             guard after.isFinite else {
                 return nil
@@ -124,6 +136,24 @@ public enum SlideAction: Sendable, Hashable, Codable {
             return .stopAudio(fade: min(max(fade, 0), Self.maxFade))
         default:
             return self
+        }
+    }
+
+    /// Thời gian mờ của hành động đèn: không hữu hạn là theo cảnh (`nil`); kẹp ``lightFadeRange``.
+    static func validatedLightFade(_ fade: Double?) -> Double? {
+        guard let fade, fade.isFinite else {
+            return nil
+        }
+        return min(max(fade, lightFadeRange.lowerBound), lightFadeRange.upperBound)
+    }
+
+    /// Cảnh đèn mà hành động trỏ tới (`nil` khi không phải hành động đèn).
+    public var lightSceneID: UUID? {
+        switch self {
+        case .runLightScene(let id, _), .releaseLightScene(let id, _):
+            return id
+        default:
+            return nil
         }
     }
 
@@ -160,6 +190,7 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case text
         case device
         case command
+        case scene
     }
 
     private enum Kind: String, Codable {
@@ -180,6 +211,8 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case setMediaMuted
         case startItemCountdown
         case sendDeviceCommand
+        case runLightScene
+        case releaseLightScene
     }
 
     public init(from decoder: any Decoder) throws {
@@ -229,6 +262,12 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case .sendDeviceCommand:
             let device = try container.decode(UUID.self, forKey: .device)
             self = .sendDeviceCommand(device: device, try container.decode(DeviceCommand.self, forKey: .command))
+        case .runLightScene:
+            let scene = try container.decode(UUID.self, forKey: .scene)
+            self = .runLightScene(scene, fade: try container.decodeIfPresent(Double.self, forKey: .fade))
+        case .releaseLightScene:
+            let scene = try container.decode(UUID.self, forKey: .scene)
+            self = .releaseLightScene(scene, fade: try container.decodeIfPresent(Double.self, forKey: .fade))
         }
     }
 
@@ -298,6 +337,14 @@ public enum SlideAction: Sendable, Hashable, Codable {
             try container.encode(Kind.sendDeviceCommand, forKey: .type)
             try container.encode(device, forKey: .device)
             try container.encode(command, forKey: .command)
+        case .runLightScene(let scene, let fade):
+            try container.encode(Kind.runLightScene, forKey: .type)
+            try container.encode(scene, forKey: .scene)
+            try container.encodeIfPresent(fade, forKey: .fade)
+        case .releaseLightScene(let scene, let fade):
+            try container.encode(Kind.releaseLightScene, forKey: .type)
+            try container.encode(scene, forKey: .scene)
+            try container.encodeIfPresent(fade, forKey: .fade)
         }
     }
 }

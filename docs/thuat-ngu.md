@@ -153,6 +153,9 @@
 | Cảnh đèn thay cảnh nền trước bằng mờ chéo; luôn có tối đa một cảnh nền | Cảnh đèn nền | `LightScene.Stacking.base` | Base look |
 | Cảnh đèn chồng lên cảnh nền, nhả ra là về như cũ | Cảnh đèn chồng | `LightScene.Stacking.overlay` | Layer, overlay |
 | Cho một Cảnh đèn chồng mờ dần rồi thôi tác động | Nhả | `release` | Release, off |
+| Hành động của trang, mục hay Thao tác nhanh chạy một Cảnh đèn (TL.8) | Chạy Cảnh đèn | `SlideAction.runLightScene` | Light cue |
+| Hành động nhả một Cảnh đèn chồng (TL.8) | Nhả Cảnh đèn chồng | `SlideAction.releaseLightScene` | Release cue |
+| Nơi trình chiếu giao lệnh đèn; trình chiếu chỉ biết giao thức này (TL.8) | Nơi nhận đèn | `LightingSink` | Light output |
 | Tỉ lệ trắng ấm và trắng lạnh của đèn hai màu, 0 ấm, 0,5 trung tính, 1 lạnh | Sắc trắng | `LightTone.white(balance:)` | Nhiệt độ màu, CCT |
 | Cho đèn thật chạy thử cảnh đang soạn, chưa lưu | Xem thử trên đèn | `preview` | Preview, live preview |
 | Dây cắm cổng USB của Mac, có chip, đưa DMX ra đèn | Dây USB-DMX | `DMXCable` | Dongle, interface |

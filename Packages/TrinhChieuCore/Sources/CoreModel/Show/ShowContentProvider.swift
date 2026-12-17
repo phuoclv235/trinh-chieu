@@ -40,9 +40,16 @@ import Foundation
     func generatedBackground(_ id: MediaID) -> GeneratedBackground?
     /// Thiết bị ngoài (N11) có trên máy này. Bản mặc định trả `nil`: máy chưa gửi được lệnh ra thiết bị.
     func externalDevice(_ id: UUID) -> ExternalDevice?
+    /// Danh mục Cảnh đèn của máy này (TL.8): biết cảnh là nền hay chồng, Kiểm tra trước buổi nhóm. Bản mặc định trả
+    /// ``LightSceneDirectory/unavailable``: hành động đèn bỏ im lặng.
+    func lightSceneDirectory() -> LightSceneDirectory
 }
 
 extension ShowContentProvider {
+    public func lightSceneDirectory() -> LightSceneDirectory {
+        .unavailable
+    }
+
     public func allowsCutout(_ id: InputSourceID) -> Bool {
         false
     }
@@ -161,6 +168,13 @@ extension ShowContentProvider {
 
     public func macro(_ id: UUID) -> Macro? {
         macros[id]
+    }
+
+    /// Danh mục Cảnh đèn (TL.8); mặc định như máy đang tắt điều khiển đèn.
+    public var lightScenes: LightSceneDirectory = .unavailable
+
+    public func lightSceneDirectory() -> LightSceneDirectory {
+        lightScenes
     }
 
     public func mediaInfo(_ id: MediaID) -> MediaAssetInfo? {

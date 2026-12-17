@@ -49,8 +49,38 @@ public struct PreflightMachineFacts: Sendable, Equatable {
     public var processLoads: [ProcessLoad] = []
     /// Máy con đã ghép và đang được gán màn (TM.5): chỉ khi "Cho máy con nối vào" đang bật.
     public var nodes: [Node] = []
+    /// Mảng Đèn (TL.8); `nil` khi công tắc "Dùng điều khiển đèn" tắt.
+    public var lighting: LightingFacts?
 
     public init() {}
+
+    /// Tình trạng mảng Đèn lúc bấm Kiểm tra (TL.8 mục 5.5).
+    public struct LightingFacts: Sendable, Equatable {
+        /// Dây USB-DMX đang nối.
+        public var cableConnected: Bool
+        /// Số vấn đề của Giàn đèn.
+        public var rigIssueCount: Int
+        /// Tắt đèn đang bật.
+        public var isBlackout: Bool
+        /// Cần tổng, 0...1.
+        public var grandMaster: Double
+        /// Đang xem thử một Cảnh đèn chưa lưu.
+        public var isPreviewing: Bool
+
+        public init(
+            cableConnected: Bool, rigIssueCount: Int = 0, isBlackout: Bool = false, grandMaster: Double = 1,
+            isPreviewing: Bool = false
+        ) {
+            self.cableConnected = cableConnected
+            self.rigIssueCount = max(rigIssueCount, 0)
+            self.isBlackout = isBlackout
+            self.grandMaster = grandMaster
+            self.isPreviewing = isPreviewing
+        }
+    }
+
+    /// Cần tổng đèn dưới mức này (10%) thì báo.
+    public static let lowGrandMaster = 0.1
 
     /// Chế độ của một màn đang giữ đầu ra, cùng khung vẽ bạn đã nhập cho đầu ra đó (nếu có).
     public struct OutputMode: Sendable, Equatable {
@@ -271,6 +301,9 @@ public struct MachineFactsCheck: PreflightCheck {
             found.append(PreflightFinding(kind: .onBattery, severity: .info, subject: "battery"))
         }
         found += Self.outputModeFindings(facts.outputModes)
+        if let lighting = facts.lighting {
+            found += Self.lightingFindings(lighting, hasLightActions: content.lightActionCount > 0)
+        }
         for load in facts.processLoads.sorted(by: { $0.percent > $1.percent })
         where load.percent > PreflightMachineFacts.busyCPUPercent {
             found.append(
@@ -282,6 +315,33 @@ public struct MachineFactsCheck: PreflightCheck {
 }
 
 extension MachineFactsCheck {
+    /// Điểm cần xem của mảng Đèn (TL.8 mục 5.5). Không điểm nào ở mức Chặn.
+    static func lightingFindings(
+        _ lighting: PreflightMachineFacts.LightingFacts, hasLightActions: Bool
+    ) -> [PreflightFinding] {
+        var found: [PreflightFinding] = []
+        if !lighting.cableConnected {
+            found.append(
+                PreflightFinding(
+                    kind: .lightCableMissing, severity: hasLightActions ? .shouldFix : .info, subject: "cable"))
+        }
+        if lighting.rigIssueCount > 0 {
+            found.append(
+                PreflightFinding(kind: .lightRigIssues, severity: .shouldFix, subject: String(lighting.rigIssueCount)))
+        }
+        if lighting.isBlackout {
+            found.append(PreflightFinding(kind: .lightBlackout, severity: .shouldFix, subject: "blackout"))
+        }
+        if lighting.grandMaster.isFinite, lighting.grandMaster < PreflightMachineFacts.lowGrandMaster {
+            let percent = Int((max(lighting.grandMaster, 0) * 100).rounded())
+            found.append(PreflightFinding(kind: .lightMasterLow, severity: .shouldFix, subject: String(percent)))
+        }
+        if lighting.isPreviewing {
+            found.append(PreflightFinding(kind: .lightPreviewing, severity: .info, subject: "preview"))
+        }
+        return found
+    }
+
     /// Màn đầu ra chạy dưới 50 Hz, hoặc khác tỉ lệ khung vẽ đã nhập. Mức Nên sửa: đầu ra vẫn hiện (lõi dựng hình co
     /// hình cho vừa), chỉ kém đẹp; đặc tả ghi Chặn khi Cài đặt còn lưu sẵn độ phân giải, nay Cài đặt chỉ lưu khung vẽ.
     static func outputModeFindings(_ modes: [PreflightMachineFacts.OutputMode]) -> [PreflightFinding] {

@@ -37,6 +37,14 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private let commandObserver: (any CommandObserving)?
     /// Nơi giao lệnh ra thiết bị (N11). `nil` là máy không gửi được: hành động gửi lệnh vào `failedActions`.
     @ObservationIgnored private let deviceSink: (any DeviceCommandSink)?
+    /// Nơi giao lệnh ra mảng Đèn (TL.8). `nil` là máy không có mảng Đèn: hành động đèn bỏ im lặng.
+    @ObservationIgnored private let lightingSink: (any LightingSink)?
+    /// Bộ giữ lệnh đèn (TL.8 mục 5.2): xả ở cuối lệnh ngoài cùng, giữ khi Đóng băng.
+    @ObservationIgnored private var pendingLight = LightOrderQueue()
+    /// Độ lồng của ``send(_:)``: bộ giữ đèn chỉ xả khi lệnh ngoài cùng xong.
+    @ObservationIgnored private var sendDepth = 0
+    /// Lệnh đèn hành động khi vào mục đã xếp (TL.8 mục 5.4); `nil` khi không ghi.
+    @ObservationIgnored private var itemLightCapture: [LightOrder]?
 
     /// Giây mờ chéo khi một bản mới thay bản đang phát bằng lệnh (T1.18).
     public static let audioCrossfade: Double = 1
@@ -104,7 +112,8 @@ public enum IgnoreReason: Sendable, Equatable {
         provider: any ShowContentProvider, sink: any SceneSink, resolver: any SceneResolving,
         log: any ServiceLogSink, clock: any ShowClock, state: ShowState = ShowState(),
         audioSink: (any AudioSink)? = nil, journal: (any ShowJournaling)? = nil,
-        commandObserver: (any CommandObserving)? = nil, deviceSink: (any DeviceCommandSink)? = nil
+        commandObserver: (any CommandObserving)? = nil, deviceSink: (any DeviceCommandSink)? = nil,
+        lightingSink: (any LightingSink)? = nil
     ) {
         self.provider = provider
         self.sink = sink
@@ -116,6 +125,7 @@ public enum IgnoreReason: Sendable, Equatable {
         self.journal = journal
         self.commandObserver = commandObserver
         self.deviceSink = deviceSink
+        self.lightingSink = lightingSink
         deliveredAudio = state.audio
         clock.startTicking { [weak self] in
             self?.tick()
@@ -128,6 +138,13 @@ public enum IgnoreReason: Sendable, Equatable {
             // Ghi trước khi xử lý: lệnh làm treo cũng có mặt trong nhật ký sự cố. Chữ phụ đề đến nhiều lần mỗi giây,
             // không ghi để khỏi đẩy các lệnh điều khiển ra khỏi bộ đệm.
             commandObserver?.willApply(command)
+        }
+        sendDepth += 1
+        defer {
+            sendDepth -= 1
+            if sendDepth == 0 {
+                flushLight()
+            }
         }
         let videosBefore = state.mediaMuted ? liveVideos() : []
         let layersBefore = state.layers
@@ -282,6 +299,10 @@ public enum IgnoreReason: Sendable, Equatable {
             return .applied
         case .setRehearsal(let enabled):
             state.isRehearsal = enabled
+            if enabled {
+                // Tập dượt không đụng đèn: lệnh đèn đang giữ (kể cả khi Đóng băng) bỏ luôn.
+                pendingLight.removeAll()
+            }
             record(ServiceLogEvent(at: clock.now, type: .rehearsal, enabled: enabled))
             return .applied
         case .contentDidChange(let ids):
@@ -427,6 +448,8 @@ public enum IgnoreReason: Sendable, Equatable {
                 state.failedActions.append(action)
                 return
             }
+        case .runLightScene(let id, let fade), .releaseLightScene(let id, let fade):
+            performLight(action, sceneID: id, fade: fade)
         default:
             guard var command = action.command() else {
                 return
@@ -438,6 +461,109 @@ public enum IgnoreReason: Sendable, Equatable {
                 state.failedActions.append(action)
             }
         }
+    }
+
+    // MARK: - Đèn (TL.8)
+
+    /// Một hành động đèn (TL.8 mục 5.1): Tập dượt, không có mảng Đèn hay điều khiển đèn đang tắt thì bỏ im lặng; cảnh
+    /// không còn hoặc nhả Cảnh đèn nền thì ghi lỗi; còn lại xếp vào bộ giữ, xả ở cuối lệnh.
+    private func performLight(_ action: SlideAction, sceneID: UUID, fade: Double?) {
+        guard !state.isRehearsal, lightingSink != nil else { return }
+        let directory = provider.lightSceneDirectory()
+        guard directory.isAvailable else { return }
+        guard let scene = directory.scene(sceneID) else {
+            state.failedActions.append(action)
+            return
+        }
+        let kind: LightOrder.Kind
+        if case .releaseLightScene = action {
+            guard scene.isOverlay else {
+                // Lệnh nhả không được làm tối hội trường.
+                state.failedActions.append(action)
+                return
+            }
+            kind = .release
+        } else {
+            kind = .run
+        }
+        let order = LightOrder(
+            kind: kind, sceneID: sceneID, isOverlay: scene.isOverlay, fade: SlideAction.validatedLightFade(fade),
+            action: action)
+        pendingLight.add(order)
+        itemLightCapture?.append(order)
+    }
+
+    /// Giao bộ giữ cho mảng Đèn (TL.8 mục 5.2). Đóng băng thì giữ; Tập dượt, không có nơi nhận hay điều khiển đèn tắt
+    /// thì bỏ. Lỗi chỉ ghi cho hành động của người soạn, không cho lệnh trả lại khi rời mục.
+    private func flushLight() {
+        guard !pendingLight.isEmpty else { return }
+        guard !state.isRehearsal, let lightingSink, provider.lightSceneDirectory().isAvailable else {
+            pendingLight.removeAll()
+            return
+        }
+        guard !state.isFrozen else { return }
+        for order in pendingLight.drain() {
+            let result =
+                order.kind == .run
+                ? lightingSink.runScene(order.sceneID, fade: order.fade)
+                : lightingSink.releaseScene(order.sceneID, fade: order.fade)
+            if result == .sceneMissing || result == .rejected, let action = order.action {
+                state.failedActions.append(action)
+            }
+        }
+    }
+
+    /// Những gì hành động khi vào mục sẽ làm với đèn.
+    private func lightIntent(of actions: [SlideAction]) -> LightIntent {
+        guard lightingSink != nil, !actions.isEmpty else { return LightIntent() }
+        return LightIntent(actions: actions, directory: provider.lightSceneDirectory()) { [provider] in
+            provider.macro($0)
+        }
+    }
+
+    /// Rời mục có bản ghi đèn (TL.8 mục 5.4): trả cảnh nền nếu người trực chưa tự đổi và mục sắp vào không tự đặt; nhả
+    /// cảnh chồng mục đã bật mà mục sắp vào không chạy. Trả `baseBefore` gốc khi mục sắp vào tự đặt cảnh nền (mang
+    /// sang), `nil` khi không mang gì.
+    private func leaveLight(_ record: LightRestore?, entering intent: LightIntent) -> UUID?? {
+        guard let record, let lightingSink, provider.lightSceneDirectory().isAvailable else {
+            return nil
+        }
+        var carried: UUID??
+        if let baseSet = record.baseSet, pendingLight.base(after: lightingSink.baseSceneID) == baseSet {
+            if intent.setsBase {
+                carried = .some(record.baseBefore)
+            } else if let before = record.baseBefore {
+                pendingLight.add(LightOrder(kind: .run, sceneID: before, isOverlay: false, fade: nil, action: nil))
+            }
+        }
+        for id in record.overlaysStarted
+        where !intent.overlaysRun.contains(id)
+            && pendingLight.overlayRuns(id, running: lightingSink.isOverlayRunning(id))
+        {
+            pendingLight.add(LightOrder(kind: .release, sceneID: id, isOverlay: true, fade: nil, action: nil))
+        }
+        return carried
+    }
+
+    /// Bản ghi đèn cho mục vừa vào (TL.8 mục 5.4): `captured` là lệnh hành động của mục đã xếp, `queueBefore` là bộ
+    /// giữ trước khi xếp (để biết đèn "trước" kể cả lệnh chưa xả).
+    private func lightRestore(
+        captured: [LightOrder], queueBefore: LightOrderQueue, carriedBase: UUID??
+    ) -> LightRestore? {
+        guard let lightingSink, !captured.isEmpty else { return nil }
+        let baseSet = captured.last { !$0.isOverlay && $0.kind == .run }?.sceneID
+        var overlays: [UUID] = []
+        for order in captured where order.isOverlay && order.kind == .run && !overlays.contains(order.sceneID) {
+            let finalRun = captured.last { $0.isOverlay && $0.sceneID == order.sceneID }?.kind == .run
+            let wasRunning = queueBefore.overlayRuns(
+                order.sceneID, running: lightingSink.isOverlayRunning(order.sceneID))
+            if finalRun, !wasRunning {
+                overlays.append(order.sceneID)
+            }
+        }
+        guard baseSet != nil || !overlays.isEmpty else { return nil }
+        let baseBefore = carriedBase ?? queueBefore.base(after: lightingSink.baseSceneID)
+        return LightRestore(baseBefore: baseBefore, baseSet: baseSet, overlaysStarted: overlays)
     }
 
     // MARK: - Mốc trên video (N3b, ĐC10)
@@ -585,7 +711,7 @@ public enum IgnoreReason: Sendable, Equatable {
     /// khi rời mục như nhạc của mục (T1.18).
     private func recordItemRestore(
         planID: UUID, itemID: UUID, before: [ItemRestoreKey: ItemRestoreValue], carried: [ItemRestore.Change],
-        audioBefore: UUID?
+        audioBefore: UUID?, light: LightRestore?
     ) {
         if let audio = state.audio, audio.playbackID != audioBefore, audio.autoPlayItemID == nil,
             audio.fadeOutUntil == nil
@@ -601,7 +727,9 @@ public enum IgnoreReason: Sendable, Equatable {
             }
             changes.append(ItemRestore.Change(key: key, before: original, after: after))
         }
-        state.itemRestore = changes.isEmpty ? nil : ItemRestore(planID: planID, itemID: itemID, changes: changes)
+        state.itemRestore =
+            changes.isEmpty && light == nil
+            ? nil : ItemRestore(planID: planID, itemID: itemID, changes: changes, light: light)
     }
 
     /// Tạm dừng hoặc chạy tiếp hẹn giờ tự sang trang. Đang Đóng băng thì chạy tiếp khi bỏ Đóng băng.
@@ -1713,10 +1841,13 @@ public enum IgnoreReason: Sendable, Equatable {
         var carried: [ItemRestore.Change] = []
         var before: [ItemRestoreKey: ItemRestoreValue] = [:]
         let audioBefore = state.audio?.playbackID
+        var carriedLightBase: UUID??
         if let planID, let itemID, itemID != previousItemID, state.itemRestore?.itemID != itemID {
             let item = provider.plan(planID)?.items.first { $0.id == itemID }
             let actions = runActions && state.settings.runSlideActions ? item?.entryActions ?? [] : []
+            let lightRecord = state.itemRestore?.light
             carried = leaveItem(touching: restoreKeys(of: item, actions: actions))
+            carriedLightBase = leaveLight(lightRecord, entering: lightIntent(of: actions))
             before = state.restoreValues()
             entering = (planID, itemID, item, actions)
         }
@@ -1727,13 +1858,18 @@ public enum IgnoreReason: Sendable, Equatable {
         state.failedActions = []
         if let entering {
             // Thứ tự: Cảnh của mục, nhạc của mục, hành động của mục, rồi hành động của trang (cái sau thắng).
+            let lightBefore = pendingLight
             if !entering.actions.isEmpty {
+                itemLightCapture = []
                 runItemActions(entering.actions, planID: entering.planID, itemID: entering.itemID)
             }
+            let captured = itemLightCapture ?? []
+            itemLightCapture = nil
             if entering.item?.restoresOnLeave == true {
                 recordItemRestore(
                     planID: entering.planID, itemID: entering.itemID, before: before, carried: carried,
-                    audioBefore: audioBefore)
+                    audioBefore: audioBefore,
+                    light: lightRestore(captured: captured, queueBefore: lightBefore, carriedBase: carriedLightBase))
             }
         }
         if runActions, state.settings.runSlideActions, !entry.slide.actions.isEmpty {

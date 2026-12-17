@@ -176,6 +176,17 @@ import os
         logger.info("Bấm Cảnh đèn \(scene.name, privacy: .public)")
     }
 
+    /// Danh mục Cảnh đèn cho trình chiếu (TL.8): công tắc tắt hoặc chưa có phiên chạy là
+    /// ``LightSceneDirectory/unavailable``.
+    var sceneDirectory: LightSceneDirectory {
+        guard isEnabled, let session, session.phase == .running else { return .unavailable }
+        var scenes: [UUID: LightSceneRef] = [:]
+        for scene in session.controller.scenes.values {
+            scenes[scene.id] = LightSceneRef(id: scene.id, name: scene.name, isOverlay: scene.stacking == .overlay)
+        }
+        return .available(scenes)
+    }
+
     /// Lời báo của lệnh gần nhất ở ô Đèn (`nil` là không có).
     private(set) var liveNote: String?
 
