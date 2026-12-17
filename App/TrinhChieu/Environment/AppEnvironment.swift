@@ -67,6 +67,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Giám sát treo và nhật ký sự cố cục bộ (TR.4).
     let diagnostics = AppDiagnostics()
     private(set) var frameHealth = FrameHealth()
+    /// Hộp sửa Nền chuyển động đang mở (N7.3): `media` là `nil` khi tạo nền mới. Khung Media trình bày hộp này.
+    var generatedBackgroundEdit: GeneratedBackgroundEditRequest?
 
     private(set) var engine: RenderEngine?
     private(set) var library: LibraryStore?

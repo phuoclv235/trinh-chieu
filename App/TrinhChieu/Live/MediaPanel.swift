@@ -132,6 +132,15 @@ struct MediaPanel: View {
         } isTargeted: {
             isDropTargeted = $0
         }
+        .sheet(
+            item: Binding(
+                get: { environment.generatedBackgroundEdit },
+                set: { environment.generatedBackgroundEdit = $0 })
+        ) { request in
+            GeneratedBackgroundEditor(request: request) {
+                environment.generatedBackgroundEdit = nil
+            }
+        }
         .task {
             environment.convertLegacyEmptyMediaGroups()
         }
@@ -308,6 +317,9 @@ struct MediaPanel: View {
                     MediaCard(info: info, playlists: playlists) {
                         send(info)
                     }
+                }
+                if tab == .background {
+                    NewGeneratedBackgroundTile()
                 }
             }
         }
@@ -879,8 +891,15 @@ struct MediaCard: View {
                     }
                 }
                 .overlay(alignment: .bottomLeading) {
-                    if info.kind == .video && !isMissing {
+                    if info.kind == .video && !isMissing && !info.isGeneratedBackground {
                         EndActionBadge(info: info) { picksCue = true }
+                            .padding(6)
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    // Nền chuyển động (N7.3, mẫu `generated-backgrounds.html` trạng thái `panel`).
+                    if info.isGeneratedBackground && !isMissing {
+                        Pill(text: "∿ Chuyển động", foreground: Palette.text, background: Palette.bgStage.opacity(0.85))
                             .padding(6)
                     }
                 }
@@ -896,7 +915,7 @@ struct MediaCard: View {
                     }
                 }
             HStack(spacing: 6) {
-                Image(systemName: info.kind == .video ? "film" : "photo")
+                Image(systemName: info.isGeneratedBackground ? "water.waves" : (info.kind == .video ? "film" : "photo"))
                     .font(.system(size: 11))
                     .foregroundStyle(isLive ? Palette.accent : Palette.text3)
                     .accessibilityHidden(true)
@@ -907,7 +926,16 @@ struct MediaCard: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Spacer(minLength: 0)
-                if let duration = info.duration, info.kind == .video {
+                if info.isGeneratedBackground {
+                    if GeneratedBackground.builtIn(info.id) != nil {
+                        Text(verbatim: "Dựng sẵn")
+                            .font(Typography.caption)
+                            .foregroundStyle(Palette.text3)
+                    }
+                    Text(verbatim: "lặp")
+                        .font(Typography.numberSmall)
+                        .foregroundStyle(Palette.text3)
+                } else if let duration = info.duration, info.kind == .video {
                     Text(verbatim: LibraryRows.duration(duration))
                         .font(Typography.numberSmall)
                         .foregroundStyle(Palette.text3)
@@ -933,6 +961,19 @@ struct MediaCard: View {
             onSend()
         }
         .contextMenu {
+            if info.isGeneratedBackground {
+                Button {
+                    environment.editGeneratedBackground(info.id)
+                } label: {
+                    Text(verbatim: "Sửa Nền chuyển động…")
+                }
+                Button {
+                    Task { await environment.duplicateGeneratedBackground(info) }
+                } label: {
+                    Text(verbatim: "Nhân bản")
+                }
+                Divider()
+            }
             AttachToItemMenuItem(attachment: environment.mediaAttachment(info))
             if isLive {
                 let target: MediaTarget = onClip ? .clip : (onOverlay ? .overlay : .background)
@@ -973,7 +1014,7 @@ struct MediaCard: View {
                 }
                 Divider()
             }
-            if info.kind == .video {
+            if info.kind == .video && !info.isGeneratedBackground {
                 Menu {
                     EndActionMenuItems(info: info) { picksCue = true }
                 } label: {
@@ -1112,7 +1153,10 @@ struct MediaThumbnailView: View {
             if checkerboard && !isMissing {
                 CheckerboardView()
             }
-            if let image = thumbs.image(for: info.id), !isMissing {
+            if info.isGeneratedBackground, !isMissing {
+                // Nền chuyển động không có tệp hình: thẻ tô theo bộ màu của nền.
+                GeneratedSwatch(palette: environment.content?.generatedBackground(info.id)?.palette ?? [])
+            } else if let image = thumbs.image(for: info.id), !isMissing {
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .aspectRatio(contentMode: (thumbs.hasAlpha(info.id) ?? false) ? .fit : .fill)
