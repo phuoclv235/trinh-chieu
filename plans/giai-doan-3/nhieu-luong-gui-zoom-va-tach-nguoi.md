@@ -2,6 +2,8 @@
 
 Lập bằng Fable 5.2 ngày 2026-12-16 theo lời Phuoc (19:40 giờ VN): "App có thể đẩy lên 3 luồng video (3 user) zoom không, 1 để chiếu, 2 cho camera, và có thêm chức năng chồng người, xóa phông người đó lên trang chiếu trên zoom".
 
+**Đặc tả code (2026-12-17):** [TZ.18](TZ.18-nhieu-luong-gui-zoom.md) và [TV.5](TV.5-tach-nen-nguoi.md).
+
 Đây là bản đánh giá khả thi và phương án, **chưa phải đặc tả code**. Cả hai việc đều mở đầu bằng một bản thử ngắn trên Mac vì còn điểm chưa đo. Số nào ghi "đã đo" là số của bản thử Zoom SDK ngày 2026-12-09 (`plans/giai-doan-1b/TZ.10-san-khau-zoom.md` mục 8.1); còn lại là ước lượng.
 
 ## 1. Trả lời ngắn

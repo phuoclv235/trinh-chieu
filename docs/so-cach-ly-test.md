@@ -4,7 +4,7 @@ Test chập chờn (lúc xanh lúc đỏ) **không được** tắt hay bỏ qua
 
 | # | Test | Từ ngày | Triệu chứng | Nguyên nhân nghi ngờ | Người xử lý | Hạn |
 | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | |
+| `InputNodeFormatTests` ("Khớp số kênh và tần số với thiết bị vào…", `App/TrinhChieuTests/InputNodeFormatTests.swift`) | 2026-12-17 | Lúc 2 đến 3 giây, lúc 230 đến 720 giây trên MacBook; log có `HALC_ShellObject::HasProperty: call to the proxy failed` mỗi 30 giây | Test hỏi thiết bị âm thanh thật (`AVAudioEngine().inputNode`); coreaudiod hay thiết bị ảo không trả lời thì mỗi lần hỏi chờ 30 giây. Chưa cách ly | Thread camera và ghi hình (ghi nhận); đề xuất tách phần tính định dạng thành hàm thuần, phần chạm phần cứng thành test có thẻ riêng | Khi có thread rảnh |
 
 Quy tắc:
 

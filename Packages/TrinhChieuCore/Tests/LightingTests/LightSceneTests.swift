@@ -304,7 +304,7 @@ struct LightSceneTests {
     func suggestionsAndTemplates() throws {
         let bare = PhuocRig.make(groups: false)
         let groups = GroupSuggestions.groups(for: bare, profiles: PhuocRig.profiles)
-        #expect(groups.map(\.name) == ["Đèn màu", "Đèn hai màu"])
+        #expect(groups.map(\.name) == ["RGB", "Hai màu"])
         #expect(groups.map(\.members.count) == [6, 12])
         #expect(GroupSuggestions.groups(for: bare, profiles: PhuocRig.profiles) == groups)
         var withDimmer = bare
@@ -336,7 +336,7 @@ struct LightSceneTests {
             scene: SceneEditing.setLook(
                 LightLook(intensity: 1), fixture: HeadRef(fixtureID: PhuocRig.rgbID(0)), in: starter[1]),
             rig: rig, profiles: PhuocRig.profiles)
-        #expect(swatches.map(\.name) == ["Đèn màu", "Đèn hai màu"])
+        #expect(swatches.map(\.name) == ["RGB", "Hai màu"])
         #expect(swatches[0].hasOverride)
         #expect(!swatches[1].hasOverride)
         #expect(swatches[1].intensity == 0.9)

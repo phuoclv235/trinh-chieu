@@ -27,8 +27,8 @@ public enum GroupSuggestions {
             return FixtureGroup(id: id, name: name, members: ordered.map { HeadRef(fixtureID: $0.id) })
         }
         return [
-            group(colorGroupID, "Đèn màu", color),
-            group(whitePairGroupID, "Đèn hai màu", whitePair),
+            group(colorGroupID, "RGB", color),
+            group(whitePairGroupID, "Hai màu", whitePair),
             group(dimmerGroupID, "Đèn trắng", dimmerOnly),
         ].compactMap { $0 }
     }

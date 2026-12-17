@@ -3,8 +3,8 @@ import LightingIO
 import SwiftUI
 
 /// Cài đặt › Đèn (TL.5 PR 2; mẫu `design/lighting.html?view=settings`, Phuoc duyệt 2026-12-17): công tắc "Dùng điều
-/// khiển đèn", Đường xuất (dây USB-DMX), Khi mở và thoát. Công tắc tắt thì chỉ còn dòng công tắc. Giàn đèn, Nhóm đèn,
-/// Thử kênh thêm ở PR 3. Mọi việc nằm ở ``LightingModule``; thẻ này chỉ hiển thị và gọi lệnh.
+/// khiển đèn", Đường xuất (dây USB-DMX, Kiểm đèn và bảng Thử kênh), Giàn đèn, Nhóm đèn (PR 3), Khi mở và thoát. Công tắc
+/// tắt thì chỉ còn dòng công tắc. Mọi việc nằm ở ``LightingModule``; thẻ này chỉ hiển thị và gọi lệnh.
 struct LightingSettingsTab: View {
     @Environment(AppEnvironment.self) private var environment
 
@@ -31,12 +31,25 @@ struct LightingSettingsTab: View {
                 SettingsGroup {
                     cableRow
                     cableChoices
+                    testRow
+                    if let session = runningSession, let test = module.channelTest {
+                        ChannelTestPanel(module: module, session: session, test: test)
+                    }
                 }
                 if case .dropped? = module.session?.link {
                     note(LightingSettingsText.droppedNote)
                 }
                 ForEach(module.session?.sessionIssues ?? [], id: \.self) { issue in
                     note(issue)
+                }
+                ForEach(LightingSettingsText.storageNotes(module.session?.controller.state.notes ?? []), id: \.self) {
+                    note($0)
+                }
+                if let session = runningSession {
+                    RigTableView(module: module, session: session)
+                    GroupsEditor(module: module, session: session)
+                } else if module.session == nil, module.startProblem == nil {
+                    note(LightingSettingsText.noLibraryNote)
                 }
                 SectionHeader(title: "Khi mở và thoát")
                 SettingsGroup {
@@ -52,6 +65,14 @@ struct LightingSettingsTab: View {
                 }
             }
         }
+        // Rời tab hoặc đóng Cài đặt: nhả Xem thử, đèn về cảnh đang chạy.
+        .onDisappear { module.closeChannelTest() }
+    }
+
+    /// Phiên đã chạy (sửa giàn, thử kênh chỉ khi đó).
+    private var runningSession: LightingSession? {
+        guard let session = module.session, session.phase == .running else { return nil }
+        return session
     }
 
     // MARK: - Công tắc
@@ -83,10 +104,8 @@ struct LightingSettingsTab: View {
 
     private var cableRow: some View {
         let resolution = module.session?.cableResolution ?? .none
-        let hasChoices = !LightingSettingsText.choiceCandidates(resolution).isEmpty
         return SettingsRow(
-            title: "Dây USB-DMX", detail: LightingSettingsText.cableDetail(resolution),
-            showsDivider: hasChoices || isFixed
+            title: "Dây USB-DMX", detail: LightingSettingsText.cableDetail(resolution), showsDivider: true
         ) {
             cableStatus
         }
@@ -105,11 +124,6 @@ struct LightingSettingsTab: View {
         }
     }
 
-    private var isFixed: Bool {
-        if case .fixed = environment.settings.value.lighting.cable { return true }
-        return false
-    }
-
     /// Cổng chưa chắc là dây ("Dùng dây này") hoặc nhiều dây (chọn một); dây cố định thì nút về tự nhận.
     @ViewBuilder private var cableChoices: some View {
         let resolution = module.session?.cableResolution ?? .none
@@ -117,7 +131,7 @@ struct LightingSettingsTab: View {
         ForEach(Array(candidates.enumerated()), id: \.element.path) { index, candidate in
             SettingsRow(
                 title: "Cổng \(candidate.name)", detail: LightingSettingsText.candidateDetail(candidate),
-                showsDivider: index < candidates.count - 1 || isFixed
+                showsDivider: true
             ) {
                 Button("Dùng dây này") {
                     if case .ambiguous = resolution {
@@ -131,10 +145,25 @@ struct LightingSettingsTab: View {
         if case .fixed(let name) = environment.settings.value.lighting.cable {
             SettingsRow(
                 title: "Chỉ dùng dây \(name)",
-                detail: "Dây này vắng thì Hệ thống chờ, không lấy dây khác", showsDivider: false
+                detail: "Dây này vắng thì Hệ thống chờ, không lấy dây khác", showsDivider: true
             ) {
                 Button("Tự nhận dây") { module.chooseCable(nil) }
             }
+        }
+    }
+
+    /// "Kiểm đèn": mở bảng Thử kênh (đóng thì bấm lại hoặc "Đóng bảng thử").
+    private var testRow: some View {
+        let canTest = runningSession.map { session in session.controller.rig.fixtures.contains { $0.address != nil } }
+        return SettingsRow(
+            title: "Kiểm đèn", detail: "Đẩy từng kênh lên để biết đèn nào ở địa chỉ nào",
+            showsDivider: module.channelTest != nil
+        ) {
+            Button("Thử kênh…") {
+                if module.channelTest == nil { module.openChannelTest() } else { module.closeChannelTest() }
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            .disabled(canTest != true)
         }
     }
 
@@ -164,6 +193,18 @@ enum LightingSettingsText {
     static let reopenDetail = "Dưới 12 giờ: đèn tự về đúng cảnh lúc đóng, không tắt rồi bật. Lâu hơn: chỉ mời chạy lại."
     static let droppedNote =
         "Đèn giữ cảnh cuối khi rớt dây. Cắm lại là Hệ thống tự mở lại và gửi tiếp cảnh đang chạy, không cần bấm gì."
+
+    static let noLibraryNote = "Mở một thư viện để sửa Giàn đèn và Nhóm đèn (lưu trong thư mục lighting/ của thư viện)."
+
+    /// Lỗi đọc ghi tệp `lighting/` (ví dụ `rig.json` hỏng, đã giữ bản `.bak`), ba lời mới nhất.
+    static func storageNotes(_ notes: [LightingNote]) -> [String] {
+        let messages = notes.compactMap { note -> String? in
+            if case .storage = note { return note.message }
+            return nil
+        }
+        var seen = Set<String>()
+        return Array(messages.reversed().filter { seen.insert($0).inserted }.prefix(3).reversed())
+    }
 
     static func switchDetail(enabled: Bool) -> String {
         enabled

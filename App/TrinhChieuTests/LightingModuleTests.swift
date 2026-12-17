@@ -124,4 +124,88 @@ struct LightingModuleTests {
         #expect(LightingSettingsText.switchDetail(enabled: false).hasPrefix("Đang tắt"))
         #expect(LightingSettingsText.restScene(scenes: [:], exitMode: .hold) == nil)
     }
+
+    // MARK: - TL.5 PR 3: Giàn đèn, Nhóm đèn, Thử kênh
+
+    @Test("Sửa giàn: thêm nhiều đèn vào giàn rỗng thì gom nhóm, Hoàn tác được; địa chỉ sai thì báo, giàn giữ nguyên")
+    func rigEditing() async throws {
+        let fixture = try makeFixture()
+        defer { fixture.cleanUp() }
+        await fixture.module.libraryDidChange(root: fixture.library)
+        fixture.module.setEnabled(true, environment: fixture.environment)
+        let session = try #require(fixture.module.session)
+        await waitUntil { session.phase == .running }
+        let profiles = session.controller.profiles
+        let rgb = try #require(profiles[BuiltInProfiles.rgb])
+        fixture.module.editRig {
+            try RigEditing.addFixtures(
+                to: $0, profile: rgb, modeID: rgb.modes[0].id, count: 6, universe: 1, profiles: profiles
+            ).rig
+        }
+        #expect(session.controller.rig.fixtures.count == 6)
+        #expect(session.bootstrapMessage == "Đã gom 1 nhóm: RGB (6 đèn).")
+        fixture.module.undoRigEdit()
+        #expect(session.controller.rig.fixtures.isEmpty)
+
+        fixture.module.editRig { try RigTableText.addOne(to: $0, profiles: profiles) }
+        #expect(session.controller.rig.fixtures.first?.name == "Đèn LED RGB 1")
+        let before = session.controller.rig
+        fixture.module.editRig { try RigEditing.rename($0, fixture: UUID(), to: "x") }
+        #expect(fixture.module.rigEditProblem == "Không tìm thấy đèn này trong giàn.")
+        #expect(session.controller.rig == before)
+        await fixture.module.shutdown()
+    }
+
+    @Test("Thử kênh: mở thì Xem thử trên đèn, đèn kế đổi đèn, đóng hoặc tắt công tắc thì nhả")
+    func channelTest() async throws {
+        let fixture = try makeFixture()
+        defer { fixture.cleanUp() }
+        await fixture.module.libraryDidChange(root: fixture.library)
+        fixture.module.setEnabled(true, environment: fixture.environment)
+        let session = try #require(fixture.module.session)
+        await waitUntil { session.phase == .running }
+        fixture.module.openChannelTest()
+        #expect(fixture.module.channelTest == nil)
+        let profiles = session.controller.profiles
+        let rgb = try #require(profiles[BuiltInProfiles.rgb])
+        fixture.module.editRig {
+            try RigEditing.addFixtures(
+                to: $0, profile: rgb, modeID: rgb.modes[0].id, count: 2, universe: 1, profiles: profiles
+            ).rig
+        }
+        fixture.module.openChannelTest()
+        let first = try #require(fixture.module.channelTest)
+        #expect(session.controller.state.isPreviewing)
+        fixture.module.setChannelTest(.green, 300)
+        #expect(fixture.module.channelTest?.level(.green) == 255)
+        fixture.module.stepChannelTest(forward: true)
+        #expect(fixture.module.channelTest?.fixtureID != first.fixtureID)
+        fixture.module.closeChannelTest()
+        #expect(fixture.module.channelTest == nil)
+        #expect(!session.controller.state.isPreviewing)
+
+        fixture.module.openChannelTest()
+        fixture.module.setEnabled(false, environment: fixture.environment)
+        #expect(fixture.module.channelTest == nil)
+        await fixture.module.shutdown()
+    }
+
+    @Test("Chữ Giàn đèn, Nhóm đèn, Thử kênh theo mẫu")
+    func rigTexts() {
+        let address = DMXAddress(universe: 1, channel: 19)
+        #expect(
+            RigTableText.overlapText(other: "Hai màu 1", mover: "Hai màu 2", channel: address)
+                == "Hai màu 1 và Hai màu 2 cùng dùng kênh 1.019. Hai đèn sẽ sáng y nhau.")
+        #expect(
+            RigTableText.moveTitle(mover: "Hai màu 2", to: DMXAddress(universe: 1, channel: 21))
+                == "Dời Hai màu 2 sang 1.021")
+        #expect(RigTableText.title(count: 18) == "Giàn đèn · 18 đèn")
+        let group = FixtureGroup(name: "RGB", members: (0..<6).map { _ in HeadRef(fixtureID: UUID()) })
+        #expect(GroupsText.chip(group) == "RGB · 6 đèn")
+        #expect(ChannelTestText.label(name: "RGB 1", part: .red) == "RGB 1 · đỏ")
+        #expect(ChannelTestText.linkWarning(.noCable) != nil)
+        #expect(ChannelTestText.linkWarning(.sending("EN1")) == nil)
+        let storage = LightingNote.storage(LightingStoreNote(file: "lighting/rig.json", message: "tệp hỏng"))
+        #expect(LightingSettingsText.storageNotes([storage, .nothingToRestore, storage]) == [storage.message])
+    }
 }
