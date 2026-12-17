@@ -83,6 +83,19 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case thermalPressure
         /// Máy đang chạy pin.
         case onBattery
+
+        // PR 3 (Mac).
+
+        /// Chữ vẫn tràn ô ở cỡ nhỏ nhất của tự co chữ; `subject` là `<tên bài>\u{1F}<số trang>`.
+        case textOverflow
+        /// Màn đầu ra chạy dưới 50 Hz (thường là HDMI 4K 30 Hz): video, chuyển cảnh giật.
+        /// `subject` là `<đầu ra>\u{1F}<màn>\u{1F}<số Hz>`.
+        case outputLowRefresh
+        /// Màn đầu ra khác tỉ lệ khung vẽ đã nhập trong Cài đặt: hình sẽ có viền đen.
+        /// `subject` là `<đầu ra>\u{1F}<màn>\u{1F}<rộng×cao của màn>\u{1F}<rộng×cao khung vẽ>`.
+        case outputResolutionMismatch
+        /// Một ứng dụng khác chiếm CPU trên 50% (một nhân); `subject` là `<tên>\u{1F}<phần trăm>`.
+        case busyCPU
     }
 
     /// Ổn định qua các lần kiểm: loại, mục và đối tượng. Giao diện dùng để giữ trạng thái mở, đóng.

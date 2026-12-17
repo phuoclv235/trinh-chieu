@@ -105,6 +105,9 @@ targets:
         product: LocalWeb
       - package: TrinhChieuCore
         product: ControlWeb
+      # Trang phụ đề trên điện thoại (TP.7 PR 2), gắn vào máy chủ web nội bộ dùng chung với remote.
+      - package: TrinhChieuCore
+        product: CaptionWeb
       - package: TrinhChieuCore
         product: ControlLink
       - package: TrinhChieuCore

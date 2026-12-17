@@ -247,6 +247,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** đo theo thời gian thật đã trôi và `runner.tickCount`: mỗi nhịp đúng một khung mỗi đường (lệch tối đa 1), số nhịp không quá số nhịp lý thuyết (không gửi bù dồn) và không dưới một nửa. Sửa ở PR 305.
 - **Phòng:** test đo nhịp thật so với số đếm của chính đối tượng, không với số danh nghĩa theo đồng hồ treo tường.
 - **Biến thể (2026-12-17, PR 312 job `macos` 153996397396):** `LightingRunnerTests.swift:197` "Quãng mờ 1 giây hoàn tất đúng giờ" lệch 0,121 giây, `LightingControllerRunnerTests.swift:50` "cảnh mờ 1 giây" lệch 0,102 giây so với ngưỡng 0,1. Nhịp tới muộn trên máy dùng chung làm khung đủ sáng ra muộn. Sửa ở PR 320: không cho đủ sáng sớm hơn một nhịp (đó mới là lỗi thật), trễ cho phép `LightingFadeTolerance.late` = 0,3 giây.
+- **Biến thể 2 (2026-12-17, coordinator báo còn đỏ):** cùng hai test quãng mờ, ngưỡng 0,3 giây cố định và bước "giữa chừng" đòi mức 100 đến 155 ở 0,5 giây danh nghĩa. Sửa ở TL.5 PR 3: `LightingFadeTolerance.late` nhân `CorpusBudget.timeFactor` (như CI-14); mức giữa chừng so với thời điểm khung thật sự đi ra (`midLevelMatches`, lệch tối đa một nhịp cộng 10 bậc), không so với giờ danh nghĩa.
 - **Còn lại (2026-12-17):** "Dừng rồi chạy lại ngay" đòi 30 tới 50 khung trong 1 giây danh nghĩa; đổi sang không quá một khung mỗi nhịp trong quãng giữa khung đầu và khung cuối (PR 320). Lỗi "67 khung, cần 70–90" là bản test cũ trước PR 305: nhánh đó phải gộp main.
 
 ### CI-29. Module mới không thấy `Logger(.<mã>, "Tên")`
@@ -256,6 +257,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** hàm `Logger(_ module: LogModule, _ name:)` là phần mở rộng `internal` trong từng module (`ModuleLogger.swift`), không nằm ở CoreModel. Module mới chỉ phụ thuộc CoreModel thì không thấy hàm này.
 - **Cách sửa:** chép `ModuleLogger.swift` vào thư mục nguồn của module mới (tên tệp này được `scripts/ban-do.py` cho phép gọi `Logger(subsystem:)`).
 - **Phòng:** tạo module mới có ghi nhật ký thì thêm `ModuleLogger.swift` ngay từ đầu; chạy `swift format lint` cả thư mục `Tests/` của module mới.
+
+### CI-31. Lỗi biên dịch App chỉ thấy trên macOS: thiếu `import os`, Optional sai, nhãn subscript
+
+- **Dấu hiệu:** `error: cannot find 'Logger' in scope|error: initializer for conditional binding must have Optional type|error: extraneous argument label '[a-z]+:' in subscript`
+- **Lần gặp:** 2 (2026-12-17; PR 315, job `macos`: `PresentationTrashCommands.swift` thiếu `import os`; `ZoomCaptionBridge.swift` viết `if let x = CaptionLanguage(rawValue:)` trong khi `CaptionLanguage` là struct có init không trả Optional; `OutputLookEditorWindow.swift` gọi `list[id: x]` trong khi `subscript(id:)` của Swift không có nhãn ngoài).
+- **Nguyên nhân:** App chỉ biên dịch trên macOS; container Linux không bắt được. `Logger(.module, "Tên")` nằm trong mở rộng của `os.Logger`, tệp nào dùng cũng phải `import os`.
+- **Cách sửa:** thêm `import os`; bỏ `let` khỏi điều kiện, gán thẳng rồi so sánh.
+- **Phòng:** trước khi đẩy tệp App mới, `grep -L "^import os" $(grep -l "Logger(" <tệp mới>)` phải rỗng; kiểm kiểu của `init(rawValue:)` (enum trả Optional, struct `RawRepresentable` tự viết thường không); `subscript(id: T)` gọi là `x[giá trị]`, chỉ `subscript(id id: T)` mới cần nhãn.
 
 ## 5. Mẫu thêm mục mới
 

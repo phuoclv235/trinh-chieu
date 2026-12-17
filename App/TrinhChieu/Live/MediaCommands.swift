@@ -118,16 +118,22 @@ extension AppEnvironment {
         info.effectiveEndAction == .loop
     }
 
-    /// Nút lặp trên thẻ video: bật là Lặp, tắt là Dừng ở khung cuối. Lưu vào media; clip đang lên màn theo ngay.
+    /// `⌥L` trên thẻ video: bật là Lặp, tắt là Dừng ở khung cuối.
     func toggleLoop(_ info: MediaAssetInfo) {
+        setEndAction(info, isLooping(info) ? .hold : .loop)
+    }
+
+    /// Đặt Khi phát hết của media (`nil`: về tự chọn). Lưu vào thư viện; clip của media này đang lên màn theo ngay ở
+    /// lần phát hiện tại. Đang Khoá thì không đổi (T1.19 thử tay bước 12).
+    func setEndAction(_ info: MediaAssetInfo, _ action: EndAction?) {
         guard info.kind == .video, let library, show?.state.isLocked != true else { return }
-        let action: EndAction = isLooping(info) ? .hold : .loop
         var updated = info
         updated.endAction = action
+        let effective = updated.effectiveEndAction
         if let state = show?.state {
-            if state.backgroundOverride == info.id { send(.setLayerEndAction(.background, action)) }
-            if state.clipMedia == info.id { send(.setLayerEndAction(.clip, action)) }
-            if state.overlayMedia == info.id { send(.setLayerEndAction(.overlay, action)) }
+            for layer in [LayerKind.background, .clip, .overlay] where Self.pinnedMedia(state, layer) == info.id {
+                send(.setLayerEndAction(layer, effective))
+            }
         }
         Task {
             do {
@@ -136,6 +142,27 @@ extension AppEnvironment {
                 Logger(.media, "Media").error(
                     "Không lưu được Khi phát hết: \(String(describing: error), privacy: .public)")
             }
+        }
+    }
+
+    /// Đổi ý tại chỗ cho lần phát đang ở `layer` (`nil`: theo thiết lập của media). Không sửa thư viện; vẫn được khi
+    /// đang Khoá.
+    func setLayerEndAction(_ layer: LayerKind, _ action: EndAction?) {
+        send(.setLayerEndAction(layer, action))
+    }
+
+    /// Đích "Phát tiếp" của chế độ không còn trong thư viện.
+    func isCueMissing(_ action: EndAction) -> Bool {
+        guard case .cue(let id) = action, let library else { return false }
+        return library.media[id] == nil
+    }
+
+    nonisolated static func pinnedMedia(_ state: ShowState, _ layer: LayerKind) -> MediaID? {
+        switch layer {
+        case .background: return state.backgroundOverride
+        case .clip: return state.clipMedia
+        case .overlay: return state.overlayMedia
+        default: return nil
         }
     }
 }

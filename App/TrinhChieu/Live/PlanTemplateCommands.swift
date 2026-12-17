@@ -58,6 +58,7 @@ extension AppEnvironment {
         guard let library, !PlanTemplate.isBuiltIn(id), library.planTemplates[id] != nil else { return }
         do {
             templateUndo = try library.moveToTrash([id])
+            presentationUndo = nil
             playlistUndo = nil
             mediaRoleUndo = nil
         } catch {

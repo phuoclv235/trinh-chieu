@@ -517,6 +517,14 @@ import Foundation
     /// Khối chữ của phần tử; chữ rỗng (chỉ có khoảng trắng) thì không vẽ, kể cả hộp nền. Lời song ngữ
     /// (``BilingualLyrics``) thành hai khối: lời chính ở trên, lời dịch ở dưới.
     private func textItems(_ element: TextElement, theme: Theme) -> [RenderItem] {
+        Self.textBlocks(element, theme: theme, expand: dynamic).map { .text($0.block, frame: $0.frame) }
+    }
+
+    /// Các khối chữ của một ô chữ đúng như lúc lên màn, kèm khung của từng khối. `expand` thay thẻ động
+    /// (`{{clock}}`…); kiểm tra trước buổi nhóm (TD.8) truyền hàm giữ nguyên để đo chữ tràn mà không cần trạng thái.
+    nonisolated static func textBlocks(
+        _ element: TextElement, theme: Theme, expand: (String) -> String
+    ) -> [(block: TextBlock, frame: PixelRect)] {
         let base: ThemeSlot
         let frame: PixelRect
         if let slot = element.slot {
@@ -527,7 +535,7 @@ import Foundation
             frame = element.frame
         }
         let style = element.style.map { base.style.applying($0) } ?? base.style
-        let text = dynamic(element.text)
+        let text = expand(element.text)
         guard !text.allSatisfy(\.isWhitespace) else {
             return []
         }
@@ -538,21 +546,22 @@ import Foundation
             let frames = BilingualLyrics.frames(in: frame, mainFontSize: resolved.fontSize)
             let styles = BilingualLyrics.styles(resolved)
             return [
-                .text(
+                (
                     TextBlock(
-                        string: Self.transformed(parts.main, style.transform), style: styles.main,
+                        string: transformed(parts.main, style.transform), style: styles.main,
                         autoFit: style.autoFit, maxLines: style.maxLines),
-                    frame: frames.main),
-                .text(
+                    frames.main
+                ),
+                (
                     TextBlock(
-                        string: Self.transformed(parts.translation, style.transform), style: styles.translation,
+                        string: transformed(parts.translation, style.transform), style: styles.translation,
                         autoFit: style.autoFit, maxLines: style.maxLines),
-                    frame: frames.translation),
+                    frames.translation
+                ),
             ]
         }
-        let string = Self.transformed(text, style.transform)
-        let block = TextBlock(string: string, style: resolved, autoFit: style.autoFit, maxLines: style.maxLines)
-        return [.text(block, frame: frame)]
+        let string = transformed(text, style.transform)
+        return [(TextBlock(string: string, style: resolved, autoFit: style.autoFit, maxLines: style.maxLines), frame)]
     }
 
     /// Đường dẫn của media, hoặc `nil` và ghi log (một lần cho tới khi media có lại).
@@ -1053,7 +1062,7 @@ import Foundation
         return lines.joined(separator: "\n")
     }
 
-    static func transformed(_ text: String, _ transform: TextTransform) -> String {
+    nonisolated static func transformed(_ text: String, _ transform: TextTransform) -> String {
         let normalized = text.precomposedStringWithCanonicalMapping
         switch transform {
         case .none:

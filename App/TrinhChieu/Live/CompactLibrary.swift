@@ -272,6 +272,17 @@ struct CompactLibrary: View {
                                         Text(verbatim: "Sửa bài hát…")
                                     }
                                     QuickPinButton(target: .document(id))
+                                    Divider()
+                                    let canTrash = environment.canTrashPresentation(id)
+                                    Button {
+                                        environment.trashPresentation(id)
+                                    } label: {
+                                        Text(
+                                            verbatim: canTrash
+                                                ? "Xoá vào thùng rác" : "Xoá vào thùng rác (đang lên màn)")
+                                    }
+                                    .disabled(!canTrash)
+                                    .help(canTrash ? "Bấm ⌘Z ngay sau đó để lấy lại" : "Đang lên màn")
                                 }
                             }
                     }

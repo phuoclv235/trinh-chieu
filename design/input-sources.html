@@ -6,7 +6,7 @@
 <title>Nguồn vào · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["add-menu", "Thêm nguồn: chọn loại"], ["setup", "Thiết lập nguồn cửa sổ"], ["setup-display", "Thiết lập nguồn cả màn hình"], ["limit", "Đang dùng hết 2 nguồn"], ["lost", "Mất cửa sổ: giữ khung cuối"], ["denied", "Chưa có quyền Ghi màn hình"], ["menu", "Chuột phải thẻ nguồn"], ["empty", "Chưa có nguồn nào"], ["cam-setup", "Thêm camera"], ["cam-unplugged", "Camera chưa cắm"], ["cam-denied", "Chưa có quyền Camera"], ["cam-busy", "Camera bị ứng dụng khác dùng"], ["cam-menu", "Chuột phải thẻ camera"], ["adjust", "Chỉnh hình camera"], ["adjust-pick", "Đang Lấy trắng"], ["adjust-compare", "Đang giữ So với gốc"], ["adjust-copy", "Chép chỉnh hình sang nguồn khác"]];</script>
+<script>window.MOCK_STATES = [["add-menu", "Thêm nguồn: chọn loại"], ["setup", "Thiết lập nguồn cửa sổ"], ["setup-display", "Thiết lập nguồn cả màn hình"], ["limit", "Đang dùng hết 2 nguồn"], ["lost", "Mất cửa sổ: giữ khung cuối"], ["denied", "Chưa có quyền Ghi màn hình"], ["menu", "Chuột phải thẻ nguồn"], ["empty", "Chưa có nguồn nào"], ["cam-setup", "Thêm camera"], ["cam-unplugged", "Camera chưa cắm"], ["cam-denied", "Chưa có quyền Camera"], ["cam-busy", "Camera bị ứng dụng khác dùng"], ["cam-menu", "Chuột phải thẻ camera"], ["adjust", "Chỉnh hình camera"], ["adjust-pick", "Đang Lấy trắng"], ["adjust-compare", "Đang giữ So với gốc"], ["adjust-copy", "Chép chỉnh hình sang nguồn khác"], ["cam-cutout", "TV.5 · Bật Tách nền"]];</script>
 <script src="ui.js"></script>
 <style>
 /* TZ.4 PR 2: Nguồn bắt hình trong khung Media (bộ lọc "Nguồn vào", theo T1.17) và hộp thiết lập nguồn.
@@ -253,7 +253,7 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
   }
   function renderSetup(t) {
     const host = $("#scrim-host"); host.innerHTML = "";
-    if (t === "cam-setup") { host.innerHTML = camSetup(); return; }
+    if (t === "cam-setup" || t === "cam-cutout") { host.innerHTML = camSetup(); return; }
     if (t.startsWith("adjust")) { host.innerHTML = adjSetup(t); return; }
     if (t !== "setup" && t !== "setup-display") return;
     const display = t === "setup-display";
@@ -319,6 +319,7 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
       <div class="dialog__actions"><button class="btn">Huỷ</button><button class="btn btn--primary">Chép sang 1 nguồn</button></div></div></div>`;
   }
   function camSetup() {
+    const cut = root.getAttribute("data-state") === "cam-cutout";
     const devs = [
       ["pulpit", "Sony FX30", "Card thu HDMI · Cam Link 4K", true],
       ["hall", "Camera toàn cảnh", "Đã thêm · USB", false, true],
@@ -340,6 +341,9 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
           <div class="row-inline"><span>Lật gương</span><label class="switch"><input type="checkbox" aria-label="Lật gương"><span></span></label></div>
           <div class="row-inline"><span>Luôn sẵn sàng</span><label class="switch"><input type="checkbox" checked aria-label="Luôn sẵn sàng"><span></span></label></div>
           <span class="field__hint" style="margin-top:-6px">Giữ camera mở cả khi chưa có trong cảnh, để bấm là lên hình ngay. Tắt để camera chỉ chạy khi cần.</span>
+          <div class="row-inline"><span>Tách nền <span class="pill pill--neutral">Thử nghiệm</span></span><label class="switch"><input type="checkbox" ${cut ? "checked" : ""} aria-label="Tách nền"><span></span></label></div>
+          ${cut ? `<div class="row-inline"><span>Mức</span><div class="seg" role="group" aria-label="Mức tách nền"><button class="is-selected" aria-pressed="true">Cân bằng</button><button aria-pressed="false">Nhẹ</button></div></div>
+          <span class="field__hint" style="margin-top:-6px">Cho phép các bố cục có vùng “Tách nền người” bỏ phông sau người. Cân bằng: viền đẹp hơn. Nhẹ: cho máy yếu. Máy bận thì Hệ thống tự hạ mức, rồi tự về nguyên khung để LED không giật.</span>` : `<span class="field__hint" style="margin-top:-6px">Bật để bố cục có vùng “Tách nền người” bỏ được phông sau người. Tắt thì mọi bố cục hiện nguyên khung camera này.</span>`}
           <div class="row-inline"><span>Camera chính</span><label class="switch"><input type="checkbox" checked aria-label="Camera chính"><span></span></label></div>
           <span class="field__hint" style="margin-top:-6px">Bố cục có vùng “Camera chính” dùng camera này. Đổi camera chính là mọi bố cục đổi theo.</span>
           <div class="facts"><span>Camera để hệ 25 khung: nên chọn ghi hình 25 k/g</span><span>Rút cáp: giữ khung cuối <b>5 giây</b>, cắm lại tự chạy</span><span>Không thu tiếng của camera</span></div>

@@ -12,6 +12,7 @@ public actor InterpretationEngine {
     private let clock: any CaptionClock
     private let onFrame: @Sendable (CaptionFrameSnapshot) -> Void
     private let onSegment: @Sendable (TranscriptSegment) -> Void
+    private let onCaptionFrame: @Sendable (CaptionFrame) -> Void
     private var pump: Task<Void, Never>?
     private var ticker: Task<Void, Never>?
     private var health: Task<Void, Never>?
@@ -25,6 +26,8 @@ public actor InterpretationEngine {
     ///   - origin: mốc giây 0, trùng mốc của bộ nhận dạng.
     ///   - onHealth: tình trạng đường dịch (chậm, lỗi liên tiếp).
     ///   - onSegment: mọi đoạn bộ nhận dạng gửi (nháp và chốt), trước lớp chốt sớm; để ghi nhật ký chẩn đoán.
+    ///   - onCaptionFrame: khung đầy đủ (mỗi dòng có id, nguồn gốc) cùng lúc với `onFrame`, cho trang phụ đề trên
+    ///     điện thoại (TP.7) và phụ đề gốc của Zoom (TP.6): cả hai cần id để gửi mỗi dòng đúng một lần.
     public init(
         configuration: CaptionSessionConfiguration, transcriber: any SpeechTranscribing,
         translator: any TextTranslating, scripture: any ScriptureTextProviding, glossary: Glossary,
@@ -32,12 +35,14 @@ public actor InterpretationEngine {
         onFrame: @escaping @Sendable (CaptionFrameSnapshot) -> Void,
         onHealth: @escaping @Sendable (CaptionSessionHealth) -> Void = { _ in },
         onUnit: @escaping @Sendable (SourceUnit) -> Void = { _ in },
-        onSegment: @escaping @Sendable (TranscriptSegment) -> Void = { _ in }
+        onSegment: @escaping @Sendable (TranscriptSegment) -> Void = { _ in },
+        onCaptionFrame: @escaping @Sendable (CaptionFrame) -> Void = { _ in }
     ) {
         self.transcriber = transcriber
         self.clock = clock
         self.onFrame = onFrame
         self.onSegment = onSegment
+        self.onCaptionFrame = onCaptionFrame
         session = CaptionSession(
             configuration: configuration, translator: translator, scripture: scripture, glossary: glossary,
             clock: clock, origin: origin)
@@ -98,10 +103,12 @@ public actor InterpretationEngine {
     /// Một nhịp: cắt câu khi lặng, hết giờ dịch, đẩy khung nếu đổi.
     func tick() async {
         await session.tick()
-        let frame = await session.frame().snapshot
+        let full = await session.frame()
+        let frame = full.snapshot
         guard frame != lastFrame else { return }
         lastFrame = frame
         onFrame(frame)
+        onCaptionFrame(full)
     }
 
     /// Đang chiếu bài hát: nghỉ, không dịch.
@@ -125,6 +132,7 @@ public actor InterpretationEngine {
         await session.reset()
         lastFrame = CaptionFrameSnapshot(lines: [:])
         onFrame(CaptionFrameSnapshot(lines: [:]))
+        onCaptionFrame(CaptionFrame())
     }
 
     /// Dừng hẳn, đóng dòng sự kiện.

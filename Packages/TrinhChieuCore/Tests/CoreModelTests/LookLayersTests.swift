@@ -426,4 +426,46 @@ struct LookLayersTests {
         #expect(!outside.contains(plate))
         #expect(outside.contains(logo))
     }
+
+    @Test("Đếm bộ lọc đang bật: mặc định 0, cắt bốn cạnh tính một, mỗi nhóm khác mặc định tính một")
+    func activeFilterCount() {
+        #expect(LookFilters.none.activeCount == 0)
+        var filters = LookFilters.none
+        filters.crop = EdgeInsets(top: 0.1, right: 0.1, bottom: 0, left: 0.05)
+        #expect(filters.activeCount == 1)
+        filters.brightness = -0.45
+        filters.saturation = 0.8
+        filters.blurRadius = 12
+        filters.flipHorizontal = true
+        #expect(filters.activeCount == 5)
+        // Màu viền hay thông số bóng khi chưa bật viền, bóng thì không tính.
+        filters.borderColor = RGBA(red: 0, green: 0, blue: 0)
+        filters.shadowOffset = 30
+        #expect(filters.activeCount == 5)
+        filters.borderWidth = 2
+        filters.shadowRadius = 30
+        filters.cornerRadius = 0.05
+        filters.contrast = 1.2
+        #expect(filters.activeCount == 9)
+    }
+
+    @Test("Vùng làm mờ liệt kê dưới lên; đủ 16 vùng thì không thêm được, dựng sẵn cũng không")
+    func blurredAndCapacity() {
+        var look = Self.editable()
+        #expect(look.canAddRegion)
+        #expect(look.blurredRegions.isEmpty)
+        var blurred: [UUID] = []
+        for _ in 0..<2 {
+            guard let id = look.addRegion(Self.plate) else { return #expect(Bool(false)) }
+            var filters = LookFilters.none
+            filters.blurRadius = 10
+            look.setFilters(filters, of: id)
+            blurred.append(id)
+        }
+        #expect(look.blurredRegions.map(\.id) == blurred)
+        while look.addRegion(Self.plate) != nil {}
+        #expect(look.regions.count == LookEditing.maximumRegions)
+        #expect(!look.canAddRegion)
+        #expect(!OutputLook.fullScreen(canvas: .fullHD).canAddRegion)
+    }
 }

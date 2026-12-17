@@ -238,6 +238,19 @@ public enum LookEditing {
     }
 }
 
+extension LookFilters {
+    /// Số nhóm bộ lọc đang khác mặc định, cho dòng "n đang bật" của mục Bộ lọc: cắt (bốn cạnh tính một), độ sáng,
+    /// tương phản, bão hoà, làm mờ, bo góc, lật ngang, viền, đổ bóng.
+    public var activeCount: Int {
+        let base = LookFilters.none
+        let flags = [
+            crop != base.crop, brightness != base.brightness, contrast != base.contrast,
+            saturation != base.saturation, blurs, cornerRadius > 0, flipHorizontal, borderWidth > 0, shadowRadius > 0,
+        ]
+        return flags.count { $0 }
+    }
+}
+
 extension UnitRect {
     /// Phần chung của hai vùng, hoặc `nil` khi không có diện tích chung.
     func intersection(_ other: UnitRect) -> UnitRect? {
@@ -406,6 +419,17 @@ extension OutputLook {
     /// Số vùng đang làm mờ, kể cả vùng đang ẩn.
     var blurredCount: Int {
         regions.filter { $0.filters.blurs }.count
+    }
+
+    /// Các vùng đang làm mờ, theo thứ tự dưới lên: trình soạn nêu tên khi đã đủ giới hạn (mẫu TB.3, "Đã có 2 lớp đang
+    /// làm mờ").
+    public var blurredRegions: [LookRegion] {
+        regions.filter { $0.filters.blurs }
+    }
+
+    /// Còn thêm được vùng: không phải bố cục dựng sẵn và chưa đủ ``LookEditing/maximumRegions``.
+    public var canAddRegion: Bool {
+        !builtIn && regions.count < LookEditing.maximumRegions
     }
 
     public mutating func removeRegion(_ regionID: UUID) {

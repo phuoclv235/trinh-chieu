@@ -26,7 +26,7 @@ Giới hạn yêu cầu: dòng yêu cầu 2 KB, toàn bộ phần đầu 8 KB, 6
 
 ## Luồng sự kiện
 
-Mỗi sự kiện có số thứ tự `id` tăng dần riêng cho từng ngôn ngữ. Trình duyệt tự gửi lại `Last-Event-ID` khi nối lại: còn trong bộ đệm (256 sự kiện gần nhất) thì máy chủ gửi tiếp từ sau số đó, không lặp, không sót; quá cũ, hoặc lớn hơn số hiện có (máy chủ vừa khởi động lại), thì gửi `resync`. Người mới vào luôn bắt đầu bằng `resync`.
+Mỗi sự kiện có số thứ tự `id` tăng dần riêng cho từng ngôn ngữ. Trình duyệt tự gửi lại `Last-Event-ID` khi nối lại: còn trong bộ đệm (256 sự kiện gần nhất) thì máy chủ gửi tiếp từ sau số đó, không lặp, không sót; quá cũ, hoặc lớn hơn số hiện có (máy chủ vừa khởi động lại), thì gửi `resync`. Người mới vào luôn bắt đầu bằng `resync`. Trong ứng dụng (TP.7 PR 2), luồng mở bằng dòng `retry: 2000` để trình duyệt nối lại sau 2 giây.
 
 ```
 id: 12
@@ -65,6 +65,8 @@ JSON một dòng, khoá theo thứ tự chữ cái, không thoát `/`.
 - Người xem chậm có hàng đợi riêng tối đa 64 sự kiện; đầy thì bỏ cả hàng và gửi một `resync`. Một máy chậm không làm phình bộ nhớ hay chậm người khác.
 - Lịch sử 200 dòng mỗi ngôn ngữ trong bộ nhớ, không ghi ra đĩa.
 - Hub không bao giờ ném lỗi ra ngoài và không giữ tham chiếu tới `CaptionSession`.
+- Trạng thái `ended` (PR 2): phiên dịch tắt quá 15 phút sau khi đã chạy (`CaptionWebStatus.endedAfter`); tắt ngắn hơn là `paused`, đang nghỉ dịch khi chiếu bài hát cũng là `paused`. Bật lại sau `ended` thì xoá lịch sử của buổi trước; tắt bật ngắn (đổi chiều dịch) giữ lịch sử. Trang hiện "Buổi nhóm đã kết thúc. Cảm ơn bạn đã tham dự. Phụ đề sẽ có lại ở buổi nhóm sau." dưới các dòng cuối.
+- Trong ứng dụng, trang gắn vào máy chủ web nội bộ dùng chung với remote (`LocalWebHost`, cùng cổng): `/remote/…` thuộc remote (404 khi remote tắt), mọi đường khác thuộc trang phụ đề (404 khi trang tắt). `/` là trang phụ đề.
 - Tầng mạng (PR 2) áp `ConnectionPolicy`: 10 giây để gửi xong phần đầu, 60 giây không ghi được thì đóng, tối đa 8 kết nối mỗi địa chỉ; cổng 8717, bận thì thử tới 8726.
 
 ## Trang

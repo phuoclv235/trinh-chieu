@@ -43,8 +43,50 @@ public struct PreflightMachineFacts: Sendable, Equatable {
     public var isOnBattery = false
     /// Họ phông đã cài trên máy; `nil` khi chưa đọc được (bỏ qua phép kiểm phông).
     public var installedFonts: Set<String>?
+    /// Chế độ hiện tại của các màn đang giữ đầu ra (PR 3).
+    public var outputModes: [OutputMode] = []
+    /// Ứng dụng khác đang chạy và phần trăm CPU (100 là một nhân) đo trong khoảng ngắn lúc bấm Kiểm tra (PR 3).
+    public var processLoads: [ProcessLoad] = []
 
     public init() {}
+
+    /// Chế độ của một màn đang giữ đầu ra, cùng khung vẽ bạn đã nhập cho đầu ra đó (nếu có).
+    public struct OutputMode: Sendable, Equatable {
+        public var role: String
+        public var screen: String
+        public var pixelSize: PixelSize
+        /// Tần số làm tươi (Hz); 0 khi macOS không cho biết.
+        public var refreshRate: Int
+        /// Khung vẽ tự nhập ở Cài đặt; `nil` là theo điểm ảnh thật của màn (không thể lệch).
+        public var canvas: PixelSize?
+
+        public init(role: String, screen: String, pixelSize: PixelSize, refreshRate: Int, canvas: PixelSize? = nil) {
+            self.role = role
+            self.screen = screen
+            self.pixelSize = pixelSize
+            self.refreshRate = refreshRate
+            self.canvas = canvas
+        }
+    }
+
+    /// Một tiến trình khác và mức CPU của nó.
+    public struct ProcessLoad: Sendable, Equatable {
+        public var name: String
+        /// Phần trăm của một nhân (một tiến trình nhiều luồng có thể vượt 100).
+        public var percent: Double
+
+        public init(name: String, percent: Double) {
+            self.name = name
+            self.percent = percent
+        }
+    }
+
+    /// Dưới tần số này là màn đầu ra làm video giật (24p, 30p hiện không đều; chuyển cảnh nhảy bậc).
+    public static let minimumRefreshRate = 50
+    /// Lệch tỉ lệ khung hình quá mức này (1%) là có viền đen.
+    public static let aspectTolerance = 0.01
+    /// Ứng dụng khác chiếm CPU trên mức này (phần trăm một nhân) thì báo.
+    public static let busyCPUPercent = 50.0
 
     /// Thư mục ghi hình lúc bấm Kiểm tra.
     public struct RecordingFolderFacts: Sendable, Equatable {
@@ -185,6 +227,46 @@ public struct MachineFactsCheck: PreflightCheck {
         if facts.isOnBattery {
             found.append(PreflightFinding(kind: .onBattery, severity: .info, subject: "battery"))
         }
+        found += Self.outputModeFindings(facts.outputModes)
+        for load in facts.processLoads.sorted(by: { $0.percent > $1.percent })
+        where load.percent > PreflightMachineFacts.busyCPUPercent {
+            found.append(
+                PreflightFinding(
+                    kind: .busyCPU, severity: .info, subject: "\(load.name)\u{1F}\(Int(load.percent.rounded()))"))
+        }
         return found
+    }
+}
+
+extension MachineFactsCheck {
+    /// Màn đầu ra chạy dưới 50 Hz, hoặc khác tỉ lệ khung vẽ đã nhập. Mức Nên sửa: đầu ra vẫn hiện (lõi dựng hình co
+    /// hình cho vừa), chỉ kém đẹp; đặc tả ghi Chặn khi Cài đặt còn lưu sẵn độ phân giải, nay Cài đặt chỉ lưu khung vẽ.
+    static func outputModeFindings(_ modes: [PreflightMachineFacts.OutputMode]) -> [PreflightFinding] {
+        var found: [PreflightFinding] = []
+        for mode in modes {
+            let head = "\(mode.role)\u{1F}\(mode.screen)"
+            if mode.refreshRate > 0, mode.refreshRate < PreflightMachineFacts.minimumRefreshRate {
+                found.append(
+                    PreflightFinding(
+                        kind: .outputLowRefresh, severity: .shouldFix, subject: "\(head)\u{1F}\(mode.refreshRate)"))
+            }
+            if let canvas = mode.canvas, canvas.width > 0, canvas.height > 0, mode.pixelSize.width > 0,
+                mode.pixelSize.height > 0
+            {
+                let screenRatio = mode.pixelSize.width / mode.pixelSize.height
+                let canvasRatio = canvas.width / canvas.height
+                if abs(screenRatio / canvasRatio - 1) > PreflightMachineFacts.aspectTolerance {
+                    found.append(
+                        PreflightFinding(
+                            kind: .outputResolutionMismatch, severity: .shouldFix,
+                            subject: "\(head)\u{1F}\(Self.size(mode.pixelSize))\u{1F}\(Self.size(canvas))"))
+                }
+            }
+        }
+        return found
+    }
+
+    static func size(_ size: PixelSize) -> String {
+        "\(Int(size.width.rounded()))×\(Int(size.height.rounded()))"
     }
 }

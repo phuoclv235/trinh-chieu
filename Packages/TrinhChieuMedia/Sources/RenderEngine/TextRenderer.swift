@@ -121,6 +121,18 @@ extension TextRenderer {
             font: layout.font as NSFont, fontScale: fontScale, ascent: layout.ascent, descent: layout.descent,
             lineAdvance: layout.lineAdvance, letterSpacing: layout.letterSpacing)
     }
+
+    /// Chữ có tràn khung không, kể cả sau khi co tới `minScale` (đúng như `render(...).truncated`) mà không vẽ ảnh:
+    /// kiểm tra trước buổi nhóm (TD.8) đo cả chương trình bằng hàm này. Chạy được ở luồng nền.
+    public static func overflows(_ block: TextBlock, frameSize: CGSize, scale: CGFloat = 1) -> Bool {
+        let available = CGSize(width: max(1, frameSize.width.rounded()), height: max(1, frameSize.height.rounded()))
+        let fonts = FontSource(family: block.style.fontFamily, weight: block.style.fontWeight)
+        let maxLines = block.maxLines.map { max(1, $0) }
+        let (layout, _) = fittedLayout(
+            string: block.string.precomposedStringWithCanonicalMapping, block: block, fonts: fonts, scale: scale,
+            available: available, maxLines: maxLines)
+        return !layout.fits(height: available.height, maxLines: maxLines)
+    }
 }
 
 /// Số đo chữ của một khối đã co (xem `TextRenderer.metrics`). Đường cơ sở dòng đầu cách đỉnh khối `ascent`,
