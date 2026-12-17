@@ -268,7 +268,7 @@ Giao diện Đèn (App/TrinhChieu/Lighting)        ShowController (hình)
 Năm quy tắc bắt buộc:
 
 1. Giao diện không gọi thẳng `LightingEngine` hay `DMXTransport`. Mọi thao tác là một `LightingCommand` gửi tới `LightingController.send(_:)`; giao diện chỉ đọc `LightingState`.
-2. `ShowController` không biết gì về đèn ngoài giao thức `LightingSink` đặt ở `CoreModel` (bốn việc: chạy Cảnh đèn, chạy bước kế của Chuỗi đèn, nhả một cảnh, đặt cần tổng). Không có `LightingSink` thì các hành động đèn là việc rỗng.
+2. `ShowController` không biết gì về đèn ngoài giao thức `LightingSink` đặt ở `CoreModel` (TL.6; bản gọn còn ba việc: chạy Cảnh đèn, nhả một cảnh, đặt cần tổng, vì Chuỗi đèn hoãn). Không có `LightingSink` thì các hành động đèn là việc rỗng.
 3. `Lighting` và `LightingIO` không import AppKit, SwiftUI, Metal, AVFoundation, Network. Chúng build và test được trên Linux. `Lighting` không phụ thuộc `CoreModel` (hai bên chỉ trao nhau `UUID` và số).
 4. `LightingEngine` không đọc đĩa, không chờ khoá, không cấp phát bộ nhớ trong vòng 40 Hz; mỗi nhịp dưới 1 ms cho 4 đường DMX.
 5. Lệnh và trạng thái `Codable`, `Sendable`, tên ổn định (dùng cho MIDI, OSC, remote về sau).
@@ -294,3 +294,10 @@ Phụ thuộc: `Lighting ← LightingIO`, `Lighting ← LightingImport`, `Lighti
 | Tắt đèn | 10000 | Độ sáng 0 cho mọi đèn trừ `keepsOnBlackout`, mờ 1 giây; `snapshot.blackout` luôn `false` |
 
 Quy tắc an toàn: `LightingController` **không giao ảnh chụp nào cho vòng gửi khi chưa từng có nguồn** (mở app không làm đèn tắt), và việc dọn (`settle`) không được đổi một byte nào của khung.
+
+**Phiên đèn (TL.5, `plans/den/TL.5-noi-den-vao-ung-dung.md`).** `LightingSession` (`LightingIO`) gom `LightingController`, `LightingRunner`, `DMXCableMonitor` và `MachineRouteSink`; ứng dụng chỉ giữ một phiên khi công tắc "Dùng điều khiển đèn" (`LightingSettings.isEnabled`, theo máy, mặc định tắt) bật.
+
+- **Tắt công tắc là không có phiên:** không luồng `trinhchieu.lighting.runner`, không mở cổng, không đọc ghi `lighting/` hay `Journal/lighting*.json`. Tắt khi đang chạy: nhả Xem thử, ghi sổ, dừng giữ khung (không bao giờ gửi khung 0); bật lại sau đó chỉ mời chạy lại (`LightingRecovery.Policy.offerOnly`).
+- **Đường xuất của bản gọn do máy quyết, không đọc `rig.routes`:** `MachineRouteSink` thay `rig.routes` của mọi ảnh chụp bằng một đường xuất cố định (Đường DMX 1, `.enttecPro` theo tên dây đang chọn). Dây là của máy, lưu trong `LightingSettings`, không ghi vào thư viện.
+- **Dò dây ở nền:** `DMXCableMonitor` dò `/dev/cu.usbserial-*` mỗi giây và hỏi số máy (nhãn 10, hạn 300 ms) cổng mới thấy; `DMXCableResolver` chỉ tự chọn khi có đúng một dây đã xác nhận; không ghi DMX vào cổng lạ. Đường gửi chỉ đọc `CableBox` (khoá nhẹ).
+- **Nhịp:** ứng dụng gọi `session.tick()` mỗi 250 ms trên luồng chính (dọn cảnh, chọn dây, tính `LightingLinkStatus`), dưới 1 ms, không đụng đĩa. `load` đọc sổ ở nền.
