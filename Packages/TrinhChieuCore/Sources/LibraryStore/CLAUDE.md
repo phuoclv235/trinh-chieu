@@ -43,6 +43,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `LibraryStore+PageTiming.swift` | `LibraryStore` (mở rộng): lưu và tra Nhịp trang (`timings/`, TA.6); xoá bài thì nhịp vào thùng rác cùng (ở `LibraryStore+Trash.swift`). |
 | `LibraryStore+QuickBoard.swift` | `LibraryStore` (mở rộng) |
 | `LibraryStore+RelatedSearch.swift` | `LibraryStore` (mở rộng): `searchRelated`, nhóm "Gần nghĩa" (bài hát, câu Kinh Thánh) của Tìm mọi thứ (TA.5). |
+| `LibraryStore+SemanticSearch.swift` | `EmbeddingRebuildReport`, `LibraryStore` (mở rộng): dựng kho vectơ phần chênh (`rebuildEmbeddings`, mẻ 64, dừng khi đang nhóm), nhóm "Gần nghĩa" trộn Tìm rộng với kho vectơ (`searchSemantic`) |
 | `LibraryStore+ServiceLog.swift` | `ServiceLogState`, `LibraryStore` (mở rộng): Nhật ký buổi nhóm đang ghi. |
 | `LibraryStore+ServiceLogHistory.swift` | `ServiceLogSummary`, `ServiceLogTrashTicket`, `LibraryStore` (mở rộng): Một buổi nhóm đã ghi trong `logs/` (TS.1), cho danh sách ở màn xem lại. |
 | `LibraryStore+Settings.swift` | `LibraryStore` (mở rộng) |

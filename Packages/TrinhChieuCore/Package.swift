@@ -15,6 +15,7 @@ let package = Package(
         .library(name: "Scripture", targets: ["Scripture"]),
         .library(name: "LibraryIndex", targets: ["LibraryIndex"]),
         .library(name: "LibraryStore", targets: ["LibraryStore"]),
+        .library(name: "SemanticSearch", targets: ["SemanticSearch"]),
         .library(name: "Importers", targets: ["Importers"]),
         .library(name: "LiveCaption", targets: ["LiveCaption"]),
         .library(name: "LocalWeb", targets: ["LocalWeb"]),
@@ -94,17 +95,25 @@ let package = Package(
             swiftSettings: commonSettings
         ),
         .testTarget(name: "LibraryIndexTests", dependencies: ["LibraryIndex"], swiftSettings: commonSettings),
+        // Tìm theo nghĩa (TA.5 PR 2): giao thức bộ nhúng, bộ nhúng băm tất định, kho vectơ trong `.cache/embeddings/`,
+        // trộn thứ hạng. Target lá, chỉ `VietText`; bộ nhúng thật cắm vào ở ứng dụng.
+        .target(name: "SemanticSearch", dependencies: ["VietText"], swiftSettings: commonSettings),
+        .testTarget(
+            name: "SemanticSearchTests", dependencies: ["SemanticSearch", "CorruptCorpus"],
+            swiftSettings: commonSettings
+        ),
         .target(
             name: "LibraryStore",
             dependencies: [
-                "CoreModel", "Scripture", "LibraryIndex", "VietText",
+                "CoreModel", "Scripture", "LibraryIndex", "VietText", "SemanticSearch",
                 .product(name: "ZIPFoundation", package: "ZIPFoundation"),
             ],
             resources: [.copy("Resources/default-themes")],
             swiftSettings: commonSettings
         ),
         .testTarget(
-            name: "LibraryStoreTests", dependencies: ["LibraryStore", "Scripture", "ZIPFoundation", "CorruptCorpus"],
+            name: "LibraryStoreTests",
+            dependencies: ["LibraryStore", "Scripture", "ZIPFoundation", "CorruptCorpus", "SemanticSearch"],
             exclude: ["Fixtures"], swiftSettings: commonSettings
         ),
         .target(
