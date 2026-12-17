@@ -42,6 +42,10 @@ import os
     private(set) var editingIsNew = false
     /// Lời báo một dòng khi thêm nguồn không được (bảng chọn lỗi, đã đủ 12 nguồn).
     var notice: String?
+    /// Hộp Thêm camera hoặc thiết lập camera đang mở (TV.1 PR 3).
+    var cameraSetup: CameraSetupRequest?
+    /// Mã trong hub của hình xem trước trong hộp camera: phiên xem trước riêng, hoặc nguồn đang chạy trên đúng thiết bị.
+    private(set) var cameraPreviewID: InputSourceID?
 
     @ObservationIgnored private var supervisor: ScreenCaptureSupervisor?
     /// Camera (TV.1 PR 2): ngân sách và đường bắt riêng, cùng bảng trạng thái với Nguồn bắt hình.
@@ -144,6 +148,92 @@ import os
             notice = "Không thấy camera nào. Kiểm dây cắm hoặc card thu hình rồi thử lại."
         }
         return found
+    }
+
+    /// Mở hộp camera: `existing` là camera cần thiết lập, `nil` là thêm camera mới. Xin quyền Camera lần đầu; chưa
+    /// được phép hay không thấy camera nào (khi thêm mới) thì chỉ báo một dòng.
+    func openCameraSetup(editing existing: InputSource? = nil) async {
+        let found = await cameraCandidates()
+        if existing == nil, found.isEmpty { return }
+        if existing != nil { notice = nil }
+        cameraSetup = CameraSetupRequest(existing: existing, candidates: found)
+    }
+
+    /// Định dạng thiết bị `uniqueID` cho ô Định dạng: chỉ từ 24 khung, lớn trước.
+    func cameraFormatChoices(uniqueID: String) async -> [CameraFormat] {
+        let all = await cameraSupervisor?.formats(uniqueID: uniqueID) ?? []
+        return all.filter { $0.frameRate >= CameraFormat.minimumAutoFrameRate }.sorted(by: >)
+    }
+
+    /// Định dạng "Tự chọn" sẽ lấy trong `available`.
+    func autoCameraFormat(_ available: [CameraFormat]) -> CameraFormat? {
+        CameraFormatPicker.pick(wanted: nil, available: available)
+    }
+
+    /// Đổi hình xem trước của hộp camera sang thiết bị `uniqueID`.
+    func previewCamera(uniqueID: String, format: CameraFormat?, mirrored: Bool) async {
+        guard let cameraSupervisor else { return }
+        let id = await cameraSupervisor.startPreview(uniqueID: uniqueID, format: format, mirrored: mirrored)
+        guard cameraSetup != nil else {
+            await cameraSupervisor.stopPreview()
+            return
+        }
+        cameraPreviewID = id
+    }
+
+    /// Đóng hộp camera, tắt hình xem trước.
+    func closeCameraSetup() {
+        cameraSetup = nil
+        cameraPreviewID = nil
+        thumbnails[CameraCaptureSupervisor.previewID] = nil
+        Task { await cameraSupervisor?.stopPreview() }
+    }
+
+    /// Lưu camera từ hộp (thêm mới hoặc thay tại chỗ); `isMain` đặt hay bỏ dấu Camera chính.
+    func saveCamera(_ source: InputSource, isMain: Bool) {
+        var next = list
+        guard next.upsert(source) else {
+            notice = "Đã đủ \(InputSourceList.maxSources) nguồn. Xoá bớt một nguồn để thêm nguồn mới."
+            return
+        }
+        if isMain {
+            next.mainCameraID = source.id
+        } else if next.mainCameraID == source.id {
+            next.mainCameraID = nil
+        }
+        // Đóng phiên xem trước trước khi camera thật mở cùng thiết bị.
+        let supervisor = cameraSupervisor
+        cameraSetup = nil
+        cameraPreviewID = nil
+        thumbnails[CameraCaptureSupervisor.previewID] = nil
+        Task {
+            await supervisor?.stopPreview()
+            self.apply(next)
+        }
+    }
+
+    /// Đặt `id` làm Camera chính (mọi bố cục có vùng Camera chính đổi theo).
+    func setMainCamera(_ id: InputSourceID) {
+        guard list[id]?.kind.isCamera == true, list.mainCameraID != id else { return }
+        var next = list
+        next.mainCameraID = id
+        apply(next)
+    }
+
+    /// Có camera trong danh sách mà macOS chưa cho dùng camera.
+    var hasCameraPermissionProblem: Bool {
+        list.cameras.contains { statuses[$0.id] == .waiting(.notPermitted) }
+    }
+
+    /// Camera `id` là Camera chính (kể cả khi chưa đặt: camera đầu tiên đóng vai đó).
+    func isMainCamera(_ id: InputSourceID) -> Bool {
+        list.resolved(.mainCamera) == id
+    }
+
+    /// Làm mới ảnh xem trước của hộp camera (hộp gọi 5 lần mỗi giây khi đang mở).
+    func refreshCameraPreview(hub: InputFrameHub) {
+        guard let id = cameraPreviewID, let image = thumbnail(of: id, hub: hub, width: 640) else { return }
+        thumbnails[CameraCaptureSupervisor.previewID] = image
     }
 
     /// Thêm camera `candidate` vào cuối danh sách (đã có nguồn cho đúng thiết bị đó thì thôi). Trả mã nguồn.
@@ -279,21 +369,33 @@ import os
 
     private func refreshThumbnails(hub: InputFrameHub) {
         for (id, status) in statuses where status == .running {
-            guard let frame = hub.latestTexture(for: id, consumer: .program),
-                let image = CIImage(
-                    mtlTexture: frame.texture, options: [.colorSpace: CGColorSpace(name: CGColorSpace.sRGB) as Any])
-            else { continue }
-            // Texture Metal gốc ở trên cùng là dòng 0: lật dọc cho đúng chiều; thu về rộng 320 điểm ảnh.
-            let scale = 320 / max(image.extent.width, 1)
-            let flipped = image.transformed(
-                by: CGAffineTransform(scaleX: 1, y: -1).translatedBy(x: 0, y: -image.extent.height)
-            )
-            .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-            if let cg = ciContext.createCGImage(flipped, from: flipped.extent) {
-                thumbnails[id] = cg
+            if let image = thumbnail(of: id, hub: hub, width: 320) {
+                thumbnails[id] = image
             }
         }
     }
+
+    /// Ảnh khung mới nhất của `id`, thu về rộng `width` điểm ảnh; `nil` khi chưa có khung.
+    private func thumbnail(of id: InputSourceID, hub: InputFrameHub, width: CGFloat) -> CGImage? {
+        guard let frame = hub.latestTexture(for: id, consumer: .program),
+            let image = CIImage(
+                mtlTexture: frame.texture, options: [.colorSpace: CGColorSpace(name: CGColorSpace.sRGB) as Any])
+        else { return nil }
+        // Texture Metal gốc ở trên cùng là dòng 0: lật dọc cho đúng chiều.
+        let scale = width / max(image.extent.width, 1)
+        let flipped = image.transformed(
+            by: CGAffineTransform(scaleX: 1, y: -1).translatedBy(x: 0, y: -image.extent.height)
+        )
+        .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        return ciContext.createCGImage(flipped, from: flipped.extent)
+    }
+}
+
+/// Hộp camera đang mở: thêm mới (`existing` là `nil`) hay thiết lập camera có sẵn; danh sách thiết bị lúc mở.
+struct CameraSetupRequest: Identifiable {
+    let id = UUID()
+    let existing: InputSource?
+    let candidates: [CameraCandidate]
 }
 
 extension InputDemand {

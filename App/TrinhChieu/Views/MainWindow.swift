@@ -171,6 +171,13 @@ struct MainWindowView: View {
         }
         .sheet(
             item: Binding(
+                get: { environment.captureSources.cameraSetup },
+                set: { if $0 == nil { environment.captureSources.closeCameraSetup() } })
+        ) { request in
+            CameraSetupSheet(request: request)
+        }
+        .sheet(
+            item: Binding(
                 get: { environment.preServiceLoopDraft }, set: { environment.preServiceLoopDraft = $0 })
         ) { draft in
             PreServiceLoopSheet(draft: draft)

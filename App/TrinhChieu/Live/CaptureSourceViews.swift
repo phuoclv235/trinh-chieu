@@ -11,27 +11,30 @@ struct InputSourcesSection: View {
 
     var body: some View {
         let sources = environment.captureSources
+        let cameras = sources.list.cameras
+        let captures = sources.list.sources.filter { !$0.kind.isCamera }
         VStack(alignment: .leading, spacing: 0) {
             note(sources)
-            HStack(spacing: 8) {
-                Text(verbatim: "Nguồn vào").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
-                Text(
-                    verbatim:
-                        "chỉ bắt khi đang dùng · tối đa 2 nguồn cùng lúc · \(sources.list.sources.count + 1) nguồn"
-                )
-                .font(Typography.caption).foregroundStyle(Palette.text3).lineLimit(1)
-                .help(
-                    Text(
-                        verbatim:
-                            "Chỉ bắt hình khi nguồn đang có trong cảnh lên màn hoặc xem trước · tối đa 2 nguồn cùng lúc · hình thu nhỏ 5 khung mỗi giây"
-                    ))
-                Spacer(minLength: 0)
+            // Camera là nhóm riêng vì có ngân sách riêng (TV.1 PR 3, mẫu `cam-*`).
+            header(
+                "Camera", "luôn sẵn sàng · tối đa 2 camera · \(cameras.count) camera",
+                help:
+                    "Camera bật Luôn sẵn sàng chạy suốt khi Hệ thống mở; camera khác chạy khi có trong cảnh đang lên (màn LED, hình gửi Zoom, bản ghi, xem trước) · tối đa 2 camera chạy cùng lúc, không tính vào 2 nguồn bắt hình"
+            )
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
+                ForEach(cameras) { source in
+                    CaptureSourceCard(source: source)
+                }
+                AddCameraCard()
             }
-            .padding(.top, 12)
-            .padding(.bottom, 8)
+            header(
+                "Zoom và bắt hình", "chỉ bắt khi đang dùng · tối đa 2 nguồn cùng lúc · \(captures.count + 1) nguồn",
+                help:
+                    "Chỉ bắt hình khi nguồn đang có trong cảnh lên màn hoặc xem trước · tối đa 2 nguồn cùng lúc · hình thu nhỏ 5 khung mỗi giây"
+            )
             LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
                 ZoomSourceCard()
-                ForEach(sources.list.sources) { source in
+                ForEach(captures) { source in
                     CaptureSourceCard(source: source)
                 }
                 AddSourceCard()
@@ -45,18 +48,45 @@ struct InputSourcesSection: View {
         .onDisappear { sources.setThumbnailsVisible(false, hub: environment.zoomSource.hub) }
     }
 
+    private func header(_ title: String, _ detail: String, help: String) -> some View {
+        HStack(spacing: 8) {
+            Text(verbatim: title).font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
+            Text(verbatim: detail).font(Typography.caption).foregroundStyle(Palette.text3).lineLimit(1)
+                .help(Text(verbatim: help))
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+    }
+
     /// Sự cố của cả nhóm nguồn: một dòng ngay trên lưới.
     @ViewBuilder private func note(_ sources: CaptureSourcesController) -> some View {
-        if !sources.hasPermission && !sources.list.sources.isEmpty {
+        if !sources.hasPermission && sources.list.sources.contains(where: { !$0.kind.isCamera }) {
             NoteRow(
                 title: "Chưa có quyền Ghi màn hình.",
                 detail: "Nguồn Zoom vẫn chạy; các nguồn khác chờ tới khi bạn cho phép.",
                 action: ("Mở Cài đặt hệ thống", Self.openPrivacySettings))
+        } else if sources.hasCameraPermissionProblem {
+            NoteRow(
+                title: "Chưa có quyền Camera.",
+                detail: "Vùng camera trong các bố cục đang trống, nền trang lộ ra. Lời vẫn chiếu bình thường.",
+                action: ("Mở Cài đặt hệ thống", Self.openCameraSettings))
+        } else if let busy = sources.list.cameras.first(where: { sources.statuses[$0.id] == .waiting(.inUse) }) {
+            NoteRow(
+                title: "“\(busy.name)” đang bị ứng dụng khác dùng.",
+                detail:
+                    "Giữ khung cuối 5 giây rồi để trống. Trong ứng dụng đó chọn camera khác, Hệ thống tự lấy lại hình.",
+                action: nil)
         } else if let first = sources.denied.first, let source = sources.list[first] {
             NoteRow(
                 title: "Đang dùng hết 2 nguồn bắt hình.",
                 detail: "“\(source.name)” chưa lên được; gỡ một nguồn khỏi cảnh để dùng nguồn này.", action: nil)
         }
+    }
+
+    static func openCameraSettings() {
+        let url = "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera"
+        if let link = URL(string: url) { NSWorkspace.shared.open(link) }
     }
 
     static func openPrivacySettings() {
@@ -99,8 +129,7 @@ struct CaptureSourceCard: View {
         let isLive = environment.show?.state.pinnedInput?.id == source.id
         let state = Self.state(
             source, status: sources.statuses[source.id], denied: sources.denied.contains(source.id),
-            permitted: sources.hasPermission, isLive: isLive, format: sources.cameraFormats[source.id],
-            hint: sources.cadenceHint(for: source.id))
+            permitted: sources.hasPermission, isLive: isLive, hint: sources.cadenceHint(for: source.id))
         VStack(alignment: .leading, spacing: 6) {
             ZStack {
                 Palette.bgStage
@@ -127,7 +156,14 @@ struct CaptureSourceCard: View {
                 }
             }
             .overlay(alignment: .bottomLeading) {
-                Badge(text: "\(source.frameRate) k/g", color: .white).padding(6)
+                Badge(text: Self.rateBadge(source, running: sources.cameraFormats[source.id]), color: .white)
+                    .padding(6)
+            }
+            .overlay(alignment: .topLeading) {
+                if source.kind.isCamera, sources.isMainCamera(source.id) {
+                    Badge(text: "Chính", color: Palette.accent).padding(6)
+                        .help(Text(verbatim: "Camera chính: mọi bố cục có vùng Camera chính dùng camera này"))
+                }
             }
             .overlay(alignment: .bottomTrailing) {
                 if source.exposesWholeDisplay {
@@ -155,12 +191,22 @@ struct CaptureSourceCard: View {
         .contextMenu {
             Button(isLive ? "Bỏ khỏi Nền" : "Lên Nền") { environment.toggleCaptureSource(source.id) }
             Divider()
-            Button("Thiết lập: tên, cắt, tần số…") { sources.edit(source) }
+            if source.kind.isCamera {
+                Button("Camera chính") { sources.setMainCamera(source.id) }
+                    .disabled(sources.isMainCamera(source.id))
+                Button("Thiết lập: tên, định dạng, lật gương…") {
+                    Task { await sources.openCameraSetup(editing: source) }
+                }
+            } else {
+                Button("Thiết lập: tên, cắt, tần số…") { sources.edit(source) }
+            }
             if !source.kind.isCamera {
                 Button(Self.changeTitle(source.kind)) { sources.pick(Self.pickKind(source.kind), replacing: source) }
             }
             Divider()
-            Button("Xoá nguồn", role: .destructive) { environment.removeCaptureSource(source.id) }
+            Button(source.kind.isCamera ? "Xoá camera “\(source.name)”" : "Xoá nguồn", role: .destructive) {
+                environment.removeCaptureSource(source.id)
+            }
         }
         .help(Text(verbatim: "\(source.name) · \(state.hint ?? state.text)"))
         .accessibilityElement(children: .combine)
@@ -178,17 +224,17 @@ struct CaptureSourceCard: View {
     /// Dòng trạng thái dưới tên thẻ.
     static func state(
         _ source: InputSource, status: ScreenCaptureSupervisor.Status?, denied: Bool, permitted: Bool, isLive: Bool,
-        format: CameraFormat? = nil, hint: String? = nil
+        hint: String? = nil
     ) -> CardState {
-        var what = detail(source.kind)
-        if let format {
-            what += " \(format.height)p\(format.frameRate)"
-        }
-        if !permitted {
+        let what = detail(source.kind)
+        let isCamera = source.kind.isCamera
+        if !permitted && !isCamera {
             return CardState(text: "Chưa được phép", lamp: .steady(Palette.late), isWaiting: true)
         }
         if denied {
-            return CardState(text: "Đang dùng hết 2 nguồn bắt hình", lamp: .steady(Palette.late), isWaiting: true)
+            return CardState(
+                text: isCamera ? "Đang dùng hết 2 camera" : "Đang dùng hết 2 nguồn bắt hình",
+                lamp: .steady(Palette.late), isWaiting: true)
         }
         switch status {
         case .connecting:
@@ -201,16 +247,25 @@ struct CaptureSourceCard: View {
         case .waiting(let reason):
             let text: String
             switch reason {
-            case .noTarget: text = "Chờ \(what)"
+            case .noTarget: text = isCamera ? "Chưa cắm · cắm lại là tự chạy, cổng nào cũng được" : "Chờ \(what)"
             case .lost: text = "Mất hình · giữ khung cuối 5 giây rồi trống"
-            case .notPermitted: text = "Chưa được phép"
-            case .inUse: text = "Ứng dụng khác đang dùng camera · đang thử lại"
+            case .notPermitted: text = isCamera ? "Chưa được phép dùng camera" : "Chưa được phép"
+            case .inUse: text = "Ứng dụng khác đang dùng camera · thử lại sau 5 giây"
             case .failed, .timedOut: text = "Đang thử lại · \(what)"
             }
             return CardState(text: text, lamp: .steady(Palette.late), isWaiting: true)
         case nil:
             return CardState(text: "Sẵn sàng · \(what)", lamp: .steady(Palette.ok), isWaiting: false)
         }
+    }
+
+    /// Nhãn góc dưới: camera ghi định dạng đang chạy (hoặc đã chọn, "Tự chọn"), nguồn khác ghi tần số.
+    static func rateBadge(_ source: InputSource, running: CameraFormat?) -> String {
+        guard source.kind.isCamera else { return "\(source.frameRate) k/g" }
+        if let format = running ?? source.cameraFormat {
+            return "\(format.height)p \(format.frameRate)"
+        }
+        return "Tự chọn"
     }
 
     private static func detail(_ kind: InputSource.Kind) -> String {
@@ -220,7 +275,7 @@ struct CaptureSourceCard: View {
         case .application(let bundleID): return "mọi cửa sổ \(appName(bundleID))"
         case .display: return "cả màn hình"
         case .zoomFeed: return "Zoom"
-        case .camera: return "camera"
+        case .camera(let identity): return identity.name.isEmpty ? "camera" : identity.name
         }
     }
 
@@ -274,6 +329,37 @@ private struct Badge: View {
         .padding(.horizontal, 5)
         .frame(height: 16)
         .background(RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.66)))
+    }
+}
+
+/// Ô "Thêm camera": mở hộp Thêm camera (TV.1 PR 3).
+private struct AddCameraCard: View {
+    @Environment(AppEnvironment.self) private var environment
+    @State private var isHovered = false
+
+    var body: some View {
+        Button {
+            Task { await environment.chooseCamera() }
+        } label: {
+            VStack(spacing: 6) {
+                Image(systemName: "video.badge.plus").font(.system(size: 16))
+                Text(verbatim: "Thêm camera").font(Typography.caption)
+            }
+            .foregroundStyle(isHovered ? Palette.text : Palette.text2)
+            .frame(maxWidth: .infinity)
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .strokeBorder(
+                        isHovered ? Palette.accentLine : Palette.lineStrong,
+                        style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .help(Text(verbatim: "Camera cắm USB, card thu HDMI, camera của máy hoặc iPhone qua Camera Liền mạch"))
+        .accessibilityLabel(Text(verbatim: "Thêm camera"))
     }
 }
 
