@@ -447,6 +447,7 @@ Thứ tự, mẫu cần duyệt và câu hỏi: [README-led-nang-cao-dieu-khien-
 - [ ] Mac không chờ mẫu: N7.2, N3a.2, N11.3, N8.2
   - [x] N7.2 bộ vẽ Nền chuyển động (2026-12-17): `GeneratedBackgroundPool` + `generated_fragment`, `VideoPlayerPool` giao `.tcbg`, lệnh ⌘K "Thêm bộ Nền chuyển động dựng sẵn", Kiểm tra trước buổi nhóm đọc `.tcbg`. Chưa có: ảnh nhỏ thẻ media và trình sửa thông số (N7.3, chờ mẫu)
   - [x] N3a.2 Chỉnh hình nguồn trong bộ trộn (2026-12-17, cùng PR 328): `InputFrame.adjust`, `InputFrameHub.setAdjust`/`setAdjusts`, `Compositor.drawSource` (`source_fragment`, `source_matte_fragment`, xoay 180 bằng đảo uv), app đẩy bảng chỉnh theo danh sách nguồn. Ảnh thu nhỏ khung Media vẫn là khung thô
+  - [x] N11.3 nút MIDI và OSC vào (2026-12-17, cùng PR 328): `App/TrinhChieu/Control/` (`MIDIInputService` CoreMIDI, `OSCServer` UDP cổng 9300, `ControlLinkService`), `ControlOrigin.midi`, `.osc`; tạm bật bằng `-controlLink YES`, gán nút bằng bảng phím (giao diện ở N11.4)
 - [ ] Mac chờ mẫu: N7.3, N3a.3 (sau TV.1 PR 3), N3b.2, N11.4, N11.5, N8.3; N11.6 hướng dẫn Stream Deck qua Companion
 
 ## 5. Hai chuỗi và các đợt Mac
