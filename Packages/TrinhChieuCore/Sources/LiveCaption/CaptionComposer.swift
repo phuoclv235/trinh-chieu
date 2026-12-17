@@ -244,6 +244,18 @@ public struct CaptionComposer: Sendable {
         now.timeIntervalSince(start) + 0.000_001
     }
 
+    /// Câu gốc của một dòng phụ đề (TA.3): dòng mang đúng `id` câu gốc, hoặc là phần tách thứ 1 đến
+    /// `maxParts` của nó. `nil` khi không câu nào trong `candidates` khớp.
+    public static func unitID(ofLine lineID: UUID, candidates: some Sequence<UUID>, maxParts: Int = 32) -> UUID? {
+        for candidate in candidates {
+            if candidate == lineID { return candidate }
+            for index in 1...max(1, maxParts) where partID(candidate, index: index) == lineID {
+                return candidate
+            }
+        }
+        return nil
+    }
+
     /// `id` của phần thứ `index` khi tách dòng: phần 0 giữ nguyên, phần sau suy ra tất định.
     static func partID(_ id: UUID, index: Int) -> UUID {
         guard index > 0 else { return id }

@@ -61,6 +61,9 @@ Nhận dạng lời nói (Gemini Live qua WebSocket, `Audio/`), gom câu, dịch
 | `Suggestion/SpokenFollowUp.swift` | `SpokenFollowUp`, `ReferenceAnchor` (mở rộng), `SpokenReferenceDetector` (mở rộng): Một địa chỉ không có tên sách trong lời nói, đã hiểu theo mốc: "câu 17", "đoạn 4", "câu kế", "next chapter". |
 | `Suggestion/VerseQuoteIndex.swift` | `VerseQuoteIndex`: Chỉ mục cặp từ liền nhau của một bản dịch, trong bộ nhớ: nhận ra câu Kinh Thánh khi người giảng đọc nguyên văn mà không nói địa chỉ. |
 | `TextWords.swift` | `TextWord`, `TextWords`: Một từ của câu tách theo khoảng trắng, kèm khoá so khớp. |
+| `Transcript/TranscriptEntry.swift` | `TranscriptEntry`, `TranscriptDocument`, `TranscriptCoding`: Một dòng của Bản chép buổi nhóm (TA.3). |
+| `Transcript/TranscriptExport.swift` | `SubtitleCue`, `SubtitleOptions`, `TranscriptExport`: Xuất Bản chép buổi nhóm (TA.3): phụ đề `.srt`, `.vtt` |
+| `Transcript/TranscriptRecorder.swift` | `TranscriptRecorder`: Giữ trạng thái "dòng nào đã ghi" của Bản chép buổi nhóm (TA.3) để App chỉ việc nối `Data` vào tệp `.jsonl`. |
 | `TranslationOutput.swift` | `TranslationOutputError`, `TranslationOutput`: Làm sạch và kiểm kết quả của bộ dịch. |
 | `TranslationPrompt.swift` | `TranslationPrompt`: Lời nhắc chung cho bộ dịch là mô hình ngôn ngữ: mọi bộ chuyển đổi của nhà cung cấp (TP.3b) dùng một nội dung đã kiểm. |
 | `ZoomCaptionEndpoint.swift` | `ZoomCaptionError`, `ZoomCaptionEndpoint`: Địa chỉ nhận phụ đề của một cuộc họp Zoom (chủ phòng bấm "Sao chép mã API" trong mục Phụ đề của Zoom). |
