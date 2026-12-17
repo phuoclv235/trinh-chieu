@@ -40,6 +40,8 @@ let usage = """
                               [--no-prepared] [--zoom-url <mã API phụ đề Zoom>]
                               [--suggest <tệp ra> [--suggest-expect <tệp>] [--no-quotes]
                                [--paraphrase [--key-env <biến>] [--hints <tệp json>]]] [tệp.jsonl]
+           caption-replay --follow <bộ trình chiếu.json> (--transcript <bản chép.jsonl> --truth <mốc thật.json>
+                              | --synthetic <hạt giống>) [--sweep] [--manual-only]
     """
 
 func fail(_ message: String) -> Never {
@@ -324,6 +326,10 @@ struct ReplayFrame: Encodable {
     var lines: [String: [String]]
 }
 
+if CommandLine.arguments.contains("--follow") {
+    // TA.7: đo bộ dò theo lời hát, chế độ riêng không chạy phiên dịch.
+    FollowCommand.run(Array(CommandLine.arguments.dropFirst()))
+}
 let options = parseOptions(Array(CommandLine.arguments.dropFirst()))
 
 let inputData: Data

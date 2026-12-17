@@ -4,6 +4,9 @@ import Foundation
 public struct TranscriptEntry: Sendable, Hashable, Codable {
     public enum Kind: String, Sendable, Hashable, Codable {
         case header, source, translation, mark
+        /// Bản nháp nhận dạng có mốc giờ (TA.7), chỉ ghi khi bật công tắc gỡ lỗi để đo bộ dò theo lời hát. Bộ xuất bỏ
+        /// qua. `unitID` là mã đoạn nhận dạng (bản nháp dài dần của cùng đoạn cùng mã).
+        case partial
     }
 
     public var kind: Kind

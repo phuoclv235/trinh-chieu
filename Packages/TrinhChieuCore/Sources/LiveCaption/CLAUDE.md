@@ -42,6 +42,8 @@ Nhận dạng lời nói (Gemini Live qua WebSocket, `Audio/`), gom câu, dịch
 | `ClaudeTranslator.swift` | `ClaudeTranslatorConfiguration`, `ClaudeTranslatorError`, `TranslatorHealth`, `TranslatorUsage`, `ClaudeTranslator`: Bộ dịch gọi API Messages của Anthropic (đặc tả TP.3b mục 4). |
 | `DraftStabilizer.swift` | `DraftStabilizer`: Tự chốt sớm phần đã ổn định của bản nháp nhận dạng (TP.3b), để không phải chờ bộ nhận dạng chốt câu (Gemini Live chốt sau 10 đến 30 giây). |
 | `EchoTranslator.swift` | `EchoTranslator`: Bộ dịch giả cho công cụ phát lại và test: trả lại chữ nguồn có gắn nhãn ngôn ngữ đích, không gọi mạng. |
+| `Follow/LyricFollowEvaluation.swift` | `LyricFollowEvaluation`, `SyntheticSinging`: Chấm bộ dò theo lời hát (TA.7 mục 3.2) trên một bản chép có mốc giờ và các mốc sang trang thật của người trực. |
+| `Follow/LyricFollower.swift` | `LyricFollower`, `LyricStopWords`: Bộ dò theo lời hát (TA.7): biết trước lời của bài, nghe vài từ khớp theo thứ tự để biết ban hát đã hát xong trang đang chiếu hay đã sang trang kế. |
 | `Glossary.swift` | `GlossaryEntry`, `Glossary`, `GlossaryMatcher`: Bảng thuật ngữ dịch (`glossary.json` trong thư viện, `schemaVersion` 1 |
 | `HTTPTransport.swift` | `SecretProviding`, `StaticSecrets`, `HTTPResponse`, `HTTPTransport`, `URLSessionTransport`: Đường gửi HTTP. |
 | `InterpretationEngine.swift` | `InterpretationEngine`: Một lần Bật phiên dịch, từ tiếng vào tới khung phụ đề (TP.2, TP.4): bộ nhận dạng cho lời gốc, ``CaptionSession`` (lớp chốt sớm, Kinh Thánh, dịch máy) cho khung phụ đề |

@@ -208,7 +208,7 @@ public enum TranscriptExport {
             case .mark: result.append(.mark(entry))
             case .source: result.append(.unit(entry, translations[position] ?? []))
             case .translation where orphans.contains(position): result.append(.orphan(entry))
-            case .translation, .header: break
+            case .translation, .header, .partial: break
             }
         }
         return result
