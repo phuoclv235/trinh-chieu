@@ -3,7 +3,7 @@ import Foundation
 
 extension LibraryStore {
     /// Tài liệu và media một gói cần chứa.
-    private struct BundleSelection {
+    struct BundleSelection {
         var plans: [ServicePlan] = []
         var presentations: [Presentation] = []
         var themes: [Theme] = []
@@ -19,6 +19,11 @@ extension LibraryStore {
     /// bản dịch Kinh Thánh (chỉ ghi mã bản dịch vào `manifest.json`).
     public func exportBundle(planID: UUID, to destination: URL) async throws {
         guard let plan = plans[planID] else { throw LibraryStoreError.documentNotFound(planID) }
+        try await writeBundle(planSelection(plan), kind: .plan, rootIDs: [planID], to: destination)
+    }
+
+    /// Tài liệu và media gói của một chương trình cần chứa.
+    func planSelection(_ plan: ServicePlan) -> BundleSelection {
         var presentationIDs: [UUID] = []
         var themeIDs: [UUID] = []
         var mediaIDs: [MediaID] = []
@@ -41,7 +46,7 @@ extension LibraryStore {
         selection.plans = [plan]
         selection.looks = looks.values.sorted { $0.id.uuidString < $1.id.uuidString }
         selection.translations = translations
-        try await writeBundle(selection, kind: .plan, rootIDs: [planID], to: destination)
+        return selection
     }
 
     /// Xuất gói mang đi cho các bộ trình chiếu, kèm mẫu trình bày và media chúng dùng.
@@ -55,7 +60,7 @@ extension LibraryStore {
 
     /// Gom bộ trình chiếu, mẫu và media được tham chiếu. Mã không còn trong thư viện thì bỏ qua (mục chương trình
     /// tương ứng hiện "Không tìm thấy" ở máy nhận như ở máy này).
-    private func collect(presentationIDs: [UUID], themeIDs: [UUID], mediaIDs: [MediaID]) -> BundleSelection {
+    func collect(presentationIDs: [UUID], themeIDs: [UUID], mediaIDs: [MediaID]) -> BundleSelection {
         var selection = BundleSelection()
         var seenPresentations: Set<UUID> = []
         var themeOrder: [UUID] = themeIDs
@@ -104,9 +109,14 @@ extension LibraryStore {
         return ids
     }
 
-    private func writeBundle(
-        _ selection: BundleSelection, kind: PortableBundleKind, rootIDs: [UUID], to destination: URL
-    ) async throws {
+    /// Ghi gói. `allowMissingMedia`: media chép mà tệp đã mất thì bỏ qua và trả mã của nó (Bản sao lưu, TS.4) thay vì
+    /// ném lỗi.
+    @discardableResult
+    func writeBundle(
+        _ selection: BundleSelection, kind: PortableBundleKind, rootIDs: [UUID], to destination: URL,
+        allowMissingMedia: Bool = false
+    ) async throws -> [MediaID] {
+        var missing: [MediaID] = []
         var documents: [String: Data] = [:]
         for plan in selection.plans {
             documents[LibraryLayout.documentPath(.plan, plan.id)] = try DocumentCoding.encode(plan)
@@ -125,7 +135,11 @@ extension LibraryStore {
         for info in selection.media {
             if info.origin.kind == .copied {
                 let path = LibraryLayout.mediaFilePath(info.id, fileExtension: info.fileExtension)
-                guard mediaFileExists(info) else { throw LibraryStoreError.mediaFileMissing(info.id) }
+                guard mediaFileExists(info) else {
+                    guard allowMissingMedia else { throw LibraryStoreError.mediaFileMissing(info.id) }
+                    missing.append(info.id)
+                    continue
+                }
                 mediaFiles.append(PortableBundleArchive.MediaFile(path: path, source: layout.url(path)))
             }
             documents[LibraryLayout.mediaInfoPath(info.id)] = try DocumentCoding.encode(info)
@@ -139,6 +153,7 @@ extension LibraryStore {
                 manifest: manifest, documents: documents, mediaFiles: mediaFiles, to: destination)
         }
         .value
+        return missing
     }
 
     // MARK: - Mở
