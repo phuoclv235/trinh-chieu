@@ -10,7 +10,7 @@ Cửa sổ Thư viện của giai đoạn 7 (mẫu `design/service-log.html`, `d
 
 ## Kiểu chính
 
-`LibraryWindow`, `LibraryWindowCommands`, `ServiceLogBrowser`, `ServiceLogPane`, `ServiceLogReportView`, `MediaCleanupPane`
+`LibraryWindow`, `LibraryWindowCommands`, `ServiceLogBrowser`, `ServiceLogPane`, `ServiceLogReportView`, `MediaCleanupPane`, `ConflictPane`
 
 ## Tệp nguy hiểm
 
@@ -26,7 +26,8 @@ Lõi: `Packages/TrinhChieuCore/Tests/LibraryStoreTests` (nhật ký cũ), `CoreM
 
 | Tệp | Nội dung |
 | --- | --- |
-| `LibraryWindow.swift` | `LibraryWindow`, `LibraryWindowCommands`: Cửa sổ Thư viện: thanh bên các mục (Nhật ký buổi nhóm, Dọn media), mục menu Cửa sổ › "Nhật ký buổi nhóm…". |
+| `ConflictPane.swift` | `ConflictPane`: Mục Xử lý xung đột: danh sách tệp `.conflict-`, so bộ trình chiếu hai cột theo đoạn và trường, chọn từng phần rồi Áp dụng; loại khác chọn cả bản; bài đang lên màn chỉ giữ bản của bạn. |
+| `LibraryWindow.swift` | `LibraryWindow`, `LibraryWindowCommands`: Cửa sổ Thư viện: thanh bên các mục (Nhật ký buổi nhóm, Dọn media, Xử lý xung đột), mục menu Cửa sổ › "Nhật ký buổi nhóm…". |
 | `MediaCleanupPane.swift` | `MediaCleanupPane`, `BannerStyle`: Mục Dọn media: quét media không còn dùng, chọn, chuyển vào thùng rác, Hoàn tác, khôi phục lần dọn trước; khoá khi đang Khoá, Tập dượt, có nội dung trên màn. |
 | `ServiceLogBrowser.swift` | `ServiceLogBrowser`, `ServiceLogFormat`: Quét nhật ký buổi nhóm ở nền, dựng báo cáo buổi đang chọn, xoá có hoàn tác, xuất tóm tắt, CSV, mốc chương, Bản chép buổi nhóm (đọc `.jsonl` cùng ngày ở Tài liệu › TrinhChieu › Phiên dịch). |
 | `ServiceLogPane.swift` | `ServiceLogPane`: Mục Nhật ký buổi nhóm: danh sách buổi theo tháng, đầu chi tiết, hộp xác nhận xoá, dải Hoàn tác. |

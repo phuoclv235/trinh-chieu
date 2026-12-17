@@ -13,6 +13,7 @@ struct LibraryWindow: View {
     enum Section: String, CaseIterable, Identifiable {
         case serviceLog
         case mediaCleanup
+        case conflicts
 
         var id: String { rawValue }
 
@@ -20,6 +21,7 @@ struct LibraryWindow: View {
             switch self {
             case .serviceLog: "Nhật ký buổi nhóm"
             case .mediaCleanup: "Dọn media"
+            case .conflicts: "Xử lý xung đột"
             }
         }
 
@@ -27,6 +29,7 @@ struct LibraryWindow: View {
             switch self {
             case .serviceLog: "clock.arrow.circlepath"
             case .mediaCleanup: "sparkles"
+            case .conflicts: "arrow.triangle.branch"
             }
         }
     }
@@ -100,6 +103,8 @@ struct LibraryWindow: View {
                 }
             case .mediaCleanup:
                 MediaCleanupPane(library: library)
+            case .conflicts:
+                ConflictPane(library: library)
             }
         } else {
             EmptyStateView(
