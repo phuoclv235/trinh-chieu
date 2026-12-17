@@ -143,7 +143,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let presentationEditing = PresentationEditing()
     /// Cửa sổ Trợ lý soạn (TA.2): chữ đang dán và bản nháp, giữ tới khi thoát ứng dụng.
     let composeAssistant = ComposeAssistantModel()
-    /// Máy chủ web nội bộ dùng chung của remote và trang phụ đề trên điện thoại (TP.7 PR 2).
+    /// Máy chủ web nội bộ dùng chung của remote, trang phụ đề trên điện thoại (TP.7 PR 2) và máy con (TM.5).
     let webHost = LocalWebHost()
     /// Remote web (giai đoạn 5, X3, X5): mặc định tắt; bật ở Cài đặt > Từ xa.
     let remoteWeb = RemoteBridge()
@@ -153,6 +153,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let zoomCaptions = ZoomCaptionBridge()
     /// Mảng Đèn (TL.5): mặc định tắt; bật ở Cài đặt › Đèn.
     let lighting = LightingModule()
+    /// Máy chủ của Máy con (TM.5): mặc định tắt; bật ở Cài đặt › Máy con. Gắn `/node/…` vào ``webHost``.
+    let nodes = NodeBridge()
     /// Nút MIDI và OSC (N11.3): tạm bật bằng tham số `-controlLink YES`.
     let controlLink = ControlLinkService()
     /// Việc menu chuột phải "Gán phím tắt…" nhờ thẻ Cài đặt > Phím tắt mở sẵn ô ghi phím (giai đoạn 5, K3b). Thẻ
@@ -246,6 +248,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         remoteWeb.startIfEnabled(self)
         captionWeb.startIfEnabled(self)
         lighting.startIfEnabled(self)
+        let locator = mediaLocator
+        nodes.startIfEnabled(self, mediaURL: { locator.url(for: $0) })
         controlLink.startIfRequested(self)
     }
 
@@ -267,6 +271,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             sink.onScenes = { [weak self] program, broadcast, preview in
                 self?.captureSources.updateDemand(program: program, broadcast: broadcast, preview: preview)
             }
+            sink.onOutputs = { [weak self] publication in self?.nodes.publish(publication) }
             let clock = SystemShowClock()
             let journal = self.journal ?? Self.makeJournal()
             self.journal = journal
@@ -599,6 +604,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         await captureSources.stop()
         logger.info("Thoát Hệ thống: ghi thư viện và nhật ký buổi nhóm")
         await lighting.shutdown()
+        await nodes.shutdown()
         await library?.flush()
         await closeLibrary()
         await journal?.flush()

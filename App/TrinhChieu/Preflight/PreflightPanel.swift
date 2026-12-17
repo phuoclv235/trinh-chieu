@@ -336,6 +336,10 @@ private struct PreflightGroupRow: View {
             environment.preflight.isPanelShown = false
             settingsTab = SettingsTab.audio.rawValue
             openSettings()
+        case .openNodeSettings:
+            environment.preflight.isPanelShown = false
+            settingsTab = SettingsTab.nodes.rawValue
+            openSettings()
         case .openScreenCapturePrivacy:
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
                 NSWorkspace.shared.open(url)

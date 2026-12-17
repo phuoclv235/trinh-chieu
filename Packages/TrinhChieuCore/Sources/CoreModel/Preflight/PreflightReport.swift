@@ -96,6 +96,14 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case outputResolutionMismatch
         /// Một ứng dụng khác chiếm CPU trên 50% (một nhân); `subject` là `<tên>\u{1F}<phần trăm>`.
         case busyCPU
+        /// Máy con đang được gán màn mà mất liên lạc (TM.5); `subject` là tên máy con.
+        case nodeOffline
+        /// Máy con khác phiên bản hay không đọc được cảnh (TM.5); `subject` là tên máy con.
+        case nodeVersion
+        /// Máy con còn thiếu media (TM.5); `subject` là tên máy con, `\u{1F}`, số media.
+        case nodeMissingMedia
+        /// Máy con thiếu phông (TM.5); `subject` là tên máy con, `\u{1F}`, tên các phông.
+        case nodeMissingFonts
     }
 
     /// Ổn định qua các lần kiểm: loại, mục và đối tượng. Giao diện dùng để giữ trạng thái mở, đóng.

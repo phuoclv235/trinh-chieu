@@ -183,6 +183,7 @@ enum MachineFactsReader {
         facts.isHot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
         facts.isOnBattery = isOnBattery()
         facts.outputModes = outputModes(environment)
+        facts.nodes = environment.nodes.preflightNodes
         return facts
     }
 

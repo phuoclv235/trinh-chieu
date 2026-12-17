@@ -1,0 +1,454 @@
+import CoreModel
+import Foundation
+
+/// Câu chữ và mô hình trình bày của Cài đặt › Máy con, chấm máy con trên thanh công cụ và thanh cảnh báo ở máy chủ
+/// (TM.5, mẫu `design/nodes.html` Phuoc duyệt 2026-12-17). Thuần: giao diện SwiftUI chỉ vẽ những gì ở đây.
+public enum NodeHostText {
+    // MARK: - Tên chung
+
+    /// Tên vai trên giao diện (`docs/thuat-ngu.md`); `nil` là Không dùng.
+    public static func roleName(_ target: OutputTarget?) -> String {
+        switch target {
+        case .program: "Đầu ra chính"
+        case .broadcast: "Cửa sổ phát"
+        case .stage: "Màn hình nhắc"
+        case nil: "Không dùng"
+        }
+    }
+
+    /// Thứ tự bốn vai của điều khiển phân đoạn.
+    public static let roleChoices: [OutputTarget?] = [.program, .broadcast, .stage, nil]
+
+    // MARK: - Số
+
+    /// Số có một chữ số lẻ, dấu phẩy thập phân: `0,4`.
+    public static func decimal(_ value: Double) -> String {
+        guard value.isFinite else {
+            return "—"
+        }
+        let tenths = Int((abs(value) * 10).rounded())
+        let sign = value < 0 && tenths > 0 ? "-" : ""
+        return "\(sign)\(tenths / 10),\(tenths % 10)"
+    }
+
+    /// Dung lượng ngắn: `1,2 GB`, `350 MB`, `12 KB`.
+    public static func bytes(_ count: Int) -> String {
+        let value = Double(max(count, 0))
+        if value >= 1_000_000_000 {
+            return "\(decimal(value / 1_000_000_000)) GB"
+        }
+        if value >= 1_000_000 {
+            return "\(Int((value / 1_000_000).rounded())) MB"
+        }
+        return "\(Int((value / 1_000).rounded(.up))) KB"
+    }
+
+    /// Khoảng thời gian ngắn: `12 giây`, `5 phút`, `3 giờ`, `2 ngày`.
+    public static func duration(_ seconds: TimeInterval) -> String {
+        let value = seconds.isFinite ? max(Int(seconds), 0) : 0
+        if value < 60 {
+            return "\(value) giây"
+        }
+        if value < 3_600 {
+            return "\(value / 60) phút"
+        }
+        if value < 86_400 {
+            return "\(value / 3_600) giờ"
+        }
+        return "\(value / 86_400) ngày"
+    }
+
+    /// Giờ `9:41:06` theo múi giờ cho trước.
+    public static func clockTime(_ date: Date, timeZone: TimeZone) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
+        let hour = parts.hour ?? 0
+        let minute = parts.minute ?? 0
+        let second = parts.second ?? 0
+        return "\(hour):" + (minute < 10 ? "0" : "") + "\(minute):" + (second < 10 ? "0" : "") + "\(second)"
+    }
+
+    /// `4:12`: số giây còn lại của một yêu cầu ghép.
+    public static func countdown(_ seconds: Int) -> String {
+        let value = max(seconds, 0)
+        return "\(value / 60):" + (value % 60 < 10 ? "0" : "") + "\(value % 60)"
+    }
+
+    // MARK: - Đầu danh sách, thanh công cụ
+
+    /// "2 / 8 · 2 đang nối · 1 mất liên lạc"; rỗng thì "tối đa 8 máy".
+    public static func listMeta(rows: [NodeRow], maxNodes: Int = NodeHub.maxNodes) -> String {
+        guard !rows.isEmpty else {
+            return "tối đa \(maxNodes) máy"
+        }
+        let lost = rows.filter { $0.lamp == .lost }.count
+        var text = "\(rows.count) / \(maxNodes) · \(rows.count - lost) đang nối"
+        if lost > 0 {
+            text += " · \(lost) mất liên lạc"
+        }
+        return text
+    }
+
+    /// Màu cụm máy con trên thanh công cụ.
+    public enum IndicatorLevel: String, Sendable, Hashable {
+        /// Mọi máy đang nối, không có gì cần để ý.
+        case ok
+        /// Có máy chậm, thiếu media, thiếu phông, khác bản.
+        case late
+        /// Có máy mất liên lạc.
+        case lost
+    }
+
+    /// Cụm máy con: số máy đang nối, màu, chú giải. `nil` khi chưa ghép máy nào (không hiện cụm).
+    public static func indicator(rows: [NodeRow], warnings: [NodeWarning]) -> (
+        level: IndicatorLevel, connected: Int, summary: String
+    )? {
+        guard !rows.isEmpty else {
+            return nil
+        }
+        let connected = rows.filter { $0.lamp != .lost }.count
+        let lost = rows.count - connected
+        let level: IndicatorLevel
+        if warnings.contains(where: { if case .offline = $0 { true } else { false } }) {
+            level = .lost
+        } else if !warnings.isEmpty {
+            level = .late
+        } else {
+            level = .ok
+        }
+        var summary = "Máy con: \(connected) đang nối"
+        if lost > 0 {
+            summary += ", \(lost) mất liên lạc"
+        }
+        return (level, connected, summary)
+    }
+
+    /// "2 / 3 đang nối" ở đầu bảng nhỏ của thanh công cụ.
+    public static func popoverMeta(rows: [NodeRow]) -> String {
+        "\(rows.filter { $0.lamp != .lost }.count) / \(rows.count) đang nối"
+    }
+
+    /// Chữ bên phải một dòng của bảng nhỏ: mất liên lạc, đang chép media, hay độ lệch.
+    public static func popoverStatus(_ row: NodeRow) -> (text: String, tone: NodeRow.Tone) {
+        if row.lamp == .lost {
+            return (row.seenText.replacingOccurrences(of: " · ", with: " "), .danger)
+        }
+        if let copy = row.copyProgress {
+            return ("Chép media \(copy.done) / \(copy.total)", .normal)
+        }
+        if row.lamp == .late {
+            return (row.seenText, .late)
+        }
+        return (row.clockText, row.clockLate ? .late : .normal)
+    }
+
+    // MARK: - Thanh cảnh báo
+
+    /// Lời cảnh báo cho một `NodeWarning`. `name` là tên máy con.
+    public static func warning(_ warning: NodeWarning, name: String, status: NodeStatus?, now: Date) -> String {
+        switch warning {
+        case .offline:
+            let since = status?.lastHeard.map { " " + duration(now.timeIntervalSince($0)) } ?? ""
+            return "Máy con \(name) mất liên lạc\(since). Màn của nó đang giữ hình cuối."
+        case .lagging:
+            return "Máy con \(name) đang chậm: cảnh trên màn của nó có thể đổi trễ."
+        case .versionMismatch:
+            return "Máy con \(name) khác phiên bản với máy chủ: màn của nó giữ hình đang chiếu tới khi cập nhật."
+        case .missingMedia(_, let count):
+            return "Máy con \(name) còn thiếu \(count) media; lớp thiếu tạm giữ hình cũ."
+        case .missingFonts(_, let fonts):
+            return "Máy con \(name) thiếu phông \(fonts.prefix(3).joined(separator: ", ")); chữ dùng phông thay thế."
+        case .noInputs:
+            return "Máy con \(name) chưa hiện được Zoom, camera; ô đó để trống, chữ và nền vẫn đúng."
+        }
+    }
+
+    /// Mã ổn định của một cảnh báo (để ẩn rồi hiện lại khi tình trạng đổi).
+    public static func warningKey(_ warning: NodeWarning) -> String {
+        switch warning {
+        case .offline(let id): "offline.\(id)"
+        case .lagging(let id): "lagging.\(id)"
+        case .versionMismatch(let id): "version.\(id)"
+        case .missingMedia(let id, _): "media.\(id)"
+        case .missingFonts(let id, _): "fonts.\(id)"
+        case .noInputs(let id, _): "inputs.\(id)"
+        }
+    }
+
+    public static func nodeID(of warning: NodeWarning) -> NodeID {
+        switch warning {
+        case .offline(let id), .lagging(let id), .versionMismatch(let id), .missingMedia(let id, _),
+            .missingFonts(let id, _), .noInputs(let id, _):
+            id
+        }
+    }
+
+    // MARK: - Ghép
+
+    /// Dòng phụ của một yêu cầu ghép: "Hệ thống 0.9.17".
+    public static func pairingDetail(_ request: NodePairingRequestInfo) -> String {
+        "Hệ thống \(request.app.version)"
+    }
+
+    /// Lời báo sau khi gõ mã.
+    public static func approval(_ result: NodeApprovalResult) -> (text: String, isError: Bool) {
+        switch result {
+        case .approved(let node):
+            return ("Đã ghép \(node.name). Gán vai cho màn của nó ở danh sách dưới.", false)
+        case .wrongCode(let left):
+            return (
+                "Mã chưa đúng, còn \(left) lần. Sai cả \(left) lần thì yêu cầu bị huỷ, máy con hiện mã mới.", true
+            )
+        case .cancelled:
+            return ("Sai mã quá số lần: yêu cầu đã huỷ, máy con hiện mã mới.", true)
+        case .expired:
+            return ("Yêu cầu đã quá 5 phút: máy con hiện mã mới, chờ nó gửi lại.", true)
+        case .notFound:
+            return ("Yêu cầu này không còn: máy con đã huỷ hay đã gửi lại.", true)
+        case .full:
+            return ("Đã đủ \(NodeHub.maxNodes) máy con. Gỡ bớt một máy trước khi ghép thêm.", true)
+        }
+    }
+}
+
+/// Một máy con trong Cài đặt › Máy con và bảng nhỏ của thanh công cụ (mẫu `design/nodes.html`).
+public struct NodeRow: Sendable, Equatable, Identifiable {
+    public enum Lamp: String, Sendable, Hashable {
+        case ok
+        case late
+        case lost
+    }
+
+    public enum Tone: String, Sendable, Hashable {
+        case normal
+        case late
+        case danger
+    }
+
+    /// Một màn của máy con.
+    public struct Display: Sendable, Equatable, Identifiable {
+        public var id: String
+        public var name: String
+        /// "Màn 1".
+        public var detail: String
+        /// "1920 × 1080", "giữ hình cuối", "đã rút".
+        public var size: String
+        public var target: OutputTarget?
+        /// Máy con không còn báo màn này (đã rút): điều khiển mờ, vai vẫn giữ.
+        public var gone: Bool
+        /// Máy con mất liên lạc: màn giữ hình cuối.
+        public var held: Bool
+    }
+
+    /// Một dòng "Media", "Phông", "Nguồn vào".
+    public struct Fact: Sendable, Equatable {
+        public enum Kind: String, Sendable, Hashable {
+            case ok
+            case warn
+            case progress
+            case none
+        }
+
+        public var kind: Kind
+        /// Phần in đậm đứng đầu (ví dụ "Thiếu phông:"), có thể rỗng.
+        public var lead: String
+        public var text: String
+        /// 0...1 với `progress`.
+        public var fraction: Double?
+    }
+
+    public enum Alert: Sendable, Equatable {
+        case lost(lead: String, text: String)
+        case version(lead: String, text: String)
+    }
+
+    public var id: NodeID
+    public var name: String
+    public var lamp: Lamp
+    /// "Tivi sảnh: Đầu ra chính · …" hoặc "Chưa gán màn nào".
+    public var roles: [(display: String, role: String)]
+    public var clockText: String
+    public var clockLate: Bool
+    public var versionText: String
+    public var versionLate: Bool
+    public var seenText: String
+    public var seenTone: Tone
+    public var alert: Alert?
+    public var displays: [Display]
+    public var media: Fact
+    public var fonts: Fact
+    public var inputs: Fact?
+    /// Đang chép: đã có, tổng.
+    public var copyProgress: (done: Int, total: Int)?
+
+    public var rolesText: String {
+        roles.isEmpty ? "Chưa gán màn nào" : roles.map { "\($0.display): \($0.role)" }.joined(separator: " · ")
+    }
+
+    public static func == (lhs: NodeRow, rhs: NodeRow) -> Bool {
+        lhs.id == rhs.id && lhs.name == rhs.name && lhs.lamp == rhs.lamp && lhs.rolesText == rhs.rolesText
+            && lhs.clockText == rhs.clockText && lhs.clockLate == rhs.clockLate && lhs.versionText == rhs.versionText
+            && lhs.versionLate == rhs.versionLate && lhs.seenText == rhs.seenText && lhs.seenTone == rhs.seenTone
+            && lhs.alert == rhs.alert && lhs.displays == rhs.displays && lhs.media == rhs.media
+            && lhs.fonts == rhs.fonts && lhs.inputs == rhs.inputs && lhs.copyProgress?.done == rhs.copyProgress?.done
+            && lhs.copyProgress?.total == rhs.copyProgress?.total
+    }
+
+    /// Dựng dòng từ máy con đã ghép, tình trạng của hub (`nil` khi hub chưa biết), Danh sách cần có hiện tại và bản
+    /// của máy chủ.
+    public init(
+        node: PairedNode,
+        status: NodeStatus?,
+        manifest: MediaManifest?,
+        masterVersion: String,
+        now: Date,
+        timeZone: TimeZone = .current
+    ) {
+        id = node.id
+        name = node.name
+        let health = status?.health ?? .offline
+        let lost = health == .offline
+        let lastHeard = status?.lastHeard ?? node.lastSeen
+        let report = status?.report
+        let lagging =
+            health == .lagging || (status?.behind.values.contains { $0 >= NodeStatus.laggingRevisions } ?? false)
+        lamp = lost ? .lost : (lagging ? .late : .ok)
+
+        // Màn: các màn máy con báo, rồi các màn đã gán mà không còn báo (đã rút).
+        var displays: [Display] = []
+        for (index, display) in node.displays.enumerated() {
+            let size = "\(Int(display.pixelSize.width)) × \(Int(display.pixelSize.height))"
+            displays.append(
+                Display(
+                    id: display.id, name: display.name, detail: "Màn \(index + 1)",
+                    size: lost ? "giữ hình cuối" : size, target: node.assignment.displays[display.id],
+                    gone: false, held: lost))
+        }
+        let known = Set(node.displays.map(\.id))
+        for (displayID, target) in node.assignment.displays.sorted(by: { $0.key < $1.key })
+        where !known.contains(displayID) {
+            displays.append(
+                Display(
+                    id: displayID, name: "Màn đã rút", detail: "cắm lại là chiếu tiếp", size: "đã rút",
+                    target: target, gone: true, held: false))
+        }
+        self.displays = displays
+        roles = displays.compactMap { display in
+            display.target.map { (display.name, NodeHostText.roleName($0)) }
+        }
+
+        if lost {
+            clockText = "lệch —"
+            clockLate = false
+        } else if let clock = status?.clock, clock.samples > 0 {
+            clockText = "lệch \(NodeHostText.decimal(clock.uncertainty * 1000)) ms"
+            clockLate = clock.uncertainty > 0.001
+        } else {
+            clockText = "lệch —"
+            clockLate = false
+        }
+        let incompatible = status?.incompatible ?? false
+        let nodeVersion = report?.app.version
+        versionText = "bản \(nodeVersion ?? "—")"
+        versionLate = incompatible || (nodeVersion != nil && nodeVersion != masterVersion)
+
+        if lost {
+            seenText = "Mất liên lạc · \(NodeHostText.duration(now.timeIntervalSince(lastHeard)))"
+            seenTone = .danger
+            let time = NodeHostText.clockTime(lastHeard, timeZone: timeZone)
+            alert = .lost(
+                lead: "Mất liên lạc từ \(time).",
+                text: "Màn của máy này đang giữ hình cuối, không hiện chữ gì lên màn. Máy con tự nối lại khi có mạng.")
+        } else {
+            if lagging {
+                if let roundTrip = status?.clock?.roundTrip, roundTrip >= 0.05 {
+                    seenText = "Chậm · trễ \(Int((roundTrip * 1000).rounded())) ms"
+                } else {
+                    seenText = "Chậm"
+                }
+                seenTone = .late
+            } else {
+                seenText = "Đang nối"
+                seenTone = .normal
+            }
+            if incompatible {
+                alert = .version(
+                    lead: "Khác phiên bản:",
+                    text: "máy con \(nodeVersion ?? "—"), máy chủ \(masterVersion). Máy con giữ hình đang chiếu, "
+                        + "không nhận cảnh mới tới khi cập nhật.")
+            } else {
+                alert = nil
+            }
+        }
+
+        // Media.
+        let total = manifest?.items.count ?? 0
+        let totalBytes = manifest?.items.reduce(0) { $0 + max($1.byteCount, 0) } ?? 0
+        var copyProgress: (done: Int, total: Int)?
+        if let report {
+            let missing = status?.missingMediaCount ?? report.missingMedia.count
+            let progress = report.media
+            if lost {
+                let time = NodeHostText.clockTime(lastHeard, timeZone: timeZone)
+                media =
+                    missing == 0
+                    ? Fact(kind: .ok, lead: "", text: "Đủ media lúc báo lần cuối (\(time))", fraction: nil)
+                    : Fact(
+                        kind: .warn, lead: "", text: "Thiếu \(missing) media lúc báo lần cuối (\(time))",
+                        fraction: nil)
+            } else if let progress, progress.overBudgetCount > 0 {
+                media = Fact(
+                    kind: .warn, lead: "Ổ máy con đầy:",
+                    text: "\(progress.overBudgetCount) media không chép được. Dọn ổ của máy con rồi chờ chép tiếp",
+                    fraction: nil)
+            } else if missing > 0 {
+                let whole = max(total, missing)
+                let done = whole - missing
+                copyProgress = (done, whole)
+                var text = "Đã chép \(done) / \(whole) media"
+                if let progress, progress.bytesRemaining > 0 {
+                    text += " · còn \(NodeHostText.bytes(progress.bytesRemaining))"
+                }
+                media = Fact(
+                    kind: .progress, lead: "", text: text,
+                    fraction: whole > 0 ? Double(done) / Double(whole) : 0)
+            } else {
+                media = Fact(
+                    kind: .ok, lead: "",
+                    text: total > 0 ? "Đủ media · \(total) tệp, \(NodeHostText.bytes(totalBytes))" : "Đủ media",
+                    fraction: nil)
+            }
+        } else {
+            media = Fact(kind: .none, lead: "", text: "Chưa nhận báo cáo từ máy con", fraction: nil)
+        }
+        self.copyProgress = copyProgress
+
+        // Phông.
+        let missingFonts = status?.missingFonts ?? []
+        if report == nil {
+            fonts = Fact(kind: .none, lead: "", text: "Chưa nhận báo cáo từ máy con", fraction: nil)
+        } else if missingFonts.isEmpty {
+            let count = manifest?.fonts.count ?? 0
+            fonts = Fact(
+                kind: .ok, lead: "",
+                text: count > 0 ? "Đủ \(count) phông của các mẫu đang dùng" : "Đủ phông của các mẫu đang dùng",
+                fraction: nil)
+        } else {
+            fonts = Fact(
+                kind: .warn, lead: "Thiếu phông:",
+                text: missingFonts.prefix(6).joined(separator: ", ")
+                    + ". Cài tay trên máy con; tạm thời chữ dùng phông thay thế",
+                fraction: nil)
+        }
+
+        // Nguồn vào.
+        if let inputs = status?.unsupportedInputs, !inputs.isEmpty, !lost {
+            self.inputs = Fact(
+                kind: .warn, lead: "Chưa hiện được Zoom, camera.",
+                text: "Cảnh đang có Nguồn vào; ô đó trên máy con để trống, chữ và nền vẫn đúng", fraction: nil)
+        } else {
+            self.inputs = nil
+        }
+    }
+}

@@ -78,6 +78,9 @@ struct AppSettings: Codable, Equatable, Sendable {
     var lighting: LightingSettings
     /// Ghi hình (TG.1): ghi đầu ra nào, thư mục, chất lượng, tiếng. Thư mục là đường dẫn của máy này.
     var recording: RecordingSettings
+    /// Máy chủ của Máy con (TM.5): bật tắt (mặc định tắt), chép cả thư viện, mã máy chủ. Máy con đã ghép ở Keychain.
+    /// Theo máy, không ra `.tccfg`.
+    var nodeHost: NodeHostSettings
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -119,6 +122,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.captionPage = CaptionPageSettings()
         self.lighting = LightingSettings()
         self.recording = RecordingSettings()
+        self.nodeHost = NodeHostSettings()
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -155,6 +159,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         captionPage = field(.captionPage, defaults.captionPage)
         lighting = field(.lighting, defaults.lighting)
         recording = field(.recording, defaults.recording)
+        nodeHost = field(.nodeHost, defaults.nodeHost)
     }
 
     /// Thư mục thư viện mặc định.
@@ -235,6 +240,29 @@ struct CaptionPageSettings: Codable, Equatable, Sendable {
 
     static func clamp(_ value: Int) -> Int {
         min(max(value, 50), 1_000)
+    }
+}
+
+/// Cài đặt › Máy con (TM.5). Mặc định tắt: không mở đường `/node/`, không quảng bá Bonjour. Đọc khoan dung.
+struct NodeHostSettings: Codable, Equatable, Sendable {
+    /// "Cho máy con nhận cảnh".
+    var enabled = false
+    /// "Chép cả thư viện media" thay vì chỉ media của chương trình, Bảng bấm nhanh và cảnh đang lên màn.
+    var copyWholeLibrary = false
+    /// Mã máy chủ (máy con nhận ra đúng máy chủ đã ghép); tạo lần đầu bật, giữ mãi.
+    var masterID: UUID?
+
+    init(enabled: Bool = false, copyWholeLibrary: Bool = false, masterID: UUID? = nil) {
+        self.enabled = enabled
+        self.copyWholeLibrary = copyWholeLibrary
+        self.masterID = masterID
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = ((try? container.decodeIfPresent(Bool.self, forKey: .enabled)) ?? nil) ?? false
+        copyWholeLibrary = ((try? container.decodeIfPresent(Bool.self, forKey: .copyWholeLibrary)) ?? nil) ?? false
+        masterID = (try? container.decodeIfPresent(UUID.self, forKey: .masterID)) ?? nil
     }
 }
 

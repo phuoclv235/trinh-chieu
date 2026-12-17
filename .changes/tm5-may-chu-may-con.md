@@ -1,0 +1,2 @@
+minor
+Máy chủ của Máy con (TM.5): bật ở Cài đặt › Máy con (mặc định tắt) thì máy này quảng bá trong mạng nội bộ, nhận yêu cầu ghép (gõ mã 6 số đang hiện trên màn máy con), gán vai từng màn của máy con, gửi cảnh đầu ra và chép media cho máy con (khi LIVE bật chỉ chép một tệp, chậm lại). Thanh công cụ có chấm máy con; máy con mất liên lạc, chậm, khác bản, thiếu media hay phông thì báo ở thanh cảnh báo (sau 15 giây đầu) và trong Kiểm tra trước giờ. Remote web và máy con dùng chung một cổng.

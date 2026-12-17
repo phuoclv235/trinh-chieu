@@ -47,6 +47,8 @@ public struct PreflightMachineFacts: Sendable, Equatable {
     public var outputModes: [OutputMode] = []
     /// Ứng dụng khác đang chạy và phần trăm CPU (100 là một nhân) đo trong khoảng ngắn lúc bấm Kiểm tra (PR 3).
     public var processLoads: [ProcessLoad] = []
+    /// Máy con đã ghép và đang được gán màn (TM.5): chỉ khi "Cho máy con nối vào" đang bật.
+    public var nodes: [Node] = []
 
     public init() {}
 
@@ -87,6 +89,25 @@ public struct PreflightMachineFacts: Sendable, Equatable {
     public static let aspectTolerance = 0.01
     /// Ứng dụng khác chiếm CPU trên mức này (phần trăm một nhân) thì báo.
     public static let busyCPUPercent = 50.0
+
+    /// Tình trạng một máy con lúc bấm Kiểm tra (dựng từ `NodeStatus` ở tầng ứng dụng).
+    public struct Node: Sendable, Equatable {
+        public var name: String
+        /// Không nghe được máy con từ 10 giây.
+        public var offline: Bool
+        /// Khác phiên bản, hoặc máy con không đọc được cảnh.
+        public var incompatible: Bool
+        public var missingMedia: Int
+        public var missingFonts: [String]
+
+        public init(name: String, offline: Bool, incompatible: Bool, missingMedia: Int, missingFonts: [String]) {
+            self.name = name
+            self.offline = offline
+            self.incompatible = incompatible
+            self.missingMedia = max(missingMedia, 0)
+            self.missingFonts = missingFonts
+        }
+    }
 
     /// Thư mục ghi hình lúc bấm Kiểm tra.
     public struct RecordingFolderFacts: Sendable, Equatable {
@@ -216,6 +237,28 @@ public struct MachineFactsCheck: PreflightCheck {
                         PreflightFinding(
                             kind: .missingFont, severity: .shouldFix, planItemID: item, subject: use.family))
                 }
+            }
+        }
+        for node in facts.nodes {
+            // Máy con mất liên lạc thì báo cáo cũ không còn đáng tin: chỉ báo mất liên lạc.
+            if node.offline {
+                found.append(PreflightFinding(kind: .nodeOffline, severity: .blocking, subject: node.name))
+                continue
+            }
+            if node.incompatible {
+                found.append(PreflightFinding(kind: .nodeVersion, severity: .blocking, subject: node.name))
+            }
+            if node.missingMedia > 0 {
+                found.append(
+                    PreflightFinding(
+                        kind: .nodeMissingMedia, severity: .shouldFix,
+                        subject: "\(node.name)\u{1F}\(node.missingMedia)"))
+            }
+            if !node.missingFonts.isEmpty {
+                found.append(
+                    PreflightFinding(
+                        kind: .nodeMissingFonts, severity: .shouldFix,
+                        subject: "\(node.name)\u{1F}\(node.missingFonts.joined(separator: ", "))"))
             }
         }
         if let free = facts.freeDiskBytes, free >= 0, free < PreflightMachineFacts.lowDiskThreshold {

@@ -92,7 +92,7 @@ extension LibraryStore {
     }
 
     /// Mọi media một bộ trình chiếu dùng: nền trang, ảnh, video.
-    static func mediaReferences(in presentation: Presentation) -> [MediaID] {
+    public static func mediaReferences(in presentation: Presentation) -> [MediaID] {
         var ids: [MediaID] = []
         for group in presentation.groups {
             for slide in group.slides {

@@ -28,8 +28,12 @@
 	<string>Hệ thống nhờ Keynote hoặc PowerPoint chuyển tệp trình chiếu thành ảnh từng trang.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Hệ thống dùng camera làm nguồn hình để chiếu, gửi lên Zoom và ghi hình.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_trinhchieu-node._tcp</string>
+	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Hệ thống mở trang điều khiển từ xa và trang phụ đề cho điện thoại trong mạng nội bộ của Hội Thánh.</string>
+	<string>Hệ thống mở trang điều khiển từ xa, trang phụ đề cho điện thoại và gửi cảnh cho máy con trong mạng nội bộ của Hội Thánh.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Hệ thống thu tiếng người giảng để phiên dịch và hiện phụ đề trực tiếp.</string>
 	<key>NSPrincipalClass</key>

@@ -11,6 +11,7 @@ enum SettingsTab: String, CaseIterable {
     case interpretation
     case lighting
     case remote
+    case nodes
     case shortcuts
 
     static let storageKey = "settings.tab"
@@ -55,6 +56,9 @@ struct SettingsView: View {
             RemoteSettingsTab()
                 .tabItem { Label("Từ xa", systemImage: "iphone") }
                 .tag(SettingsTab.remote.rawValue)
+            NodesSettingsTab()
+                .tabItem { Label("Máy con", systemImage: "display.2") }
+                .tag(SettingsTab.nodes.rawValue)
             ShortcutsSettingsTab()
                 .tabItem { Label("Phím tắt", systemImage: "keyboard") }
                 .tag(SettingsTab.shortcuts.rawValue)

@@ -6,9 +6,10 @@ import SystemConfiguration
 import os
 
 /// Máy chủ web nội bộ (giai đoạn 5, X3): một `NWListener` trên cổng 8717 (bận thì 8718 tới 8726), mỗi kết nối giao
-/// cho ``RemoteConnection`` (lõi, đã test trên Linux). Chạy trên hàng đợi riêng; luồng chính không chờ mạng. Remote và
-/// trang phụ đề trên điện thoại (TP.7 PR 2) dùng chung máy chủ này qua ``LocalWebHost``: ``Routes`` đổi được khi đang
-/// chạy, kết nối mới đọc bản mới nhất.
+/// cho ``RemoteConnection`` (lõi, đã test trên Linux). Chạy trên hàng đợi riêng; luồng chính không chờ mạng. Remote,
+/// trang phụ đề trên điện thoại (TP.7 PR 2) và máy con (TM.5) dùng chung máy chủ này qua ``LocalWebHost``: ``Routes``
+/// đổi được khi đang chạy, kết nối mới đọc bản mới nhất. Quảng bá Bonjour của máy con (`advertise`) gán vào listener
+/// đang nghe, không nghe lại cổng.
 ///
 /// Độ bền: cổng bận thì thử cổng kế; hết cổng hay máy chủ lỗi chỉ báo qua `onStatus`, đầu ra không đổi. Mạng đổi
 /// (rớt Wi-Fi, đổi mạng) thì nghe lại trong 2 giây; thiết bị đã ghép nối lại bằng mã cũ. Máy ngoài mạng nội bộ bị
@@ -21,12 +22,25 @@ final class LocalWebServer: @unchecked Sendable {
         case failed(String)
     }
 
-    /// Các trang đang mở: remote (`nil` là tắt, `/remote/…` trả 404) và trang khác (trang phụ đề).
+    /// Các trang đang mở: remote (`nil` là tắt, `/remote/…` trả 404), trang khác (trang phụ đề) và máy con (`/node/…`,
+    /// giữ trọn kết nối, xem `RemoteConnection.Takeover`).
     struct Routes: Sendable {
         var remote: ControlWebRouter?
         var other: RemoteConnection.OtherRoutes?
+        var node: RemoteConnection.Takeover?
 
-        var isEmpty: Bool { remote == nil && other == nil }
+        var isEmpty: Bool { remote == nil && other == nil && node == nil }
+    }
+
+    /// Quảng bá Bonjour (máy con, TM.5). Chỉ giữ chữ (Sendable); `NWListener.Service` dựng trên `queue`.
+    struct Advertisement: Sendable, Equatable {
+        var name: String
+        var type: String
+        var txt: [String: String]
+
+        var service: NWListener.Service {
+            NWListener.Service(name: name, type: type, domain: nil, txtRecord: NWTXTRecord(txt))
+        }
     }
 
     private let queue = DispatchQueue(label: "app.trinhchieu.localweb", qos: .userInitiated)
@@ -43,6 +57,8 @@ final class LocalWebServer: @unchecked Sendable {
     private var pathMonitor: NWPathMonitor?
     private var restartPending = false
     private var lastPathStatus: NWPath.Status?
+    /// Quảng bá Bonjour của máy con (chỉ đụng trên `queue`).
+    private var advertisement: Advertisement?
 
     init(routes: Routes, policy: ConnectionPolicy = .standard, onStatus: @escaping @Sendable (Status) -> Void) {
         routesValue = routes
@@ -56,6 +72,16 @@ final class LocalWebServer: @unchecked Sendable {
     }
 
     private var routes: Routes { routesLock.withLock { routesValue } }
+
+    /// Bật, đổi hay tắt quảng bá Bonjour của máy con (`nil`). Gán lại `service` của listener đang nghe, không nghe lại
+    /// cổng (mã QR của remote vẫn đúng cổng); listener mở lại (mạng đổi) nhận bản mới nhất.
+    func advertise(_ advertisement: Advertisement?) {
+        queue.async { [self] in
+            guard self.advertisement != advertisement else { return }
+            self.advertisement = advertisement
+            listener?.service = advertisement?.service
+        }
+    }
 
     func start() {
         queue.async { [self] in
@@ -101,6 +127,7 @@ final class LocalWebServer: @unchecked Sendable {
             listen()
             return
         }
+        created.service = advertisement?.service
         listener = created
         created.newConnectionHandler = { [weak self] connection in
             self?.accept(connection)
@@ -184,7 +211,8 @@ final class LocalWebServer: @unchecked Sendable {
         connection.start(queue: queue)
         Task.detached(priority: .userInitiated) { [weak self] in
             _ = await RemoteConnection.serve(
-                transport, peer: peer, router: routes.remote, policy: policy, other: routes.other)
+                transport, peer: peer, router: routes.remote, policy: policy, other: routes.other,
+                takeover: routes.node)
             self?.queue.async {
                 guard let self else { return }
                 let left = (self.perAddress[address] ?? 1) - 1
