@@ -176,6 +176,27 @@ import os
         logger.info("Bấm Cảnh đèn \(scene.name, privacy: .public)")
     }
 
+    /// Danh mục Cảnh đèn cho trình chiếu (TL.8): công tắc tắt hoặc chưa có phiên chạy là
+    /// ``LightSceneDirectory/unavailable``.
+    var sceneDirectory: LightSceneDirectory {
+        guard isEnabled, let session, session.phase == .running else { return .unavailable }
+        var scenes: [UUID: LightSceneRef] = [:]
+        for scene in session.controller.scenes.values {
+            scenes[scene.id] = LightSceneRef(id: scene.id, name: scene.name, isOverlay: scene.stacking == .overlay)
+        }
+        return .available(scenes)
+    }
+
+    /// Phím "Cảnh đèn N" (TL.8 mục 6.2): bấm cảnh thứ `index` theo thứ tự ở ô Đèn. Công tắc tắt, chưa có phiên hay
+    /// không có cảnh ở vị trí đó thì không làm gì (`false`).
+    func pressScene(at index: Int) -> Bool {
+        guard isEnabled, let session, session.phase == .running else { return false }
+        let scenes = session.controller.state.scenes
+        guard scenes.indices.contains(index) else { return false }
+        pressScene(scenes[index].id)
+        return true
+    }
+
     /// Lời báo của lệnh gần nhất ở ô Đèn (`nil` là không có).
     private(set) var liveNote: String?
 
@@ -348,12 +369,30 @@ import os
         var link: LightingLinkStatus?
         var rigIssueCount: Int
         var sessionIssueCount: Int
+        var isBlackout = false
+        var grandMaster = 1.0
+        var isPreviewing = false
+
+        /// Số liệu cho Kiểm tra trước buổi nhóm (TL.8 mục 5.5); `nil` khi công tắc tắt.
+        var preflightFacts: PreflightMachineFacts.LightingFacts? {
+            guard enabled else { return nil }
+            let connected: Bool
+            switch link {
+            case .ready, .sending: connected = true
+            default: connected = false
+            }
+            return PreflightMachineFacts.LightingFacts(
+                cableConnected: connected, rigIssueCount: rigIssueCount, isBlackout: isBlackout,
+                grandMaster: grandMaster, isPreviewing: isPreviewing)
+        }
     }
 
     var diagnostics: Diagnostics {
-        Diagnostics(
-            enabled: isEnabled, link: session?.link, rigIssueCount: session?.controller.state.rigIssues.count ?? 0,
-            sessionIssueCount: session?.sessionIssues.count ?? 0)
+        let state = session?.controller.state
+        return Diagnostics(
+            enabled: isEnabled, link: session?.link, rigIssueCount: state?.rigIssues.count ?? 0,
+            sessionIssueCount: session?.sessionIssues.count ?? 0, isBlackout: state?.isBlackout ?? false,
+            grandMaster: state?.grandMaster ?? 1, isPreviewing: state?.isPreviewing ?? false)
     }
 
     // MARK: - Riêng

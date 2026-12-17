@@ -40,6 +40,8 @@ enum PreflightText {
         case .outputLowRefresh, .outputResolutionMismatch: return "display.trianglebadge.exclamationmark"
         case .busyCPU: return "cpu"
         case .nodeOffline, .nodeVersion, .nodeMissingMedia, .nodeMissingFonts: return "display.2"
+        case .lightingOff, .lightCableMissing, .lightRigIssues, .lightBlackout, .lightMasterLow, .lightPreviewing:
+            return "lightbulb"
         }
     }
 
@@ -74,7 +76,8 @@ enum PreflightText {
             let items = Set(group.findings.compactMap(\.planItemID)).count
             return (
                 "\(items) mục có hành động trỏ tới thứ đã xoá",
-                "Cảnh đầu ra, nguồn vào, Thao tác nhanh hoặc thiết bị ngoài không còn; hành động đó sẽ bị bỏ qua"
+                "Cảnh đầu ra, nguồn vào, Thao tác nhanh, thiết bị ngoài hoặc Cảnh đèn không còn (hay lệnh nhả trỏ tới "
+                    + "Cảnh đèn nền); hành động đó sẽ bị bỏ qua"
             )
         case .overPlannedTime:
             return ("Dự kiến kết thúc lúc \(first)", "Tổng thời lượng các mục vượt giờ kết thúc dự kiến")
@@ -175,6 +178,21 @@ enum PreflightText {
             let (name, value) = nodeParts(first)
             let title = count == 1 ? "Máy con “\(name)” thiếu phông" : "\(count) máy con thiếu phông"
             return (title, count == 1 ? "\(value). Cài tay trên máy con" : "Cài tay trên từng máy con")
+        case .lightingOff:
+            return (
+                "Chương trình có \(first) hành động đèn nhưng điều khiển đèn đang tắt trên máy này",
+                "Đèn sẽ không đổi; bật ở Cài đặt › Đèn nếu cần"
+            )
+        case .lightCableMissing:
+            return ("Chưa thấy dây USB-DMX", "Hành động đèn vẫn chạy nhưng đèn không nhận")
+        case .lightRigIssues:
+            return ("Giàn đèn có \(first) vấn đề", "Xem ở Cài đặt › Đèn")
+        case .lightBlackout:
+            return ("Tắt đèn đang bật", "Cảnh đèn chạy nhưng sân khấu vẫn tối")
+        case .lightMasterLow:
+            return ("Cần tổng đèn đang ở \(first)%", "Đèn sẽ rất tối dù Cảnh đèn đang chạy")
+        case .lightPreviewing:
+            return ("Đang xem thử một Cảnh đèn chưa lưu", "Lưu hoặc thôi xem thử ở cửa sổ Cảnh đèn")
         }
     }
 

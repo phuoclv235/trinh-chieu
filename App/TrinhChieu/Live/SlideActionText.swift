@@ -84,7 +84,30 @@ import Foundation
         case .sendDeviceCommand(_, let command):
             // Tên thiết bị hiện ở N11.5 (danh sách thiết bị ngoài của máy).
             return Line(text: "Gửi lệnh ra thiết bị: \(command.summary)", icon: "antenna.radiowaves.left.and.right")
+        case .runLightScene(let id, let fade), .releaseLightScene(let id, let fade):
+            return lightLine(action, sceneID: id, fade: fade, directory: environment.lighting.sceneDirectory)
         }
+    }
+
+    /// Dòng của hành động đèn (TL.8 mục 6.2).
+    static func lightLine(_ action: SlideAction, sceneID: UUID, fade: Double?, directory: LightSceneDirectory) -> Line {
+        guard directory.isAvailable else {
+            return Line(text: "Đèn: Cảnh đèn (điều khiển đèn đang tắt)", icon: "lightbulb", isMissing: true)
+        }
+        guard let scene = directory.scene(sceneID) else {
+            return Line(text: "Đèn: Cảnh đèn đã xoá", icon: "lightbulb", isMissing: true)
+        }
+        var text: String
+        if case .releaseLightScene = action {
+            text = "Đèn: nhả Cảnh “\(scene.name)”"
+        } else {
+            text = "Đèn: chạy Cảnh “\(scene.name)”"
+        }
+        if let fade, fade.isFinite {
+            let seconds = fade.rounded() == fade ? String(Int(fade)) : String(format: "%.1f", fade)
+            text += " · mờ \(seconds) giây"
+        }
+        return Line(text: text, icon: "lightbulb")
     }
 
     /// Các dòng của một trang, để hiện khi di chuột lên dấu trên thẻ.

@@ -34,6 +34,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Control/KeyBindingDefaults.swift` | `KeyBindingDefaults`, `KeyBindingResolver`: phím mặc định chép đúng `LiveKeyMap` của App; tìm hành động theo phím (Bảng Sân khấu, luật khi gõ chữ). |
 | `Control/KeyBindingEditor.swift` | `KeyBindingEditor`: Phần không giao diện của tab Phím tắt (giai đoạn 5, K3): gán, đổi, gỡ, trả mặc định một phím, kèm báo trùng theo `KeyBindingConflicts`. |
 | `Control/KeyChord.swift` | `KeyModifiers`, `KeyChord`, `KeyCode`: Một tổ hợp phím: mã phím vật lý (Carbon `kVK_*`) cộng phím bổ trợ. |
+| `Control/LightingSink.swift` | `LightSceneRef`, `LightSceneDirectory`, `LightingSinkResult`, `LightingSink`, `RecordingLightingSink`, `LightSceneUsage`: Đường duy nhất trình chiếu nói với mảng Đèn (TL.8, kiến trúc mục 9 quy tắc 2): chạy và nhả cảnh, hỏi cảnh đang sáng. |
 | `Control/MIDITrigger.swift` | `MIDITrigger`: Nút MIDI (N11): nốt, CC hay đổi chương trình gán cho một hành động; kênh, thiết bị để trống là nhận mọi; khớp lần nhấn, báo chồng. |
 | `Control/OSCMessage.swift` | `OSCArgument`, `OSCMessage`: thông điệp OSC (địa chỉ, tham số `i f s T F N`), dùng chung cho lệnh vào, ra. |
 | `Control/ShowEvent.swift` | `ShowEvent`, `ShowEventDeriver`: Sự kiện phát ra (N11, ĐC14): so hai trạng thái liền nhau thành tin đổi trang, mục, lớp, Cảnh, đóng băng, khoá, đồng hồ; không mang chữ trang. |
@@ -123,6 +124,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/DynamicText.swift` | `DynamicText`, `DynamicContext`: Giá trị sống đặt vào ô chữ (TD.5): thẻ dạng `{{clock}}` nằm ngay trong chuỗi chữ. |
 | `Show/GroupLabel+DisplayName.swift` | `GroupLabel` (mở rộng) |
 | `Show/ItemRestore.swift` | `ItemRestoreKey`, `ItemRestoreValue`, `ItemRestore`, `ShowState` (mở rộng), `SlideAction` (mở rộng): Bản ghi trả lại khi rời mục (TD.9): những gì lúc vào mục đã đổi, giá trị trước và giá trị mục đặt. |
+| `Show/LightOrderQueue.swift` | `LightOrder`, `LightOrderQueue`, `LightIntent`: Bộ giữ lệnh đèn của `ShowController` (TL.8 mục 5.2): một lần bấm, một lần đổi đèn; `LightIntent` biết mục sắp vào tự đặt đèn gì để rời mục trước không đổi đèn hai lần. |
 | `Show/LiveReferences.swift` | `LiveReferences`: Các mã mà nội dung đang chiếu dựa vào: bộ trình chiếu (nguồn trực tiếp, mục chương trình trỏ tới, mọi trang của chuỗi), và mã khác (trang đang chiếu, chương trình, mục, mẫu, media). |
 | `Show/MediaCueRunner.swift` | `MediaCueRunner`: Bộ chạy Mốc trên video (N3b, ĐC10) của `ShowController`: theo dõi từng lần phát video ghim ở lớp Nền, Clip, Lớp phủ, mỗi nhịp tính mốc tới hạn và trả việc cần làm. |
 | `Show/MeetingLoad.swift` | `MeetingLoad`: Cờ "đang dưới tải họp" (TR.7, biện pháp B6): Hệ thống trong phòng Zoom qua Cầu nối, hoặc phần mềm họp đang chạy và hình đang đi sang nó; `hasMeeting` là cờ rộng cho việc nền nặng. |

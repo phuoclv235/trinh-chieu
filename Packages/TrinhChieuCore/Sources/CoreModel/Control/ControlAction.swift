@@ -71,6 +71,9 @@ public enum ControlAction: Sendable, Hashable, Codable {
     case toggleRecording
     /// Theo lại nhịp trang sau khi bấm tay (TA.6). Mặc định không gán phím.
     case resumePageTiming
+    /// Cảnh đèn thứ mấy theo thứ tự ở ô Đèn, 0 là cảnh đầu (TL.8). Bấm như nút cảnh ở ô Đèn; mặc định không gán phím,
+    /// không cho remote, không chạy khi đang gõ, không chạy khi Tập dượt.
+    case lightScene(Int)
 
     /// Thông báo màn hình nhắc dài nhất remote được gửi.
     public static let maximumMessageLength = 200
@@ -164,6 +167,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case palette
         case toggleRecording
         case resumePageTiming
+        case lightScene
     }
 
     private var kind: Kind {
@@ -202,6 +206,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .palette: return .palette
         case .toggleRecording: return .toggleRecording
         case .resumePageTiming: return .resumePageTiming
+        case .lightScene: return .lightScene
         }
     }
 
@@ -249,6 +254,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .palette: self = .palette(try container.decode(String.self, forKey: .command))
         case .toggleRecording: self = .toggleRecording
         case .resumePageTiming: self = .resumePageTiming
+        case .lightScene: self = .lightScene(try container.decode(Int.self, forKey: .index))
         }
     }
 
@@ -257,7 +263,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         try container.encode(kind, forKey: .type)
         switch self {
         case .goToSlide(let index), .quickSlot(let index), .look(let index), .stageLayout(let index),
-            .stagePreset(let index), .stagePage(let index):
+            .stagePreset(let index), .stagePage(let index), .lightScene(let index):
             try container.encode(index, forKey: .index)
         case .goToPlanItem(let id), .runMacro(let id), .runQuickItem(let id):
             try container.encode(id, forKey: .id)
