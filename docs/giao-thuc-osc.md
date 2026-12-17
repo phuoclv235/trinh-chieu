@@ -4,7 +4,7 @@ Hợp đồng công khai cho phần mềm khác trong mạng nội bộ (QLab, B
 
 ## 1. Bật và an toàn
 
-- Mặc định **tắt**. Bật ở Cài đặt › Thiết bị điều khiển (N11.4); cổng mặc định **9300** (UDP), đổi được.
+- Mặc định **tắt**. Bật ở Cài đặt › Thiết bị (N11.4); cổng mặc định **9300** (UDP), đổi được.
 - OSC không có xác thực, không mã hoá: ai trong cùng mạng cũng gửi được. Vì vậy Hệ thống chỉ nhận từ địa chỉ mạng nội bộ (10/8, 172.16/12, 192.168/16, 169.254/16, máy này; IPv6 fe80::/10, fc00::/7), tuỳ chọn danh sách máy được phép, và chỉ chạy hành động an toàn cho remote (như remote web). Nên dùng Wi-Fi riêng của ban kỹ thuật.
 - Trần 30 thông điệp mỗi giây cho mỗi máy gửi; vượt thì bỏ.
 - Khoá, Đóng băng, Tập dượt áp như bấm tay: đang Khoá thì lệnh bị bỏ như phím.

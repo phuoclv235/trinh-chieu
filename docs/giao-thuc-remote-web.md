@@ -86,7 +86,7 @@ Không gửi đường dẫn tệp, tên người dự Zoom, chữ phiên dịch
 
 ## Bộ điều khiển: `/api/v1/…` (N11.2b)
 
-Cho phần mềm gọi HTTP như Bitfocus Companion (Stream Deck), kịch bản `curl`. Mã lấy ở Cài đặt › Điều khiển từ xa › "Tạo mã cho bộ điều khiển" (N11.4): không qua mã ghép 6 số, quyền Điều khiển đầy đủ, tính vào trần 8 thiết bị, gỡ được như điện thoại. Mọi luật mạng nội bộ, `Host`, danh sách hành động cho phép, Khoá giữ nguyên.
+Cho phần mềm gọi HTTP như Bitfocus Companion (Stream Deck), kịch bản `curl`. Mã lấy ở Cài đặt › Thiết bị › Bộ điều khiển › "Tạo mã cho bộ điều khiển" (N11.4; hướng dẫn Companion: `docs/huong-dan-stream-deck.md`): không qua mã ghép 6 số, quyền Điều khiển đầy đủ, tính vào trần 8 thiết bị, gỡ được như điện thoại. Mọi luật mạng nội bộ, `Host`, danh sách hành động cho phép, Khoá giữ nguyên.
 
 | Đường | Thân, tiêu đề | Trả |
 | --- | --- | --- |
