@@ -211,6 +211,16 @@ const SHOTS = [
   { file: "recording", name: "settings-recording-rieng", state: "settings-own", sizes: [MAC[1]] },
   { file: "recording", name: "settings-audio-kenh-clip", state: "audio" },
   { file: "recording", name: "settings-audio-loa-2-kenh", state: "audio-2ch", sizes: [MAC[0]] },
+  // TL.4m Đèn bản gọn: ô Đèn ở Trực tiếp, cửa sổ Cảnh đèn, Cài đặt › Đèn (mẫu chờ Phuoc duyệt)
+  { file: "lighting", name: "lighting-live", query: "view=live" },
+  ...[["module-off", "tat-mang-den"], ["fading", "chuyen-canh"], ["overlay", "chong"], ["blackout", "tat-den"], ["gm", "can-tong"], ["lost", "rot-day"], ["noroute", "chua-co-duong"], ["offer", "moi-chay-lai"], ["compact", "cot-hep"]].map(([state, n]) =>
+    ({ file: "lighting", name: `lighting-live-${n}`, state, query: "view=live", sizes: [MAC[0]] })),
+  { file: "lighting", name: "lighting-scenes", query: "view=scenes" },
+  ...[["preview", "xem-thu"], ["keep", "giu-nguyen"], ["override", "sua-rieng"], ["overlay", "canh-chong"], ["issue", "trung-ten"], ["dark", "toi-han"]].map(([state, n]) =>
+    ({ file: "lighting", name: `lighting-scenes-${n}`, state, query: "view=scenes", sizes: [MAC[0]] })),
+  { file: "lighting", name: "lighting-settings", query: "view=settings" },
+  ...[["module-off", "tat-mang-den"], ["nodevice", "chua-thay-day"], ["lost", "rot-day"], ["overlap", "chong-dia-chi"], ["test", "thu-kenh"], ["grouped", "gom-nhom"]].map(([state, n]) =>
+    ({ file: "lighting", name: `lighting-settings-${n}`, state, query: "view=settings", sizes: [MAC[0]] })),
 ];
 const only = process.argv.slice(2);
 (async () => {

@@ -133,6 +133,8 @@
 | Cho một Cảnh đèn chồng mờ dần rồi thôi tác động | Nhả | `release` | Release, off |
 | Tỉ lệ trắng ấm và trắng lạnh của đèn hai màu, 0 ấm, 0,5 trung tính, 1 lạnh | Sắc trắng | `LightTone.white(balance:)` | Nhiệt độ màu, CCT |
 | Cho đèn thật chạy thử cảnh đang soạn, chưa lưu | Xem thử trên đèn | `preview` | Preview, live preview |
+| Dây cắm cổng USB của Mac, có chip, đưa DMX ra đèn | Dây USB-DMX | `DMXCable` | Dongle, interface |
+| Cho từng đèn sáng lần lượt từng màu để kiểm địa chỉ và dây | Thử kênh | `ChannelTest` | Channel check |
 | Dãy Cảnh đèn có thứ tự, bấm Kế tiếp để đi (hoãn ở bản gọn) | Chuỗi đèn | `LightCueList` | Cue list, sequence |
 | Một dòng của Chuỗi đèn | Bước | `LightCue` | Cue |
 | Chuyển động lặp của thuộc tính (đuổi, sóng, xoay tròn) | Hiệu ứng đèn | `LightEffect` | Effect, chase, FX |

@@ -93,11 +93,15 @@ public final class LightingController {
     /// Giàn đèn đang dùng.
     public var rig: LightRig { context.rig }
 
+    /// Loại đèn đang dùng (dựng sẵn và của thư viện).
+    public var profiles: RigValidator.ProfileLookup { context.profiles }
+
     /// Các cảnh đã nạp, theo mã.
     public var scenes: [UUID: LightScene] { context.scenes }
 
-    /// Đọc giàn, loại đèn, cảnh, sổ; quyết khôi phục (mục 7.3).
-    public func load(now: Date) async {
+    /// Đọc giàn, loại đèn, cảnh, sổ; quyết khôi phục (mục 7.3). Sổ đọc ở nền, không đọc đĩa trên luồng chính.
+    /// - Parameter recovery: `.offerOnly` khi bạn tự tắt công tắc rồi bật lại (TL.5 mục 3.2): chỉ mời, không tự gửi.
+    public func load(now: Date, recovery: LightingRecovery.Policy = .automatic) async {
         if let store {
             let library = await store.load()
             context.rig = library.rig ?? LightRig(name: "Giàn đèn")
@@ -106,8 +110,9 @@ public final class LightingController {
             appendNotes(library.notes.map { .storage($0) })
             catalogDirty = true
         }
-        let entry = journal?.read()
-        switch LightingRecovery.decide(entry: entry, now: now, clock: clock.now()) {
+        var entry: LightingJournalEntry?
+        if let journal { entry = await Task.detached(priority: .userInitiated) { journal.read() }.value }
+        switch LightingRecovery.decide(entry: entry, now: now, clock: clock.now(), policy: recovery) {
         case .restore(let restored):
             playback = restored
             if let name = restored.base?.name { appendNotes([.restored(name)]) }
