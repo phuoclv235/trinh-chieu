@@ -23,10 +23,12 @@ TrinhChieu/
   quick-board.json             Bảng bấm nhanh, xem mục 15
   media-playlists/<uuid>.json  Mỗi danh sách phát của khung Media một tệp, xem mục 17
   stage-presets.json           Bố cục sân khấu Zoom đã lưu, xem mục 19
+  timings/<uuid>.json          Mỗi Nhịp trang một tệp, xem mục 22
   media-thumbs/<sha256-12>.jpg Ảnh đại diện video người dùng chọn (2026-12-11); xoá thì về ảnh tự tạo
   .cache/index.sqlite          Chỉ mục tìm kiếm; xoá được, tự dựng lại
   .cache/thumbs/               Ảnh thu nhỏ (`<id>.3s.jpg`; video: khung giây thứ 3, ngắn hơn thì khung giữa); xoá được
   .cache/drafts/<uuid>.json    Bản nháp của bộ trình chiếu đang sửa khi đang lên màn (T1.14a); xoá được
+  .cache/embeddings/<mô hình>.tcvec  Kho vectơ tìm theo nghĩa (TA.5); xoá được, tự dựng lại
   .trash/                      Tệp đã xoá, giữ 30 ngày để hoàn tác
 ```
 
@@ -35,8 +37,10 @@ Quy tắc ghi:
 - Ghi nguyên tử: ghi `<tên>.json.tmp` rồi đổi tên. Không bao giờ ghi đè trực tiếp.
 - JSON mã hoá với `.prettyPrinted, .sortedKeys`, ngày giờ ISO 8601 UTC, để diff được và đồng bộ ít xung đột.
 - Xoá = chuyển vào `.trash/` kèm thời điểm xoá trong tên. Dọn sau 30 ngày khi mở ứng dụng.
+- Dọn media (TS.3): media không nơi nào dùng được chuyển (không chép) vào `.trash/media/<thời điểm>/` (trùng thì thêm `-<n>`): thư mục con `media/` giữ `media/<mã>.*` gồm cả `<mã>.json`, thư mục con `cache/` giữ `.cache/media/<mã>.*`, tệp `ticket.json` ghi `{ids, deletedAt}` để liệt kê và hoàn tác. Thư mục một lần dọn bị xoá sau 30 ngày theo mốc giờ trong tên. Bộ quét coi là đang dùng mọi chuỗi có dạng mã media trong mọi tệp `.json` của thư mục tài liệu (kể cả tệp xung đột), tệp ở gốc, `.trash/*.json`, `.cache/drafts/`, `media/*.json` khác; không quét `logs/`, `bibles/`.
 - Media trùng nội dung chỉ lưu một bản (theo SHA-256).
 - Bản nháp `.cache/drafts/<uuid>.json` (T1.14a, `DraftStore`) **không phải định dạng tài liệu của thư viện**: không vào gói mang đi, trình theo dõi tệp bỏ qua, không có migration (bản `schemaVersion` mới hơn thì bỏ qua). Nội dung là `EditingDraft`: `schemaVersion` (1), `presentationID`, `baseFingerprint` (dấu vân tay nội dung của bản thư viện lúc bắt đầu nháp: `"<số byte>-<uuid>"`, `uuid` là `UUID(hashing:)` của JSON mã hoá như trên), `savedAt`, `changeCount`, `presentation`. Tệp hỏng được đổi tên thành `<uuid>.json.corrupt`.
+- Kho vectơ `.cache/embeddings/<mô hình>.tcvec` (TA.5 PR 2, `EmbeddingStore`) **không phải định dạng tài liệu của thư viện**: không vào gói mang đi, không có migration, không `.bak`. Nhị phân, số little-endian: chữ ký `TCVEC1`, số chiều (UInt32), số dòng (UInt32), `modelID` (UInt16 độ dài + UTF-8); mỗi dòng mã mục, loại (`song`, `verse`), dấu sửa (mỗi trường UInt16 độ dài + UTF-8, tối đa 1 024 byte); rồi `số dòng × số chiều` byte `Int8` (thành phần vectơ độ dài 1 nhân 127). Trần 200 000 dòng, 1 024 chiều, tệp 256 MB. Tệp hỏng, cắt cụt, sai chữ ký, sai mô hình hay số chiều thì đổi tên `.tcvec.bad` và dựng lại từ đầu.
 - Tên tệp phụ (T1.3): ghi dở là `<tên>.json.tmp`, dọn khi mở thư viện; bản sao trước khi chuyển đổi định dạng là `<tên>.json.bak` (đã có thì `<tên>.json.<thời điểm>.bak`); thùng rác là `.trash/<uuid>.<thời điểm>.json` (trùng thì thêm `-<n>` sau thời điểm); bản trên đĩa bị đổi ngoài Hệ thống khi còn thay đổi chưa ghi là `<thư mục loại>/<uuid>.conflict-<thời điểm>.json`. `<thời điểm>` là `yyyyMMdd'T'HHmmss'Z'` theo UTC. Chỉ tệp tên đúng `<uuid>.json` (hoặc `<mã media>.json` trong `media/`) được nạp làm tài liệu.
 - `modifiedAt` và `createdAt` của bộ trình chiếu được làm tròn xuống giây khi lưu, để đọc lại so bằng nhau chính xác và khớp cột `modifiedAt` của chỉ mục.
 - **Media liên kết** (NAS, Phuoc yêu cầu 2026-11-26): không có tệp trong `media/`, chỉ có `media/<id>.json` với `"origin": {"kind": "linked", "url": "https://...", "provider": "slate", "etag": "..."}` (`provider` và `etag` không bắt buộc; với Slate, `url` là đường dẫn `/d/...`, không phải URL ký sẵn); `id` là `l-` + 10 ký tự hex đầu của SHA-256 của URL. Bản tải về nằm ở `.cache/media/<id>.<ext>`, xoá được. Media chép vào thư viện có `"origin": {"kind": "copied"}`. Trường `origin` có từ schemaVersion 1 (giai đoạn 1 chỉ cần đọc ghi trường này; chức năng liên kết làm ở giai đoạn 2b).
@@ -408,6 +412,7 @@ Lớp Zoom (T1.25, 2026-12-15): nguồn vào đang ghim nằm ở khoá `layers.
 - Khi phát hết (từ T1.19): `layerEndOverride` (khoá `background`, `overlay`; giá trị như `endAction` ở mục 16) là đổi ý tại chỗ của lớp, chỉ khôi phục cho lớp còn media ghim; `endedLayers` (mảng tên lớp) là lớp có clip ghim đã phát hết lúc ghi: mở lại **không** phát lại clip đó (nền về theo trang, lớp phủ trống). Hai trường chỉ ghi khi khác rỗng. `autoAdvance` thêm `onMediaEnd`, `mediaEnded` (chỉ ghi khi `true`; mở lại thì `mediaEnded` về `false` vì video của trang phát lại từ đầu). Giá trị hỏng bỏ từng cái.
 - Trả lại khi rời mục (`itemRestore`, từ TD.9): `planID`, `itemID` của mục đã chạy hành động khi vào mục và `changes`, mỗi phần tử gồm `key` (Cảnh một đầu ra, media một lớp, nguồn vào, phụ đề một đầu ra, thông báo màn hình nhắc, tắt tiếng), `before` và `after`. Mở lại giữ nguyên, **không** chạy lại hành động; sang mục khác thì trả từng thứ còn đúng giá trị `after` về `before`. Hỏng hoặc vắng: không có gì để trả. Chỉ ghi khi có.
 - Trả Cảnh khi tắt Zoom (`zoomLookRestore`, Phuoc 2026-12-16): `previousLookID` (Cảnh Màn LED trước khi bật Zoom, vắng là Cảnh mặc định) và `lookID` (Cảnh khi bật Zoom). Chỉ khôi phục khi nguồn Zoom vẫn ghim. Thiết lập trình chiếu thêm `zoomLookID` (vắng: bật Zoom không đổi Cảnh). Chỉ ghi khi có.
+- Nhịp trang đang theo (`pageTiming`, TA.6 PR 2): `trackID`, `presentationID`, `playbackID` (lần phát của lớp Âm thanh) và `player` (trạng thái bộ phát: `status`, `staleCues`, mốc còn dùng, mốc vừa trả). Chỉ khôi phục khi lớp Âm thanh khôi phục đúng lần phát đó, luôn ở trạng thái `pausedByUser`. Thiết lập trình chiếu thêm `followPageTiming` (vắng: tắt). Chỉ ghi khi có; trường hỏng thì bỏ riêng trường này.
 - Phông Zoom (Phuoc 2026-12-16): thiết lập trình chiếu thêm `zoomBackdrop` (Bool, vắng là `true`): Zoom trên Màn LED thì Nền mờ, tối; Trang chiếu cũng mờ, tối khi khung Zoom phủ từ 85% khung vẽ. Không lưu vào cảnh, tính lại mỗi lần dựng.
 - Không lưu: Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy hay tạm dừng, mốc xoá có mờ, media vừa tự nhả, cảnh báo hành động lỗi, cảnh báo "Phát tiếp…" không chạy được (`ShowSnapshot.notRestoredFields`).
 - Khi mở (`ShowJournal.loadForRecovery`): lần trước thoát sạch, chưa có `session.json` hoặc ảnh chụp lệch giờ máy quá 12 giờ thì mở màn trống; 2 lần thoát không sạch trong 60 giây thì vào chế độ an toàn (`RecoveryDecision.safeMode`); còn lại thì khôi phục. Khôi phục đối chiếu thư viện: trang tra lại trong bài (đã sửa thì lấy trang cùng chỉ số), media, nhạc hay Cảnh đầu ra không còn thì bỏ và ghi một cảnh báo; nhạc mở lại ở trạng thái tạm dừng đúng vị trí; video nền chạy lại từ đầu.
@@ -724,3 +729,21 @@ Trường tuỳ chọn `cues` của tệp media: tối đa 32 mốc. Không có 
 | `everyLoop` | Clip lặp: chạy ở mọi vòng; không có khoá là chỉ vòng đầu |
 
 Giải mã khoan dung: mốc hỏng hay kiểu việc lạ (bản Hệ thống mới hơn ghi) bị bỏ riêng, mốc khác giữ; thừa 32 mốc thì cắt. Mốc chạy theo đồng hồ trạng thái trong `ShowController` (`MediaCueRunner`), không vào sổ trạng thái: khôi phục sau crash thì mốc đã qua không chạy lại.
+
+## 24. Nhịp trang (`timings/<uuid>.json`)
+
+Thêm 2026-12-17 (TA.6, ĐC17). Loại tài liệu mới, không đổi tệp có sẵn nên không cần chuyển đổi; `schemaVersion` bắt đầu ở phiên bản hiện hành (1). Kiểu `PageTimingTrack`.
+
+| Trường | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `schemaVersion`, `id` | số, UUID | Bắt buộc |
+| `presentationID` | UUID | Bộ trình chiếu của nhịp. Xoá bộ trình chiếu thì nhịp vào thùng rác cùng |
+| `arrangementID` | UUID, không bắt buộc | Thứ tự hát lúc ghi |
+| `mediaID` | mã media | Bản nhạc; Dọn media coi là đang dùng |
+| `mediaDuration` | số, không bắt buộc | Giây; dùng để quấn vòng khi bản nhạc phát lặp |
+| `cues` | mảng `{at, slideID, occurrence}` | `at` giây từ đầu bản nhạc (đã trừ độ trễ bấm), `occurrence` lần thứ mấy trang xuất hiện trong thứ tự hát (0 trở lên) |
+| `recordedAt` | ngày giờ | |
+| `name` | chuỗi, không bắt buộc | Tối đa 120 ký tự |
+
+Đọc khoan dung: mốc có `at` âm, không phải số hay thiếu trường bị bỏ; mốc được sắp lại theo `at` (ổn định); quá 2 000 mốc thì cắt. Không vào chỉ mục tìm kiếm. Gói mang đi chứa nhịp của các bộ trình chiếu trong gói và bản nhạc của nhịp; nhập thì nhịp đi theo bộ trình chiếu (bộ được cấp mã mới thì nhịp trỏ theo), nhịp cùng mã khác nội dung được cấp mã mới.
+

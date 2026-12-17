@@ -73,6 +73,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Editing/LookEditing.swift` | `LookAlignment`, `LookIssue`, `LookEditing`, `UnitRect` (mở rộng), `OutputLook` (mở rộng): Phép tính của trình soạn Cảnh đầu ra (đặc tả TB.2a): hút, đổi cỡ, kiểm tra bố cục. |
 | `Editing/OnAir.swift` | `ShowState` (mở rộng) |
 | `Editing/PreServiceLoop.swift` | `PreServiceLoop`: Vòng trước giờ nhóm (TD.6): dựng một bộ trình chiếu thường từ danh sách ảnh, video. |
+| `Editing/PresentationDiff.swift` | `PresentationComparison`, `ConflictChoices`, `PresentationDiff`: So và gộp hai bản của một bộ trình chiếu (TS.2 mục 4.1). |
 | `Editing/PresentationEdits.swift` | `SlideLocation`, `Presentation` (mở rộng), `Arrangement` (mở rộng): Vị trí của một trang trong bộ trình chiếu: chỉ số đoạn và chỉ số trang trong đoạn. |
 | `Editing/SlideText.swift` | `Slide` (mở rộng), `Element` (mở rộng) |
 | `Input/AudioDelayLine.swift` | `AudioDelayLine`: Trễ tiếng (N3a, TV.3b): đường trễ một kênh cho tiếng gửi Zoom và tiếng bản ghi, để tiếng khớp môi với hình camera đến chậm hơn. |
@@ -126,6 +127,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/MediaCueRunner.swift` | `MediaCueRunner`: Bộ chạy Mốc trên video (N3b, ĐC10) của `ShowController`: theo dõi từng lần phát video ghim ở lớp Nền, Clip, Lớp phủ, mỗi nhịp tính mốc tới hạn và trả việc cần làm. |
 | `Show/MeetingLoad.swift` | `MeetingLoad`: Cờ "đang dưới tải họp" (TR.7, biện pháp B6): Hệ thống trong phòng Zoom qua Cầu nối, hoặc phần mềm họp đang chạy và hình đang đi sang nó; `hasMeeting` là cờ rộng cho việc nền nặng. |
 | `Show/OutputTarget.swift` | `OutputTarget`: Đầu ra đích: nơi một cảnh được đưa tới. |
+| `Show/PageTiming.swift` | `PageTimingTrack`, `PageTimingRecorder`, `PageTimingPlayer`: Nhịp trang (TA.6, ĐC17): các mốc chuyển trang của một bộ trình chiếu theo một bản nhạc thu sẵn. |
 | `Show/QuickBoardResolver.swift` | `QuickBoardResolver`: Giải Bảng bấm nhanh (TD.7) thành các ô hiện trên màn điều khiển và thành lệnh khi bấm. |
 | `Show/QuickMedia.swift` | `QuickMedia`: Hàng "Hay dùng" ở đầu khung Media (T1.17): bấm hoặc `⌃1` đến `⌃9` là lên lớp. |
 | `Show/SceneResolver+Camera.swift` | `SceneResolver` (mở rộng): Cảnh "camera + lời" (TV.2): vùng camera luôn bật và "Chữ dàn theo vùng". |
@@ -133,6 +135,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/SceneResolver+Layers.swift` | `SceneResolver` (mở rộng), `RenderItem` (mở rộng): Cảnh đầu ra nhiều lớp và bộ lọc (TB.3 PR 2). |
 | `Show/SceneResolver.swift` | `SceneResolver`, `BackgroundPlayback`, `LiveContext`, `StageLayout`, `RenderScene` (mở rộng): Biến `ShowState` thành ba cảnh: đầu ra chính, cửa sổ phát và màn hình nhắc. |
 | `Show/ServiceLog.swift` | `ServiceLogEventType`, `ServiceLogEvent`, `ServiceLog`, `ServiceLogSink`, `InMemoryServiceLog`: Tệp nhật ký buổi nhóm (`logs/<yyyy-mm-dd>-<uuid>.json`). |
+| `Show/ServiceLogReport.swift` | `ServiceLogCatalog`, `ServiceLogReport`, `Builder`, `ServiceLogExport`: Báo cáo một buổi nhóm đã qua, dựng từ nhật ký (TS.1): dòng thời gian theo mục, bài hát đã dùng, sự cố. |
 | `Show/ShowClock.swift` | `ShowClock`, `SystemShowClock`: Đồng hồ của trình chiếu: thời điểm hiện tại và nhịp mỗi giây để màn hình nhắc cập nhật đồng hồ. |
 | `Show/ShowCommand.swift` | `LiveSource`, `ShowCommand`: Lệnh điều khiển trình chiếu. |
 | `Show/ShowContentProvider.swift` | `ShowContentProvider`, `InMemoryContentProvider`: Nguồn nội dung cho `ShowController` và `SceneResolving`. |
@@ -140,6 +143,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/ShowSnapshot.swift` | `ShowSnapshot`, `ShowJournaling`: Ảnh chụp trạng thái buổi nhóm để mở lại sau crash (TR.2). |
 | `Show/ShowState.swift` | `ShowState`, `AutoAdvanceState`, `PlannedStartEvent`, `LayerClear`, `AudioLayerState`, `LayerTransport`, ...: Ảnh chụp trạng thái trình chiếu. |
 | `Show/ShowTimers.swift` | `TimerSetup`, `TimerState`: Cách chạy của một Đồng hồ (TD.5). |
+| `Show/SlidePlainText.swift` | `Slide.plainText`: chữ các phần tử chữ của trang (không ghi chú), dùng chung cho Màn hình nhắc, remote web, trang hội chúng |
 | `Show/SlideSequence.swift` | `SlideSequence`, `SequencedSlide`: Chuỗi trang phẳng của một nguồn, theo đúng thứ tự chiếu. |
 | `Show/ViewingArea.swift` | `ViewingArea`, `RegionPlacement`, `LookComponent` (mở rộng), `LookRegion` (mở rộng), `OutputLook` (mở rộng): Vùng xem chính của một đầu ra (TB.4): phần trên của khung vẽ mà người xem thấy rõ. |
 | `Show/ZoomLook.swift` | `ZoomLookRestore`, `InputSourceID` (mở rộng): Bản ghi trả lại Cảnh Màn LED khi tắt Zoom (Phuoc 2026-12-16: "Có cue khi bấm nguồn zoom với scene chưa", chọn A). |

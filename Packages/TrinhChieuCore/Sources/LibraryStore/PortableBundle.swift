@@ -66,6 +66,8 @@ enum PortableBundleArchive {
         var themes: [Theme] = []
         /// Cảnh đầu ra, đã sửa cho đúng ràng buộc.
         var looks: [OutputLook] = []
+        /// Nhịp trang của các bộ trình chiếu trong gói (TA.6).
+        var pageTimings: [PageTimingTrack] = []
         var media: [MediaAssetInfo] = []
         /// Đường dẫn tệp nội dung media trong gói, theo mã.
         var mediaEntries: [MediaID: String] = [:]
@@ -124,6 +126,10 @@ enum PortableBundleArchive {
                         guard value.id == id else { throw LibraryStoreError.invalidBundle("\(path) sai mã.") }
                         guard OutputLook.BuiltIn.allCases.allSatisfy({ $0.id != id }) else { continue }
                         contents.looks.append(LibraryStore.libraryLook(value).look)
+                    case .pageTiming:
+                        let value = try decode(PageTimingTrack.self, data, kind, migrate)
+                        guard value.id == id else { throw LibraryStoreError.invalidBundle("\(path) sai mã.") }
+                        contents.pageTimings.append(value)
                     case .planTemplate, .macro, .mediaPlaylist:
                         // Mẫu, Thao tác nhanh và danh sách phát là của thư viện, không đi theo gói; gói lạ có thì bỏ qua.
                         continue

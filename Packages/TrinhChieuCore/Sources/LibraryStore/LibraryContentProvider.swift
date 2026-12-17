@@ -157,6 +157,11 @@ import Scripture
         store.presentations[id]
     }
 
+    /// Nhịp trang của bộ trình chiếu (TA.6); nhịp mà bản nhạc không còn trong thư viện bị bỏ (không tự bật).
+    public func pageTimings(for presentationID: UUID) -> [PageTimingTrack] {
+        store.pageTimings(for: presentationID).filter { store.pageTimingHasMedia($0) }
+    }
+
     public func macro(_ id: UUID) -> Macro? {
         store.macros[id]
     }

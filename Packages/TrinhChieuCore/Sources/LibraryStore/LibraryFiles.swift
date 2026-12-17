@@ -246,6 +246,7 @@ extension QuickBoard: VersionedDocument {}
 extension StagePresetBook: VersionedDocument {}
 extension Macro: VersionedDocument {}
 extension MediaPlaylist: VersionedDocument {}
+extension PageTimingTrack: VersionedDocument {}
 extension MediaAssetInfo: VersionedDocument {}
 extension LibraryInfo: VersionedDocument {}
 extension PortableBundleManifest: VersionedDocument {}

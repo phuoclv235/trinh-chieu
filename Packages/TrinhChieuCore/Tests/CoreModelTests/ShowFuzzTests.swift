@@ -112,6 +112,18 @@ struct FuzzRandom: RandomNumberGenerator {
             id: UUID(hashing: "fuzz:loop"), kind: .generic, title: "Thông báo", createdAt: created,
             modifiedAt: created, groups: [group])
         library.provider.presentations[loop.id] = loop
+        // TA.6: nhịp trang của bộ thông báo theo đúng bản nhạc mà trang đầu phát, và một nhịp trỏ trang đã xoá.
+        library.provider.pageTimingTracks = [
+            PageTimingTrack(
+                id: UUID(hashing: "fuzz:timing"), presentationID: loop.id, mediaID: audio, mediaDuration: 4,
+                cues: [
+                    .init(at: 0, slideID: first.id), .init(at: 1.5, slideID: second.id),
+                    .init(at: 3, slideID: third.id),
+                ], recordedAt: created),
+            PageTimingTrack(
+                id: UUID(hashing: "fuzz:timing:stale"), presentationID: loop.id, mediaID: audio,
+                cues: [.init(at: 0, slideID: UUID(hashing: "fuzz:gone"))], recordedAt: created),
+        ]
         let behaviors: [PlannedStartBehavior] = [.wait, .stop, .goNext]
         // Biến cục bộ: closure chưa được bắt `self` khi lớp chưa khởi tạo xong.
         let loopID = loop.id
@@ -182,7 +194,7 @@ struct FuzzRandom: RandomNumberGenerator {
 /// Bộ sinh lệnh: mọi case của `ShowCommand`, tham số trộn hợp lệ, không tồn tại và biên.
 @MainActor enum FuzzCommands {
     /// Số loại lệnh. Thêm case vào `ShowCommand` mà quên ở đây thì `kind(of:)` không biên dịch.
-    static let kindCount = 42
+    static let kindCount = 44
 
     /// Chỉ số loại của lệnh. `switch` vét cạn: trình biên dịch báo khi có case mới.
     static func kind(of command: ShowCommand) -> Int {
@@ -229,6 +241,8 @@ struct FuzzRandom: RandomNumberGenerator {
         case .restartLayerMedia: return 39
         case .setLayerMediaPaused: return 40
         case .seekLayerMedia: return 41
+        case .setPageTiming: return 42
+        case .resumePageTiming: return 43
         }
     }
 
@@ -348,6 +362,11 @@ struct FuzzRandom: RandomNumberGenerator {
             // T1.24: phần lớn vào lớp ghim được, đích trộn hợp lệ, âm, rất lớn, không hữu hạn.
             let layer = rng.chance(85) ? rng.pick(LayerKind.pinnable) : rng.pick(LayerKind.allCases)
             return .seekLayerMedia(layer, to: rng.pick(doubles))
+        case 42:
+            let ids: [UUID?] = [nil, UUID(hashing: "fuzz:timing"), UUID(hashing: "fuzz:timing:stale"), UUID()]
+            return .setPageTiming(trackID: rng.pick(ids))
+        case 43:
+            return .resumePageTiming
         case 38:
             return .setStageInput(rng.pick(StageInputMode.allCases))
         case 37:
@@ -409,6 +428,14 @@ struct FuzzFailure: CustomStringConvertible {
             }
             if rng.chance(10) {
                 world.clock.advance(by: Double(Int.random(in: 0...50, using: &rng)) / 10)
+            }
+            if rng.chance(10) {
+                // Nhịp nhanh của nhịp trang (TA.6), như giao diện gọi 10 lần mỗi giây.
+                let before = snapshot(world)
+                world.controller.tickPageTiming()
+                if let problem = checkOutputs(world, before: before, command: nil) {
+                    return FuzzFailure(seed: seed, step: step, message: "sau nhịp trang: " + problem, recent: recent)
+                }
             }
             if rng.chance(10) {
                 let before = snapshot(world)
@@ -613,6 +640,10 @@ struct FuzzFailure: CustomStringConvertible {
     static func checkState(_ state: ShowState) -> String? {
         if let problem = checkTransport(state) {
             return problem
+        }
+        if let run = state.pageTiming, state.audio?.playbackID != run.playbackID {
+            // TA.6: nhịp trang chỉ sống cùng lần phát của nó.
+            return "nhịp trang theo lần phát \(run.playbackID) mà lớp Âm thanh là \(String(describing: state.audio))"
         }
         if let restore = state.itemRestore {
             // TD.9: bản trả lại chỉ có khi mục thật sự đổi gì đó, mỗi khoá một lần, giá trị trước khác giá trị mục đặt.

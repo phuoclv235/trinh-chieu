@@ -26,6 +26,15 @@ enum SnapshotExpectation {
         } else {
             expected.autoAdvance = nil
         }
+        // TA.6: nhịp trang giữ khi bản nhạc của nó còn ở lớp Âm thanh (chưa mờ dần), tạm dừng bởi người trực.
+        if var run = original.pageTiming, let audio = original.audio, audio.playbackID == run.playbackID,
+            audio.fadeOutUntil == nil
+        {
+            run.player.pauseByUser()
+            expected.pageTiming = run
+        } else {
+            expected.pageTiming = nil
+        }
         let captions = original.captions
         expected.captions = CaptionState(visible: captions.visible, language: captions.language, style: captions.style)
         expected.live?.wentLiveAt = now

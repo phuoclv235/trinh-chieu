@@ -200,6 +200,10 @@ public actor CaptionSession {
     private var languages = LanguageTracker()
     /// Ngôn ngữ của cụm gần nhất, làm quán tính cho người đang nói (``labelled(_:)``).
     private var lastLanguage: CaptionLanguage?
+    /// Ngôn ngữ ép theo hồ sơ người nói (TA.4); `nil` là để bộ đoán.
+    private var speakerLanguage: CaptionLanguage?
+    /// Ghi chú của hồ sơ người nói đang nói (TA.4).
+    private var speakerNote: String?
     /// Lúc cụm chốt sớm gần nhất tới, và lúc câu đang mở nhận cụm đầu (thang giây của phiên).
     private var lastChunkAt: TimeInterval?
     private var openSince: TimeInterval?
@@ -317,6 +321,13 @@ public actor CaptionSession {
     /// căn cứ thì tiếng Việt.
     private func labelled(_ segment: TranscriptSegment) -> TranscriptSegment {
         var segment = segment
+        if let speakerLanguage {
+            segment.language = speakerLanguage
+            if speakerLanguage == .vietnamese || speakerLanguage == .english {
+                lastLanguage = speakerLanguage
+            }
+            return segment
+        }
         let labelledEnglish = segment.language == .english
         let tracked = languages.label(segment.text)
         if let clear = Self.clearLanguage(segment.text) {
@@ -519,7 +530,8 @@ public actor CaptionSession {
         let context = (history[unit.language] ?? []).filter { $0.id != unit.id }.suffix(TranslationRequest.maxContext)
         let request = TranslationRequest(
             text: unit.text, source: unit.language, target: target, context: context.map(\.text),
-            glossary: glossaryMatches(in: unit.text, language: unit.language), slide: unitSlides[unit.id])
+            glossary: glossaryMatches(in: unit.text, language: unit.language), slide: unitSlides[unit.id],
+            speakerNote: speakerNote)
         let call = nextCall
         nextCall += 1
         let key = RevisionKey(lineID: unit.id, target: target)
@@ -686,6 +698,15 @@ public actor CaptionSession {
         lastLanguage = nil
     }
 
+    /// Gợi ý của hồ sơ người nói (TA.4): các câu từ nay dùng `language` thay cho bộ đoán ngôn ngữ (khi có), ghi chú
+    /// `contextNote` đi kèm yêu cầu dịch ở khối `SPEAKER` (lời nhắc người dùng, không phá bộ đệm lời nhắc hệ thống).
+    /// Gọi với hai `nil` để bỏ. Không gọi thì phiên chạy y như trước.
+    public func setSpeakerHint(language: CaptionLanguage?, contextNote: String?) {
+        speakerLanguage = language
+        let note = contextNote?.trimmingCharacters(in: .whitespacesAndNewlines)
+        speakerNote = note.flatMap { $0.isEmpty ? nil : String($0.prefix(SpeakerProfile.maxNote)) }
+    }
+
     /// Xoá khung, hàng chờ, ngữ cảnh; huỷ lời gọi dịch đang chạy. Số liệu thống kê giữ nguyên.
     public func reset() {
         dropWork()
@@ -806,7 +827,8 @@ public actor CaptionSession {
             }
             let request = TranslationRequest(
                 text: unit.text, source: unit.language, target: target, context: Array(context),
-                glossary: glossaryMatches(in: unit.text, language: unit.language), slide: slide)
+                glossary: glossaryMatches(in: unit.text, language: unit.language), slide: slide,
+                speakerNote: speakerNote)
             switch action {
             case .skip:
                 continue
@@ -1001,7 +1023,8 @@ public actor CaptionSession {
         let text = units.map(\.text).joined(separator: " ")
         let merged = TranslationRequest(
             text: text, source: request.source, target: request.target, context: request.context,
-            glossary: glossaryMatches(in: text, language: request.source), slide: request.slide)
+            glossary: glossaryMatches(in: text, language: request.source), slide: request.slide,
+            speakerNote: request.speakerNote)
         jobs.replaceSubrange(index..<end, with: [Job(units: units, state: .waiting(merged))])
     }
 

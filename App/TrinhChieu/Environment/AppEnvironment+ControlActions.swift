@@ -45,6 +45,7 @@ extension AppEnvironment {
             done = true
         case .toggleRehearsal: done = send(.setRehearsal(!(show?.state.isRehearsal ?? false))) == .applied
         case .runQuickItem(let id): done = runQuickItem(id)
+        case .resumePageTiming: done = send(.resumePageTiming) == .applied
         case .toggleRecording:
             // Dừng ghi luôn hỏi lại (bảng phím TK.3): bấm nhầm giữa buổi nhóm không làm mất bản ghi.
             if recording.isRecording { confirmStopRecording() } else { recording.startRecording() }

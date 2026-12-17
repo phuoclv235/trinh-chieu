@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bảo trì thư viện · Mẫu TrinhChieu</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["blocked", "Dọn media: có tệp chưa đọc được"], ["cleaned", "Đã dọn, Hoàn tác"], ["trash", "Media trong thùng rác"], ["conflict", "Xử lý xung đột"], ["conflict-live", "Xung đột: bộ đang lên màn"], ["conflict-other", "Xung đột: chương trình"], ["backup", "Cài đặt › Sao lưu"], ["backup-late", "Sao lưu: quá lịch"]];</script>
+<script src="ui.js"></script>
+<style>
+/* M2 (TS.3 PR 2, TS.2 PR 2, TS.4 PR 2): ba việc bảo trì. Dọn media và Xử lý xung đột nằm ở mục "Bảo trì" của cửa sổ
+   Thư viện; Sao lưu là một tab Cài đặt. Không thêm màu: được bảo vệ là mờ, chưa đọc được là vàng chanh (--late),
+   chữ khác nhau tô --accent-soft (dấu "đã đổi", không phải "đang lên màn"). */
+.cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 232px minmax(0, 1fr); }
+.side { border-right: 1px solid var(--line); }
+.side .row { min-height: 30px; }
+.side .row__trail { font-size: var(--fs-11); }
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-window); position: relative; }
+.main__head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5) var(--sp-3); flex-wrap: wrap; }
+.main__head h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-26); font-weight: var(--fw-bold); letter-spacing: -0.025em; }
+.main__head p { flex: 0 0 100%; margin: 0; font-size: var(--fs-125); color: var(--text-2); max-width: 760px; }
+.grow { flex: 1 1 auto; }
+.wrap { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 var(--sp-5) 96px; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.table td.num, .table th.num { text-align: right; }
+.thumb { width: 44px; height: 26px; border-radius: 3px; border: 1px solid var(--line); background: linear-gradient(135deg, #2a2f38, #15181d); flex: none; position: relative; overflow: hidden; }
+.thumb.v::after { content: ""; position: absolute; left: 50%; top: 50%; translate: -30% -50%; border: 5px solid transparent; border-left: 7px solid rgb(255 255 255 / 0.65); }
+.thumb.a { background: linear-gradient(135deg, #3b2f26, #1a1512); }
+.thumb.b { background: linear-gradient(135deg, #24333a, #101619); }
+.namecell { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.namecell span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+tr.is-protected td { color: var(--text-3); }
+tr.is-protected .thumb { opacity: 0.5; }
+.why { font-size: var(--fs-12); color: var(--text-3); }
+.band { display: flex; align-items: center; gap: var(--sp-3); margin: 0 var(--sp-5) var(--sp-3); padding: 8px var(--sp-3) 8px var(--sp-4); border: 1px solid var(--late); border-radius: var(--r-lg); background: var(--bg-raised); font-size: var(--fs-125); color: var(--text-2); }
+.band > svg.i { color: var(--late); flex: none; }
+.band b { color: var(--text); font-weight: var(--fw-semibold); }
+.band span { flex: 1 1 auto; min-width: 0; }
+.band.is-quiet { border-color: var(--line); }
+.band.is-quiet > svg.i { color: var(--text-3); }
+.sumbar { position: absolute; left: 50%; bottom: var(--sp-5); transform: translateX(-50%); display: flex; align-items: center; gap: var(--sp-3); padding: 6px 6px 6px var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--r-pop); background: var(--bg-overlay); box-shadow: var(--shadow-pop); white-space: nowrap; z-index: 20; font-size: var(--fs-125); }
+.sumbar b { font-weight: var(--fw-semibold); }
+.sumbar .faint { color: var(--text-3); }
+.filters { display: flex; gap: 6px; align-items: center; padding: 0 var(--sp-5) var(--sp-3); }
+.trash-list { display: grid; gap: var(--sp-2); max-width: 880px; }
+.trash-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--sp-3); align-items: center; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-panel); }
+.trash-row b { font-weight: var(--fw-semibold); font-size: var(--fs-125); }
+.trash-row p { margin: 2px 0 0; font-size: var(--fs-12); color: var(--text-3); }
+
+/* Xử lý xung đột */
+.cf-head { display: grid; grid-template-columns: minmax(0, 1fr) 210px minmax(0, 1fr); gap: var(--sp-3); position: sticky; top: 0; z-index: 2; background: var(--bg-window); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line-strong); }
+.cf-head .side-h { font-size: var(--fs-12); color: var(--text-3); }
+.cf-head .side-h b { display: block; color: var(--text); font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.cf-row { display: grid; grid-template-columns: minmax(0, 1fr) 210px minmax(0, 1fr); gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); align-items: start; }
+.cf-row.is-same { opacity: 0.6; }
+.cf-cell { padding: var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--bg-panel); font-size: var(--fs-125); line-height: 1.55; white-space: pre-line; min-width: 0; }
+.cf-cell.is-picked { border-color: var(--text-2); background: var(--bg-raised); }
+.cf-cell.is-dropped { opacity: 0.45; }
+.cf-cell .lbl { display: block; white-space: normal; font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text-3); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 4px; }
+.cf-cell ins { text-decoration: none; background: var(--accent-soft); border-radius: 2px; padding: 0 1px; }
+.cf-cell del { text-decoration: line-through; text-decoration-color: var(--text-3); color: var(--text-3); }
+.cf-pick { display: grid; gap: 6px; padding-top: 2px; }
+.cf-pick .seg { width: 100%; }
+.cf-pick .seg button { flex: 1 1 0; }
+.cf-pick small { font-size: var(--fs-11); color: var(--text-3); text-align: center; }
+.cf-fields { display: grid; grid-template-columns: 110px minmax(0, 1fr) 210px minmax(0, 1fr); gap: 6px var(--sp-3); font-size: var(--fs-125); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); align-items: center; }
+.cf-fields .k { color: var(--text-3); font-size: var(--fs-12); }
+.cf-actions { position: sticky; bottom: 0; display: flex; gap: var(--sp-2); align-items: center; padding: var(--sp-3) 0; background: var(--bg-window); border-top: 1px solid var(--line-strong); margin-top: var(--sp-3); }
+.cf-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: var(--sp-4); }
+.cf-card { padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-panel); display: grid; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); }
+.cf-card b { font-size: var(--fs-13); color: var(--text); font-weight: var(--fw-semibold); }
+.cf-card dl { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 4px var(--sp-3); margin: var(--sp-2) 0; }
+.cf-card dt { color: var(--text-3); }
+.cf-card dd { margin: 0; }
+
+/* Cài đặt */
+body.is-settings { display: grid; place-items: center; padding: 24px; }
+body.is-settings > .win:not(.settings) { display: none; }
+.settings { width: min(800px, 100%); }
+.settings__tabs button { width: 86px; }
+.path { font-family: var(--font-num); font-size: var(--fs-12); color: var(--text-2); }
+.note { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-12); color: var(--text-3); padding: 0 var(--sp-1); margin-top: var(--sp-2); line-height: 1.45; }
+.note svg { flex: none; margin-top: 1px; }
+.note.is-late svg { color: var(--late); }
+.note.is-late b { color: var(--late); font-weight: var(--fw-semibold); }
+.status-line { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); }
+.status-line.is-late { color: var(--late); }
+.backups { display: grid; gap: 4px; font-size: var(--fs-12); }
+.backups div { display: grid; grid-template-columns: minmax(0, 1fr) 70px 120px; gap: var(--sp-3); padding: 6px var(--sp-3); border-radius: var(--r); background: var(--bg-raised); }
+.backups span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.backups .faint { color: var(--text-3); text-align: right; }
+@media (max-width: 1400px) {
+  .cols { grid-template-columns: 200px minmax(0, 1fr); }
+  .cf-head, .cf-row { grid-template-columns: minmax(0, 1fr) 180px minmax(0, 1fr); }
+  .cf-fields { grid-template-columns: 90px minmax(0, 1fr) 180px minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="win" id="lib">
+  <header class="toolbar">
+    <div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>
+    <span class="toolbar__title">Thư viện</span>
+    <div class="toolbar__spacer"></div>
+    <label class="search search--toolbar"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input placeholder="Tìm tên, lời, tác giả, số thánh ca, không cần dấu" aria-label="Tìm trong thư viện"><span class="kbd">⌘F</span></label>
+    <div class="toolbar__spacer"></div>
+    <div class="toolbar__group"><button class="btn" data-icon="import">Nhập</button></div>
+  </header>
+  <div class="cols">
+    <aside class="side panel" aria-label="Loại">
+      <div class="panel__body"><div class="list">
+        <div class="row row--heading">Bộ trình chiếu</div>
+        <a class="row" href="#"><span class="row__icon" data-icon="song"></span><span class="row__main"><span class="row__title">Bài hát</span></span><span class="row__trail">96</span></a>
+        <a class="row" href="#"><span class="row__icon" data-icon="theme"></span><span class="row__main"><span class="row__title">Bài giảng</span></span><span class="row__trail">41</span></a>
+        <div class="row row--heading">Khác</div>
+        <a class="row" href="#"><span class="row__icon" data-icon="film"></span><span class="row__main"><span class="row__title">Media</span></span><span class="row__trail">214</span></a>
+        <a class="row" href="#"><span class="row__icon" data-icon="calendar"></span><span class="row__main"><span class="row__title">Chương trình buổi nhóm</span></span><span class="row__trail">52</span></a>
+        <a class="row" href="service-log.html"><span class="row__icon" data-icon="clock"></span><span class="row__main"><span class="row__title">Nhật ký buổi nhóm</span></span><span class="row__trail">38</span></a>
+        <div class="row row--heading">Bảo trì</div>
+        <a class="row" id="nav-clean" href="?"><span class="row__icon" data-icon="drive"></span><span class="row__main"><span class="row__title">Dọn media</span></span></a>
+        <a class="row" id="nav-conflict" href="?state=conflict"><span class="row__icon" data-icon="split"></span><span class="row__main"><span class="row__title">Xử lý xung đột</span></span><span class="row__trail">2</span></a>
+        <div class="row row--heading"></div>
+        <a class="row" href="#"><span class="row__icon" data-icon="trash"></span><span class="row__main"><span class="row__title">Thùng rác</span><span class="row__sub">Tự dọn sau 30 ngày</span></span><span class="row__trail">3</span></a>
+      </div></div>
+    </aside>
+    <main class="main" id="main"></main>
+  </div>
+</div>
+<div id="settings-host"></div>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s), root = document.documentElement;
+  const st = () => root.getAttribute("data-state") || "";
+  const I = (n) => TC.icon(n);
+
+  // ---------- Dọn media ----------
+  const MEDIA = [
+    ["Nền mùa Giáng Sinh 2025.mov", "v", "Video", "1,8 GB", "02/12/2025", true],
+    ["Clip mời dự trại hè 2025.mp4", "v", "Video", "612 MB", "14/05/2025", true],
+    ["Phông xanh lá cũ.png", "b", "Ảnh", "8,4 MB", "03/01/2025", true],
+    ["Âm nền cầu nguyện (bản thử).m4a", "a", "Âm thanh", "42 MB", "21/09/2025", true],
+    ["Nền bài giảng tháng 10.mov", "v", "Video", "1,1 GB", "28/09/2025", false],
+    ["Thông báo thanh niên cũ.jpg", "b", "Ảnh", "3,2 MB", "11/06/2025", false],
+    ["Nền thánh ca mờ.mov", "v", "Video", "920 MB", "10/12/2026", null, "Mới nhập dưới 14 ngày"],
+    ["Khung đếm ngược 5 phút.mov", "v", "Video", "260 MB", "02/03/2025", null, "Đang ở lớp Nền trên màn"],
+    ["Ảnh nhóm ca đoàn.jpg", "b", "Ảnh", "6,1 MB", "18/08/2025", null, "Dùng trong bản nháp “Chúa Nhật 28/12”"],
+  ];
+  function clean() {
+    const t = st();
+    if (t === "trash") return `<div class="main__head"><h1>Media trong thùng rác</h1><span class="grow"></span><button class="btn btn--sm" data-icon="chevron-left" onclick="location.search=''">Dọn media</button>` +
+      `<p>Mỗi lần dọn là một nhóm. Hệ thống tự xoá hẳn sau 30 ngày; trước đó khôi phục được nguyên vị trí cũ.</p></div><div class="wrap"><div class="trash-list">` +
+      [["Dọn lúc 21:14 · 17/12/2026", "4 tệp · 2,5 GB · tự xoá hẳn ngày 16/01/2027"], ["Dọn lúc 08:02 · 30/11/2026", "11 tệp · 6,8 GB · tự xoá hẳn ngày 30/12/2026"]]
+        .map(([a, b]) => `<div class="trash-row"><div><b>${a}</b><p>${b}</p></div><button class="btn btn--sm">Xem tệp</button><button class="btn btn--sm" data-icon="undo">Khôi phục</button></div>`).join("") + `</div></div>`;
+    const blocked = t === "blocked";
+    const rows = MEDIA.map(([n, k, kind, size, date, on, why]) => {
+      const prot = on === null;
+      return `<tr class="${prot ? "is-protected" : on ? "is-selected" : ""}" tabindex="0"><td class="col-check"><span class="check${on ? " is-on" : ""}${prot ? '" aria-disabled="true' : ""}">${on ? '<svg class="i"><use href="#i-check"/></svg>' : ""}</span></td>` +
+        `<td><span class="namecell"><i class="thumb ${k}"></i><span title="${n}">${n}</span></span></td><td>${kind}</td><td class="num">${size}</td><td class="num">${date}</td><td>${prot ? `<span class="why">${why}</span>` : '<span class="why">Không bộ nào dùng</span>'}</td></tr>`;
+    }).join("");
+    return `<div class="main__head"><h1>Dọn media</h1><span class="grow"></span><span class="panel__meta" style="font-size:var(--fs-12)">Quét lúc 21:12 · 214 tệp, 38 GB</span><button class="btn" data-icon="loop">Quét lại</button>` +
+      `<p>Media không bộ trình chiếu, chương trình, bản nháp hay màn nào dùng tới. Chuyển vào thùng rác, khôi phục được trong 30 ngày.</p></div>` +
+      (blocked ? `<div class="band">${I("warning")}<span><b>Hệ thống chưa đọc được 2 tệp nên chưa thể dọn.</b> Một bài có xung đột, một chương trình hỏng; media chúng dùng có thể bị xoá nhầm.</span><button class="btn btn--sm" data-icon="split" onclick="location.search='?state=conflict'">Xử lý xung đột</button><button class="btn btn--sm" data-icon="folder">Hiện trong Finder</button></div>` : "") +
+      `<div class="filters"><span class="chip chip--tag">Mọi loại</span><span class="chip chip--tag">Cũ hơn 3 tháng</span><span class="chip chip--tag">Sắp theo dung lượng</span></div>` +
+      `<div class="wrap"><table class="table" aria-label="Media không dùng"><colgroup><col style="width:40px"><col><col style="width:90px"><col style="width:104px"><col style="width:110px"><col style="width:30%"></colgroup>` +
+      `<thead><tr><th class="col-check"><span class="check" aria-label="Chọn tất cả"></span></th><th>Tên</th><th>Loại</th><th class="num">Dung lượng</th><th class="num">Ngày nhập</th><th>Lý do</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+      (blocked ? "" : t === "cleaned"
+        ? `<div class="toast-host"><div class="toast" role="status">Đã chuyển 4 tệp (2,5 GB) vào thùng rác<button class="btn btn--sm" onclick="location.search='?state=trash'">Xem thùng rác</button><button class="btn btn--sm">Hoàn tác<span class="kbd kbd--bare">⌘Z</span></button></div></div>`
+        : `<div class="sumbar"><b>Đã chọn 4 tệp</b><span class="faint">giải phóng 2,5 GB</span><button class="btn btn--sm btn--primary" data-icon="trash">Chuyển vào thùng rác</button></div>`);
+  }
+
+  // ---------- Xử lý xung đột ----------
+  function conflict() {
+    const t = st();
+    const live = t === "conflict-live";
+    if (t === "conflict-other") return `<div class="main__head"><h1>Xử lý xung đột</h1><span class="grow"></span><span class="pill pill--neutral">2 của 2</span>` +
+      `<p>Chương trình “Chúa Nhật 28/12” được sửa ở hai máy cùng lúc. Chọn một bản; bản còn lại được giữ trong thùng rác 30 ngày.</p></div>` +
+      `<div class="wrap"><div class="cf-cards">` +
+      [["Bản của bạn", "Sửa trên máy này lúc 20:41 · 17/12", "12 mục", "Thánh ca 15 ở mục 2; bỏ mục “Làm chứng”", "1:30"], ["Bản từ máy khác", "Sửa trên MacBook ban truyền thông lúc 20:47", "13 mục", "Thêm mục “Làm chứng” 5 phút", "1:35"]]
+        .map(([a, b, c, d, e]) => `<div class="cf-card"><b>${a}</b><span>${b}</span><dl><dt>Số mục</dt><dd>${c}</dd><dt>Khác nhau</dt><dd>${d}</dd><dt>Tổng dự kiến</dt><dd class="num">${e}</dd></dl><button class="btn btn--sm">Giữ bản này</button></div>`).join("") +
+      `</div></div>`;
+    const pick = (sel, note = "") => `<div class="cf-pick"><div class="seg seg--sm" role="radiogroup" aria-label="Chọn bản">${["Của bạn", "Máy khác", "Cả hai"].map((o) => `<button role="radio" aria-checked="${o === sel}" class="${o === sel ? "is-selected" : ""}">${o}</button>`).join("")}</div>${note ? `<small>${note}</small>` : ""}</div>`;
+    const row = (lbl, mine, theirs, sel, same) => `<div class="cf-row${same ? " is-same" : ""}"><div class="cf-cell${sel === "Của bạn" || sel === "Cả hai" ? " is-picked" : sel ? " is-dropped" : ""}"><span class="lbl">${lbl}</span>${mine}</div>` +
+      (same ? `<div class="cf-pick"><small>Giống nhau</small></div>` : pick(sel, sel === "Cả hai" ? "Thêm đoạn “(bản 2)” ngay sau" : "")) +
+      `<div class="cf-cell${sel === "Máy khác" || sel === "Cả hai" ? " is-picked" : sel ? " is-dropped" : ""}"><span class="lbl">${lbl}</span>${theirs}</div></div>`;
+    return `<div class="main__head"><h1>Xử lý xung đột</h1><span class="grow"></span><span class="pill pill--neutral">1 của 2</span>` +
+      `<p>“Chúa Là Vầng Đá” được sửa ở hai máy trước khi kịp đồng bộ. Chọn từng đoạn; Hệ thống giữ bản cũ trong thùng rác 30 ngày.</p></div>` +
+      (live ? `<div class="band is-quiet">${I("live")}<span><b>Bài này đang lên màn.</b> Áp dụng sẽ thành bản nháp; màn LED đổi khi bạn bấm Đưa lên trong Soạn thảo.</span></div>` : "") +
+      `<div class="wrap"><div class="cf-head"><div class="side-h"><b>Bản của bạn</b>Sửa trên máy này lúc 20:41 · 17/12</div><div></div><div class="side-h"><b>Bản từ máy khác</b>Sửa trên MacBook ban truyền thông lúc 20:47</div></div>` +
+      `<div class="cf-fields"><span class="k">Tên</span><span>Chúa Là Vầng Đá</span><span></span><span>Chúa Là Vầng Đá</span>` +
+      `<span class="k">Số</span><span class="num"><ins>15</ins></span>${pick("Của bạn")}<span class="num"><del>–</del></span>` +
+      `<span class="k">Tác giả</span><span>Lời Việt: Ban Thánh Nhạc</span><span></span><span>Lời Việt: Ban Thánh Nhạc</span></div>` +
+      row("Câu 1", "Chúa là vầng đá muôn đời\nNơi con trú ẩn <ins>an bình</ins>", "Chúa là vầng đá muôn đời\nNơi con trú ẩn <ins>yên vui</ins>", "Của bạn") +
+      row("Điệp khúc", "Ngợi khen Chúa, ngợi khen Chúa\nDanh Ngài cao cả đời đời", "Ngợi khen Chúa, ngợi khen Chúa\nDanh Ngài cao cả đời đời", "", true) +
+      row("Câu 2", "Dù bao giông tố cuộc đời\nTay Ngài nâng đỡ con luôn", "Dù bao giông tố cuộc đời\nTay Ngài nâng đỡ con luôn\n<ins>Lòng con vững tin nơi Ngài</ins>", "Máy khác") +
+      row("Kết thúc", "<del>(không có)</del>", "<ins>A-men, a-men</ins>", "Cả hai") +
+      `<div class="cf-actions"><button class="btn btn--sm">Giữ hết của bạn</button><button class="btn btn--sm">Lấy hết của máy khác</button><span class="grow"></span><button class="btn">Để sau</button><button class="btn btn--primary">${live ? "Áp dụng thành bản nháp" : "Áp dụng"}</button></div></div>`;
+  }
+
+  // ---------- Cài đặt › Sao lưu ----------
+  function settingsWin() {
+    const late = st() === "backup-late";
+    const tabs = [["outputs", "display", "Đầu ra"], ["audio", "speaker", "Âm thanh"], ["record", "rec", "Ghi hình"], ["backup", "drive", "Sao lưu"], ["library", "folder", "Thư viện"]];
+    const row = (label, sub, control, extra = "") => `<div class="form-row ${extra}"><span class="form-row__label"><b>${label}</b>${sub ? `<span>${sub}</span>` : ""}</span><span class="form-row__control">${control}</span></div>`;
+    const sel = (name, opts, w = 180) => `<select class="select" style="width:${w}px" aria-label="${name}">${opts.map((o) => `<option>${o}</option>`).join("")}</select>`;
+    const body =
+      `<section><h2 class="form-title">Sao lưu chương trình</h2><div class="form-group">` +
+      row("Tự sao lưu", "Mỗi tuần xuất chương trình sắp tới thành gói mang đi (.tcbundle): bài hát, media, mẫu, đủ để chiếu ở máy khác.", `<label class="switch"><input type="checkbox" checked aria-label="Tự sao lưu"><span></span></label>`) +
+      row("Lịch", "Mở app sau giờ này mà chưa có bản thì Hệ thống sao lưu ngay khi mở.", `${sel("Ngày", ["Thứ Bảy", "Chúa Nhật", "Thứ Sáu"], 120)}<div class="input-unit" style="width:96px"><input class="input input--num" value="20:00" aria-label="Giờ"></div>`) +
+      row("Thư mục", `<span class="path">/Volumes/Samsung T7/Sao luu TrinhChieu</span>`, `<button class="btn btn--sm" data-icon="folder">Mở</button><button class="btn btn--sm">Đổi thư mục…</button>`) +
+      row("Giữ lại", "Bản cũ hơn tự xoá. Chỉ xoá tệp do Hệ thống đặt tên “(sao lưu)”.", `<div class="input-unit" style="width:96px"><input class="input input--num" value="4" aria-label="Số bản giữ"><span>bản</span></div>`) +
+      `</div>` +
+      (late ? `<p class="note is-late">${I("warning")}<span><b>Đã quá lịch 26 giờ mà chưa có bản sao lưu.</b> Ổ “Samsung T7” đang không cắm. Cắm ổ là Hệ thống tự sao lưu, hoặc đổi thư mục.</span></p>`
+        : `<p class="note">${I("drive")}<span>Sao lưu chạy nền, không làm chậm buổi chiếu. Đang Trực tiếp thì Hệ thống chờ tới khi xong buổi.</span></p>`) +
+      `</section>` +
+      `<section><h2 class="form-title">Gần đây</h2><div class="form-group">` +
+      row("Trạng thái", "", late ? `<span class="status-line is-late">${I("warning")}Bản gần nhất: 13/12 20:00 · thiếu bản tuần này</span>` : `<span class="status-line"><i class="lamp is-ok"></i>Bản gần nhất: 20/12 20:00 · 1,2 GB</span>`) +
+      `<div class="form-row" style="display:block"><div class="backups">` +
+      [["Chuong-trinh Chua-Nhat-21-12 (sao lưu).tcbundle", "1,2 GB", "20/12 20:00"], ["Chuong-trinh Chua-Nhat-14-12 (sao lưu).tcbundle", "1,1 GB", "13/12 20:00"], ["Chuong-trinh Chua-Nhat-07-12 (sao lưu).tcbundle", "1,4 GB", "06/12 20:01"]]
+        .slice(late ? 1 : 0).map(([n, s, d]) => `<div><span title="${n}">${n}</span><span class="faint num">${s}</span><span class="faint num">${d}</span></div>`).join("") +
+      `</div></div>` +
+      row("", "", `<button class="btn btn--sm" data-icon="drive">Sao lưu ngay</button>`) +
+      `</div></section>`;
+    return `<div class="win settings"><header class="toolbar"><div class="settings__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="toolbar__title">Sao lưu</span></div>` +
+      `<nav class="settings__tabs" aria-label="Nhóm cài đặt">${tabs.map(([k, ic, l]) => `<button class="${k === "backup" ? "is-selected" : ""}" data-icon="${ic}" data-icon-class="i--lg">${l}</button>`).join("")}</nav></header>` +
+      `<div class="settings__body">${body}</div></div>`;
+  }
+
+  function render() {
+    const t = st();
+    const isSettings = t.startsWith("backup");
+    document.body.classList.toggle("is-settings", isSettings);
+    $("#settings-host").innerHTML = isSettings ? settingsWin() : "";
+    const isConflict = t.startsWith("conflict");
+    $("#nav-clean").classList.toggle("is-selected", !isConflict);
+    $("#nav-conflict").classList.toggle("is-selected", isConflict);
+    $("#main").innerHTML = isConflict ? conflict() : clean();
+    TC.fill(document.body);
+  }
+  document.addEventListener("mockstate", render);
+  render();
+})();
+</script>
+</body>
+</html>

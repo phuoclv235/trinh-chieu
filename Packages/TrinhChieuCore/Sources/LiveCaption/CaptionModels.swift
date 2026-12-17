@@ -132,12 +132,14 @@ public struct TranslationRequest: Sendable, Hashable {
     public var glossary: [GlossaryEntry]
     /// Bối cảnh trang chiếu (TP.8), chỉ khi người giảng đang nói theo trang; `nil` như trước TP.8.
     public var slide: SlideContext?
+    /// Ghi chú về người đang nói (TA.4, hồ sơ người nói); `nil` như trước TA.4.
+    public var speakerNote: String?
 
     public static let maxContext = 8
 
     public init(
         text: String, source: CaptionLanguage, target: CaptionLanguage, context: [String] = [],
-        glossary: [GlossaryEntry] = [], slide: SlideContext? = nil
+        glossary: [GlossaryEntry] = [], slide: SlideContext? = nil, speakerNote: String? = nil
     ) {
         self.text = text
         self.source = source
@@ -145,5 +147,6 @@ public struct TranslationRequest: Sendable, Hashable {
         self.context = Array(context.suffix(Self.maxContext))
         self.glossary = glossary
         self.slide = slide
+        self.speakerNote = speakerNote
     }
 }

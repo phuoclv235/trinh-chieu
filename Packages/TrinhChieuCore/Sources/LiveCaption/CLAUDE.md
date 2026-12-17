@@ -42,6 +42,8 @@ Nhận dạng lời nói (Gemini Live qua WebSocket, `Audio/`), gom câu, dịch
 | `ClaudeTranslator.swift` | `ClaudeTranslatorConfiguration`, `ClaudeTranslatorError`, `TranslatorHealth`, `TranslatorUsage`, `ClaudeTranslator`: Bộ dịch gọi API Messages của Anthropic (đặc tả TP.3b mục 4). |
 | `DraftStabilizer.swift` | `DraftStabilizer`: Tự chốt sớm phần đã ổn định của bản nháp nhận dạng (TP.3b), để không phải chờ bộ nhận dạng chốt câu (Gemini Live chốt sau 10 đến 30 giây). |
 | `EchoTranslator.swift` | `EchoTranslator`: Bộ dịch giả cho công cụ phát lại và test: trả lại chữ nguồn có gắn nhãn ngôn ngữ đích, không gọi mạng. |
+| `Follow/LyricFollowEvaluation.swift` | `LyricFollowEvaluation`, `SyntheticSinging`: Chấm bộ dò theo lời hát (TA.7 mục 3.2) trên một bản chép có mốc giờ và các mốc sang trang thật của người trực. |
+| `Follow/LyricFollower.swift` | `LyricFollower`, `LyricStopWords`: Bộ dò theo lời hát (TA.7): biết trước lời của bài, nghe vài từ khớp theo thứ tự để biết ban hát đã hát xong trang đang chiếu hay đã sang trang kế. |
 | `Glossary.swift` | `GlossaryEntry`, `Glossary`, `GlossaryMatcher`: Bảng thuật ngữ dịch (`glossary.json` trong thư viện, `schemaVersion` 1 |
 | `HTTPTransport.swift` | `SecretProviding`, `StaticSecrets`, `HTTPResponse`, `HTTPTransport`, `URLSessionTransport`: Đường gửi HTTP. |
 | `InterpretationEngine.swift` | `InterpretationEngine`: Một lần Bật phiên dịch, từ tiếng vào tới khung phụ đề (TP.2, TP.4): bộ nhận dạng cho lời gốc, ``CaptionSession`` (lớp chốt sớm, Kinh Thánh, dịch máy) cho khung phụ đề |
@@ -51,16 +53,25 @@ Nhận dạng lời nói (Gemini Live qua WebSocket, `Audio/`), gom câu, dịch
 | `SentenceAssembler.swift` | `SourceUnit`, `SentenceAssembler`: Gom các đoạn `isFinal` của bộ nhận dạng (ngắt theo nhịp hơi) thành câu để dịch. |
 | `SlideContext.swift` | `SlideContext`, `SlideContextExtractor`, `ContextRelevance`: Bối cảnh trang chiếu cho bộ dịch (TP.8): chữ của trang đang chiếu, trang kế, tên mục và ghi chú người giảng. |
 | `SlidePhraseBook.swift` | `SlidePhraseBook`: Dịch sẵn các dòng của trang chiếu (TP.8 lớp 2): dịch trước từng dòng của trang đang chiếu và trang kế |
+| `Speaker/SpeakerAudioRouter.swift` | `SpeakerAudioRouter`: Chọn mẫu tiếng của kênh đang giữ lượt để đưa vào bộ nhận dạng (TA.4 mục 4.3): chỉ một luồng tới bộ nhận dạng. |
+| `Speaker/SpeakerPolicy.swift` | `SpeakerTurn`, `SpeakerActions`, `SpeakerPolicy`: Quyết định việc làm khi lượt nói đổi (TA.4 mục 4.4). |
+| `Speaker/SpeakerProfile.swift` | `SpeakerProfile`, `SpeakerSettings`: Một người nói gắn với một kênh mic (TA.4). |
+| `Speaker/SpeakerSwitchDetector.swift` | `SpeakerSwitchDetector`: Phát hiện lượt nói chuyển giữa các kênh mic (TA.4 mục 4.2). |
 | `SpokenReferenceDetector.swift` | `SpokenReference`, `SpokenReferenceDetector`: Tìm địa chỉ câu Kinh Thánh trong lời nói đã chép thành chữ: "Giăng đoạn ba câu mười sáu", "John chapter three verse sixteen", "Thi Thiên 23", "Romans 8:28". |
 | `SpokenTokens.swift` | `SpokenToken`, `SpokenTokenizer`, `SpokenNumbers`: Một mẩu của lời nói đã chép thành chữ, sau khi đổi số đọc thành chữ số. |
+| `Suggestion/ParaphraseGate.swift` | `ParaphraseGate`: Cổng của gợi ý diễn ý (TA.1 PR 4): quyết định có hỏi model cho một câu không. |
 | `Suggestion/ReferenceAnchor.swift` | `ReferenceAnchor`: Câu đang được nói tới gần nhất: mốc để hiểu địa chỉ nối tiếp không có tên sách ("câu 17", "chương sau"). |
 | `Suggestion/ReferenceTailDetector.swift` | `ReferenceTailDetector`: Nhận địa chỉ Kinh Thánh trong từng câu nói, có nối các từ cuối của câu trước cùng ngôn ngữ: lớp chốt sớm có thể cắt "Giăng ba" và "câu mười sáu" thành hai câu. |
 | `Suggestion/ScriptureBounds.swift` | `ScriptureBounds`: Số chương của mỗi sách và số câu của mỗi chương, nạp một lần từ bản dịch. |
+| `Suggestion/ScriptureHint.swift` | `ScriptureHint`, `ScriptureHintRequesting`, `ScriptureHintConfiguration`, `ScriptureHintPrompt`, `ClaudeScriptureHinter`: hỏi Claude địa chỉ cho lời diễn ý (TA.1 PR 4), lời nhắc cố định, bộ đọc JSON khoan dung, nghỉ sau lỗi. |
 | `Suggestion/ScriptureSuggester.swift` | `ScriptureSuggester`: Nghe từng câu lời gốc và đưa ra gợi ý câu Kinh Thánh: địa chỉ nói rõ, địa chỉ nối tiếp, câu đọc nguyên văn. |
 | `Suggestion/ScriptureSuggestion.swift` | `ScriptureSuggestion`, `ScriptureSuggestionEvent`: Một gợi ý câu Kinh Thánh trên màn điều khiển. |
 | `Suggestion/SpokenFollowUp.swift` | `SpokenFollowUp`, `ReferenceAnchor` (mở rộng), `SpokenReferenceDetector` (mở rộng): Một địa chỉ không có tên sách trong lời nói, đã hiểu theo mốc: "câu 17", "đoạn 4", "câu kế", "next chapter". |
 | `Suggestion/VerseQuoteIndex.swift` | `VerseQuoteIndex`: Chỉ mục cặp từ liền nhau của một bản dịch, trong bộ nhớ: nhận ra câu Kinh Thánh khi người giảng đọc nguyên văn mà không nói địa chỉ. |
 | `TextWords.swift` | `TextWord`, `TextWords`: Một từ của câu tách theo khoảng trắng, kèm khoá so khớp. |
+| `Transcript/TranscriptEntry.swift` | `TranscriptEntry`, `TranscriptDocument`, `TranscriptCoding`: Một dòng của Bản chép buổi nhóm (TA.3). |
+| `Transcript/TranscriptExport.swift` | `SubtitleCue`, `SubtitleOptions`, `TranscriptExport`: Xuất Bản chép buổi nhóm (TA.3): phụ đề `.srt`, `.vtt` |
+| `Transcript/TranscriptRecorder.swift` | `TranscriptRecorder`: Giữ trạng thái "dòng nào đã ghi" của Bản chép buổi nhóm (TA.3) để App chỉ việc nối `Data` vào tệp `.jsonl`. |
 | `TranslationOutput.swift` | `TranslationOutputError`, `TranslationOutput`: Làm sạch và kiểm kết quả của bộ dịch. |
 | `TranslationPrompt.swift` | `TranslationPrompt`: Lời nhắc chung cho bộ dịch là mô hình ngôn ngữ: mọi bộ chuyển đổi của nhà cung cấp (TP.3b) dùng một nội dung đã kiểm. |
 | `ZoomCaptionEndpoint.swift` | `ZoomCaptionError`, `ZoomCaptionEndpoint`: Địa chỉ nhận phụ đề của một cuộc họp Zoom (chủ phòng bấm "Sao chép mã API" trong mục Phụ đề của Zoom). |
