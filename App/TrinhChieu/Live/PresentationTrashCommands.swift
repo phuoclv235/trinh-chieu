@@ -1,6 +1,7 @@
 import CoreModel
 import Foundation
 import LibraryStore
+import os
 
 private let trashLog = Logger(.lib, "PresentationTrash")
 

@@ -247,6 +247,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** đo theo thời gian thật đã trôi và `runner.tickCount`: mỗi nhịp đúng một khung mỗi đường (lệch tối đa 1), số nhịp không quá số nhịp lý thuyết (không gửi bù dồn) và không dưới một nửa. Sửa ở PR 305.
 - **Phòng:** test đo nhịp thật so với số đếm của chính đối tượng, không với số danh nghĩa theo đồng hồ treo tường.
 
+### CI-29. Tệp App mới quên `import os` hay bắt Optional ở init không trả Optional
+
+- **Dấu hiệu:** `error: cannot find 'Logger' in scope|error: initializer for conditional binding must have Optional type`
+- **Lần gặp:** 2 (2026-12-17; PR 315, job `macos`: `PresentationTrashCommands.swift` thiếu `import os`; `ZoomCaptionBridge.swift` viết `if let x = CaptionLanguage(rawValue:)` trong khi `CaptionLanguage` là struct có init không trả Optional).
+- **Nguyên nhân:** App chỉ biên dịch trên macOS; container Linux không bắt được. `Logger(.module, "Tên")` nằm trong mở rộng của `os.Logger`, tệp nào dùng cũng phải `import os`.
+- **Cách sửa:** thêm `import os`; bỏ `let` khỏi điều kiện, gán thẳng rồi so sánh.
+- **Phòng:** trước khi đẩy tệp App mới, `grep -L "^import os" $(grep -l "Logger(" <tệp mới>)` phải rỗng; kiểm kiểu của `init(rawValue:)` (enum trả Optional, struct `RawRepresentable` tự viết thường không).
+
 ## 5. Mẫu thêm mục mới
 
 ```
