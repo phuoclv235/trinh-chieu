@@ -18,7 +18,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 
 | Bước lỗi | Số job | Mục |
 | --- | --- | --- |
-| Test TrinhChieuCore | 111 | CI-07 đến CI-16, CI-27 |
+| Test TrinhChieuCore | 111 | CI-07 đến CI-16, CI-27, CI-28 |
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
@@ -238,6 +238,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** chưa rõ. `swift test` chạy song song hàng trăm test; một test (không phải của PR) trúng bẫy Swift (signal 5) và kéo cả tiến trình chết, nhật ký không in tên test. Chạy lại một lần thì xanh.
 - **Cách sửa:** chạy lại job lỗi đúng một lần (`gh api -X POST repos/<chủ>/<kho>/actions/runs/<run>/rerun-failed-jobs`) và ghi bình luận trên PR. Gặp lần hai thì tìm test gây bẫy: liệt kê test có dòng `started` mà không có `passed` trước dòng lỗi, rồi chạy riêng từng suite trên Mac (`swift test --filter <Suite>`), sửa gốc và ghi vào mục này.
 - **Phòng:** không có bước kiểm trước; test mới tránh ép mở, chỉ số ngoài mảng, tràn số nguyên (đều là bẫy signal 5).
+
+### CI-28. Vòng gửi đèn đếm khung theo 2 giây danh nghĩa
+
+- **Dấu hiệu:** `LightingRunnerTests\.swift:1[0-9][0-9].*(sACN|Art-Net): [0-9]+ khung`
+- **Lần gặp:** 2 (2026-12-17; main 59 khung, PR 310 52 khung; job `macos`).
+- **Nguyên nhân:** test "sACN và Art-Net qua 127.0.0.1" (TL.2, #293) đòi 70 đến 90 khung trong 2 giây danh nghĩa; máy macOS của CI dùng chung chỉ cho luồng gửi chạy 50 đến 60 nhịp, vòng gửi bỏ nhịp lỡ đúng thiết kế (`maximumLag`).
+- **Cách sửa:** đo theo thời gian thật đã trôi và `runner.tickCount`: mỗi nhịp đúng một khung mỗi đường (lệch tối đa 1), số nhịp không quá số nhịp lý thuyết (không gửi bù dồn) và không dưới một nửa. Sửa ở PR 305.
+- **Phòng:** test đo nhịp thật so với số đếm của chính đối tượng, không với số danh nghĩa theo đồng hồ treo tường.
 
 ## 5. Mẫu thêm mục mới
 

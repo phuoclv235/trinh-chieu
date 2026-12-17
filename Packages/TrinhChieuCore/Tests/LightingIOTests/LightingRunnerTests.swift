@@ -137,7 +137,7 @@ func waitUntil(_ timeout: Double, _ condition: () -> Bool) -> Bool {
 
 @Suite("Vòng gửi đèn", .serialized)
 struct LightingRunnerTests {
-    @Test("sACN và Art-Net qua 127.0.0.1: 2 giây được 70 đến 90 khung mỗi đường, số thứ tự liên tục, đúng quãng mờ")
+    @Test("sACN và Art-Net qua 127.0.0.1: mỗi nhịp một khung mỗi đường, không gửi dồn, số thứ tự liền, đúng quãng mờ")
     func loopback() async throws {
         let sacnReceiver = try UDPReceiver(port: 0, bindAddress: "127.0.0.1")
         let artReceiver = try UDPReceiver(port: 0, bindAddress: "127.0.0.1")
@@ -162,18 +162,26 @@ struct LightingRunnerTests {
             }
         }
         runner.submit(RunnerRig.snapshot(revision: 1, routes: routes, at: runner.now(), fade: 1))
+        let started = monotonicSeconds()
         runner.start()
-        // Luồng test bị chặn suốt 2 giây: vòng gửi vẫn chạy đều trên luồng riêng.
         await pauseAsync(2)
         runner.stop(mode: .hold)
+        let elapsed = monotonicSeconds() - started
         #expect(await waitUntilAsync(1) { !runner.isRunning })
 
         var sacn: [[UInt8]] = []
         while let packet = sacnReceiver.receive(timeout: 0.2) { sacn.append(packet.bytes) }
         var art: [[UInt8]] = []
         while let packet = artReceiver.receive(timeout: 0.2) { art.append(packet.bytes) }
-        #expect((70...90).contains(sacn.count), "sACN: \(sacn.count) khung")
-        #expect((70...90).contains(art.count), "Art-Net: \(art.count) khung")
+        // Đếm theo thời gian thật đã trôi và số nhịp của chính vòng gửi, không theo 2 giây danh nghĩa: máy CI dùng chung
+        // có lúc chỉ cho luồng gửi chạy 50 đến 60 nhịp trong 2 giây (CI-28). Mỗi nhịp đúng một khung mỗi đường; không bao
+        // giờ nhiều hơn số nhịp lý thuyết (không gửi bù dồn); ít nhất một nửa nhịp lý thuyết.
+        let ticks = runner.tickCount
+        let nominal = Int((elapsed / LightingRunner.interval).rounded(.up)) + 1
+        #expect(abs(sacn.count - ticks) <= 1, "sACN: \(sacn.count) khung, \(ticks) nhịp")
+        #expect(abs(art.count - ticks) <= 1, "Art-Net: \(art.count) khung, \(ticks) nhịp")
+        #expect(ticks <= nominal, "\(ticks) nhịp trong \(elapsed) giây")
+        #expect(ticks >= nominal / 2, "\(ticks) nhịp trong \(elapsed) giây")
 
         let sacnSequences = sacn.map { $0[111] }
         #expect(zip(sacnSequences, sacnSequences.dropFirst()).allSatisfy { $1 == $0 &+ 1 })
