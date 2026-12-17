@@ -124,9 +124,9 @@ struct AudienceHubTests {
         for revision in 1...10 {
             await hub.publish(song(revision, "dòng \(revision)"))
         }
-        // Máy bận (CI chạy song song) thì hẹn giờ trễ: chờ tới 10 giây thay vì một khoảng cố định.
+        // Máy bận (CI chạy song song) thì hẹn giờ trễ: chờ tới 45 giây thay vì một khoảng cố định (CI-14: bể hợp tác có lúc bị chặn khoảng 20 giây đầu bước test).
         var events: [SSEMessage] = []
-        let deadline = ContinuousClock.now + .seconds(10)
+        let deadline = ContinuousClock.now + .seconds(45)
         while ContinuousClock.now < deadline {
             events += await hub.takePending(id).filter { $0.event == AudienceHub.stateEvent }
             if events.last?.data == song(10, "dòng 10").json {
