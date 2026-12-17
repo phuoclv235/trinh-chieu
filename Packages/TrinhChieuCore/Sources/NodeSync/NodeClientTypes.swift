@@ -160,4 +160,10 @@ public enum NodeClientEffect: Sendable, Equatable {
     case phaseChanged(NodeClientPhase)
     /// Máy chủ thoát có chủ ý: ứng dụng làm theo cài đặt "Khi máy chủ thoát". `NodeClient` vẫn tự nối lại.
     case masterSaysBye
+    /// Tuỳ chọn máy chủ đặt (sự kiện `config`, TM.7): tiếng, "Khi máy chủ thoát".
+    case options(NodeOptions)
+    /// Các màn hiện Ảnh thử (sự kiện `testPattern`, TM.7).
+    case testPattern(NodeTestPattern)
+    /// Vị trí thật các video trên máy chủ (sự kiện `videoClock`, TM.7), cho ``VideoSyncBook``.
+    case videoClock(NodeVideoClock)
 }

@@ -375,6 +375,32 @@ struct NodeModeTests {
         #expect(status.files["vid"]?.lastPathComponent == "vid.mp4")
     }
 
+    @Test("TM.7: tệp giải mã hỏng bị gỡ khỏi bộ đệm, tải lại một lần; hỏng lần hai thì thôi tải và báo brokenCount")
+    func syncQuarantine() async throws {
+        let dir = TemporaryDirectory()
+        defer { dir.remove() }
+        let data = F.payload(200)
+        let transport = FakeMediaTransport([
+            .response(status: 200, headers: [:], chunks: [data]),
+            .response(status: 200, headers: [:], chunks: [data]),
+        ])
+        let clock = FakeNodeClock(F.t0)
+        let log = StatusLog()
+        let (syncer, _) = syncer(dir, transport, log: log, clock: clock)
+        await syncer.setSource(endpoint: Self.endpoint, token: Self.token)
+        await syncer.setManifest(MediaManifest(version: 1, items: [F.item("vid", bytes: 200, etag: "200-1")]))
+        #expect(await syncer.step() == .finished("vid"))
+        #expect(await syncer.quarantine("vid"))
+        #expect(log.last?.files["vid"] == nil)
+        #expect(await syncer.step() == .finished("vid"))
+        #expect(log.last?.files["vid"] != nil)
+        #expect(!(await syncer.quarantine("vid")))
+        #expect(await syncer.step() == .upToDate)
+        #expect(log.last?.files["vid"] == nil)
+        #expect(log.last?.report?.brokenCount == 1)
+        #expect(transport.sent.count == 2)
+    }
+
     @Test("Chép media: 503 chờ theo Retry-After, 404 bỏ qua, lỗi mạng chờ theo nhịp nối lại, mất mã thì thôi")
     func syncFailures() async throws {
         let dir = TemporaryDirectory()

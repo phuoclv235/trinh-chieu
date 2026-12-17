@@ -285,6 +285,17 @@ public actor NodeMediaSyncer {
         await store.markUsed(ids, now: now())
     }
 
+    /// Tệp giải mã hỏng (TM.7: lõi dựng hình báo video hỏng hẳn): xoá khỏi bộ đệm để lớp đó được thay như thiếu media.
+    /// Lần đầu với phiên bản này thì tải lại một lần; lần hai thì thôi tải tới khi máy chủ có tệp khác (không tải lại
+    /// vô hạn). Trả `true` khi sẽ tải lại.
+    @discardableResult
+    public func quarantine(_ id: MediaID) async -> Bool {
+        let retry = await store.quarantine(id)
+        await publish(downloading: lastStatus?.downloading, force: true)
+        poke()
+        return retry
+    }
+
     /// Ghi chỉ mục (khi thoát, hay theo nhịp).
     public func flush() async {
         await store.flush()

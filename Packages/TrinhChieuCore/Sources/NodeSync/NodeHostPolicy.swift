@@ -136,3 +136,57 @@ extension PreflightMachineFacts.Node {
             missingMedia: status.missingMediaCount, missingFonts: status.missingFonts)
     }
 }
+
+/// Ảnh thử phía máy chủ (TM.7, nút "Ảnh thử" ở từng màn của máy con, mẫu `design/nodes.html`): bấm là bật, bấm lần nữa
+/// là tắt; tự tắt sau `NodeTestPattern.defaultSeconds` giây để ảnh thử không bị quên trên màn LED. Thuần.
+public struct NodeTestPatternSchedule: Sendable, Equatable {
+    public let lifetime: TimeInterval
+    /// Giờ tự tắt theo máy con, theo UUID màn.
+    public private(set) var entries: [NodeID: [String: Date]] = [:]
+
+    public init(lifetime: TimeInterval = NodeTestPattern.defaultSeconds) {
+        self.lifetime = max(lifetime, 1)
+    }
+
+    public func isOn(_ nodeID: NodeID, display: String, now: Date) -> Bool {
+        entries[nodeID]?[display].map { $0 > now } ?? false
+    }
+
+    /// Bật hay tắt một màn; trả tin `testPattern` đầy đủ cho máy con đó.
+    public mutating func toggle(_ nodeID: NodeID, display: String, now: Date) -> NodeTestPattern {
+        var current = (entries[nodeID] ?? [:]).filter { $0.value > now }
+        if current[display] != nil {
+            current[display] = nil
+        } else if current.count < NodeTestPattern.maxDisplays {
+            current[display] = now.addingTimeInterval(lifetime)
+        }
+        entries[nodeID] = current.isEmpty ? nil : current
+        return pattern(for: nodeID, now: now)
+    }
+
+    /// Tin `testPattern` hiện tại của một máy con (giây còn lại theo màn tắt muộn nhất).
+    public func pattern(for nodeID: NodeID, now: Date) -> NodeTestPattern {
+        let current = (entries[nodeID] ?? [:]).filter { $0.value > now }
+        let left = current.values.map { $0.timeIntervalSince(now) }.max() ?? 0
+        return NodeTestPattern(displays: current.keys.sorted(), seconds: left.rounded(.up))
+    }
+
+    /// Bỏ màn đã hết hạn; trả các máy con vừa đổi kèm tin mới.
+    public mutating func expire(now: Date) -> [NodeID: NodeTestPattern] {
+        var changed: [NodeID: NodeTestPattern] = [:]
+        for (nodeID, displays) in entries {
+            let alive = displays.filter { $0.value > now }
+            guard alive.count != displays.count else {
+                continue
+            }
+            entries[nodeID] = alive.isEmpty ? nil : alive
+            changed[nodeID] = pattern(for: nodeID, now: now)
+        }
+        return changed
+    }
+
+    /// Quên máy con (gỡ, rời).
+    public mutating func forget(_ nodeID: NodeID) {
+        entries[nodeID] = nil
+    }
+}

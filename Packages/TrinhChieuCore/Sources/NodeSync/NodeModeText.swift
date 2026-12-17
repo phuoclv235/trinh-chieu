@@ -389,3 +389,81 @@ public enum NodeModeText {
         + "có thư viện, không soạn, không điều khiển. Thư viện và cài đặt của máy này vẫn giữ; đổi lại được ở cửa sổ "
         + "của máy con."
 }
+
+/// Chữ của Ảnh thử trên một màn của máy con (TM.7).
+public struct NodeTestPatternText: Sendable, Equatable {
+    /// "Ảnh thử".
+    public var kind: String
+    /// Tên máy con.
+    public var title: String
+    /// "Màn 1 / 2 · Tivi sảnh".
+    public var screenLine: String
+    /// "Đầu ra chính · 1920 × 1080".
+    public var roleLine: String
+    /// "Từ máy chủ Mac mini chính · tự tắt sau 30 giây".
+    public var footer: String
+}
+
+extension NodeModeText {
+    /// Chữ Ảnh thử: tên máy, màn, vai, độ phân giải.
+    public static func testPattern(
+        nodeName: String, display: NodeDisplay, index: Int, count: Int, content: NodeScreenContent,
+        masterName: String?, seconds: Int?
+    ) -> NodeTestPatternText {
+        let role: String
+        switch content {
+        case .output(let target): role = NodeHostText.roleName(target)
+        default: role = "Chưa gán vai"
+        }
+        var footer = "Từ máy chủ \(masterName ?? "đã ghép")"
+        if let seconds {
+            footer += " · tự tắt sau \(max(seconds, 0)) giây"
+        }
+        return NodeTestPatternText(
+            kind: "Ảnh thử",
+            title: nodeName,
+            screenLine: "Màn \(index + 1) / \(max(count, index + 1)) · \(display.name)",
+            roleLine: role + " · " + size(display.pixelSize),
+            footer: footer)
+    }
+}
+
+/// Ảnh thử đang bật trên máy con (TM.7), thuần: tin `testPattern` mới thay cả trạng thái; quá thời hạn thì tắt.
+public struct NodeTestPatternState: Sendable, Equatable {
+    public private(set) var displays: Set<String> = []
+    /// Mốc đồng hồ đơn điệu lúc tự tắt; `nil` khi không màn nào bật.
+    public private(set) var until: TimeInterval?
+
+    public init() {}
+
+    public mutating func apply(_ pattern: NodeTestPattern, now: TimeInterval) {
+        displays = Set(pattern.displays)
+        until = displays.isEmpty || pattern.seconds <= 0 ? nil : now + pattern.seconds
+        if until == nil {
+            displays = []
+        }
+    }
+
+    /// Màn đang hiện Ảnh thử lúc `now` (hết hạn thì tắt hết).
+    public mutating func active(now: TimeInterval) -> Set<String> {
+        if let until, now >= until {
+            displays = []
+            self.until = nil
+        }
+        return displays
+    }
+
+    /// Số giây còn lại (làm tròn lên); `nil` khi tắt.
+    public func secondsLeft(now: TimeInterval) -> Int? {
+        guard let until, !displays.isEmpty else {
+            return nil
+        }
+        return max(Int((until - now).rounded(.up)), 0)
+    }
+
+    /// Tắt hết (mất máy chủ, rời máy chủ).
+    public mutating func clear() {
+        displays = []
+        until = nil
+    }
+}

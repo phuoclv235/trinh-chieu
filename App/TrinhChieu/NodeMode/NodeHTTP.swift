@@ -82,9 +82,11 @@ final class NodeHTTP: Sendable {
         }
     }
 
-    /// Mở một lượt nhận theo khúc (luồng SSE, tệp media).
-    func open(_ request: URLRequest) -> NodeHTTPExchange {
-        NodeHTTPExchange(session: session, request: request)
+    /// Mở một lượt nhận theo khúc (luồng SSE, tệp media). `maxPending` (TM.7): trần số byte đã nhận mà bên đọc chưa
+    /// báo ``NodeHTTPExchange/consumed(_:)``; quá trần thì lượt bị huỷ, ``NodeHTTPExchange/body`` ném
+    /// ``NodeStreamOverflow``.
+    func open(_ request: URLRequest, maxPending: Int? = nil) -> NodeHTTPExchange {
+        NodeHTTPExchange(session: session, request: request, maxPending: maxPending)
     }
 
     static func headers(of response: HTTPURLResponse) -> [String: String] {
@@ -98,6 +100,9 @@ final class NodeHTTP: Sendable {
     }
 }
 
+/// Hàng chờ của luồng vượt trần (máy con nhận nhanh hơn xử lý): lượt bị đóng để nối lại.
+struct NodeStreamOverflow: Error {}
+
 /// Một lượt HTTP nhận thân theo khúc: chờ phần đầu (mã, tiêu đề) bằng ``head()``, rồi đọc ``body``. Huỷ lượt (``cancel()``
 /// hay ngừng đọc ``body``) là huỷ tác vụ `URLSession`.
 final class NodeHTTPExchange: NSObject, URLSessionDataDelegate, @unchecked Sendable {
@@ -109,12 +114,17 @@ final class NodeHTTPExchange: NSObject, URLSessionDataDelegate, @unchecked Senda
     private var headResult: HTTPURLResponse??
     private var waiter: CheckedContinuation<HTTPURLResponse?, Never>?
     private var task: URLSessionDataTask?
+    /// Byte đã nhận chưa xử lý (chỉ khi có trần), giữ dưới `lock`.
+    private var backlog: NodeStreamBacklog?
 
-    init(session: URLSession, request: URLRequest) {
+    init(session: URLSession, request: URLRequest, maxPending: Int? = nil) {
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: Data.self, throwing: (any Error).self)
         body = stream
         self.continuation = continuation
         super.init()
+        if let maxPending {
+            backlog = NodeStreamBacklog(limit: maxPending)
+        }
         let task = session.dataTask(with: request)
         // Bộ uỷ quyền riêng của lượt (macOS 12+): `URLSession` giữ nó tới khi lượt xong.
         task.delegate = self
@@ -139,6 +149,11 @@ final class NodeHTTPExchange: NSObject, URLSessionDataDelegate, @unchecked Senda
     func cancel() {
         let task = lock.withLock { self.task }
         task?.cancel()
+    }
+
+    /// Bên đọc đã xử lý xong `count` byte (chỉ có nghĩa khi mở có trần).
+    func consumed(_ count: Int) {
+        lock.withLock { backlog?.consumed(count) }
     }
 
     private struct Ready {
@@ -178,6 +193,16 @@ final class NodeHTTPExchange: NSObject, URLSessionDataDelegate, @unchecked Senda
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        let accepted: Bool = lock.withLock {
+            guard backlog != nil else { return true }
+            return backlog?.received(data.count) ?? true
+        }
+        guard accepted else {
+            // Quá trần: thôi nhận, đóng luồng; `NodeClient` nối lại theo `NodeReconnectPolicy`.
+            dataTask.cancel()
+            continuation.finish(throwing: NodeStreamOverflow())
+            return
+        }
         continuation.yield(data)
     }
 

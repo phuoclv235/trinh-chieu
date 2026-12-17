@@ -41,6 +41,8 @@ import os
     var launchAtLoginProblem: String?
     /// Màn đang có nội dung gì (theo UUID), cho cửa sổ máy con.
     private(set) var screens: [String: NodeScreenContent] = [:]
+    /// Tuỳ chọn máy chủ đặt (TM.7): tiếng, "Khi máy chủ thoát". Chưa nhận thì mặc định (tắt tiếng, giữ hình).
+    private(set) var options = NodeOptions()
 
     let nodeName: String
     let outputs = OutputRouter()
@@ -64,9 +66,23 @@ import os
     @ObservationIgnored private weak var controlWindow: NSWindow?
     @ObservationIgnored private var windowObserver: (any NSObjectProtocol)?
     @ObservationIgnored private let logger = Logger(.node, "NodeMode")
+    /// Khớp vị trí video (TM.7): cảnh đang vẽ theo Đầu ra đích, sổ khớp, nhịp 250 ms.
+    @ObservationIgnored private var drawn: [OutputTarget: RenderScene] = [:]
+    @ObservationIgnored private var videoSync = VideoSyncBook()
+    @ObservationIgnored private var videoSyncTask: Task<Void, Never>?
+    @ObservationIgnored private var lastSyncLog: TimeInterval = 0
+    /// Media của từng video đang vẽ, để cách ly tệp giải mã hỏng (TM.7); mỗi `playbackID` cách ly một lần.
+    @ObservationIgnored private var playbackMedia: [UUID: MediaID] = [:]
+    @ObservationIgnored private var quarantined: Set<UUID> = []
+    @ObservationIgnored private var playbackEndsTask: Task<Void, Never>?
+    /// Ảnh thử (TM.7).
+    @ObservationIgnored private var testPattern = NodeTestPatternState()
+    @ObservationIgnored private let testPatternWindows = NodeTestPatternWindows()
 
     /// Thời hạn mã ghép trên màn (bằng `NodeRegistry.Limits.requestLifetime` của máy chủ).
     static let pairingLifetime: TimeInterval = 300
+    /// Nhịp khớp vị trí video (ngoài vòng dựng hình, trên luồng chính, chỉ đọc vị trí và đặt tốc độ).
+    static let videoSyncInterval: Duration = .milliseconds(250)
 
     init(settings: SettingsStore) {
         self.settings = settings
@@ -95,8 +111,8 @@ import os
             return
         }
         self.engine = engine
-        // Tiếng trên máy con: TM.7. Tới lúc đó máy con không phát tiếng video.
-        engine.setAudioSilenced(true)
+        // "Tiếng trên máy con" (TM.7): tắt tới khi máy chủ gửi `config` bật tiếng.
+        engine.setAudioSilenced(!options.audio)
         curtain.onProblem = { [weak self] text in
             if let text { self?.logger.warning("Màn chắn: \(text, privacy: .public)") }
         }
@@ -111,6 +127,8 @@ import os
             MainActor.assumeIsolated { self?.screensChanged() }
         }
         watchStatistics(engine)
+        watchPlaybackEnds(engine)
+        startVideoSync()
         stage = .running
 
         let credentials = await NodeCredentialStore.load()
@@ -121,10 +139,137 @@ import os
         await startMediaSync()
     }
 
+    // MARK: - Khớp vị trí video, tiếng, khi máy chủ thoát (TM.7)
+
+    /// Nhịp khớp video: đọc vị trí các player, đưa vào `VideoSyncBook` (lõi), áp tốc độ hay tua. Chạy trên luồng chính
+    /// ngoài vòng dựng hình; chỉ ở Chế độ máy con (máy chủ không có nhịp này).
+    private func startVideoSync() {
+        videoSyncTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: Self.videoSyncInterval)
+                self?.stepVideoSync()
+            }
+        }
+    }
+
+    private func stepVideoSync() {
+        guard let engine else { return }
+        let videos = VideoSyncBook.videos(in: OutputTarget.allCases.compactMap { drawn[$0] })
+        guard !videos.isEmpty || !videoSync.controllers.isEmpty else { return }
+        let uptime = NodeSession.now.uptime
+        let masterNow = session?.client.clock.masterDate(atNodeUptime: uptime)
+        var samples: [UUID: VideoSyncSample] = [:]
+        for state in engine.videoPlaybackStates() {
+            samples[state.playbackID] = VideoSyncSample(
+                position: state.position, duration: state.duration, rate: state.rate, seeking: state.seeking,
+                loop: state.loop)
+        }
+        let actions = videoSync.step(videos: videos, samples: samples, masterNow: masterNow, now: uptime)
+        for (playbackID, action) in actions {
+            switch action {
+            case .hold:
+                break
+            case .setRate(let rate):
+                engine.setVideoRate(rate, for: playbackID)
+            case .seek(let position):
+                engine.seekVideo(playbackID, to: position)
+            }
+        }
+        // Nhật ký độ lệch mỗi 10 giây (đo tay hai máy): `log show --predicate 'category == "node.NodeMode"'`.
+        if uptime - lastSyncLog >= 10, let error = videoSync.controllers.values.compactMap(\.lastError).first {
+            lastSyncLog = uptime
+            let milliseconds = Int((error * 1000).rounded())
+            logger.info("Video lệch máy chủ \(milliseconds, privacy: .public) ms")
+        }
+    }
+
+    private func applyOptions(_ next: NodeOptions) {
+        guard next != options else { return }
+        options = next
+        engine?.setAudioSilenced(!next.audio)
+        logger.notice(
+            "Tuỳ chọn máy chủ: tiếng \(next.audio ? "bật" : "tắt", privacy: .public), khi máy chủ thoát \(next.onMasterExit.rawValue, privacy: .public)"
+        )
+    }
+
+    /// Máy chủ thoát có chủ ý: theo "Khi máy chủ thoát". Giữ hình thì không làm gì (`NodeClient` tự nối lại); về đen
+    /// thì mọi đầu ra nhận cảnh trống. Sập hay rớt mạng không qua đây: luôn giữ hình cuối.
+    private func masterSaidBye() {
+        guard options.onMasterExit == .black, let engine else {
+            logger.info("Máy chủ thoát có chủ ý; giữ khung cuối")
+            return
+        }
+        logger.notice("Máy chủ thoát có chủ ý; về đen theo cài đặt của máy chủ")
+        for target in OutputTarget.allCases {
+            let canvas = drawn[target]?.canvasSize ?? PixelSize.fullHD
+            let black = RenderScene(revision: drawn[target]?.revision ?? 0, canvasSize: canvas, layers: [])
+            engine.setScene(black, for: Self.role(target))
+            engine.setPreviewScene(black, for: Self.role(target))
+            if drawn[target] != nil { drawn[target] = black }
+        }
+        notePlaybackMedia()
+    }
+
+    // MARK: - Tệp media giải mã hỏng (TM.7)
+
+    private func notePlaybackMedia() {
+        var table: [UUID: MediaID] = [:]
+        for video in VideoSyncBook.videos(in: OutputTarget.allCases.compactMap { drawn[$0] }) {
+            table[video.playbackID] = video.media.id
+        }
+        playbackMedia = table
+        if quarantined.count > 256 { quarantined.removeAll() }
+    }
+
+    /// Video hỏng hẳn trên máy con: xoá tệp khỏi bộ đệm (`NodeMediaSyncer.quarantine`), tải lại một lần; hỏng lần hai thì
+    /// thôi tải và báo trong `NodeReport.media.brokenCount`. Chỉ lớp đó trống, phần khác vẫn chiếu.
+    private func watchPlaybackEnds(_ engine: RenderEngine) {
+        let stream = engine.playbackEnds
+        playbackEndsTask = Task { [weak self] in
+            for await end in stream where end.failed {
+                guard let self else { return }
+                self.quarantineFailed(end.playbackID)
+            }
+        }
+    }
+
+    private func quarantineFailed(_ playbackID: UUID) {
+        guard let media = playbackMedia[playbackID], let syncer, quarantined.insert(playbackID).inserted else { return }
+        let logger = logger
+        Task {
+            let retry = await syncer.quarantine(media)
+            logger.warning(
+                "Video giải mã hỏng trên máy con, \(retry ? "tải lại một lần" : "thôi tải tới khi máy chủ có tệp khác", privacy: .public)"
+            )
+        }
+    }
+
+    // MARK: - Ảnh thử (TM.7)
+
+    private func refreshTestPattern() {
+        let uptime = NodeSession.now.uptime
+        let active = testPattern.active(now: uptime)
+        let seconds = testPattern.secondsLeft(now: uptime)
+        let displays = outputs.displays
+        var shown: [String: NodeTestPatternText] = [:]
+        for (index, display) in displays.enumerated() where active.contains(display.uuid) {
+            let node = NodeDisplay(
+                id: display.uuid, name: display.name,
+                pixelSize: PixelSize(width: Double(display.pixelWidth), height: Double(display.pixelHeight)))
+            shown[display.uuid] = NodeModeText.testPattern(
+                nodeName: nodeName, display: node, index: index, count: displays.count,
+                content: screens[display.uuid] ?? .unused, masterName: masterName, seconds: seconds)
+        }
+        testPatternWindows.show(shown, screens: { [weak self] uuid in self?.outputs.screen(for: uuid) })
+    }
+
     /// Thoát ứng dụng: ghi bộ đệm, đóng đầu ra. Gọi từ `AppDelegate`.
     func shutdown() async {
         tickTask?.cancel()
         statisticsTask?.cancel()
+        videoSyncTask?.cancel()
+        playbackEndsTask?.cancel()
+        testPatternWindows.closeAll()
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         screenObserver = nil
         session?.stop()
@@ -236,8 +381,14 @@ import os
         case .setTimer(.reconnect, let delay):
             retryAt = Date().addingTimeInterval(delay.isFinite ? max(delay, 0) : 0)
         case .masterSaysBye:
-            // "Khi máy chủ thoát" chưa có trong giao thức (TM.7): giữ khung cuối, NodeClient tự nối lại.
-            logger.info("Máy chủ thoát có chủ ý; giữ khung cuối")
+            masterSaidBye()
+        case .options(let next):
+            applyOptions(next)
+        case .testPattern(let pattern):
+            testPattern.apply(pattern, now: NodeSession.now.uptime)
+            refreshTestPattern()
+        case .videoClock(let clock):
+            videoSync.receive(clock)
         default:
             break
         }
@@ -258,6 +409,10 @@ import os
             retryAt = nil
         case .reconnecting:
             if lostSince == nil { lostSince = Date() }
+        case .revoked, .pairing:
+            // Bị gỡ hay về ghép: Ảnh thử của máy chủ cũ không còn nghĩa.
+            testPattern.clear()
+            refreshTestPattern()
         default:
             break
         }
@@ -270,6 +425,8 @@ import os
         let role = Self.role(presented.target)
         engine.setScene(presented.scene, for: role)
         engine.setPreviewScene(presented.scene, for: role)
+        drawn[presented.target] = presented.scene
+        notePlaybackMedia()
         unreadableScenes = session?.client.gate.unreadableSceneCount ?? 0
         guard let syncer else { return }
         let used = MediaManifestBuilder.mediaIDs(in: presented.scene)
@@ -362,6 +519,7 @@ import os
             outputs.refresh()
         }
         refreshCards()
+        refreshTestPattern()
     }
 
     private func refreshCards() {
@@ -394,6 +552,7 @@ import os
                 self.now = Date()
                 self.clock = self.session?.client.clock.estimate
                 if self.pairingCode != nil { self.refreshCards() }
+                if !self.testPattern.displays.isEmpty { self.refreshTestPattern() }
             }
         }
     }
@@ -417,6 +576,20 @@ import os
     /// "Rời máy chủ này…": xoá mã thiết bị, về màn ghép. Máy chủ vẫn giữ máy này trong danh sách tới khi gỡ ở đó
     /// (giao thức chưa có lời "rời").
     func leaveMaster() {
+        // TM.7: báo máy chủ để nó gỡ ngay thay vì báo mất liên lạc. Gửi một lần, có thời hạn, không chờ; máy chủ bản cũ
+        // trả 404 cũng không sao.
+        if let request = session?.client.leaveRequest() {
+            let logger = logger
+            Task.detached(priority: .utility) {
+                let http = NodeHTTP()
+                let reply = await http.send(request)
+                http.invalidate()
+                logger.notice(
+                    "Báo rời máy chủ: \(reply.map { String($0.status) } ?? "không gửi được", privacy: .public)")
+            }
+        }
+        testPattern.clear()
+        refreshTestPattern()
         session?.stop()
         session = nil
         token = nil

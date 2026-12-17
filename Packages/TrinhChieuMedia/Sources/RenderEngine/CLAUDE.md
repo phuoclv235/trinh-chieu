@@ -10,7 +10,7 @@ Thiết bị Metal, bộ trộn lớp, dựng chữ Core Text, ảnh, video AVFo
 
 ## Kiểu chính
 
-`RenderEngine`, `RenderLoop`, `FrameLoop`, `LayerCompositor`, `TextRenderer`, `TextureCache`, `VideoPlayerPool`, `VideoSource`, `StageRenderer`, `InputFrameHub`, `SourceHealth`, `RenderStallMonitor`, `OutputWindow`, `BroadcastWindow`
+`RenderEngine`, `RenderLoop`, `FrameLoop`, `LayerCompositor`, `TextRenderer`, `TextureCache`, `VideoPlayerPool`, `VideoSource`, `StageRenderer`, `InputFrameHub`, `SourceHealth`, `RenderStallMonitor`, `OutputWindow`, `BroadcastWindow`, `VideoPlaybackState`
 
 ## Tệp nguy hiểm
 
@@ -50,7 +50,7 @@ Thiết bị Metal, bộ trộn lớp, dựng chữ Core Text, ảnh, video AVFo
 | `RenderLoop.swift` | `RenderLoop`: Vòng vẽ của một đầu ra (hoặc một bản xem trước) của `RenderEngine`. |
 | `RenderStallMonitor.swift` | `RenderStallEvent`, `RenderStallMonitor`: Canh vòng vẽ của các đầu ra màn hình (LED, màn hình nhắc, cửa sổ phát): một lần vẽ chạy quá `limits.renderStall` (0,5 giây) là đứng hình, kể cả khi giao diện vẫn chạy bình thường. |
 | `RenderStatistics.swift` | `OutputStatistics`, `RenderStatistics`: Thống kê phát ra mỗi giây qua `RenderEngine.statistics`. |
-| `RenderSupport.swift` | `OutputID`, `OutputRole`, `NoMediaLocator`, `PixelRect` (mở rộng), `PixelSize` (mở rộng), `RGBA` (mở rộng): Mã của một đầu ra, do bên gắn đặt (ví dụ mã màn hình). |
+| `RenderSupport.swift` | `OutputID`, `OutputRole`, `VideoPlaybackState`, `NoMediaLocator`, `PixelRect` (mở rộng), `PixelSize` (mở rộng), `RGBA` (mở rộng): Mã của một đầu ra, do bên gắn đặt (ví dụ mã màn hình). |
 | `SceneMailbox.swift` | `MailboxEntry`, `SceneMailbox`: Hộp thư giữ cảnh mới nhất. |
 | `ScreenCaptureSupervisor.swift` | `ScreenCaptureSupervisor`, `CaptureTarget`: Chạy các Nguồn bắt hình (TZ.4 PR 2) theo ``CaptureSupervisor``: chỉ chụp nguồn đang được cần, nhận lại cửa sổ theo ``WindowMatcher``, thử lại 1, 2, 5 giây khi hỏng, dừng sau 2 giây khi thôi cần, mọi l |
 | `Shaders/Compose.metal` | `QuadParams`, `QuadOut`, `quad_vertex`, `quad_fragment`, `dissolve_fragment`, `MaskParams`, ... |
@@ -61,7 +61,7 @@ Thiết bị Metal, bộ trộn lớp, dựng chữ Core Text, ảnh, video AVFo
 | `TextRenderer.swift` | `TextRenderResult`, `TextRenderer`, `TextMetrics`, `FontSource`, `TextLayout`, `TextDecoration`: Đo, co, căn và vẽ một `TextBlock` bằng Core Text, kèm hiệu ứng: viền (vẽ ngoài nét chữ), bóng (làm mờ của Core Graphics) và hộp nền bo góc. |
 | `TextureCache.swift` | `TextBlockKey`, `ImageKey`, `TextureKey`, `CachedTexture`, `TextureLookup`, `TextureCache`: Đệm texture cho chữ, ảnh và màu. |
 | `VideoFrames.swift` | `VideoFrame`, `VideoAvailability`, `VideoConsumer`, `VideoFrameProvider`, `StillVideoProvider`: Một khung video sẵn để vẽ. |
-| `VideoPlayerPool.swift` | `VideoPlayerPool`, `PoolTap`: Một `AVPlayer` cho mỗi `playbackID` đang dùng, chung cho mọi đầu ra. |
+| `VideoPlayerPool.swift` | `VideoPlayerPool`, `PoolTap`: Một `AVPlayer` cho mỗi `playbackID` đang dùng, chung cho mọi đầu ra. Móc khớp vị trí cho máy con (TM.7): `playbackStates`, `setSyncRate`, `syncSeek`; chế độ đầy đủ không gọi. |
 | `VideoSource.swift` | `VideoSource`, `VideoTap`: Một video phát lặp. |
 | `WindowCaptureSource.swift` | `ScreenCaptureSource`, `StreamBox`, `ScreenCaptureError`, `ScreenCaptureCall`, `InputFrameHub`: Chụp một cửa sổ, ứng dụng hay màn hình bằng ScreenCaptureKit làm nguồn vào (TZ.3, tổng quát hoá ở TZ.4 PR 2). |
 

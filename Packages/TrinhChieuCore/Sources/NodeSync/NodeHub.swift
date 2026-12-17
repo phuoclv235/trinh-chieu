@@ -36,6 +36,10 @@ public actor NodeHub {
     private var manifest: MediaManifest?
     private var manifestLine: String?
     private var manifestItems: [MediaID: MediaManifestItem] = [:]
+    /// Tuỳ chọn chung cho mọi máy con (TM.7); `nil` khi máy chủ chưa đặt (không gửi `config`).
+    private var options: NodeOptions?
+    /// Màn đang hiện Ảnh thử theo máy con (TM.7).
+    private var testPatterns: [NodeID: NodeTestPattern] = [:]
 
     /// `clock` chỉ dùng cho nhịp giữ kết nối của `SSEFanout`; giờ trong tin lấy từ tham số `now` của từng lời gọi.
     public init(
@@ -48,7 +52,7 @@ public actor NodeHub {
         self.masterID = masterID
         self.masterName = masterName
         self.epoch = epoch
-        // Bộ đệm nối lại phải đủ chứa hello, assign và ba cảnh của một lần nối.
+        // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, testPattern, ba cảnh, manifest.
         self.limits = SSEFanout.Limits(
             maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 8),
             keepAlive: limits.keepAlive
@@ -219,6 +223,7 @@ public actor NodeHub {
         assignments[nodeID] = nil
         reports[nodeID] = nil
         lastHeard[nodeID] = nil
+        testPatterns[nodeID] = nil
         return drained
     }
 
@@ -231,6 +236,62 @@ public actor NodeHub {
             }
         }
         listeners = [:]
+    }
+
+    // MARK: - Tuỳ chọn, Ảnh thử, vị trí video (TM.7)
+
+    /// Tuỳ chọn chung ("Tiếng trên máy con", "Khi máy chủ thoát"). Khác lần trước thì mọi máy con đang nối nhận
+    /// `config`; máy nối mới nhận trong lời chào.
+    public func setOptions(_ options: NodeOptions) async {
+        guard options != self.options else {
+            return
+        }
+        self.options = options
+        guard let data = NodeCoding.encodeLine(options) else {
+            return
+        }
+        for fanout in fanouts.values {
+            await fanout.publish(event: NodeEventName.config, data: data)
+        }
+    }
+
+    public var currentOptions: NodeOptions? { options }
+
+    /// Ảnh thử trên các màn của một máy con (trạng thái đầy đủ; rỗng là tắt hết). Máy con nối lại nhận lại trong lời
+    /// chào khi còn màn nào đang bật.
+    public func setTestPattern(_ pattern: NodeTestPattern, for nodeID: NodeID) async {
+        guard assignments[nodeID] != nil || fanouts[nodeID] != nil else {
+            return
+        }
+        if pattern.displays.isEmpty {
+            guard testPatterns.removeValue(forKey: nodeID) != nil else {
+                return
+            }
+        } else {
+            guard testPatterns[nodeID] != pattern else {
+                return
+            }
+            testPatterns[nodeID] = pattern
+        }
+        guard let fanout = fanouts[nodeID], let data = NodeCoding.encodeLine(pattern) else {
+            return
+        }
+        await fanout.publish(event: NodeEventName.testPattern, data: data)
+    }
+
+    public func testPattern(for nodeID: NodeID) -> NodeTestPattern? {
+        testPatterns[nodeID]
+    }
+
+    /// Vị trí thật các video đang lên màn (máy chủ đọc mỗi giây). Chỉ gửi cho máy con đang có luồng mở; không có mục
+    /// nào thì không gửi.
+    public func publishVideoClock(_ clock: NodeVideoClock) async {
+        guard !clock.items.isEmpty, let data = NodeCoding.encodeLine(clock) else {
+            return
+        }
+        for (nodeID, fanout) in fanouts where !(listeners[nodeID] ?? []).isEmpty {
+            await fanout.publish(event: NodeEventName.videoClock, data: data)
+        }
     }
 
     // MARK: - Danh sách cần có
@@ -366,6 +427,13 @@ public actor NodeHub {
         }
         if let data = NodeCoding.encodeLine(assignment) {
             await fanout.publish(event: NodeEventName.assign, data: data)
+        }
+        // TM.7: chỉ khi máy chủ đã đặt (bản mô phỏng không đặt, lời chào giữ như cũ).
+        if let options, let data = NodeCoding.encodeLine(options) {
+            await fanout.publish(event: NodeEventName.config, data: data)
+        }
+        if let pattern = testPatterns[nodeID], let data = NodeCoding.encodeLine(pattern) {
+            await fanout.publish(event: NodeEventName.testPattern, data: data)
         }
         for target in OutputTarget.allCases where assignment.targets.contains(target) {
             await publishCurrentScene(target, to: fanout)

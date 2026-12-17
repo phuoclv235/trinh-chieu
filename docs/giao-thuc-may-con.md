@@ -20,6 +20,7 @@ Tên đường, mã trạng thái, tên sự kiện và tên trường dưới �
 | `POST /node/clock` thân `{"t1":<số>}` | Có | `200 {"t1","t2","t3"}`; `t1` không phải số hữu hạn `400` |
 | `POST /node/report` thân `NodeReport` | Có | `200 {"result":"ok"}`; `nodeID` khác máy con của mã thiết bị `403 {"error":"node-id"}` |
 | `GET /node/manifest` | Có | `200` Danh sách cần có (mục "Danh sách cần có"). Chưa có `404 {"error":"no-manifest"}` |
+| `POST /node/leave` (TM.7) | Có | `200 {"result":"ok"}`: máy con rời ("Rời máy chủ này…"), máy chủ gỡ ngay như bấm Gỡ (mã chết, luồng đóng). Máy chủ bản cũ trả `404`; máy con bỏ qua mọi lỗi và vẫn xoá mã của mình |
 | `GET /node/media/<MediaID>` | Có | Tệp media, có `Range` (mục "Tải media"). Mã media ngoài Danh sách cần có `404 {"error":"not-in-manifest"}`. Mã media được giải mã phần trăm; rỗng, có `/`, `\`, là `.` hay `..`, có ký tự điều khiển, quá 256 ký tự `400 {"error":"media-id"}` |
 
 Mã thiết bị đi trong tiêu đề `Authorization: Bearer <mã>`. Máy con là ứng dụng (`URLSession`), không phải trình duyệt, nên không có đường nào nhận mã qua truy vấn.
@@ -61,11 +62,16 @@ Mã thiết bị thật là 43 ký tự base64url (32 byte ngẫu nhiên), ở v
 | --- | --- |
 | `hello` | `{"epoch":"AAAAAAAA-0000-0000-0000-000000000001","masterID":"DDDDDDDD-0000-0000-0000-000000000004","masterName":"Máy chủ","now":1800000000000,"proto":1}` |
 | `assign` | `{"displays":{"D1":"program"}}`: vai từng màn theo UUID màn; màn không có khoá là Không dùng. Đầu ra đích lạ chỉ bỏ mục đó |
-| `scene` | `{"epoch":"AAAAAAAA-…","scene":{"canvasSize":[1920,1080],"layers":[…],"revision":5,"transition":{"duration":0,"kind":"cut"}},"sentAt":1800000000000,"target":"program"}`; `applyAt` (mili giây) chỉ có khi bật "Đổi đồng khung" (TM.7) |
+| `scene` | `{"epoch":"AAAAAAAA-…","scene":{"canvasSize":[1920,1080],"layers":[…],"revision":5,"transition":{"duration":0,"kind":"cut"}},"sentAt":1800000000000,"target":"program"}`; `applyAt` (mili giây) chỉ có khi bật "Đổi đồng khung" (dự kiến, chưa làm; máy con bản hiện tại bỏ qua) |
 | `manifest` | `{"version":4}`: Danh sách cần có vừa đổi (`version` khác lần trước), lấy lại bằng `GET /node/manifest`. Cũng gửi một lần lúc nối mới (sau các `scene`) khi máy chủ đã có danh sách |
 | `resync` | `{"epoch":"AAAAAAAA-0000-0000-0000-000000000001","scene":"/node/scene"}`: hàng đợi bị cắt, lấy lại cảnh bằng `GET /node/scene` |
 | `revoked` | `{"reason":"revoked"}`: máy con bị gỡ ở máy chủ; luồng đóng ngay sau đó, máy con về màn ghép |
-| `bye` | `{"reason":"shutdown"}`: máy chủ thoát có chủ ý; luồng đóng; máy con làm theo cài đặt "Khi máy chủ thoát" |
+| `bye` | `{"reason":"shutdown"}`: máy chủ thoát có chủ ý; luồng đóng; máy con làm theo cài đặt "Khi máy chủ thoát" (`config`) |
+| `config` (TM.7) | `{"audio":true,"onMasterExit":"black"}`: "Tiếng trên máy con" (`audio`, mặc định `false`: tắt tiếng mọi video) và "Khi máy chủ thoát" (`onMasterExit`: `hold` giữ hình, mặc định; `black` về đen, chỉ khi nhận `bye`). Thiếu, hỏng, giá trị lạ thì về mặc định. Gửi lúc nối mới (sau `assign`) khi máy chủ đã đặt, và cho mọi máy con mỗi lần đổi |
+| `testPattern` (TM.7) | `{"displays":["D1"],"seconds":30}`: Ảnh thử trên các màn (UUID màn) của máy con này; mảng rỗng là tắt hết. Thay cả trạng thái, không cộng dồn. `seconds` kẹp 0 đến 120 (máy con tự tắt khi hết), tối đa 8 màn, mục rỗng hay dài quá 64 ký tự bị bỏ. Gửi lúc nối mới khi đang bật |
+| `videoClock` (TM.7) | `{"at":1800000000000,"items":[{"paused":false,"playbackID":"469B10B0-…","position":12.5,"seekID":"…"}]}`: vị trí thật (giây từ đầu clip) của các video đang lên màn ở máy chủ lúc `at` (giờ máy chủ, mili giây), đọc mỗi giây, chỉ gửi tới máy con đang có luồng mở, không gửi khi rỗng. `seekID` là `VideoRef.seek?.id` lúc đọc (thiếu khi chưa tua). Tối đa 16 mục; mục hỏng chỉ bỏ mục đó, vị trí âm thành 0. Không vào bộ đệm phát lại có nghĩa: mốc cũ quá 10 giây máy con bỏ |
+
+Sự kiện mới của TM.7 là thêm vào, không tăng `proto`: máy con bản cũ bỏ sự kiện lạ (`NodeClient.ignoredEvents`), máy chủ bản cũ không gửi chúng.
 
 Ví dụ một sự kiện trên dây:
 
@@ -78,7 +84,7 @@ data: {"displays":{"D1":"program"}}
 
 ### Thứ tự lúc nối
 
-- **Nối mới** (không gửi `Last-Event-ID`, gửi số không còn trong bộ đệm, hoặc `epoch` không khớp): `hello`, `assign`, rồi một `scene` cho mỗi Đầu ra đích được gán đã có cảnh (thứ tự `program`, `broadcast`, `stage`), rồi `manifest` nếu máy chủ đã có Danh sách cần có, rồi các sự kiện mới.
+- **Nối mới** (không gửi `Last-Event-ID`, gửi số không còn trong bộ đệm, hoặc `epoch` không khớp): `hello`, `assign`, rồi một `scene` cho mỗi Đầu ra đích được gán đã có cảnh (thứ tự `program`, `broadcast`, `stage`), rồi `manifest` nếu máy chủ đã có Danh sách cần có, rồi các sự kiện mới. Từ TM.7: sau `assign` có thêm `config` (nếu máy chủ đã đặt) và `testPattern` (nếu đang bật cho máy này), trước các `scene`.
 - **Nối lại:** gửi `Last-Event-ID: <id cuối đã nhận>` **và** `X-Node-Epoch: <epoch của hello đã nhận>`. Cùng `epoch` và số còn trong bộ đệm (64 sự kiện) thì nhận tiếp từ sau số đó, không lặp, không sót, không có `hello`. Thiếu `X-Node-Epoch` hay khác `epoch` thì coi như nối mới: số `id` đếm lại từ đầu mỗi lần máy chủ mở, nên số cũ của lần mở trước không được dùng.
 - **Máy con chậm:** hàng đợi của nó quá 32 sự kiện thì bị bỏ cả hàng, thay bằng một `resync`; máy con khác không bị ảnh hưởng. Máy chủ không bao giờ chờ máy con.
 - Một máy con có tối đa 2 kết nối luồng cùng lúc (kết nối cũ chưa kịp đóng khi nối lại); kết nối thứ ba làm kết nối cũ nhất đóng.
@@ -130,7 +136,17 @@ Máy trạng thái `NodeClient` (TM.4) làm đúng các nhịp dưới đây; t�
 | `revoked`, `bye`, đứt mạng, máy chủ mở lại | Không bao giờ xoá màn: cảnh đang vẽ giữ nguyên |
 | Trần | Thân trả lời và một sự kiện luồng 4 MB; 16 yêu cầu đang chờ (đầy thì bỏ yêu cầu đồng hồ, báo cáo trước) |
 
-Tầng ứng dụng (TM.6, `App/TrinhChieu/NodeMode`): Bonjour bằng `NWBrowser` kèm TXT, hỏi địa chỉ thật bằng một kết nối thử (ưu tiên IPv4); địa chỉ tay ở khoá `UserDefaults` `TCNodeMasterAddress` (`host:port`, mặc định cổng 8717) khi mạng chặn Bonjour. Yêu cầu thường hạn 10 giây, luồng SSE hạn 45 giây giữa hai gói. Mã thiết bị và `masterID` cất ở Keychain mục `TrinhChieu.nodeClient` (khác mục của máy chủ). Tải media: `NodeMediaSyncer` tải từng tệp theo kế hoạch, nối tiếp bằng `Range: bytes=<n>-` và `If-Range: "<etag>"`; nhận `200` khi đang nối tiếp thì bỏ phần dở, tải lại từ 0; `503` chờ `Retry-After` (trần 120 giây); lỗi mạng chờ theo nhịp nối lại. Máy chủ gửi `bye` (thoát có chủ ý): máy con giữ khung cuối như khi đứt mạng; cài đặt "Khi máy chủ thoát" là việc của TM.7. Máy con rời máy chủ ("Rời máy chủ này…") chỉ xoá mã ở máy con; giao thức chưa có lời báo rời, máy chủ thấy máy đó mất liên lạc tới khi gỡ.
+Tầng ứng dụng (TM.6, `App/TrinhChieu/NodeMode`): Bonjour bằng `NWBrowser` kèm TXT, hỏi địa chỉ thật bằng một kết nối thử (ưu tiên IPv4); địa chỉ tay ở khoá `UserDefaults` `TCNodeMasterAddress` (`host:port`, mặc định cổng 8717) khi mạng chặn Bonjour. Yêu cầu thường hạn 10 giây, luồng SSE hạn 45 giây giữa hai gói. Mã thiết bị và `masterID` cất ở Keychain mục `TrinhChieu.nodeClient` (khác mục của máy chủ). Tải media: `NodeMediaSyncer` tải từng tệp theo kế hoạch, nối tiếp bằng `Range: bytes=<n>-` và `If-Range: "<etag>"`; nhận `200` khi đang nối tiếp thì bỏ phần dở, tải lại từ 0; `503` chờ `Retry-After` (trần 120 giây); lỗi mạng chờ theo nhịp nối lại. Máy chủ gửi `bye` (thoát có chủ ý): máy con giữ khung cuối như khi đứt mạng, trừ khi `config` đặt `onMasterExit: black` thì mọi đầu ra về đen (cả bản xem trước). Đứt mạng hay máy chủ sập (không có `bye`) thì luôn giữ hình cuối. Máy con rời máy chủ ("Rời máy chủ này…", TM.7) gửi `POST /node/leave` kèm mã thiết bị (không chờ kết quả) rồi xoá mã của mình; máy chủ gỡ máy đó ngay.
+
+Luồng SSE của máy con có trần 16 MB byte đã nhận mà chưa xử lý (`NodeStreamBacklog`, TM.7): vượt thì đóng luồng và nối lại theo `NodeReconnectPolicy` (có `Last-Event-ID`, không mất cảnh).
+
+### Khớp vị trí video (TM.7)
+
+Máy con tự phát video từ tệp đã chép; vị trí đích là vị trí thật của máy chủ (mốc `videoClock` cùng `playbackID`, cùng `seekID`, không quá 10 giây, cộng thời gian trôi theo giờ máy chủ ước bằng `ClockEstimator`). Chưa có mốc thì dùng `VideoRef.seek` rồi `startedAt`. Lặp thì quấn theo độ dài; không lặp mà còn dưới 0,25 giây thì thôi chỉnh. Chưa đo được đồng hồ thì không chỉnh. Tạm dừng thì bộ phát tự đứng ở `pausedAt`.
+
+`VideoSyncController` (thuần, mỗi `playbackID` một bộ, nhịp 250 ms ngoài vòng dựng hình): lệch quá 40 ms thì chỉnh tốc độ tỉ lệ với độ lệch (bước 0,002, trong ±5%) tới khi dưới 10 ms rồi về tốc độ 1; lệch quá 500 ms ở 2 lần đo liên tiếp thì tua tới đích cộng bù trễ tua học được (trần 1 giây); sau tua phải chờ 2 giây mới tua lại, vẫn lệch thì khoảng chờ gấp đôi tới 30 giây (không tua liên tục), trong lúc chờ vẫn chỉnh tốc độ. Máy chủ không đổi hành vi.
+
+Tệp media máy con không giải mã được (bộ phát báo hỏng): máy con cách ly tệp đó (`NodeMediaStore.quarantine`, tải lại một lần mỗi `etag`), lớp đó được thay như thiếu media, đầu ra giữ khung cuối của lớp khác. Báo cáo ghi số tệp hỏng ở `media.brokenCount`.
 
 ## Mức bảo vệ
 
@@ -196,3 +212,4 @@ Tuỳ chọn, thêm ở TM.3 (máy chủ bản cũ bỏ qua, máy con bản cũ 
 | `bytesRemaining` | Số byte còn phải tải theo kế hoạch hiện tại |
 | `missingCount` | Số mục của danh sách chưa có bản đủ đúng phiên bản (đang chờ tải, vượt trần, bị chặn vì hỏng) |
 | `overBudgetCount` | Số mục để lại vì bộ đệm đã chạm trần |
+| `brokenCount` (TM.7, tuỳ chọn) | Số mục bị chặn vì tệp giải mã hỏng; chỉ ghi khi lớn hơn 0. Máy chủ hiện "Tệp hỏng" ở dòng Media của máy con đó |

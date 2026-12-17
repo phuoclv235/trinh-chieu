@@ -207,10 +207,12 @@ public actor NodeRouter {
         case report
         case manifest
         case media(String)
+        /// TM.7: máy con rời máy chủ (`POST /node/leave`).
+        case leave
 
         var method: String {
             switch self {
-            case .pair, .clock, .report: "POST"
+            case .pair, .clock, .report, .leave: "POST"
             case .pairPoll, .events, .scene, .manifest, .media: "GET"
             }
         }
@@ -223,6 +225,7 @@ public actor NodeRouter {
             case "/node/clock": self = .clock
             case "/node/report": self = .report
             case "/node/manifest": self = .manifest
+            case "/node/leave": self = .leave
             default:
                 if let rest = Self.suffix(path, after: "/node/pair/") {
                     self = .pairPoll(rest)
@@ -300,6 +303,10 @@ public actor NodeRouter {
                 id: mediaID, range: request.headers["range"], ifRange: request.headers["if-range"],
                 ifNoneMatch: request.headers["if-none-match"])
             return .media(nodeID: nodeID, request: media)
+        case .leave:
+            // Máy con rời có chủ ý: gỡ ngay (mã chết, luồng còn mở nhận `revoked`) thay vì báo mất liên lạc.
+            await revoke(nodeID)
+            return Self.encoded(200, ["result": "ok"])
         case .pair, .pairPoll:
             return Self.error(404, "not-found")
         }

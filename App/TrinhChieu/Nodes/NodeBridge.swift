@@ -5,6 +5,7 @@ import LibraryStore
 import LocalWeb
 import NodeSync
 import Observation
+import RenderEngine
 import SystemConfiguration
 import os
 
@@ -37,6 +38,8 @@ import os
     private(set) var approvalNotes: [UUID: ApprovalNote] = [:]
     /// Tên máy chủ máy con thấy.
     private(set) var masterName = NodeBridge.computerName
+    /// Ảnh thử đang bật trên màn nào của máy con nào (TM.7); tự tắt sau 30 giây.
+    private(set) var testPatterns = NodeTestPatternSchedule()
 
     @ObservationIgnored private var router: NodeRouter?
     @ObservationIgnored private weak var host: LocalWebHost?
@@ -104,6 +107,28 @@ import os
         manifestDirty = true
     }
 
+    /// "Tiếng trên máy con" (TM.7, mặc định tắt): lưu và báo ngay mọi máy con.
+    func setNodeAudio(_ value: Bool, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.nodeAudio = value
+        pushOptions(environment)
+    }
+
+    /// "Khi máy chủ thoát" (TM.7): `true` là Về đen, `false` là Giữ hình (mặc định).
+    func setBlackOnExit(_ value: Bool, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.blackOnExit = value
+        pushOptions(environment)
+    }
+
+    nonisolated static func options(_ settings: NodeHostSettings) -> NodeOptions {
+        NodeOptions(audio: settings.nodeAudio, onMasterExit: settings.blackOnExit ? .black : .hold)
+    }
+
+    private func pushOptions(_ environment: AppEnvironment) {
+        guard let router else { return }
+        let options = Self.options(environment.settings.value.nodeHost)
+        Task { await router.hub.setOptions(options) }
+    }
+
     func start(_ environment: AppEnvironment) {
         guard router == nil, let mediaURL else { return }
         warnings = environment.warnings
@@ -128,6 +153,9 @@ import os
             })
         self.router = router
         self.throttle = throttle
+        testPatterns = NodeTestPatternSchedule()
+        let options = Self.options(environment.settings.value.nodeHost)
+        Task { await hub.setOptions(options) }
         isRunning = true
         archiveUnreadable = false
         gate = NodeWarningGate(startedAt: Date())
@@ -183,6 +211,7 @@ import os
         host = nil
         self.router = nil
         throttle = nil
+        testPatterns = NodeTestPatternSchedule()
         isRunning = false
         pending = []
         activeWarnings = []
@@ -272,11 +301,25 @@ import os
     func revoke(_ nodeID: NodeID) {
         guard let router else { return }
         rows.removeAll { $0.id == nodeID }
+        testPatterns.forget(nodeID)
         Task { [weak self] in
             await router.revoke(nodeID)
             await self?.saveArchiveIfNeeded(router.registry, force: true)
             await self?.refresh(router, now: Date())
         }
+    }
+
+    // MARK: - Ảnh thử (TM.7)
+
+    /// Nút "Ảnh thử" của một màn: bấm bật, bấm lần nữa tắt; tự tắt sau 30 giây.
+    func toggleTestPattern(node nodeID: NodeID, display displayID: String) {
+        guard let router else { return }
+        let pattern = testPatterns.toggle(nodeID, display: displayID, now: Date())
+        Task { await router.hub.setTestPattern(pattern, for: nodeID) }
+    }
+
+    func isTestPatternOn(node nodeID: NodeID, display displayID: String) -> Bool {
+        testPatterns.isOn(nodeID, display: displayID, now: Date())
     }
 
     // MARK: - Thanh công cụ, Kiểm tra trước giờ
@@ -305,6 +348,20 @@ import os
             await throttle.setLimits(environment.settings.value.mainOutputAttached ? .live : .idle)
         }
         await refresh(router, now: now)
+        if !testPatterns.entries.isEmpty {
+            for (nodeID, pattern) in testPatterns.expire(now: now) {
+                await router.hub.setTestPattern(pattern, for: nodeID)
+            }
+        }
+        // Mốc vị trí video thật của máy chủ (TM.7): máy con khớp theo đây thay vì `startedAt`.
+        if let engine = environment.engine {
+            let positions = Dictionary(
+                engine.videoPlaybackStates().map { ($0.playbackID, $0.position) },
+                uniquingKeysWith: { first, _ in first })
+            if let clock = NodeVideoClock.anchors(at: Date(), publication: lastPublication, positions: positions) {
+                await router.hub.publishVideoClock(clock)
+            }
+        }
         if ticks % 5 == 0 {
             await router.hub.sendKeepAlives()
         }

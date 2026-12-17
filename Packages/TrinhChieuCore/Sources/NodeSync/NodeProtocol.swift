@@ -64,8 +64,16 @@ public enum NodeEventName {
     public static let revoked = "revoked"
     /// Máy chủ thoát có chủ ý.
     public static let bye = "bye"
+    /// `NodeOptions`: tuỳ chọn máy chủ đặt cho máy con (TM.7). Máy con bản cũ bỏ qua.
+    public static let config = "config"
+    /// `NodeTestPattern`: các màn đang hiện Ảnh thử (TM.7). Máy con bản cũ bỏ qua.
+    public static let testPattern = "testPattern"
+    /// `NodeVideoClock`: vị trí thật các video đang lên màn ở máy chủ (TM.7). Máy con bản cũ bỏ qua.
+    public static let videoClock = "videoClock"
 
-    public static let all: [String] = [hello, assign, scene, manifest, resync, revoked, bye]
+    public static let all: [String] = [
+        hello, assign, scene, manifest, resync, revoked, bye, config, testPattern, videoClock,
+    ]
 }
 
 /// Mã của một máy con, sinh một lần khi cài. Mã hoá JSON thành chuỗi UUID.
