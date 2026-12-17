@@ -61,6 +61,8 @@ import os
     @ObservationIgnored private var thumbnailTask: Task<Void, Never>?
     @ObservationIgnored private let ciContext = CIContext(options: [.cacheIntermediates: false])
     @ObservationIgnored private let logger = Logger(.input, "CaptureSources")
+    /// Hub nguồn vào: nhận bảng Chỉnh hình nguồn (N3a.2) mỗi khi danh sách đổi.
+    @ObservationIgnored private weak var hub: InputFrameHub?
 
     /// Gắn đọc ghi cài đặt và Hub nguồn vào. Gọi một lần khi khởi động.
     func start(
@@ -97,6 +99,8 @@ import os
         hub.setMatteSource(mattes)
         self.mattes = mattes
         list = load()
+        self.hub = hub
+        hub.setAdjusts(from: list.sources)
         supervisor.sources = list
         cameras.sources = list
         onListChange(list)
@@ -330,6 +334,7 @@ import os
 
     private func apply(_ next: InputSourceList) {
         list = next
+        hub?.setAdjusts(from: next.sources)
         supervisor?.sources = next
         cameraSupervisor?.sources = next
         save(next)

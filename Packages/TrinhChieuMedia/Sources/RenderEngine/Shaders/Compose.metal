@@ -123,6 +123,54 @@ fragment float4 matte_fragment(QuadOut in [[stage_in]],
     return adjust_color(tex.sample(s, in.uv), m.adjust) * (p.opacity * m.opacity * cover * keep);
 }
 
+// Chỉnh hình nguồn vào (N3a.2). Bố cục phải khớp `SourceParams` trong Compositor.swift (48 byte): ba hàng của ma
+// trận màu 3x4 (cột cuối là phần cộng). Xoay 180 độ đã đảo toạ độ uv ở phía CPU.
+struct SourceParams {
+    float4 r0;
+    float4 r1;
+    float4 r2;
+};
+
+// Ma trận màu trên màu đã nhân sẵn alpha: bỏ nhân alpha, nhân ma trận, kẹp, nhân lại.
+static float4 source_color(float4 c, constant SourceParams &sp) {
+    if (c.a <= 0.0) {
+        return c;
+    }
+    float4 rgb1 = float4(c.rgb / c.a, 1.0);
+    float3 rgb = float3(dot(sp.r0, rgb1), dot(sp.r1, rgb1), dot(sp.r2, rgb1));
+    return float4(clamp(rgb, 0.0, 1.0) * c.a, c.a);
+}
+
+// Như `masked_fragment`, thêm chỉnh hình nguồn trước chỉnh màu của lớp.
+fragment float4 source_fragment(QuadOut in [[stage_in]],
+                                constant QuadParams &p [[buffer(0)]],
+                                constant MaskParams &m [[buffer(1)]],
+                                constant SourceParams &sp [[buffer(3)]],
+                                texture2d<float> tex [[texture(0)]]) {
+    constexpr sampler s(filter::linear, address::clamp_to_edge);
+    float d = rounded_box_distance(in.position.xy, m.rect, m.radius);
+    float cover = clamp(0.5 - d, 0.0, 1.0);
+    float4 c = source_color(tex.sample(s, in.uv), sp);
+    return adjust_color(c, m.adjust) * (p.opacity * m.opacity * cover);
+}
+
+// Như `matte_fragment`, thêm chỉnh hình nguồn. Mặt nạ dùng chung toạ độ uv với khung (kể cả khi xoay 180 độ).
+fragment float4 source_matte_fragment(QuadOut in [[stage_in]],
+                                      constant QuadParams &p [[buffer(0)]],
+                                      constant MaskParams &m [[buffer(1)]],
+                                      constant MatteParams &t [[buffer(2)]],
+                                      constant SourceParams &sp [[buffer(3)]],
+                                      texture2d<float> tex [[texture(0)]],
+                                      texture2d<float> matte [[texture(1)]]) {
+    constexpr sampler s(filter::linear, address::clamp_to_edge);
+    float d = rounded_box_distance(in.position.xy, m.rect, m.radius);
+    float cover = clamp(0.5 - d, 0.0, 1.0);
+    float person = smoothstep(t.lo, t.hi, matte.sample(s, in.uv).r);
+    float keep = mix(1.0, person, clamp(t.strength, 0.0, 1.0));
+    float4 c = source_color(tex.sample(s, in.uv), sp);
+    return adjust_color(c, m.adjust) * (p.opacity * m.opacity * cover * keep);
+}
+
 // Viền hoặc bóng mềm của một lớp, không cần texture.
 fragment float4 shape_fragment(QuadOut in [[stage_in]], constant ShapeParams &s [[buffer(1)]]) {
     float d = rounded_box_distance(in.position.xy, s.rect, s.radius);

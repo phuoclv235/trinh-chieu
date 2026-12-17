@@ -279,7 +279,27 @@ public final class InputFrameHub: InputFrameProvider, @unchecked Sendable {
     }
 
     public func latestTexture(for id: InputSourceID, consumer: OutputRole) -> InputFrame? {
-        sources.withLock { $0[id] }?.latestFrame()
+        guard var frame = sources.withLock({ $0[id] })?.latestFrame() else { return nil }
+        frame.adjust = adjusts.withLock { $0[id] }
+        return frame
+    }
+
+    /// Chỉnh hình theo nguồn (N3a.2). Đổi ở đây không khởi động lại phiên bắt hình, không tạo lại texture.
+    private let adjusts = OSAllocatedUnfairLock<[InputSourceID: SourceAdjust]>(initialState: [:])
+
+    /// Đặt chỉnh hình của một nguồn. `nil` hoặc không chỉnh gì: vẽ nguyên khung ("So với gốc" đẩy `nil`).
+    public func setAdjust(_ adjust: SourceAdjust?, for id: InputSourceID) {
+        let cleaned = adjust?.clamped()
+        adjusts.withLock { $0[id] = cleaned?.isNone == false ? cleaned : nil }
+    }
+
+    /// Thay cả bảng chỉnh hình theo danh sách nguồn (mỗi lần danh sách đổi).
+    public func setAdjusts(from sources: [InputSource]) {
+        var table: [InputSourceID: SourceAdjust] = [:]
+        for source in sources {
+            if let adjust = source.adjust?.clamped(), !adjust.isNone { table[source.id] = adjust }
+        }
+        adjusts.withLock { $0 = table }
     }
 
     private let matteSource = OSAllocatedUnfairLock<PersonMatteEngine?>(initialState: nil)
