@@ -108,6 +108,10 @@ targets:
       # Trang phụ đề trên điện thoại (TP.7 PR 2), gắn vào máy chủ web nội bộ dùng chung với remote.
       - package: TrinhChieuCore
         product: CaptionWeb
+      - package: TrinhChieuCore
+        product: Lighting
+      - package: TrinhChieuCore
+        product: LightingIO
       - package: TrinhChieuMedia
         product: RenderEngine
       - package: TrinhChieuMedia

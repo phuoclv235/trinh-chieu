@@ -3,6 +3,7 @@ import CoreGraphics
 import CoreModel
 import Foundation
 import LibraryStore
+import Lighting
 import Observation
 import RenderEngine
 
@@ -72,6 +73,9 @@ struct AppSettings: Codable, Equatable, Sendable {
     var zoomBackdrop: Bool
     /// Trang phụ đề trên điện thoại (TP.7 PR 2): bật tắt và số người xem tối đa.
     var captionPage: CaptionPageSettings
+    /// Mảng Đèn (TL.5): công tắc "Dùng điều khiển đèn" (mặc định tắt), dây USB-DMX, cách thoát. Theo máy: máy soạn bài
+    /// mở cùng thư viện không tự gửi đèn.
+    var lighting: LightingSettings
     /// Ghi hình (TG.1): ghi đầu ra nào, thư mục, chất lượng, tiếng. Thư mục là đường dẫn của máy này.
     var recording: RecordingSettings
 
@@ -113,6 +117,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.curtainEnabled = true
         self.zoomBackdrop = true
         self.captionPage = CaptionPageSettings()
+        self.lighting = LightingSettings()
         self.recording = RecordingSettings()
     }
 
@@ -148,6 +153,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         curtainEnabled = field(.curtainEnabled, defaults.curtainEnabled)
         zoomBackdrop = field(.zoomBackdrop, defaults.zoomBackdrop)
         captionPage = field(.captionPage, defaults.captionPage)
+        lighting = field(.lighting, defaults.lighting)
         recording = field(.recording, defaults.recording)
     }
 

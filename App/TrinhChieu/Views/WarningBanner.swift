@@ -82,6 +82,9 @@ struct WarningBanner: View {
         case .openRemoteSettings:
             settingsTab = SettingsTab.remote.rawValue
             openSettings()
+        case .openLightingSettings:
+            settingsTab = SettingsTab.lighting.rawValue
+            openSettings()
         }
     }
 
@@ -99,6 +102,7 @@ func remedyTitle(_ remedy: AppWarning.Remedy) -> LocalizedStringKey {
     case .openDiagnostics: return "Mở thư mục chẩn đoán"
     case .chooseAudioDevice: return "Choose audio device"
     case .openRemoteSettings: return "Mở Cài đặt Từ xa"
+    case .openLightingSettings: return "Mở Cài đặt Đèn"
     }
 }
 

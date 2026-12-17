@@ -197,7 +197,8 @@ public enum LookEditing {
 
     /// Vùng đặc che được vùng bên dưới: nền, nguồn vào, ảnh, mảng màu không trong suốt; độ mờ 1, không bo góc.
     static func isOpaque(_ region: LookRegion) -> Bool {
-        guard region.opacity >= 1, region.filters.cornerRadius <= 0 else { return false }
+        // Người đã tách nền (TV.5) để lộ phần bên dưới: nền vẫn phải được vẽ.
+        guard region.opacity >= 1, region.filters.cornerRadius <= 0, region.cutout == nil else { return false }
         switch region.component {
         case .background, .input, .image: return true
         case .color(let color): return color.alpha == 255

@@ -21,6 +21,9 @@ import Foundation
     func viewingArea(for target: OutputTarget) -> ViewingArea
     /// Nguồn vào có mã `id` cùng vùng cắt do ứng dụng giữ (TZ.3). `nil` là không có nguồn đó.
     func inputRef(for id: InputSourceID) -> InputRef?
+    /// Camera `id` (mã thật hay bí danh `camera-main`) được phép tách nền trên máy này (TV.5, công tắc "Tách nền" của
+    /// camera). Mặc định `false`: mọi vùng xin tách vẽ nguyên khung.
+    func allowsCutout(_ id: InputSourceID) -> Bool
     /// Bộ trình chiếu chứa trang `slideID`, để biết lớp nền hay lớp chữ đang lấy từ bộ nào (T1.14a). Chỉ
     /// ``ShowState/presentationsOnAir(provider:)`` dùng, khi trạng thái đổi; đường xử lý lệnh và `SceneResolver` không
     /// gọi. `nil` là không thuộc bộ nào (mẫu, media, Kinh Thánh) hoặc nguồn không tra được.
@@ -33,6 +36,10 @@ import Foundation
 }
 
 extension ShowContentProvider {
+    public func allowsCutout(_ id: InputSourceID) -> Bool {
+        false
+    }
+
     public func macro(_ id: UUID) -> Macro? {
         nil
     }
@@ -118,6 +125,13 @@ extension ShowContentProvider {
 
     public func inputRef(for id: InputSourceID) -> InputRef? {
         inputs[id]
+    }
+
+    /// Mã thật các camera bật "Tách nền" (TV.5).
+    public var cutoutCameras: Set<InputSourceID> = []
+
+    public func allowsCutout(_ id: InputSourceID) -> Bool {
+        cutoutCameras.contains(inputs[id]?.id ?? id)
     }
 
     public func macro(_ id: UUID) -> Macro? {

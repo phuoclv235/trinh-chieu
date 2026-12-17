@@ -237,7 +237,7 @@ struct SceneResolverCameraTests {
     @Test("Hai bố cục dựng sẵn mới nằm cuối, dùng Camera chính; dải dưới dùng Chữ dàn theo vùng")
     func builtIns() {
         let all = OutputLook.BuiltIn.allCases
-        #expect(Array(all.suffix(2)) == [.cameraLowerThird, .cameraOnly])
+        #expect(Array(all[8...9]) == [.cameraLowerThird, .cameraOnly])
         let lower = OutputLook.BuiltIn.cameraLowerThird.look(canvas: .fullHD)
         #expect(lower.regions.map(\.component) == [.background, .input(.mainCamera), .captions, .slide])
         #expect(lower.regions.last?.textLayout == .band)
@@ -245,7 +245,7 @@ struct SceneResolverCameraTests {
         let only = OutputLook.BuiltIn.cameraOnly.look(canvas: .fullHD)
         #expect(only.regions.allSatisfy { $0.textLayout == nil })
         // Bố cục cũ không đổi: không vùng nào có textLayout.
-        for kind in all.dropLast(2) {
+        for kind in all.prefix(8) {
             #expect(kind.look(canvas: .fullHD).regions.allSatisfy { $0.textLayout == nil })
         }
     }

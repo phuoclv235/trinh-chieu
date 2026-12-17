@@ -6,7 +6,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Các tab Cài đặt: Đầu ra (vai màn, phần khuất LED, Cảnh đầu ra, Cửa sổ phát, camera ảo), Âm thanh, Thư viện, Trực tiếp, Phiên dịch, Từ xa, Phím tắt; xuất nhập cấu hình.
+Các tab Cài đặt: Đầu ra (vai màn, phần khuất LED, Cảnh đầu ra, Cửa sổ phát, camera ảo), Âm thanh, Thư viện, Trực tiếp, Phiên dịch, Đèn, Từ xa, Phím tắt; xuất nhập cấu hình.
 
 ## Kiểu chính
 
@@ -30,6 +30,7 @@ Không.
 | `BroadcastSettings.swift` | `BroadcastSettings`, `ZoomShareHelpSheet`, `BroadcastMeter`: Cài đặt > Đầu ra > Phát cho Zoom và phần mềm họp (TZ.1), theo mẫu `design/settings-outputs.html` (`#bc-title`). |
 | `InterpretationSettingsTab.swift` | `InterpretationSettingsTab`, `InputLevelMeter`: Cài đặt > Phiên dịch > Nguồn tiếng (mẫu `design/settings-translation.html`): thiết bị và kênh phiên dịch nghe. |
 | `KeyRecorder.swift` | `KeyRecorder`: Ô ghi phím của Cài đặt > Phím tắt (giai đoạn 5, K3): bắt một tổ hợp phím vật lý bằng bộ nghe phím cục bộ. |
+| `LightingSettingsTab.swift` | `LightingSettingsTab`, `LightingSettingsText`: Cài đặt › Đèn (TL.5 PR 2, mẫu `design/lighting.html?view=settings`): công tắc "Dùng điều khiển đèn", Đường xuất (dây USB-DMX, "Dùng dây này"), Khi mở và thoát. |
 | `OtherSettingsTabs.swift` | `AudioSettingsTab`, `LibrarySettingsTab`, `LiveSettingsTab`: Cài đặt > Âm thanh: thiết bị ra cho âm thanh media. |
 | `OutputLookQuickEditor.swift` | `OutputLookQuickEditor`, `PixelField`: Sửa nhanh bố cục đang áp cho đầu ra chính (bản tối giản trước trình soạn kéo thả TB.2, cho sự kiện 2026-12-03): bố cục dựng sẵn thì nhân bản |
 | `OutputLookSettings.swift` | `OutputLookSettings`, `CanvasSizeField`: Cài đặt > Đầu ra > Cảnh đầu ra (TB.1): chọn bố cục và khung vẽ của đầu ra chính. |

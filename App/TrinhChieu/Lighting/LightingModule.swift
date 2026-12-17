@@ -1,0 +1,268 @@
+import CoreModel
+import Foundation
+import Lighting
+import LightingIO
+import Observation
+import os
+
+/// Nối mảng Đèn với ứng dụng (TL.5 mục 3.2, 4.4): công tắc "Dùng điều khiển đèn" ở Cài đặt › Đèn dựng hoặc huỷ
+/// ``LightingSession``. Tắt là không có phiên: không luồng gửi, không mở dây, không đọc ghi tệp `lighting/` hay sổ đèn.
+///
+/// Quy tắc an toàn: bật không làm đèn đổi; tắt, đổi dây, đổi thư viện, thoát không bao giờ gửi khung 0 (đèn giữ khung
+/// cuối). Lỗi của mảng Đèn chỉ đổi trạng thái của nó và một cảnh báo; hình, tiếng, phím không đổi.
+@MainActor @Observable final class LightingModule {
+    /// Dựng phiên (test thay bằng phiên dùng đường gửi giả).
+    typealias SessionFactory = @MainActor (_ libraryRoot: URL, _ journalDirectory: URL, LightingSettings) ->
+        LightingSession
+
+    /// Nhịp gọi `session.tick()`.
+    nonisolated static let tickInterval = 0.25
+    /// Dựng phiên quá ngần này thì báo "Chưa mở được mảng Đèn" (vẫn chờ tiếp ở nền).
+    nonisolated static let startTimeout = 5.0
+    /// Lời báo khi dựng phiên quá hạn.
+    nonisolated static let startProblemText = "Chưa mở được mảng Đèn. Hệ thống vẫn đang thử; bấm Thử lại nếu cần."
+
+    /// Phiên đang chạy; `nil` khi công tắc tắt, chưa mở thư viện, hoặc đang dừng.
+    private(set) var session: LightingSession?
+    /// Dựng phiên quá hạn (độ bền mục 0): ô Đèn và Cài đặt hiện lời này kèm nút thử lại.
+    private(set) var startProblem: String?
+
+    @ObservationIgnored private weak var store: SettingsStore?
+    @ObservationIgnored private weak var warnings: WarningCenter?
+    @ObservationIgnored private let journalDirectory: URL
+    @ObservationIgnored private let makeSession: SessionFactory
+    @ObservationIgnored private var libraryRoot: URL?
+    /// Đã qua bước mở ứng dụng (`startIfEnabled`): trước đó mở thư viện không dựng phiên.
+    @ObservationIgnored private var activated = false
+    @ObservationIgnored private var isShutDown = false
+    @ObservationIgnored private var tickTask: Task<Void, Never>?
+    /// Lần dừng đang dở: phiên mới chờ xong mới dựng, để hai phiên không tranh một dây.
+    @ObservationIgnored private var pendingStop: Task<Void, Never>?
+    @ObservationIgnored private var lastLink: LightingLinkStatus?
+    @ObservationIgnored private let logger = Logger(.light, "LightingModule")
+
+    init(journalDirectory: URL = AppEnvironment.journalDirectory(), makeSession: SessionFactory? = nil) {
+        self.journalDirectory = journalDirectory
+        self.makeSession =
+            makeSession ?? { root, journal, settings in
+                LightingSession(libraryRoot: root, journalDirectory: journal, settings: settings)
+            }
+    }
+
+    /// Công tắc "Dùng điều khiển đèn".
+    var isEnabled: Bool { store?.value.lighting.isEnabled ?? false }
+
+    /// Thiết lập đang lưu (mặc định khi chưa nối cài đặt).
+    var settings: LightingSettings { store?.value.lighting ?? LightingSettings() }
+
+    // MARK: - Vòng đời
+
+    /// Lúc mở ứng dụng, sau khi mở thư viện: dựng phiên nếu công tắc đang bật. Sổ dưới 12 giờ thì đèn tự về đúng cảnh
+    /// (TL.3 mục 7.3), trừ khi lần trước bạn tự tắt công tắc lúc đang có cảnh.
+    func startIfEnabled(_ environment: AppEnvironment) {
+        connect(environment)
+        activated = true
+        guard isEnabled, !isShutDown else { return }
+        startSession(recovery: settings.handedOff ? .offerOnly : .automatic)
+    }
+
+    /// Công tắc ở Cài đặt › Đèn: lưu rồi dựng hoặc huỷ phiên ngay.
+    func setEnabled(_ enabled: Bool, environment: AppEnvironment) {
+        connect(environment)
+        activated = true
+        guard enabled != isEnabled else { return }
+        store?.value.lighting.isEnabled = enabled
+        if enabled {
+            logger.info("Bật mảng Đèn")
+            // Bật lại bằng tay không giật đèn về cảnh cũ: chỉ mời chạy lại.
+            startSession(recovery: .offerOnly)
+        } else {
+            logger.info("Tắt mảng Đèn: đèn giữ khung cuối")
+            if let session, session.controller.state.hasRunningScene {
+                store?.value.lighting.handedOff = true
+            }
+            stopSession(.hold)
+        }
+    }
+
+    /// Thiết lập vừa đổi từ ngoài (nhập `.tccfg`): khớp phiên với công tắc, đổi dây, cách thoát.
+    func settingsDidChange() {
+        guard activated, !isShutDown else { return }
+        if isEnabled, session == nil {
+            startSession(recovery: .offerOnly)
+        } else if !isEnabled, session != nil {
+            stopSession(.hold)
+        } else {
+            session?.apply(settings)
+        }
+    }
+
+    /// Mở, đóng thư viện (`nil` là đóng). Đang có phiên thì dừng giữ khung rồi dựng phiên mới với thư viện mới, chỉ mời
+    /// chạy lại (TL.5 mục 3.2).
+    func libraryDidChange(root: URL?) async {
+        libraryRoot = root
+        guard activated, !isShutDown else { return }
+        if session != nil {
+            stopSession(.hold)
+        }
+        await pendingStop?.value
+        if root != nil, isEnabled {
+            startSession(recovery: .offerOnly)
+        }
+    }
+
+    /// Thử dựng lại phiên sau khi dựng quá hạn.
+    func retry() {
+        guard activated, !isShutDown, isEnabled else { return }
+        logger.notice("Thử dựng lại mảng Đèn")
+        if session != nil { stopSession(.hold) }
+        startSession(recovery: .offerOnly)
+    }
+
+    /// Thoát ứng dụng: chạy theo "Khi thoát" (giữ nguyên hoặc chạy cảnh nghỉ tối đa 10 giây), ghi sổ, dừng giữ khung.
+    func shutdown() async {
+        guard !isShutDown else { return }
+        isShutDown = true
+        if session != nil {
+            stopSession(settings.exitMode.controllerMode)
+        }
+        await pendingStop?.value
+    }
+
+    // MARK: - Dây, cách thoát (Cài đặt › Đèn)
+
+    /// "Dùng dây này" cho một cổng chưa chắc là dây USB-DMX: nhớ tên dây, chế độ tự nhận dùng được nó.
+    func confirmCable(_ name: String) {
+        store?.value.lighting.confirm(cable: name)
+        logger.info("Xác nhận dây \(name, privacy: .public)")
+        session?.apply(settings)
+    }
+
+    /// Chọn cố định một dây (khi thấy nhiều dây), hoặc `nil` để về tự nhận.
+    func chooseCable(_ name: String?) {
+        store?.value.lighting.cable = name.map { .fixed($0) } ?? .automatic
+        if let name { store?.value.lighting.confirm(cable: name) }
+        session?.apply(settings)
+    }
+
+    /// "Khi thoát": giữ nguyên đèn, hoặc chạy một cảnh.
+    func setExitMode(_ mode: LightingSettings.ExitMode) {
+        store?.value.lighting.exitMode = mode
+        session?.apply(settings)
+    }
+
+    // MARK: - Chẩn đoán (để sẵn cho TL.8)
+
+    /// Trạng thái gọn cho Kiểm tra trước buổi nhóm.
+    struct Diagnostics: Equatable {
+        var enabled: Bool
+        var link: LightingLinkStatus?
+        var rigIssueCount: Int
+        var sessionIssueCount: Int
+    }
+
+    var diagnostics: Diagnostics {
+        Diagnostics(
+            enabled: isEnabled, link: session?.link, rigIssueCount: session?.controller.state.rigIssues.count ?? 0,
+            sessionIssueCount: session?.sessionIssues.count ?? 0)
+    }
+
+    // MARK: - Riêng
+
+    private func connect(_ environment: AppEnvironment) {
+        if store == nil { store = environment.settings }
+        if warnings == nil { warnings = environment.warnings }
+    }
+
+    private func startSession(recovery: LightingRecovery.Policy) {
+        guard session == nil, let root = libraryRoot, let store else { return }
+        let previousStop = pendingStop
+        let session = makeSession(root, journalDirectory, store.value.lighting)
+        self.session = session
+        startProblem = nil
+        lastLink = nil
+        logger.info("Dựng phiên đèn (\(recovery == .automatic ? "tự khôi phục" : "chỉ mời", privacy: .public))")
+        Task { [weak self] in
+            await previousStop?.value
+            let watchdog = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(Self.startTimeout * 1e9))
+                guard !Task.isCancelled, let self, self.session === session, session.phase == .loading else { return }
+                self.logger.error("Dựng phiên đèn quá \(Self.startTimeout, privacy: .public) giây")
+                self.startProblem = Self.startProblemText
+            }
+            await session.start(recovery: recovery)
+            watchdog.cancel()
+            guard let self, self.session === session, session.phase == .running else { return }
+            self.startProblem = nil
+            if self.store?.value.lighting.handedOff == true { self.store?.value.lighting.handedOff = false }
+            self.logger.info("Mảng Đèn đang chạy")
+            self.startTicking()
+        }
+    }
+
+    private func stopSession(_ mode: LightingExitMode) {
+        guard let session else { return }
+        self.session = nil
+        startProblem = nil
+        tickTask?.cancel()
+        tickTask = nil
+        warnings?.lightingProblem = nil
+        let previousStop = pendingStop
+        let logger = logger
+        pendingStop = Task {
+            await previousStop?.value
+            await session.stop(mode)
+            logger.info("Đã dừng phiên đèn, đèn giữ khung cuối")
+        }
+    }
+
+    private func startTicking() {
+        tickTask?.cancel()
+        tickTask = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.tick()
+                try? await Task.sleep(nanoseconds: UInt64(Self.tickInterval * 1e9))
+            }
+        }
+    }
+
+    /// Một nhịp: dọn cảnh, chọn dây, cảnh báo. Dưới 1 ms, không đụng đĩa.
+    private func tick() {
+        guard let session else { return }
+        session.tick()
+        let link = session.link
+        guard link != lastLink else { return }
+        log(link, previous: lastLink)
+        lastLink = link
+        let problem = link.isProblem ? link.message : nil
+        if warnings?.lightingProblem != problem { warnings?.lightingProblem = problem }
+    }
+
+    private func log(_ link: LightingLinkStatus, previous: LightingLinkStatus?) {
+        switch link {
+        case .ready(let name):
+            logger.info("Nhận dây \(name, privacy: .public)")
+        case .sending(let name):
+            if case .dropped = previous {
+                logger.notice("Dây \(name, privacy: .public) cắm lại, gửi tiếp")
+            } else {
+                logger.info("Bắt đầu gửi qua dây \(name, privacy: .public)")
+            }
+        case .dropped(let name, _):
+            logger.error("Rớt dây \(name, privacy: .public): đèn giữ cảnh cuối")
+        case .busy(let name):
+            logger.error("Dây \(name, privacy: .public) đang bị phần mềm khác giữ")
+        case .unconfirmed(let names):
+            logger.info("Thấy cổng chưa chắc là dây USB-DMX: \(names.joined(separator: ", "), privacy: .public)")
+        case .choose(let names):
+            logger.info("Thấy nhiều dây USB-DMX: \(names.joined(separator: ", "), privacy: .public)")
+        case .noCable:
+            logger.info("Chưa thấy dây USB-DMX")
+        }
+    }
+}
+
+extension LightingState {
+    /// Có Cảnh đèn đang chạy (nền hoặc chồng): tắt công tắc lúc này là trao đèn cho bàn cũ.
+    var hasRunningScene: Bool { base != nil || !overlays.isEmpty }
+}

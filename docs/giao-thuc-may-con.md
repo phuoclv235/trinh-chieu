@@ -1,0 +1,188 @@
+# Giao thức máy con (giai đoạn 2b)
+
+Máy con là một máy Mac khác trong mạng nội bộ chạy Hệ thống ở chế độ máy con: nó nhận cảnh từ máy chủ rồi tự dựng hình ra các màn cắm vào nó. Máy con gọi sang máy chủ qua HTTP và một luồng SSE, dưới tiền tố `/node/` trên chính máy chủ web nội bộ của trang phụ đề và remote web (cổng 8717 đến 8726). Phần lõi nằm ở target `NodeSync` (`Packages/TrinhChieuCore`): bảng đường `NodeRouter`, ghép máy `NodeRegistry`, phát cảnh `NodeHub`, phía máy con `NodeSceneGate` và `ClockEstimator`; dùng chung bộ đọc HTTP, `SSEFanout` và `SSEParser` của `LocalWeb`. Kế hoạch: `plans/giai-doan-2b/README.md`.
+
+Tên đường, mã trạng thái, tên sự kiện và tên trường dưới đây là hợp đồng giữa hai máy, mà hai máy có thể khác bản. Đổi tên hay đổi nghĩa là thay đổi phá vỡ: tăng `NodeProtocolVersion.current` và sửa tệp này. Thêm trường mới (bên nhận bỏ qua trường lạ) thì không cần tăng.
+
+## Phiên bản
+
+- Phiên bản giao thức hiện tại: **1** (`NodeProtocolVersion.current`). Mọi tin có phiên bản mang trường `proto`.
+- Đợt đầu chỉ nhận đúng cùng phiên bản. Khác phiên bản thì ghép bị từ chối (`409 {"error":"version","proto":1}`); máy đã ghép mà khác bản (một máy vừa cập nhật) thì máy con giữ hình, báo `incompatibleScenes` và máy chủ hiện cảnh báo "khác phiên bản".
+
+## Đường
+
+| Đường | Cần mã thiết bị | Trả |
+| --- | --- | --- |
+| `POST /node/pair` thân `NodePairBody` | Không | `202 {"requestID","status":"pending"}`; mã không đúng 6 chữ số `400 {"error":"code"}`; khác phiên bản `409 {"error":"version","proto":1}`; đủ 8 máy con `409 {"error":"too-many-nodes"}`; đủ 8 yêu cầu đang chờ `429 {"error":"busy"}` kèm `Retry-After: 30`; quá 6 lần mỗi phút từ một địa chỉ `429 {"error":"rate"}` kèm `Retry-After: 60` |
+| `GET /node/pair/<requestID>` | Không (máy con chưa có mã) | `202` còn chờ; `200 {"masterID","masterName","proto","token"}` đúng một lần; `410 {"error":"gone"}` khi bị từ chối, hết 5 phút, sai mã 3 lần, đã lấy mã rồi hay không có; `requestID` không phải UUID `400` |
+| `GET /node/events` | Có | `text/event-stream` (mục "Luồng sự kiện"); đủ 8 máy con có luồng `503` kèm `Retry-After: 5` |
+| `GET /node/scene` | Có | `200 {"epoch","scenes":[...]}`: cảnh hiện tại của các Đầu ra đích được gán, mỗi phần tử y như `data` của một sự kiện `scene` |
+| `POST /node/clock` thân `{"t1":<số>}` | Có | `200 {"t1","t2","t3"}`; `t1` không phải số hữu hạn `400` |
+| `POST /node/report` thân `NodeReport` | Có | `200 {"result":"ok"}`; `nodeID` khác máy con của mã thiết bị `403 {"error":"node-id"}` |
+| `GET /node/manifest` | Có | `200` Danh sách cần có (mục "Danh sách cần có"). Chưa có `404 {"error":"no-manifest"}` |
+| `GET /node/media/<MediaID>` | Có | Tệp media, có `Range` (mục "Tải media"). Mã media ngoài Danh sách cần có `404 {"error":"not-in-manifest"}`. Mã media được giải mã phần trăm; rỗng, có `/`, `\`, là `.` hay `..`, có ký tự điều khiển, quá 256 ký tự `400 {"error":"media-id"}` |
+
+Mã thiết bị đi trong tiêu đề `Authorization: Bearer <mã>`. Máy con là ứng dụng (`URLSession`), không phải trình duyệt, nên không có đường nào nhận mã qua truy vấn.
+
+### Mã trạng thái chung
+
+Kiểm theo thứ tự, trước việc của từng đường:
+
+1. Máy gọi ngoài mạng nội bộ: `403 {"error":"not-local"}`. Tầng ứng dụng lọc bằng `PeerPolicy` và kiểm `Host` (như remote web) rồi đưa kết quả vào `NodePeer.isLocal`; `NodeSync` không dùng `ControlWeb`.
+2. Đường lạ dưới `/node/` (kể cả `/node/media/a/b`): `404 {"error":"not-found"}`. Đúng đường sai phương thức: `405 {"error":"method"}`.
+3. `POST /node/pair` quá giới hạn tốc độ: `429`.
+4. Thiếu mã thiết bị, mã sai, mã của máy con đã gỡ: `401 {"error":"token"}`.
+5. Thân quá trần: `413 {"error":"too-large"}`. Trần: `POST /node/pair` 4 KB, `POST /node/clock` 1 KB, `POST /node/report` 256 KB.
+6. Thân không đọc được: `400 {"error":"body"}`.
+
+Mọi trả lời mang `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`; thân JSON một dòng, khoá xếp theo chữ cái, ngày là số mili giây từ 1970 (có phần lẻ). Lỗi trả `{"error":"<mã>"}`. Bảng đường không ném lỗi: mọi thân rác thành mã HTTP.
+
+Lưu ý cho TM.5: bộ đọc yêu cầu của `LocalWeb` hiện có trần cứng 64 KB cho thân (`HTTPRequestParser.maxBodyLimit`). Một báo cáo đủ 4 x 200 mục vẫn dưới 64 KB nên đợt đầu dùng được; muốn nhận tới 256 KB thì TM.5 nâng trần đó cho riêng `/node/report`.
+
+## Ví dụ tin (lấy từ đầu ra của test `NodeRouterTests`)
+
+```text
+POST /node/pair   {"app":{"build":"100","proto":1,"version":"1.0"},"code":"123456","name":"Máy sảnh","nodeID":"0000000A-0000-0000-0000-00000000000A"}
+202               {"requestID":"00000000-0000-0000-0000-000000000001","status":"pending"}
+409               {"error":"version","proto":1}
+200 (pair/<id>)   {"masterID":"DDDDDDDD-0000-0000-0000-000000000004","masterName":"Máy chủ","proto":1,"token":"<mã>"}
+POST /node/clock  {"t1":1234.5678}
+200               {"t1":1234.5678,"t2":1800000000000,"t3":1800000000001.9998}
+POST /node/report {"app":{"build":"100","proto":1,"version":"1.0"},"applied":{"program":5},"clock":{"offset":0.25,"roundTrip":0.002,"samples":8,"uncertainty":0.001},"displays":[{"id":"D1","name":"Màn D1","pixelSize":[1920,1080],"refreshRate":60}],"epoch":"AAAAAAAA-0000-0000-0000-000000000001","incompatibleScenes":0,"missingFonts":[],"missingMedia":["nen.mp4"],"nodeID":"0000000A-0000-0000-0000-00000000000A","truncated":false,"unsupportedInputs":[]}
+```
+
+Mã thiết bị thật là 43 ký tự base64url (32 byte ngẫu nhiên), ở ví dụ thay bằng `<mã>`.
+
+## Luồng sự kiện
+
+`GET /node/events` mở luồng `text/event-stream` riêng cho máy con đó (`SSEFanout` riêng mỗi máy con, tối đa 8). Mỗi sự kiện có `id` tăng dần trong luồng của máy con đó, `event` và một dòng `data` JSON. Im lặng 15 giây thì máy chủ gửi dòng chú thích giữ kết nối.
+
+| Sự kiện | `data` (ví dụ thật) |
+| --- | --- |
+| `hello` | `{"epoch":"AAAAAAAA-0000-0000-0000-000000000001","masterID":"DDDDDDDD-0000-0000-0000-000000000004","masterName":"Máy chủ","now":1800000000000,"proto":1}` |
+| `assign` | `{"displays":{"D1":"program"}}`: vai từng màn theo UUID màn; màn không có khoá là Không dùng. Đầu ra đích lạ chỉ bỏ mục đó |
+| `scene` | `{"epoch":"AAAAAAAA-…","scene":{"canvasSize":[1920,1080],"layers":[…],"revision":5,"transition":{"duration":0,"kind":"cut"}},"sentAt":1800000000000,"target":"program"}`; `applyAt` (mili giây) chỉ có khi bật "Đổi đồng khung" (TM.7) |
+| `manifest` | `{"version":4}`: Danh sách cần có vừa đổi (`version` khác lần trước), lấy lại bằng `GET /node/manifest`. Cũng gửi một lần lúc nối mới (sau các `scene`) khi máy chủ đã có danh sách |
+| `resync` | `{"epoch":"AAAAAAAA-0000-0000-0000-000000000001","scene":"/node/scene"}`: hàng đợi bị cắt, lấy lại cảnh bằng `GET /node/scene` |
+| `revoked` | `{"reason":"revoked"}`: máy con bị gỡ ở máy chủ; luồng đóng ngay sau đó, máy con về màn ghép |
+| `bye` | `{"reason":"shutdown"}`: máy chủ thoát có chủ ý; luồng đóng; máy con làm theo cài đặt "Khi máy chủ thoát" |
+
+Ví dụ một sự kiện trên dây:
+
+```text
+id: 3
+event: assign
+data: {"displays":{"D1":"program"}}
+
+```
+
+### Thứ tự lúc nối
+
+- **Nối mới** (không gửi `Last-Event-ID`, gửi số không còn trong bộ đệm, hoặc `epoch` không khớp): `hello`, `assign`, rồi một `scene` cho mỗi Đầu ra đích được gán đã có cảnh (thứ tự `program`, `broadcast`, `stage`), rồi `manifest` nếu máy chủ đã có Danh sách cần có, rồi các sự kiện mới.
+- **Nối lại:** gửi `Last-Event-ID: <id cuối đã nhận>` **và** `X-Node-Epoch: <epoch của hello đã nhận>`. Cùng `epoch` và số còn trong bộ đệm (64 sự kiện) thì nhận tiếp từ sau số đó, không lặp, không sót, không có `hello`. Thiếu `X-Node-Epoch` hay khác `epoch` thì coi như nối mới: số `id` đếm lại từ đầu mỗi lần máy chủ mở, nên số cũ của lần mở trước không được dùng.
+- **Máy con chậm:** hàng đợi của nó quá 32 sự kiện thì bị bỏ cả hàng, thay bằng một `resync`; máy con khác không bị ảnh hưởng. Máy chủ không bao giờ chờ máy con.
+- Một máy con có tối đa 2 kết nối luồng cùng lúc (kết nối cũ chưa kịp đóng khi nối lại); kết nối thứ ba làm kết nối cũ nhất đóng.
+
+## `epoch` và `revision`
+
+- `epoch` là UUID mới mỗi lần máy chủ khởi động, có trong `hello`, mọi `scene` và `resync`.
+- `revision` là `RenderScene.revision` của Đầu ra đích đó, tăng khi cảnh đổi. Máy chủ chỉ gửi `scene` khi cảnh của đích khác cảnh đã gửi lần trước; cảnh luôn đầy đủ, không gửi phần chênh.
+- Máy con (`NodeSceneGate`): `epoch` khác thì nhận và đếm `revision` lại; cùng `epoch` mà `revision` không lớn hơn cảnh đã nhận thì bỏ; không giải mã được thì giữ cảnh đang chiếu và đếm `incompatibleScenes`. Trường `incompatibleScenes` của báo cáo là số Đầu ra đích đang kẹt ở cảnh không đọc được lúc gửi báo cáo (về 0 khi đầu ra đó nhận được cảnh đọc được hoặc khi `epoch` đổi), không phải số đếm cộng dồn.
+- Báo cáo mang `epoch` của các cảnh đã áp và `applied` (`revision` đang vẽ theo Đầu ra đích). Máy chủ tính `behind` = `revision` đã phát trừ `revision` đã áp, chỉ khi cùng `epoch`; khác `epoch` thì báo `epochMismatch`.
+
+## Đồng hồ
+
+Máy con gửi `POST /node/clock` với `t1` là đồng hồ đơn điệu của nó (giây). Máy chủ trả `t1` nguyên vẹn, `t2` giờ máy chủ lúc nhận xong yêu cầu và `t3` giờ máy chủ lúc trả (mili giây từ 1970, có phần lẻ). Máy con ghi `t4` lúc nhận trả lời rồi đưa `ClockSample(t1, t2, t3, t4)` vào `ClockEstimator`. Nhịp đo: 8 mẫu cách nhau 50 ms lúc mới nối, sau đó 2 giây một mẫu.
+
+## Ghép máy con
+
+1. Máy con hiện tên máy và mã 6 số lên chính màn đầu ra của nó, rồi gửi `POST /node/pair` kèm mã. Cùng `nodeID` gửi lại thì thay yêu cầu cũ.
+2. Máy chủ hiện "Máy muốn ghép" ở Cài đặt › Máy con (tên, phiên bản, số giây còn lại; không hiện mã). Tối đa 8 yêu cầu chờ; đầy thì bỏ yêu cầu cũ nhất đã quá 30 giây, không có thì từ chối.
+3. Người trực gõ mã thấy trên màn của máy con. So mã trong thời gian cố định. Sai 3 lần hoặc quá 5 phút thì yêu cầu bị huỷ, máy con nhận `410` và hiện mã mới. Người trực bấm Từ chối cũng thành `410`.
+4. Đúng mã: máy chủ cấp mã thiết bị 32 byte ngẫu nhiên, mã hoá base64url không đệm (43 ký tự). Máy con hỏi `GET /node/pair/<requestID>` mỗi 2 giây và nhận mã đúng một lần, kèm `masterID` để tìm lại máy chủ bằng Bonjour khi địa chỉ đổi. Máy con đã ghép mà mất mã (cài lại) ghép lại thì nhận mã mới, giữ vai cũ.
+5. Tối đa 8 máy con. Gỡ máy con: mã chết ngay, luồng nhận `revoked`.
+
+Tên máy con bị bỏ ký tự điều khiển, cắt 64 ký tự; rỗng thì là "Máy con". Danh sách máy con đã ghép (kèm mã thiết bị) cất ở Keychain hai bên dạng `NodeRegistryArchive` (mục `node.paired`), không vào `.tccfg`, không ghi nhật ký; đọc khoan dung (hỏng là danh sách rỗng, mục hỏng bị bỏ).
+
+## Hành vi phía máy con
+
+Máy trạng thái `NodeClient` (TM.4) làm đúng các nhịp dưới đây; tầng ứng dụng chỉ thực hiện việc nó yêu cầu. Thử trọn vòng với máy chủ thật trong bộ nhớ bằng `node-replay` (`Packages/TrinhChieuCore/Sources/NodeReplay/`).
+
+| Việc | Nhịp, ngưỡng |
+| --- | --- |
+| Mã ghép | 6 chữ số ngẫu nhiên; mã mới mỗi lần yêu cầu bị huỷ, hết hạn hay sai (`410`, `400`) |
+| Hỏi kết quả ghép | `GET /node/pair/<requestID>` mỗi 2 giây |
+| `409` khi ghép | `{"error":"version"}`: pha "khác phiên bản", thử lại sau 60 giây; `too-many-nodes`: thử lại sau 30 giây |
+| `429`, `503` | Chờ theo `Retry-After` (trần 120 giây; thiếu thì 30 giây với `429`, 5 giây với `503`) |
+| `401` ở bất kỳ đường nào có mã thiết bị | Xoá mã thiết bị, về ghép với mã mới |
+| Nối lại luồng | 0,5, 1, 2, 4 giây rồi 5 giây mãi; đặt lại khi nhận `hello` (hay khi máy chủ nhận nối tiếp cùng `epoch`); máy chủ hiện lại qua Bonjour thì thử ngay |
+| Im lặng | Không nghe gì (kể cả dòng giữ kết nối) quá 35 giây: đóng luồng, nối lại |
+| Đồng hồ | `POST /node/clock` theo `ClockEstimator.nextSampleDelay()` (8 mẫu cách 50 ms rồi 2 giây); `epoch` mới thì đo lại từ đầu |
+| Báo cáo | `POST /node/report` mỗi 2 giây khi đang nối, và ngay khi cảnh vừa áp, media thiếu, phông thiếu hay màn đổi, nhưng không quá 4 lần mỗi giây |
+| `manifest` | `version` khác bản đang có thì lấy `GET /node/manifest` |
+| Nhiều cảnh dồn trong một khối byte (vừa nối lại) | Chỉ áp cảnh mới nhất của mỗi Đầu ra đích |
+| `revoked`, `bye`, đứt mạng, máy chủ mở lại | Không bao giờ xoá màn: cảnh đang vẽ giữ nguyên |
+| Trần | Thân trả lời và một sự kiện luồng 4 MB; 16 yêu cầu đang chờ (đầy thì bỏ yêu cầu đồng hồ, báo cáo trước) |
+
+## Mức bảo vệ
+
+Bằng remote web hiện nay: HTTP không mã hoá trong mạng nội bộ, **chưa có TLS**. Mã thiết bị đi trong tiêu đề `Authorization` dạng văn bản; ai nghe lén được mạng có thể lấy mã và nhận cảnh (chính thứ đang chiếu công khai) hay gửi báo cáo giả, nhưng không điều khiển được buổi nhóm. Giữ trong mạng nội bộ bằng `PeerPolicy` ở tầng ứng dụng; nên nối máy con bằng dây hoặc Wi-Fi riêng của ban kỹ thuật. Mã 6 số chỉ hiện trên màn của máy con và chỉ dùng được một lần trong 5 phút, sai 3 lần là huỷ; `POST /node/pair` bị giới hạn 6 lần mỗi phút mỗi địa chỉ. Kênh TLS là việc để sau (kế hoạch giai đoạn 2b mục 4.4 và 7), chưa ghi vào `docs/de-xuat.md`.
+
+## Danh sách cần có (`GET /node/manifest`)
+
+Máy chủ dựng bằng `MediaManifestBuilder` từ ba nhóm mã media: đang lên màn (`MediaManifestBuilder.mediaIDs(in:)` của các cảnh trong `ScenePublication`), mục kế tiếp trong chương trình buổi nhóm, phần còn lại (chương trình đang mở, Bảng bấm nhanh, danh sách phát đang ghim; cả thư viện khi bật "Chép cả thư viện media"). Trùng thì giữ nhóm ưu tiên cao nhất; trong nhóm giữ thứ tự gặp. Media không tra được tệp bị bỏ và đếm. Đợt đầu mọi máy con dùng chung một danh sách (`NodeHub.setManifest`).
+
+```text
+200 {"fonts":["BeVietnamPro-Bold"],"items":[{"byteCount":1048576,"etag":"1048576-1","fileExtension":"mp4","id":"a1b2c3d4e5f6","priority":"onAir"},{"byteCount":20,"etag":"20-1","fileExtension":"mp4","id":"l-0a1b2c3d4e","priority":"rest"}],"truncated":false,"version":3,"wholeLibrary":false}
+```
+
+| Trường | Nghĩa |
+| --- | --- |
+| `version` | Số tự nhiên, tăng một mỗi lần nội dung đổi (so mọi trường trừ `version`), giữ nguyên khi dựng lại mà không đổi. Sự kiện `manifest` mang số này |
+| `items` | Theo thứ tự ưu tiên tải. Tối đa 20 000 mục; thừa thì cắt và `truncated` bật |
+| `items[].id` | `MediaID`; chỉ chữ cái, chữ số ASCII, `-`, `_`, 1 đến 128 ký tự |
+| `items[].fileExtension` | Như trên, 1 đến 10 ký tự, không phải `part`, `tmp` |
+| `items[].byteCount` | Số byte của tệp, không âm |
+| `items[].etag` | Dấu phiên bản `"<số byte>-<mili giây sửa đổi>"`; đổi khi tệp đổi. Máy con chỉ so bằng, không tách nghĩa |
+| `items[].priority` | `onAir` (đang lên màn), `next` (mục kế tiếp), `rest`; giá trị lạ đọc là `rest` |
+| `fonts` | Tên PostScript các phông đang dùng, tối đa 500. Máy con báo phông thiếu trong `missingFonts` |
+| `wholeLibrary` | Máy chủ đang bật "Chép cả thư viện media" |
+| `truncated` | Có mục hay phông bị cắt vì vượt trần |
+
+Máy con đọc khoan dung: mục hỏng (thiếu `id`, `byteCount` âm, mã hay phần mở rộng có ký tự lạ) bị bỏ riêng mục đó; thiếu `version` hay không phải JSON thì giữ danh sách cũ.
+
+## Tải media (`GET /node/media/<MediaID>`)
+
+Bảng đường chỉ trả mô tả `NodeResponse.media(nodeID, NodeMediaRequest)` mang mã media và các tiêu đề `Range`, `If-Range`, `If-None-Match` thô; tầng ứng dụng (TM.5) gọi `NodeMediaResponse.plan` với mục của Danh sách cần có (`NodeHub.manifestItem`) rồi đọc đúng đoạn byte ở nền.
+
+| Trường hợp | Trả |
+| --- | --- |
+| Mã không có trong Danh sách cần có | `404 {"error":"not-in-manifest"}`: máy con không được tải tệp ngoài danh sách |
+| `If-None-Match` khớp `etag` (hoặc `*`, so yếu, bỏ `W/`) | `304`, không thân |
+| Không có `Range`, `Range` không hiểu hay nhiều dải, hoặc `If-Range` khác `etag` | `200` cả tệp |
+| `Range: bytes=a-b`, `bytes=a-`, `bytes=-n` trong tệp (cuối dải quá cuối tệp thì cắt về cuối) | `206` kèm `Content-Range: bytes a-b/tổng` |
+| Dải ngoài tệp (`a` từ tổng trở lên, tệp rỗng, `bytes=-0`) | `416` kèm `Content-Range: bytes */tổng` |
+
+Mọi trả lời tệp mang `ETag: "<etag>"` (trong ngoặc kép), `Accept-Ranges: bytes`, `Content-Length`, `Content-Type: application/octet-stream` và hai tiêu đề chung. Ví dụ (test `NodeMediaLoopTests`):
+
+```text
+GET /node/media/a1b2c3   Range: bytes=400-   If-Range: "1000-5"
+206  Accept-Ranges: bytes; Content-Length: 600; Content-Range: bytes 400-999/1000; ETag: "1000-5"
+```
+
+**Phía máy con:** `MediaSyncPlanner` lập kế hoạch từ Danh sách cần có, ảnh chụp bộ đệm (`NodeMediaStore.snapshot()`), media cảnh đang vẽ còn thiếu (`NodeSceneGate.missingMedia`, tải trước hết) và mã bị chặn. Tệp đủ cùng `etag`, cùng số byte thì không tải; khác thì tải lại từ 0, bản cũ vẫn phát tới khi bản mới đủ. Tệp dở cùng `etag` thì nối tiếp bằng `Range: bytes=<số byte đã có>-` kèm `If-Range: "<etag>"` (máy chủ đã đổi tệp thì nhận `200` cả tệp: máy con bỏ tệp dở, ghi lại từ đầu). Tải vào `<id>.part`, đủ đúng số byte mới đổi tên thành `<id>.<ext>`; không bao giờ phát tệp dở. Bộ đệm trần 50 GB: dọn tệp không có trong danh sách, lâu không dùng nhất trước; không bao giờ dọn tệp đang cần; riêng danh sách đã vượt trần thì phần `rest` không vừa bị để lại (`overBudgetCount`). Tệp giải mã hỏng: xoá và tải lại một lần mỗi `etag`, hỏng lần hai thì thôi tải tới khi máy chủ có phiên bản khác.
+
+## Trường `media` của báo cáo
+
+Tuỳ chọn, thêm ở TM.3 (máy chủ bản cũ bỏ qua, máy con bản cũ không gửi): tiến độ chép media của máy con. Thiếu thì máy chủ dùng số mục `missingMedia` như trước; có thì cảnh báo "thiếu N media" dùng `missingCount`. Trường hỏng chỉ bỏ riêng trường này.
+
+```text
+"media":{"bytesRemaining":1048576,"manifestVersion":4,"missingCount":3,"overBudgetCount":1}
+```
+
+| Trường | Nghĩa |
+| --- | --- |
+| `manifestVersion` | `version` của Danh sách cần có máy con đang theo |
+| `bytesRemaining` | Số byte còn phải tải theo kế hoạch hiện tại |
+| `missingCount` | Số mục của danh sách chưa có bản đủ đúng phiên bản (đang chờ tải, vượt trần, bị chặn vì hỏng) |
+| `overBudgetCount` | Số mục để lại vì bộ đệm đã chạm trần |

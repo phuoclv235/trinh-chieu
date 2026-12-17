@@ -1,0 +1,225 @@
+import Lighting
+import LightingIO
+import SwiftUI
+
+/// Cài đặt › Đèn (TL.5 PR 2; mẫu `design/lighting.html?view=settings`, Phuoc duyệt 2026-12-17): công tắc "Dùng điều
+/// khiển đèn", Đường xuất (dây USB-DMX), Khi mở và thoát. Công tắc tắt thì chỉ còn dòng công tắc. Giàn đèn, Nhóm đèn,
+/// Thử kênh thêm ở PR 3. Mọi việc nằm ở ``LightingModule``; thẻ này chỉ hiển thị và gọi lệnh.
+struct LightingSettingsTab: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    private var module: LightingModule { environment.lighting }
+    private var enabled: Bool { environment.settings.value.lighting.isEnabled }
+
+    var body: some View {
+        SettingsPage {
+            SettingsGroup {
+                SettingsRow(
+                    title: "Dùng điều khiển đèn", detail: LightingSettingsText.switchDetail(enabled: enabled),
+                    showsDivider: false
+                ) {
+                    Toggle(isOn: enabledBinding) { Text("Dùng điều khiển đèn") }
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                }
+            }
+            if enabled {
+                if let problem = module.startProblem {
+                    startProblemBanner(problem)
+                }
+                SectionHeader(title: "Đường xuất")
+                SettingsGroup {
+                    cableRow
+                    cableChoices
+                }
+                if case .dropped? = module.session?.link {
+                    note(LightingSettingsText.droppedNote)
+                }
+                ForEach(module.session?.sessionIssues ?? [], id: \.self) { issue in
+                    note(issue)
+                }
+                SectionHeader(title: "Khi mở và thoát")
+                SettingsGroup {
+                    SettingsRow(title: "Mở lại Hệ thống", detail: LightingSettingsText.reopenDetail) {
+                        EmptyView()
+                    }
+                    SettingsRow(
+                        title: "Khi thoát", detail: "Dây USB-DMX giữ khung cuối sau khi thoát", showsDivider: false
+                    ) {
+                        SegmentedChoice(
+                            options: exitOptions, selection: exitBinding, accessibilityTitle: Text("Khi thoát"))
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Công tắc
+
+    private var enabledBinding: Binding<Bool> {
+        Binding(get: { enabled }, set: { module.setEnabled($0, environment: environment) })
+    }
+
+    private func startProblemBanner(_ text: String) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.late).accessibilityHidden(true)
+            Text(verbatim: text).font(Typography.control).foregroundStyle(Palette.text2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Thử lại") { module.retry() }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(Palette.late, lineWidth: 1))
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(Typography.caption)
+            .foregroundStyle(Palette.text3)
+            .padding(.horizontal, 2)
+            .padding(.top, -12)
+    }
+
+    // MARK: - Đường xuất
+
+    private var cableRow: some View {
+        let resolution = module.session?.cableResolution ?? .none
+        let hasChoices = !LightingSettingsText.choiceCandidates(resolution).isEmpty
+        return SettingsRow(
+            title: "Dây USB-DMX", detail: LightingSettingsText.cableDetail(resolution),
+            showsDivider: hasChoices || isFixed
+        ) {
+            cableStatus
+        }
+    }
+
+    @ViewBuilder private var cableStatus: some View {
+        let status = LightingSettingsText.status(module.session?.link, loading: module.session?.phase == .loading)
+        if let lamp = status.lamp {
+            HStack(spacing: 6) {
+                Lamp(style: .steady(lamp == .ok ? Palette.ok : Palette.late))
+                Text(verbatim: status.text).font(Typography.controlStrong).foregroundStyle(Palette.text)
+            }
+            .fixedSize()
+        } else {
+            Pill(text: status.text, foreground: Palette.text2, background: Palette.bgPressed)
+        }
+    }
+
+    private var isFixed: Bool {
+        if case .fixed = environment.settings.value.lighting.cable { return true }
+        return false
+    }
+
+    /// Cổng chưa chắc là dây ("Dùng dây này") hoặc nhiều dây (chọn một); dây cố định thì nút về tự nhận.
+    @ViewBuilder private var cableChoices: some View {
+        let resolution = module.session?.cableResolution ?? .none
+        let candidates = LightingSettingsText.choiceCandidates(resolution)
+        ForEach(Array(candidates.enumerated()), id: \.element.path) { index, candidate in
+            SettingsRow(
+                title: "Cổng \(candidate.name)", detail: LightingSettingsText.candidateDetail(candidate),
+                showsDivider: index < candidates.count - 1 || isFixed
+            ) {
+                Button("Dùng dây này") {
+                    if case .ambiguous = resolution {
+                        module.chooseCable(candidate.name)
+                    } else {
+                        module.confirmCable(candidate.name)
+                    }
+                }
+            }
+        }
+        if case .fixed(let name) = environment.settings.value.lighting.cable {
+            SettingsRow(
+                title: "Chỉ dùng dây \(name)",
+                detail: "Dây này vắng thì Hệ thống chờ, không lấy dây khác", showsDivider: false
+            ) {
+                Button("Tự nhận dây") { module.chooseCable(nil) }
+            }
+        }
+    }
+
+    // MARK: - Khi thoát
+
+    private var exitOptions: [SegmentedChoice<LightingSettings.ExitMode>.Option] {
+        var options = [SegmentedChoice<LightingSettings.ExitMode>.Option(value: .hold, title: "Giữ nguyên đèn")]
+        if let rest = LightingSettingsText.restScene(
+            scenes: module.session?.controller.scenes ?? [:], exitMode: environment.settings.value.lighting.exitMode)
+        {
+            options.append(.init(value: .restScene(rest.id), title: "Chạy cảnh “\(rest.name)”"))
+        }
+        return options
+    }
+
+    private var exitBinding: Binding<LightingSettings.ExitMode> {
+        Binding(
+            get: { environment.settings.value.lighting.exitMode },
+            set: { module.setExitMode($0) })
+    }
+}
+
+/// Chữ và lựa chọn của Cài đặt › Đèn, hàm thuần để test.
+enum LightingSettingsText {
+    enum LampKind: Equatable { case ok, late }
+
+    static let reopenDetail = "Dưới 12 giờ: đèn tự về đúng cảnh lúc đóng, không tắt rồi bật. Lâu hơn: chỉ mời chạy lại."
+    static let droppedNote =
+        "Đèn giữ cảnh cuối khi rớt dây. Cắm lại là Hệ thống tự mở lại và gửi tiếp cảnh đang chạy, không cần bấm gì."
+
+    static func switchDetail(enabled: Bool) -> String {
+        enabled
+            ? "Đang bật: ô Đèn hiện ở màn Trực tiếp, Hệ thống gửi đèn qua dây USB-DMX. Tắt là đèn giữ nguyên cảnh cuối."
+            : "Đang tắt: Hệ thống không mở dây USB-DMX, không gửi gì ra đèn, màn Trực tiếp không có ô Đèn. "
+                + "Bàn đèn cũ chạy như thường."
+    }
+
+    /// Dòng mô tả của hàng "Dây USB-DMX".
+    static func cableDetail(_ resolution: CableResolution) -> String {
+        switch resolution {
+        case .use(let candidate):
+            let serial = candidate.serial.map { $0.isEmpty ? " · chưa ghi số máy" : " · số máy \($0)" } ?? ""
+            return "Dây \(candidate.name)\(serial) · đường DMX 1"
+        case .missing(let name):
+            return "Dây \(name) · chờ cắm lại"
+        case .needsConfirmation:
+            return "Thấy cổng nối tiếp nhưng chưa chắc là dây USB-DMX. Hệ thống không ghi gì vào cổng lạ."
+        case .ambiguous:
+            return "Thấy nhiều dây USB-DMX. Chọn dây dùng cho đèn."
+        case .none:
+            return "Cắm dây USB-DMX (loại có chip, kiểu ENTTEC DMX USB Pro) vào Mac. Cắm vào là tự nhận."
+        }
+    }
+
+    /// Nhãn trạng thái bên phải: có đèn (đang gửi, rớt) hoặc nhãn xám.
+    static func status(_ link: LightingLinkStatus?, loading: Bool) -> (text: String, lamp: LampKind?) {
+        guard let link, !loading else { return ("Đang mở…", nil) }
+        switch link {
+        case .noCable: return ("Chưa thấy dây", nil)
+        case .unconfirmed: return ("Chờ xác nhận", nil)
+        case .choose: return ("Chọn dây", nil)
+        case .ready: return ("Sẵn sàng", nil)
+        case .sending: return ("Đang gửi · 40 khung/giây", .ok)
+        case .dropped(_, let since): return ("Rớt lúc \(LightingLinkStatus.timeText(since)) · chờ cắm lại", .late)
+        case .busy: return ("Phần mềm khác đang giữ dây", .late)
+        }
+    }
+
+    /// Cổng hiện nút "Dùng dây này".
+    static func choiceCandidates(_ resolution: CableResolution) -> [DMXCableCandidate] {
+        switch resolution {
+        case .needsConfirmation(let list), .ambiguous(let list): return list
+        default: return []
+        }
+    }
+
+    static func candidateDetail(_ candidate: DMXCableCandidate) -> String {
+        guard let serial = candidate.serial else { return "\(candidate.path) · không trả lời phép hỏi số máy" }
+        return serial.isEmpty
+            ? "\(candidate.path) · dây ENTTEC chưa ghi số máy" : "\(candidate.path) · số máy \(serial)"
+    }
+
+    /// Cảnh cho lựa chọn "Chạy cảnh … khi thoát": cảnh đang chọn nếu còn, không thì cảnh tên "Nghỉ".
+    static func restScene(scenes: [UUID: LightScene], exitMode: LightingSettings.ExitMode) -> LightScene? {
+        if case .restScene(let id) = exitMode, let scene = scenes[id] { return scene }
+        return scenes.values.filter { $0.name == "Nghỉ" }.min { $0.id.uuidString < $1.id.uuidString }
+    }
+}
