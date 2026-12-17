@@ -75,6 +75,9 @@ struct SettingsView: View {
         .onChange(of: environment.settings.value.oscInbound) { _, value in
             environment.controlLink.apply(value)
         }
+        .onChange(of: environment.settings.value.externalDevices) { _, _ in
+            environment.applyExternalDevices()
+        }
     }
 }
 

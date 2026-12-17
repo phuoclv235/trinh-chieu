@@ -202,6 +202,7 @@ struct SlideActionAddMenu: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var askingStageMessage = false
     @State private var stageMessageDraft = ""
+    @State private var askingDeviceCommand = false
 
     var body: some View {
         Menu {
@@ -276,6 +277,10 @@ struct SlideActionAddMenu: View {
                 item("Tắt tiếng media") { onAdd(.setMediaMuted(true)) }
                 item("Bật tiếng media") { onAdd(.setMediaMuted(false)) }
             }
+            // N11.5: chỉ hiện khi máy đã khai ít nhất một thiết bị ngoài (Cài đặt › Thiết bị).
+            if !environment.settings.value.externalDevices.isEmpty {
+                item("Gửi lệnh ra thiết bị…") { askingDeviceCommand = true }
+            }
             if forItem {
                 submenu("Đếm ngược theo mục") {
                     ForEach(Array(TimerState.slots), id: \.self) { slot in
@@ -301,6 +306,9 @@ struct SlideActionAddMenu: View {
         .menuStyle(.button)
         .controlSize(.small)
         .fixedSize()
+        .sheet(isPresented: $askingDeviceCommand) {
+            DeviceCommandSheet(onAdd: onAdd) { askingDeviceCommand = false }
+        }
         .alert("Thông báo lên màn hình nhắc", isPresented: $askingStageMessage) {
             TextField("Nội dung", text: $stageMessageDraft)
             Button("Thêm") {

@@ -200,6 +200,12 @@ import os
         }
     }
 
+    /// Sự kiện phát ra (ĐC14) cho `/api/v1/events`.
+    func publish(_ events: [ShowEvent]) {
+        guard let router else { return }
+        Task { await router.hub.publish(showEvents: events) }
+    }
+
     /// Tạo mã cho Bộ điều khiển (N11.4: Companion, kịch bản gọi `/api/v1/do`). `nil` khi remote đang tắt hay đã đủ
     /// trần thiết bị. Mã (`token`) chỉ hiện một lần ở Cài đặt › Thiết bị.
     func createController(name: String? = nil) async -> RemoteDevice? {

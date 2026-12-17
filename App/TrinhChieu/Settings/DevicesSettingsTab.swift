@@ -19,6 +19,8 @@ struct DevicesSettingsTab: View {
     @State private var renameText = ""
     @State private var removing: RemoteDevice?
     @State private var tokenFailed = false
+    @State private var editingDevice: ExternalDeviceEdit?
+    @State private var testing: Set<UUID> = []
 
     private var link: ControlLinkService { environment.controlLink }
     private var bridge: RemoteBridge { environment.remoteWeb }
@@ -49,6 +51,16 @@ struct DevicesSettingsTab: View {
                 systemImage: "slider.horizontal.3",
                 "Bitfocus Companion (Stream Deck), kịch bản gọi /api/v1/do bằng mã này. Mã tính vào trần "
                     + "\(PairingRegistry.Limits().maxDevices) thiết bị cùng điện thoại ở thẻ Từ xa.")
+            SectionHeader(title: "Thiết bị ngoài")
+            SettingsGroup { externalList }
+            footnote(
+                systemImage: "antenna.radiowaves.left.and.right",
+                "Hệ thống gửi lệnh tới các thiết bị này khi chạy hành động “Gửi lệnh ra thiết bị” ở trang, mục hay Thao "
+                    + "tác nhanh. Thiết bị tắt hay mất mạng thì buổi nhóm vẫn chạy, chỉ có một dòng báo nhẹ. Tập dượt "
+                    + "không gửi lệnh.")
+        }
+        .sheet(item: $editingDevice) { edit in
+            ExternalDeviceEditor(edit: edit) { editingDevice = nil }
         }
         .onAppear {
             portText = String(osc.port)
@@ -308,6 +320,130 @@ struct DevicesSettingsTab: View {
         .padding(.horizontal, 16)
         .frame(height: 44)
         .overlay(alignment: .bottom) { Hairline() }
+    }
+
+    // MARK: - Thiết bị ngoài
+
+    private var externals: [ExternalDevice] { environment.settings.value.externalDevices }
+
+    @ViewBuilder private var externalList: some View {
+        let list = externals
+        if list.isEmpty {
+            EmptyStateView(
+                systemImage: "antenna.radiowaves.left.and.right", title: "Chưa có thiết bị ngoài",
+                message:
+                    "Thêm máy chiếu (PJLink), bàn trộn hay bàn đèn (OSC) để Thao tác nhanh bật máy chiếu, tắt tiếng một "
+                    + "nhóm kênh…"
+            )
+            .frame(maxWidth: .infinity)
+        } else {
+            VStack(spacing: 0) {
+                ForEach(list) { device in
+                    externalRow(device)
+                    if let status = environment.devices.status[device.id] {
+                        statusLine(status)
+                    }
+                }
+            }
+        }
+        HStack(spacing: 8) {
+            Text(verbatim: list.isEmpty ? "" : "\(list.count) thiết bị · mật khẩu PJLink giữ trong Keychain của máy")
+                .font(Typography.caption).foregroundStyle(Palette.text3)
+            Spacer()
+            Button {
+                editingDevice = ExternalDeviceEdit(device: nil)
+            } label: {
+                Label("Thêm thiết bị", systemImage: "plus")
+            }
+            .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+            .disabled(list.count >= ExternalDevice.maxDevices)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+    }
+
+    private func externalRow(_ device: ExternalDevice) -> some View {
+        let status = environment.devices.status[device.id]
+        let lamp: Lamp.Style = status.map { .steady($0.ok ? Palette.ok : Palette.late) } ?? .idle
+        return HStack(spacing: 12) {
+            HStack(spacing: 8) {
+                Lamp(style: lamp)
+                    .help(
+                        Text(
+                            verbatim: status == nil
+                                ? "Chưa gửi lần nào" : (status?.ok == true ? "Lần gửi cuối được" : "Lần gửi cuối lỗi")))
+                Text(verbatim: device.name)
+                    .font(Typography.body.weight(.medium)).foregroundStyle(Palette.text)
+                    .lineLimit(1).truncationMode(.tail)
+                    .help(Text(verbatim: device.name))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 6) {
+                Text(verbatim: ExternalDeviceText.kind(device.link))
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.text2)
+                    .padding(.horizontal, 5).frame(height: 18)
+                    .background(RoundedRectangle(cornerRadius: 3).fill(Palette.bgRaised))
+                Text(verbatim: ExternalDeviceText.address(device.link))
+                    .font(Typography.numberSmall).foregroundStyle(Palette.text2)
+                    .lineLimit(1)
+            }
+            .frame(width: 200, alignment: .leading)
+            Group {
+                if case .osc = device.link {
+                    Toggle(
+                        isOn: Binding(
+                            get: { device.receivesEvents },
+                            set: { value in
+                                var copy = device
+                                copy.receivesEvents = value
+                                replace(copy)
+                            })
+                    ) {
+                        Text(verbatim: "Nhận sự kiện").font(Typography.caption)
+                    }
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .help(Text(verbatim: "Gửi /trinhchieu/event/… khi trang, mục, lớp đổi"))
+                } else {
+                    Text(verbatim: "—").foregroundStyle(Palette.text3)
+                }
+            }
+            .frame(width: 130, alignment: .leading)
+            Button(testing.contains(device.id) ? "Đang gửi…" : "Gửi thử") {
+                testing.insert(device.id)
+                Task {
+                    _ = await environment.devices.test(device)
+                    testing.remove(device.id)
+                }
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            .disabled(testing.contains(device.id))
+            IconButton(systemImage: "pencil", label: "Sửa", small: true) {
+                editingDevice = ExternalDeviceEdit(device: device)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 44)
+        .overlay(alignment: .bottom) { Hairline() }
+    }
+
+    private func statusLine(_ status: DeviceCommandDispatcher.Status) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: status.ok ? "checkmark" : "exclamationmark.triangle")
+                .foregroundStyle(status.ok ? Palette.ok : Palette.late)
+            Text(verbatim: status.text + " (" + status.at.formatted(date: .omitted, time: .shortened) + ")")
+                .font(Typography.caption).foregroundStyle(Palette.text2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 6)
+        .overlay(alignment: .bottom) { Hairline() }
+    }
+
+    private func replace(_ device: ExternalDevice) {
+        var list = externals
+        if let index = list.firstIndex(where: { $0.id == device.id }) {
+            list[index] = device
+            environment.setExternalDevices(list)
+        }
     }
 
     // MARK: - Chung

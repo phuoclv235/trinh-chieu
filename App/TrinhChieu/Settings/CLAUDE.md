@@ -29,6 +29,7 @@ Không.
 | `BlindZoneSettingsView.swift` | `BlindZoneSettingsView`, `MetreField`: Cài đặt > Đầu ra > Phần khuất của màn (TB.4, mẫu `design/settings-outputs.html`): chiều cao màn và phần khuất phía dưới, nhập theo mét, cho đầu ra chính và cửa sổ phát. |
 | `BroadcastSettings.swift` | `BroadcastSettings`, `ZoomShareHelpSheet`, `BroadcastMeter`: Cài đặt > Đầu ra > Phát cho Zoom và phần mềm họp (TZ.1), theo mẫu `design/settings-outputs.html` (`#bc-title`). |
 | `DevicesSettingsTab.swift` | `DevicesSettingsTab`, `ControllerTokenSheet`: Cài đặt › Thiết bị (N11.4, mẫu `design/settings-control-devices.html`): bàn MIDI đang cắm, Nhận lệnh OSC, mã Bộ điều khiển hiện một lần. |
+| `ExternalDeviceEditor.swift` | `ExternalDeviceEdit`, `ExternalDeviceText`, `ExternalDeviceEditor`: Hộp thêm, sửa thiết bị ngoài (mẫu `design/settings-control-devices.html` trạng thái `add`): tên, loại, địa chỉ, cổng, mật khẩu PJLink (lưu Keychain), Gửi thử, Gỡ. |
 | `InterpretationSettingsTab.swift` | `InterpretationSettingsTab`, `InputLevelMeter`: Cài đặt > Phiên dịch > Nguồn tiếng (mẫu `design/settings-translation.html`): thiết bị và kênh phiên dịch nghe. |
 | `KeyRecorder.swift` | `KeyRecorder`: Ô ghi phím của Cài đặt > Phím tắt (giai đoạn 5, K3): bắt một tổ hợp phím vật lý bằng bộ nghe phím cục bộ. |
 | `LightingSettingsTab.swift` | `LightingSettingsTab`, `LightingSettingsText`: Cài đặt › Đèn (TL.5 PR 2, mẫu `design/lighting.html?view=settings`): công tắc "Dùng điều khiển đèn", Đường xuất (dây USB-DMX, "Dùng dây này"), Khi mở và thoát. |

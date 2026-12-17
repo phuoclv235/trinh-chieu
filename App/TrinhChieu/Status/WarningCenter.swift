@@ -38,6 +38,8 @@ struct AppWarning: Identifiable, Equatable {
         case lighting
         /// Bàn MIDI đang có nút gán bị rút, hay cổng OSC không mở được (N11.4).
         case controlDevices
+        /// Lệnh ra thiết bị ngoài gửi không được (N11.5).
+        case externalDevices
         /// Một máy con mất liên lạc, chậm, khác bản, thiếu media hay phông (TM.5); khoá là `NodeHostText.warningKey`.
         case node(String)
     }
@@ -103,6 +105,9 @@ struct AppWarning: Identifiable, Equatable {
 
     /// Lời báo của ``ControlLinkService`` (N11.4): mất bàn MIDI có nút gán, cổng OSC bận. `nil` là ổn.
     var controlProblem: String?
+
+    /// Lời báo của ``DeviceCommandDispatcher`` (N11.5): thiết bị ngoài không nhận lệnh. Gửi được lại thì tự mất.
+    var deviceProblem: String?
 
     /// Một lời cảnh báo máy con (TM.5).
     struct NodeProblem: Equatable {
@@ -249,6 +254,9 @@ struct AppWarning: Identifiable, Equatable {
         if let problem = controlProblem {
             result.append(AppWarning(id: .controlDevices, message: problem, remedy: .openDeviceSettings))
         }
+        if let problem = deviceProblem {
+            result.append(AppWarning(id: .externalDevices, message: problem, remedy: .openDeviceSettings))
+        }
         for problem in nodeProblems where !dismissedNodes.contains(problem.key) {
             result.append(AppWarning(id: .node(problem.key), message: problem.message, remedy: .openNodeSettings))
         }
@@ -305,6 +313,8 @@ struct AppWarning: Identifiable, Equatable {
             lightingProblem = nil
         case .controlDevices:
             controlProblem = nil
+        case .externalDevices:
+            deviceProblem = nil
         case .node(let key):
             dismissedNodes.insert(key)
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:

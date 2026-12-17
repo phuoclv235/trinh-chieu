@@ -1,0 +1,2 @@
+minor
+Gửi lệnh ra thiết bị: khai máy chiếu (PJLink), bàn trộn hay bàn đèn (OSC), thiết bị MIDI ở Cài đặt › Thiết bị, có nút Gửi thử. Hành động theo trang, theo mục và bước Thao tác nhanh có thêm "Gửi lệnh ra thiết bị…" (bật, tắt, che hình máy chiếu; lệnh OSC; tin MIDI). Thiết bị tắt hay mất mạng thì trình chiếu vẫn chạy, chỉ có dòng báo nhẹ. Thiết bị OSC bật "Nhận sự kiện" được báo khi trang, mục, lớp đổi.
