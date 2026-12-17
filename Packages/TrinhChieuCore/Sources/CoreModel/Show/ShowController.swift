@@ -35,6 +35,8 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private let journal: (any ShowJournaling)?
     /// Nhận mọi lệnh trước khi xử lý (TR.4: 20 lệnh gần nhất cho nhật ký sự cố). `nil` là không ai nhận.
     @ObservationIgnored private let commandObserver: (any CommandObserving)?
+    /// Nơi giao lệnh ra thiết bị (N11). `nil` là máy không gửi được: hành động gửi lệnh vào `failedActions`.
+    @ObservationIgnored private let deviceSink: (any DeviceCommandSink)?
 
     /// Giây mờ chéo khi một bản mới thay bản đang phát bằng lệnh (T1.18).
     public static let audioCrossfade: Double = 1
@@ -96,7 +98,7 @@ public enum IgnoreReason: Sendable, Equatable {
         provider: any ShowContentProvider, sink: any SceneSink, resolver: any SceneResolving,
         log: any ServiceLogSink, clock: any ShowClock, state: ShowState = ShowState(),
         audioSink: (any AudioSink)? = nil, journal: (any ShowJournaling)? = nil,
-        commandObserver: (any CommandObserving)? = nil
+        commandObserver: (any CommandObserving)? = nil, deviceSink: (any DeviceCommandSink)? = nil
     ) {
         self.provider = provider
         self.sink = sink
@@ -107,6 +109,7 @@ public enum IgnoreReason: Sendable, Equatable {
         self.audioSink = audioSink
         self.journal = journal
         self.commandObserver = commandObserver
+        self.deviceSink = deviceSink
         deliveredAudio = state.audio
         clock.startTicking { [weak self] in
             self?.tick()
@@ -393,6 +396,14 @@ public enum IgnoreReason: Sendable, Equatable {
             // phòng nguồn không qua `Macro.normalized`).
             for step in macro.steps where !step.isMacro && !step.isAutoAdvance {
                 perform(step, slideID: nil)
+            }
+        case .sendDeviceCommand(let device, let command):
+            // Tập dượt giữ đầu ra: không bật máy chiếu, không gửi lệnh ra ngoài (không phải lỗi). Lệnh chỉ xếp hàng ở
+            // nơi nhận, không chờ mạng trên đường đổi trang.
+            guard !state.isRehearsal else { return }
+            guard let valid = command.validated, deviceSink?.send(valid, to: device) == true else {
+                state.failedActions.append(action)
+                return
             }
         default:
             guard var command = action.command() else {

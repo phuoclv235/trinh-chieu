@@ -455,6 +455,7 @@ Mỗi hành động là một đối tượng có `type`. Danh sách đóng, **k
 | `setStageMessage` (TD.9) | `text` (vắng: xoá; cắt còn 200 ký tự) | Thông báo trên màn hình nhắc |
 | `setMediaMuted` (TD.9) | `enabled` | Tắt, mở tiếng media |
 | `startItemCountdown` (TD.9) | `slot` (1...4) | Đặt Đồng hồ đếm ngược bằng `plannedDuration` của mục đang chiếu rồi chạy; mục không có thời lượng thì bỏ qua |
+| `sendDeviceCommand` (N11) | `device` (mã thiết bị ngoài của máy), `command`: `{"type":"osc","message":{"address":"/ch/01/mix/on","arguments":[{"type":"int","value":0}]}}`, `{"type":"pjlink","pjlink":{"type":"powerOn"}}` (`powerOff`, `shutter` + `closed`, `input` + `input` 11...99), `{"type":"midi","midi":{"kind":"note","channel":0,"number":36,"value":127}}` | Gửi lệnh ra thiết bị ngoài. Không đổi trạng thái trình chiếu, không gửi khi Tập dượt; thiết bị không có trên máy thì bỏ và báo. OSC tối đa 8 tham số, chuỗi 200 ký tự; lệnh hỏng bị bỏ khi đọc |
 
 - Đọc khoan dung: phần tử có `type` lạ (bản Hệ thống mới hơn ghi) hoặc hỏng bị bỏ từng cái, phần còn lại vẫn đọc. Giá trị không hữu hạn bị bỏ.
 - Mỗi trang tối đa 16 hành động và một `autoAdvance` (giữ cái đầu tiên); phần thừa bị bỏ khi đọc.

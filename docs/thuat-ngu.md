@@ -120,6 +120,9 @@
 | Tổ hợp phím gán cho một hành động | Phím tắt | `KeyChord`, `ControlBinding`, `KeyBindingSet` | Hotkey, phím nóng |
 | Nút trên bàn MIDI (hay bàn trộn gửi MIDI) gán cho một hành động | Nút MIDI | `MIDITrigger`, `ControlTrigger.midi` | MIDI mapping, phím MIDI |
 | Lệnh điều khiển gửi qua mạng theo bảng địa chỉ `/trinhchieu/…` | Lệnh OSC | `OSCMessage`, `OSCAddressMap` | Open Sound Control (chỉ dùng chữ OSC) |
+| Thiết bị nhận lệnh từ Hệ thống (máy chiếu, bàn trộn, bàn đèn) | Thiết bị ngoài | `ExternalDevice` | External device, thiết bị phụ |
+| Một lệnh gửi tới thiết bị ngoài | Lệnh ra thiết bị | `DeviceCommand`, `SlideAction.sendDeviceCommand` | Device command, lệnh thiết bị |
+| Tin Hệ thống phát ra khi trang, mục, lớp đổi | Sự kiện phát ra | `ShowEvent`, `ShowEventDeriver` | Event, webhook |
 | Trang web trên điện thoại để điều khiển buổi nhóm trong mạng nội bộ | Điều khiển từ xa | `ControlWeb`, `ControlWebRouter`, `RemoteHub` | Remote, tay điều khiển |
 | Điện thoại, máy tính bảng đã được cho điều khiển | Thiết bị đã ghép | `RemoteDevice` | Client, người dùng |
 | Mã 6 số để ghép thiết bị | Mã ghép | `PairingCode` | PIN, mã OTP |

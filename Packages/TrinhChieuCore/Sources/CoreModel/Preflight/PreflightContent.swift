@@ -27,7 +27,7 @@ public struct PreflightContent: Sendable {
         public var media: [MediaUse]
         /// Mẫu mà mục hoặc bài trỏ tới nhưng thư viện không có.
         public var missingThemes: [UUID]
-        /// Đích của hành động khi vào mục (TD.9) không còn: `look:<mã>`, `input:<mã>`, `macro:<mã>`, mỗi đích một lần.
+        /// Đích của hành động khi vào mục (TD.9) không còn: `look:<mã>`, `input:<mã>`, `macro:<mã>`, `device:<mã>`, mỗi đích một lần.
         public var brokenActions: [String]
 
         public init(
@@ -183,6 +183,11 @@ extension PreflightContent {
                     continue
                 }
                 targets += actionTargets(macro.steps, provider: provider, inMacro: true)
+            case .sendDeviceCommand(let device, let command):
+                // Thiết bị không có trên máy này, hay không nhận loại lệnh đó (N11): lệnh sẽ bị bỏ.
+                if provider.externalDevice(device)?.link.accepts(command) != true {
+                    targets.append(.broken("device:\(device.uuidString)"))
+                }
             default:
                 break
             }

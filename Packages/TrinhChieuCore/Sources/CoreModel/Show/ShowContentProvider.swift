@@ -33,6 +33,8 @@ import Foundation
     /// Thông số Nền chuyển động (N7) của media `id`, từ bộ nhớ đệm (không đọc đĩa). `nil`: không phải Nền chuyển
     /// động, hoặc tệp `.tcbg` hỏng, hoặc chưa đọc xong. Bản mặc định trả `nil`.
     func generatedBackground(_ id: MediaID) -> GeneratedBackground?
+    /// Thiết bị ngoài (N11) có trên máy này. Bản mặc định trả `nil`: máy chưa gửi được lệnh ra thiết bị.
+    func externalDevice(_ id: UUID) -> ExternalDevice?
 }
 
 extension ShowContentProvider {
@@ -71,6 +73,10 @@ extension ShowContentProvider {
     public func generatedBackground(_ id: MediaID) -> GeneratedBackground? {
         nil
     }
+
+    public func externalDevice(_ id: UUID) -> ExternalDevice? {
+        nil
+    }
 }
 
 /// Nguồn nội dung giữ trong bộ nhớ, dùng cho test và bản xem thử.
@@ -96,6 +102,8 @@ extension ShowContentProvider {
     public var mediaInfos: [MediaID: MediaAssetInfo] = [:]
     /// Nền chuyển động (N7) theo mã media.
     public var generatedBackgrounds: [MediaID: GeneratedBackground] = [:]
+    /// Thiết bị ngoài (N11) theo mã.
+    public var externalDevices: [UUID: ExternalDevice] = [:]
 
     public init(
         presentations: [Presentation] = [], plans: [ServicePlan] = [], themes: [Theme] = [],
@@ -139,6 +147,10 @@ extension ShowContentProvider {
 
     public func generatedBackground(_ id: MediaID) -> GeneratedBackground? {
         generatedBackgrounds[id]
+    }
+
+    public func externalDevice(_ id: UUID) -> ExternalDevice? {
+        externalDevices[id]
     }
 
     public func plan(_ id: UUID) -> ServicePlan? {

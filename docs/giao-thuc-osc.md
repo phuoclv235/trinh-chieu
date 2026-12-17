@@ -47,6 +47,19 @@ oscsend 192.168.1.20 9300 /trinhchieu/macro s "Bắt đầu buổi nhóm"
 oscsend 192.168.1.20 9300 /trinhchieu/message s "Mời Mục sư lên bục"
 ```
 
-## 5. Sự kiện phát ra (N11.2, chưa có)
+## 5. Sự kiện phát ra
 
-Hệ thống gửi `/trinhchieu/event/…` tới thiết bị ngoài có bật "Nhận sự kiện" khi trang, mục, lớp đổi. Mô tả đầy đủ khi N11.2 xong.
+Hệ thống gửi tới thiết bị ngoài kiểu OSC có bật "Nhận sự kiện" (Cài đặt › Thiết bị ngoài, N11.5). Không mang chữ của trang; số đếm từ 1.
+
+| Địa chỉ | Tham số | Khi nào |
+| --- | --- | --- |
+| `/trinhchieu/event/slide` | `i` trang, `i` số trang (0 nếu không biết), `s` tên mục | Trang đang lên đổi |
+| `/trinhchieu/event/item` | `s` tên mục | Mục chương trình hay nguồn đang lên đổi |
+| `/trinhchieu/event/clear` | `s` lớp | Một lớp bị xoá |
+| `/trinhchieu/event/layer` | `s` lớp | Lớp Nền, Zoom, Clip, Lớp phủ đổi nội dung |
+| `/trinhchieu/event/look` | `s` đầu ra (`program`, `broadcast`, `stage`), `s` tên Cảnh | Cảnh đầu ra đổi |
+| `/trinhchieu/event/freeze`, `/lock`, `/record` | `i` 1 bật, 0 tắt | Đóng băng, Khoá, ghi hình đổi |
+| `/trinhchieu/event/timer` | `i` khe 1 đến 4, `i` 1 chạy, 0 dừng | Đồng hồ chạy hay dừng |
+| `/trinhchieu/event/mediaended` | `s` lớp | Media của lớp phát hết |
+
+Cùng các sự kiện này có ở luồng SSE `/api/v1/events` (sự kiện tên `show`, thân JSON phẳng như `{"type":"slide","index":2,"count":5,"item":"Thánh ca 1"}`, đếm từ 0) khi N11.2b xong.
