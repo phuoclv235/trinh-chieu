@@ -171,8 +171,8 @@ public actor NodeRouter {
         "Cache-Control": "no-store",
     ]
 
-    public let registry: NodeRegistry
-    public let hub: NodeHub
+    public nonisolated let registry: NodeRegistry
+    public nonisolated let hub: NodeHub
     private let manifest: ManifestProvider?
     private let clock: @Sendable () -> Date
     private var pairAttempts: [String: [Date]] = [:]
