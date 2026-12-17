@@ -391,3 +391,25 @@ Theo `plans/giai-doan-3/README.md` mục 4 và đặc tả TV.1 mục 4, TV.2 m�
 3. **Biểu tượng Nguồn Zoom trong Cảnh đầu ra đổi từ máy quay sang người** (giống khung Media) để máy quay chỉ còn nghĩa camera thật.
 4. Biểu tượng mới trong `ui.js`: `rec`, `drive`, `flip`. Không thêm cỡ chữ, bo góc mới.
 5. Tên, số trong mẫu là ví dụ (Sony FX30, Elgato Cam Link 4K, ổ Samsung T7, dung lượng ước theo TG.1: H.264 khoảng 5,5 GB mỗi giờ, HEVC khoảng 3,7 GB).
+
+## M-N LED nâng cao và điều khiển ngoài (mẫu gom, chờ Phuoc duyệt)
+
+Theo `plans/giai-doan-2/README-led-nang-cao-dieu-khien-ngoai.md` và đặc tả N7 mục 6, N3 mục 7, N11 mục 5, N8 mục 6. Ảnh ở `screenshots/` (1280, 1512, 1920, giao diện tối).
+
+| Màn | Tệp, trạng thái | Ảnh |
+| --- | --- | --- |
+| Phím tắt: gán nút MIDI hay lệnh OSC cho từng việc ("Gán nút" hiện khi rê dòng), chờ nhấn nút, gán xong, trùng nút, bàn của nút đang vắng | `settings-shortcuts.html` `midi-listen`, `midi-assigned`, `midi-dup`, `midi-away` | `settings-shortcuts-cho-nut-*.png`, `-da-gan-nut`, `-trung-nut`, `-nut-vang` |
+| Cài đặt › Thiết bị (tab mới): bàn MIDI đang cắm, Nhận lệnh OSC (cổng 9300, chỉ nhận từ), Bộ điều khiển (Stream Deck qua Companion, mã hiện một lần), Thiết bị ngoài (PJLink, OSC, Gửi thử) | `settings-control-devices.html` `token`, `add`, `test-ok`, `test-fail`, `midi-away`, `osc-off`, `port`, `empty` | `settings-control-devices*.png` |
+| Hành động "Gửi lệnh ra thiết bị": menu, hộp máy chiếu (Bật, Tắt, Che hình, Bỏ che), hộp OSC (địa chỉ, tham số), dòng hỏng, cảnh báo khi gửi không được | `service-flow.html` `device-cmd` | `service-flow-lenh-thiet-bi-*.png` |
+| Nền chuyển động trong ngăn Nền (dấu "∿ Chuyển động", "Dựng sẵn"), chuột phải, hộp sửa (kiểu, bộ màu, Tốc độ, Độ tối, Hạt mịn, Lấy màu theo Mẫu trình bày, Đứng yên trên hình gửi Zoom), đang lên LED, sửa nền dựng sẵn tạo bản sao, chữ khó đọc, tệp hỏng | `generated-backgrounds.html` `menu`, `edit`, `live`, `builtin`, `warn`, `broken` | `generated-backgrounds*.png` |
+| Chỉnh hình nguồn trong hộp Thiết lập nguồn camera: 5 thanh trượt, Lấy trắng (ống hút), giữ So với gốc, Xoay 180°, Chép sang nguồn khác; ô Trễ tiếng, Đo trễ vẽ sẵn ở trạng thái chưa dùng | `input-sources.html` `adjust`, `adjust-pick`, `adjust-compare`, `adjust-copy` | `input-sources-chinh-hinh-*.png`, `-lay-trang`, `-so-voi-goc`, `-chep-sang` |
+| Mốc trên clip: vạch mốc trên dải tua (chưa tới, đã chạy, hỏng), rê chuột, nút "+ Mốc", bảng Mốc của clip (có mốc, trống, mốc hỏng) | `clip-seek.html` `m-marks`, `m-hover`, `m-panel`, `m-empty`, `m-broken` | `clip-seek-moc*.png` |
+| Kéo góc và mặt nạ: nút "Kéo góc…" trên dòng mỗi màn (chấm khi bật), bảng chỉnh (bốn tay nắm, che mép, ô che, mép mềm, Ảnh thử Lưới), đang kéo (toạ độ), góc sai vừa được sửa lại, hỏi khi màn đang chiếu | `settings-outputs.html` `warp`, `warp-drag`, `warp-repaired`, `warp-confirm` | `settings-outputs-keo-goc*.png` |
+
+### Điểm lệch và điều cần bạn quyết
+
+1. **Tab mới "Thiết bị"** trong Cài đặt (8 tab). Gom bàn MIDI, OSC, Stream Deck và thiết bị nhận lệnh vào một chỗ; gán nút cho từng việc vẫn ở tab Phím tắt để mọi cách bấm của một việc nằm chung một dòng.
+2. **OSC chỉ nhận việc an toàn như remote** (sang trang, xoá lớp, Cảnh, Thao tác nhanh), không nhận Khoá hay đổi đầu ra, vì OSC không có mật khẩu. Stream Deck đi qua mã riêng (`/api/v1`) nên tính vào trần 8 thiết bị của tab Từ xa.
+3. **Nền chuyển động không có thời lượng** trên thẻ (thay bằng chữ "lặp") và luôn lặp; mặc định đứng yên trên hình gửi Zoom vì Zoom nén hình chuyển động kém.
+4. **Hình trong mẫu chỉ gợi ý**: nền chuyển động vẽ bằng canvas, chỉnh hình bằng bộ lọc CSS; app vẽ bằng Metal qua cùng bộ trộn.
+5. Không thêm màu, cỡ chữ, bo góc, biểu tượng mới.

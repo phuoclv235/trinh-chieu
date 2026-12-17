@@ -211,6 +211,22 @@ const SHOTS = [
   { file: "recording", name: "settings-recording-rieng", state: "settings-own", sizes: [MAC[1]] },
   { file: "recording", name: "settings-audio-kenh-clip", state: "audio" },
   { file: "recording", name: "settings-audio-loa-2-kenh", state: "audio-2ch", sizes: [MAC[0]] },
+  // Mẫu gom M-N (LED nâng cao, điều khiển ngoài): N11.4, N11.5, N7.3, N3a.3, N3b.2, N8.3.
+  ...[["midi-listen", "cho-nut"], ["midi-assigned", "da-gan-nut"], ["midi-dup", "trung-nut"], ["midi-away", "nut-vang"]].map(([state, n]) =>
+    ({ file: "settings-shortcuts", name: `settings-shortcuts-${n}`, state, sizes: [MAC[0]] })),
+  { file: "settings-control-devices" },
+  ...[["token", "ma-dieu-khien"], ["add", "them-thiet-bi"], ["test-ok", "gui-thu-duoc"], ["test-fail", "gui-thu-loi"], ["midi-away", "ban-midi-vang"], ["osc-off", "osc-tat"], ["port", "cong-ban"], ["empty", "trong"]].map(([state, n]) =>
+    ({ file: "settings-control-devices", name: `settings-control-devices-${n}`, state, sizes: [MAC[0]] })),
+  { file: "service-flow", name: "service-flow-lenh-thiet-bi", state: "device-cmd" },
+  { file: "generated-backgrounds" },
+  ...[["menu", "chuot-phai"], ["edit", "sua"], ["live", "dang-len-led"], ["builtin", "dung-san"], ["warn", "chu-kho-doc"], ["broken", "tep-hong"]].map(([state, n]) =>
+    ({ file: "generated-backgrounds", name: `generated-backgrounds-${n}`, state, sizes: state === "edit" ? MAC : [MAC[0]] })),
+  ...[["adjust", "chinh-hinh"], ["adjust-pick", "lay-trang"], ["adjust-compare", "so-voi-goc"], ["adjust-copy", "chep-sang"]].map(([state, n]) =>
+    ({ file: "input-sources", name: `input-sources-${n}`, state, sizes: state === "adjust" ? MAC : [MAC[0]] })),
+  ...[["m-marks", "moc"], ["m-hover", "moc-re-chuot"], ["m-panel", "moc-bang"], ["m-empty", "moc-trong"], ["m-broken", "moc-hong"]].map(([state, n]) =>
+    ({ file: "clip-seek", name: `clip-seek-${n}`, state, sizes: [MAC[2]] })),
+  ...[["warp", "keo-goc"], ["warp-drag", "keo-goc-dang-keo"], ["warp-repaired", "keo-goc-sua-lai"], ["warp-confirm", "keo-goc-hoi"]].map(([state, n]) =>
+    ({ file: "settings-outputs", name: `settings-outputs-${n}`, state, sizes: state === "warp" ? MAC : [MAC[0]] })),
 ];
 const only = process.argv.slice(2);
 (async () => {
