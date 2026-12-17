@@ -1,0 +1,916 @@
+import CoreModel
+import Foundation
+import LocalWeb
+
+/// Máy trạng thái phía máy con (giai đoạn 2b, TM.4): tìm máy chủ, ghép bằng mã 6 số, mở luồng `/node/events`, nhận
+/// cảnh qua `NodeSceneGate`, đo đồng hồ, gửi báo cáo, nối lại. Không đụng mạng, không hẹn giờ thật, không đọc đồng
+/// hồ: "sự kiện vào, việc cần làm ra". Tầng ứng dụng (TM.6, `URLSession` và Bonjour) và `NodeSimulation` thực hiện
+/// các `NodeClientEffect` rồi đưa kết quả về bằng `NodeClientEvent`.
+///
+/// Hành vi (hợp đồng ở `docs/giao-thuc-may-con.md`, mục "Hành vi phía máy con"):
+/// - Ghép: mã 6 số mới mỗi lần yêu cầu bị huỷ, hết hạn hay sai; hỏi kết quả mỗi 2 giây; `409` khác phiên bản là
+///   `incompatible`; `429` chờ theo `Retry-After` (trần 120 giây).
+/// - Nối: `401` xoá mã thiết bị, về ghép; đứt hay lỗi thì nối lại theo `NodeReconnectPolicy`, đặt lại nhịp khi nhận
+///   `hello` (hay khi máy chủ nhận nối tiếp cùng `epoch`); im lặng quá 35 giây là đứt.
+/// - Danh sách cần có: `NodeClient` tự lấy `GET /node/manifest` khi nhận sự kiện `manifest` mới rồi phát
+///   `manifestReceived` (không có việc `manifestChanged` riêng): một chỗ giữ mã thiết bị, trần thân và xử lý `401`.
+/// - Không bao giờ phát việc "xoá màn": mất máy chủ, đứt mạng, máy chủ mở lại, bị thu hồi đều giữ cảnh đang vẽ.
+/// - Trần: thân trả lời 4 MB, sự kiện luồng 4 MB, 16 yêu cầu đang chờ (đầy thì bỏ yêu cầu đồng hồ, báo cáo trước).
+public struct NodeClient: Sendable {
+    public static let pairPollInterval: TimeInterval = 2
+    public static let maxRetryAfter: TimeInterval = 120
+    public static let incompatibleRetry: TimeInterval = 60
+    public static let fullRetry: TimeInterval = 30
+    public static let silenceLimit: TimeInterval = 35
+    public static let reportInterval: TimeInterval = 2
+    /// Hai báo cáo cách nhau ít nhất chừng này (không quá 4 lần mỗi giây).
+    public static let minReportGap: TimeInterval = 0.25
+    public static let maxBodyBytes = 4 * 1024 * 1024
+    public static let maxInFlight = 16
+    /// Yêu cầu đồng hồ, báo cáo chờ quá chừng này thì coi như mất, gửi cái mới.
+    public static let staleRequestAge: TimeInterval = 5
+
+    enum Purpose: Sendable, Hashable {
+        case pair
+        case pairPoll
+        case clock(t1: Double)
+        case report
+        case manifest
+        case scene
+
+        var droppable: Bool {
+            switch self {
+            case .clock, .report: true
+            default: false
+            }
+        }
+    }
+
+    struct InFlight: Sendable, Hashable {
+        var purpose: Purpose
+        var sentAt: TimeInterval
+    }
+
+    struct Stream: Sendable {
+        var id: NodeRequestID
+        var open = false
+        var resumed: Bool
+        var parser = SSEParser(maxEventBytes: NodeClient.maxBodyBytes)
+        /// Lần cuối có byte (hay lúc mở) để đo im lặng.
+        var lastActivity: TimeInterval
+    }
+
+    public let nodeID: NodeID
+    public let name: String
+    public let app: NodeAppInfo
+    private let random: @Sendable () -> UInt64
+
+    public private(set) var phase: NodeClientPhase = .searching
+    public private(set) var assignment = NodeAssignment()
+    public private(set) var gate = NodeSceneGate()
+    /// Ước lượng độ lệch đồng hồ hiện tại (ứng dụng dùng khớp video, TM.7).
+    public private(set) var clock = ClockEstimator()
+    /// `uptime` lần cuối nghe được máy chủ (byte luồng hay trả lời bất kỳ).
+    public private(set) var lastHeardUptime: TimeInterval?
+    public private(set) var endpoint: NodeMasterEndpoint?
+    /// `epoch` của `hello` gần nhất.
+    public private(set) var epoch: UUID?
+    /// Sự kiện luồng bị bỏ (tên lạ, `hello` hỏng) và sự kiện quá trần, để thống kê.
+    public private(set) var ignoredEvents = 0
+
+    private var started = false
+    private var token: String?
+    private var savedMasterID: UUID?
+    private var helloMasterID: UUID?
+    private var lastEventID: Int?
+    private var nextRequest: UInt64 = 0
+    private var inFlight: [NodeRequestID: InFlight] = [:]
+    private var armed: Set<NodeTimer> = []
+    private var pairingCode: String?
+    private var pairRequestID: UUID?
+    private var stream: Stream?
+    private var reconnect = NodeReconnectPolicy()
+    private var reconnectAttempt = 0
+    private var displays: [NodeDisplay] = []
+    private var missingFonts: [String] = []
+    private var health: NodeHealthReport?
+    private var mediaReport: NodeMediaReport?
+    private var available: Set<MediaID> = []
+    private var lastReportAt: TimeInterval?
+    private var reportDeadline: TimeInterval?
+    private var reportDirty = false
+    private var manifestVersion: UInt64?
+    private var manifestWanted: UInt64?
+    private var out: [NodeClientEffect] = []
+
+    /// `random` sinh mã ghép (mỗi lần một số 64 bit); mặc định lấy từ hệ thống. Công cụ phát lại truyền bộ sinh có hạt
+    /// giống.
+    public init(
+        nodeID: NodeID,
+        name: String,
+        app: NodeAppInfo,
+        random: @escaping @Sendable () -> UInt64 = {
+            var generator = SystemRandomNumberGenerator()
+            return generator.next()
+        }
+    ) {
+        self.nodeID = nodeID
+        self.name = name
+        self.app = app
+        self.random = random
+    }
+
+    /// Đường nối theo lần cuối nghe được máy chủ (chưa nghe bao giờ là `offline`).
+    public func linkHealth(now: NodeClientTime) -> NodeLinkHealth {
+        NodeLinkHealth.health(secondsSinceLastHeard: lastHeardUptime.map { now.uptime - $0 } ?? .infinity)
+    }
+
+    /// Đã có mã thiết bị (không lộ mã).
+    public var hasCredentials: Bool { token != nil }
+
+    /// Số yêu cầu đang chờ (cho test).
+    public var inFlightCount: Int { inFlight.count }
+
+    // MARK: - Sự kiện
+
+    public mutating func handle(_ event: NodeClientEvent, now: NodeClientTime) -> [NodeClientEffect] {
+        out = []
+        let t = now.uptime
+        switch event {
+        case .start(let savedToken, let savedMasterID):
+            start(token: savedToken, masterID: savedMasterID)
+        case .masterFound(let found):
+            masterFound(found, now: t)
+        case .masterLost:
+            // Chỉ ghi nhận: đường nối tự biết khi đứt; địa chỉ mới tới bằng `masterFound`.
+            break
+        case .displaysChanged(let list):
+            if list != displays {
+                displays = list
+                reportSoon(now: t)
+            }
+        case .response(let id, let status, let headers, let body):
+            guard let request = inFlight.removeValue(forKey: id) else {
+                if stream?.id == id, stream?.open == false {
+                    streamRejected(status: status, headers: headers, now: t)
+                }
+                break
+            }
+            lastHeardUptime = t
+            if body.utf8.count > Self.maxBodyBytes {
+                failed(request.purpose, now: t)
+            } else {
+                responded(request, status: status, headers: Self.lowercased(headers), body: body, now: t)
+            }
+        case .requestFailed(let id):
+            if let request = inFlight.removeValue(forKey: id) {
+                failed(request.purpose, now: t)
+            } else if stream?.id == id {
+                stream = nil
+                scheduleReconnect(after: nil, now: t)
+            }
+        case .streamOpened(let id):
+            streamOpened(id, now: t)
+        case .streamBytes(let id, let data):
+            streamBytes(id, data, now: t)
+        case .streamClosed(let id):
+            if stream?.id == id {
+                stream = nil
+                scheduleReconnect(after: nil, now: t)
+            }
+        case .timerFired(let timer):
+            if armed.remove(timer) != nil {
+                timerFired(timer, now: t)
+            }
+        case .mediaChanged(let newSet, let plan):
+            mediaChanged(newSet, plan: plan, now: t)
+        case .health(let report):
+            health = report
+        case .fontsMissing(let fonts):
+            if fonts != missingFonts {
+                missingFonts = fonts
+                reportSoon(now: t)
+            }
+        }
+        let result = out
+        out = []
+        return result
+    }
+
+    // MARK: - Tìm, ghép
+
+    private mutating func start(token saved: String?, masterID: UUID?) {
+        closeStream()
+        for timer in NodeTimer.allCases {
+            disarm(timer)
+        }
+        for id in inFlight.keys.sorted() {
+            out.append(.cancelRequest(id))
+        }
+        inFlight = [:]
+        started = true
+        token = saved.flatMap { NodeRegistry.isWellFormedToken($0) ? $0 : nil }
+        savedMasterID = token == nil ? nil : masterID
+        pairingCode = nil
+        pairRequestID = nil
+        endpoint = nil
+        setPhase(.searching)
+        out.append(.browse)
+    }
+
+    private mutating func masterFound(_ found: NodeMasterEndpoint, now: TimeInterval) {
+        guard started else {
+            return
+        }
+        if token != nil, let saved = savedMasterID, let id = found.masterID, id != saved {
+            // Máy chủ khác máy đã ghép: bỏ qua, tiếp tục tìm.
+            return
+        }
+        switch phase {
+        case .searching:
+            endpoint = found
+            if token != nil {
+                connect(now: now)
+            } else {
+                beginPairing(newCode: true, now: now)
+            }
+        case .reconnecting:
+            endpoint = found
+            if armed.contains(.reconnect) {
+                // Máy chủ vừa hiện lại (có thể ở địa chỉ mới): thử ngay.
+                disarm(.reconnect)
+                connect(now: now)
+            }
+        case .incompatible:
+            endpoint = found
+            disarm(.reconnect)
+            disarm(.pairRetry)
+            if token != nil {
+                connect(now: now)
+            } else {
+                beginPairing(newCode: false, now: now)
+            }
+        case .pairing, .connecting, .online, .revoked:
+            break
+        }
+    }
+
+    private mutating func beginPairing(newCode: Bool, now: TimeInterval) {
+        if newCode || pairingCode == nil {
+            let code = makeCode()
+            pairingCode = code
+            out.append(.showPairingCode(code, masterName: endpoint?.name))
+        }
+        pairRequestID = nil
+        disarm(.pairPoll)
+        disarm(.pairRetry)
+        setPhase(.pairing(code: pairingCode ?? ""))
+        let body = NodePairBody(nodeID: nodeID, name: name, code: pairingCode ?? "", app: app)
+        send(.pair, method: "POST", path: "/node/pair", body: NodeCoding.encodeLine(body) ?? "{}", now: now)
+    }
+
+    private mutating func makeCode() -> String {
+        let range: UInt64 = 1_000_000
+        let limit = UInt64.max - UInt64.max % range
+        var value = random()
+        var tries = 0
+        while value >= limit, tries < 8 {
+            value = random()
+            tries += 1
+        }
+        let text = String(value % range)
+        return String(repeating: "0", count: 6 - text.count) + text
+    }
+
+    private mutating func pairResponded(status: Int, headers: [String: String], body: String, now: TimeInterval) {
+        switch status {
+        case 202:
+            guard let pending = NodeCoding.decode(NodePairPending.self, from: body) else {
+                arm(.pairRetry, after: reconnect.nextDelay())
+                return
+            }
+            pairRequestID = pending.requestID
+            arm(.pairPoll, after: Self.pairPollInterval)
+        case 409:
+            let error = NodeCoding.decode(NodeErrorBody.self, from: body)
+            if error?.error == "version" {
+                setPhase(.incompatible(masterProto: error?.proto ?? 0))
+                arm(.pairRetry, after: Self.incompatibleRetry)
+            } else {
+                arm(.pairRetry, after: Self.fullRetry)
+            }
+        case 429:
+            arm(.pairRetry, after: Self.retryAfter(headers, default: Self.fullRetry))
+        case 400:
+            // Máy chủ chê mã (không nên xảy ra): đổi mã, gửi lại sau một nhịp.
+            let code = makeCode()
+            pairingCode = code
+            out.append(.showPairingCode(code, masterName: endpoint?.name))
+            setPhase(.pairing(code: code))
+            arm(.pairRetry, after: Self.pairPollInterval)
+        default:
+            arm(.pairRetry, after: reconnect.nextDelay())
+        }
+    }
+
+    private mutating func pollResponded(status: Int, body: String, now: TimeInterval) {
+        switch status {
+        case 200:
+            guard let approved = NodeCoding.decode(NodePairApproved.self, from: body),
+                NodeRegistry.isWellFormedToken(approved.token)
+            else {
+                beginPairing(newCode: true, now: now)
+                return
+            }
+            guard NodeProtocolVersion.isCompatible(approved.proto) else {
+                setPhase(.incompatible(masterProto: approved.proto))
+                arm(.pairRetry, after: Self.incompatibleRetry)
+                return
+            }
+            token = approved.token
+            savedMasterID = approved.masterID
+            pairingCode = nil
+            pairRequestID = nil
+            out.append(.saveCredentials(token: approved.token, masterID: approved.masterID))
+            out.append(.hidePairingCode)
+            reconnect.reset()
+            connect(now: now)
+        case 410, 400:
+            // Bị từ chối, hết hạn, sai mã quá số lần: mã mới, gửi lại ngay.
+            beginPairing(newCode: true, now: now)
+        default:
+            arm(.pairPoll, after: Self.pairPollInterval)
+        }
+    }
+
+    // MARK: - Luồng
+
+    private mutating func connect(now: TimeInterval) {
+        guard let token, let endpoint else {
+            setPhase(.searching)
+            out.append(.browse)
+            return
+        }
+        closeStream()
+        disarm(.reconnect)
+        var headers = ["Authorization": "Bearer " + token]
+        let sameMaster = savedMasterID == nil || helloMasterID == savedMasterID
+        var resumed = false
+        if let lastEventID, let epoch, sameMaster {
+            headers["Last-Event-ID"] = String(lastEventID)
+            headers["X-Node-Epoch"] = epoch.uuidString
+            resumed = true
+        }
+        let id = makeID()
+        stream = Stream(id: id, resumed: resumed, lastActivity: now)
+        if !isReconnecting {
+            setPhase(.connecting)
+        }
+        out.append(
+            .openStream(NodeRequest(id: id, endpoint: endpoint, method: "GET", path: "/node/events", headers: headers)))
+        arm(.silence, after: Self.silenceLimit)
+    }
+
+    private mutating func streamOpened(_ id: NodeRequestID, now: TimeInterval) {
+        guard var current = stream, current.id == id, !current.open else {
+            return
+        }
+        current.open = true
+        current.lastActivity = now
+        stream = current
+        lastHeardUptime = now
+        arm(.silence, after: Self.silenceLimit)
+        if current.resumed {
+            // Máy chủ nhận nối tiếp cùng `epoch` thì không gửi `hello`: coi như đã nối được.
+            reconnect.reset()
+            reconnectAttempt = 0
+        }
+        setPhase(.online)
+        if epoch != nil, !armed.contains(.clock), !hasInFlight(where: { if case .clock = $0 { true } else { false } }) {
+            sendClock(now: now)
+        }
+        reportSoon(now: now)
+    }
+
+    private mutating func streamRejected(status: Int, headers: [String: String], now: TimeInterval) {
+        stream = nil
+        lastHeardUptime = now
+        switch status {
+        case 401:
+            credentialsRejected(now: now)
+        case 503:
+            scheduleReconnect(after: Self.retryAfter(Self.lowercased(headers), default: 5), now: now)
+        default:
+            scheduleReconnect(after: nil, now: now)
+        }
+    }
+
+    private mutating func streamBytes(_ id: NodeRequestID, _ data: Data, now: TimeInterval) {
+        guard var current = stream, current.id == id, current.open else {
+            return
+        }
+        let overflowBefore = current.parser.overflowCount
+        let messages = current.parser.feed(data)
+        current.lastActivity = now
+        ignoredEvents += current.parser.overflowCount - overflowBefore
+        if let id = current.parser.lastEventID {
+            lastEventID = id
+        }
+        stream = current
+        lastHeardUptime = now
+        let superseded = Self.supersededScenes(messages)
+        for (index, message) in messages.enumerated() where !superseded.contains(index) {
+            guard stream?.id == id else {
+                // `revoked`, `bye` hay `hello` khác phiên bản đã đóng luồng: bỏ phần còn lại.
+                break
+            }
+            receive(message, now: now)
+        }
+    }
+
+    /// Chỉ áp cảnh mới nhất của mỗi Đầu ra đích trong một khối byte (nối lại nhận dồn nhiều cảnh cũ): cảnh bị một cảnh
+    /// sau cùng đích thay thế, không có `hello`, `assign`, `resync` xen giữa, thì bỏ.
+    static func supersededScenes(_ messages: [SSEMessage]) -> Set<Int> {
+        var result = Set<Int>()
+        var latest: [OutputTarget: Int] = [:]
+        for (index, message) in messages.enumerated() {
+            switch message.event {
+            case NodeEventName.scene:
+                guard let header = NodeCoding.decode(NodeSceneHeader.self, from: message.data) else {
+                    continue
+                }
+                if let previous = latest[header.target] {
+                    result.insert(previous)
+                }
+                latest[header.target] = index
+            case NodeEventName.manifest:
+                continue
+            default:
+                latest = [:]
+            }
+        }
+        return result
+    }
+
+    private mutating func receive(_ message: SSEMessage, now: TimeInterval) {
+        switch message.event {
+        case NodeEventName.hello:
+            hello(message.data, now: now)
+        case NodeEventName.assign:
+            guard let value = NodeCoding.decode(NodeAssignment.self, from: message.data) else {
+                ignoredEvents += 1
+                return
+            }
+            gate.setAssignedTargets(value.targets)
+            if value != assignment {
+                assignment = value
+                out.append(.assignment(value))
+                reportSoon(now: now)
+            }
+        case NodeEventName.scene:
+            scene(message.data, now: now)
+        case NodeEventName.manifest:
+            guard let notice = NodeCoding.decode(NodeManifestNotice.self, from: message.data) else {
+                ignoredEvents += 1
+                return
+            }
+            if notice.version != manifestVersion {
+                manifestWanted = notice.version
+                fetchManifest(now: now)
+            }
+        case NodeEventName.resync:
+            if !hasInFlight(where: { $0 == .scene }) {
+                send(.scene, method: "GET", path: "/node/scene", now: now)
+            }
+        case NodeEventName.revoked:
+            revoked(now: now)
+        case NodeEventName.bye:
+            out.append(.masterSaysBye)
+            closeStream()
+            scheduleReconnect(after: nil, now: now)
+        default:
+            // Máy chủ mới hơn có sự kiện máy con này chưa biết.
+            ignoredEvents += 1
+        }
+    }
+
+    private mutating func hello(_ data: String, now: TimeInterval) {
+        guard let hello = NodeCoding.decode(NodeHello.self, from: data) else {
+            ignoredEvents += 1
+            return
+        }
+        guard NodeProtocolVersion.isCompatible(hello.proto) else {
+            closeStream()
+            goOffline()
+            setPhase(.incompatible(masterProto: hello.proto))
+            arm(.reconnect, after: Self.incompatibleRetry)
+            return
+        }
+        helloMasterID = hello.masterID
+        reconnect.reset()
+        reconnectAttempt = 0
+        setPhase(.online)
+        if hello.epoch != epoch {
+            // Máy chủ vừa mở lại (hay máy chủ khác): đo đồng hồ lại từ đầu, đo dồn.
+            epoch = hello.epoch
+            manifestVersion = nil
+            clock.reset()
+            disarm(.clock)
+            sendClock(now: now)
+        } else if !armed.contains(.clock), !hasInFlight(where: { if case .clock = $0 { true } else { false } }) {
+            sendClock(now: now)
+        }
+    }
+
+    private mutating func scene(_ data: String, now: TimeInterval) {
+        let media = available
+        switch gate.receive(data, hasMedia: { media.contains($0) }) {
+        case .apply(let presented):
+            out.append(.present(presented))
+            reportSoon(now: now)
+        case .incompatible:
+            reportSoon(now: now)
+        case .dropStale, .unassigned:
+            break
+        }
+    }
+
+    private mutating func revoked(now: TimeInterval) {
+        out.append(.clearCredentials)
+        token = nil
+        savedMasterID = nil
+        helloMasterID = nil
+        lastEventID = nil
+        closeStream()
+        goOffline()
+        setPhase(.revoked)
+        // Cảnh đang vẽ giữ nguyên; về màn ghép với mã mới.
+        beginPairing(newCode: true, now: now)
+    }
+
+    private mutating func credentialsRejected(now: TimeInterval) {
+        out.append(.clearCredentials)
+        token = nil
+        savedMasterID = nil
+        helloMasterID = nil
+        lastEventID = nil
+        closeStream()
+        goOffline()
+        beginPairing(newCode: true, now: now)
+    }
+
+    private mutating func scheduleReconnect(after: TimeInterval?, now: TimeInterval) {
+        goOffline()
+        guard token != nil else {
+            beginPairing(newCode: false, now: now)
+            return
+        }
+        reconnectAttempt += 1
+        setPhase(.reconnecting(attempt: reconnectAttempt))
+        let delay = after ?? reconnect.nextDelay()
+        arm(.reconnect, after: delay)
+    }
+
+    private mutating func goOffline() {
+        disarm(.silence)
+        disarm(.clock)
+        disarm(.report)
+        reportDeadline = nil
+    }
+
+    private mutating func closeStream() {
+        if let current = stream {
+            out.append(.closeStream(current.id))
+            stream = nil
+        }
+    }
+
+    // MARK: - Hẹn giờ
+
+    private mutating func timerFired(_ timer: NodeTimer, now: TimeInterval) {
+        switch timer {
+        case .pairPoll:
+            guard case .pairing = phase, let requestID = pairRequestID else {
+                return
+            }
+            send(.pairPoll, method: "GET", path: "/node/pair/" + requestID.uuidString, now: now)
+        case .pairRetry:
+            if token != nil {
+                connect(now: now)
+            } else {
+                beginPairing(newCode: false, now: now)
+            }
+        case .reconnect:
+            if token != nil {
+                connect(now: now)
+            } else {
+                beginPairing(newCode: false, now: now)
+            }
+        case .clock:
+            sendClock(now: now)
+        case .report:
+            reportDeadline = nil
+            sendReport(now: now)
+            if manifestWanted != nil {
+                fetchManifest(now: now)
+            }
+        case .silence:
+            guard let current = stream else {
+                return
+            }
+            let quiet = now - current.lastActivity
+            if quiet >= Self.silenceLimit {
+                closeStream()
+                scheduleReconnect(after: nil, now: now)
+            } else {
+                arm(.silence, after: Self.silenceLimit - quiet)
+            }
+        }
+    }
+
+    private mutating func arm(_ timer: NodeTimer, after: TimeInterval) {
+        armed.insert(timer)
+        out.append(.setTimer(timer, after: max(after, 0)))
+    }
+
+    private mutating func disarm(_ timer: NodeTimer) {
+        if armed.remove(timer) != nil {
+            out.append(.cancelTimer(timer))
+        }
+    }
+
+    // MARK: - Đồng hồ, báo cáo, Danh sách cần có, cảnh
+
+    private var isOnline: Bool { stream?.open == true }
+
+    private var isReconnecting: Bool {
+        if case .reconnecting = phase {
+            return true
+        }
+        return false
+    }
+
+    private mutating func sendClock(now: TimeInterval) {
+        guard isOnline else {
+            return
+        }
+        dropStale(where: { if case .clock = $0 { true } else { false } }, now: now)
+        guard !hasInFlight(where: { if case .clock = $0 { true } else { false } }) else {
+            return
+        }
+        let body = NodeCoding.encodeLine(NodeClockRequest(t1: now)) ?? "{}"
+        send(.clock(t1: now), method: "POST", path: "/node/clock", body: body, now: now)
+    }
+
+    private mutating func clockResponded(t1: Double, status: Int, body: String, now: TimeInterval) {
+        if status == 200, let reply = NodeCoding.decode(NodeClockReply.self, from: body), abs(reply.t1 - t1) < 1e-9 {
+            clock.add(ClockSample(t1: t1, t2: reply.t2, t3: reply.t3, t4: now))
+        }
+        if isOnline {
+            arm(.clock, after: clock.nextSampleDelay())
+        }
+    }
+
+    /// Có thay đổi đáng kể: gửi báo cáo ngay, hoặc ngay khi được (cách lần trước ít nhất `minReportGap`).
+    private mutating func reportSoon(now: TimeInterval) {
+        guard isOnline else {
+            return
+        }
+        if hasInFlight(where: { $0 == .report }) {
+            reportDirty = true
+            return
+        }
+        let earliest = (lastReportAt ?? -.infinity) + Self.minReportGap
+        if now >= earliest {
+            sendReport(now: now)
+        } else if reportDeadline.map({ earliest < $0 }) ?? true {
+            reportDeadline = earliest
+            arm(.report, after: earliest - now)
+        }
+    }
+
+    private mutating func sendReport(now: TimeInterval) {
+        guard isOnline else {
+            return
+        }
+        dropStale(where: { $0 == .report }, now: now)
+        if hasInFlight(where: { $0 == .report }) {
+            reportDirty = true
+        } else {
+            let report = gate.makeReport(
+                nodeID: nodeID, app: app, displays: displays, missingFonts: missingFonts, clock: clock,
+                health: health, media: mediaReport)
+            if let body = NodeCoding.encodeLine(report) {
+                lastReportAt = now
+                reportDirty = false
+                send(.report, method: "POST", path: "/node/report", body: body, now: now)
+            }
+        }
+        reportDeadline = now + Self.reportInterval
+        arm(.report, after: Self.reportInterval)
+    }
+
+    private mutating func fetchManifest(now: TimeInterval) {
+        guard isOnline, !hasInFlight(where: { $0 == .manifest }) else {
+            return
+        }
+        send(.manifest, method: "GET", path: "/node/manifest", now: now)
+    }
+
+    private mutating func sceneSnapshot(_ body: String, now: TimeInterval) {
+        guard let snapshot = NodeCoding.decode(LenientSnapshot.self, from: body) else {
+            return
+        }
+        for entry in snapshot.scenes {
+            let json: String
+            if let envelope = entry.envelope, let line = NodeCoding.encodeLine(envelope) {
+                json = line
+            } else if let header = entry.header, let line = NodeCoding.encodeLine(header) {
+                // Cảnh không đọc được: đưa phần đầu qua cổng để đếm "khác phiên bản".
+                json = line
+            } else {
+                json = "{}"
+            }
+            scene(json, now: now)
+        }
+    }
+
+    private mutating func mediaChanged(_ newSet: Set<MediaID>, plan: NodeMediaReport?, now: TimeInterval) {
+        let added = newSet.subtracting(available).sorted()
+        available = newSet
+        var changed = plan != mediaReport
+        mediaReport = plan
+        for id in added {
+            for presented in gate.mediaArrived(id, hasMedia: { newSet.contains($0) }) {
+                out.append(.present(presented))
+                changed = true
+            }
+        }
+        if changed {
+            reportSoon(now: now)
+        }
+    }
+
+    // MARK: - Yêu cầu
+
+    private mutating func makeID() -> NodeRequestID {
+        nextRequest += 1
+        return NodeRequestID(nextRequest)
+    }
+
+    private func hasInFlight(where match: (Purpose) -> Bool) -> Bool {
+        inFlight.values.contains { match($0.purpose) }
+    }
+
+    /// Bỏ yêu cầu cùng loại đã chờ quá `staleRequestAge`.
+    private mutating func dropStale(where match: (Purpose) -> Bool, now: TimeInterval) {
+        for id in inFlight.keys.sorted() {
+            guard let request = inFlight[id], match(request.purpose), now - request.sentAt >= Self.staleRequestAge
+            else {
+                continue
+            }
+            inFlight[id] = nil
+            out.append(.cancelRequest(id))
+        }
+    }
+
+    private mutating func send(_ purpose: Purpose, method: String, path: String, body: String = "", now: TimeInterval) {
+        guard let endpoint else {
+            return
+        }
+        if inFlight.count >= Self.maxInFlight {
+            let sorted = inFlight.keys.sorted()
+            if let victim = sorted.first(where: { inFlight[$0]?.purpose.droppable == true }) {
+                inFlight[victim] = nil
+                out.append(.cancelRequest(victim))
+            } else if purpose.droppable {
+                return
+            } else if let oldest = sorted.first {
+                inFlight[oldest] = nil
+                out.append(.cancelRequest(oldest))
+            }
+        }
+        var headers: [String: String] = [:]
+        if let token, purpose != .pair, purpose != .pairPoll {
+            headers["Authorization"] = "Bearer " + token
+        }
+        if !body.isEmpty {
+            headers["Content-Type"] = "application/json"
+        }
+        let id = makeID()
+        inFlight[id] = InFlight(purpose: purpose, sentAt: now)
+        out.append(
+            .request(
+                NodeRequest(id: id, endpoint: endpoint, method: method, path: path, headers: headers, body: body)))
+    }
+
+    private mutating func responded(
+        _ request: InFlight,
+        status: Int,
+        headers: [String: String],
+        body: String,
+        now: TimeInterval
+    ) {
+        if status == 401, request.purpose != .pair, request.purpose != .pairPoll {
+            if token != nil {
+                credentialsRejected(now: now)
+            }
+            return
+        }
+        switch request.purpose {
+        case .pair:
+            guard case .pairing = phase else {
+                return
+            }
+            pairResponded(status: status, headers: headers, body: body, now: now)
+        case .pairPoll:
+            guard case .pairing = phase else {
+                return
+            }
+            pollResponded(status: status, body: body, now: now)
+        case .clock(let t1):
+            clockResponded(t1: t1, status: status, body: body, now: now)
+        case .report:
+            if reportDirty {
+                reportSoon(now: now)
+            }
+        case .manifest:
+            guard status == 200, let manifest = NodeCoding.decode(MediaManifest.self, from: body) else {
+                return
+            }
+            if manifestWanted.map({ manifest.version >= $0 }) ?? true {
+                manifestWanted = nil
+            }
+            if manifest.version != manifestVersion {
+                manifestVersion = manifest.version
+                out.append(.manifestReceived(manifest))
+            }
+        case .scene:
+            if status == 200 {
+                sceneSnapshot(body, now: now)
+            }
+        }
+    }
+
+    private mutating func failed(_ purpose: Purpose, now: TimeInterval) {
+        switch purpose {
+        case .pair:
+            if case .pairing = phase {
+                arm(.pairRetry, after: reconnect.nextDelay())
+            }
+        case .pairPoll:
+            if case .pairing = phase {
+                arm(.pairPoll, after: Self.pairPollInterval)
+            }
+        case .clock:
+            if isOnline {
+                arm(.clock, after: clock.nextSampleDelay())
+            }
+        case .report, .manifest, .scene:
+            // Báo cáo gửi lại ở nhịp kế; Danh sách cần có lấy lại ở nhịp báo cáo kế; cảnh: `resync` sau sẽ hỏi lại.
+            break
+        }
+    }
+
+    // MARK: - Chung
+
+    private mutating func setPhase(_ next: NodeClientPhase) {
+        if next != phase {
+            phase = next
+            out.append(.phaseChanged(next))
+        }
+    }
+
+    static func lowercased(_ headers: [String: String]) -> [String: String] {
+        var result: [String: String] = [:]
+        for (key, value) in headers {
+            result[key.lowercased()] = value
+        }
+        return result
+    }
+
+    /// `Retry-After` (giây) trong khoảng 0 đến 120; thiếu hay hỏng thì `fallback`.
+    static func retryAfter(_ headers: [String: String], default fallback: TimeInterval) -> TimeInterval {
+        guard let text = headers["retry-after"]?.trimmingCharacters(in: .whitespaces), let value = Double(text),
+            value.isFinite
+        else {
+            return fallback
+        }
+        return min(max(value, 0), maxRetryAfter)
+    }
+}
+
+/// Thân `GET /node/scene` đọc khoan dung: một cảnh hỏng (khác bản) không làm mất các cảnh khác.
+private struct LenientSnapshot: Decodable {
+    struct Entry: Decodable {
+        var envelope: NodeSceneEnvelope?
+        var header: NodeSceneHeader?
+
+        init(from decoder: any Decoder) throws {
+            envelope = try? NodeSceneEnvelope(from: decoder)
+            header = try? NodeSceneHeader(from: decoder)
+        }
+    }
+
+    var scenes: [Entry]
+}

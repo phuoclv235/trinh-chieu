@@ -22,12 +22,20 @@ extension SceneResolver {
     /// Lớp của một vùng camera: tầng `zoom` (phím bật tắt lớp Zoom giữ nghĩa), `contentID` theo mã **thật** của camera
     /// nên đổi Camera chính có chuyển cảnh, đổi trang thì không nháy. Vùng thứ hai trở đi của cùng thành phần có mã
     /// riêng theo vùng.
+    ///
+    /// Tách nền (TV.5): vùng xin tách **và** camera của máy cho phép (`allowsCutout`) thì tham chiếu mang `cutout`, và
+    /// `contentID` đổi theo để bật tắt công tắc có chuyển cảnh mềm; ngược lại vẽ nguyên khung.
     static func cameraLayer(
-        _ ref: InputRef, region: LookRegion, frame: PixelRect, in look: OutputLook
+        _ ref: InputRef, region: LookRegion, frame: PixelRect, in look: OutputLook, allowsCutout: Bool = false
     ) -> RenderLayer {
+        var ref = ref
+        ref.cutout = allowsCutout && region.isCameraCutout ? region.cutout : nil
         var origin = inputContentID(ref.id)
         if look.region(for: region.component)?.id != region.id {
             origin = UUID(hashing: "input:\(ref.id.rawValue):region:\(region.id.uuidString)")
+        }
+        if let cutout = ref.cutout {
+            origin = UUID(hashing: "\(origin.uuidString):cutout:\(cutout.rawValue)")
         }
         let item = RenderItem.input(ref, frame: frame, fit: region.fit)
         return RenderLayer(kind: .zoom, contentID: contentID(origin, in: look), items: [item])

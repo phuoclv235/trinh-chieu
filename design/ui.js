@@ -116,6 +116,7 @@
     ["captions-output.html", "Phụ đề trên đầu ra"],
     ["captions-phone.html", "Phụ đề điện thoại"],
     ["looks.html", "Cảnh đầu ra"],
+    ["end-action.html", "Khi phát hết"],
   ];
 
   // Gọi sau khi PAGES đã khai báo, để vẫn chạy đúng khi tệp được nạp sau lúc trang dựng xong
