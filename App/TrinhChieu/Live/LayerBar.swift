@@ -193,6 +193,7 @@ struct LayerBar: View {
             isPinned: isPinned, onUnpin: { _ = environment.unpinBackground() }, onOpenEmpty: openAction(kind),
             onPause: environment.canPauseMedia(on: target) ? { _ = environment.toggleMediaPause(on: target) } : nil,
             onRestart: { _ = environment.restartMedia(on: target) },
+            onEndAction: { environment.setLayerEndAction(layer, $0) },
             onClear: { environment.clearLayerFromButton(layer) })
     }
 
@@ -268,6 +269,24 @@ struct LayerItem: Equatable {
     var thumb: Thumb = .none
     /// Lúc bắt đầu phát (đã tính phần đã phát trước khi tạm dừng) và độ dài bản; `nil` với chữ, ảnh, màu.
     var playback: Playback?
+    /// Khi phát hết của video ghim ở lớp (T1.19 PR 3); `nil` với lớp Âm thanh, chữ, ảnh.
+    var end: EndState?
+
+    /// Khi phát hết của lần phát đang ở lớp.
+    struct EndState: Equatable {
+        /// Chế độ có hiệu lực cho lần phát này (đổi ý tại chỗ, không thì của media).
+        var action: EndAction
+        /// Đã đổi ý tại chỗ khác thiết lập của media.
+        var isOverride: Bool
+        /// Đã chạy hết, đang giữ khung cuối.
+        var ended: Bool
+        /// Tên media "Phát tiếp".
+        var cueName: String?
+        /// Đích "Phát tiếp" đã mất (hoặc lõi vừa báo không chạy được).
+        var cueMissing: Bool
+        /// Lần phát đang lặp: trình đơn ghi "… sau vòng này".
+        var loopsNow: Bool
+    }
 
     /// Thứ vẽ trong ô hình 57 × 32 của hàng.
     enum Thumb: Equatable {
@@ -331,9 +350,27 @@ struct LayerItem: Equatable {
                     startedAt = transport.startedAt.addingTimeInterval(-transport.safeOffset)
                 }
             }
+            var end: LayerItem.EndState?
+            var loops = environment.isLooping(info)
+            if let layer, info.kind == .video, case .media(_, let since)? = state.layers[layer] {
+                let override = state.layerEndOverride[layer]
+                let action = override ?? info.effectiveEndAction
+                let playbackID = SceneResolver.pinnedPlaybackID(id, since: since, layer: layer)
+                var cueName: String?
+                var cueMissing = state.failedEndCue[layer] != nil
+                if case .cue(let target) = action {
+                    cueName = library?.media[target]?.originalName
+                    cueMissing = cueMissing || cueName == nil
+                }
+                loops = EndActionText.sameMode(action, .loop)
+                end = LayerItem.EndState(
+                    action: action, isOverride: override.map { $0 != info.effectiveEndAction } ?? false,
+                    ended: state.endedPlaybacks.contains(playbackID), cueName: cueName, cueMissing: cueMissing,
+                    loopsNow: loops)
+            }
             let playback = LayerItem.Playback(
-                startedAt: startedAt, duration: duration, loops: environment.isLooping(info), pausedAt: pausedAt)
-            return LayerItem(text: name, thumb: .media(id), playback: playback)
+                startedAt: startedAt, duration: duration, loops: loops, pausedAt: pausedAt)
+            return LayerItem(text: name, thumb: .media(id), playback: playback, end: end)
         }
         func pinned(_ layer: LayerKind, _ id: MediaID?) -> LayerItem? {
             guard let id else { return nil }
@@ -449,8 +486,11 @@ struct LayerRow: View {
     var onOpenEmpty: (() -> Void)?
     var onPause: (() -> Void)?
     var onRestart: (() -> Void)?
+    /// Đổi ý tại chỗ Khi phát hết (T1.19 PR 3); `nil` ở hàng không có video ghim.
+    var onEndAction: ((EndAction?) -> Void)?
     let onClear: () -> Void
     @State private var isDropTargeted = false
+    @State private var picksCue = false
 
     /// Hàng có nội dung 34 (32 khi cửa sổ hẹp); hàng trống 20 (phương án C).
     static let filledHeight: CGFloat = 34
@@ -550,8 +590,28 @@ struct LayerRow: View {
             .layoutPriority(-1)
             HStack(spacing: 2) {
                 if let playback = item?.playback {
-                    RemainingClock(playback: playback)
-                        .padding(.trailing, 2)
+                    if let end = item?.end, let onEndAction {
+                        LayerEndActionMenu(end: end, onChange: onEndAction) { picksCue = true }
+                            .sheet(isPresented: $picksCue) {
+                                CuePickerSheet(sourceID: nil, title: "Hết lần phát này thì phát tiếp") { target in
+                                    onEndAction(.cue(target))
+                                }
+                            }
+                    }
+                    if let end = item?.end, end.ended {
+                        Text(verbatim: end.cueMissing ? "Mất đích · giữ khung cuối" : "Đã hết · giữ khung cuối")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(end.cueMissing ? Palette.late : Palette.text2)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.trailing, 2)
+                    } else {
+                        if let end = item?.end, !narrow {
+                            EndCountdown(playback: playback, end: end)
+                        }
+                        RemainingClock(playback: playback)
+                            .padding(.trailing, 2)
+                    }
                     if let onPause {
                         iconButton(
                             systemImage: paused ? "play.fill" : "pause.fill", help: paused ? "Phát tiếp" : "Tạm dừng",
@@ -615,6 +675,29 @@ struct LayerRow: View {
     static func clock(_ seconds: Double) -> String {
         let total = max(0, Int(seconds.rounded(.up)))
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Mười giây cuối của lần phát không lặp: nói trước việc sắp xảy ra ("rồi giữ khung cuối", "rồi → Nền chào mừng").
+private struct EndCountdown: View {
+    let playback: LayerItem.Playback
+    let end: LayerItem.EndState
+
+    static let window: Double = 10
+
+    var body: some View {
+        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
+            let remaining = playback.progress(at: context.date).remaining
+            if !playback.loops, playback.pausedAt == nil, remaining <= Self.window, remaining > 0 {
+                Text(verbatim: EndActionText.then(end.action, cueName: end.cueName))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(end.cueMissing ? Palette.late : Palette.accent)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(maxWidth: 150, alignment: .trailing)
+                    .help(Text(verbatim: "Còn dưới 10 giây, \(EndActionText.then(end.action, cueName: end.cueName))"))
+            }
+        }
     }
 }
 
