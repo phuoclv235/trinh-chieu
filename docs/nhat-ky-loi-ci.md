@@ -285,6 +285,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** gộp các mục cùng chỗ vào `Group { … }` (Group tuân `Commands`); PR 334 gộp `OutputLookCommands` và `LightingCommands`.
 - **Phòng:** thêm `Commands` mới vào `TrinhChieuApp` thì đếm phần tử của khối `.commands`; đủ 10 thì gộp vào `Group`.
 
+### CI-33. Ghép chuỗi bằng `+` truyền vào tham số `LocalizedStringKey`
+
+- **Dấu hiệu:** `error: cannot convert value of type 'String' to expected argument type 'LocalizedStringKey'`
+- **Lần gặp:** 1 (2026-12-17; PR 345, `check.sh --full` trên MacBook: `DevicesSettingsTab.swift` truyền `"…" + "…"` vào `message:` của `EmptyStateView`).
+- **Nguyên nhân:** chuỗi liền là chữ (literal) nên tự thành `LocalizedStringKey`; ghép bằng `+` ra `String`, không tự đổi. Linux không biên dịch App nên không bắt được. `swift format` hay tự bẻ dòng dài thành `+`.
+- **Cách sửa:** viết một chuỗi liền (dài thì dùng `"""` nhiều dòng hoặc rút gọn câu), hoặc đổi tham số của thành phần sang `String` và dùng `Text(verbatim:)`.
+- **Phòng:** trước khi đẩy, với mọi lời gọi `EmptyStateView(`, `SectionHeader(`, `Label(`, `Text(` (không `verbatim`), `Button(` có chữ dài: không có `+ "` ở dòng sau.
+
 ## 5. Mẫu thêm mục mới
 
 ```
