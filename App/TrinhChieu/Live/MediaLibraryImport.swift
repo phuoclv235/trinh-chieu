@@ -86,6 +86,22 @@ extension AppEnvironment {
         return (imported, failed)
     }
 
+    /// Thêm 6 Nền chuyển động dựng sẵn vào ngăn Nền (N7.2). Nền đã có (kể cả đã sửa) giữ nguyên.
+    func addBuiltInGeneratedBackgrounds() async {
+        guard let library else { return }
+        do {
+            let created = try await library.seedBuiltInGeneratedBackgrounds()
+            mediaImportLog.info("Đã thêm \(created.count, privacy: .public) Nền chuyển động dựng sẵn")
+        } catch {
+            let reason = String(describing: error)
+            mediaImportLog.error("Không thêm được Nền chuyển động dựng sẵn: \(reason, privacy: .public)")
+            let alert = NSAlert()
+            alert.messageText = "Hệ thống chưa thêm được Nền chuyển động dựng sẵn"
+            alert.informativeText = "Bạn kiểm tra ổ chứa thư viện còn chỗ trống rồi thử lại."
+            alert.runModal()
+        }
+    }
+
     /// Hộp chọn tệp hoặc thư mục, chọn được nhiều.
     func chooseLibraryMedia(playlist: UUID?, role: MediaRole? = nil) {
         let panel = NSOpenPanel()

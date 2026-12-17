@@ -109,6 +109,8 @@ targets:
       - package: TrinhChieuCore
         product: CaptionWeb
       - package: TrinhChieuCore
+        product: ControlLink
+      - package: TrinhChieuCore
         product: Lighting
       - package: TrinhChieuCore
         product: LightingIO

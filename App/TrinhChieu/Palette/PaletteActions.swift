@@ -109,6 +109,9 @@ extension AppEnvironment {
             PaletteCommand(
                 id: .stopRecording, title: "Dừng ghi hình…",
                 keywords: ["stop recording", "dung ghi hinh", "ghi hinh"], shortcut: nil),
+            PaletteCommand(
+                id: .addBuiltInGeneratedBackgrounds, title: "Thêm bộ Nền chuyển động dựng sẵn",
+                keywords: ["motion background", "nen chuyen dong", "nen dong", "shader"], shortcut: nil),
         ]
     }
 
@@ -311,6 +314,8 @@ extension AppEnvironment {
         case .addCamera: Task { @MainActor [weak self] in await self?.chooseCamera() }
         case .startRecording: recording.startRecording()
         case .stopRecording: confirmStopRecording()
+        case .addBuiltInGeneratedBackgrounds:
+            Task { @MainActor [weak self] in await self?.addBuiltInGeneratedBackgrounds() }
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.
         case .setCountdown: Task { @MainActor [weak self] in self?.askCountdown() }
         case .toggleCountdown: toggleCountdown()

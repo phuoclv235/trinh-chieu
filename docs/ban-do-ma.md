@@ -32,6 +32,9 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Chữ sai cỡ, sai font, tràn, mất dấu | `Packages/TrinhChieuMedia/Sources/RenderEngine/TextRenderer.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/TextRasterizer.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Render/RenderItemTransform.swift` | `render` |
 | Clip, video nền không lên hình, "không giải mã được" | `Packages/TrinhChieuMedia/Sources/RenderEngine/VideoPlayerPool.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/VideoSource.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/SourceHealth.swift`; loa vắng làm hỏng clip: test `AbsentAudioDevicePoolTests` | `media` |
 | Clip giật, đứng hình khi bấm Gửi đi hay mở xem trước | `Packages/TrinhChieuMedia/Sources/RenderEngine/VideoFrames.swift`, `App/TrinhChieu/Views/OutputPreview.swift` | `media`, `render` |
+| Nền chuyển động (`.tcbg`) không lên, đen, giật hay đứng yên sai | `Packages/TrinhChieuMedia/Sources/RenderEngine/GeneratedBackgroundPool.swift` (bộ vẽ, nhịp 30 khung/giây), `Packages/TrinhChieuMedia/Sources/RenderEngine/Shaders/Compose.metal` (`generated_fragment`), `Packages/TrinhChieuCore/Sources/CoreModel/Document/GeneratedBackground.swift` (thông số, thời gian shader) | `media` |
+| Chỉnh hình nguồn (màu, cân trắng, xoay 180 độ camera hay cửa sổ) không có tác dụng hoặc chỉ một đầu ra có | `Packages/TrinhChieuMedia/Sources/RenderEngine/WindowCaptureSource.swift` (`InputFrameHub.setAdjusts`), `Packages/TrinhChieuMedia/Sources/RenderEngine/LayerCompositor.swift` (`drawInput`), `Packages/TrinhChieuMedia/Sources/RenderEngine/Compositor.swift` (`drawSource`, `source_fragment`), `App/TrinhChieu/Inputs/CaptureSourcesController.swift` | `render` |
+| Bấm nút bàn MIDI hay gửi OSC (QLab, Companion, TouchOSC) mà Hệ thống không phản ứng; "Mất bàn MIDI" | `App/TrinhChieu/Control/ControlLinkService.swift` (bật bằng `-controlLink YES`), `App/TrinhChieu/Control/MIDIInputService.swift`, `App/TrinhChieu/Control/OSCServer.swift`; bảng địa chỉ `Packages/TrinhChieuCore/Sources/ControlLink/OSCAddressMap.swift` | `remote` |
 | Tua clip khi đang chiếu (dải tua dưới khung LED) | `App/TrinhChieu/Live/ClipTransport.swift`, `App/TrinhChieu/Live/ClipTransportStrip.swift`, `Packages/TrinhChieuMedia/Sources/RenderEngine/VideoPlayerPool.swift` | `media` |
 | Clip hết rồi làm gì (dừng, lặp, sang mục) | `Packages/TrinhChieuCore/Sources/CoreModel/Document/EndAction.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/SceneResolver+EndAction.swift` | `show`, `media` |
 | Mục video của chương trình không tự sang mục kế khi hết, danh sách phát video không phát tiếp mục kế | `Packages/TrinhChieuCore/Sources/CoreModel/Show/SlideSequence.swift` (`init(planMedia:)`), `Packages/TrinhChieuCore/Sources/CoreModel/Show/PlaylistFollow.swift`, `refreshPlaylistFollows()` trong `App/TrinhChieu/Live/EverythingSearchCommands.swift` | `show`, `media` |
@@ -195,6 +198,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `App/TrinhChieu/Palette/` | Bảng lệnh ⌘K | `app` |
 | `App/TrinhChieu/ComposeAssistant/` | Cửa sổ Trợ lý soạn | `compose` |
 | `App/TrinhChieu/Updates/` | Tự cập nhật | `update` |
+| `App/TrinhChieu/Control/` | Nút MIDI và OSC vào (N11.3): CoreMIDI, máy nhận OSC UDP | `remote` |
 | `App/TrinhChieu/Web/` | Máy chủ web nội bộ, remote web, trang phụ đề trên điện thoại | `remote`, `caption` |
 | `App/TrinhChieu/Lighting/` | Mảng Đèn trong ứng dụng: công tắc, phiên đèn, cảnh báo dây | `light` |
 | `App/TrinhChieu/Design/` | Màu, chữ, thành phần chung | |

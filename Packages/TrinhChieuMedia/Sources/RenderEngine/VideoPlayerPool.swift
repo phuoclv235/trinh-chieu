@@ -249,6 +249,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     private let openTimeout: TimeInterval
     private let hardOpenTimeout: TimeInterval
     private let retrySchedule: RetrySchedule
+    /// Nền chuyển động (`.tcbg`, N7.2): vẽ bằng shader, không mở `AVPlayer`.
+    let generated: GeneratedBackgroundPool
 
     init(
         gpu: GPUContext, mediaLocator: any MediaLocator, health: SourceHealth? = nil,
@@ -262,6 +264,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         self.openTimeout = openTimeout
         self.hardOpenTimeout = max(openTimeout, hardOpenTimeout)
         self.retrySchedule = retrySchedule
+        self.generated = GeneratedBackgroundPool(gpu: gpu, mediaLocator: mediaLocator, health: health)
     }
 
     /// Số player đang giữ.
@@ -280,6 +283,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         frame: CGSize,
         fit: ContentFit
     ) -> VideoAvailability {
+        if generated.handles(video.media.id) { return generated.availability(of: video.media.id) }
         let now = CACurrentMediaTime()
         enum Action {
             case none
@@ -418,6 +422,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     }
 
     func frame(of video: VideoRef, for consumer: VideoConsumer, at time: Double) -> VideoFrame? {
+        if generated.handles(video.media.id) { return generated.frame(of: video, at: time) }
         let now = CACurrentMediaTime()
         let tap: PoolTap? = entries.withLockUnchecked { entries in
             guard let entry = entries[video.playbackID] else { return nil }
