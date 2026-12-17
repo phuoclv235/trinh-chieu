@@ -178,14 +178,19 @@ struct LightSceneEditingTests {
         module.previewScene(nil)
         #expect(!controller.state.isPreviewing)
 
-        let order = controller.state.scenes.map(\.id).reversed()
-        module.reorderScenes(Array(order))
-        #expect(controller.state.scenes.map(\.id) == Array(order))
+        let second = LightSceneEditing.newScene(
+            rig: rig, profiles: controller.profiles, scenes: Array(controller.scenes.values))
+        #expect(module.saveScene(second) == nil)
+        let order = Array(controller.state.scenes.map(\.id).reversed())
+        #expect(order.count == 2)
+        module.reorderScenes(order)
+        #expect(controller.state.scenes.map(\.id) == order)
 
         module.deleteScene(scene.id)
         #expect(controller.scenes[scene.id] == nil)
 
-        module.previewScene(controller.scenes.values.first)
+        // Xem thử nhận cảnh đang soạn (giá trị), kể cả cảnh đã xoá khỏi thư viện.
+        module.previewScene(second)
         #expect(controller.state.isPreviewing)
         module.setEnabled(false, environment: environment)
         #expect(module.session == nil)
