@@ -161,4 +161,25 @@ struct CaptureSupervisorTests {
             }
         }
     }
+
+    @Test("Thiết bị vừa cắm: nguồn đang chờ thử lại ngay, nhịp hỏng không bị xoá; nguồn đang chạy không đổi")
+    func retryWaitingNow() {
+        var supervisor = CaptureSupervisor()
+        _ = supervisor.update(demanded: [safari, keynote], now: 0)
+        supervisor.didFail(safari, reason: .inUse, now: 0)
+        let started = supervisor.didStart(keynote)
+        #expect(started)
+        // Hỏng lần hai để nhịp chờ thành 2 giây.
+        _ = supervisor.update(demanded: [safari, keynote], now: 1)
+        supervisor.didFail(safari, reason: .noTarget, now: 1)
+        #expect(supervisor.phases[safari] == .waiting(retryAt: 3, reason: .noTarget))
+        supervisor.retryWaitingNow(now: 1.5)
+        #expect(supervisor.phases[safari] == .waiting(retryAt: 1.5, reason: .noTarget))
+        #expect(supervisor.phases[keynote] == .running)
+        let actions = supervisor.update(demanded: [safari, keynote], now: 1.5)
+        #expect(actions == [.start(safari)])
+        supervisor.didFail(safari, reason: .noTarget, now: 1.5)
+        // Lần hỏng thứ ba: nhịp 5 giây, không quay về 1 giây.
+        #expect(supervisor.phases[safari] == .waiting(retryAt: 6.5, reason: .noTarget))
+    }
 }

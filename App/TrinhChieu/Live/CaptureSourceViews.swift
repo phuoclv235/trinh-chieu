@@ -196,6 +196,7 @@ struct CaptureSourceCard: View {
             case .noTarget: text = "Chờ \(what)"
             case .lost: text = "Mất hình · giữ khung cuối 5 giây rồi trống"
             case .notPermitted: text = "Chưa được phép"
+            case .inUse: text = "Ứng dụng khác đang dùng camera · đang thử lại"
             case .failed, .timedOut: text = "Đang thử lại · \(what)"
             }
             return CardState(text: text, lamp: .steady(Palette.late), isWaiting: true)

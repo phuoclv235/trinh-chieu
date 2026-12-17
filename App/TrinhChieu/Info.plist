@@ -26,6 +26,8 @@
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Hệ thống nhờ Keynote hoặc PowerPoint chuyển tệp trình chiếu thành ảnh từng trang.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Hệ thống dùng camera làm nguồn hình để chiếu, gửi lên Zoom và ghi hình.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Hệ thống mở trang điều khiển từ xa và trang phụ đề cho điện thoại trong mạng nội bộ của Hội Thánh.</string>
 	<key>NSMicrophoneUsageDescription</key>
