@@ -31,21 +31,27 @@ public enum AudienceResponse: Sendable, Hashable {
     }
 }
 
-/// Bảng đường cố định dưới `/live/` (TI.1 mục 3.2). Chỉ đọc ở PR 1: nhận `GET`, `HEAD`; không đọc tệp theo đường dẫn
-/// người dùng gửi; mọi trả lời mang tiêu đề an toàn. Không phụ thuộc ghép thiết bị (trang công khai trong mạng nội
+/// Bảng đường cố định dưới `/live/` (TI.1 mục 3.2). Nhận `GET`, `HEAD`; riêng `/live/messages` nhận `POST` (PR 2).
+/// Không đọc tệp theo đường dẫn người dùng gửi; mọi trả lời mang tiêu đề an toàn. Không phụ thuộc ghép thiết bị (trang công khai trong mạng nội
 /// bộ); lọc máy ngoài mạng nội bộ và kiểm `Host` do tầng nối làm (PR 3).
 public struct AudienceRouter: Sendable {
     public static let prefix = "/live/"
 
+    public static let messagesPath = "/live/messages"
+    /// Trần thân `POST /live/messages`; tầng nối dùng `HTTPRequestParser(maxBody:)` với số này.
+    public static let messageBodyLimit = 4_096
+
     let hub: AudienceHub
+    let inbox: AudienceInbox?
     let assets: AudienceAssets
     let settings: @Sendable () -> AudienceSettings
 
     public init(
-        hub: AudienceHub, assets: AudienceAssets = .bundled,
+        hub: AudienceHub, inbox: AudienceInbox? = nil, assets: AudienceAssets = .bundled,
         settings: @escaping @Sendable () -> AudienceSettings
     ) {
         self.hub = hub
+        self.inbox = inbox
         self.assets = assets
         self.settings = settings
     }
@@ -65,8 +71,17 @@ public struct AudienceRouter: Sendable {
 
     /// `peerAddress` dùng cho lời nhắn (PR 2); PR 1 không đọc.
     public func respond(to request: HTTPRequest, peerAddress: String) async -> AudienceResponse {
-        guard settings().enabled else {
+        let current = settings()
+        guard current.enabled else {
             return Self.text(404, "Không có trang này.")
+        }
+        if request.path == Self.messagesPath {
+            guard request.method == "POST" else {
+                var headers = Self.securityHeaders
+                headers["Allow"] = "POST"
+                return Self.text(405, "Chỉ nhận POST.", headers: headers)
+            }
+            return await submit(request, peerAddress: peerAddress, settings: current)
         }
         guard request.method == "GET" || request.method == "HEAD" else {
             var headers = Self.securityHeaders
@@ -120,6 +135,73 @@ public struct AudienceRouter: Sendable {
         default:
             return Self.text(404, "Không có trang này.")
         }
+    }
+
+    /// Thân của `POST /live/messages`.
+    struct MessageBody: Decodable {
+        var kind: String
+        var text: String
+        var name: String?
+        var code: String?
+    }
+
+    private func submit(_ request: HTTPRequest, peerAddress: String, settings: AudienceSettings) async
+        -> AudienceResponse
+    {
+        guard request.body.count <= Self.messageBodyLimit else {
+            return Self.json(413, ["error": "Lời nhắn quá dài."])
+        }
+        guard Self.isSameOrigin(request.headers["origin"], host: request.headers["host"]) else {
+            return Self.json(403, ["error": "Trang gửi không hợp lệ."])
+        }
+        guard request.headers["content-type"]?.lowercased().hasPrefix("application/json") == true,
+            let body = try? JSONDecoder().decode(MessageBody.self, from: Data(request.body))
+        else {
+            return Self.json(400, ["error": "Yêu cầu không hợp lệ."])
+        }
+        guard settings.messagesEnabled, let inbox else {
+            return Self.json(403, ["error": "Hiện chưa nhận lời nhắn."])
+        }
+        let result = await inbox.submit(
+            kind: body.kind, text: body.text, name: body.name, code: body.code, peerAddress: peerAddress)
+        switch result {
+        case .accepted:
+            return Self.json(202, ["status": "accepted"])
+        case .closed:
+            return Self.json(403, ["error": "Hiện chưa nhận lời nhắn."])
+        case .tooSoon(let seconds):
+            var headers = Self.securityHeaders
+            headers["Retry-After"] = String(seconds)
+            return Self.json(429, ["error": "Bạn gửi hơi nhanh, thử lại sau ít phút."], headers: headers)
+        case .tooMany:
+            return Self.json(429, ["error": "Bạn đã gửi đủ số lời nhắn của buổi này."])
+        case .full:
+            var headers = Self.securityHeaders
+            headers["Retry-After"] = "60"
+            return Self.json(503, ["error": "Hộp lời nhắn đang đầy, bạn thử lại sau."], headers: headers)
+        case .invalid(let field):
+            return Self.json(400, ["error": "Yêu cầu không hợp lệ.", "field": field])
+        }
+    }
+
+    /// `Origin` phải là chính máy chủ (`http://` + `Host`), như `PeerPolicy.isAllowedOrigin` của remote web.
+    static func isSameOrigin(_ origin: String?, host: String?) -> Bool {
+        guard let origin, let host, !host.isEmpty else {
+            return false
+        }
+        return origin.lowercased() == "http://" + host.lowercased()
+    }
+
+    static func json(
+        _ status: Int, _ payload: [String: String], headers: [String: String] = securityHeaders
+    ) -> AudienceResponse {
+        var headers = headers
+        headers["Content-Type"] = "application/json; charset=utf-8"
+        headers["Cache-Control"] = "no-store"
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let body = (try? encoder.encode(payload)) ?? Data("{}".utf8)
+        return .full(status: status, headers: headers, body: body)
     }
 
     /// `ETag` của `/live/state` theo `revision`.

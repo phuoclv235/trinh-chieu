@@ -91,9 +91,12 @@ struct AudienceRouterTests {
     @Test("Trang tắt: mọi đường 404; phương thức khác 405; đường lạ 404")
     func disabledAndMethods() async {
         let (router, _, box) = Self.router()
-        let post = await Self.respond(router, Self.get("/live/messages", method: "POST"))
+        let post = await Self.respond(router, Self.get("/live/state", method: "POST"))
         #expect(post.status == 405)
         #expect(post.headers["Allow"] == "GET, HEAD")
+        let getMessages = await Self.respond(router, Self.get("/live/messages"))
+        #expect(getMessages.status == 405)
+        #expect(getMessages.headers["Allow"] == "POST")
         for path in ["/live/x", "/live/../app.js", "/live/%2e%2e/", "/live//", "/live/APP.JS", "/live/app.js/"] {
             #expect(await Self.respond(router, Self.get(path)).status == 404, "\(path)")
         }

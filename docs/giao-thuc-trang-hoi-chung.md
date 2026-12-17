@@ -14,8 +14,8 @@ Mọi đường nằm dưới `/live/` trên cùng máy chủ web nội bộ v�
 | `GET /live/state` | JSON `AudienceState`, `ETag: "r<revision>"`; `If-None-Match` trùng thì 304 |
 | `GET /live/events` | Luồng SSE (mục 3); đầy chỗ thì 503 kèm `Retry-After: 5` |
 | `HEAD /live/events` | 200, không mở luồng, không giữ chỗ |
-| `POST /live/messages` | Lời nhắn hội chúng (PR 2; PR 1 trả 405) |
-| Đường khác dưới `/live/` | 404; phương thức khác `GET`, `HEAD` là 405 kèm `Allow` |
+| `POST /live/messages` | Lời nhắn hội chúng (mục 5); phương thức khác trên đường này là 405 kèm `Allow: POST` |
+| Đường khác dưới `/live/` | 404; phương thức khác `GET`, `HEAD` là 405 kèm `Allow: GET, HEAD` |
 
 Mọi trả lời có `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`.
 
@@ -53,3 +53,24 @@ Trần 300 người xem (cài đặt 10 đến 1 000). Người xem thứ 301 nh
 ## 4. Trang
 
 `index.html`, `app.js`, `app.css` thuần, không thư viện, không tải gì ngoài máy chủ này, không mã nội tuyến. Mọi chữ từ máy chủ đưa vào bằng `textContent`. Cỡ chữ lưu ở `localStorage` (`au-size`). Bản PR 1 là bản tạm; PR 3 chỉnh theo mẫu M3.
+
+## 5. Lời nhắn hội chúng (`POST /live/messages`)
+
+Thân JSON, `Content-Type: application/json`, tối đa 4 KB (bộ đọc của tầng nối trả 413 khi vượt):
+
+```json
+{"kind":"prayer","text":"Xin cầu thay cho…","name":"Tên (không bắt buộc)","code":"ABC123"}
+```
+
+`kind` là `question` (câu hỏi), `thanks` (điều cảm tạ) hoặc `prayer` (nan đề cầu nguyện). `code` là mã buổi 6 ký tự trong mã QR, đổi mỗi lần mở nhận lời nhắn. `Origin` phải là `http://` + `Host` của chính máy chủ.
+
+| Trả | Khi |
+| --- | --- |
+| 202 `{"status":"accepted"}` | Đã nhận (kể cả lời nhắn trùng lời nhắn đang chờ của cùng người gửi, và người gửi đã bị chặn: không lưu) |
+| 400 `{"error":…,"field":…}` | Sai `Content-Type`, JSON hỏng, loại lạ, chữ rỗng sau khi làm sạch |
+| 403 | Sai mã buổi, đang đóng nhận, cài đặt tắt lời nhắn, `Origin` lạ hoặc thiếu |
+| 413 | Thân quá 4 KB |
+| 429 kèm `Retry-After` | Gửi lần hai trong 10 giây, quá 3 lần trong 5 phút; không có `Retry-After` khi đã gửi đủ 15 lần của buổi |
+| 503 kèm `Retry-After: 60` | Hộp đầy (200 lời nhắn chờ) |
+
+Làm sạch: NFC; bỏ ký tự điều khiển và ký tự định dạng (đổi hướng chữ, ký tự ẩn); gộp khoảng trắng; tối đa 6 dòng (dòng thừa nối vào dòng cuối), 500 ký tự; tên một dòng, 40 ký tự. Không lọc từ ngữ: người trực là người duyệt. Lời nhắn chỉ ở bộ nhớ, không ghi đĩa, không vào nhật ký; khoá người gửi là băm của địa chỉ, mã buổi và muối riêng mỗi lần mở, không giữ địa chỉ thô.

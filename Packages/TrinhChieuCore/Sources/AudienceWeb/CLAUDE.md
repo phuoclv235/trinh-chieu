@@ -6,11 +6,11 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Phần không đụng mạng của trang hội chúng (TI.1): người dự mở bằng điện thoại để theo dõi lời bài hát, câu Kinh Thánh đang chiếu. Dựng trạng thái công khai từ trang đang lên (không bao giờ có ghi chú trang, chữ Màn hình nhắc, trang kế; tập dượt thì trống), phát qua `SSEFanout` có gộp 150 ms, bảng đường dưới `/live/`, trang ở `Resources/audience`. Giao thức: `docs/giao-thuc-trang-hoi-chung.md`. Tầng nối trên Mac (`AudienceBridge`, PR 3) và lời nhắn (`AudienceInbox`, PR 2) chưa có.
+Phần không đụng mạng của trang hội chúng (TI.1): người dự mở bằng điện thoại để theo dõi lời bài hát, câu Kinh Thánh đang chiếu. Dựng trạng thái công khai từ trang đang lên (không bao giờ có ghi chú trang, chữ Màn hình nhắc, trang kế; tập dượt thì trống), phát qua `SSEFanout` có gộp 150 ms, bảng đường dưới `/live/`, trang ở `Resources/audience`. Giao thức: `docs/giao-thuc-trang-hoi-chung.md`. Hộp lời nhắn hội chúng (`AudienceInbox`, PR 2): chỉ ở bộ nhớ, chặn gửi dồn theo khoá người gửi băm, `POST /live/messages`. Tầng nối trên Mac (`AudienceBridge`, PR 3) và ô lời nhắn ở màn Trực tiếp (PR 4) chưa có; trang chưa có ô gửi (theo mẫu M3).
 
 ## Kiểu chính
 
-`AudienceState`, `AudienceSettings`, `AudienceInput`, `AudienceStateBuilder`, `AudienceHub`, `AudienceRouter`
+`AudienceState`, `AudienceSettings`, `AudienceInput`, `AudienceStateBuilder`, `AudienceHub`, `AudienceRouter`, `AudienceInbox`, `AudienceMessage`
 
 ## Tệp nguy hiểm
 
@@ -27,6 +27,7 @@ Không.
 | Tệp | Nội dung |
 | --- | --- |
 | `AudienceHub.swift` | `AudienceHub`: Phát ``AudienceState`` tới các điện thoại đang mở trang hội chúng (TI.1 mục 3.2) qua `SSEFanout`. |
+| `AudienceInbox.swift` | `AudienceMessage`, `AudienceInbox`: Hộp lời nhắn hội chúng (TI.1 mục 4). |
 | `AudienceRouter.swift` | `AudienceResponse`, `AudienceRouter`, `AudienceAssets`: Bảng đường cố định dưới `/live/` (TI.1 mục 3.2). |
 | `AudienceState.swift` | `AudienceState`, `AudienceSettings`, `AudienceInput`, `AudienceStateBuilder`: Điều người dự được thấy trên trang hội chúng (TI.1 mục 3.1). |
 
