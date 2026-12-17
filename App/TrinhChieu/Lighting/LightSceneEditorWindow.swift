@@ -1,3 +1,4 @@
+import CoreModel
 import Lighting
 import LightingIO
 import SwiftUI
@@ -135,8 +136,24 @@ private struct LightSceneEditor: View {
             Button("Xoá", role: .destructive) { deleteCurrent() }
             Button("Thôi", role: .cancel) {}
         } message: {
-            Text(verbatim: "Tệp cảnh chuyển vào thùng rác của thư viện, khôi phục được.")
+            Text(verbatim: deleteMessage)
         }
+    }
+
+    /// Lời hộp hỏi xoá: số nơi đang gắn cảnh trong chương trình đang mở, các bộ trình chiếu của nó và Thao tác nhanh
+    /// (TL.8 mục 7.10). Chỉ đếm dữ liệu đã nạp, không quét cả thư viện.
+    private var deleteMessage: String {
+        let base = "Tệp cảnh chuyển vào thùng rác của thư viện, khôi phục được."
+        guard let id = draft?.scene.id else { return base }
+        let plan = environment.activePlan
+        let presentations = (plan?.items ?? []).compactMap { item -> Presentation? in
+            guard case .presentation(let entry) = item else { return nil }
+            return environment.library?.presentations[entry.presentationID]
+        }
+        let macros = (environment.library?.macros.values).map(Array.init) ?? []
+        let count = LightSceneUsage.count(of: id, plan: plan, macros: macros, presentations: presentations)
+        guard count > 0 else { return base }
+        return "Cảnh đang gắn ở ít nhất \(count) nơi; các hành động đó sẽ bị bỏ qua. " + base
     }
 
     // MARK: - Thanh công cụ

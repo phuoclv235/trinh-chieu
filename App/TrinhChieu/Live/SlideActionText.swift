@@ -10,6 +10,8 @@ import Foundation
         var icon: String
         /// Thứ được trỏ tới không còn: sẽ bỏ qua.
         var isMissing = false
+        /// Hành động còn đó nhưng không chạy trên máy này (điều khiển đèn đang tắt, TL.8 mục 7): chữ mờ, không cảnh báo.
+        var isDimmed = false
     }
 
     static func line(_ action: SlideAction, environment: AppEnvironment) -> Line {
@@ -92,7 +94,7 @@ import Foundation
     /// Dòng của hành động đèn (TL.8 mục 6.2).
     static func lightLine(_ action: SlideAction, sceneID: UUID, fade: Double?, directory: LightSceneDirectory) -> Line {
         guard directory.isAvailable else {
-            return Line(text: "Đèn: Cảnh đèn (điều khiển đèn đang tắt)", icon: "lightbulb", isMissing: true)
+            return Line(text: "Đèn: Cảnh đèn (điều khiển đèn đang tắt)", icon: "lightbulb", isDimmed: true)
         }
         guard let scene = directory.scene(sceneID) else {
             return Line(text: "Đèn: Cảnh đèn đã xoá", icon: "lightbulb", isMissing: true)
@@ -107,6 +109,27 @@ import Foundation
             let seconds = fade.rounded() == fade ? String(Int(fade)) : String(format: "%.1f", fade)
             text += " · mờ \(seconds) giây"
         }
+        return Line(text: text, icon: "lightbulb")
+    }
+
+    /// Câu đọc của hành động đèn ở dấu trên dòng mục và ô "Sắp đổi" (TL.8 mục 7.4, 7.5): "Đèn sang Cảnh …", "Bật đèn
+    /// chồng …", "Nhả đèn chồng …". Công tắc Đèn tắt: `nil` (không hiện gì).
+    static func lightEntryLine(_ action: SlideAction, directory: LightSceneDirectory) -> Line? {
+        guard directory.isAvailable else { return nil }
+        let id: UUID
+        let release: Bool
+        switch action {
+        case .runLightScene(let scene, _): (id, release) = (scene, false)
+        case .releaseLightScene(let scene, _): (id, release) = (scene, true)
+        default: return nil
+        }
+        guard let scene = directory.scene(id) else {
+            return Line(text: "Cảnh đèn đã xoá: sẽ bỏ qua", icon: "lightbulb", isMissing: true)
+        }
+        let text =
+            release
+            ? "Nhả đèn chồng \(scene.name)"
+            : scene.isOverlay ? "Bật đèn chồng \(scene.name)" : "Đèn sang Cảnh \(scene.name)"
         return Line(text: text, icon: "lightbulb")
     }
 
