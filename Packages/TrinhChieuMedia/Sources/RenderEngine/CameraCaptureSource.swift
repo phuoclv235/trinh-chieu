@@ -16,7 +16,9 @@ import os
 /// Mọi lời gọi AVFoundation (cấu hình, `startRunning`, `stopRunning`) chạy trên hàng đợi riêng của nguồn, có thời hạn
 /// ``CaptureSupervisor/callTimeoutSeconds``: quá hạn thì báo ``CameraCaptureError/timedOut``, không bao giờ treo người
 /// gọi, luồng chính hay luồng vẽ.
-public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, PixelBufferFrameSource,
+    @unchecked Sendable
+{
     public enum State: Sendable, Equatable {
         case idle
         case running
@@ -29,6 +31,8 @@ public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSample
     public let frameHoldSeconds: CFTimeInterval
     private let textureCache: CVMetalTextureCache
     private let latest = OSAllocatedUnfairLock<InputFrame?>(initialState: nil)
+    /// Đệm của khung mới nhất cho bộ tách người (TV.5): cùng khung với `latest`, đã lật gương nếu có.
+    private let latestBuffer = OSAllocatedUnfairLock<CameraPixelFrame?>(initialState: nil)
     private let lostAt = OSAllocatedUnfairLock<CFTimeInterval?>(initialState: nil)
     private let stateLock = OSAllocatedUnfairLock<State>(initialState: .idle)
     /// Phiên đang chạy; chỉ đọc ghi trên `sessionQueue`.
@@ -67,6 +71,15 @@ public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSample
             return nil
         }
         return latest.withLock { $0 }
+    }
+
+    /// Đệm khung mới nhất (TV.5), cùng quy tắc giữ khung cuối với ``latestFrame()``.
+    public func latestPixelBuffer() -> CameraPixelFrame? {
+        let lost = lostAt.withLock { $0 }
+        guard CaptureSupervisor.holdsFrame(lostAt: lost, now: CACurrentMediaTime(), limit: frameHoldSeconds) else {
+            return nil
+        }
+        return latestBuffer.withLock { $0 }
     }
 
     /// Bắt đầu bắt hình thiết bị `uniqueID` ở định dạng `format` (`nil`: tự chọn theo ``CameraFormatPicker``).
@@ -245,8 +258,11 @@ public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSample
         guard status == kCVReturnSuccess, let cvTexture, let texture = CVMetalTextureGetTexture(cvTexture) else {
             return
         }
-        let frame = InputFrame(texture: texture, timestamp: CACurrentMediaTime(), retain: cvTexture)
+        let now = CACurrentMediaTime()
+        let frame = InputFrame(texture: texture, timestamp: now, retain: cvTexture)
         latest.withLock { $0 = frame }
+        let pixelFrame = CameraPixelFrame(buffer: pixelBuffer, timestamp: now)
+        latestBuffer.withLock { $0 = pixelFrame }
         lostAt.withLock { $0 = nil }
         if state != .running {
             setState(.running)

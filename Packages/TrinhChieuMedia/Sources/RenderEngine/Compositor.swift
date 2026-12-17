@@ -32,6 +32,14 @@ public struct MaskParams: Sendable {
     }
 }
 
+/// Tách nền người (TV.5). Bố cục phải khớp struct `MatteParams` trong shader (16 byte).
+struct MatteParams {
+    var strength: Float
+    var lo: Float
+    var hi: Float
+    var pad: Float = 0
+}
+
 /// Hình bo góc cho viền, bóng. Bố cục phải khớp struct `ShapeParams` trong shader (48 byte).
 struct ShapeParams {
     var rect: SIMD4<Float>
@@ -101,6 +109,7 @@ public final class Compositor: @unchecked Sendable {
     let dissolvePipeline: any MTLRenderPipelineState
     let maskedPipeline: any MTLRenderPipelineState
     let shapePipeline: any MTLRenderPipelineState
+    let mattePipeline: any MTLRenderPipelineState
 
     public init(gpu: GPUContext, pixelFormat: MTLPixelFormat = .bgra8Unorm) throws {
         quadPipeline = try Self.makePipeline(
@@ -115,6 +124,7 @@ public final class Compositor: @unchecked Sendable {
         )
         maskedPipeline = try Self.makePipeline(gpu: gpu, fragment: "masked_fragment", pixelFormat: pixelFormat)
         shapePipeline = try Self.makePipeline(gpu: gpu, fragment: "shape_fragment", pixelFormat: pixelFormat)
+        mattePipeline = try Self.makePipeline(gpu: gpu, fragment: "matte_fragment", pixelFormat: pixelFormat)
     }
 
     private static func makePipeline(
@@ -175,6 +185,28 @@ public final class Compositor: @unchecked Sendable {
         encoder.setVertexBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
         encoder.setFragmentBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
         encoder.setFragmentTexture(texture, index: 0)
+        encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+    }
+
+    /// Vẽ khung camera `texture` nhân với mặt nạ người `matte` (TV.5): như ``drawQuad(_:texture:rect:targetSize:fit:opacity:mask:)``
+    /// kiểu `.stretch`; mặt nạ phủ đúng cả texture nên dùng chung toạ độ uv. `mask` (bo góc, chỉnh màu của lớp) vẫn áp.
+    func drawMatted(
+        _ encoder: any MTLRenderCommandEncoder, texture: any MTLTexture, matte: InputMatte, rect: CGRect,
+        targetSize: CGSize, mask: MaskParams?
+    ) {
+        var params = Self.params(
+            textureSize: CGSize(width: texture.width, height: texture.height), rect: rect, targetSize: targetSize,
+            fit: .stretch, opacity: 1, mixT: 0)
+        let everywhere = CGRect(x: -1e6, y: -1e6, width: 2e6, height: 2e6)
+        var layerMask = mask ?? MaskParams(rect: everywhere, radius: 0, opacity: 1)
+        var matteParams = MatteParams(strength: matte.strength, lo: matte.edge.lo, hi: matte.edge.hi)
+        encoder.setRenderPipelineState(mattePipeline)
+        encoder.setVertexBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
+        encoder.setFragmentBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
+        encoder.setFragmentBytes(&layerMask, length: MemoryLayout<MaskParams>.stride, index: 1)
+        encoder.setFragmentBytes(&matteParams, length: MemoryLayout<MatteParams>.stride, index: 2)
+        encoder.setFragmentTexture(texture, index: 0)
+        encoder.setFragmentTexture(matte.texture, index: 1)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
     }
 
