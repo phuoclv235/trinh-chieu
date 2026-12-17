@@ -854,7 +854,7 @@ struct OutputLookEditorWindow: View {
         }
         if case .input(let source) = region.component {
             inputName =
-                source == .mainCamera ? "Camera chính" : environment.captureSources.list[id: source]?.name
+                source == .mainCamera ? "Camera chính" : environment.captureSources.list[source]?.name
         }
         return LookLayerText.kind(region.component, mediaName: mediaName, inputName: inputName)
     }
