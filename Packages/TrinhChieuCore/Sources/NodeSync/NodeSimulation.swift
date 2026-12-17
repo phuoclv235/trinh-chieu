@@ -1,0 +1,1021 @@
+import CoreModel
+import Foundation
+import LocalWeb
+
+/// Kết quả một lần chạy `NodeSimulation`.
+public struct NodeSimulationResult: Sendable {
+    /// Dòng quan sát được, mỗi dòng một sự kiện, có mốc giờ giả (stdout của `node-replay`).
+    public var lines: [String]
+    /// Thống kê cuối (stderr của `node-replay`).
+    public var stats: [String]
+    /// Bất biến bị vi phạm (rỗng là đạt).
+    public var violations: [String]
+    public var nodes: [NodeSimulationNode]
+    /// `epoch` của máy chủ lúc kết thúc.
+    public var epoch: UUID
+    /// Đã soát bất biến "lặng 3 giây thì mọi máy con `online` vẽ đúng cảnh mới nhất" (kịch bản kết thúc đủ lặng).
+    public var checkedSettled: Bool
+}
+
+/// Tình trạng cuối của một máy con trong mô phỏng.
+public struct NodeSimulationNode: Sendable {
+    public var name: String
+    public var phase: NodeClientPhase
+    public var assignment: NodeAssignment
+    public var latencyMs: Double
+    public var jitterMs: Double
+    /// Độ lệch ước lượng trừ độ lệch thật (giây); `nil` khi chưa có ước lượng.
+    public var clockError: TimeInterval?
+    /// Thời gian khứ hồi nhanh nhất trong cửa sổ ước lượng.
+    public var fastestRoundTrip: TimeInterval?
+    /// Cảnh đang vẽ theo Đầu ra đích.
+    public var presented: [OutputTarget: NodePresentedScene]
+}
+
+/// Bộ sinh số có hạt giống (SplitMix64) cho mô phỏng: tất định, cùng hạt giống cùng dãy số.
+struct NodeSimRandom: Sendable {
+    private var state: UInt64
+
+    init(seed: UInt64) {
+        state = seed
+    }
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+
+    /// Số trong [0, 1).
+    mutating func unit() -> Double {
+        Double(next() >> 11) / Double(UInt64(1) << 53)
+    }
+}
+
+/// Nguồn số có khoá, cho các hàm `@Sendable` mà `NodeRegistry`, `NodeClient` cần (mô phỏng chạy một luồng).
+final class NodeSimSource: @unchecked Sendable {
+    private let lock = NSLock()
+    private var random: NodeSimRandom
+    private var counter: UInt64 = 0
+
+    init(seed: UInt64) {
+        random = NodeSimRandom(seed: seed)
+    }
+
+    func next() -> UInt64 {
+        lock.lock()
+        defer { lock.unlock() }
+        return random.next()
+    }
+
+    func bytes(_ count: Int) -> [UInt8] {
+        lock.lock()
+        defer { lock.unlock() }
+        return (0..<max(count, 0)).map { _ in UInt8(truncatingIfNeeded: random.next()) }
+    }
+
+    /// UUID đếm: 00000000-0000-0000-0000-000000000001, ...
+    func uuid() -> UUID {
+        lock.lock()
+        defer { lock.unlock() }
+        counter += 1
+        return NodeSimulation.countedUUID(prefix: "00000000", counter)
+    }
+}
+
+/// Đồng hồ giả của máy chủ (cho `SSEFanout` và mốc `t3`).
+final class NodeSimClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var seconds: TimeInterval = 0
+
+    var time: TimeInterval {
+        lock.lock()
+        defer { lock.unlock() }
+        return seconds
+    }
+
+    var date: Date { Date(timeIntervalSince1970: NodeSimulation.masterBase + time) }
+
+    func set(_ value: TimeInterval) {
+        lock.lock()
+        seconds = value
+        lock.unlock()
+    }
+}
+
+/// Mô phỏng một máy chủ thật trong bộ nhớ (`NodeRegistry`, `NodeHub`, `NodeRouter`) và nhiều `NodeClient`, với đồng
+/// hồ giả và hàng sự kiện theo thời gian (giai đoạn 2b, TM.4). Lõi của công cụ `node-replay` và test vòng kín.
+///
+/// Yêu cầu của máy con được ghi thành byte HTTP rồi đọc lại bằng `HTTPRequestParser` trước khi vào bảng đường; luồng
+/// SSE của hub được ghi thành byte rồi đưa vào `NodeClient` qua `streamBytes`. Mỗi máy con có đồng hồ đơn điệu lệch
+/// riêng và đường nối có trễ, nhiễu (hạt giống), có thể đứt. Sự kiện trùng giờ chạy theo số thứ tự thêm vào: cùng kịch
+/// bản và hạt giống cho cùng kết quả từng byte. Không đụng mạng, không ngủ, không đọc đồng hồ thật.
+public actor NodeSimulation {
+    /// Giờ máy chủ lúc mô phỏng bắt đầu (giây từ 1970).
+    public static let masterBase: TimeInterval = 1_800_000_000
+    /// Đồng hồ đơn điệu của máy con lúc bắt đầu, trước khi cộng độ lệch.
+    public static let nodeUptimeBase: TimeInterval = 1000
+    public static let masterID = UUID(uuidString: "DDDDDDDD-0000-0000-0000-000000000004") ?? UUID()
+    public static let masterName = "Máy chủ"
+    public static let endpoint = NodeMasterEndpoint(
+        masterID: masterID, name: masterName, host: "192.168.1.20", port: 8717)
+    /// Lặng chừng này giây cuối kịch bản thì soát bất biến "vẽ đúng cảnh mới nhất".
+    public static let settleTime: TimeInterval = 3
+    /// Lỗi tức thời của đường nối (máy biết ngay cáp rút, máy chủ tắt).
+    static let instantFailure: TimeInterval = 0.001
+    static let tickInterval: TimeInterval = 1
+    static let appInfo = NodeAppInfo(version: "1.0", build: "100")
+
+    enum Kind: Sendable {
+        case script(Int)
+        case client(Int, NodeClientEvent, link: Int)
+        case arrive(Int, NodeRequest, stream: Bool, link: Int, generation: Int)
+        case timer(Int, NodeTimer, token: Int)
+        case tick
+    }
+
+    struct Entry: Sendable {
+        var time: TimeInterval
+        var seq: Int
+        var kind: Kind
+
+        func before(_ other: Entry) -> Bool {
+            time < other.time || (time == other.time && seq < other.seq)
+        }
+    }
+
+    /// Hàng sự kiện min-heap theo (giờ, số thứ tự).
+    struct Queue: Sendable {
+        private var heap: [Entry] = []
+
+        var isEmpty: Bool { heap.isEmpty }
+        var first: Entry? { heap.first }
+
+        mutating func push(_ entry: Entry) {
+            heap.append(entry)
+            var child = heap.count - 1
+            while child > 0 {
+                let parent = (child - 1) / 2
+                guard heap[child].before(heap[parent]) else {
+                    break
+                }
+                heap.swapAt(child, parent)
+                child = parent
+            }
+        }
+
+        mutating func pop() -> Entry? {
+            guard !heap.isEmpty else {
+                return nil
+            }
+            heap.swapAt(0, heap.count - 1)
+            let top = heap.removeLast()
+            var parent = 0
+            while true {
+                let left = parent * 2 + 1
+                let right = left + 1
+                var smallest = parent
+                if left < heap.count, heap[left].before(heap[smallest]) {
+                    smallest = left
+                }
+                if right < heap.count, heap[right].before(heap[smallest]) {
+                    smallest = right
+                }
+                guard smallest != parent else {
+                    break
+                }
+                heap.swapAt(parent, smallest)
+                parent = smallest
+            }
+            return top
+        }
+    }
+
+    final class SimNode {
+        let name: String
+        let index: Int
+        let nodeID: NodeID
+        var client: NodeClient
+        let displays: [NodeDisplay]
+        let skew: Double
+        let latency: Double
+        let jitter: Double
+        var random: NodeSimRandom
+        var linkUp = true
+        /// Tăng mỗi lần đứt: mọi việc đang trên đường của lần nối cũ bị bỏ.
+        var link = 0
+        var available = Set<MediaID>()
+        var manifest: MediaManifest?
+        var shownCode: String?
+        var timerTokens: [NodeTimer: Int] = [:]
+        /// Yêu cầu (không phải luồng) chưa có kết quả.
+        var pending = Set<NodeRequestID>()
+        var cancelled = Set<NodeRequestID>()
+        var streamRequest: NodeRequestID?
+        var streamOpened = false
+        var subscription: NodeHub.Subscription?
+        var subscriptionGeneration = 0
+        /// Byte luồng tới theo thứ tự (TCP): lần giao sau không sớm hơn lần trước.
+        var streamDeliveredAt: TimeInterval = 0
+        var presented: [OutputTarget: NodePresentedScene] = [:]
+        var warnings = ""
+
+        init(
+            name: String,
+            index: Int,
+            client: NodeClient,
+            displays: [NodeDisplay],
+            skew: Double,
+            latency: Double,
+            jitter: Double,
+            random: NodeSimRandom
+        ) {
+            self.name = name
+            self.index = index
+            self.nodeID = client.nodeID
+            self.client = client
+            self.displays = displays
+            self.skew = skew
+            self.latency = latency
+            self.jitter = jitter
+            self.random = random
+        }
+
+        var address: String { "192.168.1.\(100 + index)" }
+    }
+
+    private let steps: [NodeScriptStep]
+    private let seed: UInt64
+    private let clock: NodeSimClock
+    private let source: NodeSimSource
+    private var queue = Queue()
+    private var seq = 0
+    private var now: TimeInterval = 0
+    private var nodes: [SimNode] = []
+    private var lines: [String] = []
+    private var violations: [String] = []
+
+    private var registry: NodeRegistry
+    private var hub: NodeHub
+    private var router: NodeRouter
+    private var generation = 1
+    private var serverUp = true
+    private var manifest: MediaManifest?
+    private var manifestVersion: UInt64 = 0
+    private var scenes: [OutputTarget: RenderScene] = [:]
+    private var published = false
+    private var epochs: [UUID] = []
+
+    private var stats = Stats()
+
+    struct Stats: Sendable {
+        var events = 0
+        var requests = 0
+        var streamBytes = 0
+        var presents = 0
+        var reconnects = 0
+    }
+
+    /// `seed` thay hạt giống của kịch bản (bước `seed`), cho test chạy nhiều hạt giống.
+    public init(steps: [NodeScriptStep], seed: UInt64? = nil) {
+        self.steps = steps
+        var scriptSeed: UInt64 = 1
+        for step in steps {
+            if case .seed(let value) = step.action {
+                scriptSeed = value
+                break
+            }
+        }
+        let chosen = seed ?? scriptSeed
+        self.seed = chosen
+        let clock = NodeSimClock()
+        let source = NodeSimSource(seed: chosen ^ 0x5EED)
+        self.clock = clock
+        self.source = source
+        let epoch = Self.countedUUID(prefix: "EEEEEEEE", 1)
+        epochs = [epoch]
+        registry = NodeRegistry(
+            masterID: Self.masterID, masterName: Self.masterName, randomBytes: { source.bytes($0) },
+            makeUUID: { source.uuid() })
+        hub = NodeHub(masterID: Self.masterID, masterName: Self.masterName, epoch: epoch, clock: { clock.date })
+        router = NodeRouter(registry: registry, hub: hub, clock: { clock.date })
+        for target in OutputTarget.allCases {
+            scenes[target] = RenderScene.empty(canvas: .fullHD)
+        }
+    }
+
+    static func countedUUID(prefix: String, _ value: UInt64) -> UUID {
+        let tail = String(value, radix: 16, uppercase: true)
+        let text = prefix + "-0000-0000-0000-" + String(repeating: "0", count: max(12 - tail.count, 0)) + tail
+        return UUID(uuidString: text) ?? UUID()
+    }
+
+    // MARK: - Chạy
+
+    public func run() async -> NodeSimulationResult {
+        var endTime: TimeInterval = 0
+        var lastActivity: TimeInterval = 0
+        for (index, step) in steps.enumerated() {
+            schedule(step.at, .script(index))
+            endTime = max(endTime, step.at)
+            switch step.action {
+            case .status, .end, .seed:
+                break
+            default:
+                lastActivity = max(lastActivity, step.at)
+            }
+        }
+        schedule(Self.tickInterval, .tick)
+        while let entry = queue.first, entry.time <= endTime {
+            _ = queue.pop()
+            now = entry.time
+            clock.set(now)
+            stats.events += 1
+            await handle(entry.kind)
+        }
+        now = endTime
+        clock.set(now)
+        let checked = endTime - lastActivity >= Self.settleTime
+        if checked {
+            checkSettled()
+        }
+        return NodeSimulationResult(
+            lines: lines, stats: statLines(), violations: violations, nodes: nodes.map(summary),
+            epoch: hub.epoch, checkedSettled: checked)
+    }
+
+    private func schedule(_ time: TimeInterval, _ kind: Kind) {
+        seq += 1
+        queue.push(Entry(time: time, seq: seq, kind: kind))
+    }
+
+    private func handle(_ kind: Kind) async {
+        switch kind {
+        case .script(let index):
+            await perform(steps[index])
+        case .client(let index, let event, let link):
+            let node = nodes[index]
+            guard link == node.link else {
+                return
+            }
+            switch event {
+            case .response(let id, _, _, _), .requestFailed(let id):
+                if node.streamRequest == id {
+                    node.streamRequest = nil
+                } else {
+                    node.pending.remove(id)
+                    if node.cancelled.remove(id) != nil {
+                        return
+                    }
+                }
+            case .streamOpened(let id):
+                guard node.streamRequest == id else {
+                    return
+                }
+                node.streamOpened = true
+            case .streamClosed(let id):
+                if node.streamRequest == id {
+                    node.streamRequest = nil
+                    node.streamOpened = false
+                }
+            case .streamBytes(_, let data):
+                stats.streamBytes += data.count
+            default:
+                break
+            }
+            await deliver(index, event)
+        case .arrive(let index, let request, let stream, let link, let generation):
+            await arrive(index, request, stream: stream, link: link, generation: generation)
+        case .timer(let index, let timer, let token):
+            guard nodes[index].timerTokens[timer] == token else {
+                return
+            }
+            await deliver(index, .timerFired(timer))
+        case .tick:
+            schedule(now + Self.tickInterval, .tick)
+            if serverUp {
+                await hub.sendKeepAlives()
+                await pump()
+                await noteWarnings()
+            }
+        }
+    }
+
+    private func deliver(_ index: Int, _ event: NodeClientEvent) async {
+        let node = nodes[index]
+        let time = NodeClientTime(uptime: uptime(node))
+        let effects = node.client.handle(event, now: time)
+        await apply(effects, to: index)
+    }
+
+    private func uptime(_ node: SimNode) -> TimeInterval {
+        Self.nodeUptimeBase + node.skew + now
+    }
+
+    private func delay(_ node: SimNode) -> TimeInterval {
+        (node.latency + node.random.unit() * node.jitter) / 1000
+    }
+
+    private func log(_ text: String) {
+        let stamp = String(format: "%.3f", now)
+        lines.append(String(repeating: " ", count: max(8 - stamp.count, 0)) + stamp + " " + text)
+    }
+
+    // MARK: - Việc của máy con
+
+    private func apply(_ effects: [NodeClientEffect], to index: Int) async {
+        let node = nodes[index]
+        for effect in effects {
+            switch effect {
+            case .browse:
+                if serverUp, node.linkUp {
+                    schedule(now + delay(node), .client(index, .masterFound(Self.endpoint), link: node.link))
+                }
+            case .request(let request):
+                send(request, from: index, stream: false)
+            case .openStream(let request):
+                node.streamRequest = request.id
+                node.streamOpened = false
+                send(request, from: index, stream: true)
+            case .closeStream(let id):
+                if node.streamRequest == id {
+                    node.streamRequest = nil
+                    node.streamOpened = false
+                }
+                await dropSubscription(node)
+            case .cancelRequest(let id):
+                if node.pending.contains(id) {
+                    node.cancelled.insert(id)
+                }
+            case .setTimer(let timer, let after):
+                let token = (node.timerTokens[timer] ?? 0) + 1
+                node.timerTokens[timer] = token
+                schedule(now + after, .timer(index, timer, token: token))
+            case .cancelTimer(let timer):
+                node.timerTokens[timer] = (node.timerTokens[timer] ?? 0) + 1
+            case .present(let scene):
+                present(scene, on: node)
+            case .assignment(let assignment):
+                let text = assignment.displays.keys.sorted().map { "\($0)→\(assignment.displays[$0]?.rawValue ?? "")" }
+                log("\(node.name) gán vai: " + (text.isEmpty ? "không dùng màn nào" : text.joined(separator: ", ")))
+            case .showPairingCode(let code, _):
+                node.shownCode = code
+                log("\(node.name) hiện mã ghép \(code)")
+            case .hidePairingCode:
+                node.shownCode = nil
+                log("\(node.name) ẩn mã ghép")
+            case .saveCredentials:
+                log("\(node.name) lưu mã thiết bị")
+            case .clearCredentials:
+                log("\(node.name) xoá mã thiết bị")
+            case .manifestReceived(let received):
+                node.manifest = received
+                log("\(node.name) nhận Danh sách cần có v\(received.version) (\(received.items.count) mục)")
+                await deliver(index, .mediaChanged(available: node.available, plan: mediaPlan(node)))
+            case .phaseChanged(let phase):
+                if case .reconnecting = phase {
+                    stats.reconnects += 1
+                }
+                log("\(node.name) pha: \(Self.describe(phase))")
+            case .masterSaysBye:
+                log("\(node.name) máy chủ báo thoát")
+            }
+        }
+    }
+
+    private func send(_ request: NodeRequest, from index: Int, stream: Bool) {
+        let node = nodes[index]
+        stats.requests += 1
+        if !stream {
+            node.pending.insert(request.id)
+        }
+        guard node.linkUp, serverUp else {
+            schedule(now + Self.instantFailure, .client(index, .requestFailed(request.id), link: node.link))
+            return
+        }
+        schedule(
+            now + delay(node),
+            .arrive(index, request, stream: stream, link: node.link, generation: generation))
+    }
+
+    private func present(_ scene: NodePresentedScene, on node: SimNode) {
+        stats.presents += 1
+        let state = scene.isComplete ? "đủ" : "thiếu " + scene.pendingMedia.map(\.rawValue).joined(separator: ", ")
+        log("\(node.name) vẽ \(scene.target.rawValue) \(epochTag(scene.epoch)) r\(scene.revision) \(state)")
+        if !node.client.assignment.targets.contains(scene.target) {
+            violations.append(
+                String(format: "%.3f", now) + " \(node.name) vẽ \(scene.target.rawValue) dù không được gán")
+        }
+        if let last = node.presented[scene.target], last.epoch == scene.epoch, scene.revision < last.revision {
+            violations.append(
+                String(format: "%.3f", now)
+                    + " \(node.name) \(scene.target.rawValue) lùi từ r\(last.revision) về r\(scene.revision)")
+        }
+        node.presented[scene.target] = scene
+    }
+
+    private func mediaPlan(_ node: SimNode) -> NodeMediaReport? {
+        guard let manifest = node.manifest else {
+            return nil
+        }
+        let complete = manifest.items.filter { node.available.contains($0.id) }.map {
+            MediaCacheEntry(
+                id: $0.id, fileExtension: $0.fileExtension, byteCount: $0.byteCount, etag: $0.etag,
+                lastUsed: Date(timeIntervalSince1970: Self.masterBase))
+        }
+        let plan = MediaSyncPlanner.plan(
+            manifest: manifest, cache: MediaCacheSnapshot(complete: complete), urgent: node.client.gate.missingMedia)
+        return NodeMediaReport(manifestVersion: manifest.version, plan: plan)
+    }
+
+    // MARK: - Máy chủ
+
+    private func arrive(_ index: Int, _ request: NodeRequest, stream: Bool, link: Int, generation: Int) async {
+        let node = nodes[index]
+        guard link == node.link, node.linkUp else {
+            return
+        }
+        guard generation == self.generation, serverUp else {
+            schedule(now + delay(node), .client(index, .requestFailed(request.id), link: node.link))
+            return
+        }
+        let bytes = Self.httpBytes(request)
+        var parser = HTTPRequestParser(maxBody: HTTPRequestParser.maxBodyLimit)
+        // Nạp hai mẩu để đi qua đường nạp dần của bộ đọc.
+        let half = bytes.count / 2
+        var parsed = parser.feed(bytes[..<half])
+        if parsed == .needMore {
+            parsed = parser.feed(bytes[half...])
+        }
+        let response: NodeResponse
+        switch parsed {
+        case .request(let http):
+            let peer = NodePeer(address: node.address, isLocal: true)
+            response = await router.respond(to: http, from: peer, now: clock.date)
+        case .reject(let status):
+            response = .full(status: status, headers: [:], body: Data())
+        case .needMore:
+            response = .full(status: 400, headers: [:], body: Data())
+        }
+        let back = now + delay(node)
+        switch response {
+        case .full(let status, let headers, let body):
+            let text = String(decoding: body, as: UTF8.self)
+            schedule(
+                back, .client(index, .response(request.id, status: status, headers: headers, body: text), link: link))
+        case .eventStream(_, let subscription):
+            guard stream, node.streamRequest == request.id else {
+                await hub.unsubscribe(subscription)
+                break
+            }
+            await dropSubscription(node)
+            node.subscription = subscription
+            node.subscriptionGeneration = generation
+            node.streamDeliveredAt = max(back, node.streamDeliveredAt)
+            schedule(node.streamDeliveredAt, .client(index, .streamOpened(request.id), link: link))
+        case .media:
+            let body = NodeCoding.encodeLine(NodeErrorBody(error: "not-found")) ?? "{}"
+            schedule(back, .client(index, .response(request.id, status: 404, headers: [:], body: body), link: link))
+        }
+        await pump()
+    }
+
+    static func httpBytes(_ request: NodeRequest) -> [UInt8] {
+        var head = "\(request.method) \(request.path) HTTP/1.1\r\n"
+        head += "Host: \(request.endpoint.host):\(request.endpoint.port)\r\n"
+        for name in request.headers.keys.sorted() {
+            head += "\(name): \(request.headers[name] ?? "")\r\n"
+        }
+        let body = Array(request.body.utf8)
+        if !body.isEmpty {
+            head += "Content-Length: \(body.count)\r\n"
+        }
+        head += "\r\n"
+        return Array(head.utf8) + body
+    }
+
+    /// Đưa sự kiện đang chờ của mọi luồng đang mở thành byte tới máy con.
+    private func pump() async {
+        for node in nodes {
+            guard let subscription = node.subscription, node.subscriptionGeneration == generation else {
+                continue
+            }
+            let messages = await hub.takePending(subscription)
+            guard !messages.isEmpty else {
+                continue
+            }
+            let final = messages.contains { $0.event == NodeEventName.revoked || $0.event == NodeEventName.bye }
+            streamDeliver(node, messages.map(\.text).joined(), close: final)
+        }
+    }
+
+    private func streamDeliver(_ node: SimNode, _ text: String, close: Bool) {
+        guard let request = node.streamRequest, node.linkUp else {
+            return
+        }
+        let at = max(now + delay(node), node.streamDeliveredAt)
+        node.streamDeliveredAt = at
+        schedule(at, .client(node.index, .streamBytes(request, Data(text.utf8)), link: node.link))
+        if close {
+            node.subscription = nil
+            schedule(at, .client(node.index, .streamClosed(request), link: node.link))
+        }
+    }
+
+    private func dropSubscription(_ node: SimNode) async {
+        if let subscription = node.subscription, node.subscriptionGeneration == generation {
+            await hub.unsubscribe(subscription)
+        }
+        node.subscription = nil
+    }
+
+    private func noteWarnings() async {
+        for status in await hub.statuses(now: clock.date) {
+            guard let node = nodes.first(where: { $0.nodeID == status.nodeID }) else {
+                continue
+            }
+            let text = status.warnings.map(Self.describe).joined(separator: "; ")
+            if text != node.warnings {
+                node.warnings = text
+                log("máy chủ cảnh báo \(node.name): " + (text.isEmpty ? "hết" : text))
+            }
+        }
+    }
+
+    // MARK: - Bước kịch bản
+
+    private func perform(_ step: NodeScriptStep) async {
+        switch step.action {
+        case .seed, .end:
+            break
+        case .node(let name, let displays, let skew, let latency, let jitter):
+            await addNode(name: name, displays: displays, skew: skew, latency: latency, jitter: jitter)
+        case .approve(let name, let wrong):
+            await approve(name, wrong: wrong)
+        case .assign(let name, let display, let target):
+            guard let node = find(name) else {
+                return
+            }
+            let done = await router.setAssignment(
+                nodeID: node.nodeID, displayID: display, target: target, now: clock.date)
+            log("máy chủ gán \(name)·\(display) → \(target?.rawValue ?? "không dùng")" + (done ? "" : " (chưa ghép)"))
+            await pump()
+        case .publish(let target, let layers):
+            await publish(target, layers: layers)
+        case .manifest(let items):
+            manifestVersion += 1
+            let entries = items.map {
+                MediaManifestItem(
+                    id: $0.id, fileExtension: $0.fileExtension, byteCount: $0.bytes, etag: "\($0.bytes)-1",
+                    priority: .onAir)
+            }
+            let next = MediaManifest(version: manifestVersion, items: entries)
+            manifest = next
+            log("máy chủ đổi Danh sách cần có v\(manifestVersion) (\(entries.count) mục)")
+            if serverUp {
+                await hub.setManifest(next)
+                await pump()
+            }
+        case .mediaArrive(let name, let media):
+            guard let node = find(name) else {
+                return
+            }
+            node.available.insert(media)
+            log("\(name) có tệp \(media.rawValue)")
+            await deliver(node.index, .mediaChanged(available: node.available, plan: mediaPlan(node)))
+        case .linkDown(let name):
+            guard let node = find(name) else {
+                return
+            }
+            await linkDown(node)
+        case .linkUp(let name):
+            guard let node = find(name), !node.linkUp else {
+                return
+            }
+            node.linkUp = true
+            log("\(name) nối lại mạng")
+            if serverUp {
+                schedule(now + delay(node), .client(node.index, .masterFound(Self.endpoint), link: node.link))
+            }
+        case .masterRestart:
+            await restart()
+        case .revoke(let name):
+            guard let node = find(name) else {
+                return
+            }
+            log("máy chủ gỡ \(name)")
+            await registry.revoke(node.nodeID)
+            let drained = await hub.revokeAndDrain(node.nodeID)
+            if let subscription = node.subscription, node.subscriptionGeneration == generation,
+                let messages = drained[subscription]
+            {
+                streamDeliver(node, messages.map(\.text).joined(), close: true)
+            }
+            node.subscription = nil
+        case .bye:
+            log("máy chủ thoát (bye)")
+            await hub.shutdown()
+            await pump()
+            serverUp = false
+        case .corrupt(let name):
+            guard let node = find(name), node.streamOpened else {
+                return
+            }
+            log("chèn cảnh hỏng vào luồng của \(name)")
+            let epoch = hub.epoch.uuidString
+            let text =
+                "event: scene\ndata: {\"epoch\":\"\(epoch)\",\"scene\":{\"revision\":\"x\"},\"target\":\"program\"}\n\n"
+            streamDeliver(node, text, close: false)
+        case .status:
+            await printStatus()
+        }
+    }
+
+    private func find(_ name: String) -> SimNode? {
+        nodes.first { $0.name == name }
+    }
+
+    private func addNode(name: String, displays: [String], skew: Double, latency: Double, jitter: Double) async {
+        let index = nodes.count
+        let nodeID = NodeID(Self.countedUUID(prefix: String(format: "%08X", index + 1), UInt64(index + 1)))
+        let codes = NodeSimSource(seed: seed &+ UInt64(index + 1) &* 0x2545_F491_4F6C_DD1D)
+        let client = NodeClient(nodeID: nodeID, name: name, app: Self.appInfo, random: { codes.next() })
+        let list = displays.map { NodeDisplay(id: $0, name: "Màn " + $0, pixelSize: .fullHD, refreshRate: 60) }
+        let random = NodeSimRandom(seed: seed ^ (UInt64(index + 1) &* 0x9E37_79B9_7F4A_7C15))
+        let node = SimNode(
+            name: name, index: index, client: client, displays: list, skew: skew, latency: latency, jitter: jitter,
+            random: random)
+        nodes.append(node)
+        log("thêm máy con \(name): màn \(displays.joined(separator: ", ")), lệch \(Self.ms(skew)) ms")
+        await deliver(index, .displaysChanged(list))
+        await deliver(index, .start(savedToken: nil, savedMasterID: nil))
+    }
+
+    private func approve(_ name: String, wrong: Bool) async {
+        guard let node = find(name) else {
+            return
+        }
+        let pending = await registry.pendingRequests(now: clock.date).first { $0.nodeID == node.nodeID }
+        guard let pending, let code = node.shownCode else {
+            log("máy chủ: \(name) không có yêu cầu ghép")
+            return
+        }
+        let typed =
+            wrong ? String(code.map { $0 == "9" ? "0" : Character(String(($0.wholeNumberValue ?? 0) + 1)) }) : code
+        switch await registry.approve(requestID: pending.requestID, typedCode: typed, now: clock.date) {
+        case .approved:
+            log("máy chủ: người trực gõ mã \(typed), \(name) ghép xong")
+        case .wrongCode(let left):
+            log("máy chủ: người trực gõ sai mã \(typed) cho \(name), còn \(left) lần")
+        case .cancelled:
+            log("máy chủ: sai mã lần cuối, huỷ yêu cầu của \(name)")
+        case .expired:
+            log("máy chủ: yêu cầu của \(name) hết hạn")
+        case .notFound:
+            log("máy chủ: không thấy yêu cầu của \(name)")
+        case .full:
+            log("máy chủ: đủ máy con, không ghép \(name)")
+        }
+    }
+
+    private func publish(_ target: OutputTarget, layers: [NodeScriptLayer]) async {
+        let revision = (scenes[target]?.revision ?? 0) + 1
+        let scene = RenderScene(revision: revision, canvasSize: .fullHD, layers: layers.map(renderLayer))
+        scenes[target] = scene
+        published = true
+        log("máy chủ phát \(target.rawValue) r\(revision)")
+        if serverUp {
+            await hub.publish(publication(), now: clock.date)
+            await pump()
+        }
+    }
+
+    private func publication() -> ScenePublication {
+        let empty = RenderScene.empty(canvas: .fullHD)
+        return ScenePublication(
+            program: scenes[.program] ?? empty, broadcast: scenes[.broadcast] ?? empty,
+            stage: scenes[.stage] ?? empty)
+    }
+
+    private func renderLayer(_ layer: NodeScriptLayer) -> RenderLayer {
+        let frame = PixelRect(size: .fullHD)
+        switch layer {
+        case .text(let text):
+            let style = ResolvedTextStyle(
+                fontFamily: "system", fontWeight: 400, fontSize: 64, color: .white, alignment: .center,
+                verticalAlignment: .middle, lineHeight: 1.2, letterSpacing: 0, stroke: .none, shadow: .none,
+                box: .none)
+            let block = TextBlock(string: text, style: style, autoFit: .none)
+            return RenderLayer(
+                kind: .slide, contentID: UUID(hashing: "text:" + text), items: [.text(block, frame: frame)])
+        case .image(let id):
+            return RenderLayer(
+                kind: .background, contentID: id.contentUUID,
+                items: [.image(MediaRef(id: id), frame: frame, fit: .fill)])
+        case .video(let id):
+            let video = VideoRef(
+                media: MediaRef(id: id), loop: true, muted: true, playbackID: UUID(hashing: "play:" + id.rawValue),
+                startedAt: clock.date)
+            return RenderLayer(kind: .clip, contentID: id.contentUUID, items: [.video(video, frame: frame, fit: .fit)])
+        case .input(let id):
+            return RenderLayer(
+                kind: .zoom, contentID: UUID(hashing: "input:" + id.rawValue),
+                items: [.input(InputRef(id: id), frame: frame, fit: .fit)])
+        }
+    }
+
+    private func linkDown(_ node: SimNode) async {
+        guard node.linkUp else {
+            return
+        }
+        log("\(node.name) đứt mạng")
+        await dropSubscription(node)
+        node.linkUp = false
+        node.link += 1
+        // Máy con biết ngay (cáp rút): luồng đóng, yêu cầu đang chờ hỏng.
+        if let stream = node.streamRequest {
+            let event: NodeClientEvent = node.streamOpened ? .streamClosed(stream) : .requestFailed(stream)
+            schedule(now + Self.instantFailure, .client(node.index, event, link: node.link))
+        }
+        for id in node.pending.sorted() {
+            schedule(now + Self.instantFailure, .client(node.index, .requestFailed(id), link: node.link))
+        }
+    }
+
+    private func restart() async {
+        log("máy chủ mở lại")
+        for node in nodes {
+            if let stream = node.streamRequest, node.linkUp {
+                let event: NodeClientEvent = node.streamOpened ? .streamClosed(stream) : .requestFailed(stream)
+                schedule(now + delay(node), .client(node.index, event, link: node.link))
+            }
+            node.subscription = nil
+        }
+        let archive = await registry.archive
+        generation += 1
+        let epoch = Self.countedUUID(prefix: "EEEEEEEE", UInt64(generation))
+        epochs.append(epoch)
+        let source = source
+        let clock = clock
+        registry = NodeRegistry(
+            masterID: Self.masterID, masterName: Self.masterName, randomBytes: { source.bytes($0) },
+            makeUUID: { source.uuid() })
+        await registry.load(archive)
+        hub = NodeHub(masterID: Self.masterID, masterName: Self.masterName, epoch: epoch, clock: { clock.date })
+        router = NodeRouter(registry: registry, hub: hub, clock: { clock.date })
+        for paired in await registry.nodes {
+            await hub.register(nodeID: paired.id, assignment: paired.assignment)
+        }
+        serverUp = true
+        if let manifest {
+            await hub.setManifest(manifest)
+        }
+        if published {
+            // Ứng dụng mở lại dựng cảnh hiện tại từ đầu: `revision` đếm lại trong `epoch` mới.
+            for target in OutputTarget.allCases {
+                scenes[target]?.revision = 1
+            }
+            await hub.publish(publication(), now: clock.date)
+        }
+        for node in nodes where node.linkUp {
+            schedule(now + delay(node), .client(node.index, .masterFound(Self.endpoint), link: node.link))
+        }
+    }
+
+    private func printStatus() async {
+        if serverUp {
+            for status in await hub.statuses(now: clock.date) {
+                let name = nodes.first { $0.nodeID == status.nodeID }?.name ?? status.nodeID.description
+                let behind = status.behind.keys.sorted { $0.rawValue < $1.rawValue }
+                    .map { "\($0.rawValue) \(status.behind[$0] ?? 0)" }
+                var parts = [
+                    "trạng thái \(name): \(status.health.rawValue)", status.connected ? "đang nối" : "không nối",
+                ]
+                if !behind.isEmpty {
+                    parts.append("chậm " + behind.joined(separator: ", "))
+                }
+                if status.epochMismatch {
+                    parts.append("khác epoch")
+                }
+                let warnings = status.warnings.map(Self.describe)
+                parts.append("cảnh báo: " + (warnings.isEmpty ? "không" : warnings.joined(separator: "; ")))
+                log(parts.joined(separator: ", "))
+            }
+        } else {
+            log("trạng thái: máy chủ đang tắt")
+        }
+        for node in nodes {
+            guard let estimate = node.client.clock.estimate else {
+                log("đồng hồ \(node.name): chưa có ước lượng")
+                continue
+            }
+            let truth = trueOffset(node)
+            let skewEstimate = Self.masterBase - Self.nodeUptimeBase - estimate.offset
+            log(
+                "đồng hồ \(node.name): lệch ước lượng \(Self.ms(skewEstimate)) ms, thật \(Self.ms(node.skew)) ms, "
+                    + "sai \(Self.ms(estimate.offset - truth)) ms, khứ hồi \(Self.ms(estimate.roundTrip).dropFirst()) ms"
+            )
+        }
+    }
+
+    private func trueOffset(_ node: SimNode) -> TimeInterval {
+        Self.masterBase - Self.nodeUptimeBase - node.skew
+    }
+
+    // MARK: - Soát cuối
+
+    private func checkSettled() {
+        guard published else {
+            return
+        }
+        for node in nodes where node.client.phase == .online {
+            for target in OutputTarget.allCases where node.client.assignment.targets.contains(target) {
+                guard let latest = scenes[target] else {
+                    continue
+                }
+                guard let shown = node.presented[target], shown.epoch == hub.epoch, shown.revision == latest.revision
+                else {
+                    let shown = node.presented[target].map { "\(epochTag($0.epoch)) r\($0.revision)" } ?? "không có"
+                    violations.append(
+                        "cuối: \(node.name) \(target.rawValue) vẽ \(shown), mới nhất \(epochTag(hub.epoch)) "
+                            + "r\(latest.revision)")
+                    continue
+                }
+                if shown.isComplete, shown.scene != latest {
+                    violations.append("cuối: \(node.name) \(target.rawValue) r\(shown.revision) khác cảnh máy chủ")
+                }
+            }
+        }
+    }
+
+    private func summary(_ node: SimNode) -> NodeSimulationNode {
+        let estimate = node.client.clock.estimate
+        let truth = trueOffset(node)
+        return NodeSimulationNode(
+            name: node.name, phase: node.client.phase, assignment: node.client.assignment, latencyMs: node.latency,
+            jitterMs: node.jitter, clockError: estimate.map { $0.offset - truth },
+            fastestRoundTrip: estimate?.roundTrip, presented: node.presented)
+    }
+
+    private func statLines() -> [String] {
+        var result = [
+            "hạt giống: \(seed)",
+            "sự kiện mô phỏng: \(stats.events)",
+            "yêu cầu HTTP: \(stats.requests)",
+            "byte luồng: \(stats.streamBytes)",
+            "cảnh vẽ: \(stats.presents)",
+            "lần vào nối lại: \(stats.reconnects)",
+            "vi phạm bất biến: \(violations.count)",
+        ]
+        for node in nodes {
+            result.append(
+                "máy con \(node.name): \(Self.describe(node.client.phase)), sự kiện luồng bỏ qua "
+                    + "\(node.client.ignoredEvents), cảnh không đọc được \(node.client.gate.incompatibleCount)")
+        }
+        result.append(contentsOf: violations.map { "vi phạm: " + $0 })
+        return result
+    }
+
+    // MARK: - Chữ
+
+    private func epochTag(_ epoch: UUID) -> String {
+        if let index = epochs.firstIndex(of: epoch) {
+            return "e\(index + 1)"
+        }
+        return "e?"
+    }
+
+    /// Mili giây, một chữ số thập phân, có dấu.
+    static func ms(_ seconds: Double) -> String {
+        var value = (seconds * 10_000).rounded() / 10
+        if value == 0 {
+            value = 0
+        }
+        return String(format: "%+.1f", value)
+    }
+
+    static func describe(_ phase: NodeClientPhase) -> String {
+        switch phase {
+        case .searching: "đang tìm máy chủ"
+        case .pairing: "đang ghép"
+        case .connecting: "đang nối"
+        case .online: "đã nối"
+        case .reconnecting(let attempt): "nối lại lần \(attempt)"
+        case .revoked: "bị gỡ"
+        case .incompatible(let proto): "khác phiên bản (máy chủ \(proto))"
+        }
+    }
+
+    static func describe(_ warning: NodeWarning) -> String {
+        switch warning {
+        case .offline: "mất liên lạc"
+        case .lagging: "chậm"
+        case .versionMismatch: "khác phiên bản"
+        case .missingMedia(_, let count): "thiếu \(count) media"
+        case .missingFonts(_, let fonts): "thiếu phông " + fonts.joined(separator: ", ")
+        case .noInputs(_, let inputs): "không có nguồn vào " + inputs.map(\.rawValue).joined(separator: ", ")
+        }
+    }
+}
