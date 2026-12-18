@@ -217,9 +217,9 @@ private struct FullModeCommands: Commands {
     var body: some Commands {
         InterpretationCommands(environment: environment, controller: interpretation)
         SettingsTransferCommands(environment: environment, interpretation: interpretation)
-        OutputLookCommands()
-        // CI-32: khối `.commands` tối đa 10 phần tử; các cửa sổ Thư viện gộp vào một `Group`.
+        // CI-32: khối `.commands` tối đa 10 phần tử (tính cả `#if DEBUG`); gộp các mục không cần đứng riêng vào `Group`.
         Group {
+            OutputLookCommands()
             LibraryWindowCommands()
             SheetExportCommands(environment: environment)
         }

@@ -281,7 +281,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-32. Khối `.commands` của App quá 10 phần tử
 
 - **Dấu hiệu:** `TrinhChieuApp\.swift:[0-9]+:[0-9]+: error: extra argument in call`
-- **Lần gặp:** 2 (2026-12-17, PR 334, thêm `LightingCommands` vào `.commands` của `TrinhChieuApp`; 2026-12-18, PR 344, thêm `LibraryWindowCommands` vào `FullModeCommands`: gộp với `SheetExportCommands` vào `Group`).
+- **Lần gặp:** 2 (2026-12-17, PR 334, thêm `LightingCommands` vào `.commands` của `TrinhChieuApp`; 2026-12-18, PR 344, thêm `LibraryWindowCommands` vào `FullModeCommands`: gộp cùng `OutputLookCommands`, `SheetExportCommands` vào `Group`; lần đầu chỉ gộp hai mục nên vẫn 11 vì quên đếm `#if DEBUG`).
 - **Nguyên nhân:** `CommandsBuilder` (như `ViewBuilder`) chỉ nhận tối đa 10 phần tử mỗi khối; khối đã có 10 (tính cả `#if DEBUG`), thêm một là lỗi "extra argument".
 - **Cách sửa:** gộp các mục cùng chỗ vào `Group { … }` (Group tuân `Commands`); PR 334 gộp `OutputLookCommands` và `LightingCommands`.
 - **Phòng:** thêm `Commands` mới vào `TrinhChieuApp` thì đếm phần tử của khối `.commands`; đủ 10 thì gộp vào `Group`.
