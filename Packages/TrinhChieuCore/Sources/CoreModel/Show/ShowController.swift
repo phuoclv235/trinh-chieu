@@ -705,6 +705,11 @@ public enum IgnoreReason: Sendable, Equatable {
             state.stageMessage = text
         case (.mediaMuted, .flag(let muted)):
             _ = setMediaMuted(muted)
+        case (.ledCountdown, .countdown(let slot, let style)):
+            // Khe không còn đồng hồ hay kiểu đã xoá: lõi bỏ, giữ nguyên.
+            if slot != nil || state.ledCountdown != nil {
+                _ = setLedCountdown(slot: slot, style: style)
+            }
         default:
             // Bản ghi lệch kiểu (sổ trạng thái bị sửa tay): bỏ.
             break

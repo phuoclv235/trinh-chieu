@@ -182,6 +182,16 @@ struct TimersPanel: View {
         .buttonStyle(.plain)
         .help(Text(verbatim: isOn ? "Gỡ đếm ngược khỏi LED" : "Đưa đếm ngược của \(TimerNames.title(slot)) lên LED"))
         .accessibilityAddTraits(isOn ? .isSelected : [])
+        .contextMenu {
+            // TB.5 PR 3: ô "Đếm ngược LED" trên Bảng bấm nhanh (bấm là lên, bấm lại là gỡ).
+            let target = QuickTarget.ledCountdown(slot: slot)
+            Button {
+                environment.toggleQuickPin(target)
+            } label: {
+                Text(verbatim: environment.isQuickPinned(target) ? "Gỡ khỏi Bảng bấm nhanh" : "Ghim vào Bảng bấm nhanh")
+            }
+            .disabled(!environment.canEditQuickBoard)
+        }
     }
 
     @ViewBuilder private func nameView(_ slot: Int) -> some View {

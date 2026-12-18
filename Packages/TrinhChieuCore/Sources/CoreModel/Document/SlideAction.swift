@@ -55,6 +55,9 @@ public enum SlideAction: Sendable, Hashable, Codable {
     case runLightScene(UUID, fade: Double?)
     /// Nhả một Cảnh đèn chồng (TL.8). `fade` `nil` là theo cảnh. Trỏ tới Cảnh đèn nền thì ghi `failedActions`.
     case releaseLightScene(UUID, fade: Double?)
+    /// Đưa khối đếm ngược của khe Đồng hồ `slot` lên LED (TB.5 PR 3); `nil` gỡ khối đang lên. `style` `nil` là kiểu
+    /// máy đang chọn cho khe; kiểu không có trên máy này thì lõi bỏ hành động.
+    case setLedCountdown(slot: Int?, style: UUID?)
 
     /// Khoảng nhận của thời gian tự sang trang, giây.
     public static let autoAdvanceRange: ClosedRange<Double> = 1...3_600
@@ -93,6 +96,8 @@ public enum SlideAction: Sendable, Hashable, Codable {
             return .setStageMessage(text)
         case .setMediaMuted(let enabled):
             return .setMediaMuted(enabled)
+        case .setLedCountdown(let slot, let style):
+            return .setLedCountdown(slot: slot, style: style)
         case .runMacro, .autoAdvance, .startItemCountdown, .sendDeviceCommand, .runLightScene, .releaseLightScene:
             return nil
         }
@@ -110,6 +115,9 @@ public enum SlideAction: Sendable, Hashable, Codable {
             return .setTimer(slot, valid)
         case .startTimer(let slot), .pauseTimer(let slot), .resetTimer(let slot), .startItemCountdown(let slot):
             return TimerState.slots.contains(slot) ? self : nil
+        case .setLedCountdown(let slot, let style):
+            guard let slot else { return .setLedCountdown(slot: nil, style: nil) }
+            return TimerState.slots.contains(slot) ? .setLedCountdown(slot: slot, style: style) : nil
         case .setStageMessage(let text):
             // Cắt như lệnh (``ShowState/maxStageMessage``); chuỗi rỗng là xoá thông báo.
             let trimmed = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -191,6 +199,7 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case device
         case command
         case scene
+        case style
     }
 
     private enum Kind: String, Codable {
@@ -213,6 +222,7 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case sendDeviceCommand
         case runLightScene
         case releaseLightScene
+        case setLedCountdown
     }
 
     public init(from decoder: any Decoder) throws {
@@ -268,6 +278,10 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case .releaseLightScene:
             let scene = try container.decode(UUID.self, forKey: .scene)
             self = .releaseLightScene(scene, fade: try container.decodeIfPresent(Double.self, forKey: .fade))
+        case .setLedCountdown:
+            self = .setLedCountdown(
+                slot: try container.decodeIfPresent(Int.self, forKey: .slot),
+                style: try container.decodeIfPresent(UUID.self, forKey: .style))
         }
     }
 
@@ -345,6 +359,10 @@ public enum SlideAction: Sendable, Hashable, Codable {
             try container.encode(Kind.releaseLightScene, forKey: .type)
             try container.encode(scene, forKey: .scene)
             try container.encodeIfPresent(fade, forKey: .fade)
+        case .setLedCountdown(let slot, let style):
+            try container.encode(Kind.setLedCountdown, forKey: .type)
+            try container.encodeIfPresent(slot, forKey: .slot)
+            try container.encodeIfPresent(style, forKey: .style)
         }
     }
 }

@@ -84,6 +84,36 @@ extension AppEnvironment {
         }
     }
 
+    /// Đếm ngược của Vòng trước giờ nhóm (TB.5 PR 3): Đồng hồ khe 1 (khe đếm ngược của màn hình nhắc) đếm tới `start`,
+    /// kiểu Góc. Góc khác góc phải trên thì dùng một kiểu "Góc" riêng neo đúng góc đó (tạo một lần, sửa được).
+    func loopLedCountdown(until start: Date, corner: PreServiceLoop.Corner) -> PreServiceLoop.LedCountdown {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: start)
+        let anchor = PreServiceLoop.anchor(for: corner)
+        var styleID = CountdownStyle.corner.id
+        if settings.value.countdown.style(styleID)?.anchor != anchor {
+            styleID = UUID(hashing: "countdown-style:loop:\(corner.rawValue)")
+            if settings.value.countdown.style(styleID) == nil {
+                var style = settings.value.countdown.style(CountdownStyle.corner.id) ?? .corner
+                style.id = styleID
+                style.name = "Góc vòng (\(Self.cornerName(corner)))"
+                style.anchor = anchor
+                if !settings.value.countdown.update(style) { styleID = CountdownStyle.corner.id }
+                countdownSettingsDidChange()
+            }
+        }
+        return PreServiceLoop.LedCountdown(
+            slot: StageLayout.countdownSlot, hour: parts.hour ?? 0, minute: parts.minute ?? 0, style: styleID)
+    }
+
+    private static func cornerName(_ corner: PreServiceLoop.Corner) -> String {
+        switch corner {
+        case .topLeading: "trái trên"
+        case .topTrailing: "phải trên"
+        case .bottomLeading: "trái dưới"
+        case .bottomTrailing: "phải dưới"
+        }
+    }
+
     private func countdownSettingsDidChange() {
         show?.updateSettings(showSettings)
         show?.tick()

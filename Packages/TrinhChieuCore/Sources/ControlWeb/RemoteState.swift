@@ -20,6 +20,8 @@ public struct RemoteStateInput: Sendable, Hashable {
     public var audio: RemoteAudio?
     public var timers: [RemoteTimer]
     public var autoAdvancePaused: Bool?
+    /// Khe Đồng hồ đang có khối đếm ngược trên LED (TB.5); `nil` khi không có.
+    public var ledCountdown: Int?
     public var activeQuickSlots: [Int]
     public var look: Int?
     public var warnings: Int
@@ -43,6 +45,7 @@ public struct RemoteStateInput: Sendable, Hashable {
         self.audio = audio
         self.timers = timers
         self.autoAdvancePaused = autoAdvancePaused
+        self.ledCountdown = nil
         self.activeQuickSlots = activeQuickSlots
         self.look = look
         self.warnings = warnings

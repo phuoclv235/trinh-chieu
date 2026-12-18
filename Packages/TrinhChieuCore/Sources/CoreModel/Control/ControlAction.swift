@@ -101,7 +101,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         switch self {
         case .next, .previous, .firstSlide, .goToSlide, .goToPlanItem, .clearAll, .quickSlot, .runMacro, .look,
             .toggleAudioPause, .toggleLayerMediaPause, .toggleTimer, .toggleAutoAdvancePause, .toggleFreeze,
-            .toggleRecording, .resumePageTiming:
+            .toggleRecording, .resumePageTiming, .toggleLedCountdown:
             // Ghi hình: chỉ thiết bị quyền đầy đủ (không thuộc ``isAdvance``).
             return true
         case .clearLayer(let layer):

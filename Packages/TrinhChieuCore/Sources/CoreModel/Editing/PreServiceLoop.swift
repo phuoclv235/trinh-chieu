@@ -12,17 +12,47 @@ public enum PreServiceLoop {
         case bottomTrailing
     }
 
+    /// Đếm ngược tới giờ nhóm bằng khối đếm ngược trên LED (TB.5 PR 3) thay cho khối chữ `{{countdown}}`: trang đầu
+    /// của vòng đặt Đồng hồ `slot` đếm tới `hour:minute`, chạy, rồi đưa khối lên LED với kiểu `style`.
+    public struct LedCountdown: Sendable, Hashable {
+        public var slot: Int
+        public var hour: Int
+        public var minute: Int
+        public var style: UUID?
+
+        public init(slot: Int, hour: Int, minute: Int, style: UUID?) {
+            self.slot = slot
+            self.hour = hour
+            self.minute = minute
+            self.style = style
+        }
+
+        /// Hành động của trang đầu; `nil` khi khe hay giờ không hợp lệ.
+        var actions: [SlideAction]? {
+            guard TimerState.slots.contains(slot),
+                let setup = TimerSetup.countdownTo(hour: hour, minute: minute).validated
+            else { return nil }
+            return [.setTimer(slot, setup), .startTimer(slot), .setLedCountdown(slot: slot, style: style)]
+        }
+    }
+
     public struct Options: Sendable, Hashable {
         /// Giây mỗi ảnh, kẹp ``imageSecondsRange``.
         public var secondsPerImage: Double
         /// Có khối chữ đếm ngược tới giờ bắt đầu.
         public var countdown: Bool
         public var countdownCorner: Corner
+        /// Có thì dùng khối đếm ngược trên LED thay khối chữ (``countdown`` bỏ qua); không hợp lệ thì về khối chữ.
+        public var ledCountdown: LedCountdown?
 
-        public init(secondsPerImage: Double = 8, countdown: Bool = true, countdownCorner: Corner = .bottomTrailing) {
+        public init(
+            secondsPerImage: Double = 8, countdown: Bool = true, countdownCorner: Corner = .bottomTrailing,
+            ledCountdown: LedCountdown? = nil
+        ) {
             self.secondsPerImage = secondsPerImage
             self.countdown = countdown
             self.countdownCorner = countdownCorner
+            self.ledCountdown = ledCountdown
         }
     }
 
@@ -83,6 +113,7 @@ public enum PreServiceLoop {
             usable = Array(usable.prefix(maxSlides))
         }
         let imageSeconds = clamp(options.secondsPerImage, imageSecondsRange, fallback: 8)
+        let ledActions = options.ledCountdown?.actions
         var slides: [Slide] = []
         for (index, entry) in usable.enumerated() {
             var seconds = entry.holdSeconds.map { clamp($0, imageSecondsRange, fallback: imageSeconds) } ?? imageSeconds
@@ -101,12 +132,14 @@ public enum PreServiceLoop {
             let then: AdvanceTarget = isLast ? .firstSlideOfItem : .next
             let advance = SlideAction.autoAdvance(after: seconds, then: then, onMediaEnd: isVideo)
             var elements: [Element] = []
-            if options.countdown {
+            if ledActions == nil, options.countdown {
                 elements.append(.text(countdownElement(corner: options.countdownCorner, canvas: canvas)))
             }
             // Video trong vòng không lặp: hết video thì vòng sang trang kế.
             let background = SlideBackground.media(entry.mediaID, loop: entry.kind != .video, muted: true)
-            slides.append(Slide(background: background, elements: elements, actions: [advance]))
+            // Khối trên LED: trang đầu đặt lại mỗi vòng (đồng hồ đếm tới giờ trong ngày nên đặt lại không lệch).
+            let actions = index == 0 ? (ledActions ?? []) + [advance] : [advance]
+            slides.append(Slide(background: background, elements: elements, actions: actions))
         }
         if slides.isEmpty {
             warnings.append(.empty)
@@ -130,6 +163,16 @@ public enum PreServiceLoop {
             return false
         }
         return last.autoAdvance?.then == .firstSlideOfItem
+    }
+
+    /// Neo của khối đếm ngược trên LED ứng với góc đã chọn trong hộp thoại.
+    public static func anchor(for corner: Corner) -> CountdownAnchor {
+        switch corner {
+        case .topLeading: return .topLeft
+        case .topTrailing: return .topRight
+        case .bottomLeading: return .bottomLeft
+        case .bottomTrailing: return .bottomRight
+        }
     }
 
     /// Khối chữ đếm ngược ở góc: rộng 24%, cao 10% khung vẽ, cách mép 3% cạnh ngắn.

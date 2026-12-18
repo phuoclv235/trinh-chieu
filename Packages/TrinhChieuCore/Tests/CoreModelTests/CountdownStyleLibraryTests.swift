@@ -90,7 +90,7 @@ struct CountdownStyleLibraryTests {
         let data = try JSONEncoder().encode(ControlAction.toggleLedCountdown)
         #expect(String(decoding: data, as: UTF8.self) == #"{"type":"toggleLedCountdown"}"#)
         #expect(try JSONDecoder().decode(ControlAction.self, from: data) == .toggleLedCountdown)
-        #expect(!ControlAction.toggleLedCountdown.isRemoteSafe)
+        #expect(ControlAction.toggleLedCountdown.isRemoteSafe)
         let binding = ControlBinding.key(KeyCode.d, [.control, .command], .toggleLedCountdown)
         #expect(KeyBindingConflicts.check(binding, in: KeyBindingDefaults.table).isEmpty)
     }

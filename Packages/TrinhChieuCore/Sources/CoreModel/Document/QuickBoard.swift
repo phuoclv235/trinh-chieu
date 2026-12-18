@@ -126,6 +126,9 @@ public enum QuickTarget: Sendable, Hashable, Codable {
     case document(UUID)
     /// Thao tác nhanh (TD.4).
     case macro(UUID)
+    /// Khối đếm ngược trên LED (TB.5) theo khe Đồng hồ 1...4: bấm là lên, bấm lại là gỡ. Bản cũ không biết kiểu ô
+    /// này thì bỏ riêng ô đó khi đọc (giải mã khoan dung).
+    case ledCountdown(slot: Int)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -134,6 +137,7 @@ public enum QuickTarget: Sendable, Hashable, Codable {
         case document
         case slide
         case macro
+        case slot
     }
 
     private enum Kind: String, Codable {
@@ -141,6 +145,7 @@ public enum QuickTarget: Sendable, Hashable, Codable {
         case slide
         case document
         case macro
+        case ledCountdown
     }
 
     public init(from decoder: any Decoder) throws {
@@ -156,6 +161,13 @@ public enum QuickTarget: Sendable, Hashable, Codable {
             self = .document(try container.decode(UUID.self, forKey: .document))
         case .macro:
             self = .macro(try container.decode(UUID.self, forKey: .macro))
+        case .ledCountdown:
+            let slot = try container.decode(Int.self, forKey: .slot)
+            guard TimerState.slots.contains(slot) else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .slot, in: container, debugDescription: "Khe Đồng hồ ngoài 1...4")
+            }
+            self = .ledCountdown(slot: slot)
         }
     }
 
@@ -176,6 +188,9 @@ public enum QuickTarget: Sendable, Hashable, Codable {
         case .macro(let macro):
             try container.encode(Kind.macro, forKey: .type)
             try container.encode(macro, forKey: .macro)
+        case .ledCountdown(let slot):
+            try container.encode(Kind.ledCountdown, forKey: .type)
+            try container.encode(slot, forKey: .slot)
         }
     }
 }

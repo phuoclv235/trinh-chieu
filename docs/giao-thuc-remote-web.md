@@ -75,6 +75,7 @@ Mỗi quyền có một luồng riêng; số thứ tự `id` tăng dần trong l
 | `audio` | `operator` | `{"name","paused"}` |
 | `timers` | `operator` | `[{"slot","label","dueAt","running"}]`, `dueAt` mili giây; trang tự đếm, máy chủ không đẩy mỗi giây |
 | `autoAdvancePaused`, `activeQuickSlots`, `look`, `warnings` | `operator` | Tự chạy, ô Bảng bấm nhanh đang sáng, Cảnh đang dùng, số cảnh báo |
+| `ledCountdown` | `operator` | Khe Đồng hồ (1–4) của khối đếm ngược đang hiện trên LED (TB.5); nút ở ngăn Lớp gửi `toggleLedCountdown` |
 
 Trường không có giá trị thì không có trong JSON.
 

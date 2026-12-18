@@ -65,6 +65,7 @@ public enum RemoteStateMapper {
         if let auto = state.autoAdvance {
             input.autoAdvancePaused = auto.isPausedByUser
         }
+        input.ledCountdown = state.ledCountdown?.slot
         return input
     }
 

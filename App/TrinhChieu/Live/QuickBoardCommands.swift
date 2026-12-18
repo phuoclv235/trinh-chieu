@@ -207,6 +207,8 @@ enum QuickBoardEdit {
             return environment.library?.presentations[document]?.title ?? "Đích đã xoá"
         case .macro(let id):
             return environment.content?.macro(id)?.name ?? "Đích đã xoá"
+        case .ledCountdown(let timerSlot):
+            return "Đếm ngược LED · Đồng hồ \(timerSlot)"
         }
     }
 
@@ -217,6 +219,7 @@ enum QuickBoardEdit {
         case .slide: return "Trang"
         case .document: return "Bài"
         case .macro: return "Thao tác"
+        case .ledCountdown: return "Đồng hồ"
         }
     }
 }
