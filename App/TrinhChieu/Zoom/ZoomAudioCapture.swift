@@ -5,8 +5,9 @@ import Foundation
 import os
 
 /// Tiếng hội trường gửi lên Zoom (TZ.13b): thu một cặp kênh của thiết bị chọn ở Cài đặt › Âm thanh › Tiếng gửi lên
-/// Zoom (ví dụ Wing USB 7–8, bus mix-minus không có tiếng Zoom về), trộn về một kênh, đổi sang 48 kHz, cắt gói 10 ms
-/// PCM 16 bit và đẩy qua `sink` (Cầu nối gửi như micro của Oneway Studio).
+/// Zoom (ví dụ Wing USB 25–26, bus ZOOM DI không có tiếng Zoom về), giữ hai kênh trái, phải (Phuoc 18/12: tiếng lên
+/// Zoom chất lượng tốt nhất), đổi sang 48 kHz, cắt gói 10 ms PCM 16 bit xen kẽ và đẩy qua `sink` (Cầu nối gửi như micro
+/// của Oneway Studio; Zoom không nhận stereo thì Cầu nối tự trộn về một kênh).
 ///
 /// Độ bền (`plans/do-ben/README.md` mục 5): vòng thu chỉ đổi định dạng rồi đẩy gói, không chờ gì; thiết bị rút ra
 /// thì im (không tự nghe micro khác, tránh lọt tiếng lạ lên phòng), cắm lại thì tự thu lại; lỗi chỉ ghi log.
@@ -14,7 +15,7 @@ final class ZoomAudioCapture: @unchecked Sendable {
     static let deviceKey = "zoom.send.audioDevice"
     static let channelKey = "zoom.send.audioChannel"
     static let sampleRate: Double = 48_000
-    static let packet = 480  // 10 ms
+    static let packet = 480  // 10 ms, số khung (mỗi khung hai mẫu trái, phải)
 
     private let logger = Logger(.zoom, "ZoomAudioSend")
     private let lock = NSLock()
@@ -148,21 +149,21 @@ final class ZoomAudioCapture: @unchecked Sendable {
         }
         let format = InputNodeFormat.matchDevice(node)
         guard format.sampleRate > 0, format.channelCount > 0,
-            let mono = AVAudioFormat(standardFormatWithSampleRate: format.sampleRate, channels: 1),
-            let target = AVAudioFormat(standardFormatWithSampleRate: Self.sampleRate, channels: 1)
+            let pairFormat = AVAudioFormat(standardFormatWithSampleRate: format.sampleRate, channels: 2),
+            let target = AVAudioFormat(standardFormatWithSampleRate: Self.sampleRate, channels: 2)
         else { return }
         let channels = Int(format.channelCount)
         guard let picked = ChannelPair(first: first).inputChannels(channelCount: channels) else { return }
         let left = picked.left
         let right = picked.right
-        let converter = format.sampleRate == Self.sampleRate ? nil : AVAudioConverter(from: mono, to: target)
+        let converter = format.sampleRate == Self.sampleRate ? nil : AVAudioConverter(from: pairFormat, to: target)
         lock.lock()
         self.converter = converter
         self.engine = engine
         attachedAt = Date()
         lock.unlock()
         node.installTap(onBus: 0, bufferSize: 1_024, format: format) { [weak self] buffer, _ in
-            self?.handle(buffer, left: left, right: right, mono: mono, target: target)
+            self?.handle(buffer, left: left, right: right, pairFormat: pairFormat, target: target)
         }
         configObserver = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
@@ -207,25 +208,24 @@ final class ZoomAudioCapture: @unchecked Sendable {
         }
     }
 
-    /// Luồng thu: trộn hai kênh về một, đổi tần số nếu cần, cắt gói 10 ms.
-    private func handle(_ buffer: AVAudioPCMBuffer, left: Int, right: Int, mono: AVAudioFormat, target: AVAudioFormat) {
+    /// Luồng thu: tách cặp kênh đã chọn, đổi tần số nếu cần, cắt gói 10 ms stereo xen kẽ.
+    private func handle(
+        _ buffer: AVAudioPCMBuffer, left: Int, right: Int, pairFormat: AVAudioFormat, target: AVAudioFormat
+    ) {
         guard let input = buffer.floatChannelData, buffer.frameLength > 0,
-            let mixed = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: buffer.frameLength),
-            let out = mixed.floatChannelData?[0]
+            let pair = AVAudioPCMBuffer(pcmFormat: pairFormat, frameCapacity: buffer.frameLength),
+            let out = pair.floatChannelData
         else { return }
         let frames = Int(buffer.frameLength)
-        let l = input[left]
-        let r = input[right]
-        for index in 0..<frames { out[index] = (l[index] + r[index]) * 0.5 }
-        mixed.frameLength = buffer.frameLength
+        out[0].update(from: input[left], count: frames)
+        out[1].update(from: input[right], count: frames)
+        pair.frameLength = buffer.frameLength
         lock.lock()
         let converter = converter
         lock.unlock()
-        var samples: UnsafePointer<Float> = UnsafePointer(out)
-        var count = frames
-        var converted: AVAudioPCMBuffer?
+        var source = pair
         if let converter {
-            let capacity = AVAudioFrameCount(Double(frames) * target.sampleRate / mono.sampleRate) + 32
+            let capacity = AVAudioFrameCount(Double(frames) * target.sampleRate / pairFormat.sampleRate) + 32
             guard let result = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { return }
             var fed = false
             var error: NSError?
@@ -236,22 +236,25 @@ final class ZoomAudioCapture: @unchecked Sendable {
                 }
                 fed = true
                 status.pointee = .haveData
-                return mixed
+                return pair
             }
-            guard error == nil, let data = result.floatChannelData?[0] else { return }
-            converted = result
-            samples = UnsafePointer(data)
-            count = Int(result.frameLength)
+            guard error == nil else { return }
+            source = result
         }
-        _ = converted
+        guard let channels = source.floatChannelData else { return }
+        let l = channels[0]
+        let r = channels[1]
+        let count = Int(source.frameLength)
         var packets: [Data] = []
         lock.lock()
-        pending.reserveCapacity(pending.count + count)
+        pending.reserveCapacity(pending.count + count * 2)
         var peak = levelPeak
         for index in 0..<count {
-            let value = max(-1, min(1, samples[index]))
-            peak = max(peak, abs(value))
-            pending.append(Int16(value * 32_767))
+            let lv = max(-1, min(1, l[index]))
+            let rv = max(-1, min(1, r[index]))
+            peak = max(peak, abs(lv), abs(rv))
+            pending.append(Int16(lv * 32_767))
+            pending.append(Int16(rv * 32_767))
         }
         levelPeak = peak
         let now = Date()
@@ -260,12 +263,14 @@ final class ZoomAudioCapture: @unchecked Sendable {
             levelPeak = 0
             levelLoggedAt = now
         }
-        while pending.count >= Self.packet {
-            packets.append(pending.prefix(Self.packet).withUnsafeBufferPointer { Data(buffer: $0) })
-            pending.removeFirst(Self.packet)
+        let packetSamples = Self.packet * 2
+        while pending.count >= packetSamples {
+            packets.append(pending.prefix(packetSamples).withUnsafeBufferPointer { Data(buffer: $0) })
+            pending.removeFirst(packetSamples)
         }
-        // Không dồn quá 100 ms (Cầu nối chậm thì bỏ phần cũ, độ trễ không dồn).
-        if pending.count > 4_800 { pending.removeFirst(pending.count - 4_800) }
+        // Không dồn quá 100 ms (Cầu nối chậm thì bỏ phần cũ, độ trễ không dồn); bỏ trọn cặp trái, phải.
+        let cap = Self.packet * 2 * 10
+        if pending.count > cap { pending.removeFirst(pending.count - cap) }
         let sink = sink
         lock.unlock()
         if let logPeak { logLevel(logPeak) }

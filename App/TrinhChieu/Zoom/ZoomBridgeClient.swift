@@ -40,6 +40,8 @@ import os
     private(set) var spotlight: [UInt32] = []
     /// Gửi hình lên phòng (TZ.14), theo tin `send` của cầu nối.
     private(set) var sendState: ZoomSendState = .off
+    /// Khung/giây Zoom nhận hình gửi (tin `send`); `nil` khi chưa gửi hoặc Cầu nối cũ.
+    private(set) var sendFrameRate: Float?
     /// Hệ thống muốn gửi hình; gửi lại sau mỗi lần cầu nối mở lại.
     private(set) var sendsVideo = false
     /// Hệ thống muốn gửi tiếng hội trường (TZ.13b).
@@ -162,7 +164,10 @@ import os
         guard sendsVideo != enabled || sendsAudio != audio else { return }
         sendsVideo = enabled
         sendsAudio = audio
-        if !enabled { sendState = .off }
+        if !enabled {
+            sendState = .off
+            sendFrameRate = nil
+        }
         if !audio {
             sendAudioState = nil
             sendAudioReason = nil
@@ -199,6 +204,7 @@ import os
         roster = .empty
         spotlight = []
         sendState = .off
+        sendFrameRate = nil
         status = .idle
     }
 
@@ -315,6 +321,7 @@ import os
         connection = nil
         framePort.withLockUnchecked { $0 = nil }
         sendState = .off
+        sendFrameRate = nil
         // Cầu nối mới chưa có bộ nhận nào; tin `streams` sau lệnh `subscribe` gửi lại sẽ báo lại.
         actual = [:]
         failed = []
@@ -422,6 +429,7 @@ import os
             spotlight = event.ids ?? []
         case "send":
             sendState = ZoomSendState(event: event)
+            sendFrameRate = ZoomSendState.frameRate(event: event)
             logger.info("Gửi hình lên phòng: \(event.state ?? "?", privacy: .public)")
         case "audio":
             audioState = event.state
