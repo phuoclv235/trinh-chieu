@@ -107,6 +107,13 @@ const SHOTS = [
   { file: "editor", name: "editor-bo-nhap", state: "win-discard", sizes: [MAC[0]] },
   { file: "editor", name: "editor-dong-cua-so", state: "win-close", sizes: [MAC[0]] },
   { file: "editor", name: "editor-cua-so-hep", state: "win-drawer", sizes: [[960, 600]] },
+  // T1.26: khung Thư viện trong trình soạn (A cột riêng, B hai thẻ, C bảng mở nhanh)
+  { file: "editor", name: "editor-thu-vien-a", state: "lib" },
+  { file: "editor", name: "editor-thu-vien-a-noi-dung", state: "lib-content" },
+  { file: "editor", name: "editor-thu-vien-a-moi", state: "lib-new", sizes: [MAC[1]] },
+  { file: "editor", name: "editor-thu-vien-a-menu-dong", state: "lib-row-menu", sizes: [MAC[1]] },
+  { file: "editor", name: "editor-thu-vien-b", state: "lib-b", sizes: [MAC[1]] },
+  { file: "editor", name: "editor-thu-vien-c", state: "lib-c", sizes: [MAC[1]] },
   { file: "live", name: "live-dang-sua-rieng", state: "editing" },
   // T1.17 PR 1: khung Media song song, dải lớp; A cạnh nhau, B dải dưới
   { file: "live", name: "live-media-a", query: "layout=a" },
