@@ -43,6 +43,8 @@ import os
     private(set) var testPatterns = NodeTestPatternSchedule()
     /// Tên nguồn trên cảnh của máy con bị bỏ vì quá 4 nguồn (TM.9, mẫu `settings-inputs-over`).
     private(set) var heldInputNames: [String] = []
+    /// Camera máy con đang được cần mà chưa gửi về được, kèm lý do (TM.12; thẻ camera "Máy con mất liên lạc").
+    private(set) var uplinkHeld: [InputSourceID: NodeUplinkHoldReason] = [:]
     /// Kênh riêng (vai gốc + Cảnh đầu ra riêng, TM.8) đang được gán trên mọi máy con; tối đa 4.
     private(set) var usedPrivateChannels: Set<NodeChannel> = []
     /// Ảnh nhỏ của từng kênh cho ô màn ở Cài đặt › Máy con (xem trước = đầu ra), chỉ dựng khi thẻ đang mở.
@@ -96,6 +98,15 @@ import os
     @ObservationIgnored private var relayPlan: [InputSourceID] = []
     @ObservationIgnored private var relayRate = NodeInputRateGovernor()
     @ObservationIgnored private var inputProblems: [WarningCenter.NodeProblem] = []
+    /// Camera máy con gửi về (TM.12): bên nhận, nhu cầu từ `CaptureSourcesController`, kế hoạch đang áp, máy con đang
+    /// có `uplinks` không rỗng, mã đã nhận nhu cầu (gỡ khỏi hub khi thôi cần), mốc bắt đầu bị giữ, cảnh báo.
+    @ObservationIgnored private var uplinkReceiver: NodeUplinkReceiver?
+    @ObservationIgnored private var uplinkDemand: [NodeUplinkDemand] = []
+    @ObservationIgnored private var uplinkPlan = NodeUplinkPlan()
+    @ObservationIgnored private var uplinkNodes: Set<NodeID> = []
+    @ObservationIgnored private var uplinkKnown: Set<InputSourceID> = []
+    @ObservationIgnored private var uplinkHeldSince: [InputSourceID: Date] = [:]
+    @ObservationIgnored private var uplinkProblems: [WarningCenter.NodeProblem] = []
     /// Phần kế hoạch chuyển tiếp của từng máy con đang nối (tên nguồn đang nhận, tên nguồn giữ hình cũ), cho dòng
     /// "Nguồn vào" (mẫu `settings-inputs`).
     @ObservationIgnored private var relayParts: [NodeID: (received: [String], held: [String])] = [:]
@@ -258,7 +269,16 @@ import os
         heldInputNames = []
         relayRate = NodeInputRateGovernor()
         inputProblems = []
-        let takeover = Self.takeover(router: router, files: files, inputs: relay.fanout)
+        // TM.12: camera máy con gửi về, giải nén vào cùng hub Nguồn vào của máy chủ.
+        let uplinkReceiver = NodeUplinkReceiver(hub: environment.zoomSource.hub)
+        self.uplinkReceiver = uplinkReceiver
+        uplinkPlan = NodeUplinkPlan()
+        uplinkNodes = []
+        uplinkKnown = []
+        uplinkHeldSince = [:]
+        uplinkHeld = [:]
+        uplinkProblems = []
+        let takeover = Self.takeover(router: router, files: files, inputs: relay.fanout, uplinks: uplinkReceiver)
         let advertisement = Self.advertisement(masterID: masterID, name: name)
         // Máy chủ dùng chung với remote và trang phụ đề (``AppEnvironment/webHost``): chỉ gắn `/node/…`.
         let host = environment.webHost
@@ -311,6 +331,14 @@ import os
         relayParts = [:]
         heldInputNames = []
         inputProblems = []
+        uplinkReceiver?.closeAll()
+        uplinkReceiver = nil
+        uplinkPlan = NodeUplinkPlan()
+        uplinkNodes = []
+        uplinkKnown = []
+        uplinkHeldSince = [:]
+        uplinkHeld = [:]
+        uplinkProblems = []
         host?.setNodes(nil, advertisement: nil)
         host = nil
         self.router = nil
@@ -675,6 +703,7 @@ import os
         }
         await refreshLookNames(environment, hub: router.hub)
         await updateRelay(environment, router: router)
+        await updateUplinks(environment, router: router)
         refreshThumbnails()
         if ticks % 5 == 0 {
             await router.hub.sendKeepAlives()
@@ -730,7 +759,7 @@ import os
                 message: NodeHostText.warning(
                     warning, name: names[id] ?? NodeRegistry.defaultName, status: byID[id], now: now))
         }
-        warnings?.setNodeProblems(problems + inputProblems + lookProblems)
+        warnings?.setNodeProblems(problems + inputProblems + uplinkProblems + lookProblems)
     }
 
     // MARK: - Chuyển tiếp Nguồn vào (TM.9)
@@ -778,7 +807,9 @@ import os
         for source in environment.settings.value.inputSources.sources {
             if let adjust = source.adjust?.clamped(), !adjust.isNone { adjusts[source.id] = adjust }
         }
-        relay.update(plan: plan.selected, adjusts: adjusts, frameRate: rate)
+        relay.update(
+            plan: Self.withoutOriginOnly(plan, nodeScenes: nodeScenes, nodes: rows.map(\.id)), adjusts: adjusts,
+            frameRate: rate)
         await router.hub.setInputs(relay.inputs)
         var problems: [WarningCenter.NodeProblem] = []
         if !plan.dropped.isEmpty {
@@ -793,6 +824,105 @@ import os
         }
         if problems != inputProblems {
             inputProblems = problems
+        }
+    }
+
+    /// TM.9 với camera máy con (TM.12): máy con gốc dùng thẳng khung tại chỗ (không mở luồng chuyển tiếp), nên camera
+    /// máy con chỉ được chuyển tiếp khi có máy con **khác** dùng nó.
+    nonisolated static func withoutOriginOnly(
+        _ plan: NodeInputPlan, nodeScenes: [NodeID: [RenderScene]], nodes: [NodeID]
+    ) -> [InputSourceID] {
+        plan.selected.filter { id in
+            guard id.isNodeCamera else { return true }
+            guard
+                let origin = nodes.first(where: {
+                    id.rawValue.hasPrefix(InputSourceID.nodeCamera(node: $0, key: "").rawValue)
+                })
+            else { return true }
+            return nodeScenes.contains { node, scenes in
+                node != origin && plan.split(for: scenes).received.contains(id)
+            }
+        }
+    }
+
+    // MARK: - Camera máy con gửi về (TM.12)
+
+    /// Nhu cầu camera máy con (cảnh đang lên, "Luôn sẵn sàng", xem trước ở hộp Thêm camera) từ
+    /// `CaptureSourcesController`. Áp ở nhịp 1 giây.
+    func setUplinkDemand(_ demands: [NodeUplinkDemand]) {
+        uplinkDemand = demands
+    }
+
+    /// Camera máy con đang có khung (đang gửi hay giữ khung cuối).
+    func uplinkHasFrame(_ id: InputSourceID) -> Bool {
+        uplinkReceiver?.hasFrame(id) ?? false
+    }
+
+    /// Nhịp 1 giây: lập `NodeUplinkPlanner` (tối đa 2 camera, ưu tiên đang lên hình), gửi `uplinks` từng máy con, cho
+    /// bên nhận biết nguồn nào được nhận từ máy nào, gỡ khỏi hub nguồn thôi được cần, cảnh báo nguồn bị giữ.
+    private func updateUplinks(_ environment: AppEnvironment, router: NodeRouter) async {
+        guard let receiver = uplinkReceiver else { return }
+        let states = statuses.mapValues { NodeUplinkNodeState(status: $0) }
+        let plan = NodeUplinkPlanner.plan(demands: uplinkDemand, nodes: states, previous: Set(uplinkPlan.order))
+        let targets = Set(plan.byNode.keys).union(uplinkNodes).sorted()
+        for node in targets {
+            await router.hub.setUplinks(plan.uplinks(for: node), for: node)
+        }
+        guard self.router === router, uplinkReceiver === receiver else { return }
+        uplinkNodes = Set(plan.byNode.keys)
+        receiver.setRequested(plan.owners)
+        if plan.order != uplinkPlan.order {
+            let names = plan.order.map(\.rawValue).joined(separator: ", ")
+            logger.info("Camera máy con gửi về: \(names, privacy: .public)")
+        }
+        uplinkPlan = plan
+        let demanded = Set(uplinkDemand.map(\.id))
+        let gone = uplinkKnown.subtracting(demanded)
+        if !gone.isEmpty {
+            receiver.forget(gone)
+        }
+        uplinkKnown = demanded
+
+        let now = Date()
+        var held: [InputSourceID: NodeUplinkHoldReason] = [:]
+        for item in plan.held {
+            held[item.id] = item.reason
+        }
+        uplinkHeldSince = uplinkHeldSince.filter { held[$0.key] != nil }
+        for id in held.keys where uplinkHeldSince[id] == nil {
+            uplinkHeldSince[id] = now
+        }
+        if held != uplinkHeld { uplinkHeld = held }
+
+        let sources = environment.settings.value.inputSources
+        let nodeNames = Dictionary(rows.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        let demandOf = Dictionary(uplinkDemand.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        func cameraName(_ id: InputSourceID) -> String { sources[id]?.name ?? id.rawValue }
+        func nodeName(_ id: InputSourceID) -> String {
+            demandOf[id]?.camera.node.flatMap { nodeNames[$0] } ?? NodeRegistry.defaultName
+        }
+        var problems: [WarningCenter.NodeProblem] = []
+        let overBudget = plan.held.filter { $0.reason == .overBudget }.map(\.id)
+        if !overBudget.isEmpty {
+            problems.append(
+                WarningCenter.NodeProblem(
+                    key: "node-uplink-budget",
+                    message: NodeHostText.uplinkHeldWarning(
+                        .overBudget, camera: overBudget.map(cameraName).joined(separator: ", "), node: "")))
+        }
+        for item in plan.held where item.reason != .overBudget {
+            // Mất liên lạc: báo sau ân hạn 15 giây như cảnh báo máy con.
+            if item.reason == .nodeOffline, let since = uplinkHeldSince[item.id], now.timeIntervalSince(since) < 15 {
+                continue
+            }
+            problems.append(
+                WarningCenter.NodeProblem(
+                    key: "node-uplink.\(item.id.rawValue)",
+                    message: NodeHostText.uplinkHeldWarning(
+                        item.reason, camera: cameraName(item.id), node: nodeName(item.id))))
+        }
+        if problems != uplinkProblems {
+            uplinkProblems = problems
         }
     }
 
@@ -996,7 +1126,8 @@ import os
     /// Đường `/node/…` trên máy chủ chung. `NodePeer.isLocal` theo địa chỉ máy gọi (chỉ mạng nội bộ); mã thiết bị
     /// đã giữ mọi đường trừ ghép.
     nonisolated static func takeover(
-        router: NodeRouter, files: NodeMediaFiles, inputs: (any NodeInputServing)? = nil
+        router: NodeRouter, files: NodeMediaFiles, inputs: (any NodeInputServing)? = nil,
+        uplinks: (any NodeUplinkServing)? = nil
     ) -> RemoteConnection.Takeover {
         RemoteConnection.Takeover(
             maxBody: HTTPRequestParser.maxBodyLimit,
@@ -1004,14 +1135,15 @@ import os
             serve: { request, peer, transport in
                 let nodePeer = NodePeer(address: peer.address, isLocal: PeerPolicy.isLocal(peer.address))
                 let outcome = await NodeConnection.serve(
-                    request, peer: nodePeer, router: router, files: files, inputs: inputs, now: Date(),
-                    send: { data in await transport.send(data) })
+                    request, peer: nodePeer, router: router, files: files, inputs: inputs, uplinks: uplinks,
+                    now: Date(), receive: { maximum in await transport.receive(maximum: maximum) },
+                    close: { await transport.close() }, send: { data in await transport.send(data) })
                 switch outcome {
                 case .answered(let status): return .answered(status)
                 case .streamed: return .streamed
                 case .media(let status, _): return .answered(status)
                 case .input(let status, _): return status == 200 ? .streamed : .answered(status)
-                // TM.12: chưa cài bên nhận (PR 2), đường `uplink` luôn trả `404`.
+                // TM.12: `101` rồi đọc bản ghi camera máy con tới khi đóng.
                 case .uplink(let status, _): return status == 101 ? .streamed : .answered(status)
                 }
             })

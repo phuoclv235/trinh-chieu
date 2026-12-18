@@ -3,6 +3,7 @@ import CoreGraphics
 import CoreImage
 import CoreModel
 import Metal
+import NodeSync
 import Observation
 import RenderEngine
 import ScreenCaptureKit
@@ -68,6 +69,12 @@ import os
     @ObservationIgnored private let logger = Logger(.input, "CaptureSources")
     /// Hub nguồn vào: nhận bảng Chỉnh hình nguồn (N3a.2) mỗi khi danh sách đổi.
     @ObservationIgnored private weak var hub: InputFrameHub?
+    /// Nhu cầu camera máy con (TM.12): không đi qua ``CameraCaptureSupervisor`` mà chuyển cho `NodeBridge`
+    /// (`setUplinkDemand`), ngân sách riêng 2 camera máy con. Gọi khi nhu cầu đổi.
+    @ObservationIgnored var onNodeCameraDemand: (([NodeUplinkDemand]) -> Void)?
+    @ObservationIgnored private var sceneNodeDemand: [NodeUplinkDemand] = []
+    @ObservationIgnored private var previewNodeDemand: NodeUplinkDemand?
+    @ObservationIgnored private var sentNodeDemand: [NodeUplinkDemand]?
 
     /// Gắn đọc ghi cài đặt và Hub nguồn vào. Gọi một lần khi khởi động.
     func start(
@@ -135,20 +142,33 @@ import os
     func updateDemand(program: RenderScene?, broadcast: RenderScene?, preview: RenderScene?) {
         var ordered: [InputSourceID] = []
         var orderedCameras: [InputSourceID] = []
+        var nodeDemand: [NodeUplinkDemand] = []
         var seen: Set<InputSourceID> = []
         for scene in [program, broadcast, preview] {
             for raw in InputDemand.inputs(in: scene) {
                 guard let id = list.resolved(raw), seen.insert(id).inserted, let source = list[id] else { continue }
                 switch source.kind {
-                // TM.12: camera máy con chưa nối vào đây (PR 2 chuyển nhu cầu của nó cho `NodeBridge`).
-                case .zoomFeed, .nodeCamera: continue
+                case .zoomFeed: continue
+                // TM.12: camera máy con đang lên hình (đầu ra chính, Cửa sổ phát, xem trước).
+                case .nodeCamera(let ref): nodeDemand.append(NodeUplinkDemand(id: id, camera: ref, rank: .onAir))
                 case .camera: orderedCameras.append(id)
                 case .window, .application, .display: ordered.append(id)
                 }
             }
         }
         let result = InputDemand.split(ordered, limit: InputDemand.defaultLimit)
-        let cameraResult = InputDemand.cameras(inScenes: orderedCameras, keepWarm: list.keepWarmCameras)
+        // "Luôn sẵn sàng": camera cắm máy này giữ ngân sách của bộ chạy camera; camera máy con đi đường riêng.
+        var hostWarm: [InputSourceID] = []
+        for id in list.keepWarmCameras {
+            switch list[id]?.kind {
+            case .nodeCamera(let ref)?: nodeDemand.append(NodeUplinkDemand(id: id, camera: ref, rank: .keepWarm))
+            case .camera?: hostWarm.append(id)
+            default: continue
+            }
+        }
+        sceneNodeDemand = nodeDemand
+        publishNodeDemand()
+        let cameraResult = InputDemand.cameras(inScenes: orderedCameras, keepWarm: hostWarm)
         let allDenied = result.denied + cameraResult.denied
         if denied != allDenied { denied = allDenied }
         supervisor?.setDemand(result.active)
@@ -162,6 +182,22 @@ import os
             ceilings[id] = list[id]?.cutoutQuality
         }
         mattes?.setDemand(cutouts, ceilings: ceilings)
+    }
+
+    // MARK: - Camera máy con (TM.12)
+
+    /// Xem trước một camera máy con ở hộp Thêm camera (hạng thấp nhất); `nil` thì thôi.
+    func setNodeCameraPreview(_ demand: NodeUplinkDemand?) {
+        previewNodeDemand = demand
+        publishNodeDemand()
+    }
+
+    private func publishNodeDemand() {
+        var all = sceneNodeDemand
+        if let previewNodeDemand { all.append(previewNodeDemand) }
+        guard all != sentNodeDemand else { return }
+        sentNodeDemand = all
+        onNodeCameraDemand?(all)
     }
 
     // MARK: - Camera

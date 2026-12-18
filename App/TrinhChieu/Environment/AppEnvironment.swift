@@ -217,6 +217,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 save: { [weak self] in self?.settings.value.zoomSource = $0 })
             zoomFeeds.register(in: zoomSource.hub)
             zoomSource.hub.register(zoomStage)
+            // TM.12: nhu cầu camera máy con đi thẳng tới Máy chủ của Máy con (áp ở nhịp 1 giây của nó).
+            captureSources.onNodeCameraDemand = { [weak self] demands in self?.nodes.setUplinkDemand(demands) }
             captureSources.start(
                 hub: zoomSource.hub,
                 load: { [weak self] in self?.settings.value.inputSources ?? InputSourceList() },
