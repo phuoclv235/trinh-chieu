@@ -196,7 +196,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         let defaults = UserDefaults.standard
         return InterpretationSettings(
             suggestScripture: defaults.object(forKey: suggestScriptureKey) as? Bool ?? true,
-            suggestQuotes: defaults.object(forKey: suggestQuotesKey) as? Bool ?? true)
+            suggestQuotes: defaults.object(forKey: suggestQuotesKey) as? Bool ?? true,
+            suggestParaphrase: defaults.bool(forKey: suggestParaphraseKey))
     }
 
     /// - Parameter listenOnly: chỉ nghe để gợi ý câu: không dịch, không có phụ đề, không ghi tệp lời.
@@ -237,7 +238,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         let suggest = Self.suggestionSettings()
         if suggest.suggestScripture {
             suggestions.begin(
-                environment: environment, origin: origin, listensOnly: listenOnly, useQuotes: suggest.suggestQuotes)
+                environment: environment, origin: origin, listensOnly: listenOnly, useQuotes: suggest.suggestQuotes,
+                useParaphrase: suggest.suggestParaphrase)
         }
         let unitSink = suggest.suggestScripture ? suggestions.unitSink : nil
         // `defaults write <mã ứng dụng> interpretation.debugLog -bool YES`: ghi cả chữ lời nói vào nhật ký hệ thống.
@@ -572,6 +574,15 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
     }
     static let saveTranscriptKey = "interpretation.saveTranscript"
+
+    /// "Gợi ý cả khi Mục sư diễn ý (dùng AI)" (TA.1 PR 4): mặc định tắt. Có hiệu lực từ lần Bật nghe kế tiếp.
+    var suggestParaphrase = UserDefaults.standard.bool(forKey: InterpretationController.suggestParaphraseKey) {
+        didSet {
+            guard suggestParaphrase != oldValue else { return }
+            UserDefaults.standard.set(suggestParaphrase, forKey: Self.suggestParaphraseKey)
+        }
+    }
+    static let suggestParaphraseKey = "interpretation.suggestParaphrase"
 
     var restsDuringSongs = UserDefaults.standard.bool(forKey: InterpretationController.restDuringSongsKey) {
         didSet {

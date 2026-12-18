@@ -134,6 +134,10 @@ struct ScriptureSuggestionTests {
         #expect(SuggestionCard(suggestion: suggestion, text: "").kindTitle == "Đọc nguyên văn")
         suggestion.kind = .followUp
         #expect(SuggestionCard(suggestion: suggestion, text: "").kindTitle == "Nói tiếp")
+        // Diễn ý (TA.1 PR 4) luôn mức `likely` mà vẫn ghi "Diễn ý", không ghi "Chưa chắc".
+        suggestion.kind = .paraphrase
+        suggestion.level = .likely
+        #expect(SuggestionCard(suggestion: suggestion, text: "").kindTitle == "Diễn ý")
     }
 
     @Test("Thẻ không tự lên màn: bỏ, xem trước, ⌥G khi chưa mở thư viện không gửi lệnh nào, không sập")
