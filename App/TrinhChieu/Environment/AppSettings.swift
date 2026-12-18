@@ -356,6 +356,9 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
     /// Địa chỉ máy chủ nhập tay (`địa chỉ:cổng`, mẫu `node-pairing-manual`), dùng khi mạng chặn tự tìm; rỗng là chỉ tự
     /// tìm. Cài đặt cũ chưa có trường thì lấy khoá `UserDefaults` ``legacyMasterAddressKey`` làm giá trị đầu.
     var masterAddress: String
+    /// "Cho máy chủ dùng camera của máy này" (TM.12, mẫu `node-window-camera-off`): mặc định tắt (quyền riêng tư); bật
+    /// thì macOS mới hỏi quyền Camera và máy chủ mới thấy camera của máy này.
+    var shareCameras: Bool
 
     /// Khoá `UserDefaults` cũ của địa chỉ nhập tay (trước khi có ô nhập); chỉ còn đọc làm giá trị đầu.
     static let legacyMasterAddressKey = "TCNodeMasterAddress"
@@ -366,12 +369,13 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
 
     init(
         nodeID: UUID? = nil, lastAssignment: [String: OutputTarget] = [:], lastMasterName: String? = nil,
-        masterAddress: String? = nil
+        masterAddress: String? = nil, shareCameras: Bool = false
     ) {
         self.nodeID = nodeID
         self.lastAssignment = lastAssignment
         self.lastMasterName = lastMasterName
         self.masterAddress = masterAddress ?? Self.legacyMasterAddress
+        self.shareCameras = shareCameras
     }
 
     init(from decoder: any Decoder) throws {
@@ -382,6 +386,7 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
         lastMasterName = (try? container.decodeIfPresent(String.self, forKey: .lastMasterName)) ?? nil
         masterAddress =
             ((try? container.decodeIfPresent(String.self, forKey: .masterAddress)) ?? nil) ?? Self.legacyMasterAddress
+        shareCameras = ((try? container.decodeIfPresent(Bool.self, forKey: .shareCameras)) ?? nil) ?? false
     }
 }
 

@@ -774,19 +774,103 @@ extension [NodeClientEffect] {
 
 @Suite("TM.12: chữ giao diện camera máy con")
 struct NodeUplinkTextTests {
-    @Test("Dòng Camera của máy con, nhãn trễ, cảnh báo theo lý do, dòng đang gửi ở máy con")
+    @Test("Dòng Camera của máy con theo mẫu, nhãn trễ, cảnh báo theo lý do, dòng đang gửi ở máy con")
     func texts() {
-        #expect(NodeHostText.cameraFact(share: nil, cameras: 2, sending: 1) == nil)
-        #expect(NodeHostText.cameraFact(share: .off, cameras: 2, sending: 0) == "Chưa cho dùng camera")
-        #expect(NodeHostText.cameraFact(share: .on, cameras: 2, sending: 1) == "2 camera · đang gửi 1")
-        #expect(NodeHostText.cameraFact(share: .on, cameras: 2, sending: 0) == "2 camera")
-        #expect(NodeHostText.cameraFact(share: .on, cameras: 0, sending: 0) == "Không có camera")
+        let elgato = NodeHostText.CameraEntry(name: "Elgato Cam Link 4K", source: "Camera phòng phụ", sending: true)
+        let facetime = NodeHostText.CameraEntry(name: "Camera FaceTime HD", source: nil, sending: false)
+        #expect(NodeHostText.cameraFact(share: nil, cameras: [elgato]) == nil)
+        let off = NodeHostText.cameraFact(share: .off, cameras: [elgato])
+        #expect(off?.text == "Chưa cho dùng camera. Bật ở cửa sổ Chế độ máy con trên máy đó." && off?.kind == .idle)
+        let denied = NodeHostText.cameraFact(share: .denied, cameras: [])
+        #expect(denied?.text == "macOS chưa cho dùng camera trên máy đó" && denied?.kind == .warn)
+        let on = NodeHostText.cameraFact(share: .on, cameras: [facetime, elgato])
+        #expect(on?.lead == "2 camera · đang gửi 1:" && on?.kind == .sending)
+        #expect(on?.text == "Elgato Cam Link 4K, dùng làm “Camera phòng phụ” · Camera FaceTime HD chưa thêm")
+        let idle = NodeHostText.cameraFact(share: .on, cameras: [facetime])
+        #expect(idle?.lead == "1 camera:" && idle?.kind == .idle)
+        #expect(NodeHostText.cameraFact(share: .on, cameras: [])?.lead == "")
         #expect(NodeHostText.nodeCameraDetail(nodeName: "Máy bục") == "Máy bục · trễ khoảng 0,1 đến 0,2 giây")
         let reasons: [NodeUplinkHoldReason] = [.overBudget, .nodeOffline, .shareOff, .denied, .cameraMissing]
         let lines = reasons.map { NodeHostText.uplinkHeldWarning($0, camera: "Cam bục", node: "Máy bục") }
         #expect(Set(lines).count == reasons.count && lines.allSatisfy { $0.contains("Cam bục") })
         #expect(lines[0].contains("Quá 2 camera"))
-        #expect(NodeModeText.uplinkLine(names: []) == nil)
-        #expect(NodeModeText.uplinkLine(names: ["FaceTime HD"]) == "Đang gửi camera: FaceTime HD")
+        #expect(NodeModeText.uplinkLine([]) == nil)
+        let line = NodeModeText.uplinkLine([.init(name: "Elgato Cam Link 4K", height: 720, fps: 30)])
+        #expect(line?.lead == "Đang gửi camera: Elgato Cam Link 4K")
+        #expect(line?.detail == "720p 30 · máy chủ đang dùng")
+        #expect(NodeModeText.cameraState(sending: true) == "Đang gửi")
+        #expect(NodeModeText.cameraState(sending: false) == "Tắt · máy chủ chưa cần")
+        #expect(NodeModeText.cameraDeniedLine == "macOS chưa cho Hệ thống dùng camera.")
+    }
+}
+
+@Suite("TM.12: máy con đọc trả lời của đường uplink")
+struct NodeUplinkResponseTests {
+    @Test("101 kèm lệnh K liền sau, cắt byte ở mọi vị trí")
+    func switching() {
+        var whole = NodeUplinkCommands.switchingHead()
+        whole.append(NodeUplinkBudget.keyFrameCommand)
+        for cut in 0...whole.count {
+            var parser = NodeUplinkResponse()
+            let first = parser.feed(Data(whole.prefix(cut)))
+            let result = first == .needMore ? parser.feed(Data(whole.dropFirst(cut))) : first
+            // Cắt đúng sau phần đầu: lệnh K tới ở khúc sau, bên gọi đọc nó như lệnh (không qua bộ đọc này nữa).
+            let rest = cut == whole.count - 1 ? Data() : Data([NodeUplinkBudget.keyFrameCommand])
+            #expect(result == .head(status: 101, retryAfter: nil, rest: rest))
+        }
+    }
+
+    @Test("503 có Retry-After, 404, dòng trạng thái hỏng, phần đầu quá dài")
+    func errors() {
+        var busy = NodeUplinkResponse()
+        let reply = busy.feed(Data("HTTP/1.1 503 Service Unavailable\r\nRetry-After: 5\r\n\r\n{}".utf8))
+        #expect(reply == .head(status: 503, retryAfter: 5, rest: Data("{}".utf8)))
+        #expect(busy.feed(Data("x".utf8)) == .broken)
+        var missing = NodeUplinkResponse()
+        #expect(
+            missing.feed(Data("HTTP/1.1 404 Not Found\r\n\r\n".utf8))
+                == .head(status: 404, retryAfter: nil, rest: Data()))
+        var junk = NodeUplinkResponse()
+        #expect(junk.feed(Data("SSH-2.0 xin chào\r\n\r\n".utf8)) == .broken)
+        var long = NodeUplinkResponse()
+        #expect(long.feed(Data(repeating: 0x41, count: NodeUplinkResponse.maxHead + 1)) == .broken)
+        var empty = NodeUplinkResponse()
+        #expect(empty.feed(Data()) == .needMore)
+    }
+}
+
+@Suite("TM.12m: chữ camera máy con ở máy chủ")
+struct NodeCameraHostTextTests {
+    @Test("Thẻ camera máy con theo lý do giữ, đang gửi, có khung")
+    func cardState() {
+        let lost = NodeHostText.nodeCameraCardState(
+            held: .nodeOffline, sending: false, receiving: false, hasFrame: true, camera: "Elgato")
+        #expect(lost.text == "Máy con mất liên lạc · giữ khung cuối")
+        #expect(lost.tone == .waiting)
+        #expect(
+            NodeHostText.nodeCameraCardState(held: nil, sending: false, receiving: false, hasFrame: false, camera: "")
+                .text == "Sẵn sàng · camera máy con")
+        let running = NodeHostText.nodeCameraCardState(
+            held: nil, sending: true, receiving: true, hasFrame: true, camera: "Elgato")
+        #expect(running == .init(text: "Đang bắt · Elgato", tone: .running))
+        #expect(
+            NodeHostText.nodeCameraCardState(
+                held: .overBudget, sending: false, receiving: false, hasFrame: false, camera: "x"
+            ).text == "Đang dùng hết 2 camera máy con")
+    }
+
+    @Test("Ghi chú danh sách, tiêu đề nhóm, dòng mất liên lạc")
+    func notes() {
+        #expect(NodeHostText.nodeCameraListNote(unavailable: []) == "Tối đa 2 camera máy con gửi về cùng lúc.")
+        #expect(
+            NodeHostText.nodeCameraListNote(unavailable: ["Máy A", "Máy B"])
+                == "Máy A, Máy B chưa cho dùng camera: bật ở cửa sổ Chế độ máy con trên máy đó. Tối đa 2 camera máy con gửi về cùng lúc."
+        )
+        #expect(
+            NodeHostText.cameraHeaderDetail(count: 3, viaNode: 1)
+                == "luôn sẵn sàng · tối đa 2 camera · 3 camera · 1 qua máy con")
+        #expect(NodeHostText.cameraHeaderDetail(count: 2, viaNode: 0) == "luôn sẵn sàng · tối đa 2 camera · 2 camera")
+        let note = NodeHostText.nodeCameraLostNote(node: "Máy A", camera: "Camera phòng phụ", seconds: 18)
+        #expect(note.title == "Máy con “Máy A” mất liên lạc 18 giây.")
     }
 }

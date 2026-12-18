@@ -585,14 +585,65 @@ public enum NodeManualAddress {
 // MARK: - Camera máy con (TM.12)
 
 extension NodeModeText {
-    /// Công tắc ở cửa sổ máy con (mẫu `node-window-camera-off`, chờ mẫu bổ sung).
+    /// Khối "Camera của máy này" ở cửa sổ máy con (mẫu `node-window-camera-off`, `-on`, `-denied`, Phuoc duyệt
+    /// 2026-12-18).
+    public static let cameraTitle = "Camera của máy này"
     public static let cameraShareField = "Cho máy chủ dùng camera của máy này"
-    public static let cameraShareHint = "Máy chủ chỉ mở camera khi cần đưa lên cảnh; khi đó có chấm đỏ ở dòng dưới."
-    public static let cameraDeniedLine = "macOS chưa cho Hệ thống dùng Camera."
+    public static let cameraShareHint =
+        "Bật thì máy chủ mới thấy và dùng được camera của máy này. Camera chỉ mở khi máy chủ đang cần; tiếng không gửi đi."
+    public static let cameraDeniedLine = "macOS chưa cho Hệ thống dùng camera."
+    public static let cameraDeniedDetail =
+        "Máy chủ chưa thấy camera nào của máy này. Cho phép ở Quyền riêng tư › Camera."
     public static let cameraDeniedButton = "Mở Cài đặt hệ thống"
+    public static let cameraNone = "Chưa thấy camera nào. Cắm camera hay card thu hình vào máy này."
 
-    /// "Đang gửi camera: tên" khi có camera đang mở (chấm đỏ đi kèm); `nil` khi không gửi camera nào.
-    public static func uplinkLine(names: [String]) -> String? {
-        names.isEmpty ? nil : "Đang gửi camera: " + names.joined(separator: ", ")
+    /// Một camera đang mở để gửi về máy chủ: tên, cỡ nén, số khung mỗi giây.
+    public struct SendingCamera: Sendable, Hashable {
+        public var name: String
+        public var height: Int
+        public var fps: Int
+
+        public init(name: String, height: Int, fps: Int) {
+            self.name = name
+            self.height = height
+            self.fps = fps
+        }
+    }
+
+    /// Dải "Đang gửi camera: tên" (phần in đậm) và "720p 30 · máy chủ đang dùng" (phần sau), có chấm đỏ đi kèm; `nil`
+    /// khi không gửi camera nào.
+    public static func uplinkLine(_ cameras: [SendingCamera]) -> (lead: String, detail: String)? {
+        guard !cameras.isEmpty else {
+            return nil
+        }
+        let names = cameras.map(\.name).joined(separator: ", ")
+        var formats: [String] = []
+        for camera in cameras {
+            let format = "\(camera.height)p \(camera.fps)"
+            if !formats.contains(format) {
+                formats.append(format)
+            }
+        }
+        return ("Đang gửi camera: " + names, formats.joined(separator: ", ") + " · máy chủ đang dùng")
+    }
+
+    /// Chữ bên phải từng camera trong danh sách: "Đang gửi" hay "Tắt · máy chủ chưa cần".
+    public static func cameraState(sending: Bool) -> String {
+        sending ? "Đang gửi" : "Tắt · máy chủ chưa cần"
+    }
+
+    /// Dòng phụ dưới tên camera theo loại thiết bị.
+    public enum CameraKind: Sendable, Hashable {
+        case builtIn
+        case continuity
+        case external
+    }
+
+    public static func cameraKindText(_ kind: CameraKind) -> String {
+        switch kind {
+        case .builtIn: "Sẵn trong máy"
+        case .continuity: "iPhone qua Camera Liền mạch"
+        case .external: "Cắm ngoài · USB hay card thu"
+        }
     }
 }

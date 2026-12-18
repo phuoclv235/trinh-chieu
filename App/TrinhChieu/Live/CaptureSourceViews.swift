@@ -1,5 +1,6 @@
 import AppKit
 import CoreModel
+import NodeSync
 import RenderEngine
 import SwiftUI
 
@@ -8,6 +9,8 @@ import SwiftUI
 struct InputSourcesSection: View {
     let columns: [GridItem]
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.openSettings) private var openSettings
+    @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.outputs.rawValue
 
     var body: some View {
         let sources = environment.captureSources
@@ -17,7 +20,9 @@ struct InputSourcesSection: View {
             note(sources)
             // Camera là nhóm riêng vì có ngân sách riêng (TV.1 PR 3, mẫu `cam-*`).
             header(
-                "Camera", "luôn sẵn sàng · tối đa 2 camera · \(cameras.count) camera",
+                "Camera",
+                NodeHostText.cameraHeaderDetail(
+                    count: cameras.count, viaNode: cameras.filter { $0.id.isNodeCamera }.count),
                 help:
                     "Camera bật Luôn sẵn sàng chạy suốt khi Hệ thống mở; camera khác chạy khi có trong cảnh đang lên (màn LED, hình gửi Zoom, bản ghi, xem trước) · tối đa 2 camera chạy cùng lúc, không tính vào 2 nguồn bắt hình"
             )
@@ -85,11 +90,30 @@ struct InputSourcesSection: View {
                 detail:
                     "Giữ khung cuối 5 giây rồi để trống. Trong ứng dụng đó chọn camera khác, Hệ thống tự lấy lại hình.",
                 action: nil)
+        } else if let lost = sources.list.cameras.first(where: { environment.nodes.uplinkHeld[$0.id] == .nodeOffline }),
+            case .nodeCamera(let ref) = lost.kind
+        {
+            // TM.12 (mẫu `camera-node-lost`): báo sau ân hạn 15 giây như cảnh báo máy con, đếm giây mỗi giây.
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                if let seconds = environment.nodes.uplinkLostSeconds(lost.id, now: context.date), seconds >= 15 {
+                    let note = NodeHostText.nodeCameraLostNote(
+                        node: environment.nodes.nodeCameraNames(ref).node ?? NodeRegistry.defaultName,
+                        camera: lost.name, seconds: seconds)
+                    NoteRow(
+                        title: note.title, detail: note.detail,
+                        action: (NodeHostText.openNodeSettingsButton, openNodeSettings))
+                }
+            }
         } else if let first = sources.denied.first, let source = sources.list[first] {
             NoteRow(
                 title: "Đang dùng hết 2 nguồn bắt hình.",
                 detail: "“\(source.name)” chưa lên được; gỡ một nguồn khỏi cảnh để dùng nguồn này.", action: nil)
         }
+    }
+
+    private func openNodeSettings() {
+        settingsTab = SettingsTab.nodes.rawValue
+        openSettings()
     }
 
     static func openCameraSettings() {
@@ -135,9 +159,11 @@ struct CaptureSourceCard: View {
     var body: some View {
         let sources = environment.captureSources
         let isLive = environment.show?.state.pinnedInput?.id == source.id
-        let state = Self.state(
-            source, status: sources.statuses[source.id], denied: sources.denied.contains(source.id),
-            permitted: sources.hasPermission, isLive: isLive, hint: sources.cadenceHint(for: source.id))
+        let state =
+            nodeState()
+            ?? Self.state(
+                source, status: sources.statuses[source.id], denied: sources.denied.contains(source.id),
+                permitted: sources.hasPermission, isLive: isLive, hint: sources.cadenceHint(for: source.id))
         VStack(alignment: .leading, spacing: 6) {
             ZStack {
                 Palette.bgStage
@@ -171,6 +197,9 @@ struct CaptureSourceCard: View {
                 if source.kind.isCamera, sources.isMainCamera(source.id) {
                     Badge(text: "Chính", color: Palette.accent).padding(6)
                         .help(Text(verbatim: "Camera chính: mọi bố cục có vùng Camera chính dùng camera này"))
+                } else if source.kind.isCamera, isHovered {
+                    // TM.12m `camera-switch`: đổi Camera chính một lần bấm, đúng chỗ dấu "Chính" sẽ hiện.
+                    SetMainButton { sources.setMainCamera(source.id) }.padding(4)
                 }
             }
             .overlay(alignment: .bottomTrailing) {
@@ -186,6 +215,15 @@ struct CaptureSourceCard: View {
                 Text(verbatim: source.name.isEmpty ? "Nguồn không tên" : source.name)
                     .font(Typography.control).foregroundStyle(isLive ? Palette.accent : Palette.text)
                     .lineLimit(1)
+            }
+            // TM.12: dòng tên máy con của camera cắm ở máy con.
+            if case .nodeCamera(let ref) = source.kind {
+                HStack(spacing: 6) {
+                    Image(systemName: "display.2").font(.system(size: 10)).foregroundStyle(Palette.text3)
+                        .accessibilityHidden(true)
+                    Text(verbatim: environment.nodes.nodeCameraNames(ref).node ?? NodeRegistry.defaultName)
+                        .font(.system(size: 11)).foregroundStyle(Palette.text2).lineLimit(1)
+                }
             }
             HStack(spacing: 6) {
                 Lamp(style: state.lamp)
@@ -220,6 +258,21 @@ struct CaptureSourceCard: View {
         .help(Text(verbatim: "\(source.name) · \(state.hint ?? state.text)"))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isLive ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// TM.12: tình trạng camera máy con theo kế hoạch gửi về của `NodeBridge`; `nil` với nguồn khác.
+    private func nodeState() -> CardState? {
+        guard case .nodeCamera(let ref) = source.kind else { return nil }
+        let nodes = environment.nodes
+        let state = NodeHostText.nodeCameraCardState(
+            held: nodes.uplinkHeld[source.id], sending: nodes.uplinkSending.contains(source.id),
+            receiving: nodes.uplinkReceiving(source.id), hasFrame: nodes.uplinkHasFrame(source.id),
+            camera: nodes.nodeCameraNames(ref).camera ?? "")
+        switch state.tone {
+        case .running: return CardState(text: state.text, lamp: .breathing(Palette.accent), isWaiting: false)
+        case .ready: return CardState(text: state.text, lamp: .steady(Palette.ok), isWaiting: false)
+        case .waiting: return CardState(text: state.text, lamp: .steady(Palette.late), isWaiting: true)
+        }
     }
 
     struct CardState: Equatable {
@@ -285,7 +338,7 @@ struct CaptureSourceCard: View {
         case .display: return "cả màn hình"
         case .zoomFeed: return "Zoom"
         case .camera(let identity): return identity.name.isEmpty ? "camera" : identity.name
-        case .nodeCamera: return "camera máy con"
+        case .nodeCamera: return "qua máy con"
         }
     }
 
@@ -319,6 +372,24 @@ struct CaptureSourceCard: View {
         case .application: return "Đổi ứng dụng…"
         case .window, .zoomFeed, .camera, .nodeCamera: return "Đổi cửa sổ…"
         }
+    }
+}
+
+/// Nút "Đặt làm chính" khi rê chuột lên thẻ camera chưa là chính (mẫu `camera-switch`): nền đen mờ, viền trắng mảnh.
+private struct SetMainButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(verbatim: NodeHostText.setMainLabel)
+                .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                .padding(.horizontal, 6)
+                .frame(height: 17)
+                .background(RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.66)))
+                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.white.opacity(0.55), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .help(Text(verbatim: NodeHostText.setMainHelp))
     }
 }
 
@@ -536,7 +607,7 @@ struct CaptureSourceSheet: View {
         case .camera(let identity):
             return "Camera “\(identity.name)”. Rút cắm hay đổi cổng, Hệ thống tự nhận lại."
         case .nodeCamera:
-            return "Camera cắm ở máy con, gửi hình về máy chủ."
+            return "Camera cắm ở máy con, gửi hình về máy này qua mạng nội bộ (\(NodeHostText.nodeCameraDelayLabel))."
         }
     }
 
