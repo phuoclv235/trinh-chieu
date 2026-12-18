@@ -26,7 +26,7 @@ enum AboutPanel {
         NSApp.orderFrontStandardAboutPanel(options: [.credits: credits()])
     }
 
-    /// Phần ghi công: logo (rộng tối đa 160 pt) rồi dòng giới thiệu, căn giữa, màu chữ theo giao diện tối.
+    /// Phần ghi công: logo (rộng tối đa 96 pt, chữ trắng 85%) rồi dòng giới thiệu, căn giữa, màu chữ theo giao diện tối.
     static func credits() -> NSAttributedString {
         let centered = NSMutableParagraphStyle()
         centered.alignment = .center
@@ -34,7 +34,7 @@ enum AboutPanel {
         let result = NSMutableAttributedString()
 
         if let logo = NSImage(named: logoAssetName), logo.size.width > 0 {
-            let width = min(160, logo.size.width)
+            let width = min(96, logo.size.width)
             let height = logo.size.height * width / logo.size.width
             let attachment = NSTextAttachment()
             attachment.image = logo
