@@ -16,10 +16,22 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         case zoomFeed(ZoomFeed)
         /// Một camera cắm vào máy (TV.1), nhận lại bằng ``CameraMatcher``; mã nguồn bắt đầu bằng `camera-`.
         case camera(CameraIdentity)
+        /// Camera máy con (TM.12): camera cắm ở một máy con, máy con nén và gửi hình về máy chủ. Mã nguồn
+        /// `camera-node-<8 ký tự đầu mã máy con>-<key>` (dựng ở `NodeSync`), nên vẫn là camera.
+        case nodeCamera(NodeCameraRef)
 
-        /// Nguồn camera: đi theo ngân sách riêng (``InputDemand/defaultCameraLimit``), không qua ScreenCaptureKit.
+        /// Nguồn camera (cắm ở máy này hay ở máy con): đi theo ngân sách riêng (``InputDemand/defaultCameraLimit``),
+        /// không qua ScreenCaptureKit.
         public var isCamera: Bool {
-            if case .camera = self {
+            switch self {
+            case .camera, .nodeCamera: true
+            case .window, .application, .display, .zoomFeed: false
+            }
+        }
+
+        /// Camera máy con (TM.12): không mở bằng `CameraCaptureSupervisor` của máy này.
+        public var isNodeCamera: Bool {
+            if case .nodeCamera = self {
                 return true
             }
             return false
@@ -33,6 +45,7 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             case stableID
             case feed
             case camera
+            case nodeCamera
         }
 
         private enum Tag: String, Codable {
@@ -41,6 +54,7 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             case display
             case zoomFeed
             case camera
+            case nodeCamera
         }
 
         public init(from decoder: any Decoder) throws {
@@ -59,6 +73,8 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
                 self = .zoomFeed(try container.decode(ZoomFeed.self, forKey: .feed))
             case .camera:
                 self = .camera(try container.decode(CameraIdentity.self, forKey: .camera))
+            case .nodeCamera:
+                self = .nodeCamera(try container.decode(NodeCameraRef.self, forKey: .nodeCamera))
             }
         }
 
@@ -82,6 +98,9 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             case .camera(let identity):
                 try container.encode(Tag.camera, forKey: .type)
                 try container.encode(identity, forKey: .camera)
+            case .nodeCamera(let ref):
+                try container.encode(Tag.nodeCamera, forKey: .type)
+                try container.encode(ref, forKey: .nodeCamera)
             }
         }
     }
@@ -162,8 +181,9 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         return false
     }
 
-    /// Tên hiện được: bỏ ký tự điều khiển và khoảng trắng đầu cuối, cắt ở ``maxNameLength`` ký tự.
-    static func cleanName(_ name: String) -> String {
+    /// Tên hiện được: bỏ ký tự điều khiển và khoảng trắng đầu cuối, cắt ở ``maxNameLength`` ký tự. Công khai để tên
+    /// camera máy con gửi lên (TM.12) được làm sạch cùng một luật.
+    public static func cleanName(_ name: String) -> String {
         let visible = String(String.UnicodeScalarView(name.unicodeScalars.filter { !$0.properties.isControlLike }))
         let trimmed = visible.trimmingCharacters(in: .whitespacesAndNewlines)
         return String(trimmed.prefix(maxNameLength))
@@ -226,6 +246,47 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         if let adjust, !adjust.isNone {
             try container.encode(adjust, forKey: .adjust)
         }
+    }
+}
+
+/// Camera cắm ở một máy con (TM.12, ``InputSource/Kind/nodeCamera(_:)``): mã máy con (chuỗi UUID) và `key` bền của
+/// thiết bị trên máy con (16 ký tự hex đầu của SHA-256 mã thiết bị macOS; không gửi mã thô). Giải mã khắt khe: thiếu
+/// hay hỏng thì nguồn đó bị bỏ khi đọc danh sách (``InputSourceList`` khoan dung từng nguồn).
+public struct NodeCameraRef: Sendable, Hashable, Codable {
+    /// Độ dài tối đa của mỗi trường.
+    public static let maxLength = 64
+
+    public var nodeID: String
+    public var key: String
+
+    public init(nodeID: String, key: String) {
+        self.nodeID = nodeID
+        self.key = key
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case nodeID
+        case key
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let nodeID = try container.decode(String.self, forKey: .nodeID)
+        let key = try container.decode(String.self, forKey: .key)
+        guard Self.isClean(nodeID), Self.isClean(key) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .key, in: container, debugDescription: "nodeID, key rỗng hay có ký tự lạ")
+        }
+        self.init(nodeID: nodeID, key: key)
+    }
+
+    /// Không rỗng, không quá ``maxLength``, chỉ chữ số, chữ cái ASCII và `-`.
+    public static func isClean(_ text: String) -> Bool {
+        !text.isEmpty && text.unicodeScalars.count <= maxLength
+            && text.unicodeScalars.allSatisfy { scalar in
+                ("a"..."z").contains(scalar) || ("A"..."Z").contains(scalar) || ("0"..."9").contains(scalar)
+                    || scalar == "-"
+            }
     }
 }
 

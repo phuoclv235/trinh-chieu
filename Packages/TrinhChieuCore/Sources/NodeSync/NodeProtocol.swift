@@ -74,9 +74,13 @@ public enum NodeEventName {
     public static let captions = "captions"
     /// `NodeInputs`: các Nguồn vào máy chủ đang sẵn sàng chuyển tiếp (TM.9). Máy con bản cũ bỏ qua.
     public static let inputs = "inputs"
+    /// `NodeUplinks`: camera của máy con này mà máy chủ đang cần gửi về (TM.12, gửi riêng từng máy con). Máy con bản
+    /// cũ bỏ qua.
+    public static let uplinks = "uplinks"
 
     public static let all: [String] = [
         hello, assign, scene, manifest, resync, revoked, bye, config, testPattern, videoClock, captions, inputs,
+        uplinks,
     ]
 }
 

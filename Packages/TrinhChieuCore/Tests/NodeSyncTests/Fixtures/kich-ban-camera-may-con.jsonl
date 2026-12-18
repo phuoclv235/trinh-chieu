@@ -1,0 +1,28 @@
+# Kịch bản camera máy con của node-replay (TM.12: camera cắm ở máy con gửi hình về máy chủ). Máy, camera và chữ đều
+# là mẫu trung tính. A có hai camera, B một camera; máy chủ chỉ nhận tối đa 2 camera máy con cùng lúc.
+{"at":0,"op":"seed","seed":1212}
+{"at":0,"op":"node","name":"A","displays":["D1"],"skew":0.8,"latency":3,"jitter":1}
+{"at":0,"op":"node","name":"B","displays":["D1"],"skew":-0.3,"latency":6,"jitter":2}
+{"at":1,"op":"approve","node":"A"}
+{"at":1.2,"op":"approve","node":"B"}
+{"at":2,"op":"assign","node":"A","display":"D1","target":"program"}
+{"at":2,"op":"assign","node":"B","display":"D1","target":"stage"}
+{"at":2.5,"op":"publish","target":"program","layers":["text:\"Trang 1\""]}
+# Máy chủ cần camera của B trước khi B bật công tắc: giữ lại (shareOff).
+{"at":3,"op":"camera-demand","demand":[{"node":"B","key":"c2","rank":"onAir"}]}
+# A bật chia sẻ; B vẫn tắt.
+{"at":3.5,"op":"cameras","node":"A","share":"on","cameras":[{"key":"c1","name":"Camera sân khấu"},{"key":"c3","name":"Camera bục"}]}
+{"at":3.5,"op":"cameras","node":"B","share":"off"}
+# Camera sân khấu của A lên Đầu ra chính.
+{"at":5,"op":"camera-demand","demand":[{"node":"A","key":"c1","rank":"onAir"}]}
+# B bật chia sẻ; máy chủ cần ba camera: camera thứ ba bị giữ vì quá ngân sách.
+{"at":8,"op":"cameras","node":"B","share":"on","cameras":[{"key":"c2","name":"Camera cuối phòng"}]}
+{"at":9,"op":"camera-demand","demand":[{"node":"A","key":"c1","rank":"onAir"},{"node":"B","key":"c2","rank":"keepWarm"},{"node":"A","key":"c3","rank":"preview"}]}
+{"at":12,"op":"status"}
+# A rớt mạng 20 giây: máy chủ giữ khung cuối, A tắt camera sau 10 giây mất máy chủ; nối lại thì tự gửi tiếp.
+{"at":13,"op":"link-down","node":"A"}
+{"at":33,"op":"link-up","node":"A"}
+{"at":40,"op":"status"}
+# Thôi cần mọi camera máy con: đèn camera ở máy con tắt.
+{"at":42,"op":"camera-demand","demand":[]}
+{"at":46,"op":"end"}

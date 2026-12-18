@@ -137,6 +137,9 @@ public enum NodeClientEvent: Sendable {
     case fontsMissing([String])
     /// Nguồn vào đang có hình từ máy chủ (TM.9): không còn tính là "nguồn vào thiếu" trong báo cáo.
     case inputsReceiving(Set<InputSourceID>)
+    /// Công tắc "Cho máy chủ dùng camera của máy này" và các camera đang cắm (TM.12), cho báo cáo. Danh sách chỉ gửi
+    /// khi `share` là `on`.
+    case camerasChanged(share: NodeCameraShare, cameras: [NodeCameraInfo])
 }
 
 /// Việc `NodeClient` yêu cầu tầng ứng dụng làm.
@@ -177,4 +180,7 @@ public enum NodeClientEffect: Sendable, Equatable {
     /// trong đây vừa có trong cảnh đang chiếu (``NodeInputSubscriptions``). Cũng ra rỗng khi bị thu hồi và khi máy chủ
     /// mở lại.
     case inputs(NodeInputs)
+    /// Camera của máy này máy chủ đang cần (sự kiện `uplinks`, TM.12): ứng dụng đưa vào ``NodeUplinkSenderState``.
+    /// Cũng ra rỗng khi bị thu hồi, khi máy chủ mở lại và khi mất máy chủ quá ``NodeClient/uplinkHold`` giây.
+    case uplinks(NodeUplinks)
 }

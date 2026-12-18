@@ -23,6 +23,7 @@ Tên đường, mã trạng thái, tên sự kiện và tên trường dưới �
 | `POST /node/leave` (TM.7) | Có | `200 {"result":"ok"}`: máy con rời ("Rời máy chủ này…"), máy chủ gỡ ngay như bấm Gỡ (mã chết, luồng đóng). Máy chủ bản cũ trả `404`; máy con bỏ qua mọi lỗi và vẫn xoá mã của mình |
 | `GET /node/media/<MediaID>` | Có | Tệp media, có `Range` (mục "Tải media"). Mã media ngoài Danh sách cần có `404 {"error":"not-in-manifest"}`. Mã media được giải mã phần trăm; rỗng, có `/`, `\`, là `.` hay `..`, có ký tự điều khiển, quá 256 ký tự `400 {"error":"media-id"}` |
 | `GET /node/input/<InputSourceID>` (TM.9) | Có | `200`, `Content-Type: application/x-trinhchieu-input`, không `Content-Length`: luồng bản ghi vô hạn của một Nguồn vào (mục "Chuyển tiếp Nguồn vào"). Nguồn không đang chuyển tiếp (hay máy chủ không có bộ nén) `404 {"error":"not-relayed"}`; quá 32 kết nối luồng nguồn `503 {"error":"busy"}` kèm `Retry-After: 5`. Mã nguồn giải mã phần trăm; rỗng, có `/`, `\`, là `.` hay `..`, có ký tự điều khiển, quá 128 ký tự `400 {"error":"input-id"}`. Máy chủ bản cũ trả `404 {"error":"not-found"}` |
+| `POST /node/uplink/<InputSourceID>` (TM.12) | Có | Máy con gửi camera của nó về máy chủ (mục "Camera máy con"). Cần `Connection: Upgrade`, `Upgrade: trinhchieu-input`, `Content-Length: 0`; đúng thì `101 Switching Protocols` rồi máy con ghi luồng bản ghi TM.9 trên chính kết nối đó. Mã nguồn không phải `camera-node-…` `400 {"error":"input-id"}`; thiếu `Upgrade` `400 {"error":"upgrade"}`; có thân `413`; nguồn không thuộc máy con này hay không nằm trong `uplinks` của nó `404 {"error":"not-requested"}`; nguồn đã có kết nối đang gửi `409`; quá ngân sách `503` kèm `Retry-After: 5`. Máy chủ bản cũ trả `404 {"error":"not-found"}` |
 
 Mã thiết bị đi trong tiêu đề `Authorization: Bearer <mã>`. Máy con là ứng dụng (`URLSession`), không phải trình duyệt, nên không có đường nào nhận mã qua truy vấn.
 
@@ -76,7 +77,9 @@ Mã thiết bị thật là 43 ký tự base64url (32 byte ngẫu nhiên), ở v
 
 | `inputs` (TM.9) | `{"items":[{"fps":30,"height":720,"id":"zoom-1","width":1280}]}`: các Nguồn vào máy chủ đang sẵn sàng chuyển tiếp (mục "Chuyển tiếp Nguồn vào"), thay cả danh sách; rỗng là không còn nguồn nào. `adjust` (tuỳ chọn, như `InputSource.adjust`: sáng, tương phản, bão hoà, cân trắng, xoay 180 độ) là chỉnh hình nguồn của máy chủ, máy con áp lúc vẽ như máy chủ. Gửi mọi máy con khi danh sách đổi; gói trùng không gửi; tối đa 16 mục, mục hỏng (mã rỗng, có `/`, cỡ ngoài 1 đến 8192) bị bỏ riêng mục đó, trùng mã giữ mục đầu. Gửi lúc nối mới sau các `scene` và `captions` (trước `manifest`) khi máy chủ đã từng đặt; `GET /node/scene` trả kèm khoá `inputs` |
 
-Sự kiện mới của TM.7, TM.9, TM.10 là thêm vào, không tăng `proto`: máy con bản cũ bỏ sự kiện lạ (`NodeClient.ignoredEvents`), máy chủ bản cũ không gửi chúng.
+| `uplinks` (TM.12) | `{"items":[{"bitrate":6000000,"fps":30,"height":720,"id":"camera-node-cccccccc-3f9a0c","key":"3f9a0c","width":1280}]}`: các camera của **chính máy con này** mà máy chủ đang cần (mục "Camera máy con"), thay cả danh sách; rỗng là thôi gửi hết. Chỉ gửi cho máy con có camera được cần, gói trùng không gửi; tối đa 8 mục, mục hỏng (mã không phải `camera-node-`, `key` lạ, cỡ ngoài 16 đến 4096, `fps` ngoài 1 đến 60, `bitrate` ngoài 100 000 đến 50 000 000) bị bỏ riêng. Gửi lúc nối mới sau `inputs` (trước `manifest`) khi máy chủ đã từng đặt cho máy con này; `GET /node/scene` trả kèm khoá `uplinks` |
+
+Sự kiện mới của TM.7, TM.9, TM.10, TM.12 là thêm vào, không tăng `proto`: máy con bản cũ bỏ sự kiện lạ (`NodeClient.ignoredEvents`), máy chủ bản cũ không gửi chúng.
 
 Ví dụ một sự kiện trên dây:
 
@@ -89,7 +92,7 @@ data: {"displays":{"D1":"program"}}
 
 ### Thứ tự lúc nối
 
-- **Nối mới** (không gửi `Last-Event-ID`, gửi số không còn trong bộ đệm, hoặc `epoch` không khớp): `hello`, `assign`, rồi một `scene` cho mỗi Đầu ra đích được gán đã có cảnh (thứ tự `program`, `broadcast`, `stage`), rồi `manifest` nếu máy chủ đã có Danh sách cần có, rồi các sự kiện mới. Từ TM.7: sau `assign` có thêm `config` (nếu máy chủ đã đặt) và `testPattern` (nếu đang bật cho máy này), trước các `scene`. Từ TM.10: sau các `scene` có `captions` (nếu máy chủ đã từng gửi và máy con có Đầu ra chính), trước `manifest`. Từ TM.9: sau `captions` có `inputs` (nếu máy chủ đã từng đặt), trước `manifest`.
+- **Nối mới** (không gửi `Last-Event-ID`, gửi số không còn trong bộ đệm, hoặc `epoch` không khớp): `hello`, `assign`, rồi một `scene` cho mỗi Đầu ra đích được gán đã có cảnh (thứ tự `program`, `broadcast`, `stage`), rồi `manifest` nếu máy chủ đã có Danh sách cần có, rồi các sự kiện mới. Từ TM.7: sau `assign` có thêm `config` (nếu máy chủ đã đặt) và `testPattern` (nếu đang bật cho máy này), trước các `scene`. Từ TM.10: sau các `scene` có `captions` (nếu máy chủ đã từng gửi và máy con có Đầu ra chính), trước `manifest`. Từ TM.9: sau `captions` có `inputs` (nếu máy chủ đã từng đặt), trước `manifest`. Từ TM.12: sau `inputs` có `uplinks` (nếu máy chủ đã từng đặt cho máy con này), trước `manifest`.
 - **Nối lại:** gửi `Last-Event-ID: <id cuối đã nhận>` **và** `X-Node-Epoch: <epoch của hello đã nhận>`. Cùng `epoch` và số còn trong bộ đệm (64 sự kiện) thì nhận tiếp từ sau số đó, không lặp, không sót, không có `hello`. Thiếu `X-Node-Epoch` hay khác `epoch` thì coi như nối mới: số `id` đếm lại từ đầu mỗi lần máy chủ mở, nên số cũ của lần mở trước không được dùng.
 - **Máy con chậm:** hàng đợi của nó quá 32 sự kiện thì bị bỏ cả hàng, thay bằng một `resync`; máy con khác không bị ảnh hưởng. Máy chủ không bao giờ chờ máy con.
 - Một máy con có tối đa 2 kết nối luồng cùng lúc (kết nối cũ chưa kịp đóng khi nối lại); kết nối thứ ba làm kết nối cũ nhất đóng.
@@ -185,6 +188,26 @@ GET /node/input/zoom-1   Authorization: Bearer <mã>
 - **Máy chủ** (`NodeInputFanout`, tầng ứng dụng `NodeInputRelay`): mỗi kết nối một hàng chờ riêng (`NodeInputOutbox`, `NodeInputBacklog`): **chậm thì bỏ khung**, hàng quá 1 giây dữ liệu hay 2 MB thì bỏ hết khung tới khung khoá kế (giữ cấu hình mới nhất) và xin bộ nén ra khung khoá ngay; máy con chậm không làm chậm bộ nén hay máy con khác. Kết nối mới nhận ngay cấu hình đã có rồi chờ khung khoá. Cùng máy con mở lại cùng nguồn thì kết nối cũ đóng. Hãm khi LIVE của tải media không áp cho luồng này. Lỗi bộ nén, nguồn biến mất: đóng phiên nén của nguồn đó, gỡ khỏi `inputs` (kết nối của nó đóng); bộ nén lỗi thì thử lại sau 30 giây, nguồn có lại thì tự mở lại. Tắt hẳn việc chuyển tiếp bằng công tắc "Zoom và camera trên máy con" (mặc định bật). Không ảnh hưởng đầu ra của máy chủ.
 - **Máy con** (`NodeInputSubscriptions`, tầng ứng dụng `NodeInputReceiver`): chỉ mở đường cho nguồn vừa có trong cảnh đang chiếu (`NodeSceneGate.sceneInputs`) vừa có trong `inputs`; cảnh hết dùng nguồn thì đóng sau 5 giây; nguồn rời `inputs` thì đóng ngay. Đứt luồng: giữ khung cuối, nối lại theo `NodeReconnectPolicy`; quá 10 giây không có khung và nhịp, hay giải nén lỗi 3 khung liền (`NodeInputStreamHealth`), thì đóng và mở lại (chờ khung khoá mới). Nguồn đang có hình không còn tính trong `unsupportedInputs` của báo cáo. Chưa có khung thì mục `input` bị bỏ qua như trước (lớp dưới lộ ra, không tô đen). Tách nền (`InputRef.cutout`): máy con chưa có mặt nạ, vẽ nguyên khung. Tiếng của Zoom và camera không sang máy con.
 - **Máy con bản cũ** bỏ qua sự kiện `inputs`, không mở đường mới: như trước TM.9. **Máy chủ bản cũ** không gửi `inputs` nên máy con không mở đường nào.
+
+### Camera máy con (TM.12)
+
+Camera cắm ở máy con (webcam, máy quay qua USB hay card thu) được nén H.264 ở máy con và gửi về máy chủ, rồi hiện ở máy chủ như một Nguồn vào kiểu Camera máy con (`InputSource.Kind.nodeCamera`, mã `camera-node-<8 ký tự đầu của mã máy con>-<key>`, tiền tố `camera-` nên được coi là camera: Tách nền, chỉnh hình, "Luôn sẵn sàng", Camera chính đi như camera tại chỗ). Trễ thêm ước khoảng 0,1 đến 0,2 giây so với camera cắm thẳng máy chủ. Đặc tả: `plans/giai-doan-2b/TM.12-camera-cua-may-con.md`.
+
+- **Báo cáo** (`NodeReport`, khoá tuỳ chọn): `cameraShare` (`off`, `denied`: macOS chưa cho quyền Camera, `on`) và `cameras` (chỉ khi `on`): `[{"formats":[[1280,720],[1920,1080]],"key":"3f9a0c","name":"FaceTime HD"}]`. `key` là chuỗi `[a-z0-9]` 1 đến 32 ký tự (máy con băm định danh thiết bị, không gửi định danh thật); `name` làm sạch như tên Nguồn vào; `formats` tối đa 16 cỡ trong 16 đến 4096, trùng bị bỏ; tối đa 8 camera, mục hỏng bị bỏ riêng; `cameraShare` lạ thì coi như không có. Máy con bản cũ không gửi hai khoá này: báo cáo giữ nguyên byte cũ.
+- **Ngân sách** (`NodeUplinkBudget`): tối đa 2 camera máy con gửi cùng lúc trên cả hệ thống; mỗi camera tối đa 1280×720 (định dạng gần 720p nhất, giữ tỉ lệ, số chẵn), 30 khung/giây, 6 Mb/s, khung khoá mỗi 2 giây. Chọn camera nào (`NodeUplinkPlanner`): đang lên cảnh trước, rồi "Luôn sẵn sàng", rồi xem thử; camera đang gửi không bị một camera ngang hạng mới chiếm chỗ. Camera bị giữ lại có lý do: `overBudget`, `nodeOffline`, `shareOff`, `denied`, `cameraMissing` (máy chủ cảnh báo nhẹ, lớp giữ khung cuối hay chưa có hình).
+- **Đường gửi** (máy con mở, máy chủ đọc):
+
+```text
+POST /node/uplink/camera-node-cccccccc-3f9a0c   Authorization: Bearer <mã>
+Connection: Upgrade   Upgrade: trinhchieu-input   Content-Length: 0
+101 Switching Protocols   Connection: Upgrade   Upgrade: trinhchieu-input
+(máy con → máy chủ) bản ghi TM.9: cấu hình, khung, nhịp
+(máy chủ → máy con) 4B   (lệnh một byte K: xin khung khoá ngay)
+```
+
+  Máy chủ ghi `K` ngay sau `101`, sau khi giải nén báo lỗi, và khi cần khung khoá; byte lạ máy con bỏ qua. Phía máy chủ (`NodeUplinkReceiverState`, `NodeUplinkIntake`): bản ghi hỏng, cấu hình hỏng, giải nén lỗi 3 khung liền, im quá 10 giây (`NodeInputStreamHealth`) thì đóng kết nối, giữ khung cuối; máy con nối lại. Một nguồn chỉ một kết nối gửi: kết nối thứ hai bị `409`, trừ khi kết nối cũ đã im quá 3 giây (thì kết nối mới thay). Nguồn rời `uplinks` thì máy chủ đóng kết nối của nó.
+- **Máy con** (`NodeUplinkSenderState`): mở camera và kết nối cho mỗi mục `uplinks` có trong danh sách camera tại chỗ; mục rời `uplinks` thì đóng ngay, camera tắt (đèn camera tắt). Đứt kết nối: nối lại theo `NodeReconnectPolicy` (0,5, 1, 2, 4, 5 giây); `503` chờ `Retry-After`; bộ nén lỗi thử lại sau 30 giây. Hàng chờ gửi dùng `NodeInputOutbox` của TM.9 (chậm thì bỏ tới khung khoá). Mất máy chủ quá 10 giây, bị gỡ hay máy chủ mở lại (`epoch` mới) thì `NodeClient` ra `uplinks` rỗng: thôi gửi, tắt camera.
+- **Bản cũ:** máy con bản cũ bỏ sự kiện `uplinks`, không báo `cameras`: máy chủ không có Camera máy con nào. Máy chủ bản cũ không gửi `uplinks`, trả `404` cho đường gửi. Không tăng `proto`.
 
 ### Khớp vị trí video (TM.7)
 

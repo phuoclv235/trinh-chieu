@@ -66,6 +66,10 @@ public actor NodeHub {
     /// lời chào giữ như cũ).
     private var inputs: NodeInputs?
     private var inputsLine: String?
+    /// Camera máy con máy chủ đang cần, theo máy con (TM.12), bản mới nhất; máy con chưa từng được đặt thì không có
+    /// (không gửi `uplinks`, lời chào giữ như cũ).
+    private var uplinks: [NodeID: NodeUplinks] = [:]
+    private var uplinksLines: [NodeID: String] = [:]
 
     /// `clock` chỉ dùng cho nhịp giữ kết nối của `SSEFanout`; giờ trong tin lấy từ tham số `now` của từng lời gọi.
     public init(
@@ -79,9 +83,9 @@ public actor NodeHub {
         self.masterName = masterName
         self.epoch = epoch
         // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, testPattern, ba cảnh, captions, inputs,
-        // manifest.
+        // uplinks, manifest.
         self.limits = SSEFanout.Limits(
-            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 10),
+            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 11),
             keepAlive: limits.keepAlive
         )
         self.clock = clock
@@ -348,6 +352,8 @@ public actor NodeHub {
         reports[nodeID] = nil
         lastHeard[nodeID] = nil
         testPatterns[nodeID] = nil
+        uplinks[nodeID] = nil
+        uplinksLines[nodeID] = nil
         channelAware.remove(nodeID)
         forgetUnusedLooks()
         return drained
@@ -493,6 +499,38 @@ public actor NodeHub {
 
     /// Danh sách nguồn chuyển tiếp mới nhất (đã đặt ít nhất một lần).
     public var currentInputs: NodeInputs? { inputs }
+
+    // MARK: - Camera máy con (TM.12)
+
+    /// Camera của một máy con mà máy chủ đang cần (theo ``NodeUplinkPlanner``). Trùng bản trước thì không phát; khác
+    /// thì chỉ máy con đó nhận `uplinks`; máy nối mới nhận trong lời chào, `GET /node/scene` trả kèm. Rỗng cho máy con
+    /// chưa từng được đặt thì bỏ qua. Máy con hub không biết thì chỉ nhận khi còn chỗ (trần ``maxNodes``).
+    public func setUplinks(_ next: NodeUplinks, for nodeID: NodeID) async {
+        let known = assignments[nodeID] != nil || fanouts[nodeID] != nil || uplinks[nodeID] != nil
+        guard known || uplinks.count < Self.maxNodes else {
+            return
+        }
+        // Máy con chưa từng phải gửi gì thì danh sách rỗng không cần gửi.
+        guard next != uplinks[nodeID], !(next.items.isEmpty && uplinks[nodeID] == nil),
+            let line = NodeCoding.encodeLine(next)
+        else {
+            return
+        }
+        uplinks[nodeID] = next
+        uplinksLines[nodeID] = line
+        await fanouts[nodeID]?.publish(event: NodeEventName.uplinks, data: line)
+    }
+
+    /// Bản `uplinks` mới nhất của một máy con; `nil` khi chưa từng đặt.
+    public func currentUplinks(for nodeID: NodeID) -> NodeUplinks? {
+        uplinks[nodeID]
+    }
+
+    /// Mục `uplinks` của nguồn `id` nếu máy chủ đang cần nó từ đúng máy con `nodeID` (bảng đường soát
+    /// `POST /node/uplink/<id>`).
+    public func uplinkItem(_ id: InputSourceID, for nodeID: NodeID) -> NodeUplinkItem? {
+        uplinks[nodeID]?.item(id)
+    }
 
     /// Đầu ra đích mà ít nhất một máy con **đang có luồng mở** được gán: chỉ nguồn trong cảnh của các đích này mới cần
     /// chuyển tiếp (``NodeInputPlanner``).
@@ -697,6 +735,10 @@ public actor NodeHub {
         // TM.9: nguồn chuyển tiếp, chỉ khi máy chủ đã từng đặt.
         if let inputsLine {
             await fanout.publish(event: NodeEventName.inputs, data: inputsLine)
+        }
+        // TM.12: camera máy con này cần gửi về, chỉ khi máy chủ đã từng đặt cho nó.
+        if let line = uplinksLines[nodeID] {
+            await fanout.publish(event: NodeEventName.uplinks, data: line)
         }
         // Đã có Danh sách cần có thì báo luôn phiên bản, máy con khỏi đoán.
         await publishManifestNotice(to: fanout)

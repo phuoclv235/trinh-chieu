@@ -118,6 +118,12 @@ public struct NodeReport: Sendable, Equatable, Codable {
     public var health: NodeHealthReport?
     /// Tiến độ chép media (TM.3); `nil` thì không ghi ra JSON, tin cũ thiếu trường vẫn đọc được.
     public var media: NodeMediaReport?
+    /// Camera của máy con cho máy chủ dùng (TM.12, tuỳ chọn): chỉ có khi máy con bật "Cho máy chủ dùng camera của
+    /// máy này" và có quyền; `nil` thì không ghi ra JSON (máy con bản cũ, hay không chia sẻ). Tối đa 8 mục, trùng `key`
+    /// giữ mục đầu, mục hỏng bị bỏ.
+    public private(set) var cameras: [NodeCameraInfo]?
+    /// Công tắc chia sẻ camera của máy con (TM.12, tuỳ chọn; giá trị lạ đọc thành `nil`).
+    public var cameraShare: NodeCameraShare?
     /// Có mảng bị cắt bớt vì vượt `maxEntries`.
     public private(set) var truncated: Bool
 
@@ -134,6 +140,8 @@ public struct NodeReport: Sendable, Equatable, Codable {
         clock: NodeClockReport? = nil,
         health: NodeHealthReport? = nil,
         media: NodeMediaReport? = nil,
+        cameras: [NodeCameraInfo]? = nil,
+        cameraShare: NodeCameraShare? = nil,
         truncated: Bool = false
     ) {
         self.nodeID = nodeID
@@ -144,12 +152,19 @@ public struct NodeReport: Sendable, Equatable, Codable {
         self.clock = clock
         self.health = health
         self.media = media
+        self.cameras = cameras.map(NodeCameraInfo.cleaned)
+        self.cameraShare = cameraShare
         var cut = truncated
         self.missingMedia = Self.capped(missingMedia, &cut)
         self.missingFonts = Self.capped(missingFonts, &cut)
         self.unsupportedInputs = Self.capped(unsupportedInputs, &cut)
         self.displays = Self.capped(displays, &cut)
         self.truncated = cut
+    }
+
+    /// Đặt danh sách camera (đã làm sạch như khi dựng).
+    public mutating func setCameras(_ list: [NodeCameraInfo]?) {
+        cameras = list.map(NodeCameraInfo.cleaned)
     }
 
     private static func capped<T>(_ values: [T], _ truncated: inout Bool) -> [T] {
@@ -173,7 +188,17 @@ public struct NodeReport: Sendable, Equatable, Codable {
         case clock
         case health
         case media
+        case cameras
+        case cameraShare
         case truncated
+    }
+
+    private struct LenientCamera: Decodable {
+        var value: NodeCameraInfo?
+
+        init(from decoder: any Decoder) throws {
+            value = try? NodeCameraInfo(from: decoder)
+        }
     }
 
     public init(from decoder: any Decoder) throws {
@@ -200,6 +225,9 @@ public struct NodeReport: Sendable, Equatable, Codable {
             health: try container.decodeIfPresent(NodeHealthReport.self, forKey: .health),
             // Trường hỏng không làm hỏng cả báo cáo.
             media: try? container.decodeIfPresent(NodeMediaReport.self, forKey: .media),
+            cameras: ((try? container.decodeIfPresent([LenientCamera].self, forKey: .cameras)) ?? nil)?
+                .compactMap(\.value),
+            cameraShare: (try? container.decodeIfPresent(NodeCameraShare.self, forKey: .cameraShare)) ?? nil,
             truncated: try container.decodeIfPresent(Bool.self, forKey: .truncated) ?? false
         )
     }
@@ -222,6 +250,8 @@ public struct NodeReport: Sendable, Equatable, Codable {
         try container.encodeIfPresent(clock, forKey: .clock)
         try container.encodeIfPresent(health, forKey: .health)
         try container.encodeIfPresent(media, forKey: .media)
+        try container.encodeIfPresent(cameras, forKey: .cameras)
+        try container.encodeIfPresent(cameraShare, forKey: .cameraShare)
         try container.encode(truncated, forKey: .truncated)
     }
 }

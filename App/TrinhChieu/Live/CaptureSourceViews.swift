@@ -285,6 +285,7 @@ struct CaptureSourceCard: View {
         case .display: return "cả màn hình"
         case .zoomFeed: return "Zoom"
         case .camera(let identity): return identity.name.isEmpty ? "camera" : identity.name
+        case .nodeCamera: return "camera máy con"
         }
     }
 
@@ -300,7 +301,7 @@ struct CaptureSourceCard: View {
         case .application: return "square.stack"
         case .display: return "display"
         case .zoomFeed: return "person.3"
-        case .camera: return "video"
+        case .camera, .nodeCamera: return "video"
         }
     }
 
@@ -308,7 +309,7 @@ struct CaptureSourceCard: View {
         switch kind {
         case .application: return .application
         case .display: return .display
-        case .window, .zoomFeed, .camera: return .window
+        case .window, .zoomFeed, .camera, .nodeCamera: return .window
         }
     }
 
@@ -316,7 +317,7 @@ struct CaptureSourceCard: View {
         switch kind {
         case .display: return "Đổi màn hình…"
         case .application: return "Đổi ứng dụng…"
-        case .window, .zoomFeed, .camera: return "Đổi cửa sổ…"
+        case .window, .zoomFeed, .camera, .nodeCamera: return "Đổi cửa sổ…"
         }
     }
 }
@@ -534,6 +535,8 @@ struct CaptureSourceSheet: View {
             return ""
         case .camera(let identity):
             return "Camera “\(identity.name)”. Rút cắm hay đổi cổng, Hệ thống tự nhận lại."
+        case .nodeCamera:
+            return "Camera cắm ở máy con, gửi hình về máy chủ."
         }
     }
 

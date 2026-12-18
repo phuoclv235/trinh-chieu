@@ -107,6 +107,24 @@ final class NodeSimClock: @unchecked Sendable {
     }
 }
 
+/// Việc bộ nhận camera máy con của mô phỏng ra (gom có khoá để in theo thứ tự, TM.12).
+final class NodeSimUplinkLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var items: [(InputSourceID, NodeUplinkReceiverState.Action)] = []
+
+    func add(_ id: InputSourceID, _ action: NodeUplinkReceiverState.Action) {
+        lock.withLock { items.append((id, action)) }
+    }
+
+    func take() -> [(InputSourceID, NodeUplinkReceiverState.Action)] {
+        lock.withLock {
+            let all = items
+            items = []
+            return all
+        }
+    }
+}
+
 /// Mô phỏng một máy chủ thật trong bộ nhớ (`NodeRegistry`, `NodeHub`, `NodeRouter`) và nhiều `NodeClient`, với đồng
 /// hồ giả và hàng sự kiện theo thời gian (giai đoạn 2b, TM.4). Lõi của công cụ `node-replay` và test vòng kín.
 ///
@@ -136,6 +154,12 @@ public actor NodeSimulation {
         case arrive(Int, NodeRequest, stream: Bool, link: Int, generation: Int)
         case timer(Int, NodeTimer, token: Int)
         case tick
+        /// TM.12: yêu cầu `POST /node/uplink/<id>` của máy con tới máy chủ.
+        case uplinkArrive(Int, InputSourceID, link: Int, generation: Int)
+        /// TM.12: máy con nhận kết quả kết nối gửi camera (`101`, mã lỗi, hay `nil` khi đứt).
+        case uplinkResult(Int, InputSourceID, status: Int?, retryAfter: TimeInterval?, link: Int)
+        /// TM.12: hẹn giờ của ``NodeUplinkSenderState`` trên máy con.
+        case uplinkTick(Int, token: Int)
     }
 
     struct Entry: Sendable {
@@ -223,6 +247,11 @@ public actor NodeSimulation {
         var streamDeliveredAt: TimeInterval = 0
         var presented: [NodeChannel: NodePresentedScene] = [:]
         var warnings = ""
+        /// TM.12: camera đang cắm, phía gửi, kết nối gửi camera đang mở (phía máy chủ của kết nối).
+        var cameraKeys = Set<String>()
+        var sender = NodeUplinkSenderState()
+        var uplinkTickToken = 0
+        var uplinkSessions: [InputSourceID: NodeUplinkSession] = [:]
 
         init(
             name: String,
@@ -278,6 +307,11 @@ public actor NodeSimulation {
     private var hostFrameSync = NodeHostFrameSync()
     /// Mốc áp đã hẹn của cảnh mới nhất từng kênh (`epoch`, `revision`), để in độ lệch lúc máy con vẽ.
     private var scheduledApply: [NodeChannel: (epoch: UUID, revision: UInt64, at: Date)] = [:]
+    /// TM.12: camera máy con máy chủ đang cần, kế hoạch gần nhất, bộ nhận.
+    private var cameraDemands: [NodeScriptCameraDemand] = []
+    private var uplinkPlan = NodeUplinkPlan()
+    private var intake: NodeUplinkIntake
+    private let uplinkLog = NodeSimUplinkLog()
 
     private var stats = Stats()
 
@@ -312,6 +346,8 @@ public actor NodeSimulation {
             makeUUID: { source.uuid() })
         hub = NodeHub(masterID: Self.masterID, masterName: Self.masterName, epoch: epoch, clock: { clock.date })
         router = NodeRouter(registry: registry, hub: hub, clock: { clock.date })
+        let log = uplinkLog
+        intake = NodeUplinkIntake(clock: { clock.time }, deliver: { log.add($0, $1) })
         for target in OutputTarget.allCases {
             scenes[target] = RenderScene.empty(canvas: .fullHD)
         }
@@ -410,7 +446,30 @@ public actor NodeSimulation {
                 await hub.sendKeepAlives()
                 await pump()
                 await noteWarnings()
+                await uplinkUpkeep()
             }
+        case .uplinkArrive(let index, let id, let link, let generation):
+            await uplinkArrive(index, id, link: link, generation: generation)
+        case .uplinkResult(let index, let id, let status, let retryAfter, let link):
+            let node = nodes[index]
+            guard link == node.link else {
+                return
+            }
+            let actions: [NodeUplinkSenderState.Action]
+            if status == 101 {
+                log("\(node.name) gửi camera \(id.rawValue) về máy chủ")
+                actions = node.sender.linkOpened(id, now: uptime(node))
+            } else {
+                log("\(node.name) gửi camera \(id.rawValue): " + (status.map { "máy chủ trả \($0)" } ?? "đứt kết nối"))
+                actions = node.sender.linkFailed(id, status: status, retryAfter: retryAfter, now: uptime(node))
+            }
+            senderActions(actions, node: node)
+        case .uplinkTick(let index, let token):
+            let node = nodes[index]
+            guard node.uplinkTickToken == token else {
+                return
+            }
+            senderActions(node.sender.tick(now: uptime(node)), node: node)
         }
     }
 
@@ -503,6 +562,10 @@ public actor NodeSimulation {
             case .inputs(let inputs):
                 // TM.9: kịch bản mẫu không chuyển tiếp nguồn vào nên dòng này không có trong đầu ra mẫu.
                 log("\(node.name) nguồn chuyển tiếp: \(inputs.items.count)")
+            case .uplinks(let uplinks):
+                // TM.12: chỉ kịch bản camera máy con có dòng này.
+                log("\(node.name) máy chủ cần camera: " + Self.list(uplinks.items.map(\.key)))
+                senderActions(node.sender.setUplinks(uplinks, now: uptime(node)), node: node)
             }
         }
     }
@@ -643,7 +706,7 @@ public actor NodeSimulation {
             node.subscriptionGeneration = generation
             node.streamDeliveredAt = max(back, node.streamDeliveredAt)
             schedule(node.streamDeliveredAt, .client(index, .streamOpened(request.id), link: link))
-        case .media, .input:
+        case .media, .input, .uplink:
             let body = NodeCoding.encodeLine(NodeErrorBody(error: "not-found")) ?? "{}"
             schedule(back, .client(index, .response(request.id, status: 404, headers: [:], body: body), link: link))
         }
@@ -825,6 +888,20 @@ public actor NodeSimulation {
             let text =
                 "event: scene\ndata: {\"epoch\":\"\(epoch)\",\"scene\":{\"revision\":\"x\"},\"target\":\"program\"}\n\n"
             streamDeliver(node, text, close: false)
+        case .cameras(let name, let share, let cameras):
+            guard let node = find(name) else {
+                return
+            }
+            node.cameraKeys = share == .on ? Set(cameras.map(\.key)) : []
+            log("\(name) chia sẻ camera \(share.rawValue): " + Self.list(cameras.map(\.key)))
+            await deliver(node.index, .camerasChanged(share: share, cameras: cameras))
+            senderActions(node.sender.setLocalCameras(node.cameraKeys, now: uptime(node)), node: node)
+        case .cameraDemand(let list):
+            cameraDemands = list
+            log("máy chủ cần camera máy con: " + Self.list(list.map { "\($0.node)·\($0.key)" }))
+            if serverUp {
+                await replanUplinks()
+            }
         case .status:
             await printStatus()
         }
@@ -972,6 +1049,17 @@ public actor NodeSimulation {
         await dropSubscription(node)
         node.linkUp = false
         node.link += 1
+        // TM.12: kết nối gửi camera đứt ở cả hai phía.
+        for id in node.uplinkSessions.keys.sorted() {
+            node.uplinkSessions[id]?.close()
+        }
+        node.uplinkSessions = [:]
+        drainUplinkLog()
+        for item in node.sender.openCameras {
+            schedule(
+                now + Self.instantFailure,
+                .uplinkResult(node.index, item.id, status: nil, retryAfter: nil, link: node.link))
+        }
         // Máy con biết ngay (cáp rút): luồng đóng, yêu cầu đang chờ hỏng.
         if let stream = node.streamRequest {
             let event: NodeClientEvent = node.streamOpened ? .streamClosed(stream) : .requestFailed(stream)
@@ -1003,6 +1091,20 @@ public actor NodeSimulation {
         await registry.load(archive)
         hub = NodeHub(masterID: Self.masterID, masterName: Self.masterName, epoch: epoch, clock: { clock.date })
         router = NodeRouter(registry: registry, hub: hub, clock: { clock.date })
+        // TM.12: kết nối gửi camera của lần chạy trước đứt; bộ nhận mới.
+        for node in nodes {
+            node.uplinkSessions = [:]
+            for item in node.sender.openCameras where node.linkUp {
+                schedule(
+                    now + delay(node), .uplinkResult(node.index, item.id, status: nil, retryAfter: nil, link: node.link)
+                )
+            }
+        }
+        intake.closeAll()
+        _ = uplinkLog.take()
+        let log = uplinkLog
+        intake = NodeUplinkIntake(clock: { clock.time }, deliver: { log.add($0, $1) })
+        uplinkPlan = NodeUplinkPlan()
         for paired in await registry.nodes {
             await hub.register(nodeID: paired.id, assignment: paired.assignment)
         }
@@ -1063,6 +1165,184 @@ public actor NodeSimulation {
 
     private func trueOffset(_ node: SimNode) -> TimeInterval {
         Self.masterBase - Self.nodeUptimeBase - node.skew
+    }
+
+    // MARK: - Camera máy con (TM.12)
+
+    /// Thực hiện việc của phía gửi ở máy con và hẹn lần xét kế tiếp.
+    private func senderActions(_ actions: [NodeUplinkSenderState.Action], node: SimNode) {
+        for action in actions {
+            switch action {
+            case .openCamera(let item):
+                log("\(node.name) mở camera \(item.key) \(item.width)×\(item.height)")
+            case .closeCamera(let id):
+                log("\(node.name) tắt camera \(id.rawValue)")
+            case .connect(let item):
+                if node.linkUp, serverUp {
+                    schedule(
+                        now + delay(node),
+                        .uplinkArrive(node.index, item.id, link: node.link, generation: generation))
+                } else {
+                    schedule(
+                        now + Self.instantFailure,
+                        .uplinkResult(node.index, item.id, status: nil, retryAfter: nil, link: node.link))
+                }
+            case .disconnect(let id):
+                node.uplinkSessions.removeValue(forKey: id)?.close()
+                drainUplinkLog()
+            }
+        }
+        node.uplinkTickToken += 1
+        if let deadline = node.sender.nextDeadline {
+            let at = max(deadline - Self.nodeUptimeBase - node.skew, now)
+            schedule(at, .uplinkTick(node.index, token: node.uplinkTickToken))
+        }
+    }
+
+    /// Máy chủ nhận `POST /node/uplink/<id>`: đi qua `HTTPRequestParser` và bảng đường thật, rồi bộ nhận như
+    /// `NodeConnection.serveUplink`; nhận thì máy con gửi ngay cấu hình và khung khoá.
+    private func uplinkArrive(_ index: Int, _ id: InputSourceID, link: Int, generation: Int) async {
+        let node = nodes[index]
+        guard link == node.link, node.linkUp else {
+            return
+        }
+        let back = now + delay(node)
+        guard generation == self.generation, serverUp, let head = node.client.uplinkRequestHead(id) else {
+            schedule(back, .uplinkResult(index, id, status: nil, retryAfter: nil, link: link))
+            return
+        }
+        var parser = HTTPRequestParser(maxBody: HTTPRequestParser.maxBodyLimit)
+        var status = 400
+        var retryAfter: TimeInterval?
+        if case .request(let http) = parser.feed(Array(head)) {
+            let peer = NodePeer(address: node.address, isLocal: true)
+            switch await router.respond(to: http, from: peer, now: clock.date) {
+            case .uplink(let nodeID, let source):
+                switch await intake.open(source, from: nodeID) {
+                case .notRequested: status = 404
+                case .conflict: status = 409
+                case .busy(let seconds):
+                    status = 503
+                    retryAfter = TimeInterval(seconds)
+                case .accept(let session):
+                    status = 101
+                    node.uplinkSessions[source]?.close()
+                    node.uplinkSessions[source] = session
+                    _ = session.start()
+                    _ = session.receive(Self.uplinkOpening(pts: UInt64(max(now, 0) * 1000)))
+                }
+            case let other:
+                status = other.status
+            }
+        }
+        drainUplinkLog()
+        schedule(back, .uplinkResult(index, id, status: status, retryAfter: retryAfter, link: link))
+    }
+
+    /// Cấu hình 1280×720 và một khung khoá giả, như máy con gửi ngay sau `101`.
+    static func uplinkOpening(pts: UInt64) -> Data {
+        let sps = Data([0x67, 0x64, 0x00, 0x1F])
+        let pps = Data([0x68, 0xEE, 0x3C, 0x80])
+        var data = Data()
+        if let config = NodeInputRecord.config(
+            NodeInputConfig(width: 1280, height: 720, parameterSets: [sps, pps]), pts: pts),
+            let bytes = NodeInputRecordWriter.encode(config)
+        {
+            data.append(bytes)
+        }
+        let frame = NodeInputRecord(
+            type: .frame, isKeyFrame: true, pts: pts, payload: NodeH264.avcc([Data([0x65, 0x88, 0x84, 0x00])]))
+        if let bytes = NodeInputRecordWriter.encode(frame) {
+            data.append(bytes)
+        }
+        return data
+    }
+
+    /// Lập lại kế hoạch camera máy con từ bảng tình trạng của hub, như nhịp 1 giây của `NodeBridge`.
+    private func replanUplinks() async {
+        var states: [NodeID: NodeUplinkNodeState] = [:]
+        for status in await hub.statuses(now: clock.date) {
+            states[status.nodeID] = NodeUplinkNodeState(status: status)
+        }
+        var demands: [NodeUplinkDemand] = []
+        for entry in cameraDemands {
+            guard let node = find(entry.node) else {
+                continue
+            }
+            let ref = NodeCameraRef(node: node.nodeID, key: entry.key)
+            demands.append(
+                NodeUplinkDemand(
+                    id: InputSourceID.nodeCamera(node: node.nodeID, key: entry.key), camera: ref, rank: entry.rank))
+        }
+        let next = NodeUplinkPlanner.plan(demands: demands, nodes: states, previous: Set(uplinkPlan.order))
+        let changed = next != uplinkPlan
+        uplinkPlan = next
+        intake.setRequested(next.owners)
+        for paired in await registry.nodes {
+            await hub.setUplinks(next.uplinks(for: paired.id), for: paired.id)
+        }
+        if changed {
+            let sending = next.sending.map { entry in
+                (nodes.first { $0.nodeID == entry.node }?.name ?? "?") + "·" + entry.item.key
+            }
+            let held = next.held.map { "\($0.id.rawValue) (\($0.reason.rawValue))" }
+            log("máy chủ gửi camera máy con: " + Self.list(sending) + "; giữ: " + Self.list(held))
+        }
+        drainUplinkLog()
+        await pump()
+    }
+
+    /// Nhịp 1 giây: kết nối còn mở nhận một nhịp `heartbeat` (máy con đứng hình), soát im lặng, lập lại kế hoạch,
+    /// báo máy con các kết nối máy chủ đã đóng.
+    private func uplinkUpkeep() async {
+        let beat = NodeInputRecordWriter.encode(.heartbeat(pts: UInt64(max(now, 0) * 1000))) ?? Data()
+        for node in nodes {
+            for id in node.uplinkSessions.keys.sorted() {
+                guard let session = node.uplinkSessions[id] else {
+                    continue
+                }
+                if node.linkUp {
+                    _ = session.receive(beat)
+                }
+                if session.expired() || session.isClosed {
+                    session.close()
+                    node.uplinkSessions[id] = nil
+                    schedule(
+                        now + delay(node), .uplinkResult(node.index, id, status: nil, retryAfter: nil, link: node.link))
+                }
+            }
+        }
+        drainUplinkLog()
+        if !cameraDemands.isEmpty || !uplinkPlan.order.isEmpty || !uplinkPlan.held.isEmpty {
+            await replanUplinks()
+        }
+        // Kết nối máy chủ đã đóng (thôi yêu cầu): máy con thấy đứt.
+        for node in nodes {
+            for id in node.uplinkSessions.keys.sorted() where node.uplinkSessions[id]?.isClosed == true {
+                node.uplinkSessions[id] = nil
+                schedule(
+                    now + delay(node), .uplinkResult(node.index, id, status: nil, retryAfter: nil, link: node.link))
+            }
+        }
+    }
+
+    private func drainUplinkLog() {
+        for (id, action) in uplinkLog.take() {
+            switch action {
+            case .configure(let config):
+                log("máy chủ nhận camera \(id.rawValue): cấu hình \(config.width)×\(config.height)")
+            case .frame(let record) where record.isKeyFrame:
+                log("máy chủ nhận camera \(id.rawValue): khung khoá")
+            case .frame, .heartbeat, .requestKeyFrame:
+                break
+            case .close(let reason):
+                log("máy chủ đóng camera \(id.rawValue) (\(reason.rawValue))")
+            }
+        }
+    }
+
+    static func list(_ items: [String]) -> String {
+        items.isEmpty ? "không" : items.joined(separator: ", ")
     }
 
     // MARK: - Soát cuối

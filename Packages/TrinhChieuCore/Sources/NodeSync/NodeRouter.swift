@@ -17,11 +17,16 @@ public enum NodeResponse: Sendable, Hashable {
     /// Luồng Nguồn vào (TM.9, `GET /node/input/<id>`): bảng đường chỉ soát mã nguồn và mã thiết bị; tầng ứng dụng
     /// hỏi ``NodeInputServing`` (``NodeConnection``): không chuyển tiếp là `404`, quá ngân sách `503`.
     case input(nodeID: NodeID, source: InputSourceID)
+    /// Camera máy con gửi về (TM.12, `POST /node/uplink/<id>`): bảng đường đã soát mã thiết bị, `Upgrade` và nguồn nằm
+    /// trong `uplinks` của đúng máy con; tầng ứng dụng hỏi ``NodeUplinkServing`` (``NodeConnection/serveUplink``): trả
+    /// `101` rồi đọc bản ghi, `409` khi nguồn đã có kết nối, `503` khi quá ngân sách.
+    case uplink(nodeID: NodeID, source: InputSourceID)
 
     public var status: Int {
         switch self {
         case .full(let status, _, _): status
         case .eventStream, .media, .input: 200
+        case .uplink: 101
         }
     }
 
@@ -29,7 +34,7 @@ public enum NodeResponse: Sendable, Hashable {
         switch self {
         case .full(_, let headers, _): headers
         case .eventStream(let headers, _): headers
-        case .media, .input: NodeRouter.securityHeaders
+        case .media, .input, .uplink: NodeRouter.securityHeaders
         }
     }
 
@@ -124,16 +129,20 @@ public struct NodeSceneSnapshot: Sendable, Equatable, Codable {
     /// Phụ đề của các kênh riêng của Đầu ra chính (TM.8), mỗi gói có `look`; vắng khi không có (máy con bản cũ không
     /// thấy khác).
     public var lookCaptions: [NodeCaptions]?
+    /// Camera của máy con này máy chủ đang cần (TM.12), khi máy chủ đã từng đặt cho nó; vắng thì không có khoá. Máy
+    /// con nhận `resync` lấy lại ở đây (sự kiện `uplinks` có thể đã rơi khỏi hàng).
+    public var uplinks: NodeUplinks?
 
     public init(
         epoch: UUID, scenes: [NodeSceneEnvelope], captions: NodeCaptions? = nil, inputs: NodeInputs? = nil,
-        lookCaptions: [NodeCaptions]? = nil
+        lookCaptions: [NodeCaptions]? = nil, uplinks: NodeUplinks? = nil
     ) {
         self.epoch = epoch
         self.scenes = scenes
         self.captions = captions
         self.inputs = inputs
         self.lookCaptions = lookCaptions
+        self.uplinks = uplinks
     }
 }
 
@@ -228,10 +237,12 @@ public actor NodeRouter {
         case leave
         /// TM.9: luồng một Nguồn vào (`GET /node/input/<id>`).
         case input(String)
+        /// TM.12: camera máy con gửi về (`POST /node/uplink/<id>`).
+        case uplink(String)
 
         var method: String {
             switch self {
-            case .pair, .clock, .report, .leave: "POST"
+            case .pair, .clock, .report, .leave, .uplink: "POST"
             case .pairPoll, .events, .scene, .manifest, .media, .input: "GET"
             }
         }
@@ -252,6 +263,8 @@ public actor NodeRouter {
                     self = .media(rest)
                 } else if let rest = Self.suffix(path, after: "/node/input/") {
                     self = .input(rest)
+                } else if let rest = Self.suffix(path, after: "/node/uplink/") {
+                    self = .uplink(rest)
                 } else {
                     return nil
                 }
@@ -303,7 +316,7 @@ public actor NodeRouter {
             let snapshot = NodeSceneSnapshot(
                 epoch: hub.epoch, scenes: await hub.currentScenes(for: nodeID, acceptsLooks: looks),
                 captions: await hub.currentCaptions(for: nodeID, acceptsLooks: looks), inputs: await hub.currentInputs,
-                lookCaptions: lookCaptions.isEmpty ? nil : lookCaptions)
+                lookCaptions: lookCaptions.isEmpty ? nil : lookCaptions, uplinks: await hub.currentUplinks(for: nodeID))
             return Self.encoded(200, snapshot)
         case .clock:
             return clockSample(request, now: now)
@@ -334,6 +347,24 @@ public actor NodeRouter {
                 return Self.error(400, "input-id")
             }
             return .input(nodeID: nodeID, source: InputSourceID(decoded))
+        case .uplink(let raw):
+            guard request.body.isEmpty else {
+                return Self.error(413, "too-large")
+            }
+            guard let decoded = raw.removingPercentEncoding, NodeInputItem.isValidID(decoded),
+                InputSourceID(decoded).isNodeCamera
+            else {
+                return Self.error(400, "input-id")
+            }
+            guard request.headers["upgrade"]?.lowercased() == NodeUplinkBudget.upgradeToken else {
+                return Self.error(400, "upgrade")
+            }
+            let source = InputSourceID(decoded)
+            // Chỉ nguồn máy chủ đang cần từ chính máy con này (máy con lạ không gửi được vào nguồn của máy khác).
+            guard await hub.uplinkItem(source, for: nodeID) != nil else {
+                return Self.error(404, "not-requested")
+            }
+            return .uplink(nodeID: nodeID, source: source)
         case .leave:
             // Máy con rời có chủ ý: gỡ ngay (mã chết, luồng còn mở nhận `revoked`) thay vì báo mất liên lạc.
             await revoke(nodeID)
