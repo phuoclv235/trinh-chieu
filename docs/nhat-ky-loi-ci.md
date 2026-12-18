@@ -141,6 +141,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Lần gặp:** 38 job (28/11 đến 10/12). Hay gặp nhất: "1 giờ lời nói (9.000 đoạn)" (32), "observe: trung vị dưới 1 ms" (10), "CommandBreadcrumbs record dưới 200 ns" (8), "Chèn 5.000 bài hát" (7).
 - **Nguyên nhân:** máy CI dùng chung, số đo dao động 2 lần trong ngày (ví dụ 2,1 đến 4,6 giây cùng mã).
 - **17/12:** "35 000 vectơ 512 chiều" (SemanticSearch, từ #314) đo 2,17 s ở bản debug trên MacBook khi kiểm PR 333 (ngưỡng 1,5 s): nới hệ số debug 50 → 100 và lấy vòng tốt nhất trong 3.
+- **17/12 (b):** "p95 có đèn không chậm hơn không đèn quá 5%" (`LightActionPerformanceTests`, từ #341) đỏ ổn định trên MacBook `check.sh --full` bản Debug, tỉ lệ 1,10–1,16: test so tỉ lệ nên nhân `timeFactor` không đủ; bản Debug nới ngưỡng tỉ lệ lên 1,25 (`#if DEBUG`), bản tối ưu giữ 1,05.
 - **Cách sửa:** từ 10/12 bước hiệu năng **chỉ cảnh báo** (`continue-on-error`), không chặn merge, nhưng vẫn phải đọc. Test mới đo thời gian: đặt tên suite có `PerformanceTests`, đo tối đa 3 vòng lấy vòng tốt nhất. Chỉ coi là thoái lui khi cả 3 vòng đều vượt hoặc số đo tăng hơn 50% so với main.
 
 ### CI-14. Test hẹn giờ đỏ dưới Thread Sanitizer hoặc khi máy bận

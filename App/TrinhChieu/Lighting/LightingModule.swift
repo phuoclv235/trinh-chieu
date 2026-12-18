@@ -187,6 +187,28 @@ import os
         return .available(scenes)
     }
 
+    /// "Nhả mọi Cảnh đèn chồng" (Bảng lệnh, TL.8 PR 3).
+    func releaseAllOverlays() {
+        guard isEnabled, let session, session.phase == .running else { return }
+        liveNote = session.controller.send(.releaseAllOverlays(fade: nil)).first.map(\.message)
+        logger.info("Nhả mọi Cảnh đèn chồng")
+    }
+
+    /// Cảnh đèn theo thứ tự ô Đèn cho trình đơn, dòng "Cảnh đèn", Bảng lệnh, nhóm phím (TL.8 PR 3). Rỗng khi công tắc
+    /// tắt hoặc chưa có phiên chạy.
+    var menuScenes: [SceneSummary] {
+        guard isEnabled, let session, session.phase == .running else { return [] }
+        return session.controller.state.scenes
+    }
+
+    /// Cảnh nền đang sáng do một mục đặt (TL.8 mục 7.7): cảnh nền hiện tại trùng cảnh nền mục đang chiếu đã đặt.
+    func baseSetByItem(_ restore: ItemRestore?) -> UUID? {
+        guard let baseSet = restore?.light?.baseSet, let session, session.phase == .running,
+            session.controller.state.base?.sceneID == baseSet
+        else { return nil }
+        return baseSet
+    }
+
     /// Phím "Cảnh đèn N" (TL.8 mục 6.2): bấm cảnh thứ `index` theo thứ tự ở ô Đèn. Công tắc tắt, chưa có phiên hay
     /// không có cảnh ở vị trí đó thì không làm gì (`false`).
     func pressScene(at index: Int) -> Bool {

@@ -166,4 +166,7 @@ public enum NodeClientEffect: Sendable, Equatable {
     case testPattern(NodeTestPattern)
     /// Vị trí thật các video trên máy chủ (sự kiện `videoClock`, TM.7), cho ``VideoSyncBook``.
     case videoClock(NodeVideoClock)
+    /// Phụ đề lớp hiệu ứng của Đầu ra chính (sự kiện `captions`, TM.10): vẽ bằng `CaptionOverlay` trên các màn vai Đầu
+    /// ra chính; `off` là bỏ lớp phủ. Cũng ra khi bị thu hồi (`off`) và khi máy chủ mở lại (`off`).
+    case captions(NodeCaptions)
 }

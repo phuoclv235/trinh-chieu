@@ -110,6 +110,8 @@ struct ShowCommandCodingTests {
         (.setPageTiming(trackID: fixedID(1)), #"{"trackID":"\#(plan)","type":"setPageTiming"}"#),
         (.setPageTiming(trackID: nil), #"{"type":"setPageTiming"}"#),
         (.resumePageTiming, #"{"type":"resumePageTiming"}"#),
+        (.setLedCountdown(slot: 2, style: fixedID(1)), #"{"slot":2,"style":"\#(plan)","type":"setLedCountdown"}"#),
+        (.setLedCountdown(slot: nil, style: nil), #"{"type":"setLedCountdown"}"#),
     ]
 
     @Test("Mỗi case mã hoá đúng chuỗi JSON cố định", arguments: 0..<cases.count)
@@ -140,7 +142,7 @@ struct ShowCommandCodingTests {
             "setInputLive", "setMediaMuted", "setLocked", "playAudio", "setAudioPaused", "stopAudio", "seekAudio",
             "setAudioQueue", "advanceAudio", "setLayerMedia", "runMacro", "setAutoAdvancePaused", "cancelAutoAdvance",
             "mediaDidEnd", "setLayerEndAction", "setLayerMediaPaused", "seekLayerMedia", "setPageTiming",
-            "resumePageTiming",
+            "resumePageTiming", "setLedCountdown",
         ]
         #expect(types == expected)
     }

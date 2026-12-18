@@ -81,6 +81,8 @@ public struct NodeClient: Sendable {
     public private(set) var ignoredEvents = 0
 
     private var started = false
+    /// Đã đưa ra tầng ứng dụng một gói phụ đề có chữ (TM.10): máy chủ mở lại thì bỏ lớp phủ cũ.
+    private var captionsShown = false
     private var token: String?
     private var savedMasterID: UUID?
     private var helloMasterID: UUID?
@@ -446,12 +448,19 @@ public struct NodeClient: Sendable {
     }
 
     /// Chỉ áp cảnh mới nhất của mỗi Đầu ra đích trong một khối byte (nối lại nhận dồn nhiều cảnh cũ): cảnh bị một cảnh
-    /// sau cùng đích thay thế, không có `hello`, `assign`, `resync` xen giữa, thì bỏ.
+    /// sau cùng đích thay thế, không có `hello`, `assign`, `resync` xen giữa, thì bỏ. Phụ đề (`captions`, TM.10) chỉ
+    /// gói cuối của khối có nghĩa: máy con chậm nhận dồn nhiều gói thì vẽ một lần.
     static func supersededScenes(_ messages: [SSEMessage]) -> Set<Int> {
         var result = Set<Int>()
         var latest: [OutputTarget: Int] = [:]
+        var latestCaptions: Int?
         for (index, message) in messages.enumerated() {
             switch message.event {
+            case NodeEventName.captions:
+                if let previous = latestCaptions {
+                    result.insert(previous)
+                }
+                latestCaptions = index
             case NodeEventName.scene:
                 guard let header = NodeCoding.decode(NodeSceneHeader.self, from: message.data) else {
                     continue
@@ -523,6 +532,12 @@ public struct NodeClient: Sendable {
                 return
             }
             out.append(.videoClock(value))
+        case NodeEventName.captions:
+            guard let value = NodeCoding.decode(NodeCaptions.self, from: message.data) else {
+                ignoredEvents += 1
+                return
+            }
+            emitCaptions(value)
         default:
             // Máy chủ mới hơn có sự kiện máy con này chưa biết.
             ignoredEvents += 1
@@ -546,7 +561,11 @@ public struct NodeClient: Sendable {
         reconnectAttempt = 0
         setPhase(.online)
         if hello.epoch != epoch {
-            // Máy chủ vừa mở lại (hay máy chủ khác): đo đồng hồ lại từ đầu, đo dồn.
+            // Máy chủ vừa mở lại (hay máy chủ khác): đo đồng hồ lại từ đầu, đo dồn. Phụ đề của lần chạy trước không
+            // còn nghĩa: bỏ lớp phủ (máy chủ đang dịch thì gói mới tới ngay sau cảnh).
+            if epoch != nil, captionsShown {
+                emitCaptions(.off)
+            }
             epoch = hello.epoch
             manifestVersion = nil
             clock.reset()
@@ -570,7 +589,15 @@ public struct NodeClient: Sendable {
         }
     }
 
+    private mutating func emitCaptions(_ value: NodeCaptions) {
+        captionsShown = value.isVisible
+        out.append(.captions(value))
+    }
+
     private mutating func revoked(now: TimeInterval) {
+        if captionsShown {
+            emitCaptions(.off)
+        }
         out.append(.clearCredentials)
         token = nil
         savedMasterID = nil
@@ -768,6 +795,10 @@ public struct NodeClient: Sendable {
             }
             scene(json, now: now)
         }
+        // TM.10: sau `resync` lấy lại phụ đề hiện tại (máy chủ bản cũ không có khoá này).
+        if let captions = snapshot.captions {
+            emitCaptions(captions)
+        }
     }
 
     private mutating func mediaChanged(_ newSet: Set<MediaID>, plan: NodeMediaReport?, now: TimeInterval) {
@@ -948,4 +979,17 @@ private struct LenientSnapshot: Decodable {
     }
 
     var scenes: [Entry]
+    /// TM.10: khoá vắng hay hỏng là không có.
+    var captions: NodeCaptions?
+
+    private enum CodingKeys: String, CodingKey {
+        case scenes
+        case captions
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        scenes = try container.decode([Entry].self, forKey: .scenes)
+        captions = (try? container.decodeIfPresent(NodeCaptions.self, forKey: .captions)) ?? nil
+    }
 }

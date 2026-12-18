@@ -363,7 +363,7 @@ struct NodeClientTests {
         var harness = ClientHarness()
         let stream = harness.online()
         let before = harness.client.ignoredEvents
-        let effects = harness.send(.streamBytes(stream, H.sse([(3, "captions", "{\"x\":1}")])))
+        let effects = harness.send(.streamBytes(stream, H.sse([(3, "laterEvent", "{\"x\":1}")])))
         #expect(effects.isEmpty)
         #expect(harness.client.ignoredEvents == before + 1)
         #expect(harness.client.phase == .online)

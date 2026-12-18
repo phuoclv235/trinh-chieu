@@ -169,6 +169,11 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     /// Theo lại nhịp trang sau khi người trực bấm tay sang trang khác: về đúng trang theo vị trí bản nhạc. Nhịp không
     /// đang tạm dừng bởi người trực: `.ignored(.nothingLive)`.
     case resumePageTiming
+    /// Đưa Đồng hồ ở khe `slot` lên LED làm khối đếm ngược (TB.5), kiểu `style` (`nil`: kiểu đã chọn cho khe, không có
+    /// thì kiểu đầu tiên). Cùng lúc chỉ một khe: bật khe khác thì khe cũ xuống. `slot` là `nil`: gỡ khối khỏi LED, Đồng
+    /// hồ vẫn chạy. Khe ngoài 1...4, khe chưa đặt, kiểu không có: `.ignored(.notFound)`; gỡ khi không có khối:
+    /// `.ignored(.nothingLive)`.
+    case setLedCountdown(slot: Int?, style: UUID?)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -247,6 +252,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case seekLayerMedia
         case setPageTiming
         case resumePageTiming
+        case setLedCountdown
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -365,6 +371,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .setPageTiming(trackID: try container.decodeIfPresent(UUID.self, forKey: .trackID))
         case .resumePageTiming:
             self = .resumePageTiming
+        case .setLedCountdown:
+            let slot = try container.decodeIfPresent(Int.self, forKey: .slot)
+            self = .setLedCountdown(slot: slot, style: try container.decodeIfPresent(UUID.self, forKey: .style))
         }
     }
 
@@ -518,6 +527,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             try container.encodeIfPresent(trackID, forKey: .trackID)
         case .resumePageTiming:
             try container.encode(Kind.resumePageTiming, forKey: .type)
+        case .setLedCountdown(let slot, let style):
+            try container.encode(Kind.setLedCountdown, forKey: .type)
+            try container.encodeIfPresent(slot, forKey: .slot)
+            try container.encodeIfPresent(style, forKey: .style)
         }
     }
 }

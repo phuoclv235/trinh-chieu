@@ -59,6 +59,9 @@
 | Một dòng trong kết quả kiểm tra trước buổi nhóm (Chặn, Nên sửa, Biết thôi) | Điểm cần xem | `PreflightFinding` | Issue, warning |
 | Giá trị sống đặt vào ô chữ bằng thẻ `{{…}}`: giờ, đếm ngược, đồng hồ, video còn lại, mục kế tiếp | Chữ động | `DynamicText` | Dynamic text, text token |
 | Một trong bốn đồng hồ của người trực: đếm ngược, đếm ngược tới giờ, đếm lên | Đồng hồ | `TimerState`, `TimerSetup` | Timer, stopwatch |
+| Khối đếm ngược riêng trên LED, theo một khe Đồng hồ, có kiểu chữ và chuyển động (TB.5) | Đếm ngược trên LED | `LedCountdown`, `CountdownStyle`, `LedCountdownLayout` | Countdown overlay, đồng hồ LED |
+| Kiểu của khối đếm ngược: phông, cỡ, màu, vị trí, nền, chuyển động, khi hết giờ | Kiểu đếm ngược | `CountdownStyle` | Giao diện đồng hồ |
+| Chuyển động riêng của một lớp có khe khi hiện, ẩn, đổi nội dung | Chuyển động của lớp | `LayerMotion` | Animation lớp |
 | Webcam, máy quay (FX30 qua USB hoặc card thu) cắm vào máy này, đưa lên như một Nguồn vào | Camera | `InputSource` với `kind` `.camera`, `CameraIdentity` | Webcam, máy quay (trên giao diện) |
 | Vùng trang chiếu chỉ lấy chữ của trang, dàn lại cho vừa vùng (dải chữ dưới hình camera gửi lên Zoom) | Chữ dàn theo vùng | `SlideTextLayout.band`, `LookRegion.textLayout` | Lower third (trên giao diện) |
 | Camera được đánh dấu để bố cục trỏ vào mà không cần biết camera nào | Camera chính | `InputSourceID.mainCamera` (`camera-main`), `InputSourceList.mainCameraID` | Main camera |

@@ -114,6 +114,11 @@ struct RecordingPanel: View {
         if recording.warning == .noAudio {
             rows.append("Không có tiếng: thiết bị tiếng đang vắng. Hình vẫn ghi, phần này im. Cắm lại là tiếng tự về.")
         }
+        if recording.frameStats.isDroppingTooMuch {
+            rows.append(
+                "Bản ghi đang rớt khung (\(recording.frameStats.dropText)). Máy đang bận: đóng bớt ứng dụng nặng. LED và hình gửi Zoom không bị ảnh hưởng."
+            )
+        }
         return rows
     }
 
@@ -136,6 +141,7 @@ struct RecordingPanel: View {
             rows.append(("Lưu vào", folderText(prospect)))
             rows.append(("Còn trống", spaceText(prospect)))
             rows.append(("Tiếng", prospect.audioDescription))
+            rows.append(("Khung rớt", recording.frameStats.dropText))
         case .failed:
             for (index, url) in recording.parts.enumerated() {
                 rows.append(("Phần \(index + 1)", url.lastPathComponent))

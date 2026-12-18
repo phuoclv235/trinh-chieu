@@ -124,6 +124,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/DynamicText.swift` | `DynamicText`, `DynamicContext`: Giá trị sống đặt vào ô chữ (TD.5): thẻ dạng `{{clock}}` nằm ngay trong chuỗi chữ. |
 | `Show/GroupLabel+DisplayName.swift` | `GroupLabel` (mở rộng) |
 | `Show/ItemRestore.swift` | `ItemRestoreKey`, `ItemRestoreValue`, `ItemRestore`, `ShowState` (mở rộng), `SlideAction` (mở rộng): Bản ghi trả lại khi rời mục (TD.9): những gì lúc vào mục đã đổi, giá trị trước và giá trị mục đặt. |
+| `Show/LedCountdown.swift` | `CountdownStyle`, `LedCountdown`, `LedCountdownLayout`, `CountdownEnd`, `CountdownAnchor`, ...: Đếm ngược trên LED (TB.5): kiểu, khối đang lên, dựng mỗi ký tự thành một lớp có khe và chuyển động riêng. |
 | `Show/LightOrderQueue.swift` | `LightOrder`, `LightOrderQueue`, `LightIntent`: Bộ giữ lệnh đèn của `ShowController` (TL.8 mục 5.2): một lần bấm, một lần đổi đèn; `LightIntent` biết mục sắp vào tự đặt đèn gì để rời mục trước không đổi đèn hai lần. |
 | `Show/LiveReferences.swift` | `LiveReferences`: Các mã mà nội dung đang chiếu dựa vào: bộ trình chiếu (nguồn trực tiếp, mục chương trình trỏ tới, mọi trang của chuỗi), và mã khác (trang đang chiếu, chương trình, mục, mẫu, media). |
 | `Show/MediaCueRunner.swift` | `MediaCueRunner`: Bộ chạy Mốc trên video (N3b, ĐC10) của `ShowController`: theo dõi từng lần phát video ghim ở lớp Nền, Clip, Lớp phủ, mỗi nhịp tính mốc tới hạn và trả việc cần làm. |

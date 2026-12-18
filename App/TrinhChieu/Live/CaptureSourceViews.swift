@@ -208,6 +208,7 @@ struct CaptureSourceCard: View {
             } else {
                 Button("Thiết lập: tên, cắt, tần số…") { sources.edit(source) }
             }
+            Button("Chỉnh hình: sáng, màu, xoay…") { sources.openAdjust(source.id) }
             if !source.kind.isCamera {
                 Button(Self.changeTitle(source.kind)) { sources.pick(Self.pickKind(source.kind), replacing: source) }
             }

@@ -46,11 +46,11 @@ struct SlideActionsSection: View {
 
     private func row(_ action: SlideAction, at index: Int) -> some View {
         let line = SlideActionText.line(action, environment: environment)
-        let tint = line.isMissing ? Palette.late : Palette.text2
+        let tint = line.isMissing ? Palette.late : line.isDimmed ? Palette.textDisabled : Palette.text2
         return HStack(alignment: .top, spacing: 6) {
             Image(systemName: line.isMissing ? "exclamationmark.triangle" : line.icon)
                 .font(.system(size: 11))
-                .foregroundStyle(line.isMissing ? Palette.late : Palette.text3)
+                .foregroundStyle(line.isMissing ? Palette.late : line.isDimmed ? Palette.textDisabled : Palette.text3)
                 .frame(width: 14)
                 .padding(.top, 2)
             Text(verbatim: line.text)
@@ -58,6 +58,9 @@ struct SlideActionsSection: View {
                 .foregroundStyle(tint)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            LightFadeAccessory(action: action) { fade in
+                change("Đổi thời gian mờ đèn") { ItemActionsEditing.setLightFade(fade, at: index, in: &$0) }
+            }
             IconButton(systemImage: "chevron.up", label: "Lên trên", small: true) {
                 move(from: index, by: -1)
             }
@@ -277,6 +280,7 @@ struct SlideActionAddMenu: View {
                 item("Tắt tiếng media") { onAdd(.setMediaMuted(true)) }
                 item("Bật tiếng media") { onAdd(.setMediaMuted(false)) }
             }
+            LightAddMenu(onAdd: onAdd)
             // N11.5: chỉ hiện khi máy đã khai ít nhất một thiết bị ngoài (Cài đặt › Thiết bị).
             if !environment.settings.value.externalDevices.isEmpty {
                 item("Gửi lệnh ra thiết bị…") { askingDeviceCommand = true }

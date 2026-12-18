@@ -60,10 +60,16 @@ extension AppEnvironment {
 extension AppEnvironment {
     /// Mã kéo của thẻ Cảnh (dải Cảnh).
     static let lookDragPrefix = LibraryDrag.prefix + "look:"
+    /// Mã kéo của nút Cảnh đèn ở ô Đèn (TL.8 mục 7.6).
+    static let lightSceneDragPrefix = LibraryDrag.prefix + "light:"
 
     /// Thứ gắn được từ một mã kéo: thẻ media (mã media trần, theo ngăn của thẻ) hoặc thẻ Cảnh. Dòng thư viện
     /// (`trinhchieu:media:`, bài hát, Kinh Thánh) không gắn: thả lên dòng mục là thêm mục như trước.
     func itemAttachment(fromDrag payload: String) -> ItemActionsEditing.Attachment? {
+        if payload.hasPrefix(Self.lightSceneDragPrefix) {
+            let value = String(payload.dropFirst(Self.lightSceneDragPrefix.count))
+            return UUID(uuidString: value).flatMap { lighting.sceneDirectory.scene($0) }.map { .lightScene($0) }
+        }
         if payload.hasPrefix(Self.lookDragPrefix) {
             let value = String(payload.dropFirst(Self.lookDragPrefix.count))
             return UUID(uuidString: value).map { .look($0) }
@@ -84,8 +90,9 @@ extension AppEnvironment {
     func attachToItem(_ attachment: ItemActionsEditing.Attachment, itemID: UUID) -> Bool {
         guard let item = planItem(id: itemID), item.isLiveable else { return false }
         var probe = item
-        guard ItemActionsEditing.attach(attachment, to: &probe) else { return false }
-        editPlanItem("Gắn vào mục", id: itemID) { ItemActionsEditing.attach(attachment, to: &$0) }
+        let lights = lighting.sceneDirectory
+        guard ItemActionsEditing.attach(attachment, to: &probe, lights: lights) else { return false }
+        editPlanItem("Gắn vào mục", id: itemID) { ItemActionsEditing.attach(attachment, to: &$0, lights: lights) }
         return true
     }
 
@@ -141,12 +148,14 @@ struct AttachToItemMenuItem: View {
         }
         if item.lookID != nil { add(icon(for: .setLook(.program, lookID: OutputLook.fullScreenID))) }
         if item.audio?.autoPlay == true { add("speaker.wave.2") }
-        for action in item.entryActions {
+        // Công tắc Đèn tắt: không dấu đèn (TL.8 mục 7).
+        let lightsOn = environment.lighting.sceneDirectory.isAvailable
+        for action in item.entryActions where lightsOn || action.lightFade == nil {
             add(icon(for: action))
         }
         let order = [
             "rectangle.3.group", "photo", "speaker.wave.2", "stopwatch", "video", "captions.bubble", "text.bubble",
-            "speaker.slash", "bolt",
+            "speaker.slash", "bolt", "lightbulb",
         ]
         let missing = item.entryActions.contains { SlideActionText.line($0, environment: environment).isMissing }
         var sorted = icons.sorted {
@@ -192,7 +201,15 @@ struct AttachToItemMenuItem: View {
                     text: "Phát nhạc “\(name ?? "đã xoá")”" + (audio.loop ? " (lặp)" : ""), icon: "speaker.wave.2",
                     isMissing: name == nil))
         }
-        lines += item.entryActions.map { SlideActionText.line($0, environment: environment) }
+        let lights = environment.lighting.sceneDirectory
+        for action in item.entryActions {
+            if action.lightFade != nil {
+                // Câu đèn theo lời nối (TL.8 mục 7.4); công tắc tắt thì không nói gì về đèn.
+                if let line = SlideActionText.lightEntryLine(action, directory: lights) { lines.append(line) }
+            } else {
+                lines.append(SlideActionText.line(action, environment: environment))
+            }
+        }
         return lines
     }
 
@@ -209,7 +226,9 @@ struct AttachToItemMenuItem: View {
     static func upcomingLines(next item: ServicePlanItem, environment: AppEnvironment) -> [SlideActionText.Line] {
         var lines: [SlideActionText.Line] = []
         let state = environment.show?.state
-        if let restore = state?.itemRestore, restore.itemID != item.id, !restore.changes.isEmpty {
+        if let restore = state?.itemRestore, restore.itemID != item.id,
+            !restore.changes.isEmpty || (restore.light != nil && environment.lighting.sceneDirectory.isAvailable)
+        {
             lines.append(SlideActionText.Line(text: "Mục đang chiếu trả lại như trước", icon: "arrow.uturn.backward"))
         }
         if let audio = state?.audio, audio.autoPlayItemID != nil, audio.autoPlayItemID != item.id,
