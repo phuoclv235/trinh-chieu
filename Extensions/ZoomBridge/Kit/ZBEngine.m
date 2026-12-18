@@ -615,17 +615,24 @@
 }
 
 /// Tiếng hội trường (nhạc, hát, giảng) đi lên nguyên bản cần "Âm thanh gốc" (không thì Zoom lọc nhạc như tiếng ồn), kèm
-/// tắt tự chỉnh mức micro. SDK nhớ cài đặt tiếng giữa các lần chạy nên luôn đặt lại rõ ràng; "nhạc chất lượng cao" để
-/// tắt (chưa đo riêng).
+/// tắt tự chỉnh mức micro. Phuoc 18/12: tiếng lên Zoom còn "sôi" khi có nhạc → bật thêm "nhạc chất lượng cao" (Zoom bỏ
+/// nén, bỏ hậu xử lý, tăng tốc độ bit) và tắt khử vọng: Cầu nối phát tiếng về ra loa câm (BlackHole) nên không có vọng,
+/// để khử vọng chạy thì nó gọt nhạc thành tiếng lụp bụp. Hai cài đặt này chỉ nhận khi Âm thanh gốc đã bật (diễn đàn
+/// Zoom, mã lỗi Wrong_Usage) nên bật Âm thanh gốc trước. SDK nhớ cài đặt tiếng giữa các lần chạy nên luôn đặt lại rõ
+/// ràng. Zoom đã bỏ công tắc cho phép trên trang web (cuối 2025); SDK báo không hỗ trợ thì nhật ký ghi lại.
 - (void)enableOriginalSound {
     ZoomSDKAudioSetting *settings = ZoomSDK.sharedSDK.getSettingService.getAudioSetting;
     ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
-    ZoomSDKError music = [settings setHighFideMusicMode:NO];
     BOOL supported = [ac isSupportUseOriginalSound];
     ZoomSDKError adjust = [settings enableAutoAdjustMic:NO];
     ZoomSDKError original = supported ? [ac enableUseOriginalSound:YES] : ZoomSDKError_UnSupportedFeature;
-    NSLog(@"Cầu nối Zoom: âm thanh gốc bật = %d (hỗ trợ %d, đang %d), tắt tự chỉnh micro = %d, nhạc chất lượng cao tắt = %d",
-        original, supported, [ac isUseOriginalSoundOn], adjust, music);
+    ZoomSDKError music = [settings setHighFideMusicMode:YES];
+    BOOL echoSupported = [settings isSupportEchoCancellation];
+    ZoomSDKError echo = echoSupported ? [settings enableEchoCancellation:NO] : ZoomSDKError_UnSupportedFeature;
+    NSLog(@"Cầu nối Zoom: âm thanh gốc bật = %d (hỗ trợ %d, đang %d), tắt tự chỉnh micro = %d, nhạc chất lượng cao bật = %d "
+          @"(đang %d), tắt khử vọng = %d (hỗ trợ %d, đang %d)",
+        original, supported, [ac isUseOriginalSoundOn], adjust, music, [settings isHighFideMusicMode], echo, echoSupported,
+        [settings isEchoCancellationOn]);
 }
 
 /// Gỡ micro ảo khỏi SDK (giữ ý muốn gửi): đúng bước bạn làm tay ngày 16/12 khi chọn "Không gửi tiếng".
