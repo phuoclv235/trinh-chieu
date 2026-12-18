@@ -1,4 +1,5 @@
 import ControlWeb
+import CoreGraphics
 import CoreModel
 import Foundation
 import LibraryStore
@@ -40,6 +41,14 @@ import os
     private(set) var masterName = NodeBridge.computerName
     /// Ảnh thử đang bật trên màn nào của máy con nào (TM.7); tự tắt sau 30 giây.
     private(set) var testPatterns = NodeTestPatternSchedule()
+    /// Kênh riêng (vai gốc + Cảnh đầu ra riêng, TM.8) đang được gán trên mọi máy con; tối đa 4.
+    private(set) var usedPrivateChannels: Set<NodeChannel> = []
+    /// Ảnh nhỏ của từng kênh cho ô màn ở Cài đặt › Máy con (xem trước = đầu ra), chỉ dựng khi thẻ đang mở.
+    private(set) var thumbnails: [NodeChannel: CGImage] = [:]
+    /// Thẻ Cài đặt › Máy con đang mở: dựng ảnh nhỏ của các kênh.
+    @ObservationIgnored var thumbnailsWanted = false {
+        didSet { if thumbnailsWanted { refreshThumbnails() } }
+    }
 
     @ObservationIgnored private var router: NodeRouter?
     @ObservationIgnored private weak var host: LocalWebHost?
@@ -51,7 +60,21 @@ import os
     /// Phụ đề lớp hiệu ứng (TM.10): gói gửi gần nhất (bỏ gói trùng liên tiếp) và hộp thư giữ bản mới nhất tới `NodeHub`.
     @ObservationIgnored private var lastCaptions: NodeCaptions?
     @ObservationIgnored private var captionsTask: Task<Void, Never>?
-    @ObservationIgnored private var captionsMailbox: AsyncStream<NodeCaptions>.Continuation?
+    @ObservationIgnored private var captionsMailbox: AsyncStream<CaptionsPush>.Continuation?
+    /// Cảnh đầu ra riêng (TM.8): bộ dựng cảnh kênh riêng (luồng chính, như bộ dựng chính), cảnh vừa dựng, hộp thư tới
+    /// `NodeHub`, vùng phụ đề theo Cảnh, tên Cảnh (kể cả tên lần cuối của Cảnh đã xoá), ảnh nhỏ.
+    @ObservationIgnored private weak var environment: AppEnvironment?
+    @ObservationIgnored private let lookScenes = NodeLookScenes()
+    @ObservationIgnored private var lookOutputs: [NodeChannel: NodeLookScenes.Output] = [:]
+    @ObservationIgnored private var lookTask: Task<Void, Never>?
+    @ObservationIgnored private var lookMailbox: AsyncStream<[NodeChannel: RenderScene]>.Continuation?
+    @ObservationIgnored private var lookPlacements: [UUID: NodeCaptions.Placement] = [:]
+    @ObservationIgnored private var lookNames: [UUID: String]?
+    @ObservationIgnored private var knownLookNames: [UUID: String] = [:]
+    @ObservationIgnored private var lookNamesRevision: Int?
+    @ObservationIgnored private var lookProblems: [WarningCenter.NodeProblem] = []
+    @ObservationIgnored private var thumbnailScenes: [NodeChannel: RenderScene] = [:]
+    @ObservationIgnored private var thumbnailTask: Task<Void, Never>?
     @ObservationIgnored private weak var warnings: WarningCenter?
     @ObservationIgnored private var gate = NodeWarningGate(startedAt: Date())
     @ObservationIgnored private var savedArchive = NodeRegistryArchive()
@@ -149,6 +172,7 @@ import os
     func start(_ environment: AppEnvironment) {
         guard router == nil, let mediaURL else { return }
         warnings = environment.warnings
+        self.environment = environment
         let masterID: UUID
         if let saved = environment.settings.value.nodeHost.masterID {
             masterID = saved
@@ -194,12 +218,28 @@ import os
         }
         // Phụ đề lớp hiệu ứng (TM.10): cùng lối hộp thư; hub bận thì chỉ gói cuối tới (gộp).
         let (captionStream, captionContinuation) = AsyncStream.makeStream(
-            of: NodeCaptions.self, bufferingPolicy: .bufferingNewest(1))
+            of: CaptionsPush.self, bufferingPolicy: .bufferingNewest(1))
         captionsMailbox = captionContinuation
         lastCaptions = nil
         captionsTask = Task {
-            for await captions in captionStream {
-                await hub.setCaptions(captions)
+            for await push in captionStream {
+                await hub.setCaptions(push.captions, lookPlacements: push.placements)
+            }
+        }
+        // TM.8: cảnh các kênh riêng, cùng lối hộp thư giữ bản mới nhất.
+        let (lookStream, lookContinuation) = AsyncStream.makeStream(
+            of: [NodeChannel: RenderScene].self, bufferingPolicy: .bufferingNewest(1))
+        lookMailbox = lookContinuation
+        lookOutputs = [:]
+        lookPlacements = [:]
+        lookNames = nil
+        lookNamesRevision = nil
+        lookProblems = []
+        thumbnailScenes = [:]
+        thumbnails = [:]
+        lookTask = Task {
+            for await scenes in lookStream {
+                await hub.publish(lookScenes: scenes, now: Date())
             }
         }
 
@@ -244,6 +284,17 @@ import os
         captionsMailbox?.finish()
         captionsMailbox = nil
         lastCaptions = nil
+        lookTask?.cancel()
+        lookTask = nil
+        lookMailbox?.finish()
+        lookMailbox = nil
+        lookOutputs = [:]
+        lookProblems = []
+        usedPrivateChannels = []
+        thumbnailTask?.cancel()
+        thumbnailTask = nil
+        thumbnailScenes = [:]
+        thumbnails = [:]
         manifestTask?.cancel()
         manifestTask = nil
         relay?.stop()
@@ -281,6 +332,164 @@ import os
     func publish(_ publication: ScenePublication) {
         lastPublication = publication
         publications?.yield(publication)
+        // TM.8: cảnh vai gốc đổi thì dựng lại cảnh các kênh riêng (sau khi cảnh vai gốc đã vào hộp thư).
+        renderLooks()
+    }
+
+    // MARK: - Cảnh đầu ra riêng (TM.8)
+
+    /// Dựng cảnh các kênh riêng đang được gán bằng ``NodeLookScenes`` (cùng `ShowState`, thay Cảnh đầu ra của vai gốc)
+    /// rồi đẩy vào hộp thư; vùng phụ đề theo Cảnh đổi thì gửi lại gói phụ đề cuối kèm vùng mới. Không có kênh riêng thì
+    /// không làm gì. Cảnh không còn (đã xoá) rơi về cảnh vai gốc; cảnh báo ở nhịp 1 giây.
+    private func renderLooks() {
+        guard lookMailbox != nil, !usedPrivateChannels.isEmpty, let environment, let show = environment.show,
+            let provider = environment.content
+        else {
+            return
+        }
+        let now = Date()
+        let state = show.state
+        let remaining = environment.mediaRemaining(now: now)
+        let outputs = lookScenes.render(
+            channels: usedPrivateChannels, state: state, provider: provider, now: now,
+            videoRemaining: remaining.video, audioRemaining: remaining.audio)
+        lookOutputs = outputs
+        lookMailbox?.yield(outputs.mapValues(\.scene))
+        let placements = lookScenes.captionPlacements(channels: usedPrivateChannels, state: state, provider: provider)
+        if placements != lookPlacements {
+            lookPlacements = placements
+            if let lastCaptions {
+                captionsMailbox?.yield(CaptionsPush(captions: lastCaptions, placements: placements))
+            }
+        }
+    }
+
+    /// Chọn Cảnh đầu ra cho một màn của máy con (`nil` là Theo máy chủ). Vượt trần 4 Cảnh riêng thì hub không đổi gì
+    /// (giao diện đã khoá Cảnh mới khi đủ 4; đây là lưới an toàn khi hai thao tác chạy đua).
+    func setLook(_ look: UUID?, target: OutputTarget, node nodeID: NodeID, display displayID: String) {
+        guard let router else { return }
+        Task { [weak self] in
+            let change = await router.setChannel(
+                nodeID: nodeID, displayID: displayID, channel: NodeChannel(target: target, look: look), now: Date())
+            if case .tooManyPrivateChannels(let limit) = change {
+                self?.logger.notice("Không gán thêm Cảnh riêng: đã đủ \(limit, privacy: .public) Cảnh riêng")
+            }
+            await self?.saveArchiveIfNeeded(router.registry, force: true)
+            await self?.refresh(router, now: Date())
+        }
+    }
+
+    /// Kênh riêng mới có gán thêm được không (trần 4 trên mọi máy con).
+    func canUse(_ channel: NodeChannel) -> Bool {
+        !channel.isPrivate || usedPrivateChannels.contains(channel)
+            || usedPrivateChannels.count < NodeHub.maxPrivateChannels
+    }
+
+    /// Tên các Cảnh đầu ra (dựng sẵn và trong thư viện), chỉ tính lại khi nội dung đổi; gửi hub để máy con hiện tên.
+    private func refreshLookNames(_ environment: AppEnvironment, hub: NodeHub) async {
+        guard environment.library != nil else { return }
+        let revision = environment.contentRevision
+        guard revision != lookNamesRevision else { return }
+        lookNamesRevision = revision
+        var names: [UUID: String] = [:]
+        for target in OutputTarget.allCases {
+            for look in environment.availableLooks(for: target) where names[look.id] == nil {
+                names[look.id] = look.name
+            }
+        }
+        knownLookNames.merge(names) { _, new in new }
+        if knownLookNames.count > 256 {
+            knownLookNames = names
+        }
+        let changed = names != lookNames
+        lookNames = names
+        await hub.setLookNames(names)
+        // Cảnh riêng vừa sửa trong trình soạn: dựng lại kênh riêng ngay, không chờ cảnh vai gốc đổi.
+        if changed || !usedPrivateChannels.isEmpty {
+            renderLooks()
+        }
+    }
+
+    /// Tên đã biết của một Cảnh (kể cả Cảnh vừa xoá, để hiện "… (đã xoá)").
+    func knownLookName(_ look: UUID) -> String? {
+        knownLookNames[look]
+    }
+
+    /// Cảnh của một kênh như máy con đang chiếu: kênh riêng là cảnh vừa dựng (chưa có thì cảnh vai gốc).
+    private func scene(for channel: NodeChannel) -> RenderScene? {
+        if channel.isPrivate, let output = lookOutputs[channel] {
+            return output.scene
+        }
+        guard let publication = lastPublication else { return nil }
+        switch channel.target {
+        case .program: return publication.program
+        case .broadcast: return publication.broadcast
+        case .stage: return publication.stage
+        }
+    }
+
+    /// Ảnh nhỏ của các kênh đang gán (xem trước = đầu ra): chỉ khi thẻ Cài đặt › Máy con mở, chỉ kênh có cảnh đổi, dựng
+    /// ngoài luồng chính từng ảnh một; dựng lỗi thì ô màn hiện biểu tượng như cũ.
+    private func refreshThumbnails() {
+        guard thumbnailsWanted, thumbnailTask == nil, let mediaURL else { return }
+        var wanted: [NodeChannel: RenderScene] = [:]
+        for row in rows {
+            for display in row.displays {
+                guard let channel = display.channel, let scene = scene(for: channel) else { continue }
+                wanted[channel] = scene
+            }
+        }
+        for channel in Array(thumbnails.keys) where wanted[channel] == nil {
+            thumbnails[channel] = nil
+            thumbnailScenes[channel] = nil
+        }
+        var jobs: [ThumbnailJob] = []
+        for channel in wanted.keys.sorted() {
+            guard var bare = wanted[channel] else { continue }
+            bare.revision = 0
+            guard thumbnailScenes[channel] != bare else { continue }
+            thumbnailScenes[channel] = bare
+            jobs.append(ThumbnailJob(channel: channel, scene: bare))
+        }
+        guard !jobs.isEmpty else { return }
+        let locator = NodeThumbnailLocator(resolve: mediaURL)
+        thumbnailTask = Task { [weak self] in
+            for job in jobs {
+                let image = await Self.renderThumbnail(job.scene, locator: locator)
+                guard !Task.isCancelled, let self else { return }
+                if let image { self.thumbnails[job.channel] = image.image }
+            }
+            self?.thumbnailTask = nil
+        }
+    }
+
+    nonisolated private static func renderThumbnail(_ scene: RenderScene, locator: NodeThumbnailLocator) async
+        -> NodeThumbnailImage?
+    {
+        do {
+            let image = try await RenderEngine.renderOffscreen(
+                scene, size: PixelSize(width: 256, height: 144), at: 0.5, mediaLocator: locator)
+            return NodeThumbnailImage(image: image)
+        } catch {
+            return nil
+        }
+    }
+
+    /// Cảnh báo nhẹ khi Cảnh riêng của một màn không còn (màn đó chiếu theo máy chủ).
+    private func updateLookProblems() {
+        var problems: [WarningCenter.NodeProblem] = []
+        for row in rows {
+            for display in row.displays where display.lookMissing {
+                problems.append(
+                    WarningCenter.NodeProblem(
+                        key: "node-look-missing.\(row.id).\(display.id)",
+                        message: NodeHostText.lookMissingWarning(node: row.name, display: display.name)))
+            }
+        }
+        if problems != lookProblems {
+            lookProblems = problems
+            logger.notice("Màn máy con có Cảnh riêng không còn: \(problems.count, privacy: .public)")
+        }
     }
 
     // MARK: - Phụ đề lớp hiệu ứng (TM.10)
@@ -308,7 +517,7 @@ import os
     private func sendCaptions(_ next: NodeCaptions) {
         guard next != lastCaptions else { return }
         lastCaptions = next
-        captionsMailbox?.yield(next)
+        captionsMailbox?.yield(CaptionsPush(captions: next, placements: lookPlacements))
     }
 
     // MARK: - Ghép, vai, gỡ
@@ -433,7 +642,9 @@ import os
                 await router.hub.publishVideoClock(clock)
             }
         }
+        await refreshLookNames(environment, hub: router.hub)
         await updateRelay(environment, router: router)
+        refreshThumbnails()
         if ticks % 5 == 0 {
             await router.hub.sendKeepAlives()
         }
@@ -451,7 +662,12 @@ import os
         }
         let list = await router.hub.statuses(now: now)
         let requests = await router.registry.pendingRequests(now: now)
+        let privateChannels = await router.hub.privateChannels
         guard self.router === router else { return }
+        if privateChannels != usedPrivateChannels {
+            usedPrivateChannels = privateChannels
+            renderLooks()
+        }
         var byID: [NodeID: NodeStatus] = [:]
         for status in list {
             byID[status.nodeID] = status
@@ -459,9 +675,11 @@ import os
         let known = Set(nodes.map(\.id))
         let fresh = nodes.map { node in
             NodeRow(
-                node: node, status: byID[node.id], manifest: manifest, masterVersion: Self.appVersion, now: now)
+                node: node, status: byID[node.id], manifest: manifest, masterVersion: Self.appVersion, now: now,
+                lookNames: lookNames)
         }
         if fresh != rows { rows = fresh }
+        updateLookProblems()
         let filtered = byID.filter { known.contains($0.key) }
         if filtered != statuses { statuses = filtered }
         if requests != pending { pending = requests }
@@ -477,7 +695,7 @@ import os
                 message: NodeHostText.warning(
                     warning, name: names[id] ?? NodeRegistry.defaultName, status: byID[id], now: now))
         }
-        warnings?.setNodeProblems(problems + inputProblems)
+        warnings?.setNodeProblems(problems + inputProblems + lookProblems)
     }
 
     // MARK: - Chuyển tiếp Nguồn vào (TM.9)
@@ -599,6 +817,8 @@ import os
         let library = environment.library
         let plan = environment.activePlan
         let scenes = lastPublication.map { [$0.program, $0.broadcast, $0.stage] } ?? []
+        // TM.8: media của Cảnh riêng (ảnh nền, logo) cũng đang lên màn của máy con.
+        let lookScenes = lookOutputs.keys.sorted().compactMap { lookOutputs[$0]?.scene }
         let planItems = (plan?.items ?? []).map { item in
             (id: item.id, media: Self.media(of: item, library: library))
         }
@@ -624,7 +844,7 @@ import os
             extra.append(contentsOf: library.media.keys.sorted { $0.rawValue < $1.rawValue })
         }
         let groups = NodeManifestSources.groups(
-            scenes: scenes, planItems: planItems, liveItemID: liveItemID, extra: extra)
+            scenes: scenes, lookScenes: lookScenes, planItems: planItems, liveItemID: liveItemID, extra: extra)
         return ManifestInputs(groups: groups, fonts: programFonts(environment), wholeLibrary: wholeLibrary)
     }
 
@@ -746,5 +966,35 @@ import os
     nonisolated static func advertisement(masterID: UUID, name: String) -> LocalWebServer.Advertisement {
         LocalWebServer.Advertisement(
             name: name, type: NodeBonjour.serviceType, txt: NodeBonjour.txt(masterID: masterID, name: name))
+    }
+}
+
+/// Một gói phụ đề kèm vùng phụ đề của các Cảnh riêng (TM.8), đi qua hộp thư tới `NodeHub.setCaptions`.
+struct CaptionsPush: Sendable {
+    var captions: NodeCaptions
+    var placements: [UUID: NodeCaptions.Placement]?
+}
+
+/// Một ảnh nhỏ cần dựng.
+private struct ThumbnailJob: Sendable {
+    var channel: NodeChannel
+    var scene: RenderScene
+}
+
+/// Tìm tệp media cho ảnh nhỏ của kênh máy con (cùng bảng với Danh sách cần có).
+private struct NodeThumbnailLocator: MediaLocator {
+    let resolve: @Sendable (MediaID) -> URL?
+
+    func url(for id: MediaID) -> URL? {
+        resolve(id)
+    }
+}
+
+/// Ảnh vừa dựng, chuyển từ luồng dựng về luồng chính. `CGImage` không đổi sau khi tạo nên chuyển an toàn.
+private final class NodeThumbnailImage: @unchecked Sendable {
+    let image: CGImage
+
+    init(image: CGImage) {
+        self.image = image
     }
 }

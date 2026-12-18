@@ -61,6 +61,42 @@ public enum NodeScreenPlan {
     }
 }
 
+/// Vai dựng hình của từng kênh trên máy con (TM.8 PR 2, `plans/giai-doan-2b/TM.8-bo-cuc-rieng.md` mục 3.3). Lõi dựng
+/// hình của máy con có ba vai (Đầu ra chính, Cửa sổ phát, Màn hình nhắc); kênh chung luôn dựng ở vai của nó, kênh riêng
+/// mượn một vai còn trống (ưu tiên vai gốc, rồi theo thứ tự Đầu ra đích), nên không phải sửa lõi dựng hình. Một máy con
+/// có tối đa ba kênh khác nhau thì luôn đủ chỗ; quá ba thì kênh riêng thừa không có vai (màn đó giữ hình cũ). Thuần.
+public enum NodeChannelRoles {
+    /// - Parameter previous: vai lần trước, để kênh riêng giữ vai cũ khi còn trống (không nhảy hình khi gán màn khác).
+    public static func roles(
+        for channels: Set<NodeChannel>, previous: [NodeChannel: OutputTarget] = [:]
+    ) -> [NodeChannel: OutputTarget] {
+        var result: [NodeChannel: OutputTarget] = [:]
+        var used = Set<OutputTarget>()
+        let sorted = channels.sorted()
+        for channel in sorted where !channel.isPrivate {
+            result[channel] = channel.target
+            used.insert(channel.target)
+        }
+        var pending: [NodeChannel] = []
+        for channel in sorted where channel.isPrivate {
+            if let role = previous[channel], !used.contains(role) {
+                result[channel] = role
+                used.insert(role)
+            } else {
+                pending.append(channel)
+            }
+        }
+        for channel in pending {
+            let order = [channel.target] + OutputTarget.allCases
+            if let role = order.first(where: { !used.contains($0) }) {
+                result[channel] = role
+                used.insert(role)
+            }
+        }
+        return result
+    }
+}
+
 /// Chữ của màn ghép, màn chờ trên đầu ra máy con (mẫu `node-pairing`, `node-pairing-search`, `node-paired-waiting`).
 public struct NodeScreenCard: Sendable, Equatable {
     public enum Dot: Sendable, Equatable {
@@ -191,6 +227,20 @@ public enum NodeModeText {
     /// "Màn 1 · 1920 × 1080" (dòng phụ một màn ở cửa sổ máy con).
     public static func displayDetail(index: Int, display: NodeDisplay) -> String {
         "Màn \(index + 1) · " + size(display.pixelSize)
+    }
+
+    /// Dòng nhỏ dưới tên vai của màn có Cảnh đầu ra riêng (mẫu `node-window-look`): "Cảnh: Chỉ lời, nền đen". Máy chủ
+    /// không gửi tên (bản cũ hơn) thì "Cảnh riêng".
+    public static func lookLine(look: UUID?, name: String?) -> String? {
+        guard look != nil else {
+            return nil
+        }
+        return name.map { "Cảnh: " + $0 } ?? "Cảnh riêng"
+    }
+
+    /// "Đang nhận 2 nguồn hình" ở cửa sổ máy con (TM.9, mẫu `node-window-look`); `nil` khi không nhận nguồn nào.
+    public static func inputsLine(count: Int) -> String? {
+        count > 0 ? "Đang nhận \(count) nguồn hình" : nil
     }
 
     /// Chữ bên phải một màn ở cửa sổ máy con.

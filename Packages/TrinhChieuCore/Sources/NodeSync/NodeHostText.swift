@@ -194,6 +194,67 @@ public enum NodeHostText {
         }
     }
 
+    // MARK: - Cảnh đầu ra riêng (TM.8, mẫu `settings-look`, `settings-look-menu`, `settings-look-missing`)
+
+    /// Chữ của ô "Cảnh đầu ra" một màn: "Theo máy chủ", tên Cảnh, hay "… (đã xoá)". `name` là tên đã biết (kể cả tên
+    /// lần cuối của Cảnh đã xoá); chưa biết tên thì "Cảnh đã xoá".
+    public static func lookLabel(look: UUID?, name: String?, missing: Bool) -> String {
+        guard look != nil else {
+            return lookFollowHost
+        }
+        if missing {
+            return name.map { "\($0) (đã xoá)" } ?? "Cảnh đã xoá"
+        }
+        return name ?? "Cảnh riêng"
+    }
+
+    /// Lời khi rê chuột lên ô "Cảnh đầu ra".
+    public static func lookTip(look: UUID?, name: String?, missing: Bool) -> String {
+        guard missing else {
+            return lookLabel(look: look, name: name, missing: false)
+        }
+        return "Cảnh “\(name ?? "riêng")” đã bị xoá; màn này đang chiếu theo máy chủ"
+    }
+
+    /// "Theo máy chủ".
+    public static let lookFollowHost = "Theo máy chủ"
+    /// Nhãn ô chọn.
+    public static let lookField = "Cảnh đầu ra"
+    /// Đầu nhóm trong danh sách Cảnh.
+    public static let lookSavedHeader = "Cảnh đã lưu"
+    /// Lời báo dưới màn có Cảnh riêng đã bị xoá.
+    public static let lookMissingNotice = "Cảnh đầu ra của màn này không còn. Đang chiếu theo máy chủ."
+
+    /// Chân danh sách Cảnh: "Đang dùng 1 / 4 Cảnh riêng trên mọi máy con".
+    public static func lookUsage(used: Int, limit: Int = NodeHub.maxPrivateChannels) -> String {
+        "Đang dùng \(min(max(used, 0), limit)) / \(limit) Cảnh riêng trên mọi máy con"
+    }
+
+    /// Cảnh báo nhẹ ở thanh cảnh báo khi Cảnh riêng của một màn máy con không còn (màn đó chiếu theo máy chủ).
+    public static func lookMissingWarning(node: String, display: String) -> String {
+        "Cảnh đầu ra của màn \(display) (máy con \(node)) không còn. Màn đó đang chiếu theo máy chủ."
+    }
+
+    /// Tỉ lệ khung vẽ rút gọn: "16:9", "32:9", "4:3"; số lạ thì "1920 × 1080".
+    public static func aspect(_ size: PixelSize) -> String {
+        let width = Int(size.width.rounded())
+        let height = Int(size.height.rounded())
+        guard width > 0, height > 0, size.width.isFinite, size.height.isFinite else {
+            return "—"
+        }
+        var a = width
+        var b = height
+        while b != 0 {
+            (a, b) = (b, a % b)
+        }
+        let w = width / a
+        let h = height / a
+        if w <= 64, h <= 64 {
+            return "\(w):\(h)"
+        }
+        return "\(width) × \(height)"
+    }
+
     // MARK: - Ghép
 
     /// Dòng phụ của một yêu cầu ghép: "Hệ thống 0.9.17 · 192.168.1.34 · 1 màn" (địa chỉ, số màn khi máy con gửi).
@@ -256,6 +317,17 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
         public var gone: Bool
         /// Máy con mất liên lạc: màn giữ hình cuối.
         public var held: Bool
+        /// Cảnh đầu ra riêng của màn (TM.8); `nil` là theo máy chủ.
+        public var look: UUID?
+        /// Tên Cảnh riêng khi còn trong thư viện.
+        public var lookName: String?
+        /// Cảnh riêng không còn trong thư viện: màn đang chiếu theo máy chủ.
+        public var lookMissing: Bool
+
+        /// Kênh của màn; `nil` khi Không dùng.
+        public var channel: NodeChannel? {
+            target.map { NodeChannel(target: $0, look: look) }
+        }
     }
 
     /// Một dòng "Media", "Phông", "Nguồn vào".
@@ -313,14 +385,16 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
     }
 
     /// Dựng dòng từ máy con đã ghép, tình trạng của hub (`nil` khi hub chưa biết), Danh sách cần có hiện tại và bản
-    /// của máy chủ.
+    /// của máy chủ. `lookNames`: tên các Cảnh đầu ra còn trong thư viện (TM.8); `nil` là chưa biết (không báo Cảnh đã
+    /// xoá).
     public init(
         node: PairedNode,
         status: NodeStatus?,
         manifest: MediaManifest?,
         masterVersion: String,
         now: Date,
-        timeZone: TimeZone = .current
+        timeZone: TimeZone = .current,
+        lookNames: [UUID: String]? = nil
     ) {
         id = node.id
         name = node.name
@@ -341,6 +415,7 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
                     id: display.id, name: display.name, detail: "Màn \(index + 1)",
                     size: lost ? "giữ hình cuối" : size, target: node.assignment.displays[display.id],
                     gone: false, held: lost))
+            displays[displays.count - 1].attach(look: node.assignment.looks[display.id], names: lookNames)
         }
         let known = Set(node.displays.map(\.id))
         for (displayID, target) in node.assignment.displays.sorted(by: { $0.key < $1.key })
@@ -349,10 +424,14 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
                 Display(
                     id: displayID, name: "Màn đã rút", detail: "cắm lại là chiếu tiếp", size: "đã rút",
                     target: target, gone: true, held: false))
+            displays[displays.count - 1].attach(look: node.assignment.looks[displayID], names: lookNames)
         }
         self.displays = displays
         roles = displays.compactMap { display in
-            display.target.map { (display.name, NodeHostText.roleName($0)) }
+            display.target.map { target in
+                let look = display.look != nil && !display.lookMissing ? display.lookName.map { ", " + $0 } ?? "" : ""
+                return (display.name, NodeHostText.roleName(target) + look)
+            }
         }
 
         if lost {
@@ -473,5 +552,32 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
         } else {
             self.inputs = nil
         }
+    }
+}
+
+extension NodeRow.Display {
+    init(
+        id: String, name: String, detail: String, size: String, target: OutputTarget?, gone: Bool, held: Bool
+    ) {
+        self.id = id
+        self.name = name
+        self.detail = detail
+        self.size = size
+        self.target = target
+        self.gone = gone
+        self.held = held
+        look = nil
+        lookName = nil
+        lookMissing = false
+    }
+
+    /// Gắn Cảnh riêng của màn và tên của nó; `names` `nil` là chưa biết thư viện (không báo Cảnh đã xoá).
+    mutating func attach(look: UUID?, names: [UUID: String]?) {
+        guard target != nil, let look else {
+            return
+        }
+        self.look = look
+        lookName = names?[look]
+        lookMissing = names.map { $0[look] == nil } ?? false
     }
 }

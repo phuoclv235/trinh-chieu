@@ -8,6 +8,7 @@ import SwiftUI
 /// ``NodeBridge``; thẻ này chỉ hiển thị và gọi lệnh. Mã thiết bị không bao giờ hiện ở đây.
 struct NodesSettingsTab: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.openWindow) private var openWindow
     @State private var removing: NodeRow?
     @State private var folded: Set<NodeID> = []
     @State private var renaming: NodeRow?
@@ -170,7 +171,37 @@ struct NodesSettingsTab: View {
         } message: { row in
             Text(verbatim: removeMessage(row))
         }
-        .onAppear { bridge.loadStoredForDisplay() }
+        .onAppear {
+            bridge.loadStoredForDisplay()
+            bridge.thumbnailsWanted = true
+        }
+        .onDisappear { bridge.thumbnailsWanted = false }
+    }
+
+    // MARK: - Cảnh đầu ra riêng (TM.8)
+
+    /// Danh sách Cảnh, Cảnh của máy chủ, trần kênh riêng, ảnh nhỏ cho ô màn của máy con.
+    private var lookContext: NodeLookContext {
+        NodeLookContext(
+            looks: { target in
+                environment.availableLooks(for: target).map {
+                    NodeLookContext.Item(id: $0.id, name: $0.name, aspect: NodeHostText.aspect($0.canvasSize))
+                }
+            },
+            hostLook: { target in
+                let id = environment.currentLookID(for: target)
+                return environment.availableLooks(for: target).first { $0.id == id }?.name
+            },
+            knownName: { bridge.knownLookName($0) },
+            usage: NodeHostText.lookUsage(used: bridge.usedPrivateChannels.count),
+            canUse: { bridge.canUse($0) },
+            thumbnail: { bridge.thumbnails[$0] },
+            edit: { look in
+                if let look {
+                    UserDefaults.standard.set(look.uuidString, forKey: OutputLookEditorWindow.selectionKey)
+                }
+                openWindow(id: OutputLookEditorWindow.windowID)
+            })
     }
 
     // MARK: - Máy chủ
@@ -260,6 +291,10 @@ struct NodesSettingsTab: View {
                             if folded.contains(row.id) { folded.remove(row.id) } else { folded.insert(row.id) }
                         },
                         setRole: { display, target in bridge.setRole(target, node: row.id, display: display) },
+                        setLook: { display, target, look in
+                            bridge.setLook(look, target: target, node: row.id, display: display)
+                        },
+                        looks: lookContext,
                         testPatternOn: { display in bridge.isTestPatternOn(node: row.id, display: display) },
                         toggleTestPattern: { display in bridge.toggleTestPattern(node: row.id, display: display) },
                         rename: {
@@ -330,6 +365,8 @@ private struct NodeBlock: View {
     let interactive: Bool
     let toggle: () -> Void
     let setRole: (String, OutputTarget?) -> Void
+    let setLook: (String, OutputTarget, UUID?) -> Void
+    let looks: NodeLookContext
     let testPatternOn: (String) -> Bool
     let toggleTestPattern: (String) -> Void
     let rename: () -> Void
@@ -452,41 +489,189 @@ private struct NodeBlock: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Một màn (mẫu `settings-look`): ảnh nhỏ vẽ đúng cảnh màn đó đang chiếu, tên và cỡ; hàng trên chọn vai và Ảnh thử,
+    /// hàng dưới chọn Cảnh đầu ra và Sửa Cảnh…; Cảnh riêng đã bị xoá thì lời báo kèm Chọn Cảnh khác.
     private func displayRow(_ display: NodeRow.Display) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "display").foregroundStyle(Palette.text3).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: display.name).font(Typography.body).foregroundStyle(Palette.text)
-                    .lineLimit(1).truncationMode(.tail).help(Text(verbatim: display.name))
-                Text(verbatim: display.detail).font(Typography.caption).foregroundStyle(Palette.text3)
-                    .lineLimit(1)
+        let off = display.target == nil
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 12) {
+                thumbnail(display)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: display.name).font(Typography.body).foregroundStyle(Palette.text)
+                        .lineLimit(1).truncationMode(.tail).help(Text(verbatim: display.name))
+                    Text(verbatim: "\(display.detail) · \(display.size)").font(Typography.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.text3)
+                        .lineLimit(1).truncationMode(.tail)
+                        .help(Text(verbatim: "\(display.detail) · \(display.size)"))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 6) {
+                    HStack(spacing: 8) {
+                        SegmentedChoice<OutputTarget?>(
+                            options: NodeHostText.roleChoices.map {
+                                .init(value: $0, title: NodeHostText.roleName($0))
+                            },
+                            selection: Binding(get: { display.target }, set: { setRole(display.id, $0) }),
+                            accessibilityTitle: Text(verbatim: "\(row.name) · \(display.name) chiếu gì")
+                        )
+                        .frame(height: 24)
+                        .disabled(!interactive)
+                        // TM.7: ảnh thử trên đúng màn đó của máy con; tự tắt sau 30 giây.
+                        let patternOn = testPatternOn(display.id)
+                        Button {
+                            toggleTestPattern(display.id)
+                        } label: {
+                            Text(verbatim: "Ảnh thử")
+                        }
+                        .buttonStyle(ControlButtonStyle(small: true))
+                        .disabled(!interactive || display.gone || row.lamp == .lost || off)
+                        .help(Text(verbatim: "Hiện ảnh thử trên màn này, bấm lần nữa để tắt"))
+                        .accessibilityValue(Text(verbatim: patternOn ? "Đang hiện" : "Đang tắt"))
+                    }
+                    HStack(spacing: 8) {
+                        Text(verbatim: NodeHostText.lookField).font(Typography.caption).foregroundStyle(Palette.text3)
+                            .accessibilityHidden(true)
+                        lookPicker(display)
+                        Button {
+                            looks.edit(display.look)
+                        } label: {
+                            Text(verbatim: "Sửa Cảnh…")
+                        }
+                        .buttonStyle(ControlButtonStyle(small: true))
+                        .disabled(!interactive || off || display.look == nil || display.lookMissing)
+                        .help(Text(verbatim: "Mở trình soạn Cảnh đầu ra"))
+                    }
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Text(verbatim: display.size)
-                .font(display.size.contains("×") ? Typography.number : Typography.caption)
-                .foregroundStyle(Palette.text2)
-                .frame(width: 110, alignment: .trailing)
-            SegmentedChoice<OutputTarget?>(
-                options: NodeHostText.roleChoices.map { .init(value: $0, title: NodeHostText.roleName($0)) },
-                selection: Binding(get: { display.target }, set: { setRole(display.id, $0) }),
-                accessibilityTitle: Text(verbatim: "\(row.name) · \(display.name) chiếu gì")
-            )
-            .frame(height: 24)
-            .disabled(!interactive)
-            // TM.7: ảnh thử trên đúng màn đó của máy con; tự tắt sau 30 giây.
-            let patternOn = testPatternOn(display.id)
-            Button {
-                toggleTestPattern(display.id)
-            } label: {
-                Text(verbatim: "Ảnh thử")
+            if display.lookMissing, let target = display.target {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle").font(.system(size: 11))
+                        .foregroundStyle(Palette.late).accessibilityHidden(true)
+                    Text(verbatim: NodeHostText.lookMissingNotice).font(Typography.caption)
+                        .foregroundStyle(Palette.text2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Menu {
+                        lookMenu(display, target: target)
+                    } label: {
+                        Text(verbatim: "Chọn Cảnh khác")
+                            .font(Typography.control)
+                            .foregroundStyle(Palette.text)
+                            .padding(.horizontal, 10)
+                            .frame(height: 24)
+                            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: Metrics.radius)
+                                    .strokeBorder(Palette.lineStrong, lineWidth: 1)
+                            }
+                            .contentShape(Rectangle())
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .disabled(!interactive)
+                }
+                .padding(.top, 6)
+                .overlay(alignment: .top) { Hairline() }
+                .accessibilityElement(children: .combine)
             }
-            .buttonStyle(ControlButtonStyle(small: true))
-            .disabled(!interactive || display.gone || row.lamp == .lost || display.target == nil)
-            .help(Text(verbatim: "Hiện ảnh thử trên màn này, bấm lần nữa để tắt"))
-            .accessibilityValue(Text(verbatim: patternOn ? "Đang hiện" : "Đang tắt"))
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
         .opacity(display.gone || display.held ? 0.6 : 1)
+    }
+
+    @ViewBuilder private func thumbnail(_ display: NodeRow.Display) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 4)
+        Group {
+            if let channel = display.channel, let image = looks.thumbnail(channel) {
+                Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fit)
+                    .background(Color.black)
+            } else if display.target == nil {
+                Text(verbatim: "Không dùng").font(Typography.small).foregroundStyle(Palette.text3)
+            } else {
+                Image(systemName: "display").font(.system(size: 16)).foregroundStyle(Palette.text3)
+            }
+        }
+        .frame(width: 96, height: 54)
+        .background(shape.fill(Palette.bgRaised))
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Palette.line))
+        .accessibilityHidden(true)
+    }
+
+    /// Ô chọn "Cảnh đầu ra" (mẫu `settings-look-menu`).
+    private func lookPicker(_ display: NodeRow.Display) -> some View {
+        let name = display.lookName ?? display.look.flatMap(looks.knownName)
+        let label = NodeHostText.lookLabel(look: display.look, name: name, missing: display.lookMissing)
+        let tip = NodeHostText.lookTip(look: display.look, name: name, missing: display.lookMissing)
+        return Menu {
+            if let target = display.target {
+                lookMenu(display, target: target)
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(verbatim: display.target == nil ? NodeHostText.lookFollowHost : label)
+                    .strikethrough(display.lookMissing)
+                    .foregroundStyle(display.look == nil || display.target == nil ? Palette.text2 : Palette.text)
+                    .lineLimit(1).truncationMode(.tail)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(Palette.text3)
+            }
+            .font(Typography.control)
+            .padding(.horizontal, 8)
+            .frame(width: 220, height: 24)
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+            .overlay {
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .strokeBorder(display.lookMissing ? Palette.late : Palette.lineStrong, lineWidth: 1)
+            }
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .disabled(!interactive || display.target == nil)
+        .help(Text(verbatim: tip))
+        .accessibilityLabel(Text(verbatim: "Cảnh đầu ra của \(display.name): \(label)"))
+    }
+
+    /// Các mục của danh sách Cảnh: Theo máy chủ (kèm Cảnh máy chủ đang dùng), Cảnh đã lưu (kèm tỉ lệ khung; Cảnh mới
+    /// khoá khi đã đủ 4 Cảnh riêng), Tạo Cảnh mới…, chân "Đang dùng n / 4 Cảnh riêng trên mọi máy con".
+    @ViewBuilder private func lookMenu(_ display: NodeRow.Display, target: OutputTarget) -> some View {
+        let host = looks.hostLook(target).map { " · " + $0 } ?? ""
+        Toggle(
+            isOn: Binding(
+                get: { display.look == nil },
+                set: { if $0 { setLook(display.id, target, nil) } })
+        ) {
+            Text(verbatim: NodeHostText.lookFollowHost + host)
+        }
+        Divider()
+        Section {
+            ForEach(looks.looks(target)) { item in
+                Toggle(
+                    isOn: Binding(
+                        get: { display.look == item.id && !display.lookMissing },
+                        set: { if $0 { setLook(display.id, target, item.id) } })
+                ) {
+                    Text(verbatim: "\(item.name) · \(item.aspect)")
+                }
+                .disabled(!looks.canUse(NodeChannel(target: target, look: item.id)))
+            }
+        } header: {
+            Text(verbatim: NodeHostText.lookSavedHeader)
+        }
+        Divider()
+        Button {
+            looks.edit(nil)
+        } label: {
+            Text(verbatim: "Tạo Cảnh mới…")
+        }
+        Divider()
+        Text(verbatim: looks.usage)
     }
 
     private var facts: some View {
@@ -635,4 +820,22 @@ private struct NodePairRequestView: View {
         code = ""
         bridge.approve(request.requestID, code: typed)
     }
+}
+
+/// Những gì ô "Cảnh đầu ra" của một màn máy con cần từ môi trường (TM.8): danh sách Cảnh theo vai gốc, Cảnh máy chủ
+/// đang dùng, tên đã biết của Cảnh vừa xoá, trần kênh riêng, ảnh nhỏ của kênh, mở trình soạn Cảnh.
+struct NodeLookContext {
+    struct Item: Identifiable {
+        let id: UUID
+        let name: String
+        let aspect: String
+    }
+
+    let looks: (OutputTarget) -> [Item]
+    let hostLook: (OutputTarget) -> String?
+    let knownName: (UUID) -> String?
+    let usage: String
+    let canUse: (NodeChannel) -> Bool
+    let thumbnail: (NodeChannel) -> CGImage?
+    let edit: (UUID?) -> Void
 }

@@ -190,15 +190,47 @@ public struct NodeChannel: Sendable, Hashable, Codable, Comparable, CustomString
 /// TM.8: `looks` (khoá JSON `looks`, chỉ ghi khi không rỗng) là Cảnh đầu ra riêng của từng màn; màn không có khoá theo
 /// máy chủ. Không có Cảnh riêng nào thì JSON giống từng byte bản trước TM.8 (Keychain, tệp mẫu `node-replay`). Máy con
 /// bản cũ bỏ khoá lạ và chiếu vai gốc.
+///
+/// TM.8 PR 2: `lookNames` (khoá JSON `lookNames`, mã Cảnh → tên, chỉ ghi khi có) là tên các Cảnh riêng đang dùng để cửa
+/// sổ máy con hiện "Cảnh: …" (mẫu `node-window-look`). Chỉ có trong `assign` gửi máy con hiểu kênh riêng
+/// (``NodeHub/setLookNames(_:)``); không lưu Keychain. Thêm trường, không tăng `proto`: máy con bản cũ bỏ khoá lạ.
 public struct NodeAssignment: Sendable, Hashable, Codable {
+    /// Số ký tự tối đa của một tên Cảnh (đọc khoan dung: dài hơn thì cắt).
+    public static let maxLookNameLength = 120
+
     /// Khoá là `NodeDisplay.id`.
     public var displays: [String: OutputTarget]
     /// Cảnh đầu ra riêng theo `NodeDisplay.id` (TM.8). Chỉ có nghĩa với màn có trong `displays`.
     public var looks: [String: UUID]
+    /// Tên Cảnh đầu ra riêng theo mã Cảnh (TM.8 PR 2). Chỉ có nghĩa với Cảnh có trong `looks`.
+    public var lookNames: [UUID: String]
 
-    public init(displays: [String: OutputTarget] = [:], looks: [String: UUID] = [:]) {
+    public init(displays: [String: OutputTarget] = [:], looks: [String: UUID] = [:], lookNames: [UUID: String] = [:]) {
         self.displays = displays
-        self.looks = looks.filter { displays[$0.key] != nil }
+        let used = looks.filter { displays[$0.key] != nil }
+        self.looks = used
+        let ids = Set(used.values)
+        self.lookNames = lookNames.filter { ids.contains($0.key) }
+    }
+
+    /// Tên Cảnh riêng của một màn; `nil` khi màn theo máy chủ hay máy chủ không gửi tên.
+    public func lookName(for displayID: String) -> String? {
+        guard displays[displayID] != nil, let look = looks[displayID] else {
+            return nil
+        }
+        return lookNames[look]
+    }
+
+    /// Bản kèm tên các Cảnh riêng đang dùng (bỏ tên của Cảnh không dùng, cắt tên quá dài).
+    public func named(_ names: [UUID: String]) -> NodeAssignment {
+        var result = self
+        result.lookNames = [:]
+        for (displayID, look) in looks where displays[displayID] != nil {
+            if let name = names[look] {
+                result.lookNames[look] = String(name.prefix(Self.maxLookNameLength))
+            }
+        }
+        return result
     }
 
     /// Các Đầu ra đích (vai gốc) máy con cần nhận cảnh, kể cả vai gốc của màn có Cảnh riêng.
@@ -234,6 +266,7 @@ public struct NodeAssignment: Sendable, Hashable, Codable {
     private enum CodingKeys: String, CodingKey {
         case displays
         case looks
+        case lookNames
     }
 
     public init(from decoder: any Decoder) throws {
@@ -253,8 +286,21 @@ public struct NodeAssignment: Sendable, Hashable, Codable {
                 }
             }
         }
+        var lookNames: [UUID: String] = [:]
+        let ids = Set(looks.values)
+        if let nameEntries = try? container.nestedContainer(keyedBy: NodeAnyKey.self, forKey: .lookNames) {
+            for key in nameEntries.allKeys {
+                guard let look = UUID(uuidString: key.stringValue), ids.contains(look),
+                    let name = try? nameEntries.decode(String.self, forKey: key)
+                else {
+                    continue
+                }
+                lookNames[look] = String(name.prefix(Self.maxLookNameLength))
+            }
+        }
         self.displays = displays
         self.looks = looks
+        self.lookNames = lookNames
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -263,6 +309,14 @@ public struct NodeAssignment: Sendable, Hashable, Codable {
         let used = looks.filter { displays[$0.key] != nil }
         if !used.isEmpty {
             try container.encode(used, forKey: .looks)
+        }
+        let ids = Set(used.values)
+        var names: [String: String] = [:]
+        for (look, name) in lookNames where ids.contains(look) {
+            names[look.uuidString] = name
+        }
+        if !names.isEmpty {
+            try container.encode(names, forKey: .lookNames)
         }
     }
 }

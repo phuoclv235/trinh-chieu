@@ -170,6 +170,14 @@ struct NodeModeWindow: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 screenRow(index: index, display: row.display, content: row.content, holds: text.holdsLastFrame)
             }
+            // TM.9: Zoom, camera máy chủ chuyển tiếp đang có hình trên máy này (mẫu `node-window-look`).
+            if let inputs = NodeModeText.inputsLine(count: controller.receivingInputs) {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Palette.ok).accessibilityHidden(true)
+                    Text(verbatim: inputs).font(Typography.caption).foregroundStyle(Palette.text2)
+                }
+            }
         }
         .padding(20)
     }
@@ -202,7 +210,7 @@ struct NodeModeWindow: View {
         -> some View
     {
         HStack(spacing: 12) {
-            thumbnail(content: content, holds: holds)
+            thumbnail(display: display.uuid, content: content, holds: holds)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: display.name)
                     .font(Typography.bodyStrong)
@@ -221,13 +229,24 @@ struct NodeModeWindow: View {
                 .foregroundStyle(Palette.text3)
             }
             Spacer(minLength: 8)
-            HStack(spacing: 6) {
-                if case .output = content {
-                    Lamp(style: holds ? .off : .steady(Palette.ok))
+            VStack(alignment: .trailing, spacing: 2) {
+                HStack(spacing: 6) {
+                    if case .output = content {
+                        Lamp(style: holds ? .off : .steady(Palette.ok))
+                    }
+                    Text(verbatim: NodeModeText.screenRole(content))
+                        .font(Typography.control)
+                        .foregroundStyle(isOutput(content) ? Palette.text : Palette.text3)
                 }
-                Text(verbatim: NodeModeText.screenRole(content))
-                    .font(Typography.control)
-                    .foregroundStyle(isOutput(content) ? Palette.text : Palette.text3)
+                // TM.8: màn có Cảnh đầu ra riêng hiện tên Cảnh dưới tên vai (mẫu `node-window-look`).
+                if isOutput(content), let look = controller.lookLine(forDisplay: display.uuid) {
+                    Text(verbatim: look)
+                        .font(Typography.small)
+                        .foregroundStyle(Palette.text2)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(Text(verbatim: look))
+                }
             }
         }
         .padding(10)
@@ -239,8 +258,8 @@ struct NodeModeWindow: View {
         return false
     }
 
-    @ViewBuilder private func thumbnail(content: NodeScreenContent, holds: Bool) -> some View {
-        if case .output(let target) = content, let layer = controller.previewLayer(for: target) {
+    @ViewBuilder private func thumbnail(display: String, content: NodeScreenContent, holds: Bool) -> some View {
+        if case .output = content, let layer = controller.previewLayer(forDisplay: display) {
             OutputPreview(layer: layer)
                 .frame(width: 96, height: 54)
                 .clipShape(RoundedRectangle(cornerRadius: 4))

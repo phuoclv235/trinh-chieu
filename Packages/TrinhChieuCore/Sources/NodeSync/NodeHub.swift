@@ -46,6 +46,8 @@ public actor NodeHub {
     private var lookCaptionPlacements: [UUID: NodeCaptions.Placement] = [:]
     /// Gói phụ đề đã phát lần trước theo kênh riêng (bỏ gói trùng).
     private var lookCaptionsSent: [NodeChannel: String] = [:]
+    /// Tên các Cảnh đầu ra riêng (TM.8 PR 2), gắn vào `assign` gửi máy con hiểu kênh riêng.
+    private var lookNames: [UUID: String] = [:]
     private var reports: [NodeID: NodeReport] = [:]
     private var lastHeard: [NodeID: Date] = [:]
     /// Danh sách cần có hiện tại (TM.3), bản JSON dựng sẵn và bảng tra theo mã.
@@ -273,7 +275,7 @@ public actor NodeHub {
         guard let fanout = fanouts[nodeID] else {
             return .applied
         }
-        if let data = NodeCoding.encodeLine(assignment) {
+        if let data = assignLine(assignment, for: nodeID) {
             await fanout.publish(event: NodeEventName.assign, data: data)
         }
         let after = channels(of: nodeID)
@@ -285,6 +287,28 @@ public actor NodeHub {
             await publishCurrentCaptions(channel, to: fanout)
         }
         return .applied
+    }
+
+    /// Tên các Cảnh đầu ra (mã Cảnh → tên) để cửa sổ máy con hiện "Cảnh: …" (TM.8 PR 2). Tầng ứng dụng gọi khi thư viện
+    /// Cảnh đổi; tên của một Cảnh riêng đang dùng đổi thì máy con hiểu kênh riêng có Cảnh đó nhận lại `assign` kèm tên.
+    /// Không đổi kênh, không gửi cảnh.
+    public func setLookNames(_ names: [UUID: String]) async {
+        guard names != lookNames else {
+            return
+        }
+        let before = lookNames
+        lookNames = names
+        for (nodeID, fanout) in fanouts.sorted(by: { $0.key < $1.key }) {
+            guard channelAware.contains(nodeID), let assignment = assignments[nodeID] else {
+                continue
+            }
+            let used = Set(assignment.looks.values)
+            guard used.contains(where: { before[$0] != names[$0] }), let data = assignLine(assignment, for: nodeID)
+            else {
+                continue
+            }
+            await fanout.publish(event: NodeEventName.assign, data: data)
+        }
     }
 
     /// Máy con bị gỡ: mọi luồng của nó nhận `revoked` rồi đóng; hub quên máy con này.
@@ -635,7 +659,7 @@ public actor NodeHub {
         if let data = NodeCoding.encodeLine(hello) {
             await fanout.publish(event: NodeEventName.hello, data: data)
         }
-        if let data = NodeCoding.encodeLine(assignment) {
+        if let data = assignLine(assignment, for: nodeID) {
             await fanout.publish(event: NodeEventName.assign, data: data)
         }
         // TM.7: chỉ khi máy chủ đã đặt (bản mô phỏng không đặt, lời chào giữ như cũ).
@@ -693,6 +717,12 @@ public actor NodeHub {
             return []
         }
         return assignment.channels(acceptsLooks: acceptsLooks ?? channelAware.contains(nodeID))
+    }
+
+    /// Thân `assign`: máy con hiểu kênh riêng nhận kèm tên Cảnh; máy bản cũ nhận đúng byte như trước.
+    private func assignLine(_ assignment: NodeAssignment, for nodeID: NodeID) -> String? {
+        let sent = channelAware.contains(nodeID) ? assignment.named(lookNames) : assignment
+        return NodeCoding.encodeLine(sent)
     }
 
     private func entry(for channel: NodeChannel) -> (scene: RenderScene, sentAt: Date)? {
