@@ -1,6 +1,6 @@
 # TM.12: Camera cắm ở máy con gửi hình về máy chủ
 
-Fable 5.2, 2026-12-18. Phuoc hỏi "Máy con lấy cam rồi đưa về máy chủ hay lên zoom thẳng," (10:57 giờ VN), trả lời câu "có cần cho camera cắm ở máy con gửi hình về máy chủ không": **"cần"** (19:37 giờ VN), hỏi thêm "gửi về trễ lâu không?" và dặn "Cho 2 phương án để có thể switch trong App" (thẻ hỏi hai đường nào đang chờ Phuoc; bản này làm đường gửi về máy chủ, cách hiểu nào cũng cần).
+Fable 5.2, 2026-12-18. Phuoc hỏi "Máy con lấy cam rồi đưa về máy chủ hay lên zoom thẳng," (10:57 giờ VN), trả lời câu "có cần cho camera cắm ở máy con gửi hình về máy chủ không": **"cần"** (19:37 giờ VN), hỏi thêm "gửi về trễ lâu không?" và dặn "Cho 2 phương án để có thể switch trong App" (Phuoc chọn trên thẻ 20:02 giờ VN: **"Cắm máy chủ hoặc qua máy con"**).
 
 ## 1. Việc cần giải
 
@@ -59,14 +59,14 @@ Tệp mới `NodeUplink.swift`:
 ### 3.5 Máy chủ (Mac)
 
 - `NodeUplinkReceiver` (App/Nodes): mỗi kết nối một `VTDecompressionSession` phần cứng (dùng chung mã giải nén với `NodeInputReceiver`, tách phần giải nén ra kiểu dùng chung), ra `InputFrame`, đăng ký vào `InputFrameHub` của máy chủ dưới mã nguồn. Mất kết nối: giữ khung cuối (hành vi sẵn có), tình trạng nguồn là "Máy con mất liên lạc"; nối lại thì chạy tiếp, không cần thao tác.
-- `CaptureSourcesController`: nguồn `.nodeCamera` không đi qua `CameraCaptureSupervisor`; nhu cầu của nó (cùng luật `InputDemand` của camera, tính chung ngân sách camera) chuyển cho `NodeBridge.setUplinkDemand`. Nhịp 1 giây của `NodeBridge` lập `NodeUplinkPlanner`, gửi `uplinks`.
+- `CaptureSourcesController`: nguồn `.nodeCamera` không đi qua `CameraCaptureSupervisor`; nhu cầu của nó (cùng luật `InputDemand` của camera, nhưng **ngân sách riêng**: tối đa 2 camera máy con, không tính vào trần camera cắm máy chủ vì không dùng phần thu hình của máy chủ) chuyển cho `NodeBridge.setUplinkDemand`. Nhịp 1 giây của `NodeBridge` lập `NodeUplinkPlanner`, gửi `uplinks`.
 - TM.9: camera máy con cũng được chuyển tiếp sang các máy con **khác** như mọi nguồn (nén lại ở máy chủ); máy con gốc bị loại khỏi nhu cầu của nguồn đó.
 - Tách nền, chỉnh hình, "Luôn sẵn sàng", Camera chính: dùng đường camera sẵn có vì khung nằm trong `InputFrameHub`. Kiểm bằng test ở mức `SceneResolver` rằng `.nodeCamera` được coi là camera.
 - Cảnh báo qua `WarningCenter`: khoá `node-uplink-budget`, `node-uplink.<mã nguồn>` (mất liên lạc quá 15 giây, quyền bị từ chối, camera không còn trên máy con).
 
 ### 3.6 Giao diện (cần mẫu, Phuoc duyệt trước khi code phần này)
 
-Mẫu bổ sung trong `design/nodes.html`:
+Mẫu TM.12m: bốn trạng thái phía máy con và Cài đặt nằm ở `design/nodes.html`, ba trạng thái camera phía máy chủ nằm ở `design/input-sources.html` (dùng lại thẻ camera và hộp Thêm camera đã duyệt). Bản xem được: https://claude.ai/artifact/2YQqtFoRpWWU9WrYfRTuAC. Mẫu thêm nút "Đặt làm chính" khi rê chuột lên thẻ camera (đổi Camera chính một lần bấm), áp cho mọi thẻ camera.
 
 | Trạng thái | Nội dung |
 | --- | --- |
