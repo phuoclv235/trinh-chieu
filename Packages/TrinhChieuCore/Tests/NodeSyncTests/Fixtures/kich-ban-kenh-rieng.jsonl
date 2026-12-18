@@ -1,0 +1,41 @@
+# Kịch bản kênh riêng của node-replay (TM.8: màn máy con có Cảnh đầu ra riêng). Máy, màn và chữ đều là mẫu trung tính.
+# A (bản mới): D1 chiếu Đầu ra chính như máy chủ, D2 chiếu Đầu ra chính với Cảnh riêng "sanh" (chỉ có lời).
+# B (bản mới): ba màn để thử trần 4 Cảnh riêng. C (bản cũ, không hiểu kênh riêng): được gán Cảnh riêng nhưng chiếu vai
+# gốc như trước.
+{"at":0,"op":"seed","seed":2027}
+{"at":0,"op":"node","name":"A","displays":["D1","D2"],"skew":1.5,"latency":3,"jitter":1}
+{"at":0,"op":"node","name":"B","displays":["D1","D2","D3"],"skew":-0.4,"latency":8,"jitter":4}
+{"at":0,"op":"node","name":"C","displays":["D1"],"skew":0.2,"latency":5,"jitter":2,"looks":false}
+{"at":1,"op":"approve","node":"A"}
+{"at":1.2,"op":"approve","node":"B"}
+{"at":1.4,"op":"approve","node":"C"}
+{"at":2,"op":"publish","target":"program","layers":["text:\"Trang 1\""]}
+{"at":2.5,"op":"assign","node":"A","display":"D1","target":"program"}
+{"at":2.5,"op":"assign","node":"A","display":"D2","target":"program","look":"sanh"}
+{"at":2.5,"op":"assign","node":"C","display":"D1","target":"program","look":"sanh"}
+# Máy chủ dựng cảnh của kênh riêng sau cảnh của vai gốc.
+{"at":2.6,"op":"publish","target":"program","look":"sanh","layers":["text:\"Lời 1\""]}
+{"at":4,"op":"publish","target":"program","layers":["text:\"Trang {n}\""],"repeat":5,"every":0.5}
+{"at":4.05,"op":"publish","target":"program","look":"sanh","layers":["text:\"Lời {n}\""],"repeat":5,"every":0.5}
+# Cùng nội dung: không tăng revision của kênh, không gửi.
+{"at":6.5,"op":"publish","target":"program","look":"sanh","layers":["text:\"Lời 5\""]}
+# Đổi Cảnh riêng của A·D2 giữa chừng: nhận cảnh của kênh mới ngay khi máy chủ dựng xong.
+{"at":7,"op":"assign","node":"A","display":"D2","target":"program","look":"hanh-lang"}
+{"at":7.05,"op":"publish","target":"program","look":"hanh-lang","layers":["text:\"Lời dài 5\""]}
+# Trần 4 Cảnh riêng trên cả hệ thống: sanh, hanh-lang, tre, nhac; cảnh thứ năm bị từ chối.
+{"at":8,"op":"assign","node":"B","display":"D1","target":"stage","look":"tre"}
+{"at":8,"op":"assign","node":"B","display":"D2","target":"program","look":"nhac"}
+{"at":8,"op":"assign","node":"B","display":"D3","target":"program","look":"thu-nam"}
+{"at":8.1,"op":"publish","target":"stage","look":"tre","layers":["text:\"Nhắc to\""]}
+{"at":8.1,"op":"publish","target":"program","look":"nhac","layers":["text:\"Lời 5 nhạc\""]}
+# A đứt mạng; kênh riêng đổi hai lần trong lúc đó. Nối lại nhận tiếp theo kênh.
+{"at":9,"op":"link-down","node":"A"}
+{"at":9.5,"op":"publish","target":"program","layers":["text:\"Trang 6\""]}
+{"at":9.55,"op":"publish","target":"program","look":"hanh-lang","layers":["text:\"Lời dài 6\""]}
+{"at":10.5,"op":"publish","target":"program","look":"hanh-lang","layers":["text:\"Lời dài 7\""]}
+{"at":12,"op":"link-up","node":"A"}
+{"at":13,"op":"status"}
+# Máy chủ mở lại: epoch mới, kênh riêng đếm lại từ đầu, vai và Cảnh riêng giữ từ bản lưu.
+{"at":14,"op":"master-restart"}
+{"at":18,"op":"status"}
+{"at":20,"op":"end"}

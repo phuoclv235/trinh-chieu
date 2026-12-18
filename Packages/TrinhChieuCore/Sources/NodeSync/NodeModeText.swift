@@ -61,6 +61,42 @@ public enum NodeScreenPlan {
     }
 }
 
+/// Vai dựng hình của từng kênh trên máy con (TM.8 PR 2, `plans/giai-doan-2b/TM.8-bo-cuc-rieng.md` mục 3.3). Lõi dựng
+/// hình của máy con có ba vai (Đầu ra chính, Cửa sổ phát, Màn hình nhắc); kênh chung luôn dựng ở vai của nó, kênh riêng
+/// mượn một vai còn trống (ưu tiên vai gốc, rồi theo thứ tự Đầu ra đích), nên không phải sửa lõi dựng hình. Một máy con
+/// có tối đa ba kênh khác nhau thì luôn đủ chỗ; quá ba thì kênh riêng thừa không có vai (màn đó giữ hình cũ). Thuần.
+public enum NodeChannelRoles {
+    /// - Parameter previous: vai lần trước, để kênh riêng giữ vai cũ khi còn trống (không nhảy hình khi gán màn khác).
+    public static func roles(
+        for channels: Set<NodeChannel>, previous: [NodeChannel: OutputTarget] = [:]
+    ) -> [NodeChannel: OutputTarget] {
+        var result: [NodeChannel: OutputTarget] = [:]
+        var used = Set<OutputTarget>()
+        let sorted = channels.sorted()
+        for channel in sorted where !channel.isPrivate {
+            result[channel] = channel.target
+            used.insert(channel.target)
+        }
+        var pending: [NodeChannel] = []
+        for channel in sorted where channel.isPrivate {
+            if let role = previous[channel], !used.contains(role) {
+                result[channel] = role
+                used.insert(role)
+            } else {
+                pending.append(channel)
+            }
+        }
+        for channel in pending {
+            let order = [channel.target] + OutputTarget.allCases
+            if let role = order.first(where: { !used.contains($0) }) {
+                result[channel] = role
+                used.insert(role)
+            }
+        }
+        return result
+    }
+}
+
 /// Chữ của màn ghép, màn chờ trên đầu ra máy con (mẫu `node-pairing`, `node-pairing-search`, `node-paired-waiting`).
 public struct NodeScreenCard: Sendable, Equatable {
     public enum Dot: Sendable, Equatable {
@@ -191,6 +227,20 @@ public enum NodeModeText {
     /// "Màn 1 · 1920 × 1080" (dòng phụ một màn ở cửa sổ máy con).
     public static func displayDetail(index: Int, display: NodeDisplay) -> String {
         "Màn \(index + 1) · " + size(display.pixelSize)
+    }
+
+    /// Dòng nhỏ dưới tên vai của màn có Cảnh đầu ra riêng (mẫu `node-window-look`): "Cảnh: Chỉ lời, nền đen". Máy chủ
+    /// không gửi tên (bản cũ hơn) thì "Cảnh riêng".
+    public static func lookLine(look: UUID?, name: String?) -> String? {
+        guard look != nil else {
+            return nil
+        }
+        return name.map { "Cảnh: " + $0 } ?? "Cảnh riêng"
+    }
+
+    /// "Đang nhận 2 nguồn hình" ở cửa sổ máy con (TM.9, mẫu `node-window-look`); `nil` khi không nhận nguồn nào.
+    public static func inputsLine(count: Int) -> String? {
+        count > 0 ? "Đang nhận \(count) nguồn hình" : nil
     }
 
     /// Chữ bên phải một màn ở cửa sổ máy con.
@@ -465,5 +515,69 @@ public struct NodeTestPatternState: Sendable, Equatable {
     public mutating func clear() {
         displays = []
         until = nil
+    }
+}
+
+/// Địa chỉ máy chủ nhập tay ở cửa sổ máy con (mẫu `node-pairing-manual`): dùng khi mạng chặn Bonjour. Thuần: kiểm dạng,
+/// dựng yêu cầu thử, đọc kết quả thử. Tầng ứng dụng gửi yêu cầu thử ngoài luồng chính, có thời hạn.
+public enum NodeManualAddress {
+    public enum Check: Sendable, Hashable {
+        /// Ô trống: bỏ địa chỉ nhập tay, chỉ tự tìm.
+        case empty
+        /// Sai dạng `địa chỉ:cổng` hay cổng ngoài 1...65535.
+        case invalid
+        case valid(NodeMasterEndpoint)
+    }
+
+    /// Kết quả của một lần bấm Nối.
+    public enum Problem: Sendable, Hashable {
+        case invalid
+        case unreachable
+    }
+
+    public static func check(_ text: String) -> Check {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return .empty
+        }
+        guard let endpoint = NodeMasterEndpoint.parse(manual: trimmed) else {
+            return .invalid
+        }
+        return .valid(endpoint)
+    }
+
+    /// Yêu cầu thử: hỏi một yêu cầu ghép không có (`GET /node/pair/<mã ngẫu nhiên>`). Máy chủ đã bật "Cho máy con nối
+    /// vào" trả `410`; máy khác (hay máy chủ chưa bật) trả mã khác hoặc không trả. Không tạo yêu cầu ghép, không tốn
+    /// lượt giới hạn của `POST /node/pair`.
+    public static func probe(_ endpoint: NodeMasterEndpoint, id: NodeRequestID, nonce: UUID) -> NodeRequest {
+        NodeRequest(id: id, endpoint: endpoint, method: "GET", path: "/node/pair/\(nonce.uuidString)")
+    }
+
+    /// Máy ở địa chỉ đó là máy chủ đang cho máy con nối vào. `nil` là lỗi mạng hay hết giờ.
+    public static func isMaster(status: Int?) -> Bool {
+        status == 410
+    }
+
+    // MARK: - Chữ (mẫu `node-pairing-manual`)
+
+    public static let title = "Nối với máy chủ"
+    public static let toggle = "Nhập địa chỉ máy chủ…"
+    public static let hint =
+        "Dùng khi mạng chặn tự tìm. Địa chỉ ở máy chủ: Cài đặt › Máy con, dòng “Máy này là Máy chủ”."
+    public static let fieldLabel = "Địa chỉ máy chủ, dạng địa chỉ:cổng"
+    /// Dải địa chỉ dành cho tài liệu (RFC 5737), không phải máy thật.
+    public static let placeholder = "192.0.2.10:8717"
+    public static let connect = "Nối"
+    public static let checking = "Đang thử…"
+    public static let saved = "Hệ thống sẽ nối máy chủ ở địa chỉ này cả khi không tự tìm thấy."
+
+    /// Lời báo lỗi: phần đầu, phần gợi cách gỡ.
+    public static func message(_ problem: Problem) -> (lead: String, help: String) {
+        switch problem {
+        case .invalid:
+            ("Địa chỉ chưa đúng dạng.", "Gõ địa chỉ:cổng như \(placeholder); cổng từ 1 đến 65535.")
+        case .unreachable:
+            ("Không nối được máy chủ ở địa chỉ này.", "Xem máy chủ đã bật “Cho máy con nối vào” và hai máy cùng mạng.")
+        }
     }
 }

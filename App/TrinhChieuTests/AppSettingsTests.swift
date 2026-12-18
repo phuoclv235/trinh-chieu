@@ -119,6 +119,48 @@ struct AppSettingsTests {
         #expect(!lenient.nodeHost.nodeAudio)
     }
 
+    @Test("Máy con: địa chỉ máy chủ nhập tay lưu trong cài đặt; cài đặt cũ thiếu trường thì theo khoá UserDefaults cũ")
+    func nodeModeMasterAddress() throws {
+        var saved = AppSettings()
+        saved.nodeMode = NodeModeSettings(masterAddress: "192.0.2.10:8717")
+        let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again.nodeMode.masterAddress == "192.0.2.10:8717")
+        saved.nodeMode.masterAddress = ""
+        let cleared = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(cleared.nodeMode.masterAddress.isEmpty)
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"nodeMode":{"nodeID":7}}"#.utf8))
+        #expect(old.nodeMode.masterAddress == NodeModeSettings.legacyMasterAddress)
+    }
+
+    @Test("TM.9: Zoom và camera trên máy con lưu trong cài đặt; cài đặt cũ thiếu trường thì theo khoá UserDefaults cũ")
+    func nodeHostRelayInputs() throws {
+        var saved = AppSettings()
+        saved.nodeHost = NodeHostSettings(enabled: true, relayInputs: false)
+        let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(!again.nodeHost.relayInputs)
+        saved.nodeHost.relayInputs = true
+        let on = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(on.nodeHost.relayInputs)
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"nodeHost":{"enabled":true}}"#.utf8))
+        #expect(old.nodeHost.relayInputs == NodeHostSettings.legacyRelayInputs)
+    }
+
+    @Test("TM.7b: Đổi đồng khung mặc định tắt, lưu trong cài đặt; cài đặt cũ thiếu trường hay hỏng là tắt")
+    func nodeHostFrameSync() throws {
+        #expect(!NodeHostSettings().frameSync)
+        var saved = AppSettings()
+        saved.nodeHost = NodeHostSettings(enabled: true, frameSync: true)
+        let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again.nodeHost.frameSync)
+        #expect(again.nodeHost.enabled)
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"nodeHost":{"enabled":true}}"#.utf8))
+        #expect(!old.nodeHost.frameSync)
+        let broken = try JSONDecoder().decode(
+            AppSettings.self, from: Data(#"{"nodeHost":{"enabled":true,"frameSync":"có"}}"#.utf8))
+        #expect(!broken.nodeHost.frameSync)
+        #expect(broken.nodeHost.enabled)
+    }
+
     @Test("Phần khuất (TB.4): mặc định đầu ra chính 0,5 m trên màn 3 m, cửa sổ phát không khuất; số lạ không khuất")
     func blindZoneDefaults() throws {
         #expect(BlindZoneSettings.defaults(for: .program).viewingArea == .hallLED)

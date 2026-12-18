@@ -15,6 +15,8 @@ public enum NodeConnection {
         case streamed
         /// Đã gửi tệp media: mã HTTP và số byte thân đã ghi.
         case media(status: Int, bytes: Int)
+        /// Luồng Nguồn vào (TM.9): mã HTTP và số byte thân đã ghi.
+        case input(status: Int, bytes: Int)
     }
 
     /// Ghi byte ra kết nối; `false` khi máy kia đã đi.
@@ -30,6 +32,7 @@ public enum NodeConnection {
         peer: NodePeer,
         router: NodeRouter,
         files: NodeMediaFiles,
+        inputs: (any NodeInputServing)? = nil,
         now: Date,
         send: Send
     ) async -> Outcome {
@@ -51,6 +54,42 @@ public enum NodeConnection {
         case .media(_, let media):
             let item = await router.hub.manifestItem(media.id)
             return await serveMedia(media, item: item, files: files, send: send)
+        case .input(let nodeID, let source):
+            return await serveInput(source, nodeID: nodeID, inputs: inputs, send: send)
+        }
+    }
+
+    /// Luồng bản ghi của một Nguồn vào (TM.9): `200` `application/x-trinhchieu-input` không `Content-Length`, gửi từng
+    /// bản ghi từ hàng chờ riêng của kết nối tới khi hàng đóng hay máy con đi. Máy chủ không chuyển tiếp nguồn đó (hay
+    /// không có bộ nén) `404 {"error":"not-relayed"}`; quá ngân sách kết nối `503 {"error":"busy"}` kèm `Retry-After`.
+    public static func serveInput(
+        _ source: InputSourceID, nodeID: NodeID, inputs: (any NodeInputServing)?, send: Send
+    ) async -> Outcome {
+        guard let inputs else {
+            _ = await answerError(404, "not-relayed", retryAfter: nil, send: send)
+            return .input(status: 404, bytes: 0)
+        }
+        switch await inputs.open(source, for: nodeID) {
+        case .notRelayed:
+            _ = await answerError(404, "not-relayed", retryAfter: nil, send: send)
+            return .input(status: 404, bytes: 0)
+        case .busy(let retryAfter):
+            _ = await answerError(503, "busy", retryAfter: retryAfter, send: send)
+            return .input(status: 503, bytes: 0)
+        case .stream(let outbox):
+            var headers = NodeRouter.securityHeaders
+            headers["Content-Type"] = NodeInputRecord.contentType
+            var written = 0
+            if await send(HTTPHead.data(status: 200, headers: headers, contentLength: nil)) {
+                while let chunk = await outbox.next() {
+                    guard await send(chunk) else {
+                        break
+                    }
+                    written += chunk.count
+                }
+            }
+            outbox.close()
+            return .input(status: 200, bytes: written)
         }
     }
 

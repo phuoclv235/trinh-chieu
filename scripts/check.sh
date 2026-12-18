@@ -176,7 +176,15 @@ replay_node() {
   local actual
   actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-mau.jsonl" 2>/dev/null) \
     || return 1
-  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-mau.txt")")
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-mau.txt")") || return 1
+  # TM.8: kênh riêng (màn máy con có Cảnh đầu ra riêng), tệp mẫu riêng.
+  actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-kenh-rieng.jsonl" \
+    2>/dev/null) || return 1
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-kenh-rieng.txt")") || return 1
+  # TM.7b: "Đổi đồng khung" (cảnh mang applyAt), tệp mẫu riêng.
+  actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-doi-dong-khung.jsonl" \
+    2>/dev/null) || return 1
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-doi-dong-khung.txt")")
 }
 step "Kịch bản máy con (node-replay)" replay_node
 step "Test TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --skip PerformanceTests

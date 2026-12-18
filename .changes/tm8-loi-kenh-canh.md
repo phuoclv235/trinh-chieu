@@ -1,0 +1,2 @@
+minor
+Lõi cho màn máy con có Cảnh đầu ra riêng (TM.8 phần 1): mỗi màn của máy con chọn được một Cảnh đầu ra đã lưu (ví dụ màn sảnh chỉ có lời trên nền đen) mà nội dung vẫn theo vai gốc của máy chủ, nên không thể lệch trang với màn LED. Máy chủ dựng thêm cảnh cho tối đa 4 Cảnh riêng; Cảnh đã bị xoá thì màn đó chiếu như máy chủ kèm cảnh báo nhẹ, không đen. Máy con bản cũ và máy chủ bản cũ vẫn chạy như trước. Giao diện chọn Cảnh riêng có ở phần 2, sau khi mẫu được duyệt.
