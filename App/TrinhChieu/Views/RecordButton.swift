@@ -48,7 +48,7 @@ struct RecordButton: View {
         case .lowSpace(let minutes)?: return .warning("còn \(minutes) phút")
         case .noAudio?: return .warning("Không có tiếng")
         case .switchedToFallback?: return .warning("Đã chuyển ổ")
-        case nil: return .recording
+        case nil: return recording.frameStats.isDroppingTooMuch ? .warning("Rớt khung") : .recording
         }
     }
 

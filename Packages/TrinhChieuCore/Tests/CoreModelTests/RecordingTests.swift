@@ -125,6 +125,19 @@ struct RecordingCoreTests {
         #expect(RecordingStats(framesWritten: -5, framesDropped: -1).dropRatio == 0)
     }
 
+    @Test("Dòng Khung rớt của bảng Ghi và cộng dồn các phần")
+    func dropText() {
+        #expect(RecordingStats().dropText == "0% · không rớt khung nào")
+        #expect(
+            RecordingStats(framesWritten: 119_988, framesDropped: 12).dropText == "0,01% · 12 khung, dưới ngưỡng 0,1%")
+        #expect(RecordingStats(framesWritten: 98, framesDropped: 2).dropText == "2% · 2 khung, trên ngưỡng 0,1%")
+        #expect(RecordingStats(framesWritten: 10_000_000, framesDropped: 1).dropText.hasPrefix("0,01% · 1 khung"))
+        let total =
+            RecordingStats(framesWritten: 10, framesDropped: 1, bytesWritten: 5)
+            + RecordingStats(framesWritten: 20, framesDropped: 2, bytesWritten: 7)
+        #expect(total == RecordingStats(framesWritten: 30, framesDropped: 3, bytesWritten: 12))
+    }
+
     @Test("Hành động bật tắt ghi hình: khứ hồi JSON, có trong danh mục phím, không gán phím mặc định, remote đầy đủ")
     func controlAction() throws {
         let data = try JSONEncoder().encode(ControlAction.toggleRecording)
