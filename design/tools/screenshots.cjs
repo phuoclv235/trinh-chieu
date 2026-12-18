@@ -315,6 +315,14 @@ const SHOTS = [
   { file: "nodes", name: "nodes-settings-sync", state: "settings-sync", scroll: "#g-opt" },
   { file: "nodes", name: "nodes-node-pairing-manual", state: "node-pairing-manual" },
   { file: "nodes", name: "nodes-node-window-look", state: "node-window-look" },
+  // TM.12m mẫu bổ sung 2026-12-18: camera cắm ở máy con gửi hình về máy chủ (TM.12 mục 3.6). Chờ Phuoc duyệt
+  { file: "nodes", name: "nodes-node-window-camera-off", state: "node-window-camera-off" },
+  { file: "nodes", name: "nodes-node-window-camera-on", state: "node-window-camera-on" },
+  { file: "nodes", name: "nodes-node-window-camera-denied", state: "node-window-camera-denied" },
+  { file: "nodes", name: "nodes-settings-node-camera", state: "settings-node-camera", scroll: ".nd[data-i='1']" },
+  { file: "input-sources", name: "input-sources-camera-may-con-them", state: "camera-add-node" },
+  { file: "input-sources", name: "input-sources-camera-may-con-mat-lien-lac", state: "camera-node-lost" },
+  { file: "input-sources", name: "input-sources-camera-doi-chinh", state: "camera-switch" },
 ];
 const only = process.argv.slice(2);
 (async () => {

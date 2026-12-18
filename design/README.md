@@ -516,6 +516,30 @@ Theo `plans/giai-doan-2b/TM.8-bo-cuc-rieng.md` mục 3.4, `TM.9-chuyen-tiep-nguo
 - Hai dòng mới chỉ hiện ở các trạng thái TM.8m để ảnh đã duyệt không đổi; bản code hiện cả hai dòng ở mọi trạng thái.
 - Không thêm biến màu, cỡ chữ, bo góc, biểu tượng mới.
 
+### TM.12m bổ sung 2026-12-18 (chờ Phuoc duyệt)
+
+Theo `plans/giai-doan-2b/TM.12-camera-cua-may-con.md` mục 3.6 (và 3.1, 3.4, 3.5 cho chữ): camera cắm ở máy con gửi hình về máy chủ thành một camera thường. Chỉ thêm trạng thái, không đổi trạng thái đã duyệt. Ảnh ở `screenshots/` (1280, 1512, 1920, giao diện tối).
+
+| Trạng thái | Tệp | Nội dung | Ảnh |
+| --- | --- | --- | --- |
+| `node-window-camera-off` | `nodes.html` | Cửa sổ máy con “MacBook Pro phòng phụ”, khối “Camera của máy này”: công tắc “Cho máy chủ dùng camera của máy này” tắt (mặc định), chữ phụ “Bật thì máy chủ mới thấy và dùng được camera của máy này. Camera chỉ mở khi máy chủ đang cần; tiếng không gửi đi.” | `nodes-node-window-camera-off-*` |
+| `node-window-camera-on` | `nodes.html` | Công tắc bật; dải nền đỏ nhạt có chấm đỏ thở “Đang gửi camera: Elgato Cam Link 4K · 720p 30 · máy chủ đang dùng”; danh sách camera thấy được: Elgato Cam Link 4K “Đang gửi”, Camera FaceTime HD “Tắt · máy chủ chưa cần” | `nodes-node-window-camera-on-*` |
+| `node-window-camera-denied` | `nodes.html` | Công tắc bật, macOS từ chối: “macOS chưa cho Hệ thống dùng camera. Máy chủ chưa thấy camera nào của máy này. Cho phép ở Quyền riêng tư › Camera.” và nút “Mở Cài đặt hệ thống” | `nodes-node-window-camera-denied-*` |
+| `settings-node-camera` | `nodes.html` | Cài đặt › Máy con ở máy chủ: dòng “Camera” trong phần mở ra của từng máy con. MacBook Pro phòng phụ: chấm đỏ “2 camera · đang gửi 1: Elgato Cam Link 4K, dùng làm “Camera phòng phụ” · Camera FaceTime HD chưa thêm”. Mac mini phòng trẻ: “Chưa cho dùng camera. Bật ở cửa sổ Chế độ máy con trên máy đó.” | `nodes-settings-node-camera-*` |
+| `camera-add-node` | `input-sources.html` | Hộp Thêm camera: nhóm “Máy này” rồi nhóm “Camera trên máy con”; mỗi dòng camera máy con có tên camera, loại, dòng tên máy con (biểu tượng máy con) và nhãn “trễ khoảng 0,1 đến 0,2 giây”. Xem trước 1280 × 720 · 30, ghi chú trễ và khi nào nên dùng camera cắm máy chủ; Định dạng khoá 1280 × 720 · 30; “Luôn sẵn sàng” mặc định tắt | `input-sources-camera-may-con-them-*` |
+| `camera-node-lost` | `input-sources.html` | Khung Media: “Camera phòng phụ” (Camera chính, đang gửi Zoom) khi máy con mất liên lạc: giữ khung cuối (hình mờ như thẻ camera bị chiếm), trạng thái “Máy con mất liên lạc · giữ khung cuối”, dòng cảnh báo đầu khung kèm “Mở Cài đặt › Máy con” | `input-sources-camera-may-con-mat-lien-lac-*` |
+| `camera-switch` | `input-sources.html` | Khung Media: Camera bục giảng (cắm máy chủ, “Chính”) và Camera phòng phụ (qua máy con, có dòng tên máy con) đang rê chuột, hiện nút “Đặt làm chính” ở đúng chỗ dấu “Chính”; ghi chú mẫu bên trái giải thích một lần bấm | `input-sources-camera-doi-chinh-*` |
+
+- **Ba trạng thái ở máy chủ đặt trong `input-sources.html`, không ở `nodes.html` như mục 3.6 ghi:** thẻ camera, hộp Thêm camera, dấu “Chính”, dòng cảnh báo đầu khung đã có sẵn ở đó (đã duyệt TV.0m); thêm ngay tại chỗ dùng lại hàm `card()` và CSS, không phải chép sang `nodes.html`. Hộp Thêm camera có máy con là hàm riêng `camSetupNode()` để trạng thái `cam-setup` đã duyệt không đổi.
+- **Đổi Camera chính một lần bấm:** rê chuột lên thẻ camera chưa là chính thì hiện nút nhỏ “Đặt làm chính” ở góc trên trái, đúng chỗ dấu “Chính” sẽ hiện. Bấm là dấu chuyển sang, mọi bố cục có vùng Camera chính đổi theo. Chuột phải › Camera chính (đã có) vẫn dùng được. Lý do: đổi khi đang chiếu cần nhanh, không mở hộp thiết lập. Đây là thêm so với mẫu TV.0m (trước chỉ có chuột phải và công tắc trong hộp), bản code áp cho mọi thẻ camera.
+- **Tên máy con là một dòng riêng dưới tên camera** (biểu tượng máy con + tên đầy đủ), không là nhãn trên ảnh: ảnh đã có 3 nhãn (Chính, Gửi Zoom, định dạng), tên máy con dài bị cắt nếu đặt trên ảnh. Thẻ có dòng này cao hơn một dòng; thẻ cùng hàng giữ dòng trạng thái ở chỗ cũ (`align-content: start`).
+- **Nhãn trễ ở từng dòng hộp Thêm camera** (khung viền mảnh, biểu tượng đồng hồ), thêm ghi chú dưới hình xem trước trả lời câu Phuoc hỏi “gửi về trễ lâu không?”: hợp gửi Zoom, ghi hình, toàn cảnh; chiếu cận người nói lên LED cùng phòng thì nên dùng camera cắm máy chủ. Nhóm Camera trong khung Media thêm “· 1 qua máy con” ở dòng tiêu đề.
+- **Chấm đỏ “đang gửi camera” dùng `--rec`** (đỏ ghi, có sẵn), thở như chấm đang ghi; dải chứa nó nền `--rec-soft`. Ý nghĩa gần “đang ghi”: camera đang lên hình. Không dùng `--danger` (lỗi, xoá) hay cam đất (đang lên màn).
+- **Mất liên lạc: không có vạch đếm giữ hình** như thẻ camera bị chiếm, vì camera máy con giữ khung cuối tới khi nối lại (TM.12 mục 3.5), không trống sau 5 giây.
+- Ở máy chủ, trạng thái “máy con chưa có quyền Camera” chưa vẽ riêng: dòng Camera sẽ ghi “macOS chưa cho dùng camera trên máy đó” màu vàng chanh, cùng kiểu dòng Phông thiếu.
+- Mẫu chỉ có `.rec-dot`, `.nw-cam*`, `.mcard__node`, `.mcard__setmain`, `.devs__h`, `.dev__node`, `.dev__lag` mới (CSS trong trang). Không thêm biến màu, cỡ chữ, bo góc, biểu tượng mới.
+- Ba ảnh cũ (`input-sources-camera-them-*`, `nodes-settings-look-menu-*`, `nodes-settings-look-missing-*`) chụp lại ra khác vài điểm ảnh cả khi chưa sửa trang (chấm thở chụp ở nhịp khác); giữ nguyên ảnh đã duyệt.
+
 ## TB.5 Đếm ngược trên màn LED (mẫu) · Phuoc duyệt 2026-12-18
 
 Theo `plans/giai-doan-2/TB.5-dem-nguoc-tren-led.md`. Tệp `countdown-led.html` tự chứa (không nạp `tokens.css`, `ui.css`) để đăng được thành một trang cho Phuoc xem; giá trị màu, cỡ, bo góc chép từ `tokens.css`.
