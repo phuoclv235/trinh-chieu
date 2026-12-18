@@ -16,6 +16,8 @@ struct KeyBindingParityTests {
         if relevant == .command, keyCode == K.z { return .undo }
         if relevant == [.command, .shift], keyCode == K.z { return .redo }
         if relevant == [.command, .option], keyCode == K.m { return .toggleMediaPanel }
+        // TB.5 PR 2: ⌃⌘D đưa đếm ngược lên LED (phím mới, không có trước K2).
+        if relevant == [.control, .command], keyCode == KeyCode.d { return .action(.toggleLedCountdown) }
         if relevant == [.control, .option], let index = K.digits.firstIndex(of: keyCode) { return .look(index) }
         if relevant == .control, let index = K.digits.firstIndex(of: keyCode) { return .quickSlot(index) }
         if relevant == .option {
