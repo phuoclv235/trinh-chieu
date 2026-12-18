@@ -30,6 +30,12 @@ enum ZoomSendState: Equatable, Sendable {
         }
     }
 
+    /// Khung/giây Zoom nhận (tin `send` có `fps` hợp lệ 10…30), không có thì `nil`.
+    static func frameRate(event: ZoomBridgeWire.Event) -> Float? {
+        guard event.state == "sending", let fps = event.fps, (10...30).contains(fps) else { return nil }
+        return Float(fps)
+    }
+
     /// Cỡ Zoom nhận, khi đang gửi.
     var pixelSize: PixelSize? {
         guard case .sending(let width, let height) = self else { return nil }
@@ -47,8 +53,9 @@ enum ZoomSendState: Equatable, Sendable {
 }
 
 /// Gửi "hình gửi Zoom" (đầu ra `broadcast`, bố cục chọn ở ô Zoom tab Gửi đi) lên phòng qua Cầu nối Chính, thay camera
-/// ảo và ứng dụng Zoom (TZ.14, Phuoc 2026-12-10). Đầu ra bề mặt riêng ở cỡ Zoom nhận (1280×720 khi tài khoản bật HD),
-/// 25 khung mỗi giây; mỗi khung là IOSurface BGRA gửi qua XPC, Cầu nối đổi sang I420 và gửi.
+/// ảo và ứng dụng Zoom (TZ.14, Phuoc 2026-12-10). Đầu ra bề mặt riêng ở cỡ lớn nhất Zoom nhận (1280×720 khi tài khoản
+/// bật HD, 1920×1080 nếu Zoom mở), khung/giây theo Zoom (Cầu nối cũ không báo thì 25); mỗi khung là IOSurface BGRA gửi
+/// qua XPC, Cầu nối đổi sang I420 và gửi.
 ///
 /// Độ bền: Cầu nối sập hay chưa vào phòng thì khung bị bỏ, vòng dựng hình không chờ; tắt gửi hoặc rời phòng thì gỡ
 /// đầu ra bề mặt (CPU, GPU về 0). Ứng dụng Zoom kèm camera ảo vẫn là đường lùi.
@@ -64,6 +71,7 @@ enum ZoomSendState: Equatable, Sendable {
     @ObservationIgnored private weak var meeting: ZoomMeetingController?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var attachedSize: PixelSize?
+    @ObservationIgnored private var attachedRate: Float?
     @ObservationIgnored private weak var attachedClient: ZoomBridgeClient?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private let logger = Logger(.zoom, "ZoomSend")
@@ -148,8 +156,9 @@ enum ZoomSendState: Equatable, Sendable {
         }
         updateAudio(client: client, wanted: sendsAudio)
         let size = client.sendState.pixelSize ?? Self.defaultSize
-        guard attachedSize != size || attachedClient !== client else { return }
-        attach(size: size, client: client)
+        let rate = client.sendFrameRate ?? Self.frameRate
+        guard attachedSize != size || attachedRate != rate || attachedClient !== client else { return }
+        attach(size: size, rate: rate, client: client)
     }
 
     /// Mỗi nhịp kiểm: phòng Zoom có đang nhận tiếng không. Cầu nối tự gắn lại micro ảo; đây chỉ báo cho người trực.
@@ -171,11 +180,11 @@ enum ZoomSendState: Equatable, Sendable {
         warnings?.zoomAudioProblem = message
     }
 
-    private func attach(size: PixelSize, client: ZoomBridgeClient) {
+    private func attach(size: PixelSize, rate: Float, client: ZoomBridgeClient) {
         guard let engine else { return }
         do {
             try engine.attachSurfaceOutput(
-                id: Self.outputID, role: .broadcast, pixelSize: size, frameRate: Self.frameRate
+                id: Self.outputID, role: .broadcast, pixelSize: size, frameRate: rate
             ) { [weak client] buffer, _ in
                 guard let client, let surface = CVPixelBufferGetIOSurface(buffer)?.takeUnretainedValue() else {
                     return
@@ -184,10 +193,12 @@ enum ZoomSendState: Equatable, Sendable {
             }
             engine.setSurfaceOutputActive(Self.outputID, true)
             attachedSize = size
+            attachedRate = rate
             attachedClient = client
         } catch {
             logger.error("Không gắn được đầu ra gửi Zoom: \(String(describing: error), privacy: .public)")
             attachedSize = nil
+            attachedRate = nil
             attachedClient = nil
         }
     }
@@ -197,6 +208,7 @@ enum ZoomSendState: Equatable, Sendable {
         guard attachedSize != nil else { return }
         engine?.detachOutput(Self.outputID)
         attachedSize = nil
+        attachedRate = nil
         attachedClient = nil
     }
 }
