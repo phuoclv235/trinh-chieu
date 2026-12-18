@@ -726,3 +726,107 @@ extension NodeHostText {
         }
     }
 }
+
+// MARK: - Camera máy con trên khung Media và hộp Thêm camera (TM.12m)
+
+extension NodeHostText {
+    /// Hai nhóm của danh sách thiết bị trong hộp Thêm camera (mẫu `camera-add-node`).
+    public static let hostCameraGroup = "Máy này"
+    public static let nodeCameraGroup = "Camera trên máy con"
+    /// Nhãn góc của hình xem trước khi đang xem camera máy con.
+    public static let nodeCameraPreviewLabel = "Xem trước qua máy con"
+    public static let nodeCameraWaitingLabel = "Đang chờ máy con"
+    /// Ghi chú dưới hình xem trước.
+    public static let nodeCameraLagNote =
+        "Hình đi qua mạng nội bộ nên chậm hơn camera cắm máy này khoảng 0,1 đến 0,2 giây. Hợp gửi Zoom, ghi hình, chiếu toàn cảnh. Chiếu cận người đang nói lên LED cùng phòng thì nên dùng camera cắm máy này."
+    public static let nodeCameraFormatHint = "Camera qua máy con gửi tối đa 1280 × 720, 30 khung."
+    public static let nodeCameraKeepWarmHint =
+        "Tắt: máy con chỉ mở camera và gửi hình khi camera có trong cảnh. Bật: bấm là lên hình ngay, nhưng tốn mạng suốt buổi."
+    public static let nodeCameraMainHint =
+        "Bố cục có vùng “Camera chính” dùng camera này. Đổi qua lại khi đang chiếu bằng một lần bấm trên thẻ."
+    public static let nodeCameraMirrorHint = "Lật gương đặt ở camera cắm máy này; camera qua máy con gửi đúng chiều."
+    public static let nodeCameraFacts = [
+        "Máy con mất liên lạc: giữ khung cuối, nối lại tự chạy", "Không thu tiếng của camera",
+    ]
+    /// Nút trên thẻ camera khi rê chuột (mẫu `camera-switch`, mọi thẻ camera chưa là chính).
+    public static let setMainLabel = "Đặt làm chính"
+    public static let setMainHelp =
+        "Đặt làm Camera chính: mọi bố cục có vùng Camera chính đổi sang camera này ngay"
+
+    /// Dòng dưới danh sách camera máy con: máy con đang nối mà chưa cho dùng camera (hay chưa có quyền), và trần 2.
+    public static func nodeCameraListNote(unavailable: [String]) -> String {
+        let limit = "Tối đa \(NodeUplinkBudget.maxCameras) camera máy con gửi về cùng lúc."
+        guard !unavailable.isEmpty else {
+            return limit
+        }
+        return unavailable.joined(separator: ", ")
+            + " chưa cho dùng camera: bật ở cửa sổ Chế độ máy con trên máy đó. " + limit
+    }
+
+    /// Phần sau tiêu đề nhóm Camera ở khung Media: thêm "· N qua máy con" khi có camera máy con.
+    public static func cameraHeaderDetail(count: Int, viaNode: Int) -> String {
+        "luôn sẵn sàng · tối đa \(NodeUplinkBudget.maxCameras) camera · \(count) camera"
+            + (viaNode > 0 ? " · \(viaNode) qua máy con" : "")
+    }
+
+    /// Tình trạng thẻ camera máy con.
+    public struct NodeCameraCardState: Sendable, Hashable {
+        public enum Tone: Sendable, Hashable {
+            /// Có hình, đang nhận.
+            case running
+            /// Chưa cần, sẵn sàng.
+            case ready
+            /// Đang chờ hay hỏng: chữ vàng chanh, hình mờ.
+            case waiting
+        }
+
+        public var text: String
+        public var tone: Tone
+
+        public init(text: String, tone: Tone) {
+            self.text = text
+            self.tone = tone
+        }
+    }
+
+    /// Dòng trạng thái dưới tên thẻ camera máy con (mẫu `camera-node-lost`): `held` là lý do bị giữ của
+    /// ``NodeUplinkPlanner``, `sending` là đang trong kế hoạch gửi về, `hasFrame` là đã có khung (giữ khung cuối).
+    public static func nodeCameraCardState(
+        held: NodeUplinkHoldReason?, sending: Bool, receiving: Bool, hasFrame: Bool, camera: String
+    ) -> NodeCameraCardState {
+        let what = camera.isEmpty ? "camera máy con" : camera
+        switch held {
+        case .nodeOffline?:
+            return NodeCameraCardState(
+                text: hasFrame ? "Máy con mất liên lạc · giữ khung cuối" : "Máy con mất liên lạc · nối lại là tự chạy",
+                tone: .waiting)
+        case .shareOff?:
+            return NodeCameraCardState(text: "Máy con chưa cho dùng camera", tone: .waiting)
+        case .denied?:
+            return NodeCameraCardState(text: "Máy con chưa có quyền Camera", tone: .waiting)
+        case .cameraMissing?:
+            return NodeCameraCardState(text: "Không còn trên máy con · cắm lại là tự chạy", tone: .waiting)
+        case .overBudget?:
+            return NodeCameraCardState(
+                text: "Đang dùng hết \(NodeUplinkBudget.maxCameras) camera máy con", tone: .waiting)
+        case nil:
+            guard sending else {
+                return NodeCameraCardState(text: "Sẵn sàng · \(what)", tone: .ready)
+            }
+            return receiving
+                ? NodeCameraCardState(text: "Đang bắt · \(what)", tone: .running)
+                : NodeCameraCardState(text: "Đang nối · \(what)", tone: .waiting)
+        }
+    }
+
+    /// Dòng cảnh báo đầu khung Media khi máy con của một camera đang dùng mất liên lạc (mẫu `camera-node-lost`).
+    public static func nodeCameraLostNote(node: String, camera: String, seconds: Int) -> (title: String, detail: String)
+    {
+        (
+            "Máy con “\(node)” mất liên lạc \(max(seconds, 0)) giây.",
+            "“\(camera)” giữ khung cuối trên LED và hình gửi Zoom; máy con nối lại là hình tự chạy tiếp."
+        )
+    }
+
+    public static let openNodeSettingsButton = "Mở Cài đặt › Máy con"
+}

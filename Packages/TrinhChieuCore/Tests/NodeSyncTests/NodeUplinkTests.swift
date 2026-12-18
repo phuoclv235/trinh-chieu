@@ -838,3 +838,39 @@ struct NodeUplinkResponseTests {
         #expect(empty.feed(Data()) == .needMore)
     }
 }
+
+@Suite("TM.12m: chữ camera máy con ở máy chủ")
+struct NodeCameraHostTextTests {
+    @Test("Thẻ camera máy con theo lý do giữ, đang gửi, có khung")
+    func cardState() {
+        let lost = NodeHostText.nodeCameraCardState(
+            held: .nodeOffline, sending: false, receiving: false, hasFrame: true, camera: "Elgato")
+        #expect(lost.text == "Máy con mất liên lạc · giữ khung cuối")
+        #expect(lost.tone == .waiting)
+        #expect(
+            NodeHostText.nodeCameraCardState(held: nil, sending: false, receiving: false, hasFrame: false, camera: "")
+                .text == "Sẵn sàng · camera máy con")
+        let running = NodeHostText.nodeCameraCardState(
+            held: nil, sending: true, receiving: true, hasFrame: true, camera: "Elgato")
+        #expect(running == .init(text: "Đang bắt · Elgato", tone: .running))
+        #expect(
+            NodeHostText.nodeCameraCardState(
+                held: .overBudget, sending: false, receiving: false, hasFrame: false, camera: "x"
+            ).text == "Đang dùng hết 2 camera máy con")
+    }
+
+    @Test("Ghi chú danh sách, tiêu đề nhóm, dòng mất liên lạc")
+    func notes() {
+        #expect(NodeHostText.nodeCameraListNote(unavailable: []) == "Tối đa 2 camera máy con gửi về cùng lúc.")
+        #expect(
+            NodeHostText.nodeCameraListNote(unavailable: ["Máy A", "Máy B"])
+                == "Máy A, Máy B chưa cho dùng camera: bật ở cửa sổ Chế độ máy con trên máy đó. Tối đa 2 camera máy con gửi về cùng lúc."
+        )
+        #expect(
+            NodeHostText.cameraHeaderDetail(count: 3, viaNode: 1)
+                == "luôn sẵn sàng · tối đa 2 camera · 3 camera · 1 qua máy con")
+        #expect(NodeHostText.cameraHeaderDetail(count: 2, viaNode: 0) == "luôn sẵn sàng · tối đa 2 camera · 2 camera")
+        let note = NodeHostText.nodeCameraLostNote(node: "Máy A", camera: "Camera phòng phụ", seconds: 18)
+        #expect(note.title == "Máy con “Máy A” mất liên lạc 18 giây.")
+    }
+}

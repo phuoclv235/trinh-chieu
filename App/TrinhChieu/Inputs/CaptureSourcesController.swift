@@ -72,6 +72,8 @@ import os
     /// Nhu cầu camera máy con (TM.12): không đi qua ``CameraCaptureSupervisor`` mà chuyển cho `NodeBridge`
     /// (`setUplinkDemand`), ngân sách riêng 2 camera máy con. Gọi khi nhu cầu đổi.
     @ObservationIgnored var onNodeCameraDemand: (([NodeUplinkDemand]) -> Void)?
+    /// Có camera máy con chọn được (hộp Thêm camera vẫn mở khi máy này không có camera nào).
+    @ObservationIgnored var hasNodeCameras: () -> Bool = { false }
     @ObservationIgnored private var sceneNodeDemand: [NodeUplinkDemand] = []
     @ObservationIgnored private var previewNodeDemand: NodeUplinkDemand?
     @ObservationIgnored private var sentNodeDemand: [NodeUplinkDemand]?
@@ -227,8 +229,9 @@ import os
     /// được phép hay không thấy camera nào (khi thêm mới) thì chỉ báo một dòng.
     func openCameraSetup(editing existing: InputSource? = nil) async {
         let found = await cameraCandidates()
-        if existing == nil, found.isEmpty { return }
-        if existing != nil { notice = nil }
+        let viaNode = hasNodeCameras()
+        if existing == nil, found.isEmpty, !viaNode { return }
+        if existing != nil || viaNode { notice = nil }
         cameraSetup = CameraSetupRequest(existing: existing, candidates: found)
     }
 
@@ -246,6 +249,11 @@ import os
     /// Đổi hình xem trước của hộp camera sang thiết bị `uniqueID`.
     func previewCamera(uniqueID: String, format: CameraFormat?, mirrored: Bool) async {
         guard let cameraSupervisor else { return }
+        setNodeCameraPreview(nil)
+        if cameraPreviewID?.isNodeCamera == true {
+            cameraPreviewID = nil
+            thumbnails[CameraCaptureSupervisor.previewID] = nil
+        }
         let id = await cameraSupervisor.startPreview(uniqueID: uniqueID, format: format, mirrored: mirrored)
         guard cameraSetup != nil else {
             await cameraSupervisor.stopPreview()
@@ -254,8 +262,20 @@ import os
         cameraPreviewID = id
     }
 
+    /// TM.12: xem trước camera máy con trong hộp camera: tắt phiên xem trước tại chỗ, xin máy con gửi về (hạng thấp
+    /// nhất, không chiếm chỗ của camera đang lên hình).
+    func previewNodeCamera(_ id: InputSourceID, ref: NodeCameraRef) async {
+        thumbnails[CameraCaptureSupervisor.previewID] = nil
+        cameraPreviewID = nil
+        await cameraSupervisor?.stopPreview()
+        guard cameraSetup != nil else { return }
+        cameraPreviewID = id
+        setNodeCameraPreview(NodeUplinkDemand(id: id, camera: ref, rank: .preview))
+    }
+
     /// Đóng hộp camera, tắt hình xem trước.
     func closeCameraSetup() {
+        setNodeCameraPreview(nil)
         cameraSetup = nil
         cameraPreviewID = nil
         thumbnails[CameraCaptureSupervisor.previewID] = nil
@@ -276,6 +296,7 @@ import os
         }
         // Đóng phiên xem trước trước khi camera thật mở cùng thiết bị.
         let supervisor = cameraSupervisor
+        setNodeCameraPreview(nil)
         cameraSetup = nil
         cameraPreviewID = nil
         thumbnails[CameraCaptureSupervisor.previewID] = nil

@@ -743,6 +743,13 @@ private struct NodeBlock: View {
                     fact(inputs)
                 }
             }
+            // TM.12: camera cắm ở máy con (mẫu `settings-node-camera`).
+            if let camera = row.camera {
+                GridRow {
+                    label("Camera")
+                    fact(camera)
+                }
+            }
         }
     }
 

@@ -45,6 +45,8 @@ import os
     private(set) var heldInputNames: [String] = []
     /// Camera máy con đang được cần mà chưa gửi về được, kèm lý do (TM.12; thẻ camera "Máy con mất liên lạc").
     private(set) var uplinkHeld: [InputSourceID: NodeUplinkHoldReason] = [:]
+    /// Camera máy con trong kế hoạch gửi về (TM.12).
+    private(set) var uplinkSending: Set<InputSourceID> = []
     /// Kênh riêng (vai gốc + Cảnh đầu ra riêng, TM.8) đang được gán trên mọi máy con; tối đa 4.
     private(set) var usedPrivateChannels: Set<NodeChannel> = []
     /// Ảnh nhỏ của từng kênh cho ô màn ở Cài đặt › Máy con (xem trước = đầu ra), chỉ dựng khi thẻ đang mở.
@@ -338,6 +340,7 @@ import os
         uplinkKnown = []
         uplinkHeldSince = [:]
         uplinkHeld = [:]
+        uplinkSending = []
         uplinkProblems = []
         host?.setNodes(nil, advertisement: nil)
         host = nil
@@ -740,6 +743,10 @@ import os
             if let part = relayParts[node.id] {
                 row.attachInputs(received: part.received, held: part.held)
             }
+            // TM.12: dòng "Camera" (mẫu `settings-node-camera`).
+            if let report = byID[node.id]?.report {
+                row.attachCamera(share: report.cameraShare, cameras: cameraEntries(node: node.id, report.cameras ?? []))
+            }
             return row
         }
         if fresh != rows { rows = fresh }
@@ -853,6 +860,66 @@ import os
         uplinkDemand = demands
     }
 
+    /// Một camera máy con chọn được ở hộp Thêm camera.
+    struct NodeCameraChoice: Identifiable, Hashable {
+        var id: InputSourceID
+        var ref: NodeCameraRef
+        var name: String
+        var nodeName: String
+    }
+
+    /// Camera của các máy con đang nối đã cho dùng camera, và tên các máy con đang nối chưa cho dùng (hay chưa có
+    /// quyền Camera), cho hộp Thêm camera (mẫu `camera-add-node`).
+    func nodeCameraOffer() -> (choices: [NodeCameraChoice], unavailable: [String]) {
+        var choices: [NodeCameraChoice] = []
+        var unavailable: [String] = []
+        for row in rows {
+            guard let status = statuses[row.id], status.connected, let report = status.report,
+                let share = report.cameraShare
+            else { continue }
+            guard share == .on else {
+                unavailable.append(row.name)
+                continue
+            }
+            for camera in report.cameras ?? [] {
+                let ref = NodeCameraRef(node: row.id, key: camera.key)
+                choices.append(
+                    NodeCameraChoice(
+                        id: .nodeCamera(node: row.id, key: camera.key), ref: ref, name: camera.name,
+                        nodeName: row.name))
+            }
+        }
+        return (choices, unavailable)
+    }
+
+    /// Tên máy con và tên camera (theo báo cáo mới nhất) của một camera máy con; `nil` khi không biết.
+    func nodeCameraNames(_ ref: NodeCameraRef) -> (node: String?, camera: String?) {
+        guard let node = ref.node else { return (nil, nil) }
+        let name = rows.first { $0.id == node }?.name
+        let camera = statuses[node]?.report?.cameras?.first { $0.key == ref.key }?.name
+        return (name, camera)
+    }
+
+    /// Số giây máy con của camera `id` đã mất liên lạc (camera đang được cần); `nil` khi không mất.
+    func uplinkLostSeconds(_ id: InputSourceID, now: Date = Date()) -> Int? {
+        guard uplinkHeld[id] == .nodeOffline, let since = uplinkHeldSince[id] else { return nil }
+        return Int(now.timeIntervalSince(since))
+    }
+
+    /// Camera máy con đang nhận khung (10 giây vừa qua).
+    func uplinkReceiving(_ id: InputSourceID) -> Bool {
+        uplinkReceiver?.receiving(id) ?? false
+    }
+
+    private func cameraEntries(node: NodeID, _ cameras: [NodeCameraInfo]) -> [NodeHostText.CameraEntry] {
+        let sources = environment?.settings.value.inputSources.sources ?? []
+        return cameras.map { camera in
+            let id = InputSourceID.nodeCamera(node: node, key: camera.key)
+            let source = sources.first { $0.id == id }?.name
+            return NodeHostText.CameraEntry(name: camera.name, source: source, sending: uplinkPlan.order.contains(id))
+        }
+    }
+
     /// Camera máy con đang có khung (đang gửi hay giữ khung cuối).
     func uplinkHasFrame(_ id: InputSourceID) -> Bool {
         uplinkReceiver?.hasFrame(id) ?? false
@@ -876,6 +943,8 @@ import os
             logger.info("Camera máy con gửi về: \(names, privacy: .public)")
         }
         uplinkPlan = plan
+        let sending = Set(plan.order)
+        if sending != uplinkSending { uplinkSending = sending }
         let demanded = Set(uplinkDemand.map(\.id))
         let gone = uplinkKnown.subtracting(demanded)
         if !gone.isEmpty {
