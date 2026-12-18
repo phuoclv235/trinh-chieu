@@ -16,7 +16,7 @@ Tên đường, mã trạng thái, tên sự kiện và tên trường dưới �
 | `POST /node/pair` thân `NodePairBody` | Không | `202 {"requestID","status":"pending"}`; mã không đúng 6 chữ số `400 {"error":"code"}`; khác phiên bản `409 {"error":"version","proto":1}`; đủ 8 máy con `409 {"error":"too-many-nodes"}`; đủ 8 yêu cầu đang chờ `429 {"error":"busy"}` kèm `Retry-After: 30`; quá 6 lần mỗi phút từ một địa chỉ `429 {"error":"rate"}` kèm `Retry-After: 60` |
 | `GET /node/pair/<requestID>` | Không (máy con chưa có mã) | `202` còn chờ; `200 {"masterID","masterName","proto","token"}` đúng một lần; `410 {"error":"gone"}` khi bị từ chối, hết 5 phút, sai mã 3 lần, đã lấy mã rồi hay không có; `requestID` không phải UUID `400` |
 | `GET /node/events` | Có | `text/event-stream` (mục "Luồng sự kiện"); đủ 8 máy con có luồng `503` kèm `Retry-After: 5` |
-| `GET /node/scene` | Có | `200 {"epoch","scenes":[...]}`: cảnh hiện tại của các Đầu ra đích được gán, mỗi phần tử y như `data` của một sự kiện `scene`. Từ TM.10 có thêm khoá `captions` (y như `data` của sự kiện `captions`) khi máy con được gán Đầu ra chính và máy chủ đã từng gửi phụ đề; không có thì không có khoá |
+| `GET /node/scene` | Có | `200 {"epoch","scenes":[...]}`: cảnh hiện tại của các Đầu ra đích được gán, mỗi phần tử y như `data` của một sự kiện `scene`. Từ TM.10 có thêm khoá `captions` (y như `data` của sự kiện `captions`) khi máy con được gán Đầu ra chính và máy chủ đã từng gửi phụ đề; không có thì không có khoá. Từ TM.8: theo kênh (mục "Kênh riêng"); yêu cầu có tiêu đề `X-Node-Channels: 1` thì trả cả cảnh kênh riêng (khoá `look`) và khoá `lookCaptions` (mảng gói `captions` có `look`) |
 | `POST /node/clock` thân `{"t1":<số>}` | Có | `200 {"t1","t2","t3"}`; `t1` không phải số hữu hạn `400` |
 | `POST /node/report` thân `NodeReport` | Có | `200 {"result":"ok"}`; `nodeID` khác máy con của mã thiết bị `403 {"error":"node-id"}` |
 | `GET /node/manifest` | Có | `200` Danh sách cần có (mục "Danh sách cần có"). Chưa có `404 {"error":"no-manifest"}` |
@@ -62,8 +62,8 @@ Mã thiết bị thật là 43 ký tự base64url (32 byte ngẫu nhiên), ở v
 | Sự kiện | `data` (ví dụ thật) |
 | --- | --- |
 | `hello` | `{"epoch":"AAAAAAAA-0000-0000-0000-000000000001","masterID":"DDDDDDDD-0000-0000-0000-000000000004","masterName":"Máy chủ","now":1800000000000,"proto":1}` |
-| `assign` | `{"displays":{"D1":"program"}}`: vai từng màn theo UUID màn; màn không có khoá là Không dùng. Đầu ra đích lạ chỉ bỏ mục đó |
-| `scene` | `{"epoch":"AAAAAAAA-…","scene":{"canvasSize":[1920,1080],"layers":[…],"revision":5,"transition":{"duration":0,"kind":"cut"}},"sentAt":1800000000000,"target":"program"}`; `applyAt` (mili giây) chỉ có khi bật "Đổi đồng khung" (dự kiến, chưa làm; máy con bản hiện tại bỏ qua) |
+| `assign` | `{"displays":{"D1":"program"}}`: vai từng màn theo UUID màn; màn không có khoá là Không dùng. Đầu ra đích lạ chỉ bỏ mục đó. TM.8: khoá tuỳ chọn `looks` (`{"D2":"<UUID Cảnh đầu ra>"}`) là Cảnh riêng của từng màn, chỉ ghi khi có; mục của màn không dùng hay mã hỏng bị bỏ |
+| `scene` | `{"epoch":"AAAAAAAA-…","scene":{"canvasSize":[1920,1080],"layers":[…],"revision":5,"transition":{"duration":0,"kind":"cut"}},"sentAt":1800000000000,"target":"program"}`; `applyAt` (mili giây) chỉ có khi bật "Đổi đồng khung" (dự kiến, chưa làm; máy con bản hiện tại bỏ qua). TM.8: khoá tuỳ chọn `look` (UUID Cảnh đầu ra) là cảnh của kênh riêng, chỉ gửi cho máy con hiểu kênh riêng; vắng là kênh chung như cũ |
 | `manifest` | `{"version":4}`: Danh sách cần có vừa đổi (`version` khác lần trước), lấy lại bằng `GET /node/manifest`. Cũng gửi một lần lúc nối mới (sau các `scene`) khi máy chủ đã có danh sách |
 | `resync` | `{"epoch":"AAAAAAAA-0000-0000-0000-000000000001","scene":"/node/scene"}`: hàng đợi bị cắt, lấy lại cảnh bằng `GET /node/scene` |
 | `revoked` | `{"reason":"revoked"}`: máy con bị gỡ ở máy chủ; luồng đóng ngay sau đó, máy con về màn ghép |
@@ -93,6 +93,19 @@ data: {"displays":{"D1":"program"}}
 - **Nối lại:** gửi `Last-Event-ID: <id cuối đã nhận>` **và** `X-Node-Epoch: <epoch của hello đã nhận>`. Cùng `epoch` và số còn trong bộ đệm (64 sự kiện) thì nhận tiếp từ sau số đó, không lặp, không sót, không có `hello`. Thiếu `X-Node-Epoch` hay khác `epoch` thì coi như nối mới: số `id` đếm lại từ đầu mỗi lần máy chủ mở, nên số cũ của lần mở trước không được dùng.
 - **Máy con chậm:** hàng đợi của nó quá 32 sự kiện thì bị bỏ cả hàng, thay bằng một `resync`; máy con khác không bị ảnh hưởng. Máy chủ không bao giờ chờ máy con.
 - Một máy con có tối đa 2 kết nối luồng cùng lúc (kết nối cũ chưa kịp đóng khi nối lại); kết nối thứ ba làm kết nối cũ nhất đóng.
+
+## Kênh riêng: màn có Cảnh đầu ra riêng (TM.8)
+
+Đặc tả: `plans/giai-doan-2b/TM.8-bo-cuc-rieng.md`. Thêm vào, không tăng `proto`.
+
+- **Kênh** (`NodeChannel`, JSON `{"look":"<UUID>","target":"program"}`): vai gốc (`target`) cộng Cảnh đầu ra riêng tuỳ chọn (`look`). Không có `look` là **kênh chung**: đúng cảnh máy chủ đang dùng cho vai đó, như trước TM.8. Có `look` là **kênh riêng**: máy chủ dựng thêm cảnh của vai gốc với Cảnh đầu ra đó (`NodeLookScenes`: chép trạng thái chiếu, thay Cảnh đầu ra của vai gốc, dựng bằng cùng bộ dựng cảnh). Nội dung (trang, phụ đề bật tắt, video, nguồn vào) luôn của vai gốc.
+- **Gán:** `assign` mang `looks` theo UUID màn. Máy chủ giữ trong cùng bản lưu Keychain (`NodeRegistryArchive`); không có Cảnh riêng thì JSON giống từng byte bản cũ.
+- **Máy con báo hiểu kênh riêng** bằng tiêu đề `X-Node-Channels: 1` trên `GET /node/events` và `GET /node/scene`. Có tiêu đề: máy chủ gửi cảnh, phụ đề của đúng kênh từng màn. Không có (máy con bản cũ): máy chủ chỉ gửi kênh chung của mọi vai gốc, nên màn có Cảnh riêng chiếu vai gốc như trước. Máy chủ bản cũ bỏ qua tiêu đề và khoá lạ: máy con mới chiếu vai gốc.
+- **`revision` theo kênh:** kênh chung giữ `revision` của vai gốc. Kênh riêng có bộ đếm riêng, chỉ tăng khi cảnh của kênh đó đổi (không tính `revision`); kênh mới (hay gán lại) bắt đầu sau số lớn nhất máy chủ từng cấp cho kênh riêng trong `epoch` đó, nên không bao giờ lùi. Báo cáo `applied` chỉ kể kênh chung (máy chủ so với `revision` của vai gốc).
+- **Trần:** tối đa 4 kênh riêng khác nhau trên cả hệ thống (`NodeHub.maxPrivateChannels`). Gán kênh thứ năm bị từ chối (`NodeAssignmentChange.tooManyPrivateChannels`), không đổi gì; giao diện báo. Vai lưu cũ vượt trần thì máy chủ bỏ bớt Cảnh riêng (màn đó theo máy chủ).
+- **Thứ tự lúc nối:** sau các `scene` của kênh chung (`program`, `broadcast`, `stage`) là `scene` của từng kênh riêng (theo vai gốc rồi mã Cảnh), rồi `captions` (kênh chung rồi từng kênh riêng của Đầu ra chính).
+- **Phụ đề kính mờ trên kênh riêng:** gói `captions` có thêm `look` là của kênh riêng `program`+`look`: cùng chữ với gói chung, `placement` là vùng phụ đề của Cảnh riêng trên khung vẽ của nó; Cảnh riêng không có vùng phụ đề (hay vùng ẩn) thì vắng `placement` (không hiện). Gói chung đang ẩn hay `off` thì gói kênh riêng cũng vậy. Bỏ gói trùng theo kênh. Máy con chỉ áp gói cuối của mỗi kênh trong một khối byte; thu hồi hay máy chủ mở lại thì bỏ lớp phủ của mọi kênh.
+- **Cảnh đầu ra đã xoá:** máy chủ dựng cảnh của vai gốc cho kênh đó và báo cảnh báo nhẹ; không màn nào đen. Video khớp vị trí, nguồn vào chuyển tiếp đi theo vai gốc (cùng `playbackID`, cùng mã nguồn).
 
 ## `epoch` và `revision`
 

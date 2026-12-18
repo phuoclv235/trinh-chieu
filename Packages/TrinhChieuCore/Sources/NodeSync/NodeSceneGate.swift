@@ -1,9 +1,11 @@
 import CoreModel
 import Foundation
 
-/// Cảnh máy con đem vẽ cho một Đầu ra đích.
+/// Cảnh máy con đem vẽ cho một kênh (vai gốc, Cảnh đầu ra riêng tuỳ chọn, TM.8).
 public struct NodePresentedScene: Sendable, Equatable {
     public var target: OutputTarget
+    /// Cảnh đầu ra riêng của kênh (TM.8); `nil` là kênh chung của `target`.
+    public var look: UUID?
     public var epoch: UUID
     /// `revision` của cảnh thật mới nhất (máy chủ gửi).
     public var revision: UInt64
@@ -23,9 +25,11 @@ public struct NodePresentedScene: Sendable, Equatable {
         scene: RenderScene,
         pendingMedia: [MediaID],
         unsupportedInputs: [InputSourceID],
-        isComplete: Bool
+        isComplete: Bool,
+        look: UUID? = nil
     ) {
         self.target = target
+        self.look = look
         self.epoch = epoch
         self.revision = revision
         self.scene = scene
@@ -33,6 +37,9 @@ public struct NodePresentedScene: Sendable, Equatable {
         self.unsupportedInputs = unsupportedInputs
         self.isComplete = isComplete
     }
+
+    /// Kênh của cảnh: màn nào được gán kênh này thì vẽ cảnh này.
+    public var channel: NodeChannel { NodeChannel(target: target, look: look) }
 }
 
 /// Quyết định của `NodeSceneGate` cho một sự kiện `scene`.
@@ -62,7 +69,8 @@ public enum NodeLayerSlot: Sendable, Hashable {
     }
 }
 
-/// Cổng nhận cảnh phía máy con (giai đoạn 2b, mục 4.2). Thuần, giữ trạng thái cho mọi Đầu ra đích.
+/// Cổng nhận cảnh phía máy con (giai đoạn 2b, mục 4.2). Thuần, giữ trạng thái cho mọi kênh được gán (TM.8: kênh chung
+/// của từng Đầu ra đích, và kênh riêng có Cảnh đầu ra; mỗi kênh `revision` riêng).
 ///
 /// Luật: `epoch` khác thì nhận và đếm `revision` lại cho mọi Đầu ra đích (máy chủ vừa mở lại; cảnh đang vẽ vẫn giữ
 /// để thay lớp); cùng `epoch` mà `revision` không lớn hơn cảnh đã nhận thì bỏ; tin hỏng thì giữ cảnh, đếm; lớp trỏ
@@ -81,14 +89,14 @@ public struct NodeSceneGate: Sendable {
         var unsupportedInputs: [InputSourceID] = []
     }
 
-    private var states: [OutputTarget: TargetState] = [:]
-    private var assigned: Set<OutputTarget> = []
+    private var states: [NodeChannel: TargetState] = [:]
+    private var assigned: Set<NodeChannel> = []
     public private(set) var epoch: UUID?
     /// Số cảnh không giải mã được.
     public private(set) var incompatibleCount = 0
     /// Đầu ra đích mà cảnh mới nhất nhận được không giải mã nổi. Xoá khi đầu ra đó nhận được cảnh đọc được, hoặc khi
     /// `epoch` đổi: một tin hỏng lẻ không làm máy chủ báo "khác phiên bản" mãi.
-    private var unreadableTargets: Set<OutputTarget> = []
+    private var unreadableTargets: Set<NodeChannel> = []
     /// Có tin hỏng tới mức không đọc được cả Đầu ra đích; xoá khi nhận được bất kỳ cảnh đọc được nào.
     private var unreadableUnknown = false
     /// Nguồn vào đang có hình từ máy chủ (TM.9): mục `input` của chúng được vẽ như nguồn tại chỗ, không tính là thiếu.
@@ -98,16 +106,29 @@ public struct NodeSceneGate: Sendable {
     public var unreadableSceneCount: Int { unreadableTargets.count + (unreadableUnknown ? 1 : 0) }
 
     public init(assignedTargets: Set<OutputTarget> = []) {
-        assigned = assignedTargets
+        assigned = Set(assignedTargets.map(NodeChannel.shared))
     }
 
-    public var assignedTargets: Set<OutputTarget> { assigned }
+    public init(assignedChannels: Set<NodeChannel>) {
+        assigned = assignedChannels
+    }
 
-    /// Đổi các Đầu ra đích được gán. Đầu ra bị gỡ thì bỏ cảnh và media đang chờ của nó, nhưng giữ `revision` đã nhận
-    /// để gán lại không nhận cảnh cũ hơn.
+    /// Vai gốc của các kênh chung được gán.
+    public var assignedTargets: Set<OutputTarget> { Set(assigned.filter { !$0.isPrivate }.map(\.target)) }
+
+    /// Các kênh được gán (TM.8).
+    public var assignedChannels: Set<NodeChannel> { assigned }
+
+    /// Đổi các Đầu ra đích được gán (kênh chung). Xem ``setAssignedChannels(_:)``.
     public mutating func setAssignedTargets(_ targets: Set<OutputTarget>) {
-        assigned = targets
-        for target in Array(states.keys) where !targets.contains(target) {
+        setAssignedChannels(Set(targets.map(NodeChannel.shared)))
+    }
+
+    /// Đổi các kênh được gán. Kênh bị gỡ thì bỏ cảnh và media đang chờ của nó, nhưng giữ `revision` đã nhận để gán lại
+    /// không nhận cảnh cũ hơn.
+    public mutating func setAssignedChannels(_ channels: Set<NodeChannel>) {
+        assigned = channels
+        for target in Array(states.keys) where !channels.contains(target) {
             states[target]?.latest = nil
             states[target]?.latestEpoch = nil
             states[target]?.presented = nil
@@ -122,7 +143,7 @@ public struct NodeSceneGate: Sendable {
             incompatibleCount += 1
             let header = NodeCoding.decode(NodeSceneHeader.self, from: json)
             if let header, header.epoch == epoch || epoch == nil {
-                unreadableTargets.insert(header.target)
+                unreadableTargets.insert(header.channel)
             } else if header == nil {
                 unreadableUnknown = true
             }
@@ -136,7 +157,7 @@ public struct NodeSceneGate: Sendable {
                 states[target]?.lastRevision = nil
             }
         }
-        let target = envelope.target
+        let target = envelope.channel
         unreadableTargets.remove(target)
         guard assigned.contains(target) else {
             return .unassigned
@@ -154,14 +175,14 @@ public struct NodeSceneGate: Sendable {
         state.pendingMedia = presented.pending
         state.unsupportedInputs = presented.inputs
         states[target] = state
-        return .apply(Self.output(target: target, epoch: envelope.epoch, state: state))
+        return .apply(Self.output(channel: target, epoch: envelope.epoch, state: state))
     }
 
-    /// Một tệp media vừa tới. Với mỗi Đầu ra đích đang chờ nó, dựng lại từ cảnh thật mới nhất (không lùi về cảnh cũ)
-    /// và trả cảnh mới khi nó khác cảnh đang vẽ.
+    /// Một tệp media vừa tới. Với mỗi kênh đang chờ nó, dựng lại từ cảnh thật mới nhất (không lùi về cảnh cũ) và trả
+    /// cảnh mới khi nó khác cảnh đang vẽ.
     public mutating func mediaArrived(_ id: MediaID, hasMedia: (MediaID) -> Bool) -> [NodePresentedScene] {
         var result: [NodePresentedScene] = []
-        for target in OutputTarget.allCases where assigned.contains(target) {
+        for target in assigned.sorted() {
             guard var state = states[target], state.pendingMedia.contains(id), let latest = state.latest,
                 let latestEpoch = state.latestEpoch
             else {
@@ -174,18 +195,30 @@ public struct NodeSceneGate: Sendable {
             state.unsupportedInputs = presented.inputs
             states[target] = state
             if changed {
-                result.append(Self.output(target: target, epoch: latestEpoch, state: state))
+                result.append(Self.output(channel: target, epoch: latestEpoch, state: state))
             }
         }
         return result
     }
 
-    /// `revision` của cảnh đang vẽ theo từng Đầu ra đích được gán.
+    /// `revision` của cảnh đang vẽ theo từng Đầu ra đích được gán, chỉ kênh chung (báo cáo `applied`: máy chủ so với
+    /// `revision` của vai gốc; kênh riêng đếm `revision` riêng nên không vào đây).
     public var appliedRevisions: [OutputTarget: UInt64] {
         var result: [OutputTarget: UInt64] = [:]
-        for (target, state) in states where assigned.contains(target) {
+        for (channel, state) in states where assigned.contains(channel) && !channel.isPrivate {
             if let presented = state.presented {
-                result[target] = presented.revision
+                result[channel.target] = presented.revision
+            }
+        }
+        return result
+    }
+
+    /// `revision` của cảnh đang vẽ theo từng kênh được gán, kể cả kênh riêng (TM.8).
+    public var appliedChannelRevisions: [NodeChannel: UInt64] {
+        var result: [NodeChannel: UInt64] = [:]
+        for (channel, state) in states where assigned.contains(channel) {
+            if let presented = state.presented {
+                result[channel] = presented.revision
             }
         }
         return result
@@ -311,16 +344,17 @@ public struct NodeSceneGate: Sendable {
         return (result, pending, inputs)
     }
 
-    private static func output(target: OutputTarget, epoch: UUID, state: TargetState) -> NodePresentedScene {
+    private static func output(channel: NodeChannel, epoch: UUID, state: TargetState) -> NodePresentedScene {
         let scene = state.presented ?? RenderScene.empty(canvas: .fullHD)
         return NodePresentedScene(
-            target: target,
+            target: channel.target,
             epoch: epoch,
             revision: state.latest?.revision ?? scene.revision,
             scene: scene,
             pendingMedia: state.pendingMedia,
             unsupportedInputs: state.unsupportedInputs,
-            isComplete: state.pendingMedia.isEmpty
+            isComplete: state.pendingMedia.isEmpty,
+            look: channel.look
         )
     }
 

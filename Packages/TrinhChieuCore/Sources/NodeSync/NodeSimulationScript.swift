@@ -55,13 +55,18 @@ public struct NodeScriptStep: Sendable, Hashable {
     public enum Action: Sendable, Hashable {
         /// Hạt giống cho nhiễu đường nối và mã ghép.
         case seed(UInt64)
-        /// Thêm một máy con: tên, các màn, lệch đồng hồ (giây), trễ và nhiễu mạng (mili giây, mỗi chiều).
-        case node(name: String, displays: [String], skew: Double, latencyMs: Double, jitterMs: Double)
+        /// Thêm một máy con: tên, các màn, lệch đồng hồ (giây), trễ và nhiễu mạng (mili giây, mỗi chiều); `acceptsLooks`
+        /// `false` là máy con bản cũ không hiểu kênh riêng (TM.8).
+        case node(
+            name: String, displays: [String], skew: Double, latencyMs: Double, jitterMs: Double,
+            acceptsLooks: Bool = true)
         /// Người trực gõ mã đang hiện trên máy con (`wrong`: gõ sai).
         case approve(node: String, wrong: Bool)
-        /// Gán một màn của máy con; `nil` là Không dùng.
-        case assign(node: String, display: String, target: OutputTarget?)
-        case publish(target: OutputTarget, layers: [NodeScriptLayer])
+        /// Gán một màn của máy con; `nil` là Không dùng. `look`: tên ngắn của Cảnh đầu ra riêng (TM.8), `nil` là theo
+        /// máy chủ.
+        case assign(node: String, display: String, target: OutputTarget?, look: String? = nil)
+        /// Phát cảnh của một vai gốc, hay (có `look`, TM.8) của kênh riêng vai gốc + Cảnh `look`.
+        case publish(target: OutputTarget, layers: [NodeScriptLayer], look: String? = nil)
         case manifest([NodeScriptMediaItem])
         case mediaArrive(node: String, media: MediaID)
         case linkDown(node: String)
@@ -108,6 +113,9 @@ public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertibl
 /// {"at":0,"op":"node","name":"A","displays":["D1"],"skew":3.2,"latency":2,"jitter":0}
 /// {"at":1,"op":"approve","node":"A"}                 ({"wrong":true}: gõ sai)
 /// {"at":2,"op":"assign","node":"A","display":"D1","target":"program"}   (target null: Không dùng)
+/// {"at":2,"op":"assign","node":"A","display":"D2","target":"program","look":"sanh"}   (TM.8: Cảnh riêng "sanh")
+/// {"at":3,"op":"publish","target":"program","look":"sanh","layers":["text:\"Lời\""]}   (cảnh của kênh riêng)
+/// {"at":0,"op":"node","name":"C","displays":["D1"],"looks":false}   (máy con bản cũ, không hiểu kênh riêng)
 /// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\"","image:nen-1"],"repeat":50,"every":0.2}
 /// {"at":3,"op":"manifest","items":[{"id":"nen-1","bytes":1000,"ext":"jpg"}]}
 /// {"at":4,"op":"media-arrive","node":"A","media":"nen-1"}
@@ -138,6 +146,8 @@ public enum NodeScript {
         var media: String?
         var `repeat`: Int?
         var every: Double?
+        var look: String?
+        var looks: Bool?
     }
 
     private struct RawItem: Decodable {
@@ -211,7 +221,8 @@ public enum NodeScript {
             }
             nodes.insert(name)
             action = .node(
-                name: name, displays: raw.displays ?? ["D1"], skew: skew, latencyMs: latency, jitterMs: jitter)
+                name: name, displays: raw.displays ?? ["D1"], skew: skew, latencyMs: latency, jitterMs: jitter,
+                acceptsLooks: raw.looks ?? true)
         case "approve":
             guard let node = known(raw.node) else {
                 return fail("approve cần `node` đã khai báo")
@@ -228,7 +239,10 @@ public enum NodeScript {
                 }
                 target = parsed
             }
-            action = .assign(node: node, display: display, target: target)
+            guard raw.look?.isEmpty != true else {
+                return fail("assign: `look` rỗng")
+            }
+            action = .assign(node: node, display: display, target: target, look: raw.look)
         case "publish":
             guard let name = raw.target, let target = OutputTarget(rawValue: name) else {
                 return fail("publish cần `target` là program, broadcast hay stage")
@@ -237,6 +251,9 @@ public enum NodeScript {
             let every = raw.every ?? 0
             guard count >= 1, count <= maxRepeat, every.isFinite, every >= 0 else {
                 return fail("repeat từ 1 tới \(maxRepeat), every không âm")
+            }
+            guard raw.look?.isEmpty != true else {
+                return fail("publish: `look` rỗng")
             }
             var steps: [NodeScriptStep] = []
             for n in 1...count {
@@ -250,7 +267,8 @@ public enum NodeScript {
                 }
                 steps.append(
                     NodeScriptStep(
-                        at: at + Double(n - 1) * every, line: line, action: .publish(target: target, layers: layers)))
+                        at: at + Double(n - 1) * every, line: line,
+                        action: .publish(target: target, layers: layers, look: raw.look)))
             }
             return .success(steps)
         case "manifest":

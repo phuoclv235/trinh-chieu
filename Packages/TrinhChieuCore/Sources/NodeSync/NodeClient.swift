@@ -65,6 +65,9 @@ public struct NodeClient: Sendable {
     public let nodeID: NodeID
     public let name: String
     public let app: NodeAppInfo
+    /// Máy con hiểu kênh riêng (TM.8): gửi tiêu đề ``NodeChannel/header``, nhận cảnh và phụ đề của kênh riêng theo vai
+    /// từng màn. `false` (mặc định, như bản trước TM.8): chỉ nhận kênh chung của các vai gốc.
+    public let acceptsLooks: Bool
     private let random: @Sendable () -> UInt64
 
     public private(set) var phase: NodeClientPhase = .searching
@@ -83,6 +86,8 @@ public struct NodeClient: Sendable {
     private var started = false
     /// Đã đưa ra tầng ứng dụng một gói phụ đề có chữ (TM.10): máy chủ mở lại thì bỏ lớp phủ cũ.
     private var captionsShown = false
+    /// Như `captionsShown`, theo kênh riêng của Đầu ra chính (TM.8, mã Cảnh).
+    private var lookCaptionsShown: Set<UUID> = []
     /// Đã đưa ra tầng ứng dụng một danh sách nguồn chuyển tiếp không rỗng (TM.9).
     private var inputsShown = false
     private var token: String?
@@ -115,6 +120,7 @@ public struct NodeClient: Sendable {
         nodeID: NodeID,
         name: String,
         app: NodeAppInfo,
+        acceptsLooks: Bool = false,
         random: @escaping @Sendable () -> UInt64 = {
             var generator = SystemRandomNumberGenerator()
             return generator.next()
@@ -123,6 +129,7 @@ public struct NodeClient: Sendable {
         self.nodeID = nodeID
         self.name = name
         self.app = app
+        self.acceptsLooks = acceptsLooks
         self.random = random
     }
 
@@ -379,6 +386,9 @@ public struct NodeClient: Sendable {
         closeStream()
         disarm(.reconnect)
         var headers = ["Authorization": "Bearer " + token]
+        if acceptsLooks {
+            headers[NodeChannel.header] = NodeChannel.headerValue
+        }
         let sameMaster = savedMasterID == nil || helloMasterID == savedMasterID
         var resumed = false
         if let lastEventID, let epoch, sameMaster {
@@ -453,13 +463,13 @@ public struct NodeClient: Sendable {
         }
     }
 
-    /// Chỉ áp cảnh mới nhất của mỗi Đầu ra đích trong một khối byte (nối lại nhận dồn nhiều cảnh cũ): cảnh bị một cảnh
-    /// sau cùng đích thay thế, không có `hello`, `assign`, `resync` xen giữa, thì bỏ. Phụ đề (`captions`, TM.10) chỉ
-    /// gói cuối của khối có nghĩa: máy con chậm nhận dồn nhiều gói thì vẽ một lần.
+    /// Chỉ áp cảnh mới nhất của mỗi kênh trong một khối byte (nối lại nhận dồn nhiều cảnh cũ): cảnh bị một cảnh sau
+    /// cùng kênh thay thế, không có `hello`, `assign`, `resync` xen giữa, thì bỏ. Phụ đề (`captions`, TM.10) chỉ gói
+    /// cuối của mỗi kênh trong khối có nghĩa: máy con chậm nhận dồn nhiều gói thì vẽ một lần.
     static func supersededScenes(_ messages: [SSEMessage]) -> Set<Int> {
         var result = Set<Int>()
-        var latest: [OutputTarget: Int] = [:]
-        var latestCaptions: Int?
+        var latest: [NodeChannel: Int] = [:]
+        var latestCaptions: [UUID?: Int] = [:]
         var latestInputs: Int?
         for (index, message) in messages.enumerated() {
             switch message.event {
@@ -469,18 +479,19 @@ public struct NodeClient: Sendable {
                 }
                 latestInputs = index
             case NodeEventName.captions:
-                if let previous = latestCaptions {
+                let look = NodeCoding.decode(NodeCaptionsKey.self, from: message.data)?.look
+                if let previous = latestCaptions[look] {
                     result.insert(previous)
                 }
-                latestCaptions = index
+                latestCaptions[look] = index
             case NodeEventName.scene:
                 guard let header = NodeCoding.decode(NodeSceneHeader.self, from: message.data) else {
                     continue
                 }
-                if let previous = latest[header.target] {
+                if let previous = latest[header.channel] {
                     result.insert(previous)
                 }
-                latest[header.target] = index
+                latest[header.channel] = index
             case NodeEventName.manifest:
                 continue
             default:
@@ -499,7 +510,7 @@ public struct NodeClient: Sendable {
                 ignoredEvents += 1
                 return
             }
-            gate.setAssignedTargets(value.targets)
+            gate.setAssignedChannels(value.channels(acceptsLooks: acceptsLooks))
             if value != assignment {
                 assignment = value
                 out.append(.assignment(value))
@@ -581,8 +592,8 @@ public struct NodeClient: Sendable {
         if hello.epoch != epoch {
             // Máy chủ vừa mở lại (hay máy chủ khác): đo đồng hồ lại từ đầu, đo dồn. Phụ đề của lần chạy trước không
             // còn nghĩa: bỏ lớp phủ (máy chủ đang dịch thì gói mới tới ngay sau cảnh).
-            if epoch != nil, captionsShown {
-                emitCaptions(.off)
+            if epoch != nil {
+                clearCaptions()
             }
             // Nguồn chuyển tiếp của lần chạy trước đã đóng ở máy chủ; danh sách mới tới trong lời chào.
             if epoch != nil, inputsShown {
@@ -612,8 +623,30 @@ public struct NodeClient: Sendable {
     }
 
     private mutating func emitCaptions(_ value: NodeCaptions) {
-        captionsShown = value.isVisible
+        if let look = value.look {
+            // Máy con không hiểu kênh riêng thì không vẽ gói của kênh riêng (máy chủ cũng không gửi).
+            guard acceptsLooks else {
+                return
+            }
+            if value.isVisible {
+                lookCaptionsShown.insert(look)
+            } else {
+                lookCaptionsShown.remove(look)
+            }
+        } else {
+            captionsShown = value.isVisible
+        }
         out.append(.captions(value))
+    }
+
+    /// Bỏ mọi lớp phủ phụ đề đang hiện (kênh chung và từng kênh riêng).
+    private mutating func clearCaptions() {
+        if captionsShown {
+            emitCaptions(.off)
+        }
+        for look in lookCaptionsShown.sorted(by: { $0.uuidString < $1.uuidString }) {
+            emitCaptions(NodeCaptions.off.forLook(look))
+        }
     }
 
     private mutating func emitInputs(_ value: NodeInputs) {
@@ -622,9 +655,7 @@ public struct NodeClient: Sendable {
     }
 
     private mutating func revoked(now: TimeInterval) {
-        if captionsShown {
-            emitCaptions(.off)
-        }
+        clearCaptions()
         if inputsShown {
             emitInputs(.none)
         }
@@ -829,6 +860,10 @@ public struct NodeClient: Sendable {
         if let captions = snapshot.captions {
             emitCaptions(captions)
         }
+        // TM.8: phụ đề các kênh riêng (máy chủ bản cũ không có khoá này).
+        for captions in snapshot.lookCaptions where captions.look != nil {
+            emitCaptions(captions)
+        }
         // TM.9: danh sách nguồn chuyển tiếp hiện tại (máy chủ bản cũ không có khoá này).
         if let inputs = snapshot.inputs {
             emitInputs(inputs)
@@ -896,6 +931,9 @@ public struct NodeClient: Sendable {
         }
         if !body.isEmpty {
             headers["Content-Type"] = "application/json"
+        }
+        if purpose == .scene, acceptsLooks {
+            headers[NodeChannel.header] = NodeChannel.headerValue
         }
         let id = makeID()
         inFlight[id] = InFlight(purpose: purpose, sentAt: now)
@@ -1017,11 +1055,14 @@ private struct LenientSnapshot: Decodable {
     var captions: NodeCaptions?
     /// TM.9: khoá vắng hay hỏng là không có.
     var inputs: NodeInputs?
+    /// TM.8: khoá vắng hay hỏng là rỗng.
+    var lookCaptions: [NodeCaptions]
 
     private enum CodingKeys: String, CodingKey {
         case scenes
         case captions
         case inputs
+        case lookCaptions
     }
 
     init(from decoder: any Decoder) throws {
@@ -1029,5 +1070,20 @@ private struct LenientSnapshot: Decodable {
         scenes = try container.decode([Entry].self, forKey: .scenes)
         captions = (try? container.decodeIfPresent(NodeCaptions.self, forKey: .captions)) ?? nil
         inputs = (try? container.decodeIfPresent(NodeInputs.self, forKey: .inputs)) ?? nil
+        lookCaptions = ((try? container.decodeIfPresent([NodeCaptions].self, forKey: .lookCaptions)) ?? nil) ?? []
+    }
+}
+
+/// Chỉ khoá `look` của một gói `captions`, để gộp gói theo kênh trong một khối byte (TM.8).
+private struct NodeCaptionsKey: Decodable {
+    var look: UUID?
+
+    private enum CodingKeys: String, CodingKey {
+        case look
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        look = (try? container.decodeIfPresent(UUID.self, forKey: .look)) ?? nil
     }
 }

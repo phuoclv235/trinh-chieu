@@ -27,10 +27,11 @@ struct ClientHarness {
     var client: NodeClient
     var time: TimeInterval = 100
 
-    init() {
+    init(acceptsLooks: Bool = false) {
         let codes = FakeCodeSource()
         client = NodeClient(
-            nodeID: NodeFixtures.nodeA, name: "Máy thử", app: NodeFixtures.app, random: { codes.next() })
+            nodeID: NodeFixtures.nodeA, name: "Máy thử", app: NodeFixtures.app, acceptsLooks: acceptsLooks,
+            random: { codes.next() })
     }
 
     @discardableResult

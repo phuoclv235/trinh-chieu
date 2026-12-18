@@ -136,24 +136,104 @@ public struct NodeAppInfo: Sendable, Hashable, Codable {
     }
 }
 
+/// Kênh cảnh (TM.8): một vai gốc (Đầu ra đích của máy chủ) cộng Cảnh đầu ra riêng tuỳ chọn. `look == nil` là kênh
+/// chung, đúng cảnh máy chủ đang dùng cho vai đó (như trước TM.8); có `look` là kênh riêng: máy chủ dựng thêm cảnh của
+/// vai gốc với Cảnh đầu ra `look` (``NodeLookScenes``). Nội dung (trang, phụ đề bật tắt) luôn theo vai gốc.
+///
+/// JSON: `{"look":"<UUID>","target":"program"}`, `look` vắng là kênh chung.
+public struct NodeChannel: Sendable, Hashable, Codable, Comparable, CustomStringConvertible {
+    /// Tiêu đề máy con gửi kèm `GET /node/events` và `GET /node/scene` để báo nó hiểu kênh riêng. Máy con không gửi
+    /// (bản cũ) chỉ nhận kênh chung của các vai gốc, nên màn có Cảnh riêng chiếu vai gốc như trước.
+    public static let header = "X-Node-Channels"
+    public static let headerValue = "1"
+
+    public var target: OutputTarget
+    public var look: UUID?
+
+    public init(target: OutputTarget, look: UUID? = nil) {
+        self.target = target
+        self.look = look
+    }
+
+    /// Kênh chung của một vai gốc.
+    public static func shared(_ target: OutputTarget) -> NodeChannel {
+        NodeChannel(target: target)
+    }
+
+    /// Có Cảnh đầu ra riêng.
+    public var isPrivate: Bool { look != nil }
+
+    public var description: String {
+        look.map { "\(target.rawValue)+\($0.uuidString)" } ?? target.rawValue
+    }
+
+    /// Thứ tự cố định: theo Đầu ra đích (`program`, `broadcast`, `stage`), kênh chung trước, rồi theo mã Cảnh.
+    public static func < (lhs: NodeChannel, rhs: NodeChannel) -> Bool {
+        let left = OutputTarget.allCases.firstIndex(of: lhs.target) ?? 0
+        let right = OutputTarget.allCases.firstIndex(of: rhs.target) ?? 0
+        if left != right {
+            return left < right
+        }
+        switch (lhs.look, rhs.look) {
+        case (nil, nil): return false
+        case (nil, _): return true
+        case (_, nil): return false
+        case (let a?, let b?): return a.uuidString < b.uuidString
+        }
+    }
+}
+
 /// Vai của từng màn của máy con (sự kiện `assign`). Màn không có khoá là Không dùng.
 ///
 /// Giải mã khoan dung: một giá trị Đầu ra đích lạ (máy chủ bản mới hơn) chỉ bỏ mục đó, không làm hỏng cả tin.
+///
+/// TM.8: `looks` (khoá JSON `looks`, chỉ ghi khi không rỗng) là Cảnh đầu ra riêng của từng màn; màn không có khoá theo
+/// máy chủ. Không có Cảnh riêng nào thì JSON giống từng byte bản trước TM.8 (Keychain, tệp mẫu `node-replay`). Máy con
+/// bản cũ bỏ khoá lạ và chiếu vai gốc.
 public struct NodeAssignment: Sendable, Hashable, Codable {
     /// Khoá là `NodeDisplay.id`.
     public var displays: [String: OutputTarget]
+    /// Cảnh đầu ra riêng theo `NodeDisplay.id` (TM.8). Chỉ có nghĩa với màn có trong `displays`.
+    public var looks: [String: UUID]
 
-    public init(displays: [String: OutputTarget] = [:]) {
+    public init(displays: [String: OutputTarget] = [:], looks: [String: UUID] = [:]) {
         self.displays = displays
+        self.looks = looks.filter { displays[$0.key] != nil }
     }
 
-    /// Các Đầu ra đích máy con cần nhận cảnh.
+    /// Các Đầu ra đích (vai gốc) máy con cần nhận cảnh, kể cả vai gốc của màn có Cảnh riêng.
     public var targets: Set<OutputTarget> {
         Set(displays.values)
     }
 
+    /// Kênh của một màn; `nil` khi màn Không dùng.
+    public func channel(for displayID: String) -> NodeChannel? {
+        displays[displayID].map { NodeChannel(target: $0, look: looks[displayID]) }
+    }
+
+    /// Kênh của mọi màn đang dùng (máy con hiểu kênh riêng).
+    public var channels: Set<NodeChannel> {
+        Set(displays.keys.compactMap { channel(for: $0) })
+    }
+
+    /// Kênh riêng (có Cảnh đầu ra) của máy con này.
+    public var privateChannels: Set<NodeChannel> {
+        channels.filter(\.isPrivate)
+    }
+
+    /// Kênh mà máy con bản cũ (không hiểu kênh riêng) nhận: kênh chung của mọi vai gốc.
+    public var legacyChannels: Set<NodeChannel> {
+        Set(targets.map(NodeChannel.shared))
+    }
+
+    /// Kênh theo khả năng của máy con.
+    public func channels(acceptsLooks: Bool) -> Set<NodeChannel> {
+        acceptsLooks ? channels : legacyChannels
+    }
+
     private enum CodingKeys: String, CodingKey {
         case displays
+        case looks
     }
 
     public init(from decoder: any Decoder) throws {
@@ -165,12 +245,25 @@ public struct NodeAssignment: Sendable, Hashable, Codable {
                 displays[key.stringValue] = target
             }
         }
+        var looks: [String: UUID] = [:]
+        if let lookEntries = try? container.nestedContainer(keyedBy: NodeAnyKey.self, forKey: .looks) {
+            for key in lookEntries.allKeys where displays[key.stringValue] != nil {
+                if let look = try? lookEntries.decode(UUID.self, forKey: key) {
+                    looks[key.stringValue] = look
+                }
+            }
+        }
         self.displays = displays
+        self.looks = looks
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(displays, forKey: .displays)
+        let used = looks.filter { displays[$0.key] != nil }
+        if !used.isEmpty {
+            try container.encode(used, forKey: .looks)
+        }
     }
 }
 
@@ -193,27 +286,40 @@ public struct NodeHello: Sendable, Hashable, Codable {
     }
 }
 
-/// Sự kiện `scene`: cảnh đầy đủ của một Đầu ra đích (không gửi phần chênh).
+/// Sự kiện `scene`: cảnh đầy đủ của một kênh (không gửi phần chênh). `look` vắng là kênh chung của `target` (như trước
+/// TM.8); có `look` là kênh riêng, chỉ gửi cho máy con báo hiểu kênh riêng (``NodeChannel/header``).
 public struct NodeSceneEnvelope: Sendable, Equatable, Codable {
     public var epoch: UUID
     public var target: OutputTarget
+    /// Cảnh đầu ra riêng của kênh (TM.8); `nil` là kênh chung, không ghi ra JSON.
+    public var look: UUID?
     public var scene: RenderScene
     /// Giờ máy chủ lúc gửi.
     public var sentAt: Date
     /// Giờ máy chủ cần áp ("Đổi đồng khung", TM.7). `nil`: áp ngay khi nhận; không ghi ra JSON.
     public var applyAt: Date?
 
-    public init(epoch: UUID, target: OutputTarget, scene: RenderScene, sentAt: Date, applyAt: Date? = nil) {
+    public init(
+        epoch: UUID, target: OutputTarget, look: UUID? = nil, scene: RenderScene, sentAt: Date, applyAt: Date? = nil
+    ) {
         self.epoch = epoch
         self.target = target
+        self.look = look
         self.scene = scene
         self.sentAt = sentAt
         self.applyAt = applyAt
     }
 
+    public init(epoch: UUID, channel: NodeChannel, scene: RenderScene, sentAt: Date) {
+        self.init(epoch: epoch, target: channel.target, look: channel.look, scene: scene, sentAt: sentAt)
+    }
+
+    public var channel: NodeChannel { NodeChannel(target: target, look: look) }
+
     private enum CodingKeys: String, CodingKey {
         case epoch
         case target
+        case look
         case scene
         case sentAt
         case applyAt
@@ -223,6 +329,7 @@ public struct NodeSceneEnvelope: Sendable, Equatable, Codable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         epoch = try container.decode(UUID.self, forKey: .epoch)
         target = try container.decode(OutputTarget.self, forKey: .target)
+        look = try container.decodeIfPresent(UUID.self, forKey: .look)
         scene = try container.decode(RenderScene.self, forKey: .scene)
         sentAt = try container.decode(Date.self, forKey: .sentAt)
         applyAt = try container.decodeIfPresent(Date.self, forKey: .applyAt)
@@ -232,6 +339,7 @@ public struct NodeSceneEnvelope: Sendable, Equatable, Codable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(epoch, forKey: .epoch)
         try container.encode(target, forKey: .target)
+        try container.encodeIfPresent(look, forKey: .look)
         try container.encode(scene, forKey: .scene)
         try container.encode(sentAt, forKey: .sentAt)
         try container.encodeIfPresent(applyAt, forKey: .applyAt)
@@ -243,11 +351,16 @@ public struct NodeSceneEnvelope: Sendable, Equatable, Codable {
 public struct NodeSceneHeader: Sendable, Hashable, Codable {
     public var epoch: UUID
     public var target: OutputTarget
+    /// Kênh riêng (TM.8); vắng là kênh chung.
+    public var look: UUID?
 
-    public init(epoch: UUID, target: OutputTarget) {
+    public init(epoch: UUID, target: OutputTarget, look: UUID? = nil) {
         self.epoch = epoch
         self.target = target
+        self.look = look
     }
+
+    public var channel: NodeChannel { NodeChannel(target: target, look: look) }
 }
 
 /// Khoá chuỗi bất kỳ cho từ điển giải mã khoan dung.

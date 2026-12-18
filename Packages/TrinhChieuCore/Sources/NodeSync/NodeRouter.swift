@@ -121,14 +121,19 @@ public struct NodeSceneSnapshot: Sendable, Equatable, Codable {
     public var captions: NodeCaptions?
     /// Nguồn vào đang chuyển tiếp (TM.9), khi máy chủ đã từng đặt; vắng thì không có khoá.
     public var inputs: NodeInputs?
+    /// Phụ đề của các kênh riêng của Đầu ra chính (TM.8), mỗi gói có `look`; vắng khi không có (máy con bản cũ không
+    /// thấy khác).
+    public var lookCaptions: [NodeCaptions]?
 
     public init(
-        epoch: UUID, scenes: [NodeSceneEnvelope], captions: NodeCaptions? = nil, inputs: NodeInputs? = nil
+        epoch: UUID, scenes: [NodeSceneEnvelope], captions: NodeCaptions? = nil, inputs: NodeInputs? = nil,
+        lookCaptions: [NodeCaptions]? = nil
     ) {
         self.epoch = epoch
         self.scenes = scenes
         self.captions = captions
         self.inputs = inputs
+        self.lookCaptions = lookCaptions
     }
 }
 
@@ -293,9 +298,12 @@ public actor NodeRouter {
         case .events:
             return await events(request, nodeID: nodeID, now: now)
         case .scene:
+            let looks = Self.acceptsLooks(request)
+            let lookCaptions = await hub.currentLookCaptions(for: nodeID, acceptsLooks: looks)
             let snapshot = NodeSceneSnapshot(
-                epoch: hub.epoch, scenes: await hub.currentScenes(for: nodeID),
-                captions: await hub.currentCaptions(for: nodeID), inputs: await hub.currentInputs)
+                epoch: hub.epoch, scenes: await hub.currentScenes(for: nodeID, acceptsLooks: looks),
+                captions: await hub.currentCaptions(for: nodeID, acceptsLooks: looks), inputs: await hub.currentInputs,
+                lookCaptions: lookCaptions.isEmpty ? nil : lookCaptions)
             return Self.encoded(200, snapshot)
         case .clock:
             return clockSample(request, now: now)
@@ -344,14 +352,34 @@ public actor NodeRouter {
     }
 
     /// Gán một màn của máy con; máy con nhận `assign` và cảnh mới ngay. `target` `nil` là Không dùng.
+    /// Màn có Cảnh riêng giữ Cảnh đó khi đổi vai (TM.8). `false` khi không có máy con, mã màn sai, hay vượt trần kênh
+    /// riêng.
     @discardableResult
     public func setAssignment(nodeID: NodeID, displayID: String, target: OutputTarget?, now: Date) async -> Bool {
-        guard let assignment = await registry.setAssignment(nodeID: nodeID, displayID: displayID, target: target)
+        let look = await registry.node(nodeID)?.assignment.looks[displayID]
+        let channel = target.map { NodeChannel(target: $0, look: look) }
+        return await setChannel(nodeID: nodeID, displayID: displayID, channel: channel, now: now) == .applied
+    }
+
+    /// Gán một màn của máy con một kênh (vai gốc và Cảnh đầu ra riêng tuỳ chọn, TM.8); `nil` là Không dùng. Hỏi trần
+    /// kênh riêng ở hub trước khi ghi: vượt thì không đổi gì, trả ``NodeAssignmentChange/tooManyPrivateChannels(limit:)``
+    /// để giao diện báo. Máy con nhận `assign` và cảnh của kênh mới ngay (kênh riêng chưa có cảnh thì tới khi tầng ứng
+    /// dụng dựng xong, ``NodeHub/publish(lookScenes:now:)``).
+    public func setChannel(nodeID: NodeID, displayID: String, channel: NodeChannel?, now: Date) async
+        -> NodeAssignmentChange
+    {
+        guard let candidate = await registry.previewChannel(nodeID: nodeID, displayID: displayID, channel: channel)
         else {
-            return false
+            return .unknownNode
         }
-        await hub.assignmentChanged(nodeID: nodeID, assignment: assignment, now: now)
-        return true
+        guard await hub.admits(candidate, for: nodeID) else {
+            return .tooManyPrivateChannels(limit: NodeHub.maxPrivateChannels)
+        }
+        guard let assignment = await registry.setChannel(nodeID: nodeID, displayID: displayID, channel: channel)
+        else {
+            return .unknownNode
+        }
+        return await hub.assignmentChanged(nodeID: nodeID, assignment: assignment, now: now)
     }
 
     // MARK: - Đường
@@ -400,7 +428,8 @@ public actor NodeRouter {
         let assignment = await registry.node(nodeID)?.assignment ?? NodeAssignment()
         guard
             let subscription = await hub.subscribe(
-                nodeID: nodeID, assignment: assignment, lastEventID: lastEventID, resumeEpoch: resumeEpoch, now: now)
+                nodeID: nodeID, assignment: assignment, lastEventID: lastEventID, resumeEpoch: resumeEpoch,
+                acceptsLooks: Self.acceptsLooks(request), now: now)
         else {
             return Self.withHeader(Self.error(503, "busy"), "Retry-After", "5")
         }
@@ -408,6 +437,11 @@ public actor NodeRouter {
         headers["Content-Type"] = "text/event-stream; charset=utf-8"
         headers["X-Accel-Buffering"] = "no"
         return .eventStream(headers: headers, subscription: subscription)
+    }
+
+    /// Máy con báo hiểu kênh riêng (TM.8) bằng tiêu đề ``NodeChannel/header``.
+    static func acceptsLooks(_ request: HTTPRequest) -> Bool {
+        request.headers[NodeChannel.header.lowercased()] == NodeChannel.headerValue
     }
 
     private func clockSample(_ request: HTTPRequest, now: Date) -> NodeResponse {
