@@ -41,6 +41,11 @@ struct PJLinkCodecTests {
             PJLinkCodec.request(.powerOn, greeting: .authenticate(random: "1"), password: "p", md5Hex: { _ in "zz" })
                 == nil)
         #expect(PJLinkCodec.request(.powerOn, greeting: .open, password: nil, md5Hex: { $0 }) == "%1POWR 1\r")
+        // N11.5 "Gửi thử": hỏi nguồn, không bật tắt gì.
+        #expect(
+            PJLinkCodec.request(body: PJLinkCodec.powerQuery, greeting: .open, password: nil, md5Hex: { $0 })
+                == "%1POWR ?\r")
+        #expect(PJLinkCodec.reply("%1POWR=1\r") == .value("1"))
     }
 
     @Test("Lời đáp chuẩn, lỗi, cụt, rác")

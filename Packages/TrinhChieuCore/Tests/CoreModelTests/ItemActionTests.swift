@@ -431,4 +431,24 @@ struct ItemActionTests {
         // Chương trình sạch không có điểm này.
         #expect(await fixture.report().findings.allSatisfy { $0.kind != .brokenItemAction })
     }
+
+    @Test("Kiểm tra trước buổi nhóm: mốc trên clip trỏ tới Thao tác nhanh đã xoá (N3b.2)")
+    func preflightScansMediaCues() async throws {
+        let fixture = try PreflightFixture()
+        let macro = Macro(id: fixedID(1740), name: "Đèn xem clip", steps: [])
+        fixture.provider.macros[macro.id] = macro
+        let mediaID = fixture.library.media
+        fixture.provider.mediaInfos[mediaID] = MediaAssetInfo(
+            id: mediaID, kind: .video, originalName: "clip.mp4", fileExtension: "mp4",
+            importedAt: Date(timeIntervalSince1970: 0),
+            cues: [
+                MediaCue(anchor: .fromStart(5), effect: .runMacro(macro.id)),
+                MediaCue(anchor: .fromStart(9), effect: .runMacro(fixedID(1741))),
+                MediaCue(anchor: .fromStart(12), effect: .runMacro(fixedID(1741))),
+                MediaCue(anchor: .fromStart(15), effect: .runMacro(fixedID(1742)), enabled: false),
+            ])
+        let broken = await fixture.report().findings.filter { $0.kind == .brokenItemAction }
+        #expect(broken.map(\.subject) == ["macro:\(fixedID(1741).uuidString)"])
+        #expect(broken.first?.planItemID == fixedID(304))
+    }
 }

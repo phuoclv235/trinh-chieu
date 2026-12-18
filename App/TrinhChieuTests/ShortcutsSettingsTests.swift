@@ -69,4 +69,14 @@ struct ShortcutsSettingsTests {
         #expect(ShortcutsSettingsTab.rejectText(.reservedSystem, chord).contains("macOS"))
         #expect(ShortcutsSettingsTab.rejectText(.reservedMenu(title: "Bảng lệnh"), chord).contains("Bảng lệnh"))
     }
+
+    @Test("N11.4: chữ ô nút bỏ kênh, lời báo gán xong nêu kênh và bàn")
+    func buttonTexts() {
+        let note = ControlTrigger.midi(MIDITrigger(.note, number: 41, channel: 0, device: "Wing"))
+        #expect(ShortcutsSettingsTab.buttonText(note) == "Wing: Nốt 41")
+        #expect(ShortcutsSettingsTab.buttonText(.osc("/qlab/go")) == "/qlab/go")
+        let text = ShortcutsSettingsTab.assignedText(note)
+        #expect(text.contains("kênh 1") && text.contains("bàn Wing"))
+        #expect(ShortcutsSettingsTab.assignedText(.osc("/qlab/go")).contains("OSC"))
+    }
 }

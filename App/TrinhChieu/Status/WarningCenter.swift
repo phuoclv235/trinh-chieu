@@ -16,6 +16,8 @@ struct AppWarning: Identifiable, Equatable {
         case broadcastHidden
         /// Nguồn Zoom mất hình khi đang lên màn (TZ.3).
         case zoomLost
+        /// Phòng Zoom không nhận tiếng gửi của Cầu nối (sự cố 16/12, 17/12/2026); Cầu nối đang tự gắn lại micro ảo.
+        case zoomAudioSend
         /// Tệp âm thanh không phát được (T1.18).
         case audioFailed(MediaID)
         /// Không dựng được chỉ mục dò câu đọc nguyên văn (TA.1): chỉ mất lớp gợi ý theo lời.
@@ -36,6 +38,10 @@ struct AppWarning: Identifiable, Equatable {
         case curtain
         /// Rớt dây USB-DMX, dây bị phần mềm khác giữ (TL.5): chỉ khi mảng Đèn bật và đã có cảnh chạy.
         case lighting
+        /// Bàn MIDI đang có nút gán bị rút, hay cổng OSC không mở được (N11.4).
+        case controlDevices
+        /// Lệnh ra thiết bị ngoài gửi không được (N11.5).
+        case externalDevices
         /// Một máy con mất liên lạc, chậm, khác bản, thiếu media hay phông (TM.5); khoá là `NodeHostText.warningKey`.
         case node(String)
     }
@@ -57,6 +63,8 @@ struct AppWarning: Identifiable, Equatable {
         case openRemoteSettings
         /// "Mở Cài đặt Đèn".
         case openLightingSettings
+        /// "Mở Cài đặt Thiết bị" (N11.4).
+        case openDeviceSettings
         /// "Mở Cài đặt Máy con".
         case openNodeSettings
     }
@@ -88,6 +96,8 @@ struct AppWarning: Identifiable, Equatable {
     }
     /// Lời báo của điều khiển từ xa (``RemoteBridge``); `nil` là ổn hoặc đang tắt.
     var remoteProblem: String?
+    /// Lời báo tiếng gửi Zoom của ``ZoomSendController``; `nil` là đang gửi, hay không gửi tiếng. Tự mất khi có tiếng lại.
+    var zoomAudioProblem: String?
     /// Lời báo của trang phụ đề trên điện thoại (``CaptionWebBridge``); `nil` là ổn hoặc đang tắt.
     var captionPageProblem: String?
     /// Lời báo của phụ đề gốc Zoom (``ZoomCaptionBridge``); `nil` là ổn hoặc chưa dán mã.
@@ -96,6 +106,12 @@ struct AppWarning: Identifiable, Equatable {
     /// Lời báo dây USB-DMX của ``LightingModule`` (TL.5); `nil` là ổn, đang tắt, hoặc chưa chạy cảnh nào. Dây về thì tự
     /// mất.
     var lightingProblem: String?
+
+    /// Lời báo của ``ControlLinkService`` (N11.4): mất bàn MIDI có nút gán, cổng OSC bận. `nil` là ổn.
+    var controlProblem: String?
+
+    /// Lời báo của ``DeviceCommandDispatcher`` (N11.5): thiết bị ngoài không nhận lệnh. Gửi được lại thì tự mất.
+    var deviceProblem: String?
 
     /// Một lời cảnh báo máy con (TM.5).
     struct NodeProblem: Equatable {
@@ -158,6 +174,9 @@ struct AppWarning: Identifiable, Equatable {
                 AppWarning(
                     id: .zoomLost, message: String(localized: "Lost the picture from Zoom; holding the last frame."),
                     remedy: .chooseZoomWindow))
+        }
+        if let problem = zoomAudioProblem {
+            result.append(AppWarning(id: .zoomAudioSend, message: problem, remedy: nil))
         }
         if let device = audioDeviceMissing {
             let format = String(
@@ -239,6 +258,12 @@ struct AppWarning: Identifiable, Equatable {
         if let problem = lightingProblem {
             result.append(AppWarning(id: .lighting, message: problem, remedy: .openLightingSettings))
         }
+        if let problem = controlProblem {
+            result.append(AppWarning(id: .controlDevices, message: problem, remedy: .openDeviceSettings))
+        }
+        if let problem = deviceProblem {
+            result.append(AppWarning(id: .externalDevices, message: problem, remedy: .openDeviceSettings))
+        }
         for problem in nodeProblems where !dismissedNodes.contains(problem.key) {
             result.append(AppWarning(id: .node(problem.key), message: problem.message, remedy: .openNodeSettings))
         }
@@ -291,8 +316,14 @@ struct AppWarning: Identifiable, Equatable {
             captionPageProblem = nil
         case .zoomCaptions:
             zoomCaptionProblem = nil
+        case .zoomAudioSend:
+            zoomAudioProblem = nil
         case .lighting:
             lightingProblem = nil
+        case .controlDevices:
+            controlProblem = nil
+        case .externalDevices:
+            deviceProblem = nil
         case .node(let key):
             dismissedNodes.insert(key)
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:

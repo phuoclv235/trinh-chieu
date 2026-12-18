@@ -63,4 +63,32 @@ private final class Received {
         addresses.append(address)
         hosts.append(host)
     }
+
+    @Test("N11.4: ô cổng, ô máy được phép, chữ bàn MIDI, lời báo cổng bận")
+    func settingsText() {
+        #expect(ControlLinkText.port("9300") == 9300)
+        #expect(ControlLinkText.port(" 70000") == nil)
+        #expect(ControlLinkText.port("80") == nil)
+        #expect(ControlLinkText.port("abc") == nil)
+        #expect(ControlLinkText.hosts("192.168.1.40, 192.168.1.41,,192.168.1.40") == ["192.168.1.40", "192.168.1.41"])
+        #expect(ControlLinkText.hosts("  ").isEmpty)
+        let bindings = [
+            ControlBinding(.midi(MIDITrigger(.note, number: 36, channel: 0, device: "Wing")), .next),
+            ControlBinding(.midi(MIDITrigger(.controlChange, number: 20, device: "wing")), .previous),
+        ]
+        #expect(ControlLinkText.midiDetail("Wing", bindings: bindings) == "2 nút đã gán")
+        #expect(ControlLinkText.midiDetail("nanoPAD", bindings: bindings) == "Chưa gán nút")
+        #expect(ControlLinkText.oscFailure("cổng bận", port: 9300).contains("9300"))
+    }
+
+    @Test("N11.4: bàn vắng còn nút gán hiện trong danh sách; nút không ghi bàn không bao giờ vắng")
+    func midiDevicesList() {
+        let link = ControlLinkService()
+        let wing = MIDITrigger(.note, number: 36, channel: 0, device: "Wing")
+        let rows = link.midiDevices(bindings: [ControlBinding(.midi(wing), .next)])
+        #expect(rows.map(\.name) == ["Wing"])
+        #expect(rows.first?.connected == false)
+        #expect(link.isAway(wing))
+        #expect(!link.isAway(MIDITrigger(.note, number: 36)))
+    }
 }

@@ -37,6 +37,8 @@ import os
     private(set) var isMainHeld = false
     /// Màn LED đã gán cho Đầu ra chính, đang cắm, trong lúc Live tắt (`nil` khi Live bật hay màn đã rút).
     private(set) var heldDisplay: DisplayDescriptor?
+    /// Ảnh thử đang bật theo vai (N6 PR 2). Không lưu: mở lại app là không còn ảnh thử.
+    private(set) var testPatterns: [OutputRole: TestPattern] = [:]
 
     @ObservationIgnored private weak var engine: RenderEngine?
     @ObservationIgnored private var assignments: @MainActor () -> [OutputAssignment] = { [] }
@@ -107,6 +109,31 @@ import os
     }
 
     /// Tính lại và gắn, gỡ cho khớp cài đặt.
+    /// Bật hay tắt ảnh thử cho một vai. Nhãn giữa màn là tên màn đang gắn, không thì tên đầu ra.
+    func setTestPattern(_ pattern: TestPattern?, for role: OutputRole, viewingArea: ViewingArea) {
+        guard let engine else { return }
+        if let pattern {
+            let label = attached[role]?.name ?? role.localizedName
+            engine.setTestPattern(
+                TestPatternRequest(pattern: pattern, label: label, viewingArea: viewingArea), for: role)
+            testPatterns[role] = pattern
+            logger.notice(
+                "Ảnh thử \(role.rawValue, privacy: .public): \(pattern.rawValue, privacy: .public)")
+        } else if testPatterns[role] != nil {
+            engine.setTestPattern(nil, for: role)
+            testPatterns[role] = nil
+            logger.notice("Tắt ảnh thử \(role.rawValue, privacy: .public)")
+        }
+    }
+
+    /// Đẩy kéo góc của một màn ngay vào vòng vẽ (đang kéo tay nắm trong bảng chỉnh, N8.3), không dựng lại các đầu ra.
+    func previewWarp(_ warp: OutputWarp?, forDisplay uuid: String) {
+        guard let engine else { return }
+        let id = OutputPlanner.outputID(forDisplay: uuid)
+        guard current[id] != nil else { return }
+        engine.setOutputWarp(warp, for: id)
+    }
+
     func refresh() {
         readScreens()
         controlDisplayUUID = mainWindow?.screen.flatMap(Self.uuid(of:))

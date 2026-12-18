@@ -223,6 +223,14 @@ import Scripture
         store.generatedBackgrounds[id]
     }
 
+    /// Thiết bị ngoài của máy (N11.5, `AppSettings.externalDevices`): Kiểm tra trước buổi nhóm báo hành động trỏ tới
+    /// thiết bị không có trên máy này.
+    public var externalDevices: [UUID: ExternalDevice] = [:]
+
+    public func externalDevice(_ id: UUID) -> ExternalDevice? {
+        externalDevices[id]
+    }
+
     public func sequence(for source: LiveSource) -> SlideSequence? {
         if let entry = cache[source] {
             return entry.sequence
