@@ -529,6 +529,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         value.clearFadeDuration = Self.storedClearFade
         value.zoomLookID = settings.value.zoomLookID
         value.zoomBackdrop = settings.value.zoomBackdrop
+        value.followPageTiming = Self.storedFollowPageTiming
         return value
     }
 

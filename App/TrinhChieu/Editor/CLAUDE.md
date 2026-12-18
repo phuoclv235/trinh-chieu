@@ -40,6 +40,7 @@ Không.
 | `EditorWorkspace.swift` | `EditorWorkspace`, `EditorStart`, `RecentRow`, `EditorImport`, `ImportReportSheet`: Chế độ Soạn thảo theo mẫu `design/editor.html`: trái là đoạn và trang, giữa là khung vẽ và ô soạn lời, phải là thuộc tính. |
 | `ElementInspector.swift` | `TextInspector`, `TextFields`, `FontFamilies`, `FontWeights`, `LayoutInspector`, `LayoutFields`, ...: Kiểu chữ của phần tử chữ đang chọn. |
 | `LyricsPanel.swift` | `LyricsPanel`, `LyricsTextView`, `LyricsStyle`: Ô soạn lời dạng văn bản dưới khung vẽ (mẫu `design/editor.html`, `.lyrics`). |
+| `PageTimingSection.swift` | `PageTimingSection`, `PlayerBox`: Mục "Nhịp trang" ở thẻ Bộ trình chiếu của trình soạn (TA.6 PR 3, mẫu `design/live-follow.html` trạng thái `editor`, `recording`). |
 | `PresentationInspector.swift` | `PresentationInspector`, `InspectorTabs`, `PresentationFields`, `ListField`: Cột phải của trình soạn: bốn thẻ thuộc tính (mẫu `design/editor.html`, `.insp`) |
 | `SectionList.swift` | `SectionList`, `DragPayload`, `GroupSection`, `SlideRow`, `SlideActions`, `SlideMenu`, ...: Cột trái của trình soạn (mẫu `design/editor.html`, "Đoạn và trang"): đoạn dạng nhóm có nhãn và màu, trang là thẻ nhỏ. |
 | `SlideActionsInspector.swift` | `SlideActionsSection`, `SlideActionAddMenu`: Mục "Hành động" của trang trong trình soạn (TD.4 PR 2, mẫu `design/service-flow.html`, "Soạn thảo: mục Hành động của trang"): danh sách hành động đọc bằng lời, nút xếp lên xuống và xoá, dòng "Tự sang |

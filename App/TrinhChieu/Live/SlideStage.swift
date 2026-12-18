@@ -143,6 +143,9 @@ struct SourceHeader: View {
                     .keyboardShortcut("e", modifiers: .command)
                 }
                 Spacer(minLength: 0)
+                if let presentationID {
+                    PageTimingStrip(presentationID: presentationID)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

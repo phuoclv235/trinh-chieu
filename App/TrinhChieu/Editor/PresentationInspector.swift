@@ -125,6 +125,11 @@ private struct PresentationFields: View {
                 }
                 .labelsHidden()
             }
+            // Nhịp trang (TA.6 PR 3): chỉ cho bộ đã lưu vào thư viện (nhịp gắn với mã bộ trình chiếu).
+            if environment.library?.presentations[presentation.id] != nil {
+                Hairline()
+                PageTimingSection(presentation: presentation)
+            }
         }
         .textFieldStyle(.roundedBorder)
         .font(Typography.body)
