@@ -16,6 +16,8 @@ Danh sách máy con đã ghép và mã thiết bị nằm trong Keychain (mục 
 
 TM.7: "Khi máy chủ thoát" và "Tiếng trên máy con" (`AppSettings.nodeHost.blackOnExit`, `nodeAudio`, gửi bằng `NodeHub.setOptions`), nút "Ảnh thử" từng màn (`NodeTestPatternSchedule`, tự tắt 30 giây), mỗi giây gửi mốc vị trí video thật đọc từ `RenderEngine.videoPlaybackStates` (`NodeVideoClock.anchors`, `NodeHub.publishVideoClock`); dòng Media báo "Tệp hỏng" khi máy con có tệp giải mã hỏng.
 
+TM.10: phụ đề lớp hiệu ứng trên máy con. `InterpretationController.refreshOverlay` (và mọi lần bỏ lớp phủ, `clearOverlay`) gọi `NodeBridge.publishCaptions` / `clearCaptions` với đúng đầu vào của `CaptionOverlay.update`; bridge bỏ gói trùng liên tiếp, đẩy vào hộp thư giữ bản mới nhất, `NodeHub.setCaptions` phát `captions` cho máy con có màn vai Đầu ra chính. Máy con tắt thì không làm gì.
+
 ## Kiểu chính
 
 `NodeBridge`, `NodeKeychainStore`, `NodesSettingsTab`, `NodeIndicator`
@@ -34,7 +36,7 @@ Phần thuần ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/NodeHostTests.sw
 
 | Tệp | Nội dung |
 | --- | --- |
-| `NodeBridge.swift` | `NodeBridge`: Máy chủ của Máy con (TM.5): bật tắt, gắn `/node/…` vào máy chủ chung và quảng bá Bonjour, chép cảnh đầu ra cho `NodeHub`, nhịp 1 giây (tình trạng, `NodeRow`, cảnh báo qua ân hạn 15 giây, nhịp giữ kết nối, lưu Keychain), lập Danh sách cần có ở hàng đợi riêng, giới hạn chép media khi LIVE; ghép, gán vai, gỡ; dòng cho Kiểm tra trước giờ. |
+| `NodeBridge.swift` | `NodeBridge`: Máy chủ của Máy con (TM.5): bật tắt, gắn `/node/…` vào máy chủ chung và quảng bá Bonjour, chép cảnh đầu ra cho `NodeHub`, nhịp 1 giây (tình trạng, `NodeRow`, cảnh báo qua ân hạn 15 giây, nhịp giữ kết nối, lưu Keychain), lập Danh sách cần có ở hàng đợi riêng, giới hạn chép media khi LIVE; ghép, gán vai, gỡ; dòng cho Kiểm tra trước giờ; TM.10: chép phụ đề lớp hiệu ứng cho máy con (`publishCaptions`, `clearCaptions`). |
 | `NodeIndicator.swift` | `NodeIndicator`, `NodePopover`: cụm máy con trên thanh công cụ (đèn xanh, vàng, đỏ và số máy đang nối; chỉ hiện khi bật và đã ghép) và bảng nhỏ từng máy kèm nút mở Cài đặt › Máy con. |
 | `NodeKeychainStore.swift` | `NodeKeychainStore`: danh sách máy con đã ghép kèm mã thiết bị trong Keychain (mục `TrinhChieu.node`), đọc ghi ở nền có thời hạn; hỏng hay quá hạn thì coi như chưa ghép và báo nhẹ. |
 | `NodesSettingsTab.swift` | `NodesSettingsTab`, `NodeBlock`, `NodePairRequestView`: Cài đặt › Máy con theo mẫu `design/nodes.html`: công tắc Máy chủ, yêu cầu ghép kèm ô mã 6 số và lời báo sai mã, máy con đã ghép (vai từng màn, độ lệch, bản, media, phông, nguồn vào, gỡ), trạng thái rỗng, chép cả thư viện. |

@@ -9,7 +9,7 @@
 <script>
   window.MOCK_STATES = [
     ["", "Tất cả"], ["lock", "Khoá khi đang nhóm"], ["check", "Kiểm tra trước buổi nhóm"],
-    ["templates", "Chương trình mẫu"], ["actions", "Hành động theo trang"], ["timers", "Đồng hồ và chữ động"], ["macros", "Thao tác nhanh"], ["item-actions", "Hành động theo mục"], ["device-cmd", "Lệnh ra thiết bị"],
+    ["templates", "Chương trình mẫu"], ["actions", "Hành động theo trang"], ["timers", "Đồng hồ và chữ động"], ["macros", "Thao tác nhanh"], ["item-actions", "Hành động theo mục"], ["item-actions-light", "Hành động theo mục · Đèn"], ["item-actions-light-off", "Hành động theo mục · Đèn tắt"], ["device-cmd", "Lệnh ra thiết bị"],
   ];
 </script>
 <script src="ui.js"></script>
@@ -30,6 +30,8 @@ html[data-state="templates"] .sec:not(#templates), html[data-state="actions"] .s
 html[data-state="timers"] .sec:not(#timers),
 html[data-state="macros"] .sec:not(#macros),
 html[data-state="item-actions"] .sec:not(#item-actions),
+html[data-state="item-actions-light"] .sec:not(#item-actions-light),
+html[data-state="item-actions-light-off"] .sec:not(#item-actions-light-off),
 html[data-state="device-cmd"] .sec:not(#device-cmd) { display: none; }
 
 .sec { display: grid; gap: var(--sp-4); }
@@ -244,6 +246,22 @@ html[data-state="device-cmd"] .sec:not(#device-cmd) { display: none; }
 .dc-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
 .dc-dev { display: flex; align-items: center; gap: 6px; }
 .dc-dev .lamp { flex: none; }
+
+/* TL.8 PR M: Đèn trong Hành động theo mục. Dải màu cảnh giống ô Đèn (lighting.html); màu ánh sáng thật, không phải màu giao diện. */
+.lt-sw { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: #000; }
+.lt-sw i { flex: 1 1 0; }
+.lt-sw i + i { margin-left: 1px; }
+.lt-sw--sm { width: 22px; height: 10px; flex: none; border-radius: 2px; box-shadow: 0 0 0 1px var(--line-strong); }
+.ia-lsel { display: flex; align-items: center; gap: var(--sp-2); }
+.act-row .act-ic { color: var(--text-3); flex: none; }
+.act-row .act-sub { display: block; color: var(--text-3); font-size: var(--fs-11); }
+.act-row .act-fade { flex: none; height: 24px; width: 104px; font-size: var(--fs-12); }
+.act-row.is-off { color: var(--text-disabled); }
+.act-row.is-off .act-ic { color: var(--text-disabled); }
+.menu button.is-hover { background: var(--accent-fill); color: var(--on-accent); }
+.menu button.is-hover .menu__sub { color: inherit; }
+.menu__gap { width: 14px; flex: none; }
+.submenus { display: flex; gap: 4px; align-items: flex-start; }
 </style>
 </head>
 <body>
@@ -750,6 +768,173 @@ html[data-state="device-cmd"] .sec:not(#device-cmd) { display: none; }
   </section>
 
   <!-- ===================== N11.5 ===================== -->
+  <!-- ===================== TL.8 PR M: Đèn trong Hành động theo mục ===================== -->
+  <section class="sec" id="item-actions-light">
+    <div class="sec__head"><h2>Hành động theo mục · Đèn</h2><span class="pill pill--neutral">TL.8</span></div>
+    <p class="sec__lead">Khi bật "Dùng điều khiển đèn", mục và trang gắn được Cảnh đèn: vào mục là đèn mờ chéo sang cảnh nền đã chọn cùng lúc với Cảnh LED, nền, nhạc; rời mục thì đèn trả lại như trước. Chỉ thêm một dòng "Cảnh đèn" và một nhóm "Đèn" trong menu Thêm hành động; mọi thứ khác giữ nguyên bảng TD.9.</p>
+    <div class="states">
+      <div class="state">
+        <div class="state__name">Cột trái Trực tiếp <span>· dấu đèn trên dòng mục, dòng đèn trong ô "Sắp đổi"</span></div>
+        <div class="frame frame--left">
+          <div class="plan-head"><span class="plan-head__title">Chúa Nhật 20/12/2026</span></div>
+          <div class="list">
+            <div class="row row--heading">Ca ngợi và thờ phượng</div>
+            <div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-song"/></svg></span><span class="row__main"><span class="row__title">Chúa Là Tình Yêu</span><span class="row__sub">Thánh ca 12</span></span><span class="row__trail"><span class="mk"><svg width="12" height="12"><use href="#i-look"/></svg><svg width="12" height="12"><use href="#i-bulb"/></svg></span>4:00</span></div>
+            <div class="row is-selected"><span class="row__icon"><svg width="14" height="14"><use href="#i-song"/></svg></span><span class="row__main"><span class="row__title">Ân Điển Diệu Kỳ</span><span class="row__sub">Thánh ca 255</span></span><span class="row__trail"><span class="mk" title="Vào mục: Màn LED đổi sang Cảnh Thánh ca; nền Sóng xanh; phát nhạc dạo (lặp); đèn sang Cảnh Thờ phượng"><svg width="12" height="12"><use href="#i-look"/></svg><svg width="12" height="12"><use href="#i-photo"/></svg><svg width="12" height="12"><use href="#i-speaker"/></svg><svg width="12" height="12"><use href="#i-bulb"/></svg></span>5:00</span></div>
+            <div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-book"/></svg></span><span class="row__main"><span class="row__title">Giăng 3:16–18</span><span class="row__sub">Truyền Thống 1925</span></span><span class="row__trail"><span class="mk"><svg width="12" height="12"><use href="#i-look"/></svg><svg width="12" height="12"><use href="#i-bulb"/></svg></span>3:00</span></div>
+            <div class="next-box">
+              <b>Sắp đổi khi bấm "Giăng 3:16–18"</b>
+              <div><svg width="12" height="12"><use href="#i-look"/></svg>Màn LED → Cảnh Kinh Thánh</div>
+              <div><svg width="12" height="12"><use href="#i-fade"/></svg>Nhạc dạo mờ dần rồi dừng</div>
+              <div><svg width="12" height="12"><use href="#i-bulb"/></svg>Đèn sang Cảnh Sáng đều</div>
+              <small>Bấm giữ <span class="kbd">⌥</span> để chiếu trần, không chạy hành động.</small>
+            </div>
+            <div class="row row--heading">Giảng luận</div>
+            <div class="row"><span class="row__icon"><svg width="14" height="14"><use href="#i-person"/></svg></span><span class="row__main"><span class="row__title">Sống Trong Ân Điển</span><span class="row__sub">Mục sư Quản nhiệm</span></span><span class="row__trail"><span class="mk"><svg width="12" height="12"><use href="#i-photo"/></svg><svg width="12" height="12"><use href="#i-clock"/></svg><svg width="12" height="12"><use href="#i-bulb"/></svg></span>35:00</span></div>
+          </div>
+        </div>
+        <div class="state__name" style="margin-top:var(--sp-4)">Tooltip dấu trên dòng mục <span>· câu đọc nối thêm phần đèn</span></div>
+        <div class="peek-acts">
+          <b>Vào mục</b>
+          <div><svg width="12" height="12"><use href="#i-look"/></svg>Màn LED đổi sang Cảnh Thánh ca</div>
+          <div><svg width="12" height="12"><use href="#i-photo"/></svg>Nền Sóng xanh</div>
+          <div><svg width="12" height="12"><use href="#i-bulb"/></svg>Đèn sang Cảnh Thờ phượng</div>
+          <div><svg width="12" height="12"><use href="#i-bulb"/></svg>Bật đèn chồng Sáng bục giảng</div>
+          <b>Rời mục</b>
+          <div><svg width="12" height="12"><use href="#i-undo"/></svg>Trả lại Cảnh, nền và đèn như trước</div>
+        </div>
+      </div>
+
+      <div class="state">
+        <div class="state__name">Bảng "Hành động của mục" <span>· dòng "Cảnh đèn" sau Nền, Nhạc; dòng hành động đèn có ô mờ</span></div>
+        <div class="dialog ia-dialog">
+          <header class="ia-head"><div><h3 class="dialog__title">Hành động của mục</h3><span class="field__hint">Ân Điển Diệu Kỳ · Thánh ca 255 · 5:00</span></div><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Đóng (Esc)"><svg width="14" height="14"><use href="#i-x"/></svg></button></header>
+          <div class="ia-sec">
+            <div class="block__label" style="padding:0">Khi vào mục <span>chạy cùng một khung hình</span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-look"/></svg>Màn LED</span><span class="select ia-q__v">Cảnh Thánh ca</span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-look"/></svg>Màn hình nhắc</span><span class="select ia-q__v is-none">Giữ nguyên</span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-look"/></svg>Gửi Zoom</span><span class="select ia-q__v is-none">Giữ nguyên</span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-photo"/></svg>Nền</span><span class="ia-q__v ia-thumb"><i class="ia-th ia-th--bg"></i>Sóng xanh.mp4<button class="ibtn ibtn--sm ibtn--bare" type="button" title="Bỏ nền"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-speaker"/></svg>Nhạc</span><span class="ia-q__v ia-thumb">Nhạc dạo nhẹ.mp3<button class="ibtn ibtn--sm ibtn--bare" type="button" title="Bỏ nhạc"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-bulb"/></svg>Cảnh đèn</span><span class="select ia-q__v ia-lsel"><span class="lt-sw lt-sw--sm" aria-hidden="true"><i style="background:rgb(82 97 230)"></i><i style="background:rgb(106 106 107)"></i></span>Thờ phượng</span></div>
+            <div class="ia-q ia-q--sub"><span class="ia-q__k"></span><span class="field__hint">Chọn "Không đổi" để đèn giữ nguyên khi vào mục. Cảnh đèn chồng thêm bằng "Thêm hành động".</span></div>
+            <div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span>Đồng hồ 2 đếm ngược <em>theo thời lượng mục</em> (5:00)</span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá hành động"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+            <div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><svg class="act-ic" width="12" height="12"><use href="#i-bulb"/></svg><span>Đèn: chạy Cảnh <em>"Sáng bục giảng"</em><small class="act-sub">Chồng · rời mục là nhả</small></span><span class="select act-fade" title="Thời gian mờ">Theo cảnh</span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá hành động"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+            <button class="btn btn--sm btn--quiet" type="button" style="justify-self:start"><svg width="12" height="12"><use href="#i-plus"/></svg>Thêm hành động</button>
+          </div>
+          <div class="ia-sec">
+            <div class="block__label" style="padding:0">Khi rời mục</div>
+            <div class="line-sw"><span>Trả lại như trước khi vào mục</span><label class="switch"><input type="checkbox" checked><span></span></label></div>
+            <div class="field__hint">Chỉ trả những thứ mục này đã đổi, và không trả thứ bạn đã tự tay đổi trong lúc mục đang chiếu hay thứ mục kế tiếp tự đặt. Nhạc luôn mờ dần. Đồng hồ không trả. Đèn: trả cảnh nền cũ (nếu mục kế tiếp không đặt cảnh nền), nhả cảnh chồng mà mục đã bật.</div>
+          </div>
+          <div class="mc-foot ia-foot"><span class="field__hint">7 / 16 hành động</span><span class="spacer"></span><button class="btn btn--sm" type="button"><svg width="12" height="12"><use href="#i-play"/></svg>Chạy thử trên xem trước</button></div>
+        </div>
+      </div>
+
+      <div class="state">
+        <div class="state__name">Thêm hành động › Đèn <span>· theo thứ tự ô Đèn, dải màu như nút cảnh</span></div>
+        <div class="submenus">
+          <div class="menu" style="width:260px">
+            <button type="button"><svg width="14" height="14"><use href="#i-look"/></svg>Đổi Cảnh đầu ra…</button>
+            <button type="button"><svg width="14" height="14"><use href="#i-photo"/></svg>Đổi nền…</button>
+            <button type="button"><svg width="14" height="14"><use href="#i-speaker"/></svg>Phát nhạc…</button>
+            <button type="button"><svg width="14" height="14"><use href="#i-clock"/></svg>Chạy, dừng hoặc đặt Đồng hồ…</button>
+            <button type="button"><svg width="14" height="14"><use href="#i-eye"/></svg>Đưa Zoom lên hoặc hạ xuống…</button>
+            <button type="button" class="is-hover"><svg width="14" height="14"><use href="#i-bulb"/></svg>Đèn<span class="menu__sub"><svg width="12" height="12"><use href="#i-chevron-right"/></svg></span></button>
+            <hr>
+            <button type="button"><svg width="14" height="14"><use href="#i-list"/></svg>Chạy Thao tác nhanh…</button>
+          </div>
+          <div class="menu lt-menu" style="width:250px;margin-top:126px">
+            <div class="menu__head">Chạy Cảnh đèn</div>
+            <button type="button"><span class="lt-sw lt-sw--sm" aria-hidden="true"><i style="background:rgb(153 145 132)"></i><i style="background:rgb(255 244 226)"></i></span>Sáng đều</button>
+            <button type="button"><span class="lt-sw lt-sw--sm" aria-hidden="true"><i style="background:rgb(64 45 27)"></i><i style="background:rgb(217 191 162)"></i></span>Giảng luận</button>
+            <button type="button" class="is-hover"><span class="lt-sw lt-sw--sm" aria-hidden="true"><i style="background:rgb(82 97 230)"></i><i style="background:rgb(106 106 107)"></i></span>Thờ phượng</button>
+            <button type="button"><span class="lt-sw lt-sw--sm" aria-hidden="true"><i style="background:rgb(55 37 102)"></i><i style="background:rgb(51 40 28)"></i></span>Cầu nguyện</button>
+            <button type="button"><span class="lt-sw lt-sw--sm" aria-hidden="true"><i style="background:rgb(38 27 16)"></i><i style="background:rgb(89 76 62)"></i></span>Nghỉ</button>
+            <button type="button"><span class="lt-sw lt-sw--sm" aria-hidden="true"><i style="background:#1b1c22"></i><i style="background:rgb(255 238 214)"></i></span>Sáng bục giảng<span class="menu__sub">Chồng</span></button>
+            <hr>
+            <div class="menu__head">Nhả Cảnh đèn chồng</div>
+            <button type="button"><span class="lt-sw lt-sw--sm" aria-hidden="true"><i style="background:#1b1c22"></i><i style="background:rgb(255 238 214)"></i></span>Sáng bục giảng</button>
+            <hr>
+            <button type="button"><svg width="14" height="14"><use href="#i-pencil"/></svg>Soạn cảnh…</button>
+          </div>
+        </div>
+        <div class="state__name" style="margin-top:var(--sp-4)">Ô thời gian mờ <span>· mặc định theo cảnh</span></div>
+        <div class="submenus">
+          <div class="menu" style="width:170px">
+            <button type="button" class="is-hover"><svg width="14" height="14"><use href="#i-check"/></svg>Theo cảnh<span class="menu__sub">2 giây</span></button>
+            <button type="button"><span class="menu__gap"></span>Cắt ngay</button>
+            <hr>
+            <button type="button"><span class="menu__gap"></span>1 giây</button>
+            <button type="button"><span class="menu__gap"></span>2 giây</button>
+            <button type="button"><span class="menu__gap"></span>3 giây</button>
+            <button type="button"><span class="menu__gap"></span>5 giây</button>
+            <button type="button"><span class="menu__gap"></span>10 giây</button>
+          </div>
+          <div style="display:grid;gap:var(--sp-2);align-content:start">
+            <div class="state__name">Chưa có Cảnh đèn nào</div>
+            <div class="menu" style="width:220px">
+              <div class="menu__note" style="padding-top:6px">Chưa có Cảnh đèn</div>
+              <button type="button"><svg width="14" height="14"><use href="#i-pencil"/></svg>Soạn cảnh…</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>Màu:</b> dải màu nhỏ trước tên cảnh là màu ánh sáng thật của cảnh (giống nút ở ô Đèn), không phải màu giao diện. Dấu đèn trên dòng mục dùng chữ phụ như các dấu khác.</li>
+      <li><b>Cảnh nền và cảnh chồng:</b> dòng "Cảnh đèn" chỉ chọn cảnh nền (một mục một cảnh nền). Cảnh chồng như "Sáng bục giảng" thêm bằng menu, ghi rõ "Chồng"; rời mục là nhả.</li>
+      <li><b>An toàn:</b> chỉ chạy khi mục lên màn thật (không chạy khi xem trước, Tập dượt; Đóng băng thì giữ lệnh, mở băng mới gửi). Cảnh đèn bị xoá thì bỏ qua, các hành động khác vẫn chạy, có cảnh báo nhẹ "Không chạy được Cảnh đèn…".</li>
+      <li><b>Trang chiếu và Thao tác nhanh</b> dùng cùng menu "Thêm hành động › Đèn" và cùng dòng hành động đèn; không thêm bố cục mới.</li>
+    </ul>
+  </section>
+
+  <section class="sec" id="item-actions-light-off">
+    <div class="sec__head"><h2>Hành động theo mục · Đèn đang tắt</h2><span class="pill pill--neutral">TL.8</span></div>
+    <p class="sec__lead">Công tắc "Dùng điều khiển đèn" tắt (mặc định): không có dòng "Cảnh đèn", không có nhóm Đèn trong menu, không dấu đèn trên dòng mục. Hành động đèn đã gắn từ trước vẫn hiện, chữ mờ, để người soạn biết nó còn đó và xoá được; khi chiếu thì im lặng bỏ qua.</p>
+    <div class="states">
+      <div class="state">
+        <div class="state__name">Bảng "Hành động của mục" <span>· dòng đèn chữ mờ, không có ô mờ</span></div>
+        <div class="dialog ia-dialog">
+          <header class="ia-head"><div><h3 class="dialog__title">Hành động của mục</h3><span class="field__hint">Ân Điển Diệu Kỳ · Thánh ca 255 · 5:00</span></div><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Đóng (Esc)"><svg width="14" height="14"><use href="#i-x"/></svg></button></header>
+          <div class="ia-sec">
+            <div class="block__label" style="padding:0">Khi vào mục <span>chạy cùng một khung hình</span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-look"/></svg>Màn LED</span><span class="select ia-q__v">Cảnh Thánh ca</span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-look"/></svg>Màn hình nhắc</span><span class="select ia-q__v is-none">Giữ nguyên</span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-look"/></svg>Gửi Zoom</span><span class="select ia-q__v is-none">Giữ nguyên</span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-photo"/></svg>Nền</span><span class="ia-q__v ia-thumb"><i class="ia-th ia-th--bg"></i>Sóng xanh.mp4<button class="ibtn ibtn--sm ibtn--bare" type="button" title="Bỏ nền"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div>
+            <div class="ia-q"><span class="ia-q__k"><svg width="13" height="13"><use href="#i-speaker"/></svg>Nhạc</span><span class="ia-q__v ia-thumb">Nhạc dạo nhẹ.mp3<button class="ibtn ibtn--sm ibtn--bare" type="button" title="Bỏ nhạc"><svg width="12" height="12"><use href="#i-x"/></svg></button></span></div>
+            <div class="act-row"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><span>Đồng hồ 2 đếm ngược <em>theo thời lượng mục</em> (5:00)</span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá hành động"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+            <div class="act-row is-off"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><svg class="act-ic" width="12" height="12"><use href="#i-bulb"/></svg><span>Đèn: Cảnh đèn (điều khiển đèn đang tắt)</span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá hành động"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+            <div class="act-row is-off"><span class="grip"><svg width="12" height="12"><use href="#i-grip"/></svg></span><svg class="act-ic" width="12" height="12"><use href="#i-bulb"/></svg><span>Đèn: Cảnh đèn (điều khiển đèn đang tắt)</span><button class="ibtn ibtn--sm ibtn--bare" type="button" title="Xoá hành động"><svg width="12" height="12"><use href="#i-x"/></svg></button></div>
+            <button class="btn btn--sm btn--quiet" type="button" style="justify-self:start"><svg width="12" height="12"><use href="#i-plus"/></svg>Thêm hành động</button>
+          </div>
+          <div class="ia-sec">
+            <div class="block__label" style="padding:0">Khi rời mục</div>
+            <div class="line-sw"><span>Trả lại như trước khi vào mục</span><label class="switch"><input type="checkbox" checked><span></span></label></div>
+          </div>
+          <div class="mc-foot ia-foot"><span class="field__hint">7 / 16 hành động</span><span class="spacer"></span><button class="btn btn--sm" type="button"><svg width="12" height="12"><use href="#i-play"/></svg>Chạy thử trên xem trước</button></div>
+        </div>
+      </div>
+      <div class="state">
+        <div class="state__name">Thêm hành động <span>· không có nhóm Đèn</span></div>
+        <div class="menu" style="width:260px">
+          <button type="button"><svg width="14" height="14"><use href="#i-look"/></svg>Đổi Cảnh đầu ra…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-photo"/></svg>Đổi nền…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-speaker"/></svg>Phát nhạc…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-clock"/></svg>Chạy, dừng hoặc đặt Đồng hồ…</button>
+          <button type="button"><svg width="14" height="14"><use href="#i-eye"/></svg>Đưa Zoom lên hoặc hạ xuống…</button>
+          <hr>
+          <button type="button"><svg width="14" height="14"><use href="#i-list"/></svg>Chạy Thao tác nhanh…</button>
+        </div>
+        <div class="state__name" style="margin-top:var(--sp-4)">Kiểm tra trước buổi nhóm <span>· một dòng thông tin, không chặn</span></div>
+        <div class="frame frame--bare" style="width:420px">
+          <div class="hint-line" style="width:auto;height:auto;padding:6px var(--sp-3);align-items:flex-start"><svg width="13" height="13"><use href="#i-bulb"/></svg>Chương trình có 2 hành động đèn nhưng điều khiển đèn đang tắt trên máy này. Đèn sẽ không đổi; bật ở Cài đặt › Đèn nếu cần.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="sec" id="device-cmd">
     <div class="sec__head"><h2>Lệnh ra thiết bị</h2><span class="pill pill--neutral">N11.5</span></div>
     <p class="sec__lead">Một hành động theo mục, theo trang hay trong Thao tác nhanh có thể bật máy chiếu phòng phụ, che hình máy chiếu, hay gửi một lệnh OSC tới bàn trộn, bàn đèn. Thiết bị khai một lần ở Cài đặt › Thiết bị. Lệnh gửi không được thì chỉ báo nhẹ, trình chiếu chạy tiếp. Tập dượt thì không gửi.</p>

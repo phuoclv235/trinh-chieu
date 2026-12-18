@@ -85,6 +85,11 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case testPatternWhite
     /// Tắt ảnh thử ở mọi đầu ra, trở lại đúng cảnh đang chiếu.
     case clearTestPatterns
+    /// "Cảnh đèn: <tên>" (TL.8 PR 3): mỗi Cảnh đèn một dòng mang đích ``PaletteTarget/lightScene(id:)``, chỉ khi mảng
+    /// Đèn bật.
+    case runLightScene
+    /// "Nhả mọi Cảnh đèn chồng" (TL.8 PR 3), chỉ khi mảng Đèn bật.
+    case releaseLightOverlays
     /// Mốc trên clip (N3b.2): thêm mốc ở vị trí đang chạy của dải tua, mở bảng Mốc của clip đang tua.
     case addMediaCue
     case editMediaCues
@@ -111,13 +116,15 @@ public enum PaletteTarget: Sendable, Hashable, Codable {
     case quickItem(id: UUID)
     /// Chạy một Thao tác nhanh (TD.4 PR 2b).
     case macro(id: UUID)
+    /// Bấm một Cảnh đèn như ở ô Đèn (TL.8 PR 3).
+    case lightScene(id: UUID)
 
     /// Có hành động phụ (`⌘Enter`) không.
     public var hasSecondaryAction: Bool {
         switch self {
         case .scripture(let translation, _): return translation != nil
         case .presentation, .media, .planItem: return true
-        case .bookCompletion, .command, .look, .planTemplate, .quickItem, .macro: return false
+        case .bookCompletion, .command, .look, .planTemplate, .quickItem, .macro, .lightScene: return false
         }
     }
 
@@ -126,7 +133,7 @@ public enum PaletteTarget: Sendable, Hashable, Codable {
         switch self {
         case .scripture(let translation, _): return translation != nil
         case .presentation, .media, .planItem: return true
-        case .bookCompletion, .command, .look, .planTemplate, .quickItem, .macro: return false
+        case .bookCompletion, .command, .look, .planTemplate, .quickItem, .macro, .lightScene: return false
         }
     }
 
@@ -143,6 +150,7 @@ public enum PaletteTarget: Sendable, Hashable, Codable {
         case .planTemplate(let id): return "plan-template:\(id.uuidString)"
         case .quickItem(let id): return "quick:\(id.uuidString)"
         case .macro(let id): return "macro:\(id.uuidString)"
+        case .lightScene(let id): return "light:\(id.uuidString)"
         }
     }
 }
@@ -163,10 +171,12 @@ public struct PaletteCommand: Sendable, Hashable {
     public var quickItemID: UUID?
     /// Thao tác nhanh lệnh ``PaletteCommandID/runMacro`` chạy.
     public var macroID: UUID?
+    /// Cảnh đèn lệnh ``PaletteCommandID/runLightScene`` bấm.
+    public var lightSceneID: UUID?
 
     public init(
         id: PaletteCommandID, title: String, keywords: [String] = [], shortcut: String? = nil, lookID: UUID? = nil,
-        templateID: UUID? = nil, quickItemID: UUID? = nil, macroID: UUID? = nil
+        templateID: UUID? = nil, quickItemID: UUID? = nil, macroID: UUID? = nil, lightSceneID: UUID? = nil
     ) {
         self.id = id
         self.title = title
@@ -176,6 +186,7 @@ public struct PaletteCommand: Sendable, Hashable {
         self.templateID = templateID
         self.quickItemID = quickItemID
         self.macroID = macroID
+        self.lightSceneID = lightSceneID
     }
 
     /// Đích của dòng lệnh này.
@@ -192,12 +203,15 @@ public struct PaletteCommand: Sendable, Hashable {
         if let macroID {
             return .macro(id: macroID)
         }
+        if let lightSceneID {
+            return .lightScene(id: lightSceneID)
+        }
         return .command(id)
     }
 
     /// Lệnh cố định (không phải một dòng cho mỗi cảnh hay mỗi mẫu).
     public var isFixed: Bool {
-        lookID == nil && templateID == nil && quickItemID == nil && macroID == nil
+        lookID == nil && templateID == nil && quickItemID == nil && macroID == nil && lightSceneID == nil
     }
 }
 

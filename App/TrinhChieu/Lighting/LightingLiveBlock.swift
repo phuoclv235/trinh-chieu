@@ -1,4 +1,5 @@
 import AppKit
+import CoreModel
 import Lighting
 import LightingIO
 import SwiftUI
@@ -65,6 +66,7 @@ private struct LightingLiveHeader: View {
 private struct LightingLiveFull: View {
     let module: LightingModule
     let session: LightingSession
+    @Environment(AppEnvironment.self) private var environment
     @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
     @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.outputs.rawValue
@@ -164,6 +166,8 @@ private struct LightingLiveFull: View {
                             FadeProgressBar(progress: elapsed / max(base.fadeIn, 0.01))
                         }
                     }
+                } else if let item = itemName(setting: base.sceneID) {
+                    NowRow(label: "Nền", name: base.name, trailing: "", byItem: item)
                 } else {
                     NowRow(label: "Nền", name: base.name, trailing: "đủ sáng")
                 }
@@ -186,6 +190,14 @@ private struct LightingLiveFull: View {
         }
     }
 
+    /// Tên mục đang chiếu nếu cảnh nền này do mục đó đặt (TL.8 mục 7.7: "theo mục …").
+    private func itemName(setting sceneID: UUID) -> String? {
+        let restore = environment.show?.state.itemRestore
+        guard module.baseSetByItem(restore) == sceneID, let restore, let item = environment.planItem(id: restore.itemID)
+        else { return nil }
+        return PlanItemInfo(item: item, environment: environment).title
+    }
+
     private func tile(_ summary: SceneSummary, state: LightingState, fading: Bool) -> some View {
         let isOverlayOn = state.overlays.contains { $0.sceneID == summary.id && $0.releasingSince == nil }
         let isOn = state.recoveryOffer == nil && (state.base?.sceneID == summary.id || isOverlayOn)
@@ -198,6 +210,26 @@ private struct LightingLiveFull: View {
             module.pressScene(summary.id)
         }
         .equatable()
+        // Kéo nút thả lên dòng mục là gắn vào mục (TL.8 mục 7.6); bấm như thường vẫn là chạy cảnh.
+        .draggable(AppEnvironment.lightSceneDragPrefix + summary.id.uuidString)
+        .contextMenu { sceneMenu(summary) }
+    }
+
+    /// Chuột phải nút Cảnh đèn (mẫu `design/lighting.html?view=live&state=cue`).
+    @ViewBuilder private func sceneMenu(_ summary: SceneSummary) -> some View {
+        Button("Chạy cảnh") { module.pressScene(summary.id) }
+        Button("Sửa cảnh…") { openWindow(id: LightSceneEditorWindow.windowID) }
+        if let item = environment.attachTargetItem,
+            let scene = module.sceneDirectory.scene(summary.id)
+        {
+            Divider()
+            Button {
+                environment.attachToItem(.lightScene(scene), itemID: item.id)
+            } label: {
+                Text(verbatim: "Gắn vào mục đang chọn: \(PlanItemInfo(item: item, environment: environment).title)")
+            }
+            .disabled(!environment.canEditItemActions)
+        }
     }
 }
 
@@ -205,11 +237,17 @@ private struct NowRow: View {
     let label: String
     let name: String
     let trailing: String
+    /// Cảnh nền do mục đang chiếu đặt: chữ nhỏ "theo mục …" sau tên (TL.8 mục 7.7).
+    var byItem: String?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(verbatim: label).foregroundStyle(Palette.text2)
             Text(verbatim: name).fontWeight(.medium).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.tail)
+            if let byItem {
+                Text(verbatim: "theo mục \(byItem)").font(Typography.small).foregroundStyle(Palette.text3)
+                    .lineLimit(1).truncationMode(.tail)
+            }
             Spacer(minLength: 4)
             Text(verbatim: trailing).font(Typography.numberSmall).foregroundStyle(Palette.text3).fixedSize()
         }

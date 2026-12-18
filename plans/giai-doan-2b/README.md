@@ -168,6 +168,37 @@ Hai chuỗi: Linux (TM.1 đến TM.4, làm ngay, không cần Mac) và Mac (TM.5
 
 `docs/kien-truc.md` mục 7 đang gọi "nút trình chiếu"; TM.1 sửa mục đó theo bảng này và theo các điểm đã đổi (thời điểm áp, chiều ghép, một đường tải, chưa TLS).
 
+## 8b. Đặc tả TM.10: phụ đề hiệu ứng trên máy con (2026-12-18)
+
+**Vì sao:** phụ đề hai chiều kiểu lớp hiệu ứng (`CaptionStyle.overlay`) vẽ bằng Core Animation ngoài `RenderScene` (`App/TrinhChieu/Interpretation/CaptionOverlay.swift`), nên máy con chiếu lại màn LED đang thiếu phụ đề. Trái quy tắc "máy con chiếu lại màn LED thì giống hệt màn LED". Các kiểu phụ đề khác (Hai cột, Khối) đã nằm trong `RenderScene` nên không cần làm gì.
+
+**Ba cách đã cân nhắc**
+
+| Cách | Ưu | Khuyết |
+| --- | --- | --- |
+| A. Gửi đúng đầu vào của `CaptionOverlay.update` qua sự kiện `captions`, máy con chạy cùng lớp `CaptionOverlay` (**chọn**) | Hình và hiệu ứng y hệt vì cùng một đoạn mã vẽ; gói tin vài trăm byte; không đổi `RenderScene` | Hiệu ứng bắt đầu trễ hơn máy chủ đúng bằng độ trễ mạng (vài ms trong mạng nội bộ) |
+| B. Ở máy con đổi sang kiểu Hai cột trong `RenderScene` | Không thêm sự kiện | Hình khác màn LED (mất kính mờ, hiệu ứng), trái quy tắc |
+| C. Truyền hình lớp phủ dạng video | Giống tuyệt đối | Nặng máy, cần bộ nén, thuộc TM.9 |
+
+**Giao thức (tương thích ngược, không đổi `proto`):** sự kiện SSE mới `captions`, chỉ gửi cho máy con có màn được gán Đầu ra chính:
+
+```json
+{"vi":["…"],"en":["…"],"only":"vi","paragraph":true,
+ "placement":{"frame":{"x":0,"y":0,"width":0,"height":0},"canvas":{"width":3840,"height":2160}}}
+```
+
+`only` vắng là hai chiều; `placement` vắng là ẩn lớp phủ (phụ đề đang ẩn); gói `{"off":true}` là bỏ hẳn lớp phủ (tắt phiên dịch, đổi kiểu). Máy con mới nối nhận ngay gói hiện tại (sau `scene`). `NodeHub` giữ gói mới nhất, gộp khi máy con chậm (chỉ gói cuối có nghĩa), không tính vào `revision` của cảnh. Máy con cũ bỏ qua sự kiện lạ.
+
+**Máy chủ:** `InterpretationController.refreshOverlay` là điểm duy nhất vẽ lớp hiệu ứng; ngay tại đó (và ở mọi chỗ `overlay.clear()`) đưa cùng dữ liệu cho `NodeBridge`. Máy con tắt thì không tốn gì.
+
+**Máy con:** `NodeModeController` giữ một `CaptionOverlay`, gọi `update(…, on: engine.overlayHosts(for: .program))` khi nhận `captions`, cho cả cửa sổ đầu ra lẫn ô xem trước trong cửa sổ máy con. Mất máy chủ: phụ đề đang hiện tự trôi mờ sau 10 giây (không để chữ cũ đứng mãi trên màn), hình nền vẫn giữ khung cuối. Nhận `bye` hay bị thu hồi: bỏ lớp phủ. Đổi vai màn khỏi Đầu ra chính: bỏ lớp phủ ở màn đó.
+
+**Phần thuần ở lõi (`NodeSync`, test trên Linux):** kiểu `NodeCaptions` (Codable, mã hoá ổn định), chỗ giữ và gộp trong `NodeHub`, lọc theo vai, phát lại cho máy con mới nối, xử lý ở `NodeClient` (sự kiện ra tầng ứng dụng), quy tắc tự mờ khi mất máy chủ (`NodeCaptionExpiry`: vào là mốc giờ nhận gói cuối và tình trạng nối, ra là giữ hay bỏ), thêm kịch bản vào `NodeSimulation` nếu không đổi tệp mẫu hiện có.
+
+**Nghiệm thu:** test lõi cho mã hoá, lọc vai, gộp, phát lại, tự mờ; thử tay: bật phiên dịch hai chiều trên máy chủ, màn máy con (vai Đầu ra chính) có phụ đề kính mờ y màn LED; ẩn phụ đề, đổi một chiều, đổi kiểu đoạn văn đều theo; rút mạng thì chữ mờ sau 10 giây.
+
+**Chưa làm ở TM.10:** "Đổi đồng khung" và ô nhập địa chỉ máy chủ cần mẫu giao diện mới (mẫu đã duyệt không có), gom vào một mẫu bổ sung khi Phuoc thử xong hai máy.
+
 ## 9. Câu hỏi cần bạn (Phuoc) trả lời
 
 Phần lõi Linux không phụ thuộc các câu này. Phần Mac và thứ tự đợt sau thì có.

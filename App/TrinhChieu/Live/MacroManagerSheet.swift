@@ -251,13 +251,15 @@ struct MacroManagerSheet: View {
                 .padding(.top, 1)
             Image(systemName: line.isMissing ? "exclamationmark.triangle" : line.icon)
                 .font(.system(size: 11))
-                .foregroundStyle(line.isMissing ? Palette.late : Palette.text3)
+                .foregroundStyle(line.isMissing ? Palette.late : line.isDimmed ? Palette.textDisabled : Palette.text3)
                 .frame(width: 14)
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: line.text)
                     .font(Typography.small)
-                    .foregroundStyle(line.isMissing ? Palette.late : Palette.text)
+                    .foregroundStyle(
+                        line.isMissing ? Palette.late : line.isDimmed ? Palette.textDisabled : Palette.text
+                    )
                     .fixedSize(horizontal: false, vertical: true)
                 if line.isMissing {
                     Text(verbatim: "Bước này sẽ bỏ qua, các bước khác vẫn chạy")
@@ -266,6 +268,10 @@ struct MacroManagerSheet: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            LightFadeAccessory(action: step) { fade in
+                change(macro) { ItemActionsEditing.setLightFade(fade, at: index, in: &$0) }
+            }
+            .disabled(!editable)
             IconButton(systemImage: "chevron.up", label: "Lên trên", small: true) {
                 change(macro) { $0.swapAt(index, index - 1) }
             }
