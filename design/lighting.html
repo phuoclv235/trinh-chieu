@@ -10,7 +10,7 @@
 // TL.4m: ba màn của mảng Đèn bản gọn. ?view=live (ô Đèn ở Trực tiếp), ?view=scenes (cửa sổ Cảnh đèn), ?view=settings (Cài đặt › Đèn).
 window.LT_VIEW = new URLSearchParams(location.search).get("view") || "live";
 window.MOCK_STATES = {
-  live: [["module-off", "Mảng Đèn tắt (mặc định)"], ["fading", "Đang chuyển cảnh"], ["overlay", "Có Cảnh đèn chồng"], ["blackout", "Tắt đèn"], ["gm", "Cần tổng 60%"], ["lost", "Rớt dây USB-DMX"], ["noroute", "Chưa có đường xuất"], ["offer", "Mời chạy lại cảnh cũ"], ["compact", "Cột phải hẹp"]],
+  live: [["module-off", "Mảng Đèn tắt (mặc định)"], ["fading", "Đang chuyển cảnh"], ["overlay", "Có Cảnh đèn chồng"], ["blackout", "Tắt đèn"], ["gm", "Cần tổng 60%"], ["lost", "Rớt dây USB-DMX"], ["noroute", "Chưa có đường xuất"], ["offer", "Mời chạy lại cảnh cũ"], ["compact", "Cột phải hẹp"], ["cue", "Gắn cảnh vào mục (TL.8)"]],
   scenes: [["preview", "Xem thử trên đèn"], ["keep", "Nhóm giữ nguyên"], ["override", "Sửa riêng một đèn"], ["overlay", "Soạn Cảnh đèn chồng"], ["issue", "Tên trùng (chặn lưu)"], ["dark", "Sân khấu tối hẳn"]],
   settings: [["module-off", "Mảng Đèn tắt (mặc định)"], ["nodevice", "Chưa thấy dây"], ["lost", "Rớt dây"], ["overlap", "Chồng địa chỉ"], ["test", "Thử kênh"], ["grouped", "Vừa gom nhóm"]],
 }[window.LT_VIEW];
@@ -149,6 +149,23 @@ body[data-view="settings"] #app { display: grid; place-items: center; min-height
 .lr-test__row .num { font-family: var(--font-num); text-align: right; color: var(--text); }
 .lr-note { font-size: var(--fs-12); color: var(--text-3); }
 .lr-route b { display: inline-flex; align-items: center; gap: 6px; }
+
+/* TL.8 PR M (?state=cue): gắn Cảnh đèn vào mục. Dòng thả, dòng gợi ý lấy y lớp của service-flow.html (TD.9). */
+.lt-now__by { font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; }
+.lt-plan .plan-head { display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3) 0 var(--sp-4); min-height: 44px; border-bottom: 1px solid var(--line); }
+.lt-plan .plan-head__title { font-family: var(--font-display); font-weight: var(--fw-bold); font-size: var(--fs-15); white-space: nowrap; }
+.lt-plan { border-right: 1px solid var(--line); background: var(--bg-panel); position: relative; min-width: 0; }
+.lt-plan .row.is-drop { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.lt-plan .drop-tip { display: flex; gap: 6px; align-items: center; padding: 4px var(--sp-3) 4px 36px; font-size: var(--fs-12); color: var(--accent); }
+.lt-plan .drop-tip em { font-style: normal; font-weight: var(--fw-medium); }
+.lt-plan .mk { display: inline-flex; gap: 3px; color: var(--text-3); margin-right: 4px; }
+.lt-drag { position: absolute; width: 140px; pointer-events: none; opacity: 0.92; box-shadow: var(--shadow-pop); z-index: 5; }
+.lt-ctx { display: grid; gap: var(--sp-2); align-content: start; justify-items: start; padding: var(--sp-6); border-right: 1px solid var(--line); background: var(--bg-stage); }
+.lt-ctx__name { font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.lt-ctx__name span { font-weight: var(--fw-regular); color: var(--text-3); }
+.lt-ctx .menu__sub { white-space: nowrap; padding-left: var(--sp-3); color: var(--text-3); font-size: var(--fs-11); margin-left: auto; }
+.lt-ctx .menu__note { font-size: var(--fs-11); color: var(--text-3); padding: 2px var(--sp-2) 4px; max-width: 300px; }
+.lt-tile.is-lifted { opacity: 0.45; }
 </style>
 </head>
 <body>
@@ -184,10 +201,42 @@ body[data-view="settings"] #app { display: grid; place-items: center; min-height
   const st = () => root.getAttribute("data-state") || "";
   const traffic = `<div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>`;
 
+
+  // TL.8 PR M: cột trái là chương trình, một nút Cảnh đèn đang được kéo lên dòng mục; giữa là menu chuột phải nút Cảnh đèn.
+  const ic = (n) => `<span data-icon="${n}"></span>`;
+  function cuePlan() {
+    const sc = SCENES[3];
+    const row = (icon, title, sub, time, mk, cls) => `<div class="row${cls ? " " + cls : ""}"><span class="row__icon">${ic(icon)}</span><span class="row__main"><span class="row__title">${title}</span><span class="row__sub">${sub}</span></span><span class="row__trail">${mk ? `<span class="mk">${mk.map(ic).join("")}</span>` : ""}${time}</span></div>`;
+    return `<div class="lt-plan"><div class="plan-head"><span class="plan-head__title">Chúa Nhật 20/12/2026</span></div><div class="list">
+      <div class="row row--heading">Ca ngợi và thờ phượng</div>
+      ${row("song", "Thánh ca 1", "Chúa Là Tình Yêu", "4:00", ["look", "bulb"])}
+      ${row("song", "Thánh ca 2", "Ân Điển Diệu Kỳ", "5:00", ["look", "photo", "bulb"], "is-selected")}
+      ${row("person", "Cầu nguyện", "Mục sư Quản nhiệm", "3:00", null, "is-drop")}
+      <div class="drop-tip">${ic("bulb")}<span>Thả để: khi vào mục, đèn sang Cảnh <em>Cầu nguyện</em></span></div>
+      ${row("book", "Giăng 3:16–18", "Truyền Thống 1925", "3:00", ["look"])}
+      <div class="row row--heading">Giảng luận</div>
+      ${row("person", "Sống Trong Ân Điển", "Mục sư Quản nhiệm", "35:00", ["photo", "clock"])}
+    </div>
+    <div class="lt-tile lt-drag" style="left:176px;top:146px;width:120px">${sw(sc)}<span class="lt-tile__name"><span>${esc(sc[0])}</span></span></div></div>`;
+  }
+  function cueMenu() {
+    return `<div class="lt-ctx"><div class="lt-ctx__name">Chuột phải nút Cảnh đèn <span>· Thờ phượng</span></div>
+      <div class="menu" style="width:320px">
+        <button type="button">${ic("play")}Chạy cảnh</button>
+        <button type="button">${ic("pencil")}Sửa cảnh…</button>
+        <hr>
+        <button type="button" class="is-hover" style="background:var(--accent-fill);color:var(--on-accent)">${ic("plus")}Gắn vào mục đang chọn<span class="menu__sub" style="color:inherit">Thánh ca 2</span></button>
+        <div class="menu__note">Cảnh nền thay cảnh nền đang gắn ở mục; cảnh chồng thêm mới. Hoàn tác bằng ⌘Z. Đang Khoá khi đang nhóm thì không gắn được.</div>
+      </div>
+      <div class="lt-ctx__name" style="margin-top:var(--sp-4)">Kéo thả <span>· kéo nút cảnh lên dòng mục ở cột trái</span></div>
+      <div class="muted" style="font-size:var(--fs-12);max-width:320px">Bấm nút như thường vẫn là chạy cảnh. Dòng "Nền" ở ô Đèn ghi "theo mục …" khi cảnh nền đang sáng do mục đặt.</div>
+    </div>`;
+  }
   /* ================= Ô Đèn ở Trực tiếp ================= */
   function live() {
     const s = st();
-    const base = s === "fading" ? 2 : 1;               // đang chạy: Giảng luận; chuyển sang Thờ phượng
+    const cue = s === "cue";
+    const base = s === "fading" || cue ? 2 : 1;               // đang chạy: Giảng luận; chuyển sang Thờ phượng
     const overlayOn = s === "overlay";
     const black = s === "blackout";
     const lost = s === "lost", noroute = s === "noroute", offer = s === "offer";
@@ -196,8 +245,9 @@ body[data-view="settings"] #app { display: grid; place-items: center; min-height
     const tiles = SCENES.map((sc, i) => {
       const on = offer || noroute ? false : (i === base || (i === 5 && overlayOn));
       const going = s === "fading" && i === 2;
+      const lifted = cue && i === 3;
       const tag = sc[1] === "overlay" ? (on ? "Nhả" : "Chồng") : "";
-      return `<button class="lt-tile${on ? " is-on" : ""}${going ? " is-going" : ""}${black ? " is-off-stage" : ""}" title="${sc[1] === "overlay" ? (on ? "Bấm để nhả" : "Cảnh đèn chồng: bấm để bật, bấm lại để nhả") : "Cảnh đèn nền: mờ chéo " + sc[4] + " giây"}">${sw(sc)}<span class="lt-tile__name"><i class="lamp is-on"></i><span>${esc(sc[0])}</span>${tag ? `<span class="lt-tile__tag">${tag}</span>` : ""}</span></button>`;
+      return `<button class="lt-tile${on ? " is-on" : ""}${going ? " is-going" : ""}${lifted ? " is-lifted" : ""}${black ? " is-off-stage" : ""}" title="${sc[1] === "overlay" ? (on ? "Bấm để nhả" : "Cảnh đèn chồng: bấm để bật, bấm lại để nhả") : "Cảnh đèn nền: mờ chéo " + sc[4] + " giây"}">${sw(sc)}<span class="lt-tile__name"><i class="lamp is-on"></i><span>${esc(sc[0])}</span>${tag ? `<span class="lt-tile__tag">${tag}</span>` : ""}</span></button>`;
     }).join("");
     let now;
     if (offer) now = `<div class="lt-msg"><span data-icon="clock"></span><div><b>Cảnh đèn lần trước: Giảng luận</b><br>Đóng lúc 21:40 hôm qua, quá 12 giờ nên đèn chưa tự bật.<br><button class="btn btn--sm">Chạy lại</button></div></div>`;
@@ -205,7 +255,7 @@ body[data-view="settings"] #app { display: grid; place-items: center; min-height
     else {
       const fade = s === "fading";
       now = `<div class="lt-now">
-        <div class="lt-now__row"><span>Nền</span><b>${fade ? "Giảng luận → Thờ phượng" : "Giảng luận"}</b><span class="num">${fade ? "1,2 / 2 giây" : "đủ sáng"}</span></div>
+        <div class="lt-now__row"><span>Nền</span><b>${fade ? "Giảng luận → Thờ phượng" : cue ? "Thờ phượng" : "Giảng luận"}</b>${cue ? `<span class="lt-now__by">theo mục Thánh ca 2</span>` : ""}${cue ? "" : `<span class="num">${fade ? "1,2 / 2 giây" : "đủ sáng"}</span>`}</div>
         ${fade ? `<div class="lt-bar"><i style="--p:60%"></i></div>` : ""}
         ${overlayOn ? `<div class="lt-now__row"><span>Chồng</span><b>Sáng bục giảng</b><span class="num">1 cảnh</span></div>` : ""}
         ${black ? `<div class="lt-blackout"><span data-icon="eye-off"></span>Đèn sân khấu đang tắt · đèn hội trường giữ nguyên</div>` : ""}
@@ -228,8 +278,8 @@ body[data-view="settings"] #app { display: grid; place-items: center; min-height
     $("#app").innerHTML = `<div class="win lt-app">
       <header class="toolbar">${traffic}<span class="toolbar__title" style="margin-left:12px">Trực tiếp</span><span class="toolbar__spacer"></span><span class="muted" style="font-size:var(--fs-12)">Mẫu TL.4m: chỉ ô Đèn là mới, phần còn lại xem live.html</span></header>
       <div class="lt-cols${s === "compact" ? " is-compact" : ""}">
-        <div class="lt-ghost"><div><b>Chương trình buổi nhóm</b>Cột trái giữ nguyên</div></div>
-        <div class="lt-ghost"><div><b>Trang chiếu của mục đang chọn</b>Giữa giữ nguyên</div></div>
+        ${cue ? cuePlan() : `<div class="lt-ghost"><div><b>Chương trình buổi nhóm</b>Cột trái giữ nguyên</div></div>`}
+        ${cue ? cueMenu() : `<div class="lt-ghost"><div><b>Trang chiếu của mục đang chọn</b>Giữa giữ nguyên</div></div>`}
         <aside class="right panel" aria-label="Đầu ra">
           <div class="block"><div class="lt-mini-out"><span><i class="lamp is-on"></i> Đầu ra chính</span><span class="muted">LED</span><div class="lt-frame">Chúa là Đấng chăn giữ tôi</div></div></div>
           <div class="block"><div class="block__label">Luồng tín hiệu<span>giữ nguyên</span></div><div class="muted" style="font-size:var(--fs-12)">Lớp phủ · Chữ · Nền · Âm thanh</div></div>
