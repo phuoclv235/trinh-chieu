@@ -65,6 +65,8 @@ private struct LightSceneEditor: View {
     let module: LightingModule
     let session: LightingSession
 
+    @Environment(AppEnvironment.self) private var environment
+
     @State private var draft: LightSceneDraft?
     /// Đèn đang chọn trên sơ đồ (dòng sửa riêng đang mở điều khiển).
     @State private var selectedFixture: UUID?
