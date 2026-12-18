@@ -80,6 +80,9 @@ import Foundation
         }
         var program = base
         Self.applyZoomBackdrop(to: &program, settings: state.settings)
+        // TB.5: khối đếm ngược trên Lớp phủ, dưới phụ đề; không lên màn hình nhắc.
+        addLedCountdown(to: &program, area: provider.viewingArea(for: .program), state: state, now: now)
+        addLedCountdown(to: &broadcast, area: provider.viewingArea(for: .broadcast), state: state, now: now)
         addCaptions(to: &program, target: .program, state: state, provider: provider, theme: theme)
         addCaptions(to: &broadcast, target: .broadcast, state: state, provider: provider, theme: theme)
         var stage = stageScene(state: state, live: live, theme: theme, provider: provider, now: now)
@@ -822,6 +825,17 @@ import Foundation
             layer = Self.styled(layer, region: region, frame: frame, canvas: scene.canvasSize)
         }
         scene.layers.append(layer)
+    }
+
+    /// Thêm khối đếm ngược trên LED (TB.5) vào cuối cảnh. Khe không còn Đồng hồ: không thêm gì.
+    private func addLedCountdown(to scene: inout RenderScene, area: ViewingArea, state: ShowState, now: Date) {
+        guard let led = state.ledCountdown, let timer = state.timers[led.slot] else {
+            return
+        }
+        let style = state.settings.resolvedCountdownStyle(led.styleID)
+        scene.layers += LedCountdownLayout.layers(
+            style: style, timer: timer, finishedText: led.finishedText, canvas: scene.canvasSize, area: area, now: now,
+            timeZone: calendar.timeZone)
     }
 
     /// `contentID` của lớp nền mang nguồn vào: cố định theo mã nguồn, nên đổi vùng cắt hay đổi trang bên dưới thì
