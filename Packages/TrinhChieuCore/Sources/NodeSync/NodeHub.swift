@@ -177,15 +177,17 @@ public actor NodeHub {
     // MARK: - Cảnh
 
     /// Cảnh mới từ `AppSceneSink`. Với mỗi Đầu ra đích có cảnh khác lần phát trước, gửi `scene` cho các máy con được
-    /// gán đích đó. Không chờ máy con nào.
-    public func publish(_ publication: ScenePublication, now: Date) async {
+    /// gán đích đó. Không chờ máy con nào. `applyAt` ("Đổi đồng khung", TM.7b): mốc máy con áp cảnh, gửi kèm `scene`;
+    /// không lưu lại (`GET /node/scene`, lời chào lúc nối mới không mang mốc).
+    public func publish(_ publication: ScenePublication, now: Date, applyAt: Date? = nil) async {
         for target in OutputTarget.allCases {
             let scene = Self.scene(of: publication, target)
             if let previous = published[target], previous.scene == scene {
                 continue
             }
             published[target] = (scene, now)
-            let envelope = NodeSceneEnvelope(epoch: epoch, target: target, scene: scene, sentAt: now)
+            let envelope = NodeSceneEnvelope(
+                epoch: epoch, target: target, scene: scene, sentAt: now, applyAt: applyAt)
             guard let data = NodeCoding.encodeLine(envelope) else {
                 continue
             }
@@ -199,8 +201,8 @@ public actor NodeHub {
     /// Cảnh của các kênh riêng (TM.8), dựng ở máy chủ bằng ``NodeLookScenes``. Chỉ nhận kênh riêng đang được gán
     /// (``privateChannels``); kênh có cảnh khác lần phát trước (không tính `revision`) thì tăng `revision` của riêng
     /// kênh đó và gửi `scene` (có khoá `look`) cho các máy con hiểu kênh riêng được gán kênh đó. Kênh không có trong
-    /// `scenes` giữ cảnh cũ. Không chờ máy con nào.
-    public func publish(lookScenes scenes: [NodeChannel: RenderScene], now: Date) async {
+    /// `scenes` giữ cảnh cũ. Không chờ máy con nào. `applyAt` như ``publish(_:now:applyAt:)``.
+    public func publish(lookScenes scenes: [NodeChannel: RenderScene], now: Date, applyAt: Date? = nil) async {
         let inUse = privateChannels
         for channel in scenes.keys.sorted() where channel.isPrivate && inUse.contains(channel) {
             guard var scene = scenes[channel] else {
@@ -211,7 +213,8 @@ public actor NodeHub {
             }
             scene.revision = nextLookRevision(channel)
             lookPublished[channel] = (scene, now)
-            let envelope = NodeSceneEnvelope(epoch: epoch, channel: channel, scene: scene, sentAt: now)
+            var envelope = NodeSceneEnvelope(epoch: epoch, channel: channel, scene: scene, sentAt: now)
+            envelope.applyAt = applyAt
             guard let data = NodeCoding.encodeLine(envelope) else {
                 continue
             }
@@ -595,6 +598,11 @@ public actor NodeHub {
     }
 
     /// Tình trạng mọi máy con hub biết (đã `register`, đã nối, đã báo), xếp theo mã.
+    /// Có ít nhất một máy con đang nối luồng sự kiện ("Đổi đồng khung" chỉ hoãn khi có, TM.7b).
+    public var hasConnectedNodes: Bool {
+        listeners.values.contains { !$0.isEmpty }
+    }
+
     public func statuses(now: Date) -> [NodeStatus] {
         let known = Set(assignments.keys).union(reports.keys).union(lastHeard.keys).union(listeners.keys)
         return known.sorted().map { status(of: $0, now: now) }

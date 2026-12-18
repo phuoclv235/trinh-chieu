@@ -63,7 +63,7 @@ Mã thiết bị thật là 43 ký tự base64url (32 byte ngẫu nhiên), ở v
 | --- | --- |
 | `hello` | `{"epoch":"AAAAAAAA-0000-0000-0000-000000000001","masterID":"DDDDDDDD-0000-0000-0000-000000000004","masterName":"Máy chủ","now":1800000000000,"proto":1}` |
 | `assign` | `{"displays":{"D1":"program"}}`: vai từng màn theo UUID màn; màn không có khoá là Không dùng. Đầu ra đích lạ chỉ bỏ mục đó. TM.8: khoá tuỳ chọn `looks` (`{"D2":"<UUID Cảnh đầu ra>"}`) là Cảnh riêng của từng màn, chỉ ghi khi có; mục của màn không dùng hay mã hỏng bị bỏ. TM.8 PR 2: khoá tuỳ chọn `lookNames` (`{"<UUID Cảnh>":"Chỉ lời"}`, tên tối đa 120 ký tự) chỉ gửi máy con hiểu kênh riêng, chỉ cho Cảnh đang dùng; không lưu Keychain |
-| `scene` | `{"epoch":"AAAAAAAA-…","scene":{"canvasSize":[1920,1080],"layers":[…],"revision":5,"transition":{"duration":0,"kind":"cut"}},"sentAt":1800000000000,"target":"program"}`; `applyAt` (mili giây) chỉ có khi bật "Đổi đồng khung" (dự kiến, chưa làm; máy con bản hiện tại bỏ qua). TM.8: khoá tuỳ chọn `look` (UUID Cảnh đầu ra) là cảnh của kênh riêng, chỉ gửi cho máy con hiểu kênh riêng; vắng là kênh chung như cũ |
+| `scene` | `{"epoch":"AAAAAAAA-…","scene":{"canvasSize":[1920,1080],"layers":[…],"revision":5,"transition":{"duration":0,"kind":"cut"}},"sentAt":1800000000000,"target":"program"}`; `applyAt` (giờ máy chủ, mili giây) chỉ có khi bật "Đổi đồng khung" và có máy con đang nối (TM.7b, mục "Đổi đồng khung" bên dưới); cảnh gửi lại lúc nối mới và `GET /node/scene` không có. TM.8: khoá tuỳ chọn `look` (UUID Cảnh đầu ra) là cảnh của kênh riêng, chỉ gửi cho máy con hiểu kênh riêng; vắng là kênh chung như cũ |
 | `manifest` | `{"version":4}`: Danh sách cần có vừa đổi (`version` khác lần trước), lấy lại bằng `GET /node/manifest`. Cũng gửi một lần lúc nối mới (sau các `scene`) khi máy chủ đã có danh sách |
 | `resync` | `{"epoch":"AAAAAAAA-0000-0000-0000-000000000001","scene":"/node/scene"}`: hàng đợi bị cắt, lấy lại cảnh bằng `GET /node/scene` |
 | `revoked` | `{"reason":"revoked"}`: máy con bị gỡ ở máy chủ; luồng đóng ngay sau đó, máy con về màn ghép |
@@ -193,6 +193,14 @@ Máy con tự phát video từ tệp đã chép; vị trí đích là vị trí 
 `VideoSyncController` (thuần, mỗi `playbackID` một bộ, nhịp 250 ms ngoài vòng dựng hình): lệch quá 40 ms thì chỉnh tốc độ tỉ lệ với độ lệch (bước 0,002, trong ±5%) tới khi dưới 10 ms rồi về tốc độ 1; lệch quá 500 ms ở 2 lần đo liên tiếp thì tua tới đích cộng bù trễ tua học được (trần 1 giây); sau tua phải chờ 2 giây mới tua lại, vẫn lệch thì khoảng chờ gấp đôi tới 30 giây (không tua liên tục), trong lúc chờ vẫn chỉnh tốc độ. Máy chủ không đổi hành vi.
 
 Tệp media máy con không giải mã được (bộ phát báo hỏng): máy con cách ly tệp đó (`NodeMediaStore.quarantine`, tải lại một lần mỗi `etag`), lớp đó được thay như thiếu media, đầu ra giữ khung cuối của lớp khác. Báo cáo ghi số tệp hỏng ở `media.brokenCount`.
+
+### Đổi đồng khung (TM.7b)
+
+Cài đặt › Máy con, công tắc chung "Đổi đồng khung" (mặc định tắt; đặc tả `plans/giai-doan-2b/TM.7b-doi-dong-khung.md`). Tắt, hoặc bật mà không có máy con nào đang nối: cảnh không có `applyAt`, mọi máy áp ngay như trước.
+
+- **Máy chủ** (`NodeHostFrameSync`): mỗi cảnh giao cho đầu ra được hẹn `applyAt = bây giờ + 100 ms` (`NodeFrameSync.delay`); mốc không bao giờ lùi so với mốc trước (trừ khi mốc trước xa quá 0,5 giây vì giờ máy bị chỉnh). Cảnh gửi máy con ngay kèm mốc (`NodeHub.publish(_:now:applyAt:)`, `publish(lookScenes:now:applyAt:)`); máy chủ tự hoãn đưa cảnh vào đầu ra của chính nó tới đúng mốc. Bản xem trước, lớp phụ đề kính mờ và mốc vị trí video không hoãn.
+- **Máy con** (`NodeApplySchedule`, sau `NodeSceneGate`): đổi `applyAt` sang đồng hồ đơn điệu bằng `ClockEstimator`, giữ cảnh tới mốc rồi mới vẽ. Áp ngay khi: không có `applyAt`, đồng hồ chưa đủ 4 mẫu, mốc đã qua (cảnh tới trễ, nối lại nhận dồn), mốc xa hơn 0,5 giây (`NodeFrameSync.maxLead`). Mỗi kênh giữ nhiều nhất một cảnh; cảnh tới sau luôn thắng (áp ngay thì bỏ cảnh đang giữ; có mốc thì thay cảnh đang giữ và lấy mốc sớm hơn trong hai mốc, nên cảnh đổi liên tục nhanh hơn 100 ms vẫn lên màn ít nhất mỗi 100 ms; máy chủ giữ cùng luật), nên thứ tự không bao giờ đảo. `resync`, `revoked`, mất máy chủ, đổi `epoch`: cảnh đang giữ áp ngay (vứt đi thì `GET /node/scene` trả cùng `revision`, cổng bỏ, màn kẹt trang cũ). Kênh bị gỡ khỏi `assign` thì bỏ cảnh đang giữ của nó. Báo cáo `applied` chỉ tính cảnh đã thật sự vẽ.
+- **Tương thích ngược:** không tăng `proto`. Máy con bản cũ bỏ qua `applyAt` và áp ngay khi nhận (sớm hơn màn máy chủ khoảng 100 ms, chấp nhận). Máy chủ bản cũ không gửi `applyAt`.
 
 ## Mức bảo vệ
 

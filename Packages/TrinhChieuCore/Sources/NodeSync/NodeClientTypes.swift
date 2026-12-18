@@ -89,6 +89,8 @@ public enum NodeTimer: String, Sendable, Hashable, CaseIterable {
     case report
     /// Kiểm luồng im lặng quá 35 giây.
     case silence
+    /// Tới mốc áp của cảnh đang giữ ("Đổi đồng khung", TM.7b, ``NodeApplySchedule``).
+    case apply
 }
 
 /// Trạng thái chính của máy con, lộ ra cho giao diện.

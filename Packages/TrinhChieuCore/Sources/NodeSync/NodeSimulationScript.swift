@@ -75,6 +75,8 @@ public struct NodeScriptStep: Sendable, Hashable {
         case revoke(node: String)
         case bye
         case corrupt(node: String)
+        /// Bật, tắt "Đổi đồng khung" ở máy chủ (TM.7b): cảnh phát sau đó mang `applyAt` khi có máy con đang nối.
+        case frameSync(Bool)
         case status
         case end
     }
@@ -116,6 +118,7 @@ public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertibl
 /// {"at":2,"op":"assign","node":"A","display":"D2","target":"program","look":"sanh"}   (TM.8: Cảnh riêng "sanh")
 /// {"at":3,"op":"publish","target":"program","look":"sanh","layers":["text:\"Lời\""]}   (cảnh của kênh riêng)
 /// {"at":0,"op":"node","name":"C","displays":["D1"],"looks":false}   (máy con bản cũ, không hiểu kênh riêng)
+/// {"at":2,"op":"frame-sync","on":true}   (TM.7b: bật "Đổi đồng khung" ở máy chủ)
 /// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\"","image:nen-1"],"repeat":50,"every":0.2}
 /// {"at":3,"op":"manifest","items":[{"id":"nen-1","bytes":1000,"ext":"jpg"}]}
 /// {"at":4,"op":"media-arrive","node":"A","media":"nen-1"}
@@ -148,6 +151,7 @@ public enum NodeScript {
         var every: Double?
         var look: String?
         var looks: Bool?
+        var on: Bool?
     }
 
     private struct RawItem: Decodable {
@@ -298,6 +302,11 @@ public enum NodeScript {
             }
         case "master-restart":
             action = .masterRestart
+        case "frame-sync":
+            guard let on = raw.on else {
+                return fail("frame-sync cần `on` là true hay false")
+            }
+            action = .frameSync(on)
         case "bye":
             action = .bye
         case "status":

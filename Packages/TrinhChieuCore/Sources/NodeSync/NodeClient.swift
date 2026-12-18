@@ -113,6 +113,12 @@ public struct NodeClient: Sendable {
     private var manifestVersion: UInt64?
     private var manifestWanted: UInt64?
     private var out: [NodeClientEffect] = []
+    /// Cảnh đang giữ tới mốc `applyAt` ("Đổi đồng khung", TM.7b).
+    public private(set) var applySchedule = NodeApplySchedule()
+    /// Mốc của hẹn giờ `.apply` đang chạy (đồng hồ đơn điệu), để không hẹn lại khi mốc sớm nhất không đổi.
+    private var applyArmedAt: TimeInterval?
+    /// `revision` đã thật sự đưa ra vẽ theo kênh (cho báo cáo `applied` khi có cảnh đang giữ).
+    private var shownRevisions: [NodeChannel: UInt64] = [:]
 
     /// `random` sinh mã ghép (mỗi lần một số 64 bit); mặc định lấy từ hệ thống. Công cụ phát lại truyền bộ sinh có hạt
     /// giống.
@@ -236,6 +242,7 @@ public struct NodeClient: Sendable {
             out.append(.cancelRequest(id))
         }
         inFlight = [:]
+        flushHeld()
         started = true
         token = saved.flatMap { NodeRegistry.isWellFormedToken($0) ? $0 : nil }
         savedMasterID = token == nil ? nil : masterID
@@ -511,6 +518,8 @@ public struct NodeClient: Sendable {
                 return
             }
             gate.setAssignedChannels(value.channels(acceptsLooks: acceptsLooks))
+            applySchedule.retain(gate.assignedChannels)
+            rearmApply(now: now)
             if value != assignment {
                 assignment = value
                 out.append(.assignment(value))
@@ -528,6 +537,7 @@ public struct NodeClient: Sendable {
                 fetchManifest(now: now)
             }
         case NodeEventName.resync:
+            flushHeld()
             if !hasInFlight(where: { $0 == .scene }) {
                 send(.scene, method: "GET", path: "/node/scene", now: now)
             }
@@ -599,6 +609,7 @@ public struct NodeClient: Sendable {
             if epoch != nil, inputsShown {
                 emitInputs(.none)
             }
+            flushHeld()
             epoch = hello.epoch
             manifestVersion = nil
             clock.reset()
@@ -613,8 +624,15 @@ public struct NodeClient: Sendable {
         let media = available
         switch gate.receive(data, hasMedia: { media.contains($0) }) {
         case .apply(let presented):
-            out.append(.present(presented))
-            reportSoon(now: now)
+            switch applySchedule.admit(presented, applyAt: gate.lastApplyAt, clock: clock, now: now) {
+            case .presentNow:
+                present(presented)
+                reportSoon(now: now)
+            case .hold:
+                // Báo cáo khi cảnh thật sự lên màn (hẹn giờ `.apply`).
+                break
+            }
+            rearmApply(now: now)
         case .incompatible:
             reportSoon(now: now)
         case .dropStale, .unassigned:
@@ -695,6 +713,8 @@ public struct NodeClient: Sendable {
     }
 
     private mutating func goOffline() {
+        // Mất máy chủ, bị thu hồi, đổi phiên bản: cảnh đang giữ áp ngay (``NodeApplySchedule/flush()``).
+        flushHeld()
         disarm(.silence)
         disarm(.clock)
         disarm(.report)
@@ -737,6 +757,16 @@ public struct NodeClient: Sendable {
             if manifestWanted != nil {
                 fetchManifest(now: now)
             }
+        case .apply:
+            applyArmedAt = nil
+            let due = applySchedule.takeDue(now: now)
+            for scene in due {
+                present(scene)
+            }
+            rearmApply(now: now)
+            if !due.isEmpty {
+                reportSoon(now: now)
+            }
         case .silence:
             guard let current = stream else {
                 return
@@ -749,6 +779,40 @@ public struct NodeClient: Sendable {
                 arm(.silence, after: Self.silenceLimit - quiet)
             }
         }
+    }
+
+    /// Đưa một cảnh ra vẽ và ghi `revision` đã vẽ của kênh.
+    private mutating func present(_ scene: NodePresentedScene) {
+        shownRevisions[scene.channel] = scene.revision
+        out.append(.present(scene))
+    }
+
+    /// Áp ngay mọi cảnh đang giữ (luật 4 của ``NodeApplySchedule``).
+    private mutating func flushHeld() {
+        let scenes = applySchedule.flush()
+        for scene in scenes {
+            present(scene)
+        }
+        if applyArmedAt != nil {
+            applyArmedAt = nil
+            disarm(.apply)
+        }
+    }
+
+    /// Hẹn giờ `.apply` theo mốc sớm nhất đang chờ; hết cảnh chờ thì huỷ.
+    private mutating func rearmApply(now: TimeInterval) {
+        guard let next = applySchedule.nextDue else {
+            if applyArmedAt != nil {
+                applyArmedAt = nil
+                disarm(.apply)
+            }
+            return
+        }
+        guard applyArmedAt != next else {
+            return
+        }
+        applyArmedAt = next
+        arm(.apply, after: next - now)
     }
 
     private mutating func arm(_ timer: NodeTimer, after: TimeInterval) {
@@ -820,9 +884,13 @@ public struct NodeClient: Sendable {
         if hasInFlight(where: { $0 == .report }) {
             reportDirty = true
         } else {
-            let report = gate.makeReport(
+            var report = gate.makeReport(
                 nodeID: nodeID, app: app, displays: displays, missingFonts: missingFonts, clock: clock,
                 health: health, media: mediaReport)
+            // `applied` chỉ tính cảnh đã thật sự lên màn: kênh có cảnh đang giữ báo `revision` đã vẽ trước đó.
+            for channel in applySchedule.heldChannels where !channel.isPrivate {
+                report.applied[channel.target] = shownRevisions[channel]
+            }
             if let body = NodeCoding.encodeLine(report) {
                 lastReportAt = now
                 reportDirty = false
@@ -877,7 +945,11 @@ public struct NodeClient: Sendable {
         mediaReport = plan
         for id in added {
             for presented in gate.mediaArrived(id, hasMedia: { newSet.contains($0) }) {
-                out.append(.present(presented))
+                if applySchedule.refresh(presented) {
+                    // Cảnh đang chờ mốc: thay nội dung, vẽ đúng mốc.
+                    continue
+                }
+                present(presented)
                 changed = true
             }
         }

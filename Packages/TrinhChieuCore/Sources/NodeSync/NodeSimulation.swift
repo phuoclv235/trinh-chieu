@@ -273,6 +273,11 @@ public actor NodeSimulation {
     private var lookNames: [UUID: String] = [:]
     private var published = false
     private var epochs: [UUID] = []
+    /// "Đổi đồng khung" (TM.7b, bước `frame-sync`).
+    private var frameSync = false
+    private var hostFrameSync = NodeHostFrameSync()
+    /// Mốc áp đã hẹn của cảnh mới nhất từng kênh (`epoch`, `revision`), để in độ lệch lúc máy con vẽ.
+    private var scheduledApply: [NodeChannel: (epoch: UUID, revision: UInt64, at: Date)] = [:]
 
     private var stats = Stats()
 
@@ -521,7 +526,7 @@ public actor NodeSimulation {
         stats.presents += 1
         let state = scene.isComplete ? "đủ" : "thiếu " + scene.pendingMedia.map(\.rawValue).joined(separator: ", ")
         let name = label(scene.channel)
-        log("\(node.name) vẽ \(name) \(epochTag(scene.epoch)) r\(scene.revision) \(state)")
+        log("\(node.name) vẽ \(name) \(epochTag(scene.epoch)) r\(scene.revision) \(state)" + applyNote(scene))
         if !assignedChannels(node).contains(scene.channel) {
             violations.append(String(format: "%.3f", now) + " \(node.name) vẽ \(name) dù không được gán")
         }
@@ -530,6 +535,34 @@ public actor NodeSimulation {
                 String(format: "%.3f", now) + " \(node.name) \(name) lùi từ r\(last.revision) về r\(scene.revision)")
         }
         node.presented[scene.channel] = scene
+    }
+
+    /// Mốc áp cho cảnh sắp phát (TM.7b), như `NodeBridge` ở máy chủ thật.
+    private func frameSyncApplyAt() async -> Date? {
+        let hasNodes = await hub.hasConnectedNodes
+        return hostFrameSync.schedule(now: clock.date, enabled: frameSync, hasNodes: hasNodes)
+    }
+
+    /// Ghi mốc áp của cảnh vừa phát. Mốc trước của kênh chưa tới thì giữ mốc đó (như máy chủ và máy con: cảnh đổi liên
+    /// tục không bị dời mãi).
+    private func noteScheduled(_ channel: NodeChannel, revision: UInt64, applyAt: Date) {
+        var at = applyAt
+        if let previous = scheduledApply[channel], previous.epoch == hub.epoch, previous.at > clock.date {
+            at = min(previous.at, applyAt)
+        }
+        scheduledApply[channel] = (hub.epoch, revision, at)
+    }
+
+    /// Phần đuôi dòng "vẽ" khi cảnh có mốc hẹn: lệch (giờ máy chủ thật lúc vẽ trừ mốc), mili giây.
+    private func applyNote(_ scene: NodePresentedScene) -> String {
+        guard let entry = scheduledApply[scene.channel], entry.epoch == scene.epoch, entry.revision == scene.revision
+        else {
+            return ""
+        }
+        let rounded = (clock.date.timeIntervalSince(entry.at) * 10_000).rounded() / 10
+        // Không in "-0.0".
+        let lag = rounded == 0 ? 0 : rounded
+        return String(format: " lệch mốc %+.1f ms", lag)
     }
 
     /// Kênh máy con nhận theo vai và khả năng của nó.
@@ -760,6 +793,9 @@ public actor NodeSimulation {
             if serverUp {
                 schedule(now + delay(node), .client(node.index, .masterFound(Self.endpoint), link: node.link))
             }
+        case .frameSync(let on):
+            frameSync = on
+            log("máy chủ " + (on ? "bật" : "tắt") + " Đổi đồng khung")
         case .masterRestart:
             await restart()
         case .revoke(let name):
@@ -851,11 +887,17 @@ public actor NodeSimulation {
         let scene = RenderScene(revision: revision, canvasSize: .fullHD, layers: layers.map(renderLayer))
         scenes[target] = scene
         published = true
-        log("máy chủ phát \(target.rawValue) r\(revision)")
-        if serverUp {
-            await hub.publish(publication(), now: clock.date)
-            await pump()
+        guard serverUp else {
+            log("máy chủ phát \(target.rawValue) r\(revision)")
+            return
         }
+        let applyAt = await frameSyncApplyAt()
+        if let applyAt {
+            noteScheduled(.shared(target), revision: revision, applyAt: applyAt)
+        }
+        log("máy chủ phát \(target.rawValue) r\(revision)" + (applyAt == nil ? "" : " hẹn +100 ms"))
+        await hub.publish(publication(), now: clock.date, applyAt: applyAt)
+        await pump()
     }
 
     /// Cảnh của kênh riêng (TM.8): như tầng ứng dụng đưa kết quả `NodeLookScenes` vào hub. Hub bỏ kênh chưa ai được
@@ -866,11 +908,18 @@ public actor NodeSimulation {
         published = true
         if serverUp {
             let before = await hub.publishedScene(for: channel)?.revision
-            await hub.publish(lookScenes: [channel: scene], now: clock.date)
+            let applyAt = await frameSyncApplyAt()
+            await hub.publish(lookScenes: [channel: scene], now: clock.date, applyAt: applyAt)
             let revision = await hub.publishedScene(for: channel)?.revision
             let note: String
             if let revision {
-                note = revision == before ? "r\(revision) trùng cảnh trước, không gửi" : "r\(revision)"
+                if revision != before, let applyAt {
+                    noteScheduled(channel, revision: revision, applyAt: applyAt)
+                }
+                note =
+                    revision == before
+                    ? "r\(revision) trùng cảnh trước, không gửi"
+                    : "r\(revision)" + (applyAt == nil ? "" : " hẹn +100 ms")
             } else {
                 note = "(chưa ai được gán)"
             }
