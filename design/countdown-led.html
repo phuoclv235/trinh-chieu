@@ -75,7 +75,6 @@ button, select, input { font: inherit; color: inherit; }
 @keyframes show-rise { from { opacity: 0; translate: 0 18%; } to { opacity: 1; translate: 0 0; } }
 /* 10 giây cuối */
 @keyframes beat { 0% { scale: 1.09; } 100% { scale: 1; } }
-@media (prefers-reduced-motion: reduce) { .cd, .cd * { animation-duration: 1ms !important; } }
 
 /* Dải điều khiển dưới LED: mô phỏng khe Đồng hồ trên màn Trực tiếp */
 .deck { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; background: var(--bg-panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 12px 14px; }
@@ -137,7 +136,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
   <main class="main">
     <div class="head">
       <h1>Đếm ngược trên màn LED</h1>
-      <p>Mẫu TB.5. Chỉnh ở cột phải, xem ngay trên khung LED. Mọi thứ ở đây chạy thật để bạn cảm nhận chuyển động.</p>
+      <p>Mẫu TB.5. Chỉnh ở cột phải, xem ngay trên khung LED. Đồng hồ tự chạy khi mở trang; đổi "Số đổi" ở cột phải để so từng kiểu chuyển động.</p>
     </div>
 
     <div class="led-wrap" id="ledWrap">
@@ -290,7 +289,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
   function press(id, value) {
     [].forEach.call($(id).querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", String(x.dataset.v) === String(value) ? "true" : "false"); });
   }
-  seg("weightSeg", "weight"); seg("boxSeg", "box"); seg("tickSeg", "tick"); seg("showSeg", "show");
+  seg("weightSeg", "weight"); seg("boxSeg", "box"); seg("tickSeg", "tick", demo); seg("showSeg", "show", function () { setLive(false); setTimeout(function () { setLive(true); }, 450); });
   seg("lastSeg", "last", function () { rebuild(); }); seg("warnSeg", "warn", function () { render(true); });
   seg("colors", "color"); seg("anchor", "anchor", function () { state.anchor = +state.anchor; press("presets", ""); layout(); });
   seg("bgSeg", "bg", function () {
@@ -375,19 +374,25 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
     }
     paint();
     if (state.live && state.last === "beat" && r <= 10 && r > 0 && !bigMode) {
-      cd.style.animation = "none"; void cd.offsetWidth; cd.style.animation = "beat 420ms var(--ease)";
+      play(digits, [{ transform: "scale(1.1)" }, { transform: "scale(1)" }], 420, "none");
     }
   }
+  var EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+  function play(el, frames, ms, fill) { return el.animate(frames, { duration: ms, easing: EASE, fill: fill || "both" }); }
   function swap(cell, ch, kind) {
-    var old = cell.querySelector(".glyph");
+    var olds = cell.querySelectorAll(".glyph"), old = olds[olds.length - 1];
+    for (var k = 0; k < olds.length - 1; k++) olds[k].remove();
     var g = document.createElement("span"); g.className = "glyph"; g.textContent = ch;
     if (kind === "cut" || !old) { cell.innerHTML = ""; cell.appendChild(g); return; }
-    var dur = kind === "pop" ? 300 : 260;
-    if (kind === "fade") { old.style.animation = "out-fade " + dur + "ms ease both"; g.style.animation = "in-fade " + dur + "ms ease both"; }
-    if (kind === "roll") { old.style.animation = "out-roll " + dur + "ms var(--ease) both"; g.style.animation = "in-roll " + dur + "ms var(--ease) both"; }
-    if (kind === "pop") { old.remove(); cell.style.overflow = "visible"; g.style.animation = "in-pop " + dur + "ms var(--ease) both"; }
+    cell.style.overflow = kind === "pop" ? "visible" : "hidden";
     cell.appendChild(g);
-    if (kind !== "pop") setTimeout(function () { old.remove(); }, dur);
+    if (kind === "fade") { play(old, [{ opacity: 1 }, { opacity: 0 }], 420); play(g, [{ opacity: 0 }, { opacity: 1 }], 420); }
+    if (kind === "roll") {
+      play(old, [{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-105%)", opacity: 0 }], 460);
+      play(g, [{ transform: "translateY(105%)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], 460);
+    }
+    if (kind === "pop") { old.remove(); play(g, [{ transform: "scale(1.5)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], 420); return; }
+    setTimeout(function () { old.remove(); }, 470);
   }
 
   // Lên, xuống LED
@@ -398,12 +403,12 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
     $("btnLive").firstChild.textContent = on ? "Đang trên LED" : "Lên LED";
     $("lamp").classList.toggle("on", on);
     $("ledState").textContent = on ? "Màn LED · đếm ngược đang lên" : "Màn LED · đếm ngược chưa lên";
+    var frames = { fade: [{ opacity: 0 }, { opacity: 1 }], zoom: [{ opacity: 0, scale: "0.8" }, { opacity: 1, scale: "1" }], rise: [{ opacity: 0, translate: "0 22%" }, { opacity: 1, translate: "0 0" }] }[state.show];
     if (on) {
       cd.hidden = false; rebuild(); layout();
-      cd.style.animation = "show-" + state.show + " 420ms var(--ease) both";
+      play(cd, frames, 520, "none");
     } else {
-      cd.style.animation = "show-" + state.show + " 320ms var(--ease) both reverse";
-      hideTimer = setTimeout(function () { cd.hidden = true; cd.style.animation = "none"; }, 320);
+      play(cd, frames.slice().reverse(), 380, "forwards").onfinish = function () { cd.hidden = true; this.cancel(); };
     }
   }
   $("btnLive").addEventListener("click", function () { setLive(!state.live); });
@@ -427,7 +432,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
     doneMode = true; bigMode = false; layout();
     $("cdLabel").style.display = "none";
     digits.innerHTML = '<span class="done-text"></span>'; digits.firstChild.textContent = $("endText").value; shown = []; paint();
-    cd.style.animation = "none"; void cd.offsetWidth; cd.style.animation = "show-zoom 420ms var(--ease) both";
+    play(cd, [{ opacity: 0, scale: "0.8" }, { opacity: 1, scale: "1" }], 520, "none");
   }
   setInterval(function () {
     if (!state.running) return;
@@ -439,7 +444,10 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
     render();
   }, 100);
 
+  function demo() { if (!state.live) setLive(true); if (!state.running) $("btnRun").click(); }
   layout(); render(true);
+  // Mở trang là khối lên LED và chạy luôn, để thấy chuyển động ngay.
+  setTimeout(demo, 400);
 })();
 </script>
 </body>
