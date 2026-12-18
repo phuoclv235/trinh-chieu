@@ -228,6 +228,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-17 | "Tôi muốn có một trang web để user nhập liệu thô, đẩy ra thiết kế slide theo template, có AI thiết kế và rà chính tả, sau khi duyệt thì sẽ push và nhập vào phần mềm chiếu." (08:55 giờ VN) | Mở mảng TW Trang soạn: [kế hoạch](trang-soan/README.md) (Fable 5.2). **Phuoc chọn "B. Dịch vụ web riêng" 09:19** (khuyến nghị ban đầu là trong Slate); phần lõi là gói độc lập; AI chọn và điền bố cục trong mẫu, chỉ trả vị trí chứ không viết lại chữ; rà chính tả ba lớp (luật, Kinh Thánh và danh xưng, AI) dạng đề nghị Nhận hoặc Bỏ; xuất đúng `.tcbundle`; máy chiếu kéo về "Hộp nhận", người trực bấm Nhập. Chưa code, chờ các câu còn lại ở mục 9 của kế hoạch. Ghi ở mục 4.5 |
 | 2026-12-17 | Bấm thẻ "Duyệt như mẫu" (14:16 giờ VN, câu "Duyệt mẫu giao diện máy con để code phần trên Mac?") | Mẫu TM.0m `design/nodes.html` được duyệt; mở code TM.5, TM.6, TM.7 |
 | 2026-12-18 | "hôm nay lúc chiếu thì có tình trạng bị mất tiếng lên Zoom giữa chừng, đã biết lỗi ở đâu và fix chưa?" (23:56 giờ VN 17/12) | Đọc nhật ký Mac mini: 17/12 08:06:49 chủ phòng xếp Cầu nối vào phòng phụ (trạng thái SDK 14), micro ảo không gắn lại, phòng chính mất tiếng 66 giây tới khi Cầu nối vào lại; 16/12 09:06 Zoom ngừng nhận gói (SDK bảo chờ mãi) 7 phút. Sửa gốc: Cầu nối gắn lại micro ảo khi đổi phòng (14 đến 17) và khi nối lại mạng; tự gắn lại khi Zoom không nhận gói quá 5 giây hay chưa gửi được quá 15 giây (chờ 0, 10, 30, 60 giây); màn điều khiển báo ở thanh cảnh báo (`ZoomAudioSendWatch`). Đổi mã Kit → phải đóng gói lại Cầu nối trước lần phát hành kế |
+| 2026-12-18 | "Bổ sung thêm chức năng countdown trên màn LED, có thể tùy chỉnh kích thước, font, animate" (09:20 giờ VN) | Đã có bốn khe Đồng hồ và thẻ `{{timer:N}}` (TD.5) nhưng đếm ngược trên LED dính vào một trang, không chuyển động. Kế hoạch TB.5 (Fable 5.2): khối đếm ngược riêng vẽ trong vòng Metal, nút "Lên LED" ở mỗi khe, Kiểu đếm ngược (phông, cỡ theo % chiều cao, màu, neo 9 điểm tránh phần khuất, nền chữ, số đổi Cắt/Mờ/Cuộn/Nảy, hiện ẩn, 10 giây cuối, khi hết giờ). [Đặc tả](giai-doan-2/TB.5-dem-nguoc-tren-led.md), mẫu `design/countdown-led.html` chờ duyệt |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -470,6 +471,8 @@ Thứ tự, mẫu cần duyệt và câu hỏi: [README-led-nang-cao-dieu-khien-
 - [ ] Mac giao diện (mẫu đã duyệt): N3a.3 (sau TV.1 PR 3)
   - [x] N8.3 bảng Kéo góc và mặt nạ (2026-12-17): nút "Kéo góc…" trên dòng màn ở Cài đặt › Đầu ra (chấm cam khi bật), bốn tay nắm kéo được (màn đổi ngay qua `OutputRouter.previewWarp`), phím mũi tên 1/10 điểm ảnh, che mép theo %, ô che kéo và đổi cỡ, mép mềm, Ảnh thử Lưới khi chỉnh (hỏi khi LED đang chiếu), Về mặc định. Lệch mẫu: ô che chưa đặt tên (mẫu ghi "Bục giảng"), hiện "Ô che 1, 2…". Còn: lớp phủ Core Animation theo kéo góc, số đo GPU 4K60
 
+- [ ] **TB.5 Đếm ngược trên màn LED** (Phuoc 2026-12-18). [Đặc tả](giai-doan-2/TB.5-dem-nguoc-tren-led.md) (Fable 5.2), phương án B khối riêng trong vòng Metal. Mẫu `design/countdown-led.html` **chờ Phuoc duyệt** (chặn PR 2). PR 1 lõi Linux (`LedCountdown`, `CountdownStyle`, `setLedCountdown`, `RenderLayer.motion`; sửa ba tệp nguy hiểm, chạy nối tiếp), PR 2 Mac (chuyển động theo lớp trong bộ trộn, nút Lên LED, bảng Kiểu đếm ngược, `⌃⌘D`), PR 3 hành động theo trang và mục, Vòng trước giờ nhóm, remote web
+
 ### 4.9 Chuỗi AI, nhập xuất, tương tác, tiện ích thư viện (Phuoc 2026-12-17 "Ok. Làm hết, nhanh")
 
 [Kế hoạch](giai-doan-7/README.md) (Fable 5.2, 2026-12-17): phương án và khuyến nghị từng task (mục 3), thứ tự 18 PR Linux, 6 mẫu, 11 PR Mac (mục 4), thuật ngữ mới (mục 5), 9 câu hỏi có mặc định (mục 6). Gom K5 và phần N10, N14 của K7 và "ngoài lộ trình" ở mục 4.7. Lõi Linux làm theo thứ tự dưới đây, không chờ mẫu, khoá hay tệp mẫu thật; mỗi PR Mac cần mẫu tương ứng đã duyệt.
@@ -538,6 +541,7 @@ Việc không dừng vì các dòng này. Phuoc đổi dòng nào thì sửa dò
 
 Không việc nào chặn chuỗi Linux.
 
+- [ ] TB.5: duyệt mẫu Đếm ngược trên LED `design/countdown-led.html` (chặn PR 2 Mac; PR 1 lõi không chờ)
 - [ ] Máy con TM.7: thử tay hai máy Mac (máy chủ và máy con nối dây mạng) theo danh sách trong PR, và đo video lệch bằng quay chậm 240 khung/giây (cần hai máy Mac của Phuoc)
 - [ ] LED nâng cao và điều khiển ngoài: 12 câu ở [README-led-nang-cao-dieu-khien-ngoai.md](giai-doan-2/README-led-nang-cao-dieu-khien-ngoai.md) mục 4 (không chặn; chưa trả lời thì theo mặc định) và duyệt mẫu gom M-N khi có
 - [ ] Máy con (TM): mẫu TM.0m đã duyệt 2026-12-17; câu 1 (máy gì) đã chọn; còn hai câu ở [giai-doan-2b/README.md](giai-doan-2b/README.md) mục 9 (chiếu gì trước, có cần Zoom và camera ngay không)

@@ -493,3 +493,13 @@ Theo `plans/giai-doan-2b/README.md` mục 4.4, 4.5, 5, 6. Một tệp, trạng t
 - **Ghép:** ô 6 số tách 3 + 3, gõ đủ 6 số là ghép luôn (nút Ghép chỉ để bấm lại); sai thì chữ và viền ô đỏ, báo số lần còn lại.
 - **Mất liên lạc không có màn riêng trên đầu ra:** màn giữ nguyên hình đang chiếu, không hiện chữ; chỉ cửa sổ máy con và máy chủ báo. Màn ghép trên đầu ra tránh 1/6 dưới (phần khuất của LED); vạch đứt trong ảnh chỉ có trong mẫu.
 - Thêm biểu tượng `nodes` vào `ui.js`. Không thêm biến màu, cỡ chữ, bo góc mới. Chấm điện thoại của remote chưa được vẽ ở mẫu nào trước đây; mẫu này đặt nó (biểu tượng điện thoại + số) ngay trái cụm máy con, sau chỉ báo Phát.
+
+## TB.5 Đếm ngược trên màn LED (mẫu) · chờ Phuoc duyệt
+
+Theo `plans/giai-doan-2/TB.5-dem-nguoc-tren-led.md`. Tệp `countdown-led.html` tự chứa (không nạp `tokens.css`, `ui.css`) để đăng được thành một trang cho Phuoc xem; giá trị màu, cỡ, bo góc chép từ `tokens.css`.
+
+- Khung LED 16:9 bên trái chạy thật: bấm "Lên LED", "Chạy"; "15 giây" để xem 10 giây cuối và lúc hết giờ. Nền thử: Video, Trang chiếu, Nền sáng, Đen.
+- Dải dưới khung LED mô phỏng một khe của khối Đồng hồ (TD.5) có thêm nút "Lên LED".
+- Cột phải là bảng "Kiểu đếm ngược": ba kiểu dựng sẵn, Chữ (phông, độ đậm, cỡ theo % chiều cao màn, màu, dòng chữ, nền chữ), Vị trí (neo 3 x 3, hàng dưới tự tránh phần khuất), Chuyển động (Số đổi, Hiện ẩn, 10 giây cuối, Đổi màu), Khi hết giờ.
+- Chỉ có chuyển động làm được trong vòng Metal: mờ, trượt, phóng. Không có lật 3D.
+

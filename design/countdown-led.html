@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu TB.5 · Đếm ngược trên màn LED</title>
+<meta name="claude:search" content="Mẫu giao diện tương tác cho khối Đếm ngược trên màn LED của phần mềm trình chiếu. Người xem chỉnh phông, cỡ, vị trí, màu và chuyển động của đồng hồ đếm ngược rồi xem kết quả ngay trên khung LED 16:9. Giao diện tối, một khung xem trước lớn và một bảng chỉnh bên phải.">
+<style>
+/* Mẫu tự chứa (để mở được dưới dạng một trang). Giá trị lấy từ design/tokens.css, hướng Bàn trộn. */
+:root {
+  color-scheme: dark;
+  --bg-desk: #060709; --bg-window: #0e0f13; --bg-panel: #121318; --bg-stage: #08090b;
+  --bg-raised: #1a1c22; --bg-hover: #22252c; --bg-pressed: #2a2d35;
+  --line: #23252c; --line-strong: #363944;
+  --text: #ecebe9; --text-2: #a7a6aa; --text-3: #8f8e94;
+  --accent: #f0814a; --on-accent: #1e0d03; --accent-soft: rgb(240 129 74 / 0.13); --accent-line: rgb(240 129 74 / 0.5);
+  --late: #e8cf55; --danger: #f47272; --ok: #6fcf86;
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Inter", "Segoe UI", sans-serif;
+  --font-num: ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 6px; --r-lg: 8px; --control-h: 30px;
+  --dur: 160ms; --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg-desk); color: var(--text); font: 13px/1.45 var(--font-ui); }
+button, select, input { font: inherit; color: inherit; }
+.window { max-width: 1480px; margin: 0 auto; min-height: 100vh; background: var(--bg-window); display: grid; grid-template-columns: minmax(0, 1fr) 372px; border-inline: 1px solid var(--line); }
+@media (max-width: 980px) { .window { grid-template-columns: minmax(0, 1fr); } }
+
+/* Cột trái: khung LED */
+.main { padding: 20px 24px 28px; min-width: 0; }
+.head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.head h1 { font-size: 16px; font-weight: 600; margin: 0; }
+.head p { margin: 0; color: var(--text-2); }
+.led-wrap { background: var(--bg-stage); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px; }
+.led-caption { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 12px; margin-bottom: 10px; }
+.lamp { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.lamp.on { background: var(--accent); box-shadow: 0 0 0 3px rgb(240 129 74 / 0.22); }
+.led-caption .spacer { flex: 1; }
+.led { position: relative; aspect-ratio: 16 / 9; width: 100%; overflow: hidden; border-radius: 3px; background: #000; container-type: size; }
+.led .bg { position: absolute; inset: 0; }
+.bg-slide { background: radial-gradient(130% 110% at 0% 100%, #3a2116 0%, #1a1414 45%, #0e1014 80%); }
+.bg-video { background: linear-gradient(140deg, #16324a 0%, #1d4d57 35%, #7a5a3a 72%, #c58a4a 100%); }
+.bg-video::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 80% at 72% 30%, rgb(255 230 180 / 0.35), transparent 70%); }
+.bg-black { background: #000; }
+.bg-light { background: linear-gradient(180deg, #f2efe9, #d9d4cb); }
+.slide-text { position: absolute; left: 8cqw; right: 8cqw; top: 30cqh; text-align: center; font-size: 6.2cqh; line-height: 1.3; font-weight: 600; color: #fff; text-shadow: 0 0.3cqh 1.2cqh rgb(0 0 0 / 0.55); transition: opacity 300ms; }
+.bg-light ~ .slide-text { color: #1b1a18; text-shadow: none; }
+.slide-text small { display: block; font-size: 3cqh; font-weight: 400; opacity: 0.8; margin-top: 2cqh; }
+.hidden-zone { position: absolute; left: 0; right: 0; bottom: 0; height: 16.667%; background: repeating-linear-gradient(135deg, rgb(232 207 85 / 0.16) 0 10px, rgb(232 207 85 / 0.05) 10px 20px); border-top: 1px dashed rgb(232 207 85 / 0.7); display: none; }
+.hidden-zone span { position: absolute; right: 1.2cqw; top: 0.8cqh; font-size: 11px; color: var(--late); }
+.show-zone .hidden-zone { display: block; }
+
+/* Khối đếm ngược trên LED */
+.cd { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 0.12em; padding: 0.16em 0.34em; border-radius: 0.14em; white-space: nowrap; line-height: 1; transform-origin: center; }
+.cd .label { font-size: 0.2em; font-weight: 500; letter-spacing: 0.01em; opacity: 0.92; font-family: var(--font-ui); line-height: 1.25; }
+.cd .digits { display: flex; align-items: center; }
+.cd .cell { position: relative; display: inline-block; width: 0.64em; height: 1em; text-align: center; overflow: hidden; }
+.cd .cell.sep { width: 0.3em; overflow: visible; }
+.cd .cell.minus { width: 0.42em; }
+.cd .glyph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.cd.box-glass { background: rgb(16 17 21 / 0.46); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
+.cd.box-solid { background: rgb(8 9 11 / 0.88); }
+.cd.box-none { text-shadow: 0 0.03em 0.12em rgb(0 0 0 / 0.6); }
+.cd .done-text { font-size: clamp(4cqh, 0.34em, 11cqh); font-weight: 600; font-family: var(--font-ui); padding: 0.2em 0; max-width: 84cqw; white-space: normal; text-align: center; line-height: 1.2; }
+
+/* Số đổi */
+@keyframes in-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes out-fade { from { opacity: 1; } to { opacity: 0; } }
+@keyframes in-roll { from { transform: translateY(100%); opacity: 0.2; } to { transform: none; opacity: 1; } }
+@keyframes out-roll { from { transform: none; opacity: 1; } to { transform: translateY(-100%); opacity: 0.2; } }
+@keyframes in-pop { 0% { transform: scale(1.32); opacity: 0; } 100% { transform: none; opacity: 1; } }
+/* Xuất hiện, ẩn */
+@keyframes show-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes show-zoom { from { opacity: 0; scale: 0.82; } to { opacity: 1; scale: 1; } }
+@keyframes show-rise { from { opacity: 0; translate: 0 18%; } to { opacity: 1; translate: 0 0; } }
+/* 10 giây cuối */
+@keyframes beat { 0% { scale: 1.09; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .cd, .cd * { animation-duration: 1ms !important; } }
+
+/* Dải điều khiển dưới LED: mô phỏng khe Đồng hồ trên màn Trực tiếp */
+.deck { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; background: var(--bg-panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 12px 14px; }
+.deck .slot { display: flex; align-items: center; gap: 14px; min-width: 0; flex-wrap: wrap; }
+.deck .name { color: var(--text-2); font-size: 12px; }
+.deck .value { font: 600 28px/1 var(--font-num); font-variant-numeric: tabular-nums; min-width: 96px; }
+.deck .value.warn { color: var(--late); }
+.deck .value.over { color: var(--danger); }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.btn { height: var(--control-h); padding: 0 12px; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--bg-raised); cursor: pointer; transition: background var(--dur) var(--ease); }
+.btn:hover { background: var(--bg-hover); }
+.btn:active { background: var(--bg-pressed); }
+.btn:focus-visible, .seg button:focus-visible, select:focus-visible, input:focus-visible, .anchor button:focus-visible, .swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.live { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); font-weight: 600; }
+.btn.live.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn.live .kbd { color: inherit; border-color: currentColor; opacity: 0.75; }
+.kbd { font: 11px var(--font-num); color: var(--text-3); border: 1px solid var(--line-strong); border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
+.note { margin-top: 14px; color: var(--text-2); font-size: 12.5px; max-width: 78ch; }
+.note b { color: var(--text); font-weight: 600; }
+
+/* Cột phải: bảng Kiểu đếm ngược */
+.side { background: var(--bg-panel); border-left: 1px solid var(--line); padding: 18px 18px 28px; }
+.side h2 { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+.side .sub { color: var(--text-2); font-size: 12px; margin: 0 0 14px; }
+.group { border-top: 1px solid var(--line); padding: 14px 0 4px; }
+.group h3 { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); margin: 0 0 10px; }
+.field { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center; margin-bottom: 10px; }
+.field > label, .field > span.lab { color: var(--text-2); }
+select, input[type="text"] { height: var(--control-h); width: 100%; background: var(--bg-raised); border: 1px solid var(--line-strong); border-radius: var(--r); padding: 0 8px; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.range { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 8px; align-items: center; }
+.range output { font: 12px var(--font-num); color: var(--text-2); text-align: right; }
+.seg { display: flex; border: 1px solid var(--line-strong); border-radius: var(--r); overflow: hidden; background: var(--bg-raised); }
+.seg button { flex: 1; height: 28px; border: 0; background: transparent; cursor: pointer; padding: 0 6px; border-left: 1px solid var(--line-strong); white-space: nowrap; }
+.seg button:first-child { border-left: 0; }
+.seg button:hover { background: var(--bg-hover); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; }
+.presets button { height: 54px; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--bg-raised); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; }
+.presets button[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+.presets i { display: block; width: 34px; height: 19px; border: 1px solid currentColor; border-radius: 2px; position: relative; opacity: 0.8; }
+.presets i::after { content: ""; position: absolute; background: currentColor; border-radius: 1px; }
+.presets .p-center i::after { inset: 5px 7px; }
+.presets .p-corner i::after { right: 2px; top: 2px; width: 10px; height: 5px; }
+.presets .p-band i::after { left: 9px; right: 9px; bottom: 5px; height: 4px; }
+.anchor { display: grid; grid-template-columns: repeat(3, 26px); gap: 3px; }
+.anchor button { height: 18px; border: 1px solid var(--line-strong); background: var(--bg-raised); border-radius: 3px; cursor: pointer; padding: 0; }
+.anchor button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+.swatches { display: flex; gap: 6px; align-items: center; }
+.swatch { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-strong); cursor: pointer; padding: 0; }
+.swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 4px var(--accent); }
+.check { display: flex; align-items: center; gap: 8px; color: var(--text-2); margin: 2px 0 10px; }
+.check input { accent-color: var(--accent); }
+.hint { color: var(--text-3); font-size: 12px; margin: -4px 0 10px 106px; }
+</style>
+</head>
+<body>
+<div class="window">
+  <main class="main">
+    <div class="head">
+      <h1>Đếm ngược trên màn LED</h1>
+      <p>Mẫu TB.5. Chỉnh ở cột phải, xem ngay trên khung LED. Mọi thứ ở đây chạy thật để bạn cảm nhận chuyển động.</p>
+    </div>
+
+    <div class="led-wrap" id="ledWrap">
+      <div class="led-caption">
+        <span class="lamp" id="lamp"></span><span id="ledState">Màn LED · đếm ngược chưa lên</span>
+        <span class="spacer"></span>
+        <span>Nền thử:</span>
+        <div class="seg" style="width: 300px" id="bgSeg">
+          <button data-v="video" aria-pressed="true">Video</button>
+          <button data-v="slide" aria-pressed="false">Trang chiếu</button>
+          <button data-v="light" aria-pressed="false">Nền sáng</button>
+          <button data-v="black" aria-pressed="false">Đen</button>
+        </div>
+      </div>
+      <div class="led" id="led">
+        <div class="bg bg-video" id="bg"></div>
+        <div class="slide-text" id="slideText" style="opacity:0">Chào mừng bạn đến với buổi nhóm<small>Chúa Nhật, 9:00</small></div>
+        <div class="hidden-zone"><span>Phần dễ bị khuất (1/6 dưới), khối tự tránh</span></div>
+        <div class="cd" id="cd" hidden>
+          <div class="label" id="cdLabel"></div>
+          <div class="digits" id="cdDigits"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="deck" aria-label="Khe Đồng hồ trên màn Trực tiếp">
+      <div class="slot">
+        <div>
+          <div class="name">Đồng hồ 1 · Trước giờ nhóm</div>
+          <div class="value" id="deckValue">05:00</div>
+        </div>
+        <div class="row">
+          <button class="btn" id="btnRun">Chạy</button>
+          <button class="btn" id="btnReset">Đặt lại</button>
+          <button class="btn" data-set="300">5 phút</button>
+          <button class="btn" data-set="60">1 phút</button>
+          <button class="btn" data-set="15">15 giây</button>
+        </div>
+      </div>
+      <button class="btn live" id="btnLive">Lên LED<span class="kbd">⌃⌘D</span></button>
+    </div>
+
+    <p class="note"><b>Cách dùng trong app:</b> mỗi khe Đồng hồ (nút Đồng hồ trên thanh công cụ) có thêm nút <b>Lên LED</b>. Bấm là khối đếm ngược hiện trên LED, ô xem trước, hình gửi Zoom và bản ghi hình, nằm trên trang chiếu và video. Đổi trang, đổi nền thì khối vẫn ở đó. Nút bánh răng cạnh nút Lên LED mở bảng "Kiểu đếm ngược" như cột phải. Để thử 10 giây cuối và lúc hết giờ, bấm <b>15 giây</b> rồi <b>Chạy</b>.</p>
+  </main>
+
+  <aside class="side" aria-label="Kiểu đếm ngược">
+    <h2>Kiểu đếm ngược</h2>
+    <p class="sub">Lưu theo máy và theo tệp cấu hình xuất ra. Có thể lưu nhiều kiểu, mỗi khe Đồng hồ chọn một kiểu.</p>
+
+    <div class="presets" id="presets">
+      <button class="p-center" data-v="center" aria-pressed="true"><i></i>Giữa màn</button>
+      <button class="p-corner" data-v="corner" aria-pressed="false"><i></i>Góc</button>
+      <button class="p-band" data-v="band" aria-pressed="false"><i></i>Dải dưới</button>
+    </div>
+
+    <div class="group">
+      <h3>Chữ</h3>
+      <div class="field"><label for="font">Phông</label>
+        <select id="font">
+          <option value='-apple-system, "SF Pro Display", "Helvetica Neue", sans-serif'>SF Pro</option>
+          <option value='ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", sans-serif'>SF Pro Rounded</option>
+          <option value='"DIN Condensed", "Avenir Next Condensed", "Arial Narrow", sans-serif'>DIN Condensed</option>
+          <option value='"Avenir Next", "Avenir", sans-serif'>Avenir Next</option>
+          <option value='"Futura", "Century Gothic", sans-serif'>Futura</option>
+          <option value='ui-serif, "New York", Georgia, serif'>New York</option>
+          <option value='ui-monospace, "SF Mono", Menlo, monospace'>SF Mono</option>
+        </select></div>
+      <p class="hint">Trong app: mọi phông đã cài trên máy.</p>
+      <div class="field"><span class="lab">Độ đậm</span>
+        <div class="seg" id="weightSeg"><button data-v="200">Mảnh</button><button data-v="400">Vừa</button><button data-v="600" aria-pressed="true">Đậm</button><button data-v="800">Rất đậm</button></div></div>
+      <div class="field"><label for="size">Cỡ</label>
+        <div class="range"><input type="range" id="size" min="5" max="60" value="34"><output id="sizeOut">34%</output></div></div>
+      <p class="hint">Tính theo chiều cao màn, nên LED nào cũng ra đúng tỉ lệ.</p>
+      <div class="field"><span class="lab">Màu</span>
+        <div class="swatches" id="colors">
+          <button class="swatch" style="background:#ffffff" data-v="#ffffff" aria-pressed="true" aria-label="Trắng"></button>
+          <button class="swatch" style="background:#f5e6c8" data-v="#f5e6c8" aria-pressed="false" aria-label="Kem"></button>
+          <button class="swatch" style="background:#e8cf55" data-v="#e8cf55" aria-pressed="false" aria-label="Vàng"></button>
+          <button class="swatch" style="background:#f0814a" data-v="#f0814a" aria-pressed="false" aria-label="Cam đất"></button>
+          <button class="swatch" style="background:#15161a" data-v="#15161a" aria-pressed="false" aria-label="Đen"></button>
+        </div></div>
+      <div class="field"><label for="label">Dòng chữ</label>
+        <input type="text" id="label" value="Buổi nhóm bắt đầu sau" maxlength="60"></div>
+      <div class="field"><span class="lab">Nền chữ</span>
+        <div class="seg" id="boxSeg"><button data-v="none" aria-pressed="true">Không</button><button data-v="glass">Kính mờ</button><button data-v="solid">Đặc</button></div></div>
+    </div>
+
+    <div class="group">
+      <h3>Vị trí</h3>
+      <div class="field"><span class="lab">Neo</span>
+        <div class="anchor" id="anchor"></div></div>
+      <label class="check"><input type="checkbox" id="zone"> Hiện phần dễ bị khuất của LED</label>
+    </div>
+
+    <div class="group">
+      <h3>Chuyển động</h3>
+      <div class="field"><span class="lab">Số đổi</span>
+        <div class="seg" id="tickSeg"><button data-v="cut">Cắt</button><button data-v="fade">Mờ</button><button data-v="roll" aria-pressed="true">Cuộn</button><button data-v="pop">Nảy</button></div></div>
+      <div class="field"><span class="lab">Hiện, ẩn</span>
+        <div class="seg" id="showSeg"><button data-v="fade">Mờ</button><button data-v="zoom" aria-pressed="true">Phóng</button><button data-v="rise">Trượt lên</button></div></div>
+      <div class="field"><span class="lab">10 giây cuối</span>
+        <div class="seg" id="lastSeg"><button data-v="none">Không</button><button data-v="beat" aria-pressed="true">Nhịp đập</button><button data-v="big">Số lớn</button></div></div>
+      <p class="hint">Số lớn: chỉ còn số giây, to giữa màn, mỗi giây nảy một lần.</p>
+      <div class="field"><span class="lab">Đổi màu</span>
+        <div class="seg" id="warnSeg"><button data-v="off">Không</button><button data-v="on" aria-pressed="true">Vàng 1 phút cuối</button></div></div>
+    </div>
+
+    <div class="group">
+      <h3>Khi hết giờ</h3>
+      <div class="field"><span class="lab">Hành động</span>
+        <select id="end">
+          <option value="hide">Tự ẩn khỏi LED</option>
+          <option value="hold">Giữ 00:00</option>
+          <option value="text">Hiện dòng chữ</option>
+          <option value="over">Đếm âm (quá giờ, màu đỏ)</option>
+        </select></div>
+      <div class="field" id="endTextField" hidden><label for="endText">Chữ khi hết</label>
+        <input type="text" id="endText" value="Chúng ta cùng bắt đầu" maxlength="60"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var cd = $("cd"), digits = $("cdDigits"), led = $("led");
+  var state = {
+    weight: 600, box: "none", tick: "roll", show: "zoom", last: "beat", warn: "on",
+    color: "#ffffff", anchor: 4, preset: "center", bg: "video",
+    duration: 300, remaining: 300, running: false, live: false, startedAt: 0, base: 300
+  };
+  var shown = [];          // ký tự đang hiện ở từng ô
+  var bigMode = false, doneMode = false, hideTimer = null;
+
+  // Lưới neo 3 x 3
+  var anchorEl = $("anchor");
+  for (var i = 0; i < 9; i++) {
+    var b = document.createElement("button");
+    b.dataset.v = i; b.setAttribute("aria-label", "Neo " + (i + 1)); b.setAttribute("aria-pressed", i === 4 ? "true" : "false");
+    anchorEl.appendChild(b);
+  }
+
+  function seg(id, key, after) {
+    $(id).addEventListener("click", function (e) {
+      var btn = e.target.closest("button"); if (!btn) return;
+      [].forEach.call($(id).querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", x === btn ? "true" : "false"); });
+      state[key] = btn.dataset.v; if (after) after(); else layout();
+    });
+  }
+  function press(id, value) {
+    [].forEach.call($(id).querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", String(x.dataset.v) === String(value) ? "true" : "false"); });
+  }
+  seg("weightSeg", "weight"); seg("boxSeg", "box"); seg("tickSeg", "tick"); seg("showSeg", "show");
+  seg("lastSeg", "last", function () { rebuild(); }); seg("warnSeg", "warn", function () { render(true); });
+  seg("colors", "color"); seg("anchor", "anchor", function () { state.anchor = +state.anchor; press("presets", ""); layout(); });
+  seg("bgSeg", "bg", function () {
+    $("bg").className = "bg bg-" + state.bg;
+    $("slideText").style.opacity = (state.bg === "slide" || state.bg === "light") ? 1 : 0;
+  });
+  seg("presets", "preset", function () {
+    var p = state.preset;
+    if (p === "center") set(34, 4, "none", "Buổi nhóm bắt đầu sau");
+    if (p === "corner") set(9, 2, "glass", "");
+    if (p === "band") set(12, 7, "glass", "Bắt đầu sau");
+    layout();
+  });
+  function set(size, anchor, box, label) {
+    $("size").value = size; state.anchor = anchor; state.box = box; $("label").value = label;
+    press("anchor", anchor); press("boxSeg", box);
+  }
+  ["font", "size", "label", "endText"].forEach(function (id) { $(id).addEventListener("input", function () { if (id !== "endText") press("presets", ""); layout(); render(true); }); });
+  $("zone").addEventListener("change", function () { led.classList.toggle("show-zone", this.checked); layout(); });
+  $("end").addEventListener("change", function () { $("endTextField").hidden = this.value !== "text"; });
+
+  // Bố trí: cỡ theo chiều cao màn; neo 3 x 3; hàng dưới tự tránh 1/6 dưới của LED.
+  function layout() {
+    var size = +$("size").value; $("sizeOut").textContent = size + "%";
+    var big = bigMode;
+    cd.style.fontFamily = $("font").value;
+    cd.style.fontWeight = state.weight;
+    cd.style.fontSize = (big ? 62 : size) + "cqh";
+    cd.className = "cd box-" + (big ? "none" : state.box);
+    var a = big ? 4 : state.anchor, col = a % 3, row = Math.floor(a / 3);
+    var m = 3.2; // lề, % bề rộng
+    cd.style.left = cd.style.right = cd.style.top = cd.style.bottom = "auto";
+    var tx = "0", ty = "0";
+    if (col === 0) cd.style.left = m + "cqw"; else if (col === 2) cd.style.right = m + "cqw"; else { cd.style.left = "50%"; tx = "-50%"; }
+    if (row === 0) cd.style.top = (m * 16 / 9) + "cqh";
+    else if (row === 2) cd.style.bottom = (16.667 + 2.5) + "cqh";
+    else { cd.style.top = (big ? 50 : 41.7) + "%"; ty = "-50%"; }   // giữa của vùng xem chính (5/6 trên)
+    cd.style.transform = "translate(" + tx + "," + ty + ")";
+    $("cdLabel").textContent = big ? "" : $("label").value;
+    $("cdLabel").style.display = (!big && $("label").value) ? "" : "none";
+    paint();
+  }
+  function paint() {
+    var r = state.remaining, c = state.color;
+    if (r < 0) c = "#f47272"; else if (state.warn === "on" && r <= 60 && state.duration > 60) c = "#e8cf55";
+    if (state.warn === "on" && r <= 60 && r >= 0 && state.duration <= 60 && r <= 10) c = "#e8cf55";
+    if (doneMode) c = state.color;
+    cd.style.color = c;
+  }
+
+  function format(sec) {
+    var neg = sec < 0, s = Math.abs(sec), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return (neg ? "-" : "") + (h > 0 ? h + ":" + p(m) : p(m)) + ":" + p(x);
+  }
+
+  function rebuild() { shown = []; digits.innerHTML = ""; render(true); }
+
+  // Vẽ số: mỗi ký tự một ô rộng cố định, chỉ ô đổi mới chuyển động.
+  function render(force) {
+    var r = state.remaining;
+    $("deckValue").textContent = format(r);
+    $("deckValue").className = "value" + (r < 0 ? " over" : r <= 120 ? " warn" : "");
+    var wantBig = state.last === "big" && state.live && r <= 10 && r > 0;
+    if (wantBig !== bigMode) { bigMode = wantBig; shown = []; digits.innerHTML = ""; layout(); }
+    if (doneMode) return;
+    var text = bigMode ? String(r) : format(Math.max(r, $("end").value === "over" ? -86400 : 0));
+    if (shown.length !== text.length) { shown = []; digits.innerHTML = ""; }
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      var cell = digits.children[i];
+      if (!cell) {
+        cell = document.createElement("span");
+        cell.className = "cell" + (ch === ":" ? " sep" : ch === "-" ? " minus" : "");
+        digits.appendChild(cell);
+      }
+      if (shown[i] === ch && !force) continue;
+      if (shown[i] === ch) continue;
+      var animate = shown[i] !== undefined && state.live;
+      swap(cell, ch, animate ? (bigMode ? "pop" : state.tick) : "cut");
+      shown[i] = ch;
+    }
+    paint();
+    if (state.live && state.last === "beat" && r <= 10 && r > 0 && !bigMode) {
+      cd.style.animation = "none"; void cd.offsetWidth; cd.style.animation = "beat 420ms var(--ease)";
+    }
+  }
+  function swap(cell, ch, kind) {
+    var old = cell.querySelector(".glyph");
+    var g = document.createElement("span"); g.className = "glyph"; g.textContent = ch;
+    if (kind === "cut" || !old) { cell.innerHTML = ""; cell.appendChild(g); return; }
+    var dur = kind === "pop" ? 300 : 260;
+    if (kind === "fade") { old.style.animation = "out-fade " + dur + "ms ease both"; g.style.animation = "in-fade " + dur + "ms ease both"; }
+    if (kind === "roll") { old.style.animation = "out-roll " + dur + "ms var(--ease) both"; g.style.animation = "in-roll " + dur + "ms var(--ease) both"; }
+    if (kind === "pop") { old.remove(); cell.style.overflow = "visible"; g.style.animation = "in-pop " + dur + "ms var(--ease) both"; }
+    cell.appendChild(g);
+    if (kind !== "pop") setTimeout(function () { old.remove(); }, dur);
+  }
+
+  // Lên, xuống LED
+  function setLive(on) {
+    clearTimeout(hideTimer);
+    state.live = on; doneMode = false;
+    $("btnLive").classList.toggle("on", on);
+    $("btnLive").firstChild.textContent = on ? "Đang trên LED" : "Lên LED";
+    $("lamp").classList.toggle("on", on);
+    $("ledState").textContent = on ? "Màn LED · đếm ngược đang lên" : "Màn LED · đếm ngược chưa lên";
+    if (on) {
+      cd.hidden = false; rebuild(); layout();
+      cd.style.animation = "show-" + state.show + " 420ms var(--ease) both";
+    } else {
+      cd.style.animation = "show-" + state.show + " 320ms var(--ease) both reverse";
+      hideTimer = setTimeout(function () { cd.hidden = true; cd.style.animation = "none"; }, 320);
+    }
+  }
+  $("btnLive").addEventListener("click", function () { setLive(!state.live); });
+
+  // Đồng hồ: chỉ giữ mốc, giá trị tính từ giờ hệ thống (như lõi của app).
+  function now() { return Date.now() / 1000; }
+  function setDuration(sec) { state.duration = sec; state.base = sec; state.remaining = sec; state.running = false; $("btnRun").textContent = "Chạy"; doneMode = false; bigMode = false; if (state.live) { rebuild(); layout(); cd.hidden = false; } render(true); }
+  $("btnRun").addEventListener("click", function () {
+    state.running = !state.running; this.textContent = state.running ? "Dừng" : "Chạy";
+    if (state.running) state.startedAt = now(); else state.base = state.remaining;
+  });
+  $("btnReset").addEventListener("click", function () { setDuration(state.duration); });
+  [].forEach.call(document.querySelectorAll("[data-set]"), function (b) { b.addEventListener("click", function () { setDuration(+b.dataset.set); }); });
+
+  function finish() {
+    var mode = $("end").value;
+    if (mode === "over" || !state.live) return;
+    if (mode === "hold") { state.running = false; $("btnRun").textContent = "Chạy"; return; }
+    state.running = false; $("btnRun").textContent = "Chạy";
+    if (mode === "hide") { setLive(false); return; }
+    doneMode = true; bigMode = false; layout();
+    $("cdLabel").style.display = "none";
+    digits.innerHTML = '<span class="done-text"></span>'; digits.firstChild.textContent = $("endText").value; shown = []; paint();
+    cd.style.animation = "none"; void cd.offsetWidth; cd.style.animation = "show-zoom 420ms var(--ease) both";
+  }
+  setInterval(function () {
+    if (!state.running) return;
+    var r = Math.ceil(state.base - (now() - state.startedAt));
+    if (r === state.remaining) return;
+    var crossed = state.remaining > 0 && r <= 0;
+    state.remaining = r;
+    if (crossed && $("end").value !== "over") { state.remaining = 0; render(); finish(); return; }
+    render();
+  }, 100);
+
+  layout(); render(true);
+})();
+</script>
+</body>
+</html>
