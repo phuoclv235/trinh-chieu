@@ -119,6 +119,19 @@ struct AppSettingsTests {
         #expect(!lenient.nodeHost.nodeAudio)
     }
 
+    @Test("TM.9: Zoom và camera trên máy con lưu trong cài đặt; cài đặt cũ thiếu trường thì theo khoá UserDefaults cũ")
+    func nodeHostRelayInputs() throws {
+        var saved = AppSettings()
+        saved.nodeHost = NodeHostSettings(enabled: true, relayInputs: false)
+        let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(!again.nodeHost.relayInputs)
+        saved.nodeHost.relayInputs = true
+        let on = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(on.nodeHost.relayInputs)
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"nodeHost":{"enabled":true}}"#.utf8))
+        #expect(old.nodeHost.relayInputs == NodeHostSettings.legacyRelayInputs)
+    }
+
     @Test("Phần khuất (TB.4): mặc định đầu ra chính 0,5 m trên màn 3 m, cửa sổ phát không khuất; số lạ không khuất")
     func blindZoneDefaults() throws {
         #expect(BlindZoneSettings.defaults(for: .program).viewingArea == .hallLED)

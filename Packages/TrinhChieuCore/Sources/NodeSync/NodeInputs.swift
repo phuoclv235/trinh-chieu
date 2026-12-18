@@ -158,6 +158,13 @@ public struct NodeInputPlan: Sendable, Hashable {
         self.selected = selected
         self.dropped = dropped
     }
+
+    /// Phần kế hoạch của một máy con (TM.9, dòng "Nguồn vào" ở Cài đặt › Máy con): nguồn trên cảnh của nó được chuyển
+    /// tiếp (theo thứ tự kế hoạch) và nguồn trên cảnh của nó bị bỏ vì quá ngân sách.
+    public func split(for scenes: [RenderScene]) -> (received: [InputSourceID], held: [InputSourceID]) {
+        let present = NodeInputPlanner.areas(in: scenes)
+        return (selected.filter { present[$0] != nil }, dropped.filter { present[$0] != nil })
+    }
 }
 
 /// Chọn nguồn cần chuyển tiếp từ các cảnh đang gửi cho máy con đang nối (mục 3.1): chỉ nguồn nằm trong cảnh của Đầu

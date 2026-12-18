@@ -108,6 +108,27 @@ struct NodesSettingsTab: View {
                 }
                 .disabled(!enabled)
                 .opacity(enabled ? 1 : 0.5)
+                // TM.9: chuyển tiếp Nguồn vào (mẫu `settings-inputs`); mặc định Bật.
+                SettingsRow(
+                    title: "Zoom và camera trên máy con",
+                    detail: NodeHostText.relayInputsHint
+                ) {
+                    SegmentedChoice<Bool>(
+                        options: [.init(value: false, title: "Tắt"), .init(value: true, title: "Bật")],
+                        selection: Binding(
+                            get: { environment.settings.value.nodeHost.relayInputs },
+                            set: { bridge.setRelayInputs($0, environment: environment) }),
+                        accessibilityTitle: Text(verbatim: NodeHostText.relayInputsField)
+                    )
+                    .frame(height: 24)
+                }
+                .disabled(!enabled)
+                .opacity(enabled ? 1 : 0.5)
+                if enabled, environment.settings.value.nodeHost.relayInputs,
+                    let notice = NodeHostText.inputBudgetNotice(held: bridge.heldInputNames)
+                {
+                    inputBudgetNotice(lead: notice.lead, text: notice.text)
+                }
                 // TM.6: đổi máy này thành máy con (mở lại ứng dụng).
                 SettingsRow(
                     title: "Chế độ của máy này",
@@ -181,6 +202,22 @@ struct NodesSettingsTab: View {
     // MARK: - Cảnh đầu ra riêng (TM.8)
 
     /// Danh sách Cảnh, Cảnh của máy chủ, trần kênh riêng, ảnh nhỏ cho ô màn của máy con.
+    /// Dòng cảnh báo quá 4 nguồn trong nhóm "Khi có máy con" (mẫu `settings-inputs-over`).
+    private func inputBudgetNotice(lead: String, text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: "exclamationmark.triangle").font(.system(size: 11)).foregroundStyle(Palette.late)
+                .accessibilityHidden(true)
+            (Text(verbatim: lead + " ").bold() + Text(verbatim: text))
+                .font(Typography.caption).foregroundStyle(Palette.text2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .background(Palette.late.opacity(0.08))
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 1) }
+        .accessibilityElement(children: .combine)
+    }
+
     private var lookContext: NodeLookContext {
         NodeLookContext(
             looks: { target in

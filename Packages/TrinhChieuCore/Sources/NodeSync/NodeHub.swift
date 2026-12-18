@@ -527,6 +527,15 @@ public actor NodeHub {
         channels.sorted().compactMap { publishedScene(for: $0) }
     }
 
+    /// Cảnh đã phát gần nhất của các kênh một máy con **đang có luồng mở** nhận (TM.9, dòng "Nguồn vào" của máy con);
+    /// rỗng khi máy con chưa nối.
+    public func publishedScenes(forNode nodeID: NodeID) -> [RenderScene] {
+        guard let ids = listeners[nodeID], !ids.isEmpty else {
+            return []
+        }
+        return publishedScenes(for: channels(of: nodeID))
+    }
+
     // MARK: - Danh sách cần có
 
     /// Danh sách cần có mới (TM.3; mọi máy con dùng chung một danh sách ở đợt đầu). `version` khác lần trước thì mọi

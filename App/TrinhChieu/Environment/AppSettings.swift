@@ -286,16 +286,27 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     var nodeAudio = false
     /// "Khi máy chủ thoát" (TM.7): `true` là Về đen; mặc định Giữ hình.
     var blackOnExit = false
+    /// "Zoom và camera trên máy con" (TM.9): chuyển tiếp Nguồn vào sang máy con; mặc định bật. Cài đặt cũ chưa có
+    /// trường này thì đọc khoá `UserDefaults` ``legacyRelayInputsKey`` (trước khi có công tắc trên giao diện).
+    var relayInputs = true
+
+    /// Khoá `UserDefaults` cũ tắt chuyển tiếp Nguồn vào (TM.9 trước mẫu `settings-inputs`); chỉ còn đọc làm giá trị đầu.
+    static let legacyRelayInputsKey = "TCNodeRelayInputs"
+
+    static var legacyRelayInputs: Bool {
+        UserDefaults.standard.object(forKey: legacyRelayInputsKey) as? Bool ?? true
+    }
 
     init(
         enabled: Bool = false, copyWholeLibrary: Bool = false, masterID: UUID? = nil, nodeAudio: Bool = false,
-        blackOnExit: Bool = false
+        blackOnExit: Bool = false, relayInputs: Bool? = nil
     ) {
         self.enabled = enabled
         self.copyWholeLibrary = copyWholeLibrary
         self.masterID = masterID
         self.nodeAudio = nodeAudio
         self.blackOnExit = blackOnExit
+        self.relayInputs = relayInputs ?? Self.legacyRelayInputs
     }
 
     init(from decoder: any Decoder) throws {
@@ -305,6 +316,8 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
         masterID = (try? container.decodeIfPresent(UUID.self, forKey: .masterID)) ?? nil
         nodeAudio = ((try? container.decodeIfPresent(Bool.self, forKey: .nodeAudio)) ?? nil) ?? false
         blackOnExit = ((try? container.decodeIfPresent(Bool.self, forKey: .blackOnExit)) ?? nil) ?? false
+        relayInputs =
+            ((try? container.decodeIfPresent(Bool.self, forKey: .relayInputs)) ?? nil) ?? Self.legacyRelayInputs
     }
 }
 

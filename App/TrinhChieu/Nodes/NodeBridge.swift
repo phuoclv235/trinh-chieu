@@ -41,6 +41,8 @@ import os
     private(set) var masterName = NodeBridge.computerName
     /// Ảnh thử đang bật trên màn nào của máy con nào (TM.7); tự tắt sau 30 giây.
     private(set) var testPatterns = NodeTestPatternSchedule()
+    /// Tên nguồn trên cảnh của máy con bị bỏ vì quá 4 nguồn (TM.9, mẫu `settings-inputs-over`).
+    private(set) var heldInputNames: [String] = []
     /// Kênh riêng (vai gốc + Cảnh đầu ra riêng, TM.8) đang được gán trên mọi máy con; tối đa 4.
     private(set) var usedPrivateChannels: Set<NodeChannel> = []
     /// Ảnh nhỏ của từng kênh cho ô màn ở Cài đặt › Máy con (xem trước = đầu ra), chỉ dựng khi thẻ đang mở.
@@ -92,18 +94,13 @@ import os
     @ObservationIgnored private var relayPlan: [InputSourceID] = []
     @ObservationIgnored private var relayRate = NodeInputRateGovernor()
     @ObservationIgnored private var inputProblems: [WarningCenter.NodeProblem] = []
+    /// Phần kế hoạch chuyển tiếp của từng máy con đang nối (tên nguồn đang nhận, tên nguồn giữ hình cũ), cho dòng
+    /// "Nguồn vào" (mẫu `settings-inputs`).
+    @ObservationIgnored private var relayParts: [NodeID: (received: [String], held: [String])] = [:]
 
     /// Hàng đợi đọc thông tin tệp cho Danh sách cần có (ổ NAS chậm không giữ luồng chính hay luồng của Swift
     /// Concurrency).
     nonisolated private static let factsQueue = DispatchQueue(label: "app.trinhchieu.node.manifest", qos: .utility)
-    /// Khoá `UserDefaults` tắt chuyển tiếp Nguồn vào sang máy con (TM.9, mặc định bật). Công tắc trên giao diện thuộc
-    /// mẫu bổ sung chưa duyệt (đặc tả TM.9 mục 6).
-    nonisolated static let relayInputsKey = "TCNodeRelayInputs"
-
-    nonisolated static var relayInputsEnabled: Bool {
-        UserDefaults.standard.object(forKey: relayInputsKey) as? Bool ?? true
-    }
-
     /// Danh sách cần có dựng lại ít nhất chừng này giây một lần (tệp đổi trên đĩa).
     nonisolated static let manifestRefresh: TimeInterval = 30
 
@@ -157,6 +154,13 @@ import os
     func setBlackOnExit(_ value: Bool, environment: AppEnvironment) {
         environment.settings.value.nodeHost.blackOnExit = value
         pushOptions(environment)
+    }
+
+    /// "Zoom và camera trên máy con" (TM.9): tắt thì nhịp kế tiếp thôi chuyển tiếp mọi nguồn (máy con giữ khung cuối
+    /// của lớp).
+    func setRelayInputs(_ value: Bool, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.relayInputs = value
+        logger.info("Chuyển tiếp Nguồn vào sang máy con: \(value ? "bật" : "tắt", privacy: .public)")
     }
 
     nonisolated static func options(_ settings: NodeHostSettings) -> NodeOptions {
@@ -248,6 +252,8 @@ import os
         relay.start()
         self.relay = relay
         relayPlan = []
+        relayParts = [:]
+        heldInputNames = []
         relayRate = NodeInputRateGovernor()
         inputProblems = []
         let takeover = Self.takeover(router: router, files: files, inputs: relay.fanout)
@@ -300,6 +306,8 @@ import os
         relay?.stop()
         relay = nil
         relayPlan = []
+        relayParts = [:]
+        heldInputNames = []
         inputProblems = []
         host?.setNodes(nil, advertisement: nil)
         host = nil
@@ -674,9 +682,13 @@ import os
         }
         let known = Set(nodes.map(\.id))
         let fresh = nodes.map { node in
-            NodeRow(
+            var row = NodeRow(
                 node: node, status: byID[node.id], manifest: manifest, masterVersion: Self.appVersion, now: now,
                 lookNames: lookNames)
+            if let part = relayParts[node.id] {
+                row.attachInputs(received: part.received, held: part.held)
+            }
+            return row
         }
         if fresh != rows { rows = fresh }
         updateLookProblems()
@@ -702,18 +714,37 @@ import os
 
     /// Nhịp 1 giây: nguồn trong cảnh của các Đầu ra đích mà máy con đang nối được gán (tối đa 4, lớn nhất trước), nhịp
     /// khung theo số khung rớt của vòng dựng hình máy chủ, chỉnh hình theo nguồn; danh sách sẵn sàng thành sự kiện
-    /// `inputs`. Tắt bằng khoá `TCNodeRelayInputs` thì không nguồn nào được chuyển tiếp.
+    /// `inputs`. Tắt công tắc "Zoom và camera trên máy con" (``NodeHostSettings/relayInputs``) thì không nguồn nào
+    /// được chuyển tiếp.
     private func updateRelay(_ environment: AppEnvironment, router: NodeRouter) async {
         guard let relay else { return }
         let plan: NodeInputPlan
-        if Self.relayInputsEnabled {
+        var nodeScenes: [NodeID: [RenderScene]] = [:]
+        if environment.settings.value.nodeHost.relayInputs {
             let targets = await router.hub.connectedTargets
             let scenes = await router.hub.publishedScenes(for: targets)
             plan = NodeInputPlanner.plan(scenes: scenes, previous: relayPlan)
+            for row in rows {
+                let mine = await router.hub.publishedScenes(forNode: row.id)
+                if !mine.isEmpty { nodeScenes[row.id] = mine }
+            }
         } else {
             plan = NodeInputPlan()
         }
         guard self.relay === relay else { return }
+        let sources = environment.settings.value.inputSources.sources
+        // Tên như Thanh lớp (không đếm người: không đánh thức bộ điều khiển Zoom chỉ để lấy tên).
+        func name(_ id: InputSourceID) -> String {
+            sources.first { $0.id == id }?.name ?? LayerBarSummary.inputName(id, guests: 0)
+        }
+        var parts: [NodeID: (received: [String], held: [String])] = [:]
+        for (nodeID, scenes) in nodeScenes {
+            let part = plan.split(for: scenes)
+            parts[nodeID] = (part.received.map(name), part.held.map(name))
+        }
+        relayParts = parts
+        let held = plan.dropped.map(name)
+        if held != heldInputNames { heldInputNames = held }
         if plan.selected != relayPlan {
             let names = plan.selected.map(\.rawValue).joined(separator: ", ")
             logger.info("Nguồn vào chuyển tiếp cho máy con: \(names, privacy: .public)")
