@@ -136,6 +136,13 @@ struct MainWindowView: View {
         )
     }
 
+    private var sourceAdjustBinding: Binding<SourceAdjustRequest?> {
+        Binding(
+            get: { environment.captureSources.adjusting },
+            set: { if $0 == nil { environment.captureSources.closeAdjust() } }
+        )
+    }
+
     var body: some View {
         let mode = WorkspaceMode(rawValue: modeRaw) ?? .live
         VStack(spacing: 0) {
@@ -178,6 +185,9 @@ struct MainWindowView: View {
         }
         .sheet(item: cameraSetupBinding) { request in
             CameraSetupSheet(request: request)
+        }
+        .sheet(item: sourceAdjustBinding) { request in
+            SourceAdjustSheet(request: request)
         }
         .sheet(
             item: Binding(
