@@ -322,7 +322,8 @@ struct ShowSnapshotTests {
         state.backgroundUnderInput = under
         let data = try ShowSnapshot(state: state, savedAt: savedAt, appBuild: "0.9.10").encoded()
         let json = String(decoding: data, as: UTF8.self)
-        #expect(json.contains("\"background\"") && !json.contains("\"zoom\""))
+        // Khoá lớp "zoom" (không phải giá trị "zoom" của kiểu đếm ngược TB.5).
+        #expect(json.contains("\"background\"") && !json.contains("\"zoom\":"))
         return data
     }
 
