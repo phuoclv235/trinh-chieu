@@ -311,6 +311,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** đưa khung đúng nhịp thật 33 ms; kiểm mọi khung được đếm (`framesWritten + framesDropped == 60`) và ít nhất 45 khung được ghi. Sửa ở PR 324.
 - **Phòng:** test bộ ghi, bộ mã hoá thời gian thực đưa dữ liệu theo nhịp thật; đừng đòi gần đủ khung khi nhồi nhanh hơn thời gian thực.
 
+### CI-36. Mở lại thư viện khi kho cũ chưa đóng: "database is locked"
+
+- **Dấu hiệu:** `SQLite error 5: database is locked`
+- **Lần gặp:** 1 (2026-12-18, PR 344, job coverage: `GeneratedBackgroundStoreTests.swift:102` "Tệp .tcbg hỏng…" chờ 41 giây rồi đỏ; test từ PR 345).
+- **Nguyên nhân:** test mở `LibraryStore` lần hai trên cùng thư mục khi kho đầu còn giữ chỉ mục SQLite; máy bận thì khoá chưa nhả kịp.
+- **Cách sửa:** `await store.close()` trước khi mở lại (như `MediaCleanupPerformanceTests`).
+- **Phòng:** test mở lại thư viện luôn đóng kho cũ trước.
+
 ## 5. Mẫu thêm mục mới
 
 ```
