@@ -30,7 +30,7 @@ import os
         self.client = client
     }
 
-    static var now: NodeClientTime {
+    nonisolated static var now: NodeClientTime {
         NodeClientTime(uptime: ProcessInfo.processInfo.systemUptime)
     }
 
