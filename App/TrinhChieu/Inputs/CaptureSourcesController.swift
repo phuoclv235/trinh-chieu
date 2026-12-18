@@ -46,6 +46,11 @@ import os
     var cameraSetup: CameraSetupRequest?
     /// Mã trong hub của hình xem trước trong hộp camera: phiên xem trước riêng, hoặc nguồn đang chạy trên đúng thiết bị.
     private(set) var cameraPreviewID: InputSourceID?
+    /// Nguồn đang mở hộp Chỉnh hình (N3a.3).
+    var adjusting: SourceAdjustRequest?
+    /// Khung thô (chưa chỉnh) mới nhất của nguồn đang chỉnh hình, rộng 960 điểm ảnh: hộp tự áp phép chỉnh lên để vẽ, và
+    /// đọc màu ở đây khi Lấy trắng.
+    private(set) var adjustFrame: CGImage?
 
     @ObservationIgnored private var supervisor: ScreenCaptureSupervisor?
     /// Camera (TV.1 PR 2): ngân sách và đường bắt riêng, cùng bảng trạng thái với Nguồn bắt hình.
@@ -298,6 +303,66 @@ import os
         apply(next)
     }
 
+    // MARK: - Chỉnh hình nguồn (N3a.3)
+
+    /// Mở hộp Chỉnh hình cho nguồn `id`.
+    func openAdjust(_ id: InputSourceID) {
+        guard list[id] != nil else { return }
+        adjustFrame = nil
+        adjusting = SourceAdjustRequest(sourceID: id)
+    }
+
+    /// Đẩy phép chỉnh lên bộ trộn ngay (kéo là thấy ở LED, hình gửi Zoom, xem trước), chưa lưu cài đặt. `nil`: vẽ
+    /// nguyên khung (giữ "So với gốc").
+    func previewAdjust(_ adjust: SourceAdjust?, for id: InputSourceID) {
+        hub?.setAdjust(adjust, for: id)
+    }
+
+    /// Lưu phép chỉnh vào cài đặt (hộp gọi sau 0,3 giây ngừng kéo, và khi đóng).
+    func commitAdjust(_ adjust: SourceAdjust, for id: InputSourceID) {
+        guard var source = list[id] else { return }
+        let cleaned = adjust.clamped()
+        let stored: SourceAdjust? = cleaned.isNone ? nil : cleaned
+        guard source.adjust != stored else {
+            hub?.setAdjust(stored, for: id)
+            return
+        }
+        source.adjust = stored
+        var next = list
+        guard next.upsert(source) else { return }
+        apply(next)
+    }
+
+    /// Chép phần màu (Sáng, Tương phản, Bão hoà, Nhiệt màu, Xanh – hồng) sang các nguồn `targets`; Xoay 180° của
+    /// nguồn đích giữ nguyên.
+    func copyAdjust(_ adjust: SourceAdjust, to targets: [InputSourceID]) {
+        var next = list
+        var changed = false
+        for id in targets {
+            guard var source = next[id] else { continue }
+            source.adjust = SourceAdjustRequest.copyingColor(of: adjust, onto: source.adjust)
+            changed = next.upsert(source) || changed
+        }
+        if changed { apply(next) }
+    }
+
+    /// Đóng hộp Chỉnh hình.
+    func closeAdjust() {
+        adjusting = nil
+        adjustFrame = nil
+    }
+
+    /// Làm mới khung thô của hộp Chỉnh hình (hộp gọi 5 lần mỗi giây khi đang mở). Nguồn chưa chạy thì giữ khung cũ.
+    func refreshAdjustFrame(hub: InputFrameHub) {
+        guard let id = adjusting?.sourceID, let image = thumbnail(of: id, hub: hub, width: 960) else { return }
+        adjustFrame = image
+    }
+
+    /// Nguồn `id` đang có hình (đang chạy).
+    func isRunning(_ id: InputSourceID) -> Bool {
+        statuses[id] == .running
+    }
+
     // MARK: - Sửa danh sách
 
     /// Lưu nguồn đang sửa (nguồn mới thì thêm vào cuối).
@@ -420,6 +485,20 @@ import os
         )
         .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
         return ciContext.createCGImage(flipped, from: flipped.extent)
+    }
+}
+
+/// Hộp Chỉnh hình đang mở cho một nguồn (N3a.3).
+struct SourceAdjustRequest: Identifiable, Equatable {
+    let id = UUID()
+    let sourceID: InputSourceID
+
+    /// Phép chỉnh của nguồn đích sau khi chép phần màu của `adjust`: giữ Xoay 180° của đích. Kết quả không chỉnh gì
+    /// thì `nil` (không ghi vào cài đặt).
+    static func copyingColor(of adjust: SourceAdjust, onto target: SourceAdjust?) -> SourceAdjust? {
+        var result = adjust.clamped()
+        result.rotate180 = target?.rotate180 ?? false
+        return result.isNone ? nil : result
     }
 }
 
