@@ -6,6 +6,16 @@ public enum PresentationKind: String, Sendable, Hashable, Codable, CaseIterable 
     case generic
 }
 
+/// Loại nội dung của một bộ ở kệ Nội dung (T1.26). Chỉ có nghĩa khi `kind` là `generic`; thiếu là "Khác".
+public enum PresentationCategory: String, Sendable, Hashable, Codable, CaseIterable {
+    /// Thông báo.
+    case announcement
+    /// Bài giảng.
+    case sermon
+    /// Trình bày.
+    case talk
+}
+
 /// Loại nhãn đoạn.
 public enum GroupLabelKind: String, Sendable, Hashable, Codable, CaseIterable {
     case verse
@@ -100,12 +110,17 @@ public struct Presentation: Sendable, Hashable, Codable, Identifiable {
     public var arrangements: [Arrangement]
     /// `nil` là thứ tự các đoạn như trong `groups`.
     public var activeArrangementID: UUID?
+    /// Loại nội dung (T1.26). `nil` là chưa đặt ("Khác", hoặc loại do `ContentClassifier` đoán). Luôn `nil` với
+    /// bài hát. Trường cộng thêm của `schemaVersion` 1: chỉ ghi khi khác `nil`.
+    public var category: PresentationCategory?
+    /// Giữ lâu dài (T1.26): không vào nhóm "Cũ hơn 4 tuần", không bị "Dọn…". Chỉ ghi khi `true`.
+    public var pinned: Bool
 
     public init(
         schemaVersion: Int = DocumentMigration.currentSchemaVersion, id: UUID = UUID(), kind: PresentationKind,
         title: String, createdAt: Date, modifiedAt: Date, tags: [String] = [], themeID: UUID? = nil,
         song: SongInfo? = nil, groups: [SlideGroup] = [], arrangements: [Arrangement] = [],
-        activeArrangementID: UUID? = nil
+        activeArrangementID: UUID? = nil, category: PresentationCategory? = nil, pinned: Bool = false
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -119,6 +134,58 @@ public struct Presentation: Sendable, Hashable, Codable, Identifiable {
         self.groups = groups
         self.arrangements = arrangements
         self.activeArrangementID = activeArrangementID
+        self.category = kind == .song ? nil : category
+        self.pinned = pinned
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, id, kind, title, createdAt, modifiedAt, tags, themeID, song, groups, arrangements
+        case activeArrangementID, category, pinned
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let kind = try container.decode(PresentationKind.self, forKey: .kind)
+        // `category`, `pinned` (T1.26): thiếu, giá trị lạ hay sai kiểu (bản mới hơn ghi, sửa tay) đọc thành
+        // `nil` / `false`, bộ vẫn đọc được.
+        let rawCategory = (try? container.decodeIfPresent(String.self, forKey: .category)) ?? nil
+        self.init(
+            schemaVersion: try container.decode(Int.self, forKey: .schemaVersion),
+            id: try container.decode(UUID.self, forKey: .id),
+            kind: kind,
+            title: try container.decode(String.self, forKey: .title),
+            createdAt: try container.decode(Date.self, forKey: .createdAt),
+            modifiedAt: try container.decode(Date.self, forKey: .modifiedAt),
+            tags: try container.decode([String].self, forKey: .tags),
+            themeID: try container.decodeIfPresent(UUID.self, forKey: .themeID),
+            song: try container.decodeIfPresent(SongInfo.self, forKey: .song),
+            groups: try container.decode([SlideGroup].self, forKey: .groups),
+            arrangements: try container.decode([Arrangement].self, forKey: .arrangements),
+            activeArrangementID: try container.decodeIfPresent(UUID.self, forKey: .activeArrangementID),
+            category: rawCategory.flatMap(PresentationCategory.init(rawValue:)),
+            pinned: ((try? container.decodeIfPresent(Bool.self, forKey: .pinned)) ?? nil) ?? false)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(schemaVersion, forKey: .schemaVersion)
+        try container.encode(id, forKey: .id)
+        try container.encode(kind, forKey: .kind)
+        try container.encode(title, forKey: .title)
+        try container.encode(createdAt, forKey: .createdAt)
+        try container.encode(modifiedAt, forKey: .modifiedAt)
+        try container.encode(tags, forKey: .tags)
+        try container.encodeIfPresent(themeID, forKey: .themeID)
+        try container.encodeIfPresent(song, forKey: .song)
+        try container.encode(groups, forKey: .groups)
+        try container.encode(arrangements, forKey: .arrangements)
+        try container.encodeIfPresent(activeArrangementID, forKey: .activeArrangementID)
+        if kind != .song {
+            try container.encodeIfPresent(category, forKey: .category)
+        }
+        if pinned {
+            try container.encode(pinned, forKey: .pinned)
+        }
     }
 
     /// Bài hát mới: một đoạn "verse 1" có một trang với một phần tử chữ ở ô `body`, một thứ tự hát "Mặc định".

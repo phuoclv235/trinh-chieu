@@ -22,14 +22,16 @@ extension Slide {
 }
 
 extension Presentation {
-    /// Bộ trình chiếu `generic` từ một loạt ảnh: một đoạn tên `groupName`, mỗi ảnh một trang.
+    /// Bộ trình chiếu `generic` loại Trình bày từ một loạt ảnh: một đoạn tên `groupName`, mỗi ảnh một trang.
     public static func fromImages(
         _ sources: [ImageSlideSource], title: String, groupName: String = "Ảnh", canvasSize: PixelSize = .fullHD,
         now: Date = Date()
     ) -> Presentation {
         let slides = sources.map { Slide.image($0, canvasSize: canvasSize) }
         let group = SlideGroup(label: GroupLabel(kind: .custom, custom: groupName), slides: slides)
-        return Presentation(kind: .generic, title: title, createdAt: now, modifiedAt: now, groups: [group])
+        // Nhập PowerPoint, loạt ảnh (TN.1) mặc định là Trình bày ở kệ Nội dung (T1.26).
+        return Presentation(
+            kind: .generic, title: title, createdAt: now, modifiedAt: now, groups: [group], category: .talk)
     }
 
     /// Chèn mỗi ảnh thành một trang mới ngay sau `slideID`, theo thứ tự. `slideID` là `nil` hoặc không có thì thêm

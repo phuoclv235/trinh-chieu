@@ -85,6 +85,10 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Input/InputSource.swift` | `InputSource`, `Unicode` (mở rộng), `InputSourceList`: Một Nguồn vào của **máy này**: cửa sổ, ứng dụng, màn hình (TZ.4), luồng Zoom, camera (TV.1); danh sách giữ Camera chính và đổi bí danh `camera-main` ra mã thật (`resolved`, `inputRef`). |
 | `Input/SourceAdjust.swift` | `SourceAdjust`, `ColorMatrix3x4`: Chỉnh hình một Nguồn vào (N3a = TV.3, ĐC11): sáng, tương phản, bão hoà, cân trắng, xoay 180, Lấy trắng; gộp thành một ma trận màu cho bộ trộn. |
 | `Input/WindowMatcher.swift` | `WindowCandidate`, `WindowMatcher`, `InputDemand`: Nhận lại đúng cửa sổ của một Nguồn bắt hình sau khi ứng dụng kia đóng mở (TZ.4); `InputDemand` tính nguồn cần chạy, ngân sách camera riêng (TV.1). |
+| `Library/ContentClassifier.swift` | `ContentClassification`, `ContentClassifier`: Đoán loại cho bộ cũ chưa có trường `category` (T1.26 mục 3.2). |
+| `Library/ContentEdits.swift` | `Presentation` (mở rộng): Tạo, nhân bản, đổi loại bộ ở kệ Nội dung (T1.26 mục 3.2). |
+| `Library/ContentShelf.swift` | `ContentShelfItem`, `ContentShelfPlan`, `ContentShelfGroupKind`, `ContentShelfEntry`, `ContentShelfGroup`, `ContentShelf`: Xếp kệ Nội dung theo tuần (T1.26 mục 3.2). |
+| `Library/LibraryShelf.swift` | `LibraryShelf`, `Presentation` (mở rộng): Kệ của thư viện (T1.26) |
 | `Logging/LogModule.swift` | `LogModule`: Mã module trong nhật ký hệ thống và nhật ký sự cố (`docs/ban-do-ma.md` mục 3). |
 | `Logging/LogSink.swift` | `LogLevel`, `LogEntry`, `LogSink`, `NullLogSink`, `InMemoryLogSink`: Nơi ghi log của lõi. |
 | `Preflight/Preflight.swift` | `PreflightCheck`, `Preflight`, `ResumeOnce`: Kiểm tra trước buổi nhóm (TD.8): chạy các phép kiểm song song, mỗi phép có thời hạn, gộp và sắp kết quả. |
