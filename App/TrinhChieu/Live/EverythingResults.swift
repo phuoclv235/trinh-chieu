@@ -6,20 +6,31 @@ import SwiftUI
 /// khung Media khi ô tìm có chữ. Hai cột: trái là media theo lớp (dòng có hình nhỏ và nhãn lớp), phải là bài hát,
 /// Kinh Thánh, mẫu. Mỗi nhóm một dòng tiêu đề có nhãn và số kết quả; chữ khớp tô cam đất.
 struct EverythingResults: View {
+    /// Khoá nhớ công tắc "Tìm theo nghĩa" (TA.5 PR 3).
+    static let meaningKey = "search.meaning"
+
     let result: EverythingResult
+    /// Nhóm "Gần nghĩa" (mẫu `design/library-meaning.html`): dưới kết quả khớp chữ ở cột phải.
+    var related: RelatedResult = .empty
+    var searchesMeaning: Binding<Bool> = .constant(false)
     /// Dòng đang chọn bằng phím mũi tên (``EverythingRow/id``).
     let selectedID: String?
     /// Bấm một dòng: `true` là bấm đúp (lên màn ngay với bài hát, câu Kinh Thánh).
     let onPick: (EverythingRow, Bool) -> Void
 
     var body: some View {
-        if result.isEmpty && !result.scriptureSearchedButEmpty {
-            EmptyStateView(
-                systemImage: "magnifyingglass", title: "No results",
-                message: "Try fewer words, or search by hymn number."
-            )
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 32)
+        if result.isEmpty && !result.scriptureSearchedButEmpty && showsNearRows == false {
+            VStack(spacing: 0) {
+                EmptyStateView(
+                    systemImage: "magnifyingglass", title: "No results",
+                    message: "Try fewer words, or search by hymn number."
+                )
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 32)
+                meaningHeader
+                    .padding(.horizontal, 14)
+                if !searchesMeaning.wrappedValue { meaningOffNote.padding(.horizontal, 14) }
+            }
         } else {
             ScrollViewReader { proxy in
                 ScrollView {
@@ -63,8 +74,59 @@ struct EverythingResults: View {
             {
                 emptyScripture
             }
+            if column == .content {
+                nearSection
+            }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private var showsNearRows: Bool { searchesMeaning.wrappedValue && !related.isEmpty }
+
+    /// Nhóm Gần nghĩa: tiêu đề có công tắc; tắt thì một dòng giải thích; bật mà chưa có gì thì không có dòng nào.
+    @ViewBuilder private var nearSection: some View {
+        meaningHeader
+        if !searchesMeaning.wrappedValue {
+            meaningOffNote
+        } else {
+            ForEach(related.songs + related.verses) { row in
+                rowView(row, isNear: true)
+                    .id(row.id)
+            }
+        }
+    }
+
+    private var meaningHeader: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "sparkle.magnifyingglass")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Palette.text3)
+                .frame(width: 14)
+                .accessibilityHidden(true)
+            Text(verbatim: "Gần nghĩa")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.text2)
+                .fixedSize()
+            if searchesMeaning.wrappedValue {
+                Text(verbatim: "\(related.songs.count + related.verses.count) · theo chủ đề")
+                    .font(.system(size: 10.5).monospacedDigit())
+                    .foregroundStyle(Palette.text3)
+                    .fixedSize()
+            }
+            Rectangle().fill(Palette.line).frame(height: 1)
+                .padding(.leading, 4)
+            Toggle(isOn: searchesMeaning) { Text(verbatim: "Theo nghĩa") }
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .font(.system(size: 11))
+                .fixedSize()
+                .help(Text(verbatim: "Tìm theo nghĩa: thêm bài và câu cùng ý dù không trùng chữ. Chạy trên máy này."))
+        }
+        .frame(height: 30)
+    }
+
+    private var meaningOffNote: some View {
+        hint("Tìm theo nghĩa đang tắt. Bật để thấy thêm bài và câu cùng ý dù không trùng chữ.")
     }
 
     @ViewBuilder private var emptyScripture: some View {
@@ -84,13 +146,13 @@ struct EverythingResults: View {
             .frame(minHeight: 30, alignment: .leading)
     }
 
-    @ViewBuilder private func rowView(_ row: EverythingRow) -> some View {
+    @ViewBuilder private func rowView(_ row: EverythingRow, isNear: Bool = false) -> some View {
         let selected = row.id == selectedID
         if row.group.column == .media {
             EverythingMediaRow(row: row, terms: result.terms, isSelected: selected)
                 .onTapGesture { onPick(row, false) }
         } else {
-            EverythingContentRow(row: row, terms: result.terms, isSelected: selected)
+            EverythingContentRow(row: row, terms: result.terms, isSelected: selected, isNear: isNear)
                 .onTapGesture(count: 2) { onPick(row, true) }
                 .simultaneousGesture(TapGesture().onEnded { onPick(row, false) })
         }
@@ -267,6 +329,8 @@ private struct EverythingContentRow: View {
     let row: EverythingRow
     let terms: [String]
     let isSelected: Bool
+    /// Dòng của nhóm Gần nghĩa: nhãn nhỏ "gần nghĩa" viền mảnh sau tên (không thêm màu).
+    var isNear = false
 
     var body: some View {
         HStack(spacing: 4) {
@@ -282,6 +346,15 @@ private struct EverythingContentRow: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .layoutPriority(1)
+            if isNear {
+                Text(verbatim: "gần nghĩa")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Palette.text3)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(Palette.lineStrong, lineWidth: 1))
+                    .fixedSize()
+            }
             Spacer(minLength: 6)
             meta
         }

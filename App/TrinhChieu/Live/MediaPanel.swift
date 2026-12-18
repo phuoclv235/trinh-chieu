@@ -18,6 +18,10 @@ struct MediaPanel: View {
     /// Chữ trong ô Tìm mọi thứ (`⌘F`, T1.25 PR 5). Có chữ thì kết quả gom nhóm thay lưới thẻ.
     @State private var query = ""
     @State private var everything: EverythingResult = .empty
+    /// Nhóm "Gần nghĩa" (TA.5 PR 3), tìm sau kết quả khớp chữ.
+    @State private var related: RelatedResult = .empty
+    /// Công tắc "Tìm theo nghĩa" (nhớ theo máy, mặc định bật: chạy hoàn toàn trên máy).
+    @AppStorage(EverythingResults.meaningKey) private var searchesMeaning = true
     /// Dòng kết quả đang chọn bằng phím mũi tên.
     @State private var selectedResult: String?
     @State private var items: [MediaAssetInfo] = []
@@ -76,7 +80,10 @@ struct MediaPanel: View {
             header
             QuickBoardStrip()
             if isSearching {
-                EverythingResults(result: everything, selectedID: selectedResult) { row, secondary in
+                EverythingResults(
+                    result: everything, related: related, searchesMeaning: $searchesMeaning,
+                    selectedID: selectedResult
+                ) { row, secondary in
                     perform(row, secondary: secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -156,7 +163,7 @@ struct MediaPanel: View {
         .task(id: Reload(tab: tab, list: listRaw, revision: environment.contentRevision)) {
             reload()
         }
-        .task(id: SearchKey(query: query, revision: environment.contentRevision)) {
+        .task(id: SearchKey(query: query, revision: environment.contentRevision, meaning: searchesMeaning)) {
             await searchEverything()
         }
         // Ảnh vừa đọc xong mà có kênh trong suốt: ghi ngăn Lớp phủ (chỉ ảnh chưa xếp tay).
@@ -387,6 +394,7 @@ struct MediaPanel: View {
     private struct SearchKey: Equatable {
         let query: String
         let revision: Int
+        let meaning: Bool
     }
 
     private var isSearching: Bool {
@@ -394,8 +402,13 @@ struct MediaPanel: View {
     }
 
     private var selectedRow: EverythingRow? {
-        let rows = everything.rowsInKeyboardOrder
+        let rows = keyboardRows
         return rows.first { $0.id == selectedResult } ?? rows.first
+    }
+
+    /// Dòng theo thứ tự phím mũi tên: khớp chữ trước, rồi Gần nghĩa.
+    private var keyboardRows: [EverythingRow] {
+        everything.rowsInKeyboardOrder + (searchesMeaning ? related.songs + related.verses : [])
     }
 
     /// Chờ 120 ms sau phím cuối rồi mới tìm; truy vấn mới huỷ lần tìm cũ (task theo khoá), kết quả cũ giữ tới khi có
@@ -403,6 +416,7 @@ struct MediaPanel: View {
     private func searchEverything() async {
         guard isSearching else {
             everything = .empty
+            related = .empty
             selectedResult = nil
             return
         }
@@ -411,14 +425,28 @@ struct MediaPanel: View {
         let result = await environment.searchEverything(query)
         guard !Task.isCancelled else { return }
         everything = result
-        let rows = result.rowsInKeyboardOrder
+        // Gần nghĩa của câu hỏi cũ có thể trùng dòng khớp chữ mới: bỏ trước, tìm lại ngay sau.
+        related = .empty
+        selectRowIfNeeded()
+        guard searchesMeaning else { return }
+        // Gần nghĩa sau khi ngừng gõ 250 ms (tính từ phím cuối); lần gõ mới huỷ lần tìm này.
+        try? await Task.sleep(for: .milliseconds(130))
+        guard !Task.isCancelled else { return }
+        let near = await environment.searchRelated(query, excluding: result)
+        guard !Task.isCancelled else { return }
+        related = near
+        selectRowIfNeeded()
+    }
+
+    private func selectRowIfNeeded() {
+        let rows = keyboardRows
         if !rows.contains(where: { $0.id == selectedResult }) {
             selectedResult = rows.first?.id
         }
     }
 
     private func moveResult(_ delta: Int) -> KeyPress.Result {
-        let rows = everything.rowsInKeyboardOrder
+        let rows = keyboardRows
         guard isSearching, !rows.isEmpty else { return .ignored }
         let current = rows.firstIndex { $0.id == selectedResult } ?? 0
         let next = min(max(current + delta, 0), rows.count - 1)
