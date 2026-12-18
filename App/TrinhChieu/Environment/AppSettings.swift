@@ -344,11 +344,25 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
     var lastAssignment: [String: OutputTarget]
     /// Tên máy chủ đã ghép lần cuối (hiện khi chưa nối lại).
     var lastMasterName: String?
+    /// Địa chỉ máy chủ nhập tay (`địa chỉ:cổng`, mẫu `node-pairing-manual`), dùng khi mạng chặn tự tìm; rỗng là chỉ tự
+    /// tìm. Cài đặt cũ chưa có trường thì lấy khoá `UserDefaults` ``legacyMasterAddressKey`` làm giá trị đầu.
+    var masterAddress: String
 
-    init(nodeID: UUID? = nil, lastAssignment: [String: OutputTarget] = [:], lastMasterName: String? = nil) {
+    /// Khoá `UserDefaults` cũ của địa chỉ nhập tay (trước khi có ô nhập); chỉ còn đọc làm giá trị đầu.
+    static let legacyMasterAddressKey = "TCNodeMasterAddress"
+
+    static var legacyMasterAddress: String {
+        UserDefaults.standard.string(forKey: legacyMasterAddressKey) ?? ""
+    }
+
+    init(
+        nodeID: UUID? = nil, lastAssignment: [String: OutputTarget] = [:], lastMasterName: String? = nil,
+        masterAddress: String? = nil
+    ) {
         self.nodeID = nodeID
         self.lastAssignment = lastAssignment
         self.lastMasterName = lastMasterName
+        self.masterAddress = masterAddress ?? Self.legacyMasterAddress
     }
 
     init(from decoder: any Decoder) throws {
@@ -357,6 +371,8 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
         lastAssignment =
             ((try? container.decodeIfPresent([String: OutputTarget].self, forKey: .lastAssignment)) ?? nil) ?? [:]
         lastMasterName = (try? container.decodeIfPresent(String.self, forKey: .lastMasterName)) ?? nil
+        masterAddress =
+            ((try? container.decodeIfPresent(String.self, forKey: .masterAddress)) ?? nil) ?? Self.legacyMasterAddress
     }
 }
 

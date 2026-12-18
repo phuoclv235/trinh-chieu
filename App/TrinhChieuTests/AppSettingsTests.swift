@@ -119,6 +119,19 @@ struct AppSettingsTests {
         #expect(!lenient.nodeHost.nodeAudio)
     }
 
+    @Test("Máy con: địa chỉ máy chủ nhập tay lưu trong cài đặt; cài đặt cũ thiếu trường thì theo khoá UserDefaults cũ")
+    func nodeModeMasterAddress() throws {
+        var saved = AppSettings()
+        saved.nodeMode = NodeModeSettings(masterAddress: "192.0.2.10:8717")
+        let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again.nodeMode.masterAddress == "192.0.2.10:8717")
+        saved.nodeMode.masterAddress = ""
+        let cleared = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(cleared.nodeMode.masterAddress.isEmpty)
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"nodeMode":{"nodeID":7}}"#.utf8))
+        #expect(old.nodeMode.masterAddress == NodeModeSettings.legacyMasterAddress)
+    }
+
     @Test("TM.9: Zoom và camera trên máy con lưu trong cài đặt; cài đặt cũ thiếu trường thì theo khoá UserDefaults cũ")
     func nodeHostRelayInputs() throws {
         var saved = AppSettings()

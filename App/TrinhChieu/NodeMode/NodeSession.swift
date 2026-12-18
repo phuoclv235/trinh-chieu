@@ -10,11 +10,10 @@ import os
 /// chính có thời hạn; luồng chính chỉ nhận khúc byte đã có. Các hiệu ứng không thuộc mạng (vẽ cảnh, gán vai, mã ghép,
 /// mã thiết bị, Danh sách cần có, pha) chuyển cho ``onEffect``.
 @MainActor final class NodeSession {
-    /// Khoá `UserDefaults` cho địa chỉ máy chủ nhập tay (`host:port`), dùng khi Bonjour bị chặn trong mạng. Chưa có ô
-    /// nhập trên giao diện (mẫu `design/nodes.html` chưa có ô nhập, để lại sau TM.7): đặt bằng `defaults write`.
-    static let manualAddressKey = "TCNodeMasterAddress"
-
     private(set) var client: NodeClient
+    /// Địa chỉ máy chủ nhập tay (`NodeModeSettings.masterAddress`, ô "Nhập địa chỉ máy chủ…" của cửa sổ máy con), dùng
+    /// khi Bonjour bị chặn trong mạng: mỗi lần tìm đều thử, Bonjour mất cũng giữ.
+    var manualEndpoint: NodeMasterEndpoint?
     var onEffect: ((NodeClientEffect) -> Void)?
 
     private let http = NodeHTTP()
@@ -98,17 +97,22 @@ import os
             self.browser = browser
         }
         browser?.start()
-        if let text = UserDefaults.standard.string(forKey: Self.manualAddressKey),
-            let endpoint = NodeMasterEndpoint.parse(manual: text)
-        {
+        if let endpoint = manualEndpoint {
+            send(.masterFound(endpoint))
+        }
+    }
+
+    /// Dùng địa chỉ nhập tay vừa thử được (bấm Nối): `NodeClient` đang tìm thì nối ngay.
+    func useManual(_ endpoint: NodeMasterEndpoint?) {
+        manualEndpoint = endpoint
+        if let endpoint {
             send(.masterFound(endpoint))
         }
     }
 
     /// Bonjour không còn thấy máy chủ nào. Có địa chỉ nhập tay thì vẫn giữ nó.
     private func bonjourLost() {
-        let manual = UserDefaults.standard.string(forKey: Self.manualAddressKey).flatMap(NodeMasterEndpoint.parse)
-        guard manual == nil else { return }
+        guard manualEndpoint == nil else { return }
         send(.masterLost)
     }
 

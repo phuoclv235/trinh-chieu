@@ -45,6 +45,10 @@ import os
     private(set) var options = NodeOptions()
     /// Số Nguồn vào máy chủ chuyển tiếp đang có hình trên máy này (TM.9), cho dòng "Đang nhận N nguồn hình".
     private(set) var receivingInputs = 0
+    /// Ô "Nhập địa chỉ máy chủ…" (mẫu `node-pairing-manual`): địa chỉ đã lưu, đang thử, lỗi của lần Nối gần nhất.
+    private(set) var manualAddress = ""
+    private(set) var manualChecking = false
+    private(set) var manualProblem: NodeManualAddress.Problem?
 
     let nodeName: String
     let outputs = OutputRouter()
@@ -93,6 +97,8 @@ import os
     @ObservationIgnored private var captionExpiry = NodeCaptionExpiry()
     /// Nguồn vào máy chủ chuyển tiếp (TM.9): ô Zoom, Sân khấu Zoom, camera.
     @ObservationIgnored private let inputReceiver = NodeInputReceiver()
+    /// Lần thử địa chỉ nhập tay đang chạy (ngoài luồng chính, thời hạn của ``NodeHTTP``).
+    @ObservationIgnored private var manualProbe: Task<Void, Never>?
 
     /// Thời hạn mã ghép trên màn (bằng `NodeRegistry.Limits.requestLifetime` của máy chủ).
     static let pairingLifetime: TimeInterval = 300
@@ -103,6 +109,7 @@ import os
         self.settings = settings
         nodeName = NodeBridge.computerName
         launchAtLogin = SMAppService.mainApp.status == .enabled
+        manualAddress = settings.value.nodeMode.masterAddress
     }
 
     /// Thư mục bộ đệm media của máy con: `~/Library/Application Support/TrinhChieu/NodeCache/media`.
@@ -355,6 +362,8 @@ import os
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         screenObserver = nil
         inputReceiver.shutdown()
+        manualProbe?.cancel()
+        manualProbe = nil
         session?.stop()
         session = nil
         syncTask?.cancel()
@@ -366,11 +375,62 @@ import os
         engine?.shutdown()
     }
 
+    // MARK: - Địa chỉ máy chủ nhập tay
+
+    /// Bấm Nối ở ô "Nhập địa chỉ máy chủ…": ô trống thì bỏ địa chỉ nhập tay; sai dạng thì báo ngay; đúng dạng thì thử
+    /// ngoài luồng chính (``NodeManualAddress/probe(_:id:nonce:)``), là máy chủ thì lưu và nối, không thì báo lỗi.
+    func connectManually(_ text: String) {
+        manualProbe?.cancel()
+        manualProbe = nil
+        manualChecking = false
+        switch NodeManualAddress.check(text) {
+        case .empty:
+            manualProblem = nil
+            manualAddress = ""
+            settings.value.nodeMode.masterAddress = ""
+            session?.useManual(nil)
+            logger.info("Bỏ địa chỉ máy chủ nhập tay")
+        case .invalid:
+            manualProblem = .invalid
+        case .valid(let endpoint):
+            manualProblem = nil
+            manualChecking = true
+            let saved = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let request = NodeManualAddress.probe(endpoint, id: NodeRequestID(0), nonce: UUID())
+            manualProbe = Task { [weak self] in
+                let http = NodeHTTP()
+                let reply = await http.send(request)
+                http.invalidate()
+                guard !Task.isCancelled else { return }
+                self?.finishManualProbe(endpoint, text: saved, status: reply?.status)
+            }
+        }
+    }
+
+    private func finishManualProbe(_ endpoint: NodeMasterEndpoint, text: String, status: Int?) {
+        manualProbe = nil
+        manualChecking = false
+        guard NodeManualAddress.isMaster(status: status) else {
+            manualProblem = .unreachable
+            let code = status.map { String($0) } ?? "không trả lời"
+            logger.notice("Địa chỉ nhập tay không phải máy chủ (\(code, privacy: .public))")
+            return
+        }
+        manualProblem = nil
+        manualAddress = text
+        settings.value.nodeMode.masterAddress = text
+        session?.useManual(endpoint)
+        logger.info("Nối máy chủ ở địa chỉ nhập tay \(text, privacy: .private)")
+    }
+
     private func startSession(credentials: NodeCredentialStore.Credentials?) {
         // TM.8: máy này hiểu kênh riêng (màn có Cảnh đầu ra riêng); máy chủ bản cũ bỏ qua tiêu đề.
         let client = NodeClient(nodeID: nodeID(), name: nodeName, app: Self.appInfo, acceptsLooks: true)
         let session = NodeSession(client: client)
         session.onEffect = { [weak self] effect in self?.handle(effect) }
+        if case .valid(let endpoint) = NodeManualAddress.check(settings.value.nodeMode.masterAddress) {
+            session.manualEndpoint = endpoint
+        }
         self.session = session
         inputReceiver.onReceivingChange = { [weak session, weak self] receiving in
             session?.send(.inputsReceiving(receiving))

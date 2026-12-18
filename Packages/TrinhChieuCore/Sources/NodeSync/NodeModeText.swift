@@ -517,3 +517,67 @@ public struct NodeTestPatternState: Sendable, Equatable {
         until = nil
     }
 }
+
+/// Địa chỉ máy chủ nhập tay ở cửa sổ máy con (mẫu `node-pairing-manual`): dùng khi mạng chặn Bonjour. Thuần: kiểm dạng,
+/// dựng yêu cầu thử, đọc kết quả thử. Tầng ứng dụng gửi yêu cầu thử ngoài luồng chính, có thời hạn.
+public enum NodeManualAddress {
+    public enum Check: Sendable, Hashable {
+        /// Ô trống: bỏ địa chỉ nhập tay, chỉ tự tìm.
+        case empty
+        /// Sai dạng `địa chỉ:cổng` hay cổng ngoài 1...65535.
+        case invalid
+        case valid(NodeMasterEndpoint)
+    }
+
+    /// Kết quả của một lần bấm Nối.
+    public enum Problem: Sendable, Hashable {
+        case invalid
+        case unreachable
+    }
+
+    public static func check(_ text: String) -> Check {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return .empty
+        }
+        guard let endpoint = NodeMasterEndpoint.parse(manual: trimmed) else {
+            return .invalid
+        }
+        return .valid(endpoint)
+    }
+
+    /// Yêu cầu thử: hỏi một yêu cầu ghép không có (`GET /node/pair/<mã ngẫu nhiên>`). Máy chủ đã bật "Cho máy con nối
+    /// vào" trả `410`; máy khác (hay máy chủ chưa bật) trả mã khác hoặc không trả. Không tạo yêu cầu ghép, không tốn
+    /// lượt giới hạn của `POST /node/pair`.
+    public static func probe(_ endpoint: NodeMasterEndpoint, id: NodeRequestID, nonce: UUID) -> NodeRequest {
+        NodeRequest(id: id, endpoint: endpoint, method: "GET", path: "/node/pair/\(nonce.uuidString)")
+    }
+
+    /// Máy ở địa chỉ đó là máy chủ đang cho máy con nối vào. `nil` là lỗi mạng hay hết giờ.
+    public static func isMaster(status: Int?) -> Bool {
+        status == 410
+    }
+
+    // MARK: - Chữ (mẫu `node-pairing-manual`)
+
+    public static let title = "Nối với máy chủ"
+    public static let toggle = "Nhập địa chỉ máy chủ…"
+    public static let hint =
+        "Dùng khi mạng chặn tự tìm. Địa chỉ ở máy chủ: Cài đặt › Máy con, dòng “Máy này là Máy chủ”."
+    public static let fieldLabel = "Địa chỉ máy chủ, dạng địa chỉ:cổng"
+    /// Dải địa chỉ dành cho tài liệu (RFC 5737), không phải máy thật.
+    public static let placeholder = "192.0.2.10:8717"
+    public static let connect = "Nối"
+    public static let checking = "Đang thử…"
+    public static let saved = "Hệ thống sẽ nối máy chủ ở địa chỉ này cả khi không tự tìm thấy."
+
+    /// Lời báo lỗi: phần đầu, phần gợi cách gỡ.
+    public static func message(_ problem: Problem) -> (lead: String, help: String) {
+        switch problem {
+        case .invalid:
+            ("Địa chỉ chưa đúng dạng.", "Gõ địa chỉ:cổng như \(placeholder); cổng từ 1 đến 65535.")
+        case .unreachable:
+            ("Không nối được máy chủ ở địa chỉ này.", "Xem máy chủ đã bật “Cho máy con nối vào” và hai máy cùng mạng.")
+        }
+    }
+}
