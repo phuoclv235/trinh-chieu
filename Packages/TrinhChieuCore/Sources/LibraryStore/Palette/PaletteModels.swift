@@ -93,6 +93,12 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     /// Mốc trên clip (N3b.2): thêm mốc ở vị trí đang chạy của dải tua, mở bảng Mốc của clip đang tua.
     case addMediaCue
     case editMediaCues
+    /// Đếm ngược trên LED (TB.5 PR 2): đưa khối của Đồng hồ 1 đến 4 lên LED, gỡ khối đang lên.
+    case ledCountdownSlot1
+    case ledCountdownSlot2
+    case ledCountdownSlot3
+    case ledCountdownSlot4
+    case clearLedCountdown
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]

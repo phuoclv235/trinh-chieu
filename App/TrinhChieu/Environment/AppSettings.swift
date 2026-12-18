@@ -97,6 +97,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var oscInbound: OSCInboundSettings
     /// Thiết bị ngoài nhận lệnh (N11.5, Cài đặt › Thiết bị): lưu theo máy, đi theo `.tccfg`; mật khẩu PJLink ở Keychain.
     var externalDevices: [ExternalDevice]
+    /// Kiểu đếm ngược trên LED và kiểu của từng khe Đồng hồ (TB.5): lưu theo máy, đi theo `.tccfg`.
+    var countdown: CountdownStyleLibrary
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -144,6 +146,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.nodeMode = NodeModeSettings()
         self.oscInbound = OSCInboundSettings()
         self.externalDevices = []
+        self.countdown = CountdownStyleLibrary()
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -186,6 +189,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         appModeChosen = field(.appModeChosen, true)
         nodeMode = field(.nodeMode, defaults.nodeMode)
         oscInbound = field(.oscInbound, defaults.oscInbound)
+        countdown = field(.countdown, defaults.countdown)
         // Khoan dung từng mục: một thiết bị hỏng hay loại lạ chỉ mất mục đó.
         externalDevices =
             ((try? container.decodeIfPresent(LossyDeviceList.self, forKey: .externalDevices)) ?? nil)?.devices ?? []

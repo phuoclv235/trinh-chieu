@@ -57,4 +57,31 @@ public struct RecordingStats: Sendable, Hashable {
     public var isDroppingTooMuch: Bool {
         dropRatio > Self.dropWarnRatio
     }
+
+    /// Cộng dồn hai phần ghi (đổi ổ giữa chừng thì bản ghi có nhiều phần).
+    public static func + (lhs: RecordingStats, rhs: RecordingStats) -> RecordingStats {
+        RecordingStats(
+            framesWritten: lhs.framesWritten + rhs.framesWritten, framesDropped: lhs.framesDropped + rhs.framesDropped,
+            bytesWritten: lhs.bytesWritten + rhs.bytesWritten)
+    }
+
+    /// Dòng "Khung rớt" của bảng Ghi (mẫu `design/recording.html`): "0,01% · 12 khung, dưới ngưỡng 0,1%".
+    public var dropText: String {
+        let dropped = max(0, framesDropped)
+        let percent = Self.percent(dropRatio)
+        let threshold = Self.percent(Self.dropWarnRatio)
+        guard dropped > 0 else { return "0% · không rớt khung nào" }
+        let side = isDroppingTooMuch ? "trên" : "dưới"
+        return "\(percent) · \(dropped) khung, \(side) ngưỡng \(threshold)"
+    }
+
+    /// Phần trăm kiểu Việt, tối đa hai chữ số lẻ, bỏ số 0 thừa: 0,0001 → "0,01%", 0,001 → "0,1%".
+    static func percent(_ ratio: Double) -> String {
+        let value = ((ratio * 100) * 100).rounded() / 100
+        var text = String(format: "%.2f", value)
+        while text.hasSuffix("0") { text.removeLast() }
+        if text.hasSuffix(".") { text.removeLast() }
+        if text == "0", ratio > 0 { text = "0.01" }
+        return text.replacingOccurrences(of: ".", with: ",") + "%"
+    }
 }

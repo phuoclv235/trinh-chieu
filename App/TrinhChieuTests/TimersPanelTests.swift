@@ -54,4 +54,14 @@ struct TimersPanelTests {
         #expect(TimersPanel.clockTime("24:00") == nil)
         #expect(TimersPanel.clockTime("abc") == nil)
     }
+
+    @Test("TB.5: cảnh xem trước của bảng Kiểu có nền và khối đếm ngược ở 05:00")
+    func countdownPreviewScene() {
+        for style in CountdownStyle.builtIns {
+            let scene = CountdownStylePanel.previewScene(style)
+            #expect(scene.layers.first?.kind == .background)
+            #expect(scene.layers.count > 2, "\(style.name)")
+            #expect(scene.layers.dropFirst().allSatisfy { $0.motion != nil || $0.key != nil })
+        }
+    }
 }

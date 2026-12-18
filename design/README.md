@@ -494,7 +494,7 @@ Theo `plans/giai-doan-2b/README.md` mục 4.4, 4.5, 5, 6. Một tệp, trạng t
 - **Mất liên lạc không có màn riêng trên đầu ra:** màn giữ nguyên hình đang chiếu, không hiện chữ; chỉ cửa sổ máy con và máy chủ báo. Màn ghép trên đầu ra tránh 1/6 dưới (phần khuất của LED); vạch đứt trong ảnh chỉ có trong mẫu.
 - Thêm biểu tượng `nodes` vào `ui.js`. Không thêm biến màu, cỡ chữ, bo góc mới. Chấm điện thoại của remote chưa được vẽ ở mẫu nào trước đây; mẫu này đặt nó (biểu tượng điện thoại + số) ngay trái cụm máy con, sau chỉ báo Phát.
 
-### TM.8m bổ sung 2026-12-18 (chờ Phuoc duyệt)
+### TM.8m bổ sung 2026-12-18 (Phuoc duyệt 2026-12-18)
 
 Theo `plans/giai-doan-2b/TM.8-bo-cuc-rieng.md` mục 3.4, `TM.9-chuyen-tiep-nguon-vao.md` mục 6 và phần "Để lại" của TM.7 (ô nhập địa chỉ máy chủ, "Đổi đồng khung"). Chỉ thêm trạng thái vào `nodes.html`, không đổi trạng thái đã duyệt 2026-12-17. Ảnh `screenshots/nodes-<trạng thái>-{1280,1512,1920}-toi.png`.
 
@@ -515,3 +515,13 @@ Theo `plans/giai-doan-2b/TM.8-bo-cuc-rieng.md` mục 3.4, `TM.9-chuyen-tiep-nguo
 - Tóm tắt vai ở dòng đầu máy con thêm tên Cảnh riêng sau vai (", Chỉ lời, nền đen"); bị cắt thì có chú giải.
 - Hai dòng mới chỉ hiện ở các trạng thái TM.8m để ảnh đã duyệt không đổi; bản code hiện cả hai dòng ở mọi trạng thái.
 - Không thêm biến màu, cỡ chữ, bo góc, biểu tượng mới.
+
+## TB.5 Đếm ngược trên màn LED (mẫu) · Phuoc duyệt 2026-12-18
+
+Theo `plans/giai-doan-2/TB.5-dem-nguoc-tren-led.md`. Tệp `countdown-led.html` tự chứa (không nạp `tokens.css`, `ui.css`) để đăng được thành một trang cho Phuoc xem; giá trị màu, cỡ, bo góc chép từ `tokens.css`.
+
+- Khung LED 16:9 bên trái chạy thật: bấm "Lên LED", "Chạy"; "15 giây" để xem 10 giây cuối và lúc hết giờ. Nền thử: Video, Trang chiếu, Nền sáng, Đen.
+- Dải dưới khung LED mô phỏng một khe của khối Đồng hồ (TD.5) có thêm nút "Lên LED".
+- Cột phải là bảng "Kiểu đếm ngược": ba kiểu dựng sẵn, Chữ (phông, độ đậm, cỡ theo % chiều cao màn, màu, dòng chữ, nền chữ), Vị trí (neo 3 x 3, hàng dưới tự tránh phần khuất), Chuyển động (Số đổi, Hiện ẩn, 10 giây cuối, Đổi màu), Khi hết giờ.
+- Chỉ có chuyển động làm được trong vòng Metal: mờ, trượt, phóng. Không có lật 3D.
+

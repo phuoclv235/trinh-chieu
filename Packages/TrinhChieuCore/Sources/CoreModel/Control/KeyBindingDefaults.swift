@@ -36,6 +36,7 @@ public enum KeyBindingDefaults {
             .key(K.j, .shift, .nudgeTransport(seconds: -transportLongStep)),
             .key(K.l, .shift, .nudgeTransport(seconds: transportLongStep)),
             .key(K.s, .option, .toggleStageBoard),
+            .key(K.d, [.control, .command], .toggleLedCountdown),
         ]
         for (index, digit) in K.digits.enumerated() {
             list.append(.key(digit, .control, .quickSlot(index)))
