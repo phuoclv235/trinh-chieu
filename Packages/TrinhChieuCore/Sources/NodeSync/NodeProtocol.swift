@@ -70,9 +70,11 @@ public enum NodeEventName {
     public static let testPattern = "testPattern"
     /// `NodeVideoClock`: vị trí thật các video đang lên màn ở máy chủ (TM.7). Máy con bản cũ bỏ qua.
     public static let videoClock = "videoClock"
+    /// `NodeCaptions`: phụ đề lớp hiệu ứng của Đầu ra chính (TM.10). Máy con bản cũ bỏ qua.
+    public static let captions = "captions"
 
     public static let all: [String] = [
-        hello, assign, scene, manifest, resync, revoked, bye, config, testPattern, videoClock,
+        hello, assign, scene, manifest, resync, revoked, bye, config, testPattern, videoClock, captions,
     ]
 }
 

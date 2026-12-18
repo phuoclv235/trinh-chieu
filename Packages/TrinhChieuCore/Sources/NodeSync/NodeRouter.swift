@@ -113,10 +113,14 @@ public struct NodeSceneSnapshot: Sendable, Equatable, Codable {
     public var epoch: UUID
     /// Cảnh của các Đầu ra đích được gán; mỗi phần tử y như `data` của một sự kiện `scene`.
     public var scenes: [NodeSceneEnvelope]
+    /// Phụ đề lớp hiệu ứng hiện tại (TM.10), chỉ khi máy con được gán Đầu ra chính và máy chủ đã từng đặt; vắng thì
+    /// không có khoá (máy con bản cũ không thấy khác). Máy con nhận `resync` lấy lại phụ đề ở đây.
+    public var captions: NodeCaptions?
 
-    public init(epoch: UUID, scenes: [NodeSceneEnvelope]) {
+    public init(epoch: UUID, scenes: [NodeSceneEnvelope], captions: NodeCaptions? = nil) {
         self.epoch = epoch
         self.scenes = scenes
+        self.captions = captions
     }
 }
 
@@ -277,7 +281,9 @@ public actor NodeRouter {
         case .events:
             return await events(request, nodeID: nodeID, now: now)
         case .scene:
-            let snapshot = NodeSceneSnapshot(epoch: hub.epoch, scenes: await hub.currentScenes(for: nodeID))
+            let snapshot = NodeSceneSnapshot(
+                epoch: hub.epoch, scenes: await hub.currentScenes(for: nodeID),
+                captions: await hub.currentCaptions(for: nodeID))
             return Self.encoded(200, snapshot)
         case .clock:
             return clockSample(request, now: now)

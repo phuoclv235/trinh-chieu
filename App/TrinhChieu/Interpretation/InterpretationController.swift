@@ -490,7 +490,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         transcript?.pause("Tắt phiên dịch")
         environment?.send(.setCaptionsRunning(false))
         environment?.send(.clearCaptions)
-        overlay.clear()
+        clearOverlay(environment)
         // TP.5 PR 2: bỏ ảnh các dòng phụ đề đã dựng, trả bộ nhớ.
         environment?.engine?.purgeCaptionTextures()
     }
@@ -582,7 +582,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         didSet {
             guard paragraphCaptions != oldValue else { return }
             UserDefaults.standard.set(paragraphCaptions, forKey: Self.paragraphKey)
-            overlay.clear()
+            clearOverlay(environment)
             if isRunning, let environment { refreshOverlay(environment) }
         }
     }
@@ -610,23 +610,32 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     /// Vẽ lại lớp hiệu ứng theo phụ đề hiện tại của đầu ra chính (gọi sau mỗi khung phụ đề và khi bật tắt phụ đề).
     func refreshOverlay(_ environment: AppEnvironment) {
         guard let show = environment.show, let engine = environment.engine, let provider = environment.content else {
-            overlay.clear()
+            clearOverlay(environment)
             return
         }
         let state = show.state
         guard isRunning, state.captions.isRunning, state.captions.style(for: .program) == .overlay else {
-            overlay.clear()
+            clearOverlay(environment)
             return
         }
         let columns = state.captions.columns(for: .program)
         let placement = SceneResolver().captionPlacement(for: .program, state: state, provider: provider)
         overlayPlacement = placement.map { OverlayPlacement(frame: $0.frame, canvas: $0.canvas) }
+        let only = direction == .both ? nil : direction.outputs[.program]
+        let shown = state.captions.visible.contains(.program) ? placement : nil
         overlay.update(
-            vietnamese: columns.vietnamese, english: columns.english,
-            only: direction == .both ? nil : direction.outputs[.program],
-            paragraph: paragraphCaptions,
-            placement: state.captions.visible.contains(.program) ? placement : nil,
-            on: engine.overlayHosts(for: .program))
+            vietnamese: columns.vietnamese, english: columns.english, only: only, paragraph: paragraphCaptions,
+            placement: shown, on: engine.overlayHosts(for: .program))
+        // TM.10: máy con có màn vai Đầu ra chính vẽ cùng lớp phủ từ cùng dữ liệu (máy con tắt thì không làm gì).
+        environment.nodes.publishCaptions(
+            vietnamese: columns.vietnamese, english: columns.english, only: only, paragraph: paragraphCaptions,
+            placement: shown)
+    }
+
+    /// Bỏ lớp hiệu ứng ở máy chủ và báo máy con bỏ theo (TM.10).
+    private func clearOverlay(_ environment: AppEnvironment?) {
+        overlay.clear()
+        environment?.nodes.clearCaptions()
     }
 
     /// Vùng phụ đề lần vẽ lớp hiệu ứng gần nhất.

@@ -16,7 +16,7 @@ Tên đường, mã trạng thái, tên sự kiện và tên trường dưới �
 | `POST /node/pair` thân `NodePairBody` | Không | `202 {"requestID","status":"pending"}`; mã không đúng 6 chữ số `400 {"error":"code"}`; khác phiên bản `409 {"error":"version","proto":1}`; đủ 8 máy con `409 {"error":"too-many-nodes"}`; đủ 8 yêu cầu đang chờ `429 {"error":"busy"}` kèm `Retry-After: 30`; quá 6 lần mỗi phút từ một địa chỉ `429 {"error":"rate"}` kèm `Retry-After: 60` |
 | `GET /node/pair/<requestID>` | Không (máy con chưa có mã) | `202` còn chờ; `200 {"masterID","masterName","proto","token"}` đúng một lần; `410 {"error":"gone"}` khi bị từ chối, hết 5 phút, sai mã 3 lần, đã lấy mã rồi hay không có; `requestID` không phải UUID `400` |
 | `GET /node/events` | Có | `text/event-stream` (mục "Luồng sự kiện"); đủ 8 máy con có luồng `503` kèm `Retry-After: 5` |
-| `GET /node/scene` | Có | `200 {"epoch","scenes":[...]}`: cảnh hiện tại của các Đầu ra đích được gán, mỗi phần tử y như `data` của một sự kiện `scene` |
+| `GET /node/scene` | Có | `200 {"epoch","scenes":[...]}`: cảnh hiện tại của các Đầu ra đích được gán, mỗi phần tử y như `data` của một sự kiện `scene`. Từ TM.10 có thêm khoá `captions` (y như `data` của sự kiện `captions`) khi máy con được gán Đầu ra chính và máy chủ đã từng gửi phụ đề; không có thì không có khoá |
 | `POST /node/clock` thân `{"t1":<số>}` | Có | `200 {"t1","t2","t3"}`; `t1` không phải số hữu hạn `400` |
 | `POST /node/report` thân `NodeReport` | Có | `200 {"result":"ok"}`; `nodeID` khác máy con của mã thiết bị `403 {"error":"node-id"}` |
 | `GET /node/manifest` | Có | `200` Danh sách cần có (mục "Danh sách cần có"). Chưa có `404 {"error":"no-manifest"}` |
@@ -71,7 +71,9 @@ Mã thiết bị thật là 43 ký tự base64url (32 byte ngẫu nhiên), ở v
 | `testPattern` (TM.7) | `{"displays":["D1"],"seconds":30}`: Ảnh thử trên các màn (UUID màn) của máy con này; mảng rỗng là tắt hết. Thay cả trạng thái, không cộng dồn. `seconds` kẹp 0 đến 120 (máy con tự tắt khi hết), tối đa 8 màn, mục rỗng hay dài quá 64 ký tự bị bỏ. Gửi lúc nối mới khi đang bật |
 | `videoClock` (TM.7) | `{"at":1800000000000,"items":[{"paused":false,"playbackID":"469B10B0-…","position":12.5,"seekID":"…"}]}`: vị trí thật (giây từ đầu clip) của các video đang lên màn ở máy chủ lúc `at` (giờ máy chủ, mili giây), đọc mỗi giây, chỉ gửi tới máy con đang có luồng mở, không gửi khi rỗng. `seekID` là `VideoRef.seek?.id` lúc đọc (thiếu khi chưa tua). Tối đa 16 mục; mục hỏng chỉ bỏ mục đó, vị trí âm thành 0. Không vào bộ đệm phát lại có nghĩa: mốc cũ quá 10 giây máy con bỏ |
 
-Sự kiện mới của TM.7 là thêm vào, không tăng `proto`: máy con bản cũ bỏ sự kiện lạ (`NodeClient.ignoredEvents`), máy chủ bản cũ không gửi chúng.
+| `captions` (TM.10) | `{"en":["Line 1"],"only":"vi","paragraph":true,"placement":{"canvas":{"height":1080,"width":1920},"frame":{"height":280,"width":1728,"x":96,"y":760}},"vi":["Dòng 1"]}`: phụ đề lớp hiệu ứng (`CaptionStyle.overlay`) của Đầu ra chính, đúng đầu vào `CaptionOverlay.update` của máy chủ; máy con vẽ cùng lớp phủ trên các màn vai Đầu ra chính và ô xem trước. `only` (`vi` hoặc `en`) vắng là hai chiều; `placement` (điểm ảnh của khung vẽ) vắng là ẩn lớp phủ (phụ đề đang ẩn); `{"off":true}` là bỏ hẳn lớp phủ (tắt phiên dịch, đổi kiểu). Chỉ gửi cho máy con có ít nhất một màn vai Đầu ra chính; gói trùng gói trước không gửi; không tính vào `revision`. Tối đa 32 dòng mỗi cột, 4 000 ký tự mỗi dòng; trường hỏng về mặc định, vùng hỏng là ẩn. Gửi lúc nối mới sau các `scene` (và khi vừa được gán Đầu ra chính) nếu máy chủ đã từng gửi, kể cả gói `off` |
+
+Sự kiện mới của TM.7, TM.10 là thêm vào, không tăng `proto`: máy con bản cũ bỏ sự kiện lạ (`NodeClient.ignoredEvents`), máy chủ bản cũ không gửi chúng.
 
 Ví dụ một sự kiện trên dây:
 
@@ -84,7 +86,7 @@ data: {"displays":{"D1":"program"}}
 
 ### Thứ tự lúc nối
 
-- **Nối mới** (không gửi `Last-Event-ID`, gửi số không còn trong bộ đệm, hoặc `epoch` không khớp): `hello`, `assign`, rồi một `scene` cho mỗi Đầu ra đích được gán đã có cảnh (thứ tự `program`, `broadcast`, `stage`), rồi `manifest` nếu máy chủ đã có Danh sách cần có, rồi các sự kiện mới. Từ TM.7: sau `assign` có thêm `config` (nếu máy chủ đã đặt) và `testPattern` (nếu đang bật cho máy này), trước các `scene`.
+- **Nối mới** (không gửi `Last-Event-ID`, gửi số không còn trong bộ đệm, hoặc `epoch` không khớp): `hello`, `assign`, rồi một `scene` cho mỗi Đầu ra đích được gán đã có cảnh (thứ tự `program`, `broadcast`, `stage`), rồi `manifest` nếu máy chủ đã có Danh sách cần có, rồi các sự kiện mới. Từ TM.7: sau `assign` có thêm `config` (nếu máy chủ đã đặt) và `testPattern` (nếu đang bật cho máy này), trước các `scene`. Từ TM.10: sau các `scene` có `captions` (nếu máy chủ đã từng gửi và máy con có Đầu ra chính), trước `manifest`.
 - **Nối lại:** gửi `Last-Event-ID: <id cuối đã nhận>` **và** `X-Node-Epoch: <epoch của hello đã nhận>`. Cùng `epoch` và số còn trong bộ đệm (64 sự kiện) thì nhận tiếp từ sau số đó, không lặp, không sót, không có `hello`. Thiếu `X-Node-Epoch` hay khác `epoch` thì coi như nối mới: số `id` đếm lại từ đầu mỗi lần máy chủ mở, nên số cũ của lần mở trước không được dùng.
 - **Máy con chậm:** hàng đợi của nó quá 32 sự kiện thì bị bỏ cả hàng, thay bằng một `resync`; máy con khác không bị ảnh hưởng. Máy chủ không bao giờ chờ máy con.
 - Một máy con có tối đa 2 kết nối luồng cùng lúc (kết nối cũ chưa kịp đóng khi nối lại); kết nối thứ ba làm kết nối cũ nhất đóng.
@@ -133,12 +135,17 @@ Máy trạng thái `NodeClient` (TM.4) làm đúng các nhịp dưới đây; t�
 | Báo cáo | `POST /node/report` mỗi 2 giây khi đang nối, và ngay khi cảnh vừa áp, media thiếu, phông thiếu hay màn đổi, nhưng không quá 4 lần mỗi giây |
 | `manifest` | `version` khác bản đang có thì lấy `GET /node/manifest` |
 | Nhiều cảnh dồn trong một khối byte (vừa nối lại) | Chỉ áp cảnh mới nhất của mỗi Đầu ra đích |
+| Nhiều `captions` dồn trong một khối byte (máy con chậm) | Chỉ áp gói cuối (TM.10) |
 | `revoked`, `bye`, đứt mạng, máy chủ mở lại | Không bao giờ xoá màn: cảnh đang vẽ giữ nguyên |
 | Trần | Thân trả lời và một sự kiện luồng 4 MB; 16 yêu cầu đang chờ (đầy thì bỏ yêu cầu đồng hồ, báo cáo trước) |
 
 Tầng ứng dụng (TM.6, `App/TrinhChieu/NodeMode`): Bonjour bằng `NWBrowser` kèm TXT, hỏi địa chỉ thật bằng một kết nối thử (ưu tiên IPv4); địa chỉ tay ở khoá `UserDefaults` `TCNodeMasterAddress` (`host:port`, mặc định cổng 8717) khi mạng chặn Bonjour. Yêu cầu thường hạn 10 giây, luồng SSE hạn 45 giây giữa hai gói. Mã thiết bị và `masterID` cất ở Keychain mục `TrinhChieu.nodeClient` (khác mục của máy chủ). Tải media: `NodeMediaSyncer` tải từng tệp theo kế hoạch, nối tiếp bằng `Range: bytes=<n>-` và `If-Range: "<etag>"`; nhận `200` khi đang nối tiếp thì bỏ phần dở, tải lại từ 0; `503` chờ `Retry-After` (trần 120 giây); lỗi mạng chờ theo nhịp nối lại. Máy chủ gửi `bye` (thoát có chủ ý): máy con giữ khung cuối như khi đứt mạng, trừ khi `config` đặt `onMasterExit: black` thì mọi đầu ra về đen (cả bản xem trước). Đứt mạng hay máy chủ sập (không có `bye`) thì luôn giữ hình cuối. Máy con rời máy chủ ("Rời máy chủ này…", TM.7) gửi `POST /node/leave` kèm mã thiết bị (không chờ kết quả) rồi xoá mã của mình; máy chủ gỡ máy đó ngay.
 
 Luồng SSE của máy con có trần 16 MB byte đã nhận mà chưa xử lý (`NodeStreamBacklog`, TM.7): vượt thì đóng luồng và nối lại theo `NodeReconnectPolicy` (có `Last-Event-ID`, không mất cảnh).
+
+### Phụ đề lớp hiệu ứng (TM.10)
+
+Máy chủ đưa gói `captions` vào `NodeHub` qua hộp thư giữ bản mới nhất (hub bận thì gói giữa bị gộp), mỗi lần vẽ lại lớp hiệu ứng (`InterpretationController.refreshOverlay`) và mỗi lần bỏ lớp phủ. Máy chủ không cho máy con nối vào thì không làm gì. Máy con giữ một `CaptionOverlay` (cùng mã với máy chủ) và vẽ lên `RenderEngine.overlayHosts(for: .program)`: cửa sổ đầu ra vai Đầu ra chính và ô xem trước trong cửa sổ máy con. Bỏ lớp phủ khi: gói `off`, `bye`, bị thu hồi, rời máy chủ, không còn màn vai Đầu ra chính (màn đổi vai thì lớp của màn đó tự gỡ), máy chủ mở lại (`hello` có `epoch` mới). Mất máy chủ (pha rời `online`, hay luồng im quá 20 giây) thì phụ đề đang hiện bỏ sau 10 giây (`NodeCaptionExpiry`); hình nền vẫn giữ khung cuối. Nhận `resync` thì lấy lại phụ đề trong thân `GET /node/scene`.
 
 ### Khớp vị trí video (TM.7)
 

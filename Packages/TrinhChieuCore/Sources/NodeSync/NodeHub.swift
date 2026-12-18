@@ -40,6 +40,10 @@ public actor NodeHub {
     private var options: NodeOptions?
     /// Màn đang hiện Ảnh thử theo máy con (TM.7).
     private var testPatterns: [NodeID: NodeTestPattern] = [:]
+    /// Phụ đề lớp hiệu ứng của Đầu ra chính, gói mới nhất (TM.10); `nil` khi máy chủ chưa từng đặt (không gửi
+    /// `captions`, lời chào giữ như cũ).
+    private var captions: NodeCaptions?
+    private var captionsLine: String?
 
     /// `clock` chỉ dùng cho nhịp giữ kết nối của `SSEFanout`; giờ trong tin lấy từ tham số `now` của từng lời gọi.
     public init(
@@ -52,9 +56,9 @@ public actor NodeHub {
         self.masterID = masterID
         self.masterName = masterName
         self.epoch = epoch
-        // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, testPattern, ba cảnh, manifest.
+        // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, testPattern, ba cảnh, captions, manifest.
         self.limits = SSEFanout.Limits(
-            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 8),
+            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 9),
             keepAlive: limits.keepAlive
         )
         self.clock = clock
@@ -188,6 +192,10 @@ public actor NodeHub {
         for target in OutputTarget.allCases where assignment.targets.contains(target) && !before.contains(target) {
             await publishCurrentScene(target, to: fanout)
         }
+        // Vừa được gán Đầu ra chính: nhận phụ đề hiện tại sau cảnh. Mất vai thì máy con tự bỏ lớp phủ.
+        if assignment.targets.contains(.program), !before.contains(.program) {
+            await publishCurrentCaptions(to: fanout)
+        }
     }
 
     /// Máy con bị gỡ: mọi luồng của nó nhận `revoked` rồi đóng; hub quên máy con này.
@@ -292,6 +300,34 @@ public actor NodeHub {
         for (nodeID, fanout) in fanouts where !(listeners[nodeID] ?? []).isEmpty {
             await fanout.publish(event: NodeEventName.videoClock, data: data)
         }
+    }
+
+    // MARK: - Phụ đề lớp hiệu ứng (TM.10)
+
+    /// Phụ đề lớp hiệu ứng mới của Đầu ra chính. Trùng gói trước thì không phát; khác thì giữ làm gói mới nhất (máy nối
+    /// mới nhận trong lời chào, `GET /node/scene` trả kèm) và gửi `captions` cho máy con đang được gán Đầu ra chính.
+    /// Không tính vào `revision` của cảnh. Gộp: tầng ứng dụng đưa vào qua hộp thư giữ bản mới nhất, máy con chỉ áp gói
+    /// cuối của mỗi khối byte (``NodeClient``), nên máy con chậm không phải vẽ từng gói cũ.
+    public func setCaptions(_ next: NodeCaptions) async {
+        guard next != captions, let line = NodeCoding.encodeLine(next) else {
+            return
+        }
+        captions = next
+        captionsLine = line
+        for (nodeID, fanout) in fanouts where assignments[nodeID]?.targets.contains(.program) == true {
+            await fanout.publish(event: NodeEventName.captions, data: line)
+        }
+    }
+
+    /// Gói phụ đề mới nhất (đã đặt ít nhất một lần).
+    public var currentCaptions: NodeCaptions? { captions }
+
+    /// Gói phụ đề cho một máy con: chỉ khi nó được gán Đầu ra chính (thân `GET /node/scene`).
+    public func currentCaptions(for nodeID: NodeID) -> NodeCaptions? {
+        guard assignments[nodeID]?.targets.contains(.program) == true else {
+            return nil
+        }
+        return captions
     }
 
     // MARK: - Danh sách cần có
@@ -438,6 +474,10 @@ public actor NodeHub {
         for target in OutputTarget.allCases where assignment.targets.contains(target) {
             await publishCurrentScene(target, to: fanout)
         }
+        // TM.10: phụ đề sau cảnh, chỉ khi đã từng đặt và máy con có Đầu ra chính.
+        if assignment.targets.contains(.program) {
+            await publishCurrentCaptions(to: fanout)
+        }
         // Đã có Danh sách cần có thì báo luôn phiên bản, máy con khỏi đoán.
         await publishManifestNotice(to: fanout)
     }
@@ -447,6 +487,13 @@ public actor NodeHub {
             return
         }
         await fanout.publish(event: NodeEventName.manifest, data: data)
+    }
+
+    private func publishCurrentCaptions(to fanout: SSEFanout) async {
+        guard let captionsLine else {
+            return
+        }
+        await fanout.publish(event: NodeEventName.captions, data: captionsLine)
     }
 
     private func publishCurrentScene(_ target: OutputTarget, to fanout: SSEFanout) async {

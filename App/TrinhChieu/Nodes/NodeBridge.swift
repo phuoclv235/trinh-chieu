@@ -48,6 +48,10 @@ import os
     @ObservationIgnored private var publisher: Task<Void, Never>?
     @ObservationIgnored private var publications: AsyncStream<ScenePublication>.Continuation?
     @ObservationIgnored private var lastPublication: ScenePublication?
+    /// Phụ đề lớp hiệu ứng (TM.10): gói gửi gần nhất (bỏ gói trùng liên tiếp) và hộp thư giữ bản mới nhất tới `NodeHub`.
+    @ObservationIgnored private var lastCaptions: NodeCaptions?
+    @ObservationIgnored private var captionsTask: Task<Void, Never>?
+    @ObservationIgnored private var captionsMailbox: AsyncStream<NodeCaptions>.Continuation?
     @ObservationIgnored private weak var warnings: WarningCenter?
     @ObservationIgnored private var gate = NodeWarningGate(startedAt: Date())
     @ObservationIgnored private var savedArchive = NodeRegistryArchive()
@@ -175,6 +179,16 @@ import os
         if let lastPublication {
             continuation.yield(lastPublication)
         }
+        // Phụ đề lớp hiệu ứng (TM.10): cùng lối hộp thư; hub bận thì chỉ gói cuối tới (gộp).
+        let (captionStream, captionContinuation) = AsyncStream.makeStream(
+            of: NodeCaptions.self, bufferingPolicy: .bufferingNewest(1))
+        captionsMailbox = captionContinuation
+        lastCaptions = nil
+        captionsTask = Task {
+            for await captions in captionStream {
+                await hub.setCaptions(captions)
+            }
+        }
 
         let takeover = Self.takeover(router: router, files: files)
         let advertisement = Self.advertisement(masterID: masterID, name: name)
@@ -205,6 +219,11 @@ import os
         publisher = nil
         publications?.finish()
         publications = nil
+        captionsTask?.cancel()
+        captionsTask = nil
+        captionsMailbox?.finish()
+        captionsMailbox = nil
+        lastCaptions = nil
         manifestTask?.cancel()
         manifestTask = nil
         host?.setNodes(nil, advertisement: nil)
@@ -238,6 +257,34 @@ import os
     func publish(_ publication: ScenePublication) {
         lastPublication = publication
         publications?.yield(publication)
+    }
+
+    // MARK: - Phụ đề lớp hiệu ứng (TM.10)
+
+    /// Cùng đầu vào `CaptionOverlay.update` của máy chủ (``InterpretationController/refreshOverlay(_:)``): máy con có
+    /// màn vai Đầu ra chính vẽ cùng lớp phủ. Máy con tắt thì không làm gì; gói trùng gói trước thì bỏ. Chỉ dựng giá
+    /// trị và đẩy vào hộp thư; mã hoá ở actor của hub.
+    func publishCaptions(
+        vietnamese: [String], english: [String], only: String?, paragraph: Bool,
+        placement: (frame: PixelRect, canvas: PixelSize)?
+    ) {
+        guard captionsMailbox != nil else { return }
+        sendCaptions(
+            NodeCaptions(
+                vietnamese: vietnamese, english: english, only: only, paragraph: paragraph,
+                placement: placement.map { NodeCaptions.Placement(frame: $0.frame, canvas: $0.canvas) }))
+    }
+
+    /// Bỏ lớp phủ trên máy con (tắt phiên dịch, đổi kiểu). Chưa từng gửi gì thì thôi.
+    func clearCaptions() {
+        guard captionsMailbox != nil, lastCaptions != nil else { return }
+        sendCaptions(.off)
+    }
+
+    private func sendCaptions(_ next: NodeCaptions) {
+        guard next != lastCaptions else { return }
+        lastCaptions = next
+        captionsMailbox?.yield(next)
     }
 
     // MARK: - Ghép, vai, gỡ
