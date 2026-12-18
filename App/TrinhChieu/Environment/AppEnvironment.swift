@@ -157,6 +157,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let captionWeb = CaptionWebBridge()
     /// Trang hội chúng (TI.1 PR 3).
     let audienceWeb = AudienceBridge()
+    /// Dò theo lời hát, chế độ Gợi ý (TA.7 PR 2).
+    let lyricFollow = LyricFollowCoordinator()
     /// Phụ đề gốc của Zoom, nút CC (TP.6): dán mã API của cuộc họp ở khối Phiên dịch; mã chỉ giữ trong bộ nhớ.
     let zoomCaptions = ZoomCaptionBridge()
     /// Mảng Đèn (TL.5): mặc định tắt; bật ở Cài đặt › Đèn.

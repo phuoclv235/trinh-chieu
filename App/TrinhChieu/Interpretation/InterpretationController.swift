@@ -207,6 +207,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         syncEventContext(environment)
         isRunning = !listenOnly
         listensOnly = listenOnly
+        environment.lyricFollow.setListening(true, environment: environment)
         generation += 1
         let generation = self.generation
         status = "Đang kết nối"
@@ -285,7 +286,15 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 transcript?.recordSource(unit.text, language: unit.language.rawValue)
                 transcript?.recordSource(unit, sessionStart: origin)
             },
-            onSegment: { segment in
+            onSegment: { [environment] segment in
+                // Dò theo lời hát (TA.7 PR 2): bộ dò tự bỏ qua khi bài đang lên không bật dò.
+                let text = segment.text
+                let segmentID = segment.id
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        environment.lyricFollow.heard(text, segmentID: segmentID, environment: environment)
+                    }
+                }
                 // Chẩn đoán nhận dạng (Mac thử 2026-12-03: mất đuôi câu tiếng Anh): mọi đoạn nháp và chốt của Gemini.
                 // Chữ lời nói chỉ vào nhật ký hệ thống khi bật khoá chẩn đoán; mặc định chỉ ghi độ dài.
                 let kind = segment.isFinal ? "chốt" : "nháp"
@@ -482,6 +491,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         contextWatcher = nil
         isRunning = false
         listensOnly = false
+        if let environment { environment.lyricFollow.setListening(false, environment: environment) }
         suggestions.end()
         generation += 1
         status = "Đang tắt"

@@ -31,6 +31,39 @@ struct PageTimingSection: View {
         var position = 0.0
     }
 
+    /// Dò theo lời hát (TA.7 PR 2, mẫu `design/live-follow.html` trạng thái `editor`): nhớ theo máy, không đổi tệp.
+    private var lyricFollowRow: some View {
+        let follow = environment.lyricFollow
+        let _ = follow.modeRevision
+        let id = presentation.id
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Text(verbatim: "Dò theo lời hát").font(Typography.caption).foregroundStyle(Palette.text2)
+                Spacer(minLength: 0)
+                SegmentedChoice(
+                    options: [
+                        SegmentedChoice<LyricFollowCoordinator.Mode>.Option(value: .off, title: "Tắt"),
+                        SegmentedChoice<LyricFollowCoordinator.Mode>.Option(value: .hint, title: "Gợi ý"),
+                    ],
+                    selection: Binding(
+                        get: { LyricFollowCoordinator.mode(for: id) },
+                        set: { follow.choose($0, for: id) }),
+                    accessibilityTitle: Text(verbatim: "Dò theo lời hát"))
+            }
+            Text(verbatim: lyricFollowNote)
+                .font(Typography.caption).foregroundStyle(Palette.text3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var lyricFollowNote: String {
+        switch LyricFollowCoordinator.storedDefault {
+        case .disabled: "Đang tắt cho mọi bài ở Cài đặt › Trực tiếp."
+        case .all: "Đang gợi ý cho mọi bài ở Cài đặt › Trực tiếp."
+        case .perSong: "Nhớ theo máy, không đổi tệp bài hát. Cần Phiên dịch hoặc Chỉ nghe đang chạy."
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
@@ -59,6 +92,7 @@ struct PageTimingSection: View {
                 Text(verbatim: hint).font(Typography.caption).foregroundStyle(Palette.text3)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            lyricFollowRow
         }
         .onAppear { mediaID = mediaID ?? track?.mediaID }
         .onDisappear { stop(save: false) }
