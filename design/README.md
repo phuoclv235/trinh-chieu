@@ -494,7 +494,7 @@ Theo `plans/giai-doan-2b/README.md` mục 4.4, 4.5, 5, 6. Một tệp, trạng t
 - **Mất liên lạc không có màn riêng trên đầu ra:** màn giữ nguyên hình đang chiếu, không hiện chữ; chỉ cửa sổ máy con và máy chủ báo. Màn ghép trên đầu ra tránh 1/6 dưới (phần khuất của LED); vạch đứt trong ảnh chỉ có trong mẫu.
 - Thêm biểu tượng `nodes` vào `ui.js`. Không thêm biến màu, cỡ chữ, bo góc mới. Chấm điện thoại của remote chưa được vẽ ở mẫu nào trước đây; mẫu này đặt nó (biểu tượng điện thoại + số) ngay trái cụm máy con, sau chỉ báo Phát.
 
-## TB.5 Đếm ngược trên màn LED (mẫu) · chờ Phuoc duyệt
+## TB.5 Đếm ngược trên màn LED (mẫu) · Phuoc duyệt 2026-12-18
 
 Theo `plans/giai-doan-2/TB.5-dem-nguoc-tren-led.md`. Tệp `countdown-led.html` tự chứa (không nạp `tokens.css`, `ui.css`) để đăng được thành một trang cho Phuoc xem; giá trị màu, cỡ, bo góc chép từ `tokens.css`.
 

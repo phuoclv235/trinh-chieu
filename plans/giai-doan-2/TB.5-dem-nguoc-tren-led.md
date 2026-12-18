@@ -1,6 +1,6 @@
 # TB.5 Đếm ngược trên màn LED
 
-**Lập kế hoạch:** Fable 5.2 (2026-12-18) · **Code:** Opus 5.5 · **Nguồn:** Phuoc 2026-12-18 "Bổ sung thêm chức năng countdown trên màn LED, có thể tùy chỉnh kích thước, font, animate" · **Phụ thuộc:** TD.5 (Đồng hồ, đã merge), TB.4 (phần khuất dưới LED, đã merge) · **Mẫu:** `design/countdown-led.html` (chờ Phuoc duyệt, chặn PR 2) · **Chia PR:** 1 lõi (Linux), 2 Mac, 3 gắn vào dòng chảy.
+**Lập kế hoạch:** Fable 5.2 (2026-12-18) · **Code:** Opus 5.5 · **Nguồn:** Phuoc 2026-12-18 "Bổ sung thêm chức năng countdown trên màn LED, có thể tùy chỉnh kích thước, font, animate" · **Phụ thuộc:** TD.5 (Đồng hồ, đã merge), TB.4 (phần khuất dưới LED, đã merge) · **Mẫu:** `design/countdown-led.html` (**Phuoc duyệt phương án B và mẫu 2026-12-18**) · **Chia PR:** 1 lõi (Linux), 2 Mac, 3 gắn vào dòng chảy.
 
 ## 1. Hiện trạng
 
@@ -130,7 +130,6 @@ Tài liệu cùng PR: `docs/thuat-ngu.md` ("Khối đếm ngược trên LED | �
 
 Vùng "Đồng hồ" trong trình soạn bố cục (phương án C); đồng hồ kim, vòng tròn tiến độ; tiếng chuông khi hết giờ; hai khối cùng lúc; chuyển động lật 3D.
 
-## 8. Câu hỏi cho Phuoc (không chặn PR 1)
+## 8. Đã chốt
 
-1. Duyệt mẫu `design/countdown-led.html` (chặn PR 2).
-2. Mặc định khi hết giờ: tự ẩn (đề xuất) hay giữ 00:00.
+Phuoc duyệt phương án B và mẫu như đang có ngày 2026-12-18 ("duyệt"). Mặc định khi hết giờ theo mẫu: tự ẩn khỏi LED. Thời lượng chuyển động theo mẫu: số đổi Mờ 0,42 giây, Cuộn 0,46 giây (trượt 105% chiều cao ô), Nảy 0,42 giây (từ 150%); hiện 0,52 giây, ẩn 0,38 giây; nhịp đập 110% về 100% trong 0,42 giây. Các số này thay cho số ở mục 4 và 5 khi lệch nhau.
