@@ -484,6 +484,9 @@ public actor NodeSimulation {
             case .options, .testPattern, .videoClock:
                 // TM.7: mô phỏng không đặt tuỳ chọn, Ảnh thử hay vị trí video; đầu ra mẫu giữ như cũ.
                 break
+            case .captions(let captions):
+                // TM.10: kịch bản mẫu không đặt phụ đề nên dòng này không có trong đầu ra mẫu.
+                log("\(node.name) phụ đề: " + (captions.isVisible ? "hiện" : "bỏ"))
             }
         }
     }
