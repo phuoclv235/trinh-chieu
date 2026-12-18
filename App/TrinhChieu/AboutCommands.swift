@@ -43,14 +43,20 @@ enum AboutPanel {
             result.append(NSAttributedString(string: "\n"))
         }
 
-        result.append(NSAttributedString(string: "Sản phẩm của\n", attributes: [
-            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
-            .foregroundColor: NSColor.secondaryLabelColor,
-        ]))
-        result.append(NSAttributedString(string: publisher, attributes: [
-            .font: NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold),
-            .foregroundColor: NSColor.labelColor,
-        ]))
+        result.append(
+            NSAttributedString(
+                string: "Sản phẩm của\n",
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+                    .foregroundColor: NSColor.secondaryLabelColor,
+                ]))
+        result.append(
+            NSAttributedString(
+                string: publisher,
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold),
+                    .foregroundColor: NSColor.labelColor,
+                ]))
         result.addAttribute(.paragraphStyle, value: centered, range: NSRange(location: 0, length: result.length))
         return result
     }
