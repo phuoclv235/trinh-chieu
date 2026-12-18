@@ -1,4 +1,5 @@
 import CoreModel
+import Lighting
 import SwiftUI
 
 /// Cài đặt > Phím tắt (giai đoạn 5, K3; mẫu `design/settings-shortcuts.html`, Phuoc duyệt 2026-12-16): bảng việc theo
@@ -90,7 +91,11 @@ struct ShortcutsSettingsTab: View {
 
     private var allGroups: [KeyBindingGroup] {
         let macros = environment.sortedMacros.map { (id: $0.id, name: $0.name) }
-        return KeyBindingCatalog.groups(macros: macros, bindings: editor.effective)
+        // Nhóm "Đèn" chỉ khi bật điều khiển đèn (TL.8 mục 7.9); tên cảnh theo thứ tự ô Đèn.
+        let lights =
+            environment.lighting.isEnabled
+            ? environment.lighting.menuScenes.map { $0.stacking == .overlay ? "\($0.name) · chồng" : $0.name } : nil
+        return KeyBindingCatalog.groups(macros: macros, bindings: editor.effective, lightScenes: lights)
     }
 
     private var visibleGroups: [KeyBindingGroup] {

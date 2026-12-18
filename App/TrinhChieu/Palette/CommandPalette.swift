@@ -239,7 +239,8 @@ struct CommandPalette: View {
         let settings = environment.settings.value
         let commands = PaletteShortcuts.resolve(
             Self.commands + environment.paletteLookCommands() + environment.paletteTemplateCommands()
-                + environment.paletteQuickBoardCommands() + environment.paletteMacroCommands(),
+                + environment.paletteQuickBoardCommands() + environment.paletteMacroCommands()
+                + environment.paletteLightCommands(),
             bindings: settings.effectiveKeyBindings)
         return Self.ranker.rank(
             query: text, scriptureParse: parse, scripture: environment.paletteScriptureContext(for: parse),
@@ -308,6 +309,7 @@ struct CommandPalette: View {
         case .planTemplate: return "doc.on.doc"
         case .quickItem: return "square.grid.3x3"
         case .macro: return "bolt"
+        case .lightScene: return "lightbulb"
         }
     }
 
@@ -335,6 +337,7 @@ struct CommandPalette: View {
         case .planTemplate: return "Create"
         case .quickItem: return "Run"
         case .macro: return "Run"
+        case .lightScene: return "Run"
         }
     }
 

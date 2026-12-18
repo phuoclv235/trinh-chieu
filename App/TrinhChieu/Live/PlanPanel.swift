@@ -581,8 +581,10 @@ private struct PlanList: View {
         {
             return environment.attachToItem(attachment, itemID: item.id)
         }
-        // Thẻ Cảnh không thành mục được.
-        let insertable = texts.filter { !$0.hasPrefix(AppEnvironment.lookDragPrefix) }
+        // Thẻ Cảnh, nút Cảnh đèn không thành mục được.
+        let insertable = texts.filter {
+            !$0.hasPrefix(AppEnvironment.lookDragPrefix) && !$0.hasPrefix(AppEnvironment.lightSceneDragPrefix)
+        }
         return !insertable.isEmpty && onDrop(insertable, index + 1)
     }
 
