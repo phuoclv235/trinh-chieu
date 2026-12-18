@@ -74,6 +74,8 @@ public enum ControlAction: Sendable, Hashable, Codable {
     /// Cảnh đèn thứ mấy theo thứ tự ở ô Đèn, 0 là cảnh đầu (TL.8). Bấm như nút cảnh ở ô Đèn; mặc định không gán phím,
     /// không cho remote, không chạy khi đang gõ, không chạy khi Tập dượt.
     case lightScene(Int)
+    /// Đưa khối đếm ngược của khe Đồng hồ đang chọn lên LED, hoặc gỡ khối đang lên (TB.5, `⌃⌘D`).
+    case toggleLedCountdown
 
     /// Thông báo màn hình nhắc dài nhất remote được gửi.
     public static let maximumMessageLength = 200
@@ -168,6 +170,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case toggleRecording
         case resumePageTiming
         case lightScene
+        case toggleLedCountdown
     }
 
     private var kind: Kind {
@@ -207,6 +210,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .toggleRecording: return .toggleRecording
         case .resumePageTiming: return .resumePageTiming
         case .lightScene: return .lightScene
+        case .toggleLedCountdown: return .toggleLedCountdown
         }
     }
 
@@ -255,6 +259,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .toggleRecording: self = .toggleRecording
         case .resumePageTiming: self = .resumePageTiming
         case .lightScene: self = .lightScene(try container.decode(Int.self, forKey: .index))
+        case .toggleLedCountdown: self = .toggleLedCountdown
         }
     }
 

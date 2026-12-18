@@ -58,6 +58,7 @@ extension AppEnvironment {
         case .toggleRehearsal: done = send(.setRehearsal(!(show?.state.isRehearsal ?? false))) == .applied
         case .runQuickItem(let id): done = runQuickItem(id)
         case .resumePageTiming: done = send(.resumePageTiming) == .applied
+        case .toggleLedCountdown: done = toggleLedCountdown()
         case .lightScene(let index):
             // Đang Khoá vẫn chạy như các phím chiếu; Tập dượt không đụng đèn (TL.8 mục 6.2).
             done = show?.state.isRehearsal == true ? false : lighting.pressScene(at: index)

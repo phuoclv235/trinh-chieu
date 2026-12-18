@@ -25,11 +25,18 @@ struct TimersButton: View {
 
     var body: some View {
         let running = environment.show?.state.timers.values.contains(where: \.isRunning) ?? false
-        IconButton(systemImage: "stopwatch", label: "Đồng hồ", isOn: running || isShown) {
+        // TB.5: khối đếm ngược đang trên LED thì đèn cam đất (mẫu `design/countdown-led.html`).
+        let onLED = environment.ledCountdownSlot != nil
+        IconButton(systemImage: "stopwatch", label: "Đồng hồ", isOn: running || isShown || onLED) {
             isShown.toggle()
         }
         .overlay(alignment: .topTrailing) {
-            if running {
+            if onLED {
+                Lamp(style: .steady(Palette.accent))
+                    .offset(x: -3, y: 3)
+                    .allowsHitTesting(false)
+                    .help(Text(verbatim: "Đếm ngược đang trên LED"))
+            } else if running {
                 Lamp(style: .steady(Palette.ok))
                     .offset(x: -3, y: 3)
                     .allowsHitTesting(false)
@@ -46,7 +53,9 @@ struct TimersButton: View {
 /// Khối Đồng hồ: bốn khe, mỗi khe tên, giá trị lớn, Chạy hoặc Dừng, Đặt lại; hàng đặt nhanh cho khe đang chọn.
 struct TimersPanel: View {
     @Environment(AppEnvironment.self) private var environment
-    @State private var selected = 1
+    @State private var selected = AppEnvironment.selectedTimerSlot
+    /// Khe đang mở bảng Kiểu đếm ngược.
+    @State private var styling: Int?
     @State private var renaming: Int?
     @State private var draftName = ""
 
@@ -79,8 +88,9 @@ struct TimersPanel: View {
             Hairline().padding(.top, 8)
             quickRow
         }
-        .frame(width: 380)
+        .frame(width: 470)
         .background(Palette.bgOverlay)
+        .onChange(of: selected) { _, slot in AppEnvironment.selectedTimerSlot = slot }
     }
 
     // MARK: - Một khe
@@ -111,6 +121,20 @@ struct TimersPanel: View {
                 IconButton(systemImage: "arrow.counterclockwise", label: "Đặt lại", small: true) {
                     environment.send(.resetTimer(slot))
                 }
+                ledButton(slot)
+                IconButton(systemImage: "gearshape", label: "Kiểu đếm ngược", small: true) {
+                    selected = slot
+                    styling = slot
+                }
+                .popover(
+                    isPresented: Binding(
+                        get: { styling == slot },
+                        set: { if !$0, styling == slot { styling = nil } }),
+                    arrowEdge: .trailing
+                ) {
+                    CountdownStylePanel(slot: slot)
+                        .environment(environment)
+                }
             } else {
                 // Khe chưa đặt: bấm để chọn, rồi đặt bằng hàng đặt nhanh bên dưới.
                 IconButton(systemImage: "play.fill", label: "Chọn để đặt nhanh", small: true) {
@@ -127,6 +151,37 @@ struct TimersPanel: View {
         .onTapGesture { selected = slot }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: TimerNames.title(slot)))
+    }
+
+    /// "Lên LED" (TB.5, mẫu `.btn.live`): nền cam nhạt, cam đất đặc khi khối của khe này đang trên LED. Bấm lại để gỡ.
+    private func ledButton(_ slot: Int) -> some View {
+        let isOn = environment.ledCountdownSlot == slot
+        return Button {
+            selected = slot
+            environment.setLedCountdown(slot: isOn ? nil : slot)
+        } label: {
+            HStack(spacing: 4) {
+                Text(verbatim: isOn ? "Trên LED" : "Lên LED")
+                    .font(Typography.controlStrong)
+                if selected == slot {
+                    Text(verbatim: "⌃⌘D")
+                        .font(Typography.numberSmall)
+                        .opacity(0.75)
+                }
+            }
+            .foregroundStyle(isOn ? Palette.onAccent : Palette.accent)
+            .padding(.horizontal, 8)
+            .frame(height: 24)
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.accent : Palette.accentSoft))
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .strokeBorder(isOn ? Palette.accent : Palette.accentLine, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(Text(verbatim: isOn ? "Gỡ đếm ngược khỏi LED" : "Đưa đếm ngược của \(TimerNames.title(slot)) lên LED"))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     @ViewBuilder private func nameView(_ slot: Int) -> some View {
