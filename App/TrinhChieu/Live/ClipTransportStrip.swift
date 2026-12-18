@@ -22,12 +22,17 @@ struct ClipTransportStrip: View {
                     let pending = environment.transportPending.flatMap { $0.layer == active.layer ? $0.target : nil }
                     let position = active.position(at: context.date)
                     HStack(spacing: 8) {
-                        ScrubBar(info: active, position: position, pending: pending)
+                        ScrubBar(
+                            info: active, position: position, pending: pending,
+                            cues: active.isVideo ? environment.mediaCues(active.mediaID) : [])
                         Text(verbatim: "\(Self.clock(pending ?? position)) / \(Self.clock(active.playback.duration))")
                             .font(Typography.numberSmall)
                             .foregroundStyle(Palette.text2)
                             .fixedSize()
                     }
+                }
+                if active.isVideo {
+                    AddCueButton()
                 }
             } else {
                 Label {
@@ -70,6 +75,33 @@ struct ClipTransportStrip: View {
     nonisolated static func clock(_ seconds: Double) -> String {
         let total = max(0, Int(seconds.isFinite ? seconds : 0))
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Nút "+ Mốc" cuối dải (N3b.2): mở bảng Mốc của clip với một mốc mới ở vị trí đang chạy.
+private struct AddCueButton: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        Button {
+            environment.addMediaCueAtTransport()
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "plus").font(.system(size: 9, weight: .semibold))
+                Text(verbatim: "Mốc").font(.system(size: 11))
+            }
+            .foregroundStyle(Palette.text2)
+            .padding(.horizontal, 7)
+            .frame(height: 22)
+            .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .disabled(!environment.canEditMediaCues)
+        .help(Text(verbatim: "Thêm mốc ở vị trí đang chạy, rồi đặt tên và việc làm (⌘K: “Thêm mốc”)"))
+        .accessibilityLabel(Text(verbatim: "Thêm mốc ở vị trí đang chạy"))
     }
 }
 
@@ -165,11 +197,41 @@ private struct ScrubBar: View {
     let position: Double
     /// Đích đang gộp từ phím J, L.
     let pending: Double?
+    /// Mốc của clip (N3b.2): vạch trắng chưa tới, mờ đã qua, vàng khi hỏng; rê chuột hiện nhãn; bấm vạch là tua tới
+    /// trước mốc 2 giây để thử.
+    let cues: [MediaCue]
     @Environment(AppEnvironment.self) private var environment
     @State private var hover: Double?
     @State private var drag: Double?
     @State private var cancelled = false
     @State private var thumbnails = ClipFrameThumbnailer()
+    @State private var hoveredMark: MediaCue.ID?
+
+    /// Mốc đang bật, có thời điểm trong clip.
+    private func marks(duration: Double) -> [CueMark] {
+        cues.compactMap { cue in
+            guard cue.enabled, let time = cue.time(duration: duration) else { return nil }
+            return CueMark(cue: cue, time: time, broken: environment.isMediaCueBroken(cue))
+        }
+    }
+
+    /// Vạch gần `x` nhất trong 5 điểm.
+    private func nearestMark(at x: CGFloat, width: CGFloat, duration: Double) -> CueMark? {
+        marks(duration: duration)
+            .map { ($0, abs(CGFloat($0.time / duration) * width - x)) }
+            .filter { $0.1 <= 5 }
+            .min { $0.1 < $1.1 }?.0
+    }
+
+    private func markColor(_ mark: CueMark, position: Double) -> Color {
+        if mark.broken { return Palette.late }
+        return mark.time < position ? Color.white.opacity(0.35) : Color.white
+    }
+
+    private func macroName(_ effect: MediaCue.Effect) -> String? {
+        guard case .runMacro(let id) = effect else { return nil }
+        return environment.library?.macros[id]?.name
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -191,6 +253,15 @@ private struct ScrubBar: View {
                         .frame(width: 2, height: 18)
                         .offset(x: x(ghost) - 1)
                 }
+                ForEach(marks(duration: duration)) { mark in
+                    let isHot = hoveredMark == mark.id
+                    RoundedRectangle(cornerRadius: 1)
+                        .fill(markColor(mark, position: position))
+                        .frame(width: isHot ? 4 : 2, height: isHot ? 16 : 12)
+                        .overlay(RoundedRectangle(cornerRadius: 1).stroke(Palette.bgWindow, lineWidth: 1))
+                        .offset(x: x(mark.time) - (isHot ? 2 : 1))
+                        .allowsHitTesting(false)
+                }
                 RoundedRectangle(cornerRadius: 1.5)
                     .fill(Color.white)
                     .frame(width: 3, height: 14)
@@ -200,7 +271,13 @@ private struct ScrubBar: View {
             .frame(width: width, height: geometry.size.height)
             .contentShape(Rectangle())
             .overlay(alignment: .topLeading) {
-                if let point = drag ?? hover {
+                if drag == nil, let id = hoveredMark, let mark = marks(duration: duration).first(where: { $0.id == id })
+                {
+                    CueTip(mark: mark, macroName: macroName(mark.cue.effect))
+                        .fixedSize()
+                        .offset(x: min(max(0, x(mark.time) - 90), max(0, width - 180)), y: -46)
+                        .allowsHitTesting(false)
+                } else if let point = drag ?? hover {
                     FramePeek(info: info, seconds: point, delta: point - position, thumbnails: thumbnails)
                         .offset(x: min(max(0, x(point) - 76), width - 152), y: -118)
                         .allowsHitTesting(false)
@@ -210,8 +287,10 @@ private struct ScrubBar: View {
                 switch phase {
                 case .active(let location):
                     hover = Double(min(max(0, location.x / width), 1)) * duration
+                    hoveredMark = nearestMark(at: location.x, width: width, duration: duration)?.id
                 case .ended:
                     hover = nil
+                    hoveredMark = nil
                 }
             }
             .gesture(
@@ -227,6 +306,13 @@ private struct ScrubBar: View {
                             cancelled = false
                         }
                         guard !cancelled else { return }
+                        // Bấm (không kéo) trúng vạch mốc: tua tới trước mốc 2 giây để thử.
+                        if abs(value.translation.width) < 2,
+                            let mark = nearestMark(at: value.location.x, width: width, duration: duration)
+                        {
+                            environment.seekTransport(info.layer, to: max(0, mark.time - 2))
+                            return
+                        }
                         let target = Double(min(max(0, value.location.x / width), 1)) * duration
                         environment.seekTransport(info.layer, to: target)
                     }
@@ -257,6 +343,46 @@ private struct ScrubBar: View {
             @unknown default: break
             }
         }
+    }
+}
+
+/// Một vạch mốc trên thanh tua.
+private struct CueMark: Identifiable {
+    let cue: MediaCue
+    let time: Double
+    let broken: Bool
+    var id: MediaCue.ID { cue.id }
+}
+
+/// Nhãn nổi khi rê chuột lên vạch mốc: nhãn, thời điểm và việc làm.
+private struct CueTip: View {
+    let mark: CueMark
+    let macroName: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: MediaCueText.label(mark.cue)).font(Typography.small).foregroundStyle(Palette.text)
+            Text(
+                verbatim: ClipTransportStrip.clock(mark.time) + " · "
+                    + MediaCueText.effect(mark.cue.effect, macroName: macroName).lowercasedFirst
+            )
+            .font(.system(size: 11))
+            .foregroundStyle(mark.broken ? Palette.late : Palette.text3)
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgOverlay))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .shadow(color: .black.opacity(0.5), radius: 12, y: 6)
+    }
+}
+
+extension String {
+    /// Chữ đầu viết thường, để ghép giữa câu ("2:30 · lời nhắn lên màn hình nhắc").
+    fileprivate var lowercasedFirst: String {
+        guard let first else { return self }
+        return first.lowercased() + dropFirst()
     }
 }
 

@@ -74,6 +74,11 @@ struct GeneratedBackgroundStoreTests {
         changed.dim = 0.6
         try await store.updateGeneratedBackground(id: info.id, changed)
         #expect(try GeneratedBackground.decode(Data(contentsOf: url)).dim == 0.6)
+
+        try await store.renameGeneratedBackground(id: info.id, to: "  Nền Giáng Sinh ")
+        #expect(store.media[info.id]?.originalName == "Nền Giáng Sinh")
+        try await store.renameGeneratedBackground(id: info.id, to: "   ")
+        #expect(store.media[info.id]?.originalName == "Nền Giáng Sinh")
     }
 
     @Test("Sửa media không phải Nền chuyển động: báo lỗi, không ghi gì")

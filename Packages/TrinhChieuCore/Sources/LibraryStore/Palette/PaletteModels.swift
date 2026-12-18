@@ -85,6 +85,9 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case testPatternWhite
     /// Tắt ảnh thử ở mọi đầu ra, trở lại đúng cảnh đang chiếu.
     case clearTestPatterns
+    /// Mốc trên clip (N3b.2): thêm mốc ở vị trí đang chạy của dải tua, mở bảng Mốc của clip đang tua.
+    case addMediaCue
+    case editMediaCues
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]

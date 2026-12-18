@@ -392,7 +392,7 @@ Theo `plans/giai-doan-3/README.md` mục 4 và đặc tả TV.1 mục 4, TV.2 m�
 4. Biểu tượng mới trong `ui.js`: `rec`, `drive`, `flip`. Không thêm cỡ chữ, bo góc mới.
 5. Tên, số trong mẫu là ví dụ (Sony FX30, Elgato Cam Link 4K, ổ Samsung T7, dung lượng ước theo TG.1: H.264 khoảng 5,5 GB mỗi giờ, HEVC khoảng 3,7 GB).
 
-## M-N LED nâng cao và điều khiển ngoài (mẫu gom, chờ Phuoc duyệt)
+## M-N LED nâng cao và điều khiển ngoài (mẫu gom) · Phuoc duyệt 2026-12-17
 
 Theo `plans/giai-doan-2/README-led-nang-cao-dieu-khien-ngoai.md` và đặc tả N7 mục 6, N3 mục 7, N11 mục 5, N8 mục 6. Ảnh ở `screenshots/` (1280, 1512, 1920, giao diện tối).
 

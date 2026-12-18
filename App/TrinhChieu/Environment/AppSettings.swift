@@ -1,3 +1,4 @@
+import ControlLink
 import ControlWeb
 import CoreGraphics
 import CoreModel
@@ -92,6 +93,10 @@ struct AppSettings: Codable, Equatable, Sendable {
     var appModeChosen: Bool
     /// Chế độ máy con (TM.6): mã máy con, vai lần cuối của từng màn. Mã thiết bị ở Keychain, không ở đây.
     var nodeMode: NodeModeSettings
+    /// Nhận lệnh OSC (N11.4, Cài đặt › Thiết bị): mặc định tắt, cổng 9300, máy được phép.
+    var oscInbound: OSCInboundSettings
+    /// Thiết bị ngoài nhận lệnh (N11.5, Cài đặt › Thiết bị): lưu theo máy, đi theo `.tccfg`; mật khẩu PJLink ở Keychain.
+    var externalDevices: [ExternalDevice]
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -137,6 +142,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.appMode = .full
         self.appModeChosen = false
         self.nodeMode = NodeModeSettings()
+        self.oscInbound = OSCInboundSettings()
+        self.externalDevices = []
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -178,6 +185,10 @@ struct AppSettings: Codable, Equatable, Sendable {
         appMode = field(.appMode, AppMode.full)
         appModeChosen = field(.appModeChosen, true)
         nodeMode = field(.nodeMode, defaults.nodeMode)
+        oscInbound = field(.oscInbound, defaults.oscInbound)
+        // Khoan dung từng mục: một thiết bị hỏng hay loại lạ chỉ mất mục đó.
+        externalDevices =
+            ((try? container.decodeIfPresent(LossyDeviceList.self, forKey: .externalDevices)) ?? nil)?.devices ?? []
     }
 
     /// Thư mục thư viện mặc định.
@@ -436,4 +447,27 @@ struct TextTemplate: Codable, Equatable, Sendable, Identifiable {
     var id: UUID
     var name: String
     var style: CoreModel.TextStyle
+}
+
+/// Đọc danh sách thiết bị ngoài khoan dung (N11.5): mục hỏng hay loại lạ bị bỏ riêng, trùng mã giữ mục đầu.
+struct LossyDeviceList: Decodable {
+    var devices: [ExternalDevice]
+
+    private struct Skip: Decodable {
+        init(from decoder: any Decoder) throws {}
+    }
+
+    init(from decoder: any Decoder) throws {
+        var container = try decoder.unkeyedContainer()
+        var list: [ExternalDevice] = []
+        var seen = Set<UUID>()
+        while !container.isAtEnd {
+            if let device = try? container.decode(ExternalDevice.self) {
+                if seen.insert(device.id).inserted { list.append(device) }
+            } else if (try? container.decode(Skip.self)) == nil {
+                break
+            }
+        }
+        devices = Array(list.prefix(ExternalDevice.maxDevices))
+    }
 }

@@ -1,0 +1,257 @@
+import ControlLink
+import CoreMIDI
+import CoreModel
+import CryptoKit
+import Foundation
+import Network
+import os
+
+/// Kết quả một lần gửi lệnh ra thiết bị.
+enum DeviceSendResult: Sendable, Equatable {
+    /// Đã gửi; `reply` là lời đáp của máy chiếu nếu có.
+    case ok(reply: String?)
+    case failed(String)
+}
+
+/// Gửi một lệnh tới một thiết bị ngoài (N11.5): OSC qua UDP, PJLink qua TCP, MIDI qua CoreMIDI. Chạy ngoài luồng chính,
+/// mỗi lần gửi có hạn ``timeout`` (2 giây, đặc tả mục 2.7): quá hạn thì huỷ kết nối và trả lỗi, không bao giờ treo.
+enum DeviceTransport {
+    static let timeout: TimeInterval = 2
+
+    static func send(_ command: DeviceCommand, link: ExternalDevice.Link, password: String?) async -> DeviceSendResult {
+        switch (link, command) {
+        case (.osc(let host, let port), .osc(let message)):
+            guard let data = OSCCodec.encode(message) else { return .failed("Lệnh OSC không hợp lệ.") }
+            return await UDPRequest(host: host, port: port).send(data)
+        case (.pjlink(let host, let port), .pjlink(let command)):
+            guard let body = PJLinkCodec.line(for: command) else { return .failed("Lệnh máy chiếu không hợp lệ.") }
+            return await PJLinkRequest(host: host, port: port, password: password).send(body)
+        case (.midi(let device), .midi(let message)):
+            return MIDIOutput.shared.send(message.bytes, to: device)
+        default:
+            return .failed("Thiết bị không nhận loại lệnh này.")
+        }
+    }
+
+    /// "Gửi thử" ở Cài đặt: máy chiếu thì hỏi trạng thái nguồn (không bật tắt gì); OSC gửi `/trinhchieu/ping`;
+    /// MIDI chỉ kiểm thiết bị có đang cắm.
+    static func test(_ link: ExternalDevice.Link, password: String?) async -> DeviceSendResult {
+        switch link {
+        case .osc(let host, let port):
+            guard let data = OSCCodec.encode(OSCMessage("/trinhchieu/ping")) else { return .failed("Lỗi mã hoá.") }
+            return await UDPRequest(host: host, port: port).send(data)
+        case .pjlink(let host, let port):
+            return await PJLinkRequest(host: host, port: port, password: password).send(PJLinkCodec.powerQuery)
+        case .midi(let device):
+            return MIDIOutput.shared.hasDestination(device)
+                ? .ok(reply: nil) : .failed("Không thấy thiết bị MIDI “\(device)” đang cắm.")
+        }
+    }
+
+    static func describe(_ error: NWError) -> String {
+        switch error {
+        case .posix(let code) where code == .ECONNREFUSED: return "máy nhận từ chối kết nối"
+        case .posix(let code) where code == .EHOSTUNREACH || code == .ENETUNREACH: return "không tới được địa chỉ này"
+        case .dns: return "không tìm thấy địa chỉ"
+        default: return "lỗi mạng"
+        }
+    }
+}
+
+/// Một lần gửi gói UDP (OSC). Kết nối riêng, đóng ngay sau khi gửi.
+private final class UDPRequest: @unchecked Sendable {
+    private let host: String
+    private let port: UInt16
+    private let queue = DispatchQueue(label: "TrinhChieu.device.udp")
+    private let once = KeychainOnce<DeviceSendResult>()
+
+    init(host: String, port: UInt16) {
+        self.host = host
+        self.port = port
+    }
+
+    func send(_ data: Data) async -> DeviceSendResult {
+        guard !host.isEmpty, let nwPort = NWEndpoint.Port(rawValue: port), port > 0 else {
+            return .failed("Địa chỉ hay cổng không hợp lệ.")
+        }
+        let connection = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: .udp)
+        return await withCheckedContinuation { continuation in
+            once.set(continuation)
+            connection.stateUpdateHandler = { [once] state in
+                switch state {
+                case .ready:
+                    connection.send(
+                        content: data,
+                        completion: .contentProcessed { error in
+                            once.resume(error.map { .failed(DeviceTransport.describe($0)) } ?? .ok(reply: nil))
+                            connection.cancel()
+                        })
+                case .failed(let error), .waiting(let error):
+                    once.resume(.failed(DeviceTransport.describe(error)))
+                    connection.cancel()
+                default:
+                    break
+                }
+            }
+            connection.start(queue: queue)
+            queue.asyncAfter(deadline: .now() + DeviceTransport.timeout) { [once] in
+                if once.resume(.failed("không gửi được sau 2 giây")) { connection.cancel() }
+            }
+        }
+    }
+}
+
+/// Một lần gửi lệnh PJLink: nối TCP, đọc lời chào, (xác thực MD5), gửi, đọc lời đáp, đóng. Cả lượt trong 2 giây.
+private final class PJLinkRequest: @unchecked Sendable {
+    private let host: String
+    private let port: UInt16
+    private let password: String?
+    private let queue = DispatchQueue(label: "TrinhChieu.device.pjlink")
+    private let once = KeychainOnce<DeviceSendResult>()
+
+    init(host: String, port: UInt16, password: String?) {
+        self.host = host
+        self.port = port
+        self.password = password
+    }
+
+    func send(_ body: String) async -> DeviceSendResult {
+        guard !host.isEmpty, let nwPort = NWEndpoint.Port(rawValue: port), port > 0 else {
+            return .failed("Địa chỉ hay cổng không hợp lệ.")
+        }
+        let connection = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: .tcp)
+        let password = self.password
+        return await withCheckedContinuation { continuation in
+            once.set(continuation)
+            let finish: @Sendable (DeviceSendResult) -> Void = { [once] result in
+                if once.resume(result) { connection.cancel() }
+            }
+            connection.stateUpdateHandler = { state in
+                switch state {
+                case .ready:
+                    Self.readLine(connection) { line in
+                        guard let line, let greeting = PJLinkCodec.greeting(line) else {
+                            finish(.failed("máy chiếu trả lời lạ (không phải PJLink)"))
+                            return
+                        }
+                        if greeting == .authenticationError {
+                            finish(.failed("sai mật khẩu PJLink"))
+                            return
+                        }
+                        guard
+                            let request = PJLinkCodec.request(
+                                body: body, greeting: greeting, password: password, md5Hex: Self.md5Hex)
+                        else {
+                            finish(.failed("máy chiếu cần mật khẩu PJLink"))
+                            return
+                        }
+                        connection.send(
+                            content: Data(request.utf8),
+                            completion: .contentProcessed { error in
+                                if let error {
+                                    finish(.failed(DeviceTransport.describe(error)))
+                                    return
+                                }
+                                Self.readLine(connection) { reply in
+                                    switch reply.flatMap(PJLinkCodec.reply) {
+                                    case .ok: finish(.ok(reply: "OK"))
+                                    case .value(let value): finish(.ok(reply: value))
+                                    case .authenticationError: finish(.failed("sai mật khẩu PJLink"))
+                                    case .error(3): finish(.failed("máy chiếu đang bận (khởi động hay làm nguội)"))
+                                    case .error(let code): finish(.failed("máy chiếu báo lỗi ERR\(code)"))
+                                    case nil: finish(.failed("máy chiếu không trả lời lệnh"))
+                                    }
+                                }
+                            })
+                    }
+                case .failed(let error), .waiting(let error):
+                    finish(.failed(DeviceTransport.describe(error)))
+                default:
+                    break
+                }
+            }
+            connection.start(queue: queue)
+            queue.asyncAfter(deadline: .now() + DeviceTransport.timeout) {
+                finish(.failed("không trả lời sau 2 giây"))
+            }
+        }
+    }
+
+    /// Đọc tới `\r` (tối đa 136 byte theo chuẩn).
+    private static func readLine(_ connection: NWConnection, _ done: @escaping @Sendable (String?) -> Void) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: PJLinkCodec.maxLineLength) { data, _, _, error in
+            guard error == nil, let data, !data.isEmpty else {
+                done(nil)
+                return
+            }
+            done(String(bytes: data, encoding: .ascii))
+        }
+    }
+
+    private static func md5Hex(_ text: String) -> String {
+        Insecure.MD5.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// Gửi tin MIDI ra (N11.5): một client và một cổng ra, mở lần đầu cần. Tìm đích theo tên hiển thị lúc gửi, nên rút cắm
+/// không cần nối lại.
+final class MIDIOutput: @unchecked Sendable {
+    static let shared = MIDIOutput()
+
+    private let logger = Logger(.remote, "MIDIOut")
+    private let lock = OSAllocatedUnfairLock()
+    private var client = MIDIClientRef()
+    private var port = MIDIPortRef()
+
+    func hasDestination(_ name: String) -> Bool {
+        destination(named: name) != nil
+    }
+
+    func send(_ bytes: [UInt8], to name: String) -> DeviceSendResult {
+        guard bytes.count >= 2, let destination = destination(named: name) else {
+            return .failed("Không thấy thiết bị MIDI “\(name)” đang cắm.")
+        }
+        guard let port = openPort() else { return .failed("Không mở được cổng MIDI ra.") }
+        // Tin kênh MIDI 1.0 dạng UMP 32 bit: kiểu 2, nhóm 0.
+        let word =
+            UInt32(0x2000_0000) | UInt32(bytes[0]) << 16 | UInt32(bytes[1]) << 8
+            | UInt32(bytes.count > 2 ? bytes[2] : 0)
+        let list = UnsafeMutablePointer<MIDIEventList>.allocate(capacity: 1)
+        defer { list.deallocate() }
+        var words = [word]
+        let packet = MIDIEventListInit(list, ._1_0)
+        _ = MIDIEventListAdd(list, MemoryLayout<MIDIEventList>.size, packet, 0, 1, &words)
+        let status = MIDISendEventList(port, destination, list)
+        return status == noErr ? .ok(reply: nil) : .failed("Gửi MIDI lỗi (mã \(status)).")
+    }
+
+    private func openPort() -> MIDIPortRef? {
+        lock.withLockUnchecked {
+            if port != 0 { return port }
+            guard MIDIClientCreateWithBlock("TrinhChieu ra" as CFString, &client, nil) == noErr else {
+                logger.error("Không mở được MIDI client để gửi")
+                return nil
+            }
+            guard MIDIOutputPortCreate(client, "TrinhChieu ra" as CFString, &port) == noErr else {
+                logger.error("Không mở được cổng MIDI ra")
+                return nil
+            }
+            return port
+        }
+    }
+
+    private func destination(named name: String) -> MIDIEndpointRef? {
+        for index in 0..<MIDIGetNumberOfDestinations() {
+            let endpoint = MIDIGetDestination(index)
+            guard endpoint != 0 else { continue }
+            var value: Unmanaged<CFString>?
+            if MIDIObjectGetStringProperty(endpoint, kMIDIPropertyDisplayName, &value) == noErr,
+                let display = value?.takeRetainedValue() as String?,
+                display.caseInsensitiveCompare(name) == .orderedSame
+            {
+                return endpoint
+            }
+        }
+        return nil
+    }
+}

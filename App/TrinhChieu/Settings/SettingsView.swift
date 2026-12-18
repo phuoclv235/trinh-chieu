@@ -13,6 +13,7 @@ enum SettingsTab: String, CaseIterable {
     case lighting
     case remote
     case nodes
+    case devices
     case shortcuts
 
     static let storageKey = "settings.tab"
@@ -69,6 +70,9 @@ struct SettingsView: View {
             NodesSettingsTab()
                 .tabItem { Label("Máy con", systemImage: "display.2") }
                 .tag(SettingsTab.nodes.rawValue)
+            DevicesSettingsTab()
+                .tabItem { Label("Thiết bị", systemImage: "slider.horizontal.3") }
+                .tag(SettingsTab.devices.rawValue)
             ShortcutsSettingsTab()
                 .tabItem { Label("Phím tắt", systemImage: "keyboard") }
                 .tag(SettingsTab.shortcuts.rawValue)
@@ -77,6 +81,13 @@ struct SettingsView: View {
         .frame(width: tab == SettingsTab.stage.rawValue ? 1180 : 760)
         .tint(Palette.accent)
         .background(Palette.bgPanel)
+        // Nhập cấu hình (.tccfg) hay đổi ở thẻ Thiết bị: áp OSC mới ngay (N11.4).
+        .onChange(of: environment.settings.value.oscInbound) { _, value in
+            environment.controlLink.apply(value)
+        }
+        .onChange(of: environment.settings.value.externalDevices) { _, _ in
+            environment.applyExternalDevices()
+        }
     }
 }
 

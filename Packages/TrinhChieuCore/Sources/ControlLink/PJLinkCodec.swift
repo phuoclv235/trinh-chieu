@@ -45,6 +45,16 @@ public enum PJLinkCodec {
         _ command: PJLinkCommand, greeting: Greeting, password: String?, md5Hex: (String) -> String
     ) -> String? {
         guard let body = line(for: command) else { return nil }
+        return request(body: body, greeting: greeting, password: password, md5Hex: md5Hex)
+    }
+
+    /// Lệnh hỏi trạng thái nguồn, dùng cho nút "Gửi thử" (không bật tắt gì).
+    public static let powerQuery = "%1POWR ?\r"
+
+    /// Như ``request(_:greeting:password:md5Hex:)`` với thân lệnh có sẵn (ví dụ ``powerQuery``).
+    public static func request(
+        body: String, greeting: Greeting, password: String?, md5Hex: (String) -> String
+    ) -> String? {
         switch greeting {
         case .open: return body
         case .authenticate(let random):

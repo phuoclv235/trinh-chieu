@@ -111,6 +111,7 @@ private struct ScreenRow: View {
     let display: DisplayDescriptor
     let isLast: Bool
     @Environment(AppEnvironment.self) private var environment
+    @State private var editingWarp = false
 
     var body: some View {
         let holdsMainWindow = display.uuid == environment.outputs.controlDisplayUUID
@@ -141,6 +142,25 @@ private struct ScreenRow: View {
                     ),
                     accessibilityTitle: Text(verbatim: display.name)
                 )
+                if let assigned, assigned != .broadcast {
+                    // Kéo góc (N8.3): chỉ màn thật đã gán vai; chấm cam khi đang bật.
+                    Button {
+                        editingWarp = true
+                    } label: {
+                        Text(verbatim: "Kéo góc…")
+                    }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                    .overlay(alignment: .topTrailing) {
+                        if environment.outputWarp(forDisplay: display.uuid).enabled {
+                            Circle().fill(Palette.accent).frame(width: 6, height: 6).padding(3)
+                        }
+                    }
+                    .help(Text(verbatim: "Kéo góc và mặt nạ: bù hình máy chiếu chiếu xiên, che mép, che chỗ vướng"))
+                    .sheet(isPresented: $editingWarp) {
+                        OutputWarpEditor(display: display, role: assigned) { editingWarp = false }
+                            .environment(environment)
+                    }
+                }
             }
         }
         .padding(.horizontal, 16)

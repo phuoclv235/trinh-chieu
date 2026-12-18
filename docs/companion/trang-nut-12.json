@@ -1,0 +1,164 @@
+{
+  "ghiChu": "Bảng 12 nút cho Bitfocus Companion. Mỗi nút: chữ trên phím, thân JSON gửi POST /api/v1/do (HTTP), hoặc địa chỉ OSC và tham số số nguyên. Xem docs/huong-dan-stream-deck.md.",
+  "nut": [
+    {
+      "vi_tri": 1,
+      "chu": "Trang kế",
+      "http": {
+        "action": {
+          "type": "next"
+        }
+      },
+      "osc": {
+        "dia_chi": "/trinhchieu/next"
+      }
+    },
+    {
+      "vi_tri": 2,
+      "chu": "Trang trước",
+      "http": {
+        "action": {
+          "type": "previous"
+        }
+      },
+      "osc": {
+        "dia_chi": "/trinhchieu/previous"
+      }
+    },
+    {
+      "vi_tri": 3,
+      "chu": "Xoá hết",
+      "http": {
+        "action": {
+          "type": "clearAll"
+        }
+      },
+      "osc": {
+        "dia_chi": "/trinhchieu/clear/all"
+      }
+    },
+    {
+      "vi_tri": 4,
+      "chu": "Xoá chữ",
+      "http": {
+        "action": {
+          "type": "clearLayer",
+          "layer": "slide"
+        }
+      },
+      "osc": {
+        "dia_chi": "/trinhchieu/clear/slide"
+      }
+    },
+    {
+      "vi_tri": 5,
+      "chu": "Đóng băng",
+      "http": {
+        "action": {
+          "type": "toggleFreeze"
+        }
+      },
+      "osc": {
+        "dia_chi": "/trinhchieu/freeze"
+      }
+    },
+    {
+      "vi_tri": 6,
+      "chu": "Cảnh 1",
+      "http": {
+        "action": {
+          "type": "look",
+          "index": 0
+        }
+      },
+      "osc": {
+        "dia_chi": "/trinhchieu/look",
+        "i": 1
+      }
+    },
+    {
+      "vi_tri": 7,
+      "chu": "Cảnh 2",
+      "http": {
+        "action": {
+          "type": "look",
+          "index": 1
+        }
+      },
+      "osc": {
+        "dia_chi": "/trinhchieu/look",
+        "i": 2
+      }
+    },
+    {
+      "vi_tri": 8,
+      "chu": "Cảnh 3",
+      "http": {
+        "action": {
+          "type": "look",
+          "index": 2
+        }
+      },
+      "osc": {
+        "dia_chi": "/trinhchieu/look",
+        "i": 3
+      }
+    },
+    {
+      "vi_tri": 9,
+      "chu": "Cảnh 4",
+      "http": {
+        "action": {
+          "type": "look",
+          "index": 3
+        }
+      },
+      "osc": {
+        "dia_chi": "/trinhchieu/look",
+        "i": 4
+      }
+    },
+    {
+      "vi_tri": 10,
+      "chu": "Bấm nhanh 1",
+      "http": {
+        "action": {
+          "type": "quickSlot",
+          "index": 0
+        }
+      },
+      "osc": {
+        "dia_chi": "/trinhchieu/quick",
+        "i": 1
+      }
+    },
+    {
+      "vi_tri": 11,
+      "chu": "Bấm nhanh 2",
+      "http": {
+        "action": {
+          "type": "quickSlot",
+          "index": 1
+        }
+      },
+      "osc": {
+        "dia_chi": "/trinhchieu/quick",
+        "i": 2
+      }
+    },
+    {
+      "vi_tri": 12,
+      "chu": "Bấm nhanh 3",
+      "http": {
+        "action": {
+          "type": "quickSlot",
+          "index": 2
+        }
+      },
+      "osc": {
+        "dia_chi": "/trinhchieu/quick",
+        "i": 3
+      }
+    }
+  ]
+}

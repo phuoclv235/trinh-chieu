@@ -58,7 +58,8 @@ final class GeneratedBackgroundPool: @unchecked Sendable {
     private let gpu: GPUContext
     private let mediaLocator: any MediaLocator
     private let health: SourceHealth?
-    private let pipeline: (any MTLRenderPipelineState)?
+    /// Pipeline của `generated_fragment` (đích `rgba16Float`); ô xem sống của trình sửa dùng chung.
+    let pipeline: (any MTLRenderPipelineState)?
     private let reader = BoundedFileReader(maxBytes: 64 * 1_024)
     /// Mọi trường của `Entry` chỉ đọc ghi dưới khoá này.
     private let entries = OSAllocatedUnfairLock<[MediaID: Entry]>(uncheckedState: [:])
@@ -204,27 +205,34 @@ final class GeneratedBackgroundPool: @unchecked Sendable {
     }
 
     private func draw(_ key: DrawKey, into texture: any MTLTexture, pipeline: any MTLRenderPipelineState) {
+        guard let buffer = gpu.commandQueue.makeCommandBuffer() else { return }
+        buffer.label = "Nền chuyển động"
+        Self.encode(key.background, time: key.time, into: texture, pipeline: pipeline, buffer: buffer)
+        // Cùng hàng lệnh với vòng vẽ: lệnh vẽ đầu ra gửi sau sẽ chạy sau lệnh này.
+        buffer.commit()
+    }
+
+    /// Ghi lệnh vẽ một khung Nền chuyển động phủ kín `texture` (định dạng `rgba16Float`).
+    static func encode(
+        _ background: GeneratedBackground, time: Double, into texture: any MTLTexture,
+        pipeline: any MTLRenderPipelineState, buffer: any MTLCommandBuffer
+    ) {
         let size = CGSize(width: texture.width, height: texture.height)
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = texture
         pass.colorAttachments[0].loadAction = .dontCare
         pass.colorAttachments[0].storeAction = .store
-        guard let buffer = gpu.commandQueue.makeCommandBuffer(),
-            let encoder = buffer.makeRenderCommandEncoder(descriptor: pass)
-        else { return }
-        buffer.label = "Nền chuyển động"
+        guard let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         var quad = Compositor.params(
             textureSize: size, rect: CGRect(origin: .zero, size: size), targetSize: size, fit: .stretch,
             opacity: 1, mixT: 0)
-        var params = Self.params(key.background, time: key.time, size: size)
+        var params = Self.params(background, time: time, size: size)
         encoder.setRenderPipelineState(pipeline)
         encoder.setVertexBytes(&quad, length: MemoryLayout<QuadParams>.stride, index: 0)
         encoder.setFragmentBytes(&quad, length: MemoryLayout<QuadParams>.stride, index: 0)
         encoder.setFragmentBytes(&params, length: MemoryLayout<GeneratedParams>.stride, index: 1)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         encoder.endEncoding()
-        // Cùng hàng lệnh với vòng vẽ: lệnh vẽ đầu ra gửi sau sẽ chạy sau lệnh này.
-        buffer.commit()
     }
 
     private func sweep(now: CFTimeInterval) {

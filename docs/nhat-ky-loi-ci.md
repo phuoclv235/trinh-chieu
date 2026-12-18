@@ -27,6 +27,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
 | Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09 |
 | Phát lại phụ đề, SSE, compose-draft | 17 | CI-17 |
+| Job core quá 20 phút (17/12, sau thống kê) | 4 | CI-34 |
 | Bản đồ mã khớp với mã | 1 | CI-25 |
 
 Bài học lớn nhất: **khoảng một phần ba số job đỏ là lỗi định dạng**, gần như luôn do mã viết ở container không có `swift format`. Từ 14/12, lỗi thường gặp nhất chuyển sang test hẹn giờ dưới TSan (CI-14).
@@ -139,6 +140,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Dấu hiệu:** `LỖI +Test hiệu năng|✘ Test "[^"]*dưới [0-9,.]+ ?(giây|ms|ns)`
 - **Lần gặp:** 38 job (28/11 đến 10/12). Hay gặp nhất: "1 giờ lời nói (9.000 đoạn)" (32), "observe: trung vị dưới 1 ms" (10), "CommandBreadcrumbs record dưới 200 ns" (8), "Chèn 5.000 bài hát" (7).
 - **Nguyên nhân:** máy CI dùng chung, số đo dao động 2 lần trong ngày (ví dụ 2,1 đến 4,6 giây cùng mã).
+- **17/12:** "35 000 vectơ 512 chiều" (SemanticSearch, từ #314) đo 2,17 s ở bản debug trên MacBook khi kiểm PR 333 (ngưỡng 1,5 s): nới hệ số debug 50 → 100 và lấy vòng tốt nhất trong 3.
 - **Cách sửa:** từ 10/12 bước hiệu năng **chỉ cảnh báo** (`continue-on-error`), không chặn merge, nhưng vẫn phải đọc. Test mới đo thời gian: đặt tên suite có `PerformanceTests`, đo tối đa 3 vòng lấy vòng tốt nhất. Chỉ coi là thoái lui khi cả 3 vòng đều vượt hoặc số đo tăng hơn 50% so với main.
 
 ### CI-14. Test hẹn giờ đỏ dưới Thread Sanitizer hoặc khi máy bận
@@ -182,7 +184,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 
 ### CI-20. Job macOS bị huỷ hoặc chờ máy lâu
 
-- **Dấu hiệu:** `The job was not started because|The operation was canceled|exceeded the maximum execution time|was not acquired by Runner|Due to capacity constraints`
+- **Dấu hiệu:** `The job was not started because|The operation was canceled|was not acquired by Runner|Due to capacity constraints`
 - **Lần gặp:** nhiều lần 10/12 (hết máy arm64); 16/12 PR 270 ("The job was not acquired by Runner of type hosted even after multiple attempts"). Job bị huỷ kiểu này không có log; `scripts/tra-loi-ci.sh` đọc lời chú thích của GitHub thay cho log.
 - **Cách xử lý (Phuoc 2026-12-10):** không chạy lại job bị huỷ vì hết máy; chạy `scripts/check.sh --full` trên MacBook qua Remote Control, core xanh + check local đạt thì merge, ghi kết quả vào PR.
 
@@ -260,7 +262,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** chép `ModuleLogger.swift` vào thư mục nguồn của module mới (tên tệp này được `scripts/ban-do.py` cho phép gọi `Logger(subsystem:)`).
 - **Phòng:** tạo module mới có ghi nhật ký thì thêm `ModuleLogger.swift` ngay từ đầu; chạy `swift format lint` cả thư mục `Tests/` của module mới.
 
-### CI-32. Test đặt `Equatable` cho kiểu `internal` của module khác
+### CI-35. Test đặt `Equatable` cho kiểu `internal` của module khác
 
 - **Dấu hiệu:** `error: method '==' must be declared public because it matches a requirement in public protocol 'Equatable'`
 - **Lần gặp:** 1 (2026-12-17, PR 333, `OutputWarpRenderTests.swift` viết `extension WarpParams: Equatable` để so `WarpParams(...) == nil`; chỉ thấy trên macOS vì Linux không dựng gói Media).
@@ -284,9 +286,22 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** gộp các mục cùng chỗ vào `Group { … }` (Group tuân `Commands`); PR 334 gộp `OutputLookCommands` và `LightingCommands`.
 - **Phòng:** thêm `Commands` mới vào `TrinhChieuApp` thì đếm phần tử của khối `.commands`; đủ 10 thì gộp vào `Group`.
 
-## 5. Mẫu thêm mục mới
+### CI-33. Ghép chuỗi bằng `+` truyền vào tham số `LocalizedStringKey`
 
-```
+- **Dấu hiệu:** `error: cannot convert value of type 'String' to expected argument type 'LocalizedStringKey'`
+- **Lần gặp:** 1 (2026-12-17; PR 345, `check.sh --full` trên MacBook: `DevicesSettingsTab.swift` truyền `"…" + "…"` vào `message:` của `EmptyStateView`).
+- **Nguyên nhân:** chuỗi liền là chữ (literal) nên tự thành `LocalizedStringKey`; ghép bằng `+` ra `String`, không tự đổi. Linux không biên dịch App nên không bắt được. `swift format` hay tự bẻ dòng dài thành `+`.
+- **Cách sửa:** viết một chuỗi liền (dài thì dùng `"""` nhiều dòng hoặc rút gọn câu), hoặc đổi tham số của thành phần sang `String` và dùng `Text(verbatim:)`.
+- **Phòng:** trước khi đẩy, với mọi lời gọi `EmptyStateView(`, `SectionHeader(`, `Label(`, `Text(` (không `verbatim`), `Button(` có chữ dài: không có `+ "` ở dòng sau.
+
+### CI-34. Job core chạm `timeout-minutes` và bị huỷ
+
+- **Dấu hiệu:** `exceeded the maximum execution time`
+- **Lần gặp:** 4 lần từ 15:13 UTC 17/12 (PR 348, nhánh tz6jrt và hai nhánh khác); lần xanh cũng mất 13 đến 16 phút.
+- **Nguyên nhân (đo trên log 17/12):** ba thứ cộng lại. (1) Test lõi chạy **hai lần**: bước "Kiểm nhanh" build và chạy 2.927 test, bước "Test và độ phủ" build lại toàn bộ với cờ đo độ phủ (200 đến 325 giây) rồi chạy lại cả 2.927 test. (2) Cache `.build` có khoá chỉ theo `Package.resolved`: khoá trúng hẳn nên `actions/cache` không bao giờ lưu bản mới, cache cũ dần và mỗi lần build test mất 140 đến 240 giây. Lần bị huỷ cũng không lưu. (3) Máy CI chậm nhanh khác nhau tới 1,7 lần: cùng mã, "Kiểm nhanh" 318 giây hoặc 557 giây.
+- **Cách sửa (PR sửa CI-34):** độ phủ thành job `coverage` riêng chạy song song, cache riêng; khoá cache có `github.run_id`, khôi phục bản mới nhất theo tiền tố, main lưu bản mới sau mỗi lần chạy (kể cả khi có test đỏ); `timeout-minutes` 30 làm lưới an toàn cho cả hai job; job tsan cũng đổi khoá cache cùng cách.
+- **Phòng:** không thêm bước chạy lại cả bộ test vào job đã có test; bước nặng mới thì tách job song song. Thời gian bình thường của mỗi job phải dưới nửa `timeout-minutes`; khi một job thường xuyên quá nửa thì tách tiếp, đừng chỉ nâng timeout.
+
 ### CI-30. Bộ ghi hình ghi thiếu khung trong test 2 giây
 
 - **Dấu hiệu:** `MovieRecorderTests\.swift:[0-9]+.*framesWritten → [0-9]+\) > 50`
@@ -295,6 +310,9 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** đưa khung đúng nhịp thật 33 ms; kiểm mọi khung được đếm (`framesWritten + framesDropped == 60`) và ít nhất 45 khung được ghi. Sửa ở PR 324.
 - **Phòng:** test bộ ghi, bộ mã hoá thời gian thực đưa dữ liệu theo nhịp thật; đừng đòi gần đủ khung khi nhồi nhanh hơn thời gian thực.
 
+## 5. Mẫu thêm mục mới
+
+```
 ### CI-NN. Tên ngắn của lỗi
 
 - **Dấu hiệu:** `biểu thức grep -E khớp dòng log đặc trưng`

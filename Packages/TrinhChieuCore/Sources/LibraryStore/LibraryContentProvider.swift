@@ -68,6 +68,13 @@ import Scripture
     /// Mã thật các camera bật "Tách nền" trên máy này (TV.5), do ứng dụng đặt từ ``InputSourceList``.
     public var cutoutCameras: Set<InputSourceID> = []
 
+    /// Danh mục Cảnh đèn sống (TL.8): ứng dụng gắn vào mảng Đèn. `nil` là máy không có mảng Đèn.
+    public var lightSceneSource: (@MainActor () -> LightSceneDirectory)?
+
+    public func lightSceneDirectory() -> LightSceneDirectory {
+        lightSceneSource?() ?? .unavailable
+    }
+
     /// Bí danh (`camera-main`) đổi ra mã thật qua ``inputs`` trước khi tra.
     public func allowsCutout(_ id: InputSourceID) -> Bool {
         cutoutCameras.contains(inputs[id]?.id ?? id)
@@ -214,6 +221,14 @@ import Scripture
 
     public func generatedBackground(_ id: MediaID) -> GeneratedBackground? {
         store.generatedBackgrounds[id]
+    }
+
+    /// Thiết bị ngoài của máy (N11.5, `AppSettings.externalDevices`): Kiểm tra trước buổi nhóm báo hành động trỏ tới
+    /// thiết bị không có trên máy này.
+    public var externalDevices: [UUID: ExternalDevice] = [:]
+
+    public func externalDevice(_ id: UUID) -> ExternalDevice? {
+        externalDevices[id]
     }
 
     public func sequence(for source: LiveSource) -> SlideSequence? {

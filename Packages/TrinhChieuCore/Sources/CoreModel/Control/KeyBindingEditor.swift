@@ -47,10 +47,26 @@ public struct KeyBindingEditor: Sendable, Equatable {
         _ chord: KeyChord, to action: ControlAction, context: ControlContext, replacing old: KeyChord? = nil,
         confirmed: Bool = false
     ) -> AssignResult {
-        let candidate = ControlBinding(.key(chord), action, context: context)
+        assign(
+            trigger: .key(chord), to: action, context: context, replacing: old.map { .key($0) }, confirmed: confirmed)
+    }
+
+    /// Nút MIDI và địa chỉ OSC đang gán cho một dòng (N11.4, ô nút cạnh ô phím), theo thứ tự gán.
+    public func buttons(for action: ControlAction, context: ControlContext) -> [ControlTrigger] {
+        effective.filter { $0.action == action && $0.context == context && $0.trigger.chord == nil }.map(\.trigger)
+    }
+
+    /// Gán một cái kích hoạt bất kỳ (phím, nút MIDI, địa chỉ OSC) cho `action`; cùng luật trùng với phím: một nút một
+    /// việc trong một ngữ cảnh, trùng thì hỏi chuyển. `replacing` là cái cũ của dòng khi bấm vào ô để đổi.
+    public mutating func assign(
+        trigger: ControlTrigger, to action: ControlAction, context: ControlContext,
+        replacing old: ControlTrigger? = nil,
+        confirmed: Bool = false
+    ) -> AssignResult {
+        let candidate = ControlBinding(trigger, action, context: context)
         if effective.contains(candidate) {
-            if let old, old != chord {
-                bindingSet.unassign(ControlBinding(.key(old), action, context: context), defaults: defaults)
+            if let old, old != trigger {
+                bindingSet.unassign(ControlBinding(old, action, context: context), defaults: defaults)
             }
             return .assigned(notes: [])
         }
@@ -59,12 +75,12 @@ public struct KeyBindingEditor: Sendable, Equatable {
             return .rejected(block)
         }
         for issue in issues {
-            if case .duplicate(let other) = issue, !confirmed {
+            if case .duplicate(let other) = issue, !confirmed, other != action {
                 return .confirmMove(from: other)
             }
         }
-        if let old, old != chord {
-            bindingSet.unassign(ControlBinding(.key(old), action, context: context), defaults: defaults)
+        if let old, old != trigger {
+            bindingSet.unassign(ControlBinding(old, action, context: context), defaults: defaults)
         }
         bindingSet.assign(candidate, defaults: defaults)
         return .assigned(
@@ -72,6 +88,11 @@ public struct KeyBindingEditor: Sendable, Equatable {
                 if case .duplicate = $0 { return false }
                 return true
             })
+    }
+
+    /// Gỡ một nút MIDI hay địa chỉ OSC của dòng (không có hỏi lại như phím bấm chuyển trang).
+    public mutating func remove(trigger: ControlTrigger, from action: ControlAction, context: ControlContext) {
+        bindingSet.unassign(ControlBinding(trigger, action, context: context), defaults: defaults)
     }
 
     /// Gỡ một phím của dòng.

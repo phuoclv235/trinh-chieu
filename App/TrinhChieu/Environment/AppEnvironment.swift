@@ -67,6 +67,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Giám sát treo và nhật ký sự cố cục bộ (TR.4).
     let diagnostics = AppDiagnostics()
     private(set) var frameHealth = FrameHealth()
+    /// Hộp sửa Nền chuyển động đang mở (N7.3): `media` là `nil` khi tạo nền mới. Khung Media trình bày hộp này.
+    var generatedBackgroundEdit: GeneratedBackgroundEditRequest?
+    /// Bảng "Mốc của clip" đang mở (N3b.2). Khung Media trình bày bảng này.
+    var mediaCueEdit: MediaCueEditRequest?
 
     private(set) var engine: RenderEngine?
     private(set) var library: LibraryStore?
@@ -155,10 +159,16 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let zoomCaptions = ZoomCaptionBridge()
     /// Mảng Đèn (TL.5): mặc định tắt; bật ở Cài đặt › Đèn.
     let lighting = LightingModule()
+    /// Nơi `ShowController` giao lệnh đèn (TL.8): dựng một lần, tự trả "không có" khi công tắc Đèn tắt.
+    @ObservationIgnored private var lightingBridge: LightingShowBridge?
     /// Máy chủ của Máy con (TM.5): mặc định tắt; bật ở Cài đặt › Máy con. Gắn `/node/…` vào ``webHost``.
     let nodes = NodeBridge()
-    /// Nút MIDI và OSC (N11.3): tạm bật bằng tham số `-controlLink YES`.
+    /// Nút MIDI và OSC (N11.3, N11.4): MIDI luôn nghe, OSC theo Cài đặt › Thiết bị.
     let controlLink = ControlLinkService()
+    /// Lệnh ra thiết bị ngoài (N11.5): nơi nhận `DeviceCommandSink` của `ShowController`.
+    let devices = DeviceCommandDispatcher()
+    /// Sự kiện phát ra (ĐC14): OSC tới thiết bị có "Nhận sự kiện", SSE `/api/v1/events`.
+    let showEvents = ShowEventBroadcaster()
     /// Việc menu chuột phải "Gán phím tắt…" nhờ thẻ Cài đặt > Phím tắt mở sẵn ô ghi phím (giai đoạn 5, K3b). Thẻ
     /// xoá sau khi nhận.
     var shortcutRequest: ControlAction?
@@ -228,6 +238,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             listen(to: engine)
             virtualCamera.start(engine: engine)
             startCurtain(engine: engine)
+            zoomSend.warnings = warnings
             zoomSend.start(engine: engine, meeting: zoomMeeting)
             startRecording(engine: engine)
             zoomKit.meetingActive = { [weak self] in self?.zoomMeeting.currentRoom != nil }
@@ -252,7 +263,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         lighting.startIfEnabled(self)
         let locator = mediaLocator
         nodes.startIfEnabled(self, mediaURL: { locator.url(for: $0) })
-        controlLink.startIfRequested(self)
+        controlLink.start(self)
+        devices.warnings = warnings
+        devices.update(settings.value.externalDevices)
+        showEvents.start(self)
     }
 
     /// Mở (hoặc tạo) thư viện tại `url`, thay thư viện đang mở nếu có. Lưu đường dẫn vào cài đặt khi mở được.
@@ -267,6 +281,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             let content = diagnostics.activity.run("mở thư viện", module: .lib) {
                 let content = LibraryProvider(store: store, log: log)
                 Self.syncInputRefs(captureSources.list, into: content)
+                content.lightSceneSource = { [weak module = self.lighting] in module?.sceneDirectory ?? .unavailable }
                 return content
             }
             let sink = AppSceneSink(engine: engine)
@@ -281,10 +296,13 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 journal: journal, content: content, forced: forcedRecovery,
                 fallback: ShowState(settings: showSettings))
             let resolver = SceneResolver(log: log)
+            let lightingBridge = self.lightingBridge ?? LightingShowBridge(module: lighting)
+            self.lightingBridge = lightingBridge
             let show = ShowController(
                 provider: content, sink: sink, resolver: resolver, log: store, clock: clock,
                 state: initialState,
-                audioSink: audioPlayer, journal: journal, commandObserver: diagnostics.breadcrumbs)
+                audioSink: audioPlayer, journal: journal, commandObserver: diagnostics.breadcrumbs,
+                deviceSink: devices, lightingSink: lightingBridge)
             if let check = pendingLaunchCheck {
                 pendingLaunchCheck = nil
                 let recoveryShown = recovery != nil
@@ -308,6 +326,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             library = store
             self.bible = bible
             self.content = content
+            content.externalDevices = Dictionary(
+                settings.value.externalDevices.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             self.sink = sink
             self.clock = clock
             self.show = show
@@ -603,6 +623,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         zoomMeeting.shutdown()
         zoomKit.cancel()
         controlLink.stop()
+        showEvents.stop()
         await captureSources.stop()
         logger.info("Thoát Hệ thống: ghi thư viện và nhật ký buổi nhóm")
         await lighting.shutdown()
