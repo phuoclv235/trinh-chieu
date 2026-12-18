@@ -6,7 +6,7 @@
 <title>Cài đặt phím tắt · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["recording", "Đang ghi phím"], ["duplicate", "Trùng phím: hỏi chuyển"], ["system", "Phím của macOS"], ["menu", "Phím của menu"], ["typing", "Phím sinh chữ"], ["stage", "Đè phím Bảng Sân khấu"], ["clicker", "Gỡ phím bấm chuyển trang"], ["missing", "Đích không còn"], ["search", "Tìm “xoá”"], ["reset", "Đã trả mặc định, Hoàn tác"], ["midi-listen", "N11: Gán nút, đang chờ nhấn"], ["midi-assigned", "N11: Đã gán nút MIDI, OSC"], ["midi-dup", "N11: Trùng nút"], ["midi-away", "N11: Bàn MIDI vắng"]];</script>
+<script>window.MOCK_STATES = [["lighting", "Nhóm Đèn (TL.8)"], ["recording", "Đang ghi phím"], ["duplicate", "Trùng phím: hỏi chuyển"], ["system", "Phím của macOS"], ["menu", "Phím của menu"], ["typing", "Phím sinh chữ"], ["stage", "Đè phím Bảng Sân khấu"], ["clicker", "Gỡ phím bấm chuyển trang"], ["missing", "Đích không còn"], ["search", "Tìm “xoá”"], ["reset", "Đã trả mặc định, Hoàn tác"], ["midi-listen", "N11: Gán nút, đang chờ nhấn"], ["midi-assigned", "N11: Đã gán nút MIDI, OSC"], ["midi-dup", "N11: Trùng nút"], ["midi-away", "N11: Bàn MIDI vắng"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Cài đặt › Phím tắt (giai đoạn 5, PR M1, ĐC13). Phím chỉ là mã phím vật lý: bộ gõ Telex, VNI không làm đổi phím. */
@@ -96,6 +96,9 @@ mark { background: var(--accent-soft); color: var(--accent); border-radius: 2px;
     ["Trạng thái", [["Đóng băng", "Phím menu ⌘B giữ nguyên", ["⌘B"], ["F10"]], ["Khoá", "Phím menu ⌘L giữ nguyên", ["⌘L"]], ["Tập dượt", "Phím menu ⌘R giữ nguyên", ["⌘R"]]]],
     ["Bảng Sân khấu (khi đang mở)", [["Hiện, ẩn Bảng Sân khấu", "", ["⌥S"]], ["Bố cục Lưới, Tiêu điểm, Cạnh nhau, Chia sẻ", "", ["1", "2", "3", "4"]], ["Khoá Sân khấu", "", ["⌥L"]], ["Lướt trang Sân khấu", "", ["⌥←", "⌥→"]]]],
   ];
+  // TL.8: nhóm Đèn chỉ có khi bật "Dùng điều khiển đèn"; chín vị trí theo thứ tự nút ở ô Đèn, mặc định chưa gán.
+  const LIGHT_NAMES = ["Sáng đều", "Giảng luận", "Thờ phượng", "Cầu nguyện", "Nghỉ", "Sáng bục giảng · chồng"];
+  const LIGHT = ["Đèn", Array.from({ length: 9 }, (_, i) => [`Cảnh đèn ${i + 1}`, LIGHT_NAMES[i] || "Chưa có cảnh ở vị trí này", []])];
   // Nút MIDI, OSC đang gán: [việc, nhãn nguồn, chữ nút]
   const BTN = {
     "Trang kế": [["MIDI", "Wing: Nốt 36"]],
@@ -119,7 +122,8 @@ mark { background: var(--accent-soft); color: var(--accent); border-radius: 2px;
     $("#q").value = q;
     const m = MSG[st];
     let html = "";
-    GROUPS.forEach(([title, rows]) => {
+    const groups = st === "lighting" ? [...GROUPS.slice(0, 4), LIGHT, ...GROUPS.slice(4)] : GROUPS;
+    groups.forEach(([title, rows]) => {
       const shown = rows.filter((r) => !q || r[0].toLowerCase().includes(q) || r[2].some((k) => k.toLowerCase() === q));
       if (!shown.length) return;
       html += `<section class="sk-group"><h2 class="form-title">${esc(title)}</h2><div class="form-group">`;
@@ -151,11 +155,13 @@ mark { background: var(--accent-soft); color: var(--accent); border-radius: 2px;
         if (st === "midi-assigned" && name === "Xoá Clip") html += `<div class="sk-msg" role="status"><span data-icon="check" style="flex:none;color:var(--ok)"></span><span>Đã gán <b>Wing: Nốt 41</b> (kênh 1). Nút chỉ chạy khi bàn Wing đang cắm; rút ra cắm lại vẫn giữ.</span></div>`;
         if (active && st === "recording") html += `<div class="sk-msg" role="status"><span data-icon="key"></span><span>Bấm tổ hợp phím mới. <span class="kbd">Esc</span> huỷ, <span class="kbd">⌫</span> gỡ phím. Lúc đang ghi, phím Trực tiếp tạm ngưng.</span></div>`;
       });
+      if (title === "Đèn") html += `<div class="sk-msg" role="note"><span data-icon="eye-off"></span><span>Tắt đèn không gán phím được: ở ô Đèn phải giữ nút 0,5 giây hoặc <span class="kbd">⇧</span> bấm, để không lỡ tay làm tối sân khấu.</span></div>`;
       html += `</div></section>`;
     });
     $("#list").innerHTML = html || `<div class="sk-empty">Không có việc hay phím nào khớp “${esc(q)}”.</div>`;
     $("#over").innerHTML = st === "reset" ? `<div class="toast-host"><div class="toast" role="status">Đã trả mặc định cả bảng phím<button class="btn btn--sm">Hoàn tác</button></div></div>` : "";
     TC.fill(document.body);
+    if (st === "lighting") { const g = [...document.querySelectorAll(".sk-group")].find((x) => x.querySelector("h2").textContent === "Đèn"); g && g.scrollIntoView({ block: "start" }); }
   }
   $("#q").addEventListener("input", () => { root.removeAttribute("data-state"); render(); });
   $("#reset-all").addEventListener("click", () => { root.setAttribute("data-state", "reset"); render(); });

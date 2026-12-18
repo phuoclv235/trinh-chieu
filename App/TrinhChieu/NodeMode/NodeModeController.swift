@@ -78,6 +78,11 @@ import os
     /// Ảnh thử (TM.7).
     @ObservationIgnored private var testPattern = NodeTestPatternState()
     @ObservationIgnored private let testPatternWindows = NodeTestPatternWindows()
+    /// Phụ đề lớp hiệu ứng (TM.10): cùng lớp `CaptionOverlay` của máy chủ, vẽ trên các màn vai Đầu ra chính và ô xem
+    /// trước; gói đang vẽ và quy tắc tự mờ khi mất máy chủ.
+    @ObservationIgnored private let captionOverlay = CaptionOverlay()
+    @ObservationIgnored private var captions: NodeCaptions?
+    @ObservationIgnored private var captionExpiry = NodeCaptionExpiry()
 
     /// Thời hạn mã ghép trên màn (bằng `NodeRegistry.Limits.requestLifetime` của máy chủ).
     static let pairingLifetime: TimeInterval = 300
@@ -116,7 +121,11 @@ import os
         curtain.onProblem = { [weak self] text in
             if let text { self?.logger.warning("Màn chắn: \(text, privacy: .public)") }
         }
-        outputs.onDisplayOutputsChange = { [weak self] displays in self?.curtain.update(displays: displays) }
+        outputs.onDisplayOutputsChange = { [weak self] displays in
+            self?.curtain.update(displays: displays)
+            // Cửa sổ đầu ra mới (cắm màn, đổi vai): gắn lớp phụ đề lên lớp vẽ mới.
+            self?.drawCaptions()
+        }
         outputs.revealNextAttachWhenSettled = CurtainClient.relaunchedByCurtain
         curtain.setEnabled(settings.value.curtainEnabled, engine: engine)
         restoreAssignment()
@@ -195,6 +204,8 @@ import os
     /// Máy chủ thoát có chủ ý: theo "Khi máy chủ thoát". Giữ hình thì không làm gì (`NodeClient` tự nối lại); về đen
     /// thì mọi đầu ra nhận cảnh trống. Sập hay rớt mạng không qua đây: luôn giữ hình cuối.
     private func masterSaidBye() {
+        // TM.10: máy chủ thoát có chủ ý thì phụ đề không còn ai cập nhật.
+        dropCaptions()
         guard options.onMasterExit == .black, let engine else {
             logger.info("Máy chủ thoát có chủ ý; giữ khung cuối")
             return
@@ -208,6 +219,53 @@ import os
             if drawn[target] != nil { drawn[target] = black }
         }
         notePlaybackMedia()
+    }
+
+    // MARK: - Phụ đề lớp hiệu ứng (TM.10)
+
+    /// Gói `captions` của máy chủ: giữ rồi vẽ. `off` bỏ lớp phủ.
+    private func receiveCaptions(_ next: NodeCaptions) {
+        captionExpiry.received(next, now: NodeSession.now.uptime)
+        guard !next.off else {
+            dropCaptions()
+            return
+        }
+        captions = next
+        drawCaptions()
+    }
+
+    /// Vẽ gói đang giữ lên các lớp của vai Đầu ra chính (cửa sổ đầu ra đã gắn màn và ô xem trước). Không có màn nào vai
+    /// Đầu ra chính thì bỏ lớp phủ; màn đổi vai khỏi Đầu ra chính thì `CaptionOverlay` tự gỡ lớp của màn đó. Lỗi chỉ
+    /// làm mất lớp phủ.
+    private func drawCaptions() {
+        guard let engine, let captions, assignment.targets.contains(.program) else {
+            captionOverlay.clear()
+            return
+        }
+        captionOverlay.update(
+            vietnamese: captions.vietnamese, english: captions.english, only: captions.only,
+            paragraph: captions.paragraph,
+            placement: captions.placement.map { (frame: $0.frame, canvas: $0.canvas) },
+            on: engine.overlayHosts(for: .program))
+    }
+
+    /// Bỏ hẳn lớp phủ (gói `off`, `bye`, bị thu hồi, rời máy chủ, hết hạn khi mất máy chủ).
+    private func dropCaptions() {
+        captions = nil
+        captionExpiry.cleared()
+        captionOverlay.clear()
+    }
+
+    /// Nhịp 1 giây và khi pha đổi: mất máy chủ quá 10 giây thì chữ mờ đi, hình nền vẫn giữ khung cuối.
+    private func checkCaptionExpiry() {
+        guard captions != nil else { return }
+        let uptime = NodeSession.now.uptime
+        captionExpiry.observe(
+            online: phase == .online, lastHeard: session?.client.lastHeardUptime, now: uptime)
+        if captionExpiry.shouldDrop(now: uptime) {
+            logger.info("Mất máy chủ quá \(Int(NodeCaptionExpiry.holdSeconds), privacy: .public) giây; bỏ phụ đề")
+            dropCaptions()
+        }
     }
 
     // MARK: - Tệp media giải mã hỏng (TM.7)
@@ -389,6 +447,8 @@ import os
             refreshTestPattern()
         case .videoClock(let clock):
             videoSync.receive(clock)
+        case .captions(let next):
+            receiveCaptions(next)
         default:
             break
         }
@@ -410,12 +470,14 @@ import os
         case .reconnecting:
             if lostSince == nil { lostSince = Date() }
         case .revoked, .pairing:
-            // Bị gỡ hay về ghép: Ảnh thử của máy chủ cũ không còn nghĩa.
+            // Bị gỡ hay về ghép: Ảnh thử và phụ đề của máy chủ cũ không còn nghĩa.
             testPattern.clear()
             refreshTestPattern()
+            dropCaptions()
         default:
             break
         }
+        checkCaptionExpiry()
         Task { await updateMediaSource() }
         refreshScreens()
     }
@@ -520,6 +582,7 @@ import os
         }
         refreshCards()
         refreshTestPattern()
+        drawCaptions()
     }
 
     private func refreshCards() {
@@ -553,6 +616,7 @@ import os
                 self.clock = self.session?.client.clock.estimate
                 if self.pairingCode != nil { self.refreshCards() }
                 if !self.testPattern.displays.isEmpty { self.refreshTestPattern() }
+                self.checkCaptionExpiry()
             }
         }
     }
@@ -590,6 +654,7 @@ import os
         }
         testPattern.clear()
         refreshTestPattern()
+        dropCaptions()
         session?.stop()
         session = nil
         token = nil

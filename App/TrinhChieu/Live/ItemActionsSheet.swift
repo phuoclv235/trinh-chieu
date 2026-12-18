@@ -151,7 +151,18 @@ struct ItemActionsSheet: View {
             }
             backgroundRow(item)
             audioRows(item)
-            let listed = ItemActionsEditing.listedIndices(item.entryActions)
+            if environment.lighting.sceneDirectory.isAvailable {
+                quickRow("Cảnh đèn", icon: "lightbulb") { LightBasePicker(item: item) }
+                Text(
+                    verbatim:
+                        "Chọn “Không đổi” để đèn giữ nguyên khi vào mục. Cảnh đèn chồng thêm bằng “Thêm hành động”."
+                )
+                .font(Typography.small)
+                .foregroundStyle(Palette.text3)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 128)
+            }
+            let listed = ItemActionsEditing.listedIndices(item.entryActions, lights: lights)
             ForEach(listed, id: \.self) { index in
                 actionRow(item.entryActions[index], at: index, item: item)
             }
@@ -323,18 +334,19 @@ struct ItemActionsSheet: View {
 
     private func actionRow(_ action: SlideAction, at index: Int, item: ServicePlanItem) -> some View {
         let line = SlideActionText.line(action, environment: environment)
-        let listed = ItemActionsEditing.listedIndices(item.entryActions)
+        let listed = ItemActionsEditing.listedIndices(item.entryActions, lights: lights)
+        let tint = line.isMissing ? Palette.late : line.isDimmed ? Palette.textDisabled : Palette.text2
         let position = listed.firstIndex(of: index) ?? 0
         return HStack(alignment: .top, spacing: 6) {
             Image(systemName: line.isMissing ? "exclamationmark.triangle" : line.icon)
                 .font(.system(size: 11))
-                .foregroundStyle(line.isMissing ? Palette.late : Palette.text3)
+                .foregroundStyle(line.isMissing ? Palette.late : line.isDimmed ? Palette.textDisabled : Palette.text3)
                 .frame(width: 14)
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: line.text)
                     .font(Typography.small)
-                    .foregroundStyle(line.isMissing ? Palette.late : Palette.text2)
+                    .foregroundStyle(tint)
                     .fixedSize(horizontal: false, vertical: true)
                 if line.isMissing {
                     Text(verbatim: "Đích đã bị xoá: sẽ bỏ qua, các hành động khác vẫn chạy")
@@ -343,15 +355,20 @@ struct ItemActionsSheet: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            LightFadeAccessory(action: action) { fade in
+                environment.editItemActions("Đổi thời gian mờ đèn", id: item.id) {
+                    ItemActionsEditing.setLightFade(fade, at: index, in: &$0)
+                }
+            }
             IconButton(systemImage: "chevron.up", label: "Lên trên", small: true) {
                 environment.editItemActions("Đổi thứ tự hành động", id: item.id) {
-                    ItemActionsEditing.move(index, by: -1, in: &$0)
+                    ItemActionsEditing.move(index, by: -1, in: &$0, lights: lights)
                 }
             }
             .disabled(position == 0)
             IconButton(systemImage: "chevron.down", label: "Xuống dưới", small: true) {
                 environment.editItemActions("Đổi thứ tự hành động", id: item.id) {
-                    ItemActionsEditing.move(index, by: 1, in: &$0)
+                    ItemActionsEditing.move(index, by: 1, in: &$0, lights: lights)
                 }
             }
             .disabled(position >= listed.count - 1)
@@ -365,6 +382,9 @@ struct ItemActionsSheet: View {
         .padding(.horizontal, 6)
         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
     }
+
+    /// Danh mục Cảnh đèn (TL.8): công tắc tắt thì không có dòng "Cảnh đèn", mọi hành động đèn ở danh sách.
+    private var lights: LightSceneDirectory { environment.lighting.sceneDirectory }
 
     // MARK: - Khi rời mục
 
@@ -399,5 +419,6 @@ struct ItemActionsSheet: View {
 
     static let leaveHint =
         "Chỉ trả những thứ mục này đã đổi, và không trả thứ bạn đã tự tay đổi trong lúc mục đang chiếu hay thứ mục kế "
-        + "tiếp tự đặt. Nhạc luôn mờ dần. Đồng hồ không trả."
+        + "tiếp tự đặt. Nhạc luôn mờ dần. Đồng hồ không trả. Đèn: trả cảnh nền cũ (nếu mục kế tiếp không đặt cảnh nền), "
+        + "nhả cảnh chồng mà mục đã bật."
 }
