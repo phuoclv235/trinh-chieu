@@ -765,6 +765,12 @@ private struct NodeBlock: View {
                     .progressViewStyle(.linear)
                     .frame(width: 80)
                     .tint(Palette.accent)
+            case .sending:
+                // TM.12: camera máy con đang gửi về (chấm đỏ như dải "Đang gửi camera" ở máy con).
+                Circle().fill(Palette.rec).frame(width: 7, height: 7).accessibilityHidden(true)
+            case .idle:
+                Image(systemName: "video").font(.system(size: 10))
+                    .foregroundStyle(Palette.text3).accessibilityHidden(true)
             case .none:
                 EmptyView()
             }
@@ -776,7 +782,7 @@ private struct NodeBlock: View {
                 }
             }
             .font(Typography.caption)
-            .foregroundStyle(fact.kind == .none ? Palette.text3 : Palette.text2)
+            .foregroundStyle(fact.kind == .none || fact.kind == .idle ? Palette.text3 : Palette.text2)
             .fixedSize(horizontal: false, vertical: true)
         }
     }

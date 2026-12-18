@@ -185,8 +185,136 @@ struct NodeModeWindow: View {
                     Text(verbatim: inputs).font(Typography.caption).foregroundStyle(Palette.text2)
                 }
             }
+            // TM.12: camera cắm ở máy này (mẫu `node-window-camera-*`); chỉ khi đã ghép máy chủ.
+            if controller.hasCredentials {
+                Text(verbatim: NodeModeText.cameraTitle)
+                    .font(Typography.bodyStrong)
+                    .foregroundStyle(Palette.text)
+                    .padding(.top, 6)
+                cameraBox
+            }
         }
         .padding(20)
+    }
+
+    // MARK: - Camera của máy này (TM.12)
+
+    private var cameraBox: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 16) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: NodeModeText.cameraShareField)
+                        .font(Typography.control.weight(.medium))
+                        .foregroundStyle(Palette.text)
+                    Text(verbatim: NodeModeText.cameraShareHint)
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Toggle(
+                    isOn: Binding(get: { controller.shareCameras }, set: { controller.setShareCameras($0) })
+                ) {
+                    Text(verbatim: NodeModeText.cameraShareField)
+                }
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .tint(Palette.accent)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            if controller.shareCameras {
+                cameraDetails
+            }
+        }
+        .background(Palette.bgPanel)
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusLarge))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(Palette.lineStrong))
+    }
+
+    @ViewBuilder private var cameraDetails: some View {
+        if controller.cameraShare == .denied {
+            Hairline()
+            HStack(spacing: 12) {
+                Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.late).accessibilityHidden(true)
+                (Text(verbatim: NodeModeText.cameraDeniedLine).fontWeight(.semibold).foregroundColor(Palette.text)
+                    + Text(verbatim: " " + NodeModeText.cameraDeniedDetail))
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    InputSourcesSection.openCameraSettings()
+                } label: {
+                    Text(verbatim: NodeModeText.cameraDeniedButton)
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .accessibilityElement(children: .combine)
+        } else if controller.cameraShare == .on {
+            let sending = controller.sendingCameras
+            let names = Dictionary(controller.localCameras.map { ($0.key, $0.name) }, uniquingKeysWith: { a, _ in a })
+            let line = NodeModeText.uplinkLine(
+                sending.map {
+                    NodeModeText.SendingCamera(name: names[$0.key] ?? $0.key, height: $0.height, fps: $0.fps)
+                })
+            if let line {
+                Hairline()
+                HStack(spacing: 8) {
+                    Circle().fill(Palette.rec).frame(width: 7, height: 7).accessibilityHidden(true)
+                    (Text(verbatim: line.lead).fontWeight(.semibold).foregroundColor(Palette.text)
+                        + Text(verbatim: " · " + line.detail))
+                        .font(Typography.control)
+                        .foregroundStyle(Palette.text2)
+                        .lineLimit(2)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Palette.recSoft)
+                .accessibilityElement(children: .combine)
+            }
+            if controller.localCameras.isEmpty {
+                Hairline()
+                Text(verbatim: NodeModeText.cameraNone)
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+            }
+            let sendingKeys = Set(sending.map(\.key))
+            ForEach(controller.localCameras) { camera in
+                Hairline()
+                cameraRow(camera, sending: sendingKeys.contains(camera.key))
+            }
+        }
+    }
+
+    private func cameraRow(_ camera: NodeCameraUplink.LocalCamera, sending: Bool) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "video").font(.system(size: 12)).foregroundStyle(Palette.text3).frame(width: 15)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: camera.name)
+                    .font(Typography.control)
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                Text(verbatim: NodeModeText.cameraKindText(camera.kind))
+                    .font(Typography.small)
+                    .foregroundStyle(Palette.text3)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: NodeModeText.cameraState(sending: sending))
+                .font(sending ? Typography.caption.weight(.medium) : Typography.caption)
+                .foregroundStyle(sending ? Palette.text : Palette.text3)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
     }
 
     // MARK: - Địa chỉ máy chủ nhập tay

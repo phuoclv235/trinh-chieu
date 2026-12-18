@@ -49,6 +49,11 @@ import os
     private(set) var manualAddress = ""
     private(set) var manualChecking = false
     private(set) var manualProblem: NodeManualAddress.Problem?
+    /// "Camera của máy này" (TM.12, mẫu `node-window-camera-*`): công tắc đã lưu, quyền, camera thấy được, camera đang gửi.
+    private(set) var shareCameras = false
+    private(set) var cameraShare: NodeCameraShare = .off
+    private(set) var localCameras: [NodeCameraUplink.LocalCamera] = []
+    private(set) var sendingCameras: [NodeUplinkItem] = []
 
     let nodeName: String
     let outputs = OutputRouter()
@@ -96,7 +101,9 @@ import os
     @ObservationIgnored private var channelScenes: [NodeChannel: RenderScene] = [:]
     @ObservationIgnored private var captionExpiry = NodeCaptionExpiry()
     /// Nguồn vào máy chủ chuyển tiếp (TM.9): ô Zoom, Sân khấu Zoom, camera.
-    @ObservationIgnored private let inputReceiver = NodeInputReceiver()
+    @ObservationIgnored private let inputReceiver: NodeInputReceiver
+    /// Camera cắm ở máy này gửi về máy chủ (TM.12); khung tại chỗ vào cùng `InputFrameHub` với ``inputReceiver``.
+    @ObservationIgnored private let cameraUplink: NodeCameraUplink
     /// Lần thử địa chỉ nhập tay đang chạy (ngoài luồng chính, thời hạn của ``NodeHTTP``).
     @ObservationIgnored private var manualProbe: Task<Void, Never>?
 
@@ -110,6 +117,10 @@ import os
         nodeName = NodeBridge.computerName
         launchAtLogin = SMAppService.mainApp.status == .enabled
         manualAddress = settings.value.nodeMode.masterAddress
+        shareCameras = settings.value.nodeMode.shareCameras
+        let receiver = NodeInputReceiver()
+        inputReceiver = receiver
+        cameraUplink = NodeCameraUplink(hub: receiver.hub)
     }
 
     /// Thư mục bộ đệm media của máy con: `~/Library/Application Support/TrinhChieu/NodeCache/media`.
@@ -160,7 +171,9 @@ import os
         let credentials = await NodeCredentialStore.load()
         token = credentials?.token
         masterName = credentials?.masterName ?? settings.value.nodeMode.lastMasterName
+        wireCameraUplink()
         startSession(credentials: credentials)
+        cameraUplink.setEnabled(shareCameras)
         startTicking()
         await startMediaSync()
     }
@@ -362,6 +375,7 @@ import os
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         screenObserver = nil
         inputReceiver.shutdown()
+        cameraUplink.shutdown()
         manualProbe?.cancel()
         manualProbe = nil
         session?.stop()
@@ -373,6 +387,34 @@ import os
         curtain.shutdown()
         outputs.stop()
         engine?.shutdown()
+    }
+
+    // MARK: - Camera của máy này (TM.12)
+
+    /// Công tắc "Cho máy chủ dùng camera của máy này" (mặc định tắt). Lưu cài đặt; tắt thì đóng camera ngay.
+    func setShareCameras(_ on: Bool) {
+        guard on != shareCameras else { return }
+        shareCameras = on
+        settings.value.nodeMode.shareCameras = on
+        cameraUplink.setEnabled(on)
+    }
+
+    private func wireCameraUplink() {
+        cameraUplink.onReport = { [weak self] share, cameras in
+            self?.session?.send(.camerasChanged(share: share, cameras: cameras))
+        }
+        cameraUplink.onChange = { [weak self] in
+            guard let self else { return }
+            cameraShare = cameraUplink.share
+            localCameras = cameraUplink.cameras
+            sendingCameras = cameraUplink.sending
+        }
+        cameraUplink.requestHead = { [weak self] id in
+            guard let client = self?.session?.client, let endpoint = client.endpoint,
+                let head = client.uplinkRequestHead(id)
+            else { return nil }
+            return (head, endpoint)
+        }
     }
 
     // MARK: - Địa chỉ máy chủ nhập tay
@@ -438,6 +480,9 @@ import os
         }
         hasCredentials = credentials != nil
         session.send(.start(savedToken: credentials?.token, savedMasterID: credentials?.masterID))
+        // TM.12: phiên mới chưa biết camera của máy này; camera của chính máy này không xin máy chủ chuyển tiếp lại.
+        inputReceiver.setOwnCameraPrefix(NodeCameraUplink.ownPrefix(node: client.nodeID))
+        cameraUplink.report()
         sentDisplays = nil
         sendDisplays()
         refreshScreens()
@@ -542,6 +587,8 @@ import os
             receiveCaptions(next)
         case .inputs(let next):
             inputReceiver.setInputs(next)
+        case .uplinks(let next):
+            cameraUplink.setUplinks(next)
         default:
             break
         }
@@ -789,6 +836,7 @@ import os
         refreshTestPattern()
         dropCaptions()
         inputReceiver.setMaster(nil, token: nil)
+        cameraUplink.setUplinks(.none)
         session?.stop()
         session = nil
         token = nil

@@ -1,7 +1,10 @@
 import CoreMedia
 import CoreVideo
 import Foundation
+import IOSurface
+import Metal
 import NodeSync
+import RenderEngine
 import VideoToolbox
 
 /// Một phiên nén H.264 phần cứng cho một Nguồn vào chuyển tiếp sang máy con (TM.9). Chỉ dùng bộ nén phần cứng: không
@@ -212,4 +215,84 @@ final class NodeInputEncoder: @unchecked Sendable {
         }
         return status == noErr ? data : nil
     }
+}
+
+/// Chép GPU một texture không có IOSurface sang `CVPixelBuffer` IOSurface của bể riêng (đường dự phòng; camera, Zoom,
+/// chụp cửa sổ thường đã có IOSurface). Dùng chung cho bộ chuyển tiếp TM.9 ở máy chủ và bộ gửi camera TM.12 ở máy con.
+/// Mỗi bên giữ một cái và chỉ gọi trên hàng đợi riêng của mình; chờ GPU xong ở đó, không ở luồng chính hay vòng dựng
+/// hình.
+final class NodeInputSurfaceCopier {
+    private let device = MTLCreateSystemDefaultDevice()
+    private lazy var commandQueue = device?.makeCommandQueue()
+    private var cache: CVMetalTextureCache?
+    private var pool: CVPixelBufferPool?
+    private var poolSize: (width: Int, height: Int) = (0, 0)
+
+    func copy(_ texture: any MTLTexture) -> CVPixelBuffer? {
+        guard texture.pixelFormat == .bgra8Unorm, let device, let commandQueue else { return nil }
+        let width = texture.width
+        let height = texture.height
+        if cache == nil {
+            var created: CVMetalTextureCache?
+            guard CVMetalTextureCacheCreate(kCFAllocatorDefault, nil, device, nil, &created) == kCVReturnSuccess
+            else {
+                return nil
+            }
+            cache = created
+        }
+        if pool == nil || poolSize != (width, height) {
+            let attributes: [String: Any] = [
+                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+                kCVPixelBufferWidthKey as String: width,
+                kCVPixelBufferHeightKey as String: height,
+                kCVPixelBufferMetalCompatibilityKey as String: true,
+                kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any](),
+            ]
+            var created: CVPixelBufferPool?
+            guard
+                CVPixelBufferPoolCreate(kCFAllocatorDefault, nil, attributes as CFDictionary, &created)
+                    == kCVReturnSuccess
+            else {
+                return nil
+            }
+            pool = created
+            poolSize = (width, height)
+        }
+        guard let pool, let cache else { return nil }
+        var buffer: CVPixelBuffer?
+        guard CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer) == kCVReturnSuccess,
+            let buffer
+        else {
+            return nil
+        }
+        var wrapped: CVMetalTexture?
+        guard
+            CVMetalTextureCacheCreateTextureFromImage(
+                kCFAllocatorDefault, cache, buffer, nil, .bgra8Unorm, width, height, 0, &wrapped) == kCVReturnSuccess,
+            let wrapped, let target = CVMetalTextureGetTexture(wrapped),
+            let commands = commandQueue.makeCommandBuffer(), let blit = commands.makeBlitCommandEncoder()
+        else {
+            return nil
+        }
+        blit.copy(from: texture, to: target)
+        blit.endEncoding()
+        commands.commit()
+        commands.waitUntilCompleted()
+        return commands.status == .completed ? buffer : nil
+    }
+}
+
+/// Bọc khung của một Nguồn vào thành `CVPixelBuffer` cho bộ nén: có IOSurface thì bọc không chép, không có thì chép GPU
+/// bằng `copier`. Gọi trên hàng đợi riêng của bên nén.
+func nodeInputPixelBuffer(of frame: InputFrame, copier: NodeInputSurfaceCopier) -> CVPixelBuffer? {
+    if let surface = frame.texture.iosurface {
+        var out: Unmanaged<CVPixelBuffer>?
+        guard CVPixelBufferCreateWithIOSurface(kCFAllocatorDefault, surface, nil, &out) == kCVReturnSuccess,
+            let buffer = out?.takeRetainedValue()
+        else {
+            return nil
+        }
+        return buffer
+    }
+    return copier.copy(frame.texture)
 }

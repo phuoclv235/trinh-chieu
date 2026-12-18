@@ -381,6 +381,10 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
             case warn
             case progress
             case none
+            /// Camera máy con đang gửi về (chấm đỏ thở, TM.12).
+            case sending
+            /// Camera máy con không gửi (biểu tượng camera mờ, TM.12).
+            case idle
         }
 
         public var kind: Kind
@@ -412,6 +416,8 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
     public var media: Fact
     public var fonts: Fact
     public var inputs: Fact?
+    /// Dòng "Camera" (TM.12, ``NodeHostText/cameraFact(share:cameras:)``).
+    public var camera: Fact?
     /// Đang chép: đã có, tổng.
     public var copyProgress: (done: Int, total: Int)?
 
@@ -424,7 +430,8 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
             && lhs.clockText == rhs.clockText && lhs.clockLate == rhs.clockLate && lhs.versionText == rhs.versionText
             && lhs.versionLate == rhs.versionLate && lhs.seenText == rhs.seenText && lhs.seenTone == rhs.seenTone
             && lhs.alert == rhs.alert && lhs.displays == rhs.displays && lhs.media == rhs.media
-            && lhs.fonts == rhs.fonts && lhs.inputs == rhs.inputs && lhs.copyProgress?.done == rhs.copyProgress?.done
+            && lhs.fonts == rhs.fonts && lhs.inputs == rhs.inputs && lhs.camera == rhs.camera
+            && lhs.copyProgress?.done == rhs.copyProgress?.done
             && lhs.copyProgress?.total == rhs.copyProgress?.total
     }
 
@@ -635,22 +642,63 @@ extension NodeRow {
         }
         inputs = fact
     }
+
+    /// Gắn dòng "Camera" (TM.12). Không hiện khi máy con mất liên lạc (báo cáo cũ).
+    public mutating func attachCamera(share: NodeCameraShare?, cameras: [NodeHostText.CameraEntry]) {
+        guard lamp != .lost else {
+            camera = nil
+            return
+        }
+        camera = NodeHostText.cameraFact(share: share, cameras: cameras)
+    }
 }
 
 // MARK: - Camera máy con (TM.12)
 
 extension NodeHostText {
-    /// Dòng "Camera" của một máy con ở Cài đặt › Máy con (mẫu `settings-node-camera`, chờ mẫu bổ sung):
-    /// "2 camera · đang gửi 1", "Chưa cho dùng camera", "Máy con chưa có quyền Camera". `nil` khi máy con bản cũ chưa
-    /// báo gì về camera.
-    public static func cameraFact(share: NodeCameraShare?, cameras: Int, sending: Int) -> String? {
+    /// Một camera máy con báo, cho dòng "Camera": tên camera, tên Nguồn vào ở máy chủ khi đã thêm, đang gửi về không.
+    public struct CameraEntry: Sendable, Hashable {
+        public var name: String
+        public var source: String?
+        public var sending: Bool
+
+        public init(name: String, source: String?, sending: Bool) {
+            self.name = name
+            self.source = source
+            self.sending = sending
+        }
+    }
+
+    /// Dòng "Camera" của một máy con ở Cài đặt › Máy con (mẫu `settings-node-camera`, Phuoc duyệt 2026-12-18):
+    /// "**2 camera · đang gửi 1:** Elgato Cam Link 4K, dùng làm “Camera phòng phụ” · Camera FaceTime HD chưa thêm",
+    /// "Chưa cho dùng camera. Bật ở cửa sổ Chế độ máy con trên máy đó.", hay (vàng chanh) "macOS chưa cho dùng camera
+    /// trên máy đó". `nil` khi máy con bản cũ chưa báo gì về camera.
+    public static func cameraFact(share: NodeCameraShare?, cameras: [CameraEntry]) -> NodeRow.Fact? {
         switch share {
-        case nil: nil
-        case .off: "Chưa cho dùng camera"
-        case .denied: "Máy con chưa có quyền Camera"
-        case .on:
-            cameras == 0
-                ? "Không có camera" : "\(cameras) camera" + (sending > 0 ? " · đang gửi \(min(sending, cameras))" : "")
+        case nil:
+            return nil
+        case .off?:
+            return NodeRow.Fact(
+                kind: .idle, lead: "", text: "Chưa cho dùng camera. Bật ở cửa sổ Chế độ máy con trên máy đó.",
+                fraction: nil)
+        case .denied?:
+            return NodeRow.Fact(kind: .warn, lead: "", text: "macOS chưa cho dùng camera trên máy đó", fraction: nil)
+        case .on?:
+            guard !cameras.isEmpty else {
+                return NodeRow.Fact(kind: .idle, lead: "", text: "Không thấy camera nào trên máy đó", fraction: nil)
+            }
+            let sending = cameras.filter(\.sending).count
+            let lead = "\(cameras.count) camera" + (sending > 0 ? " · đang gửi \(sending):" : ":")
+            let ordered = cameras.filter(\.sending) + cameras.filter { !$0.sending }
+            let parts = ordered.map { camera -> String in
+                guard let source = camera.source else {
+                    return "\(camera.name) chưa thêm"
+                }
+                return camera.sending
+                    ? "\(camera.name), dùng làm “\(source)”" : "\(camera.name), đã thêm làm “\(source)”"
+            }
+            return NodeRow.Fact(
+                kind: sending > 0 ? .sending : .idle, lead: lead, text: parts.joined(separator: " · "), fraction: nil)
         }
     }
 
