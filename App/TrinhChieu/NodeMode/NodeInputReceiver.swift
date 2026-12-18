@@ -290,15 +290,33 @@ final class NodeInputDecoder: @unchecked Sendable {
         else {
             return false
         }
-        var decoded = false
+        let decoded = DecodeFlag()
         // Không cờ giải nén bất đồng bộ: gọi lại xong trước khi hàm trả.
         let status = VTDecompressionSessionDecodeFrame(
             session, sampleBuffer: sample, flags: [], infoFlagsOut: nil
         ) { [self] status, _, imageBuffer, _, _ in
             guard status == noErr, let imageBuffer else { return }
-            decoded = store(imageBuffer)
+            decoded.set(store(imageBuffer))
         }
-        return status == noErr && decoded
+        return status == noErr && decoded.value
+    }
+
+    /// Kết quả của gọi lại giải nén (closure có thể là `@Sendable` nên không ghi thẳng vào biến cục bộ).
+    private final class DecodeFlag: @unchecked Sendable {
+        private let lock = NSLock()
+        private var stored = false
+
+        var value: Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return stored
+        }
+
+        func set(_ newValue: Bool) {
+            lock.lock()
+            stored = newValue
+            lock.unlock()
+        }
     }
 
     private func store(_ pixelBuffer: CVPixelBuffer) -> Bool {
