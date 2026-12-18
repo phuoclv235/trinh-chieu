@@ -516,7 +516,7 @@ Theo `plans/giai-doan-2b/TM.8-bo-cuc-rieng.md` mục 3.4, `TM.9-chuyen-tiep-nguo
 - Hai dòng mới chỉ hiện ở các trạng thái TM.8m để ảnh đã duyệt không đổi; bản code hiện cả hai dòng ở mọi trạng thái.
 - Không thêm biến màu, cỡ chữ, bo góc, biểu tượng mới.
 
-### TM.12m bổ sung 2026-12-18 (chờ Phuoc duyệt)
+### TM.12m bổ sung 2026-12-18 (Phuoc duyệt 2026-12-18)
 
 Theo `plans/giai-doan-2b/TM.12-camera-cua-may-con.md` mục 3.6 (và 3.1, 3.4, 3.5 cho chữ): camera cắm ở máy con gửi hình về máy chủ thành một camera thường. Chỉ thêm trạng thái, không đổi trạng thái đã duyệt. Ảnh ở `screenshots/` (1280, 1512, 1920, giao diện tối).
 
