@@ -155,6 +155,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let remoteWeb = RemoteBridge()
     /// Trang phụ đề trên điện thoại (TP.7 PR 2): mặc định tắt; bật ở khối Phiên dịch.
     let captionWeb = CaptionWebBridge()
+    /// Trang hội chúng (TI.1 PR 3).
+    let audienceWeb = AudienceBridge()
     /// Phụ đề gốc của Zoom, nút CC (TP.6): dán mã API của cuộc họp ở khối Phiên dịch; mã chỉ giữ trong bộ nhớ.
     let zoomCaptions = ZoomCaptionBridge()
     /// Mảng Đèn (TL.5): mặc định tắt; bật ở Cài đặt › Đèn.
@@ -260,6 +262,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         await openLibrary(at: url)
         remoteWeb.startIfEnabled(self)
         captionWeb.startIfEnabled(self)
+        audienceWeb.startIfEnabled(self)
         lighting.startIfEnabled(self)
         let locator = mediaLocator
         nodes.startIfEnabled(self, mediaURL: { locator.url(for: $0) })

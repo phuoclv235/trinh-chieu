@@ -12,6 +12,7 @@ enum SettingsTab: String, CaseIterable {
     case interpretation
     case lighting
     case remote
+    case audience
     case nodes
     case devices
     case shortcuts
@@ -67,6 +68,15 @@ struct SettingsView: View {
             RemoteSettingsTab()
                 .tabItem { Label("Từ xa", systemImage: "iphone") }
                 .tag(SettingsTab.remote.rawValue)
+            AudienceSettingsTab()
+                .tabItem {
+                    Label {
+                        Text(verbatim: "Tương tác")
+                    } icon: {
+                        Image(systemName: "person.3")
+                    }
+                }
+                .tag(SettingsTab.audience.rawValue)
             NodesSettingsTab()
                 .tabItem { Label("Máy con", systemImage: "display.2") }
                 .tag(SettingsTab.nodes.rawValue)

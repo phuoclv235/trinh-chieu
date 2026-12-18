@@ -223,7 +223,10 @@ import os
 enum QRCardImage {
     static let size = CGSize(width: 3840, height: 2160)
 
-    nonisolated static func write(url: String) -> URL? {
+    nonisolated static func write(
+        url: String, title: String = "Phụ đề trên điện thoại", subtitle: String = "Captions on your phone",
+        fileName: String = "Ma QR phu de"
+    ) -> URL? {
         guard let qr = QRCodeRenderer.image(for: url) else { return nil }
         let width = Int(size.width)
         let height = Int(size.height)
@@ -246,10 +249,10 @@ enum QRCardImage {
         NSGraphicsContext.current = graphics
         let ink = NSColor(calibratedWhite: 0.08, alpha: 1)
         let title = NSAttributedString(
-            string: "Phụ đề trên điện thoại",
+            string: title,
             attributes: [.font: NSFont.systemFont(ofSize: 56, weight: .semibold), .foregroundColor: ink])
         let line = NSAttributedString(
-            string: "Captions on your phone",
+            string: subtitle,
             attributes: [.font: NSFont.systemFont(ofSize: 44, weight: .regular), .foregroundColor: ink])
         let address = NSAttributedString(
             string: url.replacingOccurrences(of: "http://", with: ""),
@@ -267,7 +270,7 @@ enum QRCardImage {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("TrinhChieuQR", isDirectory: true)
         // Tên theo địa chỉ: đổi mạng thì thẻ mới là media mới, không lẫn với thẻ cũ.
         let host = url.replacingOccurrences(of: "http://", with: "").filter { $0.isLetter || $0.isNumber || $0 == "." }
-        let file = folder.appendingPathComponent("Ma QR phu de \(host).png")
+        let file = folder.appendingPathComponent("\(fileName) \(host).png")
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try data.write(to: file, options: .atomic)
