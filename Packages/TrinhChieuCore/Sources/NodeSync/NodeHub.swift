@@ -12,6 +12,11 @@ public actor NodeHub {
     public static let maxNodes = 8
     /// Số kết nối cùng lúc của một máy con: kết nối cũ chưa kịp đóng khi máy con nối lại. Thừa thì đóng cái cũ nhất.
     public static let maxConnectionsPerNode = 2
+    /// Số kênh riêng (vai gốc + Cảnh đầu ra riêng, TM.8) tối đa trên cả hệ thống, ngoài ba kênh chung: máy chủ không
+    /// phải dựng cảnh quá nhiều lần.
+    public static let maxPrivateChannels = 4
+    /// Số bộ đếm `revision` của kênh riêng giữ lại (kể cả kênh đã thôi dùng, để gán lại không lùi số).
+    static let maxRevisionCounters = 32
 
     /// Một luồng `/node/events` đang mở.
     public struct Subscription: Sendable, Hashable {
@@ -28,8 +33,21 @@ public actor NodeHub {
     /// Người nghe của từng máy con, cũ trước.
     private var listeners: [NodeID: [Int]] = [:]
     private var assignments: [NodeID: NodeAssignment] = [:]
-    /// Cảnh đã phát lần trước theo Đầu ra đích, và giờ phát.
+    /// Cảnh đã phát lần trước theo Đầu ra đích (kênh chung), và giờ phát.
     private var published: [OutputTarget: (scene: RenderScene, sentAt: Date)] = [:]
+    /// Máy con báo hiểu kênh riêng (tiêu đề ``NodeChannel/header`` lúc mở luồng, TM.8). Máy khác chỉ nhận kênh chung.
+    private var channelAware: Set<NodeID> = []
+    /// Cảnh đã phát lần trước theo kênh riêng (TM.8), `revision` là số của kênh.
+    private var lookPublished: [NodeChannel: (scene: RenderScene, sentAt: Date)] = [:]
+    /// `revision` đã cấp theo kênh riêng; kênh mới bắt đầu sau số lớn nhất từng cấp nên không bao giờ lùi.
+    private var lookRevisions: [NodeChannel: UInt64] = [:]
+    private var lookRevisionFloor: UInt64 = 0
+    /// Vùng phụ đề của Cảnh riêng theo mã Cảnh (kênh riêng của Đầu ra chính); thiếu là không có vùng phụ đề.
+    private var lookCaptionPlacements: [UUID: NodeCaptions.Placement] = [:]
+    /// Gói phụ đề đã phát lần trước theo kênh riêng (bỏ gói trùng).
+    private var lookCaptionsSent: [NodeChannel: String] = [:]
+    /// Tên các Cảnh đầu ra riêng (TM.8 PR 2), gắn vào `assign` gửi máy con hiểu kênh riêng.
+    private var lookNames: [UUID: String] = [:]
     private var reports: [NodeID: NodeReport] = [:]
     private var lastHeard: [NodeID: Date] = [:]
     /// Danh sách cần có hiện tại (TM.3), bản JSON dựng sẵn và bảng tra theo mã.
@@ -44,6 +62,10 @@ public actor NodeHub {
     /// `captions`, lời chào giữ như cũ).
     private var captions: NodeCaptions?
     private var captionsLine: String?
+    /// Nguồn vào máy chủ đang chuyển tiếp (TM.9), bản mới nhất; `nil` khi máy chủ chưa từng đặt (không gửi `inputs`,
+    /// lời chào giữ như cũ).
+    private var inputs: NodeInputs?
+    private var inputsLine: String?
 
     /// `clock` chỉ dùng cho nhịp giữ kết nối của `SSEFanout`; giờ trong tin lấy từ tham số `now` của từng lời gọi.
     public init(
@@ -56,9 +78,10 @@ public actor NodeHub {
         self.masterID = masterID
         self.masterName = masterName
         self.epoch = epoch
-        // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, testPattern, ba cảnh, captions, manifest.
+        // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, testPattern, ba cảnh, captions, inputs,
+        // manifest.
         self.limits = SSEFanout.Limits(
-            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 9),
+            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 10),
             keepAlive: limits.keepAlive
         )
         self.clock = clock
@@ -71,7 +94,7 @@ public actor NodeHub {
         guard assignments[nodeID] != nil || assignments.count < Self.maxNodes else {
             return
         }
-        assignments[nodeID] = assignment
+        assignments[nodeID] = admitted(assignment, for: nodeID)
     }
 
     /// Nối luồng của một máy con. Nối mới (hoặc `Last-Event-ID` không dùng được) thì luồng bắt đầu bằng `hello`,
@@ -82,12 +105,19 @@ public actor NodeHub {
         assignment: NodeAssignment,
         lastEventID: Int?,
         resumeEpoch: UUID?,
+        acceptsLooks: Bool = false,
         now: Date
     ) async -> Subscription? {
         guard let fanout = fanout(for: nodeID) else {
             return nil
         }
+        let assignment = admitted(assignment, for: nodeID)
         assignments[nodeID] = assignment
+        if acceptsLooks {
+            channelAware.insert(nodeID)
+        } else {
+            channelAware.remove(nodeID)
+        }
         lastHeard[nodeID] = now
         // Kết nối cũ chưa đóng: đóng cái cũ nhất để chỗ cho kết nối mới.
         var current = listeners[nodeID] ?? []
@@ -147,54 +177,140 @@ public actor NodeHub {
     // MARK: - Cảnh
 
     /// Cảnh mới từ `AppSceneSink`. Với mỗi Đầu ra đích có cảnh khác lần phát trước, gửi `scene` cho các máy con được
-    /// gán đích đó. Không chờ máy con nào.
-    public func publish(_ publication: ScenePublication, now: Date) async {
+    /// gán đích đó. Không chờ máy con nào. `applyAt` ("Đổi đồng khung", TM.7b): mốc máy con áp cảnh, gửi kèm `scene`;
+    /// không lưu lại (`GET /node/scene`, lời chào lúc nối mới không mang mốc).
+    public func publish(_ publication: ScenePublication, now: Date, applyAt: Date? = nil) async {
         for target in OutputTarget.allCases {
             let scene = Self.scene(of: publication, target)
             if let previous = published[target], previous.scene == scene {
                 continue
             }
             published[target] = (scene, now)
-            let envelope = NodeSceneEnvelope(epoch: epoch, target: target, scene: scene, sentAt: now)
+            let envelope = NodeSceneEnvelope(
+                epoch: epoch, target: target, scene: scene, sentAt: now, applyAt: applyAt)
             guard let data = NodeCoding.encodeLine(envelope) else {
                 continue
             }
-            for (nodeID, fanout) in fanouts where assignments[nodeID]?.targets.contains(target) == true {
+            let channel = NodeChannel.shared(target)
+            for (nodeID, fanout) in fanouts where channels(of: nodeID).contains(channel) {
                 await fanout.publish(event: NodeEventName.scene, data: data)
             }
         }
     }
 
-    /// Cảnh hiện tại của các Đầu ra đích máy con được gán (thân của `GET /node/scene`), theo thứ tự Đầu ra đích.
-    public func currentScenes(for nodeID: NodeID) -> [NodeSceneEnvelope] {
-        let targets = assignments[nodeID]?.targets ?? []
-        return OutputTarget.allCases.compactMap { target in
-            guard targets.contains(target), let entry = published[target] else {
-                return nil
+    /// Cảnh của các kênh riêng (TM.8), dựng ở máy chủ bằng ``NodeLookScenes``. Chỉ nhận kênh riêng đang được gán
+    /// (``privateChannels``); kênh có cảnh khác lần phát trước (không tính `revision`) thì tăng `revision` của riêng
+    /// kênh đó và gửi `scene` (có khoá `look`) cho các máy con hiểu kênh riêng được gán kênh đó. Kênh không có trong
+    /// `scenes` giữ cảnh cũ. Không chờ máy con nào. `applyAt` như ``publish(_:now:applyAt:)``.
+    public func publish(lookScenes scenes: [NodeChannel: RenderScene], now: Date, applyAt: Date? = nil) async {
+        let inUse = privateChannels
+        for channel in scenes.keys.sorted() where channel.isPrivate && inUse.contains(channel) {
+            guard var scene = scenes[channel] else {
+                continue
             }
-            return NodeSceneEnvelope(epoch: epoch, target: target, scene: entry.scene, sentAt: entry.sentAt)
+            if let previous = lookPublished[channel], Self.sameContent(previous.scene, scene) {
+                continue
+            }
+            scene.revision = nextLookRevision(channel)
+            lookPublished[channel] = (scene, now)
+            var envelope = NodeSceneEnvelope(epoch: epoch, channel: channel, scene: scene, sentAt: now)
+            envelope.applyAt = applyAt
+            guard let data = NodeCoding.encodeLine(envelope) else {
+                continue
+            }
+            for (nodeID, fanout) in fanouts where channels(of: nodeID).contains(channel) {
+                await fanout.publish(event: NodeEventName.scene, data: data)
+            }
         }
     }
 
-    /// Vai của máy con đổi (Cài đặt › Máy con): gửi `assign` và cảnh hiện tại của các Đầu ra đích mới được gán.
-    public func assignmentChanged(nodeID: NodeID, assignment: NodeAssignment, now: Date) async {
-        let before = assignments[nodeID]?.targets ?? []
+    /// Kênh riêng đang được gán ở ít nhất một máy con (đã ghép, kể cả chưa nối): tầng ứng dụng dựng cảnh cho các kênh
+    /// này (``NodeLookScenes``). Tối đa ``maxPrivateChannels``.
+    public var privateChannels: Set<NodeChannel> {
+        var result = Set<NodeChannel>()
+        for assignment in assignments.values {
+            result.formUnion(assignment.privateChannels)
+        }
+        return result
+    }
+
+    /// Cảnh đã phát gần nhất của một kênh (chung hay riêng).
+    public func publishedScene(for channel: NodeChannel) -> RenderScene? {
+        channel.isPrivate ? lookPublished[channel]?.scene : published[channel.target]?.scene
+    }
+
+    /// Cảnh hiện tại của các kênh máy con nhận (thân của `GET /node/scene`): kênh chung theo thứ tự Đầu ra đích, rồi
+    /// kênh riêng. `acceptsLooks` (tiêu đề ``NodeChannel/header`` của yêu cầu) `nil` thì theo lần mở luồng gần nhất.
+    public func currentScenes(for nodeID: NodeID, acceptsLooks: Bool? = nil) -> [NodeSceneEnvelope] {
+        let wanted = channels(of: nodeID, acceptsLooks: acceptsLooks)
+        return wanted.sorted().compactMap { channel in
+            guard let entry = entry(for: channel) else {
+                return nil
+            }
+            return NodeSceneEnvelope(epoch: epoch, channel: channel, scene: entry.scene, sentAt: entry.sentAt)
+        }
+    }
+
+    /// Bản vai `assignment` có vượt trần kênh riêng (``maxPrivateChannels``) trên cả hệ thống không, khi thay vai hiện
+    /// tại của máy con `nodeID`. Giao diện hỏi trước để báo "Tối đa 4 Cảnh riêng".
+    public func admits(_ assignment: NodeAssignment, for nodeID: NodeID) -> Bool {
+        var used = Set<NodeChannel>()
+        for (other, value) in assignments where other != nodeID {
+            used.formUnion(value.privateChannels)
+        }
+        used.formUnion(assignment.privateChannels)
+        return used.count <= Self.maxPrivateChannels
+    }
+
+    /// Vai của máy con đổi (Cài đặt › Máy con): gửi `assign` và cảnh hiện tại của các kênh mới được gán. Vượt trần kênh
+    /// riêng thì không đổi gì và trả ``NodeAssignmentChange/tooManyPrivateChannels(limit:)``.
+    @discardableResult
+    public func assignmentChanged(nodeID: NodeID, assignment: NodeAssignment, now: Date) async -> NodeAssignmentChange {
+        let before = channels(of: nodeID)
         guard assignments[nodeID] != nil || assignments.count < Self.maxNodes else {
-            return
+            return .unknownNode
+        }
+        guard admits(assignment, for: nodeID) else {
+            return .tooManyPrivateChannels(limit: Self.maxPrivateChannels)
         }
         assignments[nodeID] = assignment
+        forgetUnusedLooks()
         guard let fanout = fanouts[nodeID] else {
-            return
+            return .applied
         }
-        if let data = NodeCoding.encodeLine(assignment) {
+        if let data = assignLine(assignment, for: nodeID) {
             await fanout.publish(event: NodeEventName.assign, data: data)
         }
-        for target in OutputTarget.allCases where assignment.targets.contains(target) && !before.contains(target) {
-            await publishCurrentScene(target, to: fanout)
+        let after = channels(of: nodeID)
+        for channel in after.sorted() where !before.contains(channel) {
+            await publishCurrentScene(channel, to: fanout)
         }
-        // Vừa được gán Đầu ra chính: nhận phụ đề hiện tại sau cảnh. Mất vai thì máy con tự bỏ lớp phủ.
-        if assignment.targets.contains(.program), !before.contains(.program) {
-            await publishCurrentCaptions(to: fanout)
+        // Vừa được gán (kênh của) Đầu ra chính: nhận phụ đề hiện tại sau cảnh. Mất vai thì máy con tự bỏ lớp phủ.
+        for channel in after.sorted() where channel.target == .program && !before.contains(channel) {
+            await publishCurrentCaptions(channel, to: fanout)
+        }
+        return .applied
+    }
+
+    /// Tên các Cảnh đầu ra (mã Cảnh → tên) để cửa sổ máy con hiện "Cảnh: …" (TM.8 PR 2). Tầng ứng dụng gọi khi thư viện
+    /// Cảnh đổi; tên của một Cảnh riêng đang dùng đổi thì máy con hiểu kênh riêng có Cảnh đó nhận lại `assign` kèm tên.
+    /// Không đổi kênh, không gửi cảnh.
+    public func setLookNames(_ names: [UUID: String]) async {
+        guard names != lookNames else {
+            return
+        }
+        let before = lookNames
+        lookNames = names
+        for (nodeID, fanout) in fanouts.sorted(by: { $0.key < $1.key }) {
+            guard channelAware.contains(nodeID), let assignment = assignments[nodeID] else {
+                continue
+            }
+            let used = Set(assignment.looks.values)
+            guard used.contains(where: { before[$0] != names[$0] }), let data = assignLine(assignment, for: nodeID)
+            else {
+                continue
+            }
+            await fanout.publish(event: NodeEventName.assign, data: data)
         }
     }
 
@@ -232,6 +348,8 @@ public actor NodeHub {
         reports[nodeID] = nil
         lastHeard[nodeID] = nil
         testPatterns[nodeID] = nil
+        channelAware.remove(nodeID)
+        forgetUnusedLooks()
         return drained
     }
 
@@ -308,26 +426,117 @@ public actor NodeHub {
     /// mới nhận trong lời chào, `GET /node/scene` trả kèm) và gửi `captions` cho máy con đang được gán Đầu ra chính.
     /// Không tính vào `revision` của cảnh. Gộp: tầng ứng dụng đưa vào qua hộp thư giữ bản mới nhất, máy con chỉ áp gói
     /// cuối của mỗi khối byte (``NodeClient``), nên máy con chậm không phải vẽ từng gói cũ.
-    public func setCaptions(_ next: NodeCaptions) async {
-        guard next != captions, let line = NodeCoding.encodeLine(next) else {
-            return
+    ///
+    /// TM.8: `lookPlacements` là vùng phụ đề của từng Cảnh riêng đang gán cho Đầu ra chính (theo mã Cảnh, tính bằng
+    /// ``NodeLookScenes/captionPlacement(for:state:provider:)``; Cảnh không có vùng phụ đề thì không có khoá: không
+    /// hiện); `nil` là giữ bảng cũ. Mỗi kênh riêng của Đầu ra chính nhận gói riêng (cùng chữ, vùng của Cảnh, khoá
+    /// `look`), bỏ gói trùng theo kênh, chỉ gửi máy con hiểu kênh riêng.
+    public func setCaptions(_ next: NodeCaptions, lookPlacements: [UUID: NodeCaptions.Placement]? = nil) async {
+        if let lookPlacements {
+            lookCaptionPlacements = lookPlacements
         }
-        captions = next
-        captionsLine = line
-        for (nodeID, fanout) in fanouts where assignments[nodeID]?.targets.contains(.program) == true {
-            await fanout.publish(event: NodeEventName.captions, data: line)
+        if next != captions, let line = NodeCoding.encodeLine(next) {
+            captions = next
+            captionsLine = line
+            let shared = NodeChannel.shared(.program)
+            for (nodeID, fanout) in fanouts where channels(of: nodeID).contains(shared) {
+                await fanout.publish(event: NodeEventName.captions, data: line)
+            }
+        }
+        for channel in privateChannels.sorted() where channel.target == .program {
+            guard let line = captionsLine(for: channel), lookCaptionsSent[channel] != line else {
+                continue
+            }
+            lookCaptionsSent[channel] = line
+            for (nodeID, fanout) in fanouts where channels(of: nodeID).contains(channel) {
+                await fanout.publish(event: NodeEventName.captions, data: line)
+            }
         }
     }
 
     /// Gói phụ đề mới nhất (đã đặt ít nhất một lần).
     public var currentCaptions: NodeCaptions? { captions }
 
-    /// Gói phụ đề cho một máy con: chỉ khi nó được gán Đầu ra chính (thân `GET /node/scene`).
-    public func currentCaptions(for nodeID: NodeID) -> NodeCaptions? {
-        guard assignments[nodeID]?.targets.contains(.program) == true else {
+    /// Gói phụ đề cho một máy con: chỉ khi nó nhận kênh chung của Đầu ra chính (thân `GET /node/scene`).
+    public func currentCaptions(for nodeID: NodeID, acceptsLooks: Bool? = nil) -> NodeCaptions? {
+        guard channels(of: nodeID, acceptsLooks: acceptsLooks).contains(.shared(.program)) else {
             return nil
         }
         return captions
+    }
+
+    /// Gói phụ đề của các kênh riêng của Đầu ra chính mà máy con nhận (TM.8, khoá `lookCaptions` của
+    /// `GET /node/scene`), theo thứ tự kênh; rỗng khi máy chủ chưa từng đặt phụ đề.
+    public func currentLookCaptions(for nodeID: NodeID, acceptsLooks: Bool? = nil) -> [NodeCaptions] {
+        channels(of: nodeID, acceptsLooks: acceptsLooks).sorted().compactMap { channel in
+            guard channel.isPrivate, channel.target == .program else {
+                return nil
+            }
+            return lookCaptions(for: channel)
+        }
+    }
+
+    // MARK: - Chuyển tiếp Nguồn vào (TM.9)
+
+    /// Các Nguồn vào máy chủ đang sẵn sàng chuyển tiếp. Trùng bản trước thì không phát; khác thì mọi máy con nhận
+    /// `inputs` (thay cả danh sách); máy nối mới nhận trong lời chào, `GET /node/scene` trả kèm cho máy con nhận `resync`.
+    public func setInputs(_ next: NodeInputs) async {
+        guard next != inputs, let line = NodeCoding.encodeLine(next) else {
+            return
+        }
+        inputs = next
+        inputsLine = line
+        for fanout in fanouts.values {
+            await fanout.publish(event: NodeEventName.inputs, data: line)
+        }
+    }
+
+    /// Danh sách nguồn chuyển tiếp mới nhất (đã đặt ít nhất một lần).
+    public var currentInputs: NodeInputs? { inputs }
+
+    /// Đầu ra đích mà ít nhất một máy con **đang có luồng mở** được gán: chỉ nguồn trong cảnh của các đích này mới cần
+    /// chuyển tiếp (``NodeInputPlanner``).
+    public var connectedTargets: Set<OutputTarget> {
+        var result = Set<OutputTarget>()
+        for (nodeID, ids) in listeners where !ids.isEmpty {
+            result.formUnion(assignments[nodeID]?.targets ?? [])
+        }
+        return result
+    }
+
+    /// Kênh mà ít nhất một máy con **đang có luồng mở** nhận (TM.8; máy con bản cũ chỉ nhận kênh chung).
+    public var connectedChannels: Set<NodeChannel> {
+        var result = Set<NodeChannel>()
+        for (nodeID, ids) in listeners where !ids.isEmpty {
+            result.formUnion(channels(of: nodeID))
+        }
+        return result
+    }
+
+    /// Cảnh đã phát gần nhất của các Đầu ra đích (cho ``NodeInputPlanner``): kênh chung của các đích, rồi (TM.8) cảnh
+    /// các kênh riêng có vai gốc trong `targets` mà máy con đang nối nhận, theo thứ tự kênh.
+    public func publishedScenes(for targets: Set<OutputTarget>) -> [RenderScene] {
+        var scenes = OutputTarget.allCases.filter { targets.contains($0) }.compactMap { published[$0]?.scene }
+        for channel in connectedChannels.sorted() where channel.isPrivate && targets.contains(channel.target) {
+            if let scene = lookPublished[channel]?.scene {
+                scenes.append(scene)
+            }
+        }
+        return scenes
+    }
+
+    /// Cảnh đã phát gần nhất của các kênh, theo thứ tự kênh (cho ``NodeInputPlanner`` và Danh sách cần có).
+    public func publishedScenes(for channels: Set<NodeChannel>) -> [RenderScene] {
+        channels.sorted().compactMap { publishedScene(for: $0) }
+    }
+
+    /// Cảnh đã phát gần nhất của các kênh một máy con **đang có luồng mở** nhận (TM.9, dòng "Nguồn vào" của máy con);
+    /// rỗng khi máy con chưa nối.
+    public func publishedScenes(forNode nodeID: NodeID) -> [RenderScene] {
+        guard let ids = listeners[nodeID], !ids.isEmpty else {
+            return []
+        }
+        return publishedScenes(for: channels(of: nodeID))
     }
 
     // MARK: - Danh sách cần có
@@ -389,6 +598,11 @@ public actor NodeHub {
     }
 
     /// Tình trạng mọi máy con hub biết (đã `register`, đã nối, đã báo), xếp theo mã.
+    /// Có ít nhất một máy con đang nối luồng sự kiện ("Đổi đồng khung" chỉ hoãn khi có, TM.7b).
+    public var hasConnectedNodes: Bool {
+        listeners.values.contains { !$0.isEmpty }
+    }
+
     public func statuses(now: Date) -> [NodeStatus] {
         let known = Set(assignments.keys).union(reports.keys).union(lastHeard.keys).union(listeners.keys)
         return known.sorted().map { status(of: $0, now: now) }
@@ -403,7 +617,8 @@ public actor NodeHub {
         var epochMismatch = false
         if let report {
             if report.epoch == epoch {
-                for target in assignments[nodeID]?.targets ?? [] {
+                for channel in channels(of: nodeID) where !channel.isPrivate {
+                    let target = channel.target
                     guard let sent = published[target]?.scene.revision else {
                         continue
                     }
@@ -461,7 +676,7 @@ public actor NodeHub {
         if let data = NodeCoding.encodeLine(hello) {
             await fanout.publish(event: NodeEventName.hello, data: data)
         }
-        if let data = NodeCoding.encodeLine(assignment) {
+        if let data = assignLine(assignment, for: nodeID) {
             await fanout.publish(event: NodeEventName.assign, data: data)
         }
         // TM.7: chỉ khi máy chủ đã đặt (bản mô phỏng không đặt, lời chào giữ như cũ).
@@ -471,12 +686,17 @@ public actor NodeHub {
         if let pattern = testPatterns[nodeID], let data = NodeCoding.encodeLine(pattern) {
             await fanout.publish(event: NodeEventName.testPattern, data: data)
         }
-        for target in OutputTarget.allCases where assignment.targets.contains(target) {
-            await publishCurrentScene(target, to: fanout)
+        let wanted = channels(of: nodeID).sorted()
+        for channel in wanted {
+            await publishCurrentScene(channel, to: fanout)
         }
-        // TM.10: phụ đề sau cảnh, chỉ khi đã từng đặt và máy con có Đầu ra chính.
-        if assignment.targets.contains(.program) {
-            await publishCurrentCaptions(to: fanout)
+        // TM.10: phụ đề sau cảnh, chỉ khi đã từng đặt và máy con có (kênh của) Đầu ra chính.
+        for channel in wanted where channel.target == .program {
+            await publishCurrentCaptions(channel, to: fanout)
+        }
+        // TM.9: nguồn chuyển tiếp, chỉ khi máy chủ đã từng đặt.
+        if let inputsLine {
+            await fanout.publish(event: NodeEventName.inputs, data: inputsLine)
         }
         // Đã có Danh sách cần có thì báo luôn phiên bản, máy con khỏi đoán.
         await publishManifestNotice(to: fanout)
@@ -489,21 +709,113 @@ public actor NodeHub {
         await fanout.publish(event: NodeEventName.manifest, data: data)
     }
 
-    private func publishCurrentCaptions(to fanout: SSEFanout) async {
-        guard let captionsLine else {
+    private func publishCurrentCaptions(_ channel: NodeChannel, to fanout: SSEFanout) async {
+        guard let line = captionsLine(for: channel) else {
             return
         }
-        await fanout.publish(event: NodeEventName.captions, data: captionsLine)
+        await fanout.publish(event: NodeEventName.captions, data: line)
     }
 
-    private func publishCurrentScene(_ target: OutputTarget, to fanout: SSEFanout) async {
-        guard let entry = published[target] else {
+    private func publishCurrentScene(_ channel: NodeChannel, to fanout: SSEFanout) async {
+        guard let entry = entry(for: channel) else {
             return
         }
-        let envelope = NodeSceneEnvelope(epoch: epoch, target: target, scene: entry.scene, sentAt: entry.sentAt)
+        let envelope = NodeSceneEnvelope(epoch: epoch, channel: channel, scene: entry.scene, sentAt: entry.sentAt)
         if let data = NodeCoding.encodeLine(envelope) {
             await fanout.publish(event: NodeEventName.scene, data: data)
         }
+    }
+
+    // MARK: - Kênh (TM.8)
+
+    /// Kênh máy con nhận: máy hiểu kênh riêng nhận đúng kênh của từng màn; máy bản cũ nhận kênh chung của mọi vai gốc.
+    private func channels(of nodeID: NodeID, acceptsLooks: Bool? = nil) -> Set<NodeChannel> {
+        guard let assignment = assignments[nodeID] else {
+            return []
+        }
+        return assignment.channels(acceptsLooks: acceptsLooks ?? channelAware.contains(nodeID))
+    }
+
+    /// Thân `assign`: máy con hiểu kênh riêng nhận kèm tên Cảnh; máy bản cũ nhận đúng byte như trước.
+    private func assignLine(_ assignment: NodeAssignment, for nodeID: NodeID) -> String? {
+        let sent = channelAware.contains(nodeID) ? assignment.named(lookNames) : assignment
+        return NodeCoding.encodeLine(sent)
+    }
+
+    private func entry(for channel: NodeChannel) -> (scene: RenderScene, sentAt: Date)? {
+        channel.isPrivate ? lookPublished[channel] : published[channel.target]
+    }
+
+    /// Gói phụ đề của một kênh của Đầu ra chính (chung hay riêng); `nil` khi chưa từng đặt hay kênh không phải Đầu ra
+    /// chính.
+    private func lookCaptions(for channel: NodeChannel) -> NodeCaptions? {
+        guard channel.target == .program, let captions else {
+            return nil
+        }
+        guard let look = channel.look else {
+            return captions
+        }
+        return captions.forLook(look, placement: lookCaptionPlacements[look])
+    }
+
+    private func captionsLine(for channel: NodeChannel) -> String? {
+        guard channel.isPrivate else {
+            return channel.target == .program ? captionsLine : nil
+        }
+        return lookCaptions(for: channel).flatMap { NodeCoding.encodeLine($0) }
+    }
+
+    /// Bỏ các Cảnh riêng vượt trần (màn đó theo máy chủ): vai lưu từ bản trước hay hỏng không làm máy chủ dựng quá
+    /// ``maxPrivateChannels`` kênh. Giữ kênh đã có người dùng, rồi theo thứ tự mã màn.
+    private func admitted(_ assignment: NodeAssignment, for nodeID: NodeID) -> NodeAssignment {
+        var used = Set<NodeChannel>()
+        for (other, value) in assignments where other != nodeID {
+            used.formUnion(value.privateChannels)
+        }
+        var result = assignment
+        for displayID in assignment.looks.keys.sorted() {
+            guard let channel = assignment.channel(for: displayID), channel.isPrivate else {
+                continue
+            }
+            if used.contains(channel) || used.count < Self.maxPrivateChannels {
+                used.insert(channel)
+            } else {
+                result.looks[displayID] = nil
+            }
+        }
+        return result
+    }
+
+    private func nextLookRevision(_ channel: NodeChannel) -> UInt64 {
+        let revision = (lookRevisions[channel] ?? lookRevisionFloor) + 1
+        lookRevisions[channel] = revision
+        lookRevisionFloor = max(lookRevisionFloor, revision)
+        return revision
+    }
+
+    /// Quên cảnh và phụ đề của kênh riêng không còn ai được gán; bộ đếm `revision` giữ tới trần.
+    private func forgetUnusedLooks() {
+        let inUse = privateChannels
+        for channel in Array(lookPublished.keys) where !inUse.contains(channel) {
+            lookPublished[channel] = nil
+        }
+        for channel in Array(lookCaptionsSent.keys) where !inUse.contains(channel) {
+            lookCaptionsSent[channel] = nil
+        }
+        if lookRevisions.count > Self.maxRevisionCounters {
+            for channel in Array(lookRevisions.keys) where !inUse.contains(channel) {
+                lookRevisions[channel] = nil
+            }
+        }
+    }
+
+    /// Cùng nội dung, không tính `revision`.
+    static func sameContent(_ lhs: RenderScene, _ rhs: RenderScene) -> Bool {
+        var left = lhs
+        left.revision = 0
+        var right = rhs
+        right.revision = 0
+        return left == right
     }
 
     static func scene(of publication: ScenePublication, _ target: OutputTarget) -> RenderScene {
@@ -534,4 +846,13 @@ public struct NodeManifestNotice: Sendable, Hashable, Codable {
     public init(version: UInt64) {
         self.version = version
     }
+}
+
+/// Kết quả đổi vai một máy con ở hub (TM.8).
+public enum NodeAssignmentChange: Sendable, Hashable {
+    case applied
+    /// Hub đã đủ ``NodeHub/maxNodes`` máy con khác.
+    case unknownNode
+    /// Vượt trần kênh riêng trên cả hệ thống: không đổi gì, giao diện báo "Tối đa `limit` Cảnh riêng".
+    case tooManyPrivateChannels(limit: Int)
 }

@@ -493,3 +493,35 @@ Theo `plans/giai-doan-2b/README.md` mục 4.4, 4.5, 5, 6. Một tệp, trạng t
 - **Ghép:** ô 6 số tách 3 + 3, gõ đủ 6 số là ghép luôn (nút Ghép chỉ để bấm lại); sai thì chữ và viền ô đỏ, báo số lần còn lại.
 - **Mất liên lạc không có màn riêng trên đầu ra:** màn giữ nguyên hình đang chiếu, không hiện chữ; chỉ cửa sổ máy con và máy chủ báo. Màn ghép trên đầu ra tránh 1/6 dưới (phần khuất của LED); vạch đứt trong ảnh chỉ có trong mẫu.
 - Thêm biểu tượng `nodes` vào `ui.js`. Không thêm biến màu, cỡ chữ, bo góc mới. Chấm điện thoại của remote chưa được vẽ ở mẫu nào trước đây; mẫu này đặt nó (biểu tượng điện thoại + số) ngay trái cụm máy con, sau chỉ báo Phát.
+
+### TM.8m bổ sung 2026-12-18 (Phuoc duyệt 2026-12-18)
+
+Theo `plans/giai-doan-2b/TM.8-bo-cuc-rieng.md` mục 3.4, `TM.9-chuyen-tiep-nguon-vao.md` mục 6 và phần "Để lại" của TM.7 (ô nhập địa chỉ máy chủ, "Đổi đồng khung"). Chỉ thêm trạng thái vào `nodes.html`, không đổi trạng thái đã duyệt 2026-12-17. Ảnh `screenshots/nodes-<trạng thái>-{1280,1512,1920}-toi.png`.
+
+| Trạng thái | Nội dung |
+| --- | --- |
+| `settings-look` | Dòng từng màn của máy con có ảnh nhỏ xem trước (vẽ đúng cảnh màn đó đang chiếu), ô chọn vai, Ảnh thử, dưới đó ô "Cảnh đầu ra" (Theo máy chủ hoặc Cảnh đã lưu) và "Sửa Cảnh…". Mac mini sảnh: Tivi sảnh theo máy chủ (giống LED), Màn quầy đón tiếp Cảnh "Chỉ lời, nền đen" |
+| `settings-look-menu` | Ô "Cảnh đầu ra" đang mở: Theo máy chủ (kèm tên Cảnh máy chủ đang dùng cho vai đó), Cảnh đã lưu (kèm tỉ lệ khung), đường kẻ, Tạo Cảnh mới…, dòng "Đang dùng 1 / 4 Cảnh riêng trên mọi máy con" |
+| `settings-look-missing` | Cảnh riêng đã bị xoá: ô hiện tên Cảnh gạch ngang, viền vàng chanh; ảnh nhỏ vẽ cảnh của máy chủ; dòng cảnh báo nhẹ ngay dưới màn đó kèm nút "Chọn Cảnh khác" |
+| `settings-inputs` | Nhóm "Khi có máy con" thêm "Zoom và camera trên máy con" (Tắt \| Bật, mặc định Bật) và "Đổi đồng khung"; máy con có dòng "Nguồn vào: Đang nhận 2 nguồn hình · tên nguồn" |
+| `settings-inputs-over` | Biến thể quá 4 nguồn: dòng cảnh báo trong nhóm ngay dưới công tắc, dòng Nguồn vào của máy con vàng chanh nêu nguồn đang giữ hình cũ |
+| `settings-sync` | "Đổi đồng khung" (Tắt \| Bật, mặc định Tắt) dưới "Zoom và camera trên máy con" |
+| `node-pairing-manual` | Cửa sổ máy con đang tìm máy chủ: mã ghép, khối "Nhập địa chỉ máy chủ…" mở ra ô `địa chỉ:cổng` (ví dụ dải tài liệu `192.0.2.10:8717`), nút Nối, báo lỗi "Không nối được máy chủ ở địa chỉ này." kèm cách gỡ |
+| `node-window-look` | Cửa sổ máy con: tên Cảnh riêng dưới tên vai ("Cảnh: Chỉ lời, nền đen"), ảnh nhỏ vẽ đúng Cảnh riêng, dòng "Đang nhận 2 nguồn hình · tên nguồn" |
+
+- **Đặt ô Cảnh đầu ra ở hàng thứ hai của dòng màn**, thẳng dưới ô chọn vai; "Sửa Cảnh…" thẳng dưới "Ảnh thử". Một hàng không đủ chỗ ở cửa sổ Cài đặt 900 px. Độ phân giải chuyển xuống dòng phụ dưới tên màn để nhường chỗ cho ảnh nhỏ.
+- **"Sửa Cảnh…" tắt khi đang Theo máy chủ:** sửa Cảnh của máy chủ là đổi cả màn LED, nên chỉ cho sửa Cảnh riêng. Ô Cảnh và nút tắt khi màn "Không dùng".
+- **Trần 4 Cảnh riêng** (TM.8 mục 3.1) hiện ở chân danh sách để người điều khiển biết trước khi chọn.
+- Tóm tắt vai ở dòng đầu máy con thêm tên Cảnh riêng sau vai (", Chỉ lời, nền đen"); bị cắt thì có chú giải.
+- Hai dòng mới chỉ hiện ở các trạng thái TM.8m để ảnh đã duyệt không đổi; bản code hiện cả hai dòng ở mọi trạng thái.
+- Không thêm biến màu, cỡ chữ, bo góc, biểu tượng mới.
+
+## TB.5 Đếm ngược trên màn LED (mẫu) · Phuoc duyệt 2026-12-18
+
+Theo `plans/giai-doan-2/TB.5-dem-nguoc-tren-led.md`. Tệp `countdown-led.html` tự chứa (không nạp `tokens.css`, `ui.css`) để đăng được thành một trang cho Phuoc xem; giá trị màu, cỡ, bo góc chép từ `tokens.css`.
+
+- Khung LED 16:9 bên trái chạy thật: bấm "Lên LED", "Chạy"; "15 giây" để xem 10 giây cuối và lúc hết giờ. Nền thử: Video, Trang chiếu, Nền sáng, Đen.
+- Dải dưới khung LED mô phỏng một khe của khối Đồng hồ (TD.5) có thêm nút "Lên LED".
+- Cột phải là bảng "Kiểu đếm ngược": ba kiểu dựng sẵn, Chữ (phông, độ đậm, cỡ theo % chiều cao màn, màu, dòng chữ, nền chữ), Vị trí (neo 3 x 3, hàng dưới tự tránh phần khuất), Chuyển động (Số đổi, Hiện ẩn, 10 giây cuối, Đổi màu), Khi hết giờ.
+- Chỉ có chuyển động làm được trong vòng Metal: mờ, trượt, phóng. Không có lật 3D.
+

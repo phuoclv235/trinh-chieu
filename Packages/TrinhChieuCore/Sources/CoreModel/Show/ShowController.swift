@@ -67,6 +67,8 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private var revision: UInt64 = 0
     /// Chuyển cảnh riêng cho lần xuất ngay sau lệnh xoá (TD.3): mờ chéo theo thời lượng xoá, hoặc cắt. Dùng một lần.
     @ObservationIgnored private var pendingTransition: TransitionSpec?
+    /// Giây khối đếm ngược hiện ở nhịp trước (TB.5), để biết lúc đi qua 0. `nil`: chưa có hoặc Đồng hồ đang dừng.
+    @ObservationIgnored private var ledCountdownLastShown: Int?
     /// Số lệnh nội bộ còn được chạy trong lần chạy hành động hiện tại (TD.4).
     @ObservationIgnored private var actionBudget = 0
     /// Đang chạy hành động theo trang hoặc tự sang trang: nhật ký ghi sự kiện với `fromSlide`.
@@ -224,6 +226,7 @@ public enum IgnoreReason: Sendable, Equatable {
             return
         }
         runMediaCues()
+        _ = handleLedCountdownEnd()
         var publication = resolver.resolve(state: state, provider: provider, now: clock.now)
         // Chữ động (TD.5): chỉ xuất lại khi chuỗi kết quả thật sự đổi; cảnh không có thẻ thì giống hệt lần trước.
         let outputsChanged =
@@ -328,6 +331,8 @@ public enum IgnoreReason: Sendable, Equatable {
             return setLayerMedia(layer, media: media)
         case .setTimer, .startTimer, .pauseTimer, .resetTimer:
             return applyTimer(command)
+        case .setLedCountdown(let slot, let style):
+            return setLedCountdown(slot: slot, style: style)
         case .setStageInput(let mode):
             state.stageInput = mode
             pendingTransition = .cut
@@ -700,6 +705,11 @@ public enum IgnoreReason: Sendable, Equatable {
             state.stageMessage = text
         case (.mediaMuted, .flag(let muted)):
             _ = setMediaMuted(muted)
+        case (.ledCountdown, .countdown(let slot, let style)):
+            // Khe không còn đồng hồ hay kiểu đã xoá: lõi bỏ, giữ nguyên.
+            if slot != nil || state.ledCountdown != nil {
+                _ = setLedCountdown(slot: slot, style: style)
+            }
         default:
             // Bản ghi lệch kiểu (sổ trạng thái bị sửa tay): bỏ.
             break
@@ -1101,8 +1111,83 @@ public enum IgnoreReason: Sendable, Equatable {
         default:
             return .ignored(.notLiveable)
         }
+        if let slot = command.timerSlot, state.ledCountdown?.slot == slot {
+            // Đặt, chạy lại, về đầu: khối trở lại hiện số (TB.5).
+            state.ledCountdown?.finishedText = false
+            ledCountdownLastShown = nil
+        }
         pendingTransition = .cut
         return .applied
+    }
+
+    // MARK: - Đếm ngược trên LED (TB.5)
+
+    private func setLedCountdown(slot: Int?, style: UUID?) -> CommandResult {
+        guard let slot else {
+            guard state.ledCountdown != nil else {
+                return .ignored(.nothingLive)
+            }
+            state.ledCountdown = nil
+            ledCountdownLastShown = nil
+            pendingTransition = .cut
+            return .applied
+        }
+        guard TimerState.slots.contains(slot), let timer = state.timers[slot] else {
+            return .ignored(.notFound)
+        }
+        let settings = state.settings
+        let styleID: UUID
+        if let style {
+            guard settings.countdownStyle(style) != nil else {
+                return .ignored(.notFound)
+            }
+            styleID = style
+        } else {
+            styleID = settings.resolvedCountdownStyle(settings.countdownSlotStyles[slot]).id
+        }
+        state.ledCountdown = LedCountdown(slot: slot, styleID: styleID)
+        ledCountdownLastShown =
+            timer.isRunning ? LedCountdownLayout.shownSeconds(timer, now: clock.now) : nil
+        pendingTransition = .cut
+        return .applied
+    }
+
+    /// Khi Đồng hồ của khối đếm ngược đi qua 0 (TB.5 mục 4): làm việc "Khi hết giờ" của kiểu một lần. Trả `true` khi
+    /// trạng thái đổi.
+    private func handleLedCountdownEnd() -> Bool {
+        guard let led = state.ledCountdown, var timer = state.timers[led.slot], timer.countsDown, timer.isRunning
+        else {
+            ledCountdownLastShown = nil
+            return false
+        }
+        let shown = LedCountdownLayout.shownSeconds(timer, now: clock.now)
+        let previous = ledCountdownLastShown
+        ledCountdownLastShown = shown
+        guard let previous, previous > 0, shown <= 0 else {
+            return false
+        }
+        let style = state.settings.resolvedCountdownStyle(led.styleID)
+        func stopAtZero() {
+            if case .countdown(let duration) = timer.setup {
+                timer.accumulated = duration
+                timer.startedAt = nil
+                state.timers[led.slot] = timer
+            }
+        }
+        switch style.end {
+        case .overrun:
+            return false
+        case .hide:
+            state.ledCountdown = nil
+        case .hold:
+            stopAtZero()
+        case .text:
+            stopAtZero()
+            state.ledCountdown?.finishedText = true
+        }
+        ledCountdownLastShown = nil
+        journal?.record(state)
+        return true
     }
 
     // MARK: - Ghim media (khung Media)
@@ -2074,7 +2159,10 @@ public enum IgnoreReason: Sendable, Equatable {
 
     private func clearAll() -> CommandResult {
         let hasAudio = state.audio != nil || !state.audioQueue.isEmpty
-        guard !state.layers.isEmpty || state.live != nil || !state.captions.frame.isEmpty || hasAudio else {
+        guard
+            !state.layers.isEmpty || state.live != nil || !state.captions.frame.isEmpty || hasAudio
+                || state.ledCountdown != nil
+        else {
             // Lớp cuối vừa xoá có mờ dần mà còn đang mờ: F1 vẫn phải cắt ngay (TD.3), dù không còn gì để xoá.
             if let clear = state.lastClear, state.isFadingOut(clear.layer, at: clock.now) {
                 state.lastClear = nil
@@ -2097,6 +2185,9 @@ public enum IgnoreReason: Sendable, Equatable {
         state.backgroundUnderInput = nil
         state.releasedBackgroundOverride = nil
         state.mediaMuted = false
+        // Khối đếm ngược xuống, Đồng hồ vẫn chạy (TB.5).
+        state.ledCountdown = nil
+        ledCountdownLastShown = nil
         // Xoá cả chữ phụ đề, không tắt phiên dịch.
         state.captions.frame = CaptionFrameSnapshot()
         record(ServiceLogEvent(at: clock.now, type: .clearAll))
@@ -2230,5 +2321,17 @@ extension ShowCommand {
             return true
         }
         return false
+    }
+}
+
+extension ShowCommand {
+    /// Khe Đồng hồ của lệnh Đồng hồ (TD.5), hoặc `nil`. Dừng không tính: khối vẫn giữ dòng chữ khi hết giờ.
+    fileprivate var timerSlot: Int? {
+        switch self {
+        case .setTimer(let slot, _), .startTimer(let slot), .resetTimer(let slot):
+            return slot
+        default:
+            return nil
+        }
     }
 }

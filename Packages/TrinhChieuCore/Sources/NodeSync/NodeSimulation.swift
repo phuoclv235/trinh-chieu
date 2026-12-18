@@ -28,8 +28,10 @@ public struct NodeSimulationNode: Sendable {
     public var clockError: TimeInterval?
     /// Thời gian khứ hồi nhanh nhất trong cửa sổ ước lượng.
     public var fastestRoundTrip: TimeInterval?
-    /// Cảnh đang vẽ theo Đầu ra đích.
+    /// Cảnh đang vẽ theo Đầu ra đích (kênh chung).
     public var presented: [OutputTarget: NodePresentedScene]
+    /// Cảnh đang vẽ theo kênh, kể cả kênh riêng (TM.8).
+    public var presentedChannels: [NodeChannel: NodePresentedScene] = [:]
 }
 
 /// Bộ sinh số có hạt giống (SplitMix64) cho mô phỏng: tất định, cùng hạt giống cùng dãy số.
@@ -219,7 +221,7 @@ public actor NodeSimulation {
         var subscriptionGeneration = 0
         /// Byte luồng tới theo thứ tự (TCP): lần giao sau không sớm hơn lần trước.
         var streamDeliveredAt: TimeInterval = 0
-        var presented: [OutputTarget: NodePresentedScene] = [:]
+        var presented: [NodeChannel: NodePresentedScene] = [:]
         var warnings = ""
 
         init(
@@ -265,8 +267,17 @@ public actor NodeSimulation {
     private var manifest: MediaManifest?
     private var manifestVersion: UInt64 = 0
     private var scenes: [OutputTarget: RenderScene] = [:]
+    /// Cảnh của kênh riêng đã đưa hub (TM.8); `revision` do hub đếm.
+    private var lookScenes: [NodeChannel: RenderScene] = [:]
+    /// Tên ngắn của Cảnh đầu ra riêng trong kịch bản, theo mã.
+    private var lookNames: [UUID: String] = [:]
     private var published = false
     private var epochs: [UUID] = []
+    /// "Đổi đồng khung" (TM.7b, bước `frame-sync`).
+    private var frameSync = false
+    private var hostFrameSync = NodeHostFrameSync()
+    /// Mốc áp đã hẹn của cảnh mới nhất từng kênh (`epoch`, `revision`), để in độ lệch lúc máy con vẽ.
+    private var scheduledApply: [NodeChannel: (epoch: UUID, revision: UInt64, at: Date)] = [:]
 
     private var stats = Stats()
 
@@ -339,7 +350,7 @@ public actor NodeSimulation {
         clock.set(now)
         let checked = endTime - lastActivity >= Self.settleTime
         if checked {
-            checkSettled()
+            await checkSettled()
         }
         return NodeSimulationResult(
             lines: lines, stats: statLines(), violations: violations, nodes: nodes.map(summary),
@@ -458,7 +469,9 @@ public actor NodeSimulation {
             case .present(let scene):
                 present(scene, on: node)
             case .assignment(let assignment):
-                let text = assignment.displays.keys.sorted().map { "\($0)→\(assignment.displays[$0]?.rawValue ?? "")" }
+                let text = assignment.displays.keys.sorted().map { id in
+                    "\(id)→" + (assignment.channel(for: id).map(label) ?? "")
+                }
                 log("\(node.name) gán vai: " + (text.isEmpty ? "không dùng màn nào" : text.joined(separator: ", ")))
             case .showPairingCode(let code, _):
                 node.shownCode = code
@@ -487,6 +500,9 @@ public actor NodeSimulation {
             case .captions(let captions):
                 // TM.10: kịch bản mẫu không đặt phụ đề nên dòng này không có trong đầu ra mẫu.
                 log("\(node.name) phụ đề: " + (captions.isVisible ? "hiện" : "bỏ"))
+            case .inputs(let inputs):
+                // TM.9: kịch bản mẫu không chuyển tiếp nguồn vào nên dòng này không có trong đầu ra mẫu.
+                log("\(node.name) nguồn chuyển tiếp: \(inputs.items.count)")
             }
         }
     }
@@ -509,17 +525,63 @@ public actor NodeSimulation {
     private func present(_ scene: NodePresentedScene, on node: SimNode) {
         stats.presents += 1
         let state = scene.isComplete ? "đủ" : "thiếu " + scene.pendingMedia.map(\.rawValue).joined(separator: ", ")
-        log("\(node.name) vẽ \(scene.target.rawValue) \(epochTag(scene.epoch)) r\(scene.revision) \(state)")
-        if !node.client.assignment.targets.contains(scene.target) {
-            violations.append(
-                String(format: "%.3f", now) + " \(node.name) vẽ \(scene.target.rawValue) dù không được gán")
+        let name = label(scene.channel)
+        log("\(node.name) vẽ \(name) \(epochTag(scene.epoch)) r\(scene.revision) \(state)" + applyNote(scene))
+        if !assignedChannels(node).contains(scene.channel) {
+            violations.append(String(format: "%.3f", now) + " \(node.name) vẽ \(name) dù không được gán")
         }
-        if let last = node.presented[scene.target], last.epoch == scene.epoch, scene.revision < last.revision {
+        if let last = node.presented[scene.channel], last.epoch == scene.epoch, scene.revision < last.revision {
             violations.append(
-                String(format: "%.3f", now)
-                    + " \(node.name) \(scene.target.rawValue) lùi từ r\(last.revision) về r\(scene.revision)")
+                String(format: "%.3f", now) + " \(node.name) \(name) lùi từ r\(last.revision) về r\(scene.revision)")
         }
-        node.presented[scene.target] = scene
+        node.presented[scene.channel] = scene
+    }
+
+    /// Mốc áp cho cảnh sắp phát (TM.7b), như `NodeBridge` ở máy chủ thật.
+    private func frameSyncApplyAt() async -> Date? {
+        let hasNodes = await hub.hasConnectedNodes
+        return hostFrameSync.schedule(now: clock.date, enabled: frameSync, hasNodes: hasNodes)
+    }
+
+    /// Ghi mốc áp của cảnh vừa phát. Mốc trước của kênh chưa tới thì giữ mốc đó (như máy chủ và máy con: cảnh đổi liên
+    /// tục không bị dời mãi).
+    private func noteScheduled(_ channel: NodeChannel, revision: UInt64, applyAt: Date) {
+        var at = applyAt
+        if let previous = scheduledApply[channel], previous.epoch == hub.epoch, previous.at > clock.date {
+            at = min(previous.at, applyAt)
+        }
+        scheduledApply[channel] = (hub.epoch, revision, at)
+    }
+
+    /// Phần đuôi dòng "vẽ" khi cảnh có mốc hẹn: lệch (giờ máy chủ thật lúc vẽ trừ mốc), mili giây.
+    private func applyNote(_ scene: NodePresentedScene) -> String {
+        guard let entry = scheduledApply[scene.channel], entry.epoch == scene.epoch, entry.revision == scene.revision
+        else {
+            return ""
+        }
+        let rounded = (clock.date.timeIntervalSince(entry.at) * 10_000).rounded() / 10
+        // Không in "-0.0".
+        let lag = rounded == 0 ? 0 : rounded
+        return String(format: " lệch mốc %+.1f ms", lag)
+    }
+
+    /// Kênh máy con nhận theo vai và khả năng của nó.
+    private func assignedChannels(_ node: SimNode) -> Set<NodeChannel> {
+        node.client.assignment.channels(acceptsLooks: node.client.acceptsLooks)
+    }
+
+    /// Tên kênh trong dòng in: `program`, hay `program+sanh` cho kênh riêng.
+    private func label(_ channel: NodeChannel) -> String {
+        guard let look = channel.look else {
+            return channel.target.rawValue
+        }
+        return channel.target.rawValue + "+" + (lookNames[look] ?? look.uuidString)
+    }
+
+    private func lookID(_ name: String) -> UUID {
+        let id = UUID(hashing: "node-replay:look:" + name)
+        lookNames[id] = name
+        return id
     }
 
     private func mediaPlan(_ node: SimNode) -> NodeMediaReport? {
@@ -581,7 +643,7 @@ public actor NodeSimulation {
             node.subscriptionGeneration = generation
             node.streamDeliveredAt = max(back, node.streamDeliveredAt)
             schedule(node.streamDeliveredAt, .client(index, .streamOpened(request.id), link: link))
-        case .media:
+        case .media, .input:
             let body = NodeCoding.encodeLine(NodeErrorBody(error: "not-found")) ?? "{}"
             schedule(back, .client(index, .response(request.id, status: 404, headers: [:], body: body), link: link))
         }
@@ -656,20 +718,46 @@ public actor NodeSimulation {
         switch step.action {
         case .seed, .end:
             break
-        case .node(let name, let displays, let skew, let latency, let jitter):
-            await addNode(name: name, displays: displays, skew: skew, latency: latency, jitter: jitter)
+        case .node(let name, let displays, let skew, let latency, let jitter, let acceptsLooks):
+            await addNode(
+                name: name, displays: displays, skew: skew, latency: latency, jitter: jitter,
+                acceptsLooks: acceptsLooks)
         case .approve(let name, let wrong):
             await approve(name, wrong: wrong)
-        case .assign(let name, let display, let target):
+        case .assign(let name, let display, let target, let look):
             guard let node = find(name) else {
                 return
             }
-            let done = await router.setAssignment(
-                nodeID: node.nodeID, displayID: display, target: target, now: clock.date)
-            log("máy chủ gán \(name)·\(display) → \(target?.rawValue ?? "không dùng")" + (done ? "" : " (chưa ghép)"))
+            guard let look else {
+                let done = await router.setAssignment(
+                    nodeID: node.nodeID, displayID: display, target: target, now: clock.date)
+                log(
+                    "máy chủ gán \(name)·\(display) → \(target?.rawValue ?? "không dùng")"
+                        + (done ? "" : " (chưa ghép)"))
+                await pump()
+                return
+            }
+            let channel = target.map { NodeChannel(target: $0, look: lookID(look)) }
+            let result = await router.setChannel(
+                nodeID: node.nodeID, displayID: display, channel: channel, now: clock.date)
+            let note: String
+            switch result {
+            case .applied: note = ""
+            case .unknownNode: note = " (chưa ghép)"
+            case .tooManyPrivateChannels(let limit): note = " (từ chối: quá \(limit) Cảnh riêng)"
+            }
+            log("máy chủ gán \(name)·\(display) → \(channel.map(label) ?? "không dùng")" + note)
+            if case .applied = result, let channel, let scene = lookScenes[channel] {
+                // Như tầng ứng dụng: kênh vừa được gán thì dựng và phát cảnh của nó ngay.
+                await hub.publish(lookScenes: [channel: scene], now: clock.date)
+            }
             await pump()
-        case .publish(let target, let layers):
-            await publish(target, layers: layers)
+        case .publish(let target, let layers, let look):
+            if let look {
+                await publishLook(NodeChannel(target: target, look: lookID(look)), layers: layers)
+            } else {
+                await publish(target, layers: layers)
+            }
         case .manifest(let items):
             manifestVersion += 1
             let entries = items.map {
@@ -705,6 +793,9 @@ public actor NodeSimulation {
             if serverUp {
                 schedule(now + delay(node), .client(node.index, .masterFound(Self.endpoint), link: node.link))
             }
+        case .frameSync(let on):
+            frameSync = on
+            log("máy chủ " + (on ? "bật" : "tắt") + " Đổi đồng khung")
         case .masterRestart:
             await restart()
         case .revoke(let name):
@@ -743,18 +834,23 @@ public actor NodeSimulation {
         nodes.first { $0.name == name }
     }
 
-    private func addNode(name: String, displays: [String], skew: Double, latency: Double, jitter: Double) async {
+    private func addNode(
+        name: String, displays: [String], skew: Double, latency: Double, jitter: Double, acceptsLooks: Bool
+    ) async {
         let index = nodes.count
         let nodeID = NodeID(Self.countedUUID(prefix: String(format: "%08X", index + 1), UInt64(index + 1)))
         let codes = NodeSimSource(seed: seed &+ UInt64(index + 1) &* 0x2545_F491_4F6C_DD1D)
-        let client = NodeClient(nodeID: nodeID, name: name, app: Self.appInfo, random: { codes.next() })
+        let client = NodeClient(
+            nodeID: nodeID, name: name, app: Self.appInfo, acceptsLooks: acceptsLooks, random: { codes.next() })
         let list = displays.map { NodeDisplay(id: $0, name: "Màn " + $0, pixelSize: .fullHD, refreshRate: 60) }
         let random = NodeSimRandom(seed: seed ^ (UInt64(index + 1) &* 0x9E37_79B9_7F4A_7C15))
         let node = SimNode(
             name: name, index: index, client: client, displays: list, skew: skew, latency: latency, jitter: jitter,
             random: random)
         nodes.append(node)
-        log("thêm máy con \(name): màn \(displays.joined(separator: ", ")), lệch \(Self.ms(skew)) ms")
+        log(
+            "thêm máy con \(name): màn \(displays.joined(separator: ", ")), lệch \(Self.ms(skew)) ms"
+                + (acceptsLooks ? "" : ", bản cũ (không hiểu kênh riêng)"))
         await deliver(index, .displaysChanged(list))
         await deliver(index, .start(savedToken: nil, savedMasterID: nil))
     }
@@ -791,10 +887,46 @@ public actor NodeSimulation {
         let scene = RenderScene(revision: revision, canvasSize: .fullHD, layers: layers.map(renderLayer))
         scenes[target] = scene
         published = true
-        log("máy chủ phát \(target.rawValue) r\(revision)")
+        guard serverUp else {
+            log("máy chủ phát \(target.rawValue) r\(revision)")
+            return
+        }
+        let applyAt = await frameSyncApplyAt()
+        if let applyAt {
+            noteScheduled(.shared(target), revision: revision, applyAt: applyAt)
+        }
+        log("máy chủ phát \(target.rawValue) r\(revision)" + (applyAt == nil ? "" : " hẹn +100 ms"))
+        await hub.publish(publication(), now: clock.date, applyAt: applyAt)
+        await pump()
+    }
+
+    /// Cảnh của kênh riêng (TM.8): như tầng ứng dụng đưa kết quả `NodeLookScenes` vào hub. Hub bỏ kênh chưa ai được
+    /// gán; `revision` do hub đếm theo kênh.
+    private func publishLook(_ channel: NodeChannel, layers: [NodeScriptLayer]) async {
+        let scene = RenderScene(canvasSize: .fullHD, layers: layers.map(renderLayer))
+        lookScenes[channel] = scene
+        published = true
         if serverUp {
-            await hub.publish(publication(), now: clock.date)
+            let before = await hub.publishedScene(for: channel)?.revision
+            let applyAt = await frameSyncApplyAt()
+            await hub.publish(lookScenes: [channel: scene], now: clock.date, applyAt: applyAt)
+            let revision = await hub.publishedScene(for: channel)?.revision
+            let note: String
+            if let revision {
+                if revision != before, let applyAt {
+                    noteScheduled(channel, revision: revision, applyAt: applyAt)
+                }
+                note =
+                    revision == before
+                    ? "r\(revision) trùng cảnh trước, không gửi"
+                    : "r\(revision)" + (applyAt == nil ? "" : " hẹn +100 ms")
+            } else {
+                note = "(chưa ai được gán)"
+            }
+            log("máy chủ phát \(label(channel)) " + note)
             await pump()
+        } else {
+            log("máy chủ phát \(label(channel)) (máy chủ đang tắt)")
         }
     }
 
@@ -884,6 +1016,9 @@ public actor NodeSimulation {
                 scenes[target]?.revision = 1
             }
             await hub.publish(publication(), now: clock.date)
+            if !lookScenes.isEmpty {
+                await hub.publish(lookScenes: lookScenes, now: clock.date)
+            }
         }
         for node in nodes where node.linkUp {
             schedule(now + delay(node), .client(node.index, .masterFound(Self.endpoint), link: node.link))
@@ -932,25 +1067,31 @@ public actor NodeSimulation {
 
     // MARK: - Soát cuối
 
-    private func checkSettled() {
+    private func checkSettled() async {
         guard published else {
             return
         }
         for node in nodes where node.client.phase == .online {
-            for target in OutputTarget.allCases where node.client.assignment.targets.contains(target) {
-                guard let latest = scenes[target] else {
+            for channel in assignedChannels(node).sorted() {
+                let latest: RenderScene?
+                if channel.isPrivate {
+                    latest = await hub.publishedScene(for: channel)
+                } else {
+                    latest = scenes[channel.target]
+                }
+                guard let latest else {
                     continue
                 }
-                guard let shown = node.presented[target], shown.epoch == hub.epoch, shown.revision == latest.revision
+                let name = label(channel)
+                guard let shown = node.presented[channel], shown.epoch == hub.epoch, shown.revision == latest.revision
                 else {
-                    let shown = node.presented[target].map { "\(epochTag($0.epoch)) r\($0.revision)" } ?? "không có"
+                    let shown = node.presented[channel].map { "\(epochTag($0.epoch)) r\($0.revision)" } ?? "không có"
                     violations.append(
-                        "cuối: \(node.name) \(target.rawValue) vẽ \(shown), mới nhất \(epochTag(hub.epoch)) "
-                            + "r\(latest.revision)")
+                        "cuối: \(node.name) \(name) vẽ \(shown), mới nhất \(epochTag(hub.epoch)) r\(latest.revision)")
                     continue
                 }
                 if shown.isComplete, shown.scene != latest {
-                    violations.append("cuối: \(node.name) \(target.rawValue) r\(shown.revision) khác cảnh máy chủ")
+                    violations.append("cuối: \(node.name) \(name) r\(shown.revision) khác cảnh máy chủ")
                 }
             }
         }
@@ -962,7 +1103,10 @@ public actor NodeSimulation {
         return NodeSimulationNode(
             name: node.name, phase: node.client.phase, assignment: node.client.assignment, latencyMs: node.latency,
             jitterMs: node.jitter, clockError: estimate.map { $0.offset - truth },
-            fastestRoundTrip: estimate?.roundTrip, presented: node.presented)
+            fastestRoundTrip: estimate?.roundTrip,
+            presented: Dictionary(
+                uniqueKeysWithValues: node.presented.filter { !$0.key.isPrivate }.map { ($0.key.target, $0.value) }),
+            presentedChannels: node.presented)
     }
 
     private func statLines() -> [String] {

@@ -11,6 +11,7 @@ struct LayerTarget: LayerSource {
     let scale: Double
 
     var contentID: UUID { layer.contentID }
+    var motion: LayerMotion? { layer.motion }
 
     /// Thời lượng hoà tan khi lớp chỉ bật hoặc tắt làm mờ (phông Zoom, Phuoc 2026-12-16), nội dung giữ nguyên.
     static let blurFade: Double = 0.4
@@ -77,6 +78,9 @@ struct ResolvedLayer {
     /// Bo góc, độ mờ, viền, bóng của lớp (TB.3), theo điểm ảnh của khung vẽ logic; nhân `scale` khi vẽ.
     var effects: LayerEffects?
     var scale: CGFloat = 1
+    /// Vùng bao các mục của lớp theo điểm ảnh của khung vẽ logic (chưa nhân `scale`): tâm phóng và khung cắt của
+    /// chuyển động riêng (TB.5). `nil` khi lớp không có mục.
+    var bounds: PixelRect?
 
     var hasVideo: Bool { commands.contains { $0.hasVideo } }
 }
@@ -216,6 +220,8 @@ final class LayerCompositor {
         enum Step {
             case steady(ResolvedLayer, BlurredContent?)
             case dissolve(from: any MTLTexture, to: any MTLTexture, t: Double)
+            /// Chuyển động riêng (TB.5): vẽ thẳng lên đích với dáng đã tính, không qua texture trung gian.
+            case motion(ResolvedLayer, LayerMotionPose)
         }
         var steps: [Step] = []
         var used = 0
@@ -241,6 +247,13 @@ final class LayerCompositor {
                 drawLayerOffscreen(commandBuffer, layer: from, into: fromTexture, time: time)
                 drawLayerOffscreen(commandBuffer, layer: to, into: toTexture, time: time)
                 steps.append(.dissolve(from: fromTexture, to: toTexture, t: t))
+            case .motion(let kind, let from, let to, let progress):
+                if let from {
+                    steps.append(.motion(from, Self.pose(kind, role: .outgoing, progress: progress, layer: from)))
+                }
+                if let to {
+                    steps.append(.motion(to, Self.pose(kind, role: .incoming, progress: progress, layer: to)))
+                }
             }
         }
 
@@ -273,6 +286,10 @@ final class LayerCompositor {
                     rect: canvasRect,
                     targetSize: targetSize
                 )
+            case .motion(let layer, let pose):
+                drawPosed(
+                    layer, pose: pose, encoder: encoder, origin: layout.offset, targetSize: targetSize,
+                    canvasRect: canvasRect, time: time)
             }
         }
         encoder.endEncoding()
@@ -289,6 +306,7 @@ final class LayerCompositor {
 
     private func resolve(_ target: LayerTarget, canvas: PixelSize, layout: CanvasLayout) -> ResolvedLayer? {
         var commands: [DrawCommand] = []
+        commands.reserveCapacity(target.layer.items.count)
         let scale = layout.scale
         for item in target.layer.items {
             switch item {
@@ -365,7 +383,8 @@ final class LayerCompositor {
         }
         return ResolvedLayer(
             commands: commands, letterbox: Self.coveringColor(target.layer, canvas: canvas),
-            effects: target.layer.effects, scale: scale)
+            effects: target.layer.effects, scale: scale,
+            bounds: target.layer.motion == nil ? nil : LayerMotionPose.bounds(of: target.layer.items))
     }
 
     static func imageCommand(_ texture: any MTLTexture, rect: CGRect, fit: ContentFit) -> DrawCommand {
@@ -397,7 +416,8 @@ final class LayerCompositor {
         origin: CGPoint,
         targetSize: CGSize,
         time: Double,
-        blurred: BlurredContent? = nil
+        blurred: BlurredContent? = nil,
+        pose: (LayerMotionPose, bounds: PixelRect)? = nil
     ) {
         // Lớp không còn gì để vẽ (ảnh hỏng, video chưa có khung): không vẽ viền, bóng trơ trọi.
         let effects = layer.commands.isEmpty ? nil : layer.effects
@@ -428,19 +448,73 @@ final class LayerCompositor {
                 resolved = Self.imageCommand(frame.texture, rect: command.rect, fit: fit)
             case .input(let ref, let fit):
                 drawInput(
-                    ref, fit: fit, rect: command.rect, encoder: encoder, origin: origin, targetSize: targetSize,
-                    mask: mask)
+                    ref, fit: fit, rect: Self.posed(command.rect, pose), encoder: encoder, origin: origin,
+                    targetSize: targetSize, mask: mask)
                 continue
             }
             guard case .texture(let texture) = resolved.source else { continue }
             pipelines.drawQuad(
                 encoder,
                 texture: texture,
-                rect: resolved.rect.offsetBy(dx: origin.x, dy: origin.y),
+                rect: Self.posed(resolved.rect, pose).offsetBy(dx: origin.x, dy: origin.y),
                 targetSize: targetSize,
                 fit: resolved.fit,
                 mask: mask
             )
+        }
+    }
+
+    // MARK: - Chuyển động riêng (TB.5)
+
+    /// Dáng của lớp `layer` trong chuyển động `kind`; dời tính theo chiều cao vùng bao của lớp.
+    static func pose(
+        _ kind: LayerMotion.Kind, role: LayerMotionPose.Role, progress: Double, layer: ResolvedLayer
+    ) -> LayerMotionPose {
+        LayerMotionPose.pose(kind, role: role, progress: progress, height: layer.bounds?.height ?? 0)
+    }
+
+    /// Lệnh vẽ `rect` (điểm ảnh của khung vẽ, chưa cộng lề) sau khi áp dáng; `pose` đã đổi sang điểm ảnh.
+    static func posed(_ rect: CGRect, _ pose: (LayerMotionPose, bounds: PixelRect)?) -> CGRect {
+        guard let pose else { return rect }
+        let moved = pose.0.apply(
+            to: PixelRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height), in: pose.bounds)
+        return moved.cgRect
+    }
+
+    /// Vẽ một lớp đang chuyển động riêng: dời, phóng các lệnh vẽ quanh tâm vùng bao, nhân độ đục vào hiệu ứng của
+    /// lớp, cắt trong vùng bao khi dáng yêu cầu (Cuộn). Không cấp phát: chỉ chép cấu trúc nhỏ.
+    private func drawPosed(
+        _ layer: ResolvedLayer, pose: LayerMotionPose, encoder: any MTLRenderCommandEncoder, origin: CGPoint,
+        targetSize: CGSize, canvasRect: CGRect, time: Double
+    ) {
+        guard pose.opacity > 0.001, pose.scale > 0.001, let bounds = layer.bounds else {
+            if layer.bounds == nil { draw(layer, encoder: encoder, origin: origin, targetSize: targetSize, time: time) }
+            return
+        }
+        var posed = layer
+        var effects = layer.effects ?? LayerEffects()
+        effects.opacity = min(max(effects.opacity, 0), 1) * pose.opacity
+        if let clip = effects.clip {
+            effects.clip = pose.apply(to: clip, in: bounds)
+            effects.cornerRadius *= pose.scale
+        }
+        posed.effects = effects
+        let scale = Double(layer.scale)
+        var pixelPose = pose
+        pixelPose.offsetY *= scale
+        let pixelBounds = PixelRect(
+            x: bounds.x * scale, y: bounds.y * scale, width: bounds.width * scale, height: bounds.height * scale)
+        let clipped = pose.clipsToBounds
+        if clipped {
+            let window = pixelBounds.cgRect.offsetBy(dx: origin.x, dy: origin.y).intersection(canvasRect)
+            guard let scissor = Self.scissor(window, targetSize: targetSize) else { return }
+            encoder.setScissorRect(scissor)
+        }
+        draw(
+            posed, encoder: encoder, origin: origin, targetSize: targetSize, time: time,
+            pose: (pixelPose, bounds: pixelBounds))
+        if clipped, let scissor = Self.scissor(canvasRect, targetSize: targetSize) {
+            encoder.setScissorRect(scissor)
         }
     }
 
@@ -679,6 +753,8 @@ final class LayerCompositor {
             return layer.letterbox ?? .black
         case .dissolve(let from, let to, let t):
             return (from?.letterbox ?? .black).mixed(with: to?.letterbox ?? .black, t: t)
+        case .motion(_, _, let to, _):
+            return to?.letterbox ?? .black
         }
     }
 

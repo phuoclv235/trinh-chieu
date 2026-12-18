@@ -30,6 +30,8 @@ import os
     private(set) var lastError: String?
     /// Phút ghi còn lại theo chỗ trống của thư mục đang ghi.
     private(set) var minutesLeft: Int?
+    /// Khung đã ghi và khung bỏ của cả bản ghi (cộng các phần), đọc mỗi giây khi đang ghi.
+    private(set) var frameStats = RecordingStats()
     /// Tệp của lần ghi trước chưa kết thúc đúng cách (đọc từ sổ ghi dở lúc mở app).
     private(set) var unfinishedFiles: [String] = []
     /// Lúc dừng vì lỗi và thời lượng đã ghi tới lúc đó (bảng chi tiết: "Đã dừng ghi lúc 10:05").
@@ -49,6 +51,8 @@ import os
     @ObservationIgnored private var planTitle: () -> String? = { nil }
     @ObservationIgnored private var currentItem: () -> (title: String, index: Int)? = { nil }
     @ObservationIgnored private var recorder: MovieRecorder?
+    /// Khung của các phần đã đóng trong bản ghi đang chạy.
+    @ObservationIgnored private var closedStats = RecordingStats()
     @ObservationIgnored private let audio = RecordingAudioCapture()
     @ObservationIgnored private var session: RecordingSession?
     @ObservationIgnored private var chapters = RecordingChapterLog()
@@ -88,6 +92,8 @@ import os
         guard !machine.isActive else { return }
         lastError = nil
         failedAt = nil
+        closedStats = RecordingStats()
+        frameStats = RecordingStats()
         let settings = settings()
         guard
             let folder = Self.prepareFolder(Self.folder(for: settings, fallback: false))
@@ -245,6 +251,8 @@ import os
         let text = chapters.render(part: partIndex)
         let url = recorder.config.url
         let stats = recorder.stats
+        closedStats = closedStats + stats
+        frameStats = closedStats
         Task { [self] in
             let ok = await recorder.finish()
             logger.info(
@@ -302,6 +310,7 @@ import os
             var second = 0
             while !Task.isCancelled {
                 self?.watchItem()
+                self?.refreshFrameStats()
                 if second % 10 == 0 { self?.checkSpace() }
                 if second % 5 == 4 { self?.checkAudio() }
                 second += 1
@@ -314,6 +323,11 @@ import os
         guard isRecording, let item = currentItem(), item.title != lastItemTitle else { return }
         lastItemTitle = item.title
         chapters.itemChanged(title: item.title, index: item.index, at: Self.now())
+    }
+
+    private func refreshFrameStats() {
+        let next = closedStats + (recorder?.stats ?? RecordingStats())
+        if next != frameStats { frameStats = next }
     }
 
     private func checkSpace() {

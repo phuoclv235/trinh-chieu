@@ -58,15 +58,67 @@ public struct RenderLayer: Sendable, Equatable, Codable {
     public var key: UUID?
     /// Bộ lọc áp lên cả lớp sau khi vẽ các mục của nó. `nil`: không lọc.
     public var effects: LayerEffects?
+    /// Cách lớp này hiện, ẩn và đổi nội dung (TB.5). `nil`: theo chuyển cảnh của cảnh như trước. Chỉ có nghĩa với
+    /// lớp có `key`. Không ghi ra JSON khi `nil`; bộ giải mã cũ gặp khoá này thì bỏ qua (lớp vẫn vẽ, không chuyển động).
+    public var motion: LayerMotion?
 
     public init(
-        kind: LayerKind, contentID: UUID, items: [RenderItem], key: UUID? = nil, effects: LayerEffects? = nil
+        kind: LayerKind, contentID: UUID, items: [RenderItem], key: UUID? = nil, effects: LayerEffects? = nil,
+        motion: LayerMotion? = nil
     ) {
         self.kind = kind
         self.contentID = contentID
         self.items = items
         self.key = key
         self.effects = effects
+        self.motion = motion
+    }
+}
+
+/// Chuyển động riêng của một lớp có `key` (TB.5): chạy khi lớp mới xuất hiện, biến mất, hoặc đổi `contentID`; cả cảnh
+/// vẫn có thể là `cut`. Đường cong `cubic-bezier(0.2, 0.8, 0.2, 1)`.
+public struct LayerMotion: Sendable, Hashable, Codable {
+    public enum Kind: String, Sendable, Hashable, Codable, CaseIterable {
+        /// Mờ chéo.
+        case dissolve
+        /// Nội dung cũ trượt lên ra, mới trượt lên vào, cắt trong khung các mục của lớp.
+        case roll
+        /// Nội dung mới từ 150% về 100%, mờ vào.
+        case pop
+        /// Hiện: 82% lên 100%, mờ vào; ẩn thì ngược lại.
+        case zoom
+        /// Hiện: trượt lên 18% chiều cao lớp, mờ vào; ẩn thì ngược lại.
+        case rise
+    }
+
+    public var kind: Kind
+    /// Giây, kẹp 0...1; không phải số thì 0.
+    public var duration: Double {
+        didSet { duration = Self.clamp(duration) }
+    }
+
+    public init(kind: Kind, duration: Double) {
+        self.kind = kind
+        self.duration = Self.clamp(duration)
+    }
+
+    /// Thời lượng khi lớp biến mất: 0,38 / 0,52 của thời lượng hiện (mẫu TB.5 đã duyệt).
+    public var hideDuration: Double {
+        duration * 0.38 / 0.52
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case kind, duration
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try container.decode(Kind.self, forKey: .kind)
+        duration = Self.clamp(try container.decode(Double.self, forKey: .duration))
+    }
+
+    private static func clamp(_ value: Double) -> Double {
+        value.isFinite ? min(max(value, 0), 1) : 0
     }
 }
 

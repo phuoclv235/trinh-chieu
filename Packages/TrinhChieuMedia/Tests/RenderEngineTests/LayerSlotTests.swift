@@ -10,6 +10,8 @@ private struct FakeSource: LayerSource {
     var version = 0
     /// Thời lượng hoà tan khi cùng nội dung đổi cách hiện (giả lập phông Zoom).
     var fade: Double = 0
+    /// Chuyển động riêng của lớp (TB.5).
+    var motion: LayerMotion?
 
     func inPlaceFade(from previous: FakeSource) -> Double { fade }
 }
@@ -201,5 +203,81 @@ struct LayerSlotTests {
         #expect(target(40).inPlaceFade(from: target(28)) == 0)
         #expect(target(nil).inPlaceFade(from: target(nil)) == 0)
         #expect(target(28, items: []).inPlaceFade(from: target(nil)) == 0)
+    }
+
+    // MARK: - Chuyển động riêng (TB.5)
+
+    @Test("Chuyển động riêng: đổi số chạy chuyển động của lớp dù cảnh là cắt")
+    func motionOverridesCut() {
+        let roll = LayerMotion(kind: .roll, duration: 0.5)
+        var slot = Slot()
+        var first = sourceA
+        first.motion = roll
+        var second = sourceB
+        second.motion = roll
+        slot.update(source: first, spec: .cut, time: 0, resolve: name)
+        // Lớp mới xuất hiện cũng chạy chuyển động (từ trống).
+        guard case .motion(.roll, nil, "1v0", _) = slot.plan(at: 0.1) else {
+            Issue.record("Lớp mới phải chạy chuyển động")
+            return
+        }
+        slot.update(source: first, spec: .cut, time: 1, resolve: name)
+        slot.update(source: second, spec: .cut, time: 2, resolve: name)
+        guard case .motion(.roll, "1v0", "2v0", let progress) = slot.plan(at: 2.25) else {
+            Issue.record("Phải đang chuyển động")
+            return
+        }
+        // Chưa qua đường cong: LayerMotionPose tự áp.
+        #expect(abs(progress - 0.5) < 1e-9)
+        guard case .steady("2v0") = slot.plan(at: 2.6) else {
+            Issue.record("Hết thời lượng phải hiện số mới")
+            return
+        }
+    }
+
+    @Test("Chuyển động riêng: lớp biến mất dùng thời lượng ẩn của lớp đang đi")
+    func motionHide() {
+        var shown = sourceA
+        shown.motion = LayerMotion(kind: .zoom, duration: 0.52)
+        var slot = Slot()
+        slot.update(source: shown, spec: .cut, time: 0, resolve: name)
+        slot.update(source: nil, spec: .cut, time: 5, resolve: name)
+        #expect(abs((slot.transition?.duration ?? 0) - 0.38) < 1e-9)
+        guard case .motion(.zoom, "1v0", nil, _) = slot.plan(at: 5.1) else {
+            Issue.record("Phải đang ẩn theo chuyển động")
+            return
+        }
+        slot.finishTransitionIfDone(at: 5.4)
+        #expect(slot.isIdle)
+    }
+
+    @Test("Chuyển động riêng: cùng nội dung dựng lại thì thay tại chỗ, không chạy lại")
+    func motionSameContent() {
+        var shown = sourceA
+        shown.motion = LayerMotion(kind: .pop, duration: 0.42)
+        var slot = Slot()
+        slot.update(source: shown, spec: .cut, time: 0, resolve: name)
+        slot.finishTransitionIfDone(at: 1)
+        var rebuilt = shown
+        rebuilt.version = 1
+        slot.update(source: rebuilt, spec: .cut, time: 2, resolve: name)
+        #expect(slot.transition == nil)
+        guard case .steady("1v1") = slot.plan(at: 2) else {
+            Issue.record("Phải thay tại chỗ")
+            return
+        }
+    }
+
+    @Test("Chuyển động thời lượng 0 thì thay ngay")
+    func motionZeroDuration() {
+        var shown = sourceA
+        shown.motion = LayerMotion(kind: .dissolve, duration: 0)
+        var slot = Slot()
+        slot.update(source: shown, spec: dissolve, time: 0, resolve: name)
+        #expect(slot.transition == nil)
+        guard case .steady("1v0") = slot.plan(at: 0) else {
+            Issue.record("Phải thay ngay")
+            return
+        }
     }
 }

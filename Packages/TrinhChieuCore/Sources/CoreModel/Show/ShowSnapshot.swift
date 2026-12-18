@@ -37,6 +37,8 @@ public struct ShowSnapshot: Sendable, Equatable {
     public var audioQueue: [MediaID]
     /// Đồng hồ (TD.5): chỉ lưu mốc, nên khôi phục là chạy tiếp đúng giờ.
     public var timers: [Int: TimerState]
+    /// Khối đếm ngược trên LED (TB.5): mở lại khối trở về đúng khe, đúng kiểu.
+    public var ledCountdown: LedCountdown?
     /// Hẹn giờ tự sang trang (TD.4). Khôi phục ở trạng thái tạm dừng: không tự chạy khi chưa ai nhìn.
     public var autoAdvance: AutoAdvanceState?
     /// Lần tới giờ bắt đầu đã xử lý (TD.6): mở lại không làm lại. Đang hoãn vì Đóng băng thì mở lại thành đã bỏ.
@@ -64,7 +66,8 @@ public struct ShowSnapshot: Sendable, Equatable {
     /// Trường của ``ShowState`` được khôi phục.
     public static let restoredFields: Set<String> = [
         "activePlanID", "selected", "live", "layers", "settings", "looks", "captions", "pinnedInput",
-        "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers", "autoAdvance",
+        "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers", "ledCountdown",
+        "autoAdvance",
         "plannedStartEvent", "planResume", "layerEndOverride", "endedPlaybacks",
         "stageMessage", "layerTransport", "itemRestore", "zoomLookRestore", "pageTiming",
     ]
@@ -98,6 +101,7 @@ public struct ShowSnapshot: Sendable, Equatable {
         audio = state.audio
         audioQueue = state.audioQueue
         timers = state.timers
+        ledCountdown = state.ledCountdown
         autoAdvance = state.autoAdvance
         plannedStartEvent = state.plannedStartEvent
         planResume = state.planResume.map { Live($0) }
@@ -291,6 +295,7 @@ extension ShowSnapshot: Codable {
         case audio
         case audioQueue
         case timers
+        case ledCountdown
         case autoAdvance
         case plannedStartEvent
         case planResume
@@ -349,6 +354,7 @@ extension ShowSnapshot: Codable {
         timers = Self.keyed(validTimers) { name in
             Int(name).flatMap { TimerState.slots.contains($0) ? $0 : nil }
         }
+        ledCountdown = (try? container.decodeIfPresent(Lossy<LedCountdown>.self, forKey: .ledCountdown))??.value
         // Số giây còn lại ngoài khoảng nhận (tệp bị sửa tay): bỏ hẹn giờ.
         let auto = try container.decodeIfPresent(Lossy<AutoAdvanceState>.self, forKey: .autoAdvance)?.value
         autoAdvance = auto.flatMap { value in
@@ -393,6 +399,7 @@ extension ShowSnapshot: Codable {
         try container.encode(audioQueue, forKey: .audioQueue)
         let rawTimers = Dictionary(uniqueKeysWithValues: timers.map { (String($0.key), $0.value) })
         try container.encode(rawTimers, forKey: .timers)
+        try container.encodeIfPresent(ledCountdown, forKey: .ledCountdown)
         try container.encodeIfPresent(autoAdvance, forKey: .autoAdvance)
         try container.encodeIfPresent(plannedStartEvent, forKey: .plannedStartEvent)
         try container.encodeIfPresent(planResume, forKey: .planResume)
@@ -529,6 +536,8 @@ extension ShowSnapshot {
             }
         }
         state.timers = timers
+        // Chỉ khi khe còn Đồng hồ (tệp bị sửa tay thì bỏ).
+        state.ledCountdown = ledCountdown.flatMap { timers[$0.slot] != nil ? $0 : nil }
         state.stageMessage = stageMessage.map { String($0.prefix(ShowState.maxStageMessage)) }
         // Giữ cả khi đã chọn chương trình khác: mục của chương trình cũ có thể vẫn đang chiếu, và sang mục khác vẫn
         // phải trả lại. Không chạy lại hành động.

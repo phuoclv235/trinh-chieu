@@ -137,6 +137,24 @@ extension AppEnvironment {
                 id: .editMediaCues, title: "Mốc của clip đang chạy…",
                 keywords: ["cues", "markers", "moc cua clip", "moc"], shortcut: nil),
         ]
+            + ledCountdownCommands
+    }
+
+    /// "Đếm ngược lên LED: Đồng hồ N" và "Gỡ đếm ngược khỏi LED" (TB.5 PR 2).
+    nonisolated private static var ledCountdownCommands: [PaletteCommand] {
+        let slots: [PaletteCommandID] = [
+            .ledCountdownSlot1, .ledCountdownSlot2, .ledCountdownSlot3, .ledCountdownSlot4,
+        ]
+        return slots.enumerated().map { index, id in
+            PaletteCommand(
+                id: id, title: "Đếm ngược lên LED: Đồng hồ \(index + 1)",
+                keywords: ["countdown led", "dem nguoc len led", "dong ho \(index + 1)"], shortcut: nil)
+        }
+            + [
+                PaletteCommand(
+                    id: .clearLedCountdown, title: "Gỡ đếm ngược khỏi LED",
+                    keywords: ["remove countdown led", "go dem nguoc", "tat dem nguoc led"], shortcut: nil)
+            ]
     }
 
     /// Bản dịch dùng cho Bảng lệnh: bản mặc định trong cài đặt, không thì bản đầu tiên đã mở.
@@ -352,6 +370,11 @@ extension AppEnvironment {
         case .clearTestPatterns: clearTestPatterns()
         case .addMediaCue: Task { @MainActor [weak self] in self?.addMediaCueAtTransport() }
         case .editMediaCues: Task { @MainActor [weak self] in self?.editTransportMediaCues() }
+        case .ledCountdownSlot1: setLedCountdown(slot: 1)
+        case .ledCountdownSlot2: setLedCountdown(slot: 2)
+        case .ledCountdownSlot3: setLedCountdown(slot: 3)
+        case .ledCountdownSlot4: setLedCountdown(slot: 4)
+        case .clearLedCountdown: setLedCountdown(slot: nil)
         case .addBuiltInGeneratedBackgrounds:
             Task { @MainActor [weak self] in await self?.addBuiltInGeneratedBackgrounds() }
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.

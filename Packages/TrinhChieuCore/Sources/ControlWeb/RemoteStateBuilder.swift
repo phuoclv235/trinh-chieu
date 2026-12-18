@@ -45,6 +45,7 @@ public enum RemoteStateBuilder {
                 running: $0.running)
         }
         payload.autoAdvancePaused = input.autoAdvancePaused
+        payload.ledCountdown = input.ledCountdown
         payload.activeQuickSlots = Array(input.activeQuickSlots.prefix(64))
         payload.look = input.look
         payload.warnings = max(input.warnings, 0)
@@ -127,6 +128,8 @@ public enum RemoteStateBuilder {
         public var audio: RemoteAudio?
         public var timers: [TimerPayload]?
         public var autoAdvancePaused: Bool?
+        /// Khe Đồng hồ của khối đếm ngược trên LED (TB.5).
+        public var ledCountdown: Int?
         public var activeQuickSlots: [Int]?
         public var look: Int?
         public var warnings: Int?

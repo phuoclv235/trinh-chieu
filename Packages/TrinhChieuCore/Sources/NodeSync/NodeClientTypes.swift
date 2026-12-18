@@ -89,6 +89,8 @@ public enum NodeTimer: String, Sendable, Hashable, CaseIterable {
     case report
     /// Kiểm luồng im lặng quá 35 giây.
     case silence
+    /// Tới mốc áp của cảnh đang giữ ("Đổi đồng khung", TM.7b, ``NodeApplySchedule``).
+    case apply
 }
 
 /// Trạng thái chính của máy con, lộ ra cho giao diện.
@@ -133,6 +135,8 @@ public enum NodeClientEvent: Sendable {
     case mediaChanged(available: Set<MediaID>, plan: NodeMediaReport?)
     case health(NodeHealthReport)
     case fontsMissing([String])
+    /// Nguồn vào đang có hình từ máy chủ (TM.9): không còn tính là "nguồn vào thiếu" trong báo cáo.
+    case inputsReceiving(Set<InputSourceID>)
 }
 
 /// Việc `NodeClient` yêu cầu tầng ứng dụng làm.
@@ -169,4 +173,8 @@ public enum NodeClientEffect: Sendable, Equatable {
     /// Phụ đề lớp hiệu ứng của Đầu ra chính (sự kiện `captions`, TM.10): vẽ bằng `CaptionOverlay` trên các màn vai Đầu
     /// ra chính; `off` là bỏ lớp phủ. Cũng ra khi bị thu hồi (`off`) và khi máy chủ mở lại (`off`).
     case captions(NodeCaptions)
+    /// Nguồn vào máy chủ đang chuyển tiếp (sự kiện `inputs`, TM.9): ứng dụng mở `GET /node/input/<id>` cho nguồn vừa có
+    /// trong đây vừa có trong cảnh đang chiếu (``NodeInputSubscriptions``). Cũng ra rỗng khi bị thu hồi và khi máy chủ
+    /// mở lại.
+    case inputs(NodeInputs)
 }

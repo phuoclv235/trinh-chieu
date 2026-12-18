@@ -107,6 +107,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Recording/RecordingSettings.swift` | `RecordingSettings`: Cài đặt ghi hình (TG.1), lưu trong cài đặt ứng dụng của máy. |
 | `Recording/RecordingSpaceGuard.swift` | `RecordingSpaceGuard`: Canh chỗ trống của thư mục ghi (TG.1). |
 | `Render/BroadcastPacing.swift` | `BroadcastPacing`: Nhịp vẽ riêng của Cửa sổ phát (TR.7, biện pháp B2) |
+| `Render/LayerMotionPose.swift` | `LayerMotionPose`: Dáng của một lớp ở một thời điểm trong chuyển động riêng (TB.5, ``LayerMotion``): dời, phóng quanh tâm vùng lớp, độ đục và vùng cắt. |
 | `Render/LookThumbnail.swift` | `LookThumbnail`: Hình thu nhỏ của một Cảnh đầu ra cho ô Cảnh ở dải màn hình (T1.20 PR 4): danh sách hình chữ nhật chuẩn hoá, vẽ theo thứ tự, không giải mã media nào. |
 | `Render/OutputPressure.swift` | `OutputPressure`, `OutputPressureMeter`: Áp lực lên màn LED (TV.5 mục 3.6, TZ.18 mục 3.5): đo bằng số khung đầu ra chính bị rớt. |
 | `Render/OutputWarp.swift` | `Matrix3x3`, `OutputWarp`: Kéo góc, Che mép, Mặt nạ đầu ra của một màn thật (N8): bốn góc, ma trận chiếu và nghịch, sửa tứ giác hỏng, dịch góc theo điểm ảnh; lưu theo máy, không nằm trong `RenderScene`. |
@@ -121,9 +122,11 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/AudioSink.swift` | `AudioSink`, `RecordingAudioSink`: Nơi nhận lớp Âm thanh (T1.18): bộ phát tiếng ở `TrinhChieuMedia`. |
 | `Show/BilingualLyrics.swift` | `BilingualLyrics`: Lời song ngữ (sự kiện 2026-12-03, chưa đổi định dạng tệp): trong ô chữ của trang, một dòng chỉ có `//` tách lời chính (trên) và lời dịch (dưới). |
 | `Show/Captions.swift` | `CaptionFrameSnapshot`, `CaptionStyle`, `CaptionState`: Khung phụ đề mà dịch vụ phiên dịch đẩy vào lõi (TP.1): mã ngôn ngữ ("vi", "en") tới các dòng chữ, dòng cũ trước. |
+| `Show/CountdownStyleLibrary.swift` | `CountdownStyleLibrary`: Các Kiểu đếm ngược của máy này và kiểu của từng khe Đồng hồ (TB.5 PR 2) |
 | `Show/DynamicText.swift` | `DynamicText`, `DynamicContext`: Giá trị sống đặt vào ô chữ (TD.5): thẻ dạng `{{clock}}` nằm ngay trong chuỗi chữ. |
 | `Show/GroupLabel+DisplayName.swift` | `GroupLabel` (mở rộng) |
 | `Show/ItemRestore.swift` | `ItemRestoreKey`, `ItemRestoreValue`, `ItemRestore`, `ShowState` (mở rộng), `SlideAction` (mở rộng): Bản ghi trả lại khi rời mục (TD.9): những gì lúc vào mục đã đổi, giá trị trước và giá trị mục đặt. |
+| `Show/LedCountdown.swift` | `CountdownStyle`, `LedCountdown`, `LedCountdownLayout`, `CountdownEnd`, `CountdownAnchor`, ...: Đếm ngược trên LED (TB.5): kiểu, khối đang lên, dựng mỗi ký tự thành một lớp có khe và chuyển động riêng. |
 | `Show/LightOrderQueue.swift` | `LightOrder`, `LightOrderQueue`, `LightIntent`: Bộ giữ lệnh đèn của `ShowController` (TL.8 mục 5.2): một lần bấm, một lần đổi đèn; `LightIntent` biết mục sắp vào tự đặt đèn gì để rời mục trước không đổi đèn hai lần. |
 | `Show/LiveReferences.swift` | `LiveReferences`: Các mã mà nội dung đang chiếu dựa vào: bộ trình chiếu (nguồn trực tiếp, mục chương trình trỏ tới, mọi trang của chuỗi), và mã khác (trang đang chiếu, chương trình, mục, mẫu, media). |
 | `Show/MediaCueRunner.swift` | `MediaCueRunner`: Bộ chạy Mốc trên video (N3b, ĐC10) của `ShowController`: theo dõi từng lần phát video ghim ở lớp Nền, Clip, Lớp phủ, mỗi nhịp tính mốc tới hạn và trả việc cần làm. |

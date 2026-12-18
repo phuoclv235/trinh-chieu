@@ -42,6 +42,7 @@ struct TrinhChieuApp: App {
         .windowResizability(launch.mode == .full ? .automatic : .contentSize)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            AboutCommands()
             UpdateCommands(updater: updater)
             // TM.7: menu và phím tắt của chế độ đầy đủ trỏ vào `AppEnvironment` chưa khởi động; ở Chế độ máy con và màn
             // chọn chế độ thì ẩn hết để không bấm nhầm vào phần chưa chạy.

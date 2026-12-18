@@ -329,9 +329,11 @@ struct PreServiceLoopSheet: View {
     // MARK: - Tạo
 
     private func create() {
+        // TB.5 PR 3: đồng hồ của vòng là khối đếm ngược trên LED kiểu Góc (neo theo góc đã chọn), không còn khối chữ.
+        let led = countdown ? startDate.map { environment.loopLedCountdown(until: $0, corner: corner) } : nil
         let options = PreServiceLoop.Options(
             secondsPerImage: AppEnvironment.clampImageSeconds(secondsPerImage),
-            countdown: countdown && startDate != nil, countdownCorner: corner)
+            countdown: countdown && startDate != nil, countdownCorner: corner, ledCountdown: led)
         let warnings = environment.createPreServiceLoop(
             title: title, entries: entries, options: options, atPlannedStart: when)
         if warnings.contains(.empty) {

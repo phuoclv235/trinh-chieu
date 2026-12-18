@@ -97,6 +97,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var oscInbound: OSCInboundSettings
     /// Thiết bị ngoài nhận lệnh (N11.5, Cài đặt › Thiết bị): lưu theo máy, đi theo `.tccfg`; mật khẩu PJLink ở Keychain.
     var externalDevices: [ExternalDevice]
+    /// Kiểu đếm ngược trên LED và kiểu của từng khe Đồng hồ (TB.5): lưu theo máy, đi theo `.tccfg`.
+    var countdown: CountdownStyleLibrary
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -144,6 +146,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.nodeMode = NodeModeSettings()
         self.oscInbound = OSCInboundSettings()
         self.externalDevices = []
+        self.countdown = CountdownStyleLibrary()
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -186,6 +189,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         appModeChosen = field(.appModeChosen, true)
         nodeMode = field(.nodeMode, defaults.nodeMode)
         oscInbound = field(.oscInbound, defaults.oscInbound)
+        countdown = field(.countdown, defaults.countdown)
         // Khoan dung từng mục: một thiết bị hỏng hay loại lạ chỉ mất mục đó.
         externalDevices =
             ((try? container.decodeIfPresent(LossyDeviceList.self, forKey: .externalDevices)) ?? nil)?.devices ?? []
@@ -286,16 +290,31 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     var nodeAudio = false
     /// "Khi máy chủ thoát" (TM.7): `true` là Về đen; mặc định Giữ hình.
     var blackOnExit = false
+    /// "Zoom và camera trên máy con" (TM.9): chuyển tiếp Nguồn vào sang máy con; mặc định bật. Cài đặt cũ chưa có
+    /// trường này thì đọc khoá `UserDefaults` ``legacyRelayInputsKey`` (trước khi có công tắc trên giao diện).
+    var relayInputs = true
+    /// "Đổi đồng khung" (TM.7b): khi có máy con đang nối, mọi màn (cả màn của máy chủ) đổi trang cùng một khung hình,
+    /// trang lên chậm hơn khoảng 0,1 giây. Mặc định tắt; cài đặt cũ thiếu trường là tắt.
+    var frameSync = false
+
+    /// Khoá `UserDefaults` cũ tắt chuyển tiếp Nguồn vào (TM.9 trước mẫu `settings-inputs`); chỉ còn đọc làm giá trị đầu.
+    static let legacyRelayInputsKey = "TCNodeRelayInputs"
+
+    static var legacyRelayInputs: Bool {
+        UserDefaults.standard.object(forKey: legacyRelayInputsKey) as? Bool ?? true
+    }
 
     init(
         enabled: Bool = false, copyWholeLibrary: Bool = false, masterID: UUID? = nil, nodeAudio: Bool = false,
-        blackOnExit: Bool = false
+        blackOnExit: Bool = false, relayInputs: Bool? = nil, frameSync: Bool = false
     ) {
         self.enabled = enabled
         self.copyWholeLibrary = copyWholeLibrary
         self.masterID = masterID
         self.nodeAudio = nodeAudio
         self.blackOnExit = blackOnExit
+        self.relayInputs = relayInputs ?? Self.legacyRelayInputs
+        self.frameSync = frameSync
     }
 
     init(from decoder: any Decoder) throws {
@@ -305,6 +324,9 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
         masterID = (try? container.decodeIfPresent(UUID.self, forKey: .masterID)) ?? nil
         nodeAudio = ((try? container.decodeIfPresent(Bool.self, forKey: .nodeAudio)) ?? nil) ?? false
         blackOnExit = ((try? container.decodeIfPresent(Bool.self, forKey: .blackOnExit)) ?? nil) ?? false
+        relayInputs =
+            ((try? container.decodeIfPresent(Bool.self, forKey: .relayInputs)) ?? nil) ?? Self.legacyRelayInputs
+        frameSync = ((try? container.decodeIfPresent(Bool.self, forKey: .frameSync)) ?? nil) ?? false
     }
 }
 
@@ -331,11 +353,25 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
     var lastAssignment: [String: OutputTarget]
     /// Tên máy chủ đã ghép lần cuối (hiện khi chưa nối lại).
     var lastMasterName: String?
+    /// Địa chỉ máy chủ nhập tay (`địa chỉ:cổng`, mẫu `node-pairing-manual`), dùng khi mạng chặn tự tìm; rỗng là chỉ tự
+    /// tìm. Cài đặt cũ chưa có trường thì lấy khoá `UserDefaults` ``legacyMasterAddressKey`` làm giá trị đầu.
+    var masterAddress: String
 
-    init(nodeID: UUID? = nil, lastAssignment: [String: OutputTarget] = [:], lastMasterName: String? = nil) {
+    /// Khoá `UserDefaults` cũ của địa chỉ nhập tay (trước khi có ô nhập); chỉ còn đọc làm giá trị đầu.
+    static let legacyMasterAddressKey = "TCNodeMasterAddress"
+
+    static var legacyMasterAddress: String {
+        UserDefaults.standard.string(forKey: legacyMasterAddressKey) ?? ""
+    }
+
+    init(
+        nodeID: UUID? = nil, lastAssignment: [String: OutputTarget] = [:], lastMasterName: String? = nil,
+        masterAddress: String? = nil
+    ) {
         self.nodeID = nodeID
         self.lastAssignment = lastAssignment
         self.lastMasterName = lastMasterName
+        self.masterAddress = masterAddress ?? Self.legacyMasterAddress
     }
 
     init(from decoder: any Decoder) throws {
@@ -344,6 +380,8 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
         lastAssignment =
             ((try? container.decodeIfPresent([String: OutputTarget].self, forKey: .lastAssignment)) ?? nil) ?? [:]
         lastMasterName = (try? container.decodeIfPresent(String.self, forKey: .lastMasterName)) ?? nil
+        masterAddress =
+            ((try? container.decodeIfPresent(String.self, forKey: .masterAddress)) ?? nil) ?? Self.legacyMasterAddress
     }
 }
 

@@ -305,6 +305,16 @@ const SHOTS = [
   { file: "nodes", name: "nodes-node-pairing", state: "node-pairing", sizes: [MAC[2]] },
   { file: "nodes", name: "nodes-node-pairing-search", state: "node-pairing-search", sizes: [MAC[2]] },
   { file: "nodes", name: "nodes-node-paired-waiting", state: "node-paired-waiting", sizes: [MAC[2]] },
+  // TM.8m mẫu bổ sung máy con (2026-12-18): Cảnh đầu ra riêng từng màn (TM.8), Zoom và camera (TM.9), Đổi đồng khung,
+  // nhập địa chỉ máy chủ (TM.7 để lại). Chờ Phuoc duyệt
+  { file: "nodes", name: "nodes-settings-look", state: "settings-look", scroll: "#g-nodes" },
+  { file: "nodes", name: "nodes-settings-look-menu", state: "settings-look-menu", scroll: "#g-nodes" },
+  { file: "nodes", name: "nodes-settings-look-missing", state: "settings-look-missing", scroll: "#g-nodes" },
+  { file: "nodes", name: "nodes-settings-inputs", state: "settings-inputs", scroll: ".nd[data-i='0']" },
+  { file: "nodes", name: "nodes-settings-inputs-over", state: "settings-inputs-over", scroll: ".nd[data-i='0']" },
+  { file: "nodes", name: "nodes-settings-sync", state: "settings-sync", scroll: "#g-opt" },
+  { file: "nodes", name: "nodes-node-pairing-manual", state: "node-pairing-manual" },
+  { file: "nodes", name: "nodes-node-window-look", state: "node-window-look" },
 ];
 const only = process.argv.slice(2);
 (async () => {

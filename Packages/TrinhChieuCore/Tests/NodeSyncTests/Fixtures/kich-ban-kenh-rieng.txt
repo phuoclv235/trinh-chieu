@@ -1,0 +1,117 @@
+   0.000 thêm máy con A: màn D1, D2, lệch +1500.0 ms
+   0.000 thêm máy con B: màn D1, D2, D3, lệch -400.0 ms
+   0.000 thêm máy con C: màn D1, lệch +200.0 ms, bản cũ (không hiểu kênh riêng)
+   0.004 A hiện mã ghép 488481
+   0.004 A pha: đang ghép
+   0.007 C hiện mã ghép 449538
+   0.007 C pha: đang ghép
+   0.010 B hiện mã ghép 962260
+   0.010 B pha: đang ghép
+   1.000 máy chủ: người trực gõ mã 488481, A ghép xong
+   1.200 máy chủ: người trực gõ mã 962260, B ghép xong
+   1.400 máy chủ: người trực gõ mã 449538, C ghép xong
+   2.000 máy chủ phát program r1
+   2.017 A lưu mã thiết bị
+   2.017 A ẩn mã ghép
+   2.017 A pha: đang nối
+   2.024 A pha: đã nối
+   2.029 C lưu mã thiết bị
+   2.029 C ẩn mã ghép
+   2.029 C pha: đang nối
+   2.042 C pha: đã nối
+   2.052 B lưu mã thiết bị
+   2.052 B ẩn mã ghép
+   2.052 B pha: đang nối
+   2.072 B pha: đã nối
+   2.500 máy chủ gán A·D1 → program
+   2.500 máy chủ gán A·D2 → program+sanh
+   2.500 máy chủ gán C·D1 → program+sanh
+   2.504 A gán vai: D1→program
+   2.504 A vẽ program e1 r1 đủ
+   2.504 A gán vai: D1→program, D2→program+sanh
+   2.506 C gán vai: D1→program+sanh
+   2.506 C vẽ program e1 r1 đủ
+   2.600 máy chủ phát program+sanh r1
+   2.604 A vẽ program+sanh e1 r1 đủ
+   4.000 máy chủ phát program r2
+   4.003 A vẽ program e1 r2 đủ
+   4.005 C vẽ program e1 r2 đủ
+   4.050 máy chủ phát program+sanh r1 trùng cảnh trước, không gửi
+   4.500 máy chủ phát program r3
+   4.503 A vẽ program e1 r3 đủ
+   4.506 C vẽ program e1 r3 đủ
+   4.550 máy chủ phát program+sanh r2
+   4.554 A vẽ program+sanh e1 r2 đủ
+   5.000 máy chủ phát program r4
+   5.004 A vẽ program e1 r4 đủ
+   5.006 C vẽ program e1 r4 đủ
+   5.050 máy chủ phát program+sanh r3
+   5.053 A vẽ program+sanh e1 r3 đủ
+   5.500 máy chủ phát program r5
+   5.504 A vẽ program e1 r5 đủ
+   5.505 C vẽ program e1 r5 đủ
+   5.550 máy chủ phát program+sanh r4
+   5.553 A vẽ program+sanh e1 r4 đủ
+   6.000 máy chủ phát program r6
+   6.004 A vẽ program e1 r6 đủ
+   6.006 C vẽ program e1 r6 đủ
+   6.050 máy chủ phát program+sanh r5
+   6.053 A vẽ program+sanh e1 r5 đủ
+   6.500 máy chủ phát program+sanh r5 trùng cảnh trước, không gửi
+   7.000 máy chủ gán A·D2 → program+hanh-lang
+   7.003 A gán vai: D1→program, D2→program+hanh-lang
+   7.050 máy chủ phát program+hanh-lang r6
+   7.053 A vẽ program+hanh-lang e1 r6 đủ
+   8.000 máy chủ gán B·D1 → stage+tre
+   8.000 máy chủ gán B·D2 → program+nhac
+   8.000 máy chủ gán B·D3 → program+thu-nam (từ chối: quá 4 Cảnh riêng)
+   8.010 B gán vai: D1→stage+tre
+   8.011 B gán vai: D1→stage+tre, D2→program+nhac
+   8.100 máy chủ phát stage+tre r7
+   8.100 máy chủ phát program+nhac r8
+   8.112 B vẽ stage+tre e1 r7 đủ
+   8.112 B vẽ program+nhac e1 r8 đủ
+   9.000 A đứt mạng
+   9.001 A pha: nối lại lần 1
+   9.500 máy chủ phát program r7
+   9.502 A pha: nối lại lần 2
+   9.506 C vẽ program e1 r7 đủ
+   9.550 máy chủ phát program+hanh-lang r7
+  10.500 máy chủ phát program+hanh-lang r8
+  10.503 A pha: nối lại lần 3
+  12.000 A nối lại mạng
+  12.000 máy chủ cảnh báo A: chậm
+  12.010 A pha: đã nối
+  12.010 A vẽ program e1 r7 đủ
+  12.010 A vẽ program+hanh-lang e1 r8 đủ
+  13.000 trạng thái A: online, đang nối, cảnh báo: không
+  13.000 trạng thái B: online, đang nối, cảnh báo: không
+  13.000 trạng thái C: online, đang nối, cảnh báo: không
+  13.000 đồng hồ A: lệch ước lượng +1500.0 ms, thật +1500.0 ms, sai +0.0 ms, khứ hồi 6.3 ms
+  13.000 đồng hồ B: lệch ước lượng -400.1 ms, thật -400.0 ms, sai +0.1 ms, khứ hồi 18.1 ms
+  13.000 đồng hồ C: lệch ước lượng +199.8 ms, thật +200.0 ms, sai +0.2 ms, khứ hồi 10.4 ms
+  13.000 máy chủ cảnh báo A: hết
+  14.000 máy chủ mở lại
+  14.000 máy chủ cảnh báo A: mất liên lạc
+  14.000 máy chủ cảnh báo B: mất liên lạc
+  14.000 máy chủ cảnh báo C: mất liên lạc
+  14.004 A pha: nối lại lần 1
+  14.006 C pha: nối lại lần 1
+  14.009 B pha: nối lại lần 1
+  14.019 C pha: đã nối
+  14.019 C vẽ program e2 r1 đủ
+  14.031 B pha: đã nối
+  14.031 B vẽ program+nhac e2 r3 đủ
+  14.031 B vẽ stage+tre e2 r4 đủ
+  14.510 A pha: đã nối
+  14.511 A vẽ program e2 r1 đủ
+  14.511 A vẽ program+hanh-lang e2 r1 đủ
+  15.000 máy chủ cảnh báo A: hết
+  15.000 máy chủ cảnh báo B: hết
+  15.000 máy chủ cảnh báo C: hết
+  18.000 trạng thái A: online, đang nối, cảnh báo: không
+  18.000 trạng thái B: online, đang nối, cảnh báo: không
+  18.000 trạng thái C: online, đang nối, cảnh báo: không
+  18.000 đồng hồ A: lệch ước lượng +1499.9 ms, thật +1500.0 ms, sai +0.1 ms, khứ hồi 6.5 ms
+  18.000 đồng hồ B: lệch ước lượng -399.8 ms, thật -400.0 ms, sai -0.2 ms, khứ hồi 16.4 ms
+  18.000 đồng hồ C: lệch ước lượng +200.2 ms, thật +200.0 ms, sai -0.2 ms, khứ hồi 10.4 ms

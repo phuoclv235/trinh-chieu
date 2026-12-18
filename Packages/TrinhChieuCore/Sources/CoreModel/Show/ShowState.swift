@@ -37,6 +37,8 @@ public struct ShowState: Sendable, Equatable {
     public var audioQueue: [MediaID]
     /// Đồng hồ 1 đến 4 (TD.5), chỉ chứa khe đã đặt. Không đổi theo giây: giá trị tính từ mốc lúc dựng cảnh.
     public var timers: [Int: TimerState]
+    /// Khối đếm ngược đang trên LED (TB.5). `nil`: không có. Khôi phục sau crash.
+    public var ledCountdown: LedCountdown?
     /// Thông báo đang hiện trên màn hình nhắc (`setStageMessage`). Không lên LED, không nhớ qua lần khởi động.
     public var stageMessage: String?
     /// Hình Zoom trên màn hình nhắc (⌃⌘Z): tắt, khung nhỏ ở góc, toàn màn. Không nhớ qua lần khởi động.
@@ -464,6 +466,17 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     /// đang lên màn thì trang tự chuyển. Mặc định **tắt** (2026-12-17, an toàn cho LED): chỉ theo khi người trực gọi
     /// `setPageTiming` hoặc bật thiết lập này.
     public var followPageTiming: Bool = false
+    /// Kiểu đếm ngược trên LED (TB.5), theo thứ tự trên bảng kiểu. Luôn còn ít nhất một kiểu: rỗng thì là ba kiểu dựng
+    /// sẵn.
+    public var countdownStyles: [CountdownStyle] = CountdownStyle.builtIns {
+        didSet {
+            if countdownStyles.isEmpty {
+                countdownStyles = CountdownStyle.builtIns
+            }
+        }
+    }
+    /// Kiểu đã chọn cho từng khe Đồng hồ (TB.5). Thiếu: kiểu đầu tiên.
+    public var countdownSlotStyles: [Int: UUID] = [:]
 
     /// Khoảng nhận của ``stageTextScale``.
     public static let stageTextScaleRange: ClosedRange<Double> = 0.5...2
@@ -505,6 +518,17 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         case zoomLookID
         case zoomBackdrop
         case followPageTiming
+        case countdownStyles
+        case countdownSlotStyles
+    }
+
+    /// Phần tử hỏng thì bỏ, phần còn lại vẫn đọc.
+    private struct LossyStyle: Decodable {
+        var value: CountdownStyle?
+
+        init(from decoder: any Decoder) throws {
+            value = try? CountdownStyle(from: decoder)
+        }
     }
 
     /// Thiết lập lưu trước T1.18, TD.3, TD.4 thiếu trường mới: lấy mặc định.
@@ -519,6 +543,37 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         zoomLookID = (try? container.decodeIfPresent(UUID.self, forKey: .zoomLookID)) ?? nil
         zoomBackdrop = (try? container.decodeIfPresent(Bool.self, forKey: .zoomBackdrop)) ?? true
         followPageTiming = (try? container.decodeIfPresent(Bool.self, forKey: .followPageTiming)) ?? false
+        // TB.5: thiếu, hỏng hoặc rỗng thì ba kiểu dựng sẵn; mã trùng thì giữ kiểu đầu.
+        let rawStyles = ((try? container.decodeIfPresent([LossyStyle].self, forKey: .countdownStyles)) ?? nil) ?? []
+        var seen: Set<UUID> = []
+        let styles = rawStyles.compactMap(\.value).filter { seen.insert($0.id).inserted }
+        countdownStyles = styles.isEmpty ? CountdownStyle.builtIns : styles
+        let rawSlots = (try? container.decodeIfPresent([String: UUID].self, forKey: .countdownSlotStyles)) ?? nil
+        var slots: [Int: UUID] = [:]
+        for (name, id) in rawSlots ?? [:] {
+            if let slot = Int(name), TimerState.slots.contains(slot) {
+                slots[slot] = id
+            }
+        }
+        countdownSlotStyles = slots
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(advanceToNextItem, forKey: .advanceToNextItem)
+        try container.encode(audioFadeDuration, forKey: .audioFadeDuration)
+        try container.encode(clearFadeDuration, forKey: .clearFadeDuration)
+        try container.encode(runSlideActions, forKey: .runSlideActions)
+        try container.encode(stageTextScale, forKey: .stageTextScale)
+        try container.encode(stage, forKey: .stage)
+        try container.encodeIfPresent(zoomLookID, forKey: .zoomLookID)
+        try container.encode(zoomBackdrop, forKey: .zoomBackdrop)
+        try container.encode(followPageTiming, forKey: .followPageTiming)
+        try container.encode(countdownStyles, forKey: .countdownStyles)
+        if !countdownSlotStyles.isEmpty {
+            let raw = Dictionary(uniqueKeysWithValues: countdownSlotStyles.map { (String($0.key), $0.value) })
+            try container.encode(raw, forKey: .countdownSlotStyles)
+        }
     }
 
     /// Thời lượng mờ hiệu lực của một lệnh xoá lớp: `fade` của lệnh, không có thì thiết lập; kẹp trong 0...3, giá trị

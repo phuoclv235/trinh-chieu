@@ -12,6 +12,10 @@ import Foundation
 /// JSON: `{"en":[…],"only":"vi","paragraph":true,"placement":{"canvas":{…},"frame":{…}},"vi":[…]}`; `only` vắng là
 /// hai chiều; `placement` vắng là ẩn lớp phủ (phụ đề đang ẩn); `{"off":true}` là bỏ hẳn lớp phủ (tắt phiên dịch, đổi
 /// kiểu). Giải mã khoan dung: trường hỏng về mặc định, vùng hỏng là ẩn.
+///
+/// TM.8: `look` (tuỳ chọn) nói gói này của kênh riêng `NodeChannel(target: .program, look: look)`; chữ giống gói chung,
+/// chỉ `placement` là vùng phụ đề của Cảnh riêng (vắng khi Cảnh riêng không có vùng phụ đề: không hiện). Máy chủ chỉ
+/// gửi gói có `look` cho máy con hiểu kênh riêng; vắng là gói của kênh chung như trước.
 public struct NodeCaptions: Sendable, Hashable, Codable {
     /// Trần số dòng mỗi cột và số ký tự mỗi dòng (gói tin nhỏ, máy con không phình bộ nhớ vì tin lạ).
     public static let maxLines = 32
@@ -80,6 +84,8 @@ public struct NodeCaptions: Sendable, Hashable, Codable {
     public var paragraph: Bool
     /// `nil` là ẩn lớp phủ.
     public var placement: Placement?
+    /// Kênh riêng của Đầu ra chính mà gói này dành cho (TM.8); `nil` là kênh chung.
+    public var look: UUID?
 
     /// Gói bỏ hẳn lớp phủ.
     public static let off = NodeCaptions(off: true)
@@ -103,6 +109,25 @@ public struct NodeCaptions: Sendable, Hashable, Codable {
         only = nil
         paragraph = false
         placement = nil
+        look = nil
+    }
+
+    /// Gói cho kênh riêng `look` của Đầu ra chính: cùng chữ, vùng là `placement` của Cảnh riêng (`nil`: Cảnh riêng
+    /// không có vùng phụ đề, không hiện). Gói chung đang ẩn (`placement == nil`) hay `off` thì giữ nguyên nghĩa đó.
+    public func forLook(_ look: UUID?, placement channelPlacement: Placement?) -> NodeCaptions {
+        var copy = self
+        copy.look = look
+        if !off, placement != nil {
+            copy.placement = channelPlacement.flatMap { $0.isUsable ? $0 : nil }
+        }
+        return copy
+    }
+
+    /// Cùng gói, gắn cho kênh `look` (dùng cho gói `off`).
+    public func forLook(_ look: UUID?) -> NodeCaptions {
+        var copy = self
+        copy.look = look
+        return copy
     }
 
     /// Máy con có gì để vẽ (không phải `off`, có vùng).
@@ -119,12 +144,15 @@ public struct NodeCaptions: Sendable, Hashable, Codable {
         case only
         case paragraph
         case placement
+        case look
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        let look = (try? container.decodeIfPresent(UUID.self, forKey: .look)) ?? nil
         if ((try? container.decodeIfPresent(Bool.self, forKey: .off)) ?? nil) == true {
             self.init(off: true)
+            self.look = look
             return
         }
         self.init(
@@ -133,10 +161,12 @@ public struct NodeCaptions: Sendable, Hashable, Codable {
             only: (try? container.decodeIfPresent(String.self, forKey: .only)) ?? nil,
             paragraph: ((try? container.decodeIfPresent(Bool.self, forKey: .paragraph)) ?? nil) ?? false,
             placement: (try? container.decodeIfPresent(Placement.self, forKey: .placement)) ?? nil)
+        self.look = look
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(look, forKey: .look)
         if off {
             try container.encode(true, forKey: .off)
             return
