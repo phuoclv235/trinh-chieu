@@ -549,3 +549,18 @@ Theo `plans/giai-doan-2/TB.5-dem-nguoc-tren-led.md`. Tệp `countdown-led.html` 
 - Cột phải là bảng "Kiểu đếm ngược": ba kiểu dựng sẵn, Chữ (phông, độ đậm, cỡ theo % chiều cao màn, màu, dòng chữ, nền chữ), Vị trí (neo 3 x 3, hàng dưới tự tránh phần khuất), Chuyển động (Số đổi, Hiện ẩn, 10 giây cuối, Đổi màu), Khi hết giờ.
 - Chỉ có chuyển động làm được trong vòng Metal: mờ, trượt, phóng. Không có lật 3D.
 
+
+## T1.26 Khung Thư viện trong trình soạn (mẫu, chờ duyệt)
+
+Đặc tả `plans/giai-doan-1b/T1.26-thu-vien-trong-trinh-soan.md`. Mở `editor.html` rồi chọn trạng thái "Thư viện …" ở thanh mẫu, hoặc `editor.html?state=lib`.
+
+| Trạng thái | Nội dung | Ảnh |
+| --- | --- | --- |
+| `lib` | A: cột Thư viện riêng, kệ Bài hát. Cửa sổ 1280 là ngăn trượt đè lên cột Đoạn và trang | `editor-thu-vien-a-*-toi.png` |
+| `lib-content` | A: kệ Nội dung, nhóm theo tuần, đang mở một bộ Thông báo (không có ô lời, thanh thứ tự hát) | `editor-thu-vien-a-noi-dung-*-toi.png` |
+| `lib-new`, `lib-row-menu` | Menu Mới; menu chuột phải của một dòng Nội dung | `editor-thu-vien-a-moi-1512-toi.png`, `editor-thu-vien-a-menu-dong-1512-toi.png` |
+| `lib-b` | B: hai thẻ "Thư viện", "Đoạn và trang" trong cột trái | `editor-thu-vien-b-1512-toi.png` |
+| `lib-c` | C: bảng mở nhanh thả từ tên bài | `editor-thu-vien-c-1512-toi.png` |
+
+- Dòng, ô tìm, bộ lọc lấy đúng kiểu Thư viện màn Trực tiếp đã duyệt ở T1.25 (`live-glance.html`). Không thêm màu: loại nội dung phân biệt bằng biểu tượng (loa: Thông báo, micro: Bài giảng, màn chiếu: Trình bày).
+- Phiến chọn nền `--accent-soft`, viền `--accent-line`, không vạch trái. Chấm cam đất chỉ dùng cho "đang lên màn".
