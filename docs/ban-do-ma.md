@@ -161,6 +161,7 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Kiểm tra báo chữ tràn ô sai trang, hoặc báo màn dưới 50 Hz, lệch tỉ lệ, ứng dụng chiếm CPU sai | `Packages/TrinhChieuCore/Sources/CoreModel/Preflight/PreflightTextFit.swift` (gom ô chữ), `PreflightMachine.swift` (`outputModeFindings`), `App/TrinhChieu/Preflight/ProcessLoadSampler.swift`, đo chữ `TextRenderer.overflows` | `app` |
 | Thanh cảnh báo làm nhảy giao diện, cảnh báo sai | `App/TrinhChieu/Status/WarningCenter.swift`, `App/TrinhChieu/Views/WarningBanner.swift` | `app` |
 | Cài đặt không lưu, xuất nhập `.tccfg` | `App/TrinhChieu/Environment/AppSettings.swift`, `Packages/TrinhChieuCore/Sources/SettingsTransfer/SettingsArchive.swift` | `settings` |
+| Bảng Giới thiệu thiếu logo hay dòng "Sản phẩm của Mục vụ truyền thông Cơ Đốc Oneway" | `App/TrinhChieu/AboutCommands.swift` (`AboutPanel.credits`), ảnh `OnewayLogo` trong `App/TrinhChieu/Assets.xcassets` | `app` |
 | Tự cập nhật không chạy, quay về bản trước | `App/TrinhChieu/Updates/AppUpdater.swift`, `App/TrinhChieu/Updates/UpdateGate.swift`, `docs/phat-hanh.md` | `update` |
 
 Không có dòng nào khớp: tìm tên kiểu hay chữ trên giao diện trong các `CLAUDE.md` (mục 2), rồi Graphify (`graphify_find`, `graphify_callers`) nếu repo đã lập chỉ mục. Sửa xong một lỗi mới thì **thêm dòng vào bảng này** trong cùng PR.
