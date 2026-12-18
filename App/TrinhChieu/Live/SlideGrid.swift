@@ -11,6 +11,8 @@ struct SlideGrid: NSViewRepresentable {
     /// Thẻ đang lên màn (chỉ khi nguồn đang xem là nguồn đang chiếu).
     let liveIndex: Int?
     let nextIndex: Int?
+    /// Dò theo lời hát (TA.7 PR 2): thẻ bộ dò đoán ban hát đang hát tới. Chỉ là gợi ý ở màn điều khiển; LED không đổi.
+    var hintIndex: Int?
     /// Số cột, 3 đến 8.
     let columns: Int
     let thumbnails: SlideThumbnailCache?
@@ -46,6 +48,7 @@ struct SlideGrid: NSViewRepresentable {
     private var cards: [SlideCard] = []
     private var liveIndex: Int?
     private var nextIndex: Int?
+    private var hintIndex: Int?
     private weak var thumbnails: SlideThumbnailCache?
     private var countdown: SlideCountdown?
     private var textOnly = false
@@ -95,10 +98,12 @@ struct SlideGrid: NSViewRepresentable {
             cards = grid.cards
             liveIndex = grid.liveIndex
             nextIndex = grid.nextIndex
+            hintIndex = grid.hintIndex
             collectionView?.reloadData()
-        } else if liveChanged || nextIndex != grid.nextIndex {
+        } else if liveChanged || nextIndex != grid.nextIndex || hintIndex != grid.hintIndex {
             liveIndex = grid.liveIndex
             nextIndex = grid.nextIndex
+            hintIndex = grid.hintIndex
             refreshVisibleStates()
         }
         if countdown != grid.countdown {
@@ -137,6 +142,7 @@ struct SlideGrid: NSViewRepresentable {
 
     private func state(of index: Int) -> SlideCardView.State {
         if index == liveIndex { return .live }
+        if index == hintIndex { return .hint }
         if index == nextIndex { return .next }
         return .normal
     }
@@ -252,6 +258,8 @@ final class SlideCardView: NSView {
         case normal
         case next
         case live
+        /// Dò theo lời hát gợi ý trang này (viền `accentLine` mảnh, không phải viền "đang lên màn").
+        case hint
     }
 
     var onActivate: (@MainActor (Int, Bool) -> Void)?
@@ -448,6 +456,11 @@ final class SlideCardView: NSView {
             ringLayer.borderWidth = 0
             frameLayer.borderWidth = 1
             frameLayer.borderColor = accent
+        case .hint:
+            ringLayer.borderWidth = 2
+            ringLayer.borderColor = NSColor(Palette.accentLine).cgColor
+            frameLayer.borderWidth = 1
+            frameLayer.borderColor = accent
         case .normal:
             ringLayer.borderWidth = 0
             frameLayer.borderWidth = 1
@@ -465,6 +478,11 @@ final class SlideCardView: NSView {
             badge.isHidden = false
         case .next:
             badge.stringValue = String(localized: "Up next")
+            badge.textColor = .white
+            badge.fill = NSColor.black.withAlphaComponent(0.65).cgColor
+            badge.isHidden = false
+        case .hint:
+            badge.stringValue = "Đang hát tới đây"
             badge.textColor = .white
             badge.fill = NSColor.black.withAlphaComponent(0.65).cgColor
             badge.isHidden = false

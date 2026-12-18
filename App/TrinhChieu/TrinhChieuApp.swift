@@ -25,6 +25,7 @@ struct TrinhChieuApp: App {
                         delegate.environment = environment
                         environment.preflight.interpretation = interpretation
                         startUpdater()
+                        environment.backup.start(environment: environment)
                         ZoomBridgeDebug.startIfRequested(feeds: environment.zoomFeeds)
                     }
             case .some(.node):
@@ -76,6 +77,25 @@ struct TrinhChieuApp: App {
         .defaultSize(width: 1280, height: 760)
         // Không tự mở lại khi khởi động (T1.14): cửa sổ phụ chỉ mở khi bạn gọi.
         .restorationBehavior(.disabled)
+
+        Window(Text(verbatim: "Thư viện"), id: LibraryWindow.windowID) {
+            LibraryWindow()
+                .environment(environment)
+        }
+        .defaultSize(width: 1512, height: 900)
+        // Không tự mở lại khi khởi động (T1.14): cửa sổ phụ chỉ mở khi bạn gọi. Mục menu tự sinh được thay bằng
+        // `LibraryWindowCommands`.
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
+
+        Window(Text(verbatim: "Xuất tờ"), id: SheetExportWindow.windowID) {
+            SheetExportWindow()
+                .environment(environment)
+        }
+        .defaultSize(width: 1280, height: 820)
+        // Không tự mở lại khi khởi động (T1.14). Mục menu tự sinh được thay bằng `SheetExportCommands`.
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
 
         Window(Text(verbatim: "Cảnh đèn"), id: LightSceneEditorWindow.windowID) {
             LightSceneEditorWindow()
@@ -197,7 +217,12 @@ private struct FullModeCommands: Commands {
     var body: some Commands {
         InterpretationCommands(environment: environment, controller: interpretation)
         SettingsTransferCommands(environment: environment, interpretation: interpretation)
-        OutputLookCommands()
+        // CI-32: khối `.commands` tối đa 10 phần tử (tính cả `#if DEBUG`); gộp các mục không cần đứng riêng vào `Group`.
+        Group {
+            OutputLookCommands()
+            LibraryWindowCommands()
+            SheetExportCommands(environment: environment)
+        }
         OutputCommands(environment: environment)
         LightingCommands(environment: environment)
         ComposeAssistantCommands(environment: environment)

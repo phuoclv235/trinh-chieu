@@ -30,6 +30,7 @@ struct SlideStage: View {
                 } else {
                     SlideGrid(
                         cards: cards, liveIndex: live, nextIndex: SlideCards.nextEnabled(after: live, in: cards),
+                        hintIndex: environment.lyricFollow.hintIndex(for: source),
                         columns: Self.columns(forCardSize: cardSize), thumbnails: environment.thumbnails,
                         countdown: live.flatMap { cards.indices.contains($0) ? countdown(for: cards[$0]) : nil },
                         textOnly: textOnly,
@@ -143,6 +144,10 @@ struct SourceHeader: View {
                     .keyboardShortcut("e", modifiers: .command)
                 }
                 Spacer(minLength: 0)
+                if let presentationID {
+                    LyricFollowBadge(presentationID: presentationID)
+                    PageTimingStrip(presentationID: presentationID)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

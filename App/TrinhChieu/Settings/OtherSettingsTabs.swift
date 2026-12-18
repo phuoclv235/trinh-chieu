@@ -407,6 +407,44 @@ struct LiveSettingsTab: View {
                     .labelsHidden()
                     .toggleStyle(.switch)
                 }
+                // TA.6 PR 3 (mẫu `design/live-follow.html` trạng thái `settings`): mặc định tắt.
+                SettingsRow(
+                    title: "Tự chuyển trang theo nhịp đã ghi",
+                    detail:
+                        "Khi bài có nhịp và bản nhạc của nhịp đang phát. Tắt: chỉ chạy khi bạn bấm \"Theo nhịp\" cho từng bài. Bấm tay bất kỳ là dừng nhịp."
+                ) {
+                    Toggle(
+                        isOn: Binding(
+                            get: { environment.show?.state.settings.followPageTiming ?? false },
+                            set: { environment.setFollowPageTiming($0) })
+                    ) {
+                        Text(verbatim: "Tự chuyển trang theo nhịp đã ghi")
+                    }
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
+                // TA.7 PR 2 (mẫu `design/live-follow.html` trạng thái `settings`): mặc định theo từng bài.
+                SettingsRow(
+                    title: "Dò theo lời hát",
+                    detail: "Gợi ý trang kế khi nghe được lời đang hát. Cần Phiên dịch hoặc Chỉ nghe đang chạy."
+                ) {
+                    Picker(
+                        selection: Binding(
+                            get: {
+                                _ = environment.lyricFollow.modeRevision
+                                return LyricFollowCoordinator.storedDefault
+                            },
+                            set: { environment.lyricFollow.chooseDefault($0) })
+                    ) {
+                        Text(verbatim: "Theo từng bài").tag(LyricFollowCoordinator.Default.perSong)
+                        Text(verbatim: "Gợi ý cho mọi bài").tag(LyricFollowCoordinator.Default.all)
+                        Text(verbatim: "Tắt hết").tag(LyricFollowCoordinator.Default.disabled)
+                    } label: {
+                        Text(verbatim: "Dò theo lời hát mặc định")
+                    }
+                    .labelsHidden()
+                    .frame(width: 200)
+                }
                 // TD.3: mờ dần khi xoá từng lớp (F2, F3, F5, F6 và nút xoá ở ô Lớp).
                 SettingsRow(
                     title: "Mờ dần khi xoá lớp",

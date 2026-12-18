@@ -26,6 +26,8 @@ Không.
 
 | Tệp | Nội dung |
 | --- | --- |
+| `AudienceSettingsTab.swift` | `AudienceSettingsTab`: Cài đặt › Tương tác (TI.1 PR 3, mẫu `design/audience-control.html`): bật trang hội chúng, chọn người dự thấy gì, mã QR và địa chỉ, số người đang xem, "Chiếu mã QR" lên Lớp phủ của Màn LED. |
+| `BackupSettingsTab.swift` | `BackupSettingsTab`: Cài đặt › Sao lưu (TS.4 PR 2, mẫu `design/library-care.html` trạng thái Sao lưu): tự xuất gói mang đi của chương trình sắp tới mỗi tuần, thư mục, số bản giữ, "Sao lưu ngay", dòng trạng thái. |
 | `BlindZoneSettingsView.swift` | `BlindZoneSettingsView`, `MetreField`: Cài đặt > Đầu ra > Phần khuất của màn (TB.4, mẫu `design/settings-outputs.html`): chiều cao màn và phần khuất phía dưới, nhập theo mét, cho đầu ra chính và cửa sổ phát. |
 | `BroadcastSettings.swift` | `BroadcastSettings`, `ZoomShareHelpSheet`, `BroadcastMeter`: Cài đặt > Đầu ra > Phát cho Zoom và phần mềm họp (TZ.1), theo mẫu `design/settings-outputs.html` (`#bc-title`). |
 | `DevicesSettingsTab.swift` | `DevicesSettingsTab`, `ControllerTokenSheet`: Cài đặt › Thiết bị (N11.4, mẫu `design/settings-control-devices.html`): bàn MIDI đang cắm, Nhận lệnh OSC, mã Bộ điều khiển hiện một lần. |

@@ -35,7 +35,7 @@ Bật tắt phiên dịch, thu micro, khoá API trong Keychain, lớp phụ đ�
 | `KeychainSecrets.swift` | `KeychainSecrets`, `KeychainVault`, `KeychainPendingRead`, `KeychainOnce`, `Duration` (mở rộng): Khoá API của dịch vụ phiên dịch, Zoom, Trợ lý soạn trong Keychain của máy (mục mật khẩu chung, dịch vụ ``service``). |
 | `MicrophoneCapture.swift` | `CaptureInput`, `MicrophoneCapture`: Thu tiếng từ thiết bị đã chọn (mặc định: thiết bị vào của hệ thống), lấy một kênh đã chọn, đổi sang PCM 16 kHz một kênh và đẩy ra ``samples`` theo đúng thứ tự. |
 | `ScriptureSuggestionCoordinator.swift` | `SuggestionCard`, `SuggestionWorker`, `ScriptureSuggestionCoordinator`, `YieldingVerses`: Gợi ý câu Kinh Thánh khi nghe lời giảng (TA.1), lớp mỏng trên luồng chính cho giao diện. |
-| `TranscriptLog.swift` | `TranscriptLog`: Ghi lời gốc và bản dịch của một lần phiên dịch ra tệp văn bản (Tài liệu › TrinhChieu › Phiên dịch), để xem lại hay dùng làm bối cảnh cho buổi sau. |
+| `TranscriptLog.swift` | `TranscriptLog`: Ghi lời gốc và bản dịch của một lần phiên dịch ra tệp văn bản và Bản chép buổi nhóm `.jsonl` (TA.3) (Tài liệu › TrinhChieu › Phiên dịch), để xem lại hay dùng làm bối cảnh cho buổi sau. |
 | `ZoomCaptionBridge.swift` | `ZoomCaptionBridge`: Phụ đề gốc của Zoom (TP.6): người dự họp bật nút "CC" của chính Zoom và thấy phụ đề dịch. |
 
 <!-- /ban-do:tep -->
