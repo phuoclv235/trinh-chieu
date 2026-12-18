@@ -88,6 +88,15 @@ struct TrinhChieuApp: App {
         .restorationBehavior(.disabled)
         .commandsRemoved()
 
+        Window(Text(verbatim: "Xuất tờ"), id: SheetExportWindow.windowID) {
+            SheetExportWindow()
+                .environment(environment)
+        }
+        .defaultSize(width: 1280, height: 820)
+        // Không tự mở lại khi khởi động (T1.14). Mục menu tự sinh được thay bằng `SheetExportCommands`.
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
+
         Window(Text(verbatim: "Cảnh đèn"), id: LightSceneEditorWindow.windowID) {
             LightSceneEditorWindow()
                 .environment(environment)
@@ -210,6 +219,7 @@ private struct FullModeCommands: Commands {
         SettingsTransferCommands(environment: environment, interpretation: interpretation)
         OutputLookCommands()
         LibraryWindowCommands()
+        SheetExportCommands(environment: environment)
         OutputCommands(environment: environment)
         LightingCommands(environment: environment)
         ComposeAssistantCommands(environment: environment)
