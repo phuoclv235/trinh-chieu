@@ -64,10 +64,23 @@ import os
     @ObservationIgnored private var fonts: [String] = []
     @ObservationIgnored private var mediaURL: (@Sendable (MediaID) -> URL?)?
     @ObservationIgnored private let logger = Logger(.node, "NodeBridge")
+    /// Chuyển tiếp Nguồn vào sang máy con (TM.9): bộ nén ở hàng đợi riêng, kế hoạch trước, nhịp khung, cảnh báo nhẹ.
+    @ObservationIgnored private var relay: NodeInputRelay?
+    @ObservationIgnored private var relayPlan: [InputSourceID] = []
+    @ObservationIgnored private var relayRate = NodeInputRateGovernor()
+    @ObservationIgnored private var inputProblems: [WarningCenter.NodeProblem] = []
 
     /// Hàng đợi đọc thông tin tệp cho Danh sách cần có (ổ NAS chậm không giữ luồng chính hay luồng của Swift
     /// Concurrency).
     nonisolated private static let factsQueue = DispatchQueue(label: "app.trinhchieu.node.manifest", qos: .utility)
+    /// Khoá `UserDefaults` tắt chuyển tiếp Nguồn vào sang máy con (TM.9, mặc định bật). Công tắc trên giao diện thuộc
+    /// mẫu bổ sung chưa duyệt (đặc tả TM.9 mục 6).
+    nonisolated static let relayInputsKey = "TCNodeRelayInputs"
+
+    nonisolated static var relayInputsEnabled: Bool {
+        UserDefaults.standard.object(forKey: relayInputsKey) as? Bool ?? true
+    }
+
     /// Danh sách cần có dựng lại ít nhất chừng này giây một lần (tệp đổi trên đĩa).
     nonisolated static let manifestRefresh: TimeInterval = 30
 
@@ -190,7 +203,14 @@ import os
             }
         }
 
-        let takeover = Self.takeover(router: router, files: files)
+        // TM.9: nén Nguồn vào cho máy con ở hàng đợi riêng; chỉ chạy khi có máy con mở luồng nguồn.
+        let relay = NodeInputRelay(hub: environment.zoomSource.hub)
+        relay.start()
+        self.relay = relay
+        relayPlan = []
+        relayRate = NodeInputRateGovernor()
+        inputProblems = []
+        let takeover = Self.takeover(router: router, files: files, inputs: relay.fanout)
         let advertisement = Self.advertisement(masterID: masterID, name: name)
         // Máy chủ dùng chung với remote và trang phụ đề (``AppEnvironment/webHost``): chỉ gắn `/node/…`.
         let host = environment.webHost
@@ -226,6 +246,10 @@ import os
         lastCaptions = nil
         manifestTask?.cancel()
         manifestTask = nil
+        relay?.stop()
+        relay = nil
+        relayPlan = []
+        inputProblems = []
         host?.setNodes(nil, advertisement: nil)
         host = nil
         self.router = nil
@@ -409,6 +433,7 @@ import os
                 await router.hub.publishVideoClock(clock)
             }
         }
+        await updateRelay(environment, router: router)
         if ticks % 5 == 0 {
             await router.hub.sendKeepAlives()
         }
@@ -452,7 +477,51 @@ import os
                 message: NodeHostText.warning(
                     warning, name: names[id] ?? NodeRegistry.defaultName, status: byID[id], now: now))
         }
-        warnings?.setNodeProblems(problems)
+        warnings?.setNodeProblems(problems + inputProblems)
+    }
+
+    // MARK: - Chuyển tiếp Nguồn vào (TM.9)
+
+    /// Nhịp 1 giây: nguồn trong cảnh của các Đầu ra đích mà máy con đang nối được gán (tối đa 4, lớn nhất trước), nhịp
+    /// khung theo số khung rớt của vòng dựng hình máy chủ, chỉnh hình theo nguồn; danh sách sẵn sàng thành sự kiện
+    /// `inputs`. Tắt bằng khoá `TCNodeRelayInputs` thì không nguồn nào được chuyển tiếp.
+    private func updateRelay(_ environment: AppEnvironment, router: NodeRouter) async {
+        guard let relay else { return }
+        let plan: NodeInputPlan
+        if Self.relayInputsEnabled {
+            let targets = await router.hub.connectedTargets
+            let scenes = await router.hub.publishedScenes(for: targets)
+            plan = NodeInputPlanner.plan(scenes: scenes, previous: relayPlan)
+        } else {
+            plan = NodeInputPlan()
+        }
+        guard self.relay === relay else { return }
+        if plan.selected != relayPlan {
+            let names = plan.selected.map(\.rawValue).joined(separator: ", ")
+            logger.info("Nguồn vào chuyển tiếp cho máy con: \(names, privacy: .public)")
+        }
+        relayPlan = plan.selected
+        let rate = relayRate.record(droppedFrames: environment.frameHealth.droppedPerSecond.last ?? 0)
+        var adjusts: [InputSourceID: SourceAdjust] = [:]
+        for source in environment.settings.value.inputSources.sources {
+            if let adjust = source.adjust?.clamped(), !adjust.isNone { adjusts[source.id] = adjust }
+        }
+        relay.update(plan: plan.selected, adjusts: adjusts, frameRate: rate)
+        await router.hub.setInputs(relay.inputs)
+        var problems: [WarningCenter.NodeProblem] = []
+        if !plan.dropped.isEmpty {
+            problems.append(
+                WarningCenter.NodeProblem(
+                    key: "node-input-budget",
+                    message: NodeHostText.inputBudgetWarning(dropped: plan.dropped.count)))
+        }
+        if !relay.failedSources.isEmpty {
+            problems.append(
+                WarningCenter.NodeProblem(key: "node-input-encoder", message: NodeHostText.inputEncoderWarning))
+        }
+        if problems != inputProblems {
+            inputProblems = problems
+        }
     }
 
     // MARK: - Danh sách cần có
@@ -652,14 +721,16 @@ import os
 
     /// Đường `/node/…` trên máy chủ chung. `NodePeer.isLocal` theo địa chỉ máy gọi (chỉ mạng nội bộ); mã thiết bị
     /// đã giữ mọi đường trừ ghép.
-    nonisolated static func takeover(router: NodeRouter, files: NodeMediaFiles) -> RemoteConnection.Takeover {
+    nonisolated static func takeover(
+        router: NodeRouter, files: NodeMediaFiles, inputs: (any NodeInputServing)? = nil
+    ) -> RemoteConnection.Takeover {
         RemoteConnection.Takeover(
             maxBody: HTTPRequestParser.maxBodyLimit,
             handles: { NodeRouter.handles($0) },
             serve: { request, peer, transport in
                 let nodePeer = NodePeer(address: peer.address, isLocal: PeerPolicy.isLocal(peer.address))
                 let outcome = await NodeConnection.serve(
-                    request, peer: nodePeer, router: router, files: files, now: Date(),
+                    request, peer: nodePeer, router: router, files: files, inputs: inputs, now: Date(),
                     send: { data in await transport.send(data) })
                 switch outcome {
                 case .answered(let status): return .answered(status)

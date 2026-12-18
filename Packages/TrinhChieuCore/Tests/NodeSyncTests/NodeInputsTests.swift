@@ -477,6 +477,14 @@ struct NodeInputsTests {
         #expect(subs.openSources.isEmpty)
     }
 
+    @Test("Câu cảnh báo chuyển tiếp: có số nguồn, xưng Hệ thống")
+    func warningText() {
+        #expect(
+            NodeHostText.inputBudgetWarning(dropped: 1)
+                == "Quá 4 nguồn hình gửi máy con, 1 nguồn nhỏ nhất giữ hình cũ trên máy con.")
+        #expect(NodeHostText.inputEncoderWarning.hasPrefix("Hệ thống"))
+    }
+
     @Test("Nhịp chuyển tiếp: rớt khung thì 15; năm giây liền không rớt thì về 30")
     func governor() {
         var governor = NodeInputRateGovernor()

@@ -18,9 +18,11 @@ TM.7: "Khi máy chủ thoát" và "Tiếng trên máy con" (`AppSettings.nodeHos
 
 TM.10: phụ đề lớp hiệu ứng trên máy con. `InterpretationController.refreshOverlay` (và mọi lần bỏ lớp phủ, `clearOverlay`) gọi `NodeBridge.publishCaptions` / `clearCaptions` với đúng đầu vào của `CaptionOverlay.update`; bridge bỏ gói trùng liên tiếp, đẩy vào hộp thư giữ bản mới nhất, `NodeHub.setCaptions` phát `captions` cho máy con có màn vai Đầu ra chính. Máy con tắt thì không làm gì.
 
+TM.9: chuyển tiếp Nguồn vào (ô Zoom, Sân khấu Zoom, camera, chụp cửa sổ) sang máy con. Nhịp 1 giây của `NodeBridge` (`updateRelay`) lập `NodeInputPlanner.plan` từ cảnh đã phát cho các đích có máy con đang nối (`NodeHub.connectedTargets`, `publishedScenes`), tối đa 4 nguồn theo diện tích; tự hạ 15 khung/giây khi `frameHealth.droppedPerSecond` báo rớt khung (`NodeInputRateGovernor`); gửi `inputs` bằng `NodeHub.setInputs`. `NodeInputRelay` chạy trên hàng đợi riêng: đọc khung mới nhất của `InputFrameHub` máy chủ, nén bằng `NodeInputEncoder` (VideoToolbox, chỉ phần cứng, 1280×720, không khung B, khoá mỗi 2 giây) chỉ khi có máy con nhận, đẩy vào `NodeInputFanout` (lõi) mà `NodeConnection.serve` phục vụ ở `GET /node/input/<id>`. Nguồn nén lỗi thì chỉ nguồn đó ngừng 30 giây rồi thử lại. Tắt hẳn bằng khoá `UserDefaults` `TCNodeRelayInputs` = NO (mặc định bật). Cảnh báo chữ qua `WarningCenter` (khoá `node-input-budget`, `node-input-encoder`); công tắc, dòng trạng thái trên giao diện chờ mẫu.
+
 ## Kiểu chính
 
-`NodeBridge`, `NodeKeychainStore`, `NodesSettingsTab`, `NodeIndicator`
+`NodeBridge`, `NodeInputRelay`, `NodeInputEncoder`, `NodeKeychainStore`, `NodesSettingsTab`, `NodeIndicator`
 
 ## Tệp nguy hiểm
 
@@ -36,8 +38,10 @@ Phần thuần ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/NodeHostTests.sw
 
 | Tệp | Nội dung |
 | --- | --- |
-| `NodeBridge.swift` | `NodeBridge`: Máy chủ của Máy con (TM.5): bật tắt, gắn `/node/…` vào máy chủ chung và quảng bá Bonjour, chép cảnh đầu ra cho `NodeHub`, nhịp 1 giây (tình trạng, `NodeRow`, cảnh báo qua ân hạn 15 giây, nhịp giữ kết nối, lưu Keychain), lập Danh sách cần có ở hàng đợi riêng, giới hạn chép media khi LIVE; ghép, gán vai, gỡ; dòng cho Kiểm tra trước giờ; TM.10: chép phụ đề lớp hiệu ứng cho máy con (`publishCaptions`, `clearCaptions`). |
+| `NodeBridge.swift` | `NodeBridge`: Máy chủ của Máy con (TM.5): bật tắt, gắn `/node/…` vào máy chủ chung và quảng bá Bonjour, chép cảnh đầu ra cho `NodeHub`, nhịp 1 giây (tình trạng, `NodeRow`, cảnh báo qua ân hạn 15 giây, nhịp giữ kết nối, lưu Keychain), lập Danh sách cần có ở hàng đợi riêng, giới hạn chép media khi LIVE; ghép, gán vai, gỡ; dòng cho Kiểm tra trước giờ; TM.10: chép phụ đề lớp hiệu ứng cho máy con (`publishCaptions`, `clearCaptions`); TM.9: lập kế hoạch chuyển tiếp Nguồn vào (`updateRelay`), khoá `TCNodeRelayInputs`. |
 | `NodeIndicator.swift` | `NodeIndicator`, `NodePopover`: cụm máy con trên thanh công cụ (đèn xanh, vàng, đỏ và số máy đang nối; chỉ hiện khi bật và đã ghép) và bảng nhỏ từng máy kèm nút mở Cài đặt › Máy con. |
+| `NodeInputEncoder.swift` | `NodeInputEncoder`: một phiên nén H.264 phần cứng (VideoToolbox) cho một Nguồn vào chuyển tiếp (TM.9): High AutoLevel, thời gian thực, không khung B, khoá mỗi 2 giây, gửi bản ghi cấu hình (SPS, PPS) trước mỗi khung khoá; lỗi thì báo một lần. |
+| `NodeInputRelay.swift` | `NodeInputRelay`, `KeyFrameMailbox`, `NodeInputSurfaceCopier`: chuyển tiếp Nguồn vào sang máy con (TM.9): hàng đợi riêng theo nhịp 30 hay 15 khung/giây, lấy khung mới nhất từ `InputFrameHub`, IOSurface hoặc chép GPU sang bể `CVPixelBuffer`, nén khi có người nhận, nhịp giữ kết nối, đẩy vào `NodeInputFanout`; lỗi một nguồn chỉ tắt nguồn đó. |
 | `NodeKeychainStore.swift` | `NodeKeychainStore`: danh sách máy con đã ghép kèm mã thiết bị trong Keychain (mục `TrinhChieu.node`), đọc ghi ở nền có thời hạn; hỏng hay quá hạn thì coi như chưa ghép và báo nhẹ. |
 | `NodesSettingsTab.swift` | `NodesSettingsTab`, `NodeBlock`, `NodePairRequestView`: Cài đặt › Máy con theo mẫu `design/nodes.html`: công tắc Máy chủ, yêu cầu ghép kèm ô mã 6 số và lời báo sai mã, máy con đã ghép (vai từng màn, độ lệch, bản, media, phông, nguồn vào, gỡ), trạng thái rỗng, chép cả thư viện. |
 

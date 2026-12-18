@@ -164,6 +164,16 @@ public enum NodeHostText {
         }
     }
 
+    /// Cảnh báo nhẹ khi quá ngân sách chuyển tiếp Nguồn vào (TM.9; câu chữ theo đặc tả mục 6, chờ mẫu bổ sung).
+    public static func inputBudgetWarning(dropped: Int) -> String {
+        "Quá \(NodeInputBudget.maxSources) nguồn hình gửi máy con, \(dropped) nguồn nhỏ nhất giữ hình cũ trên máy con."
+    }
+
+    /// Cảnh báo nhẹ khi bộ nén phần cứng của máy chủ không nén được một nguồn (TM.9).
+    public static let inputEncoderWarning =
+        "Hệ thống chưa nén được một nguồn hình gửi máy con (bộ nén phần cứng bận); máy con giữ hình cũ của nguồn đó, "
+        + "màn LED không bị ảnh hưởng. Hệ thống thử lại sau 30 giây."
+
     /// Mã ổn định của một cảnh báo (để ẩn rồi hiện lại khi tình trạng đổi).
     public static func warningKey(_ warning: NodeWarning) -> String {
         switch warning {

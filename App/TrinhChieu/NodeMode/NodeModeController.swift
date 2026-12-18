@@ -83,6 +83,8 @@ import os
     @ObservationIgnored private let captionOverlay = CaptionOverlay()
     @ObservationIgnored private var captions: NodeCaptions?
     @ObservationIgnored private var captionExpiry = NodeCaptionExpiry()
+    /// Nguồn vào máy chủ chuyển tiếp (TM.9): ô Zoom, Sân khấu Zoom, camera.
+    @ObservationIgnored private let inputReceiver = NodeInputReceiver()
 
     /// Thời hạn mã ghép trên màn (bằng `NodeRegistry.Limits.requestLifetime` của máy chủ).
     static let pairingLifetime: TimeInterval = 300
@@ -109,7 +111,7 @@ import os
         guard stage == .starting, engine == nil else { return }
         let engine: RenderEngine
         do {
-            engine = try RenderEngine(mediaLocator: locator)
+            engine = try RenderEngine(mediaLocator: locator, inputs: inputReceiver.hub)
         } catch {
             logger.fault("Không tạo được lõi dựng hình: \(String(describing: error), privacy: .public)")
             stage = .failed(String(describing: error))
@@ -330,6 +332,7 @@ import os
         testPatternWindows.closeAll()
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         screenObserver = nil
+        inputReceiver.shutdown()
         session?.stop()
         session = nil
         syncTask?.cancel()
@@ -346,6 +349,7 @@ import os
         let session = NodeSession(client: client)
         session.onEffect = { [weak self] effect in self?.handle(effect) }
         self.session = session
+        inputReceiver.onReceivingChange = { [weak session] receiving in session?.send(.inputsReceiving(receiving)) }
         hasCredentials = credentials != nil
         session.send(.start(savedToken: credentials?.token, savedMasterID: credentials?.masterID))
         sentDisplays = nil
@@ -449,6 +453,8 @@ import os
             videoSync.receive(clock)
         case .captions(let next):
             receiveCaptions(next)
+        case .inputs(let next):
+            inputReceiver.setInputs(next)
         default:
             break
         }
@@ -490,6 +496,7 @@ import os
         drawn[presented.target] = presented.scene
         notePlaybackMedia()
         unreadableScenes = session?.client.gate.unreadableSceneCount ?? 0
+        inputReceiver.setWanted(Set(session?.client.gate.sceneInputs ?? []))
         guard let syncer else { return }
         let used = MediaManifestBuilder.mediaIDs(in: presented.scene)
         let urgent = session?.client.gate.missingMedia ?? presented.pendingMedia
@@ -517,8 +524,10 @@ import os
     }
 
     private func updateMediaSource() async {
-        guard let syncer else { return }
         let endpoint = token == nil ? nil : session?.client.endpoint
+        // TM.9: luồng Nguồn vào đi theo cùng máy chủ, cùng mã thiết bị với tải media.
+        inputReceiver.setMaster(endpoint, token: endpoint == nil ? nil : token)
+        guard let syncer else { return }
         await syncer.setSource(endpoint: endpoint, token: endpoint == nil ? nil : token)
     }
 
@@ -617,6 +626,7 @@ import os
                 if self.pairingCode != nil { self.refreshCards() }
                 if !self.testPattern.displays.isEmpty { self.refreshTestPattern() }
                 self.checkCaptionExpiry()
+                self.inputReceiver.tick()
             }
         }
     }
@@ -655,6 +665,7 @@ import os
         testPattern.clear()
         refreshTestPattern()
         dropCaptions()
+        inputReceiver.setMaster(nil, token: nil)
         session?.stop()
         session = nil
         token = nil
