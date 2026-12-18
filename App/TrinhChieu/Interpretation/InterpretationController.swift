@@ -288,11 +288,11 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             },
             onSegment: { [environment] segment in
                 // Dò theo lời hát (TA.7 PR 2): bộ dò tự bỏ qua khi bài đang lên không bật dò.
-                let text = segment.text
+                let heardText = segment.text
                 let segmentID = segment.id
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
-                        environment.lyricFollow.heard(text, segmentID: segmentID, environment: environment)
+                        environment.lyricFollow.heard(heardText, segmentID: segmentID, environment: environment)
                     }
                 }
                 // Chẩn đoán nhận dạng (Mac thử 2026-12-03: mất đuôi câu tiếng Anh): mọi đoạn nháp và chốt của Gemini.

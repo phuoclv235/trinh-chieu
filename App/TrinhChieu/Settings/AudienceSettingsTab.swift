@@ -86,7 +86,7 @@ struct AudienceSettingsTab: View {
     }
 
     private func row(_ title: String, detail: String?, _ path: WritableKeyPath<AudienceSettings, Bool>) -> some View {
-        SettingsRow(title: title, detail: detail) {
+        SettingsRow(title: LocalizedStringKey(title), detail: detail) {
             Toggle(isOn: binding(path)) { Text(verbatim: title) }
                 .labelsHidden()
                 .toggleStyle(.switch)
