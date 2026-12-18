@@ -83,6 +83,8 @@ public struct NodeClient: Sendable {
     private var started = false
     /// Đã đưa ra tầng ứng dụng một gói phụ đề có chữ (TM.10): máy chủ mở lại thì bỏ lớp phủ cũ.
     private var captionsShown = false
+    /// Đã đưa ra tầng ứng dụng một danh sách nguồn chuyển tiếp không rỗng (TM.9).
+    private var inputsShown = false
     private var token: String?
     private var savedMasterID: UUID?
     private var helloMasterID: UUID?
@@ -204,6 +206,10 @@ public struct NodeClient: Sendable {
         case .fontsMissing(let fonts):
             if fonts != missingFonts {
                 missingFonts = fonts
+                reportSoon(now: t)
+            }
+        case .inputsReceiving(let ids):
+            if gate.setReceivingInputs(ids) {
                 reportSoon(now: t)
             }
         }
@@ -454,8 +460,14 @@ public struct NodeClient: Sendable {
         var result = Set<Int>()
         var latest: [OutputTarget: Int] = [:]
         var latestCaptions: Int?
+        var latestInputs: Int?
         for (index, message) in messages.enumerated() {
             switch message.event {
+            case NodeEventName.inputs:
+                if let previous = latestInputs {
+                    result.insert(previous)
+                }
+                latestInputs = index
             case NodeEventName.captions:
                 if let previous = latestCaptions {
                     result.insert(previous)
@@ -538,6 +550,12 @@ public struct NodeClient: Sendable {
                 return
             }
             emitCaptions(value)
+        case NodeEventName.inputs:
+            guard let value = NodeCoding.decode(NodeInputs.self, from: message.data) else {
+                ignoredEvents += 1
+                return
+            }
+            emitInputs(value)
         default:
             // Máy chủ mới hơn có sự kiện máy con này chưa biết.
             ignoredEvents += 1
@@ -565,6 +583,10 @@ public struct NodeClient: Sendable {
             // còn nghĩa: bỏ lớp phủ (máy chủ đang dịch thì gói mới tới ngay sau cảnh).
             if epoch != nil, captionsShown {
                 emitCaptions(.off)
+            }
+            // Nguồn chuyển tiếp của lần chạy trước đã đóng ở máy chủ; danh sách mới tới trong lời chào.
+            if epoch != nil, inputsShown {
+                emitInputs(.none)
             }
             epoch = hello.epoch
             manifestVersion = nil
@@ -594,9 +616,17 @@ public struct NodeClient: Sendable {
         out.append(.captions(value))
     }
 
+    private mutating func emitInputs(_ value: NodeInputs) {
+        inputsShown = !value.items.isEmpty
+        out.append(.inputs(value))
+    }
+
     private mutating func revoked(now: TimeInterval) {
         if captionsShown {
             emitCaptions(.off)
+        }
+        if inputsShown {
+            emitInputs(.none)
         }
         out.append(.clearCredentials)
         token = nil
@@ -799,6 +829,10 @@ public struct NodeClient: Sendable {
         if let captions = snapshot.captions {
             emitCaptions(captions)
         }
+        // TM.9: danh sách nguồn chuyển tiếp hiện tại (máy chủ bản cũ không có khoá này).
+        if let inputs = snapshot.inputs {
+            emitInputs(inputs)
+        }
     }
 
     private mutating func mediaChanged(_ newSet: Set<MediaID>, plan: NodeMediaReport?, now: TimeInterval) {
@@ -981,15 +1015,19 @@ private struct LenientSnapshot: Decodable {
     var scenes: [Entry]
     /// TM.10: khoá vắng hay hỏng là không có.
     var captions: NodeCaptions?
+    /// TM.9: khoá vắng hay hỏng là không có.
+    var inputs: NodeInputs?
 
     private enum CodingKeys: String, CodingKey {
         case scenes
         case captions
+        case inputs
     }
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         scenes = try container.decode([Entry].self, forKey: .scenes)
         captions = (try? container.decodeIfPresent(NodeCaptions.self, forKey: .captions)) ?? nil
+        inputs = (try? container.decodeIfPresent(NodeInputs.self, forKey: .inputs)) ?? nil
     }
 }

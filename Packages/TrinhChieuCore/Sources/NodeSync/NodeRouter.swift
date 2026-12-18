@@ -14,11 +14,14 @@ public enum NodeResponse: Sendable, Hashable {
     /// Phục vụ tệp media: bảng đường không đọc tệp. Tầng ứng dụng (TM.5) gọi `NodeMediaResponse.plan` với mục của
     /// Danh sách cần có (`NodeHub.manifestItem`) rồi đọc byte ở nền; mã ngoài danh sách là `404`.
     case media(nodeID: NodeID, request: NodeMediaRequest)
+    /// Luồng Nguồn vào (TM.9, `GET /node/input/<id>`): bảng đường chỉ soát mã nguồn và mã thiết bị; tầng ứng dụng
+    /// hỏi ``NodeInputServing`` (``NodeConnection``): không chuyển tiếp là `404`, quá ngân sách `503`.
+    case input(nodeID: NodeID, source: InputSourceID)
 
     public var status: Int {
         switch self {
         case .full(let status, _, _): status
-        case .eventStream, .media: 200
+        case .eventStream, .media, .input: 200
         }
     }
 
@@ -26,7 +29,7 @@ public enum NodeResponse: Sendable, Hashable {
         switch self {
         case .full(_, let headers, _): headers
         case .eventStream(let headers, _): headers
-        case .media: NodeRouter.securityHeaders
+        case .media, .input: NodeRouter.securityHeaders
         }
     }
 
@@ -116,11 +119,16 @@ public struct NodeSceneSnapshot: Sendable, Equatable, Codable {
     /// Phụ đề lớp hiệu ứng hiện tại (TM.10), chỉ khi máy con được gán Đầu ra chính và máy chủ đã từng đặt; vắng thì
     /// không có khoá (máy con bản cũ không thấy khác). Máy con nhận `resync` lấy lại phụ đề ở đây.
     public var captions: NodeCaptions?
+    /// Nguồn vào đang chuyển tiếp (TM.9), khi máy chủ đã từng đặt; vắng thì không có khoá.
+    public var inputs: NodeInputs?
 
-    public init(epoch: UUID, scenes: [NodeSceneEnvelope], captions: NodeCaptions? = nil) {
+    public init(
+        epoch: UUID, scenes: [NodeSceneEnvelope], captions: NodeCaptions? = nil, inputs: NodeInputs? = nil
+    ) {
         self.epoch = epoch
         self.scenes = scenes
         self.captions = captions
+        self.inputs = inputs
     }
 }
 
@@ -213,11 +221,13 @@ public actor NodeRouter {
         case media(String)
         /// TM.7: máy con rời máy chủ (`POST /node/leave`).
         case leave
+        /// TM.9: luồng một Nguồn vào (`GET /node/input/<id>`).
+        case input(String)
 
         var method: String {
             switch self {
             case .pair, .clock, .report, .leave: "POST"
-            case .pairPoll, .events, .scene, .manifest, .media: "GET"
+            case .pairPoll, .events, .scene, .manifest, .media, .input: "GET"
             }
         }
 
@@ -235,6 +245,8 @@ public actor NodeRouter {
                     self = .pairPoll(rest)
                 } else if let rest = Self.suffix(path, after: "/node/media/") {
                     self = .media(rest)
+                } else if let rest = Self.suffix(path, after: "/node/input/") {
+                    self = .input(rest)
                 } else {
                     return nil
                 }
@@ -283,7 +295,7 @@ public actor NodeRouter {
         case .scene:
             let snapshot = NodeSceneSnapshot(
                 epoch: hub.epoch, scenes: await hub.currentScenes(for: nodeID),
-                captions: await hub.currentCaptions(for: nodeID))
+                captions: await hub.currentCaptions(for: nodeID), inputs: await hub.currentInputs)
             return Self.encoded(200, snapshot)
         case .clock:
             return clockSample(request, now: now)
@@ -309,6 +321,11 @@ public actor NodeRouter {
                 id: mediaID, range: request.headers["range"], ifRange: request.headers["if-range"],
                 ifNoneMatch: request.headers["if-none-match"])
             return .media(nodeID: nodeID, request: media)
+        case .input(let raw):
+            guard let decoded = raw.removingPercentEncoding, NodeInputItem.isValidID(decoded) else {
+                return Self.error(400, "input-id")
+            }
+            return .input(nodeID: nodeID, source: InputSourceID(decoded))
         case .leave:
             // Máy con rời có chủ ý: gỡ ngay (mã chết, luồng còn mở nhận `revoked`) thay vì báo mất liên lạc.
             await revoke(nodeID)

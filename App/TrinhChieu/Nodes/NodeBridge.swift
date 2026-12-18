@@ -665,6 +665,7 @@ import os
                 case .answered(let status): return .answered(status)
                 case .streamed: return .streamed
                 case .media(let status, _): return .answered(status)
+                case .input(let status, _): return status == 200 ? .streamed : .answered(status)
                 }
             })
     }

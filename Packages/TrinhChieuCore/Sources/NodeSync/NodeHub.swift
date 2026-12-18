@@ -44,6 +44,10 @@ public actor NodeHub {
     /// `captions`, lời chào giữ như cũ).
     private var captions: NodeCaptions?
     private var captionsLine: String?
+    /// Nguồn vào máy chủ đang chuyển tiếp (TM.9), bản mới nhất; `nil` khi máy chủ chưa từng đặt (không gửi `inputs`,
+    /// lời chào giữ như cũ).
+    private var inputs: NodeInputs?
+    private var inputsLine: String?
 
     /// `clock` chỉ dùng cho nhịp giữ kết nối của `SSEFanout`; giờ trong tin lấy từ tham số `now` của từng lời gọi.
     public init(
@@ -56,9 +60,10 @@ public actor NodeHub {
         self.masterID = masterID
         self.masterName = masterName
         self.epoch = epoch
-        // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, testPattern, ba cảnh, captions, manifest.
+        // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, testPattern, ba cảnh, captions, inputs,
+        // manifest.
         self.limits = SSEFanout.Limits(
-            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 9),
+            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 10),
             keepAlive: limits.keepAlive
         )
         self.clock = clock
@@ -330,6 +335,39 @@ public actor NodeHub {
         return captions
     }
 
+    // MARK: - Chuyển tiếp Nguồn vào (TM.9)
+
+    /// Các Nguồn vào máy chủ đang sẵn sàng chuyển tiếp. Trùng bản trước thì không phát; khác thì mọi máy con nhận
+    /// `inputs` (thay cả danh sách); máy nối mới nhận trong lời chào, `GET /node/scene` trả kèm cho máy con nhận `resync`.
+    public func setInputs(_ next: NodeInputs) async {
+        guard next != inputs, let line = NodeCoding.encodeLine(next) else {
+            return
+        }
+        inputs = next
+        inputsLine = line
+        for fanout in fanouts.values {
+            await fanout.publish(event: NodeEventName.inputs, data: line)
+        }
+    }
+
+    /// Danh sách nguồn chuyển tiếp mới nhất (đã đặt ít nhất một lần).
+    public var currentInputs: NodeInputs? { inputs }
+
+    /// Đầu ra đích mà ít nhất một máy con **đang có luồng mở** được gán: chỉ nguồn trong cảnh của các đích này mới cần
+    /// chuyển tiếp (``NodeInputPlanner``).
+    public var connectedTargets: Set<OutputTarget> {
+        var result = Set<OutputTarget>()
+        for (nodeID, ids) in listeners where !ids.isEmpty {
+            result.formUnion(assignments[nodeID]?.targets ?? [])
+        }
+        return result
+    }
+
+    /// Cảnh đã phát gần nhất của các Đầu ra đích (cho ``NodeInputPlanner``).
+    public func publishedScenes(for targets: Set<OutputTarget>) -> [RenderScene] {
+        OutputTarget.allCases.filter { targets.contains($0) }.compactMap { published[$0]?.scene }
+    }
+
     // MARK: - Danh sách cần có
 
     /// Danh sách cần có mới (TM.3; mọi máy con dùng chung một danh sách ở đợt đầu). `version` khác lần trước thì mọi
@@ -477,6 +515,10 @@ public actor NodeHub {
         // TM.10: phụ đề sau cảnh, chỉ khi đã từng đặt và máy con có Đầu ra chính.
         if assignment.targets.contains(.program) {
             await publishCurrentCaptions(to: fanout)
+        }
+        // TM.9: nguồn chuyển tiếp, chỉ khi máy chủ đã từng đặt.
+        if let inputsLine {
+            await fanout.publish(event: NodeEventName.inputs, data: inputsLine)
         }
         // Đã có Danh sách cần có thì báo luôn phiên bản, máy con khỏi đoán.
         await publishManifestNotice(to: fanout)

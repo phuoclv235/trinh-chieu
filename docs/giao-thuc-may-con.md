@@ -22,6 +22,7 @@ Tên đường, mã trạng thái, tên sự kiện và tên trường dưới �
 | `GET /node/manifest` | Có | `200` Danh sách cần có (mục "Danh sách cần có"). Chưa có `404 {"error":"no-manifest"}` |
 | `POST /node/leave` (TM.7) | Có | `200 {"result":"ok"}`: máy con rời ("Rời máy chủ này…"), máy chủ gỡ ngay như bấm Gỡ (mã chết, luồng đóng). Máy chủ bản cũ trả `404`; máy con bỏ qua mọi lỗi và vẫn xoá mã của mình |
 | `GET /node/media/<MediaID>` | Có | Tệp media, có `Range` (mục "Tải media"). Mã media ngoài Danh sách cần có `404 {"error":"not-in-manifest"}`. Mã media được giải mã phần trăm; rỗng, có `/`, `\`, là `.` hay `..`, có ký tự điều khiển, quá 256 ký tự `400 {"error":"media-id"}` |
+| `GET /node/input/<InputSourceID>` (TM.9) | Có | `200`, `Content-Type: application/x-trinhchieu-input`, không `Content-Length`: luồng bản ghi vô hạn của một Nguồn vào (mục "Chuyển tiếp Nguồn vào"). Nguồn không đang chuyển tiếp (hay máy chủ không có bộ nén) `404 {"error":"not-relayed"}`; quá 32 kết nối luồng nguồn `503 {"error":"busy"}` kèm `Retry-After: 5`. Mã nguồn giải mã phần trăm; rỗng, có `/`, `\`, là `.` hay `..`, có ký tự điều khiển, quá 128 ký tự `400 {"error":"input-id"}`. Máy chủ bản cũ trả `404 {"error":"not-found"}` |
 
 Mã thiết bị đi trong tiêu đề `Authorization: Bearer <mã>`. Máy con là ứng dụng (`URLSession`), không phải trình duyệt, nên không có đường nào nhận mã qua truy vấn.
 
@@ -73,7 +74,9 @@ Mã thiết bị thật là 43 ký tự base64url (32 byte ngẫu nhiên), ở v
 
 | `captions` (TM.10) | `{"en":["Line 1"],"only":"vi","paragraph":true,"placement":{"canvas":{"height":1080,"width":1920},"frame":{"height":280,"width":1728,"x":96,"y":760}},"vi":["Dòng 1"]}`: phụ đề lớp hiệu ứng (`CaptionStyle.overlay`) của Đầu ra chính, đúng đầu vào `CaptionOverlay.update` của máy chủ; máy con vẽ cùng lớp phủ trên các màn vai Đầu ra chính và ô xem trước. `only` (`vi` hoặc `en`) vắng là hai chiều; `placement` (điểm ảnh của khung vẽ) vắng là ẩn lớp phủ (phụ đề đang ẩn); `{"off":true}` là bỏ hẳn lớp phủ (tắt phiên dịch, đổi kiểu). Chỉ gửi cho máy con có ít nhất một màn vai Đầu ra chính; gói trùng gói trước không gửi; không tính vào `revision`. Tối đa 32 dòng mỗi cột, 4 000 ký tự mỗi dòng; trường hỏng về mặc định, vùng hỏng là ẩn. Gửi lúc nối mới sau các `scene` (và khi vừa được gán Đầu ra chính) nếu máy chủ đã từng gửi, kể cả gói `off` |
 
-Sự kiện mới của TM.7, TM.10 là thêm vào, không tăng `proto`: máy con bản cũ bỏ sự kiện lạ (`NodeClient.ignoredEvents`), máy chủ bản cũ không gửi chúng.
+| `inputs` (TM.9) | `{"items":[{"fps":30,"height":720,"id":"zoom-1","width":1280}]}`: các Nguồn vào máy chủ đang sẵn sàng chuyển tiếp (mục "Chuyển tiếp Nguồn vào"), thay cả danh sách; rỗng là không còn nguồn nào. `adjust` (tuỳ chọn, như `InputSource.adjust`: sáng, tương phản, bão hoà, cân trắng, xoay 180 độ) là chỉnh hình nguồn của máy chủ, máy con áp lúc vẽ như máy chủ. Gửi mọi máy con khi danh sách đổi; gói trùng không gửi; tối đa 16 mục, mục hỏng (mã rỗng, có `/`, cỡ ngoài 1 đến 8192) bị bỏ riêng mục đó, trùng mã giữ mục đầu. Gửi lúc nối mới sau các `scene` và `captions` (trước `manifest`) khi máy chủ đã từng đặt; `GET /node/scene` trả kèm khoá `inputs` |
+
+Sự kiện mới của TM.7, TM.9, TM.10 là thêm vào, không tăng `proto`: máy con bản cũ bỏ sự kiện lạ (`NodeClient.ignoredEvents`), máy chủ bản cũ không gửi chúng.
 
 Ví dụ một sự kiện trên dây:
 
@@ -86,7 +89,7 @@ data: {"displays":{"D1":"program"}}
 
 ### Thứ tự lúc nối
 
-- **Nối mới** (không gửi `Last-Event-ID`, gửi số không còn trong bộ đệm, hoặc `epoch` không khớp): `hello`, `assign`, rồi một `scene` cho mỗi Đầu ra đích được gán đã có cảnh (thứ tự `program`, `broadcast`, `stage`), rồi `manifest` nếu máy chủ đã có Danh sách cần có, rồi các sự kiện mới. Từ TM.7: sau `assign` có thêm `config` (nếu máy chủ đã đặt) và `testPattern` (nếu đang bật cho máy này), trước các `scene`. Từ TM.10: sau các `scene` có `captions` (nếu máy chủ đã từng gửi và máy con có Đầu ra chính), trước `manifest`.
+- **Nối mới** (không gửi `Last-Event-ID`, gửi số không còn trong bộ đệm, hoặc `epoch` không khớp): `hello`, `assign`, rồi một `scene` cho mỗi Đầu ra đích được gán đã có cảnh (thứ tự `program`, `broadcast`, `stage`), rồi `manifest` nếu máy chủ đã có Danh sách cần có, rồi các sự kiện mới. Từ TM.7: sau `assign` có thêm `config` (nếu máy chủ đã đặt) và `testPattern` (nếu đang bật cho máy này), trước các `scene`. Từ TM.10: sau các `scene` có `captions` (nếu máy chủ đã từng gửi và máy con có Đầu ra chính), trước `manifest`. Từ TM.9: sau `captions` có `inputs` (nếu máy chủ đã từng đặt), trước `manifest`.
 - **Nối lại:** gửi `Last-Event-ID: <id cuối đã nhận>` **và** `X-Node-Epoch: <epoch của hello đã nhận>`. Cùng `epoch` và số còn trong bộ đệm (64 sự kiện) thì nhận tiếp từ sau số đó, không lặp, không sót, không có `hello`. Thiếu `X-Node-Epoch` hay khác `epoch` thì coi như nối mới: số `id` đếm lại từ đầu mỗi lần máy chủ mở, nên số cũ của lần mở trước không được dùng.
 - **Máy con chậm:** hàng đợi của nó quá 32 sự kiện thì bị bỏ cả hàng, thay bằng một `resync`; máy con khác không bị ảnh hưởng. Máy chủ không bao giờ chờ máy con.
 - Một máy con có tối đa 2 kết nối luồng cùng lúc (kết nối cũ chưa kịp đóng khi nối lại); kết nối thứ ba làm kết nối cũ nhất đóng.
@@ -146,6 +149,27 @@ Luồng SSE của máy con có trần 16 MB byte đã nhận mà chưa xử lý 
 ### Phụ đề lớp hiệu ứng (TM.10)
 
 Máy chủ đưa gói `captions` vào `NodeHub` qua hộp thư giữ bản mới nhất (hub bận thì gói giữa bị gộp), mỗi lần vẽ lại lớp hiệu ứng (`InterpretationController.refreshOverlay`) và mỗi lần bỏ lớp phủ. Máy chủ không cho máy con nối vào thì không làm gì. Máy con giữ một `CaptionOverlay` (cùng mã với máy chủ) và vẽ lên `RenderEngine.overlayHosts(for: .program)`: cửa sổ đầu ra vai Đầu ra chính và ô xem trước trong cửa sổ máy con. Bỏ lớp phủ khi: gói `off`, `bye`, bị thu hồi, rời máy chủ, không còn màn vai Đầu ra chính (màn đổi vai thì lớp của màn đó tự gỡ), máy chủ mở lại (`hello` có `epoch` mới). Mất máy chủ (pha rời `online`, hay luồng im quá 20 giây) thì phụ đề đang hiện bỏ sau 10 giây (`NodeCaptionExpiry`); hình nền vẫn giữ khung cuối. Nhận `resync` thì lấy lại phụ đề trong thân `GET /node/scene`.
+
+### Chuyển tiếp Nguồn vào (TM.9)
+
+Ô Zoom, Sân khấu Zoom, camera, chụp cửa sổ (mục `.input` của cảnh) chỉ có ở máy chủ. Máy chủ nén H.264 từng nguồn đang nằm trong cảnh của ít nhất một máy con đang nối (theo vai được gán), máy con giải nén thành Nguồn vào **cùng mã** rồi vẽ như nguồn tại chỗ (cắt, vùng nguồn, bo góc, Sân khấu y như máy chủ). Đặc tả: `plans/giai-doan-2b/TM.9-chuyen-tiep-nguon-vao.md`.
+
+- **Ngân sách** (`NodeInputBudget`): mỗi nguồn tối đa 1280×720 (giữ tỉ lệ, không phóng to, số chẵn), 30 khung/giây, H.264 High tự chọn mức, thời gian thực, không khung B, khung khoá mỗi 2 giây và ngay khi có kết nối mới hay một máy con vừa bị bỏ khung; 4 Mb/s (Sân khấu Zoom `zoom-stage` 6 Mb/s). Tối đa 4 nguồn (`NodeInputPlanner`: diện tích thấy được lớn nhất trên cảnh trước, nguồn đang chọn được cộng 10% khi so để không đổi qua lại); nguồn bị bỏ thì máy con giữ khung cuối của lớp, máy chủ báo cảnh báo nhẹ. Vòng dựng hình của máy chủ rớt khung thì hạ 15 khung/giây, 5 giây liền không rớt thì về 30 (`NodeInputRateGovernor`). Chỉ bộ nén phần cứng; không có hay lỗi thì tắt chuyển tiếp nguồn đó, không rơi về nén phần mềm. Không máy con nào mở luồng nguồn nào thì không nén gì. Khoá `UserDefaults` `TCNodeRelayInputs` (mặc định bật) tắt cả việc chuyển tiếp.
+- **Bản ghi** (số nguyên big-endian; `NodeInputRecord`, `NodeInputRecordWriter`, `NodeInputRecordParser`): `type` (1 byte) · `flags` (1 byte, bit 0 = khung khoá) · `pts` (8 byte, mili giây theo đồng hồ máy chủ) · `length` (4 byte) · `payload`.
+  - `type 1` cấu hình (`NodeInputConfig`): rộng (2 byte), cao (2 byte), số bộ tham số (1 byte, 1 đến 8), rồi từng bộ (SPS trước, PPS sau) dạng độ dài 2 byte + dữ liệu. Luôn đứng trước khung khoá đầu tiên của kết nối và mỗi khi cỡ hình đổi.
+  - `type 2` khung: một đơn vị truy cập AVCC (mỗi NAL có tiền tố độ dài 4 byte; máy chủ đổi tiền tố 1, 2 byte về 4, `NodeH264`).
+  - `type 3` nhịp: không thân, mỗi 2 giây khi nguồn đứng hình.
+  - Loại lạ: bỏ qua theo `length`. `length` quá 4 MB (kể cả loại lạ): luồng hỏng, máy con đóng và nối lại.
+
+```text
+GET /node/input/zoom-1   Authorization: Bearer <mã>
+200  Content-Type: application/x-trinhchieu-input
+02 01 00 00 01 8F 0D 2A 3B 10 00 00 00 02 09 08    (khung khoá, pts 1713912822544, 2 byte thân)
+```
+
+- **Máy chủ** (`NodeInputFanout`, tầng ứng dụng `NodeInputRelay`): mỗi kết nối một hàng chờ riêng (`NodeInputOutbox`, `NodeInputBacklog`): **chậm thì bỏ khung**, hàng quá 1 giây dữ liệu hay 2 MB thì bỏ hết khung tới khung khoá kế (giữ cấu hình mới nhất) và xin bộ nén ra khung khoá ngay; máy con chậm không làm chậm bộ nén hay máy con khác. Kết nối mới nhận ngay cấu hình đã có rồi chờ khung khoá. Cùng máy con mở lại cùng nguồn thì kết nối cũ đóng. Hãm khi LIVE của tải media không áp cho luồng này. Lỗi bộ nén, nguồn biến mất: đóng phiên nén của nguồn đó, gỡ khỏi `inputs` (kết nối của nó đóng); nguồn có lại thì tự mở lại. Không ảnh hưởng đầu ra của máy chủ.
+- **Máy con** (`NodeInputSubscriptions`, tầng ứng dụng `NodeInputReceiver`): chỉ mở đường cho nguồn vừa có trong cảnh đang chiếu (`NodeSceneGate.sceneInputs`) vừa có trong `inputs`; cảnh hết dùng nguồn thì đóng sau 5 giây; nguồn rời `inputs` thì đóng ngay. Đứt luồng: giữ khung cuối, nối lại theo `NodeReconnectPolicy`; quá 10 giây không có khung và nhịp, hay giải nén lỗi 3 khung liền (`NodeInputStreamHealth`), thì đóng và mở lại (chờ khung khoá mới). Nguồn đang có hình không còn tính trong `unsupportedInputs` của báo cáo. Chưa có khung thì mục `input` bị bỏ qua như trước (lớp dưới lộ ra, không tô đen). Tách nền (`InputRef.cutout`): máy con chưa có mặt nạ, vẽ nguyên khung. Tiếng của Zoom và camera không sang máy con.
+- **Máy con bản cũ** bỏ qua sự kiện `inputs`, không mở đường mới: như trước TM.9. **Máy chủ bản cũ** không gửi `inputs` nên máy con không mở đường nào.
 
 ### Khớp vị trí video (TM.7)
 

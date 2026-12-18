@@ -487,6 +487,9 @@ public actor NodeSimulation {
             case .captions(let captions):
                 // TM.10: kịch bản mẫu không đặt phụ đề nên dòng này không có trong đầu ra mẫu.
                 log("\(node.name) phụ đề: " + (captions.isVisible ? "hiện" : "bỏ"))
+            case .inputs(let inputs):
+                // TM.9: kịch bản mẫu không chuyển tiếp nguồn vào nên dòng này không có trong đầu ra mẫu.
+                log("\(node.name) nguồn chuyển tiếp: \(inputs.items.count)")
             }
         }
     }
@@ -581,7 +584,7 @@ public actor NodeSimulation {
             node.subscriptionGeneration = generation
             node.streamDeliveredAt = max(back, node.streamDeliveredAt)
             schedule(node.streamDeliveredAt, .client(index, .streamOpened(request.id), link: link))
-        case .media:
+        case .media, .input:
             let body = NodeCoding.encodeLine(NodeErrorBody(error: "not-found")) ?? "{}"
             schedule(back, .client(index, .response(request.id, status: 404, headers: [:], body: body), link: link))
         }

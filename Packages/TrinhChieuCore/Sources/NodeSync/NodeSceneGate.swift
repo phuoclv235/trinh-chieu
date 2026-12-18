@@ -91,6 +91,8 @@ public struct NodeSceneGate: Sendable {
     private var unreadableTargets: Set<OutputTarget> = []
     /// Có tin hỏng tới mức không đọc được cả Đầu ra đích; xoá khi nhận được bất kỳ cảnh đọc được nào.
     private var unreadableUnknown = false
+    /// Nguồn vào đang có hình từ máy chủ (TM.9): mục `input` của chúng được vẽ như nguồn tại chỗ, không tính là thiếu.
+    public private(set) var receivingInputs: Set<InputSourceID> = []
 
     /// Số Đầu ra đích hiện đang kẹt ở cảnh không đọc được (trạng thái hiện tại, gửi trong báo cáo).
     public var unreadableSceneCount: Int { unreadableTargets.count + (unreadableUnknown ? 1 : 0) }
@@ -194,9 +196,26 @@ public struct NodeSceneGate: Sendable {
         Self.merged(states.filter { assigned.contains($0.key) }.values.map(\.pendingMedia))
     }
 
-    /// Nguồn vào máy con không có, của mọi Đầu ra đích, không trùng, xếp theo mã.
+    /// Nguồn vào máy con không có (không đang nhận hình từ máy chủ), của mọi Đầu ra đích, không trùng, xếp theo mã.
     public var unsupportedInputs: [InputSourceID] {
+        sceneInputs.filter { !receivingInputs.contains($0) }
+    }
+
+    /// Mọi nguồn vào cảnh đang vẽ của các Đầu ra đích được gán dùng, không trùng, xếp theo mã (TM.9: máy con mở luồng
+    /// chuyển tiếp cho các nguồn này).
+    public var sceneInputs: [InputSourceID] {
         Self.merged(states.filter { assigned.contains($0.key) }.values.map(\.unsupportedInputs))
+    }
+
+    /// Đặt các nguồn đang nhận hình (TM.9). Mục `input` của chúng vẫn nằm nguyên trong cảnh (lõi dựng hình vẽ khi có
+    /// khung, chưa có khung thì bỏ qua: lớp dưới lộ ra, không tô đen). `true` khi đổi.
+    @discardableResult
+    public mutating func setReceivingInputs(_ ids: Set<InputSourceID>) -> Bool {
+        guard ids != receivingInputs else {
+            return false
+        }
+        receivingInputs = ids
+        return true
     }
 
     /// Dựng báo cáo gửi máy chủ từ cổng, đồng hồ và thông tin máy.
