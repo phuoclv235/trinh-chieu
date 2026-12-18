@@ -142,7 +142,7 @@ struct FuzzRandom: RandomNumberGenerator {
                 .setLook(.broadcast, lookID: look), .setLayerMedia(.background, clip), .setInputLive(.zoomWindow, true),
                 .setCaptionsVisible(.program, true), .setStageMessage("Mời đứng"), .setMediaMuted(true),
                 .startItemCountdown(2), .playAudio(audio, loop: true), .setLayerMedia(.overlay, missing),
-                .runMacro(macro.id),
+                .runMacro(macro.id), .setLedCountdown(slot: 2, style: nil),
             ])
         planItems.append(.presentation(songItem))
         // Mục thứ hai đặt lại một phần cùng thứ (nền, thông báo), không trả lại.

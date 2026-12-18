@@ -387,6 +387,19 @@
       row.appendChild(button);
       box.appendChild(row);
     });
+    // Khối đếm ngược trên LED (TB.5): bật theo khe Đồng hồ đang chọn trên máy, gỡ khi đang hiện.
+    var countdown = s.ledCountdown;
+    var cdRow = el("div", "rm-layer ly-countdown" + (countdown ? "" : " is-empty"));
+    cdRow.appendChild(el("i"));
+    var cdLabel = el("span");
+    cdLabel.appendChild(el("b", "", "Đếm ngược LED"));
+    cdLabel.appendChild(el("small", "", countdown ? "Đồng hồ " + countdown + " đang hiện" : "Không hiện"));
+    cdRow.appendChild(cdLabel);
+    var cdButton = el("button", "btn", countdown ? "Gỡ" : "Lên LED");
+    cdButton.disabled = disabled;
+    cdButton.addEventListener("click", function () { send({ type: "toggleLedCountdown" }); });
+    cdRow.appendChild(cdButton);
+    box.appendChild(cdRow);
     var audio = s.audio;
     var audioRow = el("div", "rm-layer ly-audio" + (audio ? "" : " is-empty"));
     audioRow.appendChild(el("i"));

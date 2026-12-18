@@ -89,6 +89,18 @@ import Foundation
             return Line(
                 text: ExternalDeviceText.actionLine(command, deviceName: usable ? device?.name : nil),
                 icon: "antenna.radiowaves.left.and.right", isMissing: !usable)
+        case .setLedCountdown(let slot, let style):
+            guard let slot else {
+                return Line(text: "Gỡ đếm ngược khỏi LED", icon: "stopwatch")
+            }
+            let library = environment.settings.value.countdown
+            if let style, library.style(style) == nil {
+                return Line(
+                    text: "Đếm ngược \(TimerNames.title(slot)) lên LED: kiểu không còn trên máy này, sẽ bỏ qua",
+                    icon: "stopwatch", isMissing: true)
+            }
+            let name = style.flatMap(library.style)?.name ?? library.style(forSlot: slot).name
+            return Line(text: "Đếm ngược \(TimerNames.title(slot)) lên LED, kiểu “\(name)”", icon: "stopwatch")
         case .runLightScene(let id, let fade), .releaseLightScene(let id, let fade):
             return lightLine(action, sceneID: id, fade: fade, directory: environment.lighting.sceneDirectory)
         }

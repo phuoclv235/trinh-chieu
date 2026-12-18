@@ -93,6 +93,9 @@ public enum QuickBoardResolver {
             return [.goLive(source, slideIndex: index)]
         case .macro(let id):
             return [.runMacro(id)]
+        case .ledCountdown(let timerSlot):
+            // Bật tắt: khối đang hiện khe này thì gỡ, không thì lên (đổi khe nếu khối đang hiện khe khác).
+            return [.setLedCountdown(slot: active ? nil : timerSlot, style: nil)]
         }
     }
 
@@ -125,6 +128,8 @@ public enum QuickBoardResolver {
             return firstEnabled(provider.sequence(for: .presentation(id: document, arrangementID: nil))) != nil
         case .macro(let id):
             return provider.macro(id) != nil
+        case .ledCountdown(let slot):
+            return TimerState.slots.contains(slot)
         }
     }
 
@@ -148,6 +153,8 @@ public enum QuickBoardResolver {
             return liveDocument(state: state, provider: provider) == document
         case .macro:
             return false
+        case .ledCountdown(let slot):
+            return state.ledCountdown?.slot == slot
         }
     }
 

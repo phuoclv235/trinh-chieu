@@ -126,6 +126,29 @@ struct PreServiceLoopTests {
         #expect(plain.groups.first?.slides.first?.elements.isEmpty == true)
     }
 
+    @Test("TB.5 PR 3: đếm ngược trên LED thay khối chữ; trang đầu đặt đồng hồ tới giờ, chạy, đưa khối lên")
+    func ledCountdown() throws {
+        let style = CountdownStyle.corner.id
+        let led = PreServiceLoop.LedCountdown(slot: 1, hour: 9, minute: 30, style: style)
+        let options = PreServiceLoop.Options(ledCountdown: led)
+        let (presentation, _) = Self.build([Self.image(1), Self.image(2)], options: options)
+        let slides = presentation.groups.flatMap(\.slides)
+        #expect(slides.allSatisfy { $0.elements.isEmpty })
+        #expect(
+            slides[0].actions.prefix(3) == [
+                .setTimer(1, .countdownTo(hour: 9, minute: 30)), .startTimer(1),
+                .setLedCountdown(slot: 1, style: style),
+            ])
+        #expect(slides[1].actions.count == 1)
+        #expect(PreServiceLoop.isLoop(presentation))
+        // Giờ sai: về khối chữ như cũ.
+        let bad = PreServiceLoop.Options(
+            ledCountdown: PreServiceLoop.LedCountdown(slot: 1, hour: 25, minute: 0, style: nil))
+        let (fallback, _) = Self.build([Self.image(1)], options: bad)
+        #expect(fallback.groups.first?.slides.first?.elements.count == 1)
+        #expect(PreServiceLoop.anchor(for: .bottomLeading) == .bottomLeft)
+    }
+
     @Test("Quá 200 media: cắt bớt, có cảnh báo")
     func truncated() {
         let (presentation, warnings) = Self.build((0..<205).map { Self.image($0) })

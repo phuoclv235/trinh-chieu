@@ -76,6 +76,22 @@ struct RemoteStateMapperTests {
         #expect(previews[0].preview == "Dòng một / Dòng hai")
     }
 
+    @Test("Khối đếm ngược trên LED: chỉ quyền đầy đủ thấy khe, nút bật tắt được gửi từ remote")
+    func ledCountdown() {
+        var state = ShowState()
+        state.ledCountdown = LedCountdown(slot: 3, styleID: UUID())
+        let input = RemoteStateMapper.input(state: state, sequence: nil, names: .init(), now: Date())
+        #expect(input.ledCountdown == 3)
+        let full = RemoteStateBuilder.state(input, role: .operator, rev: 1, serverTime: Date())
+        #expect(full.ledCountdown == 3)
+        let advance = RemoteStateBuilder.state(input, role: .advance, rev: 1, serverTime: Date())
+        #expect(advance.ledCountdown == nil)
+        #expect(RemoteRole.operator.allows(.toggleLedCountdown))
+        #expect(!RemoteRole.advance.allows(.toggleLedCountdown))
+        let empty = RemoteStateMapper.input(state: ShowState(), sequence: nil, names: .init(), now: Date())
+        #expect(empty.ledCountdown == nil)
+    }
+
     static func device(_ id: String, name: String = "iPhone GIA", seen: Date = Date(timeIntervalSince1970: 0))
         -> RemoteDevice
     {
