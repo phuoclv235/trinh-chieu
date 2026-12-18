@@ -218,8 +218,11 @@ private struct FullModeCommands: Commands {
         InterpretationCommands(environment: environment, controller: interpretation)
         SettingsTransferCommands(environment: environment, interpretation: interpretation)
         OutputLookCommands()
-        LibraryWindowCommands()
-        SheetExportCommands(environment: environment)
+        // CI-32: khối `.commands` tối đa 10 phần tử; các cửa sổ Thư viện gộp vào một `Group`.
+        Group {
+            LibraryWindowCommands()
+            SheetExportCommands(environment: environment)
+        }
         OutputCommands(environment: environment)
         LightingCommands(environment: environment)
         ComposeAssistantCommands(environment: environment)

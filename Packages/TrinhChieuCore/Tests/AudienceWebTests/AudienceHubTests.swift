@@ -115,11 +115,15 @@ struct AudienceHubTests {
         #expect(events.last?.data == song(10, "dòng 10").json)
         #expect(await hub.current.revision == 10)
     }
+}
 
+/// Hẹn giờ thật dưới máy bận (CI-14): chạy ở bước hiệu năng, tuần tự, nên không bị bể hợp tác chặn bởi suite khác.
+@Suite("AudienceHub: AudienceHubPerformanceTests đồng hồ thật", .serialized)
+struct AudienceHubPerformanceTests {
     @Test("Gộp theo đồng hồ thật: trạng thái cuối tự ra sau khoảng gộp")
     func coalesceRealTime() async throws {
         let hub = AudienceHub()
-        let id = await Self.subscribe(hub)
+        let id = await AudienceHubTests.subscribe(hub)
         _ = await hub.takePending(id)
         for revision in 1...10 {
             await hub.publish(song(revision, "dòng \(revision)"))
