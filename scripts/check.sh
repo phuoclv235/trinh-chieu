@@ -184,7 +184,11 @@ replay_node() {
   # TM.7b: "Đổi đồng khung" (cảnh mang applyAt), tệp mẫu riêng.
   actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-doi-dong-khung.jsonl" \
     2>/dev/null) || return 1
-  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-doi-dong-khung.txt")")
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-doi-dong-khung.txt")") || return 1
+  # TM.12: camera cắm ở máy con gửi hình về máy chủ, tệp mẫu riêng.
+  actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-camera-may-con.jsonl" \
+    2>/dev/null) || return 1
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-camera-may-con.txt")")
 }
 step "Kịch bản máy con (node-replay)" replay_node
 step "Test TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --skip PerformanceTests

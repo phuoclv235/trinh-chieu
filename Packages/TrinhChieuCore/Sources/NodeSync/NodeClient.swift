@@ -22,6 +22,8 @@ public struct NodeClient: Sendable {
     public static let incompatibleRetry: TimeInterval = 60
     public static let fullRetry: TimeInterval = 30
     public static let silenceLimit: TimeInterval = 35
+    /// Mất máy chủ chừng này giây thì thôi gửi camera về (TM.12): đèn camera của máy con tắt.
+    public static let uplinkHold: TimeInterval = 10
     public static let reportInterval: TimeInterval = 2
     /// Hai báo cáo cách nhau ít nhất chừng này (không quá 4 lần mỗi giây).
     public static let minReportGap: TimeInterval = 0.25
@@ -90,6 +92,12 @@ public struct NodeClient: Sendable {
     private var lookCaptionsShown: Set<UUID> = []
     /// Đã đưa ra tầng ứng dụng một danh sách nguồn chuyển tiếp không rỗng (TM.9).
     private var inputsShown = false
+    /// Đã đưa ra một `uplinks` không rỗng (TM.12).
+    private var uplinksShown = false
+    /// Lúc mất luồng sự kiện (đồng hồ đơn điệu); `nil` khi đang nối hay chưa từng nối.
+    private var offlineSince: TimeInterval?
+    private var cameraShare: NodeCameraShare?
+    private var cameras: [NodeCameraInfo] = []
     private var token: String?
     private var savedMasterID: UUID?
     private var helloMasterID: UUID?
@@ -161,6 +169,15 @@ public struct NodeClient: Sendable {
             headers: ["Authorization": "Bearer " + token], body: "")
     }
 
+    /// Phần đầu yêu cầu `POST /node/uplink/<id>` gửi camera về máy chủ (TM.12; tầng ứng dụng viết thẳng ra một kết nối
+    /// TCP rồi chờ `101`). `nil` khi chưa có mã thiết bị hay chưa biết máy chủ.
+    public func uplinkRequestHead(_ id: InputSourceID) -> Data? {
+        guard let token, let endpoint else {
+            return nil
+        }
+        return NodeUplinkCommands.requestHead(id: id, token: token, host: endpoint.host, port: endpoint.port)
+    }
+
     // MARK: - Sự kiện
 
     public mutating func handle(_ event: NodeClientEvent, now: NodeClientTime) -> [NodeClientEffect] {
@@ -225,6 +242,13 @@ public struct NodeClient: Sendable {
             if gate.setReceivingInputs(ids) {
                 reportSoon(now: t)
             }
+        case .camerasChanged(let share, let list):
+            let cleaned = share == .on ? NodeCameraInfo.cleaned(list) : []
+            if share != cameraShare || cleaned != cameras {
+                cameraShare = share
+                cameras = cleaned
+                reportSoon(now: t)
+            }
         }
         let result = out
         out = []
@@ -243,6 +267,8 @@ public struct NodeClient: Sendable {
         }
         inFlight = [:]
         flushHeld()
+        clearUplinks()
+        offlineSince = nil
         started = true
         token = saved.flatMap { NodeRegistry.isWellFormedToken($0) ? $0 : nil }
         savedMasterID = token == nil ? nil : masterID
@@ -478,8 +504,14 @@ public struct NodeClient: Sendable {
         var latest: [NodeChannel: Int] = [:]
         var latestCaptions: [UUID?: Int] = [:]
         var latestInputs: Int?
+        var latestUplinks: Int?
         for (index, message) in messages.enumerated() {
             switch message.event {
+            case NodeEventName.uplinks:
+                if let previous = latestUplinks {
+                    result.insert(previous)
+                }
+                latestUplinks = index
             case NodeEventName.inputs:
                 if let previous = latestInputs {
                     result.insert(previous)
@@ -577,6 +609,12 @@ public struct NodeClient: Sendable {
                 return
             }
             emitInputs(value)
+        case NodeEventName.uplinks:
+            guard let value = NodeCoding.decode(NodeUplinks.self, from: message.data) else {
+                ignoredEvents += 1
+                return
+            }
+            emitUplinks(value)
         default:
             // Máy chủ mới hơn có sự kiện máy con này chưa biết.
             ignoredEvents += 1
@@ -596,6 +634,7 @@ public struct NodeClient: Sendable {
             return
         }
         helloMasterID = hello.masterID
+        offlineSince = nil
         reconnect.reset()
         reconnectAttempt = 0
         setPhase(.online)
@@ -608,6 +647,10 @@ public struct NodeClient: Sendable {
             // Nguồn chuyển tiếp của lần chạy trước đã đóng ở máy chủ; danh sách mới tới trong lời chào.
             if epoch != nil, inputsShown {
                 emitInputs(.none)
+            }
+            // TM.12: camera máy chủ cũ cần không còn nghĩa; máy chủ mới gửi lại trong lời chào nếu cần.
+            if epoch != nil {
+                clearUplinks()
             }
             flushHeld()
             epoch = hello.epoch
@@ -672,11 +715,35 @@ public struct NodeClient: Sendable {
         out.append(.inputs(value))
     }
 
+    private mutating func emitUplinks(_ value: NodeUplinks) {
+        uplinksShown = !value.items.isEmpty
+        out.append(.uplinks(value))
+    }
+
+    /// Dừng mọi camera đang gửi về (nếu có).
+    private mutating func clearUplinks() {
+        if uplinksShown {
+            emitUplinks(.none)
+        }
+    }
+
+    /// Mất máy chủ quá ``uplinkHold`` giây thì thôi gửi camera (đèn camera tắt). Xét lúc vào nối lại và mỗi lần hẹn giờ
+    /// nối lại chạy (tối đa 5 giây một lần), nên trễ nhất ``uplinkHold`` + 5 giây.
+    private mutating func checkUplinkHold(now: TimeInterval) {
+        if offlineSince == nil {
+            offlineSince = now
+        }
+        if let since = offlineSince, now - since >= Self.uplinkHold {
+            clearUplinks()
+        }
+    }
+
     private mutating func revoked(now: TimeInterval) {
         clearCaptions()
         if inputsShown {
             emitInputs(.none)
         }
+        clearUplinks()
         out.append(.clearCredentials)
         token = nil
         savedMasterID = nil
@@ -690,6 +757,7 @@ public struct NodeClient: Sendable {
     }
 
     private mutating func credentialsRejected(now: TimeInterval) {
+        clearUplinks()
         out.append(.clearCredentials)
         token = nil
         savedMasterID = nil
@@ -702,6 +770,7 @@ public struct NodeClient: Sendable {
 
     private mutating func scheduleReconnect(after: TimeInterval?, now: TimeInterval) {
         goOffline()
+        checkUplinkHold(now: now)
         guard token != nil else {
             beginPairing(newCode: false, now: now)
             return
@@ -744,6 +813,7 @@ public struct NodeClient: Sendable {
                 beginPairing(newCode: false, now: now)
             }
         case .reconnect:
+            checkUplinkHold(now: now)
             if token != nil {
                 connect(now: now)
             } else {
@@ -887,6 +957,9 @@ public struct NodeClient: Sendable {
             var report = gate.makeReport(
                 nodeID: nodeID, app: app, displays: displays, missingFonts: missingFonts, clock: clock,
                 health: health, media: mediaReport)
+            // TM.12: chỉ khi ứng dụng đã báo công tắc (máy chưa bao giờ báo thì báo cáo giữ như cũ).
+            report.cameraShare = cameraShare
+            report.setCameras(cameraShare == .on ? cameras : nil)
             // `applied` chỉ tính cảnh đã thật sự lên màn: kênh có cảnh đang giữ báo `revision` đã vẽ trước đó.
             for channel in applySchedule.heldChannels where !channel.isPrivate {
                 report.applied[channel.target] = shownRevisions[channel]
@@ -935,6 +1008,10 @@ public struct NodeClient: Sendable {
         // TM.9: danh sách nguồn chuyển tiếp hiện tại (máy chủ bản cũ không có khoá này).
         if let inputs = snapshot.inputs {
             emitInputs(inputs)
+        }
+        // TM.12: camera máy chủ đang cần từ máy này (máy chủ bản cũ không có khoá này).
+        if let uplinks = snapshot.uplinks {
+            emitUplinks(uplinks)
         }
     }
 
@@ -1129,12 +1206,15 @@ private struct LenientSnapshot: Decodable {
     var inputs: NodeInputs?
     /// TM.8: khoá vắng hay hỏng là rỗng.
     var lookCaptions: [NodeCaptions]
+    /// TM.12: khoá vắng hay hỏng là không có.
+    var uplinks: NodeUplinks?
 
     private enum CodingKeys: String, CodingKey {
         case scenes
         case captions
         case inputs
         case lookCaptions
+        case uplinks
     }
 
     init(from decoder: any Decoder) throws {
@@ -1143,6 +1223,7 @@ private struct LenientSnapshot: Decodable {
         captions = (try? container.decodeIfPresent(NodeCaptions.self, forKey: .captions)) ?? nil
         inputs = (try? container.decodeIfPresent(NodeInputs.self, forKey: .inputs)) ?? nil
         lookCaptions = ((try? container.decodeIfPresent([NodeCaptions].self, forKey: .lookCaptions)) ?? nil) ?? []
+        uplinks = (try? container.decodeIfPresent(NodeUplinks.self, forKey: .uplinks)) ?? nil
     }
 }
 

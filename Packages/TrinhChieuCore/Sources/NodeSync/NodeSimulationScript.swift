@@ -50,6 +50,19 @@ public struct NodeScriptMediaItem: Sendable, Hashable {
     }
 }
 
+/// Một camera máy chủ cần trong bước `camera-demand` (TM.12).
+public struct NodeScriptCameraDemand: Sendable, Hashable {
+    public var node: String
+    public var key: String
+    public var rank: NodeUplinkRank
+
+    public init(node: String, key: String, rank: NodeUplinkRank) {
+        self.node = node
+        self.key = key
+        self.rank = rank
+    }
+}
+
 /// Một bước của kịch bản `node-replay` (đã trải `repeat`).
 public struct NodeScriptStep: Sendable, Hashable {
     public enum Action: Sendable, Hashable {
@@ -77,6 +90,10 @@ public struct NodeScriptStep: Sendable, Hashable {
         case corrupt(node: String)
         /// Bật, tắt "Đổi đồng khung" ở máy chủ (TM.7b): cảnh phát sau đó mang `applyAt` khi có máy con đang nối.
         case frameSync(Bool)
+        /// Công tắc chia sẻ camera và các camera đang cắm ở một máy con (TM.12); camera là `key` và tên.
+        case cameras(node: String, share: NodeCameraShare, cameras: [NodeCameraInfo])
+        /// Các camera máy con máy chủ đang cần, theo thứ tự (TM.12); rỗng là thôi cần.
+        case cameraDemand([NodeScriptCameraDemand])
         case status
         case end
     }
@@ -119,6 +136,8 @@ public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertibl
 /// {"at":3,"op":"publish","target":"program","look":"sanh","layers":["text:\"Lời\""]}   (cảnh của kênh riêng)
 /// {"at":0,"op":"node","name":"C","displays":["D1"],"looks":false}   (máy con bản cũ, không hiểu kênh riêng)
 /// {"at":2,"op":"frame-sync","on":true}   (TM.7b: bật "Đổi đồng khung" ở máy chủ)
+/// {"at":3,"op":"cameras","node":"A","share":"on","cameras":[{"key":"c1","name":"Camera 1"}]}   (TM.12)
+/// {"at":4,"op":"camera-demand","demand":[{"node":"A","key":"c1","rank":"onAir"}]}   (TM.12: onAir, keepWarm, preview)
 /// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\"","image:nen-1"],"repeat":50,"every":0.2}
 /// {"at":3,"op":"manifest","items":[{"id":"nen-1","bytes":1000,"ext":"jpg"}]}
 /// {"at":4,"op":"media-arrive","node":"A","media":"nen-1"}
@@ -152,6 +171,20 @@ public enum NodeScript {
         var look: String?
         var looks: Bool?
         var on: Bool?
+        var share: String?
+        var cameras: [RawCamera]?
+        var demand: [RawDemand]?
+    }
+
+    private struct RawCamera: Decodable {
+        var key: String
+        var name: String?
+    }
+
+    private struct RawDemand: Decodable {
+        var node: String
+        var key: String
+        var rank: String?
     }
 
     private struct RawItem: Decodable {
@@ -307,6 +340,34 @@ public enum NodeScript {
                 return fail("frame-sync cần `on` là true hay false")
             }
             action = .frameSync(on)
+        case "cameras":
+            guard let node = known(raw.node), let share = raw.share.flatMap(NodeCameraShare.init(rawValue:)) else {
+                return fail("cameras cần `node` đã khai báo và `share` là off, denied hay on")
+            }
+            var list: [NodeCameraInfo] = []
+            for camera in raw.cameras ?? [] {
+                guard let info = NodeCameraInfo(key: camera.key, name: camera.name ?? camera.key) else {
+                    return fail("camera: `key` chỉ chữ thường và số")
+                }
+                list.append(info)
+            }
+            action = .cameras(node: node, share: share, cameras: list)
+        case "camera-demand":
+            var list: [NodeScriptCameraDemand] = []
+            for entry in raw.demand ?? [] {
+                guard nodes.contains(entry.node), NodeCameraInfo.isValidKey(entry.key) else {
+                    return fail("camera-demand: `node` chưa khai báo hay `key` lạ")
+                }
+                let rank: NodeUplinkRank
+                switch entry.rank ?? "onAir" {
+                case "onAir": rank = .onAir
+                case "keepWarm": rank = .keepWarm
+                case "preview": rank = .preview
+                default: return fail("camera-demand: `rank` là onAir, keepWarm hay preview")
+                }
+                list.append(NodeScriptCameraDemand(node: entry.node, key: entry.key, rank: rank))
+            }
+            action = .cameraDemand(list)
         case "bye":
             action = .bye
         case "status":

@@ -581,3 +581,18 @@ public enum NodeManualAddress {
         }
     }
 }
+
+// MARK: - Camera máy con (TM.12)
+
+extension NodeModeText {
+    /// Công tắc ở cửa sổ máy con (mẫu `node-window-camera-off`, chờ mẫu bổ sung).
+    public static let cameraShareField = "Cho máy chủ dùng camera của máy này"
+    public static let cameraShareHint = "Máy chủ chỉ mở camera khi cần đưa lên cảnh; khi đó có chấm đỏ ở dòng dưới."
+    public static let cameraDeniedLine = "macOS chưa cho Hệ thống dùng Camera."
+    public static let cameraDeniedButton = "Mở Cài đặt hệ thống"
+
+    /// "Đang gửi camera: tên" khi có camera đang mở (chấm đỏ đi kèm); `nil` khi không gửi camera nào.
+    public static func uplinkLine(names: [String]) -> String? {
+        names.isEmpty ? nil : "Đang gửi camera: " + names.joined(separator: ", ")
+    }
+}

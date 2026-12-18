@@ -52,7 +52,7 @@ public enum WindowMatcher {
                 return nil
             }
             return largest(candidates.enumerated().filter { $0.element.bundleID == bundleID && $0.element.isOnScreen })
-        case .display, .zoomFeed, .camera:
+        case .display, .zoomFeed, .camera, .nodeCamera:
             return nil
         }
     }

@@ -636,3 +636,45 @@ extension NodeRow {
         inputs = fact
     }
 }
+
+// MARK: - Camera máy con (TM.12)
+
+extension NodeHostText {
+    /// Dòng "Camera" của một máy con ở Cài đặt › Máy con (mẫu `settings-node-camera`, chờ mẫu bổ sung):
+    /// "2 camera · đang gửi 1", "Chưa cho dùng camera", "Máy con chưa có quyền Camera". `nil` khi máy con bản cũ chưa
+    /// báo gì về camera.
+    public static func cameraFact(share: NodeCameraShare?, cameras: Int, sending: Int) -> String? {
+        switch share {
+        case nil: nil
+        case .off: "Chưa cho dùng camera"
+        case .denied: "Máy con chưa có quyền Camera"
+        case .on:
+            cameras == 0
+                ? "Không có camera" : "\(cameras) camera" + (sending > 0 ? " · đang gửi \(min(sending, cameras))" : "")
+        }
+    }
+
+    /// Nhãn trễ ở hộp "Thêm camera" (mẫu `camera-add-node`).
+    public static let nodeCameraDelayLabel = "trễ khoảng 0,1 đến 0,2 giây"
+
+    /// Dòng phụ của một camera máy con ở hộp "Thêm camera": "Tên máy con · trễ khoảng 0,1 đến 0,2 giây".
+    public static func nodeCameraDetail(nodeName: String) -> String {
+        "\(nodeName) · \(nodeCameraDelayLabel)"
+    }
+
+    /// Cảnh báo nhẹ khi một camera máy con được cần mà chưa gửi được, theo lý do giữ lại của ``NodeUplinkPlanner``.
+    public static func uplinkHeldWarning(_ reason: NodeUplinkHoldReason, camera: String, node: String) -> String {
+        switch reason {
+        case .overBudget:
+            "Quá \(NodeUplinkBudget.maxCameras) camera máy con cùng lúc: \(camera) giữ khung cuối."
+        case .nodeOffline:
+            "Máy con \(node) mất liên lạc: \(camera) giữ khung cuối, nối lại thì tự chạy tiếp."
+        case .shareOff:
+            "Máy con \(node) chưa cho dùng camera: \(camera) chưa có hình."
+        case .denied:
+            "Máy con \(node) chưa có quyền Camera: \(camera) chưa có hình. Mở Cài đặt hệ thống trên máy con để cho phép."
+        case .cameraMissing:
+            "\(camera) không còn trên máy con \(node): cắm lại thì tự chạy tiếp."
+        }
+    }
+}

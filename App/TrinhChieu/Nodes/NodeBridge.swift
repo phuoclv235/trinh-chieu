@@ -1011,6 +1011,8 @@ import os
                 case .streamed: return .streamed
                 case .media(let status, _): return .answered(status)
                 case .input(let status, _): return status == 200 ? .streamed : .answered(status)
+                // TM.12: chưa cài bên nhận (PR 2), đường `uplink` luôn trả `404`.
+                case .uplink(let status, _): return status == 101 ? .streamed : .answered(status)
                 }
             })
     }

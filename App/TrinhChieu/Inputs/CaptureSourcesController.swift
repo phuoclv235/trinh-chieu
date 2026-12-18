@@ -140,7 +140,8 @@ import os
             for raw in InputDemand.inputs(in: scene) {
                 guard let id = list.resolved(raw), seen.insert(id).inserted, let source = list[id] else { continue }
                 switch source.kind {
-                case .zoomFeed: continue
+                // TM.12: camera máy con chưa nối vào đây (PR 2 chuyển nhu cầu của nó cho `NodeBridge`).
+                case .zoomFeed, .nodeCamera: continue
                 case .camera: orderedCameras.append(id)
                 case .window, .application, .display: ordered.append(id)
                 }
