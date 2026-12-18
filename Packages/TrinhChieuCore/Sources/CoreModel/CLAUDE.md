@@ -158,6 +158,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Stage/StageState.swift` | `StageLayoutKind`, `StageStripEdge`, `StageMember`, `StageState`: Trạng thái Sân khấu: ai có mặt, thứ tự, ai ẩn, ai được tiêu điểm, bố cục, trang, khoá (TZ.10). |
 | `Stage/StageTransition.swift` | `StagePace`, `StageTiming`, `StageVisual`, `StageTransition`, `StagePose`, `StageTrack`, ...: Chuyển động giữa hai lần giải bố cục (TZ.10): hàm thuần của thời gian, kiểm được bằng đồng hồ giả. |
 | `Zoom/ActiveSpeakerTracker.swift` | `ActiveSpeakerTracker`: Người đang nói có quán tính (TZ.6), cho luồng ``ZoomFeed/speaker`` và cho Sân khấu nhấn ô người nói. |
+| `Zoom/ZoomAudioSendWatch.swift` | `ZoomAudioSendWatch`: Khi nào màn điều khiển báo phòng Zoom không nhận tiếng gửi (sự cố 16/12, 17/12/2026) và lời báo; Cầu nối tự gắn lại micro ảo. |
 | `Zoom/ZoomBridgeKit.swift` | `ZoomBridgeKit`, `ZoomBridgeKitPresence`, `ZoomBridgeKitStatus`, `ZoomBridgeKitAsset`, `ZoomBridgeKitFailure`: Gói Cầu nối Zoom tải riêng (TZ.16, `plans/giai-doan-1b/TZ.16-cai-cau-noi-trong-app.md`): quy ước tên trên kho riêng tư, đọc bản phát hành của GitHub, đánh giá gói trên máy và lời báo lỗi khi cài. |
 | `Zoom/ZoomFeed.swift` | `ZoomFeed`, `InputSourceID` (mở rộng): Một luồng hình Zoom nhận riêng qua Cầu nối (TZ.6), đưa lên như một Nguồn vào có mã cố định. |
 | `Zoom/ZoomOAuth.swift` | `ZoomOAuth`, `ZoomAccountProfile`, `ZoomZAKCache`: Đăng nhập tài khoản Zoom cho Cầu nối (TZ.17) |

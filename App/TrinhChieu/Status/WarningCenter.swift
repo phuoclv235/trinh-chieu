@@ -16,6 +16,8 @@ struct AppWarning: Identifiable, Equatable {
         case broadcastHidden
         /// Nguồn Zoom mất hình khi đang lên màn (TZ.3).
         case zoomLost
+        /// Phòng Zoom không nhận tiếng gửi của Cầu nối (sự cố 16/12, 17/12/2026); Cầu nối đang tự gắn lại micro ảo.
+        case zoomAudioSend
         /// Tệp âm thanh không phát được (T1.18).
         case audioFailed(MediaID)
         /// Không dựng được chỉ mục dò câu đọc nguyên văn (TA.1): chỉ mất lớp gợi ý theo lời.
@@ -94,6 +96,8 @@ struct AppWarning: Identifiable, Equatable {
     }
     /// Lời báo của điều khiển từ xa (``RemoteBridge``); `nil` là ổn hoặc đang tắt.
     var remoteProblem: String?
+    /// Lời báo tiếng gửi Zoom của ``ZoomSendController``; `nil` là đang gửi, hay không gửi tiếng. Tự mất khi có tiếng lại.
+    var zoomAudioProblem: String?
     /// Lời báo của trang phụ đề trên điện thoại (``CaptionWebBridge``); `nil` là ổn hoặc đang tắt.
     var captionPageProblem: String?
     /// Lời báo của phụ đề gốc Zoom (``ZoomCaptionBridge``); `nil` là ổn hoặc chưa dán mã.
@@ -170,6 +174,9 @@ struct AppWarning: Identifiable, Equatable {
                 AppWarning(
                     id: .zoomLost, message: String(localized: "Lost the picture from Zoom; holding the last frame."),
                     remedy: .chooseZoomWindow))
+        }
+        if let problem = zoomAudioProblem {
+            result.append(AppWarning(id: .zoomAudioSend, message: problem, remedy: nil))
         }
         if let device = audioDeviceMissing {
             let format = String(
@@ -309,6 +316,8 @@ struct AppWarning: Identifiable, Equatable {
             captionPageProblem = nil
         case .zoomCaptions:
             zoomCaptionProblem = nil
+        case .zoomAudioSend:
+            zoomAudioProblem = nil
         case .lighting:
             lightingProblem = nil
         case .controlDevices:

@@ -236,6 +236,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             listen(to: engine)
             virtualCamera.start(engine: engine)
             startCurtain(engine: engine)
+            zoomSend.warnings = warnings
             zoomSend.start(engine: engine, meeting: zoomMeeting)
             startRecording(engine: engine)
             zoomKit.meetingActive = { [weak self] in self?.zoomMeeting.currentRoom != nil }
