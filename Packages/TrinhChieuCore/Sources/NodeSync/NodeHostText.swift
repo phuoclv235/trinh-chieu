@@ -174,6 +174,13 @@ public enum NodeHostText {
     public static let relayInputsHint =
         "Tối đa \(NodeInputBudget.maxSources) nguồn hình cùng lúc; nguồn nhỏ nhất giữ hình cũ khi quá."
 
+    /// Công tắc "Đổi đồng khung" (TM.7b, mẫu `settings-sync`). Số giây theo ``NodeFrameSync/delay``, dấu phẩy thập phân.
+    public static let frameSyncField = "Đổi đồng khung"
+    public static var frameSyncHint: String {
+        let tenths = Int((NodeFrameSync.delay * 10).rounded())
+        return "Mọi màn đổi trang cùng một khung hình; trang lên chậm hơn khoảng \(tenths / 10),\(tenths % 10) giây."
+    }
+
     /// Dòng cảnh báo trong nhóm "Khi có máy con" khi quá ngân sách (mẫu `settings-inputs-over`): phần đậm, phần
     /// thường. `nil` khi không nguồn nào bị bỏ. Tối đa 4 tên, còn lại ghi "và n nguồn khác".
     public static func inputBudgetNotice(held: [String]) -> (lead: String, text: String)? {

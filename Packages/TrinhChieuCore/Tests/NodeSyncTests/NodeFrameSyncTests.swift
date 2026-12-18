@@ -328,6 +328,14 @@ struct NodeFrameSyncTests {
         }
     }
 
+    @Test("Chữ dòng Đổi đồng khung đúng mẫu settings-sync")
+    func settingsText() {
+        #expect(NodeHostText.frameSyncField == "Đổi đồng khung")
+        #expect(
+            NodeHostText.frameSyncHint
+                == "Mọi màn đổi trang cùng một khung hình; trang lên chậm hơn khoảng 0,1 giây.")
+    }
+
     @Test("Kịch bản bước frame-sync thiếu on thì báo lỗi dòng")
     func scriptError() {
         let result = NodeScript.parse("{\"at\":1,\"op\":\"frame-sync\"}")

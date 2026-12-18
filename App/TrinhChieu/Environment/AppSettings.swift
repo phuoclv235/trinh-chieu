@@ -289,6 +289,9 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     /// "Zoom và camera trên máy con" (TM.9): chuyển tiếp Nguồn vào sang máy con; mặc định bật. Cài đặt cũ chưa có
     /// trường này thì đọc khoá `UserDefaults` ``legacyRelayInputsKey`` (trước khi có công tắc trên giao diện).
     var relayInputs = true
+    /// "Đổi đồng khung" (TM.7b): khi có máy con đang nối, mọi màn (cả màn của máy chủ) đổi trang cùng một khung hình,
+    /// trang lên chậm hơn khoảng 0,1 giây. Mặc định tắt; cài đặt cũ thiếu trường là tắt.
+    var frameSync = false
 
     /// Khoá `UserDefaults` cũ tắt chuyển tiếp Nguồn vào (TM.9 trước mẫu `settings-inputs`); chỉ còn đọc làm giá trị đầu.
     static let legacyRelayInputsKey = "TCNodeRelayInputs"
@@ -299,7 +302,7 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
 
     init(
         enabled: Bool = false, copyWholeLibrary: Bool = false, masterID: UUID? = nil, nodeAudio: Bool = false,
-        blackOnExit: Bool = false, relayInputs: Bool? = nil
+        blackOnExit: Bool = false, relayInputs: Bool? = nil, frameSync: Bool = false
     ) {
         self.enabled = enabled
         self.copyWholeLibrary = copyWholeLibrary
@@ -307,6 +310,7 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
         self.nodeAudio = nodeAudio
         self.blackOnExit = blackOnExit
         self.relayInputs = relayInputs ?? Self.legacyRelayInputs
+        self.frameSync = frameSync
     }
 
     init(from decoder: any Decoder) throws {
@@ -318,6 +322,7 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
         blackOnExit = ((try? container.decodeIfPresent(Bool.self, forKey: .blackOnExit)) ?? nil) ?? false
         relayInputs =
             ((try? container.decodeIfPresent(Bool.self, forKey: .relayInputs)) ?? nil) ?? Self.legacyRelayInputs
+        frameSync = ((try? container.decodeIfPresent(Bool.self, forKey: .frameSync)) ?? nil) ?? false
     }
 }
 

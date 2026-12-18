@@ -195,8 +195,10 @@ import os
     private func setTimer(_ timer: NodeTimer, after delay: TimeInterval) {
         timers[timer]?.cancel()
         let seconds = delay.isFinite ? max(delay, 0) : 1
+        // "Đổi đồng khung" (TM.7b): hẹn giờ áp cảnh cần đúng tới mili giây; hẹn giờ khác để hệ thống gộp.
+        let tolerance: Duration? = timer == .apply ? .milliseconds(1) : nil
         timers[timer] = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(seconds))
+            try? await Task.sleep(for: .seconds(seconds), tolerance: tolerance)
             guard !Task.isCancelled, let self else { return }
             self.timers[timer] = nil
             self.send(.timerFired(timer))

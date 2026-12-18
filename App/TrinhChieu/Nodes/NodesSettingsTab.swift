@@ -129,6 +129,22 @@ struct NodesSettingsTab: View {
                 {
                     inputBudgetNotice(lead: notice.lead, text: notice.text)
                 }
+                // TM.7b: "Đổi đồng khung" (mẫu `settings-sync`), công tắc chung, mặc định Tắt.
+                SettingsRow(
+                    title: "Đổi đồng khung",
+                    detail: NodeHostText.frameSyncHint
+                ) {
+                    SegmentedChoice<Bool>(
+                        options: [.init(value: false, title: "Tắt"), .init(value: true, title: "Bật")],
+                        selection: Binding(
+                            get: { environment.settings.value.nodeHost.frameSync },
+                            set: { bridge.setFrameSync($0, environment: environment) }),
+                        accessibilityTitle: Text(verbatim: NodeHostText.frameSyncField)
+                    )
+                    .frame(height: 24)
+                }
+                .disabled(!enabled)
+                .opacity(enabled ? 1 : 0.5)
                 // TM.6: đổi máy này thành máy con (mở lại ứng dụng).
                 SettingsRow(
                     title: "Chế độ của máy này",

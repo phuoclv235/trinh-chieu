@@ -57,7 +57,9 @@ import os
     @ObservationIgnored private var throttle: NodeMediaThrottle?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var publisher: Task<Void, Never>?
-    @ObservationIgnored private var publications: AsyncStream<ScenePublication>.Continuation?
+    @ObservationIgnored private var publications: AsyncStream<OutputPush>.Continuation?
+    /// "Đổi đồng khung" (TM.7b): mốc áp không lùi cho cảnh giao cho đầu ra.
+    @ObservationIgnored private var frameSync = NodeHostFrameSync()
     @ObservationIgnored private var lastPublication: ScenePublication?
     /// Phụ đề lớp hiệu ứng (TM.10): gói gửi gần nhất (bỏ gói trùng liên tiếp) và hộp thư giữ bản mới nhất tới `NodeHub`.
     @ObservationIgnored private var lastCaptions: NodeCaptions?
@@ -69,7 +71,7 @@ import os
     @ObservationIgnored private let lookScenes = NodeLookScenes()
     @ObservationIgnored private var lookOutputs: [NodeChannel: NodeLookScenes.Output] = [:]
     @ObservationIgnored private var lookTask: Task<Void, Never>?
-    @ObservationIgnored private var lookMailbox: AsyncStream<[NodeChannel: RenderScene]>.Continuation?
+    @ObservationIgnored private var lookMailbox: AsyncStream<LookPush>.Continuation?
     @ObservationIgnored private var lookPlacements: [UUID: NodeCaptions.Placement] = [:]
     @ObservationIgnored private var lookNames: [UUID: String]?
     @ObservationIgnored private var knownLookNames: [UUID: String] = [:]
@@ -210,15 +212,15 @@ import os
 
         // Cảnh đầu ra: giữ bản mới nhất, hub mã hoá và phát ở actor của nó.
         let (stream, continuation) = AsyncStream.makeStream(
-            of: ScenePublication.self, bufferingPolicy: .bufferingNewest(1))
+            of: OutputPush.self, bufferingPolicy: .bufferingNewest(1))
         publications = continuation
         publisher = Task {
-            for await publication in stream {
-                await hub.publish(publication, now: Date())
+            for await push in stream {
+                await hub.publish(push.publication, now: Date(), applyAt: push.applyAt)
             }
         }
         if let lastPublication {
-            continuation.yield(lastPublication)
+            continuation.yield(OutputPush(publication: lastPublication, applyAt: nil))
         }
         // Phụ đề lớp hiệu ứng (TM.10): cùng lối hộp thư; hub bận thì chỉ gói cuối tới (gộp).
         let (captionStream, captionContinuation) = AsyncStream.makeStream(
@@ -232,7 +234,7 @@ import os
         }
         // TM.8: cảnh các kênh riêng, cùng lối hộp thư giữ bản mới nhất.
         let (lookStream, lookContinuation) = AsyncStream.makeStream(
-            of: [NodeChannel: RenderScene].self, bufferingPolicy: .bufferingNewest(1))
+            of: LookPush.self, bufferingPolicy: .bufferingNewest(1))
         lookMailbox = lookContinuation
         lookOutputs = [:]
         lookPlacements = [:]
@@ -242,8 +244,8 @@ import os
         thumbnailScenes = [:]
         thumbnails = [:]
         lookTask = Task {
-            for await scenes in lookStream {
-                await hub.publish(lookScenes: scenes, now: Date())
+            for await push in lookStream {
+                await hub.publish(lookScenes: push.scenes, now: Date(), applyAt: push.applyAt)
             }
         }
 
@@ -336,12 +338,33 @@ import os
 
     // MARK: - Cảnh
 
-    /// Cảnh vừa giao cho đầu ra (``AppSceneSink``). Chỉ đẩy vào hộp thư; không mã hoá trên luồng chính.
-    func publish(_ publication: ScenePublication) {
+    /// Cảnh vừa giao cho đầu ra (``AppSceneSink``), kèm mốc áp khi "Đổi đồng khung" hoãn (TM.7b). Chỉ đẩy vào hộp
+    /// thư; không mã hoá trên luồng chính.
+    func publish(_ publication: ScenePublication, applyAt: Date? = nil) {
         lastPublication = publication
-        publications?.yield(publication)
-        // TM.8: cảnh vai gốc đổi thì dựng lại cảnh các kênh riêng (sau khi cảnh vai gốc đã vào hộp thư).
-        renderLooks()
+        publications?.yield(OutputPush(publication: publication, applyAt: applyAt))
+        // TM.8: cảnh vai gốc đổi thì dựng lại cảnh các kênh riêng (sau khi cảnh vai gốc đã vào hộp thư), cùng mốc.
+        renderLooks(applyAt: applyAt)
+    }
+
+    // MARK: - Đổi đồng khung (TM.7b)
+
+    /// "Đổi đồng khung": lưu; cảnh kế tiếp theo giá trị mới.
+    func setFrameSync(_ value: Bool, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.frameSync = value
+        logger.info("Đổi đồng khung: \(value ? "bật" : "tắt", privacy: .public)")
+    }
+
+    /// Có máy con đang nối luồng sự kiện (theo tình trạng đọc mỗi giây).
+    var hasConnectedNodes: Bool {
+        isRunning && statuses.values.contains { $0.connected }
+    }
+
+    /// Mốc áp cho cảnh sắp giao cho đầu ra (``AppSceneSink/outputDelay``): `nil` (áp ngay) khi chưa bật máy con, công
+    /// tắc "Đổi đồng khung" tắt hay không có máy con nào đang nối. Chỉ đọc trạng thái đã có ở luồng chính.
+    func outputApplyAt() -> Date? {
+        let enabled = environment?.settings.value.nodeHost.frameSync ?? false
+        return frameSync.schedule(now: Date(), enabled: enabled, hasNodes: hasConnectedNodes)
     }
 
     // MARK: - Cảnh đầu ra riêng (TM.8)
@@ -349,7 +372,7 @@ import os
     /// Dựng cảnh các kênh riêng đang được gán bằng ``NodeLookScenes`` (cùng `ShowState`, thay Cảnh đầu ra của vai gốc)
     /// rồi đẩy vào hộp thư; vùng phụ đề theo Cảnh đổi thì gửi lại gói phụ đề cuối kèm vùng mới. Không có kênh riêng thì
     /// không làm gì. Cảnh không còn (đã xoá) rơi về cảnh vai gốc; cảnh báo ở nhịp 1 giây.
-    private func renderLooks() {
+    private func renderLooks(applyAt: Date? = nil) {
         guard lookMailbox != nil, !usedPrivateChannels.isEmpty, let environment, let show = environment.show,
             let provider = environment.content
         else {
@@ -362,7 +385,7 @@ import os
             channels: usedPrivateChannels, state: state, provider: provider, now: now,
             videoRemaining: remaining.video, audioRemaining: remaining.audio)
         lookOutputs = outputs
-        lookMailbox?.yield(outputs.mapValues(\.scene))
+        lookMailbox?.yield(LookPush(scenes: outputs.mapValues(\.scene), applyAt: applyAt))
         let placements = lookScenes.captionPlacements(channels: usedPrivateChannels, state: state, provider: provider)
         if placements != lookPlacements {
             lookPlacements = placements
@@ -998,6 +1021,18 @@ import os
         LocalWebServer.Advertisement(
             name: name, type: NodeBonjour.serviceType, txt: NodeBonjour.txt(masterID: masterID, name: name))
     }
+}
+
+/// Cảnh đầu ra gửi `NodeHub` kèm mốc áp ("Đổi đồng khung", TM.7b; `nil` là áp ngay).
+struct OutputPush: Sendable {
+    var publication: ScenePublication
+    var applyAt: Date?
+}
+
+/// Cảnh các kênh riêng (TM.8) gửi `NodeHub` kèm mốc áp (TM.7b).
+struct LookPush: Sendable {
+    var scenes: [NodeChannel: RenderScene]
+    var applyAt: Date?
 }
 
 /// Một gói phụ đề kèm vùng phụ đề của các Cảnh riêng (TM.8), đi qua hộp thư tới `NodeHub.setCaptions`.

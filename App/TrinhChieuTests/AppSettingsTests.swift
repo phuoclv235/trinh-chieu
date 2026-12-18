@@ -145,6 +145,22 @@ struct AppSettingsTests {
         #expect(old.nodeHost.relayInputs == NodeHostSettings.legacyRelayInputs)
     }
 
+    @Test("TM.7b: Đổi đồng khung mặc định tắt, lưu trong cài đặt; cài đặt cũ thiếu trường hay hỏng là tắt")
+    func nodeHostFrameSync() throws {
+        #expect(!NodeHostSettings().frameSync)
+        var saved = AppSettings()
+        saved.nodeHost = NodeHostSettings(enabled: true, frameSync: true)
+        let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again.nodeHost.frameSync)
+        #expect(again.nodeHost.enabled)
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"nodeHost":{"enabled":true}}"#.utf8))
+        #expect(!old.nodeHost.frameSync)
+        let broken = try JSONDecoder().decode(
+            AppSettings.self, from: Data(#"{"nodeHost":{"enabled":true,"frameSync":"có"}}"#.utf8))
+        #expect(!broken.nodeHost.frameSync)
+        #expect(broken.nodeHost.enabled)
+    }
+
     @Test("Phần khuất (TB.4): mặc định đầu ra chính 0,5 m trên màn 3 m, cửa sổ phát không khuất; số lạ không khuất")
     func blindZoneDefaults() throws {
         #expect(BlindZoneSettings.defaults(for: .program).viewingArea == .hallLED)

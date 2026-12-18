@@ -286,7 +286,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             sink.onScenes = { [weak self] program, broadcast, preview in
                 self?.captureSources.updateDemand(program: program, broadcast: broadcast, preview: preview)
             }
-            sink.onOutputs = { [weak self] publication in self?.nodes.publish(publication) }
+            sink.onOutputs = { [weak self] publication, applyAt in self?.nodes.publish(publication, applyAt: applyAt) }
+            sink.outputDelay = { [weak self] in self?.nodes.outputApplyAt() }
             let clock = SystemShowClock()
             let journal = self.journal ?? Self.makeJournal()
             self.journal = journal
