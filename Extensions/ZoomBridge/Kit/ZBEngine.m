@@ -333,7 +333,7 @@
     [self emit:@{@"ev": @"room", @"state": @"switched", @"code": @((int)state)}];
     [self reattachMicAfter:3.0 reason:@"roomChange"];
 }
- (sai mật khẩu, không có phòng, đã kết thúc, SDK cũ): vào lại không ZAK cũng không giúp gì.
+/// Lỗi do chính phòng (sai mật khẩu, không có phòng, đã kết thúc, SDK cũ): vào lại không ZAK cũng không giúp gì.
 - (BOOL)isRoomError:(ZoomSDKMeetingError)error {
     switch (error) {
         case ZoomSDKMeetingError_PasswordError:
