@@ -81,6 +81,13 @@ Quy tắc ghi:
 
 `song` là `null` khi `kind` là `generic`. Một đoạn có thể xuất hiện nhiều lần trong `groupIDs`.
 
+Từ T1.26 (cộng thêm, cùng `schemaVersion` 1, không cần bước chuyển đổi, không cần `.bak`): hai khoá tuỳ chọn của bộ ở kệ Nội dung.
+
+- `category`: Loại nội dung, `"announcement"` (Thông báo), `"sermon"` (Bài giảng) hoặc `"talk"` (Trình bày). Thiếu là "Khác" (giao diện có thể hiện loại đoán theo tên và thẻ, `ContentClassifier`, nhưng không ghi). Chỉ có nghĩa khi `kind` là `generic`: bài hát có khoá này thì Hệ thống bỏ khi đọc và không ghi.
+- `pinned`: Giữ lâu dài, `true` hoặc thiếu. Chỉ ghi khi `true`.
+
+Giá trị lạ hoặc sai kiểu (bản Hệ thống mới hơn ghi, sửa tay) đọc thành thiếu, bộ vẫn đọc được. Hệ thống chỉ ghi khi có, nên tệp cũ đọc và ghi lại không đổi một byte. Bản dựng trước T1.26 bỏ qua hai khoá; chỉ khi bản cũ lưu lại bộ thì hai khoá bị mất, như mọi trường tương lai. Nhập PowerPoint, loạt ảnh (TN.1) tạo bộ có `category: "talk"`.
+
 ### `Slide`
 
 ```json
