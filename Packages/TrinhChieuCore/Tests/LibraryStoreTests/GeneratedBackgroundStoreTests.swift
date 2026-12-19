@@ -28,7 +28,8 @@ struct GeneratedBackgroundStoreTests {
         }
         // Gọi lại: không tạo thêm.
         #expect(try await store.seedBuiltInGeneratedBackgrounds().isEmpty)
-        await store.flush()
+        // close, không chỉ flush: chỉ mục còn ghi SQLite thì bản mở lại gặp "database is locked" (CI-35).
+        await store.close()
 
         let reopened = try await LibraryStore.open(
             at: library, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))

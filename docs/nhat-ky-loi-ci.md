@@ -314,6 +314,13 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ## 5. Mẫu thêm mục mới
 
 ```
+### CI-35. "database is locked" khi mở lại thư viện trong test
+
+- **Dấu hiệu:** `SQLite error 5: database is locked`
+- **Lần gặp:** 19/12 PR 373 (chỉ đổi Kit Cầu nối), job coverage: `GeneratedBackgroundStoreTests.swift:10` "Thêm bộ dựng sẵn…" đỏ sau 40 giây.
+- **Nguyên nhân:** test gọi `flush()` rồi mở lại `LibraryStore` cùng thư mục; `flush()` không chờ chỉ mục (SQLite) ghi xong, máy CI bận thì lần mở thứ hai chờ khoá tới hết hạn.
+- **Cách sửa:** test mở lại thư viện phải `await store.close()` trước (close chờ chỉ mục xong), như `LibraryStoreTests`. Sửa ở PR 373.
+
 ### CI-NN. Tên ngắn của lỗi
 
 - **Dấu hiệu:** `biểu thức grep -E khớp dòng log đặc trưng`
