@@ -49,3 +49,20 @@ struct ComposePlanOpenButton<Label: View>: View {
         }
     }
 }
+
+/// Nút "Trình bày bằng AI…" của ô Soạn nhanh (bộ Nội dung, T1.26): mở Trợ lý soạn ở tab Nội dung.
+struct ComposeContentOpenButton<Label: View>: View {
+    let presentationID: UUID
+    @ViewBuilder let label: () -> Label
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button {
+            environment.prepareContentAssistant(for: presentationID)
+            openWindow(id: ComposeAssistantWindow.windowID)
+        } label: {
+            label()
+        }
+    }
+}

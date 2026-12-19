@@ -3,71 +3,116 @@ import CoreModel
 import Importers
 import SwiftUI
 
-/// Ô soạn lời dạng văn bản dưới khung vẽ (mẫu `design/editor.html`, `.lyrics`). Chỉ hiện với bài hát. Dừng gõ
-/// 400 ms thì lời được hợp nhất vào bộ trình chiếu (một bước hoàn tác); sửa ở nơi khác thì ô tự cập nhật.
+/// Ô soạn dạng văn bản dưới khung vẽ (mẫu `design/editor.html`, `.lyrics`): lời bài hát, hoặc ô Soạn nhanh của bộ
+/// Nội dung (T1.26 mục 4.2b: dòng `#` là tiêu đề trang). Dừng gõ 400 ms thì chữ được hợp nhất vào bộ trình chiếu
+/// (một bước hoàn tác); sửa ở nơi khác thì ô tự cập nhật. "Phóng to ô soạn" (`⌥⌘T`) đưa ô sang trái cột giữa.
 struct LyricsPanel: View {
     let presentation: Presentation
     @Binding var isOpen: Bool
+    @Binding var isWide: Bool
     @Environment(AppEnvironment.self) private var environment
+
+    private var isContent: Bool { presentation.kind != .song }
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            if isOpen {
+            if isOpen || isWide {
                 Hairline()
-                HStack(spacing: 0) {
-                    LyricsTextView(
-                        text: environment.editingLyricsText,
-                        revision: environment.presentationEditing.lyricsRevision,
-                        focusRequest: environment.presentationEditing.lyricsFocusRequest,
-                        labelColors: labelColors,
-                        onChange: { environment.lyricsDidChange($0) },
-                        onEndEditing: { environment.flushLyrics() }
-                    )
-                    .frame(maxWidth: .infinity)
-                    Hairline(vertical: true)
-                    help.frame(width: 220, alignment: .topLeading)
+                if isWide {
+                    VStack(spacing: 0) {
+                        textView.frame(maxWidth: .infinity, maxHeight: .infinity)
+                        Hairline()
+                        help(wide: true)
+                    }
+                } else {
+                    HStack(spacing: 0) {
+                        textView.frame(maxWidth: .infinity)
+                        Hairline(vertical: true)
+                        help(wide: false).frame(width: 220, alignment: .topLeading)
+                    }
+                    .frame(height: 196)
                 }
-                .frame(height: 196)
             }
         }
         .background(Palette.bgPanel)
-        .overlay(alignment: .top) { Hairline() }
+        .overlay(alignment: isWide ? .trailing : .top) { Hairline(vertical: isWide) }
+    }
+
+    private var textView: some View {
+        LyricsTextView(
+            text: environment.editingLyricsText,
+            revision: environment.presentationEditing.lyricsRevision,
+            focusRequest: environment.presentationEditing.lyricsFocusRequest,
+            labelColors: labelColors,
+            fontSize: isWide ? 15 : 13,
+            accessibilityLabel: isContent ? "Soạn nhanh dạng văn bản" : String(localized: "Lyrics as text"),
+            onChange: { environment.lyricsDidChange($0) },
+            onEndEditing: { environment.flushLyrics() }
+        )
     }
 
     private var header: some View {
         HStack(spacing: 8) {
-            Image(systemName: "music.note")
+            Image(systemName: isContent ? "text.alignleft" : "music.note")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Palette.text2)
                 .accessibilityHidden(true)
-            Text("Lyrics").font(Typography.controlStrong).foregroundStyle(Palette.text)
+            if isContent {
+                Text(verbatim: "Soạn nhanh").font(Typography.controlStrong).foregroundStyle(Palette.text)
+            } else {
+                Text("Lyrics").font(Typography.controlStrong).foregroundStyle(Palette.text)
+            }
             Text("Edit here or on the canvas; both stay in sync")
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
                 .lineLimit(1)
+                .layoutPriority(-1)
             Spacer(minLength: 8)
-            ComposeAssistantOpenButton(presentationID: presentation.id) {
-                Label {
-                    Text(verbatim: "Dán lời…")
-                } icon: {
-                    Image(systemName: "doc.on.clipboard")
+            if isContent {
+                ComposeContentOpenButton(presentationID: presentation.id) {
+                    Label {
+                        Text(verbatim: "Trình bày bằng AI…")
+                    } icon: {
+                        Image(systemName: "text.badge.star")
+                    }
                 }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .help(Text(verbatim: "Dán chữ thô, AI chia trang, đặt tiêu đề"))
+            } else {
+                ComposeAssistantOpenButton(presentationID: presentation.id) {
+                    Label {
+                        Text(verbatim: "Dán lời…")
+                    } icon: {
+                        Image(systemName: "doc.on.clipboard")
+                    }
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .help(Text(verbatim: "Dán lời, AI sắp song ngữ"))
             }
-            .buttonStyle(ControlButtonStyle(small: true))
-            .help(Text(verbatim: "Mở Trợ lý soạn: dán lời Việt, Anh, xem bản nháp từng trang rồi mới Áp dụng"))
-            Button {
-                environment.splitSlidesByTheme()
-            } label: {
-                Label("Split slides by theme", systemImage: "rectangle.split.1x2")
-            }
-            .buttonStyle(ControlButtonStyle(small: true))
-            .help(Text("Split long slides by the theme's line count"))
             IconButton(
-                systemImage: isOpen ? "chevron.down" : "chevron.up",
-                label: isOpen ? "Collapse lyrics" : "Expand lyrics", small: true
+                systemImage: "rectangle.split.2x1",
+                label: isWide ? "Thu nhỏ ô soạn" : "Phóng to ô soạn", shortcutHint: "⌥⌘T", isOn: isWide, small: true
             ) {
-                isOpen.toggle()
+                isWide.toggle()
+            }
+            .keyboardShortcut("t", modifiers: [.option, .command])
+            if !isContent {
+                Button {
+                    environment.splitSlidesByTheme()
+                } label: {
+                    Label("Split slides by theme", systemImage: "rectangle.split.1x2")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .help(Text("Split long slides by the theme's line count"))
+            }
+            if !isWide {
+                IconButton(
+                    systemImage: isOpen ? "chevron.down" : "chevron.up",
+                    label: isOpen ? "Collapse lyrics" : "Expand lyrics", small: true
+                ) {
+                    isOpen.toggle()
+                }
             }
         }
         .padding(.leading, 20)
@@ -75,17 +120,38 @@ struct LyricsPanel: View {
         .frame(height: 40)
     }
 
-    private var help: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("[Verse 1], [Chorus], [Bridge], [Ending] start a new section.")
-            Text("One blank line separates two slides.")
-            Text("Stop typing for 0.4 s and the slides update; ⌘Z undoes the whole sync.")
+    @ViewBuilder private func help(wide: Bool) -> some View {
+        let lines: [Text] =
+            isContent
+            ? [
+                Text(verbatim: "Một dòng trống tách hai trang. Dòng bắt đầu bằng # là tiêu đề trang."),
+                Text(verbatim: "[Tên đoạn] mở một đoạn mới (không bắt buộc)."),
+                Text(verbatim: "Dừng gõ 0,4 giây là trang cập nhật; trang ảnh, video giữ nguyên; ⌘Z hoàn tác."),
+            ]
+            : [
+                Text("[Verse 1], [Chorus], [Bridge], [Ending] start a new section."),
+                Text("One blank line separates two slides."),
+                Text("Stop typing for 0.4 s and the slides update; ⌘Z undoes the whole sync."),
+            ]
+        Group {
+            if wide {
+                HStack(alignment: .top, spacing: 20) {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in line }
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 10)
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in line }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+            }
         }
         .font(Typography.caption)
         .foregroundStyle(Palette.text3)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Màu của từng nhãn "[Câu 1]" theo đoạn của bài.
@@ -105,6 +171,8 @@ private struct LyricsTextView: NSViewRepresentable {
     let revision: Int
     let focusRequest: Int
     let labelColors: [String: NSColor]
+    let fontSize: CGFloat
+    let accessibilityLabel: String
     let onChange: (String) -> Void
     let onEndEditing: () -> Void
 
@@ -129,12 +197,13 @@ private struct LyricsTextView: NSViewRepresentable {
         textView.backgroundColor = NSColor(Palette.bgStage)
         textView.insertionPointColor = NSColor(Palette.accent)
         textView.textContainerInset = NSSize(width: 16, height: 12)
-        textView.font = LyricsStyle.bodyFont
+        textView.font = LyricsStyle.bodyFont(fontSize)
         textView.textColor = NSColor(Palette.text)
         textView.delegate = context.coordinator
-        textView.setAccessibilityLabel(String(localized: "Lyrics as text"))
+        textView.setAccessibilityLabel(accessibilityLabel)
         context.coordinator.textView = textView
         context.coordinator.parent = self
+        context.coordinator.fontSize = fontSize
         context.coordinator.load(text, colors: labelColors)
         context.coordinator.revision = revision
         context.coordinator.focusRequest = focusRequest
@@ -145,6 +214,11 @@ private struct LyricsTextView: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.parent = self
         guard let textView = coordinator.textView else { return }
+        if coordinator.fontSize != fontSize {
+            // Phóng to, thu nhỏ ô soạn: đổi cỡ chữ, giữ nguyên chữ và con trỏ.
+            coordinator.fontSize = fontSize
+            coordinator.restyle()
+        }
         let isFocused = textView.window?.firstResponder === textView
         if coordinator.revision != revision || (!isFocused && textView.string != text) {
             coordinator.revision = revision
@@ -166,6 +240,7 @@ private struct LyricsTextView: NSViewRepresentable {
         var parent: LyricsTextView?
         var revision = 0
         var focusRequest = 0
+        var fontSize: CGFloat = 13
         private var isLoading = false
 
         /// Thay toàn bộ chữ, giữ vị trí con trỏ (cắt cho vừa) và vị trí cuộn.
@@ -175,8 +250,9 @@ private struct LyricsTextView: NSViewRepresentable {
             defer { isLoading = false }
             let selection = textView.selectedRange()
             let visible = textView.enclosingScrollView?.contentView.bounds.origin
-            storage.setAttributedString(NSAttributedString(string: text, attributes: LyricsStyle.bodyAttributes))
-            LyricsStyle.highlightLabels(in: storage, colors: colors)
+            storage.setAttributedString(
+                NSAttributedString(string: text, attributes: LyricsStyle.bodyAttributes(fontSize)))
+            LyricsStyle.highlightLabels(in: storage, colors: colors, size: fontSize)
             let length = (text as NSString).length
             textView.setSelectedRange(NSRange(location: min(selection.location, length), length: 0))
             if let visible {
@@ -184,9 +260,19 @@ private struct LyricsTextView: NSViewRepresentable {
             }
         }
 
+        /// Tô lại toàn bộ theo cỡ chữ hiện tại.
+        func restyle() {
+            guard let textView, let storage = textView.textStorage else { return }
+            isLoading = true
+            defer { isLoading = false }
+            textView.font = LyricsStyle.bodyFont(fontSize)
+            textView.typingAttributes = LyricsStyle.bodyAttributes(fontSize)
+            LyricsStyle.highlightLabels(in: storage, colors: parent?.labelColors ?? [:], size: fontSize)
+        }
+
         func textDidChange(_ notification: Notification) {
             guard !isLoading, let textView, let storage = textView.textStorage else { return }
-            LyricsStyle.highlightLabels(in: storage, colors: parent?.labelColors ?? [:])
+            LyricsStyle.highlightLabels(in: storage, colors: parent?.labelColors ?? [:], size: fontSize)
             parent?.onChange(textView.string)
         }
 
@@ -196,30 +282,43 @@ private struct LyricsTextView: NSViewRepresentable {
     }
 }
 
-/// Kiểu chữ của ô soạn lời.
+/// Kiểu chữ của ô soạn lời và ô Soạn nhanh.
 @MainActor private enum LyricsStyle {
-    static let bodyFont = NSFont.systemFont(ofSize: 13)
-    static let labelFont = NSFont.monospacedSystemFont(ofSize: 12, weight: .semibold)
+    static func bodyFont(_ size: CGFloat) -> NSFont { NSFont.systemFont(ofSize: size) }
+    static func labelFont(_ size: CGFloat) -> NSFont {
+        NSFont.monospacedSystemFont(ofSize: size - 1, weight: .semibold)
+    }
+    static func titleFont(_ size: CGFloat) -> NSFont { NSFont.systemFont(ofSize: size, weight: .semibold) }
 
-    static var bodyAttributes: [NSAttributedString.Key: Any] {
+    static func bodyAttributes(_ size: CGFloat) -> [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineHeightMultiple = 1.3
-        return [.font: bodyFont, .foregroundColor: NSColor(Palette.text), .paragraphStyle: paragraph]
+        paragraph.lineHeightMultiple = size > 13 ? 1.45 : 1.3
+        return [.font: bodyFont(size), .foregroundColor: NSColor(Palette.text), .paragraphStyle: paragraph]
     }
 
-    /// Tô dòng nhãn "[...]" bằng màu đoạn (nhãn chưa có đoạn thì chữ phụ), các dòng khác về kiểu thân.
-    static func highlightLabels(in storage: NSTextStorage, colors: [String: NSColor]) {
+    /// Tô dòng nhãn "[...]" bằng màu đoạn (nhãn chưa có đoạn thì chữ phụ), dòng tiêu đề "# ..." đậm với dấu `#` mờ,
+    /// các dòng khác về kiểu thân.
+    static func highlightLabels(in storage: NSTextStorage, colors: [String: NSColor], size: CGFloat) {
         let string = storage.string as NSString
         storage.beginEditing()
-        storage.addAttributes(bodyAttributes, range: NSRange(location: 0, length: string.length))
+        storage.addAttributes(bodyAttributes(size), range: NSRange(location: 0, length: string.length))
         let whole = NSRange(location: 0, length: string.length)
         string.enumerateSubstrings(in: whole, options: .byLines) { line, range, _, _ in
             guard let line else { return }
             let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("#") {
+                storage.addAttributes([.font: titleFont(size)], range: range)
+                let marks = (line as NSString).range(of: "^\\s*#+", options: .regularExpression)
+                if marks.location != NSNotFound {
+                    let markRange = NSRange(location: range.location + marks.location, length: marks.length)
+                    storage.addAttributes([.foregroundColor: NSColor(Palette.text3)], range: markRange)
+                }
+                return
+            }
             guard trimmed.hasPrefix("["), trimmed.hasSuffix("]"), trimmed.count > 2 else { return }
             let name = String(trimmed.dropFirst().dropLast()).trimmingCharacters(in: .whitespaces)
             let color = colors[name] ?? NSColor(Palette.text3)
-            storage.addAttributes([.font: labelFont, .foregroundColor: color], range: range)
+            storage.addAttributes([.font: labelFont(size), .foregroundColor: color], range: range)
         }
         storage.endEditing()
     }

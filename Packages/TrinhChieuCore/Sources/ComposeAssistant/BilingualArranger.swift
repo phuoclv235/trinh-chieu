@@ -211,6 +211,22 @@ public actor BilingualArranger {
     ) async throws -> BilingualArrangement {
         guard !source.isEmpty else { throw BilingualArrangerError.empty }
         guard source.wordCount <= configuration.maxWords else { throw BilingualArrangerError.tooLong }
+        let body = try BilingualPrompt.body(source, options: options, configuration: configuration)
+        let reply = try await complete(body)
+        guard let data = reply.text.data(using: .utf8),
+            let plan = try? JSONDecoder().decode(BilingualPlan.self, from: data)
+        else { throw BilingualArrangerError.malformed }
+        switch BilingualAssembler.assemble(plan, source: source, rules: rules, options: options) {
+        case .success(let draft):
+            return BilingualArrangement(draft: draft, usage: reply.usage, model: reply.model)
+        case .failure(let problem):
+            throw BilingualArrangerError.unusable(problem)
+        }
+    }
+
+    /// Một lời gọi Messages dùng chung cho mọi việc AI của Trợ lý soạn (song ngữ, Trình bày bằng AI): giới hạn mỗi giờ,
+    /// một lần chạy một lúc, khoá, thời hạn, thử lại một lần; trả chữ của các khối chữ.
+    func complete(_ body: Data) async throws -> Reply {
         guard !running else { throw BilingualArrangerError.busy }
         let now = clock.now
         calls = calls.filter { $0 > now.addingTimeInterval(-3_600) }
@@ -227,16 +243,10 @@ public actor BilingualArranger {
         defer { running = false }
         calls.append(now)
 
-        let body = try BilingualPrompt.body(source, options: options, configuration: configuration)
         let response = try await post(body, key: key, deadline: now.addingTimeInterval(configuration.timeout))
         let reply = try read(response)
         try Task.checkCancellation()
-        switch BilingualAssembler.assemble(reply.plan, source: source, rules: rules, options: options) {
-        case .success(let draft):
-            return BilingualArrangement(draft: draft, usage: reply.usage, model: reply.model)
-        case .failure(let problem):
-            throw BilingualArrangerError.unusable(problem)
-        }
+        return reply
     }
 
     // MARK: - Gửi
@@ -326,7 +336,7 @@ public actor BilingualArranger {
     // MARK: - Đọc trả lời
 
     struct Reply {
-        var plan: BilingualPlan
+        var text: String
         var usage: ComposeAIUsage
         var model: String
     }
@@ -346,11 +356,8 @@ public actor BilingualArranger {
         default: throw BilingualArrangerError.malformed
         }
         let text = message.content.filter { $0.type == "text" }.compactMap(\.text).joined()
-        guard !text.isEmpty, let data = text.data(using: .utf8) else { throw BilingualArrangerError.malformed }
-        guard let plan = try? JSONDecoder().decode(BilingualPlan.self, from: data) else {
-            throw BilingualArrangerError.malformed
-        }
-        return Reply(plan: plan, usage: usage, model: message.model ?? configuration.model)
+        guard !text.isEmpty else { throw BilingualArrangerError.malformed }
+        return Reply(text: text, usage: usage, model: message.model ?? configuration.model)
     }
 }
 

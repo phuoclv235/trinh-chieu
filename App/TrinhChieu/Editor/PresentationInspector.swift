@@ -88,6 +88,23 @@ private struct PresentationFields: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
             }
+            if presentation.kind == .generic {
+                // Kệ Nội dung (T1.26): loại quyết định biểu tượng và chỗ trong Thư viện; Giữ lâu dài không bị Dọn.
+                field("Loại nội dung") {
+                    Picker("Loại nội dung", selection: categoryBinding) {
+                        ForEach([PresentationCategory.announcement, .sermon, .talk], id: \.self) { kind in
+                            Text(verbatim: ContentKindStyle.name(kind)).tag(PresentationCategory?.some(kind))
+                        }
+                        Text(verbatim: "Khác").tag(PresentationCategory?.none)
+                    }
+                    .labelsHidden()
+                }
+                Toggle(isOn: pinnedBinding) {
+                    Text(verbatim: "Giữ lâu dài")
+                }
+                .toggleStyle(.checkbox)
+                .help(Text(verbatim: "Không bị Dọn, luôn ở nhóm Giữ lâu dài"))
+            }
             if presentation.kind == .song {
                 HStack(spacing: 8) {
                     field("Number") {
@@ -173,12 +190,26 @@ private struct PresentationFields: View {
             get: { presentation.kind },
             set: { kind in
                 edit("kind") { presentation in
-                    presentation.kind = kind
-                    if kind == .song, presentation.song == nil {
-                        presentation.song = SongInfo()
+                    if kind == .song {
+                        // Bỏ Loại nội dung và Giữ lâu dài, như "Chuyển thành Bài hát…" (T1.26).
+                        presentation.convertToSong()
+                    } else {
+                        presentation.kind = kind
                     }
                 }
             })
+    }
+
+    private var categoryBinding: Binding<PresentationCategory?> {
+        Binding(
+            get: { ContentClassifier.classify(presentation).category },
+            set: { category in edit("category") { $0.setCategory(category) } })
+    }
+
+    private var pinnedBinding: Binding<Bool> {
+        Binding(
+            get: { presentation.pinned },
+            set: { pinned in edit("pinned") { $0.pinned = pinned } })
     }
 
     private var themeBinding: Binding<UUID?> {

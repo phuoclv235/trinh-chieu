@@ -22,6 +22,8 @@ import Observation
     enum Tab: Hashable, Sendable {
         case lyrics
         case plan
+        /// Bộ Nội dung (T1.26): chữ thô thành trang.
+        case content
     }
 
     enum SourceMode: Hashable, Sendable {
@@ -46,6 +48,8 @@ import Observation
     var tab: Tab = .lyrics
     /// Tab "Chương trình".
     let plan = PlanAssistantModel()
+    /// Tab "Nội dung".
+    let content = ContentAssistantModel()
     private(set) var target: Target = .newSong
     private(set) var mode: SourceMode = .twoBoxes
     private(set) var vietnamese = ""
@@ -374,6 +378,7 @@ import Observation
     func windowDidClose() {
         commitPageEdit()
         plan.windowDidClose()
+        content.windowDidClose()
         stopAI()
         selectedPage = nil
     }
