@@ -64,6 +64,8 @@ struct EditorLibraryPane: View {
     @State private var contentHits: [LibraryRow] = []
     @State private var counts = Counts()
     @State private var isLoaded = false
+    @State private var renaming: LibraryRenaming?
+    @State private var trashing: LibraryRenaming?
     @FocusState private var searchFocused: Bool
 
     private struct Counts: Equatable {
@@ -100,6 +102,7 @@ struct EditorLibraryPane: View {
             footer
         }
         .background(Palette.bgPanel)
+        .libraryRowActions(renaming: $renaming, trashing: $trashing)
         .task(id: Reload(shelf: shelf, query: query, filter: filter, category: categoryRaw, revision: revision)) {
             await reload()
         }
@@ -327,6 +330,11 @@ struct EditorLibraryPane: View {
         LibraryRowView(row: row, isSelected: row.presentationID == editingID, status: marks.status(of: row))
             .onTapGesture { open(row) }
             .libraryDrag(row)
+            .contextMenu {
+                if let id = row.presentationID {
+                    LibraryPresentationMenu(id: id, renaming: $renaming, trashing: $trashing, showsEdit: false)
+                }
+            }
     }
 
     private var editingID: UUID? { environment.editingPresentationID }

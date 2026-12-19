@@ -245,6 +245,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-19 | "Cho khung soạn nhanh bên chỗ Nội dung giống như lời bài hát luôn. Ở 2 bên thì khung này cho lớn hơn để soạn nhanh, toggle" (06:41 giờ VN) | T1.26 mục 4.2b: ô Soạn nhanh cho bộ Nội dung (dòng trống tách trang, `#` là tiêu đề trang), nút Phóng to ô soạn `⌥⌘T` cho cả Bài hát và Nội dung (chữ bên trái, khung vẽ bên phải). Mẫu `design/editor.html` trạng thái `quick-content`, `quick-wide`, `quick-wide-content`. ► Chờ Phuoc duyệt mẫu |
 | 2026-12-19 | "Ok. Phần nhập text đó vẫn có chức năng nhập thô và trình bày lại bằng AI phải không? Tôi không thấy nút bấm" (07:20 giờ VN); "Ok. Tooltip ngắn gọn thôi" (07:23 giờ VN) | Thêm nút "Trình bày bằng AI…" (Nội dung) và "Dán lời…" (Bài hát) ở đầu ô soạn, mở Trợ lý soạn; chú giải rút gọn. Mẫu ô Soạn nhanh coi như duyệt. Quy tắc chung: chú giải (tooltip) ngắn gọn |
 | 2026-12-19 | "Xong thư việc deploy luôn" (08:18 giờ VN) | Khi PR cuối của T1.26 merge, báo phát hành (Deploy) ngay, không chờ Phuoc gõ lại. |
+| 2026-12-19 | "Cho phép chuột phải đổi tên, xóa bài bên slide, bài hát" (10:48 giờ VN, dùng 0.9.21) | Menu chuột phải dùng chung `LibraryPresentationMenu` cho kệ Bài hát và Nội dung ở màn Trực tiếp và khung Thư viện trong trình soạn: Đổi tên…, Xoá vào thùng rác… (hỏi lại, `⌘Z` lấy lại). |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
