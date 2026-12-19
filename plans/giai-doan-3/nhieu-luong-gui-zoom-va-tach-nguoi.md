@@ -88,7 +88,16 @@ Phụ thuộc: TV.1 PR 2, TV.2.
 
 - CPU của tiến trình gần như không đổi trong lúc tách (dưới 20% một nhân, user + sys khoảng 3,4 s trong 11,6 s chạy, gồm cả biên dịch): việc tách chạy trên GPU hoặc Neural Engine. Chưa đo bằng powermetrics nên chưa biết GPU bị chiếm bao nhiêu, phải đo lại cùng vòng dựng hình LED ở PR 2.
 - **Kết luận cho PR 1, PR 2:** mặc định mức **balanced** (đủ cho camera 30 khung, mặt nạ 512 × 384 vừa với bản thu nhỏ 512 điểm đã định ở 3.2), chạy tách cách khung khi máy bận; quá ngưỡng thì lùi xuống **fast**, rồi mới về khung thường. Không dùng **accurate** khi trực tiếp (không kịp 30 khung).
-- Còn chờ: đoạn quay 2 phút FX30 tại chỗ đặt thật để chấm viền tóc, tay, micro, bục giảng; đo trên Mac mini M4 cùng lúc LED, Zoom và ghi hình.
+- **Mac mini M4 (máy chiếu buổi nhóm, đo 2026-12-19, máy rảnh, không LED, không Zoom):** cùng cách đo (120 khung, hai lượt mỗi mức, bỏ lần gọi đầu vì khởi tạo mô hình mất 0,6 đến 1 giây), video phỏng vấn 1920 × 1080 một người (người chiếm 28% và 64% khung ở hai đoạn), đối chiếu thêm một video 1080p30 cho số gần như y hệt.
+
+| Mức chất lượng | Trung bình | p95 | CPU mỗi khung | MacBook M1 Pro (trung bình / p95) |
+| --- | --- | --- | --- | --- |
+| fast | 6,7 đến 6,8 ms | 7,1 ms | khoảng 3,7 ms | 10–15 / 10–19 ms |
+| balanced | 17,3 đến 18,0 ms | 18,5 đến 21,8 ms | khoảng 5,2 ms | 20–22 / 26–27 ms |
+| accurate | 36,8 đến 37,8 ms | 37,8 đến 43,4 ms | khoảng 6,4 ms | 56 / 67–68 ms |
+
+  Mặt nạ ra cùng cỡ với MacBook. Balanced ở 30 khung chiếm khoảng 16% một nhân CPU, phần còn lại chạy trên GPU hoặc Neural Engine. **Giữ kết luận:** balanced mặc định (p95 dưới 22 ms trong ngân sách 33 ms), fast làm bậc lùi; accurate vẫn quá ngân sách 30 khung nên không dùng khi trực tiếp. Bài học cho `PersonMatteEngine`: lần gọi đầu chậm, nên làm nóng mô hình lúc camera được phép tách nền chứ không đợi lúc cảnh lên.
+- Còn chờ: đoạn quay 2 phút FX30 tại chỗ đặt thật để chấm viền tóc, tay, micro, bục giảng; đo trên Mac mini M4 **cùng lúc** LED 4K, Zoom gửi hình và ghi hình (kèm `powermetrics` cho GPU).
 
 ## 4. Tải máy: điều phải nói thẳng
 
