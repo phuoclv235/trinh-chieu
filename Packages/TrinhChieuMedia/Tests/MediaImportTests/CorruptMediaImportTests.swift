@@ -133,6 +133,8 @@ enum CorruptMediaSamples {
 
 /// TR.6 PR 1b: bộ tệp hỏng qua `MediaProbe` và `PDFImporter`. Hợp đồng: trả kết quả hoặc lỗi có kiểu trong 5 giây
 /// mỗi tệp (nhân `TRINHCHIEU_TIME_FACTOR` dưới Thread Sanitizer), không sập, không treo.
+/// Trần bộ nhớ đo đỉnh của cả tiến trình: `scripts/check.sh` chạy suite này ở bước riêng `--no-parallel` (tên bắt đầu
+/// bằng `CorruptMedia` để bước đó lọc được); đổi tên thì sửa cả bộ lọc ở đó (CI-36).
 @Suite("TR.6: media hỏng ở bộ nhập", .timeLimit(.minutes(5)))
 struct CorruptMediaImportTests {
     static var budget: Double { CorpusBudget.mediaFileSeconds * CorpusBudget.timeFactor }
