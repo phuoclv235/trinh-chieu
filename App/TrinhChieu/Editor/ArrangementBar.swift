@@ -12,12 +12,7 @@ struct DocumentHeader: View {
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .layoutPriority(1)
-            Text(presentation.kind == .song ? LocalizedStringKey("Song") : LocalizedStringKey("Presentation"))
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Palette.text2)
-                .padding(.horizontal, 8)
-                .frame(height: 20)
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+            kindChip
             Spacer(minLength: 12)
             TextTemplateMenu(presentationID: presentation.id)
                 .menuStyle(.button)
@@ -30,6 +25,27 @@ struct DocumentHeader: View {
         .padding(.vertical, 12)
         .background(Palette.bgPanel)
         .overlay(alignment: .bottom) { Hairline() }
+    }
+
+    /// Nhãn loại (T1.26): "Bài hát", hoặc Loại nội dung kèm biểu tượng; bộ Giữ lâu dài có ghim.
+    private var kindChip: some View {
+        HStack(spacing: 5) {
+            if presentation.kind == .song {
+                Text("Song")
+            } else {
+                let category = ContentClassifier.classify(presentation).category
+                Image(systemName: ContentKindStyle.symbol(category)).accessibilityHidden(true)
+                Text(verbatim: ContentKindStyle.name(category))
+                if presentation.pinned {
+                    Image(systemName: "pin").accessibilityLabel(Text(verbatim: "Giữ lâu dài"))
+                }
+            }
+        }
+        .font(.system(size: 11, weight: .semibold))
+        .foregroundStyle(Palette.text2)
+        .padding(.horizontal, 8)
+        .frame(height: 20)
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
     }
 }
 

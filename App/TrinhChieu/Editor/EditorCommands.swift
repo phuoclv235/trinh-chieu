@@ -128,8 +128,17 @@ extension AppEnvironment {
     func openEditor(_ id: UUID?) {
         flushLyrics()
         if presentationEditing.editor?.document.id != id {
-            // Đổi bài: bản sửa đang giữ phải lưu, không được mất.
-            releaseHeldChanges()
+            // Đổi bài: bản sửa đang giữ không được mất. Bài còn đang lên màn thì cất bản giữ ra tệp nháp (màn không
+            // đổi, mở lại bài là khôi phục, T1.26 mục 5); bài đã rời màn thì lưu vào thư viện.
+            if let held = presentationEditing.heldChanges, presentationEditing.holdsLive, isOnAir(held.id) {
+                writeHeldDraft()
+                presentationEditing.heldChanges = nil
+                presentationEditing.restoredAt = nil
+                presentationEditing.heldAt = nil
+                presentationEditing.externalChange = false
+            } else {
+                releaseHeldChanges()
+            }
         }
         guard let id, let presentation = library?.presentations[id] else {
             presentationEditing.editor = nil
@@ -347,6 +356,16 @@ extension AppEnvironment {
         let presentation = Presentation.newGeneric(title: String(localized: "Untitled presentation"))
         library.save(presentation)
         openEditor(presentation.id)
+    }
+
+    /// "Mới › Thông báo, Bài giảng, Trình bày" (T1.26): bộ Nội dung mang ngày Chúa Nhật sắp tới, mở và đưa con trỏ
+    /// vào ô Soạn nhanh.
+    func createContent(category: PresentationCategory) {
+        guard let library else { return }
+        let presentation = Presentation.newContent(category: category)
+        library.save(presentation)
+        openEditor(presentation.id)
+        presentationEditing.lyricsFocusRequest &+= 1
     }
 
     /// Thư viện đổi: bộ đang soạn bị sửa từ ngoài (đồng bộ, sửa tay) thì lấy bản mới, bị xoá thì đóng trình soạn.
