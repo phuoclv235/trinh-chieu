@@ -39,6 +39,10 @@ public struct BilingualPlan: Sendable, Hashable, Codable {
 public enum BilingualPlanProblem: String, Error, Sendable, Hashable, Codable {
     case noSections, tooLarge, emptySection, emptyPage, emptyLine, badSpan, wordOrder, missingWords, extraWords
     case missingEnglish, unexpectedEnglish, tooManyLines, badLabel
+    /// Trình bày bằng AI (T1.26): con số, giờ, ngày trong bản AI khác chữ gốc (thêm, bớt hay đổi).
+    case changedNumbers
+    /// Trình bày bằng AI: tiêu đề hay dòng quá dài.
+    case lineTooLong
 }
 
 /// Kiểm trả lời của AI và dựng bản nháp từ chính các từ gốc. Thuần, tất định, không gọi mạng.

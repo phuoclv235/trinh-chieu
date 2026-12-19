@@ -33,6 +33,7 @@ Không.
 | `ComposeIssue.swift` | `ComposeLimits`, `ComposeIssue`: Một điều trợ lý soạn báo cho bạn: chỗ đã bỏ, đã ngắt, chưa chắc, chưa khớp. |
 | `ComposeReport.swift` | `ComposeReport`: Bản nháp viết thành chữ ổn định, cho công cụ `compose-draft` và tệp mong đợi của test (TA.2 mục 4.6). |
 | `ComposeWorkbench.swift` | `LyricsDraftPage`, `LyricsDraftPageGroup`, `LyricsDraft` (mở rộng), `ComposeSourceText`, `ComposeApply`, `ComposeDeadline`, ...: Một trang của bản nháp, sẵn để vẽ như màn LED: lời chính (Việt) trên, lời dịch (Anh) dưới. |
+| `ContentComposer.swift` | `ContentComposeOptions`, `ContentDraft`, `ContentComposer`, `ContentPrompt`, `ContentPlan`, `ContentAssembler`, ...: Chia chữ thô (thông báo, dàn ý bài giảng) thành trang theo luật, tức thì, không gọi mạng (T1.26 mục 4.2b); "Trình bày bằng AI" qua `BilingualArranger.arrangeContent`, bộ kiểm giữ nguyên mọi con số. |
 | `FoldedLine.swift` | `FoldedLine`: Một dòng chữ kèm bản viết thường và bản gộp dấu cùng độ dài (mỗi ký tự ứng một ký tự), để tìm từ khoá không dấu mà vẫn cắt được đúng chữ gốc. |
 | `LyricsComposer.swift` | `LyricsComposer`, `PageUnit`, `PageCounter`, `Paginator`: Chia trang lời bài hát dán vào (TA.2 mục 4.4). |
 | `LyricsDraft.swift` | `LyricsComposeOptions`, `LyricsDraft`: Bản nháp lời bài hát: các trang đã chia, chưa ghi vào thư viện. |
