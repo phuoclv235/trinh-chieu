@@ -419,9 +419,11 @@ extension AppEnvironment {
 
     // MARK: - Ô soạn lời
 
-    /// Văn bản lời của bộ đang soạn (`LyricsText.render`).
+    /// Văn bản của ô soạn: lời bài hát (`LyricsText.render`) hoặc chữ ô Soạn nhanh của bộ Nội dung
+    /// (`ContentText.render`, T1.26 mục 4.2b).
     var editingLyricsText: String {
-        editingPresentation.map(LyricsText.render) ?? ""
+        guard let presentation = editingPresentation else { return "" }
+        return presentation.kind == .song ? LyricsText.render(presentation) : ContentText.render(presentation)
     }
 
     /// Bạn gõ trong ô soạn lời: dừng gõ 400 ms thì hợp nhất vào bộ trình chiếu.
@@ -441,8 +443,17 @@ extension AppEnvironment {
         presentationEditing.lyricsTask = nil
         guard let text = presentationEditing.pendingLyrics, let editor = presentationEditing.editor else { return }
         presentationEditing.pendingLyrics = nil
+        let current = editor.document
+        if current.kind != .song {
+            // Ô Soạn nhanh của bộ Nội dung: chữ không đổi thì không sinh bước hoàn tác.
+            let merged = ContentText.merge(text, into: current)
+            guard merged != current else { return }
+            editor.apply({ $0 = merged }, actionName: "Soạn nhanh")
+            keepSelectionValid()
+            return
+        }
         let maxLines = editingTheme?.lyrics.maxLinesPerSlide ?? LyricsText.defaultMaxLinesPerSlide
-        let merged = LyricsMerge.merge(text: text, into: editor.document, maxLinesPerSlide: maxLines)
+        let merged = LyricsMerge.merge(text: text, into: current, maxLinesPerSlide: maxLines)
         editor.apply({ $0 = merged }, actionName: String(localized: "Edit lyrics"))
         keepSelectionValid()
     }

@@ -2,11 +2,13 @@ import CoreModel
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Chế độ Soạn thảo theo mẫu `design/editor.html`: trái là đoạn và trang, giữa là khung vẽ và ô soạn lời, phải là
-/// thuộc tính. Kéo tệp vào cửa sổ để nhập.
+/// Chế độ Soạn thảo theo mẫu `design/editor.html`: trái là đoạn và trang, giữa là khung vẽ và ô soạn (lời bài hát
+/// hoặc Soạn nhanh của bộ Nội dung), phải là thuộc tính. Kéo tệp vào cửa sổ để nhập.
 struct EditorWorkspace: View {
     @Environment(AppEnvironment.self) private var environment
     @SceneStorage("editor.lyricsOpen") private var lyricsOpen = true
+    /// "Phóng to ô soạn" (`⌥⌘T`), nhớ theo cửa sổ.
+    @SceneStorage("editor.quickWide") private var quickWide = false
     @State private var isDropTargeted = false
 
     var body: some View {
@@ -22,10 +24,24 @@ struct EditorWorkspace: View {
                         Hairline(vertical: true)
                         VStack(spacing: 0) {
                             DocumentHeader(presentation: presentation)
-                            EditorStage(presentation: presentation)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            if presentation.kind == .song {
-                                LyricsPanel(presentation: presentation, isOpen: $lyricsOpen)
+                            if quickWide {
+                                // Phóng to ô soạn (T1.26 mục 4.2b): chữ bên trái khoảng 55%, khung vẽ bên phải;
+                                // cột giữa hẹp (cửa sổ dưới 1400 px) thì chia đôi.
+                                GeometryReader { proxy in
+                                    let share = proxy.size.width < 900 ? 0.5 : 0.55
+                                    HStack(spacing: 0) {
+                                        LyricsPanel(
+                                            presentation: presentation, isOpen: $lyricsOpen, isWide: $quickWide
+                                        )
+                                        .frame(width: (proxy.size.width * share).rounded())
+                                        EditorStage(presentation: presentation)
+                                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    }
+                                }
+                            } else {
+                                EditorStage(presentation: presentation)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                LyricsPanel(presentation: presentation, isOpen: $lyricsOpen, isWide: $quickWide)
                             }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)

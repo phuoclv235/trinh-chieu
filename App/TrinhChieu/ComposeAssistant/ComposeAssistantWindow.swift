@@ -1,6 +1,7 @@
 import AppKit
 import ComposeAssistant
 import CoreModel
+import Importers
 import SwiftUI
 
 /// Cửa sổ Trợ lý soạn (TA.2 PR 3, mẫu đã duyệt `design/compose-assistant.html`): trái là lời gốc (hai ô Việt, Anh
@@ -40,6 +41,18 @@ struct ComposeAssistantWindow: View {
                 PlanFooter(model: model.plan) {
                     dismissWindow(id: Self.windowID)
                 }
+            case .content:
+                HStack(spacing: 0) {
+                    ContentSourceColumn(model: model.content)
+                        .frame(minWidth: 360, idealWidth: 560, maxWidth: 640)
+                    Hairline(vertical: true)
+                    ContentDraftColumn(model: model.content)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .frame(maxHeight: .infinity)
+                ContentFooter(model: model.content) {
+                    dismissWindow(id: Self.windowID)
+                }
             }
         }
         .frame(minWidth: 1100, minHeight: 640)
@@ -63,17 +76,22 @@ private struct ComposeTopBar: View {
             })
     }
 
+    /// Tab Nội dung chỉ có khi mở từ ô Soạn nhanh của một bộ Nội dung.
+    private var tabOptions: [SegmentedChoice<ComposeAssistantModel.Tab>.Option] {
+        var options: [SegmentedChoice<ComposeAssistantModel.Tab>.Option] = [
+            .init(value: .lyrics, title: "Lời bài hát"),
+            .init(value: .plan, title: "Chương trình"),
+        ]
+        if model.content.targetID != nil { options.append(.init(value: .content, title: "Nội dung")) }
+        return options
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             Text(verbatim: "Trợ lý soạn")
                 .font(Typography.columnTitle)
                 .foregroundStyle(Palette.text)
-            SegmentedChoice(
-                options: [
-                    SegmentedChoice<ComposeAssistantModel.Tab>.Option(value: .lyrics, title: "Lời bài hát"),
-                    SegmentedChoice<ComposeAssistantModel.Tab>.Option(value: .plan, title: "Chương trình"),
-                ],
-                selection: tabBinding, accessibilityTitle: Text(verbatim: "Soạn gì"))
+            SegmentedChoice(options: tabOptions, selection: tabBinding, accessibilityTitle: Text(verbatim: "Soạn gì"))
             Spacer(minLength: 12)
             if model.tab == .lyrics {
                 titleField
@@ -1091,6 +1109,210 @@ private struct PlanFooter: View {
             .buttonStyle(ControlButtonStyle(kind: .primary))
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(blocked)
+        }
+        .padding(.horizontal, 20)
+        .frame(height: 56)
+        .background(Palette.bgPanel)
+        .overlay(alignment: .top) { Hairline() }
+    }
+}
+
+// MARK: - Tab Nội dung
+
+private struct ContentSourceColumn: View {
+    let model: ContentAssistantModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: "Chữ thô")
+                .font(Typography.bodyStrong)
+                .foregroundStyle(Palette.text)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+            SourceBox(
+                title: "Dán thông báo, dàn ý bài giảng hoặc bài trình bày", text: model.text,
+                placeholder: "Dán chữ vào đây. Một dòng trống tách hai trang; dòng bắt đầu bằng # là tiêu đề trang.",
+                onChange: { model.setText($0) }
+            )
+            .padding(.horizontal, 16)
+            .padding(.bottom, 16)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Palette.bgPanel)
+    }
+}
+
+private struct ContentDraftColumn: View {
+    let model: ContentAssistantModel
+
+    var body: some View {
+        let sections = model.draft.sections
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                Text(verbatim: "Bản nháp")
+                    .font(Typography.bodyStrong)
+                    .foregroundStyle(Palette.text)
+                if model.draft.pageCount > 0 {
+                    Text(verbatim: "\(model.draft.pageCount) trang")
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text3)
+                }
+                Spacer(minLength: 8)
+                aiButton
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+            notices
+            if model.draft.pageCount == 0 {
+                EmptyStateView(
+                    systemImage: "text.alignleft",
+                    title: "Dán chữ vào cột trái",
+                    message: """
+                        Hệ thống chia trang ngay khi bạn dán. Bấm “Trình bày bằng AI” để AI đặt tiêu đề, gom ý, \
+                        rút gọn câu; tên người, giờ, ngày, câu Kinh Thánh giữ nguyên.
+                        """
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
+                            if let name = section.name {
+                                Text(verbatim: name)
+                                    .font(Typography.caption)
+                                    .foregroundStyle(Palette.text2)
+                            }
+                            ForEach(Array(section.pages.enumerated()), id: \.offset) { _, page in
+                                ContentPageCard(page: page)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 4)
+                    .padding(.bottom, 20)
+                }
+            }
+        }
+        .background(Palette.bgStage)
+    }
+
+    private var aiButton: some View {
+        Button {
+            model.arrangeWithAI()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "text.badge.star")
+                Text(verbatim: "Trình bày bằng AI")
+                Text(verbatim: model.costLabel).foregroundStyle(Palette.text3)
+            }
+        }
+        .buttonStyle(ControlButtonStyle(small: true))
+        .disabled(!model.canArrangeWithAI)
+        .help(Text(verbatim: model.hasAIKey ? "AI chia trang, đặt tiêu đề" : "Chưa có khoá AI trong Cài đặt"))
+    }
+
+    @ViewBuilder private var notices: some View {
+        if model.timedOut {
+            Notice(kind: .late, systemImage: "exclamationmark.triangle") {
+                Text(verbatim: "Hệ thống chưa xử lý kịp chữ này. Bạn thử dán từng phần.")
+            }
+        }
+        switch model.aiState {
+        case .running:
+            Notice(kind: .ai, systemImage: "text.badge.star") {
+                Text(verbatim: "AI đang đọc và chia trang. Thường mất 5 đến 10 giây.")
+            } trailing: {
+                Button("Dừng") { model.stopAI() }
+                    .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+            }
+        case .done:
+            Notice(kind: .ai, systemImage: "checkmark") {
+                Text(verbatim: "AI đã trình bày lại").bold()
+                    + Text(verbatim: ", giữ nguyên mọi con số. Bạn vẫn xem lại trước khi Áp dụng.")
+            } trailing: {
+                Button {
+                    model.revertToRules()
+                } label: {
+                    Label {
+                        Text(verbatim: "Về bản theo luật")
+                    } icon: {
+                        Image(systemName: "arrow.uturn.backward")
+                    }
+                }
+                .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+            }
+        case .failed(let message, let isFree):
+            Notice(kind: .late, systemImage: "exclamationmark.triangle") {
+                let free = isFree && !message.contains("không tốn tiền")
+                Text(verbatim: free ? message + " Không tốn tiền cho lần này." : message)
+            } trailing: {
+                Button("Thử lại") { model.arrangeWithAI() }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                    .disabled(!model.canArrangeWithAI)
+            }
+        case .idle:
+            EmptyView()
+        }
+    }
+}
+
+/// Một trang của bản nháp: tiêu đề đậm, các dòng thân.
+private struct ContentPageCard: View {
+    let page: ContentText.Page
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(page.title.enumerated()), id: \.offset) { _, line in
+                Text(verbatim: line).font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            }
+            ForEach(Array(page.body.enumerated()), id: \.offset) { _, line in
+                Text(verbatim: line).font(Typography.body).foregroundStyle(Palette.text2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
+    }
+}
+
+private struct ContentFooter: View {
+    let model: ContentAssistantModel
+    let close: () -> Void
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let onAir = environment.contentTargetIsOnAir
+        let missing = environment.contentTargetIsMissing
+        let blocked = model.draft.pageCount == 0 || model.aiState == .running || model.isComposing || model.timedOut
+        HStack(spacing: 12) {
+            Text(
+                verbatim: onAir
+                    ? "Bộ này đang lên màn. Bạn áp dụng sau khi rời bộ, hoặc bật Live trong Soạn thảo."
+                    : missing
+                        ? "Bộ này không còn trong thư viện."
+                        : "Bộ trình chiếu chưa đổi cho tới khi bạn bấm Áp dụng. Trang ảnh, video giữ nguyên."
+            )
+            .font(Typography.caption)
+            .foregroundStyle(onAir || missing ? Palette.late : Palette.text3)
+            .lineLimit(2)
+            Spacer(minLength: 12)
+            Button("Huỷ") { close() }
+                .buttonStyle(ControlButtonStyle())
+                .keyboardShortcut(.cancelAction)
+            Button {
+                if environment.applyContentAssistant() { close() }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(verbatim: "Áp dụng")
+                    KeyCap(keys: "⌘↩", bare: true)
+                }
+            }
+            .buttonStyle(ControlButtonStyle(kind: .primary))
+            .keyboardShortcut(.return, modifiers: .command)
+            .disabled(blocked || onAir || missing)
         }
         .padding(.horizontal, 20)
         .frame(height: 56)
