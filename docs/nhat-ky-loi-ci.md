@@ -311,9 +311,6 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** đưa khung đúng nhịp thật 33 ms; kiểm mọi khung được đếm (`framesWritten + framesDropped == 60`) và ít nhất 45 khung được ghi. Sửa ở PR 324.
 - **Phòng:** test bộ ghi, bộ mã hoá thời gian thực đưa dữ liệu theo nhịp thật; đừng đòi gần đủ khung khi nhồi nhanh hơn thời gian thực.
 
-## 5. Mẫu thêm mục mới
-
-```
 ### CI-35. "database is locked" khi mở lại thư viện trong test
 
 - **Dấu hiệu:** `SQLite error 5: database is locked`
@@ -321,6 +318,17 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** test gọi `flush()` rồi mở lại `LibraryStore` cùng thư mục; `flush()` không chờ chỉ mục (SQLite) ghi xong, máy CI bận thì lần mở thứ hai chờ khoá tới hết hạn.
 - **Cách sửa:** test mở lại thư viện phải `await store.close()` trước (close chờ chỉ mục xong), như `LibraryStoreTests`. Sửa ở PR 373.
 
+### CI-36. Bộ tệp media hỏng vượt trần bộ nhớ khi chạy song song
+
+- **Dấu hiệu:** `peakGrowthBytes <= CorpusBudget\.memoryGrowthBytes|đỉnh bộ nhớ tăng [0-9]{3} MB`
+- **Lần gặp:** 19/12 trên Mac mini M4 (`check.sh --full` cả gói Media; main 4b9029f hỏng 1 trong 2 lần chạy): `CorruptMediaImportTests.swift:159` suite "TR.6: media hỏng ở bộ nhập", ảnh hỏng và âm thanh hỏng, đỉnh tăng 212 đến 302 MB > 200 MB. Chạy riêng bằng `--filter` thì đạt.
+- **Nguyên nhân:** `CorpusBudget.Stopwatch` đo đỉnh bộ nhớ thường trú của CẢ tiến trình (`ru_maxrss`, `VmHWM`). Không đặt `TRINHCHIEU_SERIAL_GPU=1` (máy Mac chạy tay) thì test Media chạy song song: test dựng ảnh 4K, video chạy cùng lúc đẩy đỉnh lên và bị tính cho tệp hỏng. CI macOS đặt `TRINHCHIEU_SERIAL_GPU=1` nên ít gặp.
+- **Cách sửa:** `scripts/check.sh --full` chạy gói Media với `--skip CorruptMedia`, rồi bước riêng `--filter CorruptMedia --no-parallel` (như test hiệu năng). Hai suite `CorruptMediaImportTests`, `CorruptMediaRenderTests` có chú thích giữ tên bắt đầu bằng `CorruptMedia`. Bước TSan của `macos.yml` vốn chạy `--no-parallel` nên không đổi.
+- **Phòng:** test mới có kiểm `peakGrowthBytes` hay `isWithin` của `CorpusBudget` phải chạy tuần tự: trong gói Media đặt tên suite bắt đầu bằng `CorruptMedia`; trong gói lõi thêm `.serialized` và báo nếu chập chờn để tách bước tương tự. Đừng nâng trần 200 MB để chữa.
+
+## 5. Mẫu thêm mục mới
+
+```
 ### CI-NN. Tên ngắn của lỗi
 
 - **Dấu hiệu:** `biểu thức grep -E khớp dòng log đặc trưng`
