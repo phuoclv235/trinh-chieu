@@ -1,0 +1,2 @@
+minor
+Trình soạn có khung Thư viện riêng bên trái (nút trên thanh công cụ hoặc ⌃⌘S): hai kệ Bài hát và Nội dung, ô tìm không dấu, lọc nhanh; Nội dung nhóm Tuần này, Giữ lâu dài, Tuần trước, Trong tháng, Cũ hơn 4 tuần và lọc theo Thông báo, Bài giảng, Trình bày. Bấm một dòng là mở bộ đó; đổi sang bài khác khi bài đang lên màn có bản nháp thì bản nháp được cất lại, màn không đổi. Cửa sổ dưới 1400 px thì khung thành ngăn trượt. Menu Mới có Thông báo, Bài giảng, Trình bày cho Chúa Nhật sắp tới; đầu khung vẽ ghi loại; thẻ Bộ trình chiếu có Loại nội dung và Giữ lâu dài.

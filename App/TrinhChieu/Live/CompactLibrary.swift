@@ -6,6 +6,8 @@ import SwiftUI
 /// Tab của thư viện thu gọn.
 enum LibraryTab: String, CaseIterable, Sendable {
     case songs
+    /// Kệ Nội dung (T1.26): thông báo, bài giảng, trình bày, nhóm theo tuần.
+    case content
     case scripture
     case media
     case themes
@@ -13,6 +15,7 @@ enum LibraryTab: String, CaseIterable, Sendable {
     var title: LocalizedStringKey {
         switch self {
         case .songs: return "Songs"
+        case .content: return "Nội dung"
         case .scripture: return "Bible"
         case .media: return "Media"
         case .themes: return "Themes"
@@ -23,6 +26,7 @@ enum LibraryTab: String, CaseIterable, Sendable {
     var symbol: String {
         switch self {
         case .songs: return "music.note"
+        case .content: return "display"
         case .scripture: return "book.closed"
         case .media: return "photo.on.rectangle"
         case .themes: return "paintpalette"
@@ -154,6 +158,14 @@ struct CompactLibrary: View {
     @SceneStorage("live.libraryFilter") private var filterRaw = LibraryFilter.all.rawValue
     @State private var query = ""
     @State private var rows: [LibraryRow] = []
+    /// Tab Nội dung khi không tìm: các nhóm theo tuần.
+    @State private var contentGroups: [ContentShelfGroup] = []
+    /// Hộp "Dọn…" nội dung cũ đang mở.
+    @State private var cleaning: [UUID]?
+    /// Hộp "Đổi tên…" đang mở.
+    @State private var renaming: LibraryRenaming?
+    /// Hộp xác nhận "Xoá vào thùng rác" đang mở.
+    @State private var trashing: LibraryRenaming?
     @State private var isSearching = false
     @State private var isLoaded = false
     @FocusState private var searchFocused: Bool
@@ -192,6 +204,10 @@ struct CompactLibrary: View {
         ) {
             await reload()
         }
+        .sheet(isPresented: Binding(get: { cleaning != nil }, set: { if !$0 { cleaning = nil } })) {
+            ContentCleanupSheet(ids: cleaning ?? []) { cleaning = nil }
+        }
+        .libraryRowActions(renaming: $renaming, trashing: $trashing)
         .onReceive(NotificationCenter.default.publisher(for: .focusLibrarySearch)) { _ in
             if tab == .scripture { tabRaw = LibraryTab.songs.rawValue }
             searchFocused = true
@@ -253,38 +269,21 @@ struct CompactLibrary: View {
     @ViewBuilder private var list: some View {
         if !isLoaded {
             Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if rows.isEmpty && !isSearching {
+        } else if isListEmpty && !isSearching {
             EmptyStateView(systemImage: emptySymbol, title: emptyTitle, message: emptyMessage)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(rows) { row in
-                        LibraryRowView(row: row, isSelected: isSelected(row), status: status(of: row))
-                            .onTapGesture(count: 2) { onAdd?(row) }
-                            .simultaneousGesture(TapGesture().onEnded { select(row) })
-                            .libraryDrag(row)
-                            .contextMenu {
-                                if case .presentation(let id, _)? = row.source {
-                                    Button {
-                                        environment.requestEdit(id)
-                                    } label: {
-                                        Text(verbatim: "Sửa bài hát…")
-                                    }
-                                    QuickPinButton(target: .document(id))
-                                    Divider()
-                                    let canTrash = environment.canTrashPresentation(id)
-                                    Button {
-                                        environment.trashPresentation(id)
-                                    } label: {
-                                        Text(
-                                            verbatim: canTrash
-                                                ? "Xoá vào thùng rác" : "Xoá vào thùng rác (đang lên màn)")
-                                    }
-                                    .disabled(!canTrash)
-                                    .help(canTrash ? "Bấm ⌘Z ngay sau đó để lấy lại" : "Đang lên màn")
-                                }
+                    if tab == .content, query.isEmpty {
+                        ForEach(contentGroups) { group in
+                            contentGroupHeader(group)
+                            ForEach(group.entries) { entry in
+                                rowView(EditorLibraryPane.row(for: entry, group: group.kind))
                             }
+                        }
+                    } else {
+                        ForEach(rows) { row in rowView(row) }
                     }
                 }
                 .padding(.top, 2)
@@ -292,6 +291,47 @@ struct CompactLibrary: View {
             }
             .scrollIndicators(.automatic)
         }
+    }
+
+    private func rowView(_ row: LibraryRow) -> some View {
+        LibraryRowView(row: row, isSelected: isSelected(row), status: status(of: row))
+            .onTapGesture(count: 2) { onAdd?(row) }
+            .simultaneousGesture(TapGesture().onEnded { select(row) })
+            .libraryDrag(row)
+            .contextMenu {
+                if case .presentation(let id, _)? = row.source {
+                    LibraryPresentationMenu(id: id, renaming: $renaming, trashing: $trashing)
+                }
+            }
+    }
+
+    private func contentGroupHeader(_ group: ContentShelfGroup) -> some View {
+        HStack(spacing: 6) {
+            Text(verbatim: ContentKindStyle.groupTitle(group.kind, now: Date()))
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Palette.text3)
+                .lineLimit(1)
+            Text(verbatim: "\(group.entries.count)")
+                .font(.system(size: 10, design: .monospaced))
+                .foregroundStyle(Palette.text3)
+            Spacer(minLength: 0)
+            if group.kind.canClean {
+                Button {
+                    cleaning = ContentShelf.cleanupCandidates([group])
+                } label: {
+                    Text(verbatim: "Dọn…").underline()
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Palette.text2)
+                .help(Text(verbatim: "Xoá nội dung cũ vào thùng rác"))
+            }
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 12)
+        .padding(.top, 8)
+        .frame(height: 26, alignment: .bottom)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private func isSelected(_ row: LibraryRow) -> Bool {
@@ -321,6 +361,20 @@ struct CompactLibrary: View {
             rows = []
             return
         }
+        if trimmed.isEmpty, tab == .content {
+            let items = library.presentations.values.filter { $0.kind == .generic }.map(ContentShelfItem.init)
+            let plans = library.plans.values.map(ContentShelfPlan.init)
+            // Hàm thuần, chạy ngoài luồng chính.
+            let groups = await Task.detached(priority: .userInitiated) {
+                ContentShelf.groups(items: items, plans: plans, now: Date(), calendar: .current)
+            }.value
+            guard !Task.isCancelled else { return }
+            contentGroups = groups
+            rows = []
+            isSearching = false
+            isLoaded = true
+            return
+        }
         if trimmed.isEmpty {
             rows = filtered(LibraryRows.all(tab, library: library))
             isSearching = false
@@ -334,6 +388,7 @@ struct CompactLibrary: View {
             return
         }
         let kinds: Set<IndexKind> = tab == .media ? [.media] : tab == .themes ? [.theme] : [.presentation]
+        // Tab Bài hát và Nội dung cùng tìm trong bộ trình chiếu, lọc theo loại ở `LibraryRows.rows`.
         let hits = await library.search(trimmed, kinds: kinds)
         guard !Task.isCancelled else { return }
         rows = filtered(LibraryRows.rows(for: hits, tab: tab, library: library))
@@ -348,8 +403,12 @@ struct CompactLibrary: View {
 
     // MARK: - Trạng thái rỗng
 
+    private var isListEmpty: Bool {
+        tab == .content && query.isEmpty ? contentGroups.isEmpty : rows.isEmpty
+    }
+
     private var emptySymbol: String {
-        query.isEmpty ? "music.note.list" : "magnifyingglass"
+        query.isEmpty ? (tab == .content ? "display" : "music.note.list") : "magnifyingglass"
     }
 
     private var emptyTitle: LocalizedStringKey {
@@ -357,6 +416,7 @@ struct CompactLibrary: View {
         if tab == .songs, filter != .all { return "No results" }
         switch tab {
         case .songs: return "No songs yet"
+        case .content: return "Chưa có nội dung"
         case .media: return "No media yet"
         case .themes, .scripture: return "No themes yet"
         }
@@ -367,6 +427,7 @@ struct CompactLibrary: View {
         if tab == .songs, filter != .all { return "Chọn Tất cả để xem mọi bài hát." }
         switch tab {
         case .songs: return "Import lyrics files from the welcome screen."
+        case .content: return "Thông báo, bài giảng, bài trình bày tạo ở Soạn thảo › Mới hiện ở đây, theo tuần."
         case .media: return "Media you import into the library appears here."
         case .themes, .scripture: return "Themes control how slides look on the main output."
         }
@@ -378,9 +439,13 @@ struct CompactLibrary: View {
     static func all(_ tab: LibraryTab, library: LibraryStore) -> [LibraryRow] {
         switch tab {
         case .songs:
-            return library.presentations.values
+            return library.presentations.values.filter { $0.kind == .song }
                 .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
                 .map(row(for:))
+        case .content:
+            return library.presentations.values.filter { $0.kind == .generic }
+                .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+                .map { EditorLibraryPane.row(for: $0, classification: ContentClassifier.classify($0)) }
         case .media:
             return library.media.values
                 .sorted { $0.originalName.localizedStandardCompare($1.originalName) == .orderedAscending }
@@ -400,7 +465,19 @@ struct CompactLibrary: View {
         hits.compactMap { hit in
             switch hit.kind {
             case .presentation:
-                return UUID(uuidString: hit.id).flatMap { library.presentations[$0] }.map(row(for:))
+                guard let presentation = UUID(uuidString: hit.id).flatMap({ library.presentations[$0] }) else {
+                    return nil
+                }
+                // Tab Bài hát chỉ còn bài hát; bộ Nội dung ở tab Nội dung (T1.26 mục 4.3).
+                switch (tab, presentation.kind) {
+                case (.content, .generic):
+                    return EditorLibraryPane.row(
+                        for: presentation, classification: ContentClassifier.classify(presentation))
+                case (.content, _), (.songs, .generic):
+                    return nil
+                default:
+                    return row(for: presentation)
+                }
             case .media:
                 return library.media[MediaID(hit.id)].map(row(for:))
             case .theme:
@@ -638,16 +715,20 @@ struct LibraryTabs: View {
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(selected ? Palette.accent : Palette.text3)
                             .accessibilityHidden(true)
-                        Text(tab.title)
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundStyle(selected ? Palette.text : Palette.text2)
-                            .lineLimit(1)
+                        // Năm tab không đủ chỗ cho chữ ở cột 280 px (T1.26 mục 4.3): tab không chọn chỉ còn biểu
+                        // tượng kèm chú giải.
+                        if selected || tabs.count <= 4 {
+                            Text(tab.title)
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundStyle(selected ? Palette.text : Palette.text2)
+                                .lineLimit(1)
+                        }
                         if dotted.contains(tab) {
                             Circle().fill(Palette.accent).frame(width: 6, height: 6)
                                 .accessibilityLabel(Text(verbatim: "Có gợi ý câu mới"))
                         }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(maxWidth: selected || tabs.count <= 4 ? .infinity : 38, maxHeight: .infinity)
                     .overlay(alignment: .bottom) {
                         if selected {
                             Rectangle().fill(Palette.accent).frame(height: 2)
@@ -656,6 +737,8 @@ struct LibraryTabs: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .help(Text(tab.title))
+                .accessibilityLabel(Text(tab.title))
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }

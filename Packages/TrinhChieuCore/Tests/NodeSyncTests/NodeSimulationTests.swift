@@ -25,6 +25,28 @@ struct NodeSimulationTests {
         #expect(first.checkedSettled)
     }
 
+    @Test("TM.8: kịch bản kênh riêng cho đúng tệp mẫu; 20 hạt giống không vi phạm bất biến theo kênh")
+    func lookChannels() async throws {
+        let text = try String(
+            contentsOf: Self.fixtures.appendingPathComponent("kich-ban-kenh-rieng.jsonl"), encoding: .utf8)
+        let steps = try NodeScript.parse(text).get()
+        let first = await NodeSimulation(steps: steps).run()
+        let expected = try String(
+            contentsOf: Self.fixtures.appendingPathComponent("kich-ban-kenh-rieng.txt"), encoding: .utf8)
+        #expect(first.lines.joined(separator: "\n") + "\n" == expected)
+        #expect(first.violations.isEmpty)
+        #expect(first.checkedSettled)
+        let nodeA = try #require(first.nodes.first { $0.name == "A" })
+        #expect(nodeA.presentedChannels.keys.contains { $0.isPrivate })
+        let nodeC = try #require(first.nodes.first { $0.name == "C" })
+        #expect(nodeC.presentedChannels.keys.allSatisfy { !$0.isPrivate })
+        #expect(nodeC.presented[.program] != nil)
+        for seed in UInt64(1)...20 {
+            let result = await NodeSimulation(steps: steps, seed: seed).run()
+            #expect(result.violations.isEmpty, "hạt giống \(seed): \(result.violations)")
+        }
+    }
+
     @Test("20 hạt giống: revision không lùi, không vẽ đích không gán, lặng thì vẽ cảnh mới nhất, đồng hồ đúng")
     func invariants() async throws {
         let steps = try Self.sampleSteps()

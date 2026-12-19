@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 struct EditorToolbarItems: View {
     @Binding var mode: WorkspaceMode
     @Environment(AppEnvironment.self) private var environment
+    /// Khung Thư viện trong trình soạn (T1.26), chung với `EditorWorkspace`.
+    @AppStorage(EditorLibraryPane.openKey) private var libraryOpen = false
 
     var body: some View {
         let editing = environment.presentationEditing
@@ -23,6 +25,13 @@ struct EditorToolbarItems: View {
             }
             .buttonStyle(ControlButtonStyle())
             .help(Text(verbatim: "Về màn trình chiếu: thư viện bài hát, trang chiếu (bản đang soạn đã tự lưu)"))
+            IconButton(
+                systemImage: "sidebar.left", label: "Đóng, mở khung Thư viện", shortcutHint: "⌃⌘S",
+                isOn: libraryOpen
+            ) {
+                libraryOpen.toggle()
+            }
+            .keyboardShortcut("s", modifiers: [.control, .command])
             IconButton(systemImage: "arrow.uturn.backward", label: "Undo", shortcutHint: "⌘Z") {
                 environment.undoEditing()
             }
@@ -48,6 +57,15 @@ struct EditorToolbarItems: View {
                 Button("New song") { environment.createSong() }
                     .keyboardShortcut("n", modifiers: .command)
                 Button("Blank presentation") { environment.createBlankPresentation() }
+                Divider()
+                ForEach([PresentationCategory.announcement, .sermon, .talk], id: \.self) { kind in
+                    Button {
+                        environment.createContent(category: kind)
+                    } label: {
+                        Label(ContentKindStyle.name(kind), systemImage: ContentKindStyle.symbol(kind))
+                    }
+                }
+                Divider()
                 ComposeAssistantOpenButton(presentationID: nil) {
                     Text(verbatim: "Bài hát mới từ văn bản…")
                 }

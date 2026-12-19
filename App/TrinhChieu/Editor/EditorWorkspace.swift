@@ -2,11 +2,15 @@ import CoreModel
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Chế độ Soạn thảo theo mẫu `design/editor.html`: trái là đoạn và trang, giữa là khung vẽ và ô soạn lời, phải là
-/// thuộc tính. Kéo tệp vào cửa sổ để nhập.
+/// Chế độ Soạn thảo theo mẫu `design/editor.html`: trái là đoạn và trang, giữa là khung vẽ và ô soạn (lời bài hát
+/// hoặc Soạn nhanh của bộ Nội dung), phải là thuộc tính. Kéo tệp vào cửa sổ để nhập.
 struct EditorWorkspace: View {
     @Environment(AppEnvironment.self) private var environment
     @SceneStorage("editor.lyricsOpen") private var lyricsOpen = true
+    /// "Phóng to ô soạn" (`⌥⌘T`), nhớ theo cửa sổ.
+    @SceneStorage("editor.quickWide") private var quickWide = false
+    /// Khung Thư viện (T1.26, `⌃⌘S` ở thanh công cụ).
+    @AppStorage(EditorLibraryPane.openKey) private var libraryOpen = false
     @State private var isDropTargeted = false
 
     var body: some View {
@@ -15,30 +19,21 @@ struct EditorWorkspace: View {
             if let presentation = environment.editingPresentation {
                 VStack(spacing: 0) {
                     DraftBar()
-                    HStack(spacing: 0) {
-                        SectionList(presentation: presentation)
-                            .frame(width: 248)
-                            .background(Palette.bgPanel)
-                        Hairline(vertical: true)
-                        VStack(spacing: 0) {
-                            DocumentHeader(presentation: presentation)
-                            EditorStage(presentation: presentation)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            if presentation.kind == .song {
-                                LyricsPanel(presentation: presentation, isOpen: $lyricsOpen)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        Hairline(vertical: true)
-                        PresentationInspector(presentation: presentation)
-                            .frame(width: Metrics.railRight)
-                            .background(Palette.bgPanel)
+                    GeometryReader { window in
+                        columns(presentation, windowWidth: window.size.width)
                     }
                 }
             } else {
-                EditorStart()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Palette.bgStage)
+                HStack(spacing: 0) {
+                    if libraryOpen {
+                        EditorLibraryPane()
+                            .frame(width: EditorLibraryPane.drawerWidth)
+                        Hairline(vertical: true)
+                    }
+                    EditorStart()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Palette.bgStage)
+                }
             }
         }
         .overlay {
@@ -63,6 +58,65 @@ struct EditorWorkspace: View {
         .onAppear { environment.openEditor(environment.editingPresentationID) }
         .onChange(of: environment.editingPresentationID) { _, id in environment.openEditor(id) }
         .onDisappear { environment.flushLyrics() }
+    }
+
+    /// Các cột của trình soạn. Khung Thư viện (T1.26 cách A) là cột riêng bên trái; cửa sổ dưới 1400 px thì thành ngăn
+    /// trượt đè lên cột Đoạn và trang, chọn xong tự đóng.
+    @ViewBuilder private func columns(_ presentation: Presentation, windowWidth: CGFloat) -> some View {
+        let isDrawer = windowWidth < EditorLibraryPane.drawerBelow
+        HStack(spacing: 0) {
+            if libraryOpen, !isDrawer {
+                EditorLibraryPane()
+                    .frame(width: EditorLibraryPane.width(windowWidth: windowWidth))
+                Hairline(vertical: true)
+            }
+            editorColumns(presentation)
+        }
+        .overlay(alignment: .leading) {
+            if libraryOpen, isDrawer {
+                EditorLibraryPane(onPicked: { libraryOpen = false })
+                    .frame(width: EditorLibraryPane.drawerWidth)
+                    .overlay(alignment: .trailing) { Hairline(vertical: true) }
+                    .shadow(color: .black.opacity(0.45), radius: 16, x: 6)
+                    .transition(.move(edge: .leading))
+            }
+        }
+    }
+
+    @ViewBuilder private func editorColumns(_ presentation: Presentation) -> some View {
+        HStack(spacing: 0) {
+            SectionList(presentation: presentation)
+                .frame(width: 248)
+                .background(Palette.bgPanel)
+            Hairline(vertical: true)
+            VStack(spacing: 0) {
+                DocumentHeader(presentation: presentation)
+                if quickWide {
+                    // Phóng to ô soạn (T1.26 mục 4.2b): chữ bên trái khoảng 55%, khung vẽ bên phải;
+                    // cột giữa hẹp (cửa sổ dưới 1400 px) thì chia đôi.
+                    GeometryReader { proxy in
+                        let share = proxy.size.width < 900 ? 0.5 : 0.55
+                        HStack(spacing: 0) {
+                            LyricsPanel(
+                                presentation: presentation, isOpen: $lyricsOpen, isWide: $quickWide
+                            )
+                            .frame(width: (proxy.size.width * share).rounded())
+                            EditorStage(presentation: presentation)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    }
+                } else {
+                    EditorStage(presentation: presentation)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    LyricsPanel(presentation: presentation, isOpen: $lyricsOpen, isWide: $quickWide)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Hairline(vertical: true)
+            PresentationInspector(presentation: presentation)
+                .frame(width: Metrics.railRight)
+                .background(Palette.bgPanel)
+        }
     }
 }
 

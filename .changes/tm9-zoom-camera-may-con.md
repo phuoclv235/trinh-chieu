@@ -1,0 +1,2 @@
+minor
+Máy con hiện được ô Zoom, Sân khấu Zoom, camera và cửa sổ chụp như màn LED: máy chủ nén H.264 phần cứng (1280×720, 30 khung/giây, tự hạ 15 khung/giây khi máy chủ rớt khung, tối đa 4 nguồn) và gửi qua mạng nội bộ; máy con giải nén và vẽ y như máy chủ. Mạng chậm thì bỏ khung chứ không trễ dần; đứt mạng thì giữ khung cuối rồi tự nối lại; lỗi một nguồn chỉ tắt nguồn đó. Máy con bản cũ không bị ảnh hưởng.

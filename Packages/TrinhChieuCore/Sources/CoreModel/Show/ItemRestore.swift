@@ -15,11 +15,13 @@ public enum ItemRestoreKey: Sendable, Hashable, Codable {
     case stageMessage
     /// Tiếng media đang tắt.
     case mediaMuted
+    /// Khối đếm ngược trên LED (TB.5 PR 3).
+    case ledCountdown
 
     /// Mọi khoá, theo thứ tự ghi và trả lại: Cảnh, media từng lớp, nguồn vào, phụ đề, thông báo, tiếng.
     public static let all: [ItemRestoreKey] =
         OutputTarget.allCases.map { .look($0) } + LayerKind.pinnable.map { .layerMedia($0) } + [.input]
-        + OutputTarget.allCases.map { .captions($0) } + [.stageMessage, .mediaMuted]
+        + OutputTarget.allCases.map { .captions($0) } + [.stageMessage, .mediaMuted, .ledCountdown]
 }
 
 /// Giá trị của một ``ItemRestoreKey``.
@@ -32,6 +34,8 @@ public enum ItemRestoreValue: Sendable, Hashable, Codable {
     case input(InputSourceID?)
     case flag(Bool)
     case text(String?)
+    /// Khối đếm ngược: khe và kiểu; `slot` `nil` là không có khối. Không tính dòng chữ khi hết giờ (Hệ thống tự đổi).
+    case countdown(slot: Int?, style: UUID?)
 }
 
 /// Bản ghi trả lại khi rời mục (TD.9): những gì lúc vào mục đã đổi, giá trị trước và giá trị mục đặt. Rời mục thì chỉ
@@ -97,6 +101,8 @@ extension ShowState {
             return .text(stageMessage)
         case .mediaMuted:
             return .flag(mediaMuted)
+        case .ledCountdown:
+            return .countdown(slot: ledCountdown?.slot, style: ledCountdown?.styleID)
         }
     }
 
@@ -140,6 +146,8 @@ extension SlideAction {
             return [.stageMessage]
         case .setMediaMuted:
             return [.mediaMuted]
+        case .setLedCountdown:
+            return [.ledCountdown]
         case .runMacro(let id):
             var keys: Set<ItemRestoreKey> = []
             for step in macro(id)?.steps ?? [] where !step.isMacro {

@@ -1,0 +1,28 @@
+# Kịch bản "Đổi đồng khung" của node-replay (TM.7b). Máy, màn và chữ đều là mẫu trung tính.
+# A: Đầu ra chính, đồng hồ nhanh 2,4 giây, đường 3 ms. B: Màn hình nhắc, chậm 0,9 giây, đường 12 ms nhiễu 6 ms.
+# Dòng "vẽ" của cảnh có mốc in "lệch mốc": giờ máy chủ thật lúc máy con vẽ trừ mốc hẹn (gần 0 là đúng khung).
+{"at":0,"op":"seed","seed":2028}
+{"at":0,"op":"node","name":"A","displays":["D1"],"skew":2.4,"latency":3,"jitter":0}
+{"at":0,"op":"node","name":"B","displays":["D2"],"skew":-0.9,"latency":12,"jitter":6}
+{"at":1,"op":"approve","node":"A"}
+{"at":1.2,"op":"approve","node":"B"}
+{"at":2,"op":"assign","node":"A","display":"D1","target":"program"}
+{"at":2,"op":"assign","node":"B","display":"D2","target":"stage"}
+# Công tắc tắt: áp ngay như cũ.
+{"at":3,"op":"publish","target":"program","layers":["text:\"Trang 1\""]}
+{"at":4,"op":"frame-sync","on":true}
+# Bật: mọi cảnh hẹn +100 ms, máy con vẽ đúng mốc.
+{"at":5,"op":"publish","target":"program","layers":["text:\"Trang {n}\""],"repeat":4,"every":0.5}
+{"at":5.2,"op":"publish","target":"stage","layers":["text:\"Nhắc: mục 1\""]}
+# Bấm liên tục nhanh hơn trễ hẹn: cảnh sau thay cảnh đang chờ, giữ mốc cũ (lên màn ít nhất mỗi 100 ms), không màn
+# nào hiện trang cũ sau trang mới.
+{"at":8,"op":"publish","target":"program","layers":["text:\"Nhanh {n}\""],"repeat":6,"every":0.03}
+# B đứt mạng: cảnh tới trễ khi nối lại có mốc đã qua thì áp ngay.
+{"at":9,"op":"link-down","node":"B"}
+{"at":9.5,"op":"publish","target":"stage","layers":["text:\"Nhắc: mục 2\""]}
+{"at":11,"op":"link-up","node":"B"}
+{"at":13,"op":"status"}
+# Tắt lại: áp ngay.
+{"at":14,"op":"frame-sync","on":false}
+{"at":14.5,"op":"publish","target":"program","layers":["text:\"Trang cuối\""]}
+{"at":21,"op":"end"}

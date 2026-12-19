@@ -20,6 +20,9 @@ struct NodeModeWindow: View {
     let controller: NodeModeController
     @State private var confirmLeave = false
     @State private var confirmFull = false
+    /// Ô "Nhập địa chỉ máy chủ…" (mẫu `node-pairing-manual`): mở ra khi bấm, hay sẵn mở khi đã lưu địa chỉ.
+    @State private var manualOpen: Bool?
+    @State private var manualText: String?
 
     var body: some View {
         let text = controller.windowText
@@ -31,6 +34,10 @@ struct NodeModeWindow: View {
                 head(text)
                 facts(text)
                 Hairline()
+                if controller.phase == .searching {
+                    manualSection
+                    Hairline()
+                }
                 screens(text)
             }
             Spacer(minLength: 0)
@@ -170,8 +177,220 @@ struct NodeModeWindow: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 screenRow(index: index, display: row.display, content: row.content, holds: text.holdsLastFrame)
             }
+            // TM.9: Zoom, camera máy chủ chuyển tiếp đang có hình trên máy này (mẫu `node-window-look`).
+            if let inputs = NodeModeText.inputsLine(count: controller.receivingInputs) {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Palette.ok).accessibilityHidden(true)
+                    Text(verbatim: inputs).font(Typography.caption).foregroundStyle(Palette.text2)
+                }
+            }
+            // TM.12: camera cắm ở máy này (mẫu `node-window-camera-*`); chỉ khi đã ghép máy chủ.
+            if controller.hasCredentials {
+                Text(verbatim: NodeModeText.cameraTitle)
+                    .font(Typography.bodyStrong)
+                    .foregroundStyle(Palette.text)
+                    .padding(.top, 6)
+                cameraBox
+            }
         }
         .padding(20)
+    }
+
+    // MARK: - Camera của máy này (TM.12)
+
+    private var cameraBox: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 16) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: NodeModeText.cameraShareField)
+                        .font(Typography.control.weight(.medium))
+                        .foregroundStyle(Palette.text)
+                    Text(verbatim: NodeModeText.cameraShareHint)
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Toggle(
+                    isOn: Binding(get: { controller.shareCameras }, set: { controller.setShareCameras($0) })
+                ) {
+                    Text(verbatim: NodeModeText.cameraShareField)
+                }
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .tint(Palette.accent)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            if controller.shareCameras {
+                cameraDetails
+            }
+        }
+        .background(Palette.bgPanel)
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusLarge))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(Palette.lineStrong))
+    }
+
+    @ViewBuilder private var cameraDetails: some View {
+        if controller.cameraShare == .denied {
+            Hairline()
+            HStack(spacing: 12) {
+                Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.late).accessibilityHidden(true)
+                (Text(verbatim: NodeModeText.cameraDeniedLine).fontWeight(.semibold).foregroundColor(Palette.text)
+                    + Text(verbatim: " " + NodeModeText.cameraDeniedDetail))
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    InputSourcesSection.openCameraSettings()
+                } label: {
+                    Text(verbatim: NodeModeText.cameraDeniedButton)
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .accessibilityElement(children: .combine)
+        } else if controller.cameraShare == .on {
+            let sending = controller.sendingCameras
+            let names = Dictionary(controller.localCameras.map { ($0.key, $0.name) }, uniquingKeysWith: { a, _ in a })
+            let line = NodeModeText.uplinkLine(
+                sending.map {
+                    NodeModeText.SendingCamera(name: names[$0.key] ?? $0.key, height: $0.height, fps: $0.fps)
+                })
+            if let line {
+                Hairline()
+                HStack(spacing: 8) {
+                    Circle().fill(Palette.rec).frame(width: 7, height: 7).accessibilityHidden(true)
+                    (Text(verbatim: line.lead).fontWeight(.semibold).foregroundColor(Palette.text)
+                        + Text(verbatim: " · " + line.detail))
+                        .font(Typography.control)
+                        .foregroundStyle(Palette.text2)
+                        .lineLimit(2)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Palette.recSoft)
+                .accessibilityElement(children: .combine)
+            }
+            if controller.localCameras.isEmpty {
+                Hairline()
+                Text(verbatim: NodeModeText.cameraNone)
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+            }
+            let sendingKeys = Set(sending.map(\.key))
+            ForEach(controller.localCameras) { camera in
+                Hairline()
+                cameraRow(camera, sending: sendingKeys.contains(camera.key))
+            }
+        }
+    }
+
+    private func cameraRow(_ camera: NodeCameraUplink.LocalCamera, sending: Bool) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "video").font(.system(size: 12)).foregroundStyle(Palette.text3).frame(width: 15)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: camera.name)
+                    .font(Typography.control)
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                Text(verbatim: NodeModeText.cameraKindText(camera.kind))
+                    .font(Typography.small)
+                    .foregroundStyle(Palette.text3)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: NodeModeText.cameraState(sending: sending))
+                .font(sending ? Typography.caption.weight(.medium) : Typography.caption)
+                .foregroundStyle(sending ? Palette.text : Palette.text3)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    // MARK: - Địa chỉ máy chủ nhập tay
+
+    private var manualSection: some View {
+        let open = manualOpen ?? !controller.manualAddress.isEmpty
+        let text = Binding(
+            get: { manualText ?? controller.manualAddress },
+            set: { manualText = $0 })
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: NodeManualAddress.title)
+                .font(Typography.bodyStrong)
+                .foregroundStyle(Palette.text)
+            Button {
+                manualOpen = !open
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: open ? "chevron.down" : "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .accessibilityHidden(true)
+                    Text(verbatim: NodeManualAddress.toggle)
+                }
+                .font(Typography.control)
+                .foregroundStyle(Palette.text2)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(Text(verbatim: open ? "Đang mở" : "Đang đóng"))
+            if open {
+                Text(verbatim: NodeManualAddress.hint)
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 8) {
+                    TextField("", text: text, prompt: Text(verbatim: NodeManualAddress.placeholder))
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 220)
+                        .autocorrectionDisabled()
+                        .accessibilityLabel(Text(verbatim: NodeManualAddress.fieldLabel))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 5).strokeBorder(
+                                controller.manualProblem == nil ? Color.clear : Palette.danger, lineWidth: 1)
+                        )
+                        .onSubmit { controller.connectManually(text.wrappedValue) }
+                    Button {
+                        controller.connectManually(text.wrappedValue)
+                    } label: {
+                        Text(
+                            verbatim: controller.manualChecking ? NodeManualAddress.checking : NodeManualAddress.connect
+                        )
+                    }
+                    .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+                    .disabled(controller.manualChecking)
+                }
+                if let problem = controller.manualProblem {
+                    let message = NodeManualAddress.message(problem)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Palette.danger)
+                            .accessibilityHidden(true)
+                        (Text(verbatim: message.lead + " ").foregroundStyle(Palette.danger)
+                            + Text(verbatim: message.help).foregroundStyle(Palette.text2))
+                            .font(Typography.caption)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                } else if !controller.manualAddress.isEmpty, !controller.manualChecking {
+                    Text(verbatim: NodeManualAddress.saved)
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text3)
+                }
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func pairingBox(_ halves: [String]) -> some View {
@@ -202,7 +421,7 @@ struct NodeModeWindow: View {
         -> some View
     {
         HStack(spacing: 12) {
-            thumbnail(content: content, holds: holds)
+            thumbnail(display: display.uuid, content: content, holds: holds)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: display.name)
                     .font(Typography.bodyStrong)
@@ -221,13 +440,24 @@ struct NodeModeWindow: View {
                 .foregroundStyle(Palette.text3)
             }
             Spacer(minLength: 8)
-            HStack(spacing: 6) {
-                if case .output = content {
-                    Lamp(style: holds ? .off : .steady(Palette.ok))
+            VStack(alignment: .trailing, spacing: 2) {
+                HStack(spacing: 6) {
+                    if case .output = content {
+                        Lamp(style: holds ? .off : .steady(Palette.ok))
+                    }
+                    Text(verbatim: NodeModeText.screenRole(content))
+                        .font(Typography.control)
+                        .foregroundStyle(isOutput(content) ? Palette.text : Palette.text3)
                 }
-                Text(verbatim: NodeModeText.screenRole(content))
-                    .font(Typography.control)
-                    .foregroundStyle(isOutput(content) ? Palette.text : Palette.text3)
+                // TM.8: màn có Cảnh đầu ra riêng hiện tên Cảnh dưới tên vai (mẫu `node-window-look`).
+                if isOutput(content), let look = controller.lookLine(forDisplay: display.uuid) {
+                    Text(verbatim: look)
+                        .font(Typography.small)
+                        .foregroundStyle(Palette.text2)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(Text(verbatim: look))
+                }
             }
         }
         .padding(10)
@@ -239,8 +469,8 @@ struct NodeModeWindow: View {
         return false
     }
 
-    @ViewBuilder private func thumbnail(content: NodeScreenContent, holds: Bool) -> some View {
-        if case .output(let target) = content, let layer = controller.previewLayer(for: target) {
+    @ViewBuilder private func thumbnail(display: String, content: NodeScreenContent, holds: Bool) -> some View {
+        if case .output = content, let layer = controller.previewLayer(forDisplay: display) {
             OutputPreview(layer: layer)
                 .frame(width: 96, height: 54)
                 .clipShape(RoundedRectangle(cornerRadius: 4))

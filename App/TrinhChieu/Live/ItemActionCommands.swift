@@ -173,7 +173,8 @@ struct AttachToItemMenuItem: View {
         case .setLook: return "rectangle.3.group"
         case .setLayerMedia, .clearLayer: return "photo"
         case .playAudio, .stopAudio: return "speaker.wave.2"
-        case .setTimer, .startTimer, .pauseTimer, .resetTimer, .startItemCountdown: return "stopwatch"
+        case .setTimer, .startTimer, .pauseTimer, .resetTimer, .startItemCountdown, .setLedCountdown:
+            return "stopwatch"
         case .setInputLive: return "video"
         case .setCaptionsVisible: return "captions.bubble"
         case .setStageMessage: return "text.bubble"

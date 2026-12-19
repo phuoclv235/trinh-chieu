@@ -223,6 +223,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 save: { [weak self] in self?.settings.value.zoomSource = $0 })
             zoomFeeds.register(in: zoomSource.hub)
             zoomSource.hub.register(zoomStage)
+            // TM.12: nhu cầu camera máy con đi thẳng tới Máy chủ của Máy con (áp ở nhịp 1 giây của nó).
+            captureSources.onNodeCameraDemand = { [weak self] demands in self?.nodes.setUplinkDemand(demands) }
+            captureSources.hasNodeCameras = { [weak self] in !(self?.nodes.nodeCameraOffer().choices.isEmpty ?? true) }
             captureSources.start(
                 hub: zoomSource.hub,
                 load: { [weak self] in self?.settings.value.inputSources ?? InputSourceList() },
@@ -293,7 +296,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             sink.onScenes = { [weak self] program, broadcast, preview in
                 self?.captureSources.updateDemand(program: program, broadcast: broadcast, preview: preview)
             }
-            sink.onOutputs = { [weak self] publication in self?.nodes.publish(publication) }
+            sink.onOutputs = { [weak self] publication, applyAt in self?.nodes.publish(publication, applyAt: applyAt) }
+            sink.outputDelay = { [weak self] in self?.nodes.outputApplyAt() }
             let clock = SystemShowClock()
             let journal = self.journal ?? Self.makeJournal()
             self.journal = journal
@@ -535,6 +539,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         value.zoomLookID = settings.value.zoomLookID
         value.zoomBackdrop = settings.value.zoomBackdrop
         value.followPageTiming = Self.storedFollowPageTiming
+        settings.value.countdown.apply(to: &value)
         return value
     }
 

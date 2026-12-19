@@ -494,6 +494,52 @@ Theo `plans/giai-doan-2b/README.md` mục 4.4, 4.5, 5, 6. Một tệp, trạng t
 - **Mất liên lạc không có màn riêng trên đầu ra:** màn giữ nguyên hình đang chiếu, không hiện chữ; chỉ cửa sổ máy con và máy chủ báo. Màn ghép trên đầu ra tránh 1/6 dưới (phần khuất của LED); vạch đứt trong ảnh chỉ có trong mẫu.
 - Thêm biểu tượng `nodes` vào `ui.js`. Không thêm biến màu, cỡ chữ, bo góc mới. Chấm điện thoại của remote chưa được vẽ ở mẫu nào trước đây; mẫu này đặt nó (biểu tượng điện thoại + số) ngay trái cụm máy con, sau chỉ báo Phát.
 
+### TM.8m bổ sung 2026-12-18 (Phuoc duyệt 2026-12-18)
+
+Theo `plans/giai-doan-2b/TM.8-bo-cuc-rieng.md` mục 3.4, `TM.9-chuyen-tiep-nguon-vao.md` mục 6 và phần "Để lại" của TM.7 (ô nhập địa chỉ máy chủ, "Đổi đồng khung"). Chỉ thêm trạng thái vào `nodes.html`, không đổi trạng thái đã duyệt 2026-12-17. Ảnh `screenshots/nodes-<trạng thái>-{1280,1512,1920}-toi.png`.
+
+| Trạng thái | Nội dung |
+| --- | --- |
+| `settings-look` | Dòng từng màn của máy con có ảnh nhỏ xem trước (vẽ đúng cảnh màn đó đang chiếu), ô chọn vai, Ảnh thử, dưới đó ô "Cảnh đầu ra" (Theo máy chủ hoặc Cảnh đã lưu) và "Sửa Cảnh…". Mac mini sảnh: Tivi sảnh theo máy chủ (giống LED), Màn quầy đón tiếp Cảnh "Chỉ lời, nền đen" |
+| `settings-look-menu` | Ô "Cảnh đầu ra" đang mở: Theo máy chủ (kèm tên Cảnh máy chủ đang dùng cho vai đó), Cảnh đã lưu (kèm tỉ lệ khung), đường kẻ, Tạo Cảnh mới…, dòng "Đang dùng 1 / 4 Cảnh riêng trên mọi máy con" |
+| `settings-look-missing` | Cảnh riêng đã bị xoá: ô hiện tên Cảnh gạch ngang, viền vàng chanh; ảnh nhỏ vẽ cảnh của máy chủ; dòng cảnh báo nhẹ ngay dưới màn đó kèm nút "Chọn Cảnh khác" |
+| `settings-inputs` | Nhóm "Khi có máy con" thêm "Zoom và camera trên máy con" (Tắt \| Bật, mặc định Bật) và "Đổi đồng khung"; máy con có dòng "Nguồn vào: Đang nhận 2 nguồn hình · tên nguồn" |
+| `settings-inputs-over` | Biến thể quá 4 nguồn: dòng cảnh báo trong nhóm ngay dưới công tắc, dòng Nguồn vào của máy con vàng chanh nêu nguồn đang giữ hình cũ |
+| `settings-sync` | "Đổi đồng khung" (Tắt \| Bật, mặc định Tắt) dưới "Zoom và camera trên máy con" |
+| `node-pairing-manual` | Cửa sổ máy con đang tìm máy chủ: mã ghép, khối "Nhập địa chỉ máy chủ…" mở ra ô `địa chỉ:cổng` (ví dụ dải tài liệu `192.0.2.10:8717`), nút Nối, báo lỗi "Không nối được máy chủ ở địa chỉ này." kèm cách gỡ |
+| `node-window-look` | Cửa sổ máy con: tên Cảnh riêng dưới tên vai ("Cảnh: Chỉ lời, nền đen"), ảnh nhỏ vẽ đúng Cảnh riêng, dòng "Đang nhận 2 nguồn hình · tên nguồn" |
+
+- **Đặt ô Cảnh đầu ra ở hàng thứ hai của dòng màn**, thẳng dưới ô chọn vai; "Sửa Cảnh…" thẳng dưới "Ảnh thử". Một hàng không đủ chỗ ở cửa sổ Cài đặt 900 px. Độ phân giải chuyển xuống dòng phụ dưới tên màn để nhường chỗ cho ảnh nhỏ.
+- **"Sửa Cảnh…" tắt khi đang Theo máy chủ:** sửa Cảnh của máy chủ là đổi cả màn LED, nên chỉ cho sửa Cảnh riêng. Ô Cảnh và nút tắt khi màn "Không dùng".
+- **Trần 4 Cảnh riêng** (TM.8 mục 3.1) hiện ở chân danh sách để người điều khiển biết trước khi chọn.
+- Tóm tắt vai ở dòng đầu máy con thêm tên Cảnh riêng sau vai (", Chỉ lời, nền đen"); bị cắt thì có chú giải.
+- Hai dòng mới chỉ hiện ở các trạng thái TM.8m để ảnh đã duyệt không đổi; bản code hiện cả hai dòng ở mọi trạng thái.
+- Không thêm biến màu, cỡ chữ, bo góc, biểu tượng mới.
+
+### TM.12m bổ sung 2026-12-18 (Phuoc duyệt 2026-12-18)
+
+Theo `plans/giai-doan-2b/TM.12-camera-cua-may-con.md` mục 3.6 (và 3.1, 3.4, 3.5 cho chữ): camera cắm ở máy con gửi hình về máy chủ thành một camera thường. Chỉ thêm trạng thái, không đổi trạng thái đã duyệt. Ảnh ở `screenshots/` (1280, 1512, 1920, giao diện tối).
+
+| Trạng thái | Tệp | Nội dung | Ảnh |
+| --- | --- | --- | --- |
+| `node-window-camera-off` | `nodes.html` | Cửa sổ máy con “MacBook Pro phòng phụ”, khối “Camera của máy này”: công tắc “Cho máy chủ dùng camera của máy này” tắt (mặc định), chữ phụ “Bật thì máy chủ mới thấy và dùng được camera của máy này. Camera chỉ mở khi máy chủ đang cần; tiếng không gửi đi.” | `nodes-node-window-camera-off-*` |
+| `node-window-camera-on` | `nodes.html` | Công tắc bật; dải nền đỏ nhạt có chấm đỏ thở “Đang gửi camera: Elgato Cam Link 4K · 720p 30 · máy chủ đang dùng”; danh sách camera thấy được: Elgato Cam Link 4K “Đang gửi”, Camera FaceTime HD “Tắt · máy chủ chưa cần” | `nodes-node-window-camera-on-*` |
+| `node-window-camera-denied` | `nodes.html` | Công tắc bật, macOS từ chối: “macOS chưa cho Hệ thống dùng camera. Máy chủ chưa thấy camera nào của máy này. Cho phép ở Quyền riêng tư › Camera.” và nút “Mở Cài đặt hệ thống” | `nodes-node-window-camera-denied-*` |
+| `settings-node-camera` | `nodes.html` | Cài đặt › Máy con ở máy chủ: dòng “Camera” trong phần mở ra của từng máy con. MacBook Pro phòng phụ: chấm đỏ “2 camera · đang gửi 1: Elgato Cam Link 4K, dùng làm “Camera phòng phụ” · Camera FaceTime HD chưa thêm”. Mac mini phòng trẻ: “Chưa cho dùng camera. Bật ở cửa sổ Chế độ máy con trên máy đó.” | `nodes-settings-node-camera-*` |
+| `camera-add-node` | `input-sources.html` | Hộp Thêm camera: nhóm “Máy này” rồi nhóm “Camera trên máy con”; mỗi dòng camera máy con có tên camera, loại, dòng tên máy con (biểu tượng máy con) và nhãn “trễ khoảng 0,1 đến 0,2 giây”. Xem trước 1280 × 720 · 30, ghi chú trễ và khi nào nên dùng camera cắm máy chủ; Định dạng khoá 1280 × 720 · 30; “Luôn sẵn sàng” mặc định tắt | `input-sources-camera-may-con-them-*` |
+| `camera-node-lost` | `input-sources.html` | Khung Media: “Camera phòng phụ” (Camera chính, đang gửi Zoom) khi máy con mất liên lạc: giữ khung cuối (hình mờ như thẻ camera bị chiếm), trạng thái “Máy con mất liên lạc · giữ khung cuối”, dòng cảnh báo đầu khung kèm “Mở Cài đặt › Máy con” | `input-sources-camera-may-con-mat-lien-lac-*` |
+| `camera-switch` | `input-sources.html` | Khung Media: Camera bục giảng (cắm máy chủ, “Chính”) và Camera phòng phụ (qua máy con, có dòng tên máy con) đang rê chuột, hiện nút “Đặt làm chính” ở đúng chỗ dấu “Chính”; ghi chú mẫu bên trái giải thích một lần bấm | `input-sources-camera-doi-chinh-*` |
+
+- **Ba trạng thái ở máy chủ đặt trong `input-sources.html`, không ở `nodes.html` như mục 3.6 ghi:** thẻ camera, hộp Thêm camera, dấu “Chính”, dòng cảnh báo đầu khung đã có sẵn ở đó (đã duyệt TV.0m); thêm ngay tại chỗ dùng lại hàm `card()` và CSS, không phải chép sang `nodes.html`. Hộp Thêm camera có máy con là hàm riêng `camSetupNode()` để trạng thái `cam-setup` đã duyệt không đổi.
+- **Đổi Camera chính một lần bấm:** rê chuột lên thẻ camera chưa là chính thì hiện nút nhỏ “Đặt làm chính” ở góc trên trái, đúng chỗ dấu “Chính” sẽ hiện. Bấm là dấu chuyển sang, mọi bố cục có vùng Camera chính đổi theo. Chuột phải › Camera chính (đã có) vẫn dùng được. Lý do: đổi khi đang chiếu cần nhanh, không mở hộp thiết lập. Đây là thêm so với mẫu TV.0m (trước chỉ có chuột phải và công tắc trong hộp), bản code áp cho mọi thẻ camera.
+- **Tên máy con là một dòng riêng dưới tên camera** (biểu tượng máy con + tên đầy đủ), không là nhãn trên ảnh: ảnh đã có 3 nhãn (Chính, Gửi Zoom, định dạng), tên máy con dài bị cắt nếu đặt trên ảnh. Thẻ có dòng này cao hơn một dòng; thẻ cùng hàng giữ dòng trạng thái ở chỗ cũ (`align-content: start`).
+- **Nhãn trễ ở từng dòng hộp Thêm camera** (khung viền mảnh, biểu tượng đồng hồ), thêm ghi chú dưới hình xem trước trả lời câu Phuoc hỏi “gửi về trễ lâu không?”: hợp gửi Zoom, ghi hình, toàn cảnh; chiếu cận người nói lên LED cùng phòng thì nên dùng camera cắm máy chủ. Nhóm Camera trong khung Media thêm “· 1 qua máy con” ở dòng tiêu đề.
+- **Chấm đỏ “đang gửi camera” dùng `--rec`** (đỏ ghi, có sẵn), thở như chấm đang ghi; dải chứa nó nền `--rec-soft`. Ý nghĩa gần “đang ghi”: camera đang lên hình. Không dùng `--danger` (lỗi, xoá) hay cam đất (đang lên màn).
+- **Mất liên lạc: không có vạch đếm giữ hình** như thẻ camera bị chiếm, vì camera máy con giữ khung cuối tới khi nối lại (TM.12 mục 3.5), không trống sau 5 giây.
+- Ở máy chủ, trạng thái “máy con chưa có quyền Camera” chưa vẽ riêng: dòng Camera sẽ ghi “macOS chưa cho dùng camera trên máy đó” màu vàng chanh, cùng kiểu dòng Phông thiếu.
+- Mẫu chỉ có `.rec-dot`, `.nw-cam*`, `.mcard__node`, `.mcard__setmain`, `.devs__h`, `.dev__node`, `.dev__lag` mới (CSS trong trang). Không thêm biến màu, cỡ chữ, bo góc, biểu tượng mới.
+- Ba ảnh cũ (`input-sources-camera-them-*`, `nodes-settings-look-menu-*`, `nodes-settings-look-missing-*`) chụp lại ra khác vài điểm ảnh cả khi chưa sửa trang (chấm thở chụp ở nhịp khác); giữ nguyên ảnh đã duyệt.
+
 ## TB.5 Đếm ngược trên màn LED (mẫu) · Phuoc duyệt 2026-12-18
 
 Theo `plans/giai-doan-2/TB.5-dem-nguoc-tren-led.md`. Tệp `countdown-led.html` tự chứa (không nạp `tokens.css`, `ui.css`) để đăng được thành một trang cho Phuoc xem; giá trị màu, cỡ, bo góc chép từ `tokens.css`.
@@ -503,3 +549,18 @@ Theo `plans/giai-doan-2/TB.5-dem-nguoc-tren-led.md`. Tệp `countdown-led.html` 
 - Cột phải là bảng "Kiểu đếm ngược": ba kiểu dựng sẵn, Chữ (phông, độ đậm, cỡ theo % chiều cao màn, màu, dòng chữ, nền chữ), Vị trí (neo 3 x 3, hàng dưới tự tránh phần khuất), Chuyển động (Số đổi, Hiện ẩn, 10 giây cuối, Đổi màu), Khi hết giờ.
 - Chỉ có chuyển động làm được trong vòng Metal: mờ, trượt, phóng. Không có lật 3D.
 
+
+## T1.26 Khung Thư viện trong trình soạn (mẫu, chờ duyệt)
+
+Đặc tả `plans/giai-doan-1b/T1.26-thu-vien-trong-trinh-soan.md`. Mở `editor.html` rồi chọn trạng thái "Thư viện …" ở thanh mẫu, hoặc `editor.html?state=lib`.
+
+| Trạng thái | Nội dung | Ảnh |
+| --- | --- | --- |
+| `lib` | A: cột Thư viện riêng, kệ Bài hát. Cửa sổ 1280 là ngăn trượt đè lên cột Đoạn và trang | `editor-thu-vien-a-*-toi.png` |
+| `lib-content` | A: kệ Nội dung, nhóm theo tuần, đang mở một bộ Thông báo (không có ô lời, thanh thứ tự hát) | `editor-thu-vien-a-noi-dung-*-toi.png` |
+| `lib-new`, `lib-row-menu` | Menu Mới; menu chuột phải của một dòng Nội dung | `editor-thu-vien-a-moi-1512-toi.png`, `editor-thu-vien-a-menu-dong-1512-toi.png` |
+| `lib-b` | B: hai thẻ "Thư viện", "Đoạn và trang" trong cột trái | `editor-thu-vien-b-1512-toi.png` |
+| `lib-c` | C: bảng mở nhanh thả từ tên bài | `editor-thu-vien-c-1512-toi.png` |
+
+- Dòng, ô tìm, bộ lọc lấy đúng kiểu Thư viện màn Trực tiếp đã duyệt ở T1.25 (`live-glance.html`). Không thêm màu: loại nội dung phân biệt bằng biểu tượng (loa: Thông báo, micro: Bài giảng, màn chiếu: Trình bày).
+- Phiến chọn nền `--accent-soft`, viền `--accent-line`, không vạch trái. Chấm cam đất chỉ dùng cho "đang lên màn".

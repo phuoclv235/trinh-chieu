@@ -28,7 +28,8 @@ struct GeneratedBackgroundStoreTests {
         }
         // Gọi lại: không tạo thêm.
         #expect(try await store.seedBuiltInGeneratedBackgrounds().isEmpty)
-        await store.flush()
+        // close, không chỉ flush: chỉ mục còn ghi SQLite thì bản mở lại gặp "database is locked" (CI-35).
+        await store.close()
 
         let reopened = try await LibraryStore.open(
             at: library, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
@@ -108,7 +109,7 @@ struct GeneratedBackgroundStoreTests {
             at: library, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
         try await store.seedBuiltInGeneratedBackgrounds()
         await store.flush()
-        // Đóng trước khi mở lại: hai kho cùng chỉ mục SQLite thì lần mở sau có lúc "database is locked" (CI-36).
+        // Đóng trước khi mở lại: hai kho cùng chỉ mục SQLite thì lần mở sau có lúc "database is locked" (CI-35).
         await store.close()
         let bad: [Data] = [
             Data(), Data("rác không phải json".utf8), Data("{\"style\":\"glow\",\"pal".utf8),

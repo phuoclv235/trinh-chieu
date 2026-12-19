@@ -6,7 +6,9 @@
 <title>Nguồn vào · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["add-menu", "Thêm nguồn: chọn loại"], ["setup", "Thiết lập nguồn cửa sổ"], ["setup-display", "Thiết lập nguồn cả màn hình"], ["limit", "Đang dùng hết 2 nguồn"], ["lost", "Mất cửa sổ: giữ khung cuối"], ["denied", "Chưa có quyền Ghi màn hình"], ["menu", "Chuột phải thẻ nguồn"], ["empty", "Chưa có nguồn nào"], ["cam-setup", "Thêm camera"], ["cam-unplugged", "Camera chưa cắm"], ["cam-denied", "Chưa có quyền Camera"], ["cam-busy", "Camera bị ứng dụng khác dùng"], ["cam-menu", "Chuột phải thẻ camera"], ["adjust", "Chỉnh hình camera"], ["adjust-pick", "Đang Lấy trắng"], ["adjust-compare", "Đang giữ So với gốc"], ["adjust-copy", "Chép chỉnh hình sang nguồn khác"], ["cam-cutout", "TV.5 · Bật Tách nền"]];</script>
+<script>window.MOCK_STATES = [["add-menu", "Thêm nguồn: chọn loại"], ["setup", "Thiết lập nguồn cửa sổ"], ["setup-display", "Thiết lập nguồn cả màn hình"], ["limit", "Đang dùng hết 2 nguồn"], ["lost", "Mất cửa sổ: giữ khung cuối"], ["denied", "Chưa có quyền Ghi màn hình"], ["menu", "Chuột phải thẻ nguồn"], ["empty", "Chưa có nguồn nào"], ["cam-setup", "Thêm camera"], ["cam-unplugged", "Camera chưa cắm"], ["cam-denied", "Chưa có quyền Camera"], ["cam-busy", "Camera bị ứng dụng khác dùng"], ["cam-menu", "Chuột phải thẻ camera"], ["adjust", "Chỉnh hình camera"], ["adjust-pick", "Đang Lấy trắng"], ["adjust-compare", "Đang giữ So với gốc"], ["adjust-copy", "Chép chỉnh hình sang nguồn khác"], ["cam-cutout", "TV.5 · Bật Tách nền"],
+  /* TM.12m bổ sung 2026-12-18: camera cắm ở máy con gửi hình về máy chủ */
+  ["camera-add-node", "TM.12m: Thêm camera trên máy con"], ["camera-node-lost", "TM.12m: camera máy con, máy con mất liên lạc"], ["camera-switch", "TM.12m: đổi Camera chính một lần bấm"]];</script>
 <script src="ui.js"></script>
 <style>
 /* TZ.4 PR 2: Nguồn bắt hình trong khung Media (bộ lọc "Nguồn vào", theo T1.17) và hộp thiết lập nguồn.
@@ -155,12 +157,29 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
 .cam-big__live .lamp { width: 6px; height: 6px; }
 .fmt-note { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 6px; font-size: var(--fs-11); color: var(--text-3); line-height: 1.45; }
 .fmt-note svg.i { width: 12px; height: 12px; color: var(--late); margin-top: 1px; }
+/* TM.12m (plans/giai-doan-2b/TM.12-camera-cua-may-con.md mục 3.6): camera cắm ở máy con là một camera của máy chủ.
+   Thẻ có thêm dòng tên máy con; hộp Thêm camera có nhóm "Camera trên máy con" kèm nhãn trễ. Không thêm biến màu, cỡ chữ, bo góc. */
+.mgrid > .mcard { align-content: start; }
+.mcard__node { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: -2px; font-size: var(--fs-11); color: var(--text-2); white-space: nowrap; }
+.mcard__node svg.i { width: 12px; height: 12px; flex: none; color: var(--text-3); }
+.mcard__node span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mcard__setmain { position: absolute; left: 4px; top: 4px; z-index: 3; padding: 0 6px; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.66); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55); color: #fff; font-size: var(--fs-11); font-weight: var(--fw-semibold); line-height: 17px; }
+.devs__h { display: flex; align-items: baseline; gap: 6px; padding: 2px 6px 0; font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text-2); }
+.devs__h + .dev { margin-top: -2px; }
+.devs__h--gap { margin-top: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid var(--line); }
+.dev__node { grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; min-width: 0; margin-top: 1px; font-size: var(--fs-11); color: var(--text-2); white-space: nowrap; }
+.dev__node svg.i { width: 12px; height: 12px; flex: none; color: var(--text-3); }
+.dev__node span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dev__lag { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 4px; height: 17px; padding: 0 5px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); font-size: var(--fs-11); color: var(--text-2); white-space: nowrap; }
+.dev__lag svg.i { width: 11px; height: 11px; color: var(--text-3); }
+.stage-hint .mock-steps { margin: var(--sp-3) auto 0; max-width: 360px; padding: var(--sp-3) var(--sp-4); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); text-align: left; line-height: 1.55; color: var(--text-3); }
+.stage-hint .mock-steps b { color: var(--text-2); }
 @media (max-width: 1400px) { .cam-grid { grid-template-columns: 190px minmax(0, 1fr) 200px; } }
 @media (max-width: 1400px) { body { grid-template-columns: minmax(0, 1fr) minmax(420px, 56%); } }
 </style>
 </head>
 <body>
-<div class="stage-hint"><div><b>Màn Trực tiếp</b><br>Trang mẫu này chỉ vẽ khung Media (bên phải) với bộ lọc Nguồn vào.<br>Các phần khác giữ như <b>live.html</b>.</div></div>
+<div class="stage-hint"><div id="stage-hint"><b>Màn Trực tiếp</b><br>Trang mẫu này chỉ vẽ khung Media (bên phải) với bộ lọc Nguồn vào.<br>Các phần khác giữ như <b>live.html</b>.</div></div>
 <section class="pane" aria-label="Khung Media">
   <header class="mhead">
     <div class="mhead__row"><h2>Media</h2><span class="faint" style="margin-left:auto;font-size:var(--fs-12)">Lần bấm kế lên</span>
@@ -183,6 +202,14 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
     { id: "fx30", name: "Camera bục giảng", kind: "camera", main: true, art: '<span class="art art-pulpit"><i></i></span>', fmt: "1080p 30", state: "Trên hình gửi Zoom · Sony FX30 qua card thu", live: true },
     { id: "hall", name: "Camera toàn cảnh", kind: "camera", art: '<span class="art art-hall"></span>', fmt: "1080p 30", state: "Sẵn sàng · Elgato Cam Link 4K", ready: true, mirror: false },
   ];
+  // TM.12m: camera cắm ở máy con "MacBook Pro phòng phụ", gửi về máy chủ (1280 × 720, 30 khung)
+  const NODE = "MacBook Pro phòng phụ";
+  const NODECAM = { id: "phu", name: "Camera phòng phụ", kind: "camera", node: NODE, art: '<span class="art art-face"></span>', fmt: "720p 30", state: "Sẵn sàng · Elgato Cam Link 4K", ready: true };
+  function camsFor(t) {
+    if (t === "camera-node-lost") return [Object.assign({}, CAMS[0], { main: false, live: false, ready: true, state: "Sẵn sàng · Sony FX30 qua card thu" }), CAMS[1], Object.assign({}, NODECAM, { main: true })];
+    if (t === "camera-switch") return [CAMS[0], CAMS[1], NODECAM];
+    return CAMS;
+  }
   const SOURCES = [
     { id: "zoom", name: "Nguồn Zoom", kind: "zoom", art: zoomArt, fps: 30, live: true, state: "Trên nền · cửa sổ Cuộc họp Zoom" },
     { id: "web", name: "Trang chủ Hội Thánh", kind: "window", art: '<span class="art art-web"></span>', fps: 30, state: "Sẵn sàng · Safari", ready: true },
@@ -201,17 +228,20 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
       if (t === "cam-unplugged" && s.id === "hall") { waiting = true; stateText = "Chưa cắm · cắm lại là tự chạy, cổng nào cũng được"; }
       if (t === "cam-denied") { waiting = true; live = false; stateText = "Chưa được phép dùng camera"; }
       if (t === "cam-busy" && s.id === "fx30") { held = true; live = true; stateText = "zoom.us đang dùng camera này · thử lại sau 5 giây"; lampCls = "is-late"; }
+      if (t === "camera-node-lost" && s.node) { held = true; live = true; waiting = true; stateText = "Máy con mất liên lạc · giữ khung cuối"; lampCls = "is-late"; }
     } else if (t.startsWith("cam-")) { waiting = s.waiting; }
     if (waiting && lampCls !== "is-late") lampCls = "is-late";
     const tag = live ? `<span class="pill pill--live mcard__tag">${s.kind === "camera" ? "Gửi Zoom" : t === "limit" && s.id === "web" ? "Trên lớp phủ" : "Trên nền"}</span>` : "";
     const whole = s.kind === "display" ? `<span class="mcard__whole" title="Mọi thứ trên màn này sẽ lên màn chiếu, kể cả thông báo">${TC.icon("warning")}Cả màn</span>` : "";
     const fps = s.kind === "camera" ? `<span class="mcard__fps">${s.fmt}</span>` : s.kind !== "zoom" ? `<span class="mcard__fps">${s.fps} k/g</span>` : "";
     const main = s.main ? `<span class="mcard__main" title="Camera chính: mọi bố cục có vùng Camera chính dùng camera này">Chính</span>` : "";
-    const hold = held ? '<span class="mcard__hold"><i></i></span>' : "";
-    const cls = ["mcard", live && !held && "is-live", (waiting || held) && "is-waiting", held && "is-held", ((t === "menu" && s.id === "web") || (t === "cam-menu" && s.id === "fx30")) && "is-cursor"].filter(Boolean).join(" ");
+    const hold = held && !s.node ? '<span class="mcard__hold"><i></i></span>' : "";
+    const setMain = t === "camera-switch" && s.node ? `<span class="mcard__setmain" title="Đặt làm Camera chính: mọi bố cục có vùng Camera chính đổi sang camera này ngay">Đặt làm chính</span>` : "";
+    const nodeLine = s.node ? `<span class="mcard__node">${TC.icon("nodes")}<span>${esc(s.node)}</span></span>` : "";
+    const cls = ["mcard", live && !held && "is-live", (waiting || held) && "is-waiting", held && "is-held", ((t === "menu" && s.id === "web") || (t === "cam-menu" && s.id === "fx30") || (t === "camera-switch" && s.node)) && "is-cursor"].filter(Boolean).join(" ");
     return `<button class="${cls}" data-src="${s.id}" title="${esc(s.name + " · " + stateText)}">` +
-      `<span class="mcard__frame">${s.art}${main}${tag}${fps}${whole}${hold}</span>` +
-      `<span class="mcard__meta">${TC.icon(ICON[s.kind])}<span class="mcard__name">${esc(s.name)}</span></span>` +
+      `<span class="mcard__frame">${s.art}${main}${setMain}${tag}${fps}${whole}${hold}</span>` +
+      `<span class="mcard__meta">${TC.icon(ICON[s.kind])}<span class="mcard__name">${esc(s.name)}</span></span>` + nodeLine +
       `<span class="mcard__state"><span class="lamp ${lampCls}"></span>${esc(stateText)}</span></button>`;
   }
   function render() {
@@ -220,19 +250,24 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
       denied: `${TC.icon("warning")}<span><b>Chưa có quyền Ghi màn hình.</b> Nguồn Zoom vẫn chạy; các nguồn khác chờ tới khi bạn cho phép.</span><button class="btn btn--sm">Mở Cài đặt hệ thống</button>`,
       "cam-denied": `${TC.icon("warning")}<span><b>Chưa có quyền Camera.</b> Vùng camera trong các bố cục đang trống, nền trang lộ ra. Lời vẫn chiếu bình thường.</span><button class="btn btn--sm">Mở Cài đặt hệ thống</button>`,
       "cam-busy": `${TC.icon("warning")}<span><b>“Camera bục giảng” đang bị zoom.us dùng.</b> Giữ khung cuối 5 giây rồi để trống. Trong Zoom chọn camera khác, Hệ thống tự lấy lại hình.</span>`,
+      "camera-node-lost": `${TC.icon("warning")}<span><b>Máy con “${NODE}” mất liên lạc 18 giây.</b> “Camera phòng phụ” giữ khung cuối trên LED và hình gửi Zoom; máy con nối lại là hình tự chạy tiếp.</span><button class="btn btn--sm">Mở Cài đặt › Máy con</button>`,
       limit: `${TC.icon("warning")}<span><b>Đang dùng hết 2 nguồn bắt hình.</b> “Màn điều khiển” chưa lên được; gỡ một nguồn khỏi cảnh để dùng nguồn này.</span>`,
     };
     $("#inote").innerHTML = notes[t] ? `<div class="inote" role="status">${notes[t]}</div>` : "";
     const list = t === "empty" ? SOURCES.slice(0, 1) : SOURCES;
     const add = `<button class="addcard" id="add">${TC.icon("plus")}Thêm nguồn</button>`;
-    const cams = t === "empty" ? [] : CAMS;
+    const cams = t === "empty" ? [] : camsFor(t);
+    const viaNode = cams.filter((c) => c.node).length;
     const addCam = `<button class="addcard" id="add-cam">${TC.icon("cam")}Thêm camera</button>`;
     $("#mbody").innerHTML =
-      `<div class="mgroup"><div class="mlabel">Camera<span title="Camera chạy khi có trong cảnh đang lên (màn LED, hình gửi Zoom, bản ghi, xem trước), dừng sau 2 giây · tối đa 2 camera, không tính vào 2 nguồn bắt hình">chạy khi có trong cảnh · tối đa 2 camera · ${cams.length} camera</span></div>` +
+      `<div class="mgroup"><div class="mlabel">Camera<span title="Camera chạy khi có trong cảnh đang lên (màn LED, hình gửi Zoom, bản ghi, xem trước), dừng sau 2 giây · tối đa 2 camera, không tính vào 2 nguồn bắt hình${viaNode ? " · camera qua máy con trễ khoảng 0,1 đến 0,2 giây" : ""}">chạy khi có trong cảnh · tối đa 2 camera · ${cams.length} camera${viaNode ? ` · ${viaNode} qua máy con` : ""}</span></div>` +
       `<div class="mgrid">${cams.map(card).join("")}${addCam}</div></div>` +
       `<div class="mgroup"><div class="mlabel">Zoom và bắt hình<span title="Chỉ bắt hình khi nguồn đang có trong cảnh lên màn hoặc xem trước · tối đa 2 nguồn cùng lúc · hình thu nhỏ 5 khung mỗi giây">chỉ bắt khi đang dùng · tối đa 2 nguồn cùng lúc · ${list.length} nguồn</span></div>` +
       `<div class="mgrid">${list.map(card).join("")}${add}</div></div>` +
       (t === "empty" ? `<div class="empty-src" style="margin-top:var(--sp-5)"><h3>Đưa camera, cửa sổ hay màn hình khác lên màn chiếu</h3><p>Trình duyệt, Keynote, PowerPoint, ứng dụng nhận màn của máy khác: bấm Thêm nguồn, chọn trong bảng chọn của macOS, đặt tên và cắt bớt phần thừa. Nguồn dùng như ảnh, video: lên Nền, Lớp phủ hay một vùng của Cảnh đầu ra.</p><p class="faint" style="font-size:var(--fs-12)">Nguồn bắt hình chưa lấy tiếng của ứng dụng (làm ở lõi âm thanh).</p></div>` : "");
+    const hint = $("#stage-hint");
+    if (!hint.dataset.orig) hint.dataset.orig = hint.innerHTML;
+    hint.innerHTML = t === "camera-switch" ? `${hint.dataset.orig}<div class="mock-steps"><b>Chỉ trong mẫu.</b> Rê chuột lên thẻ “Camera phòng phụ” (camera cắm ở ${NODE}), bấm <b>Đặt làm chính</b> một lần: dấu “Chính” chuyển sang thẻ này, mọi bố cục có vùng Camera chính (LED, hình gửi Zoom, bản ghi) đổi theo ngay. Bấm “Đặt làm chính” trên thẻ Camera bục giảng để đổi về. Chuột phải › Camera chính cũng được.</div>` : hint.dataset.orig;
     renderMenu(t);
     renderSetup(t);
     TC.fill(document.body);
@@ -254,6 +289,7 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
   function renderSetup(t) {
     const host = $("#scrim-host"); host.innerHTML = "";
     if (t === "cam-setup" || t === "cam-cutout") { host.innerHTML = camSetup(); return; }
+    if (t === "camera-add-node") { host.innerHTML = camSetupNode(); return; }
     if (t.startsWith("adjust")) { host.innerHTML = adjSetup(t); return; }
     if (t !== "setup" && t !== "setup-display") return;
     const display = t === "setup-display";
@@ -347,6 +383,37 @@ body { min-height: 100%; background: var(--bg-window); display: grid; grid-templ
           <div class="row-inline"><span>Camera chính</span><label class="switch"><input type="checkbox" checked aria-label="Camera chính"><span></span></label></div>
           <span class="field__hint" style="margin-top:-6px">Bố cục có vùng “Camera chính” dùng camera này. Đổi camera chính là mọi bố cục đổi theo.</span>
           <div class="facts"><span>Camera để hệ 25 khung: nên chọn ghi hình 25 k/g</span><span>Rút cáp: giữ khung cuối <b>5 giây</b>, cắm lại tự chạy</span><span>Không thu tiếng của camera</span></div>
+        </div>
+      </div>
+      <div class="dialog__actions"><button class="btn">Huỷ</button><button class="btn btn--primary">Thêm camera</button></div>
+    </div></div>`;
+  }
+  /* TM.12m: hộp Thêm camera khi có máy con cho dùng camera. Đang chọn camera cắm ở máy con. */
+  function camSetupNode() {
+    const art = (k) => k === "pulpit" ? '<span class="art art-pulpit"><i></i></span>' : k === "hall" ? '<span class="art art-hall"></span>' : '<span class="art art-face"></span>';
+    const dev = ([a, n, d, sel, added, node]) => `<button class="dev${sel ? " is-selected" : ""}${added ? " is-added" : ""}" role="option" aria-selected="${!!sel}" title="${esc(n + " · " + d + (node ? ` · ${node} · trễ khoảng 0,1 đến 0,2 giây` : ""))}"><span class="dev__thumb">${art(a)}</span><span class="dev__name"><b>${esc(n)}</b><span>${esc(d)}</span></span>${node ? `<span class="dev__node">${TC.icon("nodes")}<span>${esc(node)}</span></span><span class="dev__lag">${TC.icon("clock")}trễ khoảng 0,1 đến 0,2 giây</span>` : ""}</button>`;
+    const host = [["pulpit", "Sony FX30", "Đã thêm · card thu HDMI", false, true], ["hall", "Camera toàn cảnh", "Đã thêm · USB", false, true], ["face", "Camera FaceTime HD", "Sẵn trong máy"]];
+    const nodes = [["face", "Elgato Cam Link 4K", "Card thu HDMI", true, false, NODE], ["face", "Camera FaceTime HD", "Sẵn trong máy", false, false, NODE]];
+    return `<div class="scrim"><div class="setup camsetup" role="dialog" aria-labelledby="cs-title">
+      <div><h2 class="setup__title" id="cs-title">Thêm camera</h2>
+      <p class="setup__sub">Chọn thiết bị bên trái. Hình xem trước chỉ chạy khi hộp này đang mở.</p></div>
+      <div class="cam-grid">
+        <div class="devs" role="listbox" aria-label="Camera thấy được">
+          <div class="devs__h" role="presentation">Máy này</div>${host.map(dev).join("")}
+          <div class="devs__h devs__h--gap" role="presentation">Camera trên máy con</div>${nodes.map(dev).join("")}
+          <p class="devs__note">Mac mini sảnh, Mac mini phòng trẻ chưa cho dùng camera: bật ở cửa sổ Chế độ máy con trên máy đó. Tối đa 2 camera máy con gửi về cùng lúc.</p></div>
+        <div style="display:grid;gap:var(--sp-2)"><div class="cam-big">${art("face")}<span class="cam-big__live"><i class="lamp is-ok"></i>Xem trước qua máy con</span><span class="cam-big__tag">1280 × 720 · 30 k/g</span></div>
+          <div class="fmt-note">${TC.icon("clock")}<span>Hình đi qua mạng nội bộ nên chậm hơn camera cắm máy này khoảng 0,1 đến 0,2 giây. Hợp gửi Zoom, ghi hình, chiếu toàn cảnh. Chiếu cận người đang nói lên LED cùng phòng thì nên dùng camera cắm máy này.</span></div></div>
+        <div class="side">
+          <label class="field"><span class="field__label">Tên</span><input class="input" value="Camera phòng phụ"></label>
+          <label class="field"><span class="field__label">Định dạng</span><select class="select" aria-label="Định dạng" disabled><option>1280 × 720 · 30</option></select><span class="field__hint">Camera qua máy con gửi tối đa 1280 × 720, 30 khung.</span></label>
+          <div class="row-inline"><span>Lật gương</span><label class="switch"><input type="checkbox" aria-label="Lật gương"><span></span></label></div>
+          <div class="row-inline"><span>Luôn sẵn sàng</span><label class="switch"><input type="checkbox" aria-label="Luôn sẵn sàng"><span></span></label></div>
+          <span class="field__hint" style="margin-top:-6px">Tắt: máy con chỉ mở camera và gửi hình khi camera có trong cảnh. Bật: bấm là lên hình ngay, nhưng tốn mạng suốt buổi.</span>
+          <div class="row-inline"><span>Tách nền <span class="pill pill--neutral">Thử nghiệm</span></span><label class="switch"><input type="checkbox" aria-label="Tách nền"><span></span></label></div>
+          <div class="row-inline"><span>Camera chính</span><label class="switch"><input type="checkbox" aria-label="Camera chính"><span></span></label></div>
+          <span class="field__hint" style="margin-top:-6px">Bố cục có vùng “Camera chính” dùng camera này. Đổi qua lại khi đang chiếu bằng một lần bấm trên thẻ.</span>
+          <div class="facts"><span>Máy con mất liên lạc: giữ khung cuối, nối lại tự chạy</span><span>Không thu tiếng của camera</span></div>
         </div>
       </div>
       <div class="dialog__actions"><button class="btn">Huỷ</button><button class="btn btn--primary">Thêm camera</button></div>

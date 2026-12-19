@@ -15,10 +15,18 @@ public enum NodeConnection {
         case streamed
         /// Đã gửi tệp media: mã HTTP và số byte thân đã ghi.
         case media(status: Int, bytes: Int)
+        /// Luồng Nguồn vào (TM.9): mã HTTP và số byte thân đã ghi.
+        case input(status: Int, bytes: Int)
+        /// Camera máy con gửi về (TM.12): mã HTTP và số byte đã đọc sau `101`.
+        case uplink(status: Int, bytes: Int)
     }
 
     /// Ghi byte ra kết nối; `false` khi máy kia đã đi.
     public typealias Send = @Sendable (Data) async -> Bool
+    /// Đọc tiếp tối đa chừng ấy byte; `nil` khi kết nối đã đóng (TM.12, chỉ đường `uplink` cần).
+    public typealias Receive = @Sendable (Int) async -> [UInt8]?
+    /// Đóng kết nối (một lần `Receive` đang chờ phải trả `nil`).
+    public typealias Close = @Sendable () async -> Void
 
     /// Cỡ một khúc đọc tệp.
     public static let chunkSize = 256 * 1024
@@ -30,8 +38,12 @@ public enum NodeConnection {
         peer: NodePeer,
         router: NodeRouter,
         files: NodeMediaFiles,
+        inputs: (any NodeInputServing)? = nil,
+        uplinks: (any NodeUplinkServing)? = nil,
         now: Date,
-        send: Send
+        receive: Receive? = nil,
+        close: Close? = nil,
+        send: @escaping Send
     ) async -> Outcome {
         switch await router.respond(to: request, from: peer, now: now) {
         case .full(let status, let headers, let body):
@@ -51,6 +63,120 @@ public enum NodeConnection {
         case .media(_, let media):
             let item = await router.hub.manifestItem(media.id)
             return await serveMedia(media, item: item, files: files, send: send)
+        case .input(let nodeID, let source):
+            return await serveInput(source, nodeID: nodeID, inputs: inputs, send: send)
+        case .uplink(let nodeID, let source):
+            return await serveUplink(
+                source, nodeID: nodeID, uplinks: uplinks, receive: receive, close: close, send: send)
+        }
+    }
+
+    /// Camera máy con gửi về (TM.12, `POST /node/uplink/<id>`): hỏi ``NodeUplinkServing``; nhận thì ghi `101`, lệnh xin
+    /// khung khoá, rồi đọc bản ghi vào phiên tới khi máy con đóng, dữ liệu hỏng hay im quá lâu (nhịp kiểm mỗi
+    /// `checkInterval` giây đóng kết nối qua `close`). Lệnh `K` phát sinh giữa chừng (bộ giải nén lỗi) được ghi sau lần
+    /// đọc kế tiếp hay nhịp kiểm kế tiếp. Không có bên nhận hay không đọc được kết nối: `404 not-requested`; nguồn đã có
+    /// kết nối `409 {"error":"conflict"}`; quá ngân sách `503 {"error":"busy"}` kèm `Retry-After`.
+    public static func serveUplink(
+        _ source: InputSourceID,
+        nodeID: NodeID,
+        uplinks: (any NodeUplinkServing)?,
+        receive: Receive?,
+        close: Close?,
+        checkInterval: TimeInterval = 1,
+        send: @escaping Send
+    ) async -> Outcome {
+        guard let uplinks, let receive else {
+            _ = await answerError(404, "not-requested", retryAfter: nil, send: send)
+            return .uplink(status: 404, bytes: 0)
+        }
+        let session: NodeUplinkSession
+        switch await uplinks.open(source, from: nodeID) {
+        case .notRequested:
+            _ = await answerError(404, "not-requested", retryAfter: nil, send: send)
+            return .uplink(status: 404, bytes: 0)
+        case .conflict:
+            _ = await answerError(409, "conflict", retryAfter: nil, send: send)
+            return .uplink(status: 409, bytes: 0)
+        case .busy(let retryAfter):
+            _ = await answerError(503, "busy", retryAfter: retryAfter, send: send)
+            return .uplink(status: 503, bytes: 0)
+        case .accept(let accepted):
+            session = accepted
+        }
+        var head = NodeUplinkCommands.switchingHead()
+        head.append(session.start())
+        guard await send(head) else {
+            session.close()
+            return .uplink(status: 101, bytes: 0)
+        }
+        let interval = checkInterval.isFinite ? min(max(checkInterval, 0.01), 60) : 1
+        let watchdog = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+                if Task.isCancelled {
+                    break
+                }
+                if session.expired() {
+                    await close?()
+                    break
+                }
+                let pending = session.takeCommands()
+                if !pending.isEmpty, !(await send(pending)) {
+                    await close?()
+                    break
+                }
+            }
+        }
+        var read = 0
+        while let bytes = await receive(64 * 1024) {
+            guard !bytes.isEmpty else {
+                continue
+            }
+            read += bytes.count
+            let result = session.receive(Data(bytes))
+            if !result.commands.isEmpty, !(await send(result.commands)) {
+                break
+            }
+            if result.close {
+                break
+            }
+        }
+        watchdog.cancel()
+        session.close()
+        return .uplink(status: 101, bytes: read)
+    }
+
+    /// Luồng bản ghi của một Nguồn vào (TM.9): `200` `application/x-trinhchieu-input` không `Content-Length`, gửi từng
+    /// bản ghi từ hàng chờ riêng của kết nối tới khi hàng đóng hay máy con đi. Máy chủ không chuyển tiếp nguồn đó (hay
+    /// không có bộ nén) `404 {"error":"not-relayed"}`; quá ngân sách kết nối `503 {"error":"busy"}` kèm `Retry-After`.
+    public static func serveInput(
+        _ source: InputSourceID, nodeID: NodeID, inputs: (any NodeInputServing)?, send: Send
+    ) async -> Outcome {
+        guard let inputs else {
+            _ = await answerError(404, "not-relayed", retryAfter: nil, send: send)
+            return .input(status: 404, bytes: 0)
+        }
+        switch await inputs.open(source, for: nodeID) {
+        case .notRelayed:
+            _ = await answerError(404, "not-relayed", retryAfter: nil, send: send)
+            return .input(status: 404, bytes: 0)
+        case .busy(let retryAfter):
+            _ = await answerError(503, "busy", retryAfter: retryAfter, send: send)
+            return .input(status: 503, bytes: 0)
+        case .stream(let outbox):
+            var headers = NodeRouter.securityHeaders
+            headers["Content-Type"] = NodeInputRecord.contentType
+            var written = 0
+            if await send(HTTPHead.data(status: 200, headers: headers, contentLength: nil)) {
+                while let chunk = await outbox.next() {
+                    guard await send(chunk) else {
+                        break
+                    }
+                    written += chunk.count
+                }
+            }
+            outbox.close()
+            return .input(status: 200, bytes: written)
         }
     }
 

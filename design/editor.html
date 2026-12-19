@@ -9,7 +9,10 @@
 <script>window.MOCK_STATES = [["menu", "Menu ngữ cảnh"], ["confirm", "Hộp xoá đoạn"], ["lyrics-closed", "Thu gọn ô lời"],
   ["win", "Cửa sổ riêng: đang lên màn"], ["win-draft", "Cửa sổ riêng: bản nháp"], ["win-conflict", "Cửa sổ riêng: sửa ở nơi khác"],
   ["win-restored", "Cửa sổ riêng: khôi phục nháp"], ["win-discard", "Hộp bỏ nháp"], ["win-close", "Hộp đóng cửa sổ"],
-  ["win-drawer", "Cửa sổ hẹp: ngăn thuộc tính"], ["win-live", "Cửa sổ riêng: Live bật"]];</script>
+  ["win-drawer", "Cửa sổ hẹp: ngăn thuộc tính"], ["win-live", "Cửa sổ riêng: Live bật"],
+  ["lib", "Thư viện A: cột riêng, kệ Bài hát"], ["lib-content", "Thư viện A: kệ Nội dung"], ["lib-new", "Thư viện A: menu Mới"],
+  ["lib-row-menu", "Thư viện A: menu của một dòng"], ["lib-b", "Thư viện B: hai thẻ trong cột trái"], ["lib-c", "Thư viện C: bảng mở nhanh"],
+  ["quick-content", "Nội dung: ô Soạn nhanh"], ["quick-wide", "Ô soạn phóng to: bài hát"], ["quick-wide-content", "Ô soạn phóng to: Nội dung"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Dàn trang riêng của màn Soạn thảo */
@@ -54,7 +57,7 @@
 .lyrics__body { display: grid; grid-template-columns: minmax(0, 1fr) 220px; min-height: 0; }
 .lyrics__text { margin: 0; padding: var(--sp-3) var(--sp-5); height: 196px; overflow: auto; font: var(--fs-13)/1.65 var(--font-ui); color: var(--text); white-space: pre-wrap; background: var(--bg-stage); outline: none; }
 .lyrics__text .tag { font-family: var(--font-num); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--c); }
-.lyrics__text .cur { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); display: inline-block; width: 100%; }
+.lyrics__text .cur { background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent-line); border-radius: var(--r); display: inline-block; width: 100%; }
 .lyrics__help { padding: var(--sp-3) var(--sp-4); border-left: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-3); display: grid; gap: 6px; align-content: start; }
 .lyrics__help code { font-family: var(--font-num); color: var(--text-2); }
 html[data-state="lyrics-closed"] .lyrics__body { display: none; }
@@ -115,6 +118,86 @@ html.is-win .wintitle { display: flex; }
   html.is-win[data-state="win-drawer"] .right { display: flex; position: absolute; top: 0; right: 0; bottom: 0; width: var(--rail-right); z-index: 20; background: var(--bg-panel); box-shadow: var(--shadow-pop); }
   html.is-win[data-state="win-drawer"] .insp-toggle { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
 }
+
+/* T1.26: khung Thư viện trong trình soạn (Phuoc 2026-12-19). Trạng thái lib*: A cột riêng, B hai thẻ, C bảng mở nhanh */
+.libcol { display: none; border-right: 1px solid var(--line); min-width: 0; }
+.lib-toggle { display: none; }
+html.has-lib .lib-toggle { display: inline-flex; }
+html.lib-a .cols { grid-template-columns: 236px 248px minmax(0, 1fr) var(--rail-right); }
+html.lib-a .libcol { display: flex; }
+html.lib-a .canvas-box { min-width: 300px; }
+@media (min-width: 1680px) { html.lib-a .cols { grid-template-columns: 272px 248px minmax(0, 1fr) var(--rail-right); } }
+svg.g { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.libin { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.shelf { display: grid; grid-template-columns: 1fr 1fr; flex: none; border-bottom: 1px solid var(--line); }
+.shelf button { height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: none; font: inherit; font-size: var(--fs-125); color: var(--text-3); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; cursor: pointer; }
+.shelf button small { font: 10px var(--font-num); color: var(--text-3); }
+.shelf button.is-on { color: var(--text); font-weight: var(--fw-semibold); border-bottom-color: var(--accent); }
+.lfind { display: flex; align-items: center; gap: 7px; height: 28px; margin: 8px 10px 6px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-raised); font-size: var(--fs-12); color: var(--text-3); flex: none; min-width: 0; }
+.lfind > span:first-of-type { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.lfind .kbd { margin-left: auto; }
+.fchips { display: flex; gap: 4px; padding: 0 10px 6px; flex: none; flex-wrap: wrap; }
+.fchip { height: 22px; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 11px; border: 1px solid var(--line-strong); font-size: var(--fs-11); color: var(--text-2); white-space: nowrap; }
+.fchip small { font: 10px var(--font-num); color: var(--text-3); }
+.fchip.is-on { background: var(--bg-pressed); color: var(--text); border-color: var(--text-3); }
+.lrows { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; padding: 0 4px 6px; }
+.lgrp { display: flex; align-items: center; gap: 6px; height: 26px; padding: 6px 8px 0; font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text-3); letter-spacing: 0.02em; }
+.lgrp small { font: 10px var(--font-num); font-weight: var(--fw-regular); }
+.lgrp a { margin-left: auto; font-weight: var(--fw-medium); color: var(--text-2); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.lrow { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 4px; height: 30px; padding: 0 8px 0 6px; border-radius: var(--r); border: 1px solid transparent; font-size: var(--fs-125); color: var(--text); cursor: default; }
+.lrow:hover { background: var(--bg-hover); }
+.lrow__n { font: var(--fs-11) var(--font-num); color: var(--text-3); text-align: right; padding-right: 6px; display: flex; justify-content: flex-end; }
+.lrow__t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lrow__m { font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.lrow.is-sel { background: var(--accent-soft); border-color: var(--accent-line); height: 46px; align-content: center; row-gap: 2px; }
+.lrow.is-sel .lrow__s { grid-column: 2 / -1; font-size: var(--fs-11); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lrow.is-old { color: var(--text-2); }
+.lrow .inplan { width: 5px; height: 5px; border-radius: 50%; background: var(--text-3); }
+.lrow .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.lrow .draft-dot { display: inline-flex; color: var(--text-2); }
+.lrow .draft-dot svg.g, .lrow__m svg.g { width: 11px; height: 11px; }
+.lfoot { flex: none; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-top: 1px solid var(--line); font-size: var(--fs-11); color: var(--text-3); }
+.lfoot span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kindchip { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.libmenu { position: absolute; z-index: 40; }
+.libmenu .menu button svg.g { color: inherit; }
+.libmenu .menu .menu__cap { padding: 4px 8px 2px; font-size: var(--fs-11); color: var(--text-3); }
+.libmenu .menu button .tick { margin-left: auto; }
+/* B: hai thẻ trong cột trái */
+.lefttabs { display: none; }
+html.lib-b .lefttabs { display: flex; }
+html.lib-b .left > .panel__head, html.lib-b .left > #groups { display: none; }
+html.lib-b .left { display: flex; flex-direction: column; }
+/* C: bảng mở nhanh thả từ tên bài */
+.libpop { display: none; position: absolute; left: var(--sp-5); top: 48px; width: 400px; height: 440px; z-index: 30; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-overlay); box-shadow: var(--shadow-pop); flex-direction: column; overflow: hidden; }
+html.lib-c .libpop { display: flex; }
+html.lib-c .doc-head h1 { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; margin: -2px -8px; border-radius: var(--r); background: var(--bg-pressed); }
+.center { position: relative; }
+/* Cửa sổ hẹp hơn 1400: cột Thư viện thành ngăn trượt đè lên cột Đoạn và trang, chọn xong tự đóng */
+@media (max-width: 1399px) {
+  html.lib-a .cols { grid-template-columns: 248px minmax(0, 1fr) var(--rail-right); }
+  html.lib-a .libcol { position: absolute; left: 0; top: 0; bottom: 0; width: 264px; z-index: 20; background: var(--bg-panel); box-shadow: var(--shadow-pop); }
+}
+html.is-content .arr, html.is-content .lyrics__split { display: none; }
+/* Ô soạn phóng to (⌥⌘T): ô chữ bên trái, khung vẽ bên phải, cùng cột giữa; áp cho bài hát lẫn Nội dung */
+html.is-wide .center { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+html.is-wide .doc-head { grid-column: 1 / -1; }
+html.is-wide .lyrics { grid-column: 1; grid-row: 2; border-top: 0; border-right: 1px solid var(--line); grid-template-rows: 40px minmax(0, 1fr); min-height: 0; }
+html.is-wide .lyrics__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+html.is-wide .lyrics__text { height: auto; min-height: 0; font-size: var(--fs-15); line-height: 1.75; padding: var(--sp-4) var(--sp-6); }
+html.is-wide .lyrics__help { border-left: 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px var(--sp-5); padding: var(--sp-3) var(--sp-6) var(--sp-4); }
+html.is-wide .stage-area { grid-column: 2; grid-row: 2; padding: var(--sp-5); align-content: center; }
+html.is-wide .canvas-box { width: 100%; min-width: 0; }
+html.is-wide .canvas-tools { display: none; }
+html.is-wide .el--body { font-size: 3.75cqw; }
+@media (max-width: 1399px) {
+  html.is-wide .center { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  html.is-wide .lyrics__head .faint { display: none; }
+}
+html.is-wide #wide-lyrics { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+.lyrics__text .ttl { font-weight: var(--fw-semibold); color: var(--text); }
+.lyrics__text .hash { color: var(--text-3); font-family: var(--font-num); }
+html.is-content .el--body { font-size: 3.1cqw; }
 </style>
 </head>
 <body>
@@ -127,6 +210,7 @@ html.is-win .wintitle { display: flex; }
     </div>
     <div class="wintitle"><b>Đấng Chăn Giữ Tôi</b><span>Cửa sổ Soạn thảo</span></div>
     <div class="toolbar__group" style="margin-left:var(--sp-3)">
+      <button class="ibtn lib-toggle" id="lib-toggle" aria-label="Thư viện" data-tip="Đóng, mở khung Thư viện" data-kbd="⌃⌘S" data-icon="sidebar" style="transform:scaleX(-1)"></button>
       <button class="ibtn" aria-label="Hoàn tác" data-tip="Hoàn tác" data-kbd="⌘Z" data-icon="undo"></button>
       <button class="ibtn" aria-label="Làm lại" data-tip="Làm lại" data-kbd="⇧⌘Z" data-icon="redo"></button>
     </div>
@@ -148,16 +232,23 @@ html.is-win .wintitle { display: flex; }
   <div class="draftbar" id="draftbar" role="status" hidden></div>
 
   <div class="cols">
+    <aside class="libcol panel" id="libcol" aria-label="Thư viện">
+      <div class="panel__head"><span class="panel__title" style="font-size:var(--fs-15)">Thư viện</span><span style="flex:1"></span>
+        <button class="btn btn--sm" id="lib-new-btn" data-icon="plus" data-tip="Tạo bài hát hoặc nội dung mới" data-tip-pos="left">Mới</button></div>
+      <div class="libin" id="libin"></div>
+    </aside>
     <aside class="left panel" aria-label="Đoạn và trang">
-      <div class="panel__head"><span class="panel__title" style="font-size:var(--fs-15)">Đoạn và trang</span><span class="panel__meta" style="margin-left:auto">7 trang</span>
+      <nav class="tabs lefttabs" aria-label="Cột trái"><button class="is-selected">Thư viện</button><button>Đoạn và trang</button></nav>
+      <div class="panel__head"><span class="panel__title" style="font-size:var(--fs-15)">Đoạn và trang</span><span class="panel__meta" style="margin-left:auto" id="slide-count">7 trang</span>
         <button class="ibtn ibtn--sm" aria-label="Thêm trang" data-tip="Thêm trang" data-kbd="⌘↩" data-tip-pos="left" data-icon="plus"></button></div>
       <div class="panel__body" id="groups"></div>
     </aside>
 
     <main class="center" aria-label="Khung vẽ">
+      <div class="libpop" id="libpop" role="dialog" aria-label="Mở bài khác"></div>
       <div class="doc-head">
-        <h1>Đấng Chăn Giữ Tôi</h1>
-        <span class="chip chip--tag" style="--c:transparent">Bài hát</span>
+        <h1 id="doc-title">Đấng Chăn Giữ Tôi</h1>
+        <span class="chip chip--tag kindchip" style="--c:transparent" id="doc-kind">Bài hát</span>
         <div class="arr" aria-label="Thứ tự hát">
           <span class="faint">Thứ tự hát</span>
           <select class="select" style="width:auto;height:24px;font-size:12px" aria-label="Chọn thứ tự hát"><option>Mặc định</option><option>Rút gọn</option></select>
@@ -176,11 +267,11 @@ html.is-win .wintitle { display: flex; }
             <span class="pill pill--live guide-tag">Tâm</span>
             <div class="el el--body is-sel" id="el-body">
               <span class="slot-tag"><span class="pill pill--neutral">Ô mẫu: Thân</span><span class="pill pill--neutral">Khoá theo mẫu</span></span>
-              <span>Dù qua trũng bóng tối tăm<br>Tôi chẳng sợ điều chi</span>
+              <span id="el-text">Dù qua trũng bóng tối tăm<br>Tôi chẳng sợ điều chi</span>
               <i class="handle tl"></i><i class="handle tm"></i><i class="handle tr"></i><i class="handle ml"></i><i class="handle mr"></i><i class="handle bl"></i><i class="handle bm"></i><i class="handle br"></i>
               <span class="pill pill--neutral dim num">X 192 · Y 340 · 1536 × 400</span>
             </div>
-            <div class="el el--ref">Đấng Chăn Giữ Tôi · Điệp khúc</div>
+            <div class="el el--ref" id="el-ref">Đấng Chăn Giữ Tôi · Điệp khúc</div>
           </div>
         </div>
         <div class="canvas-tools">
@@ -190,15 +281,17 @@ html.is-win .wintitle { display: flex; }
       </div>
       <section class="lyrics" aria-label="Ô soạn lời">
         <div class="lyrics__head">
-          <svg class="i" aria-hidden="true"><use href="#i-note"/></svg><b>Lời bài hát</b>
+          <svg class="i" aria-hidden="true"><use href="#i-note" id="lyrics-icon"/></svg><b id="lyrics-title">Lời bài hát</b>
           <span class="faint" style="font-size:12px">Sửa ở đây hoặc trên khung vẽ, hai bên tự khớp</span>
           <span style="flex:1"></span>
-          <button class="btn btn--sm" data-icon="split" data-tip="Chia trang dài theo số dòng của mẫu" data-tip-pos="left">Chia trang theo mẫu</button>
+          <button class="btn btn--sm" id="ai-compose" data-icon="import" data-tip-pos="left"></button>
+          <button class="ibtn ibtn--sm ibtn--bare" id="wide-lyrics" aria-label="Phóng to ô soạn" data-tip="Phóng to ô soạn" data-kbd="⌥⌘T" data-tip-pos="left" data-icon="cols"></button>
+          <button class="btn btn--sm lyrics__split" data-icon="split" data-tip="Chia trang dài theo số dòng của mẫu" data-tip-pos="left">Chia trang theo mẫu</button>
           <button class="ibtn ibtn--sm ibtn--bare" aria-label="Thu gọn ô lời" data-tip="Thu gọn ô lời" data-tip-pos="left" data-icon="chevron-down" id="toggle-lyrics"></button>
         </div>
         <div class="lyrics__body">
           <div class="lyrics__text" contenteditable="true" spellcheck="false" aria-label="Lời bài hát dạng văn bản" id="lyrics"></div>
-          <div class="lyrics__help">
+          <div class="lyrics__help" id="lyrics-help">
             <span><code>[Câu 1]</code>, <code>[Điệp khúc]</code>, <code>[Cầu nối]</code>, <code>[Kết]</code> mở một đoạn mới.</span>
             <span>Một dòng trống tách hai trang.</span>
             <span>Dừng gõ 0,4 giây là lưới trang cập nhật; <span class="kbd">⌘Z</span> hoàn tác cả lần khớp.</span>
@@ -249,6 +342,7 @@ html.is-win .wintitle { display: flex; }
     </aside>
   </div>
 
+  <div class="libmenu" id="libmenu" hidden></div>
   <div class="ctx" id="ctx" hidden>
     <div class="menu" role="menu">
       <button>Thêm trang<span class="kbd">⌘↩</span></button>
@@ -292,14 +386,104 @@ html.is-win .wintitle { display: flex; }
 (function () {
   const D = window.TC_DATA, S = D.song, root = document.documentElement, $ = (s) => document.querySelector(s);
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  let n = 0;
-  $("#groups").innerHTML = Object.entries(S.groups).map(([k, g]) =>
-    `<div class="grp"><div class="grp__head" style="--c:${g.c}"><i class="chip__dot"></i>${g.label}<span class="faint">${g.slides.length} trang</span></div>` +
-    g.slides.map((t, i) => { n++; return `<div class="sl${k === "ch" && i === 0 ? " is-selected" : ""}" tabindex="0"><span class="sl__num">${n}</span>` +
-      `<span class="slide-render"><span class="slide-render__text">${esc(t)}</span></span><span class="sl__txt">${esc(t.replace("\n", " / "))}</span></div>`; }).join("") + `</div>`).join("");
+  // Nội dung mẫu: một bộ Thông báo (không có đoạn hát, không có ô lời)
+  const NOTICE = { tb: { label: "Trang", c: "var(--text-3)", slides: ["Chào mừng bạn đến với\nbuổi nhóm Chúa Nhật", "Nhóm cầu nguyện\nThứ Tư · 19:00 · phòng 2", "Đêm Giáng Sinh 24/12\n19:00 tại Hội Thánh", "Lớp Kinh Thánh cho người mới\nbắt đầu 03/01", "Dâng hiến\nquét mã ở sảnh hoặc hộp dâng", "Hẹn gặp lại\nChúa Nhật tuần sau"] } };
+  function groups(G, selK, selI) {
+    let n = 0;
+    $("#groups").innerHTML = Object.entries(G).map(([k, g]) =>
+      `<div class="grp"><div class="grp__head" style="--c:${g.c}"><i class="chip__dot"></i>${g.label}<span class="faint">${g.slides.length} trang</span></div>` +
+      g.slides.map((t, i) => { n++; return `<div class="sl${k === selK && i === selI ? " is-selected" : ""}" tabindex="0"><span class="sl__num">${n}</span>` +
+        `<span class="slide-render"><span class="slide-render__text">${esc(t)}</span></span><span class="sl__txt">${esc(t.replace("\n", " / "))}</span></div>`; }).join("") + `</div>`).join("");
+    $("#slide-count").textContent = n + " trang";
+  }
+  // Khung Thư viện (T1.26). Hai kệ: Bài hát (kho lâu dài) và Nội dung (thông báo, bài giảng, trình bày: theo tuần)
+  const G = (d) => `<svg class="g" viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`;
+  const KIND = {
+    tb: ["Thông báo", G('<path d="M2.5 6.5v3h2l5 3v-9l-5 3z"/><path d="M12 6.2c.8.9.8 2.7 0 3.6M5.2 9.5l.9 3.2"/>')],
+    bg: ["Bài giảng", G('<rect x="6" y="1.75" width="4" height="7.5" rx="2"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.25"/>')],
+    tr: ["Trình bày", G('<rect x="1.75" y="2.75" width="12.5" height="8" rx="1.5"/><path d="M8 10.75v2.5M5.5 13.5h5"/>')],
+    kh: ["Khác", G('<rect x="2.75" y="2.75" width="10.5" height="10.5" rx="1.5"/>')],
+  };
+  const PIN = G('<path d="M6 2.5h4l-.6 4 2.1 2.2H4.5l2.1-2.2zM8 8.7v4.8"/>'), PEN = G('<path d="m10.8 2.6 2.6 2.6-7.6 7.6-3.2.6.6-3.2z"/>'), SONG = '<svg class="g"><use href="#i-song"/></svg>', FIND = '<svg class="g"><use href="#i-search"/></svg>';
+  const mark = (f) => (f.includes("draft") ? `<span class="draft-dot" title="Có bản nháp chưa áp dụng">${PEN}</span>` : "") + (f.includes("live") ? '<span class="live-dot" title="Đang lên màn"></span>' : f.includes("plan") ? '<span class="inplan" title="Có trong chương trình hôm nay"></span>' : "");
+  const FLAG = { "Đấng Chăn Giữ Tôi": "sel live", "Thánh! Thánh! Thánh!": "plan", "Ân Điển Lạ Lùng": "plan", "Tôn Vinh Chúa Giê-xu": "plan", "Lớn Bấy Duy Ngài": "draft" };
+  const CONTENT = [
+    ["Tuần này · Chúa Nhật 20/12", 3, "", [["tb", "Thông báo Chúa Nhật 20/12", "6 trang", "plan"], ["bg", "Ánh sáng thật · Giăng 1:1-14", "14 trang", "plan draft"], ["tr", "Chương trình đêm Giáng Sinh", "9 trang", ""]]],
+    ["Giữ lâu dài", 2, "", [["tr", "Giới thiệu Hội Thánh", "12 trang", "pin"], ["tb", "Chào mừng khách mới", "2 trang", "pin"]]],
+    ["Tuần trước", 2, "", [["tb", "Thông báo Chúa Nhật 13/12", "13/12", ""], ["bg", "Dọn đường cho Chúa · Ê-sai 40", "13/12", ""]]],
+    ["Cũ hơn 4 tuần", 5, "Dọn…", [["tr", "Báo cáo ban Thanh niên quý 3", "11/10", "old"], ["tb", "Thông báo Chúa Nhật 15/11", "15/11", "old"], ["bg", "Bánh hằng sống · Giăng 6", "15/11", "old"], ["tb", "Thông báo Chúa Nhật 08/11", "08/11", "old"], ["bg", "Người gieo giống · Ma-thi-ơ 13", "08/11", "old"]]],
+  ];
+  function libHTML(shelf, openContent) {
+    const tabs = `<div class="shelf" role="tablist" aria-label="Kệ thư viện"><button class="${shelf === "songs" ? "is-on" : ""}" role="tab">${SONG}Bài hát <small>412</small></button><button class="${shelf === "content" ? "is-on" : ""}" role="tab">${KIND.tr[1]}Nội dung <small>12</small></button></div>`;
+    if (shelf === "songs") {
+      return tabs + `<div class="lfind">${FIND}<span title="Tìm không dấu: tên, số, câu đầu">Tìm không dấu: tên, số, câu đầu</span><span class="kbd">/</span></div>` +
+        `<div class="fchips"><span class="fchip is-on">Tất cả</span><span class="fchip">Hôm nay <small>4</small></span><span class="fchip">Gần đây</span><span class="fchip">Thánh ca</span><span class="fchip">Tôn vinh</span></div>` +
+        `<div class="lrows">` + D.songs.map((x) => { const f = openContent ? (FLAG[x.title] || "").replace("sel ", "") : FLAG[x.title] || ""; const sel = f.includes("sel");
+          return `<div class="lrow ${sel ? "is-sel" : ""}" title="${x.title}"><span class="lrow__n">${x.no || "·"}</span><span class="lrow__t">${x.title}</span><span class="lrow__m">${mark(f)}${x.no ? "Thánh ca" : "Tôn vinh"}</span>${sel ? '<span class="lrow__s">Chúa là Đấng chăn giữ tôi, tôi sẽ chẳng thiếu thốn gì · 7 trang</span>' : ""}</div>`; }).join("") + `</div>` +
+        `<div class="lfoot"><span>412 bài · 4 trong chương trình hôm nay</span></div>`;
+    }
+    return tabs + `<div class="lfind">${FIND}<span title="Tìm tên, chữ trong trang">Tìm tên, chữ trong trang</span><span class="kbd">/</span></div>` +
+      `<div class="fchips"><span class="fchip is-on">Tất cả</span><span class="fchip">${KIND.tb[1]}Thông báo <small>5</small></span><span class="fchip">${KIND.bg[1]}Bài giảng <small>4</small></span><span class="fchip">${KIND.tr[1]}Trình bày <small>3</small></span></div>` +
+      `<div class="lrows">` + CONTENT.map(([h, c, act, rows]) => `<div class="lgrp">${h} <small>${c}</small>${act ? `<a title="Chọn nội dung cũ để xoá vào thùng rác">${act}</a>` : ""}</div>` +
+        rows.map(([k, t, m, f], i) => { const sel = openContent && h.startsWith("Tuần này") && i === 0;
+          return `<div class="lrow ${sel ? "is-sel" : ""} ${f.includes("old") ? "is-old" : ""}" title="${KIND[k][0]}: ${t}" ${h.startsWith("Tuần trước") && i === 1 ? 'id="row-menu-anchor"' : ""}><span class="lrow__n" title="${KIND[k][0]}">${KIND[k][1]}</span><span class="lrow__t">${t}</span><span class="lrow__m">${f.includes("pin") ? PIN : ""}${mark(f)}${m}</span>${sel ? '<span class="lrow__s">Thông báo · sửa hôm nay 8:41 · trong chương trình Chúa Nhật 20/12</span>' : ""}</div>`; }).join("")).join("") + `</div>` +
+      `<div class="lfoot"><span>12 bộ · 5 bộ cũ hơn 4 tuần</span></div>`;
+  }
+  const MENU_NEW = `<div class="menu" role="menu" style="min-width:236px"><button>${SONG}Bài hát mới<span class="kbd">⌘N</span></button><hr><div class="menu__cap">Nội dung cho Chúa Nhật 20/12</div><button>${KIND.tb[1]}Thông báo</button><button>${KIND.bg[1]}Bài giảng</button><button>${KIND.tr[1]}Trình bày</button><hr><button><svg class="g"><use href="#i-import"/></svg>Nhập tệp, PowerPoint, ảnh…<span class="kbd">⌘I</span></button></div>`;
+  const MENU_ROW = `<div class="menu" role="menu" style="min-width:248px"><button>Mở trong Cửa sổ Soạn thảo mới</button><button>Thêm vào chương trình hôm nay</button><hr><div class="menu__cap">Loại nội dung</div><button>${KIND.tb[1]}Thông báo</button><button>${KIND.bg[1]}Bài giảng<svg class="g tick"><use href="#i-check"/></svg></button><button>${KIND.tr[1]}Trình bày</button><button>${SONG}Chuyển thành Bài hát…</button><hr><button>${PIN}Giữ lâu dài</button><button>Nhân bản cho tuần này</button><button>Đổi tên…</button><hr><button class="is-danger">Xoá vào thùng rác<span class="kbd">⌘⌫</span></button></div>`;
+  function library(st) {
+    const on = st.startsWith("lib"), content = st === "lib-content" || st === "lib-row-menu" || st === "quick-content" || st === "quick-wide-content";
+    const mode = !on ? "" : st === "lib-b" ? "b" : st === "lib-c" ? "c" : "a";
+    root.classList.toggle("has-lib", mode === "a");
+    ["a", "b", "c"].forEach((m) => root.classList.toggle("lib-" + m, mode === m));
+    root.classList.toggle("is-content", content);
+    $("#lib-toggle").classList.toggle("is-on", mode === "a");
+    const html = on ? libHTML(content ? "content" : "songs", content) : "";
+    $("#libin").innerHTML = mode === "a" ? html : "";
+    $("#libpop").innerHTML = mode === "c" ? html : "";
+    let host = document.getElementById("lib-b-host");
+    if (!host) { host = document.createElement("div"); host.id = "lib-b-host"; host.className = "libin"; document.querySelector(".left").appendChild(host); }
+    host.innerHTML = mode === "b" ? html : ""; host.style.display = mode === "b" ? "" : "none";
+    $("#doc-title").innerHTML = (content ? "Thông báo Chúa Nhật 20/12" : "Đấng Chăn Giữ Tôi") + (mode === "c" ? '<svg class="i i--sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>' : "");
+    $("#doc-kind").innerHTML = content ? `${KIND.tb[1]}Thông báo<svg class="i i--sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>` : "Bài hát";
+    $("#doc-kind").title = content ? "Bấm để đổi loại nội dung" : "";
+    $("#el-text").innerHTML = content ? "Nhóm cầu nguyện<br>Thứ Tư · 19:00 · phòng 2" : "Dù qua trũng bóng tối tăm<br>Tôi chẳng sợ điều chi";
+    $("#el-ref").textContent = content ? "Thông báo Chúa Nhật 20/12" : "Đấng Chăn Giữ Tôi · Điệp khúc";
+    if (content) groups(NOTICE, "tb", 1); else groups(S.groups, "ch", 0);
+    quickBox(content, st.startsWith("quick-wide"));
+    const m = $("#libmenu"); m.hidden = !(st === "lib-new" || st === "lib-row-menu");
+    if (!m.hidden) {
+      m.innerHTML = st === "lib-new" ? MENU_NEW : MENU_ROW;
+      const a = (st === "lib-new" ? $("#lib-new-btn") : $("#row-menu-anchor")).getBoundingClientRect(), w = document.querySelector(".win").getBoundingClientRect();
+      m.style.left = (st === "lib-new" ? a.left - w.left : a.left - w.left + 96) + "px"; m.style.top = (a.bottom - w.top + (st === "lib-new" ? 4 : -6)) + "px";
+    }
+  }
   $("#arr").innerHTML = S.arrangement.map((g, i) => `<span class="chip chip--group${i === 1 ? " is-selected" : ""}" style="--c:${S.groups[g].c}" draggable="true" title="Kéo để đổi thứ tự">${S.groups[g].label}</span>`).join("");
-  $("#lyrics").innerHTML = Object.entries(S.groups).map(([k, g]) =>
+  const SONG_TEXT = Object.entries(S.groups).map(([k, g]) =>
     `<span class="tag" style="--c:${g.c}">[${g.label}]</span>\n` + g.slides.map((t, i) => k === "ch" && i === 0 ? `<span class="cur">${esc(t)}</span>` : esc(t)).join("\n\n")).join("\n\n");
+  // Ô Soạn nhanh của Nội dung: dòng "# " là tiêu đề trang (ô Tiêu đề), các dòng sau vào ô Thân; dòng trống tách trang
+  const CONTENT_TEXT = NOTICE.tb.slides.map((t, i) => { const [h, ...rest] = t.split("\n");
+    const block = `<span class="ttl"><span class="hash"># </span>${esc(h)}</span>` + (rest.length ? "\n" + esc(rest.join("\n")) : "");
+    return i === 1 ? `<span class="cur">${block}</span>` : block; }).join("\n\n");
+  const SONG_HELP = $("#lyrics-help").innerHTML;
+  const CONTENT_HELP = `<span>Một dòng trống tách hai trang. Dòng bắt đầu bằng <code>#</code> là tiêu đề trang, các dòng sau vào ô Thân.</span>` +
+    `<span><code>[Tên đoạn]</code> mở một đoạn mới (không bắt buộc), ví dụ <code>[Thông báo chung]</code>, <code>[Mục vụ]</code>.</span>` +
+    `<span>Dừng gõ 0,4 giây là lưới trang cập nhật; trang có ảnh, video giữ nguyên chỗ; <span class="kbd">⌘Z</span> hoàn tác cả lần khớp.</span>`;
+  function quickBox(content, wide) {
+    root.classList.toggle("is-wide", wide);
+    $("#lyrics").innerHTML = content ? CONTENT_TEXT : SONG_TEXT;
+    $("#lyrics-title").textContent = content ? "Soạn nhanh" : "Lời bài hát";
+    $("#lyrics-icon").setAttribute("href", content ? "#i-text" : "#i-note");
+    $("#lyrics-help").innerHTML = content ? CONTENT_HELP : SONG_HELP;
+    // Nhập thô rồi trình bày lại: mở Trợ lý soạn (cửa sổ lớn, bản nháp từng trang, chỉ đổi bộ khi bấm Áp dụng)
+    const ai = $("#ai-compose");
+    ai.innerHTML = (window.TC ? TC.icon(content ? "text" : "import") : "") + (content ? "Trình bày bằng AI…" : "Dán lời…");
+    ai.dataset.tip = content ? "Dán chữ thô, AI chia trang, đặt tiêu đề" : "Dán lời, AI sắp song ngữ";
+    ai.removeAttribute("data-kbd");
+    const w = $("#wide-lyrics"); w.setAttribute("aria-pressed", wide ? "true" : "false");
+    w.dataset.tip = wide ? "Thu nhỏ ô soạn" : "Phóng to ô soạn";
+    $("#toggle-lyrics").hidden = wide;
+  }
   // Dải nháp: 1 đang lên màn chưa sửa; 2 có bản nháp; 3 bản thư viện đổi từ nơi khác (T1.14)
   const ONAIR = `<span class="draftbar__onair"><i class="lamp is-on" aria-hidden="true"></i>Đang lên màn</span><span class="draftbar__sep" aria-hidden="true"></span>`;
   const LIVE_OFF = `<button class="livesw" data-tip="Live tắt (mặc định): sửa vào bản nháp. Bật để mỗi thay đổi lên màn ngay" data-tip-pos="left" aria-pressed="false"><i class="livesw__knob" aria-hidden="true"></i>Live</button>`;
@@ -317,6 +501,7 @@ html.is-win .wintitle { display: flex; }
   function apply() {
     const st = root.getAttribute("data-state") || "";
     const win = st.startsWith("win");
+    library(st);
     root.classList.toggle("is-win", win);
     $("#ctx").hidden = st !== "menu";
     $("#confirm").hidden = st !== "confirm";
@@ -340,10 +525,13 @@ html.is-win .wintitle { display: flex; }
     if (d) d.onclick = () => { root.setAttribute("data-state", "win-discard"); apply(); };
   }
   document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => { root.setAttribute("data-state", "win-draft"); apply(); }));
+  $("#lib-toggle").onclick = () => { root.removeAttribute("data-state"); apply(); };
   $("#insp-toggle").onclick = () => { const o = root.getAttribute("data-state") === "win-drawer"; root.setAttribute("data-state", o ? "win-draft" : "win-drawer"); apply(); };
   document.addEventListener("mockstate", apply);
   $("#dlg-cancel").onclick = () => { root.removeAttribute("data-state"); apply(); };
   $("#toggle-lyrics").onclick = () => { const c = root.getAttribute("data-state") === "lyrics-closed"; if (c) root.removeAttribute("data-state"); else root.setAttribute("data-state", "lyrics-closed"); apply(); };
+  $("#wide-lyrics").onclick = () => { const st = root.getAttribute("data-state") || "", content = root.classList.contains("is-content");
+    const wide = st.startsWith("quick-wide"); root.setAttribute("data-state", wide ? (content ? "quick-content" : "") : (content ? "quick-wide-content" : "quick-wide")); if (!root.getAttribute("data-state")) root.removeAttribute("data-state"); apply(); };
   $("#insp-tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; document.querySelectorAll("#insp-tabs button").forEach((x) => x.classList.toggle("is-selected", x === b)); });
   apply();
 })();

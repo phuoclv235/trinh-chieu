@@ -197,11 +197,12 @@ struct SettingsTransferCommands: Commands {
         static let advanceToNextItem = "app.advanceToNextItem"
         static let keyBindings = "app.keyBindings"
         static let lighting = "app.lighting"
+        static let countdownStyles = "app.countdownStyles"
 
         static let fixed: Set<String> = [
             eventContexts, legacyEventContext, restDuringSongs, overlay, paragraph, stageTextScale, lastCountdown,
             stageDisplay, zoomSource, broadcastWindow, textTemplates, defaultTranslation, bilingualTranslation,
-            advanceToNextItem, keyBindings, lighting,
+            advanceToNextItem, keyBindings, lighting, countdownStyles,
         ]
     }
 
@@ -285,6 +286,13 @@ struct SettingsTransferCommands: Commands {
                 SettingsEntry(id: ID.lighting, group: .lighting, title: "Điều khiển đèn", value: .json(data)))
         }
 
+        // Kiểu đếm ngược trên LED (TB.5): mọi kiểu và kiểu của từng khe Đồng hồ.
+        if settings.countdown != CountdownStyleLibrary(), let data = Self.encode(settings.countdown) {
+            entries.append(
+                SettingsEntry(
+                    id: ID.countdownStyles, group: .general,
+                    title: "Kiểu đếm ngược trên LED (\(settings.countdown.styles.count))", value: .json(data)))
+        }
         if !settings.textTemplates.isEmpty, let data = Self.encode(settings.textTemplates) {
             entries.append(
                 SettingsEntry(
@@ -392,6 +400,8 @@ struct SettingsTransferCommands: Commands {
                     environment.settings.value.lighting = value
                     lightingChanged = true
                 }
+            case (ID.countdownStyles, .json(let data)):
+                ok = Self.decode(CountdownStyleLibrary.self, data) { environment.settings.value.countdown = $0 }
             case (ID.stageTextScale, .number(let value)):
                 let range = ShowSettings.stageTextScaleRange
                 let clamped = min(max(value, range.lowerBound), range.upperBound)

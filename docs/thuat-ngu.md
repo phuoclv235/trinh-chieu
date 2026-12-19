@@ -10,6 +10,10 @@
 | Một trang trong bộ | Trang chiếu | `Slide` | Slide, khung |
 | Nhóm trang có nhãn (Câu 1, Điệp khúc) | Đoạn | `SlideGroup` | Group, phân đoạn |
 | Thứ tự trình bày các đoạn | Thứ tự hát | `Arrangement` | Arrangement, sắp xếp |
+| Phần thư viện chứa bài hát (kho lâu dài, dùng lại nhiều năm) | Kệ Bài hát | `LibraryShelf.songs` | Database bài hát, kho bài hát |
+| Phần thư viện chứa bộ soạn cho một buổi (thông báo, bài giảng, trình bày) | Kệ Nội dung | `LibraryShelf.content` | Slide tạm, slide nội dung, database |
+| Loại của một bộ ở kệ Nội dung: Thông báo, Bài giảng, Trình bày, Khác | Loại nội dung | `PresentationCategory` (`announcement`, `sermon`, `talk`; thiếu là Khác) | Thể loại (tên này là của bài hát: Thánh ca, Tôn vinh), category |
+| Bộ ở kệ Nội dung không bị xếp vào "Cũ hơn 4 tuần" và không bị Dọn | Giữ lâu dài | `Presentation.pinned` | Ghim (dùng cho nền ghim), lưu trữ |
 | Danh sách các mục của một buổi | Chương trình buổi nhóm | `ServicePlan` | Playlist, danh sách phát (tên này là của khung Media, xem dòng Danh sách phát) |
 | Một mục trong chương trình | Mục | `ServicePlanItem` | Cue |
 | Hình thức áp cho nội dung | Mẫu trình bày | `Theme` | Theme, chủ đề, template |
@@ -65,6 +69,7 @@
 | Webcam, máy quay (FX30 qua USB hoặc card thu) cắm vào máy này, đưa lên như một Nguồn vào | Camera | `InputSource` với `kind` `.camera`, `CameraIdentity` | Webcam, máy quay (trên giao diện) |
 | Vùng trang chiếu chỉ lấy chữ của trang, dàn lại cho vừa vùng (dải chữ dưới hình camera gửi lên Zoom) | Chữ dàn theo vùng | `SlideTextLayout.band`, `LookRegion.textLayout` | Lower third (trên giao diện) |
 | Camera được đánh dấu để bố cục trỏ vào mà không cần biết camera nào | Camera chính | `InputSourceID.mainCamera` (`camera-main`), `InputSourceList.mainCameraID` | Main camera |
+| Camera cắm ở máy con, máy con nén và gửi hình về máy chủ, hiện ở máy chủ như một Nguồn vào (TM.12) | Camera máy con | `InputSource` với `kind` `.nodeCamera`, `NodeCameraRef`, `InputSourceID.nodeCamera(node:key:)` | Camera từ xa, remote camera |
 | Ghi hình gửi Zoom (hoặc Màn LED) kèm tiếng ra tệp trên máy này | Ghi hình | `RecordingSettings`, `RecordingMachine`, `RecordingSession`, `toggleRecording` | Record, thu hình |
 | Một tệp của bản ghi; bản ghi sang phần mới khi đổi ổ dự phòng | Phần (của bản ghi) | `RecordingSession.part`, `RecordingFileNamer` | Segment |
 | Cửa sổ, ứng dụng hay màn hình của máy này đưa lên màn như một Nguồn vào | Nguồn bắt hình | `InputSource` với `kind` `.window`, `.application`, `.display`; `InputSourceList` | Screen capture source, window capture |

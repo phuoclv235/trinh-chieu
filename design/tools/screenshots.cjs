@@ -107,6 +107,13 @@ const SHOTS = [
   { file: "editor", name: "editor-bo-nhap", state: "win-discard", sizes: [MAC[0]] },
   { file: "editor", name: "editor-dong-cua-so", state: "win-close", sizes: [MAC[0]] },
   { file: "editor", name: "editor-cua-so-hep", state: "win-drawer", sizes: [[960, 600]] },
+  // T1.26: khung Thư viện trong trình soạn (A cột riêng, B hai thẻ, C bảng mở nhanh)
+  { file: "editor", name: "editor-thu-vien-a", state: "lib" },
+  { file: "editor", name: "editor-thu-vien-a-noi-dung", state: "lib-content" },
+  { file: "editor", name: "editor-thu-vien-a-moi", state: "lib-new", sizes: [MAC[1]] },
+  { file: "editor", name: "editor-thu-vien-a-menu-dong", state: "lib-row-menu", sizes: [MAC[1]] },
+  { file: "editor", name: "editor-thu-vien-b", state: "lib-b", sizes: [MAC[1]] },
+  { file: "editor", name: "editor-thu-vien-c", state: "lib-c", sizes: [MAC[1]] },
   { file: "live", name: "live-dang-sua-rieng", state: "editing" },
   // T1.17 PR 1: khung Media song song, dải lớp; A cạnh nhau, B dải dưới
   { file: "live", name: "live-media-a", query: "layout=a" },
@@ -305,6 +312,24 @@ const SHOTS = [
   { file: "nodes", name: "nodes-node-pairing", state: "node-pairing", sizes: [MAC[2]] },
   { file: "nodes", name: "nodes-node-pairing-search", state: "node-pairing-search", sizes: [MAC[2]] },
   { file: "nodes", name: "nodes-node-paired-waiting", state: "node-paired-waiting", sizes: [MAC[2]] },
+  // TM.8m mẫu bổ sung máy con (2026-12-18): Cảnh đầu ra riêng từng màn (TM.8), Zoom và camera (TM.9), Đổi đồng khung,
+  // nhập địa chỉ máy chủ (TM.7 để lại). Chờ Phuoc duyệt
+  { file: "nodes", name: "nodes-settings-look", state: "settings-look", scroll: "#g-nodes" },
+  { file: "nodes", name: "nodes-settings-look-menu", state: "settings-look-menu", scroll: "#g-nodes" },
+  { file: "nodes", name: "nodes-settings-look-missing", state: "settings-look-missing", scroll: "#g-nodes" },
+  { file: "nodes", name: "nodes-settings-inputs", state: "settings-inputs", scroll: ".nd[data-i='0']" },
+  { file: "nodes", name: "nodes-settings-inputs-over", state: "settings-inputs-over", scroll: ".nd[data-i='0']" },
+  { file: "nodes", name: "nodes-settings-sync", state: "settings-sync", scroll: "#g-opt" },
+  { file: "nodes", name: "nodes-node-pairing-manual", state: "node-pairing-manual" },
+  { file: "nodes", name: "nodes-node-window-look", state: "node-window-look" },
+  // TM.12m mẫu bổ sung 2026-12-18: camera cắm ở máy con gửi hình về máy chủ (TM.12 mục 3.6). Chờ Phuoc duyệt
+  { file: "nodes", name: "nodes-node-window-camera-off", state: "node-window-camera-off" },
+  { file: "nodes", name: "nodes-node-window-camera-on", state: "node-window-camera-on" },
+  { file: "nodes", name: "nodes-node-window-camera-denied", state: "node-window-camera-denied" },
+  { file: "nodes", name: "nodes-settings-node-camera", state: "settings-node-camera", scroll: ".nd[data-i='1']" },
+  { file: "input-sources", name: "input-sources-camera-may-con-them", state: "camera-add-node" },
+  { file: "input-sources", name: "input-sources-camera-may-con-mat-lien-lac", state: "camera-node-lost" },
+  { file: "input-sources", name: "input-sources-camera-doi-chinh", state: "camera-switch" },
 ];
 const only = process.argv.slice(2);
 (async () => {

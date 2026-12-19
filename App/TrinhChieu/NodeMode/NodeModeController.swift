@@ -43,6 +43,17 @@ import os
     private(set) var screens: [String: NodeScreenContent] = [:]
     /// Tuỳ chọn máy chủ đặt (TM.7): tiếng, "Khi máy chủ thoát". Chưa nhận thì mặc định (tắt tiếng, giữ hình).
     private(set) var options = NodeOptions()
+    /// Số Nguồn vào máy chủ chuyển tiếp đang có hình trên máy này (TM.9), cho dòng "Đang nhận N nguồn hình".
+    private(set) var receivingInputs = 0
+    /// Ô "Nhập địa chỉ máy chủ…" (mẫu `node-pairing-manual`): địa chỉ đã lưu, đang thử, lỗi của lần Nối gần nhất.
+    private(set) var manualAddress = ""
+    private(set) var manualChecking = false
+    private(set) var manualProblem: NodeManualAddress.Problem?
+    /// "Camera của máy này" (TM.12, mẫu `node-window-camera-*`): công tắc đã lưu, quyền, camera thấy được, camera đang gửi.
+    private(set) var shareCameras = false
+    private(set) var cameraShare: NodeCameraShare = .off
+    private(set) var localCameras: [NodeCameraUplink.LocalCamera] = []
+    private(set) var sendingCameras: [NodeUplinkItem] = []
 
     let nodeName: String
     let outputs = OutputRouter()
@@ -80,9 +91,21 @@ import os
     @ObservationIgnored private let testPatternWindows = NodeTestPatternWindows()
     /// Phụ đề lớp hiệu ứng (TM.10): cùng lớp `CaptionOverlay` của máy chủ, vẽ trên các màn vai Đầu ra chính và ô xem
     /// trước; gói đang vẽ và quy tắc tự mờ khi mất máy chủ.
-    @ObservationIgnored private let captionOverlay = CaptionOverlay()
-    @ObservationIgnored private var captions: NodeCaptions?
+    /// TM.8: một lớp phủ mỗi vai dựng hình (kênh riêng của Đầu ra chính vẽ phụ đề theo vùng của Cảnh riêng), gói đang
+    /// giữ theo kênh.
+    @ObservationIgnored private var captionOverlays: [OutputTarget: CaptionOverlay] = [:]
+    @ObservationIgnored private var captions: [NodeChannel: NodeCaptions] = [:]
+    /// Cảnh đầu ra riêng (TM.8): vai dựng hình của từng kênh (``NodeChannelRoles``; kênh riêng mượn vai trống của lõi
+    /// dựng hình) và cảnh mới nhất theo kênh (đổi vai thì vẽ lại ngay ở vai mới).
+    @ObservationIgnored private var channelRoles: [NodeChannel: OutputTarget] = [:]
+    @ObservationIgnored private var channelScenes: [NodeChannel: RenderScene] = [:]
     @ObservationIgnored private var captionExpiry = NodeCaptionExpiry()
+    /// Nguồn vào máy chủ chuyển tiếp (TM.9): ô Zoom, Sân khấu Zoom, camera.
+    @ObservationIgnored private let inputReceiver: NodeInputReceiver
+    /// Camera cắm ở máy này gửi về máy chủ (TM.12); khung tại chỗ vào cùng `InputFrameHub` với ``inputReceiver``.
+    @ObservationIgnored private let cameraUplink: NodeCameraUplink
+    /// Lần thử địa chỉ nhập tay đang chạy (ngoài luồng chính, thời hạn của ``NodeHTTP``).
+    @ObservationIgnored private var manualProbe: Task<Void, Never>?
 
     /// Thời hạn mã ghép trên màn (bằng `NodeRegistry.Limits.requestLifetime` của máy chủ).
     static let pairingLifetime: TimeInterval = 300
@@ -93,6 +116,11 @@ import os
         self.settings = settings
         nodeName = NodeBridge.computerName
         launchAtLogin = SMAppService.mainApp.status == .enabled
+        manualAddress = settings.value.nodeMode.masterAddress
+        shareCameras = settings.value.nodeMode.shareCameras
+        let receiver = NodeInputReceiver()
+        inputReceiver = receiver
+        cameraUplink = NodeCameraUplink(hub: receiver.hub)
     }
 
     /// Thư mục bộ đệm media của máy con: `~/Library/Application Support/TrinhChieu/NodeCache/media`.
@@ -109,7 +137,7 @@ import os
         guard stage == .starting, engine == nil else { return }
         let engine: RenderEngine
         do {
-            engine = try RenderEngine(mediaLocator: locator)
+            engine = try RenderEngine(mediaLocator: locator, inputs: inputReceiver.hub)
         } catch {
             logger.fault("Không tạo được lõi dựng hình: \(String(describing: error), privacy: .public)")
             stage = .failed(String(describing: error))
@@ -143,7 +171,9 @@ import os
         let credentials = await NodeCredentialStore.load()
         token = credentials?.token
         masterName = credentials?.masterName ?? settings.value.nodeMode.lastMasterName
+        wireCameraUplink()
         startSession(credentials: credentials)
+        cameraUplink.setEnabled(shareCameras)
         startTicking()
         await startMediaSync()
     }
@@ -223,42 +253,56 @@ import os
 
     // MARK: - Phụ đề lớp hiệu ứng (TM.10)
 
-    /// Gói `captions` của máy chủ: giữ rồi vẽ. `off` bỏ lớp phủ.
+    /// Gói `captions` của máy chủ: giữ theo kênh (gói có `look` là của kênh riêng, TM.8) rồi vẽ. `off` bỏ lớp phủ của
+    /// kênh đó.
     private func receiveCaptions(_ next: NodeCaptions) {
         captionExpiry.received(next, now: NodeSession.now.uptime)
-        guard !next.off else {
-            dropCaptions()
-            return
+        let channel = NodeChannel(target: .program, look: next.look)
+        if next.off {
+            captions[channel] = nil
+            if captions.isEmpty { captionExpiry.cleared() }
+        } else {
+            captions[channel] = next
         }
-        captions = next
         drawCaptions()
     }
 
-    /// Vẽ gói đang giữ lên các lớp của vai Đầu ra chính (cửa sổ đầu ra đã gắn màn và ô xem trước). Không có màn nào vai
-    /// Đầu ra chính thì bỏ lớp phủ; màn đổi vai khỏi Đầu ra chính thì `CaptionOverlay` tự gỡ lớp của màn đó. Lỗi chỉ
-    /// làm mất lớp phủ.
+    /// Vẽ các gói đang giữ lên lớp của vai dựng hình của kênh (cửa sổ đầu ra đã gắn màn và ô xem trước). Kênh không còn
+    /// màn nào được gán thì bỏ lớp phủ của vai đó; lỗi chỉ làm mất lớp phủ.
     private func drawCaptions() {
-        guard let engine, let captions, assignment.targets.contains(.program) else {
-            captionOverlay.clear()
-            return
+        var drawnRoles = Set<OutputTarget>()
+        if let engine {
+            let assigned = assignment.channels
+            for channel in captions.keys.sorted() {
+                guard let value = captions[channel], assigned.contains(channel), let role = channelRoles[channel]
+                else { continue }
+                let overlay = captionOverlays[role] ?? CaptionOverlay()
+                captionOverlays[role] = overlay
+                overlay.update(
+                    vietnamese: value.vietnamese, english: value.english, only: value.only,
+                    paragraph: value.paragraph,
+                    placement: value.placement.map { (frame: $0.frame, canvas: $0.canvas) },
+                    on: engine.overlayHosts(for: Self.role(role)))
+                drawnRoles.insert(role)
+            }
         }
-        captionOverlay.update(
-            vietnamese: captions.vietnamese, english: captions.english, only: captions.only,
-            paragraph: captions.paragraph,
-            placement: captions.placement.map { (frame: $0.frame, canvas: $0.canvas) },
-            on: engine.overlayHosts(for: .program))
+        for (role, overlay) in captionOverlays where !drawnRoles.contains(role) {
+            overlay.clear()
+        }
     }
 
     /// Bỏ hẳn lớp phủ (gói `off`, `bye`, bị thu hồi, rời máy chủ, hết hạn khi mất máy chủ).
     private func dropCaptions() {
-        captions = nil
+        captions = [:]
         captionExpiry.cleared()
-        captionOverlay.clear()
+        for overlay in captionOverlays.values {
+            overlay.clear()
+        }
     }
 
     /// Nhịp 1 giây và khi pha đổi: mất máy chủ quá 10 giây thì chữ mờ đi, hình nền vẫn giữ khung cuối.
     private func checkCaptionExpiry() {
-        guard captions != nil else { return }
+        guard !captions.isEmpty else { return }
         let uptime = NodeSession.now.uptime
         captionExpiry.observe(
             online: phase == .online, lastHeard: session?.client.lastHeardUptime, now: uptime)
@@ -330,6 +374,10 @@ import os
         testPatternWindows.closeAll()
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         screenObserver = nil
+        inputReceiver.shutdown()
+        cameraUplink.shutdown()
+        manualProbe?.cancel()
+        manualProbe = nil
         session?.stop()
         session = nil
         syncTask?.cancel()
@@ -341,13 +389,100 @@ import os
         engine?.shutdown()
     }
 
+    // MARK: - Camera của máy này (TM.12)
+
+    /// Công tắc "Cho máy chủ dùng camera của máy này" (mặc định tắt). Lưu cài đặt; tắt thì đóng camera ngay.
+    func setShareCameras(_ on: Bool) {
+        guard on != shareCameras else { return }
+        shareCameras = on
+        settings.value.nodeMode.shareCameras = on
+        cameraUplink.setEnabled(on)
+    }
+
+    private func wireCameraUplink() {
+        cameraUplink.onReport = { [weak self] share, cameras in
+            self?.session?.send(.camerasChanged(share: share, cameras: cameras))
+        }
+        cameraUplink.onChange = { [weak self] in
+            guard let self else { return }
+            cameraShare = cameraUplink.share
+            localCameras = cameraUplink.cameras
+            sendingCameras = cameraUplink.sending
+        }
+        cameraUplink.requestHead = { [weak self] id in
+            guard let client = self?.session?.client, let endpoint = client.endpoint,
+                let head = client.uplinkRequestHead(id)
+            else { return nil }
+            return (head, endpoint)
+        }
+    }
+
+    // MARK: - Địa chỉ máy chủ nhập tay
+
+    /// Bấm Nối ở ô "Nhập địa chỉ máy chủ…": ô trống thì bỏ địa chỉ nhập tay; sai dạng thì báo ngay; đúng dạng thì thử
+    /// ngoài luồng chính (``NodeManualAddress/probe(_:id:nonce:)``), là máy chủ thì lưu và nối, không thì báo lỗi.
+    func connectManually(_ text: String) {
+        manualProbe?.cancel()
+        manualProbe = nil
+        manualChecking = false
+        switch NodeManualAddress.check(text) {
+        case .empty:
+            manualProblem = nil
+            manualAddress = ""
+            settings.value.nodeMode.masterAddress = ""
+            session?.useManual(nil)
+            logger.info("Bỏ địa chỉ máy chủ nhập tay")
+        case .invalid:
+            manualProblem = .invalid
+        case .valid(let endpoint):
+            manualProblem = nil
+            manualChecking = true
+            let saved = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let request = NodeManualAddress.probe(endpoint, id: NodeRequestID(0), nonce: UUID())
+            manualProbe = Task { [weak self] in
+                let http = NodeHTTP()
+                let reply = await http.send(request)
+                http.invalidate()
+                guard !Task.isCancelled else { return }
+                self?.finishManualProbe(endpoint, text: saved, status: reply?.status)
+            }
+        }
+    }
+
+    private func finishManualProbe(_ endpoint: NodeMasterEndpoint, text: String, status: Int?) {
+        manualProbe = nil
+        manualChecking = false
+        guard NodeManualAddress.isMaster(status: status) else {
+            manualProblem = .unreachable
+            let code = status.map { String($0) } ?? "không trả lời"
+            logger.notice("Địa chỉ nhập tay không phải máy chủ (\(code, privacy: .public))")
+            return
+        }
+        manualProblem = nil
+        manualAddress = text
+        settings.value.nodeMode.masterAddress = text
+        session?.useManual(endpoint)
+        logger.info("Nối máy chủ ở địa chỉ nhập tay \(text, privacy: .private)")
+    }
+
     private func startSession(credentials: NodeCredentialStore.Credentials?) {
-        let client = NodeClient(nodeID: nodeID(), name: nodeName, app: Self.appInfo)
+        // TM.8: máy này hiểu kênh riêng (màn có Cảnh đầu ra riêng); máy chủ bản cũ bỏ qua tiêu đề.
+        let client = NodeClient(nodeID: nodeID(), name: nodeName, app: Self.appInfo, acceptsLooks: true)
         let session = NodeSession(client: client)
         session.onEffect = { [weak self] effect in self?.handle(effect) }
+        if case .valid(let endpoint) = NodeManualAddress.check(settings.value.nodeMode.masterAddress) {
+            session.manualEndpoint = endpoint
+        }
         self.session = session
+        inputReceiver.onReceivingChange = { [weak session, weak self] receiving in
+            session?.send(.inputsReceiving(receiving))
+            self?.receivingInputs = receiving.count
+        }
         hasCredentials = credentials != nil
         session.send(.start(savedToken: credentials?.token, savedMasterID: credentials?.masterID))
+        // TM.12: phiên mới chưa biết camera của máy này; camera của chính máy này không xin máy chủ chuyển tiếp lại.
+        inputReceiver.setOwnCameraPrefix(NodeCameraUplink.ownPrefix(node: client.nodeID))
+        cameraUplink.report()
         sentDisplays = nil
         sendDisplays()
         refreshScreens()
@@ -401,6 +536,7 @@ import os
         case .assignment(let next):
             assignment = next
             settings.value.nodeMode.lastAssignment = next.displays
+            updateChannelRoles()
             refreshScreens()
         case .showPairingCode(let code, let master):
             if pairingCode != code { pairingShownAt = Date() }
@@ -449,6 +585,10 @@ import os
             videoSync.receive(clock)
         case .captions(let next):
             receiveCaptions(next)
+        case .inputs(let next):
+            inputReceiver.setInputs(next)
+        case .uplinks(let next):
+            cameraUplink.setUplinks(next)
         default:
             break
         }
@@ -483,13 +623,17 @@ import os
     }
 
     private func present(_ presented: NodePresentedScene) {
-        guard let engine else { return }
-        let role = Self.role(presented.target)
-        engine.setScene(presented.scene, for: role)
-        engine.setPreviewScene(presented.scene, for: role)
-        drawn[presented.target] = presented.scene
-        notePlaybackMedia()
+        let channel = presented.channel
+        // Cổng chỉ cho qua kênh được gán; giữ có trần (tối đa ba kênh mỗi máy con).
+        if channelScenes[channel] == nil, channelScenes.count >= 8 {
+            channelScenes = channelScenes.filter { assignment.channels.contains($0.key) }
+        }
+        channelScenes[channel] = presented.scene
+        if let role = channelRoles[channel] ?? (channel.isPrivate ? nil : channel.target) {
+            draw(presented.scene, role: role)
+        }
         unreadableScenes = session?.client.gate.unreadableSceneCount ?? 0
+        inputReceiver.setWanted(Set(session?.client.gate.sceneInputs ?? []))
         guard let syncer else { return }
         let used = MediaManifestBuilder.mediaIDs(in: presented.scene)
         let urgent = session?.client.gate.missingMedia ?? presented.pendingMedia
@@ -497,6 +641,38 @@ import os
             await syncer.markUsed(used)
             await syncer.setUrgent(urgent)
         }
+    }
+
+    /// Vẽ một cảnh lên một vai của lõi dựng hình (cả bản xem trước).
+    private func draw(_ scene: RenderScene, role target: OutputTarget) {
+        guard let engine else { return }
+        let role = Self.role(target)
+        engine.setScene(scene, for: role)
+        engine.setPreviewScene(scene, for: role)
+        drawn[target] = scene
+        notePlaybackMedia()
+    }
+
+    /// Chia lại vai dựng hình theo kênh khi vai đổi (TM.8); kênh đổi vai thì vẽ ngay cảnh đã có ở vai mới.
+    private func updateChannelRoles() {
+        let next = NodeChannelRoles.roles(for: assignment.channels, previous: channelRoles)
+        guard next != channelRoles else { return }
+        let previous = channelRoles
+        channelRoles = next
+        channelScenes = channelScenes.filter { next[$0.key] != nil }
+        for (channel, role) in next.sorted(by: { $0.key < $1.key }) where previous[channel] != role {
+            if let scene = channelScenes[channel] {
+                draw(scene, role: role)
+            }
+        }
+        let names = next.sorted(by: { $0.key < $1.key }).map { "\($0.key)→\($0.value.rawValue)" }
+        logger.info("Vai dựng hình theo kênh: \(names.joined(separator: ", "), privacy: .public)")
+    }
+
+    /// Vai dựng hình của một màn: kênh của màn tra trong bảng vai; màn theo máy chủ dùng vai gốc.
+    private func renderRole(forDisplay uuid: String) -> OutputTarget? {
+        guard let channel = assignment.channel(for: uuid) else { return nil }
+        return channelRoles[channel] ?? (channel.isPrivate ? nil : channel.target)
     }
 
     static func role(_ target: OutputTarget) -> OutputRole {
@@ -517,8 +693,10 @@ import os
     }
 
     private func updateMediaSource() async {
-        guard let syncer else { return }
         let endpoint = token == nil ? nil : session?.client.endpoint
+        // TM.9: luồng Nguồn vào đi theo cùng máy chủ, cùng mã thiết bị với tải media.
+        inputReceiver.setMaster(endpoint, token: endpoint == nil ? nil : token)
+        guard let syncer else { return }
         await syncer.setSource(endpoint: endpoint, token: endpoint == nil ? nil : token)
     }
 
@@ -545,6 +723,7 @@ import os
         let saved = settings.value.nodeMode.lastAssignment
         guard !saved.isEmpty else { return }
         assignment = NodeAssignment(displays: saved)
+        updateChannelRoles()
     }
 
     private func screensChanged() {
@@ -573,8 +752,8 @@ import os
             hasCredentials: hasCredentials, assignment: assignment)
         if plan != screens { screens = plan }
         let wanted: [OutputAssignment] = displays.compactMap { display in
-            guard case .output(let target) = plan[display.uuid] else { return nil }
-            return OutputAssignment(displayUUID: display.uuid, role: Self.role(target), displayName: display.name)
+            guard case .output = plan[display.uuid], let role = renderRole(forDisplay: display.uuid) else { return nil }
+            return OutputAssignment(displayUUID: display.uuid, role: Self.role(role), displayName: display.name)
         }
         if wanted != outputAssignments {
             outputAssignments = wanted
@@ -617,6 +796,7 @@ import os
                 if self.pairingCode != nil { self.refreshCards() }
                 if !self.testPattern.displays.isEmpty { self.refreshTestPattern() }
                 self.checkCaptionExpiry()
+                self.inputReceiver.tick()
             }
         }
     }
@@ -655,6 +835,8 @@ import os
         testPattern.clear()
         refreshTestPattern()
         dropCaptions()
+        inputReceiver.setMaster(nil, token: nil)
+        cameraUplink.setUplinks(.none)
         session?.stop()
         session = nil
         token = nil
@@ -662,6 +844,7 @@ import os
         pairingShownAt = nil
         assignment = NodeAssignment()
         settings.value.nodeMode.lastAssignment = [:]
+        updateChannelRoles()
         phase = .searching
         Task {
             await NodeCredentialStore.clear()
@@ -714,8 +897,15 @@ import os
         outputs.displays.map { ($0, screens[$0.uuid] ?? .unused) }
     }
 
-    func previewLayer(for target: OutputTarget) -> CALayer? {
-        engine?.previewLayer(for: Self.role(target))
+    /// Ô xem trước của một màn: vai dựng hình của kênh màn đó (kênh riêng mượn vai trống, TM.8).
+    func previewLayer(forDisplay uuid: String) -> CALayer? {
+        guard let role = renderRole(forDisplay: uuid) else { return nil }
+        return engine?.previewLayer(for: Self.role(role))
+    }
+
+    /// "Cảnh: …" dưới tên vai của màn có Cảnh đầu ra riêng (mẫu `node-window-look`).
+    func lookLine(forDisplay uuid: String) -> String? {
+        NodeModeText.lookLine(look: assignment.looks[uuid], name: assignment.lookName(for: uuid))
     }
 
     var pairingCountdown: Int? {

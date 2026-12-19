@@ -50,18 +50,36 @@ public struct NodeScriptMediaItem: Sendable, Hashable {
     }
 }
 
+/// Một camera máy chủ cần trong bước `camera-demand` (TM.12).
+public struct NodeScriptCameraDemand: Sendable, Hashable {
+    public var node: String
+    public var key: String
+    public var rank: NodeUplinkRank
+
+    public init(node: String, key: String, rank: NodeUplinkRank) {
+        self.node = node
+        self.key = key
+        self.rank = rank
+    }
+}
+
 /// Một bước của kịch bản `node-replay` (đã trải `repeat`).
 public struct NodeScriptStep: Sendable, Hashable {
     public enum Action: Sendable, Hashable {
         /// Hạt giống cho nhiễu đường nối và mã ghép.
         case seed(UInt64)
-        /// Thêm một máy con: tên, các màn, lệch đồng hồ (giây), trễ và nhiễu mạng (mili giây, mỗi chiều).
-        case node(name: String, displays: [String], skew: Double, latencyMs: Double, jitterMs: Double)
+        /// Thêm một máy con: tên, các màn, lệch đồng hồ (giây), trễ và nhiễu mạng (mili giây, mỗi chiều); `acceptsLooks`
+        /// `false` là máy con bản cũ không hiểu kênh riêng (TM.8).
+        case node(
+            name: String, displays: [String], skew: Double, latencyMs: Double, jitterMs: Double,
+            acceptsLooks: Bool = true)
         /// Người trực gõ mã đang hiện trên máy con (`wrong`: gõ sai).
         case approve(node: String, wrong: Bool)
-        /// Gán một màn của máy con; `nil` là Không dùng.
-        case assign(node: String, display: String, target: OutputTarget?)
-        case publish(target: OutputTarget, layers: [NodeScriptLayer])
+        /// Gán một màn của máy con; `nil` là Không dùng. `look`: tên ngắn của Cảnh đầu ra riêng (TM.8), `nil` là theo
+        /// máy chủ.
+        case assign(node: String, display: String, target: OutputTarget?, look: String? = nil)
+        /// Phát cảnh của một vai gốc, hay (có `look`, TM.8) của kênh riêng vai gốc + Cảnh `look`.
+        case publish(target: OutputTarget, layers: [NodeScriptLayer], look: String? = nil)
         case manifest([NodeScriptMediaItem])
         case mediaArrive(node: String, media: MediaID)
         case linkDown(node: String)
@@ -70,6 +88,12 @@ public struct NodeScriptStep: Sendable, Hashable {
         case revoke(node: String)
         case bye
         case corrupt(node: String)
+        /// Bật, tắt "Đổi đồng khung" ở máy chủ (TM.7b): cảnh phát sau đó mang `applyAt` khi có máy con đang nối.
+        case frameSync(Bool)
+        /// Công tắc chia sẻ camera và các camera đang cắm ở một máy con (TM.12); camera là `key` và tên.
+        case cameras(node: String, share: NodeCameraShare, cameras: [NodeCameraInfo])
+        /// Các camera máy con máy chủ đang cần, theo thứ tự (TM.12); rỗng là thôi cần.
+        case cameraDemand([NodeScriptCameraDemand])
         case status
         case end
     }
@@ -108,6 +132,12 @@ public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertibl
 /// {"at":0,"op":"node","name":"A","displays":["D1"],"skew":3.2,"latency":2,"jitter":0}
 /// {"at":1,"op":"approve","node":"A"}                 ({"wrong":true}: gõ sai)
 /// {"at":2,"op":"assign","node":"A","display":"D1","target":"program"}   (target null: Không dùng)
+/// {"at":2,"op":"assign","node":"A","display":"D2","target":"program","look":"sanh"}   (TM.8: Cảnh riêng "sanh")
+/// {"at":3,"op":"publish","target":"program","look":"sanh","layers":["text:\"Lời\""]}   (cảnh của kênh riêng)
+/// {"at":0,"op":"node","name":"C","displays":["D1"],"looks":false}   (máy con bản cũ, không hiểu kênh riêng)
+/// {"at":2,"op":"frame-sync","on":true}   (TM.7b: bật "Đổi đồng khung" ở máy chủ)
+/// {"at":3,"op":"cameras","node":"A","share":"on","cameras":[{"key":"c1","name":"Camera 1"}]}   (TM.12)
+/// {"at":4,"op":"camera-demand","demand":[{"node":"A","key":"c1","rank":"onAir"}]}   (TM.12: onAir, keepWarm, preview)
 /// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\"","image:nen-1"],"repeat":50,"every":0.2}
 /// {"at":3,"op":"manifest","items":[{"id":"nen-1","bytes":1000,"ext":"jpg"}]}
 /// {"at":4,"op":"media-arrive","node":"A","media":"nen-1"}
@@ -138,6 +168,23 @@ public enum NodeScript {
         var media: String?
         var `repeat`: Int?
         var every: Double?
+        var look: String?
+        var looks: Bool?
+        var on: Bool?
+        var share: String?
+        var cameras: [RawCamera]?
+        var demand: [RawDemand]?
+    }
+
+    private struct RawCamera: Decodable {
+        var key: String
+        var name: String?
+    }
+
+    private struct RawDemand: Decodable {
+        var node: String
+        var key: String
+        var rank: String?
     }
 
     private struct RawItem: Decodable {
@@ -211,7 +258,8 @@ public enum NodeScript {
             }
             nodes.insert(name)
             action = .node(
-                name: name, displays: raw.displays ?? ["D1"], skew: skew, latencyMs: latency, jitterMs: jitter)
+                name: name, displays: raw.displays ?? ["D1"], skew: skew, latencyMs: latency, jitterMs: jitter,
+                acceptsLooks: raw.looks ?? true)
         case "approve":
             guard let node = known(raw.node) else {
                 return fail("approve cần `node` đã khai báo")
@@ -228,7 +276,10 @@ public enum NodeScript {
                 }
                 target = parsed
             }
-            action = .assign(node: node, display: display, target: target)
+            guard raw.look?.isEmpty != true else {
+                return fail("assign: `look` rỗng")
+            }
+            action = .assign(node: node, display: display, target: target, look: raw.look)
         case "publish":
             guard let name = raw.target, let target = OutputTarget(rawValue: name) else {
                 return fail("publish cần `target` là program, broadcast hay stage")
@@ -237,6 +288,9 @@ public enum NodeScript {
             let every = raw.every ?? 0
             guard count >= 1, count <= maxRepeat, every.isFinite, every >= 0 else {
                 return fail("repeat từ 1 tới \(maxRepeat), every không âm")
+            }
+            guard raw.look?.isEmpty != true else {
+                return fail("publish: `look` rỗng")
             }
             var steps: [NodeScriptStep] = []
             for n in 1...count {
@@ -250,7 +304,8 @@ public enum NodeScript {
                 }
                 steps.append(
                     NodeScriptStep(
-                        at: at + Double(n - 1) * every, line: line, action: .publish(target: target, layers: layers)))
+                        at: at + Double(n - 1) * every, line: line,
+                        action: .publish(target: target, layers: layers, look: raw.look)))
             }
             return .success(steps)
         case "manifest":
@@ -280,6 +335,39 @@ public enum NodeScript {
             }
         case "master-restart":
             action = .masterRestart
+        case "frame-sync":
+            guard let on = raw.on else {
+                return fail("frame-sync cần `on` là true hay false")
+            }
+            action = .frameSync(on)
+        case "cameras":
+            guard let node = known(raw.node), let share = raw.share.flatMap(NodeCameraShare.init(rawValue:)) else {
+                return fail("cameras cần `node` đã khai báo và `share` là off, denied hay on")
+            }
+            var list: [NodeCameraInfo] = []
+            for camera in raw.cameras ?? [] {
+                guard let info = NodeCameraInfo(key: camera.key, name: camera.name ?? camera.key) else {
+                    return fail("camera: `key` chỉ chữ thường và số")
+                }
+                list.append(info)
+            }
+            action = .cameras(node: node, share: share, cameras: list)
+        case "camera-demand":
+            var list: [NodeScriptCameraDemand] = []
+            for entry in raw.demand ?? [] {
+                guard nodes.contains(entry.node), NodeCameraInfo.isValidKey(entry.key) else {
+                    return fail("camera-demand: `node` chưa khai báo hay `key` lạ")
+                }
+                let rank: NodeUplinkRank
+                switch entry.rank ?? "onAir" {
+                case "onAir": rank = .onAir
+                case "keepWarm": rank = .keepWarm
+                case "preview": rank = .preview
+                default: return fail("camera-demand: `rank` là onAir, keepWarm hay preview")
+                }
+                list.append(NodeScriptCameraDemand(node: entry.node, key: entry.key, rank: rank))
+            }
+            action = .cameraDemand(list)
         case "bye":
             action = .bye
         case "status":

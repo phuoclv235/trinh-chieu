@@ -62,6 +62,10 @@ struct ZoomBridgeClientTests {
         fake.emit(ZoomBridgeWire.Event(ev: "send", state: "sending", width: 1280, height: 720).encoded())
         try await until { client.sendState == .sending(width: 1280, height: 720) }
         #expect(client.sendState.pixelSize == PixelSize(width: 1280, height: 720))
+        #expect(client.sendFrameRate == nil)
+        fake.emit(ZoomBridgeWire.Event(ev: "send", state: "sending", width: 1920, height: 1080, fps: 30).encoded())
+        try await until { client.sendState == .sending(width: 1920, height: 1080) }
+        #expect(client.sendFrameRate == 30)
         let surface = try #require(
             IOSurface(properties: [.width: 16, .height: 16, .bytesPerElement: 4, .pixelFormat: UInt32(0x4247_5241)]))
         client.pushFrame(surface)
@@ -81,6 +85,20 @@ struct ZoomBridgeClientTests {
         #expect(ZoomSendState(event: .init(ev: "send", state: "waiting")) == .waiting)
         #expect(ZoomSendState(event: .init(ev: "send", state: "failed")) == .failed)
         #expect(ZoomSendState(event: .init(ev: "send", state: "gì đó")) == .off)
+    }
+
+    @Test("Khung/giây gửi đọc từ tin: chỉ nhận 10…30 khi đang gửi, Cầu nối cũ không báo thì nil")
+    func sendFrameRateFromEvent() {
+        func rate(_ state: String, fps: Int?) -> Float? {
+            ZoomSendState.frameRate(event: .init(ev: "send", state: state, width: 1280, height: 720, fps: fps))
+        }
+        #expect(rate("sending", fps: 30) == 30)
+        #expect(rate("sending", fps: nil) == nil)
+        #expect(rate("sending", fps: 60) == nil)
+        #expect(rate("waiting", fps: 25) == nil)
+        let json = #"{"ev":"send","state":"sending","width":1280,"height":720,"fps":"x"}"#
+        let decoded = ZoomBridgeWire.Event.decode(Data(json.utf8))
+        #expect(decoded?.width == 1280 && decoded?.fps == nil)
     }
 
     @Test("Cầu nối sập: tự mở lại và vào lại phòng")

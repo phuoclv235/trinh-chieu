@@ -1,0 +1,2 @@
+minor
+Trình soạn: bộ Nội dung (thông báo, bài giảng, trình bày) có ô Soạn nhanh dưới khung vẽ như ô lời bài hát, dòng `#` là tiêu đề trang. Nút Phóng to ô soạn (⌥⌘T) đưa ô chữ sang trái, khung vẽ sang phải, cho cả bài hát. Nút "Trình bày bằng AI…" mở Trợ lý soạn ở tab Nội dung: dán chữ thô, xem bản nháp từng trang, AI đặt tiêu đề và rút gọn câu mà giữ nguyên mọi con số, chỉ đổi bộ khi bấm Áp dụng.

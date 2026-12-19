@@ -99,15 +99,18 @@ public enum NodeManifestSources {
     }
 
     /// - `scenes`: cảnh đang trên các Đầu ra đích.
+    /// - `lookScenes`: cảnh của các kênh riêng (TM.8, ``NodeHub/publishedScenes(for:)-(Set<NodeChannel>)``): ảnh nền,
+    ///   logo của Cảnh đầu ra riêng cũng thành "đang chiếu", sau media của `scenes`.
     /// - `planItems`: media của từng mục chương trình theo thứ tự (mã mục, media).
     /// - `liveItemID`: mục đang chiếu; `nil` thì "mục kế tiếp" là mục đầu có media.
     /// - `extra`: Bảng bấm nhanh, danh sách phát đang ghim, cả thư viện khi bật "Chép cả thư viện media".
     public static func groups(
-        scenes: [RenderScene], planItems: [(id: UUID, media: [MediaID])], liveItemID: UUID?, extra: [MediaID]
+        scenes: [RenderScene], lookScenes: [RenderScene] = [], planItems: [(id: UUID, media: [MediaID])],
+        liveItemID: UUID?, extra: [MediaID]
     ) -> Groups {
         var onAir: [MediaID] = []
         var seen = Set<MediaID>()
-        for scene in scenes {
+        for scene in scenes + lookScenes {
             for id in MediaManifestBuilder.mediaIDs(in: scene) where seen.insert(id).inserted {
                 onAir.append(id)
             }

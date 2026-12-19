@@ -13,6 +13,13 @@
   ["node-welcome", "Máy con: màn chào"], ["node-window", "Máy con: cửa sổ, đang nối"], ["node-window-pair", "Cửa sổ: chờ ghép"],
   ["node-window-lost", "Cửa sổ: mất liên lạc"], ["node-window-version", "Cửa sổ: khác phiên bản"], ["node-window-leave", "Cửa sổ: hỏi trước khi rời"],
   ["node-pairing", "Đầu ra: mã ghép"], ["node-pairing-search", "Đầu ra: đang tìm máy chủ"], ["node-paired-waiting", "Đầu ra: chờ gán vai"],
+  /* TM.8m bổ sung 2026-12-18 */
+  ["settings-look", "TM.8m: Cảnh đầu ra riêng từng màn"], ["settings-look-menu", "TM.8m: danh sách Cảnh đầu ra"], ["settings-look-missing", "TM.8m: Cảnh riêng đã bị xoá"],
+  ["settings-inputs", "TM.8m: Zoom và camera trên máy con"], ["settings-inputs-over", "TM.8m: quá 4 nguồn hình"], ["settings-sync", "TM.8m: Đổi đồng khung"],
+  ["node-pairing-manual", "TM.8m: máy con nhập địa chỉ máy chủ"], ["node-window-look", "TM.8m: cửa sổ máy con có Cảnh riêng"],
+  /* TM.12m bổ sung 2026-12-18: camera cắm ở máy con (thêm camera-add-node, camera-node-lost, camera-switch ở input-sources.html) */
+  ["node-window-camera-off", "TM.12m: máy con, camera chưa cho dùng"], ["node-window-camera-on", "TM.12m: máy con đang gửi camera"],
+  ["node-window-camera-denied", "TM.12m: máy con chưa có quyền Camera"], ["settings-node-camera", "TM.12m: dòng Camera của từng máy con"],
 ];</script>
 <script src="ui.js"></script>
 <style>
@@ -212,6 +219,8 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
 .nw-msg.is-lost svg { color: var(--danger); }
 .nw-foot { display: flex; align-items: center; gap: var(--sp-2); padding: 10px 14px 12px 18px; border-top: 1px solid var(--line); background: var(--bg-panel); }
 .nw-foot .grow { flex: 1 1 auto; display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-3); }
+.nwin--auto { height: auto; }
+.nwin--auto .nw-screens { padding-bottom: 14px; }
 .nwin .scrim { border-radius: var(--r-pop); }
 .nwin .dialog { width: 400px; }
 .mock-note { max-width: 560px; margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); font-size: var(--fs-12); color: var(--text-3); line-height: 1.5; }
@@ -255,6 +264,79 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
 .out__waitsub { font: 400 2.8vh/1.35 var(--font-ui); color: #a7a6aa; }
 .out__guide { position: absolute; left: 0; right: 0; top: 83.333%; border-top: 1px dashed rgb(255 255 255 / .22); }
 .out__guide span { position: absolute; left: 24px; top: 10px; font: 500 13px/1.3 var(--font-ui); color: rgb(255 255 255 / .45); }
+/* ---------- TM.8m: Cảnh đầu ra riêng từng màn (TM.8 mục 3.4) ---------- */
+.scr__row--look { grid-template-columns: 96px minmax(0, 1fr) auto; gap: 8px 14px; padding: 8px 8px 8px 8px; }
+.scr__row--look .scr__name { gap: 1px; }
+.scr__row--look .scr__name span.num { font-family: var(--font-num); }
+.scr__thumb { width: 96px; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); position: relative; }
+.scr__thumb .slide-render__text { font-size: 7.5cqw; }
+.scr__thumb--off { aspect-ratio: 16/9; background: var(--bg-stage); display: grid; place-items: center; color: var(--text-3); font-size: var(--fs-11); }
+.scr__ctl { display: grid; grid-template-columns: auto 88px; gap: 6px var(--sp-2); align-items: center; }
+.scr__ctl .btn { justify-content: center; }
+.look-field { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.look-field > label { font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; flex: none; }
+.look-wrap { position: relative; flex: 1 1 auto; min-width: 0; }
+.look-pick { height: var(--control-h-sm); font-size: var(--fs-125); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background-color: var(--bg-raised); background-position: calc(100% - 13px) 10px, calc(100% - 9px) 10px; }
+.look-pick.is-host { color: var(--text-2); }
+.look-pick.is-open { border-color: var(--text-3); }
+.look-pick.is-missing { border-color: var(--late); color: var(--text-3); text-decoration: line-through; text-decoration-color: var(--text-3); }
+.look-pick:disabled { opacity: .5; }
+.scr__warn { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--sp-2); min-height: 32px; padding: 3px 0 0 12px; border-top: 1px dashed var(--line); font-size: var(--fs-125); color: var(--text-2); }
+.scr__warn > svg.i { color: var(--late); flex: none; }
+.scr__warn > span { flex: 1 1 auto; min-width: 0; }
+.nodes.is-menu-open { overflow: visible; }
+.look-menu { position: absolute; z-index: 40; top: calc(100% + 4px); left: 0; width: 300px; }
+.look-menu button { justify-content: flex-start; }
+.look-menu .ck { width: 14px; flex: none; display: inline-grid; place-items: center; color: var(--text); }
+.look-menu .ck svg { width: 12px; height: 12px; }
+.look-menu .m-aside { margin-left: auto; font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; }
+.look-menu .m-h { padding: 4px var(--sp-2) 2px 30px; font-size: var(--fs-11); color: var(--text-3); }
+.look-menu .m-f { padding: 4px var(--sp-2) 4px 30px; font-size: var(--fs-11); color: var(--text-3); line-height: 1.4; }
+.look-menu button.is-hot { background: var(--accent-fill); color: var(--on-accent); }
+.look-menu button.is-hot .ck, .look-menu button.is-hot .m-aside { color: inherit; }
+/* Dòng cảnh báo nhẹ trong nhóm "Khi có máy con" */
+.opt-warn { display: flex; align-items: center; gap: var(--sp-3); padding: 8px var(--sp-4); border-top: 1px solid var(--line); font-size: var(--fs-125); color: var(--text-2); }
+.opt-warn > svg.i { color: var(--late); flex: none; }
+.opt-warn b { color: var(--text); font-weight: var(--fw-semibold); }
+/* Cửa sổ máy con: tên Cảnh riêng dưới tên vai, ô nhập địa chỉ máy chủ */
+.nw-rolebox { display: grid; justify-items: end; gap: 2px; }
+.nw-rolebox small { font-size: var(--fs-11); color: var(--text-2); white-space: nowrap; }
+.nw-ok { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); }
+.nw-ok > svg.i { color: var(--ok); flex: none; }
+.nw-manual { display: grid; gap: 6px; padding: 10px 12px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-panel); }
+.nw-manual__t { display: flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font-size: var(--fs-125); font-weight: var(--fw-medium); color: var(--text); }
+.nw-manual__t svg.i { width: 13px; height: 13px; color: var(--text-3); }
+.nw-manual__row { display: flex; gap: var(--sp-2); align-items: center; }
+.nw-manual__row .input { width: 220px; flex: none; font-family: var(--font-num); font-size: var(--fs-125); }
+.nw-manual__row .input.is-wrong { border-color: var(--danger); }
+.nw-manual__err { display: flex; align-items: flex-start; gap: 6px; font-size: var(--fs-12); color: var(--danger); line-height: 1.45; }
+.nw-manual__err svg { flex: none; margin-top: 1px; }
+.nw-manual__err span span { color: var(--text-3); }
+/* ---------- TM.12m: camera cắm ở máy con (TM.12 mục 3.4, 3.6) ----------
+   Chấm đỏ "đang gửi camera" dùng --rec (đỏ ghi, chỉ cho chấm), thở như chấm đang ghi: người đứng gần biết camera đang lên hình. */
+.rec-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; display: inline-block; background: var(--rec); --glow: rgb(255 90 82 / 0.45); animation: breath var(--breath) ease-in-out infinite; }
+.nw-cam { display: grid; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-panel); }
+.nw-cam__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-4); align-items: center; padding: 10px 12px; }
+.nw-cam__label { display: grid; gap: 2px; min-width: 0; }
+.nw-cam__label b { font-size: var(--fs-125); font-weight: var(--fw-medium); }
+.nw-cam__label span { font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; }
+.nw-cam__send { display: flex; align-items: center; gap: var(--sp-2); padding: 8px 12px; border-top: 1px solid var(--line); background: var(--rec-soft); font-size: var(--fs-125); color: var(--text-2); }
+.nw-cam__send b { color: var(--text); font-weight: var(--fw-semibold); }
+.nw-cam__dev { display: grid; grid-template-columns: 15px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 12px; border-top: 1px solid var(--line); }
+.nw-cam__dev > svg.i { color: var(--text-3); }
+.nw-cam__dev .nw-scr__name b { font-size: var(--fs-125); }
+.nw-cam__st { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; }
+.nw-cam__st.is-send { color: var(--text); font-weight: var(--fw-medium); }
+.nw-cam__warn { display: flex; align-items: center; gap: var(--sp-3); padding: 8px 12px; border-top: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-2); line-height: 1.45; }
+.nw-cam__warn > svg.i { color: var(--late); flex: none; }
+.nw-cam__warn b { color: var(--text); font-weight: var(--fw-semibold); }
+.nw-cam__warn span { flex: 1 1 auto; min-width: 0; }
+.nw-cam__warn .btn { flex: none; }
+.facts .cam > svg.i { color: var(--text-3); }
+.facts .cam .rec-dot { margin: 0 3px; }
+.facts .off { color: var(--text-3); }
+.facts .off > svg.i { color: var(--text-3); }
+@media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .nd__fold svg { transition: none; } }
 </style>
 </head>
@@ -276,6 +358,34 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
       screens: [{ name: "Máy chiếu phòng phụ", sub: "Màn 2 · HDMI", res: "1920 × 1200", role: 0 }, { name: "Màn tích hợp", sub: "Màn 1 · trong máy", res: "3024 × 1964", role: 3 }],
       media: { done: "Đủ media · 42 tệp, 18,6 GB" }, fonts: "ok" };
     if (st === "settings-empty") return [];
+    if (st.startsWith("settings-look")) {
+      const missing = st === "settings-look-missing";
+      return [
+        Object.assign({}, sanh, { lookUi: true, media: { done: "Đủ media · 42 tệp, 18,6 GB" },
+          screens: [
+            { name: "Tivi sảnh", sub: "Màn 1 · HDMI", res: "1920 × 1080", role: 0, look: null },
+            { name: "Màn quầy đón tiếp", sub: "Màn 2 · USB-C", res: "2560 × 1440", role: 0, look: "Chỉ lời, nền đen", missing, menu: st === "settings-look-menu" },
+          ] }),
+        Object.assign({}, phu, { lookUi: true }),
+      ];
+    }
+    if (st.startsWith("settings-inputs")) {
+      const over = st === "settings-inputs-over";
+      return [
+        Object.assign({}, sanh, { media: { done: "Đủ media · 42 tệp, 18,6 GB" },
+          inputs: over ? { warn: true, text: "<b>Đang nhận 4 nguồn hình.</b> Camera ban nhạc giữ hình cũ vì quá 4 nguồn" } : { text: "Đang nhận 2 nguồn hình · Sân khấu Zoom, Camera bục giảng" } }),
+        phu,
+      ];
+    }
+    if (st === "settings-node-camera") {
+      return [
+        Object.assign({}, sanh, { open: false, media: { done: "Đủ media · 42 tệp, 18,6 GB" } }),
+        Object.assign({}, phu, { open: true, camera: { send: true, text: "<b>2 camera · đang gửi 1:</b> Elgato Cam Link 4K, dùng làm “Camera phòng phụ” · Camera FaceTime HD chưa thêm" } }),
+        { name: "Mac mini phòng trẻ", lamp: "is-ok", clock: "lệch 0,5 ms", ver: "0.9.17", seen: "Đang nối", open: true,
+          screens: [{ name: "Tivi phòng trẻ", sub: "Màn 1 · HDMI", res: "3840 × 2160", role: 0 }], media: { done: "Đủ media · 42 tệp, 18,6 GB" }, fonts: "ok",
+          camera: { off: true, text: "Chưa cho dùng camera. Bật ở cửa sổ Chế độ máy con trên máy đó." } },
+      ];
+    }
     if (st === "settings-issues") {
       return [
         Object.assign({}, sanh, { lamp: "is-lost", clock: "lệch —", seen: "Mất liên lạc · 12 giây", seenCls: "is-danger-text", lost: true, open: true,
@@ -296,10 +406,50 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
   const seg = (name, opts, sel) => `<div class="seg seg--sm" role="radiogroup" aria-label="${esc(name)}">${opts.map((o, i) => `<button role="radio" aria-checked="${i === sel}" class="${i === sel ? "is-selected" : ""}">${o}</button>`).join("")}</div>`;
   const row = (label, sub, control) => `<div class="form-row"><span class="form-row__label"><b>${label}</b>${sub ? `<span>${sub}</span>` : ""}</span><span class="form-row__control">${control}</span></div>`;
 
+  /* TM.8m: dòng màn có ô Cảnh đầu ra. Ảnh nhỏ vẽ đúng cảnh màn đó đang chiếu (xem trước = đầu ra):
+     theo máy chủ thì giống LED, Cảnh riêng thì vẽ Cảnh riêng, Cảnh đã xoá thì vẽ cảnh của vai gốc. */
+  const LYRIC = "Ngợi khen Chúa\nvì ơn Ngài lớn lao";
+  const HOST_LOOK = "Lời trên nền động";
+  const SAVED_LOOKS = [["Chỉ lời, nền đen", "16:9"], ["Màn ngang hành lang", "32:9"], ["Lời to, có đồng hồ", "16:9"]];
+  function lookThumb(s) {
+    if (s.role === 3) return `<div class="scr__thumb scr__thumb--off">Không dùng</div>`;
+    if (s.look && !s.missing) return `<div class="scr__thumb"><div class="slide-render slide-render--black"><span class="slide-render__text" style="text-shadow:none">${LYRIC}</span></div></div>`;
+    return `<div class="scr__thumb"><div class="slide-render"><span class="slide-render__text">${LYRIC}</span></div></div>`;
+  }
+  function lookMenu(s) {
+    const ck = (on) => `<span class="ck">${on ? TC.icon("check") : ""}</span>`;
+    return `<div class="menu look-menu" role="menu" aria-label="Cảnh đầu ra của ${esc(s.name)}">
+      <button role="menuitemradio" aria-checked="${!s.look}">${ck(!s.look)}Theo máy chủ<span class="m-aside">${HOST_LOOK}</span></button>
+      <hr><div class="m-h">Cảnh đã lưu</div>
+      ${SAVED_LOOKS.map(([l, r], k) => `<button role="menuitemradio" aria-checked="${s.look === l}" class="${k === 1 ? "is-hot" : ""}">${ck(s.look === l)}${esc(l)}<span class="m-aside num">${r}</span></button>`).join("")}
+      <hr><button role="menuitem">${ck(false)}Tạo Cảnh mới…</button>
+      <div class="m-f">Đang dùng 1 / 4 Cảnh riêng trên mọi máy con</div>
+    </div>`;
+  }
+  function lookRow(n, s) {
+    const off = s.role === 3;
+    const label = off ? "Theo máy chủ" : s.missing ? `${s.look} (đã xoá)` : s.look || "Theo máy chủ";
+    const cls = s.missing ? "is-missing" : !s.look ? "is-host" : "";
+    const tip = s.missing ? `Cảnh “${s.look}” đã bị xoá; màn này đang chiếu theo máy chủ` : label;
+    return `<div class="scr__row scr__row--look">
+      ${lookThumb(s)}
+      <span class="scr__name"><b title="${esc(s.name)}">${esc(s.name)}</b><span title="${esc(s.sub)} · ${esc(s.res)}">${esc(s.sub)} · <span class="num">${esc(s.res)}</span></span></span>
+      <div class="scr__ctl">
+        ${seg(`${n.name} · ${s.name} chiếu gì`, ROLES, s.role)}
+        <button class="btn btn--sm" ${off ? "disabled" : ""} data-tip="Hiện ảnh thử trên màn này, bấm lần nữa để tắt" data-tip-pos="left">Ảnh thử</button>
+        <div class="look-field"><label aria-hidden="true">Cảnh đầu ra</label>
+          <span class="look-wrap"><button class="select look-pick ${cls} ${s.menu ? "is-open" : ""}" aria-label="Cảnh đầu ra của ${esc(s.name)}: ${esc(label)}" aria-haspopup="menu" aria-expanded="${!!s.menu}" ${off ? "disabled" : ""} title="${esc(tip)}">${esc(label)}</button>${s.menu ? lookMenu(s) : ""}</span></div>
+        <button class="btn btn--sm" ${off || !s.look || s.missing ? "disabled" : ""} data-tip="Mở trình soạn Cảnh đầu ra" data-tip-pos="left">Sửa Cảnh…</button>
+      </div>
+      ${s.missing ? `<div class="scr__warn" role="status">${TC.icon("warning", "i--sm")}<span>Cảnh đầu ra của màn này không còn. Đang chiếu theo máy chủ.</span><button class="btn btn--sm">Chọn Cảnh khác</button></div>` : ""}
+    </div>`;
+  }
+
   function nodeBlock(n, i) {
-    const roles = n.screens.filter((s) => s.role !== 3).map((s) => `${esc(s.name)}: <b>${ROLES[s.role]}</b>`).join(" · ") || "Chưa gán màn nào";
-    const plainRoles = n.screens.filter((s) => s.role !== 3).map((s) => `${s.name}: ${ROLES[s.role]}`).join(" · ");
-    const scr = n.screens.map((s) => `<div class="scr__row ${s.gone ? "is-gone" : ""} ${s.held ? "is-held" : ""}">
+    const lookOf = (s) => s.look && !s.missing ? `, ${esc(s.look)}` : "";
+    const roles = n.screens.filter((s) => s.role !== 3).map((s) => `${esc(s.name)}: <b>${ROLES[s.role]}</b>${lookOf(s)}`).join(" · ") || "Chưa gán màn nào";
+    const plainRoles = n.screens.filter((s) => s.role !== 3).map((s) => `${s.name}: ${ROLES[s.role]}${s.look && !s.missing ? `, ${s.look}` : ""}`).join(" · ");
+    const scr = n.lookUi ? n.screens.map((s) => lookRow(n, s)).join("") : n.screens.map((s) => `<div class="scr__row ${s.gone ? "is-gone" : ""} ${s.held ? "is-held" : ""}">
         ${TC.icon("display")}
         <span class="scr__name"><b title="${esc(s.name)}">${esc(s.name)}</b><span title="${esc(s.sub)}">${esc(s.sub)}</span></span>
         <span class="scr__res ${/\d/.test(s.res) ? "" : "is-word"}">${esc(s.res)}</span>
@@ -313,7 +463,9 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
     const fonts = n.fonts === "missing"
       ? `<dd class="warn">${TC.icon("warning")}<span><b>Thiếu phông:</b> Be Vietnam Pro SemiBold, Lora Italic. Cài tay trên máy con; tạm thời chữ dùng phông thay thế</span></dd>`
       : `<dd class="ok">${TC.icon("check")}<span>Đủ 3 phông của các mẫu đang dùng</span></dd>`;
-    const input = n.input ? `<dt>Nguồn vào</dt><dd class="warn">${TC.icon("warning")}<span><b>Chưa hiện được Zoom, camera.</b> Cảnh đang có Nguồn Zoom; ô đó trên máy con để trống, chữ và nền vẫn đúng</span></dd>` : "";
+    const input = n.inputs ? `<dt>Nguồn vào</dt><dd class="${n.inputs.warn ? "warn" : "ok"}">${TC.icon(n.inputs.warn ? "warning" : "check")}<span>${n.inputs.text}</span></dd>`
+      : n.camera ? `<dt>Camera</dt>${n.camera.send ? `<dd class="cam"><i class="rec-dot" title="Đang gửi camera"></i><span>${n.camera.text}</span></dd>` : `<dd class="off">${TC.icon("cam")}<span>${n.camera.text}</span></dd>`}`
+      : n.input ? `<dt>Nguồn vào</dt><dd class="warn">${TC.icon("warning")}<span><b>Chưa hiện được Zoom, camera.</b> Cảnh đang có Nguồn Zoom; ô đó trên máy con để trống, chữ và nền vẫn đúng</span></dd>` : "";
     const alert = n.version
       ? `<div class="nd__alert" role="status">${TC.icon("warning")}<span><b>Khác phiên bản:</b> máy con 0.9.16, máy chủ 0.9.17. Máy con giữ hình đang chiếu, không nhận cảnh mới tới khi cập nhật.</span><button class="btn btn--sm">Cách cập nhật</button></div>`
       : n.lost ? `<div class="nd__alert is-lost" role="status">${TC.icon("warning")}<span><b>Mất liên lạc từ 9:41:06.</b> Màn của máy này đang giữ hình cuối, không hiện chữ gì lên màn. Máy con tự nối lại khi có mạng.</span></div>` : "";
@@ -378,12 +530,16 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
             <li><span class="num">3</span><b>Gõ mã ở đây</b><span>Yêu cầu ghép hiện ngay ở đầu trang này</span></li>
           </ol></div>`;
     const nodesSec = `<section aria-labelledby="g-nodes"><div class="sec-head"><h2 class="form-title" id="g-nodes">Máy con đã ghép</h2><span class="sec-head__meta">${meta}</span></div>
-      <div class="form-group nodes">${listHtml}</div></section>`;
+      <div class="form-group nodes ${st === "settings-look-menu" ? "is-menu-open" : ""}">${listHtml}</div></section>`;
+    const extra = st.startsWith("settings-inputs") || st === "settings-sync" || st.startsWith("settings-look");
     const opts = `<section aria-labelledby="g-opt"><h2 class="form-title" id="g-opt">Khi có máy con</h2>
       <div class="form-group">
         ${row("Chép cả thư viện media sang máy con", "Tắt: chỉ chép media của chương trình đang mở, Bảng bấm nhanh và thứ đang lên màn. Khi LIVE bật, mỗi lúc chỉ chép một tệp, chậm lại để không tranh với buổi nhóm", `<label class="switch"><input type="checkbox" aria-label="Chép cả thư viện media sang máy con"><span></span></label>`)}
         ${row("Khi máy chủ thoát", "Máy chủ sập hay rớt mạng thì máy con luôn giữ hình cuối", seg("Khi máy chủ thoát", ["Giữ hình", "Về đen"], 0))}
         ${row("Tiếng trên máy con", "Tắt mặc định để tiếng không vọng giữa các phòng", seg("Tiếng trên máy con", ["Tắt", "Bật"], 0))}
+        ${extra ? `${row("Zoom và camera trên máy con", "Tối đa 4 nguồn hình cùng lúc; nguồn nhỏ nhất giữ hình cũ khi quá.", seg("Zoom và camera trên máy con", ["Tắt", "Bật"], 1))}
+        ${st === "settings-inputs-over" ? `<div class="opt-warn" role="status">${TC.icon("warning")}<span><b>Quá 4 nguồn hình,</b> nguồn nhỏ nhất giữ hình cũ trên máy con: Camera ban nhạc.</span></div>` : ""}
+        ${row("Đổi đồng khung", "Mọi màn đổi trang cùng một khung hình; trang lên chậm hơn khoảng 0,1 giây.", seg("Đổi đồng khung", ["Tắt", "Bật"], 0))}` : ""}
         ${row("Chế độ của máy này", "Đang dùng đầy đủ. Máy con không soạn, không điều khiển buổi nhóm", `<button class="btn btn--sm">Chuyển sang Chế độ máy con…</button>`)}
       </div></section>`;
     const pair = st === "settings-pair" || st === "settings-pair-wrong" ? pairBlock(st) : "";
@@ -442,52 +598,90 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
   /* ---------- Cửa sổ máy con ---------- */
   function thumb(kind, tag) {
     if (kind === "code") return `<div class="nw-thumb nw-thumb--none" style="background:#000;color:#fff;font:600 13px/1 var(--font-num);letter-spacing:.06em">481 072</div>`;
+    if (kind === "black") return `<div class="nw-thumb"><div class="slide-render slide-render--black"><span class="slide-render__text" style="text-shadow:none">Ngợi khen Chúa\nvì ơn Ngài lớn lao</span></div></div>`;
     if (kind === "none") return `<div class="nw-thumb nw-thumb--none">Không dùng</div>`;
     const t = kind === "stage" ? `<div class="slide-render slide-render--black"><span class="slide-render__text" style="font-size:6cqw;text-align:left;justify-self:start">Ơn Chúa xưa nay</span></div>`
       : `<div class="slide-render"><span class="slide-render__text">Ngợi khen Chúa\nvì ơn Ngài lớn lao</span></div>`;
     return `<div class="nw-thumb">${t}${tag ? `<span class="nw-thumb__tag">${tag}</span>` : ""}</div>`;
   }
   function nodeWindow(st) {
-    const lost = st === "node-window-lost", pair = st === "node-window-pair", ver = st === "node-window-version";
+    const lost = st === "node-window-lost", manual = st === "node-pairing-manual", pair = st === "node-window-pair" || manual, ver = st === "node-window-version";
+    const look = st === "node-window-look";
+    const cam = st.startsWith("node-window-camera") ? st.slice("node-window-camera-".length) : "";
     const lamp = lost ? "is-lost" : pair ? "is-idle" : ver ? "is-late" : "is-ok";
-    const pill = lost ? `<span class="pill pill--lost">Mất liên lạc, đang thử lại</span>` : pair ? `<span class="pill pill--line">Đang chờ ghép</span>`
+    const pill = lost ? `<span class="pill pill--lost">Mất liên lạc, đang thử lại</span>` : manual ? `<span class="pill pill--line">Đang tìm máy chủ</span>` : pair ? `<span class="pill pill--line">Đang chờ ghép</span>`
       : ver ? `<span class="pill pill--late">Khác phiên bản</span>` : `<span class="pill pill--ok">Đang nối</span>`;
     const sub = lost ? `Mất liên lạc với máy chủ <b>${MASTER.name}</b> từ 9:41:06`
+      : manual ? `Chưa thấy máy chủ nào trong mạng nội bộ · đang tìm tiếp`
       : pair ? `Đã thấy máy chủ <b>${MASTER.name}</b> · chờ gõ mã ở máy đó`
       : `Đang nối với máy chủ <b>${MASTER.name}</b> · ${MASTER.addr.split(":")[0]}`;
     const facts = [
-      ["Trạng thái", lost ? "Thử lại sau 5 giây" : pair ? "Chờ ghép" : ver ? "Giữ hình" : "Đang nhận cảnh"],
+      ["Trạng thái", lost ? "Thử lại sau 5 giây" : manual ? "Đang tìm" : pair ? "Chờ ghép" : ver ? "Giữ hình" : "Đang nhận cảnh"],
       ["Đồng hồ", pair ? "Chưa đo" : lost ? `<span class="num">—</span>` : `lệch <span class="num">0,4 ms</span>`],
       ["Media", pair ? "Chưa chép" : `<span class="bar"><i style="width:90%"></i></span><span class="num">38 / 42</span>`],
       ["Phiên bản", ver ? `<span class="is-late-text num">0.9.16</span>` : `<span class="num">0.9.17</span>`],
     ];
     let mid;
-    if (pair) {
+    if (manual) {
+      mid = `<h2>Nối với máy chủ</h2>
+        <div class="nw-code"><b class="num" aria-label="Mã ghép 4 8 1 0 7 2">481 072</b><span>Mã đang hiện to trên cả hai màn. Khi máy chủ thấy máy này, gõ mã ở máy chủ: Cài đặt › Máy con.</span></div>
+        <div class="nw-manual">
+          <button class="nw-manual__t" aria-expanded="true">${TC.icon("chevron-down")}Nhập địa chỉ máy chủ…</button>
+          <span class="req__hint">Dùng khi mạng chặn tự tìm. Địa chỉ ở máy chủ: Cài đặt › Máy con, dòng “Máy này là Máy chủ”.</span>
+          <div class="nw-manual__row"><input class="input is-wrong" value="192.0.2.10:8717" aria-label="Địa chỉ máy chủ, dạng địa chỉ:cổng" aria-invalid="true" aria-describedby="nw-err" spellcheck="false"><button class="btn btn--primary">Nối</button></div>
+          <span class="nw-manual__err" id="nw-err">${TC.icon("warning", "i--sm")}<span>Không nối được máy chủ ở địa chỉ này. <span>Xem máy chủ đã bật “Cho máy con nối vào” và hai máy cùng mạng.</span></span></span>
+        </div>`;
+    } else if (pair) {
       mid = `<h2>Màn của máy này</h2>
         <div class="nw-code"><b class="num" aria-label="Mã ghép 4 8 1 0 7 2">481 072</b><span>Mã cũng đang hiện to trên cả hai màn. Gõ mã ở máy chủ: Cài đặt › Máy con. Còn 4:12.</span></div>
         <div class="nw-scr nw-scr--slim">${TC.icon("display")}<span class="nw-scr__name"><b>Tivi sảnh</b><span>Màn 1 · 1920 × 1080</span></span><span class="nw-role is-none">Đang hiện mã ghép</span></div>
         <div class="nw-scr nw-scr--slim">${TC.icon("display")}<span class="nw-scr__name"><b>Màn quầy đón tiếp</b><span>Màn 2 · 2560 × 1440</span></span><span class="nw-role is-none">Đang hiện mã ghép</span></div>`;
+    } else if (cam) {
+      mid = `<h2>Màn của máy này</h2>
+        <div class="nw-scr">${thumb("slide")}<span class="nw-scr__name"><b>Máy chiếu phòng phụ</b><span>Màn 2 · 1920 × 1200</span></span><span class="nw-role"><i class="lamp is-on"></i>Đầu ra chính</span></div>
+        <div class="nw-scr nw-scr--slim">${TC.icon("display")}<span class="nw-scr__name"><b>Màn tích hợp</b><span>Màn 1 · 3024 × 1964</span></span><span class="nw-role is-none">Không dùng</span></div>
+        <h2 style="margin-top:6px">Camera của máy này</h2>
+        ${camBox(cam)}`;
     } else {
       const tag = lost || ver ? "Giữ hình cuối" : "";
       mid = `<h2>Màn của máy này</h2>
         ${lost ? `<p class="nw-msg is-lost">${TC.icon("warning", "i--sm")}<span>Màn đầu ra giữ nguyên hình đang chiếu và không hiện chữ gì; hội chúng không thấy sự cố. Video đang phát vẫn chạy.</span></p>` : ""}
         ${ver ? `<p class="nw-msg">${TC.icon("warning", "i--sm")}<span>Máy chủ đang chạy 0.9.17. Máy này giữ hình đang chiếu, không nhận cảnh mới tới khi cập nhật Hệ thống.</span></p>` : ""}
         <div class="nw-scr">${thumb("slide", tag)}<span class="nw-scr__name"><b>Tivi sảnh</b><span>Màn 1 · 1920 × 1080</span></span><span class="nw-role"><i class="lamp ${lost || ver ? "" : "is-on"}"></i>Đầu ra chính</span></div>
-        ${lost || ver ? "" : `<div class="nw-scr">${thumb("none")}<span class="nw-scr__name"><b>Màn quầy đón tiếp</b><span>Màn 2 · 2560 × 1440</span></span><span class="nw-role is-none">Không dùng</span></div>`}`;
+        ${look ? `<div class="nw-scr">${thumb("black")}<span class="nw-scr__name"><b>Màn quầy đón tiếp</b><span>Màn 2 · 2560 × 1440</span></span><span class="nw-rolebox"><span class="nw-role"><i class="lamp is-on"></i>Đầu ra chính</span><small>Cảnh: Chỉ lời, nền đen</small></span></div>
+          <p class="nw-ok">${TC.icon("check", "i--sm")}<span>Đang nhận 2 nguồn hình · Sân khấu Zoom, Camera bục giảng</span></p>`
+        : lost || ver ? "" : `<div class="nw-scr">${thumb("none")}<span class="nw-scr__name"><b>Màn quầy đón tiếp</b><span>Màn 2 · 2560 × 1440</span></span><span class="nw-role is-none">Không dùng</span></div>`}`;
     }
     const dialog = st === "node-window-leave" ? `<div class="scrim"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="lv-t">
         <h3 class="dialog__title" id="lv-t">Rời máy chủ “${MASTER.name}”?</h3>
         <p class="dialog__body">Hai màn của máy này sẽ về màn ghép và hiện mã 6 số mới. Muốn nối lại, bạn phải ghép lại ở máy chủ. Media đã chép vẫn giữ.</p>
         <div class="dialog__actions"><button class="btn">Huỷ</button><button class="btn btn--danger">Rời máy chủ</button></div></div></div>` : "";
-    return `<div class="stack"><div class="nwin" id="win">
+    const who = cam ? "MacBook Pro phòng phụ" : "Mac mini sảnh";
+    return `<div class="stack"><div class="nwin ${manual || look || cam ? "nwin--auto" : ""}" id="win">
       <div class="nwin__bar"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span>Hệ thống · Chế độ máy con</span></div>
-      <div class="nw-head"><i class="lamp ${lamp}"></i><h1>Mac mini sảnh</h1>${pill}<p>${sub}</p></div>
+      <div class="nw-head"><i class="lamp ${lamp}"></i><h1>${who}</h1>${pill}<p>${sub}</p></div>
       <dl class="nw-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
       <div class="nw-screens">${mid}</div>
       <div class="nw-foot"><span class="grow"><label class="switch"><input type="checkbox" checked aria-label="Tự mở khi đăng nhập máy"><span></span></label>Tự mở khi đăng nhập máy</span>
         <button class="btn btn--sm">Về chế độ đầy đủ…</button>${pair ? "" : `<button class="btn btn--sm">Rời máy chủ này…</button>`}</div>
       ${dialog}
     </div>${lost ? `<p class="mock-note"><b>Chỉ trong mẫu:</b> mất liên lạc không có màn riêng trên đầu ra. Màn của máy con giữ nguyên hình đang chiếu, không hiện chữ gì lên màn hội chúng nhìn; chỉ cửa sổ này và máy chủ báo sự cố.</p>` : ""}</div>`;
+  }
+
+  /* TM.12m: khối "Camera của máy này" trên cửa sổ máy con. Công tắc mặc định tắt (quyền riêng tư). */
+  function camBox(cam) {
+    const on = cam !== "off";
+    const sw = `<label class="switch"><input type="checkbox" ${on ? "checked" : ""} aria-label="Cho máy chủ dùng camera của máy này"><span></span></label>`;
+    const head = `<div class="nw-cam__row"><span class="nw-cam__label"><b>Cho máy chủ dùng camera của máy này</b>
+      <span>Bật thì máy chủ mới thấy và dùng được camera của máy này. Camera chỉ mở khi máy chủ đang cần; tiếng không gửi đi.</span></span>${sw}</div>`;
+    if (cam === "off") return `<div class="nw-cam">${head}</div>`;
+    if (cam === "denied") return `<div class="nw-cam">${head}<div class="nw-cam__warn" role="status">${TC.icon("warning")}<span><b>macOS chưa cho Hệ thống dùng camera.</b> Máy chủ chưa thấy camera nào của máy này. Cho phép ở Quyền riêng tư › Camera.</span><button class="btn btn--sm">Mở Cài đặt hệ thống</button></div></div>`;
+    const dev = (name, sub, st, send) => `<div class="nw-cam__dev">${TC.icon("cam")}<span class="nw-scr__name"><b>${name}</b><span>${sub}</span></span><span class="nw-cam__st ${send ? "is-send" : ""}">${st}</span></div>`;
+    return `<div class="nw-cam">${head}
+      <div class="nw-cam__send" role="status"><i class="rec-dot"></i><span><b>Đang gửi camera: Elgato Cam Link 4K</b> · 720p 30 · máy chủ đang dùng</span></div>
+      ${dev("Elgato Cam Link 4K", "Card thu HDMI · USB", "Đang gửi", true)}
+      ${dev("Camera FaceTime HD", "Sẵn trong máy", "Tắt · máy chủ chưa cần", false)}
+    </div>`;
   }
 
   function welcome() {
@@ -531,7 +725,7 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
     let html, center = true;
     if (st.startsWith("settings")) html = settings(st);
     else if (st === "toolbar") { html = toolbar(); center = false; }
-    else if (st.startsWith("node-window")) html = nodeWindow(st);
+    else if (st.startsWith("node-window") || st === "node-pairing-manual") html = nodeWindow(st);
     else if (st === "node-welcome") html = welcome();
     else { html = output(st); center = false; }
     document.body.classList.toggle("v-center", center);

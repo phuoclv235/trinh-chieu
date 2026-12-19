@@ -31,6 +31,7 @@ Không.
 | `Bible/USFMImporter.swift` | `USFMImporter`, `USFMParser`: Bộ nhập Kinh Thánh dạng USFM (Paratext). |
 | `Bible/ZefaniaImporter.swift` | `ZefaniaImporter`, `ZefaniaHandler`: Bộ nhập Kinh Thánh dạng Zefania XML (`XMLBIBLE`). |
 | `ChordPro.swift` | `ChordProImporter`, `ChordProParser`: Bộ nhập tệp ChordPro (`.cho`, `.crd`, `.chopro`, `.chordpro`, `.pro`, TN.2): lời có hợp âm trong ngoặc vuông và chỉ thị `{title: …}`. |
+| `ContentText.swift` | `ContentText`, `Slide` (mở rộng): Chữ của ô Soạn nhanh cho bộ ở kệ Nội dung (T1.26 mục 4.2b), cùng cách với ô soạn lời của bài hát. |
 | `DocumentImporter.swift` | `DocumentImporter`, `ImportOutcome`, `ImportWarning`, `ImportError`, `ImportRegistry`, `ImportFileResult`, ...: Bộ nhập một định dạng tài liệu (lời bài hát, OpenLyrics) thành bộ trình chiếu. |
 | `Export/ExportFileNamer.swift` | `ExportFileNamer`, `SlideImagePlan`: Tên tệp xuất an toàn trên macOS, Windows, ổ FAT (TN.4). |
 | `Export/SheetRenderer.swift` | `SheetRenderer`: Kết xuất tờ lời và tờ chương trình ra văn bản, Markdown, HTML in được (TN.4). |

@@ -158,6 +158,8 @@ enum ZoomBridgeWire {
         /// Với `send`: `state` là `off`, `waiting` (đã gắn nguồn, chờ Zoom cho gửi), `sending`, `failed`; cỡ Zoom nhận.
         var width: Int?
         var height: Int?
+        /// Với `send` khi `sending`: khung/giây Zoom nhận ở cỡ đó (Cầu nối cũ không gửi: Hệ thống dùng 25).
+        var fps: Int?
         /// Với `streams` (TZ.15): cỡ đang chạy thật của từng luồng Hệ thống xin, sau mỗi lần Cầu nối áp lệnh
         /// `subscribe`. Phần tử hỏng bị bỏ; cả mảng hỏng thì `nil`.
         var streams: Lossy<StreamReport>?
@@ -190,6 +192,7 @@ extension ZoomBridgeWire.Event {
         ids = try c.decodeIfPresent([UInt32].self, forKey: .ids)
         width = try c.decodeIfPresent(Int.self, forKey: .width)
         height = try c.decodeIfPresent(Int.self, forKey: .height)
+        fps = try? c.decodeIfPresent(Int.self, forKey: .fps)
         streams = try? c.decodeIfPresent(ZoomBridgeWire.Lossy<ZoomBridgeWire.StreamReport>.self, forKey: .streams)
     }
 }

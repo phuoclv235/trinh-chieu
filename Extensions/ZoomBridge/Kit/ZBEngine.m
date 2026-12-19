@@ -11,8 +11,9 @@
 #import <Accelerate/Accelerate.h>
 #import <os/lock.h>
 
-/// Gói tiếng gửi: 10 ms ở 48 kHz một kênh, PCM 16 bit.
-#define kMicPacket ((NSUInteger)960)
+/// Gói tiếng gửi: 10 ms ở 48 kHz hai kênh xen kẽ (trái, phải), PCM 16 bit. Hệ thống luôn đưa stereo; Zoom không nhận
+/// stereo thì Cầu nối trộn về một kênh ngay lúc gửi.
+#define kMicPacket ((NSUInteger)1920)
 
 @interface ZBEngine () <ZoomSDKAuthDelegate, ZoomSDKMeetingServiceDelegate,
     ZoomSDKMeetingActionControllerDelegate, ZoomSDKMeetingRecordDelegate, ZoomSDKASControllerDelegate,
@@ -62,6 +63,8 @@
     ZoomSDKRawDataSender *_videoSender;  // khoá _sendLock
     BOOL _sendingVideo;                  // khoá _sendLock
     int _sendWidth, _sendHeight;         // khoá _sendLock
+    int _sendFps;                        // khoá _sendLock: khung/giây của cỡ đang gửi
+    BOOL _micStereo;                     // khoá _sendLock: Zoom đã nhận tiếng stereo
     dispatch_queue_t _sendQueue;
     BOOL _frameBusy;                     // khoá _sendLock: một khung đang đổi màu thì bỏ khung mới
     uint8_t *_i420;                      // chỉ dùng trên _sendQueue
@@ -615,17 +618,34 @@
 }
 
 /// Tiếng hội trường (nhạc, hát, giảng) đi lên nguyên bản cần "Âm thanh gốc" (không thì Zoom lọc nhạc như tiếng ồn), kèm
-/// tắt tự chỉnh mức micro. SDK nhớ cài đặt tiếng giữa các lần chạy nên luôn đặt lại rõ ràng; "nhạc chất lượng cao" để
-/// tắt (chưa đo riêng).
+/// tắt tự chỉnh mức micro. Phuoc 18/12: tiếng lên Zoom còn "sôi" khi có nhạc → bật thêm "nhạc chất lượng cao" (Zoom bỏ
+/// nén, bỏ hậu xử lý, tăng tốc độ bit). Khử vọng: 18/12 tắt (loa câm BlackHole nên không có vọng), Phuoc 19/12 vẫn nghe
+/// sôi và yêu cầu "Cắt echo luôn" → bật lại khử vọng. Hai cài đặt này chỉ nhận khi Âm thanh gốc đã bật (diễn đàn
+/// Zoom, mã lỗi Wrong_Usage) nên bật Âm thanh gốc trước. SDK nhớ cài đặt tiếng giữa các lần chạy nên luôn đặt lại rõ
+/// ràng. Zoom đã bỏ công tắc cho phép trên trang web (cuối 2025); SDK báo không hỗ trợ thì nhật ký ghi lại.
 - (void)enableOriginalSound {
     ZoomSDKAudioSetting *settings = ZoomSDK.sharedSDK.getSettingService.getAudioSetting;
     ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
-    ZoomSDKError music = [settings setHighFideMusicMode:NO];
     BOOL supported = [ac isSupportUseOriginalSound];
     ZoomSDKError adjust = [settings enableAutoAdjustMic:NO];
     ZoomSDKError original = supported ? [ac enableUseOriginalSound:YES] : ZoomSDKError_UnSupportedFeature;
-    NSLog(@"Cầu nối Zoom: âm thanh gốc bật = %d (hỗ trợ %d, đang %d), tắt tự chỉnh micro = %d, nhạc chất lượng cao tắt = %d",
-        original, supported, [ac isUseOriginalSoundOn], adjust, music);
+    ZoomSDKError music = [settings setHighFideMusicMode:YES];
+    BOOL echoSupported = [settings isSupportEchoCancellation];
+    ZoomSDKError echo = echoSupported ? [settings enableEchoCancellation:YES] : ZoomSDKError_UnSupportedFeature;
+    // Stereo: tiếng bus ZOOM DI giữ nguyên hai kênh. Zoom từ chối thì gửi một kênh (trộn trong sendQueuedMic).
+    // Lọc ồn nền đặt hẳn về "Không": Âm thanh gốc lẽ ra đã bỏ lọc, nhưng tiếng đưa vào từ ngoài (micro ảo) chưa chắc đi
+    // cùng đường với micro thật (Phuoc 19/12: vẫn sôi dù mọi cài đặt trên đã ăn).
+    ZoomSDKError noise = [settings setSuppressBackgroundNoise:ZoomSDKSuppressBackgroundNoiseLevel_None];
+    ZoomSDKError stereoSet = [settings enableStero:YES];
+    BOOL stereo = stereoSet == ZoomSDKError_Success && [settings isEnableStereoOn];
+    os_unfair_lock_lock(&_sendLock);
+    _micStereo = stereo;
+    os_unfair_lock_unlock(&_sendLock);
+    NSLog(@"Cầu nối Zoom: âm thanh gốc bật = %d (hỗ trợ %d, đang %d), tắt tự chỉnh micro = %d, nhạc chất lượng cao bật = %d "
+          @"(đang %d), bật khử vọng = %d (hỗ trợ %d, đang %d), lọc ồn nền Không = %d (mức %d), stereo bật = %d (gửi %@)",
+        original, supported, [ac isUseOriginalSoundOn], adjust, music, [settings isHighFideMusicMode], echo, echoSupported,
+        [settings isEchoCancellationOn], noise, (int)[settings getSuppressBackgroundNoiseLevel], stereoSet,
+        stereo ? @"hai kênh" : @"một kênh");
 }
 
 /// Gỡ micro ảo khỏi SDK (giữ ý muốn gửi): đúng bước bạn làm tay ngày 16/12 khi chọn "Không gửi tiếng".
@@ -752,14 +772,14 @@ static const NSUInteger kMicMaxQueue = kMicPacket * 20;
 static const NSUInteger kMicPrime = kMicPacket * 4;
 
 - (void)pushAudio:(NSData *)pcm {
-    // Nhận tới 40 ms một lần; gói lạ thì bỏ.
-    if (pcm.length < 2 || pcm.length > 3840 || pcm.length % 2) return;
+    // Nhận tới 40 ms stereo một lần; gói lạ (không trọn cặp trái, phải) thì bỏ.
+    if (pcm.length < 4 || pcm.length > kMicPacket * 4 || pcm.length % 4) return;
     os_unfair_lock_lock(&_sendLock);
     if (_micSending) {
         [_micQueue appendData:pcm];
         if (_micQueue.length > kMicMaxQueue) {
             NSUInteger extra = _micQueue.length - kMicMaxQueue;
-            extra -= extra % 2;
+            extra -= extra % 4;
             [_micQueue replaceBytesInRange:NSMakeRange(0, extra) withBytes:NULL length:0];
             _micOverflows++;
         }
@@ -802,8 +822,10 @@ static const NSUInteger kMicPrime = kMicPacket * 4;
 /// Chạy trên `_micQueueThread`.
 - (void)sendQueuedMic {
     static char chunk[kMicMaxSend];
+    static int16_t monoChunk[kMicMaxSend / 4];
     os_unfair_lock_lock(&_sendLock);
     ZoomSDKAudioRawDataSender *sender = _micSending ? _micSender : nil;
+    BOOL stereo = _micStereo;
     NSUInteger length = 0;
     if (!_micPrimed && _micQueue.length >= kMicPrime) _micPrimed = YES;
     if (_micPrimed && _micQueue.length >= kMicPacket) {
@@ -821,7 +843,17 @@ static const NSUInteger kMicPrime = kMicPacket * 4;
     }
     os_unfair_lock_unlock(&_sendLock);
     if (!sender || length == 0) return;
-    ZoomSDKError e = [sender send:chunk dataLength:(unsigned int)length sampleRate:48000 channel:ZoomSDKAudioChannel_Mono];
+    ZoomSDKError e;
+    if (stereo) {
+        e = [sender send:chunk dataLength:(unsigned int)length sampleRate:48000 channel:ZoomSDKAudioChannel_Stereo];
+    } else {
+        // Zoom chưa nhận stereo: trộn trái, phải về một kênh (trung bình, không tràn).
+        const int16_t *pairs = (const int16_t *)chunk;
+        NSUInteger frames = length / 4;
+        for (NSUInteger i = 0; i < frames; i++) monoChunk[i] = (int16_t)(((int32_t)pairs[2 * i] + pairs[2 * i + 1]) / 2);
+        e = [sender send:(char *)monoChunk dataLength:(unsigned int)(frames * 2) sampleRate:48000
+                 channel:ZoomSDKAudioChannel_Mono];
+    }
     os_unfair_lock_lock(&_sendLock);
     if (e == ZoomSDKError_TooFrequentCall) {
         _micBusy++;  // giữ phần chờ, lần sau gửi
@@ -870,6 +902,7 @@ static const NSUInteger kMicPrime = kMicPacket * 4;
                 return;
             }
             _sourceAttached = YES;
+            [self tuneSendVideo];
         }
         ZoomSDKError e = [ac actionMeetingWithCmd:ActionMeetingCmd_UnMuteVideo userID:myID onScreen:ScreenType_First];
         NSLog(@"Cầu nối Zoom: bật hình gửi = %d", e);
@@ -895,31 +928,71 @@ static const NSUInteger kMicPrime = kMicPacket * 4;
 - (void)emitSendState {
     os_unfair_lock_lock(&_sendLock);
     BOOL sending = _sendingVideo && _videoSender != nil;
-    int w = _sendWidth, h = _sendHeight;
+    int w = _sendWidth, h = _sendHeight, fps = _sendFps;
     os_unfair_lock_unlock(&_sendLock);
     if (!_wantVideo) [self emit:@{@"ev": @"send", @"state": @"off"}];
-    else if (sending && w > 0 && h > 0) [self emit:@{@"ev": @"send", @"state": @"sending", @"width": @(w), @"height": @(h)}];
+    else if (sending && w > 0 && h > 0) {
+        [self emit:@{@"ev": @"send", @"state": @"sending", @"width": @(w), @"height": @(h), @"fps": @(fps > 0 ? fps : 25)}];
+    }
     else [self emit:@{@"ev": @"send", @"state": _inMeeting ? @"waiting" : @"off"}];
+}
+
+/// Cỡ gửi tốt nhất Zoom cho: cỡ lớn nhất trong danh sách (tới 1920×1080), cùng cỡ thì khung/giây cao hơn; danh sách
+/// trống thì theo gợi ý. Phuoc 18/12 "Ưu tiên luồng video và audio gửi lên Zoom từ Studio có chất lượng tốt nhất": gợi ý
+/// của Zoom có lúc thấp hơn cỡ nó nhận được; gửi cỡ ngoài danh sách thì Zoom bỏ khung nên chỉ chọn trong danh sách.
+static ZoomSDKVideoCapabilityItem *ZBBestCapability(NSArray *list, ZoomSDKVideoCapabilityItem *suggest) {
+    ZoomSDKVideoCapabilityItem *best = nil;
+    for (id item in list ?: @[]) {
+        if (![item isKindOfClass:ZoomSDKVideoCapabilityItem.class]) continue;
+        ZoomSDKVideoCapabilityItem *c = item;
+        if (c.getWidth < 2 || c.getHeight < 2 || c.getWidth > 1920 || c.getHeight > 1080) continue;
+        if (!best) { best = c; continue; }
+        unsigned long area = (unsigned long)c.getWidth * c.getHeight, bestArea = (unsigned long)best.getWidth * best.getHeight;
+        if (area > bestArea || (area == bestArea && c.getFrame > best.getFrame)) best = c;
+    }
+    return best ?: suggest;
+}
+
+- (void)applyCapability:(NSArray *)list suggest:(ZoomSDKVideoCapabilityItem *)suggestCap {
+    ZoomSDKVideoCapabilityItem *cap = ZBBestCapability(list, suggestCap);
+    NSMutableArray *names = [NSMutableArray array];
+    for (id item in list ?: @[]) {
+        if (![item isKindOfClass:ZoomSDKVideoCapabilityItem.class]) continue;
+        ZoomSDKVideoCapabilityItem *c = item;
+        [names addObject:[NSString stringWithFormat:@"%ux%u@%u", c.getWidth, c.getHeight, c.getFrame]];
+    }
+    unsigned int fps = cap.getFrame;
+    os_unfair_lock_lock(&_sendLock);
+    _sendWidth = (int)cap.getWidth & ~1;
+    _sendHeight = (int)cap.getHeight & ~1;
+    _sendFps = fps >= 10 && fps <= 30 ? (int)fps : 25;
+    os_unfair_lock_unlock(&_sendLock);
+    NSLog(@"Cầu nối Zoom: hình gửi chọn %ux%u@%u (gợi ý %ux%u@%u, Zoom cho %@)", cap.getWidth, cap.getHeight, fps,
+        suggestCap.getWidth, suggestCap.getHeight, suggestCap.getFrame, [names componentsJoinedByString:@" "]);
 }
 
 - (void)onInitialize:(ZoomSDKRawDataSender *)sender supportedCapabilityList:(NSArray *)capabilityList
     suggestCapability:(ZoomSDKVideoCapabilityItem *)suggestCap {
     os_unfair_lock_lock(&_sendLock);
     _videoSender = sender;
-    _sendWidth = (int)suggestCap.getWidth & ~1;
-    _sendHeight = (int)suggestCap.getHeight & ~1;
     os_unfair_lock_unlock(&_sendLock);
-    NSLog(@"Cầu nối Zoom: nguồn hình gửi sẵn sàng, gợi ý %ux%u@%u", suggestCap.getWidth, suggestCap.getHeight,
-        suggestCap.getFrame);
+    [self applyCapability:capabilityList suggest:suggestCap];
     dispatch_async(dispatch_get_main_queue(), ^{ [self emitSendState]; });
 }
 
 - (void)onPropertyChange:(NSArray *)supportedCapabilityList suggestCapability:(ZoomSDKVideoCapabilityItem *)suggestCap {
-    os_unfair_lock_lock(&_sendLock);
-    _sendWidth = (int)suggestCap.getWidth & ~1;
-    _sendHeight = (int)suggestCap.getHeight & ~1;
-    os_unfair_lock_unlock(&_sendLock);
+    [self applyCapability:supportedCapabilityList suggest:suggestCap];
     dispatch_async(dispatch_get_main_queue(), ^{ [self emitSendState]; });
+}
+
+/// Hình gửi rõ nhất: bật HD của SDK, tắt khử nhiễu theo thời gian (khử nhiễu làm nhoè chữ lời bài hát, chữ trang chiếu
+/// khi hình đổi). SDK nhớ cài đặt giữa các lần chạy nên luôn đặt lại; nhật ký ghi kết quả.
+- (void)tuneSendVideo {
+    ZoomSDKVideoSetting *vs = ZoomSDK.sharedSDK.getSettingService.getVideoSetting;
+    ZoomSDKError hd = [vs enableCatchHDVideo:YES];
+    ZoomSDKError denoise = [vs enableTemporalDeNoise:NO];
+    NSLog(@"Cầu nối Zoom: hình gửi HD bật = %d (đang %d), tắt khử nhiễu = %d (đang %d)", hd, [vs isCatchHDVideoOn], denoise,
+        [vs isTemporalDeNoiseOn]);
 }
 
 - (void)onStartSend {

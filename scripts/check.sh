@@ -176,7 +176,19 @@ replay_node() {
   local actual
   actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-mau.jsonl" 2>/dev/null) \
     || return 1
-  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-mau.txt")")
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-mau.txt")") || return 1
+  # TM.8: kênh riêng (màn máy con có Cảnh đầu ra riêng), tệp mẫu riêng.
+  actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-kenh-rieng.jsonl" \
+    2>/dev/null) || return 1
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-kenh-rieng.txt")") || return 1
+  # TM.7b: "Đổi đồng khung" (cảnh mang applyAt), tệp mẫu riêng.
+  actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-doi-dong-khung.jsonl" \
+    2>/dev/null) || return 1
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-doi-dong-khung.txt")") || return 1
+  # TM.12: camera cắm ở máy con gửi hình về máy chủ, tệp mẫu riêng.
+  actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-camera-may-con.jsonl" \
+    2>/dev/null) || return 1
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-camera-may-con.txt")")
 }
 step "Kịch bản máy con (node-replay)" replay_node
 step "Test TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --skip PerformanceTests
@@ -192,7 +204,12 @@ if [[ "$mode" == "--full" ]]; then
   # (kIOGPUCommandBufferCallbackErrorOutOfMemory) hoặc sập tiến trình. CI đặt TRINHCHIEU_SERIAL_GPU=1 để chạy tuần tự.
   media_flags=()
   if [[ "${TRINHCHIEU_SERIAL_GPU:-0}" == "1" ]]; then media_flags=(--no-parallel); fi
-  step "Test TrinhChieuMedia" swift test --package-path Packages/TrinhChieuMedia ${media_flags[@]+"${media_flags[@]}"}
+  # Bộ tệp hỏng (TR.6) đo đỉnh bộ nhớ của CẢ tiến trình (`CorpusBudget.Stopwatch`): chạy song song với test khác thì
+  # cộng cả bộ nhớ của chúng và vượt trần 200 MB (CI-36). Tách ra bước riêng chạy tuần tự, như test hiệu năng.
+  step "Test TrinhChieuMedia" swift test --package-path Packages/TrinhChieuMedia --skip CorruptMedia \
+    ${media_flags[@]+"${media_flags[@]}"}
+  step "Test media hỏng TrinhChieuMedia (tuần tự)" swift test --package-path Packages/TrinhChieuMedia \
+    --filter CorruptMedia --no-parallel
   step "XcodeGen" xcodegen generate --spec App/project.yml --project App
   step "Build và test App" xcodebuild \
     -project App/TrinhChieu.xcodeproj \

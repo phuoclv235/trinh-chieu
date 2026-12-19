@@ -1,0 +1,2 @@
+minor
+Lõi cho camera cắm ở máy con gửi hình về máy chủ: máy con báo danh sách camera (chỉ khi được cho phép), máy chủ chọn tối đa 2 camera máy con cùng lúc và xin máy con gửi, đường gửi hình mới về máy chủ, kiểu nguồn "Camera máy con" được coi như camera (Tách nền, Camera chính). Trễ thêm ước khoảng 0,1 đến 0,2 giây. Chưa có giao diện và phần mở camera trên Mac (PR sau). Máy con và máy chủ bản cũ không bị ảnh hưởng.

@@ -1,0 +1,2 @@
+patch
+Mẫu TM.12m: camera cắm ở máy con gửi hình về máy chủ. Thêm 4 trạng thái vào `design/nodes.html` (cửa sổ máy con: công tắc tắt, đang gửi camera, chưa có quyền; Cài đặt › Máy con: dòng Camera từng máy con) và 3 trạng thái vào `design/input-sources.html` (hộp Thêm camera có nhóm Camera trên máy con và nhãn trễ, thẻ camera khi máy con mất liên lạc, đổi Camera chính một lần bấm). Chờ Phuoc duyệt.

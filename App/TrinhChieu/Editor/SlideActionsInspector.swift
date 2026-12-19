@@ -254,8 +254,18 @@ struct SlideActionAddMenu: View {
                             }
                         }
                         item("Đếm lên") { onAdd(.setTimer(slot, .countUp)) }
+                        Divider()
+                        // TB.5 PR 3: khối đếm ngược trên LED theo kiểu máy đang chọn cho khe, hoặc một kiểu cụ thể.
+                        item("Đếm ngược lên LED") { onAdd(.setLedCountdown(slot: slot, style: nil)) }
+                        Menu("Đếm ngược lên LED với kiểu") {
+                            ForEach(environment.settings.value.countdown.styles, id: \.id) { style in
+                                item(style.name) { onAdd(.setLedCountdown(slot: slot, style: style.id)) }
+                            }
+                        }
                     }
                 }
+                Divider()
+                item("Gỡ đếm ngược khỏi LED") { onAdd(.setLedCountdown(slot: nil, style: nil)) }
             }
             submenu("Zoom") {
                 item("Bật Zoom lên đầu ra") { onAdd(.setInputLive(.zoomWindow, true)) }

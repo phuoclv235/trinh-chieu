@@ -351,21 +351,43 @@ public actor NodeRegistry {
 
     /// Gán một màn của máy con chiếu một Đầu ra đích; `target` `nil` là Không dùng. Trả vai mới của cả máy con, hoặc
     /// `nil` khi không có máy con này hay mã màn không hợp lệ.
+    /// Màn đổi vai giữ Cảnh đầu ra riêng của nó (TM.8); Không dùng thì bỏ cả Cảnh riêng.
     @discardableResult
     public func setAssignment(nodeID: NodeID, displayID: String, target: OutputTarget?) -> NodeAssignment? {
+        let look = index(of: nodeID).flatMap { entries[$0].node.assignment.looks[displayID] }
+        return setChannel(
+            nodeID: nodeID, displayID: displayID, channel: target.map { NodeChannel(target: $0, look: look) })
+    }
+
+    /// Gán một màn của máy con một kênh (vai gốc và Cảnh đầu ra riêng tuỳ chọn, TM.8); `nil` là Không dùng. Trả vai mới
+    /// của cả máy con, hoặc `nil` khi không có máy con này hay mã màn không hợp lệ.
+    @discardableResult
+    public func setChannel(nodeID: NodeID, displayID: String, channel: NodeChannel?) -> NodeAssignment? {
+        guard let index = index(of: nodeID),
+            let assignment = previewChannel(nodeID: nodeID, displayID: displayID, channel: channel)
+        else {
+            return nil
+        }
+        entries[index].node.assignment = assignment
+        return assignment
+    }
+
+    /// Vai mới của máy con nếu gán `channel` cho màn `displayID`, chưa ghi (để hỏi trần kênh riêng ở `NodeHub` trước).
+    public func previewChannel(nodeID: NodeID, displayID: String, channel: NodeChannel?) -> NodeAssignment? {
         guard let index = index(of: nodeID), Self.isValidDisplayID(displayID) else {
             return nil
         }
         var assignment = entries[index].node.assignment
-        if let target {
+        if let channel {
             guard assignment.displays[displayID] != nil || assignment.displays.count < limits.maxDisplays * 2 else {
                 return nil
             }
-            assignment.displays[displayID] = target
+            assignment.displays[displayID] = channel.target
+            assignment.looks[displayID] = channel.look
         } else {
             assignment.displays.removeValue(forKey: displayID)
+            assignment.looks.removeValue(forKey: displayID)
         }
-        entries[index].node.assignment = assignment
         return assignment
     }
 

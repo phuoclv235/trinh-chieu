@@ -322,7 +322,7 @@ struct QuickSlotCard: View {
             case nil: return layer == .overlay ? .overlay : .background
             }
         case .slide, .document: return .slide
-        case .macro: return nil
+        case .macro, .ledCountdown: return nil
         }
     }
 
@@ -399,6 +399,8 @@ struct QuickSlotCard: View {
             symbol("text.alignleft", title: title)
         case .macro:
             symbol("bolt", title: title)
+        case .ledCountdown:
+            symbol("stopwatch", title: title)
         }
     }
 

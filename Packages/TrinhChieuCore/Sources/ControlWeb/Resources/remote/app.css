@@ -177,6 +177,7 @@ svg.i--lg { width: 18px; height: 18px; }
 .ly-clip > i { background: var(--ly-clip); }
 .ly-overlay > i { background: var(--ly-overlay); }
 .ly-audio > i { background: var(--ly-audio); }
+.ly-countdown > i { background: var(--accent); }
 .rm-clearall { margin-top: var(--sp-2); height: 52px; width: 100%; }
 
 .rm-pad { display: grid; grid-template-columns: 1fr 2fr; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg-panel); }

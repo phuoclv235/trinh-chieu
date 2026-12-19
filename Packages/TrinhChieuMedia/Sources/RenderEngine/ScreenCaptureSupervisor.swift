@@ -79,7 +79,7 @@ import os
         demanded.filter { id in
             guard let source = sources[id] else { return false }
             switch source.kind {
-            case .zoomFeed, .camera: return false
+            case .zoomFeed, .camera, .nodeCamera: return false
             case .window, .application, .display: return true
             }
         }
@@ -278,7 +278,7 @@ struct CaptureTarget {
             let own = content.applications.filter { $0.bundleIdentifier == ownBundleID }
             let filter = SCContentFilter(display: display, excludingApplications: own, exceptingWindows: [])
             return make(filter, fallback: display.frame.size)
-        case .zoomFeed, .camera:
+        case .zoomFeed, .camera, .nodeCamera:
             return nil
         }
     }

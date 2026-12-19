@@ -28,12 +28,15 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | --- | --- |
 | `AudioLayerPlayer.swift` | `AudioLayerPlayer`, `Deck`: Bộ phát lớp Âm thanh (T1.18 PR 2): nhận ``AudioLayerState`` từ `ShowController` và phát bằng `AVPlayer`. |
 | `AutoRunControl.swift` | `AppEnvironment` (mở rộng), `AutoRunText`, `AutoRunButton`, `AutoRunPanel`, `AutoRunCommands`: Câu trạng thái của khối Tự chạy, tách riêng để test. |
-| `CameraSetupSheet.swift` | `CameraSetupSheet`: Hộp Thêm camera và Thiết lập camera (TV.1 PR 3, mẫu `design/input-sources.html` trạng thái `cam-setup`): danh sách thiết bị bên trái, hình xem trước sống 5 khung mỗi giây ở giữa (chỉ khi hộp mở), tên, |
-| `CaptureSourceViews.swift` | `InputSourcesSection`, `NoteRow`, `CaptureSourceCard`, `Badge`, `AddSourceCard`, `CaptureSourceSheet`: Bộ lọc "Nguồn vào" của khung Media (TZ.4 PR 2b, mẫu `design/input-sources.html`): thẻ Nguồn Zoom, thẻ từng Nguồn bắt hình, ô Thêm nguồn |
+| `CameraSetupSheet.swift` | `CameraSetupSheet`: Hộp Thêm camera và Thiết lập camera (TV.1 PR 3, mẫu `design/input-sources.html` trạng thái `cam-setup`): danh sách thiết bị bên trái, hình xem trước sống 5 khung mỗi giây ở giữa (chỉ khi hộp mở), tên, TM.12: nhóm "Camera trên máy con" (mẫu `camera-add-node`), xem trước qua máy con, định dạng khoá 1280 × 720 · 30. |
+| `CaptureSourceViews.swift` | `InputSourcesSection`, `NoteRow`, `CaptureSourceCard`, `Badge`, `AddSourceCard`, `CaptureSourceSheet`: Bộ lọc "Nguồn vào" của khung Media (TZ.4 PR 2b, mẫu `design/input-sources.html`): thẻ Nguồn Zoom, thẻ từng Nguồn bắt hình, ô Thêm nguồn TM.12: thẻ camera máy con (dòng tên máy con, "Máy con mất liên lạc · giữ khung cuối"), nút "Đặt làm chính" khi rê chuột lên mọi thẻ camera, dòng báo máy con mất liên lạc (mẫu `camera-node-lost`, `camera-switch`). |
 | `ClearFade.swift` | `AppEnvironment` (mở rộng): Mờ dần khi xoá lớp (TD.3 PR 2): phím xoá từng lớp và nút xoá ở dải lớp mờ dần theo Cài đặt |
 | `ClipTransport.swift` | `TransportLayer`, `TransportPending`, `TransportInfo`, `AppEnvironment` (mở rộng), `GeneratorBox`, `ClipFrameThumbnailer`: Lớp mà dải tua dưới khung LED điều khiển (T1.24). |
 | `ClipTransportStrip.swift` | `ClipTransportStrip`, `LayerPicker`, `StripClock`, `StripButton`, `ScrubBar`, `FramePeek`: Dải tua dưới khung Đầu ra chính (T1.24 phương án B, Phuoc chọn 2026-12-15 |
 | `CompactLibrary.swift` | `LibraryTab`, `LibraryRow`, `CompactLibrary`, `LibraryRows`, `LibraryRowView`, `LibraryTabs`, ...: Thư viện thu gọn ở cột trái dưới (mẫu `design/live.html`, `.lib-body`): tab, ô tìm không dấu, danh sách. |
+| `ContentShelfCommands.swift` | `AppEnvironment` (mở rộng): Thao tác trên dòng của kệ Nội dung (T1.26 mục 4.3): đổi loại, Giữ lâu dài, Chuyển thành Bài hát, Nhân bản cho tuần này, Đổi tên, Dọn nội dung cũ. |
+| `ContentShelfSheets.swift` | `LibraryRenaming`, `LibraryRenameSheet`, `ContentCleanupSheet`: Dòng đang được "Đổi tên…". |
+| `CountdownStylePanel.swift` | `CountdownStylePanel`, `PreviewImage`, `AnchorGlyph`, `SegmentRow`: Bảng "Kiểu đếm ngược" (TB.5 PR 2, mẫu `design/countdown-led.html` cột phải): chọn kiểu cho một khe Đồng hồ, sửa chữ, vị trí, chuyển động, khi hết giờ. |
 | `EndActionViews.swift` | `EndActionText`, `EndActionMenuItems`, `EndActionBadge`, `CuePickerSheet`, `LayerEndActionMenu`: Khi phát hết (T1.19 PR 3, mẫu `design/end-action.html` Phuoc duyệt 2026-12-17): biểu tượng, câu chữ, trình đơn bốn chế độ cho thẻ video và đổi ý tại chỗ ở hàng lớp, ô chọn media "Phát tiếp…". |
 | `EverythingResults.swift` | `EverythingResults`, `EverythingGroup` (mở rộng), `EverythingHeader`, `EverythingHighlight`, `EverythingRowBackground`, `EverythingMediaRow`, ...: Kết quả Tìm mọi thứ (`⌘F`, T1.25 mục 5 điểm 8, mẫu `design/live-glance.html` trạng thái `search`): thay lưới thẻ của khung Media khi ô tìm có chữ. |
 | `EverythingSearchCommands.swift` | `EverythingOutcome`, `AppEnvironment` (mở rộng): Bấm một dòng của Tìm mọi thứ thì ra sao. |
@@ -41,6 +44,7 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | `ItemActionCommands.swift` | `ItemActionsRequest`, `AppEnvironment` (mở rộng), `ItemActionText`: Yêu cầu mở bảng "Hành động của mục" (TD.9 PR 2). |
 | `ItemActionsSheet.swift` | `ItemActionsSheet`: Bảng "Hành động của mục" (TD.9 PR 2, mẫu `design/service-flow.html?state=item-actions`, Phuoc duyệt như mẫu 2026-12-15): phần "Khi vào mục" có sẵn dòng Cảnh ba đầu ra, Nền, Nhạc (Tự phát, Lặp) rồi các |
 | `LayerBar.swift` | `LayerBar`, `LayerItem`, `LayerBarSummary`, `LayerRow`, `ProgressStripe`, `MediaDropModifier`, ...: Ô "Lớp đang lên màn" của dải màn hình (T1.20, thay dải lớp nằm ngang và khối Luồng tín hiệu) |
+| `LedCountdownCommands.swift` | `AppEnvironment` (mở rộng): Đếm ngược trên LED (TB.5 PR 2): đưa khối của một khe Đồng hồ lên LED, gỡ xuống, sửa Kiểu đếm ngược. |
 | `LiveClock.swift` | `LiveClockBlock`, `ClockRow`, `LiveClock`: Định dạng giờ cho khối đồng hồ. |
 | `LiveCommands.swift` | `AppEnvironment` (mở rộng): Thao tác của chế độ Trực tiếp. |
 | `LiveKeyMonitor.swift` | `LiveKey`, `LiveKeyMap`, `LiveKeyMonitor`, `KeyMonitorView`: Nghe phím cho cả cửa sổ chính khi đang ở chế độ Trực tiếp. |

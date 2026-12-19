@@ -84,7 +84,7 @@ Sự kiện `scene` mang `epoch` (UUID mới mỗi lần máy chủ khởi độ
 4. **Thiếu media:** chữ không được chờ tệp. Lớp nào trỏ tới media chưa có thì thay bằng lớp cùng khe (`key ?? kind`) của cảnh đang chiếu, chưa từng có thì bỏ lớp đó; các lớp khác áp ngay. Tệp tới nơi thì áp lại cảnh thật nếu nó vẫn là cảnh mới nhất. Tệp đó được tải trước mọi tệp khác.
 5. Mục `input` (Zoom, camera, cửa sổ): máy con không có nguồn nên lõi dựng hình giữ khung cuối hoặc bỏ mục (đã có từ TZ.3). Cổng ghi vào báo cáo để máy chủ nhắc "Máy con chưa hiện được Zoom, camera".
 
-**Thời điểm áp:** mặc định áp ngay khi nhận. Trong mạng nối dây, cảnh tới sau 1 đến 5 ms, tức lệch máy chủ nhiều nhất một khung hình, và máy chủ không phải làm chậm màn LED của chính nó. Cách ghi ở kiến trúc cũ (mọi máy chờ thêm 100 ms rồi đổi cùng lúc) bị bỏ làm mặc định vì nó kéo cả màn LED chậm 100 ms, trái tiêu chí "bấm thẻ dưới hai khung". Trường `applyAt` vẫn nằm trong giao thức: khi hai màn đặt sát nhau cần đổi đúng cùng một khung, bật "Đổi đồng khung" cho nhóm đó (TM.7, mặc định tắt, trễ 50 ms, áp cho cả máy chủ).
+**Thời điểm áp:** mặc định áp ngay khi nhận. Trong mạng nối dây, cảnh tới sau 1 đến 5 ms, tức lệch máy chủ nhiều nhất một khung hình, và máy chủ không phải làm chậm màn LED của chính nó. Cách ghi ở kiến trúc cũ (mọi máy chờ thêm 100 ms rồi đổi cùng lúc) bị bỏ làm mặc định vì nó kéo cả màn LED chậm 100 ms, trái tiêu chí "bấm thẻ dưới hai khung". Trường `applyAt` vẫn nằm trong giao thức: khi hai màn đặt sát nhau cần đổi đúng cùng một khung, bật "Đổi đồng khung" (TM.7, mặc định tắt, áp cho cả máy chủ). Bản chốt ở [TM.7b-doi-dong-khung.md](TM.7b-doi-dong-khung.md) thay câu cũ "trễ 50 ms, bật cho nhóm đó": theo mẫu `settings-sync` đã duyệt đây là **một công tắc chung**, trễ **100 ms**, chỉ hoãn khi có máy con đang nối; máy chủ hoãn đầu ra của chính nó bằng tác vụ luồng chính trong `AppSceneSink`, bản xem trước không hoãn.
 
 ### 4.3 Đồng hồ
 
@@ -197,7 +197,7 @@ Hai chuỗi: Linux (TM.1 đến TM.4, làm ngay, không cần Mac) và Mac (TM.5
 
 **Nghiệm thu:** test lõi cho mã hoá, lọc vai, gộp, phát lại, tự mờ; thử tay: bật phiên dịch hai chiều trên máy chủ, màn máy con (vai Đầu ra chính) có phụ đề kính mờ y màn LED; ẩn phụ đề, đổi một chiều, đổi kiểu đoạn văn đều theo; rút mạng thì chữ mờ sau 10 giây.
 
-**Chưa làm ở TM.10:** "Đổi đồng khung" và ô nhập địa chỉ máy chủ cần mẫu giao diện mới (mẫu đã duyệt không có), gom vào một mẫu bổ sung khi Phuoc thử xong hai máy.
+**Chưa làm ở TM.10:** "Đổi đồng khung" (nay làm ở TM.7b, `TM.7b-doi-dong-khung.md`) và ô nhập địa chỉ máy chủ cần mẫu giao diện mới (mẫu đã duyệt không có), gom vào một mẫu bổ sung khi Phuoc thử xong hai máy.
 
 ## 9. Câu hỏi cần bạn (Phuoc) trả lời
 

@@ -164,6 +164,60 @@ public enum NodeHostText {
         }
     }
 
+    /// Cảnh báo nhẹ khi quá ngân sách chuyển tiếp Nguồn vào (TM.9; câu chữ theo đặc tả mục 6, chờ mẫu bổ sung).
+    public static func inputBudgetWarning(dropped: Int) -> String {
+        "Quá \(NodeInputBudget.maxSources) nguồn hình gửi máy con, \(dropped) nguồn nhỏ nhất giữ hình cũ trên máy con."
+    }
+
+    /// Công tắc "Zoom và camera trên máy con" (TM.9, mẫu `settings-inputs`).
+    public static let relayInputsField = "Zoom và camera trên máy con"
+    public static let relayInputsHint =
+        "Tối đa \(NodeInputBudget.maxSources) nguồn hình cùng lúc; nguồn nhỏ nhất giữ hình cũ khi quá."
+
+    /// Công tắc "Đổi đồng khung" (TM.7b, mẫu `settings-sync`). Số giây theo ``NodeFrameSync/delay``, dấu phẩy thập phân.
+    public static let frameSyncField = "Đổi đồng khung"
+    public static var frameSyncHint: String {
+        let tenths = Int((NodeFrameSync.delay * 10).rounded())
+        return "Mọi màn đổi trang cùng một khung hình; trang lên chậm hơn khoảng \(tenths / 10),\(tenths % 10) giây."
+    }
+
+    /// Dòng cảnh báo trong nhóm "Khi có máy con" khi quá ngân sách (mẫu `settings-inputs-over`): phần đậm, phần
+    /// thường. `nil` khi không nguồn nào bị bỏ. Tối đa 4 tên, còn lại ghi "và n nguồn khác".
+    public static func inputBudgetNotice(held: [String]) -> (lead: String, text: String)? {
+        guard !held.isEmpty else {
+            return nil
+        }
+        return (
+            "Quá \(NodeInputBudget.maxSources) nguồn hình,", "nguồn nhỏ nhất giữ hình cũ trên máy con: \(names(held))."
+        )
+    }
+
+    /// Dòng "Nguồn vào" của một máy con đang nhận nguồn chuyển tiếp (mẫu `settings-inputs`, `settings-inputs-over`).
+    /// `received`: tên nguồn máy con đang nhận; `held`: nguồn trên cảnh của nó bị bỏ vì quá ngân sách. `nil` khi cả hai
+    /// rỗng.
+    public static func inputsFact(received: [String], held: [String]) -> NodeRow.Fact? {
+        if !held.isEmpty {
+            return NodeRow.Fact(
+                kind: .warn, lead: "Đang nhận \(received.count) nguồn hình.",
+                text: "\(names(held)) giữ hình cũ vì quá \(NodeInputBudget.maxSources) nguồn", fraction: nil)
+        }
+        guard !received.isEmpty else {
+            return nil
+        }
+        return NodeRow.Fact(
+            kind: .ok, lead: "", text: "Đang nhận \(received.count) nguồn hình · \(names(received))", fraction: nil)
+    }
+
+    private static func names(_ list: [String]) -> String {
+        let shown = list.prefix(4).joined(separator: ", ")
+        return list.count > 4 ? "\(shown) và \(list.count - 4) nguồn khác" : shown
+    }
+
+    /// Cảnh báo nhẹ khi bộ nén phần cứng của máy chủ không nén được một nguồn (TM.9).
+    public static let inputEncoderWarning =
+        "Hệ thống chưa nén được một nguồn hình gửi máy con (bộ nén phần cứng bận); máy con giữ hình cũ của nguồn đó, "
+        + "màn LED không bị ảnh hưởng. Hệ thống thử lại sau 30 giây."
+
     /// Mã ổn định của một cảnh báo (để ẩn rồi hiện lại khi tình trạng đổi).
     public static func warningKey(_ warning: NodeWarning) -> String {
         switch warning {
@@ -182,6 +236,67 @@ public enum NodeHostText {
             .missingFonts(let id, _), .noInputs(let id, _):
             id
         }
+    }
+
+    // MARK: - Cảnh đầu ra riêng (TM.8, mẫu `settings-look`, `settings-look-menu`, `settings-look-missing`)
+
+    /// Chữ của ô "Cảnh đầu ra" một màn: "Theo máy chủ", tên Cảnh, hay "… (đã xoá)". `name` là tên đã biết (kể cả tên
+    /// lần cuối của Cảnh đã xoá); chưa biết tên thì "Cảnh đã xoá".
+    public static func lookLabel(look: UUID?, name: String?, missing: Bool) -> String {
+        guard look != nil else {
+            return lookFollowHost
+        }
+        if missing {
+            return name.map { "\($0) (đã xoá)" } ?? "Cảnh đã xoá"
+        }
+        return name ?? "Cảnh riêng"
+    }
+
+    /// Lời khi rê chuột lên ô "Cảnh đầu ra".
+    public static func lookTip(look: UUID?, name: String?, missing: Bool) -> String {
+        guard missing else {
+            return lookLabel(look: look, name: name, missing: false)
+        }
+        return "Cảnh “\(name ?? "riêng")” đã bị xoá; màn này đang chiếu theo máy chủ"
+    }
+
+    /// "Theo máy chủ".
+    public static let lookFollowHost = "Theo máy chủ"
+    /// Nhãn ô chọn.
+    public static let lookField = "Cảnh đầu ra"
+    /// Đầu nhóm trong danh sách Cảnh.
+    public static let lookSavedHeader = "Cảnh đã lưu"
+    /// Lời báo dưới màn có Cảnh riêng đã bị xoá.
+    public static let lookMissingNotice = "Cảnh đầu ra của màn này không còn. Đang chiếu theo máy chủ."
+
+    /// Chân danh sách Cảnh: "Đang dùng 1 / 4 Cảnh riêng trên mọi máy con".
+    public static func lookUsage(used: Int, limit: Int = NodeHub.maxPrivateChannels) -> String {
+        "Đang dùng \(min(max(used, 0), limit)) / \(limit) Cảnh riêng trên mọi máy con"
+    }
+
+    /// Cảnh báo nhẹ ở thanh cảnh báo khi Cảnh riêng của một màn máy con không còn (màn đó chiếu theo máy chủ).
+    public static func lookMissingWarning(node: String, display: String) -> String {
+        "Cảnh đầu ra của màn \(display) (máy con \(node)) không còn. Màn đó đang chiếu theo máy chủ."
+    }
+
+    /// Tỉ lệ khung vẽ rút gọn: "16:9", "32:9", "4:3"; số lạ thì "1920 × 1080".
+    public static func aspect(_ size: PixelSize) -> String {
+        let width = Int(size.width.rounded())
+        let height = Int(size.height.rounded())
+        guard width > 0, height > 0, size.width.isFinite, size.height.isFinite else {
+            return "—"
+        }
+        var a = width
+        var b = height
+        while b != 0 {
+            (a, b) = (b, a % b)
+        }
+        let w = width / a
+        let h = height / a
+        if w <= 64, h <= 64 {
+            return "\(w):\(h)"
+        }
+        return "\(width) × \(height)"
     }
 
     // MARK: - Ghép
@@ -246,6 +361,17 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
         public var gone: Bool
         /// Máy con mất liên lạc: màn giữ hình cuối.
         public var held: Bool
+        /// Cảnh đầu ra riêng của màn (TM.8); `nil` là theo máy chủ.
+        public var look: UUID?
+        /// Tên Cảnh riêng khi còn trong thư viện.
+        public var lookName: String?
+        /// Cảnh riêng không còn trong thư viện: màn đang chiếu theo máy chủ.
+        public var lookMissing: Bool
+
+        /// Kênh của màn; `nil` khi Không dùng.
+        public var channel: NodeChannel? {
+            target.map { NodeChannel(target: $0, look: look) }
+        }
     }
 
     /// Một dòng "Media", "Phông", "Nguồn vào".
@@ -255,6 +381,10 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
             case warn
             case progress
             case none
+            /// Camera máy con đang gửi về (chấm đỏ thở, TM.12).
+            case sending
+            /// Camera máy con không gửi (biểu tượng camera mờ, TM.12).
+            case idle
         }
 
         public var kind: Kind
@@ -286,6 +416,8 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
     public var media: Fact
     public var fonts: Fact
     public var inputs: Fact?
+    /// Dòng "Camera" (TM.12, ``NodeHostText/cameraFact(share:cameras:)``).
+    public var camera: Fact?
     /// Đang chép: đã có, tổng.
     public var copyProgress: (done: Int, total: Int)?
 
@@ -298,19 +430,22 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
             && lhs.clockText == rhs.clockText && lhs.clockLate == rhs.clockLate && lhs.versionText == rhs.versionText
             && lhs.versionLate == rhs.versionLate && lhs.seenText == rhs.seenText && lhs.seenTone == rhs.seenTone
             && lhs.alert == rhs.alert && lhs.displays == rhs.displays && lhs.media == rhs.media
-            && lhs.fonts == rhs.fonts && lhs.inputs == rhs.inputs && lhs.copyProgress?.done == rhs.copyProgress?.done
+            && lhs.fonts == rhs.fonts && lhs.inputs == rhs.inputs && lhs.camera == rhs.camera
+            && lhs.copyProgress?.done == rhs.copyProgress?.done
             && lhs.copyProgress?.total == rhs.copyProgress?.total
     }
 
     /// Dựng dòng từ máy con đã ghép, tình trạng của hub (`nil` khi hub chưa biết), Danh sách cần có hiện tại và bản
-    /// của máy chủ.
+    /// của máy chủ. `lookNames`: tên các Cảnh đầu ra còn trong thư viện (TM.8); `nil` là chưa biết (không báo Cảnh đã
+    /// xoá).
     public init(
         node: PairedNode,
         status: NodeStatus?,
         manifest: MediaManifest?,
         masterVersion: String,
         now: Date,
-        timeZone: TimeZone = .current
+        timeZone: TimeZone = .current,
+        lookNames: [UUID: String]? = nil
     ) {
         id = node.id
         name = node.name
@@ -331,6 +466,7 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
                     id: display.id, name: display.name, detail: "Màn \(index + 1)",
                     size: lost ? "giữ hình cuối" : size, target: node.assignment.displays[display.id],
                     gone: false, held: lost))
+            displays[displays.count - 1].attach(look: node.assignment.looks[display.id], names: lookNames)
         }
         let known = Set(node.displays.map(\.id))
         for (displayID, target) in node.assignment.displays.sorted(by: { $0.key < $1.key })
@@ -339,10 +475,14 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
                 Display(
                     id: displayID, name: "Màn đã rút", detail: "cắm lại là chiếu tiếp", size: "đã rút",
                     target: target, gone: true, held: false))
+            displays[displays.count - 1].attach(look: node.assignment.looks[displayID], names: lookNames)
         }
         self.displays = displays
         roles = displays.compactMap { display in
-            display.target.map { (display.name, NodeHostText.roleName($0)) }
+            display.target.map { target in
+                let look = display.look != nil && !display.lookMissing ? display.lookName.map { ", " + $0 } ?? "" : ""
+                return (display.name, NodeHostText.roleName(target) + look)
+            }
         }
 
         if lost {
@@ -464,4 +604,229 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
             self.inputs = nil
         }
     }
+}
+
+extension NodeRow.Display {
+    init(
+        id: String, name: String, detail: String, size: String, target: OutputTarget?, gone: Bool, held: Bool
+    ) {
+        self.id = id
+        self.name = name
+        self.detail = detail
+        self.size = size
+        self.target = target
+        self.gone = gone
+        self.held = held
+        look = nil
+        lookName = nil
+        lookMissing = false
+    }
+
+    /// Gắn Cảnh riêng của màn và tên của nó; `names` `nil` là chưa biết thư viện (không báo Cảnh đã xoá).
+    mutating func attach(look: UUID?, names: [UUID: String]?) {
+        guard target != nil, let look else {
+            return
+        }
+        self.look = look
+        lookName = names?[look]
+        lookMissing = names.map { $0[look] == nil } ?? false
+    }
+}
+
+extension NodeRow {
+    /// Gắn dòng "Nguồn vào" của nguồn chuyển tiếp (TM.9). Không đè cảnh báo máy con chưa hiện được Nguồn vào (máy bản
+    /// cũ) và không hiện khi máy con mất liên lạc.
+    public mutating func attachInputs(received: [String], held: [String]) {
+        guard inputs == nil, lamp != .lost, let fact = NodeHostText.inputsFact(received: received, held: held) else {
+            return
+        }
+        inputs = fact
+    }
+
+    /// Gắn dòng "Camera" (TM.12). Không hiện khi máy con mất liên lạc (báo cáo cũ).
+    public mutating func attachCamera(share: NodeCameraShare?, cameras: [NodeHostText.CameraEntry]) {
+        guard lamp != .lost else {
+            camera = nil
+            return
+        }
+        camera = NodeHostText.cameraFact(share: share, cameras: cameras)
+    }
+}
+
+// MARK: - Camera máy con (TM.12)
+
+extension NodeHostText {
+    /// Một camera máy con báo, cho dòng "Camera": tên camera, tên Nguồn vào ở máy chủ khi đã thêm, đang gửi về không.
+    public struct CameraEntry: Sendable, Hashable {
+        public var name: String
+        public var source: String?
+        public var sending: Bool
+
+        public init(name: String, source: String?, sending: Bool) {
+            self.name = name
+            self.source = source
+            self.sending = sending
+        }
+    }
+
+    /// Dòng "Camera" của một máy con ở Cài đặt › Máy con (mẫu `settings-node-camera`, Phuoc duyệt 2026-12-18):
+    /// "**2 camera · đang gửi 1:** Elgato Cam Link 4K, dùng làm “Camera phòng phụ” · Camera FaceTime HD chưa thêm",
+    /// "Chưa cho dùng camera. Bật ở cửa sổ Chế độ máy con trên máy đó.", hay (vàng chanh) "macOS chưa cho dùng camera
+    /// trên máy đó". `nil` khi máy con bản cũ chưa báo gì về camera.
+    public static func cameraFact(share: NodeCameraShare?, cameras: [CameraEntry]) -> NodeRow.Fact? {
+        switch share {
+        case nil:
+            return nil
+        case .off?:
+            return NodeRow.Fact(
+                kind: .idle, lead: "", text: "Chưa cho dùng camera. Bật ở cửa sổ Chế độ máy con trên máy đó.",
+                fraction: nil)
+        case .denied?:
+            return NodeRow.Fact(kind: .warn, lead: "", text: "macOS chưa cho dùng camera trên máy đó", fraction: nil)
+        case .on?:
+            guard !cameras.isEmpty else {
+                return NodeRow.Fact(kind: .idle, lead: "", text: "Không thấy camera nào trên máy đó", fraction: nil)
+            }
+            let sending = cameras.filter(\.sending).count
+            let lead = "\(cameras.count) camera" + (sending > 0 ? " · đang gửi \(sending):" : ":")
+            let ordered = cameras.filter(\.sending) + cameras.filter { !$0.sending }
+            let parts = ordered.map { camera -> String in
+                guard let source = camera.source else {
+                    return "\(camera.name) chưa thêm"
+                }
+                return camera.sending
+                    ? "\(camera.name), dùng làm “\(source)”" : "\(camera.name), đã thêm làm “\(source)”"
+            }
+            return NodeRow.Fact(
+                kind: sending > 0 ? .sending : .idle, lead: lead, text: parts.joined(separator: " · "), fraction: nil)
+        }
+    }
+
+    /// Nhãn trễ ở hộp "Thêm camera" (mẫu `camera-add-node`).
+    public static let nodeCameraDelayLabel = "trễ khoảng 0,1 đến 0,2 giây"
+
+    /// Dòng phụ của một camera máy con ở hộp "Thêm camera": "Tên máy con · trễ khoảng 0,1 đến 0,2 giây".
+    public static func nodeCameraDetail(nodeName: String) -> String {
+        "\(nodeName) · \(nodeCameraDelayLabel)"
+    }
+
+    /// Cảnh báo nhẹ khi một camera máy con được cần mà chưa gửi được, theo lý do giữ lại của ``NodeUplinkPlanner``.
+    public static func uplinkHeldWarning(_ reason: NodeUplinkHoldReason, camera: String, node: String) -> String {
+        switch reason {
+        case .overBudget:
+            "Quá \(NodeUplinkBudget.maxCameras) camera máy con cùng lúc: \(camera) giữ khung cuối."
+        case .nodeOffline:
+            "Máy con \(node) mất liên lạc: \(camera) giữ khung cuối, nối lại thì tự chạy tiếp."
+        case .shareOff:
+            "Máy con \(node) chưa cho dùng camera: \(camera) chưa có hình."
+        case .denied:
+            "Máy con \(node) chưa có quyền Camera: \(camera) chưa có hình. Mở Cài đặt hệ thống trên máy con để cho phép."
+        case .cameraMissing:
+            "\(camera) không còn trên máy con \(node): cắm lại thì tự chạy tiếp."
+        }
+    }
+}
+
+// MARK: - Camera máy con trên khung Media và hộp Thêm camera (TM.12m)
+
+extension NodeHostText {
+    /// Hai nhóm của danh sách thiết bị trong hộp Thêm camera (mẫu `camera-add-node`).
+    public static let hostCameraGroup = "Máy này"
+    public static let nodeCameraGroup = "Camera trên máy con"
+    /// Nhãn góc của hình xem trước khi đang xem camera máy con.
+    public static let nodeCameraPreviewLabel = "Xem trước qua máy con"
+    public static let nodeCameraWaitingLabel = "Đang chờ máy con"
+    /// Ghi chú dưới hình xem trước.
+    public static let nodeCameraLagNote =
+        "Hình đi qua mạng nội bộ nên chậm hơn camera cắm máy này khoảng 0,1 đến 0,2 giây. Hợp gửi Zoom, ghi hình, chiếu toàn cảnh. Chiếu cận người đang nói lên LED cùng phòng thì nên dùng camera cắm máy này."
+    public static let nodeCameraFormatHint = "Camera qua máy con gửi tối đa 1280 × 720, 30 khung."
+    public static let nodeCameraKeepWarmHint =
+        "Tắt: máy con chỉ mở camera và gửi hình khi camera có trong cảnh. Bật: bấm là lên hình ngay, nhưng tốn mạng suốt buổi."
+    public static let nodeCameraMainHint =
+        "Bố cục có vùng “Camera chính” dùng camera này. Đổi qua lại khi đang chiếu bằng một lần bấm trên thẻ."
+    public static let nodeCameraMirrorHint = "Lật gương đặt ở camera cắm máy này; camera qua máy con gửi đúng chiều."
+    public static let nodeCameraFacts = [
+        "Máy con mất liên lạc: giữ khung cuối, nối lại tự chạy", "Không thu tiếng của camera",
+    ]
+    /// Nút trên thẻ camera khi rê chuột (mẫu `camera-switch`, mọi thẻ camera chưa là chính).
+    public static let setMainLabel = "Đặt làm chính"
+    public static let setMainHelp =
+        "Đặt làm Camera chính: mọi bố cục có vùng Camera chính đổi sang camera này ngay"
+
+    /// Dòng dưới danh sách camera máy con: máy con đang nối mà chưa cho dùng camera (hay chưa có quyền), và trần 2.
+    public static func nodeCameraListNote(unavailable: [String]) -> String {
+        let limit = "Tối đa \(NodeUplinkBudget.maxCameras) camera máy con gửi về cùng lúc."
+        guard !unavailable.isEmpty else {
+            return limit
+        }
+        return unavailable.joined(separator: ", ")
+            + " chưa cho dùng camera: bật ở cửa sổ Chế độ máy con trên máy đó. " + limit
+    }
+
+    /// Phần sau tiêu đề nhóm Camera ở khung Media: thêm "· N qua máy con" khi có camera máy con.
+    public static func cameraHeaderDetail(count: Int, viaNode: Int) -> String {
+        "luôn sẵn sàng · tối đa \(NodeUplinkBudget.maxCameras) camera · \(count) camera"
+            + (viaNode > 0 ? " · \(viaNode) qua máy con" : "")
+    }
+
+    /// Tình trạng thẻ camera máy con.
+    public struct NodeCameraCardState: Sendable, Hashable {
+        public enum Tone: Sendable, Hashable {
+            /// Có hình, đang nhận.
+            case running
+            /// Chưa cần, sẵn sàng.
+            case ready
+            /// Đang chờ hay hỏng: chữ vàng chanh, hình mờ.
+            case waiting
+        }
+
+        public var text: String
+        public var tone: Tone
+
+        public init(text: String, tone: Tone) {
+            self.text = text
+            self.tone = tone
+        }
+    }
+
+    /// Dòng trạng thái dưới tên thẻ camera máy con (mẫu `camera-node-lost`): `held` là lý do bị giữ của
+    /// ``NodeUplinkPlanner``, `sending` là đang trong kế hoạch gửi về, `hasFrame` là đã có khung (giữ khung cuối).
+    public static func nodeCameraCardState(
+        held: NodeUplinkHoldReason?, sending: Bool, receiving: Bool, hasFrame: Bool, camera: String
+    ) -> NodeCameraCardState {
+        let what = camera.isEmpty ? "camera máy con" : camera
+        switch held {
+        case .nodeOffline?:
+            return NodeCameraCardState(
+                text: hasFrame ? "Máy con mất liên lạc · giữ khung cuối" : "Máy con mất liên lạc · nối lại là tự chạy",
+                tone: .waiting)
+        case .shareOff?:
+            return NodeCameraCardState(text: "Máy con chưa cho dùng camera", tone: .waiting)
+        case .denied?:
+            return NodeCameraCardState(text: "Máy con chưa có quyền Camera", tone: .waiting)
+        case .cameraMissing?:
+            return NodeCameraCardState(text: "Không còn trên máy con · cắm lại là tự chạy", tone: .waiting)
+        case .overBudget?:
+            return NodeCameraCardState(
+                text: "Đang dùng hết \(NodeUplinkBudget.maxCameras) camera máy con", tone: .waiting)
+        case nil:
+            guard sending else {
+                return NodeCameraCardState(text: "Sẵn sàng · \(what)", tone: .ready)
+            }
+            return receiving
+                ? NodeCameraCardState(text: "Đang bắt · \(what)", tone: .running)
+                : NodeCameraCardState(text: "Đang nối · \(what)", tone: .waiting)
+        }
+    }
+
+    /// Dòng cảnh báo đầu khung Media khi máy con của một camera đang dùng mất liên lạc (mẫu `camera-node-lost`).
+    public static func nodeCameraLostNote(node: String, camera: String, seconds: Int) -> (title: String, detail: String)
+    {
+        (
+            "Máy con “\(node)” mất liên lạc \(max(seconds, 0)) giây.",
+            "“\(camera)” giữ khung cuối trên LED và hình gửi Zoom; máy con nối lại là hình tự chạy tiếp."
+        )
+    }
+
+    public static let openNodeSettingsButton = "Mở Cài đặt › Máy con"
 }

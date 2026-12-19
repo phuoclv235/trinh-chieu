@@ -81,6 +81,13 @@ Quy tắc ghi:
 
 `song` là `null` khi `kind` là `generic`. Một đoạn có thể xuất hiện nhiều lần trong `groupIDs`.
 
+Từ T1.26 (cộng thêm, cùng `schemaVersion` 1, không cần bước chuyển đổi, không cần `.bak`): hai khoá tuỳ chọn của bộ ở kệ Nội dung.
+
+- `category`: Loại nội dung, `"announcement"` (Thông báo), `"sermon"` (Bài giảng) hoặc `"talk"` (Trình bày). Thiếu là "Khác" (giao diện có thể hiện loại đoán theo tên và thẻ, `ContentClassifier`, nhưng không ghi). Chỉ có nghĩa khi `kind` là `generic`: bài hát có khoá này thì Hệ thống bỏ khi đọc và không ghi.
+- `pinned`: Giữ lâu dài, `true` hoặc thiếu. Chỉ ghi khi `true`.
+
+Giá trị lạ hoặc sai kiểu (bản Hệ thống mới hơn ghi, sửa tay) đọc thành thiếu, bộ vẫn đọc được. Hệ thống chỉ ghi khi có, nên tệp cũ đọc và ghi lại không đổi một byte. Bản dựng trước T1.26 bỏ qua hai khoá; chỉ khi bản cũ lưu lại bộ thì hai khoá bị mất, như mọi trường tương lai. Nhập PowerPoint, loạt ảnh (TN.1) tạo bộ có `category: "talk"`.
+
 ### `Slide`
 
 ```json
@@ -466,6 +473,7 @@ Mỗi hành động là một đối tượng có `type`. Danh sách đóng, **k
 | `sendDeviceCommand` (N11) | `device` (mã thiết bị ngoài của máy), `command`: `{"type":"osc","message":{"address":"/ch/01/mix/on","arguments":[{"type":"int","value":0}]}}`, `{"type":"pjlink","pjlink":{"type":"powerOn"}}` (`powerOff`, `shutter` + `closed`, `input` + `input` 11...99), `{"type":"midi","midi":{"kind":"note","channel":0,"number":36,"value":127}}` | Gửi lệnh ra thiết bị ngoài. Không đổi trạng thái trình chiếu, không gửi khi Tập dượt; thiết bị không có trên máy thì bỏ và báo. OSC tối đa 8 tham số, chuỗi 200 ký tự; lệnh hỏng bị bỏ khi đọc |
 | `runLightScene` (TL.8) | `scene` (mã Cảnh đèn), `fade` (giây, tuỳ chọn, 0...300; chỉ ghi khi có) | Chạy một Cảnh đèn. Cảnh nền thay cảnh nền đang sáng, cảnh chồng bật lên trên. Không có `fade` là theo thời gian mờ của chính cảnh. Không đổi trạng thái trình chiếu, không chạy khi Tập dượt; điều khiển đèn tắt trên máy thì bỏ im lặng; cảnh không còn thì bỏ và báo |
 | `releaseLightScene` (TL.8) | `scene`, `fade` như trên | Nhả một Cảnh đèn chồng. Trỏ tới Cảnh đèn nền thì bỏ và báo (lệnh nhả không làm tối hội trường) |
+| `setLedCountdown` (TB.5) | `slot` (1...4, thiếu là gỡ khối), `style` (mã Kiểu đếm ngược, thiếu là kiểu máy chọn cho khe) | Đưa khối đếm ngược của khe lên LED hoặc gỡ khối đang lên. Khe chưa đặt đồng hồ hay kiểu không có trên máy thì bỏ và báo. Mục bật trả lại thì rời mục trả khối về như trước. Bản cũ đọc tệp mới: bỏ hành động này, phần còn lại giữ nguyên |
 
 - Đọc khoan dung: phần tử có `type` lạ (bản Hệ thống mới hơn ghi) hoặc hỏng bị bỏ từng cái, phần còn lại vẫn đọc. Giá trị không hữu hạn bị bỏ.
 - Mỗi trang tối đa 16 hành động và một `autoAdvance` (giữ cái đầu tiên); phần thừa bị bỏ khi đọc.
@@ -498,6 +506,7 @@ Từ TD.7. **Tệp mới ở gốc thư viện, không tăng `schemaVersion`, kh
 | `slide` | `document` (bộ trình chiếu hoặc bài hát), `slide` | Lên đúng trang đó; không đổi chương trình hay mục đang chọn |
 | `document` | `document` | Lên trang đầu (trang bật đầu tiên) của bài |
 | `macro` | `macro` | Chạy Thao tác nhanh (mục 14) |
+| `ledCountdown` | `slot` (khe Đồng hồ 1–4) | TB.5: đưa khối đếm ngược của khe lên LED với kiểu đã chọn cho khe; bấm lại khi khối đang hiện khe đó thì gỡ. Khe ngoài 1–4 thì bỏ riêng ô đó khi đọc; bản Hệ thống cũ cũng bỏ riêng ô này |
 
 - `title` tuỳ chọn: vắng là lấy tên của đích.
 - Thứ tự `pinned` là thứ tự ô; 9 ô đầu giữ phím `⌃1` đến `⌃9`. Ô còn trống được lấp bằng media của chương trình đang chạy (không ghi vào tệp).
