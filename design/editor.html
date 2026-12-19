@@ -284,6 +284,7 @@ html.is-content .el--body { font-size: 3.1cqw; }
           <svg class="i" aria-hidden="true"><use href="#i-note" id="lyrics-icon"/></svg><b id="lyrics-title">Lời bài hát</b>
           <span class="faint" style="font-size:12px">Sửa ở đây hoặc trên khung vẽ, hai bên tự khớp</span>
           <span style="flex:1"></span>
+          <button class="btn btn--sm" id="ai-compose" data-icon="import" data-tip-pos="left"></button>
           <button class="ibtn ibtn--sm ibtn--bare" id="wide-lyrics" aria-label="Phóng to ô soạn" data-tip="Phóng to ô soạn: chữ bên trái, khung vẽ bên phải" data-kbd="⌥⌘T" data-tip-pos="left" data-icon="cols"></button>
           <button class="btn btn--sm lyrics__split" data-icon="split" data-tip="Chia trang dài theo số dòng của mẫu" data-tip-pos="left">Chia trang theo mẫu</button>
           <button class="ibtn ibtn--sm ibtn--bare" aria-label="Thu gọn ô lời" data-tip="Thu gọn ô lời" data-tip-pos="left" data-icon="chevron-down" id="toggle-lyrics"></button>
@@ -474,6 +475,13 @@ html.is-content .el--body { font-size: 3.1cqw; }
     $("#lyrics-title").textContent = content ? "Soạn nhanh" : "Lời bài hát";
     $("#lyrics-icon").setAttribute("href", content ? "#i-text" : "#i-note");
     $("#lyrics-help").innerHTML = content ? CONTENT_HELP : SONG_HELP;
+    // Nhập thô rồi trình bày lại: mở Trợ lý soạn (cửa sổ lớn, bản nháp từng trang, chỉ đổi bộ khi bấm Áp dụng)
+    const ai = $("#ai-compose");
+    ai.innerHTML = (window.TC ? TC.icon(content ? "text" : "import") : "") + (content ? "Trình bày bằng AI…" : "Dán lời…");
+    ai.dataset.tip = content
+      ? "Mở Trợ lý soạn: dán chữ thô (thông báo, dàn ý bài giảng), Hệ thống chia trang theo luật ngay; bấm AI để đặt tiêu đề trang, gom ý, rút gọn câu. Giữ nguyên tên, giờ, số. Xem bản nháp từng trang rồi mới Áp dụng"
+      : "Mở Trợ lý soạn: dán lời Việt, Anh, xem bản nháp từng trang rồi mới Áp dụng";
+    ai.removeAttribute("data-kbd");
     const w = $("#wide-lyrics"); w.setAttribute("aria-pressed", wide ? "true" : "false");
     w.dataset.tip = wide ? "Thu ô soạn về dưới khung vẽ" : "Phóng to ô soạn: chữ bên trái, khung vẽ bên phải";
     $("#toggle-lyrics").hidden = wide;
