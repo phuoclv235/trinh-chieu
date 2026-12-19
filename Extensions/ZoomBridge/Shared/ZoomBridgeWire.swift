@@ -17,6 +17,9 @@ enum ZoomBridgeWire {
         /// Với `send` (TZ.14): gửi hình của Hệ thống lên phòng như camera của Cầu nối; `audio` để dành cho TZ.13b.
         var video: Bool?
         var audio: Bool?
+        /// Với `send`: bật khử vọng của Zoom cho tiếng gửi lên (Phuoc 19/12: công tắc ở Cài đặt, mặc định tắt cho hi-fi).
+        /// Cầu nối cũ bỏ qua khoá này.
+        var echo: Bool?
         /// Với `audio`: Hệ thống muốn nhận tiếng trộn của phòng (gửi trước `join`).
         var on: Bool?
 
@@ -31,8 +34,8 @@ enum ZoomBridgeWire {
         static let leave = Command(cmd: "leave")
 
         /// Bật, tắt gửi hình (và sau này tiếng) lên phòng. Gửi lại sau mỗi lần cầu nối mở lại.
-        static func sending(video: Bool, audio: Bool = false) -> Command {
-            Command(cmd: "send", video: video, audio: audio)
+        static func sending(video: Bool, audio: Bool = false, echo: Bool = false) -> Command {
+            Command(cmd: "send", video: video, audio: audio, echo: echo)
         }
 
         static func audio(on: Bool) -> Command {

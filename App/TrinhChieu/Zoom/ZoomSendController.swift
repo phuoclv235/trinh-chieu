@@ -64,8 +64,12 @@ enum ZoomSendState: Equatable, Sendable {
     static let defaultSize = PixelSize(width: 1280, height: 720)
     static let frameRate: Float = 25
     static let enabledKey = "zoom.send.video"
+    /// Công tắc Khử vọng cho tiếng gửi Zoom (Phuoc 19/12 chọn công tắc, mặc định tắt cho tiếng hi-fi).
+    static let echoCancellationKey = "zoom.send.echoCancellation"
 
     private(set) var isEnabled: Bool
+    /// Khử vọng của Zoom cho tiếng gửi lên. Cầu nối không phát loa nên không tự gây vọng; bật chỉ khi phòng có vọng.
+    private(set) var echoCancellation: Bool
 
     @ObservationIgnored private weak var engine: RenderEngine?
     @ObservationIgnored private weak var meeting: ZoomMeetingController?
@@ -89,6 +93,7 @@ enum ZoomSendState: Equatable, Sendable {
         self.defaults = defaults
         audioCapture = ZoomAudioCapture(defaults: defaults)
         isEnabled = defaults.bool(forKey: Self.enabledKey)
+        echoCancellation = defaults.bool(forKey: Self.echoCancellationKey)
     }
 
     /// Thu tiếng khi đang gửi và đã chọn thiết bị; đổi cầu nối thì đẩy sang cầu nối mới.
@@ -138,6 +143,13 @@ enum ZoomSendState: Equatable, Sendable {
         update()
     }
 
+    /// Đổi công tắc Khử vọng: Cầu nối đang gửi tiếng thì áp ngay, không cần vào lại phòng.
+    func setEchoCancellation(_ enabled: Bool) {
+        echoCancellation = enabled
+        defaults.set(enabled, forKey: Self.echoCancellationKey)
+        update()
+    }
+
     /// Khớp đầu ra bề mặt và lệnh gửi với ý muốn và trạng thái phòng.
     func update() {
         let current = isEnabled ? (meeting?.client?.sendState ?? .off) : .off
@@ -148,7 +160,7 @@ enum ZoomSendState: Equatable, Sendable {
             return
         }
         let sendsAudio = isEnabled && audioCapture.isConfigured
-        client.setSendsVideo(isEnabled, audio: sendsAudio)
+        client.setSendsVideo(isEnabled, audio: sendsAudio, echoCancellation: echoCancellation)
         watchAudio(client: client, wanted: sendsAudio, inMeeting: meeting.isInMeeting)
         guard isEnabled, meeting.isInMeeting else {
             detach()

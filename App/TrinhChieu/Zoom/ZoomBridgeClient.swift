@@ -46,6 +46,8 @@ import os
     private(set) var sendsVideo = false
     /// Hệ thống muốn gửi tiếng hội trường (TZ.13b).
     private(set) var sendsAudio = false
+    /// Khử vọng của Zoom cho tiếng gửi lên (gửi kèm lệnh `send`, nhắc lại mỗi lần cầu nối mở lại).
+    private(set) var sendsEchoCancellation = false
     /// Gửi tiếng: `waiting`, `sending`, `recovering`, `failed`, `noMuteSpeaker`, `off`.
     private(set) var sendAudioState: String?
     /// Kèm tin `sendAudio` cuối: lý do khi `recovering` (`stalled`, `notStarted`, `roomChange`), mã lỗi khi `failed`.
@@ -160,10 +162,12 @@ import os
     }
 
     /// Bật, tắt gửi hình của Hệ thống lên phòng như camera của Cầu nối (TZ.14).
-    func setSendsVideo(_ enabled: Bool, audio: Bool = false) {
-        guard sendsVideo != enabled || sendsAudio != audio else { return }
+    /// `echoCancellation`: khử vọng của Zoom cho tiếng gửi lên (công tắc ở Cài đặt › Âm thanh, mặc định tắt).
+    func setSendsVideo(_ enabled: Bool, audio: Bool = false, echoCancellation: Bool = false) {
+        guard sendsVideo != enabled || sendsAudio != audio || sendsEchoCancellation != echoCancellation else { return }
         sendsVideo = enabled
         sendsAudio = audio
+        sendsEchoCancellation = echoCancellation
         if !enabled {
             sendState = .off
             sendFrameRate = nil
@@ -173,7 +177,7 @@ import os
             sendAudioReason = nil
             sendAudioCode = nil
         }
-        send(.sending(video: enabled, audio: audio))
+        send(.sending(video: enabled, audio: audio, echo: echoCancellation))
     }
 
     /// 10 ms tiếng hội trường (PCM 16 bit, 48 kHz, một kênh) gửi lên phòng. Gọi từ luồng thu; chưa nối thì bỏ.
@@ -236,7 +240,9 @@ import os
         handle(opened)
         if case .failed = status { return }
         send(.configure(jwt: jwt, name: role.participantName(base: baseName)))
-        if sendsVideo || sendsAudio { send(.sending(video: sendsVideo, audio: sendsAudio)) }
+        if sendsVideo || sendsAudio {
+            send(.sending(video: sendsVideo, audio: sendsAudio, echo: sendsEchoCancellation))
+        }
         if audioSink != nil { send(.audio(on: true)) }
         joinedWithZAK = zakToken != nil
         zakRejected = false
