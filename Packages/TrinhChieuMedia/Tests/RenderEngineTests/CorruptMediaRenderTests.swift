@@ -82,6 +82,8 @@ private final class CorruptRenderCorpus: Sendable {
 
 /// TR.6 PR 1b: bộ tệp hỏng qua đường giải mã ảnh và video của lõi dựng hình. Hợp đồng (`plans/do-ben/README.md`
 /// mục 5): lỗi của một tệp chỉ làm hỏng phần tử của nó, các lớp khác vẫn vẽ, xong trong 5 giây mỗi tệp, không sập.
+/// Trần bộ nhớ đo đỉnh của cả tiến trình: `scripts/check.sh` chạy suite này ở bước riêng `--no-parallel` (tên bắt đầu
+/// bằng `CorruptMedia` để bước đó lọc được); đổi tên thì sửa cả bộ lọc ở đó (CI-36).
 @Suite("TR.6: media hỏng ở lõi dựng hình", .timeLimit(.minutes(5)))
 struct CorruptMediaRenderTests {
     static var budget: Double { CorpusBudget.mediaFileSeconds * CorpusBudget.timeFactor }

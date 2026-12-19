@@ -204,7 +204,12 @@ if [[ "$mode" == "--full" ]]; then
   # (kIOGPUCommandBufferCallbackErrorOutOfMemory) hoặc sập tiến trình. CI đặt TRINHCHIEU_SERIAL_GPU=1 để chạy tuần tự.
   media_flags=()
   if [[ "${TRINHCHIEU_SERIAL_GPU:-0}" == "1" ]]; then media_flags=(--no-parallel); fi
-  step "Test TrinhChieuMedia" swift test --package-path Packages/TrinhChieuMedia ${media_flags[@]+"${media_flags[@]}"}
+  # Bộ tệp hỏng (TR.6) đo đỉnh bộ nhớ của CẢ tiến trình (`CorpusBudget.Stopwatch`): chạy song song với test khác thì
+  # cộng cả bộ nhớ của chúng và vượt trần 200 MB (CI-36). Tách ra bước riêng chạy tuần tự, như test hiệu năng.
+  step "Test TrinhChieuMedia" swift test --package-path Packages/TrinhChieuMedia --skip CorruptMedia \
+    ${media_flags[@]+"${media_flags[@]}"}
+  step "Test media hỏng TrinhChieuMedia (tuần tự)" swift test --package-path Packages/TrinhChieuMedia \
+    --filter CorruptMedia --no-parallel
   step "XcodeGen" xcodegen generate --spec App/project.yml --project App
   step "Build và test App" xcodebuild \
     -project App/TrinhChieu.xcodeproj \
