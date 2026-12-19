@@ -164,6 +164,8 @@ struct CompactLibrary: View {
     @State private var cleaning: [UUID]?
     /// Hộp "Đổi tên…" đang mở.
     @State private var renaming: LibraryRenaming?
+    /// Hộp xác nhận "Xoá vào thùng rác" đang mở.
+    @State private var trashing: LibraryRenaming?
     @State private var isSearching = false
     @State private var isLoaded = false
     @FocusState private var searchFocused: Bool
@@ -205,11 +207,7 @@ struct CompactLibrary: View {
         .sheet(isPresented: Binding(get: { cleaning != nil }, set: { if !$0 { cleaning = nil } })) {
             ContentCleanupSheet(ids: cleaning ?? []) { cleaning = nil }
         }
-        .sheet(item: $renaming) { item in
-            LibraryRenameSheet(title: item.title) { newTitle in
-                environment.renameLibraryPresentation(item.id, to: newTitle)
-            }
-        }
+        .libraryRowActions(renaming: $renaming, trashing: $trashing)
         .onReceive(NotificationCenter.default.publisher(for: .focusLibrarySearch)) { _ in
             if tab == .scripture { tabRaw = LibraryTab.songs.rawValue }
             searchFocused = true
@@ -302,77 +300,9 @@ struct CompactLibrary: View {
             .libraryDrag(row)
             .contextMenu {
                 if case .presentation(let id, _)? = row.source {
-                    rowMenu(id)
+                    LibraryPresentationMenu(id: id, renaming: $renaming, trashing: $trashing)
                 }
             }
-    }
-
-    /// Menu chuột phải của một bài hát, một bộ Nội dung (mẫu `lib-row-menu`).
-    @ViewBuilder private func rowMenu(_ id: UUID) -> some View {
-        let presentation = environment.library?.presentations[id]
-        let isContent = presentation?.kind == .generic
-        Button {
-            environment.requestEdit(id)
-        } label: {
-            Text(verbatim: isContent ? "Sửa…" : "Sửa bài hát…")
-        }
-        QuickPinButton(target: .document(id))
-        if let presentation, isContent {
-            Divider()
-            let current = ContentClassifier.classify(presentation).category
-            Menu {
-                ForEach([PresentationCategory.announcement, .sermon, .talk], id: \.self) { kind in
-                    Toggle(
-                        isOn: Binding(get: { current == kind }, set: { _ in environment.setContentCategory(id, kind) })
-                    ) {
-                        Label(ContentKindStyle.name(kind), systemImage: ContentKindStyle.symbol(kind))
-                    }
-                }
-                Toggle(isOn: Binding(get: { current == nil }, set: { _ in environment.setContentCategory(id, nil) })) {
-                    Text(verbatim: "Khác")
-                }
-            } label: {
-                Text(verbatim: "Loại nội dung")
-            }
-            Button {
-                environment.convertContentToSong(id)
-            } label: {
-                Label {
-                    Text(verbatim: "Chuyển thành Bài hát")
-                } icon: {
-                    Image(systemName: "music.note")
-                }
-            }
-            Divider()
-            Toggle(isOn: Binding(get: { presentation.pinned }, set: { environment.setContentPinned(id, $0) })) {
-                Label {
-                    Text(verbatim: "Giữ lâu dài")
-                } icon: {
-                    Image(systemName: "pin")
-                }
-            }
-            Button {
-                environment.duplicateContentForThisWeek(id)
-            } label: {
-                Text(verbatim: "Nhân bản cho tuần này")
-            }
-        }
-        if let presentation {
-            Button {
-                renaming = LibraryRenaming(id: id, title: presentation.title)
-            } label: {
-                Text(verbatim: "Đổi tên…")
-            }
-        }
-        Divider()
-        let canTrash = environment.canTrashPresentation(id)
-        Button {
-            environment.trashPresentation(id)
-        } label: {
-            Text(verbatim: canTrash ? "Xoá vào thùng rác" : "Xoá vào thùng rác (đang lên màn)")
-        }
-        .disabled(!canTrash)
-        .help(canTrash ? "Bấm ⌘Z ngay sau đó để lấy lại" : "Đang lên màn")
     }
 
     private func contentGroupHeader(_ group: ContentShelfGroup) -> some View {
